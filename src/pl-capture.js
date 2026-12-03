@@ -83,6 +83,12 @@ function capRow(c){
     ${sents.length ? `<p class="small muted">${sents.map(esc).join("<br>")}</p>` : ""}
     ${c.status === "멈춤" ? `<button class="btn ghost" data-cap="retry" data-id="${esc(c.id)}">맥에 다시 보내기</button>` : ""}</div>`;
 }
+/* 오늘 탭 맨 위 올리기 단추 — 아래 카드의 #capFile 을 같이 연다 · 맥이 넣는 중이면 진행을 짧게 (2026-12-03 동욱 「다 진행해」 — 카드가 첫 화면 아래라 스크롤해야 보였음) */
+function capTop(){
+  const o = capCmds().find(openSt), off = CAP.busy || !canWrite();
+  return `<div class="cap-top"><label class="btn primary cap-b${off ? " off" : ""}" for="capFile">${CAP.busy ? "보내는 중…" : "📷 사진·PDF 올리기"}</label>
+    <span class="small muted">${o ? `맥이 넣는 중${o.steps && o.steps.now ? " · " + esc(String(o.steps.now)) : ""}` : "교재 사진·PDF → V 단어·회화 문장"}</span></div>`;
+}
 function capHtml(){
   /* 맥이 넣는 중인 것 + 가장 최근 결과 하나만 — 쌓여도 「오늘 할 일」을 밀어내지 않게 (검증 F14) */
   const all = capCmds(), last = all.find(c => !openSt(c)), cs = all.filter(openSt).concat(last ? [last] : []).slice(0, 3);

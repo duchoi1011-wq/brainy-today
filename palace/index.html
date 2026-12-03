@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "de53ee7c0e"; window.BRAINY_APP = {key: "palace", name: "기억의 궁전", icon: "pl-icon-192.png", sub: "장소에 문장을 놓고, 단어는 매개로", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=de53ee7c0e"></script>
+<script>window.BRAINY_VERSION = "e8a605f45d"; window.BRAINY_APP = {key: "palace", name: "기억의 궁전", icon: "pl-icon-192.png", sub: "장소에 문장을 놓고, 단어는 매개로", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=e8a605f45d"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -173,7 +173,8 @@ textarea.pl-in{min-height:64px}
 .mn-d{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
 .mn-h{font-size:18px;color:var(--gold)}
 .cap-r{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
-.cap-b{display:block;cursor:pointer}
+.cap-b{display:block;cursor:pointer}.cap-b.off{opacity:.5;pointer-events:none}
+.cap-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cap-top .cap-b{display:inline-flex;flex:none}.cap-top .small{flex:1;min-width:0}
 /* 아래 탭 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
 #tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
@@ -462,7 +463,7 @@ function renderToday(){
     nophoto ? `<button class="row" data-go="palace"><span class="pill acc">${nophoto}</span><div class="t"><b>장소 사진 찍기</b><span>면을 눌러 그 자리를 찍어 두면 걷기에서 순서대로 이어져요</span></div></button>` : "",
     nohook ? `<button class="row" data-go="words"><span class="pill gold">${nohook}</span><div class="t"><b>매개 없는 단어</b><span>매개 탭에서 🔤 발음매개 만들기</span></div></button>` : "",
     wdue ? `<button class="row" data-go="words" data-wq="due"><span class="pill gold">${wdue}</span><div class="t"><b>오늘 복습할 매개 단어</b><span>뜻 → 소리 고리 → 그림 → 발음</span></div></button>` : ""].filter(Boolean).join("");
-  return sumHtml(p, d) + `<section class="card stack"><h2>오늘 복습할 면 ${d.due.length}</h2>
+  return capTop() + sumHtml(p, d) + `<section class="card stack"><h2>오늘 복습할 면 ${d.due.length}</h2>
     ${d.due.length ? `<div class="list">${d.due.map(t => `<button class="row" data-face="${esc(faceKey(t.face))}"><span class="mono" style="color:var(--accent)">${esc(faceKey(t.face) || "면?")}</span><div class="t"><b>${esc(t.def)}</b><span>면을 떠올리고 문장을 먼저 말한 뒤 눌러요</span></div></button>`).join("")}</div>
       <p class="small muted">맞았는지는 /memory-check로 기록해요.</p>`
       : `<p class="small muted">${d.sent.length ? "오늘 복습할 면이 없어요." : "아직 놓은 문장이 없어요. 아래 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요."}</p>`}
@@ -887,6 +888,12 @@ function capRow(c){
     ${addW.length ? `<div class="chips">${addW.map(w => { const t = byTerm(w); return t ? `<button class="chip" data-wopen="${t.id}">${esc(w)}</button>` : `<span class="chip" style="cursor:default;border-style:dashed" title="단어장에 올라오는 중">${esc(w)}</span>`; }).join("")}</div>` : ""}
     ${sents.length ? `<p class="small muted">${sents.map(esc).join("<br>")}</p>` : ""}
     ${c.status === "멈춤" ? `<button class="btn ghost" data-cap="retry" data-id="${esc(c.id)}">맥에 다시 보내기</button>` : ""}</div>`;
+}
+/* 오늘 탭 맨 위 올리기 단추 — 아래 카드의 #capFile 을 같이 연다 · 맥이 넣는 중이면 진행을 짧게 (2026-12-03 동욱 「다 진행해」 — 카드가 첫 화면 아래라 스크롤해야 보였음) */
+function capTop(){
+  const o = capCmds().find(openSt), off = CAP.busy || !canWrite();
+  return `<div class="cap-top"><label class="btn primary cap-b${off ? " off" : ""}" for="capFile">${CAP.busy ? "보내는 중…" : "📷 사진·PDF 올리기"}</label>
+    <span class="small muted">${o ? `맥이 넣는 중${o.steps && o.steps.now ? " · " + esc(String(o.steps.now)) : ""}` : "교재 사진·PDF → V 단어·회화 문장"}</span></div>`;
 }
 function capHtml(){
   /* 맥이 넣는 중인 것 + 가장 최근 결과 하나만 — 쌓여도 「오늘 할 일」을 밀어내지 않게 (검증 F14) */
