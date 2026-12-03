@@ -103,7 +103,8 @@ function checksOf(list){
       const t = totalsOf([b]), bz = NV().bizmoney, need = on.reduce((s, c) => s + (c.budget || 0), 0), dry = !!bz && (bz.lock || bz.amt < need);
       if (bz) add(dry ? "bad" : "ok", b, "naver", "비즈머니 잔액", `${won(bz.amt)}원${bz.lock ? " · 잔액 부족 잠금" : ""}`, `켜진 캠페인 일예산 합 ${won(need)}원 이상`,
         dry ? "충전금이 바닥나 네이버가 광고를 멈췄어요. 네이버 광고 시스템 → 비즈머니 충전을 하면 바로 다시 나가요. 입찰가·키워드는 그대로 둬도 돼요." : "",
-        dry ? `네이버 비즈머니가 ${won(bz.amt)}원이라 광고가 멈췄어. 일예산·남은 기간 기준으로 얼마 충전하면 되는지 계산해 주고, 충전 화면까지 열어 줘 (결제는 내가 직접).` : "");
+        dry ? `네이버 비즈머니가 ${won(bz.amt)}원이라 광고가 멈췄어. 일예산·남은 기간 기준으로 얼마 충전하면 되는지 계산해 줘 (결제는 내가 직접).` : "",
+        dry && bz.url ? { link: { href: bz.url, label: "충전하러 가기 ↗" } } : {});
       on.forEach(c => {
         if (!c.all) return;
         const days = daysSince(c.from || c.start), wk = c.all.imp / (days / 7), stall = days >= 10 && wk > 0 && c.s7.imp < wk * (C.stallPct || 10) / 100;

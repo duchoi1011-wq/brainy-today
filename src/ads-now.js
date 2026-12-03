@@ -4,12 +4,12 @@
 const CF = [["need", "손볼 것"], ["all", "전체"], ["ok", "좋음"], ["info", "참고"]];
 const keepC = x => S.cf === "all" ? true : S.cf === "need" ? ["bad", "warn", "none"].includes(x.lv) : S.cf === "ok" ? x.lv === "ok" : x.lv === "info";
 function checkRow(x, many){
-  const go = x.camp || x.filt != null && x.filt !== "" ? `<button type="button" class="btn sm" data-goctl="${esc(x.b.id)}" data-gf="${esc(x.filt || "")}">조율하러 가기</button>` : "";
+  const go = x.link ? `<a class="btn primary sm" href="${esc(x.link.href)}" target="_blank" rel="noopener">${esc(x.link.label)}</a>` : x.camp || x.filt != null && x.filt !== "" ? `<button type="button" class="btn sm" data-goctl="${esc(x.b.id)}" data-gf="${esc(x.filt || "")}">조율하러 가기</button>` : "";
   return `<div class="row ${x.lv} ck"><div class="ct">
     <b>${esc(x.name)}</b><span>${many ? esc(x.b.short || x.b.name) + " · " : ""}${esc(chName(x.ch))}</span>
     <div class="vs"><span class="v">${esc(x.val)}</span>${x.std ? `<span class="s">기준 ${esc(x.std)}</span>` : ""}</div>
     ${x.why ? `<p class="why">${esc(x.why)}</p>` : ""}
-    ${x.ask || go ? `<div class="btns act">${x.ask ? askBtn(x.ask, "✦ Brainy와 조율", x.lv === "bad" ? "primary sm" : "sm") : ""}${go}</div>` : ""}
+    ${x.ask || go ? `<div class="btns act">${x.ask ? askBtn(x.ask, "✦ Brainy와 조율", x.lv === "bad" && !x.link ? "primary sm" : "sm") : ""}${go}</div>` : ""}
   </div><div class="tags"><span class="pill ${x.lv}">${LVN[x.lv]}</span></div></div>`;
 }
 function renderNow(){

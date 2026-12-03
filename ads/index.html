@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "ce8a4e72b4"; window.BRAINY_APP = {key: "ads", name: "광고 한눈에", icon: "ah-icon-192.png", sub: "모든 브랜드의 광고 지표를 점검하고 바로 조율", colls: ["ah.data", "ah.req", "ad.data", "bchat"]};</script>
-<script src="../shim.js?v=ce8a4e72b4"></script>
+<script>window.BRAINY_VERSION = "501fb4b873"; window.BRAINY_APP = {key: "ads", name: "광고 한눈에", icon: "ah-icon-192.png", sub: "모든 브랜드의 광고 지표를 점검하고 바로 조율", colls: ["ah.data", "ah.req", "ad.data", "bchat"]};</script>
+<script src="../shim.js?v=501fb4b873"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -499,7 +499,8 @@ function checksOf(list){
       const t = totalsOf([b]), bz = NV().bizmoney, need = on.reduce((s, c) => s + (c.budget || 0), 0), dry = !!bz && (bz.lock || bz.amt < need);
       if (bz) add(dry ? "bad" : "ok", b, "naver", "비즈머니 잔액", `${won(bz.amt)}원${bz.lock ? " · 잔액 부족 잠금" : ""}`, `켜진 캠페인 일예산 합 ${won(need)}원 이상`,
         dry ? "충전금이 바닥나 네이버가 광고를 멈췄어요. 네이버 광고 시스템 → 비즈머니 충전을 하면 바로 다시 나가요. 입찰가·키워드는 그대로 둬도 돼요." : "",
-        dry ? `네이버 비즈머니가 ${won(bz.amt)}원이라 광고가 멈췄어. 일예산·남은 기간 기준으로 얼마 충전하면 되는지 계산해 주고, 충전 화면까지 열어 줘 (결제는 내가 직접).` : "");
+        dry ? `네이버 비즈머니가 ${won(bz.amt)}원이라 광고가 멈췄어. 일예산·남은 기간 기준으로 얼마 충전하면 되는지 계산해 줘 (결제는 내가 직접).` : "",
+        dry && bz.url ? { link: { href: bz.url, label: "충전하러 가기 ↗" } } : {});
       on.forEach(c => {
         if (!c.all) return;
         const days = daysSince(c.from || c.start), wk = c.all.imp / (days / 7), stall = days >= 10 && wk > 0 && c.s7.imp < wk * (C.stallPct || 10) / 100;
@@ -618,12 +619,12 @@ const onBtn = (type, o, b) => rqBtn({ kind: "onoff", type, id: o.id, name: o.kw 
 const CF = [["need", "손볼 것"], ["all", "전체"], ["ok", "좋음"], ["info", "참고"]];
 const keepC = x => S.cf === "all" ? true : S.cf === "need" ? ["bad", "warn", "none"].includes(x.lv) : S.cf === "ok" ? x.lv === "ok" : x.lv === "info";
 function checkRow(x, many){
-  const go = x.camp || x.filt != null && x.filt !== "" ? `<button type="button" class="btn sm" data-goctl="${esc(x.b.id)}" data-gf="${esc(x.filt || "")}">조율하러 가기</button>` : "";
+  const go = x.link ? `<a class="btn primary sm" href="${esc(x.link.href)}" target="_blank" rel="noopener">${esc(x.link.label)}</a>` : x.camp || x.filt != null && x.filt !== "" ? `<button type="button" class="btn sm" data-goctl="${esc(x.b.id)}" data-gf="${esc(x.filt || "")}">조율하러 가기</button>` : "";
   return `<div class="row ${x.lv} ck"><div class="ct">
     <b>${esc(x.name)}</b><span>${many ? esc(x.b.short || x.b.name) + " · " : ""}${esc(chName(x.ch))}</span>
     <div class="vs"><span class="v">${esc(x.val)}</span>${x.std ? `<span class="s">기준 ${esc(x.std)}</span>` : ""}</div>
     ${x.why ? `<p class="why">${esc(x.why)}</p>` : ""}
-    ${x.ask || go ? `<div class="btns act">${x.ask ? askBtn(x.ask, "✦ Brainy와 조율", x.lv === "bad" ? "primary sm" : "sm") : ""}${go}</div>` : ""}
+    ${x.ask || go ? `<div class="btns act">${x.ask ? askBtn(x.ask, "✦ Brainy와 조율", x.lv === "bad" && !x.link ? "primary sm" : "sm") : ""}${go}</div>` : ""}
   </div><div class="tags"><span class="pill ${x.lv}">${LVN[x.lv]}</span></div></div>`;
 }
 function renderNow(){
