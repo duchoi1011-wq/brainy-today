@@ -178,7 +178,7 @@ function viewReco(){
     (!fb && A[0] !== "mac" ? "<button type=\"button\" class=\"btn ghost sm\" data-rchide=\"" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "0" : "1") + "\">" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "이 앱 다시 보기" : "이 앱 안 써") + "</button>" : "") + "</div>";
   if(fb && A[0] !== "mac") h += "<p class=\"status rc-fb\">" + (rcFill === "1" ? "맥이 「" + esc(A[1]) + "」 공식 단축키를 찾아 볼트에 넣는 중이에요(1~5분). 그동안 맥 공통을 보여 줘요." : rcFill === "none" ? "「" + esc(A[1]) + "」은 공식 단축키가 거의 없는 앱이에요 — 맥 공통을 보여 줘요. (한 달 뒤 맥이 다시 찾아봐요)" : "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요 — 맥 공통을 보여 줘요.") + "</p>";
   var noScore = !USAGE || !USAGE.areas;
-  var lead = fb ? "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요 — 맥 공통을 보여 줘요. 아래 「새로 추천」으로 채워요."
+  var lead = fb ? (rcFill === "none" ? "「" + esc(A[1]) + "」은 공식 단축키가 거의 없어요" : "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요") + " — 맥 공통을 보여 줘요. 아래 「새로 추천」으로 채워요."
     : rcFav ? "★ 한 것만 — 이 앱 것을 모아 봐요."
     : "★ 먼저, 그다음 " + (noScore ? "하루 열 번 하는 동작·처음 볼 것 순이에요. <span class=\"muted\">(맥이 볼트에서 매긴 사용 점수가 아직 없어요)</span>" : "많이 쓰는 앱·볼트에서 자주 하는 일 순이에요.") + " 줄마다 「왜」가 붙어요.";
   var allHid = !fb && P.areas.every(function(g){ return RC.hideApps[g] });

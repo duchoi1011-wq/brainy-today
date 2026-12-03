@@ -80,7 +80,7 @@ local function fillApp(bid, name)
         if SC.view and SC.view:isVisible() and SC.key == "g:" .. name then SC.view:url(SC.url("g:" .. name)) end
       end)
     elseif res == "못 찾음" then
-      hs.alert.show("「" .. name .. "」 공식 단축키를 못 찾았어요 — 내일 다시 찾아봐요", 4)
+      hs.alert.show("「" .. name .. "」 공식 단축키를 못 찾았어요 — 한 달 뒤 다시 찾아봐요", 4)
     elseif res == "오류" then
       hs.alert.show("「" .. name .. "」 단축키 찾다가 오류 — 로그: ~/Library/Logs/brainy-ai.log", 4)
     end
