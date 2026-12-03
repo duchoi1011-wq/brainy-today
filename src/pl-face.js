@@ -36,7 +36,8 @@ function faceHtml(p, s, d){
       <div class="stg" role="list" aria-label="오리쌤 스테이지">${STAGE.map(([n, nm]) => `<span role="listitem" class="${st >= +n ? "on" : ""}">${n} ${nm}</span>`).join("")}</div>
       ${t.meta ? `<p class="small"><span class="muted">메타반복 · </span>${esc(t.meta)}</p>` : ""}
     </div>`; }).join("") : `<div class="stack" style="gap:6px"><span class="lbl" style="margin:0">이 자리의 문장</span>
-      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">궁전 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : `<p class="small muted">빈 면이에요. 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
+      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">${s.pending ? "볼트 궁전 노트에 넣는 중이에요." : "궁전 노트에만 적혀 있고 회화장 표에는 아직 없어요."}</p>` : `<p class="small muted">빈 면이에요. 오늘 복습할 단어나 면 없는 회화 문장 중 이 자리와 엮일 것을 골라 드려요 — 「📷 암기 사진·PDF」로 넣은 문장도 다음 빈 면부터 놓여요.</p>
+      <div class="btns"><button class="btn gold" data-cb-start="face" data-arg="${esc(s.no)}" ${canWrite() ? "" : "disabled"}>🧩 이렇게 결합해서 외우세요</button></div>`}</div>`;
   return `<div class="face" id="face">
     <div class="meta"><div><span class="mono muted small">${esc(s.ch)}장${chName ? " " + esc(chName) : ""} · ${i + 1}/${list.length}번째 자리</span><h3>${esc(s.no)}면${s.name ? " · " + esc(s.name) : ""}</h3></div><button class="btn ghost sm" data-fe="close">접기</button></div>
     ${picHtml(fk, "place", "장소 사진이 없어요 — 이 자리를 찍어 두면 걷기에서 순서대로 이어져요", "장소")}

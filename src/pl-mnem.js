@@ -5,6 +5,8 @@
    2. 초안을 「이걸로 넣기」·고쳐서·직접 써서 넣으면 progress/<id>.mnem.pending = {hook, pic} 만 남긴다
       → 맥 동기화(app_data.py 발음매개 되쓰기)가 볼트 표의 소리 고리·그림 칸에 넣고 mnem.done 으로 닫는다.
    3. 「🎨 GPT로 그리기」 → pl.gen {target: "word"} → 맥이 ChatGPT 계정 Codex 로 그려 볼트 「매개 그림/<단어>.jpg」 · 직접 올리기는 pl.up {kind: "w"}
+   체화 단어장도 같은 표·progress 를 읽는다 — 단어장 단어 펼침에 소리 고리·매개 그림·넣는 중인 매개가 보이고 「#words/<id>」 로 여기 그 단어를 연다 (2026-12-03).
+   매개가 있는 단어는 「🧩 이렇게 결합해서 외우세요」로 빈 면과 짝짓는다 (pl-combine.js).
    암기 사진으로 들어온 단어는 그 사진 cmd 의 mnem[단어] 에 초안이 같이 온다. 단어·매개 글은 코드에 넣지 않는다. */
 const MN = { edit: null, draft: {} };
 const WQ = [["all", "전체"], ["due", "오늘 복습"], ["nohook", "매개 없음"], ["nopic", "그림 없음"]];
@@ -62,6 +64,9 @@ function wordHtml(t){
       <div class="btns"><button class="btn primary" data-mn="gen" data-id="${t.id}" ${genBusy(g) || !t.hook || !canWrite() ? "disabled" : ""}>${genBusy(g) ? "그리는 중…" : u ? "🎨 GPT로 다시 그리기" : "🎨 GPT로 매개 그리기"}</button>
         <label class="btn ghost${canWrite() ? "" : " off"}" for="upW">🖼 내 그림·사진 넣기</label></div>
       <input type="file" id="upW" accept="image/*" hidden>
+      ${faceKey(t.face) ? `<p class="small"><span class="muted">놓인 면</span> <button class="btn ghost sm" data-face="${esc(faceKey(t.face))}">${esc(faceKey(t.face))}면 보기</button></p>`
+        : t.hook ? `<div class="btns"><button class="btn gold" data-cb-start="word" data-arg="${esc(t.id)}" ${canWrite() && curPal() ? "" : "disabled"}>🧩 이렇게 결합해서 외우세요 — 어느 면에</button></div>`
+        : `<p class="small muted">매개를 먼저 정하면 궁전의 빈 면과 엮는 결합을 추천해 드려요.</p>`}
       ${mnemHtml(t)}
     </div>` : ""}
   </div>`;
@@ -73,7 +78,8 @@ function renderWords(){
   const test = { all: () => true, due: isDue, nohook: t => !t.hook, nopic: t => t.hook && !imgOf(wKey(t)) };
   const list = all.filter(test[S.wq] || test.all).sort((a, b) => (isDue(b) - isDue(a)) || String(b.at || "").localeCompare(String(a.at || "")));
   return `<section class="card stack">
-    <div class="meta"><h2>매개법 단어 ${all.length}</h2><span class="small muted">볼트 「영어 단어장」</span></div>
+    <div class="meta"><h2>매개법 단어 ${all.length}</h2><span class="small muted">볼트 「영어 단어장」 · <a href="../vocab/">체화 단어장</a>과 같은 표</span></div>
+    <p class="small muted">소리 고리·그림은 체화 단어장과 같은 칸이에요 — 여기서 고른 매개는 단어장에도, 단어장 쪽에서 정한 매개는 여기에도 보여요.</p>
     <div class="chips">${WQ.map(([k, n]) => `<button class="chip${S.wq === k ? " on" : ""}" data-wq="${k}">${n}<span>${all.filter(test[k]).length}</span></button>`).join("")}</div>
     ${list.length ? `<div>${list.map(wordHtml).join("")}</div>` : `<p class="small muted">이 칸에 맞는 단어가 없어요.</p>`}
     <p class="small muted">복습 기록(맞음·틀림)은 /memory-check로 해요. 같은 단어를 두 번 틀리면 더 센 매개로 바꿔요.</p>

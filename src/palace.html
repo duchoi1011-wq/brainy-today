@@ -104,6 +104,10 @@ textarea.pl-in{min-height:64px}
 .pp-row{min-height:52px}.pp-row.on{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
 .pp-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media (min-width:700px){.pp-back{align-items:center}.pp{border-radius:16px;max-height:86vh}}
+/* 결합 추천 카드 (pl-combine.js) — 장소 사진 · 매개 그림을 작게 나란히 */
+.cb-card{gap:8px}
+.cb-pics{display:grid;grid-template-columns:repeat(2,minmax(0,140px));gap:6px}
+.cb-pics .ph{aspect-ratio:4/3}
 /* 걷기 */
 .walk{display:flex;flex-direction:column;gap:14px}
 .walk-no{font-family:var(--f-mono);font-size:13px;color:var(--accent)}
@@ -153,7 +157,7 @@ textarea.pl-in{min-height:64px}
          pl.data/img     그림 주소 {키: {url, at}} — f/<궁전>/<장-면> 장소 사진 · s/<궁전>/<장-면> 장면 그림 · w/<단어> 매개 그림
          progress        단어마다 발음매개 고른 상태(mnem) — 체화 단어장과 같은 문서
          cmd             from: palace — 발음매개 초안 · 암기 사진 (맥 Brainy)
-   쓰기  pl.edit/<id>    장 이름 · 면 이름·장소 메모 · 장 더하기 · 문장 장면 글 → 맥 palace_app.py 가 볼트 표에
+   쓰기  pl.edit/<id>    장 이름 · 면 이름·장소 메모 · 장 더하기 · 문장 장면 글 · 결합 추천으로 면에 놓기(place) → 맥 palace_app.py 가 볼트 표에
          pl.up/<id>      사진(장소 · 장면 · 매개) → 맥이 볼트 「궁전 사진」「매개 그림」 폴더에 (db.send — 이 기기에 남지 않음)
          pl.gen/<id>     그림 생성 요청 → 맥이 ChatGPT 계정 Codex 로 그려 볼트에
    장·면·장면·매개 글은 코드에 넣지 않는다 — 비어 있으면 비어 있다고만 보인다. */
@@ -167,7 +171,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pal: S.pal
 
 const nowIso = () => new Date().toISOString();
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
-const view = () => { const v = (location.hash || "#today").slice(1); return ["today", "palace", "walk", "words"].includes(v) ? v : "today"; };
+const view = () => { const v = (location.hash || "#today").slice(1).split("/")[0]; return ["today", "palace", "walk", "words"].includes(v) ? v : "today"; };
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function ago(iso){ const m = Math.round((Date.now() - Date.parse(iso || "")) / 60000); return !isFinite(m) ? "" : m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
 function toast(msg){
@@ -188,14 +192,14 @@ const curPal = () => { const ps = pals(); if (S.pal >= ps.length) S.pal = 0; ret
 const slotsOf = p => p ? p.chapters.flatMap(c => c.slots.map(s => ({ ...s, ch: c.n }))) : [];
 /* 아직 맥이 볼트에 넣지 않은 고침을 화면에 먼저 얹는다 (넣고 나면 vo.data/palace 가 같은 값을 준다) */
 function editOf(p, no){
-  const e = { name: null, memo: null, pending: false, err: "" };
-  EDITS.filter(x => x.kind === "face" && x.palace === p.name && x.no === no).sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach(x => {
-    if (x.status === "올림") { if ("name" in x) e.name = x.name; if ("memo" in x) e.memo = x.memo; e.pending = true; }
+  const e = { name: null, memo: null, placed: null, pending: false, err: "" };
+  EDITS.filter(x => (x.kind === "face" || x.kind === "place") && x.palace === p.name && x.no === no).sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach(x => {
+    if (x.status === "올림") { if (x.kind === "place") e.placed = x.term; else { if ("name" in x) e.name = x.name; if ("memo" in x) e.memo = x.memo; } e.pending = true; }
     else if (x.status === "못 넣음") e.err = x.err || "볼트에 넣지 못했어요";
   });
   return e;
 }
-function slotView(p, s){ const e = editOf(p, s.no); return { ...s, name: e.name ?? s.name, memo: e.memo ?? s.memo ?? "", pending: e.pending, err: e.err }; }
+function slotView(p, s){ const e = editOf(p, s.no); return { ...s, name: e.name ?? s.name, memo: e.memo ?? s.memo ?? "", placed: e.placed ?? s.placed, pending: e.pending, err: e.err }; }
 function palData(p){
   const sent = FOREIGN.filter(t => t.cat === p.cat);
   const byFace = {}; sent.forEach(t => { const k = faceKey(t.face); if (k) (byFace[k] = byFace[k] || []).push(t); });
@@ -285,7 +289,7 @@ function sumHtml(p, d){
 }
 function renderToday(){
   const p = curPal(); if (!p) return noPal();
-  const d = palData(p);
+  const d = palData(p), combo = cbItems(p, d);
   const unnamed = p.chapters.filter(c => !c.name).length, nophoto = d.slots.filter(s => !imgOf(imgKey("f", p.name, s.no))).length;
   const words = FOREIGN.filter(t => /단어$/.test(t.cat || "")), wdue = words.filter(isDue).length, nohook = words.filter(t => !t.hook).length;
   const todo = [
@@ -299,6 +303,9 @@ function renderToday(){
       : `<p class="small muted">${d.sent.length ? "오늘 복습할 면이 없어요." : "아직 놓은 문장이 없어요. 아래 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요."}</p>`}
     <div class="btns">${d.next ? `<button class="btn ghost" data-face="${esc(d.next.no)}">다음 빈 면 · ${esc(d.next.no)}${d.next.name ? " " + esc(d.next.name) : ""}</button>` : ""}<button class="btn primary" data-go="walk">👣 궁전 걷기</button></div>
   </section>
+  ${combo.ready.length || combo.nohook.length ? `<section class="card stack"><h2>면에 놓을 것 ${combo.ready.length + combo.nohook.length}</h2>
+    <p class="small muted">오늘 복습할 단어 · 아직 면이 없는 회화 문장을 빈 면과 짝지어, 매개와 장소를 한 장면으로 엮어 드려요.${combo.nohook.length ? ` 매개 없는 단어 ${combo.nohook.length}개는 매개부터 정해요.` : ""}</p>
+    <button class="btn gold" data-cb-start="today" ${canWrite() ? "" : "disabled"}>🧩 이렇게 결합해서 외우세요</button></section>` : ""}
   ${todo ? `<section class="card stack"><h2>채울 것</h2><div class="list">${todo}</div></section>` : ""}
   ${capHtml()}`;
 }
@@ -322,9 +329,18 @@ function render(){
   renderPals();
   document.getElementById("view").innerHTML = (note ? `<p class="note">${esc(note)}</p>` : "") +
     (v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : renderToday());
+  if (S.jump) { const el = document.getElementById(S.jump); if (el) { S.jump = null; setTimeout(() => el.scrollIntoView({ block: "start", behavior: "smooth" }), 60); } }   // 단어장에서 건너온 그 단어·면
+  if (CB.open) cbDraw();
+}
+/* 체화 단어장에서 「#words/<단어 id>」 · 「#palace/<장-면>」 으로 건너오면 그 단어·면을 펼친다 */
+function deepLink(){
+  const m = (location.hash || "").match(/^#(words|palace)\/(.+)$/); if (!m) return;
+  const v = decodeURIComponent(m[2]);
+  if (m[1] === "words") { S.word = v; S.wq = "all"; S.jump = "w-" + v; } else { S.face = faceKey(v) || v; S.jump = "face"; }
+  history.replaceState(null, "", "#" + m[1]);
 }
 document.addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { if (!document.activeElement?.classList?.contains("pl-in")) render(); }, 0); });
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { deepLink(); render(); if (!S.jump) window.scrollTo(0, 0); });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-pal],[data-go],[data-face]"); if (!b) return;
   if (b.dataset.pal != null) { S.pal = +b.dataset.pal || 0; S.face = null; S.walk = 0; keep(); render(); return; }
@@ -334,6 +350,7 @@ document.addEventListener("click", e => {
 
 /* ---------- 시작 ---------- */
 async function init(){
+  deepLink();
   render();
   const c = window.claude;
   db = c?.use ? await c.use("db").catch(() => null) : null;
@@ -356,5 +373,6 @@ async function init(){
 /*@include pl-walk.js*/
 /*@include pl-mnem.js*/
 /*@include pl-capture.js*/
+/*@include pl-combine.js*/
 init();
 </script>

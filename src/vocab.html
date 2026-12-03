@@ -287,6 +287,7 @@ const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0
 const nowIso = () => new Date().toISOString();
 
 let prog = {};
+let PLIMG = {};   // 기억의 궁전 그림 주소 (pl.data/img) — 매개 그림 w/<단어> 만 쓴다
 let mode = "loading";   // loading | db | local
 let note = "";
 let db = null, sample = null, sampleChecked = false;
@@ -587,6 +588,17 @@ function listRows(){
   if (!items.length) return `<p class="empty">${S.listCat === "fix" || S.listCat === "req" ? "고칠 단어로 표시한 단어가 없어요.<br>단어를 펼쳐 「이 단어는 고쳐요」를 누르고 무엇이 틀렸는지 적으면 여기에 모여요." : TERMS.length ? "찾는 단어가 없어요." : esc(S.domain) + "에는 아직 단어가 없어요."}</p>`;
   return pickList(items, 300);
 }
+/* 외국어 단어의 매개 — 기억의 궁전 매개 탭과 같은 칸(볼트 영어 단어장 표 소리 고리·그림 · progress mnem · 매개 그림 pl.data/img w/<단어>).
+   「🏛」 링크는 궁전 앱의 그 단어(#words/<id>)·그 면(#palace/<장-면>)을 바로 연다 */
+function mnemLink(t){
+  const w = /단어$/.test(t.cat || ""), m = prog[t.id]?.mnem || {}, u = w ? PLIMG["w/" + String(t.term || "").trim()]?.url || "" : "";
+  const fm = String(t.face || "").match(/(\d+)\s*-\s*(\d+)/), face = fm ? fm[1] + "-" + fm[2] : "";
+  const href = "../palace/" + (w ? "#words/" + encodeURIComponent(t.id) : face ? "#palace/" + face : "#palace");
+  const pend = m.pending && m.pending.hook !== t.hook ? `<p class="small muted">기억의 궁전에서 고른 매개 「${esc(m.pending.hook)}」를 볼트 단어장 표에 넣는 중이에요.</p>` : "";
+  const mn = w && (u || pend || !t.hook) ? `<div class="ly"><span class="lbl">매개 그림 · 기억의 궁전과 같은 칸</span>
+      ${u ? `<img src="${esc(u)}" alt="매개 그림" loading="lazy" style="display:block;width:100%;max-width:280px;aspect-ratio:3/2;object-fit:cover;border-radius:10px;border:1px solid var(--line)">` : `<p class="small muted">${t.hook ? "매개 그림이 아직 없어요." : "아직 매개가 없어요."}</p>`}${pend}</div>` : "";
+  return mn + `<a class="btn ghost" href="${href}" style="text-decoration:none">🏛 기억의 궁전에서 ${w ? (t.hook ? "매개 보기 · 면과 결합하기" : "매개 만들기") : face ? face + "면 보기" : "이 문장의 면 보기"}</a>`;
+}
 function detailHtml(t){
   const p = prog[t.id] || {};
   return `<section class="card stack" id="detail">
@@ -595,7 +607,7 @@ function detailHtml(t){
     ${stageHtml(t)}
     ${ctxOk(t.id) ? `<div class="scene"><span class="lbl">장면</span>${esc(CTX[t.id].scene)}</div>` : ""}
     ${ctxLayers(t)}
-    ${t.dom === "외국어 단어장" ? `<a class="btn ghost" href="../palace/${/단어$/.test(t.cat || "") ? "#words" : "#palace"}" style="text-decoration:none">🏛 기억의 궁전에서 ${/단어$/.test(t.cat || "") ? "매개 보기·만들기" : "이 문장의 면 보기"}</a>` : ""}
+    ${t.dom === "외국어 단어장" ? mnemLink(t) : ""}
     ${!ctxOk(t.id) && sample ? `<button class="btn ghost" data-act="regen" data-id="${t.id}" ${genBusy.has(t.id)?"disabled":""}>${genBusy.has(t.id) ? "장면 만드는 중…" : "장면·맥락 만들기"}</button>` : ""}
     ${p.cmd?.text ? `<p class="small"><span class="muted">내가 쓴 명령</span><br>${esc(p.cmd.text)}</p>` : ""}
     ${p.action?.note ? `<p class="small"><span class="muted">써 본 기록</span><br>${esc(p.action.note)}</p>` : ""}
@@ -719,6 +731,7 @@ async function init(){
     render();
   }, () => {});
   db.doc("vo.marks/add").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { ADD = readAdd(v); rebuild(); render(); } }, () => {});
+  db.doc("pl.data/img").onSnapshot(s => { const v = s.exists ? s.data() : null; PLIMG = v?.img || {}; if (S.detail) render(); }, () => {});
   db.doc("vo.data/learner").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { LEARNER = v; try { localStorage.setItem("vo.learner", JSON.stringify(v)); } catch (e) {} } });
   db.doc("vo.data/lec").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.courses)) { LEC = v; lsPut("vo.lec", v); if (view() === "lec") render(); } }, () => {});
   db.doc("vo.marks/lec").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { LM = { ...v, ok: v.ok || {}, fav: v.fav || {}, pk: v.pk || {} }; lsPut("vo.lecm", LM); if (view() === "lec") render(); } }, () => {});
