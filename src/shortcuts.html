@@ -113,6 +113,11 @@ details.card>summary::after{content:" ▾";color:var(--muted)}details.card[open]
 .card.done .card-h h3{color:var(--muted)}
 .cs-req{font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cs-req span{color:var(--muted)}.cs-req.ok{color:var(--ok)}.cs-req.bad{color:var(--accent)}
 .cs-x{padding:2px 8px}
+/* 추천 (sc-reco.js) — 줄마다 「왜」 · 모퉁이 창(맥 ⌃⌥⌘K)에선 머리·탭·대화창을 빼고 좁게 */
+.rc-why{font-size:12px;color:var(--blue)}
+.rc-top{align-items:center;justify-content:space-between}
+.corner body{padding:0 10px 16px}.corner header .links,.corner nav,.corner #bc-fab,.corner #bc{display:none!important}
+.corner header{padding-block:8px 6px}.corner h1{font-size:16px}.corner main{gap:10px;padding-top:10px}.corner .card{padding:12px}
 @media (max-width:480px){
   .card{padding:14px 14px}
   .mk3{gap:4px}.mk{width:31px;height:31px;font-size:13px}
@@ -281,9 +286,9 @@ function listCard(title, list, o){
 }
 
 /* ── 탭 ── */
-var TABS = [["now","지금"], ["field","분야"], ["course","강의"], ["all","전체"], ["fav","★ 즐겨찾기"], ["pass","✓ 외웠어"], ["no","✕ 필요없어"]];
+var TABS = [["reco","추천"], ["now","지금"], ["field","분야"], ["course","강의"], ["all","전체"], ["fav","★ 즐겨찾기"], ["pass","✓ 외웠어"], ["no","✕ 필요없어"]];
 var VIEWS = {}; TABS.forEach(function(t){ VIEWS[t[0]] = 1 });
-var current = load("sc.tab", "now"); if(!VIEWS[current]) current = "now";
+var current = load("sc.tab", "reco"); if(!VIEWS[current]) current = "reco";
 var area = load("sc.area", "맥 공통"), st = "todo", query = "", ctxText = "", pickedMode = null;
 function counts(){
   var c = { fav:0, pass:0, no:0 };
@@ -302,7 +307,7 @@ function renderNav(){
   document.getElementById("sub").textContent = "단축키 " + ITEMS.length + "개 · 남은 것 " + left + " · 외웠어 " + c.pass;
 }
 function show(name){
-  if(!VIEWS[name]) name = "now";
+  if(!VIEWS[name]) name = "reco";
   current = name; save("sc.tab", name);
   render();
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -312,7 +317,8 @@ function render(){
   reqPend = false;
   renderNav();
   var v = document.getElementById("view");
-  if(current === "now"){ v.innerHTML = viewNow(); fillNow(); }
+  if(current === "reco") v.innerHTML = viewReco();
+  else if(current === "now"){ v.innerHTML = viewNow(); fillNow(); }
   else if(current === "field") v.innerHTML = viewField();
   else if(current === "course") v.innerHTML = typeof viewCourse === "function" ? viewCourse() : "<p class=\"empty\">강의를 불러오는 중…</p>";
   else if(current === "all"){ v.innerHTML = viewAll(); fillAll(); }
@@ -468,6 +474,8 @@ function viewMarked(kind){
 
 /*@include sc-course.js*/
 
+/*@include sc-reco.js*/
+
 /* ── 누르기 ── */
 document.addEventListener("click", function(e){
   var b;
@@ -557,6 +565,15 @@ var capReady;   // sample·db 준비가 끝나면 resolve
       var v = s.exists ? s.data() : null;
       if(v && v.marks){ marks = v.marks; save("mk.marks", marks); refresh(); }
       else if(Object.keys(marks).length){ DB.doc("sc.marks/main").set({ marks: marks, updatedAt: new Date().toISOString() }).catch(function(){}); }
+    }, function(){});
+    DB.doc("sc.marks/reco").onSnapshot(function(s){   // 추천 설정·뜬/누른 횟수 (sc-reco.js) — 막 고친 게 아직 안 올라갔으면 덮지 않는다
+      var v = s.exists ? s.data() : null;
+      if(v && !rcDirty){ RC = rcFix(v); save("sc.reco", RC); if(current === "reco") render(); }
+      else if(!v && Object.keys(RC.seen).length) rcSave();
+    }, function(){});
+    DB.doc("sc.data/usage").onSnapshot(function(s){   // 맥이 볼트에서 매긴 앱·영역별 사용 점수 (내용·창 제목 없음)
+      var v = s.exists ? s.data() : null;
+      if(v && v.areas){ USAGE = v; save("sc.usage", v); if(current === "reco") render(); }
     }, function(){});
     DB.doc("sc.marks/req").onSnapshot(function(s){
       var v = s.exists ? s.data() : null;
