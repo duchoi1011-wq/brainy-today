@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "ab53d3b7cb"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]};</script>
-<script src="../shim.js?v=ab53d3b7cb"></script>
+<script>window.BRAINY_VERSION = "10d6ff72cf"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]};</script>
+<script src="../shim.js?v=10d6ff72cf"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-title" content="맥 단축키">
@@ -191,8 +191,8 @@ details.card>summary::after{content:" ▾";color:var(--muted)}details.card[open]
 .rc-why{font-size:12px;color:var(--blue)}
 .rc-top{align-items:center;justify-content:space-between}
 .corner body{padding:0 10px 16px}.corner header .links,.corner nav,.corner #bc-fab,.corner #bc{display:none!important}
-.corner .card>.lead,.corner .it:not(.open) .it-d,.corner .it:not(.open) .bp-fix,.corner .it:not(.open) .tag{display:none}
-.it-more{display:none}.corner .it-more{display:block;float:right;margin-left:8px;padding:2px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
+.corner .card>.lead,.corner .it:not(.open) .it-d,.corner .it:not(.open) .bp-fix,.corner .it:not(.open) .tag,.corner .it:not(.open) .it-src{display:none}
+.it-more{display:none}.corner .it-more{display:inline;margin-left:8px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
 .corner header{padding-block:8px 6px}.corner h1{font-size:16px}.corner main{gap:10px;padding-top:10px}.corner .card{padding:12px}
 @media (max-width:480px){
   .card{padding:14px 14px}
@@ -1044,7 +1044,7 @@ function rcCourse(){
 /* 모퉁이 창은 이름·키만 짧게 — 설명·「왜」·고쳐요 칸은 줄마다 「더보기」로 연다 (2026-12-03 동욱 「간략하게만, 자세한 건 더보기」) */
 function rcRow(r){
   var h = row(r.s).replace("<div class=\"it-k\">", (r.why && r.why.length ? "<div class=\"it-d rc-why\">왜: " + esc(r.why.join(" · ")) + "</div>" : "") + "<div class=\"it-k\">");
-  return CORNER ? h.replace("<div class=\"it-m\">", "<div class=\"it-m\"><button type=\"button\" class=\"it-more\" data-more>더보기</button>") : h;
+  return CORNER ? h.replace("</b>", "</b><button type=\"button\" class=\"it-more\" data-more>더보기</button>") : h;
 }
 function rcSugRows(key){
   var S = RC.sug[key], items = S && S.items ? S.items.filter(function(it){ return !RC.sugNo[key + "|" + it.title] && !RC.sugIn[key + "|" + it.title] }) : [];

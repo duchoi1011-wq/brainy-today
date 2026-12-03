@@ -137,7 +137,7 @@ function rcCourse(){
 /* 모퉁이 창은 이름·키만 짧게 — 설명·「왜」·고쳐요 칸은 줄마다 「더보기」로 연다 (2026-12-03 동욱 「간략하게만, 자세한 건 더보기」) */
 function rcRow(r){
   var h = row(r.s).replace("<div class=\"it-k\">", (r.why && r.why.length ? "<div class=\"it-d rc-why\">왜: " + esc(r.why.join(" · ")) + "</div>" : "") + "<div class=\"it-k\">");
-  return CORNER ? h.replace("<div class=\"it-m\">", "<div class=\"it-m\"><button type=\"button\" class=\"it-more\" data-more>더보기</button>") : h;
+  return CORNER ? h.replace("</b>", "</b><button type=\"button\" class=\"it-more\" data-more>더보기</button>") : h;
 }
 function rcSugRows(key){
   var S = RC.sug[key], items = S && S.items ? S.items.filter(function(it){ return !RC.sugNo[key + "|" + it.title] && !RC.sugIn[key + "|" + it.title] }) : [];
