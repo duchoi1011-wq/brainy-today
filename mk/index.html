@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "5f2d3b564a"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=5f2d3b564a"></script>
+<script>window.BRAINY_VERSION = "720e47a926"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=720e47a926"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -380,7 +380,7 @@ function reqListen(db){
     const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
     const before = REQ; REQ = m;
     Object.entries(m).forEach(([id, q]) => { const o = before[id]; if (o && o.status === "요청" && q.status !== "요청") { const w = workOf(q.team, q.work), g = gateOf(+q.gate); toast(`${w ? w.title : q.work} ${g.mark} ${g.name} — ` + (q.status === "적용" ? (q.result || "적었어요") : "못 했어요: " + (q.error || ""))); } });
-    render();
+    safeRender();
   }, () => {});
 }
 function sendReq(body, line){
@@ -545,6 +545,12 @@ function render(){
   keep.forEach(([id, val, focus]) => { const el = document.getElementById(id); if (el) { el.value = val; if (focus) el.focus(); } });
 }
 
+/* 메모를 쓰는 중에는 어떤 소식(현황 · 요청 결과)이 와도 화면을 다시 그리지 않는다 — 칸을 새로 만들면 커서가 끝으로 가고 한글 조합이 깨진다
+   (2026-12-03 세 번째 검증). 숫자만 고치고, 칸에서 나오면 그때 다시 그린다 */
+const typing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches("#view input[type=text], #view select")); };
+function safeRender(){ if (typing()) { safeRender.wait = true; renderHead(); } else render(); }
+document.addEventListener("focusout", () => { if (safeRender.wait) setTimeout(() => { if (!typing() && safeRender.wait) { safeRender.wait = false; render(); } }, 0); });
+
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-go],[data-open],[data-confirm],[data-resume],[data-ch]");
   if (!t) return;
@@ -572,9 +578,7 @@ async function init(){
   if (!db) { loaded = true; render(); return; }
   db.doc("mk.data/main").onSnapshot(s => {
     loaded = true; const v = s.exists ? s.data() : null; if (v && Array.isArray(v.teams)) D = v;
-    const r = route(), a = document.activeElement;
-    if (r.v === "work" && a && a.tagName === "INPUT" && a.type === "text") { renderHead(); return; }   // 메모를 쓰는 중이면 화면을 다시 그리지 않는다 (숫자만)
-    const first = !render.done; render(); render.done = true; if (first) jump();
+    const first = !render.done; if (first) { render(); render.done = true; jump(); } else safeRender();
   }, () => { loaded = true; render(); });
   db.doc("mk.data/alive").onSnapshot(s => { const v = s.exists ? s.data() : null; ALIVE = (v && v.at) || ""; const el = document.getElementById("alive"); if (el) el.innerHTML = footLine(); }, () => {});
   setInterval(() => { const el = document.getElementById("alive"); if (el) el.innerHTML = footLine(); }, 60000);
