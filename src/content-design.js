@@ -83,7 +83,7 @@ var DS_SCHEMA = [
   "kwCountry: \"KR\"|\"US\"|\"JP\"|\"GB\"|\"TW\"|\"VN\"|\"\"(전 세계) — 구글 트렌드·유튜브 검색 나라",
   "kwCrit: {order: [\"rel\",\"vol\",\"ctr\",\"rise\",\"comp\"] 순서(위일수록 크게), off: {id: true 끄기}, far: \"mix\"|\"fold\"|\"hide\"(씨앗 글자 안 든 말), minVol: 0|10|100|1000, minRel: 0|1|50}",
   "anaOpt: {topic, wave, comments, fit: true|false(영상 주제·파동 대사·좋아요 많은 댓글·구매 욕구 검증), nCmt: 5|10|20, target: \"top\"|\"picked\", topN: 1|3|5}",
-  "recCrit: {order: [\"ratio\",\"comment\",\"fit\",\"wave\",\"topic\",\"fresh\"] 순서, off: {id: true}, use: {fav, pin, seed, ref: true|false 재료}, favFirst: true|false, minRatio: 0|1|3|10}",
+  "recCrit: {order: [\"ratio\",\"comment\",\"fit\",\"wave\",\"topic\",\"fresh\"] 순서, off: {id: true}, use: {fav, pin, seed, ref, cmt: true|false 재료 — cmt = 📊 공감 댓글 분석}, favFirst: true|false, minRatio: 0|1|3|10}",
   "roles: {역할 이름: 편 수 0~8} — 역할 이름은 브랜드의 역할(풀링 · 키 등)",
   "rpOpt: {sides: {정체성, 상품, 연출: true|false}, region: \"world\"|\"ko\"|\"en\"|\"ja\"|\"zh\"|\"eu\", words: {씨앗 단어: false 이면 빼기}}",
   "값을 null 로 주면 그 칸은 기본값으로 돌아간다"

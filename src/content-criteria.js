@@ -11,12 +11,12 @@ var CRIT = [
   { id: "topic", name: "우리 주제와 맞는 영상", what: "제목에 정체성 단어·콘텐츠 축·상품 이름이 든 영상", mix: "ref_topic" },
   { id: "fresh", name: "최근 영상", what: "올라온 지 오래되지 않은 영상", mix: "ref_fresh" }
 ];
-var REC_USE = [["fav", "☆ 즐겨찾기 영상"], ["pin", "★ 키워드로 찾은 영상"], ["seed", "씨앗 단어로 찾은 영상"], ["ref", "조사한 레퍼런스"]];
+var REC_USE = [["fav", "☆ 즐겨찾기 영상"], ["pin", "★ 키워드로 찾은 영상"], ["seed", "씨앗 단어로 찾은 영상"], ["ref", "조사한 레퍼런스"], ["cmt", "📊 공감 댓글 분석"]];
 var RANK_W = [6, 5, 4, 3, 2, 1];   // 우선순위 1위부터의 비중
 function recCrit(){
   var c = (SETS[cur] || {}).recCrit || {}, m = M();
   var order = c.order || CRIT.slice().sort(function(a, b){ return (m[b.mix] || 0) - (m[a.mix] || 0) }).map(function(x){ return x.id });
-  return { set: !!c.order, order: order, off: c.off || {}, use: Object.assign({ fav: true, pin: true, seed: true, ref: true }, c.use || {}),
+  return { set: !!c.order, order: order, off: c.off || {}, use: Object.assign({ fav: true, pin: true, seed: true, ref: true, cmt: true }, c.use || {}),
     favFirst: c.favFirst !== false, minRatio: c.minRatio != null ? c.minRatio : (m.th_ratio || 1) };
 }
 /* 기준마다 비중 — 손댄 브랜드는 우선순위 순서(6·5·4…, 끈 것 0), 아니면 믹서 템플릿 값 */
@@ -30,11 +30,11 @@ function recCritPanel(rd){   // ⚙ 설정 › 단계별 기준 「추천」 칸
   var c = recCrit(), s = S(), f = (SETS[cur] || {}).favc || {}, favIds = Object.keys(f), pins = Object.keys(s.pin).filter(function(k){ return s.pin[k] && !s.ex[k] });
   var r = part("rec"), last = r && r.updatedAt ? Date.parse(r.updatedAt) : 0, fresh = favIds.filter(function(v){ return !last || Date.parse(f[v].at) > last });
   var nRole = roleNames().reduce(function(t, n){ return t + (s.roles[n] || 0) }, 0), busy = openCmd("recommend");
-  var hasMat = (c.use.ref && part("ref")) || (c.use.fav && favIds.length) || (c.use.pin && pins.length) || (c.use.seed && seedsOf().length);
+  var hasMat = (c.use.ref && part("ref")) || (c.use.fav && favIds.length) || (c.use.pin && pins.length) || (c.use.seed && seedsOf().length) || (c.use.cmt && part("cmtan"));
   function chip(on, k, label){ return "<button class=\"chip" + (on ? " on" : "") + "\" data-act=\"rc\" data-k=\"" + k + "\">" + label + "</button>" }
   function step(n, t, body){ return "<div class=\"it\"><span class=\"num muted\">" + n + "</span><div class=\"it-m\"><div class=\"it-h\"><b>" + t + "</b></div>" + body + "</div></div>" }
   var cnt = null; if(rd){ cnt = { fav: 0, pin: 0, seed: 0, ref: 0 }; rd.items.forEach(function(x){ cnt[recFrom(x).k]++ }) }
-  var use = "<div class=\"chips\">" + REC_USE.map(function(u){ var n = u[0] === "fav" ? favIds.length : u[0] === "pin" ? pins.length : u[0] === "seed" ? seedsOf().length : (part("ref") ? part("ref").items.length : 0);
+  var use = "<div class=\"chips\">" + REC_USE.map(function(u){ var n = u[0] === "fav" ? favIds.length : u[0] === "pin" ? pins.length : u[0] === "seed" ? seedsOf().length : u[0] === "cmt" ? (((part("cmtan") || {}).items) || []).length : (part("ref") ? part("ref").items.length : 0);
       return chip(c.use[u[0]], "use:" + u[0], u[1] + " <span>" + n + "</span>") }).join("") + chip(c.favFirst, "favFirst", "☆ 영상을 맨 먼저") + "</div>" +
     (cnt ? "<div class=\"it-d\">지난 추천은 ☆ " + cnt.fav + " · ★ " + cnt.pin + " · 씨앗 단어 " + cnt.seed + (cnt.ref ? " · 조사 " + cnt.ref : "") + "개에서 나왔어요." + (fresh.length ? " <b>그 뒤에 ☆한 " + fresh.length + "개는 아직 안 들어갔어요.</b>" : "") + "</div>" : "") +
     (favIds.length ? "<details><summary>☆ 즐겨찾기 영상 " + favIds.length + "개</summary><div class=\"list\" style=\"margin-top:6px\">" + favIds.map(function(v){ var x = f[v];
@@ -65,7 +65,7 @@ function recCritPanel(rd){   // ⚙ 설정 › 단계별 기준 「추천」 칸
 function recCritHtml(rd){
   var c = recCrit(), s = S(), favIds = Object.keys((SETS[cur] || {}).favc || {}), pins = Object.keys(s.pin).filter(function(k){ return s.pin[k] && !s.ex[k] });
   var nRole = roleNames().reduce(function(t, n){ return t + (s.roles[n] || 0) }, 0), busy = openCmd("recommend");
-  var hasMat = (c.use.ref && part("ref")) || (c.use.fav && favIds.length) || (c.use.pin && pins.length) || (c.use.seed && seedsOf().length);
+  var hasMat = (c.use.ref && part("ref")) || (c.use.fav && favIds.length) || (c.use.pin && pins.length) || (c.use.seed && seedsOf().length) || (c.use.cmt && part("cmtan"));
   return "<section class=\"card\">" + dsLine("rec") + "<div class=\"acts\"><button class=\"btn primary\" data-act=\"recommend\"" + (busy || !nRole || !hasMat ? " disabled" : "") + ">" + (busy ? "맥이 추천 만드는 중…" : rd ? "이 기준으로 추천 새로 받기" : "이 기준으로 추천 받기") + "</button>" +
     (!hasMat ? "<span class=\"lead\" style=\"margin:0\">켠 재료가 비어 있어요 — ⚙ 설정 › 단계별 기준에서 재료를 켜세요.</span>" : !nRole ? "<span class=\"lead\" style=\"margin:0\">편 수가 0이에요.</span>" : "") + "</div></section>";
 }

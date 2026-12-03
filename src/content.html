@@ -70,6 +70,12 @@ html.setm-open,html.setm-open body{overflow:hidden}
 .cmt-head{font-size:16px;font-weight:800;line-height:1.4;margin:0 0 4px}.cmt-orig{color:var(--muted);font-size:14px}
 .cmtx{margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:var(--surface-2);font-size:14px;line-height:1.5}.cmtx b{font-weight:700;margin-right:4px}
 .lk-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sce{margin:10px 0;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));background:color-mix(in srgb,var(--accent) 4%,var(--surface))}.sce-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}
+.sce-b{border:1px solid var(--line);border-radius:12px;margin:10px 0 0;padding:8px 12px 12px;background:var(--surface)}.sce-b legend{font-size:13px;font-weight:700;color:var(--accent);padding:0 4px}
+.sce-row{display:flex;gap:8px}.sce-t{flex:1;min-width:0}.sce-s{width:92px;flex:none}.sce-l{display:block;margin:8px 0 3px;font-size:13px;font-weight:600;color:var(--muted)}.sce textarea{min-height:0}.sce input,.sce textarea{min-height:44px}
+.sce-acts{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:8px;border-radius:12px;background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:var(--shadow)}.sce-acts .btn{min-height:44px}.sce-ver{margin:4px 0 6px}
+@media (max-width:560px){.sce{padding:10px}.sce-b{padding:6px 10px 10px}.sce-acts .btn{flex:1}}
+.ca-it{text-decoration:none;color:inherit;min-height:44px;border-radius:10px}.ca-it:hover{background:var(--surface-2)}.ca-it .it-d{text-decoration:underline}
 .hday{margin:12px 0 2px;font-size:13px;font-weight:700;color:var(--muted)}.list .it.on{outline:2px solid var(--accent);outline-offset:-2px}
 .mk.imp[aria-pressed=true]{background:#6B4FD8;border-color:#6B4FD8;color:#fff}
 .runs{margin:0 0 14px}.runs>summary{padding:8px 4px}
@@ -281,7 +287,7 @@ var TABS = [
   { name: "대본", subs: [["build", "구축"], ["refpage", "참고 페이지"], ["script", "대본"]] }
 ];
 function tabGroup(id){ return TABS.filter(function(g){ return g.subs.some(function(x){ return x[0] === id }) })[0] || TABS[0] }
-var PARTS = { cmts: ".cmts", kwrec: ".kwrec", wordrec: ".wordrec", auto: ".auto", wordcand: ".wordcand", analysis: ".analysis", ideas: ".ideas", search: ".search", chancand: ".chancand", kw: ".kw", trend: ".trend", ref: ".ref", live: ".live", chan: ".chan", rec: ".rec", build: ".build", script: ".script", source: ".source", log: ".log", hist: ".hist", cmtx: ".cmtx" };
+var PARTS = { cmts: ".cmts", kwrec: ".kwrec", wordrec: ".wordrec", auto: ".auto", wordcand: ".wordcand", analysis: ".analysis", ideas: ".ideas", search: ".search", chancand: ".chancand", kw: ".kw", trend: ".trend", ref: ".ref", live: ".live", chan: ".chan", rec: ".rec", build: ".build", script: ".script", source: ".source", log: ".log", hist: ".hist", cmtx: ".cmtx", cmtan: ".cmtan" };
 
 function load(k, d){ try{ var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v }catch(e){ return d } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
@@ -371,11 +377,12 @@ function saveSet(id){
 }
 
 /* ── 맥에 일 보내기 — cmd 문서 하나. 맥의 cmd_runner 가 집어 Claude(세 스킬)를 돌린다 ── */
-var KIND = { discover: "키워드·레퍼런스 조사", trends: "구글 트렌드 받기", refresh: "레퍼런스 최신화", recommend: "콘텐츠 추천", script: "대본 초안", source: "소재 찾기", chanfind: "참고 페이지 채우기", ideas: "아이디어 뽑기", analyze: "영상 분석", wordrec: "판매 단어 추천", prompt: "✍️ 내 지시", scriptedit: "대본 고치기", build: "구축 문서 만들기", auto: "🚀 자동 진행", kwrec: "씨앗마다 키워드 추천", brief: "새 브랜드 프로필", cmtx: "댓글 풀이(맥락·뜻·내 채널)" };
+var KIND = { discover: "키워드·레퍼런스 조사", trends: "구글 트렌드 받기", refresh: "레퍼런스 최신화", recommend: "콘텐츠 추천", script: "대본 초안", source: "소재 찾기", chanfind: "참고 페이지 채우기", ideas: "아이디어 뽑기", analyze: "영상 분석", wordrec: "판매 단어 추천", prompt: "✍️ 내 지시", scriptedit: "대본 고치기", build: "구축 문서 만들기", auto: "🚀 자동 진행", kwrec: "씨앗마다 키워드 추천", brief: "새 브랜드 프로필", cmtx: "댓글 풀이(맥락·뜻·내 채널)", cmtan: "📊 공감 댓글 분석" };
 function recParams(){   // 콘텐츠 추천 cmd 파라미터 — 추천 버튼과 ⚡ 한 번에 가 같이 쓴다
   var s = S(), rc = recCritParams(), pk = rc.use.pin ? scored().filter(function(x){ return s.pin[x.kw] && !s.ex[x.kw] }) : [];
   return { roles: s.roles, ratio: s.ratio, criteria: rc, keywords: pk.map(function(x){ return { kw: x.kw, kind: x.kind, product: x.product, total: x.total } }), seeds: rc.use.seed ? seedsOf() : [],
-    favContents: rc.use.fav ? Object.keys((SETS[cur] || {}).favc || {}).map(function(v){ return Object.assign({ vid: v }, SETS[cur].favc[v]) }) : [] };
+    favContents: rc.use.fav ? Object.keys((SETS[cur] || {}).favc || {}).map(function(v){ return Object.assign({ vid: v }, SETS[cur].favc[v]) }) : [],
+    cmtAnalysis: rc.use.cmt ? cmtanForRec() : null };   // 📊 공감 댓글 분석 — 자주 나온 말 · 갈래마다 공감 상위 (content-cmtan.js)
 }
 function isOpen(c){ return /보내는 중|맥 대기|처리 중/.test(c.status || "") }
 function openCmd(kind){ return CMDS.filter(function(c){ return c.kind === kind && (c.brand === cur || kind === "brief") && isOpen(c) })[0] }   // 새 브랜드 만들기(brief)는 어느 브랜드에서 보냈든 하나 — 브랜드를 바꿔 두 번 보내지 않게
@@ -440,6 +447,8 @@ function runHtml(kinds){
 /*@include content-settings.js*/
 /*@include content-newbrand.js*/
 /*@include content-likes.js*/
+/*@include content-cmtan.js*/
+/*@include content-scriptedit.js*/
 /*@include content-scriptfmt.js*/
 /*@include content-prompt.js*/
 /*@include content-auto.js*/
@@ -604,6 +613,8 @@ function act(name, el){
   if(claudeAct(name, el)) return;   // ⚙ Claude 모드 (content-claude.js)
   if(designAct(name, el)) return;   // 설계 · 템플릿 (content-design.js)
   if(nbAct(name)) return;
+  if(cmtanAct(name)) return;   // 📊 공감 댓글 분석 (content-cmtan.js)
+  if(scEditAct(name, el)) return;   // ✏️ 대본 직접 고치기 (content-scriptedit.js)
   if(likedAct(name, el)) return;   // 💬 공감 댓글 → 대본 (content-likes.js)   // ＋ 새 브랜드 질문지 (content-newbrand.js)
   if(histAct(name, el)) return;   // 🕘 돌린 기록 · 🔖 중요 (content-hist.js)
   if(pastOn() && { ideas: 1, idearesearch: 1, ideascript: 1 }[name]){ toast(PAST_BLOCK); return }   // 보내기 전에 고른 것을 지우거나 칸을 옮기지 않게

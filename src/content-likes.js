@@ -67,6 +67,7 @@ function viewCmt(){
     "<button class=\"btn sm\" data-act=\"cmtxreq\"" + (xBusy || !todo ? " disabled" : "") + ">" + (xBusy ? "맥이 맥락·뜻 푸는 중…" : todo ? "🧠 맥락·뜻 풀고 내 채널 추천받기 (" + todo + "개)" : "🧠 다 풀었어요") + "</button>" +
     "<button class=\"btn sm\" data-act=\"likedreq\"" + (busy ? " disabled" : "") + ">" + (busy ? "맥이 댓글 받는 중…" : wait ? "안 받은 영상 " + wait + "개 댓글 받기" : "댓글 다시 받기") + "</button>" +
     (off ? "<span class=\"lead\" style=\"margin:0\">댓글 막힘 · 못 받음 " + off + "개</span>" : "") + "</div></section>";
+  h += cmtanHtml();   // 📊 공감 댓글 분석 — 키워드로 찾은 영상 전부, 영상마다 20개 (content-cmtan.js)
   if(!all.length) return h + "<section class=\"card\"><p class=\"empty\">" + (ui.lkFit ? "아직 「내 채널에 맞음 높음」으로 푼 댓글이 없어요 — 🧠 버튼으로 맥에 맡기세요." : busy ? "맥이 댓글을 받는 중이에요 — 1~2분 걸려요." : "아직 받은 댓글이 없어요. 위 버튼을 누르면 맥이 받아 와요.") + "</p></section>";
   /* 🎯 내 채널에 맞는 댓글 추천 — 맥 풀이의 fit 높음, 공감 순 */
   var fit = all.filter(function(r){ return (cmtxOf(r).ann || {}).fit === "높음" });
