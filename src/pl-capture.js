@@ -73,7 +73,9 @@ function capRow(c){
   const open = openSt(c), added = c.added || {}, addW = Array.isArray(added.words) ? added.words : [], sents = Array.isArray(added.sents) ? added.sents : [];
   const head = `<div class="meta"><span class="small mono muted">${esc(capWhen(c.createdAt))} · ${c.params?.via === "폴더" ? "볼트 폴더에서" : "앱에서 올림"}</span>
     <span class="pill ${c.status === "끝" ? "ok" : c.status === "멈춤" ? "warn" : "acc"}">${open ? "맥이 넣는 중" : esc(c.status || "")}</span></div>`;
-  if (open) return `<div class="cap-r">${head}<p class="small muted">${ago(c.sentAt || c.createdAt)} 보냄 — 맥이 꺼져 있으면 켜질 때 넣어요.</p></div>`;
+  /* 맥이 단계마다 steps {n, total, now} 를 적는다 (cmd.md 「암기 사진·PDF」 — 「사진 2/5」 「PDF 1/2 · 21-40쪽 / 120쪽」) · 2026-12-03 동욱 「다 진행해」 */
+  const st = c.steps && c.steps.now ? `<p class="small"><b>${esc(String(c.steps.now))}</b>${c.steps.total ? ` <span class="muted mono">(${+c.steps.n || 0}/${+c.steps.total})</span>` : ""}</p>` : "";
+  if (open) return `<div class="cap-r">${head}${st}<p class="small muted">${ago(c.sentAt || c.createdAt)} 보냄 — ${c.status === "처리 중" ? "맥 Brainy가 읽는 중이에요." : "맥이 꺼져 있으면 켜질 때 넣어요."}</p></div>`;
   const byTerm = w => words().find(t => t.term === w);
   return `<div class="cap-r">${head}
     ${c.result ? `<p class="small">${esc(String(c.result).split("\n").slice(0, 2).join(" "))}</p>` : ""}
