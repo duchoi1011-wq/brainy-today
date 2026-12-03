@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "720e47a926"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=720e47a926"></script>
+<script>window.BRAINY_VERSION = "83021f8fd9"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=83021f8fd9"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -379,7 +379,7 @@ function reqListen(db){
   db.collection("mk.req").onSnapshot(snap => {
     const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
     const before = REQ; REQ = m;
-    Object.entries(m).forEach(([id, q]) => { const o = before[id]; if (o && o.status === "요청" && q.status !== "요청") { const w = workOf(q.team, q.work), g = gateOf(+q.gate); toast(`${w ? w.title : q.work} ${g.mark} ${g.name} — ` + (q.status === "적용" ? (q.result || "적었어요") : "못 했어요: " + (q.error || ""))); } });
+    Object.entries(m).forEach(([id, q]) => { const o = before[id]; if (o && o.status === "요청" && q.status !== "요청") { const w = workOf(q.team, q.work), g = gateOf(+q.gate); toast(`${w ? w.title : q.work || "그 편"}${g.mark ? ` ${g.mark} ${g.name}` : ""} — ` + (q.status === "적용" ? (q.result || "적었어요") : "못 했어요: " + (q.error || ""))); } });
     safeRender();
   }, () => {});
 }
