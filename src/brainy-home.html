@@ -152,6 +152,20 @@ textarea { min-height: 44px; resize: vertical; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .chip { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.wo { display: grid; gap: 8px; }
+.wo-lbl { font-size: 13px; font-weight: 700; color: var(--muted); margin: 4px 0 0; }
+.wo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.wo-b { font: inherit; font-size: 16px; font-weight: 600; min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.wo-b.sm { min-width: 56px; padding: 10px 12px; }
+.wo-b.add { border-style: dashed; color: var(--accent); }
+.wo-b.go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.wo-b[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.wo-step { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: center; }
+.wo-pm { font: inherit; font-size: 26px; font-weight: 700; height: 56px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.wo-val { text-align: center; font-size: 24px; font-weight: 700; }
+.wo-save { min-height: 48px; font-size: 16px; padding-inline: 20px; }
+.wo-done { display: grid; gap: 4px; }
+.wo-b:focus-visible, .wo-pm:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wp { display: grid; gap: 8px; }
 .wp .wt { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
 .dep { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--ink); }
@@ -598,6 +612,83 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var at = S.autoAt[key], on = !!(d.items && d.items[key]);
     return '<div class="row" style="justify-content:space-between"><span class="small muted" id="auto-' + key + '">' + (at ? "자동 저장됨 " + at : "쓰는 대로 자동 저장돼요") + '</span><button class="btn primary" data-act="donedetail" data-key="' + key + '"' + (w ? "" : " disabled") + ">" + (on ? "닫기" : "다 썼어요 ✓") + "</button></div>";
   }
+  /* 운동 고르기 — 운동·중량·세트를 눌러서 넣으면 sets 칸에 한 줄씩 (예: 「불가리안 스쿼트 15 20 25」 · 「중량 풀업 15kg 2·2」).
+     더한 운동·마지막 중량은 marks/workout, 최근 순서는 지난 기록에서 읽는다 */
+  var WO_EX = ["맨몸 풀업", "중량 풀업", "뉴트럴 그립 풀업", "딥스", "푸시업", "중량 푸시업", "불가리안 스쿼트", "행잉 레그레이즈", "사레레", "카프 레이즈"];
+  var WO_KG = [0, 5, 10, 15, 20, 25];
+  var WO_REP = [3, 5, 8, 10, 12, 15, 20, 25];
+  function woSetsText(n) { return String(fv("f-workout-sets", (n || {}).sets) || ""); }
+  function woLines(n) { return woSetsText(n).split("\n").filter(function (l) { return l.trim(); }); }
+  function kgStr(k) { return String(Math.round(k * 10) / 10); }
+  function woLine(ex, kg, sets) { return kg > 0 ? ex + " " + kgStr(kg) + "kg " + sets.join("·") : ex + " " + sets.join(" "); }
+  function woAll() { var m = S.woMarks || {}, a = WO_EX.slice(); (m.ex || []).forEach(function (x) { if (a.indexOf(x) < 0) a.push(x); }); return a; }
+  function woHist() {
+    var all = woAll(), byLen = all.slice().sort(function (a, b) { return b.length - a.length; }), last = {}, kg = {};
+    Object.keys(S.checks).sort().reverse().forEach(function (dk) {
+      var s = ((S.checks[dk].notes || {}).workout || {}).sets; if (!s) return;
+      String(s).split(/\n|\s\/\s/).forEach(function (l) {
+        l = l.trim();
+        for (var i = 0; i < byLen.length; i++) {
+          var x = byLen[i]; if (l.indexOf(x) !== 0) continue;
+          if (!last[x]) last[x] = dk;
+          if (kg[x] == null) { var m = l.slice(x.length).match(/^\s*(\d+(?:\.\d+)?)\s*kg/i); kg[x] = m ? +m[1] : 0; }
+          break;
+        }
+      });
+    });
+    var order = all.slice().sort(function (a, b) { var x = last[a] || "", y = last[b] || ""; return x === y ? all.indexOf(a) - all.indexOf(b) : (x < y ? 1 : -1); });
+    return { order: order, kg: kg };
+  }
+  function woKgOf(ex) { var m = (S.woMarks || {}).kg || {}; if (m[ex] != null) return +m[ex]; var h = woHist().kg[ex]; return h != null ? h : 0; }
+  function woDraft() { if (!S.wo || S.wo.day !== dayKey()) S.wo = { day: dayKey(), ex: "", kg: 0, rep: 10, sets: [], adding: false }; return S.wo; }
+  function woPicker(n, w) {
+    var o = woDraft(), dis = w ? "" : " disabled", h = '<div class="wo">';
+    var lines = woLines(n);
+    if (lines.length) h += '<div class="wo-done">' + lines.map(function (l, i) { return '<div class="entry"><span class="tag">' + (i + 1) + "</span><span>" + esc(l) + '</span><span></span><button class="x" data-act="wodel" data-i="' + i + '"' + dis + ' aria-label="이 줄 지우기">✕</button></div>'; }).join("") + "</div>";
+    h += '<p class="wo-lbl">운동 고르기</p><div class="wo-grid" role="group" aria-label="운동">' + woHist().order.map(function (x) { return '<button class="wo-b" data-act="woex" data-v="' + esc(x) + '" aria-pressed="' + (o.ex === x) + '"' + dis + ">" + esc(x) + "</button>"; }).join("") + '<button class="wo-b add" data-act="woadd"' + dis + ">＋ 다른 운동</button></div>";
+    if (o.adding) h += '<div class="two" style="grid-template-columns:1fr auto">' + inp("f-wo-new", "운동 이름 (한 번만 쓰면 목록에 남아요)", "", "text", w) + '<button class="btn primary" data-act="woaddok"' + dis + ">추가</button></div>";
+    if (!o.ex) return h + "</div>";
+    h += '<p class="wo-lbl">중량</p><div class="wo-step"><button class="wo-pm" data-act="wokg" data-v="-2.5"' + dis + ' aria-label="2.5kg 빼기">−</button><output class="wo-val">' + (o.kg > 0 ? kgStr(o.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="wokg" data-v="2.5"' + dis + ' aria-label="2.5kg 더하기">＋</button></div>';
+    h += '<div class="wo-grid">' + WO_KG.map(function (k) { return '<button class="wo-b sm" data-act="wokgset" data-v="' + k + '" aria-pressed="' + (o.kg === k) + '"' + dis + ">" + (k ? k + "kg" : "맨몸") + "</button>"; }).join("") + "</div>";
+    h += '<p class="wo-lbl">횟수 — ' + (o.sets.length + 1) + '세트째</p><div class="wo-step"><button class="wo-pm" data-act="worep" data-v="-1"' + dis + ' aria-label="1회 빼기">−</button><output class="wo-val">' + o.rep + '회</output><button class="wo-pm" data-act="worep" data-v="1"' + dis + ' aria-label="1회 더하기">＋</button></div>';
+    h += '<div class="wo-grid">' + WO_REP.map(function (r) { return '<button class="wo-b sm" data-act="worepset" data-v="' + r + '" aria-pressed="' + (o.rep === r) + '"' + dis + ">" + r + "</button>"; }).join("") + "</div>";
+    h += '<div class="wo-grid"><button class="wo-b go" data-act="woset"' + dis + ">세트 추가 (" + o.rep + "회)</button>" + (o.sets.length ? '<button class="wo-b" data-act="wocopy"' + dis + ">전 세트 복사 (" + o.sets[o.sets.length - 1] + "회)</button>" + '<button class="wo-b" data-act="wopop"' + dis + ">마지막 세트 빼기</button>" : "") + "</div>";
+    h += '<p class="small">' + (o.sets.length ? "→ " + esc(woLine(o.ex, o.kg, o.sets)) : "세트를 추가하면 여기 한 줄로 보여요") + "</p>";
+    h += '<div class="row end"><button class="btn" data-act="wocancel"' + dis + '>그만</button><button class="btn primary wo-save" data-act="wosave"' + (w && o.sets.length ? "" : " disabled") + ">이 운동 넣기 ✓</button></div>";
+    return h + "</div>";
+  }
+  function woPutSets(text) {
+    var id = "f-workout-sets"; clearTimeout(autoTimers[id]); delete autoTimers[id]; delete S.fd[id];
+    var ty = S.fd["f-wo-type"];
+    saveDay(function (b) { b.notes.workout = Object.assign({}, b.notes.workout || {}, { sets: text }); if (ty) b.notes.workout.type = ty; });
+  }
+  function woMarksSave(mut) {
+    if (!S.db || S.readOnly) return;
+    var m = JSON.parse(JSON.stringify(S.woMarks || {})); m.ex = m.ex || []; m.kg = m.kg || {}; mut(m); m.updatedAt = new Date().toISOString(); S.woMarks = m;
+    S.db.doc("marks/workout").set(m).catch(function (e) { S.writeError = (e && e.code) || "unavailable"; render(); });
+  }
+  function woAct(act, t) {
+    var o = woDraft(), v = t.getAttribute("data-v");
+    if (act === "woex") { if (o.ex !== v) { o.ex = v; o.kg = woKgOf(v); o.sets = []; } }
+    else if (act === "woadd") { o.adding = !o.adding; }
+    else if (act === "woaddok") { var nm = String(S.fd["f-wo-new"] || "").trim().replace(/\s+/g, " "); if (!nm) return; delete S.fd["f-wo-new"]; o.adding = false; if (woAll().indexOf(nm) < 0) woMarksSave(function (m) { m.ex.push(nm); }); o.ex = nm; o.kg = woKgOf(nm); o.sets = []; }
+    else if (act === "wokg") { o.kg = Math.max(0, Math.round((o.kg + +v) * 10) / 10); }
+    else if (act === "wokgset") { o.kg = +v; }
+    else if (act === "worep") { o.rep = Math.max(1, o.rep + +v); }
+    else if (act === "worepset") { o.rep = +v; }
+    else if (act === "woset") { o.sets.push(o.rep); }
+    else if (act === "wocopy") { if (o.sets.length) { o.sets.push(o.sets[o.sets.length - 1]); o.rep = o.sets[o.sets.length - 1]; } }
+    else if (act === "wopop") { o.sets.pop(); }
+    else if (act === "wocancel") { o.ex = ""; o.sets = []; }
+    else if (act === "wodel") { var ls = woLines(curDay().notes.workout); ls.splice(+t.getAttribute("data-i"), 1); woPutSets(ls.join("\n")); return; }
+    else if (act === "wosave") {
+      if (!o.ex || !o.sets.length) return;
+      var ls2 = woLines(curDay().notes.workout); ls2.push(woLine(o.ex, o.kg, o.sets));
+      var ex = o.ex, kg = o.kg; woMarksSave(function (m) { m.kg[ex] = kg; });
+      o.ex = ""; o.sets = []; woPutSets(ls2.join("\n")); return;
+    }
+    render();
+  }
   var DETAIL = {
     worship: function (d, w) {
       var n = d.notes.worship || {}, c = Object.assign({}, n.chk || {});
@@ -629,7 +720,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     },
     workout: function (d, w) {
       var n = d.notes.workout || {}, cur = fv("f-wo-type", n.type || "");
-      return '<div class="chips" role="group" aria-label="운동 종류">' + WTYPES.map(function (t) { return '<button class="chip" data-act="wtype" data-v="' + t + '" aria-pressed="' + (cur === t) + '"' + (w ? "" : " disabled") + ">" + t + "</button>"; }).join("") + '</div><div class="fields">' + ta("workout", "sets", "종목·세트·무게·느낌을 순서대로\n예: 데드행 2×30초 / 맥길 싱글 10 / 맨몸 10 9 7 / 네거티브 3×3", n.sets, w, true) + li("workout", "min", "운동 시간 (분)", n.min, "number", w) + "</div>" + doneBar("workout", w, d) + dest("그날 건강 노트 · 운동 / R-생활 관리 로그 · 턱걸이 최고 기록은 확인 후 허브로");
+      return '<div class="chips" role="group" aria-label="운동 종류">' + WTYPES.map(function (t) { return '<button class="chip" data-act="wtype" data-v="' + t + '" aria-pressed="' + (cur === t) + '"' + (w ? "" : " disabled") + ">" + t + "</button>"; }).join("") + "</div>" + woPicker(n, w) + '<div class="fields"><button class="btn quiet" data-act="woraw" style="justify-self:start">' + (S.woRaw ? "직접 쓰기 접기 ▴" : "직접 쓰기 ▾") + '</button><div' + (S.woRaw ? "" : ' hidden') + ">" + ta("workout", "sets", "종목·세트·무게·느낌을 순서대로\n예: 데드행 2×30초 / 맥길 싱글 10 / 맨몸 10 9 7 / 네거티브 3×3", n.sets, w, true) + "</div>" + li("workout", "min", "운동 시간 (분)", n.min, "number", w) + "</div>" + doneBar("workout", w, d) + dest("그날 건강 노트 · 운동 / R-생활 관리 로그 · 턱걸이 최고 기록은 확인 후 허브로");
     },
     content: function (d, w) { var n = d.notes.content || {}; return ta("content", "text", "무엇을 만들었는지, 어디까지 했는지, 다음은 무엇인지", n.text, w, true) + doneBar("content", w, d) + dest("데일리 노트 · 오늘 한 일 / 이벤트랩 태스크 로그"); },
     skin: function (d, w) { var n = d.notes.skin || {}; return stepChips("skin", SKIN, n.steps || {}, w) + li("skin", "note", "메모 (선택 — 다르게 한 것)", n.note, "text", w) + dest("R-생활 관리 로그 · 하나라도 체크하면 완료"); },
@@ -2580,6 +2671,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "savedetail") { saveDetail(t.getAttribute("data-key")); return; }
     if (act === "donedetail") { doneDetail(t.getAttribute("data-key")); return; }
     if (act === "wtype") { var tv = t.getAttribute("data-v"); S.fd["f-wo-type"] = tv; saveDay(function (b) { b.notes.workout = Object.assign({}, b.notes.workout || {}, { type: tv }); }, true); render(); return; }
+    if (/^wo(ex|add|addok|kg|kgset|rep|repset|set|copy|pop|cancel|del|save)$/.test(act)) { woAct(act, t); return; }
+    if (act === "woraw") { S.woRaw = !S.woRaw; render(); return; }
     if (act === "mealadd") { addMeal(); return; }
     if (act === "mealdel") { removeEntry("meals", t.getAttribute("data-id")); return; }
     if (act === "mealest") { estimateMeals(); return; }
@@ -2731,6 +2824,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       S.checks = c; softRender();
     }, fail);
     db.doc("marks/wiki").onSnapshot(function (s) { S.marks = s.exists ? s.data() : {}; render(); }, fail);
+    db.doc("marks/workout").onSnapshot(function (s) { S.woMarks = s.exists ? s.data() : {}; softRender(); }, fail);
     db.collection("dayend").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); Object.keys(S.deBusy).forEach(function (k) { if (S.deBusy[k] && S.dayend[k]) o[k] = S.dayend[k]; }); S.dayend = o; if (!q.metadata || !q.metadata.fromCache) S.deLive = true; softRender(); }, fail);
     db.doc("garmin/main").onSnapshot(function (s) { S.garmin = s.exists ? s.data() : { metrics: [], activities: [], sleepDays: [] }; softRender(); }, fail);
     db.collection("garminup").onSnapshot(function (q) { S.gups = q.docs.map(function (d) { return d.data(); }); softRender(); }, fail);
