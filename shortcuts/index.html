@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "39a39fa2eb"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]};</script>
-<script src="../shim.js?v=39a39fa2eb"></script>
+<script>window.BRAINY_VERSION = "6195d00df2"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]};</script>
+<script src="../shim.js?v=6195d00df2"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-title" content="맥 단축키">
@@ -82,6 +82,7 @@ button{font:inherit}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 @media (pointer:coarse){.chip,.seg button{min-height:44px}}
 
+html{overflow-y:scroll}   /* 짧은 탭에서 스크롤바가 사라져 폭이 15px 바뀌지 않게 — 다른 앱과 같게 (2026-12-04 큼 검증 F13 · 동욱 「응 고쳐」) */
 /* 체화 단어장과 같은 틀 (2026-11-11 동욱: "단어장 앱처럼 정리") — 좁은 한 줄 기둥, 위에 탭, 아래 카드.
    표시는 셋 중 하나만: ★ 즐겨찾기(목록에 남음) · ✓ 외웠어 · ✕ 필요없어(둘 다 목록에서 빠지고 자기 탭으로) */
 :root{
