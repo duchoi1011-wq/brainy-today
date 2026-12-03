@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "3c004758fe"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=3c004758fe"></script>
+<script>window.BRAINY_VERSION = "e61064c8aa"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=e61064c8aa"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -431,6 +431,14 @@ details.more > .prose { padding: 0 16px 16px; }
 </div>
 
 <script>
+/* 모든 앱이 같이 쓰는 작은 도우미 — 여기 한 곳에만 둔다 (2026-12-03 동욱 「최적화」: 9곳에 복사돼 있었고 3곳은 작은따옴표를 안 바꿨음).
+   원본 html 의 앱 스크립트 맨 앞(brainy-parts.js 바로 앞) include 자리에 들어간다 → brainy-parts·앱 코드·대화창(brainy-chat.js)이 모두 이걸 쓴다.
+   · esc(s) — 화면에 넣을 글의 & < > " ' 를 바꾼다 (속성 값 안에서도 안전)
+   · lsGet(키, 기본값) · lsPut(키, 값) — 이 기기 localStorage 에 JSON 으로 (못 쓰는 브라우저면 조용히 넘어감) */
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
 /* 광고 실습 — 볼트 3_Action 태스크와 같이 움직이는 광고 학습·집행판 (2026-11-24 동욱 「볼트의 액션과 연동되서 움직이도록」).
    읽는 것: ad.data/main = {plan, tasks} — 맥 동기화(볼트 .claude/scripts/ad_app.py)가 올린다.
      plan  = 볼트 4_Outputs/광고 실습 앱/광고 실습 계획.json (원칙·전략판·주차·용어·숫자 칸). 내용은 거기만 고친다.
@@ -449,7 +457,6 @@ details.more > .prose { padding: 0 16px 16px; }
   var STATES = ["할일", "진행", "완료", "보류"];
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return document.getElementById(id); }
   function name(t) { return t.title.replace(/^T-/, ""); }
   // 노트 글의 **굵게**·`코드` 를 기호 없이 (이스케이프한 뒤 바꾼다)
@@ -1120,7 +1127,6 @@ details.more > .prose { padding: 0 16px 16px; }
   function waitText() { var s = Math.round((Date.now() - t0) / 1000), m = HOOK.mode ? HOOK.mode() : {}; return "⏱ " + (s >= 60 ? Math.floor(s / 60) + "분 " : "") + (s % 60) + "초째" + (m.where === "mac" ? " · 맥이 볼트를 읽고 답하는 중 (보통 1~8분)" : ""); }
   setInterval(function () { var el = document.getElementById("bc-time"); if (el && busy) el.textContent = waitText(); }, 1000);
   function day(at) { var d = new Date(at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* 색은 앱의 --g-* 를 따른다 (없으면 기본값) */
   var V = "--bc-bg:var(--g-bg,#fff);--bc-fg:var(--g-fg,#16181d);--bc-mut:var(--g-mut,#6b7280);--bc-card:var(--g-card,#fff);--bc-line:var(--g-line,rgba(0,0,0,.1));--bc-acc:var(--g-acc,#2f6f5e);--bc-acc-ink:var(--g-acc-ink,#fff);";

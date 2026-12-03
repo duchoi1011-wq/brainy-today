@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "60ca736974"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=60ca736974"></script>
+<script>window.BRAINY_VERSION = "fbe65f361a"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=fbe65f361a"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -254,6 +254,14 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/* 모든 앱이 같이 쓰는 작은 도우미 — 여기 한 곳에만 둔다 (2026-12-03 동욱 「최적화」: 9곳에 복사돼 있었고 3곳은 작은따옴표를 안 바꿨음).
+   원본 html 의 앱 스크립트 맨 앞(brainy-parts.js 바로 앞) include 자리에 들어간다 → brainy-parts·앱 코드·대화창(brainy-chat.js)이 모두 이걸 쓴다.
+   · esc(s) — 화면에 넣을 글의 & < > " ' 를 바꾼다 (속성 값 안에서도 안전)
+   · lsGet(키, 기본값) · lsPut(키, 값) — 이 기기 localStorage 에 JSON 으로 (못 쓰는 브라우저면 조용히 넘어감) */
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
 /* Brainy 공통 부품 — 모든 앱(Brainy 홈 · 맥 단축키 · 체화 단어장 · 콘텐츠 기획)이 같이 쓴다. 여기 한 곳만 고치면 모든 앱이 바뀐다 (2026-11-24 동욱).
    원본 html 의 앱 스크립트 바로 앞, 이 파일을 끼우는 include 자리에 들어간다 → 앱 코드와 대화창(brainy-chat.js)보다 먼저 선다.
    · 답할 모델 버튼 줄 — modelRow() · 고른 값은 config/ai 의 model 하나를 모든 앱이 공유 (클라우드 Brainy 가 다음 질문부터 이 모델로, 짧은 일은 늘 Haiku)
@@ -263,7 +271,6 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 (function () {
   "use strict";
   if (window.BRAINY_PARTS) return;
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* ── 생김새 ── */
   var css = document.createElement("style");
@@ -378,9 +385,6 @@ const S = { who: lsGet("hub.who", "brainy"), eng: lsGet("hub.eng", "claude"), se
 const LV = { high: "막힘", mid: "볼 것", low: "참고" }, ST = { ok: "문제 없음", warn: "볼 것", bad: "막힘", off: "못 읽음" }, RANK = { high: 0, mid: 1, low: 2 };
 const KIND = { skill: ["스킬", "S"], app: ["대시보드", "A"], agent: ["에이전트", "✦"], sched: ["예약", "⏰"], me: ["동욱", "나"] };
 
-function lsGet(k, d){ try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
-function lsPut(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ago = iso => { if (!iso) return "—"; const t = new Date(iso); if (isNaN(t) || t.getFullYear() < 2020) return "—";   // 연도 없는 글자 등 못 읽는 시각은 숨긴다 (11-28 검증 「9131일 전」)
   const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
 function toast(msg){
@@ -692,7 +696,6 @@ init();
    ctx(): 모든 앱의 현황·볼 것·에이전트를 통째로 보낸다. 앱 데이터는 hub.html 이 window.HUB_APP 으로 내준다. */
 (function () {
   function H() { return window.HUB_APP || null; }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   window.BRAINY_HOOK = {
     modelPick: false,   // 모델 줄 대신 아래 bar(받는 사람·엔진)
     mode: function () {
@@ -844,7 +847,6 @@ init();
   function waitText() { var s = Math.round((Date.now() - t0) / 1000), m = HOOK.mode ? HOOK.mode() : {}; return "⏱ " + (s >= 60 ? Math.floor(s / 60) + "분 " : "") + (s % 60) + "초째" + (m.where === "mac" ? " · 맥이 볼트를 읽고 답하는 중 (보통 1~8분)" : ""); }
   setInterval(function () { var el = document.getElementById("bc-time"); if (el && busy) el.textContent = waitText(); }, 1000);
   function day(at) { var d = new Date(at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* 색은 앱의 --g-* 를 따른다 (없으면 기본값) */
   var V = "--bc-bg:var(--g-bg,#fff);--bc-fg:var(--g-fg,#16181d);--bc-mut:var(--g-mut,#6b7280);--bc-card:var(--g-card,#fff);--bc-line:var(--g-line,rgba(0,0,0,.1));--bc-acc:var(--g-acc,#2f6f5e);--bc-acc-ink:var(--g-acc-ink,#fff);";

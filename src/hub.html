@@ -200,6 +200,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/*@include common.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -213,9 +214,6 @@ const S = { who: lsGet("hub.who", "brainy"), eng: lsGet("hub.eng", "claude"), se
 const LV = { high: "막힘", mid: "볼 것", low: "참고" }, ST = { ok: "문제 없음", warn: "볼 것", bad: "막힘", off: "못 읽음" }, RANK = { high: 0, mid: 1, low: 2 };
 const KIND = { skill: ["스킬", "S"], app: ["대시보드", "A"], agent: ["에이전트", "✦"], sched: ["예약", "⏰"], me: ["동욱", "나"] };
 
-function lsGet(k, d){ try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
-function lsPut(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ago = iso => { if (!iso) return "—"; const t = new Date(iso); if (isNaN(t) || t.getFullYear() < 2020) return "—";   // 연도 없는 글자 등 못 읽는 시각은 숨긴다 (11-28 검증 「9131일 전」)
   const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
 function toast(msg){

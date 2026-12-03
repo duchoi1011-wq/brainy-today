@@ -377,6 +377,7 @@ details.more > .prose { padding: 0 16px 16px; }
 </div>
 
 <script>
+/*@include common.js*/
 /* 광고 실습 — 볼트 3_Action 태스크와 같이 움직이는 광고 학습·집행판 (2026-11-24 동욱 「볼트의 액션과 연동되서 움직이도록」).
    읽는 것: ad.data/main = {plan, tasks} — 맥 동기화(볼트 .claude/scripts/ad_app.py)가 올린다.
      plan  = 볼트 4_Outputs/광고 실습 앱/광고 실습 계획.json (원칙·전략판·주차·용어·숫자 칸). 내용은 거기만 고친다.
@@ -395,7 +396,6 @@ details.more > .prose { padding: 0 16px 16px; }
   var STATES = ["할일", "진행", "완료", "보류"];
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return document.getElementById(id); }
   function name(t) { return t.title.replace(/^T-/, ""); }
   // 노트 글의 **굵게**·`코드` 를 기호 없이 (이스케이프한 뒤 바꾼다)

@@ -3,8 +3,6 @@
            + 용어 사전(vo.data/main)의 영상 편집 용어는 그 분류(cat)로 분야에 함께 나온다
    표시(고른 과정·강의·분야, ✓ 외웠어, ★): vo.marks/lec — 모든 기기에서 같다
    맥락(장면·쉽게·정확히·모르면·Claude에게): 누르면 맥의 Brainy가 만들어 ctx/lt-<번호> 에 둔다 (사전 용어는 기존 ctx/<id>) */
-function lsGet(k, d){ try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch (e) { return d; } }
-function lsPut(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 let LEC = lsGet("vo.lec", { courses: [] });
 let LM = lsGet("vo.lecm", {});
 LM.ok = LM.ok || {}; LM.fav = LM.fav || {}; LM.pk = LM.pk || {};
@@ -137,13 +135,13 @@ const lecCtxId = t => (t.ref && BYID[t.ref] && ctxOk(t.ref)) ? t.ref : "lt-" + h
 const lecCtxOf = t => { const id = lecCtxId(t), c = CTX[id]; return c && c.scene ? c : null; };
 const lecBusy = new Set(), lecErr = {};
 function lecCtxPrompt(t){
-  return `동욱이 강의에서 배운 용어를 정확히 이해하도록 돕는 카드를 만든다. 동욱은 행사·부스 영상 일을 하고, Claude Code·옵시디언으로 자기 일을 자동화하는 중이다.
+  return `학습자${LN()}가 강의에서 배운 용어를 정확히 이해하도록 돕는 카드를 만든다.${LEARNER.lecWork ? " 학습자는 " + LEARNER.lecWork : ""}
 용어: ${t.t}${t.en ? ` (${t.en})` : ""}
 강의에서 준 뜻: ${t.d}${t.ex ? `\n강의 속 쓰임: ${t.ex}` : ""}
 나온 곳: ${t.src || ""}
 
 규칙: 한국어 해요체. 중학생도 알아듣게. 강의 뜻과 어긋나지 않게, 확실하지 않은 수치는 쓰지 않는다.
-JSON 하나만 출력: {"scene": "동욱 일 속 이 용어가 필요한 한 순간 — 용어 이름은 넣지 말고 '이걸 뭐라고 하죠?'로 끝 (60자 안팎)", "easy": "일상 비유 한 문장", "exact": "정확한 정의 2~3문장 — 무엇이고, 비슷한 것과 무엇이 다른지", "why": "모르면 생기는 일 한 문장", "ask": "Claude에게 이 용어를 넣어 맡길 짧은 요청 한 문장"}`;
+JSON 하나만 출력: {"scene": "학습자 일 속 이 용어가 필요한 한 순간 — 용어 이름은 넣지 말고 '이걸 뭐라고 하죠?'로 끝 (60자 안팎)", "easy": "일상 비유 한 문장", "exact": "정확한 정의 2~3문장 — 무엇이고, 비슷한 것과 무엇이 다른지", "why": "모르면 생기는 일 한 문장", "ask": "Claude에게 이 용어를 넣어 맡길 짧은 요청 한 문장"}`;
 }
 function ensureLecCtx(t, force){
   const id = lecCtxId(t);

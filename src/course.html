@@ -237,6 +237,7 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙) */
+/*@include common.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -249,9 +250,6 @@ let DATA = { courses: [] };
 let db = null, loaded = false, pendingRender = false;
 const S = { cid: lsGet("cr.cid", ""), cell: lsGet("cr.cell", ""), from: "map", filt: "all", backTo: "", run: "" };   // run: ▶ 로 진행을 부탁한 칸
 
-function lsGet(k, d){ try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
-function lsPut(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const inline = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
 /* 남은 것 — 괄호 속 지난 기록(날짜·누가 무엇을 했나)은 흐리게: 할 일은 괄호 밖만 */
 const remainHtml = s => inline(s).replace(/ \(([^()]*)\)/g, ' <span class="muted">($1)</span>');

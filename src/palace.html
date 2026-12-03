@@ -135,6 +135,7 @@ textarea.pl-in{min-height:64px}
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/*@include common.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -156,7 +157,6 @@ const KEY = "brainy-palace-v1";
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}"), { face: null, open: false, word: null }); } catch(e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pal: S.pal, walk: S.walk, wq: S.wq })); } catch(e) {} };
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nowIso = () => new Date().toISOString();
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
 const view = () => { const v = (location.hash || "#today").slice(1); return ["today", "palace", "walk", "words"].includes(v) ? v : "today"; };

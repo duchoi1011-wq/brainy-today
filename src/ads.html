@@ -187,6 +187,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/*@include common.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -199,9 +200,6 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 let D = null, AD = null, loaded = false;
 const S = { bid: lsGet("ah.bid", "all"), cf: "need", kf: "act", grp: "", kwMore: false };
 
-function lsGet(k, d){ try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
-function lsPut(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const won = n => n == null || !isFinite(n) ? "—" : Math.round(n).toLocaleString("ko-KR");
 const wonK = n => n == null || !isFinite(n) ? "—" : n >= 100000 ? (n / 10000).toFixed(n >= 1000000 ? 0 : 1).replace(/\.0$/, "") + "만" : Math.round(n).toLocaleString("ko-KR");
 const ago = iso => { if (!iso) return "—"; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };

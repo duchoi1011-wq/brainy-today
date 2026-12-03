@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b207b79b8d"; window.BRAINY_APP = {key: "palace", name: "기억의 궁전", icon: "pl-icon-192.png", sub: "장소에 문장을 놓고, 단어는 매개로", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=b207b79b8d"></script>
+<script>window.BRAINY_VERSION = "ebcae5896f"; window.BRAINY_APP = {key: "palace", name: "기억의 궁전", icon: "pl-icon-192.png", sub: "장소에 문장을 놓고, 단어는 매개로", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=ebcae5896f"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -189,6 +189,14 @@ textarea.pl-in{min-height:64px}
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/* 모든 앱이 같이 쓰는 작은 도우미 — 여기 한 곳에만 둔다 (2026-12-03 동욱 「최적화」: 9곳에 복사돼 있었고 3곳은 작은따옴표를 안 바꿨음).
+   원본 html 의 앱 스크립트 맨 앞(brainy-parts.js 바로 앞) include 자리에 들어간다 → brainy-parts·앱 코드·대화창(brainy-chat.js)이 모두 이걸 쓴다.
+   · esc(s) — 화면에 넣을 글의 & < > " ' 를 바꾼다 (속성 값 안에서도 안전)
+   · lsGet(키, 기본값) · lsPut(키, 값) — 이 기기 localStorage 에 JSON 으로 (못 쓰는 브라우저면 조용히 넘어감) */
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
 /* Brainy 공통 부품 — 모든 앱(Brainy 홈 · 맥 단축키 · 체화 단어장 · 콘텐츠 기획)이 같이 쓴다. 여기 한 곳만 고치면 모든 앱이 바뀐다 (2026-11-24 동욱).
    원본 html 의 앱 스크립트 바로 앞, 이 파일을 끼우는 include 자리에 들어간다 → 앱 코드와 대화창(brainy-chat.js)보다 먼저 선다.
    · 답할 모델 버튼 줄 — modelRow() · 고른 값은 config/ai 의 model 하나를 모든 앱이 공유 (클라우드 Brainy 가 다음 질문부터 이 모델로, 짧은 일은 늘 Haiku)
@@ -198,7 +206,6 @@ textarea.pl-in{min-height:64px}
 (function () {
   "use strict";
   if (window.BRAINY_PARTS) return;
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* ── 생김새 ── */
   var css = document.createElement("style");
@@ -321,7 +328,6 @@ const KEY = "brainy-palace-v1";
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}"), { face: null, open: false, word: null }); } catch(e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pal: S.pal, walk: S.walk, wq: S.wq })); } catch(e) {} };
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nowIso = () => new Date().toISOString();
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
 const view = () => { const v = (location.hash || "#today").slice(1); return ["today", "palace", "walk", "words"].includes(v) ? v : "today"; };
@@ -859,14 +865,14 @@ async function capUpload(files){
   CAP.busy = false; render();
 }
 function capRow(c){
-  const open = openSt(c), added = c.added || {}, words = Array.isArray(added.words) ? added.words : [], sents = Array.isArray(added.sents) ? added.sents : [];
+  const open = openSt(c), added = c.added || {}, addW = Array.isArray(added.words) ? added.words : [], sents = Array.isArray(added.sents) ? added.sents : [];
   const head = `<div class="meta"><span class="small mono muted">${esc(capWhen(c.createdAt))} · ${c.params?.via === "폴더" ? "볼트 폴더에서" : "앱에서 올림"}</span>
     <span class="pill ${c.status === "끝" ? "ok" : c.status === "멈춤" ? "warn" : "acc"}">${open ? "맥이 넣는 중" : esc(c.status || "")}</span></div>`;
   if (open) return `<div class="cap-r">${head}<p class="small muted">${ago(c.sentAt || c.createdAt)} 보냄 — 맥이 꺼져 있으면 켜질 때 넣어요.</p></div>`;
   const byTerm = w => words().find(t => t.term === w);
   return `<div class="cap-r">${head}
     ${c.result ? `<p class="small">${esc(String(c.result).split("\n").slice(0, 2).join(" "))}</p>` : ""}
-    ${words.length ? `<div class="chips">${words.map(w => { const t = byTerm(w); return t ? `<button class="chip" data-wopen="${t.id}">${esc(w)}</button>` : `<span class="chip" style="cursor:default;border-style:dashed" title="단어장에 올라오는 중">${esc(w)}</span>`; }).join("")}</div>` : ""}
+    ${addW.length ? `<div class="chips">${addW.map(w => { const t = byTerm(w); return t ? `<button class="chip" data-wopen="${t.id}">${esc(w)}</button>` : `<span class="chip" style="cursor:default;border-style:dashed" title="단어장에 올라오는 중">${esc(w)}</span>`; }).join("")}</div>` : ""}
     ${sents.length ? `<p class="small muted">${sents.map(esc).join("<br>")}</p>` : ""}
     ${c.status === "멈춤" ? `<button class="btn ghost" data-cap="retry" data-id="${esc(c.id)}">맥에 다시 보내기</button>` : ""}</div>`;
 }
@@ -1014,7 +1020,6 @@ init();
   function waitText() { var s = Math.round((Date.now() - t0) / 1000), m = HOOK.mode ? HOOK.mode() : {}; return "⏱ " + (s >= 60 ? Math.floor(s / 60) + "분 " : "") + (s % 60) + "초째" + (m.where === "mac" ? " · 맥이 볼트를 읽고 답하는 중 (보통 1~8분)" : ""); }
   setInterval(function () { var el = document.getElementById("bc-time"); if (el && busy) el.textContent = waitText(); }, 1000);
   function day(at) { var d = new Date(at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* 색은 앱의 --g-* 를 따른다 (없으면 기본값) */
   var V = "--bc-bg:var(--g-bg,#fff);--bc-fg:var(--g-fg,#16181d);--bc-mut:var(--g-mut,#6b7280);--bc-card:var(--g-card,#fff);--bc-line:var(--g-line,rgba(0,0,0,.1));--bc-acc:var(--g-acc,#2f6f5e);--bc-acc-ink:var(--g-acc-ink,#fff);";

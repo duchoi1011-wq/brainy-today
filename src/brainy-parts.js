@@ -7,7 +7,6 @@
 (function () {
   "use strict";
   if (window.BRAINY_PARTS) return;
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* ── 생김새 ── */
   var css = document.createElement("style");

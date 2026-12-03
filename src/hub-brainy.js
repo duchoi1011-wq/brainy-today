@@ -6,7 +6,6 @@
    ctx(): 모든 앱의 현황·볼 것·에이전트를 통째로 보낸다. 앱 데이터는 hub.html 이 window.HUB_APP 으로 내준다. */
 (function () {
   function H() { return window.HUB_APP || null; }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   window.BRAINY_HOOK = {
     modelPick: false,   // 모델 줄 대신 아래 bar(받는 사람·엔진)
     mode: function () {
