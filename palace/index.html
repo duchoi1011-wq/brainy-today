@@ -51,17 +51,19 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "e8a605f45d"; window.BRAINY_APP = {key: "palace", name: "기억의 궁전", icon: "pl-icon-192.png", sub: "장소에 문장을 놓고, 단어는 매개로", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=e8a605f45d"></script>
+<script>window.BRAINY_VERSION = "124d892829"; window.BRAINY_APP = {key: "palace", name: "기억의 궁전", icon: "pl-icon-192.png", sub: "장소에 문장을 놓고, 단어는 매개로", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=124d892829"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-/* 모든 앱 공통 틀 — 글꼴·버튼만 (2026-12-03 동욱 「글꼴·버튼만 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
+/* 모든 앱 공통 틀 — 글꼴·버튼·칩·탭 (2026-12-03 동욱 「글꼴·버튼만 맞춰」 → 「칩·탭도 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
    원본 html 의 <style> 맨 앞 /*@include theme.css*\/ 자리에 들어간다 → 앱의 규칙이 뒤에 오니 앱마다 버튼 변형(.btn.pri 등)은 그대로 덮어쓴다.
    · 글꼴: 본문 IBM Plex Sans KR · 숫자·코드 IBM Plex Mono — 앱의 글꼴 변수(--f-body · --font · --font-body)는 이 값을 가리키기만 한다.
-   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink. */
+   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink.
+   · 고르기 칩 .chip (고르면 .on 또는 aria-pressed="true") · 탭 줄 .seg > button (고르면 .on 또는 aria-pressed="true") · 상태 표시 .pill.
+     손가락으로 쓰는 기기(폰)에서는 칩·탭 높이 44px. 여백·색 같은 앱만의 것은 앱에서 덧붙인다. */
 :root{
   --g-font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --g-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
@@ -69,6 +71,13 @@ header>.brand{padding-right:min(46vw,190px)}
 }
 button{font:inherit}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.2;border-radius:var(--g-radius);padding:9px 15px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:600;line-height:1.2;padding:6px 12px;min-height:36px;border-radius:999px;white-space:nowrap;cursor:pointer}
+.chip.on,.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:var(--g-radius);overflow-x:auto;background:var(--surface);scrollbar-width:none}
+.seg button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:8px 12px;min-height:40px;white-space:nowrap;cursor:pointer}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+@media (pointer:coarse){.chip,.seg button{min-height:44px}}
 
 /* 기억의 궁전 (2026-11-28 동욱 — 체화 단어장 「궁전」 탭·발음매개를 따로 뗀 앱)
    틀: 좁은 한 줄 기둥 · 위 머리말(궁전 고르기) · 아래 탭 네 개(오늘 · 궁전 · 걷기 · 매개). 색은 아래 토큰만 쓴다 — 남색 = 궁전·장면, 금색 = 매개 */
@@ -114,10 +123,7 @@ p{margin:0}
 .btn:disabled,.btn.off{opacity:.5;cursor:default;pointer-events:none}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns .btn{flex:1 1 140px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer}
 .chip span{font-family:var(--f-mono);font-weight:500;font-size:11px;opacity:.75;margin-left:3px}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.pill{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .pill.ok{color:var(--ok);border-color:var(--ok)} .pill.acc{color:var(--accent);border-color:var(--accent)} .pill.gold{color:var(--gold);border-color:var(--gold)} .pill.warn{color:var(--warn);border-color:var(--warn)}
 .lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
 .pl-in{display:block;width:100%;margin-top:4px;font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 11px;resize:vertical}

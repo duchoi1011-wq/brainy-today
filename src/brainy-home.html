@@ -86,7 +86,7 @@ a.btn { text-decoration: none; }
 .promise { display: grid; gap: 6px; }
 .promise .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .promise .role { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
-.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.pill { background: var(--sunk); border-color: transparent; }   /* 모양은 공통 틀 — 홈은 테두리 없이 바탕색 */
 .thread { display: grid; gap: 8px; }
 .msg.me { justify-self: end; max-width: 88%; background: var(--surface); border: 1px solid var(--line); border-radius: 12px 12px 4px 12px; padding: 8px 12px; display: grid; gap: 2px; }
 .msg.me p { margin: 0; white-space: pre-wrap; }
@@ -150,8 +150,6 @@ textarea { min-height: 44px; resize: vertical; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.chip { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap; }
-.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .wo { display: grid; gap: 8px; }
 .wo-lbl { font-size: 13px; font-weight: 700; color: var(--muted); margin: 4px 0 0; }
 .wo-grid { display: flex; flex-wrap: wrap; gap: 8px; }

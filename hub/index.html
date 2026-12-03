@@ -51,17 +51,19 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "6ba043f032"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=6ba043f032"></script>
+<script>window.BRAINY_VERSION = "14b6e2b06a"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=14b6e2b06a"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-/* 모든 앱 공통 틀 — 글꼴·버튼만 (2026-12-03 동욱 「글꼴·버튼만 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
+/* 모든 앱 공통 틀 — 글꼴·버튼·칩·탭 (2026-12-03 동욱 「글꼴·버튼만 맞춰」 → 「칩·탭도 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
    원본 html 의 <style> 맨 앞 /*@include theme.css*\/ 자리에 들어간다 → 앱의 규칙이 뒤에 오니 앱마다 버튼 변형(.btn.pri 등)은 그대로 덮어쓴다.
    · 글꼴: 본문 IBM Plex Sans KR · 숫자·코드 IBM Plex Mono — 앱의 글꼴 변수(--f-body · --font · --font-body)는 이 값을 가리키기만 한다.
-   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink. */
+   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink.
+   · 고르기 칩 .chip (고르면 .on 또는 aria-pressed="true") · 탭 줄 .seg > button (고르면 .on 또는 aria-pressed="true") · 상태 표시 .pill.
+     손가락으로 쓰는 기기(폰)에서는 칩·탭 높이 44px. 여백·색 같은 앱만의 것은 앱에서 덧붙인다. */
 :root{
   --g-font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --g-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
@@ -69,6 +71,13 @@ header>.brand{padding-right:min(46vw,190px)}
 }
 button{font:inherit}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.2;border-radius:var(--g-radius);padding:9px 15px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:600;line-height:1.2;padding:6px 12px;min-height:36px;border-radius:999px;white-space:nowrap;cursor:pointer}
+.chip.on,.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:var(--g-radius);overflow-x:auto;background:var(--surface);scrollbar-width:none}
+.seg button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:8px 12px;min-height:40px;white-space:nowrap;cursor:pointer}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+@media (pointer:coarse){.chip,.seg button{min-height:44px}}
 
 /* 틀은 광고 한눈에·강의 실습과 같다 — 고정 머리말(숫자 4개) · 카드 · 아래 탭 막대. 흐름·지도는 넓은 화면에서 넓게 쓴다(1080px).
    상태 색 4개(문제 없음·볼 것·막힘·못 읽음)와 종류 색 5개(스킬·대시보드·에이전트·예약·나)는 모든 탭과 대화창 윗줄이 같이 쓴다 — 여기 한 곳에서만 정한다 */
@@ -127,7 +136,6 @@ a{color:var(--accent)}
 .sum span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sum .bad b{color:var(--s-bad)}.sum .warn b{color:var(--s-warn)}
 /* 상태 알약 · 줄 (왼쪽 색 띠) */
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;color:var(--muted)}
 .pill.ok{color:var(--s-ok);border-color:var(--s-ok)}.pill.warn{color:var(--s-warn);border-color:var(--s-warn)}.pill.bad{color:var(--s-bad);border-color:var(--s-bad)}.pill.off{border-style:dashed}
 .row{display:flex;gap:10px;align-items:flex-start;width:100%;padding:10px 10px 10px 12px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}

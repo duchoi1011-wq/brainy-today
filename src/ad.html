@@ -59,18 +59,16 @@ section { display: grid; gap: 12px; }
 .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
 
-.chip { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; letter-spacing: .01em; }
-.chip.goat { color: var(--goat); } .chip.event { color: var(--event); }
-.chip.naver { color: var(--naver); } .chip.meta { color: var(--meta); } .chip.google { color: var(--google); }
-.chip.plain { color: var(--muted); }
-.chip.pend { color: var(--doing); border-style: dashed; }
+.pill { border-color: currentColor; letter-spacing: .01em; }   /* 모양은 공통 틀(theme.css .pill) — 테두리만 글자색 (2026-12-03 .chip → .pill: 누르는 칩이 아니라 상태 표시라서) */
+.pill.goat { color: var(--goat); } .pill.event { color: var(--event); }
+.pill.naver { color: var(--naver); } .pill.meta { color: var(--meta); } .pill.google { color: var(--google); }
+.pill.plain { color: var(--muted); }
+.pill.pend { color: var(--doing); border-style: dashed; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; background: var(--accent); }
 .dot.naver { background: var(--naver); } .dot.meta { background: var(--meta); } .dot.google { background: var(--google); }
 
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); flex: none; }
-.seg button { border: 0; background: transparent; padding: 6px 12px; font-size: .85rem; color: var(--muted); min-height: 34px; }
+.seg { display: inline-flex; flex: none; }   /* 모양은 공통 틀 — 여기선 도구 줄 안에 글자 폭만큼 */
 .seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .stateseg button[data-v="완료"][aria-pressed="true"] { background: var(--ok); color: var(--on-color); }
 .stateseg button[data-v="진행"][aria-pressed="true"] { background: var(--doing); color: var(--on-color); }
 .stateseg button[data-v="보류"][aria-pressed="true"] { background: var(--hold); color: var(--on-color); }
@@ -256,7 +254,6 @@ details.more > .prose { padding: 0 16px 16px; }
 }
 @media (max-width: 640px) {
   .trow2 { grid-template-columns: 1fr; }
-  .seg button { min-height: 44px; padding: 8px 12px; }
   .crit button { min-height: 44px; }
   .note { font-size: 16px; padding: 10px; }
   .addlog button { min-height: 44px; }
@@ -403,7 +400,7 @@ details.more > .prose { padding: 0 16px 16px; }
   function md(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }
   function taskBy(id) { return TASKS.filter(function (t) { return t.id === id; })[0]; }
   function prods() { return (PLAN.order && PLAN.order.products) || Object.keys(PLAN.products); }
-  function prodChip(p) { return '<span class="chip ' + p + '">' + esc(PLAN.products[p].name) + "</span>"; }
+  function prodChip(p) { return '<span class="pill ' + p + '">' + esc(PLAN.products[p].name) + "</span>"; }
   function isCh(c) { return CH.indexOf(c) >= 0; }
   function color(c) { return isCh(c) ? "var(--" + c + ")" : "var(--accent)"; }
   function dot(c) { return '<span class="dot ' + (isCh(c) ? c : "") + '"></span>'; }
@@ -511,7 +508,7 @@ details.more > .prose { padding: 0 16px 16px; }
   }
   function lessonHtml(t, list) {
     var b = t.book || {}, k = list.indexOf(t), prev = list[k - 1], next = list[k + 1];
-    var trackChip = isCh(t.track) ? '<span class="chip ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="chip plain">' + esc(track(t.track).name) + "</span>";
+    var trackChip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
     var off = canWrite(t) ? "" : " disabled";
     var crit = (t.crit || []).map(function (c) {
       return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + c.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(c.t) + "</span></button>";
@@ -531,7 +528,7 @@ details.more > .prose { padding: 0 16px 16px; }
     h += '<section class="panel box2" data-row="' + esc(t.id) + '"><h3>완료 기준 — 누르면 볼트 노트에 체크돼요</h3>' +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
       (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
-      '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + '<span class="chip pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div></section>';
+      '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div></section>';
     h += '<nav class="lnav" aria-label="앞뒤 과">' + (prev ? '<a href="#book/' + esc(prev.id) + '">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
       (next ? '<a href="#book/' + esc(next.id) + '">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
     return h;
@@ -705,13 +702,13 @@ details.more > .prose { padding: 0 16px 16px; }
     var keep = {};
     Array.prototype.forEach.call(document.querySelectorAll(".note"), function (inp) { if (inp.value) keep[inp.getAttribute("data-note")] = inp.value; });
     $("tasklist").innerHTML = list.length ? list.map(function (t) {
-      var trackChip = isCh(t.track) ? '<span class="chip ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="chip plain">' + esc(track(t.track).name) + "</span>";
+      var trackChip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
       var off = canWrite(t) ? "" : " disabled";
       var crit = (t.crit || []).map(function (k) {
         return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(k.t) + "</span></button>";
       }).join("");
       return '<div class="trow2" data-row="' + esc(t.id) + '"><div class="info"><div class="head"><span class="tid">' + esc(t.id) + "</span>" + trackChip + t.products.map(prodChip).join("") +
-        '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '">📖 교과서</a>' + runBtn(t) + '<span class="chip pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +
+        '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '">📖 교과서</a>' + runBtn(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +
         '<span class="title">' + esc(name(t)) + "</span>" +
         (t.exists ? "" : '<span class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 상태·체크·기록을 못 해요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 열려요.</span>') +
         (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : "") +
@@ -768,7 +765,7 @@ details.more > .prose { padding: 0 16px 16px; }
       var m = M[s.id] || {}, pr = PLAN.products[s.product];
       var result = m[pr.resultField];
       var per = typeof m.spend === "number" && typeof result === "number" && result > 0 ? Math.round(m.spend / result) : null;
-      return "<tr><td>" + prodChip(s.product) + '</td><td><span class="chip ' + s.channel + '">' + esc(PLAN.channels[s.channel].short) + "</span></td>" +
+      return "<tr><td>" + prodChip(s.product) + '</td><td><span class="pill ' + s.channel + '">' + esc(PLAN.channels[s.channel].short) + "</span></td>" +
         '<td class="r num">' + fmt(m.spend) + '</td><td class="r num">' + fmt(m.clicks) + '</td><td class="r num">' + fmt(result) + " " + esc(pr.resultLabel) +
         '</td><td class="r num">' + (pr.hasContracts ? fmt(m.contracts) : "—") + '</td><td class="r num">' + fmt(per) +
         '</td><td class="small muted">' + esc(m.period || "") + "</td></tr>";

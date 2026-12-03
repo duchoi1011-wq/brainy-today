@@ -1,7 +1,9 @@
-/* 모든 앱 공통 틀 — 글꼴·버튼만 (2026-12-03 동욱 「글꼴·버튼만 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
+/* 모든 앱 공통 틀 — 글꼴·버튼·칩·탭 (2026-12-03 동욱 「글꼴·버튼만 맞춰」 → 「칩·탭도 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
    원본 html 의 <style> 맨 앞 /*@include theme.css*\/ 자리에 들어간다 → 앱의 규칙이 뒤에 오니 앱마다 버튼 변형(.btn.pri 등)은 그대로 덮어쓴다.
    · 글꼴: 본문 IBM Plex Sans KR · 숫자·코드 IBM Plex Mono — 앱의 글꼴 변수(--f-body · --font · --font-body)는 이 값을 가리키기만 한다.
-   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink. */
+   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink.
+   · 고르기 칩 .chip (고르면 .on 또는 aria-pressed="true") · 탭 줄 .seg > button (고르면 .on 또는 aria-pressed="true") · 상태 표시 .pill.
+     손가락으로 쓰는 기기(폰)에서는 칩·탭 높이 44px. 여백·색 같은 앱만의 것은 앱에서 덧붙인다. */
 :root{
   --g-font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --g-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
@@ -9,3 +11,10 @@
 }
 button{font:inherit}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.2;border-radius:var(--g-radius);padding:9px 15px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:600;line-height:1.2;padding:6px 12px;min-height:36px;border-radius:999px;white-space:nowrap;cursor:pointer}
+.chip.on,.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:var(--g-radius);overflow-x:auto;background:var(--surface);scrollbar-width:none}
+.seg button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:8px 12px;min-height:40px;white-space:nowrap;cursor:pointer}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+@media (pointer:coarse){.chip,.seg button{min-height:44px}}

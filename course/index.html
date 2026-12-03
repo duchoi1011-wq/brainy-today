@@ -51,17 +51,19 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "4bafd5e65f"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=4bafd5e65f"></script>
+<script>window.BRAINY_VERSION = "180bcdf78a"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=180bcdf78a"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-/* 모든 앱 공통 틀 — 글꼴·버튼만 (2026-12-03 동욱 「글꼴·버튼만 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
+/* 모든 앱 공통 틀 — 글꼴·버튼·칩·탭 (2026-12-03 동욱 「글꼴·버튼만 맞춰」 → 「칩·탭도 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
    원본 html 의 <style> 맨 앞 /*@include theme.css*\/ 자리에 들어간다 → 앱의 규칙이 뒤에 오니 앱마다 버튼 변형(.btn.pri 등)은 그대로 덮어쓴다.
    · 글꼴: 본문 IBM Plex Sans KR · 숫자·코드 IBM Plex Mono — 앱의 글꼴 변수(--f-body · --font · --font-body)는 이 값을 가리키기만 한다.
-   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink. */
+   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink.
+   · 고르기 칩 .chip (고르면 .on 또는 aria-pressed="true") · 탭 줄 .seg > button (고르면 .on 또는 aria-pressed="true") · 상태 표시 .pill.
+     손가락으로 쓰는 기기(폰)에서는 칩·탭 높이 44px. 여백·색 같은 앱만의 것은 앱에서 덧붙인다. */
 :root{
   --g-font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --g-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
@@ -69,6 +71,13 @@ header>.brand{padding-right:min(46vw,190px)}
 }
 button{font:inherit}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.2;border-radius:var(--g-radius);padding:9px 15px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:600;line-height:1.2;padding:6px 12px;min-height:36px;border-radius:999px;white-space:nowrap;cursor:pointer}
+.chip.on,.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:var(--g-radius);overflow-x:auto;background:var(--surface);scrollbar-width:none}
+.seg button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:8px 12px;min-height:40px;white-space:nowrap;cursor:pointer}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+@media (pointer:coarse){.chip,.seg button{min-height:44px}}
 
 /* 틀은 체화 단어장과 같다 — 한 줄 칸(640px) · 고정 머리말(강의 고르기 + 숫자) · 카드 · 아래 탭 막대. 칸 상태 색 4개(끝·빠진 것 있음·하는 중·아직)는 모든 탭이 같이 쓴다 */
 :root{
@@ -120,15 +129,11 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);borde
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btns .btn{flex:1 1 160px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;min-height:44px}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip b{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:4px;opacity:.8}
 /* 강의 고르기 — 단어장의 단어장 고르기와 같은 띠 */
-.seg{display:flex;gap:0;margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow-x:auto;background:var(--surface);scrollbar-width:none}
+.seg{margin-top:10px}
 .seg::-webkit-scrollbar{display:none}
-.seg button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;min-height:44px}
 .seg button+button{border-left:1px solid var(--line)}
-.seg button.on{background:var(--accent);color:var(--accent-ink)}
 /* 강의가 화면 밖에도 있으면 오른쪽 끝을 흐리게 + ›  (옆으로 밀어 보라는 표시) */
 .segwrap{position:relative}
 .segwrap.more::after{content:"›";position:absolute;right:1px;top:11px;bottom:1px;width:36px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:20px;font-weight:700;color:var(--accent);background:linear-gradient(90deg,transparent,var(--surface) 60%);border-radius:0 10px 10px 0;pointer-events:none}
@@ -142,7 +147,6 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);borde
 .sum span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sum .k-done b{color:var(--s-done)}.sum .k-sim b{color:var(--s-sim)}.sum .k-doing b{color:var(--s-doing)}
 /* 칸 상태 — 색 띠 · 알약 */
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;color:var(--muted)}
 .pill.done{color:var(--s-done);border-color:var(--s-done)}.pill.similar{color:var(--s-sim);border-color:var(--s-sim)}.pill.doing{color:var(--s-doing);border-color:var(--s-doing)}
 .pill.merged,.pill.skip{border-style:dashed}
 .pill.now{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}

@@ -51,17 +51,19 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "71897bd63d"; window.BRAINY_APP = {key: "ads", name: "광고 한눈에", icon: "ah-icon-192.png", sub: "모든 브랜드의 광고 지표를 점검하고 바로 조율", colls: ["ah.data", "ah.req", "ad.data", "bchat"]};</script>
-<script src="../shim.js?v=71897bd63d"></script>
+<script>window.BRAINY_VERSION = "6a22d3afc7"; window.BRAINY_APP = {key: "ads", name: "광고 한눈에", icon: "ah-icon-192.png", sub: "모든 브랜드의 광고 지표를 점검하고 바로 조율", colls: ["ah.data", "ah.req", "ad.data", "bchat"]};</script>
+<script src="../shim.js?v=6a22d3afc7"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-/* 모든 앱 공통 틀 — 글꼴·버튼만 (2026-12-03 동욱 「글꼴·버튼만 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
+/* 모든 앱 공통 틀 — 글꼴·버튼·칩·탭 (2026-12-03 동욱 「글꼴·버튼만 맞춰」 → 「칩·탭도 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
    원본 html 의 <style> 맨 앞 /*@include theme.css*\/ 자리에 들어간다 → 앱의 규칙이 뒤에 오니 앱마다 버튼 변형(.btn.pri 등)은 그대로 덮어쓴다.
    · 글꼴: 본문 IBM Plex Sans KR · 숫자·코드 IBM Plex Mono — 앱의 글꼴 변수(--f-body · --font · --font-body)는 이 값을 가리키기만 한다.
-   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink. */
+   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink.
+   · 고르기 칩 .chip (고르면 .on 또는 aria-pressed="true") · 탭 줄 .seg > button (고르면 .on 또는 aria-pressed="true") · 상태 표시 .pill.
+     손가락으로 쓰는 기기(폰)에서는 칩·탭 높이 44px. 여백·색 같은 앱만의 것은 앱에서 덧붙인다. */
 :root{
   --g-font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --g-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
@@ -69,6 +71,13 @@ header>.brand{padding-right:min(46vw,190px)}
 }
 button{font:inherit}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.2;border-radius:var(--g-radius);padding:9px 15px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:600;line-height:1.2;padding:6px 12px;min-height:36px;border-radius:999px;white-space:nowrap;cursor:pointer}
+.chip.on,.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:var(--g-radius);overflow-x:auto;background:var(--surface);scrollbar-width:none}
+.seg button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:8px 12px;min-height:40px;white-space:nowrap;cursor:pointer}
+.seg button.on,.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+@media (pointer:coarse){.chip,.seg button{min-height:44px}}
 
 /* 틀은 강의 실습과 같다 — 한 줄 칸(640px) · 고정 머리말(브랜드 고르기 + 숫자 5개) · 카드 · 아래 탭 막대.
    상태 색 4개(집행 중·멈춤·준비·없음)와 급함 색 3개(높음·중간·참고)는 모든 탭이 같이 쓴다 — 여기 한 곳에서만 정한다 */
@@ -117,16 +126,12 @@ a{color:var(--accent)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btns .btn{flex:1 1 160px}
-.chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;min-height:44px}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip b{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:4px;opacity:.8}
 .filt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.filt::-webkit-scrollbar{display:none}.filt .chip{flex:none;white-space:nowrap}
 /* 브랜드 고르기 — 강의 실습의 강의 고르기와 같은 띠 */
-.seg{display:flex;gap:0;margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow-x:auto;background:var(--surface);scrollbar-width:none}
+.seg{margin-top:10px}
 .seg::-webkit-scrollbar{display:none}
-.seg button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;min-height:44px}
 .seg button+button{border-left:1px solid var(--line)}
-.seg button.on{background:var(--accent);color:var(--accent-ink)}
 .seg button span{font-family:var(--f-mono);font-weight:500;font-size:11px;margin-left:5px;opacity:.8}
 .seg button span.hot{font-family:var(--f-body);font-weight:700;color:var(--s-bad);opacity:1}.seg button.on span.hot{color:var(--accent-ink)}
 .segwrap{position:relative}
@@ -140,7 +145,6 @@ a{color:var(--accent)}
 .sum span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sum .bad b{color:var(--s-bad)}
 /* 상태 알약 · 급함 띠 */
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;color:var(--muted)}
 .pill.run{color:var(--s-run);border-color:var(--s-run)}.pill.stop{color:var(--s-stop);border-color:var(--s-stop)}.pill.prep{color:var(--s-prep);border-color:var(--s-prep)}.pill.none{border-style:dashed}
 .pill.bad{color:var(--s-bad);border-color:var(--s-bad)}.pill.warn{color:var(--s-stop);border-color:var(--s-stop)}.pill.ok{color:var(--s-run);border-color:var(--s-run)}.pill.info{color:var(--s-prep);border-color:var(--s-prep)}
 .pill.solid{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
