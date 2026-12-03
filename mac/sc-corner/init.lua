@@ -168,7 +168,7 @@ local function show(key, filling)
     SC.view = view
   else
     view:frame(frame())
-    local js = string.format("window.SC_CORNER && window.SC_CORNER(%q, %s, true, %s)", key, hs.json.encode(counts), filling == "none" and '"none"' or filling and "true" or "false")
+    local js = string.format("window.SC_CORNER && window.SC_CORNER(%q, %s, %s, %s)", key, hs.json.encode(counts), hs.accessibilityState() and "true" or "false", filling == "none" and '"none"' or filling and "true" or "false")
     view:evaluateJavaScript(js, function(res, err)
       SC.last = { res = res, err = err and hs.inspect(err) or nil }
       if res == "ok" then counts = {} end

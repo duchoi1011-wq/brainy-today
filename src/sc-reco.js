@@ -80,7 +80,6 @@ function rcRate(s){
   if(!kept && m !== "fav"){
     if(RC.hideApps[g]) return { hide: "「이 앱 안 써」로 숨겼어요" };
     if(rcBasic(s)) return { hide: "너무 기본적인 것 — 이미 손에 붙었을 거예요" };
-    if(RC.keysOn && seen >= 8 && !used) return { hide: seen + "번 떴는데 한 번도 안 눌렀어요" };
   }
   if(m === "fav"){ sc += 100; why.push("★ 즐겨찾기") }
   var u = rcUse(g);
@@ -119,7 +118,7 @@ function rcCountSeen(key, list){
 }
 // 맥이 센 누른 횟수 { 앱 키: { "⌃⌥⇧⌘+k": n } } → 그 앱 단축키에 더한다
 function rcAddUsed(counts, on){
-  if(on) RC.keysOn = new Date().toISOString();   // 맥이 세고 있다 — 이때만 「떴는데 안 누름」으로 거른다
+  if(on) RC.keysOn = new Date().toISOString();   // 맥이 세고 있다 — 이때만 「떴는데 안 누름」을 뒤로 미룬다(거르지는 않음)
   if(!counts || typeof counts !== "object"){ if(on) rcSave(); return }
   var any = false;
   Object.keys(counts).forEach(function(k0){
@@ -193,7 +192,7 @@ function viewReco(){
       "<div class=\"row2\" style=\"margin-top:8px\"><button type=\"button\" class=\"btn" + (SG.items.length ? " ghost" : " primary") + " sm\" id=\"rc-ask\"" + (rcBusy ? " disabled" : "") + ">" + (rcBusy ? "찾는 중…" : SG.items.length ? "다시 받기" : "새로 추천 받기") + "</button></div>" +
       "<p class=\"status" + (/^⚠/.test(rcMsg) ? " err" : "") + "\"" + (rcMsg ? "" : " hidden") + ">" + esc(rcMsg.replace(/^⚠ ?/, "")) + "</p>",
       { n: SG.items.length || "", lead: "목록에 없지만 쓸 만한 것 3~5개를 Brainy가 골라요. 「넣기」하면 목록에 바로 보이고, 맥이 볼트 위키·단축키 데이터에도 넣어요." + (S && S.at ? " <span class=\"muted\">(" + esc(S.at.slice(5, 10).replace("-", "/")) + " 받음)</span>" : "") });
-    if(P.hidden.length) h += "<details class=\"card\"><summary>걸러진 것 <span class=\"muted mono\">" + P.hidden.length + "</span></summary><p class=\"lead\" style=\"margin-top:6px\">안 쓰는 앱·너무 기본적인 것·여러 번 떴는데 안 누른 것이에요. 「되살리기」하면 추천에 다시 나와요.</p><div class=\"list\">" +
+    if(P.hidden.length) h += "<details class=\"card\"><summary>걸러진 것 <span class=\"muted mono\">" + P.hidden.length + "</span></summary><p class=\"lead\" style=\"margin-top:6px\">안 쓰는 앱·너무 기본적인 것이에요. 「되살리기」하면 추천에 다시 나와요.</p><div class=\"list\">" +
       P.hidden.map(function(r){
         return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + r.s.t + "</b></div><div class=\"it-d\">" + esc(r.hide) + "</div><div class=\"it-k\">" + combo(r.s.k) + "</div></div>" +
           "<div class=\"mk3\"><button type=\"button\" class=\"btn ghost sm\" data-rckeep=\"" + esc(r.s.id) + "\">되살리기</button></div></div>";
@@ -247,6 +246,7 @@ window.SC_CORNER = function(app, counts, on, filling){
   if(rcKnown(app)) rcApp = app;
   rcFill = filling === true ? "1" : (filling || "");
   rcSeenNow = {}; rcFav = false; rcMsg = "";
+  if(on === false && RC.keysOn){ RC.keysOn = ""; rcSave() }   // 맥이 키를 못 세면(손쉬운 사용 꺼짐) 「안 누름」으로 뒤로 미루지 않는다
   if(counts || on) rcAddUsed(counts, on);
   current = "reco"; render(); window.scrollTo(0, 0);
   return "ok";
