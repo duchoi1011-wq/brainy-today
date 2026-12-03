@@ -100,7 +100,7 @@ function appKey(app)
     if title:lower():find("claude") then return "cc" end
   end
   if key then return key end
-  if bid == "" or SKIP[bid] then return "mac" end
+  if bid == "" or SKIP[bid] or bid:find("^com.apple.Safari.WebApp") then return "mac" end   -- 내 웹앱(단어장 등)은 앱 안에 단축키가 없다
   local g = vaultGroup(bid)
   if g then return "g:" .. g end
   local name = app:name() or bid
