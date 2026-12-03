@@ -93,6 +93,17 @@ textarea.pl-in{min-height:64px}
 .stg{display:flex;gap:6px;flex-wrap:wrap}.stg span{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}.stg span.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 .scene-t{font-size:15px;line-height:1.65;padding:12px 14px;border-radius:10px;background:var(--surface);border-left:3px solid var(--accent)}
 .chname{display:flex;gap:8px;align-items:center}.chname .pl-in{margin:0;flex:1}
+/* 장소 사진 → 면 추천 · 확인 창 (pl-place.js) — 폰에선 아래에서 올라오는 판 */
+.pp-back{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.pp{width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface);border-radius:16px 16px 0 0;padding:18px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));display:flex;flex-direction:column;gap:12px}
+.pp h3:focus{outline:none}
+.pp .ph.place{flex:none;max-height:42vh}
+.pp-rec{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--accent)}
+.pp-rec .meta{justify-content:flex-start}
+.pp-btns .btn.primary{flex-basis:100%}
+.pp-row{min-height:52px}.pp-row.on{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+.pp-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:700px){.pp-back{align-items:center}.pp{border-radius:16px;max-height:86vh}}
 /* 걷기 */
 .walk{display:flex;flex-direction:column;gap:14px}
 .walk-no{font-family:var(--f-mono);font-size:13px;color:var(--accent)}
@@ -231,6 +242,10 @@ async function upPhoto(file, meta, key){
   if (!canWrite() || !db.send) { toast("기록 저장소에 연결된 뒤 올릴 수 있어요"); return; }
   const img = await shrink(file);
   if (!img) { toast("사진을 읽지 못했어요 — JPEG·PNG로 골라 주세요"); return; }
+  upImg(img, meta, key);
+}
+async function upImg(img, meta, key){   // 이미 줄인 사진 (장소 사진은 pl-place.js 의 확인 창을 거쳐 온다)
+  if (!canWrite() || !db.send) { toast("기록 저장소에 연결된 뒤 올릴 수 있어요"); return; }
   LOCAL[key] = { url: img, prev: IMG[key]?.url || "" };
   render();
   try { await db.send("pl.up/" + rid("u"), { ...meta, img, at: nowIso(), status: "올림" }); toast("사진을 맥에 보냈어요 — 볼트에 넣고 몇 초 뒤 여기 사진이 바뀌어요"); }
@@ -337,6 +352,7 @@ async function init(){
   db.collection("pl.gen").onSnapshot(q => { GENS = q.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
 }
 /*@include pl-face.js*/
+/*@include pl-place.js*/
 /*@include pl-walk.js*/
 /*@include pl-mnem.js*/
 /*@include pl-capture.js*/
