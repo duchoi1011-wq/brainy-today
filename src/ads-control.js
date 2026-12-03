@@ -1,6 +1,7 @@
 /* ── 「조율」 탭 — 캠페인 → 광고그룹 → 키워드를 보며 바로 바꾼다 (build.py 가 ads.html 에 끼움) ──
    바꿀 수 있는 것: 켜기·끄기 · 입찰가(그룹·키워드) · 일예산(캠페인). 누르면 한 줄 확인 → ah.req 요청 → 맥이 limits·허용 CPC 안에서 적용 (ads-req.js).
-   키워드 거르기(S.kf): act 손볼 것(판정 대상·품질 낮음·상한 넘음) · live 켜진 것 · qlow 품질지수 1~2 · over 허용 CPC 넘음 · 판정 이름 · all 전체. S.grp = 광고그룹 하나만. */
+   키워드 거르기(S.kf): 처음엔 act — 손볼 키워드가 0이고 동욱이 거르기를 직접 고르지 않았으면(S.kfPicked 없음) 「켜진 것」으로 연다 (2026-12-03 동욱 「진행해」).
+   act 손볼 것(판정 대상·품질 낮음·상한 넘음) · live 켜진 것 · qlow 품질지수 1~2 · over 허용 CPC 넘음 · 판정 이름 · all 전체. S.grp = 광고그룹 하나만. */
 const KF = [["act", "손볼 것"], ["live", "켜진 것"], ["qlow", "품질 낮음"], ["over", "상한 넘음"], ["stop", KJ.stop.name], ["watch", KJ.watch.name], ["wait", KJ.wait.name], ["off", KJ.off.name], ["all", "전체"]];
 function keepK(x, b){
   const f = S.kf, cap = maxCpc(b), live = x.j.code !== "off";
@@ -58,15 +59,19 @@ function renderControl(){
     const J = kwsOf(b).map(k => ({ k, j: judgeKw(k, b) }));
     if (!J.length) return;
     const cnt = f => { const k = S.kf; S.kf = f; const n = J.filter(x => keepK(x, b)).length; S.kf = k; return n; };
+    const auto = S.kf === "act" && !S.kfPicked && !S.grp && cnt("act") === 0, picked = S.kf;
+    if (auto) S.kf = "live";   // 이 브랜드 목록을 그리는 동안만 — 끝에서 되돌린다
     const L = J.filter(x => keepK(x, b)).sort((x, y) => KJ_ORDER.indexOf(x.j.code) - KJ_ORDER.indexOf(y.j.code) || y.k.all.clk - x.k.all.clk || (y.k.s7 ? y.k.s7.imp : 0) - (x.k.s7 ? x.k.s7.imp : 0));
     const shown = S.kwMore ? L : L.slice(0, 30), g = S.grp && groupBy(S.grp);
     h += `<section class="card"><div class="part"><h2>${esc(b.short || b.name)} · 키워드</h2><small>${L.length}개</small></div>
+      ${auto ? `<p class="small" style="margin-bottom:6px">손볼 키워드가 없어서 켜진 키워드를 보여 줘요 (아직 ${rules().adjust}클릭을 넘은 것이 없고, 품질지수·입찰 상한도 괜찮아요).</p>` : ""}
       ${g ? `<p class="small" style="margin-bottom:6px">광고그룹 「${esc(g.name)}」만 <button type="button" class="linkbtn" data-grp="">모든 그룹 보기</button></p>` : ""}
       <div class="filt" role="group" aria-label="키워드 거르기">${KF.map(([f, t]) => `<button type="button" class="chip ${S.kf === f ? "on" : ""}" data-kf="${f}" aria-pressed="${S.kf === f}">${esc(t)}<b>${cnt(f)}</b></button>`).join("")}</div>
       <p class="small muted" style="margin:6px 0">판정은 켠 날부터 쌓인 클릭으로 — ${rules().adjust}번이면 조정, ${rules().stop}번에 전환 0이면 정지. 막대의 눈금 두 개가 ${rules().adjust}·${rules().stop}.</p>
       ${L.length ? shown.map(x => kwRow(x, b)).join("") + (L.length > shown.length ? `<button type="button" class="more" data-kwmore>나머지 ${L.length - shown.length}개 더 보기</button>` : "")
         : S.kf === "act" ? `<p class="empty">손볼 키워드가 없어요 — 아직 ${rules().adjust}클릭을 넘은 것이 없고, 품질지수·입찰 상한도 괜찮아요. 「켜진 것」에서 하나씩 볼 수 있어요.</p>` : `<p class="empty">이 거르기에 맞는 키워드가 없어요.</p>`}
       ${L.length && S.kf !== "off" ? `<div class="btns" style="margin-top:10px">${askBtn(`광고 한눈에 — ${b.name} 네이버: 조율 탭 「${(KF.find(f => f[0] === S.kf) || [])[1]}」 키워드 ${L.length}개. 손볼 순서와 조정안을 줘. 목록: ${L.slice(0, 25).map(x => `${x.k.kw}(누적 클릭 ${x.k.all.clk}·${won(x.k.all.cost)}원·입찰 ${x.k.bid}·품질 ${x.k.qi || "?"}·${KJ[x.j.code].name})`).join(", ")}${L.length > 25 ? " …" : ""}.` + ASK_TAIL(), "✦ 이 목록으로 Brainy와 조율", "sm")}</div>` : ""}</section>`;
+    S.kf = picked;
   });
   return h;
 }

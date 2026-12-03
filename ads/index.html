@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "4fd7f44328"; window.BRAINY_APP = {key: "ads", name: "광고 한눈에", icon: "ah-icon-192.png", sub: "모든 브랜드의 광고 지표를 점검하고 바로 조율", colls: ["ah.data", "ah.req", "ad.data", "bchat"]};</script>
-<script src="../shim.js?v=4fd7f44328"></script>
+<script>window.BRAINY_VERSION = "8e67be8848"; window.BRAINY_APP = {key: "ads", name: "광고 한눈에", icon: "ah-icon-192.png", sub: "모든 브랜드의 광고 지표를 점검하고 바로 조율", colls: ["ah.data", "ah.req", "ad.data", "bchat"]};</script>
+<script src="../shim.js?v=8e67be8848"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -694,7 +694,8 @@ function renderMetrics(){
 
 /* ── 「조율」 탭 — 캠페인 → 광고그룹 → 키워드를 보며 바로 바꾼다 (build.py 가 ads.html 에 끼움) ──
    바꿀 수 있는 것: 켜기·끄기 · 입찰가(그룹·키워드) · 일예산(캠페인). 누르면 한 줄 확인 → ah.req 요청 → 맥이 limits·허용 CPC 안에서 적용 (ads-req.js).
-   키워드 거르기(S.kf): act 손볼 것(판정 대상·품질 낮음·상한 넘음) · live 켜진 것 · qlow 품질지수 1~2 · over 허용 CPC 넘음 · 판정 이름 · all 전체. S.grp = 광고그룹 하나만. */
+   키워드 거르기(S.kf): 처음엔 act — 손볼 키워드가 0이고 동욱이 거르기를 직접 고르지 않았으면(S.kfPicked 없음) 「켜진 것」으로 연다 (2026-12-03 동욱 「진행해」).
+   act 손볼 것(판정 대상·품질 낮음·상한 넘음) · live 켜진 것 · qlow 품질지수 1~2 · over 허용 CPC 넘음 · 판정 이름 · all 전체. S.grp = 광고그룹 하나만. */
 const KF = [["act", "손볼 것"], ["live", "켜진 것"], ["qlow", "품질 낮음"], ["over", "상한 넘음"], ["stop", KJ.stop.name], ["watch", KJ.watch.name], ["wait", KJ.wait.name], ["off", KJ.off.name], ["all", "전체"]];
 function keepK(x, b){
   const f = S.kf, cap = maxCpc(b), live = x.j.code !== "off";
@@ -752,15 +753,19 @@ function renderControl(){
     const J = kwsOf(b).map(k => ({ k, j: judgeKw(k, b) }));
     if (!J.length) return;
     const cnt = f => { const k = S.kf; S.kf = f; const n = J.filter(x => keepK(x, b)).length; S.kf = k; return n; };
+    const auto = S.kf === "act" && !S.kfPicked && !S.grp && cnt("act") === 0, picked = S.kf;
+    if (auto) S.kf = "live";   // 이 브랜드 목록을 그리는 동안만 — 끝에서 되돌린다
     const L = J.filter(x => keepK(x, b)).sort((x, y) => KJ_ORDER.indexOf(x.j.code) - KJ_ORDER.indexOf(y.j.code) || y.k.all.clk - x.k.all.clk || (y.k.s7 ? y.k.s7.imp : 0) - (x.k.s7 ? x.k.s7.imp : 0));
     const shown = S.kwMore ? L : L.slice(0, 30), g = S.grp && groupBy(S.grp);
     h += `<section class="card"><div class="part"><h2>${esc(b.short || b.name)} · 키워드</h2><small>${L.length}개</small></div>
+      ${auto ? `<p class="small" style="margin-bottom:6px">손볼 키워드가 없어서 켜진 키워드를 보여 줘요 (아직 ${rules().adjust}클릭을 넘은 것이 없고, 품질지수·입찰 상한도 괜찮아요).</p>` : ""}
       ${g ? `<p class="small" style="margin-bottom:6px">광고그룹 「${esc(g.name)}」만 <button type="button" class="linkbtn" data-grp="">모든 그룹 보기</button></p>` : ""}
       <div class="filt" role="group" aria-label="키워드 거르기">${KF.map(([f, t]) => `<button type="button" class="chip ${S.kf === f ? "on" : ""}" data-kf="${f}" aria-pressed="${S.kf === f}">${esc(t)}<b>${cnt(f)}</b></button>`).join("")}</div>
       <p class="small muted" style="margin:6px 0">판정은 켠 날부터 쌓인 클릭으로 — ${rules().adjust}번이면 조정, ${rules().stop}번에 전환 0이면 정지. 막대의 눈금 두 개가 ${rules().adjust}·${rules().stop}.</p>
       ${L.length ? shown.map(x => kwRow(x, b)).join("") + (L.length > shown.length ? `<button type="button" class="more" data-kwmore>나머지 ${L.length - shown.length}개 더 보기</button>` : "")
         : S.kf === "act" ? `<p class="empty">손볼 키워드가 없어요 — 아직 ${rules().adjust}클릭을 넘은 것이 없고, 품질지수·입찰 상한도 괜찮아요. 「켜진 것」에서 하나씩 볼 수 있어요.</p>` : `<p class="empty">이 거르기에 맞는 키워드가 없어요.</p>`}
       ${L.length && S.kf !== "off" ? `<div class="btns" style="margin-top:10px">${askBtn(`광고 한눈에 — ${b.name} 네이버: 조율 탭 「${(KF.find(f => f[0] === S.kf) || [])[1]}」 키워드 ${L.length}개. 손볼 순서와 조정안을 줘. 목록: ${L.slice(0, 25).map(x => `${x.k.kw}(누적 클릭 ${x.k.all.clk}·${won(x.k.all.cost)}원·입찰 ${x.k.bid}·품질 ${x.k.qi || "?"}·${KJ[x.j.code].name})`).join(", ")}${L.length > 25 ? " …" : ""}.` + ASK_TAIL(), "✦ 이 목록으로 Brainy와 조율", "sm")}</div>` : ""}</section>`;
+    S.kf = picked;
   });
   return h;
 }
@@ -843,7 +848,7 @@ function render(){
 }
 document.addEventListener("focusout", e => { if (e.target.classList && e.target.classList.contains("bidin")) setTimeout(() => { if (render.later) render(); }, 200); });
 function setBrand(id){ S.bid = id; lsPut("ah.bid", id); S.kwMore = false; S.grp = ""; render(); window.scrollTo(0, 0); }
-function goControl(bid, filt){ if (bid && S.bid !== "all" && S.bid !== bid) { S.bid = bid; lsPut("ah.bid", bid); } S.kf = filt || "act"; S.grp = ""; S.kwMore = false; if (view() === "control") { render(); window.scrollTo(0, 0); } else location.hash = "control"; }
+function goControl(bid, filt){ if (bid && S.bid !== "all" && S.bid !== bid) { S.bid = bid; lsPut("ah.bid", bid); } S.kf = filt || "act"; S.kfPicked = !!filt; S.grp = ""; S.kwMore = false; if (view() === "control") { render(); window.scrollTo(0, 0); } else location.hash = "control"; }
 
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-brand],[data-go],[data-ask],[data-rq],[data-cf],[data-kf],[data-grp],[data-goctl],[data-kwmore]");
@@ -864,7 +869,7 @@ document.addEventListener("click", e => {
   if (d.goctl !== undefined) return goControl(d.goctl, d.gf);
   if (d.go) { if (view() === d.go) window.scrollTo(0, 0); else location.hash = d.go; return; }
   if (d.cf) { S.cf = d.cf; render(); return; }
-  if (d.kf) { S.kf = d.kf; S.kwMore = false; render(); return; }
+  if (d.kf) { S.kf = d.kf; S.kfPicked = true; S.kwMore = false; render(); return; }
   if (d.grp !== undefined) { S.grp = d.grp; S.kf = d.grp ? "all" : "act"; S.kwMore = false; render(); if (d.grp) { const c = document.querySelector('[data-kf="all"]'); if (c) c.closest(".card").scrollIntoView({ block: "start" }); } return; }
   if (d.kwmore !== undefined) { S.kwMore = true; render(); return; }
 });

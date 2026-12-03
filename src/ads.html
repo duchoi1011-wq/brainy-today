@@ -266,7 +266,7 @@ function render(){
 }
 document.addEventListener("focusout", e => { if (e.target.classList && e.target.classList.contains("bidin")) setTimeout(() => { if (render.later) render(); }, 200); });
 function setBrand(id){ S.bid = id; lsPut("ah.bid", id); S.kwMore = false; S.grp = ""; render(); window.scrollTo(0, 0); }
-function goControl(bid, filt){ if (bid && S.bid !== "all" && S.bid !== bid) { S.bid = bid; lsPut("ah.bid", bid); } S.kf = filt || "act"; S.grp = ""; S.kwMore = false; if (view() === "control") { render(); window.scrollTo(0, 0); } else location.hash = "control"; }
+function goControl(bid, filt){ if (bid && S.bid !== "all" && S.bid !== bid) { S.bid = bid; lsPut("ah.bid", bid); } S.kf = filt || "act"; S.kfPicked = !!filt; S.grp = ""; S.kwMore = false; if (view() === "control") { render(); window.scrollTo(0, 0); } else location.hash = "control"; }
 
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-brand],[data-go],[data-ask],[data-rq],[data-cf],[data-kf],[data-grp],[data-goctl],[data-kwmore]");
@@ -287,7 +287,7 @@ document.addEventListener("click", e => {
   if (d.goctl !== undefined) return goControl(d.goctl, d.gf);
   if (d.go) { if (view() === d.go) window.scrollTo(0, 0); else location.hash = d.go; return; }
   if (d.cf) { S.cf = d.cf; render(); return; }
-  if (d.kf) { S.kf = d.kf; S.kwMore = false; render(); return; }
+  if (d.kf) { S.kf = d.kf; S.kfPicked = true; S.kwMore = false; render(); return; }
   if (d.grp !== undefined) { S.grp = d.grp; S.kf = d.grp ? "all" : "act"; S.kwMore = false; render(); if (d.grp) { const c = document.querySelector('[data-kf="all"]'); if (c) c.closest(".card").scrollIntoView({ block: "start" }); } return; }
   if (d.kwmore !== undefined) { S.kwMore = true; render(); return; }
 });
