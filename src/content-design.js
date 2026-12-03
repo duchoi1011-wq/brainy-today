@@ -17,9 +17,11 @@ var DS = [
     body: function(){ var r = part("rec"); return recCritPanel(r && r.rounds && r.rounds[r.rounds.length - 1]) } },
   { id: "ref", name: "참고 페이지 — 찾는 범위", what: "어떤 단어로 · 무엇을(소재 · 연출) · 어디서 찾을지", keys: ["rpOpt"],
     sum: function(){ var o = rpOpt(); return rpWords().length + "개 단어 · " + RP_SIDES.filter(function(x){ return o.sides[x.id] }).map(function(x){ return x.name }).join(" · ") + " · " + RP_REGION.filter(function(r){ return r[0] === o.region })[0][1] },
-    body: function(){ return rpScopeHtml() } }
+    body: function(){ return rpScopeHtml() } },
+  { id: "script", name: "대본 — 대본 모양", what: "대본을 말할 요점(뼈대)만 쓸지, 읽어서 쓸 줄글까지 쓸지 — 🚀 자동 진행은 늘 Brainy가 편마다 골라요", keys: ["scriptMode"],
+    sum: function(){ return scriptModeName() }, body: function(){ return scriptModeChips() } }   // content-scriptmode.js
 ];
-var DS_KEYS = ["seedSrc", "kwCountry", "kwCrit", "anaOpt", "recCrit", "roles", "rpOpt"];
+var DS_KEYS = ["seedSrc", "kwCountry", "kwCrit", "anaOpt", "recCrit", "roles", "rpOpt", "scriptMode"];
 function dsStage(id){ return DS.filter(function(x){ return x.id === id })[0] }
 function dsChanged(st){ var c = SETS[cur] || {}; return st.keys.some(function(k){ return c[k] != null }) }
 /* 각 단계 탭 맨 위의 한 줄 — 모든 단계가 같은 모양 */
@@ -86,5 +88,6 @@ var DS_SCHEMA = [
   "recCrit: {order: [\"ratio\",\"comment\",\"fit\",\"wave\",\"topic\",\"fresh\"] 순서, off: {id: true}, use: {fav, pin, seed, ref: true|false 재료}, favFirst: true|false, minRatio: 0|1|3|10}",
   "roles: {역할 이름: 편 수 0~8} — 역할 이름은 브랜드의 역할(풀링 · 키 등)",
   "rpOpt: {sides: {정체성, 상품, 연출: true|false}, region: \"world\"|\"ko\"|\"en\"|\"ja\"|\"zh\"|\"eu\", words: {씨앗 단어: false 이면 빼기}}",
+  "scriptMode: \"skeleton\"(뼈대만 — 즉흥으로 말하기) | \"full\"(뼈대 + 줄글 — 읽어서 쓰기) | \"auto\"(Brainy가 편마다 고르기, 기본)",
   "값을 null 로 주면 그 칸은 기본값으로 돌아간다"
 ].join("\n");

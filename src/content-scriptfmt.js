@@ -13,11 +13,34 @@ function sfInline(s){
     .replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, "$1");
 }
 function sfTime(t){ var m = String(t).match(/^(.*?)\s*·\s*(약\s*\d+\s*초|\d+\s*초)\s*$/); return m ? { t: m[1], sec: m[2] } : { t: t, sec: "" } }
-function scriptFmt(text){
-  var out = [], list = 0;
+/* 줄글 칸(2026-12-03 대본 모양 — content-scriptmode.js): 덩어리 안 「- full: …」(또는 줄글 · 읽을 대본) 줄과 그 아래 들여 쓴 줄·이어지는 글을 「📖 읽을 대본」 한 덩이로.
+   다음 「- 이름: 」 줄 · 제목이 오면 끝난다. opt.full === false 면 줄글을 빼고 뼈대만. 대본(script)이 덩어리 목록(배열)으로 와도 같은 글로 바꿔 읽는다 (scriptText) */
+var SF_FULL = /^(full|줄글|읽을\s*대본|📖\s*읽을\s*대본)$/i;
+function sfFullKey(line){ var m = line.match(/^\s*[-*]\s+\**([^:：]{1,12}?)\**\s*[:：]\s*(.*)$/); return m && SF_FULL.test(m[1].trim()) ? m[2] : null }
+function scriptHasFull(text){ return scriptText(text).split("\n").some(function(l){ return sfFullKey(l) != null }) }
+function scriptText(v){
+  if(!Array.isArray(v)) return String(v || "");
+  var KO = { points: "말할 요점", say: "말할 요점", talk: "말할 요점" }, HEAD = ["title", "name", "head", "part", "sec", "time"];
+  return v.map(function(c){
+    if(!c || typeof c !== "object") return String(c || "");
+    var t = c.title || c.name || c.head || c.part || "", sec = c.sec || c.time || "";
+    return (t ? "### " + t + (sec ? " · " + sec : "") + "\n" : "") + Object.keys(c).filter(function(k){ return HEAD.indexOf(k) < 0 && c[k] != null && c[k] !== "" }).map(function(k){
+      var val = c[k]; return "- " + (KO[k] || k) + ": " + (Array.isArray(val) ? "\n" + val.map(function(y){ return "  - " + y }).join("\n") : String(val).replace(/\n/g, "\n  ")) }).join("\n");
+  }).join("\n\n");
+}
+function scriptFmt(text, opt){
+  var out = [], list = 0, full = null, showFull = !opt || opt.full !== false;
+  function endFull(){ if(full && showFull && full.length) out.push("<div class=\"sf-full\"><div class=\"sf-full-h\">📖 읽을 대본</div>" + full.map(function(p){ return "<p>" + sfInline(p) + "</p>" }).join("") + "</div>"); full = null }
   function close(){ while(list > 0){ out.push("</ul>"); list-- } }
-  String(text || "").split("\n").forEach(function(raw){
-    var line = raw.replace(/\s+$/, ""), m;
+  scriptText(text).split("\n").forEach(function(raw){
+    var line = raw.replace(/\s+$/, ""), m, fk = sfFullKey(line);
+    if(fk != null){ endFull(); close(); full = fk.trim() ? [fk.trim()] : []; full.ind = line.match(/^\s*/)[0].length; return }   // 📖 읽을 대본 시작
+    if(full){
+      if(!line.trim()) return;
+      var li = line.match(/^(\s*)[-*]\s/), ind = line.match(/^\s*/)[0].length;
+      if(li ? ind > full.ind : !/^(\s*#{1,4}\s|\s*【|\[)/.test(line)){ full.push(line.replace(/^\s*([-*]\s+)?/, "")); return }   // 더 들여 쓴 줄 · 이어지는 글은 줄글에
+      endFull();
+    }
     if(!line.trim()){ close(); return }
     if((m = line.match(/^(#{1,4})\s+(.*)$/))){ close(); var tm = sfTime(m[2]), lv = Math.min(m[1].length + 1, 5);
       out.push("<h" + lv + " class=\"sf-h sf-h" + m[1].length + "\">" + sfInline(tm.t) + (tm.sec ? " <span class=\"sf-sec\">" + esc(tm.sec) + "</span>" : "") + "</h" + lv + ">"); return }
@@ -33,7 +56,7 @@ function scriptFmt(text){
       return }
     close(); out.push("<p class=\"sf-p\">" + sfInline(line) + "</p>");
   });
-  close();
+  endFull(); close();
   return "<div class=\"sf\">" + out.join("") + "</div>";
 }
 /* 요약 — 「- 1. 훅: 모솔이라고 말했더니 … · 약 10초」 줄마다 번호 · 역할(밑줄) · 한 줄 · 시간. 그 모양이 아닌 줄은 scriptFmt 그대로 */

@@ -65,6 +65,8 @@ html.setm-open,html.setm-open body{overflow:hidden}
 .sf-sec{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:600;vertical-align:middle}
 .sf-ul{margin:4px 0 8px;padding-left:20px}.sf-ul .sf-ul{margin:2px 0 4px}.sf-ul li{margin:2px 0}.sf-kv{list-style:none;margin-left:-20px}.sf-k{display:inline-block;min-width:4em;margin-right:4px;color:var(--accent)}
 .sf-u{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,var(--accent) 70%,transparent);text-underline-offset:3px}.sf-key{font-size:16px;font-weight:700}.sf-mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;padding:0 2px;border-radius:3px}
+.sf-full{margin:6px 0 12px;padding:10px 14px;border-left:3px solid var(--accent);border-radius:0 10px 10px 0;background:var(--surface-2)}.sf-full-h{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:4px}.sf-full p{margin:4px 0;font-size:16px;line-height:1.8}
+.scmode{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.scmode-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:6px}.scview{margin:4px 0 8px}   /* 대본 모양 · 뼈대/줄글 보기 (content-scriptmode.js) */
 .sf-cue{margin:8px 0;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:14px;color:var(--muted)}.sf-p{margin:6px 0}
 .sf-sum{display:flex;flex-direction:column;gap:2px}.sf-row{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}.sf-row:first-child{border-top:0}.sf-n{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:13px;font-weight:700}.sf-what{font-size:16px;line-height:1.5}.sf-role{font-weight:800}
 .cmt-head{font-size:16px;font-weight:800;line-height:1.4;margin:0 0 4px}.cmt-orig{color:var(--muted);font-size:14px}
@@ -384,6 +386,7 @@ function send(kind, text, params){
   if(pastOn()){ toast(PAST_BLOCK); return }
   var id = "c" + Date.now().toString(36), at = new Date().toISOString(), b = B();
   if(BASE_KINDS[kind] && b){ params = Object.assign(baseParams(), params || {}); text += baseText() }   // 구축·참고 페이지·대본 일에는 기준 키워드 · 영상 주제를 같이 (content-basekw.js)
+  if(SCRIPT_MODE_KINDS[kind] && b && !(params && params.scriptMode)){ params = Object.assign({}, params || {}, { scriptMode: scriptMode() }); text += " · 대본 모양 " + scriptModeName() }   // 대본 만들기·고치기는 고른 대본 모양으로 (content-scriptmode.js)
   var data = { text: "🎬 콘텐츠 기획 — " + (b ? b.name : (params && params.name) || "") + " " + text, from: "content", app: "content", kind: kind,
     brand: cur || "", params: params || {}, createdAt: at, sentAt: at, status: "보내는 중", result: "" };
   CMDS.unshift(Object.assign({ id: id }, data));
@@ -441,6 +444,7 @@ function runHtml(kinds){
 /*@include content-newbrand.js*/
 /*@include content-likes.js*/
 /*@include content-scriptfmt.js*/
+/*@include content-scriptmode.js*/
 /*@include content-prompt.js*/
 /*@include content-auto.js*/
 /*@include content-profile.js*/
@@ -603,6 +607,7 @@ document.addEventListener("change", function(e){
 function act(name, el){
   if(claudeAct(name, el)) return;   // ⚙ Claude 모드 (content-claude.js)
   if(designAct(name, el)) return;   // 설계 · 템플릿 (content-design.js)
+  if(scmodeAct(name, el)) return;   // 대본 모양 · 대본 보기 뼈대/줄글 (content-scriptmode.js)
   if(nbAct(name)) return;
   if(likedAct(name, el)) return;   // 💬 공감 댓글 → 대본 (content-likes.js)   // ＋ 새 브랜드 질문지 (content-newbrand.js)
   if(histAct(name, el)) return;   // 🕘 돌린 기록 · 🔖 중요 (content-hist.js)

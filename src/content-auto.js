@@ -1,6 +1,6 @@
 /* ── 🚀 자동 진행 — 누르기만 하면 키워드 → 추천 → 구축 → 대본 → 보고까지 ──
    2026-11-18 동욱: "추천 버튼이 있으니 내가 누르기만 하면 알아서 대본까지 나오고 보고까지 하는 방향으로. 너가 직접 알아서 돌아가기에도 최적화".
-   앱은 ct.set autoReq {at, upto, n, split:{key, pull}, params:{kw, rec, baseKw, topic}} 만 쓴다 → 맥 동기화(content_app.py)가 자동 진행.json 을 만들고 단계마다 cmd(kind auto)를 이어 보낸다.
+   앱은 ct.set autoReq {at, upto, n, split:{key, pull}, params:{kw, rec, baseKw, topic, scriptMode:"auto"}} 만 쓴다 → 맥 동기화(content_app.py)가 자동 진행.json 을 만들고 단계마다 cmd(kind auto)를 이어 보낸다.
    맥 Claude 는 한 cmd 에 한 단계만 하고 auto-step 으로 상태를 적는다 (cmd.md). 진행·보고는 자동 진행.json(ct.data .auto).
    앱 밖(Claude 대화·예약 작업)에서는 `content_app.py auto-start <브랜드> [rec|build|script|liked] [편 수]` 로 같은 흐름을 시작한다(liked = 공감 댓글 → 대본 길, 버튼은 content-likes.js). */
 var AUTO_UPTO = [["rec", "추천까지"], ["build", "구축 문서까지"], ["script", "대본까지"]];
@@ -20,7 +20,7 @@ function autoStart(){
   if(pastOn()){ toast(PAST_BLOCK); return }   // 확인창보다 먼저
   var label = AUTO_UPTO.filter(function(x){ return x[0] === o.upto })[0][1];
   if(!confirm("🚀 자동 진행 — 씨앗마다 최고 키워드 ★ → 콘텐츠 추천" + (o.upto !== "rec" ? " → 구축 문서 " + o.n + "편 (" + autoSplitText(o.n) + ")" : "") + (o.upto === "script" ? " → 대본 " + o.n + "편" : "") + " → 보고. " + label + " 맥이 이어서 해요 (30분~1시간). 시작할까요?")) return;
-  setS({ autoReq: { at: new Date().toISOString(), upto: o.upto, n: o.n, split: autoSplit(o.n), params: Object.assign({ kw: kwRecParams(), rec: recParams() }, baseParams()) } });
+  setS({ autoReq: { at: new Date().toISOString(), upto: o.upto, n: o.n, split: autoSplit(o.n), params: Object.assign({ kw: kwRecParams(), rec: recParams() }, baseParams(), { scriptMode: "auto" }) } });   // 대본 모양은 고른 값과 상관없이 Brainy가 편마다 (content-scriptmode.js)
 }
 function autoStepsHtml(st){
   var ic = { "끝": "✓", "하는 중": "⏳", "실패": "⚠", "대기": "·" };

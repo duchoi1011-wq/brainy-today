@@ -121,6 +121,6 @@ function likedAct(name, el){
     setS({ lkPick: {} }); toast("맥에 보냈어요 — " + { lkplan: "기획은 대본 탭 「구축」에", lkscript: "대본은 대본 탭에", lkideas: "아이디어는 콘텐츠 「💡 아이디어」에" }[name] + " 생겨요"); return true }
   if(name === "lkauto"){ var n = +el.dataset.n || 1; if(autoState().running) return true; if(pastOn()){ toast(PAST_BLOCK); return true }
     if(!confirm("🚀 공감 댓글 자동 진행 — 맥이 공감 순위(키워드와 맞는 영상의 댓글, 「내 채널에 맞음」 먼저)에서 이 브랜드에 맞는 댓글 " + n + "개를 골라 아이디어 → 대본 초안까지 만들고 보고해요. 시작할까요?")) return true;
-    setS({ autoReq: { at: new Date().toISOString(), route: "liked", upto: "script", n: n, params: baseParams() } }); return true }
+    setS({ autoReq: { at: new Date().toISOString(), route: "liked", upto: "script", n: n, params: Object.assign(baseParams(), { scriptMode: "auto" }) } }); return true }   // 자동 진행 대본 모양은 Brainy가 편마다
   return false;
 }
