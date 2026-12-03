@@ -33,7 +33,7 @@ var RC = rcFix(load("sc.reco", null)), USAGE = load("sc.usage", null);
 var rcQ = new URLSearchParams(location.search), CORNER = rcQ.get("corner") === "1";
 var rcApp = RC_ALIAS[rcQ.get("app")] || rcQ.get("app") || load("sc.rcapp", "mac"), rcFav = false, rcSeenNow = {}, rcDirty = 0, rcTimer = null, rcBusy = false, rcMsg = "";
 if(!rcKnown(rcApp)) rcApp = "mac";
-var rcFill = CORNER && rcQ.get("fill") === "1";   // 맥이 이 앱 공식 단축키를 찾아 볼트에 넣는 중
+var rcFill = CORNER ? (rcQ.get("fill") || "") : "";   // "1" 맥이 이 앱 공식 단축키를 찾아 넣는 중 · "none" 찾아봤는데 공식 단축키가 없음
 
 function rcSave(){
   save("sc.reco", RC); rcDirty = Date.now();
@@ -176,7 +176,7 @@ function viewReco(){
   h += "<div class=\"chips rc-top\"><div class=\"seg\" role=\"group\" aria-label=\"보기\"><button type=\"button\" data-rcfav=\"0\" class=\"" + (rcFav ? "" : "on") + "\" aria-pressed=\"" + !rcFav + "\">추천</button>" +
     "<button type=\"button\" data-rcfav=\"1\" class=\"" + (rcFav ? "on" : "") + "\" aria-pressed=\"" + rcFav + "\">★ 즐겨찾기만</button></div>" +
     (!fb && A[0] !== "mac" ? "<button type=\"button\" class=\"btn ghost sm\" data-rchide=\"" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "0" : "1") + "\">" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "이 앱 다시 보기" : "이 앱 안 써") + "</button>" : "") + "</div>";
-  if(fb && A[0] !== "mac") h += "<p class=\"status rc-fb\">" + (rcFill ? "맥이 「" + esc(A[1]) + "」 공식 단축키를 찾아 볼트에 넣는 중이에요(1~5분). 그동안 맥 공통을 보여 줘요." : "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요 — 맥 공통을 보여 줘요.") + "</p>";
+  if(fb && A[0] !== "mac") h += "<p class=\"status rc-fb\">" + (rcFill === "1" ? "맥이 「" + esc(A[1]) + "」 공식 단축키를 찾아 볼트에 넣는 중이에요(1~5분). 그동안 맥 공통을 보여 줘요." : rcFill === "none" ? "「" + esc(A[1]) + "」은 공식 단축키가 거의 없는 앱이에요 — 맥 공통을 보여 줘요. (한 달 뒤 맥이 다시 찾아봐요)" : "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요 — 맥 공통을 보여 줘요.") + "</p>";
   var noScore = !USAGE || !USAGE.areas;
   var lead = fb ? "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요 — 맥 공통을 보여 줘요. 아래 「새로 추천」으로 채워요."
     : rcFav ? "★ 한 것만 — 이 앱 것을 모아 봐요."
@@ -245,7 +245,7 @@ function rcSugIn(i){
 window.SC_CORNER = function(app, counts, on, filling){
   app = RC_ALIAS[app] || app;
   if(rcKnown(app)) rcApp = app;
-  rcFill = !!filling;
+  rcFill = filling === true ? "1" : (filling || "");
   rcSeenNow = {}; rcFav = false; rcMsg = "";
   if(counts || on) rcAddUsed(counts, on);
   current = "reco"; render(); window.scrollTo(0, 0);
