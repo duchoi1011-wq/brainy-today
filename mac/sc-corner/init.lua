@@ -73,7 +73,8 @@ end
 local tap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, countKey)
 tap:start()
 
-local view, esc, loaded = nil, nil, false
+SC = { view = nil, key = nil }   -- 전역: 터미널 `hs -c` 로 점검할 때 본다
+local esc
 
 local function frame()
   local s = hs.screen.mainScreen():frame()
@@ -81,11 +82,13 @@ local function frame()
 end
 
 local function hide()
-  if view then view:hide() end
+  if SC.view then SC.view:hide() end
   if esc then esc:disable() end
 end
 
 local function show(key)
+  SC.key = key
+  local view = SC.view
   if not view then
     view = hs.webview.new(frame(), { developerExtrasEnabled = false })
       :windowStyle({ "titled", "closable", "utility", "nonactivating" })
@@ -95,11 +98,14 @@ local function show(key)
       :deleteOnClose(false)
       :level(hs.drawing.windowLevels.floating)
     view:url(URL .. key)
-    loaded = true
+    SC.view = view
   else
     view:frame(frame())
     local js = string.format("window.SC_CORNER && window.SC_CORNER(%q, %s, true)", key, hs.json.encode(counts))
-    view:evaluateJavaScript(js, function(res) if res == "ok" then counts = {} end end)
+    view:evaluateJavaScript(js, function(res, err)
+      SC.last = { res = res, err = err and hs.inspect(err) or nil }
+      if res == "ok" then counts = {} end
+    end)
   end
   view:show():bringToFront(true)
   if not esc then esc = hs.hotkey.new({}, "escape", hide) end
@@ -107,8 +113,10 @@ local function show(key)
 end
 
 hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "k", function()
-  if view and view:isVisible() then hide(); return end
-  show(appKey(hs.application.frontmostApplication()))
+  local key = appKey(hs.application.frontmostApplication())
+  -- 이미 떠 있어도 다른 앱에서 누르면 그 앱으로 바꿔 보여 주고, 같은 앱에서 다시 누르면 닫는다
+  if SC.view and SC.view:isVisible() and key == SC.key then hide(); return end
+  show(key)
 end)
 
 hs.alert.show("맥 단축키 모퉁이 창 준비됨 — ⌃⌥⌘K")
