@@ -337,7 +337,7 @@ function renderWork(tid, key){
 
 let ALIVE = "";   // 맥이 팀 폴더를 마지막으로 본 시각 (mk.data/alive — 내용이 같아도 5분마다)
 const seen = () => [ALIVE, D && D.updatedAt].filter(Boolean).sort().pop() || "";
-const footLine = () => `맥이 ${seen() ? esc(ago(seen())) : "—"}에 팀 폴더를 봤어요 · 5분마다 봐요 (확인하면 바로)`;
+const footLine = () => { const a = seen() ? ago(seen()) : ""; return a ? `맥이 팀 폴더를 ${esc(a === "방금" ? a : a + "에")} 봤어요 · 5분마다 봐요 (확인하면 바로)` : "맥이 아직 팀 폴더를 보지 않았어요 · 맥이 켜져 있는지 봐 주세요"; };
 const foot = () => `<p class="foot"><span id="alive">${footLine()}</span><br>게시는 앱에서 하지 않아요 — 팀 세션에서 팀장이 해요.</p>`;
 
 /* ── 화면 고르기 — #now · #works · #ch · #w/<팀>/<편> ── */
