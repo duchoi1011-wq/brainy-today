@@ -71,7 +71,10 @@ function renderPalace(){
     <button class="btn ghost" data-fe="addch" ${adding || !canWrite() ? "disabled" : ""}>${adding ? "장을 더하는 중…" : `+ ${p.chapters.length + 1}장 더하기`}</button></section>`;
   const loose = d.loose.length ? `<section class="card stack"><h2>면 번호가 궁전에 없는 문장 ${d.loose.length}</h2><div class="list">${d.loose.map(t => `<div class="row" style="cursor:default"><div class="t"><b>${esc(t.term)}</b><span>면 「${esc(t.face || "비어 있음")}」 · ${esc(t.def)}</span></div></div>`).join("")}</div><p class="small muted">회화장 표의 면 칸을 「장-면」(예: 1-3)으로 고치거나 장을 더해요.</p></section>` : "";
   const legend = `<p class="small muted" style="padding:0 4px">칸: <span class="key s">문장 있음</span><span class="key d">오늘 복습</span><span class="key e">빈 면</span> · 사진을 찍은 자리는 사진이 칸에 깔려요 · 스테이지 1 궁전 결합 → 2 메타반복 → 3 3단 챌린지</p>`;
-  return chs + more + loose + legend;
+  const shoot = `<section class="card stack"><div class="cap-top"><label class="btn primary cap-b${canWrite() ? "" : " off"}" for="upP">📷 장소 사진 찍기·올리기</label>
+    <span class="small muted">넣기 전에 어느 장·면인지 추천해 드려요 — 확인하면 그 면에 들어가요</span></div>
+    <input type="file" id="upP" accept="image/*" hidden ${canWrite() ? "" : "disabled"}></section>`;
+  return shoot + chs + more + loose + legend;
 }
 
 document.addEventListener("click", e => {
@@ -104,6 +107,6 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const id = e.target?.id; if (id !== "upF" && id !== "upS") return;
   const p = curPal(), f = e.target.files?.[0]; e.target.value = ""; if (!p || !S.face || !f) return;
-  const k = id === "upF" ? "f" : "s";
-  upPhoto(f, { kind: k, palace: p.name, no: S.face }, imgKey(k, p.name, S.face));
+  if (id === "upF") { ppStart(f, S.face); return; }   // 장소 사진은 넣을 면을 확인하고 보낸다 (pl-place.js)
+  upPhoto(f, { kind: "s", palace: p.name, no: S.face }, imgKey("s", p.name, S.face));
 });
