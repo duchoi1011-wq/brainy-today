@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "9f3630152d"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=9f3630152d"></script>
+<script>window.BRAINY_VERSION = "6ba043f032"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=6ba043f032"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -208,7 +208,6 @@ button.frow b{flex:none;width:96px;font-size:14px}
 .map svg path{fill:none;stroke:var(--line);stroke-width:1.6}
 .map svg path.on{stroke:var(--accent);stroke-width:2.4}
 .map svg path.fl{stroke-dasharray:5 4}   /* 흐름의 앞뒤로만 이어진 선 — 점선 */
-@media (max-width:899px){.map:not(.focus) svg{display:none}}   /* 폰: 아무것도 안 골랐을 땐 선을 감춘다 — 좁은 틈에 한 덩어리로 뭉쳐 읽히지 않음 (11-28 검증 낮음 3) */
 .map svg path.dim{opacity:.25}
 .cw{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media (min-width:900px){.cw{display:contents}}
@@ -225,6 +224,10 @@ button.frow b{flex:none;width:96px;font-size:14px}
 .detail h3{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
 .detail .desc{margin-top:4px;font-size:14px}
 .detail h5{margin:12px 0 4px;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.narrow-only{display:none}
+@media (max-width:899px){.wide{display:none}.narrow-only{display:block}}   /* 지도 안내 — 폰엔 선이 없으니 짧은 글만 (12-03 검증 낮음 1) */
+/* 폰: 선 대신 칸마다 마디를 줄바꿈 목록으로 — 두 칸 사이 좁은 틈에 선이 뭉쳐 읽히지 않음 (11-28 검증 낮음 3 · 12-03 동욱 「진행해」). 이어진 것은 고르면 밝아지고 위 카드에 종류별로 */
+@media (max-width:899px){.map{display:block}.map svg{display:none}.cw{display:flex;flex-direction:column;gap:14px}.cw+.cw{margin-top:14px}.col{flex-direction:row;flex-wrap:wrap;gap:6px}.col h4{flex-basis:100%}.nd{flex:0 1 auto;max-width:100%}}
 /* 대화창 윗줄 (brainy-chat.js 의 HOOK.bar 자리) — 받는 사람 · 엔진 */
 #bc .bc-xbar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface);min-width:0}
 .hb-l{font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.04em}
@@ -423,7 +426,7 @@ function node(ref){
   const [kind, id] = ref === "me" ? ["me", "me"] : [ref.slice(0, ref.indexOf(":")), ref.slice(ref.indexOf(":") + 1)];
   let o = null, name = id, sub = "", state = "";
   if (kind === "app") { o = apps().find(a => a.id === id); if (o) { name = o.name; sub = o.line || ""; state = o.state; } }
-  else if (kind === "skill") { o = skills().find(s => s.id === id); if (o) sub = o.desc || ""; }
+  else if (kind === "skill") { o = skills().find(s => s.id === id); if (o) { name = o.name || id; sub = o.desc || ""; } }   // name = 정본 skills.names 의 한국어 짧은 이름
   else if (kind === "agent") { o = agents().find(a => a.id === id); if (o) { name = o.name; sub = [o.dept, o.state].filter(Boolean).join(" · "); } }
   else if (kind === "sched") { o = scheds().find(x => x.id === id); if (o) { name = o.name; sub = o.when || ""; } }
   else { name = "동욱"; sub = "직접 고르기·승인·게시"; }
@@ -513,7 +516,7 @@ function appCard(a){
     <p class="line">${esc(a.line || "")}</p>
     ${(a.figs || []).length ? `<div class="stats">${a.figs.map(f => `<div class="stat"><span class="k">${esc(f[0])}</span><span class="v">${esc(f[1])}</span></div>`).join("")}</div>` : ""}
     ${(a.alerts || []).map(x => `<p class="al ${esc(x.lv)}"><i aria-hidden="true"></i><span>${esc(x.t)}</span></p>`).join("")}
-    ${sk.length || fw.length ? `<div class="links2">${fw.map(w => `<button type="button" class="chipn" data-flow="${esc(w.id)}"><span class="kd me" aria-hidden="true">⇢</span>${esc(w.name)}</button>`).join("")}${sk.map(k => `<button type="button" class="chipn" data-node="${esc(k)}">${kdTag("skill")}${esc(k.slice(6))}</button>`).join("")}</div>` : ""}
+    ${sk.length || fw.length ? `<div class="links2">${fw.map(w => `<button type="button" class="chipn" data-flow="${esc(w.id)}"><span class="kd me" aria-hidden="true">⇢</span>${esc(w.name)}</button>`).join("")}${sk.map(k => `<button type="button" class="chipn" data-node="${esc(k)}">${kdTag("skill")}${esc(node(k).name)}</button>`).join("")}</div>` : ""}
     <div class="btns">${openBtn(a)}<button type="button" class="btn" data-node="${esc(key)}">지도에서 보기</button>${askBtn(`${a.name} 현황 정리해 줘 — 지금 숫자와 볼 것, 다음 한 걸음만.`, "✦ Brainy에게 이 앱 묻기")}</div>
     <p class="small muted">${a.at && ago(a.at) !== "—" ? "숫자 " + esc(ago(a.at)) : ""}${a.local ? (a.at ? " · " : "") + "이 맥에서만 열려요" : ""}</p></section>`;
 }
@@ -534,7 +537,7 @@ function renderApps(){
    흐름 정의는 정본 JSON 의 workflows(단계 ref·글)뿐 — 여기선 그 순서대로 그리고, 단계마다 종류(스킬·대시보드·에이전트·예약·나)와
    대시보드 상태(볼 것·막힘)를 얹는다. 단계를 누르면 「지도」에서 그 마디와 이어진 것을 보여 준다. */
 function stepState(st){ if (st.bad) return "bad"; const n = node(st.ref); return n.kind === "app" && (n.state === "warn" || n.state === "bad") ? n.state : ""; }
-function stepSub(n){ return n.kind === "skill" ? "스킬 " + n.id : n.kind === "app" ? "대시보드 " + n.name : n.kind === "agent" ? "에이전트 " + n.name : n.kind === "sched" ? "예약 " + n.sub : "동욱이 직접"; }
+function stepSub(n){ return n.kind === "skill" ? "스킬 · " + n.id : n.kind === "app" ? "대시보드 " + n.name : n.kind === "agent" ? "에이전트 " + n.name : n.kind === "sched" ? "예약 " + n.sub : "동욱이 직접"; }
 function flowAlerts(w){
   const ids = new Set((w.steps || []).filter(x => x.ref.startsWith("app:")).map(x => x.ref.slice(4)));
   return allAlerts().filter(x => ids.has(x.app.id) && x.lv !== "low");
@@ -593,12 +596,12 @@ function mapOrder(){
 }
 function nd(key, nearSet){
   const n = node(key), cls = S.sel === key ? "sel" : nearSet && nearSet.has(key) ? "near" : "";
-  const small = n.kind === "app" ? (n.state && n.state !== "ok" ? ST[n.state] : "") : n.kind === "sched" ? n.sub : n.kind === "agent" ? (n.obj && n.obj.state) || "" : "";
+  const small = n.kind === "app" ? (n.state && n.state !== "ok" ? ST[n.state] : "") : n.kind === "sched" ? n.sub : n.kind === "agent" ? (n.obj && n.obj.state) || "" : n.kind === "skill" && n.name !== n.id ? n.id : "";   // 스킬은 한국어 이름 아래 폴더 이름
   return `<button type="button" class="nd ${cls}" data-node="${esc(key)}" aria-pressed="${S.sel === key}" title="${esc(n.sub)}">${kdTag(n.kind)}${n.kind === "app" ? `<span class="dot ${esc(n.state)}" aria-hidden="true"></span>` : ""}<span class="tx">${esc(n.name)}${small ? `<small>${esc(small)}</small>` : ""}</span></button>`;
 }
 function mapDetail(){
   if (!S.sel) return `<section class="card"><h2>연결 지도</h2><div class="legend">${["sched", "skill", "app", "agent"].map(k => `<span>${kdTag(k)}${KIND[k][0]}</span>`).join("")}</div>
-    <p class="small muted" style="margin-top:6px">마디를 누르면 바로 이어진 것만 밝아지고, 여기에 무슨 일을 하는지·어느 흐름에 들어가는지가 떠요. 실선 = 스킬이 다른 스킬을 부르거나 대시보드를 씀(SKILL.md 에서 자동) · 예약이 스킬을 돌림 / 점선 = 흐름에서 바로 앞뒤 단계. 폰에서는 하나를 고르면 선이 보여요.</p></section>`;
+    <p class="small muted wide" style="margin-top:6px">마디를 누르면 바로 이어진 것만 밝아지고, 여기에 무슨 일을 하는지·어느 흐름에 들어가는지가 떠요. 실선 = 스킬이 다른 스킬을 부르거나 대시보드를 씀(SKILL.md 에서 자동) · 예약이 스킬을 돌림 / 점선 = 흐름에서 바로 앞뒤 단계.</p><p class="small muted narrow-only" style="margin-top:6px">하나를 누르면 이어진 것이 이 카드에 종류별로 떠요.</p></section>`;
   const n = node(S.sel), by = nearBy(S.sel), fw = flowsWith(S.sel);
   const chips = list => `<div class="links2">${list.map(k => { const m = node(k); return `<button type="button" class="chipn" data-node="${esc(k)}">${kdTag(m.kind)}${esc(m.name)}</button>`; }).join("")}</div>`;
   let body = "";
@@ -613,7 +616,7 @@ function mapDetail(){
     : n.kind === "agent" ? `<button type="button" class="btn primary" data-who="${esc(n.id)}">✦ ${esc(n.id === "brainy" ? "Brainy와" : n.name + "과")} 이야기</button>`
     : n.kind === "skill" ? askBtn(`스킬 ${n.id} 가 하는 일, 최근에 언제 돌았는지, 이어진 스킬·대시보드와 어떻게 주고받는지 짧게 알려 줘.`, "✦ Brainy에게 이 스킬 묻기")
     : askBtn(`예약 「${n.name}」(${n.sub})이 최근에 잘 돌았는지, 무엇을 만들었는지 알려 줘.`, "✦ Brainy에게 묻기");
-  return `<section class="card detail"><div class="fhead"><h3>${kdTag(n.kind)}${esc(n.name)}</h3><span class="pill ${n.kind === "app" ? esc(n.state) : ""}">${KIND[n.kind][0]}${n.kind === "app" && n.state ? " · " + ST[n.state] : ""}</span></div>${body}
+  return `<section class="card detail"><div class="fhead"><h3>${kdTag(n.kind)}${esc(n.name)}${n.kind === "skill" && n.name !== n.id ? ` <small class="muted" style="font-size:13px;font-weight:500">${esc(n.id)}</small>` : ""}</h3><span class="pill ${n.kind === "app" ? esc(n.state) : ""}">${KIND[n.kind][0]}${n.kind === "app" && n.state ? " · " + ST[n.state] : ""}</span></div>${body}
     ${groups.map(([k, label]) => `<h5>${label} ${by[k].length}</h5>${chips(by[k])}`).join("")}
     ${fw.length ? `<h5>들어간 흐름 ${fw.length}</h5><div class="links2">${fw.map(w => `<button type="button" class="chipn" data-flow="${esc(w.id)}"><span class="kd me" aria-hidden="true">⇢</span>${esc(w.name)}</button>`).join("")}</div>` : ""}
     <div class="btns">${acts}<button type="button" class="btn" data-node="${esc(S.sel)}">선택 풀기</button></div></section>`;
@@ -629,6 +632,7 @@ function renderMap(){
 /* 선 긋기 — 마디 자리(화면 좌표)를 읽어 지도 안 좌표로. 다른 칸끼리는 옆으로 휘는 선, 같은 칸끼리는 왼쪽으로 부푸는 호 */
 function drawMap(){
   const map = document.getElementById("map"); if (!map) return;
+  if (getComputedStyle(map.querySelector("svg")).display === "none") return;   // 폰 목록형 — 선을 긋지 않는다
   const svg = map.querySelector("svg"), box = map.getBoundingClientRect(), at = {};
   map.querySelectorAll(".nd[data-node]").forEach(el => { const r = el.getBoundingClientRect(); at[el.dataset.node] = { l: r.left - box.left, r: r.right - box.left, y: r.top - box.top + r.height / 2 }; });
   const sel = S.sel;
@@ -750,7 +754,7 @@ init();
       L.push("## 흐름 (단계 순서 — 정본 workflows)");
       h.flows().forEach(function (w) { L.push("- " + w.name + ": " + (w.steps || []).map(function (st) { return st.t + "(" + st.ref + ")"; }).join(" → ")); });
       L.push("## 스킬 (지도에 오른 것 · 이어진 대시보드 / 부르는 스킬)");
-      h.skills().forEach(function (s) { L.push("- " + s.id + ((s.apps || []).length ? " · 앱 " + s.apps.join(",") : "") + ((s.uses || []).length ? " · 부름 " + s.uses.join(",") : "")); });
+      h.skills().forEach(function (s) { L.push("- " + s.id + (s.name && s.name !== s.id ? " (" + s.name + ")" : "") + ((s.apps || []).length ? " · 앱 " + s.apps.join(",") : "") + ((s.uses || []).length ? " · 부름 " + s.uses.join(",") : "")); });
       if (h.selected()) L.push("- 지도에서 지금 고른 마디: " + h.selected());
       L.push("## 에이전트");
       h.agents().forEach(function (a) { L.push("- " + a.name + " (" + a.id + ")" + (a.dept ? " · " + a.dept : "") + (a.state ? " · " + a.state : "") + (a.line ? " — " + a.line : "")); });
