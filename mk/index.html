@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c211482651"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=c211482651"></script>
+<script>window.BRAINY_VERSION = "8eb59a60f5"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=8eb59a60f5"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -153,7 +153,8 @@ a{color:var(--accent)}
 button.open{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%}
 button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:14px}
 .work .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.work .top b{font-size:16px;line-height:1.4}
+.work .top b{display:block;font-size:16px;line-height:1.4}
+.work .top .small{display:block}
 .work .nx{font-size:13.5px}
 .team{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 4px 0}
 .team h2{margin:0;font-size:14px;color:var(--ink);letter-spacing:.02em}
