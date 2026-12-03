@@ -340,7 +340,7 @@ async function init(){
   if (!db) { mode = "local"; render(); return; }
   const timer = setTimeout(() => { if (mode === "loading") { note = "기록을 아직 불러오지 못했어요. 연결을 확인해 주세요."; render(); } }, 10000);
   db.doc("vo.data/palace").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.palaces)) { PAL = v; mode = "db"; clearTimeout(timer); if (note.startsWith("기록을 아직")) note = ""; render(); } }, () => { mode = "local"; render(); });
-  db.doc("vo.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.foreign)) { FOREIGN = v.foreign; render(); } }, () => {});
+  db.doc("vo.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.foreign)) { FOREIGN = v.foreign; render(); openLinkWord(); } }, () => {});
   db.doc("pl.data/img").onSnapshot(s => {
     const v = s.exists ? s.data() : null; IMG = v?.img || {};
     Object.keys(LOCAL).forEach(k => { if ((IMG[k]?.url || "") !== LOCAL[k].prev) delete LOCAL[k]; });
