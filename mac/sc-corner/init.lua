@@ -156,6 +156,7 @@ local function show(key, filling)
       :closeOnEscape(true)
       :deleteOnClose(false)
       :level(hs.drawing.windowLevels.floating)
+      :behaviorAsLabels({ "canJoinAllSpaces", "fullScreenAuxiliary" })   -- 어느 데스크톱·전체 화면 앱 위에서도 뜨게
     view:url(SC.url(key, filling))
     SC.view = view
   else
