@@ -2,8 +2,9 @@
 <title>광고 실습</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/*@include theme.css*/
 /* 광고 실습 — 염소(진액)·이벤트랩 × 네이버·메타·구글을 배우며 동시에 집행하는 계획과 진행판.
    배치: 머리말(제목 + 화면 전환) → 요약 → 상세. 실행·학습 전략 두 화면이 같은 틀을 쓴다. */
 :root {
@@ -11,8 +12,8 @@
   --accent: #2e5a4c; --accent-ink: #ffffff;
   --naver: #1d8f4e; --meta: #2f66d0; --google: #b47b0c; --goat: #8a5626; --event: #8a3fb8;
   --ok: #2c8a4a; --doing: #c27a00; --hold: #7a7f86; --on-color: #ffffff;
-  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --font-num: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-body: var(--g-font);
+  --font-num: var(--g-mono);
   --r: 10px;
 }
 @media (prefers-color-scheme: dark) {

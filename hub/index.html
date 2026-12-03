@@ -51,13 +51,25 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "fbe65f361a"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=fbe65f361a"></script>
+<script>window.BRAINY_VERSION = "9f3630152d"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=9f3630152d"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/* 모든 앱 공통 틀 — 글꼴·버튼만 (2026-12-03 동욱 「글꼴·버튼만 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
+   원본 html 의 <style> 맨 앞 /*@include theme.css*\/ 자리에 들어간다 → 앱의 규칙이 뒤에 오니 앱마다 버튼 변형(.btn.pri 등)은 그대로 덮어쓴다.
+   · 글꼴: 본문 IBM Plex Sans KR · 숫자·코드 IBM Plex Mono — 앱의 글꼴 변수(--f-body · --font · --font-body)는 이 값을 가리키기만 한다.
+   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink. */
+:root{
+  --g-font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --g-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --g-radius:10px;
+}
+button{font:inherit}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.2;border-radius:var(--g-radius);padding:9px 15px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
+
 /* 틀은 광고 한눈에·강의 실습과 같다 — 고정 머리말(숫자 4개) · 카드 · 아래 탭 막대. 흐름·지도는 넓은 화면에서 넓게 쓴다(1080px).
    상태 색 4개(문제 없음·볼 것·막힘·못 읽음)와 종류 색 5개(스킬·대시보드·에이전트·예약·나)는 모든 탭과 대화창 윗줄이 같이 쓴다 — 여기 한 곳에서만 정한다 */
 :root{
@@ -65,8 +77,8 @@ header>.brand{padding-right:min(46vw,190px)}
   --accent:#3E4BB8; --accent-ink:#FFFFFF;
   --s-ok:#1C9467; --s-warn:#B97F00; --s-bad:#C23B2C; --s-off:#A3A6B3;
   --k-skill:#3E4BB8; --k-app:#0F7E72; --k-agent:#8A3FB5; --k-sched:#B26A00; --k-me:#5D6070;
-  --f-body:"IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-body:var(--g-font);
+  --f-mono:var(--g-mono);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#101116; --surface:#181A21; --surface-2:#1E2029; --ink:#E7E8EE; --muted:#9A9DAD; --line:#2B2E3A;
@@ -105,8 +117,6 @@ a{color:var(--accent)}
 .small{font-size:13px}
 .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .empty{padding:22px 4px;text-align:center;color:var(--muted)}
-button{font:inherit}
-.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:10px;font-weight:600;cursor:pointer;min-height:40px;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 /* 머리말 숫자 — 누르면 그 숫자가 나온 탭으로 */
@@ -852,7 +862,7 @@ init();
   var V = "--bc-bg:var(--g-bg,#fff);--bc-fg:var(--g-fg,#16181d);--bc-mut:var(--g-mut,#6b7280);--bc-card:var(--g-card,#fff);--bc-line:var(--g-line,rgba(0,0,0,.1));--bc-acc:var(--g-acc,#2f6f5e);--bc-acc-ink:var(--g-acc-ink,#fff);";
   var css = document.createElement("style");
   css.textContent =
-    "#bc-fab,#bc{" + V + "font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard',sans-serif}" +
+    "#bc-fab,#bc{" + V + "font-family:var(--g-font,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif)}" +
     "#bc-fab{position:fixed;z-index:40;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 18px 0 14px;border:0;border-radius:26px;background:var(--bc-acc);color:var(--bc-acc-ink);font-size:15px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.2);cursor:pointer;transition:transform .15s}" +
     "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:16px;bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
     "#bc-fab:hover{transform:translateY(-2px)}#bc-fab[hidden]{display:none}" +

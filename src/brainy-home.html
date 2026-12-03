@@ -3,8 +3,9 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/*@include theme.css*/
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
 :root {
   --bg: #eef0ec;
@@ -20,8 +21,8 @@
   --warn-soft: #f5e5d4;
   --good: #2c7a4c;
   --d1: #cbd3cf; --d2: #9fc1b6; --d3: #5f9f8c; --d4: #2f7664; --d5: #154b3f;
-  --font: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font: var(--g-font);
+  --mono: var(--g-mono);
   --r: 14px;
 }
 @media (prefers-color-scheme: dark) {
@@ -55,7 +56,6 @@ p { margin: 0; }
 .head .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0; }
 .section { display: grid; gap: 10px; }
-.btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 999px; padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 a.btn { text-decoration: none; }
 .btn.quiet { background: transparent; border-color: transparent; color: var(--accent); padding-inline: 6px; }

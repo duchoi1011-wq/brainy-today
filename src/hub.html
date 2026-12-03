@@ -2,8 +2,9 @@
 <title>전체 현황</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/*@include theme.css*/
 /* 틀은 광고 한눈에·강의 실습과 같다 — 고정 머리말(숫자 4개) · 카드 · 아래 탭 막대. 흐름·지도는 넓은 화면에서 넓게 쓴다(1080px).
    상태 색 4개(문제 없음·볼 것·막힘·못 읽음)와 종류 색 5개(스킬·대시보드·에이전트·예약·나)는 모든 탭과 대화창 윗줄이 같이 쓴다 — 여기 한 곳에서만 정한다 */
 :root{
@@ -11,8 +12,8 @@
   --accent:#3E4BB8; --accent-ink:#FFFFFF;
   --s-ok:#1C9467; --s-warn:#B97F00; --s-bad:#C23B2C; --s-off:#A3A6B3;
   --k-skill:#3E4BB8; --k-app:#0F7E72; --k-agent:#8A3FB5; --k-sched:#B26A00; --k-me:#5D6070;
-  --f-body:"IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-body:var(--g-font);
+  --f-mono:var(--g-mono);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#101116; --surface:#181A21; --surface-2:#1E2029; --ink:#E7E8EE; --muted:#9A9DAD; --line:#2B2E3A;
@@ -51,8 +52,6 @@ a{color:var(--accent)}
 .small{font-size:13px}
 .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .empty{padding:22px 4px;text-align:center;color:var(--muted)}
-button{font:inherit}
-.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:10px;font-weight:600;cursor:pointer;min-height:40px;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 /* 머리말 숫자 — 누르면 그 숫자가 나온 탭으로 */

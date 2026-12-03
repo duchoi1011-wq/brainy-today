@@ -94,7 +94,7 @@
   var V = "--bc-bg:var(--g-bg,#fff);--bc-fg:var(--g-fg,#16181d);--bc-mut:var(--g-mut,#6b7280);--bc-card:var(--g-card,#fff);--bc-line:var(--g-line,rgba(0,0,0,.1));--bc-acc:var(--g-acc,#2f6f5e);--bc-acc-ink:var(--g-acc-ink,#fff);";
   var css = document.createElement("style");
   css.textContent =
-    "#bc-fab,#bc{" + V + "font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard',sans-serif}" +
+    "#bc-fab,#bc{" + V + "font-family:var(--g-font,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif)}" +
     "#bc-fab{position:fixed;z-index:40;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 18px 0 14px;border:0;border-radius:26px;background:var(--bc-acc);color:var(--bc-acc-ink);font-size:15px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.2);cursor:pointer;transition:transform .15s}" +
     "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:16px;bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
     "#bc-fab:hover{transform:translateY(-2px)}#bc-fab[hidden]{display:none}" +

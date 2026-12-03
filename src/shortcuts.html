@@ -5,16 +5,17 @@
 <meta name="application-name" content="맥 단축키">
 <meta name="theme-color" content="#0F1314">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/*@include theme.css*/
 /* 체화 단어장과 같은 틀 (2026-11-11 동욱: "단어장 앱처럼 정리") — 좁은 한 줄 기둥, 위에 탭, 아래 카드.
    표시는 셋 중 하나만: ★ 즐겨찾기(목록에 남음) · ✓ 외웠어 · ✕ 필요없어(둘 다 목록에서 빠지고 자기 탭으로) */
 :root{
   --bg:#EEF1F0; --surface:#FFFFFF; --surface-2:#F6F8F7; --ink:#131718; --muted:#5B6764; --line:#D6DDDA;
   --accent:#E24E1B; --accent-ink:#FFFFFF; --ok:#1C9467; --no:#7A8581; --blue:#3A78D4;
   --ok-bg:#E3F4EC; --warn-bg:#FCF1DA;
-  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --f-body:var(--g-font);
+  --f-mono:var(--g-mono);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F1314; --surface:#171C1D; --surface-2:#1D2324; --ink:#E8EEEC; --muted:#93A19C; --line:#2A3234;
@@ -61,7 +62,6 @@ p{margin:0}
 .chip span{font-family:var(--f-mono);font-weight:500;font-size:11px;opacity:.75;margin-left:3px}
 .chip b{font-family:var(--f-mono);font-size:11px;color:var(--accent)}.chip.on b{color:inherit}
 .chip.dash{border-style:dashed;color:var(--accent)}
-.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 15px;border-radius:10px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.ghost{background:transparent}
 .btn.sm{padding:6px 11px;font-size:13px}

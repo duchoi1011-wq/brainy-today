@@ -50,14 +50,26 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "75cff33743"; window.BRAINY_APP = {key: "home", name: "Brainy 홈", icon: "icon.svg", sub: "볼트와 바로 이어지는 내 하루"};</script>
-<script src="../shim.js?v=75cff33743"></script>
+<script>window.BRAINY_VERSION = "42c0068b28"; window.BRAINY_APP = {key: "home", name: "Brainy 홈", icon: "icon.svg", sub: "볼트와 바로 이어지는 내 하루"};</script>
+<script src="../shim.js?v=42c0068b28"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/* 모든 앱 공통 틀 — 글꼴·버튼만 (2026-12-03 동욱 「글꼴·버튼만 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
+   원본 html 의 <style> 맨 앞 /*@include theme.css*\/ 자리에 들어간다 → 앱의 규칙이 뒤에 오니 앱마다 버튼 변형(.btn.pri 등)은 그대로 덮어쓴다.
+   · 글꼴: 본문 IBM Plex Sans KR · 숫자·코드 IBM Plex Mono — 앱의 글꼴 변수(--f-body · --font · --font-body)는 이 값을 가리키기만 한다.
+   · 기본 버튼 .btn: 모서리 10px · 높이 40px 이상 · 14px 굵게. 색은 앱의 --line · --surface · --ink. */
+:root{
+  --g-font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --g-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --g-radius:10px;
+}
+button{font:inherit}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.2;border-radius:var(--g-radius);padding:9px 15px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
+
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
 :root {
   --bg: #eef0ec;
@@ -73,8 +85,8 @@ header>.brand{padding-right:min(46vw,190px)}
   --warn-soft: #f5e5d4;
   --good: #2c7a4c;
   --d1: #cbd3cf; --d2: #9fc1b6; --d3: #5f9f8c; --d4: #2f7664; --d5: #154b3f;
-  --font: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font: var(--g-font);
+  --mono: var(--g-mono);
   --r: 14px;
 }
 @media (prefers-color-scheme: dark) {
@@ -108,7 +120,6 @@ p { margin: 0; }
 .head .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0; }
 .section { display: grid; gap: 10px; }
-.btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 999px; padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 a.btn { text-decoration: none; }
 .btn.quiet { background: transparent; border-color: transparent; color: var(--accent); padding-inline: 6px; }

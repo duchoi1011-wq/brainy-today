@@ -2,15 +2,16 @@
 <title>기억의 궁전</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/*@include theme.css*/
 /* 기억의 궁전 (2026-11-28 동욱 — 체화 단어장 「궁전」 탭·발음매개를 따로 뗀 앱)
    틀: 좁은 한 줄 기둥 · 위 머리말(궁전 고르기) · 아래 탭 네 개(오늘 · 궁전 · 걷기 · 매개). 색은 아래 토큰만 쓴다 — 남색 = 궁전·장면, 금색 = 매개 */
 :root{
   --bg:#F3F1EC; --surface:#FFFFFF; --surface-2:#F8F6F1; --ink:#1B1915; --muted:#6B645B; --line:#E0DBD2;
   --accent:#4B46B8; --accent-ink:#FFFFFF; --gold:#A87A1E; --ok:#2E8B62; --ok-bg:#E3F3EA; --warn:#C2451E; --warn-bg:#FBEFD9;
-  --f-body:"IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-body:var(--g-font);
+  --f-mono:var(--g-mono);
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -41,8 +42,6 @@ p{margin:0}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .note{font-size:13px;padding:10px 12px;border-radius:10px;background:var(--warn-bg)}
 .empty{padding:22px 4px;text-align:center;color:var(--muted)}
-button{font:inherit}
-.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 15px;border-radius:10px;font-weight:600;cursor:pointer;text-align:center}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
 .btn.ghost{background:transparent}

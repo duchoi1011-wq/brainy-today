@@ -10,16 +10,17 @@
 <meta name="application-name" content="단어장">
 <meta name="theme-color" content="#0F1314">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/*@include theme.css*/
 /* Layout: one narrow column like an editing panel — sticky header with tabs, content cards below; level colors read like timeline track colors */
 :root{
   --bg:#EEF1F0; --surface:#FFFFFF; --surface-2:#F6F8F7; --ink:#131718; --muted:#5B6764; --line:#D6DDDA;
   --accent:#E24E1B; --accent-ink:#FFFFFF;
   --l1:#A3ADA9; --l2:#3A78D4; --l3:#D99A00; --l4:#1C9467;
   --ok-bg:#E3F4EC; --warn-bg:#FCF1DA;
-  --f-body:"IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --f-mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-body:var(--g-font);
+  --f-mono:var(--g-mono);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0F1314; --surface:#171C1D; --surface-2:#1D2324; --ink:#E8EEEC; --muted:#93A19C; --line:#2A3234;
@@ -74,8 +75,6 @@ p{margin:0}
 .row .t b{display:block;font-weight:600}
 .row .t span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .why{font-size:12px;color:var(--muted);white-space:nowrap}
-button{font:inherit}
-.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:11px 16px;border-radius:10px;font-weight:600;cursor:pointer}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.ghost{background:transparent}
 .btn:disabled{opacity:.5;cursor:default}
