@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "3715e1e57e"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]};</script>
-<script src="../shim.js?v=3715e1e57e"></script>
+<script>window.BRAINY_VERSION = "9ef033c6a1"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]};</script>
+<script src="../shim.js?v=9ef033c6a1"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-title" content="맥 단축키">
@@ -939,7 +939,8 @@ function rcFix(v){ var o = Object.assign({}, RC_EMPTY, v || {}); Object.keys(RC_
 var RC = rcFix(load("sc.reco", null)), USAGE = load("sc.usage", null);
 var rcQ = new URLSearchParams(location.search), CORNER = rcQ.get("corner") === "1";
 var rcApp = RC_ALIAS[rcQ.get("app")] || rcQ.get("app") || load("sc.rcapp", "mac"), rcFav = false, rcSeenNow = {}, rcDirty = 0, rcTimer = null, rcBusy = false, rcMsg = "";
-if(!RC_APPS.some(function(a){ return a[0] === rcApp })) rcApp = "mac";
+if(!rcKnown(rcApp)) rcApp = "mac";
+var rcFill = CORNER && rcQ.get("fill") === "1";   // 맥이 이 앱 공식 단축키를 찾아 볼트에 넣는 중
 
 function rcSave(){
   save("sc.reco", RC); rcDirty = Date.now();
@@ -949,7 +950,20 @@ function rcSave(){
     else rcDirty = 0;
   }, 1200);
 }
-function rcAppOf(key){ return RC_APPS.filter(function(a){ return a[0] === key })[0] || RC_APPS[0] }
+/* 위 목록에 없는 앱 — 볼트 묶음 이름 그대로 「g:<묶음>」 (맥이 groups[].apps 의 번들 id 로 찾거나, 없으면 새로 찾아 넣는다 · sc_appgen.py) */
+function rcKnown(key){ return /^g:./.test(key) || RC_APPS.some(function(a){ return a[0] === key }) }
+function rcReEsc(t){ return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") }
+function rcAppOf(key){
+  var a = RC_APPS.filter(function(a){ return a[0] === key })[0];
+  if(a) return a;
+  if(/^g:./.test(key)) return [key, key.slice(2), new RegExp("^" + rcReEsc(key.slice(2)) + "$")];
+  return RC_APPS[0];
+}
+// 칩 — 위 목록 + 어느 칩에도 안 걸리는 볼트 묶음(맥이 새로 넣은 앱)
+function rcApps(){
+  var extra = areaList().filter(function(g){ return !RC_APPS.some(function(a){ return a[2].test(g) }) }).map(function(g){ return rcAppOf("g:" + g) });
+  return RC_APPS.concat(extra);
+}
 function rcAreas(key){ var A = rcAppOf(key); return areaList().filter(function(g){ return A[2].test(g) }) }
 function rcUse(g){ var a = USAGE && USAGE.areas; return a && typeof a[g] === "number" ? a[g] : null }
 
@@ -1063,12 +1077,13 @@ function viewReco(){
   if(!P.areas.length){ fb = true; P = rcPick("mac") }
   rcCountSeen(fb ? "mac" : rcApp, P.shown);
   var h = "";
-  if(!CORNER) h += "<div class=\"chips\">" + RC_APPS.map(function(a){
-    return "<button type=\"button\" class=\"chip" + (a[0] === rcApp ? " on" : "") + "\" data-rcapp=\"" + a[0] + "\" aria-pressed=\"" + (a[0] === rcApp) + "\">" + esc(a[1]) + "</button>";
+  if(!CORNER) h += "<div class=\"chips\">" + rcApps().map(function(a){
+    return "<button type=\"button\" class=\"chip" + (a[0] === rcApp ? " on" : "") + "\" data-rcapp=\"" + esc(a[0]) + "\" aria-pressed=\"" + (a[0] === rcApp) + "\">" + esc(a[1]) + "</button>";
   }).join("") + "</div>";
   h += "<div class=\"chips rc-top\"><div class=\"seg\" role=\"group\" aria-label=\"보기\"><button type=\"button\" data-rcfav=\"0\" class=\"" + (rcFav ? "" : "on") + "\" aria-pressed=\"" + !rcFav + "\">추천</button>" +
     "<button type=\"button\" data-rcfav=\"1\" class=\"" + (rcFav ? "on" : "") + "\" aria-pressed=\"" + rcFav + "\">★ 즐겨찾기만</button></div>" +
     (!fb && A[0] !== "mac" ? "<button type=\"button\" class=\"btn ghost sm\" data-rchide=\"" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "0" : "1") + "\">" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "이 앱 다시 보기" : "이 앱 안 써") + "</button>" : "") + "</div>";
+  if(fb && A[0] !== "mac") h += "<p class=\"status rc-fb\">" + (rcFill ? "맥이 「" + esc(A[1]) + "」 공식 단축키를 찾아 볼트에 넣는 중이에요(1~5분). 그동안 맥 공통을 보여 줘요." : "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요 — 맥 공통을 보여 줘요.") + "</p>";
   var noScore = !USAGE || !USAGE.areas;
   var lead = fb ? "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요 — 맥 공통을 보여 줘요. 아래 「새로 추천」으로 채워요."
     : rcFav ? "★ 한 것만 — 이 앱 것을 모아 봐요."
@@ -1134,9 +1149,10 @@ function rcSugIn(i){
 }
 
 /* 모퉁이 창 — 맥이 부른다. 앱이 바뀌면 그 앱으로, 누른 횟수를 받아 더한다 */
-window.SC_CORNER = function(app, counts, on){
+window.SC_CORNER = function(app, counts, on, filling){
   app = RC_ALIAS[app] || app;
-  if(RC_APPS.some(function(a){ return a[0] === app })) rcApp = app;
+  if(rcKnown(app)) rcApp = app;
+  rcFill = !!filling;
   rcSeenNow = {}; rcFav = false; rcMsg = "";
   if(counts || on) rcAddUsed(counts, on);
   current = "reco"; render(); window.scrollTo(0, 0);

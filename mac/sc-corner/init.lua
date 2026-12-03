@@ -1,7 +1,8 @@
 -- 맥 단축키 앱 · 모퉁이 창 (Hammerspoon 설정, 2026-12-03)
 -- ⌃⌥⌘K: 오른쪽 아래에 지금 맨 앞 앱의 추천 단축키 창을 띄운다. 같은 키나 Esc 로 닫는다.
 -- 앱 쪽 약속(src/sc-reco.js 머리말): 페이지를 ?corner=1&app=<앱 키> 로 열고, 다시 열 때는
---   window.SC_CORNER(앱 키, 누른 횟수, true) 를 부른다. 누른 횟수 = { 앱 키: { "⌃⌥⇧⌘+k": n } }
+--   window.SC_CORNER(앱 키, 누른 횟수, true, 찾는 중) 를 부른다. 누른 횟수 = { 앱 키: { "⌃⌥⇧⌘+k": n } }
+-- 목록에 없는 앱: 볼트 단축키 데이터 groups[].apps(번들 id)로 묶음을 찾아 앱 키 「g:<묶음>」, 없으면 볼트 .claude/scripts/sc_appgen.py 가 공식 단축키를 찾아 넣는다(앱마다 한 번).
 -- 맥이 넘기는 건 앱 키와 ⌘·⌃·⌥ 가 들어간 조합의 횟수뿐 — 창 제목·주소·타자 내용은 넘기지 않는다.
 -- 이 파일이 원본이다. ~/.hammerspoon/init.lua 는 이 파일을 가리키는 바로가기(심볼릭 링크)다.
 
@@ -39,6 +40,54 @@ local function chromeKind()
   return "chrome"
 end
 
+-- 위 목록에 없는 앱 — 볼트 단축키 데이터에서 그 앱 묶음(groups[].apps 에 번들 id)을 찾고, 없으면 맥이 공식 단축키를 찾아 넣게 한다
+-- 볼트 위치는 이 맥에만 둔다: ~/.hammerspoon/sc-corner.local.json {"vault": "<볼트 폴더>", "python": "/opt/homebrew/bin/python3"}
+local LOCAL = hs.json.read(os.getenv("HOME") .. "/.hammerspoon/sc-corner.local.json") or {}
+local VAULT = LOCAL.vault or ""
+local VAULT_SC = VAULT .. "/4_Outputs/단축키 앱/단축키 데이터.json"
+local GEN = VAULT .. "/.claude/scripts/sc_appgen.py"
+local PY = LOCAL.python or "/opt/homebrew/bin/python3"
+local SKIP = { ["org.hammerspoon.Hammerspoon"] = true, ["com.apple.loginwindow"] = true, ["com.apple.dock"] = true,
+  ["com.apple.systemuiserver"] = true, ["com.apple.controlcenter"] = true }
+local groupsCache, groupsAt = {}, nil
+local function vaultGroup(bid)
+  local at = hs.fs.attributes(VAULT_SC, "modification")
+  if at and at ~= groupsAt then
+    local f = io.open(VAULT_SC, "r")
+    local ok, d = pcall(function() return hs.json.decode(f:read("a")) end)
+    if f then f:close() end
+    if ok and d and d.groups then
+      groupsCache = {}
+      for _, g in ipairs(d.groups) do
+        for _, b in ipairs(g.apps or {}) do groupsCache[b] = g.g end
+      end
+      groupsAt = at
+    end
+  end
+  return groupsCache[bid]
+end
+
+SC_GEN = {}   -- 번들 id → 찾는 중인 일 (전역: `hs -c` 점검용)
+local function fillApp(bid, name)
+  if SC_GEN[bid] or VAULT == "" then return end
+  SC_GEN[bid] = hs.task.new(PY, function(code, out, err)
+    SC_GEN[bid] = nil
+    local res = (out or ""):gsub("%s+$", "")
+    if res == "끝" then
+      hs.alert.show("「" .. name .. "」 단축키를 볼트에 넣었어요 — 1분쯤 뒤 앱에 보여요", 4)
+      hs.timer.doAfter(75, function()
+        if SC.view and SC.view:isVisible() and SC.key == "g:" .. name then SC.view:url(SC.url("g:" .. name)) end
+      end)
+    elseif res == "못 찾음" then
+      hs.alert.show("「" .. name .. "」 공식 단축키를 못 찾았어요 — 내일 다시 찾아봐요", 4)
+    elseif res == "오류" then
+      hs.alert.show("「" .. name .. "」 단축키 찾다가 오류 — 로그: ~/Library/Logs/brainy-ai.log", 4)
+    end
+  end, { GEN, "--bundle", bid, "--name", name })
+  SC_GEN[bid]:start()
+end
+
+-- 돌려주는 것: 앱 키, 지금 찾아 넣는 중이면 true
 function appKey(app)
   if not app then return "mac" end
   local bid = app:bundleID() or ""
@@ -50,7 +99,13 @@ function appKey(app)
     local title = win and win:title() or ""
     if title:lower():find("claude") then return "cc" end
   end
-  return key or "mac"
+  if key then return key end
+  if bid == "" or SKIP[bid] then return "mac" end
+  local g = vaultGroup(bid)
+  if g then return "g:" .. g end
+  local name = app:name() or bid
+  fillApp(bid, name)
+  return "g:" .. name, true
 end
 
 -- 누른 횟수 세기 — 앱 단위(크롬·터미널은 그 안을 나누지 않고 chrome·term 으로; 앱이 나눠 맞춘다)
@@ -86,7 +141,11 @@ local function hide()
   if esc then esc:disable() end
 end
 
-local function show(key)
+function SC.url(key, filling)
+  return URL .. hs.http.encodeForQuery(key) .. (filling and "&fill=1" or "")
+end
+
+local function show(key, filling)
   SC.key = key
   local view = SC.view
   if not view then
@@ -97,11 +156,11 @@ local function show(key)
       :closeOnEscape(true)
       :deleteOnClose(false)
       :level(hs.drawing.windowLevels.floating)
-    view:url(URL .. key)
+    view:url(SC.url(key, filling))
     SC.view = view
   else
     view:frame(frame())
-    local js = string.format("window.SC_CORNER && window.SC_CORNER(%q, %s, true)", key, hs.json.encode(counts))
+    local js = string.format("window.SC_CORNER && window.SC_CORNER(%q, %s, true, %s)", key, hs.json.encode(counts), filling and "true" or "false")
     view:evaluateJavaScript(js, function(res, err)
       SC.last = { res = res, err = err and hs.inspect(err) or nil }
       if res == "ok" then counts = {} end
@@ -113,10 +172,10 @@ local function show(key)
 end
 
 hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "k", function()
-  local key = appKey(hs.application.frontmostApplication())
+  local key, filling = appKey(hs.application.frontmostApplication())
   -- 이미 떠 있어도 다른 앱에서 누르면 그 앱으로 바꿔 보여 주고, 같은 앱에서 다시 누르면 닫는다
   if SC.view and SC.view:isVisible() and key == SC.key then hide(); return end
-  show(key)
+  show(key, filling)
 end)
 
 hs.alert.show("맥 단축키 모퉁이 창 준비됨 — ⌃⌥⌘K")
