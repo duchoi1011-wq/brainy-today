@@ -34,7 +34,7 @@
       var pass = ITEMS.filter(function (s) { return marks[s.id] === "pass"; }).length;
       var no = ITEMS.filter(function (s) { return marks[s.id] === "no"; }).length;
       var L = ["[지금 앱 상태 — 맥 단축키]",
-        "- 보고 있는 탭: " + current + " (now 지금 · field 분야 · course 강의 · all 전체 · fav ★즐겨찾기 · pass ✓외웠어 · no ✕필요없어)" + (current === "field" ? " · 고른 앱: " + area : ""),
+        "- 보고 있는 탭: " + current + " (reco 추천 · now 지금 · field 분야 · course 강의 · all 전체 · fav ★즐겨찾기 · pass ✓외웠어 · no ✕필요없어)" + (current === "field" ? " · 고른 앱: " + area : current === "reco" ? " · 추천 앱: " + rcAppOf(rcApp)[1] + (CORNER ? " (맥 모퉁이 창)" : "") : ""),
         "- 분야: " + catList().map(function (c) { return c + "(" + areaList().filter(function (g) { return catOf(g) === c; }).join(", ") + ")"; }).join(" / "),
         "- 단축키 목록 " + ITEMS.length + "개 · ★ " + favs.length + "개" + (favs.length ? "(" + favs.slice(0, 25).join(", ") + ")" : "") + " · ✓외웠어 " + pass + "개 · ✕필요없어 " + no + "개 (표시는 하나만, ✓·✕는 목록에서 빠짐)",
         "- 고칠 단축키 " + reqCount() + "개(동욱이 「이 단축키는 고쳐요」로 표시하고 오류·중복을 적은 것, sc.marks/req — 단축키 · 앱 — 적은 글): " + ITEMS.filter(function (s) { return isFix(s.id); }).slice(0, 30).map(function (s) { return s.t + " · " + areaOf(s) + " — " + (reqOf(s.id).slice(0, 120) || "(글 없음)"); }).join(" / "),
