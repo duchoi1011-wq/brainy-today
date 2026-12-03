@@ -320,7 +320,7 @@
   text.addEventListener("focus", function () { setTimeout(lift, 60); setTimeout(lift, 350); });
   text.addEventListener("blur", function () { setTimeout(lift, 60); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) close(); });
-  function ready() { var was = false; try { was = localStorage.getItem(KEY + ".open") === "1"; } catch (e) {} lift(); if (was) open(); else fab.hidden = false; }
+  function ready() { var was = false; try { was = localStorage.getItem(KEY + ".open") === "1"; } catch (e) {} lift(); if (was && !window.matchMedia("(max-width:640px)").matches) open(); else fab.hidden = false; }   // 폰 화면에선 창이 앱을 덮으니 지난번에 열어 뒀어도 접힌 채로 시작 (2026-12-03 마케팅 현황 사용성 피드백 · 동욱 「다 진행해」)
   if (LOCAL) ready();
   else if (window.claude && claude.use) {
     claude.use("sample").then(function (s) { sample = s; if (s) ready(); }, function () {});   // 로그인돼 Brainy를 부를 수 있을 때만
