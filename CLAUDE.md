@@ -8,6 +8,7 @@
 - **모든 앱의 글꼴·기본 버튼 틀은 `src/theme.css` 한 곳** (2026-12-03 동욱 「글꼴·버튼만 맞춰」) — 원본 html `<style>` 맨 앞 `/*@include theme.css*/`. 글꼴은 `--g-font`(IBM Plex Sans KR)·`--g-mono`, 기본 `.btn` 은 모서리 10px·높이 40px, 고르기 칩 `.chip`(고르면 `.on`/aria-pressed) · 탭 줄 `.seg > button` · 상태 표시 `.pill` 도 여기(12-03 「칩·탭도 맞춰」, 폰에선 칩·탭 44px). 앱은 글꼴 변수를 이 값으로 가리키고 변형(`.btn.primary` 등)만 둔다 — 기본 `.btn`·`.chip`·`.seg`·`.pill` 규칙과 다른 웹글꼴을 다시 만들지 않는다(누르지 않는 표시는 `.chip` 말고 `.pill`). 색·배경·강조색은 앱마다.
 - **모든 앱이 같이 쓰는 작은 도우미는 `src/common.js` 한 곳** — `esc` · `lsGet` · `lsPut` (2026-12-03 9곳 복사본을 합침). 원본 html 의 `/*@include common.js*/`(brainy-parts.js 바로 앞)로 들어간다. 페이지·조각 파일에 같은 함수를 다시 정의하지 않는다(같은 이름을 `const` 로 또 만들면 오류).
 - **`build.py` 는 조립만 한다** — 원본에 머리말(로그인 화면·받침 `shim.js`·아이콘)을 붙여 `home/` `shortcuts/` `vocab/` 의 `index.html` 을 만들고, **콘텐츠 기획은 옆 저장소 `../content-plan`(주소 `/content-plan/`, 저장소 duchoi1011-wq/content-plan)에 조립한다** (2026-11-17 동욱: 맥에 설치한 Brainy 홈 앱에 섞여 열려 따로 웹앱으로). 그 저장소도 함께 커밋·푸시한다. `content/` 는 새 주소로 넘기기만 한다. 이 폴더들은 손으로 고치지 않는다.
+- **앱 이름·아이콘·한 줄 설명·주소는 `build.py` 맨 위 앱 표(`APPS`) 한 곳** (2026-12-03) — 각 앱의 `window.BRAINY_APP`(`app_js`)과 Brainy 홈 「앱 모음」 칸(`BRAINY_APP.apps`)이 같이 읽는다. 새 앱은 표에 한 줄 더하면 홈에 저절로 뜬다(표 순서 = 앱 모음 순서).
 - **덧대기(`patch()`) 0개가 기준이다** (2026-11-12 109+27+3개를 원본에 합침). 고칠 땐 원본을 직접 고친다. `patch()` 를 쓰면 빌드 끝에 경고가 뜬다.
 - **내용은 볼트가 정본이다 — 코드에 목록을 넣지 않는다.**
   - 맥 단축키 목록·묶음·작업 모드: 볼트 `4_Outputs/단축키 앱/단축키 데이터.json` → Supabase `sc.data/main`. 강의: `강의 순서.json` → `sc.data/course`.

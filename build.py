@@ -15,6 +15,7 @@
 patch() 덧대기는 0개가 기준 (2026-11-12 모두 원본에 합침). 모든 앱이 같은 주소(github.io) 아래라 한 번 로그인하면 다 열린다.
 """
 import hashlib
+import json
 import re
 import pathlib
 import sys
@@ -115,6 +116,39 @@ header>.brand{{padding-right:min(46vw,190px)}}
 '''
 
 
+# 앱 표 — 앱 이름·아이콘·한 줄 설명·주소는 여기 한 곳 (2026-12-03 동욱 「다른 앱들도 앱 모음 칸으로 모아 줘」).
+# 각 앱의 window.BRAINY_APP(app_js)과 Brainy 홈 「앱 모음」(home 의 BRAINY_APP.apps)이 같이 쓴다. 새 앱은 여기에 한 줄 더한다 — 표 순서가 앱 모음 순서.
+APPS = [
+    {"key": "hub", "name": "전체 현황", "icon": "hb-icon-192.png", "sub": "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", "path": "hub/"},
+    {"key": "vocab", "name": "체화 단어장", "icon": "vo-icon-192.png", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "path": "vocab/"},
+    {"key": "palace", "name": "기억의 궁전", "icon": "pl-icon-192.png", "sub": "장소에 문장을 놓고, 단어는 매개로", "path": "palace/"},
+    {"key": "shortcuts", "name": "맥 단축키", "icon": "sc-icon-192.png", "sub": "볼트 위키와 같이 늘 최신인 단축키", "path": "shortcuts/"},
+    {"key": "course", "name": "강의 실습", "icon": "cr-icon-192.png", "sub": "강의 지도를 보며 Brainy와 한 칸씩 실습", "path": "course/"},
+    {"key": "ad", "name": "광고 실습", "icon": "ad-icon-192.png", "sub": "볼트 태스크와 같이 움직이는 광고 학습·집행판", "path": "ad/"},
+    {"key": "ads", "name": "광고 한눈에", "icon": "ah-icon-192.png", "sub": "모든 브랜드의 광고 지표를 점검하고 바로 조율", "path": "ads/"},
+    {"key": "content", "name": "콘텐츠 기획", "icon": "ct-icon-192.png", "sub": "키워드와 트렌드로 주제를 고르고 대본 초안까지", "path": "/content-plan/"},
+    {"key": "home", "name": "Brainy 홈", "icon": "icon.svg", "sub": "볼트와 바로 이어지는 내 하루", "path": "home/"},
+]
+APP_BY = {a["key"]: a for a in APPS}
+
+
+def app_js(key, extra=""):
+    """window.BRAINY_APP 글 — 이름·아이콘·설명은 앱 표에서, 그 앱만의 칸(colls·only 등)은 extra 로."""
+    a = APP_BY[key]
+    return '{key: "%s", name: "%s", icon: "%s", sub: "%s"%s}' % (key, a["name"], a["icon"], a["sub"], ", " + extra if extra else "")
+
+
+def app_list():
+    """Brainy 홈 「앱 모음」 — 홈에서 본 주소·아이콘 (홈 자신은 뺀다)."""
+    out = []
+    for a in APPS:
+        if a["key"] == "home":
+            continue
+        url = a["path"] if a["path"].startswith("/") else "../" + a["path"]
+        out.append({"key": a["key"], "name": a["name"], "sub": a["sub"], "url": url, "icon": url + a["icon"]})
+    return json.dumps(out, ensure_ascii=False)
+
+
 def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", tail="", up="../"):
     """head 를 붙여 out_dir/index.html 을 쓴다. 판 번호(version.txt)는 화면·받침 코드가 바뀌면 달라진다 —
     앱은 볼 때마다 version.txt 와 견주어 새 판이면 스스로 새로 고친다. out_dir 은 저장소 안 폴더 이름이나 다른 저장소의 Path."""
@@ -146,7 +180,7 @@ include()
 emit("home", "Brainy 홈", "Brainy 홈", ("#eef0ec", "#101513"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--warn);--g-ok:var(--good)",
      '<link rel="icon" href="icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="icon-180.png">',
-     '{key: "home", name: "Brainy 홈", icon: "icon.svg", sub: "볼트와 바로 이어지는 내 하루"}',
+     app_js("home", "apps: " + app_list()),
      '{"id":"/brainy-today/home/","name":"Brainy 홈","short_name":"Brainy 홈","start_url":"./","scope":"./","display":"standalone","background_color":"#eef0ec","theme_color":"#1f5e52","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"},{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}',
      ".app{padding-top:calc(48px + env(safe-area-inset-top,0px))!important}.plan{display:grid;gap:6px;margin:6px 0 8px}.plh{margin:8px 0 0}.planrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.planrow .ptx{flex:1;min-width:0;line-height:1.45}.planrow .pbox{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--muted);font-size:13px;font-weight:700}.planrow.on .pbox{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.planrow.on .ptx{color:var(--muted);text-decoration:line-through}")
 
@@ -169,7 +203,7 @@ SC_CSS = ""
 emit("shortcuts", "맥 단축키 핸드북", "맥 단축키", ("#f8f9fa", "#181a1f"),
      "--g-bg:var(--bg);--g-fg:var(--fg);--g-mut:var(--dim);--g-card:var(--surface);--g-line:var(--rule);--g-acc:var(--accent);--g-acc-ink:var(--bg);--g-warn:var(--accent);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="sc-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="sc-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="sc-icon-64.png">',
-     '{key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]}',
+     app_js("shortcuts", 'colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]'),
      '{"id":"/brainy-today/shortcuts/","name":"맥 단축키 핸드북","short_name":"맥 단축키","start_url":"./","scope":"./","display":"standalone","background_color":"#121317","theme_color":"#181a1f","icons":[{"src":"sc-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"sc-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}', SC_CSS, SC_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 체화 단어장 ═════════════════════════
@@ -178,7 +212,7 @@ include()
 emit("vocab", "체화 단어장", "단어장", ("#EEF1F0", "#0F1314"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--accent);--g-ok:var(--l4)",
      '<link rel="apple-touch-icon" href="vo-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="vo-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="vo-icon-64.png">',
-     '{key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.marks", "progress", "ctx", "bchat"]}',
+     app_js("vocab", 'colls: ["vo.data", "vo.marks", "progress", "ctx", "bchat"]'),
      '{"id":"/brainy-today/vocab/","name":"체화 단어장","short_name":"단어장","start_url":"./","scope":"./","display":"standalone","background_color":"#0F1314","theme_color":"#0F1314","icons":[{"src":"vo-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"vo-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}', "", VO_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 기억의 궁전 ═════════════════════════
@@ -189,7 +223,7 @@ include()
 emit("palace", "기억의 궁전", "기억의 궁전", ("#F3F1EC", "#121116"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--warn);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="pl-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="pl-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="pl-icon-64.png">',
-     '{key: "palace", name: "기억의 궁전", icon: "pl-icon-192.png", sub: "장소에 문장을 놓고, 단어는 매개로", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}}',
+     app_js("palace", 'colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}'),
      '{"id":"/brainy-today/palace/","name":"기억의 궁전","short_name":"기억의 궁전","start_url":"./","scope":"./","display":"standalone","background_color":"#F3F1EC","theme_color":"#F3F1EC","icons":[{"src":"pl-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"pl-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", PL_BRAINY + BRAINY_CHAT)
 
@@ -201,7 +235,7 @@ include()
 emit("course", "강의 실습", "강의 실습", ("#F1F1F6", "#101117"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--s-sim);--g-ok:var(--s-done)",
      '<link rel="apple-touch-icon" href="cr-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="cr-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="cr-icon-64.png">',
-     '{key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "taskwork", "bchat"]}',
+     app_js("course", 'colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "taskwork", "bchat"]'),
      '{"id":"/brainy-today/course/","name":"강의 실습","short_name":"강의 실습","start_url":"./","scope":"./","display":"standalone","background_color":"#F1F1F6","theme_color":"#F1F1F6","icons":[{"src":"cr-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"cr-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", CR_BRAINY + BRAINY_CHAT)
 
@@ -213,7 +247,7 @@ include()
 emit("ad", "광고 실습", "광고 실습", ("#f4f6f2", "#141814"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--doing);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="ad-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="ad-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="ad-icon-64.png">',
-     '{key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "taskwork", "bchat"]}',
+     app_js("ad", 'colls: ["ad.data", "taskwork", "bchat"]'),
      '{"id":"/brainy-today/ad/","name":"광고 실습","short_name":"광고 실습","start_url":"./","scope":"./","display":"standalone","background_color":"#f4f6f2","theme_color":"#f4f6f2","icons":[{"src":"ad-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ad-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", AD_BRAINY + BRAINY_CHAT)
 
@@ -225,7 +259,7 @@ include()
 emit("ads", "광고 한눈에", "광고 한눈에", ("#F1F3F2", "#0F1413"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--s-stop);--g-ok:var(--s-run)",
      '<link rel="apple-touch-icon" href="ah-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="ah-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="ah-icon-64.png">',
-     '{key: "ads", name: "광고 한눈에", icon: "ah-icon-192.png", sub: "모든 브랜드의 광고 지표를 점검하고 바로 조율", colls: ["ah.data", "ah.req", "ad.data", "bchat"]}',
+     app_js("ads", 'colls: ["ah.data", "ah.req", "ad.data", "bchat"]'),
      '{"id":"/brainy-today/ads/","name":"광고 한눈에","short_name":"광고 한눈에","start_url":"./","scope":"./","display":"standalone","background_color":"#F1F3F2","theme_color":"#F1F3F2","icons":[{"src":"ah-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ah-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", ADS_BRAINY + BRAINY_CHAT)
 
@@ -238,7 +272,7 @@ include()
 emit("hub", "전체 현황", "전체 현황", ("#F2F2F5", "#101116"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--s-bad);--g-ok:var(--s-ok)",
      '<link rel="apple-touch-icon" href="hb-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="hb-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="hb-icon-64.png">',
-     '{key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]}',
+     app_js("hub", 'colls: ["hub.data", "bchat"]'),
      '{"id":"/brainy-today/hub/","name":"전체 현황","short_name":"전체 현황","start_url":"./","scope":"./","display":"standalone","background_color":"#F2F2F5","theme_color":"#F2F2F5","icons":[{"src":"hb-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"hb-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", HUB_BRAINY + BRAINY_CHAT)
 
@@ -254,7 +288,7 @@ if (CP / ".git").exists():
     emit(CP, "콘텐츠 기획", "콘텐츠 기획", ("#F7F6F2", "#F7F6F2"),
          "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--accent);--g-ok:var(--ok)",
          '<link rel="apple-touch-icon" href="ct-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="ct-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="ct-icon-64.png">',
-         '{key: "content", name: "콘텐츠 기획", icon: "ct-icon-192.png", sub: "키워드와 트렌드로 주제를 고르고 대본 초안까지", colls: ["ct.data", "ct.set", "cmd", "bchat"]}',
+         app_js("content", 'colls: ["ct.data", "ct.set", "cmd", "bchat"]'),
          '{"id":"/content-plan/","name":"콘텐츠 기획","short_name":"콘텐츠 기획","start_url":"./","scope":"./","display":"standalone","background_color":"#F7F6F2","theme_color":"#F7F6F2","icons":[{"src":"ct-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ct-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
          tail=CT_BRAINY + BRAINY_CHAT, up="")
     import shutil
