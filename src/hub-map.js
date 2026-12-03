@@ -1,6 +1,6 @@
 /* ── 「지도」 탭 — 무엇이 무엇과 이어지나 (build.py 가 hub.html 에 끼움) ──
    칸 넷: 예약 · 스킬 · 대시보드 · 에이전트 (폰은 두 칸: 예약+스킬 · 대시보드+에이전트). 선은 edges() — SKILL.md 에서 뽑은 부름·씀 + 예약 + 흐름의 앞뒤.
-   마디를 누르면 그 마디와 바로 이어진 것만 밝히고, 위 카드에 설명·이어진 것·들어간 흐름·할 수 있는 일을 보여 준다(#map/<이름표>). 다시 누르면 풀린다. */
+   위 칩으로 흐름 하나를 고르면 그 흐름에 든 마디만 남는다(hub.fl 에 기억). 마디를 누르면 그 마디와 바로 이어진 것만 밝히고, 위 카드에 설명·이어진 것·들어간 흐름·할 수 있는 일을 보여 준다(#map/<이름표>). 다시 누르면 풀린다. */
 function mapOrder(){
   // 스킬은 흐름에 처음 나오는 순서대로 (선이 덜 엉키게), 나머지는 이름순
   const seen = [];
@@ -16,7 +16,7 @@ function nd(key, nearSet){
 }
 function mapDetail(){
   if (!S.sel) return `<section class="card"><h2>연결 지도</h2><div class="legend">${["sched", "skill", "app", "agent"].map(k => `<span>${kdTag(k)}${KIND[k][0]}</span>`).join("")}</div>
-    <p class="small muted wide" style="margin-top:6px">마디를 누르면 바로 이어진 것만 밝아지고, 여기에 무슨 일을 하는지·어느 흐름에 들어가는지가 떠요. 실선 = 스킬이 다른 스킬을 부르거나 대시보드를 씀(SKILL.md 에서 자동) · 예약이 스킬을 돌림 / 점선 = 흐름에서 바로 앞뒤 단계.</p><p class="small muted narrow-only" style="margin-top:6px">하나를 누르면 이어진 것이 이 카드에 종류별로 떠요.</p></section>`;
+    <p class="small muted wide" style="margin-top:6px">마디를 누르면 바로 이어진 것만 밝아지고, 여기에 무슨 일을 하는지·어느 흐름에 들어가는지가 떠요. 실선 = 스킬이 다른 스킬을 부르거나 대시보드를 씀(SKILL.md 에서 자동) · 예약이 스킬을 돌림 / 점선 = 흐름에서 바로 앞뒤 단계. 아래 칩으로 흐름 하나만 골라 볼 수 있어요.</p><p class="small muted narrow-only" style="margin-top:6px">하나를 누르면 이어진 것이 이 카드에 종류별로 떠요. 아래 칩으로 흐름 하나만 골라 볼 수 있어요.</p></section>`;
   const n = node(S.sel), by = nearBy(S.sel), fw = flowsWith(S.sel);
   const chips = list => `<div class="links2">${list.map(k => { const m = node(k); return `<button type="button" class="chipn" data-node="${esc(k)}">${kdTag(m.kind)}${esc(m.name)}</button>`; }).join("")}</div>`;
   let body = "";
@@ -36,12 +36,20 @@ function mapDetail(){
     ${fw.length ? `<h5>들어간 흐름 ${fw.length}</h5><div class="links2">${fw.map(w => `<button type="button" class="chipn" data-flow="${esc(w.id)}"><span class="kd me" aria-hidden="true">⇢</span>${esc(w.name)}</button>`).join("")}</div>` : ""}
     <div class="btns">${acts}<button type="button" class="btn" data-node="${esc(S.sel)}">선택 풀기</button></div></section>`;
 }
+/* 흐름 고르기 — 고른 흐름의 단계에 나오는 마디만 남긴다(고른 마디는 흐름 밖이어도 남김). 빈칸 = 전체 */
+function mapFlow(){
+  const w = S.fl && flows().find(x => x.id === S.fl);
+  const bar = `<div class="mfl" role="group" aria-label="흐름 고르기"><button type="button" data-mapfl="" aria-pressed="${!w}">전체</button>${flows().map(x => `<button type="button" data-mapfl="${esc(x.id)}" aria-pressed="${!!w && w.id === x.id}">${esc(x.name)}</button>`).join("")}</div>`
+    + (w ? `<p class="small muted mfl-goal">${esc(w.goal || "")} · 단계 순서는 <a href="#flow" data-flow="${esc(w.id)}">흐름 탭</a>에서</p>` : "");
+  const keep = w ? new Set((w.steps || []).map(st => st.ref).concat(S.sel ? [S.sel] : [])) : null;
+  return { bar, keep };
+}
 function renderMap(){
   if (S.sel && !node(S.sel).obj && S.sel !== "me") S.sel = "";
-  const nb = S.sel ? near(S.sel) : null;
-  const col = (title, keys) => keys.length ? `<div class="col"><h4>${title} ${keys.length}</h4>${keys.map(k => nd(k, nb)).join("")}</div>` : "";
+  const nb = S.sel ? near(S.sel) : null, { bar, keep } = mapFlow();
+  const col = (title, all) => { const keys = keep ? all.filter(k => keep.has(k)) : all; return keys.length ? `<div class="col"><h4>${title} ${keys.length}</h4>${keys.map(k => nd(k, nb)).join("")}</div>` : ""; };
   const sc = scheds().map(x => "sched:" + x.id), sk = mapOrder(), ap = apps().map(a => "app:" + a.id), ag = agents().map(a => "agent:" + a.id);
-  return `${mapDetail()}<section class="card"><div class="map ${S.sel ? "focus" : ""}" id="map"><svg aria-hidden="true"></svg>
+  return `${mapDetail()}<section class="card">${bar}<div class="map ${S.sel ? "focus" : ""}" id="map"><svg aria-hidden="true"></svg>
     <div class="cw">${col("예약", sc)}${col("스킬", sk)}</div><div class="cw">${col("대시보드", ap)}${col("에이전트", ag)}</div></div></section>` + foot();
 }
 /* 선 긋기 — 마디 자리(화면 좌표)를 읽어 지도 안 좌표로. 다른 칸끼리는 옆으로 휘는 선, 같은 칸끼리는 왼쪽으로 부푸는 호 */
