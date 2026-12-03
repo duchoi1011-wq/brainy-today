@@ -173,10 +173,10 @@ function viewReco(){
   if(!CORNER) h += "<div class=\"chips\">" + rcApps().map(function(a){
     return "<button type=\"button\" class=\"chip" + (a[0] === rcApp ? " on" : "") + "\" data-rcapp=\"" + esc(a[0]) + "\" aria-pressed=\"" + (a[0] === rcApp) + "\">" + esc(a[1]) + "</button>";
   }).join("") + "</div>";
+  if(CORNER && !rcAx) h += "<p class=\"status err rc-ax\">맥이 누른 횟수를 못 세는 중이에요 — 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 Hammerspoon을 켜 주세요.</p>";
   h += "<div class=\"chips rc-top\"><div class=\"seg\" role=\"group\" aria-label=\"보기\"><button type=\"button\" data-rcfav=\"0\" class=\"" + (rcFav ? "" : "on") + "\" aria-pressed=\"" + !rcFav + "\">추천</button>" +
     "<button type=\"button\" data-rcfav=\"1\" class=\"" + (rcFav ? "on" : "") + "\" aria-pressed=\"" + rcFav + "\">★ 즐겨찾기만</button></div>" +
     (!fb && A[0] !== "mac" ? "<button type=\"button\" class=\"btn ghost sm\" data-rchide=\"" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "0" : "1") + "\">" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "이 앱 다시 보기" : "이 앱 안 써") + "</button>" : "") + "</div>";
-  if(CORNER && !rcAx) h += "<p class=\"status err rc-ax\">맥이 누른 횟수를 못 세는 중이에요 — 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 Hammerspoon을 켜 주세요.</p>";
   if(fb && A[0] !== "mac") h += "<p class=\"status rc-fb\">" + (rcFill === "1" ? "맥이 「" + esc(A[1]) + "」 공식 단축키를 찾아 볼트에 넣는 중이에요(1~5분). 그동안 맥 공통을 보여 줘요." : rcFill === "none" ? "「" + esc(A[1]) + "」은 공식 단축키가 거의 없는 앱이에요 — 맥 공통을 보여 줘요. (한 달 뒤 맥이 다시 찾아봐요)" : "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요 — 맥 공통을 보여 줘요.") + "</p>";
   var noScore = !USAGE || !USAGE.areas;
   var lead = fb ? (rcFill === "none" ? "「" + esc(A[1]) + "」은 공식 단축키가 거의 없어요" : "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요") + " — 맥 공통을 보여 줘요. 아래 「새로 추천」으로 채워요."
