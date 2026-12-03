@@ -5,6 +5,8 @@
 -- 맥이 넘기는 건 앱 키와 ⌘·⌃·⌥ 가 들어간 조합의 횟수뿐 — 창 제목·주소·타자 내용은 넘기지 않는다.
 -- 이 파일이 원본이다. ~/.hammerspoon/init.lua 는 이 파일을 가리키는 바로가기(심볼릭 링크)다.
 
+require("hs.ipc")   -- 터미널에서 `hs -c` 로 점검할 수 있게
+
 local URL = "https://duchoi1011-wq.github.io/brainy-today/shortcuts/?corner=1&app="
 local W, H = 420, 620          -- 창 크기
 local MARGIN = 16              -- 화면 오른쪽·아래 여백
@@ -20,6 +22,7 @@ local BY_BUNDLE = {
   ["com.googlecode.iterm2"] = "term",
   ["com.apple.Terminal"] = "term",
   ["com.anthropic.claudefordesktop"] = "claude",
+  ["com.todesktop.230313mzl4w4u92"] = "cursor",
   ["com.apple.finder"] = "finder",
 }
 
@@ -36,7 +39,7 @@ local function chromeKind()
   return "chrome"
 end
 
-local function appKey(app)
+function appKey(app)
   if not app then return "mac" end
   local bid = app:bundleID() or ""
   local key = BY_BUNDLE[bid]
