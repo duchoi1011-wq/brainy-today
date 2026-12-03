@@ -81,6 +81,7 @@ local function fillApp(bid, name)
       end)
     elseif res == "못 찾음" then
       hs.alert.show("「" .. name .. "」 공식 단축키를 못 찾았어요 — 한 달 뒤 다시 찾아봐요", 4)
+      if SC.view and SC.view:isVisible() and SC.key == "g:" .. name then SC.view:url(SC.url("g:" .. name, "none")) end
     elseif res == "오류" then
       hs.alert.show("「" .. name .. "」 단축키 찾다가 오류 — 로그: ~/Library/Logs/brainy-ai.log", 4)
     end
@@ -105,9 +106,12 @@ function appKey(app)
   local g = vaultGroup(bid)
   if g then return "g:" .. g end
   local name = app:name() or bid
+  -- sc_appgen.py 와 같은 주기: 못 찾음은 한 달, 오류는 하루 동안 다시 안 찾는다 — 실제로 찾으러 갈 때만 「찾는 중」
   local st = (hs.json.read(STATE) or {})[bid]
-  fillApp(bid, name)   -- 다시 찾을 때가 됐는지는 sc_appgen.py 가 정한다(못 찾음은 한 달 뒤)
-  if st and st.status == "못 찾음" then return "g:" .. name, "none" end
+  local age = st and (os.time() - (st.at or 0)) or math.huge
+  if st and st.status == "못 찾음" and age < 30 * 86400 then return "g:" .. name, "none" end
+  if st and st.status == "오류" and age < 86400 then return "g:" .. name, false end
+  fillApp(bid, name)
   return "g:" .. name, true
 end
 
