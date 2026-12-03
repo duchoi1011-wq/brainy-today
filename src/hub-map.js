@@ -11,12 +11,12 @@ function mapOrder(){
 }
 function nd(key, nearSet){
   const n = node(key), cls = S.sel === key ? "sel" : nearSet && nearSet.has(key) ? "near" : "";
-  const small = n.kind === "app" ? (n.state && n.state !== "ok" ? ST[n.state] : "") : n.kind === "sched" ? n.sub : n.kind === "agent" ? (n.obj && n.obj.state) || "" : "";
+  const small = n.kind === "app" ? (n.state && n.state !== "ok" ? ST[n.state] : "") : n.kind === "sched" ? n.sub : n.kind === "agent" ? (n.obj && n.obj.state) || "" : n.kind === "skill" && n.name !== n.id ? n.id : "";   // 스킬은 한국어 이름 아래 폴더 이름
   return `<button type="button" class="nd ${cls}" data-node="${esc(key)}" aria-pressed="${S.sel === key}" title="${esc(n.sub)}">${kdTag(n.kind)}${n.kind === "app" ? `<span class="dot ${esc(n.state)}" aria-hidden="true"></span>` : ""}<span class="tx">${esc(n.name)}${small ? `<small>${esc(small)}</small>` : ""}</span></button>`;
 }
 function mapDetail(){
   if (!S.sel) return `<section class="card"><h2>연결 지도</h2><div class="legend">${["sched", "skill", "app", "agent"].map(k => `<span>${kdTag(k)}${KIND[k][0]}</span>`).join("")}</div>
-    <p class="small muted" style="margin-top:6px">마디를 누르면 바로 이어진 것만 밝아지고, 여기에 무슨 일을 하는지·어느 흐름에 들어가는지가 떠요. 실선 = 스킬이 다른 스킬을 부르거나 대시보드를 씀(SKILL.md 에서 자동) · 예약이 스킬을 돌림 / 점선 = 흐름에서 바로 앞뒤 단계. 폰에서는 하나를 고르면 선이 보여요.</p></section>`;
+    <p class="small muted wide" style="margin-top:6px">마디를 누르면 바로 이어진 것만 밝아지고, 여기에 무슨 일을 하는지·어느 흐름에 들어가는지가 떠요. 실선 = 스킬이 다른 스킬을 부르거나 대시보드를 씀(SKILL.md 에서 자동) · 예약이 스킬을 돌림 / 점선 = 흐름에서 바로 앞뒤 단계.</p><p class="small muted narrow-only" style="margin-top:6px">하나를 누르면 이어진 것이 이 카드에 종류별로 떠요.</p></section>`;
   const n = node(S.sel), by = nearBy(S.sel), fw = flowsWith(S.sel);
   const chips = list => `<div class="links2">${list.map(k => { const m = node(k); return `<button type="button" class="chipn" data-node="${esc(k)}">${kdTag(m.kind)}${esc(m.name)}</button>`; }).join("")}</div>`;
   let body = "";
@@ -31,7 +31,7 @@ function mapDetail(){
     : n.kind === "agent" ? `<button type="button" class="btn primary" data-who="${esc(n.id)}">✦ ${esc(n.id === "brainy" ? "Brainy와" : n.name + "과")} 이야기</button>`
     : n.kind === "skill" ? askBtn(`스킬 ${n.id} 가 하는 일, 최근에 언제 돌았는지, 이어진 스킬·대시보드와 어떻게 주고받는지 짧게 알려 줘.`, "✦ Brainy에게 이 스킬 묻기")
     : askBtn(`예약 「${n.name}」(${n.sub})이 최근에 잘 돌았는지, 무엇을 만들었는지 알려 줘.`, "✦ Brainy에게 묻기");
-  return `<section class="card detail"><div class="fhead"><h3>${kdTag(n.kind)}${esc(n.name)}</h3><span class="pill ${n.kind === "app" ? esc(n.state) : ""}">${KIND[n.kind][0]}${n.kind === "app" && n.state ? " · " + ST[n.state] : ""}</span></div>${body}
+  return `<section class="card detail"><div class="fhead"><h3>${kdTag(n.kind)}${esc(n.name)}${n.kind === "skill" && n.name !== n.id ? ` <small class="muted" style="font-size:13px;font-weight:500">${esc(n.id)}</small>` : ""}</h3><span class="pill ${n.kind === "app" ? esc(n.state) : ""}">${KIND[n.kind][0]}${n.kind === "app" && n.state ? " · " + ST[n.state] : ""}</span></div>${body}
     ${groups.map(([k, label]) => `<h5>${label} ${by[k].length}</h5>${chips(by[k])}`).join("")}
     ${fw.length ? `<h5>들어간 흐름 ${fw.length}</h5><div class="links2">${fw.map(w => `<button type="button" class="chipn" data-flow="${esc(w.id)}"><span class="kd me" aria-hidden="true">⇢</span>${esc(w.name)}</button>`).join("")}</div>` : ""}
     <div class="btns">${acts}<button type="button" class="btn" data-node="${esc(S.sel)}">선택 풀기</button></div></section>`;
@@ -47,6 +47,7 @@ function renderMap(){
 /* 선 긋기 — 마디 자리(화면 좌표)를 읽어 지도 안 좌표로. 다른 칸끼리는 옆으로 휘는 선, 같은 칸끼리는 왼쪽으로 부푸는 호 */
 function drawMap(){
   const map = document.getElementById("map"); if (!map) return;
+  if (getComputedStyle(map.querySelector("svg")).display === "none") return;   // 폰 목록형 — 선을 긋지 않는다
   const svg = map.querySelector("svg"), box = map.getBoundingClientRect(), at = {};
   map.querySelectorAll(".nd[data-node]").forEach(el => { const r = el.getBoundingClientRect(); at[el.dataset.node] = { l: r.left - box.left, r: r.right - box.left, y: r.top - box.top + r.height / 2 }; });
   const sel = S.sel;

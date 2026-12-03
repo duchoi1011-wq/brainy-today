@@ -2,7 +2,7 @@
    흐름 정의는 정본 JSON 의 workflows(단계 ref·글)뿐 — 여기선 그 순서대로 그리고, 단계마다 종류(스킬·대시보드·에이전트·예약·나)와
    대시보드 상태(볼 것·막힘)를 얹는다. 단계를 누르면 「지도」에서 그 마디와 이어진 것을 보여 준다. */
 function stepState(st){ if (st.bad) return "bad"; const n = node(st.ref); return n.kind === "app" && (n.state === "warn" || n.state === "bad") ? n.state : ""; }
-function stepSub(n){ return n.kind === "skill" ? "스킬 " + n.id : n.kind === "app" ? "대시보드 " + n.name : n.kind === "agent" ? "에이전트 " + n.name : n.kind === "sched" ? "예약 " + n.sub : "동욱이 직접"; }
+function stepSub(n){ return n.kind === "skill" ? "스킬 · " + n.id : n.kind === "app" ? "대시보드 " + n.name : n.kind === "agent" ? "에이전트 " + n.name : n.kind === "sched" ? "예약 " + n.sub : "동욱이 직접"; }
 function flowAlerts(w){
   const ids = new Set((w.steps || []).filter(x => x.ref.startsWith("app:")).map(x => x.ref.slice(4)));
   return allAlerts().filter(x => ids.has(x.app.id) && x.lv !== "low");

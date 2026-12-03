@@ -50,7 +50,7 @@
       L.push("## 흐름 (단계 순서 — 정본 workflows)");
       h.flows().forEach(function (w) { L.push("- " + w.name + ": " + (w.steps || []).map(function (st) { return st.t + "(" + st.ref + ")"; }).join(" → ")); });
       L.push("## 스킬 (지도에 오른 것 · 이어진 대시보드 / 부르는 스킬)");
-      h.skills().forEach(function (s) { L.push("- " + s.id + ((s.apps || []).length ? " · 앱 " + s.apps.join(",") : "") + ((s.uses || []).length ? " · 부름 " + s.uses.join(",") : "")); });
+      h.skills().forEach(function (s) { L.push("- " + s.id + (s.name && s.name !== s.id ? " (" + s.name + ")" : "") + ((s.apps || []).length ? " · 앱 " + s.apps.join(",") : "") + ((s.uses || []).length ? " · 부름 " + s.uses.join(",") : "")); });
       if (h.selected()) L.push("- 지도에서 지금 고른 마디: " + h.selected());
       L.push("## 에이전트");
       h.agents().forEach(function (a) { L.push("- " + a.name + " (" + a.id + ")" + (a.dept ? " · " + a.dept : "") + (a.state ? " · " + a.state : "") + (a.line ? " — " + a.line : "")); });
