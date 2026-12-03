@@ -150,44 +150,62 @@ textarea { min-height: 44px; resize: vertical; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.wo { display: grid; gap: 8px; }
-.wo-lbl { font-size: 13px; font-weight: 700; color: var(--muted); margin: 4px 0 0; }
-.wo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.wo-b { font: inherit; font-size: 16px; font-weight: 600; min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
-.wo-b.sm { min-width: 56px; padding: 10px 12px; }
-.wo-b.kg { min-width: 72px; min-height: 56px; font-size: 20px; font-weight: 700; padding: 10px 12px; }
-.wo-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
-.wo-tab { font: inherit; font-size: 18px; font-weight: 700; min-height: 64px; padding: 8px 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
-.wo-tab small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.wo { display: grid; gap: 6px; }
+.wo-lbl { font-size: 13px; font-weight: 700; color: var(--muted); margin: 2px 0 0; }
+.wo-hint { font-weight: 400; }
+.wo-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.wo-b { font: inherit; font-size: 15px; font-weight: 600; min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.wo-b.sm { min-width: 48px; padding: 6px 10px; }
+.wo-b.kg { min-height: 40px; font-size: 15px; font-weight: 700; padding: 4px 2px; }
+.wo-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+.wo-tab { font: inherit; font-size: 16px; font-weight: 700; min-height: 46px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.wo-tab small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
 .wo-tab[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .wo-tab[aria-pressed="true"] small { color: inherit; opacity: .85; }
 .wo-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wo-b.add { border-style: dashed; color: var(--accent); }
 .wo-b.go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .wo-b[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.wo-step { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: center; }
-.wo-pm { font: inherit; font-size: 26px; font-weight: 700; height: 56px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
-.wo-val { text-align: center; font-size: 24px; font-weight: 700; }
-.wo-step.wo-rep { grid-template-columns: 56px 56px minmax(72px, 1fr) 56px 56px; gap: 6px; }
-.wo-rep .wo-pm { font-size: 20px; }
-.wo-in { font: inherit; font-size: 26px; font-weight: 700; height: 56px; width: 100%; min-width: 0; border-radius: 14px; border: 2px solid var(--accent); background: var(--surface); color: var(--ink); padding: 0 4px; -moz-appearance: textfield; }
+/* 입력칸 — 고른 운동·중량·횟수·세트 추가가 폰 한 화면에 (390px 에서 약 300px) */
+.wo-in-box { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); }
+.wo-ih { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wo-ih .wo-lbl { margin: 0; color: var(--ink); font-size: 15px; }
+.wo-line { display: flex; gap: 4px; }
+.wo-line .wo-b { flex: 1 1 0; min-width: 0; }
+.wo-step { display: grid; grid-template-columns: 56px 1fr 56px; gap: 6px; align-items: center; }
+.wo-pm { font: inherit; font-size: 22px; font-weight: 700; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.wo-val { text-align: center; font-size: 20px; font-weight: 700; }
+.wo-step.wo-rep { grid-template-columns: 48px 48px minmax(64px, 1fr) 48px 48px; gap: 4px; }
+.wo-rep .wo-pm { font-size: 18px; }
+.wo-in { font: inherit; font-size: 22px; font-weight: 700; height: 44px; width: 100%; min-width: 0; border-radius: 10px; border: 2px solid var(--accent); background: var(--surface); color: var(--ink); padding: 0 4px; -moz-appearance: textfield; }
 .wo-in::-webkit-outer-spin-button, .wo-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .wo-dy { display: inline-flex; gap: 4px; }
-.wo-b.wo-dx { min-width: 48px; padding: 10px; color: var(--muted); }
-.wo-go .wo-b { min-height: 56px; }
-@media (max-width: 420px) { .wo-step.wo-rep { grid-template-columns: 48px 48px minmax(64px, 1fr) 48px 48px; } .wo-go .wo-b { flex: 1 1 100%; } }
-.wo-save { min-height: 48px; font-size: 16px; padding-inline: 20px; }
-.wo-done { display: grid; gap: 8px; }
-.wo-grp { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.wo-gh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.wo-gn { font: inherit; font-size: 17px; font-weight: 700; min-height: 44px; padding: 6px 4px; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
-.wo-gn span { color: var(--muted); font-weight: 400; }
-.wo-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.wo-kgl { font-size: 14px; font-weight: 700; color: var(--muted); min-width: 44px; }
-.wo-s { font: inherit; font-size: 18px; font-weight: 700; min-width: 52px; min-height: 48px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
-.wo-s[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.wo-ed { display: grid; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
-.wo-gn:focus-visible, .wo-s:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wo-b.wo-dx { min-width: 40px; padding: 6px; color: var(--muted); }
+.wo-go { display: flex; gap: 4px; }
+.wo-go .wo-b { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 4px 6px; font-size: 14px; line-height: 1.25; }
+.wo-go .wo-b.go { flex-grow: 1.15; font-size: 15px; font-weight: 700; }
+.wo-go .wo-b small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
+.wo-go .wo-pop { flex: 0 0 auto; color: var(--muted); white-space: nowrap; }
+.wo-save { min-height: 36px; font-size: 14px; padding: 4px 12px; }
+/* 기록 목록 — 운동마다 한 줄, 숫자를 누르면 그 세트 고치기, 지금 고른 운동 줄만 옅게 강조 */
+.wo-done { display: grid; gap: 0; }
+.wo-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; padding: 1px 6px; border-radius: 8px; font-size: 15px; line-height: 1.3; }
+.wo-row + .wo-row { border-top: 1px solid var(--line); }
+.wo-row.cur { background: var(--accent-soft); border-top-color: transparent; }
+.wo-row.cur + .wo-row { border-top-color: transparent; }
+.wo-gn { font: inherit; font-size: 15px; font-weight: 700; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
+.wo-gn span { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 3px; }
+.wo-sets { display: inline-flex; flex-wrap: wrap; align-items: center; }
+.wo-kgl { font-size: 13px; font-weight: 700; color: var(--muted); margin-right: 2px; }
+.wo-sep { color: var(--muted); margin: 0 4px; }
+.wo-dot { color: var(--muted); }
+.wo-s { font: inherit; font-size: 15px; font-weight: 700; min-width: 28px; min-height: 32px; padding: 0 3px; border: 0; border-radius: 6px; background: none; color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.wo-s[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.wo-tm { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wo-raw { flex: 1 1 auto; min-width: 0; }
+.wo-x { font: inherit; font-size: 13px; min-width: 32px; min-height: 32px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.wo-ed { display: grid; gap: 6px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.wo-gn:focus-visible, .wo-s:focus-visible, .wo-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wo-b:focus-visible, .wo-pm:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wp { display: grid; gap: 8px; }
 .wp .wt { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
@@ -778,39 +796,39 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     o.rep = hist.rep[ex] || (woDaily().indexOf(ex) >= 0 ? 20 : 10);
   }
   /* 오늘 한 운동 — 운동마다 한 묶음, 세트(횟수)를 누르면 그 세트만 고치기·지우기, 이름(✎)을 누르면 이름 고치기 */
-  function woDone(es, w) {
+  /* 한 운동 = 한 줄 (「행잉 레그레이즈 15·15·18 · 21:05–21:40」, 무게가 다르면 「8kg 20·20 / 28kg 20·20·20」) — 지금 고른 운동 줄만 살짝 강조 */
+  function woDone(es, w, cur) {
     if (!es.length) return "";
     var dis = w ? "" : " disabled", ed = S.woEd, span = woSpan(es), nSet = es.filter(function (e) { return e.raw == null; }).length;
-    var h = '<div class="wo-done"><p class="wo-lbl">' + (dayKey() === TODAY ? "오늘" : "이날") + " 운동" + (span ? " · " + span : "") + " · " + nSet + "세트</p>";
+    var h = '<div class="wo-done"><p class="wo-lbl">' + (dayKey() === TODAY ? "오늘" : "이날") + " 운동" + (span ? " · " + span : "") + " · " + nSet + "세트 <span class=\"wo-hint\">숫자를 누르면 고쳐요</span></p>";
     woGroups(es).forEach(function (g) {
-      if (g.raw != null) { h += '<div class="entry"><span></span><span>' + esc(g.raw) + (es[g.idx[0]].at ? ' <span class="small muted">' + esc(es[g.idx[0]].at) + "</span>" : "") + '</span><span></span><button class="x" data-act="wodel" data-i="' + g.idx[0] + '"' + dis + ' aria-label="이 줄 지우기">✕</button></div>'; return; }
+      if (g.raw != null) { h += '<div class="wo-row"><span class="wo-raw">' + esc(g.raw) + '</span>' + (es[g.idx[0]].at ? '<span class="wo-tm">' + esc(es[g.idx[0]].at) + "</span>" : "") + '<button class="wo-x" data-act="wodel" data-i="' + g.idx[0] + '"' + dis + ' aria-label="이 줄 지우기">✕</button></div>'; return; }
       var gs = woSpan(es, g.idx), naming = ed && ed.name && ed.ex === g.ex;
-      h += '<div class="wo-grp"><div class="wo-gh"><button class="wo-gn" data-act="woname" data-v="' + esc(g.ex) + '"' + dis + ' aria-label="' + esc(g.ex) + ' 이름 고치기">' + esc(g.ex) + ' <span aria-hidden="true">✎</span></button><span class="small muted">' + g.idx.length + "세트" + (gs ? " · " + gs : "") + "</span></div>";
-      if (naming) h += '<div class="two" style="grid-template-columns:1fr auto auto">' + inp("f-wo-ename", "운동 이름", g.ex, "text", w) + '<button class="btn primary" data-act="woren" data-v="' + esc(g.ex) + '"' + dis + '>바꾸기</button><button class="btn" data-act="woeclose"' + dis + ">닫기</button></div>";
       var kgs = woByKg(es, g.idx), showKg = kgs.length > 1 || kgs[0].kg > 0;
-      kgs.forEach(function (k) {
-        h += '<div class="wo-sets">' + (showKg ? '<span class="wo-kgl">' + (k.kg > 0 ? kgStr(k.kg) + "kg" : "맨몸") + "</span>" : "") + k.idx.map(function (i) {
+      h += '<div class="wo-row' + (cur === g.ex ? " cur" : "") + '"><button class="wo-gn" data-act="woname" data-v="' + esc(g.ex) + '"' + dis + ' aria-label="' + esc(g.ex) + ' 이름 고치기">' + esc(g.ex) + '<span aria-hidden="true">✎</span></button>';
+      kgs.forEach(function (k, ki) {
+        h += '<span class="wo-sets">' + (ki ? '<span class="wo-sep" aria-hidden="true">/</span>' : "") + (showKg ? '<span class="wo-kgl">' + (k.kg > 0 ? kgStr(k.kg) + "kg" : "맨몸") + "</span>" : "") + k.idx.map(function (i, si) {
           var e = es[i], on = !!(ed && !ed.name && ed.i === i);
-          return '<button class="wo-s" data-act="woedit" data-i="' + i + '" aria-pressed="' + on + '"' + dis + ' aria-label="' + esc(g.ex) + " " + (g.idx.indexOf(i) + 1) + "세트 " + e.rep + "회" + (e.at ? " " + e.at : "") + ' 고치기">' + e.rep + "</button>";
-        }).join("") + "</div>";
+          return (si ? '<span class="wo-dot" aria-hidden="true">·</span>' : "") + '<button class="wo-s" data-act="woedit" data-i="' + i + '" aria-pressed="' + on + '"' + dis + ' aria-label="' + esc(g.ex) + " " + (g.idx.indexOf(i) + 1) + "세트 " + e.rep + "회" + (e.at ? " " + e.at : "") + ' 고치기">' + e.rep + "</button>";
+        }).join("") + "</span>";
       });
+      h += (gs ? '<span class="wo-tm">' + gs + "</span>" : "") + "</div>";
+      if (naming) h += '<div class="two" style="grid-template-columns:1fr auto auto">' + inp("f-wo-ename", "운동 이름", g.ex, "text", w) + '<button class="btn primary" data-act="woren" data-v="' + esc(g.ex) + '"' + dis + '>바꾸기</button><button class="btn" data-act="woeclose"' + dis + ">닫기</button></div>";
       if (ed && !ed.name && g.idx.indexOf(ed.i) >= 0) {
         var e = es[ed.i];
-        h += '<div class="wo-ed"><p class="small muted">' + (g.idx.indexOf(ed.i) + 1) + "세트 고치기" + (e.at ? " · " + esc(e.at) + "에 기록" : " · 기록 시각 없음") + "</p>" +
+        h += '<div class="wo-ed"><p class="small muted">' + esc(g.ex) + " " + (g.idx.indexOf(ed.i) + 1) + "세트 고치기" + (e.at ? " · " + esc(e.at) + "에 기록" : " · 기록 시각 없음") + "</p>" +
           '<div class="wo-step"><button class="wo-pm" data-act="woekg" data-v="-2"' + dis + ' aria-label="2kg 빼기">−</button><output class="wo-val">' + (+e.kg > 0 ? kgStr(+e.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="woekg" data-v="2"' + dis + ' aria-label="2kg 더하기">＋</button></div>' +
           '<div class="wo-step wo-rep"><button class="wo-pm" data-act="woerep" data-v="-5"' + dis + ' aria-label="5회 빼기">−5</button><button class="wo-pm" data-act="woerep" data-v="-1"' + dis + ' aria-label="1회 빼기">−</button>' +
           '<input id="f-wo-erep" class="wo-val wo-in" data-fd="1" type="number" inputmode="numeric" min="1" max="999" aria-label="횟수" value="' + e.rep + '"' + dis + ">" +
           '<button class="wo-pm" data-act="woerep" data-v="1"' + dis + ' aria-label="1회 더하기">＋</button><button class="wo-pm" data-act="woerep" data-v="5"' + dis + ' aria-label="5회 더하기">+5</button></div>' +
           '<div class="row end"><button class="btn" data-act="woedel"' + dis + '>이 세트 지우기</button><button class="btn primary" data-act="woeclose"' + dis + ">다 고쳤어요</button></div></div>";
       }
-      h += "</div>";
     });
     return h + "</div>";
   }
   function woPicker(n, w, tab) {
     var o = woDraft(), dis = w ? "" : " disabled", h = '<div class="wo">', hist = woHist();
     var es = woEntries(n), mine = es.filter(function (e) { return e.raw == null && e.ex === o.ex; });
-    h += woDone(es, w);
     var exBtn = function (x) { return '<button class="wo-b" data-act="woex" data-v="' + esc(x) + '" aria-pressed="' + (o.ex === x) + '"' + dis + ">" + esc(x) + "</button>"; };
     var daily = woDaily(), list = hist.order.filter(function (x) { if (daily.indexOf(x) >= 0) return false; var t = woTabOf(x, hist); return !tab || !t || t === tab; });
     h += '<p class="wo-lbl">' + (tab ? esc(tab) + " 운동" : "운동 고르기 — 위에서 분할을 고르면 그 운동만 보여요") + '</p><div class="wo-grid" role="group" aria-label="운동">' + list.map(exBtn).join("") + '<button class="wo-b add" data-act="woadd"' + dis + ">＋ 다른 운동</button></div>";
@@ -821,19 +839,22 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
         (o.dailyEdit ? '<button class="wo-b wo-dx" data-act="wodailydel" data-v="' + esc(x) + '"' + dis + ' aria-label="' + esc(x) + ' 매일에서 빼기">✕</button>' : "") + "</span>";
     }).join("") + '<button class="wo-b add" data-act="wodailyadd"' + dis + ">" + (o.dailyEdit ? "닫기" : "＋ 추가") + "</button></div>";
     if (o.dailyEdit) h += '<div class="two" style="grid-template-columns:1fr auto">' + inp("f-wo-dnew", "매일 할 운동 이름 (다음 날에도 남아요)", "", "text", w) + '<button class="btn primary" data-act="wodailyok"' + dis + ">추가</button></div><p class=\"small muted\">✕ 를 누르면 매일 줄에서 빠져요 (지난 기록은 그대로).</p>";
-    if (!o.ex) return h + "</div>";
-    h += '<p class="wo-lbl">' + esc(o.ex) + ' · 중량</p><div class="wo-step"><button class="wo-pm" data-act="wokg" data-v="-2"' + dis + ' aria-label="2kg 빼기">−</button><output class="wo-val">' + (o.kg > 0 ? kgStr(o.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="wokg" data-v="2"' + dis + ' aria-label="2kg 더하기">＋</button></div>';
-    h += '<div class="wo-grid">' + WO_KG.map(function (k) { return '<button class="wo-b kg" data-act="wokgset" data-v="' + k + '" aria-pressed="' + (o.kg === k) + '"' + dis + ">" + (k ? k + "kg" : "맨몸") + "</button>"; }).join("") + "</div>";
-    h += '<p class="wo-lbl">횟수 — ' + (mine.length + 1) + '세트째 (숫자를 눌러 바로 쳐도 돼요)</p><div class="wo-step wo-rep">' +
-      '<button class="wo-pm" data-act="worep" data-v="-5"' + dis + ' aria-label="5회 빼기">−5</button><button class="wo-pm" data-act="worep" data-v="-1"' + dis + ' aria-label="1회 빼기">−</button>' +
-      '<input id="f-wo-rep" class="wo-val wo-in" data-fd="1" type="number" inputmode="numeric" min="1" max="999" aria-label="횟수" value="' + o.rep + '"' + dis + ">" +
-      '<button class="wo-pm" data-act="worep" data-v="1"' + dis + ' aria-label="1회 더하기">＋</button><button class="wo-pm" data-act="worep" data-v="5"' + dis + ' aria-label="5회 더하기">+5</button></div>';
-    h += '<div class="wo-grid">' + woRepsFor(o.ex, hist).map(function (r) { return '<button class="wo-b kg" data-act="worepset" data-v="' + r + '" aria-pressed="' + (o.rep === r) + '"' + dis + ">" + r + "</button>"; }).join("") + "</div>";
-    var rp = woRepeatOf(o, hist);
-    h += '<div class="wo-grid wo-go"><button class="wo-b go" data-act="woset"' + dis + ">세트 추가 (<span id=\"wo-rep-n\">" + o.rep + "</span>회)</button>" + (rp ? '<button class="wo-b" data-act="wocopy"' + dis + ">같은 세트 반복 (" + (rp.kg > 0 ? kgStr(rp.kg) + "kg · " : "") + rp.rep + "회)</button>" : "") + (mine.length ? '<button class="wo-b" data-act="wopop"' + dis + ">마지막 세트 빼기</button>" : "") + "</div>";
-    h += '<p class="small">' + (mine.length ? "→ " + esc(woText(mine).replace(/\n/g, " / ")) : "세트를 추가하면 바로 위 묶음에 들어가요 (누른 시각도 같이 남아요)") + "</p>";
-    h += '<div class="row end"><button class="btn primary wo-save" data-act="wosave"' + dis + ">" + (mine.length ? "이 운동 끝 ✓" : "닫기") + "</button></div>";
-    return h + "</div>";
+    /* 입력칸은 기록 목록 위에 — 세트를 더해도 목록만 아래로 늘어나 입력칸 자리는 그대로 */
+    if (o.ex) {
+      h += '<div class="wo-in-box"><div class="wo-ih"><p class="wo-lbl">' + esc(o.ex) + " · " + (mine.length + 1) + '세트째</p><button class="btn primary wo-save" data-act="wosave"' + dis + ">" + (mine.length ? "이 운동 끝 ✓" : "닫기") + "</button></div>";
+      h += '<div class="wo-step"><button class="wo-pm" data-act="wokg" data-v="-2"' + dis + ' aria-label="2kg 빼기">−</button><output class="wo-val">' + (o.kg > 0 ? kgStr(o.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="wokg" data-v="2"' + dis + ' aria-label="2kg 더하기">＋</button></div>';
+      h += '<div class="wo-line" role="group" aria-label="중량">' + WO_KG.map(function (k) { return '<button class="wo-b kg" data-act="wokgset" data-v="' + k + '" aria-pressed="' + (o.kg === k) + '"' + dis + ">" + (k ? k + "kg" : "맨몸") + "</button>"; }).join("") + "</div>";
+      h += '<div class="wo-step wo-rep">' +
+        '<button class="wo-pm" data-act="worep" data-v="-5"' + dis + ' aria-label="5회 빼기">−5</button><button class="wo-pm" data-act="worep" data-v="-1"' + dis + ' aria-label="1회 빼기">−</button>' +
+        '<input id="f-wo-rep" class="wo-val wo-in" data-fd="1" type="number" inputmode="numeric" min="1" max="999" aria-label="횟수 (숫자를 눌러 바로 쳐도 돼요)" value="' + o.rep + '"' + dis + ">" +
+        '<button class="wo-pm" data-act="worep" data-v="1"' + dis + ' aria-label="1회 더하기">＋</button><button class="wo-pm" data-act="worep" data-v="5"' + dis + ' aria-label="5회 더하기">+5</button></div>';
+      h += '<div class="wo-line" role="group" aria-label="횟수">' + woRepsFor(o.ex, hist).map(function (r) { return '<button class="wo-b kg" data-act="worepset" data-v="' + r + '" aria-pressed="' + (o.rep === r) + '"' + dis + ">" + r + "</button>"; }).join("") + "</div>";
+      var rp = woRepeatOf(o, hist);
+      h += '<div class="wo-go"><button class="wo-b go" data-act="woset"' + dis + ">세트 추가<small><span id=\"wo-rep-n\">" + o.rep + "</span>회</small></button>" + (rp ? '<button class="wo-b" data-act="wocopy"' + dis + ">같은 세트 반복<small>" + (rp.kg > 0 ? kgStr(rp.kg) + "kg · " : "") + rp.rep + "회</small></button>" : "") + (mine.length ? '<button class="wo-b wo-pop" data-act="wopop"' + dis + ' aria-label="마지막 세트 빼기">마지막 빼기</button>' : "") + "</div>";
+      if (!mine.length && !es.length) h += '<p class="small muted">세트를 추가하면 바로 아래 목록에 들어가요 (누른 시각도 같이 남아요)</p>';
+      h += "</div>";
+    }
+    return h + woDone(es, w, o.ex) + "</div>";
   }
   function woMarksSave(mut) {
     if (!S.db || S.readOnly) return;
