@@ -1,6 +1,6 @@
 -- 맥 단축키 앱 · 모퉁이 창 (Hammerspoon 설정, 2026-12-03)
 -- ⌃⌥⌘K: 오른쪽 아래에 지금 맨 앞 앱의 추천 단축키 창을 띄운다. 같은 키나 Esc 로 닫는다.
--- 앱 쪽 약속(src/sc-reco.js 머리말): 페이지를 ?corner=1&app=<앱 키>[&fill=1|none] 로 열고, 다시 열 때는
+-- 앱 쪽 약속(src/sc-reco.js 머리말): 페이지를 ?corner=1&app=<앱 키>[&fill=1|none][&ax=0 키를 못 셈] 로 열고, 다시 열 때는
 --   window.SC_CORNER(앱 키, 누른 횟수, true, 찾는 중) 를 부른다. 찾는 중 = true(찾아 넣는 중) · "none"(공식 단축키 없음) · false. 누른 횟수 = { 앱 키: { "⌃⌥⇧⌘+k": n } }
 -- 목록에 없는 앱: 볼트 단축키 데이터 groups[].apps(번들 id)로 묶음을 찾아 앱 키 「g:<묶음>」, 없으면 볼트 .claude/scripts/sc_appgen.py 가 공식 단축키를 찾아 넣는다(앱마다 한 번).
 -- 맥이 넘기는 건 앱 키와 ⌘·⌃·⌥ 가 들어간 조합의 횟수뿐 — 창 제목·주소·타자 내용은 넘기지 않는다.
@@ -149,7 +149,7 @@ local function hide()
 end
 
 function SC.url(key, filling)
-  return URL .. hs.http.encodeForQuery(key) .. (filling == "none" and "&fill=none" or filling and "&fill=1" or "")
+  return URL .. hs.http.encodeForQuery(key) .. (filling == "none" and "&fill=none" or filling and "&fill=1" or "") .. (hs.accessibilityState() and "" or "&ax=0")
 end
 
 local function show(key, filling)
@@ -180,6 +180,7 @@ local function show(key, filling)
 end
 
 hs.hotkey.bind({ "ctrl", "alt", "cmd" }, "k", function()
+  if hs.accessibilityState() and not tap:isEnabled() then tap:start() end   -- 손쉬운 사용을 나중에 켰으면 키 세기를 다시 켠다
   local key, filling = appKey(hs.application.frontmostApplication())
   -- 이미 떠 있어도 다른 앱에서 누르면 그 앱으로 바꿔 보여 주고, 같은 앱에서 다시 누르면 닫는다
   if SC.view and SC.view:isVisible() and key == SC.key then hide(); return end

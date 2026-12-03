@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "67e18e8602"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]};</script>
-<script src="../shim.js?v=67e18e8602"></script>
+<script>window.BRAINY_VERSION = "c126e492c4"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat"]};</script>
+<script src="../shim.js?v=c126e492c4"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-title" content="맥 단축키">
@@ -907,7 +907,7 @@ document.addEventListener("keydown", function(e){
 
 /* ── 추천 — 지금 쓰는 앱에 맞는 단축키를 골라 주고, 안 쓰는 건 걸러 준다 (2026-12-03 동욱 「사용자 최적화 단축키 앱」) ──
    어디서 보나: 폰·데스크톱은 맨 앞 「추천」 탭(앱 칩을 고른다) · 맥은 ⌃⌥⌘K 모퉁이 창(Hammerspoon, mac/sc-corner/ 안내) —
-   모퉁이 창은 이 페이지를 ?corner=1&app=<앱 키> 로 띄우고, 다시 열 때는 window.SC_CORNER(앱 키, 누른 횟수) 를 부른다.
+   모퉁이 창은 이 페이지를 ?corner=1&app=<앱 키> 로 띄우고, 다시 열 때는 window.SC_CORNER(앱 키, 누른 횟수, 키를 세는 중, 찾는 중) 를 부른다(처음 열 때 못 세면 &ax=0).
    표시(★✓✕)는 sc.marks/main 그대로 · 추천 설정·횟수는 sc.marks/reco:
      hideApps {영역:1}「이 앱 안 써」 · keep {id:1} 걸러진 것에서 되살림 · seen {id:n} 뜬 횟수 · used {id:n} 누른 횟수(맥이 센 것) · keysOn 마지막으로 센 때
      sug {앱 키:{at, items}} 새로 추천 · sugNo {앱 키|제목:1} 필요없어 · sugIn {앱 키|제목: additions id} 넣은 것
@@ -941,6 +941,7 @@ var rcQ = new URLSearchParams(location.search), CORNER = rcQ.get("corner") === "
 var rcApp = RC_ALIAS[rcQ.get("app")] || rcQ.get("app") || load("sc.rcapp", "mac"), rcFav = false, rcSeenNow = {}, rcDirty = 0, rcTimer = null, rcBusy = false, rcMsg = "";
 if(!rcKnown(rcApp)) rcApp = "mac";
 var rcFill = CORNER ? (rcQ.get("fill") || "") : "";   // "1" 맥이 이 앱 공식 단축키를 찾아 넣는 중 · "none" 찾아봤는데 공식 단축키가 없음
+var rcAx = !(CORNER && rcQ.get("ax") === "0");   // false = 맥이 누른 키를 못 셈(Hammerspoon 손쉬운 사용 꺼짐) — 모퉁이 창 위에 한 줄로 알린다
 
 function rcSave(){
   save("sc.reco", RC); rcDirty = Date.now();
@@ -1082,6 +1083,7 @@ function viewReco(){
   h += "<div class=\"chips rc-top\"><div class=\"seg\" role=\"group\" aria-label=\"보기\"><button type=\"button\" data-rcfav=\"0\" class=\"" + (rcFav ? "" : "on") + "\" aria-pressed=\"" + !rcFav + "\">추천</button>" +
     "<button type=\"button\" data-rcfav=\"1\" class=\"" + (rcFav ? "on" : "") + "\" aria-pressed=\"" + rcFav + "\">★ 즐겨찾기만</button></div>" +
     (!fb && A[0] !== "mac" ? "<button type=\"button\" class=\"btn ghost sm\" data-rchide=\"" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "0" : "1") + "\">" + (P.areas.every(function(g){ return RC.hideApps[g] }) ? "이 앱 다시 보기" : "이 앱 안 써") + "</button>" : "") + "</div>";
+  if(CORNER && !rcAx) h += "<p class=\"status err rc-ax\">맥이 누른 횟수를 못 세는 중이에요 — 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 Hammerspoon을 켜 주세요.</p>";
   if(fb && A[0] !== "mac") h += "<p class=\"status rc-fb\">" + (rcFill === "1" ? "맥이 「" + esc(A[1]) + "」 공식 단축키를 찾아 볼트에 넣는 중이에요(1~5분). 그동안 맥 공통을 보여 줘요." : rcFill === "none" ? "「" + esc(A[1]) + "」은 공식 단축키가 거의 없는 앱이에요 — 맥 공통을 보여 줘요. (한 달 뒤 맥이 다시 찾아봐요)" : "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요 — 맥 공통을 보여 줘요.") + "</p>";
   var noScore = !USAGE || !USAGE.areas;
   var lead = fb ? (rcFill === "none" ? "「" + esc(A[1]) + "」은 공식 단축키가 거의 없어요" : "아직 「" + esc(A[1]) + "」 단축키가 목록에 없어요") + " — 맥 공통을 보여 줘요. 아래 「새로 추천」으로 채워요."
@@ -1152,6 +1154,7 @@ window.SC_CORNER = function(app, counts, on, filling){
   app = RC_ALIAS[app] || app;
   if(rcKnown(app)) rcApp = app;
   rcFill = filling === true ? "1" : (filling || "");
+  rcAx = on !== false;
   rcSeenNow = {}; rcFav = false; rcMsg = "";
   if(on === false && RC.keysOn){ RC.keysOn = ""; rcSave() }   // 맥이 키를 못 세면(손쉬운 사용 꺼짐) 「안 누름」으로 뒤로 미루지 않는다
   if(counts || on) rcAddUsed(counts, on);
