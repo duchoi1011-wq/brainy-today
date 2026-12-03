@@ -17,7 +17,7 @@ var RC_APPS = [
   ["gmail", "Gmail", /gmail|지메일/i],
   ["premiere", "프리미어 프로", /프리미어|premiere/i],
   ["capcut", "캡컷", /캡컷|capcut/i],
-  ["term", "iTerm2 · 터미널", /^iTerm2/],          // 볼트 영역 이름은 「iTerm2 · 클로드 코드」 하나 — 터미널도 클로드 코드도 거기서
+  ["term", "iTerm2 · 터미널", /^(iTerm2|아이텀 ?2?)/i],          // 볼트 영역 이름은 「iTerm2 · 클로드 코드」 하나 — 터미널도 클로드 코드도 거기서
   ["cc", "클로드 코드", /클로드 코드/],
   ["claude", "Claude 앱", /^claude ?(앱|app|데스크톱|desktop)$/i],
   ["cursor", "Cursor", /^cursor$/i],
