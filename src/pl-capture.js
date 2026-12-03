@@ -70,14 +70,14 @@ async function capUpload(files){
   CAP.busy = false; render();
 }
 function capRow(c){
-  const open = openSt(c), added = c.added || {}, words = Array.isArray(added.words) ? added.words : [], sents = Array.isArray(added.sents) ? added.sents : [];
+  const open = openSt(c), added = c.added || {}, addW = Array.isArray(added.words) ? added.words : [], sents = Array.isArray(added.sents) ? added.sents : [];
   const head = `<div class="meta"><span class="small mono muted">${esc(capWhen(c.createdAt))} · ${c.params?.via === "폴더" ? "볼트 폴더에서" : "앱에서 올림"}</span>
     <span class="pill ${c.status === "끝" ? "ok" : c.status === "멈춤" ? "warn" : "acc"}">${open ? "맥이 넣는 중" : esc(c.status || "")}</span></div>`;
   if (open) return `<div class="cap-r">${head}<p class="small muted">${ago(c.sentAt || c.createdAt)} 보냄 — 맥이 꺼져 있으면 켜질 때 넣어요.</p></div>`;
   const byTerm = w => words().find(t => t.term === w);
   return `<div class="cap-r">${head}
     ${c.result ? `<p class="small">${esc(String(c.result).split("\n").slice(0, 2).join(" "))}</p>` : ""}
-    ${words.length ? `<div class="chips">${words.map(w => { const t = byTerm(w); return t ? `<button class="chip" data-wopen="${t.id}">${esc(w)}</button>` : `<span class="chip" style="cursor:default;border-style:dashed" title="단어장에 올라오는 중">${esc(w)}</span>`; }).join("")}</div>` : ""}
+    ${addW.length ? `<div class="chips">${addW.map(w => { const t = byTerm(w); return t ? `<button class="chip" data-wopen="${t.id}">${esc(w)}</button>` : `<span class="chip" style="cursor:default;border-style:dashed" title="단어장에 올라오는 중">${esc(w)}</span>`; }).join("")}</div>` : ""}
     ${sents.length ? `<p class="small muted">${sents.map(esc).join("<br>")}</p>` : ""}
     ${c.status === "멈춤" ? `<button class="btn ghost" data-cap="retry" data-id="${esc(c.id)}">맥에 다시 보내기</button>` : ""}</div>`;
 }
