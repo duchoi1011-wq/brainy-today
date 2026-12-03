@@ -17,9 +17,10 @@ var RC_APPS = [
   ["gmail", "Gmail", /gmail|지메일/i],
   ["premiere", "프리미어 프로", /프리미어|premiere/i],
   ["capcut", "캡컷", /캡컷|capcut/i],
-  ["term", "iTerm2 · 터미널", /^iTerm2 · 터미널$/],
-  ["cc", "클로드 코드", /^클로드 코드$/],
+  ["term", "iTerm2 · 터미널", /^iTerm2/],          // 볼트 영역 이름은 「iTerm2 · 클로드 코드」 하나 — 터미널도 클로드 코드도 거기서
+  ["cc", "클로드 코드", /클로드 코드/],
   ["claude", "Claude 앱", /^claude ?(앱|app|데스크톱|desktop)$/i],
+  ["cursor", "Cursor", /^cursor$/i],
   ["finder", "Finder", /^(finder|파인더)$/i]
 ];
 var RC_ALIAS = { iterm: "term", iterm2: "term", terminal: "term", "claude-code": "cc", claudecode: "cc" };
@@ -133,8 +134,10 @@ function rcCourse(){
   return card("강의 · " + cx(ch.title || ch.id), csRows(c, list, !CORNER), { n: list.length, lead: "지금 듣는 「" + cx(c.name) + "」에서 아직 안 외운 것 — 강의 진도에서 골랐어요." });
 }
 
+/* 모퉁이 창은 이름·키만 짧게 — 설명·「왜」·고쳐요 칸은 줄마다 「더보기」로 연다 (2026-12-03 동욱 「간략하게만, 자세한 건 더보기」) */
 function rcRow(r){
-  return row(r.s).replace("<div class=\"it-k\">", (r.why && r.why.length ? "<div class=\"it-d rc-why\">왜: " + esc(r.why.join(" · ")) + "</div>" : "") + "<div class=\"it-k\">");
+  var h = row(r.s).replace("<div class=\"it-k\">", (r.why && r.why.length ? "<div class=\"it-d rc-why\">왜: " + esc(r.why.join(" · ")) + "</div>" : "") + "<div class=\"it-k\">");
+  return CORNER ? h.replace("<div class=\"it-m\">", "<div class=\"it-m\"><button type=\"button\" class=\"it-more\" data-more>더보기</button>") : h;
 }
 function rcSugRows(key){
   var S = RC.sug[key], items = S && S.items ? S.items.filter(function(it){ return !RC.sugNo[key + "|" + it.title] && !RC.sugIn[key + "|" + it.title] }) : [];
@@ -235,6 +238,8 @@ window.SC_CORNER = function(app, counts, on){
 if(CORNER){ document.documentElement.classList.add("corner"); current = "reco" }
 
 document.addEventListener("click", function(e){
+  var mo = e.target.closest("[data-more]");
+  if(mo){ var it = mo.closest(".it"), on = it.classList.toggle("open"); mo.textContent = on ? "접기" : "더보기"; return }
   var b = e.target.closest("[data-rcapp],[data-rcfav],[data-rchide],[data-rckeep],[data-rcsug],#rc-ask");
   if(!b) return;
   if(b.id === "rc-ask"){ rcAsk(); return }
