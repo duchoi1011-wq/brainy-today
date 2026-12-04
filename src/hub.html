@@ -170,7 +170,7 @@ button.frow b{flex:none;width:96px;font-size:14px}
 .lnk{all:unset;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .lnk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .again{margin-top:6px}
-@media (max-width:480px){.chain,.more{margin-left:0}.kv{grid-template-columns:1fr;gap:0}}
+@media (max-width:480px){.chain,.more{margin-left:0}.kv{grid-template-columns:1fr;gap:0}.skh .tg{margin-right:40px}}   /* 오른쪽에 떠 있는 Brainy 단추에 「+」가 가리지 않게 */
 /* 대화창 윗줄 (brainy-chat.js 의 HOOK.bar 자리) — 받는 사람 · 엔진 */
 #bc .bc-xbar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface);min-width:0}
 .hb-l{font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.04em}
@@ -374,7 +374,7 @@ function render(){
   main.innerHTML = v === "apps" ? renderApps() : v === "flow" ? renderFlows() : v === "map" ? renderMap() : renderNow();
   if (v === "map") focusMap();
   if (v === "flow") drawFlowEnds();
-  S.jump = false;
+  if (D) S.jump = false;   // 데이터가 오기 전 첫 그림에선 남겨 둔다 — 주소로 바로 들어와도 그 줄로 (12-04 검증 낮음)
 }
 function openNode(key, jump = true){ S.jump = jump; location.hash = "map/" + encodeURIComponent(key); }   // jump: 다른 탭·칩에서 오면 그 줄로 스크롤
 
@@ -399,6 +399,7 @@ window.HUB_APP = { data: () => D, view, apps, agents, engines, skills, flows, sc
 
 /* ── 시작 ── */
 async function init(){
+  S.jump = view() === "map" && location.hash.includes("/");
   render();
   const cl = window.claude;
   if (!cl || !cl.use) { loaded = true; render(); return; }

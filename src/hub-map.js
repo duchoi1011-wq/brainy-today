@@ -20,7 +20,7 @@ function flowNeighbors(key){
   flows().forEach(w => {
     const st = w.steps || [];
     st.forEach((x, i) => { if (x.ref !== key && !(x.ref.startsWith("sched:") && (scheds().find(s => "sched:" + s.id === x.ref) || {}).skill === key.slice(6))) return;
-      out.push({ w, prev: st[i - 1], cur: x, next: st[i + 1] }); });
+      out.push({ w, i, prev: st[i - 1], cur: x, next: st[i + 1] }); });
   });
   return out;
 }
@@ -40,14 +40,14 @@ function skillRow(key){
     more = `<div class="more">
       ${kv("받는 것", esc(r.in || ""))}${kv("만드는 것", esc(r.out || ""))}
       ${kv("부르는 법", (r.say ? `「${esc(r.say)}」라고 말하면 돌아요` : "") + (sc.length ? `${r.say ? " · " : ""}예약 「${esc(sc[0].name)}」이 ${esc(sc[0].when)}에 알아서 돌려요` : ""))}
-      ${nb.map(x => kv(esc(x.w.name), `<span class="seq">${x.prev ? stepChip(x.prev) + `<i aria-hidden="true">›</i>` : `<em>처음</em><i aria-hidden="true">›</i>`}<b class="here">${esc(x.cur.t)}</b>${x.next ? `<i aria-hidden="true">›</i>` + stepChip(x.next) : `<i aria-hidden="true">›</i><em>끝</em>`}</span>`)).join("")}
+      ${nb.map(x => kv(`${esc(x.w.name)}<br>${x.i + 1}단계`, `<span class="seq">${x.prev ? stepChip(x.prev) + `<i aria-hidden="true">›</i>` : `<em>처음</em><i aria-hidden="true">›</i>`}<b class="here">${esc(x.cur.t)}</b>${x.next ? `<i aria-hidden="true">›</i>` + stepChip(x.next) : `<i aria-hidden="true">›</i><em>끝</em>`}</span>`)).join("")}
       ${uses.length ? kv("같이 부르는 스킬", `<span class="links2">${uses.map(k => `<button type="button" class="chipn" data-node="${esc(k)}">${kdTag("skill")}${esc(node(k).name)}</button>`).join("")}</span>`) : ""}
       ${kv("원래 설명", `<span class="muted">${esc(s.desc || "")}</span> <code>${esc(n.id)}</code>`)}
       <div class="btns">${askBtn(`스킬 ${n.id}(${n.name})가 최근에 언제 돌았는지, 무엇을 만들었는지 짧게 알려 줘.`, "✦ Brainy에게 최근 결과 묻기")}${r.say ? askBtn(r.say, `💬 「${r.say}」 보내기`, "primary") : ""}</div></div>`;
   }
   return `<div class="sk ${open ? "open" : ""}" data-key="${esc(key)}"><button type="button" class="skh" data-node="${esc(key)}" aria-expanded="${open}">
       <span class="kd skill" aria-hidden="true">S</span><span class="tx"><b>${esc(n.name)}</b><span>${esc(r.does || s.desc || "")}</span></span><span class="tg" aria-hidden="true">${open ? "−" : "+"}</span></button>
-    <div class="chain">${when}<i aria-hidden="true">→</i><span class="ch skill">${esc(n.name)}</span><i aria-hidden="true">→</i>${to}</div>${more}</div>`;
+    <div class="chain">${when}<i aria-hidden="true">→</i><span class="ch skill">S 스킬이 일함</span><i aria-hidden="true">→</i>${to}</div>${more}</div>`;
 }
 /* 흐름 카드 — 위에 단계 순서 한 줄, 아래에 그 흐름의 스킬들 */
 function roleFlow(w, shown){
@@ -60,6 +60,7 @@ function roleFlow(w, shown){
     ${again.length ? `<p class="small muted again">위에서 본 스킬도 써요: ${again.map(k => `<button type="button" class="lnk" data-node="${esc(k)}">${esc(node(k).name)}</button>`).join(" · ")}</p>` : ""}</section>`;
 }
 function renderMap(){
+  if (S.sel.startsWith("sched:")) { const x = node(S.sel).obj; S.sel = x && x.skill ? "skill:" + x.skill : ""; }   // 예약 줄은 따로 없다 — 그 예약이 돌리는 스킬 줄을 편다 (12-04 검증 중간 1)
   if (S.sel && !node(S.sel).obj) S.sel = "";
   const shown = new Set();
   const intro = `<section class="card"><h2>스킬은 Claude에게 맡기는 일 한 가지예요</h2>
@@ -84,5 +85,8 @@ function renderMap(){
 function focusMap(){
   if (!S.jump || !S.sel) return;
   const el = document.querySelector(`.sk[data-key="${CSS.escape(S.sel)}"]`);
-  if (el) el.scrollIntoView({ block: "center" });
+  if (!el) return;
+  const head = document.querySelector("header"), hb = head && getComputedStyle(head).position !== "static" ? head.getBoundingClientRect().bottom : 0;
+  const top = el.getBoundingClientRect().top + scrollY, room = innerHeight - hb - 90;   // 90 = 아래 탭 막대
+  window.scrollTo(0, Math.max(0, el.offsetHeight < room ? top - hb - (room - el.offsetHeight) / 3 : top - hb - 8));   // 고정 머리 밑에 제목이 오게 (12-04 검증 중간 2)
 }
