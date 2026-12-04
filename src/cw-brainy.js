@@ -1,0 +1,55 @@
+<script>
+/* 콘텐츠 관제 — Brainy 연결 (build.py 가 brainy-chat.js 앞에 붙인다)
+   mode(): 맥으로만 답한다(본계정). 편이나 채널을 보고 있고 그 채널에 마케팅 팀이 있으면 그 팀 폴더(~/agents/<팀>)가 받는다 — ai_runner.py 의 agent.
+   ctx(): 지금 보는 화면 · 점검 · 내 확인 기다림 · 예약 작업을 보낸다. 앱 데이터는 cw.html 이 window.CW_APP 으로 내준다. */
+(function () {
+  function C() { return window.CW_APP || null; }
+  function cur() { var c = C(); if (!c) return null; var r = c.route(); var b = (r.v === "work" || r.v === "brand") ? c.brandOf(r.b) : null; return b ? { b: b, w: r.v === "work" ? c.workOf(r.b, r.k) : null } : null; }
+  window.BRAINY_HOOK = {
+    mode: function () {
+      var c = cur(), m = { where: "mac", cloud: false, engine: "claude" };
+      if (c && c.b && c.b.team) { m.agent = c.b.team.id; m.agentName = c.b.team.name + " 팀"; }
+      if (window.BRAINY_PARTS && window.BRAINY_PARTS.modelShort && window.BRAINY_PARTS.modelShort()) m.model = window.BRAINY_PARTS.modelShort();
+      return m;
+    },
+    title: function () { var c = cur(); return c && c.b && c.b.team ? c.b.team.name + " 팀" : "Brainy"; },
+    sub: function () { var c = cur(); return c && c.w ? c.w.title : c && c.b ? c.b.name : "콘텐츠 관제"; },
+    chips: ["바로 볼 점검부터 순서 정해 줘", "멈춘 편과 이유 짚어 줘", "예약 작업이 제대로 돌았는지 봐 줘"],
+    editNote: "편·채널을 열어 두면 그 팀 폴더가 받아요. 이 맥에서 본계정으로 돌아요.",
+    rules: function () {
+      var c = cur();
+      return ["[콘텐츠 관제 — 채널마다 콘텐츠가 기획 → 관문 ①~④ → 게시까지 단계별로 🤖 자동 · 🔍 검수 · ✋ 동욱 확인을 정밀하게 보고 점검한다 (2026-12-04 동욱)]",
+        "- 지금 받는 곳: " + (c && c.b && c.b.team ? c.b.team.name + " 팀 (~/agents/" + c.b.team.id + " 폴더 — 그 폴더 CLAUDE.md 를 따른다)" : "Brainy (볼트 전체)") + ".",
+        "- 앱 정본은 볼트 4_Outputs/콘텐츠 관제 앱/콘텐츠 관제.json(잇기 · 점검 기준), 관문 · 채널은 마케팅 현황.json. 현황은 맥 동기화(.claude/scripts/cw_app.py)가 10초마다 시스템을 보고 바뀌면 바로 올린다.",
+        "- 이 앱은 보기만 한다. 관문 확인은 동욱이 마케팅 현황 앱이나 팀 채팅으로 한다. 대화에서 0-컨펌.md 를 대신 고치거나 확인을 지어내지 않는다. 게시·발송은 하지 않는다.",
+        "- 「보여 줘·짚어 줘·정리해 줘」는 보여 주기까지. 고치기는 동욱이 「해·고쳐」라고 한 것만.",
+        "- 말은 짧게: 결론 한 줄 → 목록 → 다음 한 걸음."].join("\n");
+    },
+    ctx: function () {
+      var c = C(); if (!c || !c.data()) return "[지금 앱 상태 — 콘텐츠 관제] 현황을 아직 못 받았어요.";
+      var D = c.data(), r = c.route(), L = ["[지금 앱 상태 — 콘텐츠 관제] 현황 " + (D.updatedAt || "") + " 기준 · 보고 있는 화면: " + r.v + (r.b ? " " + r.b : "") + (r.k ? " / " + r.k : "")];
+      var g = function (n) { return c.gateOf(n).mark + " " + c.gateOf(n).name; };
+      L.push("## 점검 " + (D.checks || []).length);
+      (D.checks || []).slice(0, 25).forEach(function (x) { L.push("- [" + x.lv + "] " + (x.bname || "공통") + (x.title ? " 「" + x.title + "」" : "") + " " + x.what + " → " + x.how); });
+      L.push("- 내 확인 기다림: " + (c.waitMe().map(function (x) { return x.b.name + " 「" + x.w.title + "」 " + g(x.s.gate); }).join(" · ") || "없음"));
+      c.brands().forEach(function (b) {
+        L.push("## " + b.name + " (" + b.id + ") 팀 " + (b.team ? b.team.id : "없음") + " · 대본 후보 " + ((b.plan || {}).scripts || []).map(function (s) { return s.id + " " + s.status; }).join(", "));
+        (b.works || []).forEach(function (w) {
+          L.push("- " + w.key + " · " + (w.steps || []).map(function (s) { return s.gate + s.who[0] + ":" + s.state; }).join(" ") + " · 게시 " + (w.matrix || []).filter(function (m) { return m.posted; }).map(function (m) { return m.ch; }).join(",") + " · 다음: " + (w.next || ""));
+        });
+      });
+      (D.autos || []).forEach(function (a) { L.push("- 예약 " + a.name + " " + a.cron + (a.missed ? " 놓침" : "") + " · 마지막 " + a.lastRun + " · 다음 " + a.next + " · 최근 " + ((a.runs || [])[0] ? a.runs[0].status + " " + a.runs[0].detail : "없음")); });
+      L.push("- 앱 저장소: cw.data/main (맥 동기화가 올림 — 직접 쓰지 않는다)");
+      return L.join("\n");
+    },
+    tools: [
+      { name: "cw_open", description: "콘텐츠 관제 앱의 화면을 연다. view 는 chk(점검) · br(채널 목록) · auto(자동) · brand(채널 하나 — brand 필요: 기획 앱 브랜드 id) · work(편 상세 — brand 와 work 필요: 작업 폴더 이름).",
+        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["chk", "br", "auto", "brand", "work"] }, brand: { type: "string" }, work: { type: "string" } }, required: ["view"] },
+        execute: function (i) { var c = C();
+          if (i.view === "work") { if (!c || !c.workOf(i.brand, i.work)) throw new Error("그 편을 못 찾았어요"); location.hash = "w/" + encodeURIComponent(i.brand) + "/" + encodeURIComponent(i.work); return i.work; }
+          if (i.view === "brand") { if (!c || !c.brandOf(i.brand)) throw new Error("그 채널을 못 찾았어요"); location.hash = "b/" + encodeURIComponent(i.brand); return i.brand; }
+          location.hash = i.view; return i.view; } }
+    ]
+  };
+})();
+</script>

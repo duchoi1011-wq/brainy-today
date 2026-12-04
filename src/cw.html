@@ -1,0 +1,436 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>콘텐츠 관제</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/*@include theme.css*/
+/* 틀은 마케팅 현황·전체 현황과 같다 — 고정 머리말(숫자 4개) · 카드 · 아래 탭 막대.
+   누가 하나 색 4개(🤖 자동 · 🔍 검수 · ✋ 내 확인 · 📤 게시)와 점검 색 3개(바로 볼 것 · 살펴볼 것 · 알림)는 모든 화면이 같이 쓴다 — 여기 한 곳에서만 정한다 */
+:root{
+  --bg:#F1F5F4; --surface:#FFFFFF; --surface-2:#F4F8F7; --ink:#14201E; --muted:#56645F; --line:#D5E0DC;
+  --accent:#0F766E; --accent-ink:#FFFFFF;
+  --w-auto:#1F6FC9; --w-review:#B97F00; --w-me:#6B3FD1; --w-post:#1C9467;
+  --c-bad:#C23B2C; --c-warn:#B26A00; --c-info:#56645F; --s-todo:#CBD5D1;
+  --f-body:var(--g-font); --f-mono:var(--g-mono);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1513; --surface:#16201D; --surface-2:#1B2724; --ink:#E4EEEB; --muted:#93A6A0; --line:#28362F;
+  --accent:#4FC2B3; --accent-ink:#06201C;
+  --w-auto:#6AA8F0; --w-review:#F0B52A; --w-me:#A989F5; --w-post:#38C18A;
+  --c-bad:#F07A6A; --c-warn:#F0A93A; --c-info:#93A6A0; --s-todo:#33433E;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1513; --surface:#16201D; --surface-2:#1B2724; --ink:#E4EEEB; --muted:#93A6A0; --line:#28362F;
+  --accent:#4FC2B3; --accent-ink:#06201C;
+  --w-auto:#6AA8F0; --w-review:#F0B52A; --w-me:#A989F5; --w-post:#38C18A;
+  --c-bad:#F07A6A; --c-warn:#F0A93A; --c-info:#93A6A0; --s-todo:#33433E;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 calc(84px + env(safe-area-inset-bottom, 0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
+html{overflow-y:scroll}
+.wrap{max-width:960px;margin:0 auto}
+header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
+.brand small{font-size:12px;color:var(--muted)}
+.brand #sub{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.brand .links a,.brand .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;padding-inline:2px}
+#fresh{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-top:6px}
+#fresh i{width:8px;height:8px;border-radius:50%;background:var(--w-post);flex:none}
+#fresh.old{color:var(--c-bad);font-weight:600}#fresh.old i{background:var(--c-bad)}
+main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+h2{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+h3{font-size:17px;margin:0;line-height:1.4}
+p{margin:0}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.empty{padding:22px 4px;text-align:center;color:var(--muted)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.sum button{all:unset;cursor:pointer;display:flex;flex-direction:column;padding:6px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--line);min-width:0;min-height:44px;box-sizing:border-box}
+.sum button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sum b{font-size:16px;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+.sum span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum .bad b{color:var(--c-bad)}.sum .me b{color:var(--w-me)}.sum .auto b{color:var(--w-auto)}
+/* 점검 줄 */
+.chk{display:flex;gap:10px;align-items:flex-start;padding:12px 4px;border-top:1px solid var(--line)}
+.chk:first-of-type{border-top:0;padding-top:2px}
+.chk .lv{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid currentColor;margin-top:2px;white-space:nowrap}
+.lv.bad{color:var(--c-bad)}.lv.warn{color:var(--c-warn)}.lv.info{color:var(--c-info)}
+.chk .ct{flex:1;min-width:0}
+.chk .ct b{display:block;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.chk .ct span{display:block;font-size:13px;color:var(--muted)}
+.chk .ct .how{color:var(--ink);font-size:13.5px;margin-top:2px}
+.chk .btns{margin-top:6px}
+.seg{margin-bottom:2px}
+.seg button{min-height:44px}
+/* 누가 */
+.who{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;white-space:nowrap}
+.who.auto{color:var(--w-auto)}.who.review{color:var(--w-review)}.who.me{color:var(--w-me)}.who.post{color:var(--w-post)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+/* 편 줄 — 12칸(관문 4 × 자동·검수·확인) + 게시 */
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:6px;margin:10px 0 4px;align-items:end}
+.strip .g{display:flex;flex-direction:column;gap:3px;min-width:0}
+.strip .g small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .g div{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.strip i{display:block;height:9px;border-radius:3px;background:var(--s-todo)}
+.strip i.auto.done{background:var(--w-auto)}.strip i.review.done{background:var(--w-review)}.strip i.me.done{background:var(--w-me)}
+.strip i.doing{background:repeating-linear-gradient(90deg,var(--w-auto) 0 4px,transparent 4px 7px)}
+.strip i.wait{background:repeating-linear-gradient(90deg,var(--w-me) 0 4px,transparent 4px 7px)}
+.strip i.fix{background:var(--c-bad)}
+.strip .p{display:flex;flex-direction:column;gap:3px}
+.strip .p small{font-size:11px;color:var(--muted)}
+.strip .p div{display:flex;gap:2px}
+.strip .p i{width:9px}
+.strip .p i.on{background:var(--w-post)}.strip .p i.ap{background:transparent;border:1.5px solid var(--w-post);box-sizing:border-box}
+button.open{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%}
+button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:14px}
+.work .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.work .top b{display:block;font-size:16px;line-height:1.4}
+.bh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 4px 0}
+.bh h2{margin:0;font-size:16px;color:var(--ink);letter-spacing:0}
+.bh small{font-size:12.5px;color:var(--muted)}
+.grid2{display:grid;gap:16px}
+@media (min-width:760px){.grid2{grid-template-columns:1fr 1fr}}
+/* 흐름 — 기획 → ①②③④ → 게시 칸 수 */
+.lane{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:10px}
+.lane div{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px 6px;text-align:center;min-width:0}
+.lane b{display:block;font-size:17px;font-variant-numeric:tabular-nums;line-height:1.3}
+.lane span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .hot{border-color:var(--w-me)}.lane .hot b{color:var(--w-me)}
+.pill.bad{color:var(--c-bad);border-color:var(--c-bad)}.pill.ok{color:var(--w-post);border-color:var(--w-post)}.pill.run{color:var(--w-auto);border-color:var(--w-auto)}.pill.warn{color:var(--c-warn);border-color:var(--c-warn)}
+/* 표 */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.tbl th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}
+.tbl td.t{white-space:nowrap;font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* 편 상세 — 관문 단계 */
+.gate{border-left:4px solid var(--s-todo)}
+.gate .row3{display:grid;gap:10px;margin-top:10px}
+@media (min-width:760px){.gate .row3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.step{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2);min-width:0}
+.step.done{border-color:color-mix(in srgb,var(--w-post) 55%,var(--line))}
+.step.wait{border-color:var(--w-me);border-width:2px}
+.step.fix{border-color:var(--c-bad);border-width:2px}
+.step .sh{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.step .st{font-size:12.5px;font-weight:600}
+.step.legacy{opacity:.75}.step.done .st{color:var(--w-post)}.step.wait .st{color:var(--w-me)}.step.fix .st{color:var(--c-bad)}.step.todo .st,.step.doing .st{color:var(--muted)}
+.step ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.step li{margin:2px 0;overflow-wrap:anywhere}
+.step li small{color:var(--muted)}
+.step p{font-size:13px;margin-top:6px;overflow-wrap:anywhere}
+.gate{scroll-margin-top:calc(170px + env(safe-area-inset-top,0px))}
+details.more{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+details.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 12px;font-weight:600;font-size:14px}
+details.more pre{margin:0;padding:0 12px 12px;white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(--f-mono);max-height:360px;overflow:auto}
+details.more .in{padding:0 12px 12px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13.5px;margin-top:8px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.back{all:unset;cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+.run{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.run:first-of-type{border-top:0}
+.run .t{flex:none;width:92px;font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
+.run .ct{flex:1;min-width:0;overflow-wrap:anywhere}
+.foot{font-size:12.5px;color:var(--muted);text-align:center;padding:0 8px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
+#tabbar a{flex:0 1 130px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px;min-height:44px;position:relative}
+#tabbar a span{font-size:18px;line-height:1.1}
+#tabbar a.on{color:var(--accent);background:var(--surface-2)}
+#tabbar a em{position:absolute;top:2px;right:calc(50% - 26px);font-style:normal;background:var(--c-bad);color:#fff;font-family:var(--f-mono);font-size:10px;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;padding:0 4px}
+@media (max-width:480px){.brand #sub{display:none}}
+@media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:14px}.card{padding:16px}.lane b{font-size:15px}.lane span{font-size:10.5px}.run .t{width:78px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><h1>콘텐츠 관제</h1><small id="sub"></small><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">Brainy 홈</a> · <a href="../mk/" style="color:inherit">마케팅 현황</a> · <a href="../hub/" style="color:inherit">전체 현황</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
+    <div class="sum" id="sum"></div>
+    <div id="fresh" role="status"><i aria-hidden="true"></i><span></span></div>
+  </header>
+  <main id="view"></main>
+</div>
+<!-- 아래 탭: 점검 = 어긋난 곳 · 채널 = 채널마다 기획 → 관문 → 게시 흐름과 편 · 자동 = 예약 작업·이어서 진행·기획 앱 자동 진행 기록 -->
+<nav id="tabbar" aria-label="화면">
+  <a href="#chk" data-v="chk"><span aria-hidden="true">⚑</span>점검</a>
+  <a href="#br" data-v="br"><span aria-hidden="true">▤</span>채널</a>
+  <a href="#auto" data-v="auto"><span aria-hidden="true">⟳</span>자동</a>
+</nav>
+
+<script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/*@include common.js*/
+/*@include brainy-parts.js*/
+</script>
+<script>
+/* 콘텐츠 관제 — 채널(이벤트랩 · 흑염소 · 모솔 …)마다 콘텐츠가 기획 → 관문 ①~④ → 게시까지 어디 있는지, 단계마다 🤖 자동 · 🔍 검수 · ✋ 내 확인이
+   언제 무엇을 했는지 정밀하게 보고, 어긋난 곳을 점검한다 (2026-12-04 동욱 「이건 전체적흐름이고 정밀하게 체크하고 파악할 앱 만들어.
+   그리고 이런 대시보드는 시스템과 항상 동기화되서 최신화되게」).
+   데이터: 맥 동기화(볼트 .claude/scripts/cw_app.py)가 10초마다 시스템의 바뀐 것을 보고 바뀌면 바로 cw.data/main 에 올린다 · cw.data/alive 는 1분마다.
+   정본: 볼트 4_Outputs/콘텐츠 관제 앱/콘텐츠 관제.json (브랜드↔팀·예약 잇기 · 점검 기준) + 마케팅 현황.json (관문 · 채널).
+   이 앱은 아무것도 쓰지 않는다 — 확인은 마케팅 현황 앱으로 넘긴다(같은 일을 두 곳에서 하지 않게). */
+let D = null, loaded = false, ALIVE = "", STALE = null;   // STALE = 맥이 파일을 못 읽어 지난 현황을 두는 중 {stale: 시작 시각, why}
+const FILT = { lv: "all", brand: "" };
+const OPEN = new Set();
+const who = k => (D && D.who && D.who[k]) || k;
+const gateOf = n => ((D && D.gates) || []).find(g => g.n === n) || { n, name: "", mark: "" };
+const brands = () => (D && D.brands) || [];
+const brandOf = id => brands().find(b => b.id === id);
+const workOf = (bid, key) => { const b = brandOf(bid); return b && (b.works || []).find(w => w.key === key); };
+const bname = b => b ? b.name + (b.alias ? ` (${b.alias})` : "") : "";
+const wHash = (bid, key, n) => "#w/" + encodeURIComponent(bid) + "/" + encodeURIComponent(key) + (n ? "/" + n : "");
+const mkHash = (tid, key, n) => "../mk/#w/" + encodeURIComponent(tid) + "/" + encodeURIComponent(key) + (n ? "/" + n : "");
+
+const toDate = iso => { if (!iso) return null; const t = new Date(String(iso).replace(" ", "T")); return isNaN(t) || t.getFullYear() < 2020 ? null : t; };
+const ago = iso => { const t = toDate(iso); if (!t) return "—"; const s = Math.round((Date.now() - t) / 1000);
+  if (s < 0) { const m = Math.round(-s / 60); return m < 60 ? m + "분 뒤" : m < 1440 ? Math.round(m / 60) + "시간 뒤" : Math.round(m / 1440) + "일 뒤"; }
+  return s < 60 ? s + "초 전" : s < 3600 ? Math.round(s / 60) + "분 전" : s < 86400 ? Math.round(s / 3600) + "시간 전" : Math.round(s / 86400) + "일 전"; };
+const at = iso => { const t = toDate(iso); if (!t) return iso && iso !== "—" ? String(iso) : "—"; const p = n => String(n).padStart(2, "0"); return `${p(t.getMonth() + 1)}/${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`; };
+const kb = n => n < 1024 ? n + "B" : n < 1048576 ? Math.round(n / 1024) + "KB" : (n / 1048576).toFixed(1) + "MB";
+const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+function cronWords(c){   // 「0 7 * * 1,3,5」 → 「월·수·금 07:00」 (간단한 꼴만, 나머지는 그대로)
+  const f = (c || "").split(/\s+/); if (f.length !== 5 || !/^\d+$/.test(f[0]) || !/^\d+$/.test(f[1])) return c || "";
+  const hm = String(f[1]).padStart(2, "0") + ":" + String(f[0]).padStart(2, "0");
+  if (f[2] === "*" && f[3] === "*" && f[4] === "*") return "매일 " + hm;
+  if (f[2] === "*" && f[3] === "*" && /^[\d,]+$/.test(f[4])) return f[4].split(",").map(d => DOW[+d % 7]).join("·") + " " + hm;
+  if (/^\d+$/.test(f[2]) && f[3] === "*" && f[4] === "*") return `매월 ${f[2]}일 ` + hm;
+  return c;
+}
+
+/* ── 숫자 ── */
+const allWorks = () => brands().flatMap(b => (b.works || []).map(w => [b, w]));
+const waitMe = () => allWorks().flatMap(([b, w]) => (w.steps || []).filter(s => s.who === "me" && s.state === "wait").map(s => ({ b, w, s })));
+const running = () => {
+  const j = ((D && D.jobs) || []).filter(x => x.state === "running").length;
+  const a = brands().filter(b => b.plan && b.plan.auto && !["끝", "멈춤", ""].includes(b.plan.auto.status)).length;
+  const r = ((D && D.autos) || []).filter(x => (x.runs || [])[0] && x.runs[0].status === "running").length;
+  return j + a + r;
+};
+function renderHead(){
+  document.getElementById("sub").textContent = (D && D.subtitle) || "";
+  const sum = document.getElementById("sum");
+  if (!D) { sum.innerHTML = ""; return; }
+  const bad = (D.checks || []).filter(c => c.lv === "bad").length, me = waitMe().length, run = running(), all = allWorks().length;
+  sum.innerHTML = [["bad", "chk", bad, "바로 볼 것"], ["me", "chk", me, "내 확인 기다림"], ["auto", "auto", run, "자동이 도는 중"], ["", "br", all, "편"]]
+    .map(([k, v, val, label]) => `<button type="button" class="${val ? k : ""}" data-go="${v}" aria-label="${label} ${val}"><b>${val}</b><span>${label}</span></button>`).join("");
+  const n = (D.checks || []).filter(c => c.lv !== "info").length;
+  document.querySelector('#tabbar a[data-v="chk"]').innerHTML = `<span aria-hidden="true">⚑</span>점검${n ? `<em aria-label="살펴볼 것 ${n}개">${n}</em>` : ""}`;
+  fresh();
+}
+
+/* 항상 최신 — 맥이 시스템을 마지막으로 본 시각. 기준(분)을 넘으면 빨갛게 */
+function fresh(){
+  const el = document.getElementById("fresh"); if (!el) return;
+  const lim = ((D && D.check && D.check.aliveMin) || 3) * 60000;
+  const seen = [ALIVE, D && D.updatedAt].filter(Boolean).sort().pop() || "";
+  const t = toDate(seen), old = !t || Date.now() - t > lim;
+  const st = STALE && STALE.stale;
+  el.classList.toggle("old", old || !!st);
+  el.querySelector("span").textContent = st && !old ? `맥이 시스템 파일 일부를 못 읽어 ${ago(st)}부터 지난 현황을 보여 줘요 — 구글 드라이브·인터넷을 확인해 주세요 (${STALE.why || ""})` : !t ? (loaded ? "맥이 아직 시스템을 보지 않았어요 — 맥이 켜져 있는지 봐 주세요" : "불러오는 중…")
+    : old ? `맥이 ${ago(seen)}에 마지막으로 봤어요 — 화면이 최신이 아닐 수 있어요 (맥·인터넷 확인)`
+    : `실시간 — 맥이 ${ago(seen)} 시스템을 봤어요 · ${(D && D.look) || 10}초마다 보고 바뀌면 바로 · 마지막 변화 ${D && D.updatedAt ? at(D.updatedAt) : "—"}`;
+}
+
+/* ── 편 줄 ── */
+function strip(w){
+  const S = w.steps || [];
+  const cells = (D.gates || []).map(g => {
+    const st = S.filter(s => s.gate === g.n);
+    return `<span class="g"><small>${esc(g.mark + " " + g.name)}</small><div>${st.map(s => `<i class="${s.who} ${s.state}" title="${esc(who(s.who) + " " + s.state)}"></i>`).join("")}</div></span>`;
+  }).join("");
+  const m = w.matrix || [];
+  const post = `<span class="p"><small>📤 게시 ${m.filter(x => x.posted).length} · 승인 ${m.filter(x => x.approved).length}</small><div>${m.map(x => `<i class="${x.posted ? "on" : x.approved ? "ap" : ""}" title="${esc(x.ch + (x.posted ? " 게시" : x.approved ? " 승인" : ""))}"></i>`).join("")}</div></span>`;
+  const label = (D.gates || []).map(g => `${g.mark} ${g.name}: ` + S.filter(s => s.gate === g.n).map(s => who(s.who) + " " + ({ done: "끝", wait: "기다림", fix: "고칠 곳", doing: "만드는 중", todo: "아직", legacy: "관문 전" }[s.state] || s.state)).join(", ")).join(" / ");
+  return `<div class="strip" role="img" aria-label="${esc(label + " / 게시 " + m.filter(x => x.posted).map(x => x.ch).join(", "))}">${cells}${post}</div>`;
+}
+function stateOf(w){
+  if (w.finished) return ["ok", "게시까지 끝"];
+  if ((w.job || {}).state === "running") return ["run", "팀이 진행 중"];
+  if ((w.steps || []).some(s => s.state === "fix")) return ["bad", "고칠 곳"];
+  if ((w.steps || []).some(s => s.state === "wait")) return ["me", "내 확인"];
+  return ["", w.new ? "진행 중" : "관문 전 편"];
+}
+function workCard(b, w){
+  const [k, t] = stateOf(w), nC = ((D.checks || []).filter(c => c.work === w.key && c.lv !== "info")).length;
+  return `<section class="card work"><button type="button" class="open" data-open="${esc(b.id)}|${esc(w.key)}">
+    <div class="top"><div><b>${esc(w.title)}</b><span class="small muted">${esc(w.date)} · ${esc(bname(b))} · 마지막 변화 ${esc(ago(w.at))}${nC ? ` · ⚑ 점검 ${nC}` : ""}</span></div><span class="pill ${k}">${esc(t)}</span></div>
+    ${strip(w)}<p class="small">${esc(w.next || "")}</p></button></section>`;
+}
+const legend = () => `<div class="legend"><span><i style="background:var(--w-auto)"></i>${esc(who("auto"))}</span><span><i style="background:var(--w-review)"></i>${esc(who("review"))}</span><span><i style="background:var(--w-me)"></i>${esc(who("me"))}</span><span><i style="background:var(--w-post)"></i>${esc(who("post"))}</span><span><i style="background:var(--c-bad)"></i>고칠 곳</span><span><i style="background:repeating-linear-gradient(90deg,var(--w-me) 0 3px,transparent 3px 5px)"></i>기다림</span></div>`;
+
+/* ── 점검 ── */
+const LV = { bad: "바로", warn: "살펴봄", info: "알림" };
+function chkRow(c){
+  const b = brandOf(c.brand), w = c.work && workOf(c.brand, c.work);
+  const go = w ? `<a class="btn" href="${wHash(c.brand, c.work, c.gate)}">편 열기 →</a>` + (c.gate && b && b.team && (w.steps || []).some(s => s.gate === c.gate && s.who === "me" && s.state === "wait") ? ` <a class="btn primary" href="${mkHash(b.team.id, c.work, c.gate)}">마케팅 현황에서 확인 →</a>` : "")
+    : c.task ? `<a class="btn" href="#auto">자동 기록 →</a>` : c.script ? `<a class="btn" href="#b/${encodeURIComponent(c.brand)}">채널 열기 →</a>` : "";
+  return `<div class="chk"><span class="lv ${c.lv}">${LV[c.lv] || c.lv}</span><div class="ct"><b>${esc(c.what)}</b><span>${esc(bname(b) || "공통")}${c.title ? " · " + esc(c.title) : ""}${c.gate ? " · 관문 " + esc(gateOf(c.gate).mark) : ""}</span><p class="how">→ ${esc(c.how)}</p>${go ? `<div class="btns">${go}</div>` : ""}</div></div>`;
+}
+function renderChk(){
+  const C = D.checks || [];
+  const list = C.filter(c => (FILT.lv === "all" || c.lv === FILT.lv) && (!FILT.brand || c.brand === FILT.brand));
+  const cnt = k => C.filter(c => c.lv === k).length;
+  let h = `<div class="seg" role="group" aria-label="점검 거르기">${[["all", `전부 ${C.length}`], ["bad", `바로 볼 것 ${cnt("bad")}`], ["warn", `살펴볼 것 ${cnt("warn")}`], ["info", `알림 ${cnt("info")}`]].map(([k, l]) => `<button type="button" data-lv="${k}" aria-pressed="${FILT.lv === k}">${l}</button>`).join("")}</div>
+    <div class="chips" style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="chip" data-fb="" aria-pressed="${!FILT.brand}" style="min-height:44px">채널 전부</button>${brands().map(b => `<button type="button" class="chip" data-fb="${esc(b.id)}" aria-pressed="${FILT.brand === b.id}" style="min-height:44px">${esc(bname(b))}</button>`).join("")}</div>`;
+  const me = waitMe().filter(x => !FILT.brand || x.b.id === FILT.brand);
+  if (me.length) h += `<section class="card"><h2>✋ 내 확인 기다림 · ${me.length}</h2>${me.map(({ b, w, s }) => `<div class="chk"><span class="lv" style="color:var(--w-me)">확인</span><div class="ct"><b>${esc(gateOf(s.gate).mark + " " + gateOf(s.gate).name)} — ${esc(w.title)}</b><span>${esc(bname(b))} · 검수 통과 ${esc(ago(((w.steps || []).find(x => x.gate === s.gate && x.who === "review") || {}).at))}</span><div class="btns"><a class="btn" href="${wHash(b.id, w.key, s.gate)}">자세히 →</a>${b.team ? `<a class="btn primary" href="${mkHash(b.team.id, w.key, s.gate)}">마케팅 현황에서 확인 →</a>` : ""}</div></div></div>`).join("")}</section>`;
+  h += `<section class="card"><h2>점검 · ${list.length}</h2>${list.length ? list.map(chkRow).join("") : `<p class="empty">${C.length ? "고른 조건에 맞는 점검이 없어요." : "어긋난 곳이 없어요. 맥이 시스템을 볼 때마다 다시 점검해요."}</p>`}</section>`;
+  h += `<p class="small muted" style="padding:0 4px">점검 기준(며칠째 그대로 · 확인 기다린 시간 · 예약 놓침 여유)은 볼트 「콘텐츠 관제.json」 check 숫자로 바꿔요.</p>`;
+  return h + foot();
+}
+
+/* ── 채널 ── */
+function lane(b){
+  const ws = b.works || [], scr = (b.plan && b.plan.scripts) || [];
+  const atGate = n => ws.filter(w => !w.finished && w.new && w.cur === n).length;
+  const meAt = n => ws.some(w => (w.steps || []).some(s => s.gate === n && s.who === "me" && s.state === "wait"));
+  const posted = ws.filter(w => (w.matrix || []).some(m => m.posted)).length;
+  const cells = [["기획 후보", scr.filter(s => !s.work).length, false]].concat((D.gates || []).map(g => [g.mark + " " + g.name, atGate(g.n), meAt(g.n)])).concat([["📤 게시한 편", posted, false]]);
+  return `<div class="lane" role="img" aria-label="${esc(cells.map(c => c[0] + " " + c[1]).join(", "))}">${cells.map(([l, n, hot]) => `<div class="${hot ? "hot" : ""}"><b>${n}</b><span>${esc(l)}</span></div>`).join("")}</div>`;
+}
+function brandCard(b){
+  const nC = (D.checks || []).filter(c => c.brand === b.id && c.lv !== "info").length;
+  return `<section class="card"><button type="button" class="open" data-brand="${esc(b.id)}"><div class="work"><div class="top"><div><b>${esc(bname(b))}</b><span class="small muted">${b.team ? esc(b.team.name + " 팀 · " + (b.team.state || "")) : "마케팅 팀 폴더 없음 — 기획 앱까지만"} · 편 ${(b.works || []).length}</span></div>${nC ? `<span class="pill warn">점검 ${nC}</span>` : `<span class="pill ok">이상 없음</span>`}</div></div>${lane(b)}</button></section>`;
+}
+function renderBr(){
+  return `<section class="card"><h2>채널마다 콘텐츠 흐름</h2><p class="small">기획 앱의 대본 후보 → 마케팅 팀 관문 ①~④ → 게시까지, 지금 몇 편이 어디에 있는지예요. 보라 테두리는 내 확인을 기다리는 관문이에요. 편 줄의 칸은 관문마다 세 칸(자동 · 검수 · 내 확인)이고, 맨 끝 작은 칸 7개는 채널마다 게시(꽉 참) · 승인만(테두리)이에요.</p>${legend()}</section>
+    ${brands().map(brandCard).join("") || `<section class="card"><p class="empty">채널을 못 찾았어요.</p></section>`}` + foot();
+}
+function renderBrand(id){
+  const b = brandOf(id);
+  if (!b) return `<section class="card"><p class="empty">그 채널을 못 찾았어요. <a href="#br">채널 목록</a></p></section>`;
+  const p = b.plan || {};
+  let h = `<div><button type="button" class="back" data-go="br">← 채널 목록</button></div>
+    <section class="card"><h3>${esc(bname(b))}</h3><p class="small muted">${esc(b.one || "")}</p>${lane(b)}
+    <dl class="kv"><dt>마케팅 팀</dt><dd>${b.team ? esc(b.team.name + " (~/agents/" + b.team.id + ") · " + (b.team.state || "")) : b.teamWant ? "정본에 적힌 팀 폴더(" + esc(b.teamWant) + ")가 이 맥에 없어요" : "아직 없음 — 팀을 만들면 관문·게시까지 여기에 이어져요"}</dd>
+    <dt>기획 앱 마지막 변화</dt><dd>${esc(at(p.at))} (${esc(ago(p.at))})</dd>${p.rec && p.rec.rounds ? `<dt>추천</dt><dd>${esc(p.rec.date)} · ${p.rec.n}편 (회차 ${p.rec.rounds})</dd>` : ""}</dl></section>`;
+  const ws = b.works || [];
+  h += `<div class="bh"><h2>편</h2><small>${ws.length}편</small></div>` + (ws.length ? `<div class="grid2">${ws.map(w => workCard(b, w)).join("")}</div>` : `<section class="card"><p class="empty">${b.team ? "아직 편이 없어요. 팀 세션에서 새 편을 시작하면 여기에 떠요." : "마케팅 팀이 없어서 편이 없어요. 아래 기획 앱 대본 후보까지 와 있어요."}</p></section>`);
+  const scr = p.scripts || [];
+  h += `<section class="card"><h2>${esc(who("auto"))} 기획 앱 — 대본 후보 · ${scr.length}</h2>${scr.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>번호</th><th>제목</th><th>상태</th><th>팀 편</th></tr></thead><tbody>${scr.map(s => `<tr><td class="t">${esc(s.id.length > 8 ? "—" : s.id)}</td><td>${esc(s.title)}</td><td>${esc(s.status || "—")}</td><td>${s.work ? `<a href="${wHash(b.id, s.work)}">열기</a>` : `<span class="muted">아직</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">대본 후보가 없어요.</p>`}</section>`;
+  if (p.auto) h += `<section class="card"><h2>${esc(who("auto"))} 기획 앱 자동 진행 — ${esc(p.auto.status)}</h2><p class="small muted">${esc(at(p.auto.startedAt))} 시작${p.auto.doneAt ? " · " + esc(at(p.auto.doneAt)) + " 끝" : ""} · ${esc(p.auto.upto)}까지</p>${(p.auto.stages || []).map(s => `<div class="run"><span class="t">${esc(at(s.at))}</span><div class="ct"><b>${esc(s.name)}</b> <span class="pill ${s.status === "끝" ? "ok" : s.status === "멈춤" ? "bad" : "run"}">${esc(s.status)}</span><br><span class="small muted">${esc(s.note)}</span></div></div>`).join("")}</section>`;
+  if ((p.runs || []).length) h += `<section class="card"><h2>기획 앱에서 돌린 기록</h2>${p.runs.map(r => `<div class="run"><span class="t">${esc(at(r.at))}</span><div class="ct">${esc(r.label)} <span class="muted">· ${esc(r.sum)}</span></div></div>`).join("")}</section>`;
+  if ((b.channels || []).length) h += `<section class="card"><h2>📤 채널 ${b.channels.length}</h2><div class="scroll"><table class="tbl"><thead><tr><th>채널</th><th>주소</th><th>게시 연결</th></tr></thead><tbody>${b.channels.map(c => `<tr><td>${esc(c.name)}</td><td>${c.ready ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.addr)} ↗</a>` : `<span class="muted">없음</span>`}</td><td>${c.connected ? "연결됨" : "—"}</td></tr>`).join("")}</tbody></table></div></section>`;
+  return h + foot();
+}
+
+/* ── 자동 ── */
+const RUNST = { completed: ["ok", "끝"], review_ready: ["ok", "끝 · 볼 것 있음"], running: ["run", "도는 중"], needs_input: ["warn", "답 기다림"], blocked: ["warn", "막힘"], failed: ["bad", "실패"], error: ["bad", "실패"] };
+function renderAuto(){
+  const A = D.autos || [];
+  let h = `<section class="card"><h2>자동으로 도는 것</h2><p class="small">맥의 예약 작업 · 기획 앱 자동 진행 · 확인 뒤 팀이 이어서 진행 · 이 앱의 동기화예요. 시각은 모두 이 맥 기준이에요.</p></section>`;
+  h += `<div class="bh"><h2>⏰ 예약 작업</h2><small>${A.length}개</small></div>`;
+  h += A.length ? A.map(a => {
+    const b = brandOf(a.brand), r0 = (a.runs || [])[0];
+    const st = !a.enabled ? ["", "꺼짐"] : a.missed ? ["bad", "놓침"] : r0 && RUNST[r0.status] ? RUNST[r0.status] : ["ok", "켜짐"];
+    return `<section class="card"><div class="work"><div class="top"><div><b>${esc(a.name)}</b><span class="small muted">${esc(cronWords(a.cron))}${b ? " · " + esc(bname(b)) : ""}</span></div><span class="pill ${st[0]}">${esc(st[1])}</span></div></div>
+      <p class="small muted" style="margin-top:4px">${esc(a.desc)}</p>
+      <dl class="kv"><dt>마지막 실행</dt><dd>${esc(at(a.lastRun))} (${esc(ago(a.lastRun))})</dd><dt>직전 예약 시각</dt><dd>${esc(at(a.prev))}${a.missed ? ` — <b style="color:var(--c-bad)">이때 안 돌았어요</b>` : ""}</dd><dt>다음</dt><dd>${esc(at(a.next))} (${esc(ago(a.next))})</dd></dl>
+      ${(a.runs || []).length ? `<details class="more"${OPEN.has("a" + a.id) ? " open" : ""} data-k="a${esc(a.id)}"><summary>실행 기록 ${a.runs.length}</summary><div class="in">${a.runs.map(r => { const s = RUNST[r.status] || ["", r.status || "—"]; return `<div class="run"><span class="t">${esc(at(r.at))}</span><div class="ct"><span class="pill ${s[0]}">${esc(s[1])}</span>${r.end ? ` <span class="small muted">${esc(at(r.end))} 끝</span>` : ""}<br>${esc(r.detail || "")}${r.need ? `<br><b>필요: ${esc(r.need)}</b>` : ""}</div></div>`; }).join("")}</div></details>` : `<p class="small muted" style="margin-top:8px">아직 실행 기록이 없어요.</p>`}</section>`;
+  }).join("") : `<section class="card"><p class="empty">콘텐츠에 닿는 예약 작업이 없어요.</p></section>`;
+  const J = D.jobs || [];
+  h += `<section class="card"><h2>↻ 확인 뒤 팀이 이어서 진행 · ${J.length}</h2>${J.length ? J.map(j => { const b = brands().find(x => x.team && x.team.id === j.team), w = b && workOf(b.id, j.work); const s = { running: ["run", "도는 중"], done: ["ok", "끝"], failed: ["bad", "멈춤"], timeout: ["bad", "시간 넘어 멈춤"] }[j.state] || ["", j.state];
+    return `<div class="run"><span class="t">${esc(at(j.started))}</span><div class="ct"><span class="pill ${s[0]}">${esc(s[1])}</span> ${w ? `<a href="${wHash(b.id, w.key)}">${esc(w.title)}</a>` : esc(j.work)} <span class="small muted">· 관문 ${esc(gateOf(j.gate).mark)} 확인 뒤${j.ended ? " · " + esc(at(j.ended)) + " 끝" : ""}</span></div></div>`; }).join("") : `<p class="small muted">최근 3일 안에 이어서 진행한 것이 없어요. 마케팅 현황에서 ①·③을 확인하면 맥이 팀을 이어서 돌려요.</p>`}</section>`;
+  const P = brands().filter(b => b.plan && b.plan.auto);
+  h += `<section class="card"><h2>🚀 기획 앱 자동 진행</h2>${P.length ? P.map(b => `<div class="run"><span class="t">${esc(at(b.plan.auto.startedAt))}</span><div class="ct"><a href="#b/${encodeURIComponent(b.id)}">${esc(bname(b))}</a> <span class="pill ${b.plan.auto.status === "끝" ? "ok" : "run"}">${esc(b.plan.auto.status)}</span> <span class="small muted">· ${esc(b.plan.auto.upto)}까지 · ${(b.plan.auto.stages || []).map(s => s.name + " " + s.status).join(" → ")}</span></div></div>`).join("") : `<p class="small muted">기획 앱에서 자동 진행을 돌린 채널이 없어요.</p>`}</section>`;
+  h += `<section class="card"><h2>⟳ 이 앱의 동기화</h2><dl class="kv"><dt>맥이 본 시각</dt><dd>${esc(at(ALIVE))} (${esc(ago(ALIVE))})</dd><dt>마지막 변화</dt><dd>${esc(at(D.updatedAt))}</dd><dt>보는 간격</dt><dd>${D.look || 10}초 — 기획 앱 브랜드 폴더 · 마케팅 팀 편 폴더 · 예약 작업과 실행 기록 · 이어서 진행이 바뀌면 바로 올려요</dd></dl></section>`;
+  return h + foot();
+}
+
+/* ── 편 상세 ── */
+const STW = { done: "끝", wait: "내 확인 기다림", fix: "고칠 곳 있음", doing: "만드는 중", todo: "아직", legacy: "관문 전" };
+function stepBox(b, w, s){
+  let body = "";
+  if (s.who === "auto") body = (s.files || []).length ? `<ul>${s.files.map(f => `<li>${esc(f.name)} <small>· ${esc(kb(f.size))} · ${esc(at(f.at))}</small></li>`).join("")}</ul>` : `<p class="muted">아직 만든 파일이 없어요.</p>`;
+  if (s.who === "review") { const rv = s.review;
+    body = rv ? `<p>${rv.verdict === "pass" ? "통과" : esc(rv.verdict)}${rv.round > 1 ? ` · ${rv.round}번째` : ""} · 꼭 고칠 곳 ${rv.mustN}${rv.notesN ? ` · 고치면 좋은 것 ${rv.notesN}` : ""}${rv.engine ? ` · 검수자 ${esc(rv.engine)}` : ""}${rv.legalHigh ? ` · <b style="color:var(--c-bad)">법적 위험 높음 ${rv.legalHigh}</b>` : ""}</p>
+      ${(rv.must || []).length ? `<ul>${rv.must.map(m => `<li>${esc(m.where || "")}${m.where ? " — " : ""}${esc(m.why || "")}${m.how ? `<br><small>→ ${esc(m.how)}</small>` : ""}</li>`).join("")}</ul>` : ""}
+      ${(rv.ask || []).length ? `<p><b>내가 볼 것</b></p><ul>${rv.ask.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}` : `<p class="muted">${w.new ? "검수 결과가 아직 없어요." : "검수 파일이 없어요 — 그때 팀 채팅에서 봤어요"}</p>`; }
+  if (s.who === "me") body = s.state === "done" ? `<p>${esc(s.text)}</p>` : s.state === "wait" ? `<p>검수를 통과해 내 확인을 기다려요.</p>${b.team ? `<div class="btns"><a class="btn primary" href="${mkHash(b.team.id, w.key, s.gate)}">마케팅 현황에서 확인 →</a></div>` : ""}` : `<p class="muted">${w.new ? "앞 단계를 기다려요." : "그때 팀 채팅에서 확인했어요"}</p>`;
+  return `<div class="step ${s.state}"><div class="sh"><span class="who ${s.who}">${esc(who(s.who))}</span><span class="st">${esc(STW[s.state] || s.state)}${s.at ? " · " + esc(at(s.at)) : ""}</span></div>${body}</div>`;
+}
+function renderWork(bid, key){
+  const b = brandOf(bid), w = workOf(bid, key);
+  if (!b || !w) return `<section class="card"><p class="empty">그 편을 못 찾았어요. <a href="#br">채널 목록</a></p></section>`;
+  const [k, t] = stateOf(w), C = (D.checks || []).filter(c => c.work === w.key);
+  let h = `<div><button type="button" class="back" data-brand="${esc(b.id)}">← ${esc(bname(b))}</button></div>
+    <section class="card"><div class="work"><div class="top"><div><h3>${esc(w.title)}</h3><span class="small muted">${esc(bname(b))} · ${esc(w.date)} · 마지막 변화 ${esc(at(w.at))} (${esc(ago(w.at))})</span></div><span class="pill ${k}">${esc(t)}</span></div></div>${strip(w)}<p class="small">${esc(w.next || "")}</p>${legend()}
+    ${b.team ? `<div class="btns"><a class="btn" href="${mkHash(b.team.id, w.key)}">마케팅 현황에서 이 편 →</a>${w.open ? `<a class="btn" href="${esc(w.open)}">옵시디언에서 열기 ↗</a>` : ""}</div>` : ""}</section>`;
+  if (C.length) h += `<section class="card"><h2>⚑ 이 편 점검 · ${C.length}</h2>${C.map(chkRow).join("")}</section>`;
+  if (!w.new) h += `<section class="card"><p class="small">관문 4개 틀을 쓰기 전에 시작한 편이에요. ${esc(who("auto"))} 칸은 파일로 채웠고, 검수·확인은 그때 팀 채팅에서 했어요.</p></section>`;
+  (D.gates || []).forEach(g => {
+    const S = (w.steps || []).filter(s => s.gate === g.n);
+    h += `<section class="card gate" id="g-${g.n}"><div class="work"><div class="top"><div><h3>${esc(g.mark + " " + g.name)}</h3><span class="small muted">${esc(g.what || "")}</span></div></div></div><div class="row3">${S.map(s => stepBox(b, w, s)).join("")}</div></section>`;
+  });
+  const m = w.matrix || [];
+  h += `<section class="card"><h2>${esc(who("post"))} 채널마다</h2><p class="small muted">${w.approval ? "올리기로 한 채널: " + esc(w.approval) : "아직 올릴 채널을 정하지 않았어요 (관문 ③ 확인 때 정해요)."}</p><div class="scroll"><table class="tbl"><thead><tr><th>채널</th><th>승인</th><th>게시 직전</th><th>게시</th><th>시각</th></tr></thead><tbody>${m.map(x => `<tr><td>${esc(x.ch)}</td><td>${x.approved ? "✓" : "—"}</td><td>${esc(x.prep || "—")}</td><td>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.result || "열기")} ↗</a>${x.n > 1 ? ` <small class="muted">(${x.n}개)</small>` : ""}` : esc(x.result || "—")}</td><td class="t">${esc(x.at || "—")}</td></tr>`).join("")}</tbody></table></div></section>`;
+  const v = w.verify;
+  h += `<section class="card"><h2>🤖 자동 점검 (파일·글자 수·금지어)</h2>${v ? `<p class="num">맞음 ${v.pass} · 안 맞음 ${v.fail} <span class="small muted">· ${esc(at(v.at))} 점검</span></p>${(v.fails || []).length ? `<ul class="list" style="font-size:13.5px;padding-left:18px">${v.fails.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}` : `<p class="small muted">아직 점검하지 않았어요.</p>`}${w.score ? `<dl class="kv"><dt>대본 점수</dt><dd>${esc(w.score.total)}점 · ${esc(w.score.verdict)}</dd></dl>` : ""}</section>`;
+  if (w.job) h += `<section class="card"><h2>↻ 이어서 진행 — ${esc(w.job.state)}</h2><p class="small muted">관문 ${esc(gateOf(w.job.gate).mark)} 확인 뒤 · ${esc(at(w.job.started))} 시작${w.job.ended ? " · " + esc(at(w.job.ended)) + " 끝" : ""}</p>${(w.job.tail || []).length ? `<details class="more" open><summary>기록 마지막 ${w.job.tail.length}줄</summary><pre>${w.job.tail.map(esc).join("\n")}</pre></details>` : ""}</section>`;
+  const F = (w.files || []).slice().reverse();
+  h += `<section class="card"><h2>🕑 파일 시간표 — 무엇이 언제 생기고 바뀌었나</h2><details class="more"${OPEN.has("f" + w.key) ? " open" : ""} data-k="f${esc(w.key)}"><summary>파일 ${F.length}개 (최신이 위)</summary><div class="in"><div class="scroll"><table class="tbl"><tbody>${F.map(f => `<tr><td class="t">${esc(at(f.at))}</td><td>${esc(f.name)}</td><td class="t">${esc(kb(f.size))}</td></tr>`).join("")}</tbody></table></div></div></details></section>`;
+  return h + foot();
+}
+
+const foot = () => `<p class="foot">이 앱은 보기만 해요 — 확인은 마케팅 현황, 게시는 팀 세션에서 해요.</p>`;
+
+/* ── 화면 고르기 — #chk · #br · #auto · #b/<채널> · #w/<채널>/<편>[/관문] ── */
+const route = () => { const h = (location.hash || "#chk").slice(1);
+  if (h.startsWith("w/")) { const [, b, k, n] = h.split("/"); return { v: "work", b: decodeURIComponent(b || ""), k: decodeURIComponent(k || ""), n: +n || 0 }; }
+  if (h.startsWith("b/")) return { v: "brand", b: decodeURIComponent(h.slice(2)) };
+  return { v: ["chk", "br", "auto"].includes(h) ? h : "chk" }; };
+function render(){
+  const r = route();
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.v === "work" || r.v === "brand" ? "br" : r.v)));
+  renderHead();
+  const main = document.getElementById("view");
+  if (!D) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "현황이 아직 없어요.<br>맥의 동기화가 시스템을 모아 올리면 여기에 보여요." : "현황을 불러오는 중이에요…"}</p></section>`; return; }
+  main.innerHTML = r.v === "work" ? renderWork(r.b, r.k) : r.v === "brand" ? renderBrand(r.b) : r.v === "br" ? renderBr() : r.v === "auto" ? renderAuto() : renderChk();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-go],[data-open],[data-brand],[data-lv],[data-fb]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.open) { const [bid, key] = d.open.split("|"); location.hash = wHash(bid, key).slice(1); return; }
+  if (d.brand) { location.hash = "b/" + encodeURIComponent(d.brand); return; }
+  if (d.lv) { FILT.lv = d.lv; render(); return; }
+  if ("fb" in d) { FILT.brand = d.fb; render(); return; }
+  if (d.go) { if (route().v === d.go) window.scrollTo(0, 0); else location.hash = d.go; }
+});
+document.addEventListener("toggle", e => { const d = e.target; if (!d.matches || !d.matches("details[data-k]")) return; d.open ? OPEN.add(d.dataset.k) : OPEN.delete(d.dataset.k); }, true);
+function jump(){ const r = route(); if (r.v !== "work" || !r.n) { window.scrollTo(0, 0); return; } const el = document.getElementById("g-" + r.n); if (el) el.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); }
+window.addEventListener("hashchange", () => { render(); jump(); });
+
+/* 다른 부분(Brainy 연결 cw-brainy.js)이 쓰는 창구 */
+window.CW_APP = { data: () => D, route, brands, brandOf, workOf, gateOf, waitMe };
+
+/* ── 시작 — 소식이 오면 바로 다시 그린다 (스크롤은 그대로) ── */
+async function init(){
+  render();
+  const cl = window.claude;
+  if (!cl || !cl.use) { loaded = true; render(); return; }
+  const db = await cl.use("db").catch(() => null);
+  if (!db) { loaded = true; render(); return; }
+  db.doc("cw.data/main").onSnapshot(s => {
+    loaded = true; const v = s.exists ? s.data() : null; if (v && Array.isArray(v.brands)) D = v;
+    const y = window.scrollY, first = !render.done; render();
+    if (first) { render.done = true; jump(); } else window.scrollTo(0, y);
+  }, () => { loaded = true; render(); });
+  db.doc("cw.data/alive").onSnapshot(s => { const v = s.exists ? s.data() : null; ALIVE = (v && v.at) || ""; STALE = v && v.stale ? v : null; fresh(); }, () => {});
+  setInterval(fresh, 15000);
+}
+init();
+</script>
