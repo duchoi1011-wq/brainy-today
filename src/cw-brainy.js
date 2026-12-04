@@ -45,7 +45,7 @@
       return L.join("\n");
     },
     tools: [
-      { name: "cw_open", description: "콘텐츠 관제 앱의 화면을 연다. view 는 now(지금 — 첫 채널의 내 차례) · br(채널 목록) · more(자세히 — 점검·예약 작업) · brand(채널 하나 — brand 필요: 기획 앱 브랜드 id) · work(편 — brand 와 work 필요: 작업 폴더 이름).",
+      { name: "cw_open", description: "콘텐츠 관제 앱의 화면을 연다. view 는 now(지금 — 첫 채널의 내 차례) · br(채널 목록) · more(점검 — 어긋난 곳·예약 작업) · brand(채널 하나 — brand 필요: 기획 앱 브랜드 id) · work(편 — brand 와 work 필요: 작업 폴더 이름).",
         inputSchema: { type: "object", properties: { view: { type: "string", enum: ["now", "br", "more", "brand", "work"] }, brand: { type: "string" }, work: { type: "string" } }, required: ["view"] },
         execute: function (i) { var c = C();
           if (i.view === "work") { if (!c || !c.workOf(i.brand, i.work)) throw new Error("그 편을 못 찾았어요"); location.hash = "w/" + encodeURIComponent(i.brand) + "/" + encodeURIComponent(i.work); return i.work; }

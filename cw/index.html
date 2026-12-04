@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "0002dbcae5"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=0002dbcae5"></script>
+<script>window.BRAINY_VERSION = "2cd717df32"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=2cd717df32"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,7 +79,7 @@ button{font:inherit}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 @media (pointer:coarse){.chip,.seg button{min-height:44px}}
 
-/* 틀은 마케팅 현황·전체 현황과 같다 — 고정 머리말 · 카드 · 아래 탭 막대(지금 · 채널 · 자세히).
+/* 틀은 마케팅 현황·전체 현황과 같다 — 고정 머리말 · 카드 · 아래 탭 막대(지금 · 채널 · 점검).
    누가 하나 색 4개(🤖 자동 · 🔍 검수 · ✋ 내 확인 · 📤 게시)와 점검 색 3개(바로 볼 것 · 살펴볼 것 · 알림)는 모든 화면이 같이 쓴다 — 여기 한 곳에서만 정한다 */
 :root{
   --bg:#F1F5F4; --surface:#FFFFFF; --surface-2:#F4F8F7; --ink:#14201E; --muted:#56645F; --line:#D5E0DC;
@@ -254,11 +254,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 지금 = 첫 채널(정본 home)의 내 차례 · 편마다 어디쯤 · 기다리는 대본 / 채널 = 채널마다 단계별 편 수 / 자세히 = 점검 · 예약 작업 · 이어서 진행 기록 -->
+<!-- 아래 탭: 지금 = 첫 채널(정본 home)의 내 차례 · 편마다 어디쯤 · 기다리는 대본 / 채널 = 채널마다 단계별 편 수 / 점검 = 점검 · 예약 작업 · 이어서 진행 기록 -->
 <nav id="tabbar" aria-label="화면">
   <a href="#now" data-v="now"><span aria-hidden="true">✋</span>지금</a>
   <a href="#br" data-v="br"><span aria-hidden="true">▤</span>채널</a>
-  <a href="#more" data-v="more"><span aria-hidden="true">⚑</span>자세히</a>
+  <a href="#more" data-v="more"><span aria-hidden="true">⚑</span>점검</a>
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
@@ -410,8 +410,8 @@ const homeId = () => (D && D.home && brandOf(D.home)) ? D.home : ((brands()[0] |
 const toDate = iso => { if (!iso) return null; const t = new Date(String(iso).replace(" ", "T")); return isNaN(t) || t.getFullYear() < 2020 ? null : t; };
 const ago = iso => { const t = toDate(iso); if (!t) return "—"; const s = Math.round((Date.now() - t) / 1000);
   if (s < 0) { const m = Math.round(-s / 60); return m < 60 ? m + "분 뒤" : m < 1440 ? Math.round(m / 60) + "시간 뒤" : Math.round(m / 1440) + "일 뒤"; }
-  return s < 60 ? s + "초 전" : s < 3600 ? Math.round(s / 60) + "분 전" : s < 86400 ? Math.round(s / 3600) + "시간 전" : Math.round(s / 86400) + "일 전"; };
-const days = iso => { const t = toDate(iso); return t ? Math.round((Date.now() - t) / 86400000) : 0; };   // ago() 와 같은 반올림 — 「6일 전」과 「5일째」가 같이 뜨지 않게
+  return s < 60 ? s + "초 전" : s < 3600 ? Math.round(s / 60) + "분 전" : s < 86400 ? Math.round(s / 3600) + "시간 전" : Math.floor(s / 86400) + "일 전"; };
+const days = iso => { const t = toDate(iso); return t ? Math.floor((Date.now() - t) / 86400000) : 0; };   // 내림 — ago() 「n일 전」과 맥 점검(cw_app.py h // 24)이 같은 숫자를 내게 (2026-12-04 검증: 17일째/16일째 어긋남)
 const at = iso => { const t = toDate(iso); if (!t) return iso && iso !== "—" ? String(iso) : "—"; const p = n => String(n).padStart(2, "0"); return `${p(t.getMonth() + 1)}/${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`; };
 const kb = n => n < 1024 ? n + "B" : n < 1048576 ? Math.round(n / 1024) + "KB" : (n / 1048576).toFixed(1) + "MB";
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -457,7 +457,7 @@ function cells(w){
     const i = C.findIndex(c => c.k !== "done");
     if (i >= 0 && (w.paused || isStale(w)) && ["", "part", "run"].includes(C[i].k)) {
       const word = w.paused ? CELL("paused") : CELL("stop");
-      C[i] = { k: w.paused ? "paused" : "stop", t: C[i].k === "part" ? C[i].t + " · " + word : word, name: C[i].name };
+      C[i] = { k: w.paused ? "paused" : "stop", t: word, name: C[i].name };
     }
   }
   return C;
@@ -498,9 +498,9 @@ function turns(b){
 }
 const allTurns = () => brands().flatMap(turns);
 const askBtn = (kind, b, w, s, cls) => { const a = (D.asks || {})[kind]; return a ? `<button type="button" class="btn${cls ? " " + cls : ""}" data-ask="${esc([kind, b.id, w ? w.key : "", s ? s.id : ""].join("|"))}">${esc(a.label || kind)} ↗</button>` : ""; };
-function turnCard(x, big, many){
+function turnCard(x, big, many, here){
   const { b, w } = x, rv = x.n ? ((w.gates || []).find(r => r.n === x.n) || {}).review : null;
-  const more = `<a class="btn" href="${wHash(b.id, w.key, x.n)}">자세히</a>`;
+  const more = here ? "" : `<a class="btn" href="${wHash(b.id, w.key, x.n)}">편 열기 →</a>`;   // 편 화면 안에서는 자기 자신으로 가는 링크라 뺀다
   let title = "", sub = "", body = "", btns = "";
   if (x.k === "confirm") {
     const g = gateOf(x.n), pend = reqOpen(b.team && b.team.id, w.key, x.n, "confirm"), lr = lastReq(b.team && b.team.id, w.key, x.n);
@@ -523,7 +523,7 @@ function turnCard(x, big, many){
     title = "모든 단계를 확인했어요 — 게시할 차례"; sub = w.approval ? "올리기로 한 채널: " + w.approval : "";
     btns = askBtn("post", b, w, null, "primary") + more;
   } else {
-    title = `${days(w.at)}일째 「${whereOf(w)}」에서 멈춤`; sub = w.new ? (w.next || "") : "관문 틀 전에 시작한 편이라 팀에게 맡겨서 이어 가요";
+    title = `${days(w.at)}일째 「${whereOf(w)}」에서 멈춤`; sub = w.new ? (w.next || "") : "예전 방식으로 시작한 편이라 팀에게 맡겨서 이어 가요";
     btns = askBtn("resume", b, w, null, "primary") + askBtn("pause", b, w) + more;
   }
   return `<section class="card turn${big ? " big" : ""}"><p class="tk">✋ ${big ? "지금 내 차례" + (many > 1 ? ` · ${many}개 중 먼저` : "") : "그다음"}</p>
@@ -595,7 +595,7 @@ function renderHead(){
   if (!D) return;
   const n = turns(brandOf(homeId()) || {}).length, bad = (D.checks || []).filter(c => c.lv === "bad").length;
   document.querySelector('#tabbar a[data-v="now"]').innerHTML = `<span aria-hidden="true">✋</span>지금${n ? `<em aria-label="내 차례 ${n}개">${n}</em>` : ""}`;
-  document.querySelector('#tabbar a[data-v="more"]').innerHTML = `<span aria-hidden="true">⚑</span>자세히${bad ? `<em aria-label="바로 볼 점검 ${bad}개">${bad}</em>` : ""}`;
+  document.querySelector('#tabbar a[data-v="more"]').innerHTML = `<span aria-hidden="true">⚑</span>점검${bad ? `<em aria-label="바로 볼 점검 ${bad}개">${bad}</em>` : ""}`;
   fresh();
 }
 
@@ -665,7 +665,7 @@ function renderBr(){
     ${brands().map(brandCard).join("") || `<section class="card"><p class="empty">채널을 못 찾았어요.</p></section>`}` + foot();
 }
 
-/* ── 자세히 — 점검 · 자동(예약 작업 · 이어서 진행 · 기획 앱 자동 진행 · 동기화) ── */
+/* ── 점검 탭 — 점검 · 자동(예약 작업 · 이어서 진행 · 기획 앱 자동 진행 · 동기화) ── */
 const LV = { bad: "바로", warn: "살펴봄", info: "알림" };
 function chkRow(c, here){
   const b = brandOf(c.brand), w = c.work && workOf(c.brand, c.work);
@@ -726,7 +726,7 @@ function renderWork(bid, key, n){
     <section class="card"><div class="work"><div class="top"><div><h3>${esc(w.title)}</h3><span class="small muted">${esc(bname(b))} · ${esc(w.date)} · 마지막 변화 ${esc(ago(w.at))}</span></div><span class="pill ${k}"${k === "me" ? ' style="color:var(--w-me);border-color:var(--w-me)"' : ""}>${esc(t)}</span></div></div>
     <div style="margin-top:10px">${stageTable(b, [w], true)}</div><p class="small" style="margin-top:8px">${esc(line)}</p>
     ${w.open ? `<div class="btns"><a class="btn" href="${esc(w.open)}">옵시디언에서 열기 ↗</a></div>` : ""}</section>`;
-  h += T.map((x, i) => turnCard(x, i === 0, T.length)).join("");
+  h += T.map((x, i) => turnCard(x, i === 0, T.length, true)).join("");
   if (w.paused && b.team) h += `<section class="card"><div class="btns" style="margin-top:0">${askBtn("resume", b, w, null, "primary")}</div></section>`;
   const m = w.matrix || [];
   h += `<section class="card"><h2>${esc(who("post"))} 채널마다</h2><p class="small muted">${w.approval ? "올리기로 한 채널: " + esc(w.approval) : `아직 올릴 채널을 정하지 않았어요 (「${esc(stageName(3))}」 확인 때 정해요).`}</p><div class="scroll"><table class="tbl"><thead><tr><th>채널</th><th>승인</th><th>게시 직전</th><th>게시</th><th>시각</th></tr></thead><tbody>${m.map(x => `<tr><td>${esc(x.ch)}</td><td>${x.approved ? "✓" : "—"}</td><td>${esc(x.prep || "—")}</td><td>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.result || "열기")} ↗</a>${x.n > 1 ? ` <small class="muted">(${x.n}개)</small>` : ""}` : esc(x.result || "—")}</td><td class="t">${esc(x.at || "—")}</td></tr>`).join("")}</tbody></table></div></section>`;
@@ -856,7 +856,7 @@ init();
       return L.join("\n");
     },
     tools: [
-      { name: "cw_open", description: "콘텐츠 관제 앱의 화면을 연다. view 는 now(지금 — 첫 채널의 내 차례) · br(채널 목록) · more(자세히 — 점검·예약 작업) · brand(채널 하나 — brand 필요: 기획 앱 브랜드 id) · work(편 — brand 와 work 필요: 작업 폴더 이름).",
+      { name: "cw_open", description: "콘텐츠 관제 앱의 화면을 연다. view 는 now(지금 — 첫 채널의 내 차례) · br(채널 목록) · more(점검 — 어긋난 곳·예약 작업) · brand(채널 하나 — brand 필요: 기획 앱 브랜드 id) · work(편 — brand 와 work 필요: 작업 폴더 이름).",
         inputSchema: { type: "object", properties: { view: { type: "string", enum: ["now", "br", "more", "brand", "work"] }, brand: { type: "string" }, work: { type: "string" } }, required: ["view"] },
         execute: function (i) { var c = C();
           if (i.view === "work") { if (!c || !c.workOf(i.brand, i.work)) throw new Error("그 편을 못 찾았어요"); location.hash = "w/" + encodeURIComponent(i.brand) + "/" + encodeURIComponent(i.work); return i.work; }
