@@ -123,7 +123,7 @@ header>.brand{{padding-right:min(46vw,190px)}}
 APPS = [
     {"key": "hub", "name": "전체 현황", "icon": "hb-icon-192.png", "sub": "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", "path": "hub/"},
     {"key": "mk", "name": "마케팅 현황", "icon": "mk-icon-192.png", "sub": "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", "path": "mk/"},
-    {"key": "cw", "name": "콘텐츠 관제", "icon": "cw-icon-192.png", "sub": "채널마다 콘텐츠의 자동·검수·확인·게시를 한 칸씩 정밀하게", "path": "cw/"},
+    {"key": "cw", "name": "콘텐츠 관제", "icon": "cw-icon-192.png", "sub": "지금 내 차례 하나 · 편마다 어디쯤인지", "path": "cw/"},
     {"key": "vocab", "name": "체화 단어장", "icon": "vo-icon-192.png", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "path": "vocab/"},
     {"key": "palace", "name": "기억의 궁전", "icon": "pl-icon-192.png", "sub": "장소에 문장을 놓고, 단어는 매개로", "path": "palace/"},
     {"key": "shortcuts", "name": "맥 단축키", "icon": "sc-icon-192.png", "sub": "볼트 위키와 같이 늘 최신인 단축키", "path": "shortcuts/"},
@@ -297,13 +297,13 @@ emit("mk", "마케팅 현황", "마케팅 현황", ("#F3F2F7", "#111016"),
 # ═════════════════════════ 콘텐츠 관제 ═════════════════════════
 # 채널마다 콘텐츠가 기획 → 관문 ①~④ → 게시까지 단계별 🤖 자동 · 🔍 검수 · ✋ 내 확인을 정밀하게 보고 점검한다 (2026-12-04 동욱 「정밀하게 체크하고 파악할 앱」 ·
 # 「시스템과 항상 동기화되서 최신화」). 데이터 cw.data/main 은 맥 동기화(볼트 .claude/scripts/cw_app.py)가 10초마다 시스템을 보고 바뀌면 바로 올린다.
-# 앱은 아무것도 쓰지 않는다 — 확인은 마케팅 현황으로 넘긴다. 아이콘은 cw/ 에 그대로 둔다.
+# 앱이 쓰는 건 관문 확인·이어서 진행 요청 mk.req 하나(마케팅 현황과 같은 길, 2026-12-04 「1~5 전부 해」). 아이콘은 cw/ 에 그대로 둔다.
 load("cw.html")
 include()
 emit("cw", "콘텐츠 관제", "콘텐츠 관제", ("#F1F5F4", "#0E1513"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--c-bad);--g-ok:var(--w-post)",
      '<link rel="apple-touch-icon" href="cw-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="cw-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="cw-icon-64.png">',
-     app_js("cw", 'colls: ["cw.data", "bchat"]'),
+     app_js("cw", 'colls: ["cw.data", "mk.req", "bchat"]'),
      '{"id":"/brainy-today/cw/","name":"콘텐츠 관제","short_name":"콘텐츠 관제","start_url":"./","scope":"./","display":"standalone","background_color":"#F1F5F4","theme_color":"#F1F5F4","icons":[{"src":"cw-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"cw-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", CW_BRAINY + BRAINY_CHAT)
 
