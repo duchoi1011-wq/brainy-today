@@ -88,6 +88,27 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 /* 지금 내 차례 — 첫 카드만 크게 (2026-12-04 안 1) */
 .turn{border:1px solid var(--w-me)}
 .turn.big{border-width:2px}
+/* 볼 것 · 필름 · 크게 보기 — 맥(cw_media.py)이 편 폴더를 보고 줄여 올린 그림·글 첫 줄. Claude 는 읽지 않는다(토큰 0) · 2026-12-04 「1·2 만들어」 */
+.look{margin-top:10px}
+.look .q{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13.5px;line-height:1.5;cursor:pointer}
+.look .q b{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.strip .th{flex:none;width:112px;border:0;padding:0;background:none;text-align:left;cursor:pointer;scroll-snap-align:start;color:inherit;font:inherit}
+.strip .pic{position:relative;width:112px;height:112px;border-radius:8px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line)}
+.strip .pic img{display:block;width:100%;height:100%;object-fit:cover}
+.strip .pic .tx{padding:8px;font-size:11.5px;line-height:1.4;overflow:hidden;height:100%}
+.strip .pic .bd{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;border-radius:6px;padding:1px 6px}
+.strip .th small{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.fchips button{font:inherit;font-size:13px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.fchips button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+#lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#lb[hidden]{display:none}
+#lb .in img{display:block;max-width:min(100%,720px);max-height:70vh;border-radius:8px;background:#fff;margin:0 auto}
+#lb .in .md{background:var(--surface);color:var(--ink);max-width:560px;max-height:70vh;overflow:auto;border-radius:10px;padding:16px;font-size:15px;line-height:1.6}
+#lb .cap{color:#fff;margin-top:10px;font-size:14px;text-align:center;max-width:560px}
+#lb .nav{display:flex;gap:10px;margin-top:12px}
+#lb .nav button{font:inherit;min-height:44px;min-width:64px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
 .turn .tk{font-size:12.5px;font-weight:700;color:var(--w-me);margin-bottom:4px}
 .turn.big h3{font-size:19px}
 .turn ul{margin:8px 0 0;padding-left:18px;font-size:13.5px}
@@ -203,10 +224,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
    이 앱이 쓰는 건 mk.req(관문 확인 · 이어서 진행) 하나 — 맥(mk_app.py)이 검수 pass·앞 관문을 다시 보고 0-컨펌.md 에 적는다.
    옛 틀 편·멈춘 편·고칠 곳·대본 후보는 정본 asks 의 말을 대화창에 채워 두기만 한다(보내기는 동욱이). 게시는 앱에서 하지 않는다. */
 let D = null, loaded = false, ALIVE = "", STALE = null;   // STALE = 맥이 파일을 못 읽어 지난 현황을 두는 중 {stale: 시작 시각, why}
+let MEDIA = {}, LBS = {}, LB = null;   // MEDIA = cw.data/media works(「팀/편」 → 미리보기 목록) · LBS = 크게 보기 목록 · LB = 지금 크게 보는 [목록 키, 번호]
 let REQ = {}, reqDb = null, ASK_TO = "";                    // REQ = mk.req 요청들 · ASK_TO = 마지막으로 채운 말의 받는 곳(brainy 면 볼트로)
 const FILT = { lv: "all", brand: "" };
 const OPEN = new Set();
-const SEL = { ch: {}, tk: {}, note: {} };                   // 확인 칸 — 고른 채널 · 틱톡 설정 · 쓰던 메모 (편마다, 이 화면에서만 — 다시 그려도 남게)
+const SEL = { ch: {}, tk: {}, note: {}, film: {} };   // film = 편 필름에서 고른 단계(0 = 전체)                   // 확인 칸 — 고른 채널 · 틱톡 설정 · 쓰던 메모 (편마다, 이 화면에서만 — 다시 그려도 남게)
 const who = k => (D && D.who && D.who[k]) || k;
 const gateOf = n => ((D && D.gates) || []).find(g => g.n === n) || { n, name: "", mark: "" };
 const brands = () => (D && D.brands) || [];
@@ -307,6 +329,53 @@ function turns(b){
 }
 const allTurns = () => brands().flatMap(turns);
 const askBtn = (kind, b, w, s, cls) => { const a = (D.asks || {})[kind]; return a ? `<button type="button" class="btn${cls ? " " + cls : ""}" data-ask="${esc([kind, b.id, w ? w.key : "", s ? s.id : ""].join("|"))}">${esc(a.label || kind)} ↗</button>` : ""; };
+/* ── 볼 것 · 필름 (맥 cw_media.py → cw.data/media) ── */
+const KW = { img: "그림", vid: "영상 첫 장면", pdf: "PDF 첫 쪽", html: "미리보기 첫 화면", md: "글 첫 줄" };
+const shortName = p => { const a = String(p || "").split("/"), n = a.pop().replace(/\.[^.]+$/, ""); return n.length <= 4 && a.length ? a.pop() + "/" + n : n; };   // 「s05」처럼 짧으면 폴더 이름을 앞에
+const mediaOf = (b, w) => (b && b.team && w && MEDIA[b.team.id + "/" + w.key]) || [];
+function thumb(i, lk, n){
+  const pic = i.k === "md" ? `<div class="tx">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(shortName(i.p))}" loading="lazy" decoding="async">${i.k !== "img" ? `<span class="bd">${i.k === "vid" ? "▶ " : ""}${esc(KW[i.k])}</span>` : ""}`;
+  return `<button type="button" class="th" data-lb="${esc(lk)}|${n}" aria-label="${esc(shortName(i.p))} 크게 보기"><div class="pic">${pic}</div><small>${esc(shortName(i.p))}</small><small>${esc(at(i.at))}</small></button>`;
+}
+function lookBox(b, w, x){   // 내 차례 카드 — 그 단계에서 만든 것. 확인·고칠 곳 = 그 관문, 이어서 진행 = 다음 관문, 게시 = ③·④, 멈춤 = 만든 것이 있는 마지막 관문
+  const all = mediaOf(b, w).filter(i => !/검토/.test(i.p));
+  if (!all.length) return "";
+  let g = x.k === "confirm" || x.k === "fix" ? x.n : x.k === "rerun" ? x.n + 1 : x.k === "post" ? 3 : Math.max(...all.map(i => i.g));
+  const L = all.filter(i => x.k === "post" ? i.g >= 3 : i.g === g).slice().reverse();
+  if (!L.length) return "";
+  const lk = "look|" + w.key; LBS[lk] = L;
+  const qs = L.map((i, n) => [i, n]).filter(([i]) => i.k === "md" && i.t).slice(0, 2), ps = L.map((i, n) => [i, n]).filter(([i]) => i.k !== "md");
+  return `<div class="look"><p class="small"><b>볼 것 — 「${esc(stageName(g))}」에서 만든 것</b> <span class="muted">· ${L.length}개 · 누르면 크게</span></p>
+    ${qs.map(([i, n]) => `<button type="button" class="q" data-lb="${esc(lk)}|${n}"><b>${esc(shortName(i.p))} · ${esc(at(i.at))}</b>${esc(i.t)}</button>`).join("")}
+    ${ps.length ? `<div class="strip" data-sx="${esc(lk)}">${ps.slice(0, 8).map(([i, n]) => thumb(i, lk, n)).join("")}</div>` : ""}
+    ${ps.length > 8 ? `<p class="small"><a href="${wHash(b.id, w.key)}">+${ps.length - 8}개 더 — 편 화면 필름에서 →</a></p>` : ""}</div>`;
+}
+function filmBox(b, w){   // 편 화면 — 이 편 폴더에서 만들어진 것 전부, 최근부터
+  const all = mediaOf(b, w);
+  if (!all.length) return `<section class="card" id="film"><h2>🎞 만들어진 것</h2><p class="small muted">${b.team ? "아직 이 편 폴더에 그림·글이 없어요. 팀이 만들면 몇 초 안에 여기 떠요." : "마케팅 팀 폴더가 없는 채널이에요."}</p></section>`;
+  const f = SEL.film[w.key] || 0, gs = [...new Set(all.map(i => i.g))].filter(Boolean).sort();
+  const L = (f ? all.filter(i => i.g === f) : all).slice().reverse(), lk = "film|" + w.key;
+  LBS[lk] = L;
+  return `<section class="card" id="film"><h2>🎞 만들어진 것 · ${all.length}</h2><p class="small muted">최근부터 · 누르면 크게 봐요 · 팀이 파일을 저장하면 몇 초 안에 여기 떠요</p>
+    <div class="fchips" role="group" aria-label="단계 고르기"><button type="button" data-film="${esc(w.key)}|0" aria-pressed="${!f}">전체 ${all.length}</button>${gs.map(g => `<button type="button" data-film="${esc(w.key)}|${g}" aria-pressed="${f === g}">${esc(stageName(g))} ${all.filter(i => i.g === g).length}</button>`).join("")}</div>
+    <div class="strip" data-sx="${esc(lk)}">${L.map((i, n) => thumb(i, lk, n)).join("")}</div></section>`;
+}
+function lbShow(lk, n){
+  const L = LBS[lk]; if (!L || !L.length) return;
+  n = (n + L.length) % L.length; LB = [lk, n];
+  const i = L[n], box = document.getElementById("lb");
+  box.querySelector(".in").innerHTML = i.k === "md" ? `<div class="md">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(shortName(i.p))}">`;
+  box.querySelector(".cap").textContent = `${shortName(i.p)} · ${KW[i.k] || ""} · ${stageName(i.g) || "기타"} · ${at(i.at)} · ${n + 1}/${L.length}`;
+  if (box.hidden) { box.hidden = false; lbShow.from = document.activeElement; box.querySelector("[data-lbx]").focus(); }
+}
+function lbClose(){ const box = document.getElementById("lb"); if (!box || box.hidden) return; box.hidden = true; LB = null; if (lbShow.from && lbShow.from.focus) lbShow.from.focus(); }
+document.body.insertAdjacentHTML("beforeend", `<div id="lb" hidden role="dialog" aria-modal="true" aria-label="크게 보기"><div class="in"></div><p class="cap"></p><div class="nav"><button type="button" data-lbn="-1" aria-label="앞 것">← 앞</button><button type="button" data-lbx>닫기</button><button type="button" data-lbn="1" aria-label="다음 것">다음 →</button></div></div>`);
+document.getElementById("lb").addEventListener("click", e => {
+  if (e.target.closest("[data-lbx]") || e.target.id === "lb") return lbClose();
+  const b = e.target.closest("[data-lbn]"); if (b && LB) lbShow(LB[0], LB[1] + +b.dataset.lbn);
+});
+document.addEventListener("keydown", e => { if (!LB) return; if (e.key === "Escape") lbClose(); else if (e.key === "ArrowRight") lbShow(LB[0], LB[1] + 1); else if (e.key === "ArrowLeft") lbShow(LB[0], LB[1] - 1); });
+
 function turnCard(x, big, many, here){
   const { b, w } = x, rv = x.n ? ((w.gates || []).find(r => r.n === x.n) || {}).review : null;
   const more = here ? "" : `<a class="btn" href="${wHash(b.id, w.key, x.n)}">편 열기 →</a>`;   // 편 화면 안에서는 자기 자신으로 가는 링크라 뺀다
@@ -336,7 +405,7 @@ function turnCard(x, big, many, here){
     btns = askBtn("resume", b, w, null, "primary") + askBtn("pause", b, w) + more;
   }
   return `<section class="card turn${big ? " big" : ""}"><p class="tk">✋ ${big ? "지금 내 차례" + (many > 1 ? ` · ${many}개 중 먼저` : "") : "그다음"}</p>
-    <h3>「${esc(w.title)}」</h3><p style="margin-top:4px"><b>${esc(title)}</b></p>${sub ? `<p class="small muted">${esc(sub)}</p>` : ""}${body}<div class="btns">${btns}</div></section>`;
+    <h3>「${esc(w.title)}」</h3><p style="margin-top:4px"><b>${esc(title)}</b></p>${sub ? `<p class="small muted">${esc(sub)}</p>` : ""}${lookBox(b, w, x)}${body}<div class="btns">${btns}</div></section>`;
 }
 function form3(key){
   const c = SEL.ch[key] = SEL.ch[key] || {}, t = SEL.tk[key] = SEL.tk[key] || {}, tk = D.tiktok || {}, TK = tk.channel || "";
@@ -559,12 +628,13 @@ function renderWork(bid, key, n){
   const b = brandOf(bid), w = workOf(bid, key);
   if (!b || !w) return `<section class="card"><p class="empty">그 편을 못 찾았어요. <a href="#now">지금</a></p></section>`;
   const [k, t] = statusOf(w, b), C = (D.checks || []).filter(c => c.work === w.key), T = turns(b).filter(x => x.w === w);
-  const line = w.finished ? `${postName()}까지 끝났어요.` : w.paused ? "보류한 편이에요. 다시 하려면 팀에게 이어서 맡겨요." : w.new ? (w.next || "") : `「${whereOf(w)}」까지 와 있어요. 관문 틀 전에 시작한 편이라 확인은 팀에게 말해서 해요.`;
+  const line = w.finished ? `${postName()}까지 끝났어요.` : w.paused ? "보류한 편이에요. 다시 하려면 팀에게 이어서 맡겨요." : w.new ? (w.next || "") : `「${whereOf(w)}」까지 와 있어요. 예전 방식으로 시작한 편이라 확인은 팀에게 말해서 해요.`;
   let h = `<div><button type="button" class="back" ${b.id === homeId() ? 'data-go="now"' : `data-brand="${esc(b.id)}"`}>← ${b.id === homeId() ? "지금" : esc(bname(b))}</button></div>
     <section class="card"><div class="work"><div class="top"><div><h3>${esc(w.title)}</h3><span class="small muted">${esc(bname(b))} · ${esc(w.date)} · 마지막 변화 ${esc(ago(w.at))}</span></div><span class="pill ${k}"${k === "me" ? ' style="color:var(--w-me);border-color:var(--w-me)"' : ""}>${esc(t)}</span></div></div>
     <div style="margin-top:10px">${stageTable(b, [w], true)}</div><p class="small" style="margin-top:8px">${esc(line)}</p>
     ${w.open ? `<div class="btns"><a class="btn" href="${esc(w.open)}">옵시디언에서 열기 ↗</a></div>` : ""}</section>`;
   h += T.map((x, i) => turnCard(x, i === 0, T.length, true)).join("");
+  h += filmBox(b, w);
   if (w.paused && b.team) h += `<section class="card"><div class="btns" style="margin-top:0">${askBtn("resume", b, w, null, "primary")}</div></section>`;
   const m = w.matrix || [], live = m.some(x => x.approved || x.prep || x.url || x.result);   // 다 빈 줄이면 표를 그리지 않는다 — 「—」 7줄은 자리만 차지 (2026-12-04 검증)
   h += `<section class="card"><h2>${esc(who("post"))} 채널마다</h2><p class="small muted">${w.approval ? "올리기로 한 채널: " + esc(w.approval) : `아직 올릴 채널을 정하지 않았어요 (「${esc(stageName(3))}」 확인 때 정해요).`}</p>${!live ? "</section>" : `<div class="scroll"><table class="tbl"><thead><tr><th>채널</th><th>승인</th><th>게시 직전</th><th>게시</th><th>시각</th></tr></thead><tbody>${m.map(x => `<tr><td>${esc(x.ch)}</td><td>${x.approved ? "✓" : "—"}</td><td>${esc(x.prep || "—")}</td><td>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.result || "열기")} ↗</a>${x.n > 1 ? ` <small class="muted">(${x.n}개)</small>` : ""}` : esc(x.result || "—")}</td><td class="t">${esc(x.at || "—")}</td></tr>`).join("")}</tbody></table></div></section>`}`;
@@ -604,13 +674,16 @@ function render(){
 }
 /* 쓰는 중(메모 칸·고르기)이면 다시 그리지 않는다 — 소식이 와도 쓰던 글·포커스를 잃지 않게. 다 쓰고 나가면 그때 그린다 */
 const typing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches("#view input[type=text], #view select")); };
-function safeRender(){ if (typing()) { safeRender.later = true; return; } const y = window.scrollY; render(); window.scrollTo(0, y); }
+function safeRender(){ if (typing()) { safeRender.later = true; return; } const y = window.scrollY, sx = [...document.querySelectorAll("[data-sx]")].map(e => [e.dataset.sx, e.scrollLeft]); render(); window.scrollTo(0, y);
+  sx.forEach(([k, x]) => { const e = document.querySelector(`[data-sx="${CSS.escape(k)}"]`); if (e) e.scrollLeft = x; }); }   // 다시 그려도 필름 옆 스크롤 자리를 둔다
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.later && !typing()) { safeRender.later = false; safeRender(); } }, 0));
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-go],[data-open],[data-brand],[data-lv],[data-fb],[data-cf],[data-rr],[data-ask],[data-ch]");
+  const t = e.target.closest("[data-go],[data-open],[data-brand],[data-lv],[data-fb],[data-cf],[data-rr],[data-ask],[data-ch],[data-lb],[data-film]");
   if (!t) return;
   const d = t.dataset;
+  if (d.lb) { const k = d.lb.lastIndexOf("|"); return lbShow(d.lb.slice(0, k), +d.lb.slice(k + 1)); }
+  if (d.film) { const k = d.film.lastIndexOf("|"); SEL.film[d.film.slice(0, k)] = +d.film.slice(k + 1); safeRender(); return; }
   if (d.open) { const [bid, key] = d.open.split("|"); location.hash = wHash(bid, key).slice(1); return; }
   if (d.brand) { location.hash = "b/" + encodeURIComponent(d.brand); return; }
   if (d.lv) { FILT.lv = d.lv; safeRender(); return; }
@@ -642,6 +715,7 @@ async function init(){
     const first = !render.done;
     if (first) { render(); render.done = true; jump(); } else safeRender();
   }, () => { loaded = true; render(); });
+  db.doc("cw.data/media").onSnapshot(s => { MEDIA = (s.exists && (s.data() || {}).works) || {}; if (render.done) safeRender(); }, () => {});
   db.doc("cw.data/alive").onSnapshot(s => { const v = s.exists ? s.data() : null; ALIVE = (v && v.at) || ""; STALE = v && v.stale ? v : null; fresh(); }, () => {});
   reqListen(db);
   setInterval(fresh, 15000);
