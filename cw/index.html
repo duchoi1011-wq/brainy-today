@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "5abd25cea8"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "채널마다 콘텐츠의 자동·검수·확인·게시를 한 칸씩 정밀하게", colls: ["cw.data", "bchat"]};</script>
-<script src="../shim.js?v=5abd25cea8"></script>
+<script>window.BRAINY_VERSION = "4bf1b15fce"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "채널마다 콘텐츠의 자동·검수·확인·게시를 한 칸씩 정밀하게", colls: ["cw.data", "bchat"]};</script>
+<script src="../shim.js?v=4bf1b15fce"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -157,7 +157,7 @@ a{color:var(--accent)}
 /* 편 줄 — 12칸(관문 4 × 자동·검수·확인) + 게시 */
 .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:6px;margin:10px 0 4px;align-items:end}
 .strip .g{display:flex;flex-direction:column;gap:3px;min-width:0}
-.strip .g small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .g small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .strip .g div{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
 .strip i{display:block;height:9px;border-radius:3px;background:var(--s-todo)}
 .strip i.auto.done{background:var(--w-auto)}.strip i.review.done{background:var(--w-review)}.strip i.me.done{background:var(--w-me)}
@@ -165,7 +165,7 @@ a{color:var(--accent)}
 .strip i.wait{background:repeating-linear-gradient(90deg,var(--w-me) 0 4px,transparent 4px 7px)}
 .strip i.fix{background:var(--c-bad)}
 .strip .p{display:flex;flex-direction:column;gap:3px}
-.strip .p small{font-size:11px;color:var(--muted)}
+.strip .p small{font-size:12px;color:var(--muted)}
 .strip .p div{display:flex;gap:2px}
 .strip .p i{width:9px}
 .strip .p i.on{background:var(--w-post)}.strip .p i.ap{background:transparent;border:1.5px solid var(--w-post);box-sizing:border-box}
@@ -182,7 +182,7 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 .lane{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:10px}
 .lane div{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px 6px;text-align:center;min-width:0}
 .lane b{display:block;font-size:17px;font-variant-numeric:tabular-nums;line-height:1.3}
-.lane span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lane .hot{border-color:var(--w-me)}.lane .hot b{color:var(--w-me)}
 .pill.bad{color:var(--c-bad);border-color:var(--c-bad)}.pill.ok{color:var(--w-post);border-color:var(--w-post)}.pill.run{color:var(--w-auto);border-color:var(--w-auto)}.pill.warn{color:var(--c-warn);border-color:var(--c-warn)}
 /* 표 */
@@ -463,10 +463,10 @@ const legend = () => `<div class="legend"><span><i style="background:var(--w-aut
 
 /* ── 점검 ── */
 const LV = { bad: "바로", warn: "살펴봄", info: "알림" };
-function chkRow(c){
+function chkRow(c, here){
   const b = brandOf(c.brand), w = c.work && workOf(c.brand, c.work);
-  const go = w ? `<a class="btn" href="${wHash(c.brand, c.work, c.gate)}">편 열기 →</a>` + (c.gate && b && b.team && (w.steps || []).some(s => s.gate === c.gate && s.who === "me" && s.state === "wait") ? ` <a class="btn primary" href="${mkHash(b.team.id, c.work, c.gate)}">마케팅 현황에서 확인 →</a>` : "")
-    : c.task ? `<a class="btn" href="#auto">자동 기록 →</a>` : c.script ? `<a class="btn" href="#b/${encodeURIComponent(c.brand)}">채널 열기 →</a>` : "";
+  const go = w ? (here ? "" : `<a class="btn" href="${wHash(c.brand, c.work, c.gate)}">편 열기 →</a>`) + (c.gate && b && b.team && (w.steps || []).some(s => s.gate === c.gate && s.who === "me" && s.state === "wait") ? ` <a class="btn primary" href="${mkHash(b.team.id, c.work, c.gate)}">마케팅 현황에서 확인 →</a>` : "")
+    : c.task ? `<a class="btn" href="#auto">자동 기록 →</a>` : c.brand && b ? `<a class="btn" href="#b/${encodeURIComponent(c.brand)}">채널 열기 →</a>` : "";
   return `<div class="chk"><span class="lv ${c.lv}">${LV[c.lv] || c.lv}</span><div class="ct"><b>${esc(c.what)}</b><span>${esc(bname(b) || "공통")}${c.title ? " · " + esc(c.title) : ""}${c.gate ? " · 관문 " + esc(gateOf(c.gate).mark) : ""}</span><p class="how">→ ${esc(c.how)}</p>${go ? `<div class="btns">${go}</div>` : ""}</div></div>`;
 }
 function renderChk(){
@@ -477,8 +477,8 @@ function renderChk(){
     <div class="chips" style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="chip" data-fb="" aria-pressed="${!FILT.brand}" style="min-height:44px">채널 전부</button>${brands().map(b => `<button type="button" class="chip" data-fb="${esc(b.id)}" aria-pressed="${FILT.brand === b.id}" style="min-height:44px">${esc(bname(b))}</button>`).join("")}</div>`;
   const me = waitMe().filter(x => !FILT.brand || x.b.id === FILT.brand);
   if (me.length) h += `<section class="card"><h2>✋ 내 확인 기다림 · ${me.length}</h2>${me.map(({ b, w, s }) => `<div class="chk"><span class="lv" style="color:var(--w-me)">확인</span><div class="ct"><b>${esc(gateOf(s.gate).mark + " " + gateOf(s.gate).name)} — ${esc(w.title)}</b><span>${esc(bname(b))} · 검수 통과 ${esc(ago(((w.steps || []).find(x => x.gate === s.gate && x.who === "review") || {}).at))}</span><div class="btns"><a class="btn" href="${wHash(b.id, w.key, s.gate)}">자세히 →</a>${b.team ? `<a class="btn primary" href="${mkHash(b.team.id, w.key, s.gate)}">마케팅 현황에서 확인 →</a>` : ""}</div></div></div>`).join("")}</section>`;
-  h += `<section class="card"><h2>점검 · ${list.length}</h2>${list.length ? list.map(chkRow).join("") : `<p class="empty">${C.length ? "고른 조건에 맞는 점검이 없어요." : "어긋난 곳이 없어요. 맥이 시스템을 볼 때마다 다시 점검해요."}</p>`}</section>`;
-  h += `<p class="small muted" style="padding:0 4px">점검 기준(며칠째 그대로 · 확인 기다린 시간 · 예약 놓침 여유)은 볼트 「콘텐츠 관제.json」 check 숫자로 바꿔요.</p>`;
+  h += `<section class="card"><h2>점검 · ${list.length}</h2>${list.length ? list.map(c => chkRow(c)).join("") : `<p class="empty">${C.length ? "고른 조건에 맞는 점검이 없어요." : "어긋난 곳이 없어요. 맥이 시스템을 볼 때마다 다시 점검해요."}</p>`}</section>`;
+  h += `<p class="small muted" style="padding:0 4px">점검 기준(며칠째 그대로 · 확인 기다린 시간 · 예약 놓침 여유)은 Brainy에게 「점검 기준 바꿔 줘」라고 하면 바꿔요.</p>`;
   return h + foot();
 }
 
@@ -492,8 +492,8 @@ function lane(b){
   return `<div class="lane" role="img" aria-label="${esc(cells.map(c => c[0] + " " + c[1]).join(", "))}">${cells.map(([l, n, hot]) => `<div class="${hot ? "hot" : ""}"><b>${n}</b><span>${esc(l)}</span></div>`).join("")}</div>`;
 }
 function brandCard(b){
-  const nC = (D.checks || []).filter(c => c.brand === b.id && c.lv !== "info").length;
-  return `<section class="card"><button type="button" class="open" data-brand="${esc(b.id)}"><div class="work"><div class="top"><div><b>${esc(bname(b))}</b><span class="small muted">${b.team ? esc(b.team.name + " 팀 · " + (b.team.state || "")) : "마케팅 팀 폴더 없음 — 기획 앱까지만"} · 편 ${(b.works || []).length}</span></div>${nC ? `<span class="pill warn">점검 ${nC}</span>` : `<span class="pill ok">이상 없음</span>`}</div></div>${lane(b)}</button></section>`;
+  const mine = (D.checks || []).filter(c => c.brand === b.id), nC = mine.filter(c => c.lv !== "info").length, nI = mine.length - nC;   // 알림도 센다 — 「이상 없음」인데 점검 탭엔 알림이 있으면 어긋남 (12-04 검증 중간 2)
+  return `<section class="card"><button type="button" class="open" data-brand="${esc(b.id)}"><div class="work"><div class="top"><div><b>${esc(bname(b))}</b><span class="small muted">${b.team ? esc(b.team.name + " 팀 · " + (b.team.state || "")) : "마케팅 팀 폴더 없음 — 기획 앱까지만"} · 편 ${(b.works || []).length}</span></div>${nC ? `<span class="pill warn">점검 ${nC}${nI ? " · 알림 " + nI : ""}</span>` : nI ? `<span class="pill run">알림 ${nI}</span>` : `<span class="pill ok">이상 없음</span>`}</div></div>${lane(b)}</button></section>`;
 }
 function renderBr(){
   return `<section class="card"><h2>채널마다 콘텐츠 흐름</h2><p class="small">기획 앱의 대본 후보 → 마케팅 팀 관문 ①~④ → 게시까지, 지금 몇 편이 어디에 있는지예요. 보라 테두리는 내 확인을 기다리는 관문이에요. 편 줄의 칸은 관문마다 세 칸(자동 · 검수 · 내 확인)이고, 맨 끝 작은 칸 7개는 채널마다 게시(꽉 참) · 승인만(테두리)이에요.</p>${legend()}</section>
@@ -505,12 +505,12 @@ function renderBrand(id){
   const p = b.plan || {};
   let h = `<div><button type="button" class="back" data-go="br">← 채널 목록</button></div>
     <section class="card"><h3>${esc(bname(b))}</h3><p class="small muted">${esc(b.one || "")}</p>${lane(b)}
-    <dl class="kv"><dt>마케팅 팀</dt><dd>${b.team ? esc(b.team.name + " (~/agents/" + b.team.id + ") · " + (b.team.state || "")) : b.teamWant ? "정본에 적힌 팀 폴더(" + esc(b.teamWant) + ")가 이 맥에 없어요" : "아직 없음 — 팀을 만들면 관문·게시까지 여기에 이어져요"}</dd>
+    <dl class="kv"><dt>마케팅 팀</dt><dd>${b.team ? esc(b.team.name + " 팀 · " + (b.team.state || "")) : b.teamWant ? "정본에 적힌 팀 폴더(" + esc(b.teamWant) + ")가 이 맥에 없어요" : "아직 없음 — 팀을 만들면 관문·게시까지 여기에 이어져요"}</dd>
     <dt>기획 앱 마지막 변화</dt><dd>${esc(at(p.at))} (${esc(ago(p.at))})</dd>${p.rec && p.rec.rounds ? `<dt>추천</dt><dd>${esc(p.rec.date)} · ${p.rec.n}편 (회차 ${p.rec.rounds})</dd>` : ""}</dl></section>`;
   const ws = b.works || [];
   h += `<div class="bh"><h2>편</h2><small>${ws.length}편</small></div>` + (ws.length ? `<div class="grid2">${ws.map(w => workCard(b, w)).join("")}</div>` : `<section class="card"><p class="empty">${b.team ? "아직 편이 없어요. 팀 세션에서 새 편을 시작하면 여기에 떠요." : "마케팅 팀이 없어서 편이 없어요. 아래 기획 앱 대본 후보까지 와 있어요."}</p></section>`);
   const scr = p.scripts || [];
-  h += `<section class="card"><h2>${esc(who("auto"))} 기획 앱 — 대본 후보 · ${scr.length}</h2>${scr.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>번호</th><th>제목</th><th>상태</th><th>팀 편</th></tr></thead><tbody>${scr.map(s => `<tr><td class="t">${esc(s.id.length > 8 ? "—" : s.id)}</td><td>${esc(s.title)}</td><td>${esc(s.status || "—")}</td><td>${s.work ? `<a href="${wHash(b.id, s.work)}">열기</a>` : `<span class="muted">아직</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">대본 후보가 없어요.</p>`}</section>`;
+  h += `<section class="card"><h2>${esc(who("auto"))} 기획 앱 — 대본 후보 · ${scr.length}</h2>${scr.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>제목</th><th>상태</th><th>팀 편</th></tr></thead><tbody>${scr.map(s => `<tr><td>${esc(s.title)}</td><td>${esc(s.status || "—")}</td><td>${s.work ? `<a href="${wHash(b.id, s.work)}">열기</a>` : `<span class="muted">아직</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="small muted">대본 후보가 없어요.</p>`}</section>`;
   if (p.auto) h += `<section class="card"><h2>${esc(who("auto"))} 기획 앱 자동 진행 — ${esc(p.auto.status)}</h2><p class="small muted">${esc(at(p.auto.startedAt))} 시작${p.auto.doneAt ? " · " + esc(at(p.auto.doneAt)) + " 끝" : ""} · ${esc(p.auto.upto)}까지</p>${(p.auto.stages || []).map(s => `<div class="run"><span class="t">${esc(at(s.at))}</span><div class="ct"><b>${esc(s.name)}</b> <span class="pill ${s.status === "끝" ? "ok" : s.status === "멈춤" ? "bad" : "run"}">${esc(s.status)}</span><br><span class="small muted">${esc(s.note)}</span></div></div>`).join("")}</section>`;
   if ((p.runs || []).length) h += `<section class="card"><h2>기획 앱에서 돌린 기록</h2>${p.runs.map(r => `<div class="run"><span class="t">${esc(at(r.at))}</span><div class="ct">${esc(r.label)} <span class="muted">· ${esc(r.sum)}</span></div></div>`).join("")}</section>`;
   if ((b.channels || []).length) h += `<section class="card"><h2>📤 채널 ${b.channels.length}</h2><div class="scroll"><table class="tbl"><thead><tr><th>채널</th><th>주소</th><th>게시 연결</th></tr></thead><tbody>${b.channels.map(c => `<tr><td>${esc(c.name)}</td><td>${c.ready ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.addr)} ↗</a>` : `<span class="muted">없음</span>`}</td><td>${c.connected ? "연결됨" : "—"}</td></tr>`).join("")}</tbody></table></div></section>`;
@@ -559,7 +559,7 @@ function renderWork(bid, key){
   let h = `<div><button type="button" class="back" data-brand="${esc(b.id)}">← ${esc(bname(b))}</button></div>
     <section class="card"><div class="work"><div class="top"><div><h3>${esc(w.title)}</h3><span class="small muted">${esc(bname(b))} · ${esc(w.date)} · 마지막 변화 ${esc(at(w.at))} (${esc(ago(w.at))})</span></div><span class="pill ${k}">${esc(t)}</span></div></div>${strip(w)}<p class="small">${esc(w.next || "")}</p>${legend()}
     ${b.team ? `<div class="btns"><a class="btn" href="${mkHash(b.team.id, w.key)}">마케팅 현황에서 이 편 →</a>${w.open ? `<a class="btn" href="${esc(w.open)}">옵시디언에서 열기 ↗</a>` : ""}</div>` : ""}</section>`;
-  if (C.length) h += `<section class="card"><h2>⚑ 이 편 점검 · ${C.length}</h2>${C.map(chkRow).join("")}</section>`;
+  if (C.length) h += `<section class="card"><h2>⚑ 이 편 점검 · ${C.length}</h2>${C.map(c => chkRow(c, true)).join("")}</section>`;
   if (!w.new) h += `<section class="card"><p class="small">관문 4개 틀을 쓰기 전에 시작한 편이에요. ${esc(who("auto"))} 칸은 파일로 채웠고, 검수·확인은 그때 팀 채팅에서 했어요.</p></section>`;
   (D.gates || []).forEach(g => {
     const S = (w.steps || []).filter(s => s.gate === g.n);
