@@ -32,13 +32,15 @@ function mnemHtml(t){
     : !drafts.length ? `<p class="small muted">${esc(String(c.result || "초안이 없어요").split("\n")[0])}</p>` : "";
   const edit = MN.edit === t.id ? `<div class="stack" style="gap:8px">
       <label class="small muted">소리 고리 (한국어로 들리는 말)<input class="pl-in" id="mnH" maxlength="80" value="${esc(MN.draft.hook || "")}" placeholder="원 발음을 한국어로 들리는 말로"></label>
-      <label class="small muted">그림 (매개어와 뜻을 묶은 과장된 장면)<textarea class="pl-in" id="mnP" maxlength="200" rows="2" placeholder="소리 고리와 뜻이 한 장면에 — 크게, 움직이게, 웃기게">${esc(MN.draft.pic || "")}</textarea></label>
+      <label class="small muted">그림 (매개어와 뜻을 묶은 과장된 장면 하나)<textarea class="pl-in" id="mnP" maxlength="200" rows="2" placeholder="매개어와 뜻이 한 장면에 — 상상(말이 안 되게)·구체(눈에 보이게)·감각(소리·냄새·촉감)·감정(놀람·웃음·공포)">${esc(MN.draft.pic || "")}</textarea></label>
       <div class="btns"><button class="btn gold" data-mn="save" data-id="${t.id}">이걸로 볼트에 넣기</button><button class="btn ghost" data-mn="cancel">닫기</button></div></div>` : "";
   return `<div class="stack" style="gap:10px">
     ${st}${cmdLine}
     ${drafts.length ? `<div class="stack" style="gap:8px">${drafts.map((d, k) => `<div class="mn-d">
-        <div class="meta"><b class="mn-h">${esc(d.hook)}</b>${d.sim ? `<span class="pill ${SIM[d.sim] || ""}">유사도 ${esc(d.sim)}</span>` : ""}</div>
-        ${d.how ? `<p class="small muted">${esc(d.how)}</p>` : ""}${d.pic ? `<p class="small">${esc(d.pic)}</p>` : ""}${d.reps ? `<p class="small muted">반복 · ${esc(d.reps)}</p>` : ""}
+        <div class="meta"><b class="mn-h">${esc(d.hook)}</b><span class="chips">${d.type ? `<span class="pill${/양면/.test(d.type) ? " acc" : ""}">${esc(/매개/.test(d.type) ? d.type : d.type + " 매개")}</span>` : ""}${d.sim ? `<span class="pill ${SIM[d.sim] || ""}">유사도 ${esc(d.sim)}</span>` : ""}</span></div>
+        ${d.how ? `<p class="small muted">변환 · ${esc(d.how)}</p>` : ""}${d.pic ? `<p class="small"><span class="muted">결합 장면 · </span>${esc(d.pic)}</p>` : ""}
+        ${Array.isArray(d.used) && d.used.length ? `<div class="chips">${d.used.map(u => `<span class="pill gold">${esc(u)}</span>`).join("")}</div>` : ""}
+        ${d.reps ? `<p class="small muted">반복 · ${esc(d.reps)}${d.sim === "하" ? " (유사도가 낮아 반복을 늘려요)" : ""}</p>` : ""}
         <div class="btns"><button class="btn gold sm" data-mn="pick" data-id="${t.id}" data-k="${k}" ${m.pending ? "disabled" : ""}>이걸로 넣기</button><button class="btn ghost sm" data-mn="fix" data-id="${t.id}" data-k="${k}">고쳐서 넣기</button></div>
       </div>`).join("")}</div>` : ""}
     ${edit}
@@ -56,7 +58,7 @@ function wordHtml(t){
       <span class="small mono muted">${isDue(t) ? `<span class="pill warn">오늘 복습</span>` : esc(t.due || "")}</span></button>
     ${t.hook ? `<p><span class="hook">${esc(t.hook)}</span>${t.pic ? ` <span class="small">— ${esc(t.pic)}</span>` : ""}</p>` : `<p class="small muted">아직 매개가 없어요.</p>`}
     ${open ? `<div class="stack">
-      <p class="small muted">뜻 → 소리 고리 → 그림 → ${esc(t.cat.replace(/ ?단어$/, ""))} 발음 · 단계 ${esc(t.stage || "—")}${t.rec ? " · " + esc(t.rec) : ""}</p>
+      <p class="small muted">시험: 뜻 → 매개어 → 장면 → ${esc(t.cat.replace(/ ?단어$/, ""))} 발음 · 단계 ${esc(t.stage || "—")}${t.rec ? " · " + esc(t.rec) : ""}</p>
       ${picHtml(k, "scene", t.hook ? "매개 그림이 아직 없어요" : "매개를 먼저 정하면 그 장면을 그릴 수 있어요", "매개")}
       ${genLine(k)}
       <div class="btns"><button class="btn primary" data-mn="gen" data-id="${t.id}" ${genBusy(g) || !t.hook || !canWrite() ? "disabled" : ""}>${genBusy(g) ? "그리는 중…" : u ? "🎨 GPT로 다시 그리기" : "🎨 GPT로 매개 그리기"}</button>
@@ -76,15 +78,19 @@ function renderWords(){
     <div class="meta"><h2>매개법 단어 ${all.length}</h2><span class="small muted">볼트 「영어 단어장」</span></div>
     <div class="chips">${WQ.map(([k, n]) => `<button class="chip${S.wq === k ? " on" : ""}" data-wq="${k}">${n}<span>${all.filter(test[k]).length}</span></button>`).join("")}</div>
     ${list.length ? `<div>${list.map(wordHtml).join("")}</div>` : `<p class="small muted">이 칸에 맞는 단어가 없어요.</p>`}
-    <p class="small muted">복습 기록(맞음·틀림)은 /memory-check로 해요. 같은 단어를 두 번 틀리면 더 센 매개로 바꿔요.</p>
-  </section>`;
+    <p class="small muted">복습 기록(맞음·틀림)은 /memory-check로 해요 — 맞히면 한 단계 위, 틀리면 0. 같은 단어를 2번 틀리면 「🔤 발음매개 다시 만들기」로 새 매개 2~3개를 받아요.</p>
+  </section>` + mtCard(["mnem", "combine", "review", "test"]);
 }
 
 function mnAsk(id){
   const t = words().find(x => x.id === id); if (!t || !canWrite() || openSt(mnCmd(id))) return;
   const cid = "c" + Date.now().toString(36), at = nowIso();
   const data = { text: "🔤 기억의 궁전 — 발음매개 초안: " + t.term + " (" + t.def + ")", from: "palace", app: "palace", kind: "mnemonic",
-    params: { id: t.id, term: t.term, def: t.def, cat: t.cat, hook: t.hook || "", pic: t.pic || "" }, createdAt: at, sentAt: at, status: "보내는 중", result: "" };
+    params: { id: t.id, term: t.term, def: t.def, cat: t.cat, hook: t.hook || "", pic: t.pic || "",
+      redo: !!t.hook, want: t.hook ? "새 매개 2~3개" : "",
+      notes: MT_NOTES, rules: mtRules(["mnem", "combine"]),   // 볼트 방식대로 — 맥 Brainy 가 노트를 읽고, 이 줄임본은 확인용
+      form: "drafts[] = {hook 소리 고리, how 어떤 변환(전부 한 번에·나눠서 전부·나눠서 일부만·유음), sim 상|중|하, type 바른|양면, pic 결합 장면, used [상상·구체·감각·감정 중 쓴 것], reps 반복} · 빠르게 떠오르는 것 먼저" },
+    createdAt: at, sentAt: at, status: "보내는 중", result: "" };
   CMDS = [{ id: cid, ...data }, ...CMDS];
   db.doc("cmd/" + cid).set(data).catch(() => { const c = CMDS.find(x => x.id === cid); if (c) { c.status = "못 보냄"; c.result = "못 보냈어요 — 인터넷을 확인하고 다시 눌러 주세요"; } render(); });
   render(); toast("맥에 보냈어요 — 「" + t.term + "」 발음매개 초안을 만들어요");
