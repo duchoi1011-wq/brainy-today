@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "277cf2e697"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=277cf2e697"></script>
+<script>window.BRAINY_VERSION = "6bda9b3966"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=6bda9b3966"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -633,7 +633,10 @@ const liveKey = L => L.map(x => [x.w ? x.w.key : "", x.what, x.at, (x.files || [
 function renderLive(){
   const L = liveItems();
   renderLive.on = true; renderLive.k = liveKey(L);
-  if (!L.length) return "";
+  if (!L.length) {   // 비어도 한 줄은 남긴다 — 칸이 사라지면 조용한 건지 기능이 없는 건지 모른다 (12-04 사용성 확인)
+    const last = brands().flatMap(b => (b.works || []).flatMap(w => (w.files || []).map(f => f.at))).filter(Boolean).sort().pop();
+    return `<section class="card"><p class="small muted">⚡ 지금 움직이는 것 없음${last ? ` · 편 파일 마지막 변화 <span data-ago="${esc(last)}">${esc(ago(last))}</span>` : ""}</p></section>`;
+  }
   return `<section class="card"><h2>⚡ 지금 움직이는 것 · ${L.length}</h2>${L.map(x => `<div class="run"><span class="t" data-ago="${esc(x.at || "")}">${esc(ago(x.at))}</span><div class="ct">${x.b ? `<b style="font-weight:600">${esc(bname(x.b))}</b>` : ""}${x.w ? ` · <a href="${wHash(x.b.id, x.w.key)}">${esc(x.w.title)}</a>` : ""}${x.what ? `<br><span class="pill run">${esc(x.what)}</span>` : ""}${(x.files || []).length ? `<br><span class="small muted">방금 저장: ${x.files.map(esc).join(" · ")}${x.more ? ` 외 ${x.more}개` : ""}</span>` : ""}</div></div>`).join("")}<p class="small muted" style="margin-top:8px">파일이 저장되면 1~2초 안에 떠요 · 최근 ${LIVE_MIN}분 안에 바뀐 것만</p></section>`;
 }
 
