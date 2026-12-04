@@ -14,6 +14,7 @@
         "- 오늘 복습할 면: " + (d ? d.due.slice(0, 20).map(function (t) { return faceKey(t.face) + " " + t.def; }).join(" / ") : ""),
         "- 매개 단어 " + ws.length + "개 · 매개 없음: " + ws.filter(function (t) { return !t.hook; }).slice(0, 30).map(function (t) { return t.term; }).join(", ") + " · 오늘 복습: " + ws.filter(isDue).slice(0, 30).map(function (t) { return t.term + "(" + t.hook + ")"; }).join(", "),
         "- 앱이 쓰는 것: pl.edit(장 이름 · 면 이름·장소 메모 · 장 더하기 · 장면 글 → 맥이 볼트 표에) · pl.up(사진) · pl.gen(GPT 그림 — 맥 ChatGPT 계정 Codex) · progress/<id>.mnem.pending(고른 매개) · cmd from palace(발음매개 초안 · 암기 사진).",
+        "- 기억 방법은 볼트 노트(" + MT_NOTES.join(" · ") + ")가 정본 — 읽을 수 있으면 그대로 따른다. 줄임본:\n" + mtRules(["palace", "combine", "mnem", "stages", "review", "test"]),
         "- 대화에서 면 이름·장면·매개를 정해 주면, 동욱에게 그 면(궁전 탭)이나 그 단어(매개 탭)의 칸에 넣으라고 안내하거나 palace_open 으로 그 자리를 연다."].filter(Boolean).join("\n");
     },
     tools: [
