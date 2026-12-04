@@ -94,6 +94,8 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 .calm{color:var(--muted)}
 /* 편마다 어디쯤 — 쉬운 말 단계 표, 칸마다 한 단어 (안 3) */
 .stg{width:100%;border-collapse:separate;border-spacing:4px;font-size:13px;table-layout:fixed}
+/* 한국어는 낱말 중간에서 줄을 바꾸지 않게 — 폰에서 「생 / 기는 일」처럼 끊겼다 (2026-12-04) */
+body{word-break:keep-all;overflow-wrap:anywhere}
 .stg th{font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding:0 2px;word-break:keep-all}
 .stg th:first-child{text-align:left}
 .stg td{padding:0}
