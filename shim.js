@@ -56,13 +56,47 @@
     else if (state.cached) setTimeout(function () { fire(s, true); }, 0);
     return function () { var i = subs.indexOf(s); if (i >= 0) subs.splice(i, 1); };
   }
+  // 지난번 화면 사본은 IndexedDB 에 둔다 — localStorage 는 같은 주소의 모든 앱이 합쳐 5MB 라, 넘으면 저장이 실패해 사본이 지워지고
+  // 켤 때마다 「불러오는 중」에서 전부 받을 때까지 기다렸다 (2026-12-04 홈 10.6MB). IndexedDB 가 안 되는 곳에서만 localStorage 로.
+  var idbP = null;
+  function idb() {
+    if (!idbP) idbP = new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error("no idb")); return; }
+      var rq = indexedDB.open("brainy-cache", 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("kv"); };
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+    return idbP;
+  }
+  function idbDo(mode, fn) {
+    return idb().then(function (d) { return new Promise(function (res, rej) {
+      var tx = d.transaction("kv", mode), r = fn(tx.objectStore("kv"));
+      tx.oncomplete = function () { res(r && r.result); }; tx.onerror = tx.onabort = function () { rej(tx.error); };
+    }); });
+  }
+  function cacheGet() {
+    return idbDo("readonly", function (st) { return st.get(CACHE_KEY); }).then(function (v) {
+      if (v) return v;
+      var c = null; try { c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) {}   // 옛 사본(localStorage)이 남아 있으면 한 번 쓴다
+      return c;
+    }, function () { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) { return null; } });
+  }
+  function cachePut(v) {
+    return idbDo("readwrite", function (st) { return st.put(v, CACHE_KEY); }).then(function () {
+      try { localStorage.removeItem(CACHE_KEY); } catch (e) {}   // IndexedDB 로 옮겼으니 다른 앱 몫의 5MB 를 비운다
+    }, function () {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(v)); } catch (e) { try { localStorage.removeItem(CACHE_KEY); } catch (e2) {} }
+    });
+  }
+  function cacheDrop() {
+    try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+    idbDo("readwrite", function (st) { return st.delete(CACHE_KEY); }).catch(function () {});
+  }
   var saveT;
   function saveCache() {
     clearTimeout(saveT);
-    saveT = setTimeout(function () {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(docs)); }
-      catch (e) { try { localStorage.removeItem(CACHE_KEY); } catch (e2) {} }
-    }, 1500);
+    saveT = setTimeout(function () { cachePut(clone(docs)); }, 1500);
   }
   function err(code, msg) { var e = new Error(msg || code); e.code = code; return e; }
   function write(path, data) {
@@ -454,16 +488,19 @@
     var id = ses ? ses.user.id : null;
     if (id === uid) return; uid = id;
     if (!ses) {
-      state.live = false; docs = {}; try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+      state.live = false; docs = {}; cacheDrop();
       if (chan) { sb.removeChannel(chan); chan = null; }
       bsShow(false); showGate("login"); return;
     }
-    // 지난번 화면을 먼저 보여 주고(바로 뜸) 최신으로 바꾼다
-    try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); if (c && typeof c === "object") { docs = c; state.cached = true; notifyAll(true); hideGate(); } } catch (e) {}
-    if (!state.cached) showGate("wait");
+    // 지난번 화면을 먼저 보여 주고(바로 뜸) 최신은 뒤에서 받아 바꾼다
+    cacheGet().then(function (c) {
+      if (uid !== id || state.live) return;                       // 그새 최신이 먼저 왔거나 로그아웃
+      if (c && typeof c === "object" && Object.keys(c).length) { docs = c; state.cached = true; notifyAll(true); hideGate(); }
+      else showGate("wait");
+    });
     sb.from("owners").select("user_id").eq("user_id", id).maybeSingle().then(function (o) {
       if (o.error) throw o.error;
-      if (!o.data) { docs = {}; try { localStorage.removeItem(CACHE_KEY); } catch (e) {} showGate("owner"); return; }
+      if (!o.data) { docs = {}; cacheDrop(); showGate("owner"); return; }
       return loadAll().then(function () { hideGate(); subscribe(); readyResolve(); bsShow(true); bsRead(); });
     }).catch(function () { if (!state.cached) showGate("wait", "연결이 안 돼요 — 인터넷을 확인하고 새로고침해 주세요."); else readyResolve(); });
   }
