@@ -458,10 +458,10 @@ function renderBrand(id, home){
   const ws = b.works || [], T = turns(b), scr = ((b.plan || {}).scripts || []).filter(s => !s.work);
   let h = home ? "" : `<div><button type="button" class="back" data-go="br">← 채널 목록</button></div>`;
   h += `<div class="bh"><h2>${esc(bname(b))}</h2><small>${esc(brandLine(b))}</small></div>`;
-  if (home) h += renderLive();   // 모든 채널에서 지금 움직이는 것 — 첫 화면만
   if (!b.team) h += `<section class="card"><p><b>이 채널은 아직 마케팅 팀이 없어요.</b></p><p class="small muted" style="margin-top:4px">기획 앱 대본 후보까지만 와 있어요. 팀을 만들면 편이 단계마다 여기에 이어져요.</p></section>`;
   else if (T.length) h += T.map((x, i) => turnCard(x, i === 0, T.length)).join("");
   else h += `<section class="card"><p><b>지금 내 차례인 일이 없어요.</b></p><p class="small muted" style="margin-top:4px">${ws.some(w => !w.finished && !w.paused) ? "팀이 하는 중이에요. 내가 확인할 차례가 오면 여기에 떠요." : scr.length ? "아래 기다리는 대본으로 새 편을 시작할 수 있어요." : "진행 중인 편이 없어요."}</p></section>`;
+  if (home) h += renderLive();   // 모든 채널에서 지금 움직이는 것 — 첫 화면만, 「지금 내 차례」 다음 (내 차례가 첫 화면의 첫째)
   if (ws.length) h += `<section class="card"><h2>편마다 어디쯤인지</h2>${stageTable(b, ws)}<p class="small muted" style="margin-top:8px">편 이름을 누르면 그 편 화면이 열려요.</p></section>`;
   if (scr.length) h += `<section class="card"><h2>기다리는 대본 · ${scr.length}</h2>${scr.map(s => `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}</span></div><div class="btns" style="margin-top:0;flex:none">${b.team ? askBtn("start", b, null, s) : ""}${askBtn("discard", b, null, s)}</div></div>`).join("")}</section>`;
   if (home) {
