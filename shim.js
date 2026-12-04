@@ -419,6 +419,7 @@
     bsMount(); if (!bs.el) return;
     var c = bs.cmd, on = macOn(), last = bs.mac && bs.mac.seenAt ? hm(bs.mac.seenAt) : "", t, busy = false;
     if (bs.busy) { t = "읽는 중…"; busy = true; }
+    else if (state.cached && !state.live) { if (state.offline) t = "지난 화면 · 연결 안 됨"; else { t = "지난 화면 · 맞추는 중…"; busy = true; } }   // 사본을 먼저 보여 준 동안 — 지금 보는 게 최신이 아님을 알린다 (2026-12-04)
     else if (bsOpen(c) && on) {
       var st = c.steps || {}; busy = true;
       t = st.total ? "반영 " + (st.n || 0) + "/" + st.total + (st.now ? " · " + st.now : "") : c.status === "보내는 중" ? "반영 대기" : "반영 중";
@@ -495,14 +496,14 @@
     // 지난번 화면을 먼저 보여 주고(바로 뜸) 최신은 뒤에서 받아 바꾼다
     cacheGet().then(function (c) {
       if (uid !== id || state.live) return;                       // 그새 최신이 먼저 왔거나 로그아웃
-      if (c && typeof c === "object" && Object.keys(c).length) { docs = c; state.cached = true; notifyAll(true); hideGate(); }
+      if (c && typeof c === "object" && Object.keys(c).length) { docs = c; state.cached = true; notifyAll(true); hideGate(); bsShow(true); bsPaint(); }
       else showGate("wait");
     });
     sb.from("owners").select("user_id").eq("user_id", id).maybeSingle().then(function (o) {
       if (o.error) throw o.error;
       if (!o.data) { docs = {}; cacheDrop(); showGate("owner"); return; }
-      return loadAll().then(function () { hideGate(); subscribe(); readyResolve(); bsShow(true); bsRead(); });
-    }).catch(function () { if (!state.cached) showGate("wait", "연결이 안 돼요 — 인터넷을 확인하고 새로고침해 주세요."); else readyResolve(); });
+      return loadAll().then(function () { hideGate(); subscribe(); readyResolve(); bsShow(true); bsPaint(); bsRead(); });
+    }).catch(function () { if (!state.cached) showGate("wait", "연결이 안 돼요 — 인터넷을 확인하고 새로고침해 주세요."); else { state.offline = true; bsShow(true); bsPaint(); readyResolve(); } });
   }
   var dbReady = new Promise(function (resolve) {
     if (!sb) { resolve(null); return; }
