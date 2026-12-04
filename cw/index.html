@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c3accbb347"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "채널마다 콘텐츠의 자동·검수·확인·게시를 한 칸씩 정밀하게", colls: ["cw.data", "bchat"]};</script>
-<script src="../shim.js?v=c3accbb347"></script>
+<script>window.BRAINY_VERSION = "5abd25cea8"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "채널마다 콘텐츠의 자동·검수·확인·게시를 한 칸씩 정밀하게", colls: ["cw.data", "bchat"]};</script>
+<script src="../shim.js?v=5abd25cea8"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -544,7 +544,7 @@ function renderAuto(){
 const STW = { done: "끝", wait: "내 확인 기다림", fix: "고칠 곳 있음", doing: "만드는 중", todo: "아직", legacy: "관문 전" };
 function stepBox(b, w, s){
   let body = "";
-  if (s.who === "auto") body = (s.files || []).length ? `<ul>${s.files.map(f => `<li>${esc(f.name)} <small>· ${esc(kb(f.size))} · ${esc(at(f.at))}</small></li>`).join("")}</ul>` : `<p class="muted">아직 만든 파일이 없어요.</p>`;
+  if (s.who === "auto") body = (s.files || []).length ? `<ul>${s.files.map(f => `<li>${esc(f.name)} <small>· ${esc(kb(f.size))} · ${esc(at(f.at))}</small></li>`).join("")}</ul>` : `<p class="muted">${s.state === "legacy" ? "이 단계 파일이 없어요 — 관문 틀 전 편이라 그때 팀 채팅에서 했어요" : "아직 만든 파일이 없어요."}</p>`;
   if (s.who === "review") { const rv = s.review;
     body = rv ? `<p>${rv.verdict === "pass" ? "통과" : esc(rv.verdict)}${rv.round > 1 ? ` · ${rv.round}번째` : ""} · 꼭 고칠 곳 ${rv.mustN}${rv.notesN ? ` · 고치면 좋은 것 ${rv.notesN}` : ""}${rv.engine ? ` · 검수자 ${esc(rv.engine)}` : ""}${rv.legalHigh ? ` · <b style="color:var(--c-bad)">법적 위험 높음 ${rv.legalHigh}</b>` : ""}</p>
       ${(rv.must || []).length ? `<ul>${rv.must.map(m => `<li>${esc(m.where || "")}${m.where ? " — " : ""}${esc(m.why || "")}${m.how ? `<br><small>→ ${esc(m.how)}</small>` : ""}</li>`).join("")}</ul>` : ""}
