@@ -49,16 +49,16 @@
       });
       L.push("## 흐름 (단계 순서 — 정본 workflows)");
       h.flows().forEach(function (w) { L.push("- " + w.name + ": " + (w.steps || []).map(function (st) { return st.t + "(" + st.ref + ")"; }).join(" → ")); });
-      L.push("## 스킬 (지도에 오른 것 · 이어진 대시보드 / 부르는 스킬)");
-      h.skills().forEach(function (s) { L.push("- " + s.id + (s.name && s.name !== s.id ? " (" + s.name + ")" : "") + ((s.apps || []).length ? " · 앱 " + s.apps.join(",") : "") + ((s.uses || []).length ? " · 부름 " + s.uses.join(",") : "")); });
-      if (h.selected()) L.push("- 지도에서 지금 고른 마디: " + h.selected());
+      L.push("## 스킬 (역할 탭에 오른 것 · 이어진 대시보드 / 부르는 스킬)");
+      h.skills().forEach(function (s) { L.push("- " + s.id + (s.name && s.name !== s.id ? " (" + s.name + ")" : "") + (s.role && s.role.does ? " — " + s.role.does : "") + ((s.apps || []).length ? " · 앱 " + s.apps.join(",") : "") + ((s.uses || []).length ? " · 부름 " + s.uses.join(",") : "")); });
+      if (h.selected()) L.push("- 역할 탭에서 지금 펼친 줄: " + h.selected());
       L.push("## 에이전트");
       h.agents().forEach(function (a) { L.push("- " + a.name + " (" + a.id + ")" + (a.dept ? " · " + a.dept : "") + (a.state ? " · " + a.state : "") + (a.line ? " — " + a.line : "")); });
       L.push("- 앱 저장소: hub.data/main (맥 동기화 hub_app.py 가 올림 — 직접 쓰지 않는다)");
       return L.join("\n");
     },
     tools: [
-      { name: "hub_open", description: "전체 현황 앱의 탭을 연다. view 는 now(지금 볼 것) · flow(흐름) · map(연결 지도) · apps(대시보드 카드). node 를 주면 지도에서 그 마디를 골라 연다 — 이름표는 app:<id> · skill:<스킬> · agent:<폴더> · sched:<예약 id>.",
+      { name: "hub_open", description: "전체 현황 앱의 탭을 연다. view 는 now(지금 볼 것) · flow(흐름) · map(역할 — 스킬마다 하는 일·언제·결과) · apps(대시보드 카드). node 를 주면 역할 탭에서 그 줄을 펼쳐 연다 — 이름표는 app:<id> · skill:<스킬> · agent:<폴더> · sched:<예약 id>.",
         inputSchema: { type: "object", properties: { view: { type: "string", enum: ["now", "flow", "map", "apps"] }, node: { type: "string" } }, required: ["view"] },
         execute: function (i) { var h = H(); if (i.node && h) { if (!h.node(i.node).obj) throw new Error("「" + i.node + "」 마디를 못 찾았어요"); h.openNode(i.node); return i.node; } location.hash = i.view; return i.view; } }
     ]

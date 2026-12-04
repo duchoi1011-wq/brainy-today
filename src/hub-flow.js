@@ -1,6 +1,6 @@
 /* ── 「흐름」 탭 — 일이 도는 순서 (build.py 가 hub.html 에 끼움) ──
    흐름 정의는 정본 JSON 의 workflows(단계 ref·글)뿐 — 여기선 그 순서대로 그리고, 단계마다 종류(스킬·대시보드·에이전트·예약·나)와
-   대시보드 상태(볼 것·막힘)를 얹는다. 단계를 누르면 「지도」에서 그 마디와 이어진 것을 보여 준다. */
+   대시보드 상태(볼 것·막힘)를 얹는다. 단계를 누르면 「역할」에서 그 스킬이 하는 일을 펼쳐 보여 준다. */
 function stepState(st){ if (st.bad) return "bad"; const n = node(st.ref); return n.kind === "app" && (n.state === "warn" || n.state === "bad") ? n.state : ""; }
 function stepSub(n){ return n.kind === "skill" ? "스킬 · " + n.id : n.kind === "app" ? "대시보드 " + n.name : n.kind === "agent" ? "에이전트 " + n.name : n.kind === "sched" ? "예약 " + n.sub : "동욱이 직접"; }
 function flowAlerts(w){
@@ -20,7 +20,7 @@ function flowCard(w){
 }
 function renderFlows(){
   const legend = `<section class="card"><div class="legend">${Object.keys(KIND).map(k => `<span>${kdTag(k)}${KIND[k][0]}</span>`).join("")}<span><span class="dot warn"></span>대시보드 볼 것</span><span><span class="dot bad"></span>막힘</span></div>
-    <p class="small muted" style="margin-top:6px">단계를 누르면 「지도」에서 그 스킬·대시보드가 무엇과 이어지는지 보여요. 흐름 순서는 볼트 「전체 현황.json」이 정본이에요.</p></section>`;
+    <p class="small muted" style="margin-top:6px">단계를 누르면 「역할」에서 그 스킬이 무슨 일을 하고 결과가 어디에 쌓이는지 보여요. 흐름 순서는 볼트 「전체 현황.json」이 정본이에요.</p></section>`;
   let h = legend;
   (D.groups || []).forEach(g => {
     const list = flows().filter(w => w.group === g.id);
