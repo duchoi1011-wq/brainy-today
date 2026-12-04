@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "e57d84863e"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.marks", "progress", "ctx", "bchat"]};</script>
-<script src="../shim.js?v=e57d84863e"></script>
+<script>window.BRAINY_VERSION = "a246776ff1"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.marks", "progress", "ctx", "bchat"]};</script>
+<script src="../shim.js?v=a246776ff1"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="apple-touch-icon" href="vocab-icon-180.png">
@@ -213,6 +213,17 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .ly.lec{font-size:14px;color:var(--muted)}
 .principle{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:14px}
 .principle b{font-family:var(--f-mono);color:var(--accent)}
+/* 매개법 보기 (vocab-mnem.js) — 기억의 궁전에서 만든 소리 고리·연결 장면·매개 그림 */
+.mnbox{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface-2)}
+.mnbox>summary{cursor:pointer;font-weight:600;font-size:14px;min-height:28px;display:flex;align-items:center}
+details.mnbox[open]>summary{margin-bottom:10px}
+.mnbox .lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+.mnbox p{margin:0}.mnbox a{color:var(--accent)}
+.mnv{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:start}
+.mnv:not(:has(img)){grid-template-columns:1fr}
+.mnv img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}
+.mnv-h{font-size:18px;color:var(--accent)}
+@media (max-width:480px){.mnv{grid-template-columns:1fr}.mnv img{max-height:240px;aspect-ratio:auto}}
 .hist{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
 @media (max-width:420px){.catrow{grid-template-columns:86px 1fr 58px}.legend b{font-size:19px}}
 @media (prefers-reduced-motion:no-preference){.flash,.result{animation:fade .2s ease-out}@keyframes fade{from{opacity:.4}to{opacity:1}}}
@@ -429,7 +440,7 @@ function setDomain(d){
   try { localStorage.setItem(DOMKEY, S.domain); } catch(e) {}
 }
 const epOf = t => t.ep ? "EP " + esc(t.ep) : "볼트 단어장";
-const defHtml = t => rich(t.def) + (t.hook ? `<br><span class="small muted">소리 고리 · ${esc(t.hook)}<br>그림 · ${esc(t.pic)}</span>` : "");
+const defHtml = t => rich(t.def);   // 소리 고리·그림은 「매개법 보기」 칸(vocab-mnem.js)에 따로
 /* 학습자 소개 — 정본 볼트 `4_Outputs/체화 단어장/학습자.json` → 맥 동기화(app_data.py) → vo.data/learner (2026-12-03 공개 저장소 코드에서 옮김).
    못 받았을 때는 이름·사업 없이 일반 문장으로 쓴다. */
 let LEARNER = (() => { try { return JSON.parse(localStorage.getItem("vo.learner") || "null") || {}; } catch (e) { return {}; } })();
@@ -786,7 +797,8 @@ function detailHtml(t){
     ${stageHtml(t)}
     ${ctxOk(t.id) ? `<div class="scene"><span class="lbl">장면</span>${esc(CTX[t.id].scene)}</div>` : ""}
     ${ctxLayers(t)}
-    ${t.dom === "외국어 단어장" ? `<a class="btn ghost" href="../palace/${/단어$/.test(t.cat || "") ? "#words" : "#palace"}" style="text-decoration:none">🏛 기억의 궁전에서 ${/단어$/.test(t.cat || "") ? "매개 보기·만들기" : "이 문장의 면 보기"}</a>` : ""}
+    ${mnemView(t, MN_OPEN.has(t.id))}
+    ${t.dom === "외국어 단어장" && !isMnWord(t) ? `<a class="btn ghost" href="../palace/#palace" style="text-decoration:none">🏛 기억의 궁전에서 이 문장의 면 보기</a>` : ""}
     ${!ctxOk(t.id) && sample ? `<button class="btn ghost" data-act="regen" data-id="${t.id}" ${genBusy.has(t.id)?"disabled":""}>${genBusy.has(t.id) ? "장면 만드는 중…" : "장면·맥락 만들기"}</button>` : ""}
     ${p.cmd?.text ? `<p class="small"><span class="muted">내가 쓴 명령</span><br>${esc(p.cmd.text)}</p>` : ""}
     ${p.action?.note ? `<p class="small"><span class="muted">써 본 기록</span><br>${esc(p.action.note)}</p>` : ""}
@@ -909,6 +921,7 @@ async function init(){
     rebuild();
     render();
   }, () => {});
+  db.doc("pl.data/img").onSnapshot(s => { const v = s.exists ? s.data() : null; MIMG = v?.img || {}; render(); }, () => {});   // 매개 그림 — 궁전 앱과 같은 문서
   db.doc("vo.marks/add").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { ADD = readAdd(v); rebuild(); render(); } }, () => {});
   db.doc("vo.data/learner").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { LEARNER = v; try { localStorage.setItem("vo.learner", JSON.stringify(v)); } catch (e) {} } });
   db.doc("vo.data/lec").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.courses)) { LEC = v; lsPut("vo.lec", v); if (view() === "lec") render(); } }, () => {});
@@ -927,6 +940,36 @@ async function init(){
     render();
   }, err => { clearTimeout(timer); mode = "local"; loadLocal(); note = "기록 저장소에 연결하지 못해 이 기기에만 저장해요."; render(); });
 }
+/* ───────── 매개법 보기 — 외국어 단어 카드·복습 뒷면에 기억의 궁전 앱의 매개법을 보여만 준다 (2026-12-03 동욱 「여기서도 매개법이 보이게」) ─────────
+   만들고 고치는 건 기억의 궁전 앱(../palace/ 매개 탭)에서만 — 여기는 읽기만 하고 아무것도 쓰지 않는다. 같은 내용을 따로 저장하지 않는다.
+   읽기  vo.data/main foreign  소리 고리(hook) · 그림 글(pic) — 볼트 「영어 단어장」 표 (단어장이 이미 받는 것)
+         progress/<id>.mnem    궁전에서 막 고른 매개(pending) — 맥이 볼트 표에 넣기 전
+         pl.data/img           w/<단어> 매개 그림 주소 (궁전 앱과 같은 문서)
+   「궁전에서 고치기」 = ../palace/?w=<단어>#words → 궁전 매개 탭이 그 단어를 펼친다 (pl-mnem.js openLinkWord). */
+let MIMG = {};
+const MN_OPEN = new Set();   // 단어 카드에서 펼친 매개법 — 다시 그려도 펼친 채로
+document.addEventListener("toggle", e => { const d = e.target; if (!d?.classList?.contains("mnbox") || !d.dataset.id) return; d.open ? MN_OPEN.add(d.dataset.id) : MN_OPEN.delete(d.dataset.id); }, true);
+const isMnWord = t => t.dom === "외국어 단어장" && /단어$/.test(t.cat || "");
+const mnLink = t => "../palace/?w=" + encodeURIComponent(String(t.term || "").trim()) + "#words";
+function mnImgUrl(t){ return MIMG["w/" + String(t.term || "").trim()]?.url || ""; }
+/* open: 복습 뒷면처럼 뜻을 이미 본 자리면 펼쳐서, 단어 카드에선 「매개법 보기」를 눌러야 펼친다 */
+function mnemView(t, open){
+  if (!isMnWord(t)) return "";
+  const pend = prog[t.id]?.mnem?.pending, hook = t.hook || pend?.hook || "", pic = t.hook ? t.pic : pend?.pic || "", u = mnImgUrl(t);
+  const wait = !t.hook && pend ? `<p class="small muted">궁전에서 고른 매개를 볼트 단어장에 넣는 중이에요 — 맥이 켜져 있으면 곧 들어가요.</p>` : "";
+  const body = hook ? `<div class="mnv">
+      ${u ? `<img src="${esc(u)}" alt="${esc(t.term)} 매개 그림" loading="lazy">` : ""}
+      <div class="stack" style="gap:6px">
+        <p><span class="lbl">소리 고리</span><b class="mnv-h">${esc(hook)}</b></p>
+        ${pic ? `<p class="small"><span class="lbl">연결 장면</span>${esc(pic)}</p>` : ""}
+        ${wait}
+        <a class="small" href="${mnLink(t)}">🏛 궁전에서 고치기</a>
+      </div></div>`
+    : `<p class="small muted">아직 매개법 없음 · <a href="${mnLink(t)}">궁전에서 만들기</a></p>`;
+  if (!hook) return `<div class="mnbox">${body}</div>`;   // 없으면 가릴 답도 없으니 짧게 한 줄만
+  return `<details class="mnbox" data-id="${esc(t.id)}"${open ? " open" : ""}><summary>🔤 매개법 보기</summary>${body}</details>`;
+}
+
 /* ───────── 10분 복습 (간격 반복) — build.py 가 단어장 스크립트 끝(init 앞)에 끼운다 ─────────
    떠올리기 먼저 → 뒤집기 → 몰랐음 / 헷갈림 / 알았음. 간격은 /memory-check 와 같다 (단계 0:1일 1:3일 2:7일 3:14일 4:30일 5:60일).
    기록은 progress/<id>.srs = {box, due, first, last, n, lapses, log:[{at,r}], pending:[{at,r}]}
@@ -1064,7 +1107,7 @@ function rvBack(t, dir, step){
       ${r.example ? `<p><span class="muted small">이렇게 써요</span><br>${esc(r.example)}</p>` : ""}</div>`;
   return `${res}${dir === "recall" || step === 1 || step === 2 ? `<h3 style="font-size:24px">${esc(t.term)}</h3>` : ""}
     <div class="def">${rich(t.def)}</div>
-    ${t.hook ? `<p class="small">소리 고리 · <b>${esc(t.hook)}</b>${t.pic ? `<br>그림 · ${esc(t.pic)}` : ""}</p>` : ""}
+    ${mnemView(t, true)}
     ${c.ask ? `<div class="ly say"><span class="lbl">${fg ? "이렇게 말해요" : "Claude에게 이렇게"}</span>${esc(c.ask)}</div>` : ""}
     <details class="small"><summary class="muted">더 보기 — 장면·쉽게·헷갈리는 짝·강의 원문</summary><div class="stack" style="margin-top:10px">${sceneHtml(t)}${ctxLayers(t)}${stageHtml(t)}</div></details>`;
 }

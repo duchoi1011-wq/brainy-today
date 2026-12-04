@@ -82,6 +82,16 @@ function renderWords(){
   </section>` + mtCard(["mnem", "combine", "review", "test"]);
 }
 
+/* 체화 단어장 「궁전에서 고치기·만들기」 = ?w=<단어>#words → 단어가 들어오면 그 카드를 펼친다 (한 번만) */
+let linkW = new URLSearchParams(location.search).get("w") || "";
+function openLinkWord(){
+  if (!linkW) return;
+  const t = words().find(x => String(x.term || "").trim().toLowerCase() === linkW.trim().toLowerCase()); if (!t) return;
+  linkW = ""; S.word = t.id; S.wq = "all"; MN.edit = null;
+  try { history.replaceState(null, "", location.pathname + "#words"); } catch(e) {}
+  if (view() !== "words") location.hash = "words"; else render();
+  setTimeout(() => document.getElementById("w-" + t.id)?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+}
 function mnAsk(id){
   const t = words().find(x => x.id === id); if (!t || !canWrite() || openSt(mnCmd(id))) return;
   const cid = "c" + Date.now().toString(36), at = nowIso();
