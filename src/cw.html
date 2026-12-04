@@ -98,6 +98,8 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 .strip .pic img{display:block;width:100%;height:100%;object-fit:cover}
 .strip .pic .tx{padding:8px;font-size:11.5px;line-height:1.4;overflow:hidden;height:100%}
 .strip .pic .bd{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;border-radius:6px;padding:1px 6px}
+.look .cl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.look .strip .th,.look .strip .pic{width:148px}.look .strip .pic{height:148px}   /* 카드는 크게 — PDF 첫 쪽도 대강 읽히게 (검증 낮음) */
 .strip .th small{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
 .fchips button{font:inherit;font-size:13px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
@@ -332,10 +334,11 @@ const askBtn = (kind, b, w, s, cls) => { const a = (D.asks || {})[kind]; return 
 /* ── 볼 것 · 필름 (맥 cw_media.py → cw.data/media) ── */
 const KW = { img: "그림", vid: "영상 첫 장면", pdf: "PDF 첫 쪽", html: "미리보기 첫 화면", md: "글 첫 줄" };
 const shortName = p => { const a = String(p || "").split("/"), n = a.pop().replace(/\.[^.]+$/, ""); return n.length <= 4 && a.length ? a.pop() + "/" + n : n; };   // 「s05」처럼 짧으면 폴더 이름을 앞에
+const nameOf = i => i.n || shortName(i.p);   // 맥(cw_media.py)이 정본 names 로 붙인 사람 말 — 없으면 파일 이름
 const mediaOf = (b, w) => (b && b.team && w && MEDIA[b.team.id + "/" + w.key]) || [];
 function thumb(i, lk, n){
-  const pic = i.k === "md" ? `<div class="tx">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(shortName(i.p))}" loading="lazy" decoding="async">${i.k !== "img" ? `<span class="bd">${i.k === "vid" ? "▶ " : ""}${esc(KW[i.k])}</span>` : ""}`;
-  return `<button type="button" class="th" data-lb="${esc(lk)}|${n}" aria-label="${esc(shortName(i.p))} 크게 보기"><div class="pic">${pic}</div><small>${esc(shortName(i.p))}</small><small>${esc(at(i.at))}</small></button>`;
+  const pic = i.k === "md" ? `<div class="tx">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(nameOf(i))}" loading="lazy" decoding="async">${i.k !== "img" ? `<span class="bd">${i.k === "vid" ? "▶ " : ""}${esc(KW[i.k])}</span>` : ""}`;
+  return `<button type="button" class="th" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(i))} 크게 보기"><div class="pic">${pic}</div><small>${esc(nameOf(i))}</small><small>${esc(at(i.at))}</small></button>`;
 }
 function lookBox(b, w, x){   // 내 차례 카드 — 그 단계에서 만든 것. 확인·고칠 곳 = 그 관문, 이어서 진행 = 다음 관문, 게시 = ③·④, 멈춤 = 만든 것이 있는 마지막 관문
   const all = mediaOf(b, w).filter(i => !/검토/.test(i.p));
@@ -346,7 +349,7 @@ function lookBox(b, w, x){   // 내 차례 카드 — 그 단계에서 만든 �
   const lk = "look|" + w.key; LBS[lk] = L;
   const qs = L.map((i, n) => [i, n]).filter(([i]) => i.k === "md" && i.t).slice(0, 2), ps = L.map((i, n) => [i, n]).filter(([i]) => i.k !== "md");
   return `<div class="look"><p class="small"><b>볼 것 — 「${esc(stageName(g))}」에서 만든 것</b> <span class="muted">· ${L.length}개 · 누르면 크게</span></p>
-    ${qs.map(([i, n]) => `<button type="button" class="q" data-lb="${esc(lk)}|${n}"><b>${esc(shortName(i.p))} · ${esc(at(i.at))}</b>${esc(i.t)}</button>`).join("")}
+    ${qs.map(([i, n]) => `<button type="button" class="q" data-lb="${esc(lk)}|${n}"><b>${esc(nameOf(i))} · ${esc(at(i.at))}</b><span class="cl">${esc(i.t)}</span></button>`).join("")}
     ${ps.length ? `<div class="strip" data-sx="${esc(lk)}">${ps.slice(0, 8).map(([i, n]) => thumb(i, lk, n)).join("")}</div>` : ""}
     ${ps.length > 8 ? `<p class="small"><a href="${wHash(b.id, w.key)}">+${ps.length - 8}개 더 — 편 화면 필름에서 →</a></p>` : ""}</div>`;
 }
@@ -364,8 +367,8 @@ function lbShow(lk, n){
   const L = LBS[lk]; if (!L || !L.length) return;
   n = (n + L.length) % L.length; LB = [lk, n];
   const i = L[n], box = document.getElementById("lb");
-  box.querySelector(".in").innerHTML = i.k === "md" ? `<div class="md">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(shortName(i.p))}">`;
-  box.querySelector(".cap").textContent = `${shortName(i.p)} · ${KW[i.k] || ""} · ${stageName(i.g) || "기타"} · ${at(i.at)} · ${n + 1}/${L.length}`;
+  box.querySelector(".in").innerHTML = i.k === "md" ? `<div class="md">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(nameOf(i))}">`;
+  box.querySelector(".cap").textContent = `${nameOf(i)} · ${KW[i.k] || ""} · ${stageName(i.g) || "기타"} · ${at(i.at)} · ${n + 1}/${L.length}`;
   if (box.hidden) { box.hidden = false; lbShow.from = document.activeElement; box.querySelector("[data-lbx]").focus(); }
 }
 function lbClose(){ const box = document.getElementById("lb"); if (!box || box.hidden) return; box.hidden = true; LB = null; if (lbShow.from && lbShow.from.focus) lbShow.from.focus(); }
