@@ -566,10 +566,10 @@ function renderWork(bid, key, n){
     ${w.open ? `<div class="btns"><a class="btn" href="${esc(w.open)}">옵시디언에서 열기 ↗</a></div>` : ""}</section>`;
   h += T.map((x, i) => turnCard(x, i === 0, T.length, true)).join("");
   if (w.paused && b.team) h += `<section class="card"><div class="btns" style="margin-top:0">${askBtn("resume", b, w, null, "primary")}</div></section>`;
-  const m = w.matrix || [];
-  h += `<section class="card"><h2>${esc(who("post"))} 채널마다</h2><p class="small muted">${w.approval ? "올리기로 한 채널: " + esc(w.approval) : `아직 올릴 채널을 정하지 않았어요 (「${esc(stageName(3))}」 확인 때 정해요).`}</p><div class="scroll"><table class="tbl"><thead><tr><th>채널</th><th>승인</th><th>게시 직전</th><th>게시</th><th>시각</th></tr></thead><tbody>${m.map(x => `<tr><td>${esc(x.ch)}</td><td>${x.approved ? "✓" : "—"}</td><td>${esc(x.prep || "—")}</td><td>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.result || "열기")} ↗</a>${x.n > 1 ? ` <small class="muted">(${x.n}개)</small>` : ""}` : esc(x.result || "—")}</td><td class="t">${esc(x.at || "—")}</td></tr>`).join("")}</tbody></table></div></section>`;
+  const m = w.matrix || [], live = m.some(x => x.approved || x.prep || x.url || x.result);   // 다 빈 줄이면 표를 그리지 않는다 — 「—」 7줄은 자리만 차지 (2026-12-04 검증)
+  h += `<section class="card"><h2>${esc(who("post"))} 채널마다</h2><p class="small muted">${w.approval ? "올리기로 한 채널: " + esc(w.approval) : `아직 올릴 채널을 정하지 않았어요 (「${esc(stageName(3))}」 확인 때 정해요).`}</p>${!live ? "</section>" : `<div class="scroll"><table class="tbl"><thead><tr><th>채널</th><th>승인</th><th>게시 직전</th><th>게시</th><th>시각</th></tr></thead><tbody>${m.map(x => `<tr><td>${esc(x.ch)}</td><td>${x.approved ? "✓" : "—"}</td><td>${esc(x.prep || "—")}</td><td>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.result || "열기")} ↗</a>${x.n > 1 ? ` <small class="muted">(${x.n}개)</small>` : ""}` : esc(x.result || "—")}</td><td class="t">${esc(x.at || "—")}</td></tr>`).join("")}</tbody></table></div></section>`}`;
   let more = C.length ? `<h2>⚑ 이 편 점검 · ${C.length}</h2>${C.map(c => chkRow(c, true)).join("")}` : "";
-  if (!w.new) more += `<p class="small" style="margin-top:12px">관문 4개 틀을 쓰기 전에 시작한 편이에요. ${esc(who("auto"))} 칸은 파일로 채웠고, 검수·확인은 그때 팀 채팅에서 했어요.</p>`;
+  if (!w.new) more += `<p class="small" style="margin-top:12px">예전 방식으로 시작한 편이에요(관문 ①~④를 쓰기 전). ${esc(who("auto"))} 칸은 파일로 채웠고, 검수·확인은 그때 팀 채팅에서 했어요.</p>`;
   (D.gates || []).forEach(g => {
     const S = (w.steps || []).filter(s => s.gate === g.n);
     more += `<div class="gate" id="g-${g.n}" style="margin-top:14px;padding-left:10px"><h3>${esc(g.mark + " " + stageName(g.n))}</h3><span class="small muted">${esc(g.what || "")}</span><div class="row3">${S.map(s => stepBox(b, w, s)).join("")}</div></div>`;
