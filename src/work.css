@@ -40,7 +40,7 @@
 #wt .wt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 #wt .wt-box{display:flex;gap:8px;align-items:flex-end;margin-top:8px;border:1px solid var(--g-line);border-radius:16px;padding:5px 5px 5px 13px;background:var(--g-card)}
 #wt .wt-box:focus-within{border-color:var(--g-acc)}
-#wt textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--g-fg);font:inherit;font-size:16px;line-height:1.5;padding:8px 0;max-height:160px}
+#wt textarea{flex:1;min-width:0;width:auto;min-height:0;border:0;border-radius:0;outline:0;resize:none;background:transparent;color:var(--g-fg);font:inherit;font-size:16px;line-height:1.5;padding:8px 0;max-height:160px}
 #wt .wt-go{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:12px;font-size:18px}
 #wt .wt-go.primary{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-acc-ink)}
 #wt .wt-foot{margin-top:6px;font-size:13px;color:var(--g-mut)}
