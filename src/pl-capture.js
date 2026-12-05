@@ -94,7 +94,7 @@ function capHtml(){
   const all = capCmds(), last = all.find(c => !openSt(c)), cs = all.filter(openSt).concat(last ? [last] : []).slice(0, 3);
   return `<section class="card stack cap">
     <div class="meta"><h2 style="margin:0">📷 암기 사진·PDF</h2><span class="small muted">한 번에 ${CAP_MAX}개 · PDF ${CAP_PDF_MB}MB까지</span></div>
-    <p class="small muted">교재 사진이나 PDF를 여러 개 한 번에 올리면 맥 Brainy가 알아보고 넣어요. <b>영어 단어는 V 표시한 것만</b> 단어장에, 회화는 V 표시한 줄(없으면 그날 대표 문장)을 궁전의 다음 빈 면에. 단어마다 발음매개 초안이 같이 와요 — 매개 탭에서 골라요.</p>
+    <p class="small muted">교재 사진이나 PDF를 여러 개 한 번에 올리면 맥 Brainy가 알아보고 넣어요. <b>영어 단어는 V 표시한 것만</b> 단어장에, 회화는 V 표시한 줄(없으면 그날 대표 문장)을 장소의 다음 빈 면에. 단어마다 발음매개 초안이 같이 와요 — 단어 탭에서 골라요.</p>
     <label class="btn primary cap-b${CAP.busy || !canWrite() ? " off" : ""}" for="capFile">${CAP.busy ? "보내는 중…" : "📷 사진·PDF 올리기"}</label>
     <input type="file" id="capFile" accept="image/*,application/pdf,.pdf" multiple hidden ${CAP.busy || !canWrite() ? "disabled" : ""}>
     ${CAP.msg ? `<p class="${CAP.ok ? "small" : "note"}" role="status">${esc(CAP.msg)}</p>` : ""}

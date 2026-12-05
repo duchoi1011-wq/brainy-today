@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="기억의 궁전">
-<meta name="application-name" content="기억의 궁전">
+<meta name="apple-mobile-web-app-title" content="러닝 노트">
+<meta name="application-name" content="러닝 노트">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F3F1EC" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121116" media="(prefers-color-scheme: dark)">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="pl-icon-192.png">
 <link rel="icon" type="image/png" sizes="64x64" href="pl-icon-64.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>기억의 궁전</title>
+<title>러닝 노트</title>
 <style>
 :root{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "040f9f47d2"; window.BRAINY_APP = {key: "palace", name: "기억의 궁전", icon: "pl-icon-192.png", sub: "장소에 문장을 놓고, 단어는 매개로", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=040f9f47d2"></script>
+<script>window.BRAINY_VERSION = "a2bbece636"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=a2bbece636"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,8 +80,8 @@ button{font:inherit}
 @media (pointer:coarse){.chip,.seg button{min-height:44px}}
 
 html{overflow-y:scroll}   /* 짧은 탭에서 스크롤바가 사라져 폭이 15px 바뀌지 않게 — 다른 앱과 같게 (2026-12-04 큼 검증 F13 · 동욱 「응 고쳐」) */
-/* 기억의 궁전 (2026-11-28 동욱 — 체화 단어장 「궁전」 탭·발음매개를 따로 뗀 앱)
-   틀: 좁은 한 줄 기둥 · 위 머리말(궁전 고르기) · 아래 탭 네 개(오늘 · 궁전 · 걷기 · 매개). 색은 아래 토큰만 쓴다 — 남색 = 궁전·장면, 금색 = 매개 */
+/* 러닝 노트 (옛 기억의 궁전 2026-11-28 → 2026-12-05 동욱 「러닝 노트라 해줘」)
+   틀: 좁은 한 줄 기둥 · 위 머리말(장소 고르기) · 아래 탭 네 개(오늘 · 체화 · 장소 · 단어). 걷기는 장소에서 여는 화면. 색은 아래 토큰만 쓴다 — 남색 = 궁전·장면, 금색 = 매개 */
 :root{
   --bg:#F3F1EC; --surface:#FFFFFF; --surface-2:#F8F6F1; --ink:#1B1915; --muted:#6B645B; --line:#E0DBD2;
   --accent:#4B46B8; --accent-ink:#FFFFFF; --gold:#A87A1E; --ok:#2E8B62; --ok-bg:#E3F3EA; --warn:#C2451E; --warn-bg:#FBEFD9;
@@ -200,6 +200,32 @@ textarea.pl-in{min-height:64px}
 .cap-r{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
 .cap-b{display:block;cursor:pointer}.cap-b.off{opacity:.5;pointer-events:none}
 .cap-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cap-top .cap-b{display:inline-flex;flex:none}.cap-top .small{flex:1;min-width:0}
+/* 러닝 노트 — 체화 (pl-learn.js) · 상태 한 벌: ○ 글로 본 것 · ◐ 외우는 중 · ● 내 지식 */
+a.row{text-decoration:none;color:inherit}
+body{word-break:keep-all;overflow-wrap:anywhere}   /* 한글이 낱말 중간에서 끊기지 않게 (2026-12-05 검증) */
+h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-right:8px}
+.ln-st{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:15px;line-height:1}
+.ln-st.wait{color:var(--muted);border:1.5px dashed var(--line)}.ln-st.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}.ln-st.done{color:var(--ok);background:var(--ok-bg)}
+.ln-dots{flex:none;display:inline-flex;gap:3px;align-items:center}.ln-dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.ln-dots i.ok{background:var(--ok)}.ln-dots i.mid{background:var(--gold)}.ln-dots i.bad{background:var(--warn)}.ln-dots i.nx{background:var(--accent)}
+.ln-q{font-size:20px;font-weight:700;line-height:1.45}
+.ln-flow{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:16px}
+.ln-ul{margin:0;padding-left:20px;font-size:15px;display:flex;flex-direction:column;gap:4px}
+.ln-ref{border-bottom:1px dotted var(--muted)}
+.ln-grade{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ln-grade .btn{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600}
+.ln-grade .btn small{font-size:12px;font-weight:500;opacity:.8}
+.ln-empty{padding:10px 12px;border:1.5px dashed var(--line);border-radius:10px;color:var(--muted)}
+.ln-map b{font-size:15px}
+.ln-seg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ln-seg span:not(.small){font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.ln-seg span.on.on{border-color:var(--accent);color:var(--accent);font-weight:600}.ln-seg span.on.done{border-color:var(--ok);color:var(--ok)}.ln-seg span.on.wait{border-style:dashed;color:var(--ink)}
+.ln-due{display:flex;gap:6px;flex-wrap:wrap}.ln-due span{font-family:var(--f-mono);font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.ln-due span.ok{border-color:var(--ok);color:var(--ok)}.ln-due span.mid{border-color:var(--gold);color:var(--gold)}.ln-due span.bad{border-color:var(--warn);color:var(--warn)}.ln-due span.nx{border-color:var(--accent);color:var(--accent);font-weight:600}
+.ln-sec{gap:8px}.ln-hidden{padding:14px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:14px}
+#lnUndo{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:8px 8px 8px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;z-index:61;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#lnUndo span{flex:1;min-width:0}#lnUndo .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+#lnUndo[hidden]{display:none}
+@media (hover:none){.ln-key{display:none}}
 /* 아래 탭 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
 #tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
@@ -211,17 +237,17 @@ textarea.pl-in{min-height:64px}
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1>기억의 궁전</h1><small id="sub">장소에 문장을 놓고, 단어는 매개로</small>
+    <div class="brand"><h1><img class="ln-logo" src="pl-icon-64.png" alt="" width="24" height="24">러닝 노트</h1><small id="sub">글로 본 것을 내 지식으로 — 체화 · 장소 · 단어</small>
       <small class="muted" style="flex-basis:100%"><a href="../home/">← Brainy 홈</a> · <a href="../vocab/">체화 단어장</a> · <button type="button" data-brainy="out" style="font:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">로그아웃</button></small></div>
-    <div class="chips" id="pals" style="margin-top:10px" role="group" aria-label="궁전 고르기"></div>
+    <div class="chips" id="pals" style="margin-top:10px" role="group" aria-label="장소 고르기"></div>
   </header>
   <main id="view"></main>
 </div>
 <nav id="tabbar" aria-label="화면">
   <a href="#today" data-v="today"><span aria-hidden="true">☀</span>오늘</a>
-  <a href="#palace" data-v="palace"><span aria-hidden="true">🏛</span>궁전</a>
-  <a href="#walk" data-v="walk"><span aria-hidden="true">👣</span>걷기</a>
-  <a href="#words" data-v="words"><span aria-hidden="true">🔤</span>매개</a>
+  <a href="#learn" data-v="learn"><span aria-hidden="true">◐</span>체화</a>
+  <a href="#place" data-v="palace"><span aria-hidden="true">📍</span>장소</a>
+  <a href="#words" data-v="words"><span aria-hidden="true">🔤</span>단어</a>
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
@@ -346,7 +372,8 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 
 </script>
 <script>
-/* ───────── 기억의 궁전 — 정본은 볼트, 이 화면은 읽고 요청만 보낸다 ─────────
+/* ───────── 러닝 노트 (옛 기억의 궁전 · 2026-12-05 이름 바꿈) — 정본은 볼트, 이 화면은 읽고 요청만 보낸다 ─────────
+   체화 탭 · 오늘 떠올리기 = pl-learn.js (pl.data/learn 읽기 · pl.edit review 쓰기). 「궁전」은 화면에서 「장소」라 부른다 (데이터 이름은 그대로).
    읽기  vo.data/palace  궁전 노트(장 목록 · 장별 면 표: 면 이름 · 장소 메모) ← 볼트 1_MyBrain/학습/외국어 암기/궁전-*.md
                          + method — 기억 방법 노트 넷의 절 (pl-method.js · 없으면 줄임본)
          vo.data/main    foreign — 회화장 문장(면 · 장면 이미지 · 복습 단계 …) · 영어 단어장(소리 고리 · 그림 (매개) …)
@@ -367,7 +394,8 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pal: S.pal
 
 const nowIso = () => new Date().toISOString();
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
-const view = () => { const v = (location.hash || "#today").slice(1); return ["today", "palace", "walk", "words"].includes(v) ? v : "today"; };
+/* 주소: #today · #learn · #learn/<주제> · #place(옛 #palace) · #walk(탭 아님 — 장소에서 연다) · #words */
+const view = () => { let v = decodeURIComponent((location.hash || "#today").slice(1)).split("/")[0]; if (v === "place") v = "palace"; return ["today", "learn", "palace", "walk", "words"].includes(v) ? v : "today"; };
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function ago(iso){ const m = Math.round((Date.now() - Date.parse(iso || "")) / 60000); return !isFinite(m) ? "" : m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
 function toast(msg){
@@ -482,7 +510,7 @@ function sumHtml(p, d){
   const built = d.slots.length, goal = p.goal || built, pct = n => Math.min(100, Math.round(n / (goal || 1) * 100));
   const photos = d.slots.filter(s => imgOf(imgKey("f", p.name, s.no))).length;
   return `<section class="card stack">
-    <div class="meta"><h3>${esc(p.name.replace(/^궁전-/, ""))} 궁전</h3><span class="small muted">${esc(p.cat || p.for)}</span></div>
+    <div class="meta"><h3>${esc(p.name.replace(/^궁전-/, ""))} 장소</h3><span class="small muted">${esc(p.cat || p.for)}</span></div>
     <div class="sum">
       <div><b class="mono">${d.placed}</b><span>문장 놓은 면</span></div>
       <div><b class="mono">${d.due.length}</b><span>오늘 복습</span></div>
@@ -494,44 +522,47 @@ function sumHtml(p, d){
   </section>`;
 }
 function renderToday(){
+  return lnTodayHtml() + renderTodayPlace();
+}
+function renderTodayPlace(){
   const p = curPal(); if (!p) return noPal();
   const d = palData(p);
   const unnamed = p.chapters.filter(c => !c.name).length, nophoto = d.slots.filter(s => !imgOf(imgKey("f", p.name, s.no))).length;
   const words = FOREIGN.filter(t => /단어$/.test(t.cat || "")), wdue = words.filter(isDue).length, nohook = words.filter(t => !t.hook).length;
   const todo = [
-    unnamed ? `<button class="row" data-go="palace"><span class="pill warn">${unnamed}</span><div class="t"><b>장 이름 정하기</b><span>들어가서 나오는 순서대로 — 궁전 탭에서 장 머리의 ✎</span></div></button>` : "",
+    unnamed ? `<button class="row" data-go="palace"><span class="pill warn">${unnamed}</span><div class="t"><b>장 이름 정하기</b><span>들어가서 나오는 순서대로 — 장소 탭에서 장 머리의 ✎</span></div></button>` : "",
     nophoto ? `<button class="row" data-go="palace"><span class="pill acc">${nophoto}</span><div class="t"><b>장소 사진 찍기</b><span>면을 눌러 그 자리를 찍어 두면 걷기에서 순서대로 이어져요</span></div></button>` : "",
-    nohook ? `<button class="row" data-go="words"><span class="pill gold">${nohook}</span><div class="t"><b>매개 없는 단어</b><span>매개 탭에서 🔤 발음매개 만들기</span></div></button>` : "",
+    nohook ? `<button class="row" data-go="words"><span class="pill gold">${nohook}</span><div class="t"><b>매개 없는 단어</b><span>단어 탭에서 🔤 발음매개 만들기</span></div></button>` : "",
     wdue ? `<button class="row" data-go="words" data-wq="due"><span class="pill gold">${wdue}</span><div class="t"><b>오늘 복습할 매개 단어</b><span>뜻 → 매개어 → 장면 → 영어 발음</span></div></button>` : ""].filter(Boolean).join("");
-  return capTop() + sumHtml(p, d) + `<section class="card stack"><h2>오늘 복습할 면 ${d.due.length}</h2>
+  return capTop() + `<section class="card stack"><h2>오늘 복습할 면 ${d.due.length}</h2>
     ${d.due.length ? `<div class="list">${d.due.map(t => `<button class="row" data-face="${esc(faceKey(t.face))}"><span class="mono" style="color:var(--accent)">${esc(faceKey(t.face) || "면?")}</span><div class="t"><b>${esc(t.def)}</b><span>면을 떠올리고 장면 속 이미지를 어순대로 따라 문장을 먼저 말한 뒤 눌러요</span></div></button>`).join("")}</div>
       <p class="small muted">맞았는지는 /memory-check로 기록해요 — 맞히면 한 단계 위, 틀리면 0. 자꾸 막히는 문장은 장면을 더 과장하거나 면을 바꿔요.</p>`
       : `<p class="small muted">${d.sent.length ? "오늘 복습할 면이 없어요." : "아직 놓은 문장이 없어요. 아래 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요."}</p>`}
-    <div class="btns">${d.next ? `<button class="btn ghost" data-face="${esc(d.next.no)}">다음 빈 면 · ${esc(d.next.no)}${d.next.name ? " " + esc(d.next.name) : ""}</button>` : ""}<button class="btn primary" data-go="walk">👣 궁전 걷기</button></div>
+    <div class="btns">${d.next ? `<button class="btn ghost" data-face="${esc(d.next.no)}">다음 빈 면 · ${esc(d.next.no)}${d.next.name ? " " + esc(d.next.name) : ""}</button>` : ""}<button class="btn primary" data-go="walk">👣 장소 걷기</button></div>
   </section>
   ${todo ? `<section class="card stack"><h2>채울 것</h2><div class="list">${todo}</div></section>` : ""}
   ${capHtml()}`;
 }
 function noPal(){
-  if (!PAL) return `<section class="card"><p class="empty">${mode === "local" ? "기록 저장소에 연결되지 않아 궁전을 못 불러왔어요.<br>인터넷을 확인하고 새로고침해 주세요." : "궁전을 불러오는 중이에요…<br>맥 동기화가 궁전 노트를 올리면 여기에 떠요."}</p></section>`;
-  return `<section class="card"><p class="empty">궁전 노트가 없어요.<br>볼트 「외국어 암기」에 궁전-○○ 노트를 만들면 여기에 떠요.</p></section>`;
+  if (!PAL) return `<section class="card"><p class="empty">${mode === "local" ? "기록 저장소에 연결되지 않아 장소를 못 불러왔어요.<br>인터넷을 확인하고 새로고침해 주세요." : "장소를 불러오는 중이에요…<br>맥 동기화가 외국어 장소 노트를 올리면 여기에 떠요."}</p></section>`;
+  return `<section class="card"><p class="empty">장소 노트가 없어요.<br>볼트 「외국어 암기」에 장소 노트를 만들면 여기에 떠요.</p></section>`;
 }
 
 /* ---------- 그리기 ---------- */
 function renderPals(){
   const el = document.getElementById("pals"), ps = pals();
   el.innerHTML = ps.map((x, i) => `<button class="chip${i === S.pal ? " on" : ""}" data-pal="${i}" aria-pressed="${i === S.pal}">${esc(x.name.replace(/^궁전-/, ""))}<span>${esc(x.cat || x.for)}</span></button>`).join("");
-  el.hidden = !ps.length || view() === "words";
+  el.hidden = !ps.length || ["learn", "words"].includes(view());
 }
 function render(){
   const ae = document.activeElement;
   if (ae && ae.classList?.contains("pl-in")) { pendingRender = true; return; }   // 입력 중엔 다시 그리지 않는다 (글이 지워지지 않게)
   pendingRender = false;
   const v = view();
-  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
+  document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === v || (v === "walk" && a.dataset.v === "palace"); a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   renderPals();
   document.getElementById("view").innerHTML = (note ? `<p class="note">${esc(note)}</p>` : "") +
-    (v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : renderToday());
+    (v === "learn" ? renderLearn() : v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : renderToday());
 }
 document.addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { if (!document.activeElement?.classList?.contains("pl-in")) render(); }, 0); });
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
@@ -551,6 +582,7 @@ async function init(){
   const timer = setTimeout(() => { if (mode === "loading") { note = "기록을 아직 불러오지 못했어요. 연결을 확인해 주세요."; render(); } }, 10000);
   db.doc("vo.data/palace").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.palaces)) { PAL = v; mode = "db"; clearTimeout(timer); if (note.startsWith("기록을 아직")) note = ""; render(); } }, () => { mode = "local"; render(); });
   db.doc("vo.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.foreign)) { FOREIGN = v.foreign; render(); openLinkWord(); } }, () => {});
+  db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages, logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
   db.doc("pl.data/img").onSnapshot(s => {
     const v = s.exists ? s.data() : null; IMG = v?.img || {};
     Object.keys(LOCAL).forEach(k => { if ((IMG[k]?.url || "") !== LOCAL[k].prev) delete LOCAL[k]; });
@@ -561,6 +593,163 @@ async function init(){
   db.collection("pl.edit").onSnapshot(q => { EDITS = q.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
   db.collection("pl.gen").onSnapshot(q => { GENS = q.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
 }
+/* ───────── 러닝 노트 — 체화 탭 · 오늘 떠올리기 (palace.html 이 끼운다 · 2026-12-05 동욱 「러닝 노트」 1차) ─────────
+   읽기  pl.data/learn  {pages, logs} ← 맥 learn_app.py 가 볼트 1_MyBrain/학습/체화/*.md · 학습 로그/*.md 에서
+   쓰기  pl.edit/<id>   {kind "review", src learn|log, file, key, date "MM-DD", mark ✓|△|✗, before} → 맥이 그 「복습:」 줄에
+   채점은 5초 기다렸다가 보낸다 — 그 사이 「되돌리기」를 누르면 아무것도 안 보낸다.
+   상태 표시 한 벌 (색만으로 말하지 않음): ○ 글로 본 것(대기) · ◐ 외우는 중 · ● 내 지식(체화됨). 외우는 중은 3개까지. */
+let LEARN = null;
+const LN = { open: false, hide: false, undo: null };
+const LN_ST = { "대기": { ic: "○", word: "글로 본 것", cls: "wait" }, "외우는 중": { ic: "◐", word: "외우는 중", cls: "on" }, "체화됨": { ic: "●", word: "내 지식", cls: "done" } };
+const LN_MAX = 3;
+const lnPages = () => LEARN?.pages || [];
+const lnLogs = () => LEARN?.logs || [];
+const lnHash = () => decodeURIComponent((location.hash || "").slice(1));
+const lnSub = () => { const h = lnHash(); return h.startsWith("learn/") ? h.slice(6) : ""; };
+const lnLink = s => esc(String(s || "")).replace(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g, (m, t) => `<span class="ln-ref">${t}</span>`);
+const lnMd = iso => iso.slice(5);
+const lnAdd = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const lnDays = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
+
+/* 아직 맥이 넣지 않은 채점은 화면에 먼저 얹는다 (넣고 나면 pl.data/learn 이 같은 값을 준다) */
+function lnPend(src, file, key){ return EDITS.filter(x => x.kind === "review" && x.src === src && x.file === file && (src !== "log" || x.key === key)); }
+function lnSlots(it){
+  const slots = (it.due || []).map(s => ({ ...s }));
+  lnPend(it.src, it.file, it.key).filter(x => x.status === "올림" || (x.status === "끝" && String(x.doneAt || "") > String(LEARN?.updatedAt || ""))).forEach(x => { const s = slots.find(y => y.md === x.date && !y.mark); if (s) s.mark = x.mark; });
+  if (LN.undo && LN.undo.it.id === it.id) { const s = slots.find(y => y.md === LN.undo.md && !y.mark); if (s) s.mark = LN.undo.mark; }
+  return slots;
+}
+const lnErr = it => { const e = lnPend(it.src, it.file, it.key).filter(x => x.status === "못 넣음").sort((a, b) => String(b.at).localeCompare(String(a.at)))[0]; return e && Date.now() - Date.parse(e.doneAt || e.at || 0) < 864e5 ? e.err || "볼트에 넣지 못했어요" : ""; };
+/* 체화 페이지 · 로그 칸 → 떠올릴 것 한 벌 */
+const lnItemPage = p => ({ id: "p:" + p.id, src: "learn", file: p.id, key: "", kind: "체화 토막", title: p.title, ask: p.ask[0] || "「" + p.title + "」 흐름을 내 말로 설명해 봐", flow: p.flow, due: p.due, dueLine: p.dueLine, page: p });
+const lnItemLog = c => ({ id: "l:" + c.id, src: "log", file: c.file, key: c.key, kind: "학습 로그", title: c.topic, ask: c.ask || "「" + c.topic + "」에서 배운 것을 내 말로 말해 봐", flow: c.learned ? [c.learned] : [], due: c.due, dueLine: c.dueLine, log: c });
+function lnNext(it){ const sl = lnSlots(it); return sl.find(s => !s.mark) || null; }
+function lnDue(){
+  const today = kday(), out = [];
+  lnPages().filter(p => p.state === "외우는 중").forEach(p => { const it = lnItemPage(p), n = lnNext(it); if (n && n.iso <= today) out.push({ it, slot: n }); });
+  lnLogs().forEach(c => { const it = lnItemLog(c), n = lnNext(it); if (n && n.iso <= today) out.push({ it, slot: n }); });
+  return out.sort((a, b) => (a.it.src === b.it.src ? 0 : a.it.src === "learn" ? -1 : 1) || a.slot.iso.localeCompare(b.slot.iso));
+}
+/* 채점하면 다음 날짜가 어떻게 되나 — 맥 learn_app.grade 와 같은 셈 (단추 글에 미리 보여 준다) */
+function lnPreview(it, slot, mark){
+  const sl = lnSlots(it), i = sl.findIndex(s => s.md === slot.md && !s.mark), today = kday();
+  if (mark === "✗") return lnMd(lnAdd(today, 1));
+  const nx = sl[i + 1]; if (!nx) return "";
+  if (mark === "△") { const gap = i > 0 ? Math.max(1, lnDays(sl[i - 1].iso, sl[i].iso)) : 1, base = today > sl[i].iso ? today : sl[i].iso, n = lnAdd(base, gap); return lnMd(n < nx.iso ? n : nx.iso); }
+  return lnMd(nx.iso);
+}
+function lnDots(it){
+  const sl = lnSlots(it), nx = sl.find(s => !s.mark);
+  return `<span class="ln-dots" role="img" aria-label="복습 ${sl.filter(s => s.mark).length}/${sl.length}">${sl.map(s => `<i class="${s.mark === "✓" ? "ok" : s.mark === "△" ? "mid" : s.mark === "✗" ? "bad" : s === nx ? "nx" : ""}"></i>`).join("")}</span>`;
+}
+
+/* ---------- 채점 (5초 되돌리기) ---------- */
+function lnGrade(id, mark){
+  const d = lnDue().find(x => x.it.id === id); if (!d) return;
+  if (!canWrite()) { toast("기록 저장소에 연결된 뒤 채점할 수 있어요"); return; }
+  lnFlush();
+  const { it, slot } = d, next = lnPreview(it, slot, mark);
+  LN.undo = { it, md: slot.md, mark, timer: setTimeout(lnFlush, 5000) };
+  LN.open = false;
+  render();
+  lnUndoBar(`${mark === "✓" ? "✓ 떠올림" : mark === "△" ? "△ 헷갈림" : "✗ 못 떠올림"} — 「${it.title.slice(0, 24)}」${next ? " · 다음 " + next : ""}`);
+}
+function lnFlush(){
+  const u = LN.undo; if (!u) return;
+  clearTimeout(u.timer); LN.undo = null; lnUndoBar("");
+  sendEdit({ kind: "review", src: u.it.src, file: u.it.file, key: u.it.key, date: u.md, mark: u.mark, before: u.it.dueLine }, "볼트 「복습:」 줄에 넣어요");
+}
+function lnUndo(){ const u = LN.undo; if (!u) return; clearTimeout(u.timer); LN.undo = null; lnUndoBar(""); render(); toast("되돌렸어요 — 볼트에는 아무것도 안 보냈어요"); }
+function lnUndoBar(msg){
+  let el = document.getElementById("lnUndo");
+  if (!msg) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement("div"); el.id = "lnUndo"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="btn sm" data-ln="undo">되돌리기</button>`; el.hidden = false;
+}
+window.addEventListener("pagehide", lnFlush);
+
+/* ---------- 오늘 — 첫 카드 하나 ---------- */
+function lnTodayHtml(){
+  if (!LEARN) return mode === "local" ? "" : `<section class="card"><p class="empty">체화 페이지를 불러오는 중이에요…</p></section>`;
+  const due = lnDue(), on = lnPages().filter(p => p.state === "외우는 중");
+  const map = `<section class="card stack"><div class="meta"><h2>외우는 중 ◐ ${on.length}/${LN_MAX}</h2><a class="small" href="#learn">체화 전체 →</a></div>
+    ${on.length ? `<div class="list">${on.map(p => { const it = lnItemPage(p), n = lnNext(it); return `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><span class="ln-st on" aria-hidden="true">◐</span><div class="t"><b>${esc(p.title)}</b><span>${n ? "다음 복습 " + esc(n.md) : "복습 다 했어요 — 체화됐는지 볼 차례"}</span></div>${lnDots(it)}</a>`; }).join("")}</div>` : ""}
+    ${on.length < LN_MAX ? `<p class="ln-empty small">빈자리 ${LN_MAX - on.length}개${lnWait()[0] ? ` — 다음 순위 「${esc(lnWait()[0].title)}」` : " — 대화에서 「이거 학습해」라고 하면 여기 놓여요"}</p>` : ""}
+    ${lnMapLine()}</section>`;
+  if (!due.length) {
+    const up = on.map(p => ({ p, n: lnNext(lnItemPage(p)) })).filter(x => x.n).sort((a, b) => a.n.iso.localeCompare(b.n.iso))[0];
+    return `<section class="card stack"><h2>오늘 떠올리기</h2><p>${up ? `오늘 떠올릴 것이 없어요. 「${esc(up.p.title)}」 다음 복습은 <b>${esc(up.n.md)}</b>이에요.` : "오늘 떠올릴 것이 없어요."}</p></section>` + map;
+  }
+  const { it, slot } = due[0], err = lnErr(it), body = LN.open;
+  const flow = it.flow.length ? `<ol class="ln-flow">${it.flow.map(f => `<li>${lnLink(f)}</li>`).join("")}</ol>` : `<p class="small muted">흐름이 비어 있어요 — 볼트 페이지에 「## 흐름」을 적으면 여기 떠요.</p>`;
+  const btn = (m, cls, label) => { const n = lnPreview(it, slot, m); return `<button class="btn ${cls}" data-lngrade="${m}" data-id="${esc(it.id)}">${label}${n ? `<small>${m === "✗" ? "내일 " + n + " 다시" : m === "△" ? "다음 " + n : "다음 " + n}</small>` : m === "✓" ? "<small>마지막 복습</small>" : ""}</button>`; };
+  return `<section class="card stack ln-card" aria-label="오늘 떠올리기">
+    <div class="meta"><h2>오늘 떠올리기 · ${due.length}개 중 1번째</h2><span class="small muted mono">${esc(slot.md)} 차례</span></div>
+    <div class="steps" aria-hidden="true">${due.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>
+    <div class="chips"><span class="pill acc">${esc(it.kind)}</span>${it.page ? `<span class="pill acc">◐ 외우는 중</span>` : ""}${lnDots(it)}</div>
+    <p class="small muted">${esc(it.title)}</p>
+    <p class="ln-q">${lnLink(it.ask)}</p>
+    ${body ? flow + `<div class="ln-grade">${btn("✗", "ghost", "✗ 못 떠올림")}${btn("△", "ghost", "△ 헷갈림")}${btn("✓", "primary", "✓ 떠올림")}</div>`
+      : `<p class="small muted">소리 내어 끝까지 설명해 본 뒤 펼쳐요.</p><button class="btn primary" data-ln="open">흐름 펼치기 <span class="mono small ln-key">Space</span></button>`}
+    ${err ? `<p class="note">${esc(err)}</p>` : ""}
+    <div class="btns">${it.page ? `<a class="btn ghost sm" href="#learn/${encodeURIComponent(it.page.id)}">페이지 열기 →</a>` : ""}</div>
+  </section>` + (due.length > 1 ? `<section class="card stack"><h2>오늘 남은 것 ${due.length - 1}</h2><div class="list">${due.slice(1).map(x => `<div class="row" style="cursor:default"><span class="pill acc">${esc(x.it.kind)}</span><div class="t"><b>${esc(x.it.title)}</b><span>${esc(x.slot.md)} 차례</span></div></div>`).join("")}</div></section>` : "") + map;
+}
+const lnWait = () => lnPages().filter(p => p.state === "대기").sort((a, b) => a.rank - b.rank);
+function lnMapLine(){
+  const n = s => lnPages().filter(p => p.state === s).length;
+  return `<p class="ln-map small"><span class="ln-st wait">○</span> 글로 본 것 <b class="mono">${n("대기")}</b> · <span class="ln-st on">◐</span> 외우는 중 <b class="mono">${n("외우는 중")}</b> · <span class="ln-st done">●</span> 내 지식 <b class="mono">${n("체화됨")}</b> · 학습 로그 칸 <b class="mono">${lnLogs().length}</b></p>`;
+}
+
+/* ---------- 체화 탭 ---------- */
+function renderLearn(){
+  if (!LEARN) return `<section class="card"><p class="empty">${mode === "local" ? "기록 저장소에 연결되지 않아 체화 페이지를 못 불러왔어요.<br>인터넷을 확인하고 새로고침해 주세요." : "체화 페이지를 불러오는 중이에요…<br>맥 동기화가 볼트 「학습/체화」를 올리면 여기에 떠요."}</p></section>`;
+  const id = lnSub();
+  if (id) { const p = lnPages().find(x => x.id === id); return p ? lnPageHtml(p) : `<section class="card stack"><a class="small" href="#learn">‹ 체화</a><p class="empty">「${esc(id)}」 페이지가 볼트에 없어요. 이름이 바뀌었을 수 있어요.</p></section>`; }
+  const row = p => { const it = lnItemPage(p), n = lnNext(it), st = LN_ST[p.state] || LN_ST["대기"];
+    return `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><span class="ln-st ${st.cls}" aria-label="${st.word}">${st.ic}</span><div class="t"><b>${esc(p.title)}</b><span>${p.state === "외우는 중" ? (n ? "다음 복습 " + esc(n.md) : "복습 다 했어요") : p.state === "대기" ? "순위 " + (p.rank < 99 ? p.rank : "—") : "체화됨"}${p.tasks.length ? " · 닿는 일 " + p.tasks.length : ""}</span></div>${p.state === "외우는 중" ? lnDots(it) : ""}</a>`; };
+  const grp = (s, head, extra) => { const ps = lnPages().filter(p => p.state === s); return `<section class="card stack"><h2>${head} ${s === "외우는 중" ? ps.length + "/" + LN_MAX : ps.length}</h2>${ps.length ? `<div class="list">${ps.map(row).join("")}</div>` : ""}${extra || (ps.length ? "" : `<p class="small muted">아직 없어요.</p>`)}</section>`; };
+  const on = lnPages().filter(p => p.state === "외우는 중").length;
+  const slots = on < LN_MAX ? `<p class="ln-empty small">빈자리 ${LN_MAX - on}개${lnWait()[0] ? ` — 다음 순위 「${esc(lnWait()[0].title)}」가 올라올 차례예요` : ""}</p>` : "";
+  const logs = lnLogs().slice().sort((a, b) => b.day.localeCompare(a.day));
+  return `<section class="card stack"><h3>체화 — 글로 본 것을 내 지식으로</h3>${lnMapLine()}
+      <p class="small muted">위키는 글로 본 지식, 여기는 외우는 토막이에요. 대화에서 「이거 학습해」라고 하면 필요한 부분만 떼어 <span class="mono">학습/체화</span>에 놓이고 여기 떠요.</p></section>` +
+    grp("외우는 중", "◐ 외우는 중", slots + (on ? "" : "")) + grp("대기", "○ 글로 본 것 · 대기") + grp("체화됨", "● 내 지식") +
+    `<section class="card stack"><h2>학습 로그 칸 ${logs.length}</h2>${logs.length ? `<div class="list">${logs.map(c => { const it = lnItemLog(c), n = lnNext(it); return `<div class="row" style="cursor:default"><span class="mono small muted">${esc(c.day.slice(5))}</span><div class="t"><b>${esc(c.topic)}</b><span>${esc(c.learned)}${n ? " · 다음 " + esc(n.md) : ""}</span></div>${lnDots(it)}</div>`; }).join("")}</div>` : `<p class="small muted">아직 칸이 없어요. 작업에서 한 걸음 나아갈 때 「배운 거 남겨」라고 하면 한 칸씩 쌓여요.</p>`}</section>`;
+}
+function lnPageHtml(p){
+  const it = lnItemPage(p), st = LN_ST[p.state] || LN_ST["대기"], sl = lnSlots(it), nx = sl.find(s => !s.mark), err = lnErr(it);
+  const sec = (h, arr, ol) => arr.length ? `<div class="stack ln-sec"><h2>${h}</h2>${ol ? `<ol class="ln-flow">` : `<ul class="ln-ul">`}${arr.map(x => `<li>${lnLink(x)}</li>`).join("")}${ol ? "</ol>" : "</ul>"}</div>` : "";
+  const obs = LEARN.vault ? "obsidian://open?vault=" + encodeURIComponent(LEARN.vault) + "&file=" + encodeURIComponent("1_MyBrain/학습/체화/" + p.id) : "";   // 볼트 이름은 맥이 실어 보낸다 (공개 코드에 실명을 넣지 않는다)
+  return `<section class="card stack ln-page">
+    <a class="small" href="#learn">‹ 체화</a>
+    <div class="ln-seg" role="group" aria-label="상태">${["대기", "외우는 중", "체화됨"].map(s => `<span class="${s === p.state ? "on " + LN_ST[s].cls : ""}">${LN_ST[s].ic} ${LN_ST[s].word}</span>`).join("")}<span class="small muted mono">순위 ${p.rank < 99 ? p.rank : "—"}</span></div>
+    <h3>${esc(p.title)}</h3>
+    ${p.why ? `<p class="muted">${lnLink(p.why)}</p>` : ""}
+    ${p.tasks.length ? `<div class="chips">${p.tasks.map(t => `<span class="pill">${esc(t)}</span>`).join("")}</div>` : ""}
+    ${sl.length ? `<div class="ln-due" aria-label="복습 날짜">${sl.map(s => `<span class="${s.mark === "✓" ? "ok" : s.mark === "△" ? "mid" : s.mark === "✗" ? "bad" : s === nx ? "nx" : ""}">${s.mark ? s.mark + " " : s === nx ? "다음 " : ""}${esc(s.md)}</span>`).join("")}</div>` : ""}
+    ${err ? `<p class="note">${esc(err)}</p>` : ""}
+    <div class="stack ln-sec"><div class="meta"><h2>흐름 — 이것만 외워요</h2>${p.flow.length ? `<button class="btn ghost sm" data-ln="hide" aria-pressed="${LN.hide}">${LN.hide ? "흐름 보기" : "가리고 떠올려 보기"}</button>` : ""}</div>
+      ${p.flow.length ? (LN.hide ? `<p class="ln-hidden">흐름 ${p.flow.length}줄을 가렸어요 — 아래 질문에 소리 내어 답해 본 뒤 「흐름 보기」</p>` : `<ol class="ln-flow">${p.flow.map(f => `<li>${lnLink(f)}</li>`).join("")}</ol>`) : `<p class="small muted">흐름이 비어 있어요.</p>`}</div>
+    ${sec("떠올리기", p.ask)}${sec("📌 찾아봄 · 외우지 않아요", p.look)}${sec("떼어 온 곳", p.from)}${sec("기록", p.log)}
+    <p class="small muted">고치기(흐름 · 상태 · 순위)는 다음 차례에 이 화면에 붙어요. 지금은 옵시디언에서 고치면 몇 초 안에 여기 떠요${obs ? ` — <a href="${esc(obs)}">옵시디언에서 열기</a>` : ""}.</p>
+  </section>`;
+}
+
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-lngrade]"); if (g) { lnGrade(g.dataset.id, g.dataset.lngrade); return; }
+  const b = e.target.closest("[data-ln]"); if (!b) return;
+  if (b.dataset.ln === "open") { LN.open = true; render(); document.querySelector(".ln-grade .btn.primary")?.focus(); }
+  else if (b.dataset.ln === "undo") lnUndo();
+  else if (b.dataset.ln === "hide") { LN.hide = !LN.hide; render(); }
+});
+document.addEventListener("keydown", e => {
+  if (view() !== "today" || e.target.closest?.("input,textarea,select,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  const d = lnDue()[0]; if (!d) return;
+  if (e.key === " " && !LN.open) { e.preventDefault(); LN.open = true; render(); return; }
+  if (LN.open && ["1", "2", "3"].includes(e.key)) { e.preventDefault(); lnGrade(d.it.id, { 1: "✗", 2: "△", 3: "✓" }[e.key]); }
+});
+
 /* ───────── 기억 방법 — 볼트 방식대로 (palace.html 이 끼운다 · 2026-12-04 동욱 「결합 등 기억에 관련된 모든 방법은 볼트에 저장된 방식대로 최신화」) ─────────
    정본은 볼트 노트 넷 (MT_NOTES). 맥 palace_app.py 가 그 노트의 절을 vo.data/palace 의 method 로 실어 보내면 그걸 그대로 쓰고
    (method = {at, mnem, combine, palace, stages, review, test} — 글은 줄바꿈 글이나 줄 배열, stages 는 [[번호, 이름, 설명] …]),
@@ -581,7 +770,7 @@ const MT_BASE = {
     "한국어 뜻만 올리지 않는다",
     "한 면에 1~2개만",
     "장 안의 면은 전화 다이얼처럼 — 왼쪽→오른쪽, 위→아래 (1 2 3 / 4 5 6 / 7 8 9, 10번째 면은 0 자리) · 0 / 123 / 456 / 789 네 묶음으로 외운다"],
-  stages: [["1", "궁전과 결합", "문장 속 핵심 단어를 이미지로 바꿔 면에 놓고 영어 어순대로 잇는다"],
+  stages: [["1", "장소와 결합", "문장 속 핵심 단어를 이미지로 바꿔 면에 놓고 영어 어순대로 잇는다"],
     ["2", "메타반복", "한국어 해석을 듣고 영어로 꺼내 말하기 + 바꿔 말해 보기"],
     ["3", "미션", "이미지 힌트 보며 10문장 100초 → 힌트 없이 60초 · 60초 안에 3번 성공"]],
   review: ["간격: 단계 0 다음 날 · 1 +3일 · 2 +7일 · 3 +14일 · 4 +30일 · 5 장기 기억",
@@ -590,7 +779,7 @@ const MT_BASE = {
     "문장이 자꾸 막히면 장면을 더 과장하거나 면을 바꾼다"],
   test: ["뜻 → 매개어 → 장면 → 외국어 발음"]
 };
-const MT_NAME = { mnem: "발음매개", combine: "결합", palace: "궁전 결합 (문장)", stages: "문장 스테이지", review: "복습", test: "시험 방향" };
+const MT_NAME = { mnem: "발음매개", combine: "결합", palace: "장소 결합 (문장)", stages: "문장 스테이지", review: "복습", test: "시험 방향" };
 const mtHas = v => Array.isArray(v) ? v.length > 0 : !!String(v || "").trim();
 const mtRaw = k => { const v = PAL?.method?.[k]; return mtHas(v) ? v : MT_BASE[k]; };
 const mtLines = k => { const v = mtRaw(k); return (Array.isArray(v) ? v.map(x => Array.isArray(x) ? x.join(" ") : String(x)) : String(v).split(/\n+/)).map(s => s.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean); };
@@ -613,7 +802,7 @@ function mtCard(keys){
       : `<ul class="mt-l">${mtLines(k).map(l => `<li>${esc(l)}</li>`).join("")}</ul>`}</div>`).join("");
   return `<details class="card mt"><summary><h2 style="display:inline">📖 기억 방법</h2> <span class="small muted">볼트 방식대로</span></summary>
     <div class="stack" style="margin-top:12px">${sec}
-    <p class="small muted">${mtFromVault() ? `볼트 노트에서 읽어 왔어요${PAL.method.at ? " · " + esc(ago(PAL.method.at)) : ""}.` : "볼트 노트(외국어 암기 안내 · 기억의 궁전 · 발음매개법 · 메타천일문 요약)를 줄여 둔 것이에요 — 맥이 노트를 실어 보내면 노트대로 바뀌어요."}</p></div></details>`;
+    <p class="small muted">${mtFromVault() ? `볼트 노트에서 읽어 왔어요${PAL.method.at ? " · " + esc(ago(PAL.method.at)) : ""}.` : "볼트 노트(외국어 암기 안내 · 장소 기억법 · 발음매개법 · 메타천일문 요약)를 줄여 둔 것이에요 — 맥이 노트를 실어 보내면 노트대로 바뀌어요."}</p></div></details>`;
 }
 
 /* ───────── 궁전 탭 — 장마다 면 10개 격자 · 면을 누르면 그 자리 (palace.html 이 끼운다) ─────────
@@ -724,7 +913,7 @@ function faceHtml(p, s, d){
       ${nx ? `<p class="small muted">다음 — ${esc(nx[1])}${nx[2] ? ": " + esc(nx[2]) : ""}</p>` : ""}
       ${t.meta ? `<p class="small"><span class="muted">메타반복 · </span>${esc(t.meta)}</p>` : ""}
     </div>`; }).join("") : `<div class="stack" style="gap:6px"><span class="lbl" style="margin:0">이 자리의 문장</span>
-      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">궁전 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : `<p class="small muted">빈 면이에요. 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
+      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">장소 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : `<p class="small muted">빈 면이에요. 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
   return `<div class="face" id="face">
     <div class="meta"><div><span class="mono muted small">${esc(s.ch)}장${chName ? " " + esc(chName) : ""}${DIAL_ROW[dialOf(s).g] ? " · " + DIAL_ROW[dialOf(s).g] : ""} · ${i + 1}/${list.length}번째 자리</span><h3>${esc(s.no)}면${s.name ? " · " + esc(s.name) : ""}</h3></div><button class="btn ghost sm" data-fe="close">접기</button></div>
     ${picHtml(fk, "place", "장소 사진이 없어요 — 이 자리를 찍어 두면 걷기에서 순서대로 이어져요", "장소")}
@@ -733,7 +922,7 @@ function faceHtml(p, s, d){
       <label class="small muted">면 이름 (이 자리를 부르는 짧은 이름)<input class="pl-in" id="fName" maxlength="40" value="${esc(s.name || "")}" placeholder="예: 접수대"></label>
       <label class="small muted">장소 메모 (거기 무엇이 있나 — 장면을 걸 갈고리)<textarea class="pl-in" id="fMemo" maxlength="200" rows="2" placeholder="예: 왼쪽에 큰 화분, 오른쪽에 번호표 기계">${esc(s.memo || "")}</textarea></label>
       <div class="btns"><button class="btn primary" data-fe="save" data-no="${esc(s.no)}">이 자리 볼트에 넣기</button></div>
-      ${s.pending ? `<p class="small muted" role="status">볼트 궁전 노트에 넣는 중이에요 — 맥이 켜져 있으면 몇 초 안에 들어가요.</p>` : s.err ? `<p class="note">${esc(s.err)}</p>` : ""}
+      ${s.pending ? `<p class="small muted" role="status">볼트 장소 노트에 넣는 중이에요 — 맥이 켜져 있으면 몇 초 안에 들어가요.</p>` : s.err ? `<p class="note">${esc(s.err)}</p>` : ""}
     </div>
     ${sents}
     <div class="btns">${prev ? `<button class="btn ghost" data-tile="${esc(prev.no)}">← ${esc(prev.no)}${prev.name ? " " + esc(prev.name) : ""}</button>` : ""}${next ? `<button class="btn ghost" data-tile="${esc(next.no)}">${esc(next.no)}${next.name ? " " + esc(next.name) : ""} →</button>` : ""}</div>
@@ -757,12 +946,12 @@ function renderPalace(){
   const more = `<section class="card stack" style="border-style:dashed;background:transparent">
     <p class="small muted">${d.slots.length < goal ? `목표 ${goal}면까지 ${goal - d.slots.length}면 남았어요. ` : ""}걷는 순서 다음 자리가 생기면 장을 더해요 (면 10개).</p>
     <button class="btn ghost" data-fe="addch" ${adding || !canWrite() ? "disabled" : ""}>${adding ? "장을 더하는 중…" : `+ ${p.chapters.length + 1}장 더하기`}</button></section>`;
-  const loose = d.loose.length ? `<section class="card stack"><h2>면 번호가 궁전에 없는 문장 ${d.loose.length}</h2><div class="list">${d.loose.map(t => `<div class="row" style="cursor:default"><div class="t"><b>${esc(t.term)}</b><span>면 「${esc(t.face || "비어 있음")}」 · ${esc(t.def)}</span></div></div>`).join("")}</div><p class="small muted">회화장 표의 면 칸을 「장-면」(예: 1-3)으로 고치거나 장을 더해요.</p></section>` : "";
+  const loose = d.loose.length ? `<section class="card stack"><h2>면 번호가 장소에 없는 문장 ${d.loose.length}</h2><div class="list">${d.loose.map(t => `<div class="row" style="cursor:default"><div class="t"><b>${esc(t.term)}</b><span>면 「${esc(t.face || "비어 있음")}」 · ${esc(t.def)}</span></div></div>`).join("")}</div><p class="small muted">회화장 표의 면 칸을 「장-면」(예: 1-3)으로 고치거나 장을 더해요.</p></section>` : "";
   const legend = `<p class="small muted" style="padding:0 4px">칸: <span class="key s">문장 있음</span><span class="key d">오늘 복습</span><span class="key e">빈 면</span> · 사진을 찍은 자리는 사진이 칸에 깔려요 · 장 안의 면은 전화 다이얼처럼 왼쪽→오른쪽, 위→아래(10번째 면은 0 자리) — 0 / 123 / 456 / 789 네 묶음으로 외워요 · 스테이지 ${stages().map(([n, nm]) => esc(n) + " " + esc(nm)).join(" → ")}</p>`;
   const shoot = `<section class="card stack"><div class="cap-top"><label class="btn primary cap-b${canWrite() ? "" : " off"}" for="upP">📷 장소 사진 찍기·올리기</label>
     <span class="small muted">넣기 전에 어느 장·면인지 추천해 드려요 — 확인하면 그 면에 들어가요</span></div>
     <input type="file" id="upP" accept="image/*" hidden ${canWrite() ? "" : "disabled"}></section>`;
-  return shoot + chs + more + loose + legend + mtCard(["palace", "stages", "review", "test"]);
+  return sumHtml(p, d) + `<div class="btns"><button class="btn primary" data-go="walk">👣 장소 걷기</button></div>` + shoot + chs + more + loose + legend + mtCard(["palace", "stages", "review", "test"]);
 }
 
 document.addEventListener("click", e => {
@@ -953,7 +1142,7 @@ const WK = { show: false };
 function renderWalk(){
   const p = curPal(); if (!p) return noPal();
   const d = palData(p), list = d.slots;
-  if (!list.length) return `<section class="card"><p class="empty">아직 면이 없어요. 궁전 탭에서 장을 더해요.</p></section>`;
+  if (!list.length) return `<section class="card"><p class="empty">아직 면이 없어요. 장소 탭에서 장을 더해요.</p></section>`;
   if (S.walk >= list.length || S.walk < 0) S.walk = 0;
   const s = list[S.walk], ts = d.byFace[s.no] || [], fk = imgKey("f", p.name, s.no), sk = imgKey("s", p.name, s.no);
   const chName = p.chapters.find(c => c.n === s.ch)?.name || "";
@@ -968,7 +1157,7 @@ function renderWalk(){
   return `<section class="card walk">
     <div class="meta"><span class="walk-no">${esc(s.ch)}장${chName ? " " + esc(chName) : ""} · ${esc(s.no)}${row ? " · " + row : ""}</span><span class="small mono muted">${S.walk + 1} / ${list.length}</span></div>
     ${steps}
-    ${picHtml(fk, "place", "장소 사진이 없어요 — 궁전 탭에서 이 자리를 찍어요", "")}
+    ${picHtml(fk, "place", "장소 사진이 없어요 — 장소 탭에서 이 자리를 찍어요", "")}
     <div class="stack" style="gap:4px"><h3>${s.name ? esc(s.name) : `<span class="muted">이름 없는 자리</span>`}</h3>${s.memo ? `<p class="small muted">${esc(s.memo)}</p>` : ""}</div>
     ${reveal}
     <div class="walk-nav">
@@ -1231,7 +1420,7 @@ function capHtml(){
   const all = capCmds(), last = all.find(c => !openSt(c)), cs = all.filter(openSt).concat(last ? [last] : []).slice(0, 3);
   return `<section class="card stack cap">
     <div class="meta"><h2 style="margin:0">📷 암기 사진·PDF</h2><span class="small muted">한 번에 ${CAP_MAX}개 · PDF ${CAP_PDF_MB}MB까지</span></div>
-    <p class="small muted">교재 사진이나 PDF를 여러 개 한 번에 올리면 맥 Brainy가 알아보고 넣어요. <b>영어 단어는 V 표시한 것만</b> 단어장에, 회화는 V 표시한 줄(없으면 그날 대표 문장)을 궁전의 다음 빈 면에. 단어마다 발음매개 초안이 같이 와요 — 매개 탭에서 골라요.</p>
+    <p class="small muted">교재 사진이나 PDF를 여러 개 한 번에 올리면 맥 Brainy가 알아보고 넣어요. <b>영어 단어는 V 표시한 것만</b> 단어장에, 회화는 V 표시한 줄(없으면 그날 대표 문장)을 장소의 다음 빈 면에. 단어마다 발음매개 초안이 같이 와요 — 단어 탭에서 골라요.</p>
     <label class="btn primary cap-b${CAP.busy || !canWrite() ? " off" : ""}" for="capFile">${CAP.busy ? "보내는 중…" : "📷 사진·PDF 올리기"}</label>
     <input type="file" id="capFile" accept="image/*,application/pdf,.pdf" multiple hidden ${CAP.busy || !canWrite() ? "disabled" : ""}>
     ${CAP.msg ? `<p class="${CAP.ok ? "small" : "note"}" role="status">${esc(CAP.msg)}</p>` : ""}
@@ -1249,15 +1438,18 @@ document.addEventListener("click", e => {
 init();
 </script>
 <script>
-/* 기억의 궁전 — Brainy 연결 (build.py 가 brainy-chat.js 앞에 붙인다)
+/* 러닝 노트(옛 기억의 궁전) — Brainy 연결 (build.py 가 brainy-chat.js 앞에 붙인다)
    ctx(): 지금 궁전·면·매개 단어 상태 · tools: 화면 열기 */
 (function () {
   window.BRAINY_HOOK = {
-    chips: ["이 면에 놓을 장면 3개 제안해 줘", "매개 없는 단어 발음매개 같이 만들자", "오늘 복습할 면 순서대로 물어봐 줘", "이 앱에서 ○○ 고쳐 줘"],
+    chips: ["이 체화 페이지 흐름을 더 짧게 다듬어 줘", "이 면에 놓을 장면 3개 제안해 줘", "매개 없는 단어 발음매개 같이 만들자", "오늘 복습할 면 순서대로 물어봐 줘", "이 앱에서 ○○ 고쳐 줘"],
     ctx: function () {
       var p = curPal(), d = p ? palData(p) : null, f = d && S.face ? d.slots.filter(function (s) { return s.no === S.face; })[0] : null;
       var ws = words();
-      return ["[지금 앱 상태 — 기억의 궁전]",
+      var lp = (typeof lnPages === "function") ? lnPages() : [], lid = (typeof lnSub === "function") ? lnSub() : "", lcur = lp.filter(function (x) { return x.id === lid; })[0];
+      return ["[지금 앱 상태 — 러닝 노트(옛 기억의 궁전) · 탭: 오늘 · 체화 · 장소(옛 궁전) · 단어(옛 매개)]",
+        "- 체화(학습/CLAUDE.md §2-1): 1_MyBrain/학습/체화/<주제>.md — 상태 대기/외우는 중/체화됨 · 순위 · 복습 줄(✓△✗) · 흐름 3~6줄. 지금 " + lp.map(function (x) { return x.title + "(" + x.state + ", 복습 " + x.dueLine + ")"; }).join(" / ") + " · 학습 로그 칸 " + ((typeof lnLogs === "function") ? lnLogs().length : 0) + "개. 앱 채점은 pl.edit review → 맥 learn_app.py 가 복습 줄에. 흐름·상태·순위 고치기는 아직 앱에 없다 — 볼트 파일을 고친다.",
+        lcur ? "- 펼친 체화 페이지: " + lcur.title + " · 흐름: " + lcur.flow.join(" / ") : "",
         "- 정본은 볼트: 궁전 노트 1_MyBrain/학습/외국어 암기/궁전-*.md (장 목록 · 「## N장 — 이름」 표: 면 · 면 이름 · 장소 메모 · 놓은 문장) · 회화장 표(문장 · 면 · 장면 이미지 …) · 영어 단어장 표(소리 고리 · 그림 (매개) …). 사진·그림 파일: 외국어 암기/궁전 사진/<궁전>/<장-면>.jpg(장소) · <장-면> 장면.jpg · 외국어 암기/매개 그림/<단어>.jpg. 장·면 이름은 동욱이 정한다 — 지어서 넣지 않는다(제안은 해도 됨).",
         "- 보고 있는 화면: " + view() + (p ? " · 궁전 " + p.name + "(" + (p.cat || p.for) + ") 만든 면 " + d.slots.length + "/" + (p.goal || d.slots.length) + " · 문장 놓은 면 " + d.placed + " · 오늘 복습 " + d.due.length + " · 장 이름 빈칸 " + p.chapters.filter(function (c) { return !c.name; }).length : ""),
         f ? "- 펼친 면: " + f.no + " 「" + (f.name || "이름 없음") + "」 메모 " + (f.memo || "없음") + " · 문장: " + (d.byFace[f.no] || []).map(function (t) { return t.term + " (" + t.def + ") 장면: " + (t.pic || "없음"); }).join(" / ") : "",
@@ -1265,13 +1457,14 @@ init();
         "- 매개 단어 " + ws.length + "개 · 매개 없음: " + ws.filter(function (t) { return !t.hook; }).slice(0, 30).map(function (t) { return t.term; }).join(", ") + " · 오늘 복습: " + ws.filter(isDue).slice(0, 30).map(function (t) { return t.term + "(" + t.hook + ")"; }).join(", "),
         "- 앱이 쓰는 것: pl.edit(장 이름 · 면 이름·장소 메모 · 장 더하기 · 장면 글 → 맥이 볼트 표에) · pl.up(사진) · pl.gen(GPT 그림 — 맥 ChatGPT 계정 Codex) · progress/<id>.mnem.pending(고른 매개) · cmd from palace(발음매개 초안 · 암기 사진).",
         "- 기억 방법은 볼트 노트(" + MT_NOTES.join(" · ") + ")가 정본 — 읽을 수 있으면 그대로 따른다. 줄임본:\n" + mtRules(["palace", "combine", "mnem", "stages", "review", "test"]),
-        "- 대화에서 면 이름·장면·매개를 정해 주면, 동욱에게 그 면(궁전 탭)이나 그 단어(매개 탭)의 칸에 넣으라고 안내하거나 palace_open 으로 그 자리를 연다."].filter(Boolean).join("\n");
+        "- 대화에서 면 이름·장면·매개를 정해 주면, 동욱에게 그 면(장소 탭)이나 그 단어(단어 탭)의 칸에 넣으라고 안내하거나 palace_open 으로 그 자리를 연다."].filter(Boolean).join("\n");
     },
     tools: [
-      { name: "palace_open", description: "기억의 궁전 화면을 연다: today(오늘) · palace(궁전 — face 를 주면 그 면을 펼침, 예 1-3) · walk(걷기) · words(매개 — term 을 주면 그 단어를 펼침).",
-        inputSchema: { type: "object", properties: { view: { type: "string" }, face: { type: "string" }, term: { type: "string" } } },
+      { name: "palace_open", description: "러닝 노트 화면을 연다: today(오늘) · learn(체화 — page 에 체화 페이지 이름을 주면 그 페이지) · palace(장소 — face 를 주면 그 면을 펼침, 예 1-3) · walk(걷기) · words(단어 — term 을 주면 그 단어를 펼침).",
+        inputSchema: { type: "object", properties: { view: { type: "string" }, page: { type: "string" }, face: { type: "string" }, term: { type: "string" } } },
         execute: function (i) {
           if (i.term) { var t = words().filter(function (x) { return x.term.toLowerCase() === String(i.term).toLowerCase(); })[0]; if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요"); S.word = t.id; location.hash = "words"; render(); return t.term; }
+          if (i.page) { location.hash = "learn/" + encodeURIComponent(i.page); return i.page; }
           if (i.face) { S.face = faceKey(i.face) || i.face; location.hash = "palace"; render(); return S.face; }
           location.hash = i.view || "today"; return i.view || "today";
         } }

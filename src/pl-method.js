@@ -18,7 +18,7 @@ const MT_BASE = {
     "한국어 뜻만 올리지 않는다",
     "한 면에 1~2개만",
     "장 안의 면은 전화 다이얼처럼 — 왼쪽→오른쪽, 위→아래 (1 2 3 / 4 5 6 / 7 8 9, 10번째 면은 0 자리) · 0 / 123 / 456 / 789 네 묶음으로 외운다"],
-  stages: [["1", "궁전과 결합", "문장 속 핵심 단어를 이미지로 바꿔 면에 놓고 영어 어순대로 잇는다"],
+  stages: [["1", "장소와 결합", "문장 속 핵심 단어를 이미지로 바꿔 면에 놓고 영어 어순대로 잇는다"],
     ["2", "메타반복", "한국어 해석을 듣고 영어로 꺼내 말하기 + 바꿔 말해 보기"],
     ["3", "미션", "이미지 힌트 보며 10문장 100초 → 힌트 없이 60초 · 60초 안에 3번 성공"]],
   review: ["간격: 단계 0 다음 날 · 1 +3일 · 2 +7일 · 3 +14일 · 4 +30일 · 5 장기 기억",
@@ -27,7 +27,7 @@ const MT_BASE = {
     "문장이 자꾸 막히면 장면을 더 과장하거나 면을 바꾼다"],
   test: ["뜻 → 매개어 → 장면 → 외국어 발음"]
 };
-const MT_NAME = { mnem: "발음매개", combine: "결합", palace: "궁전 결합 (문장)", stages: "문장 스테이지", review: "복습", test: "시험 방향" };
+const MT_NAME = { mnem: "발음매개", combine: "결합", palace: "장소 결합 (문장)", stages: "문장 스테이지", review: "복습", test: "시험 방향" };
 const mtHas = v => Array.isArray(v) ? v.length > 0 : !!String(v || "").trim();
 const mtRaw = k => { const v = PAL?.method?.[k]; return mtHas(v) ? v : MT_BASE[k]; };
 const mtLines = k => { const v = mtRaw(k); return (Array.isArray(v) ? v.map(x => Array.isArray(x) ? x.join(" ") : String(x)) : String(v).split(/\n+/)).map(s => s.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean); };
@@ -50,5 +50,5 @@ function mtCard(keys){
       : `<ul class="mt-l">${mtLines(k).map(l => `<li>${esc(l)}</li>`).join("")}</ul>`}</div>`).join("");
   return `<details class="card mt"><summary><h2 style="display:inline">📖 기억 방법</h2> <span class="small muted">볼트 방식대로</span></summary>
     <div class="stack" style="margin-top:12px">${sec}
-    <p class="small muted">${mtFromVault() ? `볼트 노트에서 읽어 왔어요${PAL.method.at ? " · " + esc(ago(PAL.method.at)) : ""}.` : "볼트 노트(외국어 암기 안내 · 기억의 궁전 · 발음매개법 · 메타천일문 요약)를 줄여 둔 것이에요 — 맥이 노트를 실어 보내면 노트대로 바뀌어요."}</p></div></details>`;
+    <p class="small muted">${mtFromVault() ? `볼트 노트에서 읽어 왔어요${PAL.method.at ? " · " + esc(ago(PAL.method.at)) : ""}.` : "볼트 노트(외국어 암기 안내 · 장소 기억법 · 발음매개법 · 메타천일문 요약)를 줄여 둔 것이에요 — 맥이 노트를 실어 보내면 노트대로 바뀌어요."}</p></div></details>`;
 }
