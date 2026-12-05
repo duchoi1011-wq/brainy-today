@@ -2113,6 +2113,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function liveOf() { var lv = S.morning && S.morning.live; return lv && lv.date === TODAY ? lv : null; }
   /* 화면 글에 볼트 태스크 머리글 「T-」를 내지 않는다 (2026-12-05 동욱 「넣어」 — 이 앱 규칙) */
   function noT(t) { return String(t || "").replace(/(^|[\s「(\[·—])T-/g, "$1"); }
+  /* 그린 뒤 화면의 글 마디를 한 번 훑어 같은 noT 를 지나게 한다 — 카드마다 따로 부르다 빠지는 길(접힌 칸 · 결산 본문 · 대화 잇기)이 없게. 쓰는 칸(textarea)은 손대지 않는다 */
+  function noTDom(root) {
+    if (!root || !document.createTreeWalker) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { var p = n.parentNode && n.parentNode.nodeName; return p === "TEXTAREA" || p === "SCRIPT" || p === "STYLE" || n.nodeValue.indexOf("T-") < 0 ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } }), L = [], n;
+    while ((n = w.nextNode())) L.push(n);
+    L.forEach(function (x) { var v = noT(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; });
+  }
   function taskMark(task) {
     var lv = liveOf(), k = String(task || "").replace(/^T-/, "").trim(), t = lv && lv.tasks && lv.tasks[k];
     if (!t) return "";
@@ -2823,6 +2830,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       }
     });
     msgsIn.innerHTML = h;
+    noTDom(msgsIn);
     renderPics();
     var btn = document.getElementById("chat-send"); btn.textContent = S.chat.busy ? "멈추기" : "보내기"; btn.setAttribute("data-act", S.chat.busy ? "chatstop" : "chatsend");
     var box = document.getElementById("msgs"); box.scrollTop = keep ? top0 : box.scrollHeight;
@@ -2889,6 +2897,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var v = S.tab === "notes" ? viewNotes() : S.tab === "work" ? viewWork() : S.tab === "body" ? viewBody() : S.tab === "wiki" ? viewWiki() : viewToday();
     var foot = appsHtml() + '<p class="foot">' + (S.main ? "옵시디언 " + md(S.main.date) + " " + S.main.generatedAt.slice(11, 16) + " 기준 · 쓴 건 몇 초 안에 볼트로 들어가요" : "Brainy 홈") + ' · <button class="more" data-brainy="out" style="display:inline">로그아웃</button></p>';
     app.innerHTML = v + foot;
+    noTDom(app);   // 접힌 칸 · 기록 본문 · 노트 원문까지 화면 글 전부 같은 길로 (T- 머리글 안 냄)
     if (!S.deTried && S.checksLive) setTimeout(dayEndAuto, 0);
     app.querySelectorAll("textarea.grow").forEach(grow);
     document.querySelectorAll(".tab").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === S.tab)); });
