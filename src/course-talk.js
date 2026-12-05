@@ -52,6 +52,7 @@ function crCellCfg(c, x){
     prog: () => crTodo(c, x),
     deco: (tx, last) => crDeco(c, x, tx, last),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
+    expect: () => listen ? "실습에 필요한 것 3줄 요약" : ((x.out || []).length ? x.out.slice(0, 2).map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서"),
     chips: () => (cellOn(c, x) ? [["보고서 써 줘", `「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", true]] : listen ? [["🎧 3줄 요약", sayListen(c, x), "", true]] : [["▶ 진행", sayDo(c, x), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]])
       .concat([["지금 어디까지?", "이 칸 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false], ["보고서 써 줘", `지금까지 한 것으로 「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", false]]).filter((o, i, A) => A.findIndex(p => p[0] === o[0]) === i),
     made: () => crMedia(c, x),

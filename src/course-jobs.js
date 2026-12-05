@@ -20,7 +20,7 @@ function talkListen(){
 }
 const RUN_MAX = 95 * 60000;   // 긴 일은 90분까지 돈다(맥 ai_runner) — 그보다 오래 기다림이면 멈춘 것
 const ASK = /```ask\s*\n([\s\S]*?)\n?```/, APV = /```approve\s*\n([\s\S]*?)\n?```/;
-const noBlocks = s => String(s || "").replace(/```(ask|approve|report)[\s\S]*?(```|$)/g, "").trim();
+const noBlocks = s => String(s || "").replace(/```(ask|approve|report|actions)[\s\S]*?(```|$)/g, "").trim();
 const firstLine = s => (noBlocks(s).split("\n").map(l => l.trim()).find(l => l && !/^[•\-]$/.test(l)) || "").replace(/^[•\-]\s*/, "");
 const cut = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const ago = iso => { const t = WM.toDate(iso); if (!t) return ""; const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.floor(m / 60) + "시간 전" : Math.floor(m / 1440) + "일 전"; };
@@ -39,6 +39,9 @@ function crMine(text){
     const p = k[2].split(/\s+·\s+/);
     L.push(k[1] === "정할 것" ? { k: "정할 것", t: p[0], opts: p.slice(1) } : k[1] === "대조" ? { k: "대조", t: p[0], st: p[1] || "", why: p.slice(2).join(" · ") } : k[1] === "볼 것" ? { k: "볼 것", t: p[0], why: p.slice(1).join(" · ") } : { k: "확인", t: k[2] });
   });
+  const r = window.WT && WT.report ? WT.report(text).r : null;   // 공용 보고 블록(```report)의 정할 것 · 검토할 것도 내 차례로 (work-talk.js)
+  if (r) { (Array.isArray(r.decide) ? r.decide : []).forEach(d => d && d.q && L.push({ k: "정할 것", t: d.q, opts: Array.isArray(d.pick) ? d.pick : [] }));
+    (Array.isArray(r.review) ? r.review : []).forEach(v => v && v.file && L.push({ k: "볼 것", t: String(v.file).split("/").pop(), why: v.look || "" })); }
   const a = APV.exec(text);
   if (a) { const tm = /제목\s*[:：]\s*(.+)/.exec(a[1]); L.push({ k: "승인", t: tm ? tm[1].trim() : "바꾸기 전에 승인이 필요해요" }); }
   if (!L.length) {
@@ -120,7 +123,8 @@ function crRunCard(c, jobs){
     const row = (cls, a, b) => `<li class="${cls}"><span class="sd" aria-hidden="true">${cls === "ok" ? "✓" : ""}</span><div><span class="sa">${esc(a)}</span>${b ? `<span class="sb">${esc(b)}</span>` : ""}</div></li>`;
     let li = st.slice(-3).map(s => row("ok", s.step, s.time)).join("");
     if (st.length > 3) li = `<li class="more">앞 단계 ${st.length - 3}개 끝</li>` + li;
-    li += row("now", live || (last && last.next) || (x ? "이 칸의 다음 단계를 하는 중" : "질문에 답하는 중"), "● 지금 · " + (live ? "맥에서 하는 동작" : last && last.next ? "진행 기록에 적힌 다음 단계" : "맥에서 일하는 중"));
+    const na = (j.a && (j.a.nsteps || (j.a.steps || []).length)) || 0;   // 맥이 보낸 동작 수 (공용 work-talk 가 5초마다 문서에 남김)
+    li += row("now", live || (last && last.next) || (x ? "이 칸의 다음 단계를 하는 중" : "질문에 답하는 중"), "● 지금 · " + (live ? "맥에서 하는 동작" : last && last.next ? "진행 기록에 적힌 다음 단계" : "맥에서 일하는 중") + (na ? ` · 동작 ${na}개째` : ""));
     const out = x ? ((x.out || []).length ? x.out.map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서") : "이 자리 답 한 번";
     li += row("todo", "끝나면 나오는 것: " + out, "");
     return `<div class="rj"><div class="rh"><b>${esc(j.w.label)}</b><span class="pill job doing" data-since="${esc(j.at)}">● ${mins(j.at)}분째</span></div><p class="small muted">맡긴 말: ${esc(j.text)}</p><ol class="ws-steps">${li}</ol><a class="btn mini" href="${esc(j.w.href)}">작업실에서 보기 →</a></div>`;
