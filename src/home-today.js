@@ -26,10 +26,10 @@
      글에 앱 이름(build.py 앱 표)이 있으면 그 앱으로 가는 단추 하나. 「끝냈어요」는 동욱이 정할 것(설계 §8-5)이라 아직 두지 않는다 ---------- */
   function stepNow(m) {
     var lv = liveOf(), mo = S.morning && S.morning.date === TODAY ? S.morning : null;
-    if (lv && (lv.plan || []).length) { var nx = lv.plan.filter(function (x) { return !x.done; })[0]; return nx ? { text: nx.text, task: nx.task } : { text: "오늘 계획을 다 끝냈어요", all: true }; }
+    if (lv && (lv.plan || []).length) { var nx = lv.plan.filter(function (x) { return !x.done; })[0]; return nx ? { text: nx.text, task: nx.task, from: "오늘 계획" } : { text: "오늘 계획을 다 끝냈어요", all: true, from: "오늘 계획" }; }
     var rs = mo ? ((mo.status === "올림" && mo.final && mo.final.length) ? mo.final : (mo.rows || [])) : [];
-    if (rs.length) return { text: rs[0].what || "", task: rs[0].task };
-    return m && m.brainy && m.brainy.next ? { text: m.brainy.next } : null;
+    if (rs.length) return { text: rs[0].what || "", task: rs[0].task, from: "아침 제안" };
+    return m && m.brainy && m.brainy.next ? { text: m.brainy.next, from: "어젯밤 브리핑" } : null;
   }
   function stepCard(m) {
     var s = stepNow(m); if (!s || !s.text) return "";
@@ -37,7 +37,7 @@
     var cut = s.text.indexOf(" — "), title = cut > 0 ? s.text.slice(0, cut) : s.text, more = cut > 0 ? s.text.slice(cut + 3) : "";
     var why = more ? "" : mo && mo.coach ? mo.coach : (m && m.brainy ? m.brainy.line : "");   // 아침 제안의 코치 한 줄은 「오늘 계획」 카드 맨 위에
     var apps = (window.BRAINY_APP && window.BRAINY_APP.apps) || [], app = apps.filter(function (a) { return a.name && s.text.indexOf(a.name) >= 0; })[0];
-    var h = '<section class="card brief stepnow" aria-label="지금 한 걸음"><p class="small muted">☀️ 지금 한 걸음' + (mo ? " · 아침 제안" : m ? " · 어젯밤 브리핑" : "") + '</p><p class="stept">' + esc(title) + "</p>";
+    var h = '<section class="card brief stepnow" aria-label="지금 한 걸음"><p class="small muted">☀️ 지금 한 걸음' + (s.from ? " · " + s.from : "") + '</p><p class="stept">' + esc(title) + "</p>";
     if (more) h += '<p class="small stepd">' + esc(more) + "</p>";
     if (why && !s.all) h += '<p class="small muted">' + esc(why) + "</p>";
     if (app) h += '<div class="row"><a class="btn primary" href="' + esc(app.url) + '">' + esc(app.name) + " 열기 →</a></div>";
