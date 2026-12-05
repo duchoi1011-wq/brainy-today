@@ -301,6 +301,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   .side #talk .msgs{max-height:calc(100vh - var(--hh,150px) - 300px)}
 }
 .h2r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.h2r h2{margin:0}
+.repd{margin:8px 0 0;padding:8px 12px;border-radius:8px;border-left:4px solid var(--w-post);background:var(--bg2,transparent);font-size:14px}
 .h2r>a{display:inline-flex;align-items:center;min-height:32px;padding:0 4px}@media (max-width:760px){.h2r>a{min-height:44px}}
 .runn{color:var(--w-auto);font-weight:700}
 .drow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
@@ -797,10 +798,19 @@ function waitCard(b, w, here){
   const W = w.waits || [];
   const more = here ? "" : `<a class="btn" href="${wHash(b.id, w.key)}">편 열기 →</a>`;
   const g = W.find(x => x.gate) || {};
+  const rep = replyAfter(b, w, W[0].at);   // 같이 하기에서 이미 답했으면 — 팀이 0-컨펌에 적기 전까지 카드는 남는다
   return `<section class="card turn big" id="${here ? "wait" : ""}"><p class="tk">✋ 팀이 내 결정을 기다려요 · ${W.length}개</p>
     <h3>「${esc(w.title)}」</h3><p class="small muted" style="margin-top:4px">${g.gate ? `「${esc(stageName(g.gate))}」 단계 · ` : ""}${esc(W[0].from === "검수" ? "검수" : W[0].from)}가 <span data-ago="${esc(W[0].at)}">${esc(ago(W[0].at))}</span>에 물었어요 · 정해야 팀이 다음으로 가요</p>
-    <ol class="asks">${W.map(x => `<li>${esc(x.text)}</li>`).join("")}</ol>${lookBox(b, w, { k: "stalled" })}
-    <div class="btns"><button type="button" class="btn primary" data-ans="${esc(b.id + "|" + w.key)}">여기서 답하기 →</button>${more}</div></section>`;
+    <ol class="asks">${W.map(x => `<li>${esc(x.text)}</li>`).join("")}</ol>${rep ? `<p class="repd">✓ 내가 <span data-ago="${esc(rep.at)}">${esc(ago(rep.at))}</span>에 답을 보냈어요 — 「${esc(clip1(rep.content, 60))}」 · 팀이 반영해 기록하면 이 카드가 사라져요</p>` : ""}${lookBox(b, w, { k: "stalled" })}
+    <div class="btns"><button type="button" class="btn ${rep ? "" : "primary"}" data-ans="${esc(b.id + "|" + w.key)}">${rep ? "더 답하기 →" : "여기서 답하기 →"}</button>${more}</div></section>`;
+}
+function replyAfter(b, w, at){
+  const since = toDate(at); let best = null;
+  Object.values(TALKS).forEach(d => {
+    if (!d || d.bid !== b.id || d.key !== w.key) return;
+    (d.turns || []).forEach(t => { const tt = toDate(t.at); if (t.role === "user" && tt && since && tt > since && (!best || tt > toDate(best.at))) best = t; });
+  });
+  return best;
 }
 function answerText(b, w){
   return `「${w.title}」 — 물어본 것에 답해요.\n` + (w.waits || []).map((x, i) => `${i + 1}) ${x.text.replace(/\s+/g, " ").slice(0, 60)}…\n   → `).join("\n");
