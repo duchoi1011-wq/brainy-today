@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "8b4232d5a1"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=8b4232d5a1"></script>
+<script>window.BRAINY_VERSION = "023f9a9dc6"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=023f9a9dc6"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -560,7 +560,8 @@ details.more > .prose { padding: 0 16px 16px; }
 .fold .metrics { border: 0; }
 @media (max-width: 760px) {
   .asks li { flex-wrap: wrap; gap: 4px 12px; }
-  .asks .when { width: auto; }
+  .asks .when { width: 100%; }
+  .asks .ab { flex-basis: 100%; }   /* 폰: 시각 · 내 말 · 단추를 한 줄씩 — 내 말이 4줄로 접히던 것 (검증 낮음) */
   .asks .btn.sm, .admine .btn, .admine .chip, .addoing .btn { min-height: 44px; }
 }
 </style>
@@ -1012,7 +1013,7 @@ window.WT = (() => {
     const live = T.busy && last;
     let body;
     if (live) body = `<div id="wt-live">${liveHtml(T)}</div>`;
-    else if (x.wait) body = Date.now() - WM.toDate(x.at) < RUN_MAX ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 도는 중이에요 · ${esc(clock(Math.round((Date.now() - WM.toDate(x.at)) / 1000)))}. 끝나면 여기에 떠요.</span></p>${(x.steps || []).length ? acts(x.steps, x.nsteps, true) : ""}` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요.</div>`;
+    else if (x.wait) body = Date.now() - WM.toDate(x.at) < RUN_MAX ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 도는 중이에요 · ${esc(clock(Math.round((Date.now() - WM.toDate(x.at)) / 1000)))}${x.live && x.live.doing ? " · 지금: " + esc(x.live.doing) : ""}. 끝나면 여기에 떠요.</span></p>${(x.steps || []).length ? acts(x.steps, x.nsteps, true) : ""}` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요.</div>`;
     else { const { say, r } = report(x.content), dz = !x.err && c.deco ? c.deco(say, last) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
       const line = r && r.say ? `<p class="wr-say">${esc(r.say)}</p>` : "";
       const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${esc(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${esc(say)}</div>`;
@@ -1476,7 +1477,7 @@ window.WT = (() => {
         var say = ai && !ai.wait ? (WT.report(ai.content).r || {}).say || "" : "";
         L.push({ at: x.at, h: '<li><span class="when">' + esc(WM.at(x.at)) + '</span><div class="ab"><p><span class="tid">' + esc(t.id) + "</span> 「" + esc(adClip(x.content, 60)) + "」</p>" +
           '<p class="small">' + adPill(k, why) + (say ? ' <span class="muted">' + esc(adClip(say, 60)) + "</span>" : "") + (made.length ? ' <span class="muted">· 만든 것 ' + made.length + "</span>" : "") + (ai && ai.secs ? ' <span class="muted">· ' + esc(WT.mmss(ai.secs)) + " 걸림</span>" : "") + "</p></div>" +
-          '<button type="button" class="btn sm" data-adopen="' + esc(t.id) + '">' + (k === "mine" ? "답하러 가기" : k === "run" ? "보러 가기" : "결과 보기") + "</button></li>" });
+          '<button type="button" class="btn sm" data-adopen="' + esc(t.id) + '">' + (k === "mine" ? "답하러 가기" : k === "run" ? "보러 가기" : "작업실에서 보기") + "</button></li>" });
       });
     });
     return L.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });

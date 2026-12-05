@@ -199,7 +199,7 @@
         var say = ai && !ai.wait ? (WT.report(ai.content).r || {}).say || "" : "";
         L.push({ at: x.at, h: '<li><span class="when">' + esc(WM.at(x.at)) + '</span><div class="ab"><p><span class="tid">' + esc(t.id) + "</span> 「" + esc(adClip(x.content, 60)) + "」</p>" +
           '<p class="small">' + adPill(k, why) + (say ? ' <span class="muted">' + esc(adClip(say, 60)) + "</span>" : "") + (made.length ? ' <span class="muted">· 만든 것 ' + made.length + "</span>" : "") + (ai && ai.secs ? ' <span class="muted">· ' + esc(WT.mmss(ai.secs)) + " 걸림</span>" : "") + "</p></div>" +
-          '<button type="button" class="btn sm" data-adopen="' + esc(t.id) + '">' + (k === "mine" ? "답하러 가기" : k === "run" ? "보러 가기" : "결과 보기") + "</button></li>" });
+          '<button type="button" class="btn sm" data-adopen="' + esc(t.id) + '">' + (k === "mine" ? "답하러 가기" : k === "run" ? "보러 가기" : "작업실에서 보기") + "</button></li>" });
       });
     });
     return L.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });

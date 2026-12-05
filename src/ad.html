@@ -347,7 +347,8 @@ details.more > .prose { padding: 0 16px 16px; }
 .fold .metrics { border: 0; }
 @media (max-width: 760px) {
   .asks li { flex-wrap: wrap; gap: 4px 12px; }
-  .asks .when { width: auto; }
+  .asks .when { width: 100%; }
+  .asks .ab { flex-basis: 100%; }   /* 폰: 시각 · 내 말 · 단추를 한 줄씩 — 내 말이 4줄로 접히던 것 (검증 낮음) */
   .asks .btn.sm, .admine .btn, .admine .chip, .addoing .btn { min-height: 44px; }
 }
 </style>
