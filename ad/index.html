@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "67a9c1f011"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=67a9c1f011"></script>
+<script>window.BRAINY_VERSION = "f7281be4d7"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=f7281be4d7"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -251,6 +251,34 @@ tr:last-child td { border-bottom: 0; }
 .run-btn:hover { background: var(--accent); color: var(--accent-ink); }
 .next .run-btn { margin-top: 8px; }
 @media (max-width: 760px) { .trow2 .head .book-link, .run-btn { min-height: 44px; padding: 0 10px; } }
+/* 오늘 할 과 — 실행 첫 카드 하나 (2026-12-05 UI·UX 설계 1차 · 레퍼런스 Coursera 「다음 할 것」) */
+.today { padding: 16px 20px; border: 2px solid var(--accent); display: grid; gap: 8px; }
+.today .k { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+.today .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.today .meta .tid { font-family: var(--font-num); }
+.today h2 { font-size: 20px; line-height: 1.3; margin: 0; }
+.today .why { font-size: 14px; color: var(--muted); margin: 0; }
+.today .pg { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.today .pg .meter { flex: 1; max-width: 240px; }
+.today .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.today .acts .btn.primary, .ad-ok .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* 작업실 오른쪽 「진행」 — 완료 기준 할 일 목록 + 상태 (Cursor 할 일 목록 · 맨 아래에서 올림) */
+.ad-todo h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; display: flex; gap: 6px; align-items: center; }
+.ad-todo .meter { margin-bottom: 6px; }
+.ad-todo .crit button { font-size: 14px; min-height: 40px; }
+.ad-todo .crit button.now .ct { font-weight: 700; }
+.ad-todo .crit button.now .box { border-color: var(--doing); border-width: 2px; }
+.ad-todo .lstate { display: grid; gap: 6px; margin-top: 10px; }
+.ad-todo .stateseg button { padding: 8px 10px; }
+/* 승인 카드 — 광고 계정을 바꾸기 전에 대화 안에서 (ChatGPT agent 「사람이 정할 순간에 멈춤」) */
+.ad-ok { margin-top: 8px; border: 2px solid var(--doing); border-radius: var(--r); background: color-mix(in srgb, var(--doing) 8%, var(--surface)); padding: 12px 14px; display: grid; gap: 8px; white-space: normal; }
+.ad-ok .h { font-size: 14px; font-weight: 700; margin: 0; }
+.ad-ok .r { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.ad-ok .r .ch { font-family: var(--font-num); }
+.ad-ok .r .ch b { color: var(--doing); }
+.ad-ok .r .why { font-size: 12px; color: var(--muted); }
+.ad-ok .b { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-ok .done { font-size: 12px; color: var(--muted); margin: 0; }
 
 /* 교과서 — 노트의 「한눈에·외울 것·더보기·확인 문제」를 요약집처럼 (2026-11-27 동욱 「고등학교 교과서 요약집처럼, 더보기로 교과서 내용, 바로 Brainy한테 질문」) */
 .book { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -465,6 +493,10 @@ details.more > .prose { padding: 0 16px 16px; }
   </header>
 
   <main id="view-run" class="view" hidden>
+    <section aria-label="오늘 할 과">
+      <div class="panel today" id="today"><p class="small muted">볼트 태스크 읽는 중…</p></div>
+    </section>
+
     <section>
       <div class="sec-head">
         <h2>진행 현황</h2>
@@ -634,7 +666,8 @@ window.WM = (() => {
    · 칸 요소(#wt)는 한 번만 만들고 화면을 다시 그릴 때마다 자리로 옮긴다 — 쓰던 글·스크롤을 잃지 않게. 앱은 그린 뒤 WT.mount() 를 부른다.
    앱이 주는 것 — WT.setup({coll, toast}) · WT.connect(db, sample) · WT.slot(id, cfg) 의 cfg:
      who(to) 받는 이 이름 · agent(to) {agent, agentName} 또는 null(볼트 Brainy) · rules(to) 맨 앞에 보낼 규칙+지금 상태 · chips() [[이름, 채울 말, to, 바로 보내기]]
-     made(from, to) 그사이 생긴 자료 목록 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름. */
+     made(from, to) 그사이 생긴 자료 목록 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름
+     · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화. */
 window.WT = (() => {
   let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null;
   const CFG = {}, DRAFT = {}, MAX = 60;
@@ -786,7 +819,8 @@ window.WT = (() => {
     let body;
     if (live) body = `<div class="tx" id="wt-last">${esc(x.content)}</div><p class="wait" id="wt-wait"><span class="dot" aria-hidden="true"></span><span>${esc(waitText())}</span></p>`;
     else if (x.wait) body = Date.now() - WM.toDate(x.at) < 9 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 답을 기다리는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 아래에 보여요.</div>`;
-    else body = `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`;
+    else { const dz = !x.err && c.deco ? c.deco(String(x.content || ""), i === T.turns.length - 1) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
+      body = dz != null ? dz : `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`; }
     return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${made(i)}</div></div>`;
   }
   function paintLast(){
@@ -854,7 +888,7 @@ window.WT = (() => {
       P.querySelector(".in").innerHTML = t.past.map(p => `<details><summary>${esc(WM.at(p.at))} · ${esc(p.title || "(제목 없음)")}</summary>${(p.turns || []).map(x => `<p class="small"><b>${x.role === "user" ? "나" : "✦"}</b> ${esc(String(x.content || "").slice(0, 600))}</p>`).join("")}</details>`).join("");
     }
   }
-  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id };
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []) };
 })();
 
 /* 광고 실습 — 볼트 3_Action 태스크와 같이 움직이는 광고 학습·집행판 (2026-11-24 동욱 「볼트의 액션과 연동되서 움직이도록」).
@@ -993,23 +1027,16 @@ window.WT = (() => {
   function lessonHtml(t, list) {
     var b = t.book || {}, k = list.indexOf(t), prev = list[k - 1], next = list[k + 1];
     var trackChip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
-    var off = canWrite(t) ? "" : " disabled";
-    var crit = (t.crit || []).map(function (c) {
-      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + c.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(c.t) + "</span></button>";
-    }).join("");
     var h = '<header class="lhead"><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + trackChip + t.products.map(prodChip).join("") + "</div><h2>" + esc(name(t)) + "</h2></header>";
     h += WT.slot(t.id, adCfg(t));   // 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
-    if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 아래 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
+    if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 위 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
     if (b.more) h += '<details class="panel more"><summary>더보기 — 교과서 본문 (왜 하나 · 개념 풀이 · 따라 하기 · 자주 하는 실수)</summary>' + mdBlock(b.more) + "</details>";
     if ((b.quiz || []).length) h += '<section class="panel quiz"><h3 class="qh">확인 문제 — 눌러서 답 보기</h3>' +
       b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") +
       '<p class="qtry"><span class="small muted">답 보기 전에 Brainy와 맞춰 보기</span>' + b.quiz.map(function (q, n) { return '<button type="button" class="chip" data-adquiz="' + esc(t.id) + "|" + n + '">Q' + (n + 1) + "</button>"; }).join("") + "</p></section>";
-    h += '<section class="panel box2" data-row="' + esc(t.id) + '"><h3>완료 기준 — 누르면 볼트 노트에 체크돼요</h3>' +
-      (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
-      (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
-      '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div></section>';
+    // 완료 기준 체크 · 상태는 작업실 오른쪽 「진행」 칸(ad-talk.js adTodo) — 2026-12-05 UI·UX 설계 1차로 맨 아래에서 올림
     h += '<nav class="lnav" aria-label="앞뒤 과">' + (prev ? '<a href="#book/' + esc(prev.id) + '">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
       (next ? '<a href="#book/' + esc(next.id) + '">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
     return h;
@@ -1057,7 +1084,8 @@ window.WT = (() => {
   function adRules(t) {
     var H = window.BRAINY_HOOK || {};
     return ["[광고 실습 — 같이 하기 칸] 동욱은 지금 광고 실습 앱 교과서 「" + t.id + " " + name(t) + "」 과 화면 본문에 있는 대화 칸에서 너와 실습하고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱 「너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」).",
-      "- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '. 바꿀 표는 줄마다 「키워드 · 지금 · 바꿀 값 · 이유」.",
+      "- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '.",
+      "- 광고 계정(입찰 · 예산 · 켜기/끄기 · 키워드 · 문구)을 바꾸기 전에는 바꾸지 말고, 답 맨 끝에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 ```approve · 둘째 줄 「제목: 무엇을 바꾸나」 · 다음 줄부터 한 줄에 하나 「항목 · 지금 · 바꿀 값 · 이유」 · 끝 줄 ```. 동욱이 「승인」이라고 답한 줄만 바꾸고, 바꾼 뒤 무엇이 바뀌었는지 한 줄씩 알린다.",
       "- 이 과의 결과 폴더: 볼트 「" + adPath(t) + "/」 (없으면 만든다). 실습하며 만든 것(데이터 표·계산·초안·캡처)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 과 화면 「진행·결과」와 이 대화 칸 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 키워드 성과 표.md」).",
       "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
       "- 과를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 바꾼 광고 설정(승인받은 줄만) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 과.",
@@ -1068,12 +1096,10 @@ window.WT = (() => {
       head: function () {
         var c = adCrit(t), st = stateOf(t.id);
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (adWaiting() ? '<span class="pill pend">● 승인 기다림</span>' : "");
       },
-      prog: function () {
-        var c = adCrit(t); if (!c.N) return '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>';
-        return '<div class="pgs"><div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><span class="pgb" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></span></div></div>';
-      },
+      deco: adDeco,
+      prog: function () { return adTodo(t); },
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
@@ -1084,12 +1110,45 @@ window.WT = (() => {
           ["확인 문제 하나 더", "(" + t.id + " " + name(t) + ") 확인 문제 하나 더 내 줘 — 답은 내가 말한 뒤에", "", true]]);
       },
       made: function () { return adMedia(t); },
-      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 지금 단계는 오른쪽(폰은 「결과」 탭) 「진행」, 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 바꿀 표를 보고 「승인」이라고 답한 줄만 바꿔요.</p>",
-      foot: "완료 기준 체크·상태는 아래 칸에서 해요 · 확인 문제는 아래 Q 단추로 Brainy와 맞춰 봐요. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
+      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 완료 기준 체크·상태와 지금 단계는 오른쪽(폰은 「결과」 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
+      foot: "완료 기준 체크·상태는 오른쪽 「진행」(폰은 결과 탭)에서 해요 · 확인 문제는 아래 Q 단추로 Brainy와 맞춰 봐요. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
   }
   /* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌). 체크·상태가 바뀌면 WT.paint 가 다시 그린다 */
   function adCrit(t) { var K = t.crit || []; return { n: K.filter(function (k) { return critDone(t.id, k); }).length, N: K.length }; }
   function adProg() { WT.paint(); }
+  /* 오른쪽 「진행」 — 완료 기준을 할 일 목록으로(✓ 끝 · 굵게 = 다음 · 누르면 볼트 노트에 체크) + 상태. 누름은 ad.html 의 data-crit · stateseg 처리 그대로 */
+  function adTodo(t) {
+    var c = adCrit(t), off = canWrite(t) ? "" : " disabled", nx = firstOpenCrit(t);
+    var rows = (t.crit || []).map(function (k) {
+      var d = critDone(t.id, k);
+      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(k.t) + "</span></button>";
+    }).join("");
+    return '<div class="ad-todo" data-row="' + esc(t.id) + '"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + ' <span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></h3>' +
+      (c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : "") +
+      (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
+      (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 누르면 볼트 노트에 체크">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
+      '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div>";
+  }
+  /* 승인 카드 — Brainy 답 끝의 ```approve 블록을 노란 카드로 (UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추 */
+  var APV = /```approve\s*\n([\s\S]*?)\n?```/;
+  function adWaiting() { var L = WT.turns(), x = L[L.length - 1]; return !!(x && x.role === "assistant" && !x.wait && !x.err && APV.test(x.content || "")); }
+  function adDeco(text, last) {
+    var m = APV.exec(text); if (!m) return null;
+    var title = "", rows = [];
+    m[1].split("\n").forEach(function (ln) {
+      ln = ln.trim(); if (!ln) return;
+      var tm = /^제목\s*[:：]\s*(.+)$/.exec(ln); if (tm) { title = tm[1]; return; }
+      var p = ln.replace(/^[•\-]\s*/, "").split(/\s+·\s+/); rows.push(p);
+    });
+    var card = '<div class="ad-ok" role="group" aria-label="승인 요청"><p class="h">⚠ 승인이 필요해요' + (title ? " · " + esc(title) : "") + "</p>" +
+      rows.map(function (p) {
+        return '<div class="r"><b>' + esc(p[0] || "") + "</b>" + (p.length > 2 ? '<span class="ch">' + esc(p[1]) + " → <b>" + esc(p[2]) + "</b></span>" : p[1] ? "<span>" + esc(p[1]) + "</span>" : "") + (p[3] ? '<span class="why">' + esc(p.slice(3).join(" · ")) + "</span>" : "") + "</div>";
+      }).join("") +
+      (last ? '<div class="b"><button type="button" class="btn primary" data-wt-fill="승인 — 위 표대로 바꿔 줘" data-wt-send="1">승인</button><button type="button" class="btn" data-wt-fill="고쳐 줘 — ">고쳐 줘</button><button type="button" class="btn" data-wt-fill="하지 마 — 바꾸지 말고 다음 단계로 가 줘" data-wt-send="1">하지 마</button></div>'
+        : '<p class="done">이 요청에는 답했어요 — 아래 대화를 보세요.</p>') + "</div>";
+    var before = text.slice(0, m.index).trim(), after = text.slice(m.index + m[0].length).trim();
+    return '<div class="tx">' + esc(before) + "</div>" + card + (after ? '<div class="tx">' + esc(after) + "</div>" : "");
+  }
   /* 실행 화면 과 줄 밑 — 그 과에서 만든 것 몇 개 */
   function adPeek(t) {
     var L = adMedia(t).filter(function (i) { return !WM.isLog(i); }).slice().reverse(); if (!L.length) return "";
@@ -1187,8 +1246,37 @@ window.WT = (() => {
       '<p class="small muted">상태·체크는 <a href="#run">실행 화면</a>이나 교과서에서 바꿔요. 내용의 정본은 볼트 노트 ' + esc(t.title) + "</p>";
   }
 
+  /* ---------- 실행: 오늘 할 과 — 첫 카드 하나 (2026-12-05 UI·UX 설계 1차: 「트랙별 다음 할 일」 셋이 다 공통 기반에 막혀
+     진짜 첫 과가 1주 목록에 숨어 있었다). 진행 중인 과가 있으면 그 과(이어서 하기), 없으면 계획 순서(교과서 목차)상 첫 미완료 과. ---------- */
+  function todayPick() {
+    var L = lessonList(), open = function (t) { var s = stateOf(t.id); return s !== "완료" && s !== "보류"; };
+    var doing = L.filter(function (t) { return stateOf(t.id) === "진행"; })[0];
+    if (doing) return { t: doing, doing: true };
+    var t = L.filter(function (x) { return open(x) && !x.recurring; })[0] || L.filter(open)[0];
+    return t ? { t: t, doing: false } : null;
+  }
+  function renderToday() {
+    var p = todayPick(), el = $("today");
+    if (!p) { el.innerHTML = '<p class="k">오늘 할 과</p><h2>모든 과를 끝냈어요</h2><p class="why">보류한 과는 아래 주차별 할 일에서 다시 열 수 있어요.</p>'; return; }
+    var t = p.t, c = adCrit(t), k = firstOpenCrit(t);
+    var base = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
+    var baseLeft = TASKS.filter(function (x) { return x.track === base.id && stateOf(x.id) !== "완료"; }).length;
+    var chNames = CH.map(function (ch) { return PLAN.channels[ch].short || PLAN.channels[ch].name; }).join(" · ");
+    var why = p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(k.t) : "")
+      : t.track === base.id && baseLeft ? esc(base.name || "공통 기반") + " " + baseLeft + "과가 남았어요. 다 끝내야 " + esc(chNames) + " 트랙이 열려요. 이 과가 다음 차례예요."
+      : "계획 순서상 다음 과예요.";
+    var chip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
+    var acts = p.doing ? '<a class="btn primary" href="#book/' + esc(t.id) + '">이어서 하기 →</a>'
+      : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '">📖 먼저 읽기</a>';
+    var h = '<p class="k">' + (p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
+      "<h2>" + esc(name(t)) + "</h2>" + (c.N ? '<div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div></div>' : "") +
+      '<p class="why">' + why + '</p><div class="acts">' + acts + "</div>";
+    if (el._h !== h) { el.innerHTML = h; el._h = h; }
+  }
+
   /* ---------- 실행: 요약 (입력칸 없음, 언제든 다시 그림) ---------- */
   function renderSummary() {
+    renderToday();
     var n = TASKS.length || 1;
     var done = TASKS.filter(function (t) { return stateOf(t.id) === "완료"; }).length;
     var doing = TASKS.filter(function (t) { return stateOf(t.id) === "진행"; }).length;
@@ -1410,7 +1498,10 @@ window.WT = (() => {
   document.addEventListener("focusout", function (e) { if (e.target.getAttribute && e.target.getAttribute("data-note")) setTimeout(flushBuild, 300); });
 
   /* ---------- 시작 ---------- */
-  if (window.matchMedia("(max-width: 760px)").matches) $("toc-box").open = false;   // 폰: 목차는 접어 두고 지금 과 이름만
+  (function () {   // 폰: 목차는 접어 두고 지금 과 이름만 — 창 너비가 바뀌어도 (2026-12-05 설계 실측: 넓게 연 뒤 좁히면 펼친 채 남아 입력 칸이 y 1,957)
+    var mq = window.matchMedia("(max-width: 760px)"), fit = function () { $("toc-box").open = !mq.matches; };
+    fit(); if (mq.addEventListener) mq.addEventListener("change", fit);
+  })();
   route();
   function apply(v) {
     if (!v || !v.plan || !Array.isArray(v.tasks)) return false;

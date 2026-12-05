@@ -7,7 +7,8 @@
    · 칸 요소(#wt)는 한 번만 만들고 화면을 다시 그릴 때마다 자리로 옮긴다 — 쓰던 글·스크롤을 잃지 않게. 앱은 그린 뒤 WT.mount() 를 부른다.
    앱이 주는 것 — WT.setup({coll, toast}) · WT.connect(db, sample) · WT.slot(id, cfg) 의 cfg:
      who(to) 받는 이 이름 · agent(to) {agent, agentName} 또는 null(볼트 Brainy) · rules(to) 맨 앞에 보낼 규칙+지금 상태 · chips() [[이름, 채울 말, to, 바로 보내기]]
-     made(from, to) 그사이 생긴 자료 목록 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름. */
+     made(from, to) 그사이 생긴 자료 목록 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름
+     · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화. */
 window.WT = (() => {
   let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null;
   const CFG = {}, DRAFT = {}, MAX = 60;
@@ -159,7 +160,8 @@ window.WT = (() => {
     let body;
     if (live) body = `<div class="tx" id="wt-last">${esc(x.content)}</div><p class="wait" id="wt-wait"><span class="dot" aria-hidden="true"></span><span>${esc(waitText())}</span></p>`;
     else if (x.wait) body = Date.now() - WM.toDate(x.at) < 9 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 답을 기다리는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 아래에 보여요.</div>`;
-    else body = `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`;
+    else { const dz = !x.err && c.deco ? c.deco(String(x.content || ""), i === T.turns.length - 1) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
+      body = dz != null ? dz : `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`; }
     return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${made(i)}</div></div>`;
   }
   function paintLast(){
@@ -227,5 +229,5 @@ window.WT = (() => {
       P.querySelector(".in").innerHTML = t.past.map(p => `<details><summary>${esc(WM.at(p.at))} · ${esc(p.title || "(제목 없음)")}</summary>${(p.turns || []).map(x => `<p class="small"><b>${x.role === "user" ? "나" : "✦"}</b> ${esc(String(x.content || "").slice(0, 600))}</p>`).join("")}</details>`).join("");
     }
   }
-  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id };
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []) };
 })();
