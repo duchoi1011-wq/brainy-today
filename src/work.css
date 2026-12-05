@@ -104,6 +104,39 @@
 .pgs .pg>span:first-child{flex:none;min-width:96px;font-weight:600}
 .pgs .pgb{flex:1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--g-fg) 9%,var(--g-card));overflow:hidden}
 .pgs .pgb i{display:block;height:100%;border-radius:999px;background:var(--g-acc)}
+/* 지금 하는 것 · 답 카드 · 내 차례 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을」 — 광고 실습 검증 §0) */
+#wt .wt-acts{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+#wt .wt-acts li{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:1.45;color:var(--g-mut)}
+#wt .wt-acts li .ic{flex:none;width:16px;text-align:center;font-size:12px;color:var(--g-ok)}
+#wt .wt-acts li .ic .dot{display:inline-block}
+#wt .wt-acts li .aw{flex:1;min-width:0;overflow-wrap:anywhere}
+#wt .wt-acts li small{flex:none;font-size:12px}
+#wt .wt-acts li.cur{color:var(--g-fg);font-weight:600}
+#wt .wt-acts li.mut{padding-left:24px;font-size:12px}
+#wt .wt-exp{margin:8px 0 0;font-size:13px;color:var(--g-fg);background:color-mix(in srgb,var(--g-acc) 8%,var(--g-card));border-radius:8px;padding:6px 10px}
+#wt .wt-exp b{margin-right:6px}
+#wt .tx.streaming{color:var(--g-mut);margin-top:8px}
+#wt .wr-say{margin:2px 0 0;font-size:15px;font-weight:600;line-height:1.5}
+#wt .wr{margin-top:10px;border:1px solid var(--g-line);border-radius:10px;padding:8px 12px}
+#wt .wr h4{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--g-mut)}
+#wt .wr p{margin:0 0 4px;font-size:14px;line-height:1.5}
+#wt .wr.nx{background:color-mix(in srgb,var(--g-acc) 6%,var(--g-card))}
+#wt .wr-row{display:flex;gap:8px;font-size:14px;line-height:1.5;padding:2px 0}
+#wt .wr-row .part{flex:none;font-size:12px;font-weight:700;color:var(--g-acc);min-width:56px}
+#wt .wr-fl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#wt .fchip{display:inline-block;font-size:12px;border:1px solid var(--g-line);border-radius:999px;padding:0 8px;line-height:22px;color:var(--g-mut)}
+#wt .wr-rv{display:flex;flex-direction:column;gap:4px;padding:4px 0}
+#wt .wr-pk{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+#wt details.wr-full,#wt details.wt-stepd{margin-top:8px;border:0}
+#wt details.wr-full>summary,#wt details.wt-stepd>summary{cursor:pointer;font-size:13px;color:var(--g-mut);min-height:32px;display:flex;align-items:center}
+#wt .ws-mine{border:1px solid color-mix(in srgb,var(--g-warn) 50%,var(--g-line));background:color-mix(in srgb,var(--g-warn) 8%,var(--g-card));border-radius:10px;padding:10px 12px}
+#wt .ws-mine ul{margin:0 0 8px;padding-left:18px;font-size:13.5px;line-height:1.5}
+#wt .ws-now{border:1px solid color-mix(in srgb,var(--g-acc) 40%,var(--g-line));border-radius:10px;padding:10px 12px}
+#wt .ws-now h3{display:flex;align-items:center;gap:6px}
+#wt .ws-now p{margin:0}
+#wt .pill.wt-mine{background:color-mix(in srgb,var(--g-warn) 16%,var(--g-card));color:var(--g-fg);font-weight:700}
+#wt .pill.wt-stop{color:var(--g-mut)}
+@media (max-width:640px){#wt .wr-pk .chip,#wt .ws-mine .btn{min-height:44px}}
 
 /* ── 체화 단어장으로 보내기 (to-vocab.js · 2026-12-05) — 교과서 장 아래 한 줄: 단추 + 무슨 일이 일어나는지 한 문장 ── */
 .tv-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0 2px;padding:10px 12px;border:1px dashed color-mix(in srgb,var(--g-acc) 45%,var(--g-line));border-radius:10px;background:color-mix(in srgb,var(--g-acc) 5%,var(--g-card))}

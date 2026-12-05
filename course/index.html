@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "3c9152b727"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=3c9152b727"></script>
+<script>window.BRAINY_VERSION = "3080ff7a5a"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=3080ff7a5a"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -391,6 +391,39 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 .pgs .pg>span:first-child{flex:none;min-width:96px;font-weight:600}
 .pgs .pgb{flex:1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--g-fg) 9%,var(--g-card));overflow:hidden}
 .pgs .pgb i{display:block;height:100%;border-radius:999px;background:var(--g-acc)}
+/* 지금 하는 것 · 답 카드 · 내 차례 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을」 — 광고 실습 검증 §0) */
+#wt .wt-acts{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+#wt .wt-acts li{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:1.45;color:var(--g-mut)}
+#wt .wt-acts li .ic{flex:none;width:16px;text-align:center;font-size:12px;color:var(--g-ok)}
+#wt .wt-acts li .ic .dot{display:inline-block}
+#wt .wt-acts li .aw{flex:1;min-width:0;overflow-wrap:anywhere}
+#wt .wt-acts li small{flex:none;font-size:12px}
+#wt .wt-acts li.cur{color:var(--g-fg);font-weight:600}
+#wt .wt-acts li.mut{padding-left:24px;font-size:12px}
+#wt .wt-exp{margin:8px 0 0;font-size:13px;color:var(--g-fg);background:color-mix(in srgb,var(--g-acc) 8%,var(--g-card));border-radius:8px;padding:6px 10px}
+#wt .wt-exp b{margin-right:6px}
+#wt .tx.streaming{color:var(--g-mut);margin-top:8px}
+#wt .wr-say{margin:2px 0 0;font-size:15px;font-weight:600;line-height:1.5}
+#wt .wr{margin-top:10px;border:1px solid var(--g-line);border-radius:10px;padding:8px 12px}
+#wt .wr h4{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--g-mut)}
+#wt .wr p{margin:0 0 4px;font-size:14px;line-height:1.5}
+#wt .wr.nx{background:color-mix(in srgb,var(--g-acc) 6%,var(--g-card))}
+#wt .wr-row{display:flex;gap:8px;font-size:14px;line-height:1.5;padding:2px 0}
+#wt .wr-row .part{flex:none;font-size:12px;font-weight:700;color:var(--g-acc);min-width:56px}
+#wt .wr-fl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#wt .fchip{display:inline-block;font-size:12px;border:1px solid var(--g-line);border-radius:999px;padding:0 8px;line-height:22px;color:var(--g-mut)}
+#wt .wr-rv{display:flex;flex-direction:column;gap:4px;padding:4px 0}
+#wt .wr-pk{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+#wt details.wr-full,#wt details.wt-stepd{margin-top:8px;border:0}
+#wt details.wr-full>summary,#wt details.wt-stepd>summary{cursor:pointer;font-size:13px;color:var(--g-mut);min-height:32px;display:flex;align-items:center}
+#wt .ws-mine{border:1px solid color-mix(in srgb,var(--g-warn) 50%,var(--g-line));background:color-mix(in srgb,var(--g-warn) 8%,var(--g-card));border-radius:10px;padding:10px 12px}
+#wt .ws-mine ul{margin:0 0 8px;padding-left:18px;font-size:13.5px;line-height:1.5}
+#wt .ws-now{border:1px solid color-mix(in srgb,var(--g-acc) 40%,var(--g-line));border-radius:10px;padding:10px 12px}
+#wt .ws-now h3{display:flex;align-items:center;gap:6px}
+#wt .ws-now p{margin:0}
+#wt .pill.wt-mine{background:color-mix(in srgb,var(--g-warn) 16%,var(--g-card));color:var(--g-fg);font-weight:700}
+#wt .pill.wt-stop{color:var(--g-mut)}
+@media (max-width:640px){#wt .wr-pk .chip,#wt .ws-mine .btn{min-height:44px}}
 
 /* ── 체화 단어장으로 보내기 (to-vocab.js · 2026-12-05) — 교과서 장 아래 한 줄: 단추 + 무슨 일이 일어나는지 한 문장 ── */
 .tv-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0 2px;padding:10px 12px;border:1px dashed color-mix(in srgb,var(--g-acc) 45%,var(--g-line));border-radius:10px;background:color-mix(in srgb,var(--g-acc) 5%,var(--g-card))}
@@ -400,6 +433,91 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 @media (max-width:760px){.tv-box .btn{min-height:44px;flex:1 1 100%;justify-content:center}}
 
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
+/* 작업 모드 (칸 화면) — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨긴다 (UI·UX 기준 §3 작업 모드 · 설계 §8-2 ①) */
+body.work #tabbar,body.work #segwrap,body.work #sum{display:none}
+body.work{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body.work header{padding-block:10px 6px}
+body.work main{padding-top:4px;gap:8px}
+body.work .cellbar .back{min-height:40px}
+body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.cellbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.logseg{padding:0 4px}
+.logseg .chip{text-decoration:none}
+/* 맡긴 것 · 지금 하는 것 · 내 차례 · 쓰는 스킬·도구 (course-jobs.js — 검증 지침 §0). 알약 한 벌: ● 하는 중 · ✋ 내 차례 · ■ 멈춤 · ✓ 끝남 */
+.pill.job{white-space:nowrap}
+.pill.job.doing{color:var(--s-doing);border-color:var(--s-doing)}
+.pill.job.me{background:var(--s-sim);border-color:var(--s-sim);color:#fff}
+button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
+.cr-me .btn.sm{min-height:32px;padding:4px 10px;font-size:13px;margin-left:6px}
+.pill.job.stop{color:var(--muted);border-style:dashed}
+.pill.job.done{color:var(--s-done);border-color:var(--s-done)}
+.card.mine{border:2px solid var(--s-sim)}
+.card.mine h2{color:var(--s-sim);font-size:14px}
+.card.mine.empty{border-width:1px;border-color:var(--line);padding-block:12px}.card.mine.empty h2{margin-bottom:4px}
+.mi{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.mi:first-of-type{border-top:0;padding-top:0}
+.mk{flex:none;font-size:12px;font-weight:700;color:var(--s-sim);border:1px solid var(--s-sim);border-radius:999px;padding:0 8px;line-height:22px;margin-top:2px}
+.mb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mb .fcs{margin-top:4px}
+.mi .btn.mini{text-decoration:none}
+.cmp.ok{color:var(--s-done)}.cmp.miss{color:#C2410C}.cmp.unk{color:var(--muted)}
+.card.run h2{color:var(--s-doing)}
+.card.run.idle{padding-block:12px}
+.card.run.idle h2{margin-bottom:4px;color:var(--muted)}
+.rj+.rj{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.rj .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rj .btn.mini{margin-top:8px;text-decoration:none;display:inline-flex}
+.ws-steps{list-style:none;margin:8px 0 0;padding:0}
+.ws-steps li{display:flex;gap:10px;align-items:flex-start;padding:4px 0;position:relative}
+.ws-steps li:not(:last-child)::before{content:"";position:absolute;left:8px;top:24px;bottom:-4px;width:1px;background:var(--line)}
+.ws-steps .sd{flex:none;width:17px;height:17px;border-radius:50%;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:1.5px solid var(--line);background:var(--surface);position:relative}
+.ws-steps li.ok .sd{background:var(--s-done);border-color:var(--s-done);color:#fff}
+.ws-steps li.now .sd{border:2px solid var(--s-doing);box-shadow:0 0 0 3px color-mix(in srgb,var(--s-doing) 20%,transparent)}
+.ws-steps .sa{display:block;font-size:14px;line-height:1.4}
+.ws-steps li.now .sa{font-weight:700}
+.ws-steps li.todo .sa,.ws-steps .sb,.ws-steps li.more{display:block;font-size:12px;color:var(--muted)}
+.ws-steps li.more{padding-left:27px}
+.jsum{margin:-6px 0 8px}
+.jl{display:flex;flex-direction:column}
+.jr{display:flex;gap:10px;align-items:center;padding:10px 4px;min-height:44px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;border-radius:8px}
+.jl .jr:first-child{border-top:0}
+.jr:hover{background:var(--surface-2)}
+.jr .jt{flex:1;min-width:0;display:flex;flex-direction:column}
+.jr .jt b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jr .jgo{flex:none;font-size:12px;font-weight:600;color:var(--accent)}
+.jmore>summary{min-height:44px}
+.jmore>summary::after{content:""}
+.tools .tsum{flex:1;text-align:right;margin-right:8px}
+.tl{display:flex;flex-direction:column}
+.tr{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line)}
+.tr:first-child{border-top:0}
+.nowcell .chg{margin:4px 0 12px;color:var(--muted)}
+.nowcell .chg b{color:var(--ink)}
+.nowcell .btns a.btn{text-decoration:none}
+.nowtalk>summary{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 18px}
+.nowtalk[open]>summary{margin-bottom:8px}
+@media (max-width:480px){.mi{flex-wrap:wrap}.mi .btn.mini{margin-left:auto}.jr .jgo{display:none}}
+/* 작업실 오른쪽 「할 일」 (crTodo — 광고 실습 adTodo 와 같은 모양) · 내 차례 · 승인 카드 (crDeco) */
+#wt .cr-me{margin:0;font-size:14px;font-weight:700;color:var(--s-sim)}
+#wt .cr-todo h3{margin:0 0 6px;font-size:14px;font-weight:700}
+#wt .cr-todo h3+.pg,#wt .cr-todo .pg{margin-bottom:6px}
+#wt .cr-todo .crl{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+#wt .cr-todo .crr{margin:0;font-size:14px;min-height:40px}
+#wt .cr-todo .crr.now>span:last-child{font-weight:700}
+#wt .cr-todo .crr.now .ck{border-color:var(--s-doing);border-width:2px}
+#wt .cr-todo .crr .nx{color:var(--s-doing);font-weight:700}
+#wt .cr-todo .crr.off{display:flex;gap:10px;color:var(--muted);padding:6px 0}
+#wt .cr-todo .btns .btn{flex:1 1 auto}
+#wt .cr-ask,#wt .cr-ok{margin-top:8px;border:2px solid var(--s-sim);border-radius:12px;background:color-mix(in srgb,var(--s-sim) 8%,var(--surface));padding:12px 14px;display:grid;gap:8px;white-space:normal}
+#wt .cr-ask .h,#wt .cr-ok .h{font-size:14px;font-weight:700;margin:0}
+#wt .cr-ask .r{display:flex;gap:10px;align-items:flex-start;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
+#wt .cr-ask .r>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#wt .cr-ask .ch{display:flex;flex-wrap:wrap;gap:6px}
+#wt .cr-ok .r{display:grid;gap:2px;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
+#wt .cr-ok .b{display:flex;flex-wrap:wrap;gap:8px}
+#wt .cr-ask .done,#wt .cr-ok .done{font-size:12px;color:var(--muted);margin:0}
+#wt .hello .btn{margin-top:4px}
+@media (max-width:760px){#wt .cr-todo .crr,#wt .cr-ask .chip,#wt .cr-ok .btn,.jr,.mi .btn.mini{min-height:44px}}
 /* 위 머리가 고정(sticky)이라 작업실이 그 밑으로 들어가 상태 줄이 가려졌다 (2026-12-05 검증 중간) — 작업실 높이를 「화면 - 머리 - 아래 탭」에 맞추고, 스크롤은 머리 밑에서 멈춘다. 값은 아래 wtFit() */
 </style>
 
@@ -411,13 +529,12 @@ main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실�
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 지금 = 오늘 할 칸 · 교과서 = 강의 내용 장마다 한눈에·핵심·본문(위키) · 지도 = 모든 칸 · 배운 것 = 학습 노트 · 내 메모 = 칸마다 적은 메모 -->
+<!-- 아래 탭: 지금 = 내 차례·지금 하는 것·이어서 할 칸·맡긴 것 · 교과서 = 강의 내용 장마다 한눈에·핵심·본문(위키) · 지도 = 모든 칸 · 기록 = 배운 것(학습 노트) | 내 메모 (2026-12-05 UI·UX 설계 §8-1 ① — 탭 4개). 칸 화면(#cell/<강의>/<칸>)은 작업 모드라 이 줄을 숨긴다 -->
 <nav id="tabbar" aria-label="화면">
   <a href="#now" data-v="now"><span aria-hidden="true">▶</span>지금</a>
   <a href="#book" data-v="book"><span aria-hidden="true">📖</span>교과서</a>
   <a href="#map" data-v="map"><span aria-hidden="true">▦</span>지도</a>
-  <a href="#notes" data-v="notes"><span aria-hidden="true">✎</span>배운 것</a>
-  <a href="#memo" data-v="memo"><span aria-hidden="true">✍︎</span>내 메모</a>
+  <a href="#log/notes" data-v="log"><span aria-hidden="true">✎</span>기록</a>
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙) */
@@ -608,7 +725,13 @@ window.WM = (() => {
    앱이 주는 것 — WT.setup({coll, toast}) · WT.connect(db, sample) · WT.slot(id, cfg) 의 cfg:
      who(to) 받는 이 이름 · agent(to) {agent, agentName} 또는 null(볼트 Brainy) · rules(to) 맨 앞에 보낼 규칙+지금 상태 · chips() [[이름, 채울 말, to, 바로 보내기]]
      made(from, to) 그사이 생긴 자료 목록 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름
-     · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화. */
+     · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화.
+     · wait(답 글) 그 답이 동욱을 기다리나(승인 카드 등 — 앱 몫) · expect() 「끝나면 무엇이 나오나」 한 줄 · tool(이름) 도구 이름을 사람 말로 · long false 면 9분 한도(기본 90분) · mine false 면 머리 「✋ 내 차례」 알약과 오른쪽 내 차례 칸을 그리지 않음(앱이 따로 그릴 때)
+   맡긴 것 · 지금 하는 것 · 내 차례 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을 너와 대화하면서 진행」 — 광고 실습 검증 지침 §0):
+     · 답하는 동안 맥이 보내는 동작(onProgress steps)을 사람 말 한 줄씩(WT.act) 쌓아 보이고, 5초마다 대화 문서에도 남긴다 — 다른 기기 · 첫 화면도 같은 진행을 본다.
+     · 화면을 닫았다 열면 요청 번호(rid)로 그 진행에 다시 붙는다(sample.watch).
+     · 답 끝의 ```report JSON {say, done[{part, what, files}], review[{file, look}], next, decide[{q, pick[]}]} 를 카드로 그린다(앱 규칙 「만들 때」 11).
+     · WT.state(대화 문서, wait) — 칸 하나의 상태 {k: none · run · mine(내 결정 기다림) · done · stop, me 내 말, ai 답, dec 정할 것, rv 검토할 것, ap 승인} · 앱 첫 화면이 모든 칸을 이것으로 읽는다. */
 window.WT = (() => {
   let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null;
   const CFG = {}, DRAFT = {}, MAX = 60;
@@ -616,9 +739,47 @@ window.WT = (() => {
   const clock = s => (s >= 60 ? Math.floor(s / 60) + "분 " : "") + (s % 60) + "초째";
   /* 결과 폴더 이름 — 맥(practice_media.py)이 같은 규칙으로 읽는다: 파일 이름에 못 쓰는 글자는 빈칸 */
   const dirName = s => String(s || "").normalize("NFC").replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim();
+  const mmss = n => { n = Math.max(0, Math.round(+n || 0)); return (n >= 60 ? Math.floor(n / 60) + "분 " : "") + (n % 60) + "초"; };
+  const RUN_MAX = 95 * 60000;   // 맥 한도 90분 + 여유 — 이보다 오래 「기다림」이면 화면이 닫혀 답을 놓친 것
+
+  /* 동작 하나를 사람 말로 — 맥 ai_runner._step 의 {k 동작, w 대상, at 시작 뒤 초}. 「파일 이름만 보이면 실패」(광고 실습 검증 §0-2) */
+  const NICE = { "진행.md": "진행 기록", "보고서.md": "보고서" };
+  function act(s, live, tool){
+    s = s || {}; const w = String(s.w || ""), q = w ? "「" + (NICE[w] || w.replace(/\.md$/, "")) + "」" : "";
+    const A = { "읽기": [q + " 읽는 중", q + " 읽음"], "쓰기": [q + " 만드는 중", q + " 만듦"], "고치기": [q + " 고치는 중", q + " 고침"],
+      "찾기": ["볼트에서 " + q + " 찾는 중", "볼트에서 " + q + " 찾음"], "실행": ["맥에서 " + w + " 하는 중", "맥에서 " + w],
+      "스킬": [q + " 스킬로 일하는 중", q + " 스킬 씀"], "에이전트": ["에이전트에게 맡기는 중 — " + w, "에이전트에게 맡김 — " + w],
+      "웹 검색": ["웹에서 " + q + " 찾는 중", "웹에서 " + q + " 찾음"], "웹 읽기": [w + " 페이지 읽는 중", w + " 페이지 읽음"],
+      "할 일 정리": ["할 일 목록 정리하는 중", "할 일 목록 정리함"] }[s.k];
+    if (A) return A[live ? 0 : 1];
+    const nm = (tool && tool(w)) || w || "도구";
+    return live ? nm + " 쓰는 중" : nm + " 씀";
+  }
+  /* 답 끝의 보고 블록 — 화면 글(say)과 블록(r)을 나눈다. ```actions(앱 도구)는 shim 이 이미 뺀다 */
+  const RPT = /```report\s*\n([\s\S]*?)\n?```/;
+  function report(text){
+    const m = RPT.exec(String(text || "")); let r = null;
+    if (m) { try { r = JSON.parse(m[1]); } catch (e) { r = null; } }
+    return { say: String(text || "").replace(RPT, "").trim(), r: r && typeof r === "object" ? r : null };
+  }
+  /* 칸 하나의 지금 상태 — 앱 첫 화면(맡긴 것 · 내 차례 · 지금 하는 것)과 작업실 상태 줄이 같이 쓴다 */
+  function state(v, wait){
+    const L = v && Array.isArray(v.turns) ? v.turns : [];
+    let mi = -1, ai = null; for (let i = L.length - 1; i >= 0; i--) { if (L[i].role === "user") { mi = i; break; } }
+    if (mi < 0) return { k: "none", dec: [], rv: [], ap: false, r: null };
+    const me = L[mi]; ai = L.slice(mi + 1).find(x => x.role === "assistant") || null;
+    const s = { me, ai, at: me.at, dec: [], rv: [], ap: false, r: null };
+    if (!ai) return Object.assign(s, { k: "stop", why: "답이 없어요" });
+    if (ai.wait) return Date.now() - (+WM.toDate(ai.at) || 0) < RUN_MAX ? Object.assign(s, { k: "run" }) : Object.assign(s, { k: "stop", why: "답을 받기 전에 화면이 닫혔어요" });
+    if (ai.err) return Object.assign(s, { k: "stop", why: /멈췄어요/.test(ai.content || "") ? "내가 멈췄어요" : "오류로 멈췄어요" });
+    const { r } = report(ai.content);
+    s.r = r; s.dec = r && Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : []; s.rv = r && Array.isArray(r.review) ? r.review.filter(x => x && x.file) : [];
+    s.ap = !!(wait && wait(String(ai.content || "")));
+    return Object.assign(s, { k: s.ap || s.dec.length ? "mine" : "done" });
+  }
 
   function setup(o){ coll = o.coll; if (o.toast) toast = o.toast; }
-  function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); }
+  function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); else if (T) attach(T); }
   const slot = (id, cfg) => { CFG[id] = cfg; return `<div class="wt-slot" data-wt="${esc(id)}" data-cls="${esc(cfg.cls || "card")}"></div>`; };   // cls: 앱의 카드 모양 (콘텐츠 관제·강의 card · 광고 panel)
   const cfg = () => (T && CFG[T.id]) || {};
 
@@ -682,7 +843,7 @@ window.WT = (() => {
       const v = s.exists ? (s.data() || {}) : {};
       t.loaded = true;
       if (!t.busy && (v.at || "") !== t.saved) { t.turns = Array.isArray(v.turns) ? v.turns : []; t.past = Array.isArray(v.past) ? v.past : []; t.saved = v.at || ""; }   // 내가 쓴 것(같은 at)은 다시 받지 않는다 · 답하는 중엔 이 화면 것이 앞선다
-      paint(true);
+      paint(true); attach(t);
     }, () => { if (T && T.id === id) { T.loaded = true; paint(); } });
   }
   function save(t){
@@ -695,12 +856,13 @@ window.WT = (() => {
   /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다 */
   function fill(id, text, o){
     o = o || {};
-    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send };
+    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send, view: !!o.view };   // view: 말은 그대로 두고 그 칸 대화 끝으로만 (첫 화면 「승인 카드 보기」 · 「결과 보기」)
     if (T && T.id === id && E && E.isConnected) apply(f); else pending = f;
   }
   function apply(f){
     const e = el(), ta = e.querySelector("#wt-in");
     e.dataset.tab = "chat";   // 말을 넣을 땐 대화 쪽으로
+    if (f.view) { paint(true); e.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
     if (T) T.to = f.to;
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
@@ -722,24 +884,60 @@ window.WT = (() => {
     if (!t || !q || t.busy) return;
     if (!sample) { toast("지금은 보낼 수 없어요 — 로그인했는지 봐 주세요."); return; }
     const to = t.to || "";
-    const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: x.content }));
+    const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: report(x.content).say || x.content }));
     const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
-    t.turns.push(me, ai); t.busy = true; t.t0 = Date.now(); t.to = ""; t.ctl = new AbortController(); t.doing = "";
+    t.turns.push(me, ai); t.to = "";
     const ta = el().querySelector("#wt-in"); ta.value = ""; delete DRAFT[t.id]; ta.dispatchEvent(new Event("input"));
+    begin(t, ai);
     save(); paint(true);
-    const opts = Object.assign({ where: "mac", cloud: false, engine: "claude", cache: false, tools: [], signal: t.ctl.signal,
-      onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; t.doing = ""; } paintLast(); } }, (c.agent && c.agent(to)) || {});
-    if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) opts.model = BRAINY_PARTS.modelShort();
-    sample([{ role: "user", content: c.rules ? c.rules(to) : "" }].concat(hist).concat([{ role: "user", content: q }]), opts).then(r => { ai.content = (r && r.text) || ai.content; }, e => {
+    const o = opts(t, ai, c);
+    if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) o.model = BRAINY_PARTS.modelShort();
+    run(t, ai, c, sample([{ role: "user", content: c.rules ? c.rules(to) : "" }].concat(hist).concat([{ role: "user", content: q }]), o));
+  }
+  function begin(t, ai){ t.busy = true; t.t0 = +WM.toDate(ai.at) || Date.now(); t.ctl = new AbortController(); t.doing = ""; t.prog = null; t.kept = 0; }
+  function opts(t, ai, c){
+    return Object.assign({ where: "mac", cloud: false, engine: "claude", cache: false, tools: [], long: c.long !== false, signal: t.ctl.signal,
+      onId: id => { ai.rid = id; save(t); },   // 화면을 닫았다 열어도 이 번호로 다시 붙는다
+      onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; t.doing = ""; } paintLast(t); },
+      onProgress: pr => { t.prog = pr; if (pr.text) ai.content = pr.text; keep(t, ai); paintLast(t); } }, (c.agent && c.agent(ai.to || "")) || {});
+  }
+  /* 도는 동안 5초마다 대화 문서에 동작을 남긴다 — 다른 기기 · 첫 화면 「지금 하는 것」이 같은 진행을 본다 */
+  function keep(t, ai){
+    const pr = t.prog || {}; if (!pr.steps || !pr.steps.length) return;
+    ai.steps = pr.steps.slice(-30); ai.nsteps = pr.nsteps || ai.steps.length; ai.live = { doing: act(ai.steps[ai.steps.length - 1], true, (CFG[t.id] || {}).tool) };   // 다른 기기 · 첫 화면은 문서의 live.doing 을 읽는다
+    if (Date.now() - (t.kept || 0) > 5000) { t.kept = Date.now(); save(t); }
+  }
+  function run(t, ai, c, p){
+    p.then(r => { ai.content = (r && r.text) || ai.content; }, e => {
+      if (e && e.code === "gone") { ai.lost = 1; return; }   // 다른 기기가 먼저 받아 저장했거나 하루가 지나 지워짐 — 저장된 대화를 다시 읽는다
       ai.content = (e && e.text) || ai.content || ""; ai.err = 1;
-      ai.content += (ai.content ? "\n\n" : "") + (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요"));
+      const why = e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요");
+      if (!ai.content.includes(why.replace(/^⚠ /, ""))) ai.content += (ai.content ? "\n\n" : "") + why;
     }).then(() => {
+      if (t.prog && t.prog.steps) { ai.steps = t.prog.steps.slice(-30); ai.nsteps = t.prog.nsteps || ai.steps.length; }
+      ai.secs = Math.round((Date.now() - t.t0) / 1000);
+      t.busy = false; t.ctl = null; t.doing = ""; t.prog = null; delete ai.live;
+      if (ai.lost) {
+        delete ai.lost;
+        if (db) db.doc(coll + "/" + t.id).get().then(sn => { const v = sn.exists ? sn.data() || {} : {}, last = (v.turns || []).slice(-1)[0];
+          if (last && !last.wait) { t.turns = v.turns; t.past = v.past || []; t.saved = v.at || ""; }
+          else { delete ai.wait; ai.err = 1; ai.content = (ai.content ? ai.content + "\n\n" : "") + "⚠ 이 답을 받지 못했어요 — 화면이 닫힌 사이 끝나고 하루가 지났어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요."; save(t); }
+          if (T === t) paint(true); if (c.done) c.done(); });
+        return;
+      }
       delete ai.wait; ai.done = new Date().toISOString();
-      t.busy = false; t.ctl = null; t.doing = "";
       save(t);   // 답하는 동안 다른 화면으로 갔어도 답은 그 칸 문서에 남긴다
       if (T === t) paint(true);
       if (c.done) c.done();
     });
+  }
+  /* 화면을 열었을 때 마지막 답이 아직 「기다림」이고 요청 번호가 있으면 그 진행에 다시 붙는다 */
+  function attach(t){
+    if (!t || t.busy || t.tried || !t.loaded || !sample || !sample.watch || !CFG[t.id]) return;
+    const ai = t.turns[t.turns.length - 1];
+    if (!ai || ai.role !== "assistant" || !ai.wait || !ai.rid || Date.now() - (+WM.toDate(ai.at) || 0) > RUN_MAX) return;
+    t.tried = 1; begin(t, ai); if (ai.steps) t.prog = { status: "쓰는 중", steps: ai.steps, nsteps: ai.nsteps };
+    const c = CFG[t.id]; run(t, ai, c, sample.watch(ai.rid, opts(t, ai, c))); paint(true);
   }
 
   /* 답 아래 「이번에 만든 것」 — 그 말을 보낸 때부터 다음 말까지 결과 폴더에 생긴 자료 */
@@ -751,43 +949,84 @@ window.WT = (() => {
     if (!L.length) return "";
     return `<div class="made">${WM.cards(L, "wt|" + t.id + "|" + i, 4)}${L.length > 4 ? `<p class="small muted">+${L.length - 4}개 더 — 「만든 것」에서</p>` : ""}</div>`;
   }
-  const waitText = () => { const t = T, c = cfg(), last = t.turns[t.turns.length - 1]; return "⏱ " + clock(Math.round((Date.now() - t.t0) / 1000)) + " · " + (t.doing || "맥에서 " + (c.who ? c.who(last.to) : "Brainy") + " 일하는 중") + " (보통 1~8분)"; };
+  /* 지금 하는 일 — 답하는 동안 칸 안 진행: 몇 분째 · 단계 목록(✓ 끝 · ● 지금) · 끝나면 무엇이 나오나 (앱 규칙 「만들 때」 11 · 광고 실습 검증 §0-2) */
+  function acts(st, n, live){
+    const c = cfg(), L = st.slice(-6), more = (n || st.length) - L.length;
+    return `<ol class="wt-acts">${more > 0 ? `<li class="mut">앞의 동작 ${more}개</li>` : ""}${L.map((s, k) => { const cur = live && k === L.length - 1;
+      return `<li class="${cur ? "cur" : "ok"}"><span class="ic" aria-hidden="true">${cur ? '<span class="dot"></span>' : "✓"}</span><span class="aw">${esc(act(s, cur, c.tool))}</span><small>${esc(mmss(s.at))}</small></li>`; }).join("")}</ol>`;
+  }
+  function liveHtml(t){
+    const c = cfg(), ai = t.turns[t.turns.length - 1], pr = t.prog || {}, st = pr.steps || [];
+    const head = !pr.status && !st.length ? (t.doing ? t.doing : "맥에 보내는 중 — 맥이 받으면 단계가 여기 쌓여요") : pr.status === "다시 시작" ? "맥 프로그램이 다시 켜져서 처음부터 다시 해요 — 다시 보낼 필요 없어요"
+      : !st.length ? (t.doing || "맥이 받았어요 · 준비하는 중") : `동작 ${pr.nsteps || st.length}개째 · 지금: ${act(st[st.length - 1], true, c.tool)}`;
+    const ex = c.expect ? c.expect() : "", vis = report(ai.content).say;
+    return `<p class="wait"><span class="dot" aria-hidden="true"></span><span><b class="wt-clock">${esc(clock(Math.round((Date.now() - t.t0) / 1000)))}</b> · ${esc(head)}</span></p>${st.length ? acts(st, pr.nsteps, true) : ""}${ex ? `<p class="wt-exp"><b>끝나면</b> ${esc(ex)}</p>` : ""}${vis ? `<div class="tx streaming">${esc(vis)}</div>` : ""}`;
+  }
   const hm = iso => { const t = WM.toDate(iso); return t ? String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : ""; };
+  /* 그 답의 파일 이름 → 결과 폴더 미리보기 (없으면 null) */
+  function find(f){ const c = cfg(), L = c.made ? (c.made() || []) : []; f = String(f || "").replace(/^\.?\//, ""); const n = f.split("/").pop(); return L.find(m => m.p === f) || L.find(m => String(m.p).endsWith("/" + f)) || L.find(m => String(m.p).split("/").pop() === n) || null; }
+  /* 답 카드 — 한 줄 · 한 일 · 검토할 것 · 다음 · 정할 것 (```report) */
+  function cards(r, i, last){
+    let h = "";
+    if (Array.isArray(r.done) && r.done.length) h += `<div class="wr"><h4>한 일</h4>${r.done.map(d => `<div class="wr-row"><span class="part">${esc(d.part || "")}</span><div>${esc(d.what || "")}${(d.files || []).length ? `<div class="wr-fl">${d.files.map(f => `<span class="fchip">${esc(String(f).split("/").pop())}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
+    const rv = Array.isArray(r.review) ? r.review.filter(v => v && v.file) : [];
+    if (rv.length) { const M = rv.map(v => find(v.file)), F = M.filter(Boolean), lk = "wtr|" + T.id + "|" + i;
+      h += `<div class="wr"><h4>검토할 것 · ${rv.length}</h4>${rv.map((v, k) => `<div class="wr-rv">${M[k] ? WM.cards([M[k]], lk, 1, F) : `<span class="fchip">${esc(String(v.file).split("/").pop())}</span>`}<p class="small">${esc(v.look || "")}${M[k] ? "" : ' <span class="muted">· 미리보기는 몇 초 뒤 떠요</span>'}</p></div>`).join("")}</div>`; }
+    const dec = Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : [];
+    if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+    return h;
+  }
   function turn(x, i){
-    const c = cfg(), when = x.at ? `<span class="when">${esc(hm(x.at))}</span>` : "";
+    const c = cfg(), last = i === T.turns.length - 1, when = x.at ? `<span class="when">${esc(hm(x.at))}${x.secs ? " · " + esc(mmss(x.secs)) + " 걸림" : ""}</span>` : "";
     if (x.role === "user") return `<div class="tm me"><span class="av" aria-hidden="true">나</span><div class="tb"><div class="tl"><b>나</b>${when}</div><div class="tx">${esc(x.content)}</div></div></div>`;
-    const live = T.busy && i === T.turns.length - 1;
+    const live = T.busy && last;
     let body;
-    if (live) body = `<div class="tx" id="wt-last">${esc(x.content)}</div><p class="wait" id="wt-wait"><span class="dot" aria-hidden="true"></span><span>${esc(waitText())}</span></p>`;
-    else if (x.wait) body = Date.now() - WM.toDate(x.at) < 9 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 답을 기다리는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 아래에 보여요.</div>`;
-    else { const dz = !x.err && c.deco ? c.deco(String(x.content || ""), i === T.turns.length - 1) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
-      body = dz != null ? dz : `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`; }
+    if (live) body = `<div id="wt-live">${liveHtml(T)}</div>`;
+    else if (x.wait) body = Date.now() - WM.toDate(x.at) < RUN_MAX ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 도는 중이에요 · ${esc(clock(Math.round((Date.now() - WM.toDate(x.at)) / 1000)))}. 끝나면 여기에 떠요.</span></p>${(x.steps || []).length ? acts(x.steps, x.nsteps, true) : ""}` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요.</div>`;
+    else { const { say, r } = report(x.content), dz = !x.err && c.deco ? c.deco(say, last) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
+      const line = r && r.say ? `<p class="wr-say">${esc(r.say)}</p>` : "";
+      const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${esc(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${esc(say)}</div>`;
+      body = line + txt + (r && !x.err ? cards(r, i, last) : "") + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
     return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${made(i)}</div></div>`;
   }
-  function paintLast(){
-    const e = E && E.querySelector("#wt-last"); if (!e) return paint(true);
-    side();   // 오른쪽 「지금」 단계 글이 Brainy 가 하는 일을 따라가게
-    e.textContent = T.turns[T.turns.length - 1].content;
-    const w = E.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText();
-    const m = E.querySelector("#wt-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 120) m.scrollTop = m.scrollHeight;
+  function paintLast(t){
+    if (t && t !== T) return;
+    const e = E && E.querySelector("#wt-live"); if (!e) return paint(true);
+    side(); head();   // 오른쪽 「지금」 단계 · 위 상태 줄이 Brainy 가 하는 일을 따라가게
+    e.innerHTML = liveHtml(T);
+    const m = E.querySelector("#wt-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 160) m.scrollTop = m.scrollHeight;
   }
-  setInterval(() => { if (T && T.busy) { const w = document.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText(); } }, 1000);
+  setInterval(() => { if (T && T.busy && E) { const w = E.querySelector("#wt-live .wt-clock"); if (w) w.textContent = clock(Math.round((Date.now() - T.t0) / 1000)); head(); } }, 1000);
 
-  /* 오른쪽(좁으면 「결과」 탭) — 진행 막대(cfg.prog) · 단계 타임라인(결과 폴더 진행.md, cfg.steps === false 면 뺌) · 보고서 · 만든 것 카드 · 결과 폴더 */
+  /* 오른쪽(좁으면 「결과」 탭) — ✋ 내 차례 · 진행 막대(cfg.prog) · 지금 하는 것 / 단계 타임라인(결과 폴더 진행.md, cfg.steps === false 면 뺌) · 보고서 · 만든 것 카드 · 결과 폴더 */
   const SEEN = {};
+  const now = () => { const t = T; if (!t) return null; if (t.busy) return { t0: t.t0, st: (t.prog || {}).steps || [], doing: t.doing };
+    const x = t.turns[t.turns.length - 1]; return x && x.role === "assistant" && x.wait && Date.now() - WM.toDate(x.at) < RUN_MAX ? { t0: +WM.toDate(x.at), st: x.steps || [], doing: "", far: 1 } : null; };
+  function mineHtml(){
+    const c = cfg(); if (c.mine === false) return "";   // 앱이 자기 「내 차례」를 그리면 끈다 (강의 실습)
+    const s = state({ turns: T.turns }, c.wait); if (s.k !== "mine") return "";
+    const L = [];
+    if (s.ap) L.push("승인 카드 — 바꿀 표를 보고 「승인 · 고쳐 줘 · 하지 마」 중 하나");
+    s.dec.forEach(d => L.push("정할 것 — " + d.q));
+    s.rv.forEach(v => L.push("볼 것 — " + String(v.file).split("/").pop() + (v.look ? " · " + v.look : "")));
+    return `<div class="ws-sec ws-mine"><h3>✋ 내 차례 · ${L.length}</h3><ul>${L.map(x => `<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn" data-wt-tab="chat" data-wt-end>대화에서 답하기</button></div>`;
+  }
   function side(){
     const t = T, c = cfg(), S = E.querySelector("#wt-side"), all = c.made ? (c.made() || []) : [];
     const files = all.filter(m => !WM.isLog(m)).sort((a, b) => String(b.at).localeCompare(String(a.at))), rep = WM.report(files);
     const lk = "wts|" + t.id, L = rep ? [rep].concat(files.filter(m => m !== rep)) : files;
-    let h = c.prog ? `<div class="ws-sec">${c.prog()}</div>` : "";
+    let h = mineHtml() + (c.prog ? `<div class="ws-sec">${c.prog()}</div>` : "");
+    const n = now();
+    if (n) { const ex = c.expect ? c.expect() : "", last = n.st[n.st.length - 1];
+      h += `<div class="ws-sec ws-now"><h3><span class="dot" aria-hidden="true"></span> 지금 하는 것 · <span class="wt-clock2">${esc(clock(Math.round((Date.now() - n.t0) / 1000)))}</span></h3><p class="small"><b>${esc(last ? act(last, true, c.tool) : n.doing || "맥에 보내는 중")}</b>${n.far ? " · 다른 화면에서 도는 중" : ""}</p>${n.st.length > 1 ? acts(n.st.slice(0, -1).slice(-3), 0, false) : ""}${ex ? `<p class="wt-exp"><b>끝나면</b> ${esc(ex)}</p>` : ""}</div>`; }
     if (c.steps !== false) {
-      const st = WM.steps(all), last = st[st.length - 1];
+      const st = WM.steps(all), lt = st[st.length - 1];
       const row = (cls, a, b) => `<li class="${cls}"><span class="sd" aria-hidden="true">${cls === "ok" ? "✓" : ""}</span><div><span class="sa">${esc(a)}</span>${b ? `<span class="sb">${esc(b)}</span>` : ""}</div></li>`;
       let li = st.slice(-6).map(x => row("ok", x.step, [x.time, x.file].filter(Boolean).join(" · "))).join("");
       if (st.length > 6) li = `<li class="more">앞 단계 ${st.length - 6}개 · 결과 폴더 「진행.md」</li>` + li;
-      if (t.busy) li += row("now", t.doing || "다음 단계 하는 중", "지금");
-      else if (last && last.next) li += row("todo", last.next, "다음");
-      h += `<div class="ws-sec"><h3>진행</h3>${li ? `<ol class="ws-steps">${li}</ol>` : `<p class="small muted">아직 단계 기록이 없어요. ▶ 진행을 누르면 Brainy가 한 단계씩 여기 적어요.</p>`}</div>`;
+      if (n) li += row("now", "지금 하는 단계 — 끝나면 여기 ✓ 로 적혀요", "● 지금");
+      else if (lt && lt.next) li += row("todo", lt.next, "다음");
+      h += `<div class="ws-sec"><h3>단계</h3>${li ? `<ol class="ws-steps">${li}</ol>` : `<p class="small muted">아직 단계 기록이 없어요. ▶ 진행을 누르면 Brainy가 한 단계씩 여기 적어요.</p>`}</div>`;
     }
     h += `<div class="ws-sec"><h3>보고서</h3>${rep ? WM.cards([rep], lk, 1, L) : `<p class="ws-empty">${esc(c.reportHint || "끝내면 여기 생겨요 — 「보고서 써 줘」")}</p>`}</div>`;
     const rest = L.filter(m => m !== rep);
@@ -797,23 +1036,30 @@ window.WT = (() => {
     const wide = getComputedStyle(E.querySelector(".wt-tabs")).display === "none";   // 탭이 안 보이면 넓은 화면 — 결과가 늘 보임 (offsetParent 는 폰에서도 null 이 나와 못 씀)
     if (wide || E.dataset.tab === "side") SEEN[t.id] = files.length;
     if (SEEN[t.id] == null) SEEN[t.id] = files.length;   // 처음 연 때 있던 것은 새것이 아니다
-    const nb = files.length - SEEN[t.id], B = E.querySelector("#wt-badge");
-    B.hidden = !(nb > 0); B.textContent = nb > 0 ? nb : "";
+    const nb = files.length - SEEN[t.id], B = E.querySelector("#wt-badge"), mine = state({ turns: t.turns }, c.wait).k === "mine";
+    B.hidden = !(nb > 0 || mine); B.textContent = mine ? "✋" : nb > 0 ? nb : "";
     E.querySelectorAll("[data-wt-tab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.wtTab === E.dataset.tab)));
+  }
+  /* 위 상태 줄 — 앱 머리(cfg.head) + 지금 상태 알약 하나: ● 하는 중 n분째 · ✋ 내 차례 · ■ 멈춤 */
+  function head(){
+    const t = T, e = E; if (!t || !e || !CFG[t.id]) return;
+    const c = cfg(), who = c.who ? c.who(t.to || "") : "Brainy", n = now(), s = n ? null : state({ turns: t.turns }, c.wait);
+    const pill = n ? `<span class="wt-live"><span class="dot" aria-hidden="true"></span>${esc(who)} 하는 중 · ${esc(clock(Math.round((Date.now() - n.t0) / 1000)))}</span>`
+      : s.k === "mine" && c.mine !== false ? `<span class="pill wt-mine">✋ 내 차례 — ${esc(s.ap ? "승인" : "정할 것")}</span>` : s.k === "stop" ? `<span class="pill wt-stop">■ 멈춤 · ${esc(s.why || "")}</span>` : "";
+    const hd = (c.head ? c.head() : `<b class="wt-t">${esc(c.title || "같이 하기")}</b>`) + pill, H = e.querySelector("#wt-head");
+    if (H._h !== hd) { H.innerHTML = hd; H._h = hd; }
+    const w2 = e.querySelector(".wt-clock2"); if (w2 && n) w2.textContent = clock(Math.round((Date.now() - n.t0) / 1000));
   }
   function paint(bottom){
     const t = T, e = E; if (!t || !e || !CFG[t.id]) return;
     const c = cfg(), to = t.to || "", who = c.who ? c.who(to) : "Brainy";
     const sw = c.switchTo && c.switchTo.length ? ` · 받는 이 <b>${esc(who)}</b> <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
-    const live = t.busy ? `<span class="wt-live"><span class="dot" aria-hidden="true"></span>${esc(who)} 작업 중</span>` : "";
-    const hd = (c.head ? c.head() : `<b class="wt-t">${esc(c.title || "같이 하기")}</b>`) + live, H = e.querySelector("#wt-head");
-    if (H._h !== hd) { H.innerHTML = hd; H._h = hd; }
-    side();
+    head(); side();
     const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "";
     const html = !t.loaded && db ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
       : t.turns.length || extra ? t.turns.map(turn).join("") + extra
       : `<div class="hello">${c.hello || "<p><b>여기서 말로 맡겨요.</b></p>"}</div>`;
-    if (m._h !== html || (t.busy && !m.querySelector("#wt-last"))) { m.innerHTML = html; m._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 동기화마다 글 고르기·그림이 깜빡이지 않게
+    if (m._h !== html || (t.busy && !m.querySelector("#wt-live"))) { m.innerHTML = html; m._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 동기화마다 글 고르기·그림이 깜빡이지 않게
     if (bottom) m.scrollTop = m.scrollHeight;
     const ch = t.busy ? "" : (c.chips ? c.chips() : []).map(([l, tx, ct, go]) => `<button type="button" class="chip" data-wt-fill="${esc(tx)}" data-wt-to="${esc(ct || "")}"${go ? ' data-wt-send="1"' : ""}>${esc(l)}</button>`).join(""), cb = e.querySelector("#wt-chips");
     if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
@@ -826,10 +1072,13 @@ window.WT = (() => {
     P.hidden = !t.past.length;
     if (t.past.length) {
       P.querySelector("summary").textContent = `지난 대화 ${t.past.length}`;
-      P.querySelector(".in").innerHTML = t.past.map(p => `<details><summary>${esc(WM.at(p.at))} · ${esc(p.title || "(제목 없음)")}</summary>${(p.turns || []).map(x => `<p class="small"><b>${x.role === "user" ? "나" : "✦"}</b> ${esc(String(x.content || "").slice(0, 600))}</p>`).join("")}</details>`).join("");
+      P.querySelector(".in").innerHTML = t.past.map(p => `<details><summary>${esc(WM.at(p.at))} · ${esc(p.title || "(제목 없음)")}</summary>${(p.turns || []).map(x => `<p class="small"><b>${x.role === "user" ? "나" : "✦"}</b> ${esc(report(x.content).say.slice(0, 600))}</p>`).join("")}</details>`).join("");
     }
   }
-  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []) };
+  /* 앱 첫 화면이 쓰는 것 — live(): 이 화면에서 도는 칸 {칸 id: {id, t0, st 동작, n, doing 사람 말}} · act(동작, 지금인가, tool) 사람 말 한 줄 */
+  const live = () => { const t = T; if (!t || !t.busy) return null; const st = (t.prog || {}).steps || [], c = CFG[t.id] || {};   // {칸 id: …} — 강의 실습 course-jobs 의 (WT.live() || {})[id].doing 과 같은 모양
+    return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, act, live, clock, mmss, RUN_MAX };
 })();
 
 /* ───────── 체화 단어장으로 보내기 — 광고 실습·강의 실습 공통 (ad.html · course.html 이 끼움 · 2026-12-05 동욱
@@ -1015,20 +1264,33 @@ function renderHead(){
 }
 
 /* ── 화면 고르기 ── */
-const view = () => { const v = (location.hash || "#now").slice(1).split("/")[0]; return ["now", "book", "map", "notes", "memo", "cell"].includes(v) ? v : "now"; };   // 교과서는 #book/<장>
+const view = () => { const p = (location.hash || "#now").slice(1).split("/"); let v = p[0]; if (v === "log") v = p[1] === "memo" ? "memo" : "notes"; return ["now", "book", "map", "notes", "memo", "cell"].includes(v) ? v : "now"; };   // 교과서는 #book/<장> · 기록은 #log/notes · #log/memo (옛 #notes · #memo 도 됨) · 칸은 #cell/<강의 id>/<칸 번호표>
+/* 칸 주소 #cell/<강의>/<칸> — 보고·지금 탭 링크가 그 칸으로 바로 (앱 규칙 「만들 때」 9). 옛 #cell 은 마지막에 연 칸 */
+function cellFromHash(){
+  const p = (location.hash || "").slice(1).split("/"); if (p[0] !== "cell" || !p[1]) return;
+  const cid = decodeURIComponent(p[1]), k = decodeURIComponent(p[2] || "");
+  if (cid !== S.cid) { S.cid = cid; lsPut("cr.cid", cid); }
+  if (k && k !== S.cell) { S.cell = k; lsPut("cr.cell", k); }
+}
+const logSeg = v => `<nav class="chips logseg" aria-label="기록"><a class="chip${v === "notes" ? " on" : ""}" href="#log/notes"${v === "notes" ? ' aria-current="page"' : ""}>배운 것</a><a class="chip${v === "memo" ? " on" : ""}" href="#log/memo"${v === "memo" ? ' aria-current="page"' : ""}>내 메모</a></nav>`;
 function render(){
   const ae = document.activeElement;
   if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
   pendingRender = false;
   let v = view();
+  if (v === "cell") cellFromHash();
   const c = course();
-  if (v === "cell" && !(c && cellBy(c, S.cell))) v = "map";
-  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === v || (v === "cell" && a.dataset.v === S.from)));
+  if (v === "cell" && !(c && cellBy(c, S.cell))) v = loaded ? "map" : "cell";
+  document.body.classList.toggle("work", v === "cell");   // 작업 모드 — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨겨 작업실이 화면을 다 쓴다
+  const tv = v === "notes" || v === "memo" ? "log" : v;
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === tv));
   const tb = document.querySelector('#tabbar a[data-v="book"]'); if (tb && v === "book") tb.setAttribute("href", location.hash);   // 교과서 탭을 다시 누르면 보던 장으로
   renderHead();
   const main = document.getElementById("view");
   if (!c) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "볼트에 강의 지도가 아직 없어요.<br>Brainy에게 「이 강의 분류해 줘」라고 하면 지도 카드를 만들어요." : "강의를 불러오는 중이에요…"}</p></section>`; WT.mount(); return; }
-  main.innerHTML = v === "book" ? renderBook(c) : v === "map" ? renderMap(c) : v === "notes" ? renderNotes(c) : v === "memo" ? renderMemo(c) : v === "cell" ? renderCell(c, cellBy(c, S.cell)) : renderNow(c);
+  if (v === "cell" && !cellBy(c, S.cell)) { main.innerHTML = `<section class="card"><p class="empty">칸을 불러오는 중이에요…</p></section>`; return; }
+  main.innerHTML = v === "book" ? renderBook(c) : v === "map" ? renderMap(c) : v === "notes" ? logSeg(v) + renderNotes(c) : v === "memo" ? logSeg(v) + renderMemo(c) : v === "cell" ? renderCell(c, cellBy(c, S.cell)) : renderNow(c);
+  if (v !== "cell") { S.lastV = v; S.lastHash = location.hash.slice(1) || v; }
   if (v === "cell") { paintMemoState(); studyLoad(c); }
   WT.mount();   // 같이 하기 칸을 이 화면 자리로 (course-talk.js)
   if (S.backTo) { const el = main.querySelector(`[data-cell="${CSS.escape(S.backTo)}"]`); S.backTo = ""; if (el) el.scrollIntoView({ block: "center" }); }
@@ -1043,7 +1305,8 @@ function openCell(key){
   if (document.activeElement && document.activeElement.classList.contains("memo-in")) document.activeElement.blur();   // 다른 칸으로 갈 때 쓰던 메모 칸을 놓아야 화면이 바뀐다
   const v = view(); if (v !== "cell") { S.from = v; S.fromHash = location.hash.slice(1) || v; }   // 돌아가기는 보던 교과서 장(#book/3)까지
   S.cell = key; lsPut("cr.cell", key);
-  if (v === "cell") { render(); window.scrollTo(0, 0); } else location.hash = "cell";
+  const nh = "#cell/" + encodeURIComponent((course() || {}).id || S.cid) + "/" + encodeURIComponent(key);
+  if (location.hash === nh) { render(); window.scrollTo(0, 0); } else location.hash = nh;
 }
 function setCourse(id){ S.cid = id; lsPut("cr.cid", id); S.filt = "all"; if (view() === "cell") location.hash = S.from || "map"; else render(); window.scrollTo(0, 0); }
 
@@ -1056,14 +1319,17 @@ document.addEventListener("click", e => {
   if (d.course) return setCourse(d.course);
   if (d.do !== undefined) { const x = cellBy(c, d.do); if (x) goCell(c, x, sayDo(c, x)); return; }   // 그 칸 화면을 열고 그 칸의 같이 하기 칸에서 바로 진행
   if (d.listen !== undefined) { const x = cellBy(c, d.listen); if (x) goCell(c, x, sayListen(c, x)); return; }
-  if (d.newtask !== undefined) { brainyGo(sayTask(c), placeNow(c), view() === "now" ? null : () => { location.hash = "now"; }); return; }
+  if (d.newtask !== undefined) { S.nowOpen = true; if (view() === "now") render(); brainyGo(sayTask(c), placeNow(c), view() === "now" ? null : () => { location.hash = "now"; }); return; }
   if (d.cell !== undefined) return openCell(d.cell);
   if (d.back !== undefined) { S.backTo = S.cell; location.hash = S.fromHash || S.from || "map"; return; }
   if (d.sum) { S.filt = d.sum; if (view() === "map") render(); else location.hash = "map"; return; }
   if (d.filt) { S.filt = d.filt; render(); return; }
   if (d.unit) { const el = document.getElementById("unit-" + d.unit); if (el) { el.open = true; jumpTo(el); } return; }
 });
-window.addEventListener("hashchange", () => { const keep = !!S.backTo; if (!keep) window.scrollTo(0, 0); render(); });   // 칸에서 돌아오면 그 칸 줄로 (render 가 옮긴다)
+window.addEventListener("hashchange", () => {
+  if (view() === "cell" && S.lastV) { S.from = S.lastV; S.fromHash = S.lastHash; }   // 지금 탭 링크(<a href="#cell/…">)로 와도 돌아가기는 보던 화면으로
+  const keep = !!S.backTo; if (!keep) window.scrollTo(0, 0); render(); });
+document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("nowtalk")) S.nowOpen = e.target.open; }, true);   // 칸에서 돌아오면 그 칸 줄로 (render 가 옮긴다)
 document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.target.classList && (e.target.classList.contains("memo-in") || e.target.classList.contains("ask-in"))) setTimeout(() => { if (pendingRender) render(); }, 0); });
 
 /* ── 내 체크 — 동욱이 앱에서 직접 누르는 체크 (build.py 가 course.html 에 끼움 · 2026-11-24 동욱 「내가 한 건 수동으로도 체크」) ──
@@ -1390,24 +1656,30 @@ document.addEventListener("click", e => {
   twChange(t, cur => { cur.status = s; });
 });
 
-/* ── 「지금」 탭 — 오늘 할 칸 하나 + 지금 태스크의 완료 기준 (build.py 가 course.html 에 끼움) ──
+/* ── 「지금」 탭 — 내 차례 · 지금 하는 것 · 이어서 할 칸 · 맡긴 것(course-jobs.js) + 지금 태스크의 완료 기준 (build.py 가 course.html 에 끼움) ──
    지금 태스크 = 볼트 32_태스크 중 이 강의 지도를 잇는 것 (동기화가 진행 → 할일 순으로 보냄). 기준 줄마다 맞는 지도 칸(crit.cell)이 붙어 온다.
    기준 줄 체크(☑)와 상태 버튼은 course-task.js — 누르면 taskwork/cr-… 로 가서 맥이 볼트 태스크 노트에 적는다. 화면은 노트 그대로(그 사이엔 누른 대로). */
 function renderNow(c){
-  const t = taskOf(c), x = nextCell(c), keys = nowKeys(c);
-  let h = c.full || c.meta ? `<p class="small muted" style="padding:0 4px">${fullHtml(c.full)}${c.full && c.meta ? "<br>" : ""}${inline(c.meta || "")}</p>` : "";
+  const t = taskOf(c), x = nextCell(c), keys = nowKeys(c), jobs = crJobs(c);
+  /* 순서 (검증 지침 §0 · UI·UX 기준 §3 「현황 앱 첫 화면」·「첫 카드 하나」): 내 차례 → 지금 하는 것 → 이어서 하기 → 맡긴 것 → 지금 태스크 → 쓰는 스킬·도구 → 묻기(접힘) */
+  let h = crMineCard(c, jobs) + crRunCard(c, jobs);
   if (x) {
-    h += `<section class="card nowcell"><h2>지금 할 칸</h2>
-      <div class="meta">${esc(partOf(c, x))}${keys.has(x.key) ? ` · <span class="pill now">지금 태스크</span>` : ""} ${pill(x.st)}</div>
+    const place = placeCell(c, x), T = ((TALKS[place] || {}).turns) || [], la = T.slice().reverse().find(z => z.role === "assistant" && !z.wait);
+    const resume = T.length > 0, seen = CR_SEEN[crDir(c, x)] || "", nNew = crMedia(c, x).filter(i => !WM.isLog(i) && String(i.at) > seen).length, nMe = crWaitMe(place).length;
+    const m = missingOf(c, x);
+    h += `<section class="card nowcell"><h2>${resume ? "이어서 할 칸" : "지금 할 칸"}</h2>
+      <div class="meta">${esc(partOf(c, x))}${keys.has(x.key) ? ` · <span class="pill now">지금 태스크</span>` : ""} ${pill(x.st)}${m.has && (resume || !m.n) ? ` <span>${m.n ? "빠진 것 " + missWord(m) : "빠진 것 없음"}</span>` : ""}</div>
       <h3>${esc(x.title)}</h3>
-      ${(() => { const m = missingOf(c, x); return m.has && m.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(m)}</span>${m.req.concat(m.chk).slice(0, 3).map(it => inline(it.t)).join("<br>")}${m.n > 3 ? `<br><span class="muted">… 외 ${m.n - 3}개 — 요구사항 보기에서 전부</span>` : ""}</div>` : ""; })() || (x.remain ? `<div class="remain"><span class="lbl">남은 것</span>${remainHtml(x.remain)}</div>` : "") || (x.desc ? `<p class="small muted" style="margin-bottom:12px">${inline(x.desc)}</p>` : "")}
-      <div class="btns">${doBtn(x)}<button type="button" class="btn" data-cell="${esc(x.key)}">요구사항 보기</button></div>
-      <p class="small muted" style="margin-top:10px">▶ 를 누르면 이 칸 작업실이 열리고 맥의 Brainy(본계정)가 한 단계씩 직접 진행해요. 지금 단계와 만든 것이 작업실 오른쪽에 바로 떠요. 맥이 꺼져 있으면 답하지 않아요.</p>
+      ${resume ? `<p class="small chg">${la ? `<b>Brainy ${esc(hhmm(la.done || la.at))}</b> — ${esc(cut(firstLine(la.content), 90))}` : "Brainy가 답하는 중이에요"}${nNew ? ` · <b>새 파일 ${nNew}</b>` : ""}${nMe ? ` · <b>내 차례 ${nMe}</b>` : ""}</p>`
+        : m.has && m.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(m)}</span>${m.req.concat(m.chk).slice(0, 3).map(it => inline(it.t)).join("<br>")}${m.n > 3 ? `<br><span class="muted">… 외 ${m.n - 3}개 — 칸을 열면 전부</span>` : ""}</div>`
+        : x.remain ? `<div class="remain"><span class="lbl">남은 것</span>${remainHtml(x.remain)}</div>` : x.desc ? `<p class="small muted">${inline(x.desc)}</p>` : ""}
+      <div class="btns">${resume ? `<a class="btn primary" href="${esc(cellHref(c, x))}">▶ 이어서 하기</a>` : doBtn(x) + `<a class="btn" href="${esc(cellHref(c, x))}">칸 열기</a>`}</div>
       ${crPeek(c, x)}
     </section>`;
   } else {
     h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">남은 실습 칸이 없어요. 이 강의는 실습을 다 끝냈어요.</p></section>`;
   }
+  h += crJobsCard(c, jobs);
   if (t) {
     const done = t.crit.filter(k => critOn(t, k)).length;
     h += `<section class="card"><h2>지금 태스크 · ${done}/${t.crit.length} 끝</h2>
@@ -1424,8 +1696,9 @@ function renderNow(c){
   }
   const others = c.tasks.filter(o => o !== t);
   if (others.length) h += `<section class="card"><h2>이 강의를 쓰는 다른 태스크</h2><ul class="plain">${others.map(o => `<li>${esc(o.name.replace(/^T-/, ""))} <span class="muted small">· ${esc(o.status)}</span></li>`).join("")}</ul></section>`;
-  h += WT.slot(placeNow(c), crNowCfg(c));
-  h += `<p class="small muted" style="text-align:center;padding:0 8px">위 태스크 기준 줄 체크와 상태는 볼트 태스크 노트에, 칸을 열어 하는 요구·확인 체크와 「내가 끝냈어요」는 볼트 지도 카드에 적혀요. Brainy와 하면 Brainy가 대조하고 확인 질문을 한 뒤 체크해요.</p>`;
+  h += crToolsCard(c, jobs);
+  /* 이 강의 전체 묻기 · 다음 태스크 만들기 — 한 줄로 접음 (UI·UX 설계 §8-3 ①). 「다음 태스크 만들기」를 누르면 펼쳐서 보낸다 */
+  h += `<details class="fold nowtalk"${S.nowOpen ? " open" : ""}><summary><h2>이 강의에 대해 묻기 · 다음 태스크 만들기</h2></summary>${WT.slot(placeNow(c), crNowCfg(c))}</details>`;
   return h;
 }
 function critRow(c, t, k){
@@ -1483,49 +1756,32 @@ function renderMap(c){
   return h;
 }
 
-/* ── 칸 자세히 — 제목 · 상태 · 빠진 것 · 끝 표시 · 쉬운 설명 · 요구(체크) · 확인 질문(체크) · 결과 · 원문 · 교안 오류 · 재료 · 열쇠 · 내 메모 (build.py 가 course.html 에 끼움) ──
+/* ── 칸 화면(작업 모드) — 작업실(대화 · 할 일 · 진행·결과) · 교안 자세히(쉬운 설명 · 결과 · 원문 · 교안 오류 · 재료 · 열쇠) · 내 메모 (build.py 가 course.html 에 끼움) ──
    볼트 지도 카드의 칸 밑 줄(원문·요구·확인·결과·교안 오류)을 보여 준다. 항목 나누기·판정 메모 떼기·질문 끝말·체크 표시(☑ ⏭)는 맥 동기화(course_app.py)가 한 곳에서 정해 보낸다:
    req [{id, t, note, ok|skip}] · chk [{id, t, q, note, ok|skip}] (q 가 비면 원문 t 그대로, t 가 비면 안내 줄) · out·err [글].
    체크·끝 표시는 course-check.js — 누르면 볼트 지도 카드에 적힌다. 빠진 것 = 체크 안 된 요구·확인 항목 (missingOf 한 곳). */
 function renderCell(c, x){
-  const keys = nowKeys(c), memo = memoOf(c.id, x.key), listen = isListen(x), miss = missingOf(c, x), done = cellOn(c, x);
+  const keys = nowKeys(c), memo = memoOf(c.id, x.key), listen = isListen(x);
   const sec = (title, body) => body ? `<div class="sec"><span class="lbl">${title}</span>${body}</div>` : "";
   const list = L => (L || []).length ? `<ul class="plain">${L.map(r => `<li>${inline(r)}</li>`).join("")}</ul>` : "";
   const back = { now: "지금", memo: "내 메모", notes: "배운 것", map: "지도", book: "교과서" }[S.from] || "지도";
-  const nReq = (x.req || []).filter(it => it.id).length, nChk = (x.chk || []).filter(it => it.id && it.t).length;
-  /* 빠진 것 — 항목이 있는 칸은 체크 안 된 항목 그대로, 항목이 없는 칸은 지도 카드의 「빠진 것/남은 것」 글 */
-  let missHtml = "";
-  if (!done && !listen && miss.has) {
-    missHtml = miss.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(miss)} · 교안이 요구했는데 아직 체크 안 된 것</span>
-      ${miss.req.length ? `<ul class="miss">${miss.req.map(it => `<li>${inline(it.t)}</li>`).join("")}</ul>` : ""}
-      ${miss.chk.length ? `<p class="small" style="margin-top:6px"><b>아직 답 안 한 확인 질문 ${miss.chk.length}개</b> — 아래 「확인 질문」에서 답할 수 있으면 체크해요.</p>` : ""}
-      <p class="small muted" style="margin-top:6px">한 것은 아래 목록에서 눌러 체크하면 여기서 빠져요.</p></div>`
-      : `<div class="remain ok"><span class="lbl">빠진 것 없음</span>요구 ${nReq}개${nChk ? `·확인 ${nChk}개` : ""}를 다 체크했어요. 끝났으면 「내가 끝냈어요」를 눌러요.</div>`;
-  } else if (!done && x.remain) missHtml = `<div class="remain"><span class="lbl">남은 것 (지도 카드 글)</span>${remainHtml(x.remain)}</div>`;
-  /* 시안 A (2026-12-05 동욱 컨펌): 맨 위에 작업실(대화 · 진행·결과) — 칸 이름·상태·체크 수는 작업실 위 줄에. 끝 표시·빠진 것·교안 줄은 그 아래 */
-  return `<button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>
-  ${keys.has(x.key) ? `<p class="small" style="margin:6px 4px 0"><span class="pill now">지금 태스크</span></p>` : ""}
+  CR_SEEN[crDir(c, x)] = nowIso(); lsPut("cr.seen", CR_SEEN);   // 이 칸을 연 뒤 생긴 파일만 지금 탭 「새로 만든 것」(course-jobs.js)
+  /* 작업 모드 (UI·UX 설계 §5 · 2026-12-05 「동욱이 정할 것」 2 ① — 아래 탭 줄 숨김): 맨 위 작업실(대화 · 오른쪽 할 일·진행·결과).
+     요구·확인 체크와 끝 표시는 작업실 오른쪽 「할 일」(course-talk.js crTodo). 아래는 「교안 자세히」 접기와 내 메모만 */
+  return `<div class="cellbar"><button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>${keys.has(x.key) ? `<span class="pill now">지금 태스크</span>` : ""}</div>
   ${WT.slot(placeCell(c, x), crCellCfg(c, x))}
-  <section class="card">
-    <div class="meta">${pill(done ? "done" : x.st)}<span>${esc(done && x.st !== "done" ? "내가 끝 표시함 · 볼트에 적는 중" : x.mine ? "내가 앱에서 끝 표시한 칸" : ST[x.st].how)}</span></div>
-    ${missHtml}
-    <div class="btns" style="margin-top:12px">${cellBtn(c, x)}</div>
-    <p class="small muted" style="margin-top:8px">${listen ? "들은 뒤 「들었어요」를 누르면 볼트 지도에 체크돼요. 요약이 필요하면 위 작업실의 🎧 를 눌러요." : "혼자 한 것은 아래 목록에서 직접 체크해요. 위 작업실에서 ▶ 진행을 누르면 맥의 Brainy가 한 단계씩 하고, 끝나면 요구를 대조하고 확인 질문을 한 뒤 체크하고 보고서를 써요."}</p>
-  </section>
-  <section class="card">
+  <details class="card fold"><summary><h2>교안 자세히 — 쉬운 설명 · 만드는 것 · 재료 · 원문</h2></summary>
     ${easyBox(c, x)}
     ${sec("지도 카드에 적힌 것", x.desc && x.desc.replace(x.remain || "", "").replace(/[🔁⏳✅·\s]|(빠진|남은) 것\s*[:：]/g, "") ? `<p>${inline(x.desc)}</p>` : "")}
-    ${sec(`요구 — 교안이 정한 완료 기준 ${nReq}개 · 한 것은 눌러 체크`, checkList(c, x, "req"))}
-    ${sec(nChk ? `확인 질문 ${nChk}개 — 답할 수 있으면 체크` : "확인 질문 — 이 칸은 따로 없어요", checkList(c, x, "chk"))}
+    ${!listen && x.remain && !(x.req || []).length ? sec("남은 것 (지도 카드 글)", `<p>${remainHtml(x.remain)}</p>`) : ""}
     ${sec("이 실습이 만드는 것", list(x.out))}
     ${sec("📎 쓸 재료 — 동욱의 실제 파일·자료", x.mat ? `<p>${inline(x.mat)}</p>` : "")}
     ${sec("🔑 계정·열쇠 필요 — 로그인·열쇠는 동욱이 직접 넣어요", x.need ? `<p>${inline(x.need)}</p>` : "")}
     ${sec("교안이 틀린 곳 — 실제 도구와 달라 고쳐서 해요", list(x.err))}
     ${sec("원문 위치 — 볼트 교안의 줄 번호", x.src ? `<p class="small">${inline(x.src)}</p>` : "")}
     ${sec("그 밖에 적힌 것", x.extra ? `<ul class="plain">${x.extra.map(r => `<li>${inline(r)}</li>`).join("")}</ul>` : "")}
-    ${!(x.req || []).length && !(x.chk || []).length && !(x.out || []).length && !x.src && !listen ? `<p class="small muted">이 칸에는 아직 교안 대조 줄(원문·요구·확인)이 없어요. Brainy와 이 칸을 할 때 원문에서 옮겨 적어요.</p>` : ""}
     <p class="small muted sec">정본: 볼트 「${esc(c.map.split("/").pop().replace(/\.md$/, ""))}」 ${x.line}번째 줄</p>
-  </section>
+  </details>
   ${memoBox(c, x, memo)}`;
 }
 
@@ -1679,6 +1935,173 @@ function renderMemo(c){
   return h;
 }
 
+/* ── 맡긴 것 · 지금 하는 것 · 내 차례 · 쓰는 스킬·도구 — 강의 실습 (build.py 가 course.html 에 끼움)
+   2026-12-05 동욱 「광고 실습 앱이나 이제 학습실 실외도 이 방향 똑같이 따라 가서 만들어 최대한 내가 뭘 하고 있는지 직접 진행 중을 확인하고
+   컨펌 할 내용들을 너와 대화하면서 진행 하는 이 모든 방식이 다 다른 너가 실습 하면서 진행 되는 거에서 보여줘야돼」 · 검증 지침 §0.
+   근거는 둘 — 같이 하기 대화 cr.talk/<자리> 전부(앱이 colls 로 이미 받는다) + 결과 폴더 미리보기 cr.data/media(진행.md 단계 · 보고서 · 만든 것).
+   · 맡긴 것 = 동욱이 보낸 말 하나하나. 상태는 그 바로 다음 답으로 정한다(jobSt):
+       답을 기다림(wait, 95분 안) = ● 하는 중 · 오류·「멈췄어요」·기다림이 95분 넘음 = ■ 멈춤 · 그 자리 마지막 답이 묻거나 고르게 함 = ✋ 내 결정 기다림 · 그 밖 = ✓ 끝남.
+   · 내 차례 = 마지막 답의 ```ask 블록(확인 · 정할 것 · 대조 · 볼 것) · ```approve 블록 · 블록이 없으면 물음표로 끝난 마지막 줄
+              + 끝 표시 안 한 칸의 보고서 + 그 칸을 연 뒤 새로 생긴 파일(cr.seen — 이 기기).
+   · 지금 하는 것 = 하는 중인 일마다 자리 · 몇 분째 · 진행.md 단계(✓) + ● 지금(맥이 보낸 지금 동작이 있으면 그것, 없으면 진행.md 의 다음 단계) + ○ 끝나면 나오는 것.
+   블록 모양은 Brainy 에게 보내는 규칙(course-talk.js crAskRule)과 여기 crMine 두 곳이 같이 안다. */
+let TALKS = {}, CRM_AT = "";
+let CR_SEEN = lsGet("cr.seen", {});   // 결과 폴더마다 이 기기에서 그 칸을 마지막으로 연 시각 — 그 뒤 생긴 파일 = 「새로 만든 것」
+function talkListen(){
+  if (!db) return;
+  db.collection("cr.talk").onSnapshot(snap => {
+    const o = {}; snap.docs.forEach(d => { if (d.exists) o[d.id] = d.data(); });
+    TALKS = o;
+    if (["now", "cell"].includes(view())) render();
+  }, () => {});
+}
+const RUN_MAX = 95 * 60000;   // 긴 일은 90분까지 돈다(맥 ai_runner) — 그보다 오래 기다림이면 멈춘 것
+const ASK = /```ask\s*\n([\s\S]*?)\n?```/, APV = /```approve\s*\n([\s\S]*?)\n?```/;
+const noBlocks = s => String(s || "").replace(/```(ask|approve|report|actions)[\s\S]*?(```|$)/g, "").trim();
+const firstLine = s => (noBlocks(s).split("\n").map(l => l.trim()).find(l => l && !/^[•\-]$/.test(l)) || "").replace(/^[•\-]\s*/, "");
+const cut = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+const ago = iso => { const t = WM.toDate(iso); if (!t) return ""; const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.floor(m / 60) + "시간 전" : Math.floor(m / 1440) + "일 전"; };
+const hhmm = iso => { const t = WM.toDate(iso); return t ? `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}` : ""; };
+const mins = iso => { const t = WM.toDate(iso); return t ? Math.max(0, Math.floor((Date.now() - t) / 60000)) : 0; };
+
+/* 답 안의 「내 차례」 — ```ask 줄마다 하나(「확인: …」 「정할 것: 질문 · 후보 · 후보」 「대조: 요구 · 충족|미충족|확인 불가 · 근거」 「볼 것: 파일 이름 · 무엇을 보면 되나」),
+   ```approve 는 승인 하나. 블록이 없으면 물음표로 끝난 마지막 줄을 확인 질문으로 본다 — Brainy 가 블록을 빠뜨려도 동욱 차례가 사라지지 않게 */
+function crMine(text){
+  text = String(text || ""); const L = [];
+  const m = ASK.exec(text);
+  if (m) m[1].split("\n").forEach(ln => {
+    ln = ln.trim().replace(/^[•\-]\s*/, ""); if (!ln) return;
+    const k = /^(확인|정할 것|대조|볼 것)\s*[:：]\s*(.+)$/.exec(ln);
+    if (!k) { L.push({ k: "확인", t: ln }); return; }
+    const p = k[2].split(/\s+·\s+/);
+    L.push(k[1] === "정할 것" ? { k: "정할 것", t: p[0], opts: p.slice(1) } : k[1] === "대조" ? { k: "대조", t: p[0], st: p[1] || "", why: p.slice(2).join(" · ") } : k[1] === "볼 것" ? { k: "볼 것", t: p[0], why: p.slice(1).join(" · ") } : { k: "확인", t: k[2] });
+  });
+  const r = window.WT && WT.report ? WT.report(text).r : null;   // 공용 보고 블록(```report)의 정할 것 · 검토할 것도 내 차례로 (work-talk.js)
+  if (r) { (Array.isArray(r.decide) ? r.decide : []).forEach(d => d && d.q && L.push({ k: "정할 것", t: d.q, opts: Array.isArray(d.pick) ? d.pick : [] }));
+    (Array.isArray(r.review) ? r.review : []).forEach(v => v && v.file && L.push({ k: "볼 것", t: String(v.file).split("/").pop(), why: v.look || "" })); }
+  const a = APV.exec(text);
+  if (a) { const tm = /제목\s*[:：]\s*(.+)/.exec(a[1]); L.push({ k: "승인", t: tm ? tm[1].trim() : "바꾸기 전에 승인이 필요해요" }); }
+  if (!L.length) {
+    const last = noBlocks(text).split("\n").map(l => l.trim()).filter(Boolean).pop() || "";
+    if (/[?？]\s*\)?\s*$/.test(last) || /(골라|정해|알려|답해|확인해) 주세요/.test(last)) L.push({ k: "확인", t: last.replace(/^[•\-]\s*/, "") });
+  }
+  return L;
+}
+/* 대조 결과 한 줄의 표시 — 색만으로 말하지 않게 글자 기호도 같이 */
+const crCmp = s => /미충족/.test(s) ? ["miss", "✗ 미충족"] : /충족/.test(s) ? ["ok", "✓ 충족"] : ["unk", "? 확인 불가"];
+
+/* 자리 — 칸 · 교과서 장 · 지금. 자리마다 그 자리로 가는 주소 */
+function crPlaces(c){
+  const M = {}; cellsOf(c).forEach(x => { M[placeCell(c, x)] = { kind: "cell", x, label: x.title, href: cellHref(c, x) }; });
+  M[placeNow(c)] = { kind: "now", label: "이 강의 전체 (지금 탭)", href: "#now" };
+  return id => M[id] || ((m => m ? { kind: "book", label: `교과서 ${+m[1] + 1}장`, href: "#book/" + m[1] } : null)(new RegExp("^" + c.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "-b(\\d+)$").exec(id)));
+}
+/* 내 말 짧게 — 앱이 붙인 앞말(/course-practice 강의 — · (교과서 …))은 뺀다 */
+const crShort = (c, s) => cut(String(s || "").replace(new RegExp("^/course-practice\\s+" + c.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*—\\s*"), "").replace(/^\((교과서|[A-Z]?\d)[^)]*\)\s*/, ""), 70);
+function jobSt(a, last){
+  if (!a) return "stop";
+  if (a.wait) return Date.now() - (WM.toDate(a.at) || 0) < RUN_MAX ? "run" : "stop";
+  if (a.err) return "stop";
+  return last && crMine(a.content).length ? "me" : "done";
+}
+const JOB = { run: ["doing", "● 하는 중"], me: ["me", "✋ 내 결정 기다림"], stop: ["stop", "■ 멈춤"], done: ["done", "✓ 끝남"] };
+const jobPill = st => `<span class="pill job ${JOB[st][0]}">${JOB[st][1]}</span>`;
+function crJobs(c){
+  const where = crPlaces(c), out = [];
+  Object.entries(TALKS).forEach(([id, v]) => {
+    const w = where(id); if (!w) return;
+    const T = Array.isArray(v.turns) ? v.turns : [];
+    T.forEach((u, i) => {
+      if (u.role !== "user") return;
+      const a = T[i + 1] && T[i + 1].role === "assistant" ? T[i + 1] : null, last = !T.slice(i + 2).some(z => z.role === "assistant");
+      out.push({ id, i, at: u.at, text: crShort(c, u.content), w, a, st: jobSt(a, last) });
+    });
+  });
+  return out.sort((p, q) => String(q.at).localeCompare(String(p.at)));
+}
+const cellHref = (c, x) => `#cell/${encodeURIComponent(c.id)}/${encodeURIComponent(x.key)}`;
+/* 이 자리 지금 내 차례인가 — 칸 작업실 위 줄 · 오른쪽 칸이 같이 쓴다 */
+function crWaitMe(id){
+  const T = ((TALKS[id] || {}).turns) || [], a = T[T.length - 1];
+  return a && a.role === "assistant" && !a.wait && !a.err ? crMine(a.content) : [];
+}
+/* 지금 동작 — 맥이 보내는 지금 하는 일(공용 WT.live 가 생기면) · 대화 문서의 live · 없으면 빈 글 */
+function crLive(j){
+  const L = window.WT && WT.live ? (WT.live() || {})[j.id] : null;
+  return (L && L.doing) || (j.a && j.a.live && j.a.live.doing) || "";
+}
+
+/* ── 맨 위 「내 차례」 — Brainy 가 나를 기다리는 것 전부 ── */
+function crMineRows(c, jobs){
+  const rows = [];
+  jobs.filter(j => j.st === "me").forEach(j => {
+    crMine(j.a.content).forEach(it => rows.push({ at: j.a.at, html: `<div class="mi"><span class="mk">${esc(it.k)}</span><div class="mb"><b>${esc(cut(it.t, 140))}</b>${it.opts && it.opts.length ? `<span class="small muted">고를 것: ${esc(it.opts.join(" · "))}</span>` : ""}${it.k === "대조" ? `<span class="small cmp ${crCmp(it.st)[0]}">${crCmp(it.st)[1]}${it.why ? " · " + esc(it.why) : ""}</span>` : it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}<span class="small muted">${esc(j.w.label)} · ${esc(ago(j.a.at))}</span></div><a class="btn mini primary" href="${esc(j.w.href)}">${it.k === "승인" ? "승인하러" : it.k === "볼 것" ? "보러" : it.k === "대조" ? "대조 보기" : "답하러"} →</a></div>` }));
+  });
+  practice(c).forEach(x => {
+    const L = crMedia(c, x).filter(i => !WM.isLog(i)), rep = WM.report(L), dir = crDir(c, x), seen = CR_SEEN[dir] || "";
+    if (rep && !cellOn(c, x)) rows.push({ at: rep.at, html: `<div class="mi"><span class="mk">검토</span><div class="mb"><b>「${esc(x.title)}」 보고서를 읽고, 맞으면 끝 표시를 해요</b><span class="small muted">요구 대조와 확인 질문 답이 들어 있어요 · ${esc(ago(rep.at))}</span>${WM.cards([rep], "crme|" + x.key, 1)}</div><a class="btn mini" href="${esc(cellHref(c, x))}">칸 열기 →</a></div>` });
+    const wk = Date.now() - 7 * 864e5, fresh = L.filter(i => i !== rep && WM.toDate(i.at) > wk && String(i.at) > seen);
+    if (fresh.length) rows.push({ at: fresh[0].at, html: `<div class="mi"><span class="mk">볼 것</span><div class="mb"><b>「${esc(x.title)}」에서 새로 만든 것 ${fresh.length}개</b><span class="small muted">Brainy가 결과 폴더에 둔 파일 — 눌러서 크게 봐요</span>${WM.cards(fresh.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))), "crnew|" + x.key, 3)}</div><a class="btn mini" href="${esc(cellHref(c, x))}">칸 열기 →</a></div>` });
+  });
+  return rows.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+function crMineCard(c, jobs){
+  const rows = crMineRows(c, jobs), run = jobs.some(j => j.st === "run");
+  return `<section class="card mine${rows.length ? "" : " empty"}" aria-labelledby="mine-h"><h2 id="mine-h">✋ 내 차례${rows.length ? " · " + rows.length : ""}</h2>${rows.length ? rows.map(r => r.html).join("")
+    : `<p class="small muted">지금 내가 답하거나 정할 것이 없어요.${run ? " Brainy가 하는 중이에요 — 아래 「지금 하는 것」." : " 다음 칸을 시작해요 — 아래 「지금 할 칸」."}</p>`}</section>`;
+}
+
+/* ── 「지금 하는 것」 — 하는 중인 일마다 사람 말로 ── */
+function crRunCard(c, jobs){
+  const run = jobs.filter(j => j.st === "run"), lastA = jobs.find(j => j.a && !j.a.wait);
+  if (!run.length) return `<section class="card run idle"><h2>지금 하는 것</h2><p class="small muted">Brainy가 지금 하는 일은 없어요.${lastA ? ` 마지막 답 ${esc(hhmm(lastA.a.done || lastA.a.at))} · ${esc(lastA.w.label)}` : ""}</p></section>`;
+  return `<section class="card run"><h2>지금 하는 것 · ${run.length}</h2>${run.map(j => {
+    const x = j.w.kind === "cell" ? j.w.x : null, st = x ? WM.steps(crMedia(c, x)) : [], last = st[st.length - 1], live = crLive(j);
+    const row = (cls, a, b) => `<li class="${cls}"><span class="sd" aria-hidden="true">${cls === "ok" ? "✓" : ""}</span><div><span class="sa">${esc(a)}</span>${b ? `<span class="sb">${esc(b)}</span>` : ""}</div></li>`;
+    let li = st.slice(-3).map(s => row("ok", s.step, s.time)).join("");
+    if (st.length > 3) li = `<li class="more">앞 단계 ${st.length - 3}개 끝</li>` + li;
+    const na = (j.a && (j.a.nsteps || (j.a.steps || []).length)) || 0;   // 맥이 보낸 동작 수 (공용 work-talk 가 5초마다 문서에 남김)
+    li += row("now", live || (last && last.next) || (x ? "이 칸의 다음 단계를 하는 중" : "질문에 답하는 중"), "● 지금 · " + (live ? "맥에서 하는 동작" : last && last.next ? "진행 기록에 적힌 다음 단계" : "맥에서 일하는 중") + (na ? ` · 동작 ${na}개째` : ""));
+    const out = x ? ((x.out || []).length ? x.out.map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서") : "이 자리 답 한 번";
+    li += row("todo", "끝나면 나오는 것: " + out, "");
+    return `<div class="rj"><div class="rh"><b>${esc(j.w.label)}</b><span class="pill job doing" data-since="${esc(j.at)}">● ${mins(j.at)}분째</span></div><p class="small muted">맡긴 말: ${esc(j.text)}</p><ol class="ws-steps">${li}</ol><a class="btn mini" href="${esc(j.w.href)}">작업실에서 보기 →</a></div>`;
+  }).join("")}</section>`;
+}
+
+/* ── 「맡긴 것」 — 최근 7일, 최근 것부터 ── */
+function crJobsCard(c, jobs){
+  const wk = Date.now() - 7 * 864e5, L = jobs.filter(j => (WM.toDate(j.at) || 0) > wk);
+  if (!L.length) return `<section class="card jobs"><h2>맡긴 것</h2><p class="small muted">최근 7일 동안 Brainy에게 맡긴 일이 없어요. 칸에서 ▶ 진행을 누르면 여기 쌓여요.</p></section>`;
+  const n = k => L.filter(j => j.st === k).length;
+  const row = j => {
+    const x = j.w.kind === "cell" ? j.w.x : null, rep = x && j.st === "done" ? WM.report(crMedia(c, x)) : null;
+    const made = x && j.st !== "run" ? crMedia(c, x).filter(i => !WM.isLog(i) && WM.toDate(i.at) >= (WM.toDate(j.at) || 0) - 5000 && (!j.a || !j.a.done || WM.toDate(i.at) <= WM.toDate(j.a.done) + 60000)).length : 0;
+    const res = j.st === "done" ? (rep ? `보고서 · 만든 것 ${made}` : made ? `만든 것 ${made}` : "답 보기") : j.st === "me" ? "답하러" : j.st === "stop" ? "다시 맡기기" : "보기";
+    return `<a class="jr" href="${esc(j.w.href)}">${jobPill(j.st)}<span class="jt"><b>${esc(j.text)}</b><span class="small muted">${esc(hhmm(j.at))} · ${esc(j.w.label)}${j.st === "stop" && j.a && j.a.err ? " · " + esc(cut(firstLine(j.a.content), 40)) : ""}</span></span><span class="jgo">${esc(res)} →</span></a>`;
+  };
+  return `<section class="card jobs"><h2>맡긴 것 · 7일 ${L.length}</h2><p class="small muted jsum">● 하는 중 ${n("run")} · ✋ 내 결정 ${n("me")} · ■ 멈춤 ${n("stop")} · ✓ 끝남 ${n("done")}</p>
+    <div class="jl">${L.slice(0, 6).map(row).join("")}</div>${L.length > 6 ? `<details class="fold jmore"><summary><span class="small">더 보기 · ${L.length - 6}개</span></summary><div class="jl">${L.slice(6).map(row).join("")}</div></details>` : ""}</section>`;
+}
+
+/* ── 「쓰는 스킬·도구」 — 이 실습을 무엇이 진행하나 · 마지막에 무엇을 했나 (접혀도 요약 한 줄) ── */
+function crToolsCard(c, jobs){
+  const lj = jobs[0], la = jobs.find(j => j.a && !j.a.wait && !j.a.err);
+  const files = crAll(c).filter(i => !WM.isLog(i)).sort((a, b) => String(b.at).localeCompare(String(a.at))), lf = files[0];
+  const logs = practice(c).map(x => ({ x, s: WM.steps(crMedia(c, x)).pop() })).filter(o => o.s), ll = logs.sort((a, b) => String((crMedia(c, b.x).find(WM.isLog) || {}).at).localeCompare(String((crMedia(c, a.x).find(WM.isLog) || {}).at)))[0];
+  const R = [
+    ["스킬 course-practice", "칸을 교안 순서대로 한 단계씩 진행하고, 요구를 대조하고, 확인 질문을 해요", lj ? `${hhmm(lj.at)} 「${lj.w.label}」 — ${lj.text}` : "아직 맡긴 일 없음"],
+    ["맥 Brainy (본계정 Claude Code)", "같이 하기 칸의 말을 받아 맥에서 실제로 실습해요 — 클라우드로 넘기지 않아요", la ? `마지막 답 ${hhmm(la.a.done || la.a.at)} · ${cut(firstLine(la.a.content), 60)}` : "아직 답한 적 없음"],
+    ["진행 기록", "Brainy가 단계를 끝낼 때마다 결과 폴더 진행 기록에 한 줄 적어요", ll ? `「${ll.x.title}」 ${ll.s.time} ${ll.s.step}` : "아직 기록 없음"],
+    ["결과 미리보기 (맥 practice_media)", "결과 폴더에 생긴 파일을 몇 초 안에 이 앱에 올려요", (CRM_AT ? `${hhmm(CRM_AT)} 확인` : "아직 못 받음") + (lf ? ` · 마지막 파일 「${WM.nameOf(lf)}」` : "")],
+    ["지도 카드 동기화 (맥 course_app)", "볼트 강의 지도·체크·태스크를 이 앱과 맞춰요", DATA.updatedAt ? `${hhmm(DATA.updatedAt)} 맞춤` : "아직 못 받음"]
+  ];
+  const last = [lj && lj.at, la && (la.a.done || la.a.at), lf && lf.at].filter(Boolean).sort().pop();
+  return `<details class="card fold tools"><summary><h2>쓰는 스킬·도구 · ${R.length}</h2><span class="small muted tsum">마지막 움직임 ${last ? esc(ago(last)) : "없음"}</span></summary>
+    <div class="tl">${R.map(([a, b, d]) => `<div class="tr"><b>${esc(a)}</b><span class="small">${esc(b)}</span><span class="small muted">마지막: ${esc(d)}</span></div>`).join("")}</div></details>`;
+}
+/* 「n분째」 숫자만 1분마다 — 화면 전체를 다시 그리지 않는다 */
+setInterval(() => document.querySelectorAll("[data-since]").forEach(e => { e.textContent = "● " + mins(e.dataset.since) + "분째"; }), 30000);
+
 /* ── 같이 하기 · 진행·결과 — 강의 실습 (2026-12-05 동욱 「내 모든 강의 실습, 광고 실습 앱도 이렇게 만들어. 직접 내가 자료들을 보고 확인하고
    어떤 부분들이 되어가는 지 확인하고 되어가는 과정을 볼수있는 이 방식대로 … 너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고
    내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」) — 콘텐츠 관제와 같은 공통 부품(work-talk.js · work-media.js).
@@ -1710,9 +2133,12 @@ const crHead = (c, place) => `[강의 실습 — 같이 하기 칸] 동욱은 �
 const crSave = (c, x) => `- 이 칸의 결과 폴더: 볼트 「${crPath(c, x)}/」 (없으면 만든다). 실습하며 만든 것(프롬프트·초안·결과 글·표·그림·캡처)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 칸 화면 「진행·결과」와 이 대화 칸 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 회사 소개 프롬프트.md」 「2 초안.md」).
 - 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.
 - 칸을 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 요구 대조표(충족 근거 / 미충족 / 확인 불가) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 칸.`;
+/* 내 차례 · 승인 블록 — 앱이 카드로 그린다(crDeco)·지금 탭 맨 위 「내 차례」에 올린다(course-jobs.js crMine). 모양을 바꾸면 두 곳을 같이 */
+const crAskRule = `- 동욱의 답이나 결정이 있어야 다음으로 갈 때(확인 질문 · 고를 것 · 요구 대조 결과 · 동욱이 볼 파일)는 답 맨 끝에 내 차례 블록을 넣고 멈춘다 — 앱이 「✋ 내 차례」 카드로 그리고 지금 탭 맨 위에 올린다. 모양: 첫 줄 \`\`\`ask · 다음 줄부터 한 줄에 하나 「확인: 질문」 「정할 것: 질문 · 후보1 · 후보2」 「대조: 요구 글 · 충족 또는 미충족 또는 확인 불가 · 근거」 「볼 것: 결과 폴더 파일 이름 · 무엇을 보면 되는지」 · 끝 줄 \`\`\`. 칸을 끝낼 때는 요구마다 대조 줄을 하나씩 넣는다. 동욱을 기다리지 않는 답에는 넣지 않는다.
+- 되돌리기 어려운 것(푸시 · 발송 · 게시 · 삭제 · 계정 설정 바꾸기)은 하기 전에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 \`\`\`approve · 「제목: 무엇을 하나」 · 한 줄에 하나 「항목 · 지금 · 바꿀 값 · 이유」 · 끝 줄 \`\`\`. 동욱이 「승인」 한 것만 한다.`;
 function crRules(c, x, place){
   const H = window.BRAINY_HOOK || {};
-  return [crHead(c, place), x ? crSave(c, x) : "- 만든 것이 생기면 그 칸의 결과 폴더(볼트 4_Outputs/강의 실습 앱/결과/<강의>/<칸 제목>/)에 파일로 저장한다.",
+  return [crHead(c, place), x ? crSave(c, x) : "- 만든 것이 생기면 그 칸의 결과 폴더(볼트 4_Outputs/강의 실습 앱/결과/<강의>/<칸 제목>/)에 파일로 저장한다.", crAskRule,
     H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
 }
 const crWho = () => "Brainy";
@@ -1723,16 +2149,67 @@ function crCount(c, x){
   return { r: R.filter(it => itemOn(c, x, "req", it)).length, R: R.length, q: Q.filter(it => itemOn(c, x, "chk", it)).length, Q: Q.length };
 }
 function crCellCfg(c, x){
-  const listen = isListen(x);
-  return { cls: "card", title: x.title, who: crWho, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
-    head: () => { const n = crCount(c, x), done = cellOn(c, x); return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}</span>`}`; },
-    prog: listen ? null : () => { const n = crCount(c, x); return `<div class="pgs">${crBar(n.r, n.R, "요구") + crBar(n.q, n.Q, "확인 질문") || `<p class="small muted">체크할 요구·확인 항목이 아직 없어요.</p>`}</div>`; },
+  const listen = isListen(x), place = placeCell(c, x);
+  return { cls: "card", title: x.title, who: crWho, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
+    head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length, st = WM.steps(crMedia(c, x)).length;
+      return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
+    prog: () => crTodo(c, x),
+    deco: (tx, last) => crDeco(c, x, tx, last),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
+    expect: () => listen ? "실습에 필요한 것 3줄 요약" : ((x.out || []).length ? x.out.slice(0, 2).map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서"),
     chips: () => (cellOn(c, x) ? [["보고서 써 줘", `「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", true]] : listen ? [["🎧 3줄 요약", sayListen(c, x), "", true]] : [["▶ 진행", sayDo(c, x), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]])
       .concat([["지금 어디까지?", "이 칸 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false], ["보고서 써 줘", `지금까지 한 것으로 「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", false]]).filter((o, i, A) => A.findIndex(p => p[0] === o[0]) === i),
     made: () => crMedia(c, x),
-    hello: `<p><b>이 칸을 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 한 단계씩 직접 해요. 지금 단계는 오른쪽(폰은 「결과」 탭) 「진행」, 만든 파일은 「만든 것」과 답 아래에 바로 떠요.</p>`,
-    foot: "체크·「내가 끝냈어요」는 아래 칸에서 해요 · 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)" };
+    hello: crStart(c, x),
+    foot: "할 일 체크·끝 표시는 오른쪽(폰은 결과 탭) · 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)" };
+}
+/* 대화가 비었을 때 — 화면 쓰는 법 설명 대신 시작 카드: 이 칸이 만드는 것 · 빠진 것 · 단추 하나 (UI·UX 설계 §5 · 기준 §3 빈 상태) */
+function crStart(c, x){
+  const m = missingOf(c, x), out = (x.out || []).slice(0, 3);
+  if (isListen(x)) return `<p><b>듣기 칸이에요.</b></p><p>실습에 필요한 것만 3줄로 들어요.</p><p><button type="button" class="btn primary" data-wt-fill="${esc(sayListen(c, x))}" data-wt-send="1">🎧 3줄 요약 듣기</button></p>`;
+  return `<p><b>이 칸에서 만드는 것</b></p>${out.length ? `<p>${out.map(o => "• " + esc(cut(o, 80))).join("<br>")}</p>` : `<p>교안 요구를 맞추는 실습이에요.</p>`}` +
+    (m.n ? `<p><b>빠진 것 ${m.n}</b> — ${m.req.concat(m.chk).slice(0, 3).map(it => esc(cut(it.q || it.t, 60))).join(" · ")}${m.n > 3 ? " …" : ""}</p>` : "") +
+    `<p><button type="button" class="btn primary" data-wt-fill="${esc(sayDo(c, x))}" data-wt-send="1">▶ Brainy 진행</button></p><p>맥의 Brainy가 한 단계씩 해요. 내가 답할 것은 「✋ 내 차례」 카드로 떠요.</p>`;
+}
+/* 오른쪽 「할 일」 — 교안 요구를 할 일 목록으로(✓ 끝 · 굵게 = 다음 · ○) + 확인 질문 + 끝 표시. 누름은 course-check.js 의 data-tog · data-togcell 그대로 (광고 실습 adTodo 와 같은 모양) */
+function crTodo(c, x){
+  const me = crWaitMe(placeCell(c, x)), meHtml = me.length && !WT.busy() ? `<p class="cr-me">✋ 내 차례 ${me.length} — 대화 맨 아래에서 답해요 <button type="button" class="btn sm" data-wt-tab="chat" data-wt-end>답하러 →</button></p>` : "";
+  if (isListen(x)) return meHtml + `<div class="cr-todo"><h3>듣기 칸</h3><p class="small muted">🎧 3줄 요약을 듣고 「들었어요」를 눌러요.</p><div class="btns">${cellBtn(c, x)}</div></div>`;
+  const lock = x.st === "done" && !x.mine, n = crCount(c, x);
+  const R = (x.req || []).filter(it => it.id && it.t), Q = (x.chk || []).filter(it => it.id && it.t);
+  const nx = R.find(it => !it.skip && !naItem(it) && !itemOn(c, x, "req", it)) || Q.find(it => !it.skip && !itemOn(c, x, "chk", it));
+  const row = (kind, it) => {
+    if (it.skip || naItem(it)) return `<div class="crr off"><span class="ck skip" aria-hidden="true">${it.skip ? "⏭" : "–"}</span><span>${inline(kind === "chk" ? (it.q || it.t) : it.t)} <span class="small">— ${it.skip ? "넘김" : "해당 없음"}</span></span></div>`;
+    const on = itemOn(c, x, kind, it), w = TOG_WAIT[togId(c.id, x.key, kind, it.id)];
+    return `<button type="button" class="ckrow crr${on ? " on" : ""}${it === nx ? " now" : ""}" data-tog="${kind}" data-id="${esc(it.id)}" aria-pressed="${on}"${lock ? " disabled" : ""}><span class="ck" aria-hidden="true">${on ? "✓" : ""}</span><span>${inline(kind === "chk" ? (it.q || it.t) : it.t)}${it === nx ? ` <span class="small nx">← 다음</span>` : ""}${w ? ` <span class="small muted">· 볼트에 적는 중</span>` : ""}</span></button>`;
+  };
+  return meHtml + `<div class="cr-todo"><h3>할 일 — 교안 요구 ${n.r}/${n.R}</h3>${n.R ? `<div class="pgs"><div class="pg"><span class="pgb" role="img" aria-label="요구 ${n.R}개 중 ${n.r}개"><i style="width:${Math.round(n.r / n.R * 100)}%"></i></span></div></div>` : ""}
+    ${R.length ? `<div class="crl" role="group" aria-label="교안 요구 — 누르면 볼트 지도에 체크">${R.map(it => row("req", it)).join("")}</div>` : `<p class="small muted">이 칸에는 교안 요구 줄이 아직 없어요.</p>`}
+    ${Q.length ? `<h3>확인 질문 ${n.q}/${n.Q}</h3><div class="crl" role="group" aria-label="확인 질문 — 답할 수 있으면 체크">${Q.map(it => row("chk", it)).join("")}</div>` : ""}
+    <div class="btns">${cellBtn(c, x)}</div></div>`;
+}
+/* 답 안의 ```ask(내 차례) · ```approve(승인) 블록을 카드로. 마지막 답일 때만 단추 (광고 실습 adDeco 와 같은 모양) */
+function crDeco(c, x, text, last){
+  const a = ASK.exec(text), p = APV.exec(text); if (!a && !p) return null;
+  const files = crMedia(c, x).filter(i => !WM.isLog(i));
+  let card = "";
+  if (a) {
+    const L = crMine("```ask\n" + a[1] + "\n```").filter(it => it.k !== "승인");
+    card += `<div class="cr-ask" role="group" aria-label="내 차례"><p class="h">✋ 내 차례 · ${L.length}</p>${L.map((it, n) => {
+      if (it.k === "대조") { const [cl, w] = crCmp(it.st); return `<div class="r"><span class="mk">대조</span><div><b>${esc(it.t)}</b><span class="small cmp ${cl}">${w}${it.why ? " · " + esc(it.why) : ""}</span></div></div>`; }
+      if (it.k === "볼 것") { const f = files.find(i => WM.nameOf(i).includes(it.t) || String(i.p || "").includes(it.t)); return `<div class="r"><span class="mk">볼 것</span><div><b>${esc(it.t)}</b>${it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}${f ? WM.cards([f], "crask|" + x.key + "|" + n, 1) : ""}</div></div>`; }
+      if (it.k === "정할 것") return `<div class="r"><span class="mk">정할 것</span><div><b>${esc(it.t)}</b>${last ? `<div class="ch">${(it.opts || []).map(o => `<button type="button" class="chip" data-wt-fill="${esc(it.t + " — 「" + o + "」로 할게요")}" data-wt-send="1">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-wt-fill="${esc(it.t + " — ")}">직접 쓰기</button></div>` : ""}</div></div>`;
+      return `<div class="r"><span class="mk">확인</span><div><b>${esc(it.t)}</b>${last ? `<div class="ch"><button type="button" class="chip" data-wt-fill="${esc("(확인 질문 답) " + it.t + " — 내 답: ")}">답하기</button></div>` : ""}</div></div>`;
+    }).join("")}${last ? "" : `<p class="done">이 차례에는 답했어요 — 아래 대화를 보세요.</p>`}</div>`;
+  }
+  if (p) {
+    let title = ""; const rows = [];
+    p[1].split("\n").forEach(ln => { ln = ln.trim(); if (!ln) return; const tm = /^제목\s*[:：]\s*(.+)$/.exec(ln); if (tm) { title = tm[1]; return; } rows.push(ln.replace(/^[•\-]\s*/, "").split(/\s+·\s+/)); });
+    card += `<div class="cr-ok" role="group" aria-label="승인 요청"><p class="h">⚠ 승인이 필요해요${title ? " · " + esc(title) : ""}</p>${rows.map(q => `<div class="r"><b>${esc(q[0] || "")}</b>${q.length > 2 ? `<span>${esc(q[1])} → <b>${esc(q[2])}</b></span>` : q[1] ? `<span>${esc(q[1])}</span>` : ""}${q[3] ? `<span class="small muted">${esc(q.slice(3).join(" · "))}</span>` : ""}</div>`).join("")}` +
+      (last ? `<div class="b"><button type="button" class="btn primary" data-wt-fill="승인 — 위 표대로 해 줘" data-wt-send="1">승인</button><button type="button" class="btn" data-wt-fill="고쳐 줘 — ">고쳐 줘</button><button type="button" class="btn" data-wt-fill="하지 마 — 하지 말고 다음 단계로 가 줘" data-wt-send="1">하지 마</button></div>` : `<p class="done">이 요청에는 답했어요 — 아래 대화를 보세요.</p>`) + `</div>`;
+  }
+  const first = Math.min(a ? a.index : Infinity, p ? p.index : Infinity), rest = noBlocks(text.slice(first));
+  return `<div class="tx">${esc(text.slice(0, first).trim())}</div>${card}${rest ? `<div class="tx">${esc(rest)}</div>` : ""}`;
 }
 function crBookCfg(c, i, b){
   return { cls: "card", title: "교과서", who: crWho, rules: () => crRules(c, null, `교과서 「${b && b.name || ""}」`), steps: false,
@@ -1769,7 +2246,7 @@ async function init(){
   if (!db) { loaded = true; render(); return; }
   TV.setup({ toast: m => toast(m) }); TV.connect(db);   // 체화 단어장으로 보낸 것(vo.in)
   WT.connect(db, null); cl.use("sample").then(s => WT.connect(db, s), () => {});   // 같이 하기 칸 — 대화 저장(cr.talk) · 맥으로 보내기
-  db.doc("cr.data/media").onSnapshot(s => { CRM = (s.exists && (s.data() || {}).works) || {}; render(); WT.paint(); }, () => {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기 — 쓰는 중이라 다시 그리지 않아도 대화 칸 「이번에 만든 것」은 바로
+  db.doc("cr.data/media").onSnapshot(s => { const v = (s.exists && s.data()) || {}; CRM = v.works || {}; CRM_AT = v.updatedAt || ""; render(); WT.paint(); }, () => {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기 — 쓰는 중이라 다시 그리지 않아도 대화 칸 「이번에 만든 것」은 바로
   db.doc("cr.data/main").onSnapshot(s => {
     const v = s.exists ? s.data() : null;
     loaded = true;
@@ -1779,6 +2256,7 @@ async function init(){
   memoListen();
   togListen();
   twListen();
+  talkListen();   // 같이 하기 대화 전부 — 맡긴 것 · 지금 하는 것 · 내 차례 (course-jobs.js)
 }
 init();
 
@@ -1790,7 +2268,9 @@ function wtFit(){
   if(!W||!W.isConnected) return;
   const b=W.querySelector(".wt-body"); if(!b) return;
   const top=b.getBoundingClientRect().top-W.getBoundingClientRect().top;   // 작업실 위 상태 줄(+폰 탭) 높이
-  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(700, innerHeight-h-n-top-20)))+"px");
+  /* 작업 모드(칸 화면): 처음 열 때 스크롤 없이 입력 칸까지 첫 화면 안 — 작업실 윗끝(문서 기준)부터 화면 아래까지 (UI·UX 기준 U1) */
+  const room = document.body.classList.contains("work") ? innerHeight-(W.getBoundingClientRect().top+scrollY)-top-12 : innerHeight-h-n-top-20;
+  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(document.body.classList.contains("work") ? 900 : 700, room)))+"px");
 }
 addEventListener("resize", wtFit);
 new ResizeObserver(wtFit).observe(document.body);

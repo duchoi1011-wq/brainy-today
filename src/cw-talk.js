@@ -236,6 +236,8 @@ function talkJob(){   // 확인 단추로 맡긴 「이어서 진행」이 도�
   return `<div class="tm ai"><span class="who">↻ 팀이 「${esc(stageName(j.gate))}」 확인 뒤 이어서 진행하는 중 · ${esc(ago(j.started))} 시작</span>${tail.length ? `<div class="tx small muted">${esc(tail.join("\n"))}</div>` : ""}</div>`;
 }
 
+/* 「…로/…으로」 — 마지막 한글 글자의 받침으로 고른다 (12-05 검증: 「(으)로 할게」가 그대로 나감) */
+function talkRo(o){ o = String(o || ""); const h = [...o].reverse().find(c => c >= "가" && c <= "힣"); const b = h ? (h.charCodeAt(0) - 0xAC00) % 28 : 0; return o + (b === 0 || b === 8 ? "로" : "으로"); }
 /* 파일 이름 → 누르면 크게(글은 전부) 열리는 단추. 앱에 미리보기가 없으면 빈 글 — 부른 쪽이 이름만 쓴다 */
 function talkFileBtn(f, lk){
   const m = talkFind(talkMedia(), f); if (!m) return "";
@@ -247,7 +249,7 @@ const AG_NM = { "general-purpose": "일반", "Explore": "찾기", "Plan": "설�
 function talkAgents(A, live){
   if (!A || !A.length) return "";
   const run = A.filter(a => a.s === "run").length, now = live ? Math.round((Date.now() - TALK.t0) / 1000) : 0;
-  const rows = A.map(a => `<li class="${esc(a.s)}"><span class="st" aria-hidden="true">${a.s === "run" ? '<span class="dot"></span>' : a.s === "err" ? "⚠" : "✓"}</span><div><b>${esc(AG_NM[a.n] || a.n)}</b> <span>${esc(a.w || "")}</span><div class="small muted">${a.s === "run" ? `${a.d ? "지금: " + esc(a.d) : "시작하는 중"} · 동작 ${a.k || 0}개 · ${esc(talkClock(Math.max(0, now - (a.at || 0))))}` : `${a.s === "err" ? "멈춤" : "끝"} · 동작 ${a.k || 0}개${a.end != null ? " · " + esc(talkClock(Math.max(0, a.end - (a.at || 0))).replace("째", "")) : ""}`}</div></div></li>`).join("");
+  const rows = A.map(a => `<li class="${esc(a.s)}"><span class="st" aria-hidden="true">${a.s === "run" ? '<span class="dot"></span>' : a.s === "err" ? "⚠" : "✓"}</span><div><b>${esc(AG_NM[a.n] || a.n)}</b> <span>${esc(a.w || "")}</span><div class="small muted">${a.s === "run" ? `${a.d ? "지금: " + esc(human(a.d)) : "시작하는 중"} · 동작 ${a.k || 0}개 · ${esc(talkClock(Math.max(0, now - (a.at || 0))))}` : `${a.s === "err" ? "멈춤" : "끝"} · 동작 ${a.k || 0}개${a.end != null ? " · " + esc(talkClock(Math.max(0, a.end - (a.at || 0))).replace("째", "")) : ""}`}</div></div></li>`).join("");
   const head = live ? `🤖 에이전트 ${A.length}개 · ${run ? `<b>${run}개 도는 중</b>` : "모두 끝"}${A.length - run ? ` · ${A.length - run}개 끝` : ""}` : `🤖 에이전트 ${A.length}개 — 누가 무엇을 했나`;
   return live ? `<div class="agents"><p class="ah">${head}</p><ol>${rows}</ol></div>` : `<details class="agents"><summary>${head}</summary><ol>${rows}</ol></details>`;
 }
@@ -272,7 +274,7 @@ function talkMarkStage(){   // 편 머리 카드 단계 표에 「팀 일하는 
   if (th) th.classList.add("work");
 }
 const STEP_IC = { "읽기": "📖", "쓰기": "📝", "고치기": "✏️", "찾기": "🔎", "실행": "▶︎", "스킬": "🧩", "에이전트": "🤖", "웹 검색": "🌐", "웹 읽기": "🌐", "할 일 정리": "☑︎", "도구": "🔧" };
-const talkStepRow = (s, cur) => `<li class="${cur ? "cur" : ""}"><span class="ic" aria-hidden="true">${STEP_IC[s.k] || "•"}</span><b>${esc(s.k)}</b> <span>${/^(읽기|쓰기|고치기)$/.test(s.k) ? talkFileBtn(s.w, "steps|" + TALK.id) || esc(s.w || "") : esc(s.w || "")}</span><small>${esc(talkClock(s.at || 0).replace("째", ""))}</small></li>`;
+const talkStepRow = (s, cur) => `<li class="${cur ? "cur" : ""}"><span class="ic" aria-hidden="true">${STEP_IC[s.k] || "•"}</span><b>${esc(s.k)}</b> <span>${/^(읽기|쓰기|고치기)$/.test(s.k) ? talkFileBtn(s.w, "steps|" + TALK.id) || esc(human(s.w)) : esc(human(s.w))}</span><small>${esc(talkClock(s.at || 0).replace("째", ""))}</small></li>`;
 function talkSteps(steps, n, live){   // 동작 목록 — 살아 있을 땐 최근 6줄 + 지금 줄 표시, 끝나면 접힌 「동작 n개」
   if (!steps || !steps.length) return "";
   const more = (n || steps.length) - steps.length;
@@ -286,14 +288,14 @@ function talkCards(x, i){
   const line = (r && r.say) || say.split("\n").find(l => l.trim()) || "";
   if (line) h += `<p class="say">${esc(line)}</p>`;
   LBS[lk + "|f"] = [];
-  if (r && Array.isArray(r.done) && r.done.length) h += `<div class="blk"><h4>한 일</h4>${r.done.map(d => `<div class="row"><span class="part">${esc(d.part || "")}</span><div><div>${esc(d.what || "")}</div>${(d.files || []).length ? `<div class="fl">${d.files.map(f => talkFileBtn(f, lk + "|f") || `<span class="fchip">${esc(String(f).split("/").pop())}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
+  if (r && Array.isArray(r.done) && r.done.length) h += `<div class="blk"><h4>한 일</h4>${r.done.map(d => `<div class="row"><span class="part">${esc(d.part || "")}</span><div><div>${esc(d.what || "")}</div>${(d.files || []).length ? `<div class="fl">${d.files.map(f => talkFileBtn(f, lk + "|f") || `<span class="fchip">${esc(human(String(f).split("/").pop()))}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
   const all = talkMedia(), rv = r && Array.isArray(r.review) ? r.review : [], RL = [];
   rv.forEach(v => { const m = talkFind(all, v.file); if (m && !RL.includes(m)) RL.push(m); });
   LBS[lk] = RL.length ? RL : made;
   if (rv.length) h += `<div class="blk"><h4>검토할 것 · ${rv.length}</h4>${rv.map(v => { const m = talkFind(all, v.file), n = m ? RL.indexOf(m) : -1;
-    return `<div class="rv">${m ? `<button type="button" class="rvp" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(m))} 크게 보기">${m.k === "md" ? `<span class="mdp">${esc(m.t || "")}</span>` : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</button>` : `<span class="rvp none" aria-hidden="true">📄</span>`}<div><b>${esc(m ? nameOf(m) : String(v.file || "").split("/").pop())}</b><div class="small">${esc(v.look || "")}</div>${m ? "" : `<div class="small muted">미리보기가 아직 없어요 — 몇 초 뒤 떠요</div>`}</div></div>`; }).join("")}</div>`;
+    return `<div class="rv">${m ? `<button type="button" class="rvp" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(m))} 크게 보기">${m.k === "md" ? `<span class="mdp">${esc(m.t || "")}</span>` : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</button>` : `<span class="rvp none" aria-hidden="true">📄</span>`}<div><b>${esc(m ? nameOf(m) : human(String(v.file || "").split("/").pop()))}</b><div class="small">${esc(v.look || "")}</div>${m ? "" : `<div class="small muted">${Date.now() - (toDate(x.done || x.at) || 0) < 120000 ? "미리보기가 곧 떠요" : "앱에서 미리 볼 수 없는 파일이에요 — 궁금하면 팀에게 내용을 물어봐요"}</div>`}</div></div>`; }).join("")}</div>`;
   else if (made.length) h += `<div class="blk"><h4>이번에 만든 것 · ${made.length}</h4><div class="strip" data-sx="${esc(lk)}">${made.slice(0, 12).map((m, n) => thumb(m, lk, n)).join("")}</div></div>`;
-  if (r && (r.next || (r.decide || []).length)) h += `<div class="blk nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${(r.decide || []).map(d => `<h4>내가 정할 것</h4><p>${esc(d.q || "")}</p>${(d.pick || []).length ? `<div class="picks">${d.pick.map(o => `<button type="button" class="chip" data-talk-fill="${esc((d.q ? d.q + ": " : "") + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+  if (r && (r.next || (r.decide || []).length)) h += `<div class="blk nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${(r.decide || []).map(d => `<h4>내가 정할 것</h4><p>${esc(d.q || "")}</p>${(d.pick || []).length ? `<div class="picks">${d.pick.map(o => `<button type="button" class="chip" data-talk-fill="${esc((d.q ? d.q + ": " : "") + talkRo(o) + " 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
   h += talkAgents(x.agents, false) + talkSteps(x.steps, x.nsteps, false);
   const rest = r ? say : say.split("\n").slice(1).join("\n").trim();
   if (rest && rest !== line) h += !r ? `<div class="tx clamp">${esc(rest)}</div>${rest.split("\n").length > 6 || rest.length > 300 ? `<button type="button" class="linkish" data-talk-more>더 보기</button>` : ""}` : rest.length > 160 ? `<details class="full"><summary>전체 글</summary><div class="tx">${esc(rest)}</div></details>` : `<p class="small muted">${esc(rest)}</p>`;   // 긴 글만 접는다
@@ -305,6 +307,9 @@ function talkTurn(x, i){
   const live = TALK.busy && i === TALK.turns.length - 1;
   const head = `<span class="who">✦ ${esc(x.to === "brainy" ? "Brainy" : talkWho("team"))}</span>`;
   if (live) return `<div class="tm ai live">${head}<div id="talk-live">${talkLiveHtml()}</div></div>`;
+  if (x.wait && !x.rid && Date.now() - toDate(x.at) > 3 * 60000) {   // 요청 번호 없이 남은 대기 — 따라갈 수 없다. 95분 「도는 중」으로 두지 않는다 (12-05 실제: 맥 다시 켜짐 + 저장 순서로 번호가 빠짐)
+    const q = (TALK.turns[i - 1] || {}).content || "";
+    return `<div class="tm ai">${head}<div class="tx err">⚠ 이 답은 이어 받을 수 없어요 — 맥 프로그램이 다시 켜지며 끊겼을 수 있어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>${q ? `<div class="picks"><button type="button" class="chip" data-talk-fill="${esc(q)}">같은 말 다시 채우기</button></div>` : ""}</div>`; }
   if (x.wait) return `<div class="tm ai">${head}${Date.now() - toDate(x.at) < 95 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 맡긴 일이 도는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">⚠ 답을 받기 전에 화면이 닫혔어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>`}</div>`;
   if (x.err) return `<div class="tm ai">${head}<div class="tx err">${esc(talkVisible(x.content) || "(빈 답)")}</div>${talkSteps(x.steps, x.nsteps, false)}${when}</div>`;
   return `<div class="tm ai">${head}${talkCards(x, i)}${when}</div>`;
@@ -330,7 +335,7 @@ function talkNow(){
   let h;
   if (t.busy) { const s = ((t.prog || {}).steps || []).slice(-1)[0];
     const n = talkStage(t), A = (t.prog || {}).agents || [], run = A.filter(a => a.s === "run").length;
-    h = `<span class="dot" aria-hidden="true"></span><b>지금</b> ${esc(talkWho(t.turns[t.turns.length - 1].to))}${n ? ` · 「${esc(n > stages().length ? postName() : stageName(n))}」 단계` : ""}${A.length ? ` · 에이전트 ${run}개 도는 중` : ""} · ${esc(talkClock(Math.round((Date.now() - t.t0) / 1000)))}${s ? ` · ${esc(s.k)} ${esc(s.w || "")}` : ""} <button type="button" class="linkish" data-talk-go>보기</button>`; }
+    h = `<span class="dot" aria-hidden="true"></span><b>지금</b> ${esc(talkWho(t.turns[t.turns.length - 1].to))}${n ? ` · 「${esc(n > stages().length ? postName() : stageName(n))}」 단계` : ""}${A.length ? ` · 에이전트 ${run}개 도는 중` : ""} · ${esc(talkClock(Math.round((Date.now() - t.t0) / 1000)))}${s ? ` · ${esc(s.k)} ${esc(human(s.w))}` : ""} <button type="button" class="linkish" data-talk-go>보기</button>`; }
   else if (j && j.state === "running") h = `<span class="dot" aria-hidden="true"></span><b>지금</b> 팀이 「${esc(stageName(j.gate))}」 확인 뒤 이어서 진행하는 중 · ${esc(ago(j.started))} 시작`;
   else h = `<b>지금</b> 쉬는 중${last ? ` · 마지막 답 ${esc(at(last.done || last.at))}` : " · 아래에 말로 맡겨요"}`;
   if (el._h !== h) { el.innerHTML = h; el._h = h; el.classList.toggle("on", t.busy || !!(j && j.state === "running")); }

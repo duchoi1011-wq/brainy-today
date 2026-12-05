@@ -213,6 +213,91 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
 /*@include work.css*/
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
+/* 작업 모드 (칸 화면) — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨긴다 (UI·UX 기준 §3 작업 모드 · 설계 §8-2 ①) */
+body.work #tabbar,body.work #segwrap,body.work #sum{display:none}
+body.work{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body.work header{padding-block:10px 6px}
+body.work main{padding-top:4px;gap:8px}
+body.work .cellbar .back{min-height:40px}
+body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.cellbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.logseg{padding:0 4px}
+.logseg .chip{text-decoration:none}
+/* 맡긴 것 · 지금 하는 것 · 내 차례 · 쓰는 스킬·도구 (course-jobs.js — 검증 지침 §0). 알약 한 벌: ● 하는 중 · ✋ 내 차례 · ■ 멈춤 · ✓ 끝남 */
+.pill.job{white-space:nowrap}
+.pill.job.doing{color:var(--s-doing);border-color:var(--s-doing)}
+.pill.job.me{background:var(--s-sim);border-color:var(--s-sim);color:#fff}
+button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
+.cr-me .btn.sm{min-height:32px;padding:4px 10px;font-size:13px;margin-left:6px}
+.pill.job.stop{color:var(--muted);border-style:dashed}
+.pill.job.done{color:var(--s-done);border-color:var(--s-done)}
+.card.mine{border:2px solid var(--s-sim)}
+.card.mine h2{color:var(--s-sim);font-size:14px}
+.card.mine.empty{border-width:1px;border-color:var(--line);padding-block:12px}.card.mine.empty h2{margin-bottom:4px}
+.mi{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.mi:first-of-type{border-top:0;padding-top:0}
+.mk{flex:none;font-size:12px;font-weight:700;color:var(--s-sim);border:1px solid var(--s-sim);border-radius:999px;padding:0 8px;line-height:22px;margin-top:2px}
+.mb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mb .fcs{margin-top:4px}
+.mi .btn.mini{text-decoration:none}
+.cmp.ok{color:var(--s-done)}.cmp.miss{color:#C2410C}.cmp.unk{color:var(--muted)}
+.card.run h2{color:var(--s-doing)}
+.card.run.idle{padding-block:12px}
+.card.run.idle h2{margin-bottom:4px;color:var(--muted)}
+.rj+.rj{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.rj .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rj .btn.mini{margin-top:8px;text-decoration:none;display:inline-flex}
+.ws-steps{list-style:none;margin:8px 0 0;padding:0}
+.ws-steps li{display:flex;gap:10px;align-items:flex-start;padding:4px 0;position:relative}
+.ws-steps li:not(:last-child)::before{content:"";position:absolute;left:8px;top:24px;bottom:-4px;width:1px;background:var(--line)}
+.ws-steps .sd{flex:none;width:17px;height:17px;border-radius:50%;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:1.5px solid var(--line);background:var(--surface);position:relative}
+.ws-steps li.ok .sd{background:var(--s-done);border-color:var(--s-done);color:#fff}
+.ws-steps li.now .sd{border:2px solid var(--s-doing);box-shadow:0 0 0 3px color-mix(in srgb,var(--s-doing) 20%,transparent)}
+.ws-steps .sa{display:block;font-size:14px;line-height:1.4}
+.ws-steps li.now .sa{font-weight:700}
+.ws-steps li.todo .sa,.ws-steps .sb,.ws-steps li.more{display:block;font-size:12px;color:var(--muted)}
+.ws-steps li.more{padding-left:27px}
+.jsum{margin:-6px 0 8px}
+.jl{display:flex;flex-direction:column}
+.jr{display:flex;gap:10px;align-items:center;padding:10px 4px;min-height:44px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;border-radius:8px}
+.jl .jr:first-child{border-top:0}
+.jr:hover{background:var(--surface-2)}
+.jr .jt{flex:1;min-width:0;display:flex;flex-direction:column}
+.jr .jt b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jr .jgo{flex:none;font-size:12px;font-weight:600;color:var(--accent)}
+.jmore>summary{min-height:44px}
+.jmore>summary::after{content:""}
+.tools .tsum{flex:1;text-align:right;margin-right:8px}
+.tl{display:flex;flex-direction:column}
+.tr{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line)}
+.tr:first-child{border-top:0}
+.nowcell .chg{margin:4px 0 12px;color:var(--muted)}
+.nowcell .chg b{color:var(--ink)}
+.nowcell .btns a.btn{text-decoration:none}
+.nowtalk>summary{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 18px}
+.nowtalk[open]>summary{margin-bottom:8px}
+@media (max-width:480px){.mi{flex-wrap:wrap}.mi .btn.mini{margin-left:auto}.jr .jgo{display:none}}
+/* 작업실 오른쪽 「할 일」 (crTodo — 광고 실습 adTodo 와 같은 모양) · 내 차례 · 승인 카드 (crDeco) */
+#wt .cr-me{margin:0;font-size:14px;font-weight:700;color:var(--s-sim)}
+#wt .cr-todo h3{margin:0 0 6px;font-size:14px;font-weight:700}
+#wt .cr-todo h3+.pg,#wt .cr-todo .pg{margin-bottom:6px}
+#wt .cr-todo .crl{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+#wt .cr-todo .crr{margin:0;font-size:14px;min-height:40px}
+#wt .cr-todo .crr.now>span:last-child{font-weight:700}
+#wt .cr-todo .crr.now .ck{border-color:var(--s-doing);border-width:2px}
+#wt .cr-todo .crr .nx{color:var(--s-doing);font-weight:700}
+#wt .cr-todo .crr.off{display:flex;gap:10px;color:var(--muted);padding:6px 0}
+#wt .cr-todo .btns .btn{flex:1 1 auto}
+#wt .cr-ask,#wt .cr-ok{margin-top:8px;border:2px solid var(--s-sim);border-radius:12px;background:color-mix(in srgb,var(--s-sim) 8%,var(--surface));padding:12px 14px;display:grid;gap:8px;white-space:normal}
+#wt .cr-ask .h,#wt .cr-ok .h{font-size:14px;font-weight:700;margin:0}
+#wt .cr-ask .r{display:flex;gap:10px;align-items:flex-start;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
+#wt .cr-ask .r>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#wt .cr-ask .ch{display:flex;flex-wrap:wrap;gap:6px}
+#wt .cr-ok .r{display:grid;gap:2px;padding-top:8px;border-top:1px solid var(--line);font-size:14px}
+#wt .cr-ok .b{display:flex;flex-wrap:wrap;gap:8px}
+#wt .cr-ask .done,#wt .cr-ok .done{font-size:12px;color:var(--muted);margin:0}
+#wt .hello .btn{margin-top:4px}
+@media (max-width:760px){#wt .cr-todo .crr,#wt .cr-ask .chip,#wt .cr-ok .btn,.jr,.mi .btn.mini{min-height:44px}}
 /* 위 머리가 고정(sticky)이라 작업실이 그 밑으로 들어가 상태 줄이 가려졌다 (2026-12-05 검증 중간) — 작업실 높이를 「화면 - 머리 - 아래 탭」에 맞추고, 스크롤은 머리 밑에서 멈춘다. 값은 아래 wtFit() */
 </style>
 
@@ -224,13 +309,12 @@ main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실�
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 지금 = 오늘 할 칸 · 교과서 = 강의 내용 장마다 한눈에·핵심·본문(위키) · 지도 = 모든 칸 · 배운 것 = 학습 노트 · 내 메모 = 칸마다 적은 메모 -->
+<!-- 아래 탭: 지금 = 내 차례·지금 하는 것·이어서 할 칸·맡긴 것 · 교과서 = 강의 내용 장마다 한눈에·핵심·본문(위키) · 지도 = 모든 칸 · 기록 = 배운 것(학습 노트) | 내 메모 (2026-12-05 UI·UX 설계 §8-1 ① — 탭 4개). 칸 화면(#cell/<강의>/<칸>)은 작업 모드라 이 줄을 숨긴다 -->
 <nav id="tabbar" aria-label="화면">
   <a href="#now" data-v="now"><span aria-hidden="true">▶</span>지금</a>
   <a href="#book" data-v="book"><span aria-hidden="true">📖</span>교과서</a>
   <a href="#map" data-v="map"><span aria-hidden="true">▦</span>지도</a>
-  <a href="#notes" data-v="notes"><span aria-hidden="true">✎</span>배운 것</a>
-  <a href="#memo" data-v="memo"><span aria-hidden="true">✍︎</span>내 메모</a>
+  <a href="#log/notes" data-v="log"><span aria-hidden="true">✎</span>기록</a>
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙) */
@@ -334,20 +418,33 @@ function renderHead(){
 }
 
 /* ── 화면 고르기 ── */
-const view = () => { const v = (location.hash || "#now").slice(1).split("/")[0]; return ["now", "book", "map", "notes", "memo", "cell"].includes(v) ? v : "now"; };   // 교과서는 #book/<장>
+const view = () => { const p = (location.hash || "#now").slice(1).split("/"); let v = p[0]; if (v === "log") v = p[1] === "memo" ? "memo" : "notes"; return ["now", "book", "map", "notes", "memo", "cell"].includes(v) ? v : "now"; };   // 교과서는 #book/<장> · 기록은 #log/notes · #log/memo (옛 #notes · #memo 도 됨) · 칸은 #cell/<강의 id>/<칸 번호표>
+/* 칸 주소 #cell/<강의>/<칸> — 보고·지금 탭 링크가 그 칸으로 바로 (앱 규칙 「만들 때」 9). 옛 #cell 은 마지막에 연 칸 */
+function cellFromHash(){
+  const p = (location.hash || "").slice(1).split("/"); if (p[0] !== "cell" || !p[1]) return;
+  const cid = decodeURIComponent(p[1]), k = decodeURIComponent(p[2] || "");
+  if (cid !== S.cid) { S.cid = cid; lsPut("cr.cid", cid); }
+  if (k && k !== S.cell) { S.cell = k; lsPut("cr.cell", k); }
+}
+const logSeg = v => `<nav class="chips logseg" aria-label="기록"><a class="chip${v === "notes" ? " on" : ""}" href="#log/notes"${v === "notes" ? ' aria-current="page"' : ""}>배운 것</a><a class="chip${v === "memo" ? " on" : ""}" href="#log/memo"${v === "memo" ? ' aria-current="page"' : ""}>내 메모</a></nav>`;
 function render(){
   const ae = document.activeElement;
   if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
   pendingRender = false;
   let v = view();
+  if (v === "cell") cellFromHash();
   const c = course();
-  if (v === "cell" && !(c && cellBy(c, S.cell))) v = "map";
-  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === v || (v === "cell" && a.dataset.v === S.from)));
+  if (v === "cell" && !(c && cellBy(c, S.cell))) v = loaded ? "map" : "cell";
+  document.body.classList.toggle("work", v === "cell");   // 작업 모드 — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨겨 작업실이 화면을 다 쓴다
+  const tv = v === "notes" || v === "memo" ? "log" : v;
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === tv));
   const tb = document.querySelector('#tabbar a[data-v="book"]'); if (tb && v === "book") tb.setAttribute("href", location.hash);   // 교과서 탭을 다시 누르면 보던 장으로
   renderHead();
   const main = document.getElementById("view");
   if (!c) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "볼트에 강의 지도가 아직 없어요.<br>Brainy에게 「이 강의 분류해 줘」라고 하면 지도 카드를 만들어요." : "강의를 불러오는 중이에요…"}</p></section>`; WT.mount(); return; }
-  main.innerHTML = v === "book" ? renderBook(c) : v === "map" ? renderMap(c) : v === "notes" ? renderNotes(c) : v === "memo" ? renderMemo(c) : v === "cell" ? renderCell(c, cellBy(c, S.cell)) : renderNow(c);
+  if (v === "cell" && !cellBy(c, S.cell)) { main.innerHTML = `<section class="card"><p class="empty">칸을 불러오는 중이에요…</p></section>`; return; }
+  main.innerHTML = v === "book" ? renderBook(c) : v === "map" ? renderMap(c) : v === "notes" ? logSeg(v) + renderNotes(c) : v === "memo" ? logSeg(v) + renderMemo(c) : v === "cell" ? renderCell(c, cellBy(c, S.cell)) : renderNow(c);
+  if (v !== "cell") { S.lastV = v; S.lastHash = location.hash.slice(1) || v; }
   if (v === "cell") { paintMemoState(); studyLoad(c); }
   WT.mount();   // 같이 하기 칸을 이 화면 자리로 (course-talk.js)
   if (S.backTo) { const el = main.querySelector(`[data-cell="${CSS.escape(S.backTo)}"]`); S.backTo = ""; if (el) el.scrollIntoView({ block: "center" }); }
@@ -362,7 +459,8 @@ function openCell(key){
   if (document.activeElement && document.activeElement.classList.contains("memo-in")) document.activeElement.blur();   // 다른 칸으로 갈 때 쓰던 메모 칸을 놓아야 화면이 바뀐다
   const v = view(); if (v !== "cell") { S.from = v; S.fromHash = location.hash.slice(1) || v; }   // 돌아가기는 보던 교과서 장(#book/3)까지
   S.cell = key; lsPut("cr.cell", key);
-  if (v === "cell") { render(); window.scrollTo(0, 0); } else location.hash = "cell";
+  const nh = "#cell/" + encodeURIComponent((course() || {}).id || S.cid) + "/" + encodeURIComponent(key);
+  if (location.hash === nh) { render(); window.scrollTo(0, 0); } else location.hash = nh;
 }
 function setCourse(id){ S.cid = id; lsPut("cr.cid", id); S.filt = "all"; if (view() === "cell") location.hash = S.from || "map"; else render(); window.scrollTo(0, 0); }
 
@@ -375,14 +473,17 @@ document.addEventListener("click", e => {
   if (d.course) return setCourse(d.course);
   if (d.do !== undefined) { const x = cellBy(c, d.do); if (x) goCell(c, x, sayDo(c, x)); return; }   // 그 칸 화면을 열고 그 칸의 같이 하기 칸에서 바로 진행
   if (d.listen !== undefined) { const x = cellBy(c, d.listen); if (x) goCell(c, x, sayListen(c, x)); return; }
-  if (d.newtask !== undefined) { brainyGo(sayTask(c), placeNow(c), view() === "now" ? null : () => { location.hash = "now"; }); return; }
+  if (d.newtask !== undefined) { S.nowOpen = true; if (view() === "now") render(); brainyGo(sayTask(c), placeNow(c), view() === "now" ? null : () => { location.hash = "now"; }); return; }
   if (d.cell !== undefined) return openCell(d.cell);
   if (d.back !== undefined) { S.backTo = S.cell; location.hash = S.fromHash || S.from || "map"; return; }
   if (d.sum) { S.filt = d.sum; if (view() === "map") render(); else location.hash = "map"; return; }
   if (d.filt) { S.filt = d.filt; render(); return; }
   if (d.unit) { const el = document.getElementById("unit-" + d.unit); if (el) { el.open = true; jumpTo(el); } return; }
 });
-window.addEventListener("hashchange", () => { const keep = !!S.backTo; if (!keep) window.scrollTo(0, 0); render(); });   // 칸에서 돌아오면 그 칸 줄로 (render 가 옮긴다)
+window.addEventListener("hashchange", () => {
+  if (view() === "cell" && S.lastV) { S.from = S.lastV; S.fromHash = S.lastHash; }   // 지금 탭 링크(<a href="#cell/…">)로 와도 돌아가기는 보던 화면으로
+  const keep = !!S.backTo; if (!keep) window.scrollTo(0, 0); render(); });
+document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("nowtalk")) S.nowOpen = e.target.open; }, true);   // 칸에서 돌아오면 그 칸 줄로 (render 가 옮긴다)
 document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.target.classList && (e.target.classList.contains("memo-in") || e.target.classList.contains("ask-in"))) setTimeout(() => { if (pendingRender) render(); }, 0); });
 
 /*@include course-check.js*/
@@ -393,6 +494,7 @@ document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.ta
 /*@include course-detail.js*/
 /*@include course-notes.js*/
 /*@include course-memo.js*/
+/*@include course-jobs.js*/
 /*@include course-talk.js*/
 
 /* ── 시작 ── */
@@ -404,7 +506,7 @@ async function init(){
   if (!db) { loaded = true; render(); return; }
   TV.setup({ toast: m => toast(m) }); TV.connect(db);   // 체화 단어장으로 보낸 것(vo.in)
   WT.connect(db, null); cl.use("sample").then(s => WT.connect(db, s), () => {});   // 같이 하기 칸 — 대화 저장(cr.talk) · 맥으로 보내기
-  db.doc("cr.data/media").onSnapshot(s => { CRM = (s.exists && (s.data() || {}).works) || {}; render(); WT.paint(); }, () => {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기 — 쓰는 중이라 다시 그리지 않아도 대화 칸 「이번에 만든 것」은 바로
+  db.doc("cr.data/media").onSnapshot(s => { const v = (s.exists && s.data()) || {}; CRM = v.works || {}; CRM_AT = v.updatedAt || ""; render(); WT.paint(); }, () => {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기 — 쓰는 중이라 다시 그리지 않아도 대화 칸 「이번에 만든 것」은 바로
   db.doc("cr.data/main").onSnapshot(s => {
     const v = s.exists ? s.data() : null;
     loaded = true;
@@ -414,6 +516,7 @@ async function init(){
   memoListen();
   togListen();
   twListen();
+  talkListen();   // 같이 하기 대화 전부 — 맡긴 것 · 지금 하는 것 · 내 차례 (course-jobs.js)
 }
 init();
 
@@ -425,7 +528,9 @@ function wtFit(){
   if(!W||!W.isConnected) return;
   const b=W.querySelector(".wt-body"); if(!b) return;
   const top=b.getBoundingClientRect().top-W.getBoundingClientRect().top;   // 작업실 위 상태 줄(+폰 탭) 높이
-  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(700, innerHeight-h-n-top-20)))+"px");
+  /* 작업 모드(칸 화면): 처음 열 때 스크롤 없이 입력 칸까지 첫 화면 안 — 작업실 윗끝(문서 기준)부터 화면 아래까지 (UI·UX 기준 U1) */
+  const room = document.body.classList.contains("work") ? innerHeight-(W.getBoundingClientRect().top+scrollY)-top-12 : innerHeight-h-n-top-20;
+  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(document.body.classList.contains("work") ? 900 : 700, room)))+"px");
 }
 addEventListener("resize", wtFit);
 new ResizeObserver(wtFit).observe(document.body);
