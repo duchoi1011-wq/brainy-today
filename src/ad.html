@@ -234,6 +234,7 @@ details.more > .prose { padding: 0 16px 16px; }
 .memo-all .panel { padding: 12px 16px; display: grid; gap: 6px; }
 .memo-all .panel a { font-weight: 600; text-decoration: none; }
 .memo-all ul { margin: 0; padding-left: 20px; display: grid; gap: 3px; }
+.quiz .qtry { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
 .quiz .qh { padding: 12px 16px 0; font-size: .82rem; color: var(--muted); letter-spacing: .04em; }
 .lstate { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .glossary.flat { padding: 0; border: 0; }
@@ -522,14 +523,14 @@ details.more > .prose { padding: 0 16px 16px; }
       return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + c.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(c.t) + "</span></button>";
     }).join("");
     var h = '<header class="lhead"><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + trackChip + t.products.map(prodChip).join("") + "</div><h2>" + esc(name(t)) + "</h2></header>";
-    h += '<section class="panel box2 prog" id="ad-prog"></section>';   // 진행·결과 — adProg 가 채운다 (ad-talk.js)
+    h += WT.slot(t.id, adCfg(t));   // 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 아래 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
     if (b.more) h += '<details class="panel more"><summary>더보기 — 교과서 본문 (왜 하나 · 개념 풀이 · 따라 하기 · 자주 하는 실수)</summary>' + mdBlock(b.more) + "</details>";
     if ((b.quiz || []).length) h += '<section class="panel quiz"><h3 class="qh">확인 문제 — 눌러서 답 보기</h3>' +
-      b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") + "</section>";
-    h += WT.slot(t.id, adCfg(t));   // 같이 하기 — 이 과를 Brainy와 진행·질문 (ad-talk.js · 2026-12-05 옆 대화창 대신)
+      b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") +
+      '<p class="qtry"><span class="small muted">답 보기 전에 Brainy와 맞춰 보기</span>' + b.quiz.map(function (q, n) { return '<button type="button" class="chip" data-adquiz="' + esc(t.id) + "|" + n + '">Q' + (n + 1) + "</button>"; }).join("") + "</p></section>";
     h += '<section class="panel box2" data-row="' + esc(t.id) + '"><h3>완료 기준 — 누르면 볼트 노트에 체크돼요</h3>' +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
       (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
@@ -837,6 +838,9 @@ details.more > .prose { padding: 0 16px 16px; }
     }
     var lb = e.target.closest("[data-addlog]");
     if (lb) { addLog(lb.getAttribute("data-addlog")); return; }
+    var qz = e.target.closest("[data-adquiz]");   // 확인 문제를 작업실에서 Brainy와 — 답은 먼저 말하지 않게 (2026-12-05 검증 낮음 3)
+    if (qz) { var qp = qz.getAttribute("data-adquiz").split("|"), qt = taskBy(qp[0]), qq = qt && ((qt.book || {}).quiz || [])[+qp[1]];
+      if (qq) adGo(qt.id, "(" + qt.id + " " + name(qt) + ") 확인 문제 Q" + (+qp[1] + 1) + " 「" + String(qq.q).replace(/\*\*/g, "") + "」 — 답을 먼저 알려 주지 말고 나에게 물어본 뒤, 내 답을 듣고 맞는지 짚어 줘."); return; }
     var rb = e.target.closest("[data-run]");
     if (rb) { var rt = taskBy(rb.getAttribute("data-run")); if (rt) adGo(rt.id, sayRun(rt)); }   // 교과서 그 과를 열고 그 과 같이 하기 칸에서 바로 진행
   });

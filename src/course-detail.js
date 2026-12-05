@@ -17,17 +17,16 @@ function renderCell(c, x){
       <p class="small muted" style="margin-top:6px">한 것은 아래 목록에서 눌러 체크하면 여기서 빠져요.</p></div>`
       : `<div class="remain ok"><span class="lbl">빠진 것 없음</span>요구 ${nReq}개${nChk ? `·확인 ${nChk}개` : ""}를 다 체크했어요. 끝났으면 「내가 끝냈어요」를 눌러요.</div>`;
   } else if (!done && x.remain) missHtml = `<div class="remain"><span class="lbl">남은 것 (지도 카드 글)</span>${remainHtml(x.remain)}</div>`;
-  return `<section class="card">
-    <button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>
-    <div class="meta" style="margin-top:6px">${esc(partOf(c, x))}${keys.has(x.key) ? ` · <span class="pill now">지금 태스크</span>` : ""}</div>
-    <h3 style="margin:4px 0 8px">${esc(x.title)}</h3>
+  /* 시안 A (2026-12-05 동욱 컨펌): 맨 위에 작업실(대화 · 진행·결과) — 칸 이름·상태·체크 수는 작업실 위 줄에. 끝 표시·빠진 것·교안 줄은 그 아래 */
+  return `<button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>
+  ${keys.has(x.key) ? `<p class="small" style="margin:6px 4px 0"><span class="pill now">지금 태스크</span></p>` : ""}
+  ${WT.slot(placeCell(c, x), crCellCfg(c, x))}
+  <section class="card">
     <div class="meta">${pill(done ? "done" : x.st)}<span>${esc(done && x.st !== "done" ? "내가 끝 표시함 · 볼트에 적는 중" : x.mine ? "내가 앱에서 끝 표시한 칸" : ST[x.st].how)}</span></div>
     ${missHtml}
-    <div class="btns" style="margin-top:12px">${doBtn(x)}${cellBtn(c, x)}</div>
-    <p class="small muted" style="margin-top:8px">${listen ? "들은 뒤 「들었어요」를 누르면 볼트 지도에 체크돼요. 요약이 필요하면 🎧 를 눌러요 — 아래 같이 하기 칸에 답이 와요." : "혼자 한 것은 직접 체크해요. 「▶ Brainy 진행」을 누르면 아래 같이 하기 칸에서 맥의 Brainy가 이 칸을 한 단계씩 진행해요. 만든 것은 「진행·결과」에 쌓이고, 끝나면 요구를 대조하고 확인 질문을 한 뒤 체크하고 보고서를 써요."}</p>
+    <div class="btns" style="margin-top:12px">${cellBtn(c, x)}</div>
+    <p class="small muted" style="margin-top:8px">${listen ? "들은 뒤 「들었어요」를 누르면 볼트 지도에 체크돼요. 요약이 필요하면 위 작업실의 🎧 를 눌러요." : "혼자 한 것은 아래 목록에서 직접 체크해요. 위 작업실에서 ▶ 진행을 누르면 맥의 Brainy가 한 단계씩 하고, 끝나면 요구를 대조하고 확인 질문을 한 뒤 체크하고 보고서를 써요."}</p>
   </section>
-  ${crProgress(c, x)}
-  ${WT.slot(placeCell(c, x), crCellCfg(c, x))}
   <section class="card">
     ${easyBox(c, x)}
     ${sec("지도 카드에 적힌 것", x.desc && x.desc.replace(x.remain || "", "").replace(/[🔁⏳✅·\s]|(빠진|남은) 것\s*[:：]/g, "") ? `<p>${inline(x.desc)}</p>` : "")}

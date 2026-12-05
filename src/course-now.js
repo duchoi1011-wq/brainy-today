@@ -10,7 +10,7 @@ function renderNow(c){
       <h3>${esc(x.title)}</h3>
       ${(() => { const m = missingOf(c, x); return m.has && m.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(m)}</span>${m.req.concat(m.chk).slice(0, 3).map(it => inline(it.t)).join("<br>")}${m.n > 3 ? `<br><span class="muted">… 외 ${m.n - 3}개 — 요구사항 보기에서 전부</span>` : ""}</div>` : ""; })() || (x.remain ? `<div class="remain"><span class="lbl">남은 것</span>${remainHtml(x.remain)}</div>` : "") || (x.desc ? `<p class="small muted" style="margin-bottom:12px">${inline(x.desc)}</p>` : "")}
       <div class="btns">${doBtn(x)}<button type="button" class="btn" data-cell="${esc(x.key)}">요구사항 보기</button></div>
-      <p class="small muted" style="margin-top:10px">▶ 를 누르면 이 칸 화면이 열리고, 그 화면의 같이 하기 칸에서 맥의 Brainy(본계정)가 한 단계씩 직접 진행해요. 만든 것은 그 칸 「진행·결과」에 쌓여요. 맥이 꺼져 있으면 답하지 않아요.</p>
+      <p class="small muted" style="margin-top:10px">▶ 를 누르면 이 칸 작업실이 열리고 맥의 Brainy(본계정)가 한 단계씩 직접 진행해요. 지금 단계와 만든 것이 작업실 오른쪽에 바로 떠요. 맥이 꺼져 있으면 답하지 않아요.</p>
       ${crPeek(c, x)}
     </section>`;
   } else {

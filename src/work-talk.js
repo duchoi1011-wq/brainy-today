@@ -25,15 +25,23 @@ window.WT = (() => {
   function el(){
     if (E) return E;
     const e = E = document.createElement("section"); e.id = "wt"; e.setAttribute("aria-label", "같이 하기 — 대화 칸");
-    e.innerHTML = `<div class="wt-h"><h2 id="wt-title">💬 같이 하기</h2><button type="button" class="chip" data-wt-new hidden>새 대화</button></div>
-      <p class="wt-sub" id="wt-sub"></p>
-      <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
-      <div class="wt-chips" id="wt-chips"></div>
-      <form class="wt-box" id="wt-form"><label class="wt-sr" for="wt-in">할 말</label>
-        <textarea id="wt-in" rows="1" placeholder="말로 맡겨요" enterkeyhint="send"></textarea>
-        <button type="submit" class="btn primary wt-go" id="wt-go" aria-label="보내기">↑</button></form>
-      <p class="wt-foot" id="wt-foot"></p>
+    /* 시안 A (2026-12-05 동욱 「최적의 슬랙등 가장 잘나가는 인터페이스 검토해서」 → 「시안 A로 만들어」):
+       위 상태 줄 · 왼쪽 대화(슬랙처럼 얼굴·이름·시각 한 줄) · 오른쪽 진행(단계 타임라인)·만든 것(파일 카드)·보고서 — 좁으면 「대화 | 결과」 탭 */
+    e.innerHTML = `<div class="wt-top"><div class="wt-head" id="wt-head"></div><button type="button" class="chip" data-wt-new hidden>새 대화</button></div>
+      <div class="wt-tabs" role="group" aria-label="보기"><button type="button" data-wt-tab="chat" aria-pressed="true">대화</button><button type="button" data-wt-tab="side" aria-pressed="false">결과 <span class="wt-badge" id="wt-badge" hidden></span></button></div>
+      <div class="wt-body">
+        <div class="wt-chat">
+          <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
+          <div class="wt-compose"><div class="wt-chips" id="wt-chips"></div>
+            <form class="wt-box" id="wt-form"><label class="wt-sr" for="wt-in">할 말</label>
+              <textarea id="wt-in" rows="1" placeholder="말로 맡겨요" enterkeyhint="send"></textarea>
+              <button type="submit" class="btn primary wt-go" id="wt-go" aria-label="보내기">↑</button></form>
+            <p class="wt-foot" id="wt-foot"></p></div>
+        </div>
+        <aside class="wt-side" id="wt-side" aria-label="진행과 결과"></aside>
+      </div>
       <details class="more wt-past" id="wt-past" hidden><summary></summary><div class="in"></div></details>`;
+    e.dataset.tab = "chat";
     const ta = e.querySelector("#wt-in"), ms = e.querySelector("#wt-msgs");
     ms.addEventListener("scroll", () => { E._y = ms.scrollTop; }, { passive: true });
     ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
@@ -45,6 +53,7 @@ window.WT = (() => {
     e.addEventListener("click", ev => {
       const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
       if (ev.target.closest("[data-wt-new]")) newTalk();
+      const tb = ev.target.closest("[data-wt-tab]"); if (tb) { E.dataset.tab = tb.dataset.wtTab; paint(); if (tb.dataset.wtTab === "chat") { const m = E.querySelector("#wt-msgs"); m.scrollTop = m.scrollHeight; } return; }
       if (ev.target.closest("[data-wt-switch]") && T) { T.to = T.to ? "" : (cfg().switchTo || [""])[0]; paint(); }
     });
     return e;
@@ -90,6 +99,7 @@ window.WT = (() => {
   }
   function apply(f){
     const e = el(), ta = e.querySelector("#wt-in");
+    e.dataset.tab = "chat";   // 말을 넣을 땐 대화 쪽으로
     if (T) T.to = f.to;
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
@@ -136,35 +146,67 @@ window.WT = (() => {
     const t = T, c = cfg(); if (!c.made) return "";
     const from = WM.toDate(t.turns[i].at), nx = t.turns.slice(i + 1).find(x => x.role === "user"), to = nx ? WM.toDate(nx.at) : null;
     if (!from) return "";
-    const L = (c.made() || []).filter(m => { const d = WM.toDate(m.at); return d && d >= from - 5000 && (!to || d < to); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const L = (c.made() || []).filter(m => !WM.isLog(m)).filter(m => { const d = WM.toDate(m.at); return d && d >= from - 5000 && (!to || d < to); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
     if (!L.length) return "";
-    return `<div class="made"><p><b>이번에 만든 것 · ${L.length}</b> <span class="muted">· 누르면 크게</span></p>${WM.strip(L, "wt|" + t.id + "|" + i, 12)}${L.length > 12 ? `<p class="small muted">+${L.length - 12}개 더 — 아래 「만든 것」에서</p>` : ""}</div>`;
+    return `<div class="made">${WM.cards(L, "wt|" + t.id + "|" + i, 4)}${L.length > 4 ? `<p class="small muted">+${L.length - 4}개 더 — 「만든 것」에서</p>` : ""}</div>`;
   }
   const waitText = () => { const t = T, c = cfg(), last = t.turns[t.turns.length - 1]; return "⏱ " + clock(Math.round((Date.now() - t.t0) / 1000)) + " · " + (t.doing || "맥에서 " + (c.who ? c.who(last.to) : "Brainy") + " 일하는 중") + " (보통 1~8분)"; };
+  const hm = iso => { const t = WM.toDate(iso); return t ? String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : ""; };
   function turn(x, i){
-    const c = cfg(), when = x.at ? `<span class="when">${esc(WM.at(x.at))}</span>` : "";
-    if (x.role === "user") return `<div class="tm me"><div class="bb">${esc(x.content)}</div>${when}</div>`;
+    const c = cfg(), when = x.at ? `<span class="when">${esc(hm(x.at))}</span>` : "";
+    if (x.role === "user") return `<div class="tm me"><span class="av" aria-hidden="true">나</span><div class="tb"><div class="tl"><b>나</b>${when}</div><div class="tx">${esc(x.content)}</div></div></div>`;
     const live = T.busy && i === T.turns.length - 1;
     let body;
     if (live) body = `<div class="tx" id="wt-last">${esc(x.content)}</div><p class="wait" id="wt-wait"><span class="dot" aria-hidden="true"></span><span>${esc(waitText())}</span></p>`;
     else if (x.wait) body = Date.now() - WM.toDate(x.at) < 9 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 답을 기다리는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 아래에 보여요.</div>`;
     else body = `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`;
-    return `<div class="tm ai"><span class="who">✦ ${esc(c.who ? c.who(x.to) : "Brainy")}</span>${body}${made(i)}${live ? "" : when}</div>`;
+    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${made(i)}</div></div>`;
   }
   function paintLast(){
     const e = E && E.querySelector("#wt-last"); if (!e) return paint(true);
+    side();   // 오른쪽 「지금」 단계 글이 Brainy 가 하는 일을 따라가게
     e.textContent = T.turns[T.turns.length - 1].content;
     const w = E.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText();
     const m = E.querySelector("#wt-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 120) m.scrollTop = m.scrollHeight;
   }
   setInterval(() => { if (T && T.busy) { const w = document.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText(); } }, 1000);
 
+  /* 오른쪽(좁으면 「결과」 탭) — 진행 막대(cfg.prog) · 단계 타임라인(결과 폴더 진행.md, cfg.steps === false 면 뺌) · 보고서 · 만든 것 카드 · 결과 폴더 */
+  const SEEN = {};
+  function side(){
+    const t = T, c = cfg(), S = E.querySelector("#wt-side"), all = c.made ? (c.made() || []) : [];
+    const files = all.filter(m => !WM.isLog(m)).sort((a, b) => String(b.at).localeCompare(String(a.at))), rep = WM.report(files);
+    const lk = "wts|" + t.id, L = rep ? [rep].concat(files.filter(m => m !== rep)) : files;
+    let h = c.prog ? `<div class="ws-sec">${c.prog()}</div>` : "";
+    if (c.steps !== false) {
+      const st = WM.steps(all), last = st[st.length - 1];
+      const row = (cls, a, b) => `<li class="${cls}"><span class="sd" aria-hidden="true">${cls === "ok" ? "✓" : ""}</span><div><span class="sa">${esc(a)}</span>${b ? `<span class="sb">${esc(b)}</span>` : ""}</div></li>`;
+      let li = st.slice(-6).map(x => row("ok", x.step, [x.time, x.file].filter(Boolean).join(" · "))).join("");
+      if (st.length > 6) li = `<li class="more">앞 단계 ${st.length - 6}개 · 결과 폴더 「진행.md」</li>` + li;
+      if (t.busy) li += row("now", t.doing || "다음 단계 하는 중", "지금");
+      else if (last && last.next) li += row("todo", last.next, "다음");
+      h += `<div class="ws-sec"><h3>진행</h3>${li ? `<ol class="ws-steps">${li}</ol>` : `<p class="small muted">아직 단계 기록이 없어요. ▶ 진행을 누르면 Brainy가 한 단계씩 여기 적어요.</p>`}</div>`;
+    }
+    h += `<div class="ws-sec"><h3>보고서</h3>${rep ? WM.cards([rep], lk, 1, L) : `<p class="ws-empty">${esc(c.reportHint || "끝내면 여기 생겨요 — 「보고서 써 줘」")}</p>`}</div>`;
+    const rest = L.filter(m => m !== rep);
+    h += `<div class="ws-sec"><h3>만든 것 · ${rest.length}</h3>${rest.length ? WM.cards(rest, lk, 12, L) + (rest.length > 12 ? `<p class="small muted">+${rest.length - 12}개 더</p>` : "") : `<p class="small muted">아직 없어요. Brainy가 만든 파일이 몇 초 안에 여기 떠요.</p>`}</div>`;
+    if (c.folder) h += `<p class="ws-path">결과 폴더: 볼트 「${esc(c.folder)}」</p>`;
+    if (S._h !== h) { S.innerHTML = h; S._h = h; }
+    const wide = E.querySelector(".wt-tabs").offsetParent === null;   // 탭이 안 보이면 넓은 화면 — 결과가 늘 보임
+    if (wide || E.dataset.tab === "side") SEEN[t.id] = files.length;
+    if (SEEN[t.id] == null) SEEN[t.id] = files.length;   // 처음 연 때 있던 것은 새것이 아니다
+    const nb = files.length - SEEN[t.id], B = E.querySelector("#wt-badge");
+    B.hidden = !(nb > 0); B.textContent = nb > 0 ? nb : "";
+    E.querySelectorAll("[data-wt-tab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.wtTab === E.dataset.tab)));
+  }
   function paint(bottom){
     const t = T, e = E; if (!t || !e || !CFG[t.id]) return;
     const c = cfg(), to = t.to || "", who = c.who ? c.who(to) : "Brainy";
-    e.querySelector("#wt-title").textContent = c.title || "💬 같이 하기";
-    const sw = c.switchTo && c.switchTo.length ? ` <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
-    e.querySelector("#wt-sub").innerHTML = `받는 이 <b>${esc(who)}</b>${sw} · 맥에서 본계정으로 답해요 · 만든 것은 답 아래에 바로 떠요`;
+    const sw = c.switchTo && c.switchTo.length ? ` · 받는 이 <b>${esc(who)}</b> <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
+    const live = t.busy ? `<span class="wt-live"><span class="dot" aria-hidden="true"></span>${esc(who)} 작업 중</span>` : "";
+    const hd = (c.head ? c.head() : `<b class="wt-t">${esc(c.title || "같이 하기")}</b>`) + live, H = e.querySelector("#wt-head");
+    if (H._h !== hd) { H.innerHTML = hd; H._h = hd; }
+    side();
     const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "";
     const html = !t.loaded && db ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
       : t.turns.length || extra ? t.turns.map(turn).join("") + extra
@@ -176,7 +218,8 @@ window.WT = (() => {
     const go = e.querySelector("#wt-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
     const ta = e.querySelector("#wt-in"); ta.placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : `${who}에게 말로 맡겨요`; ta.disabled = t.busy;
     e.querySelector("[data-wt-new]").hidden = t.busy || !t.turns.length;
-    e.querySelector("#wt-foot").textContent = c.foot || "앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요.";
+    const ft = esc(c.foot || "앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요.") + sw, F = e.querySelector("#wt-foot");
+    if (F._h !== ft) { F.innerHTML = ft; F._h = ft; }
     const P = e.querySelector("#wt-past");
     P.hidden = !t.past.length;
     if (t.past.length) {

@@ -72,7 +72,7 @@ function chapterHtml(c, pages, i){
     ${pg.tldr ? `<span class="lbl">한눈에</span><div class="tldr">${inline(pg.tldr)}</div>` : ""}</section>`;
   if (core.length) h += `<section class="card core"><h2>★ 핵심 — 이것만은 기억</h2><div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div></section>`;
   if (rest.length) h += `<section class="card"><details class="fold more"><summary><b>더보기 — 교과서 본문 <span class="muted small">(${esc(rest.map(s => s.h).slice(0, 3).join(" · "))}${rest.length > 3 ? " …" : ""})</span></b></summary><div class="md">${secsHtml(rest)}</div></details></section>`;
-  if (cells.length) h += `<section class="card"><h2>이 장의 실습 · ${cells.length}칸 — ▶ 를 누르면 Brainy가 맥에서 바로 진행</h2>
+  if (cells.length) h += `<section class="card"><h2>이 장의 실습 · ${cells.length}칸 — ▶·🎧 를 누르면 그 칸 작업실이 열리고 Brainy가 바로 진행</h2>
     <div>${cells.map(x => `<div class="brow">${cellRow(c, x, keys, x.easy ? x.easy.t : "")}${runMini(c, x)}</div>`).join("")}</div></section>`;
   const QUIZ_FIRST = 6;   // 처음엔 6개만 — 나머지는 「N개 더」를 눌러야 (한 장에 40개 넘는 강의가 있어서)
   const qzRow = ({ x, q }, n) => `<details class="qz"><summary><span>Q${n + 1}. ${inline(q.q || q.t)}${itemOn(c, x, "chk", q) ? ` <span class="pill done">✓ 체크함</span>` : ""}</span></summary>

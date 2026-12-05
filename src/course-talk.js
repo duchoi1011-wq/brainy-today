@@ -11,7 +11,6 @@ const crDir = (c, x) => WT.dirName(c.name) + "/" + WT.dirName(x.title);
 const crPath = (c, x) => "4_Outputs/강의 실습 앱/결과/" + crDir(c, x);
 const crMedia = (c, x) => CRM[crDir(c, x)] || [];
 const crAll = c => Object.keys(CRM).filter(k => k.startsWith(WT.dirName(c.name) + "/")).flatMap(k => CRM[k]);
-const crReport = L => L.filter(i => i.k === "md" && /보고서/.test(i.p)).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0] || null;
 const placeCell = (c, x) => c.id + "-c" + WT.hid(x.key);
 const placeBook = (c, i) => c.id + "-b" + i;
 const placeNow = c => c.id + "-now";
@@ -36,45 +35,45 @@ function crRules(c, x, place){
     H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
 }
 const crWho = () => "Brainy";
+/* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌) */
+const crBar = (n, all, name) => all ? `<div class="pg"><span>${name} ${n}/${all}</span><span class="pgb" role="img" aria-label="${name} ${all}개 중 ${n}개"><i style="width:${Math.round(n / all * 100)}%"></i></span></div>` : "";
+function crCount(c, x){
+  const R = (x.req || []).filter(it => it.id), Q = (x.chk || []).filter(it => it.id && it.t);
+  return { r: R.filter(it => itemOn(c, x, "req", it)).length, R: R.length, q: Q.filter(it => itemOn(c, x, "chk", it)).length, Q: Q.length };
+}
 function crCellCfg(c, x){
   const listen = isListen(x);
-  return { cls: "card", title: "💬 같이 하기 — 이 칸", who: crWho, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
+  return { cls: "card", title: x.title, who: crWho, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
+    head: () => { const n = crCount(c, x), done = cellOn(c, x); return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}</span>`}`; },
+    prog: listen ? null : () => { const n = crCount(c, x); return `<div class="pgs">${crBar(n.r, n.R, "요구") + crBar(n.q, n.Q, "확인 질문") || `<p class="small muted">체크할 요구·확인 항목이 아직 없어요.</p>`}</div>`; },
+    folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
     chips: () => (cellOn(c, x) ? [["보고서 써 줘", `「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", true]] : listen ? [["🎧 3줄 요약", sayListen(c, x), "", true]] : [["▶ 진행", sayDo(c, x), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]])
       .concat([["지금 어디까지?", "이 칸 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false], ["보고서 써 줘", `지금까지 한 것으로 「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", false]]).filter((o, i, A) => A.findIndex(p => p[0] === o[0]) === i),
     made: () => crMedia(c, x),
-    hello: `<p><b>이 칸을 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 한 단계씩 직접 하고, 만든 파일은 이 칸 답 아래와 위 「진행·결과」에 바로 떠요.</p>`,
-    foot: "체크·「내가 끝냈어요」는 위 단추로 해요. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
+    hello: `<p><b>이 칸을 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 한 단계씩 직접 해요. 지금 단계는 오른쪽 「진행」, 만든 파일은 「만든 것」과 답 아래에 바로 떠요.</p>`,
+    foot: "체크·「내가 끝냈어요」는 아래 칸에서 해요 · 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)" };
 }
 function crBookCfg(c, i, b){
-  return { cls: "card", title: "💬 같이 하기 — 이 장", who: crWho, rules: () => crRules(c, null, `교과서 「${b && b.name || ""}」`),
+  return { cls: "card", title: "교과서", who: crWho, rules: () => crRules(c, null, `교과서 「${b && b.name || ""}」`), steps: false,
+    head: () => `<span class="wt-k">교과서</span><b class="wt-t">${esc(b && b.name || "")}</b><span class="wt-n">묻기 · 확인 문제</span>`,
+    folder: "4_Outputs/강의 실습 앱/결과/" + WT.dirName(c.name) + "/", reportHint: "칸 보고서는 그 칸 화면에서 — 여기엔 이 강의의 최근 보고서",
     chips: () => ["이 장을 더 쉽게 설명해 줘", "핵심만 퀴즈로 내 줘", "내 일에 옮기면 어떻게 돼?"].map(q => [q, `(교과서 ${c.name}${b && b.name ? " · " + b.name : ""}) ${q}`, "", true]),
     made: () => crAll(c),
-    hello: `<p><b>이 장에서 궁금한 것을 물어요.</b></p><p>장 내용을 같이 보내요. 확인 문제의 「Brainy와 답 맞춰 보기」도 여기서 해요.</p>` };
+    hello: `<p><b>이 장에서 궁금한 것을 물어요.</b></p><p>장 내용을 같이 보내요. 확인 문제의 「Brainy와 답 맞춰 보기」도 여기서 해요. ▶·🎧 는 그 칸 화면을 열고 거기서 해요.</p>` };
 }
 function crNowCfg(c){
-  return { cls: "card", title: "💬 같이 하기 — 이 강의", who: crWho, rules: () => crRules(c, null, "「지금」"),
+  const n = counts(c);
+  return { cls: "card", title: c.name, who: crWho, rules: () => crRules(c, null, "「지금」"), steps: false,
+    head: () => `<span class="wt-k">이 강의</span><b class="wt-t">${esc(c.name)}</b><span class="wt-n">실습 끝 ${n.done}/${n.goal}</span>`,
+    prog: () => `<div class="pgs">${crBar(n.done, n.goal, "실습 끝")}${crBar(n.lDone, n.lAll, "듣기 끝")}</div>`,
+    folder: "4_Outputs/강의 실습 앱/결과/" + WT.dirName(c.name) + "/", reportHint: "칸 보고서는 그 칸 화면에서 — 여기엔 이 강의의 최근 보고서",
     chips: () => [["다음 태스크 만들기", sayTask(c), "", true], ["이 강의 다음에 뭐 해?", `/course-practice ${c.name} — 지금 어디까지 왔고 다음에 무엇을 하면 되는지 3줄로 알려 줘.`, "", false]],
     made: () => crAll(c),
-    hello: `<p><b>이 강의 전체를 여기서 같이 봐요.</b></p><p>칸 하나를 할 때는 그 칸을 열어 그 칸의 대화 칸에서 해요 — 만든 것이 그 칸에 쌓여요.</p>` };
+    hello: `<p><b>이 강의 전체를 여기서 같이 봐요.</b></p><p>칸 하나를 할 때는 그 칸을 열어 그 칸의 작업실에서 해요 — 만든 것이 그 칸에 쌓여요.</p>` };
 }
 
-/* 칸 화면 「진행·결과」 — 요구·확인 체크가 얼마나 됐나 · 결과 폴더에 쌓인 것 · 보고서 */
-function crProgress(c, x){
-  if (isListen(x)) return "";
-  const R = (x.req || []).filter(it => it.id), Q = (x.chk || []).filter(it => it.id && it.t);
-  const r = R.filter(it => itemOn(c, x, "req", it)).length, q = Q.filter(it => itemOn(c, x, "chk", it)).length;
-  const L = crMedia(c, x).slice().reverse(), lk = "crp|" + x.key, rep = crReport(L), last = L[0];
-  const bar = (n, all, name) => all ? `<div class="pg"><span>${name} ${n}/${all}</span><span class="pgb" role="img" aria-label="${name} ${all}개 중 ${n}개"><i style="width:${Math.round(n / all * 100)}%"></i></span></div>` : "";
-  return `<section class="card prog"><h2>📈 진행 · 결과</h2>
-    ${bar(r, R.length, "요구") + bar(q, Q.length, "확인 질문") || `<p class="small muted">이 칸은 체크할 요구·확인 항목이 아직 없어요.</p>`}
-    ${rep ? `<div class="btns" style="margin-top:10px"><button type="button" class="btn primary" data-lb="${esc(lk)}|${L.indexOf(rep)}">📄 보고서 열기 · ${esc(WM.at(rep.at))}</button></div>` : ""}
-    ${L.length ? `<p class="small" style="margin-top:10px"><b>만든 것 · ${L.length}</b> <span class="muted">· 최근부터 · 마지막 ${esc(WM.at(last.at))} · 누르면 크게</span></p>${WM.strip(L, lk)}`
-      : `<p class="small muted" style="margin-top:10px">아직 이 칸에서 만든 파일이 없어요. 아래 대화 칸에서 ▶ 진행을 누르면 Brainy가 만든 것이 여기 쌓여요.</p>`}
-    <p class="small muted" style="margin-top:6px">결과 폴더: 볼트 「${esc(crPath(c, x))}」</p></section>`;
-}
-/* 지금 화면 「지금 할 칸」 카드 밑 — 그 칸에서 최근에 만든 것 몇 개 */
+/* 지금 화면 「지금 할 칸」 카드 밑 — 그 칸에서 최근에 만든 것 몇 개 (파일 카드) */
 function crPeek(c, x){
-  const L = crMedia(c, x).slice().reverse(); if (!L.length) return "";
-  const rep = crReport(L);
-  return `<p class="small" style="margin-top:10px"><b>이 칸에서 만든 것 · ${L.length}</b>${rep ? ` · <span class="muted">보고서 있음</span>` : ""}</p>${WM.strip(L, "crn|" + x.key, 6)}`;
+  const L = crMedia(c, x).filter(i => !WM.isLog(i)).slice().reverse(); if (!L.length) return "";
+  return `<p class="small" style="margin:12px 0 6px"><b>이 칸에서 만든 것 · ${L.length}</b>${WM.report(L) ? ` · <span class="muted">보고서 있음</span>` : ""}</p>${WM.cards(L, "crn|" + x.key, 3)}`;
 }

@@ -34,7 +34,17 @@
       H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
   }
   function adCfg(t) {
-    return { cls: "panel", title: "💬 같이 하기 — 이 과", who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
+    return { cls: "panel", title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
+      head: function () {
+        var c = adCrit(t), st = stateOf(t.id);
+        return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");
+      },
+      prog: function () {
+        var c = adCrit(t); if (!c.N) return '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>';
+        return '<div class="pgs"><div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><span class="pgb" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></span></div></div>';
+      },
+      folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
         return (done ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
@@ -44,29 +54,16 @@
           ["확인 문제 하나 더", "(" + t.id + " " + name(t) + ") 확인 문제 하나 더 내 줘 — 답은 내가 말한 뒤에", "", true]]);
       },
       made: function () { return adMedia(t); },
-      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 만든 표·초안은 이 칸 답 아래와 위 「진행·결과」에 바로 떠요. 광고 계정은 바꿀 표를 보고 「승인」이라고 답한 줄만 바꿔요.</p>",
-      foot: "완료 기준 체크·상태는 아래에서 해요. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
+      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 지금 단계는 오른쪽 「진행」, 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 바꿀 표를 보고 「승인」이라고 답한 줄만 바꿔요.</p>",
+      foot: "완료 기준 체크·상태는 아래 칸에서 해요 · 확인 문제는 「Brainy와 답 맞춰 보기」로. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
   }
-  /* 「진행·결과」 — 완료 기준이 얼마나 됐나 · 결과 폴더에 쌓인 것 · 보고서. 내용이 바뀔 때만 다시 그린다 */
-  function adProgHtml(t) {
-    var K = t.crit || [], n = K.filter(function (k) { return critDone(t.id, k); }).length;
-    var L = adMedia(t).slice().reverse(), lk = "adp|" + t.id, rep = adReport(L), st = stateOf(t.id);
-    return "<h3>📈 진행 · 결과</h3>" +
-      (K.length ? '<div class="pg"><span>완료 기준 ' + n + "/" + K.length + '</span><span class="pgb" role="img" aria-label="완료 기준 ' + K.length + "개 중 " + n + '개"><i style="width:' + Math.round(n / K.length * 100) + '%"></i></span></div>' : "") +
-      '<p class="small muted" style="margin-top:6px">상태 ' + esc(st) + (statePending(t.id) ? " · 볼트에 넣는 중" : "") + "</p>" +
-      (rep ? '<div class="chips2" style="margin-top:10px"><button type="button" class="run-btn" data-lb="' + esc(lk) + "|" + L.indexOf(rep) + '">📄 보고서 열기 · ' + esc(WM.at(rep.at)) + "</button></div>" : "") +
-      (L.length ? '<p class="small" style="margin-top:10px"><b>만든 것 · ' + L.length + '</b> <span class="muted">· 최근부터 · 마지막 ' + esc(WM.at(L[0].at)) + " · 누르면 크게</span></p>" + WM.strip(L, lk)
-        : '<p class="small muted" style="margin-top:10px">아직 이 과에서 만든 파일이 없어요. 아래 같이 하기 칸에서 ▶ 진행을 누르면 Brainy가 만든 것이 여기 쌓여요.</p>') +
-      '<p class="small muted" style="margin-top:6px">결과 폴더: 볼트 「' + esc(adPath(t)) + "」</p>";
-  }
-  function adProg() {
-    var box = $("ad-prog"), t = view() === "book" ? curLesson() : null; if (!box || !t) return;
-    var h = adProgHtml(t); if (box._h !== h) { box.innerHTML = h; box._h = h; }
-  }
+  /* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌). 체크·상태가 바뀌면 WT.paint 가 다시 그린다 */
+  function adCrit(t) { var K = t.crit || []; return { n: K.filter(function (k) { return critDone(t.id, k); }).length, N: K.length }; }
+  function adProg() { WT.paint(); }
   /* 실행 화면 과 줄 밑 — 그 과에서 만든 것 몇 개 */
   function adPeek(t) {
-    var L = adMedia(t).slice().reverse(); if (!L.length) return "";
-    return '<p class="small" style="margin-top:6px"><b>만든 것 · ' + L.length + "</b>" + (adReport(L) ? ' <span class="muted">· 보고서 있음</span>' : "") + ' · <a href="#book/' + esc(t.id) + '">과에서 보기</a></p>' + WM.strip(L, "adn|" + t.id, 6);
+    var L = adMedia(t).filter(function (i) { return !WM.isLog(i); }).slice().reverse(); if (!L.length) return "";
+    return '<p class="small" style="margin:10px 0 6px"><b>만든 것 · ' + L.length + "</b>" + (WM.report(L) ? ' <span class="muted">· 보고서 있음</span>' : "") + ' · <a href="#book/' + esc(t.id) + '">과 작업실에서 보기</a></p>' + WM.cards(L, "adn|" + t.id, 3);
   }
   function adPeeks() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-peek]"), function (el) {

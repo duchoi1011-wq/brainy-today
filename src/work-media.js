@@ -15,6 +15,20 @@ window.WM = (() => {
     const pic = i.k === "md" ? `<div class="tx">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(nameOf(i))}" loading="lazy" decoding="async">${i.k !== "img" ? `<span class="bd">${i.k === "vid" ? "▶ " : ""}${esc(KW[i.k])}</span>` : ""}`;
     return `<button type="button" class="th" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(i))} 크게 보기"><div class="pic">${pic}</div><small>${esc(nameOf(i))}</small><small>${esc(at(i.at))}</small></button>`;
   }
+  /* 파일 카드 한 줄 — 슬랙 첨부처럼 작은 그림(글은 📄) · 이름 · 시각. full 을 주면 크게 보기에서 그 목록 전체를 ← → 로 넘긴다 */
+  const ICON = { md: "📄", pdf: "PDF", html: "◫", vid: "▶", img: "" };
+  function cards(L, lk, max, full){
+    const A = full || L; lists[lk] = A;
+    return `<div class="fcs">${L.slice(0, max || L.length).map(i => `<button type="button" class="fcard" data-lb="${esc(lk)}|${A.indexOf(i)}" aria-label="${esc(nameOf(i))} 크게 보기"><span class="fi">${i.url ? `<img src="${esc(i.url)}" alt="" loading="lazy" decoding="async">${i.k === "vid" ? '<span class="fv">▶</span>' : ""}` : esc(ICON[i.k] || "📄")}</span><span class="fn">${esc(nameOf(i))}</span><span class="ft">${esc(at(i.at))}</span></button>`).join("")}</div>`;
+  }
+  /* 결과 폴더의 「진행.md」(단계 기록) · 「보고서.md」 — 실습 앱 규칙(Brainy 가 단계마다 맨 위에 한 줄: 시각 · 한 단계 · 만든 파일 · 다음 단계) */
+  const isLog = i => i.k === "md" && /(^|\/)진행\.md$/.test(i.p || "");
+  const report = L => L.filter(i => i.k === "md" && /보고서/.test(i.p || "")).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0] || null;
+  function steps(L){
+    const g = L.filter(isLog).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0]; if (!g) return [];
+    return String(g.x || g.t || "").split(/\n| · (?=\d{1,2}[:/])/).map(l => l.replace(/^\s*([-*•]|\d+\.)\s*/, "").trim()).filter(l => l && !/^#/.test(l))
+      .map(l => { const a = l.split(/\s*·\s*/); return a.length >= 2 ? { time: a[0], step: a[1], file: a[2] || "", next: a[3] || "" } : { time: "", step: l, file: "", next: "" }; }).reverse();   // 맨 위가 최신 → 시간 순
+  }
   function strip(L, lk, max){ lists[lk] = L; return `<div class="strip" data-sx="${esc(lk)}">${L.slice(0, max || L.length).map((i, n) => thumb(i, lk, n)).join("")}</div>`; }
   function box(){
     let b = document.getElementById("lb");
@@ -39,5 +53,5 @@ window.WM = (() => {
   function close(){ const b = document.getElementById("lb"); if (!b || b.hidden) return; b.hidden = true; cur = null; if (from && from.focus) from.focus(); }
   document.addEventListener("click", e => { const t = e.target.closest("[data-lb]"); if (!t) return; const k = t.dataset.lb.lastIndexOf("|"); show(t.dataset.lb.slice(0, k), +t.dataset.lb.slice(k + 1)); });
   document.addEventListener("keydown", e => { if (!cur) return; if (e.key === "Escape") close(); else if (e.key === "ArrowRight") show(cur[0], cur[1] + 1); else if (e.key === "ArrowLeft") show(cur[0], cur[1] - 1); });
-  return { KW, lists, toDate, at, shortName, nameOf, thumb, strip, show, close, caption: null };
+  return { KW, lists, toDate, at, shortName, nameOf, thumb, strip, cards, isLog, report, steps, show, close, caption: null };
 })();

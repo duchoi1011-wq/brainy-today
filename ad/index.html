@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "9cdf4057e9"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=9cdf4057e9"></script>
+<script>window.BRAINY_VERSION = "f73360d590"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=f73360d590"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -308,6 +308,7 @@ details.more > .prose { padding: 0 16px 16px; }
 .memo-all .panel { padding: 12px 16px; display: grid; gap: 6px; }
 .memo-all .panel a { font-weight: 600; text-decoration: none; }
 .memo-all ul { margin: 0; padding-left: 20px; display: grid; gap: 3px; }
+.quiz .qtry { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
 .quiz .qh { padding: 12px 16px 0; font-size: .82rem; color: var(--muted); letter-spacing: .04em; }
 .lstate { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .glossary.flat { padding: 0; border: 0; }
@@ -355,49 +356,94 @@ details.more > .prose { padding: 0 16px 16px; }
 #lb .nav{display:flex;gap:10px;margin-top:12px}
 #lb .nav button{font:inherit;min-height:44px;min-width:64px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
 
-#wt .wt-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#wt .wt-h h2,#wt .wt-h h3{margin:0}
-#wt .wt-sub{margin-top:4px;font-size:13px;color:var(--g-mut)}
-#wt .wt-link{font:inherit;font-size:13px;color:var(--g-acc);background:none;border:0;padding:0 2px;min-height:0;text-decoration:underline;cursor:pointer}
-#wt .wt-msgs{display:flex;flex-direction:column;gap:16px;margin-top:12px;max-height:min(62vh,640px);overflow-y:auto;overscroll-behavior:contain}
-#wt .tm{min-width:0;max-width:100%}
-#wt .tm.me{align-self:flex-end;max-width:86%}
-#wt .tm.me .bb{background:color-mix(in srgb,var(--g-fg) 5%,var(--g-card));border:1px solid var(--g-line);border-radius:16px 16px 4px 16px;padding:9px 13px;white-space:pre-wrap;font-size:15px;line-height:1.55}
-#wt .tm.me .when{text-align:right}
-#wt .tm .who{display:block;font-size:12.5px;color:var(--g-mut);font-weight:600;margin-bottom:3px}
-#wt .tm.ai .tx{white-space:pre-wrap;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
-#wt .tm.ai .tx.err{color:var(--g-warn)}
-#wt .tm .when{display:block;font-size:11.5px;color:var(--g-mut);margin-top:4px}
+/* ── 같이 하기 작업실 — 시안 A (2026-12-05 동욱 컨펌): 위 상태 줄 · 왼쪽 대화(슬랙) · 오른쪽 진행·결과(아티팩트) · 좁으면 「대화 | 결과」 탭 ── */
+#wt{padding:0!important;overflow:hidden;container-type:inline-size}
+#wt .wt-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--g-line)}
+#wt .wt-head{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--g-mut)}
+#wt .wt-head .wt-t{font-size:15px;font-weight:700;color:var(--g-fg)}
+#wt .wt-head .wt-k,#wt .wt-head .wt-n{font-size:13px;color:var(--g-mut)}
+#wt .wt-live{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--g-acc)}
+#wt .wt-top .chip{flex:none}
+#wt .wt-tabs{display:none;gap:4px;padding:8px 12px 0}
+#wt .wt-tabs button{flex:1;font:inherit;font-size:14px;font-weight:600;min-height:40px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);border-radius:10px;cursor:pointer}
+#wt .wt-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--g-fg) 8%,var(--g-card));color:var(--g-fg)}
+#wt .wt-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--g-acc);color:var(--g-acc-ink);font-size:11.5px;line-height:18px;margin-left:4px}
+#wt .wt-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);height:min(76vh,700px)}
+#wt .wt-chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--g-line)}
+#wt .wt-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:14px}
+#wt .wt-compose{padding:8px 12px 10px;border-top:1px solid var(--g-line)}
+#wt .wt-side{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;background:color-mix(in srgb,var(--g-fg) 2.5%,var(--g-card));display:flex;flex-direction:column;gap:16px}
+#wt .tm{display:flex;gap:10px;min-width:0}
+#wt .tm .av{flex:none;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--g-fg) 8%,var(--g-card));color:var(--g-mut)}
+#wt .tm.ai .av{background:color-mix(in srgb,var(--g-acc) 16%,var(--g-card));color:var(--g-acc)}
+#wt .tm .tb{flex:1;min-width:0}
+#wt .tm .tl{display:flex;align-items:baseline;gap:8px;font-size:13.5px}
+#wt .tm .tl b{font-weight:700;color:var(--g-fg)}
+#wt .tm .when{font-size:12px;color:var(--g-mut)}
+#wt .tm .when.live{color:var(--g-acc);font-weight:600}
+#wt .tm .tx{white-space:pre-wrap;font-size:15px;line-height:1.6;overflow-wrap:anywhere;margin-top:2px}
+#wt .tm .tx.err{color:var(--g-warn)}
 #wt .wait{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--g-mut);margin:4px 0 0}
 #wt .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--g-acc);animation:wtdot 1.2s ease-in-out infinite}
 @keyframes wtdot{50%{opacity:.25}}
 @media (prefers-reduced-motion: reduce){#wt .dot{animation:none}}
-#wt .made{margin-top:8px;border-top:1px dashed var(--g-line);padding-top:8px}
-#wt .made p{margin:0;font-size:13px}
+#wt .made{margin-top:8px}
 #wt .hello{background:color-mix(in srgb,var(--g-fg) 4%,var(--g-card));border-radius:10px;padding:12px}
 #wt .hello p{margin:0}
 #wt .hello p+p{margin-top:4px;font-size:13px;color:var(--g-mut)}
-#wt .wt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-#wt .wt-box{display:flex;gap:8px;align-items:flex-end;margin-top:8px;border:1px solid var(--g-line);border-radius:16px;padding:5px 5px 5px 13px;background:var(--g-card)}
+#wt .wt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#wt .wt-chips:empty{display:none}
+#wt .wt-box{display:flex;gap:8px;align-items:flex-end;border:1px solid var(--g-line);border-radius:14px;padding:4px 4px 4px 12px;background:var(--g-card)}
 #wt .wt-box:focus-within{border-color:var(--g-acc)}
 #wt textarea{flex:1;min-width:0;width:auto;min-height:0;border:0;border-radius:0;outline:0;resize:none;background:transparent;color:var(--g-fg);font:inherit;font-size:16px;line-height:1.5;padding:8px 0;max-height:160px}
-#wt .wt-go{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:12px;font-size:18px}
+#wt .wt-go{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:11px;font-size:18px}
 #wt .wt-go.primary{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-acc-ink)}
-#wt .wt-foot{margin-top:6px;font-size:13px;color:var(--g-mut)}
-#wt details.wt-past{margin-top:10px}
-#wt details.wt-past details summary{min-height:40px;font-size:13px;cursor:pointer}
+#wt .wt-foot{margin:6px 2px 0;font-size:12.5px;color:var(--g-mut)}
+#wt .wt-link{font:inherit;font-size:12.5px;color:var(--g-acc);background:none;border:0;padding:0 2px;min-height:0;text-decoration:underline;cursor:pointer}
+#wt .ws-sec h3{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--g-fg)}
+#wt .ws-steps{list-style:none;margin:0;padding:0}
+#wt .ws-steps li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;position:relative}
+#wt .ws-steps li:not(:last-child)::before{content:"";position:absolute;left:8px;top:24px;bottom:-6px;width:1px;background:var(--g-line)}
+#wt .ws-steps .sd{flex:none;width:17px;height:17px;border-radius:50%;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px solid var(--g-line);background:var(--g-card);position:relative}
+#wt .ws-steps li.ok .sd{background:var(--g-ok);border-color:var(--g-ok);color:#fff}
+#wt .ws-steps li.now .sd{border:2px solid var(--g-acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--g-acc) 20%,transparent)}
+#wt .ws-steps .sa{display:block;font-size:13.5px;line-height:1.4}
+#wt .ws-steps li.now .sa{font-weight:700}
+#wt .ws-steps li.todo .sa{color:var(--g-mut)}
+#wt .ws-steps .sb{display:block;font-size:12px;color:var(--g-mut)}
+#wt .ws-steps li.more{font-size:12px;color:var(--g-mut);padding-left:27px}
+#wt .ws-empty{margin:0;border:1px dashed var(--g-line);border-radius:10px;padding:10px;font-size:13px;color:var(--g-mut)}
+#wt .ws-path{margin:0;font-size:12px;color:var(--g-mut);overflow-wrap:anywhere}
 #wt .small{font-size:13px}
 #wt .muted{color:var(--g-mut)}
-#wt details.wt-past{border:1px solid var(--g-line);border-radius:10px}
-#wt details.wt-past>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 12px;font-weight:600;font-size:14px}
-#wt details.wt-past .in{padding:0 12px 12px}
-@media (max-width:640px){html.wt-on #bc-fab{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
+#wt details.wt-past{margin:0;border:0;border-top:1px solid var(--g-line);border-radius:0}
+#wt details.wt-past>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:13.5px}
+#wt details.wt-past .in{padding:0 14px 12px}
+#wt details.wt-past details summary{min-height:40px;font-size:13px;cursor:pointer}
+@container (max-width: 640px){
+  #wt .wt-tabs{display:flex}
+  #wt .wt-body{grid-template-columns:minmax(0,1fr);height:auto}
+  #wt .wt-chat{border-right:0;height:min(72vh,620px)}
+  #wt .wt-side{max-height:none}
+  #wt[data-tab="side"] .wt-chat,#wt:not([data-tab="side"]) .wt-side{display:none}
+  #wt .wt-head .wt-n{flex-basis:100%}
+}
+/* 파일 카드 — 슬랙 첨부처럼 (작은 그림 · 이름 · 시각) */
+.fcs{display:flex;flex-direction:column;gap:6px}
+.fcard{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;text-align:left;font:inherit;color:inherit;border:1px solid var(--g-line);border-radius:10px;padding:6px 10px 6px 6px;background:var(--g-card);cursor:pointer;min-height:48px}
+.fcard:hover{border-color:color-mix(in srgb,var(--g-fg) 30%,var(--g-line))}
+.fcard .fi{flex:none;position:relative;width:36px;height:36px;border-radius:7px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--g-mut);background:color-mix(in srgb,var(--g-fg) 6%,var(--g-card))}
+.fcard .fi img{width:100%;height:100%;object-fit:cover;display:block}
+.fcard .fv{position:absolute;inset:auto 2px 2px auto;font-size:10px;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:0 3px}
+.fcard .fn{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard .ft{flex:none;font-size:12px;color:var(--g-mut)}
 .wt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* 진행·결과 카드 — 요구·확인 체크가 얼마나 됐나 (강의 실습 칸 · 광고 실습 레슨) */
-.prog .pg{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}
-.prog .pg>span:first-child{flex:none;min-width:96px;font-weight:600}
-.prog .pgb{flex:1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--g-fg) 9%,var(--g-card));overflow:hidden}
-.prog .pgb i{display:block;height:100%;border-radius:999px;background:var(--g-acc)}
+@media (max-width:640px){html.wt-on #bc-fab{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
+/* 진행 막대 — 요구·확인·완료 기준이 얼마나 됐나 (작업실 오른쪽 cfg.prog) */
+.pgs .pg{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}
+.pgs .pg>span:first-child{flex:none;min-width:96px;font-weight:600}
+.pgs .pgb{flex:1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--g-fg) 9%,var(--g-card));overflow:hidden}
+.pgs .pgb i{display:block;height:100%;border-radius:999px;background:var(--g-acc)}
 
 #ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #wt.panel .wt-h h2{font-size:17px}
@@ -537,6 +583,20 @@ window.WM = (() => {
     const pic = i.k === "md" ? `<div class="tx">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(nameOf(i))}" loading="lazy" decoding="async">${i.k !== "img" ? `<span class="bd">${i.k === "vid" ? "▶ " : ""}${esc(KW[i.k])}</span>` : ""}`;
     return `<button type="button" class="th" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(i))} 크게 보기"><div class="pic">${pic}</div><small>${esc(nameOf(i))}</small><small>${esc(at(i.at))}</small></button>`;
   }
+  /* 파일 카드 한 줄 — 슬랙 첨부처럼 작은 그림(글은 📄) · 이름 · 시각. full 을 주면 크게 보기에서 그 목록 전체를 ← → 로 넘긴다 */
+  const ICON = { md: "📄", pdf: "PDF", html: "◫", vid: "▶", img: "" };
+  function cards(L, lk, max, full){
+    const A = full || L; lists[lk] = A;
+    return `<div class="fcs">${L.slice(0, max || L.length).map(i => `<button type="button" class="fcard" data-lb="${esc(lk)}|${A.indexOf(i)}" aria-label="${esc(nameOf(i))} 크게 보기"><span class="fi">${i.url ? `<img src="${esc(i.url)}" alt="" loading="lazy" decoding="async">${i.k === "vid" ? '<span class="fv">▶</span>' : ""}` : esc(ICON[i.k] || "📄")}</span><span class="fn">${esc(nameOf(i))}</span><span class="ft">${esc(at(i.at))}</span></button>`).join("")}</div>`;
+  }
+  /* 결과 폴더의 「진행.md」(단계 기록) · 「보고서.md」 — 실습 앱 규칙(Brainy 가 단계마다 맨 위에 한 줄: 시각 · 한 단계 · 만든 파일 · 다음 단계) */
+  const isLog = i => i.k === "md" && /(^|\/)진행\.md$/.test(i.p || "");
+  const report = L => L.filter(i => i.k === "md" && /보고서/.test(i.p || "")).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0] || null;
+  function steps(L){
+    const g = L.filter(isLog).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0]; if (!g) return [];
+    return String(g.x || g.t || "").split(/\n| · (?=\d{1,2}[:/])/).map(l => l.replace(/^\s*([-*•]|\d+\.)\s*/, "").trim()).filter(l => l && !/^#/.test(l))
+      .map(l => { const a = l.split(/\s*·\s*/); return a.length >= 2 ? { time: a[0], step: a[1], file: a[2] || "", next: a[3] || "" } : { time: "", step: l, file: "", next: "" }; }).reverse();   // 맨 위가 최신 → 시간 순
+  }
   function strip(L, lk, max){ lists[lk] = L; return `<div class="strip" data-sx="${esc(lk)}">${L.slice(0, max || L.length).map((i, n) => thumb(i, lk, n)).join("")}</div>`; }
   function box(){
     let b = document.getElementById("lb");
@@ -561,7 +621,7 @@ window.WM = (() => {
   function close(){ const b = document.getElementById("lb"); if (!b || b.hidden) return; b.hidden = true; cur = null; if (from && from.focus) from.focus(); }
   document.addEventListener("click", e => { const t = e.target.closest("[data-lb]"); if (!t) return; const k = t.dataset.lb.lastIndexOf("|"); show(t.dataset.lb.slice(0, k), +t.dataset.lb.slice(k + 1)); });
   document.addEventListener("keydown", e => { if (!cur) return; if (e.key === "Escape") close(); else if (e.key === "ArrowRight") show(cur[0], cur[1] + 1); else if (e.key === "ArrowLeft") show(cur[0], cur[1] - 1); });
-  return { KW, lists, toDate, at, shortName, nameOf, thumb, strip, show, close, caption: null };
+  return { KW, lists, toDate, at, shortName, nameOf, thumb, strip, cards, isLog, report, steps, show, close, caption: null };
 })();
 
 /* 같이 하기 — 일하는 대화 칸, 일하는 앱 공통 (앱 규칙 「만들 때」 10 · 2026-12-05 동욱 「나는 옆칸 채티창에 진행하고 싶지 않고 직접 일하는 칸은
@@ -591,15 +651,23 @@ window.WT = (() => {
   function el(){
     if (E) return E;
     const e = E = document.createElement("section"); e.id = "wt"; e.setAttribute("aria-label", "같이 하기 — 대화 칸");
-    e.innerHTML = `<div class="wt-h"><h2 id="wt-title">💬 같이 하기</h2><button type="button" class="chip" data-wt-new hidden>새 대화</button></div>
-      <p class="wt-sub" id="wt-sub"></p>
-      <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
-      <div class="wt-chips" id="wt-chips"></div>
-      <form class="wt-box" id="wt-form"><label class="wt-sr" for="wt-in">할 말</label>
-        <textarea id="wt-in" rows="1" placeholder="말로 맡겨요" enterkeyhint="send"></textarea>
-        <button type="submit" class="btn primary wt-go" id="wt-go" aria-label="보내기">↑</button></form>
-      <p class="wt-foot" id="wt-foot"></p>
+    /* 시안 A (2026-12-05 동욱 「최적의 슬랙등 가장 잘나가는 인터페이스 검토해서」 → 「시안 A로 만들어」):
+       위 상태 줄 · 왼쪽 대화(슬랙처럼 얼굴·이름·시각 한 줄) · 오른쪽 진행(단계 타임라인)·만든 것(파일 카드)·보고서 — 좁으면 「대화 | 결과」 탭 */
+    e.innerHTML = `<div class="wt-top"><div class="wt-head" id="wt-head"></div><button type="button" class="chip" data-wt-new hidden>새 대화</button></div>
+      <div class="wt-tabs" role="group" aria-label="보기"><button type="button" data-wt-tab="chat" aria-pressed="true">대화</button><button type="button" data-wt-tab="side" aria-pressed="false">결과 <span class="wt-badge" id="wt-badge" hidden></span></button></div>
+      <div class="wt-body">
+        <div class="wt-chat">
+          <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
+          <div class="wt-compose"><div class="wt-chips" id="wt-chips"></div>
+            <form class="wt-box" id="wt-form"><label class="wt-sr" for="wt-in">할 말</label>
+              <textarea id="wt-in" rows="1" placeholder="말로 맡겨요" enterkeyhint="send"></textarea>
+              <button type="submit" class="btn primary wt-go" id="wt-go" aria-label="보내기">↑</button></form>
+            <p class="wt-foot" id="wt-foot"></p></div>
+        </div>
+        <aside class="wt-side" id="wt-side" aria-label="진행과 결과"></aside>
+      </div>
       <details class="more wt-past" id="wt-past" hidden><summary></summary><div class="in"></div></details>`;
+    e.dataset.tab = "chat";
     const ta = e.querySelector("#wt-in"), ms = e.querySelector("#wt-msgs");
     ms.addEventListener("scroll", () => { E._y = ms.scrollTop; }, { passive: true });
     ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
@@ -611,6 +679,7 @@ window.WT = (() => {
     e.addEventListener("click", ev => {
       const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
       if (ev.target.closest("[data-wt-new]")) newTalk();
+      const tb = ev.target.closest("[data-wt-tab]"); if (tb) { E.dataset.tab = tb.dataset.wtTab; paint(); if (tb.dataset.wtTab === "chat") { const m = E.querySelector("#wt-msgs"); m.scrollTop = m.scrollHeight; } return; }
       if (ev.target.closest("[data-wt-switch]") && T) { T.to = T.to ? "" : (cfg().switchTo || [""])[0]; paint(); }
     });
     return e;
@@ -656,6 +725,7 @@ window.WT = (() => {
   }
   function apply(f){
     const e = el(), ta = e.querySelector("#wt-in");
+    e.dataset.tab = "chat";   // 말을 넣을 땐 대화 쪽으로
     if (T) T.to = f.to;
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
@@ -702,35 +772,67 @@ window.WT = (() => {
     const t = T, c = cfg(); if (!c.made) return "";
     const from = WM.toDate(t.turns[i].at), nx = t.turns.slice(i + 1).find(x => x.role === "user"), to = nx ? WM.toDate(nx.at) : null;
     if (!from) return "";
-    const L = (c.made() || []).filter(m => { const d = WM.toDate(m.at); return d && d >= from - 5000 && (!to || d < to); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const L = (c.made() || []).filter(m => !WM.isLog(m)).filter(m => { const d = WM.toDate(m.at); return d && d >= from - 5000 && (!to || d < to); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
     if (!L.length) return "";
-    return `<div class="made"><p><b>이번에 만든 것 · ${L.length}</b> <span class="muted">· 누르면 크게</span></p>${WM.strip(L, "wt|" + t.id + "|" + i, 12)}${L.length > 12 ? `<p class="small muted">+${L.length - 12}개 더 — 아래 「만든 것」에서</p>` : ""}</div>`;
+    return `<div class="made">${WM.cards(L, "wt|" + t.id + "|" + i, 4)}${L.length > 4 ? `<p class="small muted">+${L.length - 4}개 더 — 「만든 것」에서</p>` : ""}</div>`;
   }
   const waitText = () => { const t = T, c = cfg(), last = t.turns[t.turns.length - 1]; return "⏱ " + clock(Math.round((Date.now() - t.t0) / 1000)) + " · " + (t.doing || "맥에서 " + (c.who ? c.who(last.to) : "Brainy") + " 일하는 중") + " (보통 1~8분)"; };
+  const hm = iso => { const t = WM.toDate(iso); return t ? String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : ""; };
   function turn(x, i){
-    const c = cfg(), when = x.at ? `<span class="when">${esc(WM.at(x.at))}</span>` : "";
-    if (x.role === "user") return `<div class="tm me"><div class="bb">${esc(x.content)}</div>${when}</div>`;
+    const c = cfg(), when = x.at ? `<span class="when">${esc(hm(x.at))}</span>` : "";
+    if (x.role === "user") return `<div class="tm me"><span class="av" aria-hidden="true">나</span><div class="tb"><div class="tl"><b>나</b>${when}</div><div class="tx">${esc(x.content)}</div></div></div>`;
     const live = T.busy && i === T.turns.length - 1;
     let body;
     if (live) body = `<div class="tx" id="wt-last">${esc(x.content)}</div><p class="wait" id="wt-wait"><span class="dot" aria-hidden="true"></span><span>${esc(waitText())}</span></p>`;
     else if (x.wait) body = Date.now() - WM.toDate(x.at) < 9 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 답을 기다리는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 아래에 보여요.</div>`;
     else body = `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`;
-    return `<div class="tm ai"><span class="who">✦ ${esc(c.who ? c.who(x.to) : "Brainy")}</span>${body}${made(i)}${live ? "" : when}</div>`;
+    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${made(i)}</div></div>`;
   }
   function paintLast(){
     const e = E && E.querySelector("#wt-last"); if (!e) return paint(true);
+    side();   // 오른쪽 「지금」 단계 글이 Brainy 가 하는 일을 따라가게
     e.textContent = T.turns[T.turns.length - 1].content;
     const w = E.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText();
     const m = E.querySelector("#wt-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 120) m.scrollTop = m.scrollHeight;
   }
   setInterval(() => { if (T && T.busy) { const w = document.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText(); } }, 1000);
 
+  /* 오른쪽(좁으면 「결과」 탭) — 진행 막대(cfg.prog) · 단계 타임라인(결과 폴더 진행.md, cfg.steps === false 면 뺌) · 보고서 · 만든 것 카드 · 결과 폴더 */
+  const SEEN = {};
+  function side(){
+    const t = T, c = cfg(), S = E.querySelector("#wt-side"), all = c.made ? (c.made() || []) : [];
+    const files = all.filter(m => !WM.isLog(m)).sort((a, b) => String(b.at).localeCompare(String(a.at))), rep = WM.report(files);
+    const lk = "wts|" + t.id, L = rep ? [rep].concat(files.filter(m => m !== rep)) : files;
+    let h = c.prog ? `<div class="ws-sec">${c.prog()}</div>` : "";
+    if (c.steps !== false) {
+      const st = WM.steps(all), last = st[st.length - 1];
+      const row = (cls, a, b) => `<li class="${cls}"><span class="sd" aria-hidden="true">${cls === "ok" ? "✓" : ""}</span><div><span class="sa">${esc(a)}</span>${b ? `<span class="sb">${esc(b)}</span>` : ""}</div></li>`;
+      let li = st.slice(-6).map(x => row("ok", x.step, [x.time, x.file].filter(Boolean).join(" · "))).join("");
+      if (st.length > 6) li = `<li class="more">앞 단계 ${st.length - 6}개 · 결과 폴더 「진행.md」</li>` + li;
+      if (t.busy) li += row("now", t.doing || "다음 단계 하는 중", "지금");
+      else if (last && last.next) li += row("todo", last.next, "다음");
+      h += `<div class="ws-sec"><h3>진행</h3>${li ? `<ol class="ws-steps">${li}</ol>` : `<p class="small muted">아직 단계 기록이 없어요. ▶ 진행을 누르면 Brainy가 한 단계씩 여기 적어요.</p>`}</div>`;
+    }
+    h += `<div class="ws-sec"><h3>보고서</h3>${rep ? WM.cards([rep], lk, 1, L) : `<p class="ws-empty">${esc(c.reportHint || "끝내면 여기 생겨요 — 「보고서 써 줘」")}</p>`}</div>`;
+    const rest = L.filter(m => m !== rep);
+    h += `<div class="ws-sec"><h3>만든 것 · ${rest.length}</h3>${rest.length ? WM.cards(rest, lk, 12, L) + (rest.length > 12 ? `<p class="small muted">+${rest.length - 12}개 더</p>` : "") : `<p class="small muted">아직 없어요. Brainy가 만든 파일이 몇 초 안에 여기 떠요.</p>`}</div>`;
+    if (c.folder) h += `<p class="ws-path">결과 폴더: 볼트 「${esc(c.folder)}」</p>`;
+    if (S._h !== h) { S.innerHTML = h; S._h = h; }
+    const wide = E.querySelector(".wt-tabs").offsetParent === null;   // 탭이 안 보이면 넓은 화면 — 결과가 늘 보임
+    if (wide || E.dataset.tab === "side") SEEN[t.id] = files.length;
+    if (SEEN[t.id] == null) SEEN[t.id] = files.length;   // 처음 연 때 있던 것은 새것이 아니다
+    const nb = files.length - SEEN[t.id], B = E.querySelector("#wt-badge");
+    B.hidden = !(nb > 0); B.textContent = nb > 0 ? nb : "";
+    E.querySelectorAll("[data-wt-tab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.wtTab === E.dataset.tab)));
+  }
   function paint(bottom){
     const t = T, e = E; if (!t || !e || !CFG[t.id]) return;
     const c = cfg(), to = t.to || "", who = c.who ? c.who(to) : "Brainy";
-    e.querySelector("#wt-title").textContent = c.title || "💬 같이 하기";
-    const sw = c.switchTo && c.switchTo.length ? ` <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
-    e.querySelector("#wt-sub").innerHTML = `받는 이 <b>${esc(who)}</b>${sw} · 맥에서 본계정으로 답해요 · 만든 것은 답 아래에 바로 떠요`;
+    const sw = c.switchTo && c.switchTo.length ? ` · 받는 이 <b>${esc(who)}</b> <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
+    const live = t.busy ? `<span class="wt-live"><span class="dot" aria-hidden="true"></span>${esc(who)} 작업 중</span>` : "";
+    const hd = (c.head ? c.head() : `<b class="wt-t">${esc(c.title || "같이 하기")}</b>`) + live, H = e.querySelector("#wt-head");
+    if (H._h !== hd) { H.innerHTML = hd; H._h = hd; }
+    side();
     const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "";
     const html = !t.loaded && db ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
       : t.turns.length || extra ? t.turns.map(turn).join("") + extra
@@ -742,7 +844,8 @@ window.WT = (() => {
     const go = e.querySelector("#wt-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
     const ta = e.querySelector("#wt-in"); ta.placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : `${who}에게 말로 맡겨요`; ta.disabled = t.busy;
     e.querySelector("[data-wt-new]").hidden = t.busy || !t.turns.length;
-    e.querySelector("#wt-foot").textContent = c.foot || "앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요.";
+    const ft = esc(c.foot || "앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요.") + sw, F = e.querySelector("#wt-foot");
+    if (F._h !== ft) { F.innerHTML = ft; F._h = ft; }
     const P = e.querySelector("#wt-past");
     P.hidden = !t.past.length;
     if (t.past.length) {
@@ -894,14 +997,14 @@ window.WT = (() => {
       return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + c.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(c.t) + "</span></button>";
     }).join("");
     var h = '<header class="lhead"><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + trackChip + t.products.map(prodChip).join("") + "</div><h2>" + esc(name(t)) + "</h2></header>";
-    h += '<section class="panel box2 prog" id="ad-prog"></section>';   // 진행·결과 — adProg 가 채운다 (ad-talk.js)
+    h += WT.slot(t.id, adCfg(t));   // 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 아래 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
     if (b.more) h += '<details class="panel more"><summary>더보기 — 교과서 본문 (왜 하나 · 개념 풀이 · 따라 하기 · 자주 하는 실수)</summary>' + mdBlock(b.more) + "</details>";
     if ((b.quiz || []).length) h += '<section class="panel quiz"><h3 class="qh">확인 문제 — 눌러서 답 보기</h3>' +
-      b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") + "</section>";
-    h += WT.slot(t.id, adCfg(t));   // 같이 하기 — 이 과를 Brainy와 진행·질문 (ad-talk.js · 2026-12-05 옆 대화창 대신)
+      b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") +
+      '<p class="qtry"><span class="small muted">답 보기 전에 Brainy와 맞춰 보기</span>' + b.quiz.map(function (q, n) { return '<button type="button" class="chip" data-adquiz="' + esc(t.id) + "|" + n + '">Q' + (n + 1) + "</button>"; }).join("") + "</p></section>";
     h += '<section class="panel box2" data-row="' + esc(t.id) + '"><h3>완료 기준 — 누르면 볼트 노트에 체크돼요</h3>' +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
       (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
@@ -960,7 +1063,17 @@ window.WT = (() => {
       H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
   }
   function adCfg(t) {
-    return { cls: "panel", title: "💬 같이 하기 — 이 과", who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
+    return { cls: "panel", title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
+      head: function () {
+        var c = adCrit(t), st = stateOf(t.id);
+        return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");
+      },
+      prog: function () {
+        var c = adCrit(t); if (!c.N) return '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>';
+        return '<div class="pgs"><div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><span class="pgb" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></span></div></div>';
+      },
+      folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
         return (done ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
@@ -970,29 +1083,16 @@ window.WT = (() => {
           ["확인 문제 하나 더", "(" + t.id + " " + name(t) + ") 확인 문제 하나 더 내 줘 — 답은 내가 말한 뒤에", "", true]]);
       },
       made: function () { return adMedia(t); },
-      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 만든 표·초안은 이 칸 답 아래와 위 「진행·결과」에 바로 떠요. 광고 계정은 바꿀 표를 보고 「승인」이라고 답한 줄만 바꿔요.</p>",
-      foot: "완료 기준 체크·상태는 아래에서 해요. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
+      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 지금 단계는 오른쪽 「진행」, 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 바꿀 표를 보고 「승인」이라고 답한 줄만 바꿔요.</p>",
+      foot: "완료 기준 체크·상태는 아래 칸에서 해요 · 확인 문제는 「Brainy와 답 맞춰 보기」로. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
   }
-  /* 「진행·결과」 — 완료 기준이 얼마나 됐나 · 결과 폴더에 쌓인 것 · 보고서. 내용이 바뀔 때만 다시 그린다 */
-  function adProgHtml(t) {
-    var K = t.crit || [], n = K.filter(function (k) { return critDone(t.id, k); }).length;
-    var L = adMedia(t).slice().reverse(), lk = "adp|" + t.id, rep = adReport(L), st = stateOf(t.id);
-    return "<h3>📈 진행 · 결과</h3>" +
-      (K.length ? '<div class="pg"><span>완료 기준 ' + n + "/" + K.length + '</span><span class="pgb" role="img" aria-label="완료 기준 ' + K.length + "개 중 " + n + '개"><i style="width:' + Math.round(n / K.length * 100) + '%"></i></span></div>' : "") +
-      '<p class="small muted" style="margin-top:6px">상태 ' + esc(st) + (statePending(t.id) ? " · 볼트에 넣는 중" : "") + "</p>" +
-      (rep ? '<div class="chips2" style="margin-top:10px"><button type="button" class="run-btn" data-lb="' + esc(lk) + "|" + L.indexOf(rep) + '">📄 보고서 열기 · ' + esc(WM.at(rep.at)) + "</button></div>" : "") +
-      (L.length ? '<p class="small" style="margin-top:10px"><b>만든 것 · ' + L.length + '</b> <span class="muted">· 최근부터 · 마지막 ' + esc(WM.at(L[0].at)) + " · 누르면 크게</span></p>" + WM.strip(L, lk)
-        : '<p class="small muted" style="margin-top:10px">아직 이 과에서 만든 파일이 없어요. 아래 같이 하기 칸에서 ▶ 진행을 누르면 Brainy가 만든 것이 여기 쌓여요.</p>') +
-      '<p class="small muted" style="margin-top:6px">결과 폴더: 볼트 「' + esc(adPath(t)) + "」</p>";
-  }
-  function adProg() {
-    var box = $("ad-prog"), t = view() === "book" ? curLesson() : null; if (!box || !t) return;
-    var h = adProgHtml(t); if (box._h !== h) { box.innerHTML = h; box._h = h; }
-  }
+  /* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌). 체크·상태가 바뀌면 WT.paint 가 다시 그린다 */
+  function adCrit(t) { var K = t.crit || []; return { n: K.filter(function (k) { return critDone(t.id, k); }).length, N: K.length }; }
+  function adProg() { WT.paint(); }
   /* 실행 화면 과 줄 밑 — 그 과에서 만든 것 몇 개 */
   function adPeek(t) {
-    var L = adMedia(t).slice().reverse(); if (!L.length) return "";
-    return '<p class="small" style="margin-top:6px"><b>만든 것 · ' + L.length + "</b>" + (adReport(L) ? ' <span class="muted">· 보고서 있음</span>' : "") + ' · <a href="#book/' + esc(t.id) + '">과에서 보기</a></p>' + WM.strip(L, "adn|" + t.id, 6);
+    var L = adMedia(t).filter(function (i) { return !WM.isLog(i); }).slice().reverse(); if (!L.length) return "";
+    return '<p class="small" style="margin:10px 0 6px"><b>만든 것 · ' + L.length + "</b>" + (WM.report(L) ? ' <span class="muted">· 보고서 있음</span>' : "") + ' · <a href="#book/' + esc(t.id) + '">과 작업실에서 보기</a></p>' + WM.cards(L, "adn|" + t.id, 3);
   }
   function adPeeks() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-peek]"), function (el) {
@@ -1285,6 +1385,9 @@ window.WT = (() => {
     }
     var lb = e.target.closest("[data-addlog]");
     if (lb) { addLog(lb.getAttribute("data-addlog")); return; }
+    var qz = e.target.closest("[data-adquiz]");   // 확인 문제를 작업실에서 Brainy와 — 답은 먼저 말하지 않게 (2026-12-05 검증 낮음 3)
+    if (qz) { var qp = qz.getAttribute("data-adquiz").split("|"), qt = taskBy(qp[0]), qq = qt && ((qt.book || {}).quiz || [])[+qp[1]];
+      if (qq) adGo(qt.id, "(" + qt.id + " " + name(qt) + ") 확인 문제 Q" + (+qp[1] + 1) + " 「" + String(qq.q).replace(/\*\*/g, "") + "」 — 답을 먼저 알려 주지 말고 나에게 물어본 뒤, 내 답을 듣고 맞는지 짚어 줘."); return; }
     var rb = e.target.closest("[data-run]");
     if (rb) { var rt = taskBy(rb.getAttribute("data-run")); if (rt) adGo(rt.id, sayRun(rt)); }   // 교과서 그 과를 열고 그 과 같이 하기 칸에서 바로 진행
   });
