@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1eadf05b3f"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=1eadf05b3f"></script>
+<script>window.BRAINY_VERSION = "6aa5462474"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=6aa5462474"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1129,12 +1129,14 @@ function talkOpen(bid, key, id){
   }, () => { if (TALK && TALK.id === id) { TALK.loaded = true; talkPaint(); } });
   else { TALK.loaded = true; talkPaint(); }
 }
-function talkSave(){
+let talkSaveQ = Promise.resolve();
+function talkSave(){   // 저장은 줄을 세워 하나씩 — 보내자마자 두 번 저장하면 늦게 도착한 옛 판(요청 번호 없음)이 덮어써 다시 붙지 못했다 (12-05 실제)
   const t = TALK; if (!t || !talkDb) return;
-  const at = new Date().toISOString(); t.saved = at;
-  const first = t.turns.find(x => x.role === "user");
-  talkDb.doc("cw.talk/" + t.id).set({ at, bid: t.bid, key: t.key || "", title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-TALK_MAX), past: t.past.slice(0, 5) })
-    .catch(() => toast("대화를 저장하지 못했어요 — 인터넷을 봐 주세요. 이 화면에는 남아 있어요."));
+  talkSaveQ = talkSaveQ.then(() => {
+    const at = new Date().toISOString(); t.saved = at;
+    const first = t.turns.find(x => x.role === "user");
+    return talkDb.doc("cw.talk/" + t.id).set({ at, bid: t.bid, key: t.key || "", title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-TALK_MAX), past: t.past.slice(0, 5) });
+  }).catch(() => toast("대화를 저장하지 못했어요 — 인터넷을 봐 주세요. 이 화면에는 남아 있어요."));
 }
 function talkFill(text, to, go){
   const el = talkEl(), ta = el.querySelector("#talk-in");
