@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1279290f66"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=1279290f66"></script>
+<script>window.BRAINY_VERSION = "c50051ffd9"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=c50051ffd9"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -440,6 +440,8 @@ body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .pill.job{white-space:nowrap}
 .pill.job.doing{color:var(--s-doing);border-color:var(--s-doing)}
 .pill.job.me{background:var(--s-sim);border-color:var(--s-sim);color:#fff}
+button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
+.cr-me .btn.sm{min-height:32px;padding:4px 10px;font-size:13px;margin-left:6px}
 .pill.job.stop{color:var(--muted);border-style:dashed}
 .pill.job.done{color:var(--s-done);border-color:var(--s-done)}
 .card.mine{border:2px solid var(--s-sim)}
@@ -1569,7 +1571,7 @@ function renderNow(c){
     const resume = T.length > 0, seen = CR_SEEN[crDir(c, x)] || "", nNew = crMedia(c, x).filter(i => !WM.isLog(i) && String(i.at) > seen).length, nMe = crWaitMe(place).length;
     const m = missingOf(c, x);
     h += `<section class="card nowcell"><h2>${resume ? "이어서 할 칸" : "지금 할 칸"}</h2>
-      <div class="meta">${esc(partOf(c, x))}${keys.has(x.key) ? ` · <span class="pill now">지금 태스크</span>` : ""} ${pill(x.st)}${m.has ? ` <span>${m.n ? "빠진 것 " + missWord(m) : "빠진 것 없음"}</span>` : ""}</div>
+      <div class="meta">${esc(partOf(c, x))}${keys.has(x.key) ? ` · <span class="pill now">지금 태스크</span>` : ""} ${pill(x.st)}${m.has && (resume || !m.n) ? ` <span>${m.n ? "빠진 것 " + missWord(m) : "빠진 것 없음"}</span>` : ""}</div>
       <h3>${esc(x.title)}</h3>
       ${resume ? `<p class="small chg">${la ? `<b>Brainy ${esc(hhmm(la.done || la.at))}</b> — ${esc(cut(firstLine(la.content), 90))}` : "Brainy가 답하는 중이에요"}${nNew ? ` · <b>새 파일 ${nNew}</b>` : ""}${nMe ? ` · <b>내 차례 ${nMe}</b>` : ""}</p>`
         : m.has && m.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(m)}</span>${m.req.concat(m.chk).slice(0, 3).map(it => inline(it.t)).join("<br>")}${m.n > 3 ? `<br><span class="muted">… 외 ${m.n - 3}개 — 칸을 열면 전부</span>` : ""}</div>`
@@ -1949,7 +1951,7 @@ function crMineRows(c, jobs){
 function crMineCard(c, jobs){
   const rows = crMineRows(c, jobs), run = jobs.some(j => j.st === "run");
   return `<section class="card mine${rows.length ? "" : " empty"}" aria-labelledby="mine-h"><h2 id="mine-h">✋ 내 차례${rows.length ? " · " + rows.length : ""}</h2>${rows.length ? rows.map(r => r.html).join("")
-    : `<p class="small muted">지금 내가 답하거나 정할 것이 없어요.${run ? " Brainy가 하는 중이에요 — 아래 「지금 하는 것」." : " 다음 칸을 시작해요 — 아래 첫 카드."}</p>`}</section>`;
+    : `<p class="small muted">지금 내가 답하거나 정할 것이 없어요.${run ? " Brainy가 하는 중이에요 — 아래 「지금 하는 것」." : " 다음 칸을 시작해요 — 아래 「지금 할 칸」."}</p>`}</section>`;
 }
 
 /* ── 「지금 하는 것」 — 하는 중인 일마다 사람 말로 ── */
@@ -2051,9 +2053,9 @@ function crCount(c, x){
 }
 function crCellCfg(c, x){
   const listen = isListen(x), place = placeCell(c, x);
-  return { cls: "card", title: x.title, who: crWho, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
+  return { cls: "card", title: x.title, who: crWho, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
     head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length, st = WM.steps(crMedia(c, x)).length;
-      return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<span class="pill job me">✋ 내 차례 ${me}</span>` : ""}`; },
+      return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => crTodo(c, x),
     deco: (tx, last) => crDeco(c, x, tx, last),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
@@ -2074,7 +2076,7 @@ function crStart(c, x){
 }
 /* 오른쪽 「할 일」 — 교안 요구를 할 일 목록으로(✓ 끝 · 굵게 = 다음 · ○) + 확인 질문 + 끝 표시. 누름은 course-check.js 의 data-tog · data-togcell 그대로 (광고 실습 adTodo 와 같은 모양) */
 function crTodo(c, x){
-  const me = crWaitMe(placeCell(c, x)), meHtml = me.length && !WT.busy() ? `<p class="cr-me">✋ 내 차례 ${me.length} — 대화 맨 아래에서 답해요</p>` : "";
+  const me = crWaitMe(placeCell(c, x)), meHtml = me.length && !WT.busy() ? `<p class="cr-me">✋ 내 차례 ${me.length} — 대화 맨 아래에서 답해요 <button type="button" class="btn sm" data-wt-tab="chat" data-wt-end>답하러 →</button></p>` : "";
   if (isListen(x)) return meHtml + `<div class="cr-todo"><h3>듣기 칸</h3><p class="small muted">🎧 3줄 요약을 듣고 「들었어요」를 눌러요.</p><div class="btns">${cellBtn(c, x)}</div></div>`;
   const lock = x.st === "done" && !x.mine, n = crCount(c, x);
   const R = (x.req || []).filter(it => it.id && it.t), Q = (x.chk || []).filter(it => it.id && it.t);

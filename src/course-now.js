@@ -10,7 +10,7 @@ function renderNow(c){
     const resume = T.length > 0, seen = CR_SEEN[crDir(c, x)] || "", nNew = crMedia(c, x).filter(i => !WM.isLog(i) && String(i.at) > seen).length, nMe = crWaitMe(place).length;
     const m = missingOf(c, x);
     h += `<section class="card nowcell"><h2>${resume ? "이어서 할 칸" : "지금 할 칸"}</h2>
-      <div class="meta">${esc(partOf(c, x))}${keys.has(x.key) ? ` · <span class="pill now">지금 태스크</span>` : ""} ${pill(x.st)}${m.has ? ` <span>${m.n ? "빠진 것 " + missWord(m) : "빠진 것 없음"}</span>` : ""}</div>
+      <div class="meta">${esc(partOf(c, x))}${keys.has(x.key) ? ` · <span class="pill now">지금 태스크</span>` : ""} ${pill(x.st)}${m.has && (resume || !m.n) ? ` <span>${m.n ? "빠진 것 " + missWord(m) : "빠진 것 없음"}</span>` : ""}</div>
       <h3>${esc(x.title)}</h3>
       ${resume ? `<p class="small chg">${la ? `<b>Brainy ${esc(hhmm(la.done || la.at))}</b> — ${esc(cut(firstLine(la.content), 90))}` : "Brainy가 답하는 중이에요"}${nNew ? ` · <b>새 파일 ${nNew}</b>` : ""}${nMe ? ` · <b>내 차례 ${nMe}</b>` : ""}</p>`
         : m.has && m.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(m)}</span>${m.req.concat(m.chk).slice(0, 3).map(it => inline(it.t)).join("<br>")}${m.n > 3 ? `<br><span class="muted">… 외 ${m.n - 3}개 — 칸을 열면 전부</span>` : ""}</div>`

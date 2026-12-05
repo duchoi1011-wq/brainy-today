@@ -111,7 +111,7 @@ function crMineRows(c, jobs){
 function crMineCard(c, jobs){
   const rows = crMineRows(c, jobs), run = jobs.some(j => j.st === "run");
   return `<section class="card mine${rows.length ? "" : " empty"}" aria-labelledby="mine-h"><h2 id="mine-h">✋ 내 차례${rows.length ? " · " + rows.length : ""}</h2>${rows.length ? rows.map(r => r.html).join("")
-    : `<p class="small muted">지금 내가 답하거나 정할 것이 없어요.${run ? " Brainy가 하는 중이에요 — 아래 「지금 하는 것」." : " 다음 칸을 시작해요 — 아래 첫 카드."}</p>`}</section>`;
+    : `<p class="small muted">지금 내가 답하거나 정할 것이 없어요.${run ? " Brainy가 하는 중이에요 — 아래 「지금 하는 것」." : " 다음 칸을 시작해요 — 아래 「지금 할 칸」."}</p>`}</section>`;
 }
 
 /* ── 「지금 하는 것」 — 하는 중인 일마다 사람 말로 ── */

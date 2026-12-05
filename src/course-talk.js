@@ -46,9 +46,9 @@ function crCount(c, x){
 }
 function crCellCfg(c, x){
   const listen = isListen(x), place = placeCell(c, x);
-  return { cls: "card", title: x.title, who: crWho, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
+  return { cls: "card", title: x.title, who: crWho, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
     head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length, st = WM.steps(crMedia(c, x)).length;
-      return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<span class="pill job me">✋ 내 차례 ${me}</span>` : ""}`; },
+      return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => crTodo(c, x),
     deco: (tx, last) => crDeco(c, x, tx, last),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
@@ -69,7 +69,7 @@ function crStart(c, x){
 }
 /* 오른쪽 「할 일」 — 교안 요구를 할 일 목록으로(✓ 끝 · 굵게 = 다음 · ○) + 확인 질문 + 끝 표시. 누름은 course-check.js 의 data-tog · data-togcell 그대로 (광고 실습 adTodo 와 같은 모양) */
 function crTodo(c, x){
-  const me = crWaitMe(placeCell(c, x)), meHtml = me.length && !WT.busy() ? `<p class="cr-me">✋ 내 차례 ${me.length} — 대화 맨 아래에서 답해요</p>` : "";
+  const me = crWaitMe(placeCell(c, x)), meHtml = me.length && !WT.busy() ? `<p class="cr-me">✋ 내 차례 ${me.length} — 대화 맨 아래에서 답해요 <button type="button" class="btn sm" data-wt-tab="chat" data-wt-end>답하러 →</button></p>` : "";
   if (isListen(x)) return meHtml + `<div class="cr-todo"><h3>듣기 칸</h3><p class="small muted">🎧 3줄 요약을 듣고 「들었어요」를 눌러요.</p><div class="btns">${cellBtn(c, x)}</div></div>`;
   const lock = x.st === "done" && !x.mine, n = crCount(c, x);
   const R = (x.req || []).filter(it => it.id && it.t), Q = (x.chk || []).filter(it => it.id && it.t);
