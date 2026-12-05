@@ -110,8 +110,8 @@ function checksOf(list){
         const days = daysSince(c.from || c.start), wk = c.all.imp / (days / 7), stall = days >= 10 && wk > 0 && c.s7.imp < wk * (C.stallPct || 10) / 100;
         add(stall ? "bad" : "ok", b, "naver", "노출 흐름", `7일 노출 ${won(c.s7.imp)}`, `켠 뒤 주당 평균 ${won(wk)}`, stall ? `평균의 ${pctTxt(c.s7.imp, wk)}% — 「${c.name}」이 사실상 멈췄어요. ${dry ? "원인은 비즈머니 잔액 부족이에요 — 충전부터 하세요." : "꺼진 키워드·입찰가·순위를 봐야 해요."}` : "",
           stall ? `「${c.name}」 노출이 최근 7일 ${won(c.s7.imp)}회로 거의 멈췄어. 꺼진 키워드·광고그룹, 입찰가와 순위, 검수 상태를 네이버 API로 확인해서 왜 멈췄는지 말해 주고 다시 돌게 할 조정안을 줘.` : "", { camp: c.id, stop: stall });
-        if (c.budget) { const day = c.s7.cost / 7, low = day < c.budget * (C.spendLowPct || 15) / 100;
-          add(low ? "warn" : "ok", b, "naver", "일예산 소진", `하루 ${won(day)}원 (${pctTxt(day, c.budget)}%)`, `일예산 ${won(c.budget)}원 · 오늘 ${won(c.today ? c.today.cost : 0)}원`, low ? (dry ? "비즈머니가 바닥나 예산을 못 쓰고 있어요 — 충전하면 풀려요." : "예산이 남는다 = 노출 기회를 못 사고 있다는 뜻이에요. 입찰가가 낮거나 켜진 키워드가 적어요.") : "", "", { camp: c.id }); }
+        if (c.budget) { const day = c.s7.cost / 7, low = day < c.budget * (C.spendLowPct || 15) / 100;   // 비즈머니 바닥(dry)으로 못 쓴 것이면 막힘 띠와 같은 원인 — 점검표에 다시 내지 않는다
+          if (!(low && dry)) add(low ? "warn" : "ok", b, "naver", "일예산 소진", `하루 ${won(day)}원 (${pctTxt(day, c.budget)}%)`, `일예산 ${won(c.budget)}원 · 오늘 ${won(c.today ? c.today.cost : 0)}원`, low ? (dry ? "비즈머니가 바닥나 예산을 못 쓰고 있어요 — 충전하면 풀려요." : "예산이 남는다 = 노출 기회를 못 사고 있다는 뜻이에요. 입찰가가 낮거나 켜진 키워드가 적어요.") : "", "", { camp: c.id }); }
         if (!c.tracking) add("warn", b, "naver", "전환추적", "꺼짐", "켜져 있어야 매체 전환이 보임", `「${c.name}」은 매체 전환이 늘 0이에요. 판정은 누적 클릭과 스토어 실제 주문으로만 해요.`,
           `「${c.name}」 전환추적이 꺼져 있어. 켜는 게 맞는지, 켠다면 어디서 어떻게 하는지 단계로 알려 줘 (설정 변경은 내가 직접).`, { camp: c.id });
       });
