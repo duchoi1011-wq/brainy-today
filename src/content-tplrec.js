@@ -16,7 +16,8 @@ function tplRecHtml(x){
   if(!r || !r.picks || !r.picks.length) return "";
   var cards = r.picks.map(function(p){ var o = tplOpt(p.id); if(!o) return "";
     return "<button class=\"tr-card\" data-act=\"tplopen\" data-id=\"" + esc(o.id) + "\" title=\"" + esc(w.detail || "") + "\">" + tplThumb(o) +
-      "<span class=\"tr-tag\">" + esc(o.has || "") + "</span><b>" + esc(o.name) + "</b><small>" + esc((p.why || []).join(" · ")) + "</small><span class=\"tr-more\">" + esc(w.detail || "") + " →</span></button>" }).join("");
+      "<span class=\"tr-tag\">" + esc(o.has || "") + "</span><b>" + esc(o.name) + "</b>" +
+      (!(o.frames || []).length && o.script && o.script.flow ? "<small class=\"tr-flow\">" + esc(o.script.flow + (o.script.tone ? " · " + o.script.tone : "")) + "</small>" : "") + "<small>" + esc((p.why || []).join(" · ")) + "</small><span class=\"tr-more\">" + esc(w.detail || "") + " →</span></button>" }).join("");
   var combos = (r.combos || []).map(function(c){ var a = tplOpt(c.script), b = tplOpt(c.story); if(!a || !b) return "";
     function half(o, label){ return "<button class=\"tr-half\" data-act=\"tplopen\" data-id=\"" + esc(o.id) + "\">" + tplThumb(o, " sm") + "<span><small>" + esc(label) + "</small><b>" + esc(o.name) + "</b></span></button>" }
     return "<div class=\"tr-combo\"><div class=\"tr-pair\">" + half(a, w.comboScript || "") + "<span class=\"tr-plus\">+</span>" + half(b, w.comboStory || "") + "</div><small class=\"muted\">" + esc(c.why || "") + "</small></div>" }).join("");
