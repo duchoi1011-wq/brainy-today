@@ -31,18 +31,34 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
 html{overflow-y:scroll}
 .wrap{max-width:640px;margin:0 auto}
-header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line)}
-.brand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 12px}   /* 칸 고정 — flex 줄바꿈이면 폰에서 맥 알약이 한 줄 내려가고 제목이 한 글자 폭으로 눌렸다 (광고 실습 머리말과 같이, 2026-12-05) */
-.brand>h1{grid-column:1;white-space:nowrap}.brand>#sub{grid-column:2}.brand>#bsync-slot{grid-column:3;justify-self:end}.brand>.links{grid-column:1/-1}
+header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line)}   /* 높이 56 = 위아래 8 + 줄 40 */
+.hd{display:flex;align-items:center;gap:8px;height:40px;min-width:0}
+.hd h1{white-space:nowrap}
+.hd-ic,.hd-fix{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:20px;text-decoration:none;cursor:pointer}
+.hd-ic:hover,.hd-fix:hover{background:var(--surface-2);color:var(--ink)}
+.hd-fix{gap:4px;padding:0 10px;border-color:var(--line);background:var(--surface);color:var(--accent);font-size:14px;font-weight:600}
+.hd-fix span{font-size:16px}
+.hd-sp{flex:1 1 0;min-width:0}
+.cpick{position:relative;min-width:0;flex:0 1 auto}
+#cpick{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;min-width:0}
+#cpick .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#cpick .n{flex:none;font-family:var(--f-mono);font-weight:500;font-size:12px;color:var(--muted)}
+#cpick .v{flex:none;font-size:12px;color:var(--muted)}
+.cmenu{position:absolute;z-index:8;top:calc(100% + 6px);left:0;width:min(320px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 28px rgba(0,0,0,.14)}
+.cmenu #courses{display:flex;flex-direction:column;gap:2px}
+.cmenu #courses button,.cmenu .cm-out{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.cmenu #courses button:hover,.cmenu .cm-out:hover{background:var(--surface-2)}
+.cmenu #courses button.on{background:var(--now-bg);color:var(--accent);font-weight:700}
+.cmenu #courses button span{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.cmenu .cm-full{margin:6px 12px 2px;font-size:12px}
+.cmenu .cm-out{border-top:1px solid var(--line);border-radius:0 0 8px 8px;color:var(--muted);margin-top:4px}
 h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
-.brand small{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
-.brand #sub{font-family:var(--f-body);flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 맥 동기화 알약(받침 #bsync)을 떠 있는 자리 대신 머리말 안으로 — 떠 있는 것은 ✦ Brainy 하나 (광고 실습 UI·UX 2차와 같이, 2026-12-05) */
-#bsync-slot{display:inline-flex;flex:none;align-self:center}
+/* 맥 동기화 알약(받침 #bsync)을 떠 있는 자리 대신 머리말 안으로 (광고 실습 UI·UX 2차와 같이, 2026-12-05) */
+#bsync-slot{display:inline-flex;flex:none;align-self:center;min-width:0}
 #bsync-slot #bsync{position:static;max-width:200px}
-.brand .out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
-/* 머리말 작은 링크 — 보이는 크기는 그대로, 누르는 자리만 44px (위아래로 넓힘) */
-.brand .links a,.brand .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;padding-inline:2px}
+/* 떠 있는 ✦ Brainy 는 이 앱에서 숨기고 머리말 「✦ 고치기」가 같은 창을 연다 (공용 brainy-chat.js 는 그대로 — 다른 앱은 떠 있는 단추) */
+#bc-fab{display:none!important}
+@media (max-width:560px){.hd h1{display:none}.hd-fix b{display:none}.hd-fix{padding:0;min-width:40px}#bsync-slot #bsync{max-width:96px}}
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
 h2{font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
@@ -60,21 +76,14 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);borde
 .btns .btn{flex:1 1 160px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip b{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:4px;opacity:.8}
-/* 강의 고르기 — 단어장의 단어장 고르기와 같은 띠 */
-.seg{margin-top:10px}
-.seg::-webkit-scrollbar{display:none}
-.seg button+button{border-left:1px solid var(--line)}
-/* 강의가 화면 밖에도 있으면 오른쪽 끝을 흐리게 + ›  (옆으로 밀어 보라는 표시) */
-.segwrap{position:relative}
-.segwrap.more::after{content:"›";position:absolute;right:1px;top:11px;bottom:1px;width:36px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:20px;font-weight:700;color:var(--accent);background:linear-gradient(90deg,transparent,var(--surface) 60%);border-radius:0 10px 10px 0;pointer-events:none}
-.seg button span{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:5px;opacity:.8}
-/* 머리말 숫자 — 누르면 지도에서 그 칸만 */
-.sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+/* 숫자 타일 — 지도 탭 맨 위 (머리말에서 옮김, UI·UX 설계 2차). 누르면 그 칸만 */
+.sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .sum button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:0;padding:6px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--line);min-width:0}
 .sum button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sum b{font-size:16px;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 .sum b small{font-size:12px;font-weight:500;color:var(--muted)}
 .sum span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum button.on{border-color:var(--accent);background:var(--now-bg)}
 .sum .k-done b{color:var(--s-done)}.sum .k-sim b{color:var(--s-sim)}.sum .k-doing b{color:var(--s-doing)}
 /* 칸 상태 — 색 띠 · 알약 */
 .pill.done{color:var(--s-done);border-color:var(--s-done)}.pill.similar{color:var(--s-sim);border-color:var(--s-sim)}.pill.doing{color:var(--s-doing);border-color:var(--s-doing)}
@@ -212,15 +221,13 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 #tabbar a span{font-size:20px;line-height:1.1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
-@media (max-width:480px){.brand #sub{display:none}}
 @media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:16px}.card{padding:16px}h3{font-size:20px}}
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
 /*@include work.css*/
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
 /* 작업 모드 (칸 화면) — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨긴다 (UI·UX 기준 §3 작업 모드 · 설계 §8-2 ①) */
-body.work #tabbar,body.work #segwrap,body.work #sum{display:none}
+body.work #tabbar,body.work #segwrap{display:none}
 body.work{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-body.work header{padding-block:10px 6px}
 body.work main{padding-top:4px;gap:8px}
 body.work .cellbar .back{min-height:40px}
 body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
@@ -279,6 +286,22 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 .nowcell .chg b{color:var(--ink)}
 .nowcell .btns a.btn{text-decoration:none}
 .nowtalk>summary{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 18px}
+.nowtalk>summary{display:flex;align-items:center;gap:8px;min-height:52px;color:var(--muted);font-size:14px}
+.nowtalk>summary .ask1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowtalk>summary .ask1-go{flex:none;width:32px;height:32px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
+.nowtalk[open]>summary .ask1-go{display:none}
+/* Part 길 */
+.ppath{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.ppath .pp-k{font-size:12px;font-weight:600;color:var(--muted)}.ppath .pp-n{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-left:6px}
+.ppath ol{list-style:none;margin:6px 0 0;padding:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.ppath ol::-webkit-scrollbar{display:none}
+.ppath li.more{align-self:center;color:var(--muted);font-size:12px;padding:0 2px}
+.ppath .pp{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-family:var(--f-mono);font-size:12px;white-space:nowrap;cursor:pointer}
+.ppath .pp i{font-style:normal;font-family:var(--f-body)}
+.ppath .pp.done{color:var(--s-done);border-color:color-mix(in srgb,var(--s-done) 40%,var(--line))}
+.ppath .pp.similar{color:var(--s-sim)}.ppath .pp.doing{color:var(--s-doing)}
+.ppath .pp.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+@media (max-width:760px){.ppath .pp{min-height:44px}}
 .nowtalk[open]>summary{margin-bottom:8px}
 @media (max-width:480px){.mi{flex-wrap:wrap}.mi .btn.mini{margin-left:auto}.jr .jgo{display:none}}
 /* 작업실 오른쪽 「할 일」 (crTodo — 광고 실습 adTodo 와 같은 모양) · 내 차례 · 승인 카드 (crDeco) */
@@ -307,9 +330,16 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1>강의 실습</h1><small id="sub">볼트 강의 지도와 같이</small><span id="bsync-slot"></span><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
-    <div class="segwrap" id="segwrap"><div class="seg" id="courses" role="tablist" aria-label="강의 고르기"></div></div>
-    <div class="sum" id="sum"></div>
+    <!-- 머리말 56px 한 줄 (UI·UX 설계 2차 · 기준 §2 고정 머리말 56px): 홈 · 앱 이름 · 강의 고르기 ▾ · 맥 동기화 · ✦ 고치기. 숫자 타일은 지도 탭 맨 위로, 떠 있는 ✦ Brainy 단추는 이 「✦ 고치기」로 (카드 오른쪽 단추를 가리던 것 — 2026-12-05 검증 낮음) -->
+    <div class="hd">
+      <a class="hd-ic" href="../home/" aria-label="Brainy 홈으로" title="Brainy 홈">⌂</a>
+      <h1>강의 실습</h1>
+      <div class="cpick" id="segwrap"><button type="button" id="cpick" aria-haspopup="true" aria-expanded="false" aria-controls="courses"></button>
+        <div class="cmenu" id="cmenu" hidden><div id="courses" role="group" aria-label="강의 고르기"></div><p class="cm-full small muted" id="sub"></p><button type="button" class="cm-out" data-brainy="out">로그아웃</button></div></div>
+      <span class="hd-sp"></span>
+      <span id="bsync-slot"></span>
+      <button type="button" class="hd-fix" data-fix aria-label="Brainy 창 열기 — 이 앱이 이상하면 고쳐 달라기" title="앱이 이상하면 Brainy에게 (고치기 전용)"><span aria-hidden="true">✦</span><b>고치기</b></button>
+    </div>
   </header>
   <main id="view"></main>
 </div>
@@ -388,9 +418,6 @@ const doBtn = (x, cls = "primary") => isListen(x)
   ? `<button type="button" class="btn ${cls}" data-listen="${esc(x.key)}">🎧 Brainy에게 3줄 요약 듣기</button>`
   : `<button type="button" class="btn ${cls}" data-do="${esc(x.key)}">▶ Brainy 진행</button>`;
 
-function segMore(){ const seg = document.getElementById("courses"); document.getElementById("segwrap").classList.toggle("more", seg.scrollLeft + seg.clientWidth < seg.scrollWidth - 4); }
-window.addEventListener("resize", segMore);
-document.getElementById("courses").addEventListener("scroll", segMore, { passive: true });
 /* 교안 정보(지도 카드 source) — 맨 주소면 「교안 열기」 링크로 */
 const fullHtml = s => /^https?:\/\/\S+$/.test(s || "") ? `<a class="ext" href="${esc(s)}" target="_blank" rel="noopener">교안 열기 ↗</a>` : inline(s || "");
 /* 「~로 / ~으로」: 받침이 있으면(ㄹ 받침 빼고) 「으로」 */
@@ -401,24 +428,25 @@ function toast(msg){
   el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 5000);
 }
 
-/* ── 머리말: 강의 고르기 + 숫자 ── */
+/* ── 머리말: 강의 고르기 ▾ (숫자 타일은 지도 탭 sumHtml) ── */
 function renderHead(){
-  const c = course();
-  document.getElementById("courses").innerHTML = DATA.courses.map(x => { const n = counts(x); return `<button type="button" role="tab" aria-selected="${x === c}" class="${x === c ? "on" : ""}" data-course="${x.id}">${esc(x.name)}<span>${n.done}/${n.goal}</span></button>`; }).join("");
-  const sum = document.getElementById("sum");
-  if (!c) { sum.innerHTML = ""; return; }
+  const c = course(), n = c ? counts(c) : null;
+  document.getElementById("courses").innerHTML = DATA.courses.map(x => { const k = counts(x); return `<button type="button" class="${x === c ? "on" : ""}" data-course="${x.id}"${x === c ? ' aria-current="true"' : ""}>${esc(x.name)}<span>${k.done}/${k.goal}</span></button>`; }).join("");
+  document.getElementById("cpick").innerHTML = c ? `<span class="nm">${esc(c.name)}</span><span class="n">${n.done}/${n.goal}</span><span class="v" aria-hidden="true">▾</span>` : `<span class="nm">강의 고르기</span><span class="v" aria-hidden="true">▾</span>`;
+  document.getElementById("cpick").setAttribute("aria-label", c ? `강의 고르기 — 지금 ${c.name}, 실습 끝 ${n.done}/${n.goal}` : "강의 고르기");
+  document.getElementById("sub").textContent = c ? (c.full && !/^https?:/.test(c.full) ? c.full.split(" · ")[0] : c.name + " 강의") : "";
+}
+function cmenu(open){ const m = document.getElementById("cmenu"), b = document.getElementById("cpick"); m.hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) { const on = m.querySelector(".on") || m.querySelector("button"); if (on) on.focus(); } }
+/* 숫자 타일 5 — 지도 탭 맨 위. 누르면 그 칸만 (data-sum) */
+function sumHtml(c){
   const n = counts(c);
-  sum.innerHTML = [
+  return `<div class="sum" role="group" aria-label="이 강의 숫자 — 누르면 그 칸만">${[
     ["k-done", "done", `${n.done}<small>/${n.goal}</small>`, "실습 끝"],
     ["k-sim", "similar", n.similar, "🔁 덜 끝남"],
     ["k-doing", "doing", n.doing, "⏳ 하는 중"],
     ["", "todo", n.todo, "남음 (아직)"],
     ["", "listen", `${n.lDone}<small>/${n.lAll}</small>`, "듣기 끝"]
-  ].map(([k, f, v, t]) => `<button type="button" class="${k}" data-sum="${f}" aria-label="${t} ${String(v).replace(/<[^>]+>/g, "")} — 지도에서 보기"><b>${v}</b><span>${t}</span></button>`).join("");
-  document.getElementById("sub").textContent = c.full && !/^https?:/.test(c.full) ? c.full.split(" · ")[0] : c.name + " 강의";
-  const seg = document.getElementById("courses"), on = seg.querySelector(".on");
-  if (on && (on.offsetLeft < seg.scrollLeft || on.offsetLeft + on.offsetWidth > seg.scrollLeft + seg.clientWidth)) seg.scrollLeft = on.offsetLeft - 8;
-  segMore();
+  ].map(([k, f, v, t]) => `<button type="button" class="${k}${S.filt === f ? " on" : ""}" data-sum="${f}" aria-pressed="${S.filt === f}" aria-label="${t} ${String(v).replace(/<[^>]+>/g, "")} — 그 칸만 보기"><b>${v}</b><span>${t}</span></button>`).join("")}</div>`;
 }
 
 /* ── 화면 고르기 ── */
@@ -471,10 +499,13 @@ function setCourse(id){ S.cid = id; lsPut("cr.cid", id); S.filt = "all"; if (vie
 /* ── 누르기 ── */
 document.addEventListener("click", e => {
   const c = course();
+  if (e.target.closest("#cpick")) { cmenu(document.getElementById("cmenu").hidden); return; }
+  if (!e.target.closest("#cmenu")) { const m = document.getElementById("cmenu"); if (m && !m.hidden) cmenu(false); }
+  if (e.target.closest("[data-fix]")) { if (window.BRAINY_CHAT) BRAINY_CHAT.open(); return; }
   const t = e.target.closest("[data-course],[data-cell],[data-do],[data-listen],[data-sum],[data-filt],[data-back],[data-newtask],[data-unit]");
   if (!t) return;
   const d = t.dataset;
-  if (d.course) return setCourse(d.course);
+  if (d.course) { cmenu(false); return setCourse(d.course); }
   if (d.do !== undefined) { const x = cellBy(c, d.do); if (x) goCell(c, x, sayDo(c, x)); return; }   // 그 칸 화면을 열고 그 칸의 같이 하기 칸에서 바로 진행
   if (d.listen !== undefined) { const x = cellBy(c, d.listen); if (x) goCell(c, x, sayListen(c, x)); return; }
   if (d.newtask !== undefined) { S.nowOpen = true; if (view() === "now") render(); brainyGo(sayTask(c), placeNow(c), view() === "now" ? null : () => { location.hash = "now"; }); return; }
@@ -484,6 +515,7 @@ document.addEventListener("click", e => {
   if (d.filt) { S.filt = d.filt; render(); return; }
   if (d.unit) { const el = document.getElementById("unit-" + d.unit); if (el) { el.open = true; jumpTo(el); } return; }
 });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const m = document.getElementById("cmenu"); if (m && !m.hidden) { cmenu(false); document.getElementById("cpick").focus(); } } });
 window.addEventListener("hashchange", () => {
   if (view() === "cell" && S.lastV) { S.from = S.lastV; S.fromHash = S.lastHash; }   // 지금 탭 링크(<a href="#cell/…">)로 와도 돌아가기는 보던 화면으로
   const keep = !!S.backTo; if (!keep) window.scrollTo(0, 0); render(); });

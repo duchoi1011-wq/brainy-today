@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "d5dd064fa2"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=d5dd064fa2"></script>
+<script>window.BRAINY_VERSION = "28637e716b"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=28637e716b"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,18 +105,34 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
 html{overflow-y:scroll}
 .wrap{max-width:640px;margin:0 auto}
-header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line)}
-.brand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 12px}   /* 칸 고정 — flex 줄바꿈이면 폰에서 맥 알약이 한 줄 내려가고 제목이 한 글자 폭으로 눌렸다 (광고 실습 머리말과 같이, 2026-12-05) */
-.brand>h1{grid-column:1;white-space:nowrap}.brand>#sub{grid-column:2}.brand>#bsync-slot{grid-column:3;justify-self:end}.brand>.links{grid-column:1/-1}
+header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line)}   /* 높이 56 = 위아래 8 + 줄 40 */
+.hd{display:flex;align-items:center;gap:8px;height:40px;min-width:0}
+.hd h1{white-space:nowrap}
+.hd-ic,.hd-fix{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:20px;text-decoration:none;cursor:pointer}
+.hd-ic:hover,.hd-fix:hover{background:var(--surface-2);color:var(--ink)}
+.hd-fix{gap:4px;padding:0 10px;border-color:var(--line);background:var(--surface);color:var(--accent);font-size:14px;font-weight:600}
+.hd-fix span{font-size:16px}
+.hd-sp{flex:1 1 0;min-width:0}
+.cpick{position:relative;min-width:0;flex:0 1 auto}
+#cpick{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;min-width:0}
+#cpick .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#cpick .n{flex:none;font-family:var(--f-mono);font-weight:500;font-size:12px;color:var(--muted)}
+#cpick .v{flex:none;font-size:12px;color:var(--muted)}
+.cmenu{position:absolute;z-index:8;top:calc(100% + 6px);left:0;width:min(320px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 28px rgba(0,0,0,.14)}
+.cmenu #courses{display:flex;flex-direction:column;gap:2px}
+.cmenu #courses button,.cmenu .cm-out{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.cmenu #courses button:hover,.cmenu .cm-out:hover{background:var(--surface-2)}
+.cmenu #courses button.on{background:var(--now-bg);color:var(--accent);font-weight:700}
+.cmenu #courses button span{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.cmenu .cm-full{margin:6px 12px 2px;font-size:12px}
+.cmenu .cm-out{border-top:1px solid var(--line);border-radius:0 0 8px 8px;color:var(--muted);margin-top:4px}
 h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
-.brand small{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
-.brand #sub{font-family:var(--f-body);flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 맥 동기화 알약(받침 #bsync)을 떠 있는 자리 대신 머리말 안으로 — 떠 있는 것은 ✦ Brainy 하나 (광고 실습 UI·UX 2차와 같이, 2026-12-05) */
-#bsync-slot{display:inline-flex;flex:none;align-self:center}
+/* 맥 동기화 알약(받침 #bsync)을 떠 있는 자리 대신 머리말 안으로 (광고 실습 UI·UX 2차와 같이, 2026-12-05) */
+#bsync-slot{display:inline-flex;flex:none;align-self:center;min-width:0}
 #bsync-slot #bsync{position:static;max-width:200px}
-.brand .out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
-/* 머리말 작은 링크 — 보이는 크기는 그대로, 누르는 자리만 44px (위아래로 넓힘) */
-.brand .links a,.brand .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;padding-inline:2px}
+/* 떠 있는 ✦ Brainy 는 이 앱에서 숨기고 머리말 「✦ 고치기」가 같은 창을 연다 (공용 brainy-chat.js 는 그대로 — 다른 앱은 떠 있는 단추) */
+#bc-fab{display:none!important}
+@media (max-width:560px){.hd h1{display:none}.hd-fix b{display:none}.hd-fix{padding:0;min-width:40px}#bsync-slot #bsync{max-width:96px}}
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
 h2{font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
@@ -134,21 +150,14 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);borde
 .btns .btn{flex:1 1 160px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip b{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:4px;opacity:.8}
-/* 강의 고르기 — 단어장의 단어장 고르기와 같은 띠 */
-.seg{margin-top:10px}
-.seg::-webkit-scrollbar{display:none}
-.seg button+button{border-left:1px solid var(--line)}
-/* 강의가 화면 밖에도 있으면 오른쪽 끝을 흐리게 + ›  (옆으로 밀어 보라는 표시) */
-.segwrap{position:relative}
-.segwrap.more::after{content:"›";position:absolute;right:1px;top:11px;bottom:1px;width:36px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:20px;font-weight:700;color:var(--accent);background:linear-gradient(90deg,transparent,var(--surface) 60%);border-radius:0 10px 10px 0;pointer-events:none}
-.seg button span{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:5px;opacity:.8}
-/* 머리말 숫자 — 누르면 지도에서 그 칸만 */
-.sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+/* 숫자 타일 — 지도 탭 맨 위 (머리말에서 옮김, UI·UX 설계 2차). 누르면 그 칸만 */
+.sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .sum button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:0;padding:6px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--line);min-width:0}
 .sum button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sum b{font-size:16px;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 .sum b small{font-size:12px;font-weight:500;color:var(--muted)}
 .sum span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum button.on{border-color:var(--accent);background:var(--now-bg)}
 .sum .k-done b{color:var(--s-done)}.sum .k-sim b{color:var(--s-sim)}.sum .k-doing b{color:var(--s-doing)}
 /* 칸 상태 — 색 띠 · 알약 */
 .pill.done{color:var(--s-done);border-color:var(--s-done)}.pill.similar{color:var(--s-sim);border-color:var(--s-sim)}.pill.doing{color:var(--s-doing);border-color:var(--s-doing)}
@@ -286,22 +295,22 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 #tabbar a span{font-size:20px;line-height:1.1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
-@media (max-width:480px){.brand #sub{display:none}}
 @media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:16px}.card{padding:16px}h3{font-size:20px}}
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
+/* 글 크기는 12 · 14 · 16 · 20 네 단계만 (개발팀 UI·UX 기준 §2 · U2 — 2026-12-05 강의 실습 설계 2차에서 맞춤) */
 /* 일하는 앱 공통 — 만든 자료 미리보기(.strip · #lb) + 같이 하기 대화 칸(#wt). work-media.js · work-talk.js 와 짝.
    콘텐츠 관제 · 강의 실습 · 광고 실습이 원본 <style> 안에 끼운다. 색은 앱마다 build.py 가 주는 --g-* 만 쓴다 (2026-12-05). */
 .strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .strip .th{flex:none;width:112px;border:0;padding:0;background:none;text-align:left;cursor:pointer;scroll-snap-align:start;color:inherit;font:inherit}
 .strip .pic{position:relative;width:112px;height:112px;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--g-fg) 4%,var(--g-card));border:1px solid var(--g-line)}
 .strip .pic img{display:block;width:100%;height:100%;object-fit:cover}
-.strip .pic .tx{padding:8px;font-size:11.5px;line-height:1.4;overflow:hidden;height:100%;color:var(--g-fg)}
-.strip .pic .bd{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;border-radius:6px;padding:1px 6px}
-.strip .th small{display:block;font-size:11.5px;color:var(--g-mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .pic .tx{padding:8px;font-size:12px;line-height:1.4;overflow:hidden;height:100%;color:var(--g-fg)}
+.strip .pic .bd{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;border-radius:6px;padding:1px 6px}
+.strip .th small{display:block;font-size:12px;color:var(--g-mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 #lb[hidden]{display:none}
 #lb .in img{display:block;max-width:min(100%,720px);max-height:70vh;border-radius:8px;background:#fff;margin:0 auto}
-#lb .in .md{background:var(--g-card);color:var(--g-fg);width:min(640px,calc(100vw - 32px));max-height:72vh;overflow:auto;border-radius:10px;padding:16px;font-size:15px;line-height:1.65;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+#lb .in .md{background:var(--g-card);color:var(--g-fg);width:min(640px,calc(100vw - 32px));max-height:72vh;overflow:auto;border-radius:10px;padding:16px;font-size:16px;line-height:1.65;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 #lb .cap{color:#fff;margin-top:10px;font-size:14px;text-align:center;max-width:560px}
 #lb .nav{display:flex;gap:10px;margin-top:12px}
 #lb .nav button{font:inherit;min-height:44px;min-width:64px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
@@ -309,15 +318,15 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 /* ── 같이 하기 작업실 — 시안 A (2026-12-05 동욱 컨펌): 위 상태 줄 · 왼쪽 대화(슬랙) · 오른쪽 진행·결과(아티팩트) · 좁으면 「대화 | 결과」 탭 ── */
 #wt{padding:0!important;overflow:hidden;container-type:inline-size}
 #wt .wt-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--g-line)}
-#wt .wt-head{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--g-mut)}
-#wt .wt-head .wt-t{font-size:15px;font-weight:700;color:var(--g-fg)}
-#wt .wt-head .wt-k,#wt .wt-head .wt-n{font-size:13px;color:var(--g-mut)}
-#wt .wt-live{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--g-acc)}
+#wt .wt-head{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--g-mut)}
+#wt .wt-head .wt-t{font-size:16px;font-weight:700;color:var(--g-fg)}
+#wt .wt-head .wt-k,#wt .wt-head .wt-n{font-size:14px;color:var(--g-mut)}
+#wt .wt-live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--g-acc)}
 #wt .wt-top .chip{flex:none}
 #wt .wt-tabs{display:none;gap:4px;padding:8px 12px 0}
 #wt .wt-tabs button{flex:1;font:inherit;font-size:14px;font-weight:600;min-height:40px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);border-radius:10px;cursor:pointer}
 #wt .wt-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--g-fg) 8%,var(--g-card));color:var(--g-fg)}
-#wt .wt-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--g-acc);color:var(--g-acc-ink);font-size:11.5px;line-height:18px;margin-left:4px}
+#wt .wt-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--g-acc);color:var(--g-acc-ink);font-size:12px;line-height:18px;margin-left:4px}
 #wt{scroll-margin-top:var(--wt-top,12px)}
 #wt .wt-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);height:var(--wt-fit,min(76vh,700px))}   /* --wt-fit: 고정 머리·아래 탭을 뺀 화면 높이에 맞춤 (앱이 정함) */
 #wt .wt-chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--g-line)}
@@ -327,52 +336,52 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 #wt .wt-tonew[hidden]{display:none}
 #wt .wt-side{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;background:color-mix(in srgb,var(--g-fg) 2.5%,var(--g-card));display:flex;flex-direction:column;gap:16px}
 #wt .tm{display:flex;gap:10px;min-width:0}
-#wt .tm .av{flex:none;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--g-fg) 8%,var(--g-card));color:var(--g-mut)}
+#wt .tm .av{flex:none;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:color-mix(in srgb,var(--g-fg) 8%,var(--g-card));color:var(--g-mut)}
 #wt .tm.ai .av{background:color-mix(in srgb,var(--g-acc) 16%,var(--g-card));color:var(--g-acc)}
 #wt .tm .tb{flex:1;min-width:0}
-#wt .tm .tl{display:flex;align-items:baseline;gap:8px;font-size:13.5px}
+#wt .tm .tl{display:flex;align-items:baseline;gap:8px;font-size:14px}
 #wt .tm .tl b{font-weight:700;color:var(--g-fg)}
 #wt .tm .when{font-size:12px;color:var(--g-mut)}
 #wt .tm .when.live{color:var(--g-acc);font-weight:600}
-#wt .tm .tx{white-space:pre-wrap;font-size:15px;line-height:1.6;overflow-wrap:anywhere;margin-top:2px}
+#wt .tm .tx{white-space:pre-wrap;font-size:16px;line-height:1.6;overflow-wrap:anywhere;margin-top:2px}
 #wt .tm .tx.err{color:var(--g-warn)}
-#wt .wait{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--g-mut);margin:4px 0 0}
+#wt .wait{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--g-mut);margin:4px 0 0}
 #wt .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--g-acc);animation:wtdot 1.2s ease-in-out infinite}
 @keyframes wtdot{50%{opacity:.25}}
 @media (prefers-reduced-motion: reduce){#wt .dot{animation:none}}
 #wt .made{margin-top:8px}
 #wt .hello{background:color-mix(in srgb,var(--g-fg) 4%,var(--g-card));border-radius:10px;padding:12px}
 #wt .hello p{margin:0}
-#wt .hello p+p{margin-top:4px;font-size:13px;color:var(--g-mut)}
+#wt .hello p+p{margin-top:4px;font-size:14px;color:var(--g-mut)}
 #wt .wt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 #wt .wt-chips:empty{display:none}
 #wt .wt-box{display:flex;gap:8px;align-items:flex-end;border:1px solid var(--g-line);border-radius:14px;padding:4px 4px 4px 12px;background:var(--g-card)}
 #wt .wt-box:focus-within{border-color:var(--g-acc)}
 #wt textarea{flex:1;min-width:0;width:auto;min-height:0;border:0;border-radius:0;outline:0;resize:none;background:transparent;color:var(--g-fg);font:inherit;font-size:16px;line-height:1.5;padding:8px 0;max-height:160px}
-#wt .wt-go{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:11px;font-size:18px}
+#wt .wt-go{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:11px;font-size:20px}
 #wt .wt-go.primary{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-acc-ink)}
-#wt .wt-foot{margin:6px 2px 0;font-size:12.5px;color:var(--g-mut)}
-#wt .wt-link{font:inherit;font-size:12.5px;color:var(--g-acc);background:none;border:0;padding:0 2px;min-height:0;text-decoration:underline;cursor:pointer}
-#wt .ws-sec h3{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--g-fg)}
+#wt .wt-foot{margin:6px 2px 0;font-size:12px;color:var(--g-mut)}
+#wt .wt-link{font:inherit;font-size:12px;color:var(--g-acc);background:none;border:0;padding:0 2px;min-height:0;text-decoration:underline;cursor:pointer}
+#wt .ws-sec h3{margin:0 0 6px;font-size:14px;font-weight:700;color:var(--g-fg)}
 #wt .ws-steps{list-style:none;margin:0;padding:0}
 #wt .ws-steps li{display:flex;gap:10px;align-items:flex-start;padding:5px 0;position:relative}
 #wt .ws-steps li:not(:last-child)::before{content:"";position:absolute;left:8px;top:24px;bottom:-6px;width:1px;background:var(--g-line)}
-#wt .ws-steps .sd{flex:none;width:17px;height:17px;border-radius:50%;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1.5px solid var(--g-line);background:var(--g-card);position:relative}
+#wt .ws-steps .sd{flex:none;width:17px;height:17px;border-radius:50%;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:1.5px solid var(--g-line);background:var(--g-card);position:relative}
 #wt .ws-steps li.ok .sd{background:var(--g-ok);border-color:var(--g-ok);color:#fff}
 #wt .ws-steps li.now .sd{border:2px solid var(--g-acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--g-acc) 20%,transparent)}
-#wt .ws-steps .sa{display:block;font-size:13.5px;line-height:1.4}
+#wt .ws-steps .sa{display:block;font-size:14px;line-height:1.4}
 #wt .ws-steps li.now .sa{font-weight:700}
 #wt .ws-steps li.todo .sa{color:var(--g-mut)}
 #wt .ws-steps .sb{display:block;font-size:12px;color:var(--g-mut)}
 #wt .ws-steps li.more{font-size:12px;color:var(--g-mut);padding-left:27px}
-#wt .ws-empty{margin:0;border:1px dashed var(--g-line);border-radius:10px;padding:10px;font-size:13px;color:var(--g-mut)}
+#wt .ws-empty{margin:0;border:1px dashed var(--g-line);border-radius:10px;padding:10px;font-size:14px;color:var(--g-mut)}
 #wt .ws-path{margin:0;font-size:12px;color:var(--g-mut);overflow-wrap:anywhere}
-#wt .small{font-size:13px}
+#wt .small{font-size:14px}
 #wt .muted{color:var(--g-mut)}
 #wt details.wt-past{margin:0;border:0;border-top:1px solid var(--g-line);border-radius:0}
-#wt details.wt-past>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:13.5px}
+#wt details.wt-past>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:14px}
 #wt details.wt-past .in{padding:0 14px 12px}
-#wt details.wt-past details summary{min-height:40px;font-size:13px;cursor:pointer}
+#wt details.wt-past details summary{min-height:40px;font-size:14px;cursor:pointer}
 @container (max-width: 640px){
   #wt .wt-tabs{display:flex}
   #wt .wt-body{grid-template-columns:minmax(0,1fr);height:auto}
@@ -407,29 +416,29 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 .fcard:hover{border-color:color-mix(in srgb,var(--g-fg) 30%,var(--g-line))}
 .fcard .fi{flex:none;position:relative;width:36px;height:36px;border-radius:7px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--g-mut);background:color-mix(in srgb,var(--g-fg) 6%,var(--g-card))}
 .fcard .fi img{width:100%;height:100%;object-fit:cover;display:block}
-.fcard .fv{position:absolute;inset:auto 2px 2px auto;font-size:10px;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:0 3px}
-.fcard .fn{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard .fv{position:absolute;inset:auto 2px 2px auto;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:0 3px}
+.fcard .fn{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fcard .ft{flex:none;font-size:12px;color:var(--g-mut)}
 .wt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:640px){html.wt-on #bc-fab{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
 /* 진행 막대 — 요구·확인·완료 기준이 얼마나 됐나 (작업실 오른쪽 cfg.prog) */
-.pgs .pg{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}
+.pgs .pg{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}
 .pgs .pg>span:first-child{flex:none;min-width:96px;font-weight:600}
 .pgs .pgb{flex:1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--g-fg) 9%,var(--g-card));overflow:hidden}
 .pgs .pgb i{display:block;height:100%;border-radius:999px;background:var(--g-acc)}
 /* 지금 하는 것 · 답 카드 · 내 차례 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을」 — 광고 실습 검증 §0) */
 #wt .wt-acts{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
-#wt .wt-acts li{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:1.45;color:var(--g-mut)}
+#wt .wt-acts li{display:flex;align-items:baseline;gap:8px;font-size:14px;line-height:1.45;color:var(--g-mut)}
 #wt .wt-acts li .ic{flex:none;width:16px;text-align:center;font-size:12px;color:var(--g-ok)}
 #wt .wt-acts li .ic .dot{display:inline-block}
 #wt .wt-acts li .aw{flex:1;min-width:0;overflow-wrap:anywhere}
 #wt .wt-acts li small{flex:none;font-size:12px}
 #wt .wt-acts li.cur{color:var(--g-fg);font-weight:600}
 #wt .wt-acts li.mut{padding-left:24px;font-size:12px}
-#wt .wt-exp{margin:8px 0 0;font-size:13px;color:var(--g-fg);background:color-mix(in srgb,var(--g-acc) 8%,var(--g-card));border-radius:8px;padding:6px 10px}
+#wt .wt-exp{margin:8px 0 0;font-size:14px;color:var(--g-fg);background:color-mix(in srgb,var(--g-acc) 8%,var(--g-card));border-radius:8px;padding:6px 10px}
 #wt .wt-exp b{margin-right:6px}
 #wt .tx.streaming{color:var(--g-mut);margin-top:8px}
-#wt .wr-say{margin:2px 0 0;font-size:15px;font-weight:600;line-height:1.5}
+#wt .wr-say{margin:2px 0 0;font-size:16px;font-weight:600;line-height:1.5}
 #wt .wr{margin-top:10px;border:1px solid var(--g-line);border-radius:10px;padding:8px 12px}
 #wt .wr h4{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--g-mut)}
 #wt .wr p{margin:0 0 4px;font-size:14px;line-height:1.5}
@@ -441,9 +450,9 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 #wt .wr-rv{display:flex;flex-direction:column;gap:4px;padding:4px 0}
 #wt .wr-pk{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
 #wt details.wr-full,#wt details.wt-stepd{margin-top:8px;border:0}
-#wt details.wr-full>summary,#wt details.wt-stepd>summary{cursor:pointer;font-size:13px;color:var(--g-mut);min-height:32px;display:flex;align-items:center}
+#wt details.wr-full>summary,#wt details.wt-stepd>summary{cursor:pointer;font-size:14px;color:var(--g-mut);min-height:32px;display:flex;align-items:center}
 #wt .ws-mine{border:1px solid color-mix(in srgb,var(--g-warn) 50%,var(--g-line));background:color-mix(in srgb,var(--g-warn) 8%,var(--g-card));border-radius:10px;padding:10px 12px}
-#wt .ws-mine ul{margin:0 0 8px;padding-left:18px;font-size:13.5px;line-height:1.5}
+#wt .ws-mine ul{margin:0 0 8px;padding-left:18px;font-size:14px;line-height:1.5}
 #wt .ws-now{border:1px solid color-mix(in srgb,var(--g-acc) 40%,var(--g-line));border-radius:10px;padding:10px 12px}
 #wt .ws-now h3{display:flex;align-items:center;gap:6px}
 #wt .ws-now p{margin:0}
@@ -453,16 +462,15 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 
 /* ── 체화 단어장으로 보내기 (to-vocab.js · 2026-12-05) — 교과서 장 아래 한 줄: 단추 + 무슨 일이 일어나는지 한 문장 ── */
 .tv-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0 2px;padding:10px 12px;border:1px dashed color-mix(in srgb,var(--g-acc) 45%,var(--g-line));border-radius:10px;background:color-mix(in srgb,var(--g-acc) 5%,var(--g-card))}
-.tv-box .tv-msg{flex:1 1 220px;font-size:13px;line-height:1.5;color:var(--g-mut)}
+.tv-box .tv-msg{flex:1 1 220px;font-size:14px;line-height:1.5;color:var(--g-mut)}
 .tv-box .pill.tv-ok{color:var(--g-ok);border-color:color-mix(in srgb,var(--g-ok) 45%,var(--g-line))}
 .tv-box a.btn{text-decoration:none}
 @media (max-width:760px){.tv-box .btn{min-height:44px;flex:1 1 100%;justify-content:center}}
 
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
 /* 작업 모드 (칸 화면) — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨긴다 (UI·UX 기준 §3 작업 모드 · 설계 §8-2 ①) */
-body.work #tabbar,body.work #segwrap,body.work #sum{display:none}
+body.work #tabbar,body.work #segwrap{display:none}
 body.work{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-body.work header{padding-block:10px 6px}
 body.work main{padding-top:4px;gap:8px}
 body.work .cellbar .back{min-height:40px}
 body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
@@ -521,6 +529,22 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 .nowcell .chg b{color:var(--ink)}
 .nowcell .btns a.btn{text-decoration:none}
 .nowtalk>summary{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 18px}
+.nowtalk>summary{display:flex;align-items:center;gap:8px;min-height:52px;color:var(--muted);font-size:14px}
+.nowtalk>summary .ask1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowtalk>summary .ask1-go{flex:none;width:32px;height:32px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
+.nowtalk[open]>summary .ask1-go{display:none}
+/* Part 길 */
+.ppath{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.ppath .pp-k{font-size:12px;font-weight:600;color:var(--muted)}.ppath .pp-n{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-left:6px}
+.ppath ol{list-style:none;margin:6px 0 0;padding:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.ppath ol::-webkit-scrollbar{display:none}
+.ppath li.more{align-self:center;color:var(--muted);font-size:12px;padding:0 2px}
+.ppath .pp{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-family:var(--f-mono);font-size:12px;white-space:nowrap;cursor:pointer}
+.ppath .pp i{font-style:normal;font-family:var(--f-body)}
+.ppath .pp.done{color:var(--s-done);border-color:color-mix(in srgb,var(--s-done) 40%,var(--line))}
+.ppath .pp.similar{color:var(--s-sim)}.ppath .pp.doing{color:var(--s-doing)}
+.ppath .pp.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+@media (max-width:760px){.ppath .pp{min-height:44px}}
 .nowtalk[open]>summary{margin-bottom:8px}
 @media (max-width:480px){.mi{flex-wrap:wrap}.mi .btn.mini{margin-left:auto}.jr .jgo{display:none}}
 /* 작업실 오른쪽 「할 일」 (crTodo — 광고 실습 adTodo 와 같은 모양) · 내 차례 · 승인 카드 (crDeco) */
@@ -549,9 +573,16 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1>강의 실습</h1><small id="sub">볼트 강의 지도와 같이</small><span id="bsync-slot"></span><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
-    <div class="segwrap" id="segwrap"><div class="seg" id="courses" role="tablist" aria-label="강의 고르기"></div></div>
-    <div class="sum" id="sum"></div>
+    <!-- 머리말 56px 한 줄 (UI·UX 설계 2차 · 기준 §2 고정 머리말 56px): 홈 · 앱 이름 · 강의 고르기 ▾ · 맥 동기화 · ✦ 고치기. 숫자 타일은 지도 탭 맨 위로, 떠 있는 ✦ Brainy 단추는 이 「✦ 고치기」로 (카드 오른쪽 단추를 가리던 것 — 2026-12-05 검증 낮음) -->
+    <div class="hd">
+      <a class="hd-ic" href="../home/" aria-label="Brainy 홈으로" title="Brainy 홈">⌂</a>
+      <h1>강의 실습</h1>
+      <div class="cpick" id="segwrap"><button type="button" id="cpick" aria-haspopup="true" aria-expanded="false" aria-controls="courses"></button>
+        <div class="cmenu" id="cmenu" hidden><div id="courses" role="group" aria-label="강의 고르기"></div><p class="cm-full small muted" id="sub"></p><button type="button" class="cm-out" data-brainy="out">로그아웃</button></div></div>
+      <span class="hd-sp"></span>
+      <span id="bsync-slot"></span>
+      <button type="button" class="hd-fix" data-fix aria-label="Brainy 창 열기 — 이 앱이 이상하면 고쳐 달라기" title="앱이 이상하면 Brainy에게 (고치기 전용)"><span aria-hidden="true">✦</span><b>고치기</b></button>
+    </div>
   </header>
   <main id="view"></main>
 </div>
@@ -1284,9 +1315,6 @@ const doBtn = (x, cls = "primary") => isListen(x)
   ? `<button type="button" class="btn ${cls}" data-listen="${esc(x.key)}">🎧 Brainy에게 3줄 요약 듣기</button>`
   : `<button type="button" class="btn ${cls}" data-do="${esc(x.key)}">▶ Brainy 진행</button>`;
 
-function segMore(){ const seg = document.getElementById("courses"); document.getElementById("segwrap").classList.toggle("more", seg.scrollLeft + seg.clientWidth < seg.scrollWidth - 4); }
-window.addEventListener("resize", segMore);
-document.getElementById("courses").addEventListener("scroll", segMore, { passive: true });
 /* 교안 정보(지도 카드 source) — 맨 주소면 「교안 열기」 링크로 */
 const fullHtml = s => /^https?:\/\/\S+$/.test(s || "") ? `<a class="ext" href="${esc(s)}" target="_blank" rel="noopener">교안 열기 ↗</a>` : inline(s || "");
 /* 「~로 / ~으로」: 받침이 있으면(ㄹ 받침 빼고) 「으로」 */
@@ -1297,24 +1325,25 @@ function toast(msg){
   el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 5000);
 }
 
-/* ── 머리말: 강의 고르기 + 숫자 ── */
+/* ── 머리말: 강의 고르기 ▾ (숫자 타일은 지도 탭 sumHtml) ── */
 function renderHead(){
-  const c = course();
-  document.getElementById("courses").innerHTML = DATA.courses.map(x => { const n = counts(x); return `<button type="button" role="tab" aria-selected="${x === c}" class="${x === c ? "on" : ""}" data-course="${x.id}">${esc(x.name)}<span>${n.done}/${n.goal}</span></button>`; }).join("");
-  const sum = document.getElementById("sum");
-  if (!c) { sum.innerHTML = ""; return; }
+  const c = course(), n = c ? counts(c) : null;
+  document.getElementById("courses").innerHTML = DATA.courses.map(x => { const k = counts(x); return `<button type="button" class="${x === c ? "on" : ""}" data-course="${x.id}"${x === c ? ' aria-current="true"' : ""}>${esc(x.name)}<span>${k.done}/${k.goal}</span></button>`; }).join("");
+  document.getElementById("cpick").innerHTML = c ? `<span class="nm">${esc(c.name)}</span><span class="n">${n.done}/${n.goal}</span><span class="v" aria-hidden="true">▾</span>` : `<span class="nm">강의 고르기</span><span class="v" aria-hidden="true">▾</span>`;
+  document.getElementById("cpick").setAttribute("aria-label", c ? `강의 고르기 — 지금 ${c.name}, 실습 끝 ${n.done}/${n.goal}` : "강의 고르기");
+  document.getElementById("sub").textContent = c ? (c.full && !/^https?:/.test(c.full) ? c.full.split(" · ")[0] : c.name + " 강의") : "";
+}
+function cmenu(open){ const m = document.getElementById("cmenu"), b = document.getElementById("cpick"); m.hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) { const on = m.querySelector(".on") || m.querySelector("button"); if (on) on.focus(); } }
+/* 숫자 타일 5 — 지도 탭 맨 위. 누르면 그 칸만 (data-sum) */
+function sumHtml(c){
   const n = counts(c);
-  sum.innerHTML = [
+  return `<div class="sum" role="group" aria-label="이 강의 숫자 — 누르면 그 칸만">${[
     ["k-done", "done", `${n.done}<small>/${n.goal}</small>`, "실습 끝"],
     ["k-sim", "similar", n.similar, "🔁 덜 끝남"],
     ["k-doing", "doing", n.doing, "⏳ 하는 중"],
     ["", "todo", n.todo, "남음 (아직)"],
     ["", "listen", `${n.lDone}<small>/${n.lAll}</small>`, "듣기 끝"]
-  ].map(([k, f, v, t]) => `<button type="button" class="${k}" data-sum="${f}" aria-label="${t} ${String(v).replace(/<[^>]+>/g, "")} — 지도에서 보기"><b>${v}</b><span>${t}</span></button>`).join("");
-  document.getElementById("sub").textContent = c.full && !/^https?:/.test(c.full) ? c.full.split(" · ")[0] : c.name + " 강의";
-  const seg = document.getElementById("courses"), on = seg.querySelector(".on");
-  if (on && (on.offsetLeft < seg.scrollLeft || on.offsetLeft + on.offsetWidth > seg.scrollLeft + seg.clientWidth)) seg.scrollLeft = on.offsetLeft - 8;
-  segMore();
+  ].map(([k, f, v, t]) => `<button type="button" class="${k}${S.filt === f ? " on" : ""}" data-sum="${f}" aria-pressed="${S.filt === f}" aria-label="${t} ${String(v).replace(/<[^>]+>/g, "")} — 그 칸만 보기"><b>${v}</b><span>${t}</span></button>`).join("")}</div>`;
 }
 
 /* ── 화면 고르기 ── */
@@ -1367,10 +1396,13 @@ function setCourse(id){ S.cid = id; lsPut("cr.cid", id); S.filt = "all"; if (vie
 /* ── 누르기 ── */
 document.addEventListener("click", e => {
   const c = course();
+  if (e.target.closest("#cpick")) { cmenu(document.getElementById("cmenu").hidden); return; }
+  if (!e.target.closest("#cmenu")) { const m = document.getElementById("cmenu"); if (m && !m.hidden) cmenu(false); }
+  if (e.target.closest("[data-fix]")) { if (window.BRAINY_CHAT) BRAINY_CHAT.open(); return; }
   const t = e.target.closest("[data-course],[data-cell],[data-do],[data-listen],[data-sum],[data-filt],[data-back],[data-newtask],[data-unit]");
   if (!t) return;
   const d = t.dataset;
-  if (d.course) return setCourse(d.course);
+  if (d.course) { cmenu(false); return setCourse(d.course); }
   if (d.do !== undefined) { const x = cellBy(c, d.do); if (x) goCell(c, x, sayDo(c, x)); return; }   // 그 칸 화면을 열고 그 칸의 같이 하기 칸에서 바로 진행
   if (d.listen !== undefined) { const x = cellBy(c, d.listen); if (x) goCell(c, x, sayListen(c, x)); return; }
   if (d.newtask !== undefined) { S.nowOpen = true; if (view() === "now") render(); brainyGo(sayTask(c), placeNow(c), view() === "now" ? null : () => { location.hash = "now"; }); return; }
@@ -1380,6 +1412,7 @@ document.addEventListener("click", e => {
   if (d.filt) { S.filt = d.filt; render(); return; }
   if (d.unit) { const el = document.getElementById("unit-" + d.unit); if (el) { el.open = true; jumpTo(el); } return; }
 });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const m = document.getElementById("cmenu"); if (m && !m.hidden) { cmenu(false); document.getElementById("cpick").focus(); } } });
 window.addEventListener("hashchange", () => {
   if (view() === "cell" && S.lastV) { S.from = S.lastV; S.fromHash = S.lastHash; }   // 지금 탭 링크(<a href="#cell/…">)로 와도 돌아가기는 보던 화면으로
   const keep = !!S.backTo; if (!keep) window.scrollTo(0, 0); render(); });
@@ -1728,6 +1761,7 @@ function renderNow(c){
         : m.has && m.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(m)}</span>${m.req.concat(m.chk).slice(0, 3).map(it => inline(it.t)).join("<br>")}${m.n > 3 ? `<br><span class="muted">… 외 ${m.n - 3}개 — 칸을 열면 전부</span>` : ""}</div>`
         : x.remain ? `<div class="remain"><span class="lbl">남은 것</span>${remainHtml(x.remain)}</div>` : x.desc ? `<p class="small muted">${inline(x.desc)}</p>` : ""}
       <div class="btns">${resume ? `<a class="btn primary" href="${esc(cellHref(c, x))}">▶ 이어서 하기</a>` : doBtn(x) + `<a class="btn" href="${esc(cellHref(c, x))}">칸 열기</a>`}</div>
+      ${crPartPath(c, x)}
       ${crPeek(c, x)}
     </section>`;
   } else {
@@ -1752,8 +1786,19 @@ function renderNow(c){
   if (others.length) h += `<section class="card"><h2>이 강의를 쓰는 다른 태스크</h2><ul class="plain">${others.map(o => `<li>${esc(o.name.replace(/^T-/, ""))} <span class="muted small">· ${esc(o.status)}</span></li>`).join("")}</ul></section>`;
   h += crToolsCard(c, jobs);
   /* 이 강의 전체 묻기 · 다음 태스크 만들기 — 한 줄로 접음 (UI·UX 설계 §8-3 ①). 「다음 태스크 만들기」를 누르면 펼쳐서 보낸다 */
-  h += `<details class="fold nowtalk"${S.nowOpen ? " open" : ""}><summary><h2>이 강의에 대해 묻기 · 다음 태스크 만들기</h2></summary>${WT.slot(placeNow(c), crNowCfg(c))}</details>`;
+  h += `<details class="fold nowtalk"${S.nowOpen ? " open" : ""}><summary><span class="ask1">이 강의에 대해 묻기 · 다음 태스크 만들기 …</span><span class="ask1-go" aria-hidden="true">↑</span></summary>${WT.slot(placeNow(c), crNowCfg(c))}</details>`;
   return h;
+}
+/* Part 길 — 이 칸이 든 Part 의 실습 칸을 한 줄로 (✓ 끝 · 🔁 빠진 것 · ⏳ 하는 중 · ▶ 지금 · ○ 아직). 누르면 그 칸 (UI·UX 설계 2차 · Duolingo 학습 길) */
+function crPartPath(c, x){
+  const p = c.parts.find(q => q.cells.includes(x)); if (!p) return "";
+  const L = p.cells.filter(y => !["merged", "skip"].includes(y.st) && !isListen(y)); if (L.length < 2) return "";
+  const at = L.indexOf(x), from = Math.max(0, Math.min(at - 3, L.length - 7)), V = L.slice(from, from + 7);
+  const ic = y => y === x ? "▶" : cellOn(c, y) ? "✓" : y.st === "similar" ? "🔁" : y.st === "doing" ? "⏳" : "○";
+  const code = y => { const m = String(y.title).match(/^[A-Za-z]*\d+[-–.]\d+|^\S+/); return m ? m[0] : y.title; };
+  return `<nav class="ppath" aria-label="${esc(p.name || "Part")} 길 — 칸 ${L.length}개 중 ${at + 1}번째">
+    <span class="pp-k">${esc(p.name || "Part")} 길</span><span class="pp-n">${L.filter(y => cellOn(c, y)).length}/${L.length}</span>
+    <ol>${from > 0 ? `<li class="more">…</li>` : ""}${V.map(y => `<li><button type="button" class="pp${y === x ? " on" : ""}${cellOn(c, y) ? " done" : " " + y.st}" data-cell="${esc(y.key)}" title="${esc(y.title)}"${y === x ? ' aria-current="step"' : ""}><i aria-hidden="true">${ic(y)}</i>${esc(code(y))}</button></li>`).join("")}${from + 7 < L.length ? `<li class="more">…</li>` : ""}</ol></nav>`;
 }
 function critRow(c, t, k){
   const x = k.cell && cellBy(c, k.cell), on = critOn(t, k);
@@ -1788,7 +1833,7 @@ function renderMap(c){
   const keys = nowKeys(c), n = counts(c);
   const fcount = f => f === "all" ? n.all + c.listen.length : f === "listen" ? c.listen.length : f === "left" ? n.similar + n.doing + n.todo : n[f];
   /* 거르기 줄은 옆으로 밀리는 한 줄 — 본 목록이 첫 화면에 보이게 (색 뜻은 그 밑 한 줄, 자세한 뜻은 칸을 열면) */
-  let h = `<div><div class="filt" role="group" aria-label="칸 거르기">${FILTS.map(([f, t]) => `<button type="button" class="chip ${S.filt === f ? "on" : ""}" data-filt="${f}" aria-pressed="${S.filt === f}">${t}<b>${fcount(f)}</b></button>`).join("")}</div>
+  let h = sumHtml(c) + `<div><div class="filt" role="group" aria-label="칸 거르기">${FILTS.map(([f, t]) => `<button type="button" class="chip ${S.filt === f ? "on" : ""}" data-filt="${f}" aria-pressed="${S.filt === f}">${t}<b>${fcount(f)}</b></button>`).join("")}</div>
     <div class="legend" aria-label="색 뜻">${["done", "similar", "doing", "todo", "merged"].map(s => `<span title="${esc(ST[s].how)}"><i class="${s}"></i>${ST[s].name}</span>`).join("")}<span><i class="now"></i>지금 태스크</span></div><p class="small muted" style="margin-top:4px">칩의 숫자는 그 칸 수 그대로예요. ${COUNT_RULE}</p></div>`;
   const showListen = S.filt === "all" || S.filt === "listen";
   if (showListen && c.listen.length) {

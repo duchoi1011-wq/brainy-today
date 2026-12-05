@@ -16,6 +16,7 @@ function renderNow(c){
         : m.has && m.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(m)}</span>${m.req.concat(m.chk).slice(0, 3).map(it => inline(it.t)).join("<br>")}${m.n > 3 ? `<br><span class="muted">… 외 ${m.n - 3}개 — 칸을 열면 전부</span>` : ""}</div>`
         : x.remain ? `<div class="remain"><span class="lbl">남은 것</span>${remainHtml(x.remain)}</div>` : x.desc ? `<p class="small muted">${inline(x.desc)}</p>` : ""}
       <div class="btns">${resume ? `<a class="btn primary" href="${esc(cellHref(c, x))}">▶ 이어서 하기</a>` : doBtn(x) + `<a class="btn" href="${esc(cellHref(c, x))}">칸 열기</a>`}</div>
+      ${crPartPath(c, x)}
       ${crPeek(c, x)}
     </section>`;
   } else {
@@ -40,8 +41,19 @@ function renderNow(c){
   if (others.length) h += `<section class="card"><h2>이 강의를 쓰는 다른 태스크</h2><ul class="plain">${others.map(o => `<li>${esc(o.name.replace(/^T-/, ""))} <span class="muted small">· ${esc(o.status)}</span></li>`).join("")}</ul></section>`;
   h += crToolsCard(c, jobs);
   /* 이 강의 전체 묻기 · 다음 태스크 만들기 — 한 줄로 접음 (UI·UX 설계 §8-3 ①). 「다음 태스크 만들기」를 누르면 펼쳐서 보낸다 */
-  h += `<details class="fold nowtalk"${S.nowOpen ? " open" : ""}><summary><h2>이 강의에 대해 묻기 · 다음 태스크 만들기</h2></summary>${WT.slot(placeNow(c), crNowCfg(c))}</details>`;
+  h += `<details class="fold nowtalk"${S.nowOpen ? " open" : ""}><summary><span class="ask1">이 강의에 대해 묻기 · 다음 태스크 만들기 …</span><span class="ask1-go" aria-hidden="true">↑</span></summary>${WT.slot(placeNow(c), crNowCfg(c))}</details>`;
   return h;
+}
+/* Part 길 — 이 칸이 든 Part 의 실습 칸을 한 줄로 (✓ 끝 · 🔁 빠진 것 · ⏳ 하는 중 · ▶ 지금 · ○ 아직). 누르면 그 칸 (UI·UX 설계 2차 · Duolingo 학습 길) */
+function crPartPath(c, x){
+  const p = c.parts.find(q => q.cells.includes(x)); if (!p) return "";
+  const L = p.cells.filter(y => !["merged", "skip"].includes(y.st) && !isListen(y)); if (L.length < 2) return "";
+  const at = L.indexOf(x), from = Math.max(0, Math.min(at - 3, L.length - 7)), V = L.slice(from, from + 7);
+  const ic = y => y === x ? "▶" : cellOn(c, y) ? "✓" : y.st === "similar" ? "🔁" : y.st === "doing" ? "⏳" : "○";
+  const code = y => { const m = String(y.title).match(/^[A-Za-z]*\d+[-–.]\d+|^\S+/); return m ? m[0] : y.title; };
+  return `<nav class="ppath" aria-label="${esc(p.name || "Part")} 길 — 칸 ${L.length}개 중 ${at + 1}번째">
+    <span class="pp-k">${esc(p.name || "Part")} 길</span><span class="pp-n">${L.filter(y => cellOn(c, y)).length}/${L.length}</span>
+    <ol>${from > 0 ? `<li class="more">…</li>` : ""}${V.map(y => `<li><button type="button" class="pp${y === x ? " on" : ""}${cellOn(c, y) ? " done" : " " + y.st}" data-cell="${esc(y.key)}" title="${esc(y.title)}"${y === x ? ' aria-current="step"' : ""}><i aria-hidden="true">${ic(y)}</i>${esc(code(y))}</button></li>`).join("")}${from + 7 < L.length ? `<li class="more">…</li>` : ""}</ol></nav>`;
 }
 function critRow(c, t, k){
   const x = k.cell && cellBy(c, k.cell), on = critOn(t, k);
