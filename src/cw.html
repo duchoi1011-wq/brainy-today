@@ -445,7 +445,7 @@ function lbShow(lk, n){
   n = (n + L.length) % L.length; LB = [lk, n];
   const i = L[n], box = document.getElementById("lb");
   box.querySelector(".in").innerHTML = i.k === "md" ? (i.x ? `<div class="md full">${mdLite(i.x)}</div>` : `<div class="md">${esc(i.t || "(빈 글)")}</div>`) : `<img src="${esc(i.url)}" alt="${esc(nameOf(i))}">`;
-  box.querySelector(".cap").textContent = `${nameOf(i)} · ${KW[i.k] || ""} · ${stageName(i.g) || "기타"} · ${at(i.at)} · ${n + 1}/${L.length}`;
+  box.querySelector(".cap").textContent = `${nameOf(i)} · ${i.k === "md" && i.x ? "글 전부" : KW[i.k] || ""} · ${stageName(i.g) || "기타"} · ${at(i.at)} · ${n + 1}/${L.length}`;
   if (box.hidden) { box.hidden = false; lbShow.from = document.activeElement; box.querySelector("[data-lbx]").focus(); }
 }
 function lbClose(){ const box = document.getElementById("lb"); if (!box || box.hidden) return; box.hidden = true; LB = null; if (lbShow.from && lbShow.from.focus) lbShow.from.focus(); }
@@ -692,7 +692,7 @@ function mdLite(x){
   }).join("");
 }
 /* 단계 풀이 — 칸마다 무엇이 됐고 무엇이 남았는지, 만든 파일은 눌러서 바로 읽기 (12-05 동욱 「일부완료면 어디까지인지 다 보여줘야지」) */
-const LEG = { "대본": "대본", "채점": "대본 점수", "글": "블로그·SNS 글", "믹서": "영상 편집(믹서)", "배포 승인": "올릴 채널 확인", "게시": "게시 기록" };
+const LEG = { "대본": "대본", "채점": "대본 점수", "글": "올릴 글(블로그·SNS)", "믹서": "영상 편집(믹서)", "배포 승인": "올릴 채널 확인", "게시": "게시 기록" };
 function stageDetail(b, w){
   const M = mediaOf(b, w), lk = "stg|" + w.key, L = []; LBS[lk] = L;
   const find = f => M.find(m => m.p === f) || M.find(m => m.p.endsWith("/" + f));
@@ -707,7 +707,7 @@ function stageDetail(b, w){
   });
   const pc = C[C.length - 1], m = w.matrix || [], posted = m.filter(x => x.posted || x.url);
   rows.push(`<li><span class="nm">${esc(postName())}</span><span class="cv ${pc.k}">${esc(pc.t) || "—"}</span><span class="it">${posted.length ? posted.map(x => x.url ? `<a class="fc" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.ch)} ↗</a>` : `<span class="fc">${esc(x.ch)}</span>`).join("") : `<span class="muted">${w.approval ? "올릴 채널: " + esc(w.approval) + " — 아직 안 올림" : "올릴 채널을 아직 정하지 않았어요"}</span>`}</span></li>`);
-  const rd = sc ? (() => { let n = L.indexOf(sc); if (n < 0) { L.push(sc); n = L.length - 1; } return `<button type="button" class="btn primary" data-lb="${esc(lk)}|${n}">📖 대본 끝까지 읽기</button>`; })() : "";
+  const rd = sc ? (() => { let n = L.indexOf(sc); if (n < 0) { L.push(sc); n = L.length - 1; } return `<button type="button" class="btn primary" data-lb="${esc(lk)}|${n}">📖 ${esc(nameOf(sc))} 끝까지 읽기</button>`; })() : "";
   return `<div class="sd">${rd ? `<div class="rd">${rd}</div>` : ""}<ol aria-label="단계마다 한 것과 남은 것">${rows.join("")}</ol></div>`;
 }
 /* 한 줄 요약 — 「일부」면 무엇이 있고 무엇이 남았는지 */
