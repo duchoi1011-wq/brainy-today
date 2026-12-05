@@ -231,6 +231,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .form input[type=text],.form select{font:inherit;font-size:16px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips .chip{min-height:44px;min-width:44px}
+#talk .chip{font-size:14px}   /* 공용 theme.css 의 13px → 기준 12/14/16/20 */
 .tkset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (max-width:560px){.tkset{grid-template-columns:1fr}}
 .reqmsg{margin-top:8px;font-size:14px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
@@ -855,7 +856,7 @@ function doingBox(b){
   return `<section class="card"><div class="h2r"><h2>팀이 하는 중 · ${run ? `<b class="runn">● ${run}개 도는 중</b>` : "지금 도는 일 없음"}</h2><a class="small" href="#team/${encodeURIComponent(b.id)}">팀 구성 →</a></div>
     ${R.map(r => `<div class="drow"><span class="pill ${r.st === "run" ? "run" : r.waitMe ? "me" : "ok"}">${r.st === "run" ? "● 하는 중" : r.waitMe ? "✋ 나를 기다림" : "✓ 마지막 한 일"}</span>
       <div class="ct"><b>${esc(r.who)} · ${esc(r.what)}</b> <span class="small muted">· <a href="${wHash(r.b.id, r.w.key)}">${esc(r.w.title)}</a> · <span data-ago="${esc(r.when || "")}">${esc(ago(r.when))}</span></span>
-      ${r.res ? `<p class="small">→ ${esc(r.res)}</p>` : ""}${r.files.length ? `<p class="small muted">방금 저장: ${r.files.map(esc).join(" · ")}</p>` : ""}</div></div>`).join("")}</section>`;
+      ${r.res ? `<p class="small">→ ${esc(human(r.res))}</p>` : ""}${r.files.length ? `<p class="small muted">방금 저장: ${r.files.map(esc).join(" · ")}</p>` : ""}</div></div>`).join("")}</section>`;
 }
 
 /* 내가 맡긴 것 — 같이 하기에서 한 말 + 확인·이어서 진행 단추 (최근 7일) */
@@ -868,7 +869,8 @@ function myAsks(b){
       const tt = toDate(t.at); if (t.role !== "user" || !tt || tt < since) return;
       const a = T.slice(i + 1).find(x => x.role === "assistant"), nextMe = T.slice(i + 1).find(x => x.role === "user");
       const st = !a ? (Date.now() - tt < 3 * 60000 ? "run" : "bad") : a.wait ? (talkAlive(a) ? "run" : "bad") : a.err ? "bad" : w && (w.waits || []).length && !nextMe ? "me" : "ok";
-      L.push({ at: t.at, text: t.content, where: w ? w.title : bname(b), href: w ? wHash(b.id, w.key) : "#now/" + encodeURIComponent(b.id), st, res: a && !a.wait ? a.content : "", kind: "talk" });
+      const cut = st === "bad" && (!a || a.wait);   // 맥이 다시 켜지며 끊긴 것 — 이유를 말해 준다
+      L.push({ at: t.at, text: t.content, where: w ? w.title : bname(b), href: w ? wHash(b.id, w.key) : "#now/" + encodeURIComponent(b.id), st, res: cut ? "맥이 다시 켜지며 끊겼어요 — 편 화면 대화 칸의 「같은 말 다시 채우기」로 다시 보내면 돼요" : a && !a.wait ? a.content : "", kind: "talk" });
     });
   });
   Object.values(REQ).forEach(q => {
@@ -884,7 +886,7 @@ const clip1 = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); retur
 function asksBox(b){
   const L = myAsks(b);
   return `<section class="card"><h2>내가 맡긴 것 · 최근 7일 ${L.length}</h2>${L.length ? L.slice(0, 8).map(x => { const s = ASK_ST[x.st];
-    return `<div class="drow"><span class="pill ${s[0]}">${s[1]}</span><div class="ct"><b>「${esc(clip1(x.text, 70))}」</b> <span class="small muted">· ${x.kind === "btn" ? "단추" : "같이 하기"} · <span data-ago="${esc(x.at)}">${esc(ago(x.at))}</span> · ${x.href ? `<a href="${x.href}">${esc(x.where)}</a>` : esc(x.where)}</span>${x.res ? `<p class="small muted">→ ${esc(clip1(x.res.replace(/```[\s\S]*?```/g, ""), 110))}</p>` : ""}</div></div>`; }).join("")
+    return `<div class="drow"><span class="pill ${s[0]}">${s[1]}</span><div class="ct"><b>「${esc(clip1(x.text, 70))}」</b> <span class="small muted">· ${x.kind === "btn" ? "단추" : "같이 하기"} · <span data-ago="${esc(x.at)}">${esc(ago(x.at))}</span> · ${x.href ? `<a href="${x.href}">${esc(x.where)}</a>` : esc(x.where)}</span>${x.res ? `<p class="small muted">→ ${esc(clip1(human(x.res.replace(/```[\s\S]*?```/g, "")), 110))}</p>` : ""}</div></div>`; }).join("")
     + (L.length > 8 ? `<p class="small muted" style="margin-top:6px">더 오래된 ${L.length - 8}개는 편 화면의 같이 하기에 있어요.</p>` : "")
     : `<p class="small muted">최근 7일 동안 이 앱에서 맡긴 일이 없어요. 오른쪽 「같이 하기」에 말로 맡기면 여기에 쌓여요.</p>`}</section>`;
 }
