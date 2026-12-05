@@ -49,7 +49,7 @@ window.WT = (() => {
   function state(v, wait){
     const L = v && Array.isArray(v.turns) ? v.turns : [];
     let mi = -1, ai = null; for (let i = L.length - 1; i >= 0; i--) { if (L[i].role === "user") { mi = i; break; } }
-    if (mi < 0) return { k: "none" };
+    if (mi < 0) return { k: "none", dec: [], rv: [], ap: false, r: null };
     const me = L[mi]; ai = L.slice(mi + 1).find(x => x.role === "assistant") || null;
     const s = { me, ai, at: me.at, dec: [], rv: [], ap: false, r: null };
     if (!ai) return Object.assign(s, { k: "stop", why: "답이 없어요" });

@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "f9d3057774"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=f9d3057774"></script>
+<script>window.BRAINY_VERSION = "9b6e58959d"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=9b6e58959d"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -796,7 +796,7 @@ window.WT = (() => {
   function state(v, wait){
     const L = v && Array.isArray(v.turns) ? v.turns : [];
     let mi = -1, ai = null; for (let i = L.length - 1; i >= 0; i--) { if (L[i].role === "user") { mi = i; break; } }
-    if (mi < 0) return { k: "none" };
+    if (mi < 0) return { k: "none", dec: [], rv: [], ap: false, r: null };
     const me = L[mi]; ai = L.slice(mi + 1).find(x => x.role === "assistant") || null;
     const s = { me, ai, at: me.at, dec: [], rv: [], ap: false, r: null };
     if (!ai) return Object.assign(s, { k: "stop", why: "답이 없어요" });
