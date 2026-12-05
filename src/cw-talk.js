@@ -52,6 +52,7 @@ function talkEl(){
   el.addEventListener("click", e => {
     const c = e.target.closest("[data-talk-fill]"); if (c) { talkFill(c.dataset.talkFill, c.dataset.talkTo || ""); return; }
     const g = e.target.closest("[data-talk-go]"); if (g) { const n = document.getElementById("talk-now"); if (n) n.scrollIntoView({ block: "nearest" }); return; }
+    const mo = e.target.closest("[data-talk-more]"); if (mo) { const c = mo.previousElementSibling; if (c) { c.classList.toggle("open"); mo.textContent = c.classList.contains("open") ? "접기" : "더 보기"; } return; }
     if (e.target.closest("[data-talk-new]")) talkNew();
     if (e.target.closest("[data-talk-team]") && TALK) { TALK.to = ""; talkPaint(); }
   });
@@ -250,12 +251,12 @@ function talkCards(x, i){
   rv.forEach(v => { const m = talkFind(all, v.file); if (m && !RL.includes(m)) RL.push(m); });
   LBS[lk] = RL.length ? RL : made;
   if (rv.length) h += `<div class="blk"><h4>검토할 것 · ${rv.length}</h4>${rv.map(v => { const m = talkFind(all, v.file), n = m ? RL.indexOf(m) : -1;
-    return `<div class="rv">${m ? `<button type="button" class="rvp" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(m))} 크게 보기">${m.k === "md" ? `<span class="tx">${esc(m.t || "")}</span>` : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</button>` : `<span class="rvp none" aria-hidden="true">📄</span>`}<div><b>${esc(m ? nameOf(m) : String(v.file || "").split("/").pop())}</b><div class="small">${esc(v.look || "")}</div>${m ? "" : `<div class="small muted">미리보기가 아직 없어요 — 몇 초 뒤 떠요</div>`}</div></div>`; }).join("")}</div>`;
+    return `<div class="rv">${m ? `<button type="button" class="rvp" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(m))} 크게 보기">${m.k === "md" ? `<span class="mdp">${esc(m.t || "")}</span>` : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</button>` : `<span class="rvp none" aria-hidden="true">📄</span>`}<div><b>${esc(m ? nameOf(m) : String(v.file || "").split("/").pop())}</b><div class="small">${esc(v.look || "")}</div>${m ? "" : `<div class="small muted">미리보기가 아직 없어요 — 몇 초 뒤 떠요</div>`}</div></div>`; }).join("")}</div>`;
   else if (made.length) h += `<div class="blk"><h4>이번에 만든 것 · ${made.length}</h4><div class="strip" data-sx="${esc(lk)}">${made.slice(0, 12).map((m, n) => thumb(m, lk, n)).join("")}</div></div>`;
   if (r && (r.next || (r.decide || []).length)) h += `<div class="blk nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${(r.decide || []).map(d => `<h4>내가 정할 것</h4><p>${esc(d.q || "")}</p>${(d.pick || []).length ? `<div class="picks">${d.pick.map(o => `<button type="button" class="chip" data-talk-fill="${esc((d.q ? d.q + ": " : "") + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
   h += talkSteps(x.steps, x.nsteps, false);
   const rest = r ? say : say.split("\n").slice(1).join("\n").trim();
-  if (rest && rest !== line) h += r ? `<details class="full"><summary>전체 글</summary><div class="tx">${esc(rest)}</div></details>` : `<div class="tx clamp">${esc(rest)}</div>`;
+  if (rest && rest !== line) h += !r ? `<div class="tx clamp">${esc(rest)}</div>${rest.split("\n").length > 6 || rest.length > 300 ? `<button type="button" class="linkish" data-talk-more>더 보기</button>` : ""}` : rest.length > 160 ? `<details class="full"><summary>전체 글</summary><div class="tx">${esc(rest)}</div></details>` : `<p class="small muted">${esc(rest)}</p>`;   // 긴 글만 접는다
   return h;
 }
 function talkTurn(x, i){

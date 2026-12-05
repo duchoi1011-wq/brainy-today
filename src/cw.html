@@ -156,7 +156,7 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk .rv+.rv{border-top:1px dashed var(--line)}
 #talk .rvp{width:76px;height:76px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2);padding:0;cursor:zoom-in;display:block;min-height:0}
 #talk .rvp img{width:100%;height:100%;object-fit:cover;display:block}
-#talk .rvp .tx{display:block;font-size:8.5px;line-height:1.3;padding:4px;text-align:left;white-space:pre-wrap;overflow:hidden;height:100%;color:var(--muted)}
+#talk .rvp .mdp{display:block;font-size:8.5px;line-height:1.3;padding:4px;text-align:left;white-space:pre-wrap;overflow:hidden;height:100%;color:var(--muted)}
 #talk .rvp.none{display:grid;place-items:center;font-size:24px;cursor:default}
 #talk .rv b{font-size:14px;word-break:break-all}
 #talk .blk.nx{background:var(--surface-2)}
@@ -164,6 +164,7 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk details.stepd,#talk details.full{margin-top:8px;font-size:13px}
 #talk details.stepd summary,#talk details.full summary{min-height:36px;color:var(--muted);cursor:pointer}
 #talk .tx.clamp{margin-top:6px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+#talk .tx.clamp.open{display:block;-webkit-line-clamp:unset}
 @media (max-width:640px){html.talk-on #bc-fab{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
