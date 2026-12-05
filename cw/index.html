@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "031cacbb49"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=031cacbb49"></script>
+<script>window.BRAINY_VERSION = "2fcdb7cf8d"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=2fcdb7cf8d"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -894,7 +894,9 @@ function mdLite(x){
     out.push(`<p>${inl(l.replace(/^\s*>\s?/, ""))}</p>`);
   });
   flush();
-  return (meta.length ? `<details class="meta"><summary>파일 머리 정보 ${meta.length}줄</summary>${meta.map(m => `<p>${m}</p>`).join("")}</details>` : "") + out.join("");
+  const md = meta.length ? `<details class="meta"><summary>파일 머리 정보 ${meta.length}줄</summary>${meta.map(m => `<p>${m}</p>`).join("")}</details>` : "";
+  if (md) out.splice(/^<h4>/.test(out[0] || "") ? 1 : 0, 0, md);   // 제목 바로 아래
+  return out.join("");
 }
 /* 단계 풀이 — 칸마다 무엇이 됐고 무엇이 남았는지, 만든 파일은 눌러서 바로 읽기 (12-05 동욱 「일부완료면 어디까지인지 다 보여줘야지」) */
 const LEG = { "대본": "대본", "채점": "대본 점수", "글": "올릴 글(블로그·SNS)", "믹서": "영상 편집(믹서)", "배포 승인": "올릴 채널 확인", "게시": "게시 기록" };

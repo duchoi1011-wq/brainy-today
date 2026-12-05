@@ -703,7 +703,9 @@ function mdLite(x){
     out.push(`<p>${inl(l.replace(/^\s*>\s?/, ""))}</p>`);
   });
   flush();
-  return (meta.length ? `<details class="meta"><summary>파일 머리 정보 ${meta.length}줄</summary>${meta.map(m => `<p>${m}</p>`).join("")}</details>` : "") + out.join("");
+  const md = meta.length ? `<details class="meta"><summary>파일 머리 정보 ${meta.length}줄</summary>${meta.map(m => `<p>${m}</p>`).join("")}</details>` : "";
+  if (md) out.splice(/^<h4>/.test(out[0] || "") ? 1 : 0, 0, md);   // 제목 바로 아래
+  return out.join("");
 }
 /* 단계 풀이 — 칸마다 무엇이 됐고 무엇이 남았는지, 만든 파일은 눌러서 바로 읽기 (12-05 동욱 「일부완료면 어디까지인지 다 보여줘야지」) */
 const LEG = { "대본": "대본", "채점": "대본 점수", "글": "올릴 글(블로그·SNS)", "믹서": "영상 편집(믹서)", "배포 승인": "올릴 채널 확인", "게시": "게시 기록" };
