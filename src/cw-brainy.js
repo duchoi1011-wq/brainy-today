@@ -1,29 +1,29 @@
 <script>
 /* 콘텐츠 관제 — Brainy 연결 (build.py 가 brainy-chat.js 앞에 붙인다)
-   mode(): 맥으로만 답한다(본계정). 지금(첫 채널)·채널·편을 보고 있고 그 채널에 마케팅 팀이 있으면 그 팀 폴더(~/agents/<팀>)가 받는다 — ai_runner.py 의 agent.
-           앱 단추가 채운 말의 받는 곳이 Brainy(정본 asks.to = brainy — 대본 후보 버리기)면 볼트가 받는다 (CW_APP.askTo).
+   이 옆 창은 오류·고치기 전용이다 (2026-12-05 동욱 「채팅은 모든일들의 오류등 수정할대 하는거야」 · 앱 규칙 「만들 때」 10).
+   편·채널 일은 화면 본문의 「같이 하기」 칸(cw-talk.js)에서 그 채널 팀이 받는다.
+   mode(): 맥으로만 답한다(본계정) · 받는 곳은 Brainy(볼트) — 앱·동기화·예약 작업을 고치는 자리.
    ctx(): 지금 보는 화면 · 내 차례 · 점검 · 예약 작업을 보낸다. 앱 데이터는 cw.html 이 window.CW_APP 으로 내준다. */
 (function () {
   function C() { return window.CW_APP || null; }
   function cur() { var c = C(); if (!c) return null; var r = c.route(), id = c.curBrand(), b = id ? c.brandOf(id) : null; return b ? { b: b, w: r.v === "work" ? c.workOf(r.b, r.k) : null } : null; }
   window.BRAINY_HOOK = {
     mode: function () {
-      var c = cur(), m = { where: "mac", cloud: false, engine: "claude" };
-      if (c && c.b && c.b.team) { m.agent = c.b.team.id; m.agentName = c.b.team.name + " 팀"; }
+      var m = { where: "mac", cloud: false, engine: "claude" };
       if (window.BRAINY_PARTS && window.BRAINY_PARTS.modelShort && window.BRAINY_PARTS.modelShort()) m.model = window.BRAINY_PARTS.modelShort();
       return m;
     },
-    title: function () { var c = cur(); return c && c.b && c.b.team ? c.b.team.name + " 팀" : "Brainy"; },
-    sub: function () { var c = cur(); return c && c.w ? c.w.title : c && c.b ? c.b.name : "콘텐츠 관제"; },
-    chips: ["지금 내 차례부터 같이 보자", "멈춘 편 이어 갈 순서 정해 줘", "예약 작업이 제대로 돌았는지 봐 줘"],
-    editNote: "지금·채널·편 화면에선 그 채널 팀 폴더가 받아요. 이 맥에서 본계정으로 돌아요.",
+    title: function () { return "Brainy · 고치기"; },
+    sub: function () { return "앱·시스템이 이상할 때 — 편 일은 화면의 「같이 하기」에서"; },
+    chips: ["이 화면이 이상해요 — 봐 줘", "점검에 뜬 오류 고쳐 줘", "예약 작업이 제대로 돌았는지 봐 줘"],
+    editNote: "이 창은 앱·시스템 오류를 고치는 곳이에요. 편 일은 편 화면 본문의 「같이 하기」 칸에서 팀에게 맡겨요. 이 맥에서 본계정으로 돌아요.",
     rules: function () {
       var c = cur();
       return ["[콘텐츠 관제 — 첫 화면은 한 채널의 「지금 내 차례」. 편은 쉬운 말 단계(주제 → 대본·글 → 완성 → 게시 준비 → 게시 = 관문 ①~④ + 게시)로 본다 (2026-12-04 동욱 「직관적으로 이해가 안가」 → 「1~5 전부 해」)]",
-        "- 지금 받는 곳: " + (c && c.b && c.b.team ? c.b.team.name + " 팀 (~/agents/" + c.b.team.id + " 폴더 — 그 폴더 CLAUDE.md 를 따른다)" : "Brainy (볼트 전체)") + ".",
+        "- 이 창은 오류·고치기 전용이다 (2026-12-05 동욱 「채팅은 모든일들의 오류등 수정할대 하는거야」). 앱 화면·동기화(cw_app.py · cw_media.py · mk_app.py)·예약 작업이 이상하면 찾아서 고친다. 앱 원본은 ~/Downloads/brainy-today (src/cw.html · src/cw-talk.js) — 고치면 개발팀 앱 규칙대로.",
+        "- 동욱이 편 일(이어서 진행 · 고칠 곳 · 게시 맡기기 · 새 편)을 여기서 시키면 직접 하지 말고, 그 편 화면 본문의 「같이 하기」 칸에서 팀에게 맡기면 된다고 한 줄로 알리고 cw_open 으로 그 편 화면을 연다." + (c && c.w ? " 지금 보는 편: " + c.w.title + "." : ""),
         "- 앱 정본은 볼트 4_Outputs/콘텐츠 관제 앱/콘텐츠 관제.json(잇기 · 점검 기준), 관문 · 채널은 마케팅 현황.json. 현황은 맥 동기화(.claude/scripts/cw_app.py)가 1초마다 시스템을 보고 바뀌면 바로 올린다.",
         "- 관문 확인은 동욱이 이 앱 「지금」의 확인 단추(mk.req)로 누른다. 대화에서 0-컨펌.md 를 대신 고치거나 확인을 지어내지 않는다. 게시는 동욱이 대화에서 맡긴 그 편·그 채널만 — 팀 CLAUDE.md 규칙대로.",
-        "- 앱 단추가 채운 말(이어서 맡기기 · 보류 · 고치기 · 게시 맡기기 · 편으로 시작 · 대본 버리기)은 동욱이 보고 보낸 것이다 — 그 말대로 하고, 끝나면 무엇을 바꿨는지 짧게 알린다.",
         "- 「보여 줘·짚어 줘·정리해 줘」는 보여 주기까지. 고치기는 동욱이 「해·고쳐」라고 한 것만.",
         "- 말은 짧게: 결론 한 줄 → 목록 → 다음 한 걸음."].join("\n");
     },

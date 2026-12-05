@@ -304,7 +304,7 @@ include()
 emit("cw", "콘텐츠 관제", "콘텐츠 관제", ("#F1F5F4", "#0E1513"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--c-bad);--g-ok:var(--w-post)",
      '<link rel="apple-touch-icon" href="cw-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="cw-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="cw-icon-64.png">',
-     app_js("cw", 'colls: ["cw.data", "mk.req", "bchat"]'),
+     app_js("cw", 'colls: ["cw.data", "cw.talk", "mk.req", "bchat"]'),
      '{"id":"/brainy-today/cw/","name":"콘텐츠 관제","short_name":"콘텐츠 관제","start_url":"./","scope":"./","display":"standalone","background_color":"#F1F5F4","theme_color":"#F1F5F4","icons":[{"src":"cw-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"cw-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", CW_BRAINY + BRAINY_CHAT)
 
