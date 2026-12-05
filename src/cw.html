@@ -101,17 +101,17 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk .th2{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #talk .th2 h2{margin:0}
 #talk #talk-sub{margin-top:4px}
-#talk .linkish{font:inherit;font-size:13px;color:var(--accent);background:none;border:0;padding:0 2px;min-height:0;text-decoration:underline;cursor:pointer}
+#talk .linkish{font:inherit;font-size:14px;color:var(--accent);background:none;border:0;padding:0 2px;min-height:0;text-decoration:underline;cursor:pointer}
 #talk .msgs{display:flex;flex-direction:column;gap:16px;margin-top:12px;max-height:min(62vh,640px);overflow-y:auto;overscroll-behavior:contain}
 #talk .tm{min-width:0;max-width:100%}
 #talk .tm.me{align-self:flex-end;max-width:86%}
-#talk .tm.me .bb{background:var(--surface-2);border:1px solid var(--line);border-radius:16px 16px 4px 16px;padding:9px 13px;white-space:pre-wrap;font-size:15px;line-height:1.55}
+#talk .tm.me .bb{background:var(--surface-2);border:1px solid var(--line);border-radius:16px 16px 4px 16px;padding:9px 13px;white-space:pre-wrap;font-size:16px;line-height:1.55}
 #talk .tm.me .when{text-align:right}
-#talk .tm .who{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
-#talk .tm.ai .tx{white-space:pre-wrap;font-size:15px;line-height:1.65}
+#talk .tm .who{display:block;font-size:14px;color:var(--muted);font-weight:600;margin-bottom:3px}
+#talk .tm.ai .tx{white-space:pre-wrap;font-size:16px;line-height:1.65}
 #talk .tm.ai .tx.err{color:var(--c-bad)}
-#talk .tm .when{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
-#talk .wait{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-top:4px}
+#talk .tm .when{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+#talk .wait{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin-top:4px}
 #talk .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);animation:tdot 1.2s ease-in-out infinite}
 @keyframes tdot{50%{opacity:.25}}
 @media (prefers-reduced-motion: reduce){#talk .dot{animation:none}}
@@ -121,37 +121,37 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk .box{display:flex;gap:8px;align-items:flex-end;margin-top:8px;border:1px solid var(--line);border-radius:16px;padding:5px 5px 5px 13px;background:var(--surface)}
 #talk .box:focus-within{border-color:var(--accent)}
 #talk textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:1.5;padding:8px 0;max-height:160px}
-#talk .send{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:12px;font-size:18px}
+#talk .send{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:12px;font-size:20px}
 #talk #talk-foot{margin-top:6px}
-#talk details.pt summary{min-height:40px;font-size:13px}
+#talk details.pt summary{min-height:40px;font-size:14px}
 /* 지금 하는 일 · 동작 목록 · 보고 카드 (앱 규칙 「만들 때」 11 — 줄글 대신 뼈대) */
-#talk .now{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--surface-2);font-size:13.5px;line-height:1.45;color:var(--muted)}
+#talk .now{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--surface-2);font-size:14px;line-height:1.45;color:var(--muted)}
 #talk .now b{color:var(--ink)}
 #talk .now.on{background:color-mix(in srgb,var(--accent) 10%,var(--surface));color:var(--ink);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
-#talk .steps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+#talk .steps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
 #talk .steps li{display:grid;grid-template-columns:22px auto 1fr auto;gap:6px;align-items:baseline;padding:3px 6px;border-radius:6px;min-width:0}
 #talk .steps li span:not(.ic){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-#talk .steps li small{color:var(--muted);font-size:11.5px;font-family:var(--f-mono)}
+#talk .steps li small{color:var(--muted);font-size:12px;font-family:var(--f-mono)}
 #talk .steps li.cur{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 #talk .steps li.cur b{color:var(--accent)}
 #talk .steps li.mut{display:block;color:var(--muted);font-size:12px}
 #talk .tx.streaming{margin-top:8px;max-height:9.5em;overflow:hidden;color:var(--muted);font-size:14px;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
-#talk .say{margin:0;font-size:15.5px;font-weight:600;line-height:1.5}
+#talk .say{margin:0;font-size:16px;font-weight:600;line-height:1.5}
 #talk .blk{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
 #talk .blk h4{margin:0 0 6px;font-size:12px;letter-spacing:.02em;color:var(--muted);font-weight:700}
 #talk .blk h4:not(:first-child){margin-top:10px}
-#talk .blk p{margin:0;font-size:14.5px;line-height:1.55}
-#talk .blk .row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:5px 0;font-size:14.5px;line-height:1.5}
+#talk .blk p{margin:0;font-size:14px;line-height:1.55}
+#talk .blk .row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:5px 0;font-size:14px;line-height:1.5}
 #talk .blk .row+.row{border-top:1px dashed var(--line)}
-#talk .part{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
+#talk .part{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
 #talk .fl{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
 #talk .fbtn{all:unset;cursor:pointer;font-size:12px;color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:6px;padding:1px 7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #talk .fbtn:hover{text-decoration:underline}#talk .fbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#talk .steps li span .fbtn{font-size:12.5px}
+#talk .steps li span .fbtn{font-size:14px}
 #talk .agents{margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-#talk .agents .ah,#talk details.agents summary{margin:0;letter-spacing:0;word-spacing:1px;font-size:13.5px;font-weight:600;cursor:pointer}
+#talk .agents .ah,#talk details.agents summary{margin:0;letter-spacing:0;word-spacing:1px;font-size:14px;font-weight:600;cursor:pointer}
 #talk .agents ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-#talk .agents li{display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:start;font-size:13.5px;line-height:1.45}
+#talk .agents li{display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:start;font-size:14px;line-height:1.45}
 #talk .agents li .st{padding-top:5px;color:var(--w-post)}#talk .agents li.err .st{color:var(--c-warn)}
 #talk .agents li > div > span{color:var(--muted)}
 #talk .agents li.run{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:6px;padding:3px 4px;margin:0 -4px}
@@ -161,7 +161,7 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 .stg th.work{color:var(--accent)}.stg th.work::after{content:" · 팀 일하는 중";font-weight:700}
 @media (max-width:560px){.stg th.work::after{content:" ●"}}
 @media (prefers-reduced-motion: reduce){.cv.work{animation:none}}
-#talk .fchip{font-size:11.5px;font-family:var(--f-mono);color:var(--muted);background:var(--surface-2);border-radius:5px;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#talk .fchip{font-size:12px;font-family:var(--f-mono);color:var(--muted);background:var(--surface-2);border-radius:5px;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #talk .rv{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:start;padding:6px 0}
 #talk .rv+.rv{border-top:1px dashed var(--line)}
 #talk .rvp{width:76px;height:76px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2);padding:0;cursor:zoom-in;display:block;min-height:0}
@@ -171,7 +171,7 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk .rv b{font-size:14px;word-break:break-all}
 #talk .blk.nx{background:var(--surface-2)}
 #talk .picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-#talk details.stepd,#talk details.full{margin-top:8px;font-size:13px}
+#talk details.stepd,#talk details.full{margin-top:8px;font-size:14px}
 #talk details.stepd summary,#talk details.full summary{min-height:36px;color:var(--muted);cursor:pointer}
 #talk .tx.clamp{margin-top:6px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 #talk .tx.clamp.open{display:block;-webkit-line-clamp:unset}
@@ -321,7 +321,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .crew p{margin-top:4px}
 .crew.on{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding-inline:12px;outline:2px solid var(--accent)}
 .skc{display:inline-flex;align-items:center;min-height:32px;padding:0 4px;font-weight:600}
-.tbl td a{display:inline-flex;align-items:center;min-height:32px}@media (max-width:760px){.skc,.tbl td a{min-height:44px}}
+.tbl td a,.sd .fc{display:inline-flex;align-items:center;min-height:32px}@media (max-width:760px){.skc,.tbl td a,.sd .fc{min-height:44px}}
 @media (max-width:640px){.drow{flex-direction:column;gap:4px}.drow > .t{width:auto}}
 </style>
 
@@ -806,10 +806,10 @@ function waitCard(b, w, here){
     <div class="btns"><button type="button" class="btn ${rep ? "" : "primary"}" data-ans="${esc(b.id + "|" + w.key)}">${rep ? "더 답하기 →" : "여기서 답하기 →"}</button>${more}</div></section>`;
 }
 /* 화면 글에 파일 이름·약어가 보이면 실패(검증 지침 §4) — 팀 기록·검수 질문의 파일 이름을 사람 말로 */
-const HUMAN = [[/`/g, ""], [/0-컨펌\.md/g, "확인 기록"], [/메모리\.md/g, "작업 기록"], [/검토-[^·,()\n]{0,16}?\.json/g, "검수 결과"], [/must_fix/g, "꼭 고칠 것"],
+const HUMAN = [[/`/g, ""], [/\/[a-z][a-z-]+\s+"작업\/<폴더>"\s*로 시작한다\.?/g, "팀 대화에서 명령으로 시작한다."], [/(?:^|\s)작업\/[^/\n]+\//g, " "], [/0-컨펌\.md/g, "확인 기록"], [/메모리\.md/g, "작업 기록"], [/검토-[^·,()\n]{0,16}?\.json/g, "검수 결과"], [/must_fix/g, "꼭 고칠 것"],
   [/자료\/사진\/\s*폴더/g, "사진 폴더"], [/자료\/사진\//g, "사진 폴더"], [/verify\.sh/g, "자동 점검"], [/ffprobe/g, "영상 길이 확인"], [/\bFAIL\b/g, "실패"], [/\bPASS\b/g, "통과"], [/git 기록/g, "변경 기록"],
   [/(?:작업\/[^/\s]+\/)?\d{1,2}-([^.\n·,()「」]{1,16}?)\.(?:md|json|txt|html)/g, "「$1」"], [/([^\s/·,()「」]+)\.(?:md|json|sh|py|txt)\b/g, "「$1」"]];
-const human = s => HUMAN.reduce((t, [re, to]) => t.replace(re, to), String(s || ""));
+const human = s => HUMAN.reduce((t, [re, to]) => t.replace(re, to), String(s || "")).replace(/(「[^」]+」)(?:\s*·\s*\1)+/g, "$1").replace(/「\s*」/g, "").trim();   // 같은 이름 겹침(「검토」 · 「검토」) 하나로
 function replyAfter(b, w, at){
   const since = toDate(at); let best = null;
   Object.values(TALKS).forEach(d => {
@@ -829,12 +829,13 @@ function needs(b){   // 이 채널에서 내가 할 것 — 결정 카드 먼저
 const needN = b => { const n = needs(b); return n.T.length + n.Wd.length; };
 
 /* 팀이 하는 중 — 편마다 한 줄: 지금 도는 것이 있으면 그것, 없으면 가장 최근에 한 일 */
+const talkAlive = t => { if (!t || !t.wait) return false; const age = Date.now() - (toDate(t.at) || 0); return t.rid ? age < 95 * 60000 : age < 3 * 60000; };   // cw-talk 의 「이어 받을 수 없어요」와 같은 기준
 function doingRows(b){
   const R = [];
   (b.works || []).forEach(w => {
     if (w.finished) return;
     const j = w.job || {}, e = (w.log || [])[0], recent = (w.files || []).filter(f => { const t = toDate(f.at); return t && Date.now() - t < LIVE_MIN * 60000; });
-    const tk = TALKS[talkId(b.id, w.key)], tl = tk && (tk.turns || []).slice(-1)[0], talkRun = tl && tl.role === "assistant" && tl.wait;
+    const tk = TALKS[talkId(b.id, w.key)], tl = tk && (tk.turns || []).slice(-1)[0], talkRun = tl && tl.role === "assistant" && talkAlive(tl);
     let st = "", what = "", who2 = "", when = "", res = "";
     if (j.state === "running") { st = "run"; who2 = CREW().lead || "팀장"; what = `「${stageName(j.gate)}」 확인 뒤 이어서 진행`; when = j.started; }
     else if (talkRun) { st = "run"; who2 = (b.team ? b.team.name + " 팀" : "Brainy"); what = "같이 하기에서 맡긴 일"; when = tl.at; }
@@ -866,7 +867,7 @@ function myAsks(b){
     T.forEach((t, i) => {
       const tt = toDate(t.at); if (t.role !== "user" || !tt || tt < since) return;
       const a = T.slice(i + 1).find(x => x.role === "assistant"), nextMe = T.slice(i + 1).find(x => x.role === "user");
-      const st = !a || a.wait ? "run" : a.err ? "bad" : w && (w.waits || []).length && !nextMe ? "me" : "ok";
+      const st = !a ? (Date.now() - tt < 3 * 60000 ? "run" : "bad") : a.wait ? (talkAlive(a) ? "run" : "bad") : a.err ? "bad" : w && (w.waits || []).length && !nextMe ? "me" : "ok";
       L.push({ at: t.at, text: t.content, where: w ? w.title : bname(b), href: w ? wHash(b.id, w.key) : "#now/" + encodeURIComponent(b.id), st, res: a && !a.wait ? a.content : "", kind: "talk" });
     });
   });

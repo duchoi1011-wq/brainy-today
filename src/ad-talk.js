@@ -47,7 +47,7 @@
           (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
       },
       deco: adDeco, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
-      prog: function () { return adTodo(t); },
+      prog: function () { return adSw("prog") + adTodo(t); },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
@@ -58,8 +58,8 @@
           ["확인 문제 하나 더", "(" + t.id + " " + name(t) + ") 확인 문제 하나 더 내 줘 — 답은 내가 말한 뒤에", "", true]]);
       },
       made: function () { return adMedia(t); },
-      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 완료 기준 체크·상태와 지금 단계는 오른쪽(폰은 「결과」 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
-      foot: "완료 기준 체크·상태는 오른쪽 「진행」(폰은 결과 탭)에서 해요 · 확인 문제는 아래 Q 단추로 Brainy와 맞춰 봐요. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
+      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 완료 기준 체크·상태와 지금 단계는 오른쪽 「진행」(폰은 진행 탭), 교과서 내용은 오른쪽 「교과서」(폰은 교과서 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
+      foot: "완료 기준 체크·상태는 오른쪽 「진행」, 한눈에·외울 것·확인 문제는 오른쪽 「교과서」에서 봐요(폰은 위 탭). 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
   }
   /* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌). 체크·상태가 바뀌면 WT.paint 가 다시 그린다 */
   function adCrit(t) { var K = t.crit || []; return { n: K.filter(function (k) { return critDone(t.id, k); }).length, N: K.length }; }
@@ -199,7 +199,7 @@
         var say = ai && !ai.wait ? (WT.report(ai.content).r || {}).say || "" : "";
         L.push({ at: x.at, h: '<li><span class="when">' + esc(WM.at(x.at)) + '</span><div class="ab"><p><span class="tid">' + esc(t.id) + "</span> 「" + esc(adClip(x.content, 60)) + "」</p>" +
           '<p class="small">' + adPill(k, why) + (say ? ' <span class="muted">' + esc(adClip(say, 60)) + "</span>" : "") + (made.length ? ' <span class="muted">· 만든 것 ' + made.length + "</span>" : "") + (ai && ai.secs ? ' <span class="muted">· ' + esc(WT.mmss(ai.secs)) + " 걸림</span>" : "") + "</p></div>" +
-          '<button type="button" class="btn sm" data-adopen="' + esc(t.id) + '">' + (k === "mine" ? "답하러 가기" : k === "run" ? "보러 가기" : "결과 보기") + "</button></li>" });
+          '<button type="button" class="btn sm" data-adopen="' + esc(t.id) + '">' + (k === "mine" ? "답하러 가기" : k === "run" ? "보러 가기" : "작업실에서 보기") + "</button></li>" });
       });
     });
     return L.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
