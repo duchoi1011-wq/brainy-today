@@ -104,12 +104,12 @@ function checksOf(list){
       if (bz) add(dry ? "bad" : "ok", b, "naver", "비즈머니 잔액", `${won(bz.amt)}원${bz.lock ? " · 잔액 부족 잠금" : ""}`, `켜진 캠페인 일예산 합 ${won(need)}원 이상`,
         dry ? "충전금이 바닥나 네이버가 광고를 멈췄어요. 네이버 광고 시스템 → 비즈머니 충전을 하면 바로 다시 나가요. 입찰가·키워드는 그대로 둬도 돼요." : "",
         dry ? `네이버 비즈머니가 ${won(bz.amt)}원이라 광고가 멈췄어. 일예산·남은 기간 기준으로 얼마 충전하면 되는지 계산해 줘 (결제는 내가 직접).` : "",
-        dry && bz.url ? { link: { href: bz.url, label: "충전하러 가기 ↗" } } : {});
+        Object.assign({ stop: dry }, dry && bz.url ? { link: { href: bz.url, label: "충전하러 가기 ↗" } } : {}));
       on.forEach(c => {
         if (!c.all) return;
         const days = daysSince(c.from || c.start), wk = c.all.imp / (days / 7), stall = days >= 10 && wk > 0 && c.s7.imp < wk * (C.stallPct || 10) / 100;
         add(stall ? "bad" : "ok", b, "naver", "노출 흐름", `7일 노출 ${won(c.s7.imp)}`, `켠 뒤 주당 평균 ${won(wk)}`, stall ? `평균의 ${pctTxt(c.s7.imp, wk)}% — 「${c.name}」이 사실상 멈췄어요. ${dry ? "원인은 비즈머니 잔액 부족이에요 — 충전부터 하세요." : "꺼진 키워드·입찰가·순위를 봐야 해요."}` : "",
-          stall ? `「${c.name}」 노출이 최근 7일 ${won(c.s7.imp)}회로 거의 멈췄어. 꺼진 키워드·광고그룹, 입찰가와 순위, 검수 상태를 네이버 API로 확인해서 왜 멈췄는지 말해 주고 다시 돌게 할 조정안을 줘.` : "", { camp: c.id });
+          stall ? `「${c.name}」 노출이 최근 7일 ${won(c.s7.imp)}회로 거의 멈췄어. 꺼진 키워드·광고그룹, 입찰가와 순위, 검수 상태를 네이버 API로 확인해서 왜 멈췄는지 말해 주고 다시 돌게 할 조정안을 줘.` : "", { camp: c.id, stop: stall });
         if (c.budget) { const day = c.s7.cost / 7, low = day < c.budget * (C.spendLowPct || 15) / 100;
           add(low ? "warn" : "ok", b, "naver", "일예산 소진", `하루 ${won(day)}원 (${pctTxt(day, c.budget)}%)`, `일예산 ${won(c.budget)}원 · 오늘 ${won(c.today ? c.today.cost : 0)}원`, low ? (dry ? "비즈머니가 바닥나 예산을 못 쓰고 있어요 — 충전하면 풀려요." : "예산이 남는다 = 노출 기회를 못 사고 있다는 뜻이에요. 입찰가가 낮거나 켜진 키워드가 적어요.") : "", "", { camp: c.id }); }
         if (!c.tracking) add("warn", b, "naver", "전환추적", "꺼짐", "켜져 있어야 매체 전환이 보임", `「${c.name}」은 매체 전환이 늘 0이에요. 판정은 누적 클릭과 스토어 실제 주문으로만 해요.`,
@@ -175,3 +175,6 @@ function checksOf(list){
   return out.sort((x, y) => rank[x.lv] - rank[y.lv]);
 }
 const LVN = { bad: "문제", warn: "주의", ok: "좋음", info: "참고", none: "숫자 없음" };
+/* 막힘 — 「노출이 멈춤」 종류의 문제 줄(비즈머니 바닥 · 노출 흐름 멈춤)은 점검 맨 위 띠 한 장으로 (UI·UX 설계 §5 · 기준 §3 막힘).
+   어느 지표가 막힘인지는 정본 hub.checks.block(지표 이름 목록)이 있으면 그것을, 없으면 위 줄이 붙인 stop 표시를 따른다 */
+const isBlock = x => x.lv === "bad" && (Array.isArray(CK().block) ? CK().block.includes(x.name) : !!x.stop);
