@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b27d65f18f"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=b27d65f18f"></script>
+<script>window.BRAINY_VERSION = "dee3b766fe"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=dee3b766fe"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -282,7 +282,9 @@ li.fr .fa{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 details.lg>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 details.lg1{border-top:1px solid var(--line);padding:4px 0}details.lg1>summary{cursor:pointer;padding:8px 0;font-size:14px;min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 details.lg1>summary .t{color:var(--muted);font-size:12px;min-width:64px}details.lg1 .ct{padding:0 0 8px 12px}
-@media (max-width:560px){.sd details.stg1>summary{grid-template-columns:14px 64px 46px 1fr}.sd details.stg1>.in{padding-left:8px}li.fr .fa{margin-left:0;width:100%}.mini{min-height:44px;font-size:13px}li.fr .fn{min-height:44px;display:inline-flex;align-items:center}.dt{display:none}}
+@media (max-width:560px){.sd details.stg1>summary{grid-template-columns:14px 64px 46px 1fr}.sd details.stg1>.in{padding-left:8px}li.fr .fa{margin-left:0;width:100%}.dt{display:none}}
+@media (max-width:760px),(pointer:coarse){.mini{min-height:44px;font-size:13px}li.fr .fn{min-height:44px;display:inline-flex;align-items:center}.fchips button{min-height:44px}}
+.work .top .pill{flex:none}
 #lb .in .md.full .tw{overflow-x:auto;margin:6px 0 10px}#lb .in .md.full table{border-collapse:collapse;font-size:14px;line-height:1.45;min-width:100%}
 #lb .in .md.full th,#lb .in .md.full td{border:1px solid var(--line);padding:5px 7px;vertical-align:top;text-align:left}#lb .in .md.full th{background:var(--surface-2);font-weight:700;word-break:keep-all}
 #lb .in .md.full details.meta{font-size:12px;color:var(--muted);margin:0 0 10px}#lb .in .md.full details.meta p{margin:2px 0}
@@ -694,7 +696,7 @@ const shortName = p => { const a = String(p || "").split("/"), n = a.pop().repla
 const nameOf = i => i.n || shortName(i.p);   // 맥(cw_media.py)이 정본 names 로 붙인 사람 말 — 없으면 파일 이름
 const mediaOf = (b, w) => (b && b.team && w && MEDIA[b.team.id + "/" + w.key]) || [];
 function thumb(i, lk, n){
-  const pic = i.k === "md" ? `<div class="tx">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(nameOf(i))}" loading="lazy" decoding="async">${i.k !== "img" ? `<span class="bd">${i.k === "vid" ? "▶ " : ""}${esc(KW[i.k])}</span>` : ""}`;
+  const pic = i.k === "md" ? `<div class="tx">${esc(human(i.t) || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(nameOf(i))}" loading="lazy" decoding="async">${i.k !== "img" ? `<span class="bd">${i.k === "vid" ? "▶ " : ""}${esc(KW[i.k])}</span>` : ""}`;
   return `<button type="button" class="th" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(i))} 크게 보기"><div class="pic">${pic}</div><small>${esc(nameOf(i))}</small><small>${esc(at(i.at))}</small></button>`;
 }
 function lookBox(b, w, x){   // 내 차례 카드 — 그 단계에서 만든 것. 확인·고칠 곳 = 그 관문, 이어서 진행 = 다음 관문, 게시 = ③·④, 멈춤 = 만든 것이 있는 마지막 관문
@@ -716,9 +718,10 @@ function filmBox(b, w){   // 편 화면 — 이 편 폴더에서 만들어진 �
   const f = SEL.film[w.key] || 0, gs = [...new Set(all.map(i => i.g))].filter(Boolean).sort();
   const L = (f ? all.filter(i => i.g === f) : all).slice().reverse(), lk = "film|" + w.key;
   LBS[lk] = L; L.tw = b.team ? [b.team.id, w.key] : null; L.bw = [b.id, w.key];
-  return `<section class="card" id="film"><h2>🎞 만들어진 것 · ${all.length}</h2><p class="small muted">최근부터 · 누르면 크게 봐요 · 팀이 파일을 저장하면 몇 초 안에 여기 떠요</p>
+  const K = "fm" + w.key;
+  return `<section class="card" id="film"><details class="more" data-k="${esc(K)}"${OPEN.has(K) || SEL.film[w.key] ? " open" : ""}><summary><b>🎞 만들어진 것 전부 · ${all.length}</b> <span class="small muted">· 위 「단계마다 만든 것」을 한 줄로 모은 것 · 누르면 펼쳐져요</span></summary><p class="small muted">최근부터 · 누르면 크게 봐요 · 팀이 파일을 저장하면 몇 초 안에 여기 떠요</p>
     <div class="fchips" role="group" aria-label="단계 고르기"><button type="button" data-film="${esc(w.key)}|0" aria-pressed="${!f}">전체 ${all.length}</button>${gs.map(g => `<button type="button" data-film="${esc(w.key)}|${g}" aria-pressed="${f === g}">${esc(stageName(g))} ${all.filter(i => i.g === g).length}</button>`).join("")}</div>
-    <div class="strip" data-sx="${esc(lk)}">${L.map((i, n) => thumb(i, lk, n)).join("")}</div></section>`;
+    <div class="strip" data-sx="${esc(lk)}">${L.map((i, n) => thumb(i, lk, n)).join("")}</div></details></section>`;
 }
 function lbShow(lk, n){
   const L = LBS[lk]; if (!L || !L.length) return;
@@ -992,11 +995,10 @@ function stageDetail(b, w){
     const sum = [nt ? `글 ${nt}` : "", np ? `그림·영상 ${np}` : "", rv ? (rv.verdict === "pass" ? "검수 통과" : `고칠 곳 ${rv.mustN}`) : "", me ? "내가 확인함" : "", wait[0] || "", miss.length ? "아직: " + miss.join(" · ") : ""].filter(Boolean).join(" · ") || (i > here && here >= 0 ? "아직 차례가 아니에요" : "만든 것 없음");
     let body = fileRows(b, w, lk, L, ms.slice().reverse());
     if (okL.length && !ms.length) body += `<p class="small">${okL.map(t => `<span class="ok">✓ ${esc(t)}</span>`).join(" ")} <span class="muted">— 앱에 미리보기가 없는 파일이에요</span></p>`;
-    if (rv) body += `<p class="small" style="margin-top:6px"><b>검수</b> · ${rv.verdict === "pass" ? "통과" : esc(rv.verdict)}${rv.round > 1 ? ` · ${rv.round}번째` : ""}${(rv.must || []).length ? "" : ""}</p>${(rv.must || []).length ? `<ul class="small">${rv.must.slice(0, 5).map(m => `<li>${esc(m.where || "")}${m.where ? " — " : ""}${esc(m.why || "")}</li>`).join("")}</ul>` : ""}`;
+    if (rv) body += `<p class="small" style="margin-top:6px"><b>검수</b> · ${rv.verdict === "pass" ? "통과" : rv.verdict === "fix" ? "고칠 곳 있음" : esc(human(rv.verdict))}${rv.round > 1 ? ` · ${rv.round}번째` : ""}</p>${(rv.must || []).length ? `<ul class="small">${rv.must.slice(0, 5).map(m => `<li>${esc(human(m.where || ""))}${m.where ? " — " : ""}${esc(human(m.why || ""))}</li>`).join("")}</ul>` : ""}`;
     if (me) body += `<p class="small"><b>내 확인</b> · ${esc(me.text || "확인")} <span class="muted">${esc(at(me.at))}</span></p>`;
     if (miss.length) body += `<p class="small no">○ 아직 없는 것: ${esc(miss.join(" · "))}</p>`;
-    if (s.n === 3 && w.shoot) body += `<p class="small" style="margin-top:6px">${shootBtn(w, true)}</p>`;
-    if (s.n === last) body += `<p class="small muted" style="margin-top:6px">올리기 전에 게시 글·설명을 여기서 직접 고치거나 팀에게 고쳐 달라고 해요. 게시는 내가 확인한 뒤에만 팀이 해요.</p>`;
+    if (s.n === last && !w.finished && !(w.matrix || []).some(x => x.url)) body += `<p class="small muted" style="margin-top:6px">올리기 전에 게시 글·설명을 여기서 직접 고치거나 팀에게 고쳐 달라고 해요. 게시는 내가 확인한 뒤에만 팀이 해요.</p>`;
     return box("st" + w.key + "|" + s.n, s.name, C[i], esc(sum), body || `<p class="small muted">아직 이 단계에서 만든 것이 없어요.</p>`, i === here);
   });
   const pc = C[C.length - 1], posted = (w.matrix || []).filter(x => x.posted || x.url);
@@ -1095,7 +1097,7 @@ function waitCard(b, w, here){
 }
 /* 화면 글에 파일 이름·약어가 보이면 실패(검증 지침 §4) — 팀 기록·검수 질문의 파일 이름을 사람 말로 */
 const HUMAN = [[/`/g, ""], [/\/[a-z][a-z-]+\s+"작업\/<폴더>"\s*로 시작한다\.?/g, "팀 대화에서 명령으로 시작한다."], [/(?:^|\s)작업\/[^/\n]+\//g, " "], [/0-컨펌\.md/g, "확인 기록"], [/메모리\.md/g, "작업 기록"], [/검토-[^·,()\n]{0,16}?\.json/g, "검수 결과"], [/must_fix/g, "꼭 고칠 것"],
-  [/자료\/사진\/\s*폴더/g, "사진 폴더"], [/자료\/사진\//g, "사진 폴더"], [/verify\.sh/g, "자동 점검"], [/ffprobe/g, "영상 길이 확인"], [/\bFAIL\b/g, "실패"], [/\bPASS\b/g, "통과"], [/git 기록/g, "변경 기록"],
+  [/자료\/사진\/\s*폴더/g, "사진 폴더"], [/자료\/사진\//g, "사진 폴더"], [/verify\.sh/g, "자동 점검"], [/ffprobe/g, "영상 길이 확인"], [/\bFAIL\b/g, "실패"], [/\bPASS\b/g, "통과"], [/git 기록/g, "변경 기록"], [/\s--[a-z][a-z-]*/g, ""], [/\bverify\b/gi, "자동 점검"], [/\bstory(board)?\b/gi, "스토리보드"], [/\bscript\b/gi, "대본"], [/(템플릿)\s+[a-z0-9]{6}\b/g, "$1"], [/^A\s+(?=촬영)/g, ""],
   [/(?:작업\/[^/\s]+\/)?\d{1,2}-([^.\n·,()「」]{1,16}?)\.(?:md|json|txt|html)/g, "「$1」"], [/([^\s/·,()「」]+)\.(?:md|json|sh|py|txt)\b/g, "「$1」"]];
 const human = s => HUMAN.reduce((t, [re, to]) => t.replace(re, to), String(s || "")).replace(/(「[^」]+」)(?:\s*·\s*\1)+/g, "$1").replace(/「\s*」/g, "").trim();   // 같은 이름 겹침(「검토」 · 「검토」) 하나로
 function replyAfter(b, w, at){
@@ -1273,7 +1275,7 @@ document.addEventListener("click", e => {
     talkFillNext = { id: talkId(bid, key), text: answerText(b, w), to: "team" };
     const r = route(); if (r.v === "work" && r.b === bid && r.k === key) { const f = talkFillNext; talkFillNext = null; talkFill(f.text, f.to); } else location.hash = wHash(bid, key).slice(1); return; }
   if (d.lb) { const k = d.lb.lastIndexOf("|"); return lbShow(d.lb.slice(0, k), +d.lb.slice(k + 1)); }
-  if (d.film) { const k = d.film.lastIndexOf("|"); SEL.film[d.film.slice(0, k)] = +d.film.slice(k + 1); safeRender(); if (d.jump) { const f = document.getElementById("film"); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+  if (d.film) { const k = d.film.lastIndexOf("|"), fk = d.film.slice(0, k); SEL.film[fk] = +d.film.slice(k + 1); OPEN.add("fm" + fk); OPEN.delete("xfm" + fk); safeRender(); if (d.jump) { const f = document.getElementById("film"); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
   if (d.open) { const [bid, key] = d.open.split("|"); location.hash = wHash(bid, key).slice(1); return; }
   if (d.brand) { location.hash = "b/" + encodeURIComponent(d.brand); return; }
   if (d.lv) { FILT.lv = d.lv; safeRender(); return; }
@@ -1616,7 +1618,7 @@ function talkCards(x, i){
   rv.forEach(v => { const m = talkFind(all, v.file); if (m && !RL.includes(m)) RL.push(m); });
   LBS[lk] = RL.length ? RL : made;
   if (rv.length) h += `<div class="blk"><h4>검토할 것 · ${rv.length}</h4>${rv.map(v => { const m = talkFind(all, v.file), n = m ? RL.indexOf(m) : -1;
-    return `<div class="rv">${m ? `<button type="button" class="rvp" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(m))} 크게 보기">${m.k === "md" ? `<span class="mdp">${esc(m.t || "")}</span>` : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</button>` : `<span class="rvp none" aria-hidden="true">📄</span>`}<div><b>${esc(m ? nameOf(m) : human(String(v.file || "").split("/").pop()))}</b><div class="small">${esc(human(v.look))}</div>${m ? "" : `<div class="small muted">${Date.now() - (toDate(x.done || x.at) || 0) < 120000 ? "미리보기가 곧 떠요" : "앱에서 미리 볼 수 없는 파일이에요 — 궁금하면 팀에게 내용을 물어봐요"}</div>`}</div></div>`; }).join("")}</div>`;
+    return `<div class="rv">${m ? `<button type="button" class="rvp" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(m))} 크게 보기">${m.k === "md" ? `<span class="mdp">${esc(human(m.t || ""))}</span>` : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</button>` : `<span class="rvp none" aria-hidden="true">📄</span>`}<div><b>${esc(m ? nameOf(m) : human(String(v.file || "").split("/").pop()))}</b><div class="small">${esc(human(v.look))}</div>${m ? "" : `<div class="small muted">${Date.now() - (toDate(x.done || x.at) || 0) < 120000 ? "미리보기가 곧 떠요" : "앱에서 미리 볼 수 없는 파일이에요 — 궁금하면 팀에게 내용을 물어봐요"}</div>`}</div></div>`; }).join("")}</div>`;
   else if (made.length) h += `<div class="blk"><h4>이번에 만든 것 · ${made.length}</h4><div class="strip" data-sx="${esc(lk)}">${made.slice(0, 12).map((m, n) => thumb(m, lk, n)).join("")}</div></div>`;
   if (r && (r.next || (r.decide || []).length)) h += `<div class="blk nx">${r.next ? `<h4>다음</h4><p>${esc(human(r.next))}</p>` : ""}${(r.decide || []).map(d => `<h4>내가 정할 것</h4><p>${esc(d.q || "")}</p>${(d.pick || []).length ? `<div class="picks">${d.pick.map(o => `<button type="button" class="chip" data-talk-fill="${esc((d.q ? d.q + ": " : "") + talkRo(o) + " 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
   h += talkAgents(x.agents, false) + talkSteps(x.steps, x.nsteps, false);
