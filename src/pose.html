@@ -26,7 +26,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 calc(84px + env(safe-area-inset-bottom, 0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
 html{overflow-y:scroll}
@@ -40,16 +40,16 @@ h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
 .brand .links a,.brand .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;padding-inline:2px}
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
-h2{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
-h3{font-size:17px;margin:0;line-height:1.4}
+h2{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+h3{font-size:16px;margin:0;line-height:1.4}
 p{margin:0}
 a{color:var(--accent)}
 .muted{color:var(--muted)}
-.small{font-size:13px}
+.small{font-size:14px}
 .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .empty{padding:22px 4px;text-align:center;color:var(--muted)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.sm{min-height:36px;padding:6px 12px;font-size:13px}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sp{flex:1}
@@ -59,12 +59,12 @@ a{color:var(--accent)}
 .item h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .item h3 .pill{font-size:12px}
 .dots{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.dots i{width:26px;height:26px;border-radius:8px;border:1.5px dashed var(--line);display:grid;place-items:center;font-style:normal;font-size:11px;font-family:var(--f-mono);color:var(--muted)}
+.dots i{width:26px;height:26px;border-radius:8px;border:1.5px dashed var(--line);display:grid;place-items:center;font-style:normal;font-size:12px;font-family:var(--f-mono);color:var(--muted)}
 .dots i.d{border-style:solid;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600}
 .dots i.h{border-style:solid;border-color:var(--near);background:color-mix(in srgb,var(--near) 14%,transparent);color:var(--near);font-weight:600}
 .add{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.add label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600;min-width:0}
-.add select,.add input{font:inherit;font-size:15px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;width:100%}
+.add label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600;min-width:0}
+.add select,.add input{font:inherit;font-size:16px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;width:100%}
 .add .w{grid-column:1/-1}
 .prog{height:8px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin-top:6px}
 .prog i{display:block;height:100%;background:var(--ok)}
@@ -76,16 +76,16 @@ a{color:var(--accent)}
 .form img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000;cursor:zoom-in}
 .form .in{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .ang{display:flex;gap:6px;flex-wrap:wrap}
-.ang span{font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--surface)}
+.ang span{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--surface)}
 .ang b{font-family:var(--f-mono)}
-.md{font-size:14.5px}
-.md h3{font-size:15.5px;margin:14px 0 6px}
+.md{font-size:14px}
+.md h3{font-size:16px;margin:14px 0 6px}
 .md p{margin:6px 0}
 .md ul,.md ol{margin:6px 0;padding-left:20px}
 .md li{margin:2px 0}
 .md blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 8px 8px 0;color:var(--muted)}
 .md .tw{overflow-x:auto}
-.md table{border-collapse:collapse;font-size:13.5px;min-width:100%}
+.md table{border-collapse:collapse;font-size:14px;min-width:100%}
 .md th,.md td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
 .md th{background:var(--surface-2)}
 .md img{border-radius:10px;display:block;margin:8px 0;max-height:320px;width:auto}
@@ -99,10 +99,10 @@ details.sec[open] summary::after{content:"－"}
 .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cam .mir{transform:scaleX(-1)}
 .hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.hud .box{background:rgba(0,0,0,.62);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.35}
+.hud .box{background:rgba(0,0,0,.62);color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.35}
 .hud .box:empty{display:none}
 .hud .big{font-size:34px;font-weight:700;font-family:var(--f-mono);line-height:1}
-.say{position:absolute;left:10px;right:10px;bottom:10px;border-radius:12px;padding:10px 14px;color:#fff;font-weight:700;font-size:18px;text-align:center;background:rgba(0,0,0,.62);pointer-events:none}
+.say{position:absolute;left:10px;right:10px;bottom:10px;border-radius:12px;padding:10px 14px;color:#fff;font-weight:700;font-size:20px;text-align:center;background:rgba(0,0,0,.62);pointer-events:none}
 .say.ok{background:color-mix(in srgb,#1C8A5E 88%,transparent)}.say.near{background:color-mix(in srgb,#A87300 90%,transparent)}.say.bad{background:color-mix(in srgb,#C23B2C 90%,transparent)}
 .cam .start{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;padding:20px}
 .reps{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -116,11 +116,11 @@ details.sec[open] summary::after{content:"－"}
 .ok-t{color:var(--ok)}.near-t{color:var(--near)}.bad-t{color:var(--bad)}
 .coach{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-radius:12px;padding:12px 14px;margin-top:8px}
 .coach h4{margin:0 0 4px;font-size:14px;color:var(--accent)}
-.tgt b.word{font-family:var(--f-body);font-size:15px;line-height:1.3;margin-top:2px}
-.how{margin:2px 0 0;padding-left:18px;font-size:13.5px}
+.tgt b.word{font-family:var(--f-body);font-size:16px;line-height:1.3;margin-top:2px}
+.how{margin:2px 0 0;padding-left:18px;font-size:14px}
 .how li{margin:2px 0}
 .desc{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
-.desc h4{font-size:13px;margin:0 0 4px;color:var(--muted);font-weight:600}
+.desc h4{font-size:12px;margin:0 0 4px;color:var(--muted);font-weight:600}
 .star{font:inherit;font-size:20px;line-height:1;background:none;border:0;color:var(--muted);cursor:pointer;min-width:44px;min-height:44px;display:inline-grid;place-items:center;padding:0}
 .star.on{color:var(--near)}
 .exrow{display:flex;align-items:flex-start;gap:4px;border-top:1px solid var(--line)}
@@ -131,7 +131,7 @@ details.sec[open] summary::after{content:"－"}
 .seg button{flex:1;font:inherit;font-weight:600;font-size:14px;border:0;border-radius:9px;padding:8px;min-height:40px;background:none;color:var(--muted);cursor:pointer}
 .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .parts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.parts a{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-decoration:none;color:var(--ink);background:var(--surface);min-height:32px;display:inline-flex;align-items:center}
+.parts a{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-decoration:none;color:var(--ink);background:var(--surface);min-height:32px;display:inline-flex;align-items:center}
 .exs{scroll-margin-top:96px}
 .exs .ex{grid-template-columns:56px 1fr;gap:12px;align-items:center;padding:8px 0}
 .exs .ex img,.exs .ex .noimg{width:56px;height:56px}
@@ -144,15 +144,15 @@ details.sec[open] summary::after{content:"－"}
 .vrank{font-weight:700;font-size:14px;color:var(--muted);min-width:20px;padding-top:4px;text-align:center}
 .vbody{flex:1;min-width:0;display:flex;gap:10px;text-decoration:none;color:inherit}
 .vbody img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
-.vbody h3{font-size:15px;margin:2px 0;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vbody h3{font-size:16px;margin:2px 0;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vch{font-size:12px;color:var(--muted);margin:0}
-.hw{font-weight:700;color:var(--near);border:1px solid currentColor;border-radius:999px;padding:0 6px;font-size:11px}
+.hw{font-weight:700;color:var(--near);border:1px solid currentColor;border-radius:999px;padding:0 6px;font-size:12px}
 .vpts{margin:6px 0 0;padding-left:18px;font-size:14px}
 .vmenu{position:relative;flex:none}
 .vmenu summary{list-style:none;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;font-size:20px;color:var(--muted)}
 .vmenu summary::-webkit-details-marker{display:none}
 .vmenu>div{position:absolute;right:0;top:44px;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);display:flex;flex-direction:column;min-width:170px;padding:4px}
-.vmenu>div button,.vmenu>div a{font:inherit;font-size:15px;text-align:left;background:none;border:0;padding:10px 12px;min-height:44px;color:var(--ink);cursor:pointer;text-decoration:none;border-radius:8px}
+.vmenu>div button,.vmenu>div a{font:inherit;font-size:16px;text-align:left;background:none;border:0;padding:10px 12px;min-height:44px;color:var(--ink);cursor:pointer;text-decoration:none;border-radius:8px}
 .vmenu>div .del{color:var(--bad)}
 .hidbtn{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer;min-height:32px}
 .fav{border-top:1px solid var(--line);padding:12px 0}
@@ -182,8 +182,9 @@ details.sec[open] summary::after{content:"－"}
 #zoom img{max-width:100%;max-height:100%;border-radius:10px}
 /* 아래 탭 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
-#tabbar a{flex:0 1 140px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px;min-height:44px}
-#tabbar a span{font-size:18px;line-height:1.1}
+#tabbar a{flex:0 1 140px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:12px;min-height:44px}
+#tabbar a span{font-size:16px;line-height:1.1}
+@media (pointer:coarse){.btn.sm,.seg button,.hidbtn,.parts a{min-height:44px}}   /* 폰 손가락 44 (UI·UX 기준 — 2026-12-05 글 크기 정리 때) */
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 @media (max-width:480px){.brand #sub{display:none}.card{padding:15px}.add{grid-template-columns:1fr;padding-right:44px}#camctl,#camdesc{padding-right:60px}}
@@ -495,8 +496,8 @@ function renderHidden(){   // 숨긴 운동 · 자세를 한 화면에서 되살
   const H = exs().filter(e => hidE(e.name)), F = hiddenForms();
   return `<section class="card"><p class="small"><a href="#ex">← 운동 사전</a></p><h2 style="margin-top:6px">숨긴 것 · ${H.length + F.length}</h2>
     ${H.length + F.length ? `<p class="small muted">위키는 그대로예요. 되살리면 목록 · 고르기 칸에 다시 떠요.</p>` : `<p class="empty">숨긴 운동 · 자세가 없어요.</p>`}
-    ${H.length ? `<h3 style="margin:12px 0 6px;font-size:15px">운동</h3><div class="btns" style="margin-top:0">${H.map(e => `<button type="button" class="btn sm" data-unhide="e:${esc(e.name)}">↺ ${esc(e.name)}</button>`).join("")}</div>` : ""}
-    ${F.length ? `<h3 style="margin:12px 0 6px;font-size:15px">자세</h3><div class="btns" style="margin-top:0">${F.map(k => `<button type="button" class="btn sm" data-unhide="${esc(k)}">↺ ${esc(k.slice(2).replace("|", " · "))}</button>`).join("")}</div>` : ""}</section>`;
+    ${H.length ? `<h3 style="margin:12px 0 6px;font-size:16px">운동</h3><div class="btns" style="margin-top:0">${H.map(e => `<button type="button" class="btn sm" data-unhide="e:${esc(e.name)}">↺ ${esc(e.name)}</button>`).join("")}</div>` : ""}
+    ${F.length ? `<h3 style="margin:12px 0 6px;font-size:16px">자세</h3><div class="btns" style="margin-top:0">${F.map(k => `<button type="button" class="btn sm" data-unhide="${esc(k)}">↺ ${esc(k.slice(2).replace("|", " · "))}</button>`).join("")}</div>` : ""}</section>`;
 }
 function hiddenCard(L, title){
   if (!L.length) return "";
@@ -517,7 +518,7 @@ function renderEx(name){
   const OPEN = s => s === "한눈에" || /^자세 순서/.test(s), fs = vforms(e), hf = (e.forms || []).filter(f => hidF(e.name, f["이름"]));
   return `<section class="card"><div class="row"><p class="small" style="margin:0"><a href="#ex">← 운동 사전</a></p><span class="sp"></span>
       <button type="button" class="star ${isFav(e.name) ? "on" : ""}" data-fav="${esc(e.name)}" aria-pressed="${isFav(e.name)}" aria-label="${esc(e.name)} 즐겨찾기" title="내가 하는 운동">${isFav(e.name) ? "★" : "☆"}</button>
-      <button type="button" class="hidbtn" data-hide="e:${esc(e.name)}">${hidE(e.name) ? "숨겨 둔 운동" : "숨기기"}</button></div><h3 style="font-size:21px;margin-top:4px">${esc(e.name)} <span class="pill" style="font-size:12px;vertical-align:middle">${esc(partOf(e))}</span></h3>
+      <button type="button" class="hidbtn" data-hide="e:${esc(e.name)}">${hidE(e.name) ? "숨겨 둔 운동" : "숨기기"}</button></div><h3 style="font-size:20px;margin-top:4px">${esc(e.name)} <span class="pill" style="font-size:12px;vertical-align:middle">${esc(partOf(e))}</span></h3>
     ${hidE(e.name) ? `<p class="small muted" style="margin-top:4px">숨겨 둔 운동이에요. <button type="button" class="btn sm" data-unhide="e:${esc(e.name)}">↺ 다시 보이기</button></p>` : ""}<p class="muted" style="margin-top:6px">${inline(e.tldr || "")}</p></section>
     ${myRecCard(e)}
     ${exTabs(e, fs)}
@@ -564,7 +565,7 @@ function renderVid(name, key){
   const P = s.pts && s.pts.length ? s.pts : s.all || [];
   return `<section class="card"><p class="small" style="margin:0"><a href="#ex/${encodeURIComponent(e.name)}">← ${esc(e.name)} · 영상 ${V.length}</a></p>
       <p class="vch" style="margin-top:8px">${s.hw ? `<span class="hw">★ 황철순</span> ` : ""}${esc(s.ch || "")}${gone ? " · 지운 영상" : i >= 0 ? ` · <b>${i + 1}순위</b>` : ""}</p>
-      <h3 style="font-size:19px;margin-top:2px">${esc(vtitle(s))}</h3><p class="small muted">${esc([mmss(s.sec), shortOf(s) ? "쇼츠" : ""].filter(Boolean).join(" · "))}</p>
+      <h3 style="font-size:20px;margin-top:2px">${esc(vtitle(s))}</h3><p class="small muted">${esc([mmss(s.sec), shortOf(s) ? "쇼츠" : ""].filter(Boolean).join(" · "))}</p>
       <div class="btns">${s.vid ? `<a class="btn sm" href="https://youtu.be/${esc(s.vid)}" target="_blank" rel="noopener">▶ 유튜브</a>` : ""}
         ${gone ? `<button type="button" class="btn sm" data-vunhide="${esc(s.raw)}">↺ 되살리기</button>` : `${i > 0 ? `<button type="button" class="btn sm" data-vmove="top|${esc(s.raw)}">⤒ 1순위로</button><button type="button" class="btn sm" data-vmove="up|${esc(s.raw)}" aria-label="한 칸 위">↑</button>` : ""}${i < V.length - 1 ? `<button type="button" class="btn sm" data-vmove="down|${esc(s.raw)}" aria-label="한 칸 아래">↓</button>` : ""}<span class="sp"></span><button type="button" class="hidbtn" data-vhide="${esc(s.raw)}">지우기</button>`}</div>
       ${s.tldr ? `<p style="margin-top:10px">${inline(s.tldr)}</p>` : ""}</section>
@@ -579,7 +580,7 @@ function myRecCard(e){   // 운동 페이지 맨 위 — 내가 한 것 먼저 (
   const R = recOf(e.name);
   if (!R) return `<section class="card"><h2>내 기록</h2><p class="small muted">아직 카메라로 한 세트가 없어요. 아래 자세에서 「◉ 이 자세로 카메라」를 누르면 여기 쌓여요.</p></section>`;
   return `<section class="card"><div class="row"><h2 style="margin:0">내 기록</h2><span class="sp"></span><a class="small" href="#log/${encodeURIComponent(e.name)}">기록 ${R.all}세트 전부 ›</a></div>
-    <div class="rec"><div><small>마지막</small><b style="font-size:16px">${esc(ago(R.at))}</b></div><div><small>그날</small><b>${R.sets}<span style="font-size:13px">세트</span></b></div><div class="${R.pass == null ? "" : R.pass >= 80 ? "ok-t" : R.pass >= 50 ? "near-t" : "bad-t"}"><small>통과</small><b>${R.pass == null ? "—" : R.pass + "%"}</b></div></div>
+    <div class="rec"><div><small>마지막</small><b style="font-size:16px">${esc(ago(R.at))}</b></div><div><small>그날</small><b>${R.sets}<span style="font-size:14px">세트</span></b></div><div class="${R.pass == null ? "" : R.pass >= 80 ? "ok-t" : R.pass >= 50 ? "near-t" : "bad-t"}"><small>통과</small><b>${R.pass == null ? "—" : R.pass + "%"}</b></div></div>
     ${R.last && (R.last.reps || []).some(x => x.why) ? `<p class="small" style="margin-top:8px">지난번 많이 들은 말: <b>${esc(topWhy(R.last))}</b></p>` : ""}
     <div class="btns"><a class="btn primary sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(R.form)}">◉ 지난 자세로 다시${R.form ? " — " + esc(R.form) : ""}</a></div></section>`;
 }

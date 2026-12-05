@@ -44,7 +44,7 @@ window.CAM = (() => {
       <div class="cam" id="cam"><video id="cv" playsinline muted></video><canvas id="cc"></canvas>
         <div class="hud" id="hud" hidden><div class="box"><span class="big" id="hn">0</span><span id="hg"></span></div><div class="box num" id="ha" style="text-align:right"></div></div>
         <div class="say" id="say" hidden></div>
-        <div class="start" id="cstart"><div><p style="font-size:17px;font-weight:700">폰을 옆에 세우고 몸 전체가 옆모습으로 보이게 서요</p>
+        <div class="start" id="cstart"><div><p style="font-size:16px;font-weight:700">폰을 옆에 세우고 몸 전체가 옆모습으로 보이게 서요</p>
           <p class="small" style="opacity:.8;margin-top:6px">영상은 이 기기 안에서만 봐요 · 저장하는 건 각도 숫자뿐</p>
           <div class="btns" style="justify-content:center"><button type="button" class="btn primary" id="cgo">▶ 카메라 켜기</button></div></div></div></div>
       <section class="card" id="camctl"><div class="row"><button type="button" class="btn primary" id="csave" disabled>세트 끝 · 저장</button><button type="button" class="btn" id="creset">처음부터</button><span class="sp"></span>
@@ -76,8 +76,8 @@ window.CAM = (() => {
     const f = A().formOf(t.e, S.form), it = t.it, n = it ? (it.done || []).length + 1 : 0;
     const last = S.reps[S.reps.length - 1];
     el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${it ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${it ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${it ? `<span class="small muted num">${n > it.sets ? "세트 다 끝 · 더 하기" : n + "/" + it.sets + " 세트"} · 목표 ${it.reps}회</span>` : ""}</div>
-      <div class="row" style="margin-top:6px"><select id="cex" aria-label="운동" style="font:inherit;font-size:17px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${A().exOptions(t.e.name, t.e)}</select>
-        <select id="cform" aria-label="기준 자세" style="font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${(t.e.forms || []).filter(x => x["이름"] === S.form || A().vforms(t.e).includes(x)).map(x => `<option ${x["이름"] === S.form ? "selected" : ""}>${esc(x["이름"])}</option>`).join("")}<option value="" ${!S.form ? "selected" : ""}>기준 없이 횟수만</option></select></div>
+      <div class="row" style="margin-top:6px"><select id="cex" aria-label="운동" style="font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${A().exOptions(t.e.name, t.e)}</select>
+        <select id="cform" aria-label="기준 자세" style="font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${(t.e.forms || []).filter(x => x["이름"] === S.form || A().vforms(t.e).includes(x)).map(x => `<option ${x["이름"] === S.form ? "selected" : ""}>${esc(x["이름"])}</option>`).join("")}<option value="" ${!S.form ? "selected" : ""}>기준 없이 횟수만</option></select></div>
       ${f ? A().tgtHtml(f, last ? last.m : null) : `<p class="small muted" style="margin-top:8px">기준 자세를 고르면 가장 굽힌 순간을 견줘요. 지금은 횟수만 세요.</p>`}
       <p class="small muted" style="margin-top:6px">반복은 ${A().driver(t.e, f) === "elbow" ? "팔꿈치가" : "무릎이"} 굽었다 펴질 때 세요 · <a href="#" data-godesc>자세 설명 ↓</a></p>`;
     const dc = $("camdesc");   // 자세 설명은 카메라 아래 칸 — 위에 두면 폰에서 「카메라 켜기」가 첫 화면 밖으로 밀린다 (2026-12-05 「촬영 버튼이 없는데?」)

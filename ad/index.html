@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1a57187147"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=1a57187147"></script>
+<script>window.BRAINY_VERSION = "be8ee57dcd"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=be8ee57dcd"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -621,8 +621,8 @@ body.work .top .back-today { display: inline-flex; align-items: center; min-heig
 @media (max-width: 760px) {
   .views { display: none; }
   #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; gap: 4px; background: var(--surface); border-top: 1px solid var(--line); padding: 6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)); }
-  #tabbar a { flex: 0 1 160px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; border-radius: 12px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 12px; min-height: 44px; }
-  #tabbar a span { font-size: 16px; line-height: 1.1; }
+  #tabbar a, #tabbar button { flex: 0 1 160px; font: inherit; background: none; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; border-radius: 12px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 12px; min-height: 44px; }
+  #tabbar a span, #tabbar button span { font-size: 16px; line-height: 1.1; }
   #tabbar a.on { color: var(--accent); background: var(--sunk); }
   .wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   #ad-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
@@ -633,7 +633,14 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
 body.work .lesson { gap: 10px; }
 body.work .lesson .lhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body.work .book { gap: 16px; }
-@media (min-width: 641px) { body.work .lnav { padding-right: 132px; } }   /* 컴퓨터: 오른쪽 아래 ✦ Brainy 단추가 「다음 과 →」를 덮던 것 (2026-12-05 사용성 점검) */
+/* ✦ Brainy — 떠 있는 단추 대신 머리 줄(컴퓨터 · 폰 작업 모드)과 폰 아래 탭 줄에. 떠 있던 단추가 카드 단추(교과서 과 목록 · 「다음 과 →」 · 「답하러 가기」)를 덮었다 (2026-12-05 동욱 「광고 실습 떠 있는 단추도 고쳐」 · UI·UX 기준 §3 떠 있는 단추) */
+#bc-fab { display: none !important; }
+.top-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.top .ad-bc { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; position: relative; }
+.top .ad-bc span { color: var(--accent); font-size: 16px; line-height: 1; }
+.ad-bc.dot::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #ff5a4f; }
+#tabbar #tabbar-bc span { color: var(--accent); }
+@media (max-width: 760px) { body:not(.work) .top .ad-bc { display: none; } .top .ad-bc { min-height: 44px; } }
 @media (max-width: 760px) { body.work .top .links { display: none; } body.work #ad-toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } }
 /* 작업실 오른쪽 [진행 | 교과서] */
 #wt .adbk { display: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; background: color-mix(in srgb, var(--g-fg) 2.5%, var(--g-card)); flex-direction: column; gap: 12px; }
@@ -695,7 +702,7 @@ body.work .book { gap: 16px; }
       <a href="#book" id="tab-book">교과서</a>
       <a href="#learn" id="tab-learn">전략</a>
     </nav>
-    <span id="bsync-slot"></span>
+    <span class="top-end"><span id="bsync-slot"></span><button type="button" class="ad-bc" id="ad-bc" aria-label="Brainy 대화 열기"><span aria-hidden="true">✦</span>Brainy</button></span>
   </header>
 
   <main id="view-run" class="view" hidden>
@@ -791,6 +798,7 @@ body.work .book { gap: 16px; }
   <a href="#run" data-v="run"><span aria-hidden="true">▶</span>오늘</a>
   <a href="#book" data-v="book" id="tabbar-book"><span aria-hidden="true">📖</span>교과서</a>
   <a href="#learn" data-v="learn"><span aria-hidden="true">◇</span>전략</a>
+  <button type="button" class="ad-bc" id="tabbar-bc" aria-label="Brainy 대화 열기"><span aria-hidden="true">✦</span>Brainy</button>
 </nav>
 
 <script>
@@ -2145,13 +2153,13 @@ window.TV = (() => {
     var mq = window.matchMedia("(max-width: 760px)"), fit = function () { $("toc-box").open = !mq.matches; };
     fit(); if (mq.addEventListener) mq.addEventListener("change", fit);
   })();
-  /* 작업실을 첫 화면에 맞춘다 — 처음 열 때 스크롤 없이 입력 칸까지 (U1). 컴퓨터는 아래 ✦ Brainy 단추 자리(84px)를 비워 ↑ 보내기를 덮지 않게 */
+  /* 작업실을 첫 화면에 맞춘다 — 처음 열 때 스크롤 없이 입력 칸까지 (U1). ✦ Brainy 는 머리 줄에 있어 아래 자리를 비우지 않는다 */
   function adFit() {
     var W = document.getElementById("wt"), R = document.documentElement.style;
     if (!W || !W.isConnected || !document.body.classList.contains("work")) { R.removeProperty("--wt-fit"); return; }
     var b = W.querySelector(".wt-body"); if (!b) return;
     var top = b.getBoundingClientRect().top - W.getBoundingClientRect().top;
-    var room = innerHeight - (W.getBoundingClientRect().top + scrollY) - top - (innerWidth > 640 ? 84 : 12);
+    var room = innerHeight - (W.getBoundingClientRect().top + scrollY) - top - 12;
     R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(900, room))) + "px");
   }
   window.addEventListener("resize", adFit);
@@ -2160,6 +2168,13 @@ window.TV = (() => {
   (function () {
     function put() { var b = document.getElementById("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); }
     put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
+  })();
+  /* ✦ Brainy 머리 줄 · 탭 줄 단추 — 떠 있는 #bc-fab 대신. 새 답 점(.bc-dot)은 숨긴 단추에서 옮겨 온다 */
+  (function () {
+    function toggle() { var C = window.BRAINY_CHAT, box = document.getElementById("bc"); if (!C) return; if (box && !box.hidden) C.close(); else C.open(); }
+    ["ad-bc", "tabbar-bc"].forEach(function (id) { var b = $(id); if (b) b.addEventListener("click", toggle); });
+    function dot() { var f = document.getElementById("bc-fab"), on = !!(f && f.querySelector(".bc-dot")); ["ad-bc", "tabbar-bc"].forEach(function (id) { var b = $(id); if (b) { b.classList.toggle("dot", on); b.setAttribute("aria-label", "Brainy 대화 열기" + (on ? " — 새 답" : "")); } }); }
+    (function hook() { var f = document.getElementById("bc-fab"); if (!f) return setTimeout(hook, 500); if (window.MutationObserver) new MutationObserver(dot).observe(f, { childList: true }); dot(); })();
   })();
   route();
   function apply(v) {
