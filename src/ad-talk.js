@@ -207,7 +207,10 @@
     var R = {};
     function see(t, st, t0) { (st || []).forEach(function (x) { var key = x.k + " " + (x.w || ""), when = t0 + (x.at || 0) * 1000;
       adToolOf(key).forEach(function (tl) { if (!R[tl.id] || when > R[tl.id].when) R[tl.id] = { when: when, x: x, t: t }; }); }); }
-    TASKS.forEach(function (t) { var v = adTalk(t.id); ((v && v.turns) || []).forEach(function (y) { if (y.role === "assistant" && y.steps) see(t, y.steps, +WM.toDate(y.at) || 0); });
+    function ran(t, y) {   // 동작이 없는 답(질문에 답만)도 「맥 Brainy」 를 쓴 것 — match 에 "." 가 있는 도구
+      var when = (+WM.toDate(y.at) || 0) + (y.secs || 0) * 1000;
+      adTools().forEach(function (tl) { if ((tl.match || []).indexOf(".") >= 0 && (!R[tl.id] || when > R[tl.id].when)) R[tl.id] = { when: when, note: t.id + " · 답함", t: t }; }); }
+    TASKS.forEach(function (t) { var v = adTalk(t.id); ((v && v.turns) || []).forEach(function (y) { if (y.role !== "assistant") return; if (y.steps) see(t, y.steps, +WM.toDate(y.at) || 0); if (!y.live && !y.err && y.content) ran(t, y); });
       var lv = adLive(t.id); if (lv) see(t, lv.st, lv.t0); });
     var tw0 = Object.keys(TW).map(function (k) { return TW[k] && TW[k].updatedAt || ""; }).sort().pop();
     adTools().forEach(function (tl) { if (tl.src === "taskwork" && tw0) R[tl.id] = { when: +WM.toDate(tw0), note: "상태·체크를 볼트에 넣음" }; });
