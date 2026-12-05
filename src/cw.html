@@ -695,7 +695,7 @@ function mdLite(x){
     l = l.replace(/\s+$/, "");
     if (/^\s*\|/.test(l)) { (tb = tb || []).push(l); return; } flush();
     if (!l.trim() || /^(-{3,}|```)/.test(l.trim())) return;
-    const plain = l.replace(/^\s*([-*+]|\d+[.)])\s+/, "").replace(/\*\*/g, "").trim();
+    const plain = l.replace(/^\s*>\s?/, "").replace(/^\s*([-*+]|\d+[.)])\s+/, "").replace(/\*\*/g, "").trim();
     if (!body && n < 25 && META.test(plain)) { meta.push(inl(plain)); return; }   // 파일 머리 정보(팀 메모)는 접어 둔다 — 읽는 글과 섞이지 않게
     if (/^#{1,6}\s/.test(l)) { out.push(`<h4>${inl(l.replace(/^#+\s*/, ""))}</h4>`); return; }
     body = body || !/^#/.test(l);
@@ -716,7 +716,7 @@ function stageDetail(b, w){
     const files = [...new Set((w.steps || []).filter(x => x.gate === s.n && x.who === "auto").flatMap(x => (x.files || []).map(f => f.name)))].filter(f => !/\.json$|\.txt$/.test(f));
     const miss = w.new ? [] : legOf(s).filter(x => !x.ok).map(x => LEG[x.name] || x.name);
     const wait = w.new ? (w.steps || []).filter(x => x.gate === s.n && x.who !== "auto" && ["fix", "wait"].includes(x.state)).map(x => x.state === "fix" ? "검수에서 고칠 곳이 나왔어요" : "내 확인을 기다려요") : [];
-    const okL = w.new ? [] : legOf(s).filter(x => x.ok && !(x.have || []).some(f => files.includes(f))).map(x => LEG[x.name] || x.name);
+    const later = new Set(S.slice(i + 1).flatMap(z => z.legacy || [])), okL = w.new ? [] : legOf(s).filter(x => x.ok && !later.has(x.name) && !(x.have || []).some(f => files.includes(f))).map(x => LEG[x.name] || x.name);   // 뒤 단계에도 있는 것(주제의 「대본」)은 그 단계에서만
     const pics = M.filter(m => m.g === s.n && m.k !== "md").length;
     const it = (files.length ? files.map(chip).join("") : okL.length || pics ? "" : `<span class="muted">만든 파일 없음</span>`) + okL.map(t => `<span class="ok">✓ ${esc(t)}</span>`).join(" ") + (pics ? `<button type="button" class="fc" data-film="${esc(w.key)}|${s.n}" data-jump="1">그림·영상 ${pics}개 →</button>` : "") + (miss.length ? ` <span class="no">○ 아직: ${esc(miss.join(" · "))}</span>` : "") + wait.map(t => ` <span class="no">● ${esc(t)}</span>`).join("");
     return `<li><span class="nm">${esc(s.name)}</span><span class="cv ${C[i].k}">${esc(C[i].t) || "—"}</span><span class="it">${it}</span></li>`;
