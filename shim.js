@@ -544,11 +544,14 @@
     function fresh() {
       if (document.visibilityState !== "visible") return;
       if (new Date().toDateString() !== loadedDay) { location.reload(); return; }   // 날짜가 바뀌면 오늘로
-      checkVersion();
+      checkVersion(true);
       if (uid && state.live && Date.now() - lastFresh > 3000) { lastFresh = Date.now(); loadDelta().catch(function () {}); bsRead(); }
     }
-    function checkVersion() {
+    var verAt = 0;
+    function checkVersion(force) {
       var mine = window.BRAINY_VERSION; if (!mine) return;
+      if (!force && Date.now() - verAt < 30000) return;              // 탭만 바꿀 때는 30초에 한 번만
+      verAt = Date.now();
       fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
         v = String(v || "").trim(); if (!v || v === mine) return;
         var tried = ""; try { tried = sessionStorage.getItem("brainy-ver") || ""; } catch (e) {}
@@ -561,7 +564,8 @@
     document.addEventListener("visibilitychange", fresh);
     window.addEventListener("focus", fresh);
     window.addEventListener("pageshow", function (e) { if (e.persisted) fresh(); });
-    setTimeout(checkVersion, 4000);
+    window.addEventListener("hashchange", function () { checkVersion(); });   // 주소 # 만 바꿔 들어와도 새 판인지 본다 (2026-12-05 동욱 「넣어」)
+    setTimeout(function () { checkVersion(true); }, 300);             // 열자마자 확인 — 4초 동안 옛 판 글이 보이던 것 (2026-12-05)
   } else document.addEventListener("DOMContentLoaded", function () { showGate("wait", "라이브러리를 못 불러왔어요 — 새로고침해 주세요."); });
 
   window.claude = {
