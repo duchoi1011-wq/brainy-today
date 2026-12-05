@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "478b4bf5ac"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=478b4bf5ac"></script>
+<script>window.BRAINY_VERSION = "c243b2283f"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=c243b2283f"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -382,11 +382,25 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 @media (min-width:1100px){
   body.wide .wrap{max-width:1280px}
   .cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
-  .side{position:sticky;top:calc(var(--hh,150px) + 12px);height:calc(100vh - var(--hh,150px) - var(--sideb,96px) - 12px);height:calc(100dvh - var(--hh,150px) - var(--sideb,96px) - 12px)}   /* --sideb: 두 칸 아래 여백(탭 줄 포함) — 페이지 끝에서도 창이 머리말 밑으로 밀려 올라가지 않게 (cw-talk.js talkFab) */
+  .side{position:sticky;top:calc(var(--hh,150px) + 12px);height:calc(100vh - var(--hh,150px) - var(--sideb,96px) - 12px);height:calc(100dvh - var(--hh,150px) - var(--sideb,96px) - 12px)}   /* --sideb: 탭 줄 자리 · --colsx: 두 칸을 페이지 끝 여백 안쪽까지 늘린 만큼 (cw-talk.js talkFab) */
+  .cols{margin-bottom:calc(-1 * var(--colsx,0px))}.cols>.mainc{padding-bottom:var(--colsx,0px)}
   .side #talk{height:100%;box-sizing:border-box}   /* 오른쪽 창 = 화면 높이 — 대화 목록이 남는 높이를 다 쓰고, 쓰는 칸은 창 맨 아래 */
   .side #talk .msgs{flex:1 1 0;min-height:120px;max-height:none}
   .side #talk .dock{position:relative;bottom:auto;margin:0;padding:0}
   .side #talk #talk-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:0}   /* 안내는 한 줄 — 대화 목록 자리를 더 (검증 낮음 1) */
+  .side #talk #talk-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* 낮은 창(컴퓨터 두 칸, 높이 880 아래): 머리·지금 줄·여백을 줄이고 안내 줄을 접어 대화 목록에 자리를 준다 (2026-12-05 동욱 「낮은 창 대화 목록 좁은 것도 고쳐」) */
+@media (min-width:1100px) and (max-height:880px){
+  .side #talk{padding:12px 14px}
+  .side #talk .th2 h2{font-size:16px}
+  .side #talk .th2 .chip{min-height:32px}
+  .side #talk #talk-sub{margin-top:2px}
+  .side #talk .now{margin-top:6px;padding:5px 10px}
+  .side #talk .msgs{margin-top:8px}
+  .side #talk .dock .chips{margin-top:6px}
+  .side #talk .box{margin-top:6px}
+  .side #talk #talk-foot{display:none}
 }
 .h2r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.h2r h2{margin:0}
 .repd{margin:8px 0 0;padding:8px 12px;border-radius:8px;border-left:4px solid var(--w-post);background:var(--bg2,transparent);font-size:14px}
@@ -1275,7 +1289,10 @@ function talkFab(){
   const R = document.documentElement.style, tb = document.getElementById("tabbar"), cols = document.querySelector(".cols");
   const hd = document.querySelector("header"); if (hd) R.setProperty("--hh", hd.offsetHeight + "px");   // 창 폭을 바꿔도 머리말 높이를 다시 잰다 (검증 낮음 3)
   if (tb) R.setProperty("--tbh", tb.offsetHeight + "px");   // 쓰는 칸·오른쪽 창이 아래 탭 줄에 가리지 않게
-  if (cols) R.setProperty("--sideb", Math.max((tb ? tb.offsetHeight : 64) + 12, Math.round(document.documentElement.scrollHeight - scrollY - cols.getBoundingClientRect().bottom)) + "px");
+  if (cols) { const fb = document.getElementById("bc-fab"), fr = fb && !fb.hidden && fb.offsetWidth ? fb.getBoundingClientRect() : null, sd = cols.querySelector(".side");
+    const lift = fr && sd && fr.left < sd.getBoundingClientRect().right ? Math.round(innerHeight - fr.top + 8) : 0;   // 오른쪽 아래 Brainy 단추가 창과 겹치면 창을 그 위에서 멈춘다 — 보내기를 덮지 않게
+    const tbh = Math.max((tb ? tb.offsetHeight : 64) + 12, lift), end = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) + (parseFloat(getComputedStyle(document.body, "::after").height) || 0);
+    R.setProperty("--sideb", tbh + "px"); R.setProperty("--colsx", Math.max(0, Math.round(end - tbh)) + "px"); }   // 창은 탭 줄 바로 위까지 · 두 칸 영역을 페이지 끝 여백(바닥 여백 + Brainy 창 body::after 72) 안쪽까지 늘려(페이지 길이는 그대로) 끝에서도 머리말 밑으로 안 밀리게
   const f = document.getElementById("talk-form"), r = f && f.isConnected ? f.getBoundingClientRect() : null;
   const bot = innerHeight - (tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0);
   const on = !!r && r.bottom > 0 && r.bottom <= bot + 2;   // 입력줄이 탭 줄 위에 온전히 보일 때만 「보임」 — 걸쳐 있으면 접힌 쓰는 줄을 띄운다 (검증 낮음 2)
@@ -1594,7 +1611,7 @@ function talkPaint(bottom){
   const t = TALK, el = document.getElementById("talk"); if (!t || !el) return;
   const b = brandOf(t.bid), w = t.key ? workOf(t.bid, t.key) : null; if (!b) return;
   const to = t.to === "brainy" || !b.team ? "brainy" : "team";
-  el.querySelector("#talk-sub").innerHTML = `받는 곳 <b>${esc(talkWho(to))}</b>${to === "brainy" && b.team ? ` <button type="button" class="linkish" data-talk-team>팀으로 바꾸기</button>` : ""} · 맥에서 본계정으로 답해요 · 팀이 만든 것은 답 아래에 바로 떠요`;
+  el.querySelector("#talk-sub").innerHTML = `받는 곳 <b>${esc(talkWho(to))}</b>${to === "brainy" && b.team ? ` <button type="button" class="linkish" data-talk-team>팀으로 바꾸기</button>` : ""}`;   // 한 줄로 — 「맥에서 답함 · 만든 것은 답 아래」는 첫 안내(hello)에 이미 있음 (2026-12-05 「낮은 창 대화 목록 좁은 것도 고쳐」)
   const msgs = el.querySelector("#talk-msgs");
   const job = talkJob();
   const html = !t.loaded ? `<p class="small muted">대화를 불러오는 중이에요…</p>`

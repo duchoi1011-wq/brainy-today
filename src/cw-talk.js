@@ -71,7 +71,10 @@ function talkFab(){
   const R = document.documentElement.style, tb = document.getElementById("tabbar"), cols = document.querySelector(".cols");
   const hd = document.querySelector("header"); if (hd) R.setProperty("--hh", hd.offsetHeight + "px");   // 창 폭을 바꿔도 머리말 높이를 다시 잰다 (검증 낮음 3)
   if (tb) R.setProperty("--tbh", tb.offsetHeight + "px");   // 쓰는 칸·오른쪽 창이 아래 탭 줄에 가리지 않게
-  if (cols) R.setProperty("--sideb", Math.max((tb ? tb.offsetHeight : 64) + 12, Math.round(document.documentElement.scrollHeight - scrollY - cols.getBoundingClientRect().bottom)) + "px");
+  if (cols) { const fb = document.getElementById("bc-fab"), fr = fb && !fb.hidden && fb.offsetWidth ? fb.getBoundingClientRect() : null, sd = cols.querySelector(".side");
+    const lift = fr && sd && fr.left < sd.getBoundingClientRect().right ? Math.round(innerHeight - fr.top + 8) : 0;   // 오른쪽 아래 Brainy 단추가 창과 겹치면 창을 그 위에서 멈춘다 — 보내기를 덮지 않게
+    const tbh = Math.max((tb ? tb.offsetHeight : 64) + 12, lift), end = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) + (parseFloat(getComputedStyle(document.body, "::after").height) || 0);
+    R.setProperty("--sideb", tbh + "px"); R.setProperty("--colsx", Math.max(0, Math.round(end - tbh)) + "px"); }   // 창은 탭 줄 바로 위까지 · 두 칸 영역을 페이지 끝 여백(바닥 여백 + Brainy 창 body::after 72) 안쪽까지 늘려(페이지 길이는 그대로) 끝에서도 머리말 밑으로 안 밀리게
   const f = document.getElementById("talk-form"), r = f && f.isConnected ? f.getBoundingClientRect() : null;
   const bot = innerHeight - (tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0);
   const on = !!r && r.bottom > 0 && r.bottom <= bot + 2;   // 입력줄이 탭 줄 위에 온전히 보일 때만 「보임」 — 걸쳐 있으면 접힌 쓰는 줄을 띄운다 (검증 낮음 2)
@@ -390,7 +393,7 @@ function talkPaint(bottom){
   const t = TALK, el = document.getElementById("talk"); if (!t || !el) return;
   const b = brandOf(t.bid), w = t.key ? workOf(t.bid, t.key) : null; if (!b) return;
   const to = t.to === "brainy" || !b.team ? "brainy" : "team";
-  el.querySelector("#talk-sub").innerHTML = `받는 곳 <b>${esc(talkWho(to))}</b>${to === "brainy" && b.team ? ` <button type="button" class="linkish" data-talk-team>팀으로 바꾸기</button>` : ""} · 맥에서 본계정으로 답해요 · 팀이 만든 것은 답 아래에 바로 떠요`;
+  el.querySelector("#talk-sub").innerHTML = `받는 곳 <b>${esc(talkWho(to))}</b>${to === "brainy" && b.team ? ` <button type="button" class="linkish" data-talk-team>팀으로 바꾸기</button>` : ""}`;   // 한 줄로 — 「맥에서 답함 · 만든 것은 답 아래」는 첫 안내(hello)에 이미 있음 (2026-12-05 「낮은 창 대화 목록 좁은 것도 고쳐」)
   const msgs = el.querySelector("#talk-msgs");
   const job = talkJob();
   const html = !t.loaded ? `<p class="small muted">대화를 불러오는 중이에요…</p>`

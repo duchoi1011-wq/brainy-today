@@ -308,11 +308,25 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 @media (min-width:1100px){
   body.wide .wrap{max-width:1280px}
   .cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
-  .side{position:sticky;top:calc(var(--hh,150px) + 12px);height:calc(100vh - var(--hh,150px) - var(--sideb,96px) - 12px);height:calc(100dvh - var(--hh,150px) - var(--sideb,96px) - 12px)}   /* --sideb: 두 칸 아래 여백(탭 줄 포함) — 페이지 끝에서도 창이 머리말 밑으로 밀려 올라가지 않게 (cw-talk.js talkFab) */
+  .side{position:sticky;top:calc(var(--hh,150px) + 12px);height:calc(100vh - var(--hh,150px) - var(--sideb,96px) - 12px);height:calc(100dvh - var(--hh,150px) - var(--sideb,96px) - 12px)}   /* --sideb: 탭 줄 자리 · --colsx: 두 칸을 페이지 끝 여백 안쪽까지 늘린 만큼 (cw-talk.js talkFab) */
+  .cols{margin-bottom:calc(-1 * var(--colsx,0px))}.cols>.mainc{padding-bottom:var(--colsx,0px)}
   .side #talk{height:100%;box-sizing:border-box}   /* 오른쪽 창 = 화면 높이 — 대화 목록이 남는 높이를 다 쓰고, 쓰는 칸은 창 맨 아래 */
   .side #talk .msgs{flex:1 1 0;min-height:120px;max-height:none}
   .side #talk .dock{position:relative;bottom:auto;margin:0;padding:0}
   .side #talk #talk-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:0}   /* 안내는 한 줄 — 대화 목록 자리를 더 (검증 낮음 1) */
+  .side #talk #talk-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* 낮은 창(컴퓨터 두 칸, 높이 880 아래): 머리·지금 줄·여백을 줄이고 안내 줄을 접어 대화 목록에 자리를 준다 (2026-12-05 동욱 「낮은 창 대화 목록 좁은 것도 고쳐」) */
+@media (min-width:1100px) and (max-height:880px){
+  .side #talk{padding:12px 14px}
+  .side #talk .th2 h2{font-size:16px}
+  .side #talk .th2 .chip{min-height:32px}
+  .side #talk #talk-sub{margin-top:2px}
+  .side #talk .now{margin-top:6px;padding:5px 10px}
+  .side #talk .msgs{margin-top:8px}
+  .side #talk .dock .chips{margin-top:6px}
+  .side #talk .box{margin-top:6px}
+  .side #talk #talk-foot{display:none}
 }
 .h2r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.h2r h2{margin:0}
 .repd{margin:8px 0 0;padding:8px 12px;border-radius:8px;border-left:4px solid var(--w-post);background:var(--bg2,transparent);font-size:14px}
