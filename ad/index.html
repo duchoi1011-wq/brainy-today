@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "be8ee57dcd"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=be8ee57dcd"></script>
+<script>window.BRAINY_VERSION = "803e50c707"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=803e50c707"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1605,7 +1605,7 @@ window.TV = (() => {
       },
       made: function () { return adMedia(t); },
       hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 완료 기준 체크·상태와 지금 단계는 오른쪽 「진행」(폰은 진행 탭), 교과서 내용은 오른쪽 「교과서」(폰은 교과서 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
-      foot: "완료 기준 체크·상태는 오른쪽 「진행」, 한눈에·외울 것·확인 문제는 오른쪽 「교과서」에서 봐요(폰은 위 탭). 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
+      foot: "완료 기준 체크·상태는 오른쪽 「진행」, 한눈에·외울 것·확인 문제는 오른쪽 「교과서」에서 봐요(폰은 위 탭). 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
   /* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌). 체크·상태가 바뀌면 WT.paint 가 다시 그린다 */
   function adCrit(t) { var K = t.crit || []; return { n: K.filter(function (k) { return critDone(t.id, k); }).length, N: K.length }; }
