@@ -321,7 +321,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .crew p{margin-top:4px}
 .crew.on{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding-inline:12px;outline:2px solid var(--accent)}
 .skc{display:inline-flex;align-items:center;min-height:32px;padding:0 4px;font-weight:600}
-.tbl td a{display:inline-flex;align-items:center;min-height:32px}@media (max-width:760px){.skc,.tbl td a{min-height:44px}}
+.tbl td a,.sd .fc{display:inline-flex;align-items:center;min-height:32px}@media (max-width:760px){.skc,.tbl td a,.sd .fc{min-height:44px}}
 @media (max-width:640px){.drow{flex-direction:column;gap:4px}.drow > .t{width:auto}}
 </style>
 
@@ -806,10 +806,10 @@ function waitCard(b, w, here){
     <div class="btns"><button type="button" class="btn ${rep ? "" : "primary"}" data-ans="${esc(b.id + "|" + w.key)}">${rep ? "더 답하기 →" : "여기서 답하기 →"}</button>${more}</div></section>`;
 }
 /* 화면 글에 파일 이름·약어가 보이면 실패(검증 지침 §4) — 팀 기록·검수 질문의 파일 이름을 사람 말로 */
-const HUMAN = [[/`/g, ""], [/0-컨펌\.md/g, "확인 기록"], [/메모리\.md/g, "작업 기록"], [/검토-[^·,()\n]{0,16}?\.json/g, "검수 결과"], [/must_fix/g, "꼭 고칠 것"],
+const HUMAN = [[/`/g, ""], [/(?:^|\s)작업\/[^/\n]+\//g, " "], [/0-컨펌\.md/g, "확인 기록"], [/메모리\.md/g, "작업 기록"], [/검토-[^·,()\n]{0,16}?\.json/g, "검수 결과"], [/must_fix/g, "꼭 고칠 것"],
   [/자료\/사진\/\s*폴더/g, "사진 폴더"], [/자료\/사진\//g, "사진 폴더"], [/verify\.sh/g, "자동 점검"], [/ffprobe/g, "영상 길이 확인"], [/\bFAIL\b/g, "실패"], [/\bPASS\b/g, "통과"], [/git 기록/g, "변경 기록"],
   [/(?:작업\/[^/\s]+\/)?\d{1,2}-([^.\n·,()「」]{1,16}?)\.(?:md|json|txt|html)/g, "「$1」"], [/([^\s/·,()「」]+)\.(?:md|json|sh|py|txt)\b/g, "「$1」"]];
-const human = s => HUMAN.reduce((t, [re, to]) => t.replace(re, to), String(s || ""));
+const human = s => HUMAN.reduce((t, [re, to]) => t.replace(re, to), String(s || "")).replace(/(「[^」]+」)(?:\s*·\s*\1)+/g, "$1").replace(/「\s*」/g, "").trim();   // 같은 이름 겹침(「검토」 · 「검토」) 하나로
 function replyAfter(b, w, at){
   const since = toDate(at); let best = null;
   Object.values(TALKS).forEach(d => {
