@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "d1620e73fd"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=d1620e73fd"></script>
+<script>window.BRAINY_VERSION = "77505a7ce8"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=77505a7ce8"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -221,10 +221,12 @@ section { display: grid; gap: 12px; }
 .trow2 .title { font-weight: 600; }
 .trow2.is-done .title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
 /* 완료 기준 — 볼트 태스크 노트의 체크 칸 그대로. 누르면 노트에 체크된다 */
-.crit { display: grid; gap: 2px; }
-.crit button { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; text-align: left; border: 0; background: transparent; padding: 5px 4px; border-radius: 6px; font-size: 14px; min-height: 34px; }
+/* 체크 줄은 flex — <button> 안 grid 는 앱 창(WKWebView)에서 줄 높이를 글꼴·폭이 바뀌기 전 값으로 남겨 여러 줄 글이 다음 줄과 겹쳤다(2026-12-05 동욱 캡처) */
+.crit { display: flex; flex-direction: column; gap: 2px; }
+.crit button { display: flex; align-items: flex-start; gap: 8px; width: 100%; height: auto; text-align: left; border: 0; background: transparent; padding: 5px 4px; border-radius: 6px; font-size: 14px; line-height: 1.55; min-height: 34px; white-space: normal; }
+.crit .ct { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .crit button:hover { background: var(--sunk); }
-.crit .box { width: 18px; height: 18px; margin-top: 2px; border: 1.5px solid var(--muted); border-radius: 4px; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.crit .box { flex: 0 0 18px; width: 18px; height: 18px; margin: 2px 1px 0; border: 1.5px solid var(--muted); border-radius: 4px; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
 .crit button[aria-pressed="true"] .box { background: var(--ok); border-color: var(--ok); color: var(--on-color); }
 .crit button[aria-pressed="true"] .ct { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
 .crit .pend .box { border-style: dashed; }
