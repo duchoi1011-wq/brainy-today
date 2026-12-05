@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b368f8dd9a"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=b368f8dd9a"></script>
+<script>window.BRAINY_VERSION = "a18f2d054d"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=a18f2d054d"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -113,6 +113,7 @@ html{overflow-y:scroll}
 header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:12px;border-bottom:1px solid var(--line)}
 /* 머리말 한 줄 — 앱 이름 · 신선도 · 맥 동기화 알약(공통 받침 #bsync 를 떠 있는 자리에서 이 줄로 옮김 · 광고 실습과 같이) */
 .brand{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:32px}
+.wrap header>.brand{padding-right:0}   /* 공통 틀이 떠 있던 알약 자리로 비워 둔 190px — 알약을 이 줄로 옮겼으니 끈다 (UI·UX 기준 §3 떠 있는 단추) */
 h1{font-size:20px;line-height:1.25;font-weight:700;margin:0;letter-spacing:-.01em}
 .fresh{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);line-height:1.4}
 .fresh i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--s-off)}
