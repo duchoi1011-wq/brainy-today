@@ -34,6 +34,7 @@
       L.push("## 점검 " + (D.checks || []).length);
       (D.checks || []).slice(0, 25).forEach(function (x) { L.push("- [" + x.lv + "] " + (x.bname || "공통") + (x.title ? " 「" + x.title + "」" : "") + " " + x.what + " → " + x.how); });
       L.push("- 내 차례: " + (c.brands().reduce(function (a, b) { return a.concat(c.turns(b)); }, []).map(function (x) { return x.b.name + " 「" + x.w.title + "」 " + x.k + (x.n ? " " + g(x.n) : "") + " (멈춘 곳 " + c.whereOf(x.w) + ")"; }).join(" · ") || "없음"));
+      L.push("- 팀이 내 결정을 기다림: " + (c.brands().reduce(function (a, b) { return a.concat((b.works || []).filter(function (w) { return (w.waits || []).length; }).map(function (w) { return b.name + " 「" + w.title + "」 " + w.waits.length + "개 — " + w.waits.map(function (x) { return x.text.slice(0, 50); }).join(" / "); })); }, []).join(" · ") || "없음"));
       c.brands().forEach(function (b) {
         L.push("## " + b.name + " (" + b.id + ") 팀 " + (b.team ? b.team.id : "없음") + " · 대본 후보 " + ((b.plan || {}).scripts || []).map(function (s) { return s.id + " " + s.status; }).join(", "));
         (b.works || []).forEach(function (w) {
@@ -45,11 +46,12 @@
       return L.join("\n");
     },
     tools: [
-      { name: "cw_open", description: "콘텐츠 관제 앱의 화면을 연다. view 는 now(지금 — 첫 채널의 내 차례) · br(채널 목록) · more(점검 — 어긋난 곳·예약 작업) · brand(채널 하나 — brand 필요: 기획 앱 브랜드 id) · work(편 — brand 와 work 필요: 작업 폴더 이름).",
-        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["now", "br", "more", "brand", "work"] }, brand: { type: "string" }, work: { type: "string" } }, required: ["view"] },
+      { name: "cw_open", description: "콘텐츠 관제 앱의 화면을 연다. view 는 now(지금 — 그 채널의 내가 확인할 것 · 팀이 하는 중 · 내가 맡긴 것, brand 를 주면 그 채널) · brand(편 탭 — 편 목록·대본 후보, brand 필요: 기획 앱 브랜드 id) · team(팀 탭 — 에이전트 틀·스킬·단계마다 누가, brand 를 주면 그 채널) · more(점검 — 어긋난 곳·예약 작업) · work(편 — brand 와 work 필요: 작업 폴더 이름).",
+        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["now", "brand", "team", "more", "work"] }, brand: { type: "string" }, work: { type: "string" } }, required: ["view"] },
         execute: function (i) { var c = C();
           if (i.view === "work") { if (!c || !c.workOf(i.brand, i.work)) throw new Error("그 편을 못 찾았어요"); location.hash = "w/" + encodeURIComponent(i.brand) + "/" + encodeURIComponent(i.work); return i.work; }
           if (i.view === "brand") { if (!c || !c.brandOf(i.brand)) throw new Error("그 채널을 못 찾았어요"); location.hash = "b/" + encodeURIComponent(i.brand); return i.brand; }
+          if ((i.view === "now" || i.view === "team") && i.brand) { if (!c || !c.brandOf(i.brand)) throw new Error("그 채널을 못 찾았어요"); location.hash = i.view + "/" + encodeURIComponent(i.brand); return i.brand; }
           location.hash = i.view; return i.view; } }
     ]
   };
