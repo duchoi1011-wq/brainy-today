@@ -1,8 +1,8 @@
 /* ── 카메라 자세 확인 — 운동 자세 앱 (2026-12-05 동욱 「어떤 자세로 할지를 영상으로 피드백 받을 수 있는 어플」).
    · 브라우저 안 MediaPipe Pose(@mediapipe/tasks-vision)로 뼈대를 잡는다 — 영상은 기기 밖으로 나가지 않는다.
-   · 옆모습 기준: 앞무릎(위에 있는 무릎) · 뒷무릎 · 몸통(어깨 가운데→엉덩이 가운데 선이 수직에서 숙인 각도)을 매 장면 잰다.
-   · 무릎이 굽었다(135° 밑) 다시 펴지면(155° 위) 한 번 — 그사이 가장 굽은 장면이 「맨 아래 자세」. 그 값을 위키 기준(PS_APP.judge)과 견줘 색·소리·말로 알린다.
-   · 세트 끝 → ps.log/<id> {at, ex, form, item, n, okN, reps:[{fk, rk, tr, lv, why}], status "올림"} (맥이 볼트에 적는다) + 오늘 칸의 세트 체크. */
+   · 옆모습 기준: 앞무릎(위에 있는 무릎) · 뒷무릎 · 무릎(더 굽은 쪽) · 몸통(어깨 가운데→엉덩이 가운데 선이 수직에서 숙인 각도) · 팔꿈치(더 굽은 쪽)를 매 장면 잰다.
+   · 반복 세기: 그 자세 기준에 무릎이 있으면 무릎, 팔꿈치만 있으면 팔꿈치(PS_APP.driver). 굽었다(135° 밑) 다시 펴지면(155° 위) 한 번 — 그사이 가장 굽은 장면을 위키 기준(PS_APP.judge)과 견줘 색·소리·말로 알린다.
+   · 세트 끝 → ps.log/<id> {at, ex, form, item, n, okN, reps:[{a:{관절: 각도}, fk, rk, tr, lv, why}], status "올림"} (맥이 볼트에 적는다) + 오늘 칸의 세트 체크. */
 window.CAM = (() => {
   const CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
   const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
@@ -22,9 +22,9 @@ window.CAM = (() => {
 
   /* 고르기 화면 (#cam 만) — 오늘 운동 · 위키 자세 */
   function pick(){
-    const I = (A().plan() && A().plan().items) || [], E = (A().data() && A().data().ex) || [];
+    const I = (A().plan() && A().plan().items) || [], E = A().vexs();
     return `<section class="card"><h2>무엇을 찍을까요</h2>${I.length ? `<p class="small muted" style="margin-bottom:8px">오늘 넣은 운동</p><div class="btns" style="margin-top:0">${I.map(it => `<a class="btn ${(it.done || []).length < it.sets ? "primary" : ""}" href="#cam/${it.id}">${esc(it.ex)}${it.form ? " · " + esc(it.form) : ""} <span class="num">${(it.done || []).length}/${it.sets}</span></a>`).join("")}</div>` : `<p class="small muted">오늘 넣은 운동이 없어요 — <a href="#today">오늘</a>에서 넣거나 아래 자세를 바로 골라요.</p>`}
-      ${E.map(e => `<p class="small muted" style="margin:14px 0 6px">${esc(e.name)}</p><div class="btns" style="margin-top:0">${(e.forms || []).map(f => `<a class="btn sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}">${esc(f["이름"])}</a>`).join("")}</div>`).join("")}</section>`;
+      ${E.map(e => `<p class="small muted" style="margin:14px 0 6px">${A().isFav(e.name) ? "★ " : ""}${esc(e.name)} · ${esc(A().partOf(e))}</p><div class="btns" style="margin-top:0">${A().vforms(e).map(f => `<a class="btn sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}">${esc(f["이름"])}</a>`).join("")}</div>`).join("")}</section>`;
   }
 
   function show(main, r){
@@ -50,7 +50,8 @@ window.CAM = (() => {
       <section class="card" id="camctl"><div class="row"><button type="button" class="btn primary" id="csave" disabled>세트 끝 · 저장</button><button type="button" class="btn" id="creset">처음부터</button><span class="sp"></span>
           <button type="button" class="chip" id="cface">↺ ${face === "user" ? "앞 카메라" : "뒤 카메라"}</button><button type="button" class="chip" id="csnd" aria-pressed="${snd}">소리 ${snd ? "켬" : "끔"}</button><button type="button" class="chip" id="cvoice" aria-pressed="${voice}">말 ${voice ? "켬" : "끔"}</button></div>
         <div class="reps" id="creps"></div>
-        <p class="small muted" style="margin-top:10px">반복마다 가장 깊이 내려간 순간을 기준과 견줘요 — <span class="ok-t">맞음 ±${15}°</span> · <span class="near-t">거의 ±25°</span> · <span class="bad-t">고칠 곳</span>. 2D로 재서 ±10° 어긋날 수 있어요.</p></section>`;
+        <p class="small muted" style="margin-top:10px">반복마다 가장 많이 굽힌 순간을 기준과 견줘요 — <span class="ok-t">맞음 ±${15}°</span> · <span class="near-t">거의 ±25°</span> · <span class="bad-t">고칠 곳</span>. 2D로 재서 ±10° 어긋날 수 있어요.</p></section>
+      <section class="card" id="camdesc"></section>`;
     head(); paintReps();
     $("cgo").onclick = start;
     $("csave").onclick = save;
@@ -60,13 +61,13 @@ window.CAM = (() => {
     $("cvoice").onclick = () => { voice = !voice; lsPut("ps.voice", voice); $("cvoice").setAttribute("aria-pressed", voice); $("cvoice").textContent = "말 " + (voice ? "켬" : "끔"); };
   }
   function defaultHash(){
-    const P = A().plan(), E = (A().data() && A().data().ex) || [];
+    const P = A().plan(), E = A().vexs();   // 즐겨찾기가 앞에 온다 · 숨긴 운동은 빠진다
     const it = ((P && P.items) || []).find(x => (x.done || []).length < x.sets);
     if (it) return "#cam/" + it.id;
     const L = lsGet("ps.lastcam", null), e = L && A().exOf(L[0]);
     if (e) return "#cam/x/" + encodeURIComponent(e.name) + "/" + encodeURIComponent(L[1] || "");
     const e0 = E[0]; if (!e0) return "";
-    return "#cam/x/" + encodeURIComponent(e0.name) + "/" + encodeURIComponent(((e0.forms || [])[0] || {})["이름"] || "");
+    return "#cam/x/" + encodeURIComponent(e0.name) + "/" + encodeURIComponent((A().camForm(e0) || {})["이름"] || "");
   }
   function refresh(){ if (key && $("camhead")) head(); else if (!key) A().render(); }
 
@@ -75,18 +76,26 @@ window.CAM = (() => {
     const f = A().formOf(t.e, S.form), it = t.it, n = it ? (it.done || []).length + 1 : 0;
     const last = S.reps[S.reps.length - 1];
     el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${it ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${it ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${it ? `<span class="small muted num">${n > it.sets ? "세트 다 끝 · 더 하기" : n + "/" + it.sets + " 세트"} · 목표 ${it.reps}회</span>` : ""}</div>
-      <div class="row" style="margin-top:6px"><select id="cex" aria-label="운동" style="font:inherit;font-size:17px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${((A().data() && A().data().ex) || []).map(x => `<option ${x.name === t.e.name ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
-        <select id="cform" aria-label="기준 자세" style="font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${(t.e.forms || []).map(x => `<option ${x["이름"] === S.form ? "selected" : ""}>${esc(x["이름"])}</option>`).join("")}<option value="" ${!S.form ? "selected" : ""}>기준 없이 횟수만</option></select></div>
-      ${f ? A().tgtHtml(f, last ? last.m : null) : `<p class="small muted" style="margin-top:8px">기준 자세를 고르면 맨 아래 자세를 견줘요. 지금은 횟수만 세요.</p>`}
-      ${f && f["사진"] && A().imgOf(f["사진"]) ? `<details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">시범 사진 보기</summary><img src="${esc(A().imgOf(f["사진"]))}" alt="${esc(f["이름"])} 시범" style="border-radius:10px;margin-top:6px" data-zoom></details>` : ""}`;
-    $("cform").onchange = ev => { S.form = ev.target.value; head(); };
+      <div class="row" style="margin-top:6px"><select id="cex" aria-label="운동" style="font:inherit;font-size:17px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${A().exOptions(t.e.name, t.e)}</select>
+        <select id="cform" aria-label="기준 자세" style="font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${(t.e.forms || []).filter(x => x["이름"] === S.form || A().vforms(t.e).includes(x)).map(x => `<option ${x["이름"] === S.form ? "selected" : ""}>${esc(x["이름"])}</option>`).join("")}<option value="" ${!S.form ? "selected" : ""}>기준 없이 횟수만</option></select></div>
+      ${f ? A().tgtHtml(f, last ? last.m : null) : `<p class="small muted" style="margin-top:8px">기준 자세를 고르면 가장 굽힌 순간을 견줘요. 지금은 횟수만 세요.</p>`}
+      <p class="small muted" style="margin-top:6px">반복은 ${A().driver(t.e, f) === "elbow" ? "팔꿈치가" : "무릎이"} 굽었다 펴질 때 세요 · <a href="#" data-godesc>자세 설명 ↓</a></p>`;
+    const dc = $("camdesc");   // 자세 설명은 카메라 아래 칸 — 위에 두면 폰에서 「카메라 켜기」가 첫 화면 밖으로 밀린다 (2026-12-05 「촬영 버튼이 없는데?」)
+    if (dc) dc.innerHTML = `<h2>자세 설명 — ${esc(f ? f["이름"] : t.e.name)}</h2>${A().descHtml(t.e, f, true)}
+      ${f && f["사진"] && A().imgOf(f["사진"]) ? `<details class="desc" open><summary class="small" style="cursor:pointer;font-weight:600">시범 사진</summary><img src="${esc(A().imgOf(f["사진"]))}" alt="${esc(f["이름"])} 시범" style="border-radius:10px;margin-top:6px;max-height:50vh;width:auto" data-zoom></details>` : ""}
+      ${t.e.measure ? `<p class="small muted desc">기준 장면: ${esc(t.e.measure)}</p>` : ""}
+      <p class="small desc"><a href="#ex/${encodeURIComponent(t.e.name)}">${esc(t.e.name)} 위키 전체 보기 →</a></p>`;
+    el.querySelector("[data-godesc]").onclick = ev => { ev.preventDefault(); const d = $("camdesc"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    $("cform").onchange = ev => { S.form = ev.target.value; S.sm = null;
+      if (!t.it) { history.replaceState(null, "", "#cam/x/" + encodeURIComponent(t.e.name) + "/" + encodeURIComponent(S.form)); key = S.key = keyOf(A().route()); lsPut("ps.lastcam", [t.e.name, S.form]); }   // 바꾼 자세가 새로고침·탭 오가기에도 남게 (카메라는 끄지 않는다)
+      head(); };
     $("cex").onchange = ev => { const e = A().exOf(ev.target.value); if (!e || e.name === t.e.name) return;   // 다른 운동 — 그 운동 첫 자세로 (오늘 칸에서 왔으면 칸 밖으로)
       if (S.reps.length && !confirm("이 세트의 반복 " + S.reps.length + "개는 저장하지 않고 바꿀까요?")) { ev.target.value = t.e.name; return; }
-      location.hash = "cam/x/" + encodeURIComponent(e.name) + "/" + encodeURIComponent(((e.forms || [])[0] || {})["이름"] || ""); };
+      location.hash = "cam/x/" + encodeURIComponent(e.name) + "/" + encodeURIComponent((A().camForm(e) || {})["이름"] || ""); };
   }
   function paintReps(){
     const el = $("creps"); if (!el) return;
-    el.innerHTML = S.reps.length ? S.reps.map((x, i) => `<span class="${x.lv || "ok"}" title="${["fk", "rk", "tr"].map((s, j) => ["앞무릎", "뒷무릎", "몸통"][j] + " " + (x.m[s] == null ? "—" : x.m[s] + "°")).join(" · ")}">${i + 1}${x.why ? " " + esc(x.why) : x.lv === "ok" ? " ✓" : ""}</span>`).join("") : `<span class="small muted" style="border:0;padding:0">아직 센 반복이 없어요.</span>`;
+    el.innerHTML = S.reps.length ? S.reps.map((x, i) => `<span class="${x.lv || "ok"}" title="${Object.entries(x.a || {}).map(([k, v]) => k + " " + (v == null ? "—" : v + "°")).join(" · ")}">${i + 1}${x.why ? " " + esc(x.why) : x.lv === "ok" ? " ✓" : ""}</span>`).join("") : `<span class="small muted" style="border:0;padding:0">아직 센 반복이 없어요.</span>`;
     const sv = $("csave"); if (sv) sv.disabled = !S.reps.length;
     const hn = $("hn"); if (hn) hn.textContent = S.reps.length;
     const t = target(A().route()), hg = $("hg"); if (hg) hg.textContent = t.it ? " / " + t.it.reps + "회" : "회";
@@ -140,14 +149,17 @@ window.CAM = (() => {
   const ang = (a, b, c) => { const v1 = [a.x - b.x, a.y - b.y], v2 = [c.x - b.x, c.y - b.y];
     const d = Math.hypot(...v1) * Math.hypot(...v2); return d ? Math.round(Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / d))) * 180 / Math.PI) : null; };
   function measure(P, W, H){
+    /* 보이는 관절만 잰다 — 한쪽이 가려지면(옆모습) 보이는 쪽으로. 못 잰 값은 null */
     const p = i => ({ x: P[i].x * W, y: P[i].y * H, v: P[i].visibility == null ? 1 : P[i].visibility });
-    const need = [23, 24, 25, 26, 27, 28, 11, 12].map(p);
-    if (need.some(q => q.v < 0.3 || q.x < 0 || q.x > W || q.y < 0 || q.y > H * 1.02)) return null;
-    const kL = ang(p(23), p(25), p(27)), kR = ang(p(24), p(26), p(28));
-    const leftFront = p(25).y < p(26).y;   // 위에 있는 무릎 = 앞다리 (뒷무릎은 바닥 쪽으로 내려간다)
-    const sh = { x: (p(11).x + p(12).x) / 2, y: (p(11).y + p(12).y) / 2 }, hp = { x: (p(23).x + p(24).x) / 2, y: (p(23).y + p(24).y) / 2 };
-    const tr = Math.round(Math.atan2(Math.abs(sh.x - hp.x), Math.max(1, hp.y - sh.y)) * 180 / Math.PI);
-    return { fk: leftFront ? kL : kR, rk: leftFront ? kR : kL, tr, kmin: Math.min(kL, kR) };
+    const ok = (...I) => I.every(i => { const q = p(i); return q.v >= 0.3 && q.x >= 0 && q.x <= W && q.y >= 0 && q.y <= H * 1.02; });
+    const kL = ok(23, 25, 27) ? ang(p(23), p(25), p(27)) : null, kR = ok(24, 26, 28) ? ang(p(24), p(26), p(28)) : null;
+    const eL = ok(11, 13, 15) ? ang(p(11), p(13), p(15)) : null, eR = ok(12, 14, 16) ? ang(p(12), p(14), p(16)) : null;
+    const lo = (a, b) => a == null ? b : b == null ? a : Math.min(a, b);
+    const both = kL != null && kR != null, leftFront = both && p(25).y < p(26).y;   // 위에 있는 무릎 = 앞다리 (뒷무릎은 바닥 쪽으로 내려간다)
+    const mid = (a, b) => ok(a) && ok(b) ? { x: (p(a).x + p(b).x) / 2, y: (p(a).y + p(b).y) / 2 } : ok(a) ? p(a) : ok(b) ? p(b) : null;
+    const sh = mid(11, 12), hp = mid(23, 24);
+    const tr = sh && hp ? Math.round(Math.atan2(Math.abs(sh.x - hp.x), Math.max(1, hp.y - sh.y)) * 180 / Math.PI) : null;
+    return { fk: both ? (leftFront ? kL : kR) : null, rk: both ? (leftFront ? kR : kL) : null, kn: lo(kL, kR), tr, el: lo(eL, eR), kmin: lo(kL, kR), emin: lo(eL, eR) };
   }
 
   function loop(){
@@ -167,15 +179,18 @@ window.CAM = (() => {
     g.lineWidth = Math.max(3, W / 220); g.strokeStyle = col; g.fillStyle = col;
     BONES.forEach(([a, b]) => { g.beginPath(); g.moveTo(P[a].x * W, P[a].y * H); g.lineTo(P[b].x * W, P[b].y * H); g.stroke(); });
     [11, 12, 23, 24, 25, 26, 27, 28].forEach(i => { g.beginPath(); g.arc(P[i].x * W, P[i].y * H, Math.max(4, W / 160), 0, 7); g.fill(); });
-    if (!m) { say("엉덩이·무릎·발목이 다 보이게 옆으로 서요", ""); return; }
-    const a = 0.45; S.sm = S.sm ? { fk: S.sm.fk + a * (m.fk - S.sm.fk), rk: S.sm.rk + a * (m.rk - S.sm.rk), tr: S.sm.tr + a * (m.tr - S.sm.tr), kmin: S.sm.kmin + a * (m.kmin - S.sm.kmin) } : m;
-    const s = { fk: Math.round(S.sm.fk), rk: Math.round(S.sm.rk), tr: Math.round(S.sm.tr), kmin: S.sm.kmin };
-    $("ha").innerHTML = `앞무릎 ${s.fk}°<br>뒷무릎 ${s.rk}°<br>몸통 ${s.tr}°`;
-    const now = performance.now();
-    if (S.st === "up" && s.kmin < DOWN) { S.st = "down"; S.bottom = null; S.downAt = now; }
+    const t = target(A().route()), f = A().formOf(t.e, S.form), dv = A().driver(t.e, f) === "elbow" ? "emin" : "kmin";
+    if (m[dv] == null) { say(dv === "emin" ? "어깨·팔꿈치·손목이 다 보이게 옆으로 서요" : "엉덩이·무릎·발목이 다 보이게 옆으로 서요", ""); return; }
+    const a = 0.45, sm = S.sm || {}; S.sm = {};
+    Object.keys(m).forEach(k => { S.sm[k] = m[k] == null ? null : sm[k] == null ? m[k] : sm[k] + a * (m[k] - sm[k]); });   // 흔들림 줄이기
+    const s = {}; Object.keys(S.sm).forEach(k => { s[k] = S.sm[k] == null ? null : Math.round(S.sm[k]); });
+    const K = A().camKeys(f), CK = A().CAMK, show = K.length ? K : dv === "emin" ? ["팔꿈치", "몸통"] : ["앞무릎", "뒷무릎", "몸통"];
+    $("ha").innerHTML = show.map(k => `${k} ${s[CK[k]] == null ? "—" : s[CK[k]] + "°"}`).join("<br>");
+    const now = performance.now(), d = s[dv];
+    if (S.st === "up" && d < DOWN) { S.st = "down"; S.bottom = null; S.downAt = now; }
     if (S.st === "down") {
-      if (!S.bottom || s.kmin < S.bottom.kmin) S.bottom = s;
-      if (s.kmin > UP) { S.st = "up"; if (now - S.downAt >= MINMS && S.bottom) rep(S.bottom); }
+      if (!S.bottom || d < S.bottom[dv]) S.bottom = s;
+      if (d > UP) { S.st = "up"; if (now - S.downAt >= MINMS && S.bottom) rep(S.bottom); }
     }
     if (S.lastAt && now - S.lastAt < 2500) return;   // 방금 판정을 잠깐 보여 둔다
     say(S.st === "down" ? "내려가는 중…" : S.reps.length ? "다음 반복" : "준비 — 내려가면 세요", "");
@@ -183,12 +198,18 @@ window.CAM = (() => {
 
   function rep(b){
     const t = target(A().route()), f = A().formOf(t.e, S.form);
-    const m = { fk: b.fk, rk: b.rk, tr: b.tr }, j = f ? A().judge(f, m) : { lv: "", why: "" };
-    S.reps.push({ m, lv: j.lv || "ok", why: j.why }); S.lastAt = performance.now();
+    const m = b, j = f ? A().judge(f, m) : { lv: "", why: "" }, CK = A().CAMK;
+    const K = A().camKeys(f), aK = K.length ? K : A().driver(t.e, f) === "elbow" ? ["팔꿈치", "몸통"] : ["앞무릎", "뒷무릎", "몸통"];
+    const aa = {}; aK.forEach(k => { aa[k] = m[CK[k]] == null ? null : m[CK[k]]; });
+    S.reps.push({ m, a: aa, lv: j.lv || "ok", why: j.why }); S.lastAt = performance.now();
     const n = S.reps.length, goal = t.it ? t.it.reps : 0;
-    say(j.lv === "ok" || !j.lv ? `${n} · 좋아요` : `${n} · ${j.why}`, j.lv || "ok");
+    /* 트레이너 말투 — 맞으면 칭찬을 돌려 가며, 거의면 「거의 다 왔어요」, 아니면 고칠 것 하나만 (2026-12-05 「좀 트레이너답게」) */
+    const PR = A().PRAISE || ["좋아요"], good = PR[(n - 1) % PR.length], left = goal ? goal - n : 0;
+    const cue = j.lv === "ok" || !j.lv ? good : j.lv === "near" ? "거의 다 왔어요 — " + j.why : j.why;
+    say(`${n} · ${cue}`, j.lv || "ok");
     beep(j.lv || "ok");
-    speak(goal && n === goal ? `${n}. 목표 횟수 끝. 세트 저장을 눌러요` : j.lv === "ok" || !j.lv ? String(n) : `${n}. ${j.why}`);
+    speak(goal && n === goal ? `${n}. 끝! 수고했어요. 세트 저장을 눌러요` : left > 0 && left <= 2 ? `${n}. ${j.lv === "ok" || !j.lv ? "" : j.why + ". "}${left === 1 ? "마지막 하나!" : "두 개 남았어요"}`
+      : j.lv === "ok" || !j.lv ? (n % 3 === 0 ? `${n}. ${good}` : String(n)) : `${n}. ${cue}`);
     paintReps(); head();
   }
   function say(text, lv){ const el = $("say"); if (!el) return; el.hidden = false; el.textContent = text; el.className = "say " + (lv || ""); }
@@ -208,8 +229,8 @@ window.CAM = (() => {
     if (!db) { toast("로그인하지 않아 저장할 수 없어요."); return; }
     const okN = S.reps.filter(x => x.lv === "ok").length, f = A().formOf(t.e, S.form), id = A().uid();
     const doc = { at: new Date().toISOString(), ex: t.e.name, form: S.form || "", item: t.it ? t.it.id : "", n: S.reps.length, okN,
-      reps: S.reps.map(x => ({ fk: x.m.fk, rk: x.m.rk, tr: x.m.tr, lv: x.lv, why: x.why || "" })),
-      target: f ? { 앞무릎: f["앞무릎"], 뒷무릎: f["뒷무릎"], 몸통: f["몸통"] } : null, status: "올림" };
+      reps: S.reps.map(x => ({ a: x.a, fk: x.m.fk, rk: x.m.rk, tr: x.m.tr, lv: x.lv, why: x.why || "" })),
+      target: f ? Object.fromEntries(A().camKeys(f).map(k => [k, f[k]])) : null, status: "올림" };
     db.doc("ps.log/" + id).set(doc).then(() => {
       if (t.it) A().setDone(t.it, doc.n, okN, id);
       toast(`${t.e.name} 세트 저장 — ${doc.n}회 · 통과 ${okN}`); speak("저장했어요");

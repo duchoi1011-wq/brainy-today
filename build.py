@@ -319,7 +319,7 @@ include()
 emit("pose", "운동 자세", "운동 자세", ("#F5F2EE", "#14110F"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--bad);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="ps-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="ps-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="ps-icon-64.png">',
-     app_js("pose", 'colls: ["ps.data", "ps.plan", "ps.log", "ps.talk", "bchat"]'),
+     app_js("pose", 'colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]'),
      '{"id":"/brainy-today/pose/","name":"운동 자세","short_name":"운동 자세","start_url":"./","scope":"./","display":"standalone","background_color":"#F5F2EE","theme_color":"#F5F2EE","icons":[{"src":"ps-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ps-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", PS_BRAINY + BRAINY_CHAT)
 
