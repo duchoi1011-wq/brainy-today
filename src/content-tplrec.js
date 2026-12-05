@@ -8,7 +8,7 @@ function tplW(){ return (tplDoc() || {}).words || {} }
 function tplOpt(id){ return ((tplDoc() || {}).options || []).filter(function(o){ return o.id === id })[0] || null }
 function tplThumb(o, cls){
   var f = (o.frames || [])[0];
-  return f ? "<img class=\"tr-thumb" + (cls || "") + "\" src=\"" + esc(f) + "\" alt=\"\" loading=\"lazy\">" : "<span class=\"tr-thumb none" + (cls || "") + "\">" + esc(o.has || "") + "</span>";
+  return f ? "<img class=\"tr-thumb" + (cls || "") + "\" src=\"" + esc(f) + "\" alt=\"\" loading=\"lazy\">" : "<span class=\"tr-thumb none" + (cls || "") + "\" aria-hidden=\"true\">" + (o.story ? "🎬" : "✍️") + "</span>";
 }
 function tplRecHtml(x){
   var d = tplDoc(); if(!d) return "";
