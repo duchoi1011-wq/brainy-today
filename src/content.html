@@ -58,6 +58,25 @@ details.help{margin:2px 0 6px}details.help>summary{font-size:13px;font-weight:60
 #setm .si{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;flex:none;padding:8px 12px;border:0;border-radius:10px;background:none;font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer}#setm .si:hover{background:var(--surface-2)}#setm .si.on{background:var(--surface-2);font-weight:700}#setm .sic{width:22px;text-align:center}
 #setm .setm-c{overflow:auto;padding:18px 22px 40px}#setm .setm-c h2{margin:0 0 4px;font-size:20px}
 html.setm-open,html.setm-open body{overflow:hidden}
+/* 🎯 이 대본에 맞는 템플릿 (content-tplrec.js) */
+.tr-box{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;background:var(--surface)}.tr-box>summary{padding:10px 0;font-weight:700}
+.tr-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tr-card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;color:var(--ink);cursor:pointer}.tr-card:hover{border-color:var(--accent)}
+.tr-card small{color:var(--muted);font-size:13px;line-height:1.45}.tr-more{margin-top:auto;font-size:13px;font-weight:600;color:var(--accent)}
+.tr-thumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--surface-2)}.tr-thumb.none{display:grid;place-items:center;font-size:13px;color:var(--muted)}
+.tr-thumb.sm{width:72px;flex:none}.tr-tag{align-self:flex-start;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--ink)}
+.tr-combo{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:8px;border-radius:12px;background:var(--surface-2)}.tr-pair{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tr-half{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-height:44px;text-align:left;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;color:var(--ink);cursor:pointer}.tr-half span{display:flex;flex-direction:column}.tr-half small{color:var(--muted);font-size:12px}
+.tr-plus{font-weight:700;color:var(--muted)}.tr-note{font-size:13px;margin:10px 0 0}
+#tpm .setm-bg{position:fixed;inset:0;z-index:50;background:rgba(20,22,28,.38)}
+#tpm .tpm{position:fixed;z-index:51;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,calc(100vw - 48px));max-height:calc(100dvh - 48px);display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.3);overflow:hidden}
+#tpm .tpm-h{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line)}#tpm .tpm-h b{font-size:17px}#tpm .setm-x{margin-left:auto;width:44px;height:44px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink);flex:none}
+#tpm .tpm-c{overflow:auto;padding:14px 20px 32px;font-size:15px;line-height:1.6}#tpm h4{margin:16px 0 4px}#tpm ul{margin:0;padding-left:20px}
+.tr-frames{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tr-frames img{width:100%;border-radius:8px}
+.tr-rules{white-space:pre-wrap;font-size:14px;background:var(--surface-2);padding:10px;border-radius:10px}
+.tr-scenes{display:flex;flex-direction:column;gap:8px}.tr-scene{display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px;align-items:start}.tr-scene img{width:100%;border-radius:8px}.tr-scene>div{display:flex;flex-direction:column}.tr-scene small{font-size:13px;color:var(--muted)}
+.tr-noimg{display:grid;place-items:center;aspect-ratio:16/9;border-radius:8px;background:var(--surface-2);color:var(--muted)}
+@media (max-width:760px){#tpm .tpm{left:0;top:0;transform:none;width:100vw;max-height:none;height:100dvh;border-radius:0}.tr-scene{grid-template-columns:96px minmax(0,1fr)}.tr-row{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){#setm .setm{left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;border-radius:0}#setm .setm-b{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#setm .setm-nav{border-right:0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;align-items:center}#setm .setm-nav input,#setm .sg{display:none}#setm .si{width:auto;flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:6px 14px}#setm .setm-nav::after{content:"";flex:none;width:8px}#setm .setm-c{padding:14px 16px 40px}}
 .nbq{display:block;margin:0 0 12px}.nbq>span{display:block;margin:0 0 4px;font-weight:600;font-size:14px}
 @media (max-width:560px){.cmt-it{flex-wrap:wrap}.cmt-it .it-m{flex:1 1 calc(100% - 40px)}.cmt-it>.btn,.cmt-it>.mk{margin-top:6px}}   /* 폰: 댓글 줄 단추는 글 아래로 — 글이 좁은 칸에 눌리지 않게 (2026-11-28 써 보기) */
@@ -441,6 +460,7 @@ function runHtml(kinds){
 /*@include content-newbrand.js*/
 /*@include content-likes.js*/
 /*@include content-scriptfmt.js*/
+/*@include content-tplrec.js*/
 /*@include content-prompt.js*/
 /*@include content-auto.js*/
 /*@include content-profile.js*/
@@ -517,6 +537,7 @@ function render(){
   var sm = document.getElementById("setm"); if(!sm){ sm = document.createElement("div"); sm.id = "setm"; document.body.appendChild(sm) }
   var keepTop = (document.getElementById("setm-c") || {}).scrollTop || 0; sm.innerHTML = settingsHtml(); var smc = document.getElementById("setm-c"); if(smc) smc.scrollTop = keepTop;   // ⚙ 설정 창 — 다시 그려도 보던 자리 그대로
   document.documentElement.classList.toggle("setm-open", !!ui.set);
+  tplRender();   // 🎯 템플릿 자세히 보기 창 (content-tplrec.js)
   if(key){ var back = document.querySelector(key); if(back){ back.focus({ preventScroll: true }); try{ if(selA != null && back.setSelectionRange) back.setSelectionRange(selA, selB) }catch(e){} } }   // 다시 그려도 쓰던 슬라이더·입력칸에 초점을 돌려준다 (키보드로 이어서 움직이게)
 }
 
@@ -587,7 +608,7 @@ document.addEventListener("keyup", function(e){
   if(e.key !== "Enter" || !enterWait || enterWait !== e.target) return;
   var t = enterWait; enterWait = null; enterAct(t);
 });
-document.addEventListener("keydown", function(e){ if(e.key === "Escape" && ui.set){ setClose() } });   // ⚙ 설정 창 — Esc 로 닫기
+document.addEventListener("keydown", function(e){ if(e.key === "Escape" && ui.tplOpen){ tplAct("tplclose"); return } if(e.key === "Escape" && ui.set){ setClose() } });   // ⚙ 설정 창 — Esc 로 닫기
 document.addEventListener("change", function(e){
   if(e.target.dataset.nbq != null){ nbChange(e.target); return }   // 칸을 떠나면 저장
   if(e.target.id === "nb-doc"){ var dv = e.target.value.slice(0, 60000); setTimeout(function(){ nbSave({ doc: dv }); ui.nbDocDraft = null; render() }, 0); return }
@@ -602,6 +623,7 @@ document.addEventListener("change", function(e){
 });
 function act(name, el){
   if(claudeAct(name, el)) return;   // ⚙ Claude 모드 (content-claude.js)
+  if(tplAct(name, el)) return;   // 🎯 이 대본에 맞는 템플릿 — 자세히 보기 (content-tplrec.js)
   if(designAct(name, el)) return;   // 설계 · 템플릿 (content-design.js)
   if(nbAct(name)) return;
   if(likedAct(name, el)) return;   // 💬 공감 댓글 → 대본 (content-likes.js)   // ＋ 새 브랜드 질문지 (content-newbrand.js)
