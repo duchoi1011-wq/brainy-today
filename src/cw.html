@@ -109,6 +109,8 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk .tonew{position:absolute;left:50%;top:-48px;transform:translateX(-50%);min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer}
 #talk .tonew[hidden]{display:none}
 #talk .dock .chips{flex-wrap:nowrap;margin-top:8px}#talk .dock .chips .chip{flex:none;white-space:nowrap}   /* 빠른 단추는 한 줄 — 옆으로 넘겨 봐요(대화 목록 자리를 덜 먹게) */
+#talk-jump{position:fixed;z-index:7;left:max(12px,env(safe-area-inset-left,0px));right:calc(var(--fabw,0px) + 16px);bottom:calc(var(--tbh,64px) + 16px);display:flex;align-items:center;gap:8px;min-height:52px;padding:0 16px;border-radius:26px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:16px;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.14);cursor:text}
+#talk-jump[hidden]{display:none}#talk-jump .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}   /* 폰: 칸이 화면 밖일 때 접힌 쓰는 줄 — 누르면 칸으로 + 커서 */
 #talk #talk-past{flex:none}#talk #talk-past .in{max-height:40vh;overflow-y:auto}
 @media (max-width:1099px){html.talk-typing #tabbar{display:none}html.talk-typing #talk .dock{bottom:0}}   /* 폰: 쓰는 동안 탭 줄을 접어 키보드 바로 위에 쓰는 칸 */
 #talk .tm{min-width:0;max-width:100%}

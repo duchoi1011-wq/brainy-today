@@ -72,7 +72,18 @@ function talkFab(){
   if (tb) R.setProperty("--tbh", tb.offsetHeight + "px");   // 쓰는 칸·오른쪽 창이 아래 탭 줄에 가리지 않게
   if (cols) R.setProperty("--sideb", Math.max((tb ? tb.offsetHeight : 64) + 12, Math.round(document.documentElement.scrollHeight - scrollY - cols.getBoundingClientRect().bottom)) + "px");
   const f = document.getElementById("talk-form"), r = f && f.isConnected ? f.getBoundingClientRect() : null;
-  document.documentElement.classList.toggle("talk-on", !!r && r.bottom > 0 && r.top < innerHeight);
+  const on = !!r && r.bottom > 0 && r.top < innerHeight;
+  document.documentElement.classList.toggle("talk-on", on);
+  /* 폰: 같이 하기 칸이 화면 밖이면 탭 줄 위에 접힌 한 줄 — 누르면 칸으로 내려가 바로 커서 (2026-12-05 동욱 「안보이더라도내가 쓰기 좋게는 만들어야지」) */
+  let j = document.getElementById("talk-jump");
+  if (!j) { j = document.createElement("button"); j.type = "button"; j.id = "talk-jump"; j.hidden = true; document.body.appendChild(j);
+    j.addEventListener("click", () => { const t = document.getElementById("talk"), ta = document.getElementById("talk-in"); if (!t) return;
+      t.scrollIntoView({ block: "start" }); if (ta && !ta.disabled) ta.focus({ preventScroll: true }); else { const m = document.getElementById("talk-msgs"); if (m) m.scrollTop = m.scrollHeight; } }); }
+  const show = !!r && !on && innerWidth < 1100;
+  if (show) { const busy = TALK && TALK.busy, h = busy ? `<span class="dot" aria-hidden="true"></span> 팀이 답하는 중 — 같이 하기 보기` : `✏️ 같이 하기에 쓰기${TALK_DRAFT[TALK && TALK.id] ? " · 쓰던 글 있음" : ""}`;
+    if (j._h !== h) { j.innerHTML = h; j._h = h; }
+    const fb = document.getElementById("bc-fab"); R.setProperty("--fabw", (fb && !fb.hidden && fb.offsetWidth ? fb.offsetWidth + 12 : 0) + "px"); }
+  j.hidden = !show;
 }
 addEventListener("scroll", talkFab, { passive: true }); addEventListener("resize", talkFab);
 
