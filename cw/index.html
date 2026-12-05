@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "6748c9eb7f"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=6748c9eb7f"></script>
+<script>window.BRAINY_VERSION = "88e36697e4"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=88e36697e4"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -259,6 +259,9 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 .sd .fc{all:unset;cursor:pointer;font-size:12.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2)}
 .sd .fc:hover{border-color:var(--accent)}.sd .fc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:560px){.sd li{grid-template-columns:64px 44px 1fr}}
+#lb .in .md.full .tw{overflow-x:auto;margin:6px 0 10px}#lb .in .md.full table{border-collapse:collapse;font-size:13.5px;line-height:1.45;min-width:100%}
+#lb .in .md.full th,#lb .in .md.full td{border:1px solid var(--line);padding:5px 7px;vertical-align:top;text-align:left}#lb .in .md.full th{background:var(--surface-2);font-weight:700;word-break:keep-all}
+#lb .in .md.full details.meta{font-size:12.5px;color:var(--muted);margin:0 0 10px}#lb .in .md.full details.meta p{margin:2px 0}
 #lb .cap{color:#fff;margin-top:10px;font-size:14px;text-align:center;max-width:560px}
 #lb .nav{display:flex;gap:10px;margin-top:12px}
 #lb .nav button{font:inherit;min-height:44px;min-width:64px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
@@ -874,13 +877,24 @@ const renderMore = () => renderChk() + renderAuto() + foot();
 const STW = { done: "끝", wait: "내 확인 기다림", fix: "고칠 곳 있음", doing: "만드는 중", todo: "아직", legacy: "관문 전" };
 /* 글 전부를 읽기 좋게 — 제목·목록·굵게만 (대본·블로그를 앱에서 끝까지, 12-05 동욱) */
 function mdLite(x){
-  return String(x).split("\n").map(l => {
-    l = l.replace(/\s+$/, ""); if (!l.trim() || /^(-{3,}|```)/.test(l.trim())) return "";
-    let h = esc(l.replace(/^\s*>\s?/, "")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[\[([^\]|]+\|)?([^\]]+)\]\]/g, "$2").replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    if (/^#{1,6}\s/.test(l)) return `<h4>${h.replace(/^#+\s*/, "")}</h4>`;
-    if (/^\s*([-*+]|\d+[.)])\s/.test(l)) return `<li>${h.replace(/^\s*([-*+]|\d+[.)])\s+/, "")}</li>`;
-    return `<p>${h}</p>`;
-  }).join("");
+  const META = /^(출처|형식|주요 ?키워드|키워드|썸네일 ?후보|작성 ?메모|메모|앞 ?편|다음 ?편|역할|상태|제목|채널|날짜|만든 ?날|버전|길이|분량)\s*[:：]/;
+  const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[\[([^\]|]+\|)?([^\]]+)\]\]/g, "$2").replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/`([^`]+)`/g, "$1");
+  const L = String(x).split("\n"), out = [], meta = []; let tb = null, body = false;
+  const flush = () => { if (!tb) return; const R = tb.filter(r => !/^\s*\|?\s*:?-{2,}/.test(r)).map(r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => inl(c.trim())));
+    out.push(`<div class="tw"><table>${R.map((r, i) => `<tr>${r.map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join("")}</tr>`).join("")}</table></div>`); tb = null; };
+  L.forEach((l, n) => {
+    l = l.replace(/\s+$/, "");
+    if (/^\s*\|/.test(l)) { (tb = tb || []).push(l); return; } flush();
+    if (!l.trim() || /^(-{3,}|```)/.test(l.trim())) return;
+    const plain = l.replace(/^\s*([-*+]|\d+[.)])\s+/, "").replace(/\*\*/g, "").trim();
+    if (!body && n < 25 && META.test(plain)) { meta.push(inl(plain)); return; }   // 파일 머리 정보(팀 메모)는 접어 둔다 — 읽는 글과 섞이지 않게
+    if (/^#{1,6}\s/.test(l)) { out.push(`<h4>${inl(l.replace(/^#+\s*/, ""))}</h4>`); return; }
+    body = body || !/^#/.test(l);
+    if (/^\s*([-*+]|\d+[.)])\s/.test(l)) { out.push(`<li>${inl(l.replace(/^\s*([-*+]|\d+[.)])\s+/, ""))}</li>`); return; }
+    out.push(`<p>${inl(l.replace(/^\s*>\s?/, ""))}</p>`);
+  });
+  flush();
+  return (meta.length ? `<details class="meta"><summary>파일 머리 정보 ${meta.length}줄</summary>${meta.map(m => `<p>${m}</p>`).join("")}</details>` : "") + out.join("");
 }
 /* 단계 풀이 — 칸마다 무엇이 됐고 무엇이 남았는지, 만든 파일은 눌러서 바로 읽기 (12-05 동욱 「일부완료면 어디까지인지 다 보여줘야지」) */
 const LEG = { "대본": "대본", "채점": "대본 점수", "글": "올릴 글(블로그·SNS)", "믹서": "영상 편집(믹서)", "배포 승인": "올릴 채널 확인", "게시": "게시 기록" };
@@ -893,13 +907,15 @@ function stageDetail(b, w){
     const files = [...new Set((w.steps || []).filter(x => x.gate === s.n && x.who === "auto").flatMap(x => (x.files || []).map(f => f.name)))].filter(f => !/\.json$|\.txt$/.test(f));
     const miss = w.new ? [] : legOf(s).filter(x => !x.ok).map(x => LEG[x.name] || x.name);
     const wait = w.new ? (w.steps || []).filter(x => x.gate === s.n && x.who !== "auto" && ["fix", "wait"].includes(x.state)).map(x => x.state === "fix" ? "검수에서 고칠 곳이 나왔어요" : "내 확인을 기다려요") : [];
-    const it = (files.length ? files.map(chip).join("") : `<span class="muted">만든 파일 없음</span>`) + (miss.length ? ` <span class="no">○ 아직: ${esc(miss.join(" · "))}</span>` : "") + wait.map(t => ` <span class="no">● ${esc(t)}</span>`).join("");
+    const okL = w.new ? [] : legOf(s).filter(x => x.ok && !(x.have || []).some(f => files.includes(f))).map(x => LEG[x.name] || x.name);
+    const pics = M.filter(m => m.g === s.n && m.k !== "md").length;
+    const it = (files.length ? files.map(chip).join("") : okL.length || pics ? "" : `<span class="muted">만든 파일 없음</span>`) + okL.map(t => `<span class="ok">✓ ${esc(t)}</span>`).join(" ") + (pics ? `<button type="button" class="fc" data-film="${esc(w.key)}|${s.n}" data-jump="1">그림·영상 ${pics}개 →</button>` : "") + (miss.length ? ` <span class="no">○ 아직: ${esc(miss.join(" · "))}</span>` : "") + wait.map(t => ` <span class="no">● ${esc(t)}</span>`).join("");
     return `<li><span class="nm">${esc(s.name)}</span><span class="cv ${C[i].k}">${esc(C[i].t) || "—"}</span><span class="it">${it}</span></li>`;
   });
   const pc = C[C.length - 1], m = w.matrix || [], posted = m.filter(x => x.posted || x.url);
   rows.push(`<li><span class="nm">${esc(postName())}</span><span class="cv ${pc.k}">${esc(pc.t) || "—"}</span><span class="it">${posted.length ? posted.map(x => x.url ? `<a class="fc" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.ch)} ↗</a>` : `<span class="fc">${esc(x.ch)}</span>`).join("") : `<span class="muted">${w.approval ? "올릴 채널: " + esc(w.approval) + " — 아직 안 올림" : "올릴 채널을 아직 정하지 않았어요"}</span>`}</span></li>`);
   const rd = sc ? (() => { let n = L.indexOf(sc); if (n < 0) { L.push(sc); n = L.length - 1; } return `<button type="button" class="btn primary" data-lb="${esc(lk)}|${n}">📖 ${esc(nameOf(sc))} 끝까지 읽기</button>`; })() : "";
-  return `<div class="sd">${rd ? `<div class="rd">${rd}</div>` : ""}<ol aria-label="단계마다 한 것과 남은 것">${rows.join("")}</ol></div>`;
+  return `<div class="sd">${rd ? `<div class="rd">${rd}</div>` : ""}<p class="small" style="margin:0 0 4px"><b>단계마다 한 것 · 남은 것</b> <span class="muted">· 글을 누르면 전부 읽혀요 · 그림·영상은 아래 필름으로</span></p><ol aria-label="단계마다 한 것과 남은 것">${rows.join("")}</ol></div>`;
 }
 /* 한 줄 요약 — 「일부」면 무엇이 있고 무엇이 남았는지 */
 function whereLine(w){
@@ -979,7 +995,7 @@ document.addEventListener("click", e => {
   if (!t) return;
   const d = t.dataset;
   if (d.lb) { const k = d.lb.lastIndexOf("|"); return lbShow(d.lb.slice(0, k), +d.lb.slice(k + 1)); }
-  if (d.film) { const k = d.film.lastIndexOf("|"); SEL.film[d.film.slice(0, k)] = +d.film.slice(k + 1); safeRender(); return; }
+  if (d.film) { const k = d.film.lastIndexOf("|"); SEL.film[d.film.slice(0, k)] = +d.film.slice(k + 1); safeRender(); if (d.jump) { const f = document.getElementById("film"); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
   if (d.open) { const [bid, key] = d.open.split("|"); location.hash = wHash(bid, key).slice(1); return; }
   if (d.brand) { location.hash = "b/" + encodeURIComponent(d.brand); return; }
   if (d.lv) { FILT.lv = d.lv; safeRender(); return; }
