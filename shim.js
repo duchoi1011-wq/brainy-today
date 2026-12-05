@@ -254,7 +254,7 @@
     var w = aiWait[id]; if (!w || !o) return;
     if (o.updatedAt && w.at && o.updatedAt <= w.at && o.status === w.status) return;
     w.at = o.updatedAt; w.status = o.status; w.seen = true; w.via = o.via || "mac";
-    if (w.opts.onProgress) { try { w.opts.onProgress({ status: o.status, doing: o.doing || "", steps: o.steps || [], nsteps: o.nsteps || 0, text: typeof o.text === "string" ? o.text : "" }); } catch (e) {} }   // 지금 하는 일 — 맥 ai_runner 가 도구마다 한 줄씩 (같이 하기 칸 · 앱 규칙 「만들 때」 11)
+    if (w.opts.onProgress) { try { w.opts.onProgress({ status: o.status, doing: o.doing || "", steps: o.steps || [], nsteps: o.nsteps || 0, agents: o.agents || [], text: typeof o.text === "string" ? o.text : "" }); } catch (e) {} }   // 지금 하는 일 — 맥 ai_runner 가 도구마다 한 줄씩 (같이 하기 칸 · 앱 규칙 「만들 때」 11)
     if (o.via === "cloud" && o.doing === HANDOFF && !w.handed) {   // 클라우드가 못 받아 맥으로 넘겼다 — 맥도 꺼져 있으면 여기서 알린다
       w.handed = true;
       w.timers.push(setTimeout(function () { if (w.via === "cloud" && !w.text) aiFail(id, "unavailable", "답할 곳이 없어요", "⚠ 지금은 Brainy가 답할 수 없어요 — 클라우드 Brainy(콘솔 API 키)를 쓸 수 없고 맥도 꺼져 있어요. 잠시 뒤 다시 보내 주세요."); }, 25000));

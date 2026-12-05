@@ -151,6 +151,22 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk .blk .row+.row{border-top:1px dashed var(--line)}
 #talk .part{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
 #talk .fl{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+#talk .fbtn{all:unset;cursor:pointer;font-size:12px;color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:6px;padding:1px 7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#talk .fbtn:hover{text-decoration:underline}#talk .fbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#talk .steps li span .fbtn{font-size:12.5px}
+#talk .agents{margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+#talk .agents .ah,#talk details.agents summary{margin:0;font-size:13.5px;font-weight:600;cursor:pointer}
+#talk .agents ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+#talk .agents li{display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:start;font-size:13.5px;line-height:1.45}
+#talk .agents li .st{padding-top:5px;color:var(--w-post)}#talk .agents li.err .st{color:var(--c-warn)}
+#talk .agents li > div > span{color:var(--muted)}
+#talk .agents li.run{background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:6px;padding:3px 4px;margin:0 -4px}
+.cv.here{box-shadow:inset 0 0 0 2px var(--ink)}
+.stg th.here::before{content:"▼ ";color:var(--ink)}
+.cv.work{box-shadow:inset 0 0 0 2px var(--accent);animation:tdot 1.6s ease-in-out infinite}
+.stg th.work{color:var(--accent)}.stg th.work::after{content:" · 팀 일하는 중";font-weight:700}
+@media (max-width:560px){.stg th.work::after{content:" ●"}}
+@media (prefers-reduced-motion: reduce){.cv.work{animation:none}}
 #talk .fchip{font-size:11.5px;font-family:var(--f-mono);color:var(--muted);background:var(--surface-2);border-radius:5px;padding:1px 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #talk .rv{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:start;padding:6px 0}
 #talk .rv+.rv{border-top:1px dashed var(--line)}
@@ -384,12 +400,13 @@ function statusOf(w, b){
   if (isStale(w)) return ["warn", `${days(w.at)}일째 멈춤`];
   return ["run", "팀 작업 중"];
 }
+const hereOf = w => w && !w.finished ? cells(w).findIndex(c => c.k !== "done") : -1;   // 편 화면 단계 표의 「▼ 지금 여기」 (12-05 동욱 「내가 지금 어느 단계에서 일을 하고 있는지」)
 /* 편마다 어디쯤 — 표 하나. one = 편 화면(제목 칸 없이 한 줄) */
 function stageTable(b, ws, one){
   const head = stages().map(s => s.name).concat([postName()]);
   return `<div class="scroll"><table class="stg${one ? " one" : ""}"><colgroup>${one ? "" : '<col style="width:34%">'}${head.map(() => "<col>").join("")}</colgroup>
-    <thead><tr>${one ? "" : "<th scope=\"col\">편</th>"}${head.map(h => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
-    <tbody>${ws.map(w => `<tr>${one ? "" : `<td class="nm"><button type="button" data-open="${esc(b.id)}|${esc(w.key)}">${esc(w.title)}</button></td>`}${cells(w).map(c => `<td><span class="cv ${c.k}" aria-label="${esc(c.name + " " + (c.t || "아직"))}">${esc(c.t) || "&nbsp;"}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    <thead><tr>${one ? "" : "<th scope=\"col\">편</th>"}${head.map((h, i) => `<th scope="col"${one && i === hereOf(ws[0]) ? ' class="here"' : ""}>${esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${ws.map(w => `<tr>${one ? "" : `<td class="nm"><button type="button" data-open="${esc(b.id)}|${esc(w.key)}">${esc(w.title)}</button></td>`}${cells(w).map((c, i) => `<td><span class="cv ${c.k}${one && i === hereOf(w) ? " here" : ""}" aria-label="${esc(c.name + " " + (c.t || "아직"))}">${esc(c.t) || "&nbsp;"}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
 /* ── 지금 내 차례 — 편마다 동욱이 할 일 하나 (확인 · 고칠 곳 · 이어서 진행 멈춤 · 게시 맡기기 · 멈춘 편) ── */
