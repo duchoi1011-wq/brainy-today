@@ -97,7 +97,7 @@
     "#bc-fab,#bc{" + V + "font-family:var(--g-font,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif)}" +
     "#bc-fab{position:fixed;z-index:40;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 18px 0 14px;border:0;border-radius:26px;background:var(--bc-acc);color:var(--bc-acc-ink);font-size:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.2);cursor:pointer;transition:transform .15s}" +
     /* ✦ 자리 — 아래 탭 줄이 보이면 그 줄 끝 칸(.bc-dock)으로, 떠 있는 단추는 끈다. 떠 있는 단추가 카드 단추를 덮던 것 (2026-12-05 동욱 「공용에서」 · UI·UX 기준 §3 떠 있는 단추) */
-    "html.bc-docked #bc-fab{display:none!important}#tabbar .bc-dock{position:relative}#tabbar .bc-dock span{color:var(--bc-acc)}" +
+    "html.bc-docked #bc-fab{display:none!important}#tabbar .bc-dock{position:relative}#tabbar .bc-dock span{color:var(--bc-acc)}#tabbar .bc-dock[aria-expanded=true]{color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,transparent)}" +
     "#tabbar .bc-dock.bc-unread::after{content:'';position:absolute;top:4px;right:calc(50% - 20px);width:8px;height:8px;border-radius:50%;background:#ff5a4f}" +
     "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:16px;bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
     "#bc-fab:hover{transform:translateY(-2px)}#bc-fab[hidden]{display:none}" +
@@ -225,14 +225,14 @@
     send.textContent = busy ? "■" : "↑"; send.classList.toggle("stop", busy); send.setAttribute("aria-label", busy ? "멈추기" : "보내기");
     paintFab();
   }
-  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); if (dockEl) { dockEl.classList.toggle("bc-unread", !!unread); dockEl.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); } }
+  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); if (dockEl) { dockEl.classList.toggle("bc-unread", !!unread); dockEl.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); dockEl.setAttribute("aria-expanded", String(!box.hidden)); }   // 창이 열리면 칸이 눌린 모양 — 다시 누르면 닫힌다 }
   /* 탭 줄 칸 — 앱마다 #tabbar a 모양을 그대로 받으려고 a. 앱이 따로 자리를 두면 HOOK.dock === false (강의 실습 머리줄 ✦ 고치기 · 광고 실습 컴퓨터 머리 줄) */
   var DOCK = HOOK.dock !== false, dockEl = null;
   function dockSync() {
     var bar = DOCK && document.querySelector(HOOK.dockIn || "#tabbar"), on = false;
     if (bar) { var r = bar.getBoundingClientRect(); on = r.height > 0 && getComputedStyle(bar).display !== "none" && r.bottom > window.innerHeight * 0.6; }
     if (on && (!dockEl || dockEl.parentNode !== bar)) {
-      if (!dockEl) { dockEl = document.createElement("a"); dockEl.href = "#"; dockEl.className = "bc-dock"; dockEl.setAttribute("role", "button"); dockEl.innerHTML = '<span aria-hidden="true">✦</span>Brainy'; dockEl.addEventListener("click", function (e) { e.preventDefault(); if (box.hidden) open(); else close(); }); }
+      if (!dockEl) { dockEl = document.createElement("a"); dockEl.href = "#"; dockEl.className = "bc-dock"; dockEl.setAttribute("role", "button"); dockEl.innerHTML = '<span aria-hidden="true">✦</span>Brainy'; dockEl.addEventListener("click", function (e) { e.preventDefault(); if (box.hidden) open(); else close(); paintFab(); }); }
       bar.appendChild(dockEl); paintFab();
     }
     document.documentElement.classList.toggle("bc-docked", on);
