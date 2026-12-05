@@ -52,7 +52,7 @@ function crPartPath(c, x){
   const ic = y => y === x ? "▶" : cellOn(c, y) ? "✓" : y.st === "similar" ? "🔁" : y.st === "doing" ? "⏳" : "○";
   const code = y => { const m = String(y.title).match(/^[A-Za-z]*\d+[-–.]\d+|^\S+/); return m ? m[0] : y.title; };
   return `<nav class="ppath" aria-label="${esc(p.name || "Part")} 길 — 칸 ${L.length}개 중 ${at + 1}번째">
-    <span class="pp-k">${esc(p.name || "Part")} 길</span><span class="pp-n">${L.filter(y => cellOn(c, y)).length}/${L.length}</span>
+    <span class="pp-k">이 Part 길</span><span class="pp-n">끝 ${L.filter(y => cellOn(c, y)).length}/${L.length}</span>
     <ol>${from > 0 ? `<li class="more">…</li>` : ""}${V.map(y => `<li><button type="button" class="pp${y === x ? " on" : ""}${cellOn(c, y) ? " done" : " " + y.st}" data-cell="${esc(y.key)}" title="${esc(y.title)}"${y === x ? ' aria-current="step"' : ""}><i aria-hidden="true">${ic(y)}</i>${esc(code(y))}</button></li>`).join("")}${from + 7 < L.length ? `<li class="more">…</li>` : ""}</ol></nav>`;
 }
 function critRow(c, t, k){
