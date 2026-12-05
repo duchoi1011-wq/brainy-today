@@ -225,7 +225,7 @@
     send.textContent = busy ? "■" : "↑"; send.classList.toggle("stop", busy); send.setAttribute("aria-label", busy ? "멈추기" : "보내기");
     paintFab();
   }
-  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); if (dockEl) { dockEl.classList.toggle("bc-unread", !!unread); dockEl.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); dockEl.setAttribute("aria-expanded", String(!box.hidden)); }   // 창이 열리면 칸이 눌린 모양 — 다시 누르면 닫힌다 }
+  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); if (dockEl) { dockEl.classList.toggle("bc-unread", !!unread); dockEl.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); dockEl.setAttribute("aria-expanded", String(!box.hidden)); } }   // aria-expanded: 창이 열리면 칸이 눌린 모양 — 다시 누르면 닫힌다
   /* 탭 줄 칸 — 앱마다 #tabbar a 모양을 그대로 받으려고 a. 앱이 따로 자리를 두면 HOOK.dock === false (강의 실습 머리줄 ✦ 고치기 · 광고 실습 컴퓨터 머리 줄) */
   var DOCK = HOOK.dock !== false, dockEl = null;
   function dockSync() {
