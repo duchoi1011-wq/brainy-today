@@ -21,6 +21,7 @@
       memoOf(c.id, x.key) ? "  · 동욱의 메모: " + memoOf(c.id, x.key) : ""].filter(Boolean).join("\n");
   }
   window.BRAINY_HOOK = {
+    dock: false,   // 공용 ✦ 탭 줄 칸을 쓰지 않는다 — 머리줄 「✦ 고치기」가 그 자리 (2026-12-05)
     mode: function () { return { where: "mac", cloud: false }; },
     title: function () { return "Brainy · 고치기"; },
     sub: function () { return "앱이 이상할 때 — 실습은 화면의 「같이 하기」에서"; },
