@@ -241,7 +241,7 @@ function talkFileBtn(f, lk){
   return `<button type="button" class="fbtn" data-lb="${esc(lk)}|${n}" title="크게 보기">${esc(nameOf(m))}</button>`;
 }
 /* 에이전트 판 — 몇 개가 돌고 각자 무엇을 하는지 (12-05 동욱 「에이전트가 몇 개가 돌고 어떤 일들을 하고 있는지 진행중인 표시도 안 나오고」) */
-const AG_NM = { "general-purpose": "일반", "Explore": "찾기", "Plan": "설계", "claude": "일반" };
+const AG_NM = { "general-purpose": "일반", "Explore": "찾기", "Plan": "설계", "claude": "일반", writer: "글쓰기", reviewer: "검수", checker: "점검", worker: "작업", browser: "웹", publisher: "게시", text: "글", "gate-review": "검수" };   // 팀 .claude/agents 이름 → 사람 말
 function talkAgents(A, live){
   if (!A || !A.length) return "";
   const run = A.filter(a => a.s === "run").length, now = live ? Math.round((Date.now() - TALK.t0) / 1000) : 0;

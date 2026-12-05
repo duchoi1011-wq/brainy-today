@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "9344fb9064"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=9344fb9064"></script>
+<script>window.BRAINY_VERSION = "1eadf05b3f"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=1eadf05b3f"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -229,7 +229,7 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk .fbtn:hover{text-decoration:underline}#talk .fbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #talk .steps li span .fbtn{font-size:12.5px}
 #talk .agents{margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-#talk .agents .ah,#talk details.agents summary{margin:0;font-size:13.5px;font-weight:600;cursor:pointer}
+#talk .agents .ah,#talk details.agents summary{margin:0;letter-spacing:0;word-spacing:1px;font-size:13.5px;font-weight:600;cursor:pointer}
 #talk .agents ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 #talk .agents li{display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:start;font-size:13.5px;line-height:1.45}
 #talk .agents li .st{padding-top:5px;color:var(--w-post)}#talk .agents li.err .st{color:var(--c-warn)}
@@ -1277,7 +1277,7 @@ function talkFileBtn(f, lk){
   return `<button type="button" class="fbtn" data-lb="${esc(lk)}|${n}" title="크게 보기">${esc(nameOf(m))}</button>`;
 }
 /* 에이전트 판 — 몇 개가 돌고 각자 무엇을 하는지 (12-05 동욱 「에이전트가 몇 개가 돌고 어떤 일들을 하고 있는지 진행중인 표시도 안 나오고」) */
-const AG_NM = { "general-purpose": "일반", "Explore": "찾기", "Plan": "설계", "claude": "일반" };
+const AG_NM = { "general-purpose": "일반", "Explore": "찾기", "Plan": "설계", "claude": "일반", writer: "글쓰기", reviewer: "검수", checker: "점검", worker: "작업", browser: "웹", publisher: "게시", text: "글", "gate-review": "검수" };   // 팀 .claude/agents 이름 → 사람 말
 function talkAgents(A, live){
   if (!A || !A.length) return "";
   const run = A.filter(a => a.s === "run").length, now = live ? Math.round((Date.now() - TALK.t0) / 1000) : 0;
