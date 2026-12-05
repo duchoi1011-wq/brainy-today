@@ -102,7 +102,15 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk .th2 h2{margin:0}
 #talk #talk-sub{margin-top:4px}
 #talk .linkish{font:inherit;font-size:14px;color:var(--accent);background:none;border:0;padding:0 2px;min-height:0;text-decoration:underline;cursor:pointer}
-#talk .msgs{display:flex;flex-direction:column;gap:16px;margin-top:12px;max-height:min(62vh,640px);overflow-y:auto;overscroll-behavior:contain}
+#talk{display:flex;flex-direction:column}
+#talk .msgs{display:flex;flex-direction:column;gap:16px;margin-top:12px;min-height:200px;max-height:max(240px,calc(100dvh - var(--hh,120px) - var(--tbh,64px) - 280px));overflow-y:auto;overscroll-behavior:contain}
+/* 쓰는 칸은 늘 화면에 — 칸이 화면에 들어오면 빠른 단추·입력줄이 아래(탭 줄 위)에 붙는다. 대화 목록만 스크롤 (2026-12-05 동욱 「같이하기 댓글창도 내가 글을 쓰는칸이 스크롤을 끝까지해야 보여줘서 불편해」) */
+#talk .dock{position:sticky;bottom:var(--tbh,64px);z-index:2;background:var(--surface);margin:0 -8px;padding:0 8px 2px;border-top:1px solid transparent}
+#talk .tonew{position:absolute;left:50%;top:-48px;transform:translateX(-50%);min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer}
+#talk .tonew[hidden]{display:none}
+#talk .dock .chips{flex-wrap:nowrap;margin-top:8px}#talk .dock .chips .chip{flex:none;white-space:nowrap}   /* 빠른 단추는 한 줄 — 옆으로 넘겨 봐요(대화 목록 자리를 덜 먹게) */
+#talk #talk-past{flex:none}#talk #talk-past .in{max-height:40vh;overflow-y:auto}
+@media (max-width:1099px){html.talk-typing #tabbar{display:none}html.talk-typing #talk .dock{bottom:0}}   /* 폰: 쓰는 동안 탭 줄을 접어 키보드 바로 위에 쓰는 칸 */
 #talk .tm{min-width:0;max-width:100%}
 #talk .tm.me{align-self:flex-end;max-width:86%}
 #talk .tm.me .bb{background:var(--surface-2);border:1px solid var(--line);border-radius:16px 16px 4px 16px;padding:9px 13px;white-space:pre-wrap;font-size:16px;line-height:1.55}
@@ -298,8 +306,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 @media (min-width:1100px){
   body.wide .wrap{max-width:1280px}
   .cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
-  .side{position:sticky;top:calc(var(--hh,150px) + 12px)}
-  .side #talk .msgs{max-height:calc(100vh - var(--hh,150px) - 300px)}
+  .side{position:sticky;top:calc(var(--hh,150px) + 12px);height:calc(100vh - var(--hh,150px) - var(--sideb,96px) - 12px);height:calc(100dvh - var(--hh,150px) - var(--sideb,96px) - 12px)}   /* --sideb: 두 칸 아래 여백(탭 줄 포함) — 페이지 끝에서도 창이 머리말 밑으로 밀려 올라가지 않게 (cw-talk.js talkFab) */
+  .side #talk{height:100%;box-sizing:border-box}   /* 오른쪽 창 = 화면 높이 — 대화 목록이 남는 높이를 다 쓰고, 쓰는 칸은 창 맨 아래 */
+  .side #talk .msgs{flex:1 1 0;min-height:120px;max-height:none}
+  .side #talk .dock{position:relative;bottom:auto;margin:0;padding:0}
 }
 .h2r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.h2r h2{margin:0}
 .repd{margin:8px 0 0;padding:8px 12px;border-radius:8px;border-left:4px solid var(--w-post);background:var(--bg2,transparent);font-size:14px}

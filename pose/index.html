@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "5290a8fb8a"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
-<script src="../shim.js?v=5290a8fb8a"></script>
+<script>window.BRAINY_VERSION = "a456594672"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
+<script src="../shim.js?v=a456594672"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -294,7 +294,9 @@ details.sec[open] summary::after{content:"－"}
 #wt .wt-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);height:var(--wt-fit,min(76vh,700px))}   /* --wt-fit: 고정 머리·아래 탭을 뺀 화면 높이에 맞춤 (앱이 정함) */
 #wt .wt-chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--g-line)}
 #wt .wt-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:14px}
-#wt .wt-compose{padding:8px 12px 10px;border-top:1px solid var(--g-line)}
+#wt .wt-compose{position:relative;flex:none;padding:8px 12px 10px;border-top:1px solid var(--g-line)}   /* 쓰는 칸은 대화 칸 맨 아래에 늘 — 대화 목록만 스크롤 */
+#wt .wt-tonew{position:absolute;left:50%;top:-46px;transform:translateX(-50%);min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;z-index:2}
+#wt .wt-tonew[hidden]{display:none}
 #wt .wt-side{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;background:color-mix(in srgb,var(--g-fg) 2.5%,var(--g-card));display:flex;flex-direction:column;gap:16px}
 #wt .tm{display:flex;gap:10px;min-width:0}
 #wt .tm .av{flex:none;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--g-fg) 8%,var(--g-card));color:var(--g-mut)}
@@ -703,7 +705,7 @@ window.WT = (() => {
       <div class="wt-body">
         <div class="wt-chat">
           <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
-          <div class="wt-compose"><div class="wt-chips" id="wt-chips"></div>
+          <div class="wt-compose"><button type="button" class="wt-tonew" id="wt-down" hidden>↓ 새 답</button><div class="wt-chips" id="wt-chips"></div>
             <form class="wt-box" id="wt-form"><label class="wt-sr" for="wt-in">할 말</label>
               <textarea id="wt-in" rows="1" placeholder="말로 맡겨요" enterkeyhint="send"></textarea>
               <button type="submit" class="btn primary wt-go" id="wt-go" aria-label="보내기">↑</button></form>
@@ -715,7 +717,9 @@ window.WT = (() => {
       <details class="more wt-past" id="wt-past" hidden><summary></summary><div class="in"></div></details>`;
     e.dataset.tab = "chat";
     const ta = e.querySelector("#wt-in"), ms = e.querySelector("#wt-msgs");
-    ms.addEventListener("scroll", () => { E._y = ms.scrollTop; }, { passive: true });
+    const dn = e.querySelector("#wt-down");
+    ms.addEventListener("scroll", () => { E._y = ms.scrollTop; if (near(ms)) dn.hidden = true; }, { passive: true });
+    dn.addEventListener("click", () => { ms.scrollTop = ms.scrollHeight; dn.hidden = true; });
     ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
       if (T) { DRAFT[T.id] = ta.value; if (!ta.value.trim() && T.to) { T.to = ""; paint(); } } });   // 글을 다 지우면 받는 이도 원래대로 (콘텐츠 관제 12-05 검증 중간: 「버리기」 뒤 Brainy 가 남음)
     /* 폰에서는 입력줄이 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (콘텐츠 관제 12-05 검증 높음 · work.css html.wt-on) */
@@ -753,7 +757,8 @@ window.WT = (() => {
       const v = s.exists ? (s.data() || {}) : {};
       t.loaded = true;
       if (!t.busy && (v.at || "") !== t.saved) { t.turns = Array.isArray(v.turns) ? v.turns : []; t.past = Array.isArray(v.past) ? v.past : []; t.saved = v.at || ""; }   // 내가 쓴 것(같은 at)은 다시 받지 않는다 · 답하는 중엔 이 화면 것이 앞선다
-      paint(true); attach(t);
+      const first = !t.shown; t.shown = 1;
+      paint(first || "auto"); attach(t);   // 처음 열 때만 맨 아래로 — 뒤로는 위를 읽는 중이면 끌어내리지 않는다 (2026-12-05 동욱 「글을 쓰는칸이 스크롤을 끝까지해야 보여줘서 불편해」)
     }, () => { if (T && T.id === id) { T.loaded = true; paint(); } });
   }
   function save(t){
@@ -832,12 +837,12 @@ window.WT = (() => {
         if (db) db.doc(coll + "/" + t.id).get().then(sn => { const v = sn.exists ? sn.data() || {} : {}, last = (v.turns || []).slice(-1)[0];
           if (last && !last.wait) { t.turns = v.turns; t.past = v.past || []; t.saved = v.at || ""; }
           else { delete ai.wait; ai.err = 1; ai.content = (ai.content ? ai.content + "\n\n" : "") + "⚠ 이 답을 받지 못했어요 — 화면이 닫힌 사이 끝나고 하루가 지났어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요."; save(t); }
-          if (T === t) paint(true); if (c.done) c.done(); });
+          if (T === t) paint("auto"); if (c.done) c.done(); });
         return;
       }
       delete ai.wait; ai.done = new Date().toISOString();
       save(t);   // 답하는 동안 다른 화면으로 갔어도 답은 그 칸 문서에 남긴다
-      if (T === t) paint(true);
+      if (T === t) paint("auto");
       if (c.done) c.done();
     });
   }
@@ -904,7 +909,14 @@ window.WT = (() => {
     const e = E && E.querySelector("#wt-live"); if (!e) return paint(true);
     side(); head();   // 오른쪽 「지금」 단계 · 위 상태 줄이 Brainy 가 하는 일을 따라가게
     e.innerHTML = liveHtml(T);
-    const m = E.querySelector("#wt-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 160) m.scrollTop = m.scrollHeight;
+    const m = E.querySelector("#wt-msgs"); if (m) follow(m, false, true);
+  }
+  /* 대화 목록 따라가기 — 맨 아래 근처면 새 답을 따라 내려가고, 위를 읽는 중이면 그대로 두고 「↓ 새 답」만 띄운다 */
+  function near(m){ return m.scrollHeight - m.scrollTop - m.clientHeight < 120; }
+  function follow(m, force, changed, nb){
+    const dn = E && E.querySelector("#wt-down");
+    if (force || (nb === undefined ? near(m) : nb)) { m.scrollTop = m.scrollHeight; if (dn) dn.hidden = true; }
+    else if (changed && dn) dn.hidden = false;
   }
   setInterval(() => { if (T && T.busy && E) { const w = E.querySelector("#wt-live .wt-clock"); if (w) w.textContent = clock(Math.round((Date.now() - T.t0) / 1000)); head(); } }, 1000);
 
@@ -983,8 +995,9 @@ window.WT = (() => {
     const html = !t.loaded && db ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
       : t.turns.length || extra ? t.turns.map(turn).join("") + extra
       : `<div class="hello">${c.hello || "<p><b>여기서 말로 맡겨요.</b></p>"}</div>`;
-    if (m._h !== html || (t.busy && !m.querySelector("#wt-live"))) { m.innerHTML = html; m._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 동기화마다 글 고르기·그림이 깜빡이지 않게
-    if (bottom) m.scrollTop = m.scrollHeight;
+    const nb = near(m), ch0 = m._h !== html || (t.busy && !m.querySelector("#wt-live"));
+    if (ch0) { m.innerHTML = html; m._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 동기화마다 글 고르기·그림이 깜빡이지 않게
+    if (bottom === true) follow(m, true); else if (ch0) follow(m, false, true, nb);
     const ch = t.busy ? "" : (c.chips ? c.chips() : []).map(([l, tx, ct, go]) => `<button type="button" class="chip" data-wt-fill="${esc(tx)}" data-wt-to="${esc(ct || "")}"${go ? ' data-wt-send="1"' : ""}>${esc(l)}</button>`).join(""), cb = e.querySelector("#wt-chips");
     if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
     const go = e.querySelector("#wt-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
