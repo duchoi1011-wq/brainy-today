@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "f7281be4d7"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=f7281be4d7"></script>
+<script>window.BRAINY_VERSION = "b3589a616b"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=b3589a616b"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -279,6 +279,7 @@ tr:last-child td { border-bottom: 0; }
 .ad-ok .r .why { font-size: 12px; color: var(--muted); }
 .ad-ok .b { display: flex; flex-wrap: wrap; gap: 8px; }
 .ad-ok .done { font-size: 12px; color: var(--muted); margin: 0; }
+@media (max-width: 760px) { .today .acts .btn, .ad-ok .b .btn, .ad-todo .stateseg button { min-height: 44px; } .ad-todo .crit button { min-height: 44px; } }   /* UI·UX 기준 §2 누를 곳 — 폰 44px */
 
 /* 교과서 — 노트의 「한눈에·외울 것·더보기·확인 문제」를 요약집처럼 (2026-11-27 동욱 「고등학교 교과서 요약집처럼, 더보기로 교과서 내용, 바로 Brainy한테 질문」) */
 .book { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; }
