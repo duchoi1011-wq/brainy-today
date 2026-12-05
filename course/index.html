@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "41f6a055a2"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=41f6a055a2"></script>
+<script>window.BRAINY_VERSION = "c9ecf7b6ac"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=c9ecf7b6ac"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -314,7 +314,8 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 #wt .wt-tabs button{flex:1;font:inherit;font-size:14px;font-weight:600;min-height:40px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);border-radius:10px;cursor:pointer}
 #wt .wt-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--g-fg) 8%,var(--g-card));color:var(--g-fg)}
 #wt .wt-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--g-acc);color:var(--g-acc-ink);font-size:11.5px;line-height:18px;margin-left:4px}
-#wt .wt-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);height:min(76vh,700px)}
+#wt{scroll-margin-top:var(--wt-top,12px)}
+#wt .wt-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);height:var(--wt-fit,min(76vh,700px))}   /* --wt-fit: 고정 머리·아래 탭을 뺀 화면 높이에 맞춤 (앱이 정함) */
 #wt .wt-chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--g-line)}
 #wt .wt-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:14px}
 #wt .wt-compose{padding:8px 12px 10px;border-top:1px solid var(--g-line)}
@@ -369,8 +370,8 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 @container (max-width: 640px){
   #wt .wt-tabs{display:flex}
   #wt .wt-body{grid-template-columns:minmax(0,1fr);height:auto}
-  #wt .wt-chat{border-right:0;height:min(72vh,620px)}
-  #wt .wt-side{max-height:none}
+  #wt .wt-chat{border-right:0;height:var(--wt-fit,min(72vh,620px))}
+  #wt .wt-side{max-height:none;padding-right:48px}   /* 폰: 오른쪽 떠 있는 아이콘이 카드 시각을 덮지 않게 (2026-12-05 검증 낮음) */
   #wt[data-tab="side"] .wt-chat,#wt:not([data-tab="side"]) .wt-side{display:none}
   #wt .wt-head .wt-n{flex-basis:100%}
 }
@@ -392,6 +393,7 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 .pgs .pgb i{display:block;height:100%;border-radius:999px;background:var(--g-acc)}
 
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
+/* 위 머리가 고정(sticky)이라 작업실이 그 밑으로 들어가 상태 줄이 가려졌다 (2026-12-05 검증 중간) — 작업실 높이를 「화면 - 머리 - 아래 탭」에 맞추고, 스크롤은 머리 밑에서 멈춘다. 값은 아래 wtFit() */
 </style>
 
 <div class="wrap">
@@ -695,7 +697,7 @@ window.WT = (() => {
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
     paint();
-    e.scrollIntoView({ block: "center", behavior: "smooth" });
+    e.scrollIntoView({ block: "start", behavior: "smooth" });   // 위 상태 줄부터 — 고정 머리가 있는 앱은 #wt 의 scroll-margin-top 으로 그 밑에 (2026-12-05 검증 중간)
     if (f.send) { send(f.text); return; }
     try { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
   }
@@ -1680,6 +1682,19 @@ async function init(){
   twListen();
 }
 init();
+
+/* 작업실을 고정 머리와 아래 탭 사이 화면에 맞춘다 (2026-12-05 시안 A 검증 중간 — 상태 줄이 머리에 가려짐) */
+function wtFit(){
+  const H=document.querySelector("header"), N=document.getElementById("tabbar"), W=document.getElementById("wt"), R=document.documentElement.style;
+  const h=H?H.getBoundingClientRect().height:0, n=N?N.getBoundingClientRect().height:0;
+  R.setProperty("--wt-top", Math.round(h+8)+"px");
+  if(!W||!W.isConnected) return;
+  const b=W.querySelector(".wt-body"); if(!b) return;
+  const top=b.getBoundingClientRect().top-W.getBoundingClientRect().top;   // 작업실 위 상태 줄(+폰 탭) 높이
+  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(700, innerHeight-h-n-top-20)))+"px");
+}
+addEventListener("resize", wtFit);
+new ResizeObserver(wtFit).observe(document.body);
 </script>
 <script>
 /* 강의 실습 — Brainy 연결 (build.py 가 brainy-chat.js 앞에 붙인다)

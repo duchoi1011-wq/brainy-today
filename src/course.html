@@ -213,6 +213,7 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
 /*@include work.css*/
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
+/* 위 머리가 고정(sticky)이라 작업실이 그 밑으로 들어가 상태 줄이 가려졌다 (2026-12-05 검증 중간) — 작업실 높이를 「화면 - 머리 - 아래 탭」에 맞추고, 스크롤은 머리 밑에서 멈춘다. 값은 아래 wtFit() */
 </style>
 
 <div class="wrap">
@@ -413,4 +414,17 @@ async function init(){
   twListen();
 }
 init();
+
+/* 작업실을 고정 머리와 아래 탭 사이 화면에 맞춘다 (2026-12-05 시안 A 검증 중간 — 상태 줄이 머리에 가려짐) */
+function wtFit(){
+  const H=document.querySelector("header"), N=document.getElementById("tabbar"), W=document.getElementById("wt"), R=document.documentElement.style;
+  const h=H?H.getBoundingClientRect().height:0, n=N?N.getBoundingClientRect().height:0;
+  R.setProperty("--wt-top", Math.round(h+8)+"px");
+  if(!W||!W.isConnected) return;
+  const b=W.querySelector(".wt-body"); if(!b) return;
+  const top=b.getBoundingClientRect().top-W.getBoundingClientRect().top;   // 작업실 위 상태 줄(+폰 탭) 높이
+  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(700, innerHeight-h-n-top-20)))+"px");
+}
+addEventListener("resize", wtFit);
+new ResizeObserver(wtFit).observe(document.body);
 </script>

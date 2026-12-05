@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "55769b4a63"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=55769b4a63"></script>
+<script>window.BRAINY_VERSION = "d5fbef9e07"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=d5fbef9e07"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -368,7 +368,8 @@ details.more > .prose { padding: 0 16px 16px; }
 #wt .wt-tabs button{flex:1;font:inherit;font-size:14px;font-weight:600;min-height:40px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);border-radius:10px;cursor:pointer}
 #wt .wt-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--g-fg) 8%,var(--g-card));color:var(--g-fg)}
 #wt .wt-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--g-acc);color:var(--g-acc-ink);font-size:11.5px;line-height:18px;margin-left:4px}
-#wt .wt-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);height:min(76vh,700px)}
+#wt{scroll-margin-top:var(--wt-top,12px)}
+#wt .wt-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);height:var(--wt-fit,min(76vh,700px))}   /* --wt-fit: 고정 머리·아래 탭을 뺀 화면 높이에 맞춤 (앱이 정함) */
 #wt .wt-chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--g-line)}
 #wt .wt-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:14px}
 #wt .wt-compose{padding:8px 12px 10px;border-top:1px solid var(--g-line)}
@@ -423,8 +424,8 @@ details.more > .prose { padding: 0 16px 16px; }
 @container (max-width: 640px){
   #wt .wt-tabs{display:flex}
   #wt .wt-body{grid-template-columns:minmax(0,1fr);height:auto}
-  #wt .wt-chat{border-right:0;height:min(72vh,620px)}
-  #wt .wt-side{max-height:none}
+  #wt .wt-chat{border-right:0;height:var(--wt-fit,min(72vh,620px))}
+  #wt .wt-side{max-height:none;padding-right:48px}   /* 폰: 오른쪽 떠 있는 아이콘이 카드 시각을 덮지 않게 (2026-12-05 검증 낮음) */
   #wt[data-tab="side"] .wt-chat,#wt:not([data-tab="side"]) .wt-side{display:none}
   #wt .wt-head .wt-n{flex-basis:100%}
 }
@@ -730,7 +731,7 @@ window.WT = (() => {
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
     paint();
-    e.scrollIntoView({ block: "center", behavior: "smooth" });
+    e.scrollIntoView({ block: "start", behavior: "smooth" });   // 위 상태 줄부터 — 고정 머리가 있는 앱은 #wt 의 scroll-margin-top 으로 그 밑에 (2026-12-05 검증 중간)
     if (f.send) { send(f.text); return; }
     try { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
   }
