@@ -44,14 +44,14 @@ function weekNums(list, blocked){
   return `<section>${head}<div class="kpis">${cells.map(([k, v, label, sub]) => `<button type="button" class="k ${k}" data-go="metrics" aria-label="${esc(label)} ${esc(v)} — 지표 탭 열기"><span>${esc(label)}</span><b>${esc(v)}</b><i>${esc(sub)}</i></button>`).join("")}</div></section>`;
 }
 
-/* 브랜드 표 — 전체 화면 맨 아래. 누르면 그 브랜드만 */
+/* 브랜드 표 — 전체 화면 맨 아래. 상태 알약은 브랜드 칸 안(폰 390에서 표가 넘치지 않게). 누르면 그 브랜드만 */
 function brandTable(list, B){
   const cell = (b, ch) => B.some(x => x.b.id === b.id && x.ch === ch) ? `<span class="pill bad">⛔ 멈춤</span>` : stPill(chState(b, ch));
   const st = b => { const C = checksOf([b]), bad = C.filter(x => x.lv === "bad").length, warn = C.filter(x => x.lv === "warn").length;
     return bad ? `<span class="pill bad">⛔ 문제 ${bad}</span>` : warn ? `<span class="pill warn">! 주의 ${warn}</span>` : chOrder().some(ch => chState(b, ch).k === "run") ? `<span class="pill ok">✓ 문제 없음</span>` : `<span class="pill none">광고 없음</span>`; };
   return `<section class="card"><div class="part"><h2>브랜드</h2><small class="txt">${list.length}곳 · 이름을 누르면 그 브랜드만</small></div>
-    <div class="tbl"><table class="btbl"><thead><tr><th>브랜드</th>${chOrder().map(ch => `<th>${esc(chName(ch))}</th>`).join("")}<th>상태</th></tr></thead><tbody>
-    ${list.map(b => `<tr><td><button type="button" class="linkbtn" data-brand="${esc(b.id)}" aria-label="${esc(b.name)}만 보기">${esc(b.short || b.name)}</button>${b.product ? `<small>${esc(b.product)}</small>` : ""}</td>${chOrder().map(ch => `<td>${cell(b, ch)}</td>`).join("")}<td>${st(b)}</td></tr>`).join("")}
+    <div class="tbl"><table class="btbl"><thead><tr><th>브랜드</th>${chOrder().map(ch => `<th>${esc(chName(ch))}</th>`).join("")}</tr></thead><tbody>
+    ${list.map(b => `<tr><td><button type="button" class="linkbtn" data-brand="${esc(b.id)}" aria-label="${esc(b.name)}만 보기">${esc(b.short || b.name)}</button>${b.product ? `<small>${esc(b.product)}</small>` : ""}${st(b)}</td>${chOrder().map(ch => `<td>${cell(b, ch)}</td>`).join("")}</tr>`).join("")}
     </tbody></table></div></section>`;
 }
 
