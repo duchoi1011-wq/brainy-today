@@ -357,7 +357,7 @@ function turns(b){
   return T.sort((a, c) => RANK[a.k] - RANK[c.k]);
 }
 const allTurns = () => brands().flatMap(turns);
-const askBtn = (kind, b, w, s, cls) => { const a = (D.asks || {})[kind]; return a ? `<button type="button" class="btn${cls ? " " + cls : ""}" data-ask="${esc([kind, b.id, w ? w.key : "", s ? s.id : ""].join("|"))}">${esc(a.label || kind)} ↗</button>` : ""; };
+const askBtn = (kind, b, w, s, cls) => { const a = (D.asks || {})[kind]; return a ? `<button type="button" class="btn${cls ? " " + cls : ""}" data-ask="${esc([kind, b.id, w ? w.key : "", s ? s.id : ""].join("|"))}">${esc(a.label || kind)} →</button>` : ""; };
 /* ── 볼 것 · 필름 (맥 cw_media.py → cw.data/media) ── */
 const KW = { img: "그림", vid: "영상 첫 장면", pdf: "PDF 첫 쪽", html: "미리보기 첫 화면", md: "글 첫 줄" };
 const shortName = p => { const a = String(p || "").split("/"), n = a.pop().replace(/\.[^.]+$/, ""); return n.length <= 4 && a.length ? a.pop() + "/" + n : n; };   // 「s05」처럼 짧으면 폴더 이름을 앞에

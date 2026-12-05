@@ -38,7 +38,7 @@ function talkEl(){
     <div class="msgs" id="talk-msgs" aria-live="polite"></div>
     <div class="chips" id="talk-chips"></div>
     <form class="box" id="talk-form"><label class="sr" for="talk-in">팀에게 할 말</label>
-      <textarea id="talk-in" rows="1" placeholder="팀에게 말로 맡겨요 — 예: 다음 단계 해 줘" enterkeyhint="send"></textarea>
+      <textarea id="talk-in" rows="1" placeholder="팀에게 말로 맡겨요" enterkeyhint="send"></textarea>
       <button type="submit" class="btn primary send" id="talk-go" aria-label="보내기">↑</button></form>
     <p class="small muted" id="talk-foot"></p>
     <details class="more" id="talk-past" hidden><summary></summary><div class="in"></div></details>`;
@@ -215,7 +215,7 @@ function talkPaint(bottom){
   if (bottom) msgs.scrollTop = msgs.scrollHeight;
   const ch = t.busy ? "" : talkChips(b, w), cb = el.querySelector("#talk-chips"); if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
   const go = el.querySelector("#talk-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
-  el.querySelector("#talk-in").placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : (to === "brainy" ? "Brainy에게 말해요" : `${talkWho("team")}에게 말로 맡겨요 — 예: 다음 단계 해 줘`);
+  el.querySelector("#talk-in").placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : (to === "brainy" ? "Brainy에게 말해요" : `${talkWho("team")}에게 말로 맡겨요`);
   el.querySelector("#talk-in").disabled = t.busy;
   el.querySelector("[data-talk-new]").hidden = t.busy || !t.turns.length;
   el.querySelector("#talk-foot").textContent = "확인 단추·게시는 이 화면 단추로 해요. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요.";
