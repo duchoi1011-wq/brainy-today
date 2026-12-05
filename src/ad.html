@@ -298,6 +298,58 @@ details.more > .prose { padding: 0 16px 16px; }
 /*@include work.css*/
 #ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #wt.panel .wt-h h2{font-size:17px}
+/* 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 맡긴 것 · 도구 (2026-12-05 검증 지침 §0) */
+#ad-top { display: grid; gap: 12px; }
+.admine, .addoing, .adasks { padding: 14px 16px; display: grid; gap: 8px; }
+.admine h2, .addoing h2, .adasks h2 { font-size: 16px; margin: 0; }
+.admine.on { border: 2px solid var(--doing); background: color-mix(in srgb, var(--doing) 6%, var(--surface)); }
+.admine .mi { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 4px; }
+.admine .mi:first-of-type { border-top: 0; padding-top: 0; }
+.admine .mh { margin: 0; font-weight: 700; font-size: 15px; }
+.admine .mi.ap .mh { color: var(--doing); }
+.admine .ms { margin: 0; font-size: 14px; color: var(--muted); }
+.admine .ma { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.admine .ma .btn.primary, .admine .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.admine .mv { display: grid; gap: 4px; }
+.admine .mv p { margin: 0; }
+.tid { font-family: var(--font-num); font-size: 12px; color: var(--muted); }
+.addoing { border: 2px solid var(--accent); }
+.addoing .dg { display: grid; gap: 4px; }
+.addoing .dg + .dg { border-top: 1px solid var(--line); padding-top: 8px; }
+.addoing .dh { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.addoing .dh .clk { font-family: var(--font-num); font-size: 13px; color: var(--accent); font-weight: 700; }
+.addoing .dn, .addoing .dx { margin: 0; font-size: 14px; }
+.addoing .dx { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius: 8px; padding: 6px 10px; }
+.addoing .ds { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); }
+.addoing .btn { justify-self: start; }
+.addoing .dot, .adidle .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; animation: wtdot 1.2s ease-in-out infinite; }
+.adidle { margin: 0; padding: 0 4px; }
+.asks { list-style: none; margin: 0; padding: 0; display: grid; }
+.asks li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.asks li:first-child { border-top: 0; }
+.asks .when { flex: none; width: 76px; font-family: var(--font-num); font-size: 12px; color: var(--muted); }
+.asks .ab { flex: 1; min-width: 0; }
+.asks .ab p { margin: 0; overflow-wrap: anywhere; }
+.asks .btn.sm { flex: none; }
+.adasks details > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--muted); }
+.st { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 0 8px; line-height: 22px; border: 1px solid var(--line); }
+.st.run { color: var(--accent); border-color: var(--accent); }
+.st.mine { color: var(--ink); background: color-mix(in srgb, var(--doing) 20%, var(--surface)); border-color: var(--doing); }
+.st.done { color: var(--ok); }
+.st.stop { color: var(--muted); border-style: dashed; }
+.adtools { padding: 0; }
+.adtools > summary, .fold > summary { cursor: pointer; padding: 12px 16px; min-height: 48px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.adtools ul { list-style: none; margin: 0; padding: 0 16px; display: grid; }
+.adtools li { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); }
+.adtools > p { padding: 8px 16px 12px; margin: 0; }
+.fold { padding: 0; margin-top: 16px; }
+.fold > section, .fold > .metrics { margin: 0 16px 16px; }
+.fold .metrics { border: 0; }
+@media (max-width: 760px) {
+  .asks li { flex-wrap: wrap; gap: 4px 12px; }
+  .asks .when { width: auto; }
+  .asks .btn.sm, .admine .btn, .admine .chip, .addoing .btn { min-height: 44px; }
+}
 </style>
 
 <div class="wrap">
@@ -308,16 +360,19 @@ details.more > .prose { padding: 0 16px 16px; }
       <p class="links"><a href="../home/">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></p>
     </div>
     <nav class="views" aria-label="화면 전환">
-      <a href="#run" id="tab-run">실행</a>
+      <a href="#run" id="tab-run">오늘</a>
       <a href="#book" id="tab-book">교과서</a>
-      <a href="#learn" id="tab-learn">학습 전략</a>
+      <a href="#learn" id="tab-learn">전략</a>
     </nav>
   </header>
 
   <main id="view-run" class="view" hidden>
+    <!-- 첫 화면 순서 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을」 · 검증 지침 §0): ✋ 내 차례 → ● 지금 하는 것 → 오늘 할 과 → 맡긴 것 · 도구 → 진행 현황 → (접힘) 주차별 · 채널별 숫자 -->
+    <div id="ad-top"></div>
     <section aria-label="오늘 할 과">
       <div class="panel today" id="today"><p class="small muted">볼트 태스크 읽는 중…</p></div>
     </section>
+    <div id="ad-asks"></div>
 
     <section>
       <div class="sec-head">
@@ -335,30 +390,28 @@ details.more > .prose { padding: 0 16px 16px; }
       </div>
     </section>
 
-    <section>
-      <div class="sec-head">
-        <h2>트랙별 다음 할 일</h2>
-        <span class="muted small">채널마다 아직 안 끝난 첫 태스크. 공통 기반을 끝낸 뒤에는 채널끼리 서로 기다리지 않는다 · <a href="#run" data-jump="week-title">체크·기록은 주차별 할 일에서 ↓</a></span>
-      </div>
-      <div class="next" id="next"></div>
-    </section>
+    <!-- UI·UX 설계 §8-2 → 「접어 둔다」 (2026-12-05): 상태·체크는 과 작업실 오른쪽 「진행」이 본 자리, 기록 한 줄·트랙별 첫 과는 여기 펼쳐서 -->
+    <details class="panel fold" id="week-fold">
+      <summary><b>주차별로 보기</b> <span class="small muted" id="week-sum">트랙별 다음 할 일 · 주차마다 상태 · 완료 기준 · 기록 한 줄</span></summary>
+      <section>
+        <div class="sec-head"><h2>트랙별 다음 할 일</h2><span class="muted small">채널마다 아직 안 끝난 첫 태스크. 공통 기반을 끝낸 뒤에는 채널끼리 서로 기다리지 않아요</span></div>
+        <div class="next" id="next"></div>
+      </section>
+      <section>
+        <div class="sec-head">
+          <h2 id="week-title" tabindex="-1">주차별 할 일</h2>
+          <div class="seg" id="week-seg" role="group" aria-label="주차 고르기"></div>
+        </div>
+        <p class="muted small">상태 버튼·완료 기준 체크·기록 한 줄은 볼트 태스크 노트에 들어가요 (맥 동기화가 몇 초 안에). 옵시디언에서 고친 것도 1분 안에 여기에 보여요.<br>C1·N1·M1·G1·W1 = 계획 번호(공통·네이버·메타·구글·주간) · 1h 30m = 예상 시간</p>
+        <div class="panel tasklist" id="tasklist"></div>
+      </section>
+    </details>
 
-    <section>
-      <div class="sec-head">
-        <h2 id="week-title" tabindex="-1">주차별 할 일</h2>
-        <div class="seg" id="week-seg" role="group" aria-label="주차 고르기"></div>
-      </div>
-      <p class="muted small">상태 버튼·완료 기준 체크·기록 한 줄은 볼트 태스크 노트에 들어가요 (맥 동기화가 몇 초 안에). 옵시디언에서 고친 것도 1분 안에 여기에 보여요.<br>C1·N1·M1·G1·W1 = 계획 번호(공통·네이버·메타·구글·주간) · 1h 30m = 예상 시간</p>
-      <div class="panel tasklist" id="tasklist"></div>
-    </section>
-
-    <section>
-      <div class="sec-head">
-        <h2>채널별 숫자</h2>
-        <span class="muted small">매주 통합 리뷰 때 Brainy가 채운다. 기준은 실제 주문·계약</span>
-      </div>
+    <!-- UI·UX 설계 §8-3 → 「광고 실습에 둔다 (접힘)」 -->
+    <details class="panel fold">
+      <summary><b>채널별 숫자</b> <span class="small muted">매주 통합 리뷰 때 Brainy가 채워요. 기준은 실제 주문·계약</span></summary>
       <div class="panel metrics" id="metrics"></div>
-    </section>
+    </details>
   </main>
 
   <main id="view-book" class="view" hidden>
@@ -670,6 +723,10 @@ details.more > .prose { padding: 0 16px 16px; }
      진짜 첫 과가 1주 목록에 숨어 있었다). 진행 중인 과가 있으면 그 과(이어서 하기), 없으면 계획 순서(교과서 목차)상 첫 미완료 과. ---------- */
   function todayPick() {
     var L = lessonList(), open = function (t) { var s = stateOf(t.id); return s !== "완료" && s !== "보류"; };
+    var mine = L.filter(function (t) { return adSt(t).k === "mine"; })[0];   // Brainy 가 나를 기다리는 과가 먼저 — 「진행 중」이라고 하지 않는다 (검증 지침 §0-3)
+    if (mine) return { t: mine, doing: true, mine: true };
+    var run = L.filter(function (t) { return adLive(t.id) || adSt(t).k === "run"; })[0];
+    if (run) return { t: run, doing: true, run: true };
     var doing = L.filter(function (t) { return stateOf(t.id) === "진행"; })[0];
     if (doing) return { t: doing, doing: true };
     var t = L.filter(function (x) { return open(x) && !x.recurring; })[0] || L.filter(open)[0];
@@ -682,13 +739,17 @@ details.more > .prose { padding: 0 16px 16px; }
     var base = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
     var baseLeft = TASKS.filter(function (x) { return x.track === base.id && stateOf(x.id) !== "완료"; }).length;
     var chNames = CH.map(function (ch) { return PLAN.channels[ch].short || PLAN.channels[ch].name; }).join(" · ");
-    var why = p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(k.t) : "")
+    var why = p.mine ? "Brainy가 내 답을 기다려요 — 승인 · 정할 것은 위 「내 차례」나 작업실 대화에서 답해요."
+      : p.run ? "Brainy가 지금 이 과를 하는 중이에요 — 위 「지금 하는 것」에서 단계를 봐요."
+      : p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(k.t) : "")
       : t.track === base.id && baseLeft ? esc(base.name || "공통 기반") + " " + baseLeft + "과가 남았어요. 다 끝내야 " + esc(chNames) + " 트랙이 열려요. 이 과가 다음 차례예요."
       : "계획 순서상 다음 과예요.";
     var chip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
-    var acts = p.doing ? '<a class="btn primary" href="#book/' + esc(t.id) + '">이어서 하기 →</a>'
+    var acts = p.mine ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">✋ 답하러 가기 →</button>'
+      : p.run ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">● 보러 가기 →</button>'
+      : p.doing ? '<a class="btn primary" href="#book/' + esc(t.id) + '">이어서 하기 →</a>'
       : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '">📖 먼저 읽기</a>';
-    var h = '<p class="k">' + (p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
+    var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
       "<h2>" + esc(name(t)) + "</h2>" + (c.N ? '<div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div></div>' : "") +
       '<p class="why">' + why + '</p><div class="acts">' + acts + "</div>";
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
@@ -696,7 +757,7 @@ details.more > .prose { padding: 0 16px 16px; }
 
   /* ---------- 실행: 요약 (입력칸 없음, 언제든 다시 그림) ---------- */
   function renderSummary() {
-    renderToday();
+    renderToday(); adBoard();
     var n = TASKS.length || 1;
     var done = TASKS.filter(function (t) { return stateOf(t.id) === "완료"; }).length;
     var doing = TASKS.filter(function (t) { return stateOf(t.id) === "진행"; }).length;
@@ -866,8 +927,6 @@ details.more > .prose { padding: 0 16px 16px; }
   }
 
   document.addEventListener("click", function (e) {
-    var jb = e.target.closest("[data-jump]");
-    if (jb) { e.preventDefault(); var to = $(jb.getAttribute("data-jump")); to.scrollIntoView({ block: "start" }); to.focus({ preventScroll: true }); return; }
     var wb = e.target.closest("[data-week]");
     if (wb) { ui.week = +wb.getAttribute("data-week"); store("ad.week", String(ui.week)); buildWeek(true); return; }
     var pb = e.target.closest("[data-p]");
@@ -941,6 +1000,11 @@ details.more > .prose { padding: 0 16px 16px; }
       if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
       DB = db;
       WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});   // 같이 하기 칸 — 대화 저장(ad.talk) · 맥으로 보내기
+      db.collection("ad.talk").onSnapshot(function (q) {   // 모든 과의 대화 — 첫 화면 「내 차례 · 지금 하는 것 · 맡긴 것」 (ad-talk.js adBoard)
+        var o = {}, sn = {};
+        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else o[d.id] = d.data() || {}; });
+        TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); }
+      }, function () {});
       db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adProg(); adPeeks(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {
         var v = s.exists ? s.data() : null;

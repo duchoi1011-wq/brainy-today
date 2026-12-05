@@ -8,7 +8,13 @@
    앱이 주는 것 — WT.setup({coll, toast}) · WT.connect(db, sample) · WT.slot(id, cfg) 의 cfg:
      who(to) 받는 이 이름 · agent(to) {agent, agentName} 또는 null(볼트 Brainy) · rules(to) 맨 앞에 보낼 규칙+지금 상태 · chips() [[이름, 채울 말, to, 바로 보내기]]
      made(from, to) 그사이 생긴 자료 목록 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름
-     · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화. */
+     · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화.
+     · wait(답 글) 그 답이 동욱을 기다리나(승인 카드 등 — 앱 몫) · expect() 「끝나면 무엇이 나오나」 한 줄 · tool(이름) 도구 이름을 사람 말로 · long false 면 9분 한도(기본 90분)
+   맡긴 것 · 지금 하는 것 · 내 차례 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을 너와 대화하면서 진행」 — 광고 실습 검증 지침 §0):
+     · 답하는 동안 맥이 보내는 동작(onProgress steps)을 사람 말 한 줄씩(WT.act) 쌓아 보이고, 5초마다 대화 문서에도 남긴다 — 다른 기기 · 첫 화면도 같은 진행을 본다.
+     · 화면을 닫았다 열면 요청 번호(rid)로 그 진행에 다시 붙는다(sample.watch).
+     · 답 끝의 ```report JSON {say, done[{part, what, files}], review[{file, look}], next, decide[{q, pick[]}]} 를 카드로 그린다(앱 규칙 「만들 때」 11).
+     · WT.state(대화 문서, wait) — 칸 하나의 상태 {k: none · run · mine(내 결정 기다림) · done · stop, me 내 말, ai 답, dec 정할 것, rv 검토할 것, ap 승인} · 앱 첫 화면이 모든 칸을 이것으로 읽는다. */
 window.WT = (() => {
   let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null;
   const CFG = {}, DRAFT = {}, MAX = 60;
@@ -16,9 +22,47 @@ window.WT = (() => {
   const clock = s => (s >= 60 ? Math.floor(s / 60) + "분 " : "") + (s % 60) + "초째";
   /* 결과 폴더 이름 — 맥(practice_media.py)이 같은 규칙으로 읽는다: 파일 이름에 못 쓰는 글자는 빈칸 */
   const dirName = s => String(s || "").normalize("NFC").replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim();
+  const mmss = n => { n = Math.max(0, Math.round(+n || 0)); return (n >= 60 ? Math.floor(n / 60) + "분 " : "") + (n % 60) + "초"; };
+  const RUN_MAX = 95 * 60000;   // 맥 한도 90분 + 여유 — 이보다 오래 「기다림」이면 화면이 닫혀 답을 놓친 것
+
+  /* 동작 하나를 사람 말로 — 맥 ai_runner._step 의 {k 동작, w 대상, at 시작 뒤 초}. 「파일 이름만 보이면 실패」(광고 실습 검증 §0-2) */
+  const NICE = { "진행.md": "진행 기록", "보고서.md": "보고서" };
+  function act(s, live, tool){
+    s = s || {}; const w = String(s.w || ""), q = w ? "「" + (NICE[w] || w.replace(/\.md$/, "")) + "」" : "";
+    const A = { "읽기": [q + " 읽는 중", q + " 읽음"], "쓰기": [q + " 만드는 중", q + " 만듦"], "고치기": [q + " 고치는 중", q + " 고침"],
+      "찾기": ["볼트에서 " + q + " 찾는 중", "볼트에서 " + q + " 찾음"], "실행": ["맥에서 " + w + " 하는 중", "맥에서 " + w],
+      "스킬": [q + " 스킬로 일하는 중", q + " 스킬 씀"], "에이전트": ["에이전트에게 맡기는 중 — " + w, "에이전트에게 맡김 — " + w],
+      "웹 검색": ["웹에서 " + q + " 찾는 중", "웹에서 " + q + " 찾음"], "웹 읽기": [w + " 페이지 읽는 중", w + " 페이지 읽음"],
+      "할 일 정리": ["할 일 목록 정리하는 중", "할 일 목록 정리함"] }[s.k];
+    if (A) return A[live ? 0 : 1];
+    const nm = (tool && tool(w)) || w || "도구";
+    return live ? nm + " 쓰는 중" : nm + " 씀";
+  }
+  /* 답 끝의 보고 블록 — 화면 글(say)과 블록(r)을 나눈다. ```actions(앱 도구)는 shim 이 이미 뺀다 */
+  const RPT = /```report\s*\n([\s\S]*?)\n?```/;
+  function report(text){
+    const m = RPT.exec(String(text || "")); let r = null;
+    if (m) { try { r = JSON.parse(m[1]); } catch (e) { r = null; } }
+    return { say: String(text || "").replace(RPT, "").trim(), r: r && typeof r === "object" ? r : null };
+  }
+  /* 칸 하나의 지금 상태 — 앱 첫 화면(맡긴 것 · 내 차례 · 지금 하는 것)과 작업실 상태 줄이 같이 쓴다 */
+  function state(v, wait){
+    const L = v && Array.isArray(v.turns) ? v.turns : [];
+    let mi = -1, ai = null; for (let i = L.length - 1; i >= 0; i--) { if (L[i].role === "user") { mi = i; break; } }
+    if (mi < 0) return { k: "none" };
+    const me = L[mi]; ai = L.slice(mi + 1).find(x => x.role === "assistant") || null;
+    const s = { me, ai, at: me.at, dec: [], rv: [], ap: false, r: null };
+    if (!ai) return Object.assign(s, { k: "stop", why: "답이 없어요" });
+    if (ai.wait) return Date.now() - (+WM.toDate(ai.at) || 0) < RUN_MAX ? Object.assign(s, { k: "run" }) : Object.assign(s, { k: "stop", why: "답을 받기 전에 화면이 닫혔어요" });
+    if (ai.err) return Object.assign(s, { k: "stop", why: /멈췄어요/.test(ai.content || "") ? "내가 멈췄어요" : "오류로 멈췄어요" });
+    const { r } = report(ai.content);
+    s.r = r; s.dec = r && Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : []; s.rv = r && Array.isArray(r.review) ? r.review.filter(x => x && x.file) : [];
+    s.ap = !!(wait && wait(String(ai.content || "")));
+    return Object.assign(s, { k: s.ap || s.dec.length ? "mine" : "done" });
+  }
 
   function setup(o){ coll = o.coll; if (o.toast) toast = o.toast; }
-  function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); }
+  function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); else if (T) attach(T); }
   const slot = (id, cfg) => { CFG[id] = cfg; return `<div class="wt-slot" data-wt="${esc(id)}" data-cls="${esc(cfg.cls || "card")}"></div>`; };   // cls: 앱의 카드 모양 (콘텐츠 관제·강의 card · 광고 panel)
   const cfg = () => (T && CFG[T.id]) || {};
 
@@ -82,7 +126,7 @@ window.WT = (() => {
       const v = s.exists ? (s.data() || {}) : {};
       t.loaded = true;
       if (!t.busy && (v.at || "") !== t.saved) { t.turns = Array.isArray(v.turns) ? v.turns : []; t.past = Array.isArray(v.past) ? v.past : []; t.saved = v.at || ""; }   // 내가 쓴 것(같은 at)은 다시 받지 않는다 · 답하는 중엔 이 화면 것이 앞선다
-      paint(true);
+      paint(true); attach(t);
     }, () => { if (T && T.id === id) { T.loaded = true; paint(); } });
   }
   function save(t){
@@ -95,12 +139,13 @@ window.WT = (() => {
   /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다 */
   function fill(id, text, o){
     o = o || {};
-    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send };
+    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send, view: !!o.view };   // view: 말은 그대로 두고 그 칸 대화 끝으로만 (첫 화면 「승인 카드 보기」 · 「결과 보기」)
     if (T && T.id === id && E && E.isConnected) apply(f); else pending = f;
   }
   function apply(f){
     const e = el(), ta = e.querySelector("#wt-in");
     e.dataset.tab = "chat";   // 말을 넣을 땐 대화 쪽으로
+    if (f.view) { paint(true); e.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
     if (T) T.to = f.to;
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
@@ -122,24 +167,60 @@ window.WT = (() => {
     if (!t || !q || t.busy) return;
     if (!sample) { toast("지금은 보낼 수 없어요 — 로그인했는지 봐 주세요."); return; }
     const to = t.to || "";
-    const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: x.content }));
+    const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: report(x.content).say || x.content }));
     const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
-    t.turns.push(me, ai); t.busy = true; t.t0 = Date.now(); t.to = ""; t.ctl = new AbortController(); t.doing = "";
+    t.turns.push(me, ai); t.to = "";
     const ta = el().querySelector("#wt-in"); ta.value = ""; delete DRAFT[t.id]; ta.dispatchEvent(new Event("input"));
+    begin(t, ai);
     save(); paint(true);
-    const opts = Object.assign({ where: "mac", cloud: false, engine: "claude", cache: false, tools: [], signal: t.ctl.signal,
-      onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; t.doing = ""; } paintLast(); } }, (c.agent && c.agent(to)) || {});
-    if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) opts.model = BRAINY_PARTS.modelShort();
-    sample([{ role: "user", content: c.rules ? c.rules(to) : "" }].concat(hist).concat([{ role: "user", content: q }]), opts).then(r => { ai.content = (r && r.text) || ai.content; }, e => {
+    const o = opts(t, ai, c);
+    if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) o.model = BRAINY_PARTS.modelShort();
+    run(t, ai, c, sample([{ role: "user", content: c.rules ? c.rules(to) : "" }].concat(hist).concat([{ role: "user", content: q }]), o));
+  }
+  function begin(t, ai){ t.busy = true; t.t0 = +WM.toDate(ai.at) || Date.now(); t.ctl = new AbortController(); t.doing = ""; t.prog = null; t.kept = 0; }
+  function opts(t, ai, c){
+    return Object.assign({ where: "mac", cloud: false, engine: "claude", cache: false, tools: [], long: c.long !== false, signal: t.ctl.signal,
+      onId: id => { ai.rid = id; save(t); },   // 화면을 닫았다 열어도 이 번호로 다시 붙는다
+      onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; t.doing = ""; } paintLast(t); },
+      onProgress: pr => { t.prog = pr; if (pr.text) ai.content = pr.text; keep(t, ai); paintLast(t); } }, (c.agent && c.agent(ai.to || "")) || {});
+  }
+  /* 도는 동안 5초마다 대화 문서에 동작을 남긴다 — 다른 기기 · 첫 화면 「지금 하는 것」이 같은 진행을 본다 */
+  function keep(t, ai){
+    const pr = t.prog || {}; if (!pr.steps || !pr.steps.length) return;
+    ai.steps = pr.steps.slice(-30); ai.nsteps = pr.nsteps || ai.steps.length; ai.live = { doing: act(ai.steps[ai.steps.length - 1], true, (CFG[t.id] || {}).tool) };   // 다른 기기 · 첫 화면은 문서의 live.doing 을 읽는다
+    if (Date.now() - (t.kept || 0) > 5000) { t.kept = Date.now(); save(t); }
+  }
+  function run(t, ai, c, p){
+    p.then(r => { ai.content = (r && r.text) || ai.content; }, e => {
+      if (e && e.code === "gone") { ai.lost = 1; return; }   // 다른 기기가 먼저 받아 저장했거나 하루가 지나 지워짐 — 저장된 대화를 다시 읽는다
       ai.content = (e && e.text) || ai.content || ""; ai.err = 1;
-      ai.content += (ai.content ? "\n\n" : "") + (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요"));
+      const why = e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요");
+      if (!ai.content.includes(why.replace(/^⚠ /, ""))) ai.content += (ai.content ? "\n\n" : "") + why;
     }).then(() => {
+      if (t.prog && t.prog.steps) { ai.steps = t.prog.steps.slice(-30); ai.nsteps = t.prog.nsteps || ai.steps.length; }
+      ai.secs = Math.round((Date.now() - t.t0) / 1000);
+      t.busy = false; t.ctl = null; t.doing = ""; t.prog = null; delete ai.live;
+      if (ai.lost) {
+        delete ai.lost;
+        if (db) db.doc(coll + "/" + t.id).get().then(sn => { const v = sn.exists ? sn.data() || {} : {}, last = (v.turns || []).slice(-1)[0];
+          if (last && !last.wait) { t.turns = v.turns; t.past = v.past || []; t.saved = v.at || ""; }
+          else { delete ai.wait; ai.err = 1; ai.content = (ai.content ? ai.content + "\n\n" : "") + "⚠ 이 답을 받지 못했어요 — 화면이 닫힌 사이 끝나고 하루가 지났어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요."; save(t); }
+          if (T === t) paint(true); if (c.done) c.done(); });
+        return;
+      }
       delete ai.wait; ai.done = new Date().toISOString();
-      t.busy = false; t.ctl = null; t.doing = "";
       save(t);   // 답하는 동안 다른 화면으로 갔어도 답은 그 칸 문서에 남긴다
       if (T === t) paint(true);
       if (c.done) c.done();
     });
+  }
+  /* 화면을 열었을 때 마지막 답이 아직 「기다림」이고 요청 번호가 있으면 그 진행에 다시 붙는다 */
+  function attach(t){
+    if (!t || t.busy || t.tried || !t.loaded || !sample || !sample.watch || !CFG[t.id]) return;
+    const ai = t.turns[t.turns.length - 1];
+    if (!ai || ai.role !== "assistant" || !ai.wait || !ai.rid || Date.now() - (+WM.toDate(ai.at) || 0) > RUN_MAX) return;
+    t.tried = 1; begin(t, ai); if (ai.steps) t.prog = { status: "쓰는 중", steps: ai.steps, nsteps: ai.nsteps };
+    const c = CFG[t.id]; run(t, ai, c, sample.watch(ai.rid, opts(t, ai, c))); paint(true);
   }
 
   /* 답 아래 「이번에 만든 것」 — 그 말을 보낸 때부터 다음 말까지 결과 폴더에 생긴 자료 */
@@ -151,43 +232,83 @@ window.WT = (() => {
     if (!L.length) return "";
     return `<div class="made">${WM.cards(L, "wt|" + t.id + "|" + i, 4)}${L.length > 4 ? `<p class="small muted">+${L.length - 4}개 더 — 「만든 것」에서</p>` : ""}</div>`;
   }
-  const waitText = () => { const t = T, c = cfg(), last = t.turns[t.turns.length - 1]; return "⏱ " + clock(Math.round((Date.now() - t.t0) / 1000)) + " · " + (t.doing || "맥에서 " + (c.who ? c.who(last.to) : "Brainy") + " 일하는 중") + " (보통 1~8분)"; };
+  /* 지금 하는 일 — 답하는 동안 칸 안 진행: 몇 분째 · 단계 목록(✓ 끝 · ● 지금) · 끝나면 무엇이 나오나 (앱 규칙 「만들 때」 11 · 광고 실습 검증 §0-2) */
+  function acts(st, n, live){
+    const c = cfg(), L = st.slice(-6), more = (n || st.length) - L.length;
+    return `<ol class="wt-acts">${more > 0 ? `<li class="mut">앞의 동작 ${more}개</li>` : ""}${L.map((s, k) => { const cur = live && k === L.length - 1;
+      return `<li class="${cur ? "cur" : "ok"}"><span class="ic" aria-hidden="true">${cur ? '<span class="dot"></span>' : "✓"}</span><span class="aw">${esc(act(s, cur, c.tool))}</span><small>${esc(mmss(s.at))}</small></li>`; }).join("")}</ol>`;
+  }
+  function liveHtml(t){
+    const c = cfg(), ai = t.turns[t.turns.length - 1], pr = t.prog || {}, st = pr.steps || [];
+    const head = !pr.status && !st.length ? (t.doing ? t.doing : "맥에 보내는 중 — 맥이 받으면 단계가 여기 쌓여요") : pr.status === "다시 시작" ? "맥 프로그램이 다시 켜져서 처음부터 다시 해요 — 다시 보낼 필요 없어요"
+      : !st.length ? (t.doing || "맥이 받았어요 · 준비하는 중") : `동작 ${pr.nsteps || st.length}개째 · 지금: ${act(st[st.length - 1], true, c.tool)}`;
+    const ex = c.expect ? c.expect() : "", vis = report(ai.content).say;
+    return `<p class="wait"><span class="dot" aria-hidden="true"></span><span><b class="wt-clock">${esc(clock(Math.round((Date.now() - t.t0) / 1000)))}</b> · ${esc(head)}</span></p>${st.length ? acts(st, pr.nsteps, true) : ""}${ex ? `<p class="wt-exp"><b>끝나면</b> ${esc(ex)}</p>` : ""}${vis ? `<div class="tx streaming">${esc(vis)}</div>` : ""}`;
+  }
   const hm = iso => { const t = WM.toDate(iso); return t ? String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : ""; };
+  /* 그 답의 파일 이름 → 결과 폴더 미리보기 (없으면 null) */
+  function find(f){ const c = cfg(), L = c.made ? (c.made() || []) : []; f = String(f || "").replace(/^\.?\//, ""); const n = f.split("/").pop(); return L.find(m => m.p === f) || L.find(m => String(m.p).endsWith("/" + f)) || L.find(m => String(m.p).split("/").pop() === n) || null; }
+  /* 답 카드 — 한 줄 · 한 일 · 검토할 것 · 다음 · 정할 것 (```report) */
+  function cards(r, i, last){
+    let h = "";
+    if (Array.isArray(r.done) && r.done.length) h += `<div class="wr"><h4>한 일</h4>${r.done.map(d => `<div class="wr-row"><span class="part">${esc(d.part || "")}</span><div>${esc(d.what || "")}${(d.files || []).length ? `<div class="wr-fl">${d.files.map(f => `<span class="fchip">${esc(String(f).split("/").pop())}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
+    const rv = Array.isArray(r.review) ? r.review.filter(v => v && v.file) : [];
+    if (rv.length) { const M = rv.map(v => find(v.file)), F = M.filter(Boolean), lk = "wtr|" + T.id + "|" + i;
+      h += `<div class="wr"><h4>검토할 것 · ${rv.length}</h4>${rv.map((v, k) => `<div class="wr-rv">${M[k] ? WM.cards([M[k]], lk, 1, F) : `<span class="fchip">${esc(String(v.file).split("/").pop())}</span>`}<p class="small">${esc(v.look || "")}${M[k] ? "" : ' <span class="muted">· 미리보기는 몇 초 뒤 떠요</span>'}</p></div>`).join("")}</div>`; }
+    const dec = Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : [];
+    if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+    return h;
+  }
   function turn(x, i){
-    const c = cfg(), when = x.at ? `<span class="when">${esc(hm(x.at))}</span>` : "";
+    const c = cfg(), last = i === T.turns.length - 1, when = x.at ? `<span class="when">${esc(hm(x.at))}${x.secs ? " · " + esc(mmss(x.secs)) + " 걸림" : ""}</span>` : "";
     if (x.role === "user") return `<div class="tm me"><span class="av" aria-hidden="true">나</span><div class="tb"><div class="tl"><b>나</b>${when}</div><div class="tx">${esc(x.content)}</div></div></div>`;
-    const live = T.busy && i === T.turns.length - 1;
+    const live = T.busy && last;
     let body;
-    if (live) body = `<div class="tx" id="wt-last">${esc(x.content)}</div><p class="wait" id="wt-wait"><span class="dot" aria-hidden="true"></span><span>${esc(waitText())}</span></p>`;
-    else if (x.wait) body = Date.now() - WM.toDate(x.at) < 9 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 답을 기다리는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 아래에 보여요.</div>`;
-    else { const dz = !x.err && c.deco ? c.deco(String(x.content || ""), i === T.turns.length - 1) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
-      body = dz != null ? dz : `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`; }
+    if (live) body = `<div id="wt-live">${liveHtml(T)}</div>`;
+    else if (x.wait) body = Date.now() - WM.toDate(x.at) < RUN_MAX ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 도는 중이에요 · ${esc(clock(Math.round((Date.now() - WM.toDate(x.at)) / 1000)))}. 끝나면 여기에 떠요.</span></p>${(x.steps || []).length ? acts(x.steps, x.nsteps, true) : ""}` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요.</div>`;
+    else { const { say, r } = report(x.content), dz = !x.err && c.deco ? c.deco(say, last) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
+      const line = r && r.say ? `<p class="wr-say">${esc(r.say)}</p>` : "";
+      const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${esc(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${esc(say)}</div>`;
+      body = line + txt + (r && !x.err ? cards(r, i, last) : "") + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
     return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${made(i)}</div></div>`;
   }
-  function paintLast(){
-    const e = E && E.querySelector("#wt-last"); if (!e) return paint(true);
-    side();   // 오른쪽 「지금」 단계 글이 Brainy 가 하는 일을 따라가게
-    e.textContent = T.turns[T.turns.length - 1].content;
-    const w = E.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText();
-    const m = E.querySelector("#wt-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 120) m.scrollTop = m.scrollHeight;
+  function paintLast(t){
+    if (t && t !== T) return;
+    const e = E && E.querySelector("#wt-live"); if (!e) return paint(true);
+    side(); head();   // 오른쪽 「지금」 단계 · 위 상태 줄이 Brainy 가 하는 일을 따라가게
+    e.innerHTML = liveHtml(T);
+    const m = E.querySelector("#wt-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 160) m.scrollTop = m.scrollHeight;
   }
-  setInterval(() => { if (T && T.busy) { const w = document.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText(); } }, 1000);
+  setInterval(() => { if (T && T.busy && E) { const w = E.querySelector("#wt-live .wt-clock"); if (w) w.textContent = clock(Math.round((Date.now() - T.t0) / 1000)); head(); } }, 1000);
 
-  /* 오른쪽(좁으면 「결과」 탭) — 진행 막대(cfg.prog) · 단계 타임라인(결과 폴더 진행.md, cfg.steps === false 면 뺌) · 보고서 · 만든 것 카드 · 결과 폴더 */
+  /* 오른쪽(좁으면 「결과」 탭) — ✋ 내 차례 · 진행 막대(cfg.prog) · 지금 하는 것 / 단계 타임라인(결과 폴더 진행.md, cfg.steps === false 면 뺌) · 보고서 · 만든 것 카드 · 결과 폴더 */
   const SEEN = {};
+  const now = () => { const t = T; if (!t) return null; if (t.busy) return { t0: t.t0, st: (t.prog || {}).steps || [], doing: t.doing };
+    const x = t.turns[t.turns.length - 1]; return x && x.role === "assistant" && x.wait && Date.now() - WM.toDate(x.at) < RUN_MAX ? { t0: +WM.toDate(x.at), st: x.steps || [], doing: "", far: 1 } : null; };
+  function mineHtml(){
+    const c = cfg(), s = state({ turns: T.turns }, c.wait); if (s.k !== "mine") return "";
+    const L = [];
+    if (s.ap) L.push("승인 카드 — 바꿀 표를 보고 「승인 · 고쳐 줘 · 하지 마」 중 하나");
+    s.dec.forEach(d => L.push("정할 것 — " + d.q));
+    s.rv.forEach(v => L.push("볼 것 — " + String(v.file).split("/").pop() + (v.look ? " · " + v.look : "")));
+    return `<div class="ws-sec ws-mine"><h3>✋ 내 차례 · ${L.length}</h3><ul>${L.map(x => `<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn" data-wt-tab="chat" data-wt-end>대화에서 답하기</button></div>`;
+  }
   function side(){
     const t = T, c = cfg(), S = E.querySelector("#wt-side"), all = c.made ? (c.made() || []) : [];
     const files = all.filter(m => !WM.isLog(m)).sort((a, b) => String(b.at).localeCompare(String(a.at))), rep = WM.report(files);
     const lk = "wts|" + t.id, L = rep ? [rep].concat(files.filter(m => m !== rep)) : files;
-    let h = c.prog ? `<div class="ws-sec">${c.prog()}</div>` : "";
+    let h = mineHtml() + (c.prog ? `<div class="ws-sec">${c.prog()}</div>` : "");
+    const n = now();
+    if (n) { const ex = c.expect ? c.expect() : "", last = n.st[n.st.length - 1];
+      h += `<div class="ws-sec ws-now"><h3><span class="dot" aria-hidden="true"></span> 지금 하는 것 · <span class="wt-clock2">${esc(clock(Math.round((Date.now() - n.t0) / 1000)))}</span></h3><p class="small"><b>${esc(last ? act(last, true, c.tool) : n.doing || "맥에 보내는 중")}</b>${n.far ? " · 다른 화면에서 도는 중" : ""}</p>${n.st.length > 1 ? acts(n.st.slice(0, -1).slice(-3), 0, false) : ""}${ex ? `<p class="wt-exp"><b>끝나면</b> ${esc(ex)}</p>` : ""}</div>`; }
     if (c.steps !== false) {
-      const st = WM.steps(all), last = st[st.length - 1];
+      const st = WM.steps(all), lt = st[st.length - 1];
       const row = (cls, a, b) => `<li class="${cls}"><span class="sd" aria-hidden="true">${cls === "ok" ? "✓" : ""}</span><div><span class="sa">${esc(a)}</span>${b ? `<span class="sb">${esc(b)}</span>` : ""}</div></li>`;
       let li = st.slice(-6).map(x => row("ok", x.step, [x.time, x.file].filter(Boolean).join(" · "))).join("");
       if (st.length > 6) li = `<li class="more">앞 단계 ${st.length - 6}개 · 결과 폴더 「진행.md」</li>` + li;
-      if (t.busy) li += row("now", t.doing || "다음 단계 하는 중", "지금");
-      else if (last && last.next) li += row("todo", last.next, "다음");
-      h += `<div class="ws-sec"><h3>진행</h3>${li ? `<ol class="ws-steps">${li}</ol>` : `<p class="small muted">아직 단계 기록이 없어요. ▶ 진행을 누르면 Brainy가 한 단계씩 여기 적어요.</p>`}</div>`;
+      if (n) li += row("now", "지금 하는 단계 — 끝나면 여기 ✓ 로 적혀요", "● 지금");
+      else if (lt && lt.next) li += row("todo", lt.next, "다음");
+      h += `<div class="ws-sec"><h3>단계</h3>${li ? `<ol class="ws-steps">${li}</ol>` : `<p class="small muted">아직 단계 기록이 없어요. ▶ 진행을 누르면 Brainy가 한 단계씩 여기 적어요.</p>`}</div>`;
     }
     h += `<div class="ws-sec"><h3>보고서</h3>${rep ? WM.cards([rep], lk, 1, L) : `<p class="ws-empty">${esc(c.reportHint || "끝내면 여기 생겨요 — 「보고서 써 줘」")}</p>`}</div>`;
     const rest = L.filter(m => m !== rep);
@@ -197,23 +318,30 @@ window.WT = (() => {
     const wide = getComputedStyle(E.querySelector(".wt-tabs")).display === "none";   // 탭이 안 보이면 넓은 화면 — 결과가 늘 보임 (offsetParent 는 폰에서도 null 이 나와 못 씀)
     if (wide || E.dataset.tab === "side") SEEN[t.id] = files.length;
     if (SEEN[t.id] == null) SEEN[t.id] = files.length;   // 처음 연 때 있던 것은 새것이 아니다
-    const nb = files.length - SEEN[t.id], B = E.querySelector("#wt-badge");
-    B.hidden = !(nb > 0); B.textContent = nb > 0 ? nb : "";
+    const nb = files.length - SEEN[t.id], B = E.querySelector("#wt-badge"), mine = state({ turns: t.turns }, c.wait).k === "mine";
+    B.hidden = !(nb > 0 || mine); B.textContent = mine ? "✋" : nb > 0 ? nb : "";
     E.querySelectorAll("[data-wt-tab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.wtTab === E.dataset.tab)));
+  }
+  /* 위 상태 줄 — 앱 머리(cfg.head) + 지금 상태 알약 하나: ● 하는 중 n분째 · ✋ 내 차례 · ■ 멈춤 */
+  function head(){
+    const t = T, e = E; if (!t || !e || !CFG[t.id]) return;
+    const c = cfg(), who = c.who ? c.who(t.to || "") : "Brainy", n = now(), s = n ? null : state({ turns: t.turns }, c.wait);
+    const pill = n ? `<span class="wt-live"><span class="dot" aria-hidden="true"></span>${esc(who)} 하는 중 · ${esc(clock(Math.round((Date.now() - n.t0) / 1000)))}</span>`
+      : s.k === "mine" ? `<span class="pill wt-mine">✋ 내 차례 — ${esc(s.ap ? "승인" : "정할 것")}</span>` : s.k === "stop" ? `<span class="pill wt-stop">■ 멈춤 · ${esc(s.why || "")}</span>` : "";
+    const hd = (c.head ? c.head() : `<b class="wt-t">${esc(c.title || "같이 하기")}</b>`) + pill, H = e.querySelector("#wt-head");
+    if (H._h !== hd) { H.innerHTML = hd; H._h = hd; }
+    const w2 = e.querySelector(".wt-clock2"); if (w2 && n) w2.textContent = clock(Math.round((Date.now() - n.t0) / 1000));
   }
   function paint(bottom){
     const t = T, e = E; if (!t || !e || !CFG[t.id]) return;
     const c = cfg(), to = t.to || "", who = c.who ? c.who(to) : "Brainy";
     const sw = c.switchTo && c.switchTo.length ? ` · 받는 이 <b>${esc(who)}</b> <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
-    const live = t.busy ? `<span class="wt-live"><span class="dot" aria-hidden="true"></span>${esc(who)} 작업 중</span>` : "";
-    const hd = (c.head ? c.head() : `<b class="wt-t">${esc(c.title || "같이 하기")}</b>`) + live, H = e.querySelector("#wt-head");
-    if (H._h !== hd) { H.innerHTML = hd; H._h = hd; }
-    side();
+    head(); side();
     const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "";
     const html = !t.loaded && db ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
       : t.turns.length || extra ? t.turns.map(turn).join("") + extra
       : `<div class="hello">${c.hello || "<p><b>여기서 말로 맡겨요.</b></p>"}</div>`;
-    if (m._h !== html || (t.busy && !m.querySelector("#wt-last"))) { m.innerHTML = html; m._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 동기화마다 글 고르기·그림이 깜빡이지 않게
+    if (m._h !== html || (t.busy && !m.querySelector("#wt-live"))) { m.innerHTML = html; m._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 동기화마다 글 고르기·그림이 깜빡이지 않게
     if (bottom) m.scrollTop = m.scrollHeight;
     const ch = t.busy ? "" : (c.chips ? c.chips() : []).map(([l, tx, ct, go]) => `<button type="button" class="chip" data-wt-fill="${esc(tx)}" data-wt-to="${esc(ct || "")}"${go ? ' data-wt-send="1"' : ""}>${esc(l)}</button>`).join(""), cb = e.querySelector("#wt-chips");
     if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
@@ -226,8 +354,11 @@ window.WT = (() => {
     P.hidden = !t.past.length;
     if (t.past.length) {
       P.querySelector("summary").textContent = `지난 대화 ${t.past.length}`;
-      P.querySelector(".in").innerHTML = t.past.map(p => `<details><summary>${esc(WM.at(p.at))} · ${esc(p.title || "(제목 없음)")}</summary>${(p.turns || []).map(x => `<p class="small"><b>${x.role === "user" ? "나" : "✦"}</b> ${esc(String(x.content || "").slice(0, 600))}</p>`).join("")}</details>`).join("");
+      P.querySelector(".in").innerHTML = t.past.map(p => `<details><summary>${esc(WM.at(p.at))} · ${esc(p.title || "(제목 없음)")}</summary>${(p.turns || []).map(x => `<p class="small"><b>${x.role === "user" ? "나" : "✦"}</b> ${esc(report(x.content).say.slice(0, 600))}</p>`).join("")}</details>`).join("");
     }
   }
-  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []) };
+  /* 앱 첫 화면이 쓰는 것 — live(): 이 화면에서 도는 칸 {칸 id: {id, t0, st 동작, n, doing 사람 말}} · act(동작, 지금인가, tool) 사람 말 한 줄 */
+  const live = () => { const t = T; if (!t || !t.busy) return null; const st = (t.prog || {}).steps || [], c = CFG[t.id] || {};   // {칸 id: …} — 강의 실습 course-jobs 의 (WT.live() || {})[id].doing 과 같은 모양
+    return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, act, live, clock, mmss, RUN_MAX };
 })();
