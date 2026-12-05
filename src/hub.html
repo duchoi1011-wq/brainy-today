@@ -128,6 +128,7 @@ a{color:var(--accent)}
   .flow .stp{flex:none;max-width:210px}
   .flow li.eol::after,.flow li.eol::before{display:none}   /* 줄 끝 화살표는 감춘다 (drawFlowEnds) */
 }
+.card[id^="fl-"]{scroll-margin-top:calc(72px + env(safe-area-inset-top, 0px))}   /* 「지금」 흐름 줄을 누르면 그 흐름 제목이 고정 머리말(57px) 밑에 */
 .fhead{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .fhead h3{margin:0;font-size:16px}
 .fhead p{font-size:14px;color:var(--muted)}

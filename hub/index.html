@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a18f2d054d"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=a18f2d054d"></script>
+<script>window.BRAINY_VERSION = "15427d0948"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=15427d0948"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -202,6 +202,7 @@ a{color:var(--accent)}
   .flow .stp{flex:none;max-width:210px}
   .flow li.eol::after,.flow li.eol::before{display:none}   /* 줄 끝 화살표는 감춘다 (drawFlowEnds) */
 }
+.card[id^="fl-"]{scroll-margin-top:calc(72px + env(safe-area-inset-top, 0px))}   /* 「지금」 흐름 줄을 누르면 그 흐름 제목이 고정 머리말(57px) 밑에 */
 .fhead{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .fhead h3{margin:0;font-size:16px}
 .fhead p{font-size:14px;color:var(--muted)}
