@@ -29,7 +29,12 @@ window.CAM = (() => {
 
   function show(main, r){
     const k = keyOf(r);
-    if (!k) { stop(); key = ""; main.innerHTML = pick(); return; }
+    if (!k) {   // 카메라 탭 — 고르기 화면 없이 바로 카메라로: 오늘 남은 운동 → 지난번 자세 → 첫 운동 첫 자세 (2026-12-05 동욱 「촬영 버튼이 없는데?」)
+      const go = defaultHash();
+      if (go) { location.replace(go); return; }
+      stop(); key = ""; main.innerHTML = pick(); return;
+    }
+    if (r.ex) lsPut("ps.lastcam", [r.ex, r.form || ""]);
     const t = target(r);
     if (!t.e) { stop(); key = ""; main.innerHTML = `<section class="card"><p class="empty">${A().data() ? "그 운동을 찾지 못했어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#cam">← 고르기</a></div></section>`; return; }
     if (key === k && $("cam")) { head(); return; }
@@ -54,6 +59,15 @@ window.CAM = (() => {
     $("csnd").onclick = () => { snd = !snd; lsPut("ps.snd", snd); $("csnd").setAttribute("aria-pressed", snd); $("csnd").textContent = "소리 " + (snd ? "켬" : "끔"); };
     $("cvoice").onclick = () => { voice = !voice; lsPut("ps.voice", voice); $("cvoice").setAttribute("aria-pressed", voice); $("cvoice").textContent = "말 " + (voice ? "켬" : "끔"); };
   }
+  function defaultHash(){
+    const P = A().plan(), E = (A().data() && A().data().ex) || [];
+    const it = ((P && P.items) || []).find(x => (x.done || []).length < x.sets);
+    if (it) return "#cam/" + it.id;
+    const L = lsGet("ps.lastcam", null), e = L && A().exOf(L[0]);
+    if (e) return "#cam/x/" + encodeURIComponent(e.name) + "/" + encodeURIComponent(L[1] || "");
+    const e0 = E[0]; if (!e0) return "";
+    return "#cam/x/" + encodeURIComponent(e0.name) + "/" + encodeURIComponent(((e0.forms || [])[0] || {})["이름"] || "");
+  }
   function refresh(){ if (key && $("camhead")) head(); else if (!key) A().render(); }
 
   function head(){
@@ -61,11 +75,14 @@ window.CAM = (() => {
     const f = A().formOf(t.e, S.form), it = t.it, n = it ? (it.done || []).length + 1 : 0;
     const last = S.reps[S.reps.length - 1];
     el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${it ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${it ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${it ? `<span class="small muted num">${n > it.sets ? "세트 다 끝 · 더 하기" : n + "/" + it.sets + " 세트"} · 목표 ${it.reps}회</span>` : ""}</div>
-      <div class="row" style="margin-top:6px"><h3 style="font-size:19px">${esc(t.e.name)}</h3>
+      <div class="row" style="margin-top:6px"><select id="cex" aria-label="운동" style="font:inherit;font-size:17px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${((A().data() && A().data().ex) || []).map(x => `<option ${x.name === t.e.name ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
         <select id="cform" aria-label="기준 자세" style="font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${(t.e.forms || []).map(x => `<option ${x["이름"] === S.form ? "selected" : ""}>${esc(x["이름"])}</option>`).join("")}<option value="" ${!S.form ? "selected" : ""}>기준 없이 횟수만</option></select></div>
       ${f ? A().tgtHtml(f, last ? last.m : null) : `<p class="small muted" style="margin-top:8px">기준 자세를 고르면 맨 아래 자세를 견줘요. 지금은 횟수만 세요.</p>`}
       ${f && f["사진"] && A().imgOf(f["사진"]) ? `<details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">시범 사진 보기</summary><img src="${esc(A().imgOf(f["사진"]))}" alt="${esc(f["이름"])} 시범" style="border-radius:10px;margin-top:6px" data-zoom></details>` : ""}`;
     $("cform").onchange = ev => { S.form = ev.target.value; head(); };
+    $("cex").onchange = ev => { const e = A().exOf(ev.target.value); if (!e || e.name === t.e.name) return;   // 다른 운동 — 그 운동 첫 자세로 (오늘 칸에서 왔으면 칸 밖으로)
+      if (S.reps.length && !confirm("이 세트의 반복 " + S.reps.length + "개는 저장하지 않고 바꿀까요?")) { ev.target.value = t.e.name; return; }
+      location.hash = "cam/x/" + encodeURIComponent(e.name) + "/" + encodeURIComponent(((e.forms || [])[0] || {})["이름"] || ""); };
   }
   function paintReps(){
     const el = $("creps"); if (!el) return;

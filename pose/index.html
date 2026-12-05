@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1b3b2052b4"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.log", "ps.talk", "bchat"]};</script>
-<script src="../shim.js?v=1b3b2052b4"></script>
+<script>window.BRAINY_VERSION = "b67f6bf079"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.log", "ps.talk", "bchat"]};</script>
+<script src="../shim.js?v=b67f6bf079"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,7 +168,7 @@ details.sec summary{cursor:pointer;font-weight:700;list-style:none;display:flex;
 details.sec summary::after{content:"＋";color:var(--muted)}
 details.sec[open] summary::after{content:"－"}
 /* 카메라 */
-.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:72vh;max-width:100%;margin:0 auto}
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:72vh;width:100%;max-width:100%;margin:0 auto;flex:none}
 @media (min-aspect-ratio:1/1){.cam{aspect-ratio:16/9}}
 .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cam .mir{transform:scaleX(-1)}
@@ -230,7 +230,8 @@ details.sec[open] summary::after{content:"－"}
 #wt .wt-tabs button{flex:1;font:inherit;font-size:14px;font-weight:600;min-height:40px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);border-radius:10px;cursor:pointer}
 #wt .wt-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--g-fg) 8%,var(--g-card));color:var(--g-fg)}
 #wt .wt-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--g-acc);color:var(--g-acc-ink);font-size:11.5px;line-height:18px;margin-left:4px}
-#wt .wt-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);height:min(76vh,700px)}
+#wt{scroll-margin-top:var(--wt-top,12px)}
+#wt .wt-body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);height:var(--wt-fit,min(76vh,700px))}   /* --wt-fit: 고정 머리·아래 탭을 뺀 화면 높이에 맞춤 (앱이 정함) */
 #wt .wt-chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--g-line)}
 #wt .wt-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:14px}
 #wt .wt-compose{padding:8px 12px 10px;border-top:1px solid var(--g-line)}
@@ -285,8 +286,8 @@ details.sec[open] summary::after{content:"－"}
 @container (max-width: 640px){
   #wt .wt-tabs{display:flex}
   #wt .wt-body{grid-template-columns:minmax(0,1fr);height:auto}
-  #wt .wt-chat{border-right:0;height:min(72vh,620px)}
-  #wt .wt-side{max-height:none}
+  #wt .wt-chat{border-right:0;height:var(--wt-fit,min(72vh,620px))}
+  #wt .wt-side{max-height:none;padding-right:48px}   /* 폰: 오른쪽 떠 있는 아이콘이 카드 시각을 덮지 않게 (2026-12-05 검증 낮음) */
   #wt[data-tab="side"] .wt-chat,#wt:not([data-tab="side"]) .wt-side{display:none}
   #wt .wt-head .wt-n{flex-basis:100%}
 }
@@ -607,7 +608,7 @@ window.WT = (() => {
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
     paint();
-    e.scrollIntoView({ block: "center", behavior: "smooth" });
+    e.scrollIntoView({ block: "start", behavior: "smooth" });   // 위 상태 줄부터 — 고정 머리가 있는 앱은 #wt 의 scroll-margin-top 으로 그 밑에 (2026-12-05 검증 중간)
     if (f.send) { send(f.text); return; }
     try { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
   }
@@ -853,7 +854,8 @@ function renderToday(){
   const D0 = new Date(), wd = "일월화수목금토"[D0.getDay()];
   return `<section class="card"><div class="row"><h2 style="margin:0">오늘 · ${D0.getMonth() + 1}월 ${D0.getDate()}일 (${wd})</h2><span class="sp"></span><span class="small muted num">${dn}/${sets} 세트</span></div>
       ${sets ? `<div class="prog" role="img" aria-label="세트 ${sets}개 중 ${dn}개"><i style="width:${Math.round(dn / sets * 100)}%"></i></div>` : ""}
-      ${I.length ? I.map(itemHtml).join("") : `<p class="empty">오늘 할 운동을 아래에서 넣어요.<br>넣은 운동은 카메라로 세트마다 횟수와 자세를 체크해요.</p>`}</section>
+      ${I.length ? I.map(itemHtml).join("") : `<p class="empty">오늘 할 운동을 아래에서 넣어요.<br>넣은 운동은 카메라로 세트마다 횟수와 자세를 체크해요.</p>`}
+      <div class="btns"><a class="btn primary" href="#cam">◉ 카메라로 자세 확인</a></div></section>
     <section class="card"><h2>운동 넣기</h2>${addForm()}<p class="small muted" style="margin-top:10px">운동·자세는 위키 신체 운동 페이지에서 와요. 새 운동은 영상을 위키에 넣으면 저절로 생겨요.</p></section>
     ${WT.slot("today-" + PLAN.date, talkCfg("today"))}`;
 }
@@ -1000,7 +1002,12 @@ window.CAM = (() => {
 
   function show(main, r){
     const k = keyOf(r);
-    if (!k) { stop(); key = ""; main.innerHTML = pick(); return; }
+    if (!k) {   // 카메라 탭 — 고르기 화면 없이 바로 카메라로: 오늘 남은 운동 → 지난번 자세 → 첫 운동 첫 자세 (2026-12-05 동욱 「촬영 버튼이 없는데?」)
+      const go = defaultHash();
+      if (go) { location.replace(go); return; }
+      stop(); key = ""; main.innerHTML = pick(); return;
+    }
+    if (r.ex) lsPut("ps.lastcam", [r.ex, r.form || ""]);
     const t = target(r);
     if (!t.e) { stop(); key = ""; main.innerHTML = `<section class="card"><p class="empty">${A().data() ? "그 운동을 찾지 못했어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#cam">← 고르기</a></div></section>`; return; }
     if (key === k && $("cam")) { head(); return; }
@@ -1025,6 +1032,15 @@ window.CAM = (() => {
     $("csnd").onclick = () => { snd = !snd; lsPut("ps.snd", snd); $("csnd").setAttribute("aria-pressed", snd); $("csnd").textContent = "소리 " + (snd ? "켬" : "끔"); };
     $("cvoice").onclick = () => { voice = !voice; lsPut("ps.voice", voice); $("cvoice").setAttribute("aria-pressed", voice); $("cvoice").textContent = "말 " + (voice ? "켬" : "끔"); };
   }
+  function defaultHash(){
+    const P = A().plan(), E = (A().data() && A().data().ex) || [];
+    const it = ((P && P.items) || []).find(x => (x.done || []).length < x.sets);
+    if (it) return "#cam/" + it.id;
+    const L = lsGet("ps.lastcam", null), e = L && A().exOf(L[0]);
+    if (e) return "#cam/x/" + encodeURIComponent(e.name) + "/" + encodeURIComponent(L[1] || "");
+    const e0 = E[0]; if (!e0) return "";
+    return "#cam/x/" + encodeURIComponent(e0.name) + "/" + encodeURIComponent(((e0.forms || [])[0] || {})["이름"] || "");
+  }
   function refresh(){ if (key && $("camhead")) head(); else if (!key) A().render(); }
 
   function head(){
@@ -1032,11 +1048,14 @@ window.CAM = (() => {
     const f = A().formOf(t.e, S.form), it = t.it, n = it ? (it.done || []).length + 1 : 0;
     const last = S.reps[S.reps.length - 1];
     el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${it ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${it ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${it ? `<span class="small muted num">${n > it.sets ? "세트 다 끝 · 더 하기" : n + "/" + it.sets + " 세트"} · 목표 ${it.reps}회</span>` : ""}</div>
-      <div class="row" style="margin-top:6px"><h3 style="font-size:19px">${esc(t.e.name)}</h3>
+      <div class="row" style="margin-top:6px"><select id="cex" aria-label="운동" style="font:inherit;font-size:17px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${((A().data() && A().data().ex) || []).map(x => `<option ${x.name === t.e.name ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
         <select id="cform" aria-label="기준 자세" style="font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${(t.e.forms || []).map(x => `<option ${x["이름"] === S.form ? "selected" : ""}>${esc(x["이름"])}</option>`).join("")}<option value="" ${!S.form ? "selected" : ""}>기준 없이 횟수만</option></select></div>
       ${f ? A().tgtHtml(f, last ? last.m : null) : `<p class="small muted" style="margin-top:8px">기준 자세를 고르면 맨 아래 자세를 견줘요. 지금은 횟수만 세요.</p>`}
       ${f && f["사진"] && A().imgOf(f["사진"]) ? `<details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">시범 사진 보기</summary><img src="${esc(A().imgOf(f["사진"]))}" alt="${esc(f["이름"])} 시범" style="border-radius:10px;margin-top:6px" data-zoom></details>` : ""}`;
     $("cform").onchange = ev => { S.form = ev.target.value; head(); };
+    $("cex").onchange = ev => { const e = A().exOf(ev.target.value); if (!e || e.name === t.e.name) return;   // 다른 운동 — 그 운동 첫 자세로 (오늘 칸에서 왔으면 칸 밖으로)
+      if (S.reps.length && !confirm("이 세트의 반복 " + S.reps.length + "개는 저장하지 않고 바꿀까요?")) { ev.target.value = t.e.name; return; }
+      location.hash = "cam/x/" + encodeURIComponent(e.name) + "/" + encodeURIComponent(((e.forms || [])[0] || {})["이름"] || ""); };
   }
   function paintReps(){
     const el = $("creps"); if (!el) return;

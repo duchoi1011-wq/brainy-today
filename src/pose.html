@@ -94,7 +94,7 @@ details.sec summary{cursor:pointer;font-weight:700;list-style:none;display:flex;
 details.sec summary::after{content:"＋";color:var(--muted)}
 details.sec[open] summary::after{content:"－"}
 /* 카메라 */
-.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:72vh;max-width:100%;margin:0 auto}
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:72vh;width:100%;max-width:100%;margin:0 auto;flex:none}
 @media (min-aspect-ratio:1/1){.cam{aspect-ratio:16/9}}
 .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cam .mir{transform:scaleX(-1)}
@@ -269,7 +269,8 @@ function renderToday(){
   const D0 = new Date(), wd = "일월화수목금토"[D0.getDay()];
   return `<section class="card"><div class="row"><h2 style="margin:0">오늘 · ${D0.getMonth() + 1}월 ${D0.getDate()}일 (${wd})</h2><span class="sp"></span><span class="small muted num">${dn}/${sets} 세트</span></div>
       ${sets ? `<div class="prog" role="img" aria-label="세트 ${sets}개 중 ${dn}개"><i style="width:${Math.round(dn / sets * 100)}%"></i></div>` : ""}
-      ${I.length ? I.map(itemHtml).join("") : `<p class="empty">오늘 할 운동을 아래에서 넣어요.<br>넣은 운동은 카메라로 세트마다 횟수와 자세를 체크해요.</p>`}</section>
+      ${I.length ? I.map(itemHtml).join("") : `<p class="empty">오늘 할 운동을 아래에서 넣어요.<br>넣은 운동은 카메라로 세트마다 횟수와 자세를 체크해요.</p>`}
+      <div class="btns"><a class="btn primary" href="#cam">◉ 카메라로 자세 확인</a></div></section>
     <section class="card"><h2>운동 넣기</h2>${addForm()}<p class="small muted" style="margin-top:10px">운동·자세는 위키 신체 운동 페이지에서 와요. 새 운동은 영상을 위키에 넣으면 저절로 생겨요.</p></section>
     ${WT.slot("today-" + PLAN.date, talkCfg("today"))}`;
 }
