@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "574a05e591"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=574a05e591"></script>
+<script>window.BRAINY_VERSION = "f08369f7eb"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=f08369f7eb"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -143,12 +143,13 @@ a{color:var(--accent)}
 .small{font-size:14px}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .empty{padding:22px 4px;text-align:center;color:var(--muted)}
-code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:5px;overflow-wrap:anywhere}
+code{font-family:var(--f-mono);font-size:14px;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:5px;overflow-wrap:anywhere}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn:disabled{opacity:.5;cursor:default}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btns .btn{flex:1 1 160px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:14px}   /* 공통 theme.css 칩이 13px — 이 앱은 기준 4단계(12·14·16·20)로 */
 .chip b{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:4px;opacity:.8}
 /* 숫자 타일 — 지도 탭 맨 위 (머리말에서 옮김, UI·UX 설계 2차). 누르면 그 칸만 */
 .sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -469,7 +470,8 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
 /* 작업 모드 (칸 화면) — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨긴다 (UI·UX 기준 §3 작업 모드 · 설계 §8-2 ①) */
-body.work #tabbar,body.work #segwrap{display:none}
+body.work #tabbar{display:none}
+body.work .wrap{max-width:min(1040px,calc(100vw - 24px))}   /* 작업 모드는 머리말도 작업실 폭 — 칸에 들어가면 본문만 넓어지던 것 (설계 2차 검증 낮음) */
 body.work{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 body.work main{padding-top:4px;gap:8px}
 body.work .cellbar .back{min-height:40px}
@@ -1394,10 +1396,15 @@ function openCell(key){
 function setCourse(id){ S.cid = id; lsPut("cr.cid", id); S.filt = "all"; if (view() === "cell") location.hash = S.from || "map"; else render(); window.scrollTo(0, 0); }
 
 /* ── 누르기 ── */
+/* 강의 고르기 메뉴가 열려 있을 때 바깥을 누르면 메뉴만 닫고 그 누름은 버린다 — 밑에 있던 「▶ 진행」·링크가 같이 눌려 진짜 요청이 나가던 것 (2026-12-05 검증 중 사고) */
+document.addEventListener("click", e => {
+  const m = document.getElementById("cmenu");
+  if (!m || m.hidden || e.target.closest("#cmenu,#cpick")) return;
+  e.preventDefault(); e.stopPropagation(); cmenu(false);
+}, true);
 document.addEventListener("click", e => {
   const c = course();
   if (e.target.closest("#cpick")) { cmenu(document.getElementById("cmenu").hidden); return; }
-  if (!e.target.closest("#cmenu")) { const m = document.getElementById("cmenu"); if (m && !m.hidden) cmenu(false); }
   if (e.target.closest("[data-fix]")) { if (window.BRAINY_CHAT) BRAINY_CHAT.open(); return; }
   const t = e.target.closest("[data-course],[data-cell],[data-do],[data-listen],[data-sum],[data-filt],[data-back],[data-newtask],[data-unit]");
   if (!t) return;
