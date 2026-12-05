@@ -312,6 +312,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   .side #talk{height:100%;box-sizing:border-box}   /* 오른쪽 창 = 화면 높이 — 대화 목록이 남는 높이를 다 쓰고, 쓰는 칸은 창 맨 아래 */
   .side #talk .msgs{flex:1 1 0;min-height:120px;max-height:none}
   .side #talk .dock{position:relative;bottom:auto;margin:0;padding:0}
+  .side #talk #talk-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:0}   /* 안내는 한 줄 — 대화 목록 자리를 더 (검증 낮음 1) */
 }
 .h2r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.h2r h2{margin:0}
 .repd{margin:8px 0 0;padding:8px 12px;border-radius:8px;border-left:4px solid var(--w-post);background:var(--bg2,transparent);font-size:14px}

@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "6c5cef8a7b"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=6c5cef8a7b"></script>
+<script>window.BRAINY_VERSION = "478b4bf5ac"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=478b4bf5ac"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -386,6 +386,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   .side #talk{height:100%;box-sizing:border-box}   /* 오른쪽 창 = 화면 높이 — 대화 목록이 남는 높이를 다 쓰고, 쓰는 칸은 창 맨 아래 */
   .side #talk .msgs{flex:1 1 0;min-height:120px;max-height:none}
   .side #talk .dock{position:relative;bottom:auto;margin:0;padding:0}
+  .side #talk #talk-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:0}   /* 안내는 한 줄 — 대화 목록 자리를 더 (검증 낮음 1) */
 }
 .h2r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.h2r h2{margin:0}
 .repd{margin:8px 0 0;padding:8px 12px;border-radius:8px;border-left:4px solid var(--w-post);background:var(--bg2,transparent);font-size:14px}
@@ -1272,10 +1273,12 @@ function talkEl(){
 /* 폰에서는 입력줄이 화면에 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (12-05 검증 높음). 입력줄이 화면 밖이거나 칸이 없는 화면이면 다시 보인다 */
 function talkFab(){
   const R = document.documentElement.style, tb = document.getElementById("tabbar"), cols = document.querySelector(".cols");
+  const hd = document.querySelector("header"); if (hd) R.setProperty("--hh", hd.offsetHeight + "px");   // 창 폭을 바꿔도 머리말 높이를 다시 잰다 (검증 낮음 3)
   if (tb) R.setProperty("--tbh", tb.offsetHeight + "px");   // 쓰는 칸·오른쪽 창이 아래 탭 줄에 가리지 않게
   if (cols) R.setProperty("--sideb", Math.max((tb ? tb.offsetHeight : 64) + 12, Math.round(document.documentElement.scrollHeight - scrollY - cols.getBoundingClientRect().bottom)) + "px");
   const f = document.getElementById("talk-form"), r = f && f.isConnected ? f.getBoundingClientRect() : null;
-  const on = !!r && r.bottom > 0 && r.top < innerHeight;
+  const bot = innerHeight - (tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0);
+  const on = !!r && r.bottom > 0 && r.bottom <= bot + 2;   // 입력줄이 탭 줄 위에 온전히 보일 때만 「보임」 — 걸쳐 있으면 접힌 쓰는 줄을 띄운다 (검증 낮음 2)
   document.documentElement.classList.toggle("talk-on", on);
   /* 폰: 같이 하기 칸이 화면 밖이면 탭 줄 위에 접힌 한 줄 — 누르면 칸으로 내려가 바로 커서 (2026-12-05 동욱 「안보이더라도내가 쓰기 좋게는 만들어야지」) */
   let j = document.getElementById("talk-jump");
@@ -1288,7 +1291,7 @@ function talkFab(){
     const fb = document.getElementById("bc-fab"); R.setProperty("--fabw", (fb && !fb.hidden && fb.offsetWidth ? fb.offsetWidth + 12 : 0) + "px"); }
   j.hidden = !show;
 }
-addEventListener("scroll", talkFab, { passive: true }); addEventListener("resize", talkFab);
+addEventListener("scroll", talkFab, { passive: true }); addEventListener("resize", () => { talkFab(); requestAnimationFrame(talkFab); });
 
 /* 화면을 다시 그린 뒤 부른다 — 자리(#talk-slot)가 있으면 칸을 거기로 옮기고, 보는 편·채널이 바뀌었으면 그 대화로 바꾼다 */
 function talkMount(){

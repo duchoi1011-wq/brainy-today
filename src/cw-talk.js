@@ -69,10 +69,12 @@ function talkEl(){
 /* 폰에서는 입력줄이 화면에 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (12-05 검증 높음). 입력줄이 화면 밖이거나 칸이 없는 화면이면 다시 보인다 */
 function talkFab(){
   const R = document.documentElement.style, tb = document.getElementById("tabbar"), cols = document.querySelector(".cols");
+  const hd = document.querySelector("header"); if (hd) R.setProperty("--hh", hd.offsetHeight + "px");   // 창 폭을 바꿔도 머리말 높이를 다시 잰다 (검증 낮음 3)
   if (tb) R.setProperty("--tbh", tb.offsetHeight + "px");   // 쓰는 칸·오른쪽 창이 아래 탭 줄에 가리지 않게
   if (cols) R.setProperty("--sideb", Math.max((tb ? tb.offsetHeight : 64) + 12, Math.round(document.documentElement.scrollHeight - scrollY - cols.getBoundingClientRect().bottom)) + "px");
   const f = document.getElementById("talk-form"), r = f && f.isConnected ? f.getBoundingClientRect() : null;
-  const on = !!r && r.bottom > 0 && r.top < innerHeight;
+  const bot = innerHeight - (tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0);
+  const on = !!r && r.bottom > 0 && r.bottom <= bot + 2;   // 입력줄이 탭 줄 위에 온전히 보일 때만 「보임」 — 걸쳐 있으면 접힌 쓰는 줄을 띄운다 (검증 낮음 2)
   document.documentElement.classList.toggle("talk-on", on);
   /* 폰: 같이 하기 칸이 화면 밖이면 탭 줄 위에 접힌 한 줄 — 누르면 칸으로 내려가 바로 커서 (2026-12-05 동욱 「안보이더라도내가 쓰기 좋게는 만들어야지」) */
   let j = document.getElementById("talk-jump");
@@ -85,7 +87,7 @@ function talkFab(){
     const fb = document.getElementById("bc-fab"); R.setProperty("--fabw", (fb && !fb.hidden && fb.offsetWidth ? fb.offsetWidth + 12 : 0) + "px"); }
   j.hidden = !show;
 }
-addEventListener("scroll", talkFab, { passive: true }); addEventListener("resize", talkFab);
+addEventListener("scroll", talkFab, { passive: true }); addEventListener("resize", () => { talkFab(); requestAnimationFrame(talkFab); });
 
 /* 화면을 다시 그린 뒤 부른다 — 자리(#talk-slot)가 있으면 칸을 거기로 옮기고, 보는 편·채널이 바뀌었으면 그 대화로 바꾼다 */
 function talkMount(){
