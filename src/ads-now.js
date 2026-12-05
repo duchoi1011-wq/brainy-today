@@ -22,7 +22,7 @@ function blockBanner(B){
   const key = x => x.b.id + "|" + x.ch, first = B.filter(x => key(x) === key(B[0])), others = [...new Set(B.filter(x => key(x) !== key(B[0])).map(x => `${x.b.short || x.b.name} ${chName(x.ch)}`))];
   const b = first[0].b, link = (first.find(x => x.link) || {}).link, ask = (first.find(x => x.ask) || {}).ask, camp = first.find(x => x.camp);
   return `<section class="banner" role="alert"><p class="bt">⛔ ${esc(b.short || b.name)} ${esc(chName(first[0].ch))} 광고가 멈췄어요</p>
-    <p>${first.map(x => `${esc(x.name)} <span class="num">${esc(x.val)}</span>`).join(" · ")}</p>
+    <p>${first.map(x => `${esc(x.name)} <b>${esc(x.val)}</b>`).join(" · ")}</p>
     ${first[0].why ? `<p class="why">${esc(first[0].why)}</p>` : ""}
     ${others.length ? `<p class="why">다른 곳도 멈췄어요: ${esc(others.join(" · "))}</p>` : ""}
     <div class="btns act">${link ? `<a class="btn danger sm" href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.label)}</a>` : camp ? `<button type="button" class="btn danger sm" data-goctl="${esc(b.id)}" data-gf="">조율하러 가기</button>` : ""}${ask ? askBtn(ask, "✦ Brainy와 조율", "sm") : ""}</div>
@@ -32,7 +32,7 @@ function blockBanner(B){
 /* 지난 7일 숫자 4칸 — 머리말에서 내려옴. 값이 비면 왜 비었는지 한 줄 (기준 §3 숫자) */
 function weekNums(list, blocked){
   const t = totalsOf(list), ord = storeOrders(list), cap = list.length === 1 ? maxCpc(list[0]) : null, cpc = cpcOf(t.s7), nv = NV();
-  const head = `<div class="part"><h2>지난 7일</h2><small>${nv.ok && nv.at ? `네이버 숫자 ${esc(hhmm(nv.at))} 기준` : "네이버 숫자 못 받음"}</small></div>`;
+  const head = `<div class="part"><h2>지난 7일</h2><small class="txt">${nv.ok && nv.at ? `네이버 숫자 ${esc(hhmm(nv.at))} 기준` : "네이버 숫자 못 받음"}</small></div>`;
   if (!t.camps) return `<section>${head}<p class="small muted" style="padding:0 4px">${list.length > 1 ? "네이버 광고를 켠 브랜드가 없어" : "이 브랜드는 네이버 광고가 아직 없어"} 7일 숫자가 없어요.</p></section>`;
   const why0 = blocked ? "광고가 멈춰 숫자가 없어요" : "7일 클릭 0";
   const cells = [
@@ -45,12 +45,13 @@ function weekNums(list, blocked){
 }
 
 /* 브랜드 표 — 전체 화면 맨 아래. 누르면 그 브랜드만 */
-function brandTable(list){
+function brandTable(list, B){
+  const cell = (b, ch) => B.some(x => x.b.id === b.id && x.ch === ch) ? `<span class="pill bad">⛔ 멈춤</span>` : stPill(chState(b, ch));
   const st = b => { const C = checksOf([b]), bad = C.filter(x => x.lv === "bad").length, warn = C.filter(x => x.lv === "warn").length;
     return bad ? `<span class="pill bad">⛔ 문제 ${bad}</span>` : warn ? `<span class="pill warn">! 주의 ${warn}</span>` : chOrder().some(ch => chState(b, ch).k === "run") ? `<span class="pill ok">✓ 문제 없음</span>` : `<span class="pill none">광고 없음</span>`; };
-  return `<section class="card"><div class="part"><h2>브랜드</h2><small>${list.length}곳 · 이름을 누르면 그 브랜드만</small></div>
+  return `<section class="card"><div class="part"><h2>브랜드</h2><small class="txt">${list.length}곳 · 이름을 누르면 그 브랜드만</small></div>
     <div class="tbl"><table class="btbl"><thead><tr><th>브랜드</th>${chOrder().map(ch => `<th>${esc(chName(ch))}</th>`).join("")}<th>상태</th></tr></thead><tbody>
-    ${list.map(b => `<tr><td><button type="button" class="linkbtn" data-brand="${esc(b.id)}" aria-label="${esc(b.name)}만 보기">${esc(b.short || b.name)}</button>${b.product ? `<small>${esc(b.product)}</small>` : ""}</td>${chOrder().map(ch => `<td>${stPill(chState(b, ch))}</td>`).join("")}<td>${st(b)}</td></tr>`).join("")}
+    ${list.map(b => `<tr><td><button type="button" class="linkbtn" data-brand="${esc(b.id)}" aria-label="${esc(b.name)}만 보기">${esc(b.short || b.name)}</button>${b.product ? `<small>${esc(b.product)}</small>` : ""}</td>${chOrder().map(ch => `<td>${cell(b, ch)}</td>`).join("")}<td>${st(b)}</td></tr>`).join("")}
     </tbody></table></div></section>`;
 }
 
@@ -72,7 +73,7 @@ function renderNow(){
     h += `<section class="card"><h2>${esc(cfName)} · ${L.length}</h2>${L.length ? L.slice(0, CK_SHOW).map(x => checkRow(x, many)).join("") + (rest.length ? `<details class="fold ckmore"${S.ckOpen ? " open" : ""}><summary><span>나머지 ${rest.length}줄</span></summary>${rest.map(x => checkRow(x, many)).join("")}</details>` : "") : `<p class="empty">${S.cf === "need" ? (B.length ? "띠 말고는 손볼 지표가 없어요." : "손볼 지표가 없어요.") : "이 거르기에 맞는 줄이 없어요."}</p>`}</section>`;
   }
   h += weekNums(list, B.length > 0);
-  if (many) h += brandTable(list);
+  if (many) h += brandTable(list, B);
   h += `<p class="small muted" style="text-align:center;padding:0 8px">메타·구글은 주간 리뷰 숫자예요. 기준은 광고 실습 교과서의 「외울 것」과 볼트 광고 문서에서 왔어요.</p>`;
   return h;
 }
