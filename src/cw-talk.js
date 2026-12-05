@@ -193,7 +193,8 @@ function talkRun(t, ai, run){
   run.then(r => { ai.content = (r && r.text) || ai.content; }, e => {
     if (e && e.code === "gone") { ai.lost = 1; return new Promise(r => setTimeout(r, 2000)); }   // 다른 기기가 먼저 받아 저장하는 사이를 2초 기다린다
     ai.content = (e && e.text) || ai.content || ""; ai.err = 1;
-    ai.content += (ai.content ? "\n\n" : "") + (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요"));
+    const why = e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요");
+    if (!ai.content.includes(why.replace(/^⚠ /, ""))) ai.content += (ai.content ? "\n\n" : "") + why;   // shim 이 이미 「⚠ 이유」를 붙여 보내면 한 번만 (12-05 실제: 빨간 줄 두 번)
   }).then(() => {
     if (t.prog && t.prog.steps) { ai.steps = t.prog.steps.slice(-60); ai.nsteps = t.prog.nsteps || ai.steps.length; }
     ai.secs = Math.round((Date.now() - t.t0) / 1000);
@@ -273,7 +274,7 @@ function talkTurn(x, i){
 function talkLiveHtml(){
   const t = TALK, ai = t.turns[t.turns.length - 1], pr = t.prog || {}, steps = pr.steps || [];
   const secs = Math.round((Date.now() - t.t0) / 1000);
-  const st = !pr.status ? "맥에 보내는 중…" : pr.status === "생각 중" && !steps.length ? "맥이 받았어요 · 폴더를 여는 중" : steps.length ? `동작 ${pr.nsteps || steps.length}개째` : "쓰는 중";
+  const st = !pr.status ? "맥에 보내는 중…" : pr.status === "다시 시작" ? "맥 프로그램이 다시 켜져서 처음부터 다시 해요 — 다시 보낼 필요 없어요" : pr.status === "생각 중" && !steps.length ? "맥이 받았어요 · 폴더를 여는 중" : steps.length ? `동작 ${pr.nsteps || steps.length}개째` : "쓰는 중";
   return `<p class="wait"><span class="dot" aria-hidden="true"></span><span><b>${esc(talkClock(secs))}</b> · ${esc(st)}</span></p>${talkSteps(steps, pr.nsteps, true)}${talkVisible(ai.content) ? `<div class="tx streaming">${esc(talkVisible(ai.content))}</div>` : ""}`;
 }
 function talkPaintLive(){
