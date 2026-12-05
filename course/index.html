@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "cf9af6257e"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=cf9af6257e"></script>
+<script>window.BRAINY_VERSION = "e177fb17a9"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=e177fb17a9"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -100,27 +100,31 @@ button{font:inherit}
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 calc(84px + env(safe-area-inset-bottom, 0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
 html{overflow-y:scroll}
 .wrap{max-width:640px;margin:0 auto}
 header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 12px}   /* 칸 고정 — flex 줄바꿈이면 폰에서 맥 알약이 한 줄 내려가고 제목이 한 글자 폭으로 눌렸다 (광고 실습 머리말과 같이, 2026-12-05) */
+.brand>h1{grid-column:1;white-space:nowrap}.brand>#sub{grid-column:2}.brand>#bsync-slot{grid-column:3;justify-self:end}.brand>.links{grid-column:1/-1}
 h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
 .brand small{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .brand #sub{font-family:var(--f-body);flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 맥 동기화 알약(받침 #bsync)을 떠 있는 자리 대신 머리말 안으로 — 떠 있는 것은 ✦ Brainy 하나 (광고 실습 UI·UX 2차와 같이, 2026-12-05) */
+#bsync-slot{display:inline-flex;flex:none;align-self:center}
+#bsync-slot #bsync{position:static;max-width:200px}
 .brand .out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 /* 머리말 작은 링크 — 보이는 크기는 그대로, 누르는 자리만 44px (위아래로 넓힘) */
 .brand .links a,.brand .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;padding-inline:2px}
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
-h2{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+h2{font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
 h3{font-size:20px;font-weight:700;margin:0;text-wrap:balance;line-height:1.4}
 p{margin:0}
 a{color:var(--accent)}
 .muted{color:var(--muted)}
-.small{font-size:13px}
+.small{font-size:14px}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .empty{padding:22px 4px;text-align:center;color:var(--muted)}
 code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:5px;overflow-wrap:anywhere}
@@ -137,14 +141,14 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);borde
 /* 강의가 화면 밖에도 있으면 오른쪽 끝을 흐리게 + ›  (옆으로 밀어 보라는 표시) */
 .segwrap{position:relative}
 .segwrap.more::after{content:"›";position:absolute;right:1px;top:11px;bottom:1px;width:36px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:20px;font-weight:700;color:var(--accent);background:linear-gradient(90deg,transparent,var(--surface) 60%);border-radius:0 10px 10px 0;pointer-events:none}
-.seg button span{font-family:var(--f-mono);font-weight:500;font-size:11px;margin-left:5px;opacity:.8}
+.seg button span{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:5px;opacity:.8}
 /* 머리말 숫자 — 누르면 지도에서 그 칸만 */
 .sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
 .sum button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:0;padding:6px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--line);min-width:0}
 .sum button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.sum b{font-size:17px;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+.sum b{font-size:16px;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 .sum b small{font-size:12px;font-weight:500;color:var(--muted)}
-.sum span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sum .k-done b{color:var(--s-done)}.sum .k-sim b{color:var(--s-sim)}.sum .k-doing b{color:var(--s-doing)}
 /* 칸 상태 — 색 띠 · 알약 */
 .pill.done{color:var(--s-done);border-color:var(--s-done)}.pill.similar{color:var(--s-sim);border-color:var(--s-sim)}.pill.doing{color:var(--s-doing);border-color:var(--s-doing)}
@@ -161,7 +165,7 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);borde
 .cell:disabled{cursor:default}
 .cell .ct{flex:1;min-width:0}
 .cell .ct b{display:block;font-weight:600;line-height:1.45}
-.cell .ct span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cell .ct span{display:block;font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .cell .tags{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .part{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 4px}
 .part h2{margin:0;letter-spacing:.02em;font-size:14px;color:var(--ink)}
@@ -179,7 +183,7 @@ details.fold[open]>summary::after{content:"접기"}
 details.fold[open]>summary{margin-bottom:8px}
 /* 지금 탭 */
 .nowcell h3{margin:4px 0 8px}
-.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
 .remain{border-left:3px solid var(--s-sim);background:var(--surface-2);border-radius:0 10px 10px 0;padding:9px 12px;font-size:14px;margin:10px 0 12px}
 .remain .lbl,.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
 .crit{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
@@ -190,17 +194,17 @@ details.fold[open]>summary{margin-bottom:8px}
 .crit.on .box{background:var(--s-done);border-color:var(--s-done);color:#fff}
 .crit .cb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .crit .cb>b{font-weight:600}
-.crit .cb>p{font-size:13.5px;color:var(--muted)}
+.crit .cb>p{font-size:14px;color:var(--muted)}
 .crit .cb .btns .btn{flex:0 1 auto;padding:8px 14px;font-size:14px}
 /* 체크 목록 — 줄 전체가 누르는 자리 */
 .checks{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
-.checks li{display:flex;gap:10px;font-size:14.5px;line-height:1.55;padding:6px 0}
+.checks li{display:flex;gap:10px;font-size:14px;line-height:1.55;padding:6px 0}
 .checks li.qnote{padding:2px 0}
 .ckrow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:6px 4px;margin:-6px -4px;border-radius:8px}
 .ckrow:focus-visible{outline:2px solid var(--accent);outline-offset:0}
 .ckrow:disabled{cursor:default}
-.ck{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--muted);display:grid;place-items:center;font-size:13px;font-weight:700;margin-top:1px}
-.ck.skip{border-style:dashed;color:var(--muted);font-size:11px}
+.ck{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--muted);display:grid;place-items:center;font-size:14px;font-weight:700;margin-top:1px}
+.ck.skip{border-style:dashed;color:var(--muted);font-size:12px}
 .ckrow.on .ck{background:var(--s-done);border-color:var(--s-done);color:#fff}
 .ckrow.on>span:last-child{color:var(--muted)}
 .btn.ok{border-color:var(--s-done);color:var(--s-done)}
@@ -209,28 +213,28 @@ details.fold[open]>summary{margin-bottom:8px}
 .linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;display:inline-flex;align-items:center;min-height:44px}
 .linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 /* 교과서 — 광고 실습 교과서와 같은 차례: 목차 · 한눈에 · ★ 핵심 · 더보기 · 이 장의 실습 · 확인 문제 · 묻기 · 앞뒤 장 */
-.tldr{background:var(--now-bg);border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.6;margin-bottom:6px}
+.tldr{background:var(--now-bg);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6;margin-bottom:6px}
 .toc>summary h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toc>summary h2 .cur{color:var(--ink);letter-spacing:0}
 .toc nav{display:flex;flex-direction:column}
 .toc nav a{display:grid;grid-template-columns:62px minmax(0,1fr);gap:2px 8px;align-items:baseline;padding:9px 10px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:44px;border-left:3px solid transparent}
 .toc nav a b{font-family:var(--f-mono);font-weight:500;font-size:12px;color:var(--muted)}
 .toc nav a span{font-weight:600;font-size:14px;min-width:0}
-.toc nav a small{grid-column:2;font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.toc nav a small{grid-column:2;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .toc nav a[aria-current="page"]{background:var(--surface-2);border-left-color:var(--accent)}
 .toc nav a.corelink span{color:var(--accent)}
 .card.core{background:color-mix(in srgb,var(--s-sim) 9%,var(--surface));border-color:color-mix(in srgb,var(--s-sim) 40%,var(--line))}
 .card.core h2{color:var(--s-sim)}
 .card.core .clink{display:inline-flex;align-items:center;min-height:44px;margin-top:-10px;font-weight:700;text-decoration:none}
-details.more>summary b{font-size:15px;color:var(--accent)}
+details.more>summary b{font-size:16px;color:var(--accent)}
 details.more>summary .muted{font-weight:500}
 .brow{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
 .brow:first-child{border-top:0}
 .brow .cell{border-top:0}
-.btn.mini{flex:none;padding:6px 12px;font-size:13.5px;min-height:44px;white-space:nowrap}
+.btn.mini{flex:none;padding:6px 12px;font-size:14px;min-height:44px;white-space:nowrap}
 .quiz .qz{border-top:1px solid var(--line)}
 .quiz .qz:first-child{border-top:0}
-.quiz .qz>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:8px 2px;font-size:14.5px;line-height:1.5}
+.quiz .qz>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:8px 2px;font-size:14px;line-height:1.5}
 .quiz .qa{padding:0 2px 12px;display:flex;flex-direction:column;gap:8px}
 .card.ask{border-left:4px solid var(--accent);display:flex;flex-direction:column;gap:10px}
 .card.ask h2{margin:0}
@@ -247,10 +251,10 @@ details.more>summary .muted{font-weight:500}
 .sec{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
 .sec:first-child{border-top:0;padding-top:0;margin-top:0}
 .reqs{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.reqs li{display:flex;gap:10px;font-size:14.5px;line-height:1.55}
+.reqs li{display:flex;gap:10px;font-size:14px;line-height:1.55}
 .reqs li::before{content:"";flex:none;width:16px;height:16px;margin-top:4px;border:1.5px solid var(--muted);border-radius:4px}
 .reqs li.na{color:var(--muted)}.reqs li>span{flex:1;min-width:0}
-.qs{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.qs{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .qs li.qnote{list-style:none;margin-left:-22px}
 a.ext{display:inline-flex;align-items:center;min-height:44px;margin-block:-12px;font-weight:600}
 .plain{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -260,30 +264,30 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 .saved{font-size:12px;color:var(--muted);min-height:18px}
 .saved.fail{color:var(--s-sim)}
 /* 배운 것 — 볼트 학습 노트 본문 (표·코드는 칸 안에서만 옆으로 밀린다) */
-.md{font-size:14.5px;line-height:1.65;min-width:0}
+.md{font-size:14px;line-height:1.65;min-width:0}
 .md>*+*{margin-top:10px}
-.md h4{font-size:15.5px;margin:18px 0 0;line-height:1.45}
-.md h5{font-size:14.5px;margin:14px 0 0}
+.md h4{font-size:16px;margin:18px 0 0;line-height:1.45}
+.md h5{font-size:14px;margin:14px 0 0}
 .md ul,.md ol{margin:8px 0 0;padding-left:22px}
 .md li+li{margin-top:3px}
-.md blockquote{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted);font-size:13.5px}
-.md pre{margin:10px 0 0;padding:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;overflow-x:auto;font-family:var(--f-mono);font-size:12.5px;line-height:1.55;white-space:pre}
+.md blockquote{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted);font-size:14px}
+.md pre{margin:10px 0 0;padding:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;overflow-x:auto;font-family:var(--f-mono);font-size:12px;line-height:1.55;white-space:pre}
 .md pre code{all:unset;font:inherit}
 .tbl{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
-.tbl table{border-collapse:collapse;width:100%;font-size:13.5px}
+.tbl table{border-collapse:collapse;width:100%;font-size:14px}
 .tbl th,.tbl td{text-align:left;vertical-align:top;padding:7px 10px;border-top:1px solid var(--line);min-width:90px}
 .tbl th{background:var(--surface-2);border-top:0;font-weight:600}
 .unit summary b{font-size:16px}
-.unit .src{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.unit .src{font-size:12px;color:var(--muted);margin:0 0 6px}
 .ulist .cell .ct b{font-weight:600}
 /* 아래 탭 막대 — 단어장과 같다 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
-#tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px;min-height:44px}
-#tabbar a span{font-size:18px;line-height:1.1}
+#tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;min-height:44px}
+#tabbar a span{font-size:20px;line-height:1.1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 @media (max-width:480px){.brand #sub{display:none}}
-@media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:15px}.card{padding:16px}h3{font-size:19px}}
+@media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:16px}.card{padding:16px}h3{font-size:20px}}
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
 /* 일하는 앱 공통 — 만든 자료 미리보기(.strip · #lb) + 같이 하기 대화 칸(#wt). work-media.js · work-talk.js 와 짝.
    콘텐츠 관제 · 강의 실습 · 광고 실습이 원본 <style> 안에 끼운다. 색은 앱마다 build.py 가 주는 --g-* 만 쓴다 (2026-12-05). */
@@ -375,6 +379,26 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
   #wt[data-tab="side"] .wt-chat,#wt:not([data-tab="side"]) .wt-side{display:none}
   #wt .wt-head .wt-n{flex-basis:100%}
 }
+/* 오른쪽 「교과서」 칸 (cfg.book · 2026-12-05) — 넓으면 오른쪽 위 [결과 | 교과서] 전환, 폰은 탭 셋 */
+#wt .wt-book{display:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;background:color-mix(in srgb,var(--g-fg) 2.5%,var(--g-card));flex-direction:column;gap:12px}
+#wt.wt-hasbook .wt-body>.wt-chat{grid-row:1}
+#wt.wt-hasbook .wt-body>.wt-side,#wt.wt-hasbook .wt-body>.wt-book{grid-column:2;grid-row:1}
+#wt.wt-hasbook[data-tab="book"] .wt-side{display:none}
+#wt.wt-hasbook[data-tab="book"] .wt-book{display:flex}
+#wt .wt-sw{align-self:flex-start;flex:none}
+#wt .wt-sw button{min-height:32px;padding:0 14px;font-size:14px;font-weight:600}
+#wt .wt-book .wb-sec{border:1px solid var(--g-line);border-radius:10px;background:var(--g-card);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+#wt .wt-book .wb-sec h3{margin:0;font-size:12px;font-weight:700;color:var(--g-mut);letter-spacing:.02em}
+#wt .wt-book .wb-sec p,#wt .wt-book .wb-sec li{font-size:14px;line-height:1.6;margin:0}
+#wt .wt-book .wb-sec ul,#wt .wt-book .wb-sec ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+#wt .wt-book .wb-core{background:color-mix(in srgb,var(--g-warn) 8%,var(--g-card));border-color:color-mix(in srgb,var(--g-warn) 35%,var(--g-line))}
+#wt .wt-book .tv-box{margin:0}
+@container (max-width: 640px){
+  #wt.wt-hasbook .wt-body>.wt-side,#wt.wt-hasbook .wt-body>.wt-book{grid-column:1}
+  #wt[data-tab="book"] .wt-chat{display:none}
+  #wt .wt-sw{display:none}
+  #wt .wt-book{padding-right:48px}
+}
 /* 파일 카드 — 슬랙 첨부처럼 (작은 그림 · 이름 · 시각) */
 .fcs{display:flex;flex-direction:column;gap:6px}
 .fcard{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;text-align:left;font:inherit;color:inherit;border:1px solid var(--g-line);border-radius:10px;padding:6px 10px 6px 6px;background:var(--g-card);cursor:pointer;min-height:48px}
@@ -448,7 +472,7 @@ body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .pill.job.doing{color:var(--s-doing);border-color:var(--s-doing)}
 .pill.job.me{background:var(--s-sim);border-color:var(--s-sim);color:#fff}
 button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
-.cr-me .btn.sm{min-height:32px;padding:4px 10px;font-size:13px;margin-left:6px}
+.cr-me .btn.sm{min-height:32px;padding:4px 10px;font-size:14px;margin-left:6px}
 .pill.job.stop{color:var(--muted);border-style:dashed}
 .pill.job.done{color:var(--s-done);border-color:var(--s-done)}
 .card.mine{border:2px solid var(--s-sim)}
@@ -523,7 +547,7 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1>강의 실습</h1><small id="sub">볼트 강의 지도와 같이</small><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
+    <div class="brand"><h1>강의 실습</h1><small id="sub">볼트 강의 지도와 같이</small><span id="bsync-slot"></span><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
     <div class="segwrap" id="segwrap"><div class="seg" id="courses" role="tablist" aria-label="강의 고르기"></div></div>
     <div class="sum" id="sum"></div>
   </header>
@@ -726,6 +750,8 @@ window.WM = (() => {
      who(to) 받는 이 이름 · agent(to) {agent, agentName} 또는 null(볼트 Brainy) · rules(to) 맨 앞에 보낼 규칙+지금 상태 · chips() [[이름, 채울 말, to, 바로 보내기]]
      made(from, to) 그사이 생긴 자료 목록 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름
      · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화.
+     · book() 오른쪽 「교과서」 칸 html (2026-12-05 강의 실습 — 광고 실습 UI·UX 2차의 [진행 | 교과서]를 공용으로): 주면 넓은 화면은 오른쪽 위 [결과 | 교과서] 전환,
+       폰은 「대화 | 결과 | 교과서」 탭. 탭 값 book 을 같이 쓴다. 안 주면 아무것도 바뀌지 않는다(광고 실습은 자기 .adbk 를 쓴다).
      · wait(답 글) 그 답이 동욱을 기다리나(승인 카드 등 — 앱 몫) · expect() 「끝나면 무엇이 나오나」 한 줄 · tool(이름) 도구 이름을 사람 말로 · long false 면 9분 한도(기본 90분) · mine false 면 머리 「✋ 내 차례」 알약과 오른쪽 내 차례 칸을 그리지 않음(앱이 따로 그릴 때)
    맡긴 것 · 지금 하는 것 · 내 차례 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을 너와 대화하면서 진행」 — 광고 실습 검증 지침 §0):
      · 답하는 동안 맥이 보내는 동작(onProgress steps)을 사람 말 한 줄씩(WT.act) 쌓아 보이고, 5초마다 대화 문서에도 남긴다 — 다른 기기 · 첫 화면도 같은 진행을 본다.
@@ -801,6 +827,7 @@ window.WT = (() => {
             <p class="wt-foot" id="wt-foot"></p></div>
         </div>
         <aside class="wt-side" id="wt-side" aria-label="진행과 결과"></aside>
+        <aside class="wt-book" id="wt-book" aria-label="교과서"></aside>
       </div>
       <details class="more wt-past" id="wt-past" hidden><summary></summary><div class="in"></div></details>`;
     e.dataset.tab = "chat";
@@ -1032,13 +1059,27 @@ window.WT = (() => {
     const rest = L.filter(m => m !== rep);
     h += `<div class="ws-sec"><h3>만든 것 · ${rest.length}</h3>${rest.length ? WM.cards(rest, lk, 12, L) + (rest.length > 12 ? `<p class="small muted">+${rest.length - 12}개 더</p>` : "") : `<p class="small muted">아직 없어요. Brainy가 만든 파일이 몇 초 안에 여기 떠요.</p>`}</div>`;
     if (c.folder) h += `<p class="ws-path">결과 폴더: 볼트 「${esc(c.folder)}」</p>`;
+    const bk = c.book ? c.book() : "", sw = on => `<div class="seg wt-sw" role="group" aria-label="오른쪽 칸"><button type="button" data-wt-tab="chat" aria-pressed="${on !== "book"}">결과</button><button type="button" data-wt-tab="book" aria-pressed="${on === "book"}">교과서</button></div>`;
+    if (bk) h = sw("side") + h;
     if (S._h !== h) { S.innerHTML = h; S._h = h; }
+    book(bk ? sw("book") + bk : "");
     const wide = getComputedStyle(E.querySelector(".wt-tabs")).display === "none";   // 탭이 안 보이면 넓은 화면 — 결과가 늘 보임 (offsetParent 는 폰에서도 null 이 나와 못 씀)
     if (wide || E.dataset.tab === "side") SEEN[t.id] = files.length;
     if (SEEN[t.id] == null) SEEN[t.id] = files.length;   // 처음 연 때 있던 것은 새것이 아니다
     const nb = files.length - SEEN[t.id], B = E.querySelector("#wt-badge"), mine = state({ turns: t.turns }, c.wait).k === "mine";
     B.hidden = !(nb > 0 || mine); B.textContent = mine ? "✋" : nb > 0 ? nb : "";
     E.querySelectorAll("[data-wt-tab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.wtTab === E.dataset.tab)));
+  }
+  /* 오른쪽 「교과서」 칸 (cfg.book) — 없으면 탭 단추를 떼고 칸을 비운다 */
+  function book(h){
+    const had = E.classList.contains("wt-hasbook");
+    E.classList.toggle("wt-hasbook", !!h);
+    const tabs = E.querySelector(".wt-tabs"); let tb = tabs.querySelector(".wt-tbook");
+    if (h && !tb) tabs.insertAdjacentHTML("beforeend", `<button type="button" class="wt-tbook" data-wt-tab="book" aria-pressed="false">교과서</button>`);
+    if (!h && tb) tb.remove();
+    if (!h && had && E.dataset.tab === "book") E.dataset.tab = "chat";   // 이 기능이 연 탭만 되돌린다 — 광고 실습은 자기 「교과서」(.adbk)로 같은 탭 값 book 을 쓴다
+    const B = E.querySelector("#wt-book");
+    if (B._h !== h) { const y = B._h && h ? B.scrollTop : 0; B.innerHTML = h; B._h = h; B.scrollTop = y; }
   }
   /* 위 상태 줄 — 앱 머리(cfg.head) + 지금 상태 알약 하나: ● 하는 중 n분째 · ✋ 내 차례 · ■ 멈춤 */
   function head(){
@@ -1770,8 +1811,8 @@ function renderCell(c, x){
      요구·확인 체크와 끝 표시는 작업실 오른쪽 「할 일」(course-talk.js crTodo). 아래는 「교안 자세히」 접기와 내 메모만 */
   return `<div class="cellbar"><button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>${keys.has(x.key) ? `<span class="pill now">지금 태스크</span>` : ""}</div>
   ${WT.slot(placeCell(c, x), crCellCfg(c, x))}
-  <details class="card fold"><summary><h2>교안 자세히 — 쉬운 설명 · 만드는 것 · 재료 · 원문</h2></summary>
-    ${easyBox(c, x)}
+  <details class="card fold"><summary><h2>교안 자세히 — 만드는 것 · 재료 · 원문</h2></summary>
+    ${(c.study || []).length ? "" : easyBox(c, x)}
     ${sec("지도 카드에 적힌 것", x.desc && x.desc.replace(x.remain || "", "").replace(/[🔁⏳✅·\s]|(빠진|남은) 것\s*[:：]/g, "") ? `<p>${inline(x.desc)}</p>` : "")}
     ${!listen && x.remain && !(x.req || []).length ? sec("남은 것 (지도 카드 글)", `<p>${remainHtml(x.remain)}</p>`) : ""}
     ${sec("이 실습이 만드는 것", list(x.out))}
@@ -2154,6 +2195,7 @@ function crCellCfg(c, x){
     head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length, st = WM.steps(crMedia(c, x)).length;
       return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => crTodo(c, x),
+    book: () => crBook(c, x),
     deco: (tx, last) => crDeco(c, x, tx, last),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
     expect: () => listen ? "실습에 필요한 것 3줄 요약" : ((x.out || []).length ? x.out.slice(0, 2).map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서"),
@@ -2162,6 +2204,23 @@ function crCellCfg(c, x){
     made: () => crMedia(c, x),
     hello: crStart(c, x),
     foot: "할 일 체크·끝 표시는 오른쪽(폰은 결과 탭) · 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)" };
+}
+/* 오른쪽 「교과서」 — 대화를 보면서 그 칸의 쉬운 설명 · 그 장(Part)의 한눈에 · ★ 핵심 · 체화 단어장에 넣기 (2026-12-05 「학습앱도 이어서 부족한거」 — 광고 실습 UI·UX 2차의 [진행 | 교과서]와 같은 틀)
+   정본은 볼트 위키 요약(cr.study) — 교과서 탭과 같은 글을 같은 함수로 그린다(course-book.js). */
+function crBook(c, x){
+  const toc = c.study || []; if (!toc.length) return "";
+  studyLoad(c);
+  const p = partNo(c, x), i = toc.findIndex(t => t.part != null && t.part === p), doc = STUDY[c.id];
+  let h = "";
+  if (x.easy) h += `<section class="wb-sec"><h3>이 칸 쉬운 설명 · ${esc(x.easy.code || "")}</h3><p>${inline(x.easy.t)}</p></section>`;
+  if (i < 0) return h + `<section class="wb-sec"><p class="small muted">이 칸이 든 장을 위키 요약에서 못 찾았어요.</p><p><a href="#book">교과서 목차 →</a></p></section>`;
+  if (!doc) return h + `<section class="wb-sec"><p class="small muted">교과서를 불러오는 중이에요…</p></section>`;
+  const pg = (doc.pages || [])[i]; if (!pg) return h;
+  const core = (pg.secs || []).filter(isCore), name = pageName(pg) + " " + pageShort(pg);
+  if (pg.tldr) h += `<section class="wb-sec"><h3>${esc(name)} · 한눈에</h3><p>${inline(pg.tldr)}</p></section>`;
+  if (core.length) h += `<section class="wb-sec wb-core"><h3>★ 핵심 — 이것만은 기억</h3><div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div>
+    ${TV.box({ from: "course", cid: c.id, cname: c.name, chid: pg.title || i, chtitle: name, unit: "장", what: "★ 핵심", md: core.map(s => s.body) })}</section>`;
+  return h + `<p class="small"><a href="#book/${i}">${esc(pageName(pg))} 교과서 전체 보기 — 더보기 · 확인 문제 →</a></p>`;
 }
 /* 대화가 비었을 때 — 화면 쓰는 법 설명 대신 시작 카드: 이 칸이 만드는 것 · 빠진 것 · 단추 하나 (UI·UX 설계 §5 · 기준 §3 빈 상태) */
 function crStart(c, x){
@@ -2236,6 +2295,11 @@ function crPeek(c, x){
   return `<p class="small" style="margin:12px 0 6px"><b>이 칸에서 만든 것 · ${L.length}</b>${WM.report(L) ? ` · <span class="muted">보고서 있음</span>` : ""}</p>${WM.cards(L, "crn|" + x.key, 3)}`;
 }
 
+
+(function(){   // 받침이 body 끝에 붙인 #bsync 를 머리말 자리로
+  const put = () => { const b = document.getElementById("bsync"), s = document.getElementById("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); };
+  put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
+})();
 
 /* ── 시작 ── */
 async function init(){

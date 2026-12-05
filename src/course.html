@@ -26,27 +26,31 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 calc(84px + env(safe-area-inset-bottom, 0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
 html{overflow-y:scroll}
 .wrap{max-width:640px;margin:0 auto}
 header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 12px}   /* 칸 고정 — flex 줄바꿈이면 폰에서 맥 알약이 한 줄 내려가고 제목이 한 글자 폭으로 눌렸다 (광고 실습 머리말과 같이, 2026-12-05) */
+.brand>h1{grid-column:1;white-space:nowrap}.brand>#sub{grid-column:2}.brand>#bsync-slot{grid-column:3;justify-self:end}.brand>.links{grid-column:1/-1}
 h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
 .brand small{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .brand #sub{font-family:var(--f-body);flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 맥 동기화 알약(받침 #bsync)을 떠 있는 자리 대신 머리말 안으로 — 떠 있는 것은 ✦ Brainy 하나 (광고 실습 UI·UX 2차와 같이, 2026-12-05) */
+#bsync-slot{display:inline-flex;flex:none;align-self:center}
+#bsync-slot #bsync{position:static;max-width:200px}
 .brand .out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 /* 머리말 작은 링크 — 보이는 크기는 그대로, 누르는 자리만 44px (위아래로 넓힘) */
 .brand .links a,.brand .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;padding-inline:2px}
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
-h2{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+h2{font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
 h3{font-size:20px;font-weight:700;margin:0;text-wrap:balance;line-height:1.4}
 p{margin:0}
 a{color:var(--accent)}
 .muted{color:var(--muted)}
-.small{font-size:13px}
+.small{font-size:14px}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .empty{padding:22px 4px;text-align:center;color:var(--muted)}
 code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:5px;overflow-wrap:anywhere}
@@ -63,14 +67,14 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);borde
 /* 강의가 화면 밖에도 있으면 오른쪽 끝을 흐리게 + ›  (옆으로 밀어 보라는 표시) */
 .segwrap{position:relative}
 .segwrap.more::after{content:"›";position:absolute;right:1px;top:11px;bottom:1px;width:36px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:20px;font-weight:700;color:var(--accent);background:linear-gradient(90deg,transparent,var(--surface) 60%);border-radius:0 10px 10px 0;pointer-events:none}
-.seg button span{font-family:var(--f-mono);font-weight:500;font-size:11px;margin-left:5px;opacity:.8}
+.seg button span{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:5px;opacity:.8}
 /* 머리말 숫자 — 누르면 지도에서 그 칸만 */
 .sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
 .sum button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:0;padding:6px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--line);min-width:0}
 .sum button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.sum b{font-size:17px;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+.sum b{font-size:16px;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
 .sum b small{font-size:12px;font-weight:500;color:var(--muted)}
-.sum span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sum .k-done b{color:var(--s-done)}.sum .k-sim b{color:var(--s-sim)}.sum .k-doing b{color:var(--s-doing)}
 /* 칸 상태 — 색 띠 · 알약 */
 .pill.done{color:var(--s-done);border-color:var(--s-done)}.pill.similar{color:var(--s-sim);border-color:var(--s-sim)}.pill.doing{color:var(--s-doing);border-color:var(--s-doing)}
@@ -87,7 +91,7 @@ code{font-family:var(--f-mono);font-size:.88em;background:var(--surface-2);borde
 .cell:disabled{cursor:default}
 .cell .ct{flex:1;min-width:0}
 .cell .ct b{display:block;font-weight:600;line-height:1.45}
-.cell .ct span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cell .ct span{display:block;font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .cell .tags{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .part{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 4px}
 .part h2{margin:0;letter-spacing:.02em;font-size:14px;color:var(--ink)}
@@ -105,7 +109,7 @@ details.fold[open]>summary::after{content:"접기"}
 details.fold[open]>summary{margin-bottom:8px}
 /* 지금 탭 */
 .nowcell h3{margin:4px 0 8px}
-.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
 .remain{border-left:3px solid var(--s-sim);background:var(--surface-2);border-radius:0 10px 10px 0;padding:9px 12px;font-size:14px;margin:10px 0 12px}
 .remain .lbl,.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
 .crit{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
@@ -116,17 +120,17 @@ details.fold[open]>summary{margin-bottom:8px}
 .crit.on .box{background:var(--s-done);border-color:var(--s-done);color:#fff}
 .crit .cb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .crit .cb>b{font-weight:600}
-.crit .cb>p{font-size:13.5px;color:var(--muted)}
+.crit .cb>p{font-size:14px;color:var(--muted)}
 .crit .cb .btns .btn{flex:0 1 auto;padding:8px 14px;font-size:14px}
 /* 체크 목록 — 줄 전체가 누르는 자리 */
 .checks{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
-.checks li{display:flex;gap:10px;font-size:14.5px;line-height:1.55;padding:6px 0}
+.checks li{display:flex;gap:10px;font-size:14px;line-height:1.55;padding:6px 0}
 .checks li.qnote{padding:2px 0}
 .ckrow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:6px 4px;margin:-6px -4px;border-radius:8px}
 .ckrow:focus-visible{outline:2px solid var(--accent);outline-offset:0}
 .ckrow:disabled{cursor:default}
-.ck{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--muted);display:grid;place-items:center;font-size:13px;font-weight:700;margin-top:1px}
-.ck.skip{border-style:dashed;color:var(--muted);font-size:11px}
+.ck{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--muted);display:grid;place-items:center;font-size:14px;font-weight:700;margin-top:1px}
+.ck.skip{border-style:dashed;color:var(--muted);font-size:12px}
 .ckrow.on .ck{background:var(--s-done);border-color:var(--s-done);color:#fff}
 .ckrow.on>span:last-child{color:var(--muted)}
 .btn.ok{border-color:var(--s-done);color:var(--s-done)}
@@ -135,28 +139,28 @@ details.fold[open]>summary{margin-bottom:8px}
 .linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;display:inline-flex;align-items:center;min-height:44px}
 .linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 /* 교과서 — 광고 실습 교과서와 같은 차례: 목차 · 한눈에 · ★ 핵심 · 더보기 · 이 장의 실습 · 확인 문제 · 묻기 · 앞뒤 장 */
-.tldr{background:var(--now-bg);border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.6;margin-bottom:6px}
+.tldr{background:var(--now-bg);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6;margin-bottom:6px}
 .toc>summary h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toc>summary h2 .cur{color:var(--ink);letter-spacing:0}
 .toc nav{display:flex;flex-direction:column}
 .toc nav a{display:grid;grid-template-columns:62px minmax(0,1fr);gap:2px 8px;align-items:baseline;padding:9px 10px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:44px;border-left:3px solid transparent}
 .toc nav a b{font-family:var(--f-mono);font-weight:500;font-size:12px;color:var(--muted)}
 .toc nav a span{font-weight:600;font-size:14px;min-width:0}
-.toc nav a small{grid-column:2;font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.toc nav a small{grid-column:2;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .toc nav a[aria-current="page"]{background:var(--surface-2);border-left-color:var(--accent)}
 .toc nav a.corelink span{color:var(--accent)}
 .card.core{background:color-mix(in srgb,var(--s-sim) 9%,var(--surface));border-color:color-mix(in srgb,var(--s-sim) 40%,var(--line))}
 .card.core h2{color:var(--s-sim)}
 .card.core .clink{display:inline-flex;align-items:center;min-height:44px;margin-top:-10px;font-weight:700;text-decoration:none}
-details.more>summary b{font-size:15px;color:var(--accent)}
+details.more>summary b{font-size:16px;color:var(--accent)}
 details.more>summary .muted{font-weight:500}
 .brow{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
 .brow:first-child{border-top:0}
 .brow .cell{border-top:0}
-.btn.mini{flex:none;padding:6px 12px;font-size:13.5px;min-height:44px;white-space:nowrap}
+.btn.mini{flex:none;padding:6px 12px;font-size:14px;min-height:44px;white-space:nowrap}
 .quiz .qz{border-top:1px solid var(--line)}
 .quiz .qz:first-child{border-top:0}
-.quiz .qz>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:8px 2px;font-size:14.5px;line-height:1.5}
+.quiz .qz>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:8px 2px;font-size:14px;line-height:1.5}
 .quiz .qa{padding:0 2px 12px;display:flex;flex-direction:column;gap:8px}
 .card.ask{border-left:4px solid var(--accent);display:flex;flex-direction:column;gap:10px}
 .card.ask h2{margin:0}
@@ -173,10 +177,10 @@ details.more>summary .muted{font-weight:500}
 .sec{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
 .sec:first-child{border-top:0;padding-top:0;margin-top:0}
 .reqs{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.reqs li{display:flex;gap:10px;font-size:14.5px;line-height:1.55}
+.reqs li{display:flex;gap:10px;font-size:14px;line-height:1.55}
 .reqs li::before{content:"";flex:none;width:16px;height:16px;margin-top:4px;border:1.5px solid var(--muted);border-radius:4px}
 .reqs li.na{color:var(--muted)}.reqs li>span{flex:1;min-width:0}
-.qs{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.qs{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .qs li.qnote{list-style:none;margin-left:-22px}
 a.ext{display:inline-flex;align-items:center;min-height:44px;margin-block:-12px;font-weight:600}
 .plain{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -186,30 +190,30 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 .saved{font-size:12px;color:var(--muted);min-height:18px}
 .saved.fail{color:var(--s-sim)}
 /* 배운 것 — 볼트 학습 노트 본문 (표·코드는 칸 안에서만 옆으로 밀린다) */
-.md{font-size:14.5px;line-height:1.65;min-width:0}
+.md{font-size:14px;line-height:1.65;min-width:0}
 .md>*+*{margin-top:10px}
-.md h4{font-size:15.5px;margin:18px 0 0;line-height:1.45}
-.md h5{font-size:14.5px;margin:14px 0 0}
+.md h4{font-size:16px;margin:18px 0 0;line-height:1.45}
+.md h5{font-size:14px;margin:14px 0 0}
 .md ul,.md ol{margin:8px 0 0;padding-left:22px}
 .md li+li{margin-top:3px}
-.md blockquote{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted);font-size:13.5px}
-.md pre{margin:10px 0 0;padding:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;overflow-x:auto;font-family:var(--f-mono);font-size:12.5px;line-height:1.55;white-space:pre}
+.md blockquote{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted);font-size:14px}
+.md pre{margin:10px 0 0;padding:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;overflow-x:auto;font-family:var(--f-mono);font-size:12px;line-height:1.55;white-space:pre}
 .md pre code{all:unset;font:inherit}
 .tbl{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
-.tbl table{border-collapse:collapse;width:100%;font-size:13.5px}
+.tbl table{border-collapse:collapse;width:100%;font-size:14px}
 .tbl th,.tbl td{text-align:left;vertical-align:top;padding:7px 10px;border-top:1px solid var(--line);min-width:90px}
 .tbl th{background:var(--surface-2);border-top:0;font-weight:600}
 .unit summary b{font-size:16px}
-.unit .src{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.unit .src{font-size:12px;color:var(--muted);margin:0 0 6px}
 .ulist .cell .ct b{font-weight:600}
 /* 아래 탭 막대 — 단어장과 같다 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
-#tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px;min-height:44px}
-#tabbar a span{font-size:18px;line-height:1.1}
+#tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;min-height:44px}
+#tabbar a span{font-size:20px;line-height:1.1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 @media (max-width:480px){.brand #sub{display:none}}
-@media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:15px}.card{padding:16px}h3{font-size:19px}}
+@media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:16px}.card{padding:16px}h3{font-size:20px}}
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
 /*@include work.css*/
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
@@ -228,7 +232,7 @@ body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .pill.job.doing{color:var(--s-doing);border-color:var(--s-doing)}
 .pill.job.me{background:var(--s-sim);border-color:var(--s-sim);color:#fff}
 button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
-.cr-me .btn.sm{min-height:32px;padding:4px 10px;font-size:13px;margin-left:6px}
+.cr-me .btn.sm{min-height:32px;padding:4px 10px;font-size:14px;margin-left:6px}
 .pill.job.stop{color:var(--muted);border-style:dashed}
 .pill.job.done{color:var(--s-done);border-color:var(--s-done)}
 .card.mine{border:2px solid var(--s-sim)}
@@ -303,7 +307,7 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1>강의 실습</h1><small id="sub">볼트 강의 지도와 같이</small><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
+    <div class="brand"><h1>강의 실습</h1><small id="sub">볼트 강의 지도와 같이</small><span id="bsync-slot"></span><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
     <div class="segwrap" id="segwrap"><div class="seg" id="courses" role="tablist" aria-label="강의 고르기"></div></div>
     <div class="sum" id="sum"></div>
   </header>
@@ -496,6 +500,11 @@ document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.ta
 /*@include course-memo.js*/
 /*@include course-jobs.js*/
 /*@include course-talk.js*/
+
+(function(){   // 받침이 body 끝에 붙인 #bsync 를 머리말 자리로
+  const put = () => { const b = document.getElementById("bsync"), s = document.getElementById("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); };
+  put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
+})();
 
 /* ── 시작 ── */
 async function init(){

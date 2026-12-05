@@ -50,6 +50,7 @@ function crCellCfg(c, x){
     head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length, st = WM.steps(crMedia(c, x)).length;
       return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => crTodo(c, x),
+    book: () => crBook(c, x),
     deco: (tx, last) => crDeco(c, x, tx, last),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
     expect: () => listen ? "실습에 필요한 것 3줄 요약" : ((x.out || []).length ? x.out.slice(0, 2).map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서"),
@@ -58,6 +59,23 @@ function crCellCfg(c, x){
     made: () => crMedia(c, x),
     hello: crStart(c, x),
     foot: "할 일 체크·끝 표시는 오른쪽(폰은 결과 탭) · 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)" };
+}
+/* 오른쪽 「교과서」 — 대화를 보면서 그 칸의 쉬운 설명 · 그 장(Part)의 한눈에 · ★ 핵심 · 체화 단어장에 넣기 (2026-12-05 「학습앱도 이어서 부족한거」 — 광고 실습 UI·UX 2차의 [진행 | 교과서]와 같은 틀)
+   정본은 볼트 위키 요약(cr.study) — 교과서 탭과 같은 글을 같은 함수로 그린다(course-book.js). */
+function crBook(c, x){
+  const toc = c.study || []; if (!toc.length) return "";
+  studyLoad(c);
+  const p = partNo(c, x), i = toc.findIndex(t => t.part != null && t.part === p), doc = STUDY[c.id];
+  let h = "";
+  if (x.easy) h += `<section class="wb-sec"><h3>이 칸 쉬운 설명 · ${esc(x.easy.code || "")}</h3><p>${inline(x.easy.t)}</p></section>`;
+  if (i < 0) return h + `<section class="wb-sec"><p class="small muted">이 칸이 든 장을 위키 요약에서 못 찾았어요.</p><p><a href="#book">교과서 목차 →</a></p></section>`;
+  if (!doc) return h + `<section class="wb-sec"><p class="small muted">교과서를 불러오는 중이에요…</p></section>`;
+  const pg = (doc.pages || [])[i]; if (!pg) return h;
+  const core = (pg.secs || []).filter(isCore), name = pageName(pg) + " " + pageShort(pg);
+  if (pg.tldr) h += `<section class="wb-sec"><h3>${esc(name)} · 한눈에</h3><p>${inline(pg.tldr)}</p></section>`;
+  if (core.length) h += `<section class="wb-sec wb-core"><h3>★ 핵심 — 이것만은 기억</h3><div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div>
+    ${TV.box({ from: "course", cid: c.id, cname: c.name, chid: pg.title || i, chtitle: name, unit: "장", what: "★ 핵심", md: core.map(s => s.body) })}</section>`;
+  return h + `<p class="small"><a href="#book/${i}">${esc(pageName(pg))} 교과서 전체 보기 — 더보기 · 확인 문제 →</a></p>`;
 }
 /* 대화가 비었을 때 — 화면 쓰는 법 설명 대신 시작 카드: 이 칸이 만드는 것 · 빠진 것 · 단추 하나 (UI·UX 설계 §5 · 기준 §3 빈 상태) */
 function crStart(c, x){

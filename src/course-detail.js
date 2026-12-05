@@ -12,8 +12,8 @@ function renderCell(c, x){
      요구·확인 체크와 끝 표시는 작업실 오른쪽 「할 일」(course-talk.js crTodo). 아래는 「교안 자세히」 접기와 내 메모만 */
   return `<div class="cellbar"><button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>${keys.has(x.key) ? `<span class="pill now">지금 태스크</span>` : ""}</div>
   ${WT.slot(placeCell(c, x), crCellCfg(c, x))}
-  <details class="card fold"><summary><h2>교안 자세히 — 쉬운 설명 · 만드는 것 · 재료 · 원문</h2></summary>
-    ${easyBox(c, x)}
+  <details class="card fold"><summary><h2>교안 자세히 — 만드는 것 · 재료 · 원문</h2></summary>
+    ${(c.study || []).length ? "" : easyBox(c, x)}
     ${sec("지도 카드에 적힌 것", x.desc && x.desc.replace(x.remain || "", "").replace(/[🔁⏳✅·\s]|(빠진|남은) 것\s*[:：]/g, "") ? `<p>${inline(x.desc)}</p>` : "")}
     ${!listen && x.remain && !(x.req || []).length ? sec("남은 것 (지도 카드 글)", `<p>${remainHtml(x.remain)}</p>`) : ""}
     ${sec("이 실습이 만드는 것", list(x.out))}

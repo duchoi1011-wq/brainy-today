@@ -88,6 +88,26 @@
   #wt[data-tab="side"] .wt-chat,#wt:not([data-tab="side"]) .wt-side{display:none}
   #wt .wt-head .wt-n{flex-basis:100%}
 }
+/* 오른쪽 「교과서」 칸 (cfg.book · 2026-12-05) — 넓으면 오른쪽 위 [결과 | 교과서] 전환, 폰은 탭 셋 */
+#wt .wt-book{display:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;background:color-mix(in srgb,var(--g-fg) 2.5%,var(--g-card));flex-direction:column;gap:12px}
+#wt.wt-hasbook .wt-body>.wt-chat{grid-row:1}
+#wt.wt-hasbook .wt-body>.wt-side,#wt.wt-hasbook .wt-body>.wt-book{grid-column:2;grid-row:1}
+#wt.wt-hasbook[data-tab="book"] .wt-side{display:none}
+#wt.wt-hasbook[data-tab="book"] .wt-book{display:flex}
+#wt .wt-sw{align-self:flex-start;flex:none}
+#wt .wt-sw button{min-height:32px;padding:0 14px;font-size:14px;font-weight:600}
+#wt .wt-book .wb-sec{border:1px solid var(--g-line);border-radius:10px;background:var(--g-card);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+#wt .wt-book .wb-sec h3{margin:0;font-size:12px;font-weight:700;color:var(--g-mut);letter-spacing:.02em}
+#wt .wt-book .wb-sec p,#wt .wt-book .wb-sec li{font-size:14px;line-height:1.6;margin:0}
+#wt .wt-book .wb-sec ul,#wt .wt-book .wb-sec ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+#wt .wt-book .wb-core{background:color-mix(in srgb,var(--g-warn) 8%,var(--g-card));border-color:color-mix(in srgb,var(--g-warn) 35%,var(--g-line))}
+#wt .wt-book .tv-box{margin:0}
+@container (max-width: 640px){
+  #wt.wt-hasbook .wt-body>.wt-side,#wt.wt-hasbook .wt-body>.wt-book{grid-column:1}
+  #wt[data-tab="book"] .wt-chat{display:none}
+  #wt .wt-sw{display:none}
+  #wt .wt-book{padding-right:48px}
+}
 /* 파일 카드 — 슬랙 첨부처럼 (작은 그림 · 이름 · 시각) */
 .fcs{display:flex;flex-direction:column;gap:6px}
 .fcard{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;text-align:left;font:inherit;color:inherit;border:1px solid var(--g-line);border-radius:10px;padding:6px 10px 6px 6px;background:var(--g-card);cursor:pointer;min-height:48px}
