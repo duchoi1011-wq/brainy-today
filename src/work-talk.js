@@ -192,7 +192,7 @@ window.WT = (() => {
     h += `<div class="ws-sec"><h3>만든 것 · ${rest.length}</h3>${rest.length ? WM.cards(rest, lk, 12, L) + (rest.length > 12 ? `<p class="small muted">+${rest.length - 12}개 더</p>` : "") : `<p class="small muted">아직 없어요. Brainy가 만든 파일이 몇 초 안에 여기 떠요.</p>`}</div>`;
     if (c.folder) h += `<p class="ws-path">결과 폴더: 볼트 「${esc(c.folder)}」</p>`;
     if (S._h !== h) { S.innerHTML = h; S._h = h; }
-    const wide = E.querySelector(".wt-tabs").offsetParent === null;   // 탭이 안 보이면 넓은 화면 — 결과가 늘 보임
+    const wide = getComputedStyle(E.querySelector(".wt-tabs")).display === "none";   // 탭이 안 보이면 넓은 화면 — 결과가 늘 보임 (offsetParent 는 폰에서도 null 이 나와 못 씀)
     if (wide || E.dataset.tab === "side") SEEN[t.id] = files.length;
     if (SEEN[t.id] == null) SEEN[t.id] = files.length;   // 처음 연 때 있던 것은 새것이 아니다
     const nb = files.length - SEEN[t.id], B = E.querySelector("#wt-badge");

@@ -55,7 +55,7 @@
       },
       made: function () { return adMedia(t); },
       hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 지금 단계는 오른쪽 「진행」, 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 바꿀 표를 보고 「승인」이라고 답한 줄만 바꿔요.</p>",
-      foot: "완료 기준 체크·상태는 아래 칸에서 해요 · 확인 문제는 「Brainy와 답 맞춰 보기」로. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
+      foot: "완료 기준 체크·상태는 아래 칸에서 해요 · 확인 문제는 아래 Q 단추로 Brainy와 맞춰 봐요. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
   }
   /* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌). 체크·상태가 바뀌면 WT.paint 가 다시 그린다 */
   function adCrit(t) { var K = t.crit || []; return { n: K.filter(function (k) { return critDone(t.id, k); }).length, N: K.length }; }
