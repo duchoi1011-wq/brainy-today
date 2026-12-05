@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "e3ef4b19b1"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=e3ef4b19b1"></script>
+<script>window.BRAINY_VERSION = "4d52787dff"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=4d52787dff"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -951,6 +951,7 @@ init();
     "#bc-fab,#bc{" + V + "font-family:var(--g-font,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif)}" +
     "#bc-fab{position:fixed;z-index:40;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 18px 0 14px;border:0;border-radius:26px;background:var(--bc-acc);color:var(--bc-acc-ink);font-size:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.2);cursor:pointer;transition:transform .15s}" +
     /* ✦ 자리 — 아래 탭 줄이 보이면 그 줄 끝 칸(.bc-dock)으로, 떠 있는 단추는 끈다. 떠 있는 단추가 카드 단추를 덮던 것 (2026-12-05 동욱 「공용에서」 · UI·UX 기준 §3 떠 있는 단추) */
+    "#tabbar .bc-dock{" + V + "}" +   /* 색 변수는 #bc-fab · #bc 에만 있었다 — 탭 칸에도 (별 색 · 열림 표시가 안 보이던 것, 검증 낮음) */
     "html.bc-docked #bc-fab{display:none!important}#tabbar .bc-dock{position:relative}#tabbar .bc-dock span{color:var(--bc-acc)}#tabbar .bc-dock[aria-expanded=true]{color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,transparent)}" +
     "#tabbar .bc-dock.bc-unread::after{content:'';position:absolute;top:4px;right:calc(50% - 20px);width:8px;height:8px;border-radius:50%;background:#ff5a4f}" +
     "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:16px;bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
