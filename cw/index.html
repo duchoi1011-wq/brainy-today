@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "8a1ff45d88"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=8a1ff45d88"></script>
+<script>window.BRAINY_VERSION = "854ee9d069"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=854ee9d069"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -395,6 +395,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .crew p{margin-top:4px}
 .crew.on{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding-inline:12px;outline:2px solid var(--accent)}
 .skc{display:inline-flex;align-items:center;min-height:32px;padding:0 4px;font-weight:600}
+.tbl td a{display:inline-flex;align-items:center;min-height:32px}@media (max-width:760px){.skc,.tbl td a{min-height:44px}}
 @media (max-width:640px){.drow{flex-direction:column;gap:4px}.drow > .t{width:auto}}
 </style>
 
@@ -992,9 +993,14 @@ function waitCard(b, w, here){
   const rep = replyAfter(b, w, W[0].at);   // 같이 하기에서 이미 답했으면 — 팀이 0-컨펌에 적기 전까지 카드는 남는다
   return `<section class="card turn big" id="${here ? "wait" : ""}"><p class="tk">✋ 팀이 내 결정을 기다려요 · ${W.length}개</p>
     <h3>「${esc(w.title)}」</h3><p class="small muted" style="margin-top:4px">${g.gate ? `「${esc(stageName(g.gate))}」 단계 · ` : ""}${esc(W[0].from === "검수" ? "검수" : W[0].from)}가 <span data-ago="${esc(W[0].at)}">${esc(ago(W[0].at))}</span>에 물었어요 · 정해야 팀이 다음으로 가요</p>
-    <ol class="asks">${W.map(x => `<li>${esc(x.text)}</li>`).join("")}</ol>${rep ? `<p class="repd">✓ 내가 <span data-ago="${esc(rep.at)}">${esc(ago(rep.at))}</span>에 답을 보냈어요 — 「${esc(clip1(rep.content, 60))}」 · 팀이 반영해 기록하면 이 카드가 사라져요</p>` : ""}${lookBox(b, w, { k: "stalled" })}
+    <ol class="asks">${W.map(x => `<li>${esc(human(x.text))}</li>`).join("")}</ol>${rep ? `<p class="repd">✓ 내가 <span data-ago="${esc(rep.at)}">${esc(ago(rep.at))}</span>에 답을 보냈어요 — 「${esc(clip1(rep.content, 60))}」 · 팀이 반영해 기록하면 이 카드가 사라져요</p>` : ""}${lookBox(b, w, { k: "stalled" })}
     <div class="btns"><button type="button" class="btn ${rep ? "" : "primary"}" data-ans="${esc(b.id + "|" + w.key)}">${rep ? "더 답하기 →" : "여기서 답하기 →"}</button>${more}</div></section>`;
 }
+/* 화면 글에 파일 이름·약어가 보이면 실패(검증 지침 §4) — 팀 기록·검수 질문의 파일 이름을 사람 말로 */
+const HUMAN = [[/`/g, ""], [/0-컨펌\.md/g, "확인 기록"], [/메모리\.md/g, "작업 기록"], [/검토-[^·,()\n]{0,16}?\.json/g, "검수 결과"], [/must_fix/g, "꼭 고칠 것"],
+  [/자료\/사진\/\s*폴더/g, "사진 폴더"], [/자료\/사진\//g, "사진 폴더"], [/verify\.sh/g, "자동 점검"], [/ffprobe/g, "영상 길이 확인"], [/\bFAIL\b/g, "실패"], [/\bPASS\b/g, "통과"], [/git 기록/g, "변경 기록"],
+  [/(?:작업\/[^/\s]+\/)?\d{1,2}-([^.\n·,()「」]{1,16}?)\.(?:md|json|txt|html)/g, "「$1」"], [/([^\s/·,()「」]+)\.(?:md|json|sh|py|txt)\b/g, "「$1」"]];
+const human = s => HUMAN.reduce((t, [re, to]) => t.replace(re, to), String(s || ""));
 function replyAfter(b, w, at){
   const since = toDate(at); let best = null;
   Object.values(TALKS).forEach(d => {
@@ -1004,7 +1010,7 @@ function replyAfter(b, w, at){
   return best;
 }
 function answerText(b, w){
-  return `「${w.title}」 — 물어본 것에 답해요.\n` + (w.waits || []).map((x, i) => `${i + 1}) ${x.text.replace(/\s+/g, " ").slice(0, 60)}…\n   → `).join("\n");
+  return `「${w.title}」 — 물어본 것에 답해요.\n` + (w.waits || []).map((x, i) => `${i + 1}) ${human(x.text).replace(/\s+/g, " ")}\n   → 내 답: `).join("\n");
 }
 function needs(b){   // 이 채널에서 내가 할 것 — 결정 카드 먼저(팀이 멈춰 있음), 그다음 관문 카드
   const T = turns(b);
@@ -1104,10 +1110,10 @@ function renderTeam(id, sk){
     const L = work.filter(s => (s.gates || []).includes(st.n)).sort((p, q) => (parseInt(p.order) || 99) - (parseInt(q.order) || 99));
     return `<tr><td><b>${esc(st.name)}</b></td><td>${L.map(s => `<a class="skc" href="#team/${encodeURIComponent(b.id)}/${encodeURIComponent(s.id)}">${esc(skName(s.id))}</a>`).join(" → ")} → <span class="who me">✋ 내 확인</span></td></tr>`; }).join("")}</tbody></table></div></section>`;
   h += `<section class="card"><h2>에이전트 틀 · ${A.length}</h2>${A.map(a => { const my = work.filter(s => s.agent === a.id), lr = my.map(s => s.last).filter(Boolean).sort((p, q) => (q.at > p.at ? 1 : -1))[0];
-    return `<div class="crew"><div class="ch"><b>${esc(agName(a.id))}</b> <span class="small muted">${esc(a.id)} · 모델 ${esc(a.model || "—")}</span></div><p class="small">${esc(a.one)}</p>
+    return `<div class="crew" title="${esc(a.id)}"><div class="ch"><b>${esc(agName(a.id))}</b> <span class="small muted">모델 ${esc(a.model || "—")}</span></div><p class="small">${esc(human(a.one).replace(/ego-browser/g, "웹 브라우저"))}</p>
       <p class="small muted">이 틀로 도는 스킬: ${my.length ? my.map(s => esc(skName(s.id))).join(" · ") : "없음"}${lr ? ` · 마지막 <span data-ago="${esc(lr.at)}">${esc(ago(lr.at))}</span>` : ""}</p></div>`; }).join("")}</section>`;
-  const card = s => `<div class="crew${sk === s.id ? " on" : ""}" id="sk-${esc(s.id)}"><div class="ch"><b>${esc(skName(s.id))}</b> <span class="small muted">${esc(s.id)}${s.agent ? ` · 틀 ${esc(agName(s.agent))}` : " · 명령"}${(s.gates || []).length ? ` · ${esc(gatesTxt(s.gates))}` : ""}</span></div>
-    <p class="small">${esc(clip1(s.one, 180))}</p>${s.makes ? `<p class="small muted">남기는 것: ${esc(s.makes)}</p>` : ""}<p class="small muted">마지막: ${last(s)}${s.last && s.last.result ? ` → ${esc(clip1(s.last.result.replace(/^작업\/[^/]+\//, ""), 80))}` : ""}</p></div>`;
+  const card = s => `<div class="crew${sk === s.id ? " on" : ""}" id="sk-${esc(s.id)}"><div class="ch" title="${esc(s.id)}"><b>${esc(skName(s.id))}</b> <span class="small muted">${s.agent ? `틀 ${esc(agName(s.agent))}` : "명령"}${(s.gates || []).length ? ` · ${esc(gatesTxt(s.gates))}` : ""}</span></div>
+    ${s.job ? `<p class="small"><b>하는 일</b> ${esc(human(s.job))}</p>` : ""}<p class="small"><b>언제</b> ${esc(human(String(s.one || "").split(/\s+—\s+/)[0]))}</p>${s.makes ? `<p class="small muted">남기는 것: ${esc(human(s.makes))}</p>` : ""}<p class="small muted">마지막: ${last(s)}${s.last && s.last.result ? ` → ${esc(clip1(human(s.last.result), 80))}` : ""}</p></div>`;
   h += `<section class="card"><h2>스킬 · ${work.length}</h2>${work.sort((p, q) => (parseInt(p.order) || 99) - (parseInt(q.order) || 99)).map(card).join("")}</section>`;
   if (cmd.length) h += `<section class="card"><h2>팀 명령 · ${cmd.length}</h2><p class="small muted" style="margin-bottom:6px">팀장이 메인 대화에서 돌리는 묶음이에요.</p>${cmd.map(card).join("")}</section>`;
   return h + foot();
@@ -1117,8 +1123,8 @@ function renderTeam(id, sk){
 function logBox(b, w){
   const L = w.log || [];
   if (!L.length) return "";
-  return `<section class="card"><h2>팀이 이 편에서 한 일 · ${L.length}</h2>${L.map(e => `<div class="drow"><span class="t"><span data-ago="${esc(e.at)}">${esc(ago(e.at))}</span></span><div class="ct"><b>${esc(whoDid(b, e))} · ${esc(e.skill ? skName(e.skill) : e.title)}</b>${e.skill && e.title !== e.skill ? ` <span class="small muted">· ${esc(e.title.replace(e.skill, "").replace(/^\s*[(·]\s*|\)\s*$/g, ""))}</span>` : ""}
-    ${e.done ? `<p class="small">${esc(clip1(e.done, 160))}</p>` : ""}${e.result ? `<p class="small muted">→ ${esc(clip1(e.result.replace(/^작업\/[^/]+\//, ""), 120))}</p>` : ""}${e.left || e.blocked ? `<p class="small" style="color:var(--w-me)">남은 것: ${esc(clip1(e.left || e.blocked, 160))}</p>` : ""}</div></div>`).join("")}</section>`;
+  return `<section class="card"><h2>팀이 이 편에서 한 일 · ${L.length}</h2>${L.map(e => `<div class="drow"><span class="t"><span data-ago="${esc(e.at)}">${esc(ago(e.at))}</span></span><div class="ct"><b>${esc(whoDid(b, e))} · ${esc(e.skill ? skName(e.skill) : human(e.title.replace(new RegExp("^\\s*" + whoDid(b, e) + "\\s*·?\\s*"), "")))}</b>${e.skill && e.title !== e.skill ? ` <span class="small muted">· ${esc(human(e.title.replace(e.skill, "").replace(/^\s*[(·]\s*|\)\s*$/g, "")))}</span>` : ""}
+    ${e.done ? `<p class="small">${esc(clip1(human(e.done), 160))}</p>` : ""}${e.result ? `<p class="small muted">→ ${esc(clip1(human(e.result), 120))}</p>` : ""}${e.left || e.blocked ? `<p class="small" style="color:var(--w-me)">남은 것: ${esc(clip1(human(e.left || e.blocked), 160))}</p>` : ""}</div></div>`).join("")}</section>`;
 }
 
 /* ── 화면 고르기 — #now[/채널] · #b/<채널>(편 탭) · #team[/채널[/스킬]] · #more[/auto] · #w/<채널>/<편>[/관문] (옛 주소 #br · #chk · #auto 도 연다) ── */
