@@ -355,8 +355,8 @@ details.more > .prose { padding: 0 16px 16px; }
 /* ── 2026-12-05 UI·UX 설계 2차 ── */
 /* 머리말 한 줄 — 앱 이름 · 동기화 · 탭 · 맥 알약(떠 있던 것을 안으로). 컴퓨터 56px 안팎 */
 .wrap { padding-top: calc(12px + env(safe-area-inset-top, 0px)); gap: 20px; }
-.top { align-items: center; gap: 8px 16px; }
-.top .brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; flex: 1; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 16px; }   /* 폰에서 제목 칸이 줄어들던 것(오늘 250px) — 칸을 고정 */
+.top .brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
 .top h1 { font-size: 20px; }
 .top .sub { font-size: 12px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .top .sub #app-sub { display: none; }

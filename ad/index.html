@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c89ae3db88"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=c89ae3db88"></script>
+<script>window.BRAINY_VERSION = "880db4e491"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=880db4e491"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -575,8 +575,8 @@ details.more > .prose { padding: 0 16px 16px; }
 /* ── 2026-12-05 UI·UX 설계 2차 ── */
 /* 머리말 한 줄 — 앱 이름 · 동기화 · 탭 · 맥 알약(떠 있던 것을 안으로). 컴퓨터 56px 안팎 */
 .wrap { padding-top: calc(12px + env(safe-area-inset-top, 0px)); gap: 20px; }
-.top { align-items: center; gap: 8px 16px; }
-.top .brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; flex: 1; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 16px; }   /* 폰에서 제목 칸이 줄어들던 것(오늘 250px) — 칸을 고정 */
+.top .brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
 .top h1 { font-size: 20px; }
 .top .sub { font-size: 12px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .top .sub #app-sub { display: none; }
