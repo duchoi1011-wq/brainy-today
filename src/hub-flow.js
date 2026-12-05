@@ -31,13 +31,24 @@ function renderFlows(){
   if (!flows().length) h += `<section class="card"><p class="empty">흐름이 아직 없어요. 볼트 「전체 현황.json」의 workflows 에 순서를 적으면 여기에 떠요.</p></section>`;
   return h + foot();
 }
-/* 「지금」 탭의 흐름 요약 — 흐름마다 한 줄: 단계 점(종류 색 · 볼 것/막힘 테두리) */
+/* 「지금」 탭의 흐름 요약 — 흐름마다 한 줄: 단계 이름 칩 + 상태 글 (GitHub Actions 방식 · 색 점 줄을 바꿈, 2026-12-05 UI·UX 설계 1차 ②)
+   단계마다 「다 했나」는 아직 데이터에 없다 — 대시보드 상태(✓ 문제 없음 · ! 볼 것 · ⛔ 막힘)와 ✋ 내 차례 · ⏰ 예약 시각만 보인다. */
+function flowChip(st){
+  const n = node(st.ref), s = stepState(st);
+  const nal = n.kind === "app" && n.obj ? (n.obj.alerts || []).filter(x => x.lv !== "low").length : 0;
+  const mark = st.bad ? " ? 못 찾음" : s === "bad" ? " ⛔ 막힘" : s === "warn" ? ` ! 볼 것${nal ? " " + nal : ""}` : n.kind === "app" && n.state === "ok" ? " ✓" : "";
+  const label = (n.kind === "me" ? "✋ " : n.kind === "sched" ? "⏰ " : "") + st.t + (n.kind === "sched" && n.sub ? " · " + n.sub : "") + mark;
+  const cls = n.kind === "me" ? "me" : s || (n.kind === "app" && n.state === "ok" ? "ok" : "");
+  return `<span class="stc ${cls}">${esc(label)}</span>`;
+}
 function flowSummary(){
   if (!flows().length) return `<p class="empty">흐름이 아직 없어요.</p>`;
   return flows().map(w => {
-    const al = flowAlerts(w);
-    return `<button type="button" class="frow" data-flow="${esc(w.id)}"><b>${esc(w.name)}</b><span class="fdots" aria-hidden="true">${(w.steps || []).map(st => `<i class="${node(st.ref).kind} ${stepState(st)}"></i>`).join("")}</span>
-      <span class="small ${al.length ? "" : "muted"}" style="margin-left:auto;white-space:nowrap">${al.length ? `<span class="dot ${al.some(x => x.lv === "high") ? "bad" : "warn"}"></span> 볼 것 ${al.length}` : (w.steps || []).length + "단계"}</span></button>`;
+    const al = flowAlerts(w), hi = al.some(x => x.lv === "high"), steps = w.steps || [];
+    return `<button type="button" class="frow" data-flow="${esc(w.id)}" aria-label="${esc(w.name)} 흐름 ${steps.length}단계${al.length ? " · 볼 것 " + al.length : ""} — 흐름 탭에서 보기">
+      <span class="ftop"><span class="fname">${esc(w.name)}</span>${al.length ? `<span class="pill ${hi ? "bad" : "warn"}">${hi ? "⛔ 막힘" : "! 볼 것"} ${al.length}</span>` : `<span class="pill">${steps.length}단계</span>`}</span>
+      <span class="fsteps" aria-hidden="true">${steps.map(flowChip).join('<i class="ar">→</i>')}</span>
+      ${al.length ? `<span class="fwhy">${esc(al[0].app.name)} — ${esc(al[0].t)}${al.length > 1 ? ` 외 ${al.length - 1}` : ""}</span>` : ""}</button>`;
   }).join("");
 }
 /* 넓은 화면: 줄이 바뀌는 자리의 단계에는 화살표를 감춘다 — 다음 단계가 아래 줄로 내려가 가리킬 곳이 없음 (11-28 검증 낮음 5) */

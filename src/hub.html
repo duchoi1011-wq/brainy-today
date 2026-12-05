@@ -5,7 +5,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /*@include theme.css*/
-/* 틀은 광고 한눈에·강의 실습과 같다 — 고정 머리말(숫자 4개) · 카드 · 아래 탭 막대. 흐름·역할은 넓은 화면에서 넓게 쓴다(1080px).
+/* 틀은 광고 한눈에·강의 실습과 같다 — 고정 머리말(앱 이름 · 신선도 한 줄 · 맥 동기화 알약) · 카드 · 아래 탭 막대. 넓은 화면은 1080px — 「지금」은 본문 + 오른쪽 380 두 칸.
+   글 크기는 12 · 14 · 16 · 20 네 단계만 (개발팀 UI·UX 기준 §2 · 이 앱 UI·UX 설계 1차, 2026-12-05).
    상태 색 4개(문제 없음·볼 것·막힘·못 읽음)와 종류 색 5개(스킬·대시보드·에이전트·예약·나)는 모든 탭과 대화창 윗줄이 같이 쓴다 — 여기 한 곳에서만 정한다 */
 :root{
   --bg:#F2F2F5; --surface:#FFFFFF; --surface-2:#F5F5F8; --ink:#16171C; --muted:#5D6070; --line:#DADBE3;
@@ -30,37 +31,39 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 calc(84px + env(safe-area-inset-bottom, 0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
 html{overflow-y:scroll}
 .wrap{max-width:1080px;margin:0 auto}
-.narrow{max-width:640px;margin-inline:auto;width:100%}
-header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
-.brand small{font-size:12px;color:var(--muted)}
-.brand #sub{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand .out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
-.brand .links a,.brand .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;padding-inline:2px}
+header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:12px;border-bottom:1px solid var(--line)}
+/* 머리말 한 줄 — 앱 이름 · 신선도 · 맥 동기화 알약(공통 받침 #bsync 를 떠 있는 자리에서 이 줄로 옮김 · 광고 실습과 같이) */
+.brand{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:32px}
+h1{font-size:20px;line-height:1.25;font-weight:700;margin:0;letter-spacing:-.01em}
+.fresh{flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);line-height:1.4}
+.fresh i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--s-off)}
+.fresh.ok i{background:var(--s-ok)}
+.fresh.old{color:var(--s-bad);font-weight:600}.fresh.old i{background:var(--s-bad)}
+#bsync-slot{display:inline-flex;flex:none;margin-left:auto}
+#bsync-slot #bsync{position:static;max-width:200px}
+.out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.foot .links a,.foot .out{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px;color:inherit}
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
-h2{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+h2{font-size:14px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin:0 0 12px}
+h3{font-size:16px;line-height:1.3}
 p{margin:0}
 a{color:var(--accent)}
 .muted{color:var(--muted)}
-.small{font-size:13px}
+.small{font-size:12px}
 .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .empty{padding:22px 4px;text-align:center;color:var(--muted)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-/* 머리말 숫자 — 누르면 그 숫자가 나온 탭으로 */
-.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
-.sum button{all:unset;cursor:pointer;display:flex;flex-direction:column;padding:6px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--line);min-width:0}
-.sum button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.sum b{font-size:16px;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sum span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sum .bad b{color:var(--s-bad)}.sum .warn b{color:var(--s-warn)}
+/* 「지금」 — 폰 한 칸 · 컴퓨터 두 칸(본문: 볼 것 · 흐름 / 오른쪽 380: 다음 한 걸음 · 누구와 이야기) */
+.now{display:grid;gap:16px;min-width:0}
+.now .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:1000px){.now{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
 /* 상태 알약 · 줄 (왼쪽 색 띠) */
 .pill.ok{color:var(--s-ok);border-color:var(--s-ok)}.pill.warn{color:var(--s-warn);border-color:var(--s-warn)}.pill.bad{color:var(--s-bad);border-color:var(--s-bad)}.pill.off{border-style:dashed}
 .row{display:flex;gap:10px;align-items:flex-start;width:100%;padding:10px 10px 10px 12px;border-top:1px solid var(--line)}
@@ -69,39 +72,39 @@ a{color:var(--accent)}
 .row.ok::before{background:var(--s-ok)}.row.warn::before,.row.mid::before{background:var(--s-warn)}.row.bad::before,.row.high::before{background:var(--s-bad)}.row.low::before{background:var(--accent)}
 .row .ct{flex:1;min-width:0}
 .row .ct b{display:block;font-weight:600;line-height:1.45}
-.row .ct>span{display:block;font-size:13px;color:var(--muted)}
+.row .ct>span{display:block;font-size:14px;color:var(--muted)}
 .row .tags{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 /* 종류 표시 — 스킬 · 대시보드 · 에이전트 · 예약 · 나 (흐름·역할·앱이 같이 쓴다) */
 .kd{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;font-size:12px;font-weight:700;color:#fff;background:var(--k-me)}
 .kd.skill{background:var(--k-skill)}.kd.app{background:var(--k-app)}.kd.agent{background:var(--k-agent)}.kd.sched{background:var(--k-sched)}.kd.me{background:transparent;border:1.5px dashed var(--k-me);color:var(--k-me)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--s-off);flex:none}
 .dot.ok{background:var(--s-ok)}.dot.warn{background:var(--s-warn)}.dot.bad{background:var(--s-bad)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 /* 앱 카드 */
 .grid2{display:grid;gap:16px}
 @media (min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
 .app{display:flex;flex-direction:column;gap:6px}
 .app .top{display:flex;align-items:center;gap:10px}
-.app .ic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;font-size:19px}
+.app .ic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;font-size:20px}
 .app .nm{flex:1;min-width:0}
 .app .nm b{display:block;font-size:16px}
-.app .nm span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .nm span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app .line{font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
 .stat{background:var(--surface-2);border-radius:10px;padding:6px 10px;min-width:0}
-.stat .k{display:block;font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stat .v{display:block;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:15px;overflow-wrap:anywhere}
-.al{font-size:13.5px;display:flex;gap:6px;align-items:baseline}
+.stat .k{display:block;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v{display:block;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:16px;overflow-wrap:anywhere}
+.al{font-size:14px;display:flex;gap:6px;align-items:baseline}
 .al i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);transform:translateY(-1px)}
 .al.high i{background:var(--s-bad)}.al.mid i{background:var(--s-warn)}
 .links2{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
-.chipn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:3px 10px 3px 4px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:32px}
-.chipn .kd{width:20px;height:20px;font-size:11px}
+.chipn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:3px 10px 3px 4px;font-size:12px;font-weight:600;cursor:pointer;min-height:32px}
+.chipn .kd{width:20px;height:20px;font-size:12px}
 .part{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 4px 0}
 .part h2{margin:0;font-size:14px;color:var(--ink);letter-spacing:.02em}
 .part small{font-size:12px;color:var(--muted)}
-.foot{font-size:12.5px;color:var(--muted);text-align:center;padding:0 8px}
+.foot{font-size:12px;color:var(--muted);text-align:center;padding:0 8px}
 /* 흐름 — 폰: 세로 줄(번호·선) · 넓은 화면: 가로로 이어지는 상자와 화살표 */
 .flow{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:0;counter-reset:st}
 .flow li{position:relative;display:flex;gap:10px;align-items:center;padding:6px 0 6px 0}
@@ -125,20 +128,28 @@ a{color:var(--accent)}
   .flow li.eol::after,.flow li.eol::before{display:none}   /* 줄 끝 화살표는 감춘다 (drawFlowEnds) */
 }
 .fhead{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;flex-wrap:wrap}
-.fhead h3{margin:0;font-size:17px}
-.fhead p{font-size:13.5px;color:var(--muted)}
-.fdots{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
-.fdots i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--line)}
-.fdots i.skill{background:var(--k-skill)}.fdots i.app{background:var(--k-app)}.fdots i.agent{background:var(--k-agent)}.fdots i.sched{background:var(--k-sched)}.fdots i.me{background:transparent;border:1.5px dashed var(--k-me)}
-.fdots i.warn{outline:2px solid var(--s-warn);outline-offset:1px}.fdots i.bad{outline:2px solid var(--s-bad);outline-offset:1px}
-button.frow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;width:100%;padding:10px 4px;border-top:1px solid var(--line)}
+.fhead h3{margin:0;font-size:16px}
+.fhead p{font-size:14px;color:var(--muted)}
+/* 「지금」 흐름 한 줄 — 단계 이름 칩 + 상태 글 (GitHub Actions 방식 · 색 점 줄을 바꿈, 2026-12-05 UI·UX 설계 1차) */
+button.frow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;width:100%;padding:12px 4px;border-top:1px solid var(--line)}
 button.frow:first-child{border-top:0}
+button.frow:hover .fname{color:var(--accent)}
 button.frow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
-button.frow b{flex:none;width:96px;font-size:14px}
+.ftop{display:flex;align-items:center;gap:8px}
+.fname{font-size:16px;font-weight:600;line-height:1.4}
+.ftop .pill{margin-left:auto}
+.fsteps{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.fsteps .ar{font-style:normal;font-size:12px;color:var(--s-off)}
+.stc{font-size:12px;line-height:1.5;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.stc.me{background:transparent;border-style:dashed;color:var(--ink)}
+.stc.ok{color:var(--s-ok)}
+.stc.warn{color:var(--s-warn);border-color:var(--s-warn);background:transparent;font-weight:600}
+.stc.bad{color:var(--s-bad);border-color:var(--s-bad);background:transparent;font-weight:600}
+.fwhy{font-size:12px;color:var(--muted)}
 /* 역할 — 흐름별 스킬 한 줄: 「언제 → 하는 일 → 결과」, 누르면 그 자리에서 펼침 (2026-12-04 선 지도를 바꿈) */
 .how{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
-.how .or{font-size:12.5px;color:var(--muted)}
-.ch{display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:2px 8px;font-size:12.5px;font-weight:600;line-height:1.5;background:var(--surface-2);border:1px solid var(--line);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.how .or{font-size:12px;color:var(--muted)}
+.ch{display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:600;line-height:1.5;background:var(--surface-2);border:1px solid var(--line);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch.sched{color:var(--k-sched);border-color:color-mix(in srgb,var(--k-sched) 45%,transparent)}
 .ch.skill{color:var(--k-skill);border-color:color-mix(in srgb,var(--k-skill) 45%,transparent)}
 .ch.app{color:var(--k-app);border-color:color-mix(in srgb,var(--k-app) 45%,transparent)}
@@ -154,17 +165,17 @@ button.frow b{flex:none;width:96px;font-size:14px}
 .skh{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:flex-start;gap:10px;width:100%;min-height:40px}
 .skh:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 .skh .tx{flex:1;min-width:0;line-height:1.4}
-.skh .tx b{display:flex;align-items:center;gap:6px;font-size:15px}
-.skh .tx>span{display:block;font-size:13.5px;color:var(--ink);margin-top:1px}
+.skh .tx b{display:flex;align-items:center;gap:6px;font-size:16px}
+.skh .tx>span{display:block;font-size:14px;color:var(--ink);margin-top:1px}
 .skh .tg{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;border:1px solid var(--line);color:var(--muted);font-weight:700}
-.chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0 0 32px;font-size:12.5px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:6px 0 0 32px;font-size:12px}
 .more{margin:10px 0 0 32px;display:flex;flex-direction:column;gap:6px}
-.kv{display:grid;grid-template-columns:92px 1fr;gap:8px;font-size:13.5px}
-.kv>span{color:var(--muted);font-size:12.5px;font-weight:600;padding-top:2px}
+.kv{display:grid;grid-template-columns:92px 1fr;gap:8px;font-size:14px}
+.kv>span{color:var(--muted);font-size:12px;font-weight:600;padding-top:2px}
 .kv p{margin:0;min-width:0}
-.kv code{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.kv code{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .seq{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
-.seq .here{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
+.seq .here{font-size:14px;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
 .seq em{font-style:normal;color:var(--muted);font-size:12px}
 .chipn[disabled]{cursor:default;opacity:.8}
 .lnk{all:unset;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
@@ -173,30 +184,28 @@ button.frow b{flex:none;width:96px;font-size:14px}
 @media (max-width:480px){.chain,.more{margin-left:0}.kv{grid-template-columns:1fr;gap:0}.skh .tg{margin-right:40px}}   /* 오른쪽에 떠 있는 Brainy 단추에 「+」가 가리지 않게 */
 /* 대화창 윗줄 (brainy-chat.js 의 HOOK.bar 자리) — 받는 사람 · 엔진 */
 #bc .bc-xbar{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface);min-width:0}
-.hb-l{font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.hb-l{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
 .hb-who{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.hb-who::-webkit-scrollbar{display:none}
-.hb-who button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;min-height:36px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.hb-who button{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;min-height:36px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
 .hb-who button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .hb-eng{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .hb-eng button{min-height:44px;padding:3px 2px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer;display:grid;place-content:center;text-align:center;line-height:1.2}
-.hb-eng button b{font-size:13.5px}.hb-eng button small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hb-eng button b{font-size:14px}.hb-eng button small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .hb-eng button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.hb-eng button[aria-pressed=true] small{color:inherit;opacity:.85}
 #bc.bc-has-m{grid-template-rows:auto auto 1fr auto auto}
 button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
-#tabbar a{flex:0 1 140px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px;min-height:44px;position:relative}
-#tabbar a span{font-size:18px;line-height:1.1}
+#tabbar a{flex:0 1 140px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;min-height:44px;position:relative}
+#tabbar a span{font-size:20px;line-height:1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
-#tabbar a em{position:absolute;top:2px;right:calc(50% - 26px);font-style:normal;background:var(--s-bad);color:#fff;font-family:var(--f-mono);font-size:10px;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;padding:0 4px}
+#tabbar a em{position:absolute;top:2px;right:calc(50% - 26px);font-style:normal;background:var(--s-bad);color:#fff;font-family:var(--f-mono);font-size:12px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
-@media (max-width:480px){.brand #sub{display:none}}
-@media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:14px}.card{padding:16px}}
+@media (max-width:420px){.card{padding:16px}#bsync-slot #bsync{max-width:132px}}
 </style>
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1>전체 현황</h1><small id="sub">내가 쓰는 비즈니스·학습 앱 · 스킬 · 에이전트가 어떻게 이어져 도는지</small><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
-    <div class="sum" id="sum"></div>
+    <div class="brand"><h1>전체 현황</h1><span class="fresh" id="fresh" role="status"><i aria-hidden="true"></i><span>현황 불러오는 중</span></span><span id="bsync-slot"></span></div>
   </header>
   <main id="view"></main>
 </div>
@@ -293,25 +302,30 @@ function talk(text, who){
   c.fill(text || "");
 }
 
-/* ── 머리말 숫자 ── */
+/* ── 머리말 — 숫자 줄 대신 신선도 한 줄 (UI·UX 기준 §2 머리말 · 앱 기본값 §3 현황 앱, 2026-12-05) ──
+   「현황 n분 전」 = 맥 동기화(hub_app.py)가 hub.data/main 을 마지막으로 올린 시각(updatedAt). 맥은 5분마다 보고 바뀐 게 있을 때만 올린다 —
+   그래서 빨간 줄 기준은 두 바퀴를 놓친 12분. 2차에서 10초 동기화가 되면 3분으로 줄인다(설계 §6). 맥이 살아 있는지는 옆 알약 「↻ 동기화 시:분」. */
+const STALE_MIN = 12;
+function renderFresh(){
+  const el = document.getElementById("fresh"); if (!el) return;
+  const at = D && D.updatedAt ? new Date(D.updatedAt) : null, ok = at && !isNaN(at);
+  const min = ok ? (Date.now() - at) / 60000 : 0, old = ok && min > STALE_MIN;
+  el.className = "fresh " + (!ok ? "" : old ? "old" : "ok");
+  el.lastElementChild.textContent = !D ? (loaded ? "현황이 아직 없어요" : "현황 불러오는 중")
+    : !ok ? "현황 시각을 못 읽었어요" : old ? `현황 ${ago(D.updatedAt)} — 맥 동기화가 늦어요` : `현황 ${ago(D.updatedAt)} 모음 · 5분마다`;
+}
 function renderHead(){
-  const sum = document.getElementById("sum");
-  if (!D) { sum.innerHTML = ""; return; }
-  const al = allAlerts(), bad = al.filter(x => x.lv === "high").length, mid = al.filter(x => x.lv === "mid").length;
-  sum.innerHTML = [
-    [bad ? "bad" : "", "now", bad, "막힘"],
-    [mid ? "warn" : "", "now", mid, "볼 것"],
-    ["", "flow", flows().length, "흐름"],
-    ["", "map", `${skills().length}·${apps().length}·${agents().length}`, "스킬·앱·팀"]
-  ].map(([k, v, val, label]) => `<button type="button" class="${k}" data-go="${v}" aria-label="${label} ${val}"><b>${val}</b><span>${label}</span></button>`).join("");
+  renderFresh();
+  const bad = D ? allAlerts().filter(x => x.lv === "high").length : 0;
   document.querySelector('#tabbar a[data-v="now"]').innerHTML = `<span aria-hidden="true">▶</span>지금${bad ? `<em aria-label="막힌 것 ${bad}개">${bad}</em>` : ""}`;
 }
 
 /* ── 지금 — 모든 앱에서 볼 것만, 급한 순 + 흐름 요약 + 누구와 이야기 ── */
-const openBtn = a => a.url ? `<a class="btn" href="${esc(a.url)}">열기 →</a>` : "";
+const openBtn = (a, cls = "") => a.url ? `<a class="btn ${cls}" href="${esc(a.url)}">${cls ? esc(a.name) + " " : ""}열기 →</a>` : "";
+/* 할 일 한 줄 — 주 단추는 그 앱 열기, 묻기는 둘째 (UI·UX 기준 §3 「할 일 한 줄」 · 설계 1차 ①) */
 function alertRow(x){
   return `<div class="row ${x.lv}"><div class="ct"><b>${esc(x.t)}</b><span>${esc(x.app.icon || "")} ${esc(x.app.name)}</span>
-    <div class="btns">${x.ask ? askBtn(x.ask, "✦ Brainy에게", x.lv === "high" ? "primary" : "") : ""}${openBtn(x.app)}</div></div>
+    <div class="btns">${openBtn(x.app, "primary")}${x.ask ? askBtn(x.ask, "✦ Brainy에게", x.app.url ? "" : "primary") : ""}</div></div>
     <div class="tags"><span class="pill ${x.lv === "high" ? "bad" : x.lv === "mid" ? "warn" : ""}">${LV[x.lv]}</span></div></div>`;
 }
 function agentRow(a){
@@ -324,11 +338,11 @@ function agentRow(a){
 }
 function renderNow(){
   const al = allAlerts(), hi = al.filter(x => x.lv !== "low"), lo = al.filter(x => x.lv === "low");
-  let h = `<section class="card"><h2>지금 볼 것 · ${hi.length}</h2>${hi.length ? hi.map(alertRow).join("") : `<p class="empty">막히거나 볼 것이 없어요. 앱마다 숫자가 기준을 넘으면 여기에 떠요.</p>`}</section>`;
-  h += `<section class="card"><h2>흐름 한눈에 · ${flows().length}</h2>${flowSummary()}</section>`;
-  if (lo.length) h += `<section class="card"><h2>다음 한 걸음 · ${lo.length}</h2>${lo.map(alertRow).join("")}</section>`;
-  h += `<section class="card"><h2>누구와 이야기할까요</h2>${agents().map(agentRow).join("")}</section>`;
-  return `<div class="narrow" style="display:flex;flex-direction:column;gap:16px">${h}${foot()}</div>`;
+  const left = `<section class="card"><h2>지금 볼 것 · ${hi.length}</h2>${hi.length ? hi.map(alertRow).join("") : `<p class="empty">막히거나 볼 것이 없어요. 앱마다 숫자가 기준을 넘으면 여기에 떠요.</p>`}</section>`
+    + `<section class="card"><h2>흐름 한눈에 · ${flows().length}</h2>${flowSummary()}</section>`;
+  const right = (lo.length ? `<section class="card"><h2>다음 한 걸음 · ${lo.length}</h2>${lo.map(alertRow).join("")}</section>` : "")
+    + `<section class="card"><h2>누구와 이야기할까요</h2>${agents().map(agentRow).join("")}</section>`;
+  return `<div class="now"><div class="col">${left}</div><div class="col">${right}</div></div>${foot()}`;
 }
 
 /* ── 앱 — 비즈니스·학습 묶음, 카드마다 이어진 스킬·흐름 ── */
@@ -359,7 +373,8 @@ function renderApps(){
 /*@include hub-flow.js*/
 /*@include hub-map.js*/
 
-const foot = () => `<p class="foot">현황 ${D && D.updatedAt ? esc(ago(D.updatedAt)) : "—"} · 맥 동기화가 5분마다 앱 숫자와 스킬 연결을 모아요<br>이 앱은 아무것도 바꾸지 않아요 — 일은 대화창에서 맡기고, 맥에서 본계정으로 돌아요.</p>`;
+const footLinks = `<span class="links"><a href="../home/">Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></span>`;
+const foot = () => `<p class="foot">맥 동기화가 5분마다 앱 숫자와 스킬 연결을 모아요<br>이 앱은 아무것도 바꾸지 않아요 — 일은 대화창에서 맡기고, 맥에서 본계정으로 돌아요.<br>${footLinks}</p>`;
 
 /* ── 화면 고르기 — #now · #flow · #map · #apps (역할은 #map/<이름표> 로 그 줄을 펼쳐 연다) ── */
 const view = () => { const v = (location.hash || "#now").slice(1).split("/")[0]; return ["now", "flow", "map", "apps"].includes(v) ? v : "now"; };
@@ -370,7 +385,7 @@ function render(){
   document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
   renderHead();
   const main = document.getElementById("view");
-  if (!D) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "현황이 아직 없어요.<br>맥의 동기화가 앱들의 숫자를 모아 올리면 여기에 보여요." : "현황을 불러오는 중이에요…"}</p></section>`; return; }
+  if (!D) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "현황이 아직 없어요.<br>맥의 동기화가 앱들의 숫자를 모아 올리면 여기에 보여요." : "현황을 불러오는 중이에요…"}</p></section><p class="foot">${footLinks}</p>`; return; }
   main.innerHTML = v === "apps" ? renderApps() : v === "flow" ? renderFlows() : v === "map" ? renderMap() : renderNow();
   if (v === "map") focusMap();
   if (v === "flow") drawFlowEnds();
@@ -379,7 +394,7 @@ function render(){
 function openNode(key, jump = true){ S.jump = jump; location.hash = "map/" + encodeURIComponent(key); }   // jump: 다른 탭·칩에서 오면 그 줄로 스크롤
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-go],[data-ask],[data-who],[data-hb-who],[data-hb-eng],[data-node],[data-flow]");
+  const t = e.target.closest("[data-ask],[data-who],[data-hb-who],[data-hb-eng],[data-node],[data-flow]");
   if (!t) return;
   const d = t.dataset;
   if (d.ask !== undefined) { const s = ASKS[+d.ask]; if (s) talk(s, "brainy"); return; }   // 「✦ Brainy에게」는 이름대로 Brainy에게 (골라 둔 팀으로 새지 않게)
@@ -387,12 +402,17 @@ document.addEventListener("click", e => {
   if (d.hbWho) return setWho(d.hbWho);
   if (d.hbEng) return setEng(d.hbEng);
   if (d.node !== undefined) { if (view() === "map" && S.sel === d.node) { location.hash = "map"; return; } return openNode(d.node, !(view() === "map" && t.classList.contains("skh"))); }   // 펼친 줄을 다시 누르면 접힌다 · 제자리 줄은 스크롤하지 않음
-  if (d.flow) { location.hash = "flow"; setTimeout(() => { const el = document.getElementById("fl-" + d.flow); if (el) el.scrollIntoView({ block: "start" }); }, 0); return; }
-  if (d.go) { if (view() === d.go) window.scrollTo(0, 0); else location.hash = d.go; }
+  if (d.flow) { location.hash = "flow"; setTimeout(() => { const el = document.getElementById("fl-" + d.flow); if (el) el.scrollIntoView({ block: "start" }); }, 0); }
 });
 let lastView = view();
 window.addEventListener("hashchange", () => { const v = view(); if (v !== lastView) window.scrollTo(0, 0); lastView = v; render(); });   // 역할 탭 안에서 펼치고 접을 땐 자리 그대로
 window.addEventListener("resize", () => { if (view() === "flow") drawFlowEnds(); });
+setInterval(renderFresh, 30000);   // 「n분 전」이 데이터가 안 와도 늘어나게
+/* 맥 동기화 알약(공통 받침 #bsync)을 떠 있는 자리 대신 머리말 줄로 — 떠 있는 것은 ✦ Brainy 하나 (UI·UX 기준 §3 떠 있는 단추 · 광고 실습과 같이) */
+(function () {
+  const put = () => { const b = document.getElementById("bsync"), s = document.getElementById("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); };
+  put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
+})();
 
 /* 다른 부분(Brainy 연결 hub-brainy.js)이 쓰는 창구 */
 window.HUB_APP = { data: () => D, view, apps, agents, engines, skills, flows, scheds, allAlerts, node, near, edges, selected: () => S.sel, who: () => agentOf(S.who), engine: () => engineOf(S.eng), setWho, setEng, openNode };
