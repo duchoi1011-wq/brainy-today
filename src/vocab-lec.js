@@ -6,11 +6,28 @@
 let LEC = lsGet("vo.lec", { courses: [] });
 let LM = lsGet("vo.lecm", {});
 LM.ok = LM.ok || {}; LM.fav = LM.fav || {}; LM.pk = LM.pk || {};
+/* 받은 것 — 광고 실습·강의 실습 교과서의 「🧠 체화 단어장에 넣기」(to-vocab.js)가 vo.in/<id> 에 둔 카드 (2026-12-05).
+   맥이 볼트 「강의 용어.json」에 옮겨 status 「넣음」이 되기 전까지 여기서 「📥 <앱·강의>」 과정으로 바로 보인다. */
+let LIN = lsGet("vo.inl", {});
+let _inSrc = null, _inOut = [];
+function inCourses(){
+  if (_inSrc === LIN) return _inOut;
+  const by = {};
+  Object.entries(LIN).filter(([, d]) => d && d.status !== "넣음" && (d.items || []).length).sort((a, b) => String(a[1].at).localeCompare(String(b[1].at))).forEach(([id, d]) => {
+    const cid = "in-" + d.from + "-" + d.cid;
+    const c = by[cid] = by[cid] || { id: cid, name: d.cname || "받은 카드", tag: "📥", inbox: true, chapters: [] };
+    c.chapters.push({ id: id, title: d.chtitle || "받은 카드", part: "📥 " + (d.from === "ad" ? "광고 실습" : "강의 실습") + " 교과서에서", inId: id,
+      terms: d.items.map(x => ({ t: x.t, d: x.d, k: x.k, f: d.f || "" })) });
+  });
+  _inSrc = LIN; _inOut = Object.values(by); return _inOut;
+}
+const lecCourses = () => inCourses().concat(LEC.courses || []);
 let lecFilt = "all", LSTUDY = null, LDET = null;   // LSTUDY: 바로 익히기 {list,i,flip,again,ok,title} · LDET: 맥락 보는 용어
 function lmSave(){ lsPut("vo.lecm", LM); if (db) db.doc("vo.marks/lec").set({ ...LM, updatedAt: nowIso() }).catch(() => {}); }
 const lecKey = t => "t|" + String(t.t).toLowerCase().replace(/\s+/g, "");
-const lecList = () => (LEC.courses || []).filter(c => c.chapters.some(ch => (ch.terms || []).length));
-const lecCur = () => { const L = lecList(); return L.find(c => c.id === LM.cur) || L[0] || null; };
+const lecList = () => lecCourses().filter(c => c.chapters.some(ch => (ch.terms || []).length));
+let LEC_GO = "";   // 교과서 「단어장에서 익히기 →」로 왔을 때 열 과정 (?c=) — 과정을 직접 고르면 지운다
+const lecCur = () => { const L = lecList(); return L.find(c => c.id === LEC_GO) || L.find(c => c.id === LM.cur) || L[0] || null; };
 const lecChs = c => c.chapters.filter(ch => (ch.terms || []).length);
 const lecKeep = t => lecFilt === "all" || (lecFilt === "todo" ? !LM.ok[lecKey(t)] : lecFilt === "ok" ? !!LM.ok[lecKey(t)] : !!LM.fav[lecKey(t)]);
 const FIELDS = [["영상 편집", ["편집·구성", "촬영", "오디오", "색", "자막", "모션"]],
@@ -18,11 +35,11 @@ const FIELDS = [["영상 편집", ["편집·구성", "촬영", "오디오", "색
 const CAT2F = { "AI 편집 자동화": "AI·Claude 활용" };
 
 // 모든 용어 (강의 + 용어 사전) — 같은 용어는 한 번, 강의에서 처음 나온 곳을 출처로
-let _allLec = null, _allAll = null, _all = [], _byKey = {};
+let _allLec = null, _allAll = null, _allIn = null, _all = [], _byKey = {};
 function allTerms(){
-  if (_allLec === LEC && _allAll === ALL) return _all;   // 데이터가 새로 오면(새 객체) 다시 만든다
+  if (_allLec === LEC && _allAll === ALL && _allIn === LIN) return _all;   // 데이터가 새로 오면(새 객체) 다시 만든다
   const out = [], by = {}, refd = new Set();
-  (LEC.courses || []).forEach(c => c.chapters.forEach(ch => (ch.terms || []).forEach(t => {
+  lecCourses().forEach(c => c.chapters.forEach(ch => (ch.terms || []).forEach(t => {
     const k = lecKey(t); if (by[k]) return;
     const o = { ...t, src: `${c.tag ? c.tag + " · " : ""}${ch.title}`, cid: c.id, chid: ch.id };
     by[k] = o; out.push(o); if (t.ref) refd.add(t.ref);
@@ -31,14 +48,14 @@ function allTerms(){
     const o = { t: x.term, d: String(x.def || "").replace(/`/g, ""), ref: x.id, f: CAT2F[x.cat] || x.cat, src: "용어 사전 · " + x.cat };
     const k = lecKey(o); if (by[k]) return; by[k] = o; out.push(o);
   });
-  _allLec = LEC; _allAll = ALL; _all = out; _byKey = by; return out;
+  _allLec = LEC; _allAll = ALL; _allIn = LIN; _all = out; _byKey = by; return out;
 }
 const termOf = k => (allTerms(), _byKey[k]);
 const fieldOf = t => t.f || (t.ref && BYID[t.ref] ? (CAT2F[BYID[t.ref].cat] || BYID[t.ref].cat) : "");
 
 function lecRow(t){
   const k = lecKey(t), ok = !!LM.ok[k], fv = !!LM.fav[k], c = lecCtxOf(t);
-  return `<div class="lt${ok ? " ok" : ""}"><button class="lt-m" data-lterm="${esc(k)}"><span class="lt-h"><b>${esc(t.t)}</b>${t.en ? `<small>${esc(t.en)}</small>` : ""}${t.ref && BYID[t.ref] ? " " + pill(lv(t.ref)) : ""}</span>
+  return `<div class="lt${ok ? " ok" : ""}"><button class="lt-m" data-lterm="${esc(k)}"><span class="lt-h">${t.k && t.k !== "용어" ? `<span class="pill">${esc(t.k)}</span> ` : ""}<b>${esc(t.t)}</b>${t.en ? `<small>${esc(t.en)}</small>` : ""}${t.ref && BYID[t.ref] ? " " + pill(lv(t.ref)) : ""}</span>
     <span class="lt-d">${esc(t.d)}</span>${t.ex ? `<span class="lt-ex">${esc(t.ex)}</span>` : ""}<span class="lt-go">${c ? "맥락 보기 →" : "눌러서 맥락 만들기 →"}</span></button>
     <div class="lt-mk"><button class="mk ok" data-lok="${esc(k)}" aria-pressed="${ok}" title="외웠어" aria-label="${esc(t.t)} 외웠어">✓</button><button class="mk fav" data-lfav="${esc(k)}" aria-pressed="${fv}" title="즐겨찾기" aria-label="${esc(t.t)} 즐겨찾기">★</button></div></div>`;
 }
@@ -68,7 +85,7 @@ function renderLec(){
   h += filtChips(base);
   if (sel) {
     const i = chs.indexOf(sel), rows = sel.terms.filter(lecKeep);
-    h += `<section class="card lc-card"><div class="meta"><span class="tc">${esc(sel.part || "")}</span>${studyBtn(sel.terms, sel.title)}</div><h3>${esc(sel.title)}</h3>
+    h += `<section class="card lc-card"><div class="meta"><span class="tc">${esc(sel.part || "")}</span>${studyBtn(sel.terms, sel.title)}</div><h3>${esc(sel.title)}</h3>${inRm(sel)}
       ${rows.length ? rows.map(lecRow).join("") : `<p class="empty">여기엔 없어요.</p>`}</section>
       <div class="lc-nav">${i > 0 ? `<button class="btn ghost" data-lpick="${esc(chs[i - 1].id)}">◀ 이전 강의</button>` : "<span></span>"}
       ${i < chs.length - 1 ? `<button class="btn ghost" data-lpick="${esc(chs[i + 1].id)}">다음 강의 ▶</button>` : "<span></span>"}</div>`;
@@ -79,9 +96,16 @@ function renderLec(){
   chs.forEach(ch => {
     const rows = ch.terms.filter(lecKeep); if (!rows.length) return;
     if (ch.part !== part) { part = ch.part; h += `<p class="lc-part">${esc(part || "")}</p>`; }
-    h += `<section class="card lc-card"><button class="lc-h" data-lpick="${esc(ch.id)}"><h3>${esc(ch.title)}</h3><span class="muted">${rows.length} →</span></button>${rows.map(lecRow).join("")}</section>`;
+    h += `<section class="card lc-card"><button class="lc-h" data-lpick="${esc(ch.id)}"><h3>${esc(ch.title)}</h3><span class="muted">${rows.length} →</span></button>${rows.map(lecRow).join("")}${inRm(ch)}</section>`;
   });
   return h;
+}
+
+/* 받은 장 — 어디서 왔는지 한 줄 + 빼기 (보낸 앱에서 다시 넣을 수 있다) */
+function inRm(ch){
+  if (!ch.inId) return "";
+  return `<p class="small muted lc-in">교과서에서 「🧠 체화 단어장에 넣기」로 들어온 카드예요. 교과서가 바뀌면 그 앱에서 다시 넣으면 바뀌어요.
+    <button class="btn ghost" data-linrm="${esc(ch.inId)}" style="padding:4px 10px;min-height:32px">이 장 빼기</button></p>`;
 }
 
 /* ── 분야 탭 ── */
@@ -113,10 +137,10 @@ function renderStudy(){
     <div class="btns"><button class="btn" data-lstudyend="1">목록으로</button><button class="btn primary" data-lstudyagain="1">한 번 더</button></div></section>`;
   let h = `<div class="meta" style="margin:4px 2px 8px"><span class="tc">${esc(s.title)} · ${s.i + 1}/${s.list.length}</span><button class="btn ghost" data-lstudyend="1" style="padding:6px 12px">그만</button></div>
     <div class="lc-bar"><i style="width:${Math.round(s.i / s.list.length * 100)}%"></i></div>`;
-  h += `<section class="card stack lc-flash" data-lflip="1"><span class="tc">${esc(t.src || "")}</span><h3 style="font-size:26px;margin:6px 0">${esc(t.t)}</h3>${t.en ? `<p class="muted">${esc(t.en)}</p>` : ""}`;
-  if (!s.flip) return h + `<p class="muted small">뜻을 떠올린 뒤 눌러서 뒤집어요.</p></section>`;
+  h += `<section class="card stack lc-flash" data-lflip="1"><span class="tc">${esc(t.src || "")}</span><h3 style="font-size:${String(t.t).length > 24 ? 19 : 26}px;margin:6px 0;line-height:1.4">${esc(t.t)}</h3>${t.en ? `<p class="muted">${esc(t.en)}</p>` : ""}`;
+  if (!s.flip) return h + `<p class="muted small">${t.k === "문제" ? "답을 떠올린 뒤" : t.k === "문장" ? "끝까지 말해 본 뒤" : "뜻을 떠올린 뒤"} 눌러서 뒤집어요.</p></section>`;
   const c = lecCtxOf(t);
-  h += `<div class="scene"><span class="lbl">뜻</span>${esc(t.d)}</div>${t.ex ? `<p class="small">${esc(t.ex)}</p>` : ""}
+  h += `<div class="scene"><span class="lbl">${t.k === "문제" ? "답" : t.k === "문장" ? "전체" : "뜻"}</span>${esc(t.d)}</div>${t.ex ? `<p class="small">${esc(t.ex)}</p>` : ""}
     ${c && c.easy ? `<p class="small muted"><b>쉽게 말하면</b> · ${esc(c.easy)}</p>` : ""}
     <button class="btn ghost" data-lterm="${esc(lecKey(t))}" style="align-self:flex-start;padding:6px 12px">맥락 자세히 →</button></section>
     <div class="btns lc-gr"><button class="btn" data-lgrade="again">다시 볼래</button><button class="btn primary" data-lgrade="ok">알았어 ✓</button></div>`;
@@ -184,9 +208,12 @@ function lecCurList(){
 }
 document.addEventListener("change", e => { if (e.target && e.target.dataset && e.target.dataset.lsel) lecPick(e.target.value); });
 document.addEventListener("click", e => {
+  const rm = e.target.closest("[data-linrm]");
+  if (rm) { const id = rm.dataset.linrm; if (!confirm("이 장의 받은 카드를 단어장에서 뺄까요? (✓·★ 표시는 남아요)")) return;
+    const n = { ...LIN }; delete n[id]; LIN = n; lsPut("vo.inl", LIN); if (db) db.doc("vo.in/" + id).delete().catch(() => {}); const c = lecCur(); if (c && LM.pk[c.id] === id) delete LM.pk[c.id]; render(); return; }
   const b = e.target.closest("[data-lcourse],[data-lok],[data-lfav],[data-lpick],[data-lfilt],[data-lfield],[data-lterm],[data-lback],[data-lregen],[data-lstudy],[data-lstudyend],[data-lstudyagain],[data-lgrade],[data-lflip]"); if (!b) return;
   const d = b.dataset;
-  if (d.lcourse) { LM.cur = d.lcourse; lmSave(); render(); return; }
+  if (d.lcourse) { LEC_GO = ""; LM.cur = d.lcourse; lmSave(); render(); return; }
   if (d.lfield) { LM.field = d.lfield; lmSave(); render(); return; }
   if (d.lfilt) { lecFilt = d.lfilt; render(); return; }
   if (d.lpick !== undefined) { lecPick(d.lpick); return; }

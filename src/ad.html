@@ -416,6 +416,7 @@ details.more > .prose { padding: 0 16px 16px; }
 /*@include common.js*/
 /*@include work-media.js*/
 /*@include work-talk.js*/
+/*@include to-vocab.js*/
 /* 광고 실습 — 볼트 3_Action 태스크와 같이 움직이는 광고 학습·집행판 (2026-11-24 동욱 「볼트의 액션과 연동되서 움직이도록」).
    읽는 것: ad.data/main = {plan, tasks} — 맥 동기화(볼트 .claude/scripts/ad_app.py)가 올린다.
      plan  = 볼트 4_Outputs/광고 실습 앱/광고 실습 계획.json (원칙·전략판·주차·용어·숫자 칸). 내용은 거기만 고친다.
@@ -557,6 +558,7 @@ details.more > .prose { padding: 0 16px 16px; }
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 위 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
+    h += TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: t.id, chtitle: t.id + " " + name(t), unit: "과", what: "외울 것·확인 문제", f: "콘텐츠·마케팅", memo: b.memo || [], quiz: b.quiz || [] });   // 🧠 체화 단어장에 넣기 (to-vocab.js)
     if (b.more) h += '<details class="panel more"><summary>더보기 — 교과서 본문 (왜 하나 · 개념 풀이 · 따라 하기 · 자주 하는 실수)</summary>' + mdBlock(b.more) + "</details>";
     if ((b.quiz || []).length) h += '<section class="panel quiz"><h3 class="qh">확인 문제 — 눌러서 답 보기</h3>' +
       b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") +
@@ -572,7 +574,8 @@ details.more > .prose { padding: 0 16px 16px; }
       '<div class="memo-all">' + (withMemo.length ? withMemo.map(function (t) {
         return '<div class="panel"><a href="#book/' + esc(t.id) + '">' + esc(t.id) + " " + esc(name(t)) + "</a><ul>" + t.book.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></div>";
       }).join("") : '<p class="panel empty">아직 「외울 것」이 적힌 과가 없어요.</p>') + "</div>" +
-      ((PLAN.glossary || []).length ? '<section class="panel box2"><h3>용어</h3><div class="glossary flat">' + PLAN.glossary.map(function (g) { return "<div><b>" + esc(g.term) + '</b><span class="muted">' + esc(g.desc) + "</span></div>"; }).join("") + "</div></section>" : "");
+      ((PLAN.glossary || []).length ? '<section class="panel box2"><h3>용어</h3><div class="glossary flat">' + PLAN.glossary.map(function (g) { return "<div><b>" + esc(g.term) + '</b><span class="muted">' + esc(g.desc) + "</span></div>"; }).join("") + "</div>" +
+        TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: "glossary", chtitle: "용어 풀이", unit: "모음", what: "용어", f: "콘텐츠·마케팅", terms: PLAN.glossary.map(function (g) { return { t: g.term, d: g.desc }; }) }) + "</section>" : "");
   }
   function runBtn(t) { return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
   var askId = "";   // ▶ Brainy 진행으로 부탁한 과 — 교과서 밖에서도 ctx() 가 그 과 내용을 보낸다
@@ -940,6 +943,7 @@ details.more > .prose { padding: 0 16px 16px; }
     window.claude.use("db").then(function (db) {
       if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
       DB = db;
+      TV.connect(db);   // 체화 단어장으로 보낸 것(vo.in) — 단추가 「✓ 있어요」로
       WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});   // 같이 하기 칸 — 대화 저장(ad.talk) · 맥으로 보내기
       db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adProg(); adPeeks(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {

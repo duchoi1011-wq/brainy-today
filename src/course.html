@@ -238,6 +238,7 @@ main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실�
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
 /*@include work-talk.js*/
+/*@include to-vocab.js*/
 </script>
 <script>
 /* 강의 실습 — 볼트의 강의 지도·학습 노트·지금 태스크를 보며 Brainy와 한 칸씩 실습한다.
@@ -401,6 +402,7 @@ async function init(){
   if (!cl || !cl.use) { loaded = true; render(); return; }
   db = await cl.use("db").catch(() => null);
   if (!db) { loaded = true; render(); return; }
+  TV.setup({ toast: m => toast(m) }); TV.connect(db);   // 체화 단어장으로 보낸 것(vo.in)
   WT.connect(db, null); cl.use("sample").then(s => WT.connect(db, s), () => {});   // 같이 하기 칸 — 대화 저장(cr.talk) · 맥으로 보내기
   db.doc("cr.data/media").onSnapshot(s => { CRM = (s.exists && (s.data() || {}).works) || {}; render(); WT.paint(); }, () => {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기 — 쓰는 중이라 다시 그리지 않아도 대화 칸 「이번에 만든 것」은 바로
   db.doc("cr.data/main").onSnapshot(s => {

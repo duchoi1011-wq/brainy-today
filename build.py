@@ -221,7 +221,7 @@ include()
 emit("vocab", "체화 단어장", "단어장", ("#EEF1F0", "#0F1314"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--accent);--g-ok:var(--l4)",
      '<link rel="apple-touch-icon" href="vo-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="vo-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="vo-icon-64.png">',
-     app_js("vocab", 'colls: ["vo.data", "vo.marks", "progress", "ctx", "bchat"]'),
+     app_js("vocab", 'colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]'),
      '{"id":"/brainy-today/vocab/","name":"체화 단어장","short_name":"단어장","start_url":"./","scope":"./","display":"standalone","background_color":"#0F1314","theme_color":"#0F1314","icons":[{"src":"vo-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"vo-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}', "", VO_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 기억의 궁전 ═════════════════════════
@@ -244,7 +244,7 @@ include()
 emit("course", "강의 실습", "강의 실습", ("#F1F1F6", "#101117"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--s-sim);--g-ok:var(--s-done)",
      '<link rel="apple-touch-icon" href="cr-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="cr-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="cr-icon-64.png">',
-     app_js("course", 'colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]'),
+     app_js("course", 'colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]'),
      '{"id":"/brainy-today/course/","name":"강의 실습","short_name":"강의 실습","start_url":"./","scope":"./","display":"standalone","background_color":"#F1F1F6","theme_color":"#F1F1F6","icons":[{"src":"cr-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"cr-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", CR_BRAINY + BRAINY_CHAT)
 
@@ -256,7 +256,7 @@ include()
 emit("ad", "광고 실습", "광고 실습", ("#f4f6f2", "#141814"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--doing);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="ad-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="ad-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="ad-icon-64.png">',
-     app_js("ad", 'colls: ["ad.data", "ad.talk", "taskwork", "bchat"]'),
+     app_js("ad", 'colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]'),
      '{"id":"/brainy-today/ad/","name":"광고 실습","short_name":"광고 실습","start_url":"./","scope":"./","display":"standalone","background_color":"#f4f6f2","theme_color":"#f4f6f2","icons":[{"src":"ad-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ad-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", AD_BRAINY + BRAINY_CHAT)
 

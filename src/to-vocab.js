@@ -1,0 +1,87 @@
+/* ───────── 체화 단어장으로 보내기 — 광고 실습·강의 실습 공통 (ad.html · course.html 이 끼움 · 2026-12-05 동욱
+   「광고 실습하고 학습 실습은 내 학습 체화 칸에 바로 넣어서 … 내가 명령하면 학습 체화 칸에 내가 외울 수 있도록 넘어가는 거지」) ─────────
+   · 교과서 장(과)마다 「🧠 체화 단어장에 넣기」 단추 — 누르면(=명령) 그 장의 외울 것·★ 핵심·확인 문제를 앞·뒤 카드로 바꿔
+     vo.in/<from>-<장 번호표> 한 문서에 둔다 = { from, cid, cname, chid, chtitle, f, items: [{t, d, k}], status: "요청", at }.
+     k = 용어(앞 용어 → 뒤 뜻) · 문장(앞 앞부분 → 뒤 전체) · 문제(앞 물음 → 뒤 답).
+   · 체화 단어장(vocab-lec.js)이 vo.in 을 바로 읽어 「강의」 탭에 「📥 광고 실습 / 📥 <강의>」로 띄운다 → ▶ 바로 익히기 · ✓ 외웠어 · ★ · 맥락.
+     맥이 같은 카드를 볼트 「강의 용어.json」에 옮기면 status 를 「넣음」으로 바꾸고, 그때부터는 vo.data/lec 의 것이 보인다(같은 카드 두 번 안 보임).
+   · 다시 누르면 같은 문서를 지금 교과서 내용으로 덮는다(고친 원고가 반영). 빼기는 단어장 그 장 카드에서.
+   · 카드 글은 교과서 원고(볼트)에서만 나온다 — 코드에 넣지 않는다. */
+window.TV = (() => {
+  let db = null, IN = {}, toast = m => {};
+  const hid = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+  const idOf = o => o.from + "-" + hid(o.cid + "|" + o.chid);
+  const SRC = {}, SENDING = new Set();   // 문서 id → 보낼 것 (그린 때의 교과서 내용)
+  const VOCAB = "../vocab/?tv=1";
+
+  /* 마크다운 한 줄 → 맨 글 */
+  const plain = s => String(s || "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*|__|`/g, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").replace(/^★\s*/, "").replace(/\s+/g, " ").trim();
+  const SEPS = [" — ", " – ", " = ", " → ", ": ", " : ", " - "];
+  /* 외울 것 한 줄 → 카드 {t 앞, d 뒤, k} */
+  function card(line){
+    const raw = String(line || "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").trim(), all = plain(raw);
+    if (all.length < 2) return null;
+    const b = raw.match(/\*\*([^*]{1,40})\*\*/);
+    if (b && plain(b[1]) !== all) {
+      const t = plain(b[1]), rest = all.startsWith(t) ? all.slice(t.length).replace(/^\s*(?:—|–|=|→|:|-|은|는|이란|란)\s*/, "") : all;
+      return { t, d: rest || all, k: "용어" };
+    }
+    for (const s of SEPS) {
+      const i = all.indexOf(s);
+      if (i > 0 && i <= 32 && all.length - i - s.length > 1) return { t: all.slice(0, i).trim(), d: all.slice(i + s.length).trim(), k: "용어" };
+    }
+    const w = all.split(" "), cut = Math.max(2, Math.ceil(w.length * 0.45));   // 문장: 앞부분만 보고 끝까지 떠올리기
+    return w.length > 3 ? { t: w.slice(0, cut).join(" ") + " …", d: all, k: "문장" } : { t: all, d: all, k: "문장" };
+  }
+  /* 마크다운 글(★ 핵심 본문) → 줄 — 목록 줄은 하나씩, 목록이 없으면 문단마다 */
+  function lines(md){
+    const L = String(md || "").split("\n").map(x => x.trim()).filter(Boolean).filter(x => !/^#|^>|^\|/.test(x));
+    const li = L.filter(x => /^(?:[-*+]|\d+[.)])\s+/.test(x));
+    return li.length ? li : L;
+  }
+  /* 보낼 카드 — memo: 줄 목록 · md: 마크다운 글들 · quiz: [{q, a}] · terms: [{t, d}] */
+  function cards(o){
+    const out = [], seen = new Set(), add = c => { if (!c || !c.t) return; const k = c.t.toLowerCase().replace(/\s+/g, ""); if (seen.has(k)) return; seen.add(k); out.push(c); };
+    (o.terms || []).forEach(x => add({ t: plain(x.t), d: plain(x.d), k: "용어" }));
+    (o.memo || []).forEach(x => add(card(x)));
+    (o.md || []).forEach(m => lines(m).forEach(x => add(card(x))));
+    (o.quiz || []).forEach(q => q && q.q && q.a && add({ t: plain(q.q), d: plain(q.a), k: "문제" }));
+    return out.slice(0, 80);
+  }
+
+  function setup(o){ if (o.toast) toast = o.toast; }
+  function connect(d){
+    db = d; if (!db) return;
+    db.collection("vo.in").onSnapshot(snap => { const m = {}; snap.docs.forEach(x => { if (x.exists) m[x.id] = x.data(); }); IN = m; paint(); }, () => {});
+  }
+  const sentOf = o => IN[idOf(o)] || null;
+  function stateHtml(id){
+    const o = SRC[id], doc = IN[id], n = o.items.length;
+    if (SENDING.has(id)) return `<span class="tv-msg">보내는 중…</span>`;
+    if (!doc) return `<button type="button" class="btn primary tv-go" data-tv-go="${esc(id)}">🧠 체화 단어장에 넣기 · ${n}장</button>
+      <span class="tv-msg">누르면 이 ${esc(o.unit)}의 ${esc(o.what)}이 앞·뒤 카드가 되어 체화 단어장 「강의」 탭에 들어가요.</span>`;
+    const changed = JSON.stringify(doc.items || []) !== JSON.stringify(o.items);
+    return `<span class="pill tv-ok">✓ 체화 단어장에 있어요 · ${(doc.items || []).length}장${doc.status === "넣음" ? " · 볼트에도 들어감" : ""}</span>
+      <a class="btn tv-open" href="${VOCAB}&c=${encodeURIComponent("in-" + o.from + "-" + o.cid)}#lec" target="_blank" rel="noopener">단어장에서 익히기 →</a>
+      ${changed ? `<button type="button" class="btn tv-go" data-tv-go="${esc(id)}">교과서가 바뀌었어요 — 다시 넣기</button>` : ""}`;
+  }
+  /* 교과서 장 아래 붙는 줄 — o = {from, cid, cname, chid, chtitle, unit, what, f, memo|md|quiz|terms} */
+  function box(o){
+    const items = cards(o); if (!items.length) return "";
+    const id = idOf(o); SRC[id] = { ...o, items };
+    return `<div class="tv-box" data-tv="${esc(id)}" aria-live="polite">${stateHtml(id)}</div>`;
+  }
+  function paint(){ document.querySelectorAll("[data-tv]").forEach(e => { if (SRC[e.dataset.tv]) e.innerHTML = stateHtml(e.dataset.tv); }); }
+  async function go(id){
+    const o = SRC[id]; if (!o) return;
+    if (!db) { toast("기록 저장소에 연결된 뒤 넣을 수 있어요. 새로고침해 주세요."); return; }
+    SENDING.add(id); paint();
+    const body = { from: o.from, cid: String(o.cid), cname: o.cname, chid: String(o.chid), chtitle: o.chtitle, f: o.f || "", items: o.items, status: "요청", at: new Date().toISOString() };
+    try { await db.doc("vo.in/" + id).set(body); IN = { ...IN, [id]: body }; toast(`체화 단어장 「강의」 탭에 ${o.items.length}장 넣었어요`); }
+    catch (e) { toast("못 넣었어요 — 인터넷 연결을 보고 다시 눌러 주세요."); }
+    SENDING.delete(id); paint();
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-tv-go]"); if (b) go(b.dataset.tvGo); });
+  return { setup, connect, box, paint, cards, sentOf };
+})();

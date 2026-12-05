@@ -70,7 +70,8 @@ function chapterHtml(c, pages, i){
   let h = `<section class="card"><div class="part"><h2>${esc(pageName(pg))}</h2>${cnt ? `<small>${esc(cnt)}</small>` : ""}</div>
     <h3 style="margin:2px 0 10px">${inline(pageShort(pg))}</h3>
     ${pg.tldr ? `<span class="lbl">한눈에</span><div class="tldr">${inline(pg.tldr)}</div>` : ""}</section>`;
-  if (core.length) h += `<section class="card core"><h2>★ 핵심 — 이것만은 기억</h2><div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div></section>`;
+  if (core.length) h += `<section class="card core"><h2>★ 핵심 — 이것만은 기억</h2><div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div>
+    ${TV.box({ from: "course", cid: c.id, cname: c.name, chid: pg.title || i, chtitle: pageName(pg) + " " + pageShort(pg), unit: "장", what: "★ 핵심", md: core.map(s => s.body) })}</section>`;   // 🧠 체화 단어장에 넣기 (to-vocab.js)
   if (rest.length) h += `<section class="card"><details class="fold more"><summary><b>더보기 — 교과서 본문 <span class="muted small">(${esc(rest.map(s => s.h).slice(0, 3).join(" · "))}${rest.length > 3 ? " …" : ""})</span></b></summary><div class="md">${secsHtml(rest)}</div></details></section>`;
   if (cells.length) h += `<section class="card"><h2>이 장의 실습 · ${cells.length}칸 — ▶·🎧 를 누르면 그 칸 작업실이 열리고 Brainy가 바로 진행</h2>
     <div>${cells.map(x => `<div class="brow">${cellRow(c, x, keys, x.easy ? x.easy.t : "")}${runMini(c, x)}</div>`).join("")}</div></section>`;

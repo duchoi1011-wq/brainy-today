@@ -104,3 +104,10 @@
 .pgs .pg>span:first-child{flex:none;min-width:96px;font-weight:600}
 .pgs .pgb{flex:1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--g-fg) 9%,var(--g-card));overflow:hidden}
 .pgs .pgb i{display:block;height:100%;border-radius:999px;background:var(--g-acc)}
+
+/* ── 체화 단어장으로 보내기 (to-vocab.js · 2026-12-05) — 교과서 장 아래 한 줄: 단추 + 무슨 일이 일어나는지 한 문장 ── */
+.tv-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0 2px;padding:10px 12px;border:1px dashed color-mix(in srgb,var(--g-acc) 45%,var(--g-line));border-radius:10px;background:color-mix(in srgb,var(--g-acc) 5%,var(--g-card))}
+.tv-box .tv-msg{flex:1 1 220px;font-size:13px;line-height:1.5;color:var(--g-mut)}
+.tv-box .pill.tv-ok{color:var(--g-ok);border-color:color-mix(in srgb,var(--g-ok) 45%,var(--g-line))}
+.tv-box a.btn{text-decoration:none}
+@media (max-width:760px){.tv-box .btn{min-height:44px;flex:1 1 100%;justify-content:center}}

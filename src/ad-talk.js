@@ -14,7 +14,7 @@
     if (!e) { e = document.createElement("div"); e.id = "ad-toast"; e.setAttribute("role", "status"); document.body.appendChild(e); }
     e.textContent = m; e.hidden = false; clearTimeout(adToast.t); adToast.t = setTimeout(function () { e.hidden = true; }, 5000);
   }
-  WT.setup({ coll: "ad.talk", toast: adToast });
+  WT.setup({ coll: "ad.talk", toast: adToast }); TV.setup({ toast: adToast });   // 체화 단어장으로 보내기도 같은 알림
   function sayRun(t) { return t.id + " 진행 · " + name(t) + " — 따라 하기 1단계부터 해 줘"; }
   /* 일을 그 과로 — 교과서 그 과를 열고, 그 과 대화 칸에 말을 넣어 보낸다 */
   function adGo(id, text) {

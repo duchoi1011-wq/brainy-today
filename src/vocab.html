@@ -715,6 +715,8 @@ function showDetail(smooth = true){
 /* ---------- start ---------- */
 async function init(){
   let d0 = "학습 단어장"; try { d0 = localStorage.getItem(DOMKEY) || "학습 단어장"; } catch(e) {}
+  const qs = new URLSearchParams(location.search);   // 광고·강의 실습 교과서의 「단어장에서 익히기 →」(?tv=1&c=<과정>#lec) — 학습 단어장 그 과정으로
+  if (qs.get("tv")) { d0 = "학습 단어장"; LEC_GO = qs.get("c") || ""; history.replaceState(null, "", location.pathname + location.hash); }
   setDomain(d0);
   render();
   const c = window.claude;
@@ -734,6 +736,7 @@ async function init(){
   db.doc("vo.marks/add").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { ADD = readAdd(v); rebuild(); render(); } }, () => {});
   db.doc("vo.data/learner").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { LEARNER = v; try { localStorage.setItem("vo.learner", JSON.stringify(v)); } catch (e) {} } });
   db.doc("vo.data/lec").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.courses)) { LEC = v; lsPut("vo.lec", v); if (view() === "lec") render(); } }, () => {});
+  db.collection("vo.in").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); LIN = m; lsPut("vo.inl", m); if (["lec", "field"].includes(view())) render(); }, () => {});   // 교과서에서 넣은 카드 (vocab-lec.js)
   db.doc("vo.marks/lec").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { LM = { ...v, ok: v.ok || {}, fav: v.fav || {}, pk: v.pk || {} }; lsPut("vo.lecm", LM); if (view() === "lec") render(); } }, () => {});
   db.collection("ctx").onSnapshot(snap => {
     const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });

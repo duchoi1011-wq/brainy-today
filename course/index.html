@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "7460bd72e6"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=7460bd72e6"></script>
+<script>window.BRAINY_VERSION = "3c9152b727"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=3c9152b727"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -391,6 +391,13 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 .pgs .pg>span:first-child{flex:none;min-width:96px;font-weight:600}
 .pgs .pgb{flex:1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--g-fg) 9%,var(--g-card));overflow:hidden}
 .pgs .pgb i{display:block;height:100%;border-radius:999px;background:var(--g-acc)}
+
+/* ── 체화 단어장으로 보내기 (to-vocab.js · 2026-12-05) — 교과서 장 아래 한 줄: 단추 + 무슨 일이 일어나는지 한 문장 ── */
+.tv-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0 2px;padding:10px 12px;border:1px dashed color-mix(in srgb,var(--g-acc) 45%,var(--g-line));border-radius:10px;background:color-mix(in srgb,var(--g-acc) 5%,var(--g-card))}
+.tv-box .tv-msg{flex:1 1 220px;font-size:13px;line-height:1.5;color:var(--g-mut)}
+.tv-box .pill.tv-ok{color:var(--g-ok);border-color:color-mix(in srgb,var(--g-ok) 45%,var(--g-line))}
+.tv-box a.btn{text-decoration:none}
+@media (max-width:760px){.tv-box .btn{min-height:44px;flex:1 1 100%;justify-content:center}}
 
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
 /* 위 머리가 고정(sticky)이라 작업실이 그 밑으로 들어가 상태 줄이 가려졌다 (2026-12-05 검증 중간) — 작업실 높이를 「화면 - 머리 - 아래 탭」에 맞추고, 스크롤은 머리 밑에서 멈춘다. 값은 아래 wtFit() */
@@ -825,6 +832,94 @@ window.WT = (() => {
   return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []) };
 })();
 
+/* ───────── 체화 단어장으로 보내기 — 광고 실습·강의 실습 공통 (ad.html · course.html 이 끼움 · 2026-12-05 동욱
+   「광고 실습하고 학습 실습은 내 학습 체화 칸에 바로 넣어서 … 내가 명령하면 학습 체화 칸에 내가 외울 수 있도록 넘어가는 거지」) ─────────
+   · 교과서 장(과)마다 「🧠 체화 단어장에 넣기」 단추 — 누르면(=명령) 그 장의 외울 것·★ 핵심·확인 문제를 앞·뒤 카드로 바꿔
+     vo.in/<from>-<장 번호표> 한 문서에 둔다 = { from, cid, cname, chid, chtitle, f, items: [{t, d, k}], status: "요청", at }.
+     k = 용어(앞 용어 → 뒤 뜻) · 문장(앞 앞부분 → 뒤 전체) · 문제(앞 물음 → 뒤 답).
+   · 체화 단어장(vocab-lec.js)이 vo.in 을 바로 읽어 「강의」 탭에 「📥 광고 실습 / 📥 <강의>」로 띄운다 → ▶ 바로 익히기 · ✓ 외웠어 · ★ · 맥락.
+     맥이 같은 카드를 볼트 「강의 용어.json」에 옮기면 status 를 「넣음」으로 바꾸고, 그때부터는 vo.data/lec 의 것이 보인다(같은 카드 두 번 안 보임).
+   · 다시 누르면 같은 문서를 지금 교과서 내용으로 덮는다(고친 원고가 반영). 빼기는 단어장 그 장 카드에서.
+   · 카드 글은 교과서 원고(볼트)에서만 나온다 — 코드에 넣지 않는다. */
+window.TV = (() => {
+  let db = null, IN = {}, toast = m => {};
+  const hid = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+  const idOf = o => o.from + "-" + hid(o.cid + "|" + o.chid);
+  const SRC = {}, SENDING = new Set();   // 문서 id → 보낼 것 (그린 때의 교과서 내용)
+  const VOCAB = "../vocab/?tv=1";
+
+  /* 마크다운 한 줄 → 맨 글 */
+  const plain = s => String(s || "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*|__|`/g, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").replace(/^★\s*/, "").replace(/\s+/g, " ").trim();
+  const SEPS = [" — ", " – ", " = ", " → ", ": ", " : ", " - "];
+  /* 외울 것 한 줄 → 카드 {t 앞, d 뒤, k} */
+  function card(line){
+    const raw = String(line || "").replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").trim(), all = plain(raw);
+    if (all.length < 2) return null;
+    const b = raw.match(/\*\*([^*]{1,40})\*\*/);
+    if (b && plain(b[1]) !== all) {
+      const t = plain(b[1]), rest = all.startsWith(t) ? all.slice(t.length).replace(/^\s*(?:—|–|=|→|:|-|은|는|이란|란)\s*/, "") : all;
+      return { t, d: rest || all, k: "용어" };
+    }
+    for (const s of SEPS) {
+      const i = all.indexOf(s);
+      if (i > 0 && i <= 32 && all.length - i - s.length > 1) return { t: all.slice(0, i).trim(), d: all.slice(i + s.length).trim(), k: "용어" };
+    }
+    const w = all.split(" "), cut = Math.max(2, Math.ceil(w.length * 0.45));   // 문장: 앞부분만 보고 끝까지 떠올리기
+    return w.length > 3 ? { t: w.slice(0, cut).join(" ") + " …", d: all, k: "문장" } : { t: all, d: all, k: "문장" };
+  }
+  /* 마크다운 글(★ 핵심 본문) → 줄 — 목록 줄은 하나씩, 목록이 없으면 문단마다 */
+  function lines(md){
+    const L = String(md || "").split("\n").map(x => x.trim()).filter(Boolean).filter(x => !/^#|^>|^\|/.test(x));
+    const li = L.filter(x => /^(?:[-*+]|\d+[.)])\s+/.test(x));
+    return li.length ? li : L;
+  }
+  /* 보낼 카드 — memo: 줄 목록 · md: 마크다운 글들 · quiz: [{q, a}] · terms: [{t, d}] */
+  function cards(o){
+    const out = [], seen = new Set(), add = c => { if (!c || !c.t) return; const k = c.t.toLowerCase().replace(/\s+/g, ""); if (seen.has(k)) return; seen.add(k); out.push(c); };
+    (o.terms || []).forEach(x => add({ t: plain(x.t), d: plain(x.d), k: "용어" }));
+    (o.memo || []).forEach(x => add(card(x)));
+    (o.md || []).forEach(m => lines(m).forEach(x => add(card(x))));
+    (o.quiz || []).forEach(q => q && q.q && q.a && add({ t: plain(q.q), d: plain(q.a), k: "문제" }));
+    return out.slice(0, 80);
+  }
+
+  function setup(o){ if (o.toast) toast = o.toast; }
+  function connect(d){
+    db = d; if (!db) return;
+    db.collection("vo.in").onSnapshot(snap => { const m = {}; snap.docs.forEach(x => { if (x.exists) m[x.id] = x.data(); }); IN = m; paint(); }, () => {});
+  }
+  const sentOf = o => IN[idOf(o)] || null;
+  function stateHtml(id){
+    const o = SRC[id], doc = IN[id], n = o.items.length;
+    if (SENDING.has(id)) return `<span class="tv-msg">보내는 중…</span>`;
+    if (!doc) return `<button type="button" class="btn primary tv-go" data-tv-go="${esc(id)}">🧠 체화 단어장에 넣기 · ${n}장</button>
+      <span class="tv-msg">누르면 이 ${esc(o.unit)}의 ${esc(o.what)}이 앞·뒤 카드가 되어 체화 단어장 「강의」 탭에 들어가요.</span>`;
+    const changed = JSON.stringify(doc.items || []) !== JSON.stringify(o.items);
+    return `<span class="pill tv-ok">✓ 체화 단어장에 있어요 · ${(doc.items || []).length}장${doc.status === "넣음" ? " · 볼트에도 들어감" : ""}</span>
+      <a class="btn tv-open" href="${VOCAB}&c=${encodeURIComponent("in-" + o.from + "-" + o.cid)}#lec" target="_blank" rel="noopener">단어장에서 익히기 →</a>
+      ${changed ? `<button type="button" class="btn tv-go" data-tv-go="${esc(id)}">교과서가 바뀌었어요 — 다시 넣기</button>` : ""}`;
+  }
+  /* 교과서 장 아래 붙는 줄 — o = {from, cid, cname, chid, chtitle, unit, what, f, memo|md|quiz|terms} */
+  function box(o){
+    const items = cards(o); if (!items.length) return "";
+    const id = idOf(o); SRC[id] = { ...o, items };
+    return `<div class="tv-box" data-tv="${esc(id)}" aria-live="polite">${stateHtml(id)}</div>`;
+  }
+  function paint(){ document.querySelectorAll("[data-tv]").forEach(e => { if (SRC[e.dataset.tv]) e.innerHTML = stateHtml(e.dataset.tv); }); }
+  async function go(id){
+    const o = SRC[id]; if (!o) return;
+    if (!db) { toast("기록 저장소에 연결된 뒤 넣을 수 있어요. 새로고침해 주세요."); return; }
+    SENDING.add(id); paint();
+    const body = { from: o.from, cid: String(o.cid), cname: o.cname, chid: String(o.chid), chtitle: o.chtitle, f: o.f || "", items: o.items, status: "요청", at: new Date().toISOString() };
+    try { await db.doc("vo.in/" + id).set(body); IN = { ...IN, [id]: body }; toast(`체화 단어장 「강의」 탭에 ${o.items.length}장 넣었어요`); }
+    catch (e) { toast("못 넣었어요 — 인터넷 연결을 보고 다시 눌러 주세요."); }
+    SENDING.delete(id); paint();
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-tv-go]"); if (b) go(b.dataset.tvGo); });
+  return { setup, connect, box, paint, cards, sentOf };
+})();
+
 </script>
 <script>
 /* 강의 실습 — 볼트의 강의 지도·학습 노트·지금 태스크를 보며 Brainy와 한 칸씩 실습한다.
@@ -1178,7 +1273,8 @@ function chapterHtml(c, pages, i){
   let h = `<section class="card"><div class="part"><h2>${esc(pageName(pg))}</h2>${cnt ? `<small>${esc(cnt)}</small>` : ""}</div>
     <h3 style="margin:2px 0 10px">${inline(pageShort(pg))}</h3>
     ${pg.tldr ? `<span class="lbl">한눈에</span><div class="tldr">${inline(pg.tldr)}</div>` : ""}</section>`;
-  if (core.length) h += `<section class="card core"><h2>★ 핵심 — 이것만은 기억</h2><div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div></section>`;
+  if (core.length) h += `<section class="card core"><h2>★ 핵심 — 이것만은 기억</h2><div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div>
+    ${TV.box({ from: "course", cid: c.id, cname: c.name, chid: pg.title || i, chtitle: pageName(pg) + " " + pageShort(pg), unit: "장", what: "★ 핵심", md: core.map(s => s.body) })}</section>`;   // 🧠 체화 단어장에 넣기 (to-vocab.js)
   if (rest.length) h += `<section class="card"><details class="fold more"><summary><b>더보기 — 교과서 본문 <span class="muted small">(${esc(rest.map(s => s.h).slice(0, 3).join(" · "))}${rest.length > 3 ? " …" : ""})</span></b></summary><div class="md">${secsHtml(rest)}</div></details></section>`;
   if (cells.length) h += `<section class="card"><h2>이 장의 실습 · ${cells.length}칸 — ▶·🎧 를 누르면 그 칸 작업실이 열리고 Brainy가 바로 진행</h2>
     <div>${cells.map(x => `<div class="brow">${cellRow(c, x, keys, x.easy ? x.easy.t : "")}${runMini(c, x)}</div>`).join("")}</div></section>`;
@@ -1671,6 +1767,7 @@ async function init(){
   if (!cl || !cl.use) { loaded = true; render(); return; }
   db = await cl.use("db").catch(() => null);
   if (!db) { loaded = true; render(); return; }
+  TV.setup({ toast: m => toast(m) }); TV.connect(db);   // 체화 단어장으로 보낸 것(vo.in)
   WT.connect(db, null); cl.use("sample").then(s => WT.connect(db, s), () => {});   // 같이 하기 칸 — 대화 저장(cr.talk) · 맥으로 보내기
   db.doc("cr.data/media").onSnapshot(s => { CRM = (s.exists && (s.data() || {}).works) || {}; render(); WT.paint(); }, () => {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기 — 쓰는 중이라 다시 그리지 않아도 대화 칸 「이번에 만든 것」은 바로
   db.doc("cr.data/main").onSnapshot(s => {
