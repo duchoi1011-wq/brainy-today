@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "15427d0948"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=15427d0948"></script>
+<script>window.BRAINY_VERSION = "fd726f9f11"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=fd726f9f11"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -281,6 +281,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   .row{position:relative}.row .tags{position:absolute;top:10px;right:0}.row .ct>b{padding-right:60px}   /* 알약을 제목 옆으로 — 단추 두 개가 한 줄에 */
 }
 @media (max-width:420px){.card{padding:16px}#bsync-slot #bsync{max-width:132px}}
+@media (max-width:640px){body main .btn{min-height:44px}}   /* 폰 누를 곳 44px (UI·UX 기준 §2) — 열기 · ✦ Brainy에게 · 역할 보기 */
 </style>
 
 <div class="wrap">
