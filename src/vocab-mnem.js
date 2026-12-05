@@ -14,16 +14,16 @@ function mnImgUrl(t){ return MIMG["w/" + String(t.term || "").trim()]?.url || ""
 function mnemView(t, open){
   if (!isMnWord(t)) return "";
   const pend = prog[t.id]?.mnem?.pending, hook = t.hook || pend?.hook || "", pic = t.hook ? t.pic : pend?.pic || "", u = mnImgUrl(t);
-  const wait = !t.hook && pend ? `<p class="small muted">궁전에서 고른 매개를 볼트 단어장에 넣는 중이에요 — 맥이 켜져 있으면 곧 들어가요.</p>` : "";
+  const wait = !t.hook && pend ? `<p class="small muted">러닝 노트에서 고른 매개를 볼트 단어장에 넣는 중이에요 — 맥이 켜져 있으면 곧 들어가요.</p>` : "";
   const body = hook ? `<div class="mnv">
       ${u ? `<img src="${esc(u)}" alt="${esc(t.term)} 매개 그림" loading="lazy">` : ""}
       <div class="stack" style="gap:6px">
         <p><span class="lbl">소리 고리</span><b class="mnv-h">${esc(hook)}</b></p>
         ${pic ? `<p class="small"><span class="lbl">연결 장면</span>${esc(pic)}</p>` : ""}
         ${wait}
-        <a class="small" href="${mnLink(t)}">🏛 궁전에서 고치기</a>
+        <a class="small" href="${mnLink(t)}">러닝 노트에서 고치기</a>
       </div></div>`
-    : `<p class="small muted">아직 매개법 없음 · <a href="${mnLink(t)}">궁전에서 만들기</a></p>`;
+    : `<p class="small muted">아직 매개법 없음 · <a href="${mnLink(t)}">러닝 노트에서 만들기</a></p>`;
   if (!hook) return `<div class="mnbox">${body}</div>`;   // 없으면 가릴 답도 없으니 짧게 한 줄만
   return `<details class="mnbox" data-id="${esc(t.id)}"${open ? " open" : ""}><summary>🔤 매개법 보기</summary>${body}</details>`;
 }

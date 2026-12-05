@@ -7,7 +7,7 @@ const WK = { show: false };
 function renderWalk(){
   const p = curPal(); if (!p) return noPal();
   const d = palData(p), list = d.slots;
-  if (!list.length) return `<section class="card"><p class="empty">아직 면이 없어요. 궁전 탭에서 장을 더해요.</p></section>`;
+  if (!list.length) return `<section class="card"><p class="empty">아직 면이 없어요. 장소 탭에서 장을 더해요.</p></section>`;
   if (S.walk >= list.length || S.walk < 0) S.walk = 0;
   const s = list[S.walk], ts = d.byFace[s.no] || [], fk = imgKey("f", p.name, s.no), sk = imgKey("s", p.name, s.no);
   const chName = p.chapters.find(c => c.n === s.ch)?.name || "";
@@ -22,7 +22,7 @@ function renderWalk(){
   return `<section class="card walk">
     <div class="meta"><span class="walk-no">${esc(s.ch)}장${chName ? " " + esc(chName) : ""} · ${esc(s.no)}${row ? " · " + row : ""}</span><span class="small mono muted">${S.walk + 1} / ${list.length}</span></div>
     ${steps}
-    ${picHtml(fk, "place", "장소 사진이 없어요 — 궁전 탭에서 이 자리를 찍어요", "")}
+    ${picHtml(fk, "place", "장소 사진이 없어요 — 장소 탭에서 이 자리를 찍어요", "")}
     <div class="stack" style="gap:4px"><h3>${s.name ? esc(s.name) : `<span class="muted">이름 없는 자리</span>`}</h3>${s.memo ? `<p class="small muted">${esc(s.memo)}</p>` : ""}</div>
     ${reveal}
     <div class="walk-nav">

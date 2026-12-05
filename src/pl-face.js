@@ -106,7 +106,7 @@ function faceHtml(p, s, d){
       ${nx ? `<p class="small muted">다음 — ${esc(nx[1])}${nx[2] ? ": " + esc(nx[2]) : ""}</p>` : ""}
       ${t.meta ? `<p class="small"><span class="muted">메타반복 · </span>${esc(t.meta)}</p>` : ""}
     </div>`; }).join("") : `<div class="stack" style="gap:6px"><span class="lbl" style="margin:0">이 자리의 문장</span>
-      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">궁전 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : `<p class="small muted">빈 면이에요. 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
+      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">장소 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : `<p class="small muted">빈 면이에요. 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
   return `<div class="face" id="face">
     <div class="meta"><div><span class="mono muted small">${esc(s.ch)}장${chName ? " " + esc(chName) : ""}${DIAL_ROW[dialOf(s).g] ? " · " + DIAL_ROW[dialOf(s).g] : ""} · ${i + 1}/${list.length}번째 자리</span><h3>${esc(s.no)}면${s.name ? " · " + esc(s.name) : ""}</h3></div><button class="btn ghost sm" data-fe="close">접기</button></div>
     ${picHtml(fk, "place", "장소 사진이 없어요 — 이 자리를 찍어 두면 걷기에서 순서대로 이어져요", "장소")}
@@ -115,7 +115,7 @@ function faceHtml(p, s, d){
       <label class="small muted">면 이름 (이 자리를 부르는 짧은 이름)<input class="pl-in" id="fName" maxlength="40" value="${esc(s.name || "")}" placeholder="예: 접수대"></label>
       <label class="small muted">장소 메모 (거기 무엇이 있나 — 장면을 걸 갈고리)<textarea class="pl-in" id="fMemo" maxlength="200" rows="2" placeholder="예: 왼쪽에 큰 화분, 오른쪽에 번호표 기계">${esc(s.memo || "")}</textarea></label>
       <div class="btns"><button class="btn primary" data-fe="save" data-no="${esc(s.no)}">이 자리 볼트에 넣기</button></div>
-      ${s.pending ? `<p class="small muted" role="status">볼트 궁전 노트에 넣는 중이에요 — 맥이 켜져 있으면 몇 초 안에 들어가요.</p>` : s.err ? `<p class="note">${esc(s.err)}</p>` : ""}
+      ${s.pending ? `<p class="small muted" role="status">볼트 장소 노트에 넣는 중이에요 — 맥이 켜져 있으면 몇 초 안에 들어가요.</p>` : s.err ? `<p class="note">${esc(s.err)}</p>` : ""}
     </div>
     ${sents}
     <div class="btns">${prev ? `<button class="btn ghost" data-tile="${esc(prev.no)}">← ${esc(prev.no)}${prev.name ? " " + esc(prev.name) : ""}</button>` : ""}${next ? `<button class="btn ghost" data-tile="${esc(next.no)}">${esc(next.no)}${next.name ? " " + esc(next.name) : ""} →</button>` : ""}</div>
@@ -139,12 +139,12 @@ function renderPalace(){
   const more = `<section class="card stack" style="border-style:dashed;background:transparent">
     <p class="small muted">${d.slots.length < goal ? `목표 ${goal}면까지 ${goal - d.slots.length}면 남았어요. ` : ""}걷는 순서 다음 자리가 생기면 장을 더해요 (면 10개).</p>
     <button class="btn ghost" data-fe="addch" ${adding || !canWrite() ? "disabled" : ""}>${adding ? "장을 더하는 중…" : `+ ${p.chapters.length + 1}장 더하기`}</button></section>`;
-  const loose = d.loose.length ? `<section class="card stack"><h2>면 번호가 궁전에 없는 문장 ${d.loose.length}</h2><div class="list">${d.loose.map(t => `<div class="row" style="cursor:default"><div class="t"><b>${esc(t.term)}</b><span>면 「${esc(t.face || "비어 있음")}」 · ${esc(t.def)}</span></div></div>`).join("")}</div><p class="small muted">회화장 표의 면 칸을 「장-면」(예: 1-3)으로 고치거나 장을 더해요.</p></section>` : "";
+  const loose = d.loose.length ? `<section class="card stack"><h2>면 번호가 장소에 없는 문장 ${d.loose.length}</h2><div class="list">${d.loose.map(t => `<div class="row" style="cursor:default"><div class="t"><b>${esc(t.term)}</b><span>면 「${esc(t.face || "비어 있음")}」 · ${esc(t.def)}</span></div></div>`).join("")}</div><p class="small muted">회화장 표의 면 칸을 「장-면」(예: 1-3)으로 고치거나 장을 더해요.</p></section>` : "";
   const legend = `<p class="small muted" style="padding:0 4px">칸: <span class="key s">문장 있음</span><span class="key d">오늘 복습</span><span class="key e">빈 면</span> · 사진을 찍은 자리는 사진이 칸에 깔려요 · 장 안의 면은 전화 다이얼처럼 왼쪽→오른쪽, 위→아래(10번째 면은 0 자리) — 0 / 123 / 456 / 789 네 묶음으로 외워요 · 스테이지 ${stages().map(([n, nm]) => esc(n) + " " + esc(nm)).join(" → ")}</p>`;
   const shoot = `<section class="card stack"><div class="cap-top"><label class="btn primary cap-b${canWrite() ? "" : " off"}" for="upP">📷 장소 사진 찍기·올리기</label>
     <span class="small muted">넣기 전에 어느 장·면인지 추천해 드려요 — 확인하면 그 면에 들어가요</span></div>
     <input type="file" id="upP" accept="image/*" hidden ${canWrite() ? "" : "disabled"}></section>`;
-  return shoot + chs + more + loose + legend + mtCard(["palace", "stages", "review", "test"]);
+  return sumHtml(p, d) + `<div class="btns"><button class="btn primary" data-go="walk">👣 장소 걷기</button></div>` + shoot + chs + more + loose + legend + mtCard(["palace", "stages", "review", "test"]);
 }
 
 document.addEventListener("click", e => {

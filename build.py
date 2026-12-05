@@ -10,7 +10,7 @@
   src/hub.html         → hub/index.html        (전체 현황)
   src/mk.html          → mk/index.html         (마케팅 현황)
   src/cw.html          → cw/index.html         (콘텐츠 관제)
-  src/palace.html      → palace/index.html     (기억의 궁전)
+  src/palace.html      → palace/index.html     (러닝 노트 — 옛 기억의 궁전, 주소는 palace/ 그대로)
   src/content.html     → content/index.html    (콘텐츠 기획)
 
 원본이 그대로 앱이다 — 여기선 머리말(로그인 화면·받침 shim.js·아이콘)을 붙이고 /*@include 파일*/ 자리에 src/ 의 파일을 끼울 뿐이다.
@@ -125,7 +125,7 @@ APPS = [
     {"key": "mk", "name": "마케팅 현황", "icon": "mk-icon-192.png", "sub": "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", "path": "mk/"},
     {"key": "cw", "name": "콘텐츠 관제", "icon": "cw-icon-192.png", "sub": "지금 내 차례 하나 · 편마다 어디쯤인지", "path": "cw/"},
     {"key": "vocab", "name": "체화 단어장", "icon": "vo-icon-192.png", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "path": "vocab/"},
-    {"key": "palace", "name": "기억의 궁전", "icon": "pl-icon-192.png", "sub": "장소에 문장을 놓고, 단어는 매개로", "path": "palace/"},
+    {"key": "palace", "name": "러닝 노트", "icon": "pl-icon-192.png", "sub": "글로 본 것을 내 지식으로 — 체화 · 장소 · 단어", "path": "palace/"},
     {"key": "shortcuts", "name": "맥 단축키", "icon": "sc-icon-192.png", "sub": "볼트 위키와 같이 늘 최신인 단축키", "path": "shortcuts/"},
     {"key": "course", "name": "강의 실습", "icon": "cr-icon-192.png", "sub": "강의 지도를 보며 Brainy와 한 칸씩 실습", "path": "course/"},
     {"key": "ad", "name": "광고 실습", "icon": "ad-icon-192.png", "sub": "볼트 태스크와 같이 움직이는 광고 학습·집행판", "path": "ad/"},
@@ -224,16 +224,17 @@ emit("vocab", "체화 단어장", "단어장", ("#EEF1F0", "#0F1314"),
      app_js("vocab", 'colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]'),
      '{"id":"/brainy-today/vocab/","name":"체화 단어장","short_name":"단어장","start_url":"./","scope":"./","display":"standalone","background_color":"#0F1314","theme_color":"#0F1314","icons":[{"src":"vo-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"vo-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}', "", VO_BRAINY + BRAINY_CHAT)
 
-# ═════════════════════════ 기억의 궁전 ═════════════════════════
+# ═════════════════════════ 러닝 노트 (옛 기억의 궁전 · 2026-12-05 동욱 「러닝 노트라 해줘」) ═════════════════════════
+# 체화 탭 · 오늘 떠올리기 = pl-learn.js — pl.data/learn 읽기 · pl.edit review(채점) → 맥 learn_app.py 가 볼트 체화·학습 로그 「복습:」 줄에.
 # 체화 단어장 「궁전」 탭·발음매개·암기 사진을 따로 뗀 앱 (2026-11-28 동욱 「매개법 단어가 드러나고, 장면소를 내가 기록해서 이어지게, 사진·그림 생성도」).
 # 읽는 건 vo.data/palace · vo.data/main · pl.data/img · progress · cmd(from palace), 쓰는 건 pl.edit · pl.up · pl.gen · progress mnem · cmd — 맥 palace_app.py 가 볼트에 넣는다. 아이콘은 palace/ 에 그대로 둔다.
 load("palace.html")
 include()
-emit("palace", "기억의 궁전", "기억의 궁전", ("#F3F1EC", "#121116"),
+emit("palace", "러닝 노트", "러닝 노트", ("#F3F1EC", "#121116"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--warn);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="pl-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="pl-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="pl-icon-64.png">',
      app_js("palace", 'colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}'),
-     '{"id":"/brainy-today/palace/","name":"기억의 궁전","short_name":"기억의 궁전","start_url":"./","scope":"./","display":"standalone","background_color":"#F3F1EC","theme_color":"#F3F1EC","icons":[{"src":"pl-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"pl-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
+     '{"id":"/brainy-today/palace/","name":"러닝 노트","short_name":"러닝 노트","start_url":"./","scope":"./","display":"standalone","background_color":"#F3F1EC","theme_color":"#F3F1EC","icons":[{"src":"pl-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"pl-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", PL_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 강의 실습 ═════════════════════════
@@ -362,7 +363,7 @@ redirect = """<!doctype html>
 <title>Brainy 홈</title><meta http-equiv="refresh" content="0; url=home/">
 <script>location.replace("home/" + location.search + location.hash);</script></head>
 <body style="font-family:-apple-system,sans-serif;padding:24px">
-<p><a href="home/">Brainy 홈</a> · <a href="shortcuts/">맥 단축키</a> · <a href="vocab/">체화 단어장</a> · <a href="course/">강의 실습</a> · <a href="ad/">광고 실습</a> · <a href="ads/">광고 한눈에</a> · <a href="hub/">전체 현황</a> · <a href="palace/">기억의 궁전</a> · <a href="/content-plan/">콘텐츠 기획</a></p></body></html>
+<p><a href="home/">Brainy 홈</a> · <a href="shortcuts/">맥 단축키</a> · <a href="vocab/">체화 단어장</a> · <a href="course/">강의 실습</a> · <a href="ad/">광고 실습</a> · <a href="ads/">광고 한눈에</a> · <a href="hub/">전체 현황</a> · <a href="palace/">러닝 노트</a> · <a href="/content-plan/">콘텐츠 기획</a></p></body></html>
 """
 (root / "index.html").write_text(redirect, encoding="utf-8")
 # 열려 있던 옛 화면이 version.txt 를 보고 스스로 새로 고치면 → 이 넘김 페이지 → home/
