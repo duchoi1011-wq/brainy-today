@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "2eb8e465c5"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=2eb8e465c5"></script>
+<script>window.BRAINY_VERSION = "b368f8dd9a"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=b368f8dd9a"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -114,7 +114,7 @@ header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:va
 /* 머리말 한 줄 — 앱 이름 · 신선도 · 맥 동기화 알약(공통 받침 #bsync 를 떠 있는 자리에서 이 줄로 옮김 · 광고 실습과 같이) */
 .brand{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:32px}
 h1{font-size:20px;line-height:1.25;font-weight:700;margin:0;letter-spacing:-.01em}
-.fresh{flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);line-height:1.4}
+.fresh{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);line-height:1.4}
 .fresh i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--s-off)}
 .fresh.ok i{background:var(--s-ok)}
 .fresh.old{color:var(--s-bad);font-weight:600}.fresh.old i{background:var(--s-bad)}
@@ -274,6 +274,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #tabbar a em{position:absolute;top:2px;right:calc(50% - 26px);font-style:normal;background:var(--s-bad);color:#fff;font-family:var(--f-mono);font-size:12px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+@media (max-width:480px){
+  .fresh .long{display:none}   /* 폰: 머리말 한 줄 — 「현황 n분 전」만 */
+  .row{position:relative}.row .tags{position:absolute;top:10px;right:0}.row .ct>b{padding-right:60px}   /* 알약을 제목 옆으로 — 단추 두 개가 한 줄에 */
+}
 @media (max-width:420px){.card{padding:16px}#bsync-slot #bsync{max-width:132px}}
 </style>
 
@@ -502,8 +506,8 @@ function renderFresh(){
   const at = D && D.updatedAt ? new Date(D.updatedAt) : null, ok = at && !isNaN(at);
   const min = ok ? (Date.now() - at) / 60000 : 0, old = ok && min > STALE_MIN;
   el.className = "fresh " + (!ok ? "" : old ? "old" : "ok");
-  el.lastElementChild.textContent = !D ? (loaded ? "현황이 아직 없어요" : "현황 불러오는 중")
-    : !ok ? "현황 시각을 못 읽었어요" : old ? `현황 ${ago(D.updatedAt)} — 맥 동기화가 늦어요` : `현황 ${ago(D.updatedAt)} 모음 · 5분마다`;
+  el.lastElementChild.innerHTML = !D ? (loaded ? "현황이 아직 없어요" : "현황 불러오는 중")
+    : !ok ? "현황 시각을 못 읽었어요" : old ? `현황 ${esc(ago(D.updatedAt))} · 늦어요<span class="long"> — 맥 동기화를 확인해요</span>` : `현황 ${esc(ago(D.updatedAt))}<span class="long"> 모음 · 5분마다</span>`;
 }
 function renderHead(){
   renderFresh();
