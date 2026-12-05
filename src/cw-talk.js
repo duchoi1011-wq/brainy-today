@@ -51,7 +51,7 @@ function talkEl(){
   el.querySelector("#talk-form").addEventListener("submit", e => { e.preventDefault(); if (TALK && TALK.busy) talkStop(); else talkSend(ta.value); });
   el.addEventListener("click", e => {
     const c = e.target.closest("[data-talk-fill]"); if (c) { talkFill(c.dataset.talkFill, c.dataset.talkTo || ""); return; }
-    const g = e.target.closest("[data-talk-go]"); if (g) { const n = document.getElementById("talk-now"); if (n) n.scrollIntoView({ block: "nearest" }); return; }
+    const g = e.target.closest("[data-talk-go]"); if (g) { const m = el.querySelector("#talk-msgs"), n = document.getElementById("talk-live"); m.scrollTop = m.scrollHeight; (n || m).scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }   // 「보기」 = 도는 답(동작 목록)으로
     const mo = e.target.closest("[data-talk-more]"); if (mo) { const c = mo.previousElementSibling; if (c) { c.classList.toggle("open"); mo.textContent = c.classList.contains("open") ? "접기" : "더 보기"; } return; }
     if (e.target.closest("[data-talk-new]")) talkNew();
     if (e.target.closest("[data-talk-team]") && TALK) { TALK.to = ""; talkPaint(); }
