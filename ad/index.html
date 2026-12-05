@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c5a52822fe"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=c5a52822fe"></script>
+<script>window.BRAINY_VERSION = "37a3a87e8c"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=37a3a87e8c"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -604,6 +604,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
 body.work .lesson { gap: 10px; }
 body.work .lesson .lhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body.work .book { gap: 16px; }
+@media (min-width: 641px) { body.work .lnav { padding-right: 132px; } }   /* 컴퓨터: 오른쪽 아래 ✦ Brainy 단추가 「다음 과 →」를 덮던 것 (2026-12-05 사용성 점검) */
 @media (max-width: 760px) { body.work .top .links { display: none; } body.work #ad-toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } }
 /* 작업실 오른쪽 [진행 | 교과서] */
 #wt .adbk { display: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; background: color-mix(in srgb, var(--g-fg) 2.5%, var(--g-card)); flex-direction: column; gap: 12px; }
