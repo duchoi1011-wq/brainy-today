@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c89bb1f252"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=c89bb1f252"></script>
+<script>window.BRAINY_VERSION = "e12049f0f4"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=e12049f0f4"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -429,6 +429,9 @@ main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실�
 /* 작업 모드 (칸 화면) — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨긴다 (UI·UX 기준 §3 작업 모드 · 설계 §8-2 ①) */
 body.work #tabbar,body.work #segwrap,body.work #sum{display:none}
 body.work{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body.work header{padding-block:10px 6px}
+body.work main{padding-top:4px;gap:8px}
+body.work .cellbar .back{min-height:40px}
 body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .cellbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .logseg{padding:0 4px}
@@ -441,6 +444,7 @@ body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .pill.job.done{color:var(--s-done);border-color:var(--s-done)}
 .card.mine{border:2px solid var(--s-sim)}
 .card.mine h2{color:var(--s-sim);font-size:14px}
+.card.mine.empty{border-width:1px;border-color:var(--line);padding-block:12px}.card.mine.empty h2{margin-bottom:4px}
 .mi{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
 .mi:first-of-type{border-top:0;padding-top:0}
 .mk{flex:none;font-size:12px;font-weight:700;color:var(--s-sim);border:1px solid var(--s-sim);border-radius:999px;padding:0 8px;line-height:22px;margin-top:2px}
@@ -1941,7 +1945,7 @@ function crMineRows(c, jobs){
 }
 function crMineCard(c, jobs){
   const rows = crMineRows(c, jobs), run = jobs.some(j => j.st === "run");
-  return `<section class="card mine" aria-labelledby="mine-h"><h2 id="mine-h">✋ 내 차례${rows.length ? " · " + rows.length : ""}</h2>${rows.length ? rows.map(r => r.html).join("")
+  return `<section class="card mine${rows.length ? "" : " empty"}" aria-labelledby="mine-h"><h2 id="mine-h">✋ 내 차례${rows.length ? " · " + rows.length : ""}</h2>${rows.length ? rows.map(r => r.html).join("")
     : `<p class="small muted">지금 내가 답하거나 정할 것이 없어요.${run ? " Brainy가 하는 중이에요 — 아래 「지금 하는 것」." : " 다음 칸을 시작해요 — 아래 첫 카드."}</p>`}</section>`;
 }
 
@@ -2075,7 +2079,7 @@ function crTodo(c, x){
     const on = itemOn(c, x, kind, it), w = TOG_WAIT[togId(c.id, x.key, kind, it.id)];
     return `<button type="button" class="ckrow crr${on ? " on" : ""}${it === nx ? " now" : ""}" data-tog="${kind}" data-id="${esc(it.id)}" aria-pressed="${on}"${lock ? " disabled" : ""}><span class="ck" aria-hidden="true">${on ? "✓" : ""}</span><span>${inline(kind === "chk" ? (it.q || it.t) : it.t)}${it === nx ? ` <span class="small nx">← 다음</span>` : ""}${w ? ` <span class="small muted">· 볼트에 적는 중</span>` : ""}</span></button>`;
   };
-  return meHtml + `<div class="cr-todo"><h3>할 일 — 교안 요구 ${n.r}/${n.R}</h3>${crBar(n.r, n.R, "요구")}
+  return meHtml + `<div class="cr-todo"><h3>할 일 — 교안 요구 ${n.r}/${n.R}</h3>${n.R ? `<div class="pgs"><div class="pg"><span class="pgb" role="img" aria-label="요구 ${n.R}개 중 ${n.r}개"><i style="width:${Math.round(n.r / n.R * 100)}%"></i></span></div></div>` : ""}
     ${R.length ? `<div class="crl" role="group" aria-label="교안 요구 — 누르면 볼트 지도에 체크">${R.map(it => row("req", it)).join("")}</div>` : `<p class="small muted">이 칸에는 교안 요구 줄이 아직 없어요.</p>`}
     ${Q.length ? `<h3>확인 질문 ${n.q}/${n.Q}</h3><div class="crl" role="group" aria-label="확인 질문 — 답할 수 있으면 체크">${Q.map(it => row("chk", it)).join("")}</div>` : ""}
     <div class="btns">${cellBtn(c, x)}</div></div>`;
@@ -2159,7 +2163,9 @@ function wtFit(){
   if(!W||!W.isConnected) return;
   const b=W.querySelector(".wt-body"); if(!b) return;
   const top=b.getBoundingClientRect().top-W.getBoundingClientRect().top;   // 작업실 위 상태 줄(+폰 탭) 높이
-  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(700, innerHeight-h-n-top-20)))+"px");
+  /* 작업 모드(칸 화면): 처음 열 때 스크롤 없이 입력 칸까지 첫 화면 안 — 작업실 윗끝(문서 기준)부터 화면 아래까지 (UI·UX 기준 U1) */
+  const room = document.body.classList.contains("work") ? innerHeight-(W.getBoundingClientRect().top+scrollY)-top-12 : innerHeight-h-n-top-20;
+  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(document.body.classList.contains("work") ? 900 : 700, room)))+"px");
 }
 addEventListener("resize", wtFit);
 new ResizeObserver(wtFit).observe(document.body);

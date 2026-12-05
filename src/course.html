@@ -216,6 +216,9 @@ main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실�
 /* 작업 모드 (칸 화면) — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨긴다 (UI·UX 기준 §3 작업 모드 · 설계 §8-2 ①) */
 body.work #tabbar,body.work #segwrap,body.work #sum{display:none}
 body.work{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body.work header{padding-block:10px 6px}
+body.work main{padding-top:4px;gap:8px}
+body.work .cellbar .back{min-height:40px}
 body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .cellbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .logseg{padding:0 4px}
@@ -228,6 +231,7 @@ body.work #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .pill.job.done{color:var(--s-done);border-color:var(--s-done)}
 .card.mine{border:2px solid var(--s-sim)}
 .card.mine h2{color:var(--s-sim);font-size:14px}
+.card.mine.empty{border-width:1px;border-color:var(--line);padding-block:12px}.card.mine.empty h2{margin-bottom:4px}
 .mi{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
 .mi:first-of-type{border-top:0;padding-top:0}
 .mk{flex:none;font-size:12px;font-weight:700;color:var(--s-sim);border:1px solid var(--s-sim);border-radius:999px;padding:0 8px;line-height:22px;margin-top:2px}
@@ -520,7 +524,9 @@ function wtFit(){
   if(!W||!W.isConnected) return;
   const b=W.querySelector(".wt-body"); if(!b) return;
   const top=b.getBoundingClientRect().top-W.getBoundingClientRect().top;   // 작업실 위 상태 줄(+폰 탭) 높이
-  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(700, innerHeight-h-n-top-20)))+"px");
+  /* 작업 모드(칸 화면): 처음 열 때 스크롤 없이 입력 칸까지 첫 화면 안 — 작업실 윗끝(문서 기준)부터 화면 아래까지 (UI·UX 기준 U1) */
+  const room = document.body.classList.contains("work") ? innerHeight-(W.getBoundingClientRect().top+scrollY)-top-12 : innerHeight-h-n-top-20;
+  R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(document.body.classList.contains("work") ? 900 : 700, room)))+"px");
 }
 addEventListener("resize", wtFit);
 new ResizeObserver(wtFit).observe(document.body);
