@@ -305,6 +305,9 @@ function talkTurn(x, i){
   const live = TALK.busy && i === TALK.turns.length - 1;
   const head = `<span class="who">✦ ${esc(x.to === "brainy" ? "Brainy" : talkWho("team"))}</span>`;
   if (live) return `<div class="tm ai live">${head}<div id="talk-live">${talkLiveHtml()}</div></div>`;
+  if (x.wait && !x.rid && Date.now() - toDate(x.at) > 3 * 60000) {   // 요청 번호 없이 남은 대기 — 따라갈 수 없다. 95분 「도는 중」으로 두지 않는다 (12-05 실제: 맥 다시 켜짐 + 저장 순서로 번호가 빠짐)
+    const q = (TALK.turns[i - 1] || {}).content || "";
+    return `<div class="tm ai">${head}<div class="tx err">⚠ 이 답은 이어 받을 수 없어요 — 맥 프로그램이 다시 켜지며 끊겼을 수 있어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>${q ? `<div class="picks"><button type="button" class="chip" data-talk-fill="${esc(q)}">같은 말 다시 채우기</button></div>` : ""}</div>`; }
   if (x.wait) return `<div class="tm ai">${head}${Date.now() - toDate(x.at) < 95 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 맡긴 일이 도는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">⚠ 답을 받기 전에 화면이 닫혔어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>`}</div>`;
   if (x.err) return `<div class="tm ai">${head}<div class="tx err">${esc(talkVisible(x.content) || "(빈 답)")}</div>${talkSteps(x.steps, x.nsteps, false)}${when}</div>`;
   return `<div class="tm ai">${head}${talkCards(x, i)}${when}</div>`;
