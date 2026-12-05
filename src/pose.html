@@ -1,0 +1,408 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>운동 자세</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/*@include theme.css*/
+/* 운동 자세 — 오늘 할 운동·세트 · 운동 사전(위키) · 카메라 자세 확인 · 기록.
+   판정 색 3개(맞음 · 거의 · 고칠 곳)는 모든 화면이 같이 쓴다 — 여기 한 곳에서만 정한다 */
+:root{
+  --bg:#F5F2EE; --surface:#FFFFFF; --surface-2:#F8F5F1; --ink:#1B1714; --muted:#6A615A; --line:#E2DBD3;
+  --accent:#C9461F; --accent-ink:#FFFFFF;
+  --ok:#1C8A5E; --near:#A87300; --bad:#C23B2C;
+  --f-body:var(--g-font); --f-mono:var(--g-mono);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14110F; --surface:#1D1916; --surface-2:#24201C; --ink:#EFE9E3; --muted:#A89F97; --line:#352F2A;
+  --accent:#FF8A5C; --accent-ink:#2A1006;
+  --ok:#3CC48C; --near:#F0B52A; --bad:#F07A6A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#14110F; --surface:#1D1916; --surface-2:#24201C; --ink:#EFE9E3; --muted:#A89F97; --line:#352F2A;
+  --accent:#FF8A5C; --accent-ink:#2A1006;
+  --ok:#3CC48C; --near:#F0B52A; --bad:#F07A6A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 calc(84px + env(safe-area-inset-bottom, 0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
+html{overflow-y:scroll}
+.wrap{max-width:880px;margin:0 auto}
+header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
+.brand small{font-size:12px;color:var(--muted)}
+.brand #sub{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.brand .links a,.brand .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;padding-inline:2px}
+main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+h2{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+h3{font-size:17px;margin:0;line-height:1.4}
+p{margin:0}
+a{color:var(--accent)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.empty{padding:22px 4px;text-align:center;color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:13px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+/* 오늘 */
+.item{border-top:1px solid var(--line);padding:14px 0}
+.item:first-of-type{border-top:0;padding-top:4px}
+.item h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.item h3 .pill{font-size:12px}
+.dots{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.dots i{width:26px;height:26px;border-radius:8px;border:1.5px dashed var(--line);display:grid;place-items:center;font-style:normal;font-size:11px;font-family:var(--f-mono);color:var(--muted)}
+.dots i.d{border-style:solid;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600}
+.dots i.h{border-style:solid;border-color:var(--near);background:color-mix(in srgb,var(--near) 14%,transparent);color:var(--near);font-weight:600}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.add label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:600;min-width:0}
+.add select,.add input{font:inherit;font-size:15px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;width:100%}
+.add .w{grid-column:1/-1}
+.prog{height:8px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--ok)}
+/* 운동 사전 */
+.ex{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start;text-decoration:none;color:inherit}
+.ex img,.ex .noimg{width:96px;height:96px;object-fit:cover;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.form{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2);display:flex;flex-direction:column}
+.form img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000;cursor:zoom-in}
+.form .in{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ang{display:flex;gap:6px;flex-wrap:wrap}
+.ang span{font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--surface)}
+.ang b{font-family:var(--f-mono)}
+.md{font-size:14.5px}
+.md h3{font-size:15.5px;margin:14px 0 6px}
+.md p{margin:6px 0}
+.md ul,.md ol{margin:6px 0;padding-left:20px}
+.md li{margin:2px 0}
+.md blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 8px 8px 0;color:var(--muted)}
+.md .tw{overflow-x:auto}
+.md table{border-collapse:collapse;font-size:13.5px;min-width:100%}
+.md th,.md td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.md th{background:var(--surface-2)}
+.md img{border-radius:10px;display:block;margin:8px 0;max-height:320px;width:auto}
+details.sec{border-top:1px solid var(--line);padding:10px 0}
+details.sec summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;min-height:32px;align-items:center}
+details.sec summary::after{content:"＋";color:var(--muted)}
+details.sec[open] summary::after{content:"－"}
+/* 카메라 */
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:72vh;max-width:100%;margin:0 auto}
+@media (min-aspect-ratio:1/1){.cam{aspect-ratio:16/9}}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cam .mir{transform:scaleX(-1)}
+.hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.hud .box{background:rgba(0,0,0,.62);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.35}
+.hud .box:empty{display:none}
+.hud .big{font-size:34px;font-weight:700;font-family:var(--f-mono);line-height:1}
+.say{position:absolute;left:10px;right:10px;bottom:10px;border-radius:12px;padding:10px 14px;color:#fff;font-weight:700;font-size:18px;text-align:center;background:rgba(0,0,0,.62);pointer-events:none}
+.say.ok{background:color-mix(in srgb,#1C8A5E 88%,transparent)}.say.near{background:color-mix(in srgb,#A87300 90%,transparent)}.say.bad{background:color-mix(in srgb,#C23B2C 90%,transparent)}
+.cam .start{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;padding:20px}
+.reps{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.reps span{font-family:var(--f-mono);font-size:12px;border-radius:8px;padding:3px 8px;border:1px solid}
+.reps .ok{color:var(--ok);border-color:var(--ok)}.reps .near{color:var(--near);border-color:var(--near)}.reps .bad{color:var(--bad);border-color:var(--bad)}
+.tgt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.tgt div{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;background:var(--surface-2)}
+.tgt b{display:block;font-family:var(--f-mono);font-size:20px}
+.tgt small{color:var(--muted);font-size:12px}
+.tgt .ok b{color:var(--ok)}.tgt .near b{color:var(--near)}.tgt .bad b{color:var(--bad)}
+.ok-t{color:var(--ok)}.near-t{color:var(--near)}.bad-t{color:var(--bad)}
+/* 기록 */
+.lg{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.lg:first-of-type{border-top:0}
+/* 크게 보기 */
+#zoom{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:16px}
+#zoom img{max-width:100%;max-height:100%;border-radius:10px}
+/* 아래 탭 */
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
+#tabbar a{flex:0 1 140px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px;min-height:44px}
+#tabbar a span{font-size:18px;line-height:1.1}
+#tabbar a.on{color:var(--accent);background:var(--surface-2)}
+#toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+@media (max-width:480px){.brand #sub{display:none}.card{padding:15px}.add{grid-template-columns:1fr;padding-right:44px}#camctl{padding-right:60px}}
+/*@include work.css*/
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><h1>운동 자세</h1><small id="sub">위키 운동 페이지 기준</small><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
+  </header>
+  <main id="view"></main>
+</div>
+<!-- 아래 탭: 오늘 = 할 운동·세트·횟수 · 운동 = 위키 운동 사전 · 카메라 = 자세 확인 · 기록 = 세트마다 판정 -->
+<nav id="tabbar" aria-label="화면">
+  <a href="#today" data-v="today"><span aria-hidden="true">☀︎</span>오늘</a>
+  <a href="#ex" data-v="ex"><span aria-hidden="true">📖</span>운동</a>
+  <a href="#cam" data-v="cam"><span aria-hidden="true">◉</span>카메라</a>
+  <a href="#log" data-v="log"><span aria-hidden="true">▤</span>기록</a>
+</nav>
+
+<script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/*@include common.js*/
+/*@include brainy-parts.js*/
+/*@include work-media.js*/
+/*@include work-talk.js*/
+</script>
+<script>
+/* 운동 자세 — 오늘 할 운동과 세트·횟수를 정하고, 자세를 골라 카메라(옆모습)로 매 반복 「맨 아래 자세」를 기준과 견줘 바로 듣고 본다 (2026-12-05 동욱
+   「내가 오늘 어떤 운동을 할지. 횟수등을 체크하고 어떤 자세로 할지를 영상으로 피드백 받을 수 있는 어플이야」 · 「내 볼트의 정보에 기준해서」).
+   정본은 볼트 위키 2_LLMWiki/wiki/신체 운동 페이지(page: 방법)의 「## 자세 기준 데이터」 yaml + 본문 + 사진 → 맥 동기화(볼트 .claude/scripts/pose_app.py)가 ps.data/main 으로.
+   앱이 쓰는 것: ps.plan/<날짜>(오늘 할 운동·세트·횟수·끝낸 세트) · ps.log/<id>(세트마다 반복 판정 — 맥이 볼트 「4_Outputs/운동 자세 앱/자세 기록.md」에 적는다) · ps.talk(같이 하기).
+   카메라 영상은 이 기기 밖으로 나가지 않는다 — 뼈대 인식(MediaPipe Pose)도 브라우저 안. 저장하는 건 각도 숫자뿐. 운동·자세·각도·문구를 코드에 넣지 않는다. */
+let D = null, loaded = false, db = null, PLAN = null, LOGS = {}, planUnsub = null;
+const pad = n => String(n).padStart(2, "0");
+const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
+const exs = () => (D && D.ex) || [];
+const exOf = name => exs().find(e => e.name === name || e.file === name);
+const formOf = (e, f) => e && (e.forms || []).find(x => x["이름"] === f);
+const imgOf = f => (D && D.img && D.img[f]) || "";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const items = () => (PLAN && PLAN.items) || [];
+const itemOf = id => items().find(x => x.id === id);
+const ago = iso => { if (!iso) return "—"; const t = new Date(iso); if (isNaN(t)) return "—"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
+const hm = iso => { const t = new Date(iso); return isNaN(t) ? "" : pad(t.getHours()) + ":" + pad(t.getMinutes()); };
+const ANG = [["앞무릎", "fk"], ["뒷무릎", "rk"], ["몸통", "tr"]];
+
+function toast(msg){
+  let el = document.getElementById("toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 5000);
+}
+
+/* ── 작은 마크다운 (위키 본문 보기) — 표 · 목록 · 인용 · 굵게 · 링크 · [[위키 링크]] · ![[사진]] ── */
+function inline(s){
+  return esc(s).replace(/!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g, (m, f) => imgOf(f) ? `<img src="${esc(imgOf(f))}" alt="${f}" data-zoom loading="lazy">` : "")
+    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, (m, n) => exOf(n) ? `<a href="#ex/${encodeURIComponent(n)}">${n}</a>` : n)
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+function md(src){
+  const L = String(src || "").split("\n"), out = []; let i = 0;
+  const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+  while (i < L.length) {
+    const l = L[i];
+    if (!l.trim()) { i++; continue; }
+    if (/^###\s/.test(l)) { out.push(`<h3>${inline(l.replace(/^###\s+/, ""))}</h3>`); i++; continue; }
+    if (/^\|/.test(l)) { const rows = []; while (i < L.length && /^\|/.test(L[i])) rows.push(L[i++]);
+      const head = cells(rows[0]), body = rows.slice(/^\|\s*:?-/.test(rows[1] || "") ? 2 : 1);
+      out.push(`<div class="tw"><table><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.map(r => `<tr>${cells(r).map(c => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`); continue; }
+    if (/^>\s?/.test(l)) { const q = []; while (i < L.length && /^>\s?/.test(L[i])) q.push(L[i++].replace(/^>\s?/, "")); out.push(`<blockquote>${inline(q.join(" "))}</blockquote>`); continue; }
+    if (/^\s*[-*]\s/.test(l)) { const q = []; while (i < L.length && /^\s*[-*]\s/.test(L[i])) q.push(L[i++].replace(/^\s*[-*]\s+/, "")); out.push(`<ul>${q.map(x => `<li>${inline(x)}</li>`).join("")}</ul>`); continue; }
+    if (/^\d+\.\s/.test(l)) { const q = []; while (i < L.length && /^\d+\.\s/.test(L[i])) q.push(L[i++].replace(/^\d+\.\s+/, "")); out.push(`<ol>${q.map(x => `<li>${inline(x)}</li>`).join("")}</ol>`); continue; }
+    if (/^```/.test(l)) { i++; while (i < L.length && !/^```/.test(L[i])) i++; i++; continue; }
+    out.push(`<p>${inline(l)}</p>`); i++;
+  }
+  return out.join("");
+}
+
+/* ── 기준 · 판정 (카메라와 화면이 같이 쓴다) ── */
+const TOL = 15, NEAR = 25;   // 기준과 ±15° 안 = 맞음 · ±25° 안 = 거의 (2D 측정 오차 ±10° 를 감안)
+function judge(f, m){
+  /* f = 기준 자세 {앞무릎, 뒷무릎, 몸통} (null = 기준 없음) · m = 잰 값 {fk, rk, tr} → {lv: ok|near|bad, why, parts} */
+  const parts = [], tips = [];
+  ANG.forEach(([k, s]) => {
+    const t = f && f[k], v = m[s];
+    if (t == null || v == null) { parts.push({ k, t, v, lv: "" }); return; }
+    const d = v - t, lv = Math.abs(d) <= TOL ? "ok" : Math.abs(d) <= NEAR ? "near" : "bad";
+    parts.push({ k, t, v, d, lv });
+    if (lv === "ok") return;
+    if (k === "앞무릎") tips.push([Math.abs(d), d > 0 ? "더 깊게 앉아요" : "조금 덜 앉아요"]);
+    if (k === "뒷무릎") tips.push([Math.abs(d), d > 0 ? "뒷무릎을 바닥 쪽으로" : "뒷무릎을 덜 굽혀요"]);
+    if (k === "몸통") tips.push([Math.abs(d), d > 0 ? "상체를 세워요" : "상체를 조금 숙여요"]);
+  });
+  const lvs = parts.map(p => p.lv).filter(Boolean);
+  const lv = !lvs.length ? "" : lvs.includes("bad") ? "bad" : lvs.includes("near") ? "near" : "ok";
+  tips.sort((a, b) => b[0] - a[0]);
+  return { lv, why: tips.length ? tips[0][1] : "", parts };
+}
+const tgtHtml = (f, m) => { const j = m ? judge(f, m) : null;
+  return `<div class="tgt">${ANG.map(([k, s], i) => { const p = j && j.parts[i]; return `<div class="${p ? p.lv : ""}"><small>${k}${f && f[k] != null ? " 기준 " + f[k] + "°" : " 기준 없음"}</small><b>${m && m[s] != null ? m[s] + "°" : f && f[k] != null ? f[k] + "°" : "—"}</b></div>`; }).join("")}</div>`; };
+
+/* ── 오늘 (ps.plan/<날짜>) ── */
+function savePlan(){
+  if (!db) { toast("로그인하지 않아 저장할 수 없어요."); const r = Promise.reject(new Error("no db")); r.catch(() => {}); return r; }
+  PLAN.updatedAt = new Date().toISOString();
+  return db.doc("ps.plan/" + PLAN.date).set(PLAN).catch(e => { toast("못 저장했어요. 연결을 확인해 주세요."); throw e; });
+}
+function ensurePlan(){ if (!PLAN || PLAN.date !== dayKey()) PLAN = { date: dayKey(), items: [] }; return PLAN; }
+function addItem(ex, form, sets, reps){
+  ensurePlan(); const it = { id: uid(), ex, form, sets: Math.min(10, Math.max(1, +sets || 3)), reps: Math.min(50, Math.max(1, +reps || 12)), done: [] };
+  PLAN.items.push(it); render();
+  savePlan().then(() => toast(`오늘에 넣었어요 — ${ex}${form ? " · " + form : ""} ${it.sets}×${it.reps}`), () => {});   // 저장된 뒤에만 「넣었어요」 (못 저장하면 savePlan 이 알린다)
+  return it;
+}
+function setDone(it, n, okN, logId){
+  it.done = (it.done || []).concat([{ at: new Date().toISOString(), n, okN: okN == null ? null : okN, log: logId || "" }]); savePlan().catch(() => {});
+}
+function itemHtml(it){
+  const e = exOf(it.ex), dn = it.done || [], full = dn.length >= it.sets;
+  const dots = Array.from({ length: Math.max(it.sets, dn.length) }, (_, i) => { const d = dn[i];
+    return d ? `<i class="${d.okN != null && d.okN < d.n ? "h" : "d"}" title="${d.n}회${d.okN != null ? " · 통과 " + d.okN : ""}">${d.n}</i>` : `<i>${i + 1}</i>`; }).join("");
+  return `<div class="item"><h3>${esc(it.ex)} ${it.form ? `<span class="pill">${esc(it.form)}</span>` : ""}<span class="muted small num">${it.sets}세트 × ${it.reps}회</span>${full ? ' <span class="pill" style="color:var(--ok);border-color:var(--ok)">끝</span>' : ""}</h3>
+    <div class="dots" aria-label="세트 ${it.sets}개 중 ${dn.length}개 끝">${dots}</div>
+    <div class="btns"><a class="btn ${full ? "" : "primary"} sm" href="#cam/${it.id}">◉ 카메라로 ${dn.length + 1}세트</a>
+      <button type="button" class="btn sm" data-manual="${it.id}">✓ 카메라 없이 세트 끝</button>
+      ${e ? `<a class="btn sm" href="#ex/${encodeURIComponent(e.name)}">자세 보기</a>` : ""}
+      <button type="button" class="btn sm" data-undo="${it.id}" ${dn.length ? "" : "hidden"}>↶ 세트 하나 빼기</button>
+      <button type="button" class="btn sm" data-del="${it.id}" aria-label="${esc(it.ex)} 오늘에서 빼기">빼기</button></div></div>`;
+}
+function addForm(){
+  const E = exs(), e0 = E[0];
+  if (!E.length) return `<p class="small muted">위키에 「자세 기준 데이터」가 있는 운동 페이지가 아직 없어요.</p>`;
+  return `<form class="add" id="addf"><label>운동<select id="a-ex">${E.map(e => `<option>${esc(e.name)}</option>`).join("")}</select></label>
+    <label>자세<select id="a-form">${formOpts(e0)}</select></label>
+    <label>세트<input id="a-sets" type="number" inputmode="numeric" min="1" max="10" value="3"></label>
+    <label>횟수 (한 세트)<input id="a-reps" type="number" inputmode="numeric" min="1" max="50" value="12"></label>
+    <div class="w"><button type="submit" class="btn primary">＋ 오늘에 넣기</button></div></form>`;
+}
+const formOpts = e => (e && e.forms || []).map(f => `<option>${esc(f["이름"])}</option>`).join("") + `<option value="">자세 안 정함</option>`;
+function renderToday(){
+  ensurePlan();
+  const I = items(), sets = I.reduce((a, x) => a + x.sets, 0), dn = I.reduce((a, x) => a + Math.min((x.done || []).length, x.sets), 0);
+  const D0 = new Date(), wd = "일월화수목금토"[D0.getDay()];
+  return `<section class="card"><div class="row"><h2 style="margin:0">오늘 · ${D0.getMonth() + 1}월 ${D0.getDate()}일 (${wd})</h2><span class="sp"></span><span class="small muted num">${dn}/${sets} 세트</span></div>
+      ${sets ? `<div class="prog" role="img" aria-label="세트 ${sets}개 중 ${dn}개"><i style="width:${Math.round(dn / sets * 100)}%"></i></div>` : ""}
+      ${I.length ? I.map(itemHtml).join("") : `<p class="empty">오늘 할 운동을 아래에서 넣어요.<br>넣은 운동은 카메라로 세트마다 횟수와 자세를 체크해요.</p>`}</section>
+    <section class="card"><h2>운동 넣기</h2>${addForm()}<p class="small muted" style="margin-top:10px">운동·자세는 위키 신체 운동 페이지에서 와요. 새 운동은 영상을 위키에 넣으면 저절로 생겨요.</p></section>
+    ${WT.slot("today-" + PLAN.date, talkCfg("today"))}`;
+}
+
+/* ── 운동 사전 ── */
+function renderExList(){
+  if (!exs().length) return `<section class="card"><p class="empty">${loaded ? "아직 운동이 없어요. 위키 운동 페이지에 「자세 기준 데이터」를 넣으면 여기에 떠요." : "운동을 불러오는 중이에요…"}</p></section>`;
+  return `<section class="card"><h2>운동 사전 · ${exs().length}</h2>${exs().map(e => { const f = (e.forms || [])[0], im = f && imgOf(f["사진"]);
+    return `<a class="ex item" href="#ex/${encodeURIComponent(e.name)}">${im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<div><h3>${esc(e.name)}</h3><p class="small muted">${esc(e.tldr)}</p><p class="small" style="margin-top:4px">자세 ${(e.forms || []).length}개 · ${(e.forms || []).map(x => esc(x["이름"])).join(" · ")}</p></div></a>`; }).join("")}</section>`;
+}
+function formCard(e, f){
+  const im = imgOf(f["사진"]), at = f["시점"] && e.yt ? (() => { const [m, s] = String(f["시점"]).split(":").map(Number); return `https://youtu.be/${e.yt}?t=${m * 60 + s}`; })() : "";
+  return `<div class="form">${im ? `<img src="${esc(im)}" alt="${esc(f["이름"])} 시범 — 뼈대선" data-zoom loading="lazy">` : ""}<div class="in">
+    <h3>${esc(f["이름"])} ${f["형"] ? `<span class="pill">${esc(f["형"])}</span>` : ""}</h3>
+    <div class="ang">${ANG.map(([k]) => `<span>${k} <b>${f[k] == null ? "—" : f[k] + "°"}</b></span>`).join("")}</div>
+    ${ANG.some(([k]) => f[k] == null) ? `<p class="small muted">— = 시범 영상에서 뼈대가 그 관절을 못 잡아 위키에 기준이 없어요. 카메라는 그 각도는 견주지 않아요.</p>` : ""}
+    <p class="small muted">${esc(f.src || "")}${f["시점"] ? " · " + (at ? `<a href="${esc(at)}" target="_blank" rel="noopener">${esc(f["시점"])} 영상</a>` : esc(f["시점"])) : ""}</p>
+    <div class="btns" style="margin-top:auto;padding-top:6px"><a class="btn primary sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}">◉ 이 자세로 카메라</a>
+      <button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}">＋ 오늘에</button></div></div></div>`;
+}
+function renderEx(name){
+  const e = exOf(name);
+  if (!e) return `<section class="card"><p class="empty">${loaded ? "그 운동을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#ex">← 운동 사전</a></div></section>`;
+  const OPEN = ["한눈에", "자세 순서"];
+  return `<section class="card"><p class="small"><a href="#ex">← 운동 사전</a></p><h3 style="font-size:21px;margin-top:4px">${esc(e.name)}</h3><p class="muted" style="margin-top:6px">${esc(e.tldr)}</p></section>
+    <section class="card"><h2>자세 · 기준 각도 ${e.measure ? `<span style="font-weight:400;letter-spacing:0">— ${esc(e.measure)}</span>` : ""}</h2><div class="forms">${(e.forms || []).map(f => formCard(e, f)).join("")}</div>
+      <p class="small muted" style="margin-top:10px">각도는 시범 영상의 맨 아래 자세를 옆에서 잰 값(180° = 다 폄 · 몸통 = 수직에서 숙인 각도). 카메라도 옆에서 찍어야 맞게 견줘요.</p></section>
+    <section class="card md">${(e.sec || []).map(s => `<details class="sec"${OPEN.includes(s[0]) ? " open" : ""}><summary>${esc(s[0])}</summary>${md(s[1])}</details>`).join("")}
+      <p class="small muted" style="margin-top:10px">정본: 볼트 위키 「신체/${esc(e.file)}」 · 갱신 ${esc(e.updated || "—")}</p></section>
+    ${WT.slot("ex-" + WT.hid(e.name), talkCfg("ex", e))}`;
+}
+
+/* ── 기록 (ps.log) ── */
+function renderLog(){
+  const L = Object.entries(LOGS).map(([id, x]) => Object.assign({ id }, x)).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const byDay = {}; L.forEach(x => { const k = dayKey(new Date(x.at)); (byDay[k] = byDay[k] || []).push(x); });
+  return `<section class="card"><h2>세트 기록 · 카메라로 한 것</h2>${L.length ? Object.entries(byDay).map(([k, A]) => `<h3 style="margin:14px 0 4px;font-size:15px">${esc(k)}</h3>` + A.map(x => {
+      const reps = x.reps || [], lv = !reps.length ? "" : x.okN === reps.length ? "ok" : x.okN >= reps.length / 2 ? "near" : "bad";
+      return `<div class="lg"><span class="num small muted">${hm(x.at)}</span><div><b>${esc(x.ex || "")}</b> <span class="small muted">${esc(x.form || "자세 안 정함")}</span>
+        <div class="reps">${reps.map((r, i) => `<span class="${r.lv || ""}">${i + 1} · ${[r.fk, r.rk, r.tr].map(v => v == null ? "—" : v).join("/")}${r.why ? " " + esc(r.why) : r.lv === "ok" ? " ✓" : ""}</span>`).join("")}</div><p class="small muted" style="margin-top:4px">숫자 = 맨 아래 자세 앞무릎/뒷무릎/몸통 °</p></div>
+        <span class="small ${lv}-t num">${x.okN || 0}/${reps.length}<br><span class="muted">${x.status === "넣음" ? "볼트 ✓" : "볼트로 보내는 중"}</span></span></div>`; }).join("")).join("")
+    : `<p class="empty">${loaded ? "아직 카메라로 한 세트가 없어요." : "불러오는 중이에요…"}</p>`}
+    <p class="small muted" style="margin-top:10px">세트마다 맥이 볼트 「4_Outputs/운동 자세 앱/자세 기록.md」에 한 줄씩 적어요. 영상은 저장하지 않아요 — 각도 숫자만.</p></section>`;
+}
+
+/* ── 같이 하기 (ps.talk) — 오늘 운동 정하기 · 운동 묻기 ── */
+function talkRules(where){
+  const H = window.BRAINY_HOOK || {};
+  return [`[운동 자세 — 같이 하기 칸] 동욱은 운동 자세 앱의 ${where} 화면 본문에 있는 대화 칸에서 너와 이야기한다(폰일 수 있음, 운동 중일 수 있음).
+- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, \`, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '.
+- 자세 기준의 정본은 볼트 2_LLMWiki/wiki/신체 운동 페이지의 「## 자세 기준 데이터」와 본문이다. 기준을 지어내지 않는다. 건강 기록은 0_Calendar/건강.
+- 오늘 할 운동을 정해 주면 앱 「오늘」에 동욱이 넣는다 — 운동 · 자세 · 세트×횟수를 줄마다 하나씩 써 준다. 위키에 없는 운동이면 그렇다고 말한다.
+- 위키를 고치는 건 동욱이 「넣어·반영해」라고 할 때만.`, H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
+}
+function talkCfg(kind, e){
+  if (kind === "today") return { cls: "card", title: "💬 같이 하기 — 오늘 운동", who: () => "Brainy", rules: () => talkRules("「오늘」"),
+    chips: () => [["오늘 뭐 할까?", "최근 건강 기록과 오늘 넣은 운동을 보고 오늘 할 하체 운동을 운동 · 자세 · 세트×횟수로 짜 줘.", "", true],
+      ["오늘 세트 돌아보기", "오늘 카메라로 한 세트 판정을 보고 자세에서 고칠 것 하나만 짚어 줘.", "", true]],
+    made: () => [], hello: `<p><b>오늘 할 운동을 여기서 같이 정해요.</b></p><p>최근 건강 기록과 위키 운동 페이지를 보고 운동 · 자세 · 세트×횟수를 짜 줘요.</p>`,
+    foot: "앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
+  return { cls: "card", title: "💬 같이 하기 — " + e.name, who: () => "Brainy", rules: () => talkRules(`「${e.name}」 운동`),
+    chips: () => [["어느 자세가 나한테 맞아?", `${e.name} 자세 중 내 기록과 목표에 맞는 것을 골라 이유와 함께 알려 줘.`, "", true],
+      ["주의할 점 3가지", `${e.name} 할 때 주의할 점을 위키 기준으로 3줄로.`, "", true]],
+    made: () => [], hello: `<p><b>${esc(e.name)}에 대해 물어요.</b></p><p>위키 페이지와 내 기록을 보고 답해요.</p>` };
+}
+
+/* ── 화면 ── */
+const route = () => { const h = decodeURIComponent((location.hash || "#today").slice(1)), a = h.split("/");
+  if (a[0] === "ex" && a[1]) return { v: "ex", name: a.slice(1).join("/") };
+  if (a[0] === "cam" && a[1] === "x") return { v: "cam", ex: a[2] || "", form: a[3] || "" };
+  if (a[0] === "cam" && a[1]) return { v: "cam", item: a[1] };
+  return { v: ["today", "ex", "cam", "log"].includes(a[0]) ? a[0] : "today" }; };
+function render(){
+  const r = route(), main = document.getElementById("view");
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === r.v));
+  if (r.v !== "cam") CAM.stop();
+  if (r.v === "cam") { CAM.show(main, r); return; }
+  const y = render.v === location.hash ? window.scrollY : 0;
+  main.innerHTML = r.v === "ex" ? (r.name ? renderEx(r.name) : renderExList()) : r.v === "log" ? renderLog() : renderToday();
+  WT.mount();
+  if (render.v === location.hash) window.scrollTo(0, y);
+  render.v = location.hash;
+}
+const typing = () => { const a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !(route().v === "cam"); };
+function safeRender(){ if (typing()) { safeRender.wait = true; return; } if (route().v === "cam") { CAM.refresh(); return; } render(); }
+document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.wait && !typing()) { safeRender.wait = false; render(); } }, 50));
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+
+document.addEventListener("change", ev => {
+  if (ev.target.id === "a-ex") { const s = document.getElementById("a-form"); if (s) s.innerHTML = formOpts(exOf(ev.target.value)); }
+});
+document.addEventListener("submit", ev => {
+  if (ev.target.id !== "addf") return; ev.preventDefault();
+  addItem(document.getElementById("a-ex").value, document.getElementById("a-form").value, document.getElementById("a-sets").value, document.getElementById("a-reps").value);
+});
+document.addEventListener("click", ev => {
+  const t = ev.target;
+  const z = t.closest && t.closest("[data-zoom]");
+  if (z) { const d = document.createElement("div"); d.id = "zoom"; d.innerHTML = `<img src="${esc(z.src)}" alt="${esc(z.alt)}">`; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); return; }
+  const td = t.closest && t.closest("[data-today]");
+  if (td) { const [ex, form] = td.dataset.today.split("|"); addItem(ex, form, 3, 12); return; }
+  const mn = t.closest && t.closest("[data-manual]");
+  if (mn) { const it = itemOf(mn.dataset.manual); if (!it) return; const n = prompt(`${it.ex} ${(it.done || []).length + 1}세트 — 몇 회 했어요?`, it.reps); if (n == null) return;
+    const k = Math.max(0, parseInt(n, 10) || 0); if (!k) return; setDone(it, k, null); render(); toast(`${it.ex} ${(it.done || []).length}세트 ${k}회 — 체크했어요`); return; }
+  const un = t.closest && t.closest("[data-undo]");
+  if (un) { const it = itemOf(un.dataset.undo); if (!it || !(it.done || []).length) return; if (!confirm(`${it.ex}의 마지막 세트를 뺄까요?`)) return; it.done.pop(); savePlan().catch(() => {}); render(); return; }
+  const dl = t.closest && t.closest("[data-del]");
+  if (dl) { const it = itemOf(dl.dataset.del); if (!it) return; if (!confirm(`오늘에서 「${it.ex}${it.form ? " · " + it.form : ""}」를 뺄까요?${(it.done || []).length ? " 끝낸 세트 " + it.done.length + "개 체크도 같이 빠져요 (카메라 기록은 남아요)." : ""}`)) return;
+    PLAN.items = items().filter(x => x !== it); savePlan().catch(() => {}); render(); }
+});
+
+/* 다른 부분(카메라 pose-cam.js · Brainy 연결 pose-brainy.js)이 쓰는 창구 */
+window.PS_APP = { data: () => D, plan: () => PLAN, logs: () => LOGS, route, exOf, formOf, itemOf, judge, tgtHtml, setDone, render, db: () => db, uid, imgOf };
+</script>
+<script>
+/*@include pose-cam.js*/
+</script>
+<script>
+/* ── 시작 ── */
+WT.setup({ coll: "ps.talk", toast: m => toast(m) });
+async function init(){
+  render();
+  const cl = window.claude;
+  if (!cl || !cl.use) { loaded = true; render(); return; }
+  db = await cl.use("db").catch(() => null);
+  if (!db) { loaded = true; render(); return; }
+  WT.connect(db, null); cl.use("sample").then(s => WT.connect(db, s), () => {});
+  db.doc("ps.data/main").onSnapshot(s => { loaded = true; const v = s.exists ? s.data() : null; if (v && Array.isArray(v.ex)) D = v;
+    document.getElementById("sub").textContent = D ? `위키 운동 ${exs().length}개 · ${ago(D.updatedAt)} 갱신` : "위키 운동 페이지 기준"; safeRender(); }, () => { loaded = true; render(); });
+  const listenPlan = () => { const k = dayKey(); if (planUnsub && listenPlan.k === k) return; listenPlan.k = k; if (planUnsub) planUnsub();
+    planUnsub = db.doc("ps.plan/" + k).onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.items)) PLAN = v; else if (!PLAN || PLAN.date !== k) PLAN = { date: k, items: [] }; safeRender(); }, () => {}); };
+  listenPlan(); setInterval(listenPlan, 60000);   // 자정이 지나면 새 날
+  db.collection("ps.log").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); LOGS = m; if (route().v === "log") safeRender(); }, () => {});
+}
+init();
+</script>

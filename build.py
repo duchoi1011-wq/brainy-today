@@ -131,6 +131,7 @@ APPS = [
     {"key": "ad", "name": "광고 실습", "icon": "ad-icon-192.png", "sub": "볼트 태스크와 같이 움직이는 광고 학습·집행판", "path": "ad/"},
     {"key": "ads", "name": "광고 한눈에", "icon": "ah-icon-192.png", "sub": "모든 브랜드의 광고 지표를 점검하고 바로 조율", "path": "ads/"},
     {"key": "content", "name": "콘텐츠 기획", "icon": "ct-icon-192.png", "sub": "키워드와 트렌드로 주제를 고르고 대본 초안까지", "path": "/content-plan/"},
+    {"key": "pose", "name": "운동 자세", "icon": "ps-icon-192.png", "sub": "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", "path": "pose/"},
     {"key": "home", "name": "Brainy 홈", "icon": "icon.svg", "sub": "볼트와 바로 이어지는 내 하루", "path": "home/"},
 ]
 APP_BY = {a["key"]: a for a in APPS}
@@ -199,6 +200,7 @@ CR_BRAINY = "\n" + (root / "src" / "course-brainy.js").read_text(encoding="utf-8
 AD_BRAINY = "\n" + (root / "src" / "ad-brainy.js").read_text(encoding="utf-8")
 ADS_BRAINY = "\n" + (root / "src" / "ads-brainy.js").read_text(encoding="utf-8")   # 광고 한눈에 — 지금 브랜드·조율할 일을 Brainy 에게   # 광고 실습 — 교과서 과를 Brainy 에게 묻기
 HUB_BRAINY = "\n" + (root / "src" / "hub-brainy.js").read_text(encoding="utf-8")
+PS_BRAINY = "\n" + (root / "src" / "pose-brainy.js").read_text(encoding="utf-8")   # 운동 자세 — 오늘 운동·최근 세트 판정을 같이 하기 칸에
 MK_BRAINY = "\n" + (root / "src" / "mk-brainy.js").read_text(encoding="utf-8")   # 마케팅 현황 — 지금 연 편의 팀 폴더로 · 관문·검수를 Brainy 에게
 CW_BRAINY = "\n" + (root / "src" / "cw-brainy.js").read_text(encoding="utf-8")   # 콘텐츠 관제 — 지금 연 채널·편의 팀 폴더로 · 점검·예약을 Brainy 에게
 PL_BRAINY = "\n" + (root / "src" / "pl-brainy.js").read_text(encoding="utf-8")   # 기억의 궁전 — 지금 궁전·면·매개 단어를 Brainy 에게   # 전체 현황 — 받는 사람·엔진 단추와 모든 앱 현황을 Brainy 에게
@@ -307,6 +309,19 @@ emit("cw", "콘텐츠 관제", "콘텐츠 관제", ("#F1F5F4", "#0E1513"),
      app_js("cw", 'colls: ["cw.data", "cw.talk", "mk.req", "bchat"]'),
      '{"id":"/brainy-today/cw/","name":"콘텐츠 관제","short_name":"콘텐츠 관제","start_url":"./","scope":"./","display":"standalone","background_color":"#F1F5F4","theme_color":"#F1F5F4","icons":[{"src":"cw-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"cw-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", CW_BRAINY + BRAINY_CHAT)
+
+# ═════════════════════════ 운동 자세 ═════════════════════════
+# 오늘 할 운동·세트·횟수를 정하고, 자세를 골라 카메라(옆모습)로 매 반복 맨 아래 자세를 위키 기준과 견준다 (2026-12-05 동욱 「내가 오늘 어떤 운동을 할지. 횟수등을 체크하고
+# 어떤 자세로 할지를 영상으로 피드백 받을 수 있는 어플」). 데이터 ps.data/main 은 맥 동기화(볼트 .claude/scripts/pose_app.py)가 위키 신체 운동 페이지에서 올린다.
+# 앱이 쓰는 건 ps.plan(오늘) · ps.log(세트 판정 — 맥이 볼트에 적는다) · ps.talk(같이 하기). 카메라 영상은 기기 밖으로 안 나간다. 아이콘은 pose/ 에 그대로 둔다.
+load("pose.html")
+include()
+emit("pose", "운동 자세", "운동 자세", ("#F5F2EE", "#14110F"),
+     "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--bad);--g-ok:var(--ok)",
+     '<link rel="apple-touch-icon" href="ps-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="ps-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="ps-icon-64.png">',
+     app_js("pose", 'colls: ["ps.data", "ps.plan", "ps.log", "ps.talk", "bchat"]'),
+     '{"id":"/brainy-today/pose/","name":"운동 자세","short_name":"운동 자세","start_url":"./","scope":"./","display":"standalone","background_color":"#F5F2EE","theme_color":"#F5F2EE","icons":[{"src":"ps-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ps-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
+     "", PS_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 콘텐츠 기획 ═════════════════════════
 # 브랜드 → 키워드 → 콘텐츠 → 대본 (편집 믹서 바로 앞 단계). 조종판 — 실행은 맥의 Claude(콘텐츠 스킬 셋).
