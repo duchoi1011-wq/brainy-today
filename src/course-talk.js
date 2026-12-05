@@ -50,7 +50,7 @@ function crCellCfg(c, x){
     chips: () => (cellOn(c, x) ? [["보고서 써 줘", `「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", true]] : listen ? [["🎧 3줄 요약", sayListen(c, x), "", true]] : [["▶ 진행", sayDo(c, x), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]])
       .concat([["지금 어디까지?", "이 칸 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false], ["보고서 써 줘", `지금까지 한 것으로 「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", false]]).filter((o, i, A) => A.findIndex(p => p[0] === o[0]) === i),
     made: () => crMedia(c, x),
-    hello: `<p><b>이 칸을 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 한 단계씩 직접 해요. 지금 단계는 오른쪽 「진행」, 만든 파일은 「만든 것」과 답 아래에 바로 떠요.</p>`,
+    hello: `<p><b>이 칸을 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 한 단계씩 직접 해요. 지금 단계는 오른쪽(폰은 「결과」 탭) 「진행」, 만든 파일은 「만든 것」과 답 아래에 바로 떠요.</p>`,
     foot: "체크·「내가 끝냈어요」는 아래 칸에서 해요 · 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)" };
 }
 function crBookCfg(c, i, b){
