@@ -35,6 +35,7 @@ function talkEl(){
   el = document.createElement("section"); el.className = "card"; el.id = "talk"; el.setAttribute("aria-label", "같이 하기 — 대화 칸");
   el.innerHTML = `<div class="th2"><h2>💬 같이 하기</h2><button type="button" class="chip" data-talk-new hidden>새 대화</button></div>
     <p class="small muted" id="talk-sub"></p>
+    <div class="now" id="talk-now" aria-live="polite"></div>
     <div class="msgs" id="talk-msgs" aria-live="polite"></div>
     <div class="chips" id="talk-chips"></div>
     <form class="box" id="talk-form"><label class="sr" for="talk-in">팀에게 할 말</label>
@@ -50,6 +51,7 @@ function talkEl(){
   el.querySelector("#talk-form").addEventListener("submit", e => { e.preventDefault(); if (TALK && TALK.busy) talkStop(); else talkSend(ta.value); });
   el.addEventListener("click", e => {
     const c = e.target.closest("[data-talk-fill]"); if (c) { talkFill(c.dataset.talkFill, c.dataset.talkTo || ""); return; }
+    const g = e.target.closest("[data-talk-go]"); if (g) { const n = document.getElementById("talk-now"); if (n) n.scrollIntoView({ block: "nearest" }); return; }
     if (e.target.closest("[data-talk-new]")) talkNew();
     if (e.target.closest("[data-talk-team]") && TALK) { TALK.to = ""; talkPaint(); }
   });
@@ -86,6 +88,7 @@ function talkOpen(bid, key, id){
     t.loaded = true;
     if (!t.busy && (v.at || "") !== t.saved) { t.turns = Array.isArray(v.turns) ? v.turns : []; t.past = Array.isArray(v.past) ? v.past : []; t.saved = v.at || ""; }   // 내가 쓴 것(같은 at)은 다시 받지 않는다 · 답하는 중엔 이 화면 것이 앞선다
     talkPaint(true);
+    talkReattach(t);
   }, () => { if (TALK && TALK.id === id) { TALK.loaded = true; talkPaint(); } });
   else { TALK.loaded = true; talkPaint(); }
 }
@@ -111,15 +114,20 @@ function talkNew(){
 }
 function talkStop(){ if (TALK && TALK.ctl) TALK.ctl.abort(); }
 
+
 /* 이 칸의 일 — 편이면 그 편, 채널이면 그 채널 */
 function talkRules(b, w, to){
   const team = to !== "brainy" && b.team;
   const L = ["[콘텐츠 관제 — 같이 하기 칸] 동욱은 지금 콘텐츠 관제 앱의 " + (w ? `「${w.title}」 편` : `${bname(b)} 채널`) + " 화면 본문에 있는 대화 칸에서 너에게 일을 맡기고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱).",
-    "- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '.",
     team ? `- 받는 곳: ${b.team.name} 팀 (그 팀 폴더 CLAUDE.md 를 따른다).` : "- 받는 곳: Brainy (볼트).",
     w ? `- 이 편 폴더: 작업/${w.key} — 이 편 일만 한다.` : "- 이 채널의 편·대본 후보 일만 한다.",
-    "- 맡긴 일을 실제로 하고, 끝나면 무엇을 만들거나 바꿨는지 파일 이름으로 짧게 알린다. 만든 파일은 몇 초 안에 이 칸(답 아래)과 편 화면 필름에 미리보기로 뜬다고 덧붙이지 않아도 된다 — 화면이 알아서 보인다.",
-    "- 한 번에 8분 안에 끝낼 만큼만 한다. 더 걸리는 일이면 한 단계만 하고 「다음은 ○○ 할까요?」로 끝낸다.",
+    "- 맡긴 일은 끝까지 한다. 한 번에 90분까지 돈다 — 관문 하나 전체도 이어서 한다. 하는 동안의 동작(읽기·쓰기·실행·스킬)은 앱이 「지금 하는 일」로 저절로 보인다.",
+    "- 답은 줄글로 쓰지 않는다 (2026-12-05 동욱 「너무 줄글로 답을 하고 내 대본 뼈대처럼 좀 시안성 좋게」). 글은 한두 줄만 쓰고, 맨 끝에 아래 보고 블록을 꼭 붙인다. 앱이 이 블록을 카드(한 일 · 검토할 것 · 다음 · 정할 것)로 그린다:",
+    "```report",
+    '{"say":"무엇을 했는지 한 줄","done":[{"part":"대본·글","what":"한 일 짧게","files":["5-SNS.md"]}],"review":[{"file":"5-SNS.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
+    "```",
+    "  · part 는 주제 · 대본·글 · 완성 · 게시 준비 · 게시 중 하나(편 일이 아니면 짧은 이름). files·file 은 편 폴더 안 경로(예: 5-SNS.md · 자료/보고서.pdf) — 앱이 그 파일 미리보기를 붙인다. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움).",
+    "- 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 보고 블록만 예외.",
     "- 관문 확인은 동욱이 이 화면의 확인 단추로 한다. 0-컨펌.md 를 대신 쓰거나 확인을 지어내지 않는다. 게시는 동욱이 이 칸에서 맡긴 그 편·그 채널만 — 팀 규칙대로.",
     "- 동욱이 고른 단추 말을 하는 법: 「보류」 = 그 편 메모리.md 「상태:」 줄을 「상태: 보류」로 · 대본 후보 「버리기」 = 콘텐츠 기획 앱 그 브랜드 대본.json 에서 제목이 같은 후보의 status 를 「버림」으로 · 「새 편 시작」 = 그 대본 후보(아래 [지금 상태]의 번호)로 관문 ① 조회부터. 동욱에게는 번호·파일 이름 대신 제목으로 말한다.",
     "- 「보여 줘·짚어 줘·정리해 줘」는 보여 주기까지. 고치기·만들기는 동욱이 「해·고쳐·만들어」라고 한 것만.",
@@ -144,6 +152,17 @@ function talkRules(b, w, to){
   return L.join("\n");
 }
 
+/* 답 = 한두 줄 + 보고 블록(```report {say, done, review, next, decide}) — 앱 규칙 「만들 때」 11. 블록이 없으면(옛 답) 글만 접어서 */
+function talkReport(text){
+  const s = String(text || ""), i = s.lastIndexOf("```report");
+  if (i < 0) return { say: s.trim(), r: null };
+  const body = s.slice(i + 9), j = body.indexOf("```");
+  let r = null; try { r = JSON.parse((j >= 0 ? body.slice(0, j) : body).trim()); } catch (e) {}
+  return { say: (s.slice(0, i) + (j >= 0 ? body.slice(j + 3) : "")).trim(), r: r && typeof r === "object" ? r : null };
+}
+const talkVisible = text => { const s = String(text || ""), i = s.indexOf("```report"); return (i >= 0 ? s.slice(0, i) : s).trim(); };   // 흐르는 중엔 블록을 숨긴다
+
+/* 보내기 — 맥 팀이 받아 90분까지 돈다(long). 요청 번호(rid)를 대화에 남겨 화면을 닫았다 열어도 다시 붙는다 */
 function talkSend(q){
   const t = TALK; q = String(q || "").trim();
   if (!t || !q || t.busy) return;
@@ -151,55 +170,129 @@ function talkSend(q){
   if (!b) return;
   if (!talkSample) { toast("지금은 보낼 수 없어요 — 로그인했는지 봐 주세요."); return; }
   const to = t.to === "brainy" || !b.team ? "brainy" : "team";
-  const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: x.content }));
+  const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: x.role === "assistant" ? talkVisible(x.content) + (talkReport(x.content).r ? "\n(보고: " + JSON.stringify(talkReport(x.content).r).slice(0, 600) + ")" : "") : x.content }));
   const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
-  t.turns.push(me, ai); t.busy = true; t.t0 = Date.now(); t.to = ""; t.ctl = new AbortController(); t.doing = "";
+  t.turns.push(me, ai); t.to = ""; t.prog = null;
   const ta = document.getElementById("talk-in"); ta.value = ""; delete TALK_DRAFT[t.id]; ta.dispatchEvent(new Event("input"));
-  talkSave(); talkPaint(true);
-  const opts = { where: "mac", cloud: false, engine: "claude", cache: false, tools: [], signal: t.ctl.signal,
-    onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; t.doing = ""; } talkPaintLast(); } };
+  talkSave();
+  const opts = talkOpts(t, ai);
   if (to === "team") { opts.agent = b.team.id; opts.agentName = b.team.name + " 팀"; }
   if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) opts.model = BRAINY_PARTS.modelShort();
-  talkSample([{ role: "user", content: talkRules(b, w, to) }].concat(hist).concat([{ role: "user", content: q }]), opts).then(r => { ai.content = (r && r.text) || ai.content; }, e => {
+  opts.onId = id => { ai.rid = id; talkSave(); };
+  talkRun(t, ai, talkSample([{ role: "user", content: talkRules(b, w, to) }].concat(hist).concat([{ role: "user", content: q }]), opts));
+}
+function talkOpts(t, ai){
+  t.busy = true; t.t0 = toDate(ai.at) ? +toDate(ai.at) : Date.now(); t.ctl = new AbortController(); t.doing = "";
+  talkPaint(true);
+  return { where: "mac", cloud: false, engine: "claude", cache: false, tools: [], long: true, signal: t.ctl.signal,
+    onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; } talkPaintLive(); },
+    onProgress: pr => { t.prog = pr; if (pr.text) ai.content = pr.text; talkPaintLive(); } };
+}
+function talkRun(t, ai, run){
+  run.then(r => { ai.content = (r && r.text) || ai.content; }, e => {
+    if (e && e.code === "gone") { ai.lost = 1; return new Promise(r => setTimeout(r, 2000)); }   // 다른 기기가 먼저 받아 저장하는 사이를 2초 기다린다
     ai.content = (e && e.text) || ai.content || ""; ai.err = 1;
     ai.content += (ai.content ? "\n\n" : "") + (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요"));
   }).then(() => {
+    if (t.prog && t.prog.steps) { ai.steps = t.prog.steps.slice(-60); ai.nsteps = t.prog.nsteps || ai.steps.length; }
+    ai.secs = Math.round((Date.now() - t.t0) / 1000);
+    t.busy = false; t.ctl = null; t.doing = ""; t.prog = null;
+    if (ai.lost) {   // 다른 기기가 먼저 받아 갔거나 하루가 지나 답이 지워짐 — 저장된 대화를 다시 읽는다
+      delete ai.lost;
+      return talkDb && talkDb.doc("cw.talk/" + t.id).get().then(s => { const v = s.exists ? s.data() || {} : {}; const last = (v.turns || []).slice(-1)[0];
+        if (last && !last.wait) { t.turns = v.turns; t.past = v.past || []; t.saved = v.at || ""; }
+        else { delete ai.wait; ai.err = 1; ai.content = "⚠ 이 답을 받지 못했어요 — 화면이 닫힌 사이 끝나고 하루가 지났어요. 팀이 만든 것은 아래와 필름에 있어요."; talkSave(); }
+        if (TALK === t) talkPaint(true); });
+    }
     delete ai.wait; ai.done = new Date().toISOString();
-    if (TALK === t) { t.busy = false; t.ctl = null; t.doing = ""; talkSave(); talkPaint(true); }
-    else { t.busy = false; talkDb && talkDb.doc("cw.talk/" + t.id).set({ at: ai.done, bid: t.bid, key: t.key || "", title: "", turns: t.turns.slice(-TALK_MAX), past: t.past.slice(0, 5) }).catch(() => {}); }   // 답하는 동안 다른 화면으로 갔어도 답은 저장한다
+    talkSave(); if (TALK === t) talkPaint(true);   // 답하는 동안 다른 화면으로 갔어도 talkSave 는 그 칸(t) 문서에 쓴다
   });
+}
+/* 화면을 열었을 때 마지막 답이 아직 「기다림」이고 요청 번호가 있으면 그 진행에 다시 붙는다 */
+function talkReattach(t){
+  if (t.busy || !talkSample || !talkSample.watch) return;
+  const ai = t.turns[t.turns.length - 1];
+  if (!ai || ai.role !== "assistant" || !ai.wait || !ai.rid) return;
+  talkRun(t, ai, talkSample.watch(ai.rid, talkOpts(t, ai)));
 }
 
 /* 답 아래 「이번에 만든 것」 — 그 말을 보낸 때부터 다음 말까지 이 편(채널 칸이면 그 채널의 모든 편) 폴더에 생긴 자료 */
-function talkMade(i){
-  const t = TALK, b = brandOf(t.bid); if (!b || !b.team) return "";
-  const from = toDate(t.turns[i].at), nx = t.turns.slice(i + 1).find(x => x.role === "user"), to = nx ? toDate(nx.at) : null;
-  if (!from) return "";
-  const ws = t.key ? [workOf(t.bid, t.key)].filter(Boolean) : (b.works || []);
-  const L = ws.flatMap(w => mediaOf(b, w)).filter(m => { const d = toDate(m.at); return d && d >= from - 5000 && (!to || d < to); }).sort((a, c) => String(c.at).localeCompare(String(a.at)));
-  if (!L.length) return "";
-  const lk = "talk|" + t.id + "|" + i; LBS[lk] = L;
-  return `<div class="made"><p class="small"><b>이번에 만든 것 · ${L.length}</b> <span class="muted">· 누르면 크게</span></p><div class="strip" data-sx="${esc(lk)}">${L.slice(0, 12).map((m, n) => thumb(m, lk, n)).join("")}</div>${L.length > 12 && t.key ? `<p class="small"><a href="#film">+${L.length - 12}개 더 — 아래 필름에서</a></p>` : ""}</div>`;
+function talkMedia(){ const t = TALK, b = brandOf(t.bid); if (!b || !b.team) return []; return (t.key ? [workOf(t.bid, t.key)].filter(Boolean) : (b.works || [])).flatMap(w => mediaOf(b, w)); }
+function talkMadeList(i){
+  const t = TALK, from = toDate(t.turns[i].at), nx = t.turns.slice(i + 1).find(x => x.role === "user"), to = nx ? toDate(nx.at) : null;
+  if (!from) return [];
+  return talkMedia().filter(m => { const d = toDate(m.at); return d && d >= from - 5000 && (!to || d < to); }).sort((a, c) => String(c.at).localeCompare(String(a.at)));
 }
+const talkFind = (L, f) => { f = String(f || "").replace(/^\.?\//, ""); const n = f.split("/").pop(); return L.find(m => m.p === f) || L.find(m => m.p.endsWith("/" + f)) || L.find(m => m.p.split("/").pop() === n); };
 function talkJob(){   // 확인 단추로 맡긴 「이어서 진행」이 도는 중이면 그 진행 줄을 칸 안에 보인다
   const t = TALK, w = t && t.key && workOf(t.bid, t.key), j = w && w.job;
   if (!j || j.state !== "running") return "";
   const tail = (j.tail || []).slice(-3);
   return `<div class="tm ai"><span class="who">↻ 팀이 「${esc(stageName(j.gate))}」 확인 뒤 이어서 진행하는 중 · ${esc(ago(j.started))} 시작</span>${tail.length ? `<div class="tx small muted">${esc(tail.join("\n"))}</div>` : ""}</div>`;
 }
-function talkTurn(x, i){
-  const when = x.at ? `<span class="when">${esc(at(x.at))}</span>` : "";
-  if (x.role === "user") return `<div class="tm me"><div class="bb">${esc(x.content)}</div>${when}</div>`;
-  const live = TALK.busy && i === TALK.turns.length - 1;
-  let body;
-  if (live) body = `<div class="tx" id="talk-last">${esc(x.content)}</div><p class="wait" id="talk-wait"><span class="dot" aria-hidden="true"></span><span>${esc(talkWaitText())}</span></p>`;
-  else if (x.wait) body = Date.now() - toDate(x.at) < 9 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 답을 기다리는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 팀이 그사이 만든 것은 아래에 보여요.</div>`;
-  else body = `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`;
-  return `<div class="tm ai"><span class="who">✦ ${esc(x.to === "brainy" ? "Brainy" : talkWho("team"))}</span>${body}${talkMade(i)}${live ? "" : when}</div>`;
+
+const STEP_IC = { "읽기": "📖", "쓰기": "📝", "고치기": "✏️", "찾기": "🔎", "실행": "▶︎", "스킬": "🧩", "에이전트": "🤖", "웹 검색": "🌐", "웹 읽기": "🌐", "할 일 정리": "☑︎", "도구": "🔧" };
+const talkStepRow = (s, cur) => `<li class="${cur ? "cur" : ""}"><span class="ic" aria-hidden="true">${STEP_IC[s.k] || "•"}</span><b>${esc(s.k)}</b> <span>${esc(s.w || "")}</span><small>${esc(talkClock(s.at || 0).replace("째", ""))}</small></li>`;
+function talkSteps(steps, n, live){   // 동작 목록 — 살아 있을 땐 최근 6줄 + 지금 줄 표시, 끝나면 접힌 「동작 n개」
+  if (!steps || !steps.length) return "";
+  const more = (n || steps.length) - steps.length;
+  if (live) { const L = steps.slice(-6); return `<ol class="steps">${steps.length > 6 || more > 0 ? `<li class="mut">앞의 동작 ${(n || steps.length) - L.length}개</li>` : ""}${L.map((s, k) => talkStepRow(s, k === L.length - 1)).join("")}</ol>`; }
+  return `<details class="stepd"><summary>동작 ${n || steps.length}개 — 무엇을 읽고 고치고 돌렸나</summary><ol class="steps">${more > 0 ? `<li class="mut">앞의 동작 ${more}개</li>` : ""}${steps.map(s => talkStepRow(s, false)).join("")}</ol></details>`;
 }
-const talkWaitText = () => { const t = TALK; return "⏱ " + talkClock(Math.round((Date.now() - t.t0) / 1000)) + " · " + (t.doing || "맥에서 " + talkWho(t.turns[t.turns.length - 1].to) + "이 일하는 중") + " (보통 1~8분)"; };
-function talkPaintLast(){ const el = document.getElementById("talk-last"); if (!el) return talkPaint(true); el.textContent = TALK.turns[TALK.turns.length - 1].content; const w = document.querySelector("#talk-wait span:last-child"); if (w) w.textContent = talkWaitText(); const m = document.getElementById("talk-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 120) m.scrollTop = m.scrollHeight; }
-setInterval(() => { if (TALK && TALK.busy) { const w = document.querySelector("#talk-wait span:last-child"); if (w) w.textContent = talkWaitText(); } }, 1000);
+/* 답 카드 — 한 줄 · 한 일 · 검토할 것 · 다음 · 정할 것 · 동작 · (접힌) 전체 글 */
+function talkCards(x, i){
+  const { say, r } = talkReport(x.content), made = talkMadeList(i), lk = "talk|" + TALK.id + "|" + i;
+  let h = "";
+  const line = (r && r.say) || say.split("\n").find(l => l.trim()) || "";
+  if (line) h += `<p class="say">${esc(line)}</p>`;
+  if (r && Array.isArray(r.done) && r.done.length) h += `<div class="blk"><h4>한 일</h4>${r.done.map(d => `<div class="row"><span class="part">${esc(d.part || "")}</span><div><div>${esc(d.what || "")}</div>${(d.files || []).length ? `<div class="fl">${d.files.map(f => `<span class="fchip">${esc(String(f).split("/").pop())}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
+  const all = talkMedia(), rv = r && Array.isArray(r.review) ? r.review : [], RL = [];
+  rv.forEach(v => { const m = talkFind(all, v.file); if (m && !RL.includes(m)) RL.push(m); });
+  LBS[lk] = RL.length ? RL : made;
+  if (rv.length) h += `<div class="blk"><h4>검토할 것 · ${rv.length}</h4>${rv.map(v => { const m = talkFind(all, v.file), n = m ? RL.indexOf(m) : -1;
+    return `<div class="rv">${m ? `<button type="button" class="rvp" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(m))} 크게 보기">${m.k === "md" ? `<span class="tx">${esc(m.t || "")}</span>` : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</button>` : `<span class="rvp none" aria-hidden="true">📄</span>`}<div><b>${esc(m ? nameOf(m) : String(v.file || "").split("/").pop())}</b><div class="small">${esc(v.look || "")}</div>${m ? "" : `<div class="small muted">미리보기가 아직 없어요 — 몇 초 뒤 떠요</div>`}</div></div>`; }).join("")}</div>`;
+  else if (made.length) h += `<div class="blk"><h4>이번에 만든 것 · ${made.length}</h4><div class="strip" data-sx="${esc(lk)}">${made.slice(0, 12).map((m, n) => thumb(m, lk, n)).join("")}</div></div>`;
+  if (r && (r.next || (r.decide || []).length)) h += `<div class="blk nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${(r.decide || []).map(d => `<h4>내가 정할 것</h4><p>${esc(d.q || "")}</p>${(d.pick || []).length ? `<div class="picks">${d.pick.map(o => `<button type="button" class="chip" data-talk-fill="${esc((d.q ? d.q + ": " : "") + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+  h += talkSteps(x.steps, x.nsteps, false);
+  const rest = r ? say : say.split("\n").slice(1).join("\n").trim();
+  if (rest && rest !== line) h += r ? `<details class="full"><summary>전체 글</summary><div class="tx">${esc(rest)}</div></details>` : `<div class="tx clamp">${esc(rest)}</div>`;
+  return h;
+}
+function talkTurn(x, i){
+  const when = x.at ? `<span class="when">${esc(at(x.at))}${x.secs ? " · " + esc(talkClock(x.secs).replace("째", "")) + " 걸림" : ""}</span>` : "";
+  if (x.role === "user") return `<div class="tm me"><div class="bb">${esc(x.content)}</div>${x.at ? `<span class="when">${esc(at(x.at))}</span>` : ""}</div>`;
+  const live = TALK.busy && i === TALK.turns.length - 1;
+  const head = `<span class="who">✦ ${esc(x.to === "brainy" ? "Brainy" : talkWho("team"))}</span>`;
+  if (live) return `<div class="tm ai live">${head}<div id="talk-live">${talkLiveHtml()}</div></div>`;
+  if (x.wait) return `<div class="tm ai">${head}${Date.now() - toDate(x.at) < 95 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 맡긴 일이 도는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">⚠ 답을 받기 전에 화면이 닫혔어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>`}</div>`;
+  if (x.err) return `<div class="tm ai">${head}<div class="tx err">${esc(talkVisible(x.content) || "(빈 답)")}</div>${talkSteps(x.steps, x.nsteps, false)}${when}</div>`;
+  return `<div class="tm ai">${head}${talkCards(x, i)}${when}</div>`;
+}
+/* 지금 하는 일 — 답하는 동안의 칸 안 진행 (동작 목록 + 흐르는 글) */
+function talkLiveHtml(){
+  const t = TALK, ai = t.turns[t.turns.length - 1], pr = t.prog || {}, steps = pr.steps || [];
+  const secs = Math.round((Date.now() - t.t0) / 1000);
+  const st = !pr.status ? "맥에 보내는 중…" : pr.status === "생각 중" && !steps.length ? "맥이 받았어요 · 폴더를 여는 중" : steps.length ? `동작 ${pr.nsteps || steps.length}개째` : "쓰는 중";
+  return `<p class="wait"><span class="dot" aria-hidden="true"></span><span><b>${esc(talkClock(secs))}</b> · ${esc(st)}</span></p>${talkSteps(steps, pr.nsteps, true)}${talkVisible(ai.content) ? `<div class="tx streaming">${esc(talkVisible(ai.content))}</div>` : ""}`;
+}
+function talkPaintLive(){
+  const el = document.getElementById("talk-live"); if (!el) return talkPaint(true);
+  el.innerHTML = talkLiveHtml(); talkNow();
+  const m = document.getElementById("talk-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 160) m.scrollTop = m.scrollHeight;
+}
+setInterval(() => { if (TALK && TALK.busy) { const w = document.querySelector("#talk-live .wait b"); if (w) w.textContent = talkClock(Math.round((Date.now() - TALK.t0) / 1000)); talkNow(); } }, 1000);
+/* 칸 맨 위 「지금」 한 줄 — 무엇을 하는 중인지 늘 보인다 */
+function talkNow(){
+  const t = TALK, el = document.getElementById("talk-now"); if (!t || !el) return;
+  const w = t.key && workOf(t.bid, t.key), j = w && w.job, last = [...t.turns].reverse().find(x => x.role === "assistant" && !x.wait);
+  let h;
+  if (t.busy) { const s = ((t.prog || {}).steps || []).slice(-1)[0];
+    h = `<span class="dot" aria-hidden="true"></span><b>지금</b> ${esc(talkWho(t.turns[t.turns.length - 1].to))}이 일하는 중 · ${esc(talkClock(Math.round((Date.now() - t.t0) / 1000)))}${s ? ` · ${esc(s.k)} ${esc(s.w || "")}` : ""} <button type="button" class="linkish" data-talk-go>보기</button>`; }
+  else if (j && j.state === "running") h = `<span class="dot" aria-hidden="true"></span><b>지금</b> 팀이 「${esc(stageName(j.gate))}」 확인 뒤 이어서 진행하는 중 · ${esc(ago(j.started))} 시작`;
+  else h = `<b>지금</b> 쉬는 중${last ? ` · 마지막 답 ${esc(at(last.done || last.at))}` : " · 아래에 말로 맡겨요"}`;
+  if (el._h !== h) { el.innerHTML = h; el._h = h; el.classList.toggle("on", t.busy || !!(j && j.state === "running")); }
+}
+
 
 function talkChips(b, w){
   const C = [];
@@ -222,7 +315,7 @@ function talkPaint(bottom){
   const html = !t.loaded ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
     : t.turns.length || job ? t.turns.map(talkTurn).join("") + job
     : `<div class="hello"><p><b>${w ? "이 편 일을 여기서 말로 맡겨요." : "이 채널 일을 여기서 말로 맡겨요."}</b></p><p class="small muted">${b.team ? `${esc(b.team.name)} 팀이 맥에서 받아 일하고, 답과 만든 것이 이 칸에 떠요. 아래 예시를 누르면 말이 채워져요 — 보내기는 직접.` : "이 채널은 아직 마케팅 팀이 없어서 Brainy(볼트)가 받아요."}</p></div>`;
-  if (msgs._h !== html || (t.busy && !document.getElementById("talk-last"))) { msgs.innerHTML = html; msgs._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 1초 동기화마다 글 고르기·그림이 깜빡이지 않게
+  if (msgs._h !== html || (t.busy && !document.getElementById("talk-live"))) { msgs.innerHTML = html; msgs._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 1초 동기화마다 글 고르기·그림이 깜빡이지 않게
   if (bottom) msgs.scrollTop = msgs.scrollHeight;
   const ch = t.busy ? "" : talkChips(b, w), cb = el.querySelector("#talk-chips"); if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
   const go = el.querySelector("#talk-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
@@ -234,6 +327,7 @@ function talkPaint(bottom){
   P.hidden = !t.past.length;
   if (t.past.length) {
     P.querySelector("summary").textContent = `지난 대화 ${t.past.length}`;
-    P.querySelector(".in").innerHTML = t.past.map(p => `<details class="pt"><summary>${esc(at(p.at))} · ${esc(p.title || "(제목 없음)")}</summary>${(p.turns || []).map(x => `<p class="small"><b>${x.role === "user" ? "나" : "✦"}</b> ${esc(String(x.content || "").slice(0, 600))}</p>`).join("")}</details>`).join("");
+    P.querySelector(".in").innerHTML = t.past.map(p => `<details class="pt"><summary>${esc(at(p.at))} · ${esc(p.title || "(제목 없음)")}</summary>${(p.turns || []).map(x => `<p class="small"><b>${x.role === "user" ? "나" : "✦"}</b> ${esc(talkVisible(x.content).slice(0, 600))}</p>`).join("")}</details>`).join("");
   }
+  talkNow();
 }

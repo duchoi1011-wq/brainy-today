@@ -254,6 +254,7 @@
     var w = aiWait[id]; if (!w || !o) return;
     if (o.updatedAt && w.at && o.updatedAt <= w.at && o.status === w.status) return;
     w.at = o.updatedAt; w.status = o.status; w.seen = true; w.via = o.via || "mac";
+    if (w.opts.onProgress) { try { w.opts.onProgress({ status: o.status, doing: o.doing || "", steps: o.steps || [], nsteps: o.nsteps || 0, text: typeof o.text === "string" ? o.text : "" }); } catch (e) {} }   // 지금 하는 일 — 맥 ai_runner 가 도구마다 한 줄씩 (같이 하기 칸 · 앱 규칙 「만들 때」 11)
     if (o.via === "cloud" && o.doing === HANDOFF && !w.handed) {   // 클라우드가 못 받아 맥으로 넘겼다 — 맥도 꺼져 있으면 여기서 알린다
       w.handed = true;
       w.timers.push(setTimeout(function () { if (w.via === "cloud" && !w.text) aiFail(id, "unavailable", "답할 곳이 없어요", "⚠ 지금은 Brainy가 답할 수 없어요 — 클라우드 Brainy(콘솔 API 키)를 쓸 수 없고 맥도 꺼져 있어요. 잠시 뒤 다시 보내 주세요."); }, 25000));
@@ -309,6 +310,8 @@
         if (opts.model) req.model = opts.model;
         if (opts.agent) { req.agent = String(opts.agent); if (opts.agentName) req.agentName = String(opts.agentName); }   // 받는 사람 — 맥이 ~/agents/<폴더> 에서 답한다 (전체 현황 · 2026-11-28)
         if (opts.engine) req.engine = String(opts.engine);   // 엔진 claude · gpt · gemini — 맥 ai_runner 가 고른다 (맥으로만 갈 때만 뜻이 있다)
+        if (opts.long) req.long = true;   // 긴 일 — 맥이 90분까지 돌린다 (같이 하기 칸 · 2026-12-05 「긴 일도 끝까지 돌게」)
+        if (opts.onId) { try { opts.onId(id); } catch (e) {} }   // 화면을 닫았다 열어도 sample.watch(id) 로 다시 붙게
         return new Promise(function (resolve, reject) {
           var w = aiWait[id] = { opts: opts, json: !!json, text: "", at: "", resolve: resolve, reject: reject, timers: [], seen: false };
           w.timers.push(setTimeout(function () {
@@ -326,7 +329,7 @@
               if (r.data && r.data.length) aiCloud(id, Object.assign({}, req, { status: "클라우드" }));
             }, function () {});
           }, 12000));
-          w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요", (w.text ? w.text + "\n\n" : "") + "⚠ 답이 너무 오래 걸려 멈췄어요. 다시 보내 주세요."); }, 9 * 60 * 1000));
+          w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요", (w.text ? w.text + "\n\n" : "") + "⚠ 답이 너무 오래 걸려 멈췄어요. 다시 보내 주세요."); }, (opts.long ? 95 : 9) * 60 * 1000));
           w.timers.push(setInterval(function () { aiPoll(id); }, 1500));   // 실시간 알림을 놓쳐도 받도록
           if (opts.signal) opts.signal.addEventListener("abort", function () {
             sb.from("docs").upsert({ path: "ai/" + id, coll: "ai", id: id, data: { status: "취소" } }).then(function () {}, function () {});
@@ -340,7 +343,31 @@
       });
     });
   }
+  /* 이미 보낸 요청에 다시 붙는다 — 화면을 닫았다 열었거나 다른 기기에서 (같이 하기 칸 · 2026-12-05). 맥이 아직 하는 중이면 이어서 흘려 받고,
+     끝났으면(답은 맥이 하루 둔다) 그 답을, 요청도 답도 없으면 code "gone" 으로 거절한다 */
+  function watch(id, opts) {
+    opts = opts || {};
+    return ready.then(function () {
+      return new Promise(function (resolve, reject) {
+        var w = aiWait[id] = { opts: opts, json: false, text: "", at: "", resolve: resolve, reject: reject, timers: [], seen: true };
+        function check() {
+          sb.from("docs").select("data").eq("path", "ai_out/" + id).maybeSingle().then(function (r) {
+            if (r.data) return aiOut(id, r.data.data);
+            sb.from("docs").select("data").eq("path", "ai/" + id).maybeSingle().then(function (q) { if (!q.data && aiWait[id]) aiFail(id, "gone", "답을 찾을 수 없어요"); });
+          });
+        }
+        check();
+        w.timers.push(setInterval(check, 1500));
+        w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요"); }, (opts.long ? 95 : 9) * 60 * 1000));
+        if (opts.signal) opts.signal.addEventListener("abort", function () {
+          sb.from("docs").upsert({ path: "ai/" + id, coll: "ai", id: id, data: { status: "취소" } }).then(function () {}, function () {});
+          aiFail(id, "cancelled", "멈췄어요");
+        });
+      });
+    });
+  }
   var sample = function (input, opts) { return ask(input, opts, false); };
+  sample.watch = watch;
   sample.json = function (input, opts) { return ask(input, opts, true); };
   sample.limits = function () { return Promise.resolve({ tools: true, images: { maxCount: 5 } }); };
 
