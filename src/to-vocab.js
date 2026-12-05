@@ -60,7 +60,7 @@ window.TV = (() => {
     const o = SRC[id], doc = IN[id], n = o.items.length;
     if (SENDING.has(id)) return `<span class="tv-msg">보내는 중…</span>`;
     if (!doc) return `<button type="button" class="btn primary tv-go" data-tv-go="${esc(id)}">🧠 체화 단어장에 넣기 · ${n}장</button>
-      <span class="tv-msg">누르면 이 ${esc(o.unit)}의 ${esc(o.what)}이 앞·뒤 카드가 되어 체화 단어장 「강의」 탭에 들어가요.</span>`;
+      <span class="tv-msg">누르면 이 ${esc(o.unit)}의 ${esc(o.what)}${(c => c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "가" : "이")(String(o.what || "").slice(-1).charCodeAt(0))} 앞·뒤 카드가 되어 체화 단어장 「강의」 탭에 들어가요.</span>`;
     const changed = JSON.stringify(doc.items || []) !== JSON.stringify(o.items);
     return `<span class="pill tv-ok">✓ 체화 단어장에 있어요 · ${(doc.items || []).length}장${doc.status === "넣음" ? " · 볼트에도 들어감" : ""}</span>
       <a class="btn tv-open" href="${VOCAB}&c=${encodeURIComponent("in-" + o.from + "-" + o.cid)}#lec" target="_blank" rel="noopener">단어장에서 익히기 →</a>

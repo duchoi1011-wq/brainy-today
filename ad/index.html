@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "e7325aa8d0"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=e7325aa8d0"></script>
+<script>window.BRAINY_VERSION = "d1620e73fd"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=d1620e73fd"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -605,6 +605,10 @@ details.more > .prose { padding: 0 16px 16px; }
 .top .links { font-size: 12px; flex-basis: 100%; }
 .top #sync { font-size: 12px; }
 #bsync-slot { display: inline-flex; flex: none; }
+.top .back-today { display: none; }
+body.work .top .back-today { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; font-weight: 600; text-decoration: none; }   /* 작업 모드에서 나가는 길 — 탭 줄을 숨기니 머리말에 (2026-12-05 검증 중간) */
+@media (max-width: 760px) { body.work .top .back-today { min-height: 44px; margin-block: -6px; } body.work .top h1 { display: none; } }
+@media (min-width: 761px) { .top .brand { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 12px; } .top .brand .links { grid-column: 1 / -1; } body.work .top .brand { grid-template-columns: auto auto minmax(0, 1fr); } }   /* 컴퓨터: 제목 · 볼트 시각 한 줄 */
 #bsync-slot #bsync { position: static; max-width: 200px; }
 .views a { font-size: 14px; }
 /* 폰 아래 탭 줄 — 강의 실습과 같은 모양 */
@@ -676,8 +680,9 @@ body.work .book { gap: 16px; }
 <div class="wrap">
   <header class="top">
     <div class="brand">
+      <a class="back-today" href="#run">← 오늘</a>
       <h1 id="app-title">광고 실습</h1>
-      <p class="sub"><span id="app-sub"></span> <span id="updated"></span><span class="status-line" id="sync" role="status">볼트 태스크 읽는 중…</span></p>
+      <p class="sub"><span id="app-sub"></span> <span id="updated"></span><span class="status-line" id="sync" role="status" title="맥이 볼트 태스크(과 목록·체크·상태)를 이 앱에 올린 시각. 옆 ↻ 동기화 알약은 맥이 지금 켜져 있는지예요.">볼트 태스크 읽는 중…</span></p>
       <p class="links"><a href="../home/">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></p>
     </div>
     <nav class="views" aria-label="화면 전환">
@@ -1295,7 +1300,7 @@ window.TV = (() => {
     const o = SRC[id], doc = IN[id], n = o.items.length;
     if (SENDING.has(id)) return `<span class="tv-msg">보내는 중…</span>`;
     if (!doc) return `<button type="button" class="btn primary tv-go" data-tv-go="${esc(id)}">🧠 체화 단어장에 넣기 · ${n}장</button>
-      <span class="tv-msg">누르면 이 ${esc(o.unit)}의 ${esc(o.what)}이 앞·뒤 카드가 되어 체화 단어장 「강의」 탭에 들어가요.</span>`;
+      <span class="tv-msg">누르면 이 ${esc(o.unit)}의 ${esc(o.what)}${(c => c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "가" : "이")(String(o.what || "").slice(-1).charCodeAt(0))} 앞·뒤 카드가 되어 체화 단어장 「강의」 탭에 들어가요.</span>`;
     const changed = JSON.stringify(doc.items || []) !== JSON.stringify(o.items);
     return `<span class="pill tv-ok">✓ 체화 단어장에 있어요 · ${(doc.items || []).length}장${doc.status === "넣음" ? " · 볼트에도 들어감" : ""}</span>
       <a class="btn tv-open" href="${VOCAB}&c=${encodeURIComponent("in-" + o.from + "-" + o.cid)}#lec" target="_blank" rel="noopener">단어장에서 익히기 →</a>
@@ -2033,7 +2038,7 @@ window.TV = (() => {
     var at = DATA_AT ? new Date(DATA_AT) : null;
     var p2 = function (x) { return (x < 10 ? "0" : "") + x; }, sameDay = at && !isNaN(at) && at.toDateString() === new Date().toDateString();
     var when = at && !isNaN(at) ? (sameDay ? "" : (at.getMonth() + 1) + "/" + at.getDate() + " ") + p2(at.getHours()) + ":" + p2(at.getMinutes()) : "";
-    $("sync").textContent = n ? "볼트에 넣는 중 " + n + "개 — 맥 동기화가 켜져 있으면 몇 초 안에 들어가요" : "● 볼트와 맞춤" + (when ? " · " + when : "");
+    $("sync").textContent = n ? "볼트에 넣는 중 " + n + "개 — 맥 동기화가 켜져 있으면 몇 초 안에 들어가요" : "● 과 목록 " + (when ? when + " 기준" : "받음");   // 맥이 볼트 태스크를 올린 시각 — 옆 「↻ 동기화」 알약은 맥이 지금 켜져 있는지 (2026-12-05 검증 낮음: 시각 둘의 뜻)
   }
   function refresh() { renderSummary(); buildWeek(); renderLearn(); renderBook(); renderMetrics(); syncLine(); }
 
