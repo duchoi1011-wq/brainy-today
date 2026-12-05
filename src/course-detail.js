@@ -24,8 +24,10 @@ function renderCell(c, x){
     <div class="meta">${pill(done ? "done" : x.st)}<span>${esc(done && x.st !== "done" ? "내가 끝 표시함 · 볼트에 적는 중" : x.mine ? "내가 앱에서 끝 표시한 칸" : ST[x.st].how)}</span></div>
     ${missHtml}
     <div class="btns" style="margin-top:12px">${doBtn(x)}${cellBtn(c, x)}</div>
-    <p class="small muted" style="margin-top:8px">${listen ? "들은 뒤 「들었어요」를 누르면 볼트 지도에 체크돼요. 요약이 필요하면 Brainy에게 3줄 요약을 부탁해요." : "혼자 한 것은 직접 체크해요. 「▶ Brainy 진행」을 누르면 맥의 Brainy가 이 칸을 바로 진행하고, 요구를 하나씩 대조하고 확인 질문을 한 뒤 체크해요. 체크는 모두 볼트 지도 카드에 적혀요."}</p>
+    <p class="small muted" style="margin-top:8px">${listen ? "들은 뒤 「들었어요」를 누르면 볼트 지도에 체크돼요. 요약이 필요하면 🎧 를 눌러요 — 아래 같이 하기 칸에 답이 와요." : "혼자 한 것은 직접 체크해요. 「▶ Brainy 진행」을 누르면 아래 같이 하기 칸에서 맥의 Brainy가 이 칸을 한 단계씩 진행해요. 만든 것은 「진행·결과」에 쌓이고, 끝나면 요구를 대조하고 확인 질문을 한 뒤 체크하고 보고서를 써요."}</p>
   </section>
+  ${crProgress(c, x)}
+  ${WT.slot(placeCell(c, x), crCellCfg(c, x))}
   <section class="card">
     ${easyBox(c, x)}
     ${sec("지도 카드에 적힌 것", x.desc && x.desc.replace(x.remain || "", "").replace(/[🔁⏳✅·\s]|(빠진|남은) 것\s*[:：]/g, "") ? `<p>${inline(x.desc)}</p>` : "")}

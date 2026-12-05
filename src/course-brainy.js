@@ -2,7 +2,8 @@
 /* 강의 실습 — Brainy 연결 (build.py 가 brainy-chat.js 앞에 붙인다)
    mode(): 맥에서만 답한다 — 볼트 폴더에서 도는 Claude Code(본계정 구독)가 course-practice 스킬·지도 카드·교안 원문을 읽고 칸을 직접 진행한다. 맥이 꺼져 있어도 클라우드(콘솔 API 키)로 넘기지 않는다 (cloud:false · 2026-11-28 동욱 「원격으로 너가 대신해 주는 방식 … 클로드 콘솔 말고 내 본계정 사용으로」).
    ctx(): 지금 고른 강의·칸·태스크 + 교과서에서 보는 장(한눈에·핵심·확인 문제) + ▶ 로 부탁한 칸 · tools: 이 화면에서 강의·탭·칸·교과서 장 열기.
-   「▶ Brainy 진행」은 새 대화로 바로 보낸다(BRAINY_CHAT.start — course.html brainyGo, 2026-11-28 동욱 「광고실습앱처럼 자동실습과 교과서와 핵심」). */
+   2026-12-05 동욱 「내 모든 강의 실습, 광고 실습 앱도 이렇게 만들어」: 일(▶ 진행 · 요약 · 확인 문제 · 묻기)은 화면 본문의 「같이 하기」 칸(course-talk.js)으로 —
+   그 칸이 work()(일하는 규칙)과 ctx() 를 쓴다. 이 옆 창(rules)은 오류·고치기 전용 (앱 규칙 「만들 때」 10). */
 (function () {
   function norm(s) { return String(s || "").toLowerCase().replace(/\s+/g, ""); }
   function findCourse(q) { var n = norm(q); return !n ? course() : DATA.courses.filter(function (c) { return c.id === q || norm(c.name).indexOf(n) >= 0 || n.indexOf(norm(c.name)) >= 0; })[0] || null; }
@@ -21,9 +22,17 @@
   }
   window.BRAINY_HOOK = {
     mode: function () { return { where: "mac", cloud: false }; },
-    chips: ["이 장 핵심만 퀴즈로 내 줘", "이 강의 다음에 뭐 하면 돼?", "이 앱에서 ○○ 고쳐 줘"],
-    editNote: "고친 판은 5~15분 뒤 준비되고, 「적용해 줘」 하면 앱에 들어가요.",
+    title: function () { return "Brainy · 고치기"; },
+    sub: function () { return "앱이 이상할 때 — 실습은 화면의 「같이 하기」에서"; },
+    chips: ["이 화면이 이상해요 — 봐 줘", "체크가 볼트에 안 들어가요", "이 앱에서 ○○ 고쳐 줘"],
+    editNote: "이 창은 앱 오류를 고치는 곳이에요. 실습·질문은 칸·교과서·지금 화면 본문의 「같이 하기」 칸에서 해요. 고친 판은 5~15분 뒤 준비되고, 「적용해 줘」 하면 앱에 들어가요.",
     rules: function () {
+      return ["[강의 실습 — 이 창은 오류·고치기 전용이다 (2026-12-05 동욱 「채팅은 모든일들의 오류등 수정할대 하는거야」)]",
+        "- 앱 화면·체크 반영·동기화(볼트 .claude/scripts/course_app.py · practice_media.py)가 이상하면 찾아서 고친다. 앱 원본은 ~/Downloads/brainy-today (src/course*.html·js · work-talk.js) — 고치면 개발팀 앱 규칙대로.",
+        "- 동욱이 실습·질문(칸 진행 · 요약 · 확인 문제 · 다음 태스크)을 여기서 시키면 직접 하지 말고, 그 칸(또는 교과서 장·지금) 화면 본문의 「같이 하기」 칸에서 하면 된다고 한 줄로 알리고 course_open 으로 그 화면을 연다.",
+        "- 「보여 줘·짚어 줘」는 보여 주기까지. 고치기는 동욱이 「해·고쳐」라고 한 것만."].join("\n");
+    },
+    work: function () {
       var ex = DATA.courses.filter(function (c) { return c.note && c.note.units.length; })[0];   // 학습 노트 모양 본보기
       return ["[강의 실습 — Brainy가 동욱의 맥에서 칸을 직접 진행하고 동욱은 보며 배운다 (2026-11-28 동욱 「원격으로 너가 대신해 주는 방식」)]",
         "- 이건 앱 고치기(app_edit_start)가 아니라 볼트 일이다. 먼저 볼트 `.claude/skills/course-practice/SKILL.md` 를 읽고 그 규칙대로 한다 — 앱에서 온 칸은 §1-4-1 「Brainy가 진행」.",

@@ -10,7 +10,8 @@ function renderNow(c){
       <h3>${esc(x.title)}</h3>
       ${(() => { const m = missingOf(c, x); return m.has && m.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(m)}</span>${m.req.concat(m.chk).slice(0, 3).map(it => inline(it.t)).join("<br>")}${m.n > 3 ? `<br><span class="muted">… 외 ${m.n - 3}개 — 요구사항 보기에서 전부</span>` : ""}</div>` : ""; })() || (x.remain ? `<div class="remain"><span class="lbl">남은 것</span>${remainHtml(x.remain)}</div>` : "") || (x.desc ? `<p class="small muted" style="margin-bottom:12px">${inline(x.desc)}</p>` : "")}
       <div class="btns">${doBtn(x)}<button type="button" class="btn" data-cell="${esc(x.key)}">요구사항 보기</button></div>
-      <p class="small muted" style="margin-top:10px">▶ 를 누르면 맥의 Brainy(본계정)가 새 대화에서 이 칸을 바로 시작해 한 단계씩 직접 진행하고, 단계마다 결과를 보여 주며 확인 질문을 해요. 맥이 꺼져 있으면 답하지 않아요.</p>
+      <p class="small muted" style="margin-top:10px">▶ 를 누르면 이 칸 화면이 열리고, 그 화면의 같이 하기 칸에서 맥의 Brainy(본계정)가 한 단계씩 직접 진행해요. 만든 것은 그 칸 「진행·결과」에 쌓여요. 맥이 꺼져 있으면 답하지 않아요.</p>
+      ${crPeek(c, x)}
     </section>`;
   } else {
     h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">남은 실습 칸이 없어요. 이 강의는 실습을 다 끝냈어요.</p></section>`;
@@ -31,6 +32,7 @@ function renderNow(c){
   }
   const others = c.tasks.filter(o => o !== t);
   if (others.length) h += `<section class="card"><h2>이 강의를 쓰는 다른 태스크</h2><ul class="plain">${others.map(o => `<li>${esc(o.name.replace(/^T-/, ""))} <span class="muted small">· ${esc(o.status)}</span></li>`).join("")}</ul></section>`;
+  h += WT.slot(placeNow(c), crNowCfg(c));
   h += `<p class="small muted" style="text-align:center;padding:0 8px">위 태스크 기준 줄 체크와 상태는 볼트 태스크 노트에, 칸을 열어 하는 요구·확인 체크와 「내가 끝냈어요」는 볼트 지도 카드에 적혀요. Brainy와 하면 Brainy가 대조하고 확인 질문을 한 뒤 체크해요.</p>`;
   return h;
 }

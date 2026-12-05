@@ -211,6 +211,7 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 @media (max-width:480px){.brand #sub{display:none}}
 @media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:15px}.card{padding:16px}h3{font-size:19px}}
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
+/*@include work.css*/
 </style>
 
 <div class="wrap">
@@ -233,12 +234,14 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙) */
 /*@include common.js*/
 /*@include brainy-parts.js*/
+/*@include work-media.js*/
+/*@include work-talk.js*/
 </script>
 <script>
 /* 강의 실습 — 볼트의 강의 지도·학습 노트·지금 태스크를 보며 Brainy와 한 칸씩 실습한다.
    데이터는 볼트가 정본이다: 3_Action/33_카드/C-<강의> 수강·실습 분류.md · C-<강의> 실습 학습 노트.md · 그 지도를 잇는 32_태스크
    → 맥 동기화(볼트 .claude/scripts/course_app.py) → Supabase cr.data/main → 아래 db.doc("cr.data/main") 가 채운다. 강의 내용을 코드에 넣지 않는다.
-   이 앱이 쓰는 것: cr.memo/<강의 id>-<칸 번호표> (칸마다 내 메모) · cr.tog/<번호표> (동욱이 누른 체크 — 맥이 볼트 지도 카드에 적는다, course-check.js) · taskwork/cr-<번호표> (지금 태스크 기준 줄·상태 — 맥 task_sync 가 태스크 노트에 적는다, course-task.js) · Brainy 대화(ai·bchat).
+   이 앱이 쓰는 것: cr.memo/<강의 id>-<칸 번호표> (칸마다 내 메모) · cr.tog/<번호표> (동욱이 누른 체크 — 맥이 볼트 지도 카드에 적는다, course-check.js) · taskwork/cr-<번호표> (지금 태스크 기준 줄·상태 — 맥 task_sync 가 태스크 노트에 적는다, course-task.js) · 같이 하기 대화 cr.talk/<자리> (course-talk.js) · 결과 폴더 미리보기 cr.data/media (맥 practice_media.py).
    교과서 본문은 cr.study/<강의 id> (볼트 위키 요약, course-book.js). Brainy(course-practice 스킬)는 요구 대조 + 확인 질문 뒤 같은 지도 카드에 체크를 쓴다. */
 let DATA = { courses: [] };
 let db = null, loaded = false, pendingRender = false;
@@ -284,19 +287,12 @@ function nextCell(c){
   return (k && cellBy(c, k.cell)) || practice(c).find(x => ["similar", "doing", "todo"].includes(x.st)) || null;
 }
 
-/* ── Brainy와 같이 하기 — 누르면 바로 보낸다 (2026-11-28 동욱 「광고실습앱처럼 자동실습」 — 광고 실습 ▶ Brainy 진행과 같은 길)
-   진행·새 태스크는 새 대화로(BRAINY_CHAT.start — 지난 칸 대화가 같이 가지 않고, 대화 제목에 강의·칸 이름이 보임), 요약·질문은 지금 대화로(ask).
-   답하는 중엔 대화창이 새 질문을 안 받으므로 먼저 알린다. ▶ 로 부탁한 칸은 S.run — ctx 가 그 칸 내용을 같이 보낸다 (course-brainy.js) ── */
+/* ── Brainy와 같이 하기 — 누르면 바로 보낸다 (2026-11-28 동욱 「광고실습앱처럼 자동실습」)
+   2026-12-05부터 옆 대화창이 아니라 화면 본문의 「같이 하기」 칸으로 간다 (course-talk.js — brainyGo · goCell). 옆 Brainy 창은 앱 고치기 전용.
+   ▶ 로 부탁한 칸은 S.run — 같이 하기 규칙(BRAINY_HOOK.work · ctx)이 그 칸 내용을 같이 보낸다 (course-brainy.js) ── */
 const sayDo = (c, x) => `/course-practice ${c.name} — ${x.title} 진행하자`;
 const sayListen = (c, x) => `/course-practice ${c.name} — 듣기 칸 「${x.title}」 실습에 필요한 것만 3줄로 요약해 줘`;
 const sayTask = c => `/course-practice ${c.name} — 지도에서 다음 실습 태스크 하나 만들자`;
-function brainyGo(text, fresh){
-  const B = window.BRAINY_CHAT;
-  if (!B) { toast("Brainy 대화창을 아직 못 불러왔어요. 로그인을 확인하고 잠시 뒤 다시 눌러 주세요."); return false; }
-  if (B.busy && B.busy()) { B.open(); toast("Brainy가 아직 앞 질문에 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); return false; }
-  if (fresh) B.start(text); else B.ask(text);
-  return true;
-}
 const doBtn = (x, cls = "primary") => isListen(x)
   ? `<button type="button" class="btn ${cls}" data-listen="${esc(x.key)}">🎧 Brainy에게 3줄 요약 듣기</button>`
   : `<button type="button" class="btn ${cls}" data-do="${esc(x.key)}">▶ Brainy 진행</button>`;
@@ -338,7 +334,7 @@ function renderHead(){
 const view = () => { const v = (location.hash || "#now").slice(1).split("/")[0]; return ["now", "book", "map", "notes", "memo", "cell"].includes(v) ? v : "now"; };   // 교과서는 #book/<장>
 function render(){
   const ae = document.activeElement;
-  if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in"))) { pendingRender = true; return; }   // 메모·질문을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
+  if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
   pendingRender = false;
   let v = view();
   const c = course();
@@ -347,9 +343,10 @@ function render(){
   const tb = document.querySelector('#tabbar a[data-v="book"]'); if (tb && v === "book") tb.setAttribute("href", location.hash);   // 교과서 탭을 다시 누르면 보던 장으로
   renderHead();
   const main = document.getElementById("view");
-  if (!c) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "볼트에 강의 지도가 아직 없어요.<br>Brainy에게 「이 강의 분류해 줘」라고 하면 지도 카드를 만들어요." : "강의를 불러오는 중이에요…"}</p></section>`; return; }
+  if (!c) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "볼트에 강의 지도가 아직 없어요.<br>Brainy에게 「이 강의 분류해 줘」라고 하면 지도 카드를 만들어요." : "강의를 불러오는 중이에요…"}</p></section>`; WT.mount(); return; }
   main.innerHTML = v === "book" ? renderBook(c) : v === "map" ? renderMap(c) : v === "notes" ? renderNotes(c) : v === "memo" ? renderMemo(c) : v === "cell" ? renderCell(c, cellBy(c, S.cell)) : renderNow(c);
   if (v === "cell") { paintMemoState(); studyLoad(c); }
+  WT.mount();   // 같이 하기 칸을 이 화면 자리로 (course-talk.js)
   if (S.backTo) { const el = main.querySelector(`[data-cell="${CSS.escape(S.backTo)}"]`); S.backTo = ""; if (el) el.scrollIntoView({ block: "center" }); }
 }
 /* 장·단원으로 건너뛰기 — 위에 붙은 머리 칸(강의 고르기·숫자) 아래에 제목이 보이게 (11-24 검증 중간 4) */
@@ -373,9 +370,9 @@ document.addEventListener("click", e => {
   if (!t) return;
   const d = t.dataset;
   if (d.course) return setCourse(d.course);
-  if (d.do !== undefined) { const x = cellBy(c, d.do); if (x && brainyGo(sayDo(c, x), true)) S.run = x.key; return; }
-  if (d.listen !== undefined) { const x = cellBy(c, d.listen); if (x && brainyGo(sayListen(c, x))) S.run = x.key; return; }
-  if (d.newtask !== undefined) { brainyGo(sayTask(c), true); return; }
+  if (d.do !== undefined) { const x = cellBy(c, d.do); if (x) goCell(c, x, sayDo(c, x)); return; }   // 그 칸 화면을 열고 그 칸의 같이 하기 칸에서 바로 진행
+  if (d.listen !== undefined) { const x = cellBy(c, d.listen); if (x) goCell(c, x, sayListen(c, x)); return; }
+  if (d.newtask !== undefined) { brainyGo(sayTask(c), placeNow(c), view() === "now" ? null : () => { location.hash = "now"; }); return; }
   if (d.cell !== undefined) return openCell(d.cell);
   if (d.back !== undefined) { S.backTo = S.cell; location.hash = S.fromHash || S.from || "map"; return; }
   if (d.sum) { S.filt = d.sum; if (view() === "map") render(); else location.hash = "map"; return; }
@@ -383,7 +380,7 @@ document.addEventListener("click", e => {
   if (d.unit) { const el = document.getElementById("unit-" + d.unit); if (el) { el.open = true; jumpTo(el); } return; }
 });
 window.addEventListener("hashchange", () => { const keep = !!S.backTo; if (!keep) window.scrollTo(0, 0); render(); });   // 칸에서 돌아오면 그 칸 줄로 (render 가 옮긴다)
-document.addEventListener("focusout", e => { if (e.target.classList && (e.target.classList.contains("memo-in") || e.target.classList.contains("ask-in"))) setTimeout(() => { if (pendingRender) render(); }, 0); });
+document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.target.classList && (e.target.classList.contains("memo-in") || e.target.classList.contains("ask-in"))) setTimeout(() => { if (pendingRender) render(); }, 0); });
 
 /*@include course-check.js*/
 /*@include course-book.js*/
@@ -393,6 +390,7 @@ document.addEventListener("focusout", e => { if (e.target.classList && (e.target
 /*@include course-detail.js*/
 /*@include course-notes.js*/
 /*@include course-memo.js*/
+/*@include course-talk.js*/
 
 /* ── 시작 ── */
 async function init(){
@@ -401,6 +399,8 @@ async function init(){
   if (!cl || !cl.use) { loaded = true; render(); return; }
   db = await cl.use("db").catch(() => null);
   if (!db) { loaded = true; render(); return; }
+  WT.connect(db, null); cl.use("sample").then(s => WT.connect(db, s), () => {});   // 같이 하기 칸 — 대화 저장(cr.talk) · 맥으로 보내기
+  db.doc("cr.data/media").onSnapshot(s => { CRM = (s.exists && (s.data() || {}).works) || {}; render(); WT.paint(); }, () => {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기 — 쓰는 중이라 다시 그리지 않아도 대화 칸 「이번에 만든 것」은 바로
   db.doc("cr.data/main").onSnapshot(s => {
     const v = s.exists ? s.data() : null;
     loaded = true;

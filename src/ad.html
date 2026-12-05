@@ -264,6 +264,9 @@ details.more > .prose { padding: 0 16px 16px; }
   .trow { grid-template-columns: 96px 1fr 84px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+/*@include work.css*/
+#ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+#wt.panel .wt-h h2{font-size:17px}
 </style>
 
 <div class="wrap">
@@ -376,12 +379,15 @@ details.more > .prose { padding: 0 16px 16px; }
 
 <script>
 /*@include common.js*/
+/*@include work-media.js*/
+/*@include work-talk.js*/
 /* 광고 실습 — 볼트 3_Action 태스크와 같이 움직이는 광고 학습·집행판 (2026-11-24 동욱 「볼트의 액션과 연동되서 움직이도록」).
    읽는 것: ad.data/main = {plan, tasks} — 맥 동기화(볼트 .claude/scripts/ad_app.py)가 올린다.
      plan  = 볼트 4_Outputs/광고 실습 앱/광고 실습 계획.json (원칙·전략판·주차·용어·숫자 칸). 내용은 거기만 고친다.
      tasks = 계획의 태스크 목록 + 그 이름의 태스크 노트(상태·예상·담당·완료 기준·최근 로그·교과서 칸 book). 상태의 정본은 노트다.
      book = {glance 「## 한눈에」, memo 「## 외울 것」 줄들, more 「## 더보기」, quiz [{q, a}] 「## 확인 문제」} — 교과서 화면(#book/<번호>)이 요약집처럼 보여 준다.
-     교과서의 「Brainy에게 묻기」는 공통 대화창(brainy-chat.js)으로 바로 보낸다 — 지금 과의 내용은 ad-brainy.js 의 ctx() 가 같이 보낸다.
+     과 진행·질문은 교과서 과 화면 본문의 「같이 하기」 칸(ad-talk.js · 대화 ad.talk/<과 번호>)으로 — 지금 과의 내용은 ad-brainy.js 의 work()·ctx() 가 같이 보낸다.
+     결과 폴더 미리보기 ad.data/media (맥 practice_media.py). 옆 Brainy 대화창은 앱 고치기 전용 (2026-12-05).
    쓰는 것: taskwork/ad-<번호> 하나뿐 {task, from, status, steps{본문 체크칸 번호: 참/거짓}, log[{at,text}], synced:false, updatedAt}
      → 맥의 task_sync.py 가 노트의 status·체크·로그(허브·데일리 노트·실행 로그까지)에 넣고 synced=true 로 바꾼다.
      넣기 전까지는 누른 값을 「볼트에 넣는 중」으로 보여 주고, 넣은 뒤엔 노트에서 다시 읽은 값을 보여 준다. */
@@ -502,9 +508,11 @@ details.more > .prose { padding: 0 16px 16px; }
     $("toc-sum").textContent = !narrow ? "목차" : isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
-      cur ? cur.id + "|" + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists + "|" + !!window.BRAINY_CHAT : "none";
-    if (sig !== bookSig) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">아직 과가 없어요.</p>'; }
+      cur ? cur.id + "|" + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists : "none";
+    var typing = document.activeElement && document.activeElement.id === "wt-in";   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호)
+    if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">아직 과가 없어요.</p>'; WT.mount(); }
     syncRows();
+    adProg();
   }
   function lessonHtml(t, list) {
     var b = t.book || {}, k = list.indexOf(t), prev = list[k - 1], next = list[k + 1];
@@ -514,17 +522,14 @@ details.more > .prose { padding: 0 16px 16px; }
       return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + c.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(c.t) + "</span></button>";
     }).join("");
     var h = '<header class="lhead"><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + trackChip + t.products.map(prodChip).join("") + "</div><h2>" + esc(name(t)) + "</h2></header>";
-    if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 아래에서 Brainy에게 바로 물어볼 수 있어요.</p>';
+    h += '<section class="panel box2 prog" id="ad-prog"></section>';   // 진행·결과 — adProg 가 채운다 (ad-talk.js)
+    if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 아래 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
     if (b.more) h += '<details class="panel more"><summary>더보기 — 교과서 본문 (왜 하나 · 개념 풀이 · 따라 하기 · 자주 하는 실수)</summary>' + mdBlock(b.more) + "</details>";
     if ((b.quiz || []).length) h += '<section class="panel quiz"><h3 class="qh">확인 문제 — 눌러서 답 보기</h3>' +
       b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") + "</section>";
-    h += '<section class="panel ask"><h3>Brainy에게 묻기</h3>' + (window.BRAINY_CHAT ?
-      '<div class="chips2">' + runBtn(t) + ["이 과를 더 쉽게 설명해 줘", "우리 숫자로 예를 들어 줘", "확인 문제 하나 더 내 줘"].map(function (q) { return '<button type="button" data-ask="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>" +
-      '<form data-askform><input class="note" name="q" placeholder="이 과에서 궁금한 것" maxlength="500" autocomplete="off" enterkeyhint="send" aria-label="Brainy에게 물을 것"><button type="submit">묻기</button></form>' +
-      '<p class="small muted">맥의 Brainy(본계정)가 이 과를 한 단계씩 직접 하며 설명해요. 광고 계정은 바꿀 표를 보고 동욱이 「승인」이라고 답한 것만 바꿔요. 답은 1~8분 걸려요.</p>' :
-      '<p class="small muted">Brainy 대화창을 못 불러왔어요. 새로고침해 주세요.</p>') + "</section>";
+    h += WT.slot(t.id, adCfg(t));   // 같이 하기 — 이 과를 Brainy와 진행·질문 (ad-talk.js · 2026-12-05 옆 대화창 대신)
     h += '<section class="panel box2" data-row="' + esc(t.id) + '"><h3>완료 기준 — 누르면 볼트 노트에 체크돼요</h3>' +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
       (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
@@ -541,24 +546,13 @@ details.more > .prose { padding: 0 16px 16px; }
       }).join("") : '<p class="panel empty">아직 「외울 것」이 적힌 과가 없어요.</p>') + "</div>" +
       ((PLAN.glossary || []).length ? '<section class="panel box2"><h3>용어</h3><div class="glossary flat">' + PLAN.glossary.map(function (g) { return "<div><b>" + esc(g.term) + '</b><span class="muted">' + esc(g.desc) + "</span></div>"; }).join("") + "</div></section>" : "");
   }
-  function runBtn(t) { return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 답은 오른쪽 아래 대화창">▶ Brainy 진행</button>'; }
-  var askId = "";   // 실행 화면 「▶ Brainy 진행」으로 물은 과 — 교과서 밖에서도 ctx() 가 그 과 내용을 보낸다
-  function askBrainy(q, id, btn, fresh) {   // fresh: 새 대화로 (▶ Brainy 진행 — 지난 과 대화가 같이 가지 않게)
-    var t = id ? taskBy(id) : curLesson(); if (!q) return;
-    if (!window.BRAINY_CHAT) { $("sync").textContent = "Brainy 대화창을 못 불러왔어요. 새로고침해 주세요."; return; }
-    if (window.BRAINY_CHAT.busy && window.BRAINY_CHAT.busy()) {   // 답하는 중엔 대화창이 새 질문을 안 받는다 — 지금 과를 바꾸지 않고 누른 자리에서 알린다
-      window.BRAINY_CHAT.open();
-      if (btn && !btn.getAttribute("data-was")) { btn.setAttribute("data-was", btn.textContent); btn.textContent = "답하는 중 — ■ 멈춘 뒤 다시"; setTimeout(function () { btn.textContent = btn.getAttribute("data-was"); btn.removeAttribute("data-was"); }, 3500); }
-      return;
-    }
-    askId = t ? t.id : "";
-    if (fresh && t) window.BRAINY_CHAT.start(t.id + " 진행 · " + name(t) + " — 따라 하기 1단계부터 해 줘");   // 진행(▶)은 새 대화로 — 지난 대화 제목이 「N1 진행 · …」으로 보이게 과 번호를 앞에
-    else window.BRAINY_CHAT.ask((t ? "(" + t.id + " " + name(t) + ") " : "") + q);
-  }
+  function runBtn(t) { return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
+  var askId = "";   // ▶ Brainy 진행으로 부탁한 과 — 교과서 밖에서도 ctx() 가 그 과 내용을 보낸다
   window.AD_APP = {   // ad-brainy.js 가 읽는 것 — 지금 화면·과
     view: view, lesson: function () { return view() === "book" ? curLesson() : askId ? taskBy(askId) : null; }, lessons: function () { return PLAN ? lessonList() : []; },
     state: function (id) { return stateOf(id); }, open: function (id) { location.hash = "#book/" + id; }
   };
+/*@include ad-talk.js*/
 
   /* ---------- 학습 전략 ---------- */
   function renderLearn() {
@@ -712,7 +706,7 @@ details.more > .prose { padding: 0 16px 16px; }
         '<span class="title">' + esc(name(t)) + "</span>" +
         (t.exists ? "" : '<span class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 상태·체크·기록을 못 해요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 열려요.</span>') +
         (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : "") +
-        '<div class="logs" data-logs="' + esc(t.id) + '"></div>' +
+        '<div class="logs" data-logs="' + esc(t.id) + '"></div><div data-peek="' + esc(t.id) + '"></div>' +
         '<div class="addlog"><input class="note" data-note="' + esc(t.id) + '" placeholder="기록 한 줄 (막힌 점, 결과 숫자) → 노트 로그에" maxlength="300" autocomplete="off"' + off + '>' +
         '<button type="button" data-addlog="' + esc(t.id) + '"' + off + ">남기기</button></div></div>" +
         stateSeg(t) + "</div>";
@@ -745,6 +739,7 @@ details.more > .prose { padding: 0 16px 16px; }
         pendLogs(id).map(function (l) { return '<span class="p">넣는 중 · ' + esc(l.text) + "</span>"; }).join("");
       Array.prototype.forEach.call(row.querySelectorAll(".note,[data-addlog]"), function (el) { el.disabled = !canWrite(t); });
     });
+    adPeeks();   // 실행 화면 과 줄 밑 「만든 것」 (ad-talk.js)
   }
   // 아직 노트에 안 들어간 기록 — 노트의 최근 로그에 같은 글이 보이면 들어간 것
   function pendLogs(id) {
@@ -842,16 +837,8 @@ details.more > .prose { padding: 0 16px 16px; }
     }
     var lb = e.target.closest("[data-addlog]");
     if (lb) { addLog(lb.getAttribute("data-addlog")); return; }
-    var ab = e.target.closest("[data-ask]");
-    if (ab) { askBrainy(ab.getAttribute("data-ask"), null, ab); return; }
     var rb = e.target.closest("[data-run]");
-    if (rb) askBrainy("진행", rb.getAttribute("data-run"), rb, true);
-  });
-  document.addEventListener("submit", function (e) {
-    var f = e.target.closest("[data-askform]"); if (!f) return;
-    e.preventDefault();
-    var q = f.q.value.trim(); if (!q) { f.q.focus(); return; }
-    f.q.value = ""; askBrainy(q);
+    if (rb) { var rt = taskBy(rb.getAttribute("data-run")); if (rt) adGo(rt.id, sayRun(rt)); }   // 교과서 그 과를 열고 그 과 같이 하기 칸에서 바로 진행
   });
   document.addEventListener("keydown", function (e) {
     var id = e.target.getAttribute && e.target.getAttribute("data-note");
@@ -890,6 +877,8 @@ details.more > .prose { padding: 0 16px 16px; }
     window.claude.use("db").then(function (db) {
       if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
       DB = db;
+      WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});   // 같이 하기 칸 — 대화 저장(ad.talk) · 맥으로 보내기
+      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adProg(); adPeeks(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {
         var v = s.exists ? s.data() : null;
         if (apply(v)) clearTimeout(timer);

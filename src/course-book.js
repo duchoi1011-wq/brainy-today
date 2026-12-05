@@ -80,10 +80,7 @@ function chapterHtml(c, pages, i){
       <div class="btns"><button type="button" class="btn primary" data-quiz="${esc(x.key)}" data-qid="${esc(q.id)}">✦ Brainy와 답 맞춰 보기</button><button type="button" class="btn" data-cell="${esc(x.key)}">칸 자세히</button></div></div></details>`;
   if (quiz.length) h += `<section class="card"><h2>확인 문제 ${quiz.length}개 — 눌러서 Brainy와 답 맞춰 보기</h2><div class="quiz">
     ${quiz.slice(0, QUIZ_FIRST).map(qzRow).join("")}${quiz.length > QUIZ_FIRST ? `<details class="qmore"><summary>확인 문제 ${quiz.length - QUIZ_FIRST}개 더 보기</summary>${quiz.slice(QUIZ_FIRST).map((o, n) => qzRow(o, n + QUIZ_FIRST)).join("")}</details>` : ""}</div></section>`;
-  h += `<section class="card ask"><h2>Brainy에게 묻기 — 이 장 내용과 함께 바로 보내요</h2>
-    <div class="chips">${["이 장을 더 쉽게 설명해 줘", "핵심만 퀴즈로 내 줘", "내 일에 옮기면 어떻게 돼?"].map(q => `<button type="button" class="chip" data-ask="${esc(q)}">${esc(q)}</button>`).join("")}</div>
-    <form data-askform class="askf"><input class="ask-in" name="q" placeholder="이 장에서 궁금한 것" maxlength="500" autocomplete="off" enterkeyhint="send" aria-label="Brainy에게 물을 것"><button type="submit" class="btn primary">묻기</button></form>
-    <p class="small muted">맥의 Brainy(본계정)가 답해요. 맥이 꺼져 있으면 답하지 않아요.</p></section>`;
+  h += WT.slot(placeBook(c, i), crBookCfg(c, i, { name: pageName(pg) + " " + pageShort(pg) }));   // 묻기·확인 문제는 이 장의 같이 하기 칸에서 (2026-12-05 — 옆 대화창 대신)
   h += `<nav class="lnav" aria-label="앞뒤 장">${prev ? `<a href="#book/${i - 1}">← ${esc(pageName(prev))} ${inline(pageShort(prev))}</a>` : "<span></span>"}${next ? `<a href="#book/${i + 1}">${esc(pageName(next))} ${inline(pageShort(next))} →</a>` : `<a href="#book/core">★ 핵심 모음 →</a>`}</nav>
     <p class="small muted" style="text-align:center">정본: 볼트 위키 「${esc(pg.title)}」</p>`;
   return h;
@@ -107,26 +104,14 @@ function easyBox(c, x){
   return `<div class="sec"><span class="lbl">쉬운 설명 — 위키 「${esc(t.title || "")}」 ${esc(x.easy.code)}</span><p>${inline(x.easy.t)}</p>
     <button type="button" class="linkbtn" data-page="${x.easy.page}">${esc(pageName(t))} 교과서 보기 →</button></div>`;
 }
-/* 교과서에서 Brainy에게 — 지금 장 이름을 앞에 붙여 바로 보낸다 (지금 장 내용은 ctx 가 같이 간다) */
-function askBook(q){
-  const c = course(), b = bookNow(c);
-  brainyGo(`(교과서 ${c.name}${b && b.name ? " · " + b.name : ""}) ${q}`);
-}
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-page],[data-studypart],[data-quiz],[data-ask]");
+  const b = e.target.closest("[data-page],[data-studypart],[data-quiz]");
   if (!b) return;
   const c = course(); if (!c) return;
   if (b.dataset.page !== undefined) { location.hash = "book/" + b.dataset.page; return; }
   if (b.dataset.studypart !== undefined) { const i = (c.study || []).findIndex(t => String(t.part) === b.dataset.studypart); location.hash = "book/" + (i >= 0 ? i : ""); return; }
-  if (b.dataset.ask) return askBook(b.dataset.ask);
   if (b.dataset.quiz) {
     const x = cellBy(c, b.dataset.quiz), q = x && (x.chk || []).find(it => it.id === b.dataset.qid);
-    if (x && q) brainyGo(`(교과서 ${c.name} · ${x.title}) 확인 문제 「${q.q || q.t}」 — 답을 먼저 알려 주지 말고 나에게 물어본 뒤, 내 답을 듣고 맞는지 짚어 줘.`);
+    if (x && q) brainyGo(`(교과서 ${c.name} · ${x.title}) 확인 문제 「${q.q || q.t}」 — 답을 먼저 알려 주지 말고 나에게 물어본 뒤, 내 답을 듣고 맞는지 짚어 줘.`, placeBook(c, bookSel(c)));   // 이 장의 같이 하기 칸으로
   }
-});
-document.addEventListener("submit", e => {
-  const f = e.target.closest("[data-askform]"); if (!f) return;
-  e.preventDefault();
-  const inp = f.querySelector("input"), q = inp.value.trim(); if (!q) return;
-  inp.value = ""; inp.blur(); askBook(q);
 });

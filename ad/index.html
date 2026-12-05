@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "ec168199c8"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=ec168199c8"></script>
+<script>window.BRAINY_VERSION = "8f590c6a0d"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "ad.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=8f590c6a0d"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -338,6 +338,69 @@ details.more > .prose { padding: 0 16px 16px; }
   .trow { grid-template-columns: 96px 1fr 84px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+/* 일하는 앱 공통 — 만든 자료 미리보기(.strip · #lb) + 같이 하기 대화 칸(#wt). work-media.js · work-talk.js 와 짝.
+   콘텐츠 관제 · 강의 실습 · 광고 실습이 원본 <style> 안에 끼운다. 색은 앱마다 build.py 가 주는 --g-* 만 쓴다 (2026-12-05). */
+.strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.strip .th{flex:none;width:112px;border:0;padding:0;background:none;text-align:left;cursor:pointer;scroll-snap-align:start;color:inherit;font:inherit}
+.strip .pic{position:relative;width:112px;height:112px;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--g-fg) 4%,var(--g-card));border:1px solid var(--g-line)}
+.strip .pic img{display:block;width:100%;height:100%;object-fit:cover}
+.strip .pic .tx{padding:8px;font-size:11.5px;line-height:1.4;overflow:hidden;height:100%;color:var(--g-fg)}
+.strip .pic .bd{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;border-radius:6px;padding:1px 6px}
+.strip .th small{display:block;font-size:11.5px;color:var(--g-mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#lb[hidden]{display:none}
+#lb .in img{display:block;max-width:min(100%,720px);max-height:70vh;border-radius:8px;background:#fff;margin:0 auto}
+#lb .in .md{background:var(--g-card);color:var(--g-fg);width:min(640px,calc(100vw - 32px));max-height:72vh;overflow:auto;border-radius:10px;padding:16px;font-size:15px;line-height:1.65;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+#lb .cap{color:#fff;margin-top:10px;font-size:14px;text-align:center;max-width:560px}
+#lb .nav{display:flex;gap:10px;margin-top:12px}
+#lb .nav button{font:inherit;min-height:44px;min-width:64px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+
+#wt .wt-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#wt .wt-h h2,#wt .wt-h h3{margin:0}
+#wt .wt-sub{margin-top:4px;font-size:13px;color:var(--g-mut)}
+#wt .wt-link{font:inherit;font-size:13px;color:var(--g-acc);background:none;border:0;padding:0 2px;min-height:0;text-decoration:underline;cursor:pointer}
+#wt .wt-msgs{display:flex;flex-direction:column;gap:16px;margin-top:12px;max-height:min(62vh,640px);overflow-y:auto;overscroll-behavior:contain}
+#wt .tm{min-width:0;max-width:100%}
+#wt .tm.me{align-self:flex-end;max-width:86%}
+#wt .tm.me .bb{background:color-mix(in srgb,var(--g-fg) 5%,var(--g-card));border:1px solid var(--g-line);border-radius:16px 16px 4px 16px;padding:9px 13px;white-space:pre-wrap;font-size:15px;line-height:1.55}
+#wt .tm.me .when{text-align:right}
+#wt .tm .who{display:block;font-size:12.5px;color:var(--g-mut);font-weight:600;margin-bottom:3px}
+#wt .tm.ai .tx{white-space:pre-wrap;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
+#wt .tm.ai .tx.err{color:var(--g-warn)}
+#wt .tm .when{display:block;font-size:11.5px;color:var(--g-mut);margin-top:4px}
+#wt .wait{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--g-mut);margin:4px 0 0}
+#wt .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--g-acc);animation:wtdot 1.2s ease-in-out infinite}
+@keyframes wtdot{50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){#wt .dot{animation:none}}
+#wt .made{margin-top:8px;border-top:1px dashed var(--g-line);padding-top:8px}
+#wt .made p{margin:0;font-size:13px}
+#wt .hello{background:color-mix(in srgb,var(--g-fg) 4%,var(--g-card));border-radius:10px;padding:12px}
+#wt .hello p{margin:0}
+#wt .hello p+p{margin-top:4px;font-size:13px;color:var(--g-mut)}
+#wt .wt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+#wt .wt-box{display:flex;gap:8px;align-items:flex-end;margin-top:8px;border:1px solid var(--g-line);border-radius:16px;padding:5px 5px 5px 13px;background:var(--g-card)}
+#wt .wt-box:focus-within{border-color:var(--g-acc)}
+#wt textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--g-fg);font:inherit;font-size:16px;line-height:1.5;padding:8px 0;max-height:160px}
+#wt .wt-go{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:12px;font-size:18px}
+#wt .wt-go.primary{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-acc-ink)}
+#wt .wt-foot{margin-top:6px;font-size:13px;color:var(--g-mut)}
+#wt details.wt-past{margin-top:10px}
+#wt details.wt-past details summary{min-height:40px;font-size:13px;cursor:pointer}
+#wt .small{font-size:13px}
+#wt .muted{color:var(--g-mut)}
+#wt details.wt-past{border:1px solid var(--g-line);border-radius:10px}
+#wt details.wt-past>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 12px;font-weight:600;font-size:14px}
+#wt details.wt-past .in{padding:0 12px 12px}
+@media (max-width:640px){html.wt-on #bc-fab{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
+.wt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 진행·결과 카드 — 요구·확인 체크가 얼마나 됐나 (강의 실습 칸 · 광고 실습 레슨) */
+.prog .pg{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}
+.prog .pg>span:first-child{flex:none;min-width:96px;font-weight:600}
+.prog .pgb{flex:1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--g-fg) 9%,var(--g-card));overflow:hidden}
+.prog .pgb i{display:block;height:100%;border-radius:999px;background:var(--g-acc)}
+
+#ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+#wt.panel .wt-h h2{font-size:17px}
 </style>
 
 <div class="wrap">
@@ -457,12 +520,246 @@ function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function
 function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
 function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
+/* 만든 자료 미리보기 — 일하는 앱 공통 (앱 규칙 「만들 때」 9 · 콘텐츠 관제에서 만들어 2026-12-05 강의·광고 실습과 같이 쓰려고 나눔).
+   맥이 결과 폴더를 보고 올린 목록(<앱>.data/media — 볼트 .claude/scripts/cw_media.py · practice_media.py)의 한 줄
+   i = {p 파일, n 이름, k 종류(img·vid·pdf·html·md), at 바뀐 때, size, url 줄인 그림, t 글 몇 줄, x 글 전부(실습 보고서)}.
+   WM.thumb(i, lk, n) 미리보기 단추 · WM.strip(L, lk, max) 띠 · 누르면 크게(WM.show — ← → Esc) — 목록은 WM.lists[lk].
+   앱은 WM.caption = i => "설명" 으로 크게 보기 아랫줄에 한 마디를 더한다 (예: 콘텐츠 관제의 단계 이름). esc 는 common.js. */
+window.WM = (() => {
+  const KW = { img: "그림", vid: "영상 첫 장면", pdf: "PDF 첫 쪽", html: "미리보기 첫 화면", md: "글" };
+  const lists = {};
+  let cur = null, from = null;
+  const toDate = iso => { if (!iso) return null; const t = new Date(String(iso).replace(" ", "T")); return isNaN(t) || t.getFullYear() < 2020 ? null : t; };
+  const at = iso => { const t = toDate(iso); if (!t) return iso && iso !== "—" ? String(iso) : "—"; const p = n => String(n).padStart(2, "0"); return `${p(t.getMonth() + 1)}/${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`; };
+  const shortName = p => { const a = String(p || "").split("/"), n = a.pop().replace(/\.[^.]+$/, ""); return n.length <= 4 && a.length ? a.pop() + "/" + n : n; };
+  const nameOf = i => i.n || shortName(i.p);   // 맥이 붙인 사람 말 — 없으면 파일 이름
+  function thumb(i, lk, n){
+    const pic = i.k === "md" ? `<div class="tx">${esc(i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(nameOf(i))}" loading="lazy" decoding="async">${i.k !== "img" ? `<span class="bd">${i.k === "vid" ? "▶ " : ""}${esc(KW[i.k])}</span>` : ""}`;
+    return `<button type="button" class="th" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(i))} 크게 보기"><div class="pic">${pic}</div><small>${esc(nameOf(i))}</small><small>${esc(at(i.at))}</small></button>`;
+  }
+  function strip(L, lk, max){ lists[lk] = L; return `<div class="strip" data-sx="${esc(lk)}">${L.slice(0, max || L.length).map((i, n) => thumb(i, lk, n)).join("")}</div>`; }
+  function box(){
+    let b = document.getElementById("lb");
+    if (b) return b;
+    document.body.insertAdjacentHTML("beforeend", `<div id="lb" hidden role="dialog" aria-modal="true" aria-label="크게 보기"><div class="in"></div><p class="cap"></p><div class="nav"><button type="button" data-lbn="-1" aria-label="앞 것">← 앞</button><button type="button" data-lbx>닫기</button><button type="button" data-lbn="1" aria-label="다음 것">다음 →</button></div></div>`);
+    b = document.getElementById("lb");
+    b.addEventListener("click", e => {
+      if (e.target.closest("[data-lbx]") || e.target.id === "lb") return close();
+      const n = e.target.closest("[data-lbn]"); if (n && cur) show(cur[0], cur[1] + +n.dataset.lbn);
+    });
+    return b;
+  }
+  function show(lk, n){
+    const L = lists[lk]; if (!L || !L.length) return;
+    n = (n + L.length) % L.length; cur = [lk, n];
+    const i = L[n], b = box();
+    b.querySelector(".in").innerHTML = i.k === "md" ? `<div class="md">${esc(i.x || i.t || "(빈 글)")}</div>` : `<img src="${esc(i.url)}" alt="${esc(nameOf(i))}">`;
+    const extra = WM.caption ? WM.caption(i) : "";
+    b.querySelector(".cap").textContent = [nameOf(i), KW[i.k] || "", extra, at(i.at), `${n + 1}/${L.length}`].filter(Boolean).join(" · ");
+    if (b.hidden) { b.hidden = false; from = document.activeElement; b.querySelector("[data-lbx]").focus(); }
+  }
+  function close(){ const b = document.getElementById("lb"); if (!b || b.hidden) return; b.hidden = true; cur = null; if (from && from.focus) from.focus(); }
+  document.addEventListener("click", e => { const t = e.target.closest("[data-lb]"); if (!t) return; const k = t.dataset.lb.lastIndexOf("|"); show(t.dataset.lb.slice(0, k), +t.dataset.lb.slice(k + 1)); });
+  document.addEventListener("keydown", e => { if (!cur) return; if (e.key === "Escape") close(); else if (e.key === "ArrowRight") show(cur[0], cur[1] + 1); else if (e.key === "ArrowLeft") show(cur[0], cur[1] - 1); });
+  return { KW, lists, toDate, at, shortName, nameOf, thumb, strip, show, close, caption: null };
+})();
+
+/* 같이 하기 — 일하는 대화 칸, 일하는 앱 공통 (앱 규칙 「만들 때」 10 · 2026-12-05 동욱 「나는 옆칸 채티창에 진행하고 싶지 않고 직접 일하는 칸은
+   클로드앱처럼 너처럼 대화하는 칸을 직접 만들어서 진행하면 좋겠어 … 채팅은 모든일들의 오류등 수정할대 하는거야」 → 콘텐츠 관제에서 만들어
+   「내 모든 강의 실습, 광고 실습 앱도 이렇게 만들어」로 나눔).
+   · 화면 본문의 자리(WT.slot)에 붙는다. 말은 맥(본계정)의 Claude 가 받는다 — 옆 대화창과 같은 길(shim sample → 맥 ai_runner.py, agent 면 팀 폴더).
+   · 대화는 <coll>/<칸 id> 한 문서 {at, turns:[{role, content, at, to?, err?, wait?}], past:[{at, title, turns}]} — 다른 기기에서도 같은 대화가 보인다.
+   · 답 아래에는 그 말을 보낸 때부터 다음 말까지 결과 폴더에 새로 생긴 자료를 미리보기로 보인다 (cfg.made → WM.strip).
+   · 칸 요소(#wt)는 한 번만 만들고 화면을 다시 그릴 때마다 자리로 옮긴다 — 쓰던 글·스크롤을 잃지 않게. 앱은 그린 뒤 WT.mount() 를 부른다.
+   앱이 주는 것 — WT.setup({coll, toast}) · WT.connect(db, sample) · WT.slot(id, cfg) 의 cfg:
+     who(to) 받는 이 이름 · agent(to) {agent, agentName} 또는 null(볼트 Brainy) · rules(to) 맨 앞에 보낼 규칙+지금 상태 · chips() [[이름, 채울 말, to, 바로 보내기]]
+     made(from, to) 그사이 생긴 자료 목록 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름. */
+window.WT = (() => {
+  let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null;
+  const CFG = {}, DRAFT = {}, MAX = 60;
+  const hid = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+  const clock = s => (s >= 60 ? Math.floor(s / 60) + "분 " : "") + (s % 60) + "초째";
+  /* 결과 폴더 이름 — 맥(practice_media.py)이 같은 규칙으로 읽는다: 파일 이름에 못 쓰는 글자는 빈칸 */
+  const dirName = s => String(s || "").normalize("NFC").replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim();
+
+  function setup(o){ coll = o.coll; if (o.toast) toast = o.toast; }
+  function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); }
+  const slot = (id, cfg) => { CFG[id] = cfg; return `<div class="wt-slot" data-wt="${esc(id)}" data-cls="${esc(cfg.cls || "card")}"></div>`; };   // cls: 앱의 카드 모양 (콘텐츠 관제·강의 card · 광고 panel)
+  const cfg = () => (T && CFG[T.id]) || {};
+
+  let E = null;   // 칸 요소는 하나 — 앱이 본문을 통째로 다시 그려 떨어져 나가도 이 요소를 그대로 다시 붙인다 (쓰던 글·스크롤 유지)
+  function el(){
+    if (E) return E;
+    const e = E = document.createElement("section"); e.id = "wt"; e.setAttribute("aria-label", "같이 하기 — 대화 칸");
+    e.innerHTML = `<div class="wt-h"><h2 id="wt-title">💬 같이 하기</h2><button type="button" class="chip" data-wt-new hidden>새 대화</button></div>
+      <p class="wt-sub" id="wt-sub"></p>
+      <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
+      <div class="wt-chips" id="wt-chips"></div>
+      <form class="wt-box" id="wt-form"><label class="wt-sr" for="wt-in">할 말</label>
+        <textarea id="wt-in" rows="1" placeholder="말로 맡겨요" enterkeyhint="send"></textarea>
+        <button type="submit" class="btn primary wt-go" id="wt-go" aria-label="보내기">↑</button></form>
+      <p class="wt-foot" id="wt-foot"></p>
+      <details class="more wt-past" id="wt-past" hidden><summary></summary><div class="in"></div></details>`;
+    const ta = e.querySelector("#wt-in"), ms = e.querySelector("#wt-msgs");
+    ms.addEventListener("scroll", () => { E._y = ms.scrollTop; }, { passive: true });
+    ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
+      if (T) { DRAFT[T.id] = ta.value; if (!ta.value.trim() && T.to) { T.to = ""; paint(); } } });   // 글을 다 지우면 받는 이도 원래대로 (콘텐츠 관제 12-05 검증 중간: 「버리기」 뒤 Brainy 가 남음)
+    /* 폰에서는 입력줄이 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (콘텐츠 관제 12-05 검증 높음 · work.css html.wt-on) */
+    if ("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(x => document.documentElement.classList.toggle("wt-on", x.isIntersecting))).observe(e.querySelector("#wt-form"));
+    ta.addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && window.matchMedia("(pointer: fine)").matches) { ev.preventDefault(); send(ta.value); } });   // 컴퓨터: Enter 보내기 · Shift+Enter 줄바꿈 · 폰: 줄바꿈
+    e.querySelector("#wt-form").addEventListener("submit", ev => { ev.preventDefault(); if (T && T.busy) stop(); else send(ta.value); });
+    e.addEventListener("click", ev => {
+      const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
+      if (ev.target.closest("[data-wt-new]")) newTalk();
+      if (ev.target.closest("[data-wt-switch]") && T) { T.to = T.to ? "" : (cfg().switchTo || [""])[0]; paint(); }
+    });
+    return e;
+  }
+
+  /* 화면을 다시 그린 뒤 부른다 — 자리가 있으면 칸을 거기로 옮기고, 보는 자리가 바뀌었으면 그 대화로 바꾼다 */
+  function mount(){
+    const s = document.querySelector(".wt-slot");
+    if (!s) { if (!E || !E.isConnected) document.documentElement.classList.remove("wt-on"); return; }   // 칸이 없는 화면에선 Brainy 단추를 다시 보인다
+    const e = el(), m = e.querySelector("#wt-msgs");
+    e.className = s.dataset.cls || "card";
+    s.replaceWith(e); m.scrollTop = e._y || 0;
+    const id = s.dataset.wt;
+    if (!T || T.id !== id) open(id); else paint();
+    if (pending && pending.id === id) { const f = pending; pending = null; setTimeout(() => apply(f), 0); }   // 앱이 맨 위로 올린 뒤에 칸으로
+  }
+  function open(id){
+    if (T && T.unsub) T.unsub();
+    T = { id, turns: [], past: [], busy: false, ctl: null, t0: 0, to: "", saved: "", loaded: false, unsub: null, doing: "" };
+    const ta = el().querySelector("#wt-in"); ta.value = DRAFT[id] || ""; ta.dispatchEvent(new Event("input"));
+    paint();
+    if (!db) return;
+    T.unsub = db.doc(coll + "/" + id).onSnapshot(s => {
+      const t = T; if (!t || t.id !== id) return;
+      const v = s.exists ? (s.data() || {}) : {};
+      t.loaded = true;
+      if (!t.busy && (v.at || "") !== t.saved) { t.turns = Array.isArray(v.turns) ? v.turns : []; t.past = Array.isArray(v.past) ? v.past : []; t.saved = v.at || ""; }   // 내가 쓴 것(같은 at)은 다시 받지 않는다 · 답하는 중엔 이 화면 것이 앞선다
+      paint(true);
+    }, () => { if (T && T.id === id) { T.loaded = true; paint(); } });
+  }
+  function save(t){
+    t = t || T; if (!t || !db) return;
+    const at = new Date().toISOString(); if (t === T) t.saved = at;
+    const first = t.turns.find(x => x.role === "user");
+    db.doc(coll + "/" + t.id).set({ at, title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX), past: t.past.slice(0, 5) })
+      .catch(() => toast("대화를 저장하지 못했어요 — 인터넷을 봐 주세요. 이 화면에는 남아 있어요."));
+  }
+  /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다 */
+  function fill(id, text, o){
+    o = o || {};
+    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send };
+    if (T && T.id === id && E && E.isConnected) apply(f); else pending = f;
+  }
+  function apply(f){
+    const e = el(), ta = e.querySelector("#wt-in");
+    if (T) T.to = f.to;
+    if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
+    ta.value = f.text; ta.dispatchEvent(new Event("input"));
+    paint();
+    e.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (f.send) { send(f.text); return; }
+    try { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
+  }
+  function newTalk(){
+    const t = T; if (!t || t.busy || !t.turns.length) return;
+    const first = t.turns.find(x => x.role === "user");
+    t.past.unshift({ at: new Date().toISOString(), title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX) });
+    t.turns = []; save(); paint();
+  }
+  function stop(){ if (T && T.ctl) T.ctl.abort(); }
+
+  function send(q){
+    const t = T, c = cfg(); q = String(q || "").trim();
+    if (!t || !q || t.busy) return;
+    if (!sample) { toast("지금은 보낼 수 없어요 — 로그인했는지 봐 주세요."); return; }
+    const to = t.to || "";
+    const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: x.content }));
+    const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
+    t.turns.push(me, ai); t.busy = true; t.t0 = Date.now(); t.to = ""; t.ctl = new AbortController(); t.doing = "";
+    const ta = el().querySelector("#wt-in"); ta.value = ""; delete DRAFT[t.id]; ta.dispatchEvent(new Event("input"));
+    save(); paint(true);
+    const opts = Object.assign({ where: "mac", cloud: false, engine: "claude", cache: false, tools: [], signal: t.ctl.signal,
+      onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; t.doing = ""; } paintLast(); } }, (c.agent && c.agent(to)) || {});
+    if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) opts.model = BRAINY_PARTS.modelShort();
+    sample([{ role: "user", content: c.rules ? c.rules(to) : "" }].concat(hist).concat([{ role: "user", content: q }]), opts).then(r => { ai.content = (r && r.text) || ai.content; }, e => {
+      ai.content = (e && e.text) || ai.content || ""; ai.err = 1;
+      ai.content += (ai.content ? "\n\n" : "") + (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요"));
+    }).then(() => {
+      delete ai.wait; ai.done = new Date().toISOString();
+      t.busy = false; t.ctl = null; t.doing = "";
+      save(t);   // 답하는 동안 다른 화면으로 갔어도 답은 그 칸 문서에 남긴다
+      if (T === t) paint(true);
+      if (c.done) c.done();
+    });
+  }
+
+  /* 답 아래 「이번에 만든 것」 — 그 말을 보낸 때부터 다음 말까지 결과 폴더에 생긴 자료 */
+  function made(i){
+    const t = T, c = cfg(); if (!c.made) return "";
+    const from = WM.toDate(t.turns[i].at), nx = t.turns.slice(i + 1).find(x => x.role === "user"), to = nx ? WM.toDate(nx.at) : null;
+    if (!from) return "";
+    const L = (c.made() || []).filter(m => { const d = WM.toDate(m.at); return d && d >= from - 5000 && (!to || d < to); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    if (!L.length) return "";
+    return `<div class="made"><p><b>이번에 만든 것 · ${L.length}</b> <span class="muted">· 누르면 크게</span></p>${WM.strip(L, "wt|" + t.id + "|" + i, 12)}${L.length > 12 ? `<p class="small muted">+${L.length - 12}개 더 — 아래 「만든 것」에서</p>` : ""}</div>`;
+  }
+  const waitText = () => { const t = T, c = cfg(), last = t.turns[t.turns.length - 1]; return "⏱ " + clock(Math.round((Date.now() - t.t0) / 1000)) + " · " + (t.doing || "맥에서 " + (c.who ? c.who(last.to) : "Brainy") + " 일하는 중") + " (보통 1~8분)"; };
+  function turn(x, i){
+    const c = cfg(), when = x.at ? `<span class="when">${esc(WM.at(x.at))}</span>` : "";
+    if (x.role === "user") return `<div class="tm me"><div class="bb">${esc(x.content)}</div>${when}</div>`;
+    const live = T.busy && i === T.turns.length - 1;
+    let body;
+    if (live) body = `<div class="tx" id="wt-last">${esc(x.content)}</div><p class="wait" id="wt-wait"><span class="dot" aria-hidden="true"></span><span>${esc(waitText())}</span></p>`;
+    else if (x.wait) body = Date.now() - WM.toDate(x.at) < 9 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 답을 기다리는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 아래에 보여요.</div>`;
+    else body = `<div class="tx${x.err ? " err" : ""}">${esc(x.content || "(빈 답)")}</div>`;
+    return `<div class="tm ai"><span class="who">✦ ${esc(c.who ? c.who(x.to) : "Brainy")}</span>${body}${made(i)}${live ? "" : when}</div>`;
+  }
+  function paintLast(){
+    const e = E && E.querySelector("#wt-last"); if (!e) return paint(true);
+    e.textContent = T.turns[T.turns.length - 1].content;
+    const w = E.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText();
+    const m = E.querySelector("#wt-msgs"); if (m && m.scrollHeight - m.scrollTop - m.clientHeight < 120) m.scrollTop = m.scrollHeight;
+  }
+  setInterval(() => { if (T && T.busy) { const w = document.querySelector("#wt-wait span:last-child"); if (w) w.textContent = waitText(); } }, 1000);
+
+  function paint(bottom){
+    const t = T, e = E; if (!t || !e || !CFG[t.id]) return;
+    const c = cfg(), to = t.to || "", who = c.who ? c.who(to) : "Brainy";
+    e.querySelector("#wt-title").textContent = c.title || "💬 같이 하기";
+    const sw = c.switchTo && c.switchTo.length ? ` <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
+    e.querySelector("#wt-sub").innerHTML = `받는 이 <b>${esc(who)}</b>${sw} · 맥에서 본계정으로 답해요 · 만든 것은 답 아래에 바로 떠요`;
+    const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "";
+    const html = !t.loaded && db ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
+      : t.turns.length || extra ? t.turns.map(turn).join("") + extra
+      : `<div class="hello">${c.hello || "<p><b>여기서 말로 맡겨요.</b></p>"}</div>`;
+    if (m._h !== html || (t.busy && !m.querySelector("#wt-last"))) { m.innerHTML = html; m._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 동기화마다 글 고르기·그림이 깜빡이지 않게
+    if (bottom) m.scrollTop = m.scrollHeight;
+    const ch = t.busy ? "" : (c.chips ? c.chips() : []).map(([l, tx, ct, go]) => `<button type="button" class="chip" data-wt-fill="${esc(tx)}" data-wt-to="${esc(ct || "")}"${go ? ' data-wt-send="1"' : ""}>${esc(l)}</button>`).join(""), cb = e.querySelector("#wt-chips");
+    if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
+    const go = e.querySelector("#wt-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
+    const ta = e.querySelector("#wt-in"); ta.placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : `${who}에게 말로 맡겨요`; ta.disabled = t.busy;
+    e.querySelector("[data-wt-new]").hidden = t.busy || !t.turns.length;
+    e.querySelector("#wt-foot").textContent = c.foot || "앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요.";
+    const P = e.querySelector("#wt-past");
+    P.hidden = !t.past.length;
+    if (t.past.length) {
+      P.querySelector("summary").textContent = `지난 대화 ${t.past.length}`;
+      P.querySelector(".in").innerHTML = t.past.map(p => `<details><summary>${esc(WM.at(p.at))} · ${esc(p.title || "(제목 없음)")}</summary>${(p.turns || []).map(x => `<p class="small"><b>${x.role === "user" ? "나" : "✦"}</b> ${esc(String(x.content || "").slice(0, 600))}</p>`).join("")}</details>`).join("");
+    }
+  }
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id };
+})();
+
 /* 광고 실습 — 볼트 3_Action 태스크와 같이 움직이는 광고 학습·집행판 (2026-11-24 동욱 「볼트의 액션과 연동되서 움직이도록」).
    읽는 것: ad.data/main = {plan, tasks} — 맥 동기화(볼트 .claude/scripts/ad_app.py)가 올린다.
      plan  = 볼트 4_Outputs/광고 실습 앱/광고 실습 계획.json (원칙·전략판·주차·용어·숫자 칸). 내용은 거기만 고친다.
      tasks = 계획의 태스크 목록 + 그 이름의 태스크 노트(상태·예상·담당·완료 기준·최근 로그·교과서 칸 book). 상태의 정본은 노트다.
      book = {glance 「## 한눈에」, memo 「## 외울 것」 줄들, more 「## 더보기」, quiz [{q, a}] 「## 확인 문제」} — 교과서 화면(#book/<번호>)이 요약집처럼 보여 준다.
-     교과서의 「Brainy에게 묻기」는 공통 대화창(brainy-chat.js)으로 바로 보낸다 — 지금 과의 내용은 ad-brainy.js 의 ctx() 가 같이 보낸다.
+     과 진행·질문은 교과서 과 화면 본문의 「같이 하기」 칸(ad-talk.js · 대화 ad.talk/<과 번호>)으로 — 지금 과의 내용은 ad-brainy.js 의 work()·ctx() 가 같이 보낸다.
+     결과 폴더 미리보기 ad.data/media (맥 practice_media.py). 옆 Brainy 대화창은 앱 고치기 전용 (2026-12-05).
    쓰는 것: taskwork/ad-<번호> 하나뿐 {task, from, status, steps{본문 체크칸 번호: 참/거짓}, log[{at,text}], synced:false, updatedAt}
      → 맥의 task_sync.py 가 노트의 status·체크·로그(허브·데일리 노트·실행 로그까지)에 넣고 synced=true 로 바꾼다.
      넣기 전까지는 누른 값을 「볼트에 넣는 중」으로 보여 주고, 넣은 뒤엔 노트에서 다시 읽은 값을 보여 준다. */
@@ -583,9 +880,11 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
     $("toc-sum").textContent = !narrow ? "목차" : isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
-      cur ? cur.id + "|" + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists + "|" + !!window.BRAINY_CHAT : "none";
-    if (sig !== bookSig) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">아직 과가 없어요.</p>'; }
+      cur ? cur.id + "|" + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists : "none";
+    var typing = document.activeElement && document.activeElement.id === "wt-in";   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호)
+    if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">아직 과가 없어요.</p>'; WT.mount(); }
     syncRows();
+    adProg();
   }
   function lessonHtml(t, list) {
     var b = t.book || {}, k = list.indexOf(t), prev = list[k - 1], next = list[k + 1];
@@ -595,17 +894,14 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
       return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + c.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(c.t) + "</span></button>";
     }).join("");
     var h = '<header class="lhead"><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + trackChip + t.products.map(prodChip).join("") + "</div><h2>" + esc(name(t)) + "</h2></header>";
-    if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 아래에서 Brainy에게 바로 물어볼 수 있어요.</p>';
+    h += '<section class="panel box2 prog" id="ad-prog"></section>';   // 진행·결과 — adProg 가 채운다 (ad-talk.js)
+    if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 아래 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
     if (b.more) h += '<details class="panel more"><summary>더보기 — 교과서 본문 (왜 하나 · 개념 풀이 · 따라 하기 · 자주 하는 실수)</summary>' + mdBlock(b.more) + "</details>";
     if ((b.quiz || []).length) h += '<section class="panel quiz"><h3 class="qh">확인 문제 — 눌러서 답 보기</h3>' +
       b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") + "</section>";
-    h += '<section class="panel ask"><h3>Brainy에게 묻기</h3>' + (window.BRAINY_CHAT ?
-      '<div class="chips2">' + runBtn(t) + ["이 과를 더 쉽게 설명해 줘", "우리 숫자로 예를 들어 줘", "확인 문제 하나 더 내 줘"].map(function (q) { return '<button type="button" data-ask="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>" +
-      '<form data-askform><input class="note" name="q" placeholder="이 과에서 궁금한 것" maxlength="500" autocomplete="off" enterkeyhint="send" aria-label="Brainy에게 물을 것"><button type="submit">묻기</button></form>' +
-      '<p class="small muted">맥의 Brainy(본계정)가 이 과를 한 단계씩 직접 하며 설명해요. 광고 계정은 바꿀 표를 보고 동욱이 「승인」이라고 답한 것만 바꿔요. 답은 1~8분 걸려요.</p>' :
-      '<p class="small muted">Brainy 대화창을 못 불러왔어요. 새로고침해 주세요.</p>') + "</section>";
+    h += WT.slot(t.id, adCfg(t));   // 같이 하기 — 이 과를 Brainy와 진행·질문 (ad-talk.js · 2026-12-05 옆 대화창 대신)
     h += '<section class="panel box2" data-row="' + esc(t.id) + '"><h3>완료 기준 — 누르면 볼트 노트에 체크돼요</h3>' +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
       (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
@@ -622,24 +918,89 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
       }).join("") : '<p class="panel empty">아직 「외울 것」이 적힌 과가 없어요.</p>') + "</div>" +
       ((PLAN.glossary || []).length ? '<section class="panel box2"><h3>용어</h3><div class="glossary flat">' + PLAN.glossary.map(function (g) { return "<div><b>" + esc(g.term) + '</b><span class="muted">' + esc(g.desc) + "</span></div>"; }).join("") + "</div></section>" : "");
   }
-  function runBtn(t) { return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 답은 오른쪽 아래 대화창">▶ Brainy 진행</button>'; }
-  var askId = "";   // 실행 화면 「▶ Brainy 진행」으로 물은 과 — 교과서 밖에서도 ctx() 가 그 과 내용을 보낸다
-  function askBrainy(q, id, btn, fresh) {   // fresh: 새 대화로 (▶ Brainy 진행 — 지난 과 대화가 같이 가지 않게)
-    var t = id ? taskBy(id) : curLesson(); if (!q) return;
-    if (!window.BRAINY_CHAT) { $("sync").textContent = "Brainy 대화창을 못 불러왔어요. 새로고침해 주세요."; return; }
-    if (window.BRAINY_CHAT.busy && window.BRAINY_CHAT.busy()) {   // 답하는 중엔 대화창이 새 질문을 안 받는다 — 지금 과를 바꾸지 않고 누른 자리에서 알린다
-      window.BRAINY_CHAT.open();
-      if (btn && !btn.getAttribute("data-was")) { btn.setAttribute("data-was", btn.textContent); btn.textContent = "답하는 중 — ■ 멈춘 뒤 다시"; setTimeout(function () { btn.textContent = btn.getAttribute("data-was"); btn.removeAttribute("data-was"); }, 3500); }
-      return;
-    }
-    askId = t ? t.id : "";
-    if (fresh && t) window.BRAINY_CHAT.start(t.id + " 진행 · " + name(t) + " — 따라 하기 1단계부터 해 줘");   // 진행(▶)은 새 대화로 — 지난 대화 제목이 「N1 진행 · …」으로 보이게 과 번호를 앞에
-    else window.BRAINY_CHAT.ask((t ? "(" + t.id + " " + name(t) + ") " : "") + q);
-  }
+  function runBtn(t) { return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
+  var askId = "";   // ▶ Brainy 진행으로 부탁한 과 — 교과서 밖에서도 ctx() 가 그 과 내용을 보낸다
   window.AD_APP = {   // ad-brainy.js 가 읽는 것 — 지금 화면·과
     view: view, lesson: function () { return view() === "book" ? curLesson() : askId ? taskBy(askId) : null; }, lessons: function () { return PLAN ? lessonList() : []; },
     state: function (id) { return stateOf(id); }, open: function (id) { location.hash = "#book/" + id; }
   };
+  /* ---------- 같이 하기 · 진행·결과 — 광고 실습 (2026-12-05 동욱 「내 모든 강의 실습, 광고 실습 앱도 이렇게 만들어. 직접 내가 자료들을 보고 확인하고
+     어떤 부분들이 되어가는 지 확인하고 되어가는 과정을 볼수있는 이 방식대로 … 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」)
+     콘텐츠 관제·강의 실습과 같은 공통 부품(work-talk.js · work-media.js). ad.html 의 함수 안에 끼워져 taskBy·name·critDone 을 같이 쓴다.
+     · 과마다 결과 폴더 하나: 볼트 4_Outputs/광고 실습 앱/결과/<과 번호> <과 이름>/ — Brainy 가 만든 표·초안·캡처와 끝낼 때의 보고서.md.
+       맥(practice_media.py)이 3초마다 미리보기를 ad.data/media 로 올린다(열쇠 = 과 번호) → 교과서 과 「진행·결과」와 대화 칸 답 아래에 뜬다.
+     · 대화 칸은 교과서 과 화면 본문에 하나(ad.talk/<과 번호>). ▶ Brainy 진행(실행 화면·교과서)은 그 과를 열고 그 칸에서 바로 보낸다. ---------- */
+  var ADM = {};   // ad.data/media works — 과 번호 → 미리보기 목록
+  function adDir(t) { return t.id + " " + WT.dirName(name(t)); }
+  function adPath(t) { return "4_Outputs/광고 실습 앱/결과/" + adDir(t); }
+  function adMedia(t) { return ADM[t.id] || []; }
+  function adReport(L) { return L.filter(function (i) { return i.k === "md" && /보고서/.test(i.p); }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })[0] || null; }
+  function adToast(m) {
+    var e = $("ad-toast");
+    if (!e) { e = document.createElement("div"); e.id = "ad-toast"; e.setAttribute("role", "status"); document.body.appendChild(e); }
+    e.textContent = m; e.hidden = false; clearTimeout(adToast.t); adToast.t = setTimeout(function () { e.hidden = true; }, 5000);
+  }
+  WT.setup({ coll: "ad.talk", toast: adToast });
+  function sayRun(t) { return t.id + " 진행 · " + name(t) + " — 따라 하기 1단계부터 해 줘"; }
+  /* 일을 그 과로 — 교과서 그 과를 열고, 그 과 대화 칸에 말을 넣어 보낸다 */
+  function adGo(id, text) {
+    var t = taskBy(id); if (!t) return;
+    askId = t.id;
+    if (view() === "book" && ui.lesson === t.id) { WT.fill(t.id, text, { send: true }); return; }
+    location.hash = "#book/" + t.id;   // 과를 먼저 보이게 한 뒤 채운다 — 숨은 화면에서 보내면 칸으로 내려가지 못한다
+    setTimeout(function () { WT.fill(t.id, text, { send: true }); WT.mount(); }, 60);
+  }
+  function adRules(t) {
+    var H = window.BRAINY_HOOK || {};
+    return ["[광고 실습 — 같이 하기 칸] 동욱은 지금 광고 실습 앱 교과서 「" + t.id + " " + name(t) + "」 과 화면 본문에 있는 대화 칸에서 너와 실습하고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱 「너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」).",
+      "- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '. 바꿀 표는 줄마다 「키워드 · 지금 · 바꿀 값 · 이유」.",
+      "- 이 과의 결과 폴더: 볼트 「" + adPath(t) + "/」 (없으면 만든다). 실습하며 만든 것(데이터 표·계산·초안·캡처)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 과 화면 「진행·결과」와 이 대화 칸 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 키워드 성과 표.md」).",
+      "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
+      "- 과를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 바꾼 광고 설정(승인받은 줄만) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 과.",
+      H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
+  }
+  function adCfg(t) {
+    return { cls: "panel", title: "💬 같이 하기 — 이 과", who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
+      chips: function () {
+        var done = stateOf(t.id) === "완료";
+        return (done ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
+          ["지금 어디까지?", "이 과 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false],
+          ["보고서 써 줘", "지금까지 한 것으로 「" + t.id + " " + name(t) + "」 보고서를 결과 폴더에 써 줘.", "", !!done],
+          ["더 쉽게 설명", "(" + t.id + " " + name(t) + ") 이 과를 더 쉽게 설명해 줘", "", true],
+          ["확인 문제 하나 더", "(" + t.id + " " + name(t) + ") 확인 문제 하나 더 내 줘 — 답은 내가 말한 뒤에", "", true]]);
+      },
+      made: function () { return adMedia(t); },
+      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 한 단계씩 직접 하고, 만든 표·초안은 이 칸 답 아래와 위 「진행·결과」에 바로 떠요. 광고 계정은 바꿀 표를 보고 「승인」이라고 답한 줄만 바꿔요.</p>",
+      foot: "완료 기준 체크·상태는 아래에서 해요. 앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요." };
+  }
+  /* 「진행·결과」 — 완료 기준이 얼마나 됐나 · 결과 폴더에 쌓인 것 · 보고서. 내용이 바뀔 때만 다시 그린다 */
+  function adProgHtml(t) {
+    var K = t.crit || [], n = K.filter(function (k) { return critDone(t.id, k); }).length;
+    var L = adMedia(t).slice().reverse(), lk = "adp|" + t.id, rep = adReport(L), st = stateOf(t.id);
+    return "<h3>📈 진행 · 결과</h3>" +
+      (K.length ? '<div class="pg"><span>완료 기준 ' + n + "/" + K.length + '</span><span class="pgb" role="img" aria-label="완료 기준 ' + K.length + "개 중 " + n + '개"><i style="width:' + Math.round(n / K.length * 100) + '%"></i></span></div>' : "") +
+      '<p class="small muted" style="margin-top:6px">상태 ' + esc(st) + (statePending(t.id) ? " · 볼트에 넣는 중" : "") + "</p>" +
+      (rep ? '<div class="chips2" style="margin-top:10px"><button type="button" class="run-btn" data-lb="' + esc(lk) + "|" + L.indexOf(rep) + '">📄 보고서 열기 · ' + esc(WM.at(rep.at)) + "</button></div>" : "") +
+      (L.length ? '<p class="small" style="margin-top:10px"><b>만든 것 · ' + L.length + '</b> <span class="muted">· 최근부터 · 마지막 ' + esc(WM.at(L[0].at)) + " · 누르면 크게</span></p>" + WM.strip(L, lk)
+        : '<p class="small muted" style="margin-top:10px">아직 이 과에서 만든 파일이 없어요. 아래 같이 하기 칸에서 ▶ 진행을 누르면 Brainy가 만든 것이 여기 쌓여요.</p>') +
+      '<p class="small muted" style="margin-top:6px">결과 폴더: 볼트 「' + esc(adPath(t)) + "」</p>";
+  }
+  function adProg() {
+    var box = $("ad-prog"), t = view() === "book" ? curLesson() : null; if (!box || !t) return;
+    var h = adProgHtml(t); if (box._h !== h) { box.innerHTML = h; box._h = h; }
+  }
+  /* 실행 화면 과 줄 밑 — 그 과에서 만든 것 몇 개 */
+  function adPeek(t) {
+    var L = adMedia(t).slice().reverse(); if (!L.length) return "";
+    return '<p class="small" style="margin-top:6px"><b>만든 것 · ' + L.length + "</b>" + (adReport(L) ? ' <span class="muted">· 보고서 있음</span>' : "") + ' · <a href="#book/' + esc(t.id) + '">과에서 보기</a></p>' + WM.strip(L, "adn|" + t.id, 6);
+  }
+  function adPeeks() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-peek]"), function (el) {
+      var t = taskBy(el.getAttribute("data-peek")), h = t ? adPeek(t) : "";
+      if (el._h !== h) { el.innerHTML = h; el._h = h; }
+    });
+  }
+
 
   /* ---------- 학습 전략 ---------- */
   function renderLearn() {
@@ -793,7 +1154,7 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
         '<span class="title">' + esc(name(t)) + "</span>" +
         (t.exists ? "" : '<span class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 상태·체크·기록을 못 해요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 열려요.</span>') +
         (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : "") +
-        '<div class="logs" data-logs="' + esc(t.id) + '"></div>' +
+        '<div class="logs" data-logs="' + esc(t.id) + '"></div><div data-peek="' + esc(t.id) + '"></div>' +
         '<div class="addlog"><input class="note" data-note="' + esc(t.id) + '" placeholder="기록 한 줄 (막힌 점, 결과 숫자) → 노트 로그에" maxlength="300" autocomplete="off"' + off + '>' +
         '<button type="button" data-addlog="' + esc(t.id) + '"' + off + ">남기기</button></div></div>" +
         stateSeg(t) + "</div>";
@@ -826,6 +1187,7 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
         pendLogs(id).map(function (l) { return '<span class="p">넣는 중 · ' + esc(l.text) + "</span>"; }).join("");
       Array.prototype.forEach.call(row.querySelectorAll(".note,[data-addlog]"), function (el) { el.disabled = !canWrite(t); });
     });
+    adPeeks();   // 실행 화면 과 줄 밑 「만든 것」 (ad-talk.js)
   }
   // 아직 노트에 안 들어간 기록 — 노트의 최근 로그에 같은 글이 보이면 들어간 것
   function pendLogs(id) {
@@ -923,16 +1285,8 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
     }
     var lb = e.target.closest("[data-addlog]");
     if (lb) { addLog(lb.getAttribute("data-addlog")); return; }
-    var ab = e.target.closest("[data-ask]");
-    if (ab) { askBrainy(ab.getAttribute("data-ask"), null, ab); return; }
     var rb = e.target.closest("[data-run]");
-    if (rb) askBrainy("진행", rb.getAttribute("data-run"), rb, true);
-  });
-  document.addEventListener("submit", function (e) {
-    var f = e.target.closest("[data-askform]"); if (!f) return;
-    e.preventDefault();
-    var q = f.q.value.trim(); if (!q) { f.q.focus(); return; }
-    f.q.value = ""; askBrainy(q);
+    if (rb) { var rt = taskBy(rb.getAttribute("data-run")); if (rt) adGo(rt.id, sayRun(rt)); }   // 교과서 그 과를 열고 그 과 같이 하기 칸에서 바로 진행
   });
   document.addEventListener("keydown", function (e) {
     var id = e.target.getAttribute && e.target.getAttribute("data-note");
@@ -971,6 +1325,8 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
     window.claude.use("db").then(function (db) {
       if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
       DB = db;
+      WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});   // 같이 하기 칸 — 대화 저장(ad.talk) · 맥으로 보내기
+      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adProg(); adPeeks(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {
         var v = s.exists ? s.data() : null;
         if (apply(v)) clearTimeout(timer);
@@ -996,7 +1352,9 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
    2026-11-27 동욱 「교과서 … 바로 Brainy한테 질문하게」: 교과서 과의 「Brainy에게 묻기」·칩은 BRAINY_CHAT.ask 로 바로 보낸다.
    mode(): 맥에서만 답한다 — 볼트 폴더에서 도는 Claude Code(본계정 구독)가 과를 직접 진행하며 가르친다. 맥이 꺼져 있어도 클라우드(콘솔 API 키)로 넘기지 않는다 (cloud:false · 2026-11-28 동욱 「너가 직접 진행하면서 학습하는 식으로 … 클로드 콘솔 말고 이 본계정 사용량으로」).
    지금 과의 요약·본문·확인 문제·완료 기준은 ctx() 가 통째로 보낸다.
-   ctx(): 지금 화면과 과 · tools: 교과서에서 과 열기. 앱 데이터는 ad.html 이 window.AD_APP 으로 내준다. */
+   ctx(): 지금 화면과 과 · tools: 교과서에서 과 열기. 앱 데이터는 ad.html 이 window.AD_APP 으로 내준다.
+   2026-12-05 동욱 「내 모든 강의 실습, 광고 실습 앱도 이렇게 만들어」: 과 진행·질문은 교과서 과 화면 본문의 「같이 하기」 칸(ad-talk.js)으로 —
+   그 칸이 work()(일하는 규칙)과 ctx() 를 쓴다. 이 옆 창(rules)은 오류·고치기 전용 (앱 규칙 「만들 때」 10). */
 (function () {
   function A() { return window.AD_APP || null; }
   function nm(t) { return String(t.title || "").replace(/^T-/, ""); }
@@ -1008,8 +1366,17 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
   }
   window.BRAINY_HOOK = {
     mode: function () { return { where: "mac", cloud: false }; },
-    chips: ["이 과를 더 쉽게 설명해 줘", "외울 것만 퀴즈로 내 줘", "이 앱에서 ○○ 고쳐 줘"],
+    title: function () { return "Brainy · 고치기"; },
+    sub: function () { return "앱이 이상할 때 — 실습은 교과서 과의 「같이 하기」에서"; },
+    chips: ["이 화면이 이상해요 — 봐 줘", "체크가 볼트에 안 들어가요", "이 앱에서 ○○ 고쳐 줘"],
+    editNote: "이 창은 앱 오류를 고치는 곳이에요. 과 진행·질문은 교과서 과 화면 본문의 「같이 하기」 칸에서 해요.",
     rules: function () {
+      return ["[광고 실습 — 이 창은 오류·고치기 전용이다 (2026-12-05 동욱 「채팅은 모든일들의 오류등 수정할대 하는거야」)]",
+        "- 앱 화면·체크 반영·동기화(볼트 .claude/scripts/ad_app.py · practice_media.py · task_sync.py)가 이상하면 찾아서 고친다. 앱 원본은 ~/Downloads/brainy-today (src/ad.html · ad-talk.js · ad-brainy.js · work-talk.js · work-media.js).",
+        "- 동욱이 과 진행·질문을 여기서 시키면 직접 하지 말고, 그 과 교과서 화면 본문의 「같이 하기」 칸에서 하라고 한 줄로 안내하고 ad_open 으로 그 과를 연다.",
+        "- 「보여 줘·짚어 줘」는 보여 주기까지. 고치기는 동욱이 「해·고쳐」라고 한 것만."].join("\n");
+    },
+    work: function () {
       return ["[광고 실습 — Brainy가 직접 진행하고 동욱은 보며 배운다 (2026-11-28 동욱)]",
         "- [지금 앱 상태]에 그 과의 「한눈에·외울 것·더보기·확인 문제·완료 기준」이 들어 있다 — 진행·설명의 근거로 먼저 쓴다.",
         "- 「N1 진행 · …」처럼 「진행」이 오면(앱의 ▶ Brainy 진행 단추) 그 과의 「따라 하기」를 네가 직접 한다. 한 번에 한 단계: ① 지금 하는 일 한 줄 ② 실제로 한다(데이터 뽑기·계산·표·초안 — 결과를 보여 줌) ③ 왜 이렇게 하는지 한 줄 + 외울 것과 잇기 ④ 동욱에게 확인 질문 하나. 동욱이 답하거나 「다음」 하면 다음 단계.",
