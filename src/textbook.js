@@ -64,8 +64,8 @@ var TB = (function () {
           if (!mm) { items[items.length - 1].t += " " + L[i].trim(); continue; }
           if (mm[1].length >= 2 && items.length) items[items.length - 1].sub.push(mm[3]); else items.push({ t: mm[3], sub: [] });
         }
-        var tag = ord ? "ol" : "ul";
-        out.push("<" + tag + ' class="tb-l">' + items.map(function (it) { return "<li>" + inl(it.t) + (it.sub.length ? "<ul>" + it.sub.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul>" : "") + "</li>"; }).join("") + "</" + tag + ">");
+        var tag = ord ? "ol" : "ul", st = ord ? parseInt(l.match(LI)[2], 10) : 1;   // 단계 사이에 코드 칸이 있어도 3. 은 3 으로
+        out.push("<" + tag + ' class="tb-l"' + (st > 1 ? ' start="' + st + '"' : "") + ">" + items.map(function (it) { return "<li>" + inl(it.t) + (it.sub.length ? "<ul>" + it.sub.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul>" : "") + "</li>"; }).join("") + "</" + tag + ">");
         continue;
       }
       if (/^-{3,}\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
@@ -162,7 +162,7 @@ var TB = (function () {
       '<nav class="tb-toc" aria-label="참고서 차례">' + d.secs.map(function (s, i) { return '<button type="button" class="tb-tc" data-tbgo="' + esc(id + "|" + i) + '">' + (s.code ? "<b>" + esc(s.code) + "</b> " : "") + esc(plain(shortH(s))) + "</button>"; }).join("") + "</nav>" +
       d.secs.map(function (s, i) { return secHtml(id, i, s); }).join("") +
       '<p class="tb-src">정본: 볼트 <code>' + esc(p.path || "") + "</code> — 볼트에서 고치면 10초 안에 여기도 바뀌어요</p></article>";
-    if (FOCUSED && FOCUSED !== "done") { var el = FOCUSED; FOCUSED = "done"; setTimeout(function () { var e = document.getElementById(el); if (e) e.scrollIntoView({ block: "start" }); }, 60); }
+    if (FOCUSED && FOCUSED !== "done") { var el = FOCUSED; FOCUSED = "done"; [60, 400, 1200].forEach(function (ms, n) { setTimeout(function () { var e = document.getElementById(el); if (!e) return; var top = e.getBoundingClientRect().top; if (n === 0 || Math.abs(top - 72) > 40) e.scrollIntoView({ block: "start" }); }, ms); }); }   // 처음 열 때 위 칸이 늦게 그려지면 자리가 밀린다 — 두 번 더 맞춘다
     return h;
   }
   function focus(id, code) {
@@ -216,8 +216,9 @@ var TB = (function () {
     var sents = (sum.match(/[^]+?(?:[.!?](?=\s|$)|$)/g) || [sum]).map(function (x) { return x.trim(); }).filter(Boolean);
     var flow = key.concat(sents).filter(function (x, n, a) { return x && a.indexOf(x) === n; }).slice(0, 6);
     var title = (s.fixed === "파트 요약 해설" ? (d.title || info.unit || "") + " 요약" : s.h);
-    return (DRAFT[k] = { t: plain(title), flow: flow.join("\n"), ask: "「" + plain(shortH(s)) + "」을 내 말로 설명해 봐" });
+    return (DRAFT[k] = { t: plain(title), flow: flow.join("\n"), ask: "「" + plain(shortH(s)) + "」" + eul(plain(shortH(s))) + " 내 말로 설명해 봐" });
   }
+  function eul(w) { var c = String(w).replace(/[\s」)\]]+$/, "").slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "를" : "을"; }   // 받침 없으면 「를」
   function editHtml(id, i) {
     var k = id + "|" + i, dr = draftOf(id, i), n = dr.flow.split("\n").filter(function (x) { return x.trim(); }).length;
     return '<div class="tb-ed" data-tbed="' + esc(k) + '"><b>📒 학습 앱(러닝 노트)에 보내기 — 고친 뒤 보내요</b>' +
@@ -242,7 +243,7 @@ var TB = (function () {
     }, function () { toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
   }
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "tb-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
-  function repaint() { onChange(""); }
+  function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbed]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
 
   function ask(id) {
     var info = INFO[id]; if (!info || !db) { toast("기록 저장소에 연결된 뒤 만들 수 있어요. 새로고침해 주세요."); return; }
@@ -265,7 +266,7 @@ var TB = (function () {
   document.addEventListener("input", function (e) {
     var f = e.target.closest("[data-tbf]"), w = f && f.closest("[data-tbed]"); if (!w) return;
     var dr = DRAFT[w.dataset.tbed]; if (!dr) return; dr[f.dataset.tbf] = f.value;
-    if (f.dataset.tbf === "flow") { var c = w.querySelector("[data-tbcount]"); if (c) c.textContent = f.value.split("\n").filter(function (x) { return x.trim(); }).length; }
+    if (f.dataset.tbf === "flow") { var c = w.querySelector("[data-tbcount]"); if (c) { var cn = f.value.split("\n").filter(function (x) { return x.trim(); }).length; c.textContent = cn; c.parentNode.classList.toggle("tb-over", cn > MAX_FLOW); } }
   });
   document.addEventListener("toggle", function (e) {
     var s = e.target; if (!s.dataset || !s.dataset.tbsec || /-cell$/.test(s.dataset.tbsec)) return;
