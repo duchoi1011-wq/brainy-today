@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "9a646f3827"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
-<script src="../shim.js?v=9a646f3827"></script>
+<script>window.BRAINY_VERSION = "f704585cc5"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
+<script src="../shim.js?v=f704585cc5"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="apple-touch-icon" href="vocab-icon-180.png">
@@ -506,6 +506,7 @@ const goalOf = id => isCore(id) ? 4 : 3;
 const reqOf = id => String(prog[id]?.req || "");
 const isFix = id => !!prog[id]?.fix || !!reqOf(id);
 const fixList = () => ALL.filter(t => isFix(t.id));
+const firstList = () => TERMS.filter(t => priOf(t) < 3 && lv(t.id) < goalOf(t.id)).sort(priFirst);   // 먼저 배울 말 — 우선순위 1·2 중 목표 단계 전 (2026-12-06)
 const fixPill = `<span class="pill" style="color:var(--accent);border-color:var(--accent)">고칠 단어</span>`;
 /* 칸의 생김새·글은 공통 부품(BRAINY_PARTS.fixHtml) — 맥 단축키의 「이 단축키는 고쳐요」와 같다 */
 function fixHtml(t){
@@ -634,6 +635,7 @@ function renderHome(){
   <section class="card stack">
     <h2>오늘 할 일</h2>
     <div class="list">
+      ${firstList().length ? `<a class="row" href="#list" data-listcat="first" style="text-decoration:none"><div class="t"><b>먼저 배울 말 ${firstList().length}개</b><span>지금 일에 쓰는 말 · 요즘 대화에 자주 나온 말 — 맨 위부터 (${firstList().slice(0, 3).map(t => esc(t.term)).join(" · ")} …)</span></div><span class="why">순서대로 →</span></a>` : ""}
       <a class="row" href="#review" style="text-decoration:none"><div class="t"><b>복습 ${due}개</b><span>간격 반복 — 오늘 차례가 온 단어</span></div><span class="why">복습 →</span></a>
       ${[1, 2, 3].map(L => `<a class="row" href="#stage" data-stage="${L}" style="text-decoration:none"><div class="t"><b>${LV[L]} → ${LV[L + 1]} ${all[L]}개</b><span>${STAGE_TEST[L]}</span></div><span class="why">단계별 →</span></a>`).join("")}
       <a class="row" href="#new" style="text-decoration:none"><div class="t"><b>새 개념 ${fresh}개</b><span>최근 2주 안에 위키에 새로 정리된 개념·새로 들어온 단어</span></div><span class="why">새 개념 →</span></a>
@@ -751,7 +753,7 @@ function ensureCtx(id, force){
 
 /* 새 개념 — 최근 2주 안에 위키에 새로 정리된 개념 · 단어장에 새로 들어온 단어, 고른 단어장 안에서 최신순 (2026-11-12·13 동욱) */
 function renderNew(){
-  const list = TERMS.filter(t => isFresh(t)).sort((a, b) => newerFirst(a, b) || conceptFirst(a, b));
+  const list = TERMS.filter(t => isFresh(t)).sort((a, b) => newerFirst(a, b) || priFirst(a, b) || conceptFirst(a, b));
   const head = `<section class="card stack"><div class="meta"><h3 style="margin:0">새로 들어온 단어 <span class="mono muted" style="font-size:14px">${list.length}</span></h3>
     ${list.length ? `<button class="btn primary" data-newstudy="1">▶ 최신순으로 시험 · ${Math.min(STAGE_MAX, list.filter(t => lv(t.id) < 4).length || list.length)}개</button>` : ""}</div>
     <p class="small muted">${esc(S.domain)}에 최근 2주 안에 새로 정리되거나 들어온 단어예요. 체크해서 고르면 밑 바에서 바로 시험해요.</p></section>`;
@@ -767,7 +769,7 @@ function renderDomField(){
   const seg = S.domain === "학습 단어장" ? `<div class="fseg"><button class="chip on">단어장 분야</button><button class="chip" data-fmode="lec">강의 용어 분야</button></div>` : "";
   if (!CATS.length) return seg + `<section class="card"><p class="empty">${esc(S.domain)}에는 아직 분야가 없어요.<br>단어가 들어오면 분야가 저절로 생겨요.</p></section>`;
   const cur = CATS.includes(S.fieldCat) ? S.fieldCat : CATS[0];
-  const list = TERMS.filter(t => t.cat === cur).sort((a, b) => conceptFirst(a, b) || newerFirst(a, b));
+  const list = TERMS.filter(t => t.cat === cur).sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b));
   return seg + `<div class="chips" style="margin-bottom:12px">${CATS.map(c => `<button class="chip${c === cur ? " on" : ""}" data-fcat="${esc(c)}">${esc(c)} <span>${TERMS.filter(t => t.cat === c).length}</span></button>`).join("")}</div>
     <section class="card stack"><div class="meta"><h3 style="margin:0">${esc(cur)} <span class="mono muted" style="font-size:14px">${list.length}</span></h3></div>
     <div class="cats">${(() => { const c = counts(list.map(t => t.id)); return barHtml(c, list.length || 1); })()}</div>
@@ -776,17 +778,18 @@ function renderDomField(){
 function renderList(){
   if (S.listCat === "req") S.listCat = "fix";   // 예전 「수정 요청」 칩은 「고칠 단어」로 합쳐짐
   const nf = fixList().length;
-  const chips = `<div class="chips">${["all", ...CATS].map(c => `<button class="chip ${S.listCat===c?"on":""}" data-listcat="${esc(c)}">${c==="all"?"전체":esc(c)}</button>`).join("")}${nf || S.listCat === "fix" ? `<button class="chip ${S.listCat==="fix"?"on":""}" data-listcat="fix" style="${S.listCat==="fix"?"":"color:var(--accent);border-color:var(--accent)"}">고칠 단어 <span>${nf}</span></button>` : ""}</div>
-  ${S.listCat === "fix" ? `<p class="small muted">모든 단어장에서 「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어예요. 펼쳐서 글을 고치거나 표시를 풀 수 있어요. Brainy에게 맡기면 뜻을 고치고 위키 페이지도 새로 만들거나 고쳐요.</p>${fixAskBtn()}` : ""}`;
+  const nfirst = firstList().length;
+  const chips = `<div class="chips">${nfirst || S.listCat === "first" ? `<button class="chip ${S.listCat==="first"?"on":""}" data-listcat="first">먼저 배울 말 <span>${nfirst}</span></button>` : ""}${["all", ...CATS].map(c => `<button class="chip ${S.listCat===c?"on":""}" data-listcat="${esc(c)}">${c==="all"?"전체":esc(c)}</button>`).join("")}${nf || S.listCat === "fix" ? `<button class="chip ${S.listCat==="fix"?"on":""}" data-listcat="fix" style="${S.listCat==="fix"?"":"color:var(--accent);border-color:var(--accent)"}">고칠 단어 <span>${nf}</span></button>` : ""}</div>
+  ${S.listCat === "fix" ? `<p class="small muted">모든 단어장에서 「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어예요. 펼쳐서 글을 고치거나 표시를 풀 수 있어요. Brainy에게 맡기면 뜻을 고치고 위키 페이지도 새로 만들거나 고쳐요.</p>${fixAskBtn()}` : ""}${S.listCat === "first" ? `<p class="small muted">우선순위 순서예요. <b>지금 일</b> = 일하며 나온 말 · 지금 열린 태스크에 나오는 말, <b>요즘 대화</b> = 최근 2주 대화에 자주 나온 말. 목표 단계까지 간 말은 빠져요. 매일 복습의 새 단어도 이 순서로 나와요.</p>` : ""}`;
   return `<input type="search" id="listQ" placeholder="단어나 뜻으로 찾기" value="${esc(S.listQ)}" aria-label="단어 찾기">
   ${chips}
   ${S.detail && BYID[S.detail] && !listItems().slice(0, 300).some(t => t.id === S.detail) ? detailHtml(BYID[S.detail]) : ""}
   <section class="card" id="listOut">${listRows()}</section>`;
 }
-const listItems = () => { const q = S.listQ.trim().toLowerCase(), fx = S.listCat === "fix" || S.listCat === "req"; return (fx ? ALL : TERMS).filter(t => (fx ? isFix(t.id) : (S.listCat === "all" || t.cat === S.listCat)) && (!q || (t.term + " " + t.def + " " + reqOf(t.id)).toLowerCase().includes(q))); };
+const listItems = () => { const q = S.listQ.trim().toLowerCase(), fx = S.listCat === "fix" || S.listCat === "req", first = S.listCat === "first"; return (fx ? ALL : first ? firstList() : TERMS).filter(t => (fx || first || S.listCat === "all" || t.cat === S.listCat) && (!fx || isFix(t.id)) && (!q || (t.term + " " + t.def + " " + reqOf(t.id)).toLowerCase().includes(q))).sort(priFirst); };
 function listRows(){
   const items = listItems();
-  if (!items.length) return `<p class="empty">${S.listCat === "fix" || S.listCat === "req" ? "고칠 단어로 표시한 단어가 없어요.<br>단어를 펼쳐 「이 단어는 고쳐요」를 누르고 무엇이 틀렸는지 적으면 여기에 모여요." : TERMS.length ? "찾는 단어가 없어요." : esc(S.domain) + "에는 아직 단어가 없어요."}</p>`;
+  if (!items.length) return `<p class="empty">${S.listCat === "fix" || S.listCat === "req" ? "고칠 단어로 표시한 단어가 없어요.<br>단어를 펼쳐 「이 단어는 고쳐요」를 누르고 무엇이 틀렸는지 적으면 여기에 모여요." : S.listCat === "first" ? esc(S.domain) + "에는 지금 먼저 배울 말이 없어요.<br>일하며 나온 말이나 요즘 대화에 자주 나온 말이 생기면 여기에 우선순위대로 떠요." : TERMS.length ? "찾는 단어가 없어요." : esc(S.domain) + "에는 아직 단어가 없어요."}</p>`;
   return pickList(items, 300);
 }
 function detailHtml(t){
@@ -842,7 +845,7 @@ JSON 하나만 답하라. good·fix는 한국어 존댓말로 짧게, example은
 /* ---------- events ---------- */
 document.addEventListener("click", e => {
   if (e.target.closest("[data-newstudy]")) {
-    const list = TERMS.filter(t => isFresh(t)).sort((a, b) => newerFirst(a, b) || conceptFirst(a, b));
+    const list = TERMS.filter(t => isFresh(t)).sort((a, b) => newerFirst(a, b) || priFirst(a, b) || conceptFirst(a, b));
     const todo = list.filter(t => lv(t.id) < 4);
     stageStart((todo.length ? todo : list).slice(0, STAGE_MAX).map(t => t.id), 0); return;
   }
@@ -987,6 +990,12 @@ const RV = { queue: null, i: 0, flipped: false, again: new Set(), stats: { ok: 0
    wiki(위키 페이지가 있는 개념)·at(위키 날짜, 없으면 단어장에 처음 들어온 날)은 볼트가 붙여 보낸다. */
 const isConcept = t => !!(t && t.wiki);
 const conceptFirst = (a, b) => isConcept(b) - isConcept(a);
+/* 우선순위 먼저 (2026-12-06 동욱 「단어장의 우선순위를 만들어서 우선순위를 최대한 높이는 거지」) — 맥(vocab_priority.py)이 붙여 보낸다.
+   pri 1 지금 일(일하며 나온 말 · 열린 태스크에 나오는 말) · 2 요즘 대화(최근 2주 대화에 자주) · 3 나머지. 같은 순위면 hot(나온 횟수) 큰 것 먼저. */
+const priOf = t => (t && t.pri) || 3;
+const priFirst = (a, b) => priOf(a) - priOf(b) || (b.hot || 0) - (a.hot || 0);
+const PRI = { 1: ["지금 일", "일하며 나온 말 · 지금 열린 태스크에 나오는 말"], 2: ["요즘 대화", "최근 2주 대화에 자주 나온 말"] };
+const priTag = t => { const p = PRI[priOf(t)]; return p ? `<span class="pill"${priOf(t) === 1 ? ' style="color:var(--accent);border-color:var(--accent)"' : ""} title="${p[1]}">${p[0]}</span>` : ""; };
 const newerFirst = (a, b) => String(b.at || "").localeCompare(String(a.at || ""));
 const isFresh = t => !!(t && t.at && t.at >= kday(-14));
 const rvStep = id => lv(id) >= 4 ? 0 : lv(id);   // 1 뜻 보고 맞히기 · 2 맥락 보고 맞히기 · 3 명령 쓰기 · 0 ④ 복습만
@@ -999,13 +1008,13 @@ const firstToday = () => TERMS.filter(t => prog[t.id]?.srs?.first === kday()).le
 function rvBuild(){
   const today = kday();
   const due = TERMS.filter(t => { const s = srsOf(t.id); return s && s.due <= today; })
-    .sort((a, b) => conceptFirst(a, b) || srsOf(a.id).due.localeCompare(srsOf(b.id).due) || srsOf(a.id).box - srsOf(b.id).box).slice(0, RV_MAX);
+    .sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || srsOf(a.id).due.localeCompare(srsOf(b.id).due) || srsOf(a.id).box - srsOf(b.id).box).slice(0, RV_MAX);
   const room = Math.max(0, RV_NEW - firstToday());
   const fresh = rvFresh().slice(0, room);
   RV.queue = due.map(t => t.id).concat(fresh.map(t => t.id));
   RV.i = 0; RV.flipped = false; RV.again = new Set(); RV.stats = { ok: 0, mid: 0, bad: 0 }; RV.dom = S.domain; RV.day = today; RV.res = null; RV.err = "";
 }
-function rvFresh(){ return TERMS.filter(t => isNewCard(t.id)).sort((a, b) => conceptFirst(a, b) || newerFirst(a, b) || (isCore(b.id) - isCore(a.id)) || 0); }
+function rvFresh(){ return TERMS.filter(t => isNewCard(t.id)).sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || (isCore(b.id) - isCore(a.id)) || 0); }
 /* 방향: 새 단어는 용어→뜻(알아보기), 한 번 넘긴 단어는 장면→용어(꺼내기)와 번갈아 */
 function rvDir(t){
   const s = srsOf(t.id), c = CTX[t.id];
@@ -1161,7 +1170,7 @@ function rvCard(){
   return `
   <div class="prog" aria-label="진행 ${RV.i + 1}/${RV.queue.length}"><span style="width:${RV.i / RV.queue.length * 100}%"></span></div>
   <section class="card flash" ${step >= 3 ? "" : `data-rv="flip"`} style="cursor:${RV.flipped || step >= 3 ? "default" : "pointer"}">
-    <div class="meta"><span class="tc">${esc(t.cat)} · ${s ? "단계 " + s.box : "새 단어"}${RV.again.has(t.id) ? " · 다시" : ""}</span><span class="btns" style="gap:6px">${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isConcept(t) ? `<span class="pill">개념</span>` : ""}${coreTag(t.id)}${pill(lv(t.id))}</span></div>
+    <div class="meta"><span class="tc">${esc(t.cat)} · ${s ? "단계 " + s.box : "새 단어"}${RV.again.has(t.id) ? " · 다시" : ""}</span><span class="btns" style="gap:6px">${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isConcept(t) ? `<span class="pill">개념</span>` : ""}${coreTag(t.id)}${pill(lv(t.id))}</span></div>
     ${step ? `<p class="small mono" style="margin:0;color:var(--accent)">시험 ${step}/3 · ${STEPN[step]}</p>` : ""}
     <div class="stack">${rvFront(t, dir, step)}${RV.flipped ? `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">` + rvBack(t, dir, step) : ""}</div>
     ${RV.flipped
@@ -1203,7 +1212,7 @@ document.addEventListener("keydown", e => {
 const STAGE_TEST = { 1: "뜻 보고 단어 맞히기", 2: "맥락 보고 단어 맞히기", 3: "단어로 명령하기 — 고른 것을 한 번에 채점" };
 const STAGE_MAX = 10, BATCH_MAX = 20;
 const ro = w => { const c = (w || "").charCodeAt(w.length - 1) - 0xAC00, j = c >= 0 && c < 11172 ? c % 28 : 0; return w + (j && j !== 8 ? "으로" : "로"); };   // 만남으로 · 소화로 · 실행으로
-function stagePool(L){ return TERMS.filter(t => lv(t.id) === L).sort((a, b) => conceptFirst(a, b) || newerFirst(a, b) || String(prog[a.id]?.lastSeen || "").localeCompare(String(prog[b.id]?.lastSeen || ""))); }
+function stagePool(L){ return TERMS.filter(t => lv(t.id) === L).sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || String(prog[a.id]?.lastSeen || "").localeCompare(String(prog[b.id]?.lastSeen || ""))); }
 function stageStart(ids, from){
   if (!ids.length) return;
   RV.mode = "stage"; RV.from = from; RV.up = 0; RV.queue = ids; RV.i = 0; RV.flipped = false; RV.res = null; RV.err = ""; RV.again = new Set();
@@ -1213,7 +1222,7 @@ function stageStart(ids, from){
 const PICK_MAX = 30;
 function pickRow(t, noCat){
   return `<div class="pick${S.detail === t.id ? " open" : ""}"><input type="checkbox" data-pickid="${t.id}" ${S.pick.has(t.id) ? "checked" : ""} aria-label="${esc(t.term)} 고르기">
-    <button class="t" data-detail="${t.id}"><b>${esc(t.term)}</b><span>${noCat ? "" : esc(t.cat) + " · "}${esc(t.def)}</span></button>${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isFix(t.id) ? `<span class="pill" style="color:var(--accent);border-color:var(--accent)"${reqOf(t.id) ? ` title="${esc(reqOf(t.id))}"` : ""}>고칠</span>` : ""}${pill(lv(t.id))}${lv(t.id) < 4 ? `<button class="upbtn" data-up="${t.id}" title="시험 없이 바로 ${LV[lv(t.id) + 1]}로" aria-label="${esc(t.term)} 바로 다음 단계로">▲</button>` : ""}</div>${S.detail === t.id ? detailHtml(t) : ""}`;
+    <button class="t" data-detail="${t.id}"><b>${esc(t.term)}</b><span>${noCat ? "" : esc(t.cat) + " · "}${esc(t.def)}</span></button>${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isFix(t.id) ? `<span class="pill" style="color:var(--accent);border-color:var(--accent)"${reqOf(t.id) ? ` title="${esc(reqOf(t.id))}"` : ""}>고칠</span>` : ""}${pill(lv(t.id))}${lv(t.id) < 4 ? `<button class="upbtn" data-up="${t.id}" title="시험 없이 바로 ${LV[lv(t.id) + 1]}로" aria-label="${esc(t.term)} 바로 다음 단계로">▲</button>` : ""}</div>${S.detail === t.id ? detailHtml(t) : ""}`;
 }
 function pickList(list, max = 80, noCat = false){   // noCat: 분야 페이지 안에서는 줄마다 분야 이름을 다시 안 붙인다
   if (!list.length) return "";

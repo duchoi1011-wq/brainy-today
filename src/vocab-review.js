@@ -12,6 +12,12 @@ const RV = { queue: null, i: 0, flipped: false, again: new Set(), stats: { ok: 0
    wiki(위키 페이지가 있는 개념)·at(위키 날짜, 없으면 단어장에 처음 들어온 날)은 볼트가 붙여 보낸다. */
 const isConcept = t => !!(t && t.wiki);
 const conceptFirst = (a, b) => isConcept(b) - isConcept(a);
+/* 우선순위 먼저 (2026-12-06 동욱 「단어장의 우선순위를 만들어서 우선순위를 최대한 높이는 거지」) — 맥(vocab_priority.py)이 붙여 보낸다.
+   pri 1 지금 일(일하며 나온 말 · 열린 태스크에 나오는 말) · 2 요즘 대화(최근 2주 대화에 자주) · 3 나머지. 같은 순위면 hot(나온 횟수) 큰 것 먼저. */
+const priOf = t => (t && t.pri) || 3;
+const priFirst = (a, b) => priOf(a) - priOf(b) || (b.hot || 0) - (a.hot || 0);
+const PRI = { 1: ["지금 일", "일하며 나온 말 · 지금 열린 태스크에 나오는 말"], 2: ["요즘 대화", "최근 2주 대화에 자주 나온 말"] };
+const priTag = t => { const p = PRI[priOf(t)]; return p ? `<span class="pill"${priOf(t) === 1 ? ' style="color:var(--accent);border-color:var(--accent)"' : ""} title="${p[1]}">${p[0]}</span>` : ""; };
 const newerFirst = (a, b) => String(b.at || "").localeCompare(String(a.at || ""));
 const isFresh = t => !!(t && t.at && t.at >= kday(-14));
 const rvStep = id => lv(id) >= 4 ? 0 : lv(id);   // 1 뜻 보고 맞히기 · 2 맥락 보고 맞히기 · 3 명령 쓰기 · 0 ④ 복습만
@@ -24,13 +30,13 @@ const firstToday = () => TERMS.filter(t => prog[t.id]?.srs?.first === kday()).le
 function rvBuild(){
   const today = kday();
   const due = TERMS.filter(t => { const s = srsOf(t.id); return s && s.due <= today; })
-    .sort((a, b) => conceptFirst(a, b) || srsOf(a.id).due.localeCompare(srsOf(b.id).due) || srsOf(a.id).box - srsOf(b.id).box).slice(0, RV_MAX);
+    .sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || srsOf(a.id).due.localeCompare(srsOf(b.id).due) || srsOf(a.id).box - srsOf(b.id).box).slice(0, RV_MAX);
   const room = Math.max(0, RV_NEW - firstToday());
   const fresh = rvFresh().slice(0, room);
   RV.queue = due.map(t => t.id).concat(fresh.map(t => t.id));
   RV.i = 0; RV.flipped = false; RV.again = new Set(); RV.stats = { ok: 0, mid: 0, bad: 0 }; RV.dom = S.domain; RV.day = today; RV.res = null; RV.err = "";
 }
-function rvFresh(){ return TERMS.filter(t => isNewCard(t.id)).sort((a, b) => conceptFirst(a, b) || newerFirst(a, b) || (isCore(b.id) - isCore(a.id)) || 0); }
+function rvFresh(){ return TERMS.filter(t => isNewCard(t.id)).sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || (isCore(b.id) - isCore(a.id)) || 0); }
 /* 방향: 새 단어는 용어→뜻(알아보기), 한 번 넘긴 단어는 장면→용어(꺼내기)와 번갈아 */
 function rvDir(t){
   const s = srsOf(t.id), c = CTX[t.id];
@@ -186,7 +192,7 @@ function rvCard(){
   return `
   <div class="prog" aria-label="진행 ${RV.i + 1}/${RV.queue.length}"><span style="width:${RV.i / RV.queue.length * 100}%"></span></div>
   <section class="card flash" ${step >= 3 ? "" : `data-rv="flip"`} style="cursor:${RV.flipped || step >= 3 ? "default" : "pointer"}">
-    <div class="meta"><span class="tc">${esc(t.cat)} · ${s ? "단계 " + s.box : "새 단어"}${RV.again.has(t.id) ? " · 다시" : ""}</span><span class="btns" style="gap:6px">${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isConcept(t) ? `<span class="pill">개념</span>` : ""}${coreTag(t.id)}${pill(lv(t.id))}</span></div>
+    <div class="meta"><span class="tc">${esc(t.cat)} · ${s ? "단계 " + s.box : "새 단어"}${RV.again.has(t.id) ? " · 다시" : ""}</span><span class="btns" style="gap:6px">${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isConcept(t) ? `<span class="pill">개념</span>` : ""}${coreTag(t.id)}${pill(lv(t.id))}</span></div>
     ${step ? `<p class="small mono" style="margin:0;color:var(--accent)">시험 ${step}/3 · ${STEPN[step]}</p>` : ""}
     <div class="stack">${rvFront(t, dir, step)}${RV.flipped ? `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">` + rvBack(t, dir, step) : ""}</div>
     ${RV.flipped
@@ -228,7 +234,7 @@ document.addEventListener("keydown", e => {
 const STAGE_TEST = { 1: "뜻 보고 단어 맞히기", 2: "맥락 보고 단어 맞히기", 3: "단어로 명령하기 — 고른 것을 한 번에 채점" };
 const STAGE_MAX = 10, BATCH_MAX = 20;
 const ro = w => { const c = (w || "").charCodeAt(w.length - 1) - 0xAC00, j = c >= 0 && c < 11172 ? c % 28 : 0; return w + (j && j !== 8 ? "으로" : "로"); };   // 만남으로 · 소화로 · 실행으로
-function stagePool(L){ return TERMS.filter(t => lv(t.id) === L).sort((a, b) => conceptFirst(a, b) || newerFirst(a, b) || String(prog[a.id]?.lastSeen || "").localeCompare(String(prog[b.id]?.lastSeen || ""))); }
+function stagePool(L){ return TERMS.filter(t => lv(t.id) === L).sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || String(prog[a.id]?.lastSeen || "").localeCompare(String(prog[b.id]?.lastSeen || ""))); }
 function stageStart(ids, from){
   if (!ids.length) return;
   RV.mode = "stage"; RV.from = from; RV.up = 0; RV.queue = ids; RV.i = 0; RV.flipped = false; RV.res = null; RV.err = ""; RV.again = new Set();
@@ -238,7 +244,7 @@ function stageStart(ids, from){
 const PICK_MAX = 30;
 function pickRow(t, noCat){
   return `<div class="pick${S.detail === t.id ? " open" : ""}"><input type="checkbox" data-pickid="${t.id}" ${S.pick.has(t.id) ? "checked" : ""} aria-label="${esc(t.term)} 고르기">
-    <button class="t" data-detail="${t.id}"><b>${esc(t.term)}</b><span>${noCat ? "" : esc(t.cat) + " · "}${esc(t.def)}</span></button>${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isFix(t.id) ? `<span class="pill" style="color:var(--accent);border-color:var(--accent)"${reqOf(t.id) ? ` title="${esc(reqOf(t.id))}"` : ""}>고칠</span>` : ""}${pill(lv(t.id))}${lv(t.id) < 4 ? `<button class="upbtn" data-up="${t.id}" title="시험 없이 바로 ${LV[lv(t.id) + 1]}로" aria-label="${esc(t.term)} 바로 다음 단계로">▲</button>` : ""}</div>${S.detail === t.id ? detailHtml(t) : ""}`;
+    <button class="t" data-detail="${t.id}"><b>${esc(t.term)}</b><span>${noCat ? "" : esc(t.cat) + " · "}${esc(t.def)}</span></button>${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isFix(t.id) ? `<span class="pill" style="color:var(--accent);border-color:var(--accent)"${reqOf(t.id) ? ` title="${esc(reqOf(t.id))}"` : ""}>고칠</span>` : ""}${pill(lv(t.id))}${lv(t.id) < 4 ? `<button class="upbtn" data-up="${t.id}" title="시험 없이 바로 ${LV[lv(t.id) + 1]}로" aria-label="${esc(t.term)} 바로 다음 단계로">▲</button>` : ""}</div>${S.detail === t.id ? detailHtml(t) : ""}`;
 }
 function pickList(list, max = 80, noCat = false){   // noCat: 분야 페이지 안에서는 줄마다 분야 이름을 다시 안 붙인다
   if (!list.length) return "";
