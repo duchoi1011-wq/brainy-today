@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "f90ad905de"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
-<script src="../shim.js?v=f90ad905de"></script>
+<script>window.BRAINY_VERSION = "433debc03c"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
+<script src="../shim.js?v=433debc03c"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1619,7 +1619,7 @@ var TB = (function () {
     var key = [];   // ★ 핵심 상자 → 챕터 요약 · 해설 문장들
     s.L.forEach(function (l) { var m = l.match(/^>\s*\[!핵심\]\s*(.+)$/); if (m) key.push(plain(m[1])); });
     var sum = subPara(s, "챕터 요약") || plain(s.L.filter(function (l) { return l.trim() && !special(l); }).slice(0, 6).join(" "));
-    var sents = (sum.match(/[^.!?]+?[.다요!?](?=\s|$)/g) || [sum]).map(function (x) { return x.trim(); }).filter(Boolean);
+    var sents = (sum.match(/[^]+?(?:[.!?](?=\s|$)|$)/g) || [sum])   // 마침표·물음표 뒤 빈칸에서만 자른다 (README.md · 「부서마다 」에서 안 끊기게).map(function (x) { return x.trim(); }).filter(Boolean);
     var flow = key.concat(sents).filter(function (x, n, a) { return x && a.indexOf(x) === n; }).slice(0, 6);
     var title = (s.fixed === "파트 요약 해설" ? (d.title || info.unit || "") + " 요약" : s.h);
     return (DRAFT[k] = { t: plain(title), flow: flow.join("\n"), ask: "「" + plain(shortH(s)) + "」을 내 말로 설명해 봐" });
@@ -1627,9 +1627,9 @@ var TB = (function () {
   function editHtml(id, i) {
     var k = id + "|" + i, dr = draftOf(id, i), n = dr.flow.split("\n").filter(function (x) { return x.trim(); }).length;
     return '<div class="tb-ed" data-tbed="' + esc(k) + '"><b>📒 학습 앱(러닝 노트)에 보내기 — 고친 뒤 보내요</b>' +
-      '<label>제목<input class="tb-in" data-tbf="t" value="' + esc(dr.t) + '"></label>' +
-      '<label>외울 흐름 · 한 줄에 하나 (' + MAX_FLOW + '줄까지 — 지금 <span data-tbcount>' + n + '</span>줄)<textarea class="tb-in" data-tbf="flow" rows="7">' + esc(dr.flow) + "</textarea></label>" +
-      '<label>떠올리기 질문 · 한 줄에 하나 (2개까지)<textarea class="tb-in" data-tbf="ask" rows="2">' + esc(dr.ask) + "</textarea></label>" +
+      '<label><span>제목</span><input class="tb-in" data-tbf="t" value="' + esc(dr.t) + '"></label>' +
+      '<label><span>외울 흐름 · 한 줄에 하나 (' + MAX_FLOW + '줄까지 — 지금 <span data-tbcount>' + n + '</span>줄)</span><textarea class="tb-in" data-tbf="flow" rows="7">' + esc(dr.flow) + "</textarea></label>" +
+      '<label><span>떠올리기 질문 · 한 줄에 하나 (2개까지)</span><textarea class="tb-in" data-tbf="ask" rows="2">' + esc(dr.ask) + "</textarea></label>" +
       '<p class="tb-hint">러닝 노트 「체화」 탭에 「대기」로 들어가요. 외울지는 거기서 정해요. 같은 제목으로 다시 보내면 흐름만 바뀌어요.</p>' +
       '<div class="tb-acts"><button type="button" class="btn primary" data-tbok="' + esc(k) + '">보내기</button><button type="button" class="btn" data-tbcancel="' + esc(k) + '">닫기</button></div></div>';
   }
