@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "64f02d28ad"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=64f02d28ad"></script>
+<script>window.BRAINY_VERSION = "48078ab7be"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=48078ab7be"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -841,7 +841,7 @@ window.WT = (() => {
     if (!Array.isArray(L)) L = m[1].split("\n").map(x => x.replace(/^\s*(?:[•\-*]|\d+[.)])\s*/, "").replace(/^["「]|["」],?$/g, ""));
     return L.map(x => String(x == null ? "" : x).trim()).filter(x => x && !/^[\[\],]+$/.test(x)).filter((x, i, A) => A.indexOf(x) === i).slice(0, 6);
   }
-  const CHOICE_RULE = "- 동욱에게 묻거나 확인 질문을 낼 때(고를 것 · 맞는지 확인 · 다음에 할 것 고르기)는 답 맨 끝(보고 블록 뒤)에 예상 답안 2~4개를 choices 블록으로 붙인다 — 동욱이 타이핑하지 않고 버튼을 눌러 답한다(앱이 블록을 숨기고 버튼과 「직접 쓰기」로 그린다). 모양: 첫 줄 ```choices · 둘째 줄 JSON 글 배열 예) [\"답 1\", \"답 2\", \"답 3\"] · 끝 줄 ```. 버튼 글은 동욱이 그대로 보내는 말이니 짧은 한 문장으로. 확인 문제는 맞는 답 하나만 넣지 말고 헷갈리는 오답도 섞고, 정답은 어디에도 표시하지 않는다(순서도 섞는다). 묻는 것이 없는 답에는 넣지 않는다.";
+  const CHOICE_RULE = "- 동욱에게 묻거나 확인 질문을 낼 때(고를 것 · 맞는지 확인 · 다음에 할 것 고르기)는 답 맨 끝(보고 블록 뒤)에 예상 답안 2~4개를 choices 블록으로 붙인다 — 동욱이 타이핑하지 않고 버튼을 눌러 답한다(앱이 블록을 숨기고 버튼과 「직접 쓰기」로 그린다). 모양: 첫 줄 ```choices · 둘째 줄 JSON 글 배열 예) [\"답 1\", \"답 2\", \"답 3\"] · 끝 줄 ```. 버튼 글은 동욱이 그대로 보내는 말이니 짧은 한 문장으로. choices 를 붙인 질문은 보고 블록 decide 의 pick · ask 블록 「정할 것」 후보를 비우고 질문만 적는다(같은 답이 두 번 보이지 않게). 확인 문제는 맞는 답 하나만 넣지 말고 헷갈리는 오답도 섞고, 정답은 어디에도 표시하지 않는다(순서도 섞는다). 묻는 것이 없는 답에는 넣지 않는다.";
   /* 칸 하나의 지금 상태 — 앱 첫 화면(맡긴 것 · 내 차례 · 지금 하는 것)과 작업실 상태 줄이 같이 쓴다 */
   function state(v, wait){
     const L = v && Array.isArray(v.turns) ? v.turns : [];
@@ -1051,14 +1051,14 @@ window.WT = (() => {
   /* 그 답의 파일 이름 → 결과 폴더 미리보기 (없으면 null) */
   function find(f){ const c = cfg(), L = c.made ? (c.made() || []) : []; f = String(f || "").replace(/^\.?\//, ""); const n = f.split("/").pop(); return L.find(m => m.p === f) || L.find(m => String(m.p).endsWith("/" + f)) || L.find(m => String(m.p).split("/").pop() === n) || null; }
   /* 답 카드 — 한 줄 · 한 일 · 검토할 것 · 다음 · 정할 것 (```report) */
-  function cards(r, i, last){
+  function cards(r, i, last, cho){   // cho: 이 답에 예상 답안 버튼(```choices)이 있으면 정할 것의 고르기 칩은 빼고 질문만 — 같은 답이 두 번 보이지 않게
     let h = "";
     if (Array.isArray(r.done) && r.done.length) h += `<div class="wr"><h4>한 일</h4>${r.done.map(d => `<div class="wr-row"><span class="part">${esc(d.part || "")}</span><div>${esc(d.what || "")}${(d.files || []).length ? `<div class="wr-fl">${d.files.map(f => `<span class="fchip">${esc(String(f).split("/").pop())}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
     const rv = Array.isArray(r.review) ? r.review.filter(v => v && v.file) : [];
     if (rv.length) { const M = rv.map(v => find(v.file)), F = M.filter(Boolean), lk = "wtr|" + T.id + "|" + i;
       h += `<div class="wr"><h4>검토할 것 · ${rv.length}</h4>${rv.map((v, k) => `<div class="wr-rv">${M[k] ? WM.cards([M[k]], lk, 1, F) : `<span class="fchip">${esc(String(v.file).split("/").pop())}</span>`}<p class="small">${esc(v.look || "")}${M[k] ? "" : ' <span class="muted">· 미리보기는 몇 초 뒤 떠요</span>'}</p></div>`).join("")}</div>`; }
     const dec = Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : [];
-    if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+    if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && !cho && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
     return h;
   }
   /* 마지막 답 아래 예상 답안 버튼 — 누르면 그 글을 바로 보낸다(data-wt-send) · 「직접 쓰기」는 입력칸에 초점만 */
@@ -1073,10 +1073,10 @@ window.WT = (() => {
     let body;
     if (live) body = `<div id="wt-live">${liveHtml(T)}</div>`;
     else if (x.wait) body = Date.now() - WM.toDate(x.at) < RUN_MAX ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 도는 중이에요 · ${esc(clock(Math.round((Date.now() - WM.toDate(x.at)) / 1000)))}${x.live && x.live.doing ? " · 지금: " + esc(x.live.doing) : ""}. 끝나면 여기에 떠요.</span></p>${(x.steps || []).length ? acts(x.steps, x.nsteps, true) : ""}` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요.</div>`;
-    else { const { say, r } = report(x.content), dz = !x.err && c.deco ? c.deco(say, last) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
+    else { const { say, r } = report(x.content), cho = choices(x.content).length > 0, dz = !x.err && c.deco ? c.deco(say, last, cho) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
       const line = r && r.say ? `<p class="wr-say">${esc(r.say)}</p>` : "";
       const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${esc(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${esc(say)}</div>`;
-      body = line + txt + (r && !x.err ? cards(r, i, last) : "") + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
+      body = line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
     return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err ? picks(x.content) : ""}${made(i)}</div></div>`;
   }
   function paintLast(t){
@@ -2286,7 +2286,7 @@ function crCellCfg(c, x){
       return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => crTodo(c, x),
     book: () => crBook(c, x),
-    deco: (tx, last) => crDeco(c, x, tx, last),
+    deco: (tx, last, cho) => crDeco(c, x, tx, last, cho),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
     expect: () => listen ? "실습에 필요한 것 3줄 요약" : ((x.out || []).length ? x.out.slice(0, 2).map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서"),
     chips: () => (cellOn(c, x) ? [["보고서 써 줘", `「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", true]] : listen ? [["🎧 3줄 요약", sayListen(c, x), "", true]] : [["▶ 진행", sayDo(c, x), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]])
@@ -2338,7 +2338,7 @@ function crTodo(c, x){
     <div class="btns">${cellBtn(c, x)}</div></div>`;
 }
 /* 답 안의 ```ask(내 차례) · ```approve(승인) 블록을 카드로. 마지막 답일 때만 단추 (광고 실습 adDeco 와 같은 모양) */
-function crDeco(c, x, text, last){
+function crDeco(c, x, text, last, cho){   // cho: 답 끝에 예상 답안 버튼(```choices, work-talk.js)이 있으면 「정할 것」 칩은 빼고 버튼만
   const a = ASK.exec(text), p = APV.exec(text); if (!a && !p) return null;
   const files = crMedia(c, x).filter(i => !WM.isLog(i));
   let card = "";
@@ -2347,8 +2347,8 @@ function crDeco(c, x, text, last){
     card += `<div class="cr-ask" role="group" aria-label="내 차례"><p class="h">✋ 내 차례 · ${L.length}</p>${L.map((it, n) => {
       if (it.k === "대조") { const [cl, w] = crCmp(it.st); return `<div class="r"><span class="mk">대조</span><div><b>${esc(it.t)}</b><span class="small cmp ${cl}">${w}${it.why ? " · " + esc(it.why) : ""}</span></div></div>`; }
       if (it.k === "볼 것") { const f = files.find(i => WM.nameOf(i).includes(it.t) || String(i.p || "").includes(it.t)); return `<div class="r"><span class="mk">볼 것</span><div><b>${esc(it.t)}</b>${it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}${f ? WM.cards([f], "crask|" + x.key + "|" + n, 1) : ""}</div></div>`; }
-      if (it.k === "정할 것") return `<div class="r"><span class="mk">정할 것</span><div><b>${esc(it.t)}</b>${last ? `<div class="ch">${(it.opts || []).map(o => `<button type="button" class="chip" data-wt-fill="${esc(it.t + " — 「" + o + "」로 할게요")}" data-wt-send="1">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-wt-fill="${esc(it.t + " — ")}">직접 쓰기</button></div>` : ""}</div></div>`;
-      return `<div class="r"><span class="mk">확인</span><div><b>${esc(it.t)}</b>${last ? `<div class="ch"><button type="button" class="chip" data-wt-fill="${esc("(확인 질문 답) " + it.t + " — 내 답: ")}">답하기</button></div>` : ""}</div></div>`;
+      if (it.k === "정할 것") return `<div class="r"><span class="mk">정할 것</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch">${(it.opts || []).map(o => `<button type="button" class="chip" data-wt-fill="${esc(it.t + " — 「" + o + "」로 할게요")}" data-wt-send="1">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-wt-fill="${esc(it.t + " — ")}">직접 쓰기</button></div>` : ""}</div></div>`;
+      return `<div class="r"><span class="mk">확인</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch"><button type="button" class="chip" data-wt-fill="${esc("(확인 질문 답) " + it.t + " — 내 답: ")}">답하기</button></div>` : ""}</div></div>`;
     }).join("")}${last ? "" : `<p class="done">이 차례에는 답했어요 — 아래 대화를 보세요.</p>`}</div>`;
   }
   if (p) {

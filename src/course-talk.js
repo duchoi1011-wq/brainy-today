@@ -51,7 +51,7 @@ function crCellCfg(c, x){
       return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => crTodo(c, x),
     book: () => crBook(c, x),
-    deco: (tx, last) => crDeco(c, x, tx, last),
+    deco: (tx, last, cho) => crDeco(c, x, tx, last, cho),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
     expect: () => listen ? "실습에 필요한 것 3줄 요약" : ((x.out || []).length ? x.out.slice(0, 2).map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서"),
     chips: () => (cellOn(c, x) ? [["보고서 써 줘", `「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", true]] : listen ? [["🎧 3줄 요약", sayListen(c, x), "", true]] : [["▶ 진행", sayDo(c, x), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]])
@@ -103,7 +103,7 @@ function crTodo(c, x){
     <div class="btns">${cellBtn(c, x)}</div></div>`;
 }
 /* 답 안의 ```ask(내 차례) · ```approve(승인) 블록을 카드로. 마지막 답일 때만 단추 (광고 실습 adDeco 와 같은 모양) */
-function crDeco(c, x, text, last){
+function crDeco(c, x, text, last, cho){   // cho: 답 끝에 예상 답안 버튼(```choices, work-talk.js)이 있으면 「정할 것」 칩은 빼고 버튼만
   const a = ASK.exec(text), p = APV.exec(text); if (!a && !p) return null;
   const files = crMedia(c, x).filter(i => !WM.isLog(i));
   let card = "";
@@ -112,8 +112,8 @@ function crDeco(c, x, text, last){
     card += `<div class="cr-ask" role="group" aria-label="내 차례"><p class="h">✋ 내 차례 · ${L.length}</p>${L.map((it, n) => {
       if (it.k === "대조") { const [cl, w] = crCmp(it.st); return `<div class="r"><span class="mk">대조</span><div><b>${esc(it.t)}</b><span class="small cmp ${cl}">${w}${it.why ? " · " + esc(it.why) : ""}</span></div></div>`; }
       if (it.k === "볼 것") { const f = files.find(i => WM.nameOf(i).includes(it.t) || String(i.p || "").includes(it.t)); return `<div class="r"><span class="mk">볼 것</span><div><b>${esc(it.t)}</b>${it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}${f ? WM.cards([f], "crask|" + x.key + "|" + n, 1) : ""}</div></div>`; }
-      if (it.k === "정할 것") return `<div class="r"><span class="mk">정할 것</span><div><b>${esc(it.t)}</b>${last ? `<div class="ch">${(it.opts || []).map(o => `<button type="button" class="chip" data-wt-fill="${esc(it.t + " — 「" + o + "」로 할게요")}" data-wt-send="1">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-wt-fill="${esc(it.t + " — ")}">직접 쓰기</button></div>` : ""}</div></div>`;
-      return `<div class="r"><span class="mk">확인</span><div><b>${esc(it.t)}</b>${last ? `<div class="ch"><button type="button" class="chip" data-wt-fill="${esc("(확인 질문 답) " + it.t + " — 내 답: ")}">답하기</button></div>` : ""}</div></div>`;
+      if (it.k === "정할 것") return `<div class="r"><span class="mk">정할 것</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch">${(it.opts || []).map(o => `<button type="button" class="chip" data-wt-fill="${esc(it.t + " — 「" + o + "」로 할게요")}" data-wt-send="1">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-wt-fill="${esc(it.t + " — ")}">직접 쓰기</button></div>` : ""}</div></div>`;
+      return `<div class="r"><span class="mk">확인</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch"><button type="button" class="chip" data-wt-fill="${esc("(확인 질문 답) " + it.t + " — 내 답: ")}">답하기</button></div>` : ""}</div></div>`;
     }).join("")}${last ? "" : `<p class="done">이 차례에는 답했어요 — 아래 대화를 보세요.</p>`}</div>`;
   }
   if (p) {
