@@ -23,9 +23,16 @@ const isFresh = t => !!(t && t.at && t.at >= kday(-14));
 const rvStep = id => lv(id) >= 4 ? 0 : lv(id);   // 1 뜻 보고 맞히기 · 2 맥락 보고 맞히기 · 3 명령 쓰기 · 0 ④ 복습만
 const kday = (off = 0) => { const d = new Date(Date.now() + 9 * 3600e3 + off * 86400e3); return d.toISOString().slice(0, 10); };
 const vaultSrs = t => (t.stage !== undefined && t.stage !== "" && t.due) ? { box: Math.max(0, Math.min(5, parseInt(t.stage, 10) || 0)), due: t.due } : null;
-const srsOf = id => prog[id]?.srs || vaultSrs(BYID[id] || {}) || null;
+/* 앱 기록과 볼트 표(영어 단어)가 둘 다 있으면 — 앱에서 넘긴 게 아직 볼트에 안 들어갔으면(pending) 앱 것, 들어갔으면 볼트 것
+   (/memory-check 로 볼트에서 복습한 결과가 앱에도 맞게). 막 넘긴 10분은 맥이 볼트에 넣는 사이라 앱 것 (2026-12-06 점검) */
+function srsOf(id){
+  const p = prog[id]?.srs, v = vaultSrs(BYID[id] || {});
+  if (!p || !v || (p.pending || []).length || (p.last && Date.now() - Date.parse(p.last) < 600e3)) return p || v || null;
+  return { ...p, box: v.box, due: v.due };
+}
 const isNewCard = id => !srsOf(id);
 const firstToday = () => TERMS.filter(t => prog[t.id]?.srs?.first === kday()).length;
+const rvReady = () => ALL.length > 0 && mode !== "loading";   // 단어(vo.data/main)와 기록(progress)을 받은 뒤
 
 function rvBuild(){
   const today = kday();
@@ -35,6 +42,7 @@ function rvBuild(){
   const fresh = rvFresh().slice(0, room);
   RV.queue = due.map(t => t.id).concat(fresh.map(t => t.id));
   RV.i = 0; RV.flipped = false; RV.again = new Set(); RV.stats = { ok: 0, mid: 0, bad: 0 }; RV.dom = S.domain; RV.day = today; RV.res = null; RV.err = "";
+  RV.ready = rvReady();
 }
 function rvFresh(){ return TERMS.filter(t => isNewCard(t.id)).sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || (isCore(b.id) - isCore(a.id)) || 0); }
 /* 방향: 새 단어는 용어→뜻(알아보기), 한 번 넘긴 단어는 장면→용어(꺼내기)와 번갈아 */
@@ -47,16 +55,17 @@ function rvNext(box){ return RV_GAP[Math.min(5, Math.max(0, box))]; }
 function rvPreview(t){
   const s = srsOf(t.id) || { box: -1 };
   const ok = Math.min(5, (s.box ?? -1) + 1), mid = Math.max(0, s.box ?? 0);
-  return { bad: "내일", mid: (Math.max(1, Math.floor(rvNext(mid) / 2))) + "일 뒤", ok: rvNext(ok) + "일 뒤" };
+  return { bad: "내일", mid: (Math.max(1, Math.floor(rvNext(mid) / 2))) + "일 뒤", ok: RV.again.has(t.id) ? "내일" : rvNext(ok) + "일 뒤" };
 }
 function rvGrade(r){
   const id = RV.queue[RV.i], t = BYID[id]; if (!t) return;
   const now = nowIso(), today = kday();
-  const s0 = srsOf(id) || { box: -1 };
-  const s = { box: s0.box ?? -1, n: 0, lapses: 0, log: [], pending: [], ...(prog[id]?.srs || {}) };
+  const s0 = srsOf(id) || { box: -1 }, wasNew = !srsOf(id);
+  const s = { n: 0, lapses: 0, log: [], pending: [], ...(prog[id]?.srs || {}), box: s0.box ?? -1, due: s0.due };
   if (s.box < 0) s.box = 0;
-  if (!s.first) s.first = today;
-  if (r === "ok") { s.box = Math.min(5, (s0.box ?? -1) + 1); s.due = kday(rvNext(s.box)); RV.stats.ok++; }
+  if (!s.first && wasNew) s.first = today;   // 「오늘 새 단어」는 처음 보는 단어만 센다 — 볼트 표에 단계가 있던 영어 단어 복습까지 세면 새 단어 칸이 0이 됐다
+  if (r === "ok" && RV.again.has(id)) { s.box = 0; s.due = kday(1); RV.stats.ok++; }   // 오늘 몰랐다가 다시 맞힌 단어는 내일 한 번 더
+  else if (r === "ok") { s.box = Math.min(5, (s0.box ?? -1) + 1); s.due = kday(rvNext(s.box)); RV.stats.ok++; }
   else if (r === "mid") { s.box = Math.max(0, s0.box ?? 0); s.due = kday(Math.max(1, Math.floor(rvNext(s.box) / 2))); RV.stats.mid++; }
   else { s.box = 0; s.due = kday(1); s.lapses = (s.lapses || 0) + 1; RV.stats.bad++; if (!RV.again.has(id)) { RV.again.add(id); RV.queue.splice(Math.min(RV.queue.length, RV.i + 4), 0, id); } }
   s.n = (s.n || 0) + 1; s.last = now;
@@ -146,7 +155,9 @@ function rvBack(t, dir, step){
     <details class="small"><summary class="muted">더 보기 — 장면·쉽게·헷갈리는 짝·강의 원문</summary><div class="stack" style="margin-top:10px">${sceneHtml(t)}${ctxLayers(t)}${stageHtml(t)}</div></details>`;
 }
 function renderReview(){
-  if (RV.mode !== "stage" && (!RV.queue || RV.dom !== S.domain || RV.day !== kday())) rvBuild();
+  /* 단어·기록이 오기 전에 짠 줄(빈 줄 · 기록 없이 짠 새 단어)은 아직 한 장도 안 넘겼으면 받은 뒤 다시 짠다 — 홈엔 「복습 15개」인데 여기선 「복습할 게 없어요」가 뜨던 것 */
+  if (RV.mode !== "stage" && (!RV.queue || RV.dom !== S.domain || RV.day !== kday() || (!RV.ready && rvReady() && RV.i === 0 && !RV.flipped))) rvBuild();
+  while (RV.queue && RV.i < RV.queue.length && !BYID[RV.queue[RV.i]]) RV.i++;   // 그사이 빠진 단어는 건너뛴다
   const today = kday();
   const dueN = TERMS.filter(t => { const s = srsOf(t.id); return s && s.due <= today; }).length;
   const learned = TERMS.filter(t => srsOf(t.id)).length;
@@ -161,6 +172,7 @@ function renderReview(){
       <div class="btns"><button class="btn primary" data-rv="stageend">단계별로 돌아가기</button></div></section>`;
     return top + rvCard();
   }
+  if (!RV.queue.length && !RV.ready) return `${head}<section class="card"><p class="empty">단어와 복습 기록을 불러오는 중이에요…</p></section>`;
   if (RV.i >= RV.queue.length) {
     const st = RV.stats, did = st.ok + st.mid + st.bad;
     return `${head}<section class="card stack">
@@ -185,7 +197,7 @@ function rvSchedule(){
 }
 function rvCard(){
   const t = BYID[RV.queue[RV.i]];
-  if (!t) { RV.i++; return renderReview(); }
+  if (!t) return "";
   const step = rvStep(t.id), dir = rvDir(t), pv = rvPreview(t), s = srsOf(t.id);
   const r = RV.res?.id === t.id ? RV.res : null, fail3 = step === 3 && r && !r.self && !r.pass;
   const STEPN = { 1: "뜻 보고 맞히기 → ② 만남", 2: "맥락 보고 맞히기 → ③ 소화", 3: "단어로 명령하기 → ④ 실행" };
@@ -194,7 +206,7 @@ function rvCard(){
   <section class="card flash" ${step >= 3 ? "" : `data-rv="flip"`} style="cursor:${RV.flipped || step >= 3 ? "default" : "pointer"}">
     <div class="meta"><span class="tc">${esc(t.cat)} · ${s ? "단계 " + s.box : "새 단어"}${RV.again.has(t.id) ? " · 다시" : ""}</span><span class="btns" style="gap:6px">${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isConcept(t) ? `<span class="pill">개념</span>` : ""}${coreTag(t.id)}${pill(lv(t.id))}</span></div>
     ${step ? `<p class="small mono" style="margin:0;color:var(--accent)">시험 ${step}/3 · ${STEPN[step]}</p>` : ""}
-    <div class="stack">${rvFront(t, dir, step)}${RV.flipped ? `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">` + rvBack(t, dir, step) : ""}</div>
+    <div class="stack">${rvFront(t, dir, step)}${!RV.flipped && step !== 3 ? mnHint(t) : ""}${RV.flipped ? `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">` + rvBack(t, dir, step) : ""}</div>
     ${RV.flipped
       ? fail3 ? `<div class="btns">
           <button class="btn" data-rv="bad">몰랐음<br><span class="small muted">${pv.bad}</span></button>
@@ -222,6 +234,8 @@ document.addEventListener("click", e => {
   if (RV.flipped && (a === "ok" || a === "mid" || a === "bad")) { e.stopPropagation(); rvGrade(a); }
 });
 document.addEventListener("input", e => { if (e.target.id === "rvTxt") RV.drafts[e.target.dataset.id] = e.target.value; });
+/* 승급 시험 중에 다른 탭으로 가면 시험을 닫는다 — 안 닫으면 밑 「복습」 탭을 눌러도 끝난 시험 화면만 남아 매일 복습을 못 했다 */
+window.addEventListener("hashchange", () => { if (view() !== "review" && RV.mode === "stage") { RV.mode = null; RV.queue = null; RV.up = 0; } });
 document.addEventListener("keydown", e => {
   if (view() !== "review" || e.isComposing || /input|textarea|select/i.test(document.activeElement?.tagName || "")) return;
   const step3 = rvStep(RV.queue?.[RV.i]) >= 3, r = RV.res;
