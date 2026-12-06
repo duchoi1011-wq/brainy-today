@@ -390,7 +390,8 @@ window.WT = (() => {
     const nb = near(m), ch0 = m._h !== html || (t.busy && !m.querySelector("#wt-live"));
     if (ch0) { m.innerHTML = html; m._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 동기화마다 글 고르기·그림이 깜빡이지 않게
     if (bottom === true) follow(m, true); else if (ch0) follow(m, false, true, nb);
-    const ch = t.busy ? "" : (c.chips ? c.chips() : []).map(([l, tx, ct, go]) => `<button type="button" class="chip" data-wt-fill="${esc(tx)}" data-wt-to="${esc(ct || "")}"${go ? ' data-wt-send="1"' : ""}>${esc(l)}</button>`).join(""), cb = e.querySelector("#wt-chips");
+    const lc = (L => { const x = L[L.length - 1]; return x && x.role === "assistant" && !x.wait && !x.err ? choices(x.content) : []; })(t.turns);   // 답 버튼과 같은 말의 고정 칩은 뺀다 (12-07 검증 낮음: 「확인 문제 하나 더」 두 번)
+    const ch = t.busy ? "" : (c.chips ? c.chips() : []).filter(([l]) => !lc.includes(l)).map(([l, tx, ct, go]) => `<button type="button" class="chip" data-wt-fill="${esc(tx)}" data-wt-to="${esc(ct || "")}"${go ? ' data-wt-send="1"' : ""}>${esc(l)}</button>`).join(""), cb = e.querySelector("#wt-chips");
     if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
     const go = e.querySelector("#wt-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
     const ta = e.querySelector("#wt-in"); ta.placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : `${who}에게 말로 맡겨요`; ta.disabled = t.busy;
