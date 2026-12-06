@@ -150,6 +150,13 @@
 #wt .fchip{display:inline-block;font-size:12px;border:1px solid var(--g-line);border-radius:999px;padding:0 8px;line-height:22px;color:var(--g-mut)}
 #wt .wr-rv{display:flex;flex-direction:column;gap:4px;padding:4px 0}
 #wt .wr-pk{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+/* 예상 답안 버튼 (```choices · 2026-12-07 동욱 「타이핑 쓰기 너무 번거롭다 … 예상 답안을 넣고 내가 클릭하게」) — 마지막 답 아래, 누르면 바로 보냄. 44px 이상 */
+#wt .wt-cho{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:10px 0 4px;max-width:560px}
+#wt .wt-pick{min-height:44px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--g-acc) 45%,var(--g-line));border-radius:10px;background:var(--g-card);color:var(--g-fg);font:inherit;font-size:15px;line-height:1.4;text-align:left;cursor:pointer}
+#wt .wt-pick:hover{background:color-mix(in srgb,var(--g-acc) 8%,var(--g-card))}
+#wt .wt-pick:focus-visible{outline:2px solid var(--g-acc);outline-offset:2px}
+#wt .wt-pick:active{transform:translateY(1px)}
+#wt .wt-pick.wt-own{border-style:dashed;color:var(--g-mut)}
 #wt details.wr-full,#wt details.wt-stepd{margin-top:8px;border:0}
 #wt details.wr-full>summary,#wt details.wt-stepd>summary{cursor:pointer;font-size:14px;color:var(--g-mut);min-height:32px;display:flex;align-items:center}
 #wt .ws-mine{border:1px solid color-mix(in srgb,var(--g-warn) 50%,var(--g-line));background:color-mix(in srgb,var(--g-warn) 8%,var(--g-card));border-radius:10px;padding:10px 12px}

@@ -20,7 +20,7 @@ function talkListen(){
 }
 const RUN_MAX = 95 * 60000;   // 긴 일은 90분까지 돈다(맥 ai_runner) — 그보다 오래 기다림이면 멈춘 것
 const ASK = /```ask\s*\n([\s\S]*?)\n?```/, APV = /```approve\s*\n([\s\S]*?)\n?```/;
-const noBlocks = s => String(s || "").replace(/```(ask|approve|report|actions)[\s\S]*?(```|$)/g, "").trim();
+const noBlocks = s => String(s || "").replace(/```(ask|approve|report|actions|choices)[\s\S]*?(```|$)/g, "").trim();
 const firstLine = s => (noBlocks(s).split("\n").map(l => l.trim()).find(l => l && !/^[•\-]$/.test(l)) || "").replace(/^[•\-]\s*/, "");
 const cut = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const ago = iso => { const t = WM.toDate(iso); if (!t) return ""; const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.floor(m / 60) + "시간 전" : Math.floor(m / 1440) + "일 전"; };

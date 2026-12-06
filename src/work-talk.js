@@ -16,6 +16,9 @@
      · 답하는 동안 맥이 보내는 동작(onProgress steps)을 사람 말 한 줄씩(WT.act) 쌓아 보이고, 5초마다 대화 문서에도 남긴다 — 다른 기기 · 첫 화면도 같은 진행을 본다.
      · 화면을 닫았다 열면 요청 번호(rid)로 그 진행에 다시 붙는다(sample.watch).
      · 답 끝의 ```report JSON {say, done[{part, what, files}], review[{file, look}], next, decide[{q, pick[]}]} 를 카드로 그린다(앱 규칙 「만들 때」 11).
+     · 답 끝의 ```choices ["답1","답2","답3"] ``` (예상 답안 2~4개) 는 글에서 숨기고 마지막 답 아래 버튼으로 — 누르면 그 글이 바로 보내진다 · 「직접 쓰기」는 입력칸에 초점만.
+       새 답이 오면 이전 버튼은 사라진다(마지막 답만). AI 쪽 규칙(CHOICE_RULE)은 send() 가 앱 규칙 뒤에 붙인다 — 이 칸을 쓰는 모든 실습 앱이 같이 받는다
+       (2026-12-07 동욱 「실습 답하기에서 내가 타이핑 쓰기 너무 번거롭다. 코드처럼 예상 답안을 넣고 내가 클릭하게 해. 이 모든 대화 부분들은 다른 모든 실습 앱 등에 포함되는 거야」).
      · WT.state(대화 문서, wait) — 칸 하나의 상태 {k: none · run · mine(내 결정 기다림) · done · stop, me 내 말, ai 답, dec 정할 것, rv 검토할 것, ap 승인} · 앱 첫 화면이 모든 칸을 이것으로 읽는다. */
 window.WT = (() => {
   let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null;
@@ -45,8 +48,17 @@ window.WT = (() => {
   function report(text){
     const m = RPT.exec(String(text || "")); let r = null;
     if (m) { try { r = JSON.parse(m[1]); } catch (e) { r = null; } }
-    return { say: String(text || "").replace(RPT, "").trim(), r: r && typeof r === "object" ? r : null };
+    return { say: String(text || "").replace(RPT, "").replace(CHO, "").trim(), r: r && typeof r === "object" ? r : null };
   }
+  /* 예상 답안 블록 ```choices — JSON 배열(또는 한 줄에 하나). 닫히기 전(흐르는 중)에도 글에서 숨긴다 */
+  const CHO = /```choices[ \t]*\n?([\s\S]*?)(?:\n?```|$)/;
+  function choices(text){
+    const m = CHO.exec(String(text || "")); if (!m || !/```\s*$/.test(m[0])) return [];
+    let L = null; try { L = JSON.parse(m[1]); } catch (e) { L = null; }
+    if (!Array.isArray(L)) L = m[1].split("\n").map(x => x.replace(/^\s*(?:[•\-*]|\d+[.)])\s*/, "").replace(/^["「]|["」],?$/g, ""));
+    return L.map(x => String(x == null ? "" : x).trim()).filter(x => x && !/^[\[\],]+$/.test(x)).filter((x, i, A) => A.indexOf(x) === i).slice(0, 6);
+  }
+  const CHOICE_RULE = "- 동욱에게 묻거나 확인 질문을 낼 때(고를 것 · 맞는지 확인 · 다음에 할 것 고르기)는 답 맨 끝(보고 블록 뒤)에 예상 답안 2~4개를 choices 블록으로 붙인다 — 동욱이 타이핑하지 않고 버튼을 눌러 답한다(앱이 블록을 숨기고 버튼과 「직접 쓰기」로 그린다). 모양: 첫 줄 ```choices · 둘째 줄 JSON 글 배열 예) [\"답 1\", \"답 2\", \"답 3\"] · 끝 줄 ```. 버튼 글은 동욱이 그대로 보내는 말이니 짧은 한 문장으로. 확인 문제는 맞는 답 하나만 넣지 말고 헷갈리는 오답도 섞고, 정답은 어디에도 표시하지 않는다(순서도 섞는다). 묻는 것이 없는 답에는 넣지 않는다.";
   /* 칸 하나의 지금 상태 — 앱 첫 화면(맡긴 것 · 내 차례 · 지금 하는 것)과 작업실 상태 줄이 같이 쓴다 */
   function state(v, wait){
     const L = v && Array.isArray(v.turns) ? v.turns : [];
@@ -102,6 +114,7 @@ window.WT = (() => {
     e.querySelector("#wt-form").addEventListener("submit", ev => { ev.preventDefault(); if (T && T.busy) stop(); else send(ta.value); });
     e.addEventListener("click", ev => {
       const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
+      if (ev.target.closest("[data-wt-write]")) { const ta = E.querySelector("#wt-in"); try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {} return; }
       if (ev.target.closest("[data-wt-new]")) newTalk();
       const tb = ev.target.closest("[data-wt-tab]"); if (tb) { E.dataset.tab = tb.dataset.wtTab; paint(); if (tb.dataset.wtTab === "chat") { const m = E.querySelector("#wt-msgs"); m.scrollTop = m.scrollHeight; } return; }
       if (ev.target.closest("[data-wt-switch]") && T) { T.to = T.to ? "" : (cfg().switchTo || [""])[0]; paint(); }
@@ -181,7 +194,7 @@ window.WT = (() => {
     save(); paint(true);
     const o = opts(t, ai, c);
     if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) o.model = BRAINY_PARTS.modelShort();
-    run(t, ai, c, sample([{ role: "user", content: c.rules ? c.rules(to) : "" }].concat(hist).concat([{ role: "user", content: q }]), o));
+    run(t, ai, c, sample([{ role: "user", content: [c.rules ? c.rules(to) : "", CHOICE_RULE].filter(Boolean).join("\n") }].concat(hist).concat([{ role: "user", content: q }]), o));
   }
   function begin(t, ai){ t.busy = true; t.t0 = +WM.toDate(ai.at) || Date.now(); t.ctl = new AbortController(); t.doing = ""; t.prog = null; t.kept = 0; }
   function opts(t, ai, c){
@@ -265,6 +278,11 @@ window.WT = (() => {
     if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
     return h;
   }
+  /* 마지막 답 아래 예상 답안 버튼 — 누르면 그 글을 바로 보낸다(data-wt-send) · 「직접 쓰기」는 입력칸에 초점만 */
+  function picks(text){
+    const L = choices(text); if (!L.length) return "";
+    return `<div class="wt-cho" role="group" aria-label="답 고르기">${L.map(o => `<button type="button" class="wt-pick" data-wt-fill="${esc(o)}" data-wt-send="1">${esc(o)}</button>`).join("")}<button type="button" class="wt-pick wt-own" data-wt-write>✎ 직접 쓰기</button></div>`;
+  }
   function turn(x, i){
     const c = cfg(), last = i === T.turns.length - 1, when = x.at ? `<span class="when">${esc(hm(x.at))}${x.secs ? " · " + esc(mmss(x.secs)) + " 걸림" : ""}</span>` : "";
     if (x.role === "user") return `<div class="tm me"><span class="av" aria-hidden="true">나</span><div class="tb"><div class="tl"><b>나</b>${when}</div><div class="tx">${esc(x.content)}</div></div></div>`;
@@ -276,7 +294,7 @@ window.WT = (() => {
       const line = r && r.say ? `<p class="wr-say">${esc(r.say)}</p>` : "";
       const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${esc(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${esc(say)}</div>`;
       body = line + txt + (r && !x.err ? cards(r, i, last) : "") + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
-    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${made(i)}</div></div>`;
+    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err ? picks(x.content) : ""}${made(i)}</div></div>`;
   }
   function paintLast(t){
     if (t && t !== T) return;
@@ -389,5 +407,5 @@ window.WT = (() => {
   /* 앱 첫 화면이 쓰는 것 — live(): 이 화면에서 도는 칸 {칸 id: {id, t0, st 동작, n, doing 사람 말}} · act(동작, 지금인가, tool) 사람 말 한 줄 */
   const live = () => { const t = T; if (!t || !t.busy) return null; const st = (t.prog || {}).steps || [], c = CFG[t.id] || {};   // {칸 id: …} — 강의 실습 course-jobs 의 (WT.live() || {})[id].doing 과 같은 모양
     return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
-  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, act, live, clock, mmss, RUN_MAX };
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX };
 })();
