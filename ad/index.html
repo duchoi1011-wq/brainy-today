@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "778f297490"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
-<script src="../shim.js?v=778f297490"></script>
+<script>window.BRAINY_VERSION = "dcd3c1062e"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
+<script src="../shim.js?v=dcd3c1062e"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1652,10 +1652,10 @@ var TB = (function () {
     if (opt.focus) focus(id, opt.focus);
     var allOpen = d.secs.every(function (s, i) { return s.fixed === "파트 요약 해설" || (OPEN[id] || {})[i]; });
     var h = '<article class="card tb-doc" data-tbdoc="' + esc(id) + '">' + genHtml(id) +
-      '<header class="tb-head"><span class="tb-eye">📘 참고서</span><h2 class="tb-title">' + inl(d.title || info.unit || "") + "</h2>" +
+      '<div class="tb-head"><span class="tb-eye">📘 참고서</span><h2 class="tb-title">' + inl(d.title || info.unit || "") + "</h2>" +
       '<p class="tb-meta">챕터 ' + chs + " · 확인 문제 " + qn + " · 약 " + Math.round((p.chars || d.md.length) / 100) / 10 + "천 자 · " + esc(when(p.at)) + " 판</p>" +
       '<div class="tb-acts"><button type="button" class="btn" data-tball="' + esc(id) + '">' + (allOpen ? "모두 접기" : "모두 펼치기") + "</button>" +
-      (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div></header>" +
+      (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div></div>" +
       blocks(d.pre) +
       '<nav class="tb-toc" aria-label="참고서 차례">' + d.secs.map(function (s, i) { return '<button type="button" class="tb-tc" data-tbgo="' + esc(id + "|" + i) + '">' + (s.code ? "<b>" + esc(s.code) + "</b> " : "") + esc(plain(shortH(s))) + "</button>"; }).join("") + "</nav>" +
       d.secs.map(function (s, i) { return secHtml(id, i, s); }).join("") +

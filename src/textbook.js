@@ -154,10 +154,10 @@ var TB = (function () {
     if (opt.focus) focus(id, opt.focus);
     var allOpen = d.secs.every(function (s, i) { return s.fixed === "파트 요약 해설" || (OPEN[id] || {})[i]; });
     var h = '<article class="card tb-doc" data-tbdoc="' + esc(id) + '">' + genHtml(id) +
-      '<header class="tb-head"><span class="tb-eye">📘 참고서</span><h2 class="tb-title">' + inl(d.title || info.unit || "") + "</h2>" +
+      '<div class="tb-head"><span class="tb-eye">📘 참고서</span><h2 class="tb-title">' + inl(d.title || info.unit || "") + "</h2>" +
       '<p class="tb-meta">챕터 ' + chs + " · 확인 문제 " + qn + " · 약 " + Math.round((p.chars || d.md.length) / 100) / 10 + "천 자 · " + esc(when(p.at)) + " 판</p>" +
       '<div class="tb-acts"><button type="button" class="btn" data-tball="' + esc(id) + '">' + (allOpen ? "모두 접기" : "모두 펼치기") + "</button>" +
-      (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div></header>" +
+      (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div></div>" +
       blocks(d.pre) +
       '<nav class="tb-toc" aria-label="참고서 차례">' + d.secs.map(function (s, i) { return '<button type="button" class="tb-tc" data-tbgo="' + esc(id + "|" + i) + '">' + (s.code ? "<b>" + esc(s.code) + "</b> " : "") + esc(plain(shortH(s))) + "</button>"; }).join("") + "</nav>" +
       d.secs.map(function (s, i) { return secHtml(id, i, s); }).join("") +

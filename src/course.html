@@ -226,7 +226,8 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
 /*@include work.css*/
 /*@include textbook.css*/
-main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
+main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}
+main>.tb-doc{align-self:center;width:min(880px,calc(100vw - 24px))}   /* 📘 참고서는 넓게 읽는다 — 640 한 줄 칸이 좁다는 2026-12-07 「너무 조잡하고 작게」 */   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
 /* 작업 모드 (칸 화면) — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨긴다 (UI·UX 기준 §3 작업 모드 · 설계 §8-2 ①) */
 body.work #tabbar{display:none}
 body.work .wrap{max-width:min(1040px,calc(100vw - 24px))}   /* 작업 모드는 머리말도 작업실 폭 — 칸에 들어가면 본문만 넓어지던 것 (설계 2차 검증 낮음) */
