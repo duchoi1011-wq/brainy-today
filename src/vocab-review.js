@@ -13,9 +13,9 @@ const RV = { queue: null, i: 0, flipped: false, again: new Set(), stats: { ok: 0
 const isConcept = t => !!(t && t.wiki);
 const conceptFirst = (a, b) => isConcept(b) - isConcept(a);
 /* 우선순위 먼저 (2026-12-06 동욱 「단어장의 우선순위를 만들어서 우선순위를 최대한 높이는 거지」) — 맥(vocab_priority.py)이 붙여 보낸다.
-   pri 1 지금 일(일하며 나온 말 · 열린 태스크에 나오는 말) · 2 요즘 대화(최근 2주 대화에 자주) · 3 나머지. 같은 순위면 hot(나온 횟수) 큰 것 먼저. */
+   pri 1 지금 일(일하며 나온 말 · 열린 태스크에 나오는 말) · 2 요즘 대화(최근 2주 대화에 자주) · 3 나머지. 같은 순위면 일하며 나온 말 → hot(나온 횟수) 큰 것 먼저. */
 const priOf = t => (t && t.pri) || 3;
-const priFirst = (a, b) => priOf(a) - priOf(b) || (b.hot || 0) - (a.hot || 0);
+const priFirst = (a, b) => priOf(a) - priOf(b) || !!b.work - !!a.work || (b.hot || 0) - (a.hot || 0);   // 일하며 나온 말(work)이 1순위 안에서도 맨 위
 const PRI = { 1: ["지금 일", "일하며 나온 말 · 지금 열린 태스크에 나오는 말"], 2: ["요즘 대화", "최근 2주 대화에 자주 나온 말"] };
 const priTag = t => { const p = PRI[priOf(t)]; return p ? `<span class="pill"${priOf(t) === 1 ? ' style="color:var(--accent);border-color:var(--accent)"' : ""} title="${p[1]}">${p[0]}</span>` : ""; };
 const newerFirst = (a, b) => String(b.at || "").localeCompare(String(a.at || ""));
