@@ -66,6 +66,8 @@ p{margin:0}
 .cats{display:flex;flex-direction:column;gap:12px}
 .catrow{display:grid;grid-template-columns:110px 1fr 64px;gap:10px;align-items:center}
 .catrow .bar{height:8px}
+.pill.why1{color:var(--accent);border-color:var(--accent)} .pill.why2{color:var(--l2);border-color:var(--l2)}
+.firstcard .top .row b{font-size:16px} .firstcard .sum{display:flex;flex-wrap:wrap;gap:6px} .grp{font-size:15px;margin:16px 0 6px} .grp:first-child{margin-top:4px} .grp small{font-weight:400;color:var(--muted);margin-left:6px} .soonat{margin:10px 0 2px;font-size:13px;color:var(--muted)}
 .pill.p1{color:var(--muted)} .pill.p2{color:var(--l2);border-color:var(--l2)} .pill.p3{color:var(--l3);border-color:var(--l3)} .pill.p4{color:var(--l4);border-color:var(--l4)}
 .list{display:flex;flex-direction:column}
 .row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px solid var(--line);text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;width:100%;cursor:pointer}
@@ -315,6 +317,18 @@ const goalOf = id => isCore(id) ? 4 : 3;
 const reqOf = id => String(prog[id]?.req || "");
 const isFix = id => !!prog[id]?.fix || !!reqOf(id);
 const fixList = () => ALL.filter(t => isFix(t.id));
+/* 첫 화면 「먼저 배울 말」 카드 — 이유별 개수 + 맨 위 5개 (2026-12-07 동욱 「우선순위 단어는 직관적으로 더 확인하기 좋게」) */
+function firstCard(){
+  const L = firstList(); if (!L.length) return "";
+  const cnt = WHY_ORDER.map(w => [w, L.filter(t => whyOf(t) === w).length]).filter(x => x[1]);
+  return `<section class="card stack firstcard">
+    <h2>먼저 배울 말 <span class="small muted" style="font-weight:400">${L.length}개</span></h2>
+    <p class="small muted">일에 바로 쓰는데 내가 아직 안 쓰는 말이에요. 위에서부터 익히면 실습과 대화가 쉬워져요. 매일 복습의 새 단어도 이 순서로 나와요.</p>
+    <div class="sum">${cnt.map(([w, n]) => `<span class="pill why${w === "자주 들음" ? 2 : 1}" title="${esc(WHY[w])}">${esc(w)} ${n}</span>`).join("")}</div>
+    <div class="list top">${L.slice(0, 5).map(t => `<a class="row" href="#list" data-listcat="first" style="text-decoration:none"><div class="t"><b>${esc(t.term)}</b><span>${esc(t.def)}${soonAt(t) ? " · 📍 " + esc(soonAt(t)) : ""}</span></div>${priTag(t)}</a>`).join("")}</div>
+    <a class="btn primary" href="#list" data-listcat="first" style="text-decoration:none;text-align:center">먼저 배울 말 ${L.length}개 모두 보기 →</a>
+  </section>`;
+}
 const firstList = () => TERMS.filter(t => priOf(t) < 3 && lv(t.id) < goalOf(t.id)).sort(priFirst);   // 먼저 배울 말 — 우선순위 1·2 중 목표 단계 전 (2026-12-06)
 const fixPill = `<span class="pill" style="color:var(--accent);border-color:var(--accent)">고칠 단어</span>`;
 /* 칸의 생김새·글은 공통 부품(BRAINY_PARTS.fixHtml) — 맥 단축키의 「이 단축키는 고쳐요」와 같다 */
@@ -441,10 +455,10 @@ function renderHome(){
   ${S.domain === "브랜드·상품" ? `<p class="note">프로그램·서비스·상품 이름을 모은 단어장이에요. 지금은 ${TERMS.length}개이고, 「분야」 탭에서 분야마다 따로 볼 수 있어요. 후보를 넣거나 붙여 넣어 올릴 수 있고, 볼트에서 이 단어장으로 넣어도 몇 초 안에 들어와요.</p>` : ""}
   ${S.domain === "스킬" ? `<p class="note">내가 모아 둔 스킬을 하나씩 설명해 두는 단어장이에요. 지금은 ${TERMS.length}개예요. 후보를 넣거나 붙여 넣어 올릴 수 있고, 볼트에서 이 단어장으로 넣어도 몇 초 안에 들어와요.</p>` : ""}
   ${S.domain === "MCP" ? `<p class="note">내가 연결한 MCP(Claude와 바깥 도구를 잇는 연결)를 하나씩 설명해 두는 단어장이에요. 지금은 ${TERMS.length}개예요. 후보를 넣거나 붙여 넣어 올릴 수 있고, 볼트에서 이 단어장으로 넣어도 몇 초 안에 들어와요.</p>` : ""}
+  ${firstCard()}
   <section class="card stack">
     <h2>오늘 할 일</h2>
     <div class="list">
-      ${firstList().length ? `<a class="row" href="#list" data-listcat="first" style="text-decoration:none"><div class="t"><b>먼저 배울 말 ${firstList().length}개</b><span>지금 일에 쓰는 말 · 요즘 대화에 자주 나온 말 — 맨 위부터 (${firstList().slice(0, 3).map(t => esc(t.term)).join(" · ")} …)</span></div><span class="why">순서대로 →</span></a>` : ""}
       <a class="row" href="#review" style="text-decoration:none"><div class="t"><b>복습 ${due}개</b><span>간격 반복 — 오늘 차례가 온 단어</span></div><span class="why">복습 →</span></a>
       ${[1, 2, 3].map(L => `<a class="row" href="#stage" data-stage="${L}" style="text-decoration:none"><div class="t"><b>${LV[L]} → ${LV[L + 1]} ${all[L]}개</b><span>${STAGE_TEST[L]}</span></div><span class="why">단계별 →</span></a>`).join("")}
       <a class="row" href="#new" style="text-decoration:none"><div class="t"><b>새 개념 ${fresh}개</b><span>최근 2주 안에 위키에 새로 정리된 개념·새로 들어온 단어</span></div><span class="why">새 개념 →</span></a>
@@ -589,7 +603,7 @@ function renderList(){
   const nf = fixList().length;
   const nfirst = firstList().length;
   const chips = `<div class="chips">${nfirst || S.listCat === "first" ? `<button class="chip ${S.listCat==="first"?"on":""}" data-listcat="first">먼저 배울 말 <span>${nfirst}</span></button>` : ""}${["all", ...CATS].map(c => `<button class="chip ${S.listCat===c?"on":""}" data-listcat="${esc(c)}">${c==="all"?"전체":esc(c)}</button>`).join("")}${nf || S.listCat === "fix" ? `<button class="chip ${S.listCat==="fix"?"on":""}" data-listcat="fix" style="${S.listCat==="fix"?"":"color:var(--accent);border-color:var(--accent)"}">고칠 단어 <span>${nf}</span></button>` : ""}</div>
-  ${S.listCat === "fix" ? `<p class="small muted">모든 단어장에서 「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어예요. 펼쳐서 글을 고치거나 표시를 풀 수 있어요. Brainy에게 맡기면 뜻을 고치고 위키 페이지도 새로 만들거나 고쳐요.</p>${fixAskBtn()}` : ""}${S.listCat === "first" ? `<p class="small muted">우선순위 순서예요. <b>지금 일</b> = 일하며 나온 말 · 지금 열린 태스크에 나오는 말, <b>요즘 대화</b> = 최근 2주 대화에 자주 나온 말. 목표 단계까지 간 말은 빠져요. 매일 복습의 새 단어도 이 순서로 나와요.</p>` : ""}`;
+  ${S.listCat === "fix" ? `<p class="small muted">모든 단어장에서 「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어예요. 펼쳐서 글을 고치거나 표시를 풀 수 있어요. Brainy에게 맡기면 뜻을 고치고 위키 페이지도 새로 만들거나 고쳐요.</p>${fixAskBtn()}` : ""}${S.listCat === "first" ? `<p class="small muted">이유별로 묶었어요. 위 묶음부터 익혀요. 내가 대화에서 직접 쓰는 말은 아는 말로 보고 빼요. 목표 단계까지 간 말도 빠져요.</p>` : ""}`;
   return `<input type="search" id="listQ" placeholder="단어나 뜻으로 찾기" value="${esc(S.listQ)}" aria-label="단어 찾기">
   ${chips}
   ${S.detail && BYID[S.detail] && !listItems().slice(0, 300).some(t => t.id === S.detail) ? detailHtml(BYID[S.detail]) : ""}
@@ -598,7 +612,13 @@ function renderList(){
 const listItems = () => { const q = S.listQ.trim().toLowerCase(), fx = S.listCat === "fix" || S.listCat === "req", first = S.listCat === "first"; return (fx ? ALL : first ? firstList() : TERMS).filter(t => (fx || first || S.listCat === "all" || t.cat === S.listCat) && (!fx || isFix(t.id)) && (!q || (t.term + " " + t.def + " " + reqOf(t.id)).toLowerCase().includes(q))).sort(priFirst); };
 function listRows(){
   const items = listItems();
-  if (!items.length) return `<p class="empty">${S.listCat === "fix" || S.listCat === "req" ? "고칠 단어로 표시한 단어가 없어요.<br>단어를 펼쳐 「이 단어는 고쳐요」를 누르고 무엇이 틀렸는지 적으면 여기에 모여요." : S.listCat === "first" ? esc(S.domain) + "에는 지금 먼저 배울 말이 없어요.<br>일하며 나온 말이나 요즘 대화에 자주 나온 말이 생기면 여기에 우선순위대로 떠요." : TERMS.length ? "찾는 단어가 없어요." : esc(S.domain) + "에는 아직 단어가 없어요."}</p>`;
+  if (!items.length) return `<p class="empty">${S.listCat === "fix" || S.listCat === "req" ? "고칠 단어로 표시한 단어가 없어요.<br>단어를 펼쳐 「이 단어는 고쳐요」를 누르고 무엇이 틀렸는지 적으면 여기에 모여요." : S.listCat === "first" ? esc(S.domain) + "에는 지금 먼저 배울 말이 없어요.<br>물어본 말 · 일하며 나온 말 · 실습에 곧 나올 말이 생기면 여기에 떠요." : TERMS.length ? "찾는 단어가 없어요." : esc(S.domain) + "에는 아직 단어가 없어요."}</p>`;
+  if (S.listCat === "first" && !S.listQ.trim()) return WHY_ORDER.map(w => {   // 먼저 배울 말 — 이유별 묶음 (곧 나옴은 나올 곳별로)
+    const g = items.filter(t => whyOf(t) === w); if (!g.length) return "";
+    const rows = a => `<div class="list">${a.slice(0, 80).map(t => pickRow(t)).join("")}</div>`;
+    const body = w !== "곧 나옴" ? rows(g) : [...new Set(g.map(soonAt))].map(at => `<p class="soonat">📍 ${esc(at || "실습 앱")}</p>${rows(g.filter(t => soonAt(t) === at))}`).join("");
+    return `<h3 class="grp">${esc(w)} ${g.length}개<small>${esc(WHY[w])}</small></h3>${body}`;
+  }).join("");
   return pickList(items, 300);
 }
 function detailHtml(t){

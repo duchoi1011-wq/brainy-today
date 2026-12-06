@@ -15,9 +15,13 @@ const conceptFirst = (a, b) => isConcept(b) - isConcept(a);
 /* 우선순위 먼저 (2026-12-06 동욱 「단어장의 우선순위를 만들어서 우선순위를 최대한 높이는 거지」) — 맥(vocab_priority.py)이 붙여 보낸다.
    pri 1 지금 일(일하며 나온 말 · 열린 태스크에 나오는 말) · 2 요즘 대화(최근 2주 대화에 자주) · 3 나머지. 같은 순위면 일하며 나온 말 → hot(나온 횟수) 큰 것 먼저. */
 const priOf = t => (t && t.pri) || 3;
-const priFirst = (a, b) => priOf(a) - priOf(b) || !!b.work - !!a.work || (b.hot || 0) - (a.hot || 0);   // 일하며 나온 말(work)이 1순위 안에서도 맨 위
-const PRI = { 1: ["지금 일", "일하며 나온 말 · 지금 열린 태스크에 나오는 말"], 2: ["요즘 대화", "최근 2주 대화에 자주 나온 말"] };
-const priTag = t => { const p = PRI[priOf(t)]; return p ? `<span class="pill"${priOf(t) === 1 ? ' style="color:var(--accent);border-color:var(--accent)"' : ""} title="${p[1]}">${p[0]}</span>` : ""; };
+const priFirst = (a, b) => priOf(a) - priOf(b) || (b.pw || 0) - (a.pw || 0) || (b.hot || 0) - (a.hot || 0);   // 1순위 안: 물어봄 > 일하며 나옴 > 곧 나옴 > 열린 일 (맥 vocab_priority.py 의 pw)
+/* 우선순위 이유 (2026-12-07 동욱 「내가 쓴 말은 중요하지 않아」 · 「우선순위 단어는 직관적으로 더 확인하기 좋게」) — 맥이 why 를 붙여 보낸다 */
+const WHY = { "물어봄": "내가 대화에서 「뭐야?」 하고 물어본 말", "일하며 나옴": "Brainy가 일하다 쉬운 말로 풀어 준 말", "곧 나옴": "실습 앱 다음 칸에 나올 말 — 미리 익혀 두기", "열린 일": "지금 열린 태스크에 나오는 말", "자주 들음": "최근 2주 Brainy 답에 자주 나오는데 나는 안 쓰는 말" };
+const WHY_ORDER = Object.keys(WHY);
+const whyOf = t => priOf(t) < 3 && WHY[t.why] ? t.why : "";
+const soonAt = t => t.why === "곧 나옴" && t.ep ? String(t.ep).replace(/^강의 실습 · /, "") : "";
+const priTag = t => { const w = whyOf(t); return w ? `<span class="pill why${priOf(t)}" title="${esc(WHY[w])}${soonAt(t) ? " · " + esc(soonAt(t)) : ""}">${esc(w)}</span>` : ""; };
 const newerFirst = (a, b) => String(b.at || "").localeCompare(String(a.at || ""));
 const isFresh = t => !!(t && t.at && t.at >= kday(-14));
 const rvStep = id => lv(id) >= 4 ? 0 : lv(id);   // 1 뜻 보고 맞히기 · 2 맥락 보고 맞히기 · 3 명령 쓰기 · 0 ④ 복습만
