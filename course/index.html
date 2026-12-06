@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "433debc03c"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
-<script src="../shim.js?v=433debc03c"></script>
+<script>window.BRAINY_VERSION = "b2df81c4d8"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
+<script src="../shim.js?v=b2df81c4d8"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1619,7 +1619,8 @@ var TB = (function () {
     var key = [];   // ★ 핵심 상자 → 챕터 요약 · 해설 문장들
     s.L.forEach(function (l) { var m = l.match(/^>\s*\[!핵심\]\s*(.+)$/); if (m) key.push(plain(m[1])); });
     var sum = subPara(s, "챕터 요약") || plain(s.L.filter(function (l) { return l.trim() && !special(l); }).slice(0, 6).join(" "));
-    var sents = (sum.match(/[^]+?(?:[.!?](?=\s|$)|$)/g) || [sum])   // 마침표·물음표 뒤 빈칸에서만 자른다 (README.md · 「부서마다 」에서 안 끊기게).map(function (x) { return x.trim(); }).filter(Boolean);
+    // 마침표·물음표 뒤 빈칸에서만 자른다 (README.md · 「부서마다 」에서 안 끊기게)
+    var sents = (sum.match(/[^]+?(?:[.!?](?=\s|$)|$)/g) || [sum]).map(function (x) { return x.trim(); }).filter(Boolean);
     var flow = key.concat(sents).filter(function (x, n, a) { return x && a.indexOf(x) === n; }).slice(0, 6);
     var title = (s.fixed === "파트 요약 해설" ? (d.title || info.unit || "") + " 요약" : s.h);
     return (DRAFT[k] = { t: plain(title), flow: flow.join("\n"), ask: "「" + plain(shortH(s)) + "」을 내 말로 설명해 봐" });

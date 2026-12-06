@@ -212,7 +212,8 @@ var TB = (function () {
     var key = [];   // ★ 핵심 상자 → 챕터 요약 · 해설 문장들
     s.L.forEach(function (l) { var m = l.match(/^>\s*\[!핵심\]\s*(.+)$/); if (m) key.push(plain(m[1])); });
     var sum = subPara(s, "챕터 요약") || plain(s.L.filter(function (l) { return l.trim() && !special(l); }).slice(0, 6).join(" "));
-    var sents = (sum.match(/[^]+?(?:[.!?](?=\s|$)|$)/g) || [sum])   // 마침표·물음표 뒤 빈칸에서만 자른다 (README.md · 「부서마다 」에서 안 끊기게).map(function (x) { return x.trim(); }).filter(Boolean);
+    // 마침표·물음표 뒤 빈칸에서만 자른다 (README.md · 「부서마다 」에서 안 끊기게)
+    var sents = (sum.match(/[^]+?(?:[.!?](?=\s|$)|$)/g) || [sum]).map(function (x) { return x.trim(); }).filter(Boolean);
     var flow = key.concat(sents).filter(function (x, n, a) { return x && a.indexOf(x) === n; }).slice(0, 6);
     var title = (s.fixed === "파트 요약 해설" ? (d.title || info.unit || "") + " 요약" : s.h);
     return (DRAFT[k] = { t: plain(title), flow: flow.join("\n"), ask: "「" + plain(shortH(s)) + "」을 내 말로 설명해 봐" });
