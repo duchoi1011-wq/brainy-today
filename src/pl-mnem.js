@@ -5,7 +5,8 @@
    2. 초안을 「이걸로 넣기」·고쳐서·직접 써서 넣으면 progress/<id>.mnem.pending = {hook, pic} 만 남긴다
       → 맥 동기화(app_data.py 발음매개 되쓰기)가 볼트 표의 소리 고리·그림 칸에 넣고 mnem.done 으로 닫는다.
    3. 「🎨 GPT로 그리기」 → pl.gen {target: "word"} → 맥이 ChatGPT 계정 Codex 로 그려 볼트 「매개 그림/<단어>.jpg」 · 직접 올리기는 pl.up {kind: "w"}
-   암기 사진으로 들어온 단어는 그 사진 cmd 의 mnem[단어] 에 초안이 같이 온다. 단어·매개 글은 코드에 넣지 않는다. */
+   암기 사진으로 들어온 단어는 그 사진 cmd 의 mnem[단어] 에 초안이 같이 온다. 단어·매개 글은 코드에 넣지 않는다.
+   초안 칸(info · sound · split · step · tech · sim · bind · pattern · pic · reps)과 「어떤 변환·결합인지」 설명은 매개법 엔진 mnem-method.js 와 같다 (2026-12-07). */
 const MN = { edit: null, draft: {} };
 const WQ = [["all", "전체"], ["due", "오늘 복습"], ["nohook", "매개 없음"], ["nopic", "그림 없음"]];
 const words = () => FOREIGN.filter(t => /단어$/.test(t.cat || "") && t.id);
@@ -20,6 +21,8 @@ function mnDrafts(t){
   return b ? ok(b.mnem[t.term]) : [];
 }
 
+/* 볼트 표엔 매개어·그림만 — 고를 때 남긴 변환·결합 칸(meta)이 같은 매개어면 설명에 쓴다 */
+function mnMeta(t){ const m = prog[t.id]?.mnem || {}; const p = [m.pending, m.done, m.last].find(x => x && x.meta && x.hook === t.hook); return p ? p.meta : null; }
 function mnemHtml(t){
   const c = mnCmd(t.id), m = prog[t.id]?.mnem || {}, busy = openSt(c), drafts = mnDrafts(t);
   let st = "";
@@ -38,9 +41,7 @@ function mnemHtml(t){
     ${st}${cmdLine}
     ${drafts.length ? `<div class="stack" style="gap:8px">${drafts.map((d, k) => `<div class="mn-d">
         <div class="meta"><b class="mn-h">${esc(d.hook)}</b><span class="chips">${d.type ? `<span class="pill${/양면/.test(d.type) ? " acc" : ""}">${esc(/매개/.test(d.type) ? d.type : d.type + " 매개")}</span>` : ""}${d.sim ? `<span class="pill ${SIM[d.sim] || ""}">유사도 ${esc(d.sim)}</span>` : ""}</span></div>
-        ${d.how ? `<p class="small muted">변환 · ${esc(d.how)}</p>` : ""}${d.pic ? `<p class="small"><span class="muted">결합 장면 · </span>${esc(d.pic)}</p>` : ""}
-        ${Array.isArray(d.used) && d.used.length ? `<div class="chips">${d.used.map(u => `<span class="pill gold">${esc(u)}</span>`).join("")}</div>` : ""}
-        ${d.reps ? `<p class="small muted">반복 · ${esc(d.reps)}${d.sim === "하" ? " (유사도가 낮아 반복을 늘려요)" : ""}</p>` : ""}
+        ${d.step || d.bind || d.sound ? MM.explain(d, t) : `${d.how ? `<p class="small muted">변환 · ${esc(d.how)}</p>` : ""}${d.pic ? `<p class="small"><span class="muted">결합 장면 · </span>${esc(d.pic)}</p>` : ""}`}
         <div class="btns"><button class="btn gold sm" data-mn="pick" data-id="${t.id}" data-k="${k}" ${m.pending ? "disabled" : ""}>이걸로 넣기</button><button class="btn ghost sm" data-mn="fix" data-id="${t.id}" data-k="${k}">고쳐서 넣기</button></div>
       </div>`).join("")}</div>` : ""}
     ${edit}
@@ -56,7 +57,7 @@ function wordHtml(t){
   return `<div class="wd" id="w-${esc(t.id)}">
     <button class="wd-h" data-wd="${esc(t.id)}" aria-expanded="${open}"><span><b>${esc(t.term)}</b> <span class="small muted">${esc(t.def)}</span></span>
       <span class="small mono muted">${isDue(t) ? `<span class="pill warn">오늘 복습</span>` : esc(t.due || "")}</span></button>
-    ${t.hook ? `<p><span class="hook">${esc(t.hook)}</span>${t.pic ? ` <span class="small">— ${esc(t.pic)}</span>` : ""}</p>` : `<p class="small muted">아직 매개가 없어요.</p>`}
+    ${t.hook ? `<p><span class="hook">${esc(t.hook)}</span>${t.pic && !(open && mnMeta(t)) ? ` <span class="small">— ${esc(t.pic)}</span>` : ""}</p>${open && mnMeta(t) ? MM.explain({ ...mnMeta(t), hook: t.hook, pic: t.pic }, t) : ""}` : `<p class="small muted">아직 매개가 없어요.</p>`}
     ${open ? `<div class="stack">
       <p class="small muted">시험: 뜻 → 매개어 → 장면 → ${esc(t.cat.replace(/ ?단어$/, ""))} 발음 · 단계 ${esc(t.stage || "—")}${t.rec ? " · " + esc(t.rec) : ""}</p>
       ${picHtml(k, "scene", t.hook ? "매개 그림이 아직 없어요" : "매개를 먼저 정하면 그 장면을 그릴 수 있어요", "매개")}
@@ -105,11 +106,11 @@ function mnAsk(id){
   db.doc("cmd/" + cid).set(data).catch(() => { const c = CMDS.find(x => x.id === cid); if (c) { c.status = "못 보냄"; c.result = "못 보냈어요 — 인터넷을 확인하고 다시 눌러 주세요"; } render(); });
   render(); toast("맥에 보냈어요 — 「" + t.term + "」 발음매개 초안을 만들어요");
 }
-function mnPut(id, hook, pic, how){
+function mnPut(id, hook, pic, how, meta){
   hook = String(hook || "").trim().slice(0, 80); pic = String(pic || "").trim().slice(0, 200);
   if (!hook) { toast("소리 고리를 적어 주세요"); return false; }
   if (!canWrite()) { toast("기록 저장소에 연결된 뒤 넣을 수 있어요"); return false; }
-  const mnem = { ...(prog[id]?.mnem || {}), pending: { hook, pic, how: how || "", at: nowIso() }, err: null };
+  const mnem = { ...(prog[id]?.mnem || {}), pending: { hook, pic, how: how || "", meta: meta || null, at: nowIso() }, err: null };
   prog = { ...prog, [id]: { ...(prog[id] || {}), mnem } };
   db.doc("progress/" + id).update({ mnem }).catch(() => toast("넣지 못했어요 — 인터넷을 확인해 주세요"));
   toast("「" + hook + "」를 볼트 단어장에 넣어요"); render();
@@ -122,10 +123,10 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-mn]"); if (!b) return;
   const a = b.dataset.mn, id = b.dataset.id, t = words().find(x => x.id === id), d = t ? mnDrafts(t)[+b.dataset.k] : null;
   if (a === "ask") { mnAsk(id); return; }
-  if (a === "pick" && d) { mnPut(id, d.hook, d.pic, d.how); return; }
-  if (a === "fix" || a === "own") { MN.edit = id; MN.draft = a === "fix" && d ? { hook: d.hook, pic: d.pic } : { hook: t?.hook || "", pic: t?.pic || "" }; render(); document.getElementById("mnH")?.focus(); return; }
+  if (a === "pick" && d) { mnPut(id, d.hook, d.pic, "Brainy 초안", d.step || d.bind ? MM.meta(d) : null); return; }
+  if (a === "fix" || a === "own") { MN.edit = id; MN.draft = a === "fix" && d ? { hook: d.hook, pic: d.pic, meta: d.step || d.bind ? MM.meta(d) : null } : { hook: t?.hook || "", pic: t?.pic || "", meta: mnMeta(t) }; render(); document.getElementById("mnH")?.focus(); return; }
   if (a === "cancel") { MN.edit = null; document.activeElement?.blur?.(); render(); return; }
-  if (a === "save") { const h = document.getElementById("mnH")?.value, p = document.getElementById("mnP")?.value; document.activeElement?.blur?.(); if (mnPut(id, h, p, "동욱이 고침")) { MN.edit = null; render(); } return; }
+  if (a === "save") { const h = document.getElementById("mnH")?.value, p = document.getElementById("mnP")?.value; document.activeElement?.blur?.(); if (mnPut(id, h, p, "동욱이 고침", MN.draft.hook === String(h || "").trim() ? MN.draft.meta : null)) { MN.edit = null; render(); } return; }
   if (a === "gen" && t) askGen({ target: "word", key: wKey(t), term: t.term, def: t.def, hook: t.hook || "", pic: t.pic || "" });
 });
 document.addEventListener("change", e => {

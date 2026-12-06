@@ -146,6 +146,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .mnbox>summary{cursor:pointer;font-weight:600;font-size:14px;min-height:28px;display:flex;align-items:center}
 details.mnbox[open]>summary{margin-bottom:10px}
 .mnbox .lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+.mm-ex .lbl{display:inline-block;min-width:64px;margin:0 6px 0 0}   /* 매개법 설명 줄 (mnem-method.js) */
 .mnbox p{margin:0}.mnbox a{color:var(--accent)}
 .mnv{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:start}
 .mnv:not(:has(img)){grid-template-columns:1fr}
@@ -775,6 +776,7 @@ async function init(){
     render();
   }, err => { clearTimeout(timer); mode = "local"; loadLocal(); note = "기록 저장소에 연결하지 못해 이 기기에만 저장해요."; render(); });
 }
+/*@include mnem-method.js*/
 /*@include vocab-mnem.js*/
 /*@include vocab-review.js*/
 /*@include vocab-lec.js*/

@@ -53,6 +53,7 @@ p{margin:0}
 .chip span{font-family:var(--f-mono);font-weight:500;font-size:11px;opacity:.75;margin-left:3px}
 .pill.ok{color:var(--ok);border-color:var(--ok)} .pill.acc{color:var(--accent);border-color:var(--accent)} .pill.gold{color:var(--gold);border-color:var(--gold)} .pill.warn{color:var(--warn);border-color:var(--warn)}
 .lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
+.mm-ex .lbl{display:inline-block;min-width:64px;margin:0 6px 0 0}   /* 매개법 설명 줄 (mnem-method.js) */
 .pl-in{display:block;width:100%;margin-top:4px;font:inherit;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 11px;resize:vertical}
 textarea.pl-in{min-height:64px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -407,6 +408,7 @@ async function init(){
 /*@include pl-face.js*/
 /*@include pl-place.js*/
 /*@include pl-walk.js*/
+/*@include mnem-method.js*/
 /*@include pl-mnem.js*/
 /*@include pl-capture.js*/
 init();
