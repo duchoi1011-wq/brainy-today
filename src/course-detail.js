@@ -12,6 +12,7 @@ function renderCell(c, x){
      요구·확인 체크와 끝 표시는 작업실 오른쪽 「할 일」(course-talk.js crTodo). 아래는 「교안 자세히」 접기와 내 메모만 */
   return `<div class="cellbar"><button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>${keys.has(x.key) ? `<span class="pill now">지금 태스크</span>` : ""}</div>
   ${WT.slot(placeCell(c, x), crCellCfg(c, x))}
+  ${crCellBook(c, x)}
   <details class="card fold"><summary><h2>교안 자세히 — 만드는 것 · 재료 · 원문</h2></summary>
     ${(c.study || []).length ? "" : easyBox(c, x)}
     ${sec("지도 카드에 적힌 것", x.desc && x.desc.replace(x.remain || "", "").replace(/[🔁⏳✅·\s]|(빠진|남은) 것\s*[:：]/g, "") ? `<p>${inline(x.desc)}</p>` : "")}
@@ -25,4 +26,11 @@ function renderCell(c, x){
     <p class="small muted sec">정본: 볼트 「${esc(c.map.split("/").pop().replace(/\.md$/, ""))}」 ${x.line}번째 줄</p>
   </details>
   ${memoBox(c, x, memo)}`;
+}
+
+/* 📘 이 칸이 하는 챕터 — 작업실 아래 넓게. 칸은 참고서의 한 챕터를 직접 해 보는 것 (2026-12-07 동욱 「실습은 그중 어느 부분을 하는 거고 그걸 바로 펼쳐서 보고 공부하고 학습앱에 넘길 수 있게」) */
+function crCellBook(c, x){
+  const toc = c.study || [], p = partNo(c, x), i = toc.findIndex(t => t.part != null && t.part === p);
+  if (i < 0) return "";
+  return `<div class="card tb-cellwrap">${TB.chapterFor(tbId(c, toc[i]), tbInfo(c, toc[i]), x, { href: "#book/" + i })}</div>`;
 }

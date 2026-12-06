@@ -36,6 +36,11 @@ function bookSel(c){
   const x = nextCell(c), p = x ? partNo(c, x) : null, i = toc.findIndex(t => t.part != null && t.part === p);
   return i >= 0 ? i : 0;
 }
+/* 📘 참고서 (textbook.js · 2026-12-07 「중고등학교 참고서 수준」) — 장(Part)마다 하나. id 는 강의 id + Part 번호라 장 순서가 바뀌어도 그대로.
+   info 는 맥(textbook_gen.py)이 원본을 찾는 값: 지도 카드 이름(cname) · 위키 요약 제목(page) */
+function tbKey(t){ if (t.part != null) return "p" + t.part; const m = String(t.title || "").match(/(?:CH|Ch)(\d+)-(\d+)/); return m ? "ch" + m[1] + "-" + m[2] : "all"; }
+const tbId = (c, t) => "course-" + c.id + "-" + tbKey(t);
+const tbInfo = (c, t) => ({ app: "course", key: tbId(c, t), cid: c.id, cname: c.name, page: t.title, unit: (pageName(t) + " " + pageShort(t)).trim(), part: t.part });
 /* Brainy ctx 가 쓰는 지금 장 (course-brainy.js) — 교과서를 보고 있을 때만 */
 function bookNow(c){
   if (view() !== "book" || !c) return null;
@@ -66,13 +71,19 @@ function chapterHtml(c, pages, i){
   if (!pg) return `<section class="card"><p class="empty">이 장을 못 찾았어요. 목차에서 다시 골라 주세요.</p></section>`;
   const cells = pageCells(c, pg), keys = nowKeys(c), cnt = pageCount(c, cells), quiz = quizOf(c, cells);
   const core = (pg.secs || []).filter(isCore), rest = (pg.secs || []).filter(s => !isCore(s));
-  const prev = pages[i - 1], next = pages[i + 1];
+  const prev = pages[i - 1], next = pages[i + 1], tid = tbId(c, pg), tb = TB.has(tid);
   let h = `<section class="card"><div class="part"><h2>${esc(pageName(pg))}</h2>${cnt ? `<small>${esc(cnt)}</small>` : ""}</div>
     <h3 style="margin:2px 0 10px">${inline(pageShort(pg))}</h3>
     ${pg.tldr ? `<span class="lbl">한눈에</span><div class="tldr">${inline(pg.tldr)}</div>` : ""}</section>`;
-  if (core.length) h += `<section class="card core"><h2>★ 핵심 — 이것만은 기억</h2><div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div>
-    ${TV.box({ from: "course", cid: c.id, cname: c.name, chid: pg.title || i, chtitle: pageName(pg) + " " + pageShort(pg), unit: "장", what: "★ 핵심", md: core.map(s => s.body) })}</section>`;   // 🧠 체화 단어장에 넣기 (to-vocab.js)
-  if (rest.length) h += `<section class="card"><details class="fold more"><summary><b>더보기 — 교과서 본문 <span class="muted small">(${esc(rest.map(s => s.h).slice(0, 3).join(" · "))}${rest.length > 3 ? " …" : ""})</span></b></summary><div class="md">${secsHtml(rest)}</div></details></section>`;
+  h += TB.view(tid, tbInfo(c, pg), { focus: decodeURIComponent(location.hash.split("/")[2] || "") });   // 📘 참고서 — 파트 요약 해설 · 챕터마다 요약·해설 · 확인 문제 (없으면 만들기 단추)
+  const coreBox = core.length ? `<div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div>
+    ${TV.box({ from: "course", cid: c.id, cname: c.name, chid: pg.title || i, chtitle: pageName(pg) + " " + pageShort(pg), unit: "장", what: "★ 핵심", md: core.map(s => s.body) })}` : "";   // 📒 러닝 노트에 넣기 (to-vocab.js)
+  if (tb) {   // 참고서가 있으면 위키 요약(짧은 메모)은 접어 둔다
+    if (core.length || rest.length) h += `<section class="card"><details class="fold more"><summary><b>📝 위키 요약 노트 — 짧은 메모 (★ 핵심 · ${esc(rest.map(s => s.h).slice(0, 2).join(" · "))}${rest.length > 2 ? " …" : ""})</b></summary>${core.length ? `<h4>★ 핵심</h4>${coreBox}` : ""}<div class="md">${secsHtml(rest)}</div></details></section>`;
+  } else {
+    if (core.length) h += `<section class="card core"><h2>★ 핵심 — 이것만은 기억</h2>${coreBox}</section>`;
+    if (rest.length) h += `<section class="card"><details class="fold more"><summary><b>더보기 — 위키 요약 본문 <span class="muted small">(${esc(rest.map(s => s.h).slice(0, 3).join(" · "))}${rest.length > 3 ? " …" : ""})</span></b></summary><div class="md">${secsHtml(rest)}</div></details></section>`;
+  }
   if (cells.length) h += `<section class="card"><h2>이 장의 실습 · ${cells.length}칸 — ▶·🎧 를 누르면 그 칸 작업실이 열리고 Brainy가 바로 진행</h2>
     <div>${cells.map(x => `<div class="brow">${cellRow(c, x, keys, x.easy ? x.easy.t : "")}${runMini(c, x)}</div>`).join("")}</div></section>`;
   const QUIZ_FIRST = 6;   // 처음엔 6개만 — 나머지는 「N개 더」를 눌러야 (한 장에 40개 넘는 강의가 있어서)

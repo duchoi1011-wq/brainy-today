@@ -298,6 +298,7 @@ details.more > .prose { padding: 0 16px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 /*@include work.css*/
+/*@include textbook.css*/
 #ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #wt.panel .wt-h h2{font-size:16px}
 /* 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 맡긴 것 · 도구 (2026-12-05 검증 지침 §0) */
@@ -561,6 +562,7 @@ body.work .book { gap: 16px; }
 /*@include work-media.js*/
 /*@include work-talk.js*/
 /*@include to-vocab.js*/
+/*@include textbook.js*/
 /* 광고 실습 — 볼트 3_Action 태스크와 같이 움직이는 광고 학습·집행판 (2026-11-24 동욱 「볼트의 액션과 연동되서 움직이도록」).
    읽는 것: ad.data/main = {plan, tasks} — 맥 동기화(볼트 .claude/scripts/ad_app.py)가 올린다.
      plan  = 볼트 4_Outputs/광고 실습 앱/광고 실습 계획.json (원칙·전략판·주차·용어·숫자 칸). 내용은 거기만 고친다.
@@ -616,13 +618,14 @@ body.work .book { gap: 16px; }
     if (v === "book") {
       var hp = location.hash.split("/"), id = decodeURIComponent(hp[1] || "");
       if (hp[2] === "read") ui.read = true;   // 「📖 먼저 읽기」 — 작업실 오른쪽 「교과서」로 연다
+      ui.text = hp[2] === "text";   // 📘 참고서 크게 읽기 — 작업실 대신 참고서 한 단원 (2026-12-07)
       ui.lesson = id || store("ad.lesson") || "";
       if (ui.lesson) store("ad.lesson", ui.lesson);
       $("tab-book").setAttribute("href", "#book" + (ui.lesson ? "/" + ui.lesson : ""));
       $("tabbar-book").setAttribute("href", "#book" + (ui.lesson ? "/" + ui.lesson : ""));
     }
     /* 작업 모드 — 과 작업실은 아래 탭 줄 · 앱 설명 · 과 머리를 숨기고 작업실이 화면 높이를 다 쓴다 (UI·UX 기준 §3 작업 모드 · U1) */
-    document.body.classList.toggle("work", v === "book" && ui.lesson !== "memo");
+    document.body.classList.toggle("work", v === "book" && ui.lesson !== "memo" && !ui.text);
     setTimeout(adFit, 0);
   }
   window.addEventListener("hashchange", function () {
@@ -694,7 +697,7 @@ body.work .book { gap: 16px; }
     $("toc-sum").textContent = !narrow ? "목차" : isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
-      cur ? cur.id + "|" + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists : "none";
+      cur ? cur.id + "|" + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
     var typing = document.activeElement && document.activeElement.id === "wt-in";   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호)
     if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">아직 과가 없어요.</p>'; WT.mount(); }
     if (!isMemo && cur) adBookSide(cur, sig);
@@ -702,10 +705,17 @@ body.work .book { gap: 16px; }
     adProg();
     adFit();
   }
+  /* 📘 참고서 (textbook.js · 2026-12-07 「중고등학교 참고서 수준」) — 과마다 하나. 맥(textbook_gen.py)은 title(태스크 노트 이름)로 원본을 찾는다 */
+  function adTb(t) { return { app: "ad", key: "ad-" + t.id, lesson: t.id, name: name(t), title: t.title, unit: t.id + " " + name(t) }; }
   function lessonHtml(t, list) {
     var b = t.book || {}, k = list.indexOf(t), prev = list[k - 1], next = list[k + 1];
     var trackChip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
     var h = '<header class="lhead"><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + trackChip + t.products.map(prodChip).join("") + "</div><h2>" + esc(name(t)) + "</h2></header>";
+    if (ui.text) {   // 참고서 크게 읽기 — 작업실 대신 참고서 한 단원, 앞뒤 과도 참고서로
+      h += '<p><a class="btn" href="#book/' + esc(t.id) + '">← 이 과 작업실 (Brainy와 같이 하기)</a></p>' + TB.view("ad-" + t.id, adTb(t));
+      return h + '<nav class="lnav" aria-label="앞뒤 과 참고서">' + (prev ? '<a href="#book/' + esc(prev.id) + '/text">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
+        (next ? '<a href="#book/' + esc(next.id) + '/text">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
+    }
     h += WT.slot(t.id, adCfg(t));   // 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 위 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     // 한눈에 · 외울 것 · 더보기 · 확인 문제는 작업실 오른쪽 「교과서」(adBookSide) — 2026-12-05 UI·UX 설계 2차: 대화를 보면서 읽는다
@@ -714,8 +724,8 @@ body.work .book { gap: 16px; }
     return h;
   }
   function bookBody(t) {
-    var b = t.book || {}, h = "";
-    if (!hasBook(t)) return '<p class="small muted">이 과는 아직 교과서 원고가 없어요. 대화 칸에서 Brainy에게 바로 물어봐요.</p>';
+    var b = t.book || {}, h = TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text" });   // 📘 참고서 — 크게 읽기 · 없으면 만들기
+    if (!hasBook(t)) return h + '<p class="small muted">이 과는 아직 교과서 원고가 없어요. 대화 칸에서 Brainy에게 바로 물어봐요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
     h += TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: t.id, chtitle: t.id + " " + name(t), unit: "과", what: "외울 것·확인 문제", f: "콘텐츠·마케팅", memo: b.memo || [], quiz: b.quiz || [] });   // 🧠 체화 단어장에 넣기 (to-vocab.js)
@@ -952,7 +962,7 @@ body.work .book { gap: 16px; }
         return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(k.t) + "</span></button>";
       }).join("");
       return '<div class="trow2" data-row="' + esc(t.id) + '"><div class="info"><div class="head"><span class="tid">' + esc(t.id) + "</span>" + trackChip + t.products.map(prodChip).join("") +
-        '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '">📖 교과서</a>' + runBtn(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +
+        '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '/text">📘 참고서</a>' + runBtn(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +
         '<span class="title">' + esc(name(t)) + "</span>" +
         (t.exists ? "" : '<span class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 상태·체크·기록을 못 해요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 열려요.</span>') +
         (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : "") +
@@ -1156,6 +1166,7 @@ body.work .book { gap: 16px; }
       if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
       DB = db;
       TV.connect(db);   // 체화 단어장으로 보낸 것(vo.in) — 단추가 「✓ 있어요」로
+      TB.init(db, function () { if (PLAN && view() === "book" && !TB.typing()) { bookSig = ""; renderBook(); } });   // 📘 참고서 (textbook.js) — tb.page · tb.req
       WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});   // 같이 하기 칸 — 대화 저장(ad.talk) · 맥으로 보내기
       db.collection("ad.talk").onSnapshot(function (q) {   // 모든 과의 대화 — 첫 화면 「내 차례 · 지금 하는 것 · 맡긴 것」 (ad-talk.js adBoard)
         var o = {}, sn = {};
