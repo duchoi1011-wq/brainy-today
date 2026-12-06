@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "78da648366"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
-<script src="../shim.js?v=78da648366"></script>
+<script>window.BRAINY_VERSION = "231e1dbb21"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
+<script src="../shim.js?v=231e1dbb21"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="apple-touch-icon" href="vocab-icon-180.png">
@@ -192,6 +192,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 #pickbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom, 0px));z-index:7;width:min(620px, calc(100% - 24px));display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--accent);box-shadow:0 6px 24px rgba(0,0,0,.15)}
 #pickbar>span:first-child{flex:1;min-width:0}
 .upbtn{flex:none;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--l4);font-size:13px;cursor:pointer}.upbtn:active{background:var(--l4);color:#fff}
+.upbtn.undo{color:var(--muted)}.upbtn.undo:active{background:var(--muted);color:#fff}
+.lvbtn{cursor:pointer;background:transparent;font-family:inherit}
+.lvpick{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .fseg{display:flex;gap:6px;margin:0 0 10px}
 .stagegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .stagebox{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
@@ -595,13 +598,20 @@ function loadLocal(){
 function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(prog)); } catch(e) {} }
 
 const chains = {};
+/* 단계는 보통 오르기만 한다. down: true 일 때만 낮춘다 (2026-12-06 동욱 「실수로 단계 올린 거 수정이 안 돼」 — 단계 고르기·되돌리기·Brainy) */
+const LASTUP = {};   // 방금 올린 단어 → 올리기 전 { level, srs, fuzzy, at } — 「↶ 되돌리기」 (10분, 이 화면에서만)
+const UNDO_MS = 600e3;
+const canUndo = id => LASTUP[id] && Date.now() - LASTUP[id].at < UNDO_MS && lv(id) > LASTUP[id].level;
 function save(id, patch, how){
   const cur = prog[id] || { level: 1 };
-  const next = { ...cur, ...patch, term: BYID[id].term, cat: BYID[id].cat, updatedAt: nowIso() };
-  next.level = Math.max(cur.level || 1, patch.level || 1);
-  if (next.level > (cur.level || 1)) {
+  const { down, ...rest } = patch;
+  const next = { ...cur, ...rest, term: BYID[id].term, cat: BYID[id].cat, updatedAt: nowIso() };
+  next.level = down ? Math.max(1, Math.min(4, rest.level || 1)) : Math.max(cur.level || 1, rest.level || 1);
+  if (next.level !== (cur.level || 1)) {
     next.history = [ ...(cur.history || []), { at: nowIso(), level: next.level, how } ].slice(-10);
   }
+  if (next.level > (cur.level || 1)) LASTUP[id] = { level: cur.level || 1, srs: cur.srs || null, fuzzy: !!cur.fuzzy, at: Date.now() };
+  else if (next.level < (cur.level || 1)) delete LASTUP[id];
   prog = { ...prog, [id]: next };
   if (mode === "db" && db) {
     chains[id] = (chains[id] || Promise.resolve())
@@ -620,6 +630,28 @@ function catLevel(cat){
 }
 function barHtml(c, n){ return `<div class="bar" role="img" aria-label="낯섦 ${c[1]}, 만남 ${c[2]}, 소화 ${c[3]}, 실행 ${c[4]}">${[1,2,3,4].map(L => c[L] ? `<span class="lv${L}" style="width:${c[L]/n*100}%"></span>` : "").join("")}</div>`; }
 const pill = L => `<span class="pill p${L}">${L} ${LV[L]}</span>`;
+/* 단계 낮추기 — 그 단계에 맞게 복습 간격도 다시(① 1일 · ② 3일 · ③ 7일 뒤), 기록에 「단계 낮춤」 */
+function lowerLevel(id, L, why){
+  const s0 = prog[id]?.srs, patch = { level: L, down: true };
+  if (s0) { const box = Math.min(s0.box ?? 0, L - 1); patch.srs = { ...s0, box, due: kday(rvNext(box)), last: nowIso() }; }
+  save(id, patch, "단계 낮춤" + (why ? ": " + why : ""));
+}
+function undoUp(id){   // 방금 올린 것 되돌리기 — 올리기 전 단계·복습 일정 그대로
+  const u = LASTUP[id]; if (!u) return;
+  const patch = { level: u.level, down: true, fuzzy: u.fuzzy };
+  if (u.srs) patch.srs = { ...u.srs, last: nowIso() };
+  save(id, patch, "단계 낮춤: 되돌리기");
+  delete LASTUP[id];
+}
+const lvPickBtn = t => `<button class="pill p${lv(t.id)} lvbtn" data-lvpick="${t.id}" title="눌러서 단계 바꾸기" aria-label="${esc(t.term)} 단계 바꾸기 — 지금 ${LV[lv(t.id)]}">${lv(t.id)} ${LV[lv(t.id)]} ▾</button>`;
+const undoBtn = t => canUndo(t.id) ? `<button class="upbtn undo" data-undoup="${t.id}" title="방금 올린 것 되돌리기 — ${LV[LASTUP[t.id].level]}로" aria-label="${esc(t.term)} 방금 올린 단계 되돌리기">↶</button>` : "";
+function lvPickHtml(t){
+  if (S.lvOpen !== t.id) return "";
+  const L = lv(t.id);
+  return `<div class="lvpick"><span class="small muted">단계 바꾸기</span><div class="btns" style="gap:6px">${[1,2,3,4].map(n => `<button class="chip${n === L ? " on" : ""}" data-lvset="${n}" data-id="${t.id}" aria-pressed="${n === L}">${n} ${LV[n]}</button>`).join("")}</div>
+    ${canUndo(t.id) ? `<button class="btn ghost" data-undoup="${t.id}">↶ 방금 올린 것 되돌리기 (${LV[LASTUP[t.id].level]}로)</button>` : ""}
+    <p class="small muted">낮추면 복습 일정도 그 단계에 맞게 다시 잡아요. 올리기는 시험 없이 바로예요.</p></div>`;
+}
 
 /* ---------- views ---------- */
 function renderHome(){
@@ -795,7 +827,8 @@ function listRows(){
 function detailHtml(t){
   const p = prog[t.id] || {};
   return `<section class="card stack" id="detail">
-    <div class="meta"><span class="tc">${esc(t.cat)} · ${epOf(t)}</span><span>${isFix(t.id) ? fixPill + " " : ""}${pill(lv(t.id))}</span></div>
+    <div class="meta"><span class="tc">${esc(t.cat)} · ${epOf(t)}</span><span>${isFix(t.id) ? fixPill + " " : ""}${lvPickBtn(t)}</span></div>
+    ${lvPickHtml(t)}
     <h3>${esc(t.term)}</h3>
     ${stageHtml(t)}
     ${ctxOk(t.id) ? `<div class="scene"><span class="lbl">장면</span>${esc(CTX[t.id].scene)}</div>` : ""}
@@ -850,6 +883,17 @@ document.addEventListener("click", e => {
     stageStart((todo.length ? todo : list).slice(0, STAGE_MAX).map(t => t.id), 0); return;
   }
   const one = e.target.closest("[data-onetest]"); if (one) { stageStart([one.dataset.onetest], 0); return; }
+  /* 단계 바꾸기 — 단계 표시를 누르면 ①~④ 고르기, 낮출 땐 한 번 확인 · ↶ 방금 올린 것 되돌리기 */
+  const lp = e.target.closest("[data-lvpick]");
+  if (lp) { const id = lp.dataset.lvpick, opening = S.detail !== id; S.lvOpen = opening || S.lvOpen !== id ? id : null; S.detail = id; render(); if (opening) showDetail(); return; }
+  const ls = e.target.closest("[data-lvset]");
+  if (ls) {
+    const id = ls.dataset.id, L = +ls.dataset.lvset, cur = lv(id), t = BYID[id]; if (!t || L === cur) { S.lvOpen = null; render(); return; }
+    if (L < cur) { if (!confirm(`「${t.term}」를 ${cur} ${LV[cur]} → ${L} ${ro(LV[L])} 낮출까요?\n복습 일정도 그 단계에 맞게 다시 잡아요.`)) return; S.lvOpen = null; lowerLevel(id, L, "직접 고름"); toast(`「${t.term}」 ${ro(LV[L])} 낮췄어요.`); return; }
+    S.lvOpen = null; save(id, { level: L, fuzzy: false }, "바로 올림 (단계 고름)"); toast(`「${t.term}」 ${ro(LV[L])} 올렸어요 — 실수면 ↶ 되돌리기`); return;
+  }
+  const ud = e.target.closest("[data-undoup]");
+  if (ud) { const id = ud.dataset.undoup, t = BYID[id]; if (!t || !canUndo(id)) return; const to = LASTUP[id].level; S.lvOpen = null; undoUp(id); toast(`「${t.term}」 ${ro(LV[to])} 되돌렸어요.`); return; }
   const dm = e.target.closest("[data-dom]");
   if (dm) { setDomain(dm.dataset.dom); render(); return; }
   const fc = e.target.closest("[data-fcat],[data-fmode]");
@@ -1064,7 +1108,7 @@ document.addEventListener("click", e => {
    - 영어 단어의 pending 은 맥 동기화가 볼트 「영어 단어장」 표(단계·다음 복습·기록 ✓△✗)에 넣고 비운다.
    단계 시험 (2026-11-13 동욱, 매일 복습·단계별 승급 시험 같은 기준): ① 낯섦 → 뜻 보고 단어 맞히기 → ② 만남
    → 맥락(상황) 보고 단어 맞히기 → ③ 소화 → 그 단어로 명령 쓰기(Claude 채점) → ④ 실행. ④는 알아보기/꺼내기 복습만.
-   맥에서 실제 작업에 쓴 게 잡혀도 ④ (vocab_use.py). 단계는 내려가지 않는다. ③→④는 단계별 탭에서 여러 개를 골라 한 번에 채점받는다. */
+   맥에서 실제 작업에 쓴 게 잡혀도 ④ (vocab_use.py). 시험으로는 내려가지 않는다 — 낮추기는 동욱이 단계 표시를 눌러 고르거나 「↶ 되돌리기」, Brainy 에게 말할 때만 (2026-12-06, save 의 down). ③→④는 단계별 탭에서 여러 개를 골라 한 번에 채점받는다. */
 const RV_GAP = [1, 3, 7, 14, 30, 60];
 const RV_NEW = 5, RV_MAX = 40;
 const RV = { queue: null, i: 0, flipped: false, again: new Set(), stats: { ok: 0, mid: 0, bad: 0 }, dom: null, day: null, drafts: {}, res: null, busy: false, err: "" };
@@ -1318,7 +1362,7 @@ function stageStart(ids, from){
 const PICK_MAX = 30;
 function pickRow(t, noCat){
   return `<div class="pick${S.detail === t.id ? " open" : ""}"><input type="checkbox" data-pickid="${t.id}" ${S.pick.has(t.id) ? "checked" : ""} aria-label="${esc(t.term)} 고르기">
-    <button class="t" data-detail="${t.id}"><b>${esc(t.term)}</b><span>${noCat ? "" : esc(t.cat) + " · "}${esc(t.def)}</span></button>${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isFix(t.id) ? `<span class="pill" style="color:var(--accent);border-color:var(--accent)"${reqOf(t.id) ? ` title="${esc(reqOf(t.id))}"` : ""}>고칠</span>` : ""}${pill(lv(t.id))}${lv(t.id) < 4 ? `<button class="upbtn" data-up="${t.id}" title="시험 없이 바로 ${LV[lv(t.id) + 1]}로" aria-label="${esc(t.term)} 바로 다음 단계로">▲</button>` : ""}</div>${S.detail === t.id ? detailHtml(t) : ""}`;
+    <button class="t" data-detail="${t.id}"><b>${esc(t.term)}</b><span>${noCat ? "" : esc(t.cat) + " · "}${esc(t.def)}</span></button>${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isFix(t.id) ? `<span class="pill" style="color:var(--accent);border-color:var(--accent)"${reqOf(t.id) ? ` title="${esc(reqOf(t.id))}"` : ""}>고칠</span>` : ""}${lvPickBtn(t)}${undoBtn(t)}${lv(t.id) < 4 ? `<button class="upbtn" data-up="${t.id}" title="시험 없이 바로 ${LV[lv(t.id) + 1]}로" aria-label="${esc(t.term)} 바로 다음 단계로">▲</button>` : ""}</div>${S.detail === t.id ? detailHtml(t) : ""}`;
 }
 function pickList(list, max = 80, noCat = false){   // noCat: 분야 페이지 안에서는 줄마다 분야 이름을 다시 안 붙인다
   if (!list.length) return "";
@@ -1705,9 +1749,16 @@ init();
       { name: "vocab_fix_done", description: "고칠 단어 하나를 다 고쳤을 때 「이 단어는 고쳐요」 표시와 적은 글을 풀고, 무엇을 고쳤는지 한 줄 남긴다 (예: 뜻 고침 · 위키 페이지 새로 만듦). 볼트를 실제로 고친 뒤에만.",
         inputSchema: { type: "object", properties: { term: { type: "string" }, note: { type: "string" } }, required: ["term", "note"] },
         execute: function (i) { var t = findTerm(i.term); if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요"); save(t.id, { fix: false, fixAt: null, req: null, reqAt: null, fixDone: { at: nowIso(), note: String(i.note || "").slice(0, 200), req: reqOf(t.id) } }, "Brainy: 고침"); return t.term + " 고침 표시 풂"; } },
-      { name: "vocab_set_level", description: "단어 하나의 단계를 올린다 (2 만남 = 뜻 보고 맞힘 · 3 소화 = 맥락 보고 맞힘 · 4 실행 = 단어로 명령·실제로 씀). 동욱이 그 수준에 왔다고 분명히 말했을 때만. 단계는 내려가지 않는다.",
-        inputSchema: { type: "object", properties: { term: { type: "string" }, level: { type: "integer", enum: [2, 3, 4] }, why: { type: "string" } }, required: ["term", "level"] },
-        execute: function (i) { var t = findTerm(i.term); if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요"); save(t.id, { level: i.level }, "Brainy: " + (i.why || "대화에서")); return t.term + " → " + LV[i.level]; } },
+      /* 낮추기도 (2026-12-06 동욱 「실수로 단계 올린 거 수정이 안 돼」) — 낮추면 복습 일정도 그 단계에 맞게 다시, 기록에 「단계 낮춤」 */
+      { name: "vocab_set_level", description: "단어 하나의 단계를 바꾼다 — 올리기·낮추기 둘 다 (1 낯섦 = 아직 모름 · 2 만남 = 뜻 보고 맞힘 · 3 소화 = 맥락 보고 맞힘 · 4 실행 = 단어로 명령·실제로 씀). 올리기는 동욱이 그 수준에 왔다고 분명히 말했을 때만. 낮추기는 동욱이 실수로 올렸다거나 아직 모른다고 말했을 때 — 낮추면 복습 일정도 그 단계에 맞게 다시 잡고 기록에 「단계 낮춤」이 남는다.",
+        inputSchema: { type: "object", properties: { term: { type: "string" }, level: { type: "integer", enum: [1, 2, 3, 4] }, why: { type: "string" } }, required: ["term", "level"] },
+        execute: function (i) {
+          var t = findTerm(i.term); if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요");
+          var L = parseInt(i.level, 10), cur = lv(t.id); if (!(L >= 1 && L <= 4)) throw new Error("단계는 1~4 중 하나예요");
+          if (L === cur) return t.term + " 이미 " + LV[L];
+          if (L < cur) { lowerLevel(t.id, L, "Brainy — " + (i.why || "대화에서")); return t.term + " " + LV[cur] + " → " + LV[L] + " (낮춤 · 복습 일정 다시 잡음)"; }
+          save(t.id, { level: L }, "Brainy: " + (i.why || "대화에서")); return t.term + " → " + LV[L];
+        } },
       { name: "vocab_open", description: "단어장 화면을 연다: home(홈 대시보드) · review(복습·복습 주기) · stage(단계별 — 네 단계와 승급 시험) · new(새 개념) · lec(강의) · field(분야) · list(전체). term 을 주면 전체에서 그 단어를 펼친다.",
         inputSchema: { type: "object", properties: { view: { type: "string" }, term: { type: "string" } } },
         execute: function (i) {

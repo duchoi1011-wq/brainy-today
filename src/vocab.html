@@ -118,6 +118,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 #pickbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom, 0px));z-index:7;width:min(620px, calc(100% - 24px));display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--accent);box-shadow:0 6px 24px rgba(0,0,0,.15)}
 #pickbar>span:first-child{flex:1;min-width:0}
 .upbtn{flex:none;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--l4);font-size:13px;cursor:pointer}.upbtn:active{background:var(--l4);color:#fff}
+.upbtn.undo{color:var(--muted)}.upbtn.undo:active{background:var(--muted);color:#fff}
+.lvbtn{cursor:pointer;background:transparent;font-family:inherit}
+.lvpick{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .fseg{display:flex;gap:6px;margin:0 0 10px}
 .stagegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .stagebox{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
@@ -404,13 +407,20 @@ function loadLocal(){
 function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(prog)); } catch(e) {} }
 
 const chains = {};
+/* 단계는 보통 오르기만 한다. down: true 일 때만 낮춘다 (2026-12-06 동욱 「실수로 단계 올린 거 수정이 안 돼」 — 단계 고르기·되돌리기·Brainy) */
+const LASTUP = {};   // 방금 올린 단어 → 올리기 전 { level, srs, fuzzy, at } — 「↶ 되돌리기」 (10분, 이 화면에서만)
+const UNDO_MS = 600e3;
+const canUndo = id => LASTUP[id] && Date.now() - LASTUP[id].at < UNDO_MS && lv(id) > LASTUP[id].level;
 function save(id, patch, how){
   const cur = prog[id] || { level: 1 };
-  const next = { ...cur, ...patch, term: BYID[id].term, cat: BYID[id].cat, updatedAt: nowIso() };
-  next.level = Math.max(cur.level || 1, patch.level || 1);
-  if (next.level > (cur.level || 1)) {
+  const { down, ...rest } = patch;
+  const next = { ...cur, ...rest, term: BYID[id].term, cat: BYID[id].cat, updatedAt: nowIso() };
+  next.level = down ? Math.max(1, Math.min(4, rest.level || 1)) : Math.max(cur.level || 1, rest.level || 1);
+  if (next.level !== (cur.level || 1)) {
     next.history = [ ...(cur.history || []), { at: nowIso(), level: next.level, how } ].slice(-10);
   }
+  if (next.level > (cur.level || 1)) LASTUP[id] = { level: cur.level || 1, srs: cur.srs || null, fuzzy: !!cur.fuzzy, at: Date.now() };
+  else if (next.level < (cur.level || 1)) delete LASTUP[id];
   prog = { ...prog, [id]: next };
   if (mode === "db" && db) {
     chains[id] = (chains[id] || Promise.resolve())
@@ -429,6 +439,28 @@ function catLevel(cat){
 }
 function barHtml(c, n){ return `<div class="bar" role="img" aria-label="낯섦 ${c[1]}, 만남 ${c[2]}, 소화 ${c[3]}, 실행 ${c[4]}">${[1,2,3,4].map(L => c[L] ? `<span class="lv${L}" style="width:${c[L]/n*100}%"></span>` : "").join("")}</div>`; }
 const pill = L => `<span class="pill p${L}">${L} ${LV[L]}</span>`;
+/* 단계 낮추기 — 그 단계에 맞게 복습 간격도 다시(① 1일 · ② 3일 · ③ 7일 뒤), 기록에 「단계 낮춤」 */
+function lowerLevel(id, L, why){
+  const s0 = prog[id]?.srs, patch = { level: L, down: true };
+  if (s0) { const box = Math.min(s0.box ?? 0, L - 1); patch.srs = { ...s0, box, due: kday(rvNext(box)), last: nowIso() }; }
+  save(id, patch, "단계 낮춤" + (why ? ": " + why : ""));
+}
+function undoUp(id){   // 방금 올린 것 되돌리기 — 올리기 전 단계·복습 일정 그대로
+  const u = LASTUP[id]; if (!u) return;
+  const patch = { level: u.level, down: true, fuzzy: u.fuzzy };
+  if (u.srs) patch.srs = { ...u.srs, last: nowIso() };
+  save(id, patch, "단계 낮춤: 되돌리기");
+  delete LASTUP[id];
+}
+const lvPickBtn = t => `<button class="pill p${lv(t.id)} lvbtn" data-lvpick="${t.id}" title="눌러서 단계 바꾸기" aria-label="${esc(t.term)} 단계 바꾸기 — 지금 ${LV[lv(t.id)]}">${lv(t.id)} ${LV[lv(t.id)]} ▾</button>`;
+const undoBtn = t => canUndo(t.id) ? `<button class="upbtn undo" data-undoup="${t.id}" title="방금 올린 것 되돌리기 — ${LV[LASTUP[t.id].level]}로" aria-label="${esc(t.term)} 방금 올린 단계 되돌리기">↶</button>` : "";
+function lvPickHtml(t){
+  if (S.lvOpen !== t.id) return "";
+  const L = lv(t.id);
+  return `<div class="lvpick"><span class="small muted">단계 바꾸기</span><div class="btns" style="gap:6px">${[1,2,3,4].map(n => `<button class="chip${n === L ? " on" : ""}" data-lvset="${n}" data-id="${t.id}" aria-pressed="${n === L}">${n} ${LV[n]}</button>`).join("")}</div>
+    ${canUndo(t.id) ? `<button class="btn ghost" data-undoup="${t.id}">↶ 방금 올린 것 되돌리기 (${LV[LASTUP[t.id].level]}로)</button>` : ""}
+    <p class="small muted">낮추면 복습 일정도 그 단계에 맞게 다시 잡아요. 올리기는 시험 없이 바로예요.</p></div>`;
+}
 
 /* ---------- views ---------- */
 function renderHome(){
@@ -604,7 +636,8 @@ function listRows(){
 function detailHtml(t){
   const p = prog[t.id] || {};
   return `<section class="card stack" id="detail">
-    <div class="meta"><span class="tc">${esc(t.cat)} · ${epOf(t)}</span><span>${isFix(t.id) ? fixPill + " " : ""}${pill(lv(t.id))}</span></div>
+    <div class="meta"><span class="tc">${esc(t.cat)} · ${epOf(t)}</span><span>${isFix(t.id) ? fixPill + " " : ""}${lvPickBtn(t)}</span></div>
+    ${lvPickHtml(t)}
     <h3>${esc(t.term)}</h3>
     ${stageHtml(t)}
     ${ctxOk(t.id) ? `<div class="scene"><span class="lbl">장면</span>${esc(CTX[t.id].scene)}</div>` : ""}
@@ -659,6 +692,17 @@ document.addEventListener("click", e => {
     stageStart((todo.length ? todo : list).slice(0, STAGE_MAX).map(t => t.id), 0); return;
   }
   const one = e.target.closest("[data-onetest]"); if (one) { stageStart([one.dataset.onetest], 0); return; }
+  /* 단계 바꾸기 — 단계 표시를 누르면 ①~④ 고르기, 낮출 땐 한 번 확인 · ↶ 방금 올린 것 되돌리기 */
+  const lp = e.target.closest("[data-lvpick]");
+  if (lp) { const id = lp.dataset.lvpick, opening = S.detail !== id; S.lvOpen = opening || S.lvOpen !== id ? id : null; S.detail = id; render(); if (opening) showDetail(); return; }
+  const ls = e.target.closest("[data-lvset]");
+  if (ls) {
+    const id = ls.dataset.id, L = +ls.dataset.lvset, cur = lv(id), t = BYID[id]; if (!t || L === cur) { S.lvOpen = null; render(); return; }
+    if (L < cur) { if (!confirm(`「${t.term}」를 ${cur} ${LV[cur]} → ${L} ${ro(LV[L])} 낮출까요?\n복습 일정도 그 단계에 맞게 다시 잡아요.`)) return; S.lvOpen = null; lowerLevel(id, L, "직접 고름"); toast(`「${t.term}」 ${ro(LV[L])} 낮췄어요.`); return; }
+    S.lvOpen = null; save(id, { level: L, fuzzy: false }, "바로 올림 (단계 고름)"); toast(`「${t.term}」 ${ro(LV[L])} 올렸어요 — 실수면 ↶ 되돌리기`); return;
+  }
+  const ud = e.target.closest("[data-undoup]");
+  if (ud) { const id = ud.dataset.undoup, t = BYID[id]; if (!t || !canUndo(id)) return; const to = LASTUP[id].level; S.lvOpen = null; undoUp(id); toast(`「${t.term}」 ${ro(LV[to])} 되돌렸어요.`); return; }
   const dm = e.target.closest("[data-dom]");
   if (dm) { setDomain(dm.dataset.dom); render(); return; }
   const fc = e.target.closest("[data-fcat],[data-fmode]");

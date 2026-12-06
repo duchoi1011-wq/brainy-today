@@ -41,9 +41,16 @@
       { name: "vocab_fix_done", description: "고칠 단어 하나를 다 고쳤을 때 「이 단어는 고쳐요」 표시와 적은 글을 풀고, 무엇을 고쳤는지 한 줄 남긴다 (예: 뜻 고침 · 위키 페이지 새로 만듦). 볼트를 실제로 고친 뒤에만.",
         inputSchema: { type: "object", properties: { term: { type: "string" }, note: { type: "string" } }, required: ["term", "note"] },
         execute: function (i) { var t = findTerm(i.term); if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요"); save(t.id, { fix: false, fixAt: null, req: null, reqAt: null, fixDone: { at: nowIso(), note: String(i.note || "").slice(0, 200), req: reqOf(t.id) } }, "Brainy: 고침"); return t.term + " 고침 표시 풂"; } },
-      { name: "vocab_set_level", description: "단어 하나의 단계를 올린다 (2 만남 = 뜻 보고 맞힘 · 3 소화 = 맥락 보고 맞힘 · 4 실행 = 단어로 명령·실제로 씀). 동욱이 그 수준에 왔다고 분명히 말했을 때만. 단계는 내려가지 않는다.",
-        inputSchema: { type: "object", properties: { term: { type: "string" }, level: { type: "integer", enum: [2, 3, 4] }, why: { type: "string" } }, required: ["term", "level"] },
-        execute: function (i) { var t = findTerm(i.term); if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요"); save(t.id, { level: i.level }, "Brainy: " + (i.why || "대화에서")); return t.term + " → " + LV[i.level]; } },
+      /* 낮추기도 (2026-12-06 동욱 「실수로 단계 올린 거 수정이 안 돼」) — 낮추면 복습 일정도 그 단계에 맞게 다시, 기록에 「단계 낮춤」 */
+      { name: "vocab_set_level", description: "단어 하나의 단계를 바꾼다 — 올리기·낮추기 둘 다 (1 낯섦 = 아직 모름 · 2 만남 = 뜻 보고 맞힘 · 3 소화 = 맥락 보고 맞힘 · 4 실행 = 단어로 명령·실제로 씀). 올리기는 동욱이 그 수준에 왔다고 분명히 말했을 때만. 낮추기는 동욱이 실수로 올렸다거나 아직 모른다고 말했을 때 — 낮추면 복습 일정도 그 단계에 맞게 다시 잡고 기록에 「단계 낮춤」이 남는다.",
+        inputSchema: { type: "object", properties: { term: { type: "string" }, level: { type: "integer", enum: [1, 2, 3, 4] }, why: { type: "string" } }, required: ["term", "level"] },
+        execute: function (i) {
+          var t = findTerm(i.term); if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요");
+          var L = parseInt(i.level, 10), cur = lv(t.id); if (!(L >= 1 && L <= 4)) throw new Error("단계는 1~4 중 하나예요");
+          if (L === cur) return t.term + " 이미 " + LV[L];
+          if (L < cur) { lowerLevel(t.id, L, "Brainy — " + (i.why || "대화에서")); return t.term + " " + LV[cur] + " → " + LV[L] + " (낮춤 · 복습 일정 다시 잡음)"; }
+          save(t.id, { level: L }, "Brainy: " + (i.why || "대화에서")); return t.term + " → " + LV[L];
+        } },
       { name: "vocab_open", description: "단어장 화면을 연다: home(홈 대시보드) · review(복습·복습 주기) · stage(단계별 — 네 단계와 승급 시험) · new(새 개념) · lec(강의) · field(분야) · list(전체). term 을 주면 전체에서 그 단어를 펼친다.",
         inputSchema: { type: "object", properties: { view: { type: "string" }, term: { type: "string" } } },
         execute: function (i) {
