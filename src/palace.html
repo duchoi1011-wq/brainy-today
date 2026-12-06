@@ -7,7 +7,7 @@
 /*@include theme.css*/
 html{overflow-y:scroll}   /* 짧은 탭에서 스크롤바가 사라져 폭이 15px 바뀌지 않게 — 다른 앱과 같게 (2026-12-04 큼 검증 F13 · 동욱 「응 고쳐」) */
 /* 러닝 노트 (옛 기억의 궁전 2026-11-28 → 2026-12-05 동욱 「러닝 노트라 해줘」)
-   틀: 좁은 한 줄 기둥 · 위 머리말(장소 고르기) · 아래 탭 네 개(오늘 · 체화 · 장소 · 단어). 걷기는 장소에서 여는 화면. 색은 아래 토큰만 쓴다 — 남색 = 궁전·장면, 금색 = 매개 */
+   틀: 좁은 한 줄 기둥 · 위 머리말(장소 고르기) · 아래 탭 다섯 개(오늘 · 체화 · 장소 · 단어 · 프로젝트 — 2026-12-06 기반·암기 프로젝트). 걷기는 장소에서 여는 화면. 색은 아래 토큰만 쓴다 — 남색 = 궁전·장면, 금색 = 매개 */
 :root{
   --bg:#F3F1EC; --surface:#FFFFFF; --surface-2:#F8F6F1; --ink:#1B1915; --muted:#6B645B; --line:#E0DBD2;
   --accent:#4B46B8; --accent-ink:#FFFFFF; --gold:#A87A1E; --ok:#2E8B62; --ok-bg:#E3F3EA; --warn:#C2451E; --warn-bg:#FBEFD9;
@@ -153,6 +153,23 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 #lnUndo span{flex:1;min-width:0}#lnUndo .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 #lnUndo[hidden]{display:none}
 @media (hover:none){.ln-key{display:none}}
+/* 체화 페이지 — ① 해설 · ② 첨삭 (pl-learn.js) */
+.ln-exall{font-size:15px;line-height:1.65;padding:12px 14px;border-radius:10px;background:var(--surface-2)}
+.ln-ex{border-top:1px solid var(--line);padding:2px 0}.ln-ex:first-of-type{border-top:0}
+.ln-ex summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline;padding:10px 2px;min-height:44px;font-size:16px}
+.ln-ex summary::-webkit-details-marker{display:none}.ln-ex summary::after{content:"해설 ▾";margin-left:auto;flex:none;font-size:12px;color:var(--accent)}.ln-ex[open] summary::after{content:"접기 ▴"}
+.ln-ex summary .mono{flex:none;color:var(--accent);font-size:13px}
+.ln-exb{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--surface-2);display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;line-height:1.6}
+.ln-exb dt{font-size:12px;font-weight:600;color:var(--muted);padding-top:2px}.ln-exb dd{margin:0}
+.ln-exd{gap:12px}.ln-exl{gap:6px;padding:12px;border-radius:10px;background:var(--surface-2)}
+.ln-eb{display:flex;gap:6px;flex-wrap:wrap}.ln-eb .btn{flex:0 0 auto}
+.ln-er{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;border:1px dashed var(--line)}
+.ln-er.keep{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.ln-er .pl-in{margin:0}
+/* 기반 · 프로젝트 (pl-proj.js) */
+.pj-form{padding:14px;border-radius:12px;background:var(--surface-2)}
+.pj-steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pj-steps li{color:var(--muted)}.pj-steps li.on{color:var(--ink)}.pj-steps li.on b{color:var(--accent)}.pj-steps li.ok b{color:var(--ok)}
 /* 아래 탭 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
 #tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
@@ -175,6 +192,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
   <a href="#learn" data-v="learn"><span aria-hidden="true">◐</span>체화</a>
   <a href="#place" data-v="palace"><span aria-hidden="true">📍</span>장소</a>
   <a href="#words" data-v="words"><span aria-hidden="true">🔤</span>단어</a>
+  <a href="#proj" data-v="proj"><span aria-hidden="true">🎯</span>프로젝트</a>
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
@@ -204,8 +222,8 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pal: S.pal
 
 const nowIso = () => new Date().toISOString();
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
-/* 주소: #today · #learn · #learn/<주제> · #place(옛 #palace) · #walk(탭 아님 — 장소에서 연다) · #words */
-const view = () => { let v = decodeURIComponent((location.hash || "#today").slice(1)).split("/")[0]; if (v === "place") v = "palace"; return ["today", "learn", "palace", "walk", "words"].includes(v) ? v : "today"; };
+/* 주소: #today · #learn · #learn/<주제> · #place(옛 #palace) · #walk(탭 아님 — 장소에서 연다) · #words · #proj · #proj/<id> (기반 · 암기 프로젝트 — pl-proj.js) */
+const view = () => { let v = decodeURIComponent((location.hash || "#today").slice(1)).split("/")[0]; if (v === "place") v = "palace"; return ["today", "learn", "palace", "walk", "words", "proj"].includes(v) ? v : "today"; };
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function ago(iso){ const m = Math.round((Date.now() - Date.parse(iso || "")) / 60000); return !isFinite(m) ? "" : m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
 function toast(msg){
@@ -332,7 +350,7 @@ function sumHtml(p, d){
   </section>`;
 }
 function renderToday(){
-  return lnTodayHtml() + renderTodayPlace();
+  return lnTodayHtml() + projTodayHtml() + rcTodayHtml() + renderTodayPlace();
 }
 function renderTodayPlace(){
   const p = curPal(); if (!p) return noPal();
@@ -362,7 +380,7 @@ function noPal(){
 function renderPals(){
   const el = document.getElementById("pals"), ps = pals();
   el.innerHTML = ps.map((x, i) => `<button class="chip${i === S.pal ? " on" : ""}" data-pal="${i}" aria-pressed="${i === S.pal}">${esc(x.name.replace(/^궁전-/, ""))}<span>${esc(x.cat || x.for)}</span></button>`).join("");
-  el.hidden = !ps.length || ["learn", "words"].includes(view());
+  el.hidden = !ps.length || ["learn", "words", "proj"].includes(view());
 }
 function render(){
   const ae = document.activeElement;
@@ -372,7 +390,7 @@ function render(){
   document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === v || (v === "walk" && a.dataset.v === "palace"); a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   renderPals();
   document.getElementById("view").innerHTML = (note ? `<p class="note">${esc(note)}</p>` : "") +
-    (v === "learn" ? renderLearn() : v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : renderToday());
+    (v === "learn" ? renderLearn() : v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : v === "proj" ? renderProj() : renderToday());
 }
 document.addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { if (!document.activeElement?.classList?.contains("pl-in")) render(); }, 0); });
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
@@ -411,5 +429,6 @@ async function init(){
 /*@include mnem-method.js*/
 /*@include pl-mnem.js*/
 /*@include pl-capture.js*/
+/*@include pl-proj.js*/
 init();
 </script>

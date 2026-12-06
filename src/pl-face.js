@@ -106,7 +106,8 @@ function faceHtml(p, s, d){
       ${nx ? `<p class="small muted">다음 — ${esc(nx[1])}${nx[2] ? ": " + esc(nx[2]) : ""}</p>` : ""}
       ${t.meta ? `<p class="small"><span class="muted">메타반복 · </span>${esc(t.meta)}</p>` : ""}
     </div>`; }).join("") : `<div class="stack" style="gap:6px"><span class="lbl" style="margin:0">이 자리의 문장</span>
-      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">장소 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : `<p class="small muted">빈 면이에요. 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
+      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">장소 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : `<p class="small muted">빈 면이에요. 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>
+        <div class="btns"><button class="btn gold sm" data-rc="face" data-no="${esc(s.no)}">💡 이 면에 놓을 것 · 결합 추천받기</button></div>`}</div>`;
   return `<div class="face" id="face">
     <div class="meta"><div><span class="mono muted small">${esc(s.ch)}장${chName ? " " + esc(chName) : ""}${DIAL_ROW[dialOf(s).g] ? " · " + DIAL_ROW[dialOf(s).g] : ""} · ${i + 1}/${list.length}번째 자리</span><h3>${esc(s.no)}면${s.name ? " · " + esc(s.name) : ""}</h3></div><button class="btn ghost sm" data-fe="close">접기</button></div>
     ${picHtml(fk, "place", "장소 사진이 없어요 — 이 자리를 찍어 두면 걷기에서 순서대로 이어져요", "장소")}

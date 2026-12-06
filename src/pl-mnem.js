@@ -65,11 +65,20 @@ function wordHtml(t){
       <div class="btns"><button class="btn primary" data-mn="gen" data-id="${t.id}" ${genBusy(g) || !t.hook || !canWrite() ? "disabled" : ""}>${genBusy(g) ? "그리는 중…" : u ? "🎨 GPT로 다시 그리기" : "🎨 GPT로 매개 그리기"}</button>
         <label class="btn ghost${canWrite() ? "" : " off"}" for="upW">🖼 내 그림·사진 넣기</label></div>
       <input type="file" id="upW" accept="image/*" hidden>
+      ${wordSpotHtml(t)}
       ${mnemHtml(t)}
+      <p class="small"><a href="../vocab/?mw=${encodeURIComponent(String(t.term || "").trim())}#list">체화 단어장에서 이 단어 보기 →</a> <span class="muted">· 매개는 두 앱이 같은 볼트 단어장을 써요</span></p>
     </div>` : ""}
   </div>`;
 }
 
+/* 펼친 단어 — 자리에 놓았으면 어디인지, 아니면 「💡 이렇게 결합해서 외우세요」(pl-proj.js 결합 추천 창) */
+function wordSpotHtml(t){
+  const at = textSpot(t.term);
+  if (at) return `<p class="small"><span class="pill acc mono">${esc(slotLabel(at.s, at.b.type))}</span> ${esc(at.b.label)}${at.s.name ? " · " + esc(at.s.name) : ""}에 놓았어요</p>`;
+  return t.hook ? `<div class="btns"><button class="btn gold" data-rc="word" data-id="${esc(t.id)}">💡 이렇게 결합해서 외우세요</button></div>`
+    : `<p class="small muted">매개를 먼저 정하면 장소 면과 엮는 결합 추천을 받을 수 있어요 — 아래 「🔤 발음매개 만들기」부터.</p>`;
+}
 function renderWords(){
   const all = words();
   if (!all.length) return `<section class="card"><p class="empty">${FOREIGN.length || mode !== "loading" ? "매개법 단어가 아직 없어요.<br>오늘 탭 「📷 암기 사진·PDF」로 V 표시한 단어를 넣으면 여기에 떠요." : "단어를 불러오는 중이에요…"}</p></section>`;

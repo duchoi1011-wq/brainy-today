@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "d9f1e6ec05"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
-<script src="../shim.js?v=d9f1e6ec05"></script>
+<script>window.BRAINY_VERSION = "2194e542e9"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
+<script src="../shim.js?v=2194e542e9"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="apple-touch-icon" href="vocab-icon-180.png">
@@ -932,6 +932,7 @@ async function init(){
   let d0 = "학습 단어장"; try { d0 = localStorage.getItem(DOMKEY) || "학습 단어장"; } catch(e) {}
   const qs = new URLSearchParams(location.search);   // 광고·강의 실습 교과서의 「단어장에서 익히기 →」(?tv=1&c=<과정>#lec) — 학습 단어장 그 과정으로
   if (qs.get("tv")) { d0 = "학습 단어장"; LEC_GO = qs.get("c") || ""; history.replaceState(null, "", location.pathname + location.hash); }
+  if (qs.get("mw")) { d0 = "외국어 단어장"; S.listQ = qs.get("mw"); history.replaceState(null, "", location.pathname + "#list"); }   // 러닝 노트 단어 탭 「체화 단어장에서 이 단어 보기」(?mw=<단어>) — 매개는 두 앱이 같은 단어장 (2026-12-06)
   setDomain(d0);
   render();
   const c = window.claude;

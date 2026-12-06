@@ -741,6 +741,7 @@ async function init(){
   let d0 = "학습 단어장"; try { d0 = localStorage.getItem(DOMKEY) || "학습 단어장"; } catch(e) {}
   const qs = new URLSearchParams(location.search);   // 광고·강의 실습 교과서의 「단어장에서 익히기 →」(?tv=1&c=<과정>#lec) — 학습 단어장 그 과정으로
   if (qs.get("tv")) { d0 = "학습 단어장"; LEC_GO = qs.get("c") || ""; history.replaceState(null, "", location.pathname + location.hash); }
+  if (qs.get("mw")) { d0 = "외국어 단어장"; S.listQ = qs.get("mw"); history.replaceState(null, "", location.pathname + "#list"); }   // 러닝 노트 단어 탭 「체화 단어장에서 이 단어 보기」(?mw=<단어>) — 매개는 두 앱이 같은 단어장 (2026-12-06)
   setDomain(d0);
   render();
   const c = window.claude;
