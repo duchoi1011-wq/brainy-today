@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "e8449122cc"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
-<script src="../shim.js?v=e8449122cc"></script>
+<script>window.BRAINY_VERSION = "c635051ecf"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
+<script src="../shim.js?v=c635051ecf"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -561,10 +561,40 @@ details.more > .prose { padding: 0 16px 16px; }
 .tb-title { font-size: 20px; line-height: 1.3; margin: 0; color: var(--ink); }
 .tb-meta { font-size: 14px; color: var(--muted); margin: 0 !important; }
 .tb-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.tb-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-.tb-tc { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; }
-.tb-tc b { font-family: var(--g-mono); font-size: 12px; color: var(--accent); }
-.tb-tc:hover { border-color: var(--accent); }
+/* 차례 — 교과서처럼 번호 · 코드 · 제목 · 한 줄 (2026-12-07 동욱 「목록 목차 표시」) */
+.tb-toc { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.tb-toc-h { font-size: 14px; font-weight: 700; letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; }
+.tb-toc-l { list-style: none; margin: 0; padding: 0; }
+.tb-toc-l li + li { border-top: 1px dashed var(--line); }
+.tb-tc { font: inherit; width: 100%; display: flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 8px 4px; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
+.tb-tc:hover .tb-tt { color: var(--accent); }
+.tb-tn { flex: none; width: 20px; text-align: right; font-size: 14px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tb-tcd { flex: none; font-family: var(--g-mono); font-size: 12px; color: var(--accent); }
+.tb-tt { display: grid; gap: 2px; font-size: 16px; font-weight: 600; }
+.tb-tt small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.tb-tf .tb-tt { font-weight: 400; color: var(--muted); }
+/* 강조 — ==형광펜== */
+mark.tb-mk { background: color-mix(in srgb, var(--tb-key) 30%, transparent); color: inherit; padding: 0 2px; border-radius: 3px; }
+.tb-doc b, .tb-cell b { color: var(--ink); }
+/* ✏ 챗으로 고치기 */
+.tb-chat { margin: 0 0 16px; border: 1px solid var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+.tb-chat > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; min-height: 44px; padding: 12px 16px; cursor: pointer; font-size: 16px; }
+.tb-chat > summary .tb-hint { margin: 0; }
+.tb-chat[open] > summary { border-bottom: 1px solid var(--line); }
+.tb-chat > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.tb-tks { display: grid; gap: 8px; margin-top: 12px; max-height: 320px; overflow-y: auto; }
+.tb-tk { max-width: 88%; padding: 8px 12px; border-radius: 12px; }
+.tb-tk p { font-size: 14px !important; line-height: 1.6 !important; margin: 0 !important; white-space: pre-wrap; }
+.tb-tk-me { justify-self: end; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.tb-tk-ai { justify-self: start; background: var(--surface); border: 1px solid var(--line); }
+.tb-tw { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.tb-cf { display: grid; gap: 8px; padding: 12px 0 16px; }
+.tb-cs { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.tb-cs select { flex: 1; min-width: 0; }
+.tb-chat textarea { width: 100%; font: inherit; font-size: 16px; }
+.tb-fixit { margin: 4px 0 0 !important; }
+.tb-fixbtn { all: unset; cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; min-height: 44px; }
+.tb-fixbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .tb-sec { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); margin: 12px 0; scroll-margin-top: 72px; }
 .tb-part { padding: 16px 20px 8px; background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
 .tb-sh { font-size: 20px; margin: 0 0 12px; }
@@ -636,6 +666,7 @@ textarea.tb-in { resize: vertical; min-height: 0; }
   .tb-doc { padding: 16px 12px 12px; }
   .tb-body, .tb-part { padding-left: 12px; padding-right: 12px; }
   .tb-tc { min-height: 44px; }
+  .tb-tk { max-width: 96%; }
   .tb-sec > summary { min-height: 52px; padding: 12px; }
 }
 
@@ -1508,10 +1539,13 @@ window.TV = (() => {
    · 실습 칸 → 그 칸이 하는 챕터만 펼쳐 보이기(chapterFor — 칸 코드 · 차시 코드 · 제목으로 찾는다).
    · 📒 학습 앱에 보내기 = 챕터마다 편집 칸(제목 · 외울 흐름 · 떠올리기)을 고친 뒤 보낸다 → pl.edit/<id> kind learn-in (to-vocab.js 와 같은 길 —
      맥 learn_app.apply_learn_in 이 러닝 노트 「체화」 탭에 「대기」로 넣는다).
+   · ✏ 챗으로 고치기 = 단원 맨 위 대화 칸 · 챕터마다 「✏ 이 챕터 고치기」 → tb.edit/<id> {status "대기", say, scope(챕터 코드), turns}
+     → 맥 textbook_gen.edit 가 참고서 틀을 지키며 볼트 md 를 고치고 turns 에 답 한 줄 (2026-12-07 동욱 「챗으로 교과서를 수정할수 있게」). 「↶ 되돌리기」 = undo.
+   · 강조: **굵게** · ==형광펜== (참고서 틀 「줄글과 줄 세우기」).
    id = 강의 "course-<강의 id>-<p Part 번호 | ch 차시 | all>" · 광고 "ad-<과 번호>". */
 var TB = (function () {
   var db = null, onChange = function () {};
-  var PAGE = {}, REQ = {}, ON = {}, INFO = {}, PARSED = {}, OPEN = {}, DRAFT = {}, EDIT = {}, FOCUSED = "";
+  var PAGE = {}, REQ = {}, EDT = {}, CHAT = {}, ON = {}, INFO = {}, PARSED = {}, OPEN = {}, DRAFT = {}, EDIT = {}, FOCUSED = "";
   var FIXED = ["파트 요약 해설", "용어 풀이", "한눈에 정리", "확인 문제", "내 일에 옮기기"];
   var LEARN = "../palace/#learn", MAX_FLOW = 8;
   var SENT = (function () { try { return JSON.parse(lsGet("tb.sent") || "{}") || {}; } catch (e) { return {}; } })();
@@ -1521,16 +1555,18 @@ var TB = (function () {
     if (!db || ON[id]) return; ON[id] = true;
     db.doc("tb.page/" + id).onSnapshot(function (s) { PAGE[id] = s.exists ? s.data() : null; onChange(id); }, function () {});
     db.doc("tb.req/" + id).onSnapshot(function (s) { REQ[id] = s.exists ? s.data() : null; onChange(id); }, function () {});
+    db.doc("tb.edit/" + id).onSnapshot(function (s) { EDT[id] = s.exists ? s.data() : null; onChange(id); }, function () {});
   }
   function has(id) { return !!(PAGE[id] && PAGE[id].md); }
   function busy(id) { var r = REQ[id]; return !!(r && (r.status === "대기" || r.status === "만드는 중")); }
-  function sig(id) { var p = PAGE[id], r = REQ[id]; return (p ? p.at + p.chars : "-") + "|" + (r ? r.status + (r.step || "") + (r.n || "") + (r.msg || "") : "-"); }
+  function sig(id) { var p = PAGE[id], r = REQ[id], e = EDT[id]; return (p ? p.at + p.chars : "-") + "|" + (r ? r.status + (r.step || "") + (r.n || "") + (r.msg || "") : "-") + "|" + (e ? e.status + (e.step || "") + (e.n || "") + (e.turns || []).length : "-"); }
+  function editing(id) { var e = EDT[id]; return !!(e && (e.status === "대기" || e.status === "고치는 중")); }
 
   /* ── 마크다운 → HTML (참고서 틀의 모양만: 머리말 · 문단 · 목록 · 표 · 코드 · > [!상자]) ── */
   function inl(s) {
     return String(s == null ? "" : s).split("`").map(function (p, i) {
       if (i % 2) return "<code>" + esc(p) + "</code>";
-      return esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1")
+      return esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/==([^=]+?)==/g, '<mark class="tb-mk">$1</mark>').replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1")
         .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/★/g, '<span class="tb-star">★</span>');
     }).join("");
   }
@@ -1598,7 +1634,7 @@ var TB = (function () {
     });
     PARSED[id] = o; return o;
   }
-  function plain(s) { return String(s || "").replace(/`([^`]*)`/g, "$1").replace(/\*\*|__/g, "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim(); }
+  function plain(s) { return String(s || "").replace(/`([^`]*)`/g, "$1").replace(/\*\*|__|==/g, "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim(); }
   /* 칸 안의 「### 이름」 아래 첫 문단 */
   function subPara(sec, name) {
     var i = sec.L.findIndex(function (l) { return new RegExp("^###\\s+" + name).test(l); }); if (i < 0) return "";
@@ -1633,7 +1669,7 @@ var TB = (function () {
 
   /* ── 한 칸(파트 요약 해설 · 챕터 · 용어 …) ── */
   function sendBtn(id, i) { var k = id + "|" + i, s = SENT[k]; return '<div class="tb-send">' + (s ? '<span class="pill tb-ok">✓ 학습 앱에 보냄 ' + esc(when(s)) + '</span> <a class="btn" href="' + LEARN + '" target="_blank" rel="noopener">러닝 노트 열기 →</a> ' : "") + '<button type="button" class="btn" data-tbsend="' + esc(k) + '">📒 ' + (s ? "다시 고쳐서 보내기" : "학습 앱에 보내기 · 고쳐서") + "</button></div>" + (EDIT[k] ? editHtml(id, i) : ""); }
-  function secBody(id, i, sec) { return blocks(sec.L) + (sec.fixed === "확인 문제" ? "" : sendBtn(id, i)); }
+  function secBody(id, i, sec) { return blocks(sec.L) + (sec.fixed === "확인 문제" ? "" : sendBtn(id, i)) + '<p class="tb-fixit"><button type="button" class="tb-fixbtn" data-tbfix="' + esc(id + "|" + i) + '">✏ 이 칸 고쳐 달라기 — 표로 · 쉽게 · 짧게 …</button></p>'; }
   function secHtml(id, i, sec) {
     var o = OPEN[id] || {}, k = id + "|" + i;
     if (sec.fixed === "파트 요약 해설") return '<section class="tb-sec tb-part" id="tb-' + esc(id) + "-" + i + '"><h3 class="tb-sh">📖 파트 요약 해설</h3>' + secBody(id, i, sec) + "</section>";
@@ -1658,11 +1694,50 @@ var TB = (function () {
       '<div class="tb-acts"><button type="button" class="btn" data-tball="' + esc(id) + '">' + (allOpen ? "모두 접기" : "모두 펼치기") + "</button>" +
       (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div></div>" +
       blocks(d.pre) +
-      '<nav class="tb-toc" aria-label="참고서 차례">' + d.secs.map(function (s, i) { return '<button type="button" class="tb-tc" data-tbgo="' + esc(id + "|" + i) + '">' + (s.code ? "<b>" + esc(s.code) + "</b> " : "") + esc(plain(shortH(s))) + "</button>"; }).join("") + "</nav>" +
+      tocHtml(id, d) + chatHtml(id, d) +
       d.secs.map(function (s, i) { return secHtml(id, i, s); }).join("") +
       '<p class="tb-src">정본: 볼트 <code>' + esc(p.path || "") + "</code> — 볼트에서 고치면 10초 안에 여기도 바뀌어요</p></article>";
     if (FOCUSED && FOCUSED !== "done") { var el = FOCUSED; FOCUSED = "done"; [60, 400, 1200].forEach(function (ms, n) { setTimeout(function () { var e = document.getElementById(el); if (!e) return; var top = e.getBoundingClientRect().top; if (n === 0 || Math.abs(top - 72) > 40) e.scrollIntoView({ block: "start" }); }, ms); }); }   // 처음 열 때 위 칸이 늦게 그려지면 자리가 밀린다 — 두 번 더 맞춘다
     return h;
+  }
+  /* ── 차례 — 교과서처럼 번호 · 챕터 코드 · 제목 · 한 줄 (누르면 그 칸이 펼쳐지며 간다) ── */
+  function tocHtml(id, d) {
+    var n = 0;
+    return '<nav class="tb-toc" aria-label="참고서 차례"><div class="tb-toc-h">차례</div><ol class="tb-toc-l">' + d.secs.map(function (s, i) {
+      var pv = s.fixed ? "" : firstSentence(subPara(s, "챕터 요약") || subPara(s, "해설"), 56);
+      return '<li class="' + (s.fixed ? "tb-tf" : "tb-tch") + '"><button type="button" class="tb-tc" data-tbgo="' + esc(id + "|" + i) + '">' +
+        '<span class="tb-tn">' + (s.fixed ? "·" : ++n) + "</span>" + (s.code ? '<b class="tb-tcd">' + esc(s.code) + "</b>" : "") +
+        '<span class="tb-tt">' + esc(plain(shortH(s))) + (pv ? "<small>" + esc(pv) + "</small>" : "") + "</span></button></li>";
+    }).join("") + "</ol></nav>";
+  }
+
+  /* ── ✏ 챗으로 고치기 — 말로 시키면 맥이 이 단원 md 를 고친다 ── */
+  function chatHtml(id, d) {
+    var e = EDT[id] || {}, turns = (e.turns || []).slice(-8), c = CHAT[id] || (CHAT[id] = { say: "", scope: "" }), busyE = editing(id);
+    var opts = '<option value="">단원 전체</option>' + d.secs.map(function (s) { var v = s.code || s.h; return '<option value="' + esc(v) + '"' + (c.scope === v ? " selected" : "") + ">" + esc((s.code ? s.code + " " : "") + plain(shortH(s))) + "</option>"; }).join("");
+    var log = turns.map(function (t) { return '<div class="tb-tk tb-tk-' + (t.who === "me" ? "me" : "ai") + '"><span class="tb-tw">' + (t.who === "me" ? "나" : "Brainy") + (t.scopeName ? " · " + esc(t.scopeName) : "") + " · " + esc(when(t.at)) + "</span>" + "<p>" + esc(t.t || "") + "</p></div>"; }).join("");
+    var st = busyE ? '<p class="tb-step" role="status" aria-live="polite"><span class="tb-dot" aria-hidden="true"></span> ' + (e.status === "대기" ? "맥이 받기를 기다려요 — 켜져 있으면 몇 초 안에 시작해요" : "고치는 중 · " + esc(e.step || "시작") + (e.n ? " · 동작 " + e.n : "")) +
+      ' <span class="tb-min" data-since="' + esc((e.status === "대기" ? e.at : e.started) || "") + '">' + esc(ago((e.status === "대기" ? e.at : e.started) || "")) + "</span></p>" : (e.status === "오류" ? '<p class="tb-err">지난 고침이 멈췄어요 — ' + esc(e.msg || "") + "</p>" : "");
+    var hasEdit = (e.turns || []).some(function (t) { return t.who === "brainy" && !/되돌렸|그대로|못 /.test(t.t || ""); });
+    return '<details class="tb-chat" data-tbchat="' + esc(id) + '"' + (c.open || busyE || turns.length ? " open" : "") + '><summary><b>✏ 챗으로 고치기</b><span class="tb-hint">말로 시키면 맥의 Claude가 이 참고서를 고쳐요 · 1~5분</span></summary>' +
+      (log ? '<div class="tb-tks">' + log + "</div>" : '<p class="tb-hint">예: 「CH01-02 단축키를 표로 정리해 줘」 · 「파트 요약 해설을 더 쉽게」 · 「확인 문제 2개 더」</p>') + st +
+      '<div class="tb-cf"><label class="tb-cs"><span>고칠 곳</span><select class="tb-in" data-tbcs="' + esc(id) + '">' + opts + "</select></label>" +
+      '<textarea class="tb-in" data-tbsay="' + esc(id) + '" rows="2" placeholder="어떻게 고칠지 말해 주세요"' + (busyE ? " disabled" : "") + ">" + esc(c.say) + "</textarea>" +
+      '<div class="tb-acts"><button type="button" class="btn primary" data-tbchatgo="' + esc(id) + '"' + (busyE ? " disabled" : "") + ">고쳐 줘</button>" +
+      (hasEdit && !busyE ? '<button type="button" class="btn" data-tbundo="' + esc(id) + '">↶ 마지막 고침 되돌리기</button>' : "") + "</div></div></details>";
+  }
+  function chatSend(id, undo) {
+    var info = INFO[id] || {}, c = CHAT[id] || {}, d = parse(id), e = EDT[id] || {};
+    if (!db || !d) { toast("기록 저장소에 연결된 뒤 고칠 수 있어요. 새로고침해 주세요."); return; }
+    if (editing(id)) { toast("지난 고침이 아직 도는 중이에요. 끝나면 다시 보내 주세요."); return; }
+    var say = undo ? "마지막 고침 되돌리기" : String(c.say || "").trim();
+    if (!say) { toast("어떻게 고칠지 한 줄 써 주세요."); return; }
+    if (undo && !confirm("마지막으로 챗으로 고친 것을 고치기 전 판으로 되돌려요. 진행할까요?")) return;
+    var sec = d.secs.filter(function (s) { return (s.code || s.h) === c.scope; })[0], scopeName = undo ? "" : (sec ? (sec.code ? sec.code + " " : "") + plain(shortH(sec)) : "단원 전체");
+    var now = new Date().toISOString(), turns = (e.turns || []).slice(-29).concat([{ who: "me", t: say, scopeName: scopeName, at: now }]);
+    var r = { status: "대기", say: say, scope: undo ? "" : (sec ? (sec.code || sec.h) : ""), scopeName: scopeName, undo: !!undo, app: info.app || "", unit: info.unit || d.title || "", at: now, turns: turns, step: "", n: 0, msg: "" };
+    EDT[id] = r; if (!undo) c.say = ""; repaint();
+    db.doc("tb.edit/" + id).set(r).catch(function () { EDT[id] = e; toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); repaint(); });
   }
   function focus(id, code) {
     var d = parse(id), key = location.hash + "|" + code; if (!d || focus._k === key) return;
@@ -1742,7 +1817,7 @@ var TB = (function () {
     }, function () { toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
   }
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "tb-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
-  function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbed]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
+  function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbed],[data-tbchat]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
 
   function ask(id) {
     var info = INFO[id]; if (!info || !db) { toast("기록 저장소에 연결된 뒤 만들 수 있어요. 새로고침해 주세요."); return; }
@@ -1754,7 +1829,15 @@ var TB = (function () {
   }
 
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-tbgen],[data-tbgo],[data-tball],[data-tbsend],[data-tbok],[data-tbcancel]"); if (!b) return;
+    var b = e.target.closest("[data-tbgen],[data-tbgo],[data-tball],[data-tbsend],[data-tbok],[data-tbcancel],[data-tbchatgo],[data-tbundo],[data-tbfix]"); if (!b) return;
+    if (b.dataset.tbchatgo) return chatSend(b.dataset.tbchatgo);
+    if (b.dataset.tbundo) return chatSend(b.dataset.tbundo, true);
+    if (b.dataset.tbfix) {   // 칸의 「✏ 이 칸 고쳐 달라기」 → 위 대화 칸을 그 칸으로 맞추고 쓰는 칸에 커서
+      var f = b.dataset.tbfix.split("|"), dd = parse(f[0]), sc = dd && dd.secs[+f[1]]; if (!sc) return;
+      var cc = CHAT[f[0]] || (CHAT[f[0]] = { say: "", scope: "" }); cc.scope = sc.code || sc.h; cc.open = true; repaint();
+      setTimeout(function () { var w = document.querySelector('[data-tbchat="' + f[0] + '"]'); if (!w) return; w.open = true; w.scrollIntoView({ behavior: "smooth", block: "start" }); var t = w.querySelector("textarea"); if (t) t.focus({ preventScroll: true }); }, 40);
+      return;
+    }
     if (b.dataset.tbgen) return ask(b.dataset.tbgen);
     if (b.dataset.tbgo) { var g = b.dataset.tbgo.split("|"); (OPEN[g[0]] = OPEN[g[0]] || {})[g[1]] = true; var el = document.getElementById("tb-" + g[0] + "-" + g[1]); if (el) { if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
     if (b.dataset.tball) { var id = b.dataset.tball, d = parse(id); if (!d) return; var all = d.secs.every(function (s, i) { return s.fixed === "파트 요약 해설" || (OPEN[id] || {})[i]; }); OPEN[id] = {}; if (!all) d.secs.forEach(function (s, i) { OPEN[id][i] = true; }); repaint(); return; }
@@ -1763,17 +1846,24 @@ var TB = (function () {
     if (b.dataset.tbcancel) { delete EDIT[b.dataset.tbcancel]; repaint(); }
   });
   document.addEventListener("input", function (e) {
+    var cs = e.target.closest("[data-tbsay],[data-tbcs]");
+    if (cs) { var cid = cs.dataset.tbsay || cs.dataset.tbcs, ch = CHAT[cid] || (CHAT[cid] = { say: "", scope: "" }); if (cs.dataset.tbsay) ch.say = cs.value; else ch.scope = cs.value; return; }
     var f = e.target.closest("[data-tbf]"), w = f && f.closest("[data-tbed]"); if (!w) return;
     var dr = DRAFT[w.dataset.tbed]; if (!dr) return; dr[f.dataset.tbf] = f.value;
     if (f.dataset.tbf === "flow") { var c = w.querySelector("[data-tbcount]"); if (c) { var cn = f.value.split("\n").filter(function (x) { return x.trim(); }).length; c.textContent = cn; c.parentNode.classList.toggle("tb-over", cn > MAX_FLOW); } }
   });
   document.addEventListener("toggle", function (e) {
-    var s = e.target; if (!s.dataset || !s.dataset.tbsec || /-cell$/.test(s.dataset.tbsec)) return;
+    var s = e.target; if (s.dataset && s.dataset.tbchat) { (CHAT[s.dataset.tbchat] = CHAT[s.dataset.tbchat] || { say: "", scope: "" }).open = s.open; return; }
+    if (!s.dataset || !s.dataset.tbsec || /-cell$/.test(s.dataset.tbsec)) return;
     var p = s.dataset.tbsec.split("|"); (OPEN[p[0]] = OPEN[p[0]] || {})[p[1]] = s.open;
   }, true);
+  document.addEventListener("keydown", function (e) {
+    var t = e.target.closest && e.target.closest("[data-tbsay]"); if (!t || e.isComposing) return;
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); chatSend(t.dataset.tbsay); }
+  });
   setInterval(function () { document.querySelectorAll(".tb-min[data-since]").forEach(function (e) { e.textContent = ago(e.dataset.since); }); }, 20000);
   /* 지금 편집 칸에 쓰는 중이면 앱이 본문을 다시 그리지 않게 (한글 조합 보호) */
-  function typing() { var a = document.activeElement; return !!(a && a.closest && a.closest("[data-tbed]")); }
+  function typing() { var a = document.activeElement; return !!(a && a.closest && (a.closest("[data-tbed]") || (a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
   return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing };
 })();
 
