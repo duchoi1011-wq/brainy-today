@@ -1,6 +1,6 @@
 <script>
 /* 전체 현황 — Brainy 연결 (build.py 가 brainy-chat.js 앞에 붙인다)
-   mode(): 맥으로만 답한다(본계정 · 클라우드로 넘기지 않음) + 받는 사람(agent: brainy 또는 ~/agents 폴더 이름) + 엔진(engine: claude · gpt · gemini).
+   mode(): 받는 사람(agent: brainy 또는 ~/agents 폴더 이름) + 엔진(engine: claude · gpt · gemini).
            맥의 ai_runner.py 가 agent 로 폴더를, engine 으로 Claude Code · Codex(ChatGPT 계정) · Gemini(읽기만)를 고른다.
    bar(): 대화창 윗줄 — 받는 사람 단추 · 엔진 단추 3개 (누르면 hub.html 의 setWho · setEng → BRAINY_CHAT.repaint)
    ctx(): 모든 앱의 현황·볼 것·에이전트를 통째로 보낸다. 앱 데이터는 hub.html 이 window.HUB_APP 으로 내준다. */
@@ -10,7 +10,7 @@
     modelPick: false,   // 모델 줄 대신 아래 bar(받는 사람·엔진)
     mode: function () {
       var h = H(), w = h ? h.who() : { id: "brainy" }, e = h ? h.engine() : { id: "claude" };
-      var m = { where: "mac", cloud: false, engine: e.id };
+      var m = { engine: e.id };
       if (w.id !== "brainy") { m.agent = w.id; m.agentName = w.name; }
       if (e.id === "claude" && window.BRAINY_PARTS && window.BRAINY_PARTS.modelShort && window.BRAINY_PARTS.modelShort()) m.model = window.BRAINY_PARTS.modelShort();   // 다른 앱에서 고른 Claude 모델을 같이 쓴다
       return m;

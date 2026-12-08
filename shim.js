@@ -217,18 +217,7 @@
   };
   /* ---------- Brainy 대화 (sample) — 질문을 Supabase 에 두면 맥의 Claude(구독)가 집어서 답을 흘려보낸다 ---------- */
   var aiWait = {};   // id -> {opts, json, text, at, resolve, reject, timers}
-  var READ_TOOL = /^(get_|search_)/;  // 결과가 필요한 읽기 도구는 Brainy 가 볼트를 직접 읽는다 (맥: 파일, 클라우드: notes 표)
-  var HANDOFF = "맥의 Brainy에게 넘기는 중";   // supabase/functions/brainy-ai 와 같은 글
-  // 질문은 먼저 클라우드 Brainy(Supabase Edge Function + 콘솔 API)가 받는다. 못 받으면 status "요청" 으로 맥에 넘긴다.
-  function aiCloud(id, req) {
-    function toMac() {
-      sb.from("docs").update({ data: Object.assign({}, req, { status: "요청" }) }).eq("path", "ai/" + id).eq("data->>status", "클라우드").then(function () {}, function () {});
-    }
-    sb.functions.invoke("brainy-ai", { body: { id: id } }).then(function (r) {
-      var st = r.error && r.error.context && r.error.context.status;
-      if (r.error && st !== 409) toMac();   // 409 = 이미 집었다
-    }, toMac);
-  }
+  var READ_TOOL = /^(get_|search_)/;  // 결과가 필요한 읽기 도구는 Brainy 가 볼트 파일을 직접 읽는다
   function toJpeg(blob) {
     return new Promise(function (resolve) {
       var url = URL.createObjectURL(blob), img = new Image();
@@ -253,12 +242,8 @@
   function aiOut(id, o) {
     var w = aiWait[id]; if (!w || !o) return;
     if (o.updatedAt && w.at && o.updatedAt <= w.at && o.status === w.status) return;
-    w.at = o.updatedAt; w.status = o.status; w.seen = true; w.via = o.via || "mac";
+    w.at = o.updatedAt; w.status = o.status; w.seen = true;
     if (w.opts.onProgress) { try { w.opts.onProgress({ status: o.status, doing: o.doing || "", steps: o.steps || [], nsteps: o.nsteps || 0, agents: o.agents || [], text: typeof o.text === "string" ? o.text : "" }); } catch (e) {} }   // 지금 하는 일 — 맥 ai_runner 가 도구마다 한 줄씩 (같이 하기 칸 · 앱 규칙 「만들 때」 11)
-    if (o.via === "cloud" && o.doing === HANDOFF && !w.handed) {   // 클라우드가 못 받아 맥으로 넘겼다 — 맥도 꺼져 있으면 여기서 알린다
-      w.handed = true;
-      w.timers.push(setTimeout(function () { if (w.via === "cloud" && !w.text) aiFail(id, "unavailable", "답할 곳이 없어요", "⚠ 지금은 Brainy가 답할 수 없어요 — 클라우드 Brainy(콘솔 API 키)를 쓸 수 없고 맥도 꺼져 있어요. 잠시 뒤 다시 보내 주세요."); }, 25000));
-    }
     if (o.doing && !o.text && !w.text && o.doing !== w.doing && w.opts.onText && !w.json) {   // 글 쓰기 전 — 지금 하는 일을 잠깐 보여 준다
       w.doing = o.doing; try { w.opts.onText({ text: "⋯ " + o.doing, delta: "" }); } catch (e) {}
     }
@@ -298,12 +283,12 @@
       var imgs = (opts.images || []).slice(0, 5);
       return Promise.all(imgs.map(toJpeg)).then(function (list) {
         var id = "a" + Date.now().toString(36) + rid().slice(0, 6);
-        /* opts.where "mac" = 맥의 Claude Code 가 볼트 폴더에서 직접 답한다(볼트 지침·스킬·자료를 읽음). 12초 안에 맥이 안 집으면 클라우드로 넘긴다.
-           opts.cloud === false (where "mac" 과 같이) = 맥으로만 — 맥이 안 집어도 클라우드(콘솔 API 키)로 넘기지 않는다. 45초 안에 안 집으면 요청을 거두고 알린다 (광고 실습 · 2026-11-28 동욱 「클로드 콘솔 말고 이 본계정 사용량으로」)
-           opts.model = haiku · sonnet · opus (콘텐츠 기획 「Claude 모드」) — 맥은 그 모델로, 클라우드는 같은 급(quick·default·complex)으로 */
-        var mac = opts.where === "mac", macOnly = mac && opts.cloud === false, TIER_OF = { haiku: "quick", sonnet: "default", opus: "complex" };
+        /* 모든 대화는 맥으로만 — 맥의 Claude Code(본계정 맥스 구독)가 볼트 폴더에서 직접 답한다(볼트 지침·스킬·자료를 읽음).
+           클라우드(콘솔 API 키)로 넘기지 않는다. 45초 안에 맥이 안 집으면 요청을 거두고 알린다 (2026-12-08 동욱 「콘솔 사용량 말고 내 맥스 사용한도로 만들어」)
+           opts.model = haiku · sonnet · opus (콘텐츠 기획 「Claude 모드」) — 맥이 그 모델로 답한다 */
+        var TIER_OF = { haiku: "quick", sonnet: "default", opus: "complex" };
         var req = {
-          status: mac ? "요청" : "클라우드", input: input, json: !!json, tier: opts.modelTier || TIER_OF[opts.model] || "default", createdAt: new Date().toISOString(),
+          status: "요청", input: input, json: !!json, tier: opts.modelTier || TIER_OF[opts.model] || "default", createdAt: new Date().toISOString(),
           tools: (opts.tools || []).filter(function (t) { return !READ_TOOL.test(t.name); }).map(function (t) { return { name: t.name, description: t.description || "", inputSchema: t.inputSchema || {} }; }),
           images: list.filter(Boolean)
         };
@@ -311,25 +296,19 @@
         if (opts.agent) { req.agent = String(opts.agent); if (opts.agentName) req.agentName = String(opts.agentName); }   // 받는 사람 — 맥이 ~/agents/<폴더> 에서 답한다 (전체 현황 · 2026-11-28)
         if (opts.engine) req.engine = String(opts.engine);   // 엔진 claude · gpt · gemini — 맥 ai_runner 가 고른다 (맥으로만 갈 때만 뜻이 있다)
         if (opts.long) req.long = true;   // 긴 일 — 맥이 90분까지 돌린다 (같이 하기 칸 · 2026-12-05 「긴 일도 끝까지 돌게」)
+        if (opts.nolimit) req.nolimit = true;   // 한도 없음 — 맥이 끝날 때까지 돌리고, 화면도 시간으로 끊지 않는다. 멈추기는 동욱이 ■ 로 (대화창 · 2026-12-08 동욱 「한도 없이 진행하기로 해」)
         if (opts.onId) { try { opts.onId(id); } catch (e) {} }   // 화면을 닫았다 열어도 sample.watch(id) 로 다시 붙게
         return new Promise(function (resolve, reject) {
           var w = aiWait[id] = { opts: opts, json: !!json, text: "", at: "", resolve: resolve, reject: reject, timers: [], seen: false };
           w.timers.push(setTimeout(function () {
             if (w.seen) return;
-            if (!macOnly) { aiFail(id, "unavailable", "맥이 답하지 않아요", "⚠ Brainy가 답하지 않아요 — 인터넷을 확인하고 다시 보내 주세요."); return; }
-            var say = function () { aiFail(id, "unavailable", "맥이 꺼져 있거나 바빠서 답하지 못했어요. 이 앱은 맥(본계정)으로만 답해요 — 맥이 켜져 있는지 보고 다시 보내 주세요."); };   // 대화창이 「⚠ + 이 글」로 한 번만 보인다
+            var say = function () { aiFail(id, "unavailable", "맥이 꺼져 있거나 바빠서 답하지 못했어요. Brainy는 맥(본계정)으로만 답해요 — 맥이 켜져 있는지 보고 다시 보내 주세요."); };   // 대화창이 「⚠ + 이 글」로 한 번만 보인다
             // 아직 「요청」일 때만 거둔다 — 그사이 맥이 집었으면(받음) 덮지 않고 답을 기다린다 (11-28 검증 낮음 2: 취소가 받음에 덮여 아무도 안 보는 답을 만듦)
             sb.from("docs").update({ data: { status: "취소" } }).eq("path", "ai/" + id).eq("data->>status", "요청").select("path").then(function (r) {
-              if (r.error || (r.data && r.data.length)) say();   // 0줄 = 맥이 이미 집음 → 그대로 기다린다 (9분 한도는 따로)
+              if (r.error || (r.data && r.data.length)) say();   // 0줄 = 맥이 이미 집음 → 그대로 기다린다 (시간 한도는 따로)
             }, say);
-          }, mac ? 45000 : 25000));
-          if (mac && !macOnly) w.timers.push(setTimeout(function () {   // 맥이 꺼져 있으면 클라우드가 대신
-            if (w.seen) return;
-            sb.from("docs").update({ data: Object.assign({}, req, { status: "클라우드" }) }).eq("path", "ai/" + id).eq("data->>status", "요청").select("path").then(function (r) {
-              if (r.data && r.data.length) aiCloud(id, Object.assign({}, req, { status: "클라우드" }));
-            }, function () {});
-          }, 12000));
-          w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요", (w.text ? w.text + "\n\n" : "") + "⚠ 답이 너무 오래 걸려 멈췄어요. 다시 보내 주세요."); }, (opts.long ? 95 : 9) * 60 * 1000));
+          }, 45000));
+          if (!opts.nolimit) w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요", (w.text ? w.text + "\n\n" : "") + "⚠ 답이 너무 오래 걸려 멈췄어요. 다시 보내 주세요."); }, (opts.long ? 95 : 9) * 60 * 1000));
           w.timers.push(setInterval(function () { aiPoll(id); }, 1500));   // 실시간 알림을 놓쳐도 받도록
           if (opts.signal) opts.signal.addEventListener("abort", function () {
             sb.from("docs").upsert({ path: "ai/" + id, coll: "ai", id: id, data: { status: "취소" } }).then(function () {}, function () {});
@@ -337,7 +316,6 @@
           });
           sb.from("docs").upsert({ path: "ai/" + id, coll: "ai", id: id, data: req }).then(function (r) {
             if (r.error) aiFail(id, "unavailable", r.error.message, "⚠ 질문을 보내지 못했어요 — 인터넷을 확인해 주세요.");
-            else if (!mac) aiCloud(id, req);
           }, function () { aiFail(id, "unavailable", "보내지 못했어요", "⚠ 질문을 보내지 못했어요 — 인터넷을 확인해 주세요."); });
         });
       });
@@ -358,7 +336,7 @@
         }
         check();
         w.timers.push(setInterval(check, 1500));
-        w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요"); }, (opts.long ? 95 : 9) * 60 * 1000));
+        if (!opts.nolimit) w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요"); }, (opts.long ? 95 : 9) * 60 * 1000));
         if (opts.signal) opts.signal.addEventListener("abort", function () {
           sb.from("docs").upsert({ path: "ai/" + id, coll: "ai", id: id, data: { status: "취소" } }).then(function () {}, function () {});
           aiFail(id, "cancelled", "멈췄어요");

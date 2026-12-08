@@ -5,7 +5,7 @@
   function subName(id) { var n = id; TABS.forEach(function (g) { g.subs.forEach(function (x) { if (x[0] === id) n = g.name + " › " + x[1]; }); }); return n; }
   window.BRAINY_HOOK = {
     /* 대화 방식 — 「Claude 모드」(content-claude.js)에서 고른 곳(맥·클라우드)과 모델 */
-    mode: function () { return { where: claudeWhere(), model: claudeModel("chat") }; },
+    mode: function () { return { model: claudeModel("chat") }; },
     /* 볼트를 읽고 일하게 (2026-11-18 동욱 "이 앱의 대화가 볼트 자체와 볼트의 지침을 읽고 작업할 수 있게, 너무 지금은 멍청해") */
     rules: function () {
       return "- 이 앱(콘텐츠 기획)의 일은 볼트를 읽고 답한다. 짐작으로 답하지 않는다. 필요한 만큼 먼저 연다:\n" +

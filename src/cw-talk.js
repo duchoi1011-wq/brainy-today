@@ -215,7 +215,7 @@ function talkSend(q){
 function talkOpts(t, ai){
   t.busy = true; t.t0 = toDate(ai.at) ? +toDate(ai.at) : Date.now(); t.ctl = new AbortController(); t.doing = "";
   talkPaint(true);
-  return { where: "mac", cloud: false, engine: "claude", cache: false, tools: [], long: true, signal: t.ctl.signal,
+  return { engine: "claude", cache: false, tools: [], long: true, signal: t.ctl.signal,
     onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; } talkPaintLive(); },
     onProgress: pr => { t.prog = pr; if (pr.text) ai.content = pr.text; talkPaintLive(); } };
 }

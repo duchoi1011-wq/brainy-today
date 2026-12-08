@@ -9,7 +9,7 @@
   function cur() { var c = C(); if (!c) return null; var r = c.route(), id = c.curBrand(), b = id ? c.brandOf(id) : null; return b ? { b: b, w: r.v === "work" ? c.workOf(r.b, r.k) : null } : null; }
   window.BRAINY_HOOK = {
     mode: function () {
-      var m = { where: "mac", cloud: false, engine: "claude" };
+      var m = { engine: "claude" };
       if (window.BRAINY_PARTS && window.BRAINY_PARTS.modelShort && window.BRAINY_PARTS.modelShort()) m.model = window.BRAINY_PARTS.modelShort();
       return m;
     },

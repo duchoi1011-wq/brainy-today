@@ -7,7 +7,7 @@
   function cur() { var m = M(); if (!m) return null; var r = m.route(); return r.v === "work" ? { t: m.teamOf(r.t), w: m.workOf(r.t, r.k) } : null; }
   window.BRAINY_HOOK = {
     mode: function () {
-      var c = cur(), m = { where: "mac", cloud: false, engine: "claude" };
+      var c = cur(), m = { engine: "claude" };
       if (c && c.t) { m.agent = c.t.id; m.agentName = c.t.name + " 팀"; }
       if (window.BRAINY_PARTS && window.BRAINY_PARTS.modelShort && window.BRAINY_PARTS.modelShort()) m.model = window.BRAINY_PARTS.modelShort();
       return m;

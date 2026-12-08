@@ -5,7 +5,6 @@
 (function () {
   function A() { return window.PS_APP || null; }
   window.BRAINY_HOOK = {
-    mode: function () { return { where: "mac", cloud: false }; },
     title: function () { return "Brainy · 고치기"; },
     sub: function () { return "앱이 이상할 때 — 운동 이야기는 화면의 「같이 하기」에서"; },
     chips: ["이 화면이 이상해요 — 봐 줘", "카메라가 반복을 잘못 세요", "이 앱에서 ○○ 고쳐 줘"],

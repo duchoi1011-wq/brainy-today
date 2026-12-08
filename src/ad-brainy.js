@@ -1,7 +1,7 @@
 <script>
 /* 광고 실습 — Brainy 연결 (build.py 가 brainy-chat.js 앞에 붙인다)
    2026-11-27 동욱 「교과서 … 바로 Brainy한테 질문하게」: 교과서 과의 「Brainy에게 묻기」·칩은 BRAINY_CHAT.ask 로 바로 보낸다.
-   mode(): 맥에서만 답한다 — 볼트 폴더에서 도는 Claude Code(본계정 구독)가 과를 직접 진행하며 가르친다. 맥이 꺼져 있어도 클라우드(콘솔 API 키)로 넘기지 않는다 (cloud:false · 2026-11-28 동욱 「너가 직접 진행하면서 학습하는 식으로 … 클로드 콘솔 말고 이 본계정 사용량으로」).
+   맥에서만 답한다(대화는 모두 맥 · 본계정 맥스 구독 — 공통 받침 shim.js 가 정한다) — 볼트 폴더에서 도는 Claude Code가 과를 직접 진행하며 가르친다 (2026-11-28 동욱 「너가 직접 진행하면서 학습하는 식으로 … 클로드 콘솔 말고 이 본계정 사용량으로」).
    지금 과의 요약·본문·확인 문제·완료 기준은 ctx() 가 통째로 보낸다.
    ctx(): 지금 화면과 과 · tools: 교과서에서 과 열기. 앱 데이터는 ad.html 이 window.AD_APP 으로 내준다.
    2026-12-05 동욱 「내 모든 강의 실습, 광고 실습 앱도 이렇게 만들어」: 과 진행·질문은 교과서 과 화면 본문의 「같이 하기」 칸(ad-talk.js)으로 —
@@ -16,7 +16,6 @@
       L.filter(function (t) { var x = nm(t).replace(/\s+/g, "").toLowerCase(); return x.indexOf(n) >= 0 || n.indexOf(x) >= 0; })[0] || null;
   }
   window.BRAINY_HOOK = {
-    mode: function () { return { where: "mac", cloud: false }; },
     title: function () { return "Brainy · 고치기"; },
     sub: function () { return "앱이 이상할 때 — 실습은 교과서 과의 「같이 하기」에서"; },
     chips: ["이 화면이 이상해요 — 봐 줘", "체크가 볼트에 안 들어가요", "이 앱에서 ○○ 고쳐 줘"],

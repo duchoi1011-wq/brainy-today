@@ -198,7 +198,7 @@ window.WT = (() => {
   }
   function begin(t, ai){ t.busy = true; t.t0 = +WM.toDate(ai.at) || Date.now(); t.ctl = new AbortController(); t.doing = ""; t.prog = null; t.kept = 0; }
   function opts(t, ai, c){
-    return Object.assign({ where: "mac", cloud: false, engine: "claude", cache: false, tools: [], long: c.long !== false, signal: t.ctl.signal,
+    return Object.assign({ engine: "claude", cache: false, tools: [], long: c.long !== false, signal: t.ctl.signal,
       onId: id => { ai.rid = id; save(t); },   // 화면을 닫았다 열어도 이 번호로 다시 붙는다
       onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; t.doing = ""; } paintLast(t); },
       onProgress: pr => { t.prog = pr; if (pr.text) ai.content = pr.text; keep(t, ai); paintLast(t); } }, (c.agent && c.agent(ai.to || "")) || {});

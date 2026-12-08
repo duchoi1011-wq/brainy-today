@@ -1,12 +1,11 @@
 <script>
 /* 광고 한눈에 — Brainy 연결 (build.py 가 brainy-chat.js 앞에 붙인다)
-   mode(): 맥에서만 답한다 — 볼트 폴더의 Claude Code(본계정)가 네이버 API·볼트 기준 문서를 직접 읽는다. 클라우드로 넘기지 않는다.
+   맥에서만 답한다(대화는 모두 맥 · 본계정 맥스 구독 — 공통 받침 shim.js 가 정한다) — 볼트 폴더의 Claude Code가 네이버 API·볼트 기준 문서를 직접 읽는다.
    ctx(): 지금 고른 브랜드·화면·조율할 일·숫자를 통째로 보낸다 · tools: 브랜드·탭·캠페인 열기. 앱 데이터는 ads.html 이 window.ADS_APP 으로 내준다. */
 (function () {
   function A() { return window.ADS_APP || null; }
   function norm(s) { return String(s || "").replace(/\s+/g, "").toLowerCase(); }
   window.BRAINY_HOOK = {
-    mode: function () { return { where: "mac", cloud: false }; },
     chips: ["점검표의 문제부터 순서대로 조정안 줘", "브랜드별 광고비·CTR·CPC를 표로 비교해 줘", "이 앱에서 ○○ 고쳐 줘"],
     rules: function () {
       return ["[광고 한눈에 — 모든 브랜드의 광고를 파악하고 조율한다 (2026-11-28 동욱)]",
