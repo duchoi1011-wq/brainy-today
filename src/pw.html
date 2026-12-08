@@ -124,7 +124,8 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
 /* 첫 화면 두 칸 — 1100px 넘으면 오른쪽 340px 칸, 좁으면 한 줄로 차례대로 */
 .tmain, .tside { display: grid; gap: 20px; align-content: start; min-width: 0; }
 @media (min-width: 1100px) { #view-today { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
-@media (max-width: 1099px) { .tmain, .tside { display: contents; } #pw-top { order: 1; } #pw-doing { order: 2; } #today-sec { order: 3; } #pw-asks { order: 4; } #all-sec { order: 5; } }
+@media (max-width: 1099px) { .tmain, .tside { display: contents; } #pw-top { order: 1; } #today-sec { order: 2; } #pw-doing { order: 3; } #pw-asks { order: 4; } #all-sec { order: 5; } #pw-doing .addoing.idle { display: none; } }   /* 폰은 오늘 할 태스크가 먼저 — 하는 것 없으면 칸을 숨김 (app-verifier 3번) */
+.tside .asks li { flex-wrap: wrap; gap: 4px 12px; } .tside .asks .when { width: 100%; } .tside .asks .ab { flex-basis: 100%; }
 .addoing.idle { border: 1px solid var(--line); }
 /* 오늘 할 태스크 — 큰 카드 1장 + 나머지는 줄 */
 .todays { display: grid; gap: 12px; }
@@ -168,7 +169,9 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
 .trow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .trow:last-child { border-bottom: 0; }
 .trow .tl { min-width: 0; display: grid; gap: 2px; }
-.trow .tl a { color: var(--ink); text-decoration: none; font-weight: 600; overflow-wrap: anywhere; }
+.trow .tl a { color: var(--ink); text-decoration: none; font-weight: 600; overflow-wrap: anywhere; display: inline-flex; align-items: center; min-height: 32px; }
+.run-btn { min-height: 32px; }
+@media (max-width: 760px) { .trow .tl a, .trest .r2 .rl > a { min-height: 44px; } }
 .trow .tl a:hover { color: var(--accent); text-decoration: underline; }
 .trow .tm { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .trow.is-done .tl a { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
@@ -320,7 +323,8 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
   function md(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }
   function enc(s) { return encodeURIComponent(s); }
   function tHref(t) { return t.ad ? "../ad/#book/" + encodeURIComponent(t.ad) : "#t/" + enc(t.name); }   // 광고 실습 과는 광고 실습 작업실에서 (2026-12-09 동욱 ①)
-  function tByName(n) { n = String(n || "").replace(/^T-/, "").normalize("NFC"); return TASKS.filter(function (t) { return t.name.normalize("NFC") === n; })[0] || null; }   // 홈 링크는 「T-」를 뗀 이름 — 남아 있어도 받는다
+  function tByName(n) { var hit = tByName1(n); if (!hit && /\/(note|prog|made)$/.test(String(n || ""))) hit = tByName1(String(n).replace(/\/(note|prog|made)$/, "")); return hit; }   // 설계 주소 #t/<이름>/note 도 받는다
+  function tByName1(n) { n = String(n || "").replace(/^T-/, "").normalize("NFC"); return TASKS.filter(function (t) { return t.name.normalize("NFC") === n; })[0] || null; }   // 홈 링크는 「T-」를 뗀 이름 — 남아 있어도 받는다
   function tByKey(k) { return TASKS.filter(function (t) { return t.key === k; })[0] || null; }
   function proj(n) { return PROJ.filter(function (p) { return p.name === n; })[0] || null; }
   function today() { var d = new Date(), p = function (x) { return (x < 10 ? "0" : "") + x; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
@@ -388,7 +392,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
     function meta(t) { var c = crit(t); return projChip(t.project) + '<span class="sm ' + stateOf(t) + '">' + esc(stateOf(t)) + "</span>" + (c.N ? '<span class="num">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t); }
     var h = P.length ? (function () {
       var p = P[0], t = p.t, c = crit(t), k = firstOpenCrit(t), nx = k ? k.t : t.next;
-      var big = '<article class="panel today first"><p class="k' + (p.k === "mine" ? " mine" : "") + '">오늘 할 태스크 1/' + P.length + " · " + KLAB[p.k] + "</p>" +
+      var big = '<article class="panel today first"><p class="k' + (p.k === "mine" ? " mine" : "") + '">' + (P.length > 1 ? "먼저 할 것 · 오늘 " + P.length + "개 중 1번 · " : "") + KLAB[p.k] + "</p>" +
         '<div class="meta">' + meta(t) + "</div>" +
         '<h3><a href="' + tHref(t) + '">' + esc(t.name) + "</a></h3>" +
         (c.N ? '<div class="pg">' + meterHtml(c) + "</div>" : "") +
