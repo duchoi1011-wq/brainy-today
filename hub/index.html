@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c0ce7adee2"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
-<script src="../shim.js?v=c0ce7adee2"></script>
+<script>window.BRAINY_VERSION = "4e5f518330"; window.BRAINY_APP = {key: "hub", name: "전체 현황", icon: "hb-icon-192.png", sub: "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", colls: ["hub.data", "bchat"]};</script>
+<script src="../shim.js?v=4e5f518330"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -309,7 +309,7 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 
 /* Brainy 공통 부품 — 모든 앱(Brainy 홈 · 맥 단축키 · 체화 단어장 · 콘텐츠 기획)이 같이 쓴다. 여기 한 곳만 고치면 모든 앱이 바뀐다 (2026-11-24 동욱).
    원본 html 의 앱 스크립트 바로 앞, 이 파일을 끼우는 include 자리에 들어간다 → 앱 코드와 대화창(brainy-chat.js)보다 먼저 선다.
-   · 답할 모델 버튼 줄 — modelRow() · 고른 값은 config/ai 의 model 하나를 모든 앱이 공유 (클라우드 Brainy 가 다음 질문부터 이 모델로, 짧은 일은 늘 Haiku)
+   · 답할 모델 버튼 줄 — modelRow() · 고른 값은 config/ai 의 model 하나를 모든 앱이 공유 (맥 Brainy 가 다음 질문부터 이 모델로 · 자동 = Sonnet)
    · 첫 안내문 — hello() · 노트 쓰기 도구(vault_write) 규칙 — NOTE_RULE
    · 「이 ○○는 고쳐요」 표시 + Brainy에게 맡기기 — fixHtml() · fixAsk() · ask()
    · 위 것들의 생김새 — 앱의 색(--ink·--accent …, 없으면 --g-*)을 따른다 */
@@ -344,8 +344,8 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
   (document.head || document.documentElement).appendChild(css);
 
   /* ── 답할 모델 — 모든 앱이 config/ai 의 model 하나를 같이 쓴다 (값: auto 또는 모델 id) ── */
-  var MODELS = [["auto", "자동", "auto"], ["claude-haiku-5-5", "빠름", "Haiku"], ["claude-sonnet-5-5", "기본", "Sonnet"], ["claude-opus-5-5", "깊게", "Opus"], ["claude-fable-5-1", "최고", "Fable"]];
-  var SHORT = { "claude-haiku-5-5": "haiku", "claude-sonnet-5-5": "sonnet", "claude-opus-5-5": "opus" };   // 맥에서 답할 때 넘기는 이름 (콘텐츠 기획 「Claude 모드」와 같은 꼴)
+  var MODELS = [["auto", "자동", "auto"], ["claude-haiku-5-5", "빠름", "Haiku"], ["claude-sonnet-5-5", "기본", "Sonnet"], ["claude-opus-5-5", "깊게", "Opus"], ["claude-fable-5-2", "최고", "Fable"]];
+  var SHORT = { "claude-haiku-5-5": "haiku", "claude-sonnet-5-5": "sonnet", "claude-opus-5-5": "opus", "claude-fable-5-2": "fable" };   // 맥에서 답할 때 넘기는 이름 (콘텐츠 기획 「Claude 모드」와 같은 꼴) · Fable 도 맥(맥스 구독)에서 된다 (2026-12-08 시험)
   var LS = "bp.model", model = "auto", DB = null, fns = [];
   try { model = localStorage.getItem(LS) || "auto"; } catch (e) {}
   function valid(m) { return MODELS.some(function (x) { return x[0] === m; }) ? m : "auto"; }
