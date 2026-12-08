@@ -13,7 +13,7 @@
     var th = S.ic[key] || [], busy = !!S.icBusy[key];
     if (!th.length && !own) return "";
     var h = '<div class="ic">' + th.map(function (m, i) { return '<div class="lgm ' + m.r + '" id="' + esc(icId(key, i)) + '">' + (m.r === "ai" ? "<b>Brainy</b> " : "") + esc(m.t || (m.pending ? "생각하는 중…" : "")) + "</div>"; }).join("");
-    h += '<div class="lgask"><textarea class="grow" data-icq="' + esc(key) + '" rows="1" placeholder="' + (th.length ? "이어서 Brainy에게…" : "💬 이 칸 Brainy와 이야기 — 예: 같이 정리해 줘") + '"' + (busy ? " disabled" : "") + ">" + esc(S.icQ[key] || "") + '</textarea><button class="btn" data-act="icsend" data-k="' + esc(key) + '"' + (busy ? " disabled" : "") + ">" + (busy ? "…" : th.length ? "보내기" : "💬 대화") + "</button></div>";
+    h += '<div class="lgask"><textarea class="grow" data-icq="' + esc(key) + '" rows="1" placeholder="' + (th.length ? "이어서 Brainy에게…" : "💬 이 칸 Brainy와 이야기 — 예: 같이 정리해 줘") + '"' + (busy ? " disabled" : "") + ">" + esc(S.icQ[key] || "") + '</textarea><button class="btn" data-act="' + (busy ? "icstop" : "icsend") + '" data-k="' + esc(key) + '"' + (busy ? ' aria-label="답 멈추기"' : "") + ">" + (busy ? "■ 멈추기" : th.length ? "보내기" : "💬 대화") + "</button></div>";   // 시간 한도가 없으니 기다리는 동안 멈출 길을 둔다 (2026-12-08 검증 낮음)
     return h + "</div>";
   }
   function icTalk(key, text) {
@@ -24,11 +24,12 @@
     th.push({ r: "me", t: text }); var ai = { r: "ai", t: "", pending: true }; th.push(ai); S.icQ[key] = ""; S.icBusy[key] = true; render();
     var rules = chatRules() + "\n\n=== 지금 이 대화 ===\n" + icCtx(key) + "\n앱 화면의 그 칸 바로 아래에서 나누는 짧은 대화다. 3~5줄, 마크다운 기호 없이, 해요체. 기록·반영을 원하면 앱 도구로 바로 하고 무엇을 했는지 한 줄로 말한다.";
     var elId = icId(key, th.length - 1);
-    var opts = { cache: false, nolimit: true, onText: function (u) { ai.t = u.text; ai.pending = false; var el = document.getElementById(elId); if (el) el.innerHTML = "<b>Brainy</b> " + esc(u.text); } };
+    var ctl = (S.icCtl = S.icCtl || {})[key] = new AbortController();
+    var opts = { cache: false, nolimit: true, signal: ctl.signal, onText: function (u) { ai.t = u.text; ai.pending = false; var el = document.getElementById(elId); if (el) el.innerHTML = "<b>Brainy</b> " + esc(u.text); } };
     if (S.toolsOK) opts.tools = chatTools();
     S.sample([{ role: "user", content: rules }].concat(hist).concat([{ role: "user", content: text }]), opts)
-      .then(function (r) { ai.t = (r && r.text) || ai.t; }, function (e) { ai.t = (e && e.text) || "답을 받지 못했어요. 다시 보내 주세요."; })
-      .then(function () { ai.pending = false; S.icBusy[key] = false; render(); });
+      .then(function (r) { ai.t = (r && r.text) || ai.t; }, function (e) { ai.t = e && e.code === "cancelled" ? (ai.t ? ai.t + " " : "") + "(멈췄어요)" : (e && e.text) || "답을 받지 못했어요. 다시 보내 주세요."; })
+      .then(function () { ai.pending = false; S.icBusy[key] = false; delete S.icCtl[key]; render(); });
   }
   /* ── 긴 할 일 줄을 「짧은 제목 — 설명」으로 나눠 보이기 (볼트 규칙: 완료 기준·결산 줄은 짧은 제목 — 설명) ── */
   function stepSplit(s) {
