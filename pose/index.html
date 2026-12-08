@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a79b6dda56"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
-<script src="../shim.js?v=a79b6dda56"></script>
+<script>window.BRAINY_VERSION = "405559e64a"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
+<script src="../shim.js?v=405559e64a"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -149,6 +149,13 @@ a{color:var(--accent)}
 .form{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2);display:flex;flex-direction:column}
 .form img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000;cursor:zoom-in}
 .form .in{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.form .pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#000}
+.form .pair figure{margin:0;position:relative}
+.form .pair img{aspect-ratio:3/4}
+.form .pair figcaption{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));word-break:keep-all}
+.form .pair .noimg{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:12px;padding:8px;text-align:center}
+.form .ends{margin:0;padding-left:0;list-style:none}
+.form .ends li{margin:2px 0}
 .ang{display:flex;gap:6px;flex-wrap:wrap}
 .ang span{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--surface)}
 .ang b{font-family:var(--f-mono)}
@@ -1066,7 +1073,7 @@ const itemOf = id => items().find(x => x.id === id);
 const ago = iso => { if (!iso) return "—"; const t = new Date(iso); if (isNaN(t)) return "—"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
 const hm = iso => { const t = new Date(iso); return isNaN(t) ? "" : pad(t.getHours()) + ":" + pad(t.getMinutes()); };
 /* 각도 — 운동마다 위키 yaml 의 관절 이름이 다르다(앞무릎·뒷무릎·몸통 · 팔꿈치·어깨 …). 카메라가 재는 것은 CAMK 다섯 개뿐 */
-const TEXTK = ["이름", "형", "시점", "사진", "포인트", "src", "tag", "how", "출처"];
+const TEXTK = ["이름", "형", "시점", "사진", "포인트", "src", "tag", "how", "출처", "단계", "짝 단계", "짝 시점", "짝 사진", "짝 각도", "짝 포인트", "짝 출처", "짝 vid"];
 const CAMK = { "앞무릎": "fk", "뒷무릎": "rk", "무릎": "kn", "몸통": "tr", "팔꿈치": "el" };
 const angKeys = f => f ? Object.keys(f).filter(k => !TEXTK.includes(k) && (f[k] == null || typeof f[k] === "number")) : [];
 const camKeys = f => angKeys(f).filter(k => CAMK[k] && typeof f[k] === "number");      // 카메라가 견줄 수 있는 관절
@@ -1339,10 +1346,30 @@ function hiddenCard(L, title){
   if (!L.length) return "";
   return `<section class="card"><details><summary class="small muted" style="cursor:pointer;min-height:32px">${title} ${L.length}개 · 다시 보이기</summary><div class="btns">${L.map(([k, n]) => `<button type="button" class="btn sm" data-unhide="${esc(k)}">↺ ${esc(n)}</button>`).join("")}</div></details></section>`;
 }
+/* 한 자세 = 시작 → 끝 (2026-12-08 동욱 「같은 자세라도 시작과 끝을 나눠놨는데 … 오류 다 지워」)
+   위키 yaml 「단계」 = 이 칸 장면(카메라 판정 기준) · 「짝 단계 · 짝 시점 · 짝 사진 · 짝 각도 · 짝 포인트」 = 같은 자세의 반대쪽 끝 */
+const hasPair = f => !!(f && (f["짝 단계"] || f["짝 사진"]));
+const tAt = (e, f, t) => t && (f.vid || e.yt) ? (() => { const [m, s] = String(t).split(":").map(Number); return `https://youtu.be/${f.vid || e.yt}?t=${m * 60 + s}`; })() : "";
+function pairHtml(e, f){
+  const A = { lab: f["단계"] || "기준 장면", im: imgOf(f["사진"]), t: f["시점"], main: true },
+        B = { lab: f["짝 단계"] || "반대쪽 끝", im: imgOf(f["짝 사진"]), t: f["짝 시점"], ang: f["짝 각도"], pt: f["짝 포인트"] };
+  const L = /^시작/.test(String(B.lab)) && !/^시작/.test(String(A.lab)) ? [B, A] : [A, B];
+  const fig = x => `<figure>${x.im ? `<img src="${esc(x.im)}" alt="${esc(f["이름"])} ${esc(x.lab)} 시범 장면" data-zoom loading="lazy">` : `<div class="noimg">${esc(x.lab)} — 사진 없음</div>`}<figcaption>${esc(x.lab)}${x.main ? " · 판정" : ""}</figcaption></figure>`;
+  return `<div class="pair">${L.map(fig).join("")}</div>`;
+}
+function pairText(e, f){
+  if (!hasPair(f)) return "";
+  /* 「짝 각도」 = "팔꿈치 166 · 어깨 160" — 몸 모양 말(angWord)로 보이고 도수는 접는다(숫자 말고 트레이너 말로) */
+  const A = String(f["짝 각도"] || "").split("·").map(x => x.trim().match(/^(.+?)\s+(-?\d+(?:\.\d+)?)$/)).filter(Boolean).map(m => [m[1], +m[2]]);
+  const words = A.map(([k, v]) => (angWord(k, v) || [])[0]).filter(Boolean);
+  const at = tAt(e, { vid: f["짝 vid"] || f.vid }, f["짝 시점"]), bits = [f["짝 포인트"], ...words].filter(Boolean);
+  return `<ul class="ends small"><li><b>${esc(f["단계"] || "이 장면")}</b> — 카메라가 이 장면으로 판정해요.</li><li><b>${esc(f["짝 단계"] || "반대쪽 끝")}</b>${bits.length ? " — " + bits.map(esc).join(" · ") : ""}${f["짝 시점"] ? ` · ${at ? `<a href="${esc(at)}" target="_blank" rel="noopener">${esc(f["짝 시점"])} 영상</a>` : esc(f["짝 시점"])}` : ""}${A.length ? `<details class="muted"><summary style="cursor:pointer">숫자로 보기</summary>${A.map(([k, v]) => esc(k) + " " + v + "°").join(" · ")}</details>` : ""}</li></ul>`;
+}
 function formCard(e, f){
-  const im = imgOf(f["사진"]), at = f["시점"] && (f.vid || e.yt) ? (() => { const [m, s] = String(f["시점"]).split(":").map(Number); return `https://youtu.be/${f.vid || e.yt}?t=${m * 60 + s}`; })() : "";   // 자세마다 출처 영상(f.vid)
-  return `<div class="form">${im ? `<img src="${esc(im)}" alt="${esc(f["이름"])} 시범 장면" data-zoom loading="lazy">` : ""}<div class="in">${im ? "" : `<p class="small muted">시범 영상에서 이 장면을 또렷이 못 잡아 사진이 없어요 — 아래 설명과 영상으로 봐요.</p>`}
+  const im = imgOf(f["사진"]), at = tAt(e, f, f["시점"]), pr = hasPair(f);   // 자세마다 출처 영상(f.vid)
+  return `<div class="form">${pr ? pairHtml(e, f) : im ? `<img src="${esc(im)}" alt="${esc(f["이름"])} 시범 장면" data-zoom loading="lazy">` : ""}<div class="in">${im || pr ? "" : `<p class="small muted">시범 영상에서 이 장면을 또렷이 못 잡아 사진이 없어요 — 아래 설명과 영상으로 봐요.</p>`}
     <h3>${esc(f["이름"])} ${f["형"] ? `<span class="pill">${esc(f["형"])}</span>` : ""}</h3>
+    ${pairText(e, f)}
     ${coachHtml(e, f)}
     <p class="small muted">${esc((s0 => s0 ? vtitle(s0) : f.src || "")((e.srcs || []).find(s => s.raw === f.src)))}${f["시점"] ? " · " + (at ? `<a href="${esc(at)}" target="_blank" rel="noopener">${esc(f["시점"])} 영상</a>` : esc(f["시점"])) : ""}</p>
     <div class="btns" style="margin-top:auto;padding-top:6px"><a class="btn primary sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}">◉ 이 자세로 카메라</a>
