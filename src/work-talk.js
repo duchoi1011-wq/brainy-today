@@ -11,6 +11,7 @@
      · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화.
      · book() 오른쪽 「교과서」 칸 html (2026-12-05 강의 실습 — 광고 실습 UI·UX 2차의 [진행 | 교과서]를 공용으로): 주면 넓은 화면은 오른쪽 위 [결과 | 교과서] 전환,
        폰은 「대화 | 결과 | 교과서」 탭. 탭 값 book 을 같이 쓴다. 안 주면 아무것도 바뀌지 않는다(광고 실습은 자기 .adbk 를 쓴다).
+       bookName 으로 탭 이름을 바꾼다(기본 「교과서」 — 프로젝트 작업실은 「노트」, 2026-12-09). sideName 은 「결과」 칸 이름(프로젝트 작업실은 「진행」).
      · wait(답 글) 그 답이 동욱을 기다리나(승인 카드 등 — 앱 몫) · expect() 「끝나면 무엇이 나오나」 한 줄 · tool(이름) 도구 이름을 사람 말로 · long false 면 9분 한도(기본 90분) · mine false 면 머리 「✋ 내 차례」 알약과 오른쪽 내 차례 칸을 그리지 않음(앱이 따로 그릴 때)
    맡긴 것 · 지금 하는 것 · 내 차례 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을 너와 대화하면서 진행」 — 광고 실습 검증 지침 §0):
      · 답하는 동안 맥이 보내는 동작(onProgress steps)을 사람 말 한 줄씩(WT.act) 쌓아 보이고, 5초마다 대화 문서에도 남긴다 — 다른 기기 · 첫 화면도 같은 진행을 본다.
@@ -87,7 +88,7 @@ window.WT = (() => {
     /* 시안 A (2026-12-05 동욱 「최적의 슬랙등 가장 잘나가는 인터페이스 검토해서」 → 「시안 A로 만들어」):
        위 상태 줄 · 왼쪽 대화(슬랙처럼 얼굴·이름·시각 한 줄) · 오른쪽 진행(단계 타임라인)·만든 것(파일 카드)·보고서 — 좁으면 「대화 | 결과」 탭 */
     e.innerHTML = `<div class="wt-top"><div class="wt-head" id="wt-head"></div><button type="button" class="chip" data-wt-new hidden>새 대화</button></div>
-      <div class="wt-tabs" role="group" aria-label="보기"><button type="button" data-wt-tab="chat" aria-pressed="true">대화</button><button type="button" data-wt-tab="side" aria-pressed="false">결과 <span class="wt-badge" id="wt-badge" hidden></span></button></div>
+      <div class="wt-tabs" role="group" aria-label="보기"><button type="button" data-wt-tab="chat" aria-pressed="true">대화</button><button type="button" data-wt-tab="side" aria-pressed="false"><span class="wt-sn">결과</span> <span class="wt-badge" id="wt-badge" hidden></span></button></div>
       <div class="wt-body">
         <div class="wt-chat">
           <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
@@ -346,10 +347,11 @@ window.WT = (() => {
     const rest = L.filter(m => m !== rep);
     h += `<div class="ws-sec"><h3>만든 것 · ${rest.length}</h3>${rest.length ? WM.cards(rest, lk, 12, L) + (rest.length > 12 ? `<p class="small muted">+${rest.length - 12}개 더</p>` : "") : `<p class="small muted">아직 없어요. Brainy가 만든 파일이 몇 초 안에 여기 떠요.</p>`}</div>`;
     if (c.folder) h += `<p class="ws-path">결과 폴더: 볼트 「${esc(c.folder)}」</p>`;
-    const bk = c.book ? c.book() : "", sw = on => `<div class="seg wt-sw" role="group" aria-label="오른쪽 칸"><button type="button" data-wt-tab="chat" aria-pressed="${on !== "book"}">결과</button><button type="button" data-wt-tab="book" aria-pressed="${on === "book"}">교과서</button></div>`;
+    const bk = c.book ? c.book() : "", bn = c.bookName || "교과서", sw = on => `<div class="seg wt-sw" role="group" aria-label="오른쪽 칸"><button type="button" data-wt-tab="chat" aria-pressed="${on !== "book"}">${esc(c.sideName || "결과")}</button><button type="button" data-wt-tab="book" aria-pressed="${on === "book"}">${esc(bn)}</button></div>`;
     if (bk) h = sw("side") + h;
     if (S._h !== h) { S.innerHTML = h; S._h = h; }
     book(bk ? sw("book") + bk : "");
+    const sn = E.querySelector(".wt-sn"); if (sn && sn.textContent !== (c.sideName || "결과")) sn.textContent = c.sideName || "결과";
     const wide = getComputedStyle(E.querySelector(".wt-tabs")).display === "none";   // 탭이 안 보이면 넓은 화면 — 결과가 늘 보임 (offsetParent 는 폰에서도 null 이 나와 못 씀)
     if (wide || E.dataset.tab === "side") SEEN[t.id] = files.length;
     if (SEEN[t.id] == null) SEEN[t.id] = files.length;   // 처음 연 때 있던 것은 새것이 아니다
@@ -362,7 +364,7 @@ window.WT = (() => {
     const had = E.classList.contains("wt-hasbook");
     E.classList.toggle("wt-hasbook", !!h);
     const tabs = E.querySelector(".wt-tabs"); let tb = tabs.querySelector(".wt-tbook");
-    if (h && !tb) tabs.insertAdjacentHTML("beforeend", `<button type="button" class="wt-tbook" data-wt-tab="book" aria-pressed="false">교과서</button>`);
+    if (h && !tb) tabs.insertAdjacentHTML("beforeend", `<button type="button" class="wt-tbook" data-wt-tab="book" aria-pressed="false">${esc(cfg().bookName || "교과서")}</button>`);
     if (!h && tb) tb.remove();
     if (!h && had && E.dataset.tab === "book") E.dataset.tab = "chat";   // 이 기능이 연 탭만 되돌린다 — 광고 실습은 자기 「교과서」(.adbk)로 같은 탭 값 book 을 쓴다
     const B = E.querySelector("#wt-book");

@@ -6,6 +6,7 @@
   src/vocab.html       → vocab/index.html      (체화 단어장)
   src/course.html      → course/index.html     (강의 실습)
   src/ad.html          → ad/index.html         (광고 실습)
+  src/pw.html          → pw/index.html         (프로젝트 작업실)
   src/ads.html         → ads/index.html        (광고 한눈에)
   src/hub.html         → hub/index.html        (전체 현황)
   src/mk.html          → mk/index.html         (마케팅 현황)
@@ -128,6 +129,7 @@ APPS = [
     {"key": "palace", "name": "러닝 노트", "icon": "pl-icon-192.png", "sub": "글로 본 것을 내 지식으로 — 체화 · 장소 · 단어", "path": "palace/"},
     {"key": "shortcuts", "name": "맥 단축키", "icon": "sc-icon-192.png", "sub": "볼트 위키와 같이 늘 최신인 단축키", "path": "shortcuts/"},
     {"key": "course", "name": "강의 실습", "icon": "cr-icon-192.png", "sub": "강의 지도를 보며 Brainy와 한 칸씩 실습", "path": "course/"},
+    {"key": "pw", "name": "프로젝트 작업실", "icon": "pw-icon-192.png", "sub": "볼트 프로젝트·태스크를 Brainy와 같이 진척", "path": "pw/"},
     {"key": "ad", "name": "광고 실습", "icon": "ad-icon-192.png", "sub": "볼트 태스크와 같이 움직이는 광고 학습·집행판", "path": "ad/"},
     {"key": "ads", "name": "광고 한눈에", "icon": "ah-icon-192.png", "sub": "모든 브랜드의 광고 지표를 점검하고 바로 조율", "path": "ads/"},
     {"key": "content", "name": "콘텐츠 기획", "icon": "ct-icon-192.png", "sub": "키워드와 트렌드로 주제를 고르고 대본 초안까지", "path": "/content-plan/"},
@@ -198,6 +200,7 @@ VO_BRAINY = "\n" + (root / "src" / "vo-brainy.js").read_text(encoding="utf-8")
 CT_BRAINY = "\n" + (root / "src" / "content-brainy.js").read_text(encoding="utf-8")
 CR_BRAINY = "\n" + (root / "src" / "course-brainy.js").read_text(encoding="utf-8")
 AD_BRAINY = "\n" + (root / "src" / "ad-brainy.js").read_text(encoding="utf-8")
+PW_BRAINY = "\n" + (root / "src" / "pw-brainy.js").read_text(encoding="utf-8")   # 프로젝트 작업실 — 지금 태스크를 같이 하기 칸에 · 옆 창은 고치기 전용
 ADS_BRAINY = "\n" + (root / "src" / "ads-brainy.js").read_text(encoding="utf-8")   # 광고 한눈에 — 지금 브랜드·조율할 일을 Brainy 에게   # 광고 실습 — 교과서 과를 Brainy 에게 묻기
 HUB_BRAINY = "\n" + (root / "src" / "hub-brainy.js").read_text(encoding="utf-8")
 PS_BRAINY = "\n" + (root / "src" / "pose-brainy.js").read_text(encoding="utf-8")   # 운동 자세 — 오늘 운동·최근 세트 판정을 같이 하기 칸에
@@ -260,6 +263,18 @@ emit("ad", "광고 실습", "광고 실습", ("#f4f6f2", "#141814"),
      app_js("ad", 'colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}'),
      '{"id":"/brainy-today/ad/","name":"광고 실습","short_name":"광고 실습","start_url":"./","scope":"./","display":"standalone","background_color":"#f4f6f2","theme_color":"#f4f6f2","icons":[{"src":"ad-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ad-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", AD_BRAINY + BRAINY_CHAT)
+
+# ═════════════════════════ 프로젝트 작업실 ═════════════════════════
+# 볼트 3_Action 프로젝트·태스크를 보고 태스크마다 본문 「같이 하기」 칸에서 맥의 Brainy와 일을 진척 (2026-12-09 동욱 「광고 실습앱처럼 내 프로젝트와 태스크들을 너와함께하는 앱」).
+# 데이터 pw.data/main 은 볼트 → 맥 동기화(pw_app.py)가 올린다. 앱이 쓰는 건 taskwork/pw-<key>(상태·체크·기록 → task_sync.py 가 노트에)와 pw.talk(대화)뿐. 아이콘은 pw/ 에 그대로 둔다.
+load("pw.html")
+include()
+emit("pw", "프로젝트 작업실", "작업실", ("#f3f4f8", "#12131b"),
+     "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--doing);--g-ok:var(--ok)",
+     '<link rel="apple-touch-icon" href="pw-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="pw-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="pw-icon-64.png">',
+     app_js("pw", 'colls: ["pw.data", "pw.talk", "taskwork", "bchat"]'),
+     '{"id":"/brainy-today/pw/","name":"프로젝트 작업실","short_name":"작업실","start_url":"./","scope":"./","display":"standalone","background_color":"#f3f4f8","theme_color":"#f3f4f8","icons":[{"src":"pw-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"pw-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
+     "", PW_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 광고 한눈에 ═════════════════════════
 # 모든 브랜드 × 네이버·메타·구글 광고를 한 화면에서 파악하고 조율한다 (2026-11-28 동욱 「강의 실습 앱을 기반해서 … 간략하지만 정확히」 — 틀은 강의 실습과 같다).

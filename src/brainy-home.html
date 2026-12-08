@@ -2927,7 +2927,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "chatq") { chatInput.value = t.getAttribute("data-q"); sendChat(); return; }
     if (act === "chatsay") { var ci = +t.getAttribute("data-i"); speak("c" + ci, S.chat.turns[ci].content); renderChat(); return; }
     if (act === "chatkeep") { keepChat(+t.getAttribute("data-i")); return; }
-    if (act === "taskopen") { S.tab = "work"; S.taskOpen = t.getAttribute("data-title"); render(); window.scrollTo(0, 0); return; }
+    if (act === "taskopen") { location.href = "../pw/#t/" + encodeURIComponent(String(t.getAttribute("data-title") || "").replace(/^T-/, "")); return; }   // 태스크 작업실은 프로젝트 작업실 앱으로 옮김 (2026-12-09 동욱 「새 앱으로 옮김」)
     if (act === "taskback") { S.taskOpen = null; render(); window.scrollTo(0, 0); return; }
     if (act === "chattask") { var tt = t.getAttribute("data-title"), th = findTask(tt); S.chat = { turns: [], busy: false, ctl: null, project: th ? th.proj.name : null, task: tt }; openChat(S.chat.project); return; }
     if (act === "wview") { S.wView = t.getAttribute("data-v"); render(); return; }

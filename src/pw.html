@@ -1,0 +1,588 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>프로젝트 작업실</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/*@include theme.css*/
+/* 프로젝트 작업실 — 볼트 3_Action 프로젝트·태스크를 보고, 태스크마다 본문 「같이 하기」 칸에서 맥의 Brainy와 일을 진척 (2026-12-09 동욱).
+   틀은 광고 실습(ad.html) — 머리말 · 오늘(✋ 내 차례 · ● 지금 하는 것 · 오늘 할 태스크 · 맡긴 것 · 프로젝트별) · 프로젝트 · 태스크 작업실. */
+:root {
+  --bg: #f3f4f8; --surface: #ffffff; --sunk: #e9ebf3; --ink: #1b1d2a; --muted: #5d6178; --line: #d9dce8;
+  --accent: #2b4a6f; --accent-ink: #ffffff;
+  --ok: #2c8a4a; --doing: #c27a00; --hold: #7a7f86; --bad: #c0392b; --on-color: #ffffff;
+  --core: #2b4a6f; --sub: #7a5bb8;
+  --font-body: var(--g-font); --font-num: var(--g-mono); --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12131b; --surface: #1b1d29; --sunk: #242736; --ink: #e7e8f2; --muted: #a2a6be; --line: #33374a;
+    --accent: #9aa6ff; --accent-ink: #11142a; --ok: #5cc47c; --doing: #e8a940; --hold: #9aa0a8; --bad: #ef7a6c; --on-color: #10140f;
+    --core: #9aa6ff; --sub: #c4a8f0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12131b; --surface: #1b1d29; --sunk: #242736; --ink: #e7e8f2; --muted: #a2a6be; --line: #33374a;
+  --accent: #9aa6ff; --accent-ink: #11142a; --ok: #5cc47c; --doing: #e8a940; --hold: #9aa0a8; --bad: #ef7a6c; --on-color: #10140f;
+  --core: #9aa6ff; --sub: #c4a8f0; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: calc(12px + env(safe-area-inset-top, 0px)) 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+.view { display: grid; gap: 20px; align-content: start; }
+.view[hidden] { display: none; }
+h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.3; }
+h1, h2 { font-size: 20px; font-weight: 700; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; }
+.muted { color: var(--muted); } .small { font-size: 14px; } .tiny { font-size: 12px; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { cursor: default; opacity: .55; }
+section { display: grid; gap: 12px; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.empty { padding: 18px 16px; color: var(--muted); font-size: 14px; }
+.warn { color: var(--doing); }
+.pill { border-color: currentColor; letter-spacing: .01em; }
+.pill.plain { color: var(--muted); } .pill.core { color: var(--core); } .pill.sub { color: var(--sub); }
+.pill.late { color: var(--bad); } .pill.soon { color: var(--doing); } .pill.pend { color: var(--doing); border-style: dashed; }
+.seg { display: inline-flex; flex: none; }
+.seg button + button { border-left: 1px solid var(--line); }
+.stateseg button[data-v="완료"][aria-pressed="true"] { background: var(--ok); color: var(--on-color); }
+.stateseg button[data-v="진행"][aria-pressed="true"] { background: var(--doing); color: var(--on-color); }
+.stateseg button[data-v="보류"][aria-pressed="true"] { background: var(--hold); color: var(--on-color); }
+.meter { height: 8px; background: var(--sunk); border-radius: 99px; overflow: hidden; display: flex; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+.sm { font-size: 12px; font-weight: 700; }
+.sm.완료 { color: var(--ok); } .sm.진행 { color: var(--doing); } .sm.보류 { color: var(--hold); } .sm.할일 { color: var(--muted); font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.run-btn { font: inherit; font-size: 12px; min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; white-space: nowrap; }
+.run-btn:hover { background: var(--accent); color: var(--accent-ink); }
+
+/* 머리말 — 광고 실습 설계 2차와 같은 한 줄 */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 16px; }
+.top .brand { display: grid; gap: 2px; min-width: 0; padding-right: 0; }
+.top .brand > * { min-width: 0; }
+.top .sub { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.top .links { font-size: 12px; color: var(--muted); }
+.top .links a, .top .links .out { color: inherit; display: inline-flex; align-items: center; min-height: 44px; margin-block: -13px; }
+.top .links .out { font: inherit; background: none; border: 0; padding: 0; text-decoration: underline; }
+.top .back { display: none; }
+body.work .top .back { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; font-weight: 600; text-decoration: none; }
+@media (min-width: 761px) { .top .brand { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 12px; } .top .brand .links { grid-column: 1 / -1; } body.work .top .brand { grid-template-columns: auto auto minmax(0, 1fr); } }
+.views { display: inline-flex; background: var(--sunk); border-radius: 999px; padding: 4px; gap: 2px; }
+.views a { text-decoration: none; color: var(--muted); padding: 8px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+.views a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+#bsync-slot { display: inline-flex; flex: none; }
+#bsync-slot #bsync { position: static; max-width: 200px; }
+#bc-fab { display: none !important; }
+.top-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.top .pw-bc { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; position: relative; }
+.top .pw-bc span { color: var(--accent); font-size: 16px; line-height: 1; }
+.pw-bc.dot::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #ff5a4f; }
+
+/* 오늘 — ✋ 내 차례 · ● 지금 하는 것 (광고 실습 adBoard 와 같은 꼴) */
+#pw-top { display: grid; gap: 12px; }
+.admine, .addoing, .adasks { padding: 14px 16px; display: grid; gap: 8px; }
+.admine h2, .addoing h2, .adasks h2 { font-size: 16px; margin: 0; }
+.admine.on { border: 2px solid var(--doing); background: color-mix(in srgb, var(--doing) 6%, var(--surface)); }
+.admine .mi { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 4px; }
+.admine .mi:first-of-type { border-top: 0; padding-top: 0; }
+.admine .mh { margin: 0; font-weight: 700; font-size: 14px; }
+.admine .mi.ap .mh { color: var(--doing); }
+.admine .ms { margin: 0; font-size: 14px; color: var(--muted); }
+.admine .ma { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.admine .mv { display: grid; gap: 4px; }
+.addoing { border: 2px solid var(--accent); }
+.addoing .dg { display: grid; gap: 4px; }
+.addoing .dg + .dg { border-top: 1px solid var(--line); padding-top: 8px; }
+.addoing .dh { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.addoing .dh .clk { font-family: var(--font-num); font-size: 14px; color: var(--accent); font-weight: 700; }
+.addoing .dn, .addoing .dx { margin: 0; font-size: 14px; }
+.addoing .dx { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border-radius: 8px; padding: 6px 10px; }
+.addoing .ds { list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--muted); }
+.addoing .btn { justify-self: start; }
+.addoing .dot, .adidle .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; animation: wtdot 1.2s ease-in-out infinite; }
+.adidle { margin: 0; padding: 0 4px; }
+.asks { list-style: none; margin: 0; padding: 0; display: grid; }
+.asks li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.asks li:first-child { border-top: 0; }
+.asks .when { flex: none; width: 76px; font-family: var(--font-num); font-size: 12px; color: var(--muted); }
+.asks .ab { flex: 1; min-width: 0; }
+.asks .ab p { margin: 0; overflow-wrap: anywhere; }
+.asks .btn.sm { flex: none; }
+.adasks details > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--muted); }
+.st { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 0 8px; line-height: 22px; border: 1px solid var(--line); }
+.st.run { color: var(--accent); border-color: var(--accent); }
+.st.mine { color: var(--ink); background: color-mix(in srgb, var(--doing) 20%, var(--surface)); border-color: var(--doing); }
+.st.done { color: var(--ok); } .st.stop { color: var(--muted); border-style: dashed; }
+.tn { font-weight: 600; }
+
+/* 첫 화면 두 칸 — 1100px 넘으면 오른쪽 340px 칸, 좁으면 한 줄로 차례대로 */
+.tmain, .tside { display: grid; gap: 20px; align-content: start; min-width: 0; }
+@media (min-width: 1100px) { #view-today { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
+@media (max-width: 1099px) { .tmain, .tside { display: contents; } #pw-top { order: 1; } #pw-doing { order: 2; } #today-sec { order: 3; } #pw-asks { order: 4; } #all-sec { order: 5; } }
+.addoing.idle { border: 1px solid var(--line); }
+/* 오늘 할 태스크 — 큰 카드 1장 + 나머지는 줄 */
+.todays { display: grid; gap: 12px; }
+.today .nx { font-size: 14px; margin: 0; }
+.today .nx b { color: var(--doing); margin-right: 4px; }
+.today .acts .btn { flex: 1; justify-content: center; }
+.trest { padding: 4px 16px; }
+.trest .r2 { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.trest .r2:first-child { border-top: 0; }
+.trest .r2 .rl { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.trest .r2 .rl > a { font-weight: 700; color: var(--ink); text-decoration: none; }
+.trest .r2 .rl > a:hover { text-decoration: underline; }
+.trest .r2 .rk { font-size: 12px; font-weight: 700; color: var(--accent); }
+.trest .r2 .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.trest .r2 p { margin: 0; font-size: 12px; color: var(--muted); }
+.today { padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.today.first { border: 2px solid var(--accent); }
+.today .k { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+.today .k.mine { color: var(--doing); }
+.today .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.today h3 { font-size: 18px; line-height: 1.35; }
+.today h3 a { color: inherit; text-decoration: none; }
+.today h3 a:hover { text-decoration: underline; }
+.today .why { font-size: 14px; color: var(--muted); }
+.today .pg { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.today .pg .meter { flex: 1; max-width: 220px; }
+.today .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* 프로젝트별 — 분류 칩 · 묶음 카드(접힘) */
+.filt { display: flex; flex-wrap: wrap; gap: 6px; }
+.pgroup { padding: 0; }
+.pgroup > summary { cursor: pointer; list-style: none; padding: 12px 16px; min-height: 52px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.pgroup > summary::-webkit-details-marker { display: none; }
+.pgroup > summary .pn { font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pgroup > summary .pc { font-size: 12px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 520px) { .pgroup > summary { grid-template-columns: minmax(0, 1fr); } .pgroup > summary .pc { white-space: normal; } }
+.pgroup > summary .pm { grid-column: 1 / -1; }
+.pgroup > summary .chev { color: var(--muted); transition: transform .15s; }
+.pgroup[open] > summary .chev { transform: rotate(90deg); }
+.trows { display: grid; border-top: 1px solid var(--line); }
+.trow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.trow:last-child { border-bottom: 0; }
+.trow .tl { min-width: 0; display: grid; gap: 2px; }
+.trow .tl a { color: var(--ink); text-decoration: none; font-weight: 600; overflow-wrap: anywhere; }
+.trow .tl a:hover { color: var(--accent); text-decoration: underline; }
+.trow .tm { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.trow.is-done .tl a { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.pmore { padding: 8px 16px 12px; font-size: 14px; }
+
+/* 프로젝트 화면 */
+.phead { padding: 16px 18px; display: grid; gap: 8px; }
+.phead .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pcard { padding: 14px 16px; display: grid; gap: 8px; text-decoration: none; color: var(--ink); align-content: start; }
+.pcard:hover { border-color: var(--accent); }
+.pcard .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.pcard p { font-size: 14px; color: var(--muted); }
+
+/* 태스크 작업실 — 오른쪽 「진행」(완료 기준 · 상태 · 기록 한 줄) */
+.lhead { display: grid; gap: 6px; }
+.lhead .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.pw-todo h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; display: flex; gap: 6px; align-items: center; }
+.pw-todo .meter { margin-bottom: 6px; }
+.crit { display: flex; flex-direction: column; gap: 2px; }
+.crit button { display: flex; align-items: flex-start; gap: 8px; width: 100%; height: auto; text-align: left; border: 0; background: transparent; padding: 5px 4px; border-radius: 6px; font-size: 14px; line-height: 1.55; min-height: 40px; white-space: normal; }
+.crit button.sub { padding-left: 26px; }
+.crit .ct { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.crit button:hover { background: var(--sunk); }
+.crit .box { flex: 0 0 18px; width: 18px; height: 18px; margin: 2px 1px 0; border: 1.5px solid var(--muted); border-radius: 4px; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.crit button[aria-pressed="true"] .box { background: var(--ok); border-color: var(--ok); color: var(--on-color); }
+.crit button[aria-pressed="true"] .ct { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.crit button.now .ct { font-weight: 700; }
+.crit button.now .box { border-color: var(--doing); border-width: 2px; }
+.crit .pend .box { border-style: dashed; }
+.pw-todo .lstate { display: grid; gap: 6px; margin-top: 10px; }
+.pw-todo .stateseg button { padding: 8px 10px; }
+.addlog { display: flex; gap: 6px; margin-top: 10px; }
+.note { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 14px; }
+.addlog button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+.logs { display: grid; gap: 2px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.logs .p { color: var(--doing); }
+/* 오른쪽 「노트」 — 왜 · 다음 한 걸음 · 최근 로그 · 프로젝트 */
+.pw-note { display: grid; gap: 12px; font-size: 14px; }
+.pw-note h3 { font-size: 12px; color: var(--muted); letter-spacing: .04em; margin: 0 0 4px; }
+.pw-note .nb { padding: 12px 14px; }
+.pw-note ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+/* 승인 카드 — 밖으로 나가는 일 · 되돌리기 어려운 일 전 (광고 실습 .ad-ok 와 같은 꼴) */
+.ad-ok { margin-top: 8px; border: 2px solid var(--doing); border-radius: var(--r); background: color-mix(in srgb, var(--doing) 8%, var(--surface)); padding: 12px 14px; display: grid; gap: 8px; white-space: normal; }
+.ad-ok .h { font-size: 14px; font-weight: 700; margin: 0; }
+.ad-ok .r { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.ad-ok .r .ch { font-family: var(--font-num); } .ad-ok .r .ch b { color: var(--doing); }
+.ad-ok .r .why { font-size: 12px; color: var(--muted); }
+.ad-ok .b { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-ok .done { font-size: 12px; color: var(--muted); margin: 0; }
+.lnav { display: flex; justify-content: space-between; gap: 10px; }
+.lnav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: none; }
+code { font-family: var(--font-num); font-size: 14px; background: var(--sunk); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+
+/* 폰 아래 탭 줄 · 작업 모드 (광고 실습과 같은 이동) */
+#tabbar { display: none; }
+@media (max-width: 760px) {
+  .views { display: none; }
+  #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: center; gap: 4px; background: var(--surface); border-top: 1px solid var(--line); padding: 6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)); }
+  #tabbar a { flex: 0 1 160px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; border-radius: 12px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 12px; min-height: 44px; }
+  #tabbar a span { font-size: 16px; line-height: 1.1; }
+  #tabbar a.on { color: var(--accent); background: var(--sunk); }
+  .wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  #pw-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  body:not(.work) .top .pw-bc { display: none; }
+  .top .pw-bc, body.work .top .back { min-height: 44px; }
+  body.work .top h1, body.work .top .links { display: none; }
+  .trow { grid-template-columns: 56px minmax(0, 1fr); }
+  .trow .run-btn { grid-column: 2; justify-self: start; }
+  .asks li { flex-wrap: wrap; gap: 4px 12px; } .asks .when { width: 100%; } .asks .ab { flex-basis: 100%; }
+  .run-btn, .asks .btn.sm, .admine .btn, .admine .chip, .addoing .btn, .today .acts .btn, .ad-ok .b .btn, .filt .chip, .crit button, .addlog button, body .stateseg button, body #wt .wt-tabs button, body #wt .wt-chips button { min-height: 44px; }
+  .note { font-size: 16px; padding: 10px; }
+}
+body.work #tabbar { display: none; }
+body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .pgroup > summary .chev { transition: none; } }
+/*@include work.css*/
+#pw-toast { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 14px; font-size: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+#wt.panel .wt-h h2 { font-size: 16px; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <a class="back" id="back" href="#today">← 오늘</a>
+      <h1 id="app-title">프로젝트 작업실</h1>
+      <p class="sub"><span class="status-line" id="sync" role="status" title="맥이 볼트 프로젝트·태스크를 이 앱에 올린 시각. 옆 ↻ 동기화 알약은 맥이 지금 켜져 있는지예요.">볼트 태스크 읽는 중…</span></p>
+      <p class="links"><a href="../home/">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></p>
+    </div>
+    <nav class="views" aria-label="화면 전환">
+      <a href="#today" id="tab-today">오늘</a>
+      <a href="#p" id="tab-p">프로젝트</a>
+    </nav>
+    <span class="top-end"><span id="bsync-slot"></span><button type="button" class="pw-bc" id="pw-bc" aria-label="Brainy 대화 열기 — 앱 고치기"><span aria-hidden="true">✦</span>Brainy</button></span>
+  </header>
+
+  <main id="view-today" class="view" hidden>
+    <!-- 첫 화면 (2026-12-09 동욱 「오늘 할 태스크」 · UI·UX 설계 1차): ✋ 내 차례 → 오늘 할 태스크(큰 카드 1 + 줄) → 프로젝트별(접힘). 1100px 넘으면 오른쪽 칸에 ● 지금 하는 것 · 📋 맡긴 것 -->
+    <div class="tmain">
+      <div id="pw-top"></div>
+      <section id="today-sec" aria-labelledby="today-h">
+        <div class="sec-head"><h2 id="today-h">오늘 할 태스크</h2><span class="small muted" id="today-sum"></span></div>
+        <div class="todays" id="todays"><p class="panel empty">볼트 태스크 읽는 중…</p></div>
+      </section>
+      <section id="all-sec" aria-labelledby="all-h">
+        <div class="sec-head"><h2 id="all-h">프로젝트별 태스크</h2><span class="small muted" id="all-sum"></span></div>
+        <div class="filt" id="filt" role="group" aria-label="상태로 거르기"></div>
+        <div id="groups" style="display:grid;gap:10px"></div>
+      </section>
+    </div>
+    <aside class="tside" aria-label="Brainy 진행">
+      <div id="pw-doing"></div>
+      <div id="pw-asks"></div>
+    </aside>
+  </main>
+
+  <main id="view-p" class="view" hidden>
+    <div id="pbox"></div>
+  </main>
+
+  <main id="view-t" class="view" hidden>
+    <article id="tbox" style="display:grid;gap:12px;min-width:0"><p class="empty">볼트 태스크 읽는 중…</p></article>
+  </main>
+</div>
+<nav id="tabbar" aria-label="화면">
+  <a href="#today" data-v="today"><span aria-hidden="true">▶</span>오늘</a>
+  <a href="#p" data-v="p"><span aria-hidden="true">▦</span>프로젝트</a>
+</nav>
+
+<script>
+/*@include common.js*/
+/*@include work-media.js*/
+/*@include work-talk.js*/
+/* 프로젝트 작업실 — 볼트 3_Action 프로젝트·태스크를 보고, 태스크마다 본문 「같이 하기」 칸에서 맥의 Brainy와 일을 진척 (2026-12-09 동욱
+   「광고 실습앱처럼 내 프로젝트와 태스크들을 너와함께하는 앱을 만들고 싶어」 · 홈 작업실을 이 앱으로 옮김 · 첫 화면은 오늘 할 태스크).
+   읽는 것: pw.data/main = {projects, tasks, today{date, plan}} — 맥 동기화(볼트 .claude/scripts/pw_app.py)가 올린다. 정본은 볼트 노트.
+     결과 폴더 미리보기 pw.data/media {works: {<태스크 이름 — WT.dirName>: [...]}} (맥 practice_media.py).
+   쓰는 것: taskwork/pw-<key> {task 이름(T- 없이), from, status, steps{본문 체크칸 번호: 참/거짓}, log[{at,text}], synced:false, updatedAt}
+     → 맥 task_sync.py 가 노트 status·체크·로그(허브·데일리 노트·실행 로그까지)에 넣고 synced=true. 대화는 pw.talk/<key>.
+   주소: #today · #p · #p/<프로젝트 이름> · #t/<태스크 이름> (이름은 URL 인코딩 — Brainy 홈 등 다른 앱이 이름으로 바로 건다). */
+(function () {
+  "use strict";
+  var D = null, TASKS = [], PROJ = [], DB = null, DATA_AT = "";
+  var TW = {}, queue = {}, unsent = {};
+  var STATES = ["할일", "진행", "완료", "보류"];
+  var ui = { filt: lsGet("pw.filt") || "open", open: {} };
+  try { ui.open = JSON.parse(lsGet("pw.open") || "{}") || {}; } catch (e) { ui.open = {}; }
+  function $(id) { return document.getElementById(id); }
+  function md(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }
+  function enc(s) { return encodeURIComponent(s); }
+  function tHref(t) { return t.ad ? "../ad/#book/" + encodeURIComponent(t.ad) : "#t/" + enc(t.name); }   // 광고 실습 과는 광고 실습 작업실에서 (2026-12-09 동욱 ①)
+  function tByName(n) { n = String(n || "").replace(/^T-/, "").normalize("NFC"); return TASKS.filter(function (t) { return t.name.normalize("NFC") === n; })[0] || null; }   // 홈 링크는 「T-」를 뗀 이름 — 남아 있어도 받는다
+  function tByKey(k) { return TASKS.filter(function (t) { return t.key === k; })[0] || null; }
+  function proj(n) { return PROJ.filter(function (p) { return p.name === n; })[0] || null; }
+  function today() { var d = new Date(), p = function (x) { return (x < 10 ? "0" : "") + x; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+  function days(a, b) { return Math.round((new Date(a + "T00:00:00") - new Date(b + "T00:00:00")) / 864e5); }
+
+  /* ---------- 상태 — 노트 값, 넣기 전이면 누른 값 (광고 실습과 같은 셈) ---------- */
+  function tw(t) { return TW["pw-" + t.key]; }
+  function pending(t) { var d = tw(t); return d && d.synced === false ? d : null; }
+  function stateOf(t) { var p = pending(t); if (p && STATES.indexOf(p.status) >= 0) return p.status; return STATES.indexOf(t.status) >= 0 ? t.status : "할일"; }
+  function statePending(t) { var p = pending(t); return !!(p && STATES.indexOf(p.status) >= 0); }
+  function critDone(t, k) { var p = pending(t); return p && p.steps && typeof p.steps[k.box] === "boolean" ? p.steps[k.box] : !!k.done; }
+  function critPending(t, k) { var p = pending(t); return !!(p && p.steps && typeof p.steps[k.box] === "boolean"); }
+  function firstOpenCrit(t) { return (t.crit || []).filter(function (k) { return !critDone(t, k); })[0]; }
+  function crit(t) { var K = t.crit || []; return { n: K.filter(function (k) { return critDone(t, k); }).length, N: K.length }; }
+  function canWrite(t) { return !!(DB && t); }
+  function isOpen(t) { var s = stateOf(t); return s !== "완료" && !t.archived; }
+  function dueChip(t) {
+    if (!t.due || !isOpen(t)) return "";
+    var n = days(t.due, today());
+    return n < 0 ? '<span class="pill late">기한 ' + esc(t.due.slice(5)) + " · " + (-n) + "일 지남</span>" : n <= 3 ? '<span class="pill soon">' + (n === 0 ? "오늘까지" : "D-" + n) + "</span>" : '<span class="pill plain">' + esc(t.due.slice(5)) + " 까지</span>";
+  }
+  function projChip(n) { var p = proj(n); return n ? '<a class="pill ' + (p && p.tier === "핵심" ? "core" : "sub") + '" href="#p/' + enc(n) + '" style="text-decoration:none">' + esc(n) + "</a>" : '<span class="pill plain">프로젝트 없음</span>'; }
+  function meterHtml(c) { return c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : ""; }
+
+  /* ---------- 화면 전환 ---------- */
+  function parse() { var h = location.hash.replace(/^#/, ""), i = h.indexOf("/"); return { v: (i < 0 ? h : h.slice(0, i)) || "today", arg: i < 0 ? "" : decodeURIComponent(h.slice(i + 1)) }; }
+  function view() { var v = parse().v; return v === "p" || v === "t" ? v : "today"; }
+  function route() {
+    var r = parse(), v = view();
+    ["today", "p", "t"].forEach(function (k) { $("view-" + k).hidden = v !== k; });
+    $("tab-today").setAttribute("aria-current", v === "today" ? "page" : "false");
+    $("tab-p").setAttribute("aria-current", v === "p" ? "page" : "false");
+    Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) { var on = a.getAttribute("data-v") === v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    document.body.classList.toggle("work", v === "t");   // 작업 모드 — 탭 줄을 숨기고 작업실이 화면 높이를 다 쓴다
+    if (v === "t" && D) { var ta = tByName(r.arg); if (ta && ta.ad) { location.replace(tHref(ta)); return; } }
+    if (v === "t") { var t = tByName(r.arg); $("back").setAttribute("href", t && t.project ? "#p/" + enc(t.project) : "#today"); $("back").textContent = t && t.project ? "← " + t.project : "← 오늘"; }
+    setTimeout(fit, 0);
+  }
+  window.addEventListener("hashchange", function () { route(); if (D) { render(); window.scrollTo(0, 0); } });
+
+  /* ---------- 오늘 할 태스크 — ✋ 내 차례 → ● 하는 중 → 📅 오늘 계획(데일리) → 이어서(진행) → 기한 가까움. 최대 3 ---------- */
+  function picks() {
+    var out = [], seen = {};
+    function add(t, why, k) { if (!t || seen[t.key] || !isOpen(t)) return; seen[t.key] = 1; out.push({ t: t, why: why, k: k }); }
+    var open = TASKS.filter(isOpen);
+    open.forEach(function (t) { if (pwSt(t).k === "mine") add(t, "Brainy가 내 답을 기다려요 — 위 「내 차례」나 작업실에서 답해요.", "mine"); });
+    open.forEach(function (t) { if (pwLive(t) || pwSt(t).k === "run") add(t, "Brainy가 지금 이 태스크를 하는 중이에요.", "run"); });
+    ((D.today || {}).plan || []).forEach(function (n) { add(tByName(n), "오늘 아침 계획(데일리 노트 「오늘의 계획」)에 있어요.", "plan"); });
+    open.filter(function (t) { return stateOf(t) === "진행"; }).sort(byDue).forEach(function (t) { add(t, "진행 중인 태스크예요.", "doing"); });
+    open.filter(function (t) { return t.due && days(t.due, today()) <= 3 && stateOf(t) !== "보류"; }).sort(byDue).forEach(function (t) { add(t, "기한이 가까워요.", "due"); });
+    return out.slice(0, 3);
+  }
+  function byDue(a, b) { return String(a.due || "9999").localeCompare(String(b.due || "9999")); }
+  var KLAB = { mine: "✋ 내 차례", run: "● Brainy가 하는 중", plan: "📅 오늘 계획", doing: "이어서 할 태스크", due: "⏰ 기한 가까움" };
+  function renderToday() {
+    var P = picks(), el = $("todays");
+    $("today-sum").textContent = (D.today && D.today.plan && D.today.plan.length ? "데일리 노트 계획 " + D.today.plan.length + "개 · " : "오늘 계획에 태스크 링크 없음 · ") + "진행 중·기한 가까운 것 포함 최대 3";
+    function act(p, t, big) {
+      if (t.ad) return '<a class="btn' + (big ? " primary" : "") + '" href="' + tHref(t) + '">광고 실습에서 열기 →</a>';
+      return p.k === "mine" ? '<button type="button" class="btn primary" data-pwopen="' + esc(t.key) + '">✋ 답하러 가기 →</button>'
+        : p.k === "run" ? '<button type="button" class="btn' + (big ? " primary" : "") + '" data-pwopen="' + esc(t.key) + '">● 보러 가기 →</button>'
+        : stateOf(t) === "진행" ? '<a class="btn' + (big ? " primary" : "") + '" href="' + tHref(t) + '">▶ 이어서 하기</a>'
+        : '<button type="button" class="btn' + (big ? " primary" : "") + '" data-run="' + esc(t.key) + '">▶ Brainy와 시작</button>';
+    }
+    function meta(t) { var c = crit(t); return projChip(t.project) + '<span class="sm ' + stateOf(t) + '">' + esc(stateOf(t)) + "</span>" + (c.N ? '<span class="num">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t); }
+    var h = P.length ? (function () {
+      var p = P[0], t = p.t, c = crit(t), k = firstOpenCrit(t), nx = k ? k.t : t.next;
+      var big = '<article class="panel today first"><p class="k' + (p.k === "mine" ? " mine" : "") + '">오늘 할 태스크 1/' + P.length + " · " + KLAB[p.k] + "</p>" +
+        '<div class="meta">' + meta(t) + "</div>" +
+        '<h3><a href="' + tHref(t) + '">' + esc(t.name) + "</a></h3>" +
+        (c.N ? '<div class="pg">' + meterHtml(c) + "</div>" : "") +
+        '<p class="why">' + esc(p.why) + "</p>" + (nx && p.k !== "mine" && p.k !== "run" ? '<p class="nx"><b>다음 한 걸음</b>' + md(nx) + "</p>" : "") +
+        '<div class="acts">' + act(p, t, true) + '<a class="btn" href="' + tHref(t) + '">노트 보기</a></div></article>';
+      var rest = P.slice(1).map(function (p) {
+        var t = p.t, k = firstOpenCrit(t), nx = k ? k.t : t.next;
+        return '<div class="r2"><div class="rl"><span class="rk">' + KLAB[p.k] + '</span><a href="' + tHref(t) + '">' + esc(t.name) + '</a><div class="meta">' + meta(t) + "</div>" + (nx ? "<p>다음: " + md(clip(nx, 80)) + "</p>" : "") + "</div>" + act(p, t, false) + "</div>";
+      }).join("");
+      return big + (rest ? '<div class="panel trest">' + rest + "</div>" : "");
+    })() : '<p class="panel empty">오늘 할 태스크가 없어요 — 데일리 노트 「오늘의 계획」에 태스크를 넣거나, 아래 프로젝트에서 하나를 열어요.</p>';
+    if (el._h !== h) { el.innerHTML = h; el._h = h; }
+  }
+
+  /* ---------- 프로젝트별 태스크 — 상태 칩 · 프로젝트마다 접힘 (UI·UX 기준 원칙 8 분류로 나눠 보이기) ---------- */
+  var FILT = [["open", "보류 빼고"], ["진행", "진행"], ["할일", "할일"], ["보류", "보류"], ["done", "끝남(14일)"], ["all", "전체"]];
+  function passF(t) { var s = stateOf(t); return ui.filt === "all" ? true : ui.filt === "open" ? isOpen(t) && s !== "보류" : ui.filt === "done" ? !isOpen(t) : isOpen(t) && s === ui.filt; }
+  var ORDER = { "진행": 0, "할일": 1, "보류": 2, "완료": 3 };
+  function sortT(L) { return L.slice().sort(function (a, b) { return (ORDER[stateOf(a)] - ORDER[stateOf(b)]) || byDue(a, b) || a.name.localeCompare(b.name); }); }
+  function projOrder() { return PROJ.slice().sort(function (a, b) { return ((a.tier === "핵심" ? 0 : 1) - (b.tier === "핵심" ? 0 : 1)) || a.name.localeCompare(b.name); }); }
+  function trow(t) {
+    var c = crit(t), s = stateOf(t);
+    return '<div class="trow' + (s === "완료" ? " is-done" : "") + '" data-row="' + esc(t.key) + '"><span class="sm ' + s + '">' + esc(s) + (statePending(t) ? "…" : "") + "</span>" +
+      '<div class="tl"><a href="' + tHref(t) + '">' + esc(t.name) + '</a><span class="tm">' + (c.N ? '<span class="num">기준 ' + c.n + "/" + c.N + "</span>" : "") + (t.estimate ? '<span class="num">' + esc(t.estimate) + "</span>" : "") + dueChip(t) + pwTag(t) + "</span></div>" +
+      (isOpen(t) ? (t.ad ? '<a class="run-btn" href="' + tHref(t) + '" style="text-decoration:none">광고 실습 →</a>' : '<button type="button" class="run-btn" data-run="' + esc(t.key) + '">▶ Brainy 진행</button>') : "<span></span>") + "</div>";
+  }
+  function renderGroups() {
+    $("filt").innerHTML = FILT.map(function (f) { var n = TASKS.filter(function (t) { var o = ui.filt; ui.filt = f[0]; var r = passF(t); ui.filt = o; return r; }).length; return '<button type="button" class="chip' + (ui.filt === f[0] ? " on" : "") + '" aria-pressed="' + (ui.filt === f[0]) + '" data-filt="' + f[0] + '">' + f[1] + " " + n + "</button>"; }).join("");
+    var names = projOrder().map(function (p) { return p.name; });
+    TASKS.forEach(function (t) { if (names.indexOf(t.project) < 0) names.push(t.project); });
+    var shown = 0, h = names.map(function (n) {
+      var all = TASKS.filter(function (t) { return t.project === n; }), L = sortT(all.filter(passF)); if (!L.length) return "";
+      shown += L.length;
+      var p = proj(n), op = all.filter(isOpen).length, dn = all.filter(function (t) { return stateOf(t) === "진행"; }).length, mine = all.filter(function (t) { return pwSt(t).k === "mine"; }).length;
+      return '<details class="panel pgroup" data-pg="' + esc(n) + '"' + (ui.open[n] ? " open" : "") + '><summary><span class="pn"><span class="chev" aria-hidden="true">▸</span>' + esc(n || "프로젝트 없음") + (p ? '<span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "") + "</span>" : "") + (mine ? '<span class="st mine">✋ ' + mine + "</span>" : "") + "</span>" +
+        '<span class="pc">' + ["진행", "할일", "보류"].map(function (k) { var c = all.filter(function (t) { return isOpen(t) && stateOf(t) === k; }).length; return c ? k + " " + c : ""; }).filter(Boolean).join(" · ") + (op ? "" : "열린 태스크 없음") + "</span>" + (p && p.deliverable ? '<span class="pm small muted">' + esc(p.deliverable.length > 90 ? p.deliverable.slice(0, 89) + "…" : p.deliverable) + "</span>" : "") + "</summary>" +
+        '<div class="trows">' + L.map(trow).join("") + "</div>" + (n ? '<p class="pmore"><a href="#p/' + enc(n) + '">프로젝트 화면 →</a></p>' : "") + "</details>";
+    }).join("");
+    $("all-sum").textContent = "프로젝트 " + PROJ.length + " · 열린 태스크 " + TASKS.filter(isOpen).length + " (보류 " + TASKS.filter(function (t) { return isOpen(t) && stateOf(t) === "보류"; }).length + " 포함)";
+    var el = $("groups"); h = h || '<p class="panel empty">이 상태의 태스크가 없어요.</p>';
+    if (el._h !== h) { el.innerHTML = h; el._h = h; }
+  }
+
+  /* ---------- 프로젝트 화면 — #p 목록 · #p/<이름> 그 프로젝트 ---------- */
+  function renderProj() {
+    var n = parse().arg, p = proj(n), el = $("pbox"), h;
+    if (!n) {
+      h = '<section><div class="sec-head"><h2>프로젝트 ' + PROJ.length + '</h2><span class="small muted">볼트 3_Action/31_프로젝트 — 핵심 먼저</span></div><div class="pcards">' + projOrder().map(function (p) {
+        var L = TASKS.filter(function (t) { return t.project === p.name; }), op = L.filter(isOpen), dn = op.filter(function (t) { return stateOf(t) === "진행"; });
+        return '<a class="panel pcard" href="#p/' + enc(p.name) + '"><div class="meta"><span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "—") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.about || p.deliverable || "") + '</p><span class="small num">열린 태스크 ' + op.length + (dn.length ? " · 진행 " + dn.length : "") + "</span></a>";
+      }).join("") + "</div></section>";
+    } else {
+      var L = sortT(TASKS.filter(function (t) { return t.project === n; }));
+      h = '<article class="panel phead"><div class="meta">' + (p ? '<span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + (p.status ? '<span class="pill plain">' + esc(p.status) + "</span>" : "") : "") + "</div><h2>" + esc(n) + "</h2>" +
+        (p && p.about ? '<p class="small">' + esc(p.about) + "</p>" : "") + (p && p.deliverable ? '<p class="small muted"><b>끝났다고 말할 결과</b> ' + esc(p.deliverable) + "</p>" : "") +
+        '<p class="small muted">정본: 볼트 <code>3_Action/31_프로젝트/' + esc(n) + '.md</code> · 새 태스크는 아무 태스크 작업실에서 「/task-next 로 이 프로젝트 다음 태스크 만들어 줘」</p></article>' +
+        '<section><div class="sec-head"><h2>태스크 ' + L.length + '</h2><span class="small muted">진행 → 할일 → 보류 → 끝남(14일)</span></div><div class="panel trows" style="border-top:1px solid var(--line)">' + (L.length ? L.map(trow).join("") : '<p class="empty">이 프로젝트에 열린 태스크가 없어요.</p>') + "</div></section>";
+    }
+    if (el._h !== h) { el.innerHTML = h; el._h = h; }
+  }
+
+  /* ---------- 태스크 작업실 — #t/<이름> ---------- */
+  var tSig = "";
+  function curTask() { return view() === "t" ? tByName(parse().arg) : null; }
+  function renderTask() {
+    var t = curTask(), el = $("tbox");
+    if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; return; }
+    var sig = t.key + "|" + (t.crit || []).map(function (k) { return k.box + k.t; }).join(",");
+    var typing = document.activeElement && (document.activeElement.id === "wt-in" || document.activeElement.classList.contains("note"));
+    if (sig !== tSig && !typing) {
+      tSig = sig;
+      var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = L[i + 1];
+      el.innerHTML = '<header class="lhead"><div class="meta">' + projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : "") + "</div></header>" +
+        WT.slot(t.key, pwCfg(t)) +
+        '<nav class="lnav" aria-label="이 프로젝트 다른 태스크"><a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>") + "</nav>";
+      WT.mount();
+    }
+    WT.paint();
+    fit();
+  }
+
+  function render() { if (!D) return; var v = view(); if (v === "today") { renderToday(); pwBoard(); renderGroups(); } else if (v === "p") renderProj(); else renderTask(); syncLine(); }
+
+  window.PW_APP = {   // pw-brainy.js 가 읽는 것 — 지금 화면·태스크
+    view: view, task: function () { return curTask() || (askKey ? tByKey(askKey) : null); }, tasks: function () { return TASKS; }, projects: function () { return PROJ; },
+    project: function (n) { return proj(n); }, state: function (t) { return stateOf(t); }, open: function (n) { location.hash = "#t/" + enc(n); }, today: function () { return picks().map(function (p) { return p.t; }); }
+  };
+  var askKey = "";
+/*@include pw-talk.js*/
+
+  /* ---------- 쓰기 — taskwork/pw-<key> 한 문서 (task_sync.py 가 노트에) ---------- */
+  function twChange(t, mutate) {
+    if (!canWrite(t)) { toast("로그인하지 않아 바꿀 수 없어요."); return; }
+    var id = "pw-" + t.key, cur = JSON.parse(JSON.stringify(TW[id] || {}));
+    if (cur.synced !== false) { cur.steps = {}; cur.status = ""; cur.log = []; }   // 지난번 것은 이미 노트에 들어감 — 새로 시작
+    cur.task = t.name; cur.from = "프로젝트 작업실"; cur.steps = cur.steps || {}; cur.log = cur.log || [];
+    mutate(cur);
+    cur.synced = false; cur.updatedAt = new Date().toISOString();
+    TW[id] = cur; save(id); render();
+  }
+  function save(id) {
+    var q = queue[id] || (queue[id] = {});
+    if (q.busy) { q.again = true; return; }
+    q.busy = true; q.again = false;
+    DB.collection("taskwork").doc(id).set(JSON.parse(JSON.stringify(TW[id]))).then(function () { delete unsent[id]; }, function () {
+      unsent[id] = true; $("sync").textContent = "인터넷이 끊겨 아직 못 보냈어요 — 다시 연결되면 저절로 보내요.";
+    }).then(function () { q.busy = false; if (q.again) save(id); });
+  }
+  window.addEventListener("online", function () { Object.keys(unsent).forEach(save); });
+  function pendLogs(t) { var d = tw(t); if (!d || !d.log || d.synced !== false) return []; var seen = (t.log || []).join("\n"); return d.log.filter(function (l) { return seen.indexOf(l.text) < 0; }); }
+  function addLog(key) {
+    var t = tByKey(key), inp = document.querySelector('.note[data-note="' + key + '"]'); if (!t || !inp) return;
+    var tx = inp.value.trim().slice(0, 300); if (!tx) { inp.focus(); return; }
+    inp.value = "";
+    twChange(t, function (cur) { cur.log = cur.log.concat([{ at: new Date().toISOString(), text: tx }]).slice(-20); });
+  }
+  function syncLine() {
+    var n = TASKS.filter(pending).length, at = DATA_AT ? new Date(DATA_AT) : null, p2 = function (x) { return (x < 10 ? "0" : "") + x; };
+    var when = at && !isNaN(at) ? (at.toDateString() === new Date().toDateString() ? "" : (at.getMonth() + 1) + "/" + at.getDate() + " ") + p2(at.getHours()) + ":" + p2(at.getMinutes()) : "";
+    $("sync").textContent = n ? "볼트에 넣는 중 " + n + "개 — 맥 동기화가 켜져 있으면 몇 초 안에 들어가요" : "● 태스크 목록 " + (when ? when + " 기준" : "받음");
+  }
+  function toast(m) {
+    var e = $("pw-toast");
+    if (!e) { e = document.createElement("div"); e.id = "pw-toast"; e.setAttribute("role", "status"); document.body.appendChild(e); }
+    e.textContent = m; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, 5000);
+  }
+
+  document.addEventListener("click", function (e) {
+    var f = e.target.closest("[data-filt]"); if (f) { ui.filt = f.getAttribute("data-filt"); lsPut("pw.filt", ui.filt); renderGroups(); return; }
+    var sb = e.target.closest(".stateseg button"); if (sb) { var t = tByKey(sb.parentNode.getAttribute("data-task")), v = sb.getAttribute("data-v"); if (t) twChange(t, function (cur) { cur.status = v; }); return; }
+    var cb = e.target.closest("[data-crit]");
+    if (cb) { var ct = tByKey(cb.getAttribute("data-crit")), box = +cb.getAttribute("data-box"); if (!ct) return;
+      var k = (ct.crit || []).filter(function (x) { return x.box === box; })[0]; if (!k) return;
+      var want = !critDone(ct, k); twChange(ct, function (cur) { cur.steps[box] = want; }); return; }
+    var lb = e.target.closest("[data-addlog]"); if (lb) { addLog(lb.getAttribute("data-addlog")); return; }
+    var rb = e.target.closest("[data-run]"); if (rb) { var rt = tByKey(rb.getAttribute("data-run")); if (rt && rt.ad) location.href = tHref(rt); else if (rt) pwGo(rt, sayRun(rt)); }
+  });
+  document.addEventListener("toggle", function (e) {   // 펼친 프로젝트를 기억 — 다시 그려도 그대로
+    var d = e.target; if (!d.matches || !d.matches(".pgroup")) return;
+    var n = d.getAttribute("data-pg"); if (d.open) ui.open[n] = 1; else delete ui.open[n]; lsPut("pw.open", JSON.stringify(ui.open));
+  }, true);
+  document.addEventListener("keydown", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-note"); if (k && e.key === "Enter" && !e.isComposing) { e.preventDefault(); addLog(k); } });
+
+  /* 작업실을 첫 화면에 맞춘다 — 처음 열 때 스크롤 없이 입력 칸까지 (U1, 광고 실습 adFit 과 같은 셈) */
+  function fit() {
+    var W = document.getElementById("wt"), R = document.documentElement.style;
+    if (!W || !W.isConnected || !document.body.classList.contains("work")) { R.removeProperty("--wt-fit"); return; }
+    var b = W.querySelector(".wt-body"); if (!b) return;
+    var top = b.getBoundingClientRect().top - W.getBoundingClientRect().top, room = innerHeight - (W.getBoundingClientRect().top + scrollY) - top - 12;
+    R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(900, room))) + "px");
+  }
+  window.addEventListener("resize", fit);
+  if (window.ResizeObserver) new ResizeObserver(function () { fit(); }).observe(document.body);
+  (function () {   // 맥 동기화 알약을 머리말 안으로
+    function put() { var b = document.getElementById("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); }
+    put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
+  })();
+  (function () {   // ✦ Brainy(고치기 전용) — 머리 줄 단추, 새 답 점은 숨긴 떠 있는 단추에서 옮겨 온다
+    function toggle() { var C = window.BRAINY_CHAT, box = document.getElementById("bc"); if (!C) return; if (box && !box.hidden) C.close(); else C.open(); }
+    $("pw-bc").addEventListener("click", toggle);
+    function dot() { var f = document.getElementById("bc-fab"), on = !!(f && f.querySelector(".bc-dot")); $("pw-bc").classList.toggle("dot", on); }
+    (function hook() { var f = document.getElementById("bc-fab"); if (!f) return setTimeout(hook, 500); if (window.MutationObserver) new MutationObserver(dot).observe(f, { childList: true }); dot(); })();
+  })();
+  route();
+  function apply(v) {
+    if (!v || !Array.isArray(v.tasks) || !Array.isArray(v.projects)) return false;
+    var first = !D;
+    D = v; TASKS = v.tasks; PROJ = v.projects; DATA_AT = v.updatedAt || "";
+    if (first && view() === "t") route();   // 첫 자료가 오면 광고 실습 과 주소를 그쪽으로 넘긴다
+    render(); return true;
+  }
+  var timer = setTimeout(function () { if (!D) $("sync").textContent = "볼트 태스크를 아직 못 받았어요. 맥 동기화가 꺼져 있을 수 있어요 — ↻ 를 눌러 다시 받아 보세요."; }, 10000);
+  if (window.claude && window.claude.use) {
+    window.claude.use("db").then(function (db) {
+      if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
+      DB = db;
+      WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});
+      db.collection("pw.talk").onSnapshot(function (q) {   // 모든 태스크의 대화 — 첫 화면 「내 차례 · 지금 하는 것 · 맡긴 것」
+        var o = {}, sn = {};
+        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else o[d.id] = d.data() || {}; });
+        TALKS = o; SEENS = sn; if (D && view() === "today") { renderToday(); pwBoard(); renderGroups(); }
+      }, function () {});
+      db.doc("pw.data/media").onSnapshot(function (s) { PWM = (s.exists && (s.data() || {}).works) || {}; WT.paint(); }, function () {});
+      db.doc("pw.data/main").onSnapshot(function (s) {
+        if (apply(s.exists ? s.data() : null)) clearTimeout(timer);
+        else if (!D) { $("view-today").hidden = false; $("todays").innerHTML = '<p class="panel empty">볼트에서 프로젝트·태스크를 아직 못 받았어요. 맥 동기화가 켜지면 몇 초 안에 채워져요.</p>'; }
+      }, function (err) { clearTimeout(timer); $("sync").textContent = "볼트 태스크를 읽지 못했어요 (" + ((err && err.code) || "오류") + ")"; });
+      db.collection("taskwork").onSnapshot(function (q) {
+        var o = {};
+        q.docs.forEach(function (d) { if (d.id.indexOf("pw-") === 0) o[d.id] = d.data(); });
+        Object.keys(TW).forEach(function (k) { var qq = queue[k]; if ((qq && qq.busy) || (o[k] && (o[k].updatedAt || "") < (TW[k].updatedAt || "")) || !o[k]) o[k] = TW[k]; });
+        TW = o; render();
+      }, function () {});
+    });
+  } else { clearTimeout(timer); $("sync").textContent = "로그인 받침을 못 불러왔어요. 새로고침해 주세요."; }
+})();
+</script>
