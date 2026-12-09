@@ -17,6 +17,7 @@ const pjStep = it => !it.bind ? "bind" : !it.meta ? "meta" : !it.mission ? "miss
 const pjStepName = k => (PJ_STEPS.find(x => x[0] === k) || ["", ""])[1];
 const pjDue = it => !!it.bind && /^\d{4}-\d{2}-\d{2}/.test(String(it.due || "")) && String(it.due).slice(0, 10) <= kday();
 const pjPlaceHref = (base, no) => "#place/" + encodeURIComponent(base) + "/" + encodeURIComponent(no);
+const PJ_MADE = {};   // 이 화면에서 방금 만들라고 보낸 이름 → 보낸 시각 (맥이 받기 전 틈에도 「만드는 중」)
 const pjPend = (kind, f) => EDITS.filter(x => x.kind === kind && x.status === "올림" && (!f || f(x)));
 const pjErr = f => { const e = EDITS.filter(x => String(x.kind).match(/^(mem|base)-/) && x.status === "못 넣음" && f(x)).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
   return e && Date.now() - Date.parse(e.doneAt || e.at || 0) < 864e5 ? e.err || "볼트에 넣지 못했어요" : ""; };
@@ -44,7 +45,7 @@ function pjTodayHtml(){
   if (!ps.length) return `<section class="card stack"><div class="meta"><h2>암기 프로젝트</h2><a class="small" href="#proj/new">＋ 만들기</a></div><p class="small muted">목록을 기반의 면에 하나씩 놓고 외우는 프로젝트를 만들 수 있어요.</p></section>`;
   return `<section class="card stack"><div class="meta"><h2>암기 프로젝트 ${ps.length}</h2><a class="small" href="#proj">전체 →</a></div><div class="list">${ps.map(pr => {
     const t = pjToday(pr), f = t && pjFace(t.it), n = (pr.items || []).filter(it => it.bind).length;
-    return `<a class="row" href="${t && f ? pjPlaceHref(pr.base, f) + "/" + encodeURIComponent(pr.id + "-" + t.it.n) : "#proj/" + encodeURIComponent(pr.id)}"><span class="pill acc mono">${n}/${pr.goal || "—"}</span><div class="t"><b>${esc(pr.name)}</b>${pjTaskLink(pr, t)}</div></a>`; }).join("")}</div></section>`;
+    return `<a class="row" href="${t && f ? pjPlaceHref(pr.base, f) + "/" + encodeURIComponent(pr.id + "-" + t.it.n) : "#proj/" + encodeURIComponent(pr.id)}"><span class="pill acc mono">결합 ${n}/${pr.goal || "—"}</span><div class="t"><b>${esc(pr.name)}</b>${pjTaskLink(pr, t)}</div></a>`; }).join("")}</div></section>`;
 }
 
 /* ---------- 프로젝트 탭 ---------- */
@@ -52,7 +53,7 @@ function renderProj(){
   if (!MEM) return `<section class="card"><p class="empty">${mode === "local" ? "기록 저장소에 연결되지 않아 프로젝트를 못 불러왔어요." : "암기 프로젝트를 불러오는 중이에요…"}</p></section>`;
   const sub = pjSub();
   if (sub === "new") return pjNewHtml();
-  if (sub) { const pr = pjList().find(x => x.id === sub); return pr ? pjPageHtml(pr) : (pjPend("mem-new", x => x.name === sub).length ? `<section class="card"><a class="small" href="#proj">‹ 프로젝트</a><p class="empty">「${esc(sub)}」를 볼트에 만드는 중이에요…</p></section>` : `<section class="card stack"><a class="small" href="#proj">‹ 프로젝트</a><p class="empty">「${esc(sub)}」 프로젝트가 볼트에 없어요.</p></section>`); }
+  if (sub) { const pr = pjList().find(x => x.id === sub); return pr ? pjPageHtml(pr) : (pjPend("mem-new", x => x.name === sub).length || Date.now() - (PJ_MADE[sub] || 0) < 90000 ? `<section class="card"><a class="small" href="#proj">‹ 프로젝트</a><p class="empty">「${esc(sub)}」를 볼트에 만드는 중이에요 — 몇 초 뒤 여기 떠요.</p></section>` : `<section class="card stack"><a class="small" href="#proj">‹ 프로젝트</a><p class="empty">「${esc(sub)}」 프로젝트가 볼트에 없어요.</p></section>`); }
   const making = pjPend("mem-new").filter(x => !pjList().some(p => p.name === x.name));
   const err = pjErr(x => x.kind === "mem-new");
   return `<section class="card stack"><h3>암기 프로젝트</h3><p class="small muted">목록(문장 · 구절)을 기반의 면에 전화 다이얼 순서로 하나씩 놓고, 항목마다 장소와 결합 → 메타반복 → 미션 → 복습으로 외워요. 내용은 볼트 「외국어 암기」에 남아요.</p>
@@ -60,7 +61,7 @@ function renderProj(){
     (pjList().length || making.length ? pjList().map(pr => { const t = pjToday(pr), its = pr.items || [];
       return `<a class="card stack" href="#proj/${encodeURIComponent(pr.id)}" style="text-decoration:none;color:inherit"><div class="meta"><b style="font-size:17px">${esc(pr.name)}</b><span class="small muted">기반 ${esc(pr.base.replace(/^궁전-/, ""))}</span></div>
         ${pjBar(pr)}<p class="small"><span class="mono">결합 ${its.filter(it => it.bind).length}/${pr.goal || "—"}</span> · 넣은 항목 ${its.length} · 오늘 복습 ${its.filter(pjDue).length}</p><p class="small muted">${pjTaskLink(pr, t)}</p></a>`; }).join("") +
-      making.map(x => `<section class="card"><p class="small muted" role="status">「${esc(x.name)}」 프로젝트를 볼트에 만드는 중이에요…</p></section>`).join("")
+      making.map(x => `<section class="card"><p class="small muted" role="status">「${esc(x.name)}」 프로젝트를 볼트에 만드는 중이에요 — 몇 초 뒤 여기 떠요.</p></section>`).join("")
     : `<section class="card"><p class="empty">아직 프로젝트가 없어요.<br>「＋ 새 프로젝트」로 이름 · 기반 · 목표 수를 정하면 시작돼요.</p></section>`);
 }
 function baseOpts(sel){
@@ -86,7 +87,7 @@ function pjPageHtml(pr){
     <div class="meta"><h3>${esc(pr.name)}</h3><a class="small" href="#place/${encodeURIComponent(pr.base)}">기반 ${esc(pr.base.replace(/^궁전-/, ""))} →</a></div>
     ${pjBar(pr)}<p class="small"><span class="mono">결합 ${its.filter(it => it.bind).length}/${pr.goal || "—"}</span> · 넣은 항목 ${its.length}${pr.src ? ` · 항목은 「${esc(pr.src)}」 표` : ""}</p>
     <div class="chips">${PJ_STEPS.map(([k, nm]) => `<span class="pill">${esc(nm)} 차례 <b class="mono">${cnt(k)}</b></span>`).join("")}<span class="pill${its.some(pjDue) ? " warn" : ""}">오늘 복습 <b class="mono">${its.filter(pjDue).length}</b></span></div>
-    <p class="small"><b>오늘 할 일</b> · ${pjTaskLink(pr, t)}${t && pjFace(t.it) ? ` <a href="${pjPlaceHref(pr.base, pjFace(t.it))}/${encodeURIComponent(pr.id + "-" + t.it.n)}">그 면 열기 →</a>` : ""}</p>
+    <p class="small"><b>오늘 할 일</b> · ${pjTaskLink(pr, t)}${t && pjFace(t.it) ? ` <a class="btn ghost sm" href="${pjPlaceHref(pr.base, pjFace(t.it))}/${encodeURIComponent(pr.id + "-" + t.it.n)}">그 면 열기 →</a>` : ""}</p>
     ${err ? `<p class="note">${esc(err)}</p>` : ""}</section>
   <section class="card stack"><h2>항목 넣기</h2>
     <label class="small muted">문장 · 구절<textarea class="pl-in" id="pjText" maxlength="300" rows="2"></textarea></label>
@@ -171,7 +172,7 @@ document.addEventListener("click", e => {
     if (!base) { toast("기반을 골라 주세요 — 없으면 즉석 기반을 먼저 만들어요"); return; }
     if (pjList().some(p => p.name === name)) { toast("같은 이름의 프로젝트가 있어요"); return; }
     document.activeElement?.blur?.();
-    if (sendEdit({ kind: "mem-new", name, base, goal: goal || 100, src: val("pjSrc") }, `「${name}」 프로젝트를 볼트에 만들어요`)) location.hash = "proj/" + encodeURIComponent(name.replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim());
+    if (sendEdit({ kind: "mem-new", name, base, goal: goal || 100, src: val("pjSrc") }, `「${name}」 프로젝트를 볼트에 만들어요`)) { const id = name.replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim(); PJ_MADE[id] = Date.now(); location.hash = "proj/" + encodeURIComponent(id); }
     return;
   }
   if (a === "add" || a === "bulk") {
@@ -193,4 +194,11 @@ document.addEventListener("click", e => {
     document.activeElement?.blur?.();
     if (sendEdit({ kind: "base-new", name, count, faces }, `「${name}」 기반을 볼트에 만들어요 — 몇 초 뒤 장소에 떠요`)) location.hash = "place";
   }
+});
+
+/* 즉석 기반 — 자리 수를 줄이면 넘는 자리 이름 칸은 숨긴다 */
+document.addEventListener("input", e => {
+  if (e.target.id !== "bnCount") return;
+  const n = Math.max(1, Math.min(30, +e.target.value || 10));
+  document.querySelectorAll(".bn-f").forEach(el => { el.hidden = +el.dataset.k > n; });
 });

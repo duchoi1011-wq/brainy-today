@@ -11,10 +11,11 @@ const CB = {};             // 결합 추천 {문장: {busy, r, err}}
 
 function tileHtml(p, s, d, col){
   const t = d.byFace[s.no]?.[0], u = imgOf(imgKey("f", p.name, s.no));
-  const cls = (!t && !s.placed ? "e" : t && isDue(t) ? "d" : "s") + (u ? " ph-on" : "") + (S.face === s.no ? " on" : "");
-  return `<button class="tile ${cls}" data-tile="${esc(s.no)}"${col ? ` style="grid-column:${col}"` : ""} aria-pressed="${S.face === s.no}" aria-label="${esc(s.no)}면 ${esc(s.name || "")} ${t || s.placed ? "문장 있음" : "빈 면"}${u ? " · 장소 사진 있음" : ""}">
+  const o = d.has ? d.has(s) : !!(t || s.placed);
+  const cls = (!o ? "e" : t && isDue(t) ? "d" : "s") + (u ? " ph-on" : "") + (S.face === s.no ? " on" : "");
+  return `<button class="tile ${cls}" data-tile="${esc(s.no)}"${col ? ` style="grid-column:${col}"` : ""} aria-pressed="${S.face === s.no}" aria-label="${esc(s.no)}면 ${esc(s.name || "")} ${o ? "놓인 것 있음" : "빈 면"}${u ? " · 장소 사진 있음" : ""}">
     ${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ""}${s.pending ? `<i class="dot" title="볼트에 넣는 중"></i>` : ""}
-    <span class="mono">${esc(s.no)}</span><small>${esc(s.name || (t || s.placed ? "" : "빈 면"))}</small></button>`;
+    <span class="mono">${esc(s.no)}</span><small>${esc(s.name || (o ? "" : "빈 면"))}</small></button>`;
 }
 /* 한 장의 면 → 전화 다이얼 줄들 (번호가 없으면 장 안 순서로) */
 function dialHtml(p, slots, d){
@@ -130,12 +131,12 @@ function renderPalace(){
   const p = curPal(); if (!p) return noPal();
   const d = palData(p), open = d.slots.find(s => s.no === S.face);
   const chs = p.chapters.map(c => {
-    const slots = d.slots.filter(s => s.ch === c.n), fill = slots.filter(s => d.byFace[s.no] || s.placed).length;
+    const slots = d.slots.filter(s => s.ch === c.n), fill = slots.filter(d.has).length;
     const pend = EDITS.filter(x => x.kind === "chname" && x.palace === p.name && +x.ch === c.n && x.status === "올림").pop();
     const name = pend ? pend.name : c.name;
     const head = FE.ch === c.n
       ? `<div class="chname"><span class="mono">${c.n}장</span><input class="pl-in" id="chIn" maxlength="40" value="${esc(name || "")}" placeholder="예: 주차장 · 입구 · 접수대" aria-label="${c.n}장 이름"><button class="btn primary sm" data-fe="chsave" data-ch="${c.n}">넣기</button><button class="btn ghost sm" data-fe="chcancel">닫기</button></div>`
-      : `<div class="meta"><button class="btn ghost sm" data-fe="chedit" data-ch="${c.n}" style="font-size:16px;font-weight:700" aria-label="${c.n}장 이름 고치기">${c.n}장 · ${name ? esc(name) : `<span class="muted">이름 없음</span>`} ✎</button><span class="small mono muted">${pend ? "넣는 중 · " : ""}문장 ${fill}/${c.faces}면</span></div>`;
+      : `<div class="meta"><button class="btn ghost sm" data-fe="chedit" data-ch="${c.n}" style="font-size:16px;font-weight:700" aria-label="${c.n}장 이름 고치기">${c.n}장 · ${name ? esc(name) : `<span class="muted">이름 없음</span>`} ✎</button><span class="small mono muted">${pend ? "넣는 중 · " : ""}놓음 ${fill}/${c.faces}면</span></div>`;
     return `<section class="card stack">${head}${chStageHtml(slots, d)}${dialHtml(p, slots, d)}${open && open.ch === c.n ? faceHtml(p, open, d) : ""}</section>`;
   }).join("");
   const goal = p.goal || d.slots.length, adding = EDITS.some(x => x.kind === "addch" && x.palace === p.name && x.status === "올림");
@@ -143,7 +144,7 @@ function renderPalace(){
     <p class="small muted">${d.slots.length < goal ? `목표 ${goal}면까지 ${goal - d.slots.length}면 남았어요. ` : ""}걷는 순서 다음 자리가 생기면 장을 더해요 (면 10개).</p>
     <button class="btn ghost" data-fe="addch" ${adding || !canWrite() ? "disabled" : ""}>${adding ? "장을 더하는 중…" : `+ ${p.chapters.length + 1}장 더하기`}</button></section>`;
   const loose = d.loose.length ? `<section class="card stack"><h2>면 번호가 장소에 없는 문장 ${d.loose.length}</h2><div class="list">${d.loose.map(t => `<div class="row" style="cursor:default"><div class="t"><b>${esc(t.term)}</b><span>면 「${esc(t.face || "비어 있음")}」 · ${esc(t.def)}</span></div></div>`).join("")}</div><p class="small muted">회화장 표의 면 칸을 「장-면」(예: 1-3)으로 고치거나 장을 더해요.</p></section>` : "";
-  const legend = `<p class="small muted" style="padding:0 4px">칸: <span class="key s">문장 있음</span><span class="key d">오늘 복습</span><span class="key e">빈 면</span> · 사진을 찍은 자리는 사진이 칸에 깔려요 · 장 안의 면은 전화 다이얼처럼 왼쪽→오른쪽, 위→아래(10번째 면은 0 자리) — 0 / 123 / 456 / 789 네 묶음으로 외워요 · 스테이지 ${stages().map(([n, nm]) => esc(n) + " " + esc(nm)).join(" → ")}</p>`;
+  const legend = `<p class="small muted" style="padding:0 4px">칸: <span class="key s">놓인 것 있음</span><span class="key d">오늘 복습</span><span class="key e">빈 면</span> · 사진을 찍은 자리는 사진이 칸에 깔려요 · 장 안의 면은 전화 다이얼처럼 왼쪽→오른쪽, 위→아래(10번째 면은 0 자리) — 0 / 123 / 456 / 789 네 묶음으로 외워요 · 스테이지 ${stages().map(([n, nm]) => esc(n) + " " + esc(nm)).join(" → ")}</p>`;
   const shoot = `<section class="card stack"><div class="cap-top"><label class="btn primary cap-b${canWrite() ? "" : " off"}" for="upP">📷 장소 사진 찍기·올리기</label>
     <span class="small muted">넣기 전에 어느 장·면인지 추천해 드려요 — 확인하면 그 면에 들어가요</span></div>
     <p class="small">${p.kind === "즉석" ? "즉석 기반이에요 · " : ""}<a href="#place/new">＋ 즉석 기반 만들기</a> — 몸 · 눈앞 물건처럼 바로 쓸 자리</p>
