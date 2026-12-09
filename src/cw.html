@@ -216,6 +216,27 @@ details.lg1>summary .t{color:var(--muted);font-size:12px;min-width:64px}details.
 .stepbar button[aria-selected="true"]{border:2px solid var(--ink);background:var(--surface-2)}
 .stepbar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .stepbar .k-me{border-color:var(--w-me)}.stepbar .k-me span{color:var(--w-me)}.stepbar .k-done span{color:var(--w-post)}.stepbar .k-run span{color:var(--w-auto)}.stepbar .k-fix span{color:var(--c-warn)}
+/* SNS 채널 한 줄 아이콘 · 옆 칸 바로 가기 (2026-12-09 「한 줄에 아이콘으로 일렬로」) */
+.chicons{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px;padding-bottom:4px}
+.chicons button{flex:0 0 auto;min-width:76px;min-height:72px;font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 8px}
+.chicons i,.chjump i{font-style:normal;font-size:22px;line-height:1.1}.chicons b{font-size:12px;white-space:nowrap}.chicons span{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.chicons button[aria-selected="true"]{border:2px solid var(--ink);background:var(--surface-2)}
+.chicons .k-me{border-color:var(--w-me)}.chicons .k-me span,.chjump .k-me span{color:var(--w-me)}.chicons .k-run span,.chjump .k-run span{color:var(--w-auto)}.chicons .k-ok span{color:var(--w-post)}
+.chflow summary{font-size:14px}.chflow .tbl td{font-size:14px}.chflow .lnk{white-space:nowrap}
+.chjump{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.chjump>b{width:100%;color:var(--muted)}
+.chjump button{font:inherit;font-size:14px;font-weight:600;color:var(--ink);min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chjump button.k-me{border-color:var(--w-me)}.chjump button span{font-size:12px}.chjump i{font-size:18px}
+@media (min-width:1100px) and (pointer:fine){.chjump button{min-height:36px}}
+/* 채널 템플릿 · 만드는 방법 · 사용 내역 (2026-12-09 「채널마다 지정된 템플릿대로 … 편집 믹서 적극 활용」) */
+.tplbox{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:10px;background:var(--surface-2)}
+.tplbox h4{margin:0 0 8px;font-size:14px}
+.tplbox .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.tplbox select{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:44px;flex:1 1 220px;min-width:0}
+.tplbox .row>label{font-size:14px;font-weight:600;color:var(--muted);flex:0 0 auto}
+.tplbox .why{font-size:14px;color:var(--muted);margin-top:4px}
+.usedl{list-style:none;margin:6px 0 0;padding:0;font-size:14px}.usedl li{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;padding:4px 0;border-top:1px dotted var(--line)}.usedl li:first-child{border-top:0}
+.usedl .pill{font-size:12px}.usedl small{color:var(--muted);margin-left:auto;font-family:var(--f-mono);font-size:12px}
 .chb{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;scroll-margin-top:calc(var(--hh,150px) + 12px)}
 .chb.on{border:2px solid var(--w-me)}
 .chh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chh h3{font-size:16px;margin-right:auto}
@@ -346,7 +367,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   .cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
   .side{position:sticky;top:calc(var(--hh,150px) + 12px);height:calc(100vh - var(--hh,150px) - var(--sideb,96px) - 12px);height:calc(100dvh - var(--hh,150px) - var(--sideb,96px) - 12px)}   /* --sideb: 탭 줄 자리 · --colsx: 두 칸을 페이지 끝 여백 안쪽까지 늘린 만큼 (cw-talk.js talkFab) */
   .cols{margin-bottom:calc(-1 * var(--colsx,0px))}.cols>.mainc{padding-bottom:var(--colsx,0px)}
-  .side #talk{height:100%;box-sizing:border-box}   /* 오른쪽 창 = 화면 높이 — 대화 목록이 남는 높이를 다 쓰고, 쓰는 칸은 창 맨 아래 */
+  .side{display:flex;flex-direction:column}.side .chjump{flex:none}
+  .side #talk{flex:1 1 0;min-height:0;box-sizing:border-box}   /* 오른쪽 창 = 화면 높이(위 채널 바로 가기 뺀 만큼) — 대화 목록이 남는 높이를 다 쓰고, 쓰는 칸은 창 맨 아래 */
   .side #talk .msgs{flex:1 1 0;min-height:120px;max-height:none}
   .side #talk .dock{position:relative;bottom:auto;margin:0;padding:0}
   .side #talk #talk-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:0}   /* 안내는 한 줄 — 대화 목록 자리를 더 (검증 낮음 1) */
@@ -425,7 +447,7 @@ let MEDIA = {}, LBS = {}, LB = null;   // MEDIA = cw.data/media works(「팀/편
 let REQ = {}, reqDb = null;                    // REQ = mk.req 요청들
 const FILT = { lv: "all", brand: "" };
 const OPEN = new Set();
-const SEL = { ch: {}, tk: {}, note: {}, stg: {} };   // 편마다 — 고른 올릴 채널 · 틱톡 설정 · 쓰던 메모 · 컨펌 판에서 고른 단계 (이 화면에서만 — 다시 그려도 남게)
+const SEL = { ch: {}, tk: {}, note: {}, stg: {}, chv: {} };   // 편마다 — 고른 올릴 채널 · 틱톡 설정 · 쓰던 메모 · 컨펌 판에서 고른 단계 · 펼쳐 볼 SNS 채널 (이 화면에서만 — 다시 그려도 남게)
 const who = k => (D && D.who && D.who[k]) || k;
 const gateOf = n => ((D && D.gates) || []).find(g => g.n === n) || { n, name: "", mark: "" };
 const brands = () => (D && D.brands) || [];
@@ -808,16 +830,20 @@ function fileRows(b, w, lk, L, ms){
    ① 할 일 한눈에(내가 할 것 · 팀이 할 것) ② 단계 줄(누르면 그 단계) ③ 그 단계에서 만든 글·그림을 실제 모습대로 — 완성·게시 준비·게시는 SNS 채널마다 칸 하나
    ④ 맨 아래 「이 단계 컨펌」. 글은 펼쳐 읽고 ✏️ 직접 고치기 · 💬 팀에게 고쳐 달라기, 그림은 누르면 크게. ── */
 /* shortcut: 채널 알아보는 말은 코드에 둠 — 채널이 늘어 자주 바뀌면 정본 콘텐츠 관제.json 으로 옮긴다 */
+/* ic = 아이콘 줄 그림 · tre = 템플릿 창고에서 이 채널에 맞는 카드를 알아보는 말(매체·바꾸는 법·이름) · make = 이 채널에 만들 것 */
 const CHK = [
-  { ch: "인스타", re: /인스타|instagram/i },
-  { ch: "쓰레드", re: /쓰레드|threads/i },
-  { ch: "X", re: /^X(\s|\d|-|$)|[\s/_-]X[\s\d_-]|트위터/ },
-  { ch: "블로그 — 네이버", re: /네이버/ },
-  { ch: "블로그 — 워드프레스", re: /워드프레스|wordpress/i },
-  { ch: "틱톡", re: /틱톡|tiktok/i },
-  { ch: "유튜브", re: /유튜브|youtube/i },
+  { ch: "인스타", re: /인스타|instagram/i, ic: "📸", tre: /인스타|instagram|카드|캐러셀|피드|릴스/i, make: "글 + 디자인(카드)" },
+  { ch: "쓰레드", re: /쓰레드|threads/i, ic: "🧵", tre: /쓰레드|threads/i, make: "글" },
+  { ch: "X", re: /^X(\s|\d|-|$)|[\s/_-]X[\s\d_-]|트위터/, ic: "𝕏", tre: /트위터|(^|[^A-Za-z])X([^A-Za-z]|$)/, make: "글" },
+  { ch: "블로그 — 네이버", re: /네이버/, ic: "📗", tre: /블로그|네이버/, make: "글" },
+  { ch: "블로그 — 워드프레스", re: /워드프레스|wordpress/i, ic: "📘", tre: /블로그|워드프레스|wordpress/i, make: "글" },
+  { ch: "틱톡", re: /틱톡|tiktok/i, ic: "🎵", tre: /틱톡|tiktok|숏폼|쇼츠|세로/i, make: "대본 · 연출(세로 영상)" },
+  { ch: "유튜브", re: /유튜브|youtube/i, ic: "▶️", tre: /유튜브|youtube|쇼츠|롱폼|영상/i, make: "대본 · 연출" },
 ];
-const chRe = ch => (CHK.find(c => c.ch === ch) || {}).re;
+const chOf = ch => CHK.find(c => c.ch === ch) || {};
+const chRe = ch => chOf(ch).re;
+const chIc = ch => chOf(ch).ic || "📣";
+const chShort = ch => String(ch).replace(/^블로그\s*—\s*/, "");   // 아이콘 줄에는 짧은 이름
 const chHit = s => ((D && D.channels) || []).find(ch => { const re = chRe(ch); return re && re.test(s); }) || "";
 const STGN = () => stages().length + 1;   // 게시 = 단계 줄 마지막 칸
 function secs(x){   // 글을 「## 제목」 덩어리로
@@ -895,24 +921,134 @@ function docView(b, w, L, lk, name, x, m, key, sub){   // 글 하나 — 펼쳐 
     <div class="mdv${long && !open ? " clamp" : ""}">${x ? mdLite(x) : `<p class="muted">${esc(m.t || "(빈 글)")}</p>`}</div>
     <div class="btns">${long ? `<button type="button" class="mini" data-unc="${esc(key)}">${open ? "접기 ▴" : "전부 펼치기 ▾"}</button>` : ""}<button type="button" class="mini" data-lb="${esc(lk)}|${n}">🔍 크게</button>${m.h && L.tw ? `<button type="button" class="mini" data-lbed="${esc(lk)}|${n}">✏️ 직접 고치기</button>` : ""}${b.team ? `<button type="button" class="mini" data-fixask="${esc([b.id, w.key, name].join("|"))}">💬 팀에게 고쳐 달라기</button>` : ""}</div></div>`;
 }
-function chStatus(w, c){
+function chStatus(w, c){   // [색 · 긴 말 · 아이콘 밑 짧은 알림]
   const r = c.row || {}, pick = (SEL.ch[w.key] || {})[c.ch];
-  if (r.url) return ["ok", "✓ 올라감"];
-  if (/막힘/.test(r.result || "")) return ["me", "✋ 막힘 — 내가 할 것"];
-  if (r.approved) return ["run", "올리기로 함 · 아직 안 올림"];
-  if (pick) return ["me", "☑ 이번에 올림"];
-  return w.approval ? ["", "이번엔 안 올림"] : ["", "아직 안 고름"];
+  if (r.url) return ["ok", "✓ 올라감", "✓ 올림"];
+  if (/막힘/.test(r.result || "")) return ["me", "✋ 막힘 — 내가 할 것", "✋ 막힘"];
+  if (r.approved) return ["run", "올리기로 함 · 아직 안 올림", "● 올릴 예정"];
+  if (pick) return ["me", "☑ 이번에 올림", "☑ 고름"];
+  return w.approval ? ["", "이번엔 안 올림", "안 올림"] : ["", "아직 안 고름", "안 고름"];
+}
+/* SNS 채널 — on = 자료나 게시 기록이 있는 채널(내가 할 것 → 올릴 것 → 올라간 것 → 안 올림 순서) · all = 그 뒤에 아직 자료 없는 채널까지(템플릿으로 만들기 시작하는 자리) */
+function chList(b, w){
+  const CH = chData(b, w), rk = c => ({ me: 0, run: 1, ok: 2 })[chStatus(w, c)[0]] ?? 3;
+  const on = Object.values(CH).filter(c => c.texts.length || c.pics.length || c.shots.length || (c.row && (c.row.approved || c.row.url || c.row.result))).sort((p, q) => rk(p) - rk(q));
+  return { CH, on, all: on.concat(Object.values(CH).filter(c => !on.includes(c))) };
+}
+const chStage = (w, c) => { const r = c.row || {}, last = STGN(); return Math.min(last, r.url || r.approved || r.result ? last : c.shots.length ? 4 : 3); };   // 그 채널이 와 있는 단계
+const chOpenKey = (key, ch) => "cv" + key + "|" + ch;
+/* 한 줄 아이콘 — 누르면 아래에 그 채널만 (2026-12-09 동욱 「스크롤해야 보이는 세로 칸 대신 한 줄에 아이콘으로」) */
+function chIcons(w, all, cur){
+  return `<div class="chicons" role="tablist" aria-label="SNS 채널">${all.map(c => { const [k, , s] = chStatus(w, c);
+    return `<button type="button" role="tab" class="k-${k || "no"}" aria-selected="${c.ch === cur}" data-chv="${esc(c.ch)}" data-key="${esc(w.key)}" title="${esc(c.ch)}"><i aria-hidden="true">${chIc(c.ch)}</i><b>${esc(chShort(c.ch))}</b><span>${esc(s)}</span></button>`; }).join("")}</div>`;
+}
+/* 올리는 과정 한눈에 — 채널마다 완성 → 게시 준비 → 게시 (누르면 펼침) */
+function chFlow(w, on){
+  if (!on.length) return "";
+  const last = STGN(), cols = []; for (let i = 3; i <= last; i++) cols.push(i);
+  const cell = (c, i) => { const r = c.row || {};
+    if (i === last) { const [k, t] = chStatus(w, c); return `<span class="pill ${k}">${esc(t)}</span>${r.result && !r.url && !/막힘/.test(r.result) ? `<br><small class="muted">${esc(clip1(human(r.result), 40))}</small>` : ""}`; }
+    if (i === 3) { const a = [c.texts.length ? `글 ${c.texts.length}` : "", c.pics.length ? `그림 ${c.pics.length}` : ""].filter(Boolean); return a.length ? esc(a.join(" · ")) : `<span class="muted">—</span>`; }
+    return c.shots.length ? `직전 화면 ${c.shots.length}` : r.prep ? esc(prepWord(r.prep)) : `<span class="muted">—</span>`; };
+  const ok = on.filter(c => (c.row || {}).url).length;
+  return `<details class="more chflow" data-k="sp${esc(w.key)}"${OPEN.has("sp" + w.key) ? " open" : ""}><summary>📤 SNS에 올리는 과정 한눈에 — ${on.length}곳 중 ${ok}곳 올림</summary><div class="in scroll"><table class="tbl"><thead><tr><th>채널</th>${cols.map(i => `<th>${esc(i === last ? postName() : stageName(i))}</th>`).join("")}</tr></thead><tbody>
+    ${on.map(c => `<tr><td><button type="button" class="lnk" data-chv="${esc(c.ch)}" data-key="${esc(w.key)}" data-n="${chStage(w, c)}">${chIc(c.ch)} ${esc(chShort(c.ch))}</button></td>${cols.map(i => `<td>${cell(c, i)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    <p class="small muted">채널 이름을 누르면 그 채널 자료가 열려요.</p></div></details>`;
+}
+/* 옆 칸 — 지금 진행 중인 SNS 채널로 바로 */
+function chJump(b, w){
+  const { on } = chList(b, w), live = on.filter(c => ["me", "run"].includes(chStatus(w, c)[0]));
+  if (!live.length) return "";
+  return `<nav class="chjump" aria-label="진행 중인 SNS 채널"><b class="small">📤 진행 중인 채널</b>${live.map(c => { const [k, , s] = chStatus(w, c);
+    return `<button type="button" class="k-${k}" data-chv="${esc(c.ch)}" data-key="${esc(w.key)}" data-n="${chStage(w, c)}"><i aria-hidden="true">${chIc(c.ch)}</i>${esc(chShort(c.ch))}<span>${esc(s)}</span></button>`; }).join("")}</nav>`;
+}
+/* ── 🧩 채널 템플릿 · 만드는 방법 · 사용 내역 (2026-12-09 동욱 「촬영실 앱에서 템플릿을 정한 것처럼 각자의 SNS마다·채널마다 지정된 템플릿대로 …
+   편집 믹서를 적극 활용 … 어떤 MCP·스킬을 썼는지, 최근 어떤 디자인 도구를 썼는지 한켠에서」)
+   템플릿 목록 = 편집 믹서 템플릿 창고 — 맥이 콘텐츠 기획 앱 ct.data/tpl 과 같은 꼴(options[{id, name, has, intro, media, use:{fits, media}, adapt:{매체: …}}])로 cw.data/tpl 에 올린다.
+   채널 기본 템플릿 · 만드는 방법은 이 앱이 cw.data/set {brands:{브랜드:{tpl:{채널: 템플릿 id}, how:{채널: 방법}}}} 에 적는다 (브랜드마다 — 촬영실 「채널 기본값」처럼 다음 편에도).
+   「이 템플릿으로 만들기」(팀) · 「추천 템플릿 만들기」(Brainy)는 같이 하기 칸에 말을 채운다 — 보내기는 동욱. 사용 내역은 그 편 같이 하기 대화(cw.talk)의 동작 기록에서 — ECC 는 뺀다(동욱). */
+let TPL = null, CWSET = {};
+/* shortcut: 만드는 방법 목록은 코드에 둠 — 도구가 늘면 정본 콘텐츠 관제.json 으로 옮긴다 */
+const HOW = [["auto", "🤖 Brainy가 알아서", "맞는 도구가 없으면 MCP를 더 붙여서"], ["캔바", "🎨 캔바"], ["편집 믹서", "🎛 편집 믹서"], ["피그마", "✏️ 피그마"]];
+const howName = v => (HOW.find(h => h[0] === v) || HOW[0])[1].replace(/^\S+\s/, "");
+const bset = bid => ((CWSET.brands || {})[bid]) || {};
+const tplAll = () => (TPL && Array.isArray(TPL.options) ? TPL.options : []);
+function tplFit(ch){   // 그 채널에 맞는 창고 카드 — 매체 · 매체마다 바꾸는 법 · 이름에 그 채널 말이 있으면
+  const re = chOf(ch).tre; if (!re) return [];
+  return tplAll().filter(o => [].concat((o.use || {}).media || [], Object.keys(o.adapt || {}), o.media || "", o.name || "", o.has || "").some(s => re.test(String(s))));
+}
+function tplPick(bid, ch){   // [고른 카드 · 채널 기본으로 정했나] — 정한 게 없으면 맞는 것 중 첫째를 추천
+  const id = (bset(bid).tpl || {})[ch], fit = tplFit(ch), o = id && tplAll().find(x => x.id === id);
+  return o ? [o, true] : [fit[0] || null, false];
+}
+function setSave(bid, kind, ch, v){
+  if (!reqDb) { toast("로그인하지 않아 저장할 수 없어요."); return; }
+  const s = JSON.parse(JSON.stringify(CWSET || {})); s.brands = s.brands || {};
+  const one = s.brands[bid] = s.brands[bid] || {}; (one[kind] = one[kind] || {})[ch] = v; s.at = new Date().toISOString();
+  CWSET = s; safeRender();
+  reqDb.doc("cw.data/set").set(s).then(() => toast(`${chShort(ch)} ${kind === "tpl" ? "기본 템플릿" : "만드는 방법"}을 저장했어요 — 다음 편에도 이대로 써요.`), () => toast("저장하지 못했어요. 연결을 확인해 주세요."));
+}
+const USE_DESIGN = /canva|캔바|figma|피그마|믹서|mixer|photoshop|포토샵|illustrator|일러스트|imagen|dall|gpt-image|midjourney|nano.?banana|hypit|remotion|이미지 생성|그림 생성/i;
+function usedOf(b, w, ch){   // 이 편 같이 하기에서 쓴 MCP · 스킬 · 디자인 도구 — ch 가 있으면 그 채널 이름이 든 말에 답한 것만
+  const t = (TALK && TALK.id === talkId(b.id, w.key) ? TALK : TALKS[talkId(b.id, w.key)]) || {};
+  const T = [].concat(...(t.past || []).slice().reverse().map(p => p.turns || []), t.turns || []), re = ch && chRe(ch), M = new Map();
+  let ask = "";
+  T.forEach(x => {
+    if (x.role === "user") { ask = String(x.content || ""); return; }
+    if (re && !re.test(ask)) return;
+    (x.steps || []).forEach(s => {
+      const nm = String(s.w || "").trim(); if (!nm || /(^|[^a-z])ecc([^a-z]|$)/i.test(nm)) return;
+      const mcp = /^mcp__([^_]+(?:_[^_]+)*)__/.exec(nm), d = USE_DESIGN.exec(nm);
+      const kind = d ? "디자인 도구" : s.k === "스킬" ? "스킬" : mcp || /\bmcp\b/i.test(nm) ? "MCP" : "";
+      if (!kind) return;
+      const name = d ? d[0] : mcp ? mcp[1] : nm.split(/\s/)[0];
+      M.set(kind + "|" + name.toLowerCase(), { kind, name, how: mcp && d ? "MCP" : "", at: x.done || x.at || "" });
+    });
+  });
+  return [...M.values()].sort((p, q) => String(q.at).localeCompare(String(p.at))).slice(0, 8);
+}
+function tplBox(b, w, c){
+  const fit = tplFit(c.ch), [o, mine] = tplPick(b.id, c.ch), how = (bset(b.id).how || {})[c.ch] || "auto", make = chOf(c.ch).make || "올릴 것", ok = "tp" + w.key + "|" + c.ch;
+  const id = "tpl-" + w.key + "-" + c.ch, others = tplAll().filter(x => !fit.includes(x));
+  const opt = x => `<option value="${esc(x.id)}"${mine && o.id === x.id ? " selected" : ""}>${esc(x.name)}${x.has ? " · " + esc(x.has) : ""}</option>`;
+  const now = !TPL ? `<p class="small muted">템플릿 목록이 아직 앱에 안 왔어요 — 맥이 편집 믹서 템플릿 창고를 올리면 여기서 골라요.</p>`
+    : o ? `<p class="small">지금 템플릿 <b>${esc(o.name)}</b> <span class="muted">${mine ? "· 채널 기본" : "· 추천 (아직 기본으로 안 정함)"}</span> · 만드는 방법 <b>${esc(howName(how))}</b></p>`
+    : `<p class="small">${esc(chShort(c.ch))}에 맞는 템플릿이 창고에 없어요 — Brainy가 짜서 창고에 넣고 추천하게 할 수 있어요.</p>`;
+  const U = usedOf(b, w, c.ch), UA = U.length ? U : usedOf(b, w, "");
+  const used = UA.length ? `<ul class="usedl">${UA.map(u => `<li><span class="pill">${esc(u.kind)}</span><b>${esc(u.name)}</b>${u.how ? ` <span class="small muted">(${esc(u.how)})</span>` : ""}<small>${esc(at(u.at))}</small></li>`).join("")}</ul>${U.length ? "" : `<p class="small muted">이 채널만 따로 쓴 기록은 없어서 이 편 전체를 보여요.</p>`}`
+    : `<p class="small muted">아직 기록이 없어요 — 같이 하기에서 일을 맡기면 쓴 것이 여기 쌓여요.</p>`;
+  return `<div class="tplbox"><h4>🧩 ${esc(chShort(c.ch))} 템플릿 · 만들 것: ${esc(make)}</h4>${now}
+    <div class="btns">${o ? `<button type="button" class="btn primary" data-tplmk="${esc([b.id, w.key, c.ch].join("|"))}">▶ 이 템플릿으로 만들기</button>` : ""}<button type="button" class="btn${o ? "" : " primary"}" data-tplnew="${esc([b.id, w.key, c.ch].join("|"))}">✨ 추천 템플릿 만들기</button><a class="btn" href="${MIXER}" target="_blank" rel="noopener" title="맥에서만 열려요">🎛 템플릿 창고 ↗</a></div>
+    <details class="more" data-k="${esc(ok)}"${OPEN.has(ok) ? " open" : ""}><summary>템플릿 · 만드는 방법 바꾸기</summary><div class="in">
+      ${TPL ? `<div class="row"><label for="${esc(id)}">채널 기본 템플릿</label><select id="${esc(id)}" data-tplset="${esc(b.id + "|" + c.ch)}">${mine ? "" : `<option value="" selected>${o ? "추천은 「" + esc(o.name) + "」 — 기본으로 고르기" : "고르기"}</option>`}${fit.length ? `<optgroup label="${esc(chShort(c.ch))}에 맞는 것 ${fit.length}">${fit.map(opt).join("")}</optgroup>` : ""}${others.length ? `<optgroup label="다른 템플릿">${others.map(opt).join("")}</optgroup>` : ""}</select></div>
+      ${o && ((o.use || {}).fits || o.intro) ? `<p class="why">${esc((o.use || {}).fits || o.intro)}</p>` : ""}${o && (o.adapt || {})[chShort(c.ch)] ? `<p class="why">${esc(chShort(c.ch))}에 맞추는 법: ${esc(o.adapt[chShort(c.ch)])}</p>` : ""}` : ""}
+      <div class="row"><span class="small muted" style="font-weight:600">만드는 방법</span><div class="chips" role="group" aria-label="만드는 방법">${HOW.map(h => `<button type="button" class="chip${how === h[0] ? " on" : ""}" aria-pressed="${how === h[0]}" data-howset="${esc([b.id, c.ch, h[0]].join("|"))}"${h[2] ? ` title="${esc(h[2])}"` : ""}>${esc(h[1])}</button>`).join("")}</div></div>
+      <p class="small muted" style="margin-top:8px">고르면 바로 저장돼요 — 이 채널의 다음 편에도 기본으로 써요.</p></div></details>
+    <h4 style="margin-top:12px">🧾 최근 쓴 MCP · 스킬 · 디자인 도구</h4>${used}</div>`;
+}
+/* 만들기 · 추천 템플릿 만들기 — 같이 하기 칸에 말을 채운다 (보내기는 동욱) */
+function tplAsk(kind, bid, key, ch){
+  const b = brandOf(bid), w = workOf(bid, key); if (!b || !w) return;
+  const [o] = tplPick(bid, ch), how = (bset(bid).how || {})[ch] || "auto", make = chOf(ch).make || "올릴 것";
+  const howT = how === "auto" ? "Brainy가 알아서 — 맞는 도구가 없으면 MCP를 더 붙여도 돼(붙이기 전에 한 줄로 알려 줘)" : `${howName(how)}로`;
+  if (kind === "mk" && o) return talkFill(`「${w.title}」 편 ${ch} 결과물(${make})을 편집 믹서 템플릿 창고의 「${o.name}」(${o.id}) 템플릿대로 만들어 줘. 만드는 방법: ${howT}. 템플릿 카드의 따라 할 것 · 매체마다 바꾸는 법 · 꼭 지킬 숫자를 지키고, 다 만들면 이 편 폴더에 남겨 줘. 보고에 쓴 MCP · 스킬 · 디자인 도구도 적어 줘.`, b.team ? "team" : "brainy");
+  talkFill(`${bname(b)}의 ${ch}에 맞는 템플릿이 편집 믹서 템플릿 창고에 ${o ? "부족해" : "없어"}. 「${w.title}」 편을 기준으로 ${ch}(${make})용 템플릿을 네가 짜서 창고에 카드로 넣고 추천해 줘 — 카드 꼴은 template-ingest 와 같게(이름 · 항목 · 한 줄 소개 · 따라 할 것 · 따라 하지 않을 것 · 매체마다 바꾸는 법 · 꼭 지킬 숫자), 매체에 「${chShort(ch)}」를 넣어 콘텐츠 관제 목록에 뜨게. 넣은 뒤엔 그 템플릿으로 이 편을 만들지 물어봐 줘. 만드는 방법: ${howT}.`, "brainy");
 }
 function chBlock(b, w, c, L, lk, n, pickable){
-  const [k, t] = chStatus(w, c), r = c.row || {}, pick = (SEL.ch[w.key] || {})[c.ch];
+  const [k, t] = chStatus(w, c), r = c.row || {}, pick = (SEL.ch[w.key] || {})[c.ch], ok = chOpenKey(w.key, c.ch), open = OPEN.has(ok);
+  const cnt = [c.texts.length ? `올릴 글 ${c.texts.length}` : "", c.pics.length ? `그림 ${c.pics.length}장` : "", n >= 4 && c.shots.length ? `게시 직전 화면 ${c.shots.length}` : ""].filter(Boolean);
+  let brief = "";   // 간략 알림 — 접어도 늘 보인다
+  if (r.result && !r.url) brief += /막힘/.test(r.result) ? `<p class="small" style="margin-top:8px;color:var(--w-me)"><b>✋ 게시 막힘</b> — ${esc(blockWhy(r))}</p>` : `<p class="small muted" style="margin-top:8px">${esc(human(r.result))}</p>`;
+  if (r.prep && !r.url && n >= 4) brief += `<p class="small muted">게시 직전: ${esc(prepWord(r.prep))}</p>`;
   let body = "";
-  if (n === 4 && c.shots.length) body += `<p class="small" style="margin-top:8px"><b>게시 직전 화면</b> <span class="muted">· 팀이 올리기 버튼 앞까지 채운 화면</span></p>${picGrid(L, lk, c.shots, true)}`;
-  if (c.pics.length) body += `<p class="small" style="margin-top:8px"><b>올릴 그림 ${c.pics.length}장</b> <span class="muted">· 누르면 크게</span></p>${picGrid(L, lk, c.pics)}`;
-  body += c.texts.map((x, i) => docView(b, w, L, lk, x.name, x.x, x.m, "u" + w.key + "|" + c.ch + "|" + i, c.texts.length > 1 || x.name !== nameOf(x.m) && x.name !== c.ch ? nameOf(x.m) : "")).join("");
-  if (r.result && !r.url) body += /막힘/.test(r.result) ? `<p class="small" style="margin-top:8px;color:var(--w-me)"><b>✋ 게시 막힘</b> — ${esc(blockWhy(r))}</p>` : `<p class="small muted" style="margin-top:8px">${esc(human(r.result))}</p>`;
-  if (r.prep && !r.url && n >= 4) body += `<p class="small muted">게시 직전: ${esc(prepWord(r.prep))}</p>`;
-  return `<section class="chb${pick || k === "me" ? " on" : ""}" id="ch-${esc(c.ch)}"><div class="chh"><h3>${esc(c.ch)}</h3><span class="pill ${k}">${esc(t)}</span>
-    ${r.url ? `<a class="mini" href="${esc(r.url)}" target="_blank" rel="noopener">올라간 글 보기 ↗</a>` : ""}${pickable ? `<button type="button" class="chip${pick ? " on" : ""}" aria-pressed="${!!pick}" data-ch="${esc(c.ch)}" data-key="${esc(w.key)}">${pick ? "☑ 이번에 올리기" : "☐ 이번에 올리기"}</button>` : ""}</div>${body}</section>`;
+  if (open) {
+    if (n === 4 && c.shots.length) body += `<p class="small" style="margin-top:8px"><b>게시 직전 화면</b> <span class="muted">· 팀이 올리기 버튼 앞까지 채운 화면</span></p>${picGrid(L, lk, c.shots, true)}`;
+    if (c.pics.length) body += `<p class="small" style="margin-top:8px"><b>올릴 그림 ${c.pics.length}장</b> <span class="muted">· 누르면 크게</span></p>${picGrid(L, lk, c.pics)}`;
+    body += c.texts.map((x, i) => docView(b, w, L, lk, x.name, x.x, x.m, "u" + w.key + "|" + c.ch + "|" + i, c.texts.length > 1 || x.name !== nameOf(x.m) && x.name !== c.ch ? nameOf(x.m) : "")).join("");
+  }
+  const more = cnt.length ? `<div class="btns"><button type="button" class="btn${open ? "" : " primary"}" data-unc="${esc(ok)}" aria-expanded="${open}">${open ? "접기 ▴" : `자세히 보기 ▾ <span class="small">(${esc(cnt.join(" · "))})</span>`}</button></div>` : `<p class="small muted" style="margin-top:8px">이 단계에서 이 채널에 만든 글·그림이 없어요.</p>`;
+  return `<section class="chb${pick || k === "me" ? " on" : ""}" id="ch-${esc(c.ch)}" role="tabpanel"><div class="chh"><h3>${chIc(c.ch)} ${esc(c.ch)}</h3><span class="pill ${k}">${esc(t)}</span>
+    ${r.url ? `<a class="mini" href="${esc(r.url)}" target="_blank" rel="noopener">올라간 글 보기 ↗</a>` : ""}${pickable ? `<button type="button" class="chip${pick ? " on" : ""}" aria-pressed="${!!pick}" data-ch="${esc(c.ch)}" data-key="${esc(w.key)}">${pick ? "☑ 이번에 올리기" : "☐ 이번에 올리기"}</button>` : ""}</div>${brief}${body}${more}${tplBox(b, w, c)}</section>`;
 }
 function tkForm(key){   // 틱톡을 고르면 공개 범위 · 댓글 · 음악 사용 동의
   const t = SEL.tk[key] = SEL.tk[key] || {}, tk = D.tiktok || {}, TK = tk.channel || "", c = SEL.ch[key] || {};
@@ -949,7 +1085,7 @@ function board(b, w, n0){
   const S = stages(), C = cells(w), last = STGN(), T = turns(b).filter(x => x.w === w), cf = T.find(x => x.k === "confirm");
   const here = hereOf(w), sel = SEL.stg[w.key] || n0 || (cf ? cf.n : here >= 0 ? here + 1 : last);
   const M = mediaOf(b, w).filter(m => !/검토|메모리|0-컨펌/.test(m.p)), lk = "bd|" + w.key, L = []; LBS[lk] = L; L.tw = b.team ? [b.team.id, w.key] : null; L.bw = [b.id, w.key];
-  const CH = chData(b, w), chOn = c => c.texts.length || c.pics.length || c.shots.length || (c.row && (c.row.approved || c.row.url || c.row.result));
+  const { CH, on, all } = chList(b, w);
   const used = new Set(DUP); Object.values(CH).forEach(c => { c.texts.forEach(t => used.add(t.m)); c.pics.forEach(p => used.add(p)); c.shots.forEach(p => used.add(p)); });
   const cnt = i => i + 1 === last ? (w.matrix || []).filter(r => r.url).length : M.filter(m => +m.g === i + 1).length;
   const step = (name, i) => { const [k, t] = stState(w, i, C), n = cnt(i);
@@ -957,9 +1093,8 @@ function board(b, w, n0){
   let body = "";
   if (sel >= 3) {   // 완성 · 게시 준비 · 게시 — 채널마다
     const pickable = !!(cf && cf.n === 3 && sel === 3) || (!w.new && sel === 3 && !confText(w, 3) && C[2] && C[2].k !== "done");
-    const rk = c => { const k = chStatus(w, c)[0]; return k === "me" ? 0 : k === "run" ? 1 : k === "ok" ? 2 : 3; };   // 내가 할 것 → 올릴 것 → 올라간 것 → 안 올림
-    const on = Object.values(CH).filter(chOn).sort((p, q) => rk(p) - rk(q));
-    body += on.length ? on.map(c => chBlock(b, w, c, L, lk, sel, pickable)).join("") : `<p class="small muted" style="margin-top:8px">아직 채널마다 올릴 글·그림이 없어요.</p>`;
+    const cur = (all.find(c => c.ch === SEL.chv[w.key]) || all[0] || {}).ch;   // 고른 채널 하나만 펼친다 — 처음엔 내가 할 것이 있는 채널
+    body += all.length ? (on.length ? "" : `<p class="small muted" style="margin-top:8px">아직 채널마다 올릴 글·그림이 없어요 — 채널을 골라 템플릿으로 만들기를 맡겨요.</p>`) + chIcons(w, all, cur) + chBlock(b, w, CH[cur], L, lk, sel, pickable) : `<p class="small muted" style="margin-top:8px">아직 채널마다 올릴 글·그림이 없어요.</p>`;
     if (sel < last) { const rest = M.filter(m => +m.g === sel && !used.has(m));
       if (rest.length) body += `<section class="chb"><div class="chh"><h3>그 밖의 자료 ${rest.length}</h3></div>${picGrid(L, lk, rest.filter(m => m.k !== "md"))}${rest.filter(m => m.k === "md").map((m, i) => docView(b, w, L, lk, nameOf(m), m.x || "", m, "u" + w.key + "|r" + sel + "|" + i, at(m.at))).join("")}</section>`; }
   } else {
@@ -970,7 +1105,7 @@ function board(b, w, n0){
     if (!ms.length) body += `<p class="small muted" style="margin-top:8px">${sel - 1 > here && here >= 0 ? "아직 이 단계 차례가 아니에요." : "이 단계에서 만든 자료가 앱에 없어요."}</p>`;
   }
   return `<section class="card" id="board"><div class="h2r"><h2>✋ 컨펌 판</h2><span class="small muted">단계를 누르면 그 단계 자료가 펼쳐져요</span></div>${todoBox(b, w)}
-    <div class="stepbar" role="tablist" aria-label="단계">${S.map((s, i) => step(s.name, i)).join("")}${step(postName(), S.length)}</div>
+    <div class="stepbar" role="tablist" aria-label="단계">${S.map((s, i) => step(s.name, i)).join("")}${step(postName(), S.length)}</div>${chFlow(w, on)}
     <div role="tabpanel" aria-label="${esc(sel === last ? postName() : stageName(sel))}">${body}${cfBar(b, w, sel, C)}</div></section>`;
 }
 /* 📖 대본 끝까지 읽기 — 머리 칸에 (12-05 「대본 완성 됐으면 어떤 내용인지 … 볼 수 있게」) */
@@ -1031,7 +1166,7 @@ function renderWork(bid, key, n){
   const F = (w.files || []).slice().reverse();
   more += `<h2 style="margin-top:16px">🕑 파일 시간표 · ${F.length}개 (최신이 위)</h2><div class="scroll"><table class="tbl"><tbody>${F.map(f => `<tr><td class="t">${esc(at(f.at))}</td><td>${esc(f.name)}</td><td class="t">${esc(kb(f.size))}</td></tr>`).join("")}</tbody></table></div>`;
   h += `<section class="card"><details class="more" data-k="d${esc(w.key)}"${OPEN.has("d" + w.key) ? " open" : ""}><summary>자세히 — 단계마다 자동·검수·확인 · 자동 점검 · 파일</summary><div class="in">${more}</div></details></section>`;
-  return `<div class="cols"><div class="mainc">${h}${foot()}</div><aside class="side">${talkSlot(b.id, w.key)}</aside></div>`;   // 같이 하기 — 컴퓨터는 오른쪽, 폰은 아래 (cw-talk.js)
+  return `<div class="cols"><div class="mainc">${h}${foot()}</div><aside class="side">${chJump(b, w)}${talkSlot(b.id, w.key)}</aside></div>`;   // 진행 중인 SNS 채널 바로 가기 + 같이 하기 — 컴퓨터는 오른쪽, 폰은 아래 (cw-talk.js)
 }
 
 const foot = () => `<p class="foot">확인은 여기서 바로 · 게시는 확인 뒤 팀이 해요.</p>`;
@@ -1232,11 +1367,20 @@ function safeRender(){ if (typing()) { safeRender.later = true; return; } const 
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.later && !typing()) { safeRender.later = false; safeRender(); } }, 0));
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-stg],[data-goto],[data-unc],[data-say],[data-lbed],[data-fixask],[data-ans],[data-go],[data-open],[data-brand],[data-lv],[data-fb],[data-cf],[data-rr],[data-ask],[data-ch],[data-lb],[data-film]");
+  const t = e.target.closest("[data-chv],[data-tplmk],[data-tplnew],[data-howset],[data-stg],[data-goto],[data-unc],[data-say],[data-lbed],[data-fixask],[data-ans],[data-go],[data-open],[data-brand],[data-lv],[data-fb],[data-cf],[data-rr],[data-ask],[data-ch],[data-lb],[data-film]");
   if (!t) return;
   const d = t.dataset;
   if (d.lbed) { const k = d.lbed.lastIndexOf("|"); lbShow(d.lbed.slice(0, k), +d.lbed.slice(k + 1)); return lbEdit(); }
   if (d.fixask) { const [bid, key, ...nm] = d.fixask.split("|"); return fixAsk(bid, key, nm.join("|")); }
+  if (d.chv) {   // SNS 채널 아이콘 · 과정 표 · 옆 칸 바로 가기 — 그 채널을 펼친다 (data-n 이 있으면 그 단계로 가서 자세히까지 열고 그 자리로)
+    SEL.chv[d.key] = d.chv;
+    if (d.n) { SEL.stg[d.key] = +d.n; OPEN.add(chOpenKey(d.key, d.chv)); }
+    safeRender();
+    const el = d.n ? document.getElementById("ch-" + d.chv) : null; if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (d.tplmk || d.tplnew) { const [bid, key, ...ch] = (d.tplmk || d.tplnew).split("|"); return tplAsk(d.tplmk ? "mk" : "new", bid, key, ch.join("|")); }
+  if (d.howset) { const [bid, ch, v] = d.howset.split("|"); return setSave(bid, "how", ch, v); }
   if (d.stg) { const k = d.stg.lastIndexOf("|"); SEL.stg[d.stg.slice(0, k)] = +d.stg.slice(k + 1); safeRender(); }
   if (d.goto) { const el = document.getElementById(d.goto); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (d.stg) { const el = document.getElementById("board"); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" }); return; }
@@ -1257,7 +1401,9 @@ document.addEventListener("click", e => {
   if (d.go) { if (route().v === d.go) window.scrollTo(0, 0); else location.hash = d.go; }
 });
 document.addEventListener("input", e => { const i = e.target.closest("[data-note]"); if (i) SEL.note[i.dataset.note] = i.value; });
-document.addEventListener("change", e => { const s = e.target.closest("[data-tk]"); if (!s) return; const t = SEL.tk[s.dataset.key] = SEL.tk[s.dataset.key] || {}; t[s.dataset.tk] = s.value; safeRender(); });
+document.addEventListener("change", e => {
+  const p = e.target.closest("[data-tplset]"); if (p) { const i = p.dataset.tplset.lastIndexOf("|"); if (p.value) setSave(p.dataset.tplset.slice(0, i), "tpl", p.dataset.tplset.slice(i + 1), p.value); return; }
+  const s = e.target.closest("[data-tk]"); if (!s) return; const t = SEL.tk[s.dataset.key] = SEL.tk[s.dataset.key] || {}; t[s.dataset.tk] = s.value; safeRender(); });
 document.addEventListener("toggle", e => { const d = e.target; if (!d.matches || !d.matches("details[data-k]")) return; const k = d.dataset.k; if (d.open) { OPEN.add(k); OPEN.delete("x" + k); } else { OPEN.delete(k); OPEN.add("x" + k); } }, true);
 function jump(){ const r = route(); const id = r.v === "work" && r.n ? "board" : r.at || ""; const el = id && document.getElementById(id); if (el) el.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); }
 window.addEventListener("hashchange", () => { render(); jump(); if (window.BRAINY_CHAT && window.BRAINY_CHAT.repaint) window.BRAINY_CHAT.repaint(); });
@@ -1283,6 +1429,8 @@ async function init(){
   }, () => { loaded = true; render(); });
   db.doc("cw.data/media").onSnapshot(s => { MEDIA = (s.exists && (s.data() || {}).works) || {}; if (render.done) safeRender(); if (TALK) talkPaint(); }, () => {});   // 쓰는 중이라 다시 그리지 않아도 같이 하기 칸의 「이번에 만든 것」은 바로
   db.doc("cw.data/alive").onSnapshot(s => { const v = s.exists ? s.data() : null; ALIVE = (v && v.at) || ""; STALE = v && v.stale ? v : null; fresh(); }, () => {});
+  db.doc("cw.data/tpl").onSnapshot(s => { const v = s.exists ? s.data() : null; TPL = v && Array.isArray(v.options) ? v : null; if (render.done) safeRender(); }, () => {});   // 편집 믹서 템플릿 창고 (맥이 올림)
+  db.doc("cw.data/set").onSnapshot(s => { CWSET = (s.exists && s.data()) || {}; if (render.done) safeRender(); }, () => {});      // 채널 기본 템플릿 · 만드는 방법 (이 앱이 적음)
   reqListen(db);
   db.collection("cw.talk").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); TALKS = m; if (render.done) safeRender(); }, () => {});   // 내가 맡긴 것 · 팀이 하는 중(같이 하기)
   setInterval(fresh, 15000);
