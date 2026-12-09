@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "8e962b3141"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=8e962b3141"></script>
+<script>window.BRAINY_VERSION = "c210cc613f"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=c210cc613f"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -227,9 +227,24 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 #lnUndo span{flex:1;min-width:0}#lnUndo .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 #lnUndo[hidden]{display:none}
 @media (hover:none){.ln-key{display:none}}
+#pals[hidden]{display:none}   /* .chips 의 display:flex 가 hidden 을 이겨 체화 탭에도 장소 칩이 보이던 것 (2026-12-09) */
+/* 2차 (2026-12-09) — 체화 네 단계 · 해설 · 프로젝트 항목 */
+.mi{padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}.mi.mi-on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ln-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ln-steps a{display:flex;flex-direction:column;gap:1px;min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;line-height:1.3}
+.ln-steps a small{font-size:11px;font-weight:500}.ln-steps a.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.ln-line > .btn{align-self:flex-start}
+.ln-line .btns .btn.sm{flex:0 0 auto}
+.ln-line{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.ln-line:first-child{border-top:0}
+.ln-lh{display:flex;gap:10px;align-items:flex-start}.ln-lh .n{flex:none;font-family:var(--f-mono);color:var(--accent);font-weight:600;min-width:1.4em}.ln-lh .x{flex:1;min-width:0;font-size:16px}
+.ln-note{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--accent);font-size:14px}
+.ln-note .lbl{display:inline-block;min-width:3.2em;margin:0 6px 0 0}
+.ln-draft{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--warn-bg)}
+.btn.sm{min-height:36px}
+@media (pointer:coarse){.btn.sm,.ln-steps a{min-height:44px}}
 /* 아래 탭 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
-#tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
+#tabbar a{flex:0 1 140px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
 #tabbar a span{font-size:18px;line-height:1.1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.18)}
@@ -238,7 +253,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1><img class="ln-logo" src="pl-icon-64.png" alt="" width="24" height="24">러닝 노트</h1><small id="sub">글로 본 것을 내 지식으로 — 체화 · 장소 · 단어</small>
+    <div class="brand"><h1><img class="ln-logo" src="pl-icon-64.png" alt="" width="24" height="24">러닝 노트</h1><small id="sub">글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어</small>
       <small class="muted" style="flex-basis:100%"><a href="../home/">← Brainy 홈</a> · <a href="../vocab/">체화 단어장</a> · <button type="button" data-brainy="out" style="font:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">로그아웃</button></small></div>
     <div class="chips" id="pals" style="margin-top:10px" role="group" aria-label="장소 고르기"></div>
   </header>
@@ -247,6 +262,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 <nav id="tabbar" aria-label="화면">
   <a href="#today" data-v="today"><span aria-hidden="true">☀</span>오늘</a>
   <a href="#learn" data-v="learn"><span aria-hidden="true">◐</span>체화</a>
+  <a href="#proj" data-v="proj"><span aria-hidden="true">🗂</span>프로젝트</a>
   <a href="#place" data-v="palace"><span aria-hidden="true">📍</span>장소</a>
   <a href="#words" data-v="words"><span aria-hidden="true">🔤</span>단어</a>
 </nav>
@@ -374,7 +390,8 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 </script>
 <script>
 /* ───────── 러닝 노트 (옛 기억의 궁전 · 2026-12-05 이름 바꿈) — 정본은 볼트, 이 화면은 읽고 요청만 보낸다 ─────────
-   체화 탭 · 오늘 떠올리기 = pl-learn.js (pl.data/learn 읽기 · pl.edit review 쓰기). 「궁전」은 화면에서 「장소」라 부른다 (데이터 이름은 그대로).
+   체화 탭 · 오늘 떠올리기 = pl-learn.js (pl.data/learn 읽기 · pl.edit review · learn-* 쓰기). 암기 프로젝트 · 즉석 기반 = pl-proj.js (pl.data/mem · pl.edit mem-* · base-new).
+   「궁전」은 화면에서 「장소」라 부른다 (데이터 이름은 그대로 — 즉석 기반도 볼트 궁전-<이름>.md).
    읽기  vo.data/palace  궁전 노트(장 목록 · 장별 면 표: 면 이름 · 장소 메모) ← 볼트 1_MyBrain/학습/외국어 암기/궁전-*.md
                          + method — 기억 방법 노트 넷의 절 (pl-method.js · 없으면 줄임본)
          vo.data/main    foreign — 회화장 문장(면 · 장면 이미지 · 복습 단계 …) · 영어 단어장(소리 고리 · 그림 (매개) …)
@@ -395,8 +412,8 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pal: S.pal
 
 const nowIso = () => new Date().toISOString();
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
-/* 주소: #today · #learn · #learn/<주제> · #place(옛 #palace) · #walk(탭 아님 — 장소에서 연다) · #words */
-const view = () => { let v = decodeURIComponent((location.hash || "#today").slice(1)).split("/")[0]; if (v === "place") v = "palace"; return ["today", "learn", "palace", "walk", "words"].includes(v) ? v : "today"; };
+/* 주소: #today · #learn · #learn/<주제>[/<단계 1~4>] · #proj · #proj/new · #proj/<프로젝트> · #place(옛 #palace) · #place/<장소>/<장-면>[/<프로젝트>-<번호>] · #place/new(즉석 기반) · #walk(탭 아님 — 장소에서 연다) · #words */
+const view = () => { let v = decodeURIComponent((location.hash || "#today").slice(1)).split("/")[0]; if (v === "place") v = "palace"; return ["today", "learn", "proj", "palace", "walk", "words"].includes(v) ? v : "today"; };
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function ago(iso){ const m = Math.round((Date.now() - Date.parse(iso || "")) / 60000); return !isFinite(m) ? "" : m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
 function toast(msg){
@@ -523,7 +540,7 @@ function sumHtml(p, d){
   </section>`;
 }
 function renderToday(){
-  return lnTodayHtml() + renderTodayPlace();
+  return lnTodayHtml() + pjTodayHtml() + renderTodayPlace();
 }
 function renderTodayPlace(){
   const p = curPal(); if (!p) return noPal();
@@ -552,10 +569,22 @@ function noPal(){
 /* ---------- 그리기 ---------- */
 function renderPals(){
   const el = document.getElementById("pals"), ps = pals();
-  el.innerHTML = ps.map((x, i) => `<button class="chip${i === S.pal ? " on" : ""}" data-pal="${i}" aria-pressed="${i === S.pal}">${esc(x.name.replace(/^궁전-/, ""))}<span>${esc(x.cat || x.for)}</span></button>`).join("");
-  el.hidden = !ps.length || ["learn", "words"].includes(view());
+  el.innerHTML = ps.map((x, i) => `<button class="chip${i === S.pal ? " on" : ""}" data-pal="${i}" aria-pressed="${i === S.pal}">${esc(x.name.replace(/^궁전-/, ""))}<span>${esc(x.cat || x.for || (x.kind === "즉석" ? "즉석" : ""))}</span></button>`).join("");
+  el.hidden = !ps.length || ["learn", "words", "proj"].includes(view());
+}
+/* #place/<장소>/<장-면>[/<프로젝트>-<번호>] — 그 장소 · 면을 연다 (주소가 바뀌었을 때 한 번만 — 그 뒤 칸 누르기는 그대로) */
+let placeHash = "";
+function applyPlaceHash(){
+  const h = location.hash; if (h === placeHash || !pals().length) return;
+  placeHash = h;
+  const [v, pal, no] = decodeURIComponent(h.slice(1)).split("/");
+  if ((v !== "place" && v !== "palace") || !pal || pal === "new") return;
+  const i = pals().findIndex(x => x.name === pal || x.name === "궁전-" + pal); if (i < 0) return;
+  S.pal = i; S.face = no || null; keep();
+  if (no) setTimeout(() => (document.getElementById(document.querySelector(".mi-on")?.id || "face"))?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
 }
 function render(){
+  applyPlaceHash();
   const ae = document.activeElement;
   if (ae && ae.classList?.contains("pl-in")) { pendingRender = true; return; }   // 입력 중엔 다시 그리지 않는다 (글이 지워지지 않게)
   pendingRender = false;
@@ -563,7 +592,7 @@ function render(){
   document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === v || (v === "walk" && a.dataset.v === "palace"); a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   renderPals();
   document.getElementById("view").innerHTML = (note ? `<p class="note">${esc(note)}</p>` : "") +
-    (v === "learn" ? renderLearn() : v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : renderToday());
+    (v === "learn" ? renderLearn() : v === "proj" ? renderProj() : v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : renderToday());
 }
 document.addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { if (!document.activeElement?.classList?.contains("pl-in")) render(); }, 0); });
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
@@ -584,6 +613,7 @@ async function init(){
   db.doc("vo.data/palace").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.palaces)) { PAL = v; mode = "db"; clearTimeout(timer); if (note.startsWith("기록을 아직")) note = ""; render(); } }, () => { mode = "local"; render(); });
   db.doc("vo.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.foreign)) { FOREIGN = v.foreign; render(); openLinkWord(); } }, () => {});
   db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages, logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
+  db.doc("pl.data/mem").onSnapshot(s => { const v = s.exists ? s.data() : null; MEM = { projects: Array.isArray(v?.projects) ? v.projects : [], updatedAt: v?.updatedAt || "" }; render(); }, () => {});
   db.doc("pl.data/img").onSnapshot(s => {
     const v = s.exists ? s.data() : null; IMG = v?.img || {};
     Object.keys(LOCAL).forEach(k => { if ((IMG[k]?.url || "") !== LOCAL[k].prev) delete LOCAL[k]; });
@@ -598,6 +628,7 @@ async function init(){
    읽기  pl.data/learn  {pages, logs} ← 맥 learn_app.py 가 볼트 1_MyBrain/학습/체화/*.md · 학습 로그/*.md 에서
    쓰기  pl.edit/<id>   {kind "review", src learn|log, file, key, date "MM-DD", mark ✓|△|✗, before} → 맥이 그 「복습:」 줄에
    채점은 5초 기다렸다가 보낸다 — 그 사이 「되돌리기」를 누르면 아무것도 안 보낸다.
+   2차(2026-12-09) 체화 페이지 네 단계 · 해설 · 첨삭 · 기반 — 아래 「체화 페이지 2차」.
    상태 표시 한 벌 (색만으로 말하지 않음): ○ 글로 본 것(대기) · ◐ 외우는 중 · ● 내 지식(체화됨). 외우는 중은 3개까지. */
 let LEARN = null;
 const LN = { open: false, hide: false, undo: null };
@@ -606,7 +637,7 @@ const LN_MAX = 3;
 const lnPages = () => LEARN?.pages || [];
 const lnLogs = () => LEARN?.logs || [];
 const lnHash = () => decodeURIComponent((location.hash || "").slice(1));
-const lnSub = () => { const h = lnHash(); return h.startsWith("learn/") ? h.slice(6) : ""; };
+const lnSub = () => { const h = lnHash(); return h.startsWith("learn/") ? h.slice(6).split("/")[0] : ""; };   // #learn/<주제>/<단계>
 const lnLink = s => esc(String(s || "")).replace(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g, (m, t) => `<span class="ln-ref">${t}</span>`);
 const lnMd = iso => iso.slice(5);
 const lnAdd = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -718,24 +749,225 @@ function renderLearn(){
     grp("외우는 중", "◐ 외우는 중", slots + (on ? "" : "")) + grp("대기", "○ 글로 본 것 · 대기") + grp("체화됨", "● 내 지식") +
     `<section class="card stack"><h2>학습 로그 칸 ${logs.length}</h2>${logs.length ? `<div class="list">${logs.map(c => { const it = lnItemLog(c), n = lnNext(it); return `<div class="row" style="cursor:default"><span class="mono small muted">${esc(c.day.slice(5))}</span><div class="t"><b>${esc(c.topic)}</b><span>${esc(c.learned)}${n ? " · 다음 " + esc(n.md) : ""}</span></div>${lnDots(it)}</div>`; }).join("")}</div>` : `<p class="small muted">아직 칸이 없어요. 작업에서 한 걸음 나아갈 때 「배운 거 남겨」라고 하면 한 칸씩 쌓여요.</p>`}</section>`;
 }
+/* ───────── 체화 페이지 2차 — ① 이해하기 · ② 외울 부분 · ③ 기반에 놓기 · ④ 복습 (2026-12-09) ─────────
+   동욱 「체화의 부분을 가져왔는데 내가 외울부분만 첨삭하고 해설을 자세히 볼수 있는 칸을 만들어줘. 이렇게 올리기만 하고 하면 이해가 안되서 안외워져.
+   그리고 기존기반이나 즉석기반을 만들어서 외울수 있게 세팅도」 · 설계 `UI·UX 설계.md` §10.
+   쓰기 pl.edit (맥 learn_app.py 가 볼트 그 줄만 — before 가 다르면 덮지 않고 「못 넣음」):
+     learn-note {file, i, line, before, why|ex|ctx|bind}  「## 해설」 「### i」 · learn-line {file, i, before, text("" = 지우기)}
+     learn-base {file, base, from, before}  frontmatter 「기반:」 · learn-state {file, state "외우는 중", before}
+   해설 초안은 「Brainy에게 해설 받기」(맥 Claude · 볼트 떼어 온 곳을 읽음) → 칸에 채움 → 동욱이 고쳐 「저장」해야 볼트에 들어간다. */
+const LE = { edit: null, open: {}, draft: {}, ask: {}, bind: {}, base: null };   // draft[파일#i] = {why, ex, ctx} (아직 볼트에 없음)
+const LN_NOTE = [["why", "왜"], ["ex", "예시"], ["ctx", "맥락"]];
+const lnStepOf = () => { const s = +(lnHash().split("/")[2] || 0); return s >= 1 && s <= 4 ? s : 0; };
+const lnPendOf = (kind, file) => EDITS.filter(x => x.kind === kind && x.file === file && x.status === "올림").sort((a, b) => String(a.at).localeCompare(String(b.at)));
+const lnErrOf = file => { const e = EDITS.filter(x => String(x.kind).startsWith("learn-") && x.file === file && x.status === "못 넣음").sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+  return e && Date.now() - Date.parse(e.doneAt || e.at || 0) < 864e5 ? e.err || "볼트에 넣지 못했어요" : ""; };
+/* 맥이 아직 넣지 않은 고침을 화면에 먼저 얹은 흐름 · 해설 · 기반 · 상태 */
+function lnView(p){
+  const flow = p.flow.slice(), notes = JSON.parse(JSON.stringify(p.notes || {}));
+  lnPendOf("learn-line", p.id).forEach(x => { if (x.text) flow[x.i - 1] = x.text; else flow.splice(x.i - 1, 1); });
+  lnPendOf("learn-note", p.id).forEach(x => { const n = notes[x.i] = notes[x.i] || {}; ["why", "ex", "ctx", "bind"].forEach(k => { if (k in x) n[k] = x[k]; }); });
+  const bp = lnPendOf("learn-base", p.id).pop(), sp = lnPendOf("learn-state", p.id).pop();
+  return { flow, notes, base: bp ? (bp.base ? { name: bp.base, from: bp.from } : null) : p.base, state: sp ? sp.state : p.state,
+    pending: lnPendOf("learn-line", p.id).length + lnPendOf("learn-note", p.id).length + (bp ? 1 : 0) + (sp ? 1 : 0) };
+}
+/* 기반 면 — 걷는 순서(장 1→, 면 1~10 = 전화 다이얼). 쓰는 면: 회화장 문장 · 프로젝트 항목 · 다른 체화 페이지 */
+function lnUsed(pal, except){
+  const u = new Set(), P = pals().find(x => x.name === pal);
+  if (P) Object.keys(palData(P).byFace).forEach(k => u.add(k));
+  pjList().forEach(pr => { if (pr.base === pal) (pr.items || []).forEach(it => { const f = pjFace(it); if (f) u.add(f); }); });
+  lnPages().forEach(q => { if (q.id === except || !q.base || q.base.name !== pal) return; lnFaces(pal, q.base.from, q.flow.length).forEach(f => u.add(f)); });
+  return u;
+}
+function lnFaces(pal, from, n){
+  const all = slotsOf(pals().find(x => x.name === pal)).map(s => s.no), i = Math.max(0, all.indexOf(from));
+  return all.slice(i, i + n);
+}
+function lnFreeFrom(pal, n, except){
+  const all = slotsOf(pals().find(x => x.name === pal)).map(s => s.no), used = lnUsed(pal, except);
+  for (let i = 0; i < all.length; i++) if (all.slice(i, i + n).length === n && all.slice(i, i + n).every(f => !used.has(f))) return all[i];
+  return all.find(f => !used.has(f)) || all[0] || "";
+}
+/* 면 판 — 이 면에 놓인 체화 줄 (pl-face.js 가 부른다) */
+function lnOnFace(pal, no){
+  const out = [];
+  lnPages().forEach(p => { const v = lnView(p); if (!v.base || v.base.name !== pal) return; const fs = lnFaces(pal, v.base.from, v.flow.length), i = fs.indexOf(no); if (i >= 0) out.push({ p, i: i + 1, line: v.flow[i], bind: v.notes[i + 1]?.bind || "" }); });
+  return out;
+}
+const lnFaceLine = x => `<div class="mi stack" style="gap:6px"><span class="lbl" style="margin:0">체화 「${esc(x.p.title)}」 · 흐름 ${x.i}</span><p class="sent" style="font-size:16px">${lnLink(x.line)}</p>
+  ${x.bind ? `<p class="scene-t">${esc(x.bind)}</p>` : `<p class="small muted">결합 글이 아직 없어요.</p>`}<a class="btn ghost sm" href="#learn/${encodeURIComponent(x.p.id)}/3">체화 페이지에서 결합 고치기 →</a></div>`;
+
+function lnNoteBox(p, v, i, line){
+  const key = p.id + "#" + i, dr = LE.draft[key], saved = v.notes[i] || {}, ask = LE.ask[key], open = LE.open[key];
+  const has = LN_NOTE.some(([k]) => saved[k]);
+  const head = `<button class="btn ghost sm" data-le="open" data-i="${i}" aria-expanded="${!!open}">${open ? "해설 접기 ▴" : has ? "해설 보기 ▾" : "해설 없음 ▾"}</button>`;
+  if (!open) return head;
+  if (dr) return head + `<div class="ln-note">${dr._brainy ? `<span class="ln-draft">초안 — 고쳐서 「저장」해야 볼트에 들어가요</span>` : ""}
+    ${LN_NOTE.map(([k, nm]) => `<label class="small muted">${k === "ctx" ? "원래 맥락 — 위키 출처" : k === "why" ? "왜 그런지" : "예시"}<textarea class="pl-in" id="ln-${k}-${i}" rows="${k === "ex" ? 3 : 2}" maxlength="600">${esc(dr[k] || "")}</textarea></label>`).join("")}
+    <div class="btns"><button class="btn primary sm" data-le="nsave" data-i="${i}">저장 — 볼트로</button><button class="btn ghost sm" data-le="ndrop" data-i="${i}">버리기</button></div></div>`;
+  return head + `<div class="ln-note">${has ? LN_NOTE.filter(([k]) => saved[k]).map(([k, nm]) => `<p><span class="lbl">${nm}</span>${lnLink(saved[k])}</p>`).join("") : `<p class="small muted">아직 해설이 없어요.</p>`}
+    ${ask?.busy ? `<p class="small muted" role="status">Brainy가 볼트 「떼어 온 곳」을 읽고 해설 초안을 쓰는 중이에요… (1~2분)</p>` : ask?.err ? `<p class="note">${esc(ask.err)}</p>` : ""}
+    <div class="btns">${has ? "" : `<button class="btn gold sm" data-le="ask" data-i="${i}" ${ask?.busy ? "disabled" : ""}>Brainy에게 해설 받기</button>`}<button class="btn ghost sm" data-le="nedit" data-i="${i}">${has ? "고치기" : "직접 쓰기"}</button></div></div>`;
+}
 function lnPageHtml(p){
-  const it = lnItemPage(p), st = LN_ST[p.state] || LN_ST["대기"], sl = lnSlots(it), nx = sl.find(s => !s.mark), err = lnErr(it);
-  const sec = (h, arr, ol) => arr.length ? `<div class="stack ln-sec"><h2>${h}</h2>${ol ? `<ol class="ln-flow">` : `<ul class="ln-ul">`}${arr.map(x => `<li>${lnLink(x)}</li>`).join("")}${ol ? "</ol>" : "</ul>"}</div>` : "";
-  const obs = LEARN.vault ? "obsidian://open?vault=" + encodeURIComponent(LEARN.vault) + "&file=" + encodeURIComponent("1_MyBrain/학습/체화/" + p.id) : "";   // 볼트 이름은 맥이 실어 보낸다 (공개 코드에 실명을 넣지 않는다)
+  const v = lnView(p), it = lnItemPage(p), st = LN_ST[v.state] || LN_ST["대기"], sl = lnSlots(it), nx = sl.find(s => !s.mark), err = lnErr(it) || lnErrOf(p.id);
+  const noted = v.flow.filter((_, k) => LN_NOTE.some(([f]) => v.notes[k + 1]?.[f])).length, binds = v.flow.filter((_, k) => v.notes[k + 1]?.bind).length;
+  const step = lnStepOf() || (noted < v.flow.length ? 1 : !v.base ? 3 : v.state === "대기" ? 4 : 4);
+  const href = n => "#learn/" + encodeURIComponent(p.id) + "/" + n;
+  const steps = [[1, "① 이해하기", `해설 ${noted}/${v.flow.length}`], [2, "② 외울 부분", `${v.flow.length}줄`], [3, "③ 기반에 놓기", v.base ? `결합 ${binds}/${v.flow.length}` : "아직"], [4, "④ 복습", v.state === "대기" ? "시작 전" : nx ? "다음 " + nx.md : st.word]];
+  const obs = LEARN.vault ? "obsidian://open?vault=" + encodeURIComponent(LEARN.vault) + "&file=" + encodeURIComponent("1_MyBrain/학습/체화/" + p.id) : "";   // 볼트 이름은 맥이 실어 보낸다
+  let body = "";
+  if (step === 1) {
+    const empty = v.flow.map((_, k) => k + 1).filter(i => !LN_NOTE.some(([f]) => v.notes[i]?.[f]) && !LE.draft[p.id + "#" + i]);
+    body = `<p class="small muted">줄마다 「왜 그런지 · 예시 · 원래 맥락」을 펼쳐 이해한 뒤 외워요.</p>
+      ${empty.length >= 2 ? `<div class="btns"><button class="btn gold" data-le="askall">빈 해설 ${empty.length}줄 모두 Brainy에게 받기</button></div>` : ""}
+      <div>${v.flow.map((f, k) => `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div>${lnNoteBox(p, v, k + 1, f)}</div>`).join("") || `<p class="small muted">흐름이 비어 있어요.</p>`}</div>`;
+  } else if (step === 2) {
+    body = `<div class="meta"><p class="small muted">외울 부분만 남겨요 — ✎ 고치기 · 지우기는 볼트 그 줄만 바뀌어요. 3~6줄이 좋아요.</p>${v.flow.length ? `<button class="btn ghost sm" data-ln="hide" aria-pressed="${LN.hide}">${LN.hide ? "흐름 보기" : "가리고 떠올려 보기"}</button>` : ""}</div>
+      ${LN.hide ? `<p class="ln-hidden">흐름 ${v.flow.length}줄을 가렸어요 — 아래 질문에 소리 내어 답해 본 뒤 「흐름 보기」</p>` : `<div>${v.flow.map((f, k) => LE.edit === k + 1
+        ? `<div class="ln-line"><label class="small muted">${k + 1}번째 줄<textarea class="pl-in" id="leTx" rows="2" maxlength="300">${esc(f)}</textarea></label><div class="btns"><button class="btn primary sm" data-le="lsave" data-i="${k + 1}">저장 — 볼트로</button><button class="btn ghost sm" data-le="lcancel">닫기</button></div></div>`
+        : `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div><div class="btns" style="flex-wrap:nowrap"><button class="btn ghost sm" data-le="ledit" data-i="${k + 1}" aria-label="${k + 1}번째 줄 고치기">✎ 고치기</button><button class="btn ghost sm" data-le="ldel" data-i="${k + 1}" aria-label="${k + 1}번째 줄 지우기">지우기</button></div></div>`).join("")}</div>`}
+      ${p.ask.length ? `<div class="stack ln-sec"><h2>떠올리기</h2><ul class="ln-ul">${p.ask.map(x => `<li>${lnLink(x)}</li>`).join("")}</ul></div>` : ""}`;
+  } else if (step === 3) {
+    const sel = LE.base?.file === p.id ? LE.base : null, pal = sel?.name || v.base?.name || pals()[0]?.name || "";
+    const from = sel?.from || (v.base && v.base.name === pal ? v.base.from : "") || lnFreeFrom(pal, v.flow.length, p.id);
+    const faces = pal ? lnFaces(pal, from, v.flow.length) : [], P = pals().find(x => x.name === pal), used = pal ? lnUsed(pal, p.id) : new Set();
+    const slot = no => (P ? slotsOf(P).map(s => slotView(P, s)) : []).find(s => s.no === no) || { no, name: "" };
+    const changed = !v.base || v.base.name !== pal || v.base.from !== from;
+    body = `<p class="small muted">흐름 줄을 기반의 면에 하나씩 놓아요 (전화 다이얼 순서). 기존 장소든, 몸 · 눈앞 물건 같은 즉석 기반이든 돼요.</p>
+      ${pals().length ? `<div class="chips" role="group" aria-label="기반 고르기">${pals().map(x => `<button class="chip${x.name === pal ? " on" : ""}" data-le="bsel" data-b="${esc(x.name)}" aria-pressed="${x.name === pal}">${esc(x.name.replace(/^궁전-/, ""))}<span>${x.kind === "즉석" ? "즉석" : "기존"}</span></button>`).join("")}<a class="chip" href="#place/new">＋ 즉석 기반</a></div>
+        <label class="small muted">시작 면<select class="pl-in" id="leFrom">${(P ? slotsOf(P) : []).map(s => `<option value="${esc(s.no)}"${s.no === from ? " selected" : ""}>${esc(s.no)}${s.name ? " " + esc(s.name) : ""}${used.has(s.no) ? " · 쓰는 중" : ""}</option>`).join("")}</select></label>
+        ${faces.some(f => used.has(f)) ? `<p class="note">고른 면 중에 이미 다른 것이 놓인 면이 있어요 — 시작 면을 바꾸거나 그대로 겹쳐 놓아도 돼요(한 면에 1~2개).</p>` : ""}
+        ${faces.length < v.flow.length ? `<p class="note">면이 ${v.flow.length - faces.length}개 모자라요 — 장소 탭에서 장을 더하거나 앞쪽 면에서 시작해요.</p>` : ""}
+        ${changed ? `<div class="btns"><button class="btn primary" data-le="bsave" data-b="${esc(pal)}" data-from="${esc(from)}">이 기반에 ${v.flow.length}줄 놓기</button></div>` : `<p class="small muted">「${esc(pal.replace(/^궁전-/, ""))}」 ${esc(from)}부터 놓았어요.</p>`}`
+      : `<p class="small muted">기반이 아직 없어요. <a href="#place/new">＋ 즉석 기반 만들기</a></p>`}
+      <div>${v.flow.map((f, k) => { const no = faces[k], s = no ? slot(no) : null, b = LE.bind[p.id + "#" + (k + 1)];
+        return `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div>
+          <p class="small">${no ? `→ <a href="${pjPlaceHref(pal, no)}">면 ${esc(no)}${s.name ? " · " + esc(s.name) : " · 이름 없음"}</a>` : `<span class="muted">→ 짝지을 면이 없어요</span>`}</p>
+          <label class="small muted">결합 — 이 면에서 벌어지는 장면 (줄의 핵심 말을 이미지로)<textarea class="pl-in" id="leBind${k + 1}" rows="2" maxlength="300">${esc(b?.r?.scene && !b.used ? b.r.scene : v.notes[k + 1]?.bind || "")}</textarea></label>
+          ${b?.busy ? `<p class="small muted" role="status">Brainy가 결합 장면을 만드는 중이에요…</p>` : b?.err ? `<p class="note">${esc(b.err)}</p>` : b?.r?.tip ? `<p class="small muted">${esc(b.r.tip)}</p>` : ""}
+          <div class="btns"><button class="btn ghost sm" data-le="bindsave" data-i="${k + 1}">결합 볼트에 넣기</button><button class="btn gold sm" data-le="bindask" data-i="${k + 1}" data-no="${esc(no || "")}" ${b?.busy || !no ? "disabled" : ""}>💡 이렇게 결합해서 외우세요</button></div></div>`; }).join("")}</div>`;
+  } else {
+    const on = lnPages().filter(x => x.state === "외우는 중").length;
+    body = v.state === "대기" ? `<p>아직 외우기 전이에요(○ 글로 본 것). 시작하면 내일부터 1 · 3 · 7 · 14일 뒤 오늘 탭에 떠올리기 카드로 와요.</p>
+        ${on >= LN_MAX ? `<p class="note">외우는 중이 이미 ${on}/${LN_MAX}개예요 — 하나가 체화된 뒤 시작할 수 있어요.</p>` : ""}
+        <div class="btns"><button class="btn primary" data-le="start" ${on >= LN_MAX || !canWrite() ? "disabled" : ""}>외우기 시작</button></div>`
+      : `${sl.length ? `<div class="ln-due" aria-label="복습 날짜">${sl.map(s => `<span class="${s.mark === "✓" ? "ok" : s.mark === "△" ? "mid" : s.mark === "✗" ? "bad" : s === nx ? "nx" : ""}">${s.mark ? s.mark + " " : s === nx ? "다음 " : ""}${esc(s.md)}</span>`).join("")}</div>` : `<p class="small muted">복습 날짜를 넣는 중이에요…</p>`}
+        <p class="small muted">복습 날이 되면 오늘 탭에 떠올리기 카드로 와요. ${v.base ? "기반 면을 차례로 떠올리며 흐름을 말해 봐요." : ""}</p>`;
+  }
+  const sec = (h, arr) => arr.length ? `<details class="mt"><summary class="small"><b>${h}</b> ${arr.length}</summary><ul class="ln-ul">${arr.map(x => `<li>${lnLink(x)}</li>`).join("")}</ul></details>` : "";
   return `<section class="card stack ln-page">
     <a class="small" href="#learn">‹ 체화</a>
-    <div class="ln-seg" role="group" aria-label="상태">${["대기", "외우는 중", "체화됨"].map(s => `<span class="${s === p.state ? "on " + LN_ST[s].cls : ""}">${LN_ST[s].ic} ${LN_ST[s].word}</span>`).join("")}<span class="small muted mono">순위 ${p.rank < 99 ? p.rank : "—"}</span></div>
+    <div class="ln-seg" role="group" aria-label="상태">${["대기", "외우는 중", "체화됨"].map(s => `<span class="${s === v.state ? "on " + LN_ST[s].cls : ""}">${LN_ST[s].ic} ${LN_ST[s].word}</span>`).join("")}<span class="small muted mono">순위 ${p.rank < 99 ? p.rank : "—"}</span></div>
     <h3>${esc(p.title)}</h3>
     ${p.why ? `<p class="muted">${lnLink(p.why)}</p>` : ""}
     ${p.tasks.length ? `<div class="chips">${p.tasks.map(t => `<span class="pill">${esc(t)}</span>`).join("")}</div>` : ""}
-    ${sl.length ? `<div class="ln-due" aria-label="복습 날짜">${sl.map(s => `<span class="${s.mark === "✓" ? "ok" : s.mark === "△" ? "mid" : s.mark === "✗" ? "bad" : s === nx ? "nx" : ""}">${s.mark ? s.mark + " " : s === nx ? "다음 " : ""}${esc(s.md)}</span>`).join("")}</div>` : ""}
-    ${err ? `<p class="note">${esc(err)}</p>` : ""}
-    <div class="stack ln-sec"><div class="meta"><h2>흐름 — 이것만 외워요</h2>${p.flow.length ? `<button class="btn ghost sm" data-ln="hide" aria-pressed="${LN.hide}">${LN.hide ? "흐름 보기" : "가리고 떠올려 보기"}</button>` : ""}</div>
-      ${p.flow.length ? (LN.hide ? `<p class="ln-hidden">흐름 ${p.flow.length}줄을 가렸어요 — 아래 질문에 소리 내어 답해 본 뒤 「흐름 보기」</p>` : `<ol class="ln-flow">${p.flow.map(f => `<li>${lnLink(f)}</li>`).join("")}</ol>`) : `<p class="small muted">흐름이 비어 있어요.</p>`}</div>
-    ${sec("떠올리기", p.ask)}${sec("📌 찾아봄 · 외우지 않아요", p.look)}${sec("떼어 온 곳", p.from)}${sec("기록", p.log)}
-    <p class="small muted">고치기(흐름 · 상태 · 순위)는 다음 차례에 이 화면에 붙어요. 지금은 옵시디언에서 고치면 몇 초 안에 여기 떠요${obs ? ` — <a href="${esc(obs)}">옵시디언에서 열기</a>` : ""}.</p>
+    <nav class="ln-steps" aria-label="단계">${steps.map(([n, nm, sm]) => `<a href="${href(n)}" class="${n === step ? "on" : ""}"${n === step ? ` aria-current="step"` : ""}>${nm}<small>${esc(sm)}</small></a>`).join("")}</nav>
+    ${v.pending ? `<p class="small muted" role="status">● 볼트에 넣는 중 — 맥이 켜져 있으면 몇 초 안에 들어가요</p>` : ""}${err ? `<p class="note">${esc(err)}</p>` : ""}
+    <div class="stack">${body}</div>
+    ${step < 4 ? `<div class="btns"><a class="btn ghost" href="${href(step + 1)}">다음 — ${steps[step][1]} →</a></div>` : ""}
+    ${sec("📌 찾아봄 · 외우지 않아요", p.look)}${sec("떼어 온 곳", p.from)}${sec("기록", p.log)}
+    ${obs ? `<p class="small muted"><a href="${esc(obs)}">옵시디언에서 열기</a></p>` : ""}
   </section>`;
 }
+/* Brainy 해설 초안 — 맥 Claude 가 볼트 페이지 · 떼어 온 위키를 읽고 쓴다. 칸에 채우기만 — 저장은 동욱이 */
+async function lnAskNotes(p, list){
+  const sm = await Promise.resolve(window.claude?.use?.("sample")).catch(() => null);
+  if (!sm?.json) { toast("Brainy에 연결된 뒤 받을 수 있어요"); return; }
+  const v = lnView(p), keys = list.map(i => p.id + "#" + i);
+  keys.forEach(k => { LE.ask[k] = { busy: true }; LE.open[k] = true; }); render();
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 240000);
+  const prompt = `러닝 노트 체화 페이지 「${p.title}」의 흐름 줄 해설 초안을 쓴다. 동욱이 「올리기만 하면 이해가 안 돼서 안 외워진다」고 했다 — 이해시키는 해설이다.
+볼트 1_MyBrain/학습/체화/${p.id}.md 와 「떼어 온 곳」 위키 페이지를 읽을 수 있으면 읽고 쓴다. 못 읽으면 아래 글만 보고 쓴다.
+쉬운 말로(전문용어는 처음에 괄호로 쉬운 뜻). 없는 사실 · 숫자 · 출처를 지어내지 않는다 — 모르면 빈칸 "".
+[왜 외우나] ${p.why || "(없음)"}
+[닿는 일] ${p.tasks.join(" · ") || "(없음)"}
+[흐름]
+${v.flow.map((f, k) => `${k + 1}. ${f}`).join("\n")}
+[떼어 온 곳] ${p.from.join(" / ") || "(없음)"}
+[해설할 줄] ${list.join(", ")}
+줄마다: why = 왜 그런지 1~2문장 · ex = 예시 한두 개(닿는 일에 맞춰) · ctx = 원래 맥락 한 줄 — 떼어 온 위키 페이지 [[이름]] 과 어느 절(못 찾으면 "").
+출력 JSON만: {"notes":[{"i":1,"why":"…","ex":"…","ctx":"…"}]}`;
+  try {
+    const r = await sm.json(prompt, { where: "mac", modelTier: "default", cache: false, signal: ctl.signal });
+    const got = Array.isArray(r?.notes) ? r.notes : [];
+    list.forEach(i => { const n = got.find(x => +x.i === i), k = p.id + "#" + i;
+      if (n && (n.why || n.ex || n.ctx)) { LE.draft[k] = { why: String(n.why || ""), ex: String(n.ex || ""), ctx: String(n.ctx || ""), _brainy: true }; delete LE.ask[k]; }
+      else LE.ask[k] = { err: "이 줄 해설을 받지 못했어요 — 다시 눌러 주세요." }; });
+  } catch(e) { keys.forEach(k => { LE.ask[k] = { err: e?.code === "cancelled" || e?.name === "AbortError" ? "너무 오래 걸려 멈췄어요 — 다시 눌러 주세요." : "해설을 받지 못했어요 — " + (e?.message || "답이 비었어요") }; }); }
+  finally { clearTimeout(tm); render(); }
+}
+/* 체화 줄 결합 추천 — 볼트 궁전 결합 규칙(mtRules)대로 */
+async function lnAskBind(p, i, no){
+  const sm = await Promise.resolve(window.claude?.use?.("sample")).catch(() => null);
+  if (!sm?.json) { toast("Brainy에 연결된 뒤 추천받을 수 있어요"); return; }
+  const v = lnView(p), pal = v.base?.name || LE.base?.name || "", P = pals().find(x => x.name === pal), s = P ? slotsOf(P).map(x => slotView(P, x)).find(x => x.no === no) : null;
+  const k = p.id + "#" + i, c = LE.bind[k] = { busy: true }; render();
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 180000);
+  const prompt = `기억의 궁전 「${pal}」 ${no}면에 체화 지식 한 줄을 결합해 외우게 할 장면을 추천한다.
+볼트 노트(${MT_NOTES.join(" · ")})를 읽을 수 있으면 그 방식을 따르고, 못 읽으면 아래 줄임본을 따른다.
+${mtRules(["palace", "combine"])}
+[이 자리] 면 이름: ${s?.name || "(빈칸)"} · 장소 메모: ${s?.memo || "(없음)"} — 이 자리에 실제로 있는 것에 이미지를 건다. 장·면 이름은 새로 짓지 않는다.
+[페이지] ${p.title}
+[외울 줄 ${i}] ${v.flow[i - 1]}
+- 줄의 핵심 말 2~4개를 눈에 보이는 이미지로 바꾸고, 줄의 순서대로 이 자리에서 벌어지는 과장된 장면 한두 문장(200자 안쪽, 한국어).
+- tip 은 해요체 한 문장(떠올리는 법).
+출력 JSON만: {"scene":"…","tip":"…"}`;
+  try { const r = await sm.json(prompt, { where: "mac", modelTier: "default", cache: false, signal: ctl.signal }); if (LE.bind[k] !== c) return; if (!r?.scene) throw new Error("답이 비었어요"); c.r = r; }
+  catch(e) { if (LE.bind[k] !== c) return; c.err = e?.code === "cancelled" ? "너무 오래 걸려 멈췄어요 — 다시 눌러 주세요." : "추천을 받지 못했어요 — " + (e?.message || "") + " 다시 눌러 주세요."; }
+  finally { clearTimeout(tm); c.busy = false; render(); }
+}
+document.addEventListener("change", e => {
+  if (e.target?.id !== "leFrom") return;
+  const p = lnPages().find(x => x.id === lnSub()); if (!p) return;
+  const cur = LE.base?.file === p.id ? LE.base : { file: p.id, name: lnView(p).base?.name || pals()[0]?.name };
+  LE.base = { ...cur, from: e.target.value }; e.target.blur(); render();
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-le]"); if (!b) return;
+  const p = lnPages().find(x => x.id === lnSub()); if (!p) return;
+  const a = b.dataset.le, i = +b.dataset.i || 0, v = lnView(p), key = p.id + "#" + i, raw = p.notes?.[i] || {};
+  if (a === "open") { LE.open[key] = !LE.open[key]; render(); return; }
+  if (a === "ask") { lnAskNotes(p, [i]); return; }
+  if (a === "askall") { lnAskNotes(p, v.flow.map((_, k) => k + 1).filter(n => !LN_NOTE.some(([f]) => v.notes[n]?.[f]) && !LE.draft[p.id + "#" + n])); return; }
+  if (a === "nedit") { LE.draft[key] = { why: v.notes[i]?.why || "", ex: v.notes[i]?.ex || "", ctx: v.notes[i]?.ctx || "" }; render(); document.getElementById("ln-why-" + i)?.focus(); return; }
+  if (a === "ndrop") { delete LE.draft[key]; render(); return; }
+  if (a === "nsave") {
+    const val = k => (document.getElementById("ln-" + k + "-" + i)?.value || "").trim(), d = { kind: "learn-note", file: p.id, i, line: p.flow[i - 1], before: { why: raw.why || "", ex: raw.ex || "", ctx: raw.ctx || "" } };
+    LN_NOTE.forEach(([k]) => { d[k] = val(k); });
+    document.activeElement?.blur?.();
+    if (sendEdit(d, `흐름 ${i} 해설을 볼트 「## 해설」에 넣어요`)) delete LE.draft[key];
+    render(); return;
+  }
+  if (a === "ledit") { LE.edit = i; render(); document.getElementById("leTx")?.focus(); return; }
+  if (a === "lcancel") { LE.edit = null; document.activeElement?.blur?.(); render(); return; }
+  if (a === "lsave") {
+    const t = (document.getElementById("leTx")?.value || "").trim(); document.activeElement?.blur?.();
+    if (!t) { toast("비우려면 「지우기」를 눌러요"); return; }
+    if (t !== p.flow[i - 1] && sendEdit({ kind: "learn-line", file: p.id, i, before: p.flow[i - 1], text: t }, `흐름 ${i}번째 줄을 볼트에 고쳐 넣어요`)) LE.edit = null; else LE.edit = null;
+    render(); return;
+  }
+  if (a === "ldel") {
+    if (v.flow.length <= 1) { toast("한 줄은 남겨야 해요 — 고쳐 주세요"); return; }
+    if (lnPendOf("learn-line", p.id).length) { toast("앞에 고친 줄을 볼트에 넣는 중이에요 — 몇 초 뒤 다시 눌러 주세요"); return; }
+    if (!confirm(`${i}번째 줄을 지울까요?\n「${p.flow[i - 1]}」\n이 줄의 해설도 같이 지워지고 뒤 번호가 당겨져요.`)) return;
+    sendEdit({ kind: "learn-line", file: p.id, i, before: p.flow[i - 1], text: "" }, `흐름 ${i}번째 줄을 볼트에서 지워요`); return;
+  }
+  if (a === "bsel") { const name = b.dataset.b; LE.base = { file: p.id, name, from: lnFreeFrom(name, v.flow.length, p.id) }; render(); return; }
+  if (a === "bsave") {
+    const cur = p.base ? p.base.name + (p.base.from ? " · " + p.base.from : "") : "";
+    if (sendEdit({ kind: "learn-base", file: p.id, base: b.dataset.b, from: b.dataset.from, before: cur }, `「${b.dataset.b.replace(/^궁전-/, "")}」 ${b.dataset.from}부터 놓아요`)) LE.base = null;
+    render(); return;
+  }
+  if (a === "bindask") { lnAskBind(p, i, b.dataset.no); return; }
+  if (a === "bindsave") {
+    const t = (document.getElementById("leBind" + i)?.value || "").trim(); document.activeElement?.blur?.();
+    if (t === (raw.bind || "")) { toast("바뀐 게 없어요"); return; }
+    if (sendEdit({ kind: "learn-note", file: p.id, i, line: p.flow[i - 1], before: { bind: raw.bind || "" }, bind: t }, `흐름 ${i} 결합을 볼트 「## 해설」에 넣어요`) && LE.bind[key]) LE.bind[key].used = true;
+    render(); return;
+  }
+  if (a === "start") { sendEdit({ kind: "learn-state", file: p.id, state: "외우는 중", before: p.state }, "외우기 시작 — 볼트 상태와 복습 날짜를 넣어요"); return; }
+});
 
 document.addEventListener("click", e => {
   const g = e.target.closest("[data-lngrade]"); if (g) { lnGrade(g.dataset.id, g.dataset.lngrade); return; }
@@ -749,6 +981,203 @@ document.addEventListener("keydown", e => {
   const d = lnDue()[0]; if (!d) return;
   if (e.key === " " && !LN.open) { e.preventDefault(); LN.open = true; render(); return; }
   if (LN.open && ["1", "2", "3"].includes(e.key)) { e.preventDefault(); lnGrade(d.it.id, { 1: "✗", 2: "△", 3: "✓" }[e.key]); }
+});
+
+/* ───────── 러닝 노트 — 암기 프로젝트 · 즉석 기반 (palace.html 이 끼운다 · 2026-12-09) ─────────
+   동욱 「여기서 전반적으로 프로젝트를 만들어서 기존 기반에 기록하는 프로젝트를 만들도록하자. 영회화 100개. 성경영어암송 100개 등 말야.
+   그걸 만들어놓은 기반과 매칭해서 기억하는 태스크를 만들어서 하는거지 여기서 편하게」 · 설계 에이전트 볼트 `UI·UX 설계.md` §10.
+   읽기  pl.data/mem  {projects:[{id, name, base, goal, src, items:[{n, text, def, face, bind, meta, mission, at, stage, due, rec}]}]}
+                      ← 맥 mem_app.py 가 볼트 외국어 암기/암기-<이름>.md (항목이 회화장이면 그 회화장 표)에서
+   쓰기  pl.edit      mem-new {name, base, goal, src} · mem-add {project, text, def} · mem-set {project, n, field bind|meta|mission, value, before}
+                      · mem-review {project, n, mark ✓|✗, before(다음 복습)} · base-new {name, count, faces[]}  → 맥이 볼트 그 줄만
+   항목 k 는 기반의 면에 전화 다이얼 순서로 하나씩 — 면 번호는 맥이 넣을 때 정한다(이미 쓰는 면은 건너뜀).
+   단계: 장소와 결합 → 메타반복 → 미션 → 복습. 문장·구절·이름은 코드에 넣지 않는다 — 빈 칸은 빈 칸. */
+let MEM = null;
+const PJ_STEPS = [["bind", "장소와 결합"], ["meta", "메타반복"], ["mission", "미션"], ["review", "복습"]];
+const PJ_NEXT = { 0: 1, 1: 3, 2: 7, 3: 14, 4: 30 };   // 단계 → 다음 복습까지 날 (외국어 암기 안내 — 맥 mem_app.NEXT 와 같음)
+const pjList = () => MEM?.projects || [];
+const pjSub = () => { const h = decodeURIComponent((location.hash || "").slice(1)); return h.startsWith("proj/") ? h.slice(5) : ""; };
+const pjFace = it => (String(it.face || "").match(/\d+-\d+/) || [""])[0];
+const pjStep = it => !it.bind ? "bind" : !it.meta ? "meta" : !it.mission ? "mission" : "review";
+const pjStepName = k => (PJ_STEPS.find(x => x[0] === k) || ["", ""])[1];
+const pjDue = it => !!it.bind && /^\d{4}-\d{2}-\d{2}/.test(String(it.due || "")) && String(it.due).slice(0, 10) <= kday();
+const pjPlaceHref = (base, no) => "#place/" + encodeURIComponent(base) + "/" + encodeURIComponent(no);
+const pjPend = (kind, f) => EDITS.filter(x => x.kind === kind && x.status === "올림" && (!f || f(x)));
+const pjErr = f => { const e = EDITS.filter(x => String(x.kind).match(/^(mem|base)-/) && x.status === "못 넣음" && f(x)).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+  return e && Date.now() - Date.parse(e.doneAt || e.at || 0) < 864e5 ? e.err || "볼트에 넣지 못했어요" : ""; };
+function pjToday(pr){   // 오늘 할 일 하나 — 복습 → 미션·메타반복 → 새 결합
+  const its = pr.items || [], due = its.filter(pjDue);
+  if (due.length) return { it: due[0], what: "복습", more: due.length };
+  const go = its.find(it => it.bind && (!it.meta || !it.mission)); if (go) return { it: go, what: pjStepName(pjStep(go)) };
+  const nb = its.find(it => !it.bind && it.text); if (nb) return { it: nb, what: "장소와 결합" };
+  return null;
+}
+function pjBar(pr){
+  const its = pr.items || [], goal = pr.goal || its.length || 1, n = its.filter(it => it.bind).length;
+  return `<div class="bar" role="img" aria-label="결합 ${n}/${goal}"><i class="b" style="width:${Math.min(100, its.length / goal * 100)}%"></i><i class="f" style="width:${Math.min(100, n / goal * 100)}%"></i></div>`;
+}
+function pjTaskLink(pr, t){
+  if (!t) return (pr.items || []).length ? `<span>오늘 할 일이 없어요 — 넣은 항목을 다 했어요</span>` : `<span>항목이 아직 없어요 — 넣으면 기반 면에 하나씩 짝지어져요</span>`;
+  const f = pjFace(t.it);
+  return `<span>${esc(t.it.n)}번 · ${esc(t.what)}${t.more > 1 ? ` (복습 ${t.more})` : ""}${f ? " · 면 " + esc(f) : " · 면 없음"}</span>`;
+}
+
+/* ---------- 오늘 탭 한 칸 ---------- */
+function pjTodayHtml(){
+  if (!MEM) return "";
+  const ps = pjList();
+  if (!ps.length) return `<section class="card stack"><div class="meta"><h2>암기 프로젝트</h2><a class="small" href="#proj/new">＋ 만들기</a></div><p class="small muted">목록을 기반의 면에 하나씩 놓고 외우는 프로젝트를 만들 수 있어요.</p></section>`;
+  return `<section class="card stack"><div class="meta"><h2>암기 프로젝트 ${ps.length}</h2><a class="small" href="#proj">전체 →</a></div><div class="list">${ps.map(pr => {
+    const t = pjToday(pr), f = t && pjFace(t.it), n = (pr.items || []).filter(it => it.bind).length;
+    return `<a class="row" href="${t && f ? pjPlaceHref(pr.base, f) + "/" + encodeURIComponent(pr.id + "-" + t.it.n) : "#proj/" + encodeURIComponent(pr.id)}"><span class="pill acc mono">${n}/${pr.goal || "—"}</span><div class="t"><b>${esc(pr.name)}</b>${pjTaskLink(pr, t)}</div></a>`; }).join("")}</div></section>`;
+}
+
+/* ---------- 프로젝트 탭 ---------- */
+function renderProj(){
+  if (!MEM) return `<section class="card"><p class="empty">${mode === "local" ? "기록 저장소에 연결되지 않아 프로젝트를 못 불러왔어요." : "암기 프로젝트를 불러오는 중이에요…"}</p></section>`;
+  const sub = pjSub();
+  if (sub === "new") return pjNewHtml();
+  if (sub) { const pr = pjList().find(x => x.id === sub); return pr ? pjPageHtml(pr) : (pjPend("mem-new", x => x.name === sub).length ? `<section class="card"><a class="small" href="#proj">‹ 프로젝트</a><p class="empty">「${esc(sub)}」를 볼트에 만드는 중이에요…</p></section>` : `<section class="card stack"><a class="small" href="#proj">‹ 프로젝트</a><p class="empty">「${esc(sub)}」 프로젝트가 볼트에 없어요.</p></section>`); }
+  const making = pjPend("mem-new").filter(x => !pjList().some(p => p.name === x.name));
+  const err = pjErr(x => x.kind === "mem-new");
+  return `<section class="card stack"><h3>암기 프로젝트</h3><p class="small muted">목록(문장 · 구절)을 기반의 면에 전화 다이얼 순서로 하나씩 놓고, 항목마다 장소와 결합 → 메타반복 → 미션 → 복습으로 외워요. 내용은 볼트 「외국어 암기」에 남아요.</p>
+    <div class="btns"><a class="btn primary" href="#proj/new">＋ 새 프로젝트</a><a class="btn ghost" href="#place/new">＋ 즉석 기반 만들기</a></div>${err ? `<p class="note">${esc(err)}</p>` : ""}</section>` +
+    (pjList().length || making.length ? pjList().map(pr => { const t = pjToday(pr), its = pr.items || [];
+      return `<a class="card stack" href="#proj/${encodeURIComponent(pr.id)}" style="text-decoration:none;color:inherit"><div class="meta"><b style="font-size:17px">${esc(pr.name)}</b><span class="small muted">기반 ${esc(pr.base.replace(/^궁전-/, ""))}</span></div>
+        ${pjBar(pr)}<p class="small"><span class="mono">결합 ${its.filter(it => it.bind).length}/${pr.goal || "—"}</span> · 넣은 항목 ${its.length} · 오늘 복습 ${its.filter(pjDue).length}</p><p class="small muted">${pjTaskLink(pr, t)}</p></a>`; }).join("") +
+      making.map(x => `<section class="card"><p class="small muted" role="status">「${esc(x.name)}」 프로젝트를 볼트에 만드는 중이에요…</p></section>`).join("")
+    : `<section class="card"><p class="empty">아직 프로젝트가 없어요.<br>「＋ 새 프로젝트」로 이름 · 기반 · 목표 수를 정하면 시작돼요.</p></section>`);
+}
+function baseOpts(sel){
+  return pals().map(p => { const n = slotsOf(p).length; return `<option value="${esc(p.name)}"${p.name === sel ? " selected" : ""}>${esc(p.name.replace(/^궁전-/, ""))}${p.kind === "즉석" ? " (즉석)" : ""} — 면 ${n}</option>`; }).join("");
+}
+function pjNewHtml(){
+  const cnt = c => FOREIGN.filter(t => t.cat === c).length, en = cnt("영어 회화"), zh = cnt("중국어 회화");
+  return `<section class="card stack"><a class="small" href="#proj">‹ 프로젝트</a><h3>새 암기 프로젝트</h3>
+    <label class="small muted">이름<input class="pl-in" id="pjName" maxlength="40" placeholder="예: 영회화 100 · 성경영어암송 100"></label>
+    <label class="small muted">기반 — 항목을 놓을 장소 (면 순서대로 하나씩)<select class="pl-in" id="pjBase">${baseOpts()}</select></label>
+    <p class="small"><a href="#place/new">＋ 즉석 기반을 먼저 만들기</a></p>
+    <label class="small muted">목표 수<input class="pl-in" id="pjGoal" type="number" min="1" max="1000" value="100" inputmode="numeric"></label>
+    <label class="small muted">항목은 어디서
+      <select class="pl-in" id="pjSrc"><option value="">여기서 직접 넣기 (이 프로젝트 노트의 표)</option><option value="영어 회화장"${en ? " selected" : ""}>영어 회화장 표 — 지금 ${en}줄</option><option value="중국어 회화장">중국어 회화장 표 — 지금 ${zh}줄</option></select></label>
+    <p class="small muted">문장 · 구절은 앱이 지어 넣지 않아요. 고른 표에 있는 것과 여기서 넣는 것만 들어가요.</p>
+    <div class="btns"><button class="btn primary" data-pj="new" ${canWrite() ? "" : "disabled"}>프로젝트 만들기</button></div></section>`;
+}
+function pjPageHtml(pr){
+  const its = pr.items || [], cnt = k => its.filter(it => it.text && pjStep(it) === k).length;
+  const adding = pjPend("mem-add", x => x.project === pr.name), err = pjErr(x => x.project === pr.name), t = pjToday(pr);
+  const left = Math.max(0, (pr.goal || 0) - its.length - adding.length);
+  return `<section class="card stack"><a class="small" href="#proj">‹ 프로젝트</a>
+    <div class="meta"><h3>${esc(pr.name)}</h3><a class="small" href="#place/${encodeURIComponent(pr.base)}">기반 ${esc(pr.base.replace(/^궁전-/, ""))} →</a></div>
+    ${pjBar(pr)}<p class="small"><span class="mono">결합 ${its.filter(it => it.bind).length}/${pr.goal || "—"}</span> · 넣은 항목 ${its.length}${pr.src ? ` · 항목은 「${esc(pr.src)}」 표` : ""}</p>
+    <div class="chips">${PJ_STEPS.map(([k, nm]) => `<span class="pill">${esc(nm)} 차례 <b class="mono">${cnt(k)}</b></span>`).join("")}<span class="pill${its.some(pjDue) ? " warn" : ""}">오늘 복습 <b class="mono">${its.filter(pjDue).length}</b></span></div>
+    <p class="small"><b>오늘 할 일</b> · ${pjTaskLink(pr, t)}${t && pjFace(t.it) ? ` <a href="${pjPlaceHref(pr.base, pjFace(t.it))}/${encodeURIComponent(pr.id + "-" + t.it.n)}">그 면 열기 →</a>` : ""}</p>
+    ${err ? `<p class="note">${esc(err)}</p>` : ""}</section>
+  <section class="card stack"><h2>항목 넣기</h2>
+    <label class="small muted">문장 · 구절<textarea class="pl-in" id="pjText" maxlength="300" rows="2"></textarea></label>
+    <label class="small muted">뜻 (비워도 돼요)<input class="pl-in" id="pjDef" maxlength="300"></label>
+    <div class="btns"><button class="btn primary" data-pj="add" data-id="${esc(pr.id)}" ${canWrite() ? "" : "disabled"}>넣기 — 다음 빈 면에</button></div>
+    <details class="mt"><summary class="small">여러 줄 한 번에 붙여넣기</summary>
+      <label class="small muted">한 줄에 하나 · 「문장 | 뜻」 (뜻은 없어도 돼요)<textarea class="pl-in" id="pjBulk" rows="5"></textarea></label>
+      <div class="btns"><button class="btn ghost" data-pj="bulk" data-id="${esc(pr.id)}" ${canWrite() ? "" : "disabled"}>모두 넣기</button></div></details>
+    ${adding.length ? `<p class="small muted" role="status">${adding.length}개를 볼트에 넣는 중이에요 — 맥이 면을 정해 줘요.</p>` : ""}</section>
+  <section class="card stack"><h2>항목 ${its.length}${pr.goal ? " / " + pr.goal : ""}</h2>
+    ${its.length ? `<div class="list">${its.map(it => { const f = pjFace(it), st = pjStep(it);
+      return `<a class="row" href="${f ? pjPlaceHref(pr.base, f) + "/" + encodeURIComponent(pr.id + "-" + it.n) : "#proj/" + encodeURIComponent(pr.id)}"><span class="mono small" style="min-width:2.4em;color:var(--accent)">${esc(f || "면?")}</span><div class="t"><b>${it.text ? esc(it.text) : `<span class="muted">(빈 칸)</span>`}</b><span>${esc(it.n)}번 · ${pjDue(it) ? "오늘 복습" : esc(pjStepName(st)) + " 차례"}${it.def ? " · " + esc(it.def) : ""}</span></div></a>`; }).join("")}</div>`
+      : `<p class="small muted">${pr.src ? `「${esc(pr.src)}」 표가 비어 있어요(0줄). 위 칸에 넣으면 그 표에 한 줄씩 더해져요.` : "아직 항목이 없어요. 위 칸에 넣으면 기반의 다음 빈 면에 놓여요."}</p>`}
+    ${left ? `<p class="ln-empty small">남은 자리 ${left} — 비어 있어요</p>` : ""}</section>`;
+}
+
+/* ---------- 즉석 기반 만들기 (#place/new) ---------- */
+function baseNewHtml(){
+  const err = pjErr(x => x.kind === "base-new"), making = pjPend("base-new");
+  const rows = [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10]];
+  return `<section class="card stack"><a class="small" href="#place">‹ 장소</a><h3>즉석 기반 만들기</h3>
+    <p class="small muted">몸 · 눈앞 물건처럼 그 자리에서 바로 쓸 자리예요. 이름과 자리 이름은 직접 정해요 — 앱은 지어 넣지 않아요.</p>
+    <label class="small muted">기반 이름<input class="pl-in" id="bnName" maxlength="40" placeholder="예: 몸 · 책상 · 내 방"></label>
+    <label class="small muted">자리 수 (1~30 · 10개 = 1장)<input class="pl-in" id="bnCount" type="number" min="1" max="30" value="10" inputmode="numeric"></label>
+    <span class="lbl">자리 이름 — 1장 (비워도 돼요 · 나중에 장소 탭에서)</span>
+    <div class="dial">${rows.map(r => `<div class="dial-row">${r.map(k => `<input class="pl-in bn-f" data-k="${k}" maxlength="40" aria-label="${k}번째 자리 이름" placeholder="${k === 10 ? "0" : k}"${k === 10 ? ` style="grid-column:2"` : ""}>`).join("")}</div>`).join("")}</div>
+    <div class="btns"><button class="btn primary" data-pj="base" ${canWrite() ? "" : "disabled"}>기반 만들기</button></div>
+    ${making.length ? `<p class="small muted" role="status">「${esc(making[0].name)}」 기반을 볼트에 만드는 중이에요…</p>` : ""}${err ? `<p class="note">${esc(err)}</p>` : ""}</section>`;
+}
+
+/* ---------- 면 판 — 이 면에 놓인 프로젝트 항목 (pl-face.js faceHtml 이 부른다) ---------- */
+function pjOnFace(pal, no){
+  const out = [];
+  pjList().forEach(pr => { if (pr.base === pal) (pr.items || []).forEach(it => { if (pjFace(it) === no && it.text) out.push({ pr, it }); }); });
+  return out;
+}
+const pjAsSent = (pr, it) => ({ term: it.text, def: it.def, pic: it.bind, cat: "", _pj: pr.id, _n: it.n });
+function pjItemHtml(pr, it, k, pal){
+  const st = pjStep(it), t = pjAsSent(pr, it), kw = sentWords(t), cb = CB[t.term];
+  const pend = pjPend("mem-set", x => x.project === pr.name && String(x.n) === String(it.n)).concat(pjPend("mem-review", x => x.project === pr.name && String(x.n) === String(it.n)));
+  const err = pjErr(x => x.project === pr.name && String(x.n) === String(it.n));
+  const focus = decodeURIComponent((location.hash || "").split("/")[3] || "") === pr.id + "-" + it.n;
+  const stage = +it.stage || 0, ok = Math.min(5, stage + 1), okDays = ok >= 5 ? 0 : PJ_NEXT[ok];
+  const box = (f, lbl, ph) => `<label class="small muted">${lbl}<input class="pl-in" id="mi-${f}-${k}" maxlength="300" value="${esc(it[f] || "")}" placeholder="${esc(ph)}"></label><div class="btns"><button class="btn ghost sm" data-mi="${f}" data-pj="${esc(pr.id)}" data-n="${esc(it.n)}" data-k="${k}">${lbl.split(" ")[0]} 볼트에 넣기</button></div>`;
+  return `<div class="stack mi${focus ? " mi-on" : ""}" id="mi-${esc(pr.id)}-${esc(it.n)}" style="gap:10px">
+    <span class="lbl" style="margin:0">암기 프로젝트 「${esc(pr.name)}」 · ${esc(it.n)}번 · 지금 <b>${esc(pjDue(it) ? "복습" : pjStepName(st))}</b></span>
+    <div class="stg" role="list" aria-label="단계">${PJ_STEPS.map(([s, nm]) => `<span role="listitem" class="${(s === "bind" ? !!it.bind : s === "meta" ? !!it.meta : s === "mission" ? !!it.mission : stage > 0) ? "on" : ""}">${s === st ? "▼ " : ""}${esc(nm)}</span>`).join("")}</div>
+    <p class="sent">${esc(it.text)}</p>${it.def ? `<p class="small">${esc(it.def)}</p>` : ""}
+    ${kw.length ? `<div class="chips" aria-label="단어장 매개">${kw.map(w => `<button class="chip" data-wopen="${esc(w.id)}">${esc(w.term)}${w.hook ? `<span>${esc(w.hook)}</span>` : `<span>매개 없음</span>`}</button>`).join("")}</div>` : ""}
+    <label class="small muted">① 장소와 결합 — 이 자리에서 벌어지는 장면 (핵심 단어 이미지를 영어 어순대로 · 모르는 단어는 발음매개로)
+      <textarea class="pl-in" id="scTx${k}" maxlength="200" rows="3">${esc(it.bind || "")}</textarea></label>
+    <div class="btns"><button class="btn ghost sm" data-mi="bind" data-pj="${esc(pr.id)}" data-n="${esc(it.n)}" data-k="${k}">결합 볼트에 넣기</button>
+      <button class="btn gold sm" data-fe="cb" data-term="${esc(t.term)}" ${cb?.busy ? "disabled" : ""}>${cb?.busy ? "추천 만드는 중…" : "💡 이렇게 결합해서 외우세요"}</button></div>
+    ${cbHtml(t, k)}
+    ${box("meta", "② 메타반복 — 단어·구조를 바꿔 써 본 문장", "바꿔 써 본 문장")}
+    ${box("mission", "③ 미션 — 이 문장으로 해 본 것", "언제 · 어디서 써 봤나")}
+    <div class="stack" style="gap:6px"><span class="lbl" style="margin:0">④ 복습</span>
+      ${it.bind ? `<p class="small mono muted">단계 ${esc(it.stage || "0")} · 다음 복습 ${esc(it.due || "—")}${it.rec ? " · 기록 " + esc(it.rec) : ""}</p>
+        ${pjDue(it) ? `<p class="small muted">면을 떠올리고 장면을 따라 문장을 먼저 말한 뒤 눌러요.</p><div class="ln-grade" style="grid-template-columns:1fr 1fr"><button class="btn ghost" data-mi="bad" data-pj="${esc(pr.id)}" data-n="${esc(it.n)}">✗ 틀림<small>내일 다시</small></button><button class="btn primary" data-mi="ok" data-pj="${esc(pr.id)}" data-n="${esc(it.n)}">✓ 맞음<small>${okDays ? okDays + "일 뒤" : "장기 기억"}</small></button></div>` : ""}`
+        : `<p class="small muted">결합을 넣으면 내일부터 복습이 시작돼요.</p>`}</div>
+    ${pend.length ? `<p class="small muted" role="status">볼트에 넣는 중이에요…</p>` : ""}${err ? `<p class="note">${esc(err)}</p>` : ""}
+  </div>`;
+}
+
+document.addEventListener("click", e => {
+  const m = e.target.closest("[data-mi]");
+  if (m) {
+    const pr = pjList().find(x => x.id === m.dataset.pj), it = pr?.items.find(x => String(x.n) === m.dataset.n); if (!pr || !it) return;
+    const a = m.dataset.mi;
+    if (a === "ok" || a === "bad") { sendEdit({ kind: "mem-review", project: pr.name, n: it.n, mark: a === "ok" ? "✓" : "✗", before: it.due || "" }, a === "ok" ? "✓ 맞음 — 볼트 표에 넣어요" : "✗ 틀림 — 내일 다시"); return; }
+    const el = document.getElementById(a === "bind" ? "scTx" + m.dataset.k : "mi-" + a + "-" + m.dataset.k), v = el?.value.trim() || "";
+    document.activeElement?.blur?.();
+    if (v === (it[a] || "")) { toast("바뀐 게 없어요"); return; }
+    sendEdit({ kind: "mem-set", project: pr.name, n: it.n, field: a, value: v, before: it[a] || "" }, `${it.n}번 ${pjStepName(a)}을 볼트에 넣어요`);
+    return;
+  }
+  const b = e.target.closest("[data-pj]"); if (!b || b.dataset.mi) return;
+  const a = b.dataset.pj, val = id => document.getElementById(id)?.value.trim() || "";
+  if (a === "new") {
+    const name = val("pjName"), base = val("pjBase"), goal = +val("pjGoal") || 0;
+    if (!name) { toast("이름을 적어 주세요 — 이름은 직접 정해요"); document.getElementById("pjName")?.focus(); return; }
+    if (!base) { toast("기반을 골라 주세요 — 없으면 즉석 기반을 먼저 만들어요"); return; }
+    if (pjList().some(p => p.name === name)) { toast("같은 이름의 프로젝트가 있어요"); return; }
+    document.activeElement?.blur?.();
+    if (sendEdit({ kind: "mem-new", name, base, goal: goal || 100, src: val("pjSrc") }, `「${name}」 프로젝트를 볼트에 만들어요`)) location.hash = "proj/" + encodeURIComponent(name.replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim());
+    return;
+  }
+  if (a === "add" || a === "bulk") {
+    const pr = pjList().find(x => x.id === b.dataset.id); if (!pr) return;
+    const list = a === "add" ? [[val("pjText"), val("pjDef")]] : val("pjBulk").split("\n").map(l => l.split("|").map(s => s.trim())).filter(x => x[0]);
+    if (!list.length || !list[0][0]) { toast("넣을 문장을 적어 주세요"); return; }
+    const have = new Set((pr.items || []).map(it => it.text));
+    const todo = list.filter(([t]) => !have.has(t));
+    if (todo.length < list.length) toast(`이미 있는 ${list.length - todo.length}개는 빼고 넣어요`);
+    document.activeElement?.blur?.();
+    todo.forEach(([text, def]) => sendEdit({ kind: "mem-add", project: pr.name, text, def: def || "" }));
+    if (todo.length) { toast(`${todo.length}개를 볼트에 넣어요 — 맥이 다음 빈 면에 놓아요`); ["pjText", "pjDef", "pjBulk"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; }); }
+    return;
+  }
+  if (a === "base") {
+    const name = val("bnName"), count = Math.max(1, Math.min(30, +val("bnCount") || 10));
+    if (!name) { toast("기반 이름을 적어 주세요 — 이름은 직접 정해요"); document.getElementById("bnName")?.focus(); return; }
+    const faces = [...document.querySelectorAll(".bn-f")].sort((x, y) => x.dataset.k - y.dataset.k).map(x => x.value.trim());
+    document.activeElement?.blur?.();
+    if (sendEdit({ kind: "base-new", name, count, faces }, `「${name}」 기반을 볼트에 만들어요 — 몇 초 뒤 장소에 떠요`)) location.hash = "place";
+  }
 });
 
 /* ───────── 기억 방법 — 볼트 방식대로 (palace.html 이 끼운다 · 2026-12-04 동욱 「결합 등 기억에 관련된 모든 방법은 볼트에 저장된 방식대로 최신화」) ─────────
@@ -889,7 +1318,8 @@ ${known}
 
 function faceHtml(p, s, d){
   const list = d.slots, i = list.findIndex(x => x.no === s.no), prev = list[i - 1], next = list[i + 1];
-  const ts = d.byFace[s.no] || [], fk = imgKey("f", p.name, s.no), sk = imgKey("s", p.name, s.no);
+  const mi = pjOnFace(p.name, s.no), lf = lnOnFace(p.name, s.no);   // 이 면에 놓인 암기 프로젝트 항목 · 체화 줄 (2026-12-09)
+  const ts = (d.byFace[s.no] || []).filter(t => !mi.some(x => x.it.text === t.term)), fk = imgKey("f", p.name, s.no), sk = imgKey("s", p.name, s.no);
   const chName = p.chapters.find(c => c.n === s.ch)?.name || "";
   const sents = ts.length ? (ts.length > 2 ? `<p class="note">이 면에 문장이 ${ts.length}개예요 — 한 면에 1~2개만 놓아요. 나머지는 회화장 표의 면 칸을 다음 빈 면으로 옮겨요.</p>` : "") + ts.map((t, k) => {
     const st = stOf(t), g = genOf(sk), kw = sentWords(t), cb = CB[t.term], nx = stages().find(([n]) => +n === st + 1);
@@ -914,7 +1344,8 @@ function faceHtml(p, s, d){
       ${nx ? `<p class="small muted">다음 — ${esc(nx[1])}${nx[2] ? ": " + esc(nx[2]) : ""}</p>` : ""}
       ${t.meta ? `<p class="small"><span class="muted">메타반복 · </span>${esc(t.meta)}</p>` : ""}
     </div>`; }).join("") : `<div class="stack" style="gap:6px"><span class="lbl" style="margin:0">이 자리의 문장</span>
-      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">장소 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : `<p class="small muted">빈 면이에요. 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
+      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">장소 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : mi.length || lf.length ? "" : `<p class="small muted">빈 면이에요. 프로젝트 탭에서 항목을 넣거나 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
+  const pjs = mi.map((x, j) => pjItemHtml(x.pr, x.it, "m" + j, p.name)).join("") + lf.map(x => lnFaceLine(x)).join("");
   return `<div class="face" id="face">
     <div class="meta"><div><span class="mono muted small">${esc(s.ch)}장${chName ? " " + esc(chName) : ""}${DIAL_ROW[dialOf(s).g] ? " · " + DIAL_ROW[dialOf(s).g] : ""} · ${i + 1}/${list.length}번째 자리</span><h3>${esc(s.no)}면${s.name ? " · " + esc(s.name) : ""}</h3></div><button class="btn ghost sm" data-fe="close">접기</button></div>
     ${picHtml(fk, "place", "장소 사진이 없어요 — 이 자리를 찍어 두면 걷기에서 순서대로 이어져요", "장소")}
@@ -925,13 +1356,14 @@ function faceHtml(p, s, d){
       <div class="btns"><button class="btn primary" data-fe="save" data-no="${esc(s.no)}">이 자리 볼트에 넣기</button></div>
       ${s.pending ? `<p class="small muted" role="status">볼트 장소 노트에 넣는 중이에요 — 맥이 켜져 있으면 몇 초 안에 들어가요.</p>` : s.err ? `<p class="note">${esc(s.err)}</p>` : ""}
     </div>
-    ${sents}
+    ${sents}${pjs}
     <div class="btns">${prev ? `<button class="btn ghost" data-tile="${esc(prev.no)}">← ${esc(prev.no)}${prev.name ? " " + esc(prev.name) : ""}</button>` : ""}${next ? `<button class="btn ghost" data-tile="${esc(next.no)}">${esc(next.no)}${next.name ? " " + esc(next.name) : ""} →</button>` : ""}</div>
     <input type="file" id="upF" accept="image/*" hidden><input type="file" id="upS" accept="image/*" hidden>
   </div>`;
 }
 
 function renderPalace(){
+  if (decodeURIComponent((location.hash || "").slice(1)) === "place/new") return baseNewHtml();
   const p = curPal(); if (!p) return noPal();
   const d = palData(p), open = d.slots.find(s => s.no === S.face);
   const chs = p.chapters.map(c => {
@@ -951,6 +1383,7 @@ function renderPalace(){
   const legend = `<p class="small muted" style="padding:0 4px">칸: <span class="key s">문장 있음</span><span class="key d">오늘 복습</span><span class="key e">빈 면</span> · 사진을 찍은 자리는 사진이 칸에 깔려요 · 장 안의 면은 전화 다이얼처럼 왼쪽→오른쪽, 위→아래(10번째 면은 0 자리) — 0 / 123 / 456 / 789 네 묶음으로 외워요 · 스테이지 ${stages().map(([n, nm]) => esc(n) + " " + esc(nm)).join(" → ")}</p>`;
   const shoot = `<section class="card stack"><div class="cap-top"><label class="btn primary cap-b${canWrite() ? "" : " off"}" for="upP">📷 장소 사진 찍기·올리기</label>
     <span class="small muted">넣기 전에 어느 장·면인지 추천해 드려요 — 확인하면 그 면에 들어가요</span></div>
+    <p class="small">${p.kind === "즉석" ? "즉석 기반이에요 · " : ""}<a href="#place/new">＋ 즉석 기반 만들기</a> — 몸 · 눈앞 물건처럼 바로 쓸 자리</p>
     <input type="file" id="upP" accept="image/*" hidden ${canWrite() ? "" : "disabled"}></section>`;
   return sumHtml(p, d) + `<div class="btns"><button class="btn primary" data-go="walk">👣 장소 걷기</button></div>` + shoot + chs + more + loose + legend + mtCard(["palace", "stages", "review", "test"]);
 }
@@ -971,7 +1404,7 @@ document.addEventListener("click", e => {
     sendEdit({ kind: "face", palace: p.name, no: b.dataset.no, name, memo }, `${b.dataset.no}면을 볼트 궁전 노트에 넣어요`); return;
   }
   if (a === "cb" || a === "cbclose" || a === "cbuse") {
-    const d = palData(p), s = d.slots.find(x => x.no === S.face), t = (d.byFace[S.face] || []).find(x => x.term === b.dataset.term); if (!s || !t) return;
+    const d = palData(p), s = d.slots.find(x => x.no === S.face), t = (d.byFace[S.face] || []).concat(pjOnFace(p.name, S.face).map(x => pjAsSent(x.pr, x.it))).find(x => x.term === b.dataset.term); if (!s || !t) return;
     if (a === "cb") { cbAsk(p, s, t); return; }
     if (a === "cbclose") { delete CB[t.term]; render(); return; }
     const tx = document.getElementById("scTx" + b.dataset.k), sc = String(CB[t.term]?.r?.scene || "").slice(0, 200);

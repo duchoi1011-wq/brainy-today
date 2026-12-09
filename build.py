@@ -126,7 +126,7 @@ APPS = [
     {"key": "mk", "name": "마케팅 현황", "icon": "mk-icon-192.png", "sub": "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", "path": "mk/"},
     {"key": "cw", "name": "콘텐츠 관제", "icon": "cw-icon-192.png", "sub": "지금 내 차례 하나 · 편마다 어디쯤인지", "path": "cw/"},
     {"key": "vocab", "name": "체화 단어장", "icon": "vo-icon-192.png", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "path": "vocab/"},
-    {"key": "palace", "name": "러닝 노트", "icon": "pl-icon-192.png", "sub": "글로 본 것을 내 지식으로 — 체화 · 장소 · 단어", "path": "palace/"},
+    {"key": "palace", "name": "러닝 노트", "icon": "pl-icon-192.png", "sub": "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", "path": "palace/"},
     {"key": "shortcuts", "name": "맥 단축키", "icon": "sc-icon-192.png", "sub": "볼트 위키와 같이 늘 최신인 단축키", "path": "shortcuts/"},
     {"key": "course", "name": "강의 실습", "icon": "cr-icon-192.png", "sub": "강의 지도를 보며 Brainy와 한 칸씩 실습", "path": "course/"},
     {"key": "pw", "name": "프로젝트 작업실", "icon": "pw-icon-192.png", "sub": "볼트 프로젝트·태스크를 Brainy와 같이 진척", "path": "pw/"},

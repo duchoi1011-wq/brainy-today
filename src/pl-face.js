@@ -81,7 +81,8 @@ ${known}
 
 function faceHtml(p, s, d){
   const list = d.slots, i = list.findIndex(x => x.no === s.no), prev = list[i - 1], next = list[i + 1];
-  const ts = d.byFace[s.no] || [], fk = imgKey("f", p.name, s.no), sk = imgKey("s", p.name, s.no);
+  const mi = pjOnFace(p.name, s.no), lf = lnOnFace(p.name, s.no);   // 이 면에 놓인 암기 프로젝트 항목 · 체화 줄 (2026-12-09)
+  const ts = (d.byFace[s.no] || []).filter(t => !mi.some(x => x.it.text === t.term)), fk = imgKey("f", p.name, s.no), sk = imgKey("s", p.name, s.no);
   const chName = p.chapters.find(c => c.n === s.ch)?.name || "";
   const sents = ts.length ? (ts.length > 2 ? `<p class="note">이 면에 문장이 ${ts.length}개예요 — 한 면에 1~2개만 놓아요. 나머지는 회화장 표의 면 칸을 다음 빈 면으로 옮겨요.</p>` : "") + ts.map((t, k) => {
     const st = stOf(t), g = genOf(sk), kw = sentWords(t), cb = CB[t.term], nx = stages().find(([n]) => +n === st + 1);
@@ -106,7 +107,8 @@ function faceHtml(p, s, d){
       ${nx ? `<p class="small muted">다음 — ${esc(nx[1])}${nx[2] ? ": " + esc(nx[2]) : ""}</p>` : ""}
       ${t.meta ? `<p class="small"><span class="muted">메타반복 · </span>${esc(t.meta)}</p>` : ""}
     </div>`; }).join("") : `<div class="stack" style="gap:6px"><span class="lbl" style="margin:0">이 자리의 문장</span>
-      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">장소 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : `<p class="small muted">빈 면이에요. 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
+      ${s.placed ? `<p>${esc(s.placed)}</p><p class="small muted">장소 노트에만 적혀 있고 회화장 표에는 아직 없어요.</p>` : mi.length || lf.length ? "" : `<p class="small muted">빈 면이에요. 프로젝트 탭에서 항목을 넣거나 오늘 탭 「📷 암기 사진·PDF」로 문장을 넣으면 다음 빈 면부터 놓여요.</p>`}</div>`;
+  const pjs = mi.map((x, j) => pjItemHtml(x.pr, x.it, "m" + j, p.name)).join("") + lf.map(x => lnFaceLine(x)).join("");
   return `<div class="face" id="face">
     <div class="meta"><div><span class="mono muted small">${esc(s.ch)}장${chName ? " " + esc(chName) : ""}${DIAL_ROW[dialOf(s).g] ? " · " + DIAL_ROW[dialOf(s).g] : ""} · ${i + 1}/${list.length}번째 자리</span><h3>${esc(s.no)}면${s.name ? " · " + esc(s.name) : ""}</h3></div><button class="btn ghost sm" data-fe="close">접기</button></div>
     ${picHtml(fk, "place", "장소 사진이 없어요 — 이 자리를 찍어 두면 걷기에서 순서대로 이어져요", "장소")}
@@ -117,13 +119,14 @@ function faceHtml(p, s, d){
       <div class="btns"><button class="btn primary" data-fe="save" data-no="${esc(s.no)}">이 자리 볼트에 넣기</button></div>
       ${s.pending ? `<p class="small muted" role="status">볼트 장소 노트에 넣는 중이에요 — 맥이 켜져 있으면 몇 초 안에 들어가요.</p>` : s.err ? `<p class="note">${esc(s.err)}</p>` : ""}
     </div>
-    ${sents}
+    ${sents}${pjs}
     <div class="btns">${prev ? `<button class="btn ghost" data-tile="${esc(prev.no)}">← ${esc(prev.no)}${prev.name ? " " + esc(prev.name) : ""}</button>` : ""}${next ? `<button class="btn ghost" data-tile="${esc(next.no)}">${esc(next.no)}${next.name ? " " + esc(next.name) : ""} →</button>` : ""}</div>
     <input type="file" id="upF" accept="image/*" hidden><input type="file" id="upS" accept="image/*" hidden>
   </div>`;
 }
 
 function renderPalace(){
+  if (decodeURIComponent((location.hash || "").slice(1)) === "place/new") return baseNewHtml();
   const p = curPal(); if (!p) return noPal();
   const d = palData(p), open = d.slots.find(s => s.no === S.face);
   const chs = p.chapters.map(c => {
@@ -143,6 +146,7 @@ function renderPalace(){
   const legend = `<p class="small muted" style="padding:0 4px">칸: <span class="key s">문장 있음</span><span class="key d">오늘 복습</span><span class="key e">빈 면</span> · 사진을 찍은 자리는 사진이 칸에 깔려요 · 장 안의 면은 전화 다이얼처럼 왼쪽→오른쪽, 위→아래(10번째 면은 0 자리) — 0 / 123 / 456 / 789 네 묶음으로 외워요 · 스테이지 ${stages().map(([n, nm]) => esc(n) + " " + esc(nm)).join(" → ")}</p>`;
   const shoot = `<section class="card stack"><div class="cap-top"><label class="btn primary cap-b${canWrite() ? "" : " off"}" for="upP">📷 장소 사진 찍기·올리기</label>
     <span class="small muted">넣기 전에 어느 장·면인지 추천해 드려요 — 확인하면 그 면에 들어가요</span></div>
+    <p class="small">${p.kind === "즉석" ? "즉석 기반이에요 · " : ""}<a href="#place/new">＋ 즉석 기반 만들기</a> — 몸 · 눈앞 물건처럼 바로 쓸 자리</p>
     <input type="file" id="upP" accept="image/*" hidden ${canWrite() ? "" : "disabled"}></section>`;
   return sumHtml(p, d) + `<div class="btns"><button class="btn primary" data-go="walk">👣 장소 걷기</button></div>` + shoot + chs + more + loose + legend + mtCard(["palace", "stages", "review", "test"]);
 }
@@ -163,7 +167,7 @@ document.addEventListener("click", e => {
     sendEdit({ kind: "face", palace: p.name, no: b.dataset.no, name, memo }, `${b.dataset.no}면을 볼트 궁전 노트에 넣어요`); return;
   }
   if (a === "cb" || a === "cbclose" || a === "cbuse") {
-    const d = palData(p), s = d.slots.find(x => x.no === S.face), t = (d.byFace[S.face] || []).find(x => x.term === b.dataset.term); if (!s || !t) return;
+    const d = palData(p), s = d.slots.find(x => x.no === S.face), t = (d.byFace[S.face] || []).concat(pjOnFace(p.name, S.face).map(x => pjAsSent(x.pr, x.it))).find(x => x.term === b.dataset.term); if (!s || !t) return;
     if (a === "cb") { cbAsk(p, s, t); return; }
     if (a === "cbclose") { delete CB[t.term]; render(); return; }
     const tx = document.getElementById("scTx" + b.dataset.k), sc = String(CB[t.term]?.r?.scene || "").slice(0, 200);

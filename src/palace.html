@@ -153,9 +153,24 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 #lnUndo span{flex:1;min-width:0}#lnUndo .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 #lnUndo[hidden]{display:none}
 @media (hover:none){.ln-key{display:none}}
+#pals[hidden]{display:none}   /* .chips 의 display:flex 가 hidden 을 이겨 체화 탭에도 장소 칩이 보이던 것 (2026-12-09) */
+/* 2차 (2026-12-09) — 체화 네 단계 · 해설 · 프로젝트 항목 */
+.mi{padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}.mi.mi-on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ln-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ln-steps a{display:flex;flex-direction:column;gap:1px;min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;line-height:1.3}
+.ln-steps a small{font-size:11px;font-weight:500}.ln-steps a.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.ln-line > .btn{align-self:flex-start}
+.ln-line .btns .btn.sm{flex:0 0 auto}
+.ln-line{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.ln-line:first-child{border-top:0}
+.ln-lh{display:flex;gap:10px;align-items:flex-start}.ln-lh .n{flex:none;font-family:var(--f-mono);color:var(--accent);font-weight:600;min-width:1.4em}.ln-lh .x{flex:1;min-width:0;font-size:16px}
+.ln-note{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--accent);font-size:14px}
+.ln-note .lbl{display:inline-block;min-width:3.2em;margin:0 6px 0 0}
+.ln-draft{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--warn-bg)}
+.btn.sm{min-height:36px}
+@media (pointer:coarse){.btn.sm,.ln-steps a{min-height:44px}}
 /* 아래 탭 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
-#tabbar a{flex:0 1 160px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
+#tabbar a{flex:0 1 140px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
 #tabbar a span{font-size:18px;line-height:1.1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.18)}
@@ -164,7 +179,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1><img class="ln-logo" src="pl-icon-64.png" alt="" width="24" height="24">러닝 노트</h1><small id="sub">글로 본 것을 내 지식으로 — 체화 · 장소 · 단어</small>
+    <div class="brand"><h1><img class="ln-logo" src="pl-icon-64.png" alt="" width="24" height="24">러닝 노트</h1><small id="sub">글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어</small>
       <small class="muted" style="flex-basis:100%"><a href="../home/">← Brainy 홈</a> · <a href="../vocab/">체화 단어장</a> · <button type="button" data-brainy="out" style="font:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">로그아웃</button></small></div>
     <div class="chips" id="pals" style="margin-top:10px" role="group" aria-label="장소 고르기"></div>
   </header>
@@ -173,6 +188,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 <nav id="tabbar" aria-label="화면">
   <a href="#today" data-v="today"><span aria-hidden="true">☀</span>오늘</a>
   <a href="#learn" data-v="learn"><span aria-hidden="true">◐</span>체화</a>
+  <a href="#proj" data-v="proj"><span aria-hidden="true">🗂</span>프로젝트</a>
   <a href="#place" data-v="palace"><span aria-hidden="true">📍</span>장소</a>
   <a href="#words" data-v="words"><span aria-hidden="true">🔤</span>단어</a>
 </nav>
@@ -183,7 +199,8 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 </script>
 <script>
 /* ───────── 러닝 노트 (옛 기억의 궁전 · 2026-12-05 이름 바꿈) — 정본은 볼트, 이 화면은 읽고 요청만 보낸다 ─────────
-   체화 탭 · 오늘 떠올리기 = pl-learn.js (pl.data/learn 읽기 · pl.edit review 쓰기). 「궁전」은 화면에서 「장소」라 부른다 (데이터 이름은 그대로).
+   체화 탭 · 오늘 떠올리기 = pl-learn.js (pl.data/learn 읽기 · pl.edit review · learn-* 쓰기). 암기 프로젝트 · 즉석 기반 = pl-proj.js (pl.data/mem · pl.edit mem-* · base-new).
+   「궁전」은 화면에서 「장소」라 부른다 (데이터 이름은 그대로 — 즉석 기반도 볼트 궁전-<이름>.md).
    읽기  vo.data/palace  궁전 노트(장 목록 · 장별 면 표: 면 이름 · 장소 메모) ← 볼트 1_MyBrain/학습/외국어 암기/궁전-*.md
                          + method — 기억 방법 노트 넷의 절 (pl-method.js · 없으면 줄임본)
          vo.data/main    foreign — 회화장 문장(면 · 장면 이미지 · 복습 단계 …) · 영어 단어장(소리 고리 · 그림 (매개) …)
@@ -204,8 +221,8 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pal: S.pal
 
 const nowIso = () => new Date().toISOString();
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
-/* 주소: #today · #learn · #learn/<주제> · #place(옛 #palace) · #walk(탭 아님 — 장소에서 연다) · #words */
-const view = () => { let v = decodeURIComponent((location.hash || "#today").slice(1)).split("/")[0]; if (v === "place") v = "palace"; return ["today", "learn", "palace", "walk", "words"].includes(v) ? v : "today"; };
+/* 주소: #today · #learn · #learn/<주제>[/<단계 1~4>] · #proj · #proj/new · #proj/<프로젝트> · #place(옛 #palace) · #place/<장소>/<장-면>[/<프로젝트>-<번호>] · #place/new(즉석 기반) · #walk(탭 아님 — 장소에서 연다) · #words */
+const view = () => { let v = decodeURIComponent((location.hash || "#today").slice(1)).split("/")[0]; if (v === "place") v = "palace"; return ["today", "learn", "proj", "palace", "walk", "words"].includes(v) ? v : "today"; };
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function ago(iso){ const m = Math.round((Date.now() - Date.parse(iso || "")) / 60000); return !isFinite(m) ? "" : m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
 function toast(msg){
@@ -332,7 +349,7 @@ function sumHtml(p, d){
   </section>`;
 }
 function renderToday(){
-  return lnTodayHtml() + renderTodayPlace();
+  return lnTodayHtml() + pjTodayHtml() + renderTodayPlace();
 }
 function renderTodayPlace(){
   const p = curPal(); if (!p) return noPal();
@@ -361,10 +378,22 @@ function noPal(){
 /* ---------- 그리기 ---------- */
 function renderPals(){
   const el = document.getElementById("pals"), ps = pals();
-  el.innerHTML = ps.map((x, i) => `<button class="chip${i === S.pal ? " on" : ""}" data-pal="${i}" aria-pressed="${i === S.pal}">${esc(x.name.replace(/^궁전-/, ""))}<span>${esc(x.cat || x.for)}</span></button>`).join("");
-  el.hidden = !ps.length || ["learn", "words"].includes(view());
+  el.innerHTML = ps.map((x, i) => `<button class="chip${i === S.pal ? " on" : ""}" data-pal="${i}" aria-pressed="${i === S.pal}">${esc(x.name.replace(/^궁전-/, ""))}<span>${esc(x.cat || x.for || (x.kind === "즉석" ? "즉석" : ""))}</span></button>`).join("");
+  el.hidden = !ps.length || ["learn", "words", "proj"].includes(view());
+}
+/* #place/<장소>/<장-면>[/<프로젝트>-<번호>] — 그 장소 · 면을 연다 (주소가 바뀌었을 때 한 번만 — 그 뒤 칸 누르기는 그대로) */
+let placeHash = "";
+function applyPlaceHash(){
+  const h = location.hash; if (h === placeHash || !pals().length) return;
+  placeHash = h;
+  const [v, pal, no] = decodeURIComponent(h.slice(1)).split("/");
+  if ((v !== "place" && v !== "palace") || !pal || pal === "new") return;
+  const i = pals().findIndex(x => x.name === pal || x.name === "궁전-" + pal); if (i < 0) return;
+  S.pal = i; S.face = no || null; keep();
+  if (no) setTimeout(() => (document.getElementById(document.querySelector(".mi-on")?.id || "face"))?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
 }
 function render(){
+  applyPlaceHash();
   const ae = document.activeElement;
   if (ae && ae.classList?.contains("pl-in")) { pendingRender = true; return; }   // 입력 중엔 다시 그리지 않는다 (글이 지워지지 않게)
   pendingRender = false;
@@ -372,7 +401,7 @@ function render(){
   document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === v || (v === "walk" && a.dataset.v === "palace"); a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   renderPals();
   document.getElementById("view").innerHTML = (note ? `<p class="note">${esc(note)}</p>` : "") +
-    (v === "learn" ? renderLearn() : v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : renderToday());
+    (v === "learn" ? renderLearn() : v === "proj" ? renderProj() : v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : renderToday());
 }
 document.addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { if (!document.activeElement?.classList?.contains("pl-in")) render(); }, 0); });
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
@@ -393,6 +422,7 @@ async function init(){
   db.doc("vo.data/palace").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.palaces)) { PAL = v; mode = "db"; clearTimeout(timer); if (note.startsWith("기록을 아직")) note = ""; render(); } }, () => { mode = "local"; render(); });
   db.doc("vo.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.foreign)) { FOREIGN = v.foreign; render(); openLinkWord(); } }, () => {});
   db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages, logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
+  db.doc("pl.data/mem").onSnapshot(s => { const v = s.exists ? s.data() : null; MEM = { projects: Array.isArray(v?.projects) ? v.projects : [], updatedAt: v?.updatedAt || "" }; render(); }, () => {});
   db.doc("pl.data/img").onSnapshot(s => {
     const v = s.exists ? s.data() : null; IMG = v?.img || {};
     Object.keys(LOCAL).forEach(k => { if ((IMG[k]?.url || "") !== LOCAL[k].prev) delete LOCAL[k]; });
@@ -404,6 +434,7 @@ async function init(){
   db.collection("pl.gen").onSnapshot(q => { GENS = q.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
 }
 /*@include pl-learn.js*/
+/*@include pl-proj.js*/
 /*@include pl-method.js*/
 /*@include pl-face.js*/
 /*@include pl-place.js*/
