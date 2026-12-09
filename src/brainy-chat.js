@@ -58,7 +58,7 @@
   function sig(list) { return JSON.stringify(clean(list)); }
   function titleOf(list) { var u = clean(list).filter(function (t) { return t.role === "user"; })[0]; return u ? String(u.content).slice(0, 40) : ""; }
   function mergePast(list) {   // 지난 대화를 합친다 — 이름표가 같거나 지운 것은 하나도 안 남김, 최근 순 20개
-    var seen = {}, same = {}; past = list.sort(function (a, b) { return b.at - a.at; }).filter(function (p) { var k = pkey(p), c = sig(p.turns); if (seen[k] || same[c] || gone.indexOf(k) >= 0) return false; seen[k] = 1; same[c] = 1; return true; }).slice(0, 20);   // 이름표나 내용이 같으면 하나만
+    var seen = {}, same = {}; past = list.sort(function (a, b) { return b.at - a.at; }).filter(function (p) { var k = pkey(p), c = sig(p.turns); if (seen[k] || same[c] || gone.indexOf(k) >= 0) return false; seen[k] = 1; same[c] = 1; return true; }).slice(0, 50);   // 이름표나 내용이 같으면 하나만
   }
   function local() { try { localStorage.setItem(KEY, JSON.stringify(clean(turns))); localStorage.setItem(KEY + ".past", JSON.stringify(past)); localStorage.setItem(KEY + ".at", String(stamp)); localStorage.setItem(KEY + ".gone", JSON.stringify(gone)); localStorage.setItem(KEY + ".based", String(based)); } catch (e) {} }
   function head(long, short) { return long.length >= short.length && JSON.stringify(long.slice(0, short.length)) === JSON.stringify(short); }   // short 가 long 의 앞부분 = 같은 대화를 이어 쓴 것
