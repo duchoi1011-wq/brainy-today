@@ -153,6 +153,10 @@ details.mnbox[open]>summary{margin-bottom:10px}
 .mnv img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--line)}
 .mnv-h{font-size:18px;color:var(--accent)}
 @media (max-width:480px){.mnv{grid-template-columns:1fr}.mnv img{max-height:240px;aspect-ratio:auto}}
+/* 깊이 묻기 탭 (vocab-ask.js) — 질문 한 줄 + 짧은 답 */
+.dq{padding:10px 14px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--accent)}
+.dq-q{margin:0 0 4px;font-weight:600;font-size:14px}.dq-q .mono{font-size:11px;font-weight:400;margin-left:4px}
+.dq-a{margin:0;font-size:15px;line-height:1.65;white-space:pre-wrap}
 .hist{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
 @media (max-width:420px){.catrow{grid-template-columns:86px 1fr 58px}.legend b{font-size:19px}}
 @media (prefers-reduced-motion:no-preference){.flash,.result{animation:fade .2s ease-out}@keyframes fade{from{opacity:.4}to{opacity:1}}}
@@ -627,7 +631,8 @@ function detailHtml(t){
   return `<section class="card stack" id="detail">
     <div class="meta"><span class="tc">${esc(t.cat)} · ${epOf(t)}</span><span>${isFix(t.id) ? fixPill + " " : ""}${pill(lv(t.id))}</span></div>
     <h3>${esc(t.term)}</h3>
-    ${stageHtml(t)}
+    ${askTabs(t)}
+    ${ASKQ.tab[t.id] === "ask" ? askHtml(t) : `${stageHtml(t)}
     ${ctxOk(t.id) ? `<div class="scene"><span class="lbl">장면</span>${esc(CTX[t.id].scene)}</div>` : ""}
     ${ctxLayers(t)}
     ${mnemView(t, MN_OPEN.has(t.id))}
@@ -639,7 +644,7 @@ function detailHtml(t){
     ${lv(t.id) < 4 ? `<div class="btns"><button class="btn primary" data-onetest="${t.id}">▶ 이 단어 시험 — ${ro(LV[lv(t.id) + 1])}</button></div>` : ""}
     <button class="btn ghost" data-act="core" data-id="${t.id}">${isCore(t.id) ? "소통용으로 바꾸기 (소화까지만)" : "체화할 단어로 바꾸기 (실행까지)"}</button>
     ${fixHtml(t)}
-    ${isMine(t.id) ? `<button class="btn ghost" data-act="mydel" data-id="${t.id}">붙여 넣어 올린 이 단어 지우기</button>` : ADD.move?.[t.id] ? `<button class="btn ghost" data-act="candout" data-id="${t.id}">${esc(t.dom)} 단어장에서 빼기 (원래 단어장으로)</button>` : ""}
+    ${isMine(t.id) ? `<button class="btn ghost" data-act="mydel" data-id="${t.id}">붙여 넣어 올린 이 단어 지우기</button>` : ADD.move?.[t.id] ? `<button class="btn ghost" data-act="candout" data-id="${t.id}">${esc(t.dom)} 단어장에서 빼기 (원래 단어장으로)</button>` : ""}`}
   </section>`;
 }
 
@@ -744,10 +749,10 @@ async function init(){
   setDomain(d0);
   render();
   const c = window.claude;
-  if (!c?.use) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; sampleChecked = true; render(); return; }
+  if (!c?.use) { mode = "local"; loadLocal(); loadCtxLocal(); ASK = lsGet("vo.ask", {}) || {}; ctxReady = true; sampleChecked = true; render(); return; }
   c.use("sample").then(s => { sample = s; sampleChecked = true; render(); }).catch(() => { sampleChecked = true; render(); });
   db = await c.use("db").catch(() => null);
-  if (!db) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; render(); return; }
+  if (!db) { mode = "local"; loadLocal(); loadCtxLocal(); ASK = lsGet("vo.ask", {}) || {}; ctxReady = true; render(); return; }
   db.doc("vo.data/main").onSnapshot(s => {
     const v = s.exists ? s.data() : null;
     if (!v || !Array.isArray(v.terms) || !v.terms.length) return;
@@ -768,6 +773,7 @@ async function init(){
     if (!snap.metadata.fromCache) ctxReady = true;
     render();
   }, () => { loadCtxLocal(); ctxReady = true; render(); });
+  db.collection("vo.ask").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); ASK = { ...ASK, ...m }; if (S.detail) render(); }, () => {});   // 깊이 묻기 문답 (vocab-ask.js)
   const timer = setTimeout(() => { if (mode === "loading") { note = "기록을 아직 불러오지 못했어요. 연결을 확인해 주세요."; render(); } }, 10000);
   db.collection("progress").onSnapshot(snap => {
     const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
@@ -780,5 +786,6 @@ async function init(){
 /*@include vocab-mnem.js*/
 /*@include vocab-review.js*/
 /*@include vocab-lec.js*/
+/*@include vocab-ask.js*/
 init();
 </script>
