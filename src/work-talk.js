@@ -176,8 +176,8 @@ window.WT = (() => {
   }
   function newTalk(){
     const t = T; if (!t || t.busy || !t.turns.length) return;
-    const first = t.turns.find(x => x.role === "user");
-    t.past.unshift({ at: new Date().toISOString(), title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX) });
+    const first = t.turns.find(x => x.role === "user"), sum0 = /^📌/.test(String((t.turns[0] || {}).content || ""));
+    t.past.unshift({ at: new Date().toISOString(), title: first ? String(first.content).slice(0, 40) : sum0 ? "📌 요약한 대화" : "", turns: t.turns.slice(-MAX) });
     t.turns = []; save(); paint();
   }
   function compact(focus){   // 지금 대화 → 요약 한 덩이, 원래 대화는 지난 대화로 (지우지 않는다)
@@ -413,7 +413,7 @@ window.WT = (() => {
     const ch = t.busy ? "" : (c.chips ? c.chips() : []).filter(([l]) => !lc.includes(l)).map(([l, tx, ct, go]) => `<button type="button" class="chip" data-wt-fill="${esc(tx)}" data-wt-to="${esc(ct || "")}"${go ? ' data-wt-send="1"' : ""}>${esc(l)}</button>`).join(""), cb = e.querySelector("#wt-chips");
     if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
     const go = e.querySelector("#wt-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
-    const ta = e.querySelector("#wt-in"); ta.placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : `${who}에게 말로 맡겨요`; ta.disabled = t.busy;
+    const ta = e.querySelector("#wt-in"); ta.placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : `${who}에게 말로 맡겨요 · /help 명령`; ta.disabled = t.busy;
     e.querySelector("[data-wt-new]").hidden = t.busy || !t.turns.length;
     const ft = esc(c.foot || "앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요.") + sw, F = e.querySelector("#wt-foot");
     if (F._h !== ft) { F.innerHTML = ft; F._h = ft; }

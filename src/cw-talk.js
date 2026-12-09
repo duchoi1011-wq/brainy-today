@@ -138,8 +138,8 @@ function talkFill(text, to, go){
 }
 function talkNew(){
   const t = TALK; if (!t || t.busy || !t.turns.length) return;
-  const first = t.turns.find(x => x.role === "user");
-  t.past.unshift({ at: new Date().toISOString(), title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-TALK_MAX) });
+  const first = t.turns.find(x => x.role === "user"), sum0 = /^📌/.test(String((t.turns[0] || {}).content || ""));
+  t.past.unshift({ at: new Date().toISOString(), title: first ? String(first.content).slice(0, 40) : sum0 ? "📌 요약한 대화" : "", turns: t.turns.slice(-TALK_MAX) });
   t.turns = []; talkSave(); talkPaint();
 }
 function talkCompact(focus){   // 지금 대화 → 요약 한 덩이, 원래 대화는 지난 대화로 (지우지 않는다)
@@ -421,7 +421,7 @@ function talkPaint(bottom){
   if (bottom === true) talkFollow(msgs, true); else if (ch0) talkFollow(msgs, false, true, near);
   const ch = t.busy ? "" : talkChips(b, w), cb = el.querySelector("#talk-chips"); if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
   const go = el.querySelector("#talk-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
-  el.querySelector("#talk-in").placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : (to === "brainy" ? "Brainy에게 말해요" : `${talkWho("team")}에게 말로 맡겨요`);
+  el.querySelector("#talk-in").placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : (to === "brainy" ? "Brainy에게 말해요" : `${talkWho("team")}에게 말로 맡겨요`) + " · /help 명령";
   el.querySelector("#talk-in").disabled = t.busy;
   el.querySelector("[data-talk-new]").hidden = t.busy || !t.turns.length;
   el.querySelector("#talk-foot").textContent = "확인·게시는 화면 단추로 · 앱이 이상하면 Brainy 창(고치기 전용)에";
