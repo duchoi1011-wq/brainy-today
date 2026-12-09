@@ -87,6 +87,7 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 .look .q{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:14px;line-height:1.5;cursor:pointer}
 .look .q b{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+@media (min-width:761px){.strip{flex-wrap:wrap;overflow-x:visible;scroll-snap-type:none}}   /* 컴퓨터는 넘기지 않고 줄 바꿈 — 그림이 화면 밖으로 이어져 보이지 않게 (12-09 검증) */
 .strip .th{flex:none;width:112px;border:0;padding:0;background:none;text-align:left;cursor:pointer;scroll-snap-align:start;color:inherit;font:inherit}
 .strip .pic{position:relative;width:112px;height:112px;border-radius:8px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line)}
 .strip .pic img{display:block;width:100%;height:100%;object-fit:cover}
@@ -465,6 +466,8 @@ const postName = () => PL().post || who("post");
 const CELL = k => (PL().cell || {})[k] ?? "";
 const staleDays = () => (D && D.check && D.check.staleDays) || 5;
 const postedN = w => (w.matrix || []).filter(m => m.posted).length;
+const blockedOf = w => (w.matrix || []).filter(r => !r.url && /막힘/.test(r.result || ""));   // 게시가 막힌 채널 — 끝난 편이어도 「일부 올림」으로 (12-09 검증)
+const prepWord = p => /ready\s*true/i.test(p || "") ? "글은 다 써 놨고, 올리기만 남았어요" : /임시저장/.test(p || "") ? "임시저장해 둔 글이 있어요" : /draft/i.test(p || "") ? "초안을 저장해 뒀어요" : human(p);   // 팀이 적은 개발용 말(draft · ready true)을 쉬운 말로
 const isStale = w => !w.finished && !w.paused && !(w.waits || []).length && days(w.at) >= staleDays() && (w.job || {}).state !== "running";   // 팀이 내 결정을 기다리면 멈춘 게 아니라 내 차례
 /* 편 한 줄 — 단계마다 {k: 색 이름, t: 한 단어} + 게시 칸 */
 function cells(w){
@@ -479,7 +482,7 @@ function cells(w){
     return { k, t: k ? CELL(k) : "", name: s.name };
   });
   const allDone = st.every(c => c.k === "done"), n = postedN(w);
-  const post = n ? { k: "done", t: n + "채널", name: postName() } : w.new && allDone ? { k: "me", t: CELL("me"), name: postName() } : { k: "", t: "", name: postName() };
+  const nb = blockedOf(w).length, post = n && nb ? { k: "me", t: `${n}곳 · 막힘 ${nb}`, name: postName() } : n ? { k: "done", t: n + "채널", name: postName() } : w.new && allDone ? { k: "me", t: CELL("me"), name: postName() } : { k: "", t: "", name: postName() };
   const C = st.concat([post]);
   if (!w.finished) {   // 멈춘 곳 — 끝나지 않은 첫 칸에 「멈춤」·「보류」, 팀이 내 결정을 기다리면 「내 차례」
     const i = C.findIndex(c => c.k !== "done");
@@ -493,7 +496,7 @@ function cells(w){
 }
 const whereOf = w => { const c = cells(w).find(x => x.k !== "done"); return c ? c.name : postName(); };
 function statusOf(w, b){
-  if (w.finished) return ["ok", "게시까지 끝"];
+  if (w.finished) { const nb = blockedOf(w).length; return nb ? ["me", `일부 올림 · ${nb}곳 막힘`] : ["ok", "게시까지 끝"]; }
   if (w.paused) return ["", CELL("paused") || "보류"];
   if (turns(b).some(x => x.w === w) || (w.waits || []).length) return ["me", "내 차례"];
   if ((w.job || {}).state === "running") return ["run", "팀이 진행 중"];
@@ -703,8 +706,8 @@ function fresh(){
 const LIVE_MIN = 10;
 function brandLine(b){
   const ws = b.works || [], waitS = ((b.plan || {}).scripts || []).filter(s => !s.work).length;
-  const fin = ws.filter(w => w.finished).length, act = ws.filter(w => !w.finished && !w.paused).length, pa = ws.filter(w => w.paused).length;
-  return [fin ? `게시 끝 ${fin}편` : "", act ? `진행 ${act}편` : "", pa ? `보류 ${pa}편` : "", waitS ? `기다리는 대본 ${waitS}개` : ""].filter(Boolean).join(" · ") || "아직 편이 없어요";
+  const fin = ws.filter(w => w.finished && !blockedOf(w).length).length, blk = ws.filter(w => w.finished && blockedOf(w).length).length, act = ws.filter(w => !w.finished && !w.paused).length, pa = ws.filter(w => w.paused).length;
+  return [fin ? `게시 끝 ${fin}편` : "", blk ? `일부 올림 ${blk}편` : "", act ? `진행 ${act}편` : "", pa ? `보류 ${pa}편` : "", waitS ? `기다리는 대본 ${waitS}개` : ""].filter(Boolean).join(" · ") || "아직 편이 없어요";
 }
 function renderBrand(id){
   const b = brandOf(id);
@@ -856,6 +859,7 @@ const blockWhy = r => /로그인/.test(r.result || "") ? "로그인해 주세요
 const confText = (w, n) => { const g = (w.gates || []).find(r => r.n === n), t = g && g.confirm && g.confirm.text; return t && !/기록 없음/.test(t) ? t : ""; };
 function stState(w, i, C){   // 단계 줄 칸 하나의 말
   const c = C[i] || {}, n = i + 1;
+  if (n === STGN() && c.k === "me" && blockedOf(w).length) return ["me", `✋ ${blockedOf(w).length}곳 막힘`];
   if (c.k === "done") return ["done", n <= stages().length && confText(w, n) ? "✓ 컨펌함" : "✓ 끝"];
   return ({ me: ["me", "✋ 내 컨펌"], fix: ["fix", "🔧 팀이 고치는 중"], run: ["run", "🤖 팀이 만드는 중"], part: ["run", "◐ 일부"], stop: ["fix", "⏸ 멈춤"], paused: ["", "보류"] })[c.k] || ["", "아직"];
 }
@@ -876,7 +880,7 @@ function todoBox(b, w){   // 할 일 한눈에 — 내가 할 것 · 팀이 할 
   if (tl && tl.role === "assistant" && talkAlive(tl)) team.push("같이 하기에서 맡긴 일 하는 중");
   if (!w.finished && !w.paused && !team.length && !me.length) { const i = hereOf(w); team.push(i >= 0 ? `「${i < stages().length ? stages()[i].name : postName()}」 만드는 중` : "다음 단계 준비"); }
   const li = a => typeof a === "string" ? `<li>${esc(a)}</li>` : `<li><button type="button" class="lnk" data-goto="${a[1].slice(1)}"${a[2] ? ` data-stg="${esc(w.key)}|${a[2]}"` : ""}>${esc(a[0])} →</button></li>`;
-  return `<div class="todo2"><div class="mine${me.length ? " on" : ""}"><h4>✋ 내가 할 것 ${me.length}</h4>${me.length ? `<ul>${me.map(li).join("")}</ul>` : `<p class="small muted">${w.finished ? "다 끝났어요." : "지금은 없어요 — 팀 차례예요."}</p>`}</div>
+  return `<div class="todo2"><div class="mine${me.length ? " on" : ""}"><h4>✋ 내가 할 것 ${me.length}</h4>${me.length ? `<ul>${me.map(li).join("")}</ul>` : `<p class="small muted">${w.finished && !blockedOf(w).length ? "다 끝났어요." : "지금은 없어요 — 팀 차례예요."}</p>`}</div>
     <div><h4>🤖 팀이 할 것 ${team.length}</h4>${team.length ? `<ul>${team.map(li).join("")}</ul>` : `<p class="small muted">지금 도는 일 없음</p>`}</div></div>`;
 }
 /* 크게 보기 목록에 넣고 번호를 돌려준다 */
@@ -907,7 +911,7 @@ function chBlock(b, w, c, L, lk, n, pickable){
   if (c.pics.length) body += `<p class="small" style="margin-top:8px"><b>올릴 그림 ${c.pics.length}장</b> <span class="muted">· 누르면 크게</span></p>${picGrid(L, lk, c.pics)}`;
   body += c.texts.map((x, i) => docView(b, w, L, lk, x.name, x.x, x.m, "u" + w.key + "|" + c.ch + "|" + i, c.texts.length > 1 || x.name !== nameOf(x.m) && x.name !== c.ch ? nameOf(x.m) : "")).join("");
   if (r.result && !r.url) body += /막힘/.test(r.result) ? `<p class="small" style="margin-top:8px;color:var(--w-me)"><b>✋ 게시 막힘</b> — ${esc(blockWhy(r))}</p>` : `<p class="small muted" style="margin-top:8px">${esc(human(r.result))}</p>`;
-  if (r.prep && !r.url && n >= 4) body += `<p class="small muted">게시 직전: ${esc(human(r.prep))}</p>`;
+  if (r.prep && !r.url && n >= 4) body += `<p class="small muted">게시 직전: ${esc(prepWord(r.prep))}</p>`;
   return `<section class="chb${pick || k === "me" ? " on" : ""}" id="ch-${esc(c.ch)}"><div class="chh"><h3>${esc(c.ch)}</h3><span class="pill ${k}">${esc(t)}</span>
     ${r.url ? `<a class="mini" href="${esc(r.url)}" target="_blank" rel="noopener">올라간 글 보기 ↗</a>` : ""}${pickable ? `<button type="button" class="chip${pick ? " on" : ""}" aria-pressed="${!!pick}" data-ch="${esc(c.ch)}" data-key="${esc(w.key)}">${pick ? "☑ 이번에 올리기" : "☐ 이번에 올리기"}</button>` : ""}</div>${body}</section>`;
 }
@@ -1005,7 +1009,7 @@ function renderWork(bid, key, n){
   const b = brandOf(bid), w = workOf(bid, key);
   if (!b || !w) return `<section class="card"><p class="empty">그 편을 못 찾았어요. <a href="#now">지금</a></p></section>`;
   const [k, t] = statusOf(w, b), C = (D.checks || []).filter(c => c.work === w.key), T = turns(b).filter(x => x.w === w);
-  const line = w.finished ? `${postName()}까지 끝났어요.` : w.paused ? "보류한 편이에요. 다시 하려면 팀에게 이어서 맡겨요." : w.new ? (w.next || "") : whereLine(w) + " 이어 가려면 아래 「같이 하기」에 말로 맡겨요.";
+  const line = w.finished && blockedOf(w).length ? `${postedN(w)}곳은 올렸고, ${blockedOf(w).map(r => r.ch).join(" · ")} 게시가 막혔어요 — 아래 「내가 할 것」을 봐요.` : w.finished ? `${postName()}까지 끝났어요.` : w.paused ? "보류한 편이에요. 다시 하려면 팀에게 이어서 맡겨요." : w.new ? (w.next || "") : whereLine(w) + " 이어 가려면 아래 「같이 하기」에 말로 맡겨요.";
   let h = `<div><a class="back" href="#now/${encodeURIComponent(b.id)}">← ${esc(bname(b))} 지금</a></div>
     <section class="card"><div class="work"><div class="top"><div><h3>${esc(w.title)}</h3><span class="small muted">${esc(bname(b))} · ${esc(w.date)} · 마지막 변화 ${esc(ago(w.at))}</span></div><span class="pill ${k}"${k === "me" ? ' style="color:var(--w-me);border-color:var(--w-me)"' : ""}>${esc(t)}</span></div></div>
     <p class="small" style="margin-top:8px"><b>${esc(line)}</b></p>
