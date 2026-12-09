@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c0ae9f9d34"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=c0ae9f9d34"></script>
+<script>window.BRAINY_VERSION = "8f9ff3bffd"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=8f9ff3bffd"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1606,10 +1606,23 @@ window.WT = (() => {
   var HOOK = window.BRAINY_HOOK || {}, P = window.BRAINY_PARTS || null;   // 공통 부품 (로컬 앱은 없을 수 있다)
   var LOCAL = !!HOOK.local;   // 로컬 앱: 그 앱 서버의 /api/chat → 그 맥의 Claude Code 가 앱 원본을 그 자리에서 바로 고친다
   var SID = KEY + ".sid";     // 로컬 앱 대화는 Claude Code 세션을 이어 간다 (새 대화 = 새 세션)
+  /* 로컬 앱 답할 모델 — 대화창 윗줄에서 고른다 (2026-12-09 동욱 「브레이니 채팅앱 오푸스나 페이블도 쓸 수 있게」).
+     「앱 기본」은 그 앱이 정한 값(편집 믹서·촬영실 ⚙ Claude 모델 「Brainy 대화창」), 고르면 이 기기에 기억해 다음 질문부터 그 모델로 */
+  var LM = [["", "앱 기본", "⚙ 설정대로"], ["claude-sonnet-5-5", "기본", "Sonnet"], ["claude-opus-5-5", "깊게", "Opus"], ["claude-fable-5-2", "최고", "Fable"]];
+  var LMK = "bc.localModel", lmodel = "";
+  try { lmodel = localStorage.getItem(LMK) || ""; } catch (e) {}
+  if (!LM.some(function (m) { return m[0] === lmodel; })) lmodel = "";
+  function lmRow() {
+    return '<div class="bc-lm" role="group" aria-label="답할 Claude 모델 — 다음 질문부터">' + LM.map(function (m) {
+      var on = m[0] === lmodel;
+      return '<button type="button" data-bc-lm="' + m[0] + '" aria-pressed="' + on + '" title="' + m[1] + " · " + m[2] + (on ? " — 지금 이 모델로 답해요" : " — 누르면 다음 질문부터") + '"><b>' + (on ? "✓ " : "") + m[1] + "</b><small>" + m[2] + "</small></button>";
+    }).join("") + "</div>";
+  }
   function localSend(req, o) {
     var sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {}
+    var mdl = lmodel || (HOOK.mode && HOOK.mode().model) || "";   // 고른 모델 → 없으면 앱이 정한 값 → 없으면 서버 기본
     return fetch(HOOK.local === true ? "/api/chat" : HOOK.local, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: req.q, ctx: req.ctx, session: sid }), signal: o.signal }).then(function (res) {
+      body: JSON.stringify({ q: req.q, ctx: req.ctx, session: sid, model: mdl }), signal: o.signal }).then(function (res) {
       if (!res.ok || !res.body) return res.text().then(function (t) { throw new Error("앱 서버가 답하지 않았어요 (" + res.status + ") " + t.slice(0, 120)); });
       var rd = res.body.getReader(), dec = new TextDecoder(), buf = "", out = "";
       function line(l) {
@@ -1736,6 +1749,11 @@ window.WT = (() => {
     "#bc.bc-drop{outline:3px dashed var(--bc-acc);outline-offset:-6px}" +
     /* 답할 모델 버튼 줄 — 생김새는 공통 부품(.bp-models), 여기선 자리만 */
     "#bc.bc-has-m{grid-template-rows:auto auto 1fr auto auto}#bc .bp-models{min-width:0}" +
+    /* 로컬 앱 모델 줄 (앱 기본 · Sonnet · Opus · Fable) */
+    "#bc .bc-lm{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--bc-line);background:var(--bc-card);min-width:0}" +
+    "#bc .bc-lm button{flex:1;min-width:0;min-height:44px;padding:4px 2px;border:1px solid var(--bc-line);border-radius:12px;background:var(--bc-bg);color:var(--bc-fg);line-height:1.2;display:grid;place-content:center;text-align:center}" +
+    "#bc .bc-lm b{display:block;font-size:13.5px;white-space:nowrap}#bc .bc-lm small{display:block;font-size:11px;color:var(--bc-mut)}" +
+    "#bc .bc-lm button:hover{border-color:var(--bc-acc)}#bc .bc-lm button[aria-pressed=true]{background:var(--bc-acc);border-color:var(--bc-acc);color:var(--bc-acc-ink)}#bc .bc-lm button[aria-pressed=true] small{color:inherit;opacity:.85}" +
     /* 폰: 아래에서 올라오는 창 — 위쪽 앱 화면은 그대로 보인다 */
     "@media (max-width:640px){#bc{left:8px;right:8px;width:auto;bottom:calc(var(--bc-lift,0px) + 8px + env(safe-area-inset-bottom,0px));height:min(68vh,calc(100vh - var(--bc-lift,0px) - 80px));height:min(68dvh,calc(100dvh - var(--bc-lift,0px) - 80px));border-radius:20px;transform-origin:bottom center}" +
     "#bc.kb{bottom:calc(var(--bc-kb,0px) + 8px)}}";
@@ -1743,6 +1761,7 @@ window.WT = (() => {
 
   /* 답할 모델 버튼 줄 — 공통 부품. 고른 값(config/ai)은 모든 앱이 공유하고, 클라우드 Brainy 가 다음 질문부터 이 모델로 답한다 (짧은 일은 늘 Haiku) */
   var PICK = !LOCAL && !!P && HOOK.modelPick !== false;
+  var LPICK = LOCAL && HOOK.modelPick !== false;   // 로컬 앱은 자기 모델 줄(lmRow)
   var fab = document.createElement("button");
   fab.id = "bc-fab"; fab.type = "button"; fab.hidden = true;
   fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy';
@@ -1753,12 +1772,17 @@ window.WT = (() => {
     '<button type="button" class="bc-ic" data-bc="hist" title="지난 대화" aria-label="지난 대화">🕘</button>' +
     '<button type="button" class="bc-ic" data-bc="new" title="새 대화 (지금 대화는 지난 대화로)" aria-label="새 대화">↺</button>' +
     '<button type="button" class="bc-ic" data-bc="close" title="작게 (Esc)" aria-label="작게">⌄</button></div>' +
-    (PICK ? P.modelRow() : HOOK.bar ? '<div class="bc-xbar" id="bc-xbar">' + HOOK.bar() + "</div>" : "") +   // HOOK.bar: 앱이 정하는 윗줄(전체 현황 — 받는 사람·엔진 단추). 모델 줄과 같은 자리
+    (PICK ? P.modelRow() : LPICK ? lmRow() : HOOK.bar ? '<div class="bc-xbar" id="bc-xbar">' + HOOK.bar() + "</div>" : "") +   // HOOK.bar: 앱이 정하는 윗줄(전체 현황 — 받는 사람·엔진 단추). 모델 줄과 같은 자리
     '<div class="bc-msgs" id="bc-msgs" aria-live="polite"></div>' +
     '<div class="bc-pics" id="bc-pics" hidden></div>' +
     '<div class="bc-in">' + (LOCAL ? "" : '<button type="button" class="bc-att" id="bc-att" title="사진 넣기 (붙여 넣기도 돼요)" aria-label="사진 넣기">📎</button><input type="file" id="bc-file" accept="image/*" multiple hidden>') +
     '<textarea id="bc-text" rows="1" placeholder="메시지 보내기 · /help 명령 목록"></textarea><button type="button" class="bc-send" id="bc-send" aria-label="보내기">↑</button></div>';
-  if (PICK || HOOK.bar) box.classList.add("bc-has-m");
+  if (PICK || LPICK || HOOK.bar) box.classList.add("bc-has-m");
+  box.addEventListener("click", function (e) {   // 로컬 모델 고르기
+    var b = e.target.closest && e.target.closest("[data-bc-lm]"); if (!b) return;
+    lmodel = b.getAttribute("data-bc-lm") || ""; try { localStorage.setItem(LMK, lmodel); } catch (er) {}
+    var row = box.querySelector(".bc-lm"); if (row) row.outerHTML = lmRow();
+  });
   document.body.appendChild(fab); document.body.appendChild(box);
   var msgs = box.querySelector("#bc-msgs"), text = box.querySelector("#bc-text"), send = box.querySelector("#bc-send");
   /* 사진 보내기 (클라우드 Brainy 만 — 받침의 sample 이 images 를 받아 JPEG 로 줄여 보낸다, 한 번에 PIC_MAX 장).
