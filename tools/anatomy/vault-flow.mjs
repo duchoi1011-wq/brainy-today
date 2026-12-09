@@ -346,7 +346,7 @@ draw();
 const body = k.plateHtml({
   fig: "볼트 구조",
   title: "4존 흐름",
-  hint: "칸을 누르거나 대 보세요 · ← →",
+  hint: "칸에 마우스를 올리거나 눌러 보세요 · ← →",
   readout: "00 입구",
   keys: [
     { mark: "lit", label: "수레 위 노트 한 장 — 지금 흐르는 노트" },
