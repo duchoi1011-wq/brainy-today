@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b2973aa2e5"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
-<script src="../shim.js?v=b2973aa2e5"></script>
+<script>window.BRAINY_VERSION = "6ca2931651"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
+<script src="../shim.js?v=6ca2931651"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1927,7 +1927,7 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => {
   const c = course();
   if (e.target.closest("#cpick")) { cmenu(document.getElementById("cmenu").hidden); return; }
-  if (e.target.closest("[data-fix]")) { if (window.BRAINY_CHAT) BRAINY_CHAT.open(); return; }
+  if (e.target.closest("[data-fix]")) { const C = window.BRAINY_CHAT, bx = document.getElementById("bc"); if (C) { if (bx && !bx.hidden) C.close(); else C.open(); } return; }   // 다시 누르면 닫힘 (2026-12-09 검증 낮음)
   const t = e.target.closest("[data-course],[data-cell],[data-do],[data-listen],[data-sum],[data-filt],[data-back],[data-newtask],[data-unit]");
   if (!t) return;
   const d = t.dataset;

@@ -511,7 +511,7 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => {
   const c = course();
   if (e.target.closest("#cpick")) { cmenu(document.getElementById("cmenu").hidden); return; }
-  if (e.target.closest("[data-fix]")) { if (window.BRAINY_CHAT) BRAINY_CHAT.open(); return; }
+  if (e.target.closest("[data-fix]")) { const C = window.BRAINY_CHAT, bx = document.getElementById("bc"); if (C) { if (bx && !bx.hidden) C.close(); else C.open(); } return; }   // 다시 누르면 닫힘 (2026-12-09 검증 낮음)
   const t = e.target.closest("[data-course],[data-cell],[data-do],[data-listen],[data-sum],[data-filt],[data-back],[data-newtask],[data-unit]");
   if (!t) return;
   const d = t.dataset;
