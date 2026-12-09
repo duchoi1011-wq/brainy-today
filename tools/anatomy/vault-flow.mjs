@@ -265,7 +265,7 @@ const AT = String(Q.get("at") || "").slice(0, 16).replace("T", " ");
 const TH = Q.get("theme");
 document.body.dataset.theme = TH === "light" || TH === "dark" ? TH : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 if (window.frameElement) {   // 앱 안(iframe): 위아래 여백 없이, 높이는 내용만큼 (안쪽 스크롤 없게)
-  const pg = document.querySelector(".iso-page"); pg.style.margin = "0 auto"; pg.style.width = "100%"; document.documentElement.style.overflow = "hidden";
+  const pg = document.querySelector(".iso-page"); pg.style.margin = "0 auto"; pg.style.width = "100%"; document.documentElement.style.overflow = "hidden"; document.body.style.background = "transparent";
   const fit = () => { window.frameElement.style.height = document.documentElement.scrollHeight + "px"; };
   new ResizeObserver(fit).observe(document.body); fit();
 }
