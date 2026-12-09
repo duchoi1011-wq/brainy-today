@@ -167,7 +167,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 .ln-note .lbl{display:inline-block;min-width:3.2em;margin:0 6px 0 0}
 .ln-draft{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--warn-bg)}
 .btn.sm{min-height:36px}
-@media (pointer:coarse){.btn.sm,.ln-steps a{min-height:44px}.card > a.small:first-child{display:inline-flex;align-items:center;min-height:44px}.pl-in,.card textarea,.card input,.card select{font-size:16px}}
+@media (pointer:coarse),(max-width:640px){.btn.sm,.ln-steps a{min-height:44px}.card a.small[href^="#"]{display:inline-flex;align-items:center;min-height:44px}.pl-in,.card textarea,.card input,.card select{font-size:16px}}
 .bn-f[hidden]{display:none}
 /* 아래 탭 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}

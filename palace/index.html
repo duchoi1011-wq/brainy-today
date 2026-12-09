@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "ea2570f65c"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=ea2570f65c"></script>
+<script>window.BRAINY_VERSION = "4f5d93d713"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=4f5d93d713"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -241,7 +241,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 .ln-note .lbl{display:inline-block;min-width:3.2em;margin:0 6px 0 0}
 .ln-draft{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--warn-bg)}
 .btn.sm{min-height:36px}
-@media (pointer:coarse){.btn.sm,.ln-steps a{min-height:44px}.card > a.small:first-child{display:inline-flex;align-items:center;min-height:44px}.pl-in,.card textarea,.card input,.card select{font-size:16px}}
+@media (pointer:coarse),(max-width:640px){.btn.sm,.ln-steps a{min-height:44px}.card a.small[href^="#"]{display:inline-flex;align-items:center;min-height:44px}.pl-in,.card textarea,.card input,.card select{font-size:16px}}
 .bn-f[hidden]{display:none}
 /* 아래 탭 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
