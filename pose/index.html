@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "cb2ed97d5d"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
-<script src="../shim.js?v=cb2ed97d5d"></script>
+<script>window.BRAINY_VERSION = "4265672d28"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
+<script src="../shim.js?v=4265672d28"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1930,7 +1930,7 @@ init();
     firstOpen = !localStorage.getItem(KEY + ".at") && !clean(turns).length;   // 이 기기에서 대화를 한 번도 안 한 경우만 — ↺ 로 비운 것은 아니다 (2026-11-18 검증)
     DEV = localStorage.getItem(KEY + ".dev") || ""; if (!DEV) { DEV = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); localStorage.setItem(KEY + ".dev", DEV); } } catch (e) { DEV = DEV || "d0"; }
   function pkey(p) { return p.at + "|" + p.title; }   // 지난 대화 하나의 이름표
-  function clean(list) { return (list || []).filter(function (t) { return t.content && !t.err; }).slice(-40).map(function (t) { var c = { role: t.role, content: t.content }; if (t.imgs) c.imgs = t.imgs; return c; }); }
+  function clean(list) { return (list || []).filter(function (t) { return t.content && !t.err; }).slice(-40).map(function (t) { var c = { role: t.role, content: t.content }; if (t.imgs) c.imgs = t.imgs; if (t.agents && t.agents.length) c.agents = t.agents; return c; }); }   // agents: 끝난 답에도 「누가 무엇을 했나」가 남게 (앱 규칙 「만들 때」 13)
   function sig(list) { return JSON.stringify(clean(list)); }
   function titleOf(list) { var u = clean(list).filter(function (t) { return t.role === "user"; })[0]; return u ? String(u.content).slice(0, 40) : ""; }
   function mergePast(list) {   // 지난 대화를 합친다 — 이름표가 같거나 지운 것은 하나도 안 남김, 최근 순 20개
@@ -2107,6 +2107,7 @@ init();
     turns.forEach(function (t, i) {
       if (i < cut) return;
       var last = i === turns.length - 1;
+      if (t.role === "assistant" && t.agents && t.agents.length) h += '<div class="bc-steps bc-agents">' + t.agents.map(function (g) { return "<span>" + esc(agentLine(g, last && busy)) + "</span>"; }).join("") + "</div>";
       if (t.role === "assistant" && t.steps && t.steps.length) h += '<div class="bc-steps">' + t.steps.slice(-4).map(function (s) { return "<span>· " + esc(s) + "</span>"; }).join("") + "</div>";
       if (t.role === "user") h += '<div class="bc-b bc-me">' + (t.shots && t.shots.length ? '<span class="bc-shots">' + t.shots.map(function (u) { return '<img src="' + esc(u) + '" alt="보낸 사진">'; }).join("") + "</span>" : t.imgs ? '<span class="bc-shot-n">📷 사진 ' + t.imgs + "장</span>" : "") + esc(t.content) + "</div>";
       else h += '<div class="bc-b bc-ai"' + (last ? ' id="bc-last"' : "") + ">" + (t.content ? esc(t.content) : '<span class="bc-typing" aria-label="생각하는 중"><i></i><i></i><i></i></span>') + "</div>";
@@ -2115,6 +2116,11 @@ init();
     msgs.innerHTML = h; msgs.scrollTop = msgs.scrollHeight;
     send.textContent = busy ? "■" : "↑"; send.classList.toggle("stop", busy); send.setAttribute("aria-label", busy ? "멈추기" : "보내기");
     paintFab();
+  }
+  /* 맡긴 에이전트 한 줄 — 맥 ai_runner 가 보내는 {n 이름, w 맡은 일, s run·done·err, k 동작 수, d 지금 동작} (2026-12-09 동욱 「내 모든 에이전트들을 다 활용」 — 쓰는 게 보이게) */
+  function agentLine(g, live) {
+    var st = g.s === "err" ? "막힘" : g.s === "run" && live ? (g.d || "하는 중") + (g.k ? " · 동작 " + g.k : "") : "✓ 끝";
+    return "🤖 " + (g.n || "에이전트") + (g.w && g.w !== g.n ? " — " + g.w : "") + " · " + st;
   }
   function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); if (dockEl) { dockEl.classList.toggle("bc-unread", !!unread); dockEl.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); dockEl.setAttribute("aria-expanded", String(!box.hidden)); } }   // aria-expanded: 창이 열리면 칸이 눌린 모양 — 다시 누르면 닫힌다
   /* 탭 줄 칸 — 앱마다 #tabbar a 모양을 그대로 받으려고 a. 앱이 따로 자리를 두면 HOOK.dock === false (강의 실습 머리줄 ✦ 고치기 · 광고 실습 컴퓨터 머리 줄) */
@@ -2161,7 +2167,12 @@ init();
     var run = LOCAL
       ? localSend({ q: q, ctx: ctxText() }, { signal: ctl.signal, onText: live, onStep: function (s) { ai.steps.push(s); render(); } })
       : sample([{ role: "user", content: rules() }].concat(hist).concat([{ role: "user", content: q }]), Object.assign({
-          signal: ctl.signal, cache: false, tools: HOOK.tools || [], images: shot.map(function (p) { return p.blob; }), onText: function (u) { live(u.text); }
+          signal: ctl.signal, cache: false, tools: HOOK.tools || [], images: shot.map(function (p) { return p.blob; }), onText: function (u) { live(u.text); },
+          onProgress: function (g) {   // 지금 하는 일 · 맡긴 에이전트 — 스킬·팀 맡기기도 한 줄씩 (맥 ai_runner steps · agents)
+            var st = (g.steps || []).filter(function (x) { return x.k !== "에이전트"; }).slice(-4).map(function (x) { return x.k + (x.w ? " · " + x.w : ""); });
+            var ag = (g.agents || []).slice(-6), sg = JSON.stringify([st, ag]);
+            if (sg === ai.sg) return; ai.sg = sg; ai.steps = st; ai.agents = ag; render();
+          }
         }, mode()));
     run.then(function (r) { ai.content = (r && r.text) || ai.content; }, function (e) {
       ai.content = (e && e.text) || ai.content || ""; ai.err = 1;
