@@ -177,6 +177,9 @@ details.sec[open] summary::after{content:"－"}
 .rec div{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;background:var(--surface-2)}
 .rec b{display:block;font-size:20px;font-family:var(--f-mono)}
 .rec small{color:var(--muted);font-size:12px}
+.gauge .btn{min-height:44px}
+.gauge .btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.gauge iframe{display:block;width:100%;max-width:720px;height:480px;border:0;border-radius:12px;margin-top:6px;background:transparent}
 #toast{width:max-content;text-align:center}
 .lrow .reps{margin-top:2px}
 .lrow[open] summary{margin-bottom:2px}
@@ -529,6 +532,23 @@ function pairText(e, f){
   const at = tAt(e, { vid: f["짝 vid"] || f.vid }, f["짝 시점"]), bits = [f["짝 포인트"], ...words].filter(Boolean);
   return `<ul class="ends small"><li><b>${esc(f["단계"] || "이 장면")}</b> — 카메라가 이 장면으로 판정해요.</li><li><b>${esc(f["짝 단계"] || "반대쪽 끝")}</b>${bits.length ? " — " + bits.map(esc).join(" · ") : ""}${f["짝 시점"] ? ` · ${at ? `<a href="${esc(at)}" target="_blank" rel="noopener">${esc(f["짝 시점"])} 영상</a>` : esc(f["짝 시점"])}` : ""}${A.length ? `<details class="muted"><summary style="cursor:pointer">숫자로 보기</summary>${A.map(([k, v]) => esc(k) + " " + v + "°").join(" · ")}</details>` : ""}</li></ul>`;
 }
+/* 판정 원리 그림 — 무릎 기준이 있는 자세만, 「자세 · 기준 각도」 칸 아래 넓게 한 장(카드 3칸 폭에선 너무 작아서). 자세 단추로 기준을 바꾼다.
+   그림은 pose/gauge.html(Anatomy kit 로 만든 한 장 · 다시 만들기 tools/anatomy/pose-gauge.mjs). 기준 각도 · 맞음/거의 폭은 judge 와 같은 값을 주소로 넘긴다
+   (2026-12-09 동욱 「앱에 넣어 봐」) */
+const kneeKey = f => camKeys(f).find(x => /무릎/.test(x));
+function gaugeSrc(f, k = kneeKey(f)){
+  const t = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  return `gauge.html?ref=${+f[k]}&ok=${TOL}&near=${NEAR}&j=${encodeURIComponent(k)}&theme=${t}`;
+}
+function gaugeSec(e, fs){
+  // 자세 × 무릎 이름마다 단추 하나 — 앞무릎 · 뒷무릎이 둘 다 있는 자세는 둘 다 (judge 가 둘 다 견주니까)
+  const kf = fs.flatMap(f => camKeys(f).filter(k => /무릎/.test(k)).map(k => [f, k]));
+  if (!kf.length) return "";
+  const lab = ([f, k]) => `${esc(f["이름"])} · ${esc(k)} ${+f[k]}°`;
+  return `<details class="gauge" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">판정 원리 그림 — 카메라가 무릎을 어떻게 판정하나</summary>
+    ${kf.length > 1 ? `<div class="btns" style="margin-top:8px">${kf.map((p, i) => `<button type="button" class="btn sm${i ? "" : " on"}" aria-pressed="${!i}" data-gauge="${esc(gaugeSrc(...p))}">${lab(p)}</button>`).join("")}</div>` : `<p class="small muted" style="margin-top:6px">${lab(kf[0])} 기준</p>`}
+    <iframe src="${esc(gaugeSrc(...kf[0]))}" title="${esc(e.name)} — 무릎 판정 원리 그림" loading="lazy" scrolling="no"></iframe></details>`;
+}
 function formCard(e, f){
   const im = imgOf(f["사진"]), at = tAt(e, f, f["시점"]), pr = hasPair(f);   // 자세마다 출처 영상(f.vid)
   return `<div class="form">${pr ? pairHtml(e, f) : im ? `<img src="${esc(im)}" alt="${esc(f["이름"])} 시범 장면" data-zoom loading="lazy">` : ""}<div class="in">${im || pr ? "" : `<p class="small muted">시범 영상에서 이 장면을 또렷이 못 잡아 사진이 없어요 — 아래 설명과 영상으로 봐요.</p>`}
@@ -549,7 +569,7 @@ function renderEx(name){
     ${hidE(e.name) ? `<p class="small muted" style="margin-top:4px">숨겨 둔 운동이에요. <button type="button" class="btn sm" data-unhide="e:${esc(e.name)}">↺ 다시 보이기</button></p>` : ""}<p class="muted" style="margin-top:6px">${inline(e.tldr || "")}</p></section>
     ${myRecCard(e)}
     ${exTabs(e, fs)}
-    ${extab(e) === "vid" ? vidList(e) : extab(e) === "form" ? `<section class="card"><h2>자세 · 기준 각도 ${e.measure ? `<span style="font-weight:400;letter-spacing:0">— ${esc(e.measure)}</span>` : ""}</h2><div class="forms">${fs.map(f => formCard(e, f)).join("")}</div>${!fs.length ? `<p class="small muted">자세를 다 숨겼어요.</p>` : ""}
+    ${extab(e) === "vid" ? vidList(e) : extab(e) === "form" ? `<section class="card"><h2>자세 · 기준 각도 ${e.measure ? `<span style="font-weight:400;letter-spacing:0">— ${esc(e.measure)}</span>` : ""}</h2><div class="forms">${fs.map(f => formCard(e, f)).join("")}</div>${gaugeSec(e, fs)}${!fs.length ? `<p class="small muted">자세를 다 숨겼어요.</p>` : ""}
       <p class="small muted" style="margin-top:10px">몸 모양은 시범 영상의 그 장면에서 잰 각도를 말로 바꾼 거예요(숫자는 「숫자로 보기」). 카메라는 무릎 · 몸통 · 팔꿈치를 보고, 나머지는 스스로 챙겨요.</p></section>
     ${hiddenCard(hf.map(f => ["f:" + e.name + "|" + f["이름"], f["이름"]]), "숨긴 자세")}` : `
     <section class="card md">${(e.sec || []).map(s => `<details class="sec"${OPEN(s[0]) ? " open" : ""}><summary>${esc(s[0])}</summary>${md(s[1])}</details>`).join("")}
@@ -694,6 +714,8 @@ document.addEventListener("click", ev => {
   if (z) { const d = document.createElement("div"); d.id = "zoom"; d.innerHTML = `<img src="${esc(z.src)}" alt="${esc(z.alt)}">`; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); return; }
   const xv = t.closest && t.closest("[data-exview]");
   if (xv) { lsPut("ps.exview", xv.dataset.exview); render(); return; }
+  const gb = t.closest && t.closest("[data-gauge]");
+  if (gb) { const sec = gb.closest(".gauge"); sec.querySelectorAll("[data-gauge]").forEach(b => { const on = b === gb; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); sec.querySelector("iframe").src = gb.dataset.gauge; return; }
   const et = t.closest && t.closest("[data-extab]");
   if (et) { lsPut("ps.extab", et.dataset.extab); render(); return; }
   const vm = t.closest && t.closest("[data-vmove]"), vh = t.closest && t.closest("[data-vhide]"), vu = t.closest && t.closest("[data-vunhide]"), vr = t.closest && t.closest("[data-vreset]");
