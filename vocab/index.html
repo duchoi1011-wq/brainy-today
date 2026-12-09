@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "acd642bddf"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
-<script src="../shim.js?v=acd642bddf"></script>
+<script>window.BRAINY_VERSION = "f69e76ad51"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
+<script src="../shim.js?v=f69e76ad51"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="apple-touch-icon" href="vocab-icon-180.png">
@@ -426,9 +426,10 @@ let BYID = Object.fromEntries(ALL.map(t => [t.id, t]));
 /* 볼트 단어·올린 단어·옮긴 단어가 바뀌면 단어장을 다시 짠다 */
 function rebuild(){
   ALL = DATA.terms.concat(FOREIGN, addItems()).map(t => withCat({ ...t, dom: domFor(t) }));
+  ALL = ALL.map(pendDef);
   BYID = Object.fromEntries(ALL.map(t => [t.id, t]));
   wikiCats();
-  TERMS = ALL.filter(t => t.dom === S.domain);
+  TERMS = ALL.filter(t => t.dom === S.domain && !isHid(t.id));
   CATS = DOMAINS[S.domain].filter(c => TERMS.some(t => t.cat === c));
 }
 const DOMKEY = "chewha-vocab-domain";
@@ -437,7 +438,7 @@ let TERMS = ALL, CATS = [];
 function setDomain(d){
   d = { "브랜드·상품 페이지": "브랜드·상품", "스킬·MCP": "스킬" }[d] || d;
   S.domain = DOMAINS[d] ? d : "학습 단어장";
-  TERMS = ALL.filter(t => t.dom === S.domain);
+  TERMS = ALL.filter(t => t.dom === S.domain && !isHid(t.id));
   CATS = DOMAINS[S.domain].filter(c => TERMS.some(t => t.cat === c));
   S.listCat = "all"; S.detail = null; S.pick = new Set(); S.batch = null; S.fieldCat = ""; S.fieldMode = "";
   try { localStorage.setItem(DOMKEY, S.domain); } catch(e) {}
@@ -509,6 +510,12 @@ const goalOf = id => isCore(id) ? 4 : 3;
 const reqOf = id => String(prog[id]?.req || "");
 const isFix = id => !!prog[id]?.fix || !!reqOf(id);
 const fixList = () => ALL.filter(t => isFix(t.id));
+/* 시험·복습 중 「수정」「삭제」 (2026-12-09 동욱 「시험볼때도 단어 수정하거나 삭제하게」)
+   수정 = 고친 뜻을 progress/<id>.defEdit 에 두고 고칠 단어(fix/req)로 올린다 — Brainy 가 볼트 단어장 표 줄 뜻을 고치고 vocab_fix_done 으로 풀 때까지 카드엔 고친 뜻을 먼저 보여 준다.
+   삭제 = 지우지 않고 progress/<id>.hide 로 「안 볼 단어」 — 시험·복습·목록에서 빠지고 전체 탭 「숨긴 단어」에서 다시 꺼낸다. 볼트 표 줄은 그대로 */
+const isHid = id => !!prog[id]?.hide;
+const hidList = () => ALL.filter(t => isHid(t.id));
+const pendDef = t => { const p = prog[t.id]; return p?.defEdit && isFix(t.id) ? { ...t, def: p.defEdit, defOrig: t.def } : t; };
 /* 첫 화면 「먼저 배울 말」 카드 — 이유별 개수 + 맨 위 5개 (2026-12-07 동욱 「우선순위 단어는 직관적으로 더 확인하기 좋게」) */
 function firstCard(){
   const L = firstList(); if (!L.length) return "";
@@ -591,6 +598,14 @@ function toast(msg){
   if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); el.style.cssText = "position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.18)"; document.body.appendChild(el); }
   el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 4000);
 }
+/* 되돌리기 단추가 붙은 알림 — 6초 (숨긴 단어 되살리기) */
+function toastUndo(msg, undo){
+  toast(msg); const el = document.getElementById("toast");
+  const b = document.createElement("button"); b.type = "button"; b.textContent = "되돌리기";
+  b.style.cssText = "margin-left:10px;padding:4px 10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer";
+  b.onclick = () => { el.hidden = true; undo(); };
+  el.append(b); clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 6000);
+}
 /* 단어장 탭이 폰에서 넘치면 잘린 쪽을 흐리게 — 옆으로 더 있다는 표시 (2026-11-25 동욱). 고른 탭은 보이는 곳으로 */
 function domEdge(show){
   const el = document.getElementById("dom"); if (!el) return;
@@ -605,7 +620,8 @@ addEventListener("resize", () => domEdge(false));
 
 function loadLocal(){
   try { prog = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch(e) { prog = {}; }
-  try { const a = JSON.parse(localStorage.getItem("chewha-vocab-add-v1") || "null"); if (a) { ADD = readAdd(a); rebuild(); } } catch(e) {}
+  try { const a = JSON.parse(localStorage.getItem("chewha-vocab-add-v1") || "null"); if (a) ADD = readAdd(a); } catch(e) {}
+  rebuild();
 }
 function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(prog)); } catch(e) {} }
 
@@ -618,6 +634,7 @@ function save(id, patch, how){
     next.history = [ ...(cur.history || []), { at: nowIso(), level: next.level, how } ].slice(-10);
   }
   prog = { ...prog, [id]: next };
+  rebuild();
   if (mode === "db" && db) {
     chains[id] = (chains[id] || Promise.resolve())
       .then(() => db.doc("progress/" + id).set(next))
@@ -640,7 +657,7 @@ const pill = L => `<span class="pill p${L}">${L} ${LV[L]}</span>`;
 function renderHome(){
   const all = counts(TERMS.map(t => t.id)), d = kday();
   const due = TERMS.filter(t => { const x = srsOf(t.id); return x && x.due <= d; }).length;
-  const fresh = ALL.filter(t => isFresh(t) && lv(t.id) < 4).length;
+  const fresh = ALL.filter(t => isFresh(t) && lv(t.id) < 4 && !isHid(t.id)).length;
   return `
   ${statusNote()}
   ${S.domain === "외국어 단어장" ? `<p class="note">볼트 「영어 단어장」의 단어를 가져와요. 지금은 ${TERMS.length}개예요. /memory-check로 단어를 넣으면 몇 초 안에 여기에도 들어와요 (맥이 켜져 있을 때). 발음매개·암기 사진·회화 문장의 장소(면·장소 사진·장면 그림)는 <a href="../palace/">러닝 노트</a> 앱에서 해요.</p>` : ""}
@@ -792,10 +809,10 @@ function renderDomField(){
 }
 function renderList(){
   if (S.listCat === "req") S.listCat = "fix";   // 예전 「수정 요청」 칩은 「고칠 단어」로 합쳐짐
-  const nf = fixList().length;
+  const nf = fixList().length, nh = hidList().length;
   const nfirst = firstList().length;
-  const chips = `<div class="chips">${nfirst || S.listCat === "first" ? `<button class="chip ${S.listCat==="first"?"on":""}" data-listcat="first">먼저 배울 말 <span>${nfirst}</span></button>` : ""}${["all", ...CATS].map(c => `<button class="chip ${S.listCat===c?"on":""}" data-listcat="${esc(c)}">${c==="all"?"전체":esc(c)}</button>`).join("")}${nf || S.listCat === "fix" ? `<button class="chip ${S.listCat==="fix"?"on":""}" data-listcat="fix" style="${S.listCat==="fix"?"":"color:var(--accent);border-color:var(--accent)"}">고칠 단어 <span>${nf}</span></button>` : ""}</div>
-  ${S.listCat === "fix" ? `<p class="small muted">모든 단어장에서 「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어예요. 펼쳐서 글을 고치거나 표시를 풀 수 있어요. Brainy에게 맡기면 뜻을 고치고 위키 페이지도 새로 만들거나 고쳐요.</p>${fixAskBtn()}` : ""}${S.listCat === "first" ? `<p class="small muted">이유별로 묶었어요. 위 묶음부터 익혀요. 내가 대화에서 직접 쓰는 말은 아는 말로 보고 빼요. 목표 단계까지 간 말도 빠져요.</p>` : ""}`;
+  const chips = `<div class="chips">${nfirst || S.listCat === "first" ? `<button class="chip ${S.listCat==="first"?"on":""}" data-listcat="first">먼저 배울 말 <span>${nfirst}</span></button>` : ""}${["all", ...CATS].map(c => `<button class="chip ${S.listCat===c?"on":""}" data-listcat="${esc(c)}">${c==="all"?"전체":esc(c)}</button>`).join("")}${nf || S.listCat === "fix" ? `<button class="chip ${S.listCat==="fix"?"on":""}" data-listcat="fix" style="${S.listCat==="fix"?"":"color:var(--accent);border-color:var(--accent)"}">고칠 단어 <span>${nf}</span></button>` : ""}${nh || S.listCat === "hid" ? `<button class="chip ${S.listCat==="hid"?"on":""}" data-listcat="hid">숨긴 단어 <span>${nh}</span></button>` : ""}</div>
+  ${S.listCat === "fix" ? `<p class="small muted">모든 단어장에서 「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어예요. 펼쳐서 글을 고치거나 표시를 풀 수 있어요. Brainy에게 맡기면 뜻을 고치고 위키 페이지도 새로 만들거나 고쳐요.</p>${fixAskBtn()}` : ""}${S.listCat === "hid" ? `<p class="small muted">시험·복습에서 「삭제」로 숨긴 단어예요(모든 단어장). 볼트 단어장에는 그대로 있어요. 「다시 꺼내기」를 누르면 시험·복습·목록에 다시 나와요.</p>` : ""}${S.listCat === "first" ? `<p class="small muted">이유별로 묶었어요. 위 묶음부터 익혀요. 내가 대화에서 직접 쓰는 말은 아는 말로 보고 빼요. 목표 단계까지 간 말도 빠져요.</p>` : ""}`;
   return `<input type="search" id="listQ" placeholder="단어나 뜻으로 찾기" value="${esc(S.listQ)}" aria-label="단어 찾기">
   ${chips}
   ${S.detail && BYID[S.detail] && !listItems().slice(0, 300).some(t => t.id === S.detail) ? detailHtml(BYID[S.detail]) : ""}
@@ -803,6 +820,11 @@ function renderList(){
 }
 const listItems = () => { const q = S.listQ.trim().toLowerCase(), fx = S.listCat === "fix" || S.listCat === "req", first = S.listCat === "first"; return (fx ? ALL : first ? firstList() : TERMS).filter(t => (fx || first || S.listCat === "all" || t.cat === S.listCat) && (!fx || isFix(t.id)) && (!q || (t.term + " " + t.def + " " + reqOf(t.id)).toLowerCase().includes(q))).sort(priFirst); };
 function listRows(){
+  if (S.listCat === "hid") {
+    const q = S.listQ.trim().toLowerCase(), hs = hidList().filter(t => !q || (t.term + " " + t.def).toLowerCase().includes(q));
+    if (!hs.length) return `<p class="empty">${q ? "찾는 단어가 없어요." : "숨긴 단어가 없어요.<br>시험·복습 카드에서 「삭제」를 누르면 여기에 모여요."}</p>`;
+    return `<div class="list">${hs.map(t => `<div class="row" style="cursor:default"><div class="t"><b>${esc(t.term)}</b><span>${esc(t.dom)} · ${esc(t.def)}</span></div><button class="btn ghost" data-act="unhide" data-id="${esc(t.id)}" style="padding:6px 12px">다시 꺼내기</button></div>`).join("")}</div>`;
+  }
   const items = listItems();
   if (!items.length) return `<p class="empty">${S.listCat === "fix" || S.listCat === "req" ? "고칠 단어로 표시한 단어가 없어요.<br>단어를 펼쳐 「이 단어는 고쳐요」를 누르고 무엇이 틀렸는지 적으면 여기에 모여요." : S.listCat === "first" ? esc(S.domain) + "에는 지금 먼저 배울 말이 없어요.<br>물어본 말 · 일하며 나온 말 · 실습에 곧 나올 말이 생기면 여기에 떠요." : TERMS.length ? "찾는 단어가 없어요." : esc(S.domain) + "에는 아직 단어가 없어요."}</p>`;
   if (S.listCat === "first" && !S.listQ.trim()) return WHY_ORDER.map(w => {   // 먼저 배울 말 — 이유별 묶음 (곧 나옴은 나올 곳별로)
@@ -836,7 +858,7 @@ function detailHtml(t){
 
 function render(){
   const ae = document.activeElement;
-  if (ae && (ae.id === "rvTxt" || ae.classList?.contains("bt-in") || ae.classList?.contains("rq-in") || ae.classList?.contains("mn-in"))) { pendingRender = true; return; }
+  if (ae && (ae.id === "rvTxt" || ae.classList?.contains("bt-in") || ae.classList?.contains("rq-in") || ae.classList?.contains("mn-in") || ae.classList?.contains("wt-in"))) { pendingRender = true; return; }
   pendingRender = false;
   const v = view();
   document.querySelectorAll("#nav a, #tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
@@ -845,7 +867,7 @@ function render(){
   if (v === "list" && searchFocused) { document.getElementById("listOut").innerHTML = listRows(); return; }
   main.innerHTML = v === "stage" ? renderStage() : v === "new" ? renderNew() : v === "lec" ? (S.domain === "학습 단어장" ? renderLec() : `<section class="card"><p class="empty">강의 용어는 학습 단어장에만 있어요.<br>${esc(S.domain)}에는 아직 강의가 없어요.</p></section>`) : v === "field" ? (S.domain === "학습 단어장" && S.fieldMode === "lec" ? `<div class="fseg"><button class="chip" data-fmode="">단어장 분야</button><button class="chip on">강의 용어 분야</button></div>` + renderField() : renderDomField()) : v === "review" ? renderReview() : v === "list" ? renderList() : renderHome();
   const domEl = document.getElementById("dom");
-  domEl.innerHTML = Object.keys(DOMAINS).map(d => `<button role="tab" aria-selected="${S.domain===d}" class="${S.domain===d?"on":""}" data-dom="${d}">${d}<span>${ALL.filter(t => t.dom===d).length}</span></button>`).join("");
+  domEl.innerHTML = Object.keys(DOMAINS).map(d => `<button role="tab" aria-selected="${S.domain===d}" class="${S.domain===d?"on":""}" data-dom="${d}">${d}<span>${ALL.filter(t => t.dom===d && !isHid(t.id)).length}</span></button>`).join("");
   domEdge(true);
   const pb = document.getElementById("pickbar"), pbh = pickBar(); if (pb) pb.remove(); if (pbh) document.body.insertAdjacentHTML("beforeend", pbh);
   document.getElementById("sub").textContent = `${S.domain} ${TERMS.length}개 · 목표 달성 ${TERMS.filter(t => lv(t.id) >= goalOf(t.id)).length}`;
@@ -887,7 +909,8 @@ document.addEventListener("click", e => {
     S.reqEdit = null; document.activeElement?.blur?.();
     save(id, { fix: true, fixAt: prog[id]?.fixAt || nowIso(), req: txt || null, reqAt: txt ? nowIso() : null }, "고칠 단어"); return;
   }
-  if (d.act === "rqdel") { S.reqEdit = null; document.activeElement?.blur?.(); save(d.id, { fix: false, fixAt: null, req: null, reqAt: null }, "고칠 단어 풀기"); return; }
+  if (d.act === "rqdel") { S.reqEdit = null; document.activeElement?.blur?.(); save(d.id, { fix: false, fixAt: null, req: null, reqAt: null, defEdit: null }, "고칠 단어 풀기"); return; }
+  if (d.act === "unhide") { const t = BYID[d.id]; save(d.id, { hide: false, hideAt: null }, "숨긴 단어 다시 꺼냄"); toast(`「${t ? t.term : "단어"}」를 다시 꺼냈어요.`); return; }
   if (d.act === "fixask") {
     if (window.BRAINY_CHAT) window.BRAINY_CHAT.ask(FIX_ASK(fixList().length));
     else { note = "Brainy 대화창을 아직 못 불러왔어요. 잠시 뒤 다시 눌러 주세요."; render(); }
@@ -962,7 +985,7 @@ async function init(){
   const timer = setTimeout(() => { if (mode === "loading") { note = "기록을 아직 불러오지 못했어요. 연결을 확인해 주세요."; render(); } }, 10000);
   db.collection("progress").onSnapshot(snap => {
     const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
-    prog = m; mode = "db";
+    prog = m; mode = "db"; rebuild();
     if (!snap.metadata.fromCache) { clearTimeout(timer); if (note.startsWith("기록을 아직")) note = ""; }
     render();
   }, err => { clearTimeout(timer); mode = "local"; loadLocal(); note = "기록 저장소에 연결하지 못해 이 기기에만 저장해요."; render(); });
@@ -1437,8 +1460,63 @@ function rvCard(){
       : step === 3 ? `<div class="btns"><button class="btn primary" data-rv="check" ${RV.busy ? "disabled" : ""}>${RV.busy ? "Claude가 읽는 중…" : sample ? "Claude에게 확인받기" : "예시와 비교하기"}</button></div>`
       : `<div class="btns"><button class="btn primary" data-rv="flip">뒤집기</button></div>`}
   </section>
+  ${wtTools(t, RV.edit === t.id)}
   <p class="small muted mono" style="text-align:center">${RV.i + 1} / ${RV.queue.length}</p>`;
 }
+/* 시험·복습 카드의 「수정」「삭제」 (2026-12-09 동욱) — 카드 밖(누르면 뒤집히는 칸 밖)에 둔다.
+   수정은 뜻을 그 자리에서 고쳐 고칠 단어로 올리고(볼트 반영은 Brainy) · 삭제는 「안 볼 단어」로 숨김(되돌리기 6초) · 둘 다 바로 다음 문제로 */
+function wtTools(t, editing){
+  const pend = t.defOrig ? `<p class="small muted" style="margin:0">✎ 고친 뜻을 먼저 보여 줘요 — 볼트 단어장에 들어가면 이 표시가 사라져요.</p>` : "";
+  if (editing) return `<div class="card stack" style="padding:12px">
+    <label class="small muted" for="wtDef">「${esc(t.term)}」 뜻 고치기 — 저장하면 볼트 단어장 표에도 넣도록 「고칠 단어」에 올라가요</label>
+    <textarea id="wtDef" class="wt-in" maxlength="400" style="min-height:72px">${esc(t.def)}</textarea>
+    <div class="btns"><button class="btn ghost" data-wt="cancel" data-id="${esc(t.id)}">취소</button><button class="btn primary" data-wt="save" data-id="${esc(t.id)}">저장하고 다음 문제</button></div></div>`;
+  return `<div class="btns" style="gap:6px;justify-content:center;align-items:center">${pend}
+    <button class="btn ghost" data-wt="edit" data-id="${esc(t.id)}" style="padding:6px 12px">✎ 수정</button>
+    <button class="btn ghost" data-wt="hide" data-id="${esc(t.id)}" style="padding:6px 12px">🗑 삭제</button></div>`;
+}
+function wtSaveDef(id, val){
+  const t = BYID[id]; if (!t) return false;
+  val = String(val || "").trim().slice(0, 400);
+  if (!val || val === t.def) return false;
+  const was = t.defOrig || t.def;
+  save(id, { fix: true, fixAt: prog[id]?.fixAt || nowIso(), req: ("뜻을 이렇게 고쳐 주세요: " + val).slice(0, 300), reqAt: nowIso(), defEdit: val, defEditAt: nowIso(), defWas: was }, "시험 중 뜻 고침");
+  toast(`「${t.term}」 뜻을 고쳤어요 — 볼트에 넣도록 「고칠 단어」에 올렸어요.`);
+  return true;
+}
+/* 숨긴 단어는 이번 시험에서 아예 뺀다 — 점수(몇 개 중 몇 개)에도 안 들어감 */
+function wtHide(id){
+  const t = BYID[id]; if (!t) return;
+  const inRv = view() === "review" && RV.queue, inB = view() === "stage" && S.batch;
+  let rvSnap = null, bSnap = null;
+  if (inRv) {
+    rvSnap = { queue: RV.queue, i: RV.i };
+    const before = RV.queue.slice(0, RV.i).filter(x => x === id).length;
+    RV.queue = RV.queue.filter(x => x !== id); RV.i -= before; RV.again.delete(id);
+    RV.flipped = false; RV.res = null; RV.err = ""; RV.edit = null;
+  }
+  if (inB) { bSnap = S.batch.ids; S.batch.ids = S.batch.ids.filter(x => x !== id); delete S.batch.res[id]; S.batch.edit = null; }
+  save(id, { hide: true, hideAt: nowIso() }, "안 볼 단어로 숨김");
+  toastUndo(`「${t.term}」를 안 볼 단어로 숨겼어요.`, () => {
+    if (rvSnap && RV.queue && view() === "review") { RV.queue = RV.queue.slice(0, RV.i).concat(id, RV.queue.slice(RV.i)); RV.flipped = false; RV.res = null; }
+    if (bSnap && S.batch && !S.batch.ids.includes(id)) S.batch.ids = bSnap.filter(x => x === id || S.batch.ids.includes(x));
+    save(id, { hide: false, hideAt: null }, "숨긴 단어 되돌림");
+  });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-wt]"); if (!b) return;
+  const a = b.dataset.wt, id = b.dataset.id, batch = view() === "stage" && S.batch;
+  if (a === "edit") { if (batch) S.batch.edit = id; else RV.edit = id; render(); const el = document.getElementById("wtDef"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } return; }
+  if (a === "cancel") { if (batch) S.batch.edit = null; else RV.edit = null; document.activeElement?.blur?.(); render(); return; }
+  if (a === "save") {
+    const val = document.getElementById("wtDef")?.value; document.activeElement?.blur?.();
+    if (batch) { S.batch.edit = null; if (!wtSaveDef(id, val)) render(); return; }
+    RV.edit = null;
+    if (wtSaveDef(id, val) && RV.queue?.[RV.i] === id) { RV.i++; RV.flipped = false; RV.res = null; RV.err = ""; }   // 고친 단어는 다음에 다시 — 시험은 바로 다음 문제로
+    render(); return;
+  }
+  if (a === "hide") { wtHide(id); return; }
+});
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-rv]"); if (!el || view() !== "review") return;
   if (e.target.closest("details,summary,a,[data-go]") && el.dataset.rv === "flip") return;
@@ -1518,6 +1596,7 @@ function renderBatch(){
       ${r?.pass ? `<p class="small">내 ${fg ? "문장" : "명령"} · ${esc(B.drafts[id] || "")}</p>` : `<textarea class="bt-in" data-bid="${id}" placeholder="${fg ? "이 단어를 넣은 영어 한 문장" : "이 단어를 넣어 Claude에게 시키거나 실제로 할 말 한 문장"}">${esc(B.drafts[id] || "")}</textarea>`}
       ${r && !r.self ? `${r.good ? `<p class="small"><span class="muted">잘한 점</span> · ${esc(r.good)}</p>` : ""}${r.fix ? `<p class="small"><span class="muted">${r.pass ? "더하면 좋은 점" : "고칠 점"}</span> · ${esc(r.fix)}</p>` : ""}${r.example ? `<p class="small"><span class="muted">이렇게 써요</span> · ${esc(r.example)}</p>` : ""}` : ""}
       ${B.self && !r?.pass && (B.drafts[id] || "").trim() ? `<div class="btns"><button class="btn" data-bself="${id}" data-ok="0">아직</button><button class="btn primary" data-bself="${id}" data-ok="1">뜻에 맞게 썼어요 → ④</button></div>` : ""}
+      ${r?.pass ? "" : wtTools(t, B.edit === id).replace("저장하고 다음 문제", "뜻 저장")}
     </div>`; }).join("");
   h += `</section>${B.err ? `<p class="note">${esc(B.err)}</p>` : ""}
     <div class="btns">${done ? `<span class="small" style="align-self:center">${B.ids.length}개 중 <b>${up}개</b>가 ${ro(LV[4])} 올라갔어요</span>` : ""}
@@ -1836,7 +1915,7 @@ init();
     rules: function () {
       return ["[고칠 단어 처리 — 동욱이 「고칠 단어 처리해 줘」 「오류 고쳐 줘」처럼 시키면]",
         "- 이건 앱 고치기(app_edit_start)가 아니라 볼트 일이다. 단어 뜻·위키 페이지는 볼트가 정본이라, 볼트를 고치면 맥 동기화가 몇 초 안에 이 단어장에 다시 올린다.",
-        "- 순서: ① 아래 [지금 앱 상태]의 고칠 단어와 동욱이 적은 글을 본다 ② vault_search 로 그 단어가 있는 곳(단어장 표 줄 — 학습 단어장은 위키 「영상 편집 용어 사전」, 외국어는 영어 단어장 표, 위키 개념은 그 개념 페이지)과 그 단어의 위키 페이지를 찾고 vault_read 로 읽는다 ③ 뜻이 틀렸으면 표 줄을 vault_write patch 로 고친다 ④ 위키 페이지 내용이 틀렸으면 그 페이지를 patch 로 고친다 ⑤ 위키 페이지가 없거나 「페이지가 없음」이라고 적혀 있으면 같은 영역의 다른 위키 페이지를 하나 읽어 frontmatter·형식을 맞춘 뒤 vault_write create 로 새로 만든다 (2_LLMWiki/wiki/<영역>/<단어>.md) ⑥ 중복이면 한쪽 줄·페이지로 합치고 다른 쪽에는 합쳤다고 적는다 (지우기는 없다) ⑦ 다 고친 단어마다 vocab_fix_done 으로 표시를 풀고 무엇을 고쳤는지 한 줄 남긴다.",
+        "- 순서: ① 아래 [지금 앱 상태]의 고칠 단어와 동욱이 적은 글을 본다 ② vault_search 로 그 단어가 있는 곳(단어장 표 줄 — 학습 단어장은 위키 「영상 편집 용어 사전」, 외국어는 영어 단어장 표, 위키 개념은 그 개념 페이지)과 그 단어의 위키 페이지를 찾고 vault_read 로 읽는다 ③ 뜻이 틀렸으면 표 줄을 vault_write patch 로 고친다 (동욱이 시험 중 「수정」으로 뜻을 직접 고친 단어는 progress/<id>.defEdit 에 고친 뜻이 있다 — 표 줄의 뜻 칸을 그 글 그대로 바꾼다) ④ 위키 페이지 내용이 틀렸으면 그 페이지를 patch 로 고친다 ⑤ 위키 페이지가 없거나 「페이지가 없음」이라고 적혀 있으면 같은 영역의 다른 위키 페이지를 하나 읽어 frontmatter·형식을 맞춘 뒤 vault_write create 로 새로 만든다 (2_LLMWiki/wiki/<영역>/<단어>.md) ⑥ 중복이면 한쪽 줄·페이지로 합치고 다른 쪽에는 합쳤다고 적는다 (지우기는 없다) ⑦ 다 고친 단어마다 vocab_fix_done 으로 표시를 풀고 무엇을 고쳤는지 한 줄 남긴다.",
         "- 붙여 넣어 올린 단어와 옮긴 후보(브랜드·상품 · 스킬 · MCP)도 동욱이 볼트에 넣으라고 하면 같은 방법으로 볼트 표·페이지에 넣는다.",
         "- 다 하면 단어마다 한 줄로 무엇을 했는지(뜻 고침 · 페이지 고침 · 페이지 새로 만듦 · 중복 합침) 알려 준다. 적은 글만으로 어떻게 고칠지 알 수 없는 단어는 고치지 말고 그 단어만 짧게 묻는다."].join("\n");
     },
@@ -1857,12 +1936,12 @@ init();
         "- 외국어 발음매개 · 암기 사진·PDF 넣기 · 회화 문장의 기억의 궁전(면·장소 사진·장면 그림)은 따로 뗀 「러닝 노트」 앱(옛 기억의 궁전 · ../palace/)에서 한다 (2026-11-28 · 2026-12-05 이름 바꿈). 여기 외국어 단어장은 단어 복습만.",
         "- 단어장: " + Object.keys(DOMAINS).map(function (d) { return d + " " + ALL.filter(function (t) { return t.dom === d; }).length; }).join(" · "),
         "- 단어를 새로 넣거나 정리할 때 규칙: 맥 단축키 앱과 겹치는 내용은 한쪽에만 둔다(단축키는 단축키 앱, 개념 설명은 단어장) · 동욱이 이미 알 만한 기본 단어는 넣지 않는다 · 브랜드·상품 단어, 스킬 설명, MCP 설명은 각자 단어장(dom: 브랜드·상품 · 스킬 · MCP)으로 따로 둔다",
-        "- 앱 저장소(app_doc): vo.data/main(단어 목록·뜻) · progress/<단어id>(단계·복습 기록 · fix/req 고칠 단어 · fixDone 고친 기록) · vo.marks/lec(강의 탭 표시) · vo.marks/add(items 붙여 넣어 올린 단어 — cat 이 넣을 분야 · move 옮긴 후보 · cat 옮긴 후보의 넣을 분야 — 볼트에 넣을 때 그 단어장 페이지의 그 「## 분야」 표로) · ctx/<단어id>(카드 장면·쉽게)"].join("\n");
+        "- 앱 저장소(app_doc): vo.data/main(단어 목록·뜻) · progress/<단어id>(단계·복습 기록 · fix/req 고칠 단어 · defEdit 시험 중 고친 뜻 · hide 안 볼 단어로 숨김(볼트 줄은 그대로) · fixDone 고친 기록) · vo.marks/lec(강의 탭 표시) · vo.marks/add(items 붙여 넣어 올린 단어 — cat 이 넣을 분야 · move 옮긴 후보 · cat 옮긴 후보의 넣을 분야 — 볼트에 넣을 때 그 단어장 페이지의 그 「## 분야」 표로) · ctx/<단어id>(카드 장면·쉽게)"].join("\n");
     },
     tools: [
       { name: "vocab_fix_done", description: "고칠 단어 하나를 다 고쳤을 때 「이 단어는 고쳐요」 표시와 적은 글을 풀고, 무엇을 고쳤는지 한 줄 남긴다 (예: 뜻 고침 · 위키 페이지 새로 만듦). 볼트를 실제로 고친 뒤에만.",
         inputSchema: { type: "object", properties: { term: { type: "string" }, note: { type: "string" } }, required: ["term", "note"] },
-        execute: function (i) { var t = findTerm(i.term); if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요"); save(t.id, { fix: false, fixAt: null, req: null, reqAt: null, fixDone: { at: nowIso(), note: String(i.note || "").slice(0, 200), req: reqOf(t.id) } }, "Brainy: 고침"); return t.term + " 고침 표시 풂"; } },
+        execute: function (i) { var t = findTerm(i.term); if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요"); save(t.id, { fix: false, fixAt: null, req: null, reqAt: null, defEdit: null, fixDone: { at: nowIso(), note: String(i.note || "").slice(0, 200), req: reqOf(t.id) } }, "Brainy: 고침"); return t.term + " 고침 표시 풂"; } },
       { name: "vocab_set_level", description: "단어 하나의 단계를 올린다 (2 만남 = 뜻 보고 맞힘 · 3 소화 = 맥락 보고 맞힘 · 4 실행 = 단어로 명령·실제로 씀). 동욱이 그 수준에 왔다고 분명히 말했을 때만. 단계는 내려가지 않는다.",
         inputSchema: { type: "object", properties: { term: { type: "string" }, level: { type: "integer", enum: [2, 3, 4] }, why: { type: "string" } }, required: ["term", "level"] },
         execute: function (i) { var t = findTerm(i.term); if (!t) throw new Error("「" + i.term + "」 단어를 못 찾았어요"); save(t.id, { level: i.level }, "Brainy: " + (i.why || "대화에서")); return t.term + " → " + LV[i.level]; } },

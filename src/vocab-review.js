@@ -223,8 +223,63 @@ function rvCard(){
       : step === 3 ? `<div class="btns"><button class="btn primary" data-rv="check" ${RV.busy ? "disabled" : ""}>${RV.busy ? "Claude가 읽는 중…" : sample ? "Claude에게 확인받기" : "예시와 비교하기"}</button></div>`
       : `<div class="btns"><button class="btn primary" data-rv="flip">뒤집기</button></div>`}
   </section>
+  ${wtTools(t, RV.edit === t.id)}
   <p class="small muted mono" style="text-align:center">${RV.i + 1} / ${RV.queue.length}</p>`;
 }
+/* 시험·복습 카드의 「수정」「삭제」 (2026-12-09 동욱) — 카드 밖(누르면 뒤집히는 칸 밖)에 둔다.
+   수정은 뜻을 그 자리에서 고쳐 고칠 단어로 올리고(볼트 반영은 Brainy) · 삭제는 「안 볼 단어」로 숨김(되돌리기 6초) · 둘 다 바로 다음 문제로 */
+function wtTools(t, editing){
+  const pend = t.defOrig ? `<p class="small muted" style="margin:0">✎ 고친 뜻을 먼저 보여 줘요 — 볼트 단어장에 들어가면 이 표시가 사라져요.</p>` : "";
+  if (editing) return `<div class="card stack" style="padding:12px">
+    <label class="small muted" for="wtDef">「${esc(t.term)}」 뜻 고치기 — 저장하면 볼트 단어장 표에도 넣도록 「고칠 단어」에 올라가요</label>
+    <textarea id="wtDef" class="wt-in" maxlength="400" style="min-height:72px">${esc(t.def)}</textarea>
+    <div class="btns"><button class="btn ghost" data-wt="cancel" data-id="${esc(t.id)}">취소</button><button class="btn primary" data-wt="save" data-id="${esc(t.id)}">저장하고 다음 문제</button></div></div>`;
+  return `<div class="btns" style="gap:6px;justify-content:center;align-items:center">${pend}
+    <button class="btn ghost" data-wt="edit" data-id="${esc(t.id)}" style="padding:6px 12px">✎ 수정</button>
+    <button class="btn ghost" data-wt="hide" data-id="${esc(t.id)}" style="padding:6px 12px">🗑 삭제</button></div>`;
+}
+function wtSaveDef(id, val){
+  const t = BYID[id]; if (!t) return false;
+  val = String(val || "").trim().slice(0, 400);
+  if (!val || val === t.def) return false;
+  const was = t.defOrig || t.def;
+  save(id, { fix: true, fixAt: prog[id]?.fixAt || nowIso(), req: ("뜻을 이렇게 고쳐 주세요: " + val).slice(0, 300), reqAt: nowIso(), defEdit: val, defEditAt: nowIso(), defWas: was }, "시험 중 뜻 고침");
+  toast(`「${t.term}」 뜻을 고쳤어요 — 볼트에 넣도록 「고칠 단어」에 올렸어요.`);
+  return true;
+}
+/* 숨긴 단어는 이번 시험에서 아예 뺀다 — 점수(몇 개 중 몇 개)에도 안 들어감 */
+function wtHide(id){
+  const t = BYID[id]; if (!t) return;
+  const inRv = view() === "review" && RV.queue, inB = view() === "stage" && S.batch;
+  let rvSnap = null, bSnap = null;
+  if (inRv) {
+    rvSnap = { queue: RV.queue, i: RV.i };
+    const before = RV.queue.slice(0, RV.i).filter(x => x === id).length;
+    RV.queue = RV.queue.filter(x => x !== id); RV.i -= before; RV.again.delete(id);
+    RV.flipped = false; RV.res = null; RV.err = ""; RV.edit = null;
+  }
+  if (inB) { bSnap = S.batch.ids; S.batch.ids = S.batch.ids.filter(x => x !== id); delete S.batch.res[id]; S.batch.edit = null; }
+  save(id, { hide: true, hideAt: nowIso() }, "안 볼 단어로 숨김");
+  toastUndo(`「${t.term}」를 안 볼 단어로 숨겼어요.`, () => {
+    if (rvSnap && RV.queue && view() === "review") { RV.queue = RV.queue.slice(0, RV.i).concat(id, RV.queue.slice(RV.i)); RV.flipped = false; RV.res = null; }
+    if (bSnap && S.batch && !S.batch.ids.includes(id)) S.batch.ids = bSnap.filter(x => x === id || S.batch.ids.includes(x));
+    save(id, { hide: false, hideAt: null }, "숨긴 단어 되돌림");
+  });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-wt]"); if (!b) return;
+  const a = b.dataset.wt, id = b.dataset.id, batch = view() === "stage" && S.batch;
+  if (a === "edit") { if (batch) S.batch.edit = id; else RV.edit = id; render(); const el = document.getElementById("wtDef"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } return; }
+  if (a === "cancel") { if (batch) S.batch.edit = null; else RV.edit = null; document.activeElement?.blur?.(); render(); return; }
+  if (a === "save") {
+    const val = document.getElementById("wtDef")?.value; document.activeElement?.blur?.();
+    if (batch) { S.batch.edit = null; if (!wtSaveDef(id, val)) render(); return; }
+    RV.edit = null;
+    if (wtSaveDef(id, val) && RV.queue?.[RV.i] === id) { RV.i++; RV.flipped = false; RV.res = null; RV.err = ""; }   // 고친 단어는 다음에 다시 — 시험은 바로 다음 문제로
+    render(); return;
+  }
+  if (a === "hide") { wtHide(id); return; }
+});
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-rv]"); if (!el || view() !== "review") return;
   if (e.target.closest("details,summary,a,[data-go]") && el.dataset.rv === "flip") return;
@@ -304,6 +359,7 @@ function renderBatch(){
       ${r?.pass ? `<p class="small">내 ${fg ? "문장" : "명령"} · ${esc(B.drafts[id] || "")}</p>` : `<textarea class="bt-in" data-bid="${id}" placeholder="${fg ? "이 단어를 넣은 영어 한 문장" : "이 단어를 넣어 Claude에게 시키거나 실제로 할 말 한 문장"}">${esc(B.drafts[id] || "")}</textarea>`}
       ${r && !r.self ? `${r.good ? `<p class="small"><span class="muted">잘한 점</span> · ${esc(r.good)}</p>` : ""}${r.fix ? `<p class="small"><span class="muted">${r.pass ? "더하면 좋은 점" : "고칠 점"}</span> · ${esc(r.fix)}</p>` : ""}${r.example ? `<p class="small"><span class="muted">이렇게 써요</span> · ${esc(r.example)}</p>` : ""}` : ""}
       ${B.self && !r?.pass && (B.drafts[id] || "").trim() ? `<div class="btns"><button class="btn" data-bself="${id}" data-ok="0">아직</button><button class="btn primary" data-bself="${id}" data-ok="1">뜻에 맞게 썼어요 → ④</button></div>` : ""}
+      ${r?.pass ? "" : wtTools(t, B.edit === id).replace("저장하고 다음 문제", "뜻 저장")}
     </div>`; }).join("");
   h += `</section>${B.err ? `<p class="note">${esc(B.err)}</p>` : ""}
     <div class="btns">${done ? `<span class="small" style="align-self:center">${B.ids.length}개 중 <b>${up}개</b>가 ${ro(LV[4])} 올라갔어요</span>` : ""}
