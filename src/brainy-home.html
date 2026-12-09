@@ -328,12 +328,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .ic { display: grid; gap: 6px; margin: 8px 0 4px; }
 .lgask { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; margin-top: 6px; }
 /* Brainy chat sheet */
-.fab { position: fixed; z-index: 6; right: max(16px, calc(env(safe-area-inset-right, 0px) + 12px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); font: inherit; font-weight: 700; font-size: 15px; border: 0; border-radius: 999px; padding: 13px 18px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 20px rgba(0,0,0,.18); cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
-.fab svg { width: 18px; height: 18px; }
+/* ✦ Brainy 단추 — 오른쪽 위, 맥 동기화 표시 옆 (2026-12-09 동욱 「밑에 … 차지하는데 그게 아니라 … 오른쪽 위에 동기화 버튼 옆에」). 묶음 #hm-top 은 아래 스크립트가 만든다 */
+#hm-top { position: fixed; z-index: 11; top: calc(8px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 6px; }
+#hm-top #bsync { position: static; }
+.fab { position: relative; font: inherit; font-weight: 700; font-size: 13px; height: 30px; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px 0 10px; background: var(--bg); color: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+.fab:hover, .fab:focus-visible { border-color: var(--accent); }
+@media (pointer: coarse) { .fab { height: auto; min-height: 44px; } }
+.fab svg { width: 15px; height: 15px; color: var(--accent); }
 /* 대화창 = 서비스형 채팅 (2026-11-18 동욱 "모든 칸을 다 덮지 않고 플랫폼 서비스의 채팅 칸처럼") — 컴퓨터는 오른쪽 아래에 붙는 창, 폰은 아래에서 올라오는 창. 다른 앱의 대화창(brainy-chat.js)과 같은 모양 */
 .sheet { position: fixed; z-index: 20; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: 420px; height: min(680px, calc(100vh - 100px)); height: min(680px, calc(100dvh - 100px)); background: var(--bg); display: grid; grid-template-rows: auto auto 1fr auto; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.28); overflow: hidden; overscroll-behavior: contain; }
 .sheet[hidden] { display: none !important; }
-@media (min-width: 1000px) { html.chat-dock body { margin-right: 452px; } html.chat-dock .sheet { top: 16px; height: auto; } }   /* 컴퓨터: 창을 열면 앱을 왼쪽으로 비켜 세워 덮지 않게 */
+@media (min-width: 1000px) { html.chat-dock body { margin-right: 452px; } html.chat-dock .sheet { top: calc(52px + env(safe-area-inset-top, 0px)); height: auto; } }   /* 컴퓨터: 창을 열면 앱을 왼쪽으로 비켜 세워 덮지 않게 */
 .sheet textarea { scrollbar-width: none; }
 .sheet textarea::-webkit-scrollbar { display: none; }
 .sheet .msgs { min-height: 0; overscroll-behavior: contain; }
@@ -3166,5 +3171,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     S.sample = s || null; if (!s) S.sampleOff = true; render();
     if (s && s.limits) s.limits().then(function (l) { S.toolsOK = !!(l && l.tools); S.canImages = !!(l && l.images); if (l && l.images) S.maxImages = l.images.maxCount || 5; if (!sheet.hidden) renderChat(); render(); }).catch(function () { S.toolsOK = false; });
   }).catch(function () { S.sampleOff = true; render(); });
+})();
+(function () {   // ✦ Brainy 단추를 동기화 표시 옆 오른쪽 위 묶음으로 (2026-12-09)
+  var w = document.createElement("div"); w.id = "hm-top"; document.body.appendChild(w);
+  function put() { var b = document.getElementById("bsync"), f = document.getElementById("fab"); if (b && b.parentNode !== w) w.insertBefore(b, w.firstChild); if (f && f.parentNode !== w) w.appendChild(f); }
+  put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
 })();
 </script>

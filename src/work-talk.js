@@ -29,7 +29,7 @@ window.WT = (() => {
   /* 결과 폴더 이름 — 맥(practice_media.py)이 같은 규칙으로 읽는다: 파일 이름에 못 쓰는 글자는 빈칸 */
   const dirName = s => String(s || "").normalize("NFC").replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim();
   const mmss = n => { n = Math.max(0, Math.round(+n || 0)); return (n >= 60 ? Math.floor(n / 60) + "분 " : "") + (n % 60) + "초"; };
-  const RUN_MAX = 95 * 60000;   // 맥 한도 90분 + 여유 — 이보다 오래 「기다림」이면 화면이 닫혀 답을 놓친 것
+  const RUN_MAX = 24 * 3600000;   // 한도 없음(2026-12-09) — 맥이 답을 하루 둔다. 그보다 오래 「기다림」이면 답을 놓친 것 (다시 붙기 watch 가 없으면 gone 으로 알린다)
 
   /* 동작 하나를 사람 말로 — 맥 ai_runner._step 의 {k 동작, w 대상, at 시작 뒤 초}. 「파일 이름만 보이면 실패」(광고 실습 검증 §0-2) */
   const NICE = { "진행.md": "진행 기록", "보고서.md": "보고서" };

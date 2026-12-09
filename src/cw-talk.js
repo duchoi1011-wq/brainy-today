@@ -71,9 +71,8 @@ function talkFab(){
   const R = document.documentElement.style, tb = document.getElementById("tabbar"), cols = document.querySelector(".cols");
   const hd = document.querySelector("header"); if (hd) R.setProperty("--hh", hd.offsetHeight + "px");   // 창 폭을 바꿔도 머리말 높이를 다시 잰다 (검증 낮음 3)
   if (tb) R.setProperty("--tbh", tb.offsetHeight + "px");   // 쓰는 칸·오른쪽 창이 아래 탭 줄에 가리지 않게
-  if (cols) { const fb = document.getElementById("bc-fab"), fr = fb && !fb.hidden && fb.offsetWidth ? fb.getBoundingClientRect() : null, sd = cols.querySelector(".side");
-    const lift = fr && sd && fr.left < sd.getBoundingClientRect().right ? Math.round(innerHeight - fr.top + 8) : 0;   // 오른쪽 아래 Brainy 단추가 창과 겹치면 창을 그 위에서 멈춘다 — 보내기를 덮지 않게
-    const tbh = Math.max((tb ? tb.offsetHeight : 64) + 12, lift), end = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) + (parseFloat(getComputedStyle(document.body, "::after").height) || 0);
+  if (cols) {
+    const tbh = (tb ? tb.offsetHeight : 64) + 12, end = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) + (parseFloat(getComputedStyle(document.body, "::after").height) || 0);
     R.setProperty("--sideb", tbh + "px"); R.setProperty("--colsx", Math.max(0, Math.round(end - tbh)) + "px"); }   // 창은 탭 줄 바로 위까지 · 두 칸 영역을 페이지 끝 여백(바닥 여백 + Brainy 창 body::after 72) 안쪽까지 늘려(페이지 길이는 그대로) 끝에서도 머리말 밑으로 안 밀리게
   const f = document.getElementById("talk-form"), r = f && f.isConnected ? f.getBoundingClientRect() : null;
   const bot = innerHeight - (tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0);
@@ -87,7 +86,7 @@ function talkFab(){
   const show = !!r && !on && innerWidth < 1100;
   if (show) { const busy = TALK && TALK.busy, h = busy ? `<span class="dot" aria-hidden="true"></span> 팀이 답하는 중 — 같이 하기 보기` : `✏️ 같이 하기에 쓰기${TALK_DRAFT[TALK && TALK.id] ? " · 쓰던 글 있음" : ""}`;
     if (j._h !== h) { j.innerHTML = h; j._h = h; }
-    const fb = document.getElementById("bc-fab"); R.setProperty("--fabw", (fb && !fb.hidden && fb.offsetWidth ? fb.offsetWidth + 12 : 0) + "px"); }
+  }
   j.hidden = !show;
 }
 addEventListener("scroll", talkFab, { passive: true }); addEventListener("resize", () => { talkFab(); requestAnimationFrame(talkFab); });
@@ -152,7 +151,7 @@ function talkRules(b, w, to){
   const L = ["[콘텐츠 관제 — 같이 하기 칸] 동욱은 지금 콘텐츠 관제 앱의 " + (w ? `「${w.title}」 편` : `${bname(b)} 채널`) + " 화면 본문에 있는 대화 칸에서 너에게 일을 맡기고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱).",
     team ? `- 받는 곳: ${b.team.name} 팀 (그 팀 폴더 CLAUDE.md 를 따른다).` : "- 받는 곳: Brainy (볼트).",
     w ? `- 이 편 폴더: 작업/${w.key} — 이 편 일만 한다.` : "- 이 채널의 편·대본 후보 일만 한다.",
-    "- 맡긴 일은 끝까지 한다. 한 번에 90분까지 돈다 — 관문 하나 전체도 이어서 한다. 하는 동안의 동작(읽기·쓰기·실행·스킬)은 앱이 「지금 하는 일」로 저절로 보인다.",
+    "- 맡긴 일은 끝까지 한다. 시간 한도 없이 끝까지 돈다 — 관문 하나 전체도 이어서 한다(멈추기는 동욱의 ■). 하는 동안의 동작(읽기·쓰기·실행·스킬)은 앱이 「지금 하는 일」로 저절로 보인다.",
     "- 답은 줄글로 쓰지 않는다 (2026-12-05 동욱 「너무 줄글로 답을 하고 내 대본 뼈대처럼 좀 시안성 좋게」). 글은 한두 줄만 쓰고, 맨 끝에 아래 보고 블록을 꼭 붙인다. 앱이 이 블록을 카드(한 일 · 검토할 것 · 다음 · 정할 것)로 그린다:",
     "```report",
     '{"say":"무엇을 했는지 한 줄","done":[{"part":"대본·글","what":"한 일 짧게","files":["5-SNS.md"]}],"review":[{"file":"5-SNS.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
@@ -193,7 +192,7 @@ function talkReport(text){
 }
 const talkVisible = text => { const s = String(text || ""), i = s.indexOf("```report"); return (i >= 0 ? s.slice(0, i) : s).trim(); };   // 흐르는 중엔 블록을 숨긴다
 
-/* 보내기 — 맥 팀이 받아 90분까지 돈다(long). 요청 번호(rid)를 대화에 남겨 화면을 닫았다 열어도 다시 붙는다 */
+/* 보내기 — 맥 팀이 받아 끝날 때까지 돈다(long = 한도 없음, 2026-12-09 · 멈추기는 ■). 요청 번호(rid)를 대화에 남겨 화면을 닫았다 열어도 다시 붙는다 */
 function talkSend(q){
   const t = TALK; q = String(q || "").trim();
   if (!t || !q || t.busy) return;
@@ -338,7 +337,7 @@ function talkTurn(x, i){
   if (x.wait && !x.rid && Date.now() - toDate(x.at) > 3 * 60000) {   // 요청 번호 없이 남은 대기 — 따라갈 수 없다. 95분 「도는 중」으로 두지 않는다 (12-05 실제: 맥 다시 켜짐 + 저장 순서로 번호가 빠짐)
     const q = (TALK.turns[i - 1] || {}).content || "";
     return `<div class="tm ai">${head}<div class="tx err">⚠ 이 답은 이어 받을 수 없어요 — 맥 프로그램이 다시 켜지며 끊겼을 수 있어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>${q ? `<div class="picks"><button type="button" class="chip" data-talk-fill="${esc(q)}">같은 말 다시 채우기</button></div>` : ""}</div>`; }
-  if (x.wait) return `<div class="tm ai">${head}${Date.now() - toDate(x.at) < 95 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 맡긴 일이 도는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">⚠ 답을 받기 전에 화면이 닫혔어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>`}</div>`;
+  if (x.wait) return `<div class="tm ai">${head}${Date.now() - toDate(x.at) < 24 * 3600000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 맡긴 일이 도는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">⚠ 답을 받기 전에 화면이 닫혔어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>`}</div>`;
   if (x.err) return `<div class="tm ai">${head}<div class="tx err">${esc(talkVisible(x.content) || "(빈 답)")}</div>${talkSteps(x.steps, x.nsteps, false)}${when}</div>`;
   return `<div class="tm ai">${head}${talkCards(x, i)}${when}</div>`;
 }

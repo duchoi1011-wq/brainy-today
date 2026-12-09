@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "cf0b5ec20d"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=cf0b5ec20d"></script>
+<script>window.BRAINY_VERSION = "7322feddb8"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=7322feddb8"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -181,7 +181,7 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk .tonew{position:absolute;left:50%;top:-48px;transform:translateX(-50%);min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer}
 #talk .tonew[hidden]{display:none}
 #talk .dock .chips{flex-wrap:nowrap;margin-top:8px}#talk .dock .chips .chip{flex:none;white-space:nowrap}   /* 빠른 단추는 한 줄 — 옆으로 넘겨 봐요(대화 목록 자리를 덜 먹게) */
-#talk-jump{position:fixed;z-index:7;left:max(12px,env(safe-area-inset-left,0px));right:calc(var(--fabw,0px) + 16px);bottom:calc(var(--tbh,64px) + 16px);display:flex;align-items:center;gap:8px;min-height:52px;padding:0 16px;border-radius:26px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:16px;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.14);cursor:text}
+#talk-jump{position:fixed;z-index:7;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(var(--tbh,64px) + 16px);display:flex;align-items:center;gap:8px;min-height:52px;padding:0 16px;border-radius:26px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:16px;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.14);cursor:text}
 #talk-jump[hidden]{display:none}#talk-jump .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}   /* 폰: 칸이 화면 밖일 때 접힌 쓰는 줄 — 누르면 칸으로 + 커서 */
 #talk #talk-past{flex:none}#talk #talk-past .in{max-height:40vh;overflow-y:auto}
 @media (max-width:1099px){html.talk-typing #tabbar{display:none}html.talk-typing #talk .dock{bottom:0}}   /* 폰: 쓰는 동안 탭 줄을 접어 키보드 바로 위에 쓰는 칸 */
@@ -257,7 +257,6 @@ button.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;bor
 #talk details.stepd summary,#talk details.full summary{min-height:36px;color:var(--muted);cursor:pointer}
 #talk .tx.clamp{margin-top:6px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 #talk .tx.clamp.open{display:block;-webkit-line-clamp:unset}
-@media (max-width:640px){html.talk-on #bc-fab{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
 #lb[hidden]{display:none}
@@ -1530,9 +1529,8 @@ function talkFab(){
   const R = document.documentElement.style, tb = document.getElementById("tabbar"), cols = document.querySelector(".cols");
   const hd = document.querySelector("header"); if (hd) R.setProperty("--hh", hd.offsetHeight + "px");   // 창 폭을 바꿔도 머리말 높이를 다시 잰다 (검증 낮음 3)
   if (tb) R.setProperty("--tbh", tb.offsetHeight + "px");   // 쓰는 칸·오른쪽 창이 아래 탭 줄에 가리지 않게
-  if (cols) { const fb = document.getElementById("bc-fab"), fr = fb && !fb.hidden && fb.offsetWidth ? fb.getBoundingClientRect() : null, sd = cols.querySelector(".side");
-    const lift = fr && sd && fr.left < sd.getBoundingClientRect().right ? Math.round(innerHeight - fr.top + 8) : 0;   // 오른쪽 아래 Brainy 단추가 창과 겹치면 창을 그 위에서 멈춘다 — 보내기를 덮지 않게
-    const tbh = Math.max((tb ? tb.offsetHeight : 64) + 12, lift), end = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) + (parseFloat(getComputedStyle(document.body, "::after").height) || 0);
+  if (cols) {
+    const tbh = (tb ? tb.offsetHeight : 64) + 12, end = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) + (parseFloat(getComputedStyle(document.body, "::after").height) || 0);
     R.setProperty("--sideb", tbh + "px"); R.setProperty("--colsx", Math.max(0, Math.round(end - tbh)) + "px"); }   // 창은 탭 줄 바로 위까지 · 두 칸 영역을 페이지 끝 여백(바닥 여백 + Brainy 창 body::after 72) 안쪽까지 늘려(페이지 길이는 그대로) 끝에서도 머리말 밑으로 안 밀리게
   const f = document.getElementById("talk-form"), r = f && f.isConnected ? f.getBoundingClientRect() : null;
   const bot = innerHeight - (tb && getComputedStyle(tb).display !== "none" ? tb.offsetHeight : 0);
@@ -1546,7 +1544,7 @@ function talkFab(){
   const show = !!r && !on && innerWidth < 1100;
   if (show) { const busy = TALK && TALK.busy, h = busy ? `<span class="dot" aria-hidden="true"></span> 팀이 답하는 중 — 같이 하기 보기` : `✏️ 같이 하기에 쓰기${TALK_DRAFT[TALK && TALK.id] ? " · 쓰던 글 있음" : ""}`;
     if (j._h !== h) { j.innerHTML = h; j._h = h; }
-    const fb = document.getElementById("bc-fab"); R.setProperty("--fabw", (fb && !fb.hidden && fb.offsetWidth ? fb.offsetWidth + 12 : 0) + "px"); }
+  }
   j.hidden = !show;
 }
 addEventListener("scroll", talkFab, { passive: true }); addEventListener("resize", () => { talkFab(); requestAnimationFrame(talkFab); });
@@ -1611,7 +1609,7 @@ function talkRules(b, w, to){
   const L = ["[콘텐츠 관제 — 같이 하기 칸] 동욱은 지금 콘텐츠 관제 앱의 " + (w ? `「${w.title}」 편` : `${bname(b)} 채널`) + " 화면 본문에 있는 대화 칸에서 너에게 일을 맡기고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱).",
     team ? `- 받는 곳: ${b.team.name} 팀 (그 팀 폴더 CLAUDE.md 를 따른다).` : "- 받는 곳: Brainy (볼트).",
     w ? `- 이 편 폴더: 작업/${w.key} — 이 편 일만 한다.` : "- 이 채널의 편·대본 후보 일만 한다.",
-    "- 맡긴 일은 끝까지 한다. 한 번에 90분까지 돈다 — 관문 하나 전체도 이어서 한다. 하는 동안의 동작(읽기·쓰기·실행·스킬)은 앱이 「지금 하는 일」로 저절로 보인다.",
+    "- 맡긴 일은 끝까지 한다. 시간 한도 없이 끝까지 돈다 — 관문 하나 전체도 이어서 한다(멈추기는 동욱의 ■). 하는 동안의 동작(읽기·쓰기·실행·스킬)은 앱이 「지금 하는 일」로 저절로 보인다.",
     "- 답은 줄글로 쓰지 않는다 (2026-12-05 동욱 「너무 줄글로 답을 하고 내 대본 뼈대처럼 좀 시안성 좋게」). 글은 한두 줄만 쓰고, 맨 끝에 아래 보고 블록을 꼭 붙인다. 앱이 이 블록을 카드(한 일 · 검토할 것 · 다음 · 정할 것)로 그린다:",
     "```report",
     '{"say":"무엇을 했는지 한 줄","done":[{"part":"대본·글","what":"한 일 짧게","files":["5-SNS.md"]}],"review":[{"file":"5-SNS.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
@@ -1652,7 +1650,7 @@ function talkReport(text){
 }
 const talkVisible = text => { const s = String(text || ""), i = s.indexOf("```report"); return (i >= 0 ? s.slice(0, i) : s).trim(); };   // 흐르는 중엔 블록을 숨긴다
 
-/* 보내기 — 맥 팀이 받아 90분까지 돈다(long). 요청 번호(rid)를 대화에 남겨 화면을 닫았다 열어도 다시 붙는다 */
+/* 보내기 — 맥 팀이 받아 끝날 때까지 돈다(long = 한도 없음, 2026-12-09 · 멈추기는 ■). 요청 번호(rid)를 대화에 남겨 화면을 닫았다 열어도 다시 붙는다 */
 function talkSend(q){
   const t = TALK; q = String(q || "").trim();
   if (!t || !q || t.busy) return;
@@ -1797,7 +1795,7 @@ function talkTurn(x, i){
   if (x.wait && !x.rid && Date.now() - toDate(x.at) > 3 * 60000) {   // 요청 번호 없이 남은 대기 — 따라갈 수 없다. 95분 「도는 중」으로 두지 않는다 (12-05 실제: 맥 다시 켜짐 + 저장 순서로 번호가 빠짐)
     const q = (TALK.turns[i - 1] || {}).content || "";
     return `<div class="tm ai">${head}<div class="tx err">⚠ 이 답은 이어 받을 수 없어요 — 맥 프로그램이 다시 켜지며 끊겼을 수 있어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>${q ? `<div class="picks"><button type="button" class="chip" data-talk-fill="${esc(q)}">같은 말 다시 채우기</button></div>` : ""}</div>`; }
-  if (x.wait) return `<div class="tm ai">${head}${Date.now() - toDate(x.at) < 95 * 60000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 맡긴 일이 도는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">⚠ 답을 받기 전에 화면이 닫혔어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>`}</div>`;
+  if (x.wait) return `<div class="tm ai">${head}${Date.now() - toDate(x.at) < 24 * 3600000 ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 맡긴 일이 도는 중이에요. 끝나면 여기에 떠요.</span></p>` : `<div class="tx">⚠ 답을 받기 전에 화면이 닫혔어요. 팀이 그사이 만든 것은 아래와 필름에 있어요.</div>`}</div>`;
   if (x.err) return `<div class="tm ai">${head}<div class="tx err">${esc(talkVisible(x.content) || "(빈 답)")}</div>${talkSteps(x.steps, x.nsteps, false)}${when}</div>`;
   return `<div class="tm ai">${head}${talkCards(x, i)}${when}</div>`;
 }
@@ -2060,16 +2058,17 @@ init();
   var css = document.createElement("style");
   css.textContent =
     "#bc-fab,#bc{" + V + "font-family:var(--g-font,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif)}" +
-    "#bc-fab{position:fixed;z-index:40;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 18px 0 14px;border:0;border-radius:26px;background:var(--bc-acc);color:var(--bc-acc-ink);font-size:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.2);cursor:pointer;transition:transform .15s}" +
-    /* ✦ 자리 — 아래 탭 줄이 보이면 그 줄 끝 칸(.bc-dock)으로, 떠 있는 단추는 끈다. 떠 있는 단추가 카드 단추를 덮던 것 (2026-12-05 동욱 「공용에서」 · UI·UX 기준 §3 떠 있는 단추) */
-    "#tabbar .bc-dock{" + V + "}" +   /* 색 변수는 #bc-fab · #bc 에만 있었다 — 탭 칸에도 (별 색 · 열림 표시가 안 보이던 것, 검증 낮음) */
-    "html.bc-docked #bc-fab{display:none!important}#tabbar .bc-dock{position:relative}#tabbar .bc-dock span{color:var(--bc-acc)}#tabbar .bc-dock[aria-expanded=true]{color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,transparent)}" +
-    "#tabbar .bc-dock.bc-unread::after{content:'';position:absolute;top:4px;right:calc(50% - 20px);width:8px;height:8px;border-radius:50%;background:#ff5a4f}" +
-    "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:16px;bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
-    "#bc-fab:hover{transform:translateY(-2px)}#bc-fab[hidden]{display:none}" +
-    "body::after{content:'';display:block;height:72px}" +   /* 맨 아래까지 내리면 마지막 줄이 떠 있는 「Brainy」 단추(높이 52 + 띄움 16) 위로 올라오게 (2026-12-03 동욱 「응 고쳐」 — 마케팅 현황·강의 실습 맨 아래 줄이 가려짐) */
-    "#bc-fab .bc-star{font-size:16px;line-height:1}" +
-    "#bc-fab .bc-dot{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:#ff5a4f;border:2px solid var(--bc-acc)}" +
+    /* ✦ 자리 — 오른쪽 위, 맥 동기화 표시(#bsync) 옆 작은 단추. 열면 옆 칸(컴퓨터) · 아래에서 올라오는 창(폰). 아래 탭 줄 칸 · 오른쪽 아래 떠 있는 단추는 없앴다
+       (2026-12-09 동욱 「브레인이 대화 창은 계속 밑에 나의 업무의 중요한 칸 중에 하나를 차지하는데 … 오른쪽 위에 동기화 버튼 옆에 … 서브 칸으로 내가 필요할 때마다」) */
+    "#bc-top{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:6px}#bc-top #bsync{position:static}" +
+    "#bc-fab{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:13px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
+    "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:6px}" +
+    "#bc-fab[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
+    "@media (pointer:coarse){#bc-fab{min-height:44px;height:auto}}" +   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
+    "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:calc(52px + env(safe-area-inset-top,0px));bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
+    "#bc-fab:hover{border-color:var(--bc-acc)}#bc-fab:focus-visible{outline:2px solid var(--bc-acc);outline-offset:2px}#bc-fab[hidden]{display:none}" +
+    "#bc-fab .bc-star{font-size:14px;line-height:1;color:var(--bc-acc)}" +
+    "#bc-fab .bc-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff5a4f;border:2px solid var(--bc-bg)}" +
     "#bc{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));width:400px;height:min(640px,calc(100vh - var(--bc-lift,0px) - 96px));height:min(640px,calc(100dvh - var(--bc-lift,0px) - 96px));display:grid;grid-template-rows:auto 1fr auto auto;background:var(--bc-bg);color:var(--bc-fg);border:1px solid var(--bc-line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;font-size:15px;line-height:1.6;transform-origin:bottom right;animation:bc-in .18s ease-out}" +
     "@keyframes bc-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}" +
     "#bc[hidden]{display:none!important}" +
@@ -2113,7 +2112,7 @@ init();
     "#bc.bc-has-m{grid-template-rows:auto auto 1fr auto auto}#bc .bp-models{min-width:0}" +
     /* 폰: 아래에서 올라오는 창 — 위쪽 앱 화면은 그대로 보인다 */
     "@media (max-width:640px){#bc{left:8px;right:8px;width:auto;bottom:calc(var(--bc-lift,0px) + 8px + env(safe-area-inset-bottom,0px));height:min(68vh,calc(100vh - var(--bc-lift,0px) - 80px));height:min(68dvh,calc(100dvh - var(--bc-lift,0px) - 80px));border-radius:20px;transform-origin:bottom center}" +
-    "#bc.kb{bottom:calc(var(--bc-kb,0px) + 8px)}#bc-fab{height:48px;padding:0 16px 0 12px;font-size:14px}}";
+    "#bc.kb{bottom:calc(var(--bc-kb,0px) + 8px)}}";
   document.head.appendChild(css);
 
   /* 답할 모델 버튼 줄 — 공통 부품. 고른 값(config/ai)은 모든 앱이 공유하고, 클라우드 Brainy 가 다음 질문부터 이 모델로 답한다 (짧은 일은 늘 Haiku) */
@@ -2121,7 +2120,7 @@ init();
   var fab = document.createElement("button");
   fab.id = "bc-fab"; fab.type = "button"; fab.hidden = true;
   fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy';
-  fab.setAttribute("aria-label", "Brainy 대화 열기 — 묻거나 이 앱 고쳐 달라기");
+  fab.setAttribute("aria-label", "Brainy 대화 열기 — 묻거나 이 앱 고쳐 달라기"); fab.setAttribute("aria-expanded", "false");
   var box = document.createElement("section");
   box.id = "bc"; box.hidden = true; box.setAttribute("aria-label", "Brainy 대화");
   box.innerHTML = '<div class="bc-bar"><span class="bc-av" aria-hidden="true">✦</span><div class="bc-who"><b>Brainy</b><small id="bc-sub"></small></div>' +
@@ -2197,17 +2196,18 @@ init();
     var st = g.s === "err" ? "막힘" : g.s === "run" && live ? (g.d || "하는 중") + (g.k ? " · 동작 " + g.k : "") : "✓ 끝";
     return "🤖 " + (g.n || "에이전트") + (g.w && g.w !== g.n ? " — " + g.w : "") + " · " + st;
   }
-  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); if (dockEl) { dockEl.classList.toggle("bc-unread", !!unread); dockEl.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); dockEl.setAttribute("aria-expanded", String(!box.hidden)); } }   // aria-expanded: 창이 열리면 칸이 눌린 모양 — 다시 누르면 닫힌다
-  /* 탭 줄 칸 — 앱마다 #tabbar a 모양을 그대로 받으려고 a. 앱이 따로 자리를 두면 HOOK.dock === false (강의 실습 머리줄 ✦ 고치기 · 광고 실습 컴퓨터 머리 줄) */
-  var DOCK = HOOK.dock !== false, dockEl = null;
-  function dockSync() {
-    var bar = DOCK && document.querySelector(HOOK.dockIn || "#tabbar"), on = false;
-    if (bar) { var r = bar.getBoundingClientRect(); on = r.height > 0 && getComputedStyle(bar).display !== "none" && r.bottom > window.innerHeight * 0.6; }
-    if (on && (!dockEl || dockEl.parentNode !== bar)) {
-      if (!dockEl) { dockEl = document.createElement("a"); dockEl.href = "#"; dockEl.className = "bc-dock"; dockEl.setAttribute("role", "button"); dockEl.innerHTML = '<span aria-hidden="true">✦</span>Brainy'; dockEl.addEventListener("click", function (e) { e.preventDefault(); if (box.hidden) open(); else close(); paintFab(); }); }
-      bar.appendChild(dockEl); paintFab();
+  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); fab.setAttribute("aria-expanded", String(!box.hidden)); fab.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); }   // aria-expanded: 창이 열리면 단추가 눌린 모양 — 다시 누르면 닫힌다
+  /* 오른쪽 위 자리 — 앱이 동기화 표시를 머리줄 칸(#bsync-slot 등)에 넣었으면 그 바로 뒤에, 아니면 동기화 표시와 함께 오른쪽 위 묶음(#bc-top)에 (2026-12-09) */
+  function topSync() {
+    var bs = document.getElementById("bsync"), w = document.getElementById("bc-top");
+    if (bs && bs.parentNode && bs.parentNode !== document.body && bs.parentNode !== w) {
+      if (fab.previousSibling !== bs) bs.parentNode.insertBefore(fab, bs.nextSibling);
+      fab.classList.add("bc-inline"); if (w && !w.children.length) w.remove(); return;
     }
-    document.documentElement.classList.toggle("bc-docked", on);
+    if (!w) { w = document.createElement("div"); w.id = "bc-top"; document.body.appendChild(w); }
+    if (bs && bs.parentNode !== w) w.insertBefore(bs, w.firstChild);
+    if (fab.parentNode !== w) w.appendChild(fab);
+    fab.classList.remove("bc-inline");
   }
   function ctxText() { try { return HOOK.ctx ? String(HOOK.ctx()).slice(0, 12000) : ""; } catch (e) { return ""; } }
   function rules() {
@@ -2258,7 +2258,7 @@ init();
   function lift() {
     var bar = HOOK.avoid !== false && document.querySelector(HOOK.avoid || "#tabbar"), h = 0;
     if (bar) { var r = bar.getBoundingClientRect(); var cs = getComputedStyle(bar); if (r.height > 0 && cs.display !== "none" && Math.abs(r.bottom - window.innerHeight) <= 2 && r.top > window.innerHeight * 0.3 && !(document.documentElement.classList.contains("bc-push") && r.right < window.innerWidth - 300)) h = Math.round(r.height); }   // 앱이 비켜서서 막대가 창 밑에 없으면 안 올린다   // 화면 바닥에 딱 붙은 막대만 (화면 밖으로 이어지는 흐름 속 칸은 무시)
-    document.documentElement.style.setProperty("--bc-lift", h + "px"); dockSync();
+    document.documentElement.style.setProperty("--bc-lift", h + "px"); topSync();
     var vv = window.visualViewport, kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
     box.style.setProperty("--bc-kb", (kb > 80 ? kb : 0) + "px"); box.classList.toggle("kb", kb > 80);
     if (kb > 80 && vv) box.style.height = Math.min(Math.round(vv.height - 16), Math.round(window.innerHeight * 0.68)) + "px"; else box.style.height = "";
@@ -2266,7 +2266,7 @@ init();
   window.addEventListener("resize", lift);
   if (window.visualViewport) { visualViewport.addEventListener("resize", lift); visualViewport.addEventListener("scroll", lift); }
   setInterval(lift, 1500);   // 앱이 탭 막대를 나중에 그려도 맞춘다
-  function open() { box.hidden = false; fab.hidden = true; if (HOOK.push !== false) document.documentElement.classList.add("bc-push"); window.dispatchEvent(new Event("resize")); unread = false; lift(); render(); try { localStorage.setItem(KEY + ".open", "1"); } catch (e) {} if (window.matchMedia("(pointer: fine)").matches) setTimeout(function () { try { text.focus(); } catch (e) {} }, 50); }
+  function open() { box.hidden = false; paintFab(); if (HOOK.push !== false) document.documentElement.classList.add("bc-push"); window.dispatchEvent(new Event("resize")); unread = false; lift(); render(); try { localStorage.setItem(KEY + ".open", "1"); } catch (e) {} if (window.matchMedia("(pointer: fine)").matches) setTimeout(function () { try { text.focus(); } catch (e) {} }, 50); }
   function close() { box.hidden = true; fab.hidden = false; document.documentElement.classList.remove("bc-push"); window.dispatchEvent(new Event("resize")); paintFab(); try { localStorage.removeItem(KEY + ".open"); } catch (e) {} }
   /* 앱 안 다른 단추에서 대화를 열 때 — ask 는 바로 보내고, fill 은 입력칸만 채워 둔다(동욱이 고쳐서 ↑ — 강의 실습 「Brainy와 이 칸 하기」) */
   function fill(q) { showHist = false; viewPast = -1; open(); text.value = String(q || ""); text.dispatchEvent(new Event("input")); }
@@ -2274,7 +2274,7 @@ init();
   function newChat() { if (ctl) ctl.abort(); archive(); turns = []; showHist = false; try { localStorage.removeItem(SID); } catch (e) {} keep(); render(); }
   /* start: 새 대화로 열고 바로 보낸다 — 지난 대화가 같이 가지 않게 (광고 실습 「▶ Brainy 진행」 · 2026-11-28 동욱 「응, 해」) */
   window.BRAINY_CHAT = { open: open, close: close, ask: function (q) { open(); go(q); }, start: function (q) { newChat(); viewPast = -1; open(); go(q); }, fill: fill, busy: function () { return busy; }, repaint: function () { var el = box.querySelector("#bc-xbar"); if (el && HOOK.bar) el.innerHTML = HOOK.bar(); paintSub(); } };   // repaint: 앱이 받는 사람·엔진을 바꾼 뒤 윗줄·아랫글을 다시 그린다   // busy: 답하는 중이면 go() 가 조용히 넘기므로 앱 단추가 먼저 묻는다 (광고 실습 11-28 검증 중간)
-  fab.addEventListener("click", open);
+  fab.addEventListener("click", function () { if (box.hidden) open(); else close(); });
   box.addEventListener("click", function (e) {
     var up = e.target.closest("[data-bc-unpic]");
     if (up) { var k = +up.getAttribute("data-bc-unpic"), drop = pics.splice(k, 1)[0]; if (drop) URL.revokeObjectURL(drop.url); paintPics(); return; }

@@ -78,11 +78,7 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
 .views a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
 #bsync-slot { display: inline-flex; flex: none; }
 #bsync-slot #bsync { position: static; max-width: 200px; }
-#bc-fab { display: none !important; }
 .top-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
-.top .pw-bc { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; position: relative; }
-.top .pw-bc span { color: var(--accent); font-size: 16px; line-height: 1; }
-.pw-bc.dot::after { content: ""; position: absolute; top: 4px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #ff5a4f; }
 
 /* 오늘 — ✋ 내 차례 · ● 지금 하는 것 (광고 실습 adBoard 와 같은 꼴) */
 #pw-top { display: grid; gap: 12px; }
@@ -236,8 +232,7 @@ code { font-family: var(--font-num); font-size: 14px; background: var(--sunk); b
   #tabbar a.on { color: var(--accent); background: var(--sunk); }
   .wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   #pw-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  body:not(.work) .top .pw-bc { display: none; }
-  .top .pw-bc, body.work .top .back { min-height: 44px; }
+  body.work .top .back { min-height: 44px; }
   body.work .top h1, body.work .top .links { display: none; }
   .trow { grid-template-columns: 56px minmax(0, 1fr); }
   .trow .run-btn { grid-column: 2; justify-self: start; }
@@ -265,7 +260,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
       <a href="#today" id="tab-today">오늘</a>
       <a href="#p" id="tab-p">프로젝트</a>
     </nav>
-    <span class="top-end"><span id="bsync-slot"></span><button type="button" class="pw-bc" id="pw-bc" aria-label="Brainy 대화 열기 — 앱 고치기"><span aria-hidden="true">✦</span>Brainy</button></span>
+    <span class="top-end"><span id="bsync-slot"></span></span>
   </header>
 
   <main id="view-today" class="view" hidden>
@@ -549,12 +544,6 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
   (function () {   // 맥 동기화 알약을 머리말 안으로
     function put() { var b = document.getElementById("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); }
     put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
-  })();
-  (function () {   // ✦ Brainy(고치기 전용) — 머리 줄 단추, 새 답 점은 숨긴 떠 있는 단추에서 옮겨 온다
-    function toggle() { var C = window.BRAINY_CHAT, box = document.getElementById("bc"); if (!C) return; if (box && !box.hidden) C.close(); else C.open(); }
-    $("pw-bc").addEventListener("click", toggle);
-    function dot() { var f = document.getElementById("bc-fab"), on = !!(f && f.querySelector(".bc-dot")); $("pw-bc").classList.toggle("dot", on); }
-    (function hook() { var f = document.getElementById("bc-fab"); if (!f) return setTimeout(hook, 500); if (window.MutationObserver) new MutationObserver(dot).observe(f, { childList: true }); dot(); })();
   })();
   route();
   function apply(v) {

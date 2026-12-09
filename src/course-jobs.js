@@ -18,7 +18,7 @@ function talkListen(){
     if (["now", "cell"].includes(view())) render();
   }, () => {});
 }
-const RUN_MAX = 95 * 60000;   // 긴 일은 90분까지 돈다(맥 ai_runner) — 그보다 오래 기다림이면 멈춘 것
+const RUN_MAX = 24 * 3600000;   // 긴 일도 한도 없음(2026-12-09) — 맥이 답을 하루 둔다, 그보다 오래 기다림이면 멈춘 것
 const ASK = /```ask\s*\n([\s\S]*?)\n?```/, APV = /```approve\s*\n([\s\S]*?)\n?```/;
 const noBlocks = s => String(s || "").replace(/```(ask|approve|report|actions|choices)[\s\S]*?(```|$)/g, "").trim();
 const firstLine = s => (noBlocks(s).split("\n").map(l => l.trim()).find(l => l && !/^[•\-]$/.test(l)) || "").replace(/^[•\-]\s*/, "");
