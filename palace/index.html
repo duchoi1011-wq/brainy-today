@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "720461c3cf"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=720461c3cf"></script>
+<script>window.BRAINY_VERSION = "9c5eb1550a"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=9c5eb1550a"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2420,7 +2420,7 @@ init();
   text.addEventListener("focus", function () { setTimeout(lift, 60); setTimeout(lift, 350); });
   text.addEventListener("blur", function () { setTimeout(lift, 60); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) close(); });
-  function ready() { var was = false; try { was = localStorage.getItem(KEY + ".open") === "1"; } catch (e) {} lift(); if (was && !window.matchMedia("(max-width:640px)").matches) open(); else fab.hidden = false; }   // 폰 화면에선 창이 앱을 덮으니 지난번에 열어 뒀어도 접힌 채로 시작 (2026-12-03 마케팅 현황 사용성 피드백 · 동욱 「다 진행해」)
+  function ready() { var was = false; try { was = localStorage.getItem(KEY + ".open") === "1"; } catch (e) {} lift(); fab.hidden = false; if (was && !window.matchMedia("(max-width:640px)").matches) open(); }   // 단추는 창이 열려 있어도 보인다 — 다시 누르면 닫힘 (2026-12-09)   // 폰 화면에선 창이 앱을 덮으니 지난번에 열어 뒀어도 접힌 채로 시작 (2026-12-03 마케팅 현황 사용성 피드백 · 동욱 「다 진행해」)
   if (LOCAL) ready();
   else if (window.claude && claude.use) {
     claude.use("sample").then(function (s) { sample = s; if (s) ready(); }, function () {});   // 로그인돼 Brainy를 부를 수 있을 때만
