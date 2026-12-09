@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b8795fdea6"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=b8795fdea6"></script>
+<script>window.BRAINY_VERSION = "1ece5e58ac"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=1ece5e58ac"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -678,13 +678,14 @@ init();
     });
   }
   var turns = [], busy = false, ctl = null, sample = null, openOld = false, unread = false;
-  /* 대화 기록 — 이 기기(localStorage)와 앱 저장소(bchat/<앱> — 홈 대화의 chat 과 따로)에 같이 둔다 (2026-11-18 동욱 "대화 자체의 이전 기록이 없어").
-     저장소 문서 {at, devs: {기기: {at, turns}} 기기마다 지금 대화, past: [{at, title, turns}] 지난 대화 20개, gone: [지운 지난 대화 이름표]}.
-     · 지금 대화는 기기마다 따로 — 다른 기기가 쓴다고 이 기기의 지금 대화가 바뀌지 않는다(처음 여는 기기만 가장 최근 대화를 이어받는다).
-     · 지난 대화 · 지운 표시는 모든 기기가 합친다. 「새 대화」는 지금 대화를 지난 대화로 옮기고, 「이어가기」는 꺼낸 것을 지난 대화에서 지운다(되살아나지 않게). */
-  var past = [], gone = [], stamp = 0, DBC = null, PATH = "bchat/" + (APP.key || "app"), showHist = false, viewPast = -1, saveT2 = 0, remote = null, DEV = "", firstOpen = false;
-  try { turns = JSON.parse(localStorage.getItem(KEY) || "[]"); past = JSON.parse(localStorage.getItem(KEY + ".past") || "[]"); stamp = +(localStorage.getItem(KEY + ".at") || 0); gone = JSON.parse(localStorage.getItem(KEY + ".gone") || "[]");
-    firstOpen = !localStorage.getItem(KEY + ".at") && !clean(turns).length;   // 이 기기에서 대화를 한 번도 안 한 경우만 — ↺ 로 비운 것은 아니다 (2026-11-18 검증)
+  /* 대화 기록 — 한 곳(웹 앱: 앱 저장소 bchat/<앱> · 로컬 앱: 그 맥 서버 ~/.brainy/chat/<앱>.json)에 두고, 이 기기(localStorage)엔 못 읽을 때 보이는 임시본만.
+     저장소 문서 {at, cur: {at, dev, turns, sid}, past: [{at, title, turns}] 지난 대화 20개, gone: [지운 지난 대화 이름표]}.
+     · 지금 대화는 하나 — 브라우저 · 바탕화면 앱 창 · 폰 어디서 이어 써도 다른 곳의 열린 창이 몇 초 안에 따라온다(답하는 중이면 끝난 뒤).
+       (2026-12-09 동욱 「브라우저에서와 … 앱에서 하는 거와 그 기록이 … 매칭이 안 돼서 내가 계속 왔다 갔다」 · 앱 규칙 「만들 때」 22 — 예전엔 기기마다 지금 대화가 따로였다)
+     · 두 곳에서 동시에 써서 갈리면 늦게 쓴 쪽이 지금 대화, 다른 쪽은 지난 대화로 남긴다 — 지우지 않는다.
+     · 지난 대화 · 지운 표시는 모든 곳이 합친다. 「새 대화」는 지금 대화를 지난 대화로 옮기고, 「이어가기」는 꺼낸 것을 지난 대화에서 지운다(되살아나지 않게). */
+  var past = [], gone = [], stamp = 0, based = 0, DBC = null, PATH = "bchat/" + (APP.key || "app"), showHist = false, viewPast = -1, saveT2 = 0, remote = null, DEV = "";
+  try { turns = JSON.parse(localStorage.getItem(KEY) || "[]"); past = JSON.parse(localStorage.getItem(KEY + ".past") || "[]"); stamp = +(localStorage.getItem(KEY + ".at") || 0); based = +(localStorage.getItem(KEY + ".based") || 0); gone = JSON.parse(localStorage.getItem(KEY + ".gone") || "[]");
     DEV = localStorage.getItem(KEY + ".dev") || ""; if (!DEV) { DEV = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); localStorage.setItem(KEY + ".dev", DEV); } } catch (e) { DEV = DEV || "d0"; }
   function pkey(p) { return p.at + "|" + p.title; }   // 지난 대화 하나의 이름표
   function clean(list) { return (list || []).filter(function (t) { return t.content && !t.err; }).slice(-40).map(function (t) { var c = { role: t.role, content: t.content }; if (t.imgs) c.imgs = t.imgs; if (t.agents && t.agents.length) c.agents = t.agents; return c; }); }   // agents: 끝난 답에도 「누가 무엇을 했나」가 남게 (앱 규칙 「만들 때」 13)
@@ -693,7 +694,16 @@ init();
   function mergePast(list) {   // 지난 대화를 합친다 — 이름표가 같거나 지운 것은 하나도 안 남김, 최근 순 20개
     var seen = {}, same = {}; past = list.sort(function (a, b) { return b.at - a.at; }).filter(function (p) { var k = pkey(p), c = sig(p.turns); if (seen[k] || same[c] || gone.indexOf(k) >= 0) return false; seen[k] = 1; same[c] = 1; return true; }).slice(0, 20);   // 이름표나 내용이 같으면 하나만
   }
-  function local() { try { localStorage.setItem(KEY, JSON.stringify(clean(turns))); localStorage.setItem(KEY + ".past", JSON.stringify(past)); localStorage.setItem(KEY + ".at", String(stamp)); localStorage.setItem(KEY + ".gone", JSON.stringify(gone)); } catch (e) {} }
+  function local() { try { localStorage.setItem(KEY, JSON.stringify(clean(turns))); localStorage.setItem(KEY + ".past", JSON.stringify(past)); localStorage.setItem(KEY + ".at", String(stamp)); localStorage.setItem(KEY + ".gone", JSON.stringify(gone)); localStorage.setItem(KEY + ".based", String(based)); } catch (e) {} }
+  function head(long, short) { return long.length >= short.length && JSON.stringify(long.slice(0, short.length)) === JSON.stringify(short); }   // short 가 long 의 앞부분 = 같은 대화를 이어 쓴 것
+  function shelve(list) { var c = clean(list); if (c.some(function (t) { return t.role === "user"; }) && !past.some(function (p) { var pt = clean(p.turns); return sig(pt) === sig(c) || head(pt, c); })) past.unshift({ at: Date.now(), title: titleOf(c), turns: c }); }   // 갈라진 대화를 지난 대화로 — 이미 있거나 그 앞부분이면 안 넣음
+  /* 저장소의 지금 대화 — 새 모양 cur{at,turns} · 예전 모양(cur 배열 · 기기마다 devs)은 가장 최근 것 하나로 읽는다 */
+  function remoteCur(d) {
+    if (d.cur && !Array.isArray(d.cur)) return d.cur;
+    var best = Array.isArray(d.cur) ? { at: d.at || 0, turns: d.cur } : null;
+    Object.keys(d.devs || {}).forEach(function (k) { var x = d.devs[k]; if (x && clean(x.turns).length && (!best || x.at > best.at)) best = x; });
+    return best;
+  }
   function keep() {
     stamp = Date.now(); local();
     clearTimeout(saveT2);
@@ -703,34 +713,20 @@ init();
   function flush() {
       saveT2 = 0;
       if (!DBC) return;
-      var r = remote || {}, devs = Object.assign({}, r.devs || {});
-      delete devs.old;   // 예전 모양(cur 하나)은 기기로 두지 않고 지난 대화로 한 번 옮긴다 (2026-11-18 검증: 내 대화가 「다른 기기」로 한 번 더 보이던 것)
-      if (r.cur && clean(r.cur).some(function (t) { return t.role === "user"; }) && sig(r.cur) !== sig(turns)) past.push({ at: r.at || Date.now(), title: titleOf(r.cur), turns: clean(r.cur) });
+      var r = remote || {}, rc = remoteCur(r);
       gone = gone.concat((r.gone || []).filter(function (k) { return gone.indexOf(k) < 0; }));
       mergePast((r.past || []).concat(past));
-      devs[DEV] = { at: stamp, turns: clean(turns) };
-      Object.keys(devs).forEach(function (k) { if (Date.now() - (devs[k].at || 0) > 30 * 86400000) delete devs[k]; });   // 한 달 넘게 안 쓴 기기는 뺀다
-      var doc = { at: stamp, devs: devs, past: past, gone: gone.slice(-200) };
-      remote = doc; local();
-      DBC.doc(PATH).set(doc).catch(function () {});
+      if (rc && (rc.at || 0) > based && sig(rc.turns) !== sig(turns) && !head(clean(turns), clean(rc.turns))) shelve(rc.turns);   // 내가 쓰는 사이 다른 곳이 쓴 대화 — 덮지 않고 지난 대화로
+      mergePast(past);
+      var cur = { at: stamp, dev: DEV, turns: clean(turns) }; try { var sd = localStorage.getItem(SID); if (sd) cur.sid = sd; } catch (e) {}
+      var doc = { at: stamp, cur: cur, past: past, gone: gone.slice(-200) };
+      remote = doc; based = stamp; local();
+      DBC.set(doc);
   }
   function flushNow() { if (saveT2) { clearTimeout(saveT2); flush(); } }
   window.addEventListener("pagehide", flushNow);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flushNow(); });
   function archive() { var c = clean(turns); if (!c.some(function (t) { return t.role === "user"; }) || past.some(function (p) { return sig(p.turns) === sig(c); })) return; past.unshift({ at: Date.now(), title: titleOf(c), turns: c }); past = past.slice(0, 20); }
-  function others() {   // 다른 기기의 지금 대화 — 이 기기 것·지난 대화와 같은 건 뺀다
-    var r = remote || {}, mine = sig(turns), list = [], seen = {};
-    Object.keys(r.devs || {}).forEach(function (k) { var d = r.devs[k]; if (k === DEV || k === "old" || !d || !clean(d.turns).some(function (t) { return t.role === "user"; }) || sig(d.turns) === mine || past.some(function (p) { return sig(p.turns) === sig(d.turns); })) return; list.push({ at: d.at, title: titleOf(d.turns), turns: clean(d.turns), other: true, sg: sig(d.turns) }); });
-    /* 다른 기기끼리 같은 대화(새 기기가 처음 열 때 이어받은 것 · 이어받아 더 쓴 것)는 가장 긴 하나만 — 한쪽이 다른 쪽의 앞부분이면 같은 대화
-       (2026-11-18 검증: 같은 줄이 두 번 · 이어받은 기기가 한 마디 더 하면 (2)·(4) 두 줄) */
-    function head(long, short) { return long.length >= short.length && JSON.stringify(long.slice(0, short.length)) === JSON.stringify(short); }
-    var mt = clean(turns);
-    return list.sort(function (a, b) { return b.turns.length - a.turns.length || b.at - a.at; }).filter(function (x) {
-      if (seen[x.sg] || head(mt, x.turns) || past.some(function (p) { return head(clean(p.turns), x.turns); })) return false;
-      if (list.some(function (y) { return y !== x && y.turns.length > x.turns.length && head(y.turns, x.turns); })) return false;
-      seen[x.sg] = 1; return true;
-    }).sort(function (a, b) { return b.at - a.at; });
-  }
   /* 기다리는 동안 몇 초째인지 — 맥에서 답하면 볼트를 여러 개 열어 보느라 1~8분까지 걸린다 (2026-11-18 검증: 「몇십 초」라 했는데 7분 53초) */
   var t0 = 0;
   function waitText() { var s = Math.round((Date.now() - t0) / 1000); return "⏱ " + (s >= 60 ? Math.floor(s / 60) + "분 " : "") + (s % 60) + "초째" + (LOCAL ? "" : " · 맥이 볼트를 읽고 답하는 중 (보통 1~8분 · 시간 한도 없이 끝까지 — 멈추려면 ■)"); }
@@ -843,13 +839,12 @@ init();
   function render() {
     var h = "";
     if (showHist) {   // 지난 대화 목록 · 한 대화 보기
-      var pv = viewPast >= 1000 ? others()[viewPast - 1000] : past[viewPast];
+      var pv = past[viewPast];
       if (viewPast >= 0 && pv) {
-        h += '<div class="bc-hello"><b>' + esc(pv.title) + '</b><p>' + day(pv.at) + ' · 지난 대화</p><div class="bc-chips"><button type="button" class="bc-chip" data-bc="resume">이 대화 이어가기</button><button type="button" class="bc-chip" data-bc="hist">목록으로</button>' + (viewPast < 1000 ? '<button type="button" class="bc-chip" data-bc="delpast">이 대화 지우기</button>' : "") + '</div></div>';
+        h += '<div class="bc-hello"><b>' + esc(pv.title) + '</b><p>' + day(pv.at) + ' · 지난 대화</p><div class="bc-chips"><button type="button" class="bc-chip" data-bc="resume">이 대화 이어가기</button><button type="button" class="bc-chip" data-bc="hist">목록으로</button>' + '<button type="button" class="bc-chip" data-bc="delpast">이 대화 지우기</button>' + '</div></div>';
         pv.turns.forEach(function (t) { h += '<div class="bc-b ' + (t.role === "user" ? "bc-me" : "bc-ai") + '">' + (t.imgs ? '<span class="bc-shot-n">📷 사진 ' + t.imgs + "장</span>" : "") + esc(t.content) + "</div>"; });
       } else {
         h += '<div class="bc-hello"><b>지난 대화 ' + past.length + '개</b><p>' + (past.length ? "누르면 그 대화를 보고, 이어갈 수 있어요." : "아직 없어요. ↺ 새 대화를 누르면 지금 대화가 여기로 와요.") + '</p><div class="bc-chips"><button type="button" class="bc-chip" data-bc="hist">지금 대화로</button></div></div>';
-        others().forEach(function (p, i) { h += '<button type="button" class="bc-more" data-bc-other="' + i + '">' + esc(day(p.at)) + " · 다른 기기에서 진행 중 · " + esc(p.title) + " (" + p.turns.length + ")</button>"; });
         past.forEach(function (p, i) { if (sig(p.turns) === sig(turns)) return; h += '<button type="button" class="bc-more" data-bc-past="' + i + '">' + esc(day(p.at)) + " · " + esc(p.title) + " (" + p.turns.length + ")</button>"; });
       }
       msgs.innerHTML = h; msgs.scrollTop = 0; paintFab(); return;
@@ -916,7 +911,7 @@ init();
     if (!LOCAL && !sample) { turns.push({ role: "user", content: q }, { role: "assistant", content: "⚠ 지금은 Brainy를 부를 수 없어요. 로그인을 확인해 주세요." }); keep(); render(); return; }
     var hist = turns.filter(function (t) { return t.content && !t.err; }).slice(-10).map(function (t) { return { role: t.role, content: t.imgs ? "(사진 " + t.imgs + "장을 같이 보냄) " + t.content : t.content }; });
     var me = { role: "user", content: q }; if (shot.length) { me.imgs = shot.length; me.shots = shot.map(function (p) { return p.url; }); }
-    turns.push(me); var ai = { role: "assistant", content: "", steps: [] }; turns.push(ai);
+    turns.push(me); var ai = { role: "assistant", content: "", steps: [] }; turns.push(ai); keep();   // 질문은 바로 한 곳에 — 다른 창에도 먼저 보인다
     busy = true; t0 = Date.now(); openOld = false; ctl = new AbortController(); text.value = ""; text.style.height = ""; render();
     function live(u) {
       ai.content = u; var el = document.getElementById("bc-last");
@@ -963,15 +958,14 @@ init();
     var up = e.target.closest("[data-bc-unpic]");
     if (up) { var k = +up.getAttribute("data-bc-unpic"), drop = pics.splice(k, 1)[0]; if (drop) URL.revokeObjectURL(drop.url); paintPics(); return; }
     var pp = e.target.closest("[data-bc-past]"); if (pp) { viewPast = +pp.getAttribute("data-bc-past"); render(); return; }
-    var po = e.target.closest("[data-bc-other]"); if (po) { viewPast = 1000 + (+po.getAttribute("data-bc-other")); render(); return; }
     var b = e.target.closest("[data-bc],[data-bc-chip]"); if (!b) return;
     var a = b.getAttribute("data-bc");
     if (a === "close") return close();
     if (a === "new") { newChat(); return; }
     if (a === "hist") { showHist = !(showHist && viewPast < 0); viewPast = -1; render(); return; }
     if (a === "delpast") { var dp = past[viewPast]; if (dp && confirm("이 지난 대화를 지울까요? 다른 기기에서도 지워져요.")) { gone.push(pkey(dp)); past.splice(viewPast, 1); viewPast = -1; keep(); render(); } return; }
-    if (a === "resume") { var other = viewPast >= 1000, pr = other ? others()[viewPast - 1000] : past[viewPast]; if (pr && !busy) {
-      if (!other) { gone.push(pkey(pr)); past.splice(viewPast, 1); }   // 꺼낸 지난 대화는 지운 표시 — 다른 기기 기록과 합쳐도 다시 안 생긴다
+    if (a === "resume") { var pr = past[viewPast]; if (pr && !busy) {
+      gone.push(pkey(pr)); past.splice(viewPast, 1);   // 꺼낸 지난 대화는 지운 표시 — 다른 곳 기록과 합쳐도 다시 안 생긴다
       archive(); turns = pr.turns.slice(); showHist = false; viewPast = -1; keep(); render(); } return; }
     if (a === "old") { openOld = !openOld; render(); return; }
     var c = b.getAttribute("data-bc-chip");
@@ -997,28 +991,42 @@ init();
   text.addEventListener("blur", function () { setTimeout(lift, 60); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) close(); });
   function ready() { var was = false; try { was = localStorage.getItem(KEY + ".open") === "1"; } catch (e) {} lift(); fab.hidden = false; if (was && !window.matchMedia("(max-width:640px)").matches) open(); }   // 단추는 창이 열려 있어도 보인다 — 다시 누르면 닫힘 (2026-12-09)   // 폰 화면에선 창이 앱을 덮으니 지난번에 열어 뒀어도 접힌 채로 시작 (2026-12-03 마케팅 현황 사용성 피드백 · 동욱 「다 진행해」)
-  if (LOCAL) ready();
+  /* 한 곳에서 받은 기록 — 지난 대화 · 지운 표시는 합치고, 지금 대화는 더 새것을 따른다 (답하는 중이면 끝난 뒤 저장할 때 flush 가 갈라진 쪽을 지난 대화로) */
+  function receive(d) {
+    if (!d || typeof d !== "object") return;
+    remote = d;
+    var before = JSON.stringify([past, gone]), rc = remoteCur(d), changed = false;
+    gone = gone.concat((d.gone || []).filter(function (k) { return gone.indexOf(k) < 0; }));
+    mergePast((d.past || []).concat(past));
+    if (rc && (rc.at || 0) > based && !busy) {
+      if (sig(rc.turns) !== sig(turns)) {
+        if (stamp > based && !head(clean(rc.turns), clean(turns))) shelve(turns);   // 이 창에만 있던(못 보낸) 대화가 갈렸으면 지난 대화로
+        mergePast(past); turns = clean(rc.turns); changed = true;
+        if (LOCAL && rc.sid) try { localStorage.setItem(SID, rc.sid); } catch (e) {}
+      }
+      stamp = based = rc.at; local();
+    } else local();
+    var unsent = stamp > based && (!rc || sig(rc.turns) !== sig(turns));   // 이 창 쪽이 더 새것 = 지난번에 못 보낸 것
+    if ((JSON.stringify([past, gone]) !== before || unsent) && !busy) keep();
+    if (!box.hidden && !busy && (changed || JSON.stringify([past, gone]) !== before)) render();
+  }
+  if (LOCAL) {
+    /* 로컬 앱 — 그 맥 서버(app_chat.history)가 한 곳. 브라우저 · 바탕화면 앱 창이 같은 서버를 보니 같은 기록. 보이는 동안 4초마다 받는다 */
+    var LURL = HOOK.local === true ? "/api/chat" : HOOK.local;
+    var lpost = function (b) { return fetch(LURL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b), cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("기록 " + r.status); return r.json(); }); };
+    DBC = { set: function (doc) { lpost({ hist: "put", doc: doc }).catch(function (e) { console.warn("[Brainy] 대화 기록 저장 실패", e); }); } };
+    var lpull = function () { if (document.visibilityState !== "visible" || saveT2) return; lpost({ hist: "get" }).then(function (d) { if (d && (d.cur || d.past)) receive(d); else if (turns.length || past.length) keep(); }).catch(function () {}); };
+    lpull(); setInterval(lpull, 4000); document.addEventListener("visibilitychange", lpull);
+    ready();
+  }
   else if (window.claude && claude.use) {
     claude.use("sample").then(function (s) { sample = s; if (s) ready(); }, function () {});   // 로그인돼 Brainy를 부를 수 있을 때만
-    claude.use("db").then(function (db) {   // 다른 기기에서 이어 쓴 기록을 받는다 — 더 새것만
-      if (!db) return; DBC = db;
+    claude.use("db").then(function (db) {   // 앱 저장소 bchat/<앱> — 다른 곳에서 이어 쓴 기록을 바로 받는다
+      if (!db) return;
+      DBC = { set: function (doc) { db.doc(PATH).set(doc).catch(function (e) { console.warn("[Brainy] 대화 기록 저장 실패", e); }); } };
       db.doc(PATH).onSnapshot(function (snap) {
         if (!snap.exists) { if (turns.length || past.length) keep(); return; }
-        var d = snap.data() || {}; remote = d;
-        var before = JSON.stringify([past, gone]);
-        gone = gone.concat((d.gone || []).filter(function (k) { return gone.indexOf(k) < 0; }));
-        mergePast((d.past || []).concat(past));
-        if (firstOpen && !clean(turns).length && !busy) {   // 처음 여는 기기 — 가장 최근에 쓴 지금 대화를 이어받는다 (한 번만)
-          var devs = Object.assign({}, d.devs || {}, d.cur ? { legacy: { at: d.at, turns: d.cur } } : {}), best = null;
-          Object.keys(devs).forEach(function (k) { var x = devs[k]; if (x && clean(x.turns).length && (!best || x.at > best.at)) best = x; });
-          if (best && !past.some(function (p) { return sig(p.turns) === sig(best.turns); })) turns = clean(best.turns);
-        }
-        firstOpen = false;
-        local();
-        var mine = (d.devs || {})[DEV];   // 이 기기 대화가 저장소와 다르고 이 기기 쪽이 더 새것 = 지난번에 못 보낸 것 (떠날 때 보내다 끊긴 경우)
-        var unsent = !!DEV && stamp > ((mine && mine.at) || 0) && (mine ? sig(mine.turns) !== sig(turns) : clean(turns).length > 0);
-        if ((JSON.stringify([past, gone]) !== before || unsent) && !busy) keep();   // 이 기기에만 있던 지난 대화·못 보낸 지금 대화를 저장소에도
-        if (!box.hidden && !busy) render();
+        receive(snap.data() || {});
       });
     }, function () {});
   }

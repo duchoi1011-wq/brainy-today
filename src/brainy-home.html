@@ -2761,7 +2761,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function openChat(project, q) {
     if (!S.sample || S.sampleOff) { S.chatUnavailable = true; }
     if (project !== undefined && project !== S.chat.project) { S.chat = { turns: [], busy: false, ctl: null, project: project }; }
-    if (!S.chat.turns.length && !S.chat.task && !q) { var rec = (S.threads || []).filter(function (x) { return (x.project || null) === (S.chat.project || null) && !x.task && (x.turns || []).length && Date.now() - Date.parse(x.updatedAt || 0) < 6 * 3600e3; })[0]; if (rec) resumeChat(rec); }
+    if (!S.chat.turns.length && !S.chat.task && !q) { var rec = (S.threads || []).filter(function (x) { return (x.project || null) === (S.chat.project || null) && !x.task && (x.turns || []).length; })[0]; if (rec) resumeChat(rec); }   // 가장 최근 대화를 이어 연다 — 다른 곳(브라우저 · 앱 창 · 폰)에서 쓴 것도 (2026-12-09 앱 규칙 「만들 때」 22 · 예전엔 6시간 안 것만)
     sheet.hidden = false; document.documentElement.classList.add("chat-dock"); fitSheet();
     document.getElementById("chat-ctx").textContent = S.chat.project ? "보고 있는 프로젝트: " + S.chat.project + " · 볼트 전체도 함께 봐요" : "내 볼트 전체를 보고 답하고, 부탁하면 앱에 적고 체크해요";
     renderChat();
@@ -2806,7 +2806,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     S.db.collection("twchat").doc(twSlug(title)).set({ task: title, updatedAt: r.at, turns: slimTurns(r.turns) }).catch(function () {});
   }
   function resumeChat(x) {
-    S.chat = { id: x.id, at: x.at, turns: JSON.parse(JSON.stringify(x.turns || [])), busy: false, ctl: null, project: x.project || null, task: x.task || null };
+    S.chat = { id: x.id, at: x.at, savedAt: x.updatedAt || "", turns: JSON.parse(JSON.stringify(x.turns || [])), busy: false, ctl: null, project: x.project || null, task: x.task || null };
     S.thOpen.chat = false; S.thOpen.past = false;
     document.getElementById("chat-ctx").textContent = S.chat.project ? "보고 있는 프로젝트: " + S.chat.project + " · 볼트 전체도 함께 봐요" : "내 볼트 전체를 보고 답하고, 부탁하면 앱에 적고 체크해요";
   }
@@ -3141,7 +3141,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.doc("morning/main").onSnapshot(function (s) { S.morning = s.exists ? s.data() : null; softRender(); }, fail);
     db.collection("cal").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); S.cal = o; softRender(); }, fail);
     db.collection("insta").orderBy("createdAt", "desc").limit(10).onSnapshot(function (q) { S.insta = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); S.igSig = S.igSig || {}; S.insta.forEach(function (d) { var sig = JSON.stringify([d.slides, d.foot]); if (S.igSig[d.id] && S.igSig[d.id] !== sig) delete S.igThumb["d:" + d.id]; S.igSig[d.id] = sig; }); softRender(); }, function () {});
-    db.collection("chat").onSnapshot(function (q) { S.threads = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return (b.updatedAt || "") < (a.updatedAt || "") ? -1 : 1; }); if (!sheet.hidden && !S.chat.busy) renderChat(true); }, fail);
+    db.collection("chat").onSnapshot(function (q) { S.threads = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return (b.updatedAt || "") < (a.updatedAt || "") ? -1 : 1; });
+      /* 열린 대화를 다른 곳(브라우저 · 앱 창 · 폰)에서 이어 썼으면 그 내용으로 — 답하는 중이 아닐 때만 (2026-12-09 동욱 「어디로 들어가든 확인할 수 있는 방향으로」 · 앱 규칙 「만들 때」 22) */
+      var c = S.chat, th = c && c.id && !c.busy ? S.threads.filter(function (x) { return x.id === c.id; })[0] : null, moved = false;
+      if (th && (th.updatedAt || "") > (c.savedAt || "") && JSON.stringify(slimTurns(c.turns)) !== JSON.stringify(th.turns || [])) { c.turns = JSON.parse(JSON.stringify(th.turns || [])); c.savedAt = th.updatedAt; moved = true; }
+      if (!sheet.hidden && !S.chat.busy) renderChat(!moved); }, fail);
+    db.collection("icchat").onSnapshot(function (q) { if (icReceive(q.docs.map(function (d) { return d.data(); }))) softRender(); }, fail);
     db.collection("twchat").onSnapshot(function (q) { q.docs.forEach(function (d) { var x = d.data(), r = S.twRun[x.task]; if (!x.task || (r && (r.busy || (r.at || "") >= (x.updatedAt || "")))) return; S.twRun[x.task] = { turns: x.turns || [], at: x.updatedAt }; }); softRender(); }, fail);
     db.collection("taskwork").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); Object.keys(S.tw).forEach(function (k) { if (o[k] && (o[k].updatedAt || "") < (S.tw[k].updatedAt || "")) o[k] = S.tw[k]; }); S.tw = o; softRender(); }, fail);
     db.collection("tasklog").orderBy("createdAt", "desc").limit(60).onSnapshot(function (q) { S.tasklog = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); softRender(); }, fail);

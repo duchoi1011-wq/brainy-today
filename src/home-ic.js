@@ -29,7 +29,20 @@
     if (S.toolsOK) opts.tools = chatTools();
     S.sample([{ role: "user", content: rules }].concat(hist).concat([{ role: "user", content: text }]), opts)
       .then(function (r) { ai.t = (r && r.text) || ai.t; }, function (e) { ai.t = e && e.code === "cancelled" ? (ai.t ? ai.t + " " : "") + "(멈췄어요)" : (e && e.text) || "답을 받지 못했어요. 다시 보내 주세요."; })
-      .then(function () { ai.pending = false; S.icBusy[key] = false; delete S.icCtl[key]; render(); });
+      .then(function () { ai.pending = false; S.icBusy[key] = false; delete S.icCtl[key]; icSave(key); render(); });
+  }
+  /* 칸 안 대화도 한 곳(icchat/<칸>)에 — 새로고침해도 · 브라우저 · 앱 창 · 폰 어디서 열어도 같은 대화 (2026-12-09 동욱 「어디로 들어가든 확인할 수 있는 방향으로」 · 앱 규칙 「만들 때」 22. 예전엔 화면 메모리에만 있어 새로고침하면 사라졌다) */
+  function icDoc(key) { return "icchat/" + key.replace(/[^\w가-힣-]/g, "_").slice(0, 120); }
+  function icSave(key) {
+    if (!S.db || S.readOnly) return;
+    var th = (S.ic[key] || []).filter(function (m) { return (m.r === "me" || m.r === "ai") && m.t && !m.pending; }).slice(-30).map(function (m) { return { r: m.r, t: clip(m.t, 6000) }; });
+    var at = (S.icAt = S.icAt || {})[key] = new Date().toISOString();
+    S.db.doc(icDoc(key)).set({ key: key, at: at, turns: th }).catch(function (e) { console.warn("[Brainy] 칸 대화 저장 실패", e); });
+  }
+  function icReceive(docs) {   // 다른 곳에서 쓴 칸 대화 — 그 칸이 답하는 중이 아니고 더 새것일 때만
+    var at = S.icAt = S.icAt || {}, moved = false;
+    docs.forEach(function (x) { if (!x || !x.key || S.icBusy[x.key] || (at[x.key] || "") >= (x.at || "")) return; S.ic[x.key] = (x.turns || []).slice(); at[x.key] = x.at; moved = true; });
+    return moved;
   }
   /* ── 긴 할 일 줄을 「짧은 제목 — 설명」으로 나눠 보이기 (볼트 규칙: 완료 기준·결산 줄은 짧은 제목 — 설명) ── */
   function stepSplit(s) {
