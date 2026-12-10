@@ -32,8 +32,8 @@ function seedRowHtml(x, s){
   var r = seedRun(x.word), n = seedItems(x.word, false), nf = seedItems(x.word, true).length;
   return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc(x.word) + "</b></div>" +
     "<div class=\"it-d\">" + (r ? "연관 검색어 " + n.length + "개" + (nf ? " · 구글이 같이 찾은 말 " + nf + "개" : "") + " · 검색량 합 월 " + fmt(n.reduce(function(a, y){ return a + y.total }, 0)) + " · ★ " + n.filter(function(y){ return s.pin[y.kw] }).length +
-      (r.error ? " · <span class=\"down\">" + esc(r.error) + "</span>" : "") : (seedsPending() ? "맥이 받는 중" : "아직 안 받음")) + "</div></div>" +
-    "<button class=\"btn sm\" data-go=\"kw|seed=" + esc(x.word) + "\">검색어</button><button class=\"mk no\" data-act=\"seeddel\" data-word=\"" + esc(x.word) + "\" aria-label=\"" + esc(x.word) + " 빼기\" title=\"빼기\">✕</button></div>";
+      (r.at ? " · " + seedGotDay(x.word) : "") + (r.error ? " · <span class=\"down\">" + esc(r.error) + "</span>" : "") : (seedsPending() ? "맥이 받는 중" : "아직 안 받음")) + "</div></div>" +
+    "<button class=\"btn sm\" data-go=\"kw|seed=" + esc(x.word) + "\">검색어</button><button class=\"mk\" data-act=\"seedagain\" data-word=\"" + esc(x.word) + "\"" + (seedAgainBusy() ? " disabled" : "") + " aria-label=\"" + esc(x.word) + " 연관 검색어 다시 받기\" title=\"지금 다시 받기\">🔍</button><button class=\"mk no\" data-act=\"seeddel\" data-word=\"" + esc(x.word) + "\" aria-label=\"" + esc(x.word) + " 빼기\" title=\"빼기\">✕</button></div>";
 }
 function seedAddHtml(key, n, hint){   // key = "정체성" 또는 "상품:<상품 이름>"
   if(n >= SEED_MAX) return "";
@@ -45,7 +45,24 @@ function seedSrcHtml(){
   return "<div class=\"chips\">" + SEED_SRC.map(function(o){ return "<button class=\"chip" + (v === o[0] ? " on" : "") + "\" data-act=\"seedsrc\" data-v=\"" + o[0] + "\">" + o[1] + "</button>" }).join("") + "</div>" +
     "<p class=\"lead\" style=\"margin-top:6px\">네이버 = 한국 검색량·광고 클릭률(살 사람이 찾는 말) · 구글 트렌드 = 관련 검색어의 인기와 상승세(요즘 뜨는 말) · 둘 다 = 구글에서 나온 말에도 네이버 검색량을 붙여요. 바꾸면 맥이 다시 받아요.</p>";
 }
-function seedPendingHtml(){ return seedsPending() ? "<p class=\"note\" style=\"margin-top:10px\">씨앗 단어나 받는 곳이 바뀌었어요 — 맥이 연관 검색어를 받는 중이에요 (1분 안팎, 맥이 켜져 있어야 해요).</p>" : "" }
+function seedPendingHtml(){
+  var a = seedAgainBusy() && seedAgain();
+  if(a) return "<p class=\"note\" style=\"margin-top:10px\">맥이 " + ((a.words || []).length ? "「" + esc(a.words.join(" · ")) + "」" : "씨앗 전부") + " 연관 검색어를 다시 받는 중이에요 (1분 안팎, 맥이 켜져 있어야 해요).</p>";
+  return seedsPending() ? "<p class=\"note\" style=\"margin-top:10px\">씨앗 단어나 받는 곳이 바뀌었어요 — 맥이 연관 검색어를 받는 중이에요 (1분 안팎, 맥이 켜져 있어야 해요).</p>" : "";
+}
+/* 🔍 다시 받기 — 씨앗 하나 또는 전부 (2026-12-11 동욱 「내가 만든 씨앗으로 키워드를 찾는 검색 버튼이 없지?」 — 전에는 씨앗을 넣거나 바꿀 때만 맥이 알아서 받고, 한 번 받은 씨앗은 다시 받을 길이 없었다).
+   설정 seedAgain {at, words(빈 칸 = 전부)} → 맥(content_app.py _auto_seeds)이 15초 안에 보고 그 씨앗만 다시 받은 뒤 키워드.json againAt 에 그 at 을 적는다 */
+function seedAgain(){ return (SETS[cur] || {}).seedAgain || null }
+function seedAgainBusy(){
+  var a = seedAgain(), k = part("kw");
+  return !!(a && a.at && !pastPart("kw") && !(k && k.againAt === a.at) && Date.now() - Date.parse(a.at) < 15 * 60000);   // 15분이 지나도 안 끝났으면 막힌 것으로 보고 다시 누를 수 있게
+}
+function seedGotDay(word){ var r = seedRun(word); return r && r.at ? String(r.at).slice(5, 10).replace("-", "/") + " 받음" : "" }
+function seedAgainBtn(word, cls){
+  var busy = seedAgainBusy();
+  return "<button class=\"" + (cls || "btn sm") + "\" data-act=\"seedagain\"" + (word ? " data-word=\"" + esc(word) + "\"" : "") + (busy ? " disabled" : "") +
+    " title=\"" + (word ? "「" + esc(word) + "」 연관 검색어를 지금 다시 받아요" : "씨앗 단어 전부의 연관 검색어를 지금 다시 받아요") + "\">" + (busy ? "맥이 받는 중…" : word ? "🔍 「" + esc(word) + "」 다시 받기" : "🔍 씨앗 전부 다시 받기") + "</button>";
+}
 /* 브랜드 탭 — 판매 상품 카드 안, 상품마다 「판매 단어」 */
 function productWordsHtml(name){   // 접힌 상자 — 펴면 판매 단어 줄 · Claude 추천 · 넣기 (content-words.js)
   var key = "상품:" + name, n = seedsAt(key).length;
@@ -94,6 +111,7 @@ function seedsHtml(){
     var near = inT.filter(function(x){ return kc.far === "mix" || !isFar(x, pickW) }), far = kc.far === "fold" ? inT.filter(function(x){ return isFar(x, pickW) }) : [];
     h += "<section class=\"card\" id=\"seed-list\"><div class=\"card-h\"><h3>「" + esc(pickW) + "」 연관 검색어</h3><span class=\"n\">" + all0.length + "개</span></div><div class=\"chips seedchips\">" +
       sd.map(function(x){ return "<button class=\"chip" + (x.word === pickW ? " on" : "") + "\" data-ui=\"seed=" + esc(x.word) + "\"><i class=\"dot " + (x.kind === "상품" ? "p" : "i") + "\"></i>" + esc(x.word) + "<span>" + seedItems(x.word).filter(function(y){ return kwShown(y, x.word) }).length + "</span></button>" }).join("") + "</div>" +
+      "<div class=\"acts seedagain\">" + seedAgainBtn(pickW, "btn sm primary") + seedAgainBtn("") + (seedGotDay(pickW) ? "<span class=\"it-d\">「" + esc(pickW) + "」 " + seedGotDay(pickW) + "</span>" : "") + "</div>" +
       seedPendingHtml() + srcTabsHtml("sTab", all0.filter(function(y){ return kwShown(y, pickW) }), pickW) + help + kwRecSeedHtml(pickW) +
       (tab0 !== "naver" && seedSrc() === "naver" ? "<p class=\"note\" style=\"margin-top:8px\">지금은 네이버에서만 받아요. 구글 트렌드도 보려면 ⚙ 설정 › 단계별 기준 「1 단어」에서 「둘 다」로 바꾸세요.</p>" : "") +
       "<div class=\"list\" style=\"margin-top:6px\">" + (near.slice(0, more).map(function(x){ return kwRow(x, s, true) }).join("") || "<p class=\"empty\">" + (tab0 === "both" ? "네이버와 구글 둘 다에서 나온 말이 아직 없어요." : "이 칸에 나온 연관 검색어가 없어요.") + "</p>") + "</div>" +

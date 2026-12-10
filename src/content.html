@@ -719,6 +719,7 @@ function act(name, el){
     if(fv[vid]) delete fv[vid]; else fv[vid] = Object.assign(videoOf(vid), { at: new Date().toISOString() });
     setS({ favc: fv }); return }
   if(name === "seedsrc"){ if(el.dataset.v !== seedSrc()) setS({ seedSrc: el.dataset.v }); return }
+  if(name === "seedagain"){ if(pastOn()){ toast(PAST_BLOCK); return } if(seedAgainBusy()) return; var aw = el.dataset.word || ""; setS({ seedAgain: { at: new Date().toISOString(), words: aw ? [aw] : [] } }); toast("맥에 보냈어요 — " + (aw ? "「" + aw + "」" : "씨앗 전부") + " 연관 검색어 다시 받기 · 1분 안팎"); return }   // 🔍 씨앗 다시 받기 (content-kw.js)
   if(name === "seeddel"){ var wd = el.dataset.word; if(!confirm("씨앗 단어 「" + wd + "」을 뺄까요? 이 단어에서만 나온 검색어는 다음에 받을 때 목록에서 빠져요 (★한 것은 남아요).")) return;
     setS({ seeds: seedsOf().filter(function(x){ return x.word !== wd }) }); return }
   if(name === "autoplan"){ setS({ plan: autoPlan(s) }); return }
