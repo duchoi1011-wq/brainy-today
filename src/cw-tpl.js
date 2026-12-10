@@ -86,7 +86,7 @@ function renderTpl(r){
   const cnt = (layer, sub) => all.filter(c => tplMatch(c, Object.assign({}, r, { layer, sub }))).length;   // 왼쪽 개수도 지금 거른 기준으로
   const nav = (layer, sub, label, n, deep) => { const on = r.layer === layer && r.sub === (sub || "");
     return `<a class="tn${deep ? " deep" : ""}${on ? " on" : ""}${n ? "" : " none"}" href="${esc(tplHash(r, { layer, sub: sub || "", s: "" }))}"${on ? ' aria-current="true"' : ""}>${esc(label)}<small>${n ? n : "아직 없음"}</small></a>`; };
-  const side = `<nav class="tpl-side" aria-label="분류">${nav("", "", "전체", all.length)}<p class="tn-h">층으로 보기</p>${tplLayers().map(l =>
+  const side = `<nav class="tpl-side" aria-label="분류">${nav("", "", "전체", cnt("", ""))}<p class="tn-h">층으로 보기</p>${tplLayers().map(l =>
       nav(l.id, "", l.name, cnt(l.id)) + (l.subs ? l.subs.map(s => nav(l.id, s.id, s.name, cnt(l.id, s.id), true)).join("") : "")).join("")}${nav("etc", "", "🖼 그 밖 (썸네일 등)", cnt("etc"))}</nav>`;
   const lychips = `<div class="tpl-lyrow chips" data-sx="tply">${[["", "전체"], ...tplLayers().map(l => [l.id, l.name]), ["etc", "🖼 그 밖"]].map(([id, nm]) =>
       `<a class="chip${r.layer === id && !r.sub ? " on" : ""}" href="${esc(tplHash(r, { layer: id, sub: "", s: "" }))}">${esc(nm)}</a>`).join("")}</div>`;

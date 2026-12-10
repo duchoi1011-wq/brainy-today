@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "2d30ac2187"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=2d30ac2187"></script>
+<script>window.BRAINY_VERSION = "6c9baf08ca"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=6c9baf08ca"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2205,7 +2205,7 @@ function renderTpl(r){
   const cnt = (layer, sub) => all.filter(c => tplMatch(c, Object.assign({}, r, { layer, sub }))).length;   // 왼쪽 개수도 지금 거른 기준으로
   const nav = (layer, sub, label, n, deep) => { const on = r.layer === layer && r.sub === (sub || "");
     return `<a class="tn${deep ? " deep" : ""}${on ? " on" : ""}${n ? "" : " none"}" href="${esc(tplHash(r, { layer, sub: sub || "", s: "" }))}"${on ? ' aria-current="true"' : ""}>${esc(label)}<small>${n ? n : "아직 없음"}</small></a>`; };
-  const side = `<nav class="tpl-side" aria-label="분류">${nav("", "", "전체", all.length)}<p class="tn-h">층으로 보기</p>${tplLayers().map(l =>
+  const side = `<nav class="tpl-side" aria-label="분류">${nav("", "", "전체", cnt("", ""))}<p class="tn-h">층으로 보기</p>${tplLayers().map(l =>
       nav(l.id, "", l.name, cnt(l.id)) + (l.subs ? l.subs.map(s => nav(l.id, s.id, s.name, cnt(l.id, s.id), true)).join("") : "")).join("")}${nav("etc", "", "🖼 그 밖 (썸네일 등)", cnt("etc"))}</nav>`;
   const lychips = `<div class="tpl-lyrow chips" data-sx="tply">${[["", "전체"], ...tplLayers().map(l => [l.id, l.name]), ["etc", "🖼 그 밖"]].map(([id, nm]) =>
       `<a class="chip${r.layer === id && !r.sub ? " on" : ""}" href="${esc(tplHash(r, { layer: id, sub: "", s: "" }))}">${esc(nm)}</a>`).join("")}</div>`;
