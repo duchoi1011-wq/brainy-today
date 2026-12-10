@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "316437ab43"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=316437ab43"></script>
+<script>window.BRAINY_VERSION = "cef71f34f8"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "지금 내 차례 하나 · 편마다 어디쯤인지", colls: ["cw.data", "cw.talk", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=cef71f34f8"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2168,10 +2168,19 @@ init();
   var LMK = "bc.localModel", lmodel = "";
   try { lmodel = localStorage.getItem(LMK) || ""; } catch (e) {}
   if (!LM.some(function (m) { return m[0] === lmodel; })) lmodel = "";
+  /* 「앱 기본」이 지금 무슨 모델인지 — 앱이 이름을 주면(HOOK.modelName) 그것, 아니면 앱이 정한 모델 id 에서 (2026-12-10 동욱 「넣어」) */
+  function defName() {
+    try {
+      if (HOOK.modelName) { var n = String(HOOK.modelName() || ""); if (n) return n.replace(/\s*\d+(\.\d+)?$/, ""); }
+      var id = String((HOOK.mode && HOOK.mode().model) || "");
+      var hit = LM.filter(function (m) { return m[0] && m[0] === id; })[0];
+      return hit ? hit[2] : (id.match(/claude-([a-z]+)/) || [])[1] || "";
+    } catch (e) { return ""; }
+  }
   function lmRow() {
     return '<div class="bc-lm" role="group" aria-label="답할 Claude 모델 — 다음 질문부터">' + LM.map(function (m) {
-      var on = m[0] === lmodel;
-      return '<button type="button" data-bc-lm="' + m[0] + '" aria-pressed="' + on + '" title="' + m[1] + " · " + m[2] + (on ? " — 지금 이 모델로 답해요" : " — 누르면 다음 질문부터") + '"><b>' + (on ? "✓ " : "") + m[1] + "</b><small>" + m[2] + "</small></button>";
+      var on = m[0] === lmodel, sub = m[0] ? m[2] : (defName() ? "지금 " + defName() : m[2]);
+      return '<button type="button" data-bc-lm="' + m[0] + '" aria-pressed="' + on + '" title="' + m[1] + " · " + sub + (on ? " — 지금 이 모델로 답해요" : " — 누르면 다음 질문부터") + '"><b>' + (on ? "✓ " : "") + m[1] + "</b><small>" + sub + "</small></button>";
     }).join("") + "</div>";
   }
   function localSend(req, o) {
@@ -2507,7 +2516,9 @@ init();
   function newChat() { if (ctl) ctl.abort(); archive(); turns = []; showHist = false; try { localStorage.removeItem(SID); } catch (e) {} keep(); render(); }
   /* start: 새 대화로 열고 바로 보낸다 — 지난 대화가 같이 가지 않게 (광고 실습 「▶ Brainy 진행」 · 2026-11-28 동욱 「응, 해」) */
   window.BRAINY_CHAT = { open: open, close: close, ask: function (q) { open(); go(q); }, start: function (q) { newChat(); viewPast = -1; open(); go(q); }, fill: fill, busy: function () { return busy; }, repaint: function () { var el = box.querySelector("#bc-xbar"); if (el && HOOK.bar) el.innerHTML = HOOK.bar(); paintSub(); } };   // repaint: 앱이 받는 사람·엔진을 바꾼 뒤 윗줄·아랫글을 다시 그린다   // busy: 답하는 중이면 go() 가 조용히 넘기므로 앱 단추가 먼저 묻는다 (광고 실습 11-28 검증 중간)
-  fab.addEventListener("click", function () { if (box.hidden) open(); else close(); });
+  fab.addEventListener("click", function () { if (box.hidden) { open(); paintLm(); } else close(); });   // 열 때 「앱 기본」 모델 이름 다시 (앱 ⚙ 설정을 바꿨을 수 있다)
+  function paintLm() { var lr = box.querySelector(".bc-lm"); if (lr) lr.outerHTML = lmRow(); }
+  if (LPICK) { [800, 2500, 6000].forEach(function (ms) { setTimeout(paintLm, ms); }); window.addEventListener("focus", paintLm); }   // 앱이 모델 설정을 늦게 받아 와도(이미 열린 창) 이름이 맞게
   box.addEventListener("click", function (e) {
     var up = e.target.closest("[data-bc-unpic]");
     if (up) { var k = +up.getAttribute("data-bc-unpic"), drop = pics.splice(k, 1)[0]; if (drop) URL.revokeObjectURL(drop.url); paintPics(); return; }
