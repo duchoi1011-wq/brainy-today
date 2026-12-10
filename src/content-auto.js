@@ -3,7 +3,7 @@
    앱은 ct.set autoReq {at, upto, n, split:{key, pull}, params:{kw, rec, baseKw, topic}} 만 쓴다 → 맥 동기화(content_app.py)가 자동 진행.json 을 만들고 단계마다 cmd(kind auto)를 이어 보낸다.
    맥 Claude 는 한 cmd 에 한 단계만 하고 auto-step 으로 상태를 적는다 (cmd.md). 진행·보고는 자동 진행.json(ct.data .auto).
    앱 밖(Claude 대화·예약 작업)에서는 `content_app.py auto-start <브랜드> [rec|build|script|liked] [편 수]` 로 같은 흐름을 시작한다(liked = 공감 댓글 → 대본 길, 버튼은 content-likes.js). */
-var AUTO_UPTO = [["rec", "추천까지"], ["build", "구축 문서까지"], ["script", "대본까지"]];
+var AUTO_UPTO = [["search", "콘텐츠 찾기까지"], ["rec", "추천까지"], ["build", "구축 문서까지"], ["script", "대본까지"]];
 /* 편 수는 동욱이 직접 정한다 (2026-11-17 동욱: 1·2·3 고정 버튼 대신 숫자 입력과 −/+, 최소 1편). 나누기는 상품 파는 영상이 먼저 — 2편이면 1 · 1, 3편이면 2 · 1 */
 var AUTO_N_MAX = 10;
 function autoN(v){ v = Math.round(+v); return isNaN(v) ? 2 : Math.max(1, Math.min(AUTO_N_MAX, v)) }
@@ -15,12 +15,16 @@ function autoState(){
   var waiting = !!(r && r.at && (!st || st.reqAt !== r.at) && Date.now() - Date.parse(r.at) < 10 * 60000);   // 눌렀는데 맥이 아직 시작 전
   return { st: st, waiting: waiting, running: waiting || !!(st && st.status === "진행 중") };
 }
-function autoStart(){
+/* upto 를 주면 그 단계까지 (다음 단계 줄 「🤖 Claude가 골라서 찾기」 = "search" — 묻지 않고 바로, 2026-12-10 동욱 「클로드가 자동으로 그냥 지정해서 찾아보기를 눌러야」) */
+function autoStart(upto){
   var a = autoState(), o = autoOpt(); if(a.running || !seedsOf().length) return;
   if(pastOn()){ toast(PAST_BLOCK); return }   // 확인창보다 먼저
-  var label = AUTO_UPTO.filter(function(x){ return x[0] === o.upto })[0][1];
-  if(!confirm("🚀 자동 진행 — 씨앗마다 최고 키워드 ★ → 콘텐츠 추천" + (o.upto !== "rec" ? " → 구축 문서 " + o.n + "편 (" + autoSplitText(o.n) + ")" : "") + (o.upto === "script" ? " → 대본 " + o.n + "편" : "") + " → 보고. " + label + " 맥이 이어서 해요 (30분~1시간). 시작할까요?")) return;
-  setS({ autoReq: { at: new Date().toISOString(), upto: o.upto, n: o.n, split: autoSplit(o.n), params: Object.assign({ kw: kwRecParams(), rec: recParams() }, baseParams()) } });
+  upto = upto || o.upto;
+  var label = AUTO_UPTO.filter(function(x){ return x[0] === upto })[0][1], many = upto === "build" || upto === "script";
+  if(upto !== "search" && !confirm("🚀 자동 진행 — 씨앗마다 최고 키워드 ★ → 유튜브에서 콘텐츠 찾기 → 콘텐츠 추천" + (many ? " → 구축 문서 " + o.n + "편 (" + autoSplitText(o.n) + ")" : "") + (upto === "script" ? " → 대본 " + o.n + "편" : "") + " → 보고. " + label + " 맥이 이어서 해요 (30분~1시간). 시작할까요?")) return;
+  var cc = (B() || {}).concept;
+  setS({ autoReq: { at: new Date().toISOString(), upto: upto, n: o.n, split: autoSplit(o.n), params: Object.assign({ kw: kwRecParams(), rec: recParams() }, baseParams(), cc ? { concept: cc } : {}) } });
+  if(upto === "search") toast("Claude가 씨앗마다 키워드를 골라 ★하고 콘텐츠를 찾아요 — 몇 분 걸려요");
 }
 function autoStepsHtml(st){
   var ic = { "끝": "✓", "하는 중": "⏳", "실패": "⚠", "대기": "·" };
@@ -31,17 +35,17 @@ function autoPilotHtml(where){
   if(!B() || !seedsOf().length) return "";
   var a = autoState(), o = autoOpt(), st = a.st;
   var h = "<div class=\"auto-card\"><div class=\"card-h\"><h3>🚀 자동으로 — " + esc(AUTO_UPTO.filter(function(x){ return x[0] === o.upto })[0][1]) + "</h3>" + (st && st.startedAt ? "<span class=\"n\">" + esc(String(st.startedAt).slice(5, 16).replace("T", " ")) + " " + esc(st.status || "") + "</span>" : "") + "</div>" +
-    "<p class=\"lead\">한 번 누르면 맥의 Claude가 이어서 해요: 씨앗마다 <b>최고 키워드 ★</b> → <b>콘텐츠 추천</b> → 상품 파는 영상·사람 모으는 영상을 골라 <b>구축 문서</b> → <b>대본</b> → <b>보고</b>. 맥이 켜져 있어야 해요.</p>" +
+    "<p class=\"lead\">한 번 누르면 맥의 Claude가 이어서 해요: 씨앗마다 <b>최고 키워드 ★</b> → 유튜브에서 <b>콘텐츠 찾기</b> → <b>콘텐츠 추천</b> → 상품 파는 영상·사람 모으는 영상을 골라 <b>구축 문서</b> → <b>대본</b> → <b>보고</b>. 맥이 켜져 있어야 해요.</p>" +
     "<div class=\"chips\">" + AUTO_UPTO.map(function(x){ return "<button class=\"chip" + (o.upto === x[0] ? " on" : "") + "\" data-act=\"autoopt\" data-k=\"upto\" data-v=\"" + x[0] + "\"" + (a.running ? " disabled" : "") + ">" + x[1] + "</button>" }).join("") +
-    (o.upto !== "rec" ? "<span class=\"lead\" style=\"margin:0 4px 0 10px\">편 수</span><span class=\"step\"><button data-act=\"autoopt\" data-k=\"n\" data-v=\"" + (o.n - 1) + "\" aria-label=\"한 편 줄이기\"" + (a.running || o.n <= 1 ? " disabled" : "") + ">−</button>" +
+    ((o.upto === "build" || o.upto === "script") ? "<span class=\"lead\" style=\"margin:0 4px 0 10px\">편 수</span><span class=\"step\"><button data-act=\"autoopt\" data-k=\"n\" data-v=\"" + (o.n - 1) + "\" aria-label=\"한 편 줄이기\"" + (a.running || o.n <= 1 ? " disabled" : "") + ">−</button>" +
       "<input type=\"number\" id=\"auto-n\" class=\"nbox\" min=\"1\" max=\"" + AUTO_N_MAX + "\" inputmode=\"numeric\" value=\"" + o.n + "\" aria-label=\"편 수\"" + (a.running ? " disabled" : "") + ">" +
       "<button data-act=\"autoopt\" data-k=\"n\" data-v=\"" + (o.n + 1) + "\" aria-label=\"한 편 늘리기\"" + (a.running || o.n >= AUTO_N_MAX ? " disabled" : "") + ">+</button></span>" : "") + "</div>" +
-    (o.upto !== "rec" ? "<p class=\"lead\" style=\"margin:6px 0 0\">" + autoSplitText(o.n) + "</p>" : "") +
+    ((o.upto === "build" || o.upto === "script") ? "<p class=\"lead\" style=\"margin:6px 0 0\">" + autoSplitText(o.n) + "</p>" : "") +
     "<div class=\"acts\"><button class=\"btn primary\" data-act=\"autostart\"" + (a.running ? " disabled" : "") + ">" + (a.waiting ? "맥이 시작하는 중…" : a.running ? "맥이 진행하는 중…" : "🚀 시작") + "</button></div>";
   if(st && (st.stages || []).length && (a.running || Date.now() - Date.parse(st.doneAt || st.startedAt) < 3 * 86400000)){
     h += autoStepsHtml(st);
     if(st.report) h += "<div class=\"note\" style=\"margin-top:8px;white-space:pre-wrap\"><b>보고</b>\n" + esc(st.report) + "</div>" +
-      "<div class=\"acts\"><button class=\"btn sm\" data-tab=\"rec\">추천 보기</button>" + (st.upto !== "rec" ? "<button class=\"btn sm\" data-tab=\"build\">구축 보기</button>" : "") + (st.upto === "script" ? "<button class=\"btn sm\" data-tab=\"script\">대본 보기</button>" : "") + "</div>";
+      "<div class=\"acts\">" + (st.upto === "search" ? "<button class=\"btn sm\" data-go=\"ref|refView=search\">찾은 콘텐츠 보기</button>" : "<button class=\"btn sm\" data-tab=\"rec\">추천 보기</button>") + ((st.upto === "build" || st.upto === "script") ? "<button class=\"btn sm\" data-tab=\"build\">구축 보기</button>" : "") + (st.upto === "script" ? "<button class=\"btn sm\" data-tab=\"script\">대본 보기</button>" : "") + "</div>";
   }
   return h + "</div>";
 }

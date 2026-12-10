@@ -2,28 +2,43 @@
    (2026-11-16 동욱: "참고 페이지와 뽑아낸 검색어와 정리된 시트 등을 한 번에 쉽게 파악할 수 있게")
    새 자료를 만들지 않는다 — 다른 탭이 쓰는 자료(키워드·설정·브랜드 레퍼런스·레퍼런스·추천·대본·기록)를 같은 함수로 읽어 줄여 보여 주고, 누르면 그 탭으로 간다. */
 function goBtn(label, to){ return "<button class=\"chip\" data-go=\"" + esc(to) + "\">" + label + " →</button>" }
-/* 다음 할 일 — 동욱이 고른 것(씨앗 단어 → ★ 검증 키워드 → ＋ 고른 추천)을 따라 지금 한 걸음만 보여 준다. 한눈에 맨 위와 브랜드·키워드·추천 탭 맨 아래에 같은 것을 쓴다 */
+/* 다음 할 일 — 지금 한 걸음과 그 단추. 모든 칸 화면 아래에 붙어 있는 「다음 단계」 줄(nextHtml)이 쓴다.
+   (2026-12-10 동욱 「키워드로 지정은 했는데 그걸로 콘텐츠 찾아보기가 버튼 자체가 없어. 모든 워크플로우 안에서 다음으로 가는 버튼 그리고 클로드가 자동으로 그냥 지정해서 찾아보기를 눌러야되」)
+   btn·act = 이 단계를 바로 하는 단추 · alt = [글, 속성] 두 번째 단추(직접 고르러 가기 등) · go = 그 일을 하는 칸 */
+var NEXT_TOTAL = 8;
 function nextStep(){
   var b = B(); if(!b) return null;
   var s = S(), sd = seedsOf(), all = scored(), pins = all.filter(function(x){ return s.pin[x.kw] && !s.ex[x.kw] });
   var rc = part("rec"), rd = rc && rc.rounds && rc.rounds[rc.rounds.length - 1], picks = pickedIds(s), noScript = picks.filter(function(id){ return !scriptOf(id) });
-    if(!sd.length) return { n: 1, t: "검색어를 뽑을 단어 넣기", d: "브랜드 탭에서 브랜드 정체성 단어와 상품 판매 단어를 넣으세요.", go: "brand" };
-  if(seedsPending()) return { n: 2, t: "연관 검색어 받는 중", d: "맥이 단어마다 연관 검색어를 받고 있어요 (1분 안팎). 다 받으면 키워드 탭에서 ★로 고르세요.", go: "kw" };
-  if(!pins.length) return { n: 3, t: "쓸 검색어 ★로 고르기", d: "키워드 탭에서 씨앗 단어별 연관 검색어를 보고 쓸 것에 ★을 누르세요. 다음 단계는 ★한 것 위주로 가요.", go: "kw" };
+  if(!sd.length) return { n: 1, t: "검색어를 뽑을 단어 넣기", d: "브랜드 탭에서 정체성 단어와 상품 판매 단어를 넣으세요.", go: "brand" };
+  if(seedsPending()) return { n: 2, t: "연관 검색어 받는 중", d: "맥이 단어마다 연관 검색어를 받고 있어요 (1분 안팎).", go: "kw", wait: true };
+  if(!pins.length) return { n: 3, t: "키워드 고르고 콘텐츠 찾기", d: "Claude가 씨앗마다 가장 맞는 키워드를 ★하고 유튜브에서 콘텐츠를 찾아 와요 (몇 분).", act: "autosearch", btn: "🤖 Claude가 골라서 찾기", busy: autoState().running, alt: ["직접 ★ 고르기", "data-go=\"kw\""] };
   var sr = part("search"), searched = {}; ((sr && sr.runs) || []).forEach(function(r){ searched[r.kw] = 1 });
-  var unsearched = pins.filter(function(x){ return !searched[x.kw] });
-  if(unsearched.length) return { n: 4, t: "★ 키워드로 콘텐츠 검색", d: "★한 " + pins.length + "개 중 " + unsearched.length + "개로 아직 콘텐츠를 안 찾아봤어요 (" + unsearched.slice(0, 4).map(function(x){ return x.kw }).join(" · ") + (unsearched.length > 4 ? " …" : "") + "). 맥이 유튜브에서 미드폼·롱폼을 찾아 와요.", act: "search", btn: "★ 키워드로 콘텐츠 검색", busy: searchState().busy };
-  if(!Object.keys((SETS[cur] || {}).favc || {}).length) return { n: 5, t: "좋은 콘텐츠 ☆ 즐겨찾기", d: "콘텐츠 탭 「키워드로 찾은 콘텐츠」에서 좋은 영상에 ☆를 누르세요. 추천은 ☆한 콘텐츠와 ★ 키워드 위주로 가요.", go: "ref|refView=search" };
-  if(!rd || (rc.updatedAt && sr && Date.parse(sr.updatedAt) > Date.parse(rc.updatedAt))) return { n: 6, t: "★ 검색어 위주로 추천 받기", d: "★ 키워드 " + pins.length + "개와 ☆ 콘텐츠 위주로 찍을 주제를 추천받으세요.", act: "recommend", btn: "★ 위주로 추천 받기", busy: openCmd("recommend") };
-  if(!picks.length) return { n: 7, t: "찍을 주제 ＋로 고르기", d: "콘텐츠 탭 「추천」 칸에서 찍을 주제에 ＋를 누르세요. 고른 것만 대본으로 넘어가요.", go: "rec" };
-  if(noScript.length) return { n: 8, t: "고른 주제로 대본 초안", d: "고른 " + picks.length + "개 중 " + noScript.length + "개가 대본 전이에요. 레퍼런스 채널의 말하는 방식·구성에 맞춰 대본 초안을 써요.", act: "script", btn: "고른 " + noScript.length + "개 대본 초안 만들기", busy: openCmd("script") };
-  return { n: 9, t: "대본 검토", d: "고른 주제의 대본이 다 나왔어요. 대본 탭에서 읽고 고칠 점을 남기세요.", go: "script" };
+  var unsearched = pins.filter(function(x){ return !searched[x.kw] }).slice(0, 10);
+  if(unsearched.length) return { n: 4, t: "★ 키워드로 콘텐츠 찾기", d: "★ " + pins.length + "개 중 " + unsearched.length + "개로 아직 안 찾았어요 — " + unsearched.slice(0, 3).map(function(x){ return x.kw }).join(" · ") + (unsearched.length > 3 ? " …" : ""), act: "searchnew", btn: "★ " + unsearched.length + "개로 콘텐츠 찾기", busy: searchState().busy };
+  var nFav = Object.keys((SETS[cur] || {}).favc || {}).length;
+  if(!rd || (rc.updatedAt && sr && Date.parse(sr.updatedAt) > Date.parse(rc.updatedAt))) return { n: 5, t: "찾은 콘텐츠로 추천 받기", d: "★ 키워드 " + pins.length + "개" + (nFav ? "와 ☆ 콘텐츠 " + nFav + "개" : "와 찾은 콘텐츠") + " 위주로 찍을 주제를 추천받아요.", act: "recommend", btn: "추천 받기", busy: openCmd("recommend"), alt: sr && (sr.items || []).length ? ["찾은 콘텐츠 보기 · ☆", "data-go=\"ref|refView=search\""] : null };
+  if(!picks.length) return { n: 6, t: "찍을 주제 고르기", d: "추천 순서대로 2편을 골라 바로 대본까지 가거나, 추천 칸에서 직접 ＋로 고르세요.", act: "recgo", attrs: "data-n=\"2\"", btn: "추천 순서대로 2편 대본까지", busy: openCmd("script"), alt: ["직접 ＋ 고르기", "data-go=\"rec\""] };
+  if(noScript.length) return { n: 7, t: "고른 주제로 대본 초안", d: "고른 " + picks.length + "개 중 " + noScript.length + "개가 대본 전이에요.", act: "script", btn: "대본 " + noScript.length + "편 만들기", busy: openCmd("script") };
+  return { n: 8, t: "대본 읽고 컨펌", d: "대본을 읽고 고칠 점을 남기거나 ✅ 컨펌하면 촬영실로 가요.", go: "script" };
 }
+var GO_NAME = { brand: "브랜드 탭", kw: "키워드 탭", rec: "추천 칸", script: "대본 칸", "ref|refView=search": "찾은 콘텐츠" };
+/* 「다음 단계」 줄 — 모든 칸 화면 아래에 붙는다(sticky). 🚀 자동 진행이 도는 중이면 지금 단계를 보인다 */
 function nextHtml(){
+  var a = autoState(), st = a.st;
+  if(a.running){ var sts = (st && st.stages) || [], now = sts.filter(function(x){ return x.status === "하는 중" })[0] || sts.filter(function(x){ return x.status === "대기" })[0];
+    var done = sts.filter(function(x){ return x.status === "끝" }).length;
+    return "<div class=\"nbar run\" role=\"region\" aria-label=\"다음 단계\"><div class=\"nbar-t\"><span class=\"nbar-n\">🚀 자동 진행 중" + (sts.length ? " " + done + "/" + sts.length : "") + "</span><b>" + (a.waiting ? "맥이 시작하는 중…" : "지금: " + esc(now ? now.name : "…")) + "</b>" +
+      "<span class=\"nbar-d\">Claude가 단계를 이어서 하고 있어요. 끝나면 여기에 다음 단계가 떠요.</span></div>" +
+      (tab !== "sum" ? "<div class=\"nbar-a\"><button class=\"btn\" data-go=\"sum\">진행 보기</button></div>" : "") + "</div>";
+  }
   var x = nextStep(); if(!x) return "";
-  return "<section class=\"card next\"><div class=\"card-h\"><h3>다음 할 일 · " + esc(x.t) + "</h3><span class=\"n\">" + x.n + " / 9</span></div><p class=\"lead\">" + esc(x.d) + "</p><div class=\"acts\">" +
-    (x.act ? "<button class=\"btn primary\" data-act=\"" + x.act + "\"" + (x.busy ? " disabled" : "") + ">" + esc(x.busy ? "맥이 하는 중…" : x.btn) + "</button>" : "") +
-    (x.go && x.go.split("|")[0] !== tab ? "<button class=\"btn primary\" data-go=\"" + x.go + "\">" + esc({ brand: "브랜드 탭", kw: "키워드 탭", rec: "추천 탭", script: "대본 탭", "ref|refView=search": "콘텐츠 탭" }[x.go] || x.go) + "으로 →</button>" : "") + "</div></section>";
+  var btns = "";
+  if(x.act) btns += "<button class=\"btn primary\" data-act=\"" + x.act + "\"" + (x.attrs ? " " + x.attrs : "") + (x.busy ? " disabled" : "") + ">" + esc(x.busy ? "맥이 하는 중…" : x.btn) + "</button>";
+  if(x.alt && x.alt[1].indexOf("\"" + tab + "\"") < 0) btns += "<button class=\"btn\" " + x.alt[1] + ">" + esc(x.alt[0]) + "</button>";
+  if(!x.act && x.go && x.go.split("|")[0] !== tab) btns += "<button class=\"btn primary\" data-go=\"" + x.go + "\">" + esc(GO_NAME[x.go] || x.go) + "으로 →</button>";
+  return "<div class=\"nbar\" role=\"region\" aria-label=\"다음 단계\"><div class=\"nbar-t\"><span class=\"nbar-n\">다음 " + x.n + "/" + NEXT_TOTAL + "</span><b>" + esc(x.t) + "</b><span class=\"nbar-d\">" + esc(x.d) + "</span></div>" +
+    (btns ? "<div class=\"nbar-a\">" + btns + "</div>" : "") + "</div>";
 }
 function viewSum(){
   var b = B(); if(!b) return "<p class=\"empty\">브랜드를 먼저 고르세요.</p>";
@@ -35,7 +50,7 @@ function viewSum(){
   var nNew = 0; chs.forEach(function(c){ var n = chan && chan.items && chan.items[c.name]; if(n) nNew += n.videos.filter(isNew).length });
   function box(n, label, big, sub, to){ return "<button class=\"stepbox\" data-go=\"" + to + "\"><span class=\"num muted\">" + n + "</span><b>" + label + "</b><span class=\"big\">" + big + "</span><span class=\"it-d\">" + sub + "</span></button>" }
   var ap = autoPilotHtml("sum");   // 🚀 자동 진행 — 누르기만 하면 대본·보고까지
-  var h = (ap ? "<section class=\"card\">" + ap + "</section>" : "") + nextHtml() + "<section class=\"card\"><div class=\"card-h\"><h3>" + esc(b.name) + " 한눈에</h3><span class=\"n\">" + esc(b.handle || "") + "</span></div><p class=\"lead\">" + esc(b.one || "") + "</p>" +
+  var h = (ap ? "<section class=\"card\">" + ap + "</section>" : "") + "<section class=\"card\"><div class=\"card-h\"><h3>" + esc(b.name) + " 한눈에</h3><span class=\"n\">" + esc(b.handle || "") + "</span></div><p class=\"lead\">" + esc(b.one || "") + "</p>" +
     "<div class=\"flow\">" +
     box(1, "씨앗 단어", sd.length, "정체성 " + sd.filter(function(x){ return x.kind === "정체성" }).length + " · 상품 " + sd.filter(function(x){ return x.kind === "상품" }).length, "kw") +
     box(2, "뽑은 검색어", seedKw.length, "씨앗이 든 연관 검색어", "kw") +

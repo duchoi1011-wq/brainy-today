@@ -2,7 +2,7 @@
    칸마다 ✎ 고치기 · ✕ 빼기 · 넣기로 바로 바꾼다 (2026-11-17 동욱: "처음에 정한 게 기본값이 되는 게 아니라 모든 자체를 수정하고 뺄 수 있게").
    바꾼 것은 ct.set/<브랜드> profile 에 바로 쓰이고(Supabase), 맥 동기화가 볼트 브랜드.json 정본에 적는다 → ct.data/<브랜드> 도 따라 바뀐다.
    맥이 받기 전에도 화면이 바뀐 값으로 보이게 B() 가 profile 을 겹쳐 본다. 레퍼런스 채널·포맷·주제 은행은 볼트 레퍼런스 카드가 정본이라 여기서 고치지 않는다. */
-var PROF_KEYS = ["name", "handle", "one", "target", "firstQuestion", "hook", "products", "identity", "roles", "stages"];
+var PROF_KEYS = ["concept", "name", "handle", "one", "target", "firstQuestion", "hook", "products", "identity", "roles", "stages"];
 /* 목록 칸 — 어디에 있고, 한 줄 글과 어떻게 오가나 (짝 칸은 「앞 — 뒤」로 적는다) */
 var PLIST = {
   "identity.axes": { label: "콘텐츠 축", hint: "콘텐츠 축 넣기", what: "이 채널이 꾸준히 다루는 큰 주제 갈래예요. 모든 영상은 이 중 하나에 속해요." },
@@ -41,6 +41,17 @@ function ptextHtml(key, label, multi){
     (multi ? "<textarea data-pfin=\"" + key + "\" rows=\"3\">" + esc(draft(key, v)) + "</textarea>" : "<input type=\"text\" data-pfin=\"" + key + "\" value=\"" + esc(draft(key, v)) + "\">") +
     "<div class=\"acts\">" + editBtns(key) + "</div></div>";
   return "<div class=\"pfield\"><span class=\"pl\">" + esc(label) + "</span><div class=\"pv\"><span>" + (v ? esc(v) : "<span class=\"muted\">비어 있음</span>") + "</span>" + penBtn(key, label) + "</div></div>";
+}
+/* 🧭 채널 컨셉 · 방향 — 동욱이 이 채널이 어떤 컨셉 · 방향인지 자유롭게 쓰는 글 (브랜드.json concept).
+   앱이 맥에 보내는 일(키워드 추천 · 추천 · 구축 · 대본 · 🚀 자동 진행)마다 params.concept 로 실리고, 맥 Claude 는 이 글을 가장 먼저 따른다 (볼트 cmd.md).
+   (2026-12-10 동욱 「브랜드 페이지에 내가 어떤 컨셉과 방향의 채널인지 써놓을테니 그걸 바탕으로 컨텐츠와 대본을 만들어주는 방식으로」) */
+function conceptHtml(){
+  var v = profNow().concept || "", on = ui.pedit === "concept";
+  return "<section class=\"card concept\"><div class=\"card-h\"><h3>🧭 채널 컨셉 · 방향</h3>" + (v && !on ? "<button class=\"btn sm\" data-act=\"pedit\" data-k=\"concept\">✎ 고치기</button>" : "") + "</div>" +
+    "<p class=\"lead\">어떤 컨셉과 방향의 채널인지 자유롭게 써 두세요 — 누구에게 · 무엇을 · 어떤 말투와 결로. Claude가 키워드 추천 · 콘텐츠 추천 · 구축 · 대본을 이 글을 가장 먼저 보고 만들어요.</p>" +
+    (on ? "<textarea data-pfin=\"concept\" aria-label=\"채널 컨셉 · 방향\" placeholder=\"예) 연애가 서툰 20~30대 남자에게, 놀리지 않고 형처럼 현실적인 방법을 알려 주는 채널. 꾸밈 · 대화 · 첫 만남을 실험으로 보여 주고 …\">" + esc(draft("concept", v)) + "</textarea><div class=\"acts\">" + editBtns("concept") + "</div>"
+      : v ? "<p class=\"concept-v\">" + esc(v) + "</p>"
+      : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"concept\">✎ 컨셉 · 방향 쓰기</button></div>") + "</section>";
 }
 /* 목록 칸 — 줄마다 ✎ · ✕, 맨 아래 넣기 */
 function plistHtml(path){

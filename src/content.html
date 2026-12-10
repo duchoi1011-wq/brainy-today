@@ -43,11 +43,11 @@ nav button{flex:1 0 auto;text-align:center;padding:8px 11px;border-radius:10px;c
 @media (max-width:560px){.chips.seedchips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}.seedchips .chip{flex:none}#seed-list .subnav+.lead{display:none}}   /* 폰: 씨앗 칩은 한 줄 가로 넘김(.chips 보다 세게 — 뒤의 .chips 가 줄바꿈을 다시 켜던 것), 칸 설명은 숨김 — 첫 키워드 줄이 첫 화면에 (2026-11-18 검증) */
 .wbox{border:1px solid var(--line);border-radius:14px;margin-top:10px;background:var(--surface)}.wbox>summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 14px;font-size:14px;color:var(--ink)}.wbox[open]>summary{border-bottom:1px solid var(--line)}.wsum{font-weight:500;color:var(--muted);font-size:13px}.wbody{padding:6px 14px 14px}
 .spick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;border-radius:10px;background:var(--surface-2)}
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:calc(100vw - 32px);transition:.2s;z-index:50}#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:calc(var(--nbh,0px) + 20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;max-width:calc(100vw - 32px);transition:.2s;z-index:50}#toast.on{opacity:1;transform:translate(-50%,0)}
 html{scrollbar-gutter:stable}   /* 짧은 탭에서 스크롤바가 사라져 폭이 15px 바뀌던 것 */
 details.help{margin:2px 0 6px}details.help>summary{font-size:13px;font-weight:600}
 .pastbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#FFF4D6;color:#5a4300;border:1px solid #F0D27A;font-size:14px}.pastbar .mk{width:44px;height:44px}
-.pastpill{position:fixed;z-index:30;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 140px);min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #F0D27A;background:#FFF4D6;color:#5a4300;font:inherit;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.15);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pastpill{position:fixed;z-index:30;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(var(--nbh,0px) + 16px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 140px);min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #F0D27A;background:#FFF4D6;color:#5a4300;font:inherit;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.15);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hsel{margin-left:auto;flex:none;width:auto;max-width:240px;padding:7px 10px;border-radius:999px;font-size:14px;font-weight:600}.hsel.on{background:#FFF4D6;border-color:#F0D27A;color:#5a4300}@media (max-width:560px){.hsel{max-width:96px;font-size:16px;padding:7px 8px}}
 #setm .setm-bg{position:fixed;inset:0;z-index:50;background:rgba(20,22,28,.38)}
 #setm .setm{position:fixed;z-index:51;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1100px,calc(100vw - 48px));height:min(820px,calc(100vh - 48px));height:min(820px,calc(100dvh - 48px));display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.3);overflow:hidden}
@@ -171,7 +171,11 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 .prow{display:flex;gap:6px;align-items:center;margin-top:6px}.prow input{min-width:0}.prow input[data-pf=name]{flex:0 0 32%}.prow input[data-pf=what]{flex:1}
 .ref-t{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.ref-t .mk{width:34px;height:34px;flex:none}.mk.fav[aria-pressed=true]{background:#F5B700;border-color:#F5B700;color:#fff}
 .x0{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0 0 0 4px}
-.card.next{border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+/* 「다음 단계」 줄 — 모든 칸 화면 아래에 붙는다 (content-sum.js nextHtml, 2026-12-10) */
+.nbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--accent) 9%,var(--surface));border:1.5px solid var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.nbar.run{border-style:dashed}.nbar-t{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-width:0;flex:1 1 280px}.nbar-n{font-size:12px;font-weight:700;color:var(--accent)}.nbar-t b{font-size:15px}.nbar-d{flex-basis:100%;font-size:13px;color:var(--muted)}
+.nbar-a{display:flex;flex-wrap:wrap;gap:8px}.nbar-a .btn{min-height:44px}
+.concept-v{white-space:pre-wrap;line-height:1.6;margin:8px 0 0}.concept textarea{width:100%;box-sizing:border-box;min-height:180px;font:inherit;line-height:1.6;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);resize:vertical}
 .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stepbox{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:14px;padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
 .stepbox b{font-size:13.5px}.stepbox .big{font-family:var(--f-mono);font-size:20px;font-weight:600;line-height:1.3}.stepbox .it-d{font-size:12px;overflow-wrap:anywhere}
@@ -242,7 +246,7 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 .base-bar{border:1.5px solid var(--accent)}.chip.base-kw{display:inline-flex;align-items:center;gap:2px;cursor:default}.chip.base-kw .x0{color:inherit;opacity:.7;padding:0 0 0 6px;min-width:24px;min-height:24px}.chip.base-kw .x0:hover{opacity:1}
 details.gone{margin-top:12px}details.gone .it{padding:8px 0}
 .orig .o-top .mk+.mk{margin-left:2px}
-.undo-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border-radius:14px;padding:8px 10px 8px 16px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}@media (min-width:1000px){html.bc-push .undo-toast{left:calc(50% - 216px)}}   /* 대화창이 열려 앱이 비켜서면 앱 가운데로 */
+.undo-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(var(--nbh,0px) + 24px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border-radius:14px;padding:8px 10px 8px 16px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}@media (min-width:1000px){html.bc-push .undo-toast{left:calc(50% - 216px)}}   /* 대화창이 열려 앱이 비켜서면 앱 가운데로 */
 .undo-toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.undo-toast .btn{flex:none}.undo-toast .x0{color:#fff;opacity:.7;padding:4px 6px}
 .prbar{margin:0 0 14px;background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:10px 14px}.prbar>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:6px}.prbox .btn,.bd-idea .btn{min-height:44px}.prbox{margin-top:8px}.prbox-h{font-weight:600;margin-bottom:6px}.prbox textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);resize:vertical}.bd-idea .acts{margin-top:6px}
 .orig td.o-cmt{max-width:320px;min-width:240px}.orig td.o-basis{min-width:200px}.orig ol.cmts{margin:6px 0 0;padding-left:18px}.orig ol.cmts li{margin-bottom:8px;white-space:pre-wrap}
@@ -396,13 +400,15 @@ function recParams(){   // 콘텐츠 추천 cmd 파라미터 — 추천 버튼�
   return { roles: s.roles, ratio: s.ratio, criteria: rc, keywords: pk.map(function(x){ return { kw: x.kw, kind: x.kind, product: x.product, total: x.total } }), seeds: rc.use.seed ? seedsOf() : [],
     favContents: rc.use.fav ? Object.keys((SETS[cur] || {}).favc || {}).map(function(v){ return Object.assign({ vid: v }, SETS[cur].favc[v]) }) : [] };
 }
+var NO_CONCEPT = { trends: 1, refresh: 1, brief: 1 };   // 컨셉과 상관없는 맥 일 (트렌드·숫자 최신화·새 브랜드)
 function isOpen(c){ return /보내는 중|맥 대기|처리 중/.test(c.status || "") }
 function openCmd(kind){ return CMDS.filter(function(c){ return c.kind === kind && (c.brand === cur || kind === "brief") && isOpen(c) })[0] }   // 새 브랜드 만들기(brief)는 어느 브랜드에서 보냈든 하나 — 브랜드를 바꿔 두 번 보내지 않게
 function send(kind, text, params){
   if(!DB || openCmd(kind)) return;
   if(pastOn()){ toast(PAST_BLOCK); return }
   var id = "c" + Date.now().toString(36), at = new Date().toISOString(), b = B();
-  if(BASE_KINDS[kind] && b){ params = Object.assign(baseParams(), params || {}); text += baseText() }   // 구축·참고 페이지·대본 일에는 기준 키워드 · 영상 주제를 같이 (content-basekw.js)
+  if(BASE_KINDS[kind] && b){ params = Object.assign(baseParams(), params || {}); text += baseText() }
+  if(b && b.concept && !NO_CONCEPT[kind]){ params = Object.assign({}, params || {}, { concept: b.concept }); text += " · 🧭 채널 컨셉·방향을 먼저 따름" }   // 브랜드 탭 「채널 컨셉 · 방향」 (2026-12-10)   // 구축·참고 페이지·대본 일에는 기준 키워드 · 영상 주제를 같이 (content-basekw.js)
   var data = { text: "🎬 콘텐츠 기획 — " + (b ? b.name : (params && params.name) || "") + " " + text, from: "content", app: "content", kind: kind,
     brand: cur || "", params: params || {}, createdAt: at, sentAt: at, status: "보내는 중", result: "" };
   CMDS.unshift(Object.assign({ id: id }, data));
@@ -474,6 +480,7 @@ function viewBrand(){
     "<div class=\"chips\"><button class=\"chip dash\" data-go=\"newbrand\">＋ 새 브랜드 — 질문에 답하며 만들기</button></div>";
   h += "</section>";
   if(!b) return h + "<p class=\"empty\">아직 브랜드 데이터가 없어요. 맥 동기화가 볼트의 「콘텐츠 기획 앱」 폴더를 올리면 여기에 떠요.</p>";
+  h = conceptHtml() + h;   // 🧭 채널 컨셉 · 방향 — 맨 위 (content-profile.js)
   h += "<section class=\"card\"><div class=\"card-h\"><h3>" + esc(b.name) + (b.draft ? " <span class=\"tag p\">확인 전</span>" : "") + "</h3><span class=\"n\">" + esc(b.handle || "") + "</span></div>" +
     "<p class=\"lead\">칸마다 ✎로 고치고, 목록은 ✕로 빼고 넣기로 더해요. 바꾸면 바로 저장되고 맥이 볼트 원본에도 적어요." + (b.profileNote ? " · " + esc(b.profileNote) : "") + "</p>" +
     ptextHtml("name", "브랜드 이름") + ptextHtml("handle", "채널") + ptextHtml("one", "한 줄 소개", true) + ptextHtml("target", "타깃", true) + ptextHtml("firstQuestion", "첫 질문", true) +
@@ -531,13 +538,14 @@ function render(){
   /* 초점 돌려주기는 앱 화면(#view) 안 칸만 — 구석 Brainy 대화창(#bc-text)에 쓰는 중에 맥 자료가 와서 다시 그리면, 그 칸의 커서를 다시 놓다가 한글 조합이 끊겨 글이 깨졌다 (2026-11-18 동욱: "대화창을 쓰면 글이 깨진다") */
   var act0 = document.activeElement, sm0 = document.getElementById("setm"); if(act0 && !document.getElementById("view").contains(act0) && !(sm0 && sm0.contains(act0))) act0 = null;   // ⚙ 설정 창 안 입력칸도
   var key = act0 && (act0.tagName === "SUMMARY" && act0.parentNode.dataset && act0.parentNode.dataset.wbox ? "[data-wbox=\"" + CSS.escape(act0.parentNode.dataset.wbox) + "\"]>summary" : act0.dataset.addseed != null ? "[data-addseed=\"" + CSS.escape(act0.dataset.addseed) + "\"]" : act0.dataset.pfin != null ? "[data-pfin=\"" + CSS.escape(act0.dataset.pfin) + "\"]" : act0.id ? "#" + act0.id : "");
-  var v = function(){ return ({ build: 1, refpage: 1, script: 1 }[tab] && B() ? baseBarHtml() : "") + v0() + ({ brand: 1, kw: 1, rec: 1 }[tab] && B() ? nextHtml() : "") + undoToastHtml() };   // 대본 탭 세 칸 맨 위에 기준 키워드 · 영상 주제   // 브랜드·키워드·추천 탭 맨 아래에도 「다음 할 일」
+  var v = function(){ return ({ build: 1, refpage: 1, script: 1 }[tab] && B() ? baseBarHtml() : "") + v0() + undoToastHtml() + (tab !== "newbrand" && B() ? nextHtml() : "") };   // 대본 탭 세 칸 맨 위에 기준 키워드 · 영상 주제   // 모든 칸 화면 아래에 「다음 단계」 줄 (2026-12-10)
   var selA = null, selB = null; try{ if(act0 && /^(INPUT|TEXTAREA)$/.test(act0.tagName)){ selA = act0.selectionStart; selB = act0.selectionEnd } }catch(e){}   // 커서 위치도 지킨다 (2026-11-18 검증: 다시 그리면 커서가 맨 앞으로 가서 이어 쓴 글이 앞에 붙음)
   document.getElementById("view").innerHTML = sub + pastBarHtml() + runHtml(Object.keys(KIND)) + promptBarHtml() + v();   // ✍️ 탭마다 내 말로 끼어들기
   var sm = document.getElementById("setm"); if(!sm){ sm = document.createElement("div"); sm.id = "setm"; document.body.appendChild(sm) }
   var keepTop = (document.getElementById("setm-c") || {}).scrollTop || 0; sm.innerHTML = settingsHtml(); var smc = document.getElementById("setm-c"); if(smc) smc.scrollTop = keepTop;   // ⚙ 설정 창 — 다시 그려도 보던 자리 그대로
   document.documentElement.classList.toggle("setm-open", !!ui.set);
   tplRender();   // 🎯 템플릿 자세히 보기 창 (content-tplrec.js)
+  var nb = document.querySelector("#view .nbar"); document.documentElement.style.setProperty("--nbh", nb ? (nb.offsetHeight + 12) + "px" : "0px");   // 알림·되돌리기가 다음 단계 줄을 가리지 않게
   if(key){ var back = document.querySelector(key); if(back){ back.focus({ preventScroll: true }); try{ if(selA != null && back.setSelectionRange) back.setSelectionRange(selA, selB) }catch(e){} } }   // 다시 그려도 쓰던 슬라이더·입력칸에 초점을 돌려준다 (키보드로 이어서 움직이게)
 }
 
@@ -700,6 +708,11 @@ function act(name, el){
     if(name === "idearesearch"){ if(searchState().busy) return; setS({ searchReq: { at: new Date().toISOString(), kws: (idea.keywords || []).slice(0, 3), country: kwCountry() } }); ui.refView = "search"; render(); return }
     send("script", "아이디어로 바로 원고 — " + (idea.title || idea.idea), { ideas: [idea] }); return }
   if(name === "stoggle"){ ui.sOff = Object.assign({}, ui.sOff); if(ui.sOff[el.dataset.kw]) delete ui.sOff[el.dataset.kw]; else ui.sOff[el.dataset.kw] = 1; render(); return }
+  if(name === "searchnew"){ var sx = nextStep(); if(searchState().busy || !sx || sx.act !== "searchnew") return;   // 다음 단계 줄 — 아직 안 찾은 ★ 키워드만
+    var rn = {}; (((part("search") || {}).runs) || []).forEach(function(r){ rn[r.kw] = 1 });
+    var kn = scored().filter(function(x){ return s.pin[x.kw] && !s.ex[x.kw] && !rn[x.kw] }).map(function(x){ return x.kw }).slice(0, 10);
+    if(kn.length){ setS({ searchReq: { at: new Date().toISOString(), kws: kn, country: kwCountry() } }); toast("맥이 유튜브에서 찾아요 — 키워드 하나에 30초쯤") } return }
+  if(name === "autosearch"){ autoStart("search"); return }   // 🤖 Claude가 씨앗마다 키워드를 골라 ★ → 콘텐츠 찾기 (🚀 자동 진행 「콘텐츠 찾기까지」)
   if(name === "search"){ var off = ui.sOff || {}, kws = scored().filter(function(x){ return s.pin[x.kw] && !s.ex[x.kw] && !off[x.kw] }).map(function(x){ return x.kw }).slice(0, 10);
     if(!kws.length || searchState().busy) return; setS({ searchReq: { at: new Date().toISOString(), kws: kws, country: kwCountry() } }); return }
   if(name === "favc"){ var fv = Object.assign({}, (SETS[cur] || {}).favc || {}), vid = el.dataset.vid;
