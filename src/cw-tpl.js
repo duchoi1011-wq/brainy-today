@@ -99,7 +99,7 @@ function renderTpl(r){
   const grid = (h, cs, note) => cs.length ? `<h3 class="tpl-h">${esc(h)} <small class="muted">${cs.length}${r.layer === "" ? "세트" : "장"}${note ? " · " + esc(note) : ""}</small></h3><div class="tgrid">${cs.map(c => tplCard(c, r, w && c.id === defId)).join("")}</div>` : "";
   const ly = r.layer && r.layer !== "etc" ? tplLayer(r.layer) : null, sub = ly && r.sub ? (ly.subs || []).find(s => s.id === r.sub) : null;
   const head = ly ? `<p class="small muted tpl-what">${esc(sub ? sub.name : ly.what || "")}</p>` : "";
-  const body = list.length ? grid(`${bn}이 만든 것`, mine, mine.some(c => c.id === defId) ? "채널 기본이 맨 앞" : "") + grid("다른 내 채널이 만든 것", ownOther) + grid("참고 채널에서 모은 것", ref)
+  const body = list.length ? (w ? grid(`${bn} 채널이 만든 것`, mine, mine.some(c => c.id === defId) ? "채널 기본이 맨 앞" : "") + grid("다른 내 채널이 만든 것", ownOther) : grid("내 채널이 만든 것", mine.concat(ownOther))) + grid("참고 채널에서 모은 것", ref)
     : `<p class="empty">${inL.length ? "거른 것에 맞는 템플릿이 없어요 — 매체를 「전체」로 바꾸거나 찾는 말을 지워 보세요." : sub ? `아직 ${esc(sub.name)} 재료가 없어요. ${esc(sub.name)} 값이 있는 영상을 템플릿 창고에 넣으면 여기 떠요.` : "이 층에는 아직 템플릿이 없어요."}</p>`;
   return `${bar}<div class="tpl-wrap">${side}<section class="tpl-main"><input type="search" class="tpl-q" data-tgq placeholder="이름 · 만든 곳 · 따라 할 것으로 찾기 (예: 노란 자막 쇼츠)" aria-label="템플릿 찾기" value="${esc(TG.q)}">
     ${lychips}${media}<div class="tpl-row2">${byS}<span class="small muted tpl-n">최근 넣은 순 · ${list.length}개</span></div><div class="tpl-list">${head}${body}</div></section></div>${r.s ? tplDetail(r) : ""}`;
