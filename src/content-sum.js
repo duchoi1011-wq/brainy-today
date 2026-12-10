@@ -17,7 +17,8 @@ function nextStep(){
   var unsearched = pins.filter(function(x){ return !searched[x.kw] }).slice(0, 10);
   if(unsearched.length) return { n: 4, t: "★ 키워드로 콘텐츠 찾기", d: "★ " + pins.length + "개 중 " + unsearched.length + "개로 아직 안 찾았어요 — " + unsearched.slice(0, 3).map(function(x){ return x.kw }).join(" · ") + (unsearched.length > 3 ? " …" : ""), act: "searchnew", btn: "★ " + unsearched.length + "개로 콘텐츠 찾기", busy: searchState().busy };
   var nFav = Object.keys((SETS[cur] || {}).favc || {}).length;
-  if(!rd || (rc.updatedAt && sr && Date.parse(sr.updatedAt) > Date.parse(rc.updatedAt))) return { n: 5, t: "찾은 콘텐츠로 추천 받기", d: "★ 키워드 " + pins.length + "개" + (nFav ? "와 ☆ 콘텐츠 " + nFav + "개" : "와 찾은 콘텐츠") + " 위주로 찍을 주제를 추천받아요.", act: "recommend", btn: "추천 받기", busy: openCmd("recommend"), alt: sr && (sr.items || []).length ? ["찾은 콘텐츠 보기 · ☆", "data-go=\"ref|refView=search\""] : null };
+  var newer = rd && rc.updatedAt && sr && Date.parse(sr.updatedAt) > Date.parse(rc.updatedAt);
+  if(!rd || newer) return { n: 5, t: "찾은 콘텐츠로 추천 받기", d: (newer ? "지난 추천(" + day(rc.updatedAt).slice(5) + ") 뒤에 새로 찾은 콘텐츠가 있어요. " : "") + "★ 키워드 " + pins.length + "개" + (nFav ? "와 ☆ 콘텐츠 " + nFav + "개" : "와 찾은 콘텐츠") + " 위주로 찍을 주제를 추천받아요.", act: "recommend", btn: "추천 받기", busy: openCmd("recommend"), alt: sr && (sr.items || []).length ? ["찾은 콘텐츠 보기 · ☆", "data-go=\"ref|refView=search\""] : null };
   if(!picks.length) return { n: 6, t: "찍을 주제 고르기", d: "추천 순서대로 2편을 골라 바로 대본까지 가거나, 추천 칸에서 직접 ＋로 고르세요.", act: "recgo", attrs: "data-n=\"2\"", btn: "추천 순서대로 2편 대본까지", busy: openCmd("script"), alt: ["직접 ＋ 고르기", "data-go=\"rec\""] };
   if(noScript.length) return { n: 7, t: "고른 주제로 대본 초안", d: "고른 " + picks.length + "개 중 " + noScript.length + "개가 대본 전이에요.", act: "script", btn: "대본 " + noScript.length + "편 만들기", busy: openCmd("script") };
   return { n: 8, t: "대본 읽고 컨펌", d: "대본을 읽고 고칠 점을 남기거나 ✅ 컨펌하면 촬영실로 가요.", go: "script" };
@@ -35,7 +36,7 @@ function nextHtml(){
   var x = nextStep(); if(!x) return "";
   var btns = "";
   if(x.act) btns += "<button class=\"btn primary\" data-act=\"" + x.act + "\"" + (x.attrs ? " " + x.attrs : "") + (x.busy ? " disabled" : "") + ">" + esc(x.busy ? "맥이 하는 중…" : x.btn) + "</button>";
-  if(x.alt && x.alt[1].indexOf("\"" + tab + "\"") < 0) btns += "<button class=\"btn\" " + x.alt[1] + ">" + esc(x.alt[0]) + "</button>";
+  if(x.alt && x.alt[1].indexOf("\"" + tab) < 0) btns += "<button class=\"btn\" " + x.alt[1] + ">" + esc(x.alt[0]) + "</button>";
   if(!x.act && x.go && x.go.split("|")[0] !== tab) btns += "<button class=\"btn primary\" data-go=\"" + x.go + "\">" + esc(GO_NAME[x.go] || x.go) + "으로 →</button>";
   return "<div class=\"nbar\" role=\"region\" aria-label=\"다음 단계\"><div class=\"nbar-t\"><span class=\"nbar-n\">다음 " + x.n + "/" + NEXT_TOTAL + "</span><b>" + esc(x.t) + "</b><span class=\"nbar-d\">" + esc(x.d) + "</span></div>" +
     (btns ? "<div class=\"nbar-a\">" + btns + "</div>" : "") + "</div>";

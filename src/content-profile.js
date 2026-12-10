@@ -49,7 +49,7 @@ function conceptHtml(){
   var v = profNow().concept || "", on = ui.pedit === "concept";
   return "<section class=\"card concept\"><div class=\"card-h\"><h3>🧭 채널 컨셉 · 방향</h3>" + (v && !on ? "<button class=\"btn sm\" data-act=\"pedit\" data-k=\"concept\">✎ 고치기</button>" : "") + "</div>" +
     "<p class=\"lead\">어떤 컨셉과 방향의 채널인지 자유롭게 써 두세요 — 누구에게 · 무엇을 · 어떤 말투와 결로. Claude가 키워드 추천 · 콘텐츠 추천 · 구축 · 대본을 이 글을 가장 먼저 보고 만들어요.</p>" +
-    (on ? "<textarea data-pfin=\"concept\" aria-label=\"채널 컨셉 · 방향\" placeholder=\"예) 연애가 서툰 20~30대 남자에게, 놀리지 않고 형처럼 현실적인 방법을 알려 주는 채널. 꾸밈 · 대화 · 첫 만남을 실험으로 보여 주고 …\">" + esc(draft("concept", v)) + "</textarea><div class=\"acts\">" + editBtns("concept") + "</div>"
+    (on ? "<textarea data-pfin=\"concept\" aria-label=\"채널 컨셉 · 방향\" placeholder=\"예) 누구에게 — 무엇을 해결해 주는 채널인지 · 어떤 말투와 결로 · 꼭 하는 것과 하지 않는 것 · 상품은 어떤 장면에서 보이는지\">" + esc(draft("concept", v)) + "</textarea><div class=\"acts\">" + editBtns("concept") + "</div>"
       : v ? "<p class=\"concept-v\">" + esc(v) + "</p>"
       : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"concept\">✎ 컨셉 · 방향 쓰기</button></div>") + "</section>";
 }
