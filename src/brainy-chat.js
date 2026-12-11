@@ -212,8 +212,7 @@
     ["aria-label", "aria-expanded"].forEach(function (k) { var v = fab.getAttribute(k); if (v != null) twin.setAttribute(k, v); });
     placeTwin();
   }
-  /* 고정 · 붙는 줄(position fixed/sticky — 작업실 상태 줄 「새 대화」 등)의 누를 것과 겹치면 그 줄 바로 밑으로 내린다. 흘러가는 본문 단추는 보지 않는다(지나가기만 하니까) */
-  function pinned(e) { for (; e && e !== document.body; e = e.parentElement) { var p = getComputedStyle(e).position; if (p === "fixed" || p === "sticky") return true; } return false; }
+  /* 스크롤이 멈췄을 때 쌍둥이 밑에 누를 것(작업실 「새 대화」 · 「노트 보기」 등)이 있으면 그 바로 밑으로 내린다 — 90px 안에서만 (검증 실패 12-11: 1280 작업실 「새 대화」 오른쪽 17px 가림) */
   function placeTwin() {
     if (twin.hidden) return;
     twin.style.top = "";
@@ -222,13 +221,13 @@
       (document.elementsFromPoint ? document.elementsFromPoint(pt[0], pt[1]) : []).forEach(function (el) {
         if (el === twin || twin.contains(el) || el === box || box.contains(el)) return;
         var hit = el.closest && el.closest("button, a[href], input, textarea, select, [role=button], [tabindex]");
-        if (hit && pinned(hit)) low = Math.max(low, hit.getBoundingClientRect().bottom);
+        if (hit) low = Math.max(low, hit.getBoundingClientRect().bottom);
       });
     });
-    if (low) twin.style.top = Math.round(low + 6) + "px";
+    if (low && low - r.top < 90) twin.style.top = Math.round(low + 6) + "px";
   }
-  var twinRaf = 0;
-  function twinLater() { if (twin.hidden || twinRaf) return; twinRaf = requestAnimationFrame(function () { twinRaf = 0; placeTwin(); }); }
+  var twinT = 0;
+  function twinLater() { if (twin.hidden) return; clearTimeout(twinT); twinT = setTimeout(placeTwin, 150); }
   window.addEventListener("scroll", twinLater, { passive: true }); window.addEventListener("resize", twinLater);
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { fabOff = !es[es.length - 1].isIntersecting; syncTwin(); }).observe(fab);
   document.body.appendChild(fab); document.body.appendChild(twin); document.body.appendChild(box);
