@@ -17,7 +17,7 @@
   }
   function exDraft(id, x) {
     var k = id + "|" + x.at; if (EX_DR[k]) return EX_DR[k];
-    var L = String(x.a || "").split("\n").map(function (l) { return l.trim().replace(/^[-•*]\s+/, ""); }).filter(Boolean).slice(0, TB.MAX_FLOW);
+    var L = String(x.a || "").split("\n").map(function (l) { return l.trim().replace(/^[-•*]\s+/, "").replace(/`|\*\*/g, ""); }).filter(Boolean).slice(0, TB.MAX_FLOW);
     var w = x.q.replace(/[?？]$/, "").replace(/\s*(더\s*)?(설명|알려).*$/, "").trim() || x.q;
     return (EX_DR[k] = { t: w, flow: L.join("\n"), ask: "「" + w + "」 내 말로 설명해 봐" });
   }
