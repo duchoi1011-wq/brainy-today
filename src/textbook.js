@@ -381,7 +381,7 @@ var TB = (function () {
     if (e.target.closest("[data-tbpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || shortT(linesOf(p.txt)[0] || ""), flow: p.txt, src: p.title || "고른 글" }); return; }
     if (e.target.closest("[data-tbpickx]")) { try { window.getSelection().removeAllRanges(); } catch (x) {} pickBar().hidden = true; return; }
     if (e.target.closest("[data-tbshok]")) return sheetSend();
-    if (e.target.closest("[data-tbadd]") && SHEET) { SHEET.rows.push({ t: "", on: true }); return rowsPaint(SHEET.rows.length - 1); }
+    if (e.target.closest("[data-tbadd]") && SHEET) { SHEET.rows.push({ t: "", on: false }); return rowsPaint(SHEET.rows.length - 1);   // 빈 줄은 안 감 — 글을 쓰면(8줄 안일 때) 저절로 체크 }
     if (e.target.closest("[data-tball2]") && SHEET) { var all = SHEET.rows.every(function (r) { return r.on; }); SHEET.rows.forEach(function (r) { r.on = !all; }); return rowsPaint(); }
     if (e.target.closest("[data-tbshx]")) return sheetClose();
   });
@@ -391,12 +391,13 @@ var TB = (function () {
   });
   document.addEventListener("input", function (e) {   // 흐름 줄 고치기 · 체크
     if (!SHEET || !e.target.closest) return;
-    var rt = e.target.closest("[data-tbrt]"); if (rt) { var r = SHEET.rows[+rt.dataset.tbrt]; r.t = rt.value; if (rt.value.trim() && !r.on && rowsOn().length < MAX_FLOW) { r.on = true; var cb = rt.parentNode.querySelector("input"); if (cb) cb.checked = true; } grow(rt); rowsCount(); return; }
+    var rt = e.target.closest("[data-tbrt]"); if (rt) { var r = SHEET.rows[+rt.dataset.tbrt]; r.t = rt.value; if (rt.value.trim() && !r.on && rowsOn().length < MAX_FLOW && rt.value.trim().length <= 2) { r.on = true; var cb = rt.parentNode.querySelector("input"); if (cb) cb.checked = true; } grow(rt); rowsCount(); return; }
   });
   document.addEventListener("change", function (e) {
     var cb = SHEET && e.target.closest && e.target.closest("[data-tbon]"); if (!cb) return; SHEET.rows[+cb.dataset.tbon].on = cb.checked; rowsCount();
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && SHEET) sheetClose(); });
+  window.addEventListener("resize", function () { if (SHEET) document.querySelectorAll(".tb-sheet .tb-rt").forEach(grow); });   // 폰을 돌려도 줄 칸 높이 맞춤
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "tb-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
   function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbchat]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
 
