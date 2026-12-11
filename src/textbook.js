@@ -381,7 +381,7 @@ var TB = (function () {
     if (e.target.closest("[data-tbpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || shortT(linesOf(p.txt)[0] || ""), flow: p.txt, src: p.title || "고른 글" }); return; }
     if (e.target.closest("[data-tbpickx]")) { try { window.getSelection().removeAllRanges(); } catch (x) {} pickBar().hidden = true; return; }
     if (e.target.closest("[data-tbshok]")) return sheetSend();
-    if (e.target.closest("[data-tbadd]") && SHEET) { SHEET.rows.push({ t: "", on: false }); return rowsPaint(SHEET.rows.length - 1);   // 빈 줄은 안 감 — 글을 쓰면(8줄 안일 때) 저절로 체크 }
+    if (e.target.closest("[data-tbadd]") && SHEET) { SHEET.rows.push({ t: "", on: false }); /* 빈 줄은 안 감 — 글을 쓰면(8줄 안일 때) 저절로 체크 */ return rowsPaint(SHEET.rows.length - 1); }
     if (e.target.closest("[data-tball2]") && SHEET) { var all = SHEET.rows.every(function (r) { return r.on; }); SHEET.rows.forEach(function (r) { r.on = !all; }); return rowsPaint(); }
     if (e.target.closest("[data-tbshx]")) return sheetClose();
   });

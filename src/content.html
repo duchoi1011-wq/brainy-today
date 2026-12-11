@@ -538,7 +538,7 @@ function typing(){ var a = document.activeElement; return !!(a && /^(INPUT|TEXTA
 function renderSoft(){ if(typing()){ if(!ui.later){ ui.later = true; (function wait(){ setTimeout(function(){ if(!ui.later) return; if(typing()) return wait(); ui.later = false; render() }, 800) })() } return } render() }
 document.addEventListener("focusout", function(){ if(ui.later) setTimeout(function(){ if(ui.later && !typing()){ ui.later = false; render() } }, 0) });
 function render(){
-  var b = B();
+  var b = B(), keepY = window.scrollY;   // 창 스크롤 — #view 를 통째로 바꾸면 잠깐 문서가 줄어 맨 위로 튄다 (2026-12-09 동욱: 브랜드에서 빼기 뒤 상단으로)
   autoPinApply();   // ⚡ 한 번에 — 맥이 고른 최고 키워드를 처음 볼 때 한 번 ★
   applyKit();
   document.title = (b ? b.name + " · " : "") + "콘텐츠 기획";
@@ -555,6 +555,7 @@ function render(){
   var v = function(){ return ({ build: 1, refpage: 1, script: 1 }[tab] && B() ? baseBarHtml() : "") + v0() + undoToastHtml() + (tab !== "newbrand" && B() && String(ui.pedit || "").indexOf("cx:") ? nextHtml() : "") };   // 대본 탭 세 칸 맨 위에 기준 키워드 · 영상 주제   // 모든 칸 화면 아래에 「다음 단계」 줄 (2026-12-10)
   var selA = null, selB = null; try{ if(act0 && /^(INPUT|TEXTAREA)$/.test(act0.tagName)){ selA = act0.selectionStart; selB = act0.selectionEnd } }catch(e){}   // 커서 위치도 지킨다 (2026-11-18 검증: 다시 그리면 커서가 맨 앞으로 가서 이어 쓴 글이 앞에 붙음)
   document.getElementById("view").innerHTML = sub + pastBarHtml() + runHtml(Object.keys(KIND)) + promptBarHtml() + v();   // ✍️ 탭마다 내 말로 끼어들기
+  if(Math.abs(window.scrollY - keepY) > 1) window.scrollTo(0, keepY);   // 다시 그려도 보던 자리 그대로 (탭을 바꿀 땐 그 전에 맨 위로 올려 두었으니 0 그대로)
   var sm = document.getElementById("setm"); if(!sm){ sm = document.createElement("div"); sm.id = "setm"; document.body.appendChild(sm) }
   var keepTop = (document.getElementById("setm-c") || {}).scrollTop || 0; sm.innerHTML = settingsHtml(); var smc = document.getElementById("setm-c"); if(smc) smc.scrollTop = keepTop;   // ⚙ 설정 창 — 다시 그려도 보던 자리 그대로
   document.documentElement.classList.toggle("setm-open", !!ui.set);
