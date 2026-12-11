@@ -2,13 +2,14 @@
    칸마다 ✎ 고치기 · ✕ 빼기 · 넣기로 바로 바꾼다 (2026-11-17 동욱: "처음에 정한 게 기본값이 되는 게 아니라 모든 자체를 수정하고 뺄 수 있게").
    바꾼 것은 ct.set/<브랜드> profile 에 바로 쓰이고(Supabase), 맥 동기화가 볼트 브랜드.json 정본에 적는다 → ct.data/<브랜드> 도 따라 바뀐다.
    맥이 받기 전에도 화면이 바뀐 값으로 보이게 B() 가 profile 을 겹쳐 본다. 레퍼런스 채널·포맷·주제 은행은 볼트 레퍼런스 카드가 정본이라 여기서 고치지 않는다. */
-var PROF_KEYS = ["concept", "shootStyle", "shootOnly", "name", "handle", "one", "target", "firstQuestion", "hook", "products", "identity", "roles", "stages"];
+var PROF_KEYS = ["concept", "shootStyle", "shootOnly", "shootRefs", "name", "handle", "one", "target", "firstQuestion", "hook", "products", "identity", "roles", "stages"];
 /* 목록 칸 — 어디에 있고, 한 줄 글과 어떻게 오가나 (짝 칸은 「앞 — 뒤」로 적는다) */
 var PLIST = {
   "identity.axes": { label: "콘텐츠 축", hint: "콘텐츠 축 넣기", what: "이 채널이 꾸준히 다루는 큰 주제 갈래예요. 모든 영상은 이 중 하나에 속해요." },
   "identity.needs": { label: "구매자 욕구", hint: "구매자 욕구 넣기", what: "내 상품을 사는 사람이 진짜 원하는 것이에요. 영상 분석의 「구매 욕구 검증」이 이걸 기준으로 봐요." },
   "identity.pillars": { label: "필러", hint: "A — 이 필러가 다루는 것", pair: ["id", "name"], what: "콘텐츠 축을 실제 영상 시리즈로 나눈 기둥이에요(A·B·C… 표시). 추천과 참고 페이지가 「어느 필러 영상인지」 붙일 때 써요." },
   "roles": { label: "역할", hint: "풀링 — 사람을 모으기", pair: ["name", "what"] },
+  "shootRefs": { label: "레퍼런스", hint: "SBS 동물농장 — 동물을 따라가는 다정한 내레이션 (이름이나 링크 — 가져올 것)", pair: ["name", "what"], what: "이 컨셉과 닮은 프로그램 · 채널 · 영상이에요. 「이름이나 링크 — 무엇을 가져올지」로 적으면 추천과 대본이 그 결을 참고해요(그대로 따라 하지는 않아요)." },
   "stages": { label: "단계", hint: "궁금 의문 — 저건 왜 저래?", pair: ["name", "what"] }
 };
 function profNow(){
@@ -53,22 +54,22 @@ function conceptHtml(){
       : v ? "<p class=\"concept-v\">" + esc(v) + "</p>"
       : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"concept\">✎ 컨셉 · 방향 쓰기</button></div>") + "</section>";
 }
-/* 🎬 찍는 방식 — 이 브랜드 영상을 어떤 결 · 형식으로 찍을지 (브랜드.json shootStyle) + 「이 방식으로만 / 이 방식 + 넓게」(shootOnly, 기본 이 방식으로만).
+/* 🎬 촬영 콘텐츠 컨셉(옛 이름 「찍는 방식」) + 📎 레퍼런스(shootRefs) — 이 브랜드 영상을 어떤 결 · 형식으로 찍을지 (브랜드.json shootStyle) + 「이 방식으로만 / 이 방식 + 넓게」(shootOnly, 기본 이 방식으로만).
    send() 가 컨셉과 같이 params.shoot {style, only} 로 싣고, 맥 Claude(콘텐츠 추천 · 대본)는 only 면 이 방식 안에서만, 아니면 이 방식을 중심에 두고 다른 형식도 섞어 낸다 (볼트 cmd.md).
    (2026-12-11 동욱 「내가 어떤 방식의 컨텐츠를 찍을거라는 설명 … 굳이 그 틀에 한정하지 않도록 끄고 켜기」) */
 function shootOnly(){ var b = B() || {}; return b.shootOnly !== false }
 function shootHtml(){
   var v = profNow().shootStyle || "", on = ui.pedit === "shootStyle", only = shootOnly();
-  return "<section class=\"card concept shoot\"><div class=\"card-h\"><h3>🎬 찍는 방식</h3>" + (v && !on ? "<button class=\"btn sm\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 고치기</button>" : "") + "</div>" +
-    (v && !on ? "" : "<p class=\"lead\">이 브랜드 영상을 어떤 결과 형식으로 찍을지 써 두세요 — 누가 나오고 · 어떻게 보여 주고 · 어떤 흐름으로 가는지. 콘텐츠 추천과 대본이 이 방식에 맞춰 나와요.</p>") +   // 안내는 비었거나 고치는 중일 때만 (검증 낮음)
-    (on ? "<textarea data-pfin=\"shootStyle\" aria-label=\"찍는 방식\" placeholder=\"예) 동물 관찰 다큐처럼 — 내레이션이 상황을 따라가고, 동물의 행동 하나에 「왜 그럴까」를 묻고, 돌보는 사람의 하루와 마지막 한 줄 교훈으로 끝내기\">" + esc(draft("shootStyle", v)) + "</textarea><div class=\"acts\">" + editBtns("shootStyle") + "</div>"
+  return "<section class=\"card concept shoot\"><div class=\"card-h\"><h3>🎬 촬영 콘텐츠 컨셉</h3>" + (v && !on ? "<button class=\"btn sm\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 고치기</button>" : "") + "</div>" +
+    (v && !on ? "" : "<p class=\"lead\">이 브랜드 영상을 어떤 결과 형식으로 찍을지 써 두고, 닮은 레퍼런스를 붙이세요 — 누가 나오고 · 어떻게 보여 주는지. 콘텐츠 추천과 대본이 이 컨셉에 맞춰 나와요.</p>") +   // 안내는 비었거나 고치는 중일 때만 (검증 낮음)
+    (on ? "<textarea data-pfin=\"shootStyle\" aria-label=\"촬영 콘텐츠 컨셉\" placeholder=\"예) 동물 관찰 다큐 — 미리 짠 장면 없이 그날 일어난 일을 따라 찍고, 내레이션으로 「왜 그럴까」를 풀어 준다\">" + esc(draft("shootStyle", v)) + "</textarea><div class=\"acts\">" + editBtns("shootStyle") + "</div>"
       : v ? "<p class=\"concept-v\">" + esc(v) + "</p>"
-      : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 찍는 방식 쓰기</button></div>") +
-    (v && !on ? "<div class=\"chips shoot-only\" role=\"group\" aria-label=\"찍는 방식에 얼마나 맞출지\">" +
+      : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 촬영 컨셉 쓰기</button></div>") +
+    (v && !on ? "<div class=\"chips shoot-only\" role=\"group\" aria-label=\"촬영 컨셉에 얼마나 맞출지\">" +
       "<button class=\"chip" + (only ? " on" : "") + "\" data-act=\"shootonly\" data-v=\"1\" aria-pressed=\"" + only + "\">이 방식으로만</button>" +
       "<button class=\"chip" + (only ? "" : " on") + "\" data-act=\"shootonly\" data-v=\"0\" aria-pressed=\"" + !only + "\">이 방식 + 넓게</button></div>" +
-      "<p class=\"lead\" style=\"margin-top:6px\">" + (only ? "추천과 대본이 이 방식 안에서만 나와요." : "이 방식을 중심에 두고, 더 잘 맞는 다른 형식(인터뷰 · 비교 실험 · 브이로그 …)도 섞어 추천해요 — 다른 형식이면 「다른 형식」이라고 표시해요.") + "</p>" : "") +
-    "</section>";
+      "<p class=\"lead\" style=\"margin-top:6px\">" + (only ? "추천과 대본이 이 컨셉 안에서만 나와요." : "이 컨셉을 중심에 두고, 더 잘 맞는 다른 형식(인터뷰 · 비교 실험 · 브이로그 …)도 섞어 추천해요 — 다른 형식이면 「다른 형식」이라고 표시해요.") + "</p>" : "") +
+    plistHtml("shootRefs") + "</section>";   // 📎 레퍼런스 — 칸마다 ✎ · ✕, 넣기 (2026-12-11 동욱 「레퍼런스를 붙히는 거지 … 동물농장 처럼」)
 }
 /* 목록 칸 — 줄마다 ✎ · ✕, 맨 아래 넣기 */
 function plistHtml(path){

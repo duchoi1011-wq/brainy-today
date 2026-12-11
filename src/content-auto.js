@@ -23,7 +23,7 @@ function autoStart(upto){
   var label = AUTO_UPTO.filter(function(x){ return x[0] === upto })[0][1], many = upto === "build" || upto === "script";
   if(upto !== "search" && !confirm("🚀 자동 진행 — 씨앗마다 최고 키워드 ★ → 유튜브에서 콘텐츠 찾기 → 콘텐츠 추천" + (many ? " → 구축 문서 " + o.n + "편 (" + autoSplitText(o.n) + ")" : "") + (upto === "script" ? " → 대본 " + o.n + "편" : "") + " → 보고. " + label + " 맥이 이어서 해요 (30분~1시간). 시작할까요?")) return;
   var cc = (B() || {}).concept;
-  setS({ autoReq: { at: new Date().toISOString(), upto: upto, n: o.n, split: autoSplit(o.n), params: Object.assign({ kw: kwRecParams(), rec: recParams() }, baseParams(), cc ? { concept: cc } : {}, (B() || {}).shootStyle ? { shoot: { style: B().shootStyle, only: B().shootOnly !== false } } : {}) } });
+  setS({ autoReq: { at: new Date().toISOString(), upto: upto, n: o.n, split: autoSplit(o.n), params: Object.assign({ kw: kwRecParams(), rec: recParams() }, baseParams(), cc ? { concept: cc } : {}, (B() || {}).shootStyle || ((B() || {}).shootRefs || []).length ? { shoot: { style: B().shootStyle || "", only: B().shootOnly !== false, refs: B().shootRefs || [] } } : {}) } });
   if(upto === "search") toast("Claude가 씨앗마다 키워드를 골라 ★하고 콘텐츠를 찾아요 — 몇 분 걸려요");
 }
 function autoStepsHtml(st){

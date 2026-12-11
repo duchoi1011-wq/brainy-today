@@ -413,7 +413,7 @@ function send(kind, text, params){
   var id = "c" + Date.now().toString(36), at = new Date().toISOString(), b = B();
   if(BASE_KINDS[kind] && b){ params = Object.assign(baseParams(), params || {}); text += baseText() }
   if(b && b.concept && !NO_CONCEPT[kind]){ params = Object.assign({}, params || {}, { concept: b.concept }); text += " · 🧭 채널 컨셉·방향을 먼저 따름" }
-  if(b && b.shootStyle && !NO_CONCEPT[kind]){ params = Object.assign({}, params || {}, { shoot: { style: b.shootStyle, only: b.shootOnly !== false } }); text += " · 🎬 찍는 방식" + (b.shootOnly !== false ? "으로만" : " 중심 + 넓게") }   // 브랜드 탭 「찍는 방식」 (2026-12-11 content-profile.js shootHtml)   // 브랜드 탭 「채널 컨셉 · 방향」 (2026-12-10)   // 구축·참고 페이지·대본 일에는 기준 키워드 · 영상 주제를 같이 (content-basekw.js)
+  if(b && (b.shootStyle || (b.shootRefs || []).length) && !NO_CONCEPT[kind]){ params = Object.assign({}, params || {}, { shoot: { style: b.shootStyle, only: b.shootOnly !== false, refs: b.shootRefs || [] } }); text += " · 🎬 촬영 컨셉" + (b.shootOnly !== false ? "으로만" : " 중심 + 넓게") }   // 브랜드 탭 「찍는 방식」 (2026-12-11 content-profile.js shootHtml)   // 브랜드 탭 「채널 컨셉 · 방향」 (2026-12-10)   // 구축·참고 페이지·대본 일에는 기준 키워드 · 영상 주제를 같이 (content-basekw.js)
   var data = { text: "🎬 콘텐츠 기획 — " + (b ? b.name : (params && params.name) || "") + " " + text, from: "content", app: "content", kind: kind,
     brand: cur || "", params: params || {}, createdAt: at, sentAt: at, status: "보내는 중", result: "" };
   CMDS.unshift(Object.assign({ id: id }, data));
