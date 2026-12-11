@@ -295,7 +295,8 @@ var TB = (function () {
   function pickNow() {
     var sel = window.getSelection && window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     var r = sel.getRangeAt(0), box = r.commonAncestorContainer; box = box.nodeType === 1 ? box : box.parentElement;
-    if (!box || !box.closest(PICK_IN) || box.closest("input, textarea, .tb-sheet, .tb-pickbar, .tb-gen, .tb-pickhint, [data-tbchat]")) return null;
+    var NO = "input, textarea, .tb-sheet, .tb-pickbar, .tb-gen, .tb-pickhint, [data-tbchat]", st = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    if (!box || !box.closest(PICK_IN) || box.closest(NO) || (st && st.closest(NO))) return null;   // 고르기 시작이 안내 · 대화 칸이면 줄 없음
     var tmp = document.createElement("div"); tmp.style.cssText = "position:fixed;left:-9999px;top:0;white-space:pre-wrap"; tmp.appendChild(r.cloneContents());
     tmp.querySelectorAll(PICK_SKIP).forEach(function (x) { x.remove(); });   // 단추 글자·안내 글은 빼고 본문만
     tmp.querySelectorAll("p, li, h2, h3, h4, div, summary, tr").forEach(function (x) { x.appendChild(document.createTextNode("\n")); });
@@ -327,8 +328,8 @@ var TB = (function () {
   function sheet(o) {   // o: {t, flow:[…] 또는 글, ask, src, key, chid, onSent}
     var ai = appInfo(), flow = Array.isArray(o.flow) ? o.flow : linesOf(o.flow);
     if (o.t && flow.length > 1 && cleanT(flow[0]) === cleanT(o.t)) flow = flow.slice(1);   // 고른 글 첫 줄이 칸 제목이면 뺀다
-    // 외울 흐름은 줄마다 체크 + 그 자리 고치기 (2026-12-11 동욱 「다 보내고 싶지 않을 수 있으니 수정을 어느 정도 해서」) — 처음엔 앞 8줄만 체크
-    SHEET = { o: o, t: o.t || "", rows: flow.map(function (x, i) { return { t: x, on: i < MAX_FLOW }; }), ask: o.ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : "") };
+    // 외울 흐름은 줄마다 체크 + 그 자리 고치기 (2026-12-11 동욱 「다 보내고 싶지 않을 수 있으니 수정을 어느 정도 해서」) — 처음엔 소제목 빼고 앞 8줄만 체크
+    SHEET = { o: o, t: o.t || "", rows: rowsInit(flow), ask: o.ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : "") };
     var w = document.querySelector(".tb-sheet"); if (w) w.remove();
     w = document.createElement("div"); w.className = "tb-sheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "학습 노트로 보내기");
     w.innerHTML = '<div class="tb-sh-bd" data-tbshx></div><div class="tb-sh-in"><b>📒 학습 노트(러닝 노트 「체화」)로 — 고친 뒤 보내요</b>' +
@@ -343,6 +344,8 @@ var TB = (function () {
     document.body.appendChild(w); pickBar().hidden = true; rowsPaint();
     setTimeout(function () { var t = w.querySelector('[data-tbsh="t"]'); if (t) t.focus(); }, 30);
   }
+  function headish(x) { x = String(x).trim(); return x.length <= 12 && !/[.!?다요]$/.test(x); }   // 「해설」 「★ 핵심」 「예시로 보기」 같은 소제목 줄
+  function rowsInit(flow) { var n = 0; return flow.map(function (x) { var on = !headish(x) && n < MAX_FLOW; if (on) n++; return { t: x, on: on }; }); }   // 처음엔 소제목 빼고 앞 8줄만 체크
   function rowsOn() { return SHEET.rows.filter(function (r) { return r.on; }).map(function (r) { return r.t.split("\n"); }).reduce(function (a, b) { return a.concat(b); }, []).map(function (x) { return x.trim(); }).filter(Boolean); }
   function rowsCount() {
     var w = document.querySelector(".tb-sheet"); if (!w || !SHEET) return;
