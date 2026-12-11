@@ -100,7 +100,7 @@ a{color:var(--accent)}
 .md blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 8px 8px 0;color:var(--muted)}
 .md .tw{overflow-x:auto}
 .md table{border-collapse:collapse;font-size:14px;min-width:100%}
-.md th,.md td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.md th,.md td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;min-width:6.5em;word-break:keep-all;overflow-wrap:anywhere}
 .md th{background:var(--surface-2)}
 .md img{border-radius:10px;display:block;margin:8px 0;max-height:320px;width:auto}
 details.sec{border-top:1px solid var(--line);padding:10px 0}
@@ -406,13 +406,14 @@ const ikey = id => "📚|" + id, isIF = id => (PREF.ffav || []).includes(ikey(id
 const IKIND = ["종합", "모음", "원리", "방법", "참고", "사람·도구", "영상·글 요약"];
 const igroup = x => PORDER.includes(x.part) ? x.part : "공통 · 루틴 · 영양";
 const isVidInfo = x => x.page === "영상·글 요약";
+const iname = x => String(x.name).replace(/^요약\s*-\s*\d{4}-\d{2}-\d{2}\s*/, "");   // 영상 요약은 파일 이름 앞 「요약 - 날짜」를 떼고 보인다
 const ilaterFav = (a, b) => (isIF(b.id) - isIF(a.id)) || ((IKIND.indexOf(a.page) + 1 || 99) - (IKIND.indexOf(b.page) + 1 || 99)) || a.name.localeCompare(b.name);
 function fetchInfo(x){
   if (!x || INFO_BODY[x.key] !== undefined || !db) return; INFO_BODY[x.key] = "";
   const got = v => { INFO_BODY[x.key] = v && v.md ? v.md : null; safeRender(); };
   (window.BRAINY && BRAINY.fetch ? BRAINY.fetch("ps.info/" + x.key) : db.doc("ps.info/" + x.key).get().then(sn => sn.exists ? sn.data() : null)).then(got, () => got(null));
 }
-const irow = x => `<div class="exrow"><a class="ex item info" href="#info/${encodeURIComponent(x.id)}"><div><h3>${esc(x.name)}</h3><p class="small muted">${esc(x.page || "글")}${x.sub ? " · " + esc(x.sub) : ""}${x.tldr ? " — " + esc((t => t.length > 90 ? t.slice(0, 90) + "…" : t)(x.tldr.replace(/\*\*|\[\[|\]\]/g, "").replace(/\|[^|]*$/, ""))) : ""}</p></div></a>
+const irow = x => `<div class="exrow"><a class="ex item info" href="#info/${encodeURIComponent(x.id)}"><div><h3>${esc(iname(x))}</h3><p class="small muted">${[isVidInfo(x) ? "" : x.page || "글", x.sub].filter(Boolean).map(esc).join(" · ")}${x.tldr ? (isVidInfo(x) && !x.sub ? "" : " — ") + esc((t => t.length > 90 ? t.slice(0, 90) + "…" : t)(x.tldr.replace(/\*\*|\[\[|\]\]/g, "").replace(/\|[^|]*$/, ""))) : ""}</p></div></a>
   <div class="side"><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div></div>`;
 function renderInfoList(){
   if (!infos().length) return `${exSeg("info")}<section class="card"><p class="empty">${INFO ? "운동 정보 글이 아직 없어요." : "운동 정보를 불러오는 중이에요…"}</p></section>`;
@@ -432,7 +433,7 @@ function renderInfo(id){
   if (!x) return `<section class="card"><p class="empty">${INFO ? "그 글을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#info">← 운동 정보</a></div></section>`;
   fetchInfo(x); const b = INFO_BODY[x.key], E = (x.ex || []).filter(n => exOf(n));
   return `<section class="card"><p class="small" style="margin:0"><a href="#info">← 운동 정보</a></p>
-      <div class="fhead" style="margin-top:4px"><h3 style="font-size:20px">${esc(x.name)}</h3><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div>
+      <div class="fhead" style="margin-top:4px"><h3 style="font-size:20px">${esc(iname(x))}</h3><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div>
       <p style="margin-top:4px"><span class="pill">${esc(igroup(x))}${x.sub ? " · " + esc(x.sub) : ""}</span> <span class="pill">${esc(x.page || "글")}</span></p>
       ${x.tldr ? `<p class="muted" style="margin-top:8px">${inline(x.tldr)}</p>` : ""}
       ${x.src ? `<p class="small" style="margin-top:6px"><a href="${esc(x.src)}" target="_blank" rel="noopener">원본 보기 ↗</a></p>` : ""}
