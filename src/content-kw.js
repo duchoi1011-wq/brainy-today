@@ -33,7 +33,7 @@ function seedRowHtml(x, s){
   return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc(x.word) + "</b></div>" +
     "<div class=\"it-d\">" + (r ? "연관 검색어 " + n.length + "개" + (nf ? " · 구글이 같이 찾은 말 " + nf + "개" : "") + " · 검색량 합 월 " + fmt(n.reduce(function(a, y){ return a + y.total }, 0)) + " · ★ " + n.filter(function(y){ return s.pin[y.kw] }).length +
       (r.at ? " · " + seedGotDay(x.word) : "") + (r.error ? " · <span class=\"down\">" + esc(r.error) + "</span>" : "") : (seedsPending() ? "맥이 받는 중" : "아직 안 받음")) + "</div></div>" +
-    "<button class=\"btn sm\" data-go=\"kw|seed=" + esc(x.word) + "\">검색어</button><button class=\"mk\" data-act=\"seedagain\" data-word=\"" + esc(x.word) + "\"" + (seedAgainBusy() ? " disabled" : "") + " aria-label=\"" + esc(x.word) + " 연관 검색어 다시 받기\" title=\"지금 다시 받기\">🔍</button><button class=\"mk no\" data-act=\"seeddel\" data-word=\"" + esc(x.word) + "\" aria-label=\"" + esc(x.word) + " 빼기\" title=\"빼기\">✕</button></div>";
+    "<button class=\"btn sm\" data-go=\"kw|seed=" + esc(x.word) + "\">검색어</button><button class=\"mk mk44\" data-act=\"seedagain\" data-word=\"" + esc(x.word) + "\"" + (seedAgainBusy() ? " disabled" : "") + " aria-label=\"" + esc(x.word) + " 연관 검색어 다시 받기\" title=\"지금 다시 받기\">🔍</button><button class=\"mk mk44 no\" data-act=\"seeddel\" data-word=\"" + esc(x.word) + "\" aria-label=\"" + esc(x.word) + " 빼기\" title=\"빼기\">✕</button></div>";
 }
 function seedAddHtml(key, n, hint){   // key = "정체성" 또는 "상품:<상품 이름>"
   if(n >= SEED_MAX) return "";
@@ -57,7 +57,11 @@ function seedAgainBusy(){
   var a = seedAgain(), k = part("kw");
   return !!(a && a.at && !pastPart("kw") && !(k && k.againAt === a.at) && Date.now() - Date.parse(a.at) < 15 * 60000);   // 15분이 지나도 안 끝났으면 막힌 것으로 보고 다시 누를 수 있게
 }
-function seedGotDay(word){ var r = seedRun(word); return r && r.at ? String(r.at).slice(5, 10).replace("-", "/") + " 받음" : "" }
+function seedGotDay(word){   // 「MM/DD 받음」 — 받은 지 14일이 넘으면 주황 + 「· 오래됨」 (2026-12-11 동욱 「넣어」 제안 2: 언제 다시 받을지 보이게)
+  var r = seedRun(word); if(!(r && r.at)) return "";
+  var t = String(r.at).slice(5, 10).replace("-", "/") + " 받음", age = Date.now() - Date.parse(r.at);
+  return age > 14 * 864e5 ? "<span class=\"seed-old\" title=\"받은 지 2주가 넘었어요 — 🔍로 다시 받아 보세요\">" + t + " · 오래됨</span>" : t;
+}
 function seedAgainBtn(word, cls){
   var busy = seedAgainBusy();
   return "<button class=\"" + (cls || "btn sm") + "\" data-act=\"seedagain\"" + (word ? " data-word=\"" + esc(word) + "\"" : "") + (busy ? " disabled" : "") +
