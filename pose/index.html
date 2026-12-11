@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "6ac03329b8"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
-<script src="../shim.js?v=6ac03329b8"></script>
+<script>window.BRAINY_VERSION = "1f890bb83a"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
+<script src="../shim.js?v=1f890bb83a"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -214,7 +214,7 @@ details.sec[open] summary::after{content:"－"}
 .exrow{display:flex;align-items:flex-start;gap:4px;border-top:1px solid var(--line)}
 .exrow:first-of-type{border-top:0}
 .exrow .ex{flex:1;min-width:0;border-top:0}
-.exrow .ex.info{display:block;padding:12px 0}.exrow .ex.info h3{margin:0}.exrow .ex.info p{margin-top:2px}
+.ex.info{display:block;padding:12px 0}.ex.info h3{margin:0}.ex.info p{margin-top:2px}
 .exrow .side{display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:10px}
 .seg{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:4px}
 .seg button{flex:1;font:inherit;font-weight:600;font-size:14px;border:0;border-radius:9px;padding:8px;min-height:40px;background:none;color:var(--muted);cursor:pointer}
@@ -1243,7 +1243,7 @@ function vhide(e, raw, on){ const H = ((PREF.vhide || {})[e.name] || []).filter(
 const vexs = () => { const E = exs().filter(e => !hidE(e.name)); return E.filter(e => isFav(e.name)).concat(E.filter(e => !isFav(e.name))); };
 /* 부위 — 맥 동기화가 위키 페이지 tags 에서 붙인 e.part (하체·가슴·등·어깨·팔·코어 …) · 세부 부위 e.sub (팔 → 이두·삼두·전완 …, 순서는 D.subs)
    (2026-12-11 동욱 「각 부위 마다 더 나눠 팔은 이두 삼두 전완 운동 나눠서」). 부위 보이는 순서만 여기서 */
-const PORDER = ["하체", "가슴", "등", "어깨", "팔", "코어", "맨몸운동", "전신", "달리기"];
+const PORDER = ["준비운동", "하체", "가슴", "등", "어깨", "팔", "코어", "맨몸운동", "전신", "달리기"];   // 준비운동은 맨 앞 — 운동 전에 먼저 보는 부위 (2026-12-11 동욱 「준비운동도 하나의 자세 처럼 파트를」)
 const partOf = e => (e && e.part) || "기타";
 const subOf = e => (e && e.sub) || "";
 const partLab = e => partOf(e) + (subOf(e) ? " · " + subOf(e) : "");
@@ -1347,14 +1347,39 @@ function fetchInfo(x){
 }
 const irow = x => `<div class="exrow"><a class="ex item info" href="#info/${encodeURIComponent(x.id)}"><div><h3>${esc(iname(x))}</h3><p class="small muted">${[isVidInfo(x) ? "" : x.page || "글", x.sub].filter(Boolean).map(esc).join(" · ")}${x.tldr ? (isVidInfo(x) && !x.sub ? "" : " — ") + esc((t => t.length > 90 ? t.slice(0, 90) + "…" : t)(x.tldr.replace(/\*\*|\[\[|\]\]/g, "").replace(/\|[^|]*$/, ""))) : ""}</p></div></a>
   <div class="side"><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div></div>`;
+/* 정보 정리 검색 — 글 이름 · 요약 · 갈래 · 부위 · 이어진 운동 · 소제목/굵은 말(kw)에서 찾는다. 띄어쓰기는 무시, 낱말마다 다 들어 있어야 (2026-12-11 동욱 「정보 정리는 내가 검색 해서 찾을 수 있게」) */
+let IQ = "";
+const inorm = t => String(t || "").toLowerCase().replace(/\s+/g, "");
+function isearch(q){
+  const W = String(q).trim().toLowerCase().split(/\s+/).filter(Boolean).map(inorm);
+  if (!W.length) return null;
+  // 점수 = 들어 있는 낱말 수 × 10 + 이름에 든 낱말 수 — 다 든 것이 없으면 일부만 맞는 것을 「비슷한」 으로 (말투 · 오타로 쳐도 빈손이 안 되게)
+  const sc = (name, hay) => { const n = W.filter(w => hay.includes(w)).length; return n ? n * 10 + W.filter(w => inorm(name).includes(w)).length : 0; };
+  const I0 = infos().map(x => [x, sc(iname(x), inorm([iname(x), x.tldr, x.page, x.part, x.sub, (x.ex || []).join(" "), x.kw].join(" ")))]).filter(z => z[1]);
+  const E0 = vexs().map(e => [e, sc(e.name, inorm([e.name, e.part, e.sub].join(" ")))]).filter(z => z[1]);   // 운동은 이름 · 부위로만
+  const full = W.length * 10, all = A => A.filter(z => z[1] >= full), part = !all(I0).length && !all(E0).length;
+  const by = (a, b) => (b[1] - a[1]) || (isIF(b[0].id) - isIF(a[0].id)) || (isVidInfo(a[0]) - isVidInfo(b[0]));
+  return { part, I: (part ? I0 : all(I0)).sort(by).map(z => z[0]), E: (part ? E0 : all(E0)).sort((a, b) => b[1] - a[1]).map(z => z[0]) };
+}
+function infoResults(){
+  const R = isearch(IQ);
+  if (!R) return infoBody();
+  const irowK = x => irow(x).replace('<p class="small muted">', `<p class="small muted">${isVidInfo(x) ? "영상 요약 · " : ""}`);
+  return `${R.part && (R.I.length || R.E.length) ? `<p class="small muted" style="margin:0 6px 10px">낱말이 다 든 것은 없어요 — 일부만 맞는 것을 보여 줘요.</p>` : ""}${R.E.length ? `<section class="card exs"><h2>운동 · ${R.E.length}</h2>${R.E.slice(0, 8).map(e => `<a class="ex item info" href="#ex/${encodeURIComponent(e.name)}"><h3>${esc(e.name)}</h3><p class="small muted">${esc(partLab(e))}</p></a>`).join("")}</section>` : ""}
+    <section class="card exs"><h2>정보 · ${R.I.length}</h2>${R.I.length ? R.I.slice(0, 60).map(irowK).join("") : `<p class="empty">「${esc(IQ.trim())}」 — 찾는 글이 없어요. 낱말을 줄여 보세요.</p>`}${R.I.length > 60 ? `<p class="small muted">60개까지 보여요 — 낱말을 더 넣어 좁혀요.</p>` : ""}</section>`;
+}
 function renderInfoList(){
-  if (!infos().length) return `<section class="card"><h2 style="margin:0 0 4px">📚 정보 정리</h2><p class="small muted" style="margin:0">영상에서 자세 카드로 못 담은 것 — 원리 · 루틴 · 영상 요약. 볼트 위키 「신체」 글 그대로예요(고치는 건 위키에서).</p></section><section class="card"><p class="empty">${INFO ? "운동 정보 글이 아직 없어요." : "운동 정보를 불러오는 중이에요…"}</p></section>`;
+  const head = `<section class="card"><h2 style="margin:0 0 4px">📚 정보 정리</h2><p class="small muted" style="margin:0 0 10px">영상에서 자세 카드로 못 담은 것 — 원리 · 루틴 · 영상 요약. 볼트 위키 「신체」 글 그대로예요(고치는 건 위키에서).</p>
+    <input id="iq" type="search" enterkeyhint="search" autocomplete="off" placeholder="검색 — 예: 견갑, 황철순, 랫풀다운" aria-label="정보 정리 검색" value="${esc(IQ)}" style="width:100%;min-height:44px;font-size:16px"></section>`;
+  if (!infos().length) return `${head}<section class="card"><p class="empty">${INFO ? "운동 정보 글이 아직 없어요." : "운동 정보를 불러오는 중이에요…"}</p></section>`;
+  return `${head}<div id="ires">${infoResults()}</div>`;
+}
+function infoBody(){
   const kind = lsGet("ps.infokind", "doc"), L = infos().filter(x => kind === "vid" ? isVidInfo(x) : !isVidInfo(x)), F = infos().filter(x => isIF(x.id)).sort(ilaterFav);
   const nV = infos().filter(isVidInfo).length, G = {};
   L.forEach(x => (G[igroup(x)] = G[igroup(x)] || []).push(x));
   const order = Object.keys(G).sort((a, b) => ((PORDER.indexOf(a) + 1) || 99) - ((PORDER.indexOf(b) + 1) || 99));
-  return `<section class="card"><h2 style="margin:0 0 4px">📚 정보 정리</h2><p class="small muted" style="margin:0">영상에서 자세 카드로 못 담은 것 — 원리 · 루틴 · 영상 요약. 볼트 위키 「신체」 글 그대로예요(고치는 건 위키에서).</p></section>
-    <section class="card"><p class="small muted" style="margin:0 0 8px">☆ 를 누르면 맨 위에 모여요.</p>
+  return `<section class="card"><p class="small muted" style="margin:0 0 8px">☆ 를 누르면 맨 위에 모여요.</p>
       <div class="seg" role="tablist"><button type="button" role="tab" data-ikind="doc" class="${kind !== "vid" ? "on" : ""}" aria-selected="${kind !== "vid"}">정리 글 ${infos().length - nV}</button><button type="button" role="tab" data-ikind="vid" class="${kind === "vid" ? "on" : ""}" aria-selected="${kind === "vid"}">영상·글 요약 ${nV}</button></div>
       ${order.length > 1 ? `<div class="parts" style="margin-top:10px">${order.map(g => `<a href="#" data-jump="ig-${WT.hid(g)}">${esc(g)} ${G[g].length}</a>`).join("")}</div>` : ""}</section>
     ${F.length ? `<section class="card exs"><h2>★ 내가 ★ 한 글 · ${F.length}</h2>${F.map(irow).join("")}</section>` : ""}
@@ -1727,6 +1752,7 @@ const route = () => { const h = decodeURIComponent((location.hash || "#today").s
   if (a[0] === "cam" && a[1] === "x") return { v: "cam", ex: a[2] || "", form: a[3] || "" };
   if (a[0] === "cam" && a[1]) return { v: "cam", item: a[1] };
   return { v: ["today", "ex", "cam", "log", "info"].includes(a[0]) ? a[0] : "today" }; };
+document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value; const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); } });
 function render(){
   const r = route(), main = document.getElementById("view");
   document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.v === "cam" || r.v === "log" ? "ex" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면
