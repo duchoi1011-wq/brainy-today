@@ -1,8 +1,8 @@
   /* ---------- 🔎 개념 더 설명 — 작업실 오른쪽 「교과서」 칸 안 (2026-12-11 동욱 「교과서 칸에서 더 개념을 설명해줘 하는 칸을 만들고 지정된 칸안에서 학습칸으로 넘기게」) ----------
      · 개념 칩(이 과 글에 나오는 용어) 또는 직접 쓴 말 → 맥 Brainy가 쉬운 설명을 이 칸 안에 답한다 (같이 하기 대화에 섞지 않음).
-     · 답마다 「📒 학습 앱으로 넘기기 · 고쳐서」 → 제목 · 외울 흐름 · 떠올리기 질문을 고친 뒤 러닝 노트 「체화」로 (TB.learnIn — 참고서 챕터 보내기와 같은 길).
+     · 답마다 「📒 학습 앱으로 넘기기 · 고쳐서」 → 참고서 공용 창(TB.sheet — 고른 글 보내기와 같은 창)에서 고친 뒤 러닝 노트 「체화」로.
      · 묻고 답한 것은 ad.talk/_ex-<과> 한 문서 — 다른 기기에서도 같다(앱 규칙 「만들 때」 22). 답 못 받은 물음은 2분 뒤 「다시 묻기」. */
-  var EX = {}, EX_SM = null, EX_RUN = {}, EX_ED = {}, EX_DR = {}, EX_SAY = {};
+  var EX = {}, EX_SM = null, EX_RUN = {}, EX_SAY = {};
   var EX_MAX = 20, EX_LOST = 120000;
   function exConcepts(t) {
     var b = t.book || {}, txt = [b.glance || "", b.more || "", (b.memo || []).join(" "), name(t)].join(" ");
@@ -15,19 +15,10 @@
     L.forEach(function (l, n) { var m = l.match(/^[-•*]\s+(.+)$/); if (m) li.push("<li>" + inl(m[1]) + "</li>"); else h += n === 0 ? '<p class="ex-one">' + inl(l) + "</p>" : "<p>" + inl(l) + "</p>"; });
     return h + (li.length ? "<ul>" + li.join("") + "</ul>" : "");
   }
-  function exDraft(id, x) {
-    var k = id + "|" + x.at; if (EX_DR[k]) return EX_DR[k];
+  function exDraft(x) {
     var L = String(x.a || "").split("\n").map(function (l) { return l.trim().replace(/^[-•*]\s+/, "").replace(/`|\*\*/g, ""); }).filter(Boolean).slice(0, TB.MAX_FLOW);
     var w = x.q.replace(/[?？]$/, "").replace(/\s*(더\s*)?(설명|알려).*$/, "").trim() || x.q;
-    return (EX_DR[k] = { t: w, flow: L.join("\n"), ask: "「" + w + "」 내 말로 설명해 봐" });
-  }
-  function exEdHtml(id, x) {
-    var k = id + "|" + x.at, d = exDraft(id, x), n = d.flow.split("\n").filter(function (l) { return l.trim(); }).length;
-    return '<div class="ex-ed" data-exed="' + esc(k) + '"><b>📒 학습 앱(러닝 노트)으로 넘기기 — 고친 뒤 보내요</b>' +
-      '<label><span>제목</span><input data-exf="t" value="' + esc(d.t) + '"></label>' +
-      '<label><span>외울 흐름 · 한 줄에 하나 (' + TB.MAX_FLOW + "줄까지 — 지금 <span data-excount>" + n + "</span>줄)</span><textarea data-exf=\"flow\" rows=\"6\">" + esc(d.flow) + "</textarea></label>" +
-      '<label><span>떠올리기 질문 · 한 줄에 하나 (2개까지)</span><textarea data-exf="ask" rows="2">' + esc(d.ask) + "</textarea></label>" +
-      '<div class="ex-acts"><button type="button" class="btn primary" data-exok="' + esc(k) + '">보내기</button><button type="button" class="btn" data-excancel="' + esc(k) + '">닫기</button></div></div>';
+    return { t: w, flow: L, ask: "「" + w + "」 내 말로 설명해 봐" };
   }
   function exItemHtml(id, x, last) {
     var k = id + "|" + x.at, body;
@@ -37,7 +28,7 @@
     else if (x.err) body = '<p class="ex-err">⚠ ' + esc(x.err) + "</p>" + (last ? '<button type="button" class="btn" data-exagain="' + esc(id) + '">↻ 같은 것 다시 묻기</button>' : "");
     else body = '<div class="ex-a">' + exAnswer(x.a) + "</div>" +
       (x.sent ? '<p class="ex-sent"><span class="pill">✓ 학습 앱에 보냄 ' + esc(WM.at(x.sent)) + '</span> <a href="' + esc(TB.LEARN) + '" target="_blank" rel="noopener">러닝 노트 열기 →</a></p>' : "") +
-      (EX_ED[k] ? exEdHtml(id, x) : '<button type="button" class="btn" data-exsend="' + esc(k) + '">📒 ' + (x.sent ? "다시 고쳐서 넘기기" : "학습 앱으로 넘기기 · 고쳐서") + "</button>");
+      '<button type="button" class="btn" data-exsend="' + esc(k) + '">📒 ' + (x.sent ? "다시 고쳐서 넘기기" : "학습 앱으로 넘기기 · 고쳐서") + "</button>";
     return '<div class="ex-it"><p class="ex-q"><b>Q.</b> ' + esc(x.q) + ' <span class="muted small">' + esc(WM.at(x.at)) + "</span></p>" + body + "</div>";
   }
   function exHtml(t) {
@@ -86,30 +77,19 @@
     EX[id] = { items: L.slice(0, -1) }; exAsk(id, x.q);
   }
   function exSend(k) {
-    var p = k.split("|"), id = p[0], at = p.slice(1).join("|"), x = exItems(id).filter(function (y) { return y.at === at; })[0], d = EX_DR[k], t = taskBy(id);
-    if (!x || !d || !t) return;
-    var flow = d.flow.split("\n").map(function (l) { return l.trim(); }).filter(Boolean), ask = d.ask.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
-    if (!d.t.trim() || !flow.length) { adToast("제목과 외울 흐름 한 줄은 있어야 해요."); return; }
-    if (flow.length > TB.MAX_FLOW) { adToast("외울 흐름은 " + TB.MAX_FLOW + "줄까지예요. 지금 " + flow.length + "줄 — 줄여 주세요."); return; }
-    TB.learnIn({ app: "ad", cid: "ad", cname: "광고 실습", chid: id + "|ex|" + at, t: d.t, flow: flow, ask: ask, key: "ad-ex|" + id + "|" + d.t.trim() }).then(function (ed) {
-      x.sent = ed.at; delete EX_ED[k]; exSave(id).catch(function () {});
-      var a = document.activeElement; if (a && a.closest && a.closest(".adex")) a.blur();
-      exPaint(id); adToast("러닝 노트 「체화」 탭에 보냈어요 — 흐름 " + flow.length + "줄 (맥이 볼트에 넣으면 보여요)");
-    }, function () { adToast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
+    var p = k.split("|"), id = p[0], at = p.slice(1).join("|"), x = exItems(id).filter(function (y) { return y.at === at; })[0]; if (!x) return;
+    var d = exDraft(x);
+    TB.sheet({ t: d.t, flow: d.flow, ask: d.ask, src: id + " 개념 더 설명", chid: id + "|ex|" + at, key: "ad-ex|" + id + "|" + d.t,
+      onSent: function (ed) { x.sent = ed.at; exSave(id).catch(function () {}); exPaint(id); } });
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-exask],[data-exagain],[data-exsend],[data-exok],[data-excancel]"); if (!b || !b.closest(".adex")) return;
+    var b = e.target.closest("[data-exask],[data-exagain],[data-exsend]"); if (!b || !b.closest(".adex")) return;
     if (b.dataset.exask) { var inp = b.closest(".adex").querySelector("[data-exsay]"); return exAsk(b.dataset.exask, b.dataset.exq || (inp && inp.value)); }
     if (b.dataset.exagain) return exAgain(b.dataset.exagain);
-    if (b.dataset.exsend) { EX_ED[b.dataset.exsend] = 1; exPaint(b.dataset.exsend.split("|")[0]); setTimeout(function () { var t = document.querySelector('[data-exed="' + b.dataset.exsend + '"] textarea'); if (t) t.focus(); }, 30); return; }
-    if (b.dataset.exok) return exSend(b.dataset.exok);
-    if (b.dataset.excancel) { delete EX_ED[b.dataset.excancel]; var a = document.activeElement; if (a && a.blur) a.blur(); exPaint(b.dataset.excancel.split("|")[0]); }
+    if (b.dataset.exsend) return exSend(b.dataset.exsend);
   });
   document.addEventListener("input", function (e) {
-    var s = e.target.closest && e.target.closest("[data-exsay]"); if (s) { EX_SAY[s.dataset.exsay] = s.value; return; }
-    var f = e.target.closest && e.target.closest("[data-exf]"), w = f && f.closest("[data-exed]"); if (!w) return;
-    var d = EX_DR[w.dataset.exed]; if (!d) return; d[f.dataset.exf] = f.value;
-    if (f.dataset.exf === "flow") { var c = w.querySelector("[data-excount]"); if (c) { var n = f.value.split("\n").filter(function (l) { return l.trim(); }).length; c.textContent = n; c.parentNode.classList.toggle("ex-over", n > TB.MAX_FLOW); } }
+    var s = e.target.closest && e.target.closest("[data-exsay]"); if (s) EX_SAY[s.dataset.exsay] = s.value;
   });
   document.addEventListener("keydown", function (e) {
     var s = e.target.closest && e.target.closest("[data-exsay]"); if (!s || e.isComposing || e.key !== "Enter") return;

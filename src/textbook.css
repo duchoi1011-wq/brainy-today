@@ -119,3 +119,17 @@ textarea.tb-in { resize: vertical; min-height: 0; }
   .tb-tk { max-width: 96%; }
   .tb-sec > summary { min-height: 52px; padding: 12px; }
 }
+
+/* 📒 고른 글 → 학습 노트 (2026-12-11) — 아래 줄 · 창 */
+.tb-pickbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60; display: flex; gap: 8px; padding: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.18); max-width: calc(100vw - 24px); }
+.tb-pickbar[hidden] { display: none; }
+.tb-pickbar .btn { min-height: 44px; white-space: nowrap; }
+@media (max-width: 760px) { .tb-pickbar { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.tb-sheet { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; }
+.tb-sh-bd { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+.tb-sh-in { position: relative; display: grid; gap: 12px; width: min(640px, 100vw); max-height: 88vh; overflow-y: auto; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--surface); border: 1px solid var(--line); }
+@media (min-width: 761px) { .tb-sheet { align-items: center; } .tb-sh-in { border-radius: 16px; } }
+.tb-sh-in label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+.tb-sh-in .tb-in { font: inherit; font-size: 16px; font-weight: 400; }
+.tb-sh-in .tb-over { color: var(--tb-warn); }
+.tb-sh-in .btn { min-height: 44px; }

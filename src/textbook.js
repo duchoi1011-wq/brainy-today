@@ -291,6 +291,86 @@ var TB = (function () {
       chtitle: String(o.t || "").trim(), flow: o.flow, ask: (o.ask || []).slice(0, 2), status: "올림", at: new Date().toISOString() };
     return db.doc("pl.edit/tb-" + hid(o.key || ed.chid + "|" + ed.chtitle)).set(ed).then(function () { return ed; });
   }
+  /* ── 📒 고른 글 → 학습 노트 — 모든 학습 앱의 교과서 (2026-12-11 동욱 「교과서 자체에서 … 지정해서 … 어느 부분이든 그대로 학습노트에 가져올수 있도록」 · 앱 규칙 「만들 때」 기준)
+     교과서 칸(.tb-card · 광고 .adbk · [data-learnpick]) 안에서 글을 고르면(드래그 · 폰은 길게 누르기) 아래에 「📒 고른 글 학습 노트로」 줄이 뜬다 →
+     창(sheet)에서 제목 · 외울 흐름 · 떠올리기 질문을 고친 뒤 learnIn. 개념 더 설명 답 · 다른 칸도 sheet() 를 같이 쓴다 ── */
+  var PICK_IN = ".tb-card, .adbk, [data-learnpick]", PICK = null, SHEET = null;
+  function appInfo() { var a = window.BRAINY_APP || {}; return { cid: a.key || "", cname: a.name || "" }; }
+  function linesOf(txt) {
+    var L = String(txt || "").replace(/\r/g, "").split(/\n+/).map(function (l) { return l.replace(/^[\s•\-*·▸►✓✔]+/, "").replace(/`|\*\*/g, "").trim(); }).filter(function (l) { return l.length > 1; });
+    if (L.length === 1 && L[0].length > 110) L = L[0].split(/(?<=[.!?])\s+/).map(function (x) { return x.trim(); }).filter(Boolean);   // 긴 한 문단이면 문장으로
+    return L;
+  }
+  function titleNear(node) {
+    var e = node && (node.nodeType === 1 ? node : node.parentElement); if (!e) return "";
+    var d = e.closest("details"), s = d && d.querySelector(":scope > summary");
+    if (s) return plain(s.textContent).replace(/^📘\s*이 칸이 하는 챕터\s*/, "").slice(0, 40);
+    for (var x = e; x && !x.matches(PICK_IN); x = x.parentElement) { var h = x.querySelector && x.querySelector(":scope > h2, :scope > h3, :scope > h4"); if (h) return plain(h.textContent).slice(0, 40); }
+    return "";
+  }
+  function pickNow() {
+    var sel = window.getSelection && window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    var r = sel.getRangeAt(0), box = r.commonAncestorContainer; box = box.nodeType === 1 ? box : box.parentElement;
+    if (!box || !box.closest(PICK_IN) || box.closest("input, textarea, .tb-sheet, .tb-ed, .tb-pickbar")) return null;
+    var txt = sel.toString().trim(); if (txt.length < 4) return null;
+    return { txt: txt, title: titleNear(r.startContainer) };
+  }
+  function pickBar() {
+    var b = document.querySelector(".tb-pickbar"); if (b) return b;
+    b = document.createElement("div"); b.className = "tb-pickbar"; b.hidden = true; b.setAttribute("role", "region"); b.setAttribute("aria-label", "고른 글 학습 노트로");
+    b.innerHTML = '<button type="button" class="btn primary" data-tbpick>📒 고른 글 학습 노트로 · <span data-tbpickn></span></button><button type="button" class="btn" data-tbpickx aria-label="고르기 풀기">✕</button>';
+    b.addEventListener("mousedown", function (e) { e.preventDefault(); });   // 누를 때 고른 글이 풀리지 않게
+    document.body.appendChild(b); return b;
+  }
+  var pickT = 0;
+  document.addEventListener("selectionchange", function () {
+    clearTimeout(pickT); pickT = setTimeout(function () {
+      if (SHEET) return;
+      var p = pickNow(), b = pickBar();
+      if (p) { PICK = p; b.querySelector("[data-tbpickn]").textContent = linesOf(p.txt).length + "줄"; b.hidden = false; } else { b.hidden = true; }
+    }, 150);
+  });
+  function sheet(o) {   // o: {t, flow:[…] 또는 글, ask, src, key, chid, onSent}
+    var ai = appInfo(), flow = Array.isArray(o.flow) ? o.flow : linesOf(o.flow);
+    SHEET = { o: o, t: o.t || "", flow: flow.join("\n"), ask: o.ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : "") };
+    var w = document.querySelector(".tb-sheet"); if (w) w.remove();
+    w = document.createElement("div"); w.className = "tb-sheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "학습 노트로 보내기");
+    var n = flow.length;
+    w.innerHTML = '<div class="tb-sh-bd" data-tbshx></div><div class="tb-sh-in"><b>📒 학습 노트(러닝 노트 「체화」)로 — 고친 뒤 보내요</b>' +
+      (o.src ? '<p class="tb-hint">가져온 곳: ' + esc((ai.cname ? ai.cname + " · " : "") + o.src) + "</p>" : "") +
+      '<label><span>제목</span><input class="tb-in" data-tbsh="t" value="' + esc(SHEET.t) + '"></label>' +
+      '<label><span>외울 흐름 · 한 줄에 하나 (' + MAX_FLOW + '줄까지 — 지금 <span data-tbshn>' + n + "</span>줄)</span><textarea class=\"tb-in\" data-tbsh=\"flow\" rows=\"7\">" + esc(SHEET.flow) + "</textarea></label>" +
+      '<label><span>떠올리기 질문 · 한 줄에 하나 (2개까지)</span><textarea class="tb-in" data-tbsh="ask" rows="2">' + esc(SHEET.ask) + "</textarea></label>" +
+      '<p class="tb-hint">같은 제목으로 다시 보내면 흐름만 바뀌어요. 외울지는 러닝 노트에서 정해요.</p>' +
+      '<div class="tb-acts"><button type="button" class="btn primary" data-tbshok>보내기</button><button type="button" class="btn" data-tbshx>닫기</button></div></div>';
+    document.body.appendChild(w); pickBar().hidden = true;
+    var c = w.querySelector("[data-tbshn]"); if (c) c.parentNode.classList.toggle("tb-over", n > MAX_FLOW);
+    setTimeout(function () { var t = w.querySelector('[data-tbsh="t"]'); if (t) t.focus(); }, 30);
+  }
+  function sheetClose() { var w = document.querySelector(".tb-sheet"); if (w) w.remove(); SHEET = null; }
+  function sheetSend() {
+    var S = SHEET; if (!S) return;
+    var flow = S.flow.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ask = S.ask.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ai = appInfo();
+    if (!S.t.trim() || !flow.length) { toast("제목과 외울 흐름 한 줄은 있어야 해요."); return; }
+    if (flow.length > MAX_FLOW) { toast("외울 흐름은 " + MAX_FLOW + "줄까지예요. 지금 " + flow.length + "줄 — 줄여 주세요."); return; }
+    if (!db) { toast("기록 저장소에 연결된 뒤 보낼 수 있어요. 새로고침해 주세요."); return; }
+    learnIn({ app: ai.cid, cid: ai.cid, cname: ai.cname, chid: S.o.chid || (location.hash || "") + "|pick|" + hid(flow.join("\n")), t: S.t, flow: flow, ask: ask, key: S.o.key || ai.cid + "|pick|" + S.t.trim() }).then(function (ed) {
+      sheetClose(); toast("러닝 노트 「체화」 탭에 보냈어요 — 흐름 " + flow.length + "줄 (맥이 볼트에 넣으면 보여요)");
+      if (S.o.onSent) S.o.onSent(ed);
+    }, function () { toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-tbpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || linesOf(p.txt)[0].slice(0, 30), flow: p.txt, src: p.title || "고른 글" }); return; }
+    if (e.target.closest("[data-tbpickx]")) { try { window.getSelection().removeAllRanges(); } catch (x) {} pickBar().hidden = true; return; }
+    if (e.target.closest("[data-tbshok]")) return sheetSend();
+    if (e.target.closest("[data-tbshx]")) return sheetClose();
+  });
+  document.addEventListener("input", function (e) {
+    var f = e.target.closest && e.target.closest("[data-tbsh]"); if (!f || !SHEET) return;
+    SHEET[f.dataset.tbsh] = f.value;
+    if (f.dataset.tbsh === "flow") { var c = document.querySelector(".tb-sheet [data-tbshn]"), n = f.value.split("\n").filter(function (x) { return x.trim(); }).length; if (c) { c.textContent = n; c.parentNode.classList.toggle("tb-over", n > MAX_FLOW); } }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && SHEET) sheetClose(); });
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "tb-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
   function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbed],[data-tbchat]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
 
@@ -338,6 +418,6 @@ var TB = (function () {
   });
   setInterval(function () { document.querySelectorAll(".tb-min[data-since]").forEach(function (e) { e.textContent = ago(e.dataset.since); }); }, 20000);
   /* 지금 편집 칸에 쓰는 중이면 앱이 본문을 다시 그리지 않게 (한글 조합 보호) */
-  function typing() { var a = document.activeElement; return !!(a && a.closest && (a.closest("[data-tbed]") || (a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
-  return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing, learnIn: learnIn, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
+  function typing() { var a = document.activeElement; return !!(SHEET || a && a.closest && (a.closest("[data-tbed]") || (a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
+  return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing, learnIn: learnIn, sheet: sheet, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
 })();
