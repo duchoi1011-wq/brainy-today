@@ -277,7 +277,7 @@ var TB = (function () {
      교과서 칸(.tb-card · 광고 .adbk · [data-learnpick]) 안에서 글을 고르면(드래그 · 폰은 길게 누르기) 아래에 「📒 고른 글 학습 노트로」 줄이 뜬다 →
      창(sheet)에서 제목 · 외울 흐름 · 떠올리기 질문을 고친 뒤 learnIn. 개념 더 설명 답 · 다른 칸도 sheet() 를 같이 쓴다 ── */
   var PICK_IN = ".tb-card, .tb-doc, .adbk, [data-learnpick]", PICK_SKIP = ".tb-gen, .tb-hint, .tb-pickhint, .tb-send, .tb-fixit, .tb-acts, .tb-src, .tb-meta, .tb-eye, .tb-err, [data-tbchat], .btn, a.btn, button, input, textarea, select, .tb-pickbar, .ex-chips, .ex-f, .muted.small, .ex-sent, .ex-wait, .ex-err", PICK = null, SHEET = null;
-  var PICK_HINT = '<p class="tb-pickhint">💡 외우고 싶은 곳을 골라 보세요(드래그 · 폰은 길게 누르기) — 아래에 「📒 학습 노트로」가 떠요.</p>';
+  var PICK_HINT = '<p class="tb-pickhint">💡 외우고 싶은 곳을 골라 보세요(드래그 · 폰은 길게 누르기) — 「📒 학습 노트로」 줄이 떠요.</p>';
   function appInfo() { var a = window.BRAINY_APP || {}; return { cid: a.key || "", cname: a.name || "" }; }
   function linesOf(txt) {
     var L = String(txt || "").replace(/\r/g, "").split(/\n+/).map(function (l) { return l.replace(/^[\s•\-*·▸►✓✔]+/, "").replace(/`|\*\*/g, "").replace(/\t+/g, " · ").trim(); }).filter(function (l) { return l.length > 1; });
