@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1674d4f781"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
-<script src="../shim.js?v=1674d4f781"></script>
+<script>window.BRAINY_VERSION = "bba9c2a106"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
+<script src="../shim.js?v=bba9c2a106"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1021,6 +1021,10 @@ window.WT = (() => {
   const dirName = s => String(s || "").normalize("NFC").replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim();
   const mmss = n => { n = Math.max(0, Math.round(+n || 0)); return (n >= 60 ? Math.floor(n / 60) + "분 " : "") + (n % 60) + "초"; };
   const RUN_MAX = 24 * 3600000;   // 한도 없음(2026-12-09) — 맥이 답을 하루 둔다. 그보다 오래 「기다림」이면 답을 놓친 것 (다시 붙기 watch 가 없으면 gone 으로 알린다)
+  /* 맥에 닿지 않은 말 — 요청 번호(rid)는 보내는 화면이 맥에 넣는 순간 붙는다. 2분이 지나도 없으면 그 화면이 넣기 전에 닫혔거나 로그인이 풀린 것이라 맥은 이 말을 모른다.
+     하루 「도는 중」으로 두지 않고 바로 「안 닿음 · 다시 보내기」로 (2026-12-11 광고 C1: 12-10 「했어」가 rid 없이 23시간 「도는 중」) */
+  const NO_RID = 120000;
+  const unsent = x => !!(x && x.wait && !x.rid && Date.now() - (+WM.toDate(x.at) || 0) > NO_RID);
 
   /* 동작 하나를 사람 말로 — 맥 ai_runner._step 의 {k 동작, w 대상, at 시작 뒤 초}. 「파일 이름만 보이면 실패」(광고 실습 검증 §0-2) */
   const NICE = { "진행.md": "진행 기록", "보고서.md": "보고서" };
@@ -1059,6 +1063,7 @@ window.WT = (() => {
     const me = L[mi]; ai = L.slice(mi + 1).find(x => x.role === "assistant") || null;
     const s = { me, ai, at: me.at, dec: [], rv: [], ap: false, r: null };
     if (!ai) return Object.assign(s, { k: "stop", why: "답이 없어요" });
+    if (unsent(ai)) return Object.assign(s, { k: "stop", why: "맥에 닿지 않았어요" });
     if (ai.wait) return Date.now() - (+WM.toDate(ai.at) || 0) < RUN_MAX ? Object.assign(s, { k: "run" }) : Object.assign(s, { k: "stop", why: "답을 받기 전에 화면이 닫혔어요" });
     if (ai.err) return Object.assign(s, { k: "stop", why: /멈췄어요/.test(ai.content || "") ? "내가 멈췄어요" : "오류로 멈췄어요" });
     const { r } = report(ai.content);
@@ -1108,6 +1113,7 @@ window.WT = (() => {
       const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
       if (ev.target.closest("[data-wt-write]")) { const ta = E.querySelector("#wt-in"); try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {} return; }
       if (ev.target.closest("[data-wt-new]")) newTalk();
+      if (ev.target.closest("[data-wt-resend]")) { resend(); return; }
       const tb = ev.target.closest("[data-wt-tab]"); if (tb) { E.dataset.tab = tb.dataset.wtTab; paint(); if (tb.dataset.wtTab === "chat") { const m = E.querySelector("#wt-msgs"); m.scrollTop = m.scrollHeight; } return; }
       if (ev.target.closest("[data-wt-switch]") && T) { T.to = T.to ? "" : (cfg().switchTo || [""])[0]; paint(); }
     });
@@ -1187,6 +1193,13 @@ window.WT = (() => {
   }
   function stop(){ if (T && T.ctl) T.ctl.abort(); }
 
+  /* 맥에 닿지 않은 마지막 말을 지우고 같은 말을 다시 보낸다 — 안 닿은 짝(내 말 + 빈 답)은 대화에 남기지 않는다 */
+  function resend(){
+    const t = T; if (!t || t.busy) return;
+    const L = t.turns, ai = L[L.length - 1], me = L[L.length - 2];
+    if (!unsent(ai) || !me || me.role !== "user") return;
+    L.splice(-2, 2); fill(t.id, me.content, { to: me.to || "", send: true });
+  }
   function send(q){
     const t = T, c = cfg(); q = String(q || "").trim();
     if (!t || !q || t.busy) return;
@@ -1298,6 +1311,7 @@ window.WT = (() => {
     const live = T.busy && last;
     let body;
     if (live) body = `<div id="wt-live">${liveHtml(T)}</div>`;
+    else if (unsent(x)) body = `<div class="tx err">⚠ 이 말이 맥에 닿지 않았어요 — 보낼 때 화면이 닫혔거나 로그인이 풀렸어요. 맥은 아직 이 말을 몰라요.</div>${last ? `<div class="wt-cho"><button type="button" class="wt-pick" data-wt-resend>↻ 같은 말 다시 보내기</button></div>` : ""}`;
     else if (x.wait) body = Date.now() - WM.toDate(x.at) < RUN_MAX ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 도는 중이에요 · ${esc(clock(Math.round((Date.now() - WM.toDate(x.at)) / 1000)))}${x.live && x.live.doing ? " · 지금: " + esc(x.live.doing) : ""}. 끝나면 여기에 떠요.</span></p>${(x.steps || []).length ? acts(x.steps, x.nsteps, true) : ""}` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요.</div>`;
     else { const { say, r } = report(x.content), cho = choices(x.content).length > 0, dz = !x.err && c.deco ? c.deco(say, last, cho) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
       const line = r && r.say ? `<p class="wr-say">${esc(r.say)}</p>` : "";
@@ -1324,7 +1338,7 @@ window.WT = (() => {
   /* 오른쪽(좁으면 「결과」 탭) — ✋ 내 차례 · 진행 막대(cfg.prog) · 지금 하는 것 / 단계 타임라인(결과 폴더 진행.md, cfg.steps === false 면 뺌) · 보고서 · 만든 것 카드 · 결과 폴더 */
   const SEEN = {};
   const now = () => { const t = T; if (!t) return null; if (t.busy) return { t0: t.t0, st: (t.prog || {}).steps || [], doing: t.doing };
-    const x = t.turns[t.turns.length - 1]; return x && x.role === "assistant" && x.wait && Date.now() - WM.toDate(x.at) < RUN_MAX ? { t0: +WM.toDate(x.at), st: x.steps || [], doing: "", far: 1 } : null; };
+    const x = t.turns[t.turns.length - 1]; return x && x.role === "assistant" && x.wait && !unsent(x) && Date.now() - WM.toDate(x.at) < RUN_MAX ? { t0: +WM.toDate(x.at), st: x.steps || [], doing: "", far: 1 } : null; };
   function mineHtml(){
     const c = cfg(); if (c.mine === false) return "";   // 앱이 자기 「내 차례」를 그리면 끈다 (강의 실습)
     const s = state({ turns: T.turns }, c.wait); if (s.k !== "mine") return "";
