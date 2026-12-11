@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "9bf767a7e3"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
-<script src="../shim.js?v=9bf767a7e3"></script>
+<script>window.BRAINY_VERSION = "4b3cec11da"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
+<script src="../shim.js?v=4b3cec11da"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -608,7 +608,7 @@ var LN = (function () {
     if (!box || !box.closest(PICK_IN) || box.closest(NO) || (st && st.closest(NO))) return null;   // 고르기 시작이 안내 · 대화 쓰는 칸이면 줄 없음
     var tmp = document.createElement("div"); tmp.style.cssText = "position:fixed;left:-9999px;top:0;white-space:pre-wrap"; tmp.appendChild(r.cloneContents());
     tmp.querySelectorAll(PICK_SKIP).forEach(function (x) { x.remove(); });   // 단추 글자·안내 글은 빼고 본문만
-    tmp.querySelectorAll("dt").forEach(function (x) { x.appendChild(document.createTextNode(" — ")); });   // 용어 풀이 줄 = 「용어 — 뜻」
+    tmp.querySelectorAll("dl > div").forEach(function (x) { var dt = x.querySelector("dt"), dd = x.querySelector("dd"); if (dt) x.replaceWith(document.createTextNode(dt.textContent.trim() + (dd ? " — " + dd.textContent.trim() : "") + "\n")); });   // 용어 풀이 줄 = 「용어 — 뜻」 한 줄
     tmp.querySelectorAll("p, li, h1, h2, h3, h4, div, summary, tr").forEach(function (x) { x.appendChild(document.createTextNode("\n")); });
     document.body.appendChild(tmp); var txt = (tmp.innerText || tmp.textContent || "").trim(); tmp.remove();
     if (txt.length < 4) return null;
@@ -781,7 +781,7 @@ var LN = (function () {
     if (e.target.closest("[data-lnpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || shortT(linesOf(p.txt)[0] || ""), flow: p.txt, src: p.src || p.title || "고른 글" }); return; }
     var vb = e.target.closest("[data-vocab]");
     if (vb) { e.preventDefault(); e.stopPropagation(); var vo = {}; try { vo = JSON.parse(vb.dataset.vocab) || {}; } catch (x) {} vsheet(vo); return; }
-    if (e.target.closest("[data-lnpickv]") && PICK) { var pv = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} vsheet({ t: pv.title ? pv.title + " 용어" : "고른 용어", txt: pv.txt, src: pv.src || pv.title || "고른 글" }); return; }
+    if (e.target.closest("[data-lnpickv]") && PICK) { var pv = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} vsheet({ t: pv.title ? (/용어$/.test(pv.title) ? pv.title : pv.title + " 용어") : "고른 용어", txt: pv.txt, src: pv.src || pv.title || "고른 글" }); return; }
     if (e.target.closest("[data-lnvok]")) return vSend();
     if (e.target.closest("[data-lnvx]")) return vClose();
     if (e.target.closest("[data-lnvadd]") && VS) { VS.rows.push({ t: "", d: "", on: false }); return vPaint(VS.rows.length - 1); }
