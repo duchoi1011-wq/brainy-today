@@ -140,6 +140,7 @@
 
   // 통째로 받기는 처음과 10분에 한 번(지워진 문서까지 맞추려고). 그 사이 다시 볼 때는 바뀐 것만 받는다.
   var lastAt = "", lastFull = 0, FULL_EVERY = 30 * 60 * 1000;   // 10분 → 30분 (2026-12-11 Supabase 전송량 초과 — 통째로 받기를 줄인다)
+  // 어림: 통째로 받기 1회 = 그 앱 자료 전체(수백 KB~수 MB) × 탭 하나가 하루 종일 열려 있으면 48번(10분이면 144번). 무료 전송량 월 5GB ≈ 하루 170MB 안에 들게.
   function bump(at) { if (at && at > lastAt) lastAt = at; }
   function scoped(q) {
     if (!APP.colls) return q.not("coll", "in", inList(OTHER));
@@ -341,6 +342,7 @@
           }, 45000));
           if (!opts.nolimit) w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요", (w.text ? w.text + "\n\n" : "") + "⚠ 답이 너무 오래 걸려 멈췄어요. 다시 보내 주세요."); }, (opts.long ? 95 : 9) * 60 * 1000));
           aiListen(id);
+          // 어림: 1회 = ai_out 문서 1개(보통 1~10KB) × 답하는 동안 1분에 6번(1.5초일 땐 40번) — 묻는 탭 하나만
           w.timers.push(setInterval(function () { aiPoll(id); }, 10000));   // 실시간 알림을 놓쳐도 받도록 — 1.5초 → 10초 (2026-12-11 전송량, 평소엔 실시간이 받는다)
           if (opts.signal) opts.signal.addEventListener("abort", function () {
             sb.from("docs").upsert({ path: "ai/" + id, coll: "ai", id: id, data: { status: "취소" } }).then(function () {}, function () {});
@@ -368,6 +370,7 @@
           });
         }
         check(); aiListen(id);
+        // 어림: 1회 = 문서 1~2개(보통 1~10KB) × 1분에 6번 — 다시 붙은 탭 하나만
         w.timers.push(setInterval(check, 10000));   // 1.5초 → 10초 (2026-12-11 전송량, 평소엔 실시간이 받는다)
         if (!opts.nolimit) w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요"); }, (opts.long ? 95 : 9) * 60 * 1000));
         if (opts.signal) opts.signal.addEventListener("abort", function () {
