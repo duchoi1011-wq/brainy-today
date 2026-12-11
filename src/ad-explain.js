@@ -11,7 +11,7 @@
   function exItems(id) { return ((EX[id] || {}).items || []).slice(-EX_MAX); }
   function exLost(x) { return x.wait && !EX_RUN[x.at] && Date.now() - (Date.parse(x.at) || 0) > EX_LOST; }
   function exSplit(a) {   // 답 = 설명 + 「용어 풀이」 아래 「- 용어 — 뜻」 줄 (2026-12-11 동욱 「교과서 칸등은 다 용어 풀이」)
-    var L = String(a || "").split("\n"), k = L.findIndex(function (l) { return /^\s*(?:#+\s*)?\**\s*📖?\s*용어\s*풀이/.test(l); });
+    var L = String(a || "").split("\n"), k = L.findIndex(function (l) { return /^\s*(?:#+\s*)?\**\s*(?:📖)?\s*용어\s*풀이\s*\**\s*[:：]?\s*\**\s*$/.test(l); });
     if (k < 0) return { body: String(a || ""), terms: [] };
     return { body: L.slice(0, k).join("\n"), terms: L.slice(k + 1).map(function (l) { return LN.cardOf(l); }).filter(function (c) { return c && c.t && c.d; }).slice(0, 8) };
   }

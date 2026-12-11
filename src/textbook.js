@@ -115,7 +115,8 @@ var TB = (function () {
         if (/^\s*\|[\s:|-]+\|?\s*$/.test(l)) return;
         var c = l.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(function (x) { return plain(x.trim().replace(/\\\|/g, "|")); });
         if (!hdr) { hdr = c; return; }
-        if (c[0] && c[1]) out.push({ t: c[0], d: c.slice(1).filter(Boolean).join(" · ") });
+        var di = Math.max(1, hdr.findIndex(function (x) { return /뜻/.test(x); }));   // 뒷면 = 「쉬운 뜻」 칸만 (「이 단원에서」 같은 칸은 빼서 카드를 짧게)
+        if (c[0] && c[di]) out.push({ t: c[0], d: c[di] });
         return;
       }
       hdr = null;
