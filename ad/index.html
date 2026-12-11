@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "9383e5b8d5"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
-<script src="../shim.js?v=9383e5b8d5"></script>
+<script>window.BRAINY_VERSION = "903103216c"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
+<script src="../shim.js?v=903103216c"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2077,12 +2077,11 @@ var TB = (function () {
     return h;
   }
   function bookBody(t) {
-    var b = t.book || {}, h = TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text" });   // 📘 참고서 — 크게 읽기 · 없으면 만들기
-    if (!hasBook(t)) return h + exHtml(t) + '<p class="small muted">이 과는 아직 교과서 원고가 없어요. 대화 칸에서 Brainy에게 바로 물어봐요.</p>';
+    var b = t.book || {}, h = TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text" }) + exHtml(t);   // 📘 참고서 — 크게 읽기 · 없으면 만들기 · 바로 밑 🔎 개념 더 설명 (ad-explain.js · 12-11 동욱 「올려」 — 중간에 있어 1,800px 내려야 보였다)
+    if (!hasBook(t)) return h + '<p class="small muted">이 과는 아직 교과서 원고가 없어요. 대화 칸에서 Brainy에게 바로 물어봐요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
     h += TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: t.id, chtitle: t.id + " " + name(t), unit: "과", what: "외울 것·확인 문제", f: "콘텐츠·마케팅", memo: b.memo || [], quiz: b.quiz || [] });   // 🧠 체화 단어장에 넣기 (to-vocab.js)
-    h += exHtml(t);   // 🔎 개념 더 설명 — 이 칸 안에서 묻고 학습 앱으로 넘긴다 (ad-explain.js)
     if (b.more) h += '<details class="panel more"><summary>더보기 — 교과서 본문 (왜 하나 · 개념 풀이 · 따라 하기 · 자주 하는 실수)</summary>' + mdBlock(b.more) + "</details>";
     if ((b.quiz || []).length) h += '<section class="panel quiz"><h3 class="qh">확인 문제 — 눌러서 답 보기</h3>' +
       b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") +
