@@ -30,7 +30,7 @@ function seedsPending(){   // 맥이 아직 안 받은 씨앗이 있거나 받�
 }
 function seedRowHtml(x, s){
   var r = seedRun(x.word), n = seedItems(x.word, false), nf = seedItems(x.word, true).length;
-  return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc(x.word) + "</b></div>" +
+  return "<div class=\"it seed-it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc(x.word) + "</b></div>" +
     "<div class=\"it-d\">" + (r ? "연관 검색어 " + n.length + "개" + (nf ? " · 구글이 같이 찾은 말 " + nf + "개" : "") + " · 검색량 합 월 " + fmt(n.reduce(function(a, y){ return a + y.total }, 0)) + " · ★ " + n.filter(function(y){ return s.pin[y.kw] }).length +
       (r.at ? " · " + seedGotDay(x.word) : "") + (r.error ? " · <span class=\"down\">" + esc(r.error) + "</span>" : "") : (seedsPending() ? "맥이 받는 중" : "아직 안 받음")) + "</div></div>" +
     "<button class=\"btn sm\" data-go=\"kw|seed=" + esc(x.word) + "\">검색어</button><button class=\"mk mk44\" data-act=\"seedagain\" data-word=\"" + esc(x.word) + "\"" + (seedAgainBusy() ? " disabled" : "") + " aria-label=\"" + esc(x.word) + " 연관 검색어 다시 받기\" title=\"지금 다시 받기\">🔍</button><button class=\"mk mk44 no\" data-act=\"seeddel\" data-word=\"" + esc(x.word) + "\" aria-label=\"" + esc(x.word) + " 빼기\" title=\"빼기\">✕</button></div>";
