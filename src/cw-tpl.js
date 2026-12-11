@@ -105,6 +105,11 @@ function renderTpl(r){
     ${lychips}${media}<div class="tpl-row2">${byS}<span class="small muted tpl-n">최근 넣은 순 · ${list.length}개</span></div><div class="tpl-list">${head}${body}</div></section></div>${r.s ? tplDetail(r) : ""}`;
 }
 
+/* 📒 이 템플릿을 학습 노트로 (learn-note.js · 2026-12-11) — 흐름 = 꼭 지킬 숫자 → 따라 할 것, 창에서 외울 줄만 고른다 */
+function tplLearn(c){
+  const flow = [...(c.keep || []), ...(c.follow || [])].map(x => human(String(x))).filter(Boolean);
+  return flow.length ? LN.btn({ t: c.name + " 템플릿", flow, src: "템플릿 창고 · " + c.name, why: "편을 만들 때 이 틀의 숫자와 순서가 바로 떠오르게", ask: "「" + c.name + "」 템플릿에서 꼭 지킬 숫자를 말해 봐" }) : "";
+}
 /* 자세히 창 */
 function tplDetail(r){
   const c = tplById(r.s), close = tplHash(r, { s: "" });
@@ -124,9 +129,9 @@ function tplDetail(r){
   return `<div class="tpl-dlg" role="dialog" aria-modal="true" aria-labelledby="td-nm"><a class="tpl-shade" href="${esc(close)}" aria-label="닫기" tabindex="-1"></a><div class="tpl-box">
     <a class="btn td-x" href="${esc(close)}" aria-label="닫기">✕</a>
     <div class="td-top">${pics}<div class="td-info"><h2 id="td-nm">${esc(c.name)}</h2><p class="small muted">${esc(c.byName || c.ref || "참고 채널")}${c.tag ? " · " + esc(c.tag) : ""}${c.set ? (c.parts ? ` · 세트 ${c.parts}장` : " · 세트") : ""}${(c.media || []).length ? " · " + esc(c.media.join(" · ")) : ""}</p>
-      <p class="td-intro">${esc(c.intro)}</p><div class="btns">${act}${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">원본 보기 ↗</a>` : ""}</div>
+      <p class="td-intro">${esc(c.intro)}</p><div class="btns">${act}${tplLearn(c)}${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">원본 보기 ↗</a>` : ""}</div>
       ${c.fits ? `<p class="small td-fits"><b>언제 쓰나</b> ${esc(human(c.fits))}</p>` : ""}</div></div>
-    ${layers}<div class="td-cols">${fl}<div>${list("꼭 지킬 숫자", c.keep, "keep")}${list("따라 하지 않을 것", c.avoid)}${c.careful ? `<div class="td-sec"><h4>조심할 것</h4><p class="small">${esc(human(c.careful))}</p></div>` : ""}</div><div>${adapt}${borrow}</div></div>
+    ${layers}<div class="td-cols" data-learnpick data-learntitle="${esc(c.name)}">${fl}<div>${list("꼭 지킬 숫자", c.keep, "keep")}${list("따라 하지 않을 것", c.avoid)}${c.careful ? `<div class="td-sec"><h4>조심할 것</h4><p class="small">${esc(human(c.careful))}</p></div>` : ""}</div><div>${adapt}${borrow}</div></div>
   </div></div>`;
 }
 
