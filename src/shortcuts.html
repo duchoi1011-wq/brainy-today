@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /*@include theme.css*/
+/*@include learn-note.css*/
 html{overflow-y:scroll}   /* 짧은 탭에서 스크롤바가 사라져 폭이 15px 바뀌지 않게 — 다른 앱과 같게 (2026-12-04 큼 검증 F13 · 동욱 「응 고쳐」) */
 /* 체화 단어장과 같은 틀 (2026-11-11 동욱: "단어장 앱처럼 정리") — 좁은 한 줄 기둥, 위에 탭, 아래 카드.
    표시는 셋 중 하나만: ★ 즐겨찾기(목록에 남음) · ✓ 외웠어 · ✕ 필요없어(둘 다 목록에서 빠지고 자기 탭으로) */
@@ -142,6 +143,7 @@ details.card>summary::after{content:" ▾";color:var(--muted)}details.card[open]
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙 · 「고쳐요」 칸) */
 /*@include common.js*/
+/*@include learn-note.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -281,9 +283,15 @@ function card(title, inner, o){
     (o.right != null ? o.right : (o.n != null ? "<span class=\"n\">" + o.n + "</span>" : "")) + "</div>" +
     (o.lead ? "<p class=\"lead\">" + o.lead + "</p>" : "") + inner + "</section>";
 }
+/* 📒 이 묶음을 학습 노트로 (learn-note.js · 2026-12-11 동욱 「학습노트에 넣기도 모든 앱에」) — 흐름 = 「하는 일 — 키」 줄, 창에서 외울 줄만 고른다 */
+function learnBtn(title, list){
+  var t = String(title).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();
+  var flow = list.slice(0, 30).map(function(s){ return String(s.t).replace(/<[^>]+>/g, "") + " — " + s.k.map(function(c){ return c.join("") }).join(" / ") });
+  return "<div class=\"ln-acts\" style=\"margin-top:10px\">" + LN.btn({ t: t + " 단축키", flow: flow, src: "단축키 · " + t, why: "그 일을 할 때 손이 먼저 가게", ask: "「" + t + "」에서 자주 쓰는 키를 떠올려 봐" }, "📒 이 묶음 학습 노트로") + "</div>";
+}
 function listCard(title, list, o){
   o = o || {};
-  var inner = list.length ? "<div class=\"list\">" + list.map(function(s){ return row(s, o) }).join("") + "</div>"
+  var inner = list.length ? "<div class=\"list\" data-learnpick>" + list.map(function(s){ return row(s, o) }).join("") + "</div>" + learnBtn(title, list)
                           : "<p class=\"empty\">" + (o.empty || "없어요") + "</p>";
   return card(title, inner, { n: o.n != null ? o.n : list.length, lead: o.lead, cls: o.cls, right: o.right });
 }
