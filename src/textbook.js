@@ -281,13 +281,14 @@ var TB = (function () {
   function appInfo() { var a = window.BRAINY_APP || {}; return { cid: a.key || "", cname: a.name || "" }; }
   function linesOf(txt) {
     var L = String(txt || "").replace(/\r/g, "").split(/\n+/).map(function (l) { return l.replace(/^[\s•\-*·▸►✓✔]+/, "").replace(/`|\*\*/g, "").replace(/\t+/g, " · ").trim(); }).filter(function (l) { return l.length > 1; });
-    if (L.length === 1 && L[0].length > 110) L = L[0].split(/(?<=[.!?])\s+/).map(function (x) { return x.trim(); }).filter(Boolean);   // 긴 한 문단이면 문장으로
+    L = L.reduce(function (a, l) { return a.concat(l.length > 90 ? l.split(/(?<=[.!?])\s+/).map(function (x) { return x.trim(); }).filter(Boolean) : [l]); }, []);   // 긴 문단은 문장마다 한 줄 — 줄마다 골라 보낸다
     return L;
   }
   function cleanT(x) { return shortT(String(x || "").replace(/^[^0-9A-Za-z가-힣]+/, "").replace(/\s*[—-]\s*눌러서.*$/, "").trim(), 30); }
   function titleNear(node) {
     var e = node && (node.nodeType === 1 ? node : node.parentElement); if (!e) return "";
-    var d = e.closest("details"), s = d && d.querySelector(":scope > summary");
+    var d = e.closest("details"), s = d && d.querySelector(":scope > summary"), sb = s && s.querySelector(".tb-st b");
+    if (sb) return cleanT(plain(sb.textContent));   // 참고서 챕터: 번호 · 미리보기 빼고 챕터 이름만
     if (s) return cleanT(plain(s.textContent).replace(/^📘\s*이 칸이 하는 챕터\s*/, ""));
     for (var x = e; x && !x.matches(PICK_IN); x = x.parentElement) { var h = x.querySelector && x.querySelector(":scope > h2, :scope > h3, :scope > h4"); if (h) return cleanT(h.textContent); }
     return "";
