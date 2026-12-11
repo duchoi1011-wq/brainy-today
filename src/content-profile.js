@@ -90,7 +90,7 @@ function cxEditHtml(c){   // 쓰기 · 고치기 칸 — 넣은 글은 ui.pdraft
       (prop.dir ? "<div class=\"it-d\">방향</div><p class=\"concept-v\">" + esc(prop.dir) + "</p>" : "") +
       (prop.shoot ? "<div class=\"it-d\">촬영 방식</div><p class=\"concept-v\">" + esc(prop.shoot) + "</p>" : "") +
       ((prop.refs || []).length ? "<div class=\"it-d\">레퍼런스</div><p class=\"concept-v\">" + esc(refsText(prop.refs)) + "</p>" : "") +
-      (prop.notes ? "<div class=\"it-d\">고친 점</div><p class=\"concept-v\">" + esc(prop.notes) + "</p>" : "") +
+      (prop.notes ? "<div class=\"it-d\">고친 점</div><p class=\"concept-v\">" + esc([].concat(prop.notes).join("\n")) + "</p>" : "") +
       "<div class=\"acts\"><button class=\"btn sm primary\" data-act=\"cxuse\">이 안으로 칸 채우기</button></div><p class=\"lead\">칸에 채운 뒤 더 고치고 「저장」을 눌러야 들어가요.</p></div>" : "") +
     "</div>";
 }
@@ -124,7 +124,7 @@ function cxAct(name, el){   // 컨셉 쓰기 · 고치기 · 켜기 · 빼기 ·
   if(pastOn() && name !== "cxcancel"){ toast(PAST_BLOCK); return true }
   var p = profNow(), list = conceptsOf().map(function(c, i){ return Object.assign({}, c, { id: c.id || "c" + i }) });
   var put = function(l){ p.concepts = l; p.concept = ""; p.shootStyle = ""; p.shootRefs = []; profSave(p) };   // 옛 칸은 비우고 concepts 하나로
-  if(name === "cxnew" || name === "cxedit"){ ui.pedit = "cx:" + (name === "cxnew" ? "new" : id); ui.pdraft = {}; ui.cxAsk = ""; render(); var f = document.querySelector("[data-pfin=\"cx.title\"]"); if(f) f.focus(); return true }
+  if(name === "cxnew" || name === "cxedit"){ ui.pedit = "cx:" + (name === "cxnew" ? "new" : id); ui.pdraft = {}; ui.cxAsk = new Date().toISOString(); render();   // 칸을 연 뒤에 받은 다듬기 안만 보인다(예전 안이 새 컨셉에 뜨지 않게) var f = document.querySelector("[data-pfin=\"cx.title\"]"); if(f) f.focus(); return true }
   if(name === "cxcancel"){ ui.pedit = ""; ui.pdraft = {}; render(); return true }
   if(name === "cxon"){ list.forEach(function(c){ if(c.id === id) c.on = c.on === false }); put(list); return true }
   if(name === "cxdel"){ var dc = list.filter(function(c){ return c.id === id })[0]; if(!dc || !confirm("「" + (dc.title || "이 컨셉") + "」을 뺄까요?")) return true; put(list.filter(function(c){ return c.id !== id })); return true }
