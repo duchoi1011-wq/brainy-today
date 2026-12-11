@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "19583bd3d1"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
-<script src="../shim.js?v=19583bd3d1"></script>
+<script>window.BRAINY_VERSION = "c3ea413e7e"; window.BRAINY_APP = {key: "mk", name: "마케팅 현황", icon: "mk-icon-192.png", sub: "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", colls: ["mk.data", "mk.req", "bchat"]};</script>
+<script src="../shim.js?v=c3ea413e7e"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1096,18 +1096,18 @@ init();
   var V = "--bc-bg:var(--g-bg,#fff);--bc-fg:var(--g-fg,#16181d);--bc-mut:var(--g-mut,#6b7280);--bc-card:var(--g-card,#fff);--bc-line:var(--g-line,rgba(0,0,0,.1));--bc-acc:var(--g-acc,#2f6f5e);--bc-acc-ink:var(--g-acc-ink,#fff);";
   var css = document.createElement("style");
   css.textContent =
-    "#bc-fab,#bc{" + V + "font-family:var(--g-font,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif)}" +
+    "#bc-fab,#bc-fab2,#bc{" + V + "font-family:var(--g-font,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif)}" +
     /* ✦ 자리 — 오른쪽 위, 맥 동기화 표시(#bsync) 옆 작은 단추. 열면 옆 칸(컴퓨터) · 아래에서 올라오는 창(폰). 아래 탭 줄 칸 · 오른쪽 아래 떠 있는 단추는 없앴다
        (2026-12-09 동욱 「브레인이 대화 창은 계속 밑에 나의 업무의 중요한 칸 중에 하나를 차지하는데 … 오른쪽 위에 동기화 버튼 옆에 … 서브 칸으로 내가 필요할 때마다」) */
     "#bc-top{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:6px}#bc-top #bsync{position:static}" +
-    "#bc-fab{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:13px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
+    "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:13px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
     "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:6px}" +
-    "#bc-fab[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
-    "@media (pointer:coarse){#bc-fab{min-height:44px;height:auto}}" +   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
+    "#bc-fab[aria-expanded=true],#bc-fab2[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
+    "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
     "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:calc(52px + env(safe-area-inset-top,0px));bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
-    "#bc-fab:hover{border-color:var(--bc-acc)}#bc-fab:focus-visible{outline:2px solid var(--bc-acc);outline-offset:2px}#bc-fab[hidden]{display:none}" +
-    "#bc-fab .bc-star{font-size:14px;line-height:1;color:var(--bc-acc)}" +
-    "#bc-fab .bc-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff5a4f;border:2px solid var(--bc-bg)}" +
+    "#bc-fab:hover,#bc-fab2:hover{border-color:var(--bc-acc)}#bc-fab:focus-visible,#bc-fab2:focus-visible{outline:2px solid var(--bc-acc);outline-offset:2px}#bc-fab[hidden],#bc-fab2[hidden]{display:none}" +
+    "#bc-fab .bc-star,#bc-fab2 .bc-star{font-size:14px;line-height:1;color:var(--bc-acc)}" +
+    "#bc-fab .bc-dot,#bc-fab2 .bc-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff5a4f;border:2px solid var(--bc-bg)}" +
     "#bc{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));width:400px;height:min(640px,calc(100vh - var(--bc-lift,0px) - 96px));height:min(640px,calc(100dvh - var(--bc-lift,0px) - 96px));display:grid;grid-template-rows:auto 1fr auto auto;background:var(--bc-bg);color:var(--bc-fg);border:1px solid var(--bc-line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;font-size:15px;line-height:1.6;transform-origin:bottom right;animation:bc-in .18s ease-out}" +
     "@keyframes bc-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}" +
     "#bc[hidden]{display:none!important}" +
@@ -1183,7 +1183,20 @@ init();
     lmodel = b.getAttribute("data-bc-lm") || ""; try { localStorage.setItem(LMK, lmodel); } catch (er) {}
     var row = box.querySelector(".bc-lm"); if (row) row.outerHTML = lmRow();
   });
-  document.body.appendChild(fab); document.body.appendChild(box);
+  /* 머리줄 안 ✦(bc-inline)이 스크롤로 화면 밖에 나가면 같은 자리(오른쪽 위 고정)에 쌍둥이 ✦ 를 띄운다
+     (2026-12-11 동욱 「브레이니 채팅 클릭칸이 다른 사이트들처럼 스크롤로 내려도 보이게」 — 광고 실습 · 프로젝트 작업실처럼 머리줄이 같이 올라가는 앱) */
+  var twin = document.createElement("button");
+  twin.id = "bc-fab2"; twin.type = "button"; twin.hidden = true;
+  twin.addEventListener("click", function () { fab.click(); });
+  var fabOff = false;
+  function syncTwin() {
+    var show = fab.classList.contains("bc-inline") && fabOff && !fab.hidden && getComputedStyle(fab).display !== "none";
+    twin.hidden = !show; if (!show) return;
+    twin.innerHTML = fab.innerHTML;
+    ["aria-label", "aria-expanded"].forEach(function (k) { var v = fab.getAttribute(k); if (v != null) twin.setAttribute(k, v); });
+  }
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { fabOff = !es[es.length - 1].isIntersecting; syncTwin(); }).observe(fab);
+  document.body.appendChild(fab); document.body.appendChild(twin); document.body.appendChild(box);
   var msgs = box.querySelector("#bc-msgs"), text = box.querySelector("#bc-text"), send = box.querySelector("#bc-send");
   /* 사진 보내기 (클라우드 Brainy 만 — 받침의 sample 이 images 를 받아 JPEG 로 줄여 보낸다, 한 번에 PIC_MAX 장).
      미리보기·보낸 사진은 이 화면에만 있고, 기기에 남기는 대화 기록에는 「사진 n장」만 적는다 (저장 공간) */
@@ -1245,18 +1258,18 @@ init();
     var st = g.s === "err" ? "막힘" : g.s === "run" && live ? (g.d || "하는 중") + (g.k ? " · 동작 " + g.k : "") : "✓ 끝";
     return "🤖 " + (g.n || "에이전트") + (g.w && g.w !== g.n ? " — " + g.w : "") + " · " + st;
   }
-  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); fab.setAttribute("aria-expanded", String(!box.hidden)); fab.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); }   // aria-expanded: 창이 열리면 단추가 눌린 모양 — 다시 누르면 닫힌다
+  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); fab.setAttribute("aria-expanded", String(!box.hidden)); fab.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); syncTwin(); }   // aria-expanded: 창이 열리면 단추가 눌린 모양 — 다시 누르면 닫힌다
   /* 오른쪽 위 자리 — 앱이 동기화 표시를 머리줄 칸(#bsync-slot 등)에 넣었으면 그 바로 뒤에, 아니면 동기화 표시와 함께 오른쪽 위 묶음(#bc-top)에 (2026-12-09) */
   function topSync() {
     var bs = document.getElementById("bsync"), w = document.getElementById("bc-top");
     if (bs && bs.parentNode && bs.parentNode !== document.body && bs.parentNode !== w) {
       if (fab.previousSibling !== bs) bs.parentNode.insertBefore(fab, bs.nextSibling);
-      fab.classList.add("bc-inline"); if (w && !w.children.length) w.remove(); return;
+      fab.classList.add("bc-inline"); if (w && !w.children.length) w.remove(); syncTwin(); return;
     }
     if (!w) { w = document.createElement("div"); w.id = "bc-top"; document.body.appendChild(w); }
     if (bs && bs.parentNode !== w) w.insertBefore(bs, w.firstChild);
     if (fab.parentNode !== w) w.appendChild(fab);
-    fab.classList.remove("bc-inline");
+    fab.classList.remove("bc-inline"); syncTwin();
   }
   function ctxText() { try { return HOOK.ctx ? String(HOOK.ctx()).slice(0, 12000) : ""; } catch (e) { return ""; } }
   function rules() {
