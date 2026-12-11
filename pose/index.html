@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "23caa6f506"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
-<script src="../shim.js?v=23caa6f506"></script>
+<script>window.BRAINY_VERSION = "6ac03329b8"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
+<script src="../shim.js?v=6ac03329b8"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -228,15 +228,15 @@ details.sec[open] summary::after{content:"－"}
 .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .vlist{display:flex;flex-direction:column;gap:8px}
 .vcard{display:flex;align-items:flex-start;gap:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 4px 8px 8px;min-height:72px}
-.vcard.first{border:2px solid var(--accent,#2f6fed)}
 .vcard.short{border-style:dashed}
 .vrank{font-weight:700;font-size:14px;color:var(--muted);min-width:20px;padding-top:4px;text-align:center}
 .vbody{flex:1;min-width:0;display:flex;gap:10px;text-decoration:none;color:inherit}
-.vbody img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
 .vbody h3{font-size:16px;margin:2px 0;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vch{font-size:12px;color:var(--muted);margin:0}
 .hw{font-weight:700;color:var(--near);border:1px solid currentColor;border-radius:999px;padding:0 6px;font-size:12px}
 .vpts{margin:6px 0 0;padding-left:18px;font-size:14px}
+.vtl{margin:4px 0 0;font-size:14px;line-height:1.5}
+.vlinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.vlinks a{font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:inherit;background:var(--surface-2);min-height:32px;display:inline-flex;align-items:center}
 .vmenu{position:relative;flex:none}
 .vmenu summary{list-style:none;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;font-size:20px;color:var(--muted)}
 .vmenu summary::-webkit-details-marker{display:none}
@@ -470,12 +470,11 @@ details.sec[open] summary::after{content:"－"}
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 오늘 = 할 운동·세트·횟수 · 운동 = 위키 운동 사전 · 카메라 = 자세 확인 · 기록 = 세트마다 판정 -->
+<!-- 아래 탭: 오늘 = 할 운동·세트·횟수 · 운동 = 위키 운동 사전 · 정보 정리 = 자세로 못 담은 볼트 위키 글 (2026-12-11 동욱 「카메라, 기록 칸 필요없고 정보 정리칸을 새로 만들어」 — 카메라는 자세 카드에서, 기록은 운동 화면 「내 기록」에서) -->
 <nav id="tabbar" aria-label="화면">
   <a href="#today" data-v="today"><span aria-hidden="true">☀︎</span>오늘</a>
   <a href="#ex" data-v="ex"><span aria-hidden="true">📖</span>운동</a>
-  <a href="#cam" data-v="cam"><span aria-hidden="true">◉</span>카메라</a>
-  <a href="#log" data-v="log"><span aria-hidden="true">▤</span>기록</a>
+  <a href="#info" data-v="info"><span aria-hidden="true">📚</span>정보 정리</a>
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
@@ -1349,13 +1348,13 @@ function fetchInfo(x){
 const irow = x => `<div class="exrow"><a class="ex item info" href="#info/${encodeURIComponent(x.id)}"><div><h3>${esc(iname(x))}</h3><p class="small muted">${[isVidInfo(x) ? "" : x.page || "글", x.sub].filter(Boolean).map(esc).join(" · ")}${x.tldr ? (isVidInfo(x) && !x.sub ? "" : " — ") + esc((t => t.length > 90 ? t.slice(0, 90) + "…" : t)(x.tldr.replace(/\*\*|\[\[|\]\]/g, "").replace(/\|[^|]*$/, ""))) : ""}</p></div></a>
   <div class="side"><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div></div>`;
 function renderInfoList(){
-  if (!infos().length) return `${exSeg("info")}<section class="card"><p class="empty">${INFO ? "운동 정보 글이 아직 없어요." : "운동 정보를 불러오는 중이에요…"}</p></section>`;
+  if (!infos().length) return `<section class="card"><h2 style="margin:0 0 4px">📚 정보 정리</h2><p class="small muted" style="margin:0">영상에서 자세 카드로 못 담은 것 — 원리 · 루틴 · 영상 요약. 볼트 위키 「신체」 글 그대로예요(고치는 건 위키에서).</p></section><section class="card"><p class="empty">${INFO ? "운동 정보 글이 아직 없어요." : "운동 정보를 불러오는 중이에요…"}</p></section>`;
   const kind = lsGet("ps.infokind", "doc"), L = infos().filter(x => kind === "vid" ? isVidInfo(x) : !isVidInfo(x)), F = infos().filter(x => isIF(x.id)).sort(ilaterFav);
   const nV = infos().filter(isVidInfo).length, G = {};
   L.forEach(x => (G[igroup(x)] = G[igroup(x)] || []).push(x));
   const order = Object.keys(G).sort((a, b) => ((PORDER.indexOf(a) + 1) || 99) - ((PORDER.indexOf(b) + 1) || 99));
-  return `${exSeg("info")}
-    <section class="card"><p class="small muted" style="margin:0 0 8px">볼트 위키 「신체」의 글을 그대로 보여 줘요 — 고치는 건 위키에서. ☆ 를 누르면 맨 위에 모여요.</p>
+  return `<section class="card"><h2 style="margin:0 0 4px">📚 정보 정리</h2><p class="small muted" style="margin:0">영상에서 자세 카드로 못 담은 것 — 원리 · 루틴 · 영상 요약. 볼트 위키 「신체」 글 그대로예요(고치는 건 위키에서).</p></section>
+    <section class="card"><p class="small muted" style="margin:0 0 8px">☆ 를 누르면 맨 위에 모여요.</p>
       <div class="seg" role="tablist"><button type="button" role="tab" data-ikind="doc" class="${kind !== "vid" ? "on" : ""}" aria-selected="${kind !== "vid"}">정리 글 ${infos().length - nV}</button><button type="button" role="tab" data-ikind="vid" class="${kind === "vid" ? "on" : ""}" aria-selected="${kind === "vid"}">영상·글 요약 ${nV}</button></div>
       ${order.length > 1 ? `<div class="parts" style="margin-top:10px">${order.map(g => `<a href="#" data-jump="ig-${WT.hid(g)}">${esc(g)} ${G[g].length}</a>`).join("")}</div>` : ""}</section>
     ${F.length ? `<section class="card exs"><h2>★ 내가 ★ 한 글 · ${F.length}</h2>${F.map(irow).join("")}</section>` : ""}
@@ -1363,9 +1362,9 @@ function renderInfoList(){
 }
 function renderInfo(id){
   const x = infoOf(id);
-  if (!x) return `<section class="card"><p class="empty">${INFO ? "그 글을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#info">← 운동 정보</a></div></section>`;
+  if (!x) return `<section class="card"><p class="empty">${INFO ? "그 글을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#info">← 정보 정리</a></div></section>`;
   fetchInfo(x); const b = INFO_BODY[x.key], E = (x.ex || []).filter(n => exOf(n));
-  return `<section class="card"><p class="small" style="margin:0"><a href="#info">← 운동 정보</a></p>
+  return `<section class="card"><p class="small" style="margin:0"><a href="#info">← 정보 정리</a></p>
       <div class="fhead" style="margin-top:4px"><h3 style="font-size:20px">${esc(iname(x))}</h3><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div>
       <p style="margin-top:4px"><span class="pill">${esc(igroup(x))}${x.sub ? " · " + esc(x.sub) : ""}</span> <span class="pill">${esc(x.page || "글")}</span></p>
       ${x.tldr ? `<p class="muted" style="margin-top:8px">${inline(x.tldr)}</p>` : ""}
@@ -1540,10 +1539,9 @@ const favFirst = E => E.map((e, i) => [e, i]).sort((a, b) => (isFav(b[0].name) -
 function exSegRow(mode){
   const nH = exs().filter(e => hidE(e.name)).length + hiddenForms().length;
   const b = (k, l, attr) => `<button type="button" role="tab" ${attr} class="${mode === k ? "on" : ""}" aria-selected="${mode === k}">${l}</button>`;
-  return `<div class="seg" role="tablist">${b("mine", `★ 내 자세 ${favForms().length}`, 'data-exview="mine"')}${b("all", `전체 운동 ${vexs().length}`, 'data-exview="all"')}${b("info", `📚 운동 정보 ${infos().length || ""}`.trim(), 'data-go="info"')}</div>
+  return `<div class="seg" role="tablist">${b("mine", `★ 내 자세 ${favForms().length}`, 'data-exview="mine"')}${b("all", `전체 운동 ${vexs().length}`, 'data-exview="all"')}</div>
     ${nH ? `<p class="small" style="margin:8px 0 0;text-align:right"><a href="#ex/hidden">숨긴 것 ${nH}개 ›</a></p>` : ""}`;
 }
-const exSeg = mode => `<section class="card">${exSegRow(mode)}</section>`;
 function renderHidden(){   // 숨긴 운동 · 자세를 한 화면에서 되살린다
   const H = exs().filter(e => hidE(e.name)), F = hiddenForms();
   return `<section class="card"><p class="small"><a href="#ex">← 운동 사전</a></p><h2 style="margin-top:6px">숨긴 것 · ${H.length + F.length}</h2>
@@ -1617,27 +1615,32 @@ function renderEx(name, focus){   // focus = 자세 이름 (#ex/<운동>/f/<자�
 /* 운동 화면 칸 — 영상(내 순서) · 자세 · 정리(위키 본문). 고른 칸은 이 기기에 남는다 */
 const extab = e => { const t = lsGet("ps.extab", "vid"); return t === "vid" && !(e.srcs || []).length ? "form" : ["vid", "form", "doc"].includes(t) ? t : "vid"; };
 function exTabs(e, fs, tab){
-  const T = [["vid", `영상 ${vsrcs(e).length}`], ["form", `자세 ${fs.length}`], ["doc", (n => n ? `정리 · 정보 ${n}` : "정리")(infos().filter(x => (x.ex || []).includes(e.name)).length)]].filter(x => x[0] !== "vid" || (e.srcs || []).length);
+  const T = [["vid", `영상 정리 ${vsrcs(e).length}`], ["form", `자세 ${fs.length}`], ["doc", (n => n ? `정리 · 정보 ${n}` : "정리")(infos().filter(x => (x.ex || []).includes(e.name)).length)]].filter(x => x[0] !== "vid" || (e.srcs || []).length);
   return `<div class="seg" role="tablist" style="margin:0 0 12px">${T.map(([k, l]) => `<button type="button" role="tab" data-extab="${k}" class="${tab === k ? "on" : ""}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>`;
 }
 const mmss = s => s ? Math.floor(s / 60) + ":" + pad(s % 60) : "";
 const shortOf = s => s.sec && s.sec <= 75;
 const vtitle = s => String(s.title || s.raw).replace(/#\S+/g, "").replace(/\s+/g, " ").trim();   // 유튜브 제목의 #태그는 뺀다
+/* 영상 정리 — 영상마다 자세 카드로 못 담은 말(요약 · 핵심 · 위키에 정리된 말)을 바로 펼쳐 보인다. 볼트 요약 글 · 이 영상의 자세로 이어진다
+   (2026-12-11 동욱 「자세에 나온영상은 … 영상에서 자세를 못담은 정보등을 정리해서 볼수 있는 칸으로 … 볼트에도 연관성이 있으며 볼수 있으면」) */
 function vidCard(e, s, i){
-  const sc = (e.forms || []).flatMap(x => scenesOf(x)).find(x => x.src === s.raw && imgOf(x.img)), im = sc && imgOf(sc.img), href = `#ex/${encodeURIComponent(e.name)}/v/${encodeURIComponent(vkey(s))}`;
-  const P = (s.pts && s.pts.length ? s.pts : s.said || []).slice(0, 2), nf = (s.forms || []).length;
-  const meta = [mmss(s.sec), shortOf(s) ? "쇼츠" : "", nf ? `자세 ${nf}` : "", nf && (e.forms || []).some(x => x.src === s.raw && camKeys(x).length) ? "◉ 판정" : ""].filter(Boolean).join(" · ");
-  return `<div class="vcard${i === 0 ? " first" : ""}${shortOf(s) ? " short" : ""}"><span class="vrank num">${i + 1}</span>
-    <a class="vbody" href="${href}">${im ? `<img src="${esc(im)}" alt="" loading="lazy">` : ""}<div style="min-width:0"><p class="vch">${s.hw ? `<span class="hw">★ 황철순</span> ` : ""}${esc(s.ch || "")}</p><h3>${esc(vtitle(s))}</h3><p class="small muted">${esc(meta)}</p>
-      ${i === 0 && P.length ? `<ul class="vpts">${P.map(x => `<li>${inline(x)}</li>`).join("")}</ul>` : ""}</div></a>
+  const F = (e.forms || []).filter(f => (f.srcs || [f.src]).includes(s.raw) && !hidF(e.name, f["이름"]));
+  const P = [...new Set([...(s.pts || []), ...(s.said || [])])].slice(0, 4), sum = infoOf("요약 - " + s.raw);
+  const meta = [mmss(s.sec), shortOf(s) ? "쇼츠" : ""].filter(Boolean).join(" · ");
+  return `<div class="vcard${shortOf(s) ? " short" : ""}"><span class="vrank num">${i + 1}</span>
+    <div class="vbody"><div style="min-width:0;flex:1"><p class="vch">${s.hw ? `<span class="hw">★ 황철순</span> ` : ""}${esc(s.ch || "")}${meta ? ` · ${esc(meta)}` : ""}</p>
+      <h3><a href="#ex/${encodeURIComponent(e.name)}/v/${encodeURIComponent(vkey(s))}" style="color:inherit;text-decoration:none">${esc(vtitle(s))}</a></h3>
+      ${s.tldr ? `<p class="vtl">${inline(s.tldr)}</p>` : ""}
+      ${P.length ? `<ul class="vpts">${P.map(x => `<li>${inline(x)}</li>`).join("")}</ul>` : !s.tldr ? `<p class="small muted">아직 정리한 말이 없어요.</p>` : ""}
+      <div class="vlinks">${F.map(f => `<a href="#ex/${encodeURIComponent(e.name)}/f/${encodeURIComponent(f["이름"])}">자세 · ${esc(f["이름"])}</a>`).join("")}${sum ? `<a href="#info/${encodeURIComponent(sum.id)}">📚 볼트 요약 글</a>` : ""}${s.vid ? `<a href="https://youtu.be/${esc(s.vid)}" target="_blank" rel="noopener">▶ 유튜브</a>` : ""}</div></div></div>
     <details class="vmenu"><summary aria-label="${esc(vtitle(s))} 순서 · 지우기">⋯</summary><div>
       ${i ? `<button type="button" data-vmove="top|${esc(s.raw)}">⤒ 1순위로</button><button type="button" data-vmove="up|${esc(s.raw)}">↑ 한 칸 위</button>` : ""}<button type="button" data-vmove="down|${esc(s.raw)}">↓ 한 칸 아래</button><button type="button" data-vmove="bottom|${esc(s.raw)}">⤓ 맨 아래로</button>
-      ${s.vid ? `<a href="https://youtu.be/${esc(s.vid)}" target="_blank" rel="noopener">▶ 유튜브에서 보기</a>` : ""}<button type="button" class="del" data-vhide="${esc(s.raw)}">지우기</button></div></details></div>`;
+      <button type="button" class="del" data-vhide="${esc(s.raw)}">지우기</button></div></details></div>`;
 }
 function vidList(e){
-  const A = vsrcs(e), H = vsrcs(e, true).filter(s => hidV(e.name, s.raw)), f0 = camForm(e), mine = ((PREF.vorder || {})[e.name] || []).length;
-  return `<section class="card"><div class="row"><h2 style="margin:0">영상 · 내 순서</h2><span class="sp"></span>${f0 ? `<a class="btn primary sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f0["이름"])}">◉ 카메라</a>` : ""}</div>
-    <p class="small muted" style="margin:4px 0 10px">${f0 ? `카메라 기본 자세: <b>${esc(f0["이름"])}</b> — ${camKeys(f0).length ? "각도로 판정되는 자세 중 위 순위 영상 것이 먼저예요." : "이 자세엔 잴 각도가 없어 카메라는 횟수만 세요."}` : "이 운동은 판정할 자세가 없어 카메라는 횟수만 세요."} 카드를 누르면 자세히 · ⋯ 에서 순서 · 지우기.</p>
+  const A = vsrcs(e), H = vsrcs(e, true).filter(s => hidV(e.name, s.raw)), mine = ((PREF.vorder || {})[e.name] || []).length;
+  return `<section class="card"><h2 style="margin:0">영상 정리 · ${A.length}</h2>
+    <p class="small muted" style="margin:4px 0 10px">영상마다 자세 카드로 못 담은 말을 모았어요. 제목을 누르면 자세히 · 📚 는 볼트 위키 요약 글 · ⋯ 에서 순서 · 지우기.</p>
     <div class="vlist">${A.map((s, i) => vidCard(e, s, i)).join("") || `<p class="empty">영상을 다 지웠어요.</p>`}</div>
     <p class="small muted" style="margin-top:10px">${mine ? "내가 정한 순서예요." : "처음 순서: 황철순 → 자세가 있는 영상 → 나머지."}${mine ? ` <button type="button" class="hidbtn" data-vreset="${esc(e.name)}">처음 순서로</button>` : ""}</p>
     ${H.length ? `<details style="margin-top:6px"><summary class="small muted" style="cursor:pointer;min-height:32px">지운 영상 ${H.length}개 · 되살리기</summary><div class="btns">${H.map(s => `<button type="button" class="btn sm" data-vunhide="${esc(s.raw)}">↺ ${esc((s.ch ? s.ch + " — " : "") + vtitle(s))}</button>`).join("")}</div></details>` : ""}</section>`;
@@ -1657,7 +1660,7 @@ function renderVid(name, key){
     ${F.length ? `<section class="card"><h2>이 영상의 자세 · ${F.length}</h2><div class="forms">${F.map(f => formCard(e, f)).join("")}</div></section>` : ""}
     ${(s.said || []).length ? `<section class="card"><h2>위키에 정리된 말</h2><p class="small muted" style="margin:-4px 0 6px">⚡ = 다른 코치와 다른 말</p><ul class="how">${s.said.map(x => `<li>${inline(x)}</li>`).join("")}</ul></section>` : ""}
     ${!P.length && !F.length && !(s.said || []).length ? `<section class="card"><p class="small muted">이 영상에서 따로 정리한 자세가 없어요 — 유튜브로 보고, 필요 없으면 지워요.</p></section>` : ""}
-    <p class="small muted" style="margin:0 4px">정본: 볼트 위키 「신체/요약 - ${esc(s.raw)}」</p>`;
+    <p class="small muted" style="margin:0 4px">정본: ${infoOf("요약 - " + s.raw) ? `<a href="#info/${encodeURIComponent("요약 - " + s.raw)}">📚 볼트 위키 요약 글</a>` : `볼트 위키 「신체/요약 - ${esc(s.raw)}」`}</p>`;
 }
 
 function myRecCard(e){   // 운동 페이지 맨 위 — 내가 한 것 먼저 (원칙 9)
@@ -1716,22 +1719,22 @@ function talkCfg(kind, e){
 /* ── 화면 ── */
 const route = () => { const h = decodeURIComponent((location.hash || "#today").slice(1)), a = h.split("/");
   if (a[0] === "ex" && a[1] === "hidden" && !a[2]) return { v: "ex", hidden: true };
-  if (a[0] === "info") return { v: "ex", info: true, id: a.slice(1).join("/") };   // #info · #info/<위키 글 이름> — 아래 탭은 「운동」
+  if (a[0] === "info") return { v: "info", id: a.slice(1).join("/") };   // #info · #info/<위키 글 이름> — 아래 탭 「정보 정리」
   if (a[0] === "ex" && a.length > 3 && a[a.length - 2] === "v") return { v: "ex", name: a.slice(1, -2).join("/"), vid: a[a.length - 1] };   // #ex/<운동>/v/<영상>
   if (a[0] === "ex" && a.length > 3 && a[a.length - 2] === "f") return { v: "ex", name: a.slice(1, -2).join("/"), form: a[a.length - 1] };   // #ex/<운동>/f/<자세>
   if (a[0] === "ex" && a[1]) return { v: "ex", name: a.slice(1).join("/") };
   if (a[0] === "log" && a[1]) return { v: "log", ex: a.slice(1).join("/") };
   if (a[0] === "cam" && a[1] === "x") return { v: "cam", ex: a[2] || "", form: a[3] || "" };
   if (a[0] === "cam" && a[1]) return { v: "cam", item: a[1] };
-  return { v: ["today", "ex", "cam", "log"].includes(a[0]) ? a[0] : "today" }; };
+  return { v: ["today", "ex", "cam", "log", "info"].includes(a[0]) ? a[0] : "today" }; };
 function render(){
   const r = route(), main = document.getElementById("view");
-  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === r.v));
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.v === "cam" || r.v === "log" ? "ex" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면
   if (r.v !== "cam") CAM.stop();
   if (r.v === "cam") { CAM.show(main, r); return; }
   migrateFav();
   const y = render.v === location.hash ? window.scrollY : 0;
-  main.innerHTML = r.v === "ex" ? (r.info ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : renderToday();
+  main.innerHTML = r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : renderToday();
   WT.mount();
   if (render.v === location.hash) window.scrollTo(0, y);
   const fe = r.form && document.getElementById("f-" + WT.hid(r.name + "|" + r.form));   // #ex/<운동>/f/<자세> — 그 카드 표시 · 처음 한 번만 그 카드로 (데이터가 늦게 와도)
@@ -1755,9 +1758,7 @@ document.addEventListener("click", ev => {
   const z = t.closest && t.closest("[data-zoom]");
   if (z) { const d = document.createElement("div"); d.id = "zoom"; d.innerHTML = `<img src="${esc(z.src)}" alt="${esc(z.alt)}">`; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); return; }
   const xv = t.closest && t.closest("[data-exview]");
-  if (xv) { lsPut("ps.exview", xv.dataset.exview); if (route().info) location.hash = "ex"; else render(); return; }
-  const go = t.closest && t.closest("[data-go]");
-  if (go) { location.hash = go.dataset.go; return; }
+  if (xv) { lsPut("ps.exview", xv.dataset.exview); render(); return; }
   const ik = t.closest && t.closest("[data-ikind]");
   if (ik) { lsPut("ps.infokind", ik.dataset.ikind); render(); return; }
   const iv = t.closest && t.closest("[data-ifav]");
