@@ -2,7 +2,7 @@
    칸마다 ✎ 고치기 · ✕ 빼기 · 넣기로 바로 바꾼다 (2026-11-17 동욱: "처음에 정한 게 기본값이 되는 게 아니라 모든 자체를 수정하고 뺄 수 있게").
    바꾼 것은 ct.set/<브랜드> profile 에 바로 쓰이고(Supabase), 맥 동기화가 볼트 브랜드.json 정본에 적는다 → ct.data/<브랜드> 도 따라 바뀐다.
    맥이 받기 전에도 화면이 바뀐 값으로 보이게 B() 가 profile 을 겹쳐 본다. 레퍼런스 채널·포맷·주제 은행은 볼트 레퍼런스 카드가 정본이라 여기서 고치지 않는다. */
-var PROF_KEYS = ["concept", "name", "handle", "one", "target", "firstQuestion", "hook", "products", "identity", "roles", "stages"];
+var PROF_KEYS = ["concept", "shootStyle", "shootOnly", "name", "handle", "one", "target", "firstQuestion", "hook", "products", "identity", "roles", "stages"];
 /* 목록 칸 — 어디에 있고, 한 줄 글과 어떻게 오가나 (짝 칸은 「앞 — 뒤」로 적는다) */
 var PLIST = {
   "identity.axes": { label: "콘텐츠 축", hint: "콘텐츠 축 넣기", what: "이 채널이 꾸준히 다루는 큰 주제 갈래예요. 모든 영상은 이 중 하나에 속해요." },
@@ -53,6 +53,23 @@ function conceptHtml(){
       : v ? "<p class=\"concept-v\">" + esc(v) + "</p>"
       : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"concept\">✎ 컨셉 · 방향 쓰기</button></div>") + "</section>";
 }
+/* 🎬 찍는 방식 — 이 브랜드 영상을 어떤 결 · 형식으로 찍을지 (브랜드.json shootStyle) + 「이 방식으로만 / 이 방식 + 넓게」(shootOnly, 기본 이 방식으로만).
+   send() 가 컨셉과 같이 params.shoot {style, only} 로 싣고, 맥 Claude(콘텐츠 추천 · 대본)는 only 면 이 방식 안에서만, 아니면 이 방식을 중심에 두고 다른 형식도 섞어 낸다 (볼트 cmd.md).
+   (2026-12-11 동욱 「내가 어떤 방식의 컨텐츠를 찍을거라는 설명 … 굳이 그 틀에 한정하지 않도록 끄고 켜기」) */
+function shootOnly(){ var b = B() || {}; return b.shootOnly !== false }
+function shootHtml(){
+  var v = profNow().shootStyle || "", on = ui.pedit === "shootStyle", only = shootOnly();
+  return "<section class=\"card concept shoot\"><div class=\"card-h\"><h3>🎬 찍는 방식</h3>" + (v && !on ? "<button class=\"btn sm\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 고치기</button>" : "") + "</div>" +
+    "<p class=\"lead\">이 브랜드 영상을 어떤 결과 형식으로 찍을지 써 두세요 — 누가 나오고 · 어떻게 보여 주고 · 어떤 흐름으로 가는지. 콘텐츠 추천과 대본이 이 방식에 맞춰 나와요.</p>" +
+    (on ? "<textarea data-pfin=\"shootStyle\" aria-label=\"찍는 방식\" placeholder=\"예) 동물 관찰 다큐처럼 — 내레이션이 상황을 따라가고, 동물의 행동 하나에 「왜 그럴까」를 묻고, 돌보는 사람의 하루와 마지막 한 줄 교훈으로 끝내기\">" + esc(draft("shootStyle", v)) + "</textarea><div class=\"acts\">" + editBtns("shootStyle") + "</div>"
+      : v ? "<p class=\"concept-v\">" + esc(v) + "</p>"
+      : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 찍는 방식 쓰기</button></div>") +
+    (v && !on ? "<div class=\"chips shoot-only\" role=\"group\" aria-label=\"찍는 방식에 얼마나 맞출지\">" +
+      "<button class=\"chip" + (only ? " on" : "") + "\" data-act=\"shootonly\" data-v=\"1\" aria-pressed=\"" + only + "\">이 방식으로만</button>" +
+      "<button class=\"chip" + (only ? "" : " on") + "\" data-act=\"shootonly\" data-v=\"0\" aria-pressed=\"" + !only + "\">이 방식 + 넓게</button></div>" +
+      "<p class=\"lead\" style=\"margin-top:6px\">" + (only ? "추천과 대본이 이 방식 안에서만 나와요." : "이 방식을 중심에 두고, 더 잘 맞는 다른 형식(인터뷰 · 비교 실험 · 브이로그 …)도 섞어 추천해요 — 다른 형식이면 「다른 형식」이라고 표시해요.") + "</p>" : "") +
+    "</section>";
+}
 /* 목록 칸 — 줄마다 ✎ · ✕, 맨 아래 넣기 */
 function plistHtml(path){
   var def = PLIST[path], list = pget(profNow(), path) || [];
@@ -84,6 +101,7 @@ function pval(key){ var el = [].filter.call(document.querySelectorAll("[data-pfi
 function profAct(name, el){
   var k = el && el.dataset.k, p = profNow();
   if(name === "pedit"){ ui.pedit = k; ui.pdraft = {}; render(); var f = [].filter.call(document.querySelectorAll("[data-pfin]"), function(x){ return x.dataset.pfin.indexOf(k) === 0 })[0]; if(f) f.focus(); return true }
+  if(name === "shootonly"){ if(pastOn()){ toast(PAST_BLOCK); return true } p.shootOnly = el.dataset.v === "1"; profSave(p); return true }   // 🎬 이 방식으로만 / 이 방식 + 넓게
   if(name === "pcancel"){ ui.pedit = ""; ui.pdraft = {}; render(); return true }
   if(name === "psave"){
     if(k.indexOf("prod:") === 0){
