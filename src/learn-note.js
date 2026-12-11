@@ -76,7 +76,7 @@ var LN = (function () {
   function placeBar(b) {   // 마우스 화면은 고른 글 바로 위(아래 입력칸을 안 가리게) · 터치 화면은 아래(폰 복사 메뉴가 위에 뜸)
     b.style.top = ""; b.style.bottom = "";
     if (!window.matchMedia || !matchMedia("(pointer: fine)").matches) return;
-    try { var r = getSelection().getRangeAt(0).getBoundingClientRect(), bh = b.offsetHeight || 62, y = r.top - bh - 8; if (y < 8) y = Math.min(innerHeight - bh - 8, r.bottom + 8); b.style.top = Math.round(y) + "px"; b.style.bottom = "auto"; } catch (e) {}
+    try { var r = getSelection().getRangeAt(0).getBoundingClientRect(), bh = b.offsetHeight || 62, y = r.top - bh - 8; if (y < 8) y = r.bottom + 8; y = Math.max(8, Math.min(innerHeight - bh - 8, y)); b.style.top = Math.round(y) + "px"; b.style.bottom = "auto"; } catch (e) {}
   }
   var pickT = 0;
   document.addEventListener("selectionchange", function () {
