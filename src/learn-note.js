@@ -66,7 +66,11 @@ var LN = (function () {
     if (!box || !box.closest(PICK_IN) || box.closest(NO) || (st && st.closest(NO))) return null;   // 고르기 시작이 안내 · 대화 쓰는 칸이면 줄 없음
     var tmp = document.createElement("div"); tmp.style.cssText = "position:fixed;left:-9999px;top:0;white-space:pre-wrap"; tmp.appendChild(r.cloneContents());
     tmp.querySelectorAll(PICK_SKIP).forEach(function (x) { x.remove(); });   // 단추 글자·안내 글은 빼고 본문만
-    tmp.querySelectorAll("dl > div").forEach(function (x) { var dt = x.querySelector("dt"), dd = x.querySelector("dd"); if (dt) x.replaceWith(document.createTextNode(dt.textContent.trim() + (dd ? " — " + dd.textContent.trim() : "") + "\n")); });   // 용어 풀이 줄 = 「용어 — 뜻」 한 줄
+    tmp.querySelectorAll("dt").forEach(function (dt) {   // 용어 풀이 줄 = 「용어 — 뜻」 한 줄 (일부만 고르면 dl 없이 줄만 복제된다)
+      var dd = dt.nextElementSibling && dt.nextElementSibling.tagName === "DD" ? dt.nextElementSibling : null, up = dt.parentElement;
+      var line = document.createTextNode(dt.textContent.trim() + (dd ? " — " + dd.textContent.trim() : "") + "\n");
+      if (up && up !== tmp && up.tagName === "DIV" && up.children.length <= 2) up.replaceWith(line); else { dt.replaceWith(line); if (dd) dd.remove(); }
+    });
     tmp.querySelectorAll("p, li, h1, h2, h3, h4, div, summary, tr").forEach(function (x) { x.appendChild(document.createTextNode("\n")); });
     document.body.appendChild(tmp); var txt = (tmp.innerText || tmp.textContent || "").trim(); tmp.remove();
     if (txt.length < 4) return null;
