@@ -210,7 +210,26 @@
     twin.hidden = !show; if (!show) return;
     twin.innerHTML = fab.innerHTML;
     ["aria-label", "aria-expanded"].forEach(function (k) { var v = fab.getAttribute(k); if (v != null) twin.setAttribute(k, v); });
+    placeTwin();
   }
+  /* 고정 · 붙는 줄(position fixed/sticky — 작업실 상태 줄 「새 대화」 등)의 누를 것과 겹치면 그 줄 바로 밑으로 내린다. 흘러가는 본문 단추는 보지 않는다(지나가기만 하니까) */
+  function pinned(e) { for (; e && e !== document.body; e = e.parentElement) { var p = getComputedStyle(e).position; if (p === "fixed" || p === "sticky") return true; } return false; }
+  function placeTwin() {
+    if (twin.hidden) return;
+    twin.style.top = "";
+    var r = twin.getBoundingClientRect(), low = 0;
+    [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]].forEach(function (pt) {
+      (document.elementsFromPoint ? document.elementsFromPoint(pt[0], pt[1]) : []).forEach(function (el) {
+        if (el === twin || twin.contains(el) || el === box || box.contains(el)) return;
+        var hit = el.closest && el.closest("button, a[href], input, textarea, select, [role=button], [tabindex]");
+        if (hit && pinned(hit)) low = Math.max(low, hit.getBoundingClientRect().bottom);
+      });
+    });
+    if (low) twin.style.top = Math.round(low + 6) + "px";
+  }
+  var twinRaf = 0;
+  function twinLater() { if (twin.hidden || twinRaf) return; twinRaf = requestAnimationFrame(function () { twinRaf = 0; placeTwin(); }); }
+  window.addEventListener("scroll", twinLater, { passive: true }); window.addEventListener("resize", twinLater);
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { fabOff = !es[es.length - 1].isIntersecting; syncTwin(); }).observe(fab);
   document.body.appendChild(fab); document.body.appendChild(twin); document.body.appendChild(box);
   var msgs = box.querySelector("#bc-msgs"), text = box.querySelector("#bc-text"), send = box.querySelector("#bc-send");
