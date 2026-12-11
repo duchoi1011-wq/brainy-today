@@ -24,7 +24,8 @@ import pathlib
 import sys
 
 root = pathlib.Path(__file__).parent
-SHIM = (root / "shim.js").read_text(encoding="utf-8")
+ENGINE = (root / "src/ai-engine.js").read_text(encoding="utf-8")
+SHIM = (root / "shim.js").read_text(encoding="utf-8") + ENGINE
 body = ""
 CUR = None
 PATCH_N = {}   # 앱마다 덧대기(patch) 수 — 0 이 기준
@@ -115,6 +116,7 @@ header>.brand{{padding-right:min(46vw,190px)}}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>window.BRAINY_VERSION = "__VERSION__"; window.BRAINY_APP = {app};</script>
 <script src="{up}shim.js?v=__VERSION__"></script>
+<script>{engine}</script>
 <script>document.addEventListener("click", function (e) {{ var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); }});</script>
 '''
 
@@ -162,7 +164,7 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     global body
     d = out_dir if isinstance(out_dir, pathlib.Path) else root / out_dir
     d.mkdir(exist_ok=True)
-    page = HEAD.format(title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
+    page = HEAD.format(engine=ENGINE, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
                        gate_vars=gate_vars, css=css, app=app, up=up)
     b = body  # 공개 저장소에 올라가는 코드 — 실명은 원본에도 넣지 않는다
     page = page + b + tail + "\n</body>\n</html>\n"

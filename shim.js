@@ -311,6 +311,9 @@
   function ask(input, opts, json) {
     opts = opts || {};
     return ready.then(function () {
+      if (!window.BRAINY_ENGINE) throw err("unavailable", "AI 선택 기능을 다시 불러와 주세요");
+      return window.BRAINY_ENGINE.resolve();
+    }).then(function (engine) {
       if (opts.signal && opts.signal.aborted) throw err("cancelled", "멈췄어요");
       var imgs = (opts.images || []).slice(0, 5);
       return Promise.all(imgs.map(toJpeg)).then(function (list) {
@@ -326,7 +329,7 @@
         };
         if (opts.model) req.model = opts.model;
         if (opts.agent) { req.agent = String(opts.agent); if (opts.agentName) req.agentName = String(opts.agentName); }   // 받는 사람 — 맥이 ~/agents/<폴더> 에서 답한다 (전체 현황 · 2026-11-28)
-        if (opts.engine) req.engine = String(opts.engine);   // 엔진 claude · gpt · gemini — 맥 ai_runner 가 고른다 (맥으로만 갈 때만 뜻이 있다)
+        req.engine = engine; req.appKey = APP.key;   // 엔진 claude · gpt · gemini — 맥 ai_runner 가 고른다 (맥으로만 갈 때만 뜻이 있다)
         if (opts.long) { req.long = true; opts.nolimit = true; }   // 긴 일(같이 하기 칸)도 한도 없음 — 2026-12-09 동욱 「대화하는데 시간 제한이나 뭐 이런 것들이 없고 데스크톱과 동일하게」 (전엔 90분)
         if (opts.nolimit) req.nolimit = true;   // 한도 없음 — 맥이 끝날 때까지 돌리고, 화면도 시간으로 끊지 않는다. 멈추기는 동욱이 ■ 로 (대화창 · 2026-12-08 동욱 「한도 없이 진행하기로 해」)
         if (opts.onId) { try { opts.onId(id); } catch (e) {} }   // 화면을 닫았다 열어도 sample.watch(id) 로 다시 붙게

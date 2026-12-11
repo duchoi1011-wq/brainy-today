@@ -37,19 +37,24 @@
   function localSend(req, o) {
     var sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {}
     var mdl = lmodel || (HOOK.mode && HOOK.mode().model) || "";   // 고른 모델 → 없으면 앱이 정한 값 → 없으면 서버 기본
+    return window.BRAINY_ENGINE.resolve().then(function (engine) {
+    var prev = ""; try { prev = localStorage.getItem(KEY + ".engine") || "claude"; } catch(e) {}
+    if (engine !== prev || engine === "gpt") sid = "";
+    var history = !sid ? clean(turns).filter(function(t, i, all) { return !(i === all.length-1 && t.role === "user" && t.content === req.q); }) : [];
     return fetch(HOOK.local === true ? "/api/chat" : HOOK.local, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: req.q, ctx: req.ctx, session: sid, model: mdl }), signal: o.signal }).then(function (res) {
+      body: JSON.stringify({ q: req.q, ctx: req.ctx, session: sid, model: mdl, engine: engine, appKey: APP.key, history: history }), signal: o.signal }).then(function (res) {
       if (!res.ok || !res.body) return res.text().then(function (t) { throw new Error("앱 서버가 답하지 않았어요 (" + res.status + ") " + t.slice(0, 120)); });
       var rd = res.body.getReader(), dec = new TextDecoder(), buf = "", out = "";
       function line(l) {
         if (!l.trim()) return; var m; try { m = JSON.parse(l); } catch (e) { return; }
         if (m.t === "text") { out += m.v; o.onText(out); }
         else if (m.t === "step") o.onStep(m.v);
-        else if (m.t === "done") { if (m.session) try { localStorage.setItem(SID, m.session); } catch (e) {} if (m.text && !out) out = m.text; }
+        else if (m.t === "done") { try { localStorage.setItem(KEY + ".engine", engine); if (engine === "gpt") localStorage.removeItem(SID); } catch(e) {} if (m.session) try { localStorage.setItem(SID, m.session); } catch (e) {} if (m.text && !out) out = m.text; }
         else if (m.t === "err") { var er = new Error(m.v); er.text = out; throw er; }
       }
       function pump() { return rd.read().then(function (r) { if (r.done) { line(buf); return { text: out }; } buf += dec.decode(r.value, { stream: true }); var ls = buf.split("\n"); buf = ls.pop(); ls.forEach(line); return pump(); }); }
       return pump();
+    });
     });
   }
   var turns = [], busy = false, ctl = null, sample = null, openOld = false, unread = false;
@@ -93,7 +98,7 @@
       mergePast((r.past || []).concat(past));
       if (rc && (rc.at || 0) > based && sig(rc.turns) !== sig(turns) && !head(clean(turns), clean(rc.turns))) shelve(rc.turns);   // 내가 쓰는 사이 다른 곳이 쓴 대화 — 덮지 않고 지난 대화로
       mergePast(past);
-      var cur = { at: stamp, dev: DEV, turns: clean(turns) }; try { var sd = localStorage.getItem(SID); if (sd) cur.sid = sd; } catch (e) {}
+      var cur = { at: stamp, dev: DEV, turns: clean(turns) }; try { var sd = localStorage.getItem(SID); if (sd) cur.sid = sd; cur.engine = localStorage.getItem(KEY + ".engine") || "claude"; } catch (e) {}
       var doc = { at: stamp, cur: cur, past: past, gone: gone.slice(-200) };
       remote = doc; based = stamp; local();
       DBC.set(doc);
@@ -124,7 +129,7 @@
     "#bc-fab:hover,#bc-fab2:hover{border-color:var(--bc-acc)}#bc-fab:focus-visible,#bc-fab2:focus-visible{outline:2px solid var(--bc-acc);outline-offset:2px}#bc-fab[hidden],#bc-fab2[hidden]{display:none}" +
     "#bc-fab .bc-star,#bc-fab2 .bc-star{font-size:14px;line-height:1;color:var(--bc-acc)}" +
     "#bc-fab .bc-dot,#bc-fab2 .bc-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff5a4f;border:2px solid var(--bc-bg)}" +
-    "#bc{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));width:400px;height:min(640px,calc(100vh - var(--bc-lift,0px) - 96px));height:min(640px,calc(100dvh - var(--bc-lift,0px) - 96px));display:grid;grid-template-rows:auto 1fr auto auto;background:var(--bc-bg);color:var(--bc-fg);border:1px solid var(--bc-line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;font-size:15px;line-height:1.6;transform-origin:bottom right;animation:bc-in .18s ease-out}" +
+    "#bc{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));width:400px;height:min(640px,calc(100vh - var(--bc-lift,0px) - 96px));height:min(640px,calc(100dvh - var(--bc-lift,0px) - 96px));display:flex;flex-direction:column;background:var(--bc-bg);color:var(--bc-fg);border:1px solid var(--bc-line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;font-size:15px;line-height:1.6;transform-origin:bottom right;animation:bc-in .18s ease-out}" +
     "@keyframes bc-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}" +
     "#bc[hidden]{display:none!important}" +
     "#bc button{font:inherit;cursor:pointer}" +
@@ -164,7 +169,7 @@
     "#bc .bc-shot-n{display:block;font-size:12.5px;opacity:.85;margin-bottom:4px}" +
     "#bc.bc-drop{outline:3px dashed var(--bc-acc);outline-offset:-6px}" +
     /* 답할 모델 버튼 줄 — 생김새는 공통 부품(.bp-models), 여기선 자리만 */
-    "#bc.bc-has-m{grid-template-rows:auto auto 1fr auto auto}#bc .bp-models{min-width:0}" +
+    "#bc.engine-gpt .bc-lm,#bc.engine-gpt .bp-models{display:none!important}#bc [hidden]{display:none!important}#bc>*{flex-shrink:0}#bc .bc-msgs{flex:1 1 0}#bc .bp-models{min-width:0}" +
     /* 로컬 앱 모델 줄 (앱 기본 · Sonnet · Opus · Fable) */
     "#bc .bc-lm{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--bc-line);background:var(--bc-card);min-width:0}" +
     "#bc .bc-lm button{flex:1;min-width:0;min-height:44px;padding:4px 2px;border:1px solid var(--bc-line);border-radius:12px;background:var(--bc-bg);color:var(--bc-fg);line-height:1.2;display:grid;place-content:center;text-align:center}" +
@@ -193,6 +198,14 @@
     '<div class="bc-pics" id="bc-pics" hidden></div>' +
     '<div class="bc-in">' + (LOCAL ? "" : '<button type="button" class="bc-att" id="bc-att" title="사진 넣기 (붙여 넣기도 돼요)" aria-label="사진 넣기">📎</button><input type="file" id="bc-file" accept="image/*" multiple hidden>') +
     '<textarea id="bc-text" rows="1" placeholder="메시지 보내기 · /help 명령 목록"></textarea><button type="button" class="bc-send" id="bc-send" aria-label="보내기">↑</button></div>';
+  var engineRow = document.createElement("div"); engineRow.style.cssText = "padding:4px 12px;display:flex;align-items:center;gap:8px";
+  engineRow.appendChild(document.createTextNode("답할 AI")); box.insertBefore(engineRow, box.children[1]);
+  if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineRow);
+  window.addEventListener("brainy-engine-change", function (e) {
+    var s=e.detail, g=(s.app === "inherit" ? s.global : s.app) === "gpt";
+    box.classList.toggle("engine-gpt",g);
+    box.querySelectorAll(".bc-lm,.bp-models").forEach(function (el) { el.hidden=g; });
+  });
   if (PICK || LPICK || HOOK.bar) box.classList.add("bc-has-m");
   box.addEventListener("click", function (e) {   // 로컬 모델 고르기
     var b = e.target.closest && e.target.closest("[data-bc-lm]"); if (!b) return;
@@ -268,7 +281,7 @@
     }
     if (!turns.length) {
       /* 첫 안내 — 글은 공통 부품(노트 쓰기 도구 · 앱 고치기 · 사진). 대화가 비었을 때 한 번만 */
-      var hi = P ? P.hello({ name: NAME, local: LOCAL, editNote: HOOK.editNote }) : { title: "동욱 님, 무엇을 도와드릴까요?", text: NAME + "에 대해 묻거나 바꾸고 싶은 걸 말해 주세요. " + (HOOK.editNote || "이 맥의 Claude가 앱 원본을 바로 고쳐요. 고친 뒤 새로고침하면 보여요.") };
+      var hi = P ? P.hello({ name: NAME, local: LOCAL, editNote: HOOK.editNote }) : { title: "동욱 님, 무엇을 도와드릴까요?", text: NAME + "에 대해 묻거나 바꾸고 싶은 걸 말해 주세요. " + (HOOK.editNote || "선택한 AI가 이 맥에서 앱 원본을 고쳐요. 고친 뒤 새로고침하면 보여요.") };
       h += '<div class="bc-hello"><b>' + esc(hi.title) + "</b><p>" + esc(hi.text) + "</p>";
       h += '<div class="bc-chips">' + CHIPS.map(function (c) { return '<button type="button" class="bc-chip" data-bc-chip="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div></div>";
     }
@@ -449,7 +462,7 @@
       if (sig(rc.turns) !== sig(turns)) {
         if (stamp > based && !head(clean(rc.turns), clean(turns))) shelve(turns);   // 이 창에만 있던(못 보낸) 대화가 갈렸으면 지난 대화로
         mergePast(past); turns = clean(rc.turns); changed = true;
-        if (LOCAL && rc.sid) try { localStorage.setItem(SID, rc.sid); } catch (e) {}
+        if (LOCAL) try { if (rc.sid) localStorage.setItem(SID, rc.sid); else localStorage.removeItem(SID); localStorage.setItem(KEY + ".engine", rc.engine || "claude"); } catch (e) {}
       }
       stamp = based = rc.at; local();
     } else local();

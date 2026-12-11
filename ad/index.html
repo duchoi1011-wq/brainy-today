@@ -51,8 +51,83 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "0184b8a8ff"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
-<script src="../shim.js?v=0184b8a8ff"></script>
+<script>window.BRAINY_VERSION = "b242938334"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
+<script src="../shim.js?v=b242938334"></script>
+<script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
+(function () {
+  "use strict";
+  if (window.BRAINY_ENGINE) return;
+  var app = window.BRAINY_APP || {}, key = app.key || "app", state = null, pending = false;
+  var GLOBAL = "config/engine-default", OWN = "config/engine-" + key;
+  function valid(v) { return v === "claude" || v === "gpt"; }
+  function localURL() { var h = window.BRAINY_HOOK || {}; return h.local === true ? "/api/chat" : h.local; }
+  function post(body) {
+    return fetch(localURL(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("AI 설정을 받지 못했어요 (" + r.status + ")"); return r.json(); });
+  }
+  function normalize(g, a) { return { global: valid(g && g.engine) ? g.engine : "claude", app: valid(a && a.engine) ? a.engine : "inherit" }; }
+  function name(v) { return v === "gpt" ? "GPT" : "Claude"; }
+  function effective(s) { return s.app === "inherit" ? s.global : s.app; }
+  function changed() { window.dispatchEvent(new CustomEvent("brainy-engine-change", { detail: state })); }
+  function read() {
+    var work = localURL() ? post({ engineSettings: "get", appKey: key }) :
+      window.claude.use("db").then(function (db) {
+        if (!db || !window.BRAINY) throw new Error("로그인한 뒤 AI를 선택해 주세요");
+        return Promise.all([window.BRAINY.fetch(GLOBAL), window.BRAINY.fetch(OWN)]).then(function (x) { return normalize(x[0], x[1]); });
+      });
+    return work.then(function (s) { state = normalize({ engine: s.global }, { engine: s.app }); changed(); return state; });
+  }
+  function save(scope, value) {
+    if (scope !== "global" && scope !== "app") return Promise.reject(new Error("설정 범위가 올바르지 않아요"));
+    if (!valid(value) && !(scope === "app" && value === "inherit")) return Promise.reject(new Error("AI 선택이 올바르지 않아요"));
+    var work = localURL() ? post({ engineSettings: "put", appKey: key, scope: scope, engine: value }) :
+      window.claude.use("db").then(function (db) {
+        if (!db) throw new Error("로그인한 뒤 저장해 주세요");
+        return db.doc(scope === "global" ? GLOBAL : OWN).set({ engine: value }).then(read);
+      });
+    return work.then(function (s) { state = normalize({ engine: s.global }, { engine: s.app }); changed(); return state; });
+  }
+  function resolve() { return read().then(effective); }
+  function label() { return state ? name(effective(state)) : "AI 선택"; }
+  function mount(host) {
+    if (!host || host.querySelector("[data-engine-open]")) return;
+    var button = document.createElement("button"); button.type = "button"; button.dataset.engineOpen = "1";
+    button.className = "be-open"; button.textContent = label(); button.setAttribute("aria-label", "답할 AI: " + label() + ", 선택 변경");
+    button.onclick = open; host.appendChild(button);
+    window.addEventListener("brainy-engine-change", function () { button.textContent = label(); button.setAttribute("aria-label", "답할 AI: " + label() + ", 선택 변경"); });
+    read().catch(function () { button.textContent = "AI 설정 확인"; });
+  }
+  function open() {
+    var existing = document.getElementById("brainy-engine-dialog"); if (existing) return;
+    var dialog = document.createElement("dialog"); dialog.id = "brainy-engine-dialog"; dialog.setAttribute("aria-labelledby", "be-title");
+    dialog.innerHTML = '<form method="dialog"><header><b id="be-title">답할 AI</b><button aria-label="닫기">닫기</button></header></form>' +
+      '<p>바꾸면 자동 저장되고 다음 요청부터 적용돼요. 전체 기본값은 따로 지정하지 않은 앱에 적용돼요. 진행 중인 답변과 지난 대화는 그대로예요.</p>' +
+      '<label>전체 기본값<select data-engine-scope="global"><option value="claude">Claude</option><option value="gpt">GPT</option></select></label>' +
+      '<label>이 앱<select data-engine-scope="app"><option value="inherit">전체 기본값 따르기</option><option value="claude">Claude</option><option value="gpt">GPT</option></select></label>' +
+      '<p class="be-status" role="status">설정을 읽는 중…</p><button type="button" data-engine-retry hidden>다시 읽기</button>';
+    document.body.appendChild(dialog); dialog.addEventListener("close", function () { dialog.remove(); }); dialog.showModal();
+    dialog.addEventListener("keydown", function(e) { if (e.key === "Escape") e.stopPropagation(); });
+    dialog.addEventListener("cancel", function(e) { if (pending) e.preventDefault(); });
+    var controls = dialog.querySelectorAll("select"), status = dialog.querySelector(".be-status");
+    function lock(on) { controls.forEach(function (el) { el.disabled = on; }); dialog.querySelector("form button").disabled = pending; }
+    function paint(s) { controls[0].value = s.global; controls[1].value = s.app; status.textContent = "이 앱은 " + name(effective(s)) + "가 답해요"; }
+    var retry = dialog.querySelector("[data-engine-retry]");
+    function refresh() { lock(true); retry.hidden = true; read().then(function (s) { paint(s); lock(false); }, function (e) { status.textContent = e.message; retry.hidden = false; }); }
+    retry.onclick = refresh; refresh();
+    dialog.addEventListener("change", function (e) {
+      var scope = e.target.dataset.engineScope; if (!scope || pending) return;
+      pending = true; lock(true); status.textContent = "저장 중…";
+      save(scope, e.target.value).then(function (s) { paint(s); status.textContent += " · 저장됨"; }, function (e) {
+        status.textContent = "저장 상태를 확인하지 못했어요 — " + e.message; retry.hidden = false;
+      }).finally(function () { pending = false; lock(false); });
+    });
+  }
+  var style = document.createElement("style");
+  style.textContent = '.be-open{min-height:44px;min-width:54px;border:1px solid var(--bc-line,#d3d5d8);border-radius:10px;background:transparent;color:inherit;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}#brainy-engine-dialog{width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border:1px solid #d3d5d8;border-radius:18px;background:var(--g-card,#fff);color:var(--g-fg,#202124);font:15px/1.5 system-ui;z-index:100000}#brainy-engine-dialog::backdrop{background:#0005}#brainy-engine-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}#brainy-engine-dialog button,#brainy-engine-dialog select{min-height:44px;font:inherit;font-size:16px;border:1px solid #bbb;border-radius:8px;padding:7px;background:inherit;color:inherit}#brainy-engine-dialog label{display:grid;gap:6px;margin:16px 0}#brainy-engine-dialog p{font-size:13px;overflow-wrap:anywhere}';
+  document.head.appendChild(style);
+  window.BRAINY_ENGINE = { read: read, save: save, resolve: resolve, label: label, mount: mount, open: open };
+})();
+</script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3382,19 +3457,24 @@ var TB = (function () {
   function localSend(req, o) {
     var sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {}
     var mdl = lmodel || (HOOK.mode && HOOK.mode().model) || "";   // 고른 모델 → 없으면 앱이 정한 값 → 없으면 서버 기본
+    return window.BRAINY_ENGINE.resolve().then(function (engine) {
+    var prev = ""; try { prev = localStorage.getItem(KEY + ".engine") || "claude"; } catch(e) {}
+    if (engine !== prev || engine === "gpt") sid = "";
+    var history = !sid ? clean(turns).filter(function(t, i, all) { return !(i === all.length-1 && t.role === "user" && t.content === req.q); }) : [];
     return fetch(HOOK.local === true ? "/api/chat" : HOOK.local, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: req.q, ctx: req.ctx, session: sid, model: mdl }), signal: o.signal }).then(function (res) {
+      body: JSON.stringify({ q: req.q, ctx: req.ctx, session: sid, model: mdl, engine: engine, appKey: APP.key, history: history }), signal: o.signal }).then(function (res) {
       if (!res.ok || !res.body) return res.text().then(function (t) { throw new Error("앱 서버가 답하지 않았어요 (" + res.status + ") " + t.slice(0, 120)); });
       var rd = res.body.getReader(), dec = new TextDecoder(), buf = "", out = "";
       function line(l) {
         if (!l.trim()) return; var m; try { m = JSON.parse(l); } catch (e) { return; }
         if (m.t === "text") { out += m.v; o.onText(out); }
         else if (m.t === "step") o.onStep(m.v);
-        else if (m.t === "done") { if (m.session) try { localStorage.setItem(SID, m.session); } catch (e) {} if (m.text && !out) out = m.text; }
+        else if (m.t === "done") { try { localStorage.setItem(KEY + ".engine", engine); if (engine === "gpt") localStorage.removeItem(SID); } catch(e) {} if (m.session) try { localStorage.setItem(SID, m.session); } catch (e) {} if (m.text && !out) out = m.text; }
         else if (m.t === "err") { var er = new Error(m.v); er.text = out; throw er; }
       }
       function pump() { return rd.read().then(function (r) { if (r.done) { line(buf); return { text: out }; } buf += dec.decode(r.value, { stream: true }); var ls = buf.split("\n"); buf = ls.pop(); ls.forEach(line); return pump(); }); }
       return pump();
+    });
     });
   }
   var turns = [], busy = false, ctl = null, sample = null, openOld = false, unread = false;
@@ -3438,7 +3518,7 @@ var TB = (function () {
       mergePast((r.past || []).concat(past));
       if (rc && (rc.at || 0) > based && sig(rc.turns) !== sig(turns) && !head(clean(turns), clean(rc.turns))) shelve(rc.turns);   // 내가 쓰는 사이 다른 곳이 쓴 대화 — 덮지 않고 지난 대화로
       mergePast(past);
-      var cur = { at: stamp, dev: DEV, turns: clean(turns) }; try { var sd = localStorage.getItem(SID); if (sd) cur.sid = sd; } catch (e) {}
+      var cur = { at: stamp, dev: DEV, turns: clean(turns) }; try { var sd = localStorage.getItem(SID); if (sd) cur.sid = sd; cur.engine = localStorage.getItem(KEY + ".engine") || "claude"; } catch (e) {}
       var doc = { at: stamp, cur: cur, past: past, gone: gone.slice(-200) };
       remote = doc; based = stamp; local();
       DBC.set(doc);
@@ -3469,7 +3549,7 @@ var TB = (function () {
     "#bc-fab:hover,#bc-fab2:hover{border-color:var(--bc-acc)}#bc-fab:focus-visible,#bc-fab2:focus-visible{outline:2px solid var(--bc-acc);outline-offset:2px}#bc-fab[hidden],#bc-fab2[hidden]{display:none}" +
     "#bc-fab .bc-star,#bc-fab2 .bc-star{font-size:14px;line-height:1;color:var(--bc-acc)}" +
     "#bc-fab .bc-dot,#bc-fab2 .bc-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff5a4f;border:2px solid var(--bc-bg)}" +
-    "#bc{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));width:400px;height:min(640px,calc(100vh - var(--bc-lift,0px) - 96px));height:min(640px,calc(100dvh - var(--bc-lift,0px) - 96px));display:grid;grid-template-rows:auto 1fr auto auto;background:var(--bc-bg);color:var(--bc-fg);border:1px solid var(--bc-line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;font-size:15px;line-height:1.6;transform-origin:bottom right;animation:bc-in .18s ease-out}" +
+    "#bc{position:fixed;z-index:41;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--bc-lift,0px) + 16px + env(safe-area-inset-bottom,0px));width:400px;height:min(640px,calc(100vh - var(--bc-lift,0px) - 96px));height:min(640px,calc(100dvh - var(--bc-lift,0px) - 96px));display:flex;flex-direction:column;background:var(--bc-bg);color:var(--bc-fg);border:1px solid var(--bc-line);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;font-size:15px;line-height:1.6;transform-origin:bottom right;animation:bc-in .18s ease-out}" +
     "@keyframes bc-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}" +
     "#bc[hidden]{display:none!important}" +
     "#bc button{font:inherit;cursor:pointer}" +
@@ -3509,7 +3589,7 @@ var TB = (function () {
     "#bc .bc-shot-n{display:block;font-size:12.5px;opacity:.85;margin-bottom:4px}" +
     "#bc.bc-drop{outline:3px dashed var(--bc-acc);outline-offset:-6px}" +
     /* 답할 모델 버튼 줄 — 생김새는 공통 부품(.bp-models), 여기선 자리만 */
-    "#bc.bc-has-m{grid-template-rows:auto auto 1fr auto auto}#bc .bp-models{min-width:0}" +
+    "#bc.engine-gpt .bc-lm,#bc.engine-gpt .bp-models{display:none!important}#bc [hidden]{display:none!important}#bc>*{flex-shrink:0}#bc .bc-msgs{flex:1 1 0}#bc .bp-models{min-width:0}" +
     /* 로컬 앱 모델 줄 (앱 기본 · Sonnet · Opus · Fable) */
     "#bc .bc-lm{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--bc-line);background:var(--bc-card);min-width:0}" +
     "#bc .bc-lm button{flex:1;min-width:0;min-height:44px;padding:4px 2px;border:1px solid var(--bc-line);border-radius:12px;background:var(--bc-bg);color:var(--bc-fg);line-height:1.2;display:grid;place-content:center;text-align:center}" +
@@ -3538,6 +3618,14 @@ var TB = (function () {
     '<div class="bc-pics" id="bc-pics" hidden></div>' +
     '<div class="bc-in">' + (LOCAL ? "" : '<button type="button" class="bc-att" id="bc-att" title="사진 넣기 (붙여 넣기도 돼요)" aria-label="사진 넣기">📎</button><input type="file" id="bc-file" accept="image/*" multiple hidden>') +
     '<textarea id="bc-text" rows="1" placeholder="메시지 보내기 · /help 명령 목록"></textarea><button type="button" class="bc-send" id="bc-send" aria-label="보내기">↑</button></div>';
+  var engineRow = document.createElement("div"); engineRow.style.cssText = "padding:4px 12px;display:flex;align-items:center;gap:8px";
+  engineRow.appendChild(document.createTextNode("답할 AI")); box.insertBefore(engineRow, box.children[1]);
+  if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineRow);
+  window.addEventListener("brainy-engine-change", function (e) {
+    var s=e.detail, g=(s.app === "inherit" ? s.global : s.app) === "gpt";
+    box.classList.toggle("engine-gpt",g);
+    box.querySelectorAll(".bc-lm,.bp-models").forEach(function (el) { el.hidden=g; });
+  });
   if (PICK || LPICK || HOOK.bar) box.classList.add("bc-has-m");
   box.addEventListener("click", function (e) {   // 로컬 모델 고르기
     var b = e.target.closest && e.target.closest("[data-bc-lm]"); if (!b) return;
@@ -3613,7 +3701,7 @@ var TB = (function () {
     }
     if (!turns.length) {
       /* 첫 안내 — 글은 공통 부품(노트 쓰기 도구 · 앱 고치기 · 사진). 대화가 비었을 때 한 번만 */
-      var hi = P ? P.hello({ name: NAME, local: LOCAL, editNote: HOOK.editNote }) : { title: "동욱 님, 무엇을 도와드릴까요?", text: NAME + "에 대해 묻거나 바꾸고 싶은 걸 말해 주세요. " + (HOOK.editNote || "이 맥의 Claude가 앱 원본을 바로 고쳐요. 고친 뒤 새로고침하면 보여요.") };
+      var hi = P ? P.hello({ name: NAME, local: LOCAL, editNote: HOOK.editNote }) : { title: "동욱 님, 무엇을 도와드릴까요?", text: NAME + "에 대해 묻거나 바꾸고 싶은 걸 말해 주세요. " + (HOOK.editNote || "선택한 AI가 이 맥에서 앱 원본을 고쳐요. 고친 뒤 새로고침하면 보여요.") };
       h += '<div class="bc-hello"><b>' + esc(hi.title) + "</b><p>" + esc(hi.text) + "</p>";
       h += '<div class="bc-chips">' + CHIPS.map(function (c) { return '<button type="button" class="bc-chip" data-bc-chip="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div></div>";
     }
@@ -3794,7 +3882,7 @@ var TB = (function () {
       if (sig(rc.turns) !== sig(turns)) {
         if (stamp > based && !head(clean(rc.turns), clean(turns))) shelve(turns);   // 이 창에만 있던(못 보낸) 대화가 갈렸으면 지난 대화로
         mergePast(past); turns = clean(rc.turns); changed = true;
-        if (LOCAL && rc.sid) try { localStorage.setItem(SID, rc.sid); } catch (e) {}
+        if (LOCAL) try { if (rc.sid) localStorage.setItem(SID, rc.sid); else localStorage.removeItem(SID); localStorage.setItem(KEY + ".engine", rc.engine || "claude"); } catch (e) {}
       }
       stamp = based = rc.at; local();
     } else local();

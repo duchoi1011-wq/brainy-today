@@ -10,20 +10,18 @@
     modelPick: false,   // 모델 줄 대신 아래 bar(받는 사람·엔진)
     mode: function () {
       var h = H(), w = h ? h.who() : { id: "brainy" }, e = h ? h.engine() : { id: "claude" };
-      var m = { engine: e.id };
+      var m = {};
       if (w.id !== "brainy") { m.agent = w.id; m.agentName = w.name; }
       if (e.id === "claude" && window.BRAINY_PARTS && window.BRAINY_PARTS.modelShort && window.BRAINY_PARTS.modelShort()) m.model = window.BRAINY_PARTS.modelShort();   // 다른 앱에서 고른 Claude 모델을 같이 쓴다
       return m;
     },
     title: function () { var h = H(); return h ? h.who().name : "Brainy"; },   // 대화창 제목 = 지금 받는 사람
-    sub: function () { var h = H(); if (!h) return "전체 현황"; var w = h.who(), e = h.engine(); return w.name + " · " + e.name + (e.note ? " (" + e.note + ")" : ""); },
+    sub: function () { var h = H(); if (!h) return "전체 현황"; var w = h.who(), e = h.engine(); return w.name + " · " + (window.BRAINY_ENGINE ? window.BRAINY_ENGINE.label() : "AI 선택"); },
     bar: function () {
       var h = H(); if (!h) return "";
       var w = h.who(), e = h.engine();
       return '<span class="hb-l">받는 사람</span><div class="hb-who" role="group" aria-label="받는 사람">' + h.agents().map(function (a) {
         return '<button type="button" data-hb-who="' + esc(a.id) + '" aria-pressed="' + (a.id === w.id) + '" title="' + esc((a.dept ? a.dept + " · " : "") + (a.line || "")) + '">' + (a.id === w.id ? "✓ " : "") + esc(a.name) + "</button>";
-      }).join("") + '</div><span class="hb-l">답할 엔진</span><div class="hb-eng" role="group" aria-label="답할 엔진">' + h.engines().map(function (x) {
-        return '<button type="button" data-hb-eng="' + esc(x.id) + '" aria-pressed="' + (x.id === e.id) + '" title="' + esc(x.note || "") + '"><b>' + (x.id === e.id ? "✓ " : "") + esc(x.name) + "</b><small>" + esc(x.note || "") + "</small></button>";
       }).join("") + "</div>";
     },
     chips: ["오늘 모든 앱에서 손댈 것 순서대로 정리해 줘", "흐름마다 지금 어디까지 왔는지 짚어 줘", "학습 앱마다 다음 한 걸음 하나씩"],
