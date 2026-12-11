@@ -312,9 +312,14 @@ var TB = (function () {
     var sel = window.getSelection && window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     var r = sel.getRangeAt(0), box = r.commonAncestorContainer; box = box.nodeType === 1 ? box : box.parentElement;
     if (!box || !box.closest(PICK_IN) || box.closest("input, textarea, .tb-sheet, .tb-ed, .tb-pickbar")) return null;
-    var txt = sel.toString().trim(); if (txt.length < 4) return null;
+    var tmp = document.createElement("div"); tmp.style.cssText = "position:fixed;left:-9999px;top:0;white-space:pre-wrap"; tmp.appendChild(r.cloneContents());
+    tmp.querySelectorAll("button, input, textarea, select, .tb-pickbar, .ex-chips, .ex-f, .muted.small").forEach(function (x) { x.remove(); });   // 단추 글자·안내 글은 빼고 본문만
+    tmp.querySelectorAll("p, li, h2, h3, h4, div, summary, tr").forEach(function (x) { x.appendChild(document.createTextNode("\n")); });
+    document.body.appendChild(tmp); var txt = (tmp.innerText || tmp.textContent || "").trim(); tmp.remove();
+    if (txt.length < 4) return null;
     return { txt: txt, title: titleNear(r.startContainer) };
   }
+  function shortT(x) { x = String(x).replace(/[.。!?]+$/, ""); if (x.length <= 24) return x; var c = x.slice(0, 24), k = c.lastIndexOf(" "); return (k > 8 ? c.slice(0, k) : c) + "…"; }
   function pickBar() {
     var b = document.querySelector(".tb-pickbar"); if (b) return b;
     b = document.createElement("div"); b.className = "tb-pickbar"; b.hidden = true; b.setAttribute("role", "region"); b.setAttribute("aria-label", "고른 글 학습 노트로");
@@ -360,7 +365,7 @@ var TB = (function () {
     }, function () { toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
   }
   document.addEventListener("click", function (e) {
-    if (e.target.closest("[data-tbpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || linesOf(p.txt)[0].slice(0, 30), flow: p.txt, src: p.title || "고른 글" }); return; }
+    if (e.target.closest("[data-tbpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || shortT(linesOf(p.txt)[0] || ""), flow: p.txt, src: p.title || "고른 글" }); return; }
     if (e.target.closest("[data-tbpickx]")) { try { window.getSelection().removeAllRanges(); } catch (x) {} pickBar().hidden = true; return; }
     if (e.target.closest("[data-tbshok]")) return sheetSend();
     if (e.target.closest("[data-tbshx]")) return sheetClose();
