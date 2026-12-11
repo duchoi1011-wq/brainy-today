@@ -37,13 +37,14 @@ function skillRow(key){
   if (open) {
     const nb = flowNeighbors(key), uses = (s.uses || []).map(u => "skill:" + u).filter(k => skills().some(x => "skill:" + x.id === k));
     const kv = (k, v) => v ? `<div class="kv"><span>${k}</span><p>${v}</p></div>` : "";
-    more = `<div class="more">
+    const lf = [r.does && "하는 일: " + r.does, r.in && "받는 것: " + r.in, r.out && "만드는 것: " + r.out, r.say && "부르는 법: 「" + r.say + "」라고 말한다", sc.length && "예약: " + sc[0].when + "에 알아서 돈다"].filter(Boolean);
+    more = `<div class="more" data-learnpick data-learntitle="${esc(n.name)}">
       ${kv("받는 것", esc(r.in || ""))}${kv("만드는 것", esc(r.out || ""))}
       ${kv("부르는 법", (r.say ? `「${esc(r.say)}」라고 말하면 돌아요` : "") + (sc.length ? `${r.say ? " · " : ""}예약 「${esc(sc[0].name)}」이 ${esc(sc[0].when)}에 알아서 돌려요` : ""))}
       ${nb.map(x => kv(`${esc(x.w.name)}<br>${x.i + 1}단계`, `<span class="seq">${x.prev ? stepChip(x.prev) + `<i aria-hidden="true">›</i>` : `<em>처음</em><i aria-hidden="true">›</i>`}<b class="here">${esc(x.cur.t)}</b>${x.next ? `<i aria-hidden="true">›</i>` + stepChip(x.next) : `<i aria-hidden="true">›</i><em>끝</em>`}</span>`)).join("")}
       ${uses.length ? kv("같이 부르는 스킬", `<span class="links2">${uses.map(k => `<button type="button" class="chipn" data-node="${esc(k)}">${kdTag("skill")}${esc(node(k).name)}</button>`).join("")}</span>`) : ""}
       ${kv("원래 설명", `<span class="muted">${esc(s.desc || "")}</span> <code>${esc(n.id)}</code>`)}
-      <div class="btns">${askBtn(`스킬 ${n.id}(${n.name})가 최근에 언제 돌았는지, 무엇을 만들었는지 짧게 알려 줘.`, "✦ Brainy에게 최근 결과 묻기")}${r.say ? askBtn(r.say, `💬 「${r.say}」 보내기`, "primary") : ""}</div></div>`;
+      <div class="btns">${lf.length ? LN.btn({ t: n.name + " — 스킬이 하는 일", flow: lf, src: "역할 지도 · " + n.name, why: "일을 맡길 때 어느 스킬이 무엇을 하는지 바로 떠오르게", ask: "「" + n.name + "」는 무엇을 받아 무엇을 만드는지 설명해 봐" }) : ""}${askBtn(`스킬 ${n.id}(${n.name})가 최근에 언제 돌았는지, 무엇을 만들었는지 짧게 알려 줘.`, "✦ Brainy에게 최근 결과 묻기")}${r.say ? askBtn(r.say, `💬 「${r.say}」 보내기`, "primary") : ""}</div></div>`;
   }
   return `<div class="sk ${open ? "open" : ""}" data-key="${esc(key)}"><button type="button" class="skh" data-node="${esc(key)}" aria-expanded="${open}">
       <span class="kd skill" aria-hidden="true">S</span><span class="tx"><b>${esc(n.name)}</b><span>${esc(r.does || s.desc || "")}</span></span><span class="tg" aria-hidden="true">${open ? "−" : "+"}</span></button>
