@@ -399,6 +399,23 @@ body.work .book { gap: 16px; }
 #wt .wt-body > .wt-chat { grid-row: 1; }
 #wt[data-tab="book"] .wt-side { display: none; }
 #wt[data-tab="book"] .adbk { display: flex; }
+#wt .adex .ex-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+#wt .adex .ex-f { display: flex; gap: 8px; margin-bottom: 4px; }
+#wt .adex .ex-f input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+#wt .adex .ex-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+#wt .adex .ex-it { border-top: 1px solid var(--line); padding-top: 10px; }
+#wt .adex .ex-q { margin: 0 0 6px; font-size: 14px; }
+#wt .adex .ex-a { font-size: 16px; line-height: 1.7; }
+#wt .adex .ex-a p { margin: 0 0 6px; } #wt .adex .ex-a .ex-one { font-weight: 700; }
+#wt .adex .ex-a ul { margin: 0 0 8px; padding-left: 20px; }
+#wt .adex .ex-wait, #wt .adex .ex-err { font-size: 14px; margin: 0 0 6px; } #wt .adex .ex-err { color: var(--warn, #b45309); }
+#wt .adex .ex-sent { font-size: 14px; margin: 0 0 6px; }
+#wt .adex .ex-ed { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+#wt .adex .ex-ed label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+#wt .adex .ex-ed input, #wt .adex .ex-ed textarea { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+#wt .adex .ex-ed .ex-over { color: var(--warn, #b45309); font-weight: 700; }
+#wt .adex .ex-acts { display: flex; gap: 8px; }
+@media (pointer: coarse), (max-width: 760px) { #wt .adex .chip, #wt .adex .btn, #wt .adex .ex-f input { min-height: 44px; } }
 #wt .adbk .panel { border-radius: 10px; }
 #wt .adbk .box2, #wt .adbk details.more > summary, #wt .adbk .quiz summary { padding-inline: 12px; }
 #wt .adbk details.more > .prose { padding: 0 12px 12px; }
@@ -719,10 +736,11 @@ body.work .book { gap: 16px; }
   }
   function bookBody(t) {
     var b = t.book || {}, h = TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text" });   // 📘 참고서 — 크게 읽기 · 없으면 만들기
-    if (!hasBook(t)) return h + '<p class="small muted">이 과는 아직 교과서 원고가 없어요. 대화 칸에서 Brainy에게 바로 물어봐요.</p>';
+    if (!hasBook(t)) return h + exHtml(t) + '<p class="small muted">이 과는 아직 교과서 원고가 없어요. 대화 칸에서 Brainy에게 바로 물어봐요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
     h += TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: t.id, chtitle: t.id + " " + name(t), unit: "과", what: "외울 것·확인 문제", f: "콘텐츠·마케팅", memo: b.memo || [], quiz: b.quiz || [] });   // 🧠 체화 단어장에 넣기 (to-vocab.js)
+    h += exHtml(t);   // 🔎 개념 더 설명 — 이 칸 안에서 묻고 학습 앱으로 넘긴다 (ad-explain.js)
     if (b.more) h += '<details class="panel more"><summary>더보기 — 교과서 본문 (왜 하나 · 개념 풀이 · 따라 하기 · 자주 하는 실수)</summary>' + mdBlock(b.more) + "</details>";
     if ((b.quiz || []).length) h += '<section class="panel quiz"><h3 class="qh">확인 문제 — 눌러서 답 보기</h3>' +
       b.quiz.map(function (q, n) { return "<details><summary>Q" + (n + 1) + ". " + inl(q.q) + '</summary><p class="ans"><b>A.</b> ' + inl(q.a || "노트에 답이 없어요") + "</p></details>"; }).join("") +
@@ -760,6 +778,7 @@ body.work .book { gap: 16px; }
     state: function (id) { return stateOf(id); }, open: function (id) { location.hash = "#book/" + id; }
   };
 /*@include ad-talk.js*/
+/*@include ad-explain.js*/
 
   /* ---------- 학습 전략 ---------- */
   function renderLearn() {
@@ -1154,10 +1173,12 @@ body.work .book { gap: 16px; }
       DB = db;
       TV.connect(db);   // 체화 단어장으로 보낸 것(vo.in) — 단추가 「✓ 있어요」로
       TB.init(db, function () { if (PLAN && view() === "book" && !TB.typing()) { bookSig = ""; renderBook(); } });   // 📘 참고서 (textbook.js) — tb.page · tb.req
-      WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});   // 같이 하기 칸 — 대화 저장(ad.talk) · 맥으로 보내기
+      WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); EX_SM = sm; }, function () {});   // 같이 하기 칸 — 대화 저장(ad.talk) · 맥으로 보내기
       db.collection("ad.talk").onSnapshot(function (q) {   // 모든 과의 대화 — 첫 화면 「내 차례 · 지금 하는 것 · 맡긴 것」 (ad-talk.js adBoard)
         var o = {}, sn = {};
-        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else o[d.id] = d.data() || {}; });
+        var ex = {};
+        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else o[d.id] = d.data() || {}; });
+        Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
         TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); }
       }, function () {});
       db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adProg(); adPeeks(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기

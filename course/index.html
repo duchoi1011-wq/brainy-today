@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "21681ae167"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
-<script src="../shim.js?v=21681ae167"></script>
+<script>window.BRAINY_VERSION = "07c8877b68"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
+<script src="../shim.js?v=07c8877b68"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1751,12 +1751,17 @@ var TB = (function () {
     var flow = dr.flow.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ask = dr.ask.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
     if (!dr.t.trim() || !flow.length) { toast("제목과 외울 흐름 한 줄은 있어야 해요."); return; }
     if (flow.length > MAX_FLOW) { toast("외울 흐름은 " + MAX_FLOW + "줄까지예요. 지금 " + flow.length + "줄 — 줄여 주세요."); return; }
-    var ed = { kind: "learn-in", from: info.app || "", cid: String(info.cid || info.app || ""), cname: info.app === "ad" ? "광고 실습" : (info.cname || ""), chid: id + "|" + p[1],
-      chtitle: dr.t.trim(), flow: flow, ask: ask.slice(0, 2), status: "올림", at: new Date().toISOString() };
-    db.doc("pl.edit/tb-" + hid(id + "|" + dr.t)).set(ed).then(function () {
+    learnIn({ app: info.app, cid: info.cid, cname: info.app === "ad" ? "광고 실습" : (info.cname || ""), chid: id + "|" + p[1], t: dr.t, flow: flow, ask: ask, key: id + "|" + dr.t }).then(function (ed) {
       SENT[k] = ed.at; try { lsPut("tb.sent", JSON.stringify(SENT)); } catch (e) {}
       delete EDIT[k]; toast("러닝 노트 「체화」 탭에 보냈어요 — 흐름 " + flow.length + "줄 (맥이 볼트에 넣으면 보여요)"); repaint();
     }, function () { toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
+  }
+  /* 러닝 노트 「체화」로 한 덩이 — 참고서 챕터 · 광고 실습 「개념 더 설명」이 같이 쓴다. 같은 key 로 다시 보내면 흐름만 바뀐다 */
+  function learnIn(o) {
+    if (!db) return Promise.reject(new Error("no db"));
+    var ed = { kind: "learn-in", from: o.app || "", cid: String(o.cid || o.app || ""), cname: o.cname || "", chid: String(o.chid || ""),
+      chtitle: String(o.t || "").trim(), flow: o.flow, ask: (o.ask || []).slice(0, 2), status: "올림", at: new Date().toISOString() };
+    return db.doc("pl.edit/tb-" + hid(o.key || ed.chid + "|" + ed.chtitle)).set(ed).then(function () { return ed; });
   }
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "tb-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
   function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbed],[data-tbchat]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
@@ -1806,7 +1811,7 @@ var TB = (function () {
   setInterval(function () { document.querySelectorAll(".tb-min[data-since]").forEach(function (e) { e.textContent = ago(e.dataset.since); }); }, 20000);
   /* 지금 편집 칸에 쓰는 중이면 앱이 본문을 다시 그리지 않게 (한글 조합 보호) */
   function typing() { var a = document.activeElement; return !!(a && a.closest && (a.closest("[data-tbed]") || (a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
-  return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing };
+  return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing, learnIn: learnIn, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
 })();
 
 </script>
