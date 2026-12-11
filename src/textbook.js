@@ -327,27 +327,46 @@ var TB = (function () {
   function sheet(o) {   // o: {t, flow:[…] 또는 글, ask, src, key, chid, onSent}
     var ai = appInfo(), flow = Array.isArray(o.flow) ? o.flow : linesOf(o.flow);
     if (o.t && flow.length > 1 && cleanT(flow[0]) === cleanT(o.t)) flow = flow.slice(1);   // 고른 글 첫 줄이 칸 제목이면 뺀다
-    SHEET = { o: o, t: o.t || "", flow: flow.join("\n"), ask: o.ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : "") };
+    // 외울 흐름은 줄마다 체크 + 그 자리 고치기 (2026-12-11 동욱 「다 보내고 싶지 않을 수 있으니 수정을 어느 정도 해서」) — 처음엔 앞 8줄만 체크
+    SHEET = { o: o, t: o.t || "", rows: flow.map(function (x, i) { return { t: x, on: i < MAX_FLOW }; }), ask: o.ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : "") };
     var w = document.querySelector(".tb-sheet"); if (w) w.remove();
     w = document.createElement("div"); w.className = "tb-sheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "학습 노트로 보내기");
-    var n = flow.length;
     w.innerHTML = '<div class="tb-sh-bd" data-tbshx></div><div class="tb-sh-in"><b>📒 학습 노트(러닝 노트 「체화」)로 — 고친 뒤 보내요</b>' +
       (o.src ? '<p class="tb-hint">가져온 곳: ' + esc((ai.cname ? ai.cname + " · " : "") + o.src) + "</p>" : "") +
       '<label><span>제목</span><input class="tb-in" data-tbsh="t" value="' + esc(SHEET.t) + '"></label>' +
-      '<label><span>외울 흐름 · 한 줄에 하나 (' + MAX_FLOW + '줄까지 — 지금 <span data-tbshn>' + n + "</span>줄)</span><textarea class=\"tb-in\" data-tbsh=\"flow\" rows=\"7\">" + esc(SHEET.flow) + "</textarea></label>" +
+      '<div class="tb-flow"><div class="tb-flow-h"><b>외울 흐름</b> <span data-tbshn></span></div>' +
+      '<p class="tb-hint">보낼 줄만 체크하세요. 글은 눌러서 바로 고쳐요.</p><div class="tb-rows" data-tbrows></div>' +
+      '<div class="tb-acts"><button type="button" class="btn" data-tbadd>＋ 줄 더하기</button><button type="button" class="btn" data-tball2></button></div></div>' +
       '<label><span>떠올리기 질문 · 한 줄에 하나 (2개까지)</span><textarea class="tb-in" data-tbsh="ask" rows="2">' + esc(SHEET.ask) + "</textarea></label>" +
       '<p class="tb-hint">같은 제목으로 다시 보내면 흐름만 바뀌어요. 외울지는 러닝 노트에서 정해요.</p>' +
       '<div class="tb-acts"><button type="button" class="btn primary" data-tbshok>보내기</button><button type="button" class="btn" data-tbshx>닫기</button></div></div>';
-    document.body.appendChild(w); pickBar().hidden = true;
-    var c = w.querySelector("[data-tbshn]"); if (c) c.parentNode.classList.toggle("tb-over", n > MAX_FLOW);
+    document.body.appendChild(w); pickBar().hidden = true; rowsPaint();
     setTimeout(function () { var t = w.querySelector('[data-tbsh="t"]'); if (t) t.focus(); }, 30);
+  }
+  function rowsOn() { return SHEET.rows.filter(function (r) { return r.on; }).map(function (r) { return r.t.split("\n"); }).reduce(function (a, b) { return a.concat(b); }, []).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function rowsCount() {
+    var w = document.querySelector(".tb-sheet"); if (!w || !SHEET) return;
+    var n = rowsOn().length, c = w.querySelector("[data-tbshn]"), all = SHEET.rows.length && SHEET.rows.every(function (r) { return r.on; });
+    c.textContent = "보낼 줄 " + n + " / " + MAX_FLOW + (n > MAX_FLOW ? " — 체크를 줄여 주세요" : ""); c.classList.toggle("tb-over", n > MAX_FLOW);
+    w.querySelector("[data-tball2]").textContent = all ? "모두 풀기" : "모두 체크";
+    w.querySelectorAll(".tb-row").forEach(function (el, i) { el.classList.toggle("tb-off", !SHEET.rows[i].on); });
+  }
+  function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+  function rowsPaint(focusI) {
+    var box = document.querySelector(".tb-sheet [data-tbrows]"); if (!box) return;
+    box.innerHTML = SHEET.rows.map(function (r, i) {
+      return '<div class="tb-row"><label class="tb-chk"><input type="checkbox" data-tbon="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + (i + 1) + '번째 줄 보내기"></label>' +
+        '<textarea class="tb-in tb-rt" data-tbrt="' + i + '" rows="1" aria-label="' + (i + 1) + '번째 줄">' + esc(r.t) + "</textarea></div>";
+    }).join("");
+    box.querySelectorAll("textarea").forEach(grow); rowsCount();
+    if (focusI != null) { var t = box.querySelector('[data-tbrt="' + focusI + '"]'); if (t) t.focus(); }
   }
   function sheetClose() { var w = document.querySelector(".tb-sheet"); if (w) w.remove(); SHEET = null; }
   function sheetSend() {
     var S = SHEET; if (!S) return;
-    var flow = S.flow.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ask = S.ask.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ai = appInfo();
+    var flow = rowsOn(), ask = S.ask.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ai = appInfo();
     if (!S.t.trim() || !flow.length) { toast("제목과 외울 흐름 한 줄은 있어야 해요."); return; }
-    if (flow.length > MAX_FLOW) { toast("외울 흐름은 " + MAX_FLOW + "줄까지예요. 지금 " + flow.length + "줄 — 줄여 주세요."); return; }
+    if (flow.length > MAX_FLOW) { toast("외울 흐름은 " + MAX_FLOW + "줄까지예요. 지금 " + flow.length + "줄 체크 — 체크를 줄여 주세요."); return; }
     if (!db) { toast("기록 저장소에 연결된 뒤 보낼 수 있어요. 새로고침해 주세요."); return; }
     learnIn({ app: ai.cid, cid: ai.cid, cname: ai.cname, chid: S.o.chid || (location.hash || "") + "|pick|" + hid(flow.join("\n")), t: S.t, flow: flow, ask: ask, key: S.o.key || ai.cid + "|pick|" + S.t.trim() }).then(function (ed) {
       sheetClose(); toast("러닝 노트 「체화」 탭에 보냈어요 — 흐름 " + flow.length + "줄 (맥이 볼트에 넣으면 보여요)");
@@ -358,12 +377,20 @@ var TB = (function () {
     if (e.target.closest("[data-tbpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || shortT(linesOf(p.txt)[0] || ""), flow: p.txt, src: p.title || "고른 글" }); return; }
     if (e.target.closest("[data-tbpickx]")) { try { window.getSelection().removeAllRanges(); } catch (x) {} pickBar().hidden = true; return; }
     if (e.target.closest("[data-tbshok]")) return sheetSend();
+    if (e.target.closest("[data-tbadd]") && SHEET) { SHEET.rows.push({ t: "", on: true }); return rowsPaint(SHEET.rows.length - 1); }
+    if (e.target.closest("[data-tball2]") && SHEET) { var all = SHEET.rows.every(function (r) { return r.on; }); SHEET.rows.forEach(function (r) { r.on = !all; }); return rowsPaint(); }
     if (e.target.closest("[data-tbshx]")) return sheetClose();
   });
   document.addEventListener("input", function (e) {
     var f = e.target.closest && e.target.closest("[data-tbsh]"); if (!f || !SHEET) return;
     SHEET[f.dataset.tbsh] = f.value;
-    if (f.dataset.tbsh === "flow") { var c = document.querySelector(".tb-sheet [data-tbshn]"), n = f.value.split("\n").filter(function (x) { return x.trim(); }).length; if (c) { c.textContent = n; c.parentNode.classList.toggle("tb-over", n > MAX_FLOW); } }
+  });
+  document.addEventListener("input", function (e) {   // 흐름 줄 고치기 · 체크
+    if (!SHEET || !e.target.closest) return;
+    var rt = e.target.closest("[data-tbrt]"); if (rt) { var r = SHEET.rows[+rt.dataset.tbrt]; r.t = rt.value; if (rt.value.trim() && !r.on && rowsOn().length < MAX_FLOW) { r.on = true; var cb = rt.parentNode.querySelector("input"); if (cb) cb.checked = true; } grow(rt); rowsCount(); return; }
+  });
+  document.addEventListener("change", function (e) {
+    var cb = SHEET && e.target.closest && e.target.closest("[data-tbon]"); if (!cb) return; SHEET.rows[+cb.dataset.tbon].on = cb.checked; rowsCount();
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && SHEET) sheetClose(); });
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "tb-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }

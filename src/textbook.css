@@ -134,3 +134,14 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 .tb-sh-in .tb-over { color: var(--tb-warn); }
 .tb-sh-in .btn { min-height: 44px; }
 .tb-pickhint { margin: 10px 0 0; font-size: 13px; color: var(--muted, #6b7280); }
+/* 보내기 창 — 외울 흐름 줄마다 체크 · 고치기 */
+.tb-flow { display: grid; gap: 6px; }
+.tb-flow-h { display: flex; gap: 8px; align-items: baseline; font-size: 14px; flex-wrap: wrap; }
+.tb-flow-h [data-tbshn] { font-size: 13px; color: var(--muted, #6b7280); }
+.tb-flow-h .tb-over { color: var(--tb-warn); font-weight: 700; }
+.tb-rows { display: grid; gap: 6px; }
+.tb-row { display: flex; gap: 6px; align-items: flex-start; }
+.tb-row.tb-off .tb-rt { opacity: .45; text-decoration: line-through; }
+.tb-chk { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.tb-chk input { width: 20px; height: 20px; margin: 0; cursor: pointer; }
+.tb-sh-in .tb-rt { flex: 1; min-width: 0; resize: none; overflow: hidden; line-height: 1.5; padding: 9px 10px; }
