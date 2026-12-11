@@ -139,7 +139,7 @@
   var db = { doc: ref, collection: function (c) { return query(c); }, send: send };
 
   // 통째로 받기는 처음과 10분에 한 번(지워진 문서까지 맞추려고). 그 사이 다시 볼 때는 바뀐 것만 받는다.
-  var lastAt = "", lastFull = 0, FULL_EVERY = 10 * 60 * 1000;
+  var lastAt = "", lastFull = 0, FULL_EVERY = 30 * 60 * 1000;   // 10분 → 30분 (2026-12-11 Supabase 전송량 초과 — 통째로 받기를 줄인다)
   function bump(at) { if (at && at > lastAt) lastAt = at; }
   function scoped(q) {
     if (!APP.colls) return q.not("coll", "in", inList(OTHER));
@@ -183,7 +183,11 @@
   function subscribe() {
     if (chan) sb.removeChannel(chan);
     var first = true;
-    chan = sb.channel("brainy-docs").on("postgres_changes", { event: "*", schema: "public", table: "docs" }, function (p) {
+    // 서버에서 이 앱 컬렉션(+ 맥 신호 mac · cmd)만 보내게 거른다 — 전엔 모든 앱 탭이 docs 표의 모든 바뀜(남의 앱 · 대화 답)을 받았다 (2026-12-11 전송량 초과)
+    var want = APP.colls ? APP.colls.concat(["mac", "cmd"]).filter(function (c, i, a) { return a.indexOf(c) === i; }) : null;
+    var spec = { event: "*", schema: "public", table: "docs" };
+    if (want) spec.filter = "coll=in.(" + want.join(",") + ")";   // 넣기·고치기만 걸러진다
+    function onChange(p) {
       var path = (p.new && p.new.path) || (p.old && p.old.path); if (!path) return;
       if (path === MAC_PATH || path.indexOf("cmd/") === 0) bsEvent(path, p);
       if (path.indexOf("ai_out/") === 0) { if (p.new && p.new.data) aiOut(path.slice(7), p.new.data); else aiPoll(path.slice(7)); return; }
@@ -197,7 +201,11 @@
       }
       else { bump(p.new.updated_at); if (JSON.stringify(docs[path]) === JSON.stringify(p.new.data)) return; docs[path] = p.new.data; }
       saveCache(); notify(path);
-    }).subscribe(function (st) {
+    }
+    // 거르기는 지우기 알림엔 안 걸려서, 지우기만 따로 받는다 (지우기 알림은 문서 주소만 있어 작다)
+    chan = sb.channel("brainy-docs").on("postgres_changes", spec, onChange);
+    if (want) chan = chan.on("postgres_changes", { event: "DELETE", schema: "public", table: "docs" }, onChange);
+    chan = chan.subscribe(function (st) {
       setDot(st === "SUBSCRIBED" ? "on" : (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") ? "off" : "");
       if (st === "SUBSCRIBED") { if (!first) loadDelta().catch(function () {}); first = false; }
     });
@@ -233,16 +241,39 @@
   }
   function aiFail(id, code, msg, text) {
     var w = aiWait[id]; if (!w) return;
-    delete aiWait[id]; w.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+    delete aiWait[id]; w.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); aiStop(w);
     var e = err(code, msg); e.text = text != null ? text : w.text; w.reject(e);
   }
+  // 대화 답은 그 질문을 보낸 탭 하나만, 새로 붙은 글 조각만 받는다 (2026-12-11 Supabase 전송량 초과 — 동욱 「애초에 그렇게 해야지」)
+  //   맥 ai_runner 가 방송 통로 "ai-<id>" 로 {at, add}(새 글) · newSteps · agents 를 0.3초마다 보내고, 15초마다 {full:1} 로 전체를 맞춘다.
+  //   끝 · 오류 · 취소는 {poll:1} — 이때만 문서(ai_out/<id>)를 한 번 읽는다. 조각을 놓치면 다음 {full}(15초 안)까지 기다린다.
+  function aiListen(id) {
+    var w = aiWait[id]; if (!w || w.chan) return;
+    w.chan = sb.channel("ai-" + id, { config: { private: true } }).on("broadcast", { event: "d" }, function (msg) { aiLive(id, msg && msg.payload); }).subscribe();
+  }
+  function aiLive(id, m) {
+    var w = aiWait[id]; if (!w || !m) return;
+    if (m.poll) { aiPoll(id); return; }
+    var o = { status: m.status, doing: m.doing != null ? m.doing : (w.doingNow || ""), text: w.text, steps: w.steps || [], nsteps: w.nsteps || 0, agents: w.agents || [] };
+    if (m.full) { o.text = m.text || ""; o.steps = m.steps || []; o.nsteps = m.nsteps || 0; o.agents = m.agents || []; }
+    else {
+      if (m.add != null) { if (m.at !== w.text.length) return; o.text = w.text + m.add; }   // 조각이 빠졌으면 버리고 다음 전체 맞추기를 기다린다
+      if (m.text != null) o.text = m.text;
+      if (m.newSteps) { o.steps = o.steps.concat(m.newSteps).slice(-60); o.nsteps = m.nsteps; }
+      if (m.agents) o.agents = m.agents;
+    }
+    aiOut(id, o);
+  }
+  function aiStop(w) { if (w && w.chan) { try { sb.removeChannel(w.chan); } catch (e) {} w.chan = null; } }
   function aiPoll(id) {
     sb.from("docs").select("data").eq("path", "ai_out/" + id).maybeSingle().then(function (r) { if (r.data) aiOut(id, r.data.data); });
   }
   function aiOut(id, o) {
     var w = aiWait[id]; if (!w || !o) return;
     if (o.updatedAt && w.at && o.updatedAt <= w.at && o.status === w.status) return;
-    w.at = o.updatedAt; w.status = o.status; w.seen = true;
+    if (o.status === "쓰는 중" && typeof o.text === "string" && o.text.length < w.text.length && w.text.indexOf(o.text) === 0) return;   // 15초 전에 남긴 문서 — 화면이 이미 더 앞서 있다
+    if (o.updatedAt) w.at = o.updatedAt; w.status = o.status; w.seen = true;
+    if (o.steps) w.steps = o.steps; if (o.nsteps != null) w.nsteps = o.nsteps; if (o.agents) w.agents = o.agents; w.doingNow = o.doing || "";
     if (w.opts.onProgress) { try { w.opts.onProgress({ status: o.status, doing: o.doing || "", steps: o.steps || [], nsteps: o.nsteps || 0, agents: o.agents || [], text: typeof o.text === "string" ? o.text : "" }); } catch (e) {} }   // 지금 하는 일 — 맥 ai_runner 가 도구마다 한 줄씩 (같이 하기 칸 · 앱 규칙 「만들 때」 11)
     if (o.doing && !o.text && !w.text && o.doing !== w.doing && w.opts.onText && !w.json) {   // 글 쓰기 전 — 지금 하는 일을 잠깐 보여 준다
       w.doing = o.doing; try { w.opts.onText({ text: "⋯ " + o.doing, delta: "" }); } catch (e) {}
@@ -254,7 +285,7 @@
     if (o.status === "오류") { aiFail(id, "unavailable", o.error || "맥에서 답하지 못했어요", (w.text ? w.text + "\n\n" : "") + "⚠ " + (o.error || "맥에서 답하지 못했어요")); return; }
     if (o.status === "취소") { aiFail(id, "cancelled", "멈췄어요"); return; }
     if (o.status !== "끝") return;
-    delete aiWait[id]; w.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+    delete aiWait[id]; w.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); aiStop(w);
     sb.from("docs").delete().eq("path", "ai_out/" + id).then(function () {}, function () {});
     // 앱 도구 실행 (체크·기록·식단·태스크 로그 …) — 페이지가 준 도구를 그대로 부른다
     var tools = {}; (w.opts.tools || []).forEach(function (t) { tools[t.name] = t; });
@@ -309,7 +340,8 @@
             }, say);
           }, 45000));
           if (!opts.nolimit) w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요", (w.text ? w.text + "\n\n" : "") + "⚠ 답이 너무 오래 걸려 멈췄어요. 다시 보내 주세요."); }, (opts.long ? 95 : 9) * 60 * 1000));
-          w.timers.push(setInterval(function () { aiPoll(id); }, 1500));   // 실시간 알림을 놓쳐도 받도록
+          aiListen(id);
+          w.timers.push(setInterval(function () { aiPoll(id); }, 10000));   // 실시간 알림을 놓쳐도 받도록 — 1.5초 → 10초 (2026-12-11 전송량, 평소엔 실시간이 받는다)
           if (opts.signal) opts.signal.addEventListener("abort", function () {
             sb.from("docs").upsert({ path: "ai/" + id, coll: "ai", id: id, data: { status: "취소" } }).then(function () {}, function () {});
             aiFail(id, "cancelled", "멈췄어요");
@@ -335,8 +367,8 @@
             sb.from("docs").select("data").eq("path", "ai/" + id).maybeSingle().then(function (q) { if (!q.data && aiWait[id]) aiFail(id, "gone", "답을 찾을 수 없어요"); });
           });
         }
-        check();
-        w.timers.push(setInterval(check, 1500));
+        check(); aiListen(id);
+        w.timers.push(setInterval(check, 10000));   // 1.5초 → 10초 (2026-12-11 전송량, 평소엔 실시간이 받는다)
         if (!opts.nolimit) w.timers.push(setTimeout(function () { aiFail(id, "unavailable", "너무 오래 걸려요"); }, (opts.long ? 95 : 9) * 60 * 1000));
         if (opts.signal) opts.signal.addEventListener("abort", function () {
           sb.from("docs").upsert({ path: "ai/" + id, coll: "ai", id: id, data: { status: "취소" } }).then(function () {}, function () {});
