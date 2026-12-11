@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "2a371f3aaa"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat"]};</script>
-<script src="../shim.js?v=2a371f3aaa"></script>
+<script>window.BRAINY_VERSION = "a2d4ffb917"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat"]};</script>
+<script src="../shim.js?v=a2d4ffb917"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -682,7 +682,7 @@ var LN = (function () {
     if (o.t && flow.length > 1 && cleanT(flow[0]) === cleanT(o.t)) flow = flow.slice(1);   // 고른 글 첫 줄이 칸 제목이면 뺀다
     // 외울 흐름은 줄마다 체크 + 그 자리 고치기 (2026-12-11 동욱 「다 보내고 싶지 않을 수 있으니 수정을 어느 정도 해서」) — 처음엔 소제목 빼고 앞 8줄만 체크
     var ask = Array.isArray(o.ask) ? o.ask.join("\n") : o.ask;
-    SHEET = { o: o, t: o.t || "", rows: rowsInit(flow), ask: ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : "") };
+    SHEET = { o: o, t: o.t || "", rows: rowsInit(flow, Array.isArray(o.flow)), ask: ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : "") };
     var w = document.querySelector(".ln-sheet"); if (w) w.remove();
     w = document.createElement("div"); w.className = "ln-sheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "학습 노트로 보내기");
     w.innerHTML = '<div class="ln-bd" data-lnshx></div><div class="ln-in"><b>📒 학습 노트(러닝 노트 「체화」)로 — 고친 뒤 보내요</b>' +
@@ -698,7 +698,7 @@ var LN = (function () {
     setTimeout(function () { var t = w.querySelector('[data-lnsh="t"]'); if (t) t.focus(); }, 30);
   }
   function headish(x) { x = String(x).trim(); return x.length <= 12 && !/[.!?다요]$/.test(x); }   // 「해설」 「★ 핵심」 「예시로 보기」 같은 소제목 줄
-  function rowsInit(flow) { var n = 0; return flow.map(function (x) { var on = !headish(x) && n < MAX_FLOW; if (on) n++; return { t: x, on: on }; }); }   // 처음엔 소제목 빼고 앞 8줄만 체크
+  function rowsInit(flow, given) { var n = 0; return flow.map(function (x) { var on = (given || !headish(x)) && n < MAX_FLOW; if (on) n++; return { t: x, on: on }; }); }   // 처음엔 앞 8줄만 체크 — 고른 글이면 소제목 줄은 빼고, 앱이 줄로 준 흐름(given)은 소제목 거르기 없이
   function rowsOn() { return SHEET.rows.filter(function (r) { return r.on; }).map(function (r) { return r.t.split("\n"); }).reduce(function (a, b) { return a.concat(b); }, []).map(function (x) { return x.trim(); }).filter(Boolean); }
   function rowsCount() {
     var w = document.querySelector(".ln-sheet"); if (!w || !SHEET) return;

@@ -287,7 +287,7 @@ function card(title, inner, o){
 function learnBtn(title, list){
   var t = String(title).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();
   var flow = list.slice(0, 30).map(function(s){ return String(s.t).replace(/<[^>]+>/g, "") + " — " + s.k.map(function(c){ return c.join("") }).join(" / ") });
-  return "<div class=\"ln-acts\" style=\"margin-top:10px\">" + LN.btn({ t: t + " 단축키", flow: flow, src: "단축키 · " + t, why: "그 일을 할 때 손이 먼저 가게", ask: "「" + t + "」에서 자주 쓰는 키를 떠올려 봐" }, "📒 이 묶음 학습 노트로") + "</div>";
+  return "<div class=\"ln-acts\" style=\"margin-top:10px\">" + LN.btn({ t: t + " 단축키", flow: flow, src: t, why: "그 일을 할 때 손이 먼저 가게", ask: "「" + t + "」에서 자주 쓰는 키를 떠올려 봐" }, "📒 이 묶음 학습 노트로") + "</div>";
 }
 function listCard(title, list, o){
   o = o || {};
