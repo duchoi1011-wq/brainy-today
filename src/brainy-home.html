@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /*@include theme.css*/
+/*@include learn-note.css*/
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
 :root {
   --bg: #eef0ec;
@@ -440,6 +441,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙 · 「고쳐요」 칸) */
 /*@include common.js*/
+/*@include learn-note.js*/
 /*@include workout-log.js*/
 /*@include brainy-parts.js*/
 </script>
@@ -1446,10 +1448,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     list.forEach(function (p, i) {
       var id = "w" + i + "-" + p.t.length;
       var key = p.t, ex = !!S.expanded[key], isRead = !!read[key], d = p.d || 1;
-      h += '<article class="card wp"><div class="wt"><div><h3>' + esc(p.t) + '</h3><p class="small muted">' + esc(p.a) + " · 이해도 " + "①②③④⑤".charAt(d - 1) + " " + DEPTH[d] + (p.u ? " · " + md(p.u) : "") + '</p></div><span class="dep d' + d + '" aria-hidden="true">' + d + "</span></div>";
+      h += '<article class="card wp" data-learnpick data-learntitle="' + esc(p.t) + '" data-learnsrc="' + esc("위키 · " + p.t) + '"><div class="wt"><div><h3>' + esc(p.t) + '</h3><p class="small muted">' + esc(p.a) + " · 이해도 " + "①②③④⑤".charAt(d - 1) + " " + DEPTH[d] + (p.u ? " · " + md(p.u) : "") + '</p></div><span class="dep d' + d + '" aria-hidden="true">' + d + "</span></div>";
       if (p.tl) h += '<p class="tl' + (ex ? "" : " clamp") + '">' + esc(p.tl) + "</p>";
       if (ex && p.h && p.h.length) h += '<p class="heads">목차 · ' + p.h.map(esc).join(" · ") + "</p>";
-      h += '<div class="acts">' + (p.tl ? '<button class="btn" data-act="expand" data-key="' + esc(key) + '">' + (ex ? "접기" : "펼치기") + "</button>" : "") + (canSpeak && p.tl ? '<button class="btn" data-act="say" data-key="' + esc(key) + '">' + (S.speaking === "w:" + key ? "멈추기" : "듣기") + "</button>" : "") + '<button class="btn' + (isRead ? " primary" : "") + '" data-act="mark" data-key="' + esc(key) + '" aria-pressed="' + isRead + '"' + (S.db && !S.readOnly ? "" : " disabled") + ">" + (isRead ? "읽음 ✓" : "읽었어요") + "</button></div></article>";
+      h += '<div class="acts">' + (p.tl ? LN.btn({ t: p.t, flow: p.tl, src: "위키 · " + p.t, why: "위키에서 읽은 것을 내 것으로", ask: "「" + p.t + "」 요지를 내 말로 설명해 봐" }) : "") + (p.tl ? '<button class="btn" data-act="expand" data-key="' + esc(key) + '">' + (ex ? "접기" : "펼치기") + "</button>" : "") + (canSpeak && p.tl ? '<button class="btn" data-act="say" data-key="' + esc(key) + '">' + (S.speaking === "w:" + key ? "멈추기" : "듣기") + "</button>" : "") + '<button class="btn' + (isRead ? " primary" : "") + '" data-act="mark" data-key="' + esc(key) + '" aria-pressed="' + isRead + '"' + (S.db && !S.readOnly ? "" : " disabled") + ">" + (isRead ? "읽음 ✓" : "읽었어요") + "</button></div></article>";
     });
     return h;
   }
