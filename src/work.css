@@ -121,7 +121,7 @@
 .fcard .fn{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fcard .ft{flex:none;font-size:12px;color:var(--g-mut)}
 .wt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (max-width:640px){html.wt-on #bc-fab{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
+@media (max-width:640px){html.wt-on #bc-fab,html.wt-on #bc-fab2{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
 /* 진행 막대 — 요구·확인·완료 기준이 얼마나 됐나 (작업실 오른쪽 cfg.prog) */
 .pgs .pg{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}
 .pgs .pg>span:first-child{flex:none;min-width:96px;font-weight:600}
