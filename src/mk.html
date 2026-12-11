@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /*@include theme.css*/
+/*@include learn-note.css*/
 /* 틀은 전체 현황·광고 한눈에와 같다 — 고정 머리말(숫자 4개) · 카드 · 아래 탭 막대.
    관문 상태 색 6개(확인함·내 확인·고칠 곳·검수 기다림·만드는 중·앞 관문 기다림)는 모든 화면이 같이 쓴다 — 여기 한 곳에서만 정한다 */
 :root{
@@ -152,6 +153,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
 /*@include common.js*/
+/*@include learn-note.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -302,7 +304,7 @@ function gateCard(t, w, r){
   const g = gateOf(r.n), pend = reqOpen(t.id, w.key, r.n);
   let h = `<section class="card gate ${r.s}" id="g-${r.n}"><div class="gh"><h3>${esc(g.mark + " " + g.name)}</h3><span class="pill ${r.s}">${esc(r.word || ST(r.s))}</span></div>
     <p class="small muted">${esc(g.what || "")}</p>`;
-  if (r.peek) h += `<details class="peek" data-peek="${r.n}"${OPEN.has(w.key + r.n) || r.s === "me" ? " open" : ""}><summary>내용 보기 — ${esc(r.peek.file.replace(/\.md$/, "").replace(/^\d-/, ""))}</summary><pre>${esc(r.peek.text)}</pre>${r.peek.open ? `<div class="btns"><a class="btn" href="${esc(r.peek.open)}">옵시디언에서 전체 보기 ↗</a></div>` : ""}</details>`;
+  if (r.peek) h += `<details class="peek" data-peek="${r.n}"${OPEN.has(w.key + r.n) || r.s === "me" ? " open" : ""}><summary>내용 보기 — ${esc(r.peek.file.replace(/\.md$/, "").replace(/^\d-/, ""))}</summary><pre data-learnpick data-learntitle="${esc((w.title || w.key) + " " + g.name)}" data-learnsrc="${esc((w.title || w.key) + " · " + g.name)}">${esc(r.peek.text)}</pre>${r.peek.open ? `<div class="btns"><a class="btn" href="${esc(r.peek.open)}">옵시디언에서 전체 보기 ↗</a></div>` : ""}</details>`;
   if (r.s !== "todo" && r.s !== "making") h += reviewBlock(r.review);
   if (r.confirm && r.confirm.ok) h += `<dl class="kv"><dt>내 확인</dt><dd>${esc(r.confirm.text)}</dd><dt>다음</dt><dd>${esc(g.after || "")}</dd></dl>`;
   if (r.s === "me") {
