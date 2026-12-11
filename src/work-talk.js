@@ -441,5 +441,5 @@ window.WT = (() => {
   /* 앱 첫 화면이 쓰는 것 — live(): 이 화면에서 도는 칸 {칸 id: {id, t0, st 동작, n, doing 사람 말}} · act(동작, 지금인가, tool) 사람 말 한 줄 */
   const live = () => { const t = T; if (!t || !t.busy) return null; const st = (t.prog || {}).steps || [], c = CFG[t.id] || {};   // {칸 id: …} — 강의 실습 course-jobs 의 (WT.live() || {})[id].doing 과 같은 모양
     return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
-  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX };
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX, unsent };
 })();

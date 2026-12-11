@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a5eb8f6e6f"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
-<script src="../shim.js?v=a5eb8f6e6f"></script>
+<script>window.BRAINY_VERSION = "21681ae167"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
+<script src="../shim.js?v=21681ae167"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1347,7 +1347,7 @@ window.WT = (() => {
   /* 앱 첫 화면이 쓰는 것 — live(): 이 화면에서 도는 칸 {칸 id: {id, t0, st 동작, n, doing 사람 말}} · act(동작, 지금인가, tool) 사람 말 한 줄 */
   const live = () => { const t = T; if (!t || !t.busy) return null; const st = (t.prog || {}).steps || [], c = CFG[t.id] || {};   // {칸 id: …} — 강의 실습 course-jobs 의 (WT.live() || {})[id].doing 과 같은 모양
     return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
-  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX };
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX, unsent };
 })();
 
 /* ───────── 체화 단어장으로 보내기 — 광고 실습·강의 실습 공통 (ad.html · course.html 이 끼움 · 2026-12-05 동욱

@@ -191,6 +191,7 @@
         var ai = T2.slice(i + 1, nx < 0 ? T2.length : nx).filter(function (y) { return y.role === "assistant"; })[0], k, why = "";
         if (adLive(t.id) && nx < 0) k = "run";
         else if (!ai) { k = "stop"; why = "답 없음"; }
+        else if (WT.unsent(ai)) { k = "stop"; why = "맥에 닿지 않음"; }   // 첫 판 · 작업실 머리와 같은 판정 (WT.state 와 한 함수)
         else if (ai.wait) { if (Date.now() - (+WM.toDate(ai.at) || 0) < WT.RUN_MAX) k = "run"; else { k = "stop"; why = "화면이 닫힘"; } }
         else if (ai.err) { k = "stop"; why = /멈췄어요/.test(ai.content || "") ? "내가 멈춤" : "오류"; }
         else k = nx < 0 && last.k === "mine" ? "mine" : "done";
