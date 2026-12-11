@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /*@include theme.css*/
+/*@include learn-note.css*/
 /* 운동 자세 — 오늘 할 운동·세트 · 운동 사전(위키) · 카메라 자세 확인 · 기록.
    판정 색 3개(맞음 · 거의 · 고칠 곳)는 모든 화면이 같이 쓴다 — 여기 한 곳에서만 정한다 */
 :root{
@@ -229,6 +230,7 @@ details.sec[open] summary::after{content:"－"}
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
 /*@include common.js*/
+/*@include learn-note.js*/
 /*@include workout-log.js*/
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
@@ -461,8 +463,9 @@ function renderInfo(id){
       <p style="margin-top:4px"><span class="pill">${esc(igroup(x))}${x.sub ? " · " + esc(x.sub) : ""}</span> <span class="pill">${esc(x.page || "글")}</span></p>
       ${x.tldr ? `<p class="muted" style="margin-top:8px">${inline(x.tldr)}</p>` : ""}
       ${x.src ? `<p class="small" style="margin-top:6px"><a href="${esc(x.src)}" target="_blank" rel="noopener">원본 보기 ↗</a></p>` : ""}
+      ${x.tldr ? `<div class="btns" style="margin-top:6px">${LN.btn({ t: iname(x), flow: String(x.tldr).replace(/\*\*|`/g, ""), src: "정보 정리 · " + iname(x), why: "운동할 때 이 원리가 바로 떠오르게", ask: "「" + iname(x) + "」 요지를 내 말로 설명해 봐" }, "📒 요약을 학습 노트로")}</div>` : ""}
       ${E.length ? `<p class="small muted" style="margin:10px 0 4px">이 글과 이어진 운동 ${E.length}</p><div class="btns" style="margin-top:0">${E.slice(0, 12).map(n => `<a class="btn sm" href="#ex/${encodeURIComponent(n)}">${esc(n)}</a>`).join("")}${E.length > 12 ? `<span class="small muted">외 ${E.length - 12}</span>` : ""}</div>` : ""}</section>
-    <section class="card md">${b === undefined || b === "" ? `<p class="muted">본문을 불러오는 중이에요…</p>` : b === null ? `<p class="muted">본문을 못 불러왔어요. 맥 동기화가 아직 안 올렸거나 연결이 끊겼어요.</p>` : mdSecs(b)}
+    <section class="card md" data-learnpick data-learntitle="${esc(iname(x))}" data-learnsrc="${esc("정보 정리 · " + iname(x))}">${typeof b === "string" && b ? LN.HINT.replace("<p ", '<p style="margin:0 0 8px" ') : ""}${b === undefined || b === "" ? `<p class="muted">본문을 불러오는 중이에요…</p>` : b === null ? `<p class="muted">본문을 못 불러왔어요. 맥 동기화가 아직 안 올렸거나 연결이 끊겼어요.</p>` : mdSecs(b)}
       <p class="small muted" style="margin-top:10px">정본: 볼트 위키 「신체/${esc(x.id)}」 · 갱신 ${esc(x.updated || "—")}</p></section>`;
 }
 /* 운동 화면 「정리」 칸 위 — 이 운동과 이어진 운동 정보(★ 먼저 · 이 운동에 가까운 글 먼저) */
@@ -516,7 +519,7 @@ function coachHtml(e, f){
   if (!f) return "";
   const num = angKeys(f).filter(k => typeof f[k] === "number"), lines = num.map(k => angWord(k, f[k])).filter(Boolean).map(w => w[0]);
   const how = f.how && f.how.length;
-  return `<div class="coach"><h4>🗣 트레이너 설명</h4>
+  return `<div class="coach" data-learnpick data-learntitle="${esc(e.name + " " + f["이름"])}" data-learnsrc="${esc("자세 카드 · " + e.name + " " + f["이름"])}"><h4>🗣 트레이너 설명</h4>
     ${f.tag ? `<p>이 자세는 <b>${esc(f.tag)}</b> — 여기를 느끼면서 해요.</p>` : ""}
     ${lines.length ? `<p class="small muted" style="margin-top:6px">몸 모양은 이렇게요</p><ul class="how">${lines.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     ${how ? `<p class="small muted" style="margin-top:6px">하면서 챙길 것</p>${howList(f.how)}` : ""}
@@ -677,6 +680,15 @@ function gaugeSec(e, fs){
     ${kf.length > 1 ? `<div class="btns" style="margin-top:8px">${kf.map((p, i) => `<button type="button" class="btn sm${i ? "" : " on"}" aria-pressed="${!i}" data-gauge="${esc(gaugeSrc(...p))}">${lab(p)}</button>`).join("")}</div>` : `<p class="small muted" style="margin-top:6px">${lab(kf[0])} 기준</p>`}
     <iframe src="${esc(gaugeSrc(...kf[0]))}" title="${esc(e.name)} — 무릎 판정 원리 그림" loading="lazy" scrolling="no"></iframe></details>`;
 }
+/* 📒 이 자세를 학습 노트로 (learn-note.js · 2026-12-11 동욱 「학습노트에 넣기도 모든 앱에」) — 흐름 = 노리는 곳 → 몸 모양(말) → 하면서 챙길 것, 위키 글 그대로 */
+function formLearn(e, f){
+  const plain = x => String(x || "").replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, n, lab) => lab || n).replace(/\*\*|`/g, "").trim();
+  const body = angKeys(f).filter(k => typeof f[k] === "number").map(k => (angWord(k, f[k]) || [])[0]).filter(Boolean);
+  const flow = [f.tag ? `노리는 곳: ${f.tag}` : "", ...body, ...(f.how || []).map(plain)].filter(Boolean);
+  if (!flow.length) return "";
+  const t = e.name + " " + f["이름"];
+  return LN.btn({ t, flow, src: "자세 카드 · " + t, why: "운동할 때 이 자세를 몸이 먼저 기억하게", ask: "「" + t + "」 자세를 몸 모양으로 설명해 봐" }, "📒 학습 노트로").replace('class="btn ln-btn"', 'class="btn sm ln-btn"');
+}
 function formCard(e, f, o){   // o.ex = 운동 이름도 보인다(★ 내 자세 목록)
   const im = imgOf(f["사진"]), at = tAt(e, f, f["시점"]), many = scenesOf(f).length > 1, ff = isFF(e.name, f["이름"]);
   return `<div class="form${scenesOf(f).length > 2 ? " wide" : ""}" id="f-${WT.hid(e.name + "|" + f["이름"])}">${many ? scenesHtml(e, f) : im ? `<img src="${esc(im)}" alt="${esc(f["이름"])} 시범 장면" data-zoom loading="lazy">` : ""}<div class="in">${im || many ? "" : `<p class="small muted">시범 영상에서 이 장면을 또렷이 못 잡아 사진이 없어요 — 아래 설명과 영상으로 봐요.</p>`}
@@ -686,7 +698,7 @@ function formCard(e, f, o){   // o.ex = 운동 이름도 보인다(★ 내 자�
     ${coachHtml(e, f)}
     <p class="small muted">${esc((s0 => s0 ? vtitle(s0) : f.src || "")((e.srcs || []).find(s => s.raw === f.src)))}${(f.srcs || []).length > 1 ? ` 외 ${f.srcs.length - 1}편` : ""}${f["시점"] ? " · " + (at ? `<a href="${esc(at)}" target="_blank" rel="noopener">${esc(f["시점"])} 영상</a>` : esc(f["시점"])) : ""}</p>
     <div class="btns" style="margin-top:auto;padding-top:6px"><a class="btn primary sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}">◉ 이 자세로 카메라</a>
-      <button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}">＋ 오늘에</button><span class="sp"></span><button type="button" class="hidbtn" data-hide="f:${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 자세 숨기기">숨기기</button></div></div></div>`;
+      <button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}">＋ 오늘에</button>${formLearn(e, f)}<span class="sp"></span><button type="button" class="hidbtn" data-hide="f:${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 자세 숨기기">숨기기</button></div></div></div>`;
 }
 function renderEx(name, focus){   // focus = 자세 이름 (#ex/<운동>/f/<자세>) — 자세 칸을 열고 그 카드로
   const e = exOf(name);
