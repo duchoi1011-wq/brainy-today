@@ -2,7 +2,7 @@
    칸마다 ✎ 고치기 · ✕ 빼기 · 넣기로 바로 바꾼다 (2026-11-17 동욱: "처음에 정한 게 기본값이 되는 게 아니라 모든 자체를 수정하고 뺄 수 있게").
    바꾼 것은 ct.set/<브랜드> profile 에 바로 쓰이고(Supabase), 맥 동기화가 볼트 브랜드.json 정본에 적는다 → ct.data/<브랜드> 도 따라 바뀐다.
    맥이 받기 전에도 화면이 바뀐 값으로 보이게 B() 가 profile 을 겹쳐 본다. 레퍼런스 채널·포맷·주제 은행은 볼트 레퍼런스 카드가 정본이라 여기서 고치지 않는다. */
-var PROF_KEYS = ["concept", "shootStyle", "shootOnly", "shootRefs", "name", "handle", "one", "target", "firstQuestion", "hook", "products", "identity", "roles", "stages"];
+var PROF_KEYS = ["concept", "shootStyle", "shootOnly", "shootRefs", "concepts", "name", "handle", "one", "target", "firstQuestion", "hook", "products", "identity", "roles", "stages"];
 /* 목록 칸 — 어디에 있고, 한 줄 글과 어떻게 오가나 (짝 칸은 「앞 — 뒤」로 적는다) */
 var PLIST = {
   "identity.axes": { label: "콘텐츠 축", hint: "콘텐츠 축 넣기", what: "이 채널이 꾸준히 다루는 큰 주제 갈래예요. 모든 영상은 이 중 하나에 속해요." },
@@ -30,6 +30,7 @@ function profSave(p, ren, axRen){
     .filter(function(x){ return x.kind !== "상품" || names.indexOf(x.product) >= 0 });
   if(JSON.stringify(sd) !== JSON.stringify(seedsOf())) patch.seeds = sd;
   var sh = (SETS[cur] || {}).share; if(sh){ var ns = {}; Object.keys(sh).forEach(function(k){ var nk = ren[k] || k; if(names.indexOf(nk) >= 0) ns[nk] = sh[k] }); patch.share = ns }
+  p._at = new Date().toISOString();   // 앱에서 고친 때 — 맥은 이보다 새로 고친 것만 볼트에 적고, 앱은 볼트가 이보다 새로우면 볼트를 따른다 (2026-12-11 동욱 「볼트의 내용으로 업데이트 되는거」)
   ui.pedit = ""; ui.pdraft = {}; setS(patch);
 }
 function draft(key, val){ return (ui.pdraft || {})[key] != null ? ui.pdraft[key] : (val == null ? "" : val) }
@@ -43,33 +44,107 @@ function ptextHtml(key, label, multi){
     "<div class=\"acts\">" + editBtns(key) + "</div></div>";
   return "<div class=\"pfield\"><span class=\"pl\">" + esc(label) + "</span><div class=\"pv\"><span>" + (v ? esc(v) : "<span class=\"muted\">비어 있음</span>") + "</span>" + penBtn(key, label) + "</div></div>";
 }
-/* 🧭 채널 컨셉 · 방향 — 동욱이 이 채널이 어떤 컨셉 · 방향인지 자유롭게 쓰는 글 (브랜드.json concept).
-   앱이 맥에 보내는 일(키워드 추천 · 추천 · 구축 · 대본 · 🚀 자동 진행)마다 params.concept 로 실리고, 맥 Claude 는 이 글을 가장 먼저 따른다 (볼트 cmd.md).
-   (2026-12-10 동욱 「브랜드 페이지에 내가 어떤 컨셉과 방향의 채널인지 써놓을테니 그걸 바탕으로 컨텐츠와 대본을 만들어주는 방식으로」) */
-function conceptHtml(){
-  var v = profNow().concept || "", on = ui.pedit === "concept";
-  return "<section class=\"card concept\"><div class=\"card-h\"><h3>🧭 채널 컨셉 · 방향</h3>" + (v && !on ? "<button class=\"btn sm\" data-act=\"pedit\" data-k=\"concept\">✎ 고치기</button>" : "") + "</div>" +
-    "<p class=\"lead\">어떤 컨셉과 방향의 채널인지 자유롭게 써 두세요 — 누구에게 · 무엇을 · 어떤 말투와 결로. Claude가 키워드 추천 · 콘텐츠 추천 · 구축 · 대본을 이 글을 가장 먼저 보고 만들어요.</p>" +
-    (on ? "<textarea data-pfin=\"concept\" aria-label=\"채널 컨셉 · 방향\" placeholder=\"예) 누구에게 — 무엇을 해결해 주는 채널인지 · 어떤 말투와 결로 · 꼭 하는 것과 하지 않는 것 · 상품은 어떤 장면에서 보이는지\">" + esc(draft("concept", v)) + "</textarea><div class=\"acts\">" + editBtns("concept") + "</div>"
-      : v ? "<p class=\"concept-v\">" + esc(v) + "</p>"
-      : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"concept\">✎ 컨셉 · 방향 쓰기</button></div>") + "</section>";
+/* 🧭 컨셉 — 여러 개를 넣고, 하나씩 켜고 끈다 (브랜드.json concepts [{id, title, dir, shoot, refs:[{name, what}], on}] + shootOnly).
+   한 컨셉 = 제목 · 방향(누구에게 · 무엇을 · 왜) · 촬영 방식(어떻게 찍나) · 레퍼런스(닮은 프로그램 · 채널 · 영상). 켜진 컨셉만 추천 · 대본에 실린다(conceptParams → send).
+   쓰거나 고칠 때 「✨ Claude로 다듬기」 → cmd conceptfix → 맥 Claude 가 컨셉 다듬기.json(ct.data .conceptfix)에 다듬은 안을 쓰고, 「이 안으로 바꾸기」로 칸에 채운 뒤 저장.
+   옛 칸(concept · shootStyle · shootRefs)만 있으면 컨셉 하나로 읽는다. 저장하면 concepts 로 옮겨 적는다.
+   (2026-12-10 「브랜드 페이지에 내가 어떤 컨셉과 방향의 채널인지 써놓을테니」 → 12-11 「어떤 방식의 컨텐츠를 찍을거라는 설명 … 끄고 켜기」 · 「촬영 컨텐츠 컨셉 … 레퍼런스」
+    · 「이 컨셉방향은 한개로 국한되지 않고 다양하게 추가로 … 쓰기 할때 클로드로 같이 교정해서 집어넣기」) */
+function conceptsOf(b){
+  b = b || B() || {};
+  if(Array.isArray(b.concepts)) return b.concepts;
+  return (b.concept || b.shootStyle || (b.shootRefs || []).length) ? [{ id: "c0", title: "", dir: b.concept || "", shoot: b.shootStyle || "", refs: b.shootRefs || [], on: true }] : [];
 }
-/* 🎬 촬영 콘텐츠 컨셉(옛 이름 「찍는 방식」) + 📎 레퍼런스(shootRefs) — 이 브랜드 영상을 어떤 결 · 형식으로 찍을지 (브랜드.json shootStyle) + 「이 방식으로만 / 이 방식 + 넓게」(shootOnly, 기본 이 방식으로만).
-   send() 가 컨셉과 같이 params.shoot {style, only} 로 싣고, 맥 Claude(콘텐츠 추천 · 대본)는 only 면 이 방식 안에서만, 아니면 이 방식을 중심에 두고 다른 형식도 섞어 낸다 (볼트 cmd.md).
-   (2026-12-11 동욱 「내가 어떤 방식의 컨텐츠를 찍을거라는 설명 … 굳이 그 틀에 한정하지 않도록 끄고 켜기」) */
+function conceptHas(c){ return !!(c.dir || c.shoot || (c.refs || []).length) }
+function conceptsOn(b){ return conceptsOf(b).filter(function(c){ return c.on !== false && conceptHas(c) }) }
 function shootOnly(){ var b = B() || {}; return b.shootOnly !== false }
-function shootHtml(){
-  var v = profNow().shootStyle || "", on = ui.pedit === "shootStyle", only = shootOnly();
-  return "<section class=\"card concept shoot\"><div class=\"card-h\"><h3>🎬 촬영 콘텐츠 컨셉</h3>" + (v && !on ? "<button class=\"btn sm\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 고치기</button>" : "") + "</div>" +
-    (v && !on ? "" : "<p class=\"lead\">이 브랜드 영상을 어떤 결과 형식으로 찍을지 써 두고, 닮은 레퍼런스를 붙이세요 — 누가 나오고 · 어떻게 보여 주는지. 콘텐츠 추천과 대본이 이 컨셉에 맞춰 나와요.</p>") +   // 안내는 비었거나 고치는 중일 때만 (검증 낮음)
-    (on ? "<textarea data-pfin=\"shootStyle\" aria-label=\"촬영 콘텐츠 컨셉\" placeholder=\"예) 동물 관찰 다큐 — 미리 짠 장면 없이 그날 일어난 일을 따라 찍고, 내레이션으로 「왜 그럴까」를 풀어 준다\">" + esc(draft("shootStyle", v)) + "</textarea><div class=\"acts\">" + editBtns("shootStyle") + "</div>"
-      : v ? "<p class=\"concept-v\">" + esc(v) + "</p>"
-      : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 촬영 컨셉 쓰기</button></div>") +
-    (v && !on ? "<div class=\"chips shoot-only\" role=\"group\" aria-label=\"촬영 컨셉에 얼마나 맞출지\">" +
-      "<button class=\"chip" + (only ? " on" : "") + "\" data-act=\"shootonly\" data-v=\"1\" aria-pressed=\"" + only + "\">이 방식으로만</button>" +
-      "<button class=\"chip" + (only ? "" : " on") + "\" data-act=\"shootonly\" data-v=\"0\" aria-pressed=\"" + !only + "\">이 방식 + 넓게</button></div>" +
-      "<p class=\"lead\" style=\"margin-top:6px\">" + (only ? "추천과 대본이 이 컨셉 안에서만 나와요." : "이 컨셉을 중심에 두고, 더 잘 맞는 다른 형식(인터뷰 · 비교 실험 · 브이로그 …)도 섞어 추천해요 — 다른 형식이면 「다른 형식」이라고 표시해요.") + "</p>" : "") +
-    plistHtml("shootRefs") + "</section>";   // 📎 레퍼런스 — 칸마다 ✎ · ✕, 넣기 (2026-12-11 동욱 「레퍼런스를 붙히는 거지 … 동물농장 처럼」)
+function conceptParams(b){   // 맥에 보내는 일에 싣는 것 — 켜진 컨셉 전부 + 예전 이름(concept · shoot)으로도 (맥 규칙이 둘 다 읽는다)
+  b = b || B() || {};
+  var on = conceptsOn(b); if(!on.length) return null;
+  var tag = function(c, t){ return t ? (on.length > 1 && c.title ? "[" + c.title + "] " : "") + t : "" };
+  var o = { concepts: on.map(function(c){ return { title: c.title || "", dir: c.dir || "", shoot: c.shoot || "", refs: c.refs || [] } }) };
+  var dir = on.map(function(c){ return tag(c, c.dir) }).filter(Boolean).join("\n\n");
+  var sh = on.map(function(c){ return tag(c, c.shoot) }).filter(Boolean).join("\n\n");
+  var refs = [].concat.apply([], on.map(function(c){ return c.refs || [] }));
+  if(dir) o.concept = dir;
+  if(sh || refs.length) o.shoot = { style: sh, only: b.shootOnly !== false, refs: refs };
+  return o;
+}
+function refsText(refs){ return (refs || []).map(function(r){ return r.name + (r.what ? " — " + r.what : "") }).join("\n") }
+function refsParse(t){ return String(t || "").split("\n").map(function(l){ return l.trim() }).filter(Boolean).map(function(l){ var i = l.indexOf("—"); return i < 0 ? { name: l, what: "" } : { name: l.slice(0, i).trim(), what: l.slice(i + 1).trim() } }) }
+function cxVal(f){ var el = document.querySelector("[data-pfin=\"cx." + f + "\"]"); return el ? el.value.trim() : "" }
+function cxEditHtml(c){   // 쓰기 · 고치기 칸 — 넣은 글은 ui.pdraft 에 남아 다시 그려도 그대로
+  var fix = part("conceptfix"), busy = openCmd("conceptfix"), id = c.id || "new";
+  var prop = fix && fix.for === id && !busy && fix.updatedAt && (!ui.cxAsk || Date.parse(fix.updatedAt) >= Date.parse(ui.cxAsk)) ? fix : null;
+  var f = function(k, label, v, multi, ph){ return "<label class=\"pfield\"><span class=\"pl\">" + label + "</span>" + (multi ? "<textarea data-pfin=\"cx." + k + "\" rows=\"" + multi + "\" placeholder=\"" + esc(ph) + "\">" + esc(draft("cx." + k, v)) + "</textarea>" : "<input type=\"text\" data-pfin=\"cx." + k + "\" placeholder=\"" + esc(ph) + "\" value=\"" + esc(draft("cx." + k, v)) + "\">") + "</label>" };
+  return "<div class=\"cx-edit\">" +
+    f("title", "이름", c.title, 0, "예) 염소 관찰 다큐 · 농장주의 장바구니 비교") +
+    f("dir", "방향 — 누구에게 · 무엇을 · 왜", c.dir, 4, "예) 건강한 식탁을 고르는 사람에게, 농장주가 직접 키우고 고른 기준을 알려 준다 · 효능 표현은 쓰지 않는다") +
+    f("shoot", "촬영 방식 — 어떻게 찍나", c.shoot, 4, "예) 관찰 다큐 — 미리 짠 장면 없이 그날 일어난 일을 따라 찍고, 내레이션으로 「왜 그럴까」를 풀어 준다") +
+    f("refs", "레퍼런스 — 한 줄에 하나, 「이름이나 링크 — 가져올 것」", refsText(c.refs), 3, "SBS 동물농장 — 동물을 따라가는 다정한 내레이션") +
+    "<div class=\"acts\"><button class=\"btn sm primary\" data-act=\"cxsave\" data-id=\"" + esc(id) + "\">저장</button><button class=\"btn sm\" data-act=\"cxcancel\">취소</button>" +
+    "<button class=\"btn sm\" data-act=\"cxfix\" data-id=\"" + esc(id) + "\"" + (busy ? " disabled" : "") + ">" + (busy ? "Claude가 다듬는 중…" : "✨ Claude로 다듬기") + "</button></div>" +
+    (busy ? "<p class=\"note\">맥 Claude가 쓴 글을 다듬고 있어요 (1~3분, 맥이 켜져 있어야 해요). 그동안 칸을 더 고쳐도 돼요.</p>" : "") +
+    (prop ? "<div class=\"cx-prop\"><b>✨ Claude가 다듬은 안</b>" +
+      (prop.title ? "<div class=\"it-d\">이름</div><p>" + esc(prop.title) + "</p>" : "") +
+      (prop.dir ? "<div class=\"it-d\">방향</div><p class=\"concept-v\">" + esc(prop.dir) + "</p>" : "") +
+      (prop.shoot ? "<div class=\"it-d\">촬영 방식</div><p class=\"concept-v\">" + esc(prop.shoot) + "</p>" : "") +
+      ((prop.refs || []).length ? "<div class=\"it-d\">레퍼런스</div><p class=\"concept-v\">" + esc(refsText(prop.refs)) + "</p>" : "") +
+      (prop.notes ? "<div class=\"it-d\">고친 점</div><p class=\"concept-v\">" + esc(prop.notes) + "</p>" : "") +
+      "<div class=\"acts\"><button class=\"btn sm primary\" data-act=\"cxuse\">이 안으로 칸 채우기</button></div><p class=\"lead\">칸에 채운 뒤 더 고치고 「저장」을 눌러야 들어가요.</p></div>" : "") +
+    "</div>";
+}
+function conceptHtml(){
+  var list = conceptsOf(), only = shootOnly(), on = conceptsOn().length, ed = ui.pedit || "";
+  var rows = list.map(function(c, i){
+    var id = c.id || "c" + i;
+    if(ed === "cx:" + id) return "<div class=\"cx\">" + cxEditHtml(Object.assign({}, c, { id: id })) + "</div>";
+    var off = c.on === false;
+    return "<div class=\"cx" + (off ? " off" : "") + "\"><div class=\"cx-h\"><b>" + esc(c.title || "컨셉 " + (i + 1)) + "</b>" +
+      "<button class=\"chip" + (off ? "" : " on") + "\" data-act=\"cxon\" data-id=\"" + esc(id) + "\" aria-pressed=\"" + !off + "\" title=\"켜면 추천 · 대본이 이 컨셉을 따라요\">" + (off ? "꺼짐" : "켜짐") + "</button>" +
+      "<span class=\"cx-a\"><button class=\"mk\" data-act=\"cxedit\" data-id=\"" + esc(id) + "\" aria-label=\"" + esc(c.title || "컨셉") + " 고치기\" title=\"고치기\">✎</button><button class=\"mk no\" data-act=\"cxdel\" data-id=\"" + esc(id) + "\" aria-label=\"" + esc(c.title || "컨셉") + " 빼기\" title=\"빼기\">✕</button></span></div>" +
+      (c.dir ? "<div class=\"it-d\">방향</div><p class=\"concept-v\">" + esc(c.dir) + "</p>" : "") +
+      (c.shoot ? "<div class=\"it-d\">촬영 방식</div><p class=\"concept-v\">" + esc(c.shoot) + "</p>" : "") +
+      ((c.refs || []).length ? "<div class=\"it-d\">레퍼런스</div><ul class=\"cx-refs\">" + c.refs.map(function(r){ var u = /^https?:\/\//.test(r.name); return "<li>" + (u ? "<a href=\"" + esc(r.name) + "\" target=\"_blank\" rel=\"noopener\">" + esc(r.name) + "</a>" : "<b>" + esc(r.name) + "</b>") + (r.what ? " — " + esc(r.what) : "") + "</li>" }).join("") + "</ul>" : "") +
+      "</div>";
+  }).join("");
+  return "<section class=\"card concept\"><div class=\"card-h\"><h3>🧭 컨셉</h3><span class=\"num muted\">" + (list.length ? "켜짐 " + on + " / " + list.length : "") + "</span></div>" +
+    (list.length && ed.indexOf("cx:") ? "" : "<p class=\"lead\">이 채널이 누구에게 무엇을 · 어떻게 찍어 보여 줄지 컨셉을 써 두세요. 여러 개 넣고 하나씩 켜고 끌 수 있어요. Claude가 키워드 추천 · 콘텐츠 추천 · 구축 · 대본을 켜진 컨셉을 가장 먼저 보고 만들어요. 쓰다가 「✨ Claude로 다듬기」를 누르면 같이 고쳐 줘요.</p>") +
+    rows +
+    (ed === "cx:new" ? "<div class=\"cx\">" + cxEditHtml({ id: "new" }) + "</div>" : "<div class=\"acts\"><button class=\"btn" + (list.length ? " sm" : " primary") + "\" data-act=\"cxnew\">＋ 컨셉 " + (list.length ? "더하기" : "쓰기") + "</button></div>") +
+    (on ? "<div class=\"chips shoot-only\" role=\"group\" aria-label=\"컨셉에 얼마나 맞출지\">" +
+      "<button class=\"chip" + (only ? " on" : "") + "\" data-act=\"shootonly\" data-v=\"1\" aria-pressed=\"" + only + "\">켜진 컨셉으로만</button>" +
+      "<button class=\"chip" + (only ? "" : " on") + "\" data-act=\"shootonly\" data-v=\"0\" aria-pressed=\"" + !only + "\">컨셉 + 넓게</button></div>" +
+      "<p class=\"lead\" style=\"margin-top:6px\">" + (only ? "추천과 대본이 켜진 컨셉 안에서만 나와요." : "켜진 컨셉을 중심에 두고, 더 잘 맞는 다른 형식(인터뷰 · 비교 실험 · 브이로그 …)도 섞어 추천해요 — 다른 형식이면 「다른 형식」이라고 표시해요.") + "</p>" : "") +
+    "</section>";
+}
+function cxAct(name, el){   // 컨셉 쓰기 · 고치기 · 켜기 · 빼기 · Claude 다듬기
+  var id = el && el.dataset.id;
+  if(!/^(cxnew|cxedit|cxcancel|cxsave|cxdel|cxon|cxfix|cxuse)$/.test(name)) return false;
+  if(pastOn() && name !== "cxcancel"){ toast(PAST_BLOCK); return true }
+  var p = profNow(), list = conceptsOf().map(function(c, i){ return Object.assign({}, c, { id: c.id || "c" + i }) });
+  var put = function(l){ p.concepts = l; p.concept = ""; p.shootStyle = ""; p.shootRefs = []; profSave(p) };   // 옛 칸은 비우고 concepts 하나로
+  if(name === "cxnew" || name === "cxedit"){ ui.pedit = "cx:" + (name === "cxnew" ? "new" : id); ui.pdraft = {}; ui.cxAsk = ""; render(); var f = document.querySelector("[data-pfin=\"cx.title\"]"); if(f) f.focus(); return true }
+  if(name === "cxcancel"){ ui.pedit = ""; ui.pdraft = {}; render(); return true }
+  if(name === "cxon"){ list.forEach(function(c){ if(c.id === id) c.on = c.on === false }); put(list); return true }
+  if(name === "cxdel"){ var dc = list.filter(function(c){ return c.id === id })[0]; if(!dc || !confirm("「" + (dc.title || "이 컨셉") + "」을 뺄까요?")) return true; put(list.filter(function(c){ return c.id !== id })); return true }
+  var cur0 = { title: cxVal("title"), dir: cxVal("dir"), shoot: cxVal("shoot"), refs: refsParse(cxVal("refs")) };
+  if(name === "cxsave"){
+    if(!conceptHas(cur0)){ alert("방향 · 촬영 방식 · 레퍼런스 중 하나는 적어 주세요."); return true }
+    if(id === "new") list.push(Object.assign({ id: "c" + Date.now().toString(36), on: true }, cur0));
+    else list = list.map(function(c){ return c.id === id ? Object.assign({}, c, cur0) : c });
+    put(list); return true;
+  }
+  if(name === "cxfix"){
+    if(!conceptHas(cur0) && !cur0.title){ alert("다듬을 글을 먼저 조금이라도 적어 주세요."); return true }
+    ui.cxAsk = new Date().toISOString();
+    var bb = B() || {};
+    send("conceptfix", "컨셉 다듬기 — " + (cur0.title || "새 컨셉"), { for: id, draft: cur0, others: list.filter(function(c){ return c.id !== id }).map(function(c){ return { title: c.title || "", dir: c.dir || "", shoot: c.shoot || "" } }),
+      brand: { name: bb.name || "", one: bb.one || "", target: bb.target || "", products: (bb.products || []).map(function(x){ return x.name }) } });
+    return true;
+  }
+  if(name === "cxuse"){ var pr = part("conceptfix") || {}; ui.pdraft = Object.assign({}, ui.pdraft, { "cx.title": pr.title || cur0.title, "cx.dir": pr.dir || cur0.dir, "cx.shoot": pr.shoot || cur0.shoot, "cx.refs": pr.refs ? refsText(pr.refs) : refsText(cur0.refs) }); render(); return true }
+  return true;
 }
 /* 목록 칸 — 줄마다 ✎ · ✕, 맨 아래 넣기 */
 function plistHtml(path){
@@ -102,6 +177,7 @@ function pval(key){ var el = [].filter.call(document.querySelectorAll("[data-pfi
 function profAct(name, el){
   var k = el && el.dataset.k, p = profNow();
   if(name === "pedit"){ ui.pedit = k; ui.pdraft = {}; render(); var f = [].filter.call(document.querySelectorAll("[data-pfin]"), function(x){ return x.dataset.pfin.indexOf(k) === 0 })[0]; if(f) f.focus(); return true }
+  if(cxAct(name, el)) return true;   // 🧭 컨셉 여러 개
   if(name === "shootonly"){ if(pastOn()){ toast(PAST_BLOCK); return true } p.shootOnly = el.dataset.v === "1"; profSave(p); var fv = el.dataset.v; setTimeout(function(){ var f = document.querySelector(".shoot [data-act=shootonly][data-v=\"" + fv + "\"]"); if(f) f.focus() }, 0); return true }   // 다시 그려도 키보드 초점은 누른 칩에   // 🎬 이 방식으로만 / 이 방식 + 넓게
   if(name === "pcancel"){ ui.pedit = ""; ui.pdraft = {}; render(); return true }
   if(name === "psave"){
