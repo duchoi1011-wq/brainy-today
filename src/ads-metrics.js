@@ -55,6 +55,6 @@ function renderMetrics(){
     h += `</section>`;
   });
   const G = PLAN().glossary || [];
-  if (G.length) h += `<section class="card"><details class="fold"><summary><h2>지표 용어 ${G.length}</h2></summary><ul class="plain">${G.map(g => `<li><b>${esc(g.term)}</b> — ${esc(g.desc)}</li>`).join("")}</ul><p class="small muted" style="margin-top:6px">정본: 광고 실습 계획 용어</p></details></section>`;
+  if (G.length) h += `<section class="card"><details class="fold"><summary><h2>지표 용어 ${G.length}</h2></summary><ul class="plain" data-learnpick data-learntitle="광고 지표 용어" data-learnsrc="지표 용어">${G.map(g => `<li><b>${esc(g.term)}</b> — ${esc(g.desc)}</li>`).join("")}</ul><div class="btns" style="margin-top:8px">${LN.btn({ t: "광고 지표 용어", flow: G.map(g => g.term + " — " + g.desc), src: "지표 용어", why: "광고 숫자를 볼 때 지표 뜻이 바로 떠오르게", ask: "지표 하나를 골라 무엇을 재는지 내 말로 설명해 봐" }, "📒 지표 용어 학습 노트로")}</div><p class="small muted" style="margin-top:6px">정본: 광고 실습 계획 용어</p></details></section>`;
   return h;
 }

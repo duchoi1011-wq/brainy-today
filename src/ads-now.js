@@ -8,7 +8,7 @@ const keepC = x => S.cf === "all" ? true : S.cf === "need" ? ["bad", "warn", "no
 const hhmm = iso => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : `${d.getMonth() + 1}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 function checkRow(x, many){
   const go = x.link ? `<a class="btn primary sm" href="${esc(x.link.href)}" target="_blank" rel="noopener">${esc(x.link.label)}</a>` : x.camp || x.filt != null && x.filt !== "" ? `<button type="button" class="btn sm" data-goctl="${esc(x.b.id)}" data-gf="${esc(x.filt || "")}">조율하러 가기</button>` : "";
-  return `<div class="row ${x.lv} ck"><div class="ct">
+  return `<div class="row ${x.lv} ck"><div class="ct" data-learnpick data-learntitle="${esc(x.name)}">
     <b>${esc(x.name)}</b><span>${many ? esc(x.b.short || x.b.name) + " · " : ""}${esc(chName(x.ch))}</span>
     <div class="vs"><span class="v">${esc(x.val)}</span>${x.std ? `<span class="s">기준 ${esc(x.std)}</span>` : ""}</div>
     ${x.why ? `<p class="why">${esc(x.why)}</p>` : ""}
