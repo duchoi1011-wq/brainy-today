@@ -124,7 +124,7 @@ function cxAct(name, el){   // 컨셉 쓰기 · 고치기 · 켜기 · 빼기 ·
   if(pastOn() && name !== "cxcancel"){ toast(PAST_BLOCK); return true }
   var p = profNow(), list = conceptsOf().map(function(c, i){ return Object.assign({}, c, { id: c.id || "c" + i }) });
   var put = function(l){ p.concepts = l; p.concept = ""; p.shootStyle = ""; p.shootRefs = []; profSave(p) };   // 옛 칸은 비우고 concepts 하나로
-  if(name === "cxnew" || name === "cxedit"){ ui.pedit = "cx:" + (name === "cxnew" ? "new" : id); ui.pdraft = {}; ui.cxAsk = new Date().toISOString(); render();   // 칸을 연 뒤에 받은 다듬기 안만 보인다(예전 안이 새 컨셉에 뜨지 않게) var f = document.querySelector("[data-pfin=\"cx.title\"]"); if(f) f.focus(); return true }
+  if(name === "cxnew" || name === "cxedit"){ ui.pedit = "cx:" + (name === "cxnew" ? "new" : id); ui.pdraft = {}; ui.cxAsk = new Date().toISOString(); /* 칸을 연 뒤에 받은 다듬기 안만 보인다(예전 안이 새 컨셉에 뜨지 않게) */ render(); var f = document.querySelector("[data-pfin=\"cx.title\"]"); if(f) f.focus(); return true }
   if(name === "cxcancel"){ ui.pedit = ""; ui.pdraft = {}; render(); return true }
   if(name === "cxon"){ list.forEach(function(c){ if(c.id === id) c.on = c.on === false }); put(list); return true }
   if(name === "cxdel"){ var dc = list.filter(function(c){ return c.id === id })[0]; if(!dc || !confirm("「" + (dc.title || "이 컨셉") + "」을 뺄까요?")) return true; put(list.filter(function(c){ return c.id !== id })); return true }
