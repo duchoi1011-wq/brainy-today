@@ -60,7 +60,7 @@ function shootOnly(){ var b = B() || {}; return b.shootOnly !== false }
 function shootHtml(){
   var v = profNow().shootStyle || "", on = ui.pedit === "shootStyle", only = shootOnly();
   return "<section class=\"card concept shoot\"><div class=\"card-h\"><h3>🎬 찍는 방식</h3>" + (v && !on ? "<button class=\"btn sm\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 고치기</button>" : "") + "</div>" +
-    "<p class=\"lead\">이 브랜드 영상을 어떤 결과 형식으로 찍을지 써 두세요 — 누가 나오고 · 어떻게 보여 주고 · 어떤 흐름으로 가는지. 콘텐츠 추천과 대본이 이 방식에 맞춰 나와요.</p>" +
+    (v && !on ? "" : "<p class=\"lead\">이 브랜드 영상을 어떤 결과 형식으로 찍을지 써 두세요 — 누가 나오고 · 어떻게 보여 주고 · 어떤 흐름으로 가는지. 콘텐츠 추천과 대본이 이 방식에 맞춰 나와요.</p>") +   // 안내는 비었거나 고치는 중일 때만 (검증 낮음)
     (on ? "<textarea data-pfin=\"shootStyle\" aria-label=\"찍는 방식\" placeholder=\"예) 동물 관찰 다큐처럼 — 내레이션이 상황을 따라가고, 동물의 행동 하나에 「왜 그럴까」를 묻고, 돌보는 사람의 하루와 마지막 한 줄 교훈으로 끝내기\">" + esc(draft("shootStyle", v)) + "</textarea><div class=\"acts\">" + editBtns("shootStyle") + "</div>"
       : v ? "<p class=\"concept-v\">" + esc(v) + "</p>"
       : "<div class=\"acts\"><button class=\"btn primary\" data-act=\"pedit\" data-k=\"shootStyle\">✎ 찍는 방식 쓰기</button></div>") +
@@ -101,7 +101,7 @@ function pval(key){ var el = [].filter.call(document.querySelectorAll("[data-pfi
 function profAct(name, el){
   var k = el && el.dataset.k, p = profNow();
   if(name === "pedit"){ ui.pedit = k; ui.pdraft = {}; render(); var f = [].filter.call(document.querySelectorAll("[data-pfin]"), function(x){ return x.dataset.pfin.indexOf(k) === 0 })[0]; if(f) f.focus(); return true }
-  if(name === "shootonly"){ if(pastOn()){ toast(PAST_BLOCK); return true } p.shootOnly = el.dataset.v === "1"; profSave(p); return true }   // 🎬 이 방식으로만 / 이 방식 + 넓게
+  if(name === "shootonly"){ if(pastOn()){ toast(PAST_BLOCK); return true } p.shootOnly = el.dataset.v === "1"; profSave(p); var fv = el.dataset.v; setTimeout(function(){ var f = document.querySelector(".shoot [data-act=shootonly][data-v=\"" + fv + "\"]"); if(f) f.focus() }, 0); return true }   // 다시 그려도 키보드 초점은 누른 칩에   // 🎬 이 방식으로만 / 이 방식 + 넓게
   if(name === "pcancel"){ ui.pedit = ""; ui.pdraft = {}; render(); return true }
   if(name === "psave"){
     if(k.indexOf("prod:") === 0){
