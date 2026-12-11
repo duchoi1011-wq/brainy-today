@@ -10,15 +10,20 @@
   }
   function exItems(id) { return ((EX[id] || {}).items || []).slice(-EX_MAX); }
   function exLost(x) { return x.wait && !EX_RUN[x.at] && Date.now() - (Date.parse(x.at) || 0) > EX_LOST; }
+  function exSplit(a) {   // 답 = 설명 + 「용어 풀이」 아래 「- 용어 — 뜻」 줄 (2026-12-11 동욱 「교과서 칸등은 다 용어 풀이」)
+    var L = String(a || "").split("\n"), k = L.findIndex(function (l) { return /^\s*(?:#+\s*)?\**\s*📖?\s*용어\s*풀이/.test(l); });
+    if (k < 0) return { body: String(a || ""), terms: [] };
+    return { body: L.slice(0, k).join("\n"), terms: L.slice(k + 1).map(function (l) { return LN.cardOf(l); }).filter(function (c) { return c && c.t && c.d; }).slice(0, 8) };
+  }
   function exAnswer(a) {   // 첫 줄 = 한 줄 뜻 · 「- 」 줄 = 풀이 (그 밖의 줄은 그냥 문단)
-    var L = String(a || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean), h = "", li = [];
+    var L = String(exSplit(a).body || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean), h = "", li = [];
     L.forEach(function (l, n) { var m = l.match(/^[-•*]\s+(.+)$/); if (m) li.push("<li>" + inl(m[1]) + "</li>"); else h += n === 0 ? '<p class="ex-one">' + inl(l) + "</p>" : "<p>" + inl(l) + "</p>"; });
     return h + (li.length ? "<ul>" + li.join("") + "</ul>" : "");
   }
   function exDraft(x) {
-    var L = String(x.a || "").split("\n").map(function (l) { return l.trim().replace(/^[-•*]\s+/, "").replace(/`|\*\*/g, ""); }).filter(Boolean).slice(0, TB.MAX_FLOW);
+    var L = String(exSplit(x.a).body || "").split("\n").map(function (l) { return l.trim().replace(/^[-•*]\s+/, "").replace(/`|\*\*/g, ""); }).filter(Boolean).slice(0, TB.MAX_FLOW);
     var w = x.q.replace(/[?？]$/, "").replace(/\s*(더\s*)?(설명|알려).*$/, "").trim() || x.q;
-    return { t: w, flow: L, ask: "「" + w + "」 내 말로 설명해 봐" };
+    return { t: w, flow: L, ask: "「" + w + "」 내 말로 설명해 봐", full: "Q. " + x.q + "\n\n" + String(x.a || "").trim() };   // 📝 설명 그대로 = Brainy 답 원문
   }
   function exItemHtml(id, x, last) {
     var k = id + "|" + x.at, body;
@@ -26,10 +31,14 @@
     else if (exLost(x)) body = '<p class="ex-err">⚠ 답을 받지 못했어요 — 묻는 사이 화면이 닫혔거나 맥이 꺼져 있었어요.</p>' + (last ? '<button type="button" class="btn" data-exagain="' + esc(id) + '">↻ 같은 것 다시 묻기</button>' : "");
     else if (x.wait) body = '<p class="ex-wait"><span class="dot" aria-hidden="true"></span> 다른 화면에서 묻는 중이에요. 끝나면 여기에 떠요.</p>';
     else if (x.err) body = '<p class="ex-err">⚠ ' + esc(x.err) + "</p>" + (last ? '<button type="button" class="btn" data-exagain="' + esc(id) + '">↻ 같은 것 다시 묻기</button>' : "");
-    else body = '<div class="ex-a">' + exAnswer(x.a) + "</div>" +
+    else body = '<div class="ex-a">' + exAnswer(x.a) + "</div>" + exGloss(id, x) +
       (x.sent ? '<p class="ex-sent"><span class="pill">✓ 학습 앱에 보냄 ' + esc(WM.at(x.sent)) + '</span> <a href="' + esc(TB.LEARN) + '" target="_blank" rel="noopener">러닝 노트 열기 →</a></p>' : "") +
       '<button type="button" class="btn" data-exsend="' + esc(k) + '">📒 ' + (x.sent ? "다시 고쳐서 넘기기" : "학습 앱으로 넘기기 · 고쳐서") + "</button>";
     return '<div class="ex-it"><p class="ex-q"><b>Q.</b> ' + esc(x.q) + ' <span class="muted small">' + esc(WM.at(x.at)) + "</span></p>" + body + "</div>";
+  }
+  function exGloss(id, x) {
+    var T = exSplit(x.a).terms, w = exDraft(x).t;
+    return T.length ? LN.gloss({ t: "「" + w + "」 용어", terms: T, src: id + " 개념 더 설명", chid: "ad-" + id + "|ex|" + x.at, f: "콘텐츠·마케팅" }) : "";
   }
   function exHtml(t) {
     var id = t.id, its = exItems(id), cs = exConcepts(t), busy = its.some(function (x) { return EX_RUN[x.at]; });
@@ -61,6 +70,7 @@
       "과: " + id + " " + name(t) + "\n과 요약(참고):\n" + ctx + "\n\n" +
       "동욱(광고 처음 배우는 사람)이 묻는 개념: " + q + "\n\n" +
       "쉬운 한국어로 설명한다. 모양은 이것만: 첫 줄에 한 문장 뜻. 그다음 「- 」로 시작하는 줄 3~5개 — 비유 하나 · 숫자 예시 하나(흑염소 진액 스마트스토어나 이벤트랩 예) · 헷갈리는 것과 차이 · 이 과에서 어디에 쓰는지. " +
+      "그 아래 「용어 풀이」 한 줄을 쓰고, 설명에 나온 어려운 말 2~4개를 「- 용어 — 쉬운 뜻」 줄로 쓴다(없으면 용어 풀이를 빼도 된다). " +
       "한 줄은 짧게. 표 · 머리글 · 굵은 글씨 · 코드 블록 · 보고 블록 · choices 블록은 쓰지 않는다. 건강 효능 표현은 쓰지 않는다.";
     EX_SM([{ role: "user", content: prompt }], { engine: "claude", cache: false, tools: [] }).then(function (r) {
       x.a = String((r && r.text) || "").trim() || "(빈 답)";
@@ -79,7 +89,7 @@
   function exSend(k) {
     var p = k.split("|"), id = p[0], at = p.slice(1).join("|"), x = exItems(id).filter(function (y) { return y.at === at; })[0]; if (!x) return;
     var d = exDraft(x);
-    TB.sheet({ t: d.t, flow: d.flow, ask: d.ask, src: id + " 개념 더 설명", chid: id + "|ex|" + at, key: "ad-ex|" + id + "|" + d.t,
+    TB.sheet({ t: d.t, flow: d.flow, ask: d.ask, full: d.full, src: id + " 개념 더 설명", chid: id + "|ex|" + at, key: "ad-ex|" + id + "|" + d.t,
       onSent: function (ed) { x.sent = ed.at; exSave(id).catch(function () {}); exPaint(id); } });
   }
   document.addEventListener("click", function (e) {

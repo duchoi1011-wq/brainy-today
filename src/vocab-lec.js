@@ -16,7 +16,7 @@ function inCourses(){
   Object.entries(LIN).filter(([, d]) => d && d.status !== "넣음" && (d.items || []).length).sort((a, b) => String(a[1].at).localeCompare(String(b[1].at))).forEach(([id, d]) => {
     const cid = "in-" + d.from + "-" + d.cid;
     const c = by[cid] = by[cid] || { id: cid, name: d.cname || "받은 카드", tag: "📥", inbox: true, chapters: [] };
-    c.chapters.push({ id: id, title: d.chtitle || "받은 카드", part: "📥 " + (d.from === "ad" ? "광고 실습" : "강의 실습") + " 교과서에서", inId: id,
+    c.chapters.push({ id: id, title: d.chtitle || "받은 카드", part: "📥 " + (d.cname || (d.from === "ad" ? "광고 실습" : "강의 실습")) + (d.from === "ad" || d.from === "course" ? " 교과서에서" : "에서"), inId: id,
       terms: d.items.map(x => ({ t: x.t, d: x.d, k: x.k, f: d.f || "" })) });
   });
   _inSrc = LIN; _inOut = Object.values(by); return _inOut;

@@ -30,3 +30,24 @@ textarea.ln-field { resize: vertical; }
 .ln-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2110; max-width: min(92vw, 520px); padding: 12px 16px; border-radius: 12px; background: var(--g-fg, #111); color: var(--g-card, #fff); font-size: 14px; }
 .ln-btn { white-space: nowrap; }
 @media (pointer: coarse) { .ln-btn { min-height: 44px; } }
+/* 📝 설명 그대로 · 🧠 단어장으로 · 📖 용어 풀이 (2026-12-11) */
+.ln-full { display: grid; gap: 6px; }
+.ln-full-h { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; }
+.ln-full-h > div { display: grid; gap: 2px; padding-top: 11px; }
+.ln-full-h .ln-over { color: var(--ln-warn); font-weight: 700; }
+.ln-full.ln-off > textarea { opacity: .45; }
+.ln-vf { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ln-vf input.ln-field { font-weight: 700; }
+.ln-vrow.ln-off .ln-vf { opacity: .45; }
+.ln-vrow.ln-off .ln-vf input { text-decoration: line-through; }
+.ln-gloss { margin: 14px 0 6px; padding: 12px 14px; border: 1px solid var(--g-line, #ddd); border-radius: 12px; display: grid; gap: 8px; }
+.ln-gloss-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 15px; }
+.ln-gloss .ln-hint { font-size: 13px; }
+.ln-gl { margin: 0; display: grid; gap: 0; }
+.ln-gl > div { display: grid; grid-template-columns: minmax(84px, 30%) 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--g-line, #eee); font-size: 14px; line-height: 1.55; }
+.ln-gl > div:last-child { border-bottom: 0; }
+.ln-gl dt { font-weight: 700; overflow-wrap: anywhere; }
+.ln-gl dd { margin: 0; color: var(--g-mut, #555); overflow-wrap: anywhere; }
+.ln-gloss .ln-vbtn { justify-self: start; min-height: 44px; }
+@media (max-width: 420px) { .ln-gl > div { grid-template-columns: 1fr; gap: 2px; } }
+@media (max-width: 520px) { .ln-pickbar { flex-wrap: wrap; justify-content: center; } }

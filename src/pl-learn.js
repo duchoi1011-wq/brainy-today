@@ -240,9 +240,19 @@ function lnPageHtml(p){
     ${v.pending ? `<p class="small muted" role="status">● 볼트에 넣는 중 — 맥이 켜져 있으면 몇 초 안에 들어가요</p>` : ""}${err ? `<p class="note">${esc(err)}</p>` : ""}
     <div class="stack">${body}</div>
     ${step < 4 ? `<div class="btns"><a class="btn ghost" href="${href(step + 1)}">다음 — ${steps[step][1]} →</a></div>` : ""}
+    ${lnFull(p.full)}
     ${sec("📌 찾아봄 · 외우지 않아요", p.look)}${sec("떼어 온 곳", p.from)}${sec("기록", p.log)}
     ${obs ? `<p class="small muted"><a href="${esc(obs)}">옵시디언에서 열기</a></p>` : ""}
   </section>`;
+}
+/* 📝 설명 그대로 — 앱 「📒 학습 노트로」 창이 원문째 실어 보낸 설명 (볼트 「## 설명 그대로」 · 2026-12-11 동욱 「너가 설명한걸 그대로 넣는 칸도」). 외울 흐름과 따로 — 읽기만 */
+function lnFull(L){
+  if (!Array.isArray(L) || !L.length) return "";
+  let html = "", ul = [];
+  const flush = () => { if (ul.length) { html += `<ul class="ln-ul">${ul.join("")}</ul>`; ul = []; } };
+  L.forEach(x => { const m = /^\s*[-*•]\s+(.*)$/.exec(x); if (m) { ul.push(`<li>${lnLink(m[1])}</li>`); return; } flush(); if (x.trim()) html += `<p>${lnLink(x)}</p>`; });
+  flush();
+  return `<details class="mt ln-full" open><summary class="small"><b>📝 설명 그대로</b> <span class="muted">원문 · 외울 흐름과 따로</span></summary><div class="stack">${html}</div></details>`;
 }
 /* Brainy 해설 초안 — 맥 Claude 가 볼트 페이지 · 떼어 온 위키를 읽고 쓴다. 칸에 채우기만 — 저장은 동욱이 */
 async function lnAskNotes(p, list){

@@ -105,6 +105,47 @@ var TB = (function () {
     PARSED[id] = o; return o;
   }
   function plain(s) { return String(s || "").replace(/`([^`]*)`/g, "$1").replace(/\*\*|__|==/g, "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim(); }
+  /* ── 📖 용어 풀이 (2026-12-11 동욱 「모든 앱의 교과서 칸등은 다 용어 풀이 이부분 다 있게 … 지정해서 단어장 앱으로」) ──
+     단원의 「## 용어 풀이」 표(용어 | 뜻 …) · 목록(- **용어** — 뜻) + 챕터 안 「### 용어 풀이」 → 챕터마다 「📖 용어 풀이」 칸(LN.gloss).
+     챕터 칸 = 챕터 안 용어 풀이 + 단원 용어 중 그 챕터 글에 나오는 말. 하나도 없으면 「✏ 이 챕터 용어 풀이 넣어 달라기」. */
+  function termsIn(L) {
+    var out = [], hdr = null;
+    L.forEach(function (l) {
+      if (/^\s*\|/.test(l)) {
+        if (/^\s*\|[\s:|-]+\|?\s*$/.test(l)) return;
+        var c = l.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(function (x) { return plain(x.trim().replace(/\\\|/g, "|")); });
+        if (!hdr) { hdr = c; return; }
+        if (c[0] && c[1]) out.push({ t: c[0], d: c.slice(1).filter(Boolean).join(" · ") });
+        return;
+      }
+      hdr = null;
+      var m = l.match(LI); if (!m) return;
+      var c2 = LN.cardOf(m[3]); if (c2 && c2.t && c2.d) out.push(c2);
+    });
+    return out;
+  }
+  function glossOf(id) {
+    var d = parse(id); if (!d) return [];
+    if (d._gl) return d._gl;
+    var sec = d.secs.filter(function (s) { return s.fixed === "용어 풀이"; })[0];
+    return (d._gl = sec ? termsIn(sec.L) : []);
+  }
+  function chGloss(id, i) {
+    var d = parse(id), s = d.secs[i], own = [], k = s.L.findIndex(function (l) { return /^###\s+.*용어/.test(l); });
+    if (k >= 0) { var sub = []; for (var j = k + 1; j < s.L.length && !/^###\s/.test(s.L[j]); j++) sub.push(s.L[j]); own = termsIn(sub); }
+    var txt = plain(s.h + " " + s.L.join(" ")).toLowerCase(), seen = {}, out = [];
+    own.concat(glossOf(id).filter(function (g) { var w = g.t.replace(/\s*\(.*\)\s*$/, "").toLowerCase(); return w.length >= 2 && txt.indexOf(w) >= 0; }))
+      .forEach(function (g) { var key = g.t.toLowerCase().replace(/\s+/g, ""); if (!seen[key]) { seen[key] = 1; out.push(g); } });
+    return out.slice(0, 30);
+  }
+  function glossHtml(id, i, sec) {
+    var info = INFO[id] || {}, d = parse(id), all = sec.fixed === "용어 풀이" || sec.fixed === "파트 요약 해설";
+    var L = all ? glossOf(id) : chGloss(id, i), nm = sec.fixed === "파트 요약 해설" ? (d.title || info.unit || "") : plain(shortH(sec));
+    var ask = '<p class="ln-hint">' + (glossOf(id).length ? "이 챕터 글에 나오는 단원 용어가 없어요." : "이 단원 참고서에 아직 용어 풀이가 없어요.") +
+      ' <button type="button" class="btn" data-tbglo="' + esc(id + "|" + i) + '">✏ 용어 풀이 넣어 달라기</button></p>';
+    if (sec.fixed === "용어 풀이") return L.length ? LN.vbtn({ t: nm + " " + (d.title || info.unit || ""), terms: L, src: "용어 풀이", chid: id + "|gl" }, "🧠 골라서 단어장으로 · " + L.length + "개") : ask;
+    return LN.gloss({ t: (nm + " 용어").trim(), terms: L, src: nm, chid: id + "|" + i, empty: ask });
+  }
   /* 칸 안의 「### 이름」 아래 첫 문단 */
   function subPara(sec, name) {
     var i = sec.L.findIndex(function (l) { return new RegExp("^###\\s+" + name).test(l); }); if (i < 0) return "";
@@ -139,7 +180,7 @@ var TB = (function () {
 
   /* ── 한 칸(파트 요약 해설 · 챕터 · 용어 …) ── */
   function sendBtn(id, i) { var k = id + "|" + i, s = SENT[k]; return '<div class="tb-send">' + (s ? '<span class="pill tb-ok">✓ 학습 앱에 보냄 ' + esc(when(s)) + '</span> <a class="btn" href="' + LEARN + '" target="_blank" rel="noopener">러닝 노트 열기 →</a> ' : "") + '<button type="button" class="btn" data-tbsend="' + esc(k) + '">📒 ' + (s ? "다시 고쳐서 보내기" : "학습 앱에 보내기 · 고쳐서") + "</button></div>"; }
-  function secBody(id, i, sec) { return blocks(sec.L) + (sec.fixed === "확인 문제" ? "" : sendBtn(id, i)) + '<p class="tb-fixit"><button type="button" class="tb-fixbtn" data-tbfix="' + esc(id + "|" + i) + '">✏ 이 칸 고쳐 달라기 — 표로 · 쉽게 · 짧게 …</button></p>'; }
+  function secBody(id, i, sec) { return blocks(sec.L) + (/^(확인 문제|한눈에 정리|내 일에 옮기기)$/.test(sec.fixed) ? "" : glossHtml(id, i, sec)) + (sec.fixed === "확인 문제" ? "" : sendBtn(id, i)) + '<p class="tb-fixit"><button type="button" class="tb-fixbtn" data-tbfix="' + esc(id + "|" + i) + '">✏ 이 칸 고쳐 달라기 — 표로 · 쉽게 · 짧게 …</button></p>'; }
   function secHtml(id, i, sec) {
     var o = OPEN[id] || {}, k = id + "|" + i;
     if (sec.fixed === "파트 요약 해설") return '<section class="tb-sec tb-part" id="tb-' + esc(id) + "-" + i + '"><h3 class="tb-sh">📖 파트 요약 해설</h3>' + secBody(id, i, sec) + "</section>";
@@ -262,6 +303,9 @@ var TB = (function () {
     var title = (s.fixed === "파트 요약 해설" ? (d.title || info.unit || "") + " 요약" : s.h);
     return (DRAFT[k] = { t: plain(title), flow: flow.join("\n"), ask: "「" + plain(shortH(s)) + "」" + eul(plain(shortH(s))) + " 내 말로 설명해 봐" });
   }
+  function fullOf(s) {   // 📝 설명 그대로 — 이 칸 본문 원문(마크다운 그대로 · 상자 표시만 글로)
+    return s.L.map(function (l) { return l.replace(/^>\s?\[!([^\]]+)\]\s*/, function (m, k) { return (BOX[k] ? BOX[k][1] : k) + " — "; }).replace(/^>\s?/, ""); }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
   function eul(w) { var c = String(w).replace(/[\s」)\]]+$/, "").slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "를" : "을"; }   // 받침 없으면 「를」
 
 
@@ -280,7 +324,16 @@ var TB = (function () {
   }
 
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-tbgen],[data-tbgo],[data-tball],[data-tbsend],[data-tbchatgo],[data-tbundo],[data-tbfix]"); if (!b) return;
+    var b = e.target.closest("[data-tbgen],[data-tbgo],[data-tball],[data-tbsend],[data-tbchatgo],[data-tbundo],[data-tbfix],[data-tbglo]"); if (!b) return;
+    if (b.dataset.tbglo) {   // ✏ 용어 풀이 넣어 달라기 → 대화 칸을 그 칸으로 맞추고 할 말을 채워 둔다(보내기는 동욱이 「고쳐 줘」)
+      var gp = b.dataset.tbglo.split("|"), gd = parse(gp[0]), gs = gd && gd.secs[+gp[1]]; if (!gs) return;
+      var gc = CHAT[gp[0]] || (CHAT[gp[0]] = { say: "", scope: "" }), whole = gs.fixed === "파트 요약 해설" || gs.fixed === "용어 풀이";
+      gc.scope = whole ? "" : (gs.code || gs.h); gc.open = true;
+      gc.say = whole ? "「## 용어 풀이」 칸을 표(용어 | 쉬운 뜻 | 이 단원에서)로 채워 줘. 단원에 나온 어려운 말을 빠짐없이." : "이 챕터 끝에 「### 용어 풀이」 표(용어 | 쉬운 뜻)를 넣어 줘. 이 챕터에 나온 어려운 말만.";
+      repaint();
+      setTimeout(function () { var w = document.querySelector('[data-tbchat="' + gp[0] + '"]'); if (!w) { toast("참고서 크게 읽기 화면 맨 위 「✏ 챗으로 고치기」에서 보낼 수 있어요."); return; } w.open = true; w.scrollIntoView({ behavior: "smooth", block: "start" }); var t = w.querySelector("textarea"); if (t) t.focus({ preventScroll: true }); }, 40);
+      return;
+    }
     if (b.dataset.tbchatgo) return chatSend(b.dataset.tbchatgo);
     if (b.dataset.tbundo) return chatSend(b.dataset.tbundo, true);
     if (b.dataset.tbfix) {   // 칸의 「✏ 이 칸 고쳐 달라기」 → 위 대화 칸을 그 칸으로 맞추고 쓰는 칸에 커서
@@ -294,7 +347,7 @@ var TB = (function () {
     if (b.dataset.tball) { var id = b.dataset.tball, d = parse(id); if (!d) return; var all = d.secs.every(function (s, i) { return s.fixed === "파트 요약 해설" || (OPEN[id] || {})[i]; }); OPEN[id] = {}; if (!all) d.secs.forEach(function (s, i) { OPEN[id][i] = true; }); repaint(); return; }
     if (b.dataset.tbsend) {   // 📒 챕터 보내기도 공용 창 하나 (앱 규칙 「만들 때」 28)
       var sk = b.dataset.tbsend, sp = sk.split("|"), dr = draftOf(sp[0], +sp[1]), dd = parse(sp[0]), sc = dd && dd.secs[+sp[1]];
-      return sheet({ t: dr.t, flow: dr.flow.split("\n"), ask: dr.ask, src: sc ? plain(shortH(sc)) : "참고서", chid: sk, key: sp[0] + "|" + dr.t,
+      return sheet({ t: dr.t, flow: dr.flow.split("\n"), ask: dr.ask, src: sc ? plain(shortH(sc)) : "참고서", chid: sk, key: sp[0] + "|" + dr.t, full: sc ? fullOf(sc) : "",
         onSent: function (ed) { SENT[sk] = ed.at; try { lsPut("tb.sent", JSON.stringify(SENT)); } catch (x) {} repaint(); } });
     }
   });
@@ -314,5 +367,5 @@ var TB = (function () {
   setInterval(function () { document.querySelectorAll(".tb-min[data-since]").forEach(function (e) { e.textContent = ago(e.dataset.since); }); }, 20000);
   /* 지금 편집 칸에 쓰는 중이면 앱이 본문을 다시 그리지 않게 (한글 조합 보호) */
   function typing() { var a = document.activeElement; return !!(LN.open() || a && a.closest && ((a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
-  return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing, learnIn: learnIn, sheet: sheet, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
+  return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing, glossOf: glossOf, learnIn: learnIn, sheet: sheet, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
 })();

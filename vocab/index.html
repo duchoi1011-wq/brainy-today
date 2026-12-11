@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "4cc5eacae0"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
-<script src="../shim.js?v=4cc5eacae0"></script>
+<script>window.BRAINY_VERSION = "0da46fb2fc"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
+<script src="../shim.js?v=0da46fb2fc"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="apple-touch-icon" href="vocab-icon-180.png">
@@ -1602,7 +1602,7 @@ function inCourses(){
   Object.entries(LIN).filter(([, d]) => d && d.status !== "넣음" && (d.items || []).length).sort((a, b) => String(a[1].at).localeCompare(String(b[1].at))).forEach(([id, d]) => {
     const cid = "in-" + d.from + "-" + d.cid;
     const c = by[cid] = by[cid] || { id: cid, name: d.cname || "받은 카드", tag: "📥", inbox: true, chapters: [] };
-    c.chapters.push({ id: id, title: d.chtitle || "받은 카드", part: "📥 " + (d.from === "ad" ? "광고 실습" : "강의 실습") + " 교과서에서", inId: id,
+    c.chapters.push({ id: id, title: d.chtitle || "받은 카드", part: "📥 " + (d.cname || (d.from === "ad" ? "광고 실습" : "강의 실습")) + (d.from === "ad" || d.from === "course" ? " 교과서에서" : "에서"), inId: id,
       terms: d.items.map(x => ({ t: x.t, d: x.d, k: x.k, f: d.f || "" })) });
   });
   _inSrc = LIN; _inOut = Object.values(by); return _inOut;

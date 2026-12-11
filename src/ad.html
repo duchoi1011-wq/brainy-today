@@ -733,7 +733,7 @@ body.work .book { gap: 16px; }
     return h;
   }
   function bookBody(t) {
-    var b = t.book || {}, h = TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text" }) + exHtml(t);   // 📘 참고서 — 크게 읽기 · 없으면 만들기 · 바로 밑 🔎 개념 더 설명 (ad-explain.js · 12-11 동욱 「올려」 — 중간에 있어 1,800px 내려야 보였다)
+    var b = t.book || {}, h = TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text" }) + exHtml(t) + adGloss(t);   // 📘 참고서 — 크게 읽기 · 없으면 만들기 · 바로 밑 🔎 개념 더 설명 (ad-explain.js · 12-11 동욱 「올려」 — 중간에 있어 1,800px 내려야 보였다)
     if (!hasBook(t)) return h + '<p class="small muted">이 과는 아직 교과서 원고가 없어요. 대화 칸에서 Brainy에게 바로 물어봐요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
@@ -758,6 +758,14 @@ body.work .book { gap: 16px; }
     if (!bk) { bk = document.createElement("aside"); bk.className = "adbk"; bk.setAttribute("aria-label", "교과서"); body.appendChild(bk); }
     if (bk._sig !== sig) { bk._sig = sig; bk.innerHTML = adSw("book") + bookBody(t); bk.scrollTop = 0; }
     if (ui.read) { ui.read = false; W.dataset.tab = "book"; WT.paint(); }
+  }
+  /* 📖 용어 풀이 — 이 과 참고서의 용어 풀이 + 용어 사전(PLAN.glossary) 중 이 과 글에 나오는 말. 골라서 체화 단어장으로 (learn-note.js LN.gloss · 2026-12-11 동욱 「모든 앱의 교과서 칸등은 다 용어 풀이 … 지정해서 단어장 앱으로」) */
+  function adGloss(t) {
+    var b = t.book || {}, txt = [b.glance || "", b.more || "", (b.memo || []).join(" "), name(t)].join(" ").toLowerCase(), seen = {}, out = [];
+    TB.glossOf("ad-" + t.id).concat((PLAN.glossary || []).filter(function (g) { return g.term && txt.indexOf(String(g.term).toLowerCase()) >= 0; }).map(function (g) { return { t: g.term, d: g.desc }; }))
+      .forEach(function (g) { var k = String(g.t).toLowerCase().replace(/\s+/g, ""); if (k && !seen[k]) { seen[k] = 1; out.push(g); } });
+    return LN.gloss({ t: t.id + " " + name(t) + " 용어", terms: out.slice(0, 30), src: t.id + " 교과서 용어 풀이", chid: "ad-" + t.id + "|gl", f: "콘텐츠·마케팅",
+      empty: '<p class="ln-hint">이 과 글에 나오는 용어가 아직 없어요. 위 「🔎 개념 더 설명」에서 물으면 용어 풀이가 같이 와요.</p>' });
   }
   function memoHtml(list) {
     var withMemo = list.filter(function (t) { return ((t.book || {}).memo || []).length; });
