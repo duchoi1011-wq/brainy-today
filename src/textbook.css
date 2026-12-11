@@ -130,6 +130,7 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 .tb-sh-in { position: relative; display: grid; gap: 12px; width: min(640px, 100vw); max-height: 88vh; overflow-y: auto; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--surface); border: 1px solid var(--line); }
 @media (min-width: 761px) { .tb-sheet { align-items: center; } .tb-sh-in { border-radius: 16px; } }
 .tb-sh-in label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
-.tb-sh-in .tb-in { font: inherit; font-size: 16px; font-weight: 400; }
+.tb-sh-in .tb-in { font: inherit; font-size: 16px; font-weight: 400; min-height: 44px; }
 .tb-sh-in .tb-over { color: var(--tb-warn); }
 .tb-sh-in .btn { min-height: 44px; }
+.tb-pickhint { margin: 10px 0 0; font-size: 13px; color: var(--muted, #6b7280); }

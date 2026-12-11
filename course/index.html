@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "ea91b21889"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
-<script src="../shim.js?v=ea91b21889"></script>
+<script>window.BRAINY_VERSION = "9548be7746"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
+<script src="../shim.js?v=9548be7746"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -607,9 +607,10 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 .tb-sh-in { position: relative; display: grid; gap: 12px; width: min(640px, 100vw); max-height: 88vh; overflow-y: auto; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--surface); border: 1px solid var(--line); }
 @media (min-width: 761px) { .tb-sheet { align-items: center; } .tb-sh-in { border-radius: 16px; } }
 .tb-sh-in label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
-.tb-sh-in .tb-in { font: inherit; font-size: 16px; font-weight: 400; }
+.tb-sh-in .tb-in { font: inherit; font-size: 16px; font-weight: 400; min-height: 44px; }
 .tb-sh-in .tb-over { color: var(--tb-warn); }
 .tb-sh-in .btn { min-height: 44px; }
+.tb-pickhint { margin: 10px 0 0; font-size: 13px; color: var(--muted, #6b7280); }
 
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}
 main>.tb-doc{align-self:center;width:min(880px,calc(100vw - 24px))}   /* 📘 참고서는 넓게 읽는다 — 640 한 줄 칸이 좁다는 2026-12-07 「너무 조잡하고 작게」 */   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
@@ -1501,7 +1502,7 @@ window.TV = (() => {
    id = 강의 "course-<강의 id>-<p Part 번호 | ch 차시 | all>" · 광고 "ad-<과 번호>". */
 var TB = (function () {
   var db = null, onChange = function () {};
-  var PAGE = {}, REQ = {}, EDT = {}, CHAT = {}, ON = {}, INFO = {}, PARSED = {}, OPEN = {}, DRAFT = {}, EDIT = {}, FOCUSED = "";
+  var PAGE = {}, REQ = {}, EDT = {}, CHAT = {}, ON = {}, INFO = {}, PARSED = {}, OPEN = {}, DRAFT = {}, FOCUSED = "";
   var FIXED = ["파트 요약 해설", "용어 풀이", "한눈에 정리", "확인 문제", "내 일에 옮기기"];
   var LEARN = "../palace/#learn", MAX_FLOW = 8;
   var SENT = (function () { try { return JSON.parse(lsGet("tb.sent") || "{}") || {}; } catch (e) { return {}; } })();
@@ -1624,7 +1625,7 @@ var TB = (function () {
   }
 
   /* ── 한 칸(파트 요약 해설 · 챕터 · 용어 …) ── */
-  function sendBtn(id, i) { var k = id + "|" + i, s = SENT[k]; return '<div class="tb-send">' + (s ? '<span class="pill tb-ok">✓ 학습 앱에 보냄 ' + esc(when(s)) + '</span> <a class="btn" href="' + LEARN + '" target="_blank" rel="noopener">러닝 노트 열기 →</a> ' : "") + '<button type="button" class="btn" data-tbsend="' + esc(k) + '">📒 ' + (s ? "다시 고쳐서 보내기" : "학습 앱에 보내기 · 고쳐서") + "</button></div>" + (EDIT[k] ? editHtml(id, i) : ""); }
+  function sendBtn(id, i) { var k = id + "|" + i, s = SENT[k]; return '<div class="tb-send">' + (s ? '<span class="pill tb-ok">✓ 학습 앱에 보냄 ' + esc(when(s)) + '</span> <a class="btn" href="' + LEARN + '" target="_blank" rel="noopener">러닝 노트 열기 →</a> ' : "") + '<button type="button" class="btn" data-tbsend="' + esc(k) + '">📒 ' + (s ? "다시 고쳐서 보내기" : "학습 앱에 보내기 · 고쳐서") + "</button></div>"; }
   function secBody(id, i, sec) { return blocks(sec.L) + (sec.fixed === "확인 문제" ? "" : sendBtn(id, i)) + '<p class="tb-fixit"><button type="button" class="tb-fixbtn" data-tbfix="' + esc(id + "|" + i) + '">✏ 이 칸 고쳐 달라기 — 표로 · 쉽게 · 짧게 …</button></p>'; }
   function secHtml(id, i, sec) {
     var o = OPEN[id] || {}, k = id + "|" + i;
@@ -1648,7 +1649,7 @@ var TB = (function () {
       '<div class="tb-head"><span class="tb-eye">📘 참고서</span><h2 class="tb-title">' + inl(d.title || info.unit || "") + "</h2>" +
       '<p class="tb-meta">챕터 ' + chs + " · 확인 문제 " + qn + " · 약 " + Math.round((p.chars || d.md.length) / 100) / 10 + "천 자 · " + esc(when(p.at)) + " 판</p>" +
       '<div class="tb-acts"><button type="button" class="btn" data-tball="' + esc(id) + '">' + (allOpen ? "모두 접기" : "모두 펼치기") + "</button>" +
-      (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div></div>" +
+      (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div>" + PICK_HINT + "</div>" +
       blocks(d.pre) +
       tocHtml(id, d) + chatHtml(id, d) +
       d.secs.map(function (s, i) { return secHtml(id, i, s); }).join("") +
@@ -1708,7 +1709,7 @@ var TB = (function () {
     var part = d.secs.filter(function (s) { return s.fixed === "파트 요약 해설"; })[0];
     return '<section class="tb-card tb-cmp">' + genHtml(id, true) + '<div class="tb-gen-h"><b>📘 참고서</b><span class="tb-min">' + esc(when(PAGE[id].at)) + " 판</span></div>" +
       (part ? "<p>" + esc(firstSentence(plain(part.L.filter(function (l) { return l.trim() && !special(l); }).join(" ")), 140)) + "</p>" : "") +
-      '<a class="btn primary" href="' + esc(opt.href || "#") + '">참고서 크게 읽기 — 요약 해설 · 챕터 · 확인 문제 →</a></section>';
+      '<a class="btn primary" href="' + esc(opt.href || "#") + '">참고서 크게 읽기 — 요약 해설 · 챕터 · 확인 문제 →</a>' + PICK_HINT + "</section>";
   }
   /* ── 실습 칸 → 그 칸이 하는 챕터 ── */
   var norm = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9가-힣]/g, ""); };
@@ -1749,27 +1750,9 @@ var TB = (function () {
     return (DRAFT[k] = { t: plain(title), flow: flow.join("\n"), ask: "「" + plain(shortH(s)) + "」" + eul(plain(shortH(s))) + " 내 말로 설명해 봐" });
   }
   function eul(w) { var c = String(w).replace(/[\s」)\]]+$/, "").slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "를" : "을"; }   // 받침 없으면 「를」
-  function editHtml(id, i) {
-    var k = id + "|" + i, dr = draftOf(id, i), n = dr.flow.split("\n").filter(function (x) { return x.trim(); }).length;
-    return '<div class="tb-ed" data-tbed="' + esc(k) + '"><b>📒 학습 앱(러닝 노트)에 보내기 — 고친 뒤 보내요</b>' +
-      '<label><span>제목</span><input class="tb-in" data-tbf="t" value="' + esc(dr.t) + '"></label>' +
-      '<label><span>외울 흐름 · 한 줄에 하나 (' + MAX_FLOW + '줄까지 — 지금 <span data-tbcount>' + n + '</span>줄)</span><textarea class="tb-in" data-tbf="flow" rows="7">' + esc(dr.flow) + "</textarea></label>" +
-      '<label><span>떠올리기 질문 · 한 줄에 하나 (2개까지)</span><textarea class="tb-in" data-tbf="ask" rows="2">' + esc(dr.ask) + "</textarea></label>" +
-      '<p class="tb-hint">러닝 노트 「체화」 탭에 「대기」로 들어가요. 외울지는 거기서 정해요. 같은 제목으로 다시 보내면 흐름만 바뀌어요.</p>' +
-      '<div class="tb-acts"><button type="button" class="btn primary" data-tbok="' + esc(k) + '">보내기</button><button type="button" class="btn" data-tbcancel="' + esc(k) + '">닫기</button></div></div>';
-  }
   var hid = function (s) { var h = 2166136261; for (var c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
-  function send(k) {
-    var p = k.split("|"), id = p[0], dr = DRAFT[k], info = INFO[id] || {};
-    if (!dr || !db) { toast("기록 저장소에 연결된 뒤 보낼 수 있어요. 새로고침해 주세요."); return; }
-    var flow = dr.flow.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ask = dr.ask.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
-    if (!dr.t.trim() || !flow.length) { toast("제목과 외울 흐름 한 줄은 있어야 해요."); return; }
-    if (flow.length > MAX_FLOW) { toast("외울 흐름은 " + MAX_FLOW + "줄까지예요. 지금 " + flow.length + "줄 — 줄여 주세요."); return; }
-    learnIn({ app: info.app, cid: info.cid, cname: info.app === "ad" ? "광고 실습" : (info.cname || ""), chid: id + "|" + p[1], t: dr.t, flow: flow, ask: ask, key: id + "|" + dr.t }).then(function (ed) {
-      SENT[k] = ed.at; try { lsPut("tb.sent", JSON.stringify(SENT)); } catch (e) {}
-      delete EDIT[k]; toast("러닝 노트 「체화」 탭에 보냈어요 — 흐름 " + flow.length + "줄 (맥이 볼트에 넣으면 보여요)"); repaint();
-    }, function () { toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
-  }
+
+
   /* 러닝 노트 「체화」로 한 덩이 — 참고서 챕터 · 광고 실습 「개념 더 설명」이 같이 쓴다. 같은 key 로 다시 보내면 흐름만 바뀐다 */
   function learnIn(o) {
     if (!db) return Promise.reject(new Error("no db"));
@@ -1780,32 +1763,34 @@ var TB = (function () {
   /* ── 📒 고른 글 → 학습 노트 — 모든 학습 앱의 교과서 (2026-12-11 동욱 「교과서 자체에서 … 지정해서 … 어느 부분이든 그대로 학습노트에 가져올수 있도록」 · 앱 규칙 「만들 때」 기준)
      교과서 칸(.tb-card · 광고 .adbk · [data-learnpick]) 안에서 글을 고르면(드래그 · 폰은 길게 누르기) 아래에 「📒 고른 글 학습 노트로」 줄이 뜬다 →
      창(sheet)에서 제목 · 외울 흐름 · 떠올리기 질문을 고친 뒤 learnIn. 개념 더 설명 답 · 다른 칸도 sheet() 를 같이 쓴다 ── */
-  var PICK_IN = ".tb-card, .adbk, [data-learnpick]", PICK = null, SHEET = null;
+  var PICK_IN = ".tb-card, .tb-doc, .adbk, [data-learnpick]", PICK_SKIP = ".tb-gen, .tb-hint, .tb-pickhint, .tb-send, .tb-fixit, .tb-acts, .tb-src, .tb-meta, .tb-eye, .tb-err, [data-tbchat], .btn, a.btn, button, input, textarea, select, .tb-pickbar, .ex-chips, .ex-f, .muted.small, .ex-sent, .ex-wait, .ex-err", PICK = null, SHEET = null;
+  var PICK_HINT = '<p class="tb-pickhint">💡 외우고 싶은 곳을 골라 보세요(드래그 · 폰은 길게 누르기) — 아래에 「📒 학습 노트로」가 떠요.</p>';
   function appInfo() { var a = window.BRAINY_APP || {}; return { cid: a.key || "", cname: a.name || "" }; }
   function linesOf(txt) {
-    var L = String(txt || "").replace(/\r/g, "").split(/\n+/).map(function (l) { return l.replace(/^[\s•\-*·▸►✓✔]+/, "").replace(/`|\*\*/g, "").trim(); }).filter(function (l) { return l.length > 1; });
+    var L = String(txt || "").replace(/\r/g, "").split(/\n+/).map(function (l) { return l.replace(/^[\s•\-*·▸►✓✔]+/, "").replace(/`|\*\*/g, "").replace(/\t+/g, " · ").trim(); }).filter(function (l) { return l.length > 1; });
     if (L.length === 1 && L[0].length > 110) L = L[0].split(/(?<=[.!?])\s+/).map(function (x) { return x.trim(); }).filter(Boolean);   // 긴 한 문단이면 문장으로
     return L;
   }
+  function cleanT(x) { return shortT(String(x || "").replace(/^[^0-9A-Za-z가-힣]+/, "").replace(/\s*[—-]\s*눌러서.*$/, "").trim(), 30); }
   function titleNear(node) {
     var e = node && (node.nodeType === 1 ? node : node.parentElement); if (!e) return "";
     var d = e.closest("details"), s = d && d.querySelector(":scope > summary");
-    if (s) return plain(s.textContent).replace(/^📘\s*이 칸이 하는 챕터\s*/, "").slice(0, 40);
-    for (var x = e; x && !x.matches(PICK_IN); x = x.parentElement) { var h = x.querySelector && x.querySelector(":scope > h2, :scope > h3, :scope > h4"); if (h) return plain(h.textContent).slice(0, 40); }
+    if (s) return cleanT(plain(s.textContent).replace(/^📘\s*이 칸이 하는 챕터\s*/, ""));
+    for (var x = e; x && !x.matches(PICK_IN); x = x.parentElement) { var h = x.querySelector && x.querySelector(":scope > h2, :scope > h3, :scope > h4"); if (h) return cleanT(h.textContent); }
     return "";
   }
   function pickNow() {
     var sel = window.getSelection && window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     var r = sel.getRangeAt(0), box = r.commonAncestorContainer; box = box.nodeType === 1 ? box : box.parentElement;
-    if (!box || !box.closest(PICK_IN) || box.closest("input, textarea, .tb-sheet, .tb-ed, .tb-pickbar")) return null;
+    if (!box || !box.closest(PICK_IN) || box.closest("input, textarea, .tb-sheet, .tb-pickbar, .tb-gen, .tb-pickhint, [data-tbchat]")) return null;
     var tmp = document.createElement("div"); tmp.style.cssText = "position:fixed;left:-9999px;top:0;white-space:pre-wrap"; tmp.appendChild(r.cloneContents());
-    tmp.querySelectorAll("button, input, textarea, select, .tb-pickbar, .ex-chips, .ex-f, .muted.small").forEach(function (x) { x.remove(); });   // 단추 글자·안내 글은 빼고 본문만
+    tmp.querySelectorAll(PICK_SKIP).forEach(function (x) { x.remove(); });   // 단추 글자·안내 글은 빼고 본문만
     tmp.querySelectorAll("p, li, h2, h3, h4, div, summary, tr").forEach(function (x) { x.appendChild(document.createTextNode("\n")); });
     document.body.appendChild(tmp); var txt = (tmp.innerText || tmp.textContent || "").trim(); tmp.remove();
     if (txt.length < 4) return null;
     return { txt: txt, title: titleNear(r.startContainer) };
   }
-  function shortT(x) { x = String(x).replace(/[.。!?]+$/, ""); if (x.length <= 24) return x; var c = x.slice(0, 24), k = c.lastIndexOf(" "); return (k > 8 ? c.slice(0, k) : c) + "…"; }
+  function shortT(x, n) { n = n || 24; x = String(x).replace(/[.。!?]+$/, ""); if (x.length <= n) return x; var c = x.slice(0, n), k = c.lastIndexOf(" "); return (k > 8 ? c.slice(0, k) : c) + "…"; }
   function pickBar() {
     var b = document.querySelector(".tb-pickbar"); if (b) return b;
     b = document.createElement("div"); b.className = "tb-pickbar"; b.hidden = true; b.setAttribute("role", "region"); b.setAttribute("aria-label", "고른 글 학습 노트로");
@@ -1813,16 +1798,22 @@ var TB = (function () {
     b.addEventListener("mousedown", function (e) { e.preventDefault(); });   // 누를 때 고른 글이 풀리지 않게
     document.body.appendChild(b); return b;
   }
+  function placeBar(b) {   // 마우스 화면은 고른 글 바로 위(아래 입력칸을 안 가리게) · 터치 화면은 아래(폰 복사 메뉴가 위에 뜸)
+    b.style.top = ""; b.style.bottom = "";
+    if (!window.matchMedia || !matchMedia("(pointer: fine)").matches) return;
+    try { var r = getSelection().getRangeAt(0).getBoundingClientRect(), h = b.offsetHeight || 62, y = r.top - h - 8; if (y < 8) y = Math.min(innerHeight - h - 8, r.bottom + 8); b.style.top = Math.round(y) + "px"; b.style.bottom = "auto"; } catch (e) {}
+  }
   var pickT = 0;
   document.addEventListener("selectionchange", function () {
     clearTimeout(pickT); pickT = setTimeout(function () {
       if (SHEET) return;
       var p = pickNow(), b = pickBar();
-      if (p) { PICK = p; b.querySelector("[data-tbpickn]").textContent = linesOf(p.txt).length + "줄"; b.hidden = false; } else { b.hidden = true; }
+      if (p) { PICK = p; b.querySelector("[data-tbpickn]").textContent = linesOf(p.txt).length + "줄"; b.hidden = false; placeBar(b); } else { b.hidden = true; }
     }, 150);
   });
   function sheet(o) {   // o: {t, flow:[…] 또는 글, ask, src, key, chid, onSent}
     var ai = appInfo(), flow = Array.isArray(o.flow) ? o.flow : linesOf(o.flow);
+    if (o.t && flow.length > 1 && cleanT(flow[0]) === cleanT(o.t)) flow = flow.slice(1);   // 고른 글 첫 줄이 칸 제목이면 뺀다
     SHEET = { o: o, t: o.t || "", flow: flow.join("\n"), ask: o.ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : "") };
     var w = document.querySelector(".tb-sheet"); if (w) w.remove();
     w = document.createElement("div"); w.className = "tb-sheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "학습 노트로 보내기");
@@ -1863,7 +1854,7 @@ var TB = (function () {
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && SHEET) sheetClose(); });
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "tb-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
-  function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbed],[data-tbchat]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
+  function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbchat]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
 
   function ask(id) {
     var info = INFO[id]; if (!info || !db) { toast("기록 저장소에 연결된 뒤 만들 수 있어요. 새로고침해 주세요."); return; }
@@ -1875,7 +1866,7 @@ var TB = (function () {
   }
 
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-tbgen],[data-tbgo],[data-tball],[data-tbsend],[data-tbok],[data-tbcancel],[data-tbchatgo],[data-tbundo],[data-tbfix]"); if (!b) return;
+    var b = e.target.closest("[data-tbgen],[data-tbgo],[data-tball],[data-tbsend],[data-tbchatgo],[data-tbundo],[data-tbfix]"); if (!b) return;
     if (b.dataset.tbchatgo) return chatSend(b.dataset.tbchatgo);
     if (b.dataset.tbundo) return chatSend(b.dataset.tbundo, true);
     if (b.dataset.tbfix) {   // 칸의 「✏ 이 칸 고쳐 달라기」 → 위 대화 칸을 그 칸으로 맞추고 쓰는 칸에 커서
@@ -1887,16 +1878,15 @@ var TB = (function () {
     if (b.dataset.tbgen) return ask(b.dataset.tbgen);
     if (b.dataset.tbgo) { var g = b.dataset.tbgo.split("|"); (OPEN[g[0]] = OPEN[g[0]] || {})[g[1]] = true; var el = document.getElementById("tb-" + g[0] + "-" + g[1]); if (el) { if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
     if (b.dataset.tball) { var id = b.dataset.tball, d = parse(id); if (!d) return; var all = d.secs.every(function (s, i) { return s.fixed === "파트 요약 해설" || (OPEN[id] || {})[i]; }); OPEN[id] = {}; if (!all) d.secs.forEach(function (s, i) { OPEN[id][i] = true; }); repaint(); return; }
-    if (b.dataset.tbsend) { EDIT[b.dataset.tbsend] = true; repaint(); setTimeout(function () { var t = document.querySelector('[data-tbed="' + b.dataset.tbsend + '"] textarea'); if (t) t.focus(); }, 30); return; }
-    if (b.dataset.tbok) return send(b.dataset.tbok);
-    if (b.dataset.tbcancel) { delete EDIT[b.dataset.tbcancel]; repaint(); }
+    if (b.dataset.tbsend) {   // 📒 챕터 보내기도 공용 창 하나 (앱 규칙 「만들 때」 28)
+      var sk = b.dataset.tbsend, sp = sk.split("|"), dr = draftOf(sp[0], +sp[1]), dd = parse(sp[0]), sc = dd && dd.secs[+sp[1]];
+      return sheet({ t: dr.t, flow: dr.flow.split("\n"), ask: dr.ask, src: sc ? plain(shortH(sc)) : "참고서", chid: sk, key: sp[0] + "|" + dr.t,
+        onSent: function (ed) { SENT[sk] = ed.at; try { lsPut("tb.sent", JSON.stringify(SENT)); } catch (x) {} repaint(); } });
+    }
   });
   document.addEventListener("input", function (e) {
     var cs = e.target.closest("[data-tbsay],[data-tbcs]");
     if (cs) { var cid = cs.dataset.tbsay || cs.dataset.tbcs, ch = CHAT[cid] || (CHAT[cid] = { say: "", scope: "" }); if (cs.dataset.tbsay) ch.say = cs.value; else ch.scope = cs.value; return; }
-    var f = e.target.closest("[data-tbf]"), w = f && f.closest("[data-tbed]"); if (!w) return;
-    var dr = DRAFT[w.dataset.tbed]; if (!dr) return; dr[f.dataset.tbf] = f.value;
-    if (f.dataset.tbf === "flow") { var c = w.querySelector("[data-tbcount]"); if (c) { var cn = f.value.split("\n").filter(function (x) { return x.trim(); }).length; c.textContent = cn; c.parentNode.classList.toggle("tb-over", cn > MAX_FLOW); } }
   });
   document.addEventListener("toggle", function (e) {
     var s = e.target; if (s.dataset && s.dataset.tbchat) { (CHAT[s.dataset.tbchat] = CHAT[s.dataset.tbchat] || { say: "", scope: "" }).open = s.open; return; }
@@ -1909,7 +1899,7 @@ var TB = (function () {
   });
   setInterval(function () { document.querySelectorAll(".tb-min[data-since]").forEach(function (e) { e.textContent = ago(e.dataset.since); }); }, 20000);
   /* 지금 편집 칸에 쓰는 중이면 앱이 본문을 다시 그리지 않게 (한글 조합 보호) */
-  function typing() { var a = document.activeElement; return !!(SHEET || a && a.closest && (a.closest("[data-tbed]") || (a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
+  function typing() { var a = document.activeElement; return !!(SHEET || a && a.closest && ((a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
   return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing, learnIn: learnIn, sheet: sheet, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
 })();
 
