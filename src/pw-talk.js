@@ -77,7 +77,7 @@
   /* 오른쪽 「노트」 — 왜 이 태스크인가 · 다음 한 걸음 · 프로젝트 목표 · 노트 위치 */
   function pwNote(t) {
     var p = proj(t.project);
-    return '<div class="pw-note">' + (t.why ? '<section class="panel nb"><h3>왜 이게 다음 한 걸음인가</h3><p>' + md(t.why) + "</p></section>" : "") +
+    return '<div class="pw-note" data-learnpick data-learntitle="' + esc(t.name) + '" data-learnsrc="' + esc("태스크 · " + t.name) + '">' + (t.why ? '<section class="panel nb"><h3>왜 이게 다음 한 걸음인가</h3><p>' + md(t.why) + "</p></section>" : "") +
       (t.next ? '<section class="panel nb"><h3>다음 한 걸음 (노트)</h3><p>' + md(t.next) + "</p></section>" : "") +
       (p ? '<section class="panel nb"><h3>프로젝트 「' + esc(p.name) + '」</h3>' + (p.deliverable ? "<p><b>끝났다고 말할 결과</b> " + esc(p.deliverable) + "</p>" : "") + (p.about ? '<p class="muted">' + esc(p.about) + "</p>" : "") + '<p><a href="#p/' + enc(p.name) + '">이 프로젝트 태스크 모두 →</a></p></section>' : "") +
       '<section class="panel nb"><h3>정보</h3><ul>' + (t.estimate ? "<li>예상 " + esc(t.estimate) + "</li>" : "") + (t.due ? "<li>기한 " + esc(t.due) + "</li>" : "") + (t.owner ? "<li>담당 " + esc(t.owner) + "</li>" : "") + (t.created ? "<li>만든 날 " + esc(t.created) + "</li>" : "") +
