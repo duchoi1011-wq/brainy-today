@@ -17,7 +17,7 @@ var TB = (function () {
   var db = null, onChange = function () {};
   var PAGE = {}, REQ = {}, EDT = {}, CHAT = {}, ON = {}, INFO = {}, PARSED = {}, OPEN = {}, DRAFT = {}, FOCUSED = "";
   var FIXED = ["파트 요약 해설", "용어 풀이", "한눈에 정리", "확인 문제", "내 일에 옮기기"];
-  var LEARN = "../palace/#learn", MAX_FLOW = 8;
+  var LEARN = LN.LEARN, MAX_FLOW = LN.MAX_FLOW;
   var SENT = (function () { try { return JSON.parse(lsGet("tb.sent") || "{}") || {}; } catch (e) { return {}; } })();
 
   function init(d, cb) { db = d; if (cb) onChange = cb; Object.keys(ON).forEach(function (id) { delete ON[id]; watch(id); }); }
@@ -263,142 +263,11 @@ var TB = (function () {
     return (DRAFT[k] = { t: plain(title), flow: flow.join("\n"), ask: "「" + plain(shortH(s)) + "」" + eul(plain(shortH(s))) + " 내 말로 설명해 봐" });
   }
   function eul(w) { var c = String(w).replace(/[\s」)\]]+$/, "").slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "를" : "을"; }   // 받침 없으면 「를」
-  var hid = function (s) { var h = 2166136261; for (var c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 
 
-  /* 러닝 노트 「체화」로 한 덩이 — 참고서 챕터 · 광고 실습 「개념 더 설명」이 같이 쓴다. 같은 key 로 다시 보내면 흐름만 바뀐다 */
-  function learnIn(o) {
-    if (!db) return Promise.reject(new Error("no db"));
-    var ed = { kind: "learn-in", from: o.app || "", cid: String(o.cid || o.app || ""), cname: o.cname || "", chid: String(o.chid || ""),
-      chtitle: String(o.t || "").trim(), flow: o.flow, ask: (o.ask || []).slice(0, 2), status: "올림", at: new Date().toISOString() };
-    return db.doc("pl.edit/tb-" + hid(o.key || ed.chid + "|" + ed.chtitle)).set(ed).then(function () { return ed; });
-  }
-  /* ── 📒 고른 글 → 학습 노트 — 모든 학습 앱의 교과서 (2026-12-11 동욱 「교과서 자체에서 … 지정해서 … 어느 부분이든 그대로 학습노트에 가져올수 있도록」 · 앱 규칙 「만들 때」 기준)
-     교과서 칸(.tb-card · 광고 .adbk · [data-learnpick]) 안에서 글을 고르면(드래그 · 폰은 길게 누르기) 아래에 「📒 고른 글 학습 노트로」 줄이 뜬다 →
-     창(sheet)에서 제목 · 외울 흐름 · 떠올리기 질문을 고친 뒤 learnIn. 개념 더 설명 답 · 다른 칸도 sheet() 를 같이 쓴다 ── */
-  var PICK_IN = ".tb-card, .tb-doc, .adbk, [data-learnpick]", PICK_SKIP = ".tb-gen, .tb-hint, .tb-pickhint, .tb-send, .tb-fixit, .tb-acts, .tb-src, .tb-meta, .tb-eye, .tb-err, [data-tbchat], .btn, a.btn, button, input, textarea, select, .tb-pickbar, .ex-chips, .ex-f, .muted.small, .ex-sent, .ex-wait, .ex-err", PICK = null, SHEET = null;
-  var PICK_HINT = '<p class="tb-pickhint">💡 외우고 싶은 곳을 골라 보세요(드래그 · 폰은 길게 누르기) — 「📒 학습 노트로」 줄이 떠요.</p>';
-  function appInfo() { var a = window.BRAINY_APP || {}; return { cid: a.key || "", cname: a.name || "" }; }
-  function linesOf(txt) {
-    var L = String(txt || "").replace(/\r/g, "").split(/\n+/).map(function (l) { return l.replace(/^[\s•\-*·▸►✓✔]+/, "").replace(/`|\*\*/g, "").replace(/\t+/g, " · ").trim(); }).filter(function (l) { return l.length > 1; });
-    L = L.reduce(function (a, l) { return a.concat(l.length > 90 ? l.split(/(?<=[.!?])\s+/).map(function (x) { return x.trim(); }).filter(Boolean) : [l]); }, []);   // 긴 문단은 문장마다 한 줄 — 줄마다 골라 보낸다
-    return L;
-  }
-  function cleanT(x) { return shortT(String(x || "").replace(/^[^0-9A-Za-z가-힣]+/, "").replace(/\s*[—-]\s*눌러서.*$/, "").trim(), 30); }
-  function titleNear(node) {
-    var e = node && (node.nodeType === 1 ? node : node.parentElement); if (!e) return "";
-    var d = e.closest("details"), s = d && d.querySelector(":scope > summary"), sb = s && s.querySelector(".tb-st b");
-    if (sb) return cleanT(plain(sb.textContent));   // 참고서 챕터: 번호 · 미리보기 빼고 챕터 이름만
-    if (s) return cleanT(plain(s.textContent).replace(/^📘\s*이 칸이 하는 챕터\s*/, ""));
-    for (var x = e; x && !x.matches(PICK_IN); x = x.parentElement) { var h = x.querySelector && x.querySelector(":scope > h2, :scope > h3, :scope > h4"); if (h) return cleanT(h.textContent); }
-    return "";
-  }
-  function pickNow() {
-    var sel = window.getSelection && window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
-    var r = sel.getRangeAt(0), box = r.commonAncestorContainer; box = box.nodeType === 1 ? box : box.parentElement;
-    var NO = "input, textarea, .tb-sheet, .tb-pickbar, .tb-gen, .tb-pickhint, [data-tbchat]", st = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
-    if (!box || !box.closest(PICK_IN) || box.closest(NO) || (st && st.closest(NO))) return null;   // 고르기 시작이 안내 · 대화 칸이면 줄 없음
-    var tmp = document.createElement("div"); tmp.style.cssText = "position:fixed;left:-9999px;top:0;white-space:pre-wrap"; tmp.appendChild(r.cloneContents());
-    tmp.querySelectorAll(PICK_SKIP).forEach(function (x) { x.remove(); });   // 단추 글자·안내 글은 빼고 본문만
-    tmp.querySelectorAll("p, li, h2, h3, h4, div, summary, tr").forEach(function (x) { x.appendChild(document.createTextNode("\n")); });
-    document.body.appendChild(tmp); var txt = (tmp.innerText || tmp.textContent || "").trim(); tmp.remove();
-    if (txt.length < 4) return null;
-    return { txt: txt, title: titleNear(r.startContainer) };
-  }
-  function shortT(x, n) { n = n || 24; x = String(x).replace(/[.。!?]+$/, ""); if (x.length <= n) return x; var c = x.slice(0, n), k = c.lastIndexOf(" "); return (k > 8 ? c.slice(0, k) : c) + "…"; }
-  function pickBar() {
-    var b = document.querySelector(".tb-pickbar"); if (b) return b;
-    b = document.createElement("div"); b.className = "tb-pickbar"; b.hidden = true; b.setAttribute("role", "region"); b.setAttribute("aria-label", "고른 글 학습 노트로");
-    b.innerHTML = '<button type="button" class="btn primary" data-tbpick>📒 고른 글 학습 노트로 · <span data-tbpickn></span></button><button type="button" class="btn" data-tbpickx aria-label="고르기 풀기">✕</button>';
-    b.addEventListener("mousedown", function (e) { e.preventDefault(); });   // 누를 때 고른 글이 풀리지 않게
-    document.body.appendChild(b); return b;
-  }
-  function placeBar(b) {   // 마우스 화면은 고른 글 바로 위(아래 입력칸을 안 가리게) · 터치 화면은 아래(폰 복사 메뉴가 위에 뜸)
-    b.style.top = ""; b.style.bottom = "";
-    if (!window.matchMedia || !matchMedia("(pointer: fine)").matches) return;
-    try { var r = getSelection().getRangeAt(0).getBoundingClientRect(), h = b.offsetHeight || 62, y = r.top - h - 8; if (y < 8) y = Math.min(innerHeight - h - 8, r.bottom + 8); b.style.top = Math.round(y) + "px"; b.style.bottom = "auto"; } catch (e) {}
-  }
-  var pickT = 0;
-  document.addEventListener("selectionchange", function () {
-    clearTimeout(pickT); pickT = setTimeout(function () {
-      if (SHEET) return;
-      var p = pickNow(), b = pickBar();
-      if (p) { PICK = p; b.querySelector("[data-tbpickn]").textContent = linesOf(p.txt).length + "줄"; b.hidden = false; placeBar(b); } else { b.hidden = true; }
-    }, 150);
-  });
-  function sheet(o) {   // o: {t, flow:[…] 또는 글, ask, src, key, chid, onSent}
-    var ai = appInfo(), flow = Array.isArray(o.flow) ? o.flow : linesOf(o.flow);
-    if (o.t && flow.length > 1 && cleanT(flow[0]) === cleanT(o.t)) flow = flow.slice(1);   // 고른 글 첫 줄이 칸 제목이면 뺀다
-    // 외울 흐름은 줄마다 체크 + 그 자리 고치기 (2026-12-11 동욱 「다 보내고 싶지 않을 수 있으니 수정을 어느 정도 해서」) — 처음엔 소제목 빼고 앞 8줄만 체크
-    SHEET = { o: o, t: o.t || "", rows: rowsInit(flow), ask: o.ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : "") };
-    var w = document.querySelector(".tb-sheet"); if (w) w.remove();
-    w = document.createElement("div"); w.className = "tb-sheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "학습 노트로 보내기");
-    w.innerHTML = '<div class="tb-sh-bd" data-tbshx></div><div class="tb-sh-in"><b>📒 학습 노트(러닝 노트 「체화」)로 — 고친 뒤 보내요</b>' +
-      (o.src ? '<p class="tb-hint">가져온 곳: ' + esc((ai.cname ? ai.cname + " · " : "") + o.src) + "</p>" : "") +
-      '<label><span>제목</span><input class="tb-in" data-tbsh="t" value="' + esc(SHEET.t) + '"></label>' +
-      '<div class="tb-flow"><div class="tb-flow-h"><b>외울 흐름</b> <span data-tbshn></span></div>' +
-      '<p class="tb-hint">보낼 줄만 체크하세요. 글은 눌러서 바로 고쳐요.</p><div class="tb-rows" data-tbrows></div>' +
-      '<div class="tb-acts"><button type="button" class="btn" data-tbadd>＋ 줄 더하기</button><button type="button" class="btn" data-tball2></button></div></div>' +
-      '<label><span>떠올리기 질문 · 한 줄에 하나 (2개까지)</span><textarea class="tb-in" data-tbsh="ask" rows="2">' + esc(SHEET.ask) + "</textarea></label>" +
-      '<p class="tb-hint">같은 제목으로 다시 보내면 흐름만 바뀌어요. 외울지는 러닝 노트에서 정해요.</p>' +
-      '<div class="tb-acts"><button type="button" class="btn primary" data-tbshok>보내기</button><button type="button" class="btn" data-tbshx>닫기</button></div></div>';
-    document.body.appendChild(w); pickBar().hidden = true; rowsPaint();
-    setTimeout(function () { var t = w.querySelector('[data-tbsh="t"]'); if (t) t.focus(); }, 30);
-  }
-  function headish(x) { x = String(x).trim(); return x.length <= 12 && !/[.!?다요]$/.test(x); }   // 「해설」 「★ 핵심」 「예시로 보기」 같은 소제목 줄
-  function rowsInit(flow) { var n = 0; return flow.map(function (x) { var on = !headish(x) && n < MAX_FLOW; if (on) n++; return { t: x, on: on }; }); }   // 처음엔 소제목 빼고 앞 8줄만 체크
-  function rowsOn() { return SHEET.rows.filter(function (r) { return r.on; }).map(function (r) { return r.t.split("\n"); }).reduce(function (a, b) { return a.concat(b); }, []).map(function (x) { return x.trim(); }).filter(Boolean); }
-  function rowsCount() {
-    var w = document.querySelector(".tb-sheet"); if (!w || !SHEET) return;
-    var n = rowsOn().length, c = w.querySelector("[data-tbshn]"), all = SHEET.rows.length && SHEET.rows.every(function (r) { return r.on; });
-    c.textContent = "보낼 줄 " + n + " / " + MAX_FLOW + (n > MAX_FLOW ? " — 체크를 줄여 주세요" : ""); c.classList.toggle("tb-over", n > MAX_FLOW);
-    w.querySelector("[data-tball2]").textContent = all ? "모두 풀기" : "모두 체크";
-    w.querySelectorAll(".tb-row").forEach(function (el, i) { el.classList.toggle("tb-off", !SHEET.rows[i].on); });
-  }
-  function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
-  function rowsPaint(focusI) {
-    var box = document.querySelector(".tb-sheet [data-tbrows]"); if (!box) return;
-    box.innerHTML = SHEET.rows.map(function (r, i) {
-      return '<div class="tb-row"><label class="tb-chk"><input type="checkbox" data-tbon="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + (i + 1) + '번째 줄 보내기"></label>' +
-        '<textarea class="tb-in tb-rt" data-tbrt="' + i + '" rows="1" aria-label="' + (i + 1) + '번째 줄">' + esc(r.t) + "</textarea></div>";
-    }).join("");
-    box.querySelectorAll("textarea").forEach(grow); rowsCount();
-    if (focusI != null) { var t = box.querySelector('[data-tbrt="' + focusI + '"]'); if (t) t.focus(); }
-  }
-  function sheetClose() { var w = document.querySelector(".tb-sheet"); if (w) w.remove(); SHEET = null; }
-  function sheetSend() {
-    var S = SHEET; if (!S) return;
-    var flow = rowsOn(), ask = S.ask.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ai = appInfo();
-    if (!S.t.trim() || !flow.length) { toast("제목과 외울 흐름 한 줄은 있어야 해요."); return; }
-    if (flow.length > MAX_FLOW) { toast("외울 흐름은 " + MAX_FLOW + "줄까지예요. 지금 " + flow.length + "줄 체크 — 체크를 줄여 주세요."); return; }
-    if (!db) { toast("기록 저장소에 연결된 뒤 보낼 수 있어요. 새로고침해 주세요."); return; }
-    learnIn({ app: ai.cid, cid: ai.cid, cname: ai.cname, chid: S.o.chid || (location.hash || "") + "|pick|" + hid(flow.join("\n")), t: S.t, flow: flow, ask: ask, key: S.o.key || ai.cid + "|pick|" + S.t.trim() }).then(function (ed) {
-      sheetClose(); toast("러닝 노트 「체화」 탭에 보냈어요 — 흐름 " + flow.length + "줄 (맥이 볼트에 넣으면 보여요)");
-      if (S.o.onSent) S.o.onSent(ed);
-    }, function () { toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
-  }
-  document.addEventListener("click", function (e) {
-    if (e.target.closest("[data-tbpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || shortT(linesOf(p.txt)[0] || ""), flow: p.txt, src: p.title || "고른 글" }); return; }
-    if (e.target.closest("[data-tbpickx]")) { try { window.getSelection().removeAllRanges(); } catch (x) {} pickBar().hidden = true; return; }
-    if (e.target.closest("[data-tbshok]")) return sheetSend();
-    if (e.target.closest("[data-tbadd]") && SHEET) { SHEET.rows.push({ t: "", on: false }); /* 빈 줄은 안 감 — 글을 쓰면(8줄 안일 때) 저절로 체크 */ return rowsPaint(SHEET.rows.length - 1); }
-    if (e.target.closest("[data-tball2]") && SHEET) { var all = SHEET.rows.every(function (r) { return r.on; }); SHEET.rows.forEach(function (r) { r.on = !all; }); return rowsPaint(); }
-    if (e.target.closest("[data-tbshx]")) return sheetClose();
-  });
-  document.addEventListener("input", function (e) {
-    var f = e.target.closest && e.target.closest("[data-tbsh]"); if (!f || !SHEET) return;
-    SHEET[f.dataset.tbsh] = f.value;
-  });
-  document.addEventListener("input", function (e) {   // 흐름 줄 고치기 · 체크
-    if (!SHEET || !e.target.closest) return;
-    var rt = e.target.closest("[data-tbrt]"); if (rt) { var r = SHEET.rows[+rt.dataset.tbrt]; r.t = rt.value; if (rt.value.trim() && !r.on && rowsOn().length < MAX_FLOW && rt.value.trim().length <= 2) { r.on = true; var cb = rt.parentNode.querySelector("input"); if (cb) cb.checked = true; } grow(rt); rowsCount(); return; }
-  });
-  document.addEventListener("change", function (e) {
-    var cb = SHEET && e.target.closest && e.target.closest("[data-tbon]"); if (!cb) return; SHEET.rows[+cb.dataset.tbon].on = cb.checked; rowsCount();
-  });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && SHEET) sheetClose(); });
-  window.addEventListener("resize", function () { if (SHEET) document.querySelectorAll(".tb-sheet .tb-rt").forEach(grow); });   // 폰을 돌려도 줄 칸 높이 맞춤
-  function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "tb-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
+  /* 📒 학습 노트로 — 고른 글 줄 · 보내기 창 · learnIn 은 모든 앱 공통 learn-note.js(LN)로 옮김 (2026-12-11). 여기선 이름만 잇는다 */
+  var learnIn = LN.learnIn, sheet = LN.sheet, PICK_HINT = LN.HINT;
+  function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "ln-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
   function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbchat]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
 
   function ask(id) {
@@ -444,6 +313,6 @@ var TB = (function () {
   });
   setInterval(function () { document.querySelectorAll(".tb-min[data-since]").forEach(function (e) { e.textContent = ago(e.dataset.since); }); }, 20000);
   /* 지금 편집 칸에 쓰는 중이면 앱이 본문을 다시 그리지 않게 (한글 조합 보호) */
-  function typing() { var a = document.activeElement; return !!(SHEET || a && a.closest && ((a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
+  function typing() { var a = document.activeElement; return !!(LN.open() || a && a.closest && ((a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
   return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing, learnIn: learnIn, sheet: sheet, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
 })();
