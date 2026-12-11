@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a900aa3a58"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
-<script src="../shim.js?v=a900aa3a58"></script>
+<script>window.BRAINY_VERSION = "b5b7e73e5d"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
+<script src="../shim.js?v=b5b7e73e5d"></script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1954,7 +1954,7 @@ function formLearn(e, f){
   const flow = [f.tag ? `노리는 곳: ${f.tag}` : "", ...body, ...(f.how || []).map(plain)].filter(Boolean);
   if (!flow.length) return "";
   const t = e.name + " " + f["이름"];
-  return LN.btn({ t, flow, src: "자세 카드 · " + t, why: "운동할 때 이 자세를 몸이 먼저 기억하게", ask: "「" + t + "」 자세를 몸 모양으로 설명해 봐" }, "📒 학습 노트로").replace('class="btn ln-btn"', 'class="btn sm ln-btn"');
+  return LN.btn({ t, flow, src: "자세 카드 · " + t, why: "운동할 때 이 자세를 몸이 먼저 기억하게", ask: "「" + t + "」 자세를 몸 모양으로 설명해 봐" }, "📒 학습 노트로");
 }
 function formCard(e, f, o){   // o.ex = 운동 이름도 보인다(★ 내 자세 목록)
   const im = imgOf(f["사진"]), at = tAt(e, f, f["시점"]), many = scenesOf(f).length > 1, ff = isFF(e.name, f["이름"]);
