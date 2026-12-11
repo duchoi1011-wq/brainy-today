@@ -440,6 +440,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙 · 「고쳐요」 칸) */
 /*@include common.js*/
+/*@include workout-log.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -677,7 +678,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     "하체·코어": ["불가리안 스쿼트", "스쿼트", "행잉 레그레이즈"]
   };
   var WO_DAILY = ["카프 레이즈", "사레레", "벤트오버 사레레"];
-  var WO_ALIAS = { "맨몸 풀업": "풀업" };
+  var WO_ALIAS = WOLOG.ALIAS;
   var WO_KG = [0, 4, 8, 12, 16, 20, 24];
   var WO_REP_LO = [3, 5, 8, 10, 12, 15, 20];
   var WO_REP_HI = [10, 15, 20, 25, 30, 40, 50];
@@ -691,57 +692,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     return a;
   }
   function woSetsText(n) { return String(fv("f-workout-sets", (n || {}).sets) || ""); }
-  function kgStr(k) { return String(Math.round(k * 10) / 10); }
-  function woLine(ex, kg, sets) { return kg > 0 ? ex + " " + kgStr(kg) + "kg " + sets.join("·") : ex + " " + sets.join(" "); }
-  function woName(x) { return WO_ALIAS[x] || x; }
-  /* 세트 기록 — notes.workout.log = 세트마다 {ex · kg · rep · at(시:분)} (읽지 못한 줄은 {raw · at}), 기록한 순서대로.
-     sets 글은 log 를 운동별로 묶어 만든 것 (무게가 다르면 그 운동 줄이 무게마다 한 줄 — 「워킹런지 8kg 20·20」 「워킹런지 28kg 20·20·20」) — 밤 결산은 지금처럼 sets 글을 읽는다.
-     sets 글이 log 로 만든 것과 다르면(예전 기록 · 직접 쓰기 · Brainy가 고침) 글을 다시 읽어 세트로 나누고, 같은 운동·무게·횟수의 시각은 log 에서 이어 받는다 */
-  var WO_REPS = "\\d+(?:(?:\\s*[·,]\\s*|\\s+)\\d+)*";
-  var WO_RX = new RegExp("^(.+?)\\s+(?:(\\d+(?:\\.\\d+)?)\\s*kg\\s*)?(" + WO_REPS + ")$", "i");
-  var WO_RX_KG = new RegExp("^(\\d+(?:\\.\\d+)?)\\s*kg\\s*(" + WO_REPS + ")$", "i");
-  function woParse(text) {
-    var out = [];
-    String(text || "").split("\n").forEach(function (line) {
-      var prev = "";
-      line.split(/\s\/\s/).forEach(function (seg) {
-        seg = seg.trim(); if (!seg) return;
-        var mk = seg.match(WO_RX_KG), m = mk ? null : seg.match(WO_RX), ex = mk ? prev : m ? woName(m[1].trim()) : "";
-        if (!ex || (m && /^\d+(\.\d+)?\s*kg$/i.test(m[1].trim()))) { out.push({ raw: seg, at: "" }); return; }
-        prev = ex;
-        var kg = mk ? +mk[1] : m[2] ? +m[2] : 0;
-        (mk ? mk[2] : m[3]).split(/[\s·,]+/).forEach(function (r) { if (+r > 0) out.push({ ex: ex, kg: kg, rep: +r, at: "" }); });
-      });
-    });
-    return out;
-  }
-  /* 운동별 묶음 — 기록 순서가 섞여도 같은 운동은 처음 나온 자리에 한 묶음 (읽지 못한 줄은 제자리에 하나씩) */
-  function woGroups(es) {
-    var keys = [], g = {};
-    es.forEach(function (e, i) { var k = e.raw != null ? "\u0001" + i : "\u0002" + e.ex; if (!g[k]) { g[k] = { ex: e.ex, raw: e.raw, idx: [] }; keys.push(k); } g[k].idx.push(i); });
-    return keys.map(function (k) { return g[k]; });
-  }
-  /* 한 묶음을 무게별로 — [{kg, idx:[...]}] (처음 나온 무게 순서) */
-  function woByKg(es, idx) {
-    var a = [], by = {};
-    idx.forEach(function (i) { var q = String(+es[i].kg || 0); if (!by[q]) { by[q] = { kg: +q, idx: [] }; a.push(by[q]); } by[q].idx.push(i); });
-    return a;
-  }
-  function woText(es) {
-    return woGroups(es).map(function (g) {
-      if (g.raw != null) return g.raw;
-      return woByKg(es, g.idx).map(function (k) { return woLine(g.ex, k.kg, k.idx.map(function (i) { return es[i].rep; })); }).join("\n");
-    }).join("\n");
-  }
-  function woEntries(n) {
-    var text = woSetsText(n).trim(), log = Array.isArray((n || {}).log) ? n.log.filter(function (e) { return e && (e.raw != null || (e.ex && +e.rep > 0)); }) : [];
-    if (log.length && woText(log) === text) return log.map(function (e) { return Object.assign({}, e); });
-    var es = woParse(text), used = [];
-    es.forEach(function (e) {
-      for (var i = 0; i < log.length; i++) if (!used[i] && (e.raw != null ? log[i].raw === e.raw : log[i].ex === e.ex && +log[i].kg === e.kg && +log[i].rep === e.rep)) { used[i] = 1; e.at = log[i].at || ""; break; }
-    });
-    return es;
-  }
+  /* 세트 기록 읽기·쓰기(woParse · woText · woEntries …)는 src/workout-log.js(WOLOG) 한 곳 — 운동 자세 앱이 카메라로 센 세트도 같은 모양으로 넣는다 */
+  var kgStr = WOLOG.kgStr, woLine = WOLOG.line, woName = WOLOG.name, woParse = WOLOG.parse, woGroups = WOLOG.groups, woByKg = WOLOG.byKg, woText = WOLOG.text;
+  function woEntries(n) { return WOLOG.entries(n, woSetsText(n)); }
   function woNow() { if (dayKey() !== TODAY) return ""; var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
   /* 시각 범위 — 「21:05–21:20」, 시각이 없으면 "" */
   function woSpan(es, idx) {

@@ -2,7 +2,7 @@
    · 브라우저 안 MediaPipe Pose(@mediapipe/tasks-vision)로 뼈대를 잡는다 — 영상은 기기 밖으로 나가지 않는다.
    · 옆모습 기준: 앞무릎(위에 있는 무릎) · 뒷무릎 · 무릎(더 굽은 쪽) · 몸통(어깨 가운데→엉덩이 가운데 선이 수직에서 숙인 각도) · 팔꿈치(더 굽은 쪽)를 매 장면 잰다.
    · 반복 세기: 그 자세 기준에 무릎이 있으면 무릎, 팔꿈치만 있으면 팔꿈치(PS_APP.driver). 굽었다(135° 밑) 다시 펴지면(155° 위) 한 번 — 그사이 가장 굽은 장면을 위키 기준(PS_APP.judge)과 견줘 색·소리·말로 알린다.
-   · 세트 끝 → ps.log/<id> {at, ex, form, item, n, okN, reps:[{a:{관절: 각도}, fk, rk, tr, lv, why}], status "올림"} (맥이 볼트에 적는다) + 오늘 칸의 세트 체크. */
+   · 세트 끝 → Brainy 홈 오늘 운동 기록(checks/<날짜>.notes.workout, 아래 toBrainy) 한 세트 + ps.log/<id> {at, ex, form, item, n, okN, kg, reps:[{a:{관절: 각도}, fk, rk, tr, lv, why}], status "올림"} (맥이 볼트에 적는다) + 오늘 칸의 세트 체크. */
 window.CAM = (() => {
   const CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
   const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
@@ -24,7 +24,7 @@ window.CAM = (() => {
   function pick(){
     const I = (A().plan() && A().plan().items) || [], E = A().vexs();
     return `<section class="card"><h2>무엇을 찍을까요</h2>${I.length ? `<p class="small muted" style="margin-bottom:8px">오늘 넣은 운동</p><div class="btns" style="margin-top:0">${I.map(it => `<a class="btn ${(it.done || []).length < it.sets ? "primary" : ""}" href="#cam/${it.id}">${esc(it.ex)}${it.form ? " · " + esc(it.form) : ""} <span class="num">${(it.done || []).length}/${it.sets}</span></a>`).join("")}</div>` : `<p class="small muted">오늘 넣은 운동이 없어요 — <a href="#today">오늘</a>에서 넣거나 아래 자세를 바로 골라요.</p>`}
-      ${E.map(e => `<p class="small muted" style="margin:14px 0 6px">${A().isFav(e.name) ? "★ " : ""}${esc(e.name)} · ${esc(A().partOf(e))}</p><div class="btns" style="margin-top:0">${A().vforms(e).map(f => `<a class="btn sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}">${esc(f["이름"])}</a>`).join("")}</div>`).join("")}</section>`;
+      ${E.map(e => `<p class="small muted" style="margin:14px 0 6px">${esc(e.name)} · ${esc(A().partLab(e))}</p><div class="btns" style="margin-top:0">${A().vforms(e).map(f => `<a class="btn sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}">${A().isFF(e.name, f["이름"]) ? "★ " : ""}${esc(f["이름"])}</a>`).join("")}</div>`).join("")}</section>`;
   }
 
   function show(main, r){
@@ -49,6 +49,9 @@ window.CAM = (() => {
           <div class="btns" style="justify-content:center"><button type="button" class="btn primary" id="cgo">▶ 카메라 켜기</button></div></div></div></div>
       <section class="card" id="camctl"><div class="row"><button type="button" class="btn primary" id="csave" disabled>세트 끝 · 저장</button><button type="button" class="btn" id="creset">처음부터</button><span class="sp"></span>
           <button type="button" class="chip" id="cface">↺ ${face === "user" ? "앞 카메라" : "뒤 카메라"}</button><button type="button" class="chip" id="csnd" aria-pressed="${snd}">소리 ${snd ? "켬" : "끔"}</button><button type="button" class="chip" id="cvoice" aria-pressed="${voice}">말 ${voice ? "켬" : "끔"}</button></div>
+        <div class="row" style="margin-top:10px;align-items:center;gap:8px"><label for="ckg" class="small">무게</label>
+          <input id="ckg" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="${kgOf(t.e.name) || ""}" placeholder="맨몸" aria-label="무게 kg (맨몸이면 비워 둠)" style="font:inherit;font-size:16px;width:88px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)"><span class="small">kg</span>
+          <span class="small muted" style="flex:1 1 180px">「세트 끝」을 누르면 센 횟수가 Brainy 홈 오늘 운동 기록에도 한 세트로 들어가요</span></div>
         <div class="reps" id="creps"></div>
         <p class="small muted" style="margin-top:10px">반복마다 가장 많이 굽힌 순간을 기준과 견줘요 — <span class="ok-t">맞음 ±${15}°</span> · <span class="near-t">거의 ±25°</span> · <span class="bad-t">고칠 곳</span>. 2D로 재서 ±10° 어긋날 수 있어요.</p></section>
       <section class="card" id="camdesc"></section>`;
@@ -223,6 +226,33 @@ window.CAM = (() => {
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; u.rate = 1.1; speechSynthesis.speak(u); } catch (e) {}
   }
 
+  /* Brainy 홈 운동 기록 — 카메라가 센 세트를 홈 「운동」 칸과 같은 모양으로 checks/<오늘>.notes.workout 에 한 세트 붙인다
+     (읽기·쓰기는 src/workout-log.js WOLOG — 홈과 같은 코드). 마지막 무게는 운동마다 이 기기(ps.kg)와 홈의 marks/workout.kg 에.
+     (2026-12-11 동욱 「브레이니에 운동 추가 할수 있느거를 이 앱에서 운동갯수 세고 업로딩되게」) */
+  const kgOf = ex => +(lsGet("ps.kg", {})[ex]) || 0;
+  function kgPut(ex, kg){ const m = lsGet("ps.kg", {}); m[ex] = kg; lsPut("ps.kg", m); }
+  /* 이 앱은 자기 문서만 받아 둔다 — 홈 문서는 서버에서 바로 읽는다 (홈이 방금 쓴 세트를 덮지 않게) */
+  async function fresh(db, path){
+    if (window.BRAINY && BRAINY.fetch) return BRAINY.fetch(path);
+    const sn = await db.doc(path).get(); return sn && sn.exists ? sn.data() : null;
+  }
+  async function toBrainy(db, ex, kg, rep){
+    try {
+      const day = A().dayKey(), now = new Date(), at = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      const ref = db.doc("checks/" + day), b = (await fresh(db, "checks/" + day)) || {};
+      b.date = day; b.items = b.items || {}; b.answers = b.answers || {}; b.notes = b.notes || {}; b.meals = b.meals || []; b.spend = b.spend || [];
+      b.notes.workout = WOLOG.append(b.notes.workout, { ex: WOLOG.name(ex), kg, rep, at });
+      b.updatedAt = now.toISOString();
+      await ref.set(b);
+      try {   // 홈 「운동 고르기」 목록·무게 기본값에도 — 못 써도 세트 기록은 이미 들어갔다
+        const mr = db.doc("marks/workout"), m = (await fresh(db, "marks/workout")) || {};
+        m.ex = m.ex || []; m.kg = m.kg || {}; if (!m.ex.includes(ex)) m.ex.push(ex); m.kg[ex] = kg; m.updatedAt = now.toISOString();
+        await mr.set(m);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
   function save(){
     const r = A().route(), t = target(r), db = A().db();
     if (!S.reps.length) return;
@@ -231,9 +261,13 @@ window.CAM = (() => {
     const doc = { at: new Date().toISOString(), ex: t.e.name, form: S.form || "", item: t.it ? t.it.id : "", n: S.reps.length, okN,
       reps: S.reps.map(x => ({ a: x.a, fk: x.m.fk, rk: x.m.rk, tr: x.m.tr, lv: x.lv, why: x.why || "" })),
       target: f ? Object.fromEntries(A().camKeys(f).map(k => [k, f[k]])) : null, status: "올림" };
+    const kg = Math.max(0, Math.round((+(($("ckg") || {}).value) || 0) * 10) / 10);
+    doc.kg = kg;
     db.doc("ps.log/" + id).set(doc).then(() => {
       if (t.it) A().setDone(t.it, doc.n, okN, id);
-      toast(`${t.e.name} 세트 저장 — ${doc.n}회 · 통과 ${okN}`); speak("저장했어요");
+      kgPut(t.e.name, kg);
+      toBrainy(db, t.e.name, kg, doc.n).then(ok => toast(`${t.e.name} 세트 저장 — ${doc.n}회 · 통과 ${okN}${ok ? " · Brainy 운동 기록에 넣었어요" : " · Brainy 운동 기록엔 못 넣었어요(다시 누르지 말고 홈에서 확인)"}`));
+      speak("저장했어요");
       S.reps = []; S.st = "up"; S.bottom = null; paintReps(); head();
     }, () => toast("못 저장했어요. 연결을 확인해 주세요."));
   }

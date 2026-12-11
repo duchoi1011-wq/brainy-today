@@ -21,7 +21,7 @@
       var D = a.data(), P = a.plan(), r = a.route(), L = ["[지금 앱 상태 — 운동 자세] 위키 운동 " + D.ex.length + "개 (" + (D.updatedAt || "") + ") · 보고 있는 화면: " + r.v + (r.name ? " " + r.name : "")];
       var P0 = a.pref(); L.push("- 숨긴 것(앱에서만, ps.pref/main): " + ((P0.hidden || []).join(", ") || "없음"));
       a.vexs().forEach(function (e) {
-        L.push("- " + e.name + ": " + (e.forms || []).map(function (f) { var K = Object.keys(f).filter(function (k) { return typeof f[k] === "number"; }); return f["이름"] + (K.length ? "(" + K.map(function (k) { return k + " " + f[k]; }).join(" · ") + ")" : "(글 기준)"); }).join(", ") + (a.isFav(e.name) ? " ★내가 하는 운동" : ""));
+        L.push("- " + e.name + ": " + (e.forms || []).map(function (f) { var K = Object.keys(f).filter(function (k) { return typeof f[k] === "number"; }); return f["이름"] + (K.length ? "(" + K.map(function (k) { return k + " " + f[k]; }).join(" · ") + ")" : "(글 기준)"); }).join(", ") + (a.isFav(e.name) ? " ★내 자세: " + (e.forms || []).filter(function (f) { return a.isFF(e.name, f["이름"]); }).map(function (f) { return f["이름"]; }).join(", ") : ""));
       });
       L.push("## 오늘 (" + (P ? P.date : "") + ")");
       ((P && P.items) || []).forEach(function (it) {
@@ -35,7 +35,7 @@
           L.push("- " + String(x.at).slice(0, 16) + " " + x.ex + " · " + (x.form || "기준 없음") + " " + x.okN + "/" + x.n + ": " + (x.reps || []).map(function (q) { return (q.a ? Object.keys(q.a).map(function (k) { return k + q.a[k]; }).join("/") : q.fk + "/" + q.rk + "/" + q.tr) + " " + (q.why || q.lv); }).join(", "));
         });
       }
-      L.push("- 앱 저장소: ps.data/main (맥 동기화가 올림 — 직접 쓰지 않는다) · ps.plan/<날짜> · ps.pref/main (★즐겨찾기 fav · 숨기기 hidden) · ps.log (세트 기록 → 볼트 4_Outputs/운동 자세 앱/자세 기록.md)");
+      L.push("- 앱 저장소: ps.data/main (맥 동기화가 올림 — 직접 쓰지 않는다) · ps.plan/<날짜> · ps.pref/main (★ 내 자세 ffav = 운동|자세 목록 · 숨기기 hidden) · ps.log (세트 기록 → 볼트 4_Outputs/운동 자세 앱/자세 기록.md)");
       return L.join("\n");
     },
     tools: [
