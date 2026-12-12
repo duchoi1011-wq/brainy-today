@@ -16,9 +16,7 @@
     return { body: L.slice(0, k).join("\n"), terms: L.slice(k + 1).map(function (l) { return LN.cardOf(l); }).filter(function (c) { return c && c.t && c.d; }).slice(0, 8) };
   }
   function exAnswer(a) {   // 첫 줄 = 한 줄 뜻 · 「- 」 줄 = 풀이 (그 밖의 줄은 그냥 문단)
-    var L = String(exSplit(a).body || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean), h = "", li = [];
-    L.forEach(function (l, n) { var m = l.match(/^[-•*]\s+(.+)$/); if (m) li.push("<li>" + inl(m[1]) + "</li>"); else h += n === 0 ? '<p class="ex-one">' + inl(l) + "</p>" : "<p>" + inl(l) + "</p>"; });
-    return h + (li.length ? "<ul>" + li.join("") + "</ul>" : "");
+    return adRich(exSplit(a).body);
   }
   function exDraft(x) {
     var L = String(exSplit(x.a).body || "").split("\n").map(function (l) { return l.trim().replace(/^[-•*]\s+/, "").replace(/`|\*\*/g, ""); }).filter(Boolean).slice(0, TB.MAX_FLOW);
@@ -69,7 +67,7 @@
     var prompt = "[광고 실습 앱 · 교과서 칸 「개념 더 설명」 — 도구 쓰지 말고 바로 답한다]\n" +
       "과: " + id + " " + name(t) + "\n과 요약(참고):\n" + ctx + "\n\n" +
       "동욱(광고 처음 배우는 사람)이 묻는 개념: " + q + "\n\n" +
-      "쉬운 한국어로 설명한다. 모양은 이것만: 첫 줄에 한 문장 뜻. 그다음 「- 」로 시작하는 줄 3~5개 — 비유 하나 · 숫자 예시 하나(흑염소 진액 스마트스토어나 이벤트랩 예) · 헷갈리는 것과 차이 · 이 과에서 어디에 쓰는지. " +
+      "쉬운 한국어로 설명한다. 모양은 이것만: 첫 줄에 한 문장 뜻. 그다음 짧은 설명과 이 과의 숫자 예 하나. 비교는 2~3열 마크다운 표를, 과정은 번호 목록이나 화살표를 활용한다. " +
       "그 아래 「용어 풀이」 한 줄을 쓰고, 설명에 나온 어려운 말 2~4개를 「- 용어 — 쉬운 뜻」 줄로 쓴다(없으면 용어 풀이를 빼도 된다). " +
       "한 줄은 짧게. 표 · 머리글 · 굵은 글씨 · 코드 블록 · 보고 블록 · choices 블록은 쓰지 않는다. 건강 효능 표현은 쓰지 않는다.";
     EX_SM([{ role: "user", content: prompt }], { engine: "claude", cache: false, tools: [] }).then(function (r) {

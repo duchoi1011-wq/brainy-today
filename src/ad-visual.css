@@ -1,0 +1,35 @@
+
+.toc:not([open]) summary > span[aria-hidden] { transform: rotate(-90deg); }
+.toc .wkh { cursor: pointer; min-height: 44px; }
+.toc .wkh::after { content: "＋"; }
+.toc details[open] > .wkh::after { content: "−"; }
+.ad-map-open { min-height: 44px; margin-block: 6px; }
+#wt-form .be-open { flex: none; }
+.ad-map { width: min(960px, calc(100vw - 28px)); max-height: 90dvh; overflow: auto; padding: clamp(14px,3vw,26px); border: 1px solid var(--line); border-radius: 18px; background: var(--bg); color: var(--ink); box-sizing: border-box; }
+.ad-map::backdrop { background: #09202599; }
+.ad-map header, .ad-map footer { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.ad-map header h2 { margin: 0; }
+.ad-map header p, .ad-map-meta { margin: 0 0 5px; color: var(--muted); font-size: 14px; }
+.ad-map button { min-height: 44px; }
+.ad-map-nav { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(164px,1fr); gap: 8px; overflow-x: auto; padding: 6px 1px 10px; margin: 14px 0; }
+.ad-map-nav button { display: grid; width: 100%; height: 100%; text-align: start; white-space: normal; justify-content: start; gap: 4px; padding: 9px; }
+.ad-map-nav button[aria-current="step"] { border-color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
+.ad-map-nav small { color: var(--muted); }
+.ad-map-scene { min-height: 104px; padding: 14px; background: var(--sunk); border-radius: 12px; overflow-wrap: anywhere; margin-bottom: 12px; }
+.ad-map-scene h3 { margin: 0 0 8px; }
+.ad-map-scene figure { margin: 10px 0; }
+.ad-map-scene img { display: block; max-width: 100%; max-height: 40dvh; object-fit: contain; object-position: left; }
+.ad-map-scene figcaption { color: var(--muted); margin-top: 4px; }
+.ad-map-file { width: min(880px, calc(100vw - 22px)); }
+.ad-map-file .ad-map-scene img { max-height: 68dvh; }
+.ad-map-count { margin-inline-start: auto; white-space: nowrap; }
+.ad-table-scroll { overflow-x: auto; }
+.ad-rich .ad-table-scroll { margin-block: 8px; }
+.ad-rich td, .ad-rich th { vertical-align: top; }
+
+
+.ad-lesson-flow { list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 8px; padding: 0; margin: 10px 0 16px; counter-reset: ad-step; }
+.ad-lesson-flow li { padding: 8px; border-inline-start: 3px solid var(--accent); border-radius: 6px; background: var(--sunk); counter-increment: ad-step; }
+.ad-lesson-flow li::before { content: counter(ad-step) ". "; font-weight: 700; }
+.ad-rich .prose { line-height: 1.55; }
+.ad-rich .prose > :first-child { margin-top: 0; }

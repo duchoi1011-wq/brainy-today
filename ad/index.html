@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1625023ce7"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
-<script src="../shim.js?v=1625023ce7"></script>
+<script>window.BRAINY_VERSION = "b3185473a5"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
+<script src="../shim.js?v=b3185473a5"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -432,7 +432,42 @@ tr:last-child td { border-bottom: 0; }
 /* 교과서 — 노트의 「한눈에·외울 것·더보기·확인 문제」를 요약집처럼 (2026-11-27 동욱 「고등학교 교과서 요약집처럼, 더보기로 교과서 내용, 바로 Brainy한테 질문」) */
 .book { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; }
 .toc { padding: 6px 0; position: sticky; top: calc(12px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 24px); overflow: auto; }
-@media (min-width: 761px) { .toc summary { pointer-events: none; } .toc summary > span[aria-hidden] { display: none; } }
+
+.toc:not([open]) summary > span[aria-hidden] { transform: rotate(-90deg); }
+.toc .wkh { cursor: pointer; min-height: 44px; }
+.toc .wkh::after { content: "＋"; }
+.toc details[open] > .wkh::after { content: "−"; }
+.ad-map-open { min-height: 44px; margin-block: 6px; }
+#wt-form .be-open { flex: none; }
+.ad-map { width: min(960px, calc(100vw - 28px)); max-height: 90dvh; overflow: auto; padding: clamp(14px,3vw,26px); border: 1px solid var(--line); border-radius: 18px; background: var(--bg); color: var(--ink); box-sizing: border-box; }
+.ad-map::backdrop { background: #09202599; }
+.ad-map header, .ad-map footer { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.ad-map header h2 { margin: 0; }
+.ad-map header p, .ad-map-meta { margin: 0 0 5px; color: var(--muted); font-size: 14px; }
+.ad-map button { min-height: 44px; }
+.ad-map-nav { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(164px,1fr); gap: 8px; overflow-x: auto; padding: 6px 1px 10px; margin: 14px 0; }
+.ad-map-nav button { display: grid; width: 100%; height: 100%; text-align: start; white-space: normal; justify-content: start; gap: 4px; padding: 9px; }
+.ad-map-nav button[aria-current="step"] { border-color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
+.ad-map-nav small { color: var(--muted); }
+.ad-map-scene { min-height: 104px; padding: 14px; background: var(--sunk); border-radius: 12px; overflow-wrap: anywhere; margin-bottom: 12px; }
+.ad-map-scene h3 { margin: 0 0 8px; }
+.ad-map-scene figure { margin: 10px 0; }
+.ad-map-scene img { display: block; max-width: 100%; max-height: 40dvh; object-fit: contain; object-position: left; }
+.ad-map-scene figcaption { color: var(--muted); margin-top: 4px; }
+.ad-map-file { width: min(880px, calc(100vw - 22px)); }
+.ad-map-file .ad-map-scene img { max-height: 68dvh; }
+.ad-map-count { margin-inline-start: auto; white-space: nowrap; }
+.ad-table-scroll { overflow-x: auto; }
+.ad-rich .ad-table-scroll { margin-block: 8px; }
+.ad-rich td, .ad-rich th { vertical-align: top; }
+
+
+.ad-lesson-flow { list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 8px; padding: 0; margin: 10px 0 16px; counter-reset: ad-step; }
+.ad-lesson-flow li { padding: 8px; border-inline-start: 3px solid var(--accent); border-radius: 6px; background: var(--sunk); counter-increment: ad-step; }
+.ad-lesson-flow li::before { content: counter(ad-step) ". "; font-weight: 700; }
+.ad-rich .prose { line-height: 1.55; }
+.ad-rich .prose > :first-child { margin-top: 0; }
+
 .toc summary { list-style: none; padding: 10px 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; min-height: 44px; align-items: center; }
 .toc summary::-webkit-details-marker { display: none; }
 .toc .wkh { padding: 10px 14px 4px; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
@@ -2444,19 +2479,24 @@ var TB = (function () {
   /* ---------- 교과서 — 노트 마크다운을 요약집 모양으로 (표 · 번호/점 목록 · ### 소제목 · ★) ---------- */
   function inl(x) { return md(x).replace(/★/g, '<span class="star">★</span>'); }
   function mdBlock(src) {
-    var L = String(src || "").split("\n"), out = [], i = 0, LI = /^(\s*)(\d+\.|[-*])\s+(.*)$/;
+    var L = String(src || "").split("\n"), out = [], i = 0, LI = /^(\s*)(\d+\.|[-*•])\s+(.*)$/;
     while (i < L.length) {
       var l = L[i];
       if (!l.trim()) { i++; continue; }
-      var h = l.match(/^#{3,6}\s+(.*)$/);
+      var h = l.match(/^#{1,6}\s+(.*)$/);
       if (h) { out.push("<h4>" + inl(h[1]) + "</h4>"); i++; continue; }
       if (/^\s*\|/.test(l)) {
-        var rows = [];
+        var rows = [], header = false;
         for (; i < L.length && /^\s*\|/.test(L[i]); i++) {
-          if (/^\s*\|[\s:|-]+\|?\s*$/.test(L[i])) continue;
+          if (/^\s*\|[\s:|-]+\|?\s*$/.test(L[i])) { if (rows.length === 1) header = true; continue; }
           rows.push(L[i].trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return c.trim(); }));
         }
-        out.push('<table class="kvt">' + rows.map(function (r) { return "<tr><th>" + inl(r[0]) + "</th><td>" + inl(r.slice(1).join(" · ")) + "</td></tr>"; }).join("") + "</table>");
+        function cells(row, tag, scope) {
+          return row.map(function (c) { return "<" + tag + scope + ">" + inl(c) + "</" + tag + ">"; }).join("");
+        }
+        out.push('<div class="ad-table-scroll" tabindex="0" role="region" aria-label="표"><table class="kvt">' +
+          (header ? '<thead><tr>' + cells(rows.shift(), "th", ' scope="col"') + '</tr></thead>' : '') +
+          '<tbody>' + rows.map(function (r) { return "<tr>" + cells(r, "td", "") + "</tr>"; }).join("") + "</tbody></table></div>");
         continue;
       }
       if (LI.test(l)) {
@@ -2470,7 +2510,7 @@ var TB = (function () {
         continue;
       }
       var para = [];
-      for (; i < L.length && L[i].trim() && !LI.test(L[i]) && !/^\s*\|/.test(L[i]) && !/^#{3,6}\s/.test(L[i]); i++) para.push(L[i].trim());
+      for (; i < L.length && L[i].trim() && !LI.test(L[i]) && !/^\s*\|/.test(L[i]) && !/^#{1,6}\s/.test(L[i]); i++) para.push(L[i].trim());
       var one = para.join(" ");
       out.push(/^\*\*[^*]+\*\*$/.test(one) ? '<p class="lab">' + inl(one.replace(/^\*\*|\*\*$/g, "")) + "</p>" : "<p>" + inl(one) + "</p>");
     }
@@ -2487,19 +2527,29 @@ var TB = (function () {
   function renderBook() {
     if (!PLAN) return;
     var list = lessonList(), cur = curLesson(), isMemo = ui.lesson === "memo";
+    var nav = $("toc");
+    var sameLesson = nav.dataset.lesson === (ui.lesson || "");
+    var oldWeeks = Array.from(nav.querySelectorAll("details"));
     var toc = '<a href="#book/memo" class="memo-link"' + (isMemo ? ' aria-current="page"' : "") + '><span>★</span><span>외울 것 모음 (부록)</span></a>';
     PLAN.weeks.forEach(function (wk) {
       var w = list.filter(function (t) { return t.week === wk.week; }); if (!w.length) return;
-      toc += '<div class="wkh">' + wk.week + "주 · " + esc(wk.label) + "</div>" + w.map(function (t) {
+      var old = oldWeeks.find(function (d) { return d.dataset.weekToc === String(wk.week); });
+      var active = w.some(function (t) { return cur && cur.id === t.id; });
+      var opened = (!sameLesson && active) || (old ? old.open : active);
+      toc += '<details data-week-toc="' + esc(wk.week) + '"' + (opened ? " open" : "") + '><summary class="wkh">' +
+        esc(wk.week) + "주 · " + esc(wk.label) + "</summary>" + w.map(function (t) {
         var st = stateOf(t.id);
         return '<a href="#book/' + esc(t.id) + '"' + (!isMemo && cur && cur.id === t.id ? ' aria-current="page"' : "") + '><span class="tid">' + esc(t.id) + "</span><span" + (hasBook(t) ? "" : ' class="nob"') + ">" + esc(name(t)) + "</span>" +
           (st !== "할일" ? '<span class="state-mark ' + st + '">' + st + "</span>" : "<span></span>") + "</a>";
-      }).join("");
+      }).join("") + "</details>";
     });
-    $("toc").innerHTML = toc;
-    // 폰에서만 접힌 목차에 지금 과를 보여 준다 — 넓은 화면은 목차가 늘 펼쳐져 있어 제목만
-    var narrow = window.matchMedia("(max-width: 760px)").matches;
-    $("toc-sum").textContent = !narrow ? "목차" : isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
+    var tocSignature = JSON.stringify([ui.lesson, list.map(function (t) { return [t.id, stateOf(t.id), name(t), hasBook(t)]; })]);
+    if (nav.dataset.signature !== tocSignature) {
+      nav.innerHTML = toc;
+      nav.dataset.signature = tocSignature;
+      nav.dataset.lesson = ui.lesson || "";
+    }
+    $("toc-sum").textContent = isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
       cur ? cur.id + "|" + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
@@ -2529,9 +2579,9 @@ var TB = (function () {
     return h;
   }
   function bookBody(t) {
-    var b = t.book || {}, h = TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text" }) + exHtml(t) + adGloss(t);   // 📘 참고서 — 크게 읽기 · 없으면 만들기 · 바로 밑 🔎 개념 더 설명 (ad-explain.js · 12-11 동욱 「올려」 — 중간에 있어 1,800px 내려야 보였다)
+    var b = t.book || {}, h = adMapButton(t) + TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text" }) + exHtml(t) + adGloss(t);   // 📘 참고서 — 크게 읽기 · 없으면 만들기 · 바로 밑 🔎 개념 더 설명 (ad-explain.js · 12-11 동욱 「올려」 — 중간에 있어 1,800px 내려야 보였다)
     if (!hasBook(t)) return h + '<p class="small muted">이 과는 아직 교과서 원고가 없어요. 대화 칸에서 Brainy에게 바로 물어봐요.</p>';
-    if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + mdBlock(b.glance) + "</section>";
+    if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + adLessonFlow(b.glance) + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
     h += TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: t.id, chtitle: t.id + " " + name(t), unit: "과", what: "외울 것·확인 문제", f: "콘텐츠·마케팅", memo: b.memo || [], quiz: b.quiz || [] });   // 🧠 체화 단어장에 넣기 (to-vocab.js)
     if (b.more) h += '<details class="panel more"><summary>더보기 — 교과서 본문 (왜 하나 · 개념 풀이 · 따라 하기 · 자주 하는 실수)</summary>' + mdBlock(b.more) + "</details>";
@@ -2546,6 +2596,13 @@ var TB = (function () {
   function adBookSide(t, sig) {
     var W = document.getElementById("wt"); if (!W) return;
     var tabs = W.querySelector(".wt-tabs"), body = W.querySelector(".wt-body"); if (!tabs || !body) return;
+    if (window.BRAINY_ENGINE) {
+      var form = W.querySelector("#wt-form");
+      window.BRAINY_ENGINE.mount(form);
+      var choice = form.querySelector("[data-engine-open]");
+      if (choice) { choice.title = "답할 AI 고르기 (⌥⇧T)"; choice.setAttribute("aria-keyshortcuts", "Alt+Shift+T"); }
+      if (choice && choice.nextElementSibling !== form.querySelector("#wt-go")) form.insertBefore(choice, form.querySelector("#wt-go"));
+    }
     if (!tabs.querySelector('[data-wt-tab="book"]')) {
       var sb = tabs.querySelector('[data-wt-tab="side"]'); if (sb && sb.firstChild && sb.firstChild.nodeType === 3) sb.firstChild.nodeValue = "진행 ";
       tabs.insertAdjacentHTML("beforeend", '<button type="button" data-wt-tab="book" aria-pressed="false">교과서</button>');
@@ -2578,6 +2635,150 @@ var TB = (function () {
     view: view, lesson: function () { return view() === "book" ? curLesson() : askId ? taskBy(askId) : null; }, lessons: function () { return PLAN ? lessonList() : []; },
     state: function (id) { return stateOf(id); }, open: function (id) { location.hash = "#book/" + id; }
   };
+
+  /* 광고 실습의 과정 기록은 결과 폴더에서 읽는다. 채팅 문장 자체는 체크 근거가 아니다. */
+  var AD_TRACE = "과정.md", adChecklistReady = false;
+  function adTraceFile(t, filename) {
+    if (typeof filename !== "string" || !filename || /[\\/]/.test(filename) || filename === AD_TRACE) return null;
+    return adMedia(t).find(function (f) { return String(f.p || "").normalize("NFC") === filename.normalize("NFC"); }) || null;
+  }
+  function adTrace(t) {
+    var file = adMedia(t).find(function (f) { return f.k === "md" && String(f.p || "").normalize("NFC") === AD_TRACE; });
+    var block = file && /^\s*```json\s*\n([\s\S]*?)\n```\s*$/m.exec(file.x || "");
+    try {
+      var value = block && JSON.parse(block[1]);
+      if (value && value.version === 1 && value.lesson === t.id) return value;
+    } catch (err) { /* 저장 중이거나 깨진 기록은 이전과 같은 빈 상태로 보인다. */ }
+    return {};
+  }
+  function adProof(t, trace) {
+    return (Array.isArray(trace.checks) ? trace.checks : []).filter(function (item) {
+      return item && typeof item.id === "string" && /^[a-z0-9-]{1,48}$/.test(item.id) &&
+        Number.isInteger(item.box) && item.verified === true && typeof item.result === "string" && item.result.trim() &&
+        (t.crit || []).some(function (k) { return k.box === item.box && k.t === item.criterion; }) &&
+        adTraceFile(t, item.file);
+    });
+  }
+  function adApplyProofs() {
+    if (!adChecklistReady || !PLAN || !DB) return;
+    TASKS.forEach(function (t) {
+      if (!canWrite(t) || pending(t.id)) return;
+      var old = tw(t.id), applied = old && old.adProofs || {};
+      var matches = adProof(t, adTrace(t)).filter(function (p) { return !Object.hasOwn(applied, p.id); });
+      if (!matches.length) return;
+      twChange(t.id, function (doc) {
+        doc.adProofs = Object.assign({}, applied);
+        matches.forEach(function (p) {
+          doc.adProofs[p.id] = p.box;
+          var k = t.crit.find(function (c) { return c.box === p.box; });
+          if (!critDone(t.id, k)) doc.steps[p.box] = true;
+        });
+      });
+    });
+  }
+  function adTraceRows(t) {
+    var trace = adTrace(t), recorded = Array.isArray(trace.steps) ? trace.steps.filter(function (r) {
+      return r && typeof r.title === "string" && r.title.trim();
+    }).slice(0, 24) : [];
+    if (recorded.length) return recorded;
+    return WM.steps(adMedia(t)).slice(-24).map(function (r) {
+      return { title: r.step, result: r.next, time: r.time, status: "기록됨", files: [r.file] };
+    });
+  }
+  function adLessonFlow(glance) {
+    var section = /\*\*하는 순서\*\*\s*\n((?:\s*\d+\..+\n?)+)/.exec(glance);
+    if (!section) return "";
+    var rows = section[1].split("\n").map(function (line) { return /^\s*\d+\.\s*(.+)$/.exec(line); }).filter(Boolean);
+    return '<ol class="ad-lesson-flow" aria-label="실습 순서">' + rows.map(function (row) { return "<li>" + inl(row[1]) + "</li>"; }).join("") + "</ol>";
+  }
+  function adMapButton(t) {
+    return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">진행 지도 보기</button>';
+  }
+  var adMap, adMapItems = [], adMapIndex = 0, adMapTimer = 0;
+  function adMapStop() {
+    clearInterval(adMapTimer); adMapTimer = 0;
+    if (adMap) adMap.querySelector("[data-ad-play]").textContent = "재생";
+  }
+  function adMapSelect(n, move) {
+    adMapIndex = Math.max(0, Math.min(adMapItems.length - 1, n));
+    var controls = adMap.querySelectorAll("[data-ad-frame]");
+    controls.forEach(function (button, i) { button.setAttribute("aria-current", i === adMapIndex ? "step" : "false"); });
+    if (move && controls[adMapIndex]) controls[adMapIndex].scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    var r = adMapItems[adMapIndex], pane = adMap.querySelector(".ad-map-scene");
+    adMap.querySelector("[data-ad-prev]").disabled = adMapIndex === 0;
+    adMap.querySelector("[data-ad-next]").disabled = adMapIndex >= adMapItems.length - 1;
+    adMap.querySelector("[data-ad-play]").disabled = adMapItems.length < 2;
+    adMap.querySelector(".ad-map-count").textContent = r ? (adMapIndex + 1) + " / " + adMapItems.length : "";
+    if (!r) { pane.textContent = "아직 남긴 진행 기록이 없어요."; return; }
+    var t = taskBy(adMap.dataset.lesson);
+    var files = (Array.isArray(r.files) ? r.files : []).map(function (f) { return adTraceFile(t, f); }).filter(Boolean);
+    var imgs = files.filter(function (f) { return f.k === "img" && f.url; });
+    pane.innerHTML = '<p class="ad-map-meta">' + esc([r.status || "기록됨", r.time].filter(Boolean).join(" · ")) + '</p>' +
+      '<h3>' + esc(r.title) + '</h3>' + (r.page ? '<p><b>작업한 페이지</b> ' + esc(r.page) + '</p>' : '') +
+      (r.result ? '<p>' + esc(r.result) + '</p>' : '') +
+      (imgs.length ? '<figure><img src="' + esc(imgs[0].url) + '" alt="' + esc(WM.nameOf(imgs[0])) + '"><figcaption>' + esc(WM.nameOf(imgs[0])) + '</figcaption></figure>' : '') +
+      (files.length ? WM.cards(files, "adm|" + t.id, 6) : '');
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && pane.animate) {
+      pane.animate([{ opacity: 0.45, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 180 });
+    }
+  }
+  function adOpenMap(t) {
+    if (!adMap) {
+      adMap = document.createElement("dialog");
+      adMap.className = "ad-map";
+      adMap.setAttribute("aria-labelledby", "ad-map-title");
+      adMap.innerHTML = '<header><div><p>진행 지도</p><h2 id="ad-map-title"></h2></div><form method="dialog"><button class="btn" autofocus>닫기</button></form></header>' +
+        '<ol class="ad-map-nav" aria-label="실습 단계"></ol><section class="ad-map-scene" aria-live="polite"></section>' +
+        '<footer><button class="btn" data-ad-prev>이전</button><button class="btn" data-ad-play>재생</button><button class="btn" data-ad-next>다음</button><span class="ad-map-count"></span></footer>';
+      document.body.appendChild(adMap);
+      adMap.addEventListener("close", adMapStop);
+      adMap.addEventListener("click", function (e) {
+        var button = e.target.closest("button"); if (!button) return;
+        if (button.hasAttribute("data-lb")) {
+          e.stopPropagation();
+          var parts = button.dataset.lb.split("|"), all = WM.lists[parts.slice(0, -1).join("|")];
+          var file = all && all[+parts[parts.length - 1]];
+          if (file) adMapRead(file);
+        } else if (button.hasAttribute("data-ad-play")) {
+          if (adMapTimer) { adMapStop(); return; }
+          if (adMapIndex === adMapItems.length - 1) adMapSelect(0, true);
+          button.textContent = "일시 정지";
+          adMapTimer = setInterval(function () {
+            if (adMapIndex >= adMapItems.length - 1) { adMapStop(); return; }
+            adMapSelect(adMapIndex + 1, true);
+          }, 4500);
+        } else if (button.hasAttribute("data-ad-frame") || button.hasAttribute("data-ad-prev") || button.hasAttribute("data-ad-next")) {
+          adMapStop();
+          adMapSelect(button.hasAttribute("data-ad-frame") ? +button.dataset.adFrame : adMapIndex + (button.hasAttribute("data-ad-prev") ? -1 : 1), true);
+        }
+      });
+    }
+    adMapStop();
+    adMap.dataset.lesson = t.id;
+    adMap.querySelector("h2").textContent = t.id + " " + name(t);
+    adMapItems = adTraceRows(t);
+    adMap.querySelector("ol").innerHTML = adMapItems.map(function (r, i) {
+      return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
+    }).join("");
+    adMap.showModal();
+    adMapSelect(0, false);
+  }
+  function adMapRead(file) {
+    adMapStop();
+    var view = document.createElement("dialog");
+    view.className = "ad-map ad-map-file";
+    view.setAttribute("aria-label", WM.nameOf(file));
+    view.innerHTML = '<header><h2>' + esc(WM.nameOf(file)) + '</h2><form method="dialog"><button class="btn" autofocus>닫기</button></form></header>' +
+      '<div class="ad-map-scene">' + (file.k === "md" ? mdBlock(file.x || file.t) : file.url ? '<img src="' + esc(file.url) + '" alt="' + esc(WM.nameOf(file)) + '">' : '<p>미리보기가 없어요.</p>') + '</div>';
+    adMap.appendChild(view); view.addEventListener("close", function () { view.remove(); }); view.showModal();
+  }
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest("[data-ad-map]");
+    var t = button && taskBy(button.dataset.adMap);
+    if (t) adOpenMap(t);
+  });
+
+
   /* ---------- 같이 하기 · 진행·결과 — 광고 실습 (2026-12-05 동욱 「내 모든 강의 실습, 광고 실습 앱도 이렇게 만들어. 직접 내가 자료들을 보고 확인하고
      어떤 부분들이 되어가는 지 확인하고 되어가는 과정을 볼수있는 이 방식대로 … 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」)
      콘텐츠 관제·강의 실습과 같은 공통 부품(work-talk.js · work-media.js). ad.html 의 함수 안에 끼워져 taskBy·name·critDone 을 같이 쓴다.
@@ -2607,10 +2808,13 @@ var TB = (function () {
   function adRules(t) {
     var H = window.BRAINY_HOOK || {};
     return ["[광고 실습 — 같이 하기 칸] 동욱은 지금 광고 실습 앱 교과서 「" + t.id + " " + name(t) + "」 과 화면 본문에 있는 대화 칸에서 너와 실습하고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱 「너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」).",
-      "- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '. 보고·승인 블록만 예외.",
+      "- 한국어 해요체로 첫 줄에 답을 쓴다. 비교는 짧은 마크다운 표, 순서는 번호·화살표, 용어는 쉬운 말 한 줄과 예로 보여 준다. HTML 대신 표와 목록을 쓴다.",
       "- 광고 계정(입찰 · 예산 · 켜기/끄기 · 키워드 · 문구)을 바꾸기 전에는 바꾸지 말고, 답 맨 끝에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 ```approve · 둘째 줄 「제목: 무엇을 바꾸나」 · 다음 줄부터 한 줄에 하나 「항목 · 지금 · 바꿀 값 · 이유」 · 끝 줄 ```. 동욱이 「승인」이라고 답한 줄만 바꾸고, 바꾼 뒤 무엇이 바뀌었는지 한 줄씩 알린다.",
       "- 이 과의 결과 폴더: 볼트 「" + adPath(t) + "/」 (없으면 만든다). 실습하며 만든 것(데이터 표·계산·초안·캡처)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 과 화면 「진행·결과」와 이 대화 칸 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 키워드 성과 표.md」).",
       "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
+      "- 결과 폴더 과정.md에 작업한 페이지·결과·캡처 파일을 연결한다. 계획과 완료를 구분한다. 검증했다는 답이나 사용자의 짧은 확인만으로 완료를 쓰지 않는다.",
+      "- 완료 기준 원문과 번호(box, 0부터): " + JSON.stringify((t.crit || []).map(function (k) { return { box: k.box, criterion: k.t }; })),
+      "- 과정.md 형식: JSON 코드 블록으로 version:1, lesson:과 ID, steps:[{title,status,page,time,result,files:[파일명]}], checks:[{id:고유 영문 ID,box:번호,criterion:원문,verified:true,file:근거 파일명,result:검증한 결과}]. 기존 단계와 검증 ID는 보존한다. 확인 가능한 결과가 있는 기준만 checks에 넣는다.",
       "- 과를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 바꾼 광고 설정(승인받은 줄만) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 과.",
       "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 답은 줄글로 쓰지 않는다 — 글은 한두 줄만 쓰고, 맨 끝에 보고 블록을 꼭 붙인다(승인 블록이 있으면 그 앞에). 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
       "```report",
@@ -2627,7 +2831,7 @@ var TB = (function () {
           (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
       },
       deco: adDeco, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
-      prog: function () { return adSw("prog") + adTodo(t); },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
+      prog: function () { return adSw("prog") + adMapButton(t) + adTodo(t); },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
@@ -2646,10 +2850,12 @@ var TB = (function () {
   function adProg() { WT.paint(); }
   /* 오른쪽 「진행」 — 완료 기준을 할 일 목록으로(✓ 끝 · 굵게 = 다음 · 누르면 볼트 노트에 체크) + 상태. 누름은 ad.html 의 data-crit · stateseg 처리 그대로 */
   function adTodo(t) {
+    var proof = adProof(t, adTrace(t));
     var c = adCrit(t), off = canWrite(t) ? "" : " disabled", nx = firstOpenCrit(t);
     var rows = (t.crit || []).map(function (k) {
       var d = critDone(t.id, k);
-      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(k.t) + "</span></button>";
+      var automatic = d && proof.some(function (p) { return p.box === k.box; });
+      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(k.t) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>";
     }).join("");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + ' <span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></h3>' +
       (c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : "") +
@@ -2657,11 +2863,13 @@ var TB = (function () {
       (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 누르면 볼트 노트에 체크">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
       '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div>";
   }
+  function adRich(text) { return '<div class="ad-rich">' + mdBlock(text) + '</div>'; }
   /* 승인 카드 — Brainy 답 끝의 ```approve 블록을 노란 카드로 (UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추 */
   var APV = /```approve\s*\n([\s\S]*?)\n?```/;
   function adWait(text) { return APV.test(text || ""); }   // 이 답이 승인 카드를 기다리나 — WT.state 가 「✋ 내 차례」로
   function adDeco(text, last) {
-    var m = APV.exec(text); if (!m) return null;
+    var m = APV.exec(text);
+    if (!m) return text ? adRich(text) : null;
     var title = "", rows = [];
     m[1].split("\n").forEach(function (ln) {
       ln = ln.trim(); if (!ln) return;
@@ -2675,7 +2883,7 @@ var TB = (function () {
       (last ? '<div class="b"><button type="button" class="btn primary" data-wt-fill="승인 — 위 표대로 바꿔 줘" data-wt-send="1">승인</button><button type="button" class="btn" data-wt-fill="고쳐 줘 — ">고쳐 줘</button><button type="button" class="btn" data-wt-fill="하지 마 — 바꾸지 말고 다음 단계로 가 줘" data-wt-send="1">하지 마</button></div>'
         : '<p class="done">이 요청에는 답했어요 — 아래 대화를 보세요.</p>') + "</div>";
     var before = text.slice(0, m.index).trim(), after = text.slice(m.index + m[0].length).trim();
-    return '<div class="tx">' + esc(before) + "</div>" + card + (after ? '<div class="tx">' + esc(after) + "</div>" : "");
+    return (before ? adRich(before) : "") + card + (after ? adRich(after) : "");
   }
   /* 실행 화면 과 줄 밑 — 그 과에서 만든 것 몇 개 */
   function adPeek(t) {
@@ -2848,9 +3056,7 @@ var TB = (function () {
     return { body: L.slice(0, k).join("\n"), terms: L.slice(k + 1).map(function (l) { return LN.cardOf(l); }).filter(function (c) { return c && c.t && c.d; }).slice(0, 8) };
   }
   function exAnswer(a) {   // 첫 줄 = 한 줄 뜻 · 「- 」 줄 = 풀이 (그 밖의 줄은 그냥 문단)
-    var L = String(exSplit(a).body || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean), h = "", li = [];
-    L.forEach(function (l, n) { var m = l.match(/^[-•*]\s+(.+)$/); if (m) li.push("<li>" + inl(m[1]) + "</li>"); else h += n === 0 ? '<p class="ex-one">' + inl(l) + "</p>" : "<p>" + inl(l) + "</p>"; });
-    return h + (li.length ? "<ul>" + li.join("") + "</ul>" : "");
+    return adRich(exSplit(a).body);
   }
   function exDraft(x) {
     var L = String(exSplit(x.a).body || "").split("\n").map(function (l) { return l.trim().replace(/^[-•*]\s+/, "").replace(/`|\*\*/g, ""); }).filter(Boolean).slice(0, TB.MAX_FLOW);
@@ -2901,7 +3107,7 @@ var TB = (function () {
     var prompt = "[광고 실습 앱 · 교과서 칸 「개념 더 설명」 — 도구 쓰지 말고 바로 답한다]\n" +
       "과: " + id + " " + name(t) + "\n과 요약(참고):\n" + ctx + "\n\n" +
       "동욱(광고 처음 배우는 사람)이 묻는 개념: " + q + "\n\n" +
-      "쉬운 한국어로 설명한다. 모양은 이것만: 첫 줄에 한 문장 뜻. 그다음 「- 」로 시작하는 줄 3~5개 — 비유 하나 · 숫자 예시 하나(흑염소 진액 스마트스토어나 이벤트랩 예) · 헷갈리는 것과 차이 · 이 과에서 어디에 쓰는지. " +
+      "쉬운 한국어로 설명한다. 모양은 이것만: 첫 줄에 한 문장 뜻. 그다음 짧은 설명과 이 과의 숫자 예 하나. 비교는 2~3열 마크다운 표를, 과정은 번호 목록이나 화살표를 활용한다. " +
       "그 아래 「용어 풀이」 한 줄을 쓰고, 설명에 나온 어려운 말 2~4개를 「- 용어 — 쉬운 뜻」 줄로 쓴다(없으면 용어 풀이를 빼도 된다). " +
       "한 줄은 짧게. 표 · 머리글 · 굵은 글씨 · 코드 블록 · 보고 블록 · choices 블록은 쓰지 않는다. 건강 효능 표현은 쓰지 않는다.";
     EX_SM([{ role: "user", content: prompt }], { engine: "claude", cache: false, tools: [] }).then(function (r) {
@@ -3275,6 +3481,10 @@ var TB = (function () {
     if (rb) { var rt = taskBy(rb.getAttribute("data-run")); if (rt) adGo(rt.id, sayRun(rt)); }   // 교과서 그 과를 열고 그 과 같이 하기 칸에서 바로 진행
   });
   document.addEventListener("keydown", function (e) {
+    if (!e.isComposing && e.altKey && e.shiftKey && e.code === "KeyT" &&
+      e.target.closest && e.target.closest("#wt") && window.BRAINY_ENGINE) {
+      e.preventDefault(); window.BRAINY_ENGINE.open("app"); return;
+    }
     var id = e.target.getAttribute && e.target.getAttribute("data-note");
     if (id && e.key === "Enter" && !e.isComposing) { e.preventDefault(); addLog(id); }
   });
@@ -3340,10 +3550,10 @@ var TB = (function () {
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
         TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); }
       }, function () {});
-      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adProg(); adPeeks(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
+      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {
         var v = s.exists ? s.data() : null;
-        if (apply(v)) clearTimeout(timer);
+        if (apply(v)) { clearTimeout(timer); adApplyProofs(); }
         else if (!PLAN) { $("view-run").hidden = false; $("tasklist").innerHTML = '<p class="empty">볼트에서 광고 실습 계획을 아직 못 받았어요. 맥 동기화가 켜지면 몇 초 안에 채워져요.</p>'; }
       }, function (err) { clearTimeout(timer); $("sync").textContent = "볼트 태스크를 읽지 못했어요 (" + ((err && err.code) || "오류") + ")"; });
       db.collection("taskwork").onSnapshot(function (q) {
@@ -3352,6 +3562,8 @@ var TB = (function () {
         // 저장 중이거나 이 화면에서 더 나중에 고친 것은 이 화면 값을 지킨다
         Object.keys(TW).forEach(function (k) { var qq = queue[k]; if ((qq && qq.busy) || (o[k] && (o[k].updatedAt || "") < (TW[k].updatedAt || "")) || !o[k]) o[k] = TW[k]; });
         TW = o;
+        adChecklistReady = true;
+        adApplyProofs();
         if (PLAN) { renderSummary(); syncRows(); renderLearn(); renderBook(); syncLine(); }
       }, function () {});
     });
