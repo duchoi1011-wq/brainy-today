@@ -170,30 +170,30 @@ var LN = (function () {
     return all.length <= 24 ? { t: all, d: "" } : { t: "", d: all };   // 짧은 줄 = 용어만(뜻은 창에서) · 긴 문장 = 뜻만(용어는 창에서)
   }
   function vsheet(o) {   // o: {t, terms:[{t,d}] 또는 txt, src, chid, cid, cname, f, link}
-    var rows = [], seen = {};
-    function add(t, d, on) { t = plain(t); d = plain(d); var k = t.toLowerCase().replace(/\s+/g, ""); if (!t && !d) return; if (k && seen[k]) return; if (k) seen[k] = 1; rows.push({ t: t, d: d, on: on }); }
-    (o.terms || []).forEach(function (x) { if (x) add(x.t, x.d, true); });
+    var rows = [], seen = Object.create(null);
+    function add(t, d, on, kind) { t = plain(t); d = plain(d); var k = t.toLowerCase().replace(/\s+/g, ""); if (!t && !d) return; if (k && seen[k]) return; if (k) seen[k] = 1; rows.push({ t: t, d: d, on: on, k:kind || "용어" }); }
+    (o.terms || []).forEach(function (x) { if (x) add(x.t, x.d, true, x.k); });
     if (!rows.length && o.txt) linesOf(o.txt).forEach(function (l) { var c = cardOf(l); if (c && !/^(용어|단어|말|이름|뜻)$/.test(c.t)) add(c.t, c.d, !!(c.t && c.d)); });
-    var n = 0; rows.forEach(function (r) { if (r.on && ++n > MAX_WORDS) r.on = false; });
-    VS = { o: o, title: o.t || "고른 용어", rows: rows.length ? rows : [{ t: "", d: "", on: false }] };
+    var n = 0; rows.forEach(function (r) { if (r.on && ++n > (o.limit || MAX_WORDS)) r.on = false; });
+    VS = { o: o, limit:o.limit || MAX_WORDS, title: o.t || "고른 용어", rows: rows.length ? rows : [{ t: "", d: "", on: false }] };
     var w = document.querySelector(".ln-vsheet"); if (w) w.remove();
     w = document.createElement("div"); w.className = "ln-sheet ln-vsheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "단어장으로 보내기");
     w.innerHTML = '<div class="ln-bd" data-lnvx></div><div class="ln-in"><b>🧠 체화 단어장으로 — 넣을 용어만 체크</b>' +
       (o.src ? '<p class="ln-hint">가져온 곳: ' + h((appInfo().cname ? appInfo().cname + " · " : "") + o.src) + "</p>" : "") +
       '<label><span>묶음 이름</span><input class="ln-field" data-lnvtitle value="' + h(VS.title) + '"></label>' +
       '<div class="ln-flow"><div class="ln-flow-h"><b>용어 · 뜻</b> <span data-lnvn></span></div>' +
-      '<p class="ln-hint">앞면 = 용어, 뒷면 = 뜻이에요. 글은 눌러서 바로 고쳐요. 뜻이 빈 줄은 뜻을 쓰거나 체크를 풀어 주세요.</p><div class="ln-rows" data-lnvrows></div>' +
+      '<p class="ln-hint">모르는 말은 「AI 설명·뜻 다듬기」에서 예시를 보거나 질문해 보세요. 뜻을 직접 수정한 뒤 체크한 카드만 저장해요.</p><div class="ln-rows" data-lnvrows></div>' +
       '<div class="ln-acts"><button type="button" class="btn" data-lnvadd>＋ 용어 더하기</button><button type="button" class="btn" data-lnvall></button></div></div>' +
       '<p class="ln-hint">체화 단어장 「강의」 탭 「📥 ' + h(o.cname || appInfo().cname || "받은 카드") + '」에 들어가요. 외웠는지는 단어장에서 표시해요.</p>' +
       '<div class="ln-acts"><button type="button" class="btn primary" data-lnvok>단어장에 넣기</button><button type="button" class="btn" data-lnvx>닫기</button></div></div>';
     document.body.appendChild(w); pickBar().hidden = true; vPaint();
-    setTimeout(function () { var t = w.querySelector("[data-lnvok]"); if (t) t.focus(); }, 30);
+    setTimeout(function () { var t = w.querySelector(".ln-in"); if (t) { t.tabIndex = -1; t.focus({preventScroll:true}); } }, 30);
   }
   function vOn() { return VS.rows.filter(function (r) { return r.on && r.t.trim(); }); }
   function vCount() {
     var w = document.querySelector(".ln-vsheet"); if (!w || !VS) return;
     var n = vOn().length, c = w.querySelector("[data-lnvn]"), all = VS.rows.every(function (r) { return r.on; });
-    c.textContent = "넣을 용어 " + n + " / " + MAX_WORDS + (n > MAX_WORDS ? " — 체크를 줄여 주세요" : ""); c.classList.toggle("ln-over", n > MAX_WORDS);
+    c.textContent = "넣을 용어 " + n + " / " + VS.limit + (n > VS.limit ? " — 체크를 줄여 주세요" : ""); c.classList.toggle("ln-over", n > VS.limit);
     w.querySelector("[data-lnvall]").textContent = all ? "모두 풀기" : "모두 체크";
     w.querySelectorAll(".ln-vrow").forEach(function (el, i) { el.classList.toggle("ln-off", !VS.rows[i].on); });
   }
@@ -202,27 +202,40 @@ var LN = (function () {
     box.innerHTML = VS.rows.map(function (r, i) {
       return '<div class="ln-row ln-vrow"><label class="ln-chk"><input type="checkbox" data-lnvon="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + (i + 1) + '번째 용어 넣기"></label>' +
         '<div class="ln-vf"><input class="ln-field" data-lnvtt="' + i + '" value="' + h(r.t) + '" placeholder="용어" aria-label="' + (i + 1) + '번째 용어">' +
-        '<textarea class="ln-field ln-rt" data-lnvd="' + i + '" rows="1" placeholder="뜻" aria-label="' + (i + 1) + '번째 뜻">' + h(r.d) + "</textarea></div></div>";
+        '<textarea class="ln-field ln-rt" data-lnvd="' + i + '" rows="1" placeholder="뜻" aria-label="' + (i + 1) + '번째 뜻">' + h(r.d) + '</textarea><button type="button" class="btn word-ask" data-word-help="' + i + '">AI 설명·뜻 다듬기</button></div></div>';
     }).join("");
     box.querySelectorAll("textarea").forEach(grow); vCount();
     if (focusI != null) { var t = box.querySelector('[data-lnvtt="' + focusI + '"]'); if (t) t.focus(); }
   }
   function vClose() { var w = document.querySelector(".ln-vsheet"); if (w) w.remove(); VS = null; }
   function vSend() {
-    var S = VS; if (!S) return;
+    var S = VS; if (!S || S.saving) return;
     var on = vOn(), ai = appInfo();
+    if (S.rows.some(r => r.on && !r.t.trim())) { toast("이름이 빈 용어를 적거나 체크를 풀어 주세요."); return; }
     if (!on.length) { toast("넣을 용어를 하나 이상 체크해 주세요."); return; }
     if (on.some(function (r) { return !r.d.trim(); })) { toast("뜻이 빈 용어가 있어요 — 뜻을 쓰거나 체크를 풀어 주세요."); return; }
-    if (on.length > MAX_WORDS) { toast("한 번에 " + MAX_WORDS + "개까지예요. 지금 " + on.length + "개 체크 — 체크를 줄여 주세요."); return; }
+    if (on.length > S.limit) { toast("한 번에 " + S.limit + "개까지예요. 지금 " + on.length + "개 체크 — 체크를 줄여 주세요."); return; }
     if (!db) { toast("기록 저장소에 연결된 뒤 넣을 수 있어요. 새로고침해 주세요."); return; }
-    var items = on.map(function (r) { return { t: r.t.trim(), d: r.d.trim(), k: "용어" }; });
+    var items = on.map(function (r) { return { t: r.t.trim(), d: r.d.trim(), k: r.k || "용어" }; });
+    if (S.o.saveCards) {
+      S.saving = true;
+      const sheet = document.querySelector(".ln-vsheet");
+      sheet.inert = true;
+      S.o.saveCards(items, S.title.trim()).then(ok => { if (ok && VS === S) vClose(); })
+        .catch(() => toast("저장하지 못했어요. 다시 시도해 주세요."))
+        .finally(() => { S.saving = false; sheet.inert = false; });
+      return;
+    }
     var from = S.o.from || ai.cid || "app", cid = String(S.o.cid || from), cname = S.o.cname || ai.cname || "받은 카드";
     var chid = (S.o.chid ? S.o.chid + "|" : "pick|") + hid(items.map(function (x) { return x.t; }).join("|"));   // 고른 묶음마다 한 장 — 같은 묶음을 다시 넣으면 덮는다
     var body = { from: from, cid: cid, cname: cname, chid: chid, chtitle: S.title.trim() || "고른 용어", f: S.o.f || "", items: items, status: "요청", at: new Date().toISOString(), link: S.o.link || here() };
+    S.saving = true;
+    const view = document.querySelector(".ln-vsheet");
+    view.inert = true;
     db.doc("vo.in/" + from + "-" + hid(cid + "|" + chid)).set(body).then(function () {
-      vClose(); toast("체화 단어장 「강의」 탭 「📥 " + cname + "」에 " + items.length + "장 넣었어요");
+      if (VS === S) vClose(); toast("체화 단어장 「강의」 탭 「📥 " + cname + "」에 " + items.length + "장 넣었어요");
       if (S.o.onSent) S.o.onSent(body);
-    }, function () { toast("못 넣었어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
+    }, function () { S.saving = false; view.inert = false; toast("못 넣었어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
   }
   /* 📖 용어 풀이 칸 — 앱 교과서 칸마다 붙인다. o: {t(묶음 이름), terms:[{t,d}], src, chid, cid, cname, f, empty(용어가 없을 때 HTML)} */
   function gloss(o) {
@@ -244,6 +257,19 @@ var LN = (function () {
     var vb = e.target.closest("[data-vocab]");
     if (vb) { e.preventDefault(); e.stopPropagation(); var vo = {}; try { vo = JSON.parse(vb.dataset.vocab) || {}; } catch (x) {} vsheet(vo); return; }
     if (e.target.closest("[data-lnpickv]") && PICK) { var pv = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} vsheet({ t: pv.title ? (/용어$/.test(pv.title) ? pv.title : pv.title + " 용어") : "고른 용어", txt: pv.txt, src: pv.src || pv.title || "고른 글" }); return; }
+    const help = e.target.closest("[data-word-help]");
+    if (help && VS) {
+      const sheet = VS, i = Number(help.dataset.wordHelp), row = sheet.rows[i];
+      if (!row.t.trim()) { toast("먼저 용어를 적어 주세요."); help.closest(".ln-vrow").querySelector("[data-lnvtt]").focus(); return; }
+      WordHelp.open({term:row.t.trim(), meaning:row.d, source:[appInfo().cname,sheet.title,sheet.o.src].filter(Boolean).join(" · "),
+        apply(text) {
+          if (sheet !== VS || sheet.rows[i] !== row) throw Error("changed");
+          const field = document.querySelector('.ln-vsheet [data-lnvd="' + i + '"]');
+          field.value = text; field.dispatchEvent(new Event("input",{bubbles:true}));
+          requestAnimationFrame(() => { grow(field); field.scrollIntoView({block:"nearest"}); });
+        }});
+      return;
+    }
     if (e.target.closest("[data-lnvok]")) return vSend();
     if (e.target.closest("[data-lnvx]")) return vClose();
     if (e.target.closest("[data-lnvadd]") && VS) { VS.rows.push({ t: "", d: "", on: false }); return vPaint(VS.rows.length - 1); }
@@ -259,7 +285,7 @@ var LN = (function () {
       if (e.target.closest("[data-lnvtitle]")) { VS.title = e.target.value; return; }
       var vt = e.target.closest("[data-lnvtt],[data-lnvd]");
       if (vt) { var vr = VS.rows[+(vt.dataset.lnvtt || vt.dataset.lnvd)]; if (vt.dataset.lnvtt != null) vr.t = vt.value; else { vr.d = vt.value; grow(vt); }
-        if (!vr.on && vr.t.trim() && vr.d.trim() && vOn().length < MAX_WORDS) { vr.on = true; var vcb = vt.closest(".ln-vrow").querySelector("input[type=checkbox]"); if (vcb) vcb.checked = true; }   /* 용어 · 뜻을 다 쓰면 저절로 체크 */
+        if (!vr.on && vr.t.trim() && vr.d.trim() && vOn().length < VS.limit) { vr.on = true; var vcb = vt.closest(".ln-vrow").querySelector("input[type=checkbox]"); if (vcb) vcb.checked = true; }   /* 용어 · 뜻을 다 쓰면 저절로 체크 */
         return vCount(); }
     }
     if (!SHEET || !e.target.closest) return;
@@ -272,7 +298,7 @@ var LN = (function () {
     if (SHEET && e.target.closest("[data-lnfullon]")) { SHEET.fullOn = e.target.checked; return rowsCount(); }
     var cb = SHEET && e.target.closest("[data-lnon]"); if (!cb) return; SHEET.rows[+cb.dataset.lnon].on = cb.checked; rowsCount();
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && VS) return vClose(); if (e.key === "Escape" && SHEET) sheetClose(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && VS && !VS.saving) return vClose(); if (e.key === "Escape" && SHEET) sheetClose(); });
   window.addEventListener("resize", function () { if (SHEET || VS) document.querySelectorAll(".ln-sheet .ln-rt").forEach(grow); });   // 폰을 돌려도 줄 칸 높이 맞춤
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "ln-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
   function open() { return !!(SHEET || VS); }   // 창이 열려 있으면 앱이 본문을 다시 그리지 않게 (한글 조합 보호)

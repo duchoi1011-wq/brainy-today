@@ -22,6 +22,7 @@ function voEditor(t){
       <label for="vo-edit-text">단어와 뜻</label>
       <p class="small muted">한 줄에 ‘단어 — 뜻’을 적어요. 볼트 단어의 이름을 바꾸거나 나누면 새 카드로 시작해요.</p>
       <textarea id="vo-edit-text" name="rows" class="rq-in" rows="4" required maxlength="2400">${esc(local.text)}</textarea>
+      <button class="btn ghost word-ask" type="button" data-meaning-line="vo-edit-text">선택한 줄 AI 설명·뜻 다듬기</button>
       <p class="small muted" id="vo-edit-note" role="status"></p>
       <div class="btns"><button class="btn primary" type="submit" ${local.busy || saved?.status === "올림" ? "disabled" : ""}>저장</button>
         <button class="btn ghost" type="button" data-vo-cancel>취소</button></div>
@@ -94,4 +95,26 @@ document.addEventListener("submit", async e => {
     const submit = form.querySelector("[type=submit]");
     if (submit) submit.disabled = false;
   }
+});
+
+// 한 줄만 고쳐 넣는다. 저장은 기존 편집기에서 사용자가 확정한다.
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-meaning-line]");
+  if (!b) return;
+  const id = b.dataset.meaningLine, box = document.getElementById(id);
+  const before = box.value, pos = box.selectionStart, editId = VOEDIT?.id, domain = S.domain;
+  const start = before.slice(0,pos).lastIndexOf("\n")+1;
+  const end = before.indexOf("\n",pos);
+  const line = before.slice(start,end < 0 ? undefined : end).trim();
+  const m = line.match(/^(.+?)\s*(?:\t| — | – | - |:\s|：)\s*(.*)$/);
+  const term = (m ? m[1] : line).trim();
+  if (!term) { toast("설명이 필요한 단어를 적고 그 줄에 커서를 놓아 주세요."); box.focus(); return; }
+  WordHelp.open({term, meaning:m ? m[2] : "", source:domain, limit:id==="addIn"?400:300, apply(text){
+    const target = document.getElementById(id);
+    if (!target || target.value !== before || S.domain !== domain || (id === "vo-edit-text" && VOEDIT?.id !== editId)) throw Error("changed");
+    const next = before.slice(0,start) + term + " — " + text.replace(/\s+/g," ") + (end < 0 ? "" : before.slice(end));
+    if (next.length > target.maxLength) throw Error("length");
+    target.value = next; target.dispatchEvent(new Event("input",{bubbles:true}));
+    target.setSelectionRange(start,start);
+  }});
 });

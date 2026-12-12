@@ -1,0 +1,13 @@
+dialog.word-help { width:min(560px,calc(100vw - 24px)); max-height:90dvh; box-sizing:border-box; padding:20px; border:1px solid var(--g-line,#ddd); border-radius:18px; background:var(--g-card,#fff); color:var(--g-fg,#222); text-align:left; overflow:auto; overscroll-behavior:contain; font-size:16px; line-height:1.55; }
+.word-help::backdrop { background:#101f2a80; }
+.word-help header,.word-help footer,.word-help .wh-options { position:static; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:0; background:transparent; }
+.word-help header strong { font-size:20px; flex:1; min-width:0; overflow-wrap:anywhere; }
+.word-help label { display:grid; gap:6px; margin:14px 0 8px; font-size:14px; font-weight:700; }
+.word-help input,.word-help textarea { display:block; box-sizing:border-box; min-width:0; width:100%; min-height:44px; border-radius:10px; border:1px solid var(--g-line,#ccc); background:var(--g-card,#fff); color:inherit; font:inherit; font-size:16px; font-weight:400; padding:10px; resize:vertical; }
+.word-help .wh-options { justify-content:flex-start; }
+.word-help .btn,.btn.word-ask { min-height:44px; font-size:14px; white-space:normal; }
+.word-help section { margin-top:12px; padding:14px; border-radius:12px; background:color-mix(in srgb,var(--g-acc,#357768) 9%,var(--g-card,#fff)); overflow-wrap:anywhere; }
+.word-help section[hidden],.word-help button[hidden] { display:none; }
+.word-help p { margin:5px 0 12px; }
+.word-help footer { margin-top:16px; }
+.word-help [role=status]:not(:empty) { margin-top:12px; font-size:14px; }

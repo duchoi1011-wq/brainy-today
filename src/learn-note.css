@@ -38,8 +38,9 @@ textarea.ln-field { resize: vertical; }
 .ln-full.ln-off > textarea { opacity: .45; }
 .ln-vf { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .ln-vf input.ln-field { font-weight: 700; }
-.ln-vrow.ln-off .ln-vf { opacity: .45; }
-.ln-vrow.ln-off .ln-vf input { text-decoration: line-through; }
+.ln-vrow.ln-off .ln-field { opacity: .75; }
+.ln-vrow .word-ask { justify-self:start; color:var(--g-acc); }
+.ln-vrow { padding-block:8px; border-bottom:1px solid var(--g-line); }
 .ln-gloss { margin: 14px 0 6px; padding: 12px 14px; border: 1px solid var(--g-line, #ddd); border-radius: 12px; display: grid; gap: 8px; }
 .ln-gloss-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 15px; }
 .ln-gloss .ln-hint { font-size: 13px; }

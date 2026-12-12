@@ -1,11 +1,11 @@
 /* ───────── 체화 단어장으로 보내기 — 광고 실습·강의 실습 공통 (ad.html · course.html 이 끼움 · 2026-12-05 동욱
    「광고 실습하고 학습 실습은 내 학습 체화 칸에 바로 넣어서 … 내가 명령하면 학습 체화 칸에 내가 외울 수 있도록 넘어가는 거지」) ─────────
-   · 교과서 장(과)마다 「🧠 체화 단어장에 넣기」 단추 — 누르면(=명령) 그 장의 외울 것·★ 핵심·확인 문제를 앞·뒤 카드로 바꿔
+   · 교과서 장(과)마다 「🧠 체화 단어장에 넣기」 단추 — 미리 보고 확정하면 그 장의 외울 것·★ 핵심·확인 문제를 앞·뒤 카드로 바꿔
      vo.in/<from>-<장 번호표> 한 문서에 둔다 = { from, cid, cname, chid, chtitle, f, items: [{t, d, k}], status: "요청", at }.
      k = 용어(앞 용어 → 뒤 뜻) · 문장(앞 앞부분 → 뒤 전체) · 문제(앞 물음 → 뒤 답).
    · 체화 단어장(vocab-lec.js)이 vo.in 을 바로 읽어 「강의」 탭에 「📥 광고 실습 / 📥 <강의>」로 띄운다 → ▶ 바로 익히기 · ✓ 외웠어 · ★ · 맥락.
      맥이 같은 카드를 볼트 「강의 용어.json」에 옮기면 status 를 「넣음」으로 바꾸고, 그때부터는 vo.data/lec 의 것이 보인다(같은 카드 두 번 안 보임).
-   · 다시 누르면 같은 문서를 지금 교과서 내용으로 덮는다(고친 원고가 반영). 빼기는 단어장 그 장 카드에서.
+   · 다시 열면 저장된 뜻을 우선 보여 주며 직접 확정한 카드만 보낸다. 빼기는 단어장 그 장 카드에서.
    · 카드 글은 교과서 원고(볼트)에서만 나온다 — 코드에 넣지 않는다.
    · 강의 실습(from course)은 단어장이 아니라 러닝 노트로 (2026-12-07 동욱 「단어장이 아니라 학습노트에 들어가야」) —
      「📒 러닝 노트에 넣기」 → pl.edit/<id> {kind "learn-in", cname, chtitle, flow, ask, status "올림"} → 맥 palace_app → learn_app.apply_learn_in 이
@@ -74,18 +74,19 @@ window.TV = (() => {
       <a class="btn tv-open" href="${LEARN}" target="_blank" rel="noopener">러닝 노트에서 보기 →</a>`;
     if (ed && ed.status === "올림") return `<span class="pill tv-ok">러닝 노트로 보냈어요 — 맥이 볼트에 넣는 중</span>`;
     return `<button type="button" class="btn primary tv-go" data-tv-go="${esc(id)}">📒 러닝 노트에 넣기 · 흐름 ${Math.min(flow, 8)}줄</button>
-      <span class="tv-msg">누르면 이 ${esc(o.unit)}의 ★ 핵심이 러닝 노트 「체화」 탭에 외울 흐름으로 들어가요(대기 — 외울지는 내가 정함).${wrong ? " 단어장에 잘못 들어간 이 장 카드는 같이 빼요." : ""}</span>`;
+      <span class="tv-msg">뜻과 예시를 확인한 뒤 이 ${esc(o.unit)}의 ★ 핵심이 러닝 노트 「체화」 탭에 외울 흐름으로 들어가요(대기 — 외울지는 내가 정함).${wrong ? " 단어장에 잘못 들어간 이 장 카드는 같이 빼요." : ""}</span>`;
   }
   function stateHtml(id){
     const o = SRC[id], doc = IN[id], n = o.items.length;
     if (SENDING.has(id)) return `<span class="tv-msg">보내는 중…</span>`;
     if (toLearn(o)) return learnHtml(id);
-    if (!doc) return `<button type="button" class="btn primary tv-go" data-tv-go="${esc(id)}">🧠 체화 단어장에 넣기 · ${n}장</button>
-      <span class="tv-msg">누르면 이 ${esc(o.unit)}의 ${esc(o.what)}${(c => c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "가" : "이")(String(o.what || "").slice(-1).charCodeAt(0))} 앞·뒤 카드가 되어 체화 단어장 「강의」 탭에 들어가요.</span>`;
-    const changed = JSON.stringify(doc.items || []) !== JSON.stringify(o.items);
+    if (!doc) return `<button type="button" class="btn primary tv-go" data-tv-go="${esc(id)}">🧠 뜻 확인 후 단어장에 넣기 · ${n}장</button>
+      <span class="tv-msg">뜻과 예시를 확인한 뒤 이 ${esc(o.unit)}의 ${esc(o.what)}${(c => c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "가" : "이")(String(o.what || "").slice(-1).charCodeAt(0))} 앞·뒤 카드가 되어 체화 단어장 「강의」 탭에 들어가요.</span>`;
+
     return `<span class="pill tv-ok">✓ 체화 단어장에 있어요 · ${(doc.items || []).length}장${doc.status === "넣음" ? " · 볼트에도 들어감" : ""}</span>
       <a class="btn tv-open" href="${VOCAB}&c=${encodeURIComponent("in-" + o.from + "-" + o.cid)}#lec" target="_blank" rel="noopener">단어장에서 익히기 →</a>
-      ${changed ? `<button type="button" class="btn tv-go" data-tv-go="${esc(id)}">교과서가 바뀌었어요 — 다시 넣기</button>` : ""}`;
+      <button type="button" class="btn tv-go" data-tv-go="${esc(id)}">받은 카드 설명·수정</button>
+      ${JSON.stringify(doc.items) !== JSON.stringify(o.items) ? `<button type="button" class="btn tv-go" data-tv-go="${esc(id)}" data-original>교과서 원문으로 다시 편집</button>` : ""}`;
   }
   /* 교과서 장 아래 붙는 줄 — o = {from, cid, cname, chid, chtitle, unit, what, f, memo|md|quiz|terms} */
   function box(o){
@@ -94,9 +95,21 @@ window.TV = (() => {
     return `<div class="tv-box" data-tv="${esc(id)}" aria-live="polite">${stateHtml(id)}</div>`;
   }
   function paint(){ document.querySelectorAll("[data-tv]").forEach(e => { if (SRC[e.dataset.tv]) e.innerHTML = stateHtml(e.dataset.tv); }); }
-  async function go(id){
+  async function go(id, edited, title, original){
     const o = SRC[id]; if (!o) return;
     if (!db) { toast("기록 저장소에 연결된 뒤 넣을 수 있어요. 새로고침해 주세요."); return; }
+    if (SENDING.has(id)) return;
+    if (!toLearn(o) && !edited) {
+      const old = IN[id];
+      const terms = !original && old?.items?.length ? old.items : o.items;
+      return LN.vsheet({ t:old?.chtitle || o.chtitle, terms, limit:80, src:o.chtitle, cname:o.cname,
+        saveCards: async (items, title) => {
+          if (IN[id]?.at !== old?.at || IN[id]?.status !== old?.status) {
+            toast("다른 곳에서 카드가 바뀌었어요. 다시 열어 확인해 주세요."); return false;
+          }
+          return go(id, items, title);
+        }});
+    }
     SENDING.add(id); paint();
     if (toLearn(o)) {
       const flow = o.items.filter(x => x.k !== "문제").map(x => x.k === "용어" ? x.t + " — " + x.d : x.d).slice(0, 8);
@@ -109,11 +122,11 @@ window.TV = (() => {
       } catch (e) { toast("못 넣었어요 — 인터넷 연결을 보고 다시 눌러 주세요."); }
       SENDING.delete(id); paint(); return;
     }
-    const body = { from: o.from, cid: String(o.cid), cname: o.cname, chid: String(o.chid), chtitle: o.chtitle, f: o.f || "", items: o.items, status: "요청", at: new Date().toISOString() };
-    try { await db.doc("vo.in/" + id).set(body); IN = { ...IN, [id]: body }; toast(`체화 단어장 「강의」 탭에 ${o.items.length}장 넣었어요`); }
+    const body = { from: o.from, cid: String(o.cid), cname: o.cname, chid: String(o.chid), chtitle: title || o.chtitle, f: o.f || "", items: edited, status: "요청", at: new Date().toISOString() };
+    try { await db.doc("vo.in/" + id).set(body); IN = { ...IN, [id]: body }; toast(`체화 단어장 「강의」 탭에 ${edited.length}장 넣었어요`); return true; }
     catch (e) { toast("못 넣었어요 — 인터넷 연결을 보고 다시 눌러 주세요."); }
-    SENDING.delete(id); paint();
+    finally { SENDING.delete(id); paint(); }
   }
-  document.addEventListener("click", e => { const b = e.target.closest("[data-tv-go]"); if (b) go(b.dataset.tvGo); });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-tv-go]"); if (b) go(b.dataset.tvGo, null, null, b.hasAttribute("data-original")); });
   return { setup, connect, box, paint, cards, sentOf };
 })();

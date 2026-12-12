@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/*@include word-help.css*/
 /*@include theme.css*/
 /* Layout: one narrow column like an editing panel — sticky header with tabs, content cards below; level colors read like timeline track colors */
 :root{
@@ -437,6 +438,7 @@ function splitDomHtml(){
     <h2>붙여 넣어 올리기</h2>
     <p class="small muted">한 줄에 하나씩 「이름 — 설명」으로 붙여 넣으세요. 이미 있는 이름은 건너뛰어요.${mine ? ` 지금까지 올린 단어 ${mine}개.` : ""}</p>
     <textarea class="bt-in" id="addIn" maxlength="8000" placeholder="${esc(ex)}" aria-label="${esc(dom)} 단어 붙여 넣기">${esc(S.addTxt || "")}</textarea>
+    <button type="button" class="btn ghost word-ask" data-meaning-line="addIn">선택한 줄 AI 설명·뜻 다듬기</button>
     <button class="btn primary" data-act="addup">올리기</button>
   </section>`;
 }
@@ -829,6 +831,7 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => { if (e.target?.id === "addCat") { S.addCat = e.target.value; try { localStorage.setItem(ADDCATKEY, S.addCat); } catch(err) {} } });
 document.addEventListener("toggle", e => { if (e.target?.id === "candBox") { S.candOpen = e.target.open; const m = e.target.querySelector("summary .muted"); if (m) m.textContent = S.candOpen ? "접기" : "펼치기"; } }, true);
 document.addEventListener("input", e => {
+  if (e.target.id === "addIn") S.addTxt = e.target.value;
   if (e.target.id === "listQ") { S.listQ = e.target.value; document.getElementById("listOut").innerHTML = listRows(); }
 });
 /* 입력 중 미뤄 둔 화면 갱신은 다음 버튼 동작 때 함께 반영한다 (focusout에서 다시 그리면 누르려던 버튼이 바뀌어 클릭이 사라짐) */
@@ -890,6 +893,7 @@ async function init(){
 }
 /*@include mnem-method.js*/
 /*@include vocab-mnem.js*/
+/*@include word-help.js*/
 /*@include vocab-edit.js*/
 /*@include vocab-review.js*/
 /*@include vocab-lec.js*/

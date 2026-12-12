@@ -17,7 +17,7 @@ function inCourses(){
     const cid = "in-" + d.from + "-" + d.cid;
     const c = by[cid] = by[cid] || { id: cid, name: d.cname || "받은 카드", tag: "📥", inbox: true, chapters: [] };
     c.chapters.push({ id: id, title: d.chtitle || "받은 카드", part: "📥 " + (d.cname || (d.from === "ad" ? "광고 실습" : "강의 실습")) + (d.from === "ad" || d.from === "course" ? " 교과서에서" : "에서"), inId: id,
-      terms: d.items.map(x => ({ t: x.t, d: x.d, k: x.k, f: d.f || "" })) });
+      terms: d.items.map((x,index) => ({ inId:id, index, t: x.t, d: x.d, k: x.k, f: d.f || "" })) });
   });
   _inSrc = LIN; _inOut = Object.values(by); return _inOut;
 }
@@ -53,11 +53,29 @@ function allTerms(){
 const termOf = k => (allTerms(), _byKey[k]);
 const fieldOf = t => t.f || (t.ref && BYID[t.ref] ? (CAT2F[BYID[t.ref].cat] || BYID[t.ref].cat) : "");
 
+function receivedEdit(t) {
+  return t.inId ? `<button type="button" class="btn ghost word-ask" data-received="${esc(t.inId)}" data-pos="${t.index}">AI 설명·뜻 수정</button>` : "";
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-received]");
+  if (!b) return;
+  const id = b.dataset.received, i = Number(b.dataset.pos), doc = LIN[id], item = doc?.items?.[i];
+  if (!item || !db) { toast("카드가 연결된 뒤 다시 열어 주세요."); return; }
+  WordHelp.open({term:item.t, meaning:item.d, source:doc.chtitle, label:"이 카드에 저장", async apply(text) {
+    const current = LIN[id];
+    if (!current || current.status === "넣음" || current.items?.[i]?.t !== item.t || current.items[i].d !== item.d) throw Error("changed");
+    const updated = {...current, items:current.items.map((x,j) => i === j ? {...x,d:text} : x), at:nowIso(), status:"요청"};
+    await db.doc("vo.in/" + id).set(updated);
+    LIN = {...LIN,[id]:updated}; lsPut("vo.inl", LIN);
+    if (LSTUDY) LSTUDY.list.forEach(t => { if (t.inId === id && t.index === i) t.d = text; });
+    render(); toast("이 카드의 뜻을 고쳤어요.");
+  }});
+});
 function lecRow(t){
   const k = lecKey(t), ok = !!LM.ok[k], fv = !!LM.fav[k], c = lecCtxOf(t);
   return `<div class="lt${ok ? " ok" : ""}"><button class="lt-m" data-lterm="${esc(k)}"><span class="lt-h">${t.k && t.k !== "용어" ? `<span class="pill">${esc(t.k)}</span> ` : ""}<b>${esc(t.t)}</b>${t.en ? `<small>${esc(t.en)}</small>` : ""}${t.ref && BYID[t.ref] ? " " + pill(lv(t.ref)) : ""}</span>
     <span class="lt-d">${esc(t.d)}</span>${t.ex ? `<span class="lt-ex">${esc(t.ex)}</span>` : ""}<span class="lt-go">${c ? "맥락 보기 →" : "눌러서 맥락 만들기 →"}</span></button>
-    <div class="lt-mk"><button class="mk ok" data-lok="${esc(k)}" aria-pressed="${ok}" title="외웠어" aria-label="${esc(t.t)} 외웠어">✓</button><button class="mk fav" data-lfav="${esc(k)}" aria-pressed="${fv}" title="즐겨찾기" aria-label="${esc(t.t)} 즐겨찾기">★</button></div></div>`;
+    <div class="lt-mk"><button class="mk ok" data-lok="${esc(k)}" aria-pressed="${ok}" title="외웠어" aria-label="${esc(t.t)} 외웠어">✓</button><button class="mk fav" data-lfav="${esc(k)}" aria-pressed="${fv}" title="즐겨찾기" aria-label="${esc(t.t)} 즐겨찾기">★</button></div></div>${receivedEdit(t)}`;
 }
 function filtChips(base){
   const n = { all: base.length, todo: base.filter(t => !LM.ok[lecKey(t)]).length, ok: base.filter(t => LM.ok[lecKey(t)]).length, fav: base.filter(t => LM.fav[lecKey(t)]).length };
@@ -104,7 +122,7 @@ function renderLec(){
 /* 받은 장 — 어디서 왔는지 한 줄 + 빼기 (보낸 앱에서 다시 넣을 수 있다) */
 function inRm(ch){
   if (!ch.inId) return "";
-  return `<p class="small muted lc-in">교과서에서 「🧠 체화 단어장에 넣기」로 들어온 카드예요. 교과서가 바뀌면 그 앱에서 다시 넣으면 바뀌어요.
+  return `<p class="small muted lc-in">교과서에서 「🧠 체화 단어장에 넣기」로 들어온 카드예요. 각 카드의 「AI 설명·뜻 수정」에서 뜻과 예시를 고칠 수 있어요.
     <button class="btn ghost" data-linrm="${esc(ch.inId)}" style="padding:4px 10px;min-height:32px">이 장 빼기</button></p>`;
 }
 
@@ -189,7 +207,7 @@ function renderTermCtx(){
   let h = `<button class="btn ghost" data-lback="1" style="margin:4px 0 10px;padding:6px 12px">← ${LSTUDY ? "익히기로" : "목록으로"}</button>
     <section class="card stack"><div class="meta"><span class="tc">${esc(t.src || "")}</span>${t.ref && BYID[t.ref] ? pill(lv(t.ref)) : ""}</div>
     <h3 style="font-size:24px;margin:2px 0">${esc(t.t)}</h3>${t.en ? `<p class="muted" style="margin:0">${esc(t.en)}</p>` : ""}
-    <div class="scene"><span class="lbl">강의에서 뜻</span>${esc(t.d)}</div>${t.ex ? `<p class="small">${esc(t.ex)}</p>` : ""}`;
+    ${receivedEdit(t)}<div class="scene"><span class="lbl">강의에서 뜻</span>${esc(t.d)}</div>${t.ex ? `<p class="small">${esc(t.ex)}</p>` : ""}`;
   if (c) h += `${c.scene ? `<div class="scene"><span class="lbl">이런 순간</span>${esc(c.scene)}</div>` : ""}<div class="layers">${row("정확히", c.exact)}${row("쉽게 말하면", c.easy)}${row("모르면", c.why)}${row("Claude에게 이렇게", c.ask)}</div>
     ${sample ? `<button class="btn ghost" data-lregen="${esc(k)}" style="align-self:flex-start;padding:6px 12px"${lecBusy.has(id) ? " disabled" : ""}>${lecBusy.has(id) ? "다시 만드는 중…" : "맥락 다시 만들기"}</button>` : ""}`;
   else if (lecBusy.has(id)) h += `<p class="muted">맥의 Brainy가 이 용어의 맥락을 만드는 중… (보통 10~30초)</p>`;
