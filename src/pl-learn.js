@@ -5,7 +5,7 @@
    2차(2026-12-09) 체화 페이지 네 단계 · 해설 · 첨삭 · 기반 — 아래 「체화 페이지 2차」.
    상태 표시 한 벌 (색만으로 말하지 않음): ○ 글로 본 것(대기) · ◐ 외우는 중 · ● 내 지식(체화됨). 외우는 중은 3개까지. */
 let LEARN = null;
-const LN = { open: false, hide: false, undo: null };
+const LN_REVIEW = { open: false, hide: false, undo: null };
 const LN_ST = { "대기": { ic: "○", word: "글로 본 것", cls: "wait" }, "외우는 중": { ic: "◐", word: "외우는 중", cls: "on" }, "체화됨": { ic: "●", word: "내 지식", cls: "done" } };
 const LN_MAX = 3;
 const lnPages = () => LEARN?.pages || [];
@@ -22,7 +22,7 @@ function lnPend(src, file, key){ return EDITS.filter(x => x.kind === "review" &&
 function lnSlots(it){
   const slots = (it.due || []).map(s => ({ ...s }));
   lnPend(it.src, it.file, it.key).filter(x => x.status === "올림" || (x.status === "끝" && String(x.doneAt || "") > String(LEARN?.updatedAt || ""))).forEach(x => { const s = slots.find(y => y.md === x.date && !y.mark); if (s) s.mark = x.mark; });
-  if (LN.undo && LN.undo.it.id === it.id) { const s = slots.find(y => y.md === LN.undo.md && !y.mark); if (s) s.mark = LN.undo.mark; }
+  if (LN_REVIEW.undo && LN_REVIEW.undo.it.id === it.id) { const s = slots.find(y => y.md === LN_REVIEW.undo.md && !y.mark); if (s) s.mark = LN_REVIEW.undo.mark; }
   return slots;
 }
 const lnErr = it => { const e = lnPend(it.src, it.file, it.key).filter(x => x.status === "못 넣음").sort((a, b) => String(b.at).localeCompare(String(a.at)))[0]; return e && Date.now() - Date.parse(e.doneAt || e.at || 0) < 864e5 ? e.err || "볼트에 넣지 못했어요" : ""; };
@@ -55,17 +55,17 @@ function lnGrade(id, mark){
   if (!canWrite()) { toast("기록 저장소에 연결된 뒤 채점할 수 있어요"); return; }
   lnFlush();
   const { it, slot } = d, next = lnPreview(it, slot, mark);
-  LN.undo = { it, md: slot.md, mark, timer: setTimeout(lnFlush, 5000) };
-  LN.open = false;
+  LN_REVIEW.undo = { it, md: slot.md, mark, timer: setTimeout(lnFlush, 5000) };
+  LN_REVIEW.open = false;
   render();
   lnUndoBar(`${mark === "✓" ? "✓ 떠올림" : mark === "△" ? "△ 헷갈림" : "✗ 못 떠올림"} — 「${it.title.slice(0, 24)}」${next ? " · 다음 " + next : ""}`);
 }
 function lnFlush(){
-  const u = LN.undo; if (!u) return;
-  clearTimeout(u.timer); LN.undo = null; lnUndoBar("");
+  const u = LN_REVIEW.undo; if (!u) return;
+  clearTimeout(u.timer); LN_REVIEW.undo = null; lnUndoBar("");
   sendEdit({ kind: "review", src: u.it.src, file: u.it.file, key: u.it.key, date: u.md, mark: u.mark, before: u.it.dueLine }, "볼트 「복습:」 줄에 넣어요");
 }
-function lnUndo(){ const u = LN.undo; if (!u) return; clearTimeout(u.timer); LN.undo = null; lnUndoBar(""); render(); toast("되돌렸어요 — 볼트에는 아무것도 안 보냈어요"); }
+function lnUndo(){ const u = LN_REVIEW.undo; if (!u) return; clearTimeout(u.timer); LN_REVIEW.undo = null; lnUndoBar(""); render(); toast("되돌렸어요 — 볼트에는 아무것도 안 보냈어요"); }
 function lnUndoBar(msg){
   let el = document.getElementById("lnUndo");
   if (!msg) { if (el) el.hidden = true; return; }
@@ -74,9 +74,42 @@ function lnUndoBar(msg){
 }
 window.addEventListener("pagehide", lnFlush);
 
+let LEARN_WORDS = [];
+function lnRecommendations(){
+  const pages = lnPages(), titles = new Set(pages.map(p => p.title));
+  const app = window.BRAINY_APP?.name || "러닝 노트";
+  const sent = new Set(EDITS.filter(e => e.kind === "learn-in" && e.status !== "못 넣음" &&
+    e.link?.includes("/vocab/")).map(e => e.chid));
+  const work = pages.filter(p => p.state === "대기" && p.tasks.length).slice(0, 3);
+  const upcoming = LEARN_WORDS.filter(t => t.why !== "내가 씀" && t.def && !sent.has(t.id) && !titles.has(app + " " + t.term) &&
+    !titles.has(t.term) && (t.soon || t.work || ["곧 나옴", "일하며 나옴", "열린 일"].includes(t.why)));
+  upcoming.sort((a, b) => Number(!!b.soon) - Number(!!a.soon) || (b.pw || 0) - (a.pw || 0));
+  const picked = [], seen = new Set();
+  for (const term of upcoming) {
+    const source = term.soon && term.ep ? term.ep : term.cat;
+    if (seen.has(source)) continue;
+    seen.add(source);
+    picked.push(term);
+    if (picked.length === 4) break;
+  }
+  if (!work.length && !picked.length) return "";
+  return `<section class="card stack"><h2>곧 필요한 학습</h2>
+    ${work.length ? `<div class="list">${work.map(p => `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><div class="t">
+      <b>${esc(p.title)}</b><span>지금 하는 일과 연결 · ${p.tasks.length}건</span></div></a>`).join("")}</div>` : ""}
+    ${picked.map(t => {
+      const reason = t.soon || t.why === "곧 나옴" ? "다음 실습" + (t.ep ? " · " + t.ep : "") : "일에 바로 쓸 개념";
+      const preview = { t: t.term, chid: t.id, key: "recommended-vocab|" + t.id,
+        flow: [t.def], ask: ["‘" + t.term + "’이 필요한 상황을 내 말로 설명해 봐요."], why: reason,
+        src: t.cat, link: new URL("../vocab/?word=" + encodeURIComponent(t.term) + "#list", location.href).href };
+      return `<details class="ln-rec"><summary><b>${esc(t.term)}</b><span class="small muted">${esc(reason)}</span></summary>
+        <div class="stack"><p>${esc(t.def)}</p>${LN.btn(preview, "학습 노트에 담기")}</div></details>`;
+    }).join("")}
+  </section>`;
+}
 /* ---------- 오늘 — 첫 카드 하나 ---------- */
 function lnTodayHtml(){
   if (!LEARN) return mode === "local" ? "" : `<section class="card"><p class="empty">체화 페이지를 불러오는 중이에요…</p></section>`;
+  const recommendations = lnRecommendations();
   const due = lnDue(), on = lnPages().filter(p => p.state === "외우는 중");
   const map = `<section class="card stack"><div class="meta"><h2>외우는 중 ◐ ${on.length}/${LN_MAX}</h2><a class="small" href="#learn">체화 전체 →</a></div>
     ${on.length ? `<div class="list">${on.map(p => { const it = lnItemPage(p), n = lnNext(it); return `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><span class="ln-st on" aria-hidden="true">◐</span><div class="t"><b>${esc(p.title)}</b><span>${n ? "다음 복습 " + esc(n.md) : "복습 다 했어요 — 체화됐는지 볼 차례"}</span></div>${lnDots(it)}</a>`; }).join("")}</div>` : ""}
@@ -84,12 +117,12 @@ function lnTodayHtml(){
     ${lnMapLine()}</section>`;
   if (!due.length) {
     const up = on.map(p => ({ p, n: lnNext(lnItemPage(p)) })).filter(x => x.n).sort((a, b) => a.n.iso.localeCompare(b.n.iso))[0];
-    return `<section class="card stack"><h2>오늘 떠올리기</h2><p>${up ? `오늘 떠올릴 것이 없어요. 「${esc(up.p.title)}」 다음 복습은 <b>${esc(up.n.md)}</b>이에요.` : "오늘 떠올릴 것이 없어요."}</p></section>` + map;
+    return recommendations + `<section class="card stack"><h2>오늘 떠올리기</h2><p>${up ? `오늘 떠올릴 것이 없어요. 「${esc(up.p.title)}」 다음 복습은 <b>${esc(up.n.md)}</b>이에요.` : "오늘 떠올릴 것이 없어요."}</p></section>` + map;
   }
-  const { it, slot } = due[0], err = lnErr(it), body = LN.open;
+  const { it, slot } = due[0], err = lnErr(it), body = LN_REVIEW.open;
   const flow = it.flow.length ? `<ol class="ln-flow">${it.flow.map(f => `<li>${lnLink(f)}</li>`).join("")}</ol>` : `<p class="small muted">흐름이 비어 있어요 — 볼트 페이지에 「## 흐름」을 적으면 여기 떠요.</p>`;
   const btn = (m, cls, label) => { const n = lnPreview(it, slot, m); return `<button class="btn ${cls}" data-lngrade="${m}" data-id="${esc(it.id)}">${label}${n ? `<small>${m === "✗" ? "내일 " + n + " 다시" : m === "△" ? "다음 " + n : "다음 " + n}</small>` : m === "✓" ? "<small>마지막 복습</small>" : ""}</button>`; };
-  return `<section class="card stack ln-card" aria-label="오늘 떠올리기">
+  return recommendations + `<section class="card stack ln-card" aria-label="오늘 떠올리기">
     <div class="meta"><h2>오늘 떠올리기 · ${due.length}개 중 1번째</h2><span class="small muted mono">${esc(slot.md)} 차례</span></div>
     <div class="steps" aria-hidden="true">${due.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>
     <div class="chips"><span class="pill acc">${esc(it.kind)}</span>${it.page ? `<span class="pill acc">◐ 외우는 중</span>` : ""}${lnDots(it)}</div>
@@ -118,7 +151,7 @@ function renderLearn(){
   const on = lnPages().filter(p => p.state === "외우는 중").length;
   const slots = on < LN_MAX ? `<p class="ln-empty small">빈자리 ${LN_MAX - on}개${lnWait()[0] ? ` — 다음 순위 「${esc(lnWait()[0].title)}」가 올라올 차례예요` : ""}</p>` : "";
   const logs = lnLogs().slice().sort((a, b) => b.day.localeCompare(a.day));
-  return `<section class="card stack"><h3>체화 — 글로 본 것을 내 지식으로</h3>${lnMapLine()}
+  return lnRecommendations() + `<section class="card stack"><h3>체화 — 글로 본 것을 내 지식으로</h3>${lnMapLine()}
       <p class="small muted">위키는 글로 본 지식, 여기는 외우는 토막이에요. 대화에서 「이거 학습해」라고 하면 필요한 부분만 떼어 <span class="mono">학습/체화</span>에 놓이고 여기 떠요.</p></section>` +
     grp("외우는 중", "◐ 외우는 중", slots + (on ? "" : "")) + grp("대기", "○ 글로 본 것 · 대기") + grp("체화됨", "● 내 지식") +
     `<section class="card stack"><h2>학습 로그 칸 ${logs.length}</h2>${logs.length ? `<div class="list">${logs.map(c => { const it = lnItemLog(c), n = lnNext(it); return `<div class="row" style="cursor:default"><span class="mono small muted">${esc(c.day.slice(5))}</span><div class="t"><b>${esc(c.topic)}</b><span>${esc(c.learned)}${n ? " · 다음 " + esc(n.md) : ""}</span></div>${lnDots(it)}</div>`; }).join("")}</div>` : `<p class="small muted">아직 칸이 없어요. 작업에서 한 걸음 나아갈 때 「배운 거 남겨」라고 하면 한 칸씩 쌓여요.</p>`}</section>`;
@@ -197,8 +230,8 @@ function lnPageHtml(p){
       ${empty.length >= 2 ? `<div class="btns"><button class="btn gold" data-le="askall">빈 해설 ${empty.length}줄 모두 Brainy에게 받기</button></div>` : ""}
       <div>${v.flow.map((f, k) => `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div>${lnNoteBox(p, v, k + 1, f)}</div>`).join("") || `<p class="small muted">흐름이 비어 있어요.</p>`}</div>`;
   } else if (step === 2) {
-    body = `<div class="meta"><p class="small muted">외울 부분만 남겨요 — ✎ 고치기 · 지우기는 볼트 그 줄만 바뀌어요. 3~6줄이 좋아요.</p>${v.flow.length ? `<button class="btn ghost sm" data-ln="hide" aria-pressed="${LN.hide}">${LN.hide ? "흐름 보기" : "가리고 떠올려 보기"}</button>` : ""}</div>
-      ${LN.hide ? `<p class="ln-hidden">흐름 ${v.flow.length}줄을 가렸어요 — 아래 질문에 소리 내어 답해 본 뒤 「흐름 보기」</p>` : `<div>${v.flow.map((f, k) => LE.edit === k + 1
+    body = `<div class="meta"><p class="small muted">외울 부분만 남겨요 — ✎ 고치기 · 지우기는 볼트 그 줄만 바뀌어요. 3~6줄이 좋아요.</p>${v.flow.length ? `<button class="btn ghost sm" data-ln="hide" aria-pressed="${LN_REVIEW.hide}">${LN_REVIEW.hide ? "흐름 보기" : "가리고 떠올려 보기"}</button>` : ""}</div>
+      ${LN_REVIEW.hide ? `<p class="ln-hidden">흐름 ${v.flow.length}줄을 가렸어요 — 아래 질문에 소리 내어 답해 본 뒤 「흐름 보기」</p>` : `<div>${v.flow.map((f, k) => LE.edit === k + 1
         ? `<div class="ln-line"><label class="small muted">${k + 1}번째 줄<textarea class="pl-in" id="leTx" rows="2" maxlength="300">${esc(f)}</textarea></label><div class="btns"><button class="btn primary sm" data-le="lsave" data-i="${k + 1}">저장 — 볼트로</button><button class="btn ghost sm" data-le="lcancel">닫기</button></div></div>`
         : `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div><div class="btns" style="flex-wrap:nowrap"><button class="btn ghost sm" data-le="ledit" data-i="${k + 1}" aria-label="${k + 1}번째 줄 고치기">✎ 고치기</button><button class="btn ghost sm" data-le="ldel" data-i="${k + 1}" aria-label="${k + 1}번째 줄 지우기">지우기</button></div></div>`).join("")}</div>`}
       ${p.ask.length ? `<div class="stack ln-sec"><h2>떠올리기</h2><ul class="ln-ul">${p.ask.map(x => `<li>${lnLink(x)}</li>`).join("")}</ul></div>` : ""}`;
@@ -356,13 +389,13 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => {
   const g = e.target.closest("[data-lngrade]"); if (g) { lnGrade(g.dataset.id, g.dataset.lngrade); return; }
   const b = e.target.closest("[data-ln]"); if (!b) return;
-  if (b.dataset.ln === "open") { LN.open = true; render(); document.querySelector(".ln-grade .btn.primary")?.focus(); }
+  if (b.dataset.ln === "open") { LN_REVIEW.open = true; render(); document.querySelector(".ln-grade .btn.primary")?.focus(); }
   else if (b.dataset.ln === "undo") lnUndo();
-  else if (b.dataset.ln === "hide") { LN.hide = !LN.hide; render(); }
+  else if (b.dataset.ln === "hide") { LN_REVIEW.hide = !LN_REVIEW.hide; render(); }
 });
 document.addEventListener("keydown", e => {
   if (view() !== "today" || e.target.closest?.("input,textarea,select,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
   const d = lnDue()[0]; if (!d) return;
-  if (e.key === " " && !LN.open) { e.preventDefault(); LN.open = true; render(); return; }
-  if (LN.open && ["1", "2", "3"].includes(e.key)) { e.preventDefault(); lnGrade(d.it.id, { 1: "✗", 2: "△", 3: "✓" }[e.key]); }
+  if (e.key === " " && !LN_REVIEW.open && !document.activeElement?.closest("button,a,summary")) { e.preventDefault(); LN_REVIEW.open = true; render(); return; }
+  if (LN_REVIEW.open && ["1", "2", "3"].includes(e.key)) { e.preventDefault(); lnGrade(d.it.id, { 1: "✗", 2: "△", 3: "✓" }[e.key]); }
 });

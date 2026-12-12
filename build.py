@@ -127,7 +127,7 @@ APPS = [
     {"key": "hub", "name": "전체 현황", "icon": "hb-icon-192.png", "sub": "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", "path": "hub/"},
     {"key": "mk", "name": "마케팅 현황", "icon": "mk-icon-192.png", "sub": "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", "path": "mk/"},
     {"key": "cw", "name": "콘텐츠 관제", "icon": "cw-icon-192.png", "sub": "지금 내 차례 하나 · 편마다 어디쯤인지", "path": "cw/"},
-    {"key": "vocab", "name": "체화 단어장", "icon": "vo-icon-192.png", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "path": "vocab/"},
+    {"key": "vocab", "name": "복습 시험", "icon": "vo-icon-192.png", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "path": "vocab/"},
     {"key": "palace", "name": "러닝 노트", "icon": "pl-icon-192.png", "sub": "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", "path": "palace/"},
     {"key": "shortcuts", "name": "맥 단축키", "icon": "sc-icon-192.png", "sub": "볼트 위키와 같이 늘 최신인 단축키", "path": "shortcuts/"},
     {"key": "course", "name": "강의 실습", "icon": "cr-icon-192.png", "sub": "강의 지도를 보며 Brainy와 한 칸씩 실습", "path": "course/"},
@@ -223,11 +223,11 @@ emit("shortcuts", "맥 단축키 핸드북", "맥 단축키", ("#f8f9fa", "#181a
 # ═════════════════════════ 체화 단어장 ═════════════════════════
 load("vocab.html")
 include()
-emit("vocab", "체화 단어장", "단어장", ("#EEF1F0", "#0F1314"),
+emit("vocab", "복습 시험", "복습 시험", ("#EEF1F0", "#0F1314"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--accent);--g-ok:var(--l4)",
      '<link rel="apple-touch-icon" href="vo-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="vo-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="vo-icon-64.png">',
-     app_js("vocab", 'colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]'),
-     '{"id":"/brainy-today/vocab/","name":"체화 단어장","short_name":"단어장","start_url":"./","scope":"./","display":"standalone","background_color":"#0F1314","theme_color":"#0F1314","icons":[{"src":"vo-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"vo-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}', "", VO_BRAINY + BRAINY_CHAT)
+     app_js("vocab", 'colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "pl.edit", "bchat"]'),
+     '{"id":"/brainy-today/vocab/","name":"복습 시험","short_name":"복습 시험","start_url":"./","scope":"./","display":"standalone","background_color":"#0F1314","theme_color":"#0F1314","icons":[{"src":"vo-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"vo-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}', "", VO_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 러닝 노트 (옛 기억의 궁전 · 2026-12-05 동욱 「러닝 노트라 해줘」) ═════════════════════════
 # 체화 탭 · 오늘 떠올리기 = pl-learn.js — pl.data/learn 읽기 · pl.edit review(채점) → 맥 learn_app.py 가 볼트 체화·학습 로그 「복습:」 줄에.
@@ -380,7 +380,7 @@ redirect = """<!doctype html>
 <title>Brainy 홈</title><meta http-equiv="refresh" content="0; url=home/">
 <script>location.replace("home/" + location.search + location.hash);</script></head>
 <body style="font-family:-apple-system,sans-serif;padding:24px">
-<p><a href="home/">Brainy 홈</a> · <a href="shortcuts/">맥 단축키</a> · <a href="vocab/">체화 단어장</a> · <a href="course/">강의 실습</a> · <a href="ad/">광고 실습</a> · <a href="ads/">광고 한눈에</a> · <a href="hub/">전체 현황</a> · <a href="palace/">러닝 노트</a> · <a href="/content-plan/">콘텐츠 기획</a></p></body></html>
+<p><a href="home/">Brainy 홈</a> · <a href="shortcuts/">맥 단축키</a> · <a href="vocab/">복습 시험</a> · <a href="course/">강의 실습</a> · <a href="ad/">광고 실습</a> · <a href="ads/">광고 한눈에</a> · <a href="hub/">전체 현황</a> · <a href="palace/">러닝 노트</a> · <a href="/content-plan/">콘텐츠 기획</a></p></body></html>
 """
 (root / "index.html").write_text(redirect, encoding="utf-8")
 # 열려 있던 옛 화면이 version.txt 를 보고 스스로 새로 고치면 → 이 넘김 페이지 → home/

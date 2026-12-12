@@ -20,7 +20,7 @@ const priFirst = (a, b) => priOf(a) - priOf(b) || (b.pw || 0) - (a.pw || 0) || (
 const WHY = { "물어봄": "내가 대화에서 「뭐야?」 하고 물어본 말", "일하며 나옴": "Brainy가 일하다 쉬운 말로 풀어 준 말", "곧 나옴": "실습 앱 다음 칸에 나올 말 — 미리 익혀 두기", "열린 일": "지금 열린 태스크에 나오는 말", "자주 들음": "최근 2주 Brainy 답에 자주 나오는데 나는 안 쓰는 말" };
 const WHY_ORDER = Object.keys(WHY);
 const whyOf = t => priOf(t) < 3 && WHY[t.why] ? t.why : "";
-const soonAt = t => t.why === "곧 나옴" && t.ep ? String(t.ep).replace(/^강의 실습 · /, "") : "";
+const soonAt = t => (t.soon || t.why === "곧 나옴") && t.ep ? String(t.ep).replace(/^강의 실습 · /, "") : "";
 const priTag = t => { const w = whyOf(t); return w ? `<span class="pill why${priOf(t)}" title="${esc(WHY[w])}${soonAt(t) ? " · " + esc(soonAt(t)) : ""}">${esc(w)}</span>` : ""; };
 const newerFirst = (a, b) => String(b.at || "").localeCompare(String(a.at || ""));
 const isFresh = t => !!(t && t.at && t.at >= kday(-14));
@@ -37,23 +37,44 @@ function srsOf(id){
 const isNewCard = id => !srsOf(id);
 const rvReady = () => ALL.length > 0 && mode !== "loading";   // 단어와 복습 기록을 받은 뒤
 
-function rvDue(){
-  const today = kday();
-  return TERMS.filter(t => { const s = srsOf(t.id); return s && s.due <= today; });
+function rvScope(){
+  const q = new URLSearchParams(location.hash.split("?")[1]);
+  const field = q.get("field"), stage = Number(q.get("stage")), priority = q.get("priority");
+  return {field: CATS.includes(field) ? field : "", stage: LV[stage] ? stage : 0,
+    priority: ["soon", "work"].includes(priority) ? priority : "", early: q.has("early")};
+}
+function rvLink(scope = {}){
+  const q = new URLSearchParams(Object.entries(scope).filter(([,value]) => value));
+  return "#review" + (q.size ? "?" + q : "");
+}
+const rvSeen = new Map();
+const rvScopeKey = () => S.domain + rvLink(rvScope());
+function rvPool(scope = rvScope(), omitSeen = true){
+  const {field, stage, priority, early} = scope;
+  const today = kday(), due = [], fresh = [];
+  const seen = early && omitSeen ? rvSeen.get(rvScopeKey()) : null;
+  for (const term of TERMS) {
+    if (seen?.has(term.id) || field && term.cat !== field || stage && lv(term.id) !== stage ||
+        priority && !isPriority(term, priority)) continue;
+    const record = srsOf(term.id);
+    if (!record) fresh.push(term);
+    else if (early || record.due <= today) due.push(term);
+  }
+  return {due, fresh};
 }
 function rvReset(queue = null){
   Object.assign(RV, { queue, i: 0, flipped: false, again: new Set(), stats: { ok: 0, mid: 0, bad: 0 },
-    dom: S.domain, res: null, busy: false, err: "" });
+    dom: S.domain, route: location.hash, res: null, busy: false, err: "" });
 }
 function rvStart(due, fresh){
-  const scheduled = rvDue()
+  const pool = rvPool();
+  const scheduled = pool.due
     .sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || srsOf(a.id).due.localeCompare(srsOf(b.id).due) || srsOf(a.id).box - srsOf(b.id).box);
-  const ids = scheduled.slice(0, due).concat(rvFresh().slice(0, fresh)).map(t => t.id);
+  const ids = scheduled.slice(0, due).concat(pool.fresh.sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || isCore(b.id) - isCore(a.id)).slice(0, fresh)).map(t => t.id);
   if (ids.length) rvReset(ids);
   render();
   if (ids.length) document.getElementById("rv-progress")?.focus();
 }
-function rvFresh(){ return TERMS.filter(t => isNewCard(t.id)).sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || (isCore(b.id) - isCore(a.id)) || 0); }
 /* 방향: 새 단어는 용어→뜻(알아보기), 한 번 넘긴 단어는 장면→용어(꺼내기)와 번갈아 */
 function rvDir(t){
   const s = srsOf(t.id), c = CTX[t.id];
@@ -90,6 +111,11 @@ function rvGrade(r){
     else if (step === 3) { patch.level = 4; patch.cmd = { text: (RV.drafts[id] || "").trim(), at: now, by: RV.res?.id === id && !RV.res.self ? "Claude 확인" : "직접 비교" }; how = "시험 통과: 단어로 명령 (" + patch.cmd.by + ")"; }
     if (RV.mode === "stage" && step) RV.up = (RV.up || 0) + 1;
   } else if (r === "bad") patch.fuzzy = true;
+  if (RV.mode !== "stage" && rvScope().early) {
+    const key = rvScopeKey();
+    if (!rvSeen.has(key)) rvSeen.set(key, new Set());
+    rvSeen.get(key).add(id);
+  }
   RV.i++; RV.flipped = false; RV.res = null; RV.err = "";
   save(id, patch, how);
   (document.getElementById("rv-progress") || document.querySelector("#rv-plan button[type=submit]"))?.focus({ preventScroll: true });
@@ -171,7 +197,14 @@ function rvBack(t, dir, step){
 }
 function renderReview(){
   if (RV.dom !== S.domain) { RV.mode = null; rvReset(); }
-  while (RV.queue && RV.i < RV.queue.length && BYID[RV.queue[RV.i]]?.dom !== S.domain) RV.i++;
+  if (RV.mode !== "stage" && RV.route !== location.hash) rvReset();
+  const current = RV.i;
+  while (RV.queue && RV.i < RV.queue.length) {
+    const term = BYID[RV.queue[RV.i]];
+    if (term && (RV.mode === "stage" || term.dom === S.domain)) break;
+    RV.i++;
+  }
+  if (RV.i !== current) { RV.flipped = false; RV.res = null; RV.busy = false; }
   if (RV.mode === "stage") {
     const from = RV.from, title = from ? `승급 시험 · ${pill(from)} → ${pill(from + 1)}` : "시험 · 단어마다 다음 단계로";
     const top = `<div class="meta" style="margin:2px"><span class="tc">${title}</span><button class="btn ghost" data-rv="stageend" style="padding:6px 12px">그만</button></div>`;
@@ -181,31 +214,49 @@ function renderReview(){
     return top + rvCard();
   }
   if (!rvReady()) return statusNote() || `<p class="note">단어를 아직 불러오지 못했어요.</p>`;
-  if (RV.queue && RV.i < RV.queue.length) return statusNote() + rvCard();
+  if (RV.queue && RV.i < RV.queue.length) return statusNote() + rvCard() + voEditFeed(RV.queue[RV.i]);
 
-  const due = rvDue().length, fresh = TERMS.filter(t => isNewCard(t.id)).length;
+  const scope = rvScope(), pool = rvPool(scope);
+  const due = pool.due.length, fresh = pool.fresh.length;
   const { ok, mid, bad } = RV.stats;
   const finished = !!RV.queue;
-  return `${statusNote()}
+  return `${statusNote()}${voEditFeed()}
     <section class="card stack">
       <div class="stack">
         <h2>${finished ? "이번 묶음 완료" : "복습할 분량"}</h2>
         ${finished ? `<p class="small muted">채점 결과 · 알았음 ${ok}회 · 헷갈림 ${mid}회 · 몰랐음 ${bad}회</p>` : ""}
       </div>
-      ${due || fresh ? `
-        <form id="rv-plan" class="stack">
+      <form id="rv-plan" class="stack">
+        <div class="rv-amounts rv-filters">
+          ${rvSelect("field", "분야", [["", "모든 분야"], ...CATS.map(c => [c, c])], scope.field)}
+          ${rvSelect("stage", "학습 단계", [[0, "모든 단계"], ...Object.entries(LV).map(([n, name]) => [n, n + " " + name])], scope.stage)}
+          ${rvSelect("priority", "우선순위", [["", "전체 단어"], ["soon", "곧 배울 말"], ["work", "일에 바로 쓸 말"]], scope.priority)}
+        </div>
+        <label class="rv-early"><input type="checkbox" id="rv-early" data-rv-filter="early" ${scope.early ? "checked" : ""}> 날짜에 관계없이 복습</label>
+        ${due || fresh ? `
           <div class="rv-amounts">
-            ${rvAmount("due", "오늘 복습", due, due)}
-            ${rvAmount("fresh", "새 단어", fresh, RV_NEW_DEFAULT)}
+            ${rvAmount("due", scope.early ? "배운 단어" : "오늘 복습", due, scope.early ? 10 : due)}
+            ${rvAmount("fresh", "새 단어", fresh, scope.priority ? fresh : RV_NEW_DEFAULT)}
           </div>
-          <button type="submit" class="btn primary">${finished ? "계속 복습하기" : "복습 시작"}</button>
-          <p id="rv-plan-note" class="small muted" role="status"></p>
-        </form>` : `<p class="muted">${TERMS.length ? "지금 볼 복습과 새 단어가 없어요." : "이 단어장에 아직 단어가 없어요."}</p>`}
-    </section>${rvSchedule()}`;
+          <button type="submit" class="btn primary">${finished ? "계속 시험 보기" : "복습 시험 시작"}</button>
+          <p id="rv-plan-note" class="small muted" role="status"></p>` :
+          `<p class="muted" role="status">${TERMS.length ? "이 조건에 맞는 단어가 0개예요. 분야·단계를 넓히거나 날짜에 관계없이 복습해 보세요." : "이 단어장에 아직 단어가 없어요."}</p>`}
+      </form>
+      ${scope.early && !due && !fresh && rvSeen.get(rvScopeKey())?.size ?
+        `<button type="button" class="btn" data-rv="revisit">같은 범위 다시 보기</button>` : ""}
+    </section>
+    ${!scope.priority ? priorityCards(scope.stage, true) : ""}
+    <a class="btn ghost rv-requests" href="#list" data-listcat="fix">오류·삭제 요청 ${fixList().length}건 보기</a>
+    ${rvSchedule(scope)}`;
+}
+function rvSelect(key, label, options, value){
+  return `<label>${label}<select id="rv-${key}" data-rv-filter="${key}">
+    ${options.map(([id, text]) => `<option value="${esc(String(id))}" ${String(id) === String(value) ? "selected" : ""}>${esc(text)}</option>`).join("")}
+  </select></label>`;
 }
 function rvAmount(key, label, available, suggested){
   const id = "rv-" + key;
-  const value = Math.min(available, RV.counts[S.domain]?.[key] ?? suggested);
+  const value = Math.min(available, RV.counts[S.domain + location.hash]?.[key] ?? suggested);
   return `<div class="rv-amount">
     <label for="${id}">${label}</label><span id="${id}-hint" class="small muted">${available}개 가능</span>
     <div class="rv-count">
@@ -215,9 +266,9 @@ function rvAmount(key, label, available, suggested){
   </div>`;
 }
 /* 복습 주기 — 다음 7일 동안 차례가 오는 단어 수, 간격 단계(상자)별 단어 수 */
-function rvSchedule(){
+function rvSchedule(scope){
   const days = [...Array(7)].map((_, k) => kday(k)), by = days.map(() => 0), box = [0, 0, 0, 0, 0, 0];
-  TERMS.forEach(t => { const x = srsOf(t.id); if (!x) return; box[Math.max(0, Math.min(5, x.box || 0))]++;
+  rvPool({ ...scope, early: true }, false).due.forEach(t => { const x = srsOf(t.id); box[Math.max(0, Math.min(5, x.box || 0))]++;
     const k = x.due <= days[0] ? 0 : days.indexOf(x.due); if (k >= 0) by[k]++; });
   const mx = Math.max(1, ...by), wd = ["일", "월", "화", "수", "목", "금", "토"];
   return `<details class="card rv-schedule"><summary>앞으로 7일 복습 일정</summary><div class="stack">
@@ -234,11 +285,11 @@ function rvCard(){
   return `
   <div class="rv-top meta">
     <p id="rv-progress" tabindex="-1" class="small muted" aria-live="polite">카드 <b>${RV.i + 1}</b> / ${RV.queue.length}장</p>
-    ${RV.mode === "stage" ? "" : '<button class="btn ghost" data-rv="end">분량 다시 정하기</button>'}
+    ${RV.mode === "stage" ? "" : '<button class="btn ghost" data-rv="end">복습 범위 바꾸기</button>'}
   </div>
   <div class="prog" aria-hidden="true"><span style="width:${RV.i / RV.queue.length * 100}%"></span></div>
   <section class="card flash" ${step >= 3 ? "" : `data-rv="flip"`} style="cursor:${RV.flipped || step >= 3 ? "default" : "pointer"}">
-    <div class="meta"><span class="tc">${esc(t.cat)} · ${s ? "단계 " + s.box : "새 단어"}${RV.again.has(t.id) ? " · 다시" : ""}</span><span class="btns" style="gap:6px">${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isConcept(t) ? `<span class="pill">개념</span>` : ""}${coreTag(t.id)}${pill(lv(t.id))}</span></div>
+    <div class="meta"><span class="tc">${esc(t.cat)} · ${s ? "복습 기록 있음" : "새 단어"}${RV.again.has(t.id) ? " · 다시" : ""}</span><span class="btns" style="gap:6px">${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isConcept(t) ? `<span class="pill">개념</span>` : ""}${coreTag(t.id)}${pill(lv(t.id))}</span></div>
     ${step ? `<p class="small mono" style="margin:0;color:var(--accent)">시험 ${step}/3 · ${STEPN[step]}</p>` : ""}
     <div class="stack">${rvFront(t, dir, step)}${!RV.flipped && step !== 3 ? mnHint(t) : ""}${RV.flipped ? `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">` + rvBack(t, dir, step) : ""}</div>
     ${RV.flipped
@@ -252,6 +303,15 @@ function rvCard(){
           <button class="btn primary" data-rv="ok">${step === 3 ? "통과" : "알았음"}<br><span class="small" style="opacity:.8">${pv.ok}</span></button></div>`
       : step === 3 ? `<div class="btns"><button class="btn primary" data-rv="check" ${RV.busy ? "disabled" : ""}>${RV.busy ? "Claude가 읽는 중…" : sample ? "Claude에게 확인받기" : "예시와 비교하기"}</button></div>`
       : `<div class="btns"><button class="btn primary" data-rv="flip">뒤집기</button></div>`}
+  </section>
+  <section class="card stack rv-management" aria-label="단어 관리">
+    <div class="btns">
+      <button class="btn ghost" data-act="rqedit" data-id="${esc(t.id)}">오류 수정</button>
+      ${voEditButton(t)}
+      ${wordRemoveButton(t)}
+    </div>
+    ${voEditor(t)}
+    ${S.reqEdit === t.id || isFix(t.id) || prog[t.id]?.fixDone ? fixHtml(t, true) : ""}
   </section>`;
 }
 document.addEventListener("click", e => {
@@ -263,6 +323,7 @@ document.addEventListener("click", e => {
   if (a === "stageend") { RV.mode = null; rvReset(); RV.up = 0; location.hash = "stage"; return; }
   if (a === "check") { rvCheck(); return; }
   if (a === "retry") { RV.flipped = false; RV.res = null; render(); return; }
+  if (a === "revisit") { rvSeen.delete(rvScopeKey()); rvReset(); render(); return; }
   if (a === "end") { rvReset(); document.activeElement?.blur(); render(); document.querySelector("#rv-plan input:not(:disabled)")?.focus(); return; }
   if (a === "all") {
     const input = el.form.elements[el.dataset.count];
@@ -276,16 +337,27 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const input = e.target;
   if (input.id === "rvTxt") RV.drafts[input.dataset.id] = input.value;
-  if (input.form?.id !== "rv-plan") return;
-  RV.counts[S.domain] ||= {};
-  if (input.validity.valid) RV.counts[S.domain][input.name] = input.valueAsNumber;
+  if (input.form?.id !== "rv-plan" || input.type !== "number") return;
+  const key = S.domain + location.hash;
+  RV.counts[key] ||= {};
+  if (input.validity.valid) RV.counts[key][input.name] = input.valueAsNumber;
   input.form.querySelector("#rv-plan-note").textContent = "";
+});
+document.addEventListener("change", e => {
+  const input = e.target, key = input.dataset.rvFilter;
+  if (!key) return;
+  const scope = rvScope();
+  scope[key] = key === "early" ? input.checked : key === "stage" ? Number(input.value) : input.value;
+  history.replaceState(null, "", rvLink(scope));
+  rvReset();
+  render();
+  document.getElementById(input.id)?.focus({ preventScroll: true });
 });
 document.addEventListener("submit", e => {
   const form = e.target;
   if (form.id !== "rv-plan") return;
   e.preventDefault();
-  if (!rvReady()) return;
+  if (!rvReady() || !form.reportValidity()) return;
   const { due, fresh } = form.elements;
   const dueCount = due.disabled ? 0 : due.valueAsNumber;
   const freshCount = fresh.disabled ? 0 : fresh.valueAsNumber;
@@ -344,7 +416,9 @@ function renderStage(){
   let h = `${statusNote()}<div class="stagegrid">${[1, 2, 3, 4].map(k => `<button class="stagebox${k === L ? " on" : ""}" data-stage="${k}">
     ${pill(k)}<b class="mono">${n[k - 1]}</b><span class="small muted">${k < 4 ? "시험 → " + LV[k + 1] : "명령까지 통과"}</span></button>`).join("")}</div>`;
   const list = stagePool(L);
+  h += priorityCards(L, true);
   h += `<section class="card stack"><div class="meta"><h3 style="margin:0">${pill(L)} ${list.length}개</h3>
+    ${list.length ? `<a class="btn" href="${rvLink({ stage: L, early: true })}">이 단계 복습 시험</a>` : ""}
     ${L < 4 && list.length ? (L === 3 ? `<button class="btn primary" data-pickall="${list.slice(0, 10).map(t => t.id).join(",")}" data-thentest="1">▶ 위에서 10개 명령 시험</button>` : `<button class="btn primary" data-stagetest="${L}">▶ 위에서 ${Math.min(STAGE_MAX, list.length)}개 시험</button>`) : ""}</div>
     <p class="small muted">${L < 4 ? `승급 시험: <b>${STAGE_TEST[L]}</b> — 통과한 단어는 바로 ${ro(pill(L + 1).replace(/<[^>]*>/g, "").trim())} 올라가요. 체크해서 고르면 밑 바에서 고른 것만 바로 시험해요.` : "명령 시험까지 통과했거나 실제 작업에 쓴 단어예요. 복습으로 잊지 않게 이어 가요."}</p>
     ${list.length ? pickList(list) : `<p class="empty">${L === 1 ? "이 단어장엔 아직 단어가 없어요." : "이 단계에 있는 단어가 없어요."}</p>`}

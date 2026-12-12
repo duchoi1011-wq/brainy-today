@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "dc9a87c2f4"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=dc9a87c2f4"></script>
+<script>window.BRAINY_VERSION = "550e8b00e3"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=550e8b00e3"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -156,6 +156,65 @@ header>.brand{padding-right:min(46vw,190px)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/* 📒 학습 노트로 — 모든 앱 공통 (learn-note.js 의 모양 · 2026-12-11). 색은 받침 머리말의 --g-* 를 쓴다(모든 앱에 있음). */
+:root { --ln-warn: #B4461F; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ln-warn: #F08A5D; } }
+:root[data-theme="dark"] { --ln-warn: #F08A5D; }
+.ln-pickbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 2090; display: flex; gap: 8px; padding: 8px; border-radius: 14px; background: var(--g-card, #fff); border: 1px solid var(--g-line, #ddd); box-shadow: 0 6px 24px rgba(0,0,0,.18); max-width: calc(100vw - 24px); }
+.ln-pickbar[hidden] { display: none; }
+.ln-pickbar .btn { min-height: 44px; white-space: nowrap; }
+@media (max-width: 760px) { .ln-pickbar { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.ln-sheet { position: fixed; inset: 0; z-index: 2100; display: flex; align-items: flex-end; justify-content: center; color: var(--g-fg, #111); }
+.ln-bd { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+.ln-in { position: relative; display: grid; gap: 12px; width: min(640px, 100vw); max-height: 88vh; overflow-y: auto; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--g-card, #fff); border: 1px solid var(--g-line, #ddd); text-align: left; }
+@media (min-width: 761px) { .ln-sheet { align-items: center; } .ln-in { border-radius: 16px; } }
+.ln-in label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+.ln-field { font: inherit; font-size: 16px; font-weight: 400; line-height: 1.6; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--g-line, #ddd); border-radius: 10px; background: var(--g-card, #fff); color: var(--g-fg, #111); box-sizing: border-box; }
+textarea.ln-field { resize: vertical; }
+.ln-in .btn { min-height: 44px; }
+.ln-hint { margin: 0; font-size: 14px; color: var(--g-mut, #6b7280); }
+.ln-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ln-pickhint { margin: 10px 0 0; font-size: 13px; color: var(--g-mut, #6b7280); }
+.ln-flow { display: grid; gap: 6px; }
+.ln-flow-h { display: flex; gap: 8px; align-items: baseline; font-size: 14px; flex-wrap: wrap; }
+.ln-flow-h [data-lnshn] { font-size: 13px; color: var(--g-mut, #6b7280); }
+.ln-flow-h .ln-over { color: var(--ln-warn); font-weight: 700; }
+.ln-rows { display: grid; gap: 6px; }
+.ln-row { display: flex; gap: 6px; align-items: flex-start; }
+.ln-row.ln-off .ln-rt { opacity: .45; text-decoration: line-through; }
+.ln-chk { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.ln-chk input { width: 20px; height: 20px; margin: 0; cursor: pointer; }
+.ln-in .ln-rt { flex: 1; min-width: 0; resize: none; overflow: hidden; line-height: 1.5; padding: 9px 10px; }
+.ln-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2110; max-width: min(92vw, 520px); padding: 12px 16px; border-radius: 12px; background: var(--g-fg, #111); color: var(--g-card, #fff); font-size: 14px; }
+.ln-btn { white-space: nowrap; }
+@media (pointer: coarse) { .ln-btn { min-height: 44px; } }
+/* 📝 설명 그대로 · 🧠 단어장으로 · 📖 용어 풀이 (2026-12-11) */
+.ln-full { display: grid; gap: 6px; }
+.ln-full-h { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; }
+.ln-full-h > div { display: grid; gap: 2px; padding-top: 11px; }
+.ln-full-h .ln-over { color: var(--ln-warn); font-weight: 700; }
+.ln-full.ln-off > textarea { opacity: .45; }
+.ln-vf { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ln-vf input.ln-field { font-weight: 700; }
+.ln-vrow.ln-off .ln-vf { opacity: .45; }
+.ln-vrow.ln-off .ln-vf input { text-decoration: line-through; }
+.ln-gloss { margin: 14px 0 6px; padding: 12px 14px; border: 1px solid var(--g-line, #ddd); border-radius: 12px; display: grid; gap: 8px; }
+.ln-gloss-h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 15px; }
+.ln-gloss .ln-hint { font-size: 13px; }
+.ln-gl { margin: 0; display: grid; gap: 0; }
+.ln-gl > div { display: grid; grid-template-columns: minmax(84px, 30%) 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--g-line, #eee); font-size: 14px; line-height: 1.55; }
+.ln-gl > div:last-child { border-bottom: 0; }
+.ln-gl dt { font-weight: 700; overflow-wrap: anywhere; }
+.ln-gl dd { margin: 0; color: var(--g-mut, #555); overflow-wrap: anywhere; }
+.ln-gloss .ln-vbtn { justify-self: start; min-height: 44px; }
+@media (max-width: 420px) { .ln-gl > div { grid-template-columns: 1fr; gap: 2px; } }
+@media (max-width: 520px) { .ln-pickbar { flex-wrap: wrap; justify-content: center; } }
+
+.ln-rec{border-top:1px solid var(--line)}
+.ln-rec summary{min-height:44px;cursor:pointer;padding:8px 0;overflow-wrap:anywhere}
+.ln-rec summary span{display:block;margin-left:16px}
+.ln-rec>div{padding:4px 0 12px 16px}
+
 /* 모든 앱 공통 틀 — 글꼴·버튼·칩·탭 (2026-12-03 동욱 「글꼴·버튼만 맞춰」 → 「칩·탭도 맞춰」). 색·배경·강조색은 앱마다 그대로 둔다.
    원본 html 의 <style> 맨 앞 /*@include theme.css*\/ 자리에 들어간다 → 앱의 규칙이 뒤에 오니 앱마다 버튼 변형(.btn.pri 등)은 그대로 덮어쓴다.
    · 글꼴: 본문 IBM Plex Sans KR · 숫자·코드 IBM Plex Mono — 앱의 글꼴 변수(--f-body · --font · --font-body)는 이 값을 가리키기만 한다.
@@ -374,6 +433,288 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
 function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+/* ───────── 📒 학습 노트로 — 모든 앱 공통 (learn-note.js · LN · 2026-12-11 동욱
+   「최근에 광고 실습앱에 넣었던 거처럼 학습노트에 넣기도 모든 앱에 … 다 조정해서 만들어」 · 앱 규칙 「만들 때」 28) ─────────
+   참고서(textbook.js) 안에 있던 고른 글 줄 · 보내기 창 · learnIn 을 떼어 모든 앱이 끼운다. CSS 는 learn-note.css.
+   · 고르기: 읽는 칸(PICK_IN — 참고서 · 대화 답 · [data-learnpick])에서 글을 고르면(드래그 · 폰은 길게 누르기)
+     「📒 고른 글 학습 노트로 · n줄」 줄이 뜬다(컴퓨터는 고른 글 바로 위 · 폰은 화면 아래) → 창.
+   · 창(sheet): 제목 · 외울 흐름(줄마다 체크 · 그 자리 고치기 · 8줄까지) · 떠올리기 질문(2개까지) → learnIn.
+   · 앱 단추: data-learn='{"t":…, "flow":[…] 또는 글, "ask":…, "src":…, "why":…}' 를 단 단추를 누르면 그 값으로 창이 열린다 — LN.btn(o, 글) 이 만들어 준다.
+   · learnIn: pl.edit/tb-<hash> {kind "learn-in", from, cid, cname, chid, chtitle, flow, ask, why?, src?, link?, status "올림"}
+     → 맥 palace_app → learn_app.apply_learn_in 이 볼트 1_MyBrain/학습/체화/<앱 이름> <제목>.md 를 「상태: 대기」로 → 러닝 노트 「체화」 탭.
+     link = 보낸 앱의 그 자리 주소 — 체화 페이지 「떼어 온 곳」에 남는다.
+   · db 는 받침(shim)의 claude.use("db") 로 스스로 받는다 — 앱은 끼우기만.
+   · 📝 설명 그대로 (2026-12-11 동욱 「학습노트에 너가 설명한걸 그대로 넣는 칸도」) — 창 맨 아래 칸. 체크하면 원문째 full 로 실려
+     체화 페이지 「## 설명 그대로」에 들어간다(외울 흐름 8줄과 따로 · 6,000자까지). 원문 = o.full · 없으면 고른 글 · 흐름 글.
+   · 🧠 단어장으로 (2026-12-11 동욱 「교과서 칸등은 다 용어 풀이 … 지정해서 단어장 앱으로」) — 고른 글 줄의 「🧠 단어장으로」 ·
+     용어 풀이 칸(LN.gloss)의 단추 → 단어 창(용어 · 뜻 줄마다 체크 · 고치기) → vo.in/<앱>-<hash> {from, cid, cname, chid, chtitle, f, items:[{t,d,k}], status "요청"}
+     → 체화 단어장 「강의」 탭 「📥 <앱 이름>」 (to-vocab.js 와 같은 문서 모양). */
+var LN = (function () {
+  var db = null, MAX_FLOW = 8, MAX_FULL = 6000, MAX_WORDS = 40, LEARN = "../palace/#learn", VOCAB = "../vocab/?tv=1";
+  if (window.claude && claude.use) claude.use("db").then(function (d) { if (d) db = d; }, function () {});
+  var PICK_IN = ".tb-card, .tb-doc, .adbk, .tm.ai, .bc-ai, [data-learnpick]";   // 참고서 · 광고 교과서 · 같이 하기 답 · 옆 Brainy 답 · 앱이 고른 읽는 칸
+  var PICK_SKIP = ".tb-gen, .tb-hint, .ln-pickhint, .tb-send, .tb-fixit, .tb-acts, .tb-src, .tb-meta, .tb-eye, .tb-err, [data-tbchat], .btn, a.btn, button, input, textarea, select, .ln-pickbar, .ex-chips, .ex-f, .muted.small, .ex-sent, .ex-wait, .ex-err, .tm .tl, .tm .who, .tm .when, .tm .av, .tm .picks, [data-learnskip]";
+  var NO = "input, textarea, .ln-sheet, .ln-vsheet, .ln-pickbar,.tb-gen, .ln-pickhint, [data-tbchat], [data-learnskip]";
+  var HINT = '<p class="ln-pickhint">💡 외우고 싶은 곳을 골라 보세요(드래그 · 폰은 길게 누르기) — 「📒 학습 노트로 · 🧠 단어장으로」 줄이 떠요.</p>';
+  var PICK = null, SHEET = null;
+
+  function h(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function plain(s) { return String(s || "").replace(/`([^`]*)`/g, "$1").replace(/\*\*|__|==/g, "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim(); }
+  function hid(s) { var x = 2166136261; for (var c of String(s)) { x ^= c.codePointAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); }
+  function eul(w) { var c = String(w).replace(/[\s」)\]]+$/, "").slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "를" : "을"; }   // 받침 없으면 「를」
+  function appInfo() { var a = window.BRAINY_APP || {}; return { cid: a.key || "", cname: a.name || "" }; }
+  function here() { return location.origin + location.pathname + location.hash; }   // ?v= 같은 판 번호는 빼고 그 자리 주소만
+
+  /* 러닝 노트 「체화」로 한 덩이. 같은 key 로 다시 보내면 흐름만 바뀐다 */
+  function learnIn(o) {
+    if (!db) return Promise.reject(new Error("no db"));
+    var ai = appInfo();
+    var ed = { kind: "learn-in", from: o.app || ai.cid, cid: String(o.cid || o.app || ai.cid), cname: o.cname || ai.cname, chid: String(o.chid || ""),
+      chtitle: String(o.t || "").trim(), flow: o.flow, ask: (o.ask || []).slice(0, 2), status: "올림", at: new Date().toISOString() };
+    if (o.why) ed.why = String(o.why).trim();
+    if (o.src) ed.src = String(o.src).trim();
+    if (o.full && String(o.full).trim()) ed.full = String(o.full).trim().slice(0, MAX_FULL);   // 📝 설명 그대로
+    ed.link = o.link || here();
+    return db.doc("pl.edit/tb-" + hid(o.key || ed.chid + "|" + ed.chtitle)).set(ed).then(function () { return ed; });
+  }
+
+  function linesOf(txt) {
+    var L = String(txt || "").replace(/\r/g, "").split(/\n+/).map(function (l) { return l.replace(/^[\s•\-*·▸►✓✔]+/, "").replace(/`|\*\*/g, "").replace(/\t+/g, " · ").trim(); }).filter(function (l) { return l.length > 1; });
+    L = L.reduce(function (a, l) { return a.concat(l.length > 90 ? l.split(/(?<=[.!?])\s+/).map(function (x) { return x.trim(); }).filter(Boolean) : [l]); }, []);   // 긴 문단은 문장마다 한 줄 — 줄마다 골라 보낸다
+    return L;
+  }
+  function shortT(x, n) { n = n || 24; x = String(x).replace(/[.。!?]+$/, ""); if (x.length <= n) return x; var c = x.slice(0, n), k = c.lastIndexOf(" "); return (k > 8 ? c.slice(0, k) : c) + "…"; }
+  function cleanT(x) { return shortT(String(x || "").replace(/^[^0-9A-Za-z가-힣]+/, "").replace(/\s*[—-]\s*눌러서.*$/, "").trim(), 30); }
+  function titleNear(node) {
+    var e = node && (node.nodeType === 1 ? node : node.parentElement); if (!e) return "";
+    var lt = e.closest("[data-learntitle]"); if (lt) return cleanT(lt.dataset.learntitle);   // 앱이 정해 둔 제목
+    var d = e.closest("details"), s = d && d.querySelector(":scope > summary"), sb = s && s.querySelector(".tb-st b");
+    if (sb) return cleanT(plain(sb.textContent));   // 참고서 챕터: 번호 · 미리보기 빼고 챕터 이름만
+    if (s) return cleanT(plain(s.textContent).replace(/^📘\s*이 칸이 하는 챕터\s*/, ""));
+    for (var x = e; x && x.matches && !x.matches(PICK_IN); x = x.parentElement) { var hd = x.querySelector && x.querySelector(":scope > h1, :scope > h2, :scope > h3, :scope > h4"); if (hd) return cleanT(hd.textContent); }
+    return "";
+  }
+  function pickNow() {
+    var sel = window.getSelection && window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    var r = sel.getRangeAt(0), box = r.commonAncestorContainer; box = box.nodeType === 1 ? box : box.parentElement;
+    var st = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    if (!box || !box.closest(PICK_IN) || box.closest(NO) || (st && st.closest(NO))) return null;   // 고르기 시작이 안내 · 대화 쓰는 칸이면 줄 없음
+    var tmp = document.createElement("div"); tmp.style.cssText = "position:fixed;left:-9999px;top:0;white-space:pre-wrap"; tmp.appendChild(r.cloneContents());
+    tmp.querySelectorAll(PICK_SKIP).forEach(function (x) { x.remove(); });   // 단추 글자·안내 글은 빼고 본문만
+    tmp.querySelectorAll("dt").forEach(function (dt) {   // 용어 풀이 줄 = 「용어 — 뜻」 한 줄 (일부만 고르면 dl 없이 줄만 복제된다)
+      var dd = dt.nextElementSibling && dt.nextElementSibling.tagName === "DD" ? dt.nextElementSibling : null, up = dt.parentElement;
+      var line = document.createTextNode(dt.textContent.trim() + (dd ? " — " + dd.textContent.trim() : "") + "\n");
+      if (up && up !== tmp && up.tagName === "DIV" && up.children.length <= 2) up.replaceWith(line); else { dt.replaceWith(line); if (dd) dd.remove(); }
+    });
+    tmp.querySelectorAll("p, li, h1, h2, h3, h4, div, summary, tr").forEach(function (x) { x.appendChild(document.createTextNode("\n")); });
+    document.body.appendChild(tmp); var txt = (tmp.innerText || tmp.textContent || "").trim(); tmp.remove();
+    if (txt.length < 4) return null;
+    var lt = st && st.closest("[data-learnsrc]");
+    return { txt: txt, title: titleNear(r.startContainer), src: lt ? lt.dataset.learnsrc : "" };
+  }
+  function pickBar() {
+    var b = document.querySelector(".ln-pickbar"); if (b) return b;
+    b = document.createElement("div"); b.className = "ln-pickbar"; b.hidden = true; b.setAttribute("role", "region"); b.setAttribute("aria-label", "고른 글 학습 노트로");
+    b.innerHTML = '<button type="button" class="btn primary" data-lnpick>📒 고른 글 학습 노트로 · <span data-lnpickn></span></button><button type="button" class="btn" data-lnpickv>🧠 단어장으로</button><button type="button" class="btn" data-lnpickx aria-label="고르기 풀기">✕</button>';
+    b.addEventListener("mousedown", function (e) { e.preventDefault(); });   // 누를 때 고른 글이 풀리지 않게
+    document.body.appendChild(b); return b;
+  }
+  function placeBar(b) {   // 마우스 화면은 고른 글 바로 위(아래 입력칸을 안 가리게) · 터치 화면은 아래(폰 복사 메뉴가 위에 뜸)
+    b.style.top = ""; b.style.bottom = "";
+    if (!window.matchMedia || !matchMedia("(pointer: fine)").matches) return;
+    try { var r = getSelection().getRangeAt(0).getBoundingClientRect(), bh = b.offsetHeight || 62, y = r.top - bh - 8; if (y < 8) y = r.bottom + 8; y = Math.max(8, Math.min(innerHeight - bh - 8, y)); b.style.top = Math.round(y) + "px"; b.style.bottom = "auto"; } catch (e) {}
+  }
+  var pickT = 0;
+  document.addEventListener("selectionchange", function () {
+    clearTimeout(pickT); pickT = setTimeout(function () {
+      if (SHEET || VS) return;
+      var p = pickNow(), b = pickBar();
+      if (p) { PICK = p; b.querySelector("[data-lnpickn]").textContent = linesOf(p.txt).length + "줄"; b.hidden = false; placeBar(b); } else { b.hidden = true; }
+    }, 150);
+  });
+
+  function sheet(o) {   // o: {t, flow:[…] 또는 글, ask, src, why, key, chid, onSent}
+    var ai = appInfo(), flow = Array.isArray(o.flow) ? o.flow : linesOf(o.flow);
+    if (o.t && flow.length > 1 && cleanT(flow[0]) === cleanT(o.t)) flow = flow.slice(1);   // 고른 글 첫 줄이 칸 제목이면 뺀다
+    // 외울 흐름은 줄마다 체크 + 그 자리 고치기 (2026-12-11 동욱 「다 보내고 싶지 않을 수 있으니 수정을 어느 정도 해서」) — 처음엔 소제목 빼고 앞 8줄만 체크
+    var ask = Array.isArray(o.ask) ? o.ask.join("\n") : o.ask;
+    var full = String(o.full != null ? o.full : Array.isArray(o.flow) ? o.flow.join("\n") : o.flow || "").trim();   // 📝 설명 그대로 — 원문째
+    SHEET = { o: o, t: o.t || "", rows: rowsInit(flow, Array.isArray(o.flow)), ask: ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : ""), full: full, fullOn: !!full };
+    var w = document.querySelector(".ln-sheet"); if (w) w.remove();
+    w = document.createElement("div"); w.className = "ln-sheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "학습 노트로 보내기");
+    w.innerHTML = '<div class="ln-bd" data-lnshx></div><div class="ln-in"><b>📒 학습 노트(러닝 노트 「체화」)로 — 고친 뒤 보내요</b>' +
+      (o.src ? '<p class="ln-hint">가져온 곳: ' + h((ai.cname ? ai.cname + " · " : "") + o.src) + "</p>" : "") +
+      '<label><span>제목</span><input class="ln-field" data-lnsh="t" value="' + h(SHEET.t) + '"></label>' +
+      '<div class="ln-flow"><div class="ln-flow-h"><b>외울 흐름</b> <span data-lnshn></span></div>' +
+      '<p class="ln-hint">보낼 줄만 체크하세요. 글은 눌러서 바로 고쳐요.</p><div class="ln-rows" data-lnrows></div>' +
+      '<div class="ln-acts"><button type="button" class="btn" data-lnadd>＋ 줄 더하기</button><button type="button" class="btn" data-lnall></button></div></div>' +
+      '<label><span>떠올리기 질문 · 한 줄에 하나 (2개까지)</span><textarea class="ln-field" data-lnsh="ask" rows="2">' + h(SHEET.ask) + "</textarea></label>" +
+      '<div class="ln-full"><div class="ln-full-h"><label class="ln-chk"><input type="checkbox" data-lnfullon' + (SHEET.fullOn ? " checked" : "") + ' aria-label="설명 그대로 같이 넣기"></label>' +
+      '<div><b>📝 설명 그대로</b> <span class="ln-hint" data-lnfulln></span><p class="ln-hint">체크하면 이 글이 원문째 학습 노트 「설명 그대로」 칸에 같이 들어가요. 외울 흐름과 따로예요.</p></div></div>' +
+      '<textarea class="ln-field" data-lnsh="full" rows="6" aria-label="설명 그대로">' + h(SHEET.full) + "</textarea></div>" +
+      '<p class="ln-hint">같은 제목으로 다시 보내면 흐름만 바뀌어요. 외울지는 러닝 노트에서 정해요.</p>' +
+      '<div class="ln-acts"><button type="button" class="btn primary" data-lnshok>보내기</button><button type="button" class="btn" data-lnshx>닫기</button></div></div>';
+    document.body.appendChild(w); pickBar().hidden = true; rowsPaint();
+    setTimeout(function () { var t = w.querySelector('[data-lnsh="t"]'); if (t) t.focus(); }, 30);
+  }
+  function headish(x) { x = String(x).trim(); return x.length <= 12 && !/[.!?다요]$/.test(x); }   // 「해설」 「★ 핵심」 「예시로 보기」 같은 소제목 줄
+  function rowsInit(flow, given) { var n = 0; return flow.map(function (x) { var on = (given || !headish(x)) && n < MAX_FLOW; if (on) n++; return { t: x, on: on }; }); }   // 처음엔 앞 8줄만 체크 — 고른 글이면 소제목 줄은 빼고, 앱이 줄로 준 흐름(given)은 소제목 거르기 없이
+  function rowsOn() { return SHEET.rows.filter(function (r) { return r.on; }).map(function (r) { return r.t.split("\n"); }).reduce(function (a, b) { return a.concat(b); }, []).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function rowsCount() {
+    var w = document.querySelector(".ln-sheet"); if (!w || !SHEET) return;
+    var n = rowsOn().length, c = w.querySelector("[data-lnshn]"), all = SHEET.rows.length && SHEET.rows.every(function (r) { return r.on; });
+    c.textContent = "보낼 줄 " + n + " / " + MAX_FLOW + (n > MAX_FLOW ? " — 체크를 줄여 주세요" : ""); c.classList.toggle("ln-over", n > MAX_FLOW);
+    w.querySelector("[data-lnall]").textContent = all ? "모두 풀기" : "모두 체크";
+    w.querySelectorAll(".ln-row").forEach(function (el, i) { el.classList.toggle("ln-off", !SHEET.rows[i].on); });
+    var fl = SHEET.full.trim().length, fn = w.querySelector("[data-lnfulln]"), fb = w.querySelector(".ln-full");
+    if (fn) { fn.textContent = fl.toLocaleString() + " / " + MAX_FULL.toLocaleString() + "자" + (fl > MAX_FULL ? " — 넘는 글은 잘려요" : ""); fn.classList.toggle("ln-over", fl > MAX_FULL); }
+    if (fb) fb.classList.toggle("ln-off", !SHEET.fullOn);
+  }
+  function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+  function rowsPaint(focusI) {
+    var box = document.querySelector(".ln-sheet [data-lnrows]"); if (!box) return;
+    box.innerHTML = SHEET.rows.map(function (r, i) {
+      return '<div class="ln-row"><label class="ln-chk"><input type="checkbox" data-lnon="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + (i + 1) + '번째 줄 보내기"></label>' +
+        '<textarea class="ln-field ln-rt" data-lnrt="' + i + '" rows="1" aria-label="' + (i + 1) + '번째 줄">' + h(r.t) + "</textarea></div>";
+    }).join("");
+    box.querySelectorAll("textarea").forEach(grow); rowsCount();
+    if (focusI != null) { var t = box.querySelector('[data-lnrt="' + focusI + '"]'); if (t) t.focus(); }
+  }
+  function sheetClose() { var w = document.querySelector(".ln-sheet"); if (w) w.remove(); SHEET = null; }
+  function sheetSend() {
+    var S = SHEET; if (!S) return;
+    var flow = rowsOn(), ask = S.ask.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ai = appInfo();
+    if (!S.t.trim() || !flow.length) { toast("제목과 외울 흐름 한 줄은 있어야 해요."); return; }
+    if (flow.length > MAX_FLOW) { toast("외울 흐름은 " + MAX_FLOW + "줄까지예요. 지금 " + flow.length + "줄 체크 — 체크를 줄여 주세요."); return; }
+    if (!db) { toast("기록 저장소에 연결된 뒤 보낼 수 있어요. 새로고침해 주세요."); return; }
+    var full = S.fullOn ? S.full.trim() : "";
+    learnIn({ chid: S.o.chid || (location.hash || "") + "|pick|" + hid(flow.join("\n")), t: S.t, flow: flow, ask: ask, why: S.o.why, src: S.o.src, link: S.o.link, full: full,
+      key: S.o.key || ai.cid + "|pick|" + S.t.trim() }).then(function (ed) {
+      sheetClose(); toast("러닝 노트 「체화」 탭에 보냈어요 — 흐름 " + flow.length + "줄" + (full ? " · 설명 그대로 " + Math.min(full.length, MAX_FULL).toLocaleString() + "자" : "") + " (맥이 볼트에 넣으면 보여요)");
+      if (S.o.onSent) S.o.onSent(ed);
+    }, function () { toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
+  }
+  /* ── 🧠 단어장으로 — 용어 · 뜻 카드 (to-vocab.js card 와 같은 나누기) ── */
+  var VS = null, SEPS = [" — ", " – ", " = ", " → ", ": ", " : ", " - ", " · "];
+  function cardOf(line) {
+    var raw = String(line || "").replace(/^\s*(?:[-*+•]|\d+[.)])\s+/, "").trim(), all = plain(raw);
+    if (all.length < 2) return null;
+    var b = raw.match(/\*\*([^*]{1,40})\*\*/);
+    if (b && plain(b[1]) !== all) { var bt = plain(b[1]), rest = all.indexOf(bt) === 0 ? all.slice(bt.length).replace(/^\s*(?:—|–|=|→|:|-|·|은|는|이란|란)\s*/, "") : all; return { t: bt, d: rest || all }; }
+    for (var k = 0; k < SEPS.length; k++) { var i = all.indexOf(SEPS[k]); if (i > 0 && i <= 32 && all.length - i - SEPS[k].length > 1) return { t: all.slice(0, i).trim(), d: all.slice(i + SEPS[k].length).trim() }; }
+    return all.length <= 24 ? { t: all, d: "" } : { t: "", d: all };   // 짧은 줄 = 용어만(뜻은 창에서) · 긴 문장 = 뜻만(용어는 창에서)
+  }
+  function vsheet(o) {   // o: {t, terms:[{t,d}] 또는 txt, src, chid, cid, cname, f, link}
+    var rows = [], seen = {};
+    function add(t, d, on) { t = plain(t); d = plain(d); var k = t.toLowerCase().replace(/\s+/g, ""); if (!t && !d) return; if (k && seen[k]) return; if (k) seen[k] = 1; rows.push({ t: t, d: d, on: on }); }
+    (o.terms || []).forEach(function (x) { if (x) add(x.t, x.d, true); });
+    if (!rows.length && o.txt) linesOf(o.txt).forEach(function (l) { var c = cardOf(l); if (c && !/^(용어|단어|말|이름|뜻)$/.test(c.t)) add(c.t, c.d, !!(c.t && c.d)); });
+    var n = 0; rows.forEach(function (r) { if (r.on && ++n > MAX_WORDS) r.on = false; });
+    VS = { o: o, title: o.t || "고른 용어", rows: rows.length ? rows : [{ t: "", d: "", on: false }] };
+    var w = document.querySelector(".ln-vsheet"); if (w) w.remove();
+    w = document.createElement("div"); w.className = "ln-sheet ln-vsheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "단어장으로 보내기");
+    w.innerHTML = '<div class="ln-bd" data-lnvx></div><div class="ln-in"><b>🧠 체화 단어장으로 — 넣을 용어만 체크</b>' +
+      (o.src ? '<p class="ln-hint">가져온 곳: ' + h((appInfo().cname ? appInfo().cname + " · " : "") + o.src) + "</p>" : "") +
+      '<label><span>묶음 이름</span><input class="ln-field" data-lnvtitle value="' + h(VS.title) + '"></label>' +
+      '<div class="ln-flow"><div class="ln-flow-h"><b>용어 · 뜻</b> <span data-lnvn></span></div>' +
+      '<p class="ln-hint">앞면 = 용어, 뒷면 = 뜻이에요. 글은 눌러서 바로 고쳐요. 뜻이 빈 줄은 뜻을 쓰거나 체크를 풀어 주세요.</p><div class="ln-rows" data-lnvrows></div>' +
+      '<div class="ln-acts"><button type="button" class="btn" data-lnvadd>＋ 용어 더하기</button><button type="button" class="btn" data-lnvall></button></div></div>' +
+      '<p class="ln-hint">체화 단어장 「강의」 탭 「📥 ' + h(o.cname || appInfo().cname || "받은 카드") + '」에 들어가요. 외웠는지는 단어장에서 표시해요.</p>' +
+      '<div class="ln-acts"><button type="button" class="btn primary" data-lnvok>단어장에 넣기</button><button type="button" class="btn" data-lnvx>닫기</button></div></div>';
+    document.body.appendChild(w); pickBar().hidden = true; vPaint();
+    setTimeout(function () { var t = w.querySelector("[data-lnvok]"); if (t) t.focus(); }, 30);
+  }
+  function vOn() { return VS.rows.filter(function (r) { return r.on && r.t.trim(); }); }
+  function vCount() {
+    var w = document.querySelector(".ln-vsheet"); if (!w || !VS) return;
+    var n = vOn().length, c = w.querySelector("[data-lnvn]"), all = VS.rows.every(function (r) { return r.on; });
+    c.textContent = "넣을 용어 " + n + " / " + MAX_WORDS + (n > MAX_WORDS ? " — 체크를 줄여 주세요" : ""); c.classList.toggle("ln-over", n > MAX_WORDS);
+    w.querySelector("[data-lnvall]").textContent = all ? "모두 풀기" : "모두 체크";
+    w.querySelectorAll(".ln-vrow").forEach(function (el, i) { el.classList.toggle("ln-off", !VS.rows[i].on); });
+  }
+  function vPaint(focusI) {
+    var box = document.querySelector(".ln-vsheet [data-lnvrows]"); if (!box) return;
+    box.innerHTML = VS.rows.map(function (r, i) {
+      return '<div class="ln-row ln-vrow"><label class="ln-chk"><input type="checkbox" data-lnvon="' + i + '"' + (r.on ? " checked" : "") + ' aria-label="' + (i + 1) + '번째 용어 넣기"></label>' +
+        '<div class="ln-vf"><input class="ln-field" data-lnvtt="' + i + '" value="' + h(r.t) + '" placeholder="용어" aria-label="' + (i + 1) + '번째 용어">' +
+        '<textarea class="ln-field ln-rt" data-lnvd="' + i + '" rows="1" placeholder="뜻" aria-label="' + (i + 1) + '번째 뜻">' + h(r.d) + "</textarea></div></div>";
+    }).join("");
+    box.querySelectorAll("textarea").forEach(grow); vCount();
+    if (focusI != null) { var t = box.querySelector('[data-lnvtt="' + focusI + '"]'); if (t) t.focus(); }
+  }
+  function vClose() { var w = document.querySelector(".ln-vsheet"); if (w) w.remove(); VS = null; }
+  function vSend() {
+    var S = VS; if (!S) return;
+    var on = vOn(), ai = appInfo();
+    if (!on.length) { toast("넣을 용어를 하나 이상 체크해 주세요."); return; }
+    if (on.some(function (r) { return !r.d.trim(); })) { toast("뜻이 빈 용어가 있어요 — 뜻을 쓰거나 체크를 풀어 주세요."); return; }
+    if (on.length > MAX_WORDS) { toast("한 번에 " + MAX_WORDS + "개까지예요. 지금 " + on.length + "개 체크 — 체크를 줄여 주세요."); return; }
+    if (!db) { toast("기록 저장소에 연결된 뒤 넣을 수 있어요. 새로고침해 주세요."); return; }
+    var items = on.map(function (r) { return { t: r.t.trim(), d: r.d.trim(), k: "용어" }; });
+    var from = S.o.from || ai.cid || "app", cid = String(S.o.cid || from), cname = S.o.cname || ai.cname || "받은 카드";
+    var chid = (S.o.chid ? S.o.chid + "|" : "pick|") + hid(items.map(function (x) { return x.t; }).join("|"));   // 고른 묶음마다 한 장 — 같은 묶음을 다시 넣으면 덮는다
+    var body = { from: from, cid: cid, cname: cname, chid: chid, chtitle: S.title.trim() || "고른 용어", f: S.o.f || "", items: items, status: "요청", at: new Date().toISOString(), link: S.o.link || here() };
+    db.doc("vo.in/" + from + "-" + hid(cid + "|" + chid)).set(body).then(function () {
+      vClose(); toast("체화 단어장 「강의」 탭 「📥 " + cname + "」에 " + items.length + "장 넣었어요");
+      if (S.o.onSent) S.o.onSent(body);
+    }, function () { toast("못 넣었어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
+  }
+  /* 📖 용어 풀이 칸 — 앱 교과서 칸마다 붙인다. o: {t(묶음 이름), terms:[{t,d}], src, chid, cid, cname, f, empty(용어가 없을 때 HTML)} */
+  function gloss(o) {
+    var L = (o.terms || []).filter(function (x) { return x && x.t; });
+    return '<section class="ln-gloss"' + (o.t ? ' data-learntitle="' + h(o.t) + '"' : "") + '><div class="ln-gloss-h"><b>📖 용어 풀이</b>' + (L.length ? ' <span class="ln-hint">' + L.length + "개 · 골라서 단어장으로</span>" : "") + "</div>" +
+      (L.length ? '<dl class="ln-gl">' + L.map(function (x) { return "<div><dt>" + h(plain(x.t)) + "</dt><dd>" + h(plain(x.d)) + "</dd></div>"; }).join("") + "</dl>" +
+        vbtn({ t: o.t, terms: L, src: o.src, chid: o.chid, cid: o.cid, cname: o.cname, f: o.f }, "🧠 골라서 단어장으로 · " + L.length + "개")
+        : (o.empty || '<p class="ln-hint">이 칸에 나오는 용어가 아직 없어요.</p>')) + "</section>";
+  }
+  function vbtn(o, label) { return '<button type="button" class="btn ln-btn ln-vbtn" data-vocab="' + h(JSON.stringify(o)) + '">' + h(label || "🧠 단어장으로") + "</button>"; }
+  /* 앱 카드에 붙이는 「📒 학습 노트로」 단추 — o 는 sheet() 와 같은 값 (JSON 으로 단추에 싣는다) */
+  function btn(o, label) { return '<button type="button" class="btn ln-btn" data-learn="' + h(JSON.stringify(o)) + '">' + h(label || "📒 학습 노트로") + "</button>"; }
+
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest) return;
+    var lb = e.target.closest("[data-learn]");
+    if (lb) { e.preventDefault(); e.stopPropagation(); var o = {}; try { o = JSON.parse(lb.dataset.learn) || {}; } catch (x) {} if (!o.t && !(o.flow && o.flow.length)) { toast("보낼 글이 없어요."); return; } sheet(o); return; }
+    if (e.target.closest("[data-lnpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || shortT(linesOf(p.txt)[0] || ""), flow: p.txt, src: p.src || p.title || "고른 글" }); return; }
+    var vb = e.target.closest("[data-vocab]");
+    if (vb) { e.preventDefault(); e.stopPropagation(); var vo = {}; try { vo = JSON.parse(vb.dataset.vocab) || {}; } catch (x) {} vsheet(vo); return; }
+    if (e.target.closest("[data-lnpickv]") && PICK) { var pv = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} vsheet({ t: pv.title ? (/용어$/.test(pv.title) ? pv.title : pv.title + " 용어") : "고른 용어", txt: pv.txt, src: pv.src || pv.title || "고른 글" }); return; }
+    if (e.target.closest("[data-lnvok]")) return vSend();
+    if (e.target.closest("[data-lnvx]")) return vClose();
+    if (e.target.closest("[data-lnvadd]") && VS) { VS.rows.push({ t: "", d: "", on: false }); return vPaint(VS.rows.length - 1); }
+    if (e.target.closest("[data-lnvall]") && VS) { var va = VS.rows.every(function (r) { return r.on; }); VS.rows.forEach(function (r) { r.on = !va; }); return vPaint(); }
+    if (e.target.closest("[data-lnpickx]")) { try { window.getSelection().removeAllRanges(); } catch (x) {} pickBar().hidden = true; return; }
+    if (e.target.closest("[data-lnshok]")) return sheetSend();
+    if (e.target.closest("[data-lnadd]") && SHEET) { SHEET.rows.push({ t: "", on: false }); /* 빈 줄은 안 감 — 글을 쓰면(8줄 안일 때) 저절로 체크 */ return rowsPaint(SHEET.rows.length - 1); }
+    if (e.target.closest("[data-lnall]") && SHEET) { var all = SHEET.rows.every(function (r) { return r.on; }); SHEET.rows.forEach(function (r) { r.on = !all; }); return rowsPaint(); }
+    if (e.target.closest("[data-lnshx]")) return sheetClose();
+  }, true);
+  document.addEventListener("input", function (e) {
+    if (VS && e.target.closest) {
+      if (e.target.closest("[data-lnvtitle]")) { VS.title = e.target.value; return; }
+      var vt = e.target.closest("[data-lnvtt],[data-lnvd]");
+      if (vt) { var vr = VS.rows[+(vt.dataset.lnvtt || vt.dataset.lnvd)]; if (vt.dataset.lnvtt != null) vr.t = vt.value; else { vr.d = vt.value; grow(vt); }
+        if (!vr.on && vr.t.trim() && vr.d.trim() && vOn().length < MAX_WORDS) { vr.on = true; var vcb = vt.closest(".ln-vrow").querySelector("input[type=checkbox]"); if (vcb) vcb.checked = true; }   /* 용어 · 뜻을 다 쓰면 저절로 체크 */
+        return vCount(); }
+    }
+    if (!SHEET || !e.target.closest) return;
+    var f = e.target.closest("[data-lnsh]"); if (f) { SHEET[f.dataset.lnsh] = f.value; if (f.dataset.lnsh === "full") rowsCount(); return; }
+    var rt = e.target.closest("[data-lnrt]"); if (rt) { var r = SHEET.rows[+rt.dataset.lnrt]; r.t = rt.value; if (rt.value.trim() && !r.on && rowsOn().length < MAX_FLOW && rt.value.trim().length <= 2) { r.on = true; var cb = rt.parentNode.querySelector("input"); if (cb) cb.checked = true; } grow(rt); rowsCount(); }
+  });
+  document.addEventListener("change", function (e) {
+    if (!e.target.closest) return;
+    var vc = VS && e.target.closest("[data-lnvon]"); if (vc) { VS.rows[+vc.dataset.lnvon].on = vc.checked; return vCount(); }
+    if (SHEET && e.target.closest("[data-lnfullon]")) { SHEET.fullOn = e.target.checked; return rowsCount(); }
+    var cb = SHEET && e.target.closest("[data-lnon]"); if (!cb) return; SHEET.rows[+cb.dataset.lnon].on = cb.checked; rowsCount();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && VS) return vClose(); if (e.key === "Escape" && SHEET) sheetClose(); });
+  window.addEventListener("resize", function () { if (SHEET || VS) document.querySelectorAll(".ln-sheet .ln-rt").forEach(grow); });   // 폰을 돌려도 줄 칸 높이 맞춤
+  function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "ln-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
+  function open() { return !!(SHEET || VS); }   // 창이 열려 있으면 앱이 본문을 다시 그리지 않게 (한글 조합 보호)
+
+  return { learnIn: learnIn, sheet: sheet, btn: btn, open: open, HINT: HINT, MAX_FLOW: MAX_FLOW, LEARN: LEARN, vsheet: vsheet, vbtn: vbtn, gloss: gloss, cardOf: cardOf, VOCAB: VOCAB };
+})();
 
 /* Brainy 공통 부품 — 모든 앱(Brainy 홈 · 맥 단축키 · 체화 단어장 · 콘텐츠 기획)이 같이 쓴다. 여기 한 곳만 고치면 모든 앱이 바뀐다 (2026-11-24 동욱).
    원본 html 의 앱 스크립트 바로 앞, 이 파일을 끼우는 include 자리에 들어간다 → 앱 코드와 대화창(brainy-chat.js)보다 먼저 선다.
@@ -715,7 +1056,11 @@ async function init(){
   if (!db) { mode = "local"; render(); return; }
   const timer = setTimeout(() => { if (mode === "loading") { note = "기록을 아직 불러오지 못했어요. 연결을 확인해 주세요."; render(); } }, 10000);
   db.doc("vo.data/palace").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.palaces)) { PAL = v; mode = "db"; clearTimeout(timer); if (note.startsWith("기록을 아직")) note = ""; render(); } }, () => { mode = "local"; render(); });
-  db.doc("vo.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.foreign)) { FOREIGN = v.foreign; render(); openLinkWord(); } }, () => {});
+  db.doc("vo.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) {
+      if (Array.isArray(v.foreign)) FOREIGN = v.foreign;
+      if (Array.isArray(v.terms)) LEARN_WORDS = v.terms;
+      render(); openLinkWord();
+    } }, () => {});
   db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages, logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
   db.doc("pl.data/mem").onSnapshot(s => { const v = s.exists ? s.data() : null; MEM = { projects: Array.isArray(v?.projects) ? v.projects : [], updatedAt: v?.updatedAt || "" }; render(); }, () => {});
   db.doc("pl.data/img").onSnapshot(s => {
@@ -735,7 +1080,7 @@ async function init(){
    2차(2026-12-09) 체화 페이지 네 단계 · 해설 · 첨삭 · 기반 — 아래 「체화 페이지 2차」.
    상태 표시 한 벌 (색만으로 말하지 않음): ○ 글로 본 것(대기) · ◐ 외우는 중 · ● 내 지식(체화됨). 외우는 중은 3개까지. */
 let LEARN = null;
-const LN = { open: false, hide: false, undo: null };
+const LN_REVIEW = { open: false, hide: false, undo: null };
 const LN_ST = { "대기": { ic: "○", word: "글로 본 것", cls: "wait" }, "외우는 중": { ic: "◐", word: "외우는 중", cls: "on" }, "체화됨": { ic: "●", word: "내 지식", cls: "done" } };
 const LN_MAX = 3;
 const lnPages = () => LEARN?.pages || [];
@@ -752,7 +1097,7 @@ function lnPend(src, file, key){ return EDITS.filter(x => x.kind === "review" &&
 function lnSlots(it){
   const slots = (it.due || []).map(s => ({ ...s }));
   lnPend(it.src, it.file, it.key).filter(x => x.status === "올림" || (x.status === "끝" && String(x.doneAt || "") > String(LEARN?.updatedAt || ""))).forEach(x => { const s = slots.find(y => y.md === x.date && !y.mark); if (s) s.mark = x.mark; });
-  if (LN.undo && LN.undo.it.id === it.id) { const s = slots.find(y => y.md === LN.undo.md && !y.mark); if (s) s.mark = LN.undo.mark; }
+  if (LN_REVIEW.undo && LN_REVIEW.undo.it.id === it.id) { const s = slots.find(y => y.md === LN_REVIEW.undo.md && !y.mark); if (s) s.mark = LN_REVIEW.undo.mark; }
   return slots;
 }
 const lnErr = it => { const e = lnPend(it.src, it.file, it.key).filter(x => x.status === "못 넣음").sort((a, b) => String(b.at).localeCompare(String(a.at)))[0]; return e && Date.now() - Date.parse(e.doneAt || e.at || 0) < 864e5 ? e.err || "볼트에 넣지 못했어요" : ""; };
@@ -785,17 +1130,17 @@ function lnGrade(id, mark){
   if (!canWrite()) { toast("기록 저장소에 연결된 뒤 채점할 수 있어요"); return; }
   lnFlush();
   const { it, slot } = d, next = lnPreview(it, slot, mark);
-  LN.undo = { it, md: slot.md, mark, timer: setTimeout(lnFlush, 5000) };
-  LN.open = false;
+  LN_REVIEW.undo = { it, md: slot.md, mark, timer: setTimeout(lnFlush, 5000) };
+  LN_REVIEW.open = false;
   render();
   lnUndoBar(`${mark === "✓" ? "✓ 떠올림" : mark === "△" ? "△ 헷갈림" : "✗ 못 떠올림"} — 「${it.title.slice(0, 24)}」${next ? " · 다음 " + next : ""}`);
 }
 function lnFlush(){
-  const u = LN.undo; if (!u) return;
-  clearTimeout(u.timer); LN.undo = null; lnUndoBar("");
+  const u = LN_REVIEW.undo; if (!u) return;
+  clearTimeout(u.timer); LN_REVIEW.undo = null; lnUndoBar("");
   sendEdit({ kind: "review", src: u.it.src, file: u.it.file, key: u.it.key, date: u.md, mark: u.mark, before: u.it.dueLine }, "볼트 「복습:」 줄에 넣어요");
 }
-function lnUndo(){ const u = LN.undo; if (!u) return; clearTimeout(u.timer); LN.undo = null; lnUndoBar(""); render(); toast("되돌렸어요 — 볼트에는 아무것도 안 보냈어요"); }
+function lnUndo(){ const u = LN_REVIEW.undo; if (!u) return; clearTimeout(u.timer); LN_REVIEW.undo = null; lnUndoBar(""); render(); toast("되돌렸어요 — 볼트에는 아무것도 안 보냈어요"); }
 function lnUndoBar(msg){
   let el = document.getElementById("lnUndo");
   if (!msg) { if (el) el.hidden = true; return; }
@@ -804,9 +1149,42 @@ function lnUndoBar(msg){
 }
 window.addEventListener("pagehide", lnFlush);
 
+let LEARN_WORDS = [];
+function lnRecommendations(){
+  const pages = lnPages(), titles = new Set(pages.map(p => p.title));
+  const app = window.BRAINY_APP?.name || "러닝 노트";
+  const sent = new Set(EDITS.filter(e => e.kind === "learn-in" && e.status !== "못 넣음" &&
+    e.link?.includes("/vocab/")).map(e => e.chid));
+  const work = pages.filter(p => p.state === "대기" && p.tasks.length).slice(0, 3);
+  const upcoming = LEARN_WORDS.filter(t => t.why !== "내가 씀" && t.def && !sent.has(t.id) && !titles.has(app + " " + t.term) &&
+    !titles.has(t.term) && (t.soon || t.work || ["곧 나옴", "일하며 나옴", "열린 일"].includes(t.why)));
+  upcoming.sort((a, b) => Number(!!b.soon) - Number(!!a.soon) || (b.pw || 0) - (a.pw || 0));
+  const picked = [], seen = new Set();
+  for (const term of upcoming) {
+    const source = term.soon && term.ep ? term.ep : term.cat;
+    if (seen.has(source)) continue;
+    seen.add(source);
+    picked.push(term);
+    if (picked.length === 4) break;
+  }
+  if (!work.length && !picked.length) return "";
+  return `<section class="card stack"><h2>곧 필요한 학습</h2>
+    ${work.length ? `<div class="list">${work.map(p => `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><div class="t">
+      <b>${esc(p.title)}</b><span>지금 하는 일과 연결 · ${p.tasks.length}건</span></div></a>`).join("")}</div>` : ""}
+    ${picked.map(t => {
+      const reason = t.soon || t.why === "곧 나옴" ? "다음 실습" + (t.ep ? " · " + t.ep : "") : "일에 바로 쓸 개념";
+      const preview = { t: t.term, chid: t.id, key: "recommended-vocab|" + t.id,
+        flow: [t.def], ask: ["‘" + t.term + "’이 필요한 상황을 내 말로 설명해 봐요."], why: reason,
+        src: t.cat, link: new URL("../vocab/?word=" + encodeURIComponent(t.term) + "#list", location.href).href };
+      return `<details class="ln-rec"><summary><b>${esc(t.term)}</b><span class="small muted">${esc(reason)}</span></summary>
+        <div class="stack"><p>${esc(t.def)}</p>${LN.btn(preview, "학습 노트에 담기")}</div></details>`;
+    }).join("")}
+  </section>`;
+}
 /* ---------- 오늘 — 첫 카드 하나 ---------- */
 function lnTodayHtml(){
   if (!LEARN) return mode === "local" ? "" : `<section class="card"><p class="empty">체화 페이지를 불러오는 중이에요…</p></section>`;
+  const recommendations = lnRecommendations();
   const due = lnDue(), on = lnPages().filter(p => p.state === "외우는 중");
   const map = `<section class="card stack"><div class="meta"><h2>외우는 중 ◐ ${on.length}/${LN_MAX}</h2><a class="small" href="#learn">체화 전체 →</a></div>
     ${on.length ? `<div class="list">${on.map(p => { const it = lnItemPage(p), n = lnNext(it); return `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><span class="ln-st on" aria-hidden="true">◐</span><div class="t"><b>${esc(p.title)}</b><span>${n ? "다음 복습 " + esc(n.md) : "복습 다 했어요 — 체화됐는지 볼 차례"}</span></div>${lnDots(it)}</a>`; }).join("")}</div>` : ""}
@@ -814,12 +1192,12 @@ function lnTodayHtml(){
     ${lnMapLine()}</section>`;
   if (!due.length) {
     const up = on.map(p => ({ p, n: lnNext(lnItemPage(p)) })).filter(x => x.n).sort((a, b) => a.n.iso.localeCompare(b.n.iso))[0];
-    return `<section class="card stack"><h2>오늘 떠올리기</h2><p>${up ? `오늘 떠올릴 것이 없어요. 「${esc(up.p.title)}」 다음 복습은 <b>${esc(up.n.md)}</b>이에요.` : "오늘 떠올릴 것이 없어요."}</p></section>` + map;
+    return recommendations + `<section class="card stack"><h2>오늘 떠올리기</h2><p>${up ? `오늘 떠올릴 것이 없어요. 「${esc(up.p.title)}」 다음 복습은 <b>${esc(up.n.md)}</b>이에요.` : "오늘 떠올릴 것이 없어요."}</p></section>` + map;
   }
-  const { it, slot } = due[0], err = lnErr(it), body = LN.open;
+  const { it, slot } = due[0], err = lnErr(it), body = LN_REVIEW.open;
   const flow = it.flow.length ? `<ol class="ln-flow">${it.flow.map(f => `<li>${lnLink(f)}</li>`).join("")}</ol>` : `<p class="small muted">흐름이 비어 있어요 — 볼트 페이지에 「## 흐름」을 적으면 여기 떠요.</p>`;
   const btn = (m, cls, label) => { const n = lnPreview(it, slot, m); return `<button class="btn ${cls}" data-lngrade="${m}" data-id="${esc(it.id)}">${label}${n ? `<small>${m === "✗" ? "내일 " + n + " 다시" : m === "△" ? "다음 " + n : "다음 " + n}</small>` : m === "✓" ? "<small>마지막 복습</small>" : ""}</button>`; };
-  return `<section class="card stack ln-card" aria-label="오늘 떠올리기">
+  return recommendations + `<section class="card stack ln-card" aria-label="오늘 떠올리기">
     <div class="meta"><h2>오늘 떠올리기 · ${due.length}개 중 1번째</h2><span class="small muted mono">${esc(slot.md)} 차례</span></div>
     <div class="steps" aria-hidden="true">${due.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>
     <div class="chips"><span class="pill acc">${esc(it.kind)}</span>${it.page ? `<span class="pill acc">◐ 외우는 중</span>` : ""}${lnDots(it)}</div>
@@ -848,7 +1226,7 @@ function renderLearn(){
   const on = lnPages().filter(p => p.state === "외우는 중").length;
   const slots = on < LN_MAX ? `<p class="ln-empty small">빈자리 ${LN_MAX - on}개${lnWait()[0] ? ` — 다음 순위 「${esc(lnWait()[0].title)}」가 올라올 차례예요` : ""}</p>` : "";
   const logs = lnLogs().slice().sort((a, b) => b.day.localeCompare(a.day));
-  return `<section class="card stack"><h3>체화 — 글로 본 것을 내 지식으로</h3>${lnMapLine()}
+  return lnRecommendations() + `<section class="card stack"><h3>체화 — 글로 본 것을 내 지식으로</h3>${lnMapLine()}
       <p class="small muted">위키는 글로 본 지식, 여기는 외우는 토막이에요. 대화에서 「이거 학습해」라고 하면 필요한 부분만 떼어 <span class="mono">학습/체화</span>에 놓이고 여기 떠요.</p></section>` +
     grp("외우는 중", "◐ 외우는 중", slots + (on ? "" : "")) + grp("대기", "○ 글로 본 것 · 대기") + grp("체화됨", "● 내 지식") +
     `<section class="card stack"><h2>학습 로그 칸 ${logs.length}</h2>${logs.length ? `<div class="list">${logs.map(c => { const it = lnItemLog(c), n = lnNext(it); return `<div class="row" style="cursor:default"><span class="mono small muted">${esc(c.day.slice(5))}</span><div class="t"><b>${esc(c.topic)}</b><span>${esc(c.learned)}${n ? " · 다음 " + esc(n.md) : ""}</span></div>${lnDots(it)}</div>`; }).join("")}</div>` : `<p class="small muted">아직 칸이 없어요. 작업에서 한 걸음 나아갈 때 「배운 거 남겨」라고 하면 한 칸씩 쌓여요.</p>`}</section>`;
@@ -927,8 +1305,8 @@ function lnPageHtml(p){
       ${empty.length >= 2 ? `<div class="btns"><button class="btn gold" data-le="askall">빈 해설 ${empty.length}줄 모두 Brainy에게 받기</button></div>` : ""}
       <div>${v.flow.map((f, k) => `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div>${lnNoteBox(p, v, k + 1, f)}</div>`).join("") || `<p class="small muted">흐름이 비어 있어요.</p>`}</div>`;
   } else if (step === 2) {
-    body = `<div class="meta"><p class="small muted">외울 부분만 남겨요 — ✎ 고치기 · 지우기는 볼트 그 줄만 바뀌어요. 3~6줄이 좋아요.</p>${v.flow.length ? `<button class="btn ghost sm" data-ln="hide" aria-pressed="${LN.hide}">${LN.hide ? "흐름 보기" : "가리고 떠올려 보기"}</button>` : ""}</div>
-      ${LN.hide ? `<p class="ln-hidden">흐름 ${v.flow.length}줄을 가렸어요 — 아래 질문에 소리 내어 답해 본 뒤 「흐름 보기」</p>` : `<div>${v.flow.map((f, k) => LE.edit === k + 1
+    body = `<div class="meta"><p class="small muted">외울 부분만 남겨요 — ✎ 고치기 · 지우기는 볼트 그 줄만 바뀌어요. 3~6줄이 좋아요.</p>${v.flow.length ? `<button class="btn ghost sm" data-ln="hide" aria-pressed="${LN_REVIEW.hide}">${LN_REVIEW.hide ? "흐름 보기" : "가리고 떠올려 보기"}</button>` : ""}</div>
+      ${LN_REVIEW.hide ? `<p class="ln-hidden">흐름 ${v.flow.length}줄을 가렸어요 — 아래 질문에 소리 내어 답해 본 뒤 「흐름 보기」</p>` : `<div>${v.flow.map((f, k) => LE.edit === k + 1
         ? `<div class="ln-line"><label class="small muted">${k + 1}번째 줄<textarea class="pl-in" id="leTx" rows="2" maxlength="300">${esc(f)}</textarea></label><div class="btns"><button class="btn primary sm" data-le="lsave" data-i="${k + 1}">저장 — 볼트로</button><button class="btn ghost sm" data-le="lcancel">닫기</button></div></div>`
         : `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div><div class="btns" style="flex-wrap:nowrap"><button class="btn ghost sm" data-le="ledit" data-i="${k + 1}" aria-label="${k + 1}번째 줄 고치기">✎ 고치기</button><button class="btn ghost sm" data-le="ldel" data-i="${k + 1}" aria-label="${k + 1}번째 줄 지우기">지우기</button></div></div>`).join("")}</div>`}
       ${p.ask.length ? `<div class="stack ln-sec"><h2>떠올리기</h2><ul class="ln-ul">${p.ask.map(x => `<li>${lnLink(x)}</li>`).join("")}</ul></div>` : ""}`;
@@ -1086,15 +1464,15 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => {
   const g = e.target.closest("[data-lngrade]"); if (g) { lnGrade(g.dataset.id, g.dataset.lngrade); return; }
   const b = e.target.closest("[data-ln]"); if (!b) return;
-  if (b.dataset.ln === "open") { LN.open = true; render(); document.querySelector(".ln-grade .btn.primary")?.focus(); }
+  if (b.dataset.ln === "open") { LN_REVIEW.open = true; render(); document.querySelector(".ln-grade .btn.primary")?.focus(); }
   else if (b.dataset.ln === "undo") lnUndo();
-  else if (b.dataset.ln === "hide") { LN.hide = !LN.hide; render(); }
+  else if (b.dataset.ln === "hide") { LN_REVIEW.hide = !LN_REVIEW.hide; render(); }
 });
 document.addEventListener("keydown", e => {
   if (view() !== "today" || e.target.closest?.("input,textarea,select,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
   const d = lnDue()[0]; if (!d) return;
-  if (e.key === " " && !LN.open) { e.preventDefault(); LN.open = true; render(); return; }
-  if (LN.open && ["1", "2", "3"].includes(e.key)) { e.preventDefault(); lnGrade(d.it.id, { 1: "✗", 2: "△", 3: "✓" }[e.key]); }
+  if (e.key === " " && !LN_REVIEW.open && !document.activeElement?.closest("button,a,summary")) { e.preventDefault(); LN_REVIEW.open = true; render(); return; }
+  if (LN_REVIEW.open && ["1", "2", "3"].includes(e.key)) { e.preventDefault(); lnGrade(d.it.id, { 1: "✗", 2: "△", 3: "✓" }[e.key]); }
 });
 
 /* ───────── 러닝 노트 — 암기 프로젝트 · 즉석 기반 (palace.html 이 끼운다 · 2026-12-09) ─────────

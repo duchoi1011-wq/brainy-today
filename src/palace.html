@@ -4,6 +4,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
+/*@include learn-note.css*/
+.ln-rec{border-top:1px solid var(--line)}
+.ln-rec summary{min-height:44px;cursor:pointer;padding:8px 0;overflow-wrap:anywhere}
+.ln-rec summary span{display:block;margin-left:16px}
+.ln-rec>div{padding:4px 0 12px 16px}
+
 /*@include theme.css*/
 html{overflow-y:scroll}   /* 짧은 탭에서 스크롤바가 사라져 폭이 15px 바뀌지 않게 — 다른 앱과 같게 (2026-12-04 큼 검증 F13 · 동욱 「응 고쳐」) */
 /* 러닝 노트 (옛 기억의 궁전 2026-11-28 → 2026-12-05 동욱 「러닝 노트라 해줘」)
@@ -196,6 +202,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
 /*@include common.js*/
+/*@include learn-note.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -426,7 +433,11 @@ async function init(){
   if (!db) { mode = "local"; render(); return; }
   const timer = setTimeout(() => { if (mode === "loading") { note = "기록을 아직 불러오지 못했어요. 연결을 확인해 주세요."; render(); } }, 10000);
   db.doc("vo.data/palace").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.palaces)) { PAL = v; mode = "db"; clearTimeout(timer); if (note.startsWith("기록을 아직")) note = ""; render(); } }, () => { mode = "local"; render(); });
-  db.doc("vo.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.foreign)) { FOREIGN = v.foreign; render(); openLinkWord(); } }, () => {});
+  db.doc("vo.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) {
+      if (Array.isArray(v.foreign)) FOREIGN = v.foreign;
+      if (Array.isArray(v.terms)) LEARN_WORDS = v.terms;
+      render(); openLinkWord();
+    } }, () => {});
   db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages, logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
   db.doc("pl.data/mem").onSnapshot(s => { const v = s.exists ? s.data() : null; MEM = { projects: Array.isArray(v?.projects) ? v.projects : [], updatedAt: v?.updatedAt || "" }; render(); }, () => {});
   db.doc("pl.data/img").onSnapshot(s => {

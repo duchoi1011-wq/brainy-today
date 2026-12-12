@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="단어장">
-<meta name="application-name" content="단어장">
+<meta name="apple-mobile-web-app-title" content="복습 시험">
+<meta name="application-name" content="복습 시험">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#EEF1F0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1314" media="(prefers-color-scheme: dark)">
@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="vo-icon-192.png">
 <link rel="icon" type="image/png" sizes="64x64" href="vo-icon-64.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>체화 단어장</title>
+<title>복습 시험</title>
 <style>
 :root{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "77cd036185"; window.BRAINY_APP = {key: "vocab", name: "체화 단어장", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "bchat"]};</script>
-<script src="../shim.js?v=77cd036185"></script>
+<script>window.BRAINY_VERSION = "9d6490d923"; window.BRAINY_APP = {key: "vocab", name: "복습 시험", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "pl.edit", "bchat"]};</script>
+<script src="../shim.js?v=9d6490d923"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -280,6 +280,16 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 #tabbar a{flex:0 1 200px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
 #tabbar a span{font-size:18px;line-height:1.1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
+#bank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#bank button,.rv-filters select,.rv-early,.rv-management .btn,.rv-requests,.priority-card .btn{min-height:44px}
+#dom[hidden],#nav a[hidden]{display:none}
+.rv-filters label{display:grid;align-content:start;gap:4px;font-weight:600;min-width:0}
+.rv-filters select{min-width:0;padding:4px 8px}
+.rv-early{display:flex;gap:8px;align-items:center;cursor:pointer}
+.rv-early input{width:20px;height:20px;accent-color:var(--accent)}
+.rv-requests{display:inline-flex;align-items:center;text-decoration:none}
+.rv-management input{width:100%;padding:10px;font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
+a.btn,.priority-card a.row{text-decoration:none}
 .rv-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .rv-amount{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px}
 .rv-amount label{font-weight:700}
@@ -360,7 +370,11 @@ details.mnbox[open]>summary{margin-bottom:10px}
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1>체화 단어장</h1><small id="sub">위키 연동 단어장</small><small class="muted" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" data-brainy="out" style="font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">로그아웃</button></small></div>
+    <div class="brand"><h1>복습 시험</h1><small id="sub">위키 연동 단어장</small><small class="muted" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" data-brainy="out" style="font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">로그아웃</button></small></div>
+    <div class="seg" id="bank" role="group" aria-label="단어장 종류">
+      <button type="button" data-bank="general">일반 단어장</button>
+      <button type="button" data-bank="language">외국어 단어장</button>
+    </div>
     <div class="seg" id="dom" role="tablist" aria-label="영역"></div>
     <nav id="nav">
       <a href="#new" data-v="new">새 개념</a>
@@ -374,7 +388,7 @@ details.mnbox[open]>summary{margin-bottom:10px}
 <!-- 밑 탭 바 (2026-11-13 동욱): 홈 = 전체 대시보드 · 복습 = 오늘 복습과 복습 주기 · 단계별 = 네 단계와 승급 시험 -->
 <nav id="tabbar">
   <a href="#home" data-v="home"><span aria-hidden="true">⌂</span>홈</a>
-  <a href="#review" data-v="review"><span aria-hidden="true">↻</span>복습</a>
+  <a href="#review" data-v="review"><span aria-hidden="true">↻</span>복습 시험</a>
   <a href="#stage" data-v="stage"><span aria-hidden="true">▤</span>단계별</a>
 </nav>
 
@@ -548,6 +562,8 @@ let TERMS = ALL, CATS = [];
 function setDomain(d){
   d = { "브랜드·상품 페이지": "브랜드·상품", "스킬·MCP": "스킬" }[d] || d;
   S.domain = DOMAINS[d] ? d : "학습 단어장";
+  if (S.domain !== "외국어 단어장") S.general = S.domain;
+  S.reqEdit = S.reqDelete = null;
   TERMS = ALL.filter(t => t.dom === S.domain);
   CATS = DOMAINS[S.domain].filter(c => TERMS.some(t => t.cat === c));
   S.listCat = "all"; S.detail = null; S.pick = new Set(); S.batch = null; S.fieldCat = ""; S.fieldMode = "";
@@ -607,7 +623,7 @@ let mode = "loading";   // loading | db | local
 let note = "";
 let db = null, sample = null, sampleChecked = false;
 let pendingRender = false;
-const S = { scen: 0, listCat: "all", listQ: "", detail: null, reqEdit: null, domain: "학습 단어장", stage: 1, pick: new Set(), batch: null, fieldCat: "", fieldMode: "", addCat: "", candOpen: false };
+const S = { scen: 0, listCat: "all", listQ: "", detail: null, reqEdit: null, reqDelete: null, general: "학습 단어장", domain: "학습 단어장", stage: 1, pick: new Set(), batch: null, fieldCat: "", fieldMode: "", addCat: "", candOpen: false };
 try { S.addCat = localStorage.getItem(ADDCATKEY) || ""; } catch(e) {}
 
 const lv = id => prog[id]?.level || 1;
@@ -620,25 +636,43 @@ const goalOf = id => isCore(id) ? 4 : 3;
 const reqOf = id => String(prog[id]?.req || "");
 const isFix = id => !!prog[id]?.fix || !!reqOf(id);
 const fixList = () => ALL.filter(t => isFix(t.id));
-/* 첫 화면 「먼저 배울 말」 카드 — 이유별 개수 + 맨 위 5개 (2026-12-07 동욱 「우선순위 단어는 직관적으로 더 확인하기 좋게」) */
-function firstCard(){
-  const L = firstList(); if (!L.length) return "";
-  const cnt = WHY_ORDER.map(w => [w, L.filter(t => whyOf(t) === w).length]).filter(x => x[1]);
-  return `<section class="card stack firstcard">
-    <h2>먼저 배울 말 <span class="small muted" style="font-weight:400">${L.length}개</span></h2>
-    <p class="small muted">일에 바로 쓰는데 내가 아직 안 쓰는 말이에요. 위에서부터 익히면 실습과 대화가 쉬워져요. 매일 복습의 새 단어도 이 순서로 나와요.</p>
-    <div class="sum">${cnt.map(([w, n]) => `<span class="pill why${w === "자주 들음" ? 2 : 1}" title="${esc(WHY[w])}">${esc(w)} ${n}</span>`).join("")}</div>
-    <div class="list top">${L.slice(0, 5).map(t => `<a class="row" href="#list" data-listcat="first" style="text-decoration:none"><div class="t"><b>${esc(t.term)}</b><span>${esc(t.def)}${soonAt(t) ? " · 📍 " + esc(soonAt(t)) : ""}</span></div>${priTag(t)}</a>`).join("")}</div>
-    <a class="btn primary" href="#list" data-listcat="first" style="text-decoration:none;text-align:center">먼저 배울 말 ${L.length}개 모두 보기 →</a>
-  </section>`;
+const PRIORITY_LABEL = { soon: "곧 배울 말", work: "일에 바로 쓸 말" };
+function isPriority(t, key){
+  return lv(t.id) < goalOf(t.id) && t.why !== "내가 씀" && (key === "soon"
+    ? t.soon || t.why === "곧 나옴" : t.work || ["일하며 나옴", "열린 일"].includes(t.why));
+}
+const priorityTerms = key => TERMS.filter(t => isPriority(t, key));
+function priorityCards(stage = 0, compact = false){
+  if (S.domain === "외국어 단어장") return "";
+  return Object.keys(PRIORITY_LABEL).map(key => {
+    const list = priorityTerms(key).filter(t => !stage || lv(t.id) === stage).sort(priFirst);
+    if (!list.length) return "";
+    return `<section class="card stack priority-card">
+      <h2>${PRIORITY_LABEL[key]} <span class="small muted">${list.length}개</span></h2>
+      ${compact ? "" : `<div class="list">${list.slice(0, 3).map(t => `<a class="row" href="#list" data-listcat="${key}" data-detail-link="${esc(t.id)}">
+        <div class="t"><b>${esc(t.term)}</b><span>${esc(key === "soon" ? soonAt(t) || t.def : t.def)}</span></div>${priTag(t)}
+      </a>`).join("")}</div>`}
+      <div class="btns"><a class="btn" href="${rvLink({ priority: key, stage, early: true })}">이 단어로 복습 시험</a>
+        ${stage || compact ? "" : `<a class="btn ghost" href="#list" data-listcat="${key}">전체 ${list.length}개 보기</a>`}</div>
+    </section>`;
+  }).join("");
 }
 const firstList = () => TERMS.filter(t => priOf(t) < 3 && lv(t.id) < goalOf(t.id)).sort(priFirst);   // 먼저 배울 말 — 우선순위 1·2 중 목표 단계 전 (2026-12-06)
 const fixPill = `<span class="pill" style="color:var(--accent);border-color:var(--accent)">고칠 단어</span>`;
 /* 칸의 생김새·글은 공통 부품(BRAINY_PARTS.fixHtml) — 맥 단축키의 「이 단축키는 고쳐요」와 같다 */
-function fixHtml(t){
+function fixHtml(t, reviewing = false){
   const p = prog[t.id] || {};
-  return BRAINY_PARTS.fixHtml({ id: t.id, what: "단어", label: t.term, on: isFix(t.id), text: reqOf(t.id), at: p.reqAt || p.fixAt, editing: S.reqEdit === t.id, done: p.fixDone,
+  const fix = BRAINY_PARTS.fixHtml({ id: t.id, what: "단어", label: t.term, on: isFix(t.id), text: S.reqDelete === t.id && !reqOf(t.id).startsWith("삭제 요청") ? "삭제 요청. 이유: " + reqOf(t.id) : reqOf(t.id), at: p.reqAt || p.fixAt, editing: S.reqEdit === t.id, done: p.fixDone,
     placeholder: "예: 뜻이 틀림 / 다른 단어와 중복 / 위키 페이지가 없음 / 설명이 너무 기본적임", attr: (a, id) => `data-act="rq${a}" data-id="${esc(id)}"` });
+  if (reviewing && S.reqEdit !== t.id && !isFix(t.id)) {
+    return p.fixDone?.note ? `<p class="small muted">지난번 수정 · ${esc(p.fixDone.note)}</p>` : "";
+  }
+  return fix + (isFix(t.id) && S.reqEdit !== t.id ? `<button class="btn" data-act="fixaskone" data-id="${esc(t.id)}">이 요청 처리하기</button>` : "");
+}
+function wordRemoveButton(t){
+  const action = isMine(t.id) ? "mydel" : ADD.move?.[t.id] ? "candout" : "rqremove";
+  const label = action === "mydel" ? "삭제" : action === "candout" ? "원래 단어장으로 보내기" : "삭제 요청";
+  return `<button type="button" class="btn ghost" data-act="${action}" data-id="${esc(t.id)}">${label}</button>`;
 }
 /* 고칠 단어를 Brainy 에게 맡긴다 — 뜻 고치기 + 위키 페이지 새로 만들기·고치기 (Brainy 의 노트 쓰기 도구) */
 const FIX_ASK = n => `고칠 단어 ${n}개를 처리해 줘. 적어 둔 글대로 뜻을 고치고, 위키 페이지가 없으면 새로 만들고, 틀린 페이지는 고쳐 줘. 중복이면 하나로 합쳐 줘. 다 고친 단어는 표시를 풀어 줘.`;
@@ -695,7 +729,7 @@ function splitDomHtml(){
     <button class="btn primary" data-act="addup">올리기</button>
   </section>`;
 }
-const view = () => (location.hash || "#home").slice(1);
+const view = () => (location.hash || "#home").slice(1).split("?")[0];
 /* 누른 자리가 화면 아래쪽이어도 보이는 알림 — 밑 탭 바 바로 위에 4초 */
 function toast(msg){
   let el = document.getElementById("toast");
@@ -751,18 +785,18 @@ const pill = L => `<span class="pill p${L}">${L} ${LV[L]}</span>`;
 function renderHome(){
   const all = counts(TERMS.map(t => t.id)), d = kday();
   const due = TERMS.filter(t => { const x = srsOf(t.id); return x && x.due <= d; }).length;
-  const fresh = ALL.filter(t => isFresh(t) && lv(t.id) < 4).length;
+  const fresh = TERMS.filter(t => isFresh(t) && lv(t.id) < 4).length;
   return `
   ${statusNote()}
   ${S.domain === "외국어 단어장" ? `<p class="note">볼트 「영어 단어장」의 단어를 가져와요. 지금은 ${TERMS.length}개예요. /memory-check로 단어를 넣으면 몇 초 안에 여기에도 들어와요 (맥이 켜져 있을 때). 발음매개·암기 사진·회화 문장의 장소(면·장소 사진·장면 그림)는 <a href="../palace/">러닝 노트</a> 앱에서 해요.</p>` : ""}
   ${S.domain === "브랜드·상품" ? `<p class="note">프로그램·서비스·상품 이름을 모은 단어장이에요. 지금은 ${TERMS.length}개이고, 「분야」 탭에서 분야마다 따로 볼 수 있어요. 후보를 넣거나 붙여 넣어 올릴 수 있고, 볼트에서 이 단어장으로 넣어도 몇 초 안에 들어와요.</p>` : ""}
   ${S.domain === "스킬" ? `<p class="note">내가 모아 둔 스킬을 하나씩 설명해 두는 단어장이에요. 지금은 ${TERMS.length}개예요. 후보를 넣거나 붙여 넣어 올릴 수 있고, 볼트에서 이 단어장으로 넣어도 몇 초 안에 들어와요.</p>` : ""}
   ${S.domain === "MCP" ? `<p class="note">내가 연결한 MCP(Claude와 바깥 도구를 잇는 연결)를 하나씩 설명해 두는 단어장이에요. 지금은 ${TERMS.length}개예요. 후보를 넣거나 붙여 넣어 올릴 수 있고, 볼트에서 이 단어장으로 넣어도 몇 초 안에 들어와요.</p>` : ""}
-  ${firstCard()}
+  ${priorityCards()}
   <section class="card stack">
     <h2>오늘 할 일</h2>
     <div class="list">
-      <a class="row" href="#review" style="text-decoration:none"><div class="t"><b>복습 ${due}개</b><span>간격 반복 — 오늘 차례가 온 단어</span></div><span class="why">복습 →</span></a>
+      <a class="row" href="#review" style="text-decoration:none"><div class="t"><b>오늘 복습 시험 ${due}개</b><span>간격 반복 — 오늘 차례가 온 단어</span></div><span class="why">복습 →</span></a>
       ${[1, 2, 3].map(L => `<a class="row" href="#stage" data-stage="${L}" style="text-decoration:none"><div class="t"><b>${LV[L]} → ${LV[L + 1]} ${all[L]}개</b><span>${STAGE_TEST[L]}</span></div><span class="why">단계별 →</span></a>`).join("")}
       <a class="row" href="#new" style="text-decoration:none"><div class="t"><b>새 개념 ${fresh}개</b><span>최근 2주 안에 위키에 새로 정리된 개념·새로 들어온 단어</span></div><span class="why">새 개념 →</span></a>
       ${fixList().length ? `<a class="row" href="#list" data-listcat="fix" style="text-decoration:none"><div class="t"><b>고칠 단어 ${fixList().length}개</b><span>「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어 — 모든 단어장</span></div><span class="why">모아 보기 →</span></a>` : ""}
@@ -897,7 +931,7 @@ function renderDomField(){
   const cur = CATS.includes(S.fieldCat) ? S.fieldCat : CATS[0];
   const list = TERMS.filter(t => t.cat === cur).sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b));
   return seg + `<div class="chips" style="margin-bottom:12px">${CATS.map(c => `<button class="chip${c === cur ? " on" : ""}" data-fcat="${esc(c)}">${esc(c)} <span>${TERMS.filter(t => t.cat === c).length}</span></button>`).join("")}</div>
-    <section class="card stack"><div class="meta"><h3 style="margin:0">${esc(cur)} <span class="mono muted" style="font-size:14px">${list.length}</span></h3></div>
+    <section class="card stack"><div class="meta"><h3 style="margin:0">${esc(cur)} <span class="mono muted" style="font-size:14px">${list.length}</span></h3><a class="btn" href="${rvLink({ field: cur, early: true })}">이 분야 복습 시험</a></div>
     <div class="cats">${(() => { const c = counts(list.map(t => t.id)); return barHtml(c, list.length || 1); })()}</div>
     ${pickList(list, 200, true)}</section>`;
 }
@@ -905,17 +939,27 @@ function renderList(){
   if (S.listCat === "req") S.listCat = "fix";   // 예전 「수정 요청」 칩은 「고칠 단어」로 합쳐짐
   const nf = fixList().length;
   const nfirst = firstList().length;
-  const chips = `<div class="chips">${nfirst || S.listCat === "first" ? `<button class="chip ${S.listCat==="first"?"on":""}" data-listcat="first">먼저 배울 말 <span>${nfirst}</span></button>` : ""}${["all", ...CATS].map(c => `<button class="chip ${S.listCat===c?"on":""}" data-listcat="${esc(c)}">${c==="all"?"전체":esc(c)}</button>`).join("")}${nf || S.listCat === "fix" ? `<button class="chip ${S.listCat==="fix"?"on":""}" data-listcat="fix" style="${S.listCat==="fix"?"":"color:var(--accent);border-color:var(--accent)"}">고칠 단어 <span>${nf}</span></button>` : ""}</div>
+  const chips = `<div class="chips">${Object.entries(PRIORITY_LABEL).map(([key, label]) => {
+    const n = priorityTerms(key).length;
+    return n || S.listCat === key ? `<button class="chip ${S.listCat === key ? "on" : ""}" data-listcat="${key}">${label} ${n}</button>` : "";
+  }).join("")}${nfirst || S.listCat === "first" ? `<button class="chip ${S.listCat==="first"?"on":""}" data-listcat="first">먼저 배울 말 <span>${nfirst}</span></button>` : ""}${["all", ...CATS].map(c => `<button class="chip ${S.listCat===c?"on":""}" data-listcat="${esc(c)}">${c==="all"?"전체":esc(c)}</button>`).join("")}<button class="chip ${S.listCat==="fix"?"on":""}" data-listcat="fix" style="${S.listCat==="fix"?"":"color:var(--accent);border-color:var(--accent)"}">오류·삭제 요청 <span>${nf}</span></button></div>
   ${S.listCat === "fix" ? `<p class="small muted">모든 단어장에서 「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어예요. 펼쳐서 글을 고치거나 표시를 풀 수 있어요. Brainy에게 맡기면 뜻을 고치고 위키 페이지도 새로 만들거나 고쳐요.</p>${fixAskBtn()}` : ""}${S.listCat === "first" ? `<p class="small muted">이유별로 묶었어요. 위 묶음부터 익혀요. 내가 대화에서 직접 쓰는 말은 아는 말로 보고 빼요. 목표 단계까지 간 말도 빠져요.</p>` : ""}`;
   return `<input type="search" id="listQ" placeholder="단어나 뜻으로 찾기" value="${esc(S.listQ)}" aria-label="단어 찾기">
   ${chips}
   ${S.detail && BYID[S.detail] && !listItems().slice(0, 300).some(t => t.id === S.detail) ? detailHtml(BYID[S.detail]) : ""}
   <section class="card" id="listOut">${listRows()}</section>`;
 }
-const listItems = () => { const q = S.listQ.trim().toLowerCase(), fx = S.listCat === "fix" || S.listCat === "req", first = S.listCat === "first"; return (fx ? ALL : first ? firstList() : TERMS).filter(t => (fx || first || S.listCat === "all" || t.cat === S.listCat) && (!fx || isFix(t.id)) && (!q || (t.term + " " + t.def + " " + reqOf(t.id)).toLowerCase().includes(q))).sort(priFirst); };
+function listItems(){
+  const q = S.listQ.trim().toLowerCase(), cat = S.listCat;
+  const pool = cat === "fix" ? fixList() : cat === "first" ? firstList() : PRIORITY_LABEL[cat]
+    ? priorityTerms(cat) : TERMS.filter(t => cat === "all" || t.cat === cat);
+  return pool.filter(t => !q || (t.term + " " + t.def + " " + reqOf(t.id)).toLowerCase().includes(q)).sort(priFirst);
+}
 function listRows(){
   const items = listItems();
   if (!items.length) return `<p class="empty">${S.listCat === "fix" || S.listCat === "req" ? "고칠 단어로 표시한 단어가 없어요.<br>단어를 펼쳐 「이 단어는 고쳐요」를 누르고 무엇이 틀렸는지 적으면 여기에 모여요." : S.listCat === "first" ? esc(S.domain) + "에는 지금 먼저 배울 말이 없어요.<br>물어본 말 · 일하며 나온 말 · 실습에 곧 나올 말이 생기면 여기에 떠요." : TERMS.length ? "찾는 단어가 없어요." : esc(S.domain) + "에는 아직 단어가 없어요."}</p>`;
+  if (S.listCat === "soon" && !S.listQ.trim()) return [...new Set(items.map(soonAt))].map(at =>
+    `<h3 class="grp">${esc(at || "다가오는 실습")}</h3>${pickList(items.filter(t => soonAt(t) === at), 200)}`).join("");
   if (S.listCat === "first" && !S.listQ.trim()) return WHY_ORDER.map(w => {   // 먼저 배울 말 — 이유별 묶음 (곧 나옴은 나올 곳별로)
     const g = items.filter(t => whyOf(t) === w); if (!g.length) return "";
     const rows = a => `<div class="list">${a.slice(0, 80).map(t => pickRow(t)).join("")}</div>`;
@@ -941,7 +985,9 @@ function detailHtml(t){
     ${lv(t.id) < 4 ? `<div class="btns"><button class="btn primary" data-onetest="${t.id}">▶ 이 단어 시험 — ${ro(LV[lv(t.id) + 1])}</button></div>` : ""}
     <button class="btn ghost" data-act="core" data-id="${t.id}">${isCore(t.id) ? "소통용으로 바꾸기 (소화까지만)" : "체화할 단어로 바꾸기 (실행까지)"}</button>
     ${fixHtml(t)}
-    ${isMine(t.id) ? `<button class="btn ghost" data-act="mydel" data-id="${t.id}">붙여 넣어 올린 이 단어 지우기</button>` : ADD.move?.[t.id] ? `<button class="btn ghost" data-act="candout" data-id="${t.id}">${esc(t.dom)} 단어장에서 빼기 (원래 단어장으로)</button>` : ""}
+    ${voEditButton(t)}
+    ${wordRemoveButton(t)}
+    ${voEditor(t)}
   </section>`;
 }
 
@@ -963,7 +1009,15 @@ function render(){
     if (schedule) schedule.open = true;
   }
   const domEl = document.getElementById("dom");
-  domEl.innerHTML = Object.keys(DOMAINS).map(d => `<button role="tab" aria-selected="${S.domain===d}" class="${S.domain===d?"on":""}" data-dom="${d}">${d}<span>${ALL.filter(t => t.dom===d).length}</span></button>`).join("");
+  const foreign = S.domain === "외국어 단어장";
+  domEl.hidden = foreign;
+  document.querySelectorAll("#bank [data-bank]").forEach(button => {
+    const active = (button.dataset.bank === "language") === foreign;
+    button.setAttribute("aria-pressed", active);
+    button.classList.toggle("on", active);
+  });
+  document.querySelector('#nav [data-v="lec"]').hidden = foreign;
+  domEl.innerHTML = Object.keys(DOMAINS).filter(d => d !== "외국어 단어장").map(d => `<button role="tab" aria-selected="${S.domain===d}" class="${S.domain===d?"on":""}" data-dom="${d}">${d}<span>${ALL.filter(t => t.dom===d).length}</span></button>`).join("");
   domEdge(true);
   const pb = document.getElementById("pickbar"), pbh = pickBar(); if (pb) pb.remove(); if (pbh) document.body.insertAdjacentHTML("beforeend", pbh);
   document.getElementById("sub").textContent = `${S.domain} ${TERMS.length}개 · 목표 달성 ${TERMS.filter(t => lv(t.id) >= goalOf(t.id)).length}`;
@@ -989,8 +1043,16 @@ document.addEventListener("click", e => {
     stageStart((todo.length ? todo : list).slice(0, STAGE_MAX).map(t => t.id), 0); return;
   }
   const one = e.target.closest("[data-onetest]"); if (one) { stageStart([one.dataset.onetest], 0); return; }
-  const dm = e.target.closest("[data-dom]");
-  if (dm) { setDomain(dm.dataset.dom); render(); return; }
+  const bank = e.target.closest("[data-bank]"), dm = e.target.closest("[data-dom]");
+  if (bank || dm) {
+    const domain = bank ? bank.dataset.bank === "language" ? "외국어 단어장" : S.general : dm.dataset.dom;
+    if (domain === S.domain) return;
+    setDomain(domain);
+    if (domain === "외국어 단어장" && view() === "lec") location.hash = "home";
+    else if (view() === "review" && location.hash.includes("?")) location.hash = "review";
+    else render();
+    return;
+  }
   const fc = e.target.closest("[data-fcat],[data-fmode]");
   if (fc) { if (fc.dataset.fcat !== undefined) S.fieldCat = fc.dataset.fcat; else S.fieldMode = fc.dataset.fmode; render(); return; }
   const el = e.target.closest("[data-act],[data-listcat],[data-detail]");
@@ -998,22 +1060,42 @@ document.addEventListener("click", e => {
   const d = el.dataset;
   if (d.act === "regen") { ensureCtx(d.id, true); render(); return; }
   if (d.act === "core") { const id = d.id; save(id, { core: !isCore(id) }, "체화/소통용 변경"); return; }
-  if (d.act === "rqedit") { S.reqEdit = d.id; document.activeElement?.blur?.(); render(); document.getElementById("rq-" + d.id)?.focus(); return; }
-  if (d.act === "rqcancel") { S.reqEdit = null; document.activeElement?.blur?.(); render(); return; }
+  if (d.act === "rqedit" || d.act === "rqremove") {
+    if (!BYID[d.id]) return;
+    VOEDIT = null;
+    S.reqDelete = d.act === "rqremove" ? d.id : null;
+    S.reqEdit = d.id; document.activeElement?.blur?.(); render(); document.getElementById("rq-" + d.id)?.focus(); return; }
+  if (d.act === "rqcancel") { S.reqEdit = S.reqDelete = null; document.activeElement?.blur?.(); render(); return; }
   if (d.act === "rqsave") {   // 저장 = 고칠 단어 표시 + 적은 글을 함께 남김 (글 없이도 표시만 할 수 있다)
     const id = d.id, txt = (document.getElementById("rq-" + id)?.value || "").trim().slice(0, 300);
-    S.reqEdit = null; document.activeElement?.blur?.();
+    S.reqEdit = S.reqDelete = null; document.activeElement?.blur?.();
+    if (!BYID[id]) { render(); return; }
     save(id, { fix: true, fixAt: prog[id]?.fixAt || nowIso(), req: txt || null, reqAt: txt ? nowIso() : null }, "고칠 단어"); return;
   }
-  if (d.act === "rqdel") { S.reqEdit = null; document.activeElement?.blur?.(); save(d.id, { fix: false, fixAt: null, req: null, reqAt: null }, "고칠 단어 풀기"); return; }
-  if (d.act === "fixask") {
-    if (window.BRAINY_CHAT) window.BRAINY_CHAT.ask(FIX_ASK(fixList().length));
-    else { note = "Brainy 대화창을 아직 못 불러왔어요. 잠시 뒤 다시 눌러 주세요."; render(); }
+  if (d.act === "rqdel") { S.reqEdit = S.reqDelete = null; document.activeElement?.blur?.(); save(d.id, { fix: false, fixAt: null, req: null, reqAt: null }, "고칠 단어 풀기"); return; }
+  if (d.act === "fixask" || d.act === "fixaskone") {
+    const t = d.act === "fixaskone" ? BYID[d.id] : null;
+    const chat = window.BRAINY_CHAT;
+    const confirmDelete = " 삭제 요청은 지울 원본과 영향을 먼저 보여 주고 확인을 받아.";
+    if (mode !== "db") note = "오류 요청을 처리하려면 동기화 연결이 필요해요.";
+    else if (!chat) note = "Brainy 대화창을 아직 못 불러왔어요. 잠시 뒤 다시 눌러 주세요.";
+    else if (chat.busy()) note = "Brainy가 답하는 중이에요. 답이 온 뒤 다시 눌러 주세요.";
+    else if (t && isFix(t.id)) {
+      chat.ask("복습 시험 단어 ‘" + t.term + "’ (" + t.dom + " · " + t.cat + ")의 오류 요청 한 건을 확인해 줘. 요청: " + (reqOf(t.id) || "뜻과 근거를 확인해 줘.") + ". 오류는 정본에서 고친 뒤 반영 여부를 확인하고 표시를 풀어 줘." + confirmDelete);
+      return;
+    } else if (!d.id && fixList().length) { chat.ask(FIX_ASK(fixList().length) + confirmDelete); return; }
+    else note = "지금 처리할 요청이 없어요.";
+    render();
     return;
+  }
+  if (["mydel", "candout"].includes(d.act) && (mode === "loading" || mode === "db" && !addReady)) {
+    note = "단어장 변경 내역을 불러온 뒤 다시 눌러 주세요."; render(); return;
   }
   if (d.act === "candin" || d.act === "candout") { const mv = { ...(ADD.move || {}) }; const ct = { ...(ADD.cat || {}) }; if (d.act === "candin") { mv[d.id] = S.domain; if (addCat(S.domain)) ct[d.id] = addCat(S.domain); else delete ct[d.id]; } else { delete mv[d.id]; delete ct[d.id]; } ADD.move = mv; ADD.cat = ct; if (d.act === "candout") S.detail = null; else { const tm = BYID[d.id]; toast(`「${tm ? tm.term : "단어"}」를 ${S.domain}${ct[d.id] ? " · " + ct[d.id] : ""}에 넣었어요 — 「분야」 탭에서 볼 수 있어요.`); } saveAdd("단어 옮기기"); return; }
   if (d.act === "candall") { const mv = { ...(ADD.move || {}) }, ct = { ...(ADD.cat || {}) }, c = addCat(S.domain); candOf(S.domain).forEach(t => { mv[t.id] = S.domain; if (c) ct[t.id] = c; else delete ct[t.id]; }); ADD.move = mv; ADD.cat = ct; saveAdd("단어 옮기기"); return; }
-  if (d.act === "mydel") { ADD.items = addItems().filter(x => x.id !== d.id); S.detail = null; saveAdd("단어 지우기"); return; }
+  if (d.act === "mydel") {
+    if (!isMine(d.id) || !BYID[d.id] || !confirm("‘" + BYID[d.id].term + "’ 단어를 삭제할까요?")) return;
+    ADD.items = addItems().filter(x => x.id !== d.id); S.detail = null; saveAdd("단어 지우기"); return; }
   if (d.act === "addup") {
     const box = document.getElementById("addIn"), got = parsePaste(box?.value, S.domain);
     document.activeElement?.blur?.();
@@ -1022,7 +1104,11 @@ document.addEventListener("click", e => {
     const msg = note = `${got.length}개를 ${S.domain}${addCat(S.domain) ? " · " + addCat(S.domain) : ""} 단어장에 올렸어요.`; render();
     setTimeout(() => { if (note === msg) { note = ""; render(); } }, 4000); return;
   }
-  if (d.listcat) { S.listCat = d.listcat; render(); return; }
+  if (d.listcat) {
+    S.listCat = d.listcat; S.listQ = ""; S.detail = d.detailLink || null;
+    if (el.tagName === "A" && view() !== "list" && el.hash === "#list") { S.jump = !!S.detail; return; }
+    render(); if (S.detail) showDetail(); return;
+  }
   if (d.detail) {
     /* 목록 줄을 누르면 그 줄 바로 밑에 펼치고(다시 누르면 접음), 단어 줄이 머리말 바로 밑에 오게 올린다 — 스크롤 안 내려도 보이게 (2026-11-22 동욱) */
     if (el.closest(".pick")) { S.detail = S.detail === d.detail ? null : d.detail; render(); if (S.detail) showDetail(); return; }
@@ -1050,7 +1136,9 @@ async function init(){
   let d0 = "학습 단어장"; try { d0 = localStorage.getItem(DOMKEY) || "학습 단어장"; } catch(e) {}
   const qs = new URLSearchParams(location.search);   // 광고·강의 실습 교과서의 「단어장에서 익히기 →」(?tv=1&c=<과정>#lec) — 학습 단어장 그 과정으로
   if (qs.get("tv")) { d0 = "학습 단어장"; LEC_GO = qs.get("c") || ""; history.replaceState(null, "", location.pathname + location.hash); }
+  if (qs.has("word")) d0 = "학습 단어장";
   setDomain(d0);
+  if (qs.has("word") && view() === "list") S.listQ = qs.get("word");
   render();
   const c = window.claude;
   if (!c?.use) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; sampleChecked = true; render(); return; }
@@ -1066,7 +1154,11 @@ async function init(){
     render();
   }, () => {});
   db.doc("pl.data/img").onSnapshot(s => { const v = s.exists ? s.data() : null; MIMG = v?.img || {}; render(); }, () => {});   // 매개 그림 — 궁전 앱과 같은 문서
-  db.doc("vo.marks/add").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { ADD = readAdd(v); rebuild(); render(); } }, () => {});
+  db.doc("vo.marks/add").onSnapshot(s => { if (!s.metadata?.fromCache) addReady = true; const v = s.exists ? s.data() : null; if (v) { ADD = readAdd(v); rebuild(); render(); } }, () => {});
+  db.collection("pl.edit").onSnapshot(q => {
+    VOEDIT_DOCS = Object.fromEntries(q.docs.filter(d => d.data()?.kind === "vocab-table").map(d => [d.id, d.data()]));
+    if (["review", "list", "field", "stage"].includes(view())) render();
+  }, () => {});
   db.doc("vo.data/learner").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) { LEARNER = v; try { localStorage.setItem("vo.learner", JSON.stringify(v)); } catch (e) {} } });
   db.doc("vo.data/lec").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.courses)) { LEC = v; lsPut("vo.lec", v); if (view() === "lec") render(); } }, () => {});
   db.collection("vo.in").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); LIN = m; lsPut("vo.inl", m); if (["lec", "field"].includes(view())) render(); }, () => {});   // 교과서에서 넣은 카드 (vocab-lec.js)
@@ -1330,6 +1422,104 @@ document.addEventListener("click", e => {
   if (a === "save") { const h = document.getElementById("mnH-" + id)?.value, p = document.getElementById("mnP-" + id)?.value; document.activeElement?.blur?.(); mnSave(id, h, p, "동욱이 씀", MNE.draft.hook === String(h || "").trim() ? MNE.draft.meta : null); }
 }, true);
 
+/* 수정 가능한 표는 맥의 pl.edit 저장 경로로 보내고, 볼트에서 돌아온 결과를 표시한다. */
+let VOEDIT = null, VOEDIT_DOCS = {}, addReady = false;
+const voTableWord = t => /^(edit|shoot|audio|color|sub|motion|ai)-[0-9]+$/.test(t.id) && !!t.ep;
+const voEditable = t => isMine(t.id) || voTableWord(t);
+const voEditButton = t => voEditable(t) ? `<button type="button" class="btn ghost" data-vo-edit="${esc(t.id)}">직접 고치기·나누기</button>` : "";
+const voEditKey = id => "vo-" + id;
+function voEditFeed(currentId){
+  const latest = Object.entries(VOEDIT_DOCS).sort(([, a], [, b]) => String(b.at).localeCompare(String(a.at)))[0];
+  if (!latest || latest[0] === voEditKey(currentId)) return "";
+  const [, request] = latest;
+  const status = request.status === "끝" ? "저장했어요" : request.status === "올림" ? "반영을 기다리는 중이에요" : "원본에 반영하지 못했어요";
+  return `<p class="note" role="status">${esc(request.term)} · ${status}${request.status === "못 넣음" ? " " + esc(request.err || "") : ""}</p>`;
+}
+function voEditor(t){
+  const saved = VOEDIT_DOCS[voEditKey(t.id)];
+  const status = saved?.status === "올림" ? "볼트 반영 대기 중" :
+    saved?.status === "못 넣음" ? "원본에 반영하지 못했어요. " + (saved.err || "다시 시도해 주세요.") :
+    saved?.status === "끝" ? "원본에 저장했어요." : "";
+  const local = VOEDIT?.id === t.id ? VOEDIT : null;
+  return `${status ? `<p role="status" class="note">${esc(status)}</p>` : ""}
+    ${local ? `<form class="stack" id="vo-edit-form">
+      <label for="vo-edit-text">단어와 뜻</label>
+      <p class="small muted">한 줄에 ‘단어 — 뜻’을 적어요. 볼트 단어의 이름을 바꾸거나 나누면 새 카드로 시작해요.</p>
+      <textarea id="vo-edit-text" name="rows" class="rq-in" rows="4" required maxlength="2400">${esc(local.text)}</textarea>
+      <p class="small muted" id="vo-edit-note" role="status"></p>
+      <div class="btns"><button class="btn primary" type="submit" ${local.busy || saved?.status === "올림" ? "disabled" : ""}>저장</button>
+        <button class="btn ghost" type="button" data-vo-cancel>취소</button></div>
+    </form>` : ""}`;
+}
+document.addEventListener("click", e => {
+  const button = e.target.closest("[data-vo-edit],[data-vo-cancel]");
+  if (!button) return;
+  document.activeElement?.blur();
+  if (button.hasAttribute("data-vo-cancel")) { VOEDIT = null; render(); return; }
+  const t = BYID[button.dataset.voEdit];
+  if (!t || !voEditable(t)) return;
+  const terms = t.term.split(" · "), defs = t.def.split(" · ");
+  const text = terms.length > 1 && terms.length === defs.length
+    ? terms.map((term, i) => term + " — " + defs[i]).join("\n") : t.term + " — " + t.def;
+  VOEDIT = { id: t.id, text, term: t.term, def: t.def };
+  S.reqEdit = S.reqDelete = null;
+  render();
+  document.getElementById("vo-edit-text")?.focus();
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "vo-edit-text" && VOEDIT) VOEDIT.text = e.target.value;
+});
+document.addEventListener("submit", async e => {
+  const form = e.target;
+  if (form.id !== "vo-edit-form") return;
+  e.preventDefault();
+  const edit = VOEDIT, t = BYID[edit?.id];
+  if (!t || edit.busy) return;
+  const message = form.querySelector("#vo-edit-note");
+  const rows = form.elements.rows.value.trim().split(/\r?\n/).filter(line => line.trim()).map(line => {
+    const at = line.indexOf(" — ");
+    return { term: at < 0 ? "" : line.slice(0, at).trim(), def: at < 0 ? "" : line.slice(at + 3).trim() };
+  });
+  if (!rows.length || rows.length > 8 || rows.some(r => !r.term || !r.def || r.term.length > 120 || r.def.length > 300 || /[|<>]/.test(r.term + r.def))) {
+    message.textContent = "단어와 뜻을 ‘ — ’로 나눠 한 줄씩 적어 주세요. 한 번에 최대 8줄이에요."; return;
+  }
+  const names = rows.map(r => r.term.toLowerCase());
+  if (new Set(names).size !== names.length || TERMS.some(word => word.id !== t.id && names.includes(word.term.toLowerCase()))) {
+    message.textContent = "이미 있는 단어와 이름이 겹쳐요. 이름을 확인해 주세요."; return;
+  }
+  if (t.term !== edit.term || t.def !== edit.def) { message.textContent = "편집하는 동안 원본이 바뀌었어요. 편집을 다시 열어 주세요."; return; }
+  if (isMine(t.id)) {
+    if (mode === "loading" || mode === "db" && !addReady) { message.textContent = "단어장 변경 내역을 불러온 뒤 저장해 주세요."; return; }
+    const original = addItems().find(x => x.id === t.id);
+    const newRows = rows.map((row, i) => ({ ...original, ...row, id: i ? "mine-" + crypto.randomUUID() : t.id }));
+    ADD.items = addItems().flatMap(x => x.id === t.id ? newRows : [x]);
+    document.activeElement?.blur();
+    VOEDIT = null;
+    saveAdd("단어 수정"); return;
+  }
+  if (mode !== "db" || !db) { message.textContent = "볼트 원본을 고치려면 동기화 연결이 필요해요."; return; }
+  const key = voEditKey(t.id), doc = db.doc("pl.edit/" + key);
+  const request = { kind: "vocab-table", status: "올림", cat: t.cat, term: t.term, def: t.def, ep: t.ep, rows, at: nowIso() };
+  edit.busy = true;
+  form.querySelector("[type=submit]").disabled = true;
+  message.textContent = "수정 내용을 보내는 중이에요.";
+  try {
+    const prior = await doc.get();
+    if (prior.exists && prior.data()?.status === "올림") { message.textContent = "이미 보낸 수정의 결과를 기다려 주세요."; return; }
+    await doc.set(request);
+    if (!VOEDIT_DOCS[key] || VOEDIT_DOCS[key].at < request.at) VOEDIT_DOCS[key] = request;
+    if (VOEDIT === edit) { VOEDIT = null; if (form.contains(document.activeElement)) document.activeElement.blur(); }
+    render();
+  } catch {
+    delete VOEDIT_DOCS[key];
+    message.textContent = "수정을 보내지 못했어요. 연결을 확인하고 다시 눌러 주세요.";
+  } finally {
+    edit.busy = false;
+    const submit = form.querySelector("[type=submit]");
+    if (submit) submit.disabled = false;
+  }
+});
+
 /* ───────── 복습 (간격 반복) — build.py 가 단어장 스크립트 끝(init 앞)에 끼운다 ─────────
    떠올리기 먼저 → 뒤집기 → 몰랐음 / 헷갈림 / 알았음. 간격은 /memory-check 와 같다 (단계 0:1일 1:3일 2:7일 3:14일 4:30일 5:60일).
    기록은 progress/<id>.srs = {box, due, first, last, n, lapses, log:[{at,r}], pending:[{at,r}]}
@@ -1352,7 +1542,7 @@ const priFirst = (a, b) => priOf(a) - priOf(b) || (b.pw || 0) - (a.pw || 0) || (
 const WHY = { "물어봄": "내가 대화에서 「뭐야?」 하고 물어본 말", "일하며 나옴": "Brainy가 일하다 쉬운 말로 풀어 준 말", "곧 나옴": "실습 앱 다음 칸에 나올 말 — 미리 익혀 두기", "열린 일": "지금 열린 태스크에 나오는 말", "자주 들음": "최근 2주 Brainy 답에 자주 나오는데 나는 안 쓰는 말" };
 const WHY_ORDER = Object.keys(WHY);
 const whyOf = t => priOf(t) < 3 && WHY[t.why] ? t.why : "";
-const soonAt = t => t.why === "곧 나옴" && t.ep ? String(t.ep).replace(/^강의 실습 · /, "") : "";
+const soonAt = t => (t.soon || t.why === "곧 나옴") && t.ep ? String(t.ep).replace(/^강의 실습 · /, "") : "";
 const priTag = t => { const w = whyOf(t); return w ? `<span class="pill why${priOf(t)}" title="${esc(WHY[w])}${soonAt(t) ? " · " + esc(soonAt(t)) : ""}">${esc(w)}</span>` : ""; };
 const newerFirst = (a, b) => String(b.at || "").localeCompare(String(a.at || ""));
 const isFresh = t => !!(t && t.at && t.at >= kday(-14));
@@ -1369,23 +1559,44 @@ function srsOf(id){
 const isNewCard = id => !srsOf(id);
 const rvReady = () => ALL.length > 0 && mode !== "loading";   // 단어와 복습 기록을 받은 뒤
 
-function rvDue(){
-  const today = kday();
-  return TERMS.filter(t => { const s = srsOf(t.id); return s && s.due <= today; });
+function rvScope(){
+  const q = new URLSearchParams(location.hash.split("?")[1]);
+  const field = q.get("field"), stage = Number(q.get("stage")), priority = q.get("priority");
+  return {field: CATS.includes(field) ? field : "", stage: LV[stage] ? stage : 0,
+    priority: ["soon", "work"].includes(priority) ? priority : "", early: q.has("early")};
+}
+function rvLink(scope = {}){
+  const q = new URLSearchParams(Object.entries(scope).filter(([,value]) => value));
+  return "#review" + (q.size ? "?" + q : "");
+}
+const rvSeen = new Map();
+const rvScopeKey = () => S.domain + rvLink(rvScope());
+function rvPool(scope = rvScope(), omitSeen = true){
+  const {field, stage, priority, early} = scope;
+  const today = kday(), due = [], fresh = [];
+  const seen = early && omitSeen ? rvSeen.get(rvScopeKey()) : null;
+  for (const term of TERMS) {
+    if (seen?.has(term.id) || field && term.cat !== field || stage && lv(term.id) !== stage ||
+        priority && !isPriority(term, priority)) continue;
+    const record = srsOf(term.id);
+    if (!record) fresh.push(term);
+    else if (early || record.due <= today) due.push(term);
+  }
+  return {due, fresh};
 }
 function rvReset(queue = null){
   Object.assign(RV, { queue, i: 0, flipped: false, again: new Set(), stats: { ok: 0, mid: 0, bad: 0 },
-    dom: S.domain, res: null, busy: false, err: "" });
+    dom: S.domain, route: location.hash, res: null, busy: false, err: "" });
 }
 function rvStart(due, fresh){
-  const scheduled = rvDue()
+  const pool = rvPool();
+  const scheduled = pool.due
     .sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || srsOf(a.id).due.localeCompare(srsOf(b.id).due) || srsOf(a.id).box - srsOf(b.id).box);
-  const ids = scheduled.slice(0, due).concat(rvFresh().slice(0, fresh)).map(t => t.id);
+  const ids = scheduled.slice(0, due).concat(pool.fresh.sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || isCore(b.id) - isCore(a.id)).slice(0, fresh)).map(t => t.id);
   if (ids.length) rvReset(ids);
   render();
   if (ids.length) document.getElementById("rv-progress")?.focus();
 }
-function rvFresh(){ return TERMS.filter(t => isNewCard(t.id)).sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || (isCore(b.id) - isCore(a.id)) || 0); }
 /* 방향: 새 단어는 용어→뜻(알아보기), 한 번 넘긴 단어는 장면→용어(꺼내기)와 번갈아 */
 function rvDir(t){
   const s = srsOf(t.id), c = CTX[t.id];
@@ -1422,6 +1633,11 @@ function rvGrade(r){
     else if (step === 3) { patch.level = 4; patch.cmd = { text: (RV.drafts[id] || "").trim(), at: now, by: RV.res?.id === id && !RV.res.self ? "Claude 확인" : "직접 비교" }; how = "시험 통과: 단어로 명령 (" + patch.cmd.by + ")"; }
     if (RV.mode === "stage" && step) RV.up = (RV.up || 0) + 1;
   } else if (r === "bad") patch.fuzzy = true;
+  if (RV.mode !== "stage" && rvScope().early) {
+    const key = rvScopeKey();
+    if (!rvSeen.has(key)) rvSeen.set(key, new Set());
+    rvSeen.get(key).add(id);
+  }
   RV.i++; RV.flipped = false; RV.res = null; RV.err = "";
   save(id, patch, how);
   (document.getElementById("rv-progress") || document.querySelector("#rv-plan button[type=submit]"))?.focus({ preventScroll: true });
@@ -1503,7 +1719,14 @@ function rvBack(t, dir, step){
 }
 function renderReview(){
   if (RV.dom !== S.domain) { RV.mode = null; rvReset(); }
-  while (RV.queue && RV.i < RV.queue.length && BYID[RV.queue[RV.i]]?.dom !== S.domain) RV.i++;
+  if (RV.mode !== "stage" && RV.route !== location.hash) rvReset();
+  const current = RV.i;
+  while (RV.queue && RV.i < RV.queue.length) {
+    const term = BYID[RV.queue[RV.i]];
+    if (term && (RV.mode === "stage" || term.dom === S.domain)) break;
+    RV.i++;
+  }
+  if (RV.i !== current) { RV.flipped = false; RV.res = null; RV.busy = false; }
   if (RV.mode === "stage") {
     const from = RV.from, title = from ? `승급 시험 · ${pill(from)} → ${pill(from + 1)}` : "시험 · 단어마다 다음 단계로";
     const top = `<div class="meta" style="margin:2px"><span class="tc">${title}</span><button class="btn ghost" data-rv="stageend" style="padding:6px 12px">그만</button></div>`;
@@ -1513,31 +1736,49 @@ function renderReview(){
     return top + rvCard();
   }
   if (!rvReady()) return statusNote() || `<p class="note">단어를 아직 불러오지 못했어요.</p>`;
-  if (RV.queue && RV.i < RV.queue.length) return statusNote() + rvCard();
+  if (RV.queue && RV.i < RV.queue.length) return statusNote() + rvCard() + voEditFeed(RV.queue[RV.i]);
 
-  const due = rvDue().length, fresh = TERMS.filter(t => isNewCard(t.id)).length;
+  const scope = rvScope(), pool = rvPool(scope);
+  const due = pool.due.length, fresh = pool.fresh.length;
   const { ok, mid, bad } = RV.stats;
   const finished = !!RV.queue;
-  return `${statusNote()}
+  return `${statusNote()}${voEditFeed()}
     <section class="card stack">
       <div class="stack">
         <h2>${finished ? "이번 묶음 완료" : "복습할 분량"}</h2>
         ${finished ? `<p class="small muted">채점 결과 · 알았음 ${ok}회 · 헷갈림 ${mid}회 · 몰랐음 ${bad}회</p>` : ""}
       </div>
-      ${due || fresh ? `
-        <form id="rv-plan" class="stack">
+      <form id="rv-plan" class="stack">
+        <div class="rv-amounts rv-filters">
+          ${rvSelect("field", "분야", [["", "모든 분야"], ...CATS.map(c => [c, c])], scope.field)}
+          ${rvSelect("stage", "학습 단계", [[0, "모든 단계"], ...Object.entries(LV).map(([n, name]) => [n, n + " " + name])], scope.stage)}
+          ${rvSelect("priority", "우선순위", [["", "전체 단어"], ["soon", "곧 배울 말"], ["work", "일에 바로 쓸 말"]], scope.priority)}
+        </div>
+        <label class="rv-early"><input type="checkbox" id="rv-early" data-rv-filter="early" ${scope.early ? "checked" : ""}> 날짜에 관계없이 복습</label>
+        ${due || fresh ? `
           <div class="rv-amounts">
-            ${rvAmount("due", "오늘 복습", due, due)}
-            ${rvAmount("fresh", "새 단어", fresh, RV_NEW_DEFAULT)}
+            ${rvAmount("due", scope.early ? "배운 단어" : "오늘 복습", due, scope.early ? 10 : due)}
+            ${rvAmount("fresh", "새 단어", fresh, scope.priority ? fresh : RV_NEW_DEFAULT)}
           </div>
-          <button type="submit" class="btn primary">${finished ? "계속 복습하기" : "복습 시작"}</button>
-          <p id="rv-plan-note" class="small muted" role="status"></p>
-        </form>` : `<p class="muted">${TERMS.length ? "지금 볼 복습과 새 단어가 없어요." : "이 단어장에 아직 단어가 없어요."}</p>`}
-    </section>${rvSchedule()}`;
+          <button type="submit" class="btn primary">${finished ? "계속 시험 보기" : "복습 시험 시작"}</button>
+          <p id="rv-plan-note" class="small muted" role="status"></p>` :
+          `<p class="muted" role="status">${TERMS.length ? "이 조건에 맞는 단어가 0개예요. 분야·단계를 넓히거나 날짜에 관계없이 복습해 보세요." : "이 단어장에 아직 단어가 없어요."}</p>`}
+      </form>
+      ${scope.early && !due && !fresh && rvSeen.get(rvScopeKey())?.size ?
+        `<button type="button" class="btn" data-rv="revisit">같은 범위 다시 보기</button>` : ""}
+    </section>
+    ${!scope.priority ? priorityCards(scope.stage, true) : ""}
+    <a class="btn ghost rv-requests" href="#list" data-listcat="fix">오류·삭제 요청 ${fixList().length}건 보기</a>
+    ${rvSchedule(scope)}`;
+}
+function rvSelect(key, label, options, value){
+  return `<label>${label}<select id="rv-${key}" data-rv-filter="${key}">
+    ${options.map(([id, text]) => `<option value="${esc(String(id))}" ${String(id) === String(value) ? "selected" : ""}>${esc(text)}</option>`).join("")}
+  </select></label>`;
 }
 function rvAmount(key, label, available, suggested){
   const id = "rv-" + key;
-  const value = Math.min(available, RV.counts[S.domain]?.[key] ?? suggested);
+  const value = Math.min(available, RV.counts[S.domain + location.hash]?.[key] ?? suggested);
   return `<div class="rv-amount">
     <label for="${id}">${label}</label><span id="${id}-hint" class="small muted">${available}개 가능</span>
     <div class="rv-count">
@@ -1547,9 +1788,9 @@ function rvAmount(key, label, available, suggested){
   </div>`;
 }
 /* 복습 주기 — 다음 7일 동안 차례가 오는 단어 수, 간격 단계(상자)별 단어 수 */
-function rvSchedule(){
+function rvSchedule(scope){
   const days = [...Array(7)].map((_, k) => kday(k)), by = days.map(() => 0), box = [0, 0, 0, 0, 0, 0];
-  TERMS.forEach(t => { const x = srsOf(t.id); if (!x) return; box[Math.max(0, Math.min(5, x.box || 0))]++;
+  rvPool({ ...scope, early: true }, false).due.forEach(t => { const x = srsOf(t.id); box[Math.max(0, Math.min(5, x.box || 0))]++;
     const k = x.due <= days[0] ? 0 : days.indexOf(x.due); if (k >= 0) by[k]++; });
   const mx = Math.max(1, ...by), wd = ["일", "월", "화", "수", "목", "금", "토"];
   return `<details class="card rv-schedule"><summary>앞으로 7일 복습 일정</summary><div class="stack">
@@ -1566,11 +1807,11 @@ function rvCard(){
   return `
   <div class="rv-top meta">
     <p id="rv-progress" tabindex="-1" class="small muted" aria-live="polite">카드 <b>${RV.i + 1}</b> / ${RV.queue.length}장</p>
-    ${RV.mode === "stage" ? "" : '<button class="btn ghost" data-rv="end">분량 다시 정하기</button>'}
+    ${RV.mode === "stage" ? "" : '<button class="btn ghost" data-rv="end">복습 범위 바꾸기</button>'}
   </div>
   <div class="prog" aria-hidden="true"><span style="width:${RV.i / RV.queue.length * 100}%"></span></div>
   <section class="card flash" ${step >= 3 ? "" : `data-rv="flip"`} style="cursor:${RV.flipped || step >= 3 ? "default" : "pointer"}">
-    <div class="meta"><span class="tc">${esc(t.cat)} · ${s ? "단계 " + s.box : "새 단어"}${RV.again.has(t.id) ? " · 다시" : ""}</span><span class="btns" style="gap:6px">${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isConcept(t) ? `<span class="pill">개념</span>` : ""}${coreTag(t.id)}${pill(lv(t.id))}</span></div>
+    <div class="meta"><span class="tc">${esc(t.cat)} · ${s ? "복습 기록 있음" : "새 단어"}${RV.again.has(t.id) ? " · 다시" : ""}</span><span class="btns" style="gap:6px">${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isConcept(t) ? `<span class="pill">개념</span>` : ""}${coreTag(t.id)}${pill(lv(t.id))}</span></div>
     ${step ? `<p class="small mono" style="margin:0;color:var(--accent)">시험 ${step}/3 · ${STEPN[step]}</p>` : ""}
     <div class="stack">${rvFront(t, dir, step)}${!RV.flipped && step !== 3 ? mnHint(t) : ""}${RV.flipped ? `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">` + rvBack(t, dir, step) : ""}</div>
     ${RV.flipped
@@ -1584,6 +1825,15 @@ function rvCard(){
           <button class="btn primary" data-rv="ok">${step === 3 ? "통과" : "알았음"}<br><span class="small" style="opacity:.8">${pv.ok}</span></button></div>`
       : step === 3 ? `<div class="btns"><button class="btn primary" data-rv="check" ${RV.busy ? "disabled" : ""}>${RV.busy ? "Claude가 읽는 중…" : sample ? "Claude에게 확인받기" : "예시와 비교하기"}</button></div>`
       : `<div class="btns"><button class="btn primary" data-rv="flip">뒤집기</button></div>`}
+  </section>
+  <section class="card stack rv-management" aria-label="단어 관리">
+    <div class="btns">
+      <button class="btn ghost" data-act="rqedit" data-id="${esc(t.id)}">오류 수정</button>
+      ${voEditButton(t)}
+      ${wordRemoveButton(t)}
+    </div>
+    ${voEditor(t)}
+    ${S.reqEdit === t.id || isFix(t.id) || prog[t.id]?.fixDone ? fixHtml(t, true) : ""}
   </section>`;
 }
 document.addEventListener("click", e => {
@@ -1595,6 +1845,7 @@ document.addEventListener("click", e => {
   if (a === "stageend") { RV.mode = null; rvReset(); RV.up = 0; location.hash = "stage"; return; }
   if (a === "check") { rvCheck(); return; }
   if (a === "retry") { RV.flipped = false; RV.res = null; render(); return; }
+  if (a === "revisit") { rvSeen.delete(rvScopeKey()); rvReset(); render(); return; }
   if (a === "end") { rvReset(); document.activeElement?.blur(); render(); document.querySelector("#rv-plan input:not(:disabled)")?.focus(); return; }
   if (a === "all") {
     const input = el.form.elements[el.dataset.count];
@@ -1608,16 +1859,27 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   const input = e.target;
   if (input.id === "rvTxt") RV.drafts[input.dataset.id] = input.value;
-  if (input.form?.id !== "rv-plan") return;
-  RV.counts[S.domain] ||= {};
-  if (input.validity.valid) RV.counts[S.domain][input.name] = input.valueAsNumber;
+  if (input.form?.id !== "rv-plan" || input.type !== "number") return;
+  const key = S.domain + location.hash;
+  RV.counts[key] ||= {};
+  if (input.validity.valid) RV.counts[key][input.name] = input.valueAsNumber;
   input.form.querySelector("#rv-plan-note").textContent = "";
+});
+document.addEventListener("change", e => {
+  const input = e.target, key = input.dataset.rvFilter;
+  if (!key) return;
+  const scope = rvScope();
+  scope[key] = key === "early" ? input.checked : key === "stage" ? Number(input.value) : input.value;
+  history.replaceState(null, "", rvLink(scope));
+  rvReset();
+  render();
+  document.getElementById(input.id)?.focus({ preventScroll: true });
 });
 document.addEventListener("submit", e => {
   const form = e.target;
   if (form.id !== "rv-plan") return;
   e.preventDefault();
-  if (!rvReady()) return;
+  if (!rvReady() || !form.reportValidity()) return;
   const { due, fresh } = form.elements;
   const dueCount = due.disabled ? 0 : due.valueAsNumber;
   const freshCount = fresh.disabled ? 0 : fresh.valueAsNumber;
@@ -1676,7 +1938,9 @@ function renderStage(){
   let h = `${statusNote()}<div class="stagegrid">${[1, 2, 3, 4].map(k => `<button class="stagebox${k === L ? " on" : ""}" data-stage="${k}">
     ${pill(k)}<b class="mono">${n[k - 1]}</b><span class="small muted">${k < 4 ? "시험 → " + LV[k + 1] : "명령까지 통과"}</span></button>`).join("")}</div>`;
   const list = stagePool(L);
+  h += priorityCards(L, true);
   h += `<section class="card stack"><div class="meta"><h3 style="margin:0">${pill(L)} ${list.length}개</h3>
+    ${list.length ? `<a class="btn" href="${rvLink({ stage: L, early: true })}">이 단계 복습 시험</a>` : ""}
     ${L < 4 && list.length ? (L === 3 ? `<button class="btn primary" data-pickall="${list.slice(0, 10).map(t => t.id).join(",")}" data-thentest="1">▶ 위에서 10개 명령 시험</button>` : `<button class="btn primary" data-stagetest="${L}">▶ 위에서 ${Math.min(STAGE_MAX, list.length)}개 시험</button>`) : ""}</div>
     <p class="small muted">${L < 4 ? `승급 시험: <b>${STAGE_TEST[L]}</b> — 통과한 단어는 바로 ${ro(pill(L + 1).replace(/<[^>]*>/g, "").trim())} 올라가요. 체크해서 고르면 밑 바에서 고른 것만 바로 시험해요.` : "명령 시험까지 통과했거나 실제 작업에 쓴 단어예요. 복습으로 잊지 않게 이어 가요."}</p>
     ${list.length ? pickList(list) : `<p class="empty">${L === 1 ? "이 단어장엔 아직 단어가 없어요." : "이 단계에 있는 단어가 없어요."}</p>`}
