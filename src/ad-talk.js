@@ -14,66 +14,7 @@
     if (!e) { e = document.createElement("div"); e.id = "ad-toast"; e.setAttribute("role", "status"); document.body.appendChild(e); }
     e.textContent = m; e.hidden = false; clearTimeout(adToast.t); adToast.t = setTimeout(function () { e.hidden = true; }, 5000);
   }
-  WT.setup({ coll: "ad.talk", toast: adToast, prepareReport: adPrepareReport }); TV.setup({ toast: adToast });   // 체화 단어장으로 보내기도 같은 알림
-  var adChoiceRule = [
-    "실습 보고의 질문은 한 종류만 쓴다. 진행 중엔 복습을 자동으로 내지 않는다. 답이 있는 정보는 교과서와 결과를 확인해 서비스 이름과 함께 설명한다.",
-    "업무 선택은 동욱이 결정해야 진행되는 것만 report.decide에 {kind:'work',q:질문,pick:[선택지]}로 쓴다. 승인 요청과 섞지 않는다.",
-    "문제 요청은 report.quiz에 {q:문제,pick:[보기],answer:정답 보기와 동일한 문장,why:근거 한 줄}을 넣고 decide는 빈 배열로 둔다. 정확한 도구명을 교과서에서 확인해 정답 보기에 포함한다. 정답이 불확실하면 문제 대신 설명한다.",
-    "report는 유효한 JSON으로 쓴다. 별도의 choices 블록은 생략한다. 앞선 질문의 의미를 물으면 실제 문항과 보기를 대조한다. 이유를 지어내지 않는다."
-  ].join("\n");
-
-  function adPrepareReport(report, options) {
-    const decisions = Array.isArray(report.decide) ? report.decide.filter(d => d && typeof d.q === "string" && d.q.trim()) : [];
-    // 예전 대화에서 업무 결정으로 저장한 지식 확인 문항도 복습으로 분류한다.
-    const review = decisions.find(d => !d.kind && /어느 서비스를 쓸까요|결제했는지 어디서 확인할까요|확인 문제|다음 중|정답은/.test(d.q));
-    const quiz = report.quiz && typeof report.quiz.q === "string" ? report.quiz : review;
-    const attach = d => ({ ...d, pick: Array.isArray(d.pick) && d.pick.length ? d.pick : options });
-    return { ...report, quiz: quiz ? attach(quiz) : null, decide: decisions.filter(d => d !== review).map(attach) };
-  }
-
-  function adHistory(text) {
-    const { say, r } = WT.report(text);
-    if (!r) return text;
-    const questions = r.decide.map(d => ["업무 선택", d]);
-    if (r.quiz) questions.push(["복습 문제", r.quiz]);
-    if (!questions.length && WT.choices(text).length) return text;
-    return [say || r.say, r.next, ...questions.map(([label, d]) => label + " · " + d.q + " / " + d.pick.join(" · "))].filter(Boolean).join("\n");
-  }
-
-  function adQuestionCard(r, options, last, say) {
-    if (adWait(say)) return "";
-    const quiz = r && r.quiz;
-    const decisions = r ? r.decide : [];
-    if (!quiz && !decisions.length && options.length) return adQuestion({ q: "", pick: options }, "reply", last);
-    return decisions.map(d => adQuestion(d, "work", last)).join("") + (quiz ? adQuestion(quiz, "quiz", last) : "");
-  }
-
-  function adQuestion(d, type, last) {
-    const study = type === "quiz";
-    const title = study ? "복습 문제" : type === "work" ? "업무 선택" : "답변 예시";
-    const items = d.pick.filter(x => typeof x === "string" && x.trim()).slice(0, 6);
-    const canGrade = study && items.includes(d.answer) && typeof d.why === "string" && d.why.trim();
-    const hint = study ? "건너뛰어도 실습을 계속할 수 있어요." : "고른 뒤 입력칸에서 확인하고 보내세요.";
-    const buttons = items.map((item, index) => {
-      const attr = study ? 'data-ad-answer="' + (item === d.answer) + '"' : 'data-wt-fill="' + esc((d.q ? d.q + " — " : "") + item) + '"';
-      const label = (study ? String.fromCharCode(65 + index) + ". " : "") + item;
-      return (study ? canGrade : last) ? '<button class="wt-pick" type="button" ' + attr + '>' + esc(label) + '</button>' : '<span>' + esc(label) + '</span>';
-    }).join("");
-    return '<section class="ad-question ' + type + '" aria-label="' + title + '"><strong>' + title + '</strong>' +
-      (d.q ? '<p>' + esc(d.q) + '</p>' : '') + (last ? '<small>' + hint + '</small>' : '') +
-      '<div class="wt-cho">' + buttons + (last && !study ? '<button type="button" class="wt-pick wt-own" data-wt-write>직접 쓰기</button>' : '') + '</div>' +
-      (canGrade ? '<div role="status"></div><p hidden class="ad-why">' + esc(d.why) + '</p>' : '') + '</section>';
-  }
-
-  document.addEventListener("click", function (event) {
-    const button = event.target.closest("[data-ad-answer]");
-    if (!button) return;
-    const card = button.closest(".ad-question");
-    const correct = button.dataset.adAnswer === "true";
-    card.querySelector('[role="status"]').textContent = correct ? "정답이에요." : "다시 골라 보세요.";
-    card.querySelector(".ad-why").hidden = !correct;
-  });
-
+  WT.setup({ coll: "ad.talk", toast: adToast, prepareReport: practicePrepareReport }); TV.setup({ toast: adToast });   // 체화 단어장으로 보내기도 같은 알림
   function sayRun(t) { return t.id + " 진행 · " + name(t) + " — 따라 하기 1단계부터 해 줘"; }
   /* 일을 그 과로 — 교과서 그 과를 열고, 그 과 대화 칸에 말을 넣어 보낸다 */
   function adGo(id, text) {
@@ -96,7 +37,7 @@
       "- 과를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 바꾼 광고 설정(승인받은 줄만) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 과.",
       "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 답은 줄글로 쓰지 않는다 — 글은 한두 줄만 쓰고, 맨 끝에 보고 블록을 꼭 붙인다(승인 블록이 있으면 그 앞에). 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
       "```report",
-      '{"say":"무엇을 했는지 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 키워드 성과 표.md"]}],"review":[{"file":"1 키워드 성과 표.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
+      '{"say":"무엇을 했는지 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 키워드 성과 표.md"]}],"review":[{"file":"1 키워드 성과 표.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"kind":"work","q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
       "```",
       "  · files·file 은 이 과 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다.",
       H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
@@ -108,7 +49,7 @@
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
           (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
       },
-      questionCard: adQuestionCard, history: adHistory, choiceRule: adChoiceRule,
+      ...practiceTalk,
       deco: adDeco, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
       prog: function () { return adSw("prog") + adMapButton(t) + adTodo(t); },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",

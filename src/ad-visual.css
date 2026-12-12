@@ -43,10 +43,3 @@
 .ad-lesson-flow li::before { content: counter(ad-step) ". "; font-weight: 700; }
 .ad-rich .prose { line-height: 1.55; }
 .ad-rich .prose > :first-child { margin-top: 0; }
-
-#wt .ad-question { margin: 12px 0; padding: 14px; border-radius: 12px; background: var(--sunk); border-inline-start: 4px solid var(--muted); }
-#wt .ad-question.work { border-color: var(--accent); }
-#wt .ad-question.quiz { border-color: #8971d0; background: color-mix(in srgb, #8971d0 10%, var(--surface)); }
-#wt .ad-question p { margin: 6px 0; line-height: 1.5; }
-#wt .ad-question small { font-size: 14px; color: var(--muted); }
-#wt .ad-question .wt-cho:empty { display: none; }

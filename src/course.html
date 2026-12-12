@@ -226,6 +226,7 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 @media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:16px}.card{padding:16px}h3{font-size:20px}}
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
 /*@include work.css*/
+/*@include practice-talk.css*/
 /*@include textbook.css*/
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}
 main>.tb-doc{align-self:center;width:min(880px,calc(100vw - 24px))}   /* 📘 참고서는 넓게 읽는다 — 640 한 줄 칸이 좁다는 2026-12-07 「너무 조잡하고 작게」 */   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
@@ -543,6 +544,7 @@ document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.ta
 /*@include course-notes.js*/
 /*@include course-memo.js*/
 /*@include course-jobs.js*/
+/*@include practice-talk.js*/
 /*@include course-talk.js*/
 
 (function(){   // 받침이 body 끝에 붙인 #bsync 를 머리말 자리로

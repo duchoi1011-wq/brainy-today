@@ -124,6 +124,6 @@ document.addEventListener("click", e => {
   if (b.dataset.studypart !== undefined) { const i = (c.study || []).findIndex(t => String(t.part) === b.dataset.studypart); location.hash = "book/" + (i >= 0 ? i : ""); return; }
   if (b.dataset.quiz) {
     const x = cellBy(c, b.dataset.quiz), q = x && (x.chk || []).find(it => it.id === b.dataset.qid);
-    if (x && q) brainyGo(`(교과서 ${c.name} · ${x.title}) 확인 문제 「${q.q || q.t}」 — 답을 먼저 알려 주지 말고 나에게 물어본 뒤, 내 답을 듣고 맞는지 짚어 줘.`, placeBook(c, bookSel(c)));   // 이 장의 같이 하기 칸으로
+    if (x && q) brainyGo(`(교과서 ${c.name} · ${x.title}) 확인 문제 「${q.q || q.t}」 — 복습 문제로 내 줘. 정답과 해설은 quiz 안에만 넣어 줘.`, placeBook(c, bookSel(c)));   // 이 장의 같이 하기 칸으로
   }
 });

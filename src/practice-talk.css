@@ -1,0 +1,7 @@
+#wt .practice-question { margin: 12px 0; padding: 14px; border-radius: 12px; background: var(--g-card); border-inline-start: 4px solid var(--g-mut); }
+#wt .practice-question.work { border-color: var(--g-acc); }
+#wt .practice-question.quiz { border-color: #8971d0; background: color-mix(in srgb, #8971d0 10%, var(--g-card)); }
+#wt .practice-question p { margin: 6px 0; line-height: 1.5; }
+#wt .practice-question small { font-size: 14px; color: var(--g-mut); }
+#wt .practice-question .wt-cho:empty { display: none; }
+#wt .practice-info { color: var(--g-mut); font-size: 14px; margin-top: 8px; }

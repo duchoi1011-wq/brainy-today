@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "eb383841eb"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
-<script src="../shim.js?v=eb383841eb"></script>
+<script>window.BRAINY_VERSION = "df48d7363e"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}}};</script>
+<script src="../shim.js?v=df48d7363e"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -626,6 +626,14 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 .tv-box .pill.tv-ok{color:var(--g-ok);border-color:color-mix(in srgb,var(--g-ok) 45%,var(--g-line))}
 .tv-box a.btn{text-decoration:none}
 @media (max-width:760px){.tv-box .btn{min-height:44px;flex:1 1 100%;justify-content:center}}
+
+#wt .practice-question { margin: 12px 0; padding: 14px; border-radius: 12px; background: var(--g-card); border-inline-start: 4px solid var(--g-mut); }
+#wt .practice-question.work { border-color: var(--g-acc); }
+#wt .practice-question.quiz { border-color: #8971d0; background: color-mix(in srgb, #8971d0 10%, var(--g-card)); }
+#wt .practice-question p { margin: 6px 0; line-height: 1.5; }
+#wt .practice-question small { font-size: 14px; color: var(--g-mut); }
+#wt .practice-question .wt-cho:empty { display: none; }
+#wt .practice-info { color: var(--g-mut); font-size: 14px; margin-top: 8px; }
 
 /* 📘 참고서 (textbook.js) — 강의 실습 · 광고 실습 공통. 앱의 --surface · --ink · --muted · --line · --accent 를 쓴다.
    글 크기는 12 · 14 · 16 · 20 (UI·UX 기준 §2). 읽는 글은 16px · 줄 간격 1.7 — 참고서처럼 길게 읽는 화면이라 기준(1.5~1.6)보다 조금 넓힘 (강의 실습 PROJECT 「다르게 한 것」) */
@@ -1390,9 +1398,11 @@ window.WT = (() => {
   }
   /* 답 끝의 보고 블록 — 화면 글(say)과 블록(r)을 나눈다. ```actions(앱 도구)는 shim 이 이미 뺀다 */
   const RPT = /```report\s*\n([\s\S]*?)\n?```/;
+  let prepareReport;
   function report(text){
     const m = RPT.exec(String(text || "")); let r = null;
     if (m) { try { r = JSON.parse(m[1]); } catch (e) { r = null; } }
+    if (prepareReport && r && typeof r === "object") r = prepareReport(r, choices(text));
     return { say: String(text || "").replace(RPT, "").replace(CHO, "").trim(), r: r && typeof r === "object" ? r : null };
   }
   /* 예상 답안 블록 ```choices — JSON 배열(또는 한 줄에 하나). 닫히기 전(흐르는 중)에도 글에서 숨긴다 */
@@ -1421,7 +1431,7 @@ window.WT = (() => {
     return Object.assign(s, { k: s.ap || s.dec.length ? "mine" : "done" });
   }
 
-  function setup(o){ coll = o.coll; if (o.toast) toast = o.toast; }
+  function setup(o){ prepareReport = o.prepareReport; coll = o.coll; if (o.toast) toast = o.toast; }
   function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); else if (T) attach(T); }
   const slot = (id, cfg) => { CFG[id] = cfg; return `<div class="wt-slot" data-wt="${esc(id)}" data-cls="${esc(cfg.cls || "card")}"></div>`; };   // cls: 앱의 카드 모양 (콘텐츠 관제·강의 card · 광고 panel)
   const cfg = () => (T && CFG[T.id]) || {};
@@ -1557,7 +1567,7 @@ window.WT = (() => {
     const sl = /^\/(compact|compat|clear|new|reset)(?:\s+([\s\S]*))?$/i.exec(q);
     if (sl) { const ta0 = el().querySelector("#wt-in"); ta0.value = ""; ta0.dispatchEvent(new Event("input")); if (/^comp/i.test(sl[1])) compact((sl[2] || "").trim()); else newTalk(); return; }
     const to = t.to || "";
-    const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: report(x.content).say || x.content }));
+    const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: c.history && x.role === "assistant" ? c.history(x.content) : report(x.content).say || x.content }));
     const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
     t.turns.push(me, ai); t.to = "";
     const ta = el().querySelector("#wt-in"); ta.value = ""; delete DRAFT[t.id]; ta.dispatchEvent(new Event("input"));
@@ -1565,7 +1575,7 @@ window.WT = (() => {
     save(); paint(true);
     const o = opts(t, ai, c);
     if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) o.model = BRAINY_PARTS.modelShort();
-    run(t, ai, c, sample([{ role: "user", content: [c.rules ? c.rules(to) : "", CHOICE_RULE].filter(Boolean).join("\n") }].concat(hist).concat([{ role: "user", content: q }]), o));
+    run(t, ai, c, sample([{ role: "user", content: [c.rules ? c.rules(to) : "", c.choiceRule || CHOICE_RULE].filter(Boolean).join("\n") }].concat(hist).concat([{ role: "user", content: q }]), o));
   }
   function begin(t, ai){ t.busy = true; t.t0 = +WM.toDate(ai.at) || Date.now(); t.ctl = new AbortController(); t.doing = ""; t.prog = null; t.kept = 0; }
   function opts(t, ai, c){
@@ -1632,7 +1642,7 @@ window.WT = (() => {
     const c = cfg(), ai = t.turns[t.turns.length - 1], pr = t.prog || {}, st = pr.steps || [];
     const head = !pr.status && !st.length ? (t.doing ? t.doing : "맥에 보내는 중 — 맥이 받으면 단계가 여기 쌓여요") : pr.status === "다시 시작" ? "맥 프로그램이 다시 켜져서 처음부터 다시 해요 — 다시 보낼 필요 없어요"
       : !st.length ? (t.doing || "맥이 받았어요 · 준비하는 중") : `동작 ${pr.nsteps || st.length}개째 · 지금: ${act(st[st.length - 1], true, c.tool)}`;
-    const ex = c.expect ? c.expect() : "", vis = report(ai.content).say;
+    const ex = c.expect ? c.expect() : "", vis = report(ai.content).say.replace(/\x60{3}report[\s\S]*$/, "");
     return `<p class="wait"><span class="dot" aria-hidden="true"></span><span><b class="wt-clock">${esc(clock(Math.round((Date.now() - t.t0) / 1000)))}</b> · ${esc(head)}</span></p>${st.length ? acts(st, pr.nsteps, true) : ""}${ex ? `<p class="wt-exp"><b>끝나면</b> ${esc(ex)}</p>` : ""}${vis ? `<div class="tx streaming">${esc(vis)}</div>` : ""}`;
   }
   const hm = iso => { const t = WM.toDate(iso); return t ? String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : ""; };
@@ -1645,7 +1655,7 @@ window.WT = (() => {
     const rv = Array.isArray(r.review) ? r.review.filter(v => v && v.file) : [];
     if (rv.length) { const M = rv.map(v => find(v.file)), F = M.filter(Boolean), lk = "wtr|" + T.id + "|" + i;
       h += `<div class="wr"><h4>검토할 것 · ${rv.length}</h4>${rv.map((v, k) => `<div class="wr-rv">${M[k] ? WM.cards([M[k]], lk, 1, F) : `<span class="fchip">${esc(String(v.file).split("/").pop())}</span>`}<p class="small">${esc(v.look || "")}${M[k] ? "" : ' <span class="muted">· 미리보기는 몇 초 뒤 떠요</span>'}</p></div>`).join("")}</div>`; }
-    const dec = Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : [];
+    const dec = !cfg().questionCard && Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : [];
     if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && !cho && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
     return h;
   }
@@ -1665,8 +1675,9 @@ window.WT = (() => {
     else { const { say, r } = report(x.content), cho = choices(x.content).length > 0, dz = !x.err && c.deco ? c.deco(say, last, cho) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
       const line = r && r.say ? `<p class="wr-say">${esc(r.say)}</p>` : "";
       const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${esc(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${esc(say)}</div>`;
-      body = line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
-    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err ? picks(x.content) : ""}${made(i)}</div></div>`;
+      const question = c.questionCard && !x.err ? c.questionCard(r, choices(x.content), last, say) : "";
+      body = line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + question + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
+    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${made(i)}</div></div>`;
   }
   function paintLast(t){
     if (t && t !== T) return;
@@ -2708,7 +2719,7 @@ document.addEventListener("click", e => {
   if (b.dataset.studypart !== undefined) { const i = (c.study || []).findIndex(t => String(t.part) === b.dataset.studypart); location.hash = "book/" + (i >= 0 ? i : ""); return; }
   if (b.dataset.quiz) {
     const x = cellBy(c, b.dataset.quiz), q = x && (x.chk || []).find(it => it.id === b.dataset.qid);
-    if (x && q) brainyGo(`(교과서 ${c.name} · ${x.title}) 확인 문제 「${q.q || q.t}」 — 답을 먼저 알려 주지 말고 나에게 물어본 뒤, 내 답을 듣고 맞는지 짚어 줘.`, placeBook(c, bookSel(c)));   // 이 장의 같이 하기 칸으로
+    if (x && q) brainyGo(`(교과서 ${c.name} · ${x.title}) 확인 문제 「${q.q || q.t}」 — 복습 문제로 내 줘. 정답과 해설은 quiz 안에만 넣어 줘.`, placeBook(c, bookSel(c)));   // 이 장의 같이 하기 칸으로
   }
 });
 
@@ -3127,7 +3138,7 @@ function crMine(text){
     (Array.isArray(r.review) ? r.review : []).forEach(v => v && v.file && L.push({ k: "볼 것", t: String(v.file).split("/").pop(), why: v.look || "" })); }
   const a = APV.exec(text);
   if (a) { const tm = /제목\s*[:：]\s*(.+)/.exec(a[1]); L.push({ k: "승인", t: tm ? tm[1].trim() : "바꾸기 전에 승인이 필요해요" }); }
-  if (!L.length) {
+  if (!L.length && !r) {
     const last = noBlocks(text).split("\n").map(l => l.trim()).filter(Boolean).pop() || "";
     if (/[?？]\s*\)?\s*$/.test(last) || /(골라|정해|알려|답해|확인해) 주세요/.test(last)) L.push({ k: "확인", t: last.replace(/^[•\-]\s*/, "") });
   }
@@ -3181,7 +3192,7 @@ function crLive(j){
 function crMineRows(c, jobs){
   const rows = [];
   jobs.filter(j => j.st === "me").forEach(j => {
-    crMine(j.a.content).forEach(it => rows.push({ at: j.a.at, html: `<div class="mi"><span class="mk">${esc(it.k)}</span><div class="mb"><b>${esc(cut(it.t, 140))}</b>${it.opts && it.opts.length ? `<span class="small muted">고를 것: ${esc(it.opts.join(" · "))}</span>` : ""}${it.k === "대조" ? `<span class="small cmp ${crCmp(it.st)[0]}">${crCmp(it.st)[1]}${it.why ? " · " + esc(it.why) : ""}</span>` : it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}<span class="small muted">${esc(j.w.label)} · ${esc(ago(j.a.at))}</span></div><a class="btn mini primary" href="${esc(j.w.href)}">${it.k === "승인" ? "승인하러" : it.k === "볼 것" ? "보러" : it.k === "대조" ? "대조 보기" : "답하러"} →</a></div>` }));
+    crMine(j.a.content).forEach(it => rows.push({ at: j.a.at, html: `<div class="mi"><span class="mk">${esc(it.k === "정할 것" ? "업무 선택" : it.k)}</span><div class="mb"><b>${esc(cut(it.t, 140))}</b>${it.opts && it.opts.length ? `<span class="small muted">고를 것: ${esc(it.opts.join(" · "))}</span>` : ""}${it.k === "대조" ? `<span class="small cmp ${crCmp(it.st)[0]}">${crCmp(it.st)[1]}${it.why ? " · " + esc(it.why) : ""}</span>` : it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}<span class="small muted">${esc(j.w.label)} · ${esc(ago(j.a.at))}</span></div><a class="btn mini primary" href="${esc(j.w.href)}">${it.k === "승인" ? "승인하러" : it.k === "볼 것" ? "보러" : it.k === "대조" ? "대조 보기" : "답하러"} →</a></div>` }));
   });
   practice(c).forEach(x => {
     const L = crMedia(c, x).filter(i => !WM.isLog(i)), rep = WM.report(L), dir = crDir(c, x), seen = CR_SEEN[dir] || "";
@@ -3235,7 +3246,7 @@ function crToolsCard(c, jobs){
   const files = crAll(c).filter(i => !WM.isLog(i)).sort((a, b) => String(b.at).localeCompare(String(a.at))), lf = files[0];
   const logs = practice(c).map(x => ({ x, s: WM.steps(crMedia(c, x)).pop() })).filter(o => o.s), ll = logs.sort((a, b) => String((crMedia(c, b.x).find(WM.isLog) || {}).at).localeCompare(String((crMedia(c, a.x).find(WM.isLog) || {}).at)))[0];
   const R = [
-    ["스킬 course-practice", "칸을 교안 순서대로 한 단계씩 진행하고, 요구를 대조하고, 확인 질문을 해요", lj ? `${hhmm(lj.at)} 「${lj.w.label}」 — ${lj.text}` : "아직 맡긴 일 없음"],
+    ["스킬 course-practice", "칸을 교안 순서대로 한 단계씩 진행하고, 요구를 대조하고, 원할 때만 복습 문제를 내요", lj ? `${hhmm(lj.at)} 「${lj.w.label}」 — ${lj.text}` : "아직 맡긴 일 없음"],
     ["맥 Brainy (본계정 Claude Code)", "같이 하기 칸의 말을 받아 맥에서 실제로 실습해요 — 클라우드로 넘기지 않아요", la ? `마지막 답 ${hhmm(la.a.done || la.a.at)} · ${cut(firstLine(la.a.content), 60)}` : "아직 답한 적 없음"],
     ["진행 기록", "Brainy가 단계를 끝낼 때마다 결과 폴더 진행 기록에 한 줄 적어요", ll ? `「${ll.x.title}」 ${ll.s.time} ${ll.s.step}` : "아직 기록 없음"],
     ["결과 미리보기 (맥 practice_media)", "결과 폴더에 생긴 파일을 몇 초 안에 이 앱에 올려요", (CRM_AT ? `${hhmm(CRM_AT)} 확인` : "아직 못 받음") + (lf ? ` · 마지막 파일 「${WM.nameOf(lf)}」` : "")],
@@ -3248,6 +3259,71 @@ function crToolsCard(c, jobs){
 /* 「n분째」 숫자만 1분마다 — 화면 전체를 다시 그리지 않는다 */
 setInterval(() => document.querySelectorAll("[data-since]").forEach(e => { e.textContent = "● " + mins(e.dataset.since) + "분째"; }), 30000);
 
+/* 광고·강의 실습의 같이 하기 공통 규칙과 질문 카드 */
+  var practiceChoiceRule = [
+    "실습 보고의 질문은 한 종류만 쓴다. 진행 중엔 복습을 자동으로 내지 않는다. 답이 있는 정보는 교과서와 결과를 확인해 서비스 이름과 함께 설명한다.",
+    "업무 선택은 동욱이 결정해야 진행되는 것만 report.decide에 {kind:'work',q:질문,pick:[선택지]}로 쓴다. 승인 요청과 섞지 않는다.",
+    "문제 요청은 report.quiz에 {q:문제,pick:[보기],answer:정답 보기와 동일한 문장,why:근거 한 줄}을 넣고 decide는 빈 배열로 둔다. 정확한 도구명을 교과서에서 확인해 정답 보기에 포함한다. 정답이 불확실하면 문제 대신 설명한다.",
+    '답 끝에는 첫 줄 ```report, 다음 줄 JSON, 마지막 줄 ```를 쓴다. 단순 진행 보고 예시 {"say":"한 일과 결과","decide":[]}. 답변을 요구하지 않으며 질문이나 보기를 덧붙이지 않는다.',
+    "report는 유효한 JSON으로 쓴다. 별도의 choices 블록은 생략한다. 앞선 질문의 의미를 물으면 실제 문항과 보기를 대조한다. 어디서 하는지 물으면 확인한 서비스명과 화면 경로를 말한다. 누락이나 오류는 그대로 인정하고 바로잡는다. 이유를 지어내지 않는다."
+  ].join("\n");
+
+  function practicePrepareReport(report, options) {
+    const decisions = Array.isArray(report.decide) ? report.decide.filter(d => d && typeof d.q === "string" && d.q.trim()) : [];
+    // 예전 대화에서 업무 결정으로 저장한 지식 확인 문항도 복습으로 분류한다.
+    const review = decisions.find(d => d.kind === "quiz" || !d.kind && /어느 서비스를 쓸까요|결제했는지 어디서 확인할까요|확인 문제|다음 중 .*정답|정답은/.test(d.q));
+    const quiz = report.quiz && typeof report.quiz.q === "string" ? report.quiz : review;
+    const attach = d => ({ ...d, pick: Array.isArray(d.pick) && d.pick.length ? d.pick : options });
+    return { ...report, quiz: quiz ? attach(quiz) : null, decide: decisions.filter(d => d !== review).map(attach) };
+  }
+
+  function practiceHistory(text) {
+    const { say, r } = WT.report(text);
+    if (!r) return text;
+    const questions = r.decide.map(d => ["업무 선택", d]);
+    if (r.quiz) questions.push(["복습 문제", r.quiz]);
+    if (!questions.length && WT.choices(text).length) return text;
+    return [say, r.say !== say && r.say, r.next, r.quiz?.why && "채점 근거 · " + r.quiz.why, ...questions.map(([label, d]) => label + " · " + d.q + " / " + d.pick.join(" · "))].filter(Boolean).join("\n");
+  }
+
+  function practiceQuestionCard(r, options, last, say) {
+    if (/`{3}approve/.test(say)) return "";
+    const quiz = r && r.quiz;
+    const decisions = r ? r.decide : [];
+    if (r && !quiz && !decisions.length && !options.length && !r.review?.length && !/`{3}ask/.test(say))
+      return '<div class="practice-info">진행 보고 · 답변 필요 없음</div>';
+    if (!quiz && !decisions.length && options.length) return practiceQuestion({ q: "", pick: options }, "reply", last);
+    return decisions.map(d => practiceQuestion(d, "work", last)).join("") + (quiz ? practiceQuestion(quiz, "quiz", last) : "");
+  }
+
+  function practiceQuestion(d, type, last) {
+    const study = type === "quiz";
+    const title = study ? "복습 문제" : type === "work" ? "업무 선택" : "답변 예시";
+    const items = d.pick.filter(x => typeof x === "string" && x.trim()).slice(0, 6);
+    const canGrade = study && items.includes(d.answer) && typeof d.why === "string" && d.why.trim();
+    const hint = study ? (canGrade ? "보기 선택은 채점만 해요. 건너뛰어도 돼요." : "채점 정보가 없는 문제예요. 건너뛰어도 돼요.") : "고른 뒤 입력칸에서 확인하고 보내세요.";
+    const buttons = items.map((item, index) => {
+      const attr = study ? 'data-practice-answer="' + (item === d.answer) + '"' : 'data-wt-fill="' + esc((d.q ? d.q + " — " : "") + item) + '"';
+      const label = (study ? String.fromCharCode(65 + index) + ". " : "") + item;
+      return (study ? canGrade : last) ? '<button class="wt-pick" type="button" ' + attr + '>' + esc(label) + '</button>' : '<span>' + esc(label) + '</span>';
+    }).join("");
+    return '<section class="practice-question ' + type + '" aria-label="' + title + '"><strong>' + title + '</strong>' +
+      (d.q ? '<p>' + esc(d.q) + '</p>' : '') + (last ? '<small>' + hint + '</small>' : '') +
+      '<div class="wt-cho">' + buttons + (last && !study ? '<button type="button" class="wt-pick wt-own" data-wt-write>직접 쓰기</button>' : '') + '</div>' +
+      (canGrade ? '<div role="status"></div><p hidden class="practice-why">' + esc(d.why) + '</p>' : '') + '</section>';
+  }
+
+  document.addEventListener("click", function (event) {
+    const button = event.target.closest("[data-practice-answer]");
+    if (!button) return;
+    const card = button.closest(".practice-question");
+    const correct = button.dataset.practiceAnswer === "true";
+    card.querySelector('[role="status"]').textContent = correct ? "정답이에요." : "다시 골라 보세요.";
+    card.querySelector(".practice-why").hidden = !correct;
+  });
+
+  const practiceTalk = { questionCard: practiceQuestionCard, history: practiceHistory, choiceRule: practiceChoiceRule };
+
 /* ── 같이 하기 · 진행·결과 — 강의 실습 (2026-12-05 동욱 「내 모든 강의 실습, 광고 실습 앱도 이렇게 만들어. 직접 내가 자료들을 보고 확인하고
    어떤 부분들이 되어가는 지 확인하고 되어가는 과정을 볼수있는 이 방식대로 … 너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고
    내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」) — 콘텐츠 관제와 같은 공통 부품(work-talk.js · work-media.js).
@@ -3255,7 +3331,7 @@ setInterval(() => document.querySelectorAll("[data-since]").forEach(e => { e.tex
      맥(practice_media.py)이 3초마다 미리보기를 cr.data/media 로 올린다 → 칸 화면 「진행·결과」와 대화 칸 답 아래에 뜬다.
    · 대화 칸 자리: 칸 화면(그 칸 진행) · 교과서 장(묻기·확인 문제) · 지금(다음 태스크). 대화는 cr.talk/<자리>.
    · ▶ 진행 · 🎧 요약 · 확인 문제 · 묻기 · 새 태스크 단추는 그 자리 칸에 말을 넣고 바로 보낸다 (2026-11-28 「누르면 바로」 그대로). */
-WT.setup({ coll: "cr.talk", toast: m => toast(m) });
+WT.setup({ coll: "cr.talk", prepareReport: practicePrepareReport, toast: m => toast(m) });
 let CRM = {};   // cr.data/media works — 「<강의>/<칸 제목>」 → 미리보기 목록
 const crDir = (c, x) => WT.dirName(c.name) + "/" + WT.dirName(x.title);
 const crPath = (c, x) => "4_Outputs/강의 실습 앱/결과/" + crDir(c, x);
@@ -3280,7 +3356,7 @@ const crSave = (c, x) => `- 이 칸의 결과 폴더: 볼트 「${crPath(c, x)}/
 - 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.
 - 칸을 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 요구 대조표(충족 근거 / 미충족 / 확인 불가) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 칸.`;
 /* 내 차례 · 승인 블록 — 앱이 카드로 그린다(crDeco)·지금 탭 맨 위 「내 차례」에 올린다(course-jobs.js crMine). 모양을 바꾸면 두 곳을 같이 */
-const crAskRule = `- 동욱의 답이나 결정이 있어야 다음으로 갈 때(확인 질문 · 고를 것 · 요구 대조 결과 · 동욱이 볼 파일)는 답 맨 끝에 내 차례 블록을 넣고 멈춘다 — 앱이 「✋ 내 차례」 카드로 그리고 지금 탭 맨 위에 올린다. 모양: 첫 줄 \`\`\`ask · 다음 줄부터 한 줄에 하나 「확인: 질문」 「정할 것: 질문 · 후보1 · 후보2」 「대조: 요구 글 · 충족 또는 미충족 또는 확인 불가 · 근거」 「볼 것: 결과 폴더 파일 이름 · 무엇을 보면 되는지」 · 끝 줄 \`\`\`. 칸을 끝낼 때는 요구마다 대조 줄을 하나씩 넣는다. 동욱을 기다리지 않는 답에는 넣지 않는다.
+const crAskRule = `- 동욱의 자료나 검토가 필요할 때만(복습은 quiz, 업무 선택은 decide로만 보내고 ask에 중복하지 않는다) 보고 블록 앞에 내 차례 블록을 넣고 멈춘다 — 앱이 「✋ 내 차례」 카드로 그리고 지금 탭 맨 위에 올린다. 모양: 첫 줄 \`\`\`ask · 다음 줄부터 한 줄에 하나 「확인: 필요한 자료」 「볼 것: 결과 폴더 파일 이름 · 무엇을 보면 되는지」 · 끝 줄 \`\`\`. 요구 대조는 진행 보고 본문에 쓴다. 동욱을 기다리지 않는 답에는 넣지 않는다.
 - 되돌리기 어려운 것(푸시 · 발송 · 게시 · 삭제 · 계정 설정 바꾸기)은 하기 전에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 \`\`\`approve · 「제목: 무엇을 하나」 · 한 줄에 하나 「항목 · 지금 · 바꿀 값 · 이유」 · 끝 줄 \`\`\`. 동욱이 「승인」 한 것만 한다.`;
 function crRules(c, x, place){
   const H = window.BRAINY_HOOK || {};
@@ -3296,7 +3372,7 @@ function crCount(c, x){
 }
 function crCellCfg(c, x){
   const listen = isListen(x), place = placeCell(c, x);
-  return { cls: "card", title: x.title, who: crWho, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
+  return { ...practiceTalk, cls: "card", title: x.title, who: crWho, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
     head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length, st = WM.steps(crMedia(c, x)).length;
       return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => crTodo(c, x),
@@ -3305,7 +3381,7 @@ function crCellCfg(c, x){
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
     expect: () => listen ? "실습에 필요한 것 3줄 요약" : ((x.out || []).length ? x.out.slice(0, 2).map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서"),
     chips: () => (cellOn(c, x) ? [["보고서 써 줘", `「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", true]] : listen ? [["🎧 3줄 요약", sayListen(c, x), "", true]] : [["▶ 진행", sayDo(c, x), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]])
-      .concat([["지금 어디까지?", "이 칸 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false], ["보고서 써 줘", `지금까지 한 것으로 「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", false]]).filter((o, i, A) => A.findIndex(p => p[0] === o[0]) === i),
+      .concat([["복습 문제 풀기", `「${x.title}」 복습 문제 하나 내 줘.`, "", true], ["지금 어디까지?", "이 칸 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false], ["보고서 써 줘", `지금까지 한 것으로 「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", false]]).filter((o, i, A) => A.findIndex(p => p[0] === o[0]) === i),
     made: () => crMedia(c, x),
     hello: crStart(c, x),
     foot: "할 일 체크·끝 표시는 오른쪽(폰은 결과 탭) · 앱이 이상하면 맨 위 「✦ 고치기」" };
@@ -3356,14 +3432,14 @@ function crTodo(c, x){
 /* 답 안의 ```ask(내 차례) · ```approve(승인) 블록을 카드로. 마지막 답일 때만 단추 (광고 실습 adDeco 와 같은 모양) */
 function crDeco(c, x, text, last, cho){   // cho: 답 끝에 예상 답안 버튼(```choices, work-talk.js)이 있으면 「정할 것」 칩은 빼고 버튼만
   const a = ASK.exec(text), p = APV.exec(text); if (!a && !p) return null;
-  const files = crMedia(c, x).filter(i => !WM.isLog(i));
+  const files = (x ? crMedia(c, x) : crAll(c)).filter(i => !WM.isLog(i));
   let card = "";
   if (a) {
     const L = crMine("```ask\n" + a[1] + "\n```").filter(it => it.k !== "승인");
     card += `<div class="cr-ask" role="group" aria-label="내 차례"><p class="h">✋ 내 차례 · ${L.length}</p>${L.map((it, n) => {
       if (it.k === "대조") { const [cl, w] = crCmp(it.st); return `<div class="r"><span class="mk">대조</span><div><b>${esc(it.t)}</b><span class="small cmp ${cl}">${w}${it.why ? " · " + esc(it.why) : ""}</span></div></div>`; }
-      if (it.k === "볼 것") { const f = files.find(i => WM.nameOf(i).includes(it.t) || String(i.p || "").includes(it.t)); return `<div class="r"><span class="mk">볼 것</span><div><b>${esc(it.t)}</b>${it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}${f ? WM.cards([f], "crask|" + x.key + "|" + n, 1) : ""}</div></div>`; }
-      if (it.k === "정할 것") return `<div class="r"><span class="mk">정할 것</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch">${(it.opts || []).map(o => `<button type="button" class="chip" data-wt-fill="${esc(it.t + " — 「" + o + "」로 할게요")}" data-wt-send="1">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-wt-fill="${esc(it.t + " — ")}">직접 쓰기</button></div>` : ""}</div></div>`;
+      if (it.k === "볼 것") { const f = files.find(i => WM.nameOf(i).includes(it.t) || String(i.p || "").includes(it.t)); return `<div class="r"><span class="mk">볼 것</span><div><b>${esc(it.t)}</b>${it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}${f ? WM.cards([f], "crask|" + (x ? x.key : c.id) + "|" + n, 1) : ""}</div></div>`; }
+      if (it.k === "정할 것") return `<div class="r"><span class="mk">업무 선택</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch">${(it.opts || []).map(o => `<button type="button" class="chip" data-wt-fill="${esc(it.t + " — 「" + o + "」로 할게요")}">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-wt-fill="${esc(it.t + " — ")}">직접 쓰기</button></div>` : ""}</div></div>`;
       return `<div class="r"><span class="mk">확인</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch"><button type="button" class="chip" data-wt-fill="${esc("(확인 질문 답) " + it.t + " — 내 답: ")}">답하기</button></div>` : ""}</div></div>`;
     }).join("")}${last ? "" : `<p class="done">이 차례에는 답했어요 — 아래 대화를 보세요.</p>`}</div>`;
   }
@@ -3377,7 +3453,7 @@ function crDeco(c, x, text, last, cho){   // cho: 답 끝에 예상 답안 버�
   return `<div class="tx">${esc(text.slice(0, first).trim())}</div>${card}${rest ? `<div class="tx">${esc(rest)}</div>` : ""}`;
 }
 function crBookCfg(c, i, b){
-  return { cls: "card", title: "교과서", who: crWho, rules: () => crRules(c, null, `교과서 「${b && b.name || ""}」`), steps: false,
+  return { ...practiceTalk, cls: "card", title: "교과서", who: crWho, deco: (tx, last, cho) => crDeco(c, null, tx, last, cho), rules: () => crRules(c, null, `교과서 「${b && b.name || ""}」`), steps: false,
     head: () => `<span class="wt-k">교과서</span><b class="wt-t">${esc(b && b.name || "")}</b><span class="wt-n">묻기 · 확인 문제</span>`,
     folder: "4_Outputs/강의 실습 앱/결과/" + WT.dirName(c.name) + "/", reportHint: "칸 보고서는 그 칸 화면에서 — 여기엔 이 강의의 최근 보고서",
     chips: () => ["이 장을 더 쉽게 설명해 줘", "핵심만 퀴즈로 내 줘", "내 일에 옮기면 어떻게 돼?"].map(q => [q, `(교과서 ${c.name}${b && b.name ? " · " + b.name : ""}) ${q}`, "", true]),
@@ -3386,7 +3462,7 @@ function crBookCfg(c, i, b){
 }
 function crNowCfg(c){
   const n = counts(c);
-  return { cls: "card", title: c.name, who: crWho, rules: () => crRules(c, null, "「지금」"), steps: false,
+  return { ...practiceTalk, cls: "card", title: c.name, who: crWho, deco: (tx, last, cho) => crDeco(c, null, tx, last, cho), rules: () => crRules(c, null, "「지금」"), steps: false,
     head: () => `<span class="wt-k">이 강의</span><b class="wt-t">${esc(c.name)}</b><span class="wt-n">실습 끝 ${n.done}/${n.goal}</span>`,
     prog: () => `<div class="pgs">${crBar(n.done, n.goal, "실습 끝")}${crBar(n.lDone, n.lAll, "듣기 끝")}</div>`,
     folder: "4_Outputs/강의 실습 앱/결과/" + WT.dirName(c.name) + "/", reportHint: "칸 보고서는 그 칸 화면에서 — 여기엔 이 강의의 최근 보고서",
@@ -3483,12 +3559,12 @@ new ResizeObserver(wtFit).observe(document.body);
       var ex = DATA.courses.filter(function (c) { return c.note && c.note.units.length; })[0];   // 학습 노트 모양 본보기
       return ["[강의 실습 — Brainy가 동욱의 맥에서 칸을 직접 진행하고 동욱은 보며 배운다 (2026-11-28 동욱 「원격으로 너가 대신해 주는 방식」)]",
         "- 이건 앱 고치기(app_edit_start)가 아니라 볼트 일이다. 먼저 볼트 `.claude/skills/course-practice/SKILL.md` 를 읽고 그 규칙대로 한다 — 앱에서 온 칸은 §1-4-1 「Brainy가 진행」.",
-        "- 「진행하자·진행해 줘」면: 이 칸이 뭔지·왜·요구 몇 개·무엇이 나오는지 3~5줄 → 교안 단계를 네가 직접 한다, 한 번에 한 단계: ① 지금 하는 일 한 줄 ② 실제로 한다(교안의 프롬프트·명령·설정을 동욱 재료로 실행, 결과 파일 만들기 — 결과와 파일 경로를 보여 줌) ③ 왜 이렇게 하는지 + 교안이 「확인하라」는 지점 한 줄 ④ 동욱에게 확인 질문 하나. 동욱이 답하거나 「다음」 하면 다음 단계.",
+        "- 「진행하자·진행해 줘」면: 이 칸이 뭔지·왜·요구 몇 개·무엇이 나오는지 3~5줄 → 교안 단계를 네가 직접 한다, 한 번에 한 단계: ① 지금 하는 일 한 줄 ② 실제로 한다(교안의 프롬프트·명령·설정을 동욱 재료로 실행, 결과 파일 만들기 — 결과와 파일 경로를 보여 줌) ③ 왜 이렇게 하는지 + 교안이 「확인하라」는 지점 한 줄 ④ 결과와 다음 단계. 복습은 요청할 때만 낸다.",
         "- 한 번 답은 8분 안에 끝나야 한다 — 긴 단계는 나눠서 하고 「다음」을 기다린다.",
         "- 동욱의 생각이 답인 단계(워크시트·기획·고르기)는 답 후보와 근거를 보여 주고 동욱이 고르게 한다. 🔑 로그인·비밀번호·결제·계정 만들기는 그 직전까지 준비하고 동욱에게 넘긴다. 되돌리기 어려운 것(푸시·발송·게시·삭제)은 한 줄로 보여 주고 승인받은 뒤에만.",
-        "- 끝낼 때 요구 대조표(충족 근거 / 미충족 / 확인 불가) + 확인 질문 2~3개. ✅ 는 요구가 전부 충족이고 동욱이 확인 질문에 답했을 때만, 볼트 지도 카드(아래 [지금 앱 상태]의 지도 카드 경로)에 쓴다 — 「(Brainy 진행)」을 근거에 붙인다. 쓰기 전에 바꿀 줄을 보여 주고 확인받는다. 이 앱 화면에는 끝 표시 도구가 없다 — 맥 동기화가 몇 초 뒤 앱에 보여 준다.",
+        "- 끝낼 때 요구 대조표(충족 근거 / 미충족 / 확인 불가) + 이수에 필요한 미확인 항목 표시. 자동으로 문제를 내지 않는다. ✅ 는 요구가 전부 충족이고 동욱이 확인 질문에 답했을 때만, 볼트 지도 카드(아래 [지금 앱 상태]의 지도 카드 경로)에 쓴다 — 「(Brainy 진행)」을 근거에 붙인다. 쓰기 전에 바꿀 줄을 보여 주고 확인받는다. 이 앱 화면에는 끝 표시 도구가 없다 — 맥 동기화가 몇 초 뒤 앱에 보여 준다.",
         "- 칸을 끝내면 그 강의 학습 노트(경로는 [지금 앱 상태])에 단원 하나를 더한다 — 단원 목록 표 한 줄 + 「### 단원 N. 칸 이름」 본문. 노트가 없으면 같은 폴더에 「C-<강의> 실습 학습 노트.md」를 " + (ex ? "`" + ex.note.path + "` 와" : "다른 강의 학습 노트와") + " 같은 모양으로 만든다 (만들기 전에 묻는다).",
-        "- 「(교과서 <강의> · Part N …)」로 오면 [지금 앱 상태]의 「교과서에서 보는 장」(한눈에·핵심·확인 문제)을 근거로 짧게 답한다. 확인 문제는 답을 먼저 말하지 말고 동욱에게 묻고, 답을 들은 뒤 짚는다 — 맞으면 그 칸 지도 카드의 그 확인 항목에 ☑ 를 붙일지 묻는다.",
+        "- 「(교과서 <강의> · Part N …)」로 오면 [지금 앱 상태]의 「교과서에서 보는 장」(한눈에·핵심·확인 문제)을 근거로 짧게 답한다. 복습 요청은 report.quiz로만 낸다. 앱의 채점 결과를 추측하거나 이수로 자동 기록하지 않는다.",
         "- 듣기 칸 요약은 볼트 교안·위키 요약에서 실습에 필요한 것만 3줄. 동욱이 「들었어」 하면 지도 카드의 그 줄을 [x] 로.",
         "- 「보여 줘·정리해 줘」는 보여 주기까지. 볼트 쓰기는 「넣어·해·반영해」를 들은 뒤."].join("\n");
     },

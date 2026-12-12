@@ -5,7 +5,7 @@
      맥(practice_media.py)이 3초마다 미리보기를 cr.data/media 로 올린다 → 칸 화면 「진행·결과」와 대화 칸 답 아래에 뜬다.
    · 대화 칸 자리: 칸 화면(그 칸 진행) · 교과서 장(묻기·확인 문제) · 지금(다음 태스크). 대화는 cr.talk/<자리>.
    · ▶ 진행 · 🎧 요약 · 확인 문제 · 묻기 · 새 태스크 단추는 그 자리 칸에 말을 넣고 바로 보낸다 (2026-11-28 「누르면 바로」 그대로). */
-WT.setup({ coll: "cr.talk", toast: m => toast(m) });
+WT.setup({ coll: "cr.talk", prepareReport: practicePrepareReport, toast: m => toast(m) });
 let CRM = {};   // cr.data/media works — 「<강의>/<칸 제목>」 → 미리보기 목록
 const crDir = (c, x) => WT.dirName(c.name) + "/" + WT.dirName(x.title);
 const crPath = (c, x) => "4_Outputs/강의 실습 앱/결과/" + crDir(c, x);
@@ -30,7 +30,7 @@ const crSave = (c, x) => `- 이 칸의 결과 폴더: 볼트 「${crPath(c, x)}/
 - 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.
 - 칸을 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 요구 대조표(충족 근거 / 미충족 / 확인 불가) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 칸.`;
 /* 내 차례 · 승인 블록 — 앱이 카드로 그린다(crDeco)·지금 탭 맨 위 「내 차례」에 올린다(course-jobs.js crMine). 모양을 바꾸면 두 곳을 같이 */
-const crAskRule = `- 동욱의 답이나 결정이 있어야 다음으로 갈 때(확인 질문 · 고를 것 · 요구 대조 결과 · 동욱이 볼 파일)는 답 맨 끝에 내 차례 블록을 넣고 멈춘다 — 앱이 「✋ 내 차례」 카드로 그리고 지금 탭 맨 위에 올린다. 모양: 첫 줄 \`\`\`ask · 다음 줄부터 한 줄에 하나 「확인: 질문」 「정할 것: 질문 · 후보1 · 후보2」 「대조: 요구 글 · 충족 또는 미충족 또는 확인 불가 · 근거」 「볼 것: 결과 폴더 파일 이름 · 무엇을 보면 되는지」 · 끝 줄 \`\`\`. 칸을 끝낼 때는 요구마다 대조 줄을 하나씩 넣는다. 동욱을 기다리지 않는 답에는 넣지 않는다.
+const crAskRule = `- 동욱의 자료나 검토가 필요할 때만(복습은 quiz, 업무 선택은 decide로만 보내고 ask에 중복하지 않는다) 보고 블록 앞에 내 차례 블록을 넣고 멈춘다 — 앱이 「✋ 내 차례」 카드로 그리고 지금 탭 맨 위에 올린다. 모양: 첫 줄 \`\`\`ask · 다음 줄부터 한 줄에 하나 「확인: 필요한 자료」 「볼 것: 결과 폴더 파일 이름 · 무엇을 보면 되는지」 · 끝 줄 \`\`\`. 요구 대조는 진행 보고 본문에 쓴다. 동욱을 기다리지 않는 답에는 넣지 않는다.
 - 되돌리기 어려운 것(푸시 · 발송 · 게시 · 삭제 · 계정 설정 바꾸기)은 하기 전에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 \`\`\`approve · 「제목: 무엇을 하나」 · 한 줄에 하나 「항목 · 지금 · 바꿀 값 · 이유」 · 끝 줄 \`\`\`. 동욱이 「승인」 한 것만 한다.`;
 function crRules(c, x, place){
   const H = window.BRAINY_HOOK || {};
@@ -46,7 +46,7 @@ function crCount(c, x){
 }
 function crCellCfg(c, x){
   const listen = isListen(x), place = placeCell(c, x);
-  return { cls: "card", title: x.title, who: crWho, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
+  return { ...practiceTalk, cls: "card", title: x.title, who: crWho, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
     head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length, st = WM.steps(crMedia(c, x)).length;
       return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${pill(done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}${st ? ` · ${st}단계 끝` : ""}</span>`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => crTodo(c, x),
@@ -55,7 +55,7 @@ function crCellCfg(c, x){
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
     expect: () => listen ? "실습에 필요한 것 3줄 요약" : ((x.out || []).length ? x.out.slice(0, 2).map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서"),
     chips: () => (cellOn(c, x) ? [["보고서 써 줘", `「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", true]] : listen ? [["🎧 3줄 요약", sayListen(c, x), "", true]] : [["▶ 진행", sayDo(c, x), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]])
-      .concat([["지금 어디까지?", "이 칸 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false], ["보고서 써 줘", `지금까지 한 것으로 「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", false]]).filter((o, i, A) => A.findIndex(p => p[0] === o[0]) === i),
+      .concat([["복습 문제 풀기", `「${x.title}」 복습 문제 하나 내 줘.`, "", true], ["지금 어디까지?", "이 칸 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false], ["보고서 써 줘", `지금까지 한 것으로 「${x.title}」 칸 보고서를 결과 폴더에 써 줘.`, "", false]]).filter((o, i, A) => A.findIndex(p => p[0] === o[0]) === i),
     made: () => crMedia(c, x),
     hello: crStart(c, x),
     foot: "할 일 체크·끝 표시는 오른쪽(폰은 결과 탭) · 앱이 이상하면 맨 위 「✦ 고치기」" };
@@ -106,14 +106,14 @@ function crTodo(c, x){
 /* 답 안의 ```ask(내 차례) · ```approve(승인) 블록을 카드로. 마지막 답일 때만 단추 (광고 실습 adDeco 와 같은 모양) */
 function crDeco(c, x, text, last, cho){   // cho: 답 끝에 예상 답안 버튼(```choices, work-talk.js)이 있으면 「정할 것」 칩은 빼고 버튼만
   const a = ASK.exec(text), p = APV.exec(text); if (!a && !p) return null;
-  const files = crMedia(c, x).filter(i => !WM.isLog(i));
+  const files = (x ? crMedia(c, x) : crAll(c)).filter(i => !WM.isLog(i));
   let card = "";
   if (a) {
     const L = crMine("```ask\n" + a[1] + "\n```").filter(it => it.k !== "승인");
     card += `<div class="cr-ask" role="group" aria-label="내 차례"><p class="h">✋ 내 차례 · ${L.length}</p>${L.map((it, n) => {
       if (it.k === "대조") { const [cl, w] = crCmp(it.st); return `<div class="r"><span class="mk">대조</span><div><b>${esc(it.t)}</b><span class="small cmp ${cl}">${w}${it.why ? " · " + esc(it.why) : ""}</span></div></div>`; }
-      if (it.k === "볼 것") { const f = files.find(i => WM.nameOf(i).includes(it.t) || String(i.p || "").includes(it.t)); return `<div class="r"><span class="mk">볼 것</span><div><b>${esc(it.t)}</b>${it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}${f ? WM.cards([f], "crask|" + x.key + "|" + n, 1) : ""}</div></div>`; }
-      if (it.k === "정할 것") return `<div class="r"><span class="mk">정할 것</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch">${(it.opts || []).map(o => `<button type="button" class="chip" data-wt-fill="${esc(it.t + " — 「" + o + "」로 할게요")}" data-wt-send="1">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-wt-fill="${esc(it.t + " — ")}">직접 쓰기</button></div>` : ""}</div></div>`;
+      if (it.k === "볼 것") { const f = files.find(i => WM.nameOf(i).includes(it.t) || String(i.p || "").includes(it.t)); return `<div class="r"><span class="mk">볼 것</span><div><b>${esc(it.t)}</b>${it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}${f ? WM.cards([f], "crask|" + (x ? x.key : c.id) + "|" + n, 1) : ""}</div></div>`; }
+      if (it.k === "정할 것") return `<div class="r"><span class="mk">업무 선택</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch">${(it.opts || []).map(o => `<button type="button" class="chip" data-wt-fill="${esc(it.t + " — 「" + o + "」로 할게요")}">${esc(o)}</button>`).join("")}<button type="button" class="chip" data-wt-fill="${esc(it.t + " — ")}">직접 쓰기</button></div>` : ""}</div></div>`;
       return `<div class="r"><span class="mk">확인</span><div><b>${esc(it.t)}</b>${last && !cho ? `<div class="ch"><button type="button" class="chip" data-wt-fill="${esc("(확인 질문 답) " + it.t + " — 내 답: ")}">답하기</button></div>` : ""}</div></div>`;
     }).join("")}${last ? "" : `<p class="done">이 차례에는 답했어요 — 아래 대화를 보세요.</p>`}</div>`;
   }
@@ -127,7 +127,7 @@ function crDeco(c, x, text, last, cho){   // cho: 답 끝에 예상 답안 버�
   return `<div class="tx">${esc(text.slice(0, first).trim())}</div>${card}${rest ? `<div class="tx">${esc(rest)}</div>` : ""}`;
 }
 function crBookCfg(c, i, b){
-  return { cls: "card", title: "교과서", who: crWho, rules: () => crRules(c, null, `교과서 「${b && b.name || ""}」`), steps: false,
+  return { ...practiceTalk, cls: "card", title: "교과서", who: crWho, deco: (tx, last, cho) => crDeco(c, null, tx, last, cho), rules: () => crRules(c, null, `교과서 「${b && b.name || ""}」`), steps: false,
     head: () => `<span class="wt-k">교과서</span><b class="wt-t">${esc(b && b.name || "")}</b><span class="wt-n">묻기 · 확인 문제</span>`,
     folder: "4_Outputs/강의 실습 앱/결과/" + WT.dirName(c.name) + "/", reportHint: "칸 보고서는 그 칸 화면에서 — 여기엔 이 강의의 최근 보고서",
     chips: () => ["이 장을 더 쉽게 설명해 줘", "핵심만 퀴즈로 내 줘", "내 일에 옮기면 어떻게 돼?"].map(q => [q, `(교과서 ${c.name}${b && b.name ? " · " + b.name : ""}) ${q}`, "", true]),
@@ -136,7 +136,7 @@ function crBookCfg(c, i, b){
 }
 function crNowCfg(c){
   const n = counts(c);
-  return { cls: "card", title: c.name, who: crWho, rules: () => crRules(c, null, "「지금」"), steps: false,
+  return { ...practiceTalk, cls: "card", title: c.name, who: crWho, deco: (tx, last, cho) => crDeco(c, null, tx, last, cho), rules: () => crRules(c, null, "「지금」"), steps: false,
     head: () => `<span class="wt-k">이 강의</span><b class="wt-t">${esc(c.name)}</b><span class="wt-n">실습 끝 ${n.done}/${n.goal}</span>`,
     prog: () => `<div class="pgs">${crBar(n.done, n.goal, "실습 끝")}${crBar(n.lDone, n.lAll, "듣기 끝")}</div>`,
     folder: "4_Outputs/강의 실습 앱/결과/" + WT.dirName(c.name) + "/", reportHint: "칸 보고서는 그 칸 화면에서 — 여기엔 이 강의의 최근 보고서",

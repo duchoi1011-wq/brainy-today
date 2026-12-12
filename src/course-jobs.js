@@ -44,7 +44,7 @@ function crMine(text){
     (Array.isArray(r.review) ? r.review : []).forEach(v => v && v.file && L.push({ k: "볼 것", t: String(v.file).split("/").pop(), why: v.look || "" })); }
   const a = APV.exec(text);
   if (a) { const tm = /제목\s*[:：]\s*(.+)/.exec(a[1]); L.push({ k: "승인", t: tm ? tm[1].trim() : "바꾸기 전에 승인이 필요해요" }); }
-  if (!L.length) {
+  if (!L.length && !r) {
     const last = noBlocks(text).split("\n").map(l => l.trim()).filter(Boolean).pop() || "";
     if (/[?？]\s*\)?\s*$/.test(last) || /(골라|정해|알려|답해|확인해) 주세요/.test(last)) L.push({ k: "확인", t: last.replace(/^[•\-]\s*/, "") });
   }
@@ -98,7 +98,7 @@ function crLive(j){
 function crMineRows(c, jobs){
   const rows = [];
   jobs.filter(j => j.st === "me").forEach(j => {
-    crMine(j.a.content).forEach(it => rows.push({ at: j.a.at, html: `<div class="mi"><span class="mk">${esc(it.k)}</span><div class="mb"><b>${esc(cut(it.t, 140))}</b>${it.opts && it.opts.length ? `<span class="small muted">고를 것: ${esc(it.opts.join(" · "))}</span>` : ""}${it.k === "대조" ? `<span class="small cmp ${crCmp(it.st)[0]}">${crCmp(it.st)[1]}${it.why ? " · " + esc(it.why) : ""}</span>` : it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}<span class="small muted">${esc(j.w.label)} · ${esc(ago(j.a.at))}</span></div><a class="btn mini primary" href="${esc(j.w.href)}">${it.k === "승인" ? "승인하러" : it.k === "볼 것" ? "보러" : it.k === "대조" ? "대조 보기" : "답하러"} →</a></div>` }));
+    crMine(j.a.content).forEach(it => rows.push({ at: j.a.at, html: `<div class="mi"><span class="mk">${esc(it.k === "정할 것" ? "업무 선택" : it.k)}</span><div class="mb"><b>${esc(cut(it.t, 140))}</b>${it.opts && it.opts.length ? `<span class="small muted">고를 것: ${esc(it.opts.join(" · "))}</span>` : ""}${it.k === "대조" ? `<span class="small cmp ${crCmp(it.st)[0]}">${crCmp(it.st)[1]}${it.why ? " · " + esc(it.why) : ""}</span>` : it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}<span class="small muted">${esc(j.w.label)} · ${esc(ago(j.a.at))}</span></div><a class="btn mini primary" href="${esc(j.w.href)}">${it.k === "승인" ? "승인하러" : it.k === "볼 것" ? "보러" : it.k === "대조" ? "대조 보기" : "답하러"} →</a></div>` }));
   });
   practice(c).forEach(x => {
     const L = crMedia(c, x).filter(i => !WM.isLog(i)), rep = WM.report(L), dir = crDir(c, x), seen = CR_SEEN[dir] || "";
@@ -152,7 +152,7 @@ function crToolsCard(c, jobs){
   const files = crAll(c).filter(i => !WM.isLog(i)).sort((a, b) => String(b.at).localeCompare(String(a.at))), lf = files[0];
   const logs = practice(c).map(x => ({ x, s: WM.steps(crMedia(c, x)).pop() })).filter(o => o.s), ll = logs.sort((a, b) => String((crMedia(c, b.x).find(WM.isLog) || {}).at).localeCompare(String((crMedia(c, a.x).find(WM.isLog) || {}).at)))[0];
   const R = [
-    ["스킬 course-practice", "칸을 교안 순서대로 한 단계씩 진행하고, 요구를 대조하고, 확인 질문을 해요", lj ? `${hhmm(lj.at)} 「${lj.w.label}」 — ${lj.text}` : "아직 맡긴 일 없음"],
+    ["스킬 course-practice", "칸을 교안 순서대로 한 단계씩 진행하고, 요구를 대조하고, 원할 때만 복습 문제를 내요", lj ? `${hhmm(lj.at)} 「${lj.w.label}」 — ${lj.text}` : "아직 맡긴 일 없음"],
     ["맥 Brainy (본계정 Claude Code)", "같이 하기 칸의 말을 받아 맥에서 실제로 실습해요 — 클라우드로 넘기지 않아요", la ? `마지막 답 ${hhmm(la.a.done || la.a.at)} · ${cut(firstLine(la.a.content), 60)}` : "아직 답한 적 없음"],
     ["진행 기록", "Brainy가 단계를 끝낼 때마다 결과 폴더 진행 기록에 한 줄 적어요", ll ? `「${ll.x.title}」 ${ll.s.time} ${ll.s.step}` : "아직 기록 없음"],
     ["결과 미리보기 (맥 practice_media)", "결과 폴더에 생긴 파일을 몇 초 안에 이 앱에 올려요", (CRM_AT ? `${hhmm(CRM_AT)} 확인` : "아직 못 받음") + (lf ? ` · 마지막 파일 「${WM.nameOf(lf)}」` : "")],
