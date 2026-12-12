@@ -3161,6 +3161,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 (function () {   // ✦ Brainy 단추를 동기화 표시 옆 오른쪽 위 묶음으로 (2026-12-09)
   var w = document.createElement("div"); w.id = "hm-top"; document.body.appendChild(w);
   function put() { var b = document.getElementById("bsync"), f = document.getElementById("fab"); if (b && b.parentNode !== w) w.insertBefore(b, w.firstChild); if (f && f.parentNode !== w) w.appendChild(f); }
-  put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
+  var globalEngine = document.createElement("span");
+  if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(globalEngine, "global");
+  put(); if (globalEngine.firstChild) w.appendChild(globalEngine);
+  if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
 })();
 </script>

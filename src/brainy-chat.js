@@ -307,15 +307,19 @@
   }
   function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); fab.setAttribute("aria-expanded", String(!box.hidden)); fab.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); syncTwin(); }   // aria-expanded: 창이 열리면 단추가 눌린 모양 — 다시 누르면 닫힌다
   /* 오른쪽 위 자리 — 앱이 동기화 표시를 머리줄 칸(#bsync-slot 등)에 넣었으면 그 바로 뒤에, 아니면 동기화 표시와 함께 오른쪽 위 묶음(#bc-top)에 (2026-12-09) */
+  var engineTop = document.createElement("span");
+  if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineTop, "app");
   function topSync() {
     var bs = document.getElementById("bsync"), w = document.getElementById("bc-top");
     if (bs && bs.parentNode && bs.parentNode !== document.body && bs.parentNode !== w) {
       if (fab.previousSibling !== bs) bs.parentNode.insertBefore(fab, bs.nextSibling);
+      if (engineTop.firstChild && fab.nextSibling !== engineTop) fab.parentNode.insertBefore(engineTop, fab.nextSibling);
       fab.classList.add("bc-inline"); if (w && !w.children.length) w.remove(); syncTwin(); return;
     }
     if (!w) { w = document.createElement("div"); w.id = "bc-top"; document.body.appendChild(w); }
     if (bs && bs.parentNode !== w) w.insertBefore(bs, w.firstChild);
     if (fab.parentNode !== w) w.appendChild(fab);
+    if (engineTop.firstChild && engineTop.parentNode !== w) w.appendChild(engineTop);
     fab.classList.remove("bc-inline"); syncTwin();
   }
   function ctxText() { try { return HOOK.ctx ? String(HOOK.ctx()).slice(0, 12000) : ""; } catch (e) { return ""; } }
