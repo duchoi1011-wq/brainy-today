@@ -15,7 +15,7 @@
     e.textContent = m; e.hidden = false; clearTimeout(adToast.t); adToast.t = setTimeout(function () { e.hidden = true; }, 5000);
   }
   WT.setup({ coll: "ad.talk", toast: adToast, prepareReport: practicePrepareReport }); TV.setup({ toast: adToast });   // 체화 단어장으로 보내기도 같은 알림
-  function sayRun(t) { return t.id + " 진행 · " + name(t) + " — 따라 하기 1단계부터 해 줘"; }
+  function sayRun(t) { return t.id + " 진행 · " + name(t) + " — 기록을 확인하고 가능한 단계까지 이어서 진행해 줘"; }
   /* 일을 그 과로 — 교과서 그 과를 열고, 그 과 대화 칸에 말을 넣어 보낸다 */
   function adGo(id, text) {
     var t = taskBy(id); if (!t) return;
@@ -33,7 +33,7 @@
       "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
       "- 결과 폴더 과정.md에 작업한 페이지·결과·캡처 파일을 연결한다. 계획과 완료를 구분한다. 검증했다는 답이나 사용자의 짧은 확인만으로 완료를 쓰지 않는다.",
       "- 완료 기준 원문과 번호(box, 0부터): " + JSON.stringify((t.crit || []).map(function (k) { return { box: k.box, criterion: k.t }; })),
-      "- 과정.md 형식: JSON 코드 블록으로 version:1, lesson:과 ID, steps:[{title,status,page,time,result,files:[파일명]}], checks:[{id:고유 영문 ID,box:번호,criterion:원문,verified:true,file:근거 파일명,result:검증한 결과}]. 기존 단계와 검증 ID는 보존한다. 확인 가능한 결과가 있는 기준만 checks에 넣는다.",
+      "- 과정.md 형식: JSON 코드 블록으로 version:1, lesson:과 ID, steps:[{box:관련 완료 기준 번호(미연결이면 생략),title,status,page,time,result:실제 결과 한 문장,lessonPoint:배울 점 한 문장,files:[파일명]}], checks:[{id:고유 영문 ID,box:번호,criterion:원문,verified:true,file:근거 파일명,result:검증한 결과}]. 기존 단계와 검증 ID는 보존한다. 확인 가능한 결과가 있는 기준만 checks에 넣는다.",
       "- 과를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 바꾼 광고 설정(승인받은 줄만) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 과.",
       "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 답은 줄글로 쓰지 않는다 — 글은 한두 줄만 쓰고, 맨 끝에 보고 블록을 꼭 붙인다(승인 블록이 있으면 그 앞에). 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
       "```report",
@@ -49,9 +49,9 @@
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
           (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
       },
-      ...practiceTalk,
+      ...practiceTalk, steps: false,
       deco: adDeco, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
-      prog: function () { return adSw("prog") + adMapButton(t) + adTodo(t); },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
+      prog: function () { return adSw("prog") + adMapButton(t, true) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adTodo(t); },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
@@ -70,18 +70,18 @@
   function adProg() { WT.paint(); }
   /* 오른쪽 「진행」 — 완료 기준을 할 일 목록으로(✓ 끝 · 굵게 = 다음 · 누르면 볼트 노트에 체크) + 상태. 누름은 ad.html 의 data-crit · stateseg 처리 그대로 */
   function adTodo(t) {
-    var proof = adProof(t, adTrace(t));
+    var proof = adProof(t, adTrace(t)), refs = adReferences(t);
     var c = adCrit(t), off = canWrite(t) ? "" : " disabled", nx = firstOpenCrit(t);
     var rows = (t.crit || []).map(function (k) {
       var d = critDone(t.id, k);
       var automatic = d && proof.some(function (p) { return p.box === k.box; });
-      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(k.t) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>";
+      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(k.t) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>" + adReferenceButton(t, k.box, refs[k.box]);
     }).join("");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + ' <span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></h3>' +
       (c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : "") +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
       (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 누르면 볼트 노트에 체크">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
-      '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div>";
+      adReferenceButton(t, "other", refs.other) + '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div>";
   }
   function adRich(text) { return '<div class="ad-rich">' + mdBlock(text) + '</div>'; }
   /* 승인 카드 — Brainy 답 끝의 ```approve 블록을 노란 카드로 (UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추 */
@@ -113,6 +113,16 @@
   function adPeeks() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-peek]"), function (el) {
       var t = taskBy(el.getAttribute("data-peek")), h = t ? adPeek(t) : "";
+      if (t) {
+        var refs = adReferences(t);
+        el.closest("[data-row]").querySelectorAll("[data-crit]").forEach(function (button) {
+          var key = button.dataset.box, html = adReferenceButton(t, key, refs[key]);
+          if (button._ref === html) return;
+          if (button.nextElementSibling?.matches(".ad-ref")) button.nextElementSibling.remove();
+          if (html) button.insertAdjacentHTML("afterend", html);
+          button._ref = html;
+        });
+      }
       if (el._h !== h) { el.innerHTML = h; el._h = h; }
     });
   }

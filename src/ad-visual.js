@@ -54,8 +54,71 @@
     var rows = section[1].split("\n").map(function (line) { return /^\s*\d+\.\s*(.+)$/.exec(line); }).filter(Boolean);
     return '<ol class="ad-lesson-flow" aria-label="실습 순서">' + rows.map(function (row) { return "<li>" + inl(row[1]) + "</li>"; }).join("") + "</ol>";
   }
-  function adMapButton(t) {
-    return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">진행 지도 보기</button>';
+  // 자료 연결은 체크 상태를 바꾸지 않는다. 기존 C1은 box가 없어서 제목으로 보완한다.
+  function adStage(k) {
+    var text = String(k.t || "").replace(/^[①-⑳\d. )]+/, "");
+    return (/^\*\*(.+?)\*\*/.exec(text) || [null, text.split(" — ")[0]])[1].replace(/[*`]/g, "");
+  }
+  function adReferences(t) {
+    var groups = {}, proof = adProof(t, adTrace(t)), criteria = t.crit || [];
+    var legacy = { "로그인 준비":"기준선", "30일 기준선 수집":"기준선", "전환 추적 상태 확인":"네이버 검색광고", "채널별 꼬리표 시험":"꼬리표 링크", "메타 준비 상태 확인":"메타 광고", "구글 집행 범위 기록":"구글", "채널 순서와 첫 예산 결정":"순서 · 첫 예산 정하기" };
+    adTraceRows(t).forEach(function (r) {
+      if (t.id === "C1" && r.title === "채널별 꼬리표 시험" && !r.files?.length) {
+        const logs = WM.steps(adMedia(t)).filter(s => /^4단계 /.test(s.step) && adTraceFile(t, s.file));
+        if (logs.length) r = { ...r, files: [...new Set(logs.map(s => s.file))], result: logs[logs.length-1].step.replace(/^4단계 /, "") + " · " + r.status };
+      }
+      var matches = criteria.filter(function (k) {
+        if (Number.isInteger(r.box)) return k.box === r.box;
+        return (t.id === "C1" && legacy[r.title] === adStage(k)) ||
+          proof.some(function (p) { return p.box === k.box && Array.isArray(r.files) && r.files.includes(p.file); });
+      });
+      if (!matches.length) (groups.other ||= []).push(r);
+      matches.forEach(function (k) { (groups[k.box] ||= []).push(r); });
+    });
+    proof.forEach(function (p) {
+      var rows = groups[p.box] ||= [];
+      if (!rows.some(function (r) { return Array.isArray(r.files) && r.files.includes(p.file); }))
+        rows.push({ title: "검증 근거", result: p.result, files: [p.file] });
+    });
+    return groups;
+  }
+  function adFirstImage(rows,t) {
+      var image = r => Array.isArray(r.files) && r.files.some(f => adTraceFile(t, f)?.k === "img");
+      return rows.slice().sort((a,b) => Number(image(b)) - Number(image(a)));
+  }
+  function adReferenceButton(t, key, rows) {
+    if (!rows?.length) return "";
+    var count = rows.reduce((n,r) => n + (Array.isArray(r.files) ? r.files.filter(f => adTraceFile(t,f)).length : 0), 0);
+    return '<button type="button" class="ad-ref" data-ad-map="' + esc(t.id) + '" data-ref="' + key + '">' +
+      (key === "other" ? "기타 작업 기록" : "더보기 · 참고") + ' · ' + (count ? '자료 ' + count + '개' : '작업 기록') + ' ↗</button>';
+  }
+  function adFlowRows(t) {
+    var refs = adReferences(t);
+    var goals = {
+      "기준선":"광고 전 30일의 방문·결제·매출을 기록해 이후 성과와 비교할 기준을 만들어요.",
+      "네이버 검색광고":"네이버 광고의 구매 수와 스토어의 검색광고 결제 수를 맞춰 실제 추적 여부를 판단해요.",
+      "꼬리표 링크":"채널별 링크로 시험 방문한 뒤 비즈어드바이저에서 어느 채널에서 왔는지 구별해요.",
+      "메타 광고":"메타 계정과 결제 준비 상태를 파악하고 꼬리표 링크로 스토어 성과를 확인할 방법을 정해요.",
+      "구글":"어느 사업에 구글 애즈를 쓸지 정해 불필요한 집행을 줄여요.",
+      "순서 · 첫 예산 정하기":"앞선 측정 결과와 준비 상태를 바탕으로 채널 순서와 첫 예산을 정해요."
+    };
+    return (t.crit || []).map(function (k) {
+      var title = adStage(k), done = critDone(t.id,k);
+      var records = refs[k.box] || [], latest = records[records.length-1];
+      return { title, done, fact: latest && (latest.result || latest.status), lesson: latest && latest.lessonPoint, status: done ? "완료" : "남음", result: t.id === "C1" && Object.hasOwn(goals,title) ? goals[title] : k.t };
+    });
+  }
+  function adIcon(i, last) {
+    var paths = ["M4 20V4M4 20H21M8 16v-4m5 4V7m5 9V3", "M10 17a7 7 0 1 1 0-14 7 7 0 0 1 0 14Zm5-2 6 6M7 10l2 2 4-4", "M9 14l6-6M8 9l-3 3a5 5 0 0 0 7 7l3-3M16 15l3-3a5 5 0 0 0-7-7L9 8", "M3 9v6h5l11 5V4L8 9H3Zm5 0v6m-3 0 2 6h3l-2-6", "M12 21V11m0 4-8-8m0 5V7h5m3 8 8-8m-5 0h5v5"];
+    return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + (last ? "M5 21V3h14l-4 5 4 5H5" : paths[i%paths.length]) + '"/></svg>';
+  }
+  function adMapButton(t, preview) {
+    var rows = (t.crit || []).map(k => ({title:adStage(k),done:critDone(t.id,k)})), c = adCrit(t);
+    if (!rows.length) return "";
+    if (!preview) return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">전체 흐름 보기</button>';
+    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>전체 흐름 보기 ↗</b><span>' + c.n + '/' + c.N + ' 완료</span><span class="ad-track">' +
+      rows.map((r,i) => '<i class="' + (r.done ? 'done' : '') + '">' + adIcon(i,i===rows.length-1) + '</i>').join("") +
+      '</span><strong>목표 · ' + esc(rows[rows.length-1].title) + '</strong></button>';
   }
   var adMap, adMapItems = [], adMapIndex = 0, adMapTimer = 0;
   function adMapStop() {
@@ -74,6 +137,11 @@
     adMap.querySelector(".ad-map-count").textContent = r ? (adMapIndex + 1) + " / " + adMapItems.length : "";
     if (!r) { pane.textContent = "아직 남긴 진행 기록이 없어요."; return; }
     var t = taskBy(adMap.dataset.lesson);
+    if (adMap.dataset.ref === "") {
+      pane.innerHTML = '<p class="ad-map-meta">' + esc(r.status) + ' · 작업 결과</p><h3>' + esc(r.title) + '</h3><p>' +
+        esc(r.fact || "아직 연결된 작업 기록이 없어요.") + '</p><b>배울 점</b><div>' + md(r.lesson || r.result) + '</div>';
+      return;
+    }
     var files = (Array.isArray(r.files) ? r.files : []).map(function (f) { return adTraceFile(t, f); }).filter(Boolean);
     var imgs = files.filter(function (f) { return f.k === "img" && f.url; });
     pane.innerHTML = '<p class="ad-map-meta">' + esc([r.status || "기록됨", r.time].filter(Boolean).join(" · ")) + '</p>' +
@@ -85,7 +153,7 @@
       pane.animate([{ opacity: 0.45, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 180 });
     }
   }
-  function adOpenMap(t) {
+  function adOpenMap(t, ref) {
     if (!adMap) {
       adMap = document.createElement("dialog");
       adMap.className = "ad-map";
@@ -118,7 +186,11 @@
     }
     adMapStop();
     adMap.dataset.lesson = t.id;
-    adMap.querySelector("h2").textContent = t.id + " " + name(t);
+    adMap.dataset.ref = ref;
+    adMap.classList.toggle("flow", !ref);
+    adMap.querySelector("header p").textContent = ref ? "참고 자료 · 작업한 페이지와 결과" : "";
+    var criterion = (t.crit || []).find(k => String(k.box) === ref);
+    adMap.querySelector("h2").textContent = t.id + " · " + (criterion ? adStage(criterion) : name(t));
     adMap.showModal();
     adMapIndex = 0;
     adRefreshOpenMap();
@@ -127,8 +199,11 @@
     if (!adMap || !adMap.open) return;
     var t = taskBy(adMap.dataset.lesson);
     if (!t) return;
-    adMapItems = adTraceRows(t);
+    var ref = adMap.dataset.ref;
+    adMapItems = ref ? adFirstImage(adReferences(t)[ref] || [], t) : adFlowRows(t);
+    if (!ref) adMap.querySelector("header p").textContent = "전체 흐름 · " + adCrit(t).n + "/" + adCrit(t).N + " 완료";
     adMap.querySelector("ol").innerHTML = adMapItems.map(function (r, i) {
+      if (!ref) return '<li><button class="btn ' + (r.done ? "done" : "") + '" data-ad-frame="' + i + '">' + adIcon(i,i===adMapItems.length-1) + '<small>' + (i+1) + ' · ' + (r.done ? '✓ 완료' : '남음') + '</small><b>' + esc(r.title) + '</b>' + (r.fact ? '<span class="ad-fact">' + esc(r.fact) + '</span>' : '') + '</button></li>';
       return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
     }).join("");
     adMapSelect(adMapIndex, false);
@@ -145,6 +220,6 @@
   document.addEventListener("click", function (e) {
     var button = e.target.closest("[data-ad-map]");
     var t = button && taskBy(button.dataset.adMap);
-    if (t) adOpenMap(t);
+    if (t) adOpenMap(t, button.dataset.ref || "");
   });
 

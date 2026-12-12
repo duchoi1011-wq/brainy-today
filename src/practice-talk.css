@@ -5,3 +5,13 @@
 #wt .practice-question small { font-size: 14px; color: var(--g-mut); }
 #wt .practice-question .wt-cho:empty { display: none; }
 #wt .practice-info { color: var(--g-mut); font-size: 14px; margin-top: 8px; }
+
+#wt .practice-overview { margin:12px 0 16px; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+#wt .practice-overview ol { list-style:none; margin:12px 0; padding:0; }
+#wt .practice-overview li { display:grid; position:relative; grid-template-columns:26px 1fr; gap:10px; padding-bottom:14px; }
+#wt .practice-overview li:not(:last-child)::before { content:""; position:absolute; left:12px; top:26px; bottom:0; border-left:2px solid var(--g-line); }
+#wt .practice-overview li>span { display:grid; place-items:center; height:26px; border-radius:50%; background:var(--g-card); box-shadow:inset 0 0 0 1px var(--g-line); }
+#wt .practice-overview .finished>span { background:var(--g-acc); color:var(--on-color,white); }
+#wt .practice-overview small { color:var(--g-mut); font-size:12px; }
+#wt .practice-overview p { margin:4px 0 0; }
+#wt .practice-more summary { padding:12px; min-height:44px; cursor:pointer; color:var(--g-acc); }

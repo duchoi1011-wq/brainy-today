@@ -27,7 +27,7 @@ function goCell(c, x, text){ S.run = x.key; brainyGo(text, placeCell(c, x), view
 const crHead = (c, place) => `[강의 실습 — 같이 하기 칸] 동욱은 지금 강의 실습 앱의 ${place} 화면 본문에 있는 대화 칸에서 너와 실습하고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱 「너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」).
 - 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, \`, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '.`;
 const crSave = (c, x) => `- 이 칸의 결과 폴더: 볼트 「${crPath(c, x)}/」 (없으면 만든다). 실습하며 만든 것(프롬프트·초안·결과 글·표·그림·캡처)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 칸 화면 「진행·결과」와 이 대화 칸 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 회사 소개 프롬프트.md」 「2 초안.md」).
-- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.
+- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · [요구ID] 실제 작업 결과 한 문장 · 만든 파일 이름 · 다음 단계. 대괄호 안에는 해당 요구 ID를 정확히 넣고, 연결할 요구가 없으면 생략한다. 요구 목록은 ${JSON.stringify((x.req || []).map(it => [it.id,it.t]))}.
 - 칸을 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 요구 대조표(충족 근거 / 미충족 / 확인 불가) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 칸.`;
 /* 내 차례 · 승인 블록 — 앱이 카드로 그린다(crDeco)·지금 탭 맨 위 「내 차례」에 올린다(course-jobs.js crMine). 모양을 바꾸면 두 곳을 같이 */
 const crAskRule = `- 동욱의 자료나 검토가 필요할 때만(복습은 quiz, 업무 선택은 decide로만 보내고 ask에 중복하지 않는다) 보고 블록 앞에 내 차례 블록을 넣고 멈춘다 — 앱이 「✋ 내 차례」 카드로 그리고 지금 탭 맨 위에 올린다. 모양: 첫 줄 \`\`\`ask · 다음 줄부터 한 줄에 하나 「확인: 필요한 자료」 「볼 것: 결과 폴더 파일 이름 · 무엇을 보면 되는지」 · 끝 줄 \`\`\`. 요구 대조는 진행 보고 본문에 쓴다. 동욱을 기다리지 않는 답에는 넣지 않는다.
@@ -84,7 +84,7 @@ function crStart(c, x){
   if (isListen(x)) return `<p><b>듣기 칸이에요.</b></p><p>실습에 필요한 것만 3줄로 들어요.</p><p><button type="button" class="btn primary" data-wt-fill="${esc(sayListen(c, x))}" data-wt-send="1">🎧 3줄 요약 듣기</button></p>`;
   return `<p><b>이 칸에서 만드는 것</b></p>${out.length ? `<p>${out.map(o => "• " + esc(cut(o, 80))).join("<br>")}</p>` : `<p>교안 요구를 맞추는 실습이에요.</p>`}` +
     (m.n ? `<p><b>빠진 것 ${m.n}</b> — ${m.req.concat(m.chk).slice(0, 3).map(it => esc(cut(it.q || it.t, 60))).join(" · ")}${m.n > 3 ? " …" : ""}</p>` : "") +
-    `<p><button type="button" class="btn primary" data-wt-fill="${esc(sayDo(c, x))}" data-wt-send="1">▶ Brainy 진행</button></p><p>맥의 Brainy가 한 단계씩 해요. 내가 답할 것은 「✋ 내 차례」 카드로 떠요.</p>`;
+    `<p><button type="button" class="btn primary" data-wt-fill="${esc(sayDo(c, x))}" data-wt-send="1">▶ Brainy 진행</button></p><p>진행할 수 있는 일을 이어서 처리해요. 내가 답할 것은 「✋ 내 차례」 카드로 떠요.</p>`;
 }
 /* 오른쪽 「할 일」 — 교안 요구를 할 일 목록으로(✓ 끝 · 굵게 = 다음 · ○) + 확인 질문 + 끝 표시. 누름은 course-check.js 의 data-tog · data-togcell 그대로 (광고 실습 adTodo 와 같은 모양) */
 function crTodo(c, x){
@@ -93,13 +93,27 @@ function crTodo(c, x){
   const lock = x.st === "done" && !x.mine, n = crCount(c, x);
   const R = (x.req || []).filter(it => it.id && it.t), Q = (x.chk || []).filter(it => it.id && it.t);
   const nx = R.find(it => !it.skip && !naItem(it) && !itemOn(c, x, "req", it)) || Q.find(it => !it.skip && !itemOn(c, x, "chk", it));
+  const media = crMedia(c,x), steps = WM.steps(media);
+  const records = it => steps.filter(s => s.step.startsWith("[" + it.id + "]"));
+  const overview = practiceOverview(R.filter(it => !it.skip && !naItem(it)).map(it => {
+    const items = records(it), latest = items[items.length-1];
+    return {title: String(it.t).replace(/[*`]/g,""), done: itemOn(c,x,"req",it), fact: latest && latest.step.slice(String(it.id).length+2).trim()};
+  }), media, placeCell(c,x));
+  function more(it) {
+    const items = records(it);
+    if (!items.length) return "";
+    const files = media.filter(f => items.some(r => r.file.normalize("NFC") === String(f.p || "").normalize("NFC")));
+    return '<details class="practice-more"><summary>더보기 · 작업 기록 ' + items.length + '개</summary>' +
+      items.map(r => '<p>' + esc(r.time + " · " + r.step.slice(String(it.id).length+2).trim()) + '</p>').join("") +
+      (files.length ? WM.cards(files, "req|" + placeCell(c,x) + "|" + it.id) : "") + '</details>';
+  }
   const row = (kind, it) => {
     if (it.skip || naItem(it)) return `<div class="crr off"><span class="ck skip" aria-hidden="true">${it.skip ? "⏭" : "–"}</span><span>${inline(kind === "chk" ? (it.q || it.t) : it.t)} <span class="small">— ${it.skip ? "넘김" : "해당 없음"}</span></span></div>`;
     const on = itemOn(c, x, kind, it), w = TOG_WAIT[togId(c.id, x.key, kind, it.id)];
     return `<button type="button" class="ckrow crr${on ? " on" : ""}${it === nx ? " now" : ""}" data-tog="${kind}" data-id="${esc(it.id)}" aria-pressed="${on}"${lock ? " disabled" : ""}><span class="ck" aria-hidden="true">${on ? "✓" : ""}</span><span>${inline(kind === "chk" ? (it.q || it.t) : it.t)}${it === nx ? ` <span class="small nx">← 다음</span>` : ""}${w ? ` <span class="small muted">· 볼트에 적는 중</span>` : ""}</span></button>`;
   };
-  return meHtml + `<div class="cr-todo"><h3>할 일 — 교안 요구 ${n.r}/${n.R}</h3>${n.R ? `<div class="pgs"><div class="pg"><span class="pgb" role="img" aria-label="요구 ${n.R}개 중 ${n.r}개"><i style="width:${Math.round(n.r / n.R * 100)}%"></i></span></div></div>` : ""}
-    ${R.length ? `<div class="crl" role="group" aria-label="교안 요구 — 누르면 볼트 지도에 체크">${R.map(it => row("req", it)).join("")}</div>` : `<p class="small muted">이 칸에는 교안 요구 줄이 아직 없어요.</p>`}
+  return meHtml + overview + `<div class="cr-todo"><h3>할 일 — 교안 요구 ${n.r}/${n.R}</h3>${n.R ? `<div class="pgs"><div class="pg"><span class="pgb" role="img" aria-label="요구 ${n.R}개 중 ${n.r}개"><i style="width:${Math.round(n.r / n.R * 100)}%"></i></span></div></div>` : ""}
+    ${R.length ? `<div class="crl" role="group" aria-label="교안 요구 — 누르면 볼트 지도에 체크">${R.map(it => row("req", it) + more(it)).join("")}</div>` : `<p class="small muted">이 칸에는 교안 요구 줄이 아직 없어요.</p>`}
     ${Q.length ? `<h3>확인 질문 ${n.q}/${n.Q}</h3><div class="crl" role="group" aria-label="확인 질문 — 답할 수 있으면 체크">${Q.map(it => row("chk", it)).join("")}</div>` : ""}
     <div class="btns">${cellBtn(c, x)}</div></div>`;
 }

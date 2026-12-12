@@ -1,5 +1,19 @@
 /* 광고·강의 실습의 같이 하기 공통 규칙과 질문 카드 */
+  // 작업한 기록과 완료 판정은 분리한다. 열람은 기록을 바꾸지 않는다.
+  function practiceOverview(rows, media, key) {
+    if (!rows.length || !rows.some(r => r.fact || r.done) && !WM.report(media)) return "";
+    const left = rows.filter(r => !r.done);
+    const report = WM.report(media);
+    return '<section class="practice-overview"><h3>실습 흐름 · ' + (rows.length-left.length) + '/' + rows.length + ' 완료</h3><ol>' +
+      rows.map((r,i) => '<li class="' + (r.done ? "finished" : "waiting") + '"><span aria-hidden="true">' + (r.done ? "✓" : i+1) +
+        '</span><div><b>' + esc(r.title) + '</b> <small>' + (r.done ? "완료" : "남음") + '</small><p>' +
+        esc(r.fact || (r.done ? "세부 기록 없음" : "진행 기록 없음")) + '</p></div></li>').join("") +
+      '</ol><strong>' + (left.length ? "남은 단계 · " + left.length + "개" : "실습 기준 충족 · 결과를 점검해 보세요") + '</strong>' +
+      (report ? WM.cards([report], "practice-review|" + key, 1) : "") +
+      '<p class="small">세부 근거는 아래 체크리스트에서, 복습은 대화의 「복습 문제 풀기」에서 확인해요.</p></section>';
+  }
   var practiceChoiceRule = [
+    "실습 진행 요청에는 허용된 일을 직접 수행하고, 각 단계의 실제 결과와 이유를 기록한다. 사용자의 선택·권한·승인이 필요한 일은 보류하고 독립적으로 할 수 있는 범위는 계속한다. 끝에는 실제 결과, 미확인 사항, 배울 점을 요약한다. 점검·복습 요청에는 실행을 반복하지 않는다.",
     "실습 보고의 질문은 한 종류만 쓴다. 진행 중엔 복습을 자동으로 내지 않는다. 답이 있는 정보는 교과서와 결과를 확인해 서비스 이름과 함께 설명한다.",
     "업무 선택은 동욱이 결정해야 진행되는 것만 report.decide에 {kind:'work',q:질문,pick:[선택지]}로 쓴다. 승인 요청과 섞지 않는다.",
     "문제 요청은 report.quiz에 {q:문제,pick:[보기],answer:정답 보기와 동일한 문장,why:근거 한 줄}을 넣고 decide는 빈 배열로 둔다. 정확한 도구명을 교과서에서 확인해 정답 보기에 포함한다. 정답이 불확실하면 문제 대신 설명한다.",
