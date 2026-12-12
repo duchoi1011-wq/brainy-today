@@ -105,7 +105,9 @@
     return (t.crit || []).map(function (k) {
       var title = adStage(k), done = critDone(t.id,k);
       var records = refs[k.box] || [], latest = records[records.length-1];
-      return { title, done, fact: latest && (latest.result || latest.status), lesson: latest && latest.lessonPoint, status: done ? "완료" : "남음", result: t.id === "C1" && Object.hasOwn(goals,title) ? goals[title] : k.t };
+      const action = adActions.find(([pattern]) => pattern.test(k.t));
+      const label = adC2(t) ? "고객 행동 5가지 설계표" : action?.[1] || adPlainLabel(title);
+      return { title:label, detail:action?.[2] || adCheckText(t,k), done, fact: latest && (latest.result || latest.status), lesson: latest && latest.lessonPoint, status: done ? "완료" : "남음", result: t.id === "C1" && Object.hasOwn(goals,title) ? goals[title] : "" };
     });
   }
   function adIcon(i, last) {
@@ -115,10 +117,13 @@
   function adMapButton(t, preview) {
     var rows = (t.crit || []).map(k => ({title:adStage(k),done:critDone(t.id,k)})), c = adCrit(t);
     if (!rows.length) return "";
+    const g = adGuides[t.id], plan = adGuidePlan(t);
     if (!preview) return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">전체 흐름 보기</button>';
-    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>전체 흐름 보기 ↗</b><span>' + c.n + '/' + c.N + ' 완료</span><span class="ad-track">' +
-      rows.map((r,i) => '<i class="' + (r.done ? 'done' : '') + '">' + adIcon(i,i===rows.length-1) + '</i>').join("") +
-      '</span><strong>목표 · ' + esc(rows[rows.length-1].title) + '</strong></button>';
+    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>전체 흐름 보기 ↗</b><span>완료 기준 ' + c.n + '/' + c.N + '</span>' +
+      '<strong>' + esc(g ? g[0] : name(t)) + '</strong>' +
+      (plan ? '<span class="ag-mini">' + plan.map(r => esc(r[1])).join(" → ") + '</span>' :
+      '<span class="ad-track">' + rows.map((r,i) => '<i class="' + (r.done ? 'done' : '') + '">' + adIcon(i,i===rows.length-1) + '</i>').join("") + '</span>') +
+      (g ? '<span class="ag-mini"><b>내 역할</b> ' + esc(g[2]) + '</span>' : '') + '</button>';
   }
   var adMap, adMapItems = [], adMapIndex = 0, adMapTimer = 0;
   function adMapStop() {
@@ -134,14 +139,16 @@
     adMap.querySelector("[data-ad-prev]").disabled = adMapIndex === 0;
     adMap.querySelector("[data-ad-next]").disabled = adMapIndex >= adMapItems.length - 1;
     adMap.querySelector("[data-ad-play]").disabled = adMapItems.length < 2;
-    adMap.querySelector(".ad-map-count").textContent = r ? (adMapIndex + 1) + " / " + adMapItems.length : "";
+    adMap.querySelector(".ad-map-count").textContent = r ? (r.plan ? "순서 " : "") + (adMapIndex + 1) + " / " + adMapItems.length : "";
     if (!r) { pane.textContent = "아직 남긴 진행 기록이 없어요."; return; }
     var t = taskBy(adMap.dataset.lesson);
     if (adMap.dataset.ref === "") {
-      pane.innerHTML = '<p class="ad-map-meta">' + esc(r.status) + ' · 작업 결과</p><h3>' + esc(r.title) + '</h3><p>' +
-        esc(r.fact || "아직 연결된 작업 기록이 없어요.") + '</p><b>배울 점</b><div>' + md(r.lesson || r.result) + '</div>';
+      const html = adGuideDetail(t,r);
+      if (pane._guide !== html) { pane.innerHTML = html; pane._guide = html; }
+      pane.hidden = !html;
       return;
     }
+    pane._guide = null; pane.hidden = false;
     var files = (Array.isArray(r.files) ? r.files : []).map(function (f) { return adTraceFile(t, f); }).filter(Boolean);
     var imgs = files.filter(function (f) { return f.k === "img" && f.url; });
     pane.innerHTML = '<p class="ad-map-meta">' + esc([r.status || "기록됨", r.time].filter(Boolean).join(" · ")) + '</p>' +
@@ -159,7 +166,7 @@
       adMap.className = "ad-map";
       adMap.setAttribute("aria-labelledby", "ad-map-title");
       adMap.innerHTML = '<header><div><p>진행 지도</p><h2 id="ad-map-title"></h2></div><form method="dialog"><button class="btn" autofocus>닫기</button></form></header>' +
-        '<ol class="ad-map-nav" aria-label="실습 단계"></ol><section class="ad-map-scene" aria-live="polite"></section>' +
+        '<div class="ag-intro-box"></div><ol class="ad-map-nav" aria-label="실습 단계"></ol><section class="ad-map-scene" aria-live="polite"></section>' +
         '<footer><button class="btn" data-ad-prev>이전</button><button class="btn" data-ad-play>재생</button><button class="btn" data-ad-next>다음</button><span class="ad-map-count"></span></footer>';
       document.body.appendChild(adMap);
       adMap.addEventListener("close", adMapStop);
@@ -190,9 +197,10 @@
     adMap.classList.toggle("flow", !ref);
     adMap.querySelector("header p").textContent = ref ? "참고 자료 · 작업한 페이지와 결과" : "";
     var criterion = (t.crit || []).find(k => String(k.box) === ref);
-    adMap.querySelector("h2").textContent = t.id + " · " + (criterion ? adStage(criterion) : name(t));
+    adMap.querySelector("h2").textContent = t.id + " · " + (criterion ? adPlainLabel(adStage(criterion)) : adGuides[t.id]?.[0] || name(t));
     adMap.showModal();
-    adMapIndex = 0;
+    adMap.scrollTop = 0;
+    adMapIndex = 0; delete adMap.dataset.ready;
     adRefreshOpenMap();
   }
   function adRefreshOpenMap() {
@@ -200,12 +208,26 @@
     var t = taskBy(adMap.dataset.lesson);
     if (!t) return;
     var ref = adMap.dataset.ref;
-    adMapItems = ref ? adFirstImage(adReferences(t)[ref] || [], t) : adFlowRows(t);
-    if (!ref) adMap.querySelector("header p").textContent = "전체 흐름 · " + adCrit(t).n + "/" + adCrit(t).N + " 완료";
+    const plan = !ref && adGuidePlan(t);
+    adMap.querySelector(".ad-map-scene")._guide = null;
+    adMapItems = ref ? adFirstImage(adReferences(t)[ref] || [], t) : plan ? plan.map(([owner,title,body]) => ({plan:true,owner,title,body})) : adFlowRows(t);
+    adMap.querySelector(".ag-intro-box").innerHTML = ref ? "" : adGuideIntro(t,plan);
+    adMap.querySelector("footer").hidden = adMapItems.length < 2;
+    adMap.classList.toggle("ag-plan",!!plan);
+    adMap.classList.toggle("ag-pair",adMapItems.length === 2);
+    adMap.classList.toggle("ag-single",adMapItems.length === 1);
+    adMap.querySelector(".ad-map-scene").hidden = false;
+    if (!ref) adMap.querySelector("header p").textContent = "완료 기준 · " + adCrit(t).n + " / " + adCrit(t).N;
     adMap.querySelector("ol").innerHTML = adMapItems.map(function (r, i) {
-      if (!ref) return '<li><button class="btn ' + (r.done ? "done" : "") + '" data-ad-frame="' + i + '">' + adIcon(i,i===adMapItems.length-1) + '<small>' + (i+1) + ' · ' + (r.done ? '✓ 완료' : '남음') + '</small><b>' + esc(r.title) + '</b>' + (r.fact ? '<span class="ad-fact">' + esc(r.fact) + '</span>' : '') + '</button></li>';
+      if (r.plan) return '<li><button type="button" class="btn" data-ad-frame="' + i + '"><small>' + (i+1) + ' · ' + esc(r.owner) + '</small><b>' + esc(r.title) + '</b><span>' + esc(r.body) + '</span></button></li>';
+      if (!ref) return '<li><button class="btn ' + (r.done ? "done" : "") + '" data-ad-frame="' + i + '">' + adIcon(i,i===adMapItems.length-1) + '<small>' + (i+1) + ' · ' + (r.done ? '✓ 완료' : r.fact ? '확인 중' : '미완료') + '</small><b>' + esc(r.title) + '</b>' + (r.fact ? '<span class="ad-fact">' + esc(adPlainLabel(r.fact)) + '</span>' : '') + '</button></li>';
       return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
     }).join("");
+    if (!ref && !plan) {
+      const first = adMapItems.findIndex(r => !r.done);
+      if (!adMap.dataset.ready && first >= 0) adMapIndex = first;
+    }
+    adMap.dataset.ready = "1";
     adMapSelect(adMapIndex, false);
   }
   function adMapRead(file) {

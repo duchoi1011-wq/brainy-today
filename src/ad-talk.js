@@ -75,7 +75,7 @@
     var rows = (t.crit || []).map(function (k) {
       var d = critDone(t.id, k);
       var automatic = d && proof.some(function (p) { return p.box === k.box; });
-      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(k.t) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>" + adReferenceButton(t, k.box, refs[k.box]);
+      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(adCheckText(t,k)) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>" + adReferenceButton(t, k.box, refs[k.box]);
     }).join("");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + ' <span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></h3>' +
       (c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : "") +
@@ -138,7 +138,7 @@
     var k = firstOpenCrit(t), v = adTalk(t.id), me = ((v && v.turns) || []).filter(function (y) { return y.role === "user"; }).pop();
     if (me && !/진행|다음 단계|해 ?줘|만들|보고서|이어서|승인/.test(me.content || "") || me && /읽기만|만들지 말|설명|\?$/.test(String(me.content || "").trim()))   // 질문 — 파일이 생긴다고 약속하지 않는다
       return "질문이라 답만 와요 — 결과 폴더에 새 파일은 안 생겨요";
-    return k ? "완료 기준 「" + adClip(adPlain(k.t), 48) + "」을 채울 표·초안이 결과 폴더에 생기고, 답 끝에 한 일 · 볼 것 · 정할 것 카드가 와요"
+    return k ? "완료 기준 「" + adClip(adPlain(adCheckText(t,k)), 48) + "」을 채울 표·초안이 결과 폴더에 생기고, 답 끝에 한 일 · 볼 것 · 정할 것 카드가 와요"
       : "완료 기준을 다 채웠어요 — 결과 폴더에 「보고서」가 생겨요";
   }
   function adTools() { return (PLAN && PLAN.tools) || []; }

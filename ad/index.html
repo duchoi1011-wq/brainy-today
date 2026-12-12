@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "959a87483e"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
-<script src="../shim.js?v=959a87483e"></script>
+<script>window.BRAINY_VERSION = "7e3862354c"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
+<script src="../shim.js?v=7e3862354c"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -534,6 +534,51 @@ tr:last-child td { border-bottom: 0; }
 .ad-map.flow .ad-fact { grid-column:1/-1; font-size:14px; font-weight:400; line-height:1.5; }
 .ad-map.flow [data-ad-frame] { align-content:start; height:100%; }
 @media(max-width:700px){ .ad-map.flow .ad-fact { display:none; } }
+
+.ad-flow-preview .ag-mini { grid-column:1/-1; line-height:1.55; font-weight:400; }
+.ad-map [hidden] { display:none; }
+.ad-map .ag-intro { margin:10px 0 18px; max-width:70ch; line-height:1.65; word-break:keep-all; }
+.ag-caption,.ag-paths h3 { font-size:16px; margin:16px 0 8px; }
+.ag-roles { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ag-roles div { padding:12px; background:var(--surface); border-radius:12px; font-size:14px; line-height:1.55; }
+.ag-roles b { display:block; color:var(--accent); }
+.ad-map.flow .ad-map-nav { margin:0 0 6px; }
+.ad-map.flow.ag-plan [data-ad-frame] { grid-template-columns:minmax(0,1fr); gap:6px; line-height:1.5; word-break:keep-all; }
+.ag-plan [data-ad-frame] b { font-size:18px; }
+.ag-plan [data-ad-frame] span { font-size:14px; font-weight:400; }
+.ad-map.flow.ag-pair .ad-map-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ad-map.ag-single .ad-map-nav { grid-template-columns:1fr; grid-auto-columns:100%; }
+.ad-map.flow.ag-plan .ad-map-scene { padding:0; background:none; }
+.ag-paths { padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+.ag-paths h3 { margin:0 0 12px; }
+.ag-route { display:grid; align-items:center; grid-template-columns:80px 1fr auto 1fr auto 1fr; gap:8px; margin:8px 0; font-size:14px; }
+.ag-route span { padding:9px 4px; border-radius:8px; background:var(--sunk); text-align:center; word-break:keep-all; }
+.ag-route span:last-child { color:var(--accent); background:color-mix(in srgb,var(--accent) 11%,var(--surface)); font-weight:700; }
+.ag-route i { font-style:normal; color:var(--muted); }
+.ag-paths p,.ag-note p { font-size:14px; line-height:1.6; margin:6px 0; }
+.ag-paths summary { cursor:pointer; padding:11px 0; color:var(--accent); font-size:14px; font-weight:700; }
+.ag-key { display:flex; justify-content:space-between; gap:8px; font-size:14px; border-top:1px solid var(--line); padding:6px 0; }
+.ag-note { margin:6px 0; }
+.ad-map.flow .ad-map-scene { min-height:0; }
+@media(max-width:700px) {
+ .ad-map.flow.ag-plan .ad-map-nav,.ag-roles { grid-template-columns:1fr; }
+ .ad-map.flow.ag-plan [data-ad-frame] { min-height:0; padding:10px 12px; grid-template-columns:auto 1fr; column-gap:12px; }
+ .ad-map.flow.ag-plan [data-ad-frame] b { grid-column:2; font-size:16px; }
+ .ag-plan [data-ad-frame] span,.ag-route b { grid-column:1/-1; }
+ .ag-route { grid-template-columns:1fr auto 1fr auto 1fr; gap:4px; }
+ .ag-paths { padding:10px; }
+ .ad-map footer { gap:4px; }
+ .ad-map footer button { padding:6px 9px; }
+}
+
+@media(min-width:701px) { .ag-mobile-result { display:none; } }
+.ad-map.flow .ad-map-scene:has(> .ag-mobile-result:only-child) { padding:0; }
+.ad-map.flow .ad-map-count { font-size:14px; }
+@media(max-width:400px) { .ad-map footer { flex-wrap:wrap; } }
+.ad-map header h2,.ad-map.flow [data-ad-frame] b,.ad-map.flow .ad-fact,.ag-note p,.ag-roles div { word-break:keep-all; overflow-wrap:anywhere; }
+.ad-map header form { flex-shrink:0; }
+.ad-map.flow [data-ad-frame] { transition:background-color .2s,border-color .2s; }
+@media(prefers-reduced-motion:reduce){ .ad-map.flow [data-ad-frame] { transition:none; } }
 
 .toc summary { list-style: none; padding: 10px 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; min-height: 44px; align-items: center; }
 .toc summary::-webkit-details-marker { display: none; }
@@ -2847,6 +2892,110 @@ var TB = (function () {
     view: view, lesson: function () { return view() === "book" ? curLesson() : askId ? taskBy(askId) : null; }, lessons: function () { return PLAN ? lessonList() : []; },
     state: function (id) { return stateOf(id); }, open: function (id) { location.hash = "#book/" + id; }
   };
+  // 화면에 보여 줄 안내 문구. 실제 결과와 완료 판정은 과별 기록에서만 읽는다.
+  const adGuides = {
+    C1: ["광고 채널별 결제 추적", "어떤 광고를 보고 온 사람이 결제했는지 확인할 수 있도록, 스토어의 주문 수와 광고 관리자의 구매 수를 비교해요.", "계정에 로그인하고 광고 순서와 예산을 정해요.", "채널별 방문과 결제를 비교하고 추적이 안 되는 곳을 찾아요."],
+    C2: ["앰플리튜드 가입과 이벤트 설계", "앰플리튜드는 방문자가 페이지에서 무엇을 했는지 보여 주는 도구예요. 방문이나 문의 같은 행동 하나를 ‘이벤트’라고 해요. 이번에는 어떤 행동을 언제 기록할지 표로 정해요.", "앰플리튜드에 가입해 프로젝트를 만들고 요금제를 확인해요. 마지막에 표를 검토해요.", "행동 5개의 이름과 기록 시점, 페이지, 상품, 광고 출처를 표로 정리해요."],
+    C3: ["문의 페이지의 광고 추적 설정", "문의 한 건을 보냈을 때 앰플리튜드, 메타, 구글에 같은 행동이 기록되는지 확인해요.", "페이지 접근 권한을 확인하고 휴대폰으로 시험 문의를 보내요.", "페이지에 측정 코드를 연결하고 세 곳의 기록을 대조해요."],
+    C4: ["스토어 방문과 주문 집계", "광고와 스토어 사이에 상품 안내 페이지를 둬요. 스토어로 넘어간 클릭과 날짜별 주문 수를 따로 비교해요.", "상품 설명을 검토하고 스토어 이동 버튼을 시험해요.", "안내 페이지를 만들고 클릭 기록과 날짜별 주문 집계를 연결해요."],
+    C5: ["문의부터 계약까지의 기록표", "어디서 들어온 문의가 계약으로 이어졌고 얼마가 남았는지 한 줄씩 기록해요.", "문의가 들어오는 곳을 정리하고 지난 문의로 시험해요.", "유입 경로, 견적, 계약, 이익을 적을 표와 주간 합계를 만들어요."],
+    C6: ["광고 계정과 광고비 연결", "네이버·메타·구글의 광고 계정을 준비하고 세 곳의 비용을 한 화면에서 볼 수 있게 해요.", "계정과 결제 수단을 준비하고 연결할 권한을 확인해요.", "세 채널의 비용이 날짜별로 들어오는지 확인해요."],
+    N1: ["네이버 검색광고 입찰가 조정", "검색해도 잘 보이지 않는 광고를 찾아 가격을 조정한 뒤, 실제로 노출과 클릭이 늘었는지 살펴봐요.", "목표 순위와 입찰가 변경안을 검토해요.", "검색어별 노출과 클릭, 예상 비용을 비교해 조정안을 만들어요."],
+    N2: ["네이버 행사 대여 검색광고", "실제로 사람들이 검색하는 대여 관련 단어를 골라 문의 페이지로 연결해요.", "검색어와 하루 예산을 정하고 캠페인을 개설해요.", "검색어를 묶고 광고 문구와 방문 경로를 확인할 링크를 만들어요."],
+    N3: ["쇼핑검색 광고와 주문 변화", "광고를 켜기 전과 후를 같은 기간으로 나눠 주문 수가 어떻게 달라졌는지 비교해요.", "상품 정보와 예산을 확인하고 광고 시작일을 기록해요.", "시작일을 기준으로 날짜별 주문 수를 비교해요."],
+    N4: ["검색어별 광고 수익성", "어떤 검색어에서 구매가 발생했는지, 그 매출 중 광고비로 얼마를 썼는지 살펴봐요.", "유지하거나 변경할 검색어를 결정해요.", "클릭 수와 구매 실적을 대조해 검색어별 조정안을 만들어요."],
+    M1: ["메타 문의 광고 두 방식 비교", "메타 안에서 바로 작성하는 양식과 웹사이트에서 작성하는 양식 중 어느 쪽이 계약으로 더 잘 이어지는지 비교할 준비를 해요.", "광고 소재와 문의 항목을 고르고 게시 여부를 정해요.", "같은 조건에서 비교할 광고 두 묶음과 질문 초안을 만들어요."],
+    M2: ["선물 광고와 스토어 방문", "세 가지 광고 중 어떤 광고를 보고 사람들이 스토어로 더 많이 넘어가는지 확인해요.", "광고 문구와 장면을 검토하고 게시 여부를 정해요.", "스토어 이동 기록을 점검하고 광고 세 가지를 준비해요."],
+    M3: ["메타 광고의 이탈 구간", "광고를 본 뒤 클릭하고 문의하거나 스토어로 넘어가기까지 어느 지점에서 사람이 줄었는지 찾아요.", "결과를 보고 더 확인하고 싶은 지점을 골라요.", "광고별 수치와 방문 화면을 비교해 이탈 원인을 추려요."],
+    M4: ["메타 광고 유지와 교체", "문의 광고는 실제 계약으로 이어진 비율을 보고, 상품 광고는 클릭과 스토어 이동, 주문을 함께 봐요.", "남길 문의 방식과 바꿀 광고를 결정해요.", "실적을 비교해 교체할 광고와 새 문구를 제안해요."],
+    G1: ["구글 검색광고와 문의 접수", "구글에서 광고를 누른 사람이 문의 양식을 보냈을 때 광고 성과로 집계되도록 준비해요.", "검색어와 하루 예산을 정하고 게시 여부를 결정해요.", "문의 제출 기록을 점검하고 검색어와 광고 문구를 제안해요."],
+    G2: ["유튜브 영상 광고의 문의 효과", "영상을 보고 사이트에 온 사람 중 몇 명이 실제로 문의했는지 확인해요.", "영상 한 편과 하루 예산을 정하고 게시해요.", "방문 경로를 구분할 링크를 만들고 방문 대비 문의 비율을 계산해요."],
+    G3: ["구글 광고 성과와 검색어 정리", "광고에 잡힌 문의와 실제 접수를 비교해 불필요한 검색어를 찾고 영상 광고를 계속할지 정해요.", "제외할 검색어와 영상 광고의 운영 방향을 결정해요.", "문의 집계 차이를 확인하고 검색어와 영상 성과를 정리해요."],
+    W1: ["주간 광고 성과와 다음 주 예산", "같은 기간의 광고비와 주문·문의·계약 건수를 비교해 어디에 예산을 더 쓸지 정해요.", "다음 주 채널별 예산 비중을 정해요.", "채널별로 성과 한 건에 든 비용과 이번 주 변경 사항을 정리해요."]
+  };
+  const adSinglePlans = {
+    C2: [["내가 할 일","계정 준비","앰플리튜드에 가입해 프로젝트를 하나 만들고 현재 요금제의 한도를 확인해요."],["AI가 할 일","설계표 작성","아래 다섯 행동에 기록할 이름을 붙이고, 어느 페이지에서 언제 기록할지 적어요. 광고 출처와 상품도 함께 구분해요."],["내가 할 일","최종 검토","표를 읽고 각 이름과 행동이 맞는지 확인해요. 확정한 표는 다음 과에서 측정 코드를 넣을 때 사용해요."]],
+    M1: [["AI가 할 일","측정 준비 점검","문의 기록표와 페이지의 측정 설정을 확인해요."],["함께 할 일","광고 두 묶음 준비","AI가 질문과 문구를 작성하면 내가 소재와 문의 항목을 골라요."],["내가 할 일","게시 전 검토","메타 양식과 웹사이트 양식에 같은 조건을 적용했는지 확인하고 게시해요."]],
+    M2: [["AI가 할 일","이동 기록 점검","스토어로 넘어가는 버튼을 눌렀을 때 기록이 남는지 확인해요."],["AI가 할 일","광고 세 가지 작성","세 가지 선물 주제에 맞춰 문구와 장면을 작성해요."],["내가 할 일","문구 검토와 게시","상품 설명과 방문 측정 설정을 확인한 뒤 게시해요."]],
+    G1: [["함께 할 일","시험 문의","문의 양식을 한 번 제출해 구글에 기록되는지 확인해요."],["AI가 할 일","검색광고 초안","검색어별로 광고 문구와 연결할 페이지를 정리해요."],["내가 할 일","예산 검토와 게시","하루 예산 상한과 광고 설정을 최종 확인하고 시작일을 기록해요."]]
+  };
+  function adPlainLabel(text) {
+    return String(text || "").replace(/\*\*|`/g,"").replace(/페이지_조회/g,"페이지 방문").replace(/문의버튼_클릭/g,"문의 버튼 클릭").replace(/양식_제출/g,"문의 양식 제출").replace(/스토어이동_클릭/g,"스토어 이동 버튼 클릭").replace(/주문_완료/g,"주문 완료");
+  }
+  function adC2(t) { return t.id === "C2" && t.crit?.length === 1 && /이벤트 설계표/.test(t.crit[0].t); }
+  function adCheckText(t,k) {
+    return adC2(t) ? "앰플리튜드 가입을 마치고 고객 행동 5가지의 설계표 확정하기" : k.t.replace(/스토어이동_클릭/g,"스토어 이동 버튼 클릭").replace(/주문_완료/g,"주문 완료");
+  }
+  function adPaths() {
+    return '<section class="ag-paths"><h3>기록할 고객 행동 5가지</h3>' +
+      '<div class="ag-route"><b>행사 문의</b><span>페이지 방문</span><i>→</i><span>문의 버튼 클릭</span><i>→</i><span>양식 제출</span></div>' +
+      '<div class="ag-route"><b>상품 구매</b><span>페이지 방문</span><i>→</i><span>스토어로 이동</span><i>→</i><span>주문 완료</span></div>' +
+      '<p>페이지 방문은 두 경로가 공통으로 써요. 스토어 주문은 개인별 방문과 연결하지 않고 날짜별 합계로 비교해요.</p>' +
+      '<details><summary>설계표에서 쓰는 이름 보기</summary>' +
+      [["페이지 방문","페이지_조회"],["문의 버튼 클릭","문의버튼_클릭"],["양식 제출","양식_제출"],["스토어로 이동","스토어이동_클릭"],["주문 완료","주문_완료"]].map(([label,key])=>'<div class="ag-key"><span>'+label+'</span><code>'+key+'</code></div>').join("") + '</details></section>';
+  }
+  function adGuidePlan(t) {
+    return t.crit?.length === 1 && (t.id !== "C2" || adC2(t)) ? adSinglePlans[t.id] : null;
+  }
+  function adGuideIntro(t, plan) {
+    const g = adGuides[t.id];
+    if (!g) return "";
+    return '<p class="ag-intro">' + esc(g[1]) + '</p>' +
+      (plan ? "" : '<div class="ag-roles"><div><b>내가 할 일</b>' + esc(g[2]) + '</div><div><b>AI가 할 일</b>' + esc(g[3]) + '</div></div>') +
+      '<h3 class="ag-caption">' + (plan ? "진행 순서" : "완료 기준별 진행 상황") + '</h3>';
+  }
+  function adGuideDetail(t,r) {
+    const rows = r.plan ? adFlowRows(t) : [r];
+    const result = rows.map(x => x.fact).filter(Boolean).join(" ");
+    const lesson = rows.map(x => x.lesson).filter(Boolean).join(" ");
+    const line = (title, value) => value ? '<div class="ag-note"><b>' + title + '</b><p>' + esc(adPlainLabel(value)) + '</p></div>' : "";
+    if (r.plan) return (adC2(t) ? adPaths() : "") + line("확인한 결과",result) + line("배운 점",lesson);
+    const detail = adPlainLabel(r.detail).replace(/^[⓪①-⑳]\s*/, "").split(" — ").slice(-1)[0].replace(/\[\[|\]\]/g,"");
+    return line("확인할 내용", !result && r.result ? "" : detail !== r.title ? detail : "") + (result ? '<div class="ag-mobile-result">' + line("확인한 결과",result) + "</div>" : "") +
+      line("배운 점",lesson) + (!lesson && !result ? line("확인하는 이유",r.result) : "");
+  }
+  // 긴 기준의 핵심어로 제목과 풀이를 찾는다. 순서가 바뀌어도 다른 기준의 설명을 붙이지 않는다.
+  const adActions = [
+    [/중간 점검.*그룹별/,"광고 그룹 비교","그룹마다 노출, 클릭, 비용, 구매를 나란히 놓고 유지할 그룹을 정해요."],
+    [/누적 클릭 수/,"분석할 검색어 선별","클릭이 충분히 쌓인 검색어부터 비교해요. 정확한 기준은 체크리스트에서 확인해요."],
+    [/ACoS/,"매출 대비 광고비","검색어별 광고비를 광고로 생긴 매출로 나눠요. 매출이 없으면 따로 표시해요."],
+    [/키워드별 조정/,"검색어별 입찰안","구매 실적을 보고 입찰가를 올리거나 내릴 검색어, 유지하거나 멈출 검색어를 구분해요."],
+    [/실제 전환율 확정/,"실제 구매 비율","유입 대비 결제 비율을 계산해 판단에 필요한 클릭 수를 다시 정해요."],
+    [/전환 0 대응/,"구매가 없는 검색어","클릭이 충분한데 구매가 없으면 상세 페이지와 구매 경로를 점검해요."],
+    [/결과 기록.*결정/,"결정 기록","바꾼 내용과 이유를 기획 문서와 결정표에 남겨요."],
+    [/앰플리튜드·메타 픽셀·구글 태그/,"세 곳의 문의 기록 비교","시험 문의 한 건이 세 도구에 모두 기록되는지 확인해요."],
+    [/랜딩 주소/,"페이지 편집 권한","광고에서 열리는 페이지의 주소와 제작 도구를 찾고 코드를 추가할 수 있는지 확인해요."],
+    [/중간 페이지에 앰플리튜드/,"방문 측정 설정","상품 안내 페이지에 앰플리튜드와 메타 픽셀을 연결해 방문을 기록해요."],
+    [/^스토어이동_클릭/,"스토어 이동 기록","스토어로 이동하는 버튼을 눌렀을 때 클릭이 한 번 기록되는지 확인해요."],
+    [/날짜별 주문_완료/,"날짜별 주문 합계","스마트스토어의 하루 주문 수와 가져온 주문 수가 맞는지 비교해요."],
+    [/기록표\(유입/,"문의 기록표","문의가 들어온 경로와 견적, 계약 여부, 이익을 한 줄에 적을 수 있게 만들어요."],
+    [/문의 받는 곳/,"문의 접수 경로","고객이 연락하는 전화, 메시지, 웹사이트 양식 등을 목록으로 정리해요."],
+    [/메타 비즈니스 포트폴리오/,"메타 계정 연결","페이스북 페이지와 인스타그램, 광고 계정을 같은 사업용 계정에 연결해요."],
+    [/^구글 애즈 계정/,"구글 애즈 준비","행사 문의 광고에 쓸 구글 애즈 계정을 준비해요."],
+    [/네이버 .*비즈채널/,"네이버 사이트 등록","광고를 누르면 열리는 웹사이트를 네이버 광고에 등록해요."],
+    [/세 곳 광고비/,"광고비 모아 보기","앰플리튜드에서 세 광고 채널의 비용을 같은 기간으로 조회해요."],
+    [/구매 의도 키워드/,"입찰가 조정","구매할 가능성이 높은 검색어를 고르고 승인한 금액만 적용해요."],
+    [/3일 동안 실제로/,"3일간 지출 확인","일부 검색어를 상품 안내 페이지에 연결하고 실제 광고비가 얼마나 쓰였는지 확인해요."],
+    [/검색량 확인한/,"검색 캠페인 준비","월간 검색량을 확인한 단어로 광고를 구성해요."],
+    [/naver 유입/,"네이버 방문 확인","광고 링크로 시험 방문한 뒤 앰플리튜드에서 방문 출처가 네이버인지 확인해요."],
+    [/상품 소재로 집행/,"상품 광고 시작","선택한 상품 한 가지로 광고를 시작하고 시작일을 남겨요."],
+    [/켜.*전후 비교/,"시작 전후 주문 비교","광고 시작 전후의 날짜 수를 같게 맞춰 일별 주문 수를 비교해요."],
+    [/학습 단계를/,"광고 학습 상태","메타가 광고를 보여 줄 대상을 찾는 초기 단계를 지났는지 확인해요."],
+    [/소재별 퍼널/,"광고별 행동 비교","광고마다 방문한 사람 중 몇 명이 문의하거나 스토어로 넘어갔는지 비교해요."],
+    [/세션 리플레이/,"이탈 화면 찾기","방문자가 페이지를 이용한 기록을 다시 보며 어디서 멈췄는지 살펴봐요."],
+    [/계약률로 판정/,"두 문의 방식 비교","메타 양식과 웹사이트 양식 중 문의가 실제 계약으로 더 많이 이어진 쪽을 찾아요."],
+    [/새 소재로 교체/,"광고 소재 교체","성과가 가장 낮은 광고를 고르고 교체할 이미지와 문구를 검토해요."],
+    [/영상 1개 집행/,"영상 광고 시작","선택한 영상에 방문 경로를 구분할 링크를 연결해 광고해요."],
+    [/방문의 문의율/,"영상 시청 후 문의율","영상에서 사이트로 온 방문 수로 문의 수를 나눠요."],
+    [/구글 전환/,"문의 집계 대조","같은 기간 구글의 전환 수와 앰플리튜드의 양식 제출 수가 일치하는지 확인해요."],
+    [/^제외 키워드/,"제외할 검색어","문의와 관계없는 검색어를 찾아 광고가 나오지 않도록 할 후보를 정리해요."],
+    [/유튜브 계속/,"영상 광고 운영 결정","영상에서 발생한 문의와 계약을 보고 유지, 교체, 중단 중 하나를 정해요."],
+    [/첫 회: 앰플리튜드/,"성과판 준비","처음 한 번만, 세 채널의 결과를 같은 기준으로 볼 화면을 만들어요."],
+    [/매주: 세 채널/,"성과 한 건당 비용","채널별 광고비를 각각 구매 수, 문의 수, 계약 수로 나눠 비교해요."],
+    [/^변경 기록/,"이번 주 변경 내역","무엇을 언제 바꿨는지 정리해 성과가 달라진 시점과 비교해요."],
+    [/다음 주 예산/,"다음 주 예산","성과 한 건에 든 비용을 보고 채널별로 예산을 얼마나 배정할지 정해요."]
+  ];
+
 
   /* 광고 실습의 과정 기록은 결과 폴더에서 읽는다. 채팅 문장 자체는 체크 근거가 아니다. */
   var AD_TRACE = "과정.md", adChecklistReady = false;
@@ -2954,7 +3103,9 @@ var TB = (function () {
     return (t.crit || []).map(function (k) {
       var title = adStage(k), done = critDone(t.id,k);
       var records = refs[k.box] || [], latest = records[records.length-1];
-      return { title, done, fact: latest && (latest.result || latest.status), lesson: latest && latest.lessonPoint, status: done ? "완료" : "남음", result: t.id === "C1" && Object.hasOwn(goals,title) ? goals[title] : k.t };
+      const action = adActions.find(([pattern]) => pattern.test(k.t));
+      const label = adC2(t) ? "고객 행동 5가지 설계표" : action?.[1] || adPlainLabel(title);
+      return { title:label, detail:action?.[2] || adCheckText(t,k), done, fact: latest && (latest.result || latest.status), lesson: latest && latest.lessonPoint, status: done ? "완료" : "남음", result: t.id === "C1" && Object.hasOwn(goals,title) ? goals[title] : "" };
     });
   }
   function adIcon(i, last) {
@@ -2964,10 +3115,13 @@ var TB = (function () {
   function adMapButton(t, preview) {
     var rows = (t.crit || []).map(k => ({title:adStage(k),done:critDone(t.id,k)})), c = adCrit(t);
     if (!rows.length) return "";
+    const g = adGuides[t.id], plan = adGuidePlan(t);
     if (!preview) return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">전체 흐름 보기</button>';
-    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>전체 흐름 보기 ↗</b><span>' + c.n + '/' + c.N + ' 완료</span><span class="ad-track">' +
-      rows.map((r,i) => '<i class="' + (r.done ? 'done' : '') + '">' + adIcon(i,i===rows.length-1) + '</i>').join("") +
-      '</span><strong>목표 · ' + esc(rows[rows.length-1].title) + '</strong></button>';
+    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>전체 흐름 보기 ↗</b><span>완료 기준 ' + c.n + '/' + c.N + '</span>' +
+      '<strong>' + esc(g ? g[0] : name(t)) + '</strong>' +
+      (plan ? '<span class="ag-mini">' + plan.map(r => esc(r[1])).join(" → ") + '</span>' :
+      '<span class="ad-track">' + rows.map((r,i) => '<i class="' + (r.done ? 'done' : '') + '">' + adIcon(i,i===rows.length-1) + '</i>').join("") + '</span>') +
+      (g ? '<span class="ag-mini"><b>내 역할</b> ' + esc(g[2]) + '</span>' : '') + '</button>';
   }
   var adMap, adMapItems = [], adMapIndex = 0, adMapTimer = 0;
   function adMapStop() {
@@ -2983,14 +3137,16 @@ var TB = (function () {
     adMap.querySelector("[data-ad-prev]").disabled = adMapIndex === 0;
     adMap.querySelector("[data-ad-next]").disabled = adMapIndex >= adMapItems.length - 1;
     adMap.querySelector("[data-ad-play]").disabled = adMapItems.length < 2;
-    adMap.querySelector(".ad-map-count").textContent = r ? (adMapIndex + 1) + " / " + adMapItems.length : "";
+    adMap.querySelector(".ad-map-count").textContent = r ? (r.plan ? "순서 " : "") + (adMapIndex + 1) + " / " + adMapItems.length : "";
     if (!r) { pane.textContent = "아직 남긴 진행 기록이 없어요."; return; }
     var t = taskBy(adMap.dataset.lesson);
     if (adMap.dataset.ref === "") {
-      pane.innerHTML = '<p class="ad-map-meta">' + esc(r.status) + ' · 작업 결과</p><h3>' + esc(r.title) + '</h3><p>' +
-        esc(r.fact || "아직 연결된 작업 기록이 없어요.") + '</p><b>배울 점</b><div>' + md(r.lesson || r.result) + '</div>';
+      const html = adGuideDetail(t,r);
+      if (pane._guide !== html) { pane.innerHTML = html; pane._guide = html; }
+      pane.hidden = !html;
       return;
     }
+    pane._guide = null; pane.hidden = false;
     var files = (Array.isArray(r.files) ? r.files : []).map(function (f) { return adTraceFile(t, f); }).filter(Boolean);
     var imgs = files.filter(function (f) { return f.k === "img" && f.url; });
     pane.innerHTML = '<p class="ad-map-meta">' + esc([r.status || "기록됨", r.time].filter(Boolean).join(" · ")) + '</p>' +
@@ -3008,7 +3164,7 @@ var TB = (function () {
       adMap.className = "ad-map";
       adMap.setAttribute("aria-labelledby", "ad-map-title");
       adMap.innerHTML = '<header><div><p>진행 지도</p><h2 id="ad-map-title"></h2></div><form method="dialog"><button class="btn" autofocus>닫기</button></form></header>' +
-        '<ol class="ad-map-nav" aria-label="실습 단계"></ol><section class="ad-map-scene" aria-live="polite"></section>' +
+        '<div class="ag-intro-box"></div><ol class="ad-map-nav" aria-label="실습 단계"></ol><section class="ad-map-scene" aria-live="polite"></section>' +
         '<footer><button class="btn" data-ad-prev>이전</button><button class="btn" data-ad-play>재생</button><button class="btn" data-ad-next>다음</button><span class="ad-map-count"></span></footer>';
       document.body.appendChild(adMap);
       adMap.addEventListener("close", adMapStop);
@@ -3039,9 +3195,10 @@ var TB = (function () {
     adMap.classList.toggle("flow", !ref);
     adMap.querySelector("header p").textContent = ref ? "참고 자료 · 작업한 페이지와 결과" : "";
     var criterion = (t.crit || []).find(k => String(k.box) === ref);
-    adMap.querySelector("h2").textContent = t.id + " · " + (criterion ? adStage(criterion) : name(t));
+    adMap.querySelector("h2").textContent = t.id + " · " + (criterion ? adPlainLabel(adStage(criterion)) : adGuides[t.id]?.[0] || name(t));
     adMap.showModal();
-    adMapIndex = 0;
+    adMap.scrollTop = 0;
+    adMapIndex = 0; delete adMap.dataset.ready;
     adRefreshOpenMap();
   }
   function adRefreshOpenMap() {
@@ -3049,12 +3206,26 @@ var TB = (function () {
     var t = taskBy(adMap.dataset.lesson);
     if (!t) return;
     var ref = adMap.dataset.ref;
-    adMapItems = ref ? adFirstImage(adReferences(t)[ref] || [], t) : adFlowRows(t);
-    if (!ref) adMap.querySelector("header p").textContent = "전체 흐름 · " + adCrit(t).n + "/" + adCrit(t).N + " 완료";
+    const plan = !ref && adGuidePlan(t);
+    adMap.querySelector(".ad-map-scene")._guide = null;
+    adMapItems = ref ? adFirstImage(adReferences(t)[ref] || [], t) : plan ? plan.map(([owner,title,body]) => ({plan:true,owner,title,body})) : adFlowRows(t);
+    adMap.querySelector(".ag-intro-box").innerHTML = ref ? "" : adGuideIntro(t,plan);
+    adMap.querySelector("footer").hidden = adMapItems.length < 2;
+    adMap.classList.toggle("ag-plan",!!plan);
+    adMap.classList.toggle("ag-pair",adMapItems.length === 2);
+    adMap.classList.toggle("ag-single",adMapItems.length === 1);
+    adMap.querySelector(".ad-map-scene").hidden = false;
+    if (!ref) adMap.querySelector("header p").textContent = "완료 기준 · " + adCrit(t).n + " / " + adCrit(t).N;
     adMap.querySelector("ol").innerHTML = adMapItems.map(function (r, i) {
-      if (!ref) return '<li><button class="btn ' + (r.done ? "done" : "") + '" data-ad-frame="' + i + '">' + adIcon(i,i===adMapItems.length-1) + '<small>' + (i+1) + ' · ' + (r.done ? '✓ 완료' : '남음') + '</small><b>' + esc(r.title) + '</b>' + (r.fact ? '<span class="ad-fact">' + esc(r.fact) + '</span>' : '') + '</button></li>';
+      if (r.plan) return '<li><button type="button" class="btn" data-ad-frame="' + i + '"><small>' + (i+1) + ' · ' + esc(r.owner) + '</small><b>' + esc(r.title) + '</b><span>' + esc(r.body) + '</span></button></li>';
+      if (!ref) return '<li><button class="btn ' + (r.done ? "done" : "") + '" data-ad-frame="' + i + '">' + adIcon(i,i===adMapItems.length-1) + '<small>' + (i+1) + ' · ' + (r.done ? '✓ 완료' : r.fact ? '확인 중' : '미완료') + '</small><b>' + esc(r.title) + '</b>' + (r.fact ? '<span class="ad-fact">' + esc(adPlainLabel(r.fact)) + '</span>' : '') + '</button></li>';
       return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
     }).join("");
+    if (!ref && !plan) {
+      const first = adMapItems.findIndex(r => !r.done);
+      if (!adMap.dataset.ready && first >= 0) adMapIndex = first;
+    }
+    adMap.dataset.ready = "1";
     adMapSelect(adMapIndex, false);
   }
   function adMapRead(file) {
@@ -3229,7 +3400,7 @@ var TB = (function () {
     var rows = (t.crit || []).map(function (k) {
       var d = critDone(t.id, k);
       var automatic = d && proof.some(function (p) { return p.box === k.box; });
-      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(k.t) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>" + adReferenceButton(t, k.box, refs[k.box]);
+      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(adCheckText(t,k)) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>" + adReferenceButton(t, k.box, refs[k.box]);
     }).join("");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + ' <span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></h3>' +
       (c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : "") +
@@ -3292,7 +3463,7 @@ var TB = (function () {
     var k = firstOpenCrit(t), v = adTalk(t.id), me = ((v && v.turns) || []).filter(function (y) { return y.role === "user"; }).pop();
     if (me && !/진행|다음 단계|해 ?줘|만들|보고서|이어서|승인/.test(me.content || "") || me && /읽기만|만들지 말|설명|\?$/.test(String(me.content || "").trim()))   // 질문 — 파일이 생긴다고 약속하지 않는다
       return "질문이라 답만 와요 — 결과 폴더에 새 파일은 안 생겨요";
-    return k ? "완료 기준 「" + adClip(adPlain(k.t), 48) + "」을 채울 표·초안이 결과 폴더에 생기고, 답 끝에 한 일 · 볼 것 · 정할 것 카드가 와요"
+    return k ? "완료 기준 「" + adClip(adPlain(adCheckText(t,k)), 48) + "」을 채울 표·초안이 결과 폴더에 생기고, 답 끝에 한 일 · 볼 것 · 정할 것 카드가 와요"
       : "완료 기준을 다 채웠어요 — 결과 폴더에 「보고서」가 생겨요";
   }
   function adTools() { return (PLAN && PLAN.tools) || []; }
@@ -3601,7 +3772,7 @@ var TB = (function () {
     if (!t) { box.hidden = true; return; }
     box.hidden = false;
     var memo = ((t.book || {}).memo || []).length ? "<ul>" + t.book.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 적힌 것 없음</span>';
-    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + md(k.t) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
+    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + md(adCheckText(t,k)) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
     box.innerHTML = '<div class="sec-head"><h3>' + esc(t.id) + " " + esc(name(t)) + '</h3><span class="muted small">' + esc(track(t.track).name) + " · " + t.week + "주차" + (t.recurring ? "부터 매주" : "") + "</span></div>" +
       (t.exists ? "" : '<p class="warn small">볼트에 「' + esc(t.title) + '」 노트가 없어요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 생겨요.</p>') +
       '<dl class="kv"><dt>상품</dt><dd>' + t.products.map(prodChip).join(" ") + "</dd>" +
@@ -3635,7 +3806,7 @@ var TB = (function () {
     var chNames = CH.map(function (ch) { return PLAN.channels[ch].short || PLAN.channels[ch].name; }).join(" · ");
     var why = p.mine ? "Brainy가 내 답을 기다려요 — 승인 · 정할 것은 위 「내 차례」나 작업실 대화에서 답해요."
       : p.run ? "Brainy가 지금 이 과를 하는 중이에요 — 위 「지금 하는 것」에서 단계를 봐요."
-      : p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(k.t) : "")
+      : p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(adCheckText(t,k)) : "")
       : t.track === base.id && baseLeft ? esc(base.name || "공통 기반") + " " + baseLeft + "과가 남았어요. 다 끝내야 " + esc(chNames) + " 트랙이 열려요. 이 과가 다음 차례예요."
       : "계획 순서상 다음 과예요.";
     var chip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
@@ -3661,7 +3832,7 @@ var TB = (function () {
       var k = first && firstOpenCrit(first);
       var body = !first ? '<p class="small">이 트랙 태스크를 모두 끝냈어요.</p>' :
         '<p class="small num muted">' + esc(first.id) + " · " + first.week + "주차" + (first.estimate ? " · " + esc(first.estimate) : "") + "</p>" +
-        "<p><b>" + esc(name(first)) + "</b></p>" + (k ? '<p class="small muted">다음 체크할 기준: ' + md(k.t) + "</p>" : "") +
+        "<p><b>" + esc(name(first)) + "</b></p>" + (k ? '<p class="small muted">다음 체크할 기준: ' + md(adCheckText(first,k)) + "</p>" : "") +
         (commonLeft.length ? '<p class="small warn">' + esc(base.name) + "이 " + commonLeft.length + "개 남았어요: " + esc(commonLeft.slice(0, 2).map(name).join(", ")) + (commonLeft.length > 2 ? " 외 " + (commonLeft.length - 2) + "개" : "") + "</p>" : "") +
         stateSeg(first) + runBtn(first);
       return '<div class="panel" style="--c:' + color(c) + '"><span class="k">' + dot(c) + esc(PLAN.channels[c].name) + "</span>" + body + "</div>";
@@ -3721,7 +3892,7 @@ var TB = (function () {
       var trackChip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
       var off = canWrite(t) ? "" : " disabled";
       var crit = (t.crit || []).map(function (k) {
-        return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(k.t) + "</span></button>";
+        return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(adCheckText(t,k)) + "</span></button>";
       }).join("");
       return '<div class="trow2" data-row="' + esc(t.id) + '"><div class="info"><div class="head"><span class="tid">' + esc(t.id) + "</span>" + trackChip + t.products.map(prodChip).join("") +
         '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '/text">📘 참고서</a>' + runBtn(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +

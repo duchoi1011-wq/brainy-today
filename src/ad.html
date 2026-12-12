@@ -807,6 +807,7 @@ body.work .book { gap: 16px; }
     view: view, lesson: function () { return view() === "book" ? curLesson() : askId ? taskBy(askId) : null; }, lessons: function () { return PLAN ? lessonList() : []; },
     state: function (id) { return stateOf(id); }, open: function (id) { location.hash = "#book/" + id; }
   };
+/*@include ad-guide.js*/
 /*@include ad-visual.js*/
 /*@include practice-talk.js*/
 /*@include ad-talk.js*/
@@ -884,7 +885,7 @@ body.work .book { gap: 16px; }
     if (!t) { box.hidden = true; return; }
     box.hidden = false;
     var memo = ((t.book || {}).memo || []).length ? "<ul>" + t.book.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 적힌 것 없음</span>';
-    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + md(k.t) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
+    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + md(adCheckText(t,k)) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
     box.innerHTML = '<div class="sec-head"><h3>' + esc(t.id) + " " + esc(name(t)) + '</h3><span class="muted small">' + esc(track(t.track).name) + " · " + t.week + "주차" + (t.recurring ? "부터 매주" : "") + "</span></div>" +
       (t.exists ? "" : '<p class="warn small">볼트에 「' + esc(t.title) + '」 노트가 없어요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 생겨요.</p>') +
       '<dl class="kv"><dt>상품</dt><dd>' + t.products.map(prodChip).join(" ") + "</dd>" +
@@ -918,7 +919,7 @@ body.work .book { gap: 16px; }
     var chNames = CH.map(function (ch) { return PLAN.channels[ch].short || PLAN.channels[ch].name; }).join(" · ");
     var why = p.mine ? "Brainy가 내 답을 기다려요 — 승인 · 정할 것은 위 「내 차례」나 작업실 대화에서 답해요."
       : p.run ? "Brainy가 지금 이 과를 하는 중이에요 — 위 「지금 하는 것」에서 단계를 봐요."
-      : p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(k.t) : "")
+      : p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(adCheckText(t,k)) : "")
       : t.track === base.id && baseLeft ? esc(base.name || "공통 기반") + " " + baseLeft + "과가 남았어요. 다 끝내야 " + esc(chNames) + " 트랙이 열려요. 이 과가 다음 차례예요."
       : "계획 순서상 다음 과예요.";
     var chip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
@@ -944,7 +945,7 @@ body.work .book { gap: 16px; }
       var k = first && firstOpenCrit(first);
       var body = !first ? '<p class="small">이 트랙 태스크를 모두 끝냈어요.</p>' :
         '<p class="small num muted">' + esc(first.id) + " · " + first.week + "주차" + (first.estimate ? " · " + esc(first.estimate) : "") + "</p>" +
-        "<p><b>" + esc(name(first)) + "</b></p>" + (k ? '<p class="small muted">다음 체크할 기준: ' + md(k.t) + "</p>" : "") +
+        "<p><b>" + esc(name(first)) + "</b></p>" + (k ? '<p class="small muted">다음 체크할 기준: ' + md(adCheckText(first,k)) + "</p>" : "") +
         (commonLeft.length ? '<p class="small warn">' + esc(base.name) + "이 " + commonLeft.length + "개 남았어요: " + esc(commonLeft.slice(0, 2).map(name).join(", ")) + (commonLeft.length > 2 ? " 외 " + (commonLeft.length - 2) + "개" : "") + "</p>" : "") +
         stateSeg(first) + runBtn(first);
       return '<div class="panel" style="--c:' + color(c) + '"><span class="k">' + dot(c) + esc(PLAN.channels[c].name) + "</span>" + body + "</div>";
@@ -1004,7 +1005,7 @@ body.work .book { gap: 16px; }
       var trackChip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
       var off = canWrite(t) ? "" : " disabled";
       var crit = (t.crit || []).map(function (k) {
-        return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(k.t) + "</span></button>";
+        return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(adCheckText(t,k)) + "</span></button>";
       }).join("");
       return '<div class="trow2" data-row="' + esc(t.id) + '"><div class="info"><div class="head"><span class="tid">' + esc(t.id) + "</span>" + trackChip + t.products.map(prodChip).join("") +
         '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '/text">📘 참고서</a>' + runBtn(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +
