@@ -453,7 +453,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(document.getElementById("home-ai-engine"));
   window.addEventListener("brainy-engine-change", function(e) {
     var st=e.detail, row=document.querySelector("#sheet .bp-models");
-    if(row) row.hidden=(st.app === "inherit" ? st.global : st.app) === "gpt";
+    if(row) row.hidden=(st.app === "inherit" ? st.global : st.app) === "gpt" || st.profile !== "auto";
   });
   var DEPTH = ["", "낯섦", "만남", "소화", "실행", "원칙"];
   var DOW = ["일", "월", "화", "수", "목", "금", "토"];

@@ -13,7 +13,7 @@ function viewClaude(){
   var cur3 = d.groups.map(function(g){ return claudeModel(g.id) }).join(",");
   function chip(on, act, v, label, title){ return "<button class=\"chip" + (on ? " on" : "") + "\" data-act=\"" + act + "\" data-v=\"" + esc(v) + "\"" + (title ? " title=\"" + esc(title) + "\"" : "") + ">" + esc(label) + "</button>" }
   var h = "<section class=\"card\"><div class=\"card-h\"><h3>Claude 모드</h3><span class=\"n\">이 앱 전체</span></div>" +
-    "<p class=\"lead\">앱 대화와 맥이 하는 일마다 어떤 Claude가 일할지 골라요. 「깊게」일수록 똑똑하지만 사용량을 많이 써요. 바꾸면 다음 일부터 바로 적용돼요.</p>" +
+    "<p class=\"lead\">앱 대화와 맥이 하는 일마다 어떤 Claude가 일할지 골라요. 「깊게」일수록 똑똑하지만 사용량을 많이 써요. 상단 「이 앱의 AI」에서 Claude와 자동을 고르면 이 설정을 사용해요. 상단에서 모델을 직접 지정하면 그 선택이 먼저 적용돼요.</p>" +
     "<h4>한 번에 고르기</h4><div class=\"chips\">" + d.presets.map(function(p){ var on = d.groups.map(function(g){ return p.values[g.id] }).join(",") === cur3; return chip(on, "clpreset", p.id, p.name) }).join("") + "</div>" +
     "<h4>일마다 — 얼마나 깊게</h4><div class=\"list\">" + d.groups.map(function(g){ var m = claudeModel(g.id);
       return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc(g.name) + "</b> <span class=\"num muted\">기본 " + esc(modelName(g.default)) + "</span></div><div class=\"it-d\">" + esc(g.what) + "</div>" +

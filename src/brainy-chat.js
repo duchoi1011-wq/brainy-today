@@ -37,12 +37,13 @@
   function localSend(req, o) {
     var sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {}
     var mdl = lmodel || (HOOK.mode && HOOK.mode().model) || "";   // 고른 모델 → 없으면 앱이 정한 값 → 없으면 서버 기본
-    return window.BRAINY_ENGINE.resolve().then(function (engine) {
+    return window.BRAINY_ENGINE.request().then(function (choice) {
+    var engine = choice.engine;
     var prev = ""; try { prev = localStorage.getItem(KEY + ".engine") || "claude"; } catch(e) {}
     if (engine !== prev || engine === "gpt") sid = "";
     var history = !sid ? clean(turns).filter(function(t, i, all) { return !(i === all.length-1 && t.role === "user" && t.content === req.q); }) : [];
     return fetch(HOOK.local === true ? "/api/chat" : HOOK.local, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: req.q, ctx: req.ctx, session: sid, model: mdl, engine: engine, appKey: APP.key, history: history }), signal: o.signal }).then(function (res) {
+      body: JSON.stringify({ q: req.q, ctx: req.ctx, session: sid, model: mdl, modelProfile: choice.profile, engine: engine, appKey: APP.key, history: history }), signal: o.signal }).then(function (res) {
       if (!res.ok || !res.body) return res.text().then(function (t) { throw new Error("앱 서버가 답하지 않았어요 (" + res.status + ") " + t.slice(0, 120)); });
       var rd = res.body.getReader(), dec = new TextDecoder(), buf = "", out = "";
       function line(l) {
@@ -202,7 +203,7 @@
   engineRow.appendChild(document.createTextNode("답할 AI")); box.insertBefore(engineRow, box.children[1]);
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineRow);
   window.addEventListener("brainy-engine-change", function (e) {
-    var s=e.detail, g=(s.app === "inherit" ? s.global : s.app) === "gpt";
+    var s=e.detail, g=(s.app === "inherit" ? s.global : s.app) === "gpt" || s.profile !== "auto";
     box.classList.toggle("engine-gpt",g);
     box.querySelectorAll(".bc-lm,.bp-models").forEach(function (el) { el.hidden=g; });
   });
