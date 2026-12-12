@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b3185473a5"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
-<script src="../shim.js?v=b3185473a5"></script>
+<script>window.BRAINY_VERSION = "d4e1759dd1"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
+<script src="../shim.js?v=d4e1759dd1"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2756,12 +2756,19 @@ var TB = (function () {
     adMapStop();
     adMap.dataset.lesson = t.id;
     adMap.querySelector("h2").textContent = t.id + " " + name(t);
+    adMap.showModal();
+    adMapIndex = 0;
+    adRefreshOpenMap();
+  }
+  function adRefreshOpenMap() {
+    if (!adMap || !adMap.open) return;
+    var t = taskBy(adMap.dataset.lesson);
+    if (!t) return;
     adMapItems = adTraceRows(t);
     adMap.querySelector("ol").innerHTML = adMapItems.map(function (r, i) {
       return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
     }).join("");
-    adMap.showModal();
-    adMapSelect(0, false);
+    adMapSelect(adMapIndex, false);
   }
   function adMapRead(file) {
     adMapStop();
@@ -3261,7 +3268,7 @@ var TB = (function () {
       : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '/read">📖 먼저 읽기</a>';
     var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
       "<h2>" + esc(name(t)) + "</h2>" + (c.N ? '<div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div></div>' : "") +
-      '<p class="why">' + why + '</p><div class="acts">' + acts + "</div>";
+      '<p class="why">' + why + '</p><div class="acts">' + acts + adMapButton(t) + "</div>";
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   }
 
@@ -3550,7 +3557,7 @@ var TB = (function () {
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
         TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); }
       }, function () {});
-      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
+      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {
         var v = s.exists ? s.data() : null;
         if (apply(v)) { clearTimeout(timer); adApplyProofs(); }

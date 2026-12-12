@@ -119,12 +119,19 @@
     adMapStop();
     adMap.dataset.lesson = t.id;
     adMap.querySelector("h2").textContent = t.id + " " + name(t);
+    adMap.showModal();
+    adMapIndex = 0;
+    adRefreshOpenMap();
+  }
+  function adRefreshOpenMap() {
+    if (!adMap || !adMap.open) return;
+    var t = taskBy(adMap.dataset.lesson);
+    if (!t) return;
     adMapItems = adTraceRows(t);
     adMap.querySelector("ol").innerHTML = adMapItems.map(function (r, i) {
       return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
     }).join("");
-    adMap.showModal();
-    adMapSelect(0, false);
+    adMapSelect(adMapIndex, false);
   }
   function adMapRead(file) {
     adMapStop();
