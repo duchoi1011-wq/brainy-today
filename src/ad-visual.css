@@ -1,5 +1,15 @@
 
-.toc:not([open]) summary > span[aria-hidden] { transform: rotate(-90deg); }
+.toc-rail-icon { display: none; }
+.toc:not([open]) > summary .toc-arrow { transform: rotate(-90deg); }
+@media (min-width: 761px) {
+  .book:has(> .toc:not([open])) { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
+  body.work .wrap:has(#view-book:not([hidden]) .toc:not([open])) { max-width: none; }
+  .toc:not([open]) { padding: 0; }
+  .toc:not([open]) > summary { justify-content: center; padding: 0; }
+  .toc:not([open]) > summary #toc-sum,
+  .toc:not([open]) > summary .toc-arrow { display: none; }
+  .toc:not([open]) > summary .toc-rail-icon { display: block; font-size: 19px; }
+}
 .toc .wkh { cursor: pointer; min-height: 44px; }
 .toc .wkh::after { content: "＋"; }
 .toc details[open] > .wkh::after { content: "−"; }

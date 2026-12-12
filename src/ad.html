@@ -510,7 +510,7 @@ body.work .book { gap: 16px; }
 
   <main id="view-book" class="view" hidden>
     <div class="book">
-      <details class="toc panel" id="toc-box" open><summary><span id="toc-sum">목차</span><span class="muted small" aria-hidden="true">▾</span></summary><nav id="toc" aria-label="교과서 목차"></nav></details>
+      <details class="toc panel" id="toc-box" open><summary aria-label="교과서 목차" title="교과서 목차 접기 또는 펼치기"><span class="toc-rail-icon" aria-hidden="true">☰</span><span id="toc-sum">목차</span><span class="toc-arrow muted small" aria-hidden="true">▾</span></summary><nav id="toc" aria-label="교과서 목차"></nav></details>
       <article class="lesson" id="lesson"><p class="empty">볼트 태스크 읽는 중…</p></article>
     </div>
   </main>
@@ -1165,8 +1165,13 @@ body.work .book { gap: 16px; }
   document.addEventListener("focusout", function (e) { if (e.target.getAttribute && e.target.getAttribute("data-note")) setTimeout(flushBuild, 300); });
 
   /* ---------- 시작 ---------- */
-  (function () {   // 폰: 목차는 접어 두고 지금 과 이름만 — 창 너비가 바뀌어도 (2026-12-05 설계 실측: 넓게 연 뒤 좁히면 펼친 채 남아 입력 칸이 y 1,957)
-    var mq = window.matchMedia("(max-width: 760px)"), fit = function () { $("toc-box").open = !mq.matches; };
+  (function () {
+    var mq = window.matchMedia("(max-width: 760px)"), toc = $("toc-box");
+    var fit = function () { toc.open = !mq.matches && store("ad.toc.desktop") !== "closed"; };
+    toc.querySelector("summary").addEventListener("click", function () {
+      if (!mq.matches) store("ad.toc.desktop", toc.open ? "closed" : "open");
+    });
+    toc.addEventListener("toggle", function () { adFit(); WT.paint(); });
     fit(); if (mq.addEventListener) mq.addEventListener("change", fit);
   })();
   /* 작업실을 첫 화면에 맞춘다 — 처음 열 때 스크롤 없이 입력 칸까지 (U1). ✦ Brainy 는 머리 줄에 있어 아래 자리를 비우지 않는다 */

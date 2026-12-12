@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "e8760c2d46"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
-<script src="../shim.js?v=e8760c2d46"></script>
+<script>window.BRAINY_VERSION = "22fe8f3918"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}}};</script>
+<script src="../shim.js?v=22fe8f3918"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -440,7 +440,17 @@ tr:last-child td { border-bottom: 0; }
 .book { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; }
 .toc { padding: 6px 0; position: sticky; top: calc(12px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 24px); overflow: auto; }
 
-.toc:not([open]) summary > span[aria-hidden] { transform: rotate(-90deg); }
+.toc-rail-icon { display: none; }
+.toc:not([open]) > summary .toc-arrow { transform: rotate(-90deg); }
+@media (min-width: 761px) {
+  .book:has(> .toc:not([open])) { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
+  body.work .wrap:has(#view-book:not([hidden]) .toc:not([open])) { max-width: none; }
+  .toc:not([open]) { padding: 0; }
+  .toc:not([open]) > summary { justify-content: center; padding: 0; }
+  .toc:not([open]) > summary #toc-sum,
+  .toc:not([open]) > summary .toc-arrow { display: none; }
+  .toc:not([open]) > summary .toc-rail-icon { display: block; font-size: 19px; }
+}
 .toc .wkh { cursor: pointer; min-height: 44px; }
 .toc .wkh::after { content: "＋"; }
 .toc details[open] > .wkh::after { content: "−"; }
@@ -1067,7 +1077,7 @@ body.work .book { gap: 16px; }
 
   <main id="view-book" class="view" hidden>
     <div class="book">
-      <details class="toc panel" id="toc-box" open><summary><span id="toc-sum">목차</span><span class="muted small" aria-hidden="true">▾</span></summary><nav id="toc" aria-label="교과서 목차"></nav></details>
+      <details class="toc panel" id="toc-box" open><summary aria-label="교과서 목차" title="교과서 목차 접기 또는 펼치기"><span class="toc-rail-icon" aria-hidden="true">☰</span><span id="toc-sum">목차</span><span class="toc-arrow muted small" aria-hidden="true">▾</span></summary><nav id="toc" aria-label="교과서 목차"></nav></details>
       <article class="lesson" id="lesson"><p class="empty">볼트 태스크 읽는 중…</p></article>
     </div>
   </main>
@@ -3516,8 +3526,13 @@ var TB = (function () {
   document.addEventListener("focusout", function (e) { if (e.target.getAttribute && e.target.getAttribute("data-note")) setTimeout(flushBuild, 300); });
 
   /* ---------- 시작 ---------- */
-  (function () {   // 폰: 목차는 접어 두고 지금 과 이름만 — 창 너비가 바뀌어도 (2026-12-05 설계 실측: 넓게 연 뒤 좁히면 펼친 채 남아 입력 칸이 y 1,957)
-    var mq = window.matchMedia("(max-width: 760px)"), fit = function () { $("toc-box").open = !mq.matches; };
+  (function () {
+    var mq = window.matchMedia("(max-width: 760px)"), toc = $("toc-box");
+    var fit = function () { toc.open = !mq.matches && store("ad.toc.desktop") !== "closed"; };
+    toc.querySelector("summary").addEventListener("click", function () {
+      if (!mq.matches) store("ad.toc.desktop", toc.open ? "closed" : "open");
+    });
+    toc.addEventListener("toggle", function () { adFit(); WT.paint(); });
     fit(); if (mq.addEventListener) mq.addEventListener("change", fit);
   })();
   /* 작업실을 첫 화면에 맞춘다 — 처음 열 때 스크롤 없이 입력 칸까지 (U1). ✦ Brainy 는 머리 줄에 있어 아래 자리를 비우지 않는다 */
