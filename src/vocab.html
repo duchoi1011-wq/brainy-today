@@ -112,6 +112,12 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 #bank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #bank button,.rv-filters select,.rv-early,.rv-management .btn,.rv-requests,.priority-card .btn{min-height:44px}
 #dom[hidden],#nav a[hidden]{display:none}
+.rv-stages{margin:0;padding:0;border:0;min-width:0}
+.rv-stages input{accent-color:var(--accent);margin:0}
+.rv-all-stages,.rv-stage span{display:flex;align-items:center;gap:6px}
+.rv-all-stages{min-height:44px;width:fit-content;cursor:pointer}
+.rv-stage:has(:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.rv-stage strong{font-size:20px}
 .rv-filters label{display:grid;align-content:start;gap:4px;font-weight:600;min-width:0}
 .rv-filters select{min-width:0;padding:4px 8px}
 .rv-early{display:flex;gap:8px;align-items:center;cursor:pointer}

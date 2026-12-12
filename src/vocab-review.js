@@ -48,11 +48,11 @@ function rvLink(scope = {}){
   return "#review" + (q.size ? "?" + q : "");
 }
 const rvSeen = new Map();
-const rvScopeKey = () => S.domain + rvLink(rvScope());
+const rvScopeKey = (scope = rvScope()) => S.domain + rvLink(scope);
 function rvPool(scope = rvScope(), omitSeen = true){
   const {field, stage, priority, early} = scope;
   const today = kday(), due = [], fresh = [];
-  const seen = early && omitSeen ? rvSeen.get(rvScopeKey()) : null;
+  const seen = early && omitSeen ? rvSeen.get(rvScopeKey(scope)) : null;
   for (const term of TERMS) {
     if (seen?.has(term.id) || field && term.cat !== field || stage && lv(term.id) !== stage ||
         priority && !isPriority(term, priority)) continue;
@@ -223,13 +223,14 @@ function renderReview(){
   return `${statusNote()}${voEditFeed()}
     <section class="card stack">
       <div class="stack">
-        <h2>${finished ? "이번 묶음 완료" : "복습할 분량"}</h2>
+        <h2>${finished ? "이번 묶음 완료" : "단계별 복습 시험"}</h2>
         ${finished ? `<p class="small muted">채점 결과 · 알았음 ${ok}회 · 헷갈림 ${mid}회 · 몰랐음 ${bad}회</p>` : ""}
       </div>
       <form id="rv-plan" class="stack">
+        ${rvStagePicker(scope)}
+        ${due || fresh ? `<button type="submit" class="btn primary">${finished ? "계속 시험 보기" : (scope.stage ? LV[scope.stage] + " 단계 시험 시작" : "복습 시험 시작")}</button>` : ""}
         <div class="rv-amounts rv-filters">
           ${rvSelect("field", "분야", [["", "모든 분야"], ...CATS.map(c => [c, c])], scope.field)}
-          ${rvSelect("stage", "학습 단계", [[0, "모든 단계"], ...Object.entries(LV).map(([n, name]) => [n, n + " " + name])], scope.stage)}
           ${rvSelect("priority", "우선순위", [["", "전체 단어"], ["soon", "곧 배울 말"], ["work", "일에 바로 쓸 말"]], scope.priority)}
         </div>
         <label class="rv-early"><input type="checkbox" id="rv-early" data-rv-filter="early" ${scope.early ? "checked" : ""}> 날짜에 관계없이 복습</label>
@@ -238,7 +239,6 @@ function renderReview(){
             ${rvAmount("due", scope.early ? "배운 단어" : "오늘 복습", due, scope.early ? 10 : due)}
             ${rvAmount("fresh", "새 단어", fresh, scope.priority ? fresh : RV_NEW_DEFAULT)}
           </div>
-          <button type="submit" class="btn primary">${finished ? "계속 시험 보기" : "복습 시험 시작"}</button>
           <p id="rv-plan-note" class="small muted" role="status"></p>` :
           `<p class="muted" role="status">${TERMS.length ? "이 조건에 맞는 단어가 0개예요. 분야·단계를 넓히거나 날짜에 관계없이 복습해 보세요." : "이 단어장에 아직 단어가 없어요."}</p>`}
       </form>
@@ -248,6 +248,18 @@ function renderReview(){
     ${!scope.priority ? priorityCards(scope.stage, true) : ""}
     <a class="btn ghost rv-requests" href="#list" data-listcat="fix">오류·삭제 요청 ${fixList().length}건 보기</a>
     ${rvSchedule(scope)}`;
+}
+function rvStagePicker(scope){
+  return `<fieldset class="rv-stages" aria-label="복습할 단계 선택">
+    <label class="rv-all-stages"><input type="radio" id="rv-stage-0" name="stage" value="0" data-rv-filter="stage" ${scope.stage ? "" : "checked"}> 모든 단계</label>
+    <div class="stagegrid">${Object.entries(LV).map(([key, name]) => {
+      const stage = Number(key), pool = rvPool({ ...scope, stage });
+      return `<label class="stagebox rv-stage">
+        <span><input type="radio" id="rv-stage-${stage}" name="stage" value="${stage}" data-rv-filter="stage" ${scope.stage === stage ? "checked" : ""}> ${stage}단계 · ${name}</span>
+        <strong>${pool.due.length + pool.fresh.length}개</strong>
+      </label>`;
+    }).join("")}</div>
+  </fieldset>`;
 }
 function rvSelect(key, label, options, value){
   return `<label>${label}<select id="rv-${key}" data-rv-filter="${key}">
