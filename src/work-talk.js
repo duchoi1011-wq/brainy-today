@@ -50,9 +50,11 @@ window.WT = (() => {
   }
   /* 답 끝의 보고 블록 — 화면 글(say)과 블록(r)을 나눈다. ```actions(앱 도구)는 shim 이 이미 뺀다 */
   const RPT = /```report\s*\n([\s\S]*?)\n?```/;
+  let prepareReport;
   function report(text){
     const m = RPT.exec(String(text || "")); let r = null;
     if (m) { try { r = JSON.parse(m[1]); } catch (e) { r = null; } }
+    if (prepareReport && r && typeof r === "object") r = prepareReport(r, choices(text));
     return { say: String(text || "").replace(RPT, "").replace(CHO, "").trim(), r: r && typeof r === "object" ? r : null };
   }
   /* 예상 답안 블록 ```choices — JSON 배열(또는 한 줄에 하나). 닫히기 전(흐르는 중)에도 글에서 숨긴다 */
@@ -81,7 +83,7 @@ window.WT = (() => {
     return Object.assign(s, { k: s.ap || s.dec.length ? "mine" : "done" });
   }
 
-  function setup(o){ coll = o.coll; if (o.toast) toast = o.toast; }
+  function setup(o){ prepareReport = o.prepareReport; coll = o.coll; if (o.toast) toast = o.toast; }
   function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); else if (T) attach(T); }
   const slot = (id, cfg) => { CFG[id] = cfg; return `<div class="wt-slot" data-wt="${esc(id)}" data-cls="${esc(cfg.cls || "card")}"></div>`; };   // cls: 앱의 카드 모양 (콘텐츠 관제·강의 card · 광고 panel)
   const cfg = () => (T && CFG[T.id]) || {};
@@ -217,7 +219,7 @@ window.WT = (() => {
     const sl = /^\/(compact|compat|clear|new|reset)(?:\s+([\s\S]*))?$/i.exec(q);
     if (sl) { const ta0 = el().querySelector("#wt-in"); ta0.value = ""; ta0.dispatchEvent(new Event("input")); if (/^comp/i.test(sl[1])) compact((sl[2] || "").trim()); else newTalk(); return; }
     const to = t.to || "";
-    const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: report(x.content).say || x.content }));
+    const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: c.history && x.role === "assistant" ? c.history(x.content) : report(x.content).say || x.content }));
     const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
     t.turns.push(me, ai); t.to = "";
     const ta = el().querySelector("#wt-in"); ta.value = ""; delete DRAFT[t.id]; ta.dispatchEvent(new Event("input"));
@@ -225,7 +227,7 @@ window.WT = (() => {
     save(); paint(true);
     const o = opts(t, ai, c);
     if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) o.model = BRAINY_PARTS.modelShort();
-    run(t, ai, c, sample([{ role: "user", content: [c.rules ? c.rules(to) : "", CHOICE_RULE].filter(Boolean).join("\n") }].concat(hist).concat([{ role: "user", content: q }]), o));
+    run(t, ai, c, sample([{ role: "user", content: [c.rules ? c.rules(to) : "", c.choiceRule || CHOICE_RULE].filter(Boolean).join("\n") }].concat(hist).concat([{ role: "user", content: q }]), o));
   }
   function begin(t, ai){ t.busy = true; t.t0 = +WM.toDate(ai.at) || Date.now(); t.ctl = new AbortController(); t.doing = ""; t.prog = null; t.kept = 0; }
   function opts(t, ai, c){
@@ -292,7 +294,7 @@ window.WT = (() => {
     const c = cfg(), ai = t.turns[t.turns.length - 1], pr = t.prog || {}, st = pr.steps || [];
     const head = !pr.status && !st.length ? (t.doing ? t.doing : "맥에 보내는 중 — 맥이 받으면 단계가 여기 쌓여요") : pr.status === "다시 시작" ? "맥 프로그램이 다시 켜져서 처음부터 다시 해요 — 다시 보낼 필요 없어요"
       : !st.length ? (t.doing || "맥이 받았어요 · 준비하는 중") : `동작 ${pr.nsteps || st.length}개째 · 지금: ${act(st[st.length - 1], true, c.tool)}`;
-    const ex = c.expect ? c.expect() : "", vis = report(ai.content).say;
+    const ex = c.expect ? c.expect() : "", vis = report(ai.content).say.replace(/\x60{3}report[\s\S]*$/, "");
     return `<p class="wait"><span class="dot" aria-hidden="true"></span><span><b class="wt-clock">${esc(clock(Math.round((Date.now() - t.t0) / 1000)))}</b> · ${esc(head)}</span></p>${st.length ? acts(st, pr.nsteps, true) : ""}${ex ? `<p class="wt-exp"><b>끝나면</b> ${esc(ex)}</p>` : ""}${vis ? `<div class="tx streaming">${esc(vis)}</div>` : ""}`;
   }
   const hm = iso => { const t = WM.toDate(iso); return t ? String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : ""; };
@@ -305,7 +307,7 @@ window.WT = (() => {
     const rv = Array.isArray(r.review) ? r.review.filter(v => v && v.file) : [];
     if (rv.length) { const M = rv.map(v => find(v.file)), F = M.filter(Boolean), lk = "wtr|" + T.id + "|" + i;
       h += `<div class="wr"><h4>검토할 것 · ${rv.length}</h4>${rv.map((v, k) => `<div class="wr-rv">${M[k] ? WM.cards([M[k]], lk, 1, F) : `<span class="fchip">${esc(String(v.file).split("/").pop())}</span>`}<p class="small">${esc(v.look || "")}${M[k] ? "" : ' <span class="muted">· 미리보기는 몇 초 뒤 떠요</span>'}</p></div>`).join("")}</div>`; }
-    const dec = Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : [];
+    const dec = !cfg().questionCard && Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : [];
     if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${esc(r.next)}</p>` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && !cho && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
     return h;
   }
@@ -325,8 +327,9 @@ window.WT = (() => {
     else { const { say, r } = report(x.content), cho = choices(x.content).length > 0, dz = !x.err && c.deco ? c.deco(say, last, cho) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
       const line = r && r.say ? `<p class="wr-say">${esc(r.say)}</p>` : "";
       const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${esc(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${esc(say)}</div>`;
-      body = line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
-    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err ? picks(x.content) : ""}${made(i)}</div></div>`;
+      const question = c.questionCard && !x.err ? c.questionCard(r, choices(x.content), last, say) : "";
+      body = line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + question + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
+    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${made(i)}</div></div>`;
   }
   function paintLast(t){
     if (t && t !== T) return;
