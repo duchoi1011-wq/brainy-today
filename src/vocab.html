@@ -108,6 +108,19 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 #tabbar a{flex:0 1 200px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
 #tabbar a span{font-size:18px;line-height:1.1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
+.rv-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rv-amount{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.rv-amount label{font-weight:700}
+.rv-count{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;margin-top:4px}
+.rv-count input{min-width:0;width:100%;padding:4px 8px;font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
+.rv-count .btn,.rv-top .btn{padding:4px 8px}
+#rv-plan .btn,.rv-top .btn,.rv-count input,.rv-schedule summary{min-height:44px}
+#rv-plan-note:empty{display:none}
+.rv-schedule summary{cursor:pointer;font-weight:700;padding-block:8px}
+.rv-top p{margin:0}
+.flash > .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.flash > .btns .btn{min-height:44px;padding-inline:4px}
+.flash > .btns .btn:only-child{grid-column:1 / -1}
 .sched{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;margin-top:8px}
 .sched div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
 .sched i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--l2);min-height:3px}
@@ -651,8 +664,15 @@ function render(){
   document.querySelectorAll("#nav a, #tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
   const main = document.getElementById("view");
   const searchFocused = ae && ae.id === "listQ";
+  const reviewInput = v === "review" && ae?.matches("#rv-plan input");
+  const scheduleOpen = v === "review" && main.querySelector(".rv-schedule")?.open;
   if (v === "list" && searchFocused) { document.getElementById("listOut").innerHTML = listRows(); return; }
   main.innerHTML = v === "stage" ? renderStage() : v === "new" ? renderNew() : v === "lec" ? (S.domain === "학습 단어장" ? renderLec() : `<section class="card"><p class="empty">강의 용어는 학습 단어장에만 있어요.<br>${esc(S.domain)}에는 아직 강의가 없어요.</p></section>`) : v === "field" ? (S.domain === "학습 단어장" && S.fieldMode === "lec" ? `<div class="fseg"><button class="chip" data-fmode="">단어장 분야</button><button class="chip on">강의 용어 분야</button></div>` + renderField() : renderDomField()) : v === "review" ? renderReview() : v === "list" ? renderList() : renderHome();
+  if (reviewInput) document.getElementById(ae.id)?.focus({ preventScroll: true });
+  if (scheduleOpen) {
+    const schedule = main.querySelector(".rv-schedule");
+    if (schedule) schedule.open = true;
+  }
   const domEl = document.getElementById("dom");
   domEl.innerHTML = Object.keys(DOMAINS).map(d => `<button role="tab" aria-selected="${S.domain===d}" class="${S.domain===d?"on":""}" data-dom="${d}">${d}<span>${ALL.filter(t => t.dom===d).length}</span></button>`).join("");
   domEdge(true);
