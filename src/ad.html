@@ -804,6 +804,13 @@ body.work .book { gap: 16px; }
         TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: "glossary", chtitle: "용어 풀이", unit: "모음", what: "용어", f: "콘텐츠·마케팅", terms: PLAN.glossary.map(function (g) { return { t: g.term, d: g.desc }; }) }) + "</section>" : "");
   }
   function runBtn(t) { return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
+  /* ✨ 고른 글 바꿔 보기(pick-rewrite.js)의 자리 열쇠 — 실제 과 번호(#book 만 열어도 그때 보이는 과) · 참고서 크게 읽기는 따로 (2026-12-14 검수 1) */
+  window.PX_PAGE = function () {
+    if (!PLAN) return null;
+    var v = view(); if (v !== "book") return "ad|" + v;
+    if (ui.lesson === "memo") return "ad|memo";
+    var t = curLesson(); return t ? "ad|book:" + t.id + (ui.text ? ":text" : "") : null;
+  };
   var askId = "";   // ▶ Brainy 진행으로 부탁한 과 — 교과서 밖에서도 ctx() 가 그 과 내용을 보낸다
   window.AD_APP = {   // ad-brainy.js 가 읽는 것 — 지금 화면·과
     view: view, lesson: function () { return view() === "book" ? curLesson() : askId ? taskBy(askId) : null; }, lessons: function () { return PLAN ? lessonList() : []; },

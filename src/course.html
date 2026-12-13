@@ -463,6 +463,15 @@ function sumHtml(c){
 
 /* ── 화면 고르기 ── */
 const view = () => { const p = (location.hash || "#now").slice(1).split("/"); let v = p[0]; if (v === "log") v = p[1] === "memo" ? "memo" : "notes"; return ["now", "book", "map", "notes", "memo", "cell"].includes(v) ? v : "now"; };   // 교과서는 #book/<장> · 기록은 #log/notes · #log/memo (옛 #notes · #memo 도 됨) · 칸은 #cell/<강의 id>/<칸 번호표>
+/* ✨ 고른 글 바꿔 보기(pick-rewrite.js)의 자리 열쇠 — 강의 id + 화면 + 장 열쇠. #book 과 #book/<지금 장> 은 같은 열쇠, 강의를 바꾸면 #book/3 이라도 다른 열쇠 (2026-12-14 검수 1) */
+window.PX_PAGE = () => {
+  if (!loaded) return null;
+  const c = course(); if (!c) return null;
+  const v = view(), p = (location.hash || "").slice(1).split("/");
+  if (v === "book") { const sel = bookSel(c); return "course:" + c.id + "|book:" + (sel === "core" ? "core" : c.study && c.study[sel] ? tbKey(c.study[sel]) : "?"); }
+  if (v === "cell") return "course:" + decodeURIComponent(p[1] || c.id) + "|cell:" + decodeURIComponent(p[2] || S.cell || "");
+  return "course:" + c.id + "|" + v;
+};
 /* 칸 주소 #cell/<강의>/<칸> — 보고·지금 탭 링크가 그 칸으로 바로 (앱 규칙 「만들 때」 9). 옛 #cell 은 마지막에 연 칸 */
 function cellFromHash(){
   const p = (location.hash || "").slice(1).split("/"); if (p[0] !== "cell" || !p[1]) return;
