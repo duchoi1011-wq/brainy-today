@@ -311,6 +311,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .fold.pcard > .fhead .fx { margin-top: 3px; }
 .fold.pcard > .fbody > .fin { padding: 0 16px; gap: 12px; transition: opacity var(--fold-t) ease, transform var(--fold-t) ease, padding var(--fold-t) ease; }
 .fold.pcard.open > .fbody > .fin { padding: 14px 16px 16px; }
+/* 🧵 T3에서 이어서 일하기 — 줄 · 단추 44px(폰), 긴 이름은 줄바꿈 */
+.t3list { display: grid; gap: 6px; margin: 6px 0 12px; }
+.t3row { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; }
+.t3row input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+.t3row > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.t3q { display: grid; gap: 8px; }
+.t3qi { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.t3qn { font-weight: 700; color: var(--accent); }
+.t3qt { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+@media (pointer: coarse), (max-width: 600px) { .t3qi .btn, .t3q .progress-row .btn, .t3q .row .btn { min-height: 44px; } }
 .pcard .ptasks { display: grid; gap: 8px; padding-left: 12px; border-left: 2px solid var(--accent-soft); }
 .pcard .ptasks .task, .pcard .ptasks .task:first-child { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .pcard .ptasks .task b { font-size: 14px; }
@@ -463,6 +473,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
   var S = {
     tab: "today", area: "all", query: "", expanded: {},
+    t3sel: {}, t3q: null,   /* 🧵 T3에서 이어서 일하기 — 고른 일 · 열 초안 (기기 안에만, 서버에 안 씀) */
     main: null, wiki: null, checks: {}, marks: {},
     db: null, dbState: "loading", loaded: { main: false, wiki: false },
     drafts: {}, saved: {}, readOnly: false, speaking: null,
@@ -1140,6 +1151,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (m && S.projOpen) { var sp0 = (m.projects || []).filter(function (p) { return p.name === S.projOpen; })[0]; if (sp0) return viewProject(sp0); }
     var h = headView("프로젝트", "태스크에 쓰면 Brainy가 같이 일하고, 체크·산출물이 바로 쌓여요") + statusNotice();
     if (!m) return h + emptyMain();
+    h += viewT3();
     h += viewTodayTasks();
     h += '<h2 class="group-head">프로젝트 <span class="cnt">' + (m.projects || []).length + "개</span></h2>";
     (m.projects || []).forEach(function (p) {
@@ -2654,6 +2666,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       .then(function (r) { ai.t = (r && r.text) || ai.t; }, function (e) { ai.t = (e && e.text) || "답을 받지 못했어요. 다시 물어봐 주세요."; })
       .then(function () { ai.pending = false; S.lgAsk[n] = false; render(); });
   }
+/*@include home-t3.js*/
 /*@include home-ic.js*/  function ledgerChat() { if (S.chat && S.chat.busy) return; S.chat = { turns: [], busy: false, ctl: null, project: null }; }
   function ledgerAnswer(n, ans, note) {
     var it = ((S.ledger && S.ledger.items) || []).filter(function (x) { return String(x.n) === String(n); })[0];
@@ -2925,6 +2938,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var t = ev.target.closest("[data-act],[data-tab]"); if (!t) return;
     var act = t.getAttribute("data-act");
     if (!act && t.classList.contains("tab")) act = "tab";
+    if (/^t3/.test(act) && t3Act(act, t)) return;
     if (act === "tab") { S.tab = t.getAttribute("data-tab"); try { localStorage.setItem("brainy-tab", S.tab); } catch (e) {} render(); window.scrollTo(0, 0); return; }
     if (act === "check") { var k = t.getAttribute("data-key"); saveDay(function (b) { if (b.items[k]) delete b.items[k]; else b.items[k] = true; }); return; }
     if (act === "answer") { var q = t.getAttribute("data-q"); var txt = (S.drafts[q] || "").trim(); if (!txt) return; saveDay(function (b) { b.answers[q] = txt; }); S.drafts[q] = txt; answerNow(q, txt); return; }
