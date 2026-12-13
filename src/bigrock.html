@@ -404,8 +404,10 @@ function startSession(k, act){
   const used = sessList().filter(s => s.skill === k.key && s.mode === mode).map(s => s.item);
   const it = pool.find(x => !used.includes(x.id)) || pool[used.length % pool.length];
   const s = { id: uid(), skill: k.key, mode, short: act === "short", item: it.id, situ: it.situ, step: mode === "check" || act === "short" ? "attempt" : "example", help: [], startedAt: nowIso(), ver: D.version || "", crit: (D.coach || {}).version || "" };
-  saveSess(s);
+  /* 주소를 먼저 바꾼다 — 받침(shim)의 set 이 같은 호출 안에서 onSnapshot → render 를 다시 부르므로, 주소가 아직 「…/learn」이면 연습이 또 생겨 끝없이 되풀이된다 (2026-12-14 라이브 543개) */
+  SESS[s.id] = s;
   location.replace("#practice/" + k.key + "/s/" + s.id);
+  saveSess(s);
 }
 
 /* ── 실전 ── */

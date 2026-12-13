@@ -6,7 +6,7 @@
    돌리기: python3 build.py && node tests/br/run.mjs        (한 가지만: node tests/br/run.mjs 3)
    1 기기 줄(br.queue) 재진입 · 2 같은 경로 직렬화 · 최신 값 · 3 쓰기 실패 → 재연결 · 4 보내는 중 화면 닫기
    5 피드백 형식 틀림({}) · 6 다시 답 형식 틀림 · 7 다시 붙기 형식 틀림 · 8 다시 붙기 멈춤 → 글 복원 · 9 요청 번호 없이 기다림
-   10 지우기 실패 · 11 안 올라간 기록 있으면 지우기 막음 */
+   10 지우기 실패 · 11 안 올라간 기록 있으면 지우기 막음 · 12 주소로 연습 시작 — 하나만 생김(실제 받침 동기 알림 되풀이, 2026-12-14 라이브에서 543개) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -203,6 +203,19 @@ await test(11, "안 올라간 기록 · 작업 중이면 지우기를 막음", a
   ok(/올라간 뒤|못 올린/.test(await toastText()), "막는 안내가 없음: " + await toastText());
   ok(await server_("br.sess/k1s"), "안 올라간 기록이 있는데 지워짐");
   ok((await queue_())["br.sess/k1s"], "기기 줄이 지워짐");
+});
+
+await test(12, "주소로 연습 시작 — 서버 저장이 바로 다시 그려도 연습은 하나만 생김", async () => {
+  await fresh();
+  await ev(`location.hash = "#practice/k1/learn"; true`);
+  await waitFor(`/\\/s\\//.test(location.hash)`, 6000, "연습 주소로 바뀜");
+  await sleep(800);
+  const n = await ev(`Object.keys(window.__fakeDocs()).filter(k => k.indexOf("br.sess/") === 0).length`);
+  ok(n === 1, `연습이 ${n}개 생김(하나여야 함)`);
+  ok(await ev(`Object.keys(SESS).length === 1`), "화면의 연습 수가 하나가 아님");
+  ok(await ev(`/내 차례/.test(document.getElementById("view").textContent)`), "연습 화면(예시 → 내 차례)이 안 보임");
+  ok(!(await ev(`!document.getElementById("qbar").hidden`)), "경고 줄이 뜸");
+  noErrors();
 });
 
 P.close(); chrome.close(); server.close();

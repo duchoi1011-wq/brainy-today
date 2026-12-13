@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "459080f50a"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.talk", "bchat"]};</script>
-<script src="../shim.js?v=459080f50a"></script>
+<script>window.BRAINY_VERSION = "a026390946"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.talk", "bchat"]};</script>
+<script src="../shim.js?v=a026390946"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1374,8 +1374,10 @@ function startSession(k, act){
   const used = sessList().filter(s => s.skill === k.key && s.mode === mode).map(s => s.item);
   const it = pool.find(x => !used.includes(x.id)) || pool[used.length % pool.length];
   const s = { id: uid(), skill: k.key, mode, short: act === "short", item: it.id, situ: it.situ, step: mode === "check" || act === "short" ? "attempt" : "example", help: [], startedAt: nowIso(), ver: D.version || "", crit: (D.coach || {}).version || "" };
-  saveSess(s);
+  /* 주소를 먼저 바꾼다 — 받침(shim)의 set 이 같은 호출 안에서 onSnapshot → render 를 다시 부르므로, 주소가 아직 「…/learn」이면 연습이 또 생겨 끝없이 되풀이된다 (2026-12-14 라이브 543개) */
+  SESS[s.id] = s;
   location.replace("#practice/" + k.key + "/s/" + s.id);
+  saveSess(s);
 }
 
 /* ── 실전 ── */
