@@ -193,6 +193,17 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 .study-form summary{cursor:pointer;padding:10px 0}
 .study-form .pl-in,.study-pair select{min-height:44px;min-width:0}
 @media(max-width:540px){.study-pair{grid-template-columns:minmax(0,1fr);gap:3px}.study-fields .btn{padding-inline:6px}}
+/* 좁은 창은 공통 동기화·대화·AI 버튼 아래에 제목을 한 줄로 둔다. */
+@media(max-width:959px){
+  header>.brand{padding-right:0;gap:6px;align-items:center}
+  header>.brand #sub{display:none}
+  header>.brand small.muted{flex-basis:auto!important}
+  header>.brand{padding-top:46px}
+  .brand h1{font-size:18px}
+  .brand small{font-size:11px}
+  #pals{flex-wrap:nowrap;overflow:auto}
+  #pals .chip{flex:none}
+}
 </style>
 
 <div class="wrap">
