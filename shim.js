@@ -286,6 +286,7 @@
     if (o.status === "오류") { aiFail(id, "unavailable", o.error || "맥에서 답하지 못했어요", (w.text ? w.text + "\n\n" : "") + "⚠ " + (o.error || "맥에서 답하지 못했어요")); return; }
     if (o.status === "취소") { aiFail(id, "cancelled", "멈췄어요"); return; }
     if (o.status !== "끝") return;
+    if (w.opts.onMeta && (o.used || o.secs != null)) { try { w.opts.onMeta({ used: o.used || "", secs: o.secs }); } catch (e) {} }
     delete aiWait[id]; w.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); aiStop(w);
     sb.from("docs").delete().eq("path", "ai_out/" + id).then(function () {}, function () {});
     // 앱 도구 실행 (체크·기록·식단·태스크 로그 …) — 페이지가 준 도구를 그대로 부른다
@@ -332,6 +333,11 @@
         req.modelProfile = choice.profile;
         if (opts.agent) { req.agent = String(opts.agent); if (opts.agentName) req.agentName = String(opts.agentName); }   // 받는 사람 — 맥이 ~/agents/<폴더> 에서 답한다 (전체 현황 · 2026-11-28)
         req.engine = choice.engine; req.appKey = APP.key;   // 엔진 claude · gpt · gemini — 맥 ai_runner 가 고른다 (맥으로만 갈 때만 뜻이 있다)
+        /* opts.pin = { engine, model, effort } — 이 요청 하나만 모델·강도를 직접 고른다(큰바위 훈련기 상황극 · 2026-12-14). 앱 · 전체 AI 설정은 그대로.
+           맥(ai_provider.gpt_pin)이 허용 목록에 없는 값은 무시하고 평소 설정으로 답한다. 실제로 답한 모델은 opts.onMeta({ used, secs }) 로 돌려준다 */
+        var pin = opts.pin;
+        if (pin && pin.engine === "gpt" && pin.model) { req.engine = "gpt"; req.pinModel = String(pin.model); req.pinEffort = String(pin.effort || ""); }
+        else if (pin && pin.engine === "claude" && pin.model) { req.engine = "claude"; req.model = String(pin.model); }
         if (opts.long) { req.long = true; opts.nolimit = true; }   // 긴 일(같이 하기 칸)도 한도 없음 — 2026-12-09 동욱 「대화하는데 시간 제한이나 뭐 이런 것들이 없고 데스크톱과 동일하게」 (전엔 90분)
         if (opts.nolimit) req.nolimit = true;   // 한도 없음 — 맥이 끝날 때까지 돌리고, 화면도 시간으로 끊지 않는다. 멈추기는 동욱이 ■ 로 (대화창 · 2026-12-08 동욱 「한도 없이 진행하기로 해」)
         if (opts.onId) { try { opts.onId(id); } catch (e) {} }   // 화면을 닫았다 열어도 sample.watch(id) 로 다시 붙게

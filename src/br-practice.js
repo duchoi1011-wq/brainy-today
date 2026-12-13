@@ -1,5 +1,6 @@
 /* 큰바위 훈련기 — 연습 한 장씩 (bigrock.html 의 /*@include*\/ 자리에 들어간다 · 같은 스크립트 안이라 D · SESS · saveSess · toast 를 그대로 쓴다).
-   단계: example 예시 → attempt 내 답 → wait 코치가 읽는 중 → feedback 7칸 → retry 다시 → recheck 바뀐 점 확인 → pick 실전 고르기 → done.
+   단계: example 예시 → attempt 내 답 → wait 코치가 읽는 중 → feedback 7칸 → retry 다시 → recheck 바뀐 점 확인 → done. 연습은 연습만으로 끝난다.
+   실전은 매번 고르지 않는다 — 원할 때 실전 탭에서 따로 적는다 (2026-12-14 동욱 「왜 실전이 연습 하나씩마다 다 들어가야하나」). 예전 판에서 「pick」에 멈춘 연습은 「끝내기」 한 번으로 마친다.
    확인 모드(mode "check")는 예시 · 힌트 없이 attempt 부터. 짧게(short)는 예시를 접고 원리 한 줄만.
    답을 잃지 않는다: 쓰는 칸은 입력마다 이 기기에(data-draft) · 「피드백 받기」는 첫 답을 먼저 기록(br.sess)에 쓰고 나서 맥에 보낸다.
    같은 세션을 두 번 보내지 않는다: 도는 중(RUN)이면 막고, 요청 번호(fbRid · rcRid)가 남아 있으면 새로 보내지 않고 sample.watch 로 다시 붙는다.
@@ -13,7 +14,7 @@ function practiceView(r){
   if (!s) return `<div class="center card stack tight"><p class="lead">이 연습을 못 찾았어요</p><p class="sub">${LIVE.sess ? "지워졌거나 주소가 바뀌었어요." : "기록을 불러오는 중이에요…"}</p><a class="btn" href="#today">오늘로</a></div>`;
   const k = skillOf(s.skill), it = itemOf(s);
   if (!k || !it) return `<div class="center card stack tight"><p class="lead">이 연습의 훈련 내용을 못 찾았어요</p><p class="sub">볼트 훈련 내용에서 상황이 바뀌었을 수 있어요. 쓴 답은 기록에 남아 있어요.</p><a class="btn" href="#log">기록 보기</a></div>`;
-  const body = { example: stExample, attempt: stAttempt, wait: stWait, feedback: stFeedback, retry: stRetry, recheck: stRecheck, pick: stPick, done: stDone }[s.step] || stAttempt;
+  const body = { example: stExample, attempt: stAttempt, wait: stWait, feedback: stFeedback, retry: stRetry, recheck: stRecheck, pick: stWrap, done: stDone }[s.step] || stAttempt;
   return `<div class="two"><div class="stack" style="max-width:720px;width:100%;margin:0 auto">${stepChips(s)}${body(s, k, it)}</div><div class="side">${coachSide()}</div></div>`;
 }
 const foot = h => `<div class="foot"><div class="in-foot">${h}</div></div>`;
@@ -73,8 +74,8 @@ function stFeedback(s, k, it){
   const f = s.fb || {};
   return `<section class="stack tight" aria-label="피드백">${fbCard(s)}
     <div class="ask" role="group" aria-label="피드백에 묻기"><button type="button" class="chip" data-ask="why">왜 이게 바꿀 점이에요?</button><button type="button" class="chip" data-ask="mine">내 표현이 더 나은데요</button></div></section>
-    ${foot(f.change ? `<button type="button" class="btn pri big" data-pstep="retry">다시 해 보기</button>`
-      : `<button type="button" class="btn pri big" data-pstep="pick">실전 고르기로</button><button type="button" class="btn" data-pstep="retry">그래도 다시 써 보기</button>`)}`;
+    ${foot(f.change ? `<button type="button" class="btn pri big" data-pstep="retry">다시 해 보기</button><button type="button" class="btn ghost" data-finish>여기서 끝내기</button>`
+      : `<button type="button" class="btn pri big" data-finish>끝내기</button><button type="button" class="btn" data-pstep="retry">그래도 다시 써 보기</button>`)}`;
 }
 function stRetry(s, k, it){
   const f = s.fb || {}, last = (s.retries || []).slice(-1)[0];
@@ -85,7 +86,7 @@ function stRetry(s, k, it){
     <div><label class="lb" for="a-retry">다시 쓴 답</label><textarea class="in" id="a-retry" data-draft="${draftKey(s.id, "retry")}" placeholder="첫 답에서 한 가지만 바꿔요"></textarea>
       <p class="saved" data-savefor="a-retry" data-savedline data-ok="쓰는 대로 이 기기에 저장돼요"></p></div>
     ${(f.alts || []).length ? `<details class="more"><summary>대안 다시 보기</summary><div class="alt">${f.alts.map(a => `<span>${esc(a)}</span>`).join("")}</div></details>` : ""}</section>
-    ${foot(`<button type="button" class="btn pri big" data-sendrc>다시 보내기</button><button type="button" class="btn ghost" data-pstep="pick">건너뛰고 실전 고르기</button>`)}`;
+    ${foot(`<button type="button" class="btn pri big" data-sendrc>다시 보내기</button><button type="button" class="btn ghost" data-finish>다시 안 쓰고 끝내기</button>`)}`;
 }
 function stRecheck(s, k, it){
   const x = (s.retries || []).slice(-1)[0] || {};
@@ -97,27 +98,27 @@ function stRecheck(s, k, it){
   else mid = planLines(t0, "바뀐 점 확인하는 중");
   return `<section class="card stack tight"><div class="prev"><small>첫 답</small><span class="quote">${esc(s.first.text)}</span></div>
     <div class="prev" style="border-color:var(--accent)"><small>다시</small><span class="quote">${esc(x.text || "")}</span></div>${mid}</section>
-    ${x.rc ? foot(`<button type="button" class="btn pri big" data-pstep="pick">실전 고르기</button>${x.rc.more ? `<button type="button" class="btn" data-pstep="retry">한 번 더 다시</button>` : ""}`)
+    ${x.rc ? foot(`<button type="button" class="btn pri big" data-finish>끝내기</button>${x.rc.more ? `<button type="button" class="btn" data-pstep="retry">한 번 더 다시</button>` : ""}`)
       : s.rcErr ? "" : foot(`<button type="button" class="btn big" data-stoprc>멈춤 · 다시 고치기</button>`)}`;
 }
-function stPick(s, k, it){
-  const sug = (k.real || []).slice(0, 2), cur = lsGet(draftKey(s.id, "pick") + ".sel", "0");
-  return `<section class="card stack tight" aria-labelledby="p-t"><h2 class="lead" id="p-t">작은 실전 하나 고르기</h2>
-    <p class="sub">연습한 걸 실제 대화에서 한 번. 작게 고르고, 기회가 없으면 「기회 없었어요」로 남겨도 돼요.</p>
-    <div class="stack tight" role="radiogroup" aria-label="해 볼 행동">${sug.map((t, i) => `<button type="button" class="btn" role="radio" style="justify-content:flex-start;white-space:normal;text-align:left;${cur === String(i) ? "border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)" : ""}" data-pksel="${i}" aria-checked="${cur === String(i)}">${cur === String(i) ? "● " : "○ "}${esc(t)}</button>`).join("")}
-      <button type="button" class="btn" role="radio" style="justify-content:flex-start;${cur === "me" ? "border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)" : ""}" data-pksel="me" aria-checked="${cur === "me"}">${cur === "me" ? "● " : "○ "}직접 쓰기</button></div>
-    ${cur === "me" ? `<div><label class="lb" for="a-pick">내가 해 볼 행동</label><textarea class="in" id="a-pick" data-draft="${draftKey(s.id, "pick")}" style="min-height:72px" placeholder="예: 내일 점심 때 동료 말의 한 단어를 받아 반응하기"></textarea></div>` : ""}
-    ${whenSeg("pk")}</section>
-    ${foot(`<button type="button" class="btn pri big" data-pickgo>이걸로 고르기</button><button type="button" class="btn ghost" data-picklater>나중에 · 오늘은 연습만</button>`)}`;
+/* 예전 판에서 「실전 고를 차례」(pick)에 멈춘 연습 — 실전을 고르지 않고 이 연습만 마친다 */
+function stWrap(s, k, it){
+  const x = (s.retries || []).slice(-1)[0];
+  return `<section class="card stack tight" aria-labelledby="p-t"><h2 class="lead" id="p-t">이 연습을 마칠까요?</h2>
+    <div class="prev"><small>첫 답</small><span class="quote">${esc(s.first ? s.first.text : "")}</span></div>
+    ${x ? `<div class="prev" style="border-color:var(--accent)"><small>다시</small><span class="quote">${esc(x.text)}</span></div>` : ""}
+    <p class="sub">실전은 이제 연습마다 고르지 않아요. 해 보고 싶을 때만 실전 탭에서 따로 적어요.</p></section>
+    ${foot(`<button type="button" class="btn pri big" data-finish>끝내기</button>`)}`;
 }
 function stDone(s, k, it){
   const x = (s.retries || []).slice(-1)[0], pk = s.pick && REAL[s.pick];
   return `<section class="card stack tight"><span class="pill ok">✓ 한 바퀴 끝 · ${esc(k.name)}</span>
     <div class="prev"><small>첫 답</small><span class="quote">${esc(s.first ? s.first.text : "")}</span></div>
     ${x ? `<div class="prev" style="border-color:var(--accent)"><small>다시</small><span class="quote">${esc(x.text)}</span></div>` : ""}
-    ${pk ? `<p class="small">고른 실전 — <a href="#real/${esc(pk.id)}">${esc(pk.text)}</a> · ${pk.due ? esc(md(pk.due + "T00:00")) + "에 복기 차례" : "다음 만남 뒤 복기"}</p>` : `<p class="small muted">실전은 고르지 않았어요 — 실전 탭에서 언제든 적을 수 있어요.</p>`}
+    ${pk ? `<p class="small">고른 실전 — <a href="#real/${esc(pk.id)}">${esc(pk.text)}</a> · ${pk.due ? esc(md(pk.due + "T00:00")) + "에 복기 차례" : "다음 만남 뒤 복기"}</p>` : ""}
     <p class="tiny muted">기록 탭 · 볼트 「훈련 기록.md」에 남았어요.</p>
-    <div class="btns">${s.mode !== "check" && (k.check || []).length ? `<a class="btn pri" href="#practice/${esc(k.key)}/check">새 상황에서 확인하기</a>` : ""}<a class="btn" href="#log/${esc(k.key)}/${esc(s.id)}">기록 보기</a><a class="btn" href="#today">오늘로</a></div></section>`;
+    <div class="btns">${s.mode !== "check" && (k.check || []).length ? `<a class="btn pri" href="#practice/${esc(k.key)}/check">새 상황에서 확인하기</a>` : ""}<a class="btn" href="#log/${esc(k.key)}/${esc(s.id)}">기록 보기</a><a class="btn" href="#today">오늘로</a></div>
+    ${pk ? "" : `<a class="btn ghost" href="#real/new/${esc(k.key)}">실제로 해 보고 싶으면 — 실전에 따로 적기</a>`}</section>`;
 }
 
 /* ── 코치 피드백 (맥 Claude · JSON) ── */
@@ -253,7 +254,7 @@ window.BR_RESUME = function (){
 };
 
 function finish(s, pickId){
-  s.step = "done"; s.doneAt = nowIso(); if (pickId) s.pick = pickId; else s.later = true;
+  s.step = "done"; s.doneAt = nowIso(); if (pickId) s.pick = pickId;
   saveSess(s);
   const k = skillOf(s.skill), it = itemOf(s), x = (s.retries || []).slice(-1)[0];
   logLine("ps-" + s.id, { kind: s.mode === "check" ? "check" : "practice", skill: s.skill, skillName: k ? k.name : s.skill, situ: it ? it.situ : "", first: s.first ? s.first.text : "",
@@ -273,13 +274,7 @@ window.BR_PRACTICE_CLICK = function (e, t){
     if (ak.dataset.ask === "why") openCoach(`방금 피드백에서 「바꿀 한 가지」(${f.change || "없음"})가 왜 이것인지, 내 답 「${s.first.text}」의 어느 부분 때문인지 짧게 설명해 줘.`, true);
     else openCoach(`내 원래 표현 「${s.first.text}」이 대안(${(f.alts || []).join(" / ")})보다 더 자연스럽다고 생각해요. 이유: `, false);
     return true; }
-  const pk = t.closest("[data-pksel]"); if (pk) { lsPut(draftKey(s.id, "pick") + ".sel", pk.dataset.pksel); render(); return true; }
-  if (t.closest("[data-pickgo]")) { const k = skillOf(s.skill), sel = lsGet(draftKey(s.id, "pick") + ".sel", "0");
-    const text = sel === "me" ? ((document.getElementById("a-pick") || {}).value || "").trim() : ((k.real || [])[+sel] || "");
-    if (!text) { toast("해 볼 행동을 한 줄 적어 주세요"); return true; }
-    const rr = addReal(s.skill, text, whenVal("pk"), s.id); try { localStorage.removeItem(draftKey(s.id, "pick") + ".sel"); } catch (x) {}
-    finish(s, rr.id); toast("골랐어요 — 실전 탭에 올라갔어요"); render(); return true; }
-  if (t.closest("[data-picklater]")) { finish(s, ""); render(); return true; }
+  if (t.closest("[data-finish]")) { finish(s, ""); toast("연습을 마쳤어요 — 기록에 남았어요"); render(); return true; }
   return false;
 };
 /* 예시를 attempt 단계에서 다시 열면 도움으로 남긴다 · 기다림 초 세기 */

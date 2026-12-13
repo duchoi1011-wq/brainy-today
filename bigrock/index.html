@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1db5e82f36"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.talk", "bchat"]};</script>
-<script src="../shim.js?v=1db5e82f36"></script>
+<script>window.BRAINY_VERSION = "70c017ea80"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.talk", "bchat"]};</script>
+<script src="../shim.js?v=70c017ea80"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -340,6 +340,25 @@ details.more[open]>summary::before{content:"▾"}
 .side #wt.br-wt{--wt-fit:min(62vh,560px)}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 @media (prefers-reduced-motion:reduce){.pulse{animation:none}.btn{transition:none}.btn:active{transform:none}}
+/* 상황극 대화 · 코치 칸 · 장면 카드 */
+.chat{display:flex;flex-direction:column;gap:10px}
+.bub{max-width:86%;border-radius:16px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);overflow-wrap:anywhere}
+.bub small{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.bub p{margin:0;font-size:16px;line-height:1.5;white-space:pre-wrap;text-wrap:pretty}
+.bub p.act{font-size:13px;color:var(--muted);font-style:italic;margin-bottom:2px}
+.bub.me{align-self:flex-end;background:var(--surface-2);border-color:var(--line-strong)}
+.bub.them{align-self:flex-start}
+.chat.kakao .bub{border-radius:14px}
+.coachbox{border:2px solid var(--mark);border-radius:16px;padding:10px 14px;background:var(--surface)}
+.coachbox small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.coachbox p{margin:4px 0 0;font-size:14px;text-wrap:pretty}
+.coachfb .fb-row:first-child{background:var(--surface-2)}
+dl.kv{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px 10px;margin:0}
+dl.kv dt{font-size:12px;font-weight:700;color:var(--muted);padding-top:2px}
+dl.kv dd{margin:0;overflow-wrap:anywhere}
+ul.src{padding-left:18px;margin:4px 0}
+ul.src li{margin:4px 0}
+.pickrow{min-height:56px}
 /* 글 크기는 12 · 14 · 16 · 20 네 단계만 (개발팀 UI·UX 기준 §2 · U2 — 2026-12-05 강의 실습 설계 2차에서 맞춤) */
 /* 일하는 앱 공통 — 만든 자료 미리보기(.strip · #lb) + 같이 하기 대화 칸(#wt). work-media.js · work-talk.js 와 짝.
    콘텐츠 관제 · 강의 실습 · 광고 실습이 원본 <style> 안에 끼운다. 색은 앱마다 build.py 가 주는 --g-* 만 쓴다 (2026-12-05). */
@@ -525,6 +544,7 @@ details.more[open]>summary::before{content:"▾"}
 <nav id="tabbar" aria-label="화면">
   <a href="#today" data-v="today"><span aria-hidden="true">☀︎</span>오늘</a>
   <a href="#practice" data-v="practice"><span aria-hidden="true">✎</span>연습</a>
+  <a href="#sim" data-v="sim"><span aria-hidden="true">☺︎</span>상황극</a>
   <a href="#real" data-v="real"><span aria-hidden="true">↗</span>실전</a>
   <a href="#log" data-v="log"><span aria-hidden="true">≡</span>기록</a>
 </nav>
@@ -1164,10 +1184,10 @@ window.WT = (() => {
 <script>
 /* 큰바위 훈련기 — 기술 하나를 예시로 배우고 → 내 말로 답하고 → 코치 피드백(7칸) → 한 가지 바꿔 다시 → 작은 실전 고르기 → 나중에 세 질문 복기.
    정본: 훈련 내용 = 볼트 4_Outputs/큰바위 훈련기 앱/훈련 내용.json → 맥 bigrock_app.py → br.data/main (읽기만). 코드에 기술·예시·상황·기준을 넣지 않는다.
-   앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 고른 실전 · 쓴 도움) · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
+   앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 쓴 도움 — 연습은 스스로 끝난다, 실전은 실전 탭에서 따로) · br.sim/<id> 상황극 · br.body/<id> 몸짓 관찰 · br.pref/ai 상황극 모델 · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
    피드백은 맥(본계정) Claude — shim sample.json, 같이 하기 칸과 같은 길. 점수 · 별 · 연속 일수는 만들지 않는다.
-   나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · bigrock-brainy.js 옆 Brainy 창(고치기). */
-let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false }, SESS = {}, REAL = {};
+   나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · br-sim.js 썸 · 연애 상황극과 모델 고르기 · br-body.js 몸짓 연습 · bigrock-brainy.js 옆 Brainy 창(고치기). */
+let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
 const nowIso = () => new Date().toISOString();
@@ -1196,7 +1216,7 @@ let QERR = "", FLUSHING = false;
 const INFLIGHT = {};
 function queue(){ return lsGet(Q_KEY, {}); }
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const isLive = path => { const c = path.slice(0, path.indexOf("/")); return c === "br.sess" ? LIVE.sess : c === "br.real" ? LIVE.real : true; };
+const isLive = path => { const c = path.slice(0, path.indexOf("/")); return c === "br.sess" ? LIVE.sess : c === "br.real" ? LIVE.real : c === "br.sim" ? LIVE.sim : c === "br.body" ? LIVE.body : c === "br.pref" ? LIVE.pref : true; };
 function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }
 function qDropIf(path, sent){ const q = queue(); if (path in q && sameJson(q[path], sent)) { delete q[path]; lsPut(Q_KEY, q); } }
 const pendingCount = () => Object.keys(queue()).length;
@@ -1237,6 +1257,8 @@ function route(){
   if (a[0] === "practice") return { v: "practice", skill: a[1] || "", act: a[2] || "", sid: a[2] === "s" ? a[3] || "" : "" };
   if (a[0] === "real") return { v: "real", cid: a[1] && a[1] !== "new" ? a[1] : "", isNew: a[1] === "new", sub: a[2] || "" };
   if (a[0] === "log") return { v: "log", skill: a[1] || "", sid: a[2] || "" };
+  if (a[0] === "sim") return { v: "sim", scene: a[1] || "", ssid: a[2] === "s" ? a[3] || "" : "" };
+  if (a[0] === "body") return { v: "body", drill: a[1] || "" };
   if (a[0] === "settings") return { v: "settings" };
   return { v: "today" };
 }
@@ -1245,13 +1267,15 @@ const WIDE = window.matchMedia("(min-width:1100px)");
 
 function render(){
   const r = route(), main = document.getElementById("view");
-  const work = r.v === "practice" && !!r.sid;
+  const work = (r.v === "practice" && !!r.sid) || (r.v === "sim" && !!r.ssid);
   document.body.classList.toggle("work", work);
-  document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === r.v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === (r.v === "body" ? "practice" : r.v); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   head(r);
   let h = "";
   if (!D) h = noData();
   else if (r.v === "practice") h = r.sid ? practiceView(r) : r.skill ? skillView(r) : skillList();
+  else if (r.v === "sim") h = r.ssid ? simView(r) : r.scene ? (sceneOf(r.scene) ? simIntro(sceneOf(r.scene)) : simHome()) : simHome();
+  else if (r.v === "body") h = r.drill ? bodyView(r.drill) : bodyHome();
   else if (r.v === "real") h = r.isNew ? realNew() : r.cid ? reviewView(r.cid) : realView();
   else if (r.v === "log") h = r.sid ? logDetail(r) : logView(r);
   else if (r.v === "settings") h = settingsView();
@@ -1273,6 +1297,8 @@ function head(r){
   let left = "";
   if (r.v === "practice" && r.sid) { const s = SESS[r.sid], k = s && skillOf(s.skill);
     left = `<a class="back" href="#today" aria-label="오늘로 돌아가기">← 오늘</a><div class="brand"><h1>${esc(k ? k.name : "연습")}</h1><small>${s && s.mode === "check" ? "확인 모드 · 힌트 없이" : s && s.short ? "짧게 · 한 답 + 다시 한 번" : "배우기 모드"}</small></div>`; }
+  else if (r.v === "sim" && r.ssid) { const x = SIMS[r.ssid], sc = x && sceneOf(x.scene);
+    left = `<a class="back" href="#sim" aria-label="장면 목록으로">← 상황극</a><div class="brand"><h1>${esc(sc ? sc.title : "상황극")}</h1><small>${esc(sc ? sc.stage + " · 상대: " + ((sc.partner || {}).name || "") : "")}</small></div>`; }
   else left = `<div class="brand"><h1>큰바위 훈련기</h1><small id="sub">${D ? `훈련 내용 ${esc(D.version || "")} · ${ago(D.updatedAt)} 갱신` : "말로 연습하고 · 실전에서 해 보고 · 돌아보기"}</small></div>`;
   const coach = (r.v === "practice" && r.sid) || (r.v === "real" && r.cid) ? `<button type="button" class="iconbtn" data-coach aria-label="코치에게 묻기" title="코치에게 묻기">?</button>` : "";
   H.innerHTML = left + coach + `<a class="iconbtn" href="#settings" aria-label="설정 · 내보내기" title="설정 · 내보내기" style="text-decoration:none">⋯</a>`;
@@ -1299,7 +1325,7 @@ function todaySkill(){
   const k = skills().slice().sort((a, b) => String(last[a.key] || "").localeCompare(String(last[b.key] || "")))[0];
   return { k, why: null };
 }
-const STEP_NAME = { example: "예시 볼 차례", attempt: "내 답 쓸 차례", wait: "피드백 기다리는 중", feedback: "피드백 볼 차례", retry: "다시 해 볼 차례", recheck: "다시 쓴 답 확인 중", pick: "실전 고를 차례" };
+const STEP_NAME = { example: "예시 볼 차례", attempt: "내 답 쓸 차례", wait: "피드백 기다리는 중", feedback: "피드백 볼 차례", retry: "다시 해 볼 차례", recheck: "다시 쓴 답 확인 중", pick: "마칠 차례" };
 function todayView(){
   const a = active(), t = todaySkill(), k = t.k, S = sessList();
   const gap = S.length && daysSince(S[0].startedAt) > 2;
@@ -1315,7 +1341,7 @@ function todayView(){
     first = `<section class="card stack tight" aria-labelledby="t-first"><span class="pill me">${gap ? "다시 시작 · 3분" : "오늘 한 가지"} · ${esc(k.name)}</span>
       <h2 class="lead" id="t-first">${esc(k.short || k.name)}</h2>
       ${t.why ? `<p class="situ" style="font-size:14px">지난 복기에서 정한 다음 행동 — 「${esc(t.why.review.next)}」 그래서 오늘은 이 기술이에요.</p>` : `<p class="sub">${esc(k.why || "")}</p>`}
-      <p class="tiny muted">예시 → 내 답 → 피드백 → 다시 → 실전 고르기</p>
+      <p class="tiny muted">예시 → 내 답 → 피드백 → 다시 — 여기서 끝나요. 실제 행동은 실전 탭에서 원할 때만.</p>
       <div class="btns">${gap
         ? `<a class="btn pri big" href="#practice/${esc(k.key)}/short">다시 시작 · 한 답 + 다시 한 번</a><a class="btn big" href="#practice/${esc(k.key)}/learn">예시부터 · 약 ${esc(k.minutes || 12)}분</a>`
         : `<a class="btn pri big" href="#practice/${esc(k.key)}/learn">시작 · 약 ${esc(k.minutes || 12)}분</a><a class="btn big" href="#practice/${esc(k.key)}/short">짧게 · 한 답 + 다시 한 번</a>`}</div></section>`;
@@ -1323,7 +1349,7 @@ function todayView(){
   const due = realList().filter(r => r.status === "planned" && (!r.due || r.due <= dayKey())), plan = realList().filter(r => r.status === "planned" && r.due && r.due > dayKey());
   const realBox = `<section class="card" aria-labelledby="t-real"><h2 class="sec-t" id="t-real">실전 <a href="#real">전체 →</a></h2>
     ${due.length || plan.length ? `<div class="list">${due.slice(0, 2).map(r => realRow(r, true)).join("")}${plan.slice(0, due.length ? 1 : 2).map(r => realRow(r, false)).join("")}</div>`
-      : `<p class="sub">연습 끝에 작은 행동을 하나 고를 수 있어요.</p>`}</section>`;
+      : `<p class="sub">해 보고 싶은 행동이 생기면 <a href="#real/new">실전에 따로 적어요</a>. 안 적어도 돼요.</p>`}</section>`;
   const ch = S.find(s => s.step === "done" && s.retry && s.retry.text && s.first);
   const changed = `<section class="card" aria-labelledby="t-ch"><h2 class="sec-t" id="t-ch">지난번 바뀐 것 ${ch ? `<a href="#log/${esc(ch.skill)}/${esc(ch.id)}">자세히 →</a>` : ""}</h2>
     ${ch ? `<div class="stack tight"><div class="prev"><small>첫 답 · ${esc(md(ch.first.at))}</small><span class="quote">${esc(ch.first.text)}</span></div>
@@ -1331,9 +1357,17 @@ function todayView(){
       : `<p class="sub">첫 답을 쓰고 한 번 다시 쓰면 여기 전후가 보여요.</p>`}</section>`;
   const ws = weekStart().toISOString(), nP = S.filter(s => s.step === "done" && String(s.doneAt || "") >= ws).length,
     nR = realList().filter(r => r.status === "done" && String(r.reviewedAt || "") >= ws).length, nN = realList().filter(r => (r.status === "nochance" || r.status === "skip") && String(r.reviewedAt || "") >= ws).length;
-  const week = `<section class="card" aria-labelledby="t-wk"><h2 class="sec-t" id="t-wk">이번 주</h2><p class="small num">연습 ${nP}번 · 실전 ${nR}번${nN ? ` · 기회 없음·안 하기로 ${nN}번` : ""}</p><p class="tiny muted">점수는 없어요 — 한 횟수만 세요. 하루 빠져도 괜찮아요.</p></section>`;
+  const nS = simList().filter(x => x.state === "done" && String(x.doneAt || "") >= ws).length, nB = bodyList().filter(x => String(x.at || "") >= ws).length;
+  const week = `<section class="card" aria-labelledby="t-wk"><h2 class="sec-t" id="t-wk">이번 주</h2><p class="small num">연습 ${nP}번${nS ? ` · 상황극 ${nS}번` : ""}${nB ? ` · 몸짓 ${nB}번` : ""} · 실전 ${nR}번${nN ? ` · 기회 없음·안 하기로 ${nN}번` : ""}</p><p class="tiny muted">점수는 없어요 — 한 횟수만 세요. 하루 빠져도 괜찮아요.</p></section>`;
   const others = `<section class="card" aria-labelledby="t-sk"><h2 class="sec-t" id="t-sk">네 기술</h2><div class="list">${skills().map(s => skillRow(s)).join("")}</div></section>`;
-  return `<div class="two"><div class="stack">${first}${others}</div><div class="side stack">${realBox}${changed}${week}</div></div>`;
+  const sa = simActive(), SL = sims();
+  const simBox = SL.length ? `<section class="card stack tight" aria-labelledby="t-sim"><h2 class="sec-t" id="t-sim">썸 · 연애 상황극 <a href="#sim">장면 ${SL.length}개 →</a></h2>
+    ${sa ? `<a class="li" href="#sim/${esc(sa.scene)}/s/${esc(sa.id)}"><div class="tx"><b>이어서 · ${esc(sa.title || "")}</b><span>${esc(sa.stage || "")} · ${myTurns(sa)}번 말함 · ${esc(ago(sa.updatedAt))}</span></div><span class="pill doing">이어서</span></a>` : ""}
+    <p class="sub">첫 만남 · 유머 · 카톡 약속 · 데이트 · 거절 · 다툼과 화해 — AI 상대와 4~6번 주고받고 코치 복기를 받아요.</p>
+    <div class="chips">${SL.slice(0, 8).map(s => `<a class="chip" href="#sim/${esc(s.id)}" style="text-decoration:none">${esc(s.stage)}</a>`).join("")}</div></section>` : "";
+  const bodyBox = bodies().length ? `<section class="card stack tight" aria-labelledby="t-body"><h2 class="sec-t" id="t-body">몸짓 연습 <a href="#body">전체 →</a></h2><p class="sub">거울 앞 1~2분 — 내 시선 · 자세 · 표정 · 거리 · 목소리를 해 보고 내가 본 것을 적어요.</p>
+    <div class="chips">${bodies().map(b => `<a class="chip" href="#body/${esc(b.id)}" style="text-decoration:none">${esc(b.area)}</a>`).join("")}</div></section>` : "";
+  return `<div class="two"><div class="stack">${first}${simBox}${bodyBox}${others}</div><div class="side stack">${realBox}${changed}${week}</div></div>`;
 }
 function skillRow(s){
   const n = sessList().filter(x => x.skill === s.key && x.step === "done").length;
@@ -1344,15 +1378,16 @@ function realRow(r, due){
   return `<a class="li" href="#real/${esc(r.id)}"><div class="tx"><b>${esc(r.text)}</b><span>${due ? "복기 차례" : "예정 " + esc(r.due ? md(r.due + "T00:00") : "")} · ${esc(k ? k.name : "직접")}</span></div><span class="pill ${due ? "me" : "dash"}">${due ? "복기 쓰기" : "예정"}</span></a>`;
 }
 function stepChips(s){
-  const L = s.mode === "check" ? [["attempt", "내 답"], ["feedback", "피드백"], ["retry", "다시"], ["pick", "실전"]] : [["example", "예시"], ["attempt", "내 답"], ["feedback", "피드백"], ["retry", "다시"], ["pick", "실전"]];
-  const at = { example: 0, attempt: 1, wait: 2, feedback: 2, retry: 3, recheck: 3, pick: 4, done: 5 }[s.step] - (s.mode === "check" ? 1 : 0);
+  const L = s.mode === "check" ? [["attempt", "내 답"], ["feedback", "피드백"], ["retry", "다시"]] : [["example", "예시"], ["attempt", "내 답"], ["feedback", "피드백"], ["retry", "다시"]];
+  const at = { example: 0, attempt: 1, wait: 2, feedback: 2, retry: 3, recheck: 3, pick: 4, done: 4 }[s.step] - (s.mode === "check" ? 1 : 0);
   return `<ol class="steps" aria-label="단계" style="list-style:none;padding:0;margin:0">${L.map(([, n], i) => `<li class="step${i < at ? " done" : i === at ? " now" : ""}"${i === at ? ' aria-current="step"' : ""}>${i < at ? "✓ " : i === at ? "● " : ""}${n}</li>`).join("")}</ol>`;
 }
 
 /* ── 연습 — 기술 고르기 · 기술 한 장 ── */
 function skillList(){
   return `<div class="center stack"><h2 class="lead">무엇을 연습할까요?</h2><p class="sub">배우기는 예시부터, 확인은 처음 보는 상황에 힌트 없이 — 둘 다 같은 기준으로 피드백을 받아요.</p>
-    <section class="card"><div class="list">${skills().map(skillRow).join("")}</div></section></div>`;
+    <section class="card"><div class="list">${skills().map(skillRow).join("")}</div></section>
+    <section class="card"><div class="list"><a class="li" href="#sim"><div class="tx"><b>썸 · 연애 상황극</b><span>AI 상대와 4~6번 주고받기 · 장면 ${sims().length}개</span></div><span class="go" aria-hidden="true">›</span></a><a class="li" href="#body"><div class="tx"><b>몸짓 연습</b><span>내 시선 · 자세 · 표정 · 거리 · 목소리 · ${bodies().length}가지</span></div><span class="go" aria-hidden="true">›</span></a></div></section></div>`;
 }
 function skillView(r){
   const k = skillOf(r.skill);
@@ -1391,14 +1426,14 @@ function realView(){
     ${due.length ? `<section class="card stack tight" aria-labelledby="r-due"><h2 class="sec-t" id="r-due">복기 차례 ${due.length}</h2>${due.map(r => `<div class="stack tight" style="border-top:1px solid var(--line);padding-top:12px"><b>${esc(r.text)}</b><span class="tiny muted">${esc((skillOf(r.skill) || {}).name || "직접 고름")} · ${r.due ? esc(md(r.due + "T00:00")) + "까지" : "날짜 없음"}</span>
       <div class="btns"><a class="btn pri" href="#real/${esc(r.id)}">복기 쓰기</a><button type="button" class="btn" data-nochance="${esc(r.id)}">기회 없었어요</button></div></div>`).join("")}</section>` : ""}
     <section class="card" aria-labelledby="r-plan"><h2 class="sec-t" id="r-plan">해 볼 것 <a href="#real/new">＋ 새 행동</a></h2>
-      ${plan.length ? `<div class="list">${plan.map(r => realRow(r, false)).join("")}</div>` : due.length ? `<p class="sub">위 복기를 쓰고 나면 다음 행동을 골라요.</p>` : `<p class="sub">연습 끝에 작은 행동을 하나 고를 수 있어요.</p><div class="btns" style="margin-top:8px"><a class="btn pri" href="#practice">연습하러 가기</a><a class="btn" href="#real/new">직접 적기</a></div>`}</section>
+      ${plan.length ? `<div class="list">${plan.map(r => realRow(r, false)).join("")}</div>` : due.length ? `<p class="sub">위 복기를 쓰고 나면 다음 행동을 골라요.</p>` : `<p class="sub">실전은 연습과 따로예요 — 실제로 해 보고 싶은 행동이 생길 때만 적어요.</p><div class="btns" style="margin-top:8px"><a class="btn pri" href="#practice">연습하러 가기</a><a class="btn" href="#real/new">직접 적기</a></div>`}</section>
     <section class="card" aria-labelledby="r-past"><h2 class="sec-t" id="r-past">지난 복기</h2>
       ${past.length ? `<div class="list">${past.map(r => `<a class="li" href="#real/${esc(r.id)}"><div class="tx"><b>${esc(r.text)}</b><span>${esc(md(r.reviewedAt))} · ${esc((r.review && r.review.next) ? "다음: " + r.review.next : (r.reason || ""))}</span></div><span class="pill ${OUT[r.status][1]}">${OUT[r.status][0]}</span></a>`).join("")}</div>` : `<p class="sub">복기를 쓰면 여기 쌓여요. 「기회 없었어요」도 정상 기록이에요.</p>`}
-      <p class="tiny muted" style="margin-top:8px">실전은 내가 돌아본 내용이에요. 상황극(나중 버전)은 여기 세지 않아요.</p></section></div>`;
+      <p class="tiny muted" style="margin-top:8px">실전은 내가 실제로 해 보고 돌아본 내용이에요. 연습 · 상황극 · 몸짓 연습은 여기 세지 않아요(기록 탭에 따로).</p></section></div>`;
 }
 function realNew(){
   const pre = route().sub;
-  return `<div class="center stack"><section class="card stack tight"><h2 class="lead">해 볼 행동 적기</h2><p class="sub">작게 · 내가 고르고 · 기회가 없으면 「기회 없었어요」로 남겨도 돼요.</p>
+  return `<div class="center stack"><section class="card stack tight"><h2 class="lead">해 볼 행동 적기</h2><p class="sub">선택이에요 — 연습은 이것 없이도 끝나요. 작게 · 내가 고르고 · 기회가 없으면 「기회 없었어요」로 남겨도 돼요.</p>
     <div><label class="lb" for="rn-sk">어느 기술</label><select class="in" id="rn-sk">${skills().map(s => `<option value="${esc(s.key)}"${s.key === pre ? " selected" : ""}>${esc(s.name)}</option>`).join("")}<option value="">직접 (기술 없음)</option></select></div>
     <div><label class="lb" for="rn-tx">무엇을</label><textarea class="in" id="rn-tx" data-draft="br.draft.realnew" placeholder="예: 다음 모임에서 상대 말의 한 단어를 받아 반응하기"></textarea></div>
     ${whenSeg("rn")}
@@ -1461,12 +1496,35 @@ function finishReview(cid, st){
 /* ── 기록 — 기술마다 네 칸: 첫 답 · 다시 · 새 상황 · 실제 (시안 B 기록 네 칸) ── */
 function logView(r){
   const S = sessList();
-  if (!S.length && !realList().length) return `<div class="center card stack tight"><p class="lead">첫 답을 쓰면 여기 전후가 쌓여요</p><a class="btn pri" href="#today">오늘 연습</a></div>`;
+  if (r.skill === "sim") return logChips(r) + simLog();
+  if (r.skill === "body") return logChips(r) + bodyLog();
+  if (!S.length && !realList().length && !simList().length && !bodyList().length) return `<div class="center card stack tight"><p class="lead">첫 답을 쓰면 여기 전후가 쌓여요</p><a class="btn pri" href="#today">오늘 연습</a></div>`;
   const show = r.skill ? skills().filter(k => k.key === r.skill) : skills();
   const cnt = k => S.filter(s => s.skill === k).length + realList().filter(x => x.skill === k && x.status !== "planned").length;
-  const chips = `<div class="chips" role="group" aria-label="기술 거르기"><a class="chip${!r.skill ? " on" : ""}" href="#log" style="text-decoration:none">전체 ${S.length + realList().filter(x => x.status !== "planned").length}</a>${skills().map(k => `<a class="chip${r.skill === k.key ? " on" : ""}" href="#log/${esc(k.key)}" style="text-decoration:none">${esc(k.name)} ${cnt(k.key)}</a>`).join("")}</div>`;
-  return `<div class="stack">${chips}${show.map(k => ladder(k)).join("")}
+  return `<div class="stack">${logChips(r)}${show.map(k => ladder(k)).join("")}
+    ${!r.skill && simList().length ? `<section class="card"><h2 class="sec-t">상황극 최근 <a href="#log/sim">전체 →</a></h2><div class="list">${simList().slice(0, 3).map(simRow).join("")}</div></section>` : ""}
+    ${!r.skill && bodyList().length ? `<section class="card"><h2 class="sec-t">몸짓 관찰 최근 <a href="#log/body">전체 →</a></h2><div class="list">${bodyList().slice(0, 3).map(bodyRow).join("")}</div></section>` : ""}
     <p class="tiny muted">점수 대신 실제 답의 전후예요. 도움 표시(혼자 · 힌트 씀 · 대안 따라 씀 · 힌트 없이)를 같이 봐요 — 도움 받은 답과 혼자 쓴 답은 같은 조건이 아니에요.</p></div>`;
+}
+function logChips(r){
+  const S = sessList(), cnt = k => S.filter(s => s.skill === k).length + realList().filter(x => x.skill === k && x.status !== "planned").length;
+  return `<div class="chips" role="group" aria-label="기록 거르기"><a class="chip${!r.skill ? " on" : ""}" href="#log" style="text-decoration:none">전체 ${S.length + realList().filter(x => x.status !== "planned").length}</a>${skills().map(k => `<a class="chip${r.skill === k.key ? " on" : ""}" href="#log/${esc(k.key)}" style="text-decoration:none">${esc(k.name)} ${cnt(k.key)}</a>`).join("")}<a class="chip${r.skill === "sim" ? " on" : ""}" href="#log/sim" style="text-decoration:none">상황극 ${simList().length}</a><a class="chip${r.skill === "body" ? " on" : ""}" href="#log/body" style="text-decoration:none">몸짓 ${bodyList().length}</a></div>`;
+}
+function simRow(x){
+  const href = `#sim/${esc(x.scene)}/s/${esc(x.id)}`;
+  return `<a class="li" href="${href}"><div class="tx"><b>${esc(x.title || "상황극")}</b><span>${esc(md(x.startedAt))} · ${esc(x.stage || "")} · ${myTurns(x)}번 말함${x.review && x.review.change ? " · 바꿀 것: " + esc(x.review.change) : ""}</span></div><span class="pill ${x.state === "done" ? "ok" : "doing"}">${x.state === "done" ? (x.review ? "복기" : "마침") : "하는 중"}</span></a>`;
+}
+function simLog(){
+  const L = simList();
+  return `<div class="stack" style="margin-top:12px"><section class="card stack tight"><h2 class="sec-t">상황극 ${L.length}개 <a href="#sim">장면 →</a></h2>
+    ${L.length ? `<div class="list">${L.map(simRow).join("")}</div>` : `<p class="sub">상황극을 하면 여기 쌓여요.</p>`}
+    <p class="tiny muted">연습 기록이에요 · 실제 행동이 아니라 실전 횟수에 세지 않아요. 상대 반응은 AI가 연습용으로 만든 반응이에요.</p></section></div>`;
+}
+function bodyLog(){
+  const L = bodyList();
+  return `<div class="stack" style="margin-top:12px"><section class="card stack tight"><h2 class="sec-t">몸짓 관찰 ${L.length}개 <a href="#body">연습 →</a></h2>
+    ${L.length ? `<div class="list">${L.map(bodyRow).join("")}</div>` : `<p class="sub">몸짓 연습을 하고 관찰을 남기면 여기 쌓여요.</p>`}
+    <p class="tiny muted">내가 본 내 모습이에요 — 앱이 판정하지 않아요.</p></section></div>`;
 }
 function ladder(k){
   const S = sessList().filter(s => s.skill === k.key), L = S.find(s => s.mode !== "check" && s.first), C = S.find(s => s.mode === "check" && s.first),
@@ -1501,10 +1559,11 @@ function settingsView(){
     <p class="small">훈련 내용 판 <b>${esc(D.version || "—")}</b> · 피드백 기준 <b>${esc((D.coach || {}).version || "—")}</b> · ${esc(ago(D.updatedAt))} 갱신</p>
     <p class="tiny muted">기술 · 예시 · 상황 · 기준의 정본은 볼트 4_Outputs/큰바위 훈련기 앱/훈련 내용.json — 거기서 고치면 몇 초 안에 와요. 끝난 연습 · 복기는 같은 폴더 「훈련 기록.md」에도 한 줄씩 남아요.</p>
     <p class="small">${q ? `! 이 기기에만 있는 기록 ${q}개 — 연결되면 저절로 올려요` : "✓ 이 기기에만 남은 기록 없음"}</p>
-    <p class="tiny muted">피드백은 동욱 맥의 Claude(본계정)가 답해요. 외부 키는 쓰지 않아요. 음성은 아직 없어요(다음 버전 · 원본 음성은 기본 저장 안 함).</p></section>
-    <section class="card stack tight"><h2 class="sec-t">내 기록</h2><p class="small">연습 ${sessList().length}개 · 실전 ${realList().length}개</p>
+    <p class="tiny muted">연습 피드백은 앱 AI 설정(오른쪽 위)대로, 상황극은 아래 「상황극 대화 모델」대로 맥이 구독 로그인으로 답해요. 외부 API 키는 쓰지 않아요. 음성은 아직 없어요(다음 버전 · 원본 음성은 기본 저장 안 함).</p></section>
+    ${aiSettings()}
+    <section class="card stack tight"><h2 class="sec-t">내 기록</h2><p class="small">연습 ${sessList().length}개 · 상황극 ${simList().length}개 · 몸짓 ${bodyList().length}개 · 실전 ${realList().length}개</p>
       <div class="btns"><button type="button" class="btn" data-export>기록 내보내기 (JSON)</button><button type="button" class="btn" data-wipe style="color:var(--bad);border-color:var(--bad)">앱 기록 모두 지우기</button></div>
-      <p class="tiny muted">지우기는 앱의 연습 · 실전 기록만 지워요. 볼트 「훈련 기록.md」에 이미 들어간 줄은 그대로 남아요(볼트에서 직접 지움).</p></section>
+      <p class="tiny muted">지우기는 앱의 연습 · 상황극 · 몸짓 · 실전 기록만 지워요(상황극 모델 설정은 남아요). 볼트 「훈련 기록.md」에 이미 들어간 줄은 그대로 남아요(볼트에서 직접 지움).</p></section>
     <p class="tiny muted"><a href="../home/" style="display:inline-flex;align-items:center;min-height:44px">← Brainy 홈</a> · <button type="button" class="btn ghost sm" data-brainy="out">로그아웃</button></p></div>`;
 }
 
@@ -1561,12 +1620,14 @@ document.addEventListener("click", e => {
     addReal(document.getElementById("rn-sk").value, tx, whenVal("rn"), ""); try { localStorage.removeItem("br.draft.realnew"); } catch (x) {} toast("골랐어요 — 실전 「해 볼 것」에 올라갔어요"); go("#real"); return; }
   if (t.closest("[data-export]")) { exportAll(); return; }
   if (t.closest("[data-wipe]")) { wipeAll(); return; }
+  if (window.BR_SIM_CLICK && window.BR_SIM_CLICK(e, t)) return;
+  if (window.BR_BODY_CLICK && window.BR_BODY_CLICK(e, t)) return;
   if (window.BR_PRACTICE_CLICK && window.BR_PRACTICE_CLICK(e, t)) return;
 });
 document.addEventListener("input", e => { const t = e.target; if (t.dataset && t.dataset.draft) { lsPut(t.dataset.draft, t.value); const s = document.querySelector(`[data-savefor="${t.id}"]`); if (s && !QERR) s.textContent = "✓ 이 기기에 저장됨 " + hm(nowIso()); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && SHEET) closeCoach(); });
 function exportAll(){
-  const data = JSON.stringify({ app: "큰바위 훈련기", at: nowIso(), content: D && D.version, sessions: sessList(), real: realList() }, null, 2);
+  const data = JSON.stringify({ app: "큰바위 훈련기", at: nowIso(), content: D && D.version, sessions: sessList(), sims: simList(), body: bodyList(), real: realList() }, null, 2);
   window.claude.use("downloads").then(d => d.save({ filename: "큰바위훈련기-기록-" + dayKey() + ".json", data, mimeType: "application/json" })).then(() => toast("내보냈어요 — 다운로드 폴더를 봐요"), () => toast("내보내지 못했어요"));
 }
 /* 지우기 — 안 올라간 기록(기기 줄)이나 하는 중인 일(피드백 기다림 · 보내는 중)이 있으면 막는다. 서버가 거절한 것은 숨기지 않고 남긴다:
@@ -1574,20 +1635,20 @@ function exportAll(){
 let WIPING = false;
 function wipeAll(){
   if (WIPING) return;
-  const n = sessList().length + realList().length; if (!n) { toast("지울 기록이 없어요"); return; }
-  if (Object.keys(RUN).length || Object.keys(INFLIGHT).length) { toast("지금 피드백을 기다리거나 기록을 올리는 중이에요 — 끝난 뒤에 지울 수 있어요"); return; }
+  const n = sessList().length + realList().length + simList().length + bodyList().length; if (!n) { toast("지울 기록이 없어요"); return; }
+  if (Object.keys(RUN).length || Object.keys(SRUN).length || Object.keys(INFLIGHT).length) { toast("지금 피드백을 기다리거나 기록을 올리는 중이에요 — 끝난 뒤에 지울 수 있어요"); return; }
   const pend = pendingCount();
   if (pend) { toast(`서버에 아직 못 올린 기록 ${pend}개가 있어요 — 올라간 뒤에 지울 수 있어요 (먼저 「기록 내보내기」를 권해요)`); flush(); return; }
-  if (!db || !LIVE.sess || !LIVE.real) { toast("서버 기록을 아직 못 읽었어요 — 연결된 뒤에 지울 수 있어요"); return; }
-  if (!confirm(`앱의 연습 ${sessList().length}개 · 실전 ${realList().length}개 기록을 모두 지울까요? 되돌릴 수 없어요. (볼트 「훈련 기록.md」 줄은 남아요)`)) return;
+  if (!db || !LIVE.sess || !LIVE.real || !LIVE.sim || !LIVE.body) { toast("서버 기록을 아직 못 읽었어요 — 연결된 뒤에 지울 수 있어요"); return; }
+  if (!confirm(`앱의 연습 ${sessList().length}개 · 상황극 ${simList().length}개 · 몸짓 ${bodyList().length}개 · 실전 ${realList().length}개 기록을 모두 지울까요? 되돌릴 수 없어요. (볼트 「훈련 기록.md」 줄은 남아요)`)) return;
   if (!confirm("정말 지울까요? 먼저 「기록 내보내기」로 받아 두는 걸 권해요.")) return;
-  const items = sessList().map(s => ["br.sess/" + s.id, s]).concat(realList().map(r => ["br.real/" + r.id, r]));
+  const items = sessList().map(s => ["br.sess/" + s.id, s]).concat(realList().map(r => ["br.real/" + r.id, r]), simList().map(x => ["br.sim/" + x.id, x]), bodyList().map(x => ["br.body/" + x.id, x]));
   WIPING = true;
   Promise.all(items.map(([p, d]) => Promise.resolve().then(() => db.doc(p).delete()).then(() => null, () => [p, d])))
     .then(res => {
       const bad = res.filter(Boolean);
       if (bad.length) {
-        bad.forEach(([p, d]) => { qSet(p, d); if (p.indexOf("br.sess/") === 0) SESS[d.id] = d; else REAL[d.id] = d; });
+        bad.forEach(([p, d]) => { qSet(p, d); const c = p.slice(0, p.indexOf("/")); (c === "br.sess" ? SESS : c === "br.sim" ? SIMS : c === "br.body" ? BODY : REAL)[d.id] = d; });
         QERR = Q_FAIL;
         toast(`${items.length - bad.length}개는 지웠고 ${bad.length}개는 못 지웠어요 — 못 지운 ${bad.length}개는 그대로 남겼어요. 인터넷을 확인하고 다시 눌러 주세요`);
         render();
@@ -1596,7 +1657,8 @@ function wipeAll(){
     .finally(() => { WIPING = false; });
 }
 /* 큰바위 훈련기 — 연습 한 장씩 (bigrock.html 의 /*@include*\/ 자리에 들어간다 · 같은 스크립트 안이라 D · SESS · saveSess · toast 를 그대로 쓴다).
-   단계: example 예시 → attempt 내 답 → wait 코치가 읽는 중 → feedback 7칸 → retry 다시 → recheck 바뀐 점 확인 → pick 실전 고르기 → done.
+   단계: example 예시 → attempt 내 답 → wait 코치가 읽는 중 → feedback 7칸 → retry 다시 → recheck 바뀐 점 확인 → done. 연습은 연습만으로 끝난다.
+   실전은 매번 고르지 않는다 — 원할 때 실전 탭에서 따로 적는다 (2026-12-14 동욱 「왜 실전이 연습 하나씩마다 다 들어가야하나」). 예전 판에서 「pick」에 멈춘 연습은 「끝내기」 한 번으로 마친다.
    확인 모드(mode "check")는 예시 · 힌트 없이 attempt 부터. 짧게(short)는 예시를 접고 원리 한 줄만.
    답을 잃지 않는다: 쓰는 칸은 입력마다 이 기기에(data-draft) · 「피드백 받기」는 첫 답을 먼저 기록(br.sess)에 쓰고 나서 맥에 보낸다.
    같은 세션을 두 번 보내지 않는다: 도는 중(RUN)이면 막고, 요청 번호(fbRid · rcRid)가 남아 있으면 새로 보내지 않고 sample.watch 로 다시 붙는다.
@@ -1610,7 +1672,7 @@ function practiceView(r){
   if (!s) return `<div class="center card stack tight"><p class="lead">이 연습을 못 찾았어요</p><p class="sub">${LIVE.sess ? "지워졌거나 주소가 바뀌었어요." : "기록을 불러오는 중이에요…"}</p><a class="btn" href="#today">오늘로</a></div>`;
   const k = skillOf(s.skill), it = itemOf(s);
   if (!k || !it) return `<div class="center card stack tight"><p class="lead">이 연습의 훈련 내용을 못 찾았어요</p><p class="sub">볼트 훈련 내용에서 상황이 바뀌었을 수 있어요. 쓴 답은 기록에 남아 있어요.</p><a class="btn" href="#log">기록 보기</a></div>`;
-  const body = { example: stExample, attempt: stAttempt, wait: stWait, feedback: stFeedback, retry: stRetry, recheck: stRecheck, pick: stPick, done: stDone }[s.step] || stAttempt;
+  const body = { example: stExample, attempt: stAttempt, wait: stWait, feedback: stFeedback, retry: stRetry, recheck: stRecheck, pick: stWrap, done: stDone }[s.step] || stAttempt;
   return `<div class="two"><div class="stack" style="max-width:720px;width:100%;margin:0 auto">${stepChips(s)}${body(s, k, it)}</div><div class="side">${coachSide()}</div></div>`;
 }
 const foot = h => `<div class="foot"><div class="in-foot">${h}</div></div>`;
@@ -1670,8 +1732,8 @@ function stFeedback(s, k, it){
   const f = s.fb || {};
   return `<section class="stack tight" aria-label="피드백">${fbCard(s)}
     <div class="ask" role="group" aria-label="피드백에 묻기"><button type="button" class="chip" data-ask="why">왜 이게 바꿀 점이에요?</button><button type="button" class="chip" data-ask="mine">내 표현이 더 나은데요</button></div></section>
-    ${foot(f.change ? `<button type="button" class="btn pri big" data-pstep="retry">다시 해 보기</button>`
-      : `<button type="button" class="btn pri big" data-pstep="pick">실전 고르기로</button><button type="button" class="btn" data-pstep="retry">그래도 다시 써 보기</button>`)}`;
+    ${foot(f.change ? `<button type="button" class="btn pri big" data-pstep="retry">다시 해 보기</button><button type="button" class="btn ghost" data-finish>여기서 끝내기</button>`
+      : `<button type="button" class="btn pri big" data-finish>끝내기</button><button type="button" class="btn" data-pstep="retry">그래도 다시 써 보기</button>`)}`;
 }
 function stRetry(s, k, it){
   const f = s.fb || {}, last = (s.retries || []).slice(-1)[0];
@@ -1682,7 +1744,7 @@ function stRetry(s, k, it){
     <div><label class="lb" for="a-retry">다시 쓴 답</label><textarea class="in" id="a-retry" data-draft="${draftKey(s.id, "retry")}" placeholder="첫 답에서 한 가지만 바꿔요"></textarea>
       <p class="saved" data-savefor="a-retry" data-savedline data-ok="쓰는 대로 이 기기에 저장돼요"></p></div>
     ${(f.alts || []).length ? `<details class="more"><summary>대안 다시 보기</summary><div class="alt">${f.alts.map(a => `<span>${esc(a)}</span>`).join("")}</div></details>` : ""}</section>
-    ${foot(`<button type="button" class="btn pri big" data-sendrc>다시 보내기</button><button type="button" class="btn ghost" data-pstep="pick">건너뛰고 실전 고르기</button>`)}`;
+    ${foot(`<button type="button" class="btn pri big" data-sendrc>다시 보내기</button><button type="button" class="btn ghost" data-finish>다시 안 쓰고 끝내기</button>`)}`;
 }
 function stRecheck(s, k, it){
   const x = (s.retries || []).slice(-1)[0] || {};
@@ -1694,27 +1756,27 @@ function stRecheck(s, k, it){
   else mid = planLines(t0, "바뀐 점 확인하는 중");
   return `<section class="card stack tight"><div class="prev"><small>첫 답</small><span class="quote">${esc(s.first.text)}</span></div>
     <div class="prev" style="border-color:var(--accent)"><small>다시</small><span class="quote">${esc(x.text || "")}</span></div>${mid}</section>
-    ${x.rc ? foot(`<button type="button" class="btn pri big" data-pstep="pick">실전 고르기</button>${x.rc.more ? `<button type="button" class="btn" data-pstep="retry">한 번 더 다시</button>` : ""}`)
+    ${x.rc ? foot(`<button type="button" class="btn pri big" data-finish>끝내기</button>${x.rc.more ? `<button type="button" class="btn" data-pstep="retry">한 번 더 다시</button>` : ""}`)
       : s.rcErr ? "" : foot(`<button type="button" class="btn big" data-stoprc>멈춤 · 다시 고치기</button>`)}`;
 }
-function stPick(s, k, it){
-  const sug = (k.real || []).slice(0, 2), cur = lsGet(draftKey(s.id, "pick") + ".sel", "0");
-  return `<section class="card stack tight" aria-labelledby="p-t"><h2 class="lead" id="p-t">작은 실전 하나 고르기</h2>
-    <p class="sub">연습한 걸 실제 대화에서 한 번. 작게 고르고, 기회가 없으면 「기회 없었어요」로 남겨도 돼요.</p>
-    <div class="stack tight" role="radiogroup" aria-label="해 볼 행동">${sug.map((t, i) => `<button type="button" class="btn" role="radio" style="justify-content:flex-start;white-space:normal;text-align:left;${cur === String(i) ? "border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)" : ""}" data-pksel="${i}" aria-checked="${cur === String(i)}">${cur === String(i) ? "● " : "○ "}${esc(t)}</button>`).join("")}
-      <button type="button" class="btn" role="radio" style="justify-content:flex-start;${cur === "me" ? "border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)" : ""}" data-pksel="me" aria-checked="${cur === "me"}">${cur === "me" ? "● " : "○ "}직접 쓰기</button></div>
-    ${cur === "me" ? `<div><label class="lb" for="a-pick">내가 해 볼 행동</label><textarea class="in" id="a-pick" data-draft="${draftKey(s.id, "pick")}" style="min-height:72px" placeholder="예: 내일 점심 때 동료 말의 한 단어를 받아 반응하기"></textarea></div>` : ""}
-    ${whenSeg("pk")}</section>
-    ${foot(`<button type="button" class="btn pri big" data-pickgo>이걸로 고르기</button><button type="button" class="btn ghost" data-picklater>나중에 · 오늘은 연습만</button>`)}`;
+/* 예전 판에서 「실전 고를 차례」(pick)에 멈춘 연습 — 실전을 고르지 않고 이 연습만 마친다 */
+function stWrap(s, k, it){
+  const x = (s.retries || []).slice(-1)[0];
+  return `<section class="card stack tight" aria-labelledby="p-t"><h2 class="lead" id="p-t">이 연습을 마칠까요?</h2>
+    <div class="prev"><small>첫 답</small><span class="quote">${esc(s.first ? s.first.text : "")}</span></div>
+    ${x ? `<div class="prev" style="border-color:var(--accent)"><small>다시</small><span class="quote">${esc(x.text)}</span></div>` : ""}
+    <p class="sub">실전은 이제 연습마다 고르지 않아요. 해 보고 싶을 때만 실전 탭에서 따로 적어요.</p></section>
+    ${foot(`<button type="button" class="btn pri big" data-finish>끝내기</button>`)}`;
 }
 function stDone(s, k, it){
   const x = (s.retries || []).slice(-1)[0], pk = s.pick && REAL[s.pick];
   return `<section class="card stack tight"><span class="pill ok">✓ 한 바퀴 끝 · ${esc(k.name)}</span>
     <div class="prev"><small>첫 답</small><span class="quote">${esc(s.first ? s.first.text : "")}</span></div>
     ${x ? `<div class="prev" style="border-color:var(--accent)"><small>다시</small><span class="quote">${esc(x.text)}</span></div>` : ""}
-    ${pk ? `<p class="small">고른 실전 — <a href="#real/${esc(pk.id)}">${esc(pk.text)}</a> · ${pk.due ? esc(md(pk.due + "T00:00")) + "에 복기 차례" : "다음 만남 뒤 복기"}</p>` : `<p class="small muted">실전은 고르지 않았어요 — 실전 탭에서 언제든 적을 수 있어요.</p>`}
+    ${pk ? `<p class="small">고른 실전 — <a href="#real/${esc(pk.id)}">${esc(pk.text)}</a> · ${pk.due ? esc(md(pk.due + "T00:00")) + "에 복기 차례" : "다음 만남 뒤 복기"}</p>` : ""}
     <p class="tiny muted">기록 탭 · 볼트 「훈련 기록.md」에 남았어요.</p>
-    <div class="btns">${s.mode !== "check" && (k.check || []).length ? `<a class="btn pri" href="#practice/${esc(k.key)}/check">새 상황에서 확인하기</a>` : ""}<a class="btn" href="#log/${esc(k.key)}/${esc(s.id)}">기록 보기</a><a class="btn" href="#today">오늘로</a></div></section>`;
+    <div class="btns">${s.mode !== "check" && (k.check || []).length ? `<a class="btn pri" href="#practice/${esc(k.key)}/check">새 상황에서 확인하기</a>` : ""}<a class="btn" href="#log/${esc(k.key)}/${esc(s.id)}">기록 보기</a><a class="btn" href="#today">오늘로</a></div>
+    ${pk ? "" : `<a class="btn ghost" href="#real/new/${esc(k.key)}">실제로 해 보고 싶으면 — 실전에 따로 적기</a>`}</section>`;
 }
 
 /* ── 코치 피드백 (맥 Claude · JSON) ── */
@@ -1850,7 +1912,7 @@ window.BR_RESUME = function (){
 };
 
 function finish(s, pickId){
-  s.step = "done"; s.doneAt = nowIso(); if (pickId) s.pick = pickId; else s.later = true;
+  s.step = "done"; s.doneAt = nowIso(); if (pickId) s.pick = pickId;
   saveSess(s);
   const k = skillOf(s.skill), it = itemOf(s), x = (s.retries || []).slice(-1)[0];
   logLine("ps-" + s.id, { kind: s.mode === "check" ? "check" : "practice", skill: s.skill, skillName: k ? k.name : s.skill, situ: it ? it.situ : "", first: s.first ? s.first.text : "",
@@ -1870,13 +1932,7 @@ window.BR_PRACTICE_CLICK = function (e, t){
     if (ak.dataset.ask === "why") openCoach(`방금 피드백에서 「바꿀 한 가지」(${f.change || "없음"})가 왜 이것인지, 내 답 「${s.first.text}」의 어느 부분 때문인지 짧게 설명해 줘.`, true);
     else openCoach(`내 원래 표현 「${s.first.text}」이 대안(${(f.alts || []).join(" / ")})보다 더 자연스럽다고 생각해요. 이유: `, false);
     return true; }
-  const pk = t.closest("[data-pksel]"); if (pk) { lsPut(draftKey(s.id, "pick") + ".sel", pk.dataset.pksel); render(); return true; }
-  if (t.closest("[data-pickgo]")) { const k = skillOf(s.skill), sel = lsGet(draftKey(s.id, "pick") + ".sel", "0");
-    const text = sel === "me" ? ((document.getElementById("a-pick") || {}).value || "").trim() : ((k.real || [])[+sel] || "");
-    if (!text) { toast("해 볼 행동을 한 줄 적어 주세요"); return true; }
-    const rr = addReal(s.skill, text, whenVal("pk"), s.id); try { localStorage.removeItem(draftKey(s.id, "pick") + ".sel"); } catch (x) {}
-    finish(s, rr.id); toast("골랐어요 — 실전 탭에 올라갔어요"); render(); return true; }
-  if (t.closest("[data-picklater]")) { finish(s, ""); render(); return true; }
+  if (t.closest("[data-finish]")) { finish(s, ""); toast("연습을 마쳤어요 — 기록에 남았어요"); render(); return true; }
   return false;
 };
 /* 예시를 attempt 단계에서 다시 열면 도움으로 남긴다 · 기다림 초 세기 */
@@ -1886,8 +1942,380 @@ window.BR_PRACTICE_AFTER = function (r){
   if (r.v === "practice" && r.sid) { const s = SESS[r.sid]; if (s && (s.step === "attempt" || s.step === "retry") && WIDE.matches) { const ta = document.getElementById(s.step === "attempt" ? "a-first" : "a-retry"); if (ta && !ta.value) ta.focus({ preventScroll: true }); } }
 };
 
+/* 큰바위 훈련기 — 상황극 (bigrock.html 의 /*@include*\/ 자리 · 같은 스크립트라 D · put · toast · esc 를 그대로 쓴다).
+   장면(썸 · 연애 — 첫 만남 · 유머 · 대화 · 카톡 약속 · 데이트 의사 확인 · 거절 · 다툼과 화해)은 볼트 훈련 내용 sims · 기준은 simCoach 가 정본. 코드에 장면을 넣지 않는다.
+   한 장면 = br.sim/<id>: 장면 카드 → 내 말 ↔ 상대 역할(AI, 4~6턴, 지금까지 대화 전부를 매번 같이 보냄) → 끝나면 코치 복기.
+   상대 역할과 코치는 다른 목소리 — 상대 말은 대화 거품, 코치는 노란 테두리 칸 · 「코치」 이름표. 「잠깐 코칭」은 대화를 멈추지 않고 옆에 한 줄.
+   반응 방향(branch)은 시작할 때 정하고(무작위 기본) 끝난 뒤 복기에서 밝힌다.
+   기록: 상황극은 연습 기록이다 — 실전 횟수에 안 들어가고, br.log kind "sim" 으로 볼트 「훈련 기록.md」에 「상황극」 줄.
+   끊겨도 다시 붙는다: 보내기 전에 내 말을 기록에 먼저 쓰고, 요청 번호(rid)를 남겨 화면을 닫았다 열면 sample.watch 로 그 답을 받는다.
+   모델: 상황극은 이 앱 설정 br.pref/ai 의 고른 모델로 부른다(shim opts.pin → 맥 ai_provider.gpt_pin 허용 목록). 앱 · 전체 AI 설정은 안 바뀐다. */
+const SRUN = {}, SRESUMED = {};
+/* 상황극 모델 — 2026-12-14 맥 Codex(ChatGPT 로그인) · Claude 로 실제 답을 받아 본 것만. 허용 목록 정본은 맥 ai_provider.GPT_PIN (여기 없는 값은 맥이 무시) */
+const AI_PICKS = [
+  { key: "gpt-max", name: "GPT-6.3 Astra · 최고 (max)", pin: { engine: "gpt", model: "gpt-6.3-astra", effort: "max" }, note: "가장 깊게 생각해요. 한 턴 보통 10~20초. ChatGPT 사용량을 가장 많이 써요." },
+  { key: "gpt-xhigh", name: "GPT-6.3 Astra · 아주 높게 (xhigh)", pin: { engine: "gpt", model: "gpt-6.3-astra", effort: "xhigh" }, note: "기본 — 맥락을 깊게 읽으면서 대화 속도도 괜찮아요. 한 턴 보통 10초 안팎." },
+  { key: "gpt-high", name: "GPT-6.3 Astra · 높게 (high)", pin: { engine: "gpt", model: "gpt-6.3-astra", effort: "high" }, note: "앱 기본 「깊게」와 같은 강도예요." },
+  { key: "gpt-medium", name: "GPT-6.3 Astra · 보통 (medium)", pin: { engine: "gpt", model: "gpt-6.3-astra", effort: "medium" }, note: "빠르고 사용량을 아껴요. 대화가 단순해질 수 있어요." },
+  { key: "claude-fable", name: "Claude Fable 5.2", pin: { engine: "claude", model: "fable" }, note: "Claude 쪽 가장 높은 모델 — Claude 구독 한도를 써요." },
+  { key: "claude-opus", name: "Claude Opus 5.5", pin: { engine: "claude", model: "opus" }, note: "Claude 구독 한도를 써요." },
+  { key: "app", name: "앱 AI 설정 따르기", pin: null, note: "오른쪽 위 「이 앱의 AI」에서 고른 대로(지금 앱 기본은 GPT · 깊게)." }
+];
+const AI_DEFAULT = "gpt-xhigh";
+let PREF = null;   /* br.pref/ai — { sim: 고른 key, used: 마지막 실제 사용, usedAt } */
+const aiPick = () => AI_PICKS.find(x => x.key === ((PREF || {}).sim || AI_DEFAULT)) || AI_PICKS[1];
+const sims = () => (D && Array.isArray(D.sims) ? D.sims : []);
+const sceneOf = k => sims().find(x => x.id === k);
+const simList = () => Object.values(SIMS).filter(x => x && x.id).sort((a, b) => String(b.startedAt || "").localeCompare(String(a.startedAt || "")));
+const simActive = () => simList().find(x => x.state !== "done" && daysSince(x.updatedAt || x.startedAt) < 7);
+const myTurns = x => (x.turns || []).filter(t => t.who === "me").length;
+const saveSim = x => { x.updatedAt = nowIso(); SIMS[x.id] = x; return put("br.sim/" + x.id, x); };
+const simDraft = id => "br.draft.sim." + id;
 
-window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, route, skillOf, itemOf, render, openCoach };
+/* 근거 — 볼트 경로는 옵시디언으로, 영상은 그 시각으로 */
+function srcLinks(list){
+  const S = (D && D.sources) || {}, vault = S.vault || "";
+  const L = (list || []).filter(x => x && x.t);
+  if (!L.length) return "";
+  return `<details class="more"><summary>근거 ${L.length}가지 — 영상 · 관계 위키</summary><ul class="small src">${L.map(x => {
+    const href = x.url ? x.url : x.path && vault && !/에이전트 볼트/.test(x.path) ? "obsidian://open?vault=" + encodeURIComponent(vault) + "&file=" + encodeURIComponent(x.path.replace(/\.md$/, "")) : "";
+    return `<li>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t)}${x.path ? `<span class="tiny muted"> · ${esc(x.path)}</span>` : ""}</li>`;
+  }).join("")}</ul></details>`;
+}
+
+/* ── 장면 고르기 ── */
+function simHome(){
+  const a = simActive(), L = sims();
+  if (!L.length) return `<div class="center card stack tight"><p class="lead">상황극 장면을 아직 못 받았어요</p><p class="sub">볼트 훈련 내용에 sims 가 들어가면 몇 초 안에 와요.</p></div>`;
+  const stages = []; L.forEach(s => { if (!stages.includes(s.stage)) stages.push(s.stage); });
+  const done = k => simList().filter(x => x.scene === k && x.state === "done").length;
+  return `<div class="center stack">
+    <section class="card stack tight"><span class="pill me">썸 · 연애 상황극</span><h2 class="lead">AI 상대와 4~6번 주고받아요</h2>
+      <p class="sub">상대 역할은 끝까지 그 사람으로만 말하고, 코치는 따로 — 끝난 뒤 한 번 복기해요. 상대 반응은 연습용으로 만든 반응이에요(실제 사람 속마음 예측이 아니에요).</p>
+      <p class="tiny muted">대화 모델: <b>${esc(aiPick().name)}</b> · <a href="#settings">바꾸기</a></p></section>
+    ${a ? `<section class="card stack tight"><span class="pill doing">이어서 · ${esc(ago(a.updatedAt))}</span><h3 class="lead" style="font-size:16px">${esc((sceneOf(a.scene) || {}).title || "상황극")}</h3><a class="btn pri" href="#sim/${esc(a.scene)}/s/${esc(a.id)}">이어서 하기</a></section>` : ""}
+    ${stages.map(st => `<section class="card" aria-label="${esc(st)}"><h2 class="sec-t">${esc(st)}</h2><div class="list">${L.filter(s => s.stage === st).map(s =>
+      `<a class="li" href="#sim/${esc(s.id)}"><div class="tx"><b>${esc(s.title)}</b><span>${esc(s.goal || "")}${done(s.id) ? ` · ${done(s.id)}번 함` : ""}</span></div><span class="pill dash">${esc(s.kind === "chat" ? "카톡" : "대화")} ${esc(s.turns || 5)}턴</span></a>`).join("")}</div></section>`).join("")}
+    <p class="tiny muted">상황극은 연습 기록으로 남고, 실전(실제 행동) 횟수에는 세지 않아요.</p></div>`;
+}
+function sceneCard(sc, open){
+  const p = sc.partner || {};
+  return `<div class="stack tight"><div class="situ"><small>장면 · ${esc(sc.stage || "")}</small><b>${esc(sc.title)}</b></div>
+    <dl class="kv small"><dt>장소</dt><dd>${esc(sc.place || "")}</dd><dt>관계</dt><dd>${esc(sc.closeness || "")}</dd><dt>지금까지</dt><dd>${esc(sc.before || "")}</dd>
+      <dt>상대 역할</dt><dd><b>${esc(p.name || "상대")}</b> — ${esc(p.about || "")}</dd><dt>연습할 것</dt><dd>${esc(sc.goal || "")}</dd></dl>
+    ${open ? `<details class="more"><summary>코치가 볼 기준 ${(sc.criteria || []).length}가지</summary><ul class="small">${(sc.criteria || []).map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>${srcLinks(sc.src)}` : ""}</div>`;
+}
+function simIntro(sc){
+  const pickB = lsGet("br.simbranch." + sc.id, "");
+  return `<div class="center stack"><a href="#sim" class="small">← 장면 목록</a>
+    <section class="card stack tight">${sceneCard(sc, true)}
+      <details class="more"><summary>상대 반응 방향 (기본: 무작위 · 끝난 뒤 알려 줘요)</summary>
+        <div class="seg" role="radiogroup" aria-label="상대 반응 방향" data-simbranch="${esc(sc.id)}">${[["", "무작위"]].concat((sc.branches || []).map(b => [b.key, b.label])).map(([v, n]) => `<button type="button" role="radio" data-sbv="${esc(v)}" aria-checked="${pickB === v}" aria-pressed="${pickB === v}">${esc(n)}</button>`).join("")}</div>
+        <p class="tiny muted">무작위면 어떤 반응이 올지 모르는 채로 해요 — 실제처럼. 특정 반응(예: 거절)을 연습하고 싶을 때만 골라요.</p></details>
+      <p class="tiny muted">대화 모델: <b>${esc(aiPick().name)}</b> · ${esc(aiPick().note)} <a href="#settings">바꾸기</a></p></section>
+    ${foot(`<button type="button" class="btn pri big" data-simstart="${esc(sc.id)}">시작 — ${esc((sc.partner || {}).name || "상대")}가 먼저 말해요</button>`)}</div>`;
+}
+function startSim(sc){
+  const want = lsGet("br.simbranch." + sc.id, ""), B = sc.branches || [];
+  const br = B.find(b => b.key === want) || B[Math.floor(Math.random() * B.length)] || { key: "", label: "", play: "" };
+  const op = sc.opening || {};
+  const x = { id: uid(), scene: sc.id, title: sc.title, stage: sc.stage, branch: br.key, chosen: !!want, pick: aiPick().key, state: "talk",
+    turns: [{ who: "them", say: op.say || "", action: op.action || "", at: nowIso() }], coach: [], startedAt: nowIso(), ver: D.version || "", crit: ((D.simCoach || {}).version) || "" };
+  SIMS[x.id] = x;
+  location.replace("#sim/" + sc.id + "/s/" + x.id);   /* 주소 먼저 — 저장이 같은 호출 안에서 다시 그려도 장면이 또 안 생기게 (연습 시작과 같은 까닭) */
+  saveSim(x);
+}
+
+/* ── 대화 화면 ── */
+function simView(r){
+  const x = SIMS[r.ssid], sc = x && sceneOf(x.scene);
+  if (!x) return `<div class="center card stack tight"><p class="lead">이 상황극을 못 찾았어요</p><p class="sub">${LIVE.sim ? "지워졌거나 주소가 바뀌었어요." : "기록을 불러오는 중이에요…"}</p><a class="btn" href="#sim">장면 목록</a></div>`;
+  if (!sc) return `<div class="center card stack tight"><p class="lead">이 장면의 훈련 내용을 못 찾았어요</p><p class="sub">볼트 훈련 내용에서 장면이 바뀌었을 수 있어요. 대화는 기록에 남아 있어요.</p><a class="btn" href="#log">기록 보기</a></div>`;
+  const p = sc.partner || {}, n = myTurns(x), max = sc.turns || 5, run = SRUN[x.id];
+  const bubbles = (x.turns || []).map(t => t.who === "me"
+    ? `<div class="bub me"><small>나</small><p>${esc(t.say)}</p></div>`
+    : `<div class="bub them"><small>${esc(p.name || "상대")} <span class="tiny muted">· 상대 역할</span></small>${t.action ? `<p class="act">(${esc(t.action)})</p>` : ""}<p>${esc(t.say)}</p>${t.used ? `<span class="tiny muted">${esc(t.used)}${t.secs != null ? " · " + esc(t.secs) + "초" : ""}</span>` : ""}</div>`).join("");
+  const coachTips = (x.coach || []).map(c => `<div class="coachbox"><small>코치 · 잠깐 코칭 (상대는 못 들어요)</small><p>${esc(c.tip)}</p>${c.why ? `<p class="tiny muted">${esc(c.why)}${c.basis ? " · 근거: " + esc(c.basis) : ""}</p>` : ""}</div>`).join("");
+  let mid = "", act = "";
+  if (x.state === "wait") {
+    const t0 = (run && run.t0) || Date.parse(x.askAt) || Date.now();
+    mid = x.err ? simErr(x.err, x.raw, "data-simresend") : `<div class="plan" aria-live="polite"><div class="now"><span class="ic pulse">●</span>${esc(p.name || "상대")}가 답하는 중 <span class="num" data-elapsed="${t0}">0초째</span></div><p class="tiny muted">${esc((PREF && PREF.sim ? aiPick().name : aiPick().name))}</p></div>
+      <p class="small" data-slow hidden style="color:var(--warn)">평소보다 오래 걸려요 — 기다리거나, 멈추고 다시 보내도 돼요(내 말은 저장돼 있어요).</p>`;
+    act = x.err ? "" : foot(`<button type="button" class="btn big" data-simstop>멈춤 · 내 말 고치기</button>`);
+  } else if (x.state === "coaching") {
+    mid = x.err ? simErr(x.err, x.raw, "data-simcoach") : `<div class="plan"><div class="now"><span class="ic pulse">●</span>코치가 지금까지 대화를 읽는 중 <span class="num" data-elapsed="${(run && run.t0) || Date.parse(x.askAt) || Date.now()}">0초째</span></div></div>`;
+    act = x.err ? foot(`<button type="button" class="btn" data-simback>대화로 돌아가기</button>`) : "";
+  } else if (x.state === "ended" || x.state === "reviewing") {
+    mid = `<div class="coachbox"><small>장면 끝</small><p>${x.endedBy === "them" ? esc(p.name || "상대") + "가 대화를 마무리했어요." : x.endedBy === "me" ? "내가 대화를 마쳤어요." : `${max}번 주고받아 장면이 끝났어요.`}</p></div>
+      ${x.state === "reviewing" ? (x.err ? simErr(x.err, x.raw, "data-simreview") : `<div class="plan"><div class="now"><span class="ic pulse">●</span>코치가 복기 쓰는 중 <span class="num" data-elapsed="${(run && run.t0) || Date.parse(x.askAt) || Date.now()}">0초째</span></div></div>`) : ""}`;
+    act = x.state === "ended" ? foot(`<button type="button" class="btn pri big" data-simreview>코치 복기 받기</button><button type="button" class="btn ghost" data-simskip>복기 없이 마치기</button>`) : "";
+  } else if (x.state === "done") {
+    mid = simReviewCard(x, sc);
+    act = `<div class="btns"><a class="btn pri" href="#sim/${esc(sc.id)}">같은 장면 다시</a><a class="btn" href="#sim">다른 장면</a><a class="btn" href="#log/sim">기록 보기</a></div>`;
+  } else {
+    const left = max - n;
+    act = foot(`<label class="lb" for="sim-in">내 말 <span class="tiny muted">· ${left > 0 ? `${left}번 더 말할 수 있어요` : "마지막"}</span></label>
+      <textarea class="in" id="sim-in" data-draft="${simDraft(x.id)}" style="min-height:72px" placeholder="${sc.kind === "chat" ? "카톡 보내듯 짧게" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
+      <div class="btns"><button type="button" class="btn pri" data-simsend>보내기</button><button type="button" class="btn" data-simcoach>잠깐 코칭</button><button type="button" class="btn ghost" data-simend>여기서 끝내기</button></div>`);
+  }
+  return `<div class="two"><div class="stack" style="max-width:720px;width:100%;margin:0 auto">
+      <details class="more"><summary>장면 카드 — ${esc(sc.title)}</summary><div class="card">${sceneCard(sc, true)}</div></details>
+      <div class="chat ${sc.kind === "chat" ? "kakao" : ""}" aria-label="대화" aria-live="polite">${bubbles}</div>${coachTips}${mid}${act}</div>
+    <div class="side">${x.state === "done" ? "" : `<section class="card stack tight"><h2 class="sec-t">연습할 것</h2><p class="small">${esc(sc.goal || "")}</p><ul class="small">${(sc.criteria || []).map(c => `<li>${esc(c)}</li>`).join("")}</ul>${srcLinks(sc.src)}<p class="tiny muted">대화 모델 · ${esc(aiPick().name)}</p></section>`}</div></div>`;
+}
+const simErr = (msg, raw, again) => `<div class="err" role="alert"><b>! ${esc(msg)}</b><p class="small">지금까지 대화는 기록에 저장돼 있어요.</p><div class="btns"><button type="button" class="btn pri" ${again}>다시 보내기</button><a class="btn" href="#sim">나중에 이어서</a></div>${raw ? `<details class="more"><summary>자세히</summary><pre>${esc(raw)}</pre></details>` : ""}</div>`;
+function simReviewCard(x, sc){
+  const v = x.review, B = (sc.branches || []).find(b => b.key === x.branch);
+  if (!v) return `<div class="coachbox"><small>마침</small><p>복기 없이 마쳤어요. 대화는 기록에 남았어요.</p>${B ? `<p class="tiny muted">이번 상대 반응 방향: ${esc(B.label)}</p>` : ""}</div>`;
+  const row = (k, val, cls) => val ? `<div class="fb-row${cls ? " " + cls : ""}"><div class="fb-k">${k}</div><div class="fb-v">${val}</div></div>` : "";
+  return `<section class="fb coachfb" aria-label="코치 복기"><div class="fb-row"><div class="fb-k">코치 복기</div><div class="fb-v tiny muted">상대 역할과 다른 목소리예요 · ${esc(x.reviewUsed || "")}</div></div>
+    ${row("흐름", esc(v.flow))}${row("되는 부분", v.works ? esc(v.works) : `<span class="none">이번엔 짚을 근거가 없어요</span>`)}
+    ${row("바꿀 한 가지", v.change ? esc(v.change) : "더 바꿀 점이 없어요", "change")}
+    ${row("내 말투 대안", (v.alts || []).length ? `<div class="alt">${v.alts.map(a => `<span>${esc(a)}</span>`).join("")}</div>` : "")}
+    ${row("상대 반응 방향", esc((B ? B.label + " — " : "") + (v.branch || "")))}
+    ${row("다음에", esc(v.next))}${row("판단 한계", esc(v.limit), "limit")}</section>
+    ${v.basis ? `<p class="tiny muted">본 기준 · 근거: ${esc(v.basis)} · ${esc(x.crit || "")}</p>` : ""}${srcLinks(sc.src)}`;
+}
+
+/* ── 맥에 묻기 (상대 역할 · 잠깐 코칭 · 복기) ── */
+const lines = (x, sc) => (x.turns || []).map(t => (t.who === "me" ? "동욱" : ((sc.partner || {}).name || "상대")) + ": " + (t.action ? `(${t.action}) ` : "") + t.say).join("\n");
+function sceneLines(sc){ const p = sc.partner || {};
+  return [`장면: ${sc.title} (${sc.stage || ""}) · 형식: ${sc.kind === "chat" ? "카톡 메시지" : "얼굴 보고 하는 대화"}`, `장소: ${sc.place || ""} · 관계: ${sc.closeness || ""}`, `지금까지 있었던 일: ${sc.before || ""}`, `상대 역할: ${p.name || "상대"} — ${p.about || ""}`, `동욱이 연습하는 것: ${sc.goal || ""}`]; }
+function partnerPrompt(x, sc){
+  const C = D.simCoach || {}, B = (sc.branches || []).find(b => b.key === x.branch) || {}, n = myTurns(x), max = sc.turns || 5;
+  return ["[큰바위 훈련기 — 상황극 상대 역할 " + x.id + "-t" + n + "-" + ((x.tries || 0) + 1) + "]", ...(C.partner || []).map(r => "- " + r), "",
+    ...sceneLines(sc), `이번 반응 방향(동욱에게 말하지 말 것): ${B.label || "자연스럽게"} — ${B.play || ""}`, "",
+    "[지금까지 대화 — 모두 기억하고 이어서]", lines(x, sc), "",
+    n >= max ? `동욱이 정해진 ${max}번을 다 말했다. 이번 답으로 자연스럽게 마무리하고 end 를 true 로.` : `동욱의 ${n}번째 말까지 왔다(최대 ${max}번).`,
+    `${(sc.partner || {}).name || "상대"}로서 다음 말만 JSON 하나로: {"say":"할 말","action":"짧은 행동 · 표정(없으면 빈 글)","end":false}`].join("\n");
+}
+function coachPrompt(x, sc){
+  const C = D.simCoach || {};
+  return ["[큰바위 훈련기 — 상황극 잠깐 코칭 " + x.id + "-c" + (x.coach || []).length + "]", ...(C.coach || []).map(r => "- " + r), "- 지금은 대화 도중이다. 다음 내 말에 쓸 한 가지만, 답을 대신 써 주지 말고 방향으로. 상대 반응 방향은 밝히지 않는다.", "",
+    ...sceneLines(sc), "코치 기준: " + (sc.criteria || []).join(" / "), "", "[지금까지 대화]", lines(x, sc), "",
+    'JSON 하나만: {"tip":"다음 말에서 해 볼 한 가지(한 문장)","why":"지금 대화의 어느 부분 때문인지 한 줄","basis":"쓴 기준 · 근거 이름(없으면 빈 글)"}'].join("\n");
+}
+function reviewPrompt(x, sc){
+  const C = D.simCoach || {}, B = (sc.branches || []).find(b => b.key === x.branch) || {};
+  return ["[큰바위 훈련기 — 상황극 복기 " + x.id + "-v" + ((x.rtries || 0) + 1) + "]", ...(C.coach || []).map(r => "- " + r), "",
+    ...sceneLines(sc), "코치 기준: " + (sc.criteria || []).join(" / "), "근거로 쓸 수 있는 것: " + (sc.src || []).map(s => s.t).join(" / "),
+    `이번 상대 반응 방향(이제 밝혀도 됨): ${B.label || ""} — ${B.play || ""}`, x.endedBy === "me" ? "동욱이 스스로 대화를 마쳤다." : x.endedBy === "them" ? "상대가 대화를 마무리했다." : "정해진 턴을 다 썼다.",
+    (x.coach || []).length ? "도중에 받은 잠깐 코칭: " + x.coach.map(c => c.tip).join(" / ") : "", "", "[대화 전체]", lines(x, sc), "",
+    '아래 모양의 JSON 하나만(한국어, 칸마다 1~2문장): {"flow":"대화 흐름 요약","works":"근거 있을 때만, 없으면 빈 글","change":"바꿀 한 가지, 없으면 빈 글","alts":["동욱 말투 대안 1","대안 2(선택)"],"branch":"이번 상대 반응 방향을 동욱이 어떻게 받았나","next":"다음에 해 볼 것 한 줄","limit":"판단 한계 한 줄","basis":"쓴 기준 · 근거 이름"}'
+  ].filter(s => s !== "").join("\n");
+}
+const pinOpts = () => { const pk = aiPick(); return pk.pin ? { pin: pk.pin } : {}; };
+function rememberUsed(m){ if (!m || !m.used) return; PREF = Object.assign({}, PREF || {}, { used: m.used, secs: m.secs, usedAt: nowIso() }); put("br.pref/ai", PREF); }
+function simAsk(id, start, clean, done, fail){
+  const ctl = new AbortController(); SRUN[id] = { t0: Date.now(), ctl };
+  const mine = () => SRUN[id] && SRUN[id].ctl === ctl;
+  let meta = null;
+  return Promise.resolve().then(() => start(ctl.signal, m => { meta = m; }))
+    .then(clean).then(v => { const c = SIMS[id]; if (c && mine()) done(c, v, meta || {}); }, e => { const c = SIMS[id]; if (c && mine()) fail(c, e); })
+    .catch(e => { console.error(e); const c = SIMS[id]; if (c && mine()) { try { fail(c, e); } catch (z) {} } })
+    .finally(() => { if (mine()) delete SRUN[id]; if (meta) rememberUsed(meta); safeRender(); });
+}
+const cleanSay = v => { v = parseJson(v); const r = { say: str(v.say), action: str(v.action), end: v.end === true }; if (!r.say) { const e = new Error("형식"); e.code = "invalid_json"; e.text = JSON.stringify(v); throw e; } return r; };
+const cleanTip = v => { v = parseJson(v); const r = { tip: str(v.tip), why: str(v.why), basis: str(v.basis) }; if (!r.tip) { const e = new Error("형식"); e.code = "invalid_json"; e.text = JSON.stringify(v); throw e; } return r; };
+const cleanReview = v => { v = parseJson(v); const r = { flow: str(v.flow), works: str(v.works), change: str(v.change), alts: (Array.isArray(v.alts) ? v.alts : []).map(str).filter(Boolean).slice(0, 2), branch: str(v.branch), next: str(v.next), limit: str(v.limit), basis: str(v.basis) };
+  if (!r.flow) { const e = new Error("형식"); e.code = "invalid_json"; e.text = JSON.stringify(v); throw e; } return r; };
+const simErrMsg = e => e && e.code === "invalid_json" ? "답이 정해진 형식이 아니에요" : errMsg(e);
+
+/* 상대에게 다음 말 받기 — 내 말은 먼저 기록에 */
+function askPartner(x){
+  const sc = sceneOf(x.scene); if (!sc || SRUN[x.id]) return;
+  x.state = "wait"; x.err = ""; x.raw = ""; x.rid = ""; x.kind = "say"; x.askAt = nowIso(); x.tries = (x.tries || 0) + 1;
+  saveSim(x); render();
+  if (!sampleApi) { x.err = "맥 연결을 아직 준비하는 중이에요"; saveSim(x); render(); return; }
+  simAsk(x.id, (signal, meta) => sampleApi.json(partnerPrompt(x, sc), Object.assign({ model: "sonnet", signal, onMeta: meta, onId: id => { const c = SIMS[x.id]; if (c) { c.rid = id; saveSim(c); } } }, pinOpts())), cleanSay,
+    (c, v, m) => { gotSay(c, sc, v, m); }, (c, e) => simFail(c, e, "say"));
+}
+function gotSay(c, sc, v, m){
+  c.turns = (c.turns || []).concat([{ who: "them", say: v.say, action: v.action, at: nowIso(), used: m.used || "", secs: m.secs }]);
+  c.rid = ""; c.err = ""; c.raw = "";
+  if (v.end || myTurns(c) >= (sc.turns || 5)) { c.state = "ended"; c.endedBy = v.end ? "them" : "turns"; } else c.state = "talk";
+  saveSim(c);
+}
+function simFail(c, e, kind){
+  if (e && e.code === "cancelled") {
+    if (kind === "say") { const last = (c.turns || []).slice(-1)[0]; if (last && last.who === "me") { c.turns.pop(); lsPut(simDraft(c.id), last.say); } c.state = "talk"; }
+    else if (kind === "coach") c.state = "talk";
+    else c.state = "ended";
+    c.err = ""; c.rid = "";
+  } else { c.err = simErrMsg(e); c.raw = rawOf(e); c.rid = ""; }
+  saveSim(c);
+}
+function sendSay(x){
+  if (SRUN[x.id]) return;
+  const ta = document.getElementById("sim-in"), text = ta ? ta.value.trim() : "";
+  if (!text) { toast("한 줄이라도 써 주세요"); if (ta) ta.focus(); return; }
+  x.turns = (x.turns || []).concat([{ who: "me", say: text, at: nowIso() }]);
+  try { localStorage.removeItem(simDraft(x.id)); } catch (e) {}
+  askPartner(x);
+}
+function askCoach(x){
+  const sc = sceneOf(x.scene); if (!sc || SRUN[x.id]) return;
+  const ta = document.getElementById("sim-in"); if (ta) lsPut(simDraft(x.id), ta.value);
+  x.state = "coaching"; x.err = ""; x.raw = ""; x.rid = ""; x.kind = "coach"; x.askAt = nowIso();
+  saveSim(x); render();
+  if (!sampleApi) { x.err = "맥 연결을 아직 준비하는 중이에요"; saveSim(x); render(); return; }
+  simAsk(x.id, (signal, meta) => sampleApi.json(coachPrompt(x, sc), Object.assign({ model: "sonnet", signal, onMeta: meta, onId: id => { const c = SIMS[x.id]; if (c) { c.rid = id; saveSim(c); } } }, pinOpts())), cleanTip,
+    (c, v) => { c.coach = (c.coach || []).concat([Object.assign(v, { at: nowIso(), after: myTurns(c) })]); c.state = "talk"; c.rid = ""; c.err = ""; saveSim(c); }, (c, e) => simFail(c, e, "coach"));
+}
+function askReview(x){
+  const sc = sceneOf(x.scene); if (!sc || SRUN[x.id]) return;
+  x.state = "reviewing"; x.err = ""; x.raw = ""; x.rid = ""; x.kind = "review"; x.askAt = nowIso(); x.rtries = (x.rtries || 0) + 1;
+  saveSim(x); render();
+  if (!sampleApi) { x.err = "맥 연결을 아직 준비하는 중이에요"; saveSim(x); render(); return; }
+  simAsk(x.id, (signal, meta) => sampleApi.json(reviewPrompt(x, sc), Object.assign({ model: "sonnet", signal, onMeta: meta, onId: id => { const c = SIMS[x.id]; if (c) { c.rid = id; saveSim(c); } } }, pinOpts())), cleanReview,
+    (c, v, m) => { c.review = v; c.reviewUsed = m.used || ""; simDone(c); }, (c, e) => simFail(c, e, "review"));
+}
+function simDone(x){
+  x.state = "done"; x.doneAt = nowIso(); x.rid = ""; x.err = "";
+  saveSim(x);
+  const mine = (x.turns || []).filter(t => t.who === "me").map(t => t.say);
+  logLine("sm-" + x.id, { kind: "sim", skill: "sim", skillName: x.stage || "상황극", situ: x.title || "", first: mine.join(" / "), retry: x.review ? x.review.flow : "복기 없이 마침",
+    change: x.review ? x.review.change : "", next: x.review ? x.review.next : "", model: x.reviewUsed || "", help: [] });
+  try { localStorage.removeItem(simDraft(x.id)); } catch (e) {}
+}
+/* 다시 붙기 — 화면을 닫았다 열었거나 다른 기기에서. 새로 보내지 않고 같은 요청 번호의 답을 받는다 (연습 BR_RESUME 와 같은 방식) */
+let simResumeT = 0;
+window.BR_SIM_RESUME = function (){
+  if (!sampleApi || !sampleApi.watch) return;
+  let soonest = Infinity;
+  Object.values(SIMS).forEach(x => {
+    const kind = x.state === "wait" ? "say" : x.state === "coaching" ? "coach" : x.state === "reviewing" ? "review" : "";
+    if (!kind || SRUN[x.id] || x.err) return;
+    const sc = sceneOf(x.scene); if (!sc) return;
+    if (!x.rid) {
+      const age = (Date.now() - (Date.parse(x.askAt) || 0)) / 1000;
+      if (age >= RID_WAIT) { x.err = "맥에 닿지 않았어요 — 다시 보내 주세요"; saveSim(x); safeRender(); } else soonest = Math.min(soonest, RID_WAIT - age);
+      return;
+    }
+    const rid = x.rid; if (SRESUMED[rid]) return; SRESUMED[rid] = 1;
+    const clean = kind === "say" ? cleanSay : kind === "coach" ? cleanTip : cleanReview;
+    simAsk(x.id, (signal, meta) => sampleApi.watch(rid, { signal, onMeta: meta }).then(v => v && typeof v === "object" && "text" in v ? v.text : v), clean,
+      (c, v, m) => { if (c.rid !== rid) return;
+        if (kind === "say") gotSay(c, sc, v, m);
+        else if (kind === "coach") { c.coach = (c.coach || []).concat([Object.assign(v, { at: nowIso(), after: myTurns(c) })]); c.state = "talk"; c.rid = ""; saveSim(c); }
+        else { c.review = v; c.reviewUsed = m.used || ""; simDone(c); } },
+      (c, e) => { if (c.rid !== rid) return; simFail(c, e, kind); });
+    if (SRUN[x.id]) SRUN[x.id].t0 = Date.parse(x.askAt) || Date.now();
+  });
+  clearTimeout(simResumeT);
+  if (soonest < Infinity) simResumeT = setTimeout(window.BR_SIM_RESUME, Math.ceil(soonest * 1000) + 500);
+};
+
+/* ── 설정: 상황극 대화 모델 ── */
+function aiSettings(){
+  const cur = aiPick();
+  return `<section class="card stack tight" aria-labelledby="ai-t"><h2 class="sec-t" id="ai-t">상황극 대화 모델</h2>
+    <p class="small">맥락을 잇는 대화라 똑똑한 모델이 중요해요. 여기서 고른 모델은 <b>상황극(상대 역할 · 잠깐 코칭 · 복기)</b>에만 쓰이고, 앱 · 다른 앱의 AI 설정은 그대로예요.</p>
+    <div class="stack tight" role="radiogroup" aria-label="상황극 대화 모델">${AI_PICKS.map(x => `<button type="button" class="btn pickrow" role="radio" data-aipick="${esc(x.key)}" aria-checked="${x.key === cur.key}" style="justify-content:flex-start;text-align:left;white-space:normal;${x.key === cur.key ? "border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)" : ""}"><span>${x.key === cur.key ? "● " : "○ "}<b>${esc(x.name)}</b><br><span class="tiny muted">${esc(x.note)}</span></span></button>`).join("")}</div>
+    <p class="tiny muted">사용량: 한 장면은 보통 상대 답 4~6번 + 복기 1번 = 맥에 5~7번 물어요. GPT 는 맥의 Codex(ChatGPT 구독 로그인)로, Claude 는 맥의 Claude Code(구독)로 답해요 — API 요금이 따로 나가지 않아요. 대신 그 구독의 사용 한도를 써요. 한도가 빠듯한 주에는 「보통」으로 낮춰요.</p>
+    ${PREF && PREF.used ? `<p class="tiny">최근 실제 사용 · <b>${esc(PREF.used)}</b>${PREF.secs != null ? " · " + esc(PREF.secs) + "초" : ""} · ${esc(ago(PREF.usedAt))}</p>` : `<p class="tiny muted">아직 상황극을 안 해서 실제 사용 기록이 없어요.</p>`}</section>`;
+}
+function pickAi(key){
+  if (!AI_PICKS.some(x => x.key === key)) return;
+  if (!LIVE.pref) { toast("설정을 아직 못 읽었어요 — 잠깐 뒤 다시 눌러 주세요"); return; }
+  PREF = Object.assign({}, PREF || {}, { sim: key }); put("br.pref/ai", PREF); toast("상황극 모델 — " + aiPick().name); render();
+}
+
+window.BR_SIM_CLICK = function (e, t){
+  const sv = t.closest("[data-simbranch] [data-sbv]"); if (sv) { const k = sv.closest("[data-simbranch]").dataset.simbranch; lsPut("br.simbranch." + k, sv.dataset.sbv); render(); return true; }
+  const st = t.closest("[data-simstart]"); if (st) { const sc = sceneOf(st.dataset.simstart); if (sc) startSim(sc); return true; }
+  const ap = t.closest("[data-aipick]"); if (ap) { pickAi(ap.dataset.aipick); return true; }
+  const r = route(), x = r.ssid && SIMS[r.ssid]; if (!x) return false;
+  if (t.closest("[data-simsend]")) { sendSay(x); return true; }
+  if (t.closest("[data-simresend]")) { askPartner(x); return true; }
+  if (t.closest("[data-simcoach]")) { askCoach(x); return true; }
+  if (t.closest("[data-simback]")) { x.state = "talk"; x.err = ""; saveSim(x); render(); return true; }
+  if (t.closest("[data-simstop]")) { const R = SRUN[x.id]; if (R) R.ctl.abort(); else { simFail(x, { code: "cancelled" }, "say"); render(); } return true; }
+  if (t.closest("[data-simend]")) { if (myTurns(x) < 1) { toast("한 번은 말해 보고 끝내요 — 아니면 장면 목록으로 돌아가도 돼요"); return true; } x.state = "ended"; x.endedBy = "me"; saveSim(x); render(); return true; }
+  if (t.closest("[data-simreview]")) { askReview(x); return true; }
+  if (t.closest("[data-simskip]")) { simDone(x); toast("마쳤어요 — 기록에 상황극으로 남았어요"); render(); return true; }
+  return false;
+};
+
+/* 큰바위 훈련기 — 몸짓 연습 (bigrock.html 의 include 자리 · 같은 스크립트).
+   내 시선 · 자세 · 표정 · 거리 · 목소리 · 긴장을 거울 · 셀카 화면 앞에서 직접 해 보고, 내가 본 것을 적는다. 녹화 · 사진은 저장하지 않는다.
+   다른 사람의 몸짓으로 호감을 읽어 주지 않는다 — 내 쪽 관찰만. 정본: 볼트 훈련 내용 body.
+   기록: br.body/<id> { drill, area, title, marks[], tension, note, next, at } · br.log kind "body" → 「훈련 기록.md」 「몸짓」 줄. 실전 횟수에 안 들어간다. */
+const bodies = () => (D && Array.isArray(D.body) ? D.body : []);
+const drillOf = k => bodies().find(x => x.id === k);
+const bodyList = () => Object.values(BODY).filter(x => x && x.id).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+const bodyDraft = k => "br.draft.body." + k;
+let BTIMER = null;   /* { drill, end, t } */
+
+function bodyHome(){
+  const L = bodies();
+  if (!L.length) return `<div class="center card stack tight"><p class="lead">몸짓 연습을 아직 못 받았어요</p><p class="sub">볼트 훈련 내용에 body 가 들어가면 몇 초 안에 와요.</p></div>`;
+  const n = k => bodyList().filter(x => x.drill === k).length;
+  return `<div class="center stack"><section class="card stack tight"><span class="pill me">몸짓 연습</span><h2 class="lead">내 시선 · 자세 · 표정 · 거리 · 목소리</h2>
+      <p class="sub">거울이나 셀카 화면 앞에서 1~2분 해 보고, 내가 본 것을 골라 적어요. 녹화는 하지 않아요.</p>
+      <p class="tiny muted">상대 몸짓으로 호감을 읽는 연습이 아니에요 — 내가 어떻게 보이고 들리는지를 알아채는 연습이에요.</p></section>
+    <section class="card"><div class="list">${L.map(b => `<a class="li" href="#body/${esc(b.id)}"><div class="tx"><b>${esc(b.area)} · ${esc(b.title)}</b><span>약 ${esc(Math.round((b.secs || 60) / 60) || 1)}분${n(b.id) ? ` · ${n(b.id)}번 함` : ""}</span></div><span class="go" aria-hidden="true">›</span></a>`).join("")}</div></section>
+    ${bodyList().length ? `<section class="card"><h2 class="sec-t">최근 관찰 <a href="#log/body">전체 →</a></h2><div class="list">${bodyList().slice(0, 3).map(bodyRow).join("")}</div></section>` : ""}</div>`;
+}
+function bodyRow(x){
+  return `<a class="li" href="#body/${esc(x.drill)}"><div class="tx"><b>${esc(x.area || "")} · ${esc((x.marks || []).join(" · ") || "관찰 적음")}</b><span>${esc(md(x.at))}${x.note ? " · " + esc(x.note) : ""}</span></div>${x.tension ? `<span class="pill dash">긴장 ${esc(x.tension)}/5</span>` : ""}</a>`;
+}
+function bodyView(k){
+  const b = drillOf(k);
+  if (!b) return `<div class="center card stack tight"><p class="lead">이 몸짓 연습을 못 찾았어요</p><a class="btn" href="#body">목록</a></div>`;
+  const dk = bodyDraft(b.id), marks = lsGet(dk + ".marks", []), ten = lsGet(dk + ".tension", 0);
+  const run = BTIMER && BTIMER.drill === b.id, past = bodyList().filter(x => x.drill === b.id);
+  return `<div class="two"><div class="stack" style="max-width:720px;width:100%;margin:0 auto"><a href="#body" class="small">← 몸짓 연습</a>
+    <section class="card stack tight"><span class="pill me">${esc(b.area)}</span><h2 class="lead">${esc(b.title)}</h2><p class="sub">${esc(b.why || "")}</p>
+      <ol class="small" style="padding-left:20px;margin:0">${(b.how || []).map(h => `<li>${esc(h)}</li>`).join("")}</ol>
+      <div class="btns"><button type="button" class="btn ${run ? "" : "pri "}big" data-btimer="${esc(b.id)}">${run ? "멈추기" : `타이머 ${esc(b.secs || 60)}초 시작`}</button>${run ? `<span class="num lead" data-bleft>${Math.max(0, Math.ceil((BTIMER.end - Date.now()) / 1000))}초</span>` : ""}</div>
+      <p class="tiny muted">⚠︎ ${esc(b.caution || "")}</p></section>
+    <section class="card stack tight" aria-labelledby="bd-ob"><h2 class="sec-t" id="bd-ob">해 보니 어땠나요 (여러 개 골라도 돼요)</h2>
+      <div class="chips" role="group" aria-label="내가 본 것">${(b.observe || []).map(o => { const on = marks.includes(o); return `<button type="button" class="chip${on ? " on" : ""}" data-bmark="${esc(o)}" aria-pressed="${on}">${esc(o)}</button>`; }).join("")}</div>
+      <details class="more"${ten ? " open" : ""}><summary>긴장 정도 (안 골라도 돼요)</summary><div class="seg" role="radiogroup" aria-label="긴장 정도">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" data-bten="${n}" aria-checked="${ten === n}" aria-pressed="${ten === n}">${n}</button>`).join("")}</div></details>
+      <div><label class="lb" for="bd-note">${esc(b.note || "본 것 한 줄")}</label><textarea class="in" id="bd-note" data-draft="${dk}.note" style="min-height:64px" placeholder="예: 생각하는 문장에서 아래를 봤다"></textarea></div>
+      <div><label class="lb" for="bd-next">다음에 해 볼 한 가지 (안 써도 돼요)</label><textarea class="in" id="bd-next" data-draft="${dk}.next" style="min-height:56px" placeholder="예: 말끝 한 단어까지 화면 보기"></textarea></div>
+      <p class="saved" data-savedline data-ok="쓰는 대로 이 기기에 저장돼요"></p>
+      <button type="button" class="btn pri big" data-bsave="${esc(b.id)}">관찰 남기기</button>
+      <p class="tiny muted">내가 본 내 모습이에요 — 앱이 판정하지 않아요. 상황극 · 연습처럼 실전 횟수에는 세지 않아요.</p></section>
+    ${past.length ? `<section class="card"><h2 class="sec-t">이 연습 기록 ${past.length}개</h2><div class="list">${past.slice(0, 6).map(bodyRow).join("")}</div></section>` : ""}</div>
+    <div class="side">${srcLinks(b.src)}</div></div>`;
+}
+function bodySave(k){
+  const b = drillOf(k); if (!b) return;
+  if (!LIVE.body) toast("서버 기록을 아직 못 읽어서 이 기기에 먼저 저장해요");
+  const dk = bodyDraft(k), marks = lsGet(dk + ".marks", []), ten = lsGet(dk + ".tension", 0);
+  const v = id => ((document.getElementById(id) || {}).value || "").trim(), note = v("bd-note"), next = v("bd-next");
+  if (!marks.length && !note) { toast("본 것을 하나 고르거나 한 줄 적어 주세요"); return; }
+  const x = { id: uid(), drill: b.id, area: b.area, title: b.title, marks, tension: ten || null, note, next, at: nowIso(), ver: D.version || "" };
+  BODY[x.id] = x; put("br.body/" + x.id, x);
+  logLine("bd-" + x.id, { kind: "body", skill: "body", skillName: b.area, situ: b.title, first: marks.join(" · "), retry: note, next, tension: x.tension, help: [] });
+  ["marks", "tension", "note", "next"].forEach(s => { try { localStorage.removeItem(dk + "." + s); } catch (e) {} });
+  if (BTIMER) { clearInterval(BTIMER.t); BTIMER = null; }
+  toast("관찰을 남겼어요 — 기록 「몸짓」에 보여요"); render();
+}
+function bodyTimer(k){
+  if (BTIMER) { clearInterval(BTIMER.t); const same = BTIMER.drill === k; BTIMER = null; if (same) { render(); return; } }
+  const b = drillOf(k); if (!b) return;
+  BTIMER = { drill: k, end: Date.now() + (b.secs || 60) * 1000 };
+  BTIMER.t = setInterval(() => {
+    const left = Math.ceil((BTIMER.end - Date.now()) / 1000), e = document.querySelector("[data-bleft]");
+    if (left <= 0) { clearInterval(BTIMER.t); BTIMER = null; toast("시간 끝 — 본 것을 골라 적어요"); safeRender(); return; }
+    if (e) e.textContent = left + "초";
+  }, 500);
+  render();
+}
+window.BR_BODY_CLICK = function (e, t){
+  const r = route(); if (r.v !== "body") return false;
+  const bm = t.closest("[data-bmark]"); if (bm) { const dk = bodyDraft(r.drill), m = lsGet(dk + ".marks", []), o = bm.dataset.bmark, i = m.indexOf(o); if (i < 0) m.push(o); else m.splice(i, 1); lsPut(dk + ".marks", m); render(); return true; }
+  const bt = t.closest("[data-bten]"); if (bt) { const dk = bodyDraft(r.drill), n = +bt.dataset.bten; lsPut(dk + ".tension", lsGet(dk + ".tension", 0) === n ? 0 : n); render(); return true; }
+  const tm = t.closest("[data-btimer]"); if (tm) { bodyTimer(tm.dataset.btimer); return true; }
+  const sv = t.closest("[data-bsave]"); if (sv) { bodySave(sv.dataset.bsave); return true; }
+  return false;
+};
+
+
+window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, sims: () => SIMS, body: () => BODY, pref: () => PREF, route, skillOf, itemOf, render, openCoach };
 window.addEventListener("hashchange", () => { SHEET = false; render(); });
 WIDE.addEventListener("change", () => render());
 window.addEventListener("online", flush);
@@ -1904,7 +2332,7 @@ async function init(){
   const cl = window.claude; if (!cl || !cl.use) return;
   db = await cl.use("db").catch(() => null); if (!db) return;
   WT.connect(db, null);
-  cl.use("sample").then(s => { sampleApi = s; WT.connect(db, s); if (window.BR_RESUME) window.BR_RESUME(); }, () => {});
+  cl.use("sample").then(s => { sampleApi = s; WT.connect(db, s); if (window.BR_RESUME) window.BR_RESUME(); if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); }, () => {});
   db.doc("br.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.skills)) { D = v; try { localStorage.setItem("br.cache", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});
   db.collection("br.sess").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
     const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.sess/") === 0) m[p.slice(8)] = q[p]; });   /* 이 기기에만 있는 것이 앞선다 */
@@ -1912,6 +2340,12 @@ async function init(){
   db.collection("br.real").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
     const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.real/") === 0) m[p.slice(8)] = q[p]; });
     REAL = m; if (!snap.metadata.fromCache) { LIVE.real = true; flush(); } safeRender(); }, () => {});
+  const coll = (name, set, live, after) => db.collection(name).onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
+    const q = queue(), pre = name + "/"; Object.keys(q).forEach(p => { if (p.indexOf(pre) === 0) m[p.slice(pre.length)] = q[p]; });
+    set(m); if (!snap.metadata.fromCache) { LIVE[live] = true; flush(); } safeRender(); if (after) after(); }, () => {});
+  coll("br.sim", m => { SIMS = m; }, "sim", () => { if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); });
+  coll("br.body", m => { BODY = m; }, "body");
+  db.doc("br.pref/ai").onSnapshot(s => { const q = queue()["br.pref/ai"]; PREF = q || (s.exists ? s.data() : null) || null; if (!s.metadata || !s.metadata.fromCache) { LIVE.pref = true; flush(); } safeRender(); }, () => { LIVE.pref = true; });
 }
 init();
 </script>

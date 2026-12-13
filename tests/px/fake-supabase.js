@@ -22,6 +22,7 @@
       var q = DB["ai/" + id]; if (!q || (q.data && q.data.status === "취소")) return;
       var text = window.__AI_REPLY ? window.__AI_REPLY(req) : JSON.stringify({ text: "쉬운 말 답 " + id });
       var row = { status: "끝", text: text, updatedAt: new Date().toISOString() };
+      if (req && req.pinModel) { row.used = req.pinModel + " · " + req.pinEffort; row.secs = 1; } else if (req && req.engine === "claude" && req.model) { row.used = "claude " + req.model; row.secs = 1; }
       DB["ai_out/" + id] = { data: row, updated_at: new Date().toISOString() }; save(DB);
       LOG.push(["ai_out", id]);
       emit({ eventType: "INSERT", new: { path: "ai_out/" + id, data: row, updated_at: new Date().toISOString() } });

@@ -6,7 +6,8 @@
    돌리기: python3 build.py && node tests/br/run.mjs        (한 가지만: node tests/br/run.mjs 3)
    1 기기 줄(br.queue) 재진입 · 2 같은 경로 직렬화 · 최신 값 · 3 쓰기 실패 → 재연결 · 4 보내는 중 화면 닫기
    5 피드백 형식 틀림({}) · 6 다시 답 형식 틀림 · 7 다시 붙기 형식 틀림 · 8 다시 붙기 멈춤 → 글 복원 · 9 요청 번호 없이 기다림
-   10 지우기 실패 · 11 안 올라간 기록 있으면 지우기 막음 · 12 주소로 연습 시작 — 하나만 생김(실제 받침 동기 알림 되풀이, 2026-12-14 라이브에서 543개) */
+   10 지우기 실패 · 11 안 올라간 기록 있으면 지우기 막음 · 12 주소로 연습 시작 — 하나만 생김(실제 받침 동기 알림 되풀이, 2026-12-14 라이브에서 543개)
+   13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -22,7 +23,11 @@ const NOW = Date.now(), iso = (ms = 0) => new Date(NOW + ms).toISOString();
 const DATA = { version: "t1", updatedAt: iso(), coach: { version: "c1", rules: ["시험용 규칙"], recheck: ["시험용 확인"] },
   skills: [{ key: "k1", name: "시험 기술", short: "짧은 설명", why: "이유", minutes: 5, criteria: ["기준 하나"],
     learn: [{ id: "l1", situ: "시험 상황 하나", principle: "원리", hint: "힌트", example: { situ: "예 상황", say: "예 말", why: "예 이유" } }],
-    check: [{ id: "c1", situ: "확인 상황" }], real: ["행동 가", "행동 나"] }] };
+    check: [{ id: "c1", situ: "확인 상황" }], real: ["행동 가", "행동 나"] }],
+  simCoach: { version: "s1", partner: ["상대 규칙"], coach: ["코치 규칙"] },
+  sims: [{ id: "sim-t1", stage: "시험 단계", title: "시험 장면", kind: "talk", turns: 2, goal: "목표", place: "곳", closeness: "사이", before: "전에", partner: { name: "상대역", about: "설명" },
+    opening: { say: "첫 인사", action: "웃음" }, branches: [{ key: "yes", label: "수락", play: "받아 준다" }], criteria: ["장면 기준"], src: [{ t: "근거 영상", url: "https://example.invalid/v" }] }],
+  body: [{ id: "bd-t1", area: "시선", title: "시험 몸짓", secs: 30, why: "왜", how: ["하나"], observe: ["끝까지 봤다", "피했다"], note: "언제?", caution: "단정하지 않아요", src: [] }] };
 const sess = (id, o = {}) => Object.assign({ id, skill: "k1", mode: "learn", item: "l1", situ: "시험 상황 하나", step: "attempt", help: [], startedAt: iso(-60000), updatedAt: iso(-60000), ver: "t1", crit: "c1" }, o);
 const GOOD_FB = JSON.stringify({ quote: "q", observe: "관찰 글", works: "", change: "바꿀 것", alts: ["대안 하나"], retry: "다시 해 봐요", limit: "한계", basis: "기준 하나" });
 const GOOD_RC = JSON.stringify({ changed: "바뀐 점", more: "", next: "다음" });
@@ -52,7 +57,12 @@ await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
 /* 맥 AI 흉내: 피드백 · 다시 답 확인 각각 localStorage __br_fb · __br_rc 글을 답한다(없으면 맞는 JSON) */
 await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = JSON.parse(localStorage.getItem("__seed") || "{}");
   window.confirm = function () { return true; };
-  window.__AI_REPLY = function (req) { var k = /다시 쓴 답 확인/.test(req.input) ? "rc" : "fb", v = localStorage.getItem("__br_" + k); return v != null ? v : (k === "rc" ? ${JSON.stringify(GOOD_RC)} : ${JSON.stringify(GOOD_FB)}); };` });
+  window.__REQS = [];
+  window.__AI_REPLY = function (req) { window.__REQS.push(req); var inp = String(req.input || "");
+    if (/상황극 상대 역할/.test(inp)) { var n = (inp.match(/\\n동욱: /g) || []).length; return localStorage.getItem("__sim_say") || JSON.stringify({ say: "상대 답 " + n, action: "", end: false }); }
+    if (/상황극 잠깐 코칭/.test(inp)) return JSON.stringify({ tip: "질문 하나 더", why: "왜", basis: "" });
+    if (/상황극 복기/.test(inp)) return JSON.stringify({ flow: "흐름 요약", works: "", change: "바꿀 하나", alts: ["대안"], branch: "수락", next: "다음", limit: "한계", basis: "장면 기준" });
+    var k = /다시 쓴 답 확인/.test(req.input) ? "rc" : "fb", v = localStorage.getItem("__br_" + k); return v != null ? v : (k === "rc" ? ${JSON.stringify(GOOD_RC)} : ${JSON.stringify(GOOD_FB)}); };` });
 
 const ev = x => Promise.race([P.evaluate(x), sleep(15000).then(() => { throw new Error("페이지가 15초 넘게 멈춤(무한 반복?)"); })]);
 async function waitFor(expr, ms = 8000, what = expr) {
@@ -215,6 +225,104 @@ await test(12, "주소로 연습 시작 — 서버 저장이 바로 다시 그�
   ok(await ev(`Object.keys(SESS).length === 1`), "화면의 연습 수가 하나가 아님");
   ok(await ev(`/내 차례/.test(document.getElementById("view").textContent)`), "연습 화면(예시 → 내 차례)이 안 보임");
   ok(!(await ev(`!document.getElementById("qbar").hidden`)), "경고 줄이 뜸");
+  noErrors();
+});
+
+await test(13, "연습은 실전 고르기 없이 끝남 — br.real 안 생기고 기록 한 줄", async () => {
+  await fresh({ seed: { "br.sess/m1": sess("m1", { step: "feedback", first: { text: "첫", at: iso() }, fb: JSON.parse(GOOD_FB) }) }, hash: "#practice/k1/s/m1" });
+  await waitFor(`document.querySelector("[data-finish]")`, 5000, "끝내기 단추");
+  ok(!(await ev(`/실전 고르/.test(document.getElementById("view").textContent)`)), "실전 고르기 글이 보임");
+  await click("[data-finish]");
+  await waitFor(`SESS.m1.step === "done"`, 4000, "끝남");
+  await sleep(300);
+  ok(await server_("br.log/ps-m1"), "기록 한 줄 없음");
+  ok(!(await ev(`Object.keys(window.__fakeDocs()).some(k => k.indexOf("br.real/") === 0)`)), "실전이 생김");
+  noErrors();
+});
+
+await test(14, "예전 「실전 고를 차례」 연습도 열리고 끝낼 수 있음", async () => {
+  await fresh({ seed: { "br.sess/n1": sess("n1", { step: "pick", first: { text: "첫", at: iso() }, fb: JSON.parse(GOOD_FB) }) }, hash: "#practice/k1/s/n1" });
+  await waitFor(`document.querySelector("[data-finish]")`, 5000, "끝내기 단추");
+  await click("[data-finish]");
+  await waitFor(`SESS.n1.step === "done"`, 4000, "끝남");
+  noErrors();
+});
+
+await test(15, "상황극 — 고른 모델로 부르고, 맥락 전체를 보내고, 복기까지 · 실전 안 생김", async () => {
+  await fresh({ local: { "__ai_delay": "100" }, hash: "#sim/sim-t1" });
+  await waitFor(`LIVE.sim && LIVE.pref && document.querySelector("[data-simstart]")`, 6000, "시작 단추");
+  await click("[data-simstart]");
+  await waitFor(`/\\/s\\//.test(location.hash) && document.getElementById("sim-in")`, 5000, "대화 화면");
+  ok(await ev(`/첫 인사/.test(document.querySelector(".chat").textContent)`), "상대 첫 말이 안 보임");
+  ok(await ev(`Object.keys(SIMS).length === 1`), "상황극이 하나가 아님");
+  await ev(`document.getElementById("sim-in").value = "내 말 하나"; true`); await click("[data-simsend]");
+  await waitFor(`/상대 답 1/.test(document.querySelector(".chat").textContent)`, 5000, "상대 답 1");
+  const r1 = await ev(`window.__REQS.slice(-1)[0]`);
+  ok(r1.engine === "gpt" && r1.pinModel === "gpt-6.3-astra" && r1.pinEffort === "xhigh", "기본 모델 고정이 안 감: " + JSON.stringify([r1.engine, r1.pinModel, r1.pinEffort]));
+  ok(await ev(`/gpt-6.3-astra · xhigh/.test(document.querySelector(".chat").textContent)`), "실제 쓴 모델이 안 보임");
+  await click("[data-simcoach]");
+  await waitFor(`/질문 하나 더/.test(document.getElementById("view").textContent) && document.getElementById("sim-in")`, 5000, "잠깐 코칭");
+  await ev(`document.getElementById("sim-in").value = "내 말 둘"; true`); await click("[data-simsend]");
+  await waitFor(`document.querySelector("[data-simreview]")`, 5000, "장면 끝 → 복기 단추");
+  const r2 = await ev(`window.__REQS.filter(q => /상대 역할/.test(q.input)).slice(-1)[0].input`);
+  ok(/첫 인사/.test(r2) && /내 말 하나/.test(r2) && /상대 답 1/.test(r2) && /내 말 둘/.test(r2), "앞 대화가 다음 요청에 안 감");
+  ok(!/수락 — 받아 준다/.test(await ev(`window.__REQS.filter(q => /잠깐 코칭/.test(q.input))[0].input`)), "잠깐 코칭에 반응 방향이 샘");
+  await click("[data-simreview]");
+  await waitFor(`/바꿀 하나/.test(document.getElementById("view").textContent)`, 5000, "복기 카드");
+  const x = await ev(`Object.values(SIMS)[0]`);
+  ok(x.state === "done", "끝 상태 아님");
+  await sleep(400);
+  ok(await server_("br.log/sm-" + x.id), "상황극 기록 한 줄 없음");
+  ok(await server_("br.sim/" + x.id), "상황극이 서버에 없음");
+  ok(!(await ev(`Object.keys(window.__fakeDocs()).some(k => k.indexOf("br.real/") === 0)`)), "실전이 생김");
+  ok(((await server_("br.pref/ai")) || {}).used === "gpt-6.3-astra · xhigh", "최근 실제 사용이 안 남음");
+  noErrors();
+});
+
+await test(16, "상황극 모델 바꾸기 — 설정에서 고르면 다음 요청에 그 값 · Claude 도", async () => {
+  await fresh({ local: { "__ai_delay": "100" }, hash: "#settings" });
+  await waitFor(`LIVE.pref && document.querySelector('[data-aipick="gpt-medium"]')`, 5000, "모델 고르기");
+  await click('[data-aipick="gpt-medium"]');
+  await waitFor(`((window.__fakeDocs()["br.pref/ai"] || {}).data || {}).sim === "gpt-medium"`, 4000, "설정 저장");
+  await ev(`location.hash = "#sim/sim-t1"; true`); await waitFor(`document.querySelector("[data-simstart]")`); await click("[data-simstart]");
+  await waitFor(`document.getElementById("sim-in")`);
+  await ev(`document.getElementById("sim-in").value = "안녕"; true`); await click("[data-simsend]");
+  await waitFor(`window.__REQS.length >= 1`, 5000, "요청");
+  ok((await ev(`window.__REQS.slice(-1)[0].pinEffort`)) === "medium", "medium 이 안 감");
+  await waitFor(`document.getElementById("sim-in")`, 5000);
+  await ev(`location.hash = "#settings"; true`); await waitFor(`document.querySelector('[data-aipick="claude-fable"]')`); await click('[data-aipick="claude-fable"]');
+  await ev(`location.hash = "#sim/sim-t1"; true`); await waitFor(`document.querySelector("[data-simstart]")`); await click("[data-simstart]");
+  await waitFor(`document.getElementById("sim-in")`);
+  await ev(`document.getElementById("sim-in").value = "안녕2"; true`); await click("[data-simsend]");
+  await waitFor(`window.__REQS.length >= 2`, 5000, "요청 2");
+  const q = await ev(`window.__REQS.slice(-1)[0]`);
+  ok(q.engine === "claude" && q.model === "fable" && !q.pinModel, "Claude 고정이 안 감: " + JSON.stringify([q.engine, q.model, q.pinModel]));
+  noErrors();
+});
+
+await test(17, "상황극 다시 붙기 — 화면을 닫았다 열어도 같은 요청의 답을 받음", async () => {
+  const x = { id: "sx1", scene: "sim-t1", title: "시험 장면", stage: "시험 단계", branch: "yes", pick: "gpt-xhigh", state: "wait", kind: "say", rid: "ridsx1", askAt: iso(-3000), tries: 1,
+    turns: [{ who: "them", say: "첫 인사", at: iso(-9000) }, { who: "me", say: "닫기 전 내 말", at: iso(-4000) }], coach: [], startedAt: iso(-9000) };
+  await fresh({ seed: { "br.sim/sx1": x, "ai/ridsx1": { status: "끝" }, "ai_out/ridsx1": { status: "끝", text: JSON.stringify({ say: "다시 붙은 답", action: "", end: false }), used: "gpt-6.3-astra · xhigh" } }, hash: "#sim/sim-t1/s/sx1" });
+  await waitFor(`SIMS.sx1 && SIMS.sx1.state === "talk" && /다시 붙은 답/.test(document.getElementById("view").textContent)`, 6000, "다시 붙어 답 받음");
+  ok((await ev(`SIMS.sx1.turns.length`)) === 3, "턴 수가 틀림");
+  ok(!(await ev(`window.__REQS.length`)), "새로 보냄(다시 붙어야 함)");
+  noErrors();
+});
+
+await test(18, "몸짓 연습 — 고른 관찰 · 메모가 br.body 와 기록 한 줄로 남음", async () => {
+  await fresh({ hash: "#body/bd-t1" });
+  await waitFor(`LIVE.body && document.querySelector("[data-bmark]")`, 5000, "몸짓 화면");
+  ok(await ev(`/단정하지 않아요/.test(document.getElementById("view").textContent)`), "주의 글이 안 보임");
+  await click('[data-bmark="끝까지 봤다"]');
+  await waitFor(`document.querySelector('[data-bmark="끝까지 봤다"][aria-pressed="true"]')`, 3000, "고름 표시");
+  await ev(`document.getElementById("bd-note").value = "말끝에서 피함"; true`);
+  await click("[data-bsave]");
+  await waitFor(`Object.keys(BODY).length === 1`, 3000, "저장");
+  await sleep(400);
+  const b = Object.values(await ev(`BODY`))[0];
+  ok(b.marks[0] === "끝까지 봤다" && b.note === "말끝에서 피함", "내용이 틀림");
+  ok(await server_("br.body/" + b.id), "서버에 없음"); ok(await server_("br.log/bd-" + b.id), "기록 한 줄 없음");
   noErrors();
 });
 
