@@ -1,0 +1,51 @@
+/* ✨ 고른 글 바꿔 보기 — 강의 실습 · 광고 실습 공통 (pick-rewrite.js 의 모양 · 2026-12-14). 색은 받침 머리말의 --g-* 를 쓴다. */
+.px-orig.px-on, .px-gone.px-on { display: none !important; }
+.px-orig.px-mark { text-decoration: underline 2px var(--g-acc, #2e5a4c); text-underline-offset: 3px; text-decoration-skip-ink: none; }
+.px-new { display: block; margin: 10px 0; padding: 10px 12px 12px; border: 1px solid var(--g-line, #ddd); border-left: 3px solid var(--g-acc, #2e5a4c); border-radius: 12px; background: var(--g-card, #fff); color: var(--g-fg, #111); font-style: normal; font-weight: 400; text-align: left; overflow-wrap: break-word; min-width: 0; }
+.px-new.px-draft { border-left-style: dashed; }
+.px-bar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.px-tag { font-size: 13px; font-weight: 700; color: var(--g-mut, #6b7280); min-width: 0; overflow-wrap: anywhere; }
+.px-tag small { font-weight: 600; }
+.px-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.px-new .px-acts .btn { min-height: 36px; padding: 6px 11px; font-size: 13px; }
+@media (pointer: coarse) { .px-new .px-acts .btn { min-height: 44px; } }
+.px-body { font-size: inherit; line-height: 1.7; }
+.px-body p { margin: 0 0 8px; }
+.px-body p:last-child { margin-bottom: 0; }
+.px-body ul, .px-body ol { margin: 4px 0 8px; padding-left: 1.3em; }
+.px-tt { margin: 0 0 6px; }
+.px-tw { overflow-x: auto; max-width: 100%; }
+.px-t { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 1.5; }
+.px-t th, .px-t td { border: 1px solid var(--g-line, #ddd); padding: 6px 8px; text-align: left; vertical-align: top; }
+.px-t th { font-weight: 700; background: color-mix(in srgb, var(--g-acc, #2e5a4c) 10%, transparent); }
+.px-note { margin: 6px 0 0; font-size: 13px; color: var(--g-mut, #6b7280); }
+.px-fig { position: relative; margin: 0; }
+.px-fig img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--g-line, #ddd); background: #fff; }
+.px-fig figcaption { margin-top: 6px; font-size: 14px; color: var(--g-mut, #6b7280); }
+.px-fig .px-mv { position: absolute; top: 8px; right: 8px; min-height: 36px; padding: 6px 10px; font-size: 13px; }
+@media (pointer: coarse) { .px-fig .px-mv { min-height: 44px; } }
+.px-steps { margin: 8px 0 0; padding-left: 1.4em; font-size: 14px; line-height: 1.6; }
+.px-wait, .px-hint { margin: 0; font-size: 14px; color: var(--g-mut, #6b7280); }
+.px-err { margin: 0 0 8px; font-size: 14px; color: var(--ln-warn, #b4461f); font-weight: 600; }
+.px-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--g-acc, #2e5a4c); vertical-align: middle; }
+@media (prefers-reduced-motion: no-preference) { .px-busy .px-dot { animation: px-pulse 1.2s ease-in-out infinite; } }
+@keyframes px-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+/* 창 */
+.px-dlg { width: min(600px, calc(100vw - 24px)); max-height: 88vh; padding: 0; border: 1px solid var(--g-line, #ddd); border-radius: 16px; background: var(--g-card, #fff); color: var(--g-fg, #111); }
+.px-dlg::backdrop { background: rgba(0, 0, 0, .35); }
+.px-in { display: grid; gap: 12px; padding: 16px; margin: 0; }
+.px-in header { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 16px; }
+.px-in label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+.px-in label small { font-weight: 400; color: var(--g-mut, #6b7280); }
+.px-in label.px-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+.px-in label.px-row input { width: 20px; height: 20px; margin: 0; }
+.px-in .btn { min-height: 44px; }
+.px-field { font: inherit; font-size: 16px; font-weight: 400; line-height: 1.6; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--g-line, #ddd); border-radius: 10px; background: var(--g-card, #fff); color: var(--g-fg, #111); box-sizing: border-box; resize: vertical; }
+.px-mono { font-family: var(--g-mono, monospace); font-size: 14px; }
+.px-q { margin: 0; padding: 8px 12px; border-left: 3px solid var(--g-line, #ddd); color: var(--g-mut, #555); font-size: 14px; line-height: 1.6; white-space: pre-wrap; max-height: 40vh; overflow-y: auto; }
+.px-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.px-sec { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--g-line, #ddd); }
+.px-src summary, .px-sec details summary { cursor: pointer; font-size: 14px; min-height: 32px; }
+.px-end { justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--g-line, #ddd); }
+.px-orph { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 2080; min-height: 44px; box-shadow: 0 4px 16px rgba(0, 0, 0, .15); }
+@media (min-width: 761px) { .px-orph { bottom: 20px; } }

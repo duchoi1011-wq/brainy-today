@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a17bb6dc90"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=a17bb6dc90"></script>
+<script>window.BRAINY_VERSION = "31fa9218af"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=31fa9218af"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -579,6 +579,11 @@ var LN = (function () {
   var NO = "input, textarea, .ln-sheet, .ln-vsheet, .ln-pickbar,.tb-gen, .ln-pickhint, [data-tbchat], [data-learnskip]";
   var HINT = '<p class="ln-pickhint">💡 외우고 싶은 곳을 골라 보세요(드래그 · 폰은 길게 누르기) — 「📒 학습 노트로 · 🧠 단어장으로」 줄이 떠요.</p>';
   var PICK = null, SHEET = null;
+  /* 앱이 고른 글 줄에 단추를 더할 수 있다 — LN.addPick({key, label, title, run(pick)}) · pick = {txt, title, src, range}.
+     앱이 따로 여는 창이 있으면 LN.addBusy(() => 열림?) — 열려 있는 동안 앱이 본문을 다시 그리지 않는다(open()). (2026-12-14 고른 글 바꿔 보기 — pick-rewrite.js) */
+  var EXT = [], BUSY = [];
+  function addPick(o) { if (o && o.key && !EXT.some(function (x) { return x.key === o.key; })) { EXT.push(o); var b = document.querySelector(".ln-pickbar"); if (b) b.remove(); } }
+  function addBusy(f) { if (typeof f === "function") BUSY.push(f); }
 
   function h(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function plain(s) { return String(s || "").replace(/`([^`]*)`/g, "$1").replace(/\*\*|__|==/g, "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim(); }
@@ -632,12 +637,14 @@ var LN = (function () {
     document.body.appendChild(tmp); var txt = (tmp.innerText || tmp.textContent || "").trim(); tmp.remove();
     if (txt.length < 4) return null;
     var lt = st && st.closest("[data-learnsrc]");
-    return { txt: txt, title: titleNear(r.startContainer), src: lt ? lt.dataset.learnsrc : "" };
+    return { txt: txt, title: titleNear(r.startContainer), src: lt ? lt.dataset.learnsrc : "", range: r.cloneRange() };
   }
   function pickBar() {
     var b = document.querySelector(".ln-pickbar"); if (b) return b;
     b = document.createElement("div"); b.className = "ln-pickbar"; b.hidden = true; b.setAttribute("role", "region"); b.setAttribute("aria-label", "고른 글 학습 노트로");
-    b.innerHTML = '<button type="button" class="btn primary" data-lnpick>📒 고른 글 학습 노트로 · <span data-lnpickn></span></button><button type="button" class="btn" data-lnpickv>🧠 단어장으로</button><button type="button" class="btn" data-lnpickx aria-label="고르기 풀기">✕</button>';
+    b.innerHTML = '<button type="button" class="btn primary" data-lnpick>📒 고른 글 학습 노트로 · <span data-lnpickn></span></button><button type="button" class="btn" data-lnpickv>🧠 단어장으로</button>' +
+      EXT.map(function (x) { return '<button type="button" class="btn" data-lnext="' + h(x.key) + '"' + (x.title ? ' title="' + h(x.title) + '"' : "") + ">" + h(x.label) + "</button>"; }).join("") +
+      '<button type="button" class="btn" data-lnpickx aria-label="고르기 풀기">✕</button>';
     b.addEventListener("mousedown", function (e) { e.preventDefault(); });   // 누를 때 고른 글이 풀리지 않게
     document.body.appendChild(b); return b;
   }
@@ -649,7 +656,7 @@ var LN = (function () {
   var pickT = 0;
   document.addEventListener("selectionchange", function () {
     clearTimeout(pickT); pickT = setTimeout(function () {
-      if (SHEET || VS) return;
+      if (open()) return;
       var p = pickNow(), b = pickBar();
       if (p) { PICK = p; b.querySelector("[data-lnpickn]").textContent = linesOf(p.txt).length + "줄"; b.hidden = false; placeBar(b); } else { b.hidden = true; }
     }, 150);
@@ -811,6 +818,8 @@ var LN = (function () {
     var lb = e.target.closest("[data-learn]");
     if (lb) { e.preventDefault(); e.stopPropagation(); var o = {}; try { o = JSON.parse(lb.dataset.learn) || {}; } catch (x) {} if (!o.t && !(o.flow && o.flow.length)) { toast("보낼 글이 없어요."); return; } sheet(o); return; }
     if (e.target.closest("[data-lnpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || shortT(linesOf(p.txt)[0] || ""), flow: p.txt, src: p.src || p.title || "고른 글" }); return; }
+    var xb = e.target.closest("[data-lnext]");
+    if (xb && PICK) { var px = PICK, ext = EXT.filter(function (x) { return x.key === xb.dataset.lnext; })[0]; e.preventDefault(); e.stopPropagation(); pickBar().hidden = true; if (ext) ext.run(px); return; }
     var vb = e.target.closest("[data-vocab]");
     if (vb) { e.preventDefault(); e.stopPropagation(); var vo = {}; try { vo = JSON.parse(vb.dataset.vocab) || {}; } catch (x) {} vsheet(vo); return; }
     if (e.target.closest("[data-lnpickv]") && PICK) { var pv = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} vsheet({ t: pv.title ? (/용어$/.test(pv.title) ? pv.title : pv.title + " 용어") : "고른 용어", txt: pv.txt, src: pv.src || pv.title || "고른 글" }); return; }
@@ -858,9 +867,9 @@ var LN = (function () {
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && VS && !VS.saving) return vClose(); if (e.key === "Escape" && SHEET) sheetClose(); });
   window.addEventListener("resize", function () { if (SHEET || VS) document.querySelectorAll(".ln-sheet .ln-rt").forEach(grow); });   // 폰을 돌려도 줄 칸 높이 맞춤
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "ln-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
-  function open() { return !!(SHEET || VS); }   // 창이 열려 있으면 앱이 본문을 다시 그리지 않게 (한글 조합 보호)
+  function open() { return !!(SHEET || VS) || BUSY.some(function (f) { try { return !!f(); } catch (x) { return false; } }); }   // 창이 열려 있으면 앱이 본문을 다시 그리지 않게 (한글 조합 보호)
 
-  return { learnIn: learnIn, sheet: sheet, btn: btn, open: open, HINT: HINT, MAX_FLOW: MAX_FLOW, LEARN: LEARN, vsheet: vsheet, vbtn: vbtn, gloss: gloss, cardOf: cardOf, VOCAB: VOCAB };
+  return { learnIn: learnIn, sheet: sheet, btn: btn, open: open, HINT: HINT, MAX_FLOW: MAX_FLOW, LEARN: LEARN, vsheet: vsheet, vbtn: vbtn, gloss: gloss, cardOf: cardOf, VOCAB: VOCAB, addPick: addPick, addBusy: addBusy, PICK_IN: PICK_IN, PICK_SKIP: PICK_SKIP, plain: plain, toast: toast };
 })();
 
 /* Brainy 공통 부품 — 모든 앱(Brainy 홈 · 맥 단축키 · 체화 단어장 · 콘텐츠 기획)이 같이 쓴다. 여기 한 곳만 고치면 모든 앱이 바뀐다 (2026-11-24 동욱).
