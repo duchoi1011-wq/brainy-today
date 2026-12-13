@@ -77,6 +77,7 @@ function renderWords(){
   const list = all.filter(test[S.wq] || test.all).sort((a, b) => (isDue(b) - isDue(a)) || String(b.at || "").localeCompare(String(a.at || "")));
   return `<section class="card stack">
     <div class="meta"><h2>매개법 단어 ${all.length}</h2><span class="small muted">볼트 「영어 단어장」</span></div>
+    ${studyWords(all)}
     <div class="chips">${WQ.map(([k, n]) => `<button class="chip${S.wq === k ? " on" : ""}" data-wq="${k}">${n}<span>${all.filter(test[k]).length}</span></button>`).join("")}</div>
     ${list.length ? `<div>${list.map(wordHtml).join("")}</div>` : `<p class="small muted">이 칸에 맞는 단어가 없어요.</p>`}
     <p class="small muted">복습 기록(맞음·틀림)은 /memory-check로 해요 — 맞히면 한 단계 위, 틀리면 0. 같은 단어를 2번 틀리면 「🔤 발음매개 다시 만들기」로 새 매개 2~3개를 받아요.</p>

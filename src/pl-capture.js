@@ -104,7 +104,7 @@ function capHtml(){
 }
 document.addEventListener("change", e => { if (e.target?.id === "capFile") { const f = e.target.files; capUpload(f); e.target.value = ""; } });
 document.addEventListener("click", e => {
-  const w = e.target.closest("[data-wopen]"); if (w) { S.word = w.dataset.wopen; location.hash = "words"; setTimeout(() => document.getElementById("w-" + S.word)?.scrollIntoView({ block: "center" }), 80); return; }
+  const w = e.target.closest("[data-wopen]"); if (w) { S.word = w.dataset.wopen; S.wq="all"; if(view()==="words")render();else location.hash = "words"; setTimeout(() => document.getElementById("w-" + S.word)?.scrollIntoView({ block: "center" }), 80); return; }
   const b = e.target.closest("[data-cap]"); if (!b) return;
   if (b.dataset.cap === "retry" && canWrite()) db.doc("cmd/" + b.dataset.id).update({ status: "보내는 중", result: "", sentAt: nowIso() }).catch(() => { CAP.ok = false; CAP.msg = "다시 보내지 못했어요 — 인터넷을 확인해 주세요."; render(); });
 });

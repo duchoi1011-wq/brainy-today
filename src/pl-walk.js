@@ -9,10 +9,10 @@ function renderWalk(){
   const d = palData(p), list = d.slots;
   if (!list.length) return `<section class="card"><p class="empty">아직 면이 없어요. 장소 탭에서 장을 더해요.</p></section>`;
   if (S.walk >= list.length || S.walk < 0) S.walk = 0;
-  const s = list[S.walk], ts = d.byFace[s.no] || [], fk = imgKey("f", p.name, s.no), sk = imgKey("s", p.name, s.no);
+  const s = list[S.walk], ts = [...new Map([...(d.byFace[s.no] || []), ...pjOnFace(p.name,s.no).map(x=>pjAsSent(x.pr,x.it))].map(t=>[t.term,t])).values()], fk = imgKey("f", p.name, s.no), sk = imgKey("s", p.name, s.no);
   const chName = p.chapters.find(c => c.n === s.ch)?.name || "";
   const chSlots = list.filter(x => x.ch === s.ch);
-  const steps = `<div class="steps" aria-hidden="true">${chSlots.map((x, k) => `<i class="${x.no === s.no ? "on" : d.byFace[x.no] ? "s" : ""}${k && dialOf(x).g !== dialOf(chSlots[k - 1]).g ? " gap" : ""}"></i>`).join("")}</div>`;   // 다이얼 묶음(123 · 456 · 789 · 0) 사이 틈
+  const steps = `<div class="steps" aria-hidden="true">${chSlots.map((x, k) => `<i class="${x.no === s.no ? "on" : d.has(x) ? "s" : ""}${k && dialOf(x).g !== dialOf(chSlots[k - 1]).g ? " gap" : ""}"></i>`).join("")}</div>`;   // 다이얼 묶음(123 · 456 · 789 · 0) 사이 틈
   const row = DIAL_ROW[dialOf(s).g] || "";
   const reveal = !ts.length ? `<p class="small muted">${s.placed ? esc(s.placed) : "빈 면 — 지나가요."}</p>`
     : WK.show ? ts.map(t => `<div class="stack" style="gap:8px"><p class="sent">${esc(t.term)}</p><p class="small">${esc(t.def)}</p>
@@ -36,7 +36,7 @@ function renderWalk(){
 function walkGo(dir){
   const p = curPal(); if (!p) return;
   const d = palData(p), list = d.slots; let i = S.walk;
-  do { i += dir; } while (WK.only && i > 0 && i < list.length - 1 && !d.byFace[list[i].no]);
+  do { i += dir; } while (WK.only && i > 0 && i < list.length - 1 && !d.byFace[list[i].no] && !pjOnFace(p.name,list[i].no).length);
   S.walk = Math.max(0, Math.min(list.length - 1, i)); WK.show = false; keep(); render();
 }
 document.addEventListener("click", e => {

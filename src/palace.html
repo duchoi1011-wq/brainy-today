@@ -12,7 +12,7 @@
 .ln-rec>div{padding:4px 0 12px 16px}
 
 /*@include theme.css*/
-html{overflow-y:scroll}   /* 짧은 탭에서 스크롤바가 사라져 폭이 15px 바뀌지 않게 — 다른 앱과 같게 (2026-12-04 큼 검증 F13 · 동욱 「응 고쳐」) */
+html{overflow-y:scroll;scroll-padding-block:130px 90px}   /* 짧은 탭에서 스크롤바가 사라져 폭이 15px 바뀌지 않게 — 다른 앱과 같게 (2026-12-04 큼 검증 F13 · 동욱 「응 고쳐」) */
 /* 러닝 노트 (옛 기억의 궁전 2026-11-28 → 2026-12-05 동욱 「러닝 노트라 해줘」)
    틀: 좁은 한 줄 기둥 · 위 머리말(장소 고르기) · 아래 탭 네 개(오늘 · 체화 · 장소 · 단어). 걷기는 장소에서 여는 화면. 색은 아래 토큰만 쓴다 — 남색 = 궁전·장면, 금색 = 매개 */
 :root{
@@ -162,7 +162,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 @media (hover:none){.ln-key{display:none}}
 #pals[hidden]{display:none}   /* .chips 의 display:flex 가 hidden 을 이겨 체화 탭에도 장소 칩이 보이던 것 (2026-12-09) */
 /* 2차 (2026-12-09) — 체화 네 단계 · 해설 · 프로젝트 항목 */
-.mi{padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}.mi.mi-on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mi,#face,[data-recall] summary{scroll-margin-top:12px}.mi{padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}.mi.mi-on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .ln-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .ln-steps a{display:flex;flex-direction:column;gap:1px;min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:13px;font-weight:600;line-height:1.3}
 .ln-steps a small{font-size:11px;font-weight:500}.ln-steps a.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
@@ -183,6 +183,16 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 @media (max-width:420px){.sum{gap:6px}.sum div{padding:8px 6px}.sum b{font-size:19px}.dial-row{gap:5px}.tile{padding:5px}}
+ .study-form label,.study-grid label{font-size:14px;color:var(--muted);min-width:0}
+.study-fields,.study-pair,.study-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,32%);align-items:end;gap:10px}
+.study-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+.study-pair{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.study-plan{max-height:50vh;overflow:auto}
+.study-pair small,.study-unit span{display:block;color:var(--muted);font-size:14px}
+.study-unit{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
+.study-form summary{cursor:pointer;padding:10px 0}
+.study-form .pl-in,.study-pair select{min-height:44px;min-width:0}
+@media(max-width:540px){.study-pair{grid-template-columns:minmax(0,1fr);gap:3px}.study-fields .btn{padding-inline:6px}}
 </style>
 
 <div class="wrap">
@@ -281,7 +291,8 @@ function palData(p){
   if (typeof lnPages === "function") lnPages().forEach(q => { if (q.base && q.base.name === p.name) lnFaces(p.name, q.base.from, q.flow.length).forEach(f => other.add(f)); });
   const has = s => !!(byFace[s.no] || s.placed || other.has(s.no));
   const placed = slots.filter(has).length;
-  const due = sent.filter(isDue).sort((a, b) => String(a.due).localeCompare(String(b.due)) || faceKey(a.face).localeCompare(faceKey(b.face), undefined, { numeric: true }));
+  const projectDue = pjList().filter(pr=>pr.base===p.name).flatMap(pr=>pr.items.filter(pjDue).map(it=>({...pjAsSent(pr,it),face:pjFace(it),due:it.due})));
+  const due = [...new Map([...sent.filter(isDue), ...projectDue].map(t=>[JSON.stringify([faceKey(t.face),t.term]),t])).values()].sort((a, b) => String(a.due).localeCompare(String(b.due)) || faceKey(a.face).localeCompare(faceKey(b.face), undefined, { numeric: true }));
   const next = slots.find(s => !has(s)) || null;
   const loose = sent.filter(t => !slots.some(s => s.no === faceKey(t.face)));
   return { sent, byFace, slots, placed, due, next, loose, other, has };
@@ -408,15 +419,18 @@ function applyPlaceHash(){
   if (no) setTimeout(() => (document.getElementById(document.querySelector(".mi-on")?.id || "face"))?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
 }
 function render(){
+  studySync();
   applyPlaceHash();
   const ae = document.activeElement;
   if (ae && ae.classList?.contains("pl-in")) { pendingRender = true; return; }   // 입력 중엔 다시 그리지 않는다 (글이 지워지지 않게)
   pendingRender = false;
   const v = view();
+  const expanded=[...document.querySelectorAll("#view details[open][data-keep]")].map(x=>x.dataset.keep);
   document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === v || (v === "walk" && a.dataset.v === "palace"); a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   renderPals();
   document.getElementById("view").innerHTML = (note ? `<p class="note">${esc(note)}</p>` : "") +
     (v === "learn" ? renderLearn() : v === "proj" ? renderProj() : v === "palace" ? renderPalace() : v === "walk" ? renderWalk() : v === "words" ? renderWords() : renderToday());
+  document.querySelectorAll("#view details[data-keep]").forEach(el=>{ if(expanded.includes(el.dataset.keep))el.open=true; });
 }
 document.addEventListener("focusout", () => { if (pendingRender) setTimeout(() => { if (!document.activeElement?.classList?.contains("pl-in")) render(); }, 0); });
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
@@ -454,6 +468,7 @@ async function init(){
 }
 /*@include pl-learn.js*/
 /*@include pl-proj.js*/
+/*@include pl-study.js*/
 /*@include pl-method.js*/
 /*@include pl-face.js*/
 /*@include pl-place.js*/
