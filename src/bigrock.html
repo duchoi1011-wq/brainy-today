@@ -1,0 +1,652 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>큰바위 훈련기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/*@include theme.css*/
+/* 큰바위 훈련기 — 훈련 앱(이 앱이 분류의 틀). 설계: 에이전트 볼트 프로젝트/큰바위 훈련기/UI·UX 설계.md 시안 A 「한 장씩」(2026-12-14 고름).
+   색은 채널 시안(크림 · 차콜 · 코랄 · 버터옐로) — 쓰임 이름: --action 주 단추 · --mark 「바꿀 한 가지」에만 · --ok/--warn/--bad/--info 상태.
+   점수 · 별 · 막대는 없다. 화면 글 크기는 12 · 14 · 16 · 20 네 단계. */
+:root{
+  --bg:#FAF6EE; --surface:#FFFFFF; --surface-2:#F3ECDF; --ink:#24201B; --muted:#675F55; --line:#E3D9C8; --line-strong:#B9AE9C;
+  --accent:#B4452D; --accent-ink:#FFFFFF; --action:var(--accent);
+  --mark:#F7E7A1; --mark-ink:#3A2E00;
+  --ok:#2C7A4B; --warn:#8C5A00; --bad:#B3261E; --info:#2F5F8A; --ok-bg:#E6F2EA; --info-bg:#E8EFF6;
+  --scrim:rgba(36,32,27,.32); --sheet-shadow:0 -8px 24px rgba(36,32,27,.14); --shadow:0 1px 2px rgba(36,32,27,.06),0 8px 24px rgba(36,32,27,.08);
+  --f-body:var(--g-font); --f-mono:var(--g-mono);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1B1916; --surface:#24211D; --surface-2:#2C2924; --ink:#F1EBE2; --muted:#B3A99B; --line:#3A352F; --line-strong:#5C554C;
+  --accent:#E07A60; --accent-ink:#1E0C06; --mark:#5A4B12; --mark-ink:#FBEFC4;
+  --ok:#6FCB93; --warn:#E5B454; --bad:#F08A80; --info:#8CB6E0; --ok-bg:#1F3326; --info-bg:#1E2A36;
+  --scrim:rgba(0,0,0,.55); --sheet-shadow:none; --shadow:none;
+}}
+*{box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55}
+::selection{background:var(--mark);color:var(--mark-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance;overflow-wrap:anywhere;line-height:1.3}
+a{color:var(--accent)}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:14px}.tiny{font-size:12px}
+/* 머리말 — 오른쪽 위는 받침의 동기화 알약 · Brainy 창 단추 자리라 비워 둔다 */
+header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);min-height:56px;display:flex;align-items:center;gap:8px;padding:6px 228px 6px 16px}
+header .brand{flex:1 1 auto;min-width:0;padding-right:0!important}
+header h1{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .back{display:inline-flex;align-items:center;min-height:44px;padding:0 8px 0 0;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.iconbtn{flex:0 0 auto;width:44px;height:44px;border-radius:var(--g-radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;cursor:pointer}
+/* 탭 — 폰은 아래 줄, 컴퓨터는 머리말 아래 가로 줄 */
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
+#tabbar a{flex:1 1 0;max-width:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border-radius:var(--g-radius);font-size:12px;font-weight:600;color:var(--muted);text-decoration:none}
+#tabbar a span{font-size:16px;line-height:1}
+#tabbar a.on{color:var(--accent);background:var(--surface-2)}
+body.work #tabbar{display:none}
+main{max-width:1180px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+body.work main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+@media (min-width:900px){
+  #tabbar{position:sticky;top:56px;bottom:auto;z-index:7;border-top:0;border-bottom:1px solid var(--line);background:var(--bg);padding:6px 16px;justify-content:flex-start}
+  #tabbar a{flex:0 0 auto;flex-direction:row;gap:6px;min-height:40px;padding:0 14px;font-size:14px}
+  body.work #tabbar{display:flex}
+  main{padding-bottom:48px}
+}
+/* 부품 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stack.tight{gap:12px}
+.sec-t{font-size:14px;font-weight:700;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sec-t a{display:inline-flex;align-items:center;min-height:44px;margin-block:-12px;font-weight:600;font-size:14px;text-decoration:none}
+.lead{font-size:20px;font-weight:700;line-height:1.35}
+.sub{font-size:14px;color:var(--muted);text-wrap:pretty}
+.btn.pri{background:var(--action);border-color:var(--action);color:var(--accent-ink)}
+.btn.big{min-height:48px;font-size:16px;width:100%}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:36px;padding:6px 12px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn{transition-property:transform,background-color;transition-duration:150ms;transition-timing-function:ease-out}
+.btn:active{transform:scale(.97)}
+@media (pointer:coarse){.btn,.btn.sm{min-height:44px}}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns .btn{flex:1 1 auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1 1 auto}
+.quote{font-size:16px;font-weight:600;line-height:1.5;text-wrap:pretty;overflow-wrap:anywhere;white-space:pre-wrap}
+.quote::before{content:"「"}.quote::after{content:"」"}
+.situ{background:var(--surface-2);border-radius:var(--g-radius);padding:12px;font-size:16px;text-wrap:pretty}
+.situ small{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+.pill.me{color:var(--accent);border-color:var(--accent)}
+.pill.doing{color:var(--info);border-color:var(--info)}
+.pill.warn{color:var(--warn);border-color:var(--warn)}
+.pill.dash{border-style:dashed}
+.list{display:flex;flex-direction:column}
+.li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);min-height:56px;color:inherit;text-decoration:none}
+.li:first-child{border-top:0;padding-top:0}
+.li .tx{flex:1 1 auto;min-width:0}
+.li .tx b{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.li .tx span{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+a.li:hover .tx b{color:var(--accent)}
+.go{color:var(--muted);flex:0 0 auto}
+.steps{display:flex;gap:4px;flex-wrap:wrap}
+.step{font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.step.done{color:var(--ok);border-color:var(--ok)}
+.step.now{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+textarea.in,input.in,select.in{width:100%;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--g-radius);padding:12px}
+textarea.in{min-height:104px;resize:vertical}
+label.lb{display:block;font-size:14px;font-weight:700;margin:0 0 4px}
+.help{font-size:14px;color:var(--muted);margin:0 0 8px;text-wrap:pretty}
+.saved{font-size:12px;color:var(--ok);min-height:18px}
+.saved.bad{color:var(--warn)}
+details.more>summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);min-height:44px;display:flex;align-items:center;list-style:none}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"▸";margin-right:6px}
+details.more[open]>summary::before{content:"▾"}
+/* 작업 모드 아래 고정 단추 — 폰에서 주 행동은 늘 엄지 자리에 */
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:7;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.foot .in-foot{max-width:720px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:8px}
+@media (min-width:900px){.foot{position:static;border:0;padding:0;background:none}.foot .in-foot{max-width:none;margin:0}}
+/* 두 칸 (컴퓨터) */
+.two{display:grid;gap:16px}
+@media (min-width:1100px){.two{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.two>.side{position:sticky;top:120px}}
+.center{max-width:720px;margin:0 auto;width:100%}
+/* 피드백 카드 — 7칸 고정 (설계 v0.2 §8). 강조는 「바꿀 한 가지」 하나뿐 */
+.fb{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.fb-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
+.fb-row:first-child{border-top:0}
+.fb-k{font-size:12px;font-weight:700;color:var(--muted);padding-top:3px}
+.fb-v{font-size:14px;text-wrap:pretty;overflow-wrap:anywhere;min-width:0}
+.fb-row.change{background:var(--mark);color:var(--mark-ink)}
+.fb-row.change .fb-k{color:var(--mark-ink)}
+.fb-row.change .fb-v{font-size:16px;font-weight:600}
+.fb-row.limit .fb-v,.fb-row .none{color:var(--muted)}
+@media (max-width:420px){.fb-row{grid-template-columns:1fr;gap:4px}}
+.alt{display:flex;flex-direction:column;gap:8px}
+.alt span{display:block;border:1px dashed var(--line-strong);border-radius:var(--g-radius);padding:8px 12px;font-size:14px;font-weight:600}
+.ask{display:flex;gap:8px;flex-wrap:wrap}
+.mark{background:var(--mark);color:var(--mark-ink);border-radius:var(--g-radius);padding:10px 12px;font-size:14px;font-weight:600}
+.prev{border-left:3px solid var(--line-strong);padding:4px 0 4px 12px}
+.prev small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+/* 기다림 계획 줄 */
+.plan{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.plan div{display:flex;gap:8px;align-items:center}
+.plan .ic{width:20px;text-align:center;flex:0 0 20px}
+.plan .now{font-weight:700}
+.pulse{color:var(--info);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.err{border:1px solid var(--warn);border-radius:16px;padding:16px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.err b{color:var(--warn);font-size:14px}
+.err pre{white-space:pre-wrap;font-size:12px;font-family:var(--f-mono);margin:0;color:var(--muted)}
+/* 기록 네 칸 */
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cell{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface);display:flex;flex-direction:column;gap:6px;min-width:0}
+.cell h3{font-size:12px;font-weight:700;color:var(--muted)}
+.cell .t{font-size:14px;font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.cell.empty{border-style:dashed;background:transparent}
+.cell.empty .t{font-weight:400;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+/* 아래에서 올라오는 창 — 코치에게 묻기 (폰) */
+#scrim{position:fixed;inset:0;z-index:20;background:var(--scrim)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;height:min(78dvh,640px);background:var(--bg);border-radius:16px 16px 0 0;box-shadow:var(--sheet-shadow);display:flex;flex-direction:column;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.sheet .grab{display:flex;align-items:center;gap:8px;min-height:44px}
+.sheet .grab b{flex:1;font-size:16px}
+.sheet .wt-t{display:none}
+.qbar{position:fixed;left:12px;right:12px;top:64px;z-index:19;margin:0;padding:10px 12px;border-radius:var(--g-radius);background:var(--surface);border:1px solid var(--warn);color:var(--warn);font-size:13px;font-weight:600;box-shadow:var(--shadow)}
+@media (min-width:900px){.qbar{left:auto;right:16px;top:118px;max-width:420px}}
+.sheet .body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.sheet .body>#wt{flex:1 1 auto;min-height:0;--wt-fit:calc(min(78dvh,640px) - 112px)}
+#wt.br-wt{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
+#wt.br-wt .wt-tabs,#wt.br-wt .wt-side,#wt.br-wt .wt-book{display:none!important}
+#wt.br-wt .wt-body{grid-template-columns:minmax(0,1fr)!important}
+.side #wt.br-wt{--wt-fit:min(62vh,560px)}
+#toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}.btn{transition:none}.btn:active{transform:none}}
+/*@include work.css*/
+</style>
+
+<header id="hd">
+  <div class="brand"><h1>큰바위 훈련기</h1><small id="sub">말로 연습하고 · 실전에서 해 보고 · 돌아보기</small></div>
+</header>
+<nav id="tabbar" aria-label="화면">
+  <a href="#today" data-v="today"><span aria-hidden="true">☀︎</span>오늘</a>
+  <a href="#practice" data-v="practice"><span aria-hidden="true">✎</span>연습</a>
+  <a href="#real" data-v="real"><span aria-hidden="true">↗</span>실전</a>
+  <a href="#log" data-v="log"><span aria-hidden="true">≡</span>기록</a>
+</nav>
+<main id="view" tabindex="-1"></main>
+<p id="qbar" class="qbar" role="status" hidden></p>
+<div id="sheetwrap"></div>
+<div id="toast" role="status" hidden></div>
+
+<script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/*@include common.js*/
+/*@include brainy-parts.js*/
+/*@include work-media.js*/
+/*@include work-talk.js*/
+</script>
+<script>
+/* 큰바위 훈련기 — 기술 하나를 예시로 배우고 → 내 말로 답하고 → 코치 피드백(7칸) → 한 가지 바꿔 다시 → 작은 실전 고르기 → 나중에 세 질문 복기.
+   정본: 훈련 내용 = 볼트 4_Outputs/큰바위 훈련기 앱/훈련 내용.json → 맥 bigrock_app.py → br.data/main (읽기만). 코드에 기술·예시·상황·기준을 넣지 않는다.
+   앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 고른 실전 · 쓴 도움) · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
+   피드백은 맥(본계정) Claude — shim sample.json, 같이 하기 칸과 같은 길. 점수 · 별 · 연속 일수는 만들지 않는다.
+   나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · bigrock-brainy.js 옆 Brainy 창(고치기). */
+let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false }, SESS = {}, REAL = {};
+const pad = n => String(n).padStart(2, "0");
+const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
+const nowIso = () => new Date().toISOString();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const hm = iso => { const t = new Date(iso); return isNaN(t) ? "" : pad(t.getHours()) + ":" + pad(t.getMinutes()); };
+const md = iso => { const t = new Date(iso); return isNaN(t) ? "" : (t.getMonth() + 1) + "/" + t.getDate(); };
+const ago = iso => { if (!iso) return "—"; const t = new Date(iso); if (isNaN(t)) return "—"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
+const daysSince = iso => (Date.now() - (Date.parse(iso) || Date.now())) / 86400000;
+const skills = () => (D && Array.isArray(D.skills) ? D.skills : []);
+const skillOf = k => skills().find(s => s.key === k);
+const sessList = () => Object.values(SESS).filter(s => s && s.id).sort((a, b) => String(b.startedAt || "").localeCompare(String(a.startedAt || "")));
+const realList = () => Object.values(REAL).filter(r => r && r.id).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+const HELP = { hint: "힌트 씀", example: "예시 다시 봄", alt: "대안 따라 씀" };
+const helpPills = s => { const h = (s.help || []).map(x => HELP[x] || x); if (!h.length) h.push(s.mode === "check" ? "힌트 없이" : "혼자"); return h.map(x => `<span class="pill${x === "혼자" || x === "힌트 없이" ? " ok" : " dash"}">${esc(x)}</span>`).join(" "); };
+
+function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3800); }
+
+/* ── 저장 — 답을 잃지 않는다 (설계 수용 기준 7 · 8 · 앱 규칙 「만들 때」 19) ──
+   모든 저장은 먼저 이 기기 줄(br.queue)에 쓰고, 서버가 받았다고 답한 뒤에만 줄에서 뺀다 — 보내는 중에 화면을 닫아도 다음에 다시 올린다.
+   한 경로는 한 번에 하나만 보낸다(INFLIGHT). 보내는 사이 더 새 값이 줄에 들어오면 앞 것이 끝난 뒤 이어서 보낸다 — 서버엔 늘 마지막 값.
+   받침(shim)의 set 은 같은 호출 안에서 onSnapshot → flush 를 다시 부르므로, 보내기 전에 INFLIGHT 를 세워 다시 들어와도 같은 것을 또 보내지 않는다.
+   서버 목록을 한 번도 못 읽었으면(LIVE) 줄에만 두고, 읽히면 저절로 올린다. 서버 값은 못 읽은 채로 덮지 않는다. */
+const Q_KEY = "br.queue";
+const Q_FAIL = "기록에 못 올렸어요 · 이 기기에는 있어요 · 연결되면 저절로 올려요", Q_WAIT = "아직 서버 기록을 못 읽어서 이 기기에만 저장했어요 — 읽히면 저절로 올려요";
+let QERR = "", FLUSHING = false;
+const INFLIGHT = {};
+function queue(){ return lsGet(Q_KEY, {}); }
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isLive = path => { const c = path.slice(0, path.indexOf("/")); return c === "br.sess" ? LIVE.sess : c === "br.real" ? LIVE.real : true; };
+function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }
+function qDropIf(path, sent){ const q = queue(); if (path in q && sameJson(q[path], sent)) { delete q[path]; lsPut(Q_KEY, q); } }
+const pendingCount = () => Object.keys(queue()).length;
+function sendOne(path){
+  if (!db || INFLIGHT[path] || !isLive(path)) return Promise.resolve(false);
+  const q = queue(); if (!(path in q)) return Promise.resolve(true);
+  const data = q[path]; INFLIGHT[path] = true;
+  let p; try { p = db.doc(path).set(data); } catch (e) { p = Promise.reject(e); }
+  return Promise.resolve(p).then(() => {
+      delete INFLIGHT[path]; qDropIf(path, data);
+      if (path in queue()) return sendOne(path);   /* 그사이 더 새 값 — 이어서 */
+      if (!pendingCount() && QERR) { QERR = ""; paintSaved(); }
+      return true; },
+    () => { delete INFLIGHT[path]; QERR = Q_FAIL; paintSaved(); return false; });
+}
+function put(path, data){
+  qSet(path, data);
+  if (!db) { QERR = Q_FAIL; paintSaved(); return Promise.resolve(false); }
+  if (!isLive(path)) { QERR = Q_WAIT; paintSaved(); return Promise.resolve(false); }
+  return sendOne(path);   /* 이미 보내는 중이면 앞 것이 끝난 뒤 sendOne 이 이 값을 이어서 보낸다 */
+}
+function flush(){
+  if (!db || FLUSHING) return;
+  FLUSHING = true;
+  try { Object.keys(queue()).forEach(p => { if (!INFLIGHT[p] && isLive(p)) sendOne(p); }); }
+  finally { FLUSHING = false; }
+}
+function paintSaved(){ const qb = document.getElementById("qbar"); if (qb) { qb.hidden = !QERR; qb.textContent = QERR ? "! " + QERR : ""; }
+  document.querySelectorAll("[data-savedline]").forEach(e => { e.textContent = QERR ? "! " + QERR : e.dataset.ok || ""; e.classList.toggle("bad", !!QERR); }); }
+const saveSess = s => { s.updatedAt = nowIso(); SESS[s.id] = s; return put("br.sess/" + s.id, s); };
+const saveReal = r => { r.updatedAt = nowIso(); REAL[r.id] = r; return put("br.real/" + r.id, r); };
+/* 끝난 일 한 줄 → 맥이 볼트 「훈련 기록.md」에. 같은 id 로 한 번만 쓴다 */
+const logLine = (id, o) => put("br.log/" + id, Object.assign({ at: nowIso(), status: "올림" }, o));
+
+/* ── 주소 — 자리마다 #… (앱 규칙 「만들 때」 9) ── */
+function route(){
+  const a = decodeURIComponent((location.hash || "#today").slice(1)).split("/");
+  if (a[0] === "practice") return { v: "practice", skill: a[1] || "", act: a[2] || "", sid: a[2] === "s" ? a[3] || "" : "" };
+  if (a[0] === "real") return { v: "real", cid: a[1] && a[1] !== "new" ? a[1] : "", isNew: a[1] === "new", sub: a[2] || "" };
+  if (a[0] === "log") return { v: "log", skill: a[1] || "", sid: a[2] || "" };
+  if (a[0] === "settings") return { v: "settings" };
+  return { v: "today" };
+}
+const go = h => { if (location.hash === h) render(); else location.hash = h; };
+const WIDE = window.matchMedia("(min-width:1100px)");
+
+function render(){
+  const r = route(), main = document.getElementById("view");
+  const work = r.v === "practice" && !!r.sid;
+  document.body.classList.toggle("work", work);
+  document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === r.v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  head(r);
+  let h = "";
+  if (!D) h = noData();
+  else if (r.v === "practice") h = r.sid ? practiceView(r) : r.skill ? skillView(r) : skillList();
+  else if (r.v === "real") h = r.isNew ? realNew() : r.cid ? reviewView(r.cid) : realView();
+  else if (r.v === "log") h = r.sid ? logDetail(r) : logView(r);
+  else if (r.v === "settings") h = settingsView();
+  else h = todayView();
+  main.innerHTML = h;
+  sheetPaint();
+  WT.mount();
+  paintSaved();
+  afterRender(r);
+}
+let lastKey = "";
+function afterRender(r){
+  const k = location.hash; if (k !== lastKey) { lastKey = k; window.scrollTo(0, 0); }
+  document.querySelectorAll("textarea[data-draft]").forEach(t => { const v = lsGet(t.dataset.draft, null); if (v != null) t.value = v; });   /* 이 기기에 쓰던 글이 가장 새것 */
+  if (window.BR_PRACTICE_AFTER) window.BR_PRACTICE_AFTER(r);
+}
+function head(r){
+  const H = document.getElementById("hd");
+  let left = "";
+  if (r.v === "practice" && r.sid) { const s = SESS[r.sid], k = s && skillOf(s.skill);
+    left = `<a class="back" href="#today" aria-label="오늘로 돌아가기">← 오늘</a><div class="brand"><h1>${esc(k ? k.name : "연습")}</h1><small>${s && s.mode === "check" ? "확인 모드 · 힌트 없이" : s && s.short ? "짧게 · 한 답 + 다시 한 번" : "배우기 모드"}</small></div>`; }
+  else left = `<div class="brand"><h1>큰바위 훈련기</h1><small id="sub">${D ? `훈련 내용 ${esc(D.version || "")} · ${ago(D.updatedAt)} 갱신` : "말로 연습하고 · 실전에서 해 보고 · 돌아보기"}</small></div>`;
+  const coach = (r.v === "practice" && r.sid) || (r.v === "real" && r.cid) ? `<button type="button" class="iconbtn" data-coach aria-label="코치에게 묻기" title="코치에게 묻기">?</button>` : "";
+  H.innerHTML = left + coach + `<a class="iconbtn" href="#settings" aria-label="설정 · 내보내기" title="설정 · 내보내기" style="text-decoration:none">⋯</a>`;
+}
+function noData(){
+  return `<div class="center stack"><div class="card stack tight"><p class="lead">훈련 내용을 아직 못 받았어요</p>
+    <p class="sub">맥이 켜지면 볼트 「훈련 내용.json」이 몇 초 안에 와요. 그동안 쓴 기록은 이 기기와 서버에 그대로 있어요.</p>
+    <p class="tiny muted">정본: 볼트 4_Outputs/큰바위 훈련기 앱/훈련 내용.json</p></div></div>`;
+}
+
+/* ── 오늘 — 첫 카드 하나 (UI·UX 설계 §5) ── */
+function active(){ return sessList().find(s => s.step !== "done" && !s.closed && daysSince(s.updatedAt || s.startedAt) < 7); }
+function weekStart(){ const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t; }
+function lastReviewNext(){
+  const r = realList().filter(x => x.status === "done" && x.review && x.review.next && daysSince(x.reviewedAt) < 10).sort((a, b) => String(b.reviewedAt).localeCompare(String(a.reviewedAt)))[0];
+  if (!r) return null;
+  const after = sessList().some(s => s.skill === r.skill && String(s.startedAt) > String(r.reviewedAt) && s.step === "done");
+  return after ? null : r;
+}
+function todaySkill(){
+  const rv = lastReviewNext();
+  if (rv && skillOf(rv.skill)) return { k: skillOf(rv.skill), why: rv };
+  const last = {}; sessList().forEach(s => { if (!last[s.skill]) last[s.skill] = s.startedAt; });
+  const k = skills().slice().sort((a, b) => String(last[a.key] || "").localeCompare(String(last[b.key] || "")))[0];
+  return { k, why: null };
+}
+const STEP_NAME = { example: "예시 볼 차례", attempt: "내 답 쓸 차례", wait: "피드백 기다리는 중", feedback: "피드백 볼 차례", retry: "다시 해 볼 차례", recheck: "다시 쓴 답 확인 중", pick: "실전 고를 차례" };
+function todayView(){
+  const a = active(), t = todaySkill(), k = t.k, S = sessList();
+  const gap = S.length && daysSince(S[0].startedAt) > 2;
+  let first;
+  if (a) {
+    const ak = skillOf(a.skill);
+    first = `<section class="card stack tight" aria-labelledby="t-first"><span class="pill doing">이어서 하기 · ${esc(ago(a.updatedAt))}</span>
+      <h2 class="lead" id="t-first">${esc(ak ? ak.name : a.skill)} — ${esc(STEP_NAME[a.step] || "이어서")}</h2>
+      ${stepChips(a)}
+      ${a.first && a.first.text ? `<div class="prev"><small>내 첫 답</small><span class="quote">${esc(a.first.text)}</span></div>` : ""}
+      <a class="btn pri big" href="#practice/${esc(a.skill)}/s/${esc(a.id)}">이어서 하기</a></section>`;
+  } else if (k) {
+    first = `<section class="card stack tight" aria-labelledby="t-first"><span class="pill me">${gap ? "다시 시작 · 3분" : "오늘 한 가지"} · ${esc(k.name)}</span>
+      <h2 class="lead" id="t-first">${esc(k.short || k.name)}</h2>
+      ${t.why ? `<p class="situ" style="font-size:14px">지난 복기에서 정한 다음 행동 — 「${esc(t.why.review.next)}」 그래서 오늘은 이 기술이에요.</p>` : `<p class="sub">${esc(k.why || "")}</p>`}
+      <p class="tiny muted">예시 → 내 답 → 피드백 → 다시 → 실전 고르기</p>
+      <div class="btns">${gap
+        ? `<a class="btn pri big" href="#practice/${esc(k.key)}/short">다시 시작 · 한 답 + 다시 한 번</a><a class="btn big" href="#practice/${esc(k.key)}/learn">예시부터 · 약 ${esc(k.minutes || 12)}분</a>`
+        : `<a class="btn pri big" href="#practice/${esc(k.key)}/learn">시작 · 약 ${esc(k.minutes || 12)}분</a><a class="btn big" href="#practice/${esc(k.key)}/short">짧게 · 한 답 + 다시 한 번</a>`}</div></section>`;
+  } else first = `<section class="card"><p class="lead">네 기술 중 하나부터 해 봐요</p></section>`;
+  const due = realList().filter(r => r.status === "planned" && (!r.due || r.due <= dayKey())), plan = realList().filter(r => r.status === "planned" && r.due && r.due > dayKey());
+  const realBox = `<section class="card" aria-labelledby="t-real"><h2 class="sec-t" id="t-real">실전 <a href="#real">전체 →</a></h2>
+    ${due.length || plan.length ? `<div class="list">${due.slice(0, 2).map(r => realRow(r, true)).join("")}${plan.slice(0, due.length ? 1 : 2).map(r => realRow(r, false)).join("")}</div>`
+      : `<p class="sub">연습 끝에 작은 행동을 하나 고를 수 있어요.</p>`}</section>`;
+  const ch = S.find(s => s.step === "done" && s.retry && s.retry.text && s.first);
+  const changed = `<section class="card" aria-labelledby="t-ch"><h2 class="sec-t" id="t-ch">지난번 바뀐 것 ${ch ? `<a href="#log/${esc(ch.skill)}/${esc(ch.id)}">자세히 →</a>` : ""}</h2>
+    ${ch ? `<div class="stack tight"><div class="prev"><small>첫 답 · ${esc(md(ch.first.at))}</small><span class="quote">${esc(ch.first.text)}</span></div>
+      <div class="prev" style="border-color:var(--accent)"><small>다시 · ${(skillOf(ch.skill) || {}).name || ""}</small><span class="quote">${esc(ch.retry.text)}</span></div></div>`
+      : `<p class="sub">첫 답을 쓰고 한 번 다시 쓰면 여기 전후가 보여요.</p>`}</section>`;
+  const ws = weekStart().toISOString(), nP = S.filter(s => s.step === "done" && String(s.doneAt || "") >= ws).length,
+    nR = realList().filter(r => r.status === "done" && String(r.reviewedAt || "") >= ws).length, nN = realList().filter(r => (r.status === "nochance" || r.status === "skip") && String(r.reviewedAt || "") >= ws).length;
+  const week = `<section class="card" aria-labelledby="t-wk"><h2 class="sec-t" id="t-wk">이번 주</h2><p class="small num">연습 ${nP}번 · 실전 ${nR}번${nN ? ` · 기회 없음·안 하기로 ${nN}번` : ""}</p><p class="tiny muted">점수는 없어요 — 한 횟수만 세요. 하루 빠져도 괜찮아요.</p></section>`;
+  const others = `<section class="card" aria-labelledby="t-sk"><h2 class="sec-t" id="t-sk">네 기술</h2><div class="list">${skills().map(s => skillRow(s)).join("")}</div></section>`;
+  return `<div class="two"><div class="stack">${first}${others}</div><div class="side stack">${realBox}${changed}${week}</div></div>`;
+}
+function skillRow(s){
+  const n = sessList().filter(x => x.skill === s.key && x.step === "done").length;
+  return `<a class="li" href="#practice/${esc(s.key)}"><div class="tx"><b>${esc(s.name)}</b><span>${esc(s.short || "")} · 연습 ${n}번</span></div><span class="go" aria-hidden="true">›</span></a>`;
+}
+function realRow(r, due){
+  const k = skillOf(r.skill);
+  return `<a class="li" href="#real/${esc(r.id)}"><div class="tx"><b>${esc(r.text)}</b><span>${due ? "복기 차례" : "예정 " + esc(r.due ? md(r.due + "T00:00") : "")} · ${esc(k ? k.name : "직접")}</span></div><span class="pill ${due ? "me" : "dash"}">${due ? "복기 쓰기" : "예정"}</span></a>`;
+}
+function stepChips(s){
+  const L = s.mode === "check" ? [["attempt", "내 답"], ["feedback", "피드백"], ["retry", "다시"], ["pick", "실전"]] : [["example", "예시"], ["attempt", "내 답"], ["feedback", "피드백"], ["retry", "다시"], ["pick", "실전"]];
+  const at = { example: 0, attempt: 1, wait: 2, feedback: 2, retry: 3, recheck: 3, pick: 4, done: 5 }[s.step] - (s.mode === "check" ? 1 : 0);
+  return `<ol class="steps" aria-label="단계" style="list-style:none;padding:0;margin:0">${L.map(([, n], i) => `<li class="step${i < at ? " done" : i === at ? " now" : ""}"${i === at ? ' aria-current="step"' : ""}>${i < at ? "✓ " : i === at ? "● " : ""}${n}</li>`).join("")}</ol>`;
+}
+
+/* ── 연습 — 기술 고르기 · 기술 한 장 ── */
+function skillList(){
+  return `<div class="center stack"><h2 class="lead">무엇을 연습할까요?</h2><p class="sub">배우기는 예시부터, 확인은 처음 보는 상황에 힌트 없이 — 둘 다 같은 기준으로 피드백을 받아요.</p>
+    <section class="card"><div class="list">${skills().map(skillRow).join("")}</div></section></div>`;
+}
+function skillView(r){
+  const k = skillOf(r.skill);
+  if (!k) return `<div class="center card stack tight"><p class="lead">이 기술을 못 찾았어요</p><p class="sub">훈련 내용에서 이름이 바뀌었을 수 있어요.</p><a class="btn" href="#practice">기술 목록</a></div>`;
+  if (r.act === "learn" || r.act === "check" || r.act === "short") { startSession(k, r.act); return ""; }
+  const done = sessList().filter(s => s.skill === k.key);
+  return `<div class="center stack"><section class="card stack tight"><span class="pill me">${esc(k.name)}</span><h2 class="lead">${esc(k.short || "")}</h2><p class="sub">${esc(k.why || "")}</p>
+      <details class="more"><summary>이 기술을 보는 기준 ${(k.criteria || []).length}가지</summary><ul class="small">${(k.criteria || []).map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>
+      <div class="btns"><a class="btn pri big" href="#practice/${esc(k.key)}/learn">배우기 · 예시부터</a><a class="btn big" href="#practice/${esc(k.key)}/check">확인하기 · 힌트 없이</a></div>
+      <a class="btn ghost" href="#practice/${esc(k.key)}/short">짧게 · 한 답 + 다시 한 번</a></section>
+    <section class="card"><h3 class="sec-t">이 기술 기록 ${done.length}개 <a href="#log/${esc(k.key)}">비교 보기 →</a></h3>
+      ${done.length ? `<div class="list">${done.slice(0, 6).map(sessRow).join("")}</div>` : `<p class="sub">첫 답을 쓰면 여기 전후가 쌓여요.</p>`}</section></div>`;
+}
+function sessRow(s){
+  const it = itemOf(s), href = s.step === "done" ? `#log/${esc(s.skill)}/${esc(s.id)}` : `#practice/${esc(s.skill)}/s/${esc(s.id)}`;
+  return `<a class="li" href="${href}"><div class="tx"><b>${esc(it ? it.situ : "상황")}</b><span>${esc(md(s.startedAt))} · ${s.mode === "check" ? "확인" : s.short ? "짧게" : "배우기"} · ${s.step === "done" ? "끝" : esc(STEP_NAME[s.step] || "")}</span></div><span class="go" aria-hidden="true">›</span></a>`;
+}
+function itemOf(s){ const k = skillOf(s.skill); if (!k) return null; return (k[s.mode === "check" ? "check" : "learn"] || []).find(x => x.id === s.item) || (s.situ ? { situ: s.situ } : null); }
+function startSession(k, act){
+  const mode = act === "check" ? "check" : "learn", pool = k[mode] || [];
+  if (!pool.length) { toast("이 기술에 " + (mode === "check" ? "확인 상황" : "배우기 예시") + "이 아직 없어요 — 볼트 훈련 내용에 더하면 와요"); location.replace("#practice/" + k.key); return; }
+  const used = sessList().filter(s => s.skill === k.key && s.mode === mode).map(s => s.item);
+  const it = pool.find(x => !used.includes(x.id)) || pool[used.length % pool.length];
+  const s = { id: uid(), skill: k.key, mode, short: act === "short", item: it.id, situ: it.situ, step: mode === "check" || act === "short" ? "attempt" : "example", help: [], startedAt: nowIso(), ver: D.version || "", crit: (D.coach || {}).version || "" };
+  saveSess(s);
+  location.replace("#practice/" + k.key + "/s/" + s.id);
+}
+
+/* ── 실전 ── */
+function realView(){
+  const L = realList(), due = L.filter(r => r.status === "planned" && (!r.due || r.due <= dayKey())), plan = L.filter(r => r.status === "planned" && r.due && r.due > dayKey()), past = L.filter(r => r.status !== "planned");
+  const OUT = { done: ["✓ 복기", "ok"], nochance: ["기회 없음", "dash"], skip: ["안 하기로 함", "dash"] };
+  return `<div class="center stack">
+    ${due.length ? `<section class="card stack tight" aria-labelledby="r-due"><h2 class="sec-t" id="r-due">복기 차례 ${due.length}</h2>${due.map(r => `<div class="stack tight" style="border-top:1px solid var(--line);padding-top:12px"><b>${esc(r.text)}</b><span class="tiny muted">${esc((skillOf(r.skill) || {}).name || "직접 고름")} · ${r.due ? esc(md(r.due + "T00:00")) + "까지" : "날짜 없음"}</span>
+      <div class="btns"><a class="btn pri" href="#real/${esc(r.id)}">복기 쓰기</a><button type="button" class="btn" data-nochance="${esc(r.id)}">기회 없었어요</button></div></div>`).join("")}</section>` : ""}
+    <section class="card" aria-labelledby="r-plan"><h2 class="sec-t" id="r-plan">해 볼 것 <a href="#real/new">＋ 새 행동</a></h2>
+      ${plan.length ? `<div class="list">${plan.map(r => realRow(r, false)).join("")}</div>` : due.length ? `<p class="sub">위 복기를 쓰고 나면 다음 행동을 골라요.</p>` : `<p class="sub">연습 끝에 작은 행동을 하나 고를 수 있어요.</p><div class="btns" style="margin-top:8px"><a class="btn pri" href="#practice">연습하러 가기</a><a class="btn" href="#real/new">직접 적기</a></div>`}</section>
+    <section class="card" aria-labelledby="r-past"><h2 class="sec-t" id="r-past">지난 복기</h2>
+      ${past.length ? `<div class="list">${past.map(r => `<a class="li" href="#real/${esc(r.id)}"><div class="tx"><b>${esc(r.text)}</b><span>${esc(md(r.reviewedAt))} · ${esc((r.review && r.review.next) ? "다음: " + r.review.next : (r.reason || ""))}</span></div><span class="pill ${OUT[r.status][1]}">${OUT[r.status][0]}</span></a>`).join("")}</div>` : `<p class="sub">복기를 쓰면 여기 쌓여요. 「기회 없었어요」도 정상 기록이에요.</p>`}
+      <p class="tiny muted" style="margin-top:8px">실전은 내가 돌아본 내용이에요. 상황극(나중 버전)은 여기 세지 않아요.</p></section></div>`;
+}
+function realNew(){
+  const pre = route().sub;
+  return `<div class="center stack"><section class="card stack tight"><h2 class="lead">해 볼 행동 적기</h2><p class="sub">작게 · 내가 고르고 · 기회가 없으면 「기회 없었어요」로 남겨도 돼요.</p>
+    <div><label class="lb" for="rn-sk">어느 기술</label><select class="in" id="rn-sk">${skills().map(s => `<option value="${esc(s.key)}"${s.key === pre ? " selected" : ""}>${esc(s.name)}</option>`).join("")}<option value="">직접 (기술 없음)</option></select></div>
+    <div><label class="lb" for="rn-tx">무엇을</label><textarea class="in" id="rn-tx" data-draft="br.draft.realnew" placeholder="예: 다음 모임에서 상대 말의 한 단어를 받아 반응하기"></textarea></div>
+    ${whenSeg("rn")}
+    <button type="button" class="btn pri big" data-realadd>이걸로 고르기</button></section></div>`;
+}
+function whenSeg(p){
+  return `<div><span class="lb" id="${p}-wl">언제까지</span><div class="seg" role="radiogroup" aria-labelledby="${p}-wl" data-when="${p}">
+    ${[["0", "오늘"], ["3", "3일 안"], ["7", "이번 주"], ["", "다음 만남"]].map(([v, n], i) => `<button type="button" role="radio" data-wv="${v}" aria-checked="${i === 2}" aria-pressed="${i === 2}">${n}</button>`).join("")}</div></div>`;
+}
+function whenVal(p){ const b = document.querySelector(`[data-when="${p}"] [aria-pressed="true"]`); const v = b ? b.dataset.wv : "7"; if (v === "") return ""; const t = new Date(); t.setDate(t.getDate() + (+v)); return dayKey(t); }
+function addReal(skill, text, due, sid){
+  const r = { id: uid(), skill, text, due, sid: sid || "", status: "planned", at: nowIso() };
+  saveReal(r); return r;
+}
+function reviewView(cid){
+  const r = REAL[cid];
+  if (!r) return `<div class="center card stack tight"><p class="lead">이 행동을 못 찾았어요</p><a class="btn" href="#real">실전으로</a></div>`;
+  const k = skillOf(r.skill), dk = "br.draft.rv." + cid;
+  if (r.status !== "planned") {
+    const v = r.review || {};
+    return `<div class="center stack"><section class="card stack tight"><span class="pill ok">${r.status === "done" ? "✓ 복기" : r.status === "nochance" ? "기회 없음" : "안 하기로 함"} · ${esc(md(r.reviewedAt))}</span><h2 class="lead">${esc(r.text)}</h2>
+      ${r.status === "done" ? `<div class="prev"><small>있었던 일</small>${esc(v.what || "")}</div><div class="prev"><small>느낌과 해석</small>${esc(v.feel || "")}</div><div class="prev" style="border-color:var(--accent)"><small>다음 행동</small>${esc(v.next || "")}</div>${v.tension ? `<p class="tiny muted">긴장 정도 ${esc(v.tension)} / 5 (내가 고른 값)</p>` : ""}` : r.reason ? `<p class="sub">${esc(r.reason)}</p>` : ""}
+      <p class="tiny muted">내가 적은 복기예요 — 앱이 판정하지 않아요.</p>
+      <div class="btns"><a class="btn" href="#real">실전으로</a>${k ? `<a class="btn pri" href="#practice/${esc(k.key)}/learn">이 기술 다시 연습</a>` : ""}</div></section></div>`;
+  }
+  const seg = lsGet(dk + ".out", "done");
+  return `<div class="two"><div class="stack center" style="margin:0">
+    <section class="card stack tight"><span class="pill me">복기 · ${esc(k ? k.name : "직접")}</span><h2 class="lead">${esc(r.text)}</h2>
+      <div class="seg" role="radiogroup" aria-label="어떻게 됐나요">${[["done", "했어요"], ["nochance", "기회 없었어요"], ["skip", "안 하기로 했어요"]].map(([v, n]) => `<button type="button" role="radio" data-rvout="${v}" aria-checked="${seg === v}" aria-pressed="${seg === v}">${n}</button>`).join("")}</div>
+      ${seg === "done" ? `
+        <div><label class="lb" for="rv-what">① 있었던 일</label><p class="help">내가 한 말, 상대가 보인 반응만 — 본 것 그대로.</p><textarea class="in" id="rv-what" data-draft="${dk}.what" placeholder="예: 「주말마다요?」 하고 받았더니 상대가 웃으며 처음 시작한 얘기를 길게 했다"></textarea></div>
+        <div><label class="lb" for="rv-feel">② 느낌과 해석</label><p class="help">웃음은 관찰, 호감은 해석이에요 — 따로 적고, 확실하지 않은 건 「모르겠다」로.</p><textarea class="in" id="rv-feel" data-draft="${dk}.feel" placeholder="예: 덜 긴장했다. 상대가 편해 보였지만 나한테 관심이 있는지는 모르겠다"></textarea></div>
+        <div><label class="lb" for="rv-next">③ 다음 행동 하나</label><p class="help">다음에 유지하거나 바꿔 볼 한 가지 — 내일 오늘 카드에 올라가요.</p><textarea class="in" id="rv-next" data-draft="${dk}.next" placeholder="예: 질문 하나 뒤엔 내 이야기 한 문장 붙이기"></textarea></div>
+        <details class="more"><summary>긴장 정도 (고르면 남아요 · 안 골라도 돼요)</summary><div class="seg" role="radiogroup" aria-label="긴장 정도" data-tension>${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" data-tv="${n}" aria-checked="false" aria-pressed="false">${n}</button>`).join("")}</div></details>
+        <p class="saved" data-savedline data-ok="쓰는 대로 이 기기에 저장돼요"></p>
+        <button type="button" class="btn pri big" data-rvdone="${esc(cid)}">복기 마치기</button>`
+      : `<div><label class="lb" for="rv-why">한 줄 (안 써도 돼요)</label><textarea class="in" id="rv-why" data-draft="${dk}.why" style="min-height:64px" placeholder="${seg === "nochance" ? "예: 이번 주 모임이 취소됐다" : "예: 상대가 지쳐 보여서 그냥 들어 주기로 했다"}"></textarea></div>
+        <p class="sub">${seg === "nochance" ? "기회가 없었던 것도 정상 기록이에요. 다음엔 더 작은 행동을 골라 봐요." : "하지 않기로 판단한 것도 상황 판단이에요. 이유를 남겨 두면 기록에서 보여요."}</p>
+        <button type="button" class="btn pri big" data-rvskip="${esc(cid)}" data-st="${seg}">이렇게 남기기</button>`}
+    </section></div><div class="side">${coachSide()}</div></div>`;
+}
+function finishReview(cid, st){
+  const r = REAL[cid]; if (!r) return;
+  const dk = "br.draft.rv." + cid, k = skillOf(r.skill);
+  if (st === "done") {
+    const v = id => (document.getElementById(id) || {}).value || "";
+    const what = v("rv-what").trim(), feel = v("rv-feel").trim(), next = v("rv-next").trim();
+    if (!what || !next) { toast(!what ? "① 있었던 일을 한 줄이라도 적어 주세요" : "③ 다음 행동 하나를 적어 주세요 — 내일 카드에 올라가요"); return; }
+    const tb = document.querySelector("[data-tension] [aria-pressed='true']");
+    r.review = { what, feel, next, tension: tb ? +tb.dataset.tv : null };
+  } else r.reason = ((document.getElementById("rv-why") || {}).value || "").trim();
+  r.status = st; r.reviewedAt = nowIso();
+  saveReal(r);
+  logLine("rv-" + r.id, { kind: st === "done" ? "review" : st, skill: r.skill, skillName: k ? k.name : "직접", action: r.text, what: r.review ? r.review.what : r.reason || "", feel: r.review ? r.review.feel : "", next: r.review ? r.review.next : "" });
+  ["what", "feel", "next", "why", "out"].forEach(x => { try { localStorage.removeItem(dk + "." + x); } catch (e) {} });
+  toast(st === "done" ? "복기를 남겼어요 — 다음 행동은 내일 오늘 카드에 올라가요" : "남겼어요 — 기록에 같이 보여요");
+  go("#real");
+}
+
+/* ── 기록 — 기술마다 네 칸: 첫 답 · 다시 · 새 상황 · 실제 (시안 B 기록 네 칸) ── */
+function logView(r){
+  const S = sessList();
+  if (!S.length && !realList().length) return `<div class="center card stack tight"><p class="lead">첫 답을 쓰면 여기 전후가 쌓여요</p><a class="btn pri" href="#today">오늘 연습</a></div>`;
+  const show = r.skill ? skills().filter(k => k.key === r.skill) : skills();
+  const cnt = k => S.filter(s => s.skill === k).length + realList().filter(x => x.skill === k && x.status !== "planned").length;
+  const chips = `<div class="chips" role="group" aria-label="기술 거르기"><a class="chip${!r.skill ? " on" : ""}" href="#log" style="text-decoration:none">전체 ${S.length + realList().filter(x => x.status !== "planned").length}</a>${skills().map(k => `<a class="chip${r.skill === k.key ? " on" : ""}" href="#log/${esc(k.key)}" style="text-decoration:none">${esc(k.name)} ${cnt(k.key)}</a>`).join("")}</div>`;
+  return `<div class="stack">${chips}${show.map(k => ladder(k)).join("")}
+    <p class="tiny muted">점수 대신 실제 답의 전후예요. 도움 표시(혼자 · 힌트 씀 · 대안 따라 씀 · 힌트 없이)를 같이 봐요 — 도움 받은 답과 혼자 쓴 답은 같은 조건이 아니에요.</p></div>`;
+}
+function ladder(k){
+  const S = sessList().filter(s => s.skill === k.key), L = S.find(s => s.mode !== "check" && s.first), C = S.find(s => s.mode === "check" && s.first),
+    R = realList().find(x => x.skill === k.key && x.status !== "planned");
+  const cell = (t, o, emp) => o ? `<div class="cell"><h3>${t} · ${esc(md(o.at))}</h3><p class="t">${esc(o.text)}</p><div class="row">${o.pills || ""}</div>${o.href ? `<a class="tiny" href="${o.href}">자세히</a>` : ""}</div>` : `<div class="cell empty"><h3>${t}</h3><p class="t small">${emp}</p></div>`;
+  const RO = { done: "", nochance: "기회 없음 — ", skip: "안 하기로 함 — " };
+  return `<section class="card stack tight" aria-label="${esc(k.name)} 기록"><h2 class="sec-t">${esc(k.name)} <a href="#practice/${esc(k.key)}">연습 →</a></h2><div class="four">
+    ${cell("첫 답", L && { at: L.first.at, text: L.first.text, pills: helpPills(L), href: `#log/${k.key}/${L.id}` }, "아직 · 배우기에서 첫 답을 쓰면 채워져요")}
+    ${cell("다시", L && L.retry && { at: L.retry.at, text: L.retry.text, pills: (L.help || []).includes("alt") ? `<span class="pill dash">대안 따라 씀</span>` : `<span class="pill ok">내 말로</span>`, href: `#log/${k.key}/${L.id}` }, L ? "아직 · 피드백 뒤 「다시 해 보기」에서 채워져요" : "첫 답 다음에 채워져요")}
+    ${cell("새 상황", C && { at: C.first.at, text: C.first.text, pills: `<span class="pill ok">힌트 없이</span>`, href: `#log/${k.key}/${C.id}` }, "아직 · 확인 모드(처음 보는 상황)에서 채워져요")}
+    ${cell("실제", R && { at: R.reviewedAt, text: RO[R.status] + (R.status === "done" ? R.review.what : R.text), pills: `<span class="pill dash">내가 적은 복기</span>`, href: `#real/${R.id}` }, "아직 · 실전 복기를 쓰면 채워져요")}
+    </div>${S.length > 1 ? `<details class="more"><summary>이 기술 연습 ${S.length}번 모두</summary><div class="list">${S.map(sessRow).join("")}</div></details>` : ""}</section>`;
+}
+function logDetail(r){
+  const s = SESS[r.sid]; if (!s) return `<div class="center card stack tight"><p class="lead">이 기록을 못 찾았어요</p><a class="btn" href="#log">기록으로</a></div>`;
+  const k = skillOf(s.skill), it = itemOf(s), pk = s.pick && REAL[s.pick];
+  return `<div class="center stack"><a href="#log/${esc(s.skill)}" class="small">← ${esc(k ? k.name : "")} 기록</a>
+    <section class="card stack tight"><div class="row"><span class="pill me">${s.mode === "check" ? "확인 · 새 상황" : s.short ? "짧게" : "배우기"}</span>${helpPills(s)}<span class="tiny muted">${esc(md(s.startedAt))} · ${esc(s.crit || "")}</span></div>
+      <div class="situ"><small>상황</small>${esc(it ? it.situ : "")}</div>
+      ${s.first ? `<div class="prev"><small>첫 답 · ${esc(hm(s.first.at))}</small><span class="quote">${esc(s.first.text)}</span></div>` : ""}
+      ${s.fb && s.fb.change ? `<p class="mark">바꿀 한 가지 — ${esc(s.fb.change)}</p>` : s.fb ? `<p class="sub">피드백: 더 바꿀 점이 없었어요</p>` : s.first ? `<p class="sub">피드백 기다림</p>` : ""}
+      ${(s.retries || []).map((x, i) => `<div class="prev" style="border-color:var(--accent)"><small>다시${s.retries.length > 1 ? " " + (i + 1) : ""} · ${esc(hm(x.at))}</small><span class="quote">${esc(x.text)}</span>${x.rc ? `<p class="small" style="margin-top:4px">✓ ${esc(x.rc.changed || "")}${x.rc.more ? ` · 하나 더: ${esc(x.rc.more)}` : ""}</p>` : ""}</div>`).join("")}
+      ${pk ? `<p class="small">고른 실전: <a href="#real/${esc(pk.id)}">${esc(pk.text)}</a></p>` : ""}
+      ${s.step !== "done" ? `<a class="btn pri" href="#practice/${esc(s.skill)}/s/${esc(s.id)}">이어서 하기</a>` : ""}</section>
+    ${s.fb ? `<details class="more"><summary>그때 받은 피드백 7칸 전부</summary>${fbCard(s, true)}</details>` : ""}</div>`;
+}
+
+/* ── 설정 — 내보내기 · 지우기 (설계 수용 기준 10) ── */
+function settingsView(){
+  const q = pendingCount();
+  return `<div class="center stack"><section class="card stack tight"><h2 class="lead">설정</h2>
+    <p class="small">훈련 내용 판 <b>${esc(D.version || "—")}</b> · 피드백 기준 <b>${esc((D.coach || {}).version || "—")}</b> · ${esc(ago(D.updatedAt))} 갱신</p>
+    <p class="tiny muted">기술 · 예시 · 상황 · 기준의 정본은 볼트 4_Outputs/큰바위 훈련기 앱/훈련 내용.json — 거기서 고치면 몇 초 안에 와요. 끝난 연습 · 복기는 같은 폴더 「훈련 기록.md」에도 한 줄씩 남아요.</p>
+    <p class="small">${q ? `! 이 기기에만 있는 기록 ${q}개 — 연결되면 저절로 올려요` : "✓ 이 기기에만 남은 기록 없음"}</p>
+    <p class="tiny muted">피드백은 동욱 맥의 Claude(본계정)가 답해요. 외부 키는 쓰지 않아요. 음성은 아직 없어요(다음 버전 · 원본 음성은 기본 저장 안 함).</p></section>
+    <section class="card stack tight"><h2 class="sec-t">내 기록</h2><p class="small">연습 ${sessList().length}개 · 실전 ${realList().length}개</p>
+      <div class="btns"><button type="button" class="btn" data-export>기록 내보내기 (JSON)</button><button type="button" class="btn" data-wipe style="color:var(--bad);border-color:var(--bad)">앱 기록 모두 지우기</button></div>
+      <p class="tiny muted">지우기는 앱의 연습 · 실전 기록만 지워요. 볼트 「훈련 기록.md」에 이미 들어간 줄은 그대로 남아요(볼트에서 직접 지움).</p></section>
+    <p class="tiny muted"><a href="../home/" style="display:inline-flex;align-items:center;min-height:44px">← Brainy 홈</a> · <button type="button" class="btn ghost sm" data-brainy="out">로그아웃</button></p></div>`;
+}
+
+/* ── 코치에게 묻기 — 같이 하기 칸(work-talk.js). 컴퓨터는 오른쪽 칸, 폰은 아래에서 올라오는 창 (시안 A) ── */
+let SHEET = false;
+const coachSlotId = () => { const r = route(); return r.sid ? "s-" + r.sid : r.cid ? "r-" + r.cid : "general"; };
+function coachSide(){ return WIDE.matches ? WT.slot(coachSlotId(), coachCfg()) : ""; }
+function sheetPaint(){
+  const w = document.getElementById("sheetwrap"), r = route(), can = (r.v === "practice" && r.sid) || (r.v === "real" && r.cid);
+  if (!SHEET || WIDE.matches || !can) { if (w.innerHTML) w.innerHTML = ""; SHEET = SHEET && !WIDE.matches && !!can; return; }
+  w.innerHTML = `<div id="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="grab"><b id="sh-t">코치에게 묻기</b><button type="button" class="iconbtn" data-close aria-label="닫기">✕</button></div><div class="body">${WT.slot(coachSlotId(), coachCfg())}</div></div>`;
+}
+function openCoach(text, send){
+  if (WIDE.matches) { const e = document.getElementById("wt"); if (e) e.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  else { SHEET = true; sheetPaint(); WT.mount(); }
+  if (text) WT.fill(coachSlotId(), text, { send: !!send });
+  setTimeout(() => { const t = document.getElementById("wt-in"); if (t && !send) t.focus(); }, 60);
+}
+function closeCoach(){ SHEET = false; sheetPaint(); WT.mount(); const b = document.querySelector("[data-coach]"); if (b) b.focus(); }
+function coachCfg(){
+  return { cls: "br-wt", title: "코치에게 묻기", who: () => "코치", mine: false, long: false, made: () => [],
+    rules: () => coachRules(),
+    chips: () => { const s = SESS[route().sid]; return s && s.fb ? [["왜 이게 바꿀 점이에요?", "방금 피드백에서 「바꿀 한 가지」가 왜 이것인지, 내 답의 어느 부분 때문인지 짧게 설명해 줘.", "", true], ["내 표현이 더 나은데요", "내 원래 표현이 대안보다 더 자연스럽다고 생각해요. 이유: ", "", false], ["다른 상황이면?", "같은 답을 상대가 지쳐 있는 상황에서 했다면 어떻게 달라져야 해?", "", true]]
+      : [["막혔어요 — 방향만", "지금 상황에서 답을 대신 쓰지 말고, 생각할 방향만 한 줄로 알려 줘.", "", true]]; },
+    hello: `<p><b>막히거나 피드백이 납득 안 되면 여기서 물어요.</b></p><p>지금 단계 · 내 답 · 받은 피드백이 같이 가요. 답을 대신 써 주진 않아요.</p>`,
+    foot: "앱이 이상하면 오른쪽 위 Brainy 창(고치기)에서 말해요." };
+}
+function coachRules(){
+  const r = route(), s = r.sid && SESS[r.sid], k = s && skillOf(s.skill), it = s && itemOf(s), rv = r.cid && REAL[r.cid];
+  const L = ["[큰바위 훈련기 — 코치에게 묻기. 너는 동욱의 대화 코치다]", ...(((D || {}).coach || {}).rules || []).map(x => "- " + x),
+    "- 이 칸은 묻기 칸이다: 짧게(3~5줄) 답한다. 동욱 답을 대신 써 주지 않는다. 피드백에 이의를 받으면 실제 표현과 맥락을 다시 보고, 판단이 바뀌면 무엇 때문에 바뀌는지 말한다.",
+    "- 상대의 속마음 · 호감을 판정하지 않는다. 관찰과 해석을 나눈다."];
+  if (s) { L.push(`[지금] 기술: ${k ? k.name + " — " + (k.short || "") : s.skill} · ${s.mode === "check" ? "확인 모드(힌트 없이)" : "배우기 모드"} · 단계: ${STEP_NAME[s.step] || s.step}`);
+    if (k) L.push("기준: " + (k.criteria || []).join(" / "));
+    L.push("상황: " + (it ? it.situ : "")); if (s.first) L.push("동욱 첫 답: 「" + s.first.text + "」");
+    if (s.fb) L.push("받은 피드백: 관찰 " + s.fb.observe + " / 되는 부분 " + (s.fb.works || "없음") + " / 바꿀 한 가지 " + (s.fb.change || "없음") + " / 대안 " + (s.fb.alts || []).join(" | "));
+    (s.retries || []).forEach((x, i) => L.push(`다시 ${i + 1}: 「${x.text}」`)); }
+  if (rv) L.push(`[지금] 실전 복기 쓰는 중 — 행동: ${rv.text} (${(skillOf(rv.skill) || {}).name || "직접"})`);
+  return L.join("\n");
+}
+
+/* ── 누르기 ── */
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("[data-close]")) { closeCoach(); return; }
+  if (t.closest("[data-coach]")) { openCoach(); return; }
+  const wb = t.closest("[data-when] [data-wv]"); if (wb) { wb.parentElement.querySelectorAll("button").forEach(b => { const on = b === wb; b.setAttribute("aria-pressed", on); b.setAttribute("aria-checked", on); }); return; }
+  const tb = t.closest("[data-tension] [data-tv]"); if (tb) { tb.parentElement.querySelectorAll("button").forEach(b => { const on = b === tb && b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.setAttribute("aria-checked", on); }); return; }
+  const ro = t.closest("[data-rvout]"); if (ro) { lsPut("br.draft.rv." + route().cid + ".out", ro.dataset.rvout); render(); return; }
+  const rd = t.closest("[data-rvdone]"); if (rd) { finishReview(rd.dataset.rvdone, "done"); return; }
+  const rs = t.closest("[data-rvskip]"); if (rs) { finishReview(rs.dataset.rvskip, rs.dataset.st); return; }
+  const nc = t.closest("[data-nochance]"); if (nc) { lsPut("br.draft.rv." + nc.dataset.nochance + ".out", "nochance"); go("#real/" + nc.dataset.nochance); return; }
+  if (t.closest("[data-realadd]")) { const tx = document.getElementById("rn-tx").value.trim(); if (!tx) { toast("무엇을 할지 한 줄 적어 주세요"); return; }
+    addReal(document.getElementById("rn-sk").value, tx, whenVal("rn"), ""); try { localStorage.removeItem("br.draft.realnew"); } catch (x) {} toast("골랐어요 — 실전 「해 볼 것」에 올라갔어요"); go("#real"); return; }
+  if (t.closest("[data-export]")) { exportAll(); return; }
+  if (t.closest("[data-wipe]")) { wipeAll(); return; }
+  if (window.BR_PRACTICE_CLICK && window.BR_PRACTICE_CLICK(e, t)) return;
+});
+document.addEventListener("input", e => { const t = e.target; if (t.dataset && t.dataset.draft) { lsPut(t.dataset.draft, t.value); const s = document.querySelector(`[data-savefor="${t.id}"]`); if (s && !QERR) s.textContent = "✓ 이 기기에 저장됨 " + hm(nowIso()); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && SHEET) closeCoach(); });
+function exportAll(){
+  const data = JSON.stringify({ app: "큰바위 훈련기", at: nowIso(), content: D && D.version, sessions: sessList(), real: realList() }, null, 2);
+  window.claude.use("downloads").then(d => d.save({ filename: "큰바위훈련기-기록-" + dayKey() + ".json", data, mimeType: "application/json" })).then(() => toast("내보냈어요 — 다운로드 폴더를 봐요"), () => toast("내보내지 못했어요"));
+}
+/* 지우기 — 안 올라간 기록(기기 줄)이나 하는 중인 일(피드백 기다림 · 보내는 중)이 있으면 막는다. 서버가 거절한 것은 숨기지 않고 남긴다:
+   받침은 지우기 전에 화면 사본에서 먼저 빼므로, 실패한 문서는 기기 줄에 원래 값으로 되돌려 화면에 그대로 보이고 연결되면 다시 맞춘다. */
+let WIPING = false;
+function wipeAll(){
+  if (WIPING) return;
+  const n = sessList().length + realList().length; if (!n) { toast("지울 기록이 없어요"); return; }
+  if (Object.keys(RUN).length || Object.keys(INFLIGHT).length) { toast("지금 피드백을 기다리거나 기록을 올리는 중이에요 — 끝난 뒤에 지울 수 있어요"); return; }
+  const pend = pendingCount();
+  if (pend) { toast(`서버에 아직 못 올린 기록 ${pend}개가 있어요 — 올라간 뒤에 지울 수 있어요 (먼저 「기록 내보내기」를 권해요)`); flush(); return; }
+  if (!db || !LIVE.sess || !LIVE.real) { toast("서버 기록을 아직 못 읽었어요 — 연결된 뒤에 지울 수 있어요"); return; }
+  if (!confirm(`앱의 연습 ${sessList().length}개 · 실전 ${realList().length}개 기록을 모두 지울까요? 되돌릴 수 없어요. (볼트 「훈련 기록.md」 줄은 남아요)`)) return;
+  if (!confirm("정말 지울까요? 먼저 「기록 내보내기」로 받아 두는 걸 권해요.")) return;
+  const items = sessList().map(s => ["br.sess/" + s.id, s]).concat(realList().map(r => ["br.real/" + r.id, r]));
+  WIPING = true;
+  Promise.all(items.map(([p, d]) => Promise.resolve().then(() => db.doc(p).delete()).then(() => null, () => [p, d])))
+    .then(res => {
+      const bad = res.filter(Boolean);
+      if (bad.length) {
+        bad.forEach(([p, d]) => { qSet(p, d); if (p.indexOf("br.sess/") === 0) SESS[d.id] = d; else REAL[d.id] = d; });
+        QERR = Q_FAIL;
+        toast(`${items.length - bad.length}개는 지웠고 ${bad.length}개는 못 지웠어요 — 못 지운 ${bad.length}개는 그대로 남겼어요. 인터넷을 확인하고 다시 눌러 주세요`);
+        render();
+      } else { toast(`${items.length}개 모두 지웠어요`); go("#today"); }
+    })
+    .finally(() => { WIPING = false; });
+}
+/*@include br-practice.js*/
+
+window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, route, skillOf, itemOf, render, openCoach };
+window.addEventListener("hashchange", () => { SHEET = false; render(); });
+WIDE.addEventListener("change", () => render());
+window.addEventListener("online", flush);
+setInterval(flush, 20000);
+</script>
+<script>
+/* ── 시작 ── */
+WT.setup({ coll: "br.talk", toast: m => toast(m) });
+let renderT = 0;
+const safeRender = () => { const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT") && document.getElementById("view").contains(a)) { clearTimeout(renderT); renderT = setTimeout(safeRender, 1500); return; } render(); };
+async function init(){
+  try { const c = JSON.parse(localStorage.getItem("br.cache") || "null"); if (c && Array.isArray(c.skills)) D = c; } catch (e) {}
+  render();
+  const cl = window.claude; if (!cl || !cl.use) return;
+  db = await cl.use("db").catch(() => null); if (!db) return;
+  WT.connect(db, null);
+  cl.use("sample").then(s => { sampleApi = s; WT.connect(db, s); if (window.BR_RESUME) window.BR_RESUME(); }, () => {});
+  db.doc("br.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.skills)) { D = v; try { localStorage.setItem("br.cache", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});
+  db.collection("br.sess").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
+    const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.sess/") === 0) m[p.slice(8)] = q[p]; });   /* 이 기기에만 있는 것이 앞선다 */
+    SESS = m; if (!snap.metadata.fromCache) { LIVE.sess = true; flush(); } safeRender(); if (window.BR_RESUME) window.BR_RESUME(); }, () => {});
+  db.collection("br.real").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
+    const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.real/") === 0) m[p.slice(8)] = q[p]; });
+    REAL = m; if (!snap.metadata.fromCache) { LIVE.real = true; flush(); } safeRender(); }, () => {});
+}
+init();
+</script>

@@ -135,6 +135,7 @@ APPS = [
     {"key": "ad", "name": "광고 실습", "icon": "ad-icon-192.png", "sub": "볼트 태스크와 같이 움직이는 광고 학습·집행판", "path": "ad/"},
     {"key": "ads", "name": "광고 한눈에", "icon": "ah-icon-192.png", "sub": "모든 브랜드의 광고 지표를 점검하고 바로 조율", "path": "ads/"},
     {"key": "content", "name": "콘텐츠 기획", "icon": "ct-icon-192.png", "sub": "키워드와 트렌드로 주제를 고르고 대본 초안까지", "path": "/content-plan/"},
+    {"key": "bigrock", "name": "큰바위 훈련기", "icon": "br-icon-192.png", "sub": "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", "path": "bigrock/"},
     {"key": "pose", "name": "운동 자세", "icon": "ps-icon-192.png", "sub": "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", "path": "pose/"},
     {"key": "home", "name": "Brainy 홈", "icon": "icon.svg", "sub": "볼트와 바로 이어지는 내 하루", "path": "home/"},
 ]
@@ -205,6 +206,7 @@ AD_BRAINY = "\n" + (root / "src" / "ad-brainy.js").read_text(encoding="utf-8")
 PW_BRAINY = "\n" + (root / "src" / "pw-brainy.js").read_text(encoding="utf-8")   # 프로젝트 작업실 — 지금 태스크를 같이 하기 칸에 · 옆 창은 고치기 전용
 ADS_BRAINY = "\n" + (root / "src" / "ads-brainy.js").read_text(encoding="utf-8")   # 광고 한눈에 — 지금 브랜드·조율할 일을 Brainy 에게   # 광고 실습 — 교과서 과를 Brainy 에게 묻기
 HUB_BRAINY = "\n" + (root / "src" / "hub-brainy.js").read_text(encoding="utf-8")
+BR_BRAINY = "\n" + (root / "src" / "bigrock-brainy.js").read_text(encoding="utf-8")   # 큰바위 훈련기 — 옆 창은 고치기 · 연습 묻기는 화면의 코치에게 묻기
 PS_BRAINY = "\n" + (root / "src" / "pose-brainy.js").read_text(encoding="utf-8")   # 운동 자세 — 오늘 운동·최근 세트 판정을 같이 하기 칸에
 MK_BRAINY = "\n" + (root / "src" / "mk-brainy.js").read_text(encoding="utf-8")   # 마케팅 현황 — 지금 연 편의 팀 폴더로 · 관문·검수를 Brainy 에게
 CW_BRAINY = "\n" + (root / "src" / "cw-brainy.js").read_text(encoding="utf-8")   # 콘텐츠 관제 — 지금 연 채널·편의 팀 폴더로 · 점검·예약을 Brainy 에게
@@ -340,6 +342,18 @@ emit("pose", "운동 자세", "운동 자세", ("#F5F2EE", "#14110F"),
      app_js("pose", 'colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]'),
      '{"id":"/brainy-today/pose/","name":"운동 자세","short_name":"운동 자세","start_url":"./","scope":"./","display":"standalone","background_color":"#F5F2EE","theme_color":"#F5F2EE","icons":[{"src":"ps-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ps-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", PS_BRAINY + BRAINY_CHAT)
+
+# ═════════════════════════ 큰바위 훈련기 ═════════════════════════
+# 기술 하나를 예시로 배우고 → 내 말로 답하고 → 코치 피드백(7칸) → 한 가지 바꿔 다시 → 작은 실전 → 세 질문 복기 (2026-12-14 — 훈련 앱 분류의 틀).
+# 데이터 br.data/main 은 맥 동기화(볼트 .claude/scripts/bigrock_app.py)가 볼트 「훈련 내용.json」에서 올린다. 앱이 쓰는 건 br.sess(연습) · br.real(실전·복기) · br.log(끝난 기록 → 볼트 훈련 기록.md) · br.talk(코치에게 묻기). 아이콘은 bigrock/ 에 그대로 둔다.
+load("bigrock.html")
+include()
+emit("bigrock", "큰바위 훈련기", "큰바위", ("#FAF6EE", "#1B1916"),
+     "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--warn);--g-ok:var(--ok)",
+     '<link rel="apple-touch-icon" href="br-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="br-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="br-icon-64.png">',
+     app_js("bigrock", 'colls: ["br.data", "br.sess", "br.real", "br.talk", "bchat"]'),
+     '{"id":"/brainy-today/bigrock/","name":"큰바위 훈련기","short_name":"큰바위","start_url":"./","scope":"./","display":"standalone","background_color":"#FAF6EE","theme_color":"#FAF6EE","icons":[{"src":"br-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"br-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
+     "", BR_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 콘텐츠 기획 ═════════════════════════
 # 브랜드 → 키워드 → 콘텐츠 → 대본 (편집 믹서 바로 앞 단계). 조종판 — 실행은 맥의 Claude(콘텐츠 스킬 셋).
