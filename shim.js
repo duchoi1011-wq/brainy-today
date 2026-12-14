@@ -190,7 +190,7 @@
     if (want) spec.filter = "coll=in.(" + want.join(",") + ")";   // 넣기·고치기만 걸러진다
     function onChange(p) {
       var path = (p.new && p.new.path) || (p.old && p.old.path); if (!path) return;
-      if (path === MAC_PATH || path.indexOf("cmd/") === 0) bsEvent(path, p);
+      if (path === MAC_PATH || path === SAVER_PATH || path.indexOf("cmd/") === 0) bsEvent(path, p);
       if (path.indexOf("ai_out/") === 0) { if (p.new && p.new.data) aiOut(path.slice(7), p.new.data); else aiPoll(path.slice(7)); return; }
       if (!mine(collOf(path))) return;            // 다른 앱 것·내가 보낸 질문 — 이 화면 데이터가 아니다
       if (p.new && p.new.data && !keep(collOf(path), p.new.data)) return;   // 같이 쓰는 컬렉션의 다른 앱 문서
@@ -441,7 +441,21 @@
      「마지막 동기화」= 맥 동기화가 마지막으로 돈 시각 (mac/main.seenAt, 맥이 30초마다 적음). 90초 넘게 없으면 맥 꺼짐.
      scope 는 지금 "밀린 것" — 나중에 "전체"(중간 결산 전체)로 넓힐 자리. 맥에서만 되는 일이 안 되면 따로 표시하지 않는다. */
   var MAC_PATH = "mac/main", MAC_FRESH = 90 * 1000, BS_SCOPE = "밀린 것";
-  var bs = { mac: null, cmd: null, busy: false, err: "", el: null, txt: null, tip: null, tipT: 0, read: false };
+  /* 데이터 절약(핫스팟) 스위치 — mac/datasaver {on}. 맥(볼트 datasaver.py)이 30초마다 읽고, 따른 값을 mac/main.saver 로 돌려준다.
+     켜고 끄는 단추는 Brainy 홈(BRAINY.saver.set) · 다른 앱은 동기화 알약에 「📶 절약」만 보인다 (2026-12-14 동욱 「핫스팟 … 데이터가 너무 터지지 않게 … 브레이니에서 버튼」) */
+  var SAVER_PATH = "mac/datasaver", saverFns = [];
+  var bs = { mac: null, cmd: null, saver: null, saverRead: false, busy: false, err: "", el: null, txt: null, tip: null, tipT: 0, read: false };
+  function saverOn() { return !!(bs.saver && bs.saver.on); }
+  function saverState() { return { on: saverOn(), read: !!bs.saverRead, mac: macOn(), applied: !!(bs.mac && macOn() && !!bs.mac.saver === saverOn()), at: bs.saver && bs.saver.at || "" }; }
+  function saverTell() { var st = saverState(); saverFns.forEach(function (f) { try { f(st); } catch (e) { console.error("데이터 절약 표시 오류", e); } }); }
+  function saverSet(on) {
+    if (!sb || !uid) return Promise.reject(new Error("로그인 전이에요"));
+    if (!bs.saverRead) return Promise.reject(new Error("아직 지금 값을 못 읽었어요 — 잠시 뒤 다시"));   // 앱 규칙 19 — 못 읽은 채로 덮지 않는다
+    var data = { on: !!on, at: new Date().toISOString(), from: APP.key };
+    return sb.from("docs").upsert({ path: SAVER_PATH, coll: "mac", id: "datasaver", data: data }).then(function (r) {
+      if (r.error) throw r.error; bs.saver = data; bsPaint(); saverTell(); return saverState();
+    });
+  }
   function p2(n) { return (n < 10 ? "0" : "") + n; }
   function hm(iso) { var d = new Date(iso || ""); return isNaN(d) ? "" : p2(d.getHours()) + ":" + p2(d.getMinutes()); }
   function macOn() { return !!(bs.mac && Date.now() - Date.parse(bs.mac.seenAt || 0) < MAC_FRESH); }
@@ -469,7 +483,7 @@
   }
   function bsPaint() {
     bsMount(); if (!bs.el) return;
-    var c = bs.cmd, on = macOn(), last = bs.mac && bs.mac.seenAt ? hm(bs.mac.seenAt) : "", t, busy = false;
+    var c = bs.cmd, on = macOn(), last = bs.mac && bs.mac.seenAt ? hm(bs.mac.seenAt) : "", t, busy = false, sv = saverOn();
     if (bs.busy) { t = "읽는 중…"; busy = true; }
     else if (state.cached && !state.live) { if (state.offline) t = "지난 화면 · 연결 안 됨"; else { t = "지난 화면 · 맞추는 중…"; busy = true; } }   // 사본을 먼저 보여 준 동안 — 지금 보는 게 최신이 아님을 알린다 (2026-12-04)
     else if (bsOpen(c) && on) {
@@ -481,10 +495,10 @@
     else if (bsRecent(c, 10 * 60 * 1000) && c.status === "멈춤") t = "반영 멈춤";
     else if (bs.err) t = bs.err;
     else t = last ? "동기화 " + last + (on ? "" : " · 맥 꺼짐") : bs.read ? "맥 신호 없음" : "동기화";
-    bs.txt.textContent = t;
+    bs.txt.textContent = (sv ? "📶 절약 · " : "") + t;
     bs.el.classList.toggle("busy", busy);
     bs.el.classList.toggle("macoff", !!bs.read && !on);
-    var full = "새로고침 — 다시 읽고 밀린 것 반영 · 마지막 동기화 " + (last || "모름") + " · 맥 " + (on ? "켜짐" : "꺼짐");
+    var full = "새로고침 — 다시 읽고 밀린 것 반영 · 마지막 동기화 " + (last || "모름") + " · 맥 " + (on ? "켜짐" : "꺼짐") + (sv ? " · 데이터 절약 켬(맥이 천천히 맞춤)" : "");
     bs.el.setAttribute("aria-label", full); bs.el.title = full;
   }
   function bsCmd(row) { return row ? Object.assign({ id: row.id }, row.data) : null; }
@@ -492,16 +506,19 @@
     if (!sb || !uid) return Promise.resolve();
     return Promise.all([
       sb.from("docs").select("data").eq("path", MAC_PATH).maybeSingle(),
-      sb.from("docs").select("id,data").eq("coll", "cmd").eq("data->>from", "refresh").order("updated_at", { ascending: false }).limit(1)
+      sb.from("docs").select("id,data").eq("coll", "cmd").eq("data->>from", "refresh").order("updated_at", { ascending: false }).limit(1),
+      sb.from("docs").select("data").eq("path", SAVER_PATH).maybeSingle()
     ]).then(function (r) {
       if (!r[0].error) bs.mac = r[0].data ? r[0].data.data : null;
       if (!r[1].error) bs.cmd = bsCmd(r[1].data && r[1].data[0]);
-      bs.read = true; bsPaint();
+      if (!r[2].error) { bs.saver = r[2].data ? r[2].data.data : null; bs.saverRead = true; }
+      bs.read = true; bsPaint(); saverTell();
     }, function () {});
   }
   function bsEvent(path, p) {
     var d = p.new && p.new.data;
-    if (path === MAC_PATH) { if (d) { bs.mac = d; bsPaint(); } else if (p.eventType !== "DELETE") bsRead(); return; }
+    if (path === SAVER_PATH) { if (d) { bs.saver = d; bsPaint(); saverTell(); } else if (p.eventType !== "DELETE") bsRead(); return; }
+    if (path === MAC_PATH) { if (d) { bs.mac = d; bsPaint(); saverTell(); } else if (p.eventType !== "DELETE") bsRead(); return; }
     if (!d) { if (bs.cmd && path === "cmd/" + bs.cmd.id && p.eventType !== "DELETE") bsRead(); return; }
     if (d.from !== "refresh") return;
     var id = path.slice(4);
@@ -604,5 +621,6 @@
   };
   window.BRAINY = { signOut: function () { return sb.auth.signOut(); },
     fetch: function (path) { return sb.from("docs").select("data").eq("path", path).maybeSingle().then(function (r) { if (r.error) throw r.error; return r.data ? r.data.data : null; }); },   // 앱이 늘 받지 않는 문서 하나만 (콘텐츠 기획 🕘 돌린 기록 본문)
-    oldApp: OLD_APP, reload: loadAll, delta: loadDelta, refresh: bsPress };
+    oldApp: OLD_APP, reload: loadAll, delta: loadDelta, refresh: bsPress,
+    saver: { state: saverState, set: saverSet, onChange: function (f) { saverFns.push(f); f(saverState()); } } };
 })();
