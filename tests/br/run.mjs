@@ -12,6 +12,8 @@
    32~37 4판: 예전 장면 맥락 · 이어지는 턴 내 답 · 상황 라이브러리 거르기 · 카톡 직접 · 방법별 동작(판단 · 반복 · 전화 · 복습) · 음성 상황 맥락
    38~40 4판 고침: 대면 몸짓 채점(직접 · 반복 · 연속 · 행동만) · 카톡/전화 항목 · 빈 채점표 · 기본 장면 AI 맥락 보존 · 자료 필터 전부 · 시점 링크
    41 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… — 모든 상황 · 기본 장면 채점표
+   42~45 근거 칸 분리: 말 항목은 내 말 · 행동 · 목소리 항목은 적은 칸만 · 재현 · 정상 · 무근거 · 0점 · 표지 · 음성 턴 이어 붙이기 · 저장 기록도 같은 기준
+   46 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… (BR_REAL_PLAY=… 실제 저장 채점) — v4-dt-02 · v4-ph-01 재현 · 정상 점수 안 빠짐
    31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -577,7 +579,7 @@ await test(29, "교과서 실제 모양(### 소제목) — 쓰는 법 절만 · 
 
 await test(30, "주간 추천 근거 — 음성 점수 · 2판 연습 · 상황극 · 몸짓도 · 유머는 행동(기술)별 · 스탠드업 묶음 없음", async () => {
   const vx = { id: "vx1", code: "BR-TEST1", title: "유머 · 콜백", kind: "drill", area: "a1", focus: ["w-cb"], createdAt: iso(-3600000), status: "scored",
-    rubric: [{ k: "r1", label: "앞 대화 다시 꺼냄 — 둘이 웃은 것", wid: "w-cb", area: "a1" }], imports: [{ at: iso(-3000000), turns: [], sc: { items: [{ k: "r1", pts: 1 }], total: 1, max: 2, next: "음성 다음 걸음" } }] };
+    rubric: [{ k: "r1", label: "앞 대화 다시 꺼냄 — 둘이 웃은 것", wid: "w-cb", area: "a1" }], imports: [{ at: iso(-3000000), turns: [{ n: 1, them: "응", themAct: "", me: "아까 그 얘기 기억나요?", act: "", help: "" }], sc: { items: [{ k: "r1", pts: 1, ev: "아까 그 얘기" }], total: 1, max: 2, next: "음성 다음 걸음" } }] };   /* 근거 있는 저장 점수(근거 없는 점수는 읽을 때도 관찰 불가 — 42) */
   await fresh3({ hash: "#a/real", seed: { "br.voice/vx1": vx, "br.sim/sm1": { id: "sm1", state: "done", title: "2판 장면", startedAt: iso(-90000000), review: { change: "2판 바꿀 것", next: "2판 다음" } },
     "br.body/bd1": { id: "bd1", drill: "bd-t1", area: "시선", marks: ["끝까지 봤다"], next: "몸짓 다음", at: iso(-80000000) },
     "br.sess/ss1": sess("ss1", { fb: { change: "연습 바꿀 것" } }) } });
@@ -720,7 +722,7 @@ const setBody = v => setVal("#v3-body", v);
 await test(38, "대면 몸짓 — 모든 상황에 채점표 · 직접 · 반복 · 연속에서 행동 칸 · 행동만 답 · 카톡/전화 항목 걸러 냄 · 빈 채점표 0/0 아님", async () => {
   await fresh4b({ hash: "#a/sit/f-b" }); await waitFor(`document.querySelector('[data-v4go="f-b"][data-v4mode="write"]')`, 8000, "상황");
   const chk = await ev(`sitAll().map(x => { const c = chanOf(x.category), R = sitRubric(x, c); return { id: x.id, c, n: R.length, acts: R.map(r => r.act), body: sitArea(x) === bodyArea() }; })`);
-  const bad = chk.filter(o => !o.n || (o.c === "chat" && o.acts.some(Boolean)) || (o.c === "phone" && o.acts.includes("body")) || (o.c === "face" && o.body && !o.acts.includes("body")));
+  const bad = chk.filter(o => !o.n || (o.c === "chat" && o.acts.some(Boolean)) || (o.c === "phone" && o.acts.includes("body")) || (o.c === "face" && o.body && !o.acts.some(Boolean)));
   ok(!bad.length, "채점표가 비거나 채널과 안 맞는 상황: " + JSON.stringify(bad));
   const kb = await ev(`sitRubric(sitOf("k-b"), "chat").map(r => r.label)`), pv = await ev(`sitRubric(sitOf("p-v"), "phone")`);
   ok(!kb.some(l => /눈/.test(l)) && kb.includes("앞 대화를 다시 꺼냄"), "카톡 채점표에 몸짓이 남음: " + kb.join(","));
@@ -818,6 +820,145 @@ await test(40, "자료 필터 — 출처 전부(6곳 넘어도) · 이름 안 �
   await click('[data-v4go="s1"][data-v4mode="write"]'); await answer("아까 그 얘기요"); await waitFor(`Object.values(PLAYS)[0].state === "scored"`, 8000, "채점");
   ok(await ev(`!!document.querySelector('.refbox a[href*="t=511"]')`), "해설에 시점 링크 없음");
   ok((await reqs(`/행동 채점/`)).slice(-1)[0].includes("노트고유어 대목"), "채점 요청에 자료 노트 없음");
+  noErrors();
+});
+
+/* ── 근거 칸 분리 (2026-12-14 Codex 실자료 검수) — 말 항목은 내 말에서만 · 행동 · 목소리 항목은 내가 적은 칸에서만 · 표지 · 턴 이어 붙이기 막음 · 저장 기록도 같은 기준 ── */
+const WE = (id, area, criteria, extra = {}) => Object.assign({ id, area, kind: "skill", dir: id, name: id + " 기술", one: id + " 한 줄", criteria, na: criteria.map(() => ""), scenes: [{ id: id + "-s", situ: id + " 장면" }], related: [] }, extra);
+const V3E = { version: "v3e", areas: [{ id: "a1", name: "이성", icon: "heart" }, { id: "a2", name: "사회", icon: "eye" }, { id: "a3", name: "유머", icon: "laugh" }, { id: "a4", name: "몸짓", icon: "body", kind: "body" }],
+  dirs: [{ id: "b-g", area: "a4", name: "시선", one: "", items: ["b-g"] }, { id: "r-n", area: "a1", name: "좋은 소식", one: "", items: ["r-n"] }],
+  wiki: [WE("b-g", "a4", ["문장 끝 시선 — 문장 끝까지 시선을 유지", "편한 정도 알기 — 불편해지는 길이를 알아챔"]), WE("r-n", "a1", ["구체 질문 — 소식의 순간을 묻는 질문"]),
+    WE("b-v", "a4", ["말끝 유지 — 끝 단어까지 들림"]), WE("s-t", "a2", ["차례 넘기기"]), WE("b-c", "a4", ["여러 해석 — 해석을 하나 이상"]), WE("s-e", "a2", ["마무리 말"]), WE("h-1", "a3", ["콜백"])],
+  story: { id: "se", title: "근거 이야기", partner: { name: "지안", about: "만든 인물" }, cast: [], rules: [], chapters: [{ title: "1장", skills: ["r-n", "b-g"] }, { title: "시험", skills: ["r-n", "b-g"], exam: true }] },
+  coach: { partner: [], scoring: ["행동만"], scene: [], plan: [], real: [] }, cues: [] };
+const SITE = { items: [
+  { id: "f-d", category: "데이트", title: "좋은 소식 듣기", skills: ["b-g", "r-n"], level: 1, context: "카페. 상대가 폰을 보다가 고개를 든다.", before: [], opening: "저 합격했어요!", goal: "몸을 돌리고 기쁨을 키우기",
+    criteria: ["휴대폰을 내려놓고 몸을 돌림", "눈을 맞추며 표정이 따라감", "기쁨을 키우는 질문", "걱정으로 기쁨을 식히지 않음"], sources: [] },
+  { id: "p-c", category: "전화", title: "첫 통화", skills: ["b-v", "s-t"], level: 2, context: "처음 하는 통화.", before: [], opening: "여보세요? 목소리로 들으니 새롭네요", goal: "평소 속도로",
+    criteria: ["첫 문장을 평소 속도로", "말끝을 내림", "긴장을 상대에게 넘기는 말 없음", "상대 상황을 물어 넘김"], sources: [] },
+  { id: "p-q", category: "전화", title: "피곤한 목소리", skills: ["b-c", "s-e"], level: 2, context: "늦은 저녁 통화.", before: [], opening: "아… 네 저예요", goal: "단서 알아채기",
+    criteria: ["목소리 단서를 알아챔", "좋은 마무리 말"], sources: [] },
+  { id: "f-m", category: "데이트", title: "걷다가 손", skills: ["b-g", "r-n"], level: 2, context: "산책.", before: [], opening: "오늘 좋았어요", goal: "묻고 하기",
+    criteria: ["접촉 전에 먼저 물음", "내 기울기도 말해 같이 정함", "단서 하나로 호감을 단정하지 않음"], sources: [] },
+  { id: "k-c", category: "카톡", title: "답 늦은 카톡", skills: ["b-c", "s-e"], level: 1, context: "카톡.", before: [], opening: "ㅎㅎ 네", goal: "단정 안 하기",
+    criteria: ["단서 하나로 호감을 단정하지 않음", "눈을 맞추고 말한 뒤 마무리", "마무리 말"], sources: [] }] };
+const freshE = (o = {}) => fresh(Object.assign({}, o, { seed: Object.assign({ "br.data/v3": V3E, "br.data/sit": SITE }, o.seed || {}), hash: o.hash || "#a/lib" }));
+const score = (rub, say, body, items) => ev(`cleanItems(${JSON.stringify(items)}, ${rub}, trSegs({ say: ${JSON.stringify(say)}, body: ${JSON.stringify(body)} })).map(i => [i.pts, i.fix || "", i.why])`);
+const SAYPH = "그러게요, 목소리로 들으니 반갑네요. 지금 통화하기 괜찮으세요?", BODYDT = "휴대폰을 내려놓고 상대 쪽으로 몸을 돌려 눈을 맞추며 활짝 웃었어요.";
+
+await test(42, "근거 칸 분리(웹) — 채점표 항목 종류 · 재현(행동 글을 말 근거로 · 대사를 목소리 근거로) · 정상 · 무근거 · 0점 · 표지 · 상대 목소리 단서는 말로", async () => {
+  await freshE(); await waitFor(`SITD && sitAll().length`, 8000, "자료");
+  const acts = await ev(`Object.fromEntries(["f-d", "p-c", "p-q", "f-m", "k-c"].map(id => [id, sitRubric(sitOf(id)).map(r => r.label + "=" + (r.act || "말"))]))`);
+  ok(acts["f-d"].join("|") === "휴대폰을 내려놓고 몸을 돌림=body|눈을 맞추며 표정이 따라감=body|기쁨을 키우는 질문=말|걱정으로 기쁨을 식히지 않음=말", "대면 좋은 소식 항목 종류: " + acts["f-d"]);
+  ok(acts["p-c"].join("|") === "첫 문장을 평소 속도로=voice|말끝을 내림=voice|긴장을 상대에게 넘기는 말 없음=말|상대 상황을 물어 넘김=말", "전화 항목 종류: " + acts["p-c"]);
+  ok(acts["p-q"][0] === "목소리 단서를 알아챔=any" && !(await ev(`rubVoice(sitRubric(sitOf("p-q")), "phone")`)), "상대 목소리 단서가 내 목소리 칸으로 감: " + acts["p-q"]);
+  ok(acts["f-m"].join("|") === "접촉 전에 먼저 물음=any|내 기울기도 말해 같이 정함=말|단서 하나로 호감을 단정하지 않음=any", "말 · 몸 섞인 항목: " + acts["f-m"]);
+  ok(acts["k-c"].every(x => !/=body|=voice/.test(x)) && !acts["k-c"].some(x => /눈을 맞추고/.test(x)), "카톡에 몸 항목: " + acts["k-c"]);
+  const DT = `sitRubric(sitOf("f-d"))`, PH = `sitRubric(sitOf("p-c"))`, all = (ev, pts = 2) => ["r1", "r2", "r3", "r4"].map(k => ({ k, pts, why: "", ev }));
+  /* 재현 1 — 말 없이 행동만 · 모든 항목에 행동 글 인용 → 행동 두 개만 */
+  let r = await score(DT, "", BODYDT, all(BODYDT)); ok(r.map(x => x[0]).join() === "2,2,," && r[2][1] === "ev" && /내가 적은 행동/.test(r[2][2]), "행동 글이 말 항목 근거로 통과: " + JSON.stringify(r));
+  /* 재현 2 — 전화 대사만 · 목소리 항목에 대사 인용 → 말 두 개만 */
+  r = await score(PH, SAYPH, "", all("목소리로 들으니 반갑네요")); ok(r.map(x => x[0]).join() === ",,2,2" && /내 말/.test(r[0][2]), "대사가 목소리 근거로 통과: " + JSON.stringify(r));
+  /* 정상 — 맞는 칸에서 인용하면 모두 */
+  r = await score(PH, SAYPH, "평소 속도로 · 말끝을 내려서", [{ k: "r1", pts: 2, ev: "평소 속도로" }, { k: "r2", pts: 1, ev: "말끝을 내려서" }, { k: "r3", pts: 2, ev: "목소리로 들으니 반갑네요" }, { k: "r4", pts: 2, ev: "지금 통화하기 괜찮으세요" }]);
+  ok(r.map(x => x[0]).join() === "2,1,2,2", "정상 근거가 빠짐: " + JSON.stringify(r));
+  r = await score(DT, "와 진짜요? 붙었다는 거 봤을 때 어땠어요?", BODYDT, [{ k: "r1", pts: 2, ev: "휴대폰을 내려놓고" }, { k: "r2", pts: 2, ev: "눈을 맞추며 활짝 웃었어요" }, { k: "r3", pts: 2, ev: "봤을 때 어땠어요" }, { k: "r4", pts: 2, ev: "와 진짜요" }]);
+  ok(r.map(x => x[0]).join() === "2,2,2,2", "대면 정상 근거가 빠짐: " + JSON.stringify(r));
+  /* 무근거 · 0점 — 인용 없음 · 엉뚱한 칸이면 0점도 관찰 불가, 맞는 칸의 0점은 0점 */
+  r = await score(DT, "근데 거기 연봉은 괜찮대요?", BODYDT, [{ k: "r1", pts: 0, ev: "" }, { k: "r2", pts: 0, ev: "연봉은 괜찮대요" }, { k: "r3", pts: 0, ev: "휴대폰을 내려놓고" }, { k: "r4", pts: 0, ev: "연봉은 괜찮대요" }]);
+  ok(r.map(x => x[0]).join() === ",,,0" && /근거 인용이 없어/.test(r[0][2]), "0점 처리: " + JSON.stringify(r));
+  /* 표지 — 「관찰 불가」 · 「없음」은 칸에 적혀 있어도 근거가 아님 */
+  r = await score(PH, SAYPH, "관찰 불가", [{ k: "r1", pts: 1, ev: "관찰 불가" }, { k: "r2", pts: 0, ev: "없음" }, { k: "r3", pts: 2, ev: "관찰 불가 … 반갑네요" }, { k: "r4", pts: 2, ev: "괜찮으세요" }]);
+  ok(r.map(x => x[0]).join() === ",,,2" && r[0][1] === "ev", "표지가 근거로 통과: " + JSON.stringify(r));
+  /* 상대 목소리 단서 · 말 · 몸 섞인 항목은 한 칸에서면 통과, 두 칸에 걸치면 안 됨 */
+  r = await score(`sitRubric(sitOf("p-q"))`, "목소리가 좀 피곤하게 들리는데, 오늘은 짧게 하고 내일 마저 얘기할까요?", "", [{ k: "r1", pts: 2, ev: "목소리가 좀 피곤하게 들리는데" }, { k: "r2", pts: 2, ev: "내일 마저 얘기할까요" }]);
+  ok(r.slice(0, 2).map(x => x[0]).join() === "2,2", "상대 목소리 단서를 말로 알아챈 것이 빠짐: " + JSON.stringify(r));
+  r = await score(`sitRubric(sitOf("f-m"))`, "손 잡아도 돼요?", "걸음을 늦추고 손을 내밀며", [{ k: "r1", pts: 2, ev: "손 잡아도 돼요" }, { k: "r2", pts: 2, ev: "걸음을 늦추고" }, { k: "r3", pts: 2, ev: "돼요걸음을" }]);
+  ok(r.map(x => x[0]).join() === "2,,", "섞인 항목 · 두 칸 이어 붙이기: " + JSON.stringify(r));
+  noErrors();
+});
+
+await test(43, "근거 칸 분리(화면) — 대면 행동만 · 전화 대사만에서 AI 가 엉뚱한 칸을 인용해도 4/4 · 항목에 까닭 · 채점 요청에 항목별 근거 칸 · 기록 · 상황 점수", async () => {
+  await freshE({ hash: "#a/sit/f-d" }); await waitFor(`document.querySelector('[data-v4go="f-d"][data-v4mode="write"]')`, 8000, "상황");
+  await ev(`localStorage.setItem("__v3items", ${JSON.stringify(JSON.stringify(["r1", "r2", "r3", "r4"].map(k => ({ k, pts: 2, why: "", ev: BODYDT }))))}); true`);
+  await click('[data-v4go="f-d"][data-v4mode="write"]'); await waitFor(`document.getElementById("v3-body")`, 8000, "행동 칸");
+  await setVal("#v3-say", ""); await setBody(BODYDT); await click("[data-v3submit]");
+  await waitFor(`Object.values(PLAYS)[0].state === "scored"`, 8000, "채점");
+  const p = await ev(`Object.values(PLAYS)[0]`), it = p.turns[0].tries[0].sc.items;
+  ok(it.map(i => i.pts).join() === "2,2,," && it[2].fix === "ev", "저장된 채점에 말 항목 점수가 남음: " + JSON.stringify(it));
+  ok((await ev(`(s => s.total + "/" + s.max)(playScore(Object.values(PLAYS)[0]))`)) === "4/4", "합계가 4/4 가 아님");
+  const tx = await ev(`document.getElementById("view").textContent`); ok((await ev(`document.querySelector(".ring").getAttribute("aria-label")`)) === "4 / 4점", "화면 점수가 4/4 가 아님");
+  ok(/내가 적은 행동에서 왔어요/.test(tx), "관찰 불가 까닭이 화면에 없음");
+  const q = (await reqs(`/행동 채점/`)).slice(-1)[0];
+  ok(q.includes("휴대폰을 내려놓고 몸을 돌림 [근거: 동욱이 적은 행동 · 목소리에서만]") && q.includes("기쁨을 키우는 질문 [근거: 동욱 말에서만]") && q.includes("[근거: …]에 적힌 칸에서만"), "채점 요청에 항목별 근거 칸이 없음");
+  await click('[data-v4fin="end"]'); await waitFor(`Object.values(PLAYS)[0].state === "done"`, 4000, "끝");
+  ok((await ev(`sitStats("f-d").pct`)) === 100, "상황 기록 %"); ok((await ev(`scoreEvents().filter(e => e.id === "${p.id}").length`)) === 2, "기록 · 추천 근거에 관찰 불가 항목이 섞임");
+  /* 전화 대사만 */
+  await ev(`localStorage.setItem("__v3items", ${JSON.stringify(JSON.stringify(["r1", "r2", "r3", "r4"].map(k => ({ k, pts: 2, why: "", ev: "목소리로 들으니 반갑네요" }))))}); location.hash = "#a/sit/p-c"; true`);
+  await waitFor(`document.querySelector('[data-v4go="p-c"][data-v4mode="write"]')`, 4000, "전화 상황"); await click('[data-v4go="p-c"][data-v4mode="write"]');
+  await waitFor(`Object.values(PLAYS).some(p => p.sit === "p-c") && document.getElementById("v3-body")`, 4000, "전화 목소리 칸");
+  await setVal("#v3-say", SAYPH); await setBody(""); await click("[data-v3submit]");
+  await waitFor(`Object.values(PLAYS).find(p => p.sit === "p-c").state === "scored"`, 8000, "전화 채점");
+  const pc = await ev(`Object.values(PLAYS).find(p => p.sit === "p-c")`); ok(pc.turns[0].tries[0].sc.items.map(i => i.pts).join() === ",,2,2", "목소리 항목에 대사가 통과: " + JSON.stringify(pc.turns[0].tries[0].sc.items));
+  ok((await ev(`(s => s.total + "/" + s.max)(playScore(PLAYS["${pc.id}"]))`)) === "4/4", "전화 합계");
+  await ev(`localStorage.removeItem("__v3items"); true`); noErrors();
+});
+
+await test(44, "근거 칸 분리(음성) — 나 · 내 행동 따로 · 표지 무효 · 두 턴에 걸친 인용 막음 · 합계는 앱이", async () => {
+  await freshE({ hash: "#a/sit/p-c" }); await waitFor(`SITD && LIVE.voice && sitOf("p-c")`, 8000, "자료");
+  const x = await ev(`makeVoice({ kind: "drill", area: "a4", focus: ["b-v", "s-t"], sit: "p-c" })`);
+  ok(x.rubric.map(r => r.act).join() === "voice,voice,,", "음성 채점표 항목 종류");
+  const P = await ev(`parseVoice("=== 큰바위 결산 ${x.code} ===\\n턴 1\\n상대: 여보세요\\n나: 그러게요, 목소리로 들으니 반갑네요\\n내 행동: 관찰 불가.\\n턴 2\\n상대: 네\\n나: (없음)\\n내 행동: (없음)\\n턴 3\\n상대: 아 네\\n나: 지금 통화 괜찮으세요?\\n내 행동: 평소 속도로 천천히\\n=== 끝 ===")`);
+  ok(P.turns[0].act === "" && P.turns[1].me === "" && P.turns[1].act === "" && P.turns[2].act === "평소 속도로 천천히", "표지만 있는 칸이 남음: " + JSON.stringify(P.turns));
+  await ev(`localStorage.setItem("__v3items", ${JSON.stringify(JSON.stringify([{ k: "r1", pts: 2, ev: "목소리로 들으니 반갑네요" }, { k: "r2", pts: 2, ev: "평소 속도로" }, { k: "r3", pts: 2, ev: "반갑네요 지금 통화" }, { k: "r4", pts: 0, ev: "관찰 불가" }]))}); true`);
+  await ev(`location.hash = "#a/voice/${x.id}"; VDRAFT["${x.id}"] = { turns: parseVoice("=== 큰바위 결산 ${x.code} ===\\n턴 1\\n상대: 여보세요\\n나: 그러게요, 목소리로 들으니 반갑네요\\n내 행동: 관찰 불가.\\n턴 2\\n상대: 아 네\\n나: 지금 통화 괜찮으세요?\\n내 행동: 평소 속도로 천천히\\n=== 끝 ===").turns, code: "${x.code}" }; true`);
+  await ev(`render(); true`); await waitFor(`document.querySelector("[data-v3vscore]")`, 3000, "미리 보기"); await click("[data-v3vscore]");
+  await waitFor(`(VOICES["${x.id}"].imports || []).length === 1`, 8000, "음성 채점");
+  const im = await ev(`VOICES["${x.id}"].imports[0]`);
+  ok(im.sc.items.map(i => i.pts).join() === ",2,," && im.sc.total === 2 && im.sc.max === 2, "음성 근거 분리: " + JSON.stringify(im.sc.items));
+  ok(/내 말에서 왔어요/.test(im.sc.items[0].why) && /표지/.test(im.sc.items[3].why), "까닭");
+  const vq = (await reqs(`/음성 결산 다시 채점/`)).slice(-1)[0]; ok(vq.includes("말끝을 내림 [근거: 동욱이 적은 행동 · 목소리에서만]") && vq.includes("「동욱 행동:」 줄"), "음성 채점 요청에 근거 칸 없음");
+  await ev(`localStorage.removeItem("__v3items"); true`); noErrors();
+});
+
+await test(45, "저장된 점수도 같은 기준 — 예전 3판(act 없음) · 4판 · 음성 · 이야기 장 · 기록 화면 · 서버 글은 안 고침 · 맞는 근거는 그대로", async () => {
+  const tr = (say, body, items) => ({ say, body, at: iso(-50000), sc: { items, headline: "h", change: "c" } });
+  const OLD3 = { id: "o3", kind: "drill", v: "a", area: "a1", focus: ["r-n", "b-g"], body: true, level: "learn", turnsMax: 1, state: "done", startedAt: iso(-90000), doneAt: iso(-80000),
+    rubric: [{ k: "r1", label: "구체 질문 — 소식의 순간을 묻는 질문", wid: "r-n", area: "a1" }, { k: "r2", label: "문장 끝 시선 — 문장 끝까지 시선을 유지", wid: "b-g", area: "a4" }, { k: "r3", label: "편한 정도 알기 — 불편해지는 길이를 알아챔", wid: "b-g", area: "a4" }],
+    scene: { title: "예전 장면", place: "곳", situation: "상황", partner: { name: "지안", about: "" } }, sum: { total: 6, max: 6, first: 6, firstMax: 6, summary: "요약" },
+    turns: [{ them: { say: "저 합격했어요", action: "", cues: [] }, options: [], bodyOpts: [], pick: 0, tries: [tr("와 그 순간 어땠어요?", "끝까지 눈을 보며 들었다", [{ k: "r1", pts: 2, ev: "끝까지 눈을 보며" }, { k: "r2", pts: 2, ev: "끝까지 눈을 보며 들었다" }, { k: "r3", pts: 2, ev: "어땠어요 끝까지 눈을" }])] }] };   /* r3 은 둘 중 한 칸 항목 — 두 칸에 걸친 인용은 안 됨 */
+  const CH = { id: "c1", kind: "chapter", v: "b", area: "a1", focus: ["r-n"], story: "se", ch: 1, body: false, level: "learn", turnsMax: 1, state: "done", startedAt: iso(-70000),
+    rubric: [{ k: "r1", label: "구체 질문 — 소식의 순간을 묻는 질문", wid: "r-n", area: "a1" }], scene: { title: "1장" }, sum: { total: 2, max: 2 },
+    turns: [{ them: { say: "안녕", action: "", cues: [] }, options: [], bodyOpts: [], pick: 0, tries: [tr("", "고개를 끄덕이며 웃음", [{ k: "r1", pts: 2, ev: "고개를 끄덕이며" }])] }] };
+  const ST = { id: "se", title: "근거 이야기", partner: { name: "지안", about: "" }, startedAt: iso(-100000), chapters: [{ n: 1, title: "1장", skills: ["r-n"], status: "done", pid: "c1", via: "app", total: 2, max: 2 }, { n: 2, title: "시험", skills: ["r-n"], exam: true, status: "open" }] };
+  const VX = { id: "vo1", code: "BR-OLDV1", title: "음성", kind: "drill", area: "a4", focus: ["b-v"], createdAt: iso(-60000), status: "scored", sit: "p-c", chan: "phone",
+    rubric: [{ k: "r1", label: "말끝을 내림", wid: "b-v", area: "a4", act: "voice" }, { k: "r2", label: "상대 상황을 물어 넘김", wid: "s-t", area: "a2", act: "" }],
+    imports: [{ at: iso(-50000), turns: [{ n: 1, them: "여보세요", themAct: "", me: "말끝을 내렸어요 지금 괜찮으세요", act: "" }, { n: 2, them: "네", themAct: "", me: "다행이다", act: "천천히" }], sc: { items: [{ k: "r1", pts: 2, ev: "말끝을 내렸어요" }, { k: "r2", pts: 2, ev: "지금 괜찮으세요" }], total: 4, max: 4 } }] };
+  await freshE({ seed: { "br.play/o3": OLD3, "br.play/c1": CH, "br.story/se": ST, "br.voice/vo1": VX }, hash: "#a/p/o3" }); await waitFor(`PLAYS.o3 && document.querySelector(".ring")`, 8000, "예전 장면");
+  ok((await ev(`(s => [s.total, s.max, s.first, s.firstMax].join())(playScore(PLAYS.o3))`)) === "2,2,2,2", "예전 3판 — 행동 글을 말 근거로 · 두 칸에 걸친 인용이 셈에 남음");
+  const tx = await ev(`document.getElementById("view").textContent`); ok(/관찰 불가/.test(tx) && (await ev(`document.querySelector(".ring").getAttribute("aria-label")`)) === "2 / 2점", "끝난 장면 화면이 저장된 6/6 을 보임");
+  ok((await ev(`scoreEvents().filter(e => e.id === "o3").map(e => e.label).join("|")`)) === "문장 끝 시선 — 문장 끝까지 시선을 유지", "기록 · 추천 근거");
+  ok((await ev(`(t => t.total + "/" + t.max)(chScore(STORIES.se.chapters[0]))`)) === "0/0", "이야기 장 점수가 저장된 2/2 그대로");
+  ok((await ev(`seasonAreas(STORIES.se).a1.max`)) === 0, "시즌 종합에 근거 없는 장 점수");
+  ok((await ev(`(s => s.total + "/" + s.max)(imScore(VOICES.vo1, VOICES.vo1.imports[0]))`)) === "2/2", "음성 저장분 — 말을 목소리 근거로 둔 것이 셈에 남음");
+  await ev(`location.hash = "#a/voice/vo1"; true`); await waitFor(`document.querySelector(".items")`, 4000, "음성 화면"); ok(/내 말에서 왔어요/.test(await ev(`document.getElementById("view").textContent`)), "음성 화면 까닭");
+  ok((await server_("br.play/o3")).turns[0].tries[0].sc.items[0].pts === 2 && (await server_("br.voice/vo1")).imports[0].sc.items[0].pts === 2 && (await server_("br.story/se")).chapters[0].total === 2, "열기만 했는데 서버 기록을 고침");
+  noErrors();
+});
+
+if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(46, "실제 자료(로컬 · 공개 안 함) — v4-dt-02 · v4-ph-01 재현 · 모든 상황 항목 종류 · 실제 저장 채점(BR_REAL_PLAY)이 그대로", async () => {
+  const RV = JSON.parse(readFileSync(process.env.BR_REAL_V3, "utf8")), RS = JSON.parse(readFileSync(process.env.BR_REAL_SIT, "utf8"));
+  const RP = process.env.BR_REAL_PLAY ? JSON.parse(readFileSync(process.env.BR_REAL_PLAY, "utf8")) : [];
+  await fresh(Object.assign({ seed: Object.assign({ "br.data/v3": RV, "br.data/sit": RS }, Object.fromEntries(RP.map(p => ["br.play/" + p.id, p]))), hash: "#a/lib" })); await waitFor(`V3D && SITD && sitOf("v4-dt-02")`, 8000, "실제 자료");
+  const DT = `sitRubric(sitOf("v4-dt-02"))`, PH = `sitRubric(sitOf("v4-ph-01"))`, all = ev => ["r1", "r2", "r3", "r4"].map(k => ({ k, pts: 2, why: "", ev }));
+  const kinds = await ev(`[${DT}, ${PH}, sitRubric(sitOf("v4-ph-02"))].map(R => R.map(r => r.act || "말").join(","))`); console.log("    항목 종류 dt-02 · ph-01 · ph-02:", kinds.join(" / "));
+  ok(kinds[0] === "body,body,말,말" && kinds[1] === "voice,voice,말,말" && !kinds[2].includes("voice"), "실제 항목 종류: " + kinds);
+  let r = await score(DT, "", BODYDT, all(BODYDT)); ok(r.map(x => x[0]).join() === "2,2,,", "v4-dt-02 재현: " + JSON.stringify(r));
+  r = await score(PH, SAYPH, "", all("목소리로 들으니 반갑네요")); ok(r.map(x => x[0]).join() === ",,2,2", "v4-ph-01 재현: " + JSON.stringify(r));
+  const sum = await ev(`(() => { const L = sitAll(), c = {}; L.forEach(x => sitRubric(x, chanOf(x.category)).forEach(r => { const k = chanOf(x.category) + ":" + (r.act || "말"); c[k] = (c[k] || 0) + 1; })); return c; })()`); console.log("    112개 채점표 항목(채널:종류):", JSON.stringify(sum));
+  ok(!sum["chat:body"] && !sum["chat:voice"] && !sum["phone:body"], "채널에 안 맞는 항목");
+  if (RP.length) { const k = await ev(`playList().map(p => p.turns.flatMap(tu => tu.tries.map(tr => [((tr.sc || {}).items || []).filter(i => i.pts != null).length, trItems(p, tr).filter(i => i && i.pts != null).length]))).flat()`);
+    const before = k.reduce((n, x) => n + x[0], 0), after = k.reduce((n, x) => n + x[1], 0); console.log(`    실제 저장 채점 ${RP.length}개 장면 · 점수 항목 ${before} → 검사 뒤 ${after}`); ok(before === after, "실제 저장된 정상 점수가 빠짐"); }
   noErrors();
 });
 

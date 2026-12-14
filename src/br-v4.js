@@ -23,16 +23,29 @@ const MODE_RULE = { write: "힌트 · 고를 말 없이 동욱이 직접 쓴 한
   play: "같은 상황에서 이어지는 상황극(여러 턴).", judge: "두 답 비교 — 앱이 해설한다." };
 const CHAT_RULE = "- 카카오톡 대화다: 상대의 표정 · 눈빛 · 몸짓 · 행동을 쓰지 않는다(action 은 빈 칸, cues · body 는 빈 배열). 메시지 말투로 짧게. 동욱 행동은 채점하지 않는다 — 보낸 메시지 글만 본다.";
 const PHONE_RULE = "- 전화 통화다: 보이는 것(표정 · 몸짓 · 눈빛)은 없다. action 은 목소리 · 쉼만 아주 짧게, cues · body 는 빈 배열.";
-const PHONE_SAY = " 채점은 말만.", PHONE_VOICE = " 채점은 말과, 동욱이 스스로 적은 목소리 · 쉼만 — 녹음이 없으니 적은 게 없으면 목소리 · 속도 · 톤 항목은 pts 를 null(관찰 불가)로, 점수에서 뺀다.";
-const FACE_BODY = "- 대면 장면이다: 동욱이 적은 행동 · 몸짓 · 목소리(말 없이 한 동작 포함)도 채점 근거다 — 녹음 · 영상이 없으니 적지 않은 행동 · 목소리 항목은 null(관찰 불가) — 행동 항목의 ev 는 그 글을 그대로 옮긴다. 말 없이 행동만 한 턴이면 말 항목은 null(관찰 불가)로 두고, 동욱 말을 지어내지 않는다.";
+const PHONE_SAY = " 채점은 말만.", PHONE_VOICE = " 채점은 말과, 동욱이 스스로 적은 목소리 · 쉼만 — 녹음이 없으니 적은 게 없으면 목소리 · 속도 · 톤 항목은 pts 를 null(관찰 불가)로, 점수에서 뺀다. 목소리 항목의 ev 는 적은 목소리 · 쉼 글에서만(대사를 옮기면 앱이 관찰 불가로 뺀다). 상대 목소리 단서를 알아챈 것은 내 말로 본다.";
+const FACE_BODY = "- 대면 장면이다: 동욱이 적은 행동 · 몸짓 · 목소리(말 없이 한 동작 포함)도 채점 근거다 — 녹음 · 영상이 없으니 적지 않은 행동 · 목소리 항목은 null(관찰 불가) — 행동 · 목소리 항목의 ev 는 동욱이 적은 행동 글에서만, 말 항목의 ev 는 동욱 말에서만 옮긴다(다른 칸 글이면 앱이 관찰 불가로 뺀다). 말 없이 행동만 한 턴이면 말 항목은 null(관찰 불가)로 두고, 동욱 말을 지어내지 않는다.";
 
-/* ── 채점 항목의 종류 — 말(""), 보이는 행동(body), 들리는 목소리(voice). 채널에서 볼 수 없는 항목은 채점표에 넣지 않는다 ──
-   카톡: 말만 · 전화: 말 + 목소리(스스로 적은 것만) · 대면: 말 + 행동. 몸짓 영역 기술의 항목은 목소리 말이 아니면 행동으로 본다. */
-const VIS_RE = /표정|시선|눈을|눈이|눈빛|눈 ?맞|눈맞춤|몸을|몸이|몸짓|자세|간격|팔짱|고개|끄덕|미소를|미소로|미소 짓|휴대폰을 내려|폰을 내려|기울|어깨|턱|접촉|동작|손을|손이|정한 거리|만든 거리|거리를 (지|두|좁|유지)|다가가|다가섰|물러서/;
-const AUD_RE = /목소리|말끝|말 끝|톤을|톤이|톤과|속도와 톤|숨을|숨 고|억양|또렷|평소 속도|말 속도|말하는 속도/;
-const actOf = (label, w) => AUD_RE.test(label || "") ? "voice" : VIS_RE.test(label || "") || (w && w.area === bodyArea()) ? "body" : "";
-const chanOk = (chan, act) => chan === "chat" ? !act : chan === "phone" ? act !== "body" : true;
-const NA4 = { voice: "녹음이 없어 글로만 하면 관찰 불가 — 내가 적은 목소리 · 쉼만 근거", body: "내가 적은 행동이 없으면 관찰 불가" };
+/* ── 채점 항목의 종류 = 근거를 찾는 칸 — 말(""), 보이는 행동(body), 들리는 목소리(voice), 둘 중 한 칸(any). 채널에서 볼 수 없는 항목은 채점표에 넣지 않는다 ──
+   카톡: 말만 · 전화: 말 + 목소리(스스로 적은 것만) · 대면: 말 + 행동(목소리 포함).
+   2026-12-14 근거 분리 — 이 함수 하나가 채점표 · 입력 칸 · 근거 검사(evSrc) · 채점 요청을 같이 정한다. 저장된 act 보다 항목 글을 믿는다(예전 · 3판 · 종합시험도 같은 기준).
+   - 상대 단서를 읽는 항목(「목소리 단서를 알아챘다」 · 「몸짓 하나로 단정하지 않았다」)은 내 목소리 · 몸이 아니다 → any(내 목소리 칸에 억지로 넣지 않는다)
+   - 몸 · 목소리 말과 말로 하는 동작이 같이 있으면(「접촉 전에 물었다」 · 「눈을 맞추고 말한 뒤」) → any
+   - 몸짓 영역 기술인데 몸 · 목소리 말이 없는 항목(「여러 해석」 · 「확인 행동」)은 any, 말로 하는 동작이면 말 */
+const VIS_RE = /표정|시선|눈을|눈이|눈빛|눈 ?맞|눈맞춤|몸을|몸이|몸짓|자세|간격|팔짱|고개|끄덕|미소|휴대폰을 내려|폰을 내려|기울였|기울이|어깨|턱|접촉|동작|손을|손이|정한 거리|만든 거리|거리를 (지|두|좁|유지)|다가가|다가섰|물러서/;
+const AUD_RE = /목소리|말끝|말 끝|톤을|톤이|톤과|속도와 톤|숨을|숨 고|숨 쉴|억양|또렷|평소 속도|말 속도|말하는 속도/;
+const CUE_RE = /단서|단정하지/, TALK_RE = /물었|묻는|물어|물음|말한 |말해|말로|말했|질문|대답/;
+function actOf(label, w){
+  const l = String(label || "");
+  if (CUE_RE.test(l)) return "any";
+  const a = AUD_RE.test(l) ? "voice" : VIS_RE.test(l) ? "body" : "";
+  if (a) return TALK_RE.test(l) ? "any" : a;
+  return w && w.area === bodyArea() && !TALK_RE.test(l) ? "any" : "";
+}
+/* 채널 — 카톡은 말 항목과 상대 단서 읽기(말로 보임)만 · 전화는 보이는 몸 항목 빼고. any 도 몸 · 목소리 말이 있으면 그 채널에서 볼 수 있을 때만 */
+const chanOk = (chan, act, label) => { const v = VIS_RE.test(label || ""), a = AUD_RE.test(label || "");
+  return chan === "chat" ? !act || (act === "any" && CUE_RE.test(label || "") && !v && !a) : chan === "phone" ? act !== "body" && !(act === "any" && v && !a) : true; };
+const NA4 = { voice: "녹음이 없어 글로만 하면 관찰 불가 — 내가 적은 목소리 · 쉼만 근거", body: "내가 적은 행동이 없으면 관찰 불가", any: "" };
 /* 자료 기준(criteria)은 상황의 기술 중 맞는 쪽에 — 몸 · 목소리 말이면 몸짓 기술, 아니면 말 기술 (영역 셈이 맞게) */
 function critOwner(S, label){
   const b = AUD_RE.test(label) || VIS_RE.test(label), body = S.find(w => w.area === bodyArea()), talk = S.find(w => w.area !== bodyArea());
@@ -137,7 +150,7 @@ function v4Lines(p){
 function sitRubric(x, chan){
   const S = (x.skills || []).map(wikiOf).filter(Boolean), R = []; if (!S.length) return R;
   chan = chan || chanOf(x.category);
-  const add = (w, label, na) => { label = str(label); if (R.length >= 4 || !label || R.some(r => r.label === label)) return; const act = actOf(label, w); if (!chanOk(chan, act)) return;
+  const add = (w, label, na) => { label = str(label); if (R.length >= 4 || !label || R.some(r => r.label === label)) return; const act = actOf(label, w); if (!chanOk(chan, act, label)) return;
     R.push({ k: "r" + (R.length + 1), label, wid: w.id, area: w.area, na: [str(na), act ? NA4[act] : ""].filter(Boolean).join(" · "), act }); };
   (x.criteria || []).forEach(c => add(critOwner(S, str(c)), c, ""));
   if (R.length < 3) S.slice(0, 2).forEach((w, i) => (w.criteria || []).slice(0, i ? 1 : 2).forEach((c, j) => add(w, c, (w.na || [])[j])));
@@ -148,8 +161,8 @@ function sitRubric(x, chan){
     if (c && !R.some(r => r.label === c)) { if (R.length >= 4) R.pop(); add(bw, c, (bw.na || [])[j]); } }
   return R;
 }
-const rubBody = (R, chan) => (chan || "face") === "face" && (R || []).some(r => !!(r.act != null ? r.act : actOf(r.label, wikiOf(r.wid))));   /* 대면: 행동 · 목소리 항목 → 적는 칸(채점) */
-const rubVoice = (R, chan) => chan === "phone" && (R || []).some(r => (r.act != null ? r.act : actOf(r.label, wikiOf(r.wid))) === "voice");
+const rubBody = (R, chan) => (chan || "face") === "face" && (R || []).some(r => !!actOf(r.label, wikiOf(r.wid)));   /* 대면: 행동 · 목소리(· 둘 중 한 칸) 항목 → 적는 칸(채점) */
+const rubVoice = (R, chan) => chan === "phone" && (R || []).some(r => actOf(r.label, wikiOf(r.wid)) === "voice");   /* 전화: 내 목소리 항목만 — 상대 목소리 단서(any)는 말로 */
 /* 예전 저장분 보완(화면에서만 · 저장은 내가 다음에 할 때) — 아직 채점 안 한 상황 장면은 지금 채점표로, 대면 몸짓 항목이 있으면 행동 칸을 연다 */
 const V4FIX = new WeakSet();
 function v4Fix(p){
@@ -157,7 +170,7 @@ function v4Fix(p){
   const x = sitOf(p.sit), chan = p.chan || (x ? chanOf(x.category) : "face"), scored = (p.turns || []).some(tu => (tu.tries || []).some(tr => tr.sc));
   if (x || scored || p.state === "done") V4FIX.add(p);   /* 상황 자료를 아직 못 받았으면 다음 그리기에 다시 */
   if (!scored && p.state !== "done") {
-    const R = x ? sitRubric(x, chan) : (p.rubric || []).filter(r => chanOk(chan, actOf(r.label, wikiOf(r.wid))));
+    const R = x ? sitRubric(x, chan) : (p.rubric || []).filter(r => chanOk(chan, actOf(r.label, wikiOf(r.wid)), r.label));
     if (R.length) p.rubric = R;
   }
   if (rubBody(p.rubric, chan)) p.body = true;

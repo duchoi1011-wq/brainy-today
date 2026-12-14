@@ -6,7 +6,7 @@ function chapterNeeds(c){
     return { w, s, st: pc == null ? "처음" : pc >= 0.75 ? "✓" : pc >= 0.5 ? "보통" : "연습 필요" }; });
 }
 function pathHtml(s, v){
-  return `<ol class="path">${s.chapters.map(c => `<li class="${c.status}"><a ${c.status === "lock" ? `aria-disabled="true" data-v3lock` : `href="#${v}/prep/${esc(s.id)}/${c.n}"`}><span class="cn" aria-hidden="true">${c.status === "done" ? "✓" : c.status === "lock" ? "🔒" : c.n}</span><span class="tx"><b>${c.n}장 ${esc(c.title)}${c.tag ? ` <span class="tag">${esc(c.tag)}</span>` : ""}${c.exam ? ` <span class="tag ex">종합시험</span>` : ""}</b><span>${esc(c.place || "")}</span></span><span class="num">${c.status === "done" ? sx(c.total, c.max) : ""}</span></a></li>`).join("")}</ol>`;
+  return `<ol class="path">${s.chapters.map(c => `<li class="${c.status}"><a ${c.status === "lock" ? `aria-disabled="true" data-v3lock` : `href="#${v}/prep/${esc(s.id)}/${c.n}"`}><span class="cn" aria-hidden="true">${c.status === "done" ? "✓" : c.status === "lock" ? "🔒" : c.n}</span><span class="tx"><b>${c.n}장 ${esc(c.title)}${c.tag ? ` <span class="tag">${esc(c.tag)}</span>` : ""}${c.exam ? ` <span class="tag ex">종합시험</span>` : ""}</b><span>${esc(c.place || "")}</span></span><span class="num">${c.status === "done" ? (t => sx(t.total, t.max))(chScore(c)) : ""}</span></a></li>`).join("")}</ol>`;
 }
 function seasonBox(s){ const M = seasonAreas(s); return `<section class="card stack tight"><h3 class="sec-t">시즌 종합 (${s.chapters.filter(c => c.status === "done").length}장까지)</h3>${areas().map(a => bar(a.short || a.name, M[a.id].pts, M[a.id].max, tone(a.id))).join("")}</section>`; }
 function bLeft(s){ return WIDE.matches && s ? `<aside class="left stack"><span class="tiny muted">${esc((s.partner || {}).name || "")}과의 이야기 · ${esc(s.title || "")}</span>${pathHtml(s, "b")}${seasonBox(s)}</aside>` : ""; }
@@ -32,7 +32,7 @@ function bHome(){
 function bPrep(sid, n){
   const s = STORIES[sid], c = s && s.chapters.find(x => x.n === n);
   if (!c) return `<div class="center card"><p class="lead">이 장을 못 찾았어요</p><a class="btn" href="#b">이야기</a></div>`;
-  if (c.status === "done") { const p = PLAYS[c.pid]; return `<div class="center stack"><section class="card stack tight"><span class="pill ok">${c.n}장 끝 · ${sx(c.total, c.max)}${c.via === "voice" ? " · 음성" : ""}</span><h2 class="lead">${esc(c.title)}</h2>${c.summary ? `<p class="sub">${esc(c.summary)}</p>` : ""}${c.carry ? `<div class="prev"><small>${esc((s.partner || {}).name || "상대")}가 기억할 것</small>${esc(c.carry)}</div>` : ""}
+  if (c.status === "done") { const p = PLAYS[c.pid]; return `<div class="center stack"><section class="card stack tight"><span class="pill ok">${c.n}장 끝 · ${(t => sx(t.total, t.max))(chScore(c))}${c.via === "voice" ? " · 음성" : ""}</span><h2 class="lead">${esc(c.title)}</h2>${c.summary ? `<p class="sub">${esc(c.summary)}</p>` : ""}${c.carry ? `<div class="prev"><small>${esc((s.partner || {}).name || "상대")}가 기억할 것</small>${esc(c.carry)}</div>` : ""}
     <div class="btns">${p ? `<a class="btn" href="#b/p/${esc(p.id)}">장면 다시 보기</a>` : ""}${c.vid ? `<a class="btn" href="#b/voice/${esc(c.vid)}">음성 결산 보기</a>` : ""}<a class="btn pri" href="#b">이야기로</a></div></section></div>`; }
   const N = chapterNeeds(c), weak = N.filter(x => x.st === "연습 필요" || x.st === "처음"), prev = s.chapters.find(x => x.n === n - 1);
   const intro = `${c.n}장 「${c.title}」 — ${c.situation || ""} ${weak.length ? `${weak.map(x => "「" + x.w.name + "」").join(" · ")}은 아직 ${weak[0].st === "처음" ? "안 해 봤어요" : "약했어요"}. 먼저 3분짜리 하나 하고 갈까요?` : "필요한 기술은 다 해 봤어요. 바로 가도 돼요."}`;
