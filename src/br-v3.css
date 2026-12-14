@@ -166,3 +166,41 @@ body.v3 .foot{z-index:6}
 .v3 .err{border:1px solid var(--bad);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
 /* B(어두운 화면)에서도 코치 칸은 밝은 종이로 — 공통 부품(work-talk)이 밝은 색을 전제로 그린다 */
 body.vb #wt.br-wt,body.vb .v3s{--bg:#FAF6EE;--surface:#FFFFFF;--surface-2:#F3ECDF;--ink:#24201B;--muted:#675F55;--line:#E3D9C8;--line-strong:#B9AE9C;--accent:#B4452D;--accent-ink:#FFFFFF;--mark:#F7E7A1;--mark-ink:#3A2E00;color:var(--ink);background:var(--surface);color-scheme:light}
+/* ── 4판 — 장면 맥락 · 카톡 · 상황 라이브러리 · 학습 방법 ── */
+.v3 .ctx{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.v3 .ctx.thin{background:var(--surface-2)}
+.v3 .ctx-r{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start}
+.v3 .ctx-r p{font-size:14px;line-height:1.5;margin:0}
+.v3 .ctx-k{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);padding-top:2px;letter-spacing:.02em}
+.v3 .ctx-log{display:flex;flex-direction:column;gap:6px;min-width:0}
+.v3 .bub{max-width:88%;padding:8px 11px;border-radius:14px 14px 14px 4px;background:var(--surface-2);font-size:14px;line-height:1.45;margin:0;display:flex;flex-direction:column;gap:1px;overflow-wrap:anywhere}
+.v3 .bub small{font-size:11px;color:var(--muted);font-weight:600}
+.v3 .bub.me{align-self:flex-end;border-radius:14px 14px 4px 14px;background:var(--t1-bg,var(--surface-2));border:1px solid var(--line)}
+.v3 .ctx-goal{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px;line-height:1.5;margin:0;padding:10px 14px;border-radius:14px;background:var(--surface-2);border-left:3px solid var(--accent)}
+.v3 .ctx-goal .ctx-k{color:var(--accent)}
+.v3 .kakao{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:#B2C7DA}
+.v3 .kakao .k-top{display:flex;justify-content:space-between;align-items:center;color:#1f2a33}
+.v3 .kakao .bub{background:#fff;color:#1f2a33}.v3 .kakao .bub small{color:#55616b}
+.v3 .kakao .bub.me{background:#FEE500;border:0;color:#1f2a33}
+.v3 .kakao .bub.now{box-shadow:0 0 0 2px #1f2a33;font-size:16px;font-weight:600}
+.v3 .ctx-log.kk{background:#B2C7DA;border-radius:14px;padding:8px}.v3 .ctx-log.kk .bub{background:#fff;color:#1f2a33}.v3 .ctx-log.kk .bub.me{background:#FEE500}
+.v3 .say4{font-size:18px;font-weight:600;line-height:1.45;margin:0}
+.v3 .libcats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.v3 .lcat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:8px 4px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;text-align:center}
+.v3 .lcat span:first-child{font-size:22px;line-height:1}.v3 .lcat b{font-size:13px;line-height:1.2;word-break:keep-all}
+.v3 .lcat.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.v3 .lcat.off{opacity:.45}
+.v3 .libcats.big{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:700px){.v3 .libcats.big{grid-template-columns:repeat(9,minmax(0,1fr))}.v3 .libcats{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.v3 .sitlist{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:900px){.v3 .sitlist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v3 .sitc{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--tc,var(--line));border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;min-height:64px}
+.v3 .sitc .tx{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
+.v3 .sitc .sic{font-size:24px;flex:0 0 auto}
+.v3 .modec.off{opacity:.5}
+.v3 .skill4{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}
+.v3 .opt4{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:15px}
+.v3 .opt4.good{border-color:var(--ok);background:var(--surface-2)}.v3 .opt4.me{box-shadow:inset 0 0 0 2px var(--accent)}
+.v3 .opt4 .ol{font-weight:700}
+@media (max-width:480px){.v3 .ctx-r{grid-template-columns:1fr;gap:2px}.v3 .ctx{padding:10px 12px}.v3 .say{font-size:18px}}
+@media (pointer:coarse){.v3 .lcat,.v3 .sitc{min-height:56px}}

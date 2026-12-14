@@ -715,6 +715,7 @@ function wipeAll(){
 /*@include br-v3-view.js*/
 /*@include br-va.js*/
 /*@include br-vb.js*/
+/*@include br-v4.js*/
 
 window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, sims: () => SIMS, body: () => BODY, pref: () => PREF, route, skillOf, itemOf, render, openCoach };
 window.addEventListener("hashchange", () => { SHEET = false; if (V3SHEET) { V3SHEET = ""; VOICE_NOW = ""; } render(); });
@@ -735,7 +736,9 @@ async function init(){
   WT.connect(db, null);
   cl.use("sample").then(s => { sampleApi = s; WT.connect(db, s); if (window.BR_RESUME) window.BR_RESUME(); if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); ["play", "story", "voice", "week"].forEach(v3Resume); }, () => {});
   try { const c = JSON.parse(localStorage.getItem("br.cache3") || "null"); if (c && Array.isArray(c.areas)) V3D = c; } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem("br.cache4") || "null"); if (c && Array.isArray(c.items)) SITD = c; } catch (e) {}
   db.doc("br.data/v3").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.areas) && Array.isArray(v.wiki)) { V3D = v; try { localStorage.setItem("br.cache3", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});
+  db.doc("br.data/sit").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.items) && v.items.length) { SITD = v; try { localStorage.setItem("br.cache4", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});   /* 4판 상황 라이브러리 — 맞는 자료만(맥이 거름) · 없으면 위키 장면 */
   db.doc("br.data/book").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.units)) BOOK = v; safeRender(); }, () => {});
   db.doc("br.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.skills)) { D = v; try { localStorage.setItem("br.cache", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});
   db.collection("br.sess").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });

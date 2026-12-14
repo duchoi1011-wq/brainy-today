@@ -9,6 +9,7 @@
    10 지우기 실패 · 11 안 올라간 기록 있으면 지우기 막음 · 12 주소로 연습 시작 — 하나만 생김(실제 받침 동기 알림 되풀이, 2026-12-14 라이브에서 543개)
    13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장
    19~24 3판 · 25 종합시험 공통 채점표 · 시험 중 도움 없음 · 26 점수 범위 · 근거 · 27 음성 잠금 · 이중 합산 · 번호 막기 · 28 음성 맥락 · 개인정보 · 새 탭 · 29 교과서 ### · 30 주간 근거
+   32~37 4판: 예전 장면 맥락 · 이어지는 턴 내 답 · 상황 라이브러리 거르기 · 카톡 직접 · 방법별 동작(판단 · 반복 · 전화 · 복습) · 음성 상황 맥락
    31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -586,6 +587,122 @@ await test(30, "주간 추천 근거 — 음성 점수 · 2판 연습 · 상황�
   ok(/스탠드업」 · 무대 · 공연 · 7일/.test(q) && !/ap-1:/.test(q), "유머 행동별 규칙 · 응용 제외가 없음");
   ok(/콜백/.test(await ev(`document.querySelector(".prop .pill").textContent`)), "제안이 행동(기술)으로 안 묶임");
   ok((await ev(`weekDoc().props[0].skill`)) === "w-cb", "응용 id 가 그 기술로 안 바뀜");
+  noErrors();
+});
+
+/* ── 4판 — 장면 맥락 · 상황 라이브러리 · 학습 방법 · 채널 (꾸민 자료) ── */
+const SIT4 = { items: [
+  { id: "k-1", category: "카톡", title: "빵집 얘기 뒤 답장", skills: ["w-cb"], level: 1, context: "지난주 모임에서 만난 사이. 동욱이 동네 빵집 사진을 보냈다.", before: [{ who: "나", text: "여기 오늘 처음 가 봤어요" }, { who: "상대", text: "오 거기 줄 서는 데죠" }],
+    opening: "거기 빵 맛있다던데", goal: "대화를 이어 가며 가볍게 제안", method: "상대 말 받기 → 내 경험 한 줄 → 가볍게 제안", good: "네 소금빵이 진짜 맛있었어요. 다음에 같이 가 볼래요?", bad: "ㅇㅇ", why: "받고 이어 주며 부담 없이 제안", next: "좋다고 하면 날짜, 애매하면 멈춤",
+    criteria: ["상대 말 받기 — 빵 얘기를 이어 감", "가볍게 제안 — 부담 없는 한 줄"], sources: [{ t: "분석좌 · 시험 영상 01:02", url: "https://www.youtube.com/watch?v=x&t=62", note: "받고 잇기", kind: "영상" }] },
+  { id: "p-1", category: "전화", title: "약속 시간 바꾸기 전화", skills: ["w-cb"], level: 2, context: "친구와 저녁 약속. 내가 늦게 됐다.", before: [], opening: "어 왜? 무슨 일 있어?", goal: "사정 말하고 새 시간 제안", criteria: ["새 시간 제안"], sources: [] },
+  { id: "f-1", category: "대면 대화", title: "카페에서 눈 맞추기", skills: ["w-ey"], level: 3, context: "회사 동료와 카페.", before: [], opening: "그래서 저 이번에 옮기려고요", goal: "끝까지 보고 듣기", good: "그렇구나, 어디로요?", bad: "아 네", why: "관심", criteria: ["끝까지 봄"], sources: [{ t: "하랏 · 대화 영상", url: "https://www.youtube.com/watch?v=y", kind: "영상" }] }] };
+const fresh4 = (o = {}) => fresh3(Object.assign({}, o, { seed: Object.assign({ "br.data/sit": SIT4 }, o.seed || {}) }));
+const OLD = { id: "old1", kind: "drill", v: "a", area: "a1", focus: ["w-cb"], body: false, level: "learn", turnsMax: 3, rubric: [{ k: "r1", label: "앞 대화 다시 꺼냄 — 둘이 웃은 것", wid: "w-cb", area: "a1" }], state: "turn", startedAt: iso(-3600000),
+  scene: { title: "농담 뒤에 찾아온 정적", place: "동네 카페 · 저녁 7시", situation: "상대가 회사를 옮길지 고민한다는 얘기를 꺼냈다. 내가 가벼운 농담을 했는데 말이 끊겼다.", partner: { name: "지안", about: "30대 초반 · 차분한 편" } },
+  turns: [{ them: { who: "지안", say: "…네? 저 아직 못 정했는데요.", action: "눈썹을 살짝 모은다. 컵을 내려놓는다.", cues: [{ cue: "눈썹을 살짝 모은다", reads: ["불편"], hint: "인정" }] }, options: ["a", "b", "c"], bodyOpts: [], tries: [] }] };
+
+await test(32, "예전 저장 장면 — 관계 · 무슨 일(고민 · 농담)이 A · B 첫 화면에 · 몸짓은 한 번만", async () => {
+  await fresh3({ seed: { "br.play/old1": OLD }, hash: "#a/p/old1" });
+  await waitFor(`document.querySelector(".ctx")`, 8000, "맥락 칸");
+  const t = await ev(`document.querySelector(".ctx").textContent`);
+  ok(/옮길지/.test(t) && /농담/.test(t) && /30대 초반/.test(t), "맥락이 안 보임: " + t.slice(0, 120));
+  ok(await ev(`!document.querySelector(".scene .act")`), "단서가 있는데 행동 줄이 또 나옴(중복)");
+  ok(/목표/.test(await ev(`document.querySelector(".ctx-goal").textContent`)), "목표 줄 없음");
+  await ev(`location.hash = "#b/p/old1"; true`); await waitFor(`document.body.classList.contains("vb") && document.querySelector(".ctx")`, 4000, "B 맥락");
+  ok(/옮길지/.test(await ev(`document.querySelector(".ctx").textContent`)), "B 에서 맥락 안 보임");
+  noErrors();
+});
+
+await test(33, "이어지는 턴 — 앞 대화 · 지난 턴에 내가 고른 답이 보이고 전체 펼쳐보기", async () => {
+  const tr = (say, extra) => Object.assign({ say, at: iso(), sc: { items: [{ k: "r1", pts: 1, why: "", ev: say }], headline: "", change: "" } }, extra || {});
+  const P = Object.assign({}, OLD, { id: "t3", scene: Object.assign({}, OLD.scene, { before: [{ who: "상대", text: "앞말 하나" }, { who: "나", text: "앞말 둘" }] }),
+    turns: [{ them: { say: "첫 턴 상대" }, tries: [tr("버린 시도"), tr("내가 고른 첫 답")], pick: 1 }, { them: { say: "둘째 턴 상대" }, tries: [tr("둘째 내 답")] }, { them: { say: "지금 상대 말" }, options: [], bodyOpts: [], tries: [] }] });
+  await fresh3({ seed: { "br.play/t3": P }, hash: "#a/p/t3" }); await waitFor(`document.querySelector(".ctx-log")`, 8000, "앞 대화");
+  const t = await ev(`document.querySelector(".ctx-log").textContent`);
+  ok(t.includes("둘째 내 답") && t.includes("내가 한 답") && !t.includes("버린 시도"), "지난 턴 내 답이 안 보임: " + t.slice(0, 160));
+  ok(await ev(`!!document.querySelector(".ctx-log details") && document.querySelector(".ctx-log details").textContent.includes("앞말 하나") && document.querySelector(".ctx-log details").textContent.includes("내가 고른 첫 답")`), "전체 펼쳐보기 없음");
+  noErrors();
+});
+
+await test(34, "상황 라이브러리 — 분류 · 영역/난도/자료 거르기 · 찾기 · 개수 · 자료 없으면 기본 장면", async () => {
+  await fresh3({ hash: "#a" }); await waitFor(`document.querySelector(".libt .lcat")`, 8000, "A 첫 화면 상황별 칸");
+  await ev(`location.hash = "#a/lib"; true`); await waitFor(`document.querySelector(".sitc")`, 4000, "기본 장면 목록");
+  ok((await ev(`document.querySelectorAll(".sitc").length`)) === 3 && /기본 장면/.test(await ev(`document.querySelector(".sitlist").textContent`)), "위키 장면으로 기본 목록이 안 생김");
+  await fresh4({ hash: "#a/lib" }); await waitFor(`document.querySelectorAll(".sitc").length === 6`, 8000, "자료 3 + 기본 3");
+  ok(/☰/.test(await ev(`document.getElementById("tabbar").textContent`)) && await ev(`document.querySelector('#tabbar a.on').textContent.includes("상황")`), "상황 탭");
+  await ev(`location.hash = "#a/lib/" + encodeURIComponent("카톡"); true`); await waitFor(`document.querySelectorAll(".sitc").length === 1`, 4000, "카톡만");
+  ok(/1개/.test(await ev(`document.querySelector(".sitlist").previousElementSibling.textContent`)), "개수 표시");
+  await ev(`location.hash = "#a/lib"; true`); await waitFor(`document.querySelectorAll(".sitc").length === 6`, 4000, "전체");
+  await click('[data-v4f="lv"][data-v4val="3"]'); await waitFor(`document.querySelectorAll(".sitc").length === 1`, 3000, "난도 3");
+  await click('[data-v4f="lv"][data-v4val="3"]'); await click('[data-v4f="src"][data-v4val="분석좌"]'); await waitFor(`document.querySelectorAll(".sitc").length === 1 && /빵집/.test(document.querySelector(".sitc").textContent)`, 3000, "자료 분석좌");
+  await click('[data-v4f="area"][data-v4val="a2"]'); await waitFor(`document.querySelectorAll(".sitc").length === 0 && document.querySelector("[data-v4reset]")`, 3000, "0개 + 풀기");
+  await click("[data-v4reset]"); await waitFor(`document.querySelectorAll(".sitc").length === 6`, 3000, "풀림");
+  await setVal("#v4-q", "약속"); await waitFor(`document.querySelectorAll(".sitc").length === 1`, 3000, "찾기");
+  await ev(`location.hash = "#b/gym"; true`); await waitFor(`document.querySelector(".libt .lcat")`, 4000, "B 훈련장 상황별 칸");
+  ok(await ev(`!!document.querySelector(".gcard")`), "B 기술별 영역이 사라짐");
+  noErrors();
+});
+
+await test(35, "카톡 · 힌트 없이 직접 — 첫 말 · 상황 고정(맥 안 부름) · 말풍선 · 몸짓 없음 · 채점 요청에 상황 · 방법 · 자료 기준", async () => {
+  await fresh4({ hash: "#a/sit/k-1" }); await waitFor(`document.querySelector('[data-v4mode="write"]')`, 8000, "상황 화면");
+  const sv = await ev(`document.getElementById("view").textContent`);
+  ok(sv.includes("거기 빵 맛있다던데") && sv.includes("오 거기 줄 서는 데죠") && sv.includes("분석좌 · 시험 영상 01:02"), "상황 화면에 맥락 · 출처 없음");
+  ok(await ev(`!!document.querySelector('a[href*="t=62"]') && document.querySelector('a[href*="t=62"]').target === "_blank"`), "출처 시점 링크");
+  await click('[data-v4go="k-1"][data-v4mode="write"]'); await waitFor(`Object.values(PLAYS)[0] && Object.values(PLAYS)[0].state === "turn"`, 8000, "바로 시작");
+  ok(!(await reqs(`/장면 열기/`)).length, "첫 말이 있는데 맥을 불렀음");
+  ok(await ev(`!!document.querySelector(".kakao") && document.querySelector(".kakao").textContent.includes("거기 빵 맛있다던데") && document.querySelector(".kakao").textContent.includes("여기 오늘 처음 가 봤어요")`), "카톡 말풍선");
+  ok(await ev(`!document.getElementById("v3-body") && !document.querySelector("[data-v3opt]") && !document.querySelector("[data-v3how]") && !document.querySelector("[data-v3cues]")`), "카톡 · 힌트 없음인데 몸짓 · 고를 말 · 힌트가 보임");
+  ok(/보낼 답/.test(await ev(`document.querySelector('label[for="v3-say"]').textContent`)), "보낼 답 칸");
+  await answer("소금빵 맛있었어요 다음에 같이 가요");
+  await waitFor(`Object.values(PLAYS)[0].state === "scored"`, 8000, "채점");
+  const sq = (await reqs(`/행동 채점/`))[0];
+  ok(sq.includes("카카오톡 대화다") && sq.includes("학습 방법: 힌트 없이 직접") && sq.includes("상대 말 받기 → 내 경험 한 줄") && sq.includes("상대 말 받기 — 빵 얘기를 이어 감") && sq.includes("여기 오늘 처음 가 봤어요") && sq.includes("카톡이라 없음"), "채점 요청에 상황 · 방법 · 기준 · 채널이 안 감");
+  ok(await ev(`!!document.querySelector(".refbox") && !document.querySelector(".them-next")`), "해설 · 한 턴 표시");
+  await click('[data-v4fin="end"]'); await waitFor(`Object.values(PLAYS)[0].state === "done"`, 4000, "끝");
+  ok(!(await reqs(`/장면 결산/`)).length, "한 턴짜리인데 맥에 결산을 물음");
+  await waitFor(`Object.keys(window.__fakeDocs()).some(k => k.startsWith("br.log/pl-"))`, 4000, "기록 한 줄: " + JSON.stringify(await ev(`Object.keys(window.__fakeDocs()).filter(k => /log|play/.test(k)).concat(Object.keys(JSON.parse(localStorage.getItem("br.queue") || "{}")))`)));
+  await ev(`location.hash = "#a/sit/k-1"; true`); await waitFor(`/내 기록 1/.test(document.getElementById("view").textContent)`, 4000, "상황 기록");
+  noErrors();
+});
+
+await test(36, "방법마다 다른 동작 — 비교·판단(맥 없음 · 해설) · 반복 세트 3회 · 전화 상황극(시각 단서 빼기 · 첫 말 고정) · 약한 것 복습", async () => {
+  await fresh4({ hash: "#a/sit/f-1" }); await waitFor(`document.querySelector('[data-v4mode="judge"]')`, 8000, "상황");
+  await click('[data-v4mode="judge"]'); await waitFor(`document.querySelector("[data-v4pick]")`, 4000, "두 답");
+  ok((await ev(`document.querySelectorAll("[data-v4pick]").length`)) === 2, "두 답 아님");
+  await ev(`[...document.querySelectorAll("[data-v4pick]")].find(b => b.dataset.v4pick === "아 네").click(); true`); await click("[data-v4judge]");
+  await waitFor(`Object.values(PLAYS)[0].state === "done" && /다른 쪽이 더 맞아요/.test(document.getElementById("view").textContent)`, 4000, "판단 해설");
+  ok(/관심/.test(await ev(`document.getElementById("view").textContent`)) && !(await ev(`window.__REQS.length`)), "해설 없음 또는 맥을 부름");
+  await ev(`location.hash = "#a/sit/k-1"; true`); await waitFor(`document.querySelector('[data-v4go="k-1"][data-v4mode="rep"]')`, 4000, "k-1");
+  await click('[data-v4go="k-1"][data-v4mode="rep"]'); await answer("반복 하나"); await waitFor(`Object.values(PLAYS).some(p => p.mode === "rep" && p.state === "scored")`, 8000, "반복 1 채점");
+  ok(/다음 반복 2\/3/.test(await ev(`document.querySelector('[data-v4fin]').textContent`)), "다음 반복 단추");
+  await click('[data-v4fin="next"]'); await waitFor(`Object.values(PLAYS).some(p => p.mode === "rep" && p.rep === 2 && p.state === "turn")`, 4000, "반복 2");
+  await answer("반복 둘"); await waitFor(`Object.values(PLAYS).some(p => p.rep === 2 && p.state === "scored")`, 8000, "반복 2 채점");
+  ok((await reqs(`/행동 채점/`)).slice(-1)[0].includes("앞 반복에서 받은 바꿀 것"), "반복 세트가 앞 피드백을 안 이어 감");
+  const set = await ev(`[...new Set(Object.values(PLAYS).filter(p => p.mode === "rep").map(p => p.setId))].length`); ok(set === 1, "세트가 나뉨");
+  ok(/반복 세트/.test(await ev(`document.getElementById("view").textContent`)), "세트 요약");
+  await ev(`localStorage.setItem("__v3_", JSON.stringify({ scene: { title: "AI 제목", place: "곳", situation: "AI 상황", rel: "친구", before: [], goal: "g", partner: { name: "준호", about: "친구" } }, them: { say: "AI가 바꾼 첫 말", action: "웃으며 고개를 끄덕인다", cues: [{ cue: "팔짱", reads: ["a"], hint: "" }] }, options: ["가", "나", "다"], body: ["끄덕", "웃기", "a", "b"] })); true`);
+  await ev(`location.hash = "#a/sit/p-1"; true`); await waitFor(`document.querySelector('[data-v4go="p-1"][data-v4mode="play"]')`, 4000, "전화");
+  await click('[data-v4go="p-1"][data-v4mode="play"]'); await waitFor(`Object.values(PLAYS).some(p => p.sit === "p-1" && p.state === "turn")`, 8000, "전화 상황극");
+  const op = (await reqs(`/장면 열기/`)).slice(-1)[0]; ok(op.includes("이대로(바꾸지 않는다): 「어 왜? 무슨 일 있어?」") && op.includes("전화 통화다") && op.includes("연속 상황극"), "첫 말 · 채널 · 방법이 안 감");
+  const pp = await ev(`Object.values(PLAYS).find(p => p.sit === "p-1")`);
+  ok(pp.turns[0].them.say === "어 왜? 무슨 일 있어?" && !pp.turns[0].them.cues.length && !pp.turns[0].them.action && !pp.turns[0].bodyOpts.length, "전화인데 시각 단서 · 몸짓이 남음 / 첫 말이 바뀜");
+  ok(pp.scene.situation === "친구와 저녁 약속. 내가 늦게 됐다." && pp.scene.partner.name === "준호", "상황이 AI 글로 바뀜: " + JSON.stringify(pp.scene));
+  ok(await ev(`!!document.querySelector("[data-v3opt]") && !document.getElementById("v3-body")`), "상황극엔 고를 말 · 전화라 몸짓 없음");
+  await ev(`localStorage.removeItem("__v3_"); localStorage.setItem("__v3items", JSON.stringify([{ k: "r1", pts: 0, why: "", ev: "" }])); true`);
+  ok(await ev(`weakSits().some(o => o.x.id === "f-1")`), "판단에서 틀린 상황이 복습에 없음");
+  await ev(`location.hash = "#a/lib"; true`); await waitFor(`document.querySelector("[data-v4review]")`, 4000, "복습 칸");
+  await click("[data-v4review]"); await waitFor(`Object.values(PLAYS).some(p => p.review && p.mode === "write" && p.state === "turn")`, 4000, "복습 시작");
+  noErrors();
+});
+
+await test(37, "음성 — 상황 맥락이 기본으로 들어가고 카톡 규칙 · 첫 말", async () => {
+  await fresh4({ hash: "#a/sit/k-1" }); await waitFor(`document.querySelector('[data-v3sheet="voice"]') && LIVE.voice`, 8000, "상황");
+  await click('.modec[data-v3sheet="voice"]'); await waitFor(`document.querySelector('[data-v3mkvoice="now"]')`, 3000, "시트"); await click('[data-v3mkvoice="now"]');
+  await waitFor(`document.getElementById("v3-ctx")`, 3000, "맥락 기본 체크");
+  ok((await ev(`document.getElementById("v3-ctx").value`)).includes("거기 빵 맛있다던데"), "첫 말이 맥락에 없음");
+  await click("[data-v3mkgo]"); await waitFor(`voiceList().length === 1`, 3000, "훈련문");
+  const x = (await ev(`voiceList()`))[0]; ok(x.md.includes("카톡 대화처럼") && x.md.includes("여기 오늘 처음 가 봤어요") && x.rubric.some(r => /상대 말 받기/.test(r.label)), "훈련문에 카톡 규칙 · 앞 대화 · 상황 기준 없음");
   noErrors();
 });
 

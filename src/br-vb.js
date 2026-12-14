@@ -48,7 +48,7 @@ function bGym(){
   const s = curStory(), nx = s && s.chapters.find(c => c.status === "open"), need = nx ? (nx.skills || []) : [];
   const order = areas().slice().sort((a, b) => (need.some(k => (wikiOf(k) || {}).area === b.id) ? 1 : 0) - (need.some(k => (wikiOf(k) || {}).area === a.id) ? 1 : 0));
   return `<div class="stack"><h2 class="lead">훈련장</h2><p class="sub">네 영역 · ${nx ? `다음 장(${nx.n}장)에 필요한 기술이 먼저 보여요` : "약한 것부터"}. 방향을 누르면 장면을 골라요, ▶ 은 바로 3분 장면.</p>
-    <div class="gym">${order.map(a => { const nk = need.filter(k => (wikiOf(k) || {}).area === a.id), R = recommend(a.id), st = areaStats(a.id), top = (nk[0] && wikiOf(nk[0])) || (R[0] && R[0].w);
+    ${libTeaser("b")}<h3 class="sec-t">기술별 · 네 영역</h3><div class="gym">${order.map(a => { const nk = need.filter(k => (wikiOf(k) || {}).area === a.id), R = recommend(a.id), st = areaStats(a.id), top = (nk[0] && wikiOf(nk[0])) || (R[0] && R[0].w);
       return `<section class="card gcard ${tone(a.id)}"><div class="row"><span class="wic" aria-hidden="true">${areaIcon(a)}</span><b>${esc(a.name)}</b><span class="sp"></span><span class="tiny muted">${st.n}번${st.pct != null ? " · " + st.pct + "%" : ""}</span></div>
         ${nk.length ? `<p class="tag accent-t">${nx.n}장에 필요 · ${nk.map(k => esc(wikiOf(k).name)).join(" · ")}</p>` : ""}
         <div class="chips" role="group" aria-label="${esc(a.name)} 훈련 방향">${dirsIn(a.id).map(d => `<a class="chip sm" href="#b/dir/${esc(d.id)}" style="text-decoration:none">${esc(d.name.split(" — ")[0])}${(d.items || []).length > 1 ? ` <span class="num">+${d.items.length - 1}</span>` : ""}</a>`).join("")}</div>

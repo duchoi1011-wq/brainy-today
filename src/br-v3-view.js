@@ -12,9 +12,9 @@ function ring(t, m, big){ const pc = m ? Math.round(t / m * 100) : 0; return `<d
 function v3Head(r){
   const H = document.getElementById("hd"), v = r.v, p = r.pid && PLAYS[r.pid];
   let left;
-  if (p || r.wid || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id)) {
+  if (p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id)) {
     const dd = r.sub === "dir" && dirOf(r.did);
-    const back = p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
+    const back = p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? ["#" + v + "/lib", "상황"] : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
       : dd ? (v === "a" ? ["#a/plan/" + dd.area, (areaOf(dd.area) || {}).name || "영역"] : ["#b/gym", "훈련장"]) : r.sub === "plan" ? ["#a", "훈련"] : r.sub === "book" ? ["#" + v + "/book", "교과서"] : ["#b", "이야기"];
     left = `<a class="back" href="${back[0]}" aria-label="${back[1]}로 돌아가기">← ${back[1]}</a><div class="brand"></div>`;
   } else left = `<div class="brand"><h1><span class="logo" aria-hidden="true">큰</span>큰바위 훈련기</h1></div>`;
@@ -25,10 +25,10 @@ function v3Head(r){
     <a class="iconbtn" href="#settings" aria-label="설정 · 내보내기" title="설정 · 내보내기" style="text-decoration:none">⋯</a>`;
 }
 function v3Tabs(r){
-  const v = r.v, T = v === "a" ? [["", "✦", "훈련"], ["sum", "♡", "썸 시뮬"], ["real", "⚑", "실전"], ["wiki", "▤", "위키"], ["log", "≡", "기록"]]
-    : [["", "♡", "이야기"], ["gym", "✦", "훈련장"], ["real", "⚑", "실전"], ["wiki", "▤", "위키"], ["log", "≡", "기록"]];
+  const v = r.v, T = v === "a" ? [["", "✦", "훈련"], ["lib", "☰", "상황"], ["sum", "♡", "썸 시뮬"], ["real", "⚑", "실전"], ["wiki", "▤", "위키"], ["log", "≡", "기록"]]
+    : [["", "♡", "이야기"], ["lib", "☰", "상황"], ["gym", "✦", "훈련장"], ["real", "⚑", "실전"], ["wiki", "▤", "위키"], ["log", "≡", "기록"]];
   const p = r.pid && PLAYS[r.pid];
-  const cur = p ? (p.story ? (v === "a" ? "sum" : "") : (v === "a" ? "" : "gym")) : r.sub === "plan" ? "" : r.sub === "prep" ? "" : r.sub === "voice" ? "log" : r.sub === "book" ? "wiki" : r.sub === "dir" ? (v === "a" ? "" : "gym") : r.sub || "";
+  const cur = p && p.sit ? "lib" : r.sub === "sit" ? "lib" : p ? (p.story ? (v === "a" ? "sum" : "") : (v === "a" ? "" : "gym")) : r.sub === "plan" ? "" : r.sub === "prep" ? "" : r.sub === "voice" ? "log" : r.sub === "book" ? "wiki" : r.sub === "dir" ? (v === "a" ? "" : "gym") : r.sub || "";
   document.getElementById("tabbar").innerHTML = T.map(([k, ic, n]) => `<a href="#${v}${k ? "/" + k : ""}" class="${cur === k ? "on" : ""}"${cur === k ? ' aria-current="page"' : ""}><span aria-hidden="true">${ic}</span>${n}</a>`).join("");
 }
 function noV3(v){
@@ -45,6 +45,7 @@ function playView(v, p){
   if (p.state === "opening") return wrapPlay(v, p, waitV3(p, "장면을 만드는 중 — 상대 · 몸짓 단서 · 고를 말", run));
   if (p.state === "ending" && !pd && !run) return wrapPlay(v, p, v3Scene(v, p, p.turns.length - 1, true) + `<div class="card stack tight"><p class="small">장면이 끝났어요 — 결산을 받아요.</p><button type="button" class="btn pri" data-v3end>결산 받기</button></div>`);
   if (p.state === "ending") return wrapPlay(v, p, v3Scene(v, p, p.turns.length - 1, true) + waitV3(p, examLock(p) ? "시험이 끝났어요 — 코치가 장면 전체를 채점 · 결산하는 중" : "코치가 장면 전체를 결산하는 중", run));
+  if (p.mode === "judge") return wrapPlay(v, p, judgeView(v, p));   /* 4판 비교·판단 — 맥 안 부름 */
   if (p.state === "done") return wrapPlay(v, p, doneV3(v, p));
   const ti = p.turns.length - 1, tu = p.turns[ti];
   if (p.state === "wait") return wrapPlay(v, p, v3Scene(v, p, ti, true) + `<div class="me-line"><small>내 대답</small><p class="quote">${esc((lastTry(tu) || {}).say || "")}</p>${(lastTry(tu) || {}).body ? `<p class="tiny muted">행동: ${esc(lastTry(tu).body)}</p>` : ""}</div>` + waitV3(p, examLock(p) ? `${esc(playPartner(p).name || "상대")}가 듣는 중` : `${esc(playPartner(p).name || "상대")}가 듣고 · 코치가 행동별로 채점하는 중`, run, true));
@@ -70,34 +71,37 @@ function portrait(mood){   /* 만든 인물 그림(실제 사람 아님) — 표
 }
 function v3Scene(v, p, ti, ro){
   const tu = p.turns[ti] || {}, t = tu.them || {}, sc = p.scene || {}, pa = playPartner(p), ch = chapterOf(p);
-  const lock = examLock(p), showRead = !lock && lsGet("br.v3cues", p.level !== "check");   /* 종합시험 중엔 해석을 숨긴다 — 복기에서 */
+  const lock = examLock(p) || p.mode === "write" || p.mode === "rep", showRead = !lock && lsGet("br.v3cues", p.level !== "check");   /* 종합시험 중엔 해석을 숨긴다 — 복기에서 */
   const cues = (t.cues || []).length ? `<div class="cues"><div class="row"><span class="tiny">몸짓 단서 ${t.cues.length}</span><span class="sp"></span>${ro || lock ? "" : `<button type="button" class="btn sm ghost onDark" data-v3cues aria-pressed="${showRead}">${showRead ? "뜻 숨기기 (확인 모드)" : "뜻 보기 (배우기 모드)"}</button>`}</div>
     ${t.cues.map(c => `<div class="cue"><b>${esc(c.cue)}</b>${showRead && c.reads.length ? `<span class="reads">${c.reads.map(esc).join(" · ")}</span>` : ""}${showRead && c.hint ? `<span class="hint">→ ${esc(c.hint)}</span>` : ""}</div>`).join("")}
     ${showRead ? `<p class="tiny dim">해석은 여러 가지예요 — 하나로 단정하지 말고 내 행동과 말로 맞춰 봐요.</p>` : ""}</div>` : "";
   const steps = `<span class="pdots" aria-label="${ti + 1} / ${p.turnsMax}턴">${Array.from({ length: p.turnsMax }, (_, i) => `<i class="${i < ti ? "d" : i === ti ? "n" : ""}"></i>`).join("")}</span>`;
   const place = ch ? `${ch.n}장 ${esc(ch.title)}${ch.exam ? " · 종합시험" : ""} · ${esc(sc.place || ch.place || "")}` : `${esc(sc.title || "")} · ${esc(sc.place || "")}`;
-  if (v === "b") return `<section class="stage" aria-label="장면"><div class="stage-top"><span class="tiny">${place}</span>${steps}</div>
+  /* 4판 — 맥락(관계 · 무슨 일 · 앞 대화)을 장면 위에, 목표를 아래에. 몸짓은 단서 목록이 있으면 한 번만(행동 줄과 겹치지 않게) */
+  if (p.chan === "chat") return `<div class="row"><span class="tiny muted">${place}</span><span class="sp"></span>${steps}</div>${ctxTop(p, ti, true)}${chatThread(p, ti)}${ctxGoal(p)}`;
+  const act = t.action && !(t.cues || []).length ? `<p class="act">(${esc(t.action)})</p>` : "", nm = esc(t.who || pa.name || "상대");
+  if (v === "b") return `${ctxTop(p, ti)}<section class="stage" aria-label="지금 상대 말"><div class="stage-top"><span class="tiny">${place}</span>${steps}</div>
       <div class="stage-por">${portrait(ti === 0 && p.story && (ch || {}).tag === "갈등" ? "tight" : (t.action || "").match(/웃|미소/) ? "smile" : "")}</div>
-      <div class="stage-say"><small>${esc(t.who || pa.name || "상대")}</small>${t.action ? `<p class="act">(${esc(t.action)})</p>` : ""}<p class="say">“${esc(t.say || "")}”</p></div></section>${cues ? `<div class="stage-cues">${cues}</div>` : ""}`;
-  return `<section class="scene" aria-label="장면"><div class="row"><span class="tiny dim">${place}</span><span class="sp"></span>${steps}</div>
-    <div class="who"><span class="av" aria-hidden="true">${esc((t.who || pa.name || "상")[0])}</span><div><b>${esc(t.who || pa.name || "상대")}</b> <span class="pill dash onDark">만든 인물</span><br><span class="tiny dim">${esc(pa.about || sc.situation || "")}</span></div></div>
-    ${t.action ? `<p class="act">(${esc(t.action)})</p>` : ""}<p class="say">“${esc(t.say || "")}”</p>${cues}</section>`;
+      <div class="stage-say"><small>지금 ${nm}의 말${p.chan === "phone" ? " · 📞 전화" : ""}</small>${act}<p class="say">“${esc(t.say || "")}”</p></div></section>${cues ? `<div class="stage-cues">${cues}</div>` : ""}${ctxGoal(p)}`;
+  return `${ctxTop(p, ti)}<section class="scene" aria-label="지금 상대 말"><div class="row"><span class="tiny dim">${place}</span><span class="sp"></span>${steps}</div>
+    <div class="who"><span class="av" aria-hidden="true">${esc((t.who || pa.name || "상")[0])}</span><div><b>${nm}</b> <span class="pill dash onDark">만든 인물</span><br><span class="tiny dim">지금 ${nm}의 말${p.chan === "phone" ? " · 📞 전화" : ""}</span></div></div>
+    ${act}<p class="say">“${esc(t.say || "")}”</p>${cues}</section>${ctxGoal(p)}`;
 }
 function answerBox(v, p, tu){
   const dk = "br.draft.v3." + p.id, cur = lsGet(dk, ""), bsel = lsGet("br.v3body." + p.id, ""), n = tu.tries.length;
-  const SR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const SR = !!(window.SpeechRecognition || window.webkitSpeechRecognition), chat = p.chan === "chat", noHint = p.mode === "write" || p.mode === "rep", seen = p.chan === "chat" || p.chan === "phone";
   return `${n ? `<p class="mark">다시 해 보기 ${n + 1}번째 — 바꿀 한 가지: ${esc(((lastTry(tu) || {}).sc || {}).change || "")}</p>` : ""}
-    ${howChips(p)}<section class="stack tight" aria-labelledby="v3-q"><h2 class="sec-t" id="v3-q">무슨 말로 받을까요?</h2>
-    <div class="opts" role="radiogroup" aria-labelledby="v3-q">${(examLock(p) ? [] : tu.options || []).map((o, i) => `<button type="button" class="opt" role="radio" aria-checked="${cur === o}" data-v3opt="${esc(o)}"><span class="ol">${"ABC"[i]}</span><span>“${esc(o)}”</span></button>`).join("")}</div>
-    <label class="lb" for="v3-say">내 말 <span class="tiny muted">${examLock(p) ? "· 시험이에요 — 직접 말해 보고 그대로 적어요" : "· 골라도 되고 직접 고쳐도 돼요(직접 쓰는 게 더 늘어요)"}</span></label>
-    <textarea class="in" id="v3-say" data-draft="${dk}" style="min-height:72px" placeholder="소리 내어 말해 보고 그대로 적어요"></textarea>
+    ${noHint ? `<p class="tiny muted">힌트 없이 — 해설은 채점 뒤에 열려요.</p>` : howChips(p)}<section class="stack tight" aria-labelledby="v3-q"><h2 class="sec-t" id="v3-q"${examLock(p) || noHint || !(tu.options || []).length ? " hidden" : ""}>${chat ? "뭐라고 보낼까요?" : "무슨 말로 받을까요?"}</h2>
+    <div class="opts" role="radiogroup" aria-labelledby="v3-q">${(examLock(p) || noHint ? [] : tu.options || []).map((o, i) => `<button type="button" class="opt" role="radio" aria-checked="${cur === o}" data-v3opt="${esc(o)}"><span class="ol">${"ABC"[i]}</span><span>“${esc(o)}”</span></button>`).join("")}</div>
+    <label class="lb" for="v3-say">${chat ? "보낼 답" : "내 말"} <span class="tiny muted">${examLock(p) ? "· 시험이에요 — 직접 말해 보고 그대로 적어요" : noHint ? "· 직접 써요" : "· 골라도 되고 직접 고쳐도 돼요(직접 쓰는 게 더 늘어요)"}</span></label>
+    <textarea class="in" id="v3-say" data-draft="${dk}" style="min-height:72px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
     ${SR ? `<button type="button" class="btn sm ghost" data-v3dict aria-pressed="false">🎙 말로 하기 (받아쓰기)</button>` : ""}</section>
-    ${examLock(p) ? `<section class="stack tight"><label class="lb" for="v3-body">내 행동 · 몸짓 <span class="tiny muted">· 말과 같이 한 행동을 적어요(없으면 비워요)</span></label>
+    ${seen ? "" : examLock(p) ? `<section class="stack tight"><label class="lb" for="v3-body">내 행동 · 몸짓 <span class="tiny muted">· 말과 같이 한 행동을 적어요(없으면 비워요)</span></label>
       <input class="in" id="v3-body" placeholder="내가 한 행동을 적어요" value="${esc(bsel)}"></section>`
-    : (tu.bodyOpts || []).length ? `<section class="stack tight" aria-labelledby="v3-b"><h2 class="sec-t" id="v3-b">몸짓은요?${p.body ? ` <span class="pill me">채점해요</span>` : ` <span class="tiny muted">선택</span>`}</h2>
+    : (tu.bodyOpts || []).length && !noHint ? `<section class="stack tight" aria-labelledby="v3-b"><h2 class="sec-t" id="v3-b">몸짓은요?${p.body ? ` <span class="pill me">채점해요</span>` : ` <span class="tiny muted">선택</span>`}</h2>
       <div class="chips" role="radiogroup" aria-labelledby="v3-b">${tu.bodyOpts.map(o => `<button type="button" class="chip${bsel === o ? " on" : ""}" role="radio" aria-checked="${bsel === o}" data-v3body="${esc(o)}">${esc(o)}</button>`).join("")}</div>
       <input class="in" id="v3-body" placeholder="직접 적기 — 예: 반 걸음 물러서며 고개 끄덕이기" value="${esc(tu.bodyOpts.includes(bsel) ? "" : bsel)}" aria-label="내 행동 직접 적기"></section>` : ""}
-    ${foot(`<button type="button" class="btn pri big" data-v3submit>${examLock(p) ? "이걸로 대답" : "이걸로 대답 · 채점 받기"}</button>`)}`;
+    ${foot(`<button type="button" class="btn pri big" data-v3submit>${examLock(p) ? "이걸로 대답" : chat ? "보내기 · 채점 받기" : "이걸로 대답 · 채점 받기"}</button>`)}`;
 }
 function itemRows(v, p, items, prev){
   return `<div class="items">${(items || []).map(i => { const r = (p.rubric || []).find(x => x.k === i.k) || {}, w = wikiOf(r.wid), pv = prev && prev.find(x => x.k === i.k);
@@ -106,20 +110,20 @@ function itemRows(v, p, items, prev){
       ${w ? `<a class="src" href="#${v}/wiki/${esc(w.id)}">▤ 근거 · ${esc(w.name)}</a>` : ""}</div><span class="pt num">${pv ? `<s>${pv.pts == null ? "—" : pv.pts}</s> → ` : ""}${i.pts == null ? "관찰 불가" : i.pts + "/2"}</span></div>`; }).join("")}</div>`;
 }
 function scoreV3(v, p, tu){
-  const tr = lastTry(tu), sc = tr.sc || { items: [] }, s = sumItems(sc.items), nx = tr.next || {}, n = tu.tries.length, first = tu.tries[0], last = p.turns.length >= p.turnsMax || nx.end;
+  const tr = lastTry(tu), sc = tr.sc || { items: [] }, s = sumItems(sc.items), lone = p.mode === "write" || p.mode === "rep", nx = lone ? {} : tr.next || {}, n = tu.tries.length, first = tu.tries[0], last = p.turns.length >= p.turnsMax || nx.end;
   const head = v === "b" ? `<div class="bigscore"><span class="tiny">${p.turns.length}턴 · 행동 채점${n > 1 ? " · " + n + "번째 시도" : ""}</span><b class="num">${s.total}<small>/${s.max}</small></b><h2>${esc(sc.headline || "")}</h2></div>`
     : `<div class="row" style="gap:16px;flex-wrap:nowrap">${ring(s.total, s.max)}<div><span class="tiny muted">${p.turns.length}턴 행동 채점 · 근거 붙음${n > 1 ? " · " + n + "번째 시도" : ""}</span><h2 class="lead">${esc(sc.headline || "")}</h2></div></div>`;
   const cmp = n > 1 ? (() => { const f = sumItems(first.sc.items); return `<section class="card cmp stack tight"><h3 class="sec-t">같은 턴 다시 — ${s.total - f.total >= 0 ? "+" : ""}${s.total - f.total}점</h3>
       <div class="cmpq"><small>첫 시도 ${f.total}/${f.max}</small><p class="quote">${esc(first.say)}</p>${first.body ? `<span class="tiny muted">행동: ${esc(first.body)}</span>` : ""}</div>
       <div class="cmpq now"><small>다시 ${s.total}/${s.max}</small><p class="quote">${esc(tr.say)}</p>${tr.body ? `<span class="tiny muted">행동: ${esc(tr.body)}</span>` : ""}</div>
-      <p class="tiny muted">이야기는 고른 시도로 이어져요.</p><div class="btns"><button type="button" class="btn" data-v3next="0">첫 시도로 이어 가기</button><button type="button" class="btn pri" data-v3next="${n - 1}">이 선택으로 이어 가기</button></div></section>`; })() : "";
+      <p class="tiny muted">${lone ? "기록엔 마지막 시도가 남아요." : "이야기는 고른 시도로 이어져요."}</p><div class="btns"${lone ? " hidden" : ""}><button type="button" class="btn" data-v3next="0">첫 시도로 이어 가기</button><button type="button" class="btn pri" data-v3next="${n - 1}">이 선택으로 이어 가기</button></div></section>`; })() : "";
   return `<section class="stack tight scorebox">${head}
     ${nx.them && nx.them.say ? `<div class="them-next"><small>${esc(nx.them.who || playPartner(p).name || "상대")}${last ? " · 마지막 말" : ""}</small><p class="quote">${esc(nx.them.say)}</p>${nx.them.action ? `<p class="tiny muted">${esc(nx.them.action)}</p>` : ""}</div>` : ""}
     ${itemRows(v, p, sc.items, n > 1 ? first.sc.items : null)}
-    ${sc.change ? `<p class="mark">다시 할 때 바꿀 한 가지 — ${esc(sc.change)}</p>` : ""}
+    ${sc.change ? `<p class="mark">다시 할 때 바꿀 한 가지 — ${esc(sc.change)}</p>` : ""}${lone ? refBox(p) + setSummary(p) : ""}
     <div class="ask"><button type="button" class="btn sm" data-v3why="why">왜 이게 바꿀 점이에요?</button><button type="button" class="btn sm" data-v3why="mine">내 답이 더 나은데요</button></div>
     ${sc.used ? `<p class="tiny muted">${esc(sc.used)}${sc.secs != null ? " · " + esc(sc.secs) + "초" : ""}</p>` : ""}</section>${cmp}
-    ${foot(`<div class="btns"><button type="button" class="btn big" data-v3retry>↺ 다시 해 보기</button><button type="button" class="btn pri big" data-v3next="${n - 1}">${last ? "장면 끝 · 결산" : "다음 턴"}</button></div>`)}`;
+    ${lone ? loneFoot(p) : foot(`<div class="btns"><button type="button" class="btn big" data-v3retry>↺ 다시 해 보기</button><button type="button" class="btn pri big" data-v3next="${n - 1}">${last ? "장면 끝 · 결산" : "다음 턴"}</button></div>`)}`;
 }
 function waitV3(p, what, run, stop){
   const t0 = (run && run.t0) || Date.parse((p.pend || {}).askAt) || Date.now();
@@ -143,11 +147,11 @@ function doneV3(v, p){
   return `<section class="card stack tight"><span class="pill ok">${ch ? ch.n + "장 끝" : "장면 끝"}</span>${p.practice ? ` <span class="pill dash">따로 연습 · ${esc(p.practice)} — 이야기 점수엔 안 더해요</span>` : ""}<div class="row" style="gap:16px;flex-wrap:nowrap">${ring(s.total, s.max, true)}<div><h2 class="lead">${esc((p.scene || {}).title || "")}</h2><p class="tiny muted">${p.turns.length}턴 · 내가 한 행동만 채점 · 첫 시도 합 ${s.first}/${s.firstMax}</p></div></div>
     ${Object.keys(A).map(a => bar((areaOf(a) || {}).name || a, A[a].p, A[a].m, tone(a))).join("")}
     ${s.summary ? `<div class="prev"><small>무슨 일이 있었나</small>${esc(s.summary)}</div>` : ""}${s.carry && p.story ? `<div class="prev"><small>${esc(playPartner(p).name || "상대")}가 기억할 것 — 다음 장에 이어져요</small>${esc(s.carry)}</div>` : ""}
-    ${s.coach ? `<p class="mark">코치 — ${esc(s.coach)}</p>` : ""}${s.next ? `<p class="small"><b>다음 연습</b> · ${esc(s.next)}</p>` : ""}
+    ${s.coach ? `<p class="mark">코치 — ${esc(s.coach)}</p>` : ""}${p.sit ? refBox(p) : ""}${s.next ? `<p class="small"><b>다음 연습</b> · ${esc(s.next)}</p>` : ""}
     ${howChips(p) ? `<div class="stack tight"><span class="tiny muted">복기 · 기술 쓰는 법 다시 보기</span>${howChips(p)}</div>` : ""}<details class="more"${p.exam || (ch && ch.exam) ? " open" : ""}><summary>복기 · 턴마다 채점 근거와 해설</summary><ol class="turnlist">${rev}</ol></details><details class="more"><summary>턴마다 첫 시도 → 이어 간 것</summary><ol class="turnlist">${turns}</ol></details>
     <p class="tiny muted">상대의 호감이나 내 매력은 점수로 매기지 않아요. ${esc(s.used || "")}</p></section>
     <div class="btns">${nextCh ? `<a class="btn pri big" href="${v === "b" ? `#b/prep/${esc(st.id)}/${nextCh.n}` : `#a/sum`}">다음 · ${nextCh.n}장 ${esc(nextCh.title)} →</a>` : ""}
-      ${!p.story ? `<button type="button" class="btn pri" data-v3again-play="${esc(p.id)}">같은 기술로 새 장면</button>` : ""}<button type="button" class="btn" data-v3sheet="voice">🎙 음성으로 이어 하기</button><a class="btn" href="#${v}/log">기록</a></div>`;
+      ${p.sit ? `${setSummary(p)}<button type="button" class="btn pri" data-v4go="${esc(p.sit)}" data-v4mode="${esc(p.mode === "rep" ? "rep" : p.mode || "write")}">같은 상황 다시 연습</button><a class="btn" href="#${v}/sit/${encodeURIComponent(p.sit)}">다른 방법으로</a>` : !p.story ? `<button type="button" class="btn pri" data-v3again-play="${esc(p.id)}">같은 기술로 새 장면</button>` : ""}<button type="button" class="btn" data-v3sheet="voice">🎙 음성으로 이어 하기</button><a class="btn" href="#${v}/log">기록</a></div>`;
 }
 function bar(name, p, m, t){ const pc = m ? Math.round(p / m * 100) : 0; return `<div class="bar"><span>${esc(name)}</span><span class="track"><i class="${t}" style="width:${pc}%"></i></span><span class="num">${p}/${m}</span></div>`; }
 
@@ -216,7 +220,7 @@ function realRow3(r){ const A = areaOf(r.area) || skillOf(r.skill); const st = {
 /* ── 기록 — 첫 시도 → 다시, 이야기 장, 음성 결산 ── */
 function logV3(v){
   const P = playList(), V = voiceList().filter(x => (x.imports || []).length);
-  const row = p => { const s = playScore(p), A = areaOf(p.area); return `<a class="li" href="#${v}/p/${esc(p.id)}"><div class="tx"><b>${esc((p.scene || {}).title || "장면")}</b><span>${esc(md(p.startedAt))} · ${p.story ? "이야기 " + p.ch + "장" : esc(A ? A.name : "")} · ${p.state === "done" ? "끝" : "하는 중"}</span></div>
+  const row = p => { const s = playScore(p), A = areaOf(p.area); return `<a class="li" href="#${v}/p/${esc(p.id)}"><div class="tx"><b>${esc((p.scene || {}).title || "장면")}</b><span>${esc(md(p.startedAt))} · ${p.story ? "이야기 " + p.ch + "장" : p.sit ? esc(((p.scene || {}).place || "상황") + " · " + (MODE4[p.mode] || ["상황극"])[0]) : esc(A ? A.name : "")} · ${p.state === "done" ? "끝" : "하는 중"}</span></div>
     <span class="mini num">${s.firstMax ? `${s.first}/${s.firstMax}${s.total !== s.first ? ` → <b>${s.total}/${s.max}</b>` : ""}` : "—"}</span></a>`; };
   return `<div class="stack"><h2 class="lead">기록</h2><p class="tiny muted">행동 점수만 · 첫 시도와 다시를 나란히. A · B 어느 화면에서 해도 같은 기록이에요.</p>
     ${areas().length ? `<section class="card stack tight"><h3 class="sec-t">영역별</h3>${areas().map(a => { const s = areaStats(a.id); return bar(a.name + ` · ${s.n}번`, s.pct || 0, 100, tone(a.id)); }).join("")}</section>` : ""}
@@ -351,6 +355,8 @@ function v3Route(a){
   else if (s === "voice") r.id = a[2] || "";
   else if (s === "dir") r.did = a[2] || "";
   else if (s === "book") r.uid = a[2] || "";
+  else if (s === "lib") r.cat = a[2] || "";
+  else if (s === "sit") r.sit = a[2] || "";
   else if (s === "prep") { r.sid = a[2] || ""; r.ch = +(a[3] || 0); }
   return r;
 }
@@ -364,6 +370,8 @@ function v3View(r){
   if (r.sub === "voice") return voicePage(v, r.id);
   if (r.sub === "dir") return dirView(v, r.did);
   if (r.sub === "book") return bookView(v, r.uid);
+  if (r.sub === "lib") return libView(v, r);
+  if (r.sub === "sit") return sitView(v, r.sit);
   if (v === "a") return r.sub === "plan" ? aPlan(r.area) : r.sub === "sum" ? aSum() : aHome();
   return r.sub === "prep" ? bPrep(r.sid, r.ch) : r.sub === "gym" ? bGym() : bHome();
 }
@@ -375,6 +383,7 @@ window.BR_V3_CLICK = function (e, t){
   const r = route(); if (!isV3(r) && !t.closest("[data-v3close],[data-aipick]")) return false;
   const q = s => t.closest(s);
   let b;
+  if (window.BR_V4_CLICK && !q("[data-v3close]") && BR_V4_CLICK(e, t, r)) return true;   /* 4판 상황 · 방법 */
   if (q("[data-v3close]")) { V3SHEET = ""; VOICE_NOW = ""; VPREP = null; v3Sheet(); return !q("a"); }
   if ((b = q("[data-v3var]"))) { const nv = b.dataset.v3var; if (nv === r.v) return true; const h = location.hash.replace(/^#[ab]/, "#" + nv); location.hash = /^#[ab](\/|$)/.test(h) ? (r.sub === "plan" || r.sub === "sum" || r.sub === "prep" || r.sub === "gym" ? "#" + nv : h) : "#" + nv; toast(VNAME[nv] + " — 기록은 같아요"); return true; }
   if ((b = q("[data-v3sheet]"))) { V3SHEET = b.dataset.v3sheet; VOICE_NOW = ""; VPREP = null; v3Sheet(); setTimeout(() => { const f = document.querySelector("#v3sheet button"); if (f) f.focus(); }, 50); return true; }

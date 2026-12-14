@@ -14,7 +14,7 @@ function aHome(){
     return `<a class="card simc" href="#a/sum"><div class="row"><span class="av" aria-hidden="true">${esc(((s.partner || {}).name || "상")[0])}</span><div class="tx"><b>${esc((s.partner || {}).name || "")}${(s.partner || {}).name ? "과의 이야기" : esc(s.title)}</b><span class="tiny muted">${done}/${s.chapters.length}장${nx ? ` · 다음: ${nx.n}장 「${esc(nx.title)}」` : " · 다 했어요"}</span></div></div>
       <span class="segs">${s.chapters.map(c => `<i class="${c.status === "done" ? "d" : c.status === "open" ? "n" : ""}"></i>`).join("")}</span></a>`; })()
     : storyT() ? `<section class="card stack tight"><p class="small">같은 사람과 이어지는 썸 · 연애 이야기 ${storyT().chapters.length}장 — 훈련에서 익힌 걸 이어서 써 보고 마지막에 종합시험.</p><a class="btn" href="#a/sum">썸 시뮬 보기</a></section>` : "";
-  return `<div class="two"><div class="stack">${hero}
+  return `<div class="two"><div class="stack">${hero}${libTeaser("a")}
     ${waitV ? `<a class="card li" href="#a/voice/${esc(waitV.id)}"><div class="tx"><b>🎙 음성 결산 기다림 · ${esc(waitV.code)}</b><span>${esc(waitV.title)} — 끝났으면 결산 글을 가져와 채점받아요</span></div><span class="go">›</span></a>` : ""}
     <section class="stack tight"><h2 class="sec-t">네 영역 <span class="tiny muted">눌러서 추천 받기</span></h2><div class="tiles">${tiles}</div></section>
     <section class="stack tight"><h2 class="sec-t">썸 시뮬 이어 가기 <a href="#a/sum">전체 ›</a></h2>${sim}</section>
