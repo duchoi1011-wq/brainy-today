@@ -446,7 +446,7 @@
   var SAVER_PATH = "mac/datasaver", saverFns = [];
   var bs = { mac: null, cmd: null, saver: null, saverRead: false, busy: false, err: "", el: null, txt: null, tip: null, tipT: 0, read: false };
   function saverOn() { return !!(bs.saver && bs.saver.on); }
-  function saverState() { return { on: saverOn(), read: !!bs.saverRead, mac: macOn(), applied: !!(bs.mac && macOn() && !!bs.mac.saver === saverOn()), at: bs.saver && bs.saver.at || "" }; }
+  function saverState() { return { on: saverOn(), read: !!bs.saverRead, mac: macOn(), applied: !!(bs.mac && macOn() && !!bs.mac.saver === saverOn()), err: bs.mac && macOn() && bs.mac.saverErr || "", at: bs.saver && bs.saver.at || "" }; }
   function saverTell() { var st = saverState(); saverFns.forEach(function (f) { try { f(st); } catch (e) { console.error("데이터 절약 표시 오류", e); } }); }
   function saverSet(on) {
     if (!sb || !uid) return Promise.reject(new Error("로그인 전이에요"));
@@ -517,7 +517,7 @@
   }
   function bsEvent(path, p) {
     var d = p.new && p.new.data;
-    if (path === SAVER_PATH) { if (d) { bs.saver = d; bsPaint(); saverTell(); } else if (p.eventType !== "DELETE") bsRead(); return; }
+    if (path === SAVER_PATH) { if (!d && p.eventType !== "DELETE") { bsRead(); return; } bs.saver = d || null; bsPaint(); saverTell(); return; }
     if (path === MAC_PATH) { if (d) { bs.mac = d; bsPaint(); saverTell(); } else if (p.eventType !== "DELETE") bsRead(); return; }
     if (!d) { if (bs.cmd && path === "cmd/" + bs.cmd.id && p.eventType !== "DELETE") bsRead(); return; }
     if (d.from !== "refresh") return;
@@ -550,13 +550,13 @@
     });
   }
   // 맥 신호가 끊긴 걸 시간으로도 알아챈다 — 낡았으면 「맥 꺼짐」이라 하기 전에 한 번 더 직접 읽는다 (실시간 알림을 놓쳐도 틀리지 않게, 2026-11-12)
-  setInterval(function () { if (bs.el && !bs.el.hidden) { if (bs.read && !macOn()) bsRead(); else bsPaint(); } }, 30000);
+  setInterval(function () { if (bs.el && !bs.el.hidden) { if ((bs.read && !macOn()) || !bs.saverRead) bsRead(); else { bsPaint(); saverTell(); } } }, 30000);   // 절약 스위치를 못 읽었으면 30초마다 다시 (2026-12-14 Codex 검수 3)
 
   /* ---------- 시작 ---------- */
   var uid;
   function start(ses) {
     var id = ses ? ses.user.id : null;
-    if (id === uid) return; uid = id;
+    if (id === uid) return; uid = id; bs.saver = null; bs.saverRead = false;   // 다른 계정의 절약 값을 쓰지 않게
     if (!ses) {
       state.live = false; docs = {}; cacheDrop();
       if (chan) { sb.removeChannel(chan); chan = null; }

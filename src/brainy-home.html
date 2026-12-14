@@ -347,9 +347,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .fab.saver { color: var(--muted); padding: 0 11px 0 9px; }
 .fab.saver[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
 .fab.saver.wait .sv-tx::after { content: "…"; }
+.fab.saver.fail { color: var(--warn); border-color: var(--warn); border-style: dashed; }
 .fab.saver[aria-disabled="true"] { opacity: .55; cursor: default; }
 #hm-saver-tip { position: fixed; z-index: 11; top: calc(44px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); max-width: min(86vw, 340px); padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
-@media (max-width: 420px) { .fab.saver .sv-tx { display: none; } .fab.saver { padding: 0 10px; min-width: 44px; justify-content: center; } }
+@media (max-width: 420px) { .fab.saver .sv-tx { display: none; } .fab.saver { padding: 0 10px; min-width: 44px; justify-content: center; } .fab.saver.wait::after { content: "…"; } .fab.saver.fail::after { content: "!"; font-weight: 800; } }   /* 폰은 글자를 숨겨도 기다림 · 실패는 보이게 (Codex 검수 4) */
 .fab { position: relative; font: inherit; font-weight: 700; font-size: 13px; height: 30px; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px 0 10px; background: var(--bg); color: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .fab:hover, .fab:focus-visible { border-color: var(--accent); }
 @media (pointer: coarse) { .fab { height: auto; min-height: 44px; } }
@@ -3193,17 +3194,22 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
 })();
 (function () {   // 📶 데이터 절약 — 누르면 mac/datasaver 를 켜고 끔. 맥이 1분 안에 따르고(mac/main.saver), 따르기 전까진 「…」 (2026-12-14)
-  var b = document.getElementById("hm-saver"), tx = b && b.querySelector(".sv-tx"), tip = document.getElementById("hm-saver-tip"), tipT = 0, st = null, busy = false;
+  var b = document.getElementById("hm-saver"), tx = b && b.querySelector(".sv-tx"), tip = document.getElementById("hm-saver-tip"), tipT = 0, st = null, busy = false, waitFrom = 0, FAIL_MS = 150 * 1000;   // 맥이 이만큼 안 따르면 「반영 안 됨」
   if (!b || !window.BRAINY || !BRAINY.saver) return;
   function say(msg) { clearTimeout(tipT); tip.textContent = msg; tip.hidden = false; tipT = setTimeout(function () { tip.hidden = true; }, 9000); }
   function paint(s) {
     st = s; b.hidden = false;
     var wait = s.read && s.mac && !s.applied;
+    waitFrom = wait ? waitFrom || Date.now() : 0;
+    var fail = !!s.err || (wait && Date.now() - waitFrom > FAIL_MS);
     b.setAttribute("aria-pressed", s.on ? "true" : "false");
     b.setAttribute("aria-disabled", s.read && !busy ? "false" : "true");
-    b.classList.toggle("wait", !!(wait || busy));
-    tx.textContent = s.on ? "절약 중" : "데이터 절약";
-    var why = !s.read ? "지금 값을 읽는 중" : busy ? "바꾸는 중" : !s.mac ? "맥이 꺼져 있어요 — 켜지면 따라요" : wait ? "맥에 반영 기다리는 중 (1분 안)" : s.on ? "맥이 천천히 맞추는 중" : "평소 속도";
+    b.classList.toggle("wait", !!((wait && !fail) || busy));
+    b.classList.toggle("fail", fail);
+    tx.textContent = fail ? "반영 안 됨" : s.on ? "절약 중" : "데이터 절약";
+    var why = !s.read ? "지금 값을 읽는 중 (못 읽으면 30초마다 다시)" : busy ? "바꾸는 중" : !s.mac ? "맥이 꺼져 있어요 — 켜지면 따라요"
+      : fail ? "맥이 아직 못 따랐어요" + (s.err ? " (" + s.err + ")" : " (2분 넘게)") + " — 한 번 더 누르거나 맥 동기화를 확인해 주세요"
+      : wait ? "맥에 반영 기다리는 중 (1분 안)" : s.on ? "맥이 천천히 맞추는 중" : "평소 속도";
     var full = "데이터 절약 " + (s.on ? "켬" : "끔") + " — " + why + ". 핫스팟일 때 켜면 맥이 서버·드라이브를 덜 불러요.";
     b.title = full; b.setAttribute("aria-label", full);
   }
