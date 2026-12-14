@@ -116,7 +116,7 @@ function newPlay(o){
   const p = { id: uid(), kind: o.story ? "chapter" : "drill", v: o.v, area: o.area || (wikiOf(focus[0]) || {}).area || "", focus, body: !!o.body, level: o.level || "learn",
     turnsMax: o.turnsMax || 3, story: o.story || "", ch: o.ch || 0, scene: o.scene || null, rubric: o.rubric || rubricFor(focus, o.body), turns: [], state: "opening", exam: !!o.exam,
     startedAt: nowIso(), ver: v3().version || "", pick: aiPick().key,
-    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review, voice: !!o.voice, ...(o.help && o.help.length ? { help: o.help } : {}), ...(o.ex ? { ex: o.ex } : {}), ...(o.hint ? { hint: o.hint } : {}), ...(o.variant ? { variant: o.variant } : {}), ...(o.quick ? { quick: true } : {}) };   /* 5판 — 도움(예시 · 힌트) · 따라 할 예시 · 이번 기법 · 즉흥 연속 / 4판 — 상황 · 학습 방법 · 채널 · 전화 목소리 항목 (br-v4.js) */
+    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review, voice: !!o.voice, ...(o.help && o.help.length ? { help: o.help } : {}), ...(o.ex ? { ex: o.ex } : {}), ...(o.hint ? { hint: o.hint } : {}), ...(o.variant ? { variant: o.variant } : {}), ...(o.quick ? { quick: true } : {}), ...(o.wsel ? { wsel: o.wsel } : {}) };   /* 6판 — wsel: 기술 화면에서 고른 기술(상황에 붙은 기술 중 첫째가 아니어도 그 기술로) */   /* 5판 — 도움(예시 · 힌트) · 따라 할 예시 · 이번 기법 · 즉흥 연속 / 4판 — 상황 · 학습 방법 · 채널 · 전화 목소리 항목 (br-v4.js) */
   PLAYS[p.id] = p;
   location.hash = "#" + o.v + "/p/" + p.id;   /* 주소 먼저 — 저장이 같은 호출 안에서 다시 그려도 또 안 생기게 (2판 연습 시작과 같은 까닭) */
   if (o.local) { p.turns = [o.local]; p.state = "turn"; v3Save("play", p); safeRender(); return p; }   /* 첫 말이 정해진 상황(직접 · 반복 · 판단)은 맥을 안 부르고 바로 */
@@ -452,9 +452,9 @@ const VCODE = () => "BR-" + Array.from(crypto.getRandomValues(new Uint8Array(5))
 function voiceTarget(r){   /* 지금 화면에서 음성으로 옮길 것 — 하던 장면이면 그 장면(내가 쓴 장면 · 대화)을 맥락 후보로 같이 */
   if (r.pid && PLAYS[r.pid]) { const p = PLAYS[r.pid];
     if (p.story && STORIES[p.story]) { const c = (STORIES[p.story].chapters || []).find(x => x.n === p.ch); return { kind: c && c.exam ? "exam" : "chapter", sid: p.story, ch: p.ch, pid: p.id }; }
-    return { kind: "drill", area: p.area, focus: p.focus, body: p.body, pid: p.id, sit: p.sit || "" }; }
+    return { kind: "drill", area: p.area, focus: p.focus, body: p.body, pid: p.id, sit: p.sit || "", wsel: p.wsel || "" }; }
   if (r.sid && STORIES[r.sid]) { const s = STORIES[r.sid], c = (s.chapters || []).find(x => x.n === (r.ch || 0)) || (s.chapters || []).find(x => x.status === "open") || (s.chapters || []).slice(-1)[0]; return { kind: c && c.exam ? "exam" : "chapter", sid: s.id, ch: c ? c.n : 1 }; }
-  if (r.sub === "sit" && typeof sitOf === "function" && sitOf(r.sit)) { const x = sitOf(r.sit); return { kind: "drill", area: sitArea(x), focus: x.skills.filter(wikiOf).slice(0, 2), body: false, sit: x.id }; }
+  if (r.sub === "sit" && typeof sitOf === "function" && sitOf(r.sit)) { const x = sitOf(r.sit), sw = sitWid(x, r.sw), F = sitFocus(x, sw); return { kind: "drill", area: (wikiOf(F[0]) || {}).area || sitArea(x), focus: F, body: false, sit: x.id, wsel: sw }; }
   const dw = r.sub === "dir" && dirOf(r.did) ? wikiOf(dirOf(r.did).id) || wikiOf((dirOf(r.did).items || [])[0]) : r.wid ? wikiOf(r.wid) : null;
   if (dw) return { kind: "drill", area: dw.area, focus: [dw.id].concat(dw.parent && wikiOf(dw.parent) ? [dw.parent] : []), body: dw.area === bodyArea() };
   const s = curStory(); if (r.v === "b" && s) { const c = (s.chapters || []).find(x => x.status === "open") || s.chapters.slice(-1)[0]; return { kind: c.exam ? "exam" : "chapter", sid: s.id, ch: c.n }; }
@@ -491,11 +491,11 @@ function makeVoice(tg, o){
     if (c.exam) focus = examFocus(rubric);
     if (c.status === "lock") practice = "잠긴 장"; else if (chapterTaken(c)) practice = "이미 끝낸 장";
     if (practice) title += " · 따로 연습"; }
-  else if (tg.sit && sitOf(tg.sit)) { const sx = sitOf(tg.sit); title = `${sx.category} · ${sx.title}`; rubric = sitRubric(sx, chanOf(sx.category)); }
+  else if (tg.sit && sitOf(tg.sit)) { const sx = sitOf(tg.sit), tw = tg.wsel && wikiOf(tg.wsel); title = `${sx.category} · ${sx.title}${tw ? " · " + tw.name.split(" — ")[0] : ""}`; rubric = sitRubric(sx, chanOf(sx.category), tg.wsel || ""); }   /* 6판 — 고른 기술 기준 채점표(웹과 같은 함수) */
   else { const w = wikiOf(focus[0]); title = `${(areaOf(tg.area) || {}).name || ""} · ${w ? w.name : "훈련"}`; rubric = rubricFor(focus, tg.body); }
   const ctx = o.ctx ? scrubPII(String(o.ctx)).slice(0, 3000) : "";
   const x = { id: uid(), code: VCODE(), kind: tg.kind, sid: tg.sid || "", ch: tg.ch || 0, area: tg.area || "", focus, rubric, title, createdAt: nowIso(), status: "made", imports: [], exam: tg.kind === "exam", practice, ctx: !!ctx,
-    sit: tg.sit || "", chan: tg.sit && sitOf(tg.sit) ? chanOf(sitOf(tg.sit).category) : "" };
+    sit: tg.sit || "", chan: tg.sit && sitOf(tg.sit) ? chanOf(sitOf(tg.sit).category) : "", ...(tg.wsel ? { wsel: tg.wsel } : {}) };
   x.md = voiceMd(x, ctx); v3Save("voice", x); return x;
 }
 function voiceMd(x, ctx){

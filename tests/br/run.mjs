@@ -980,18 +980,22 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(41, "실제 �
   noErrors();
 });
 
-if (process.env.BR_REAL_V3 && process.env.BR_REAL_BOOK) await test(31, "실제 자료(로컬 · 공개 안 함) — 4영역 · 33장 · ID 동기화 · 중복 · 종합시험 채점표 · 쓰는 법 절 · 시험 잠금 · 결산 파서", async () => {
+const BOOK33 = "tb-social-turn tb-social-ending tb-social-group tb-social-room tb-social-review tb-romance-open tb-romance-question tb-romance-empathy tb-romance-appreciate tb-romance-message tb-romance-offer tb-romance-pace tb-romance-standard tb-romance-repair tb-body-gaze tb-body-posture tb-body-face tb-body-distance tb-body-voice tb-body-cue tb-humor-material tb-humor-premise tb-humor-twist tb-humor-tag-callback tb-humor-exaggerate tb-humor-crowd tb-humor-delivery tb-humor-self tb-humor-story tb-humor-host tb-humor-recover tb-humor-purpose tb-humor-revise".split(" ");   /* 5판까지의 33장 — 6판은 더하기만 */
+if (process.env.BR_REAL_V3 && process.env.BR_REAL_BOOK) await test(31, "실제 자료(로컬 · 공개 안 함) — 4영역 · 원래 33장 그대로 + 6판 장 · 모든 기술이 교과서에 · ID 동기화 · 중복 · 종합시험 채점표 · 쓰는 법 절 · 시험 잠금 · 결산 파서", async () => {
   const RV = JSON.parse(readFileSync(process.env.BR_REAL_V3, "utf8")), RB = JSON.parse(readFileSync(process.env.BR_REAL_BOOK, "utf8"));
   await fresh3({ seed: { "br.data/v3": RV, "br.data/book": RB }, hash: "#b" }); await waitFor(`V3D && V3D.areas.length && BOOK && LIVE.story`, 8000, "실제 자료");
   const r = await ev(`(() => { const W = wikis(), ids = W.map(w => w.id), dup = ids.filter((k, i) => ids.indexOf(k) !== i), bk = []; units().forEach(u => (u.chapters || []).forEach(c => bk.push(...(c.drillIds || []))));
     const s = startStory(), ex = s.chapters.find(c => c.exam), rub = examRubric(s, ex), vx = makeVoice({ kind: "exam", sid: s.id, ch: ex.n });
     const noHow = []; units().forEach(u => (u.chapters || []).forEach(c => { const H = howSecs(c.md); if (!H.length || H.some(h => /\\[!정답\\]/.test(h.md))) noHow.push(c.id); }));
     const P = parseVoice("=== 큰바위 결산 " + vx.code + " ===\\n턴 1\\n상대: 안녕\\n나: 첫 말\\n내 행동: 관찰 불가\\n점수: 9\\n턴 2\\n상대: 응\\n나: 둘째 말\\n=== 끝 ===");
-    return { areas: areas().length, units: units().length, chs: units().reduce((n, u) => n + u.chapters.length, 0), dup, miss: [...new Set(bk)].filter(k => !ids.includes(k)), bkIds: new Set(bk).size,
+    const cids = []; units().forEach(u => (u.chapters || []).forEach(c => cids.push(c.id)));
+    return { areas: areas().length, units: units().length, chs: units().reduce((n, u) => n + u.chapters.length, 0), dup, cids, noBook: W.filter(w => w.kind === "skill" && !bk.includes(w.id)).map(w => w.id), miss: [...new Set(bk)].filter(k => !ids.includes(k)), bkIds: new Set(bk).size,
       dirs: (V3D.dirs || []).map(d => d.name).filter(n => /스탠드업|7일/.test(n)), rubA: rub.map(x => x.area), rubW: rub.map(x => x.wid), same: JSON.stringify(rub) === JSON.stringify(vx.rubric), lock: s.chapters.filter(c => c.status === "lock").length,
       exPrac: vx.practice, mdBad: /방법:|교과서 — 기술 쓰는 법|결산 때 쓸 기준/.test(vx.md), noHow, parse: P.turns && P.turns.length, parseAct: P.turns && P.turns[0].act, closed: P.closed }; })()`);
   console.log("    실제:", JSON.stringify(r));
-  ok(r.areas === 4 && r.units === 4 && r.chs === 33, "4영역 · 4단원 · 33장 아님"); ok(!r.dup.length, "위키 ID 중복: " + r.dup.join(",")); ok(!r.miss.length, "교과서 ID 가 위키에 없음: " + r.miss.join(","));
+  ok(r.areas === 4 && r.units === 4 && r.chs >= 33, "4영역 · 4단원 · 33장 이상 아님");
+  ok(BOOK33.every(id => r.cids.includes(id)), "원래 33장이 빠짐: " + BOOK33.filter(id => !r.cids.includes(id)).join(","));
+  ok(!r.noBook.length, "교과서에 없는 기술: " + r.noBook.join(",")); ok(!r.dup.length, "위키 ID 중복: " + r.dup.join(",")); ok(!r.miss.length, "교과서 ID 가 위키에 없음: " + r.miss.join(","));
   ok(!r.dirs.length, "스탠드업 · 7일 방향 메뉴가 있음"); ok(new Set(r.rubA).size === 4 && r.rubA.length === 4, "종합시험 4영역 하나씩 아님: " + r.rubA.join(","));
   ok(r.same, "웹 · 음성 시험 채점표 다름"); ok(r.exPrac === "잠긴 장" && r.lock >= 1, "잠긴 시험 음성이 따로 연습 아님"); ok(!r.mdBad, "음성 시험 훈련문에 방법 · 기준");
   ok(!r.noHow.length, "쓰는 법 절이 없거나 정답이 섞인 장: " + r.noHow.join(",")); ok(r.parse === 2 && r.parseAct === "" && r.closed, "결산 파서");
@@ -1003,7 +1007,8 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_BOOK) await test(31, "실제 �
    지금 목차끼리만 견주면 통째로 빠진 기술을 못 잡는다 — 그래서 목록을 여기 고정해 두고 자료가 모자라면 떨어진다. */
 const T5 = ["이름 붙이기", "관점 전환", "과장", "반전", "비유", "의인화", "자기풍자", "콜백", "타이밍", "한 문장 변형", "즉흥"];
 const O5 = ["칭찬", "화제 전환", "동의", "깊은 대화", "긴장", "시선", "자세", "표정", "거리", "목소리", "거절", "후속 질문", "공감"];
-const DEFER5 = ["제스처", "스토리텔링 30초 일화"];   /* 보류 — 기술 대조표에 이유와 함께 적음. 목록에서 빼지 않고 여기 남긴다 */
+O5.push("제스처", "30초 일화");   /* 6판 — 5판에서 보류했던 둘을 필수로 옮김(2026-12-14 검수 「제스처 · 30초 일화를 필수 확인으로」) */
+const DEFER5 = [];
 const OLD5 = { practice: ["ns-l1", "ns-l2", "ns-l3", "ns-l4", "ns-c1", "ns-c2", "ns-c3", "fo-l1", "fo-l2", "fo-c1", "fo-c2", "in-l1", "in-l2", "in-c1", "in-c2", "rd-l1", "rd-l2", "rd-c1", "rd-c2"],
   sims: ["sim-first", "sim-humor", "sim-follow", "sim-kakao", "sim-walk", "sim-no", "sim-hurt", "sim-ask"], body: ["bd-eye", "bd-posture", "bd-face", "bd-distance", "bd-voice", "bd-calm"] };
 const nq5 = t => String(t || "").toLowerCase().replace(/\s+/g, "").replace(/붙히|부치|붙치/g, "붙이");
@@ -1022,19 +1027,21 @@ function coverage5(v3, sit){
     if (new Set(L.map(x => x.category)).size < 2) miss.push(k + ": 맥락(분류) 2가지 미만");
   });
   OLD5.practice.concat(OLD5.sims).forEach(id => { const x = S.find(y => y.id === id); if (!x) miss.push(id + ": 2판 연습 없음"); else if (!x.opening || !(x.skills || []).some(k => W.some(w => w.id === k))) miss.push(id + ": 첫 말 · 기술 없음"); });
-  OLD5.body.forEach(id => { if (!W.some(w => (w.old || []).includes(id))) miss.push(id + ": 2판 몸짓 연결 없음"); });
+  OLD5.body.forEach(id => { if (!W.some(w => (w.old || []).includes(id))) miss.push(id + ": 2판 몸짓 연결 없음");
+    const x = S.find(y => y.id === id); if (!x) miss.push(id + ": 2판 몸짓 상황 없음"); else if (!x.opening || !x.context || !(x.skills || []).some(k => W.some(w => w.id === k))) miss.push(id + ": 2판 몸짓 첫 말 · 맥락 · 기술 없음"); });   /* 6판 — 몸짓도 실제로 여는 상황이어야 */
   return miss;
 }
 /* 꾸민 자료 — 기준 목록마다 기술 하나 · 상황 둘(배우기 · 새 문제) · 2판 33 */
 function mk5(){
   const areas = [{ id: "ar-romance", name: "이성 소통" }, { id: "ar-social", name: "대화" }, { id: "ar-humor", name: "유머" }, { id: "ar-body", name: "바디랭귀지", icon: "body" }];
-  const oa = ["ar-romance", "ar-social", "ar-romance", "ar-romance", "ar-body", "ar-body", "ar-body", "ar-body", "ar-body", "ar-body", "ar-romance", "ar-romance", "ar-social"];
+  const oa = ["ar-romance", "ar-social", "ar-romance", "ar-romance", "ar-body", "ar-body", "ar-body", "ar-body", "ar-body", "ar-body", "ar-romance", "ar-romance", "ar-social", "ar-body", "ar-social"];
   const wiki = T5.map((k, i) => W4("t" + i, "ar-humor", { name: k + " — 꾸민", good: ["예 — 이유"] })).concat(O5.map((k, i) => W4("o" + i, oa[i], { name: k + " — 꾸민", old: i === 5 ? OLD5.body : [] })));
   const items = []; wiki.forEach(w => { items.push({ id: w.id + "-l", category: "카톡", title: "t", skills: [w.id], level: 1, stage: "learn", context: "c", opening: "o" }, { id: w.id + "-c", category: "모임", title: "t", skills: [w.id], level: 2, stage: "check", context: "c", opening: "o" }); });
   OLD5.practice.concat(OLD5.sims).forEach(id => items.push({ id, category: "대면 대화", title: id, skills: ["t0"], level: 1, context: "c", opening: "o", legacy: "2판" }));
+  OLD5.body.forEach(id => items.push({ id, category: "첫 만남", title: id, skills: ["o5"], level: 1, stage: "learn", context: "c", opening: "o", legacy: "2판 몸짓" }));
   return { v3: { areas, dirs: wiki.map(w => ({ id: w.id, area: w.area, name: w.name, items: [w.id] })), wiki }, sit: { items } };
 }
-await test(47, "기준 대조(지금 자료 아님) — 원기획 유머 11 · 다른 영역 13 · 2판 33 이 기술 · 연습 · 새 문제로 있어야 · 하나라도 빠지거나 복사면 떨어짐", async () => {
+await test(47, "기준 대조(지금 자료 아님) — 원기획 유머 11 · 다른 영역 15(제스처 · 30초 일화 포함) · 2판 33 이 기술 · 연습 · 새 문제로 있어야 · 하나라도 빠지거나 복사면 떨어짐", async () => {
   const G = mk5(); ok(!coverage5(G.v3, G.sit).length, "꾸민 자료가 기준을 못 맞춤: " + coverage5(G.v3, G.sit).join(" / "));
   const cut = (f) => { const g = JSON.parse(JSON.stringify(G)); f(g); return coverage5(g.v3, g.sit); };
   ok(cut(g => { g.v3.wiki = g.v3.wiki.filter(w => w.id !== "t4"); }).some(m => /^비유: 기술 없음/.test(m)), "비유가 통째로 빠져도 안 잡힘");
@@ -1043,8 +1050,11 @@ await test(47, "기준 대조(지금 자료 아님) — 원기획 유머 11 · �
   ok(cut(g => { g.sit.items = g.sit.items.filter(x => x.id !== "t7-c"); }).some(m => /^콜백: 새 문제 없음/.test(m)), "새 문제 없는 기술이 안 잡힘");
   ok(cut(g => { g.sit.items = g.sit.items.filter(x => x.id !== "ns-c3"); }).some(m => /^ns-c3/.test(m)), "2판 확인 문제가 빠져도 안 잡힘");
   ok(cut(g => { g.v3.wiki.forEach(w => { w.old = []; }); }).length === 6, "2판 몸짓 6 연결이 안 잡힘");
+  ok(cut(g => { g.sit.items = g.sit.items.filter(x => x.id !== "bd-voice"); }).some(m => /^bd-voice: 2판 몸짓 상황 없음/.test(m)), "2판 몸짓 상황이 빠져도 안 잡힘");
+  ok(cut(g => { g.v3.wiki = g.v3.wiki.filter(w => w.id !== "o13"); }).some(m => /^제스처: 기술 없음/.test(m)), "제스처가 빠져도 안 잡힘");
+  ok(cut(g => { g.sit.items = g.sit.items.filter(x => !x.id.startsWith("o14-")); }).some(m => /^30초 일화: 연습 상황 없음/.test(m)), "30초 일화 연습이 빠져도 안 잡힘");
   ok(cut(g => { g.v3.dirs = g.v3.dirs.filter(d => d.id !== "t8"); }).some(m => /^타이밍: 고를 수 있는/.test(m)), "고를 자리 없는 기술이 안 잡힘");
-  ok(OLD5.practice.length + OLD5.sims.length + OLD5.body.length === 33 && DEFER5.length === 2, "기준 목록 개수");
+  ok(OLD5.practice.length + OLD5.sims.length + OLD5.body.length === 33 && O5.length === 15 && !DEFER5.length, "기준 목록 개수");
 });
 
 const W5 = (id, area, x = {}) => W4(id, area, Object.assign({ name: id + " 기술 — 한 줄", good: [id + " 예시 말 — 예시 이유"], exSitu: [id + " 예시 장면"], principle: id + " 원리", scenes: [] }, x));
@@ -1199,6 +1209,152 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(54, "실제 �
   noErrors();
 });
 
+
+/* ── 6판 — 고른 기술 유지 (2026-12-14 Codex 검수: #a/dir/bl-posture 따라 하기가 v4-fd-07 에서 단서 읽기로 바뀌고 자세 항목 0개) ──
+   상황에 기술이 여럿이면 기술 화면에서 고른 기술이 상황 · 채점표 · 요청 · 반복 · 새 문제 · 다시 · 이어 하기 · 음성 · 기록 내내 첫째로 남아야 한다 */
+const V6 = { version: "v6t", areas: [{ id: "ar-humor", name: "유머" }, { id: "ar-body", name: "바디랭귀지", kind: "body" }, { id: "ar-romance", name: "이성 소통" }, { id: "ar-social", name: "사회성" }], coach: V5.coach, cues: [],
+  wiki: [W5("so-a", "ar-social", { name: "분위기 읽기 — 꾸민", criteria: ["질문 — 상대 말에 이어 물었다", "온도 — 진지하면 공감부터"], steps: ["온도 보기", "맞춰 받기"] }),
+    W5("bl-p", "ar-body", { name: "자세 — 힘 빼고 상대 쪽으로", criteria: ["힘 빼기 — 어깨 힘을 알아채고 풀었다", "방향 — 몸을 상대 쪽으로 열었다"], steps: ["숨 내쉬기", "어깨 내리기", "상체를 상대 쪽으로"], goal: "어깨 힘 빼고 몸을 상대 쪽으로" }),
+    W5("hm-r", "ar-humor", { name: "이름 붙이기 — 꾸민" })] };
+V6.dirs = V6.wiki.map(w => ({ id: w.id, area: w.area, name: w.name, one: "", items: [w.id] }));
+const SIT6 = { items: [
+  S5("m1", "대면 대화", ["so-a", "bl-p"], undefined, { criteria: ["질문 — 상대 말에 이어 물었다"], good: "첫기술 좋은 답", bad: "첫기술 아쉬운 답", why: "첫기술 해설", goal: "첫기술 목표", example: { situ: "첫기술 예 장면", say: "첫기술 예시 말", why: "왜" }, hint: "첫기술 힌트", method: "첫기술 쓰는 법" }),
+  S5("m2", "카톡", ["so-a", "bl-p"], undefined, { good: "g", bad: "b", why: "w" }),
+  S5("p1", "대면 대화", ["bl-p"], "learn", { example: { situ: "자세 예 장면", say: "어깨를 내리고 앉으며 반가워요", why: "힘 빼기" }, hint: "숨 먼저" }),
+  S5("p2", "첫 만남", ["bl-p"], "check", { good: "자세 좋은 답 둘", bad: "자세 아쉬운 답 둘", why: "자세 해설 둘" }),
+  S5("p3", "모임", ["bl-p"], "check", { good: "자세 좋은 답 셋", bad: "b3", why: "w3" }),
+  S5("h1", "카톡", ["hm-r"], "learn", { example: { situ: "e", say: "커피가 촬영 소품", why: "w" } }), S5("h2", "모임", ["hm-r"], "check") ] };
+const fresh6 = (o = {}) => fresh(Object.assign({}, o, { seed: Object.assign({ "br.data/v3": V6, "br.data/sit": SIT6, "br.data/book": BOOK3 }, o.seed || {}) }));
+const cur6 = () => ev(`(() => { const p = PLAYS[route().pid]; return p ? { id: p.id, sit: p.sit, mode: p.mode, state: p.state, focus: p.focus, wsel: p.wsel || "", rep: p.rep, setId: p.setId, goal: (p.scene || {}).goal, hint: p.hint || "", ex: (p.ex || {}).say || "", wids: (p.rubric || []).map(r => r.wid), labels: (p.rubric || []).map(r => r.label), of: (p.ref || {}).of || "", tries: (p.turns[p.turns.length - 1] || { tries: [] }).tries.length } : null; })()`);
+
+await test(56, "고른 기술 유지 — 둘째 기술 상황에서도 목표 · 예시 · 채점표 · 요청 · 다시 · 반복 · 새 문제 · 이어 하기 · 음성 · 기록이 고른 기술 · 채점 불가 조합은 맞는 문제로 · 답 본 상황은 새 문제 아님 · 다 풀면 다시 풀기", async () => {
+  await fresh6({ hash: "#a/dir/bl-p" }); await waitFor(`document.querySelector('[data-v5m="write"]')`, 8000, "자세 기술 화면");
+  const pool = await ev(`techPool("bl-p").map(x => x.id)`); await ev(`location.hash = "#a/dir/bl-p"; true`);
+  ok(pool.includes("m1") && !pool.includes("m2"), "카톡(몸짓 채점 불가)이 자세 문제에 들어가거나 대면 둘째 기술 상황이 빠짐: " + pool.join(","));
+  ok(await ev(`[...document.querySelectorAll(".techc ~ details .sitc, details .sitc")].some(a => a.getAttribute("href") === "#a/sit/m1/bl-p")`), "기술 화면 상황 목록 링크에 고른 기술이 없음");
+  /* 안 푼 4판 상황(단계 없음)은 답 · 예시를 숨긴다 */
+  await ev(`location.hash = "#a/sit/m1"; true`); await waitFor(`document.querySelector('[data-v4mode="write"]')`, 4000, "m1");
+  ok(!(await ev(`/첫기술 좋은 답|첫기술 예시 말/.test(document.querySelector(".two").innerHTML)`)), "안 푼 상황에 답 · 예시가 보임");
+  /* 둘째 기술 상황 — 직접 쓰기 */
+  await ev(`startSit("a", "m1", "write", { wid: "bl-p" }); true`); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].state === "turn"`, 8000, "m1 자세로");
+  let c = await cur6();
+  ok(c.focus[0] === "bl-p" && c.wsel === "bl-p" && c.wids.filter(k => k === "bl-p").length >= 2, "고른 기술이 첫째 · 채점표 둘 아님: " + JSON.stringify(c));
+  ok(c.goal === "어깨 힘 빼고 몸을 상대 쪽으로" && c.of === "분위기 읽기", "목표가 고른 기술 아님 · 해설 기준 표시 없음: " + JSON.stringify(c));
+  ok(await ev(`/어깨 힘 빼고/.test(document.querySelector(".ctx-goal").textContent) && !document.querySelector(".opt")`), "화면 목표");
+  ok((await ev(`document.querySelector(".hd .back, header .back, #hd .back").getAttribute("href")`)) === "#a/dir/bl-p", "뒤로가 기술 화면 아님");
+  await setVal("#v3-body", "숨을 내쉬며 어깨를 내리고 상체를 상대 쪽으로"); await answer("오늘 어땠어요?"); await waitFor(`PLAYS[route().pid].state === "scored"`, 8000, "채점");
+  let q = (await reqs(`/행동 채점/`)).slice(-1)[0];
+  ok(/사용자가 고른 연습 기술: 자세 — 힘 빼고/.test(q) && /힘 빼기 — 어깨 힘을/.test(q) && /숨 내쉬기 → 어깨 내리기/.test(q) && !/첫기술 쓰는 법/.test(q), "채점 요청이 고른 기술 기준 아님");
+  ok(/「분위기 읽기」 기준 예문/.test(await ev(`document.querySelector(".refbox") ? document.querySelector(".refbox").textContent : ""`)), "해설에 다른 기술 기준 표시 없음");
+  await click("[data-v3retry]"); await waitFor(`PLAYS[route().pid].state === "turn"`, 3000, "다시"); c = await cur6(); ok(c.focus[0] === "bl-p" && c.wids.includes("bl-p"), "다시에서 기술 바뀜");
+  /* 이어 하기 — 같은 방법을 다시 고르면 하던 장면으로(다른 기술로 시작한 건 따로) */
+  const live = c.id; await ev(`location.hash = "#a/dir/bl-p"; true`); await waitFor(`document.querySelector('[data-v5m="write"]')`, 4000, "기술 화면");
+  await ev(`startSit("a", "m1", "write", { wid: "bl-p" }); true`); await waitFor(`route().pid === ${JSON.stringify(live)}`, 4000, "이어 하기");
+  await ev(`startSit("a", "m1", "write"); true`); await waitFor(`route().pid && route().pid !== ${JSON.stringify(live)}`, 4000, "첫 기술로는 새 장면");
+  c = await cur6(); ok(c.focus[0] === "so-a" && !c.wsel && c.wids[0] === "so-a", "기본(고른 것 없음)은 첫 기술 그대로: " + JSON.stringify(c));
+  /* 반복 세트 — 다음 반복도 고른 기술 */
+  await ev(`startSit("a", "m1", "rep", { wid: "bl-p" }); true`); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].mode === "rep" && PLAYS[route().pid].wsel === "bl-p"`, 8000, "반복 1");
+  await setVal("#v3-body", "어깨를 내림"); await answer("한 마디"); await waitFor(`PLAYS[route().pid].state === "scored"`, 8000, "반복 채점");
+  await click('[data-v4fin="next"]'); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].rep === 2 && PLAYS[route().pid].state === "turn"`, 8000, "반복 2");
+  c = await cur6(); ok(c.focus[0] === "bl-p" && c.wsel === "bl-p" && c.wids.includes("bl-p"), "반복 2에서 기술 바뀜: " + JSON.stringify(c));
+  /* 따라 하기 → 새 문제 · 새 문제 → 다른 새 문제 · 다 풀면 다시 풀기 */
+  await ev(`techStart("a", "bl-p", "learn"); true`); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].mode === "learn"`, 8000, "따라 하기");
+  c = await cur6(); ok(c.sit === "p1" && c.focus[0] === "bl-p" && /어깨를 내리고/.test(c.ex), "따라 하기 상황 · 예시: " + JSON.stringify(c));
+  await setVal("#v3-body", "어깨를 내림"); await answer("반가워요"); await waitFor(`PLAYS[route().pid].state === "scored"`, 8000, "따라 하기 채점");
+  await click('[data-v4fin="check"]'); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].mode === "check" && PLAYS[route().pid].state === "turn"`, 8000, "새 문제");
+  c = await cur6(); ok(["p2", "p3", "m1"].includes(c.sit) && c.sit !== "p1" && c.focus[0] === "bl-p" && c.wids.includes("bl-p"), "새 문제가 고른 기술 · 본 상황 아님: " + JSON.stringify(c));
+  ok(!/자세 좋은 답|첫기술 좋은 답/.test(await ev(`document.querySelector(".pmain").innerHTML`)), "새 문제에 답이 보임");
+  const solvedNow = [c.sit];
+  await setVal("#v3-body", "몸을 돌림"); await answer("처음 뵙겠어요"); await waitFor(`PLAYS[route().pid].state === "scored"`, 8000, "새 문제 채점");
+  await click('[data-v4fin="check"]'); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].mode === "check" && PLAYS[route().pid].state === "turn" && PLAYS[route().pid].sit !== ${JSON.stringify(c.sit)}`, 8000, "다른 새 문제");
+  c = await cur6(); ok(c.focus[0] === "bl-p" && c.sit !== "p1", "다른 새 문제도 고른 기술: " + JSON.stringify(c)); solvedNow.push(c.sit);
+  await setVal("#v3-body", "어깨 힘을 뺌"); await answer("네"); await waitFor(`PLAYS[route().pid].state === "scored"`, 8000, "둘째 새 문제 채점");
+  /* 음성 — 하던 장면에서 만든 훈련문은 같은 기술 채점표 */
+  const vx = await ev(`(() => { const p = PLAYS[route().pid], x = makeVoice(voiceTarget(route())); return { same: JSON.stringify(x.rubric) === JSON.stringify(sitRubric(sitOf(p.sit), p.chan, "bl-p")), w: x.wsel, has: x.rubric.some(r => r.wid === "bl-p") }; })()`);
+  ok(vx.same && vx.w === "bl-p" && vx.has, "음성 훈련문 채점표가 고른 기술 아님: " + JSON.stringify(vx));
+  await click('[data-v4fin="end"]'); await waitFor(`PLAYS[route().pid].state === "done"`, 4000, "끝");
+  /* 남은 새 문제 */
+  const left = await ev(`freshN(wikiOf("bl-p"))`);
+  await ev(`location.hash = "#a/dir/bl-p"; true`); await waitFor(`document.querySelector('[data-v5m="check"]')`, 4000, "기술 화면");
+  const ck = await ev(`document.querySelector('[data-v5m="check"]').textContent`);
+  ok(left === 0 ? /다시 풀기/.test(ck) : /안 푼 것/.test(ck), "새 문제 남은 수 표시: " + left + " / " + ck);
+  ok(/이 기술 연습 [3-9]번/.test(await ev(`document.querySelector(".whead").textContent`)), "기술 기록이 고른 기술로 안 셈");
+  /* 채점 불가 조합 → 맞는 문제로 */
+  await ev(`startSit("a", "m2", "write", { wid: "bl-p" }); true`); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].state === "turn" && PLAYS[route().pid].sit !== "m2"`, 8000, "맞는 문제로");
+  c = await cur6(); ok(c.focus[0] === "bl-p" && c.wids.includes("bl-p"), "채점 불가 조합이 맞는 문제로 안 감: " + JSON.stringify(c)); ok(/채점할 수 없어요/.test(await toastText()), "알림");
+  /* 상황 화면 — 기술 고르기 · 그 기술 채점표 · 비교 잠금 · 고른 기술로 시작 */
+  await ev(`location.hash = "#a/sit/m1/bl-p"; true`); await waitFor(`document.querySelector('[aria-label="이 상황에서 연습할 기술"]')`, 4000, "상황 화면 기술 고르기");
+  const sv = await ev(`({ on: document.querySelector('[aria-label="이 상황에서 연습할 기술"] .on').textContent, aside: document.querySelector("aside").textContent, judge: (document.querySelector('[data-v4off*="첫 기술 기준"]') || {}).tagName || "", go: document.querySelector('[data-v4mode="write"]').dataset.v4w })`);
+  ok(/자세/.test(sv.on) && /힘 빼기/.test(sv.aside) && sv.judge && sv.go === "bl-p", "상황 화면이 고른 기술 기준 아님: " + JSON.stringify(sv));
+  await ev(`location.hash = "#a/sit/m1"; true`); await waitFor(`/첫기술 좋은 답/.test(document.querySelector(".two").innerHTML)`, 4000, "푼 뒤엔 해설 열림");
+  await ev(`location.hash = "#a/sit/m2/bl-p"; true`); await waitFor(`/채점할 수 없어요/.test(document.querySelector(".two").textContent)`, 4000, "채점 불가 안내");
+  ok(await ev(`!!document.querySelector('.two [data-v5t="bl-p"][data-v5m="write"]')`), "맞는 문제로 가는 단추 없음");
+  noErrors();
+});
+
+if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(55, "실제 자료(로컬 · 공개 안 함) — 모든 기술 × 모든 방법 · 이어 가기에서 고른 기술 유지 · 모든 기술-상황 쌍 채점표 · 기술마다 배우기 · 새 문제 · 2판 33 주소 · 첫 말", async () => {
+  const RV = JSON.parse(readFileSync(process.env.BR_REAL_V3, "utf8")), RS = JSON.parse(readFileSync(process.env.BR_REAL_SIT, "utf8"));
+  await fresh({ seed: { "br.data/v3": RV, "br.data/sit": RS }, hash: "#a/dir/bl-posture" }); await waitFor(`V3D && SITD && document.querySelector('[data-v5m="learn"]')`, 8000, "실제 자세 기술 화면");
+  /* 재현: 자세 → 예시 보고 따라 하기 */
+  await click('[data-v5m="learn"]'); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].state === "turn"`, 8000, "자세 따라 하기");
+  let c = await cur6(); ok(c.focus[0] === "bl-posture" && c.wids.filter(k => k === "bl-posture").length >= 1, "자세 따라 하기가 다른 기술로: " + JSON.stringify(c));
+  /* 모든 기술-상황 쌍 */
+  const pr = await ev(`(() => { const out = { pairs: 0, other: 0, fit: 0, unfit: [], thin: [], leak: [] };
+    sitAll().filter(x => !x.der && x.opening).forEach(x => (x.skills || []).filter(wikiOf).forEach(k => { out.pairs++; if (x.skills[0] !== k) out.other++;
+      const R = sitRubric(x, chanOf(x.category), k), n = R.filter(r => r.wid === k).length;
+      if (!n) { out.unfit.push(x.id + ">" + k); if (techPool(k).some(y => y.id === x.id)) out.leak.push(x.id + ">" + k); return; }
+      out.fit++; const can = (wikiOf(k).criteria || []).filter(c => chanOk(chanOf(x.category), actOf(c, wikiOf(k)), c)).length; if (n < Math.min(2, can)) out.thin.push(x.id + ">" + k + " " + n + "/" + can); }));
+    return out; })()`);
+  console.log("    쌍:", JSON.stringify({ pairs: pr.pairs, other: pr.other, fit: pr.fit, unfit: pr.unfit.length, thin: pr.thin.length }));
+  ok(!pr.leak.length, "채점 안 되는 쌍이 기술 문제에 들어감: " + pr.leak.slice(0, 8).join(", ")); ok(!pr.thin.length, "고른 기술 항목이 모자란 쌍: " + pr.thin.slice(0, 8).join(", "));
+  /* 기술마다 — 배우기 · 새 문제 · 고른 기술로 시작 */
+  const sk = await ev(`(() => wikis().filter(w => w.kind === "skill").map(w => { const L = techPool(w.id), own = L.filter(x => x.skills[0] === w.id);
+    const lr = own.filter(x => x.stage === "learn"), ck = own.filter(x => x.stage === "check");
+    return { id: w.id, learn: lr.length, check: ck.length, cats: new Set(ck.map(x => x.category)).size, overlap: lr.filter(x => ck.some(y => y.id === x.id)).length,
+      modes: ["learn", "write", "rep", "check"].filter(m => !techPick(w.id, m)) }; }))()`);
+  const bad = sk.filter(x => x.learn < 1 || x.check < 2 || x.cats < 2 || x.modes.length);
+  ok(!bad.length, "배우기 1 · 새 문제 2(다른 분류) · 방법이 모자란 기술: " + JSON.stringify(bad));
+  const fails = [], nap = () => new Promise(r => setTimeout(r, 10500));   /* 크롬은 10초에 주소 바꾸기 200번을 넘으면 무시한다 — 시험이 빠르게 누를 때만 */
+  for (const [i, w] of sk.entries()) { if (i && i % 25 === 0) await nap();
+    for (const m of ["learn", "write", "rep", "check", "judge"]) {
+      const r = await ev(`(() => { const before = route().pid; const x = techPick(${JSON.stringify(w.id)}, ${JSON.stringify(m)}); if (!x) return { none: true };
+        const p = startSit("a", x.id, ${JSON.stringify(m)}, { wid: ${JSON.stringify(w.id)} }); if (!p) return { fail: x.id };
+        return { sit: p.sit, f: p.focus[0], ws: p.wsel, n: (p.rubric || []).filter(r => r.wid === ${JSON.stringify(w.id)}).length, req: ${JSON.stringify(m)} === "judge" ? true : v4Lines(p).some(l => l.indexOf((wikiOf(${JSON.stringify(w.id)}) || {}).name || "@@") >= 0) }; })()`);
+      if (r.none) continue;
+      if (r.fail || r.f !== w.id || (m !== "judge" && (r.ws !== w.id || !r.n || !r.req))) fails.push(w.id + "/" + m + " " + JSON.stringify(r));
+    }
+  }
+  ok(!fails.length, "고른 기술이 바뀌거나 채점표에 없음: " + fails.slice(0, 6).join(" | "));
+  /* 이어 가기 — 따라 하기 → 새 문제 → 다른 새 문제, 반복 다음 · 다시 (기술마다) */
+  await nap(); const cont = [], ansB = async s => { await waitFor(`document.getElementById("v3-say")`, 8000, "답 칸"); await ev(`(() => { const b = document.getElementById("v3-body"); if (b) { b.value = "몸을 상대 쪽으로 돌리고 눈을 맞춤"; b.dispatchEvent(new Event("input", { bubbles: true })); } return true; })()`); await answer(s); };
+  for (const [i, w] of sk.entries()) { if (i && i % 12 === 0) await nap();
+    await ev(`techStart("a", ${JSON.stringify(w.id)}, "learn"); true`); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].mode === "learn" && PLAYS[route().pid].state === "turn"`, 8000, w.id + " 따라 하기");
+    await ev(`(() => { const b = document.getElementById("v3-body"); if (b) { b.value = "어깨 힘을 빼고 상대 쪽으로 몸을 돌림"; b.dispatchEvent(new Event("input", { bubbles: true })); } return true; })()`);
+    await answer("이어 가기 시험 답"); await waitFor(`PLAYS[route().pid].state === "scored"`, 8000, w.id + " 채점");
+    await click("[data-v3retry]"); await waitFor(`PLAYS[route().pid].state === "turn"`, 3000, "다시"); c = await cur6(); if (c.focus[0] !== w.id) cont.push(w.id + " 다시");
+    await ansB("다시 답"); await waitFor(`PLAYS[route().pid].state === "scored"`, 8000, w.id + " 다시 채점"); const lid = c.id;
+    await click('[data-v4fin="check"]'); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].id !== ${JSON.stringify(lid)} && PLAYS[route().pid].mode === "check"`, 8000, w.id + " 새 문제");
+    c = await cur6(); if (c.focus[0] !== w.id || !c.wids.includes(w.id) || c.sit === (await ev(`PLAYS[${JSON.stringify(lid)}].sit`))) cont.push(w.id + " 새 문제 " + JSON.stringify(c));
+    await ansB("새 문제 답"); await waitFor(`PLAYS[route().pid].state === "scored"`, 8000, w.id + " 새 문제 채점"); const cid = c.id;
+    await click('[data-v4fin="check"]'); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].id !== ${JSON.stringify(cid)} && PLAYS[route().pid].mode === "check"`, 8000, w.id + " 다른 새 문제");
+    c = await cur6(); if (c.focus[0] !== w.id || !c.wids.includes(w.id)) cont.push(w.id + " 다른 새 문제 " + JSON.stringify(c));
+    await ev(`techStart("a", ${JSON.stringify(w.id)}, "rep"); true`); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].mode === "rep" && PLAYS[route().pid].state === "turn"`, 8000, w.id + " 반복");
+    await ansB("반복 답"); await waitFor(`PLAYS[route().pid].state === "scored"`, 8000, w.id + " 반복 채점");
+    await click('[data-v4fin="next"]'); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].rep === 2 && PLAYS[route().pid].state === "turn"`, 8000, w.id + " 반복 2");
+    c = await cur6(); if (c.focus[0] !== w.id || !c.wids.includes(w.id)) cont.push(w.id + " 반복 2 " + JSON.stringify(c));
+  }
+  ok(!cont.length, "이어 가기에서 기술이 바뀜: " + cont.slice(0, 5).join(" | "));
+  /* 2판 33 — 실제 주소 · 첫 말 · 진입 */
+  await nap(); const ids = OLD5.practice.concat(OLD5.sims, OLD5.body);
+  const miss = [];
+  for (const id of ids) { await ev(`location.hash = "#a/sit/" + ${JSON.stringify(id)}; true`);
+    const r = await ev(`new Promise(res => setTimeout(() => { const x = sitOf(${JSON.stringify(id)}); res({ x: !!x, op: !!(x && x.opening), say: !!document.querySelector(".say4"), go: !!document.querySelector("[data-v4go]"), leg: !!(x && x.legacy) }); }, 60))`);
+    if (!r.x || !r.op || !r.say || !r.go || !r.leg) miss.push(id + JSON.stringify(r)); }
+  ok(!miss.length, "2판 주소가 안 열림: " + miss.join(", "));
+  const bd = await ev(`["bd-eye","bd-posture","bd-face","bd-distance","bd-voice","bd-calm"].map(id => { const x = sitOf(id); return x ? { id, ch: chanOf(x.category), body: sitRubric(x, chanOf(x.category), x.skills[0]).some(r => r.act === "body" || r.act === "voice"), ctx: x.context.length > 20 } : { id }; })`);
+  ok(bd.every(b => b.ch && b.body && b.ctx), "2판 몸짓 상황 · 행동 항목 · 맥락: " + JSON.stringify(bd));
+  noErrors();
+});
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

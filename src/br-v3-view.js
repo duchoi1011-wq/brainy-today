@@ -20,7 +20,7 @@ function v3Head(r){
   let left;
   if (p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id)) {
     const dd = r.sub === "dir" && dirOf(r.did);
-    const back = p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? ["#" + v + "/lib", "상황"] : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
+    const back = p && p.sit && p.wsel ? ["#" + v + "/dir/" + encodeURIComponent(p.wsel), "기술"] : p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? ["#" + v + "/lib", "상황"] : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
       : dd ? (v === "a" ? ["#a/plan/" + dd.area, (areaOf(dd.area) || {}).name || "영역"] : ["#b/gym", "훈련장"]) : r.sub === "plan" ? ["#a", "훈련"] : r.sub === "book" ? ["#" + v + "/book", "교과서"] : ["#b", "이야기"];
     left = `<a class="back" href="${back[0]}" aria-label="${back[1]}로 돌아가기">← ${back[1]}</a><div class="brand"></div>`;
   } else left = `<div class="brand"><h1><span class="logo" aria-hidden="true">큰</span>큰바위 훈련기</h1></div>`;
@@ -162,7 +162,7 @@ function doneV3(v, p){
     ${howChips(p) ? `<div class="stack tight"><span class="tiny muted">복기 · 기술 쓰는 법 다시 보기</span>${howChips(p)}</div>` : ""}<details class="more"${p.exam || (ch && ch.exam) ? " open" : ""}><summary>복기 · 턴마다 채점 근거와 해설</summary><ol class="turnlist">${rev}</ol></details><details class="more"><summary>턴마다 첫 시도 → 이어 간 것</summary><ol class="turnlist">${turns}</ol></details>
     <p class="tiny muted">상대의 호감이나 내 매력은 점수로 매기지 않아요. ${esc(s.used || "")}</p></section>
     <div class="btns">${nextCh ? `<a class="btn pri big" href="${v === "b" ? `#b/prep/${esc(st.id)}/${nextCh.n}` : `#a/sum`}">다음 · ${nextCh.n}장 ${esc(nextCh.title)} →</a>` : ""}
-      ${p.sit ? `${setSummary(p)}<button type="button" class="btn pri" data-v4go="${esc(p.sit)}" data-v4mode="${esc(p.mode === "rep" ? "rep" : p.mode || "write")}">같은 상황 다시 연습</button><a class="btn" href="#${v}/sit/${encodeURIComponent(p.sit)}">다른 방법으로</a>` : !p.story ? `<button type="button" class="btn pri" data-v3again-play="${esc(p.id)}">같은 기술로 새 장면</button>` : ""}<button type="button" class="btn" data-v3sheet="voice">🎙 음성으로 이어 하기</button><a class="btn" href="#${v}/log">기록</a></div>`;
+      ${p.sit ? `${setSummary(p)}<button type="button" class="btn pri" data-v4go="${esc(p.sit)}" data-v4mode="${esc(p.mode === "rep" ? "rep" : p.mode || "write")}"${p.wsel ? ` data-v4w="${esc(p.wsel)}"` : ""}>같은 상황 다시 연습</button><a class="btn" href="#${v}/sit/${encodeURIComponent(p.sit)}${p.wsel ? "/" + encodeURIComponent(p.wsel) : ""}">다른 방법으로</a>${p.wsel && p.mode !== "judge" ? `<button type="button" class="btn" data-v5t="${esc(p.wsel)}" data-v5m="check">이 기술 새 문제</button>` : ""}` : !p.story ? `<button type="button" class="btn pri" data-v3again-play="${esc(p.id)}">같은 기술로 새 장면</button>` : ""}<button type="button" class="btn" data-v3sheet="voice">🎙 음성으로 이어 하기</button><a class="btn" href="#${v}/log">기록</a></div>`;
 }
 function bar(name, p, m, t){ const pc = m ? Math.round(p / m * 100) : 0; return `<div class="bar"><span>${esc(name)}</span><span class="track"><i class="${t}" style="width:${pc}%"></i></span><span class="num">${p}/${m}</span></div>`; }
 
@@ -367,7 +367,7 @@ function v3Route(a){
   else if (s === "dir") r.did = a[2] || "";
   else if (s === "book") r.uid = a[2] || "";
   else if (s === "lib") r.cat = a[2] || "";
-  else if (s === "sit") r.sit = a[2] || "";
+  else if (s === "sit") { r.sit = a[2] || ""; r.sw = a[3] || ""; }   /* 6판 — #<v>/sit/<상황>/<기술>: 그 기술로 연습 */
   else if (s === "prep") { r.sid = a[2] || ""; r.ch = +(a[3] || 0); }
   return r;
 }
@@ -382,7 +382,7 @@ function v3View(r){
   if (r.sub === "dir") return dirView(v, r.did);
   if (r.sub === "book") return bookView(v, r.uid);
   if (r.sub === "lib") return libView(v, r);
-  if (r.sub === "sit") return sitView(v, r.sit);
+  if (r.sub === "sit") return sitView(v, r.sit, r.sw);
   if (v === "a") return r.sub === "plan" ? aPlan(r.area) : r.sub === "sum" ? aSum() : aHome();
   return r.sub === "prep" ? bPrep(r.sid, r.ch) : r.sub === "gym" ? bGym() : bHome();
 }
