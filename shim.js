@@ -441,7 +441,7 @@
      「마지막 동기화」= 맥 동기화가 마지막으로 돈 시각 (mac/main.seenAt, 맥이 30초마다 적음). 90초 넘게 없으면 맥 꺼짐.
      scope 는 지금 "밀린 것" — 나중에 "전체"(중간 결산 전체)로 넓힐 자리. 맥에서만 되는 일이 안 되면 따로 표시하지 않는다. */
   var MAC_PATH = "mac/main", MAC_FRESH = 90 * 1000, BS_SCOPE = "밀린 것";
-  /* 데이터 절약(핫스팟) 스위치 — mac/datasaver {on}. 맥(볼트 datasaver.py)이 30초마다 읽고, 따른 값을 mac/main.saver 로 돌려준다.
+  /* 데이터 절약(핫스팟) 스위치 — mac/datasaver {on}. 맥(볼트 datasaver.py)이 1분 안에 읽고, 따른 값을 mac/main.saver 로 돌려준다.
      켜고 끄는 단추는 Brainy 홈(BRAINY.saver.set) · 다른 앱은 동기화 알약에 「📶 절약」만 보인다 (2026-12-14 동욱 「핫스팟 … 데이터가 너무 터지지 않게 … 브레이니에서 버튼」) */
   var SAVER_PATH = "mac/datasaver", saverFns = [];
   var bs = { mac: null, cmd: null, saver: null, saverRead: false, busy: false, err: "", el: null, txt: null, tip: null, tipT: 0, read: false };
@@ -458,7 +458,7 @@
   }
   function p2(n) { return (n < 10 ? "0" : "") + n; }
   function hm(iso) { var d = new Date(iso || ""); return isNaN(d) ? "" : p2(d.getHours()) + ":" + p2(d.getMinutes()); }
-  function macOn() { return !!(bs.mac && Date.now() - Date.parse(bs.mac.seenAt || 0) < MAC_FRESH); }
+  function macOn() { return !!(bs.mac && Date.now() - Date.parse(bs.mac.seenAt || 0) < Math.max(MAC_FRESH, 3000 * (+bs.mac.every || 0))); }   // 데이터 절약 중엔 맥 신호가 약 1분마다 — every(초)의 3배까지 기다린다 (2026-12-14)
   function bsOpen(c) { return !!c && /보내는 중|처리 중|맥 대기/.test(c.status || ""); }
   function bsRecent(c, ms) { return !!c && !bsOpen(c) && Date.now() - Date.parse(c.doneAt || c.createdAt || 0) < ms; }
   function bsMount() {
