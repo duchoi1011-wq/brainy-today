@@ -188,6 +188,8 @@ ul.src{padding-left:18px;margin:4px 0}
 ul.src li{margin:4px 0}
 .pickrow{min-height:56px}
 /*@include work.css*/
+/*@include learn-note.css*/
+/*@include br-v3.css*/
 </style>
 
 <header id="hd">
@@ -217,7 +219,7 @@ ul.src li{margin:4px 0}
    앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 쓴 도움 — 연습은 스스로 끝난다, 실전은 실전 탭에서 따로) · br.sim/<id> 상황극 · br.body/<id> 몸짓 관찰 · br.pref/ai 상황극 모델 · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
    피드백은 맥(본계정) Claude — shim sample.json, 같이 하기 칸과 같은 길. 점수 · 별 · 연속 일수는 만들지 않는다.
    나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · br-sim.js 썸 · 연애 상황극과 모델 고르기 · br-body.js 몸짓 연습 · bigrock-brainy.js 옆 Brainy 창(고치기). */
-let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
+let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
 const nowIso = () => new Date().toISOString();
@@ -246,7 +248,8 @@ let QERR = "", FLUSHING = false;
 const INFLIGHT = {};
 function queue(){ return lsGet(Q_KEY, {}); }
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const isLive = path => { const c = path.slice(0, path.indexOf("/")); return c === "br.sess" ? LIVE.sess : c === "br.real" ? LIVE.real : c === "br.sim" ? LIVE.sim : c === "br.body" ? LIVE.body : c === "br.pref" ? LIVE.pref : true; };
+const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav" };
+const isLive = path => { const k = LIVE_OF[path.slice(0, path.indexOf("/"))]; return k ? LIVE[k] : true; };
 function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }
 function qDropIf(path, sent){ const q = queue(); if (path in q && sameJson(q[path], sent)) { delete q[path]; lsPut(Q_KEY, q); } }
 const pendingCount = () => Object.keys(queue()).length;
@@ -283,7 +286,9 @@ const logLine = (id, o) => put("br.log/" + id, Object.assign({ at: nowIso(), sta
 
 /* ── 주소 — 자리마다 #… (앱 규칙 「만들 때」 9) ── */
 function route(){
-  const a = decodeURIComponent((location.hash || "#today").slice(1)).split("/");
+  const a = decodeURIComponent((location.hash || "").slice(1)).split("/");
+  if (!a[0]) return v3Route([lsGet("br.variant", "a") === "b" ? "b" : "a"]);   /* 3판 — 첫 화면은 마지막에 고른 A · B */
+  if (a[0] === "a" || a[0] === "b") return v3Route(a);
   if (a[0] === "practice") return { v: "practice", skill: a[1] || "", act: a[2] || "", sid: a[2] === "s" ? a[3] || "" : "" };
   if (a[0] === "real") return { v: "real", cid: a[1] && a[1] !== "new" ? a[1] : "", isNew: a[1] === "new", sub: a[2] || "" };
   if (a[0] === "log") return { v: "log", skill: a[1] || "", sid: a[2] || "" };
@@ -295,8 +300,16 @@ function route(){
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
 const WIDE = window.matchMedia("(min-width:1100px)");
 
+const TAB0 = document.getElementById("tabbar").innerHTML;
 function render(){
   const r = route(), main = document.getElementById("view");
+  document.body.classList.toggle("v3", isV3(r)); document.body.classList.toggle("va", r.v === "a"); document.body.classList.toggle("vb", r.v === "b");
+  if (isV3(r)) {   /* 3판 A · B — 머리말 · 탭 · 화면 모두 br-v3-view.js */
+    document.body.classList.toggle("work", v3Work(r));
+    v3Head(r); v3Tabs(r); main.innerHTML = v3View(r);
+    sheetPaint(); WT.mount(); paintSaved(); afterRender(r); v3Sheet(); return;
+  }
+  if (document.getElementById("tabbar").innerHTML !== TAB0) document.getElementById("tabbar").innerHTML = TAB0;
   const work = (r.v === "practice" && !!r.sid) || (r.v === "sim" && !!r.ssid);
   document.body.classList.toggle("work", work);
   document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === (r.v === "body" ? "practice" : r.v); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -599,10 +612,10 @@ function settingsView(){
 
 /* ── 코치에게 묻기 — 같이 하기 칸(work-talk.js). 컴퓨터는 오른쪽 칸, 폰은 아래에서 올라오는 창 (시안 A) ── */
 let SHEET = false;
-const coachSlotId = () => { const r = route(); return r.sid ? "s-" + r.sid : r.cid ? "r-" + r.cid : "general"; };
+const coachSlotId = () => { const r = route(); return r.pid ? "p-" + r.pid : r.sid ? "s-" + r.sid : r.cid ? "r-" + r.cid : "general"; };
 function coachSide(){ return WIDE.matches ? WT.slot(coachSlotId(), coachCfg()) : ""; }
 function sheetPaint(){
-  const w = document.getElementById("sheetwrap"), r = route(), can = (r.v === "practice" && r.sid) || (r.v === "real" && r.cid);
+  const w = document.getElementById("sheetwrap"), r = route(), can = (r.v === "practice" && r.sid) || (r.v === "real" && r.cid) || (isV3(r) && !!r.pid);
   if (!SHEET || WIDE.matches || !can) { if (w.innerHTML) w.innerHTML = ""; SHEET = SHEET && !WIDE.matches && !!can; return; }
   w.innerHTML = `<div id="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="grab"><b id="sh-t">코치에게 묻기</b><button type="button" class="iconbtn" data-close aria-label="닫기">✕</button></div><div class="body">${WT.slot(coachSlotId(), coachCfg())}</div></div>`;
 }
@@ -632,6 +645,12 @@ function coachRules(){
     if (s.fb) L.push("받은 피드백: 관찰 " + s.fb.observe + " / 되는 부분 " + (s.fb.works || "없음") + " / 바꿀 한 가지 " + (s.fb.change || "없음") + " / 대안 " + (s.fb.alts || []).join(" | "));
     (s.retries || []).forEach((x, i) => L.push(`다시 ${i + 1}: 「${x.text}」`)); }
   if (rv) L.push(`[지금] 실전 복기 쓰는 중 — 행동: ${rv.text} (${(skillOf(rv.skill) || {}).name || "직접"})`);
+  const p = r.pid && PLAYS[r.pid];
+  if (p) { const tu = (p.turns || [])[p.turns.length - 1] || {}, tr = lastTry(tu) || {};
+    L.push(`[지금] 3판 상황극 — ${(p.scene || {}).title || ""} · ${(p.scene || {}).situation || ""}`, "채점 기준: " + (p.rubric || []).map(x => x.label).join(" / "));
+    if (examLock(p)) L.push("- 지금은 종합시험 장면이다. 정답 · 고를 말 · 상대 속마음 해석을 알려 주지 말고, 끝난 뒤 복기에서 보자고 말한다.");
+    else (p.focus || []).forEach(k => { const h = howText(k, 600); if (h) L.push(`교과서 「${(wikiOf(k) || {}).name}」 쓰는 법: ${h}`); });
+    if (tr.say) L.push(`동욱 말: 「${tr.say}」` + (tr.sc ? ` / 받은 채점: ${tr.sc.headline || ""} · 바꿀 것 ${tr.sc.change || ""}` : "")); }
   return L.join("\n");
 }
 
@@ -650,6 +669,7 @@ document.addEventListener("click", e => {
     addReal(document.getElementById("rn-sk").value, tx, whenVal("rn"), ""); try { localStorage.removeItem("br.draft.realnew"); } catch (x) {} toast("골랐어요 — 실전 「해 볼 것」에 올라갔어요"); go("#real"); return; }
   if (t.closest("[data-export]")) { exportAll(); return; }
   if (t.closest("[data-wipe]")) { wipeAll(); return; }
+  if (window.BR_V3_CLICK && window.BR_V3_CLICK(e, t)) return;
   if (window.BR_SIM_CLICK && window.BR_SIM_CLICK(e, t)) return;
   if (window.BR_BODY_CLICK && window.BR_BODY_CLICK(e, t)) return;
   if (window.BR_PRACTICE_CLICK && window.BR_PRACTICE_CLICK(e, t)) return;
@@ -689,9 +709,15 @@ function wipeAll(){
 /*@include br-practice.js*/
 /*@include br-sim.js*/
 /*@include br-body.js*/
+/*@include learn-note.js*/
+/*@include br-v3.js*/
+/*@include br-v3-book.js*/
+/*@include br-v3-view.js*/
+/*@include br-va.js*/
+/*@include br-vb.js*/
 
 window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, sims: () => SIMS, body: () => BODY, pref: () => PREF, route, skillOf, itemOf, render, openCoach };
-window.addEventListener("hashchange", () => { SHEET = false; render(); });
+window.addEventListener("hashchange", () => { SHEET = false; if (V3SHEET) { V3SHEET = ""; VOICE_NOW = ""; } render(); });
 WIDE.addEventListener("change", () => render());
 window.addEventListener("online", flush);
 setInterval(flush, 20000);
@@ -707,7 +733,10 @@ async function init(){
   const cl = window.claude; if (!cl || !cl.use) return;
   db = await cl.use("db").catch(() => null); if (!db) return;
   WT.connect(db, null);
-  cl.use("sample").then(s => { sampleApi = s; WT.connect(db, s); if (window.BR_RESUME) window.BR_RESUME(); if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); }, () => {});
+  cl.use("sample").then(s => { sampleApi = s; WT.connect(db, s); if (window.BR_RESUME) window.BR_RESUME(); if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); ["play", "story", "voice", "week"].forEach(v3Resume); }, () => {});
+  try { const c = JSON.parse(localStorage.getItem("br.cache3") || "null"); if (c && Array.isArray(c.areas)) V3D = c; } catch (e) {}
+  db.doc("br.data/v3").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.areas) && Array.isArray(v.wiki)) { V3D = v; try { localStorage.setItem("br.cache3", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});
+  db.doc("br.data/book").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.units)) BOOK = v; safeRender(); }, () => {});
   db.doc("br.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.skills)) { D = v; try { localStorage.setItem("br.cache", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});
   db.collection("br.sess").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
     const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.sess/") === 0) m[p.slice(8)] = q[p]; });   /* 이 기기에만 있는 것이 앞선다 */
@@ -720,6 +749,11 @@ async function init(){
     set(m); if (!snap.metadata.fromCache) { LIVE[live] = true; flush(); } safeRender(); if (after) after(); }, () => {});
   coll("br.sim", m => { SIMS = m; }, "sim", () => { if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); });
   coll("br.body", m => { BODY = m; }, "body");
+  coll("br.play", m => { PLAYS = m; }, "play", () => v3Resume("play"));
+  coll("br.story", m => { STORIES = m; }, "story", () => v3Resume("story"));
+  coll("br.voice", m => { VOICES = m; }, "voice", () => v3Resume("voice"));
+  coll("br.week", m => { WEEKS = m; }, "week", () => v3Resume("week"));
+  db.doc("br.fav/main").onSnapshot(s => { const q = queue()["br.fav/main"]; FAV = q || (s.exists ? s.data() : null) || { ids: {} }; if (!s.metadata || !s.metadata.fromCache) { LIVE.fav = true; flush(); } safeRender(); }, () => {});
   db.doc("br.pref/ai").onSnapshot(s => { const q = queue()["br.pref/ai"]; PREF = q || (s.exists ? s.data() : null) || null; if (!s.metadata || !s.metadata.fromCache) { LIVE.pref = true; flush(); } safeRender(); }, () => { LIVE.pref = true; });
 }
 init();
