@@ -109,7 +109,7 @@ function scoreV3(v, p, tu){
       <div class="cmpq now"><small>다시 ${s.total}/${s.max}</small><p class="quote">${esc(tr.say)}</p>${tr.body ? `<span class="tiny muted">행동: ${esc(tr.body)}</span>` : ""}</div>
       <p class="tiny muted">이야기는 고른 시도로 이어져요.</p><div class="btns"><button type="button" class="btn" data-v3next="0">첫 시도로 이어 가기</button><button type="button" class="btn pri" data-v3next="${n - 1}">이 선택으로 이어 가기</button></div></section>`; })() : "";
   return `<section class="stack tight scorebox">${head}
-    ${nx.them && nx.them.say ? `<div class="them-next"><small>${esc(playPartner(p).name || "상대")}${last ? " · 마지막 말" : ""}</small><p class="quote">${esc(nx.them.say)}</p>${nx.them.action ? `<p class="tiny muted">${esc(nx.them.action)}</p>` : ""}</div>` : ""}
+    ${nx.them && nx.them.say ? `<div class="them-next"><small>${esc(nx.them.who || playPartner(p).name || "상대")}${last ? " · 마지막 말" : ""}</small><p class="quote">${esc(nx.them.say)}</p>${nx.them.action ? `<p class="tiny muted">${esc(nx.them.action)}</p>` : ""}</div>` : ""}
     ${itemRows(v, p, sc.items, n > 1 ? first.sc.items : null)}
     ${sc.change ? `<p class="mark">다시 할 때 바꿀 한 가지 — ${esc(sc.change)}</p>` : ""}
     <div class="ask"><button type="button" class="btn sm" data-v3why="why">왜 이게 바꿀 점이에요?</button><button type="button" class="btn sm" data-v3why="mine">내 답이 더 나은데요</button></div>

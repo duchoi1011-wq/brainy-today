@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "74ee6a493d"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.talk", "bchat"]};</script>
-<script src="../shim.js?v=74ee6a493d"></script>
+<script>window.BRAINY_VERSION = "50036694a3"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.talk", "bchat"]};</script>
+<script src="../shim.js?v=50036694a3"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -745,6 +745,18 @@ body.vb header,body.vb #tabbar{background:var(--bg)}
 .v3s .pickrow{display:flex;width:100%;min-height:56px;padding:8px 12px}
 body.v3 .foot{z-index:6}
 @media (prefers-reduced-motion:reduce){.v3 *{transition:none!important;animation:none!important}}
+/* 채점 결과 — 항목마다 표시 · 근거 · 점수 */
+.v3 .item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.v3 .item .mk{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;background:var(--surface-2)}
+.v3 .item.ok .mk{background:var(--ok-bg);color:var(--ok)}.v3 .item.mid .mk{background:var(--t3-bg);color:var(--warn)}.v3 .item.no .mk{background:var(--t1-bg);color:var(--bad)}.v3 .item.na .mk{color:var(--muted)}
+.v3 .item .tx{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:14px}.v3 .item .ev{color:var(--muted)}
+.v3 .item a.src{font-size:12px;display:inline-flex;align-items:center;min-height:32px}
+.v3 .item .pt{font-weight:700;white-space:nowrap;font-size:14px}.v3 .item.na .pt{color:var(--muted);font-weight:600;font-size:12px}
+.v3 .them-next{background:var(--scene);color:var(--scene-ink);border-radius:14px;padding:12px}.v3 .them-next small{color:var(--scene-dim)}.v3 .them-next .muted{color:var(--scene-dim)}
+.v3 .bigscore{display:flex;flex-direction:column;gap:4px}.v3 .bigscore b{font-size:36px}.v3 .bigscore small{font-size:16px;color:var(--muted)}
+.v3 .cmpq{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.v3 .cmpq.now{border-color:var(--accent)}.v3 .cmpq small{font-size:12px;color:var(--muted)}
+.v3 .ask{display:flex;flex-wrap:wrap;gap:8px}
+.v3 .err{border:1px solid var(--bad);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
 
 </style>
 
@@ -3532,7 +3544,7 @@ function scoreV3(v, p, tu){
       <div class="cmpq now"><small>다시 ${s.total}/${s.max}</small><p class="quote">${esc(tr.say)}</p>${tr.body ? `<span class="tiny muted">행동: ${esc(tr.body)}</span>` : ""}</div>
       <p class="tiny muted">이야기는 고른 시도로 이어져요.</p><div class="btns"><button type="button" class="btn" data-v3next="0">첫 시도로 이어 가기</button><button type="button" class="btn pri" data-v3next="${n - 1}">이 선택으로 이어 가기</button></div></section>`; })() : "";
   return `<section class="stack tight scorebox">${head}
-    ${nx.them && nx.them.say ? `<div class="them-next"><small>${esc(playPartner(p).name || "상대")}${last ? " · 마지막 말" : ""}</small><p class="quote">${esc(nx.them.say)}</p>${nx.them.action ? `<p class="tiny muted">${esc(nx.them.action)}</p>` : ""}</div>` : ""}
+    ${nx.them && nx.them.say ? `<div class="them-next"><small>${esc(nx.them.who || playPartner(p).name || "상대")}${last ? " · 마지막 말" : ""}</small><p class="quote">${esc(nx.them.say)}</p>${nx.them.action ? `<p class="tiny muted">${esc(nx.them.action)}</p>` : ""}</div>` : ""}
     ${itemRows(v, p, sc.items, n > 1 ? first.sc.items : null)}
     ${sc.change ? `<p class="mark">다시 할 때 바꿀 한 가지 — ${esc(sc.change)}</p>` : ""}
     <div class="ask"><button type="button" class="btn sm" data-v3why="why">왜 이게 바꿀 점이에요?</button><button type="button" class="btn sm" data-v3why="mine">내 답이 더 나은데요</button></div>

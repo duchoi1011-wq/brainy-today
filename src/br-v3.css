@@ -152,3 +152,15 @@ body.vb header,body.vb #tabbar{background:var(--bg)}
 .v3s .pickrow{display:flex;width:100%;min-height:56px;padding:8px 12px}
 body.v3 .foot{z-index:6}
 @media (prefers-reduced-motion:reduce){.v3 *{transition:none!important;animation:none!important}}
+/* 채점 결과 — 항목마다 표시 · 근거 · 점수 */
+.v3 .item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.v3 .item .mk{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;background:var(--surface-2)}
+.v3 .item.ok .mk{background:var(--ok-bg);color:var(--ok)}.v3 .item.mid .mk{background:var(--t3-bg);color:var(--warn)}.v3 .item.no .mk{background:var(--t1-bg);color:var(--bad)}.v3 .item.na .mk{color:var(--muted)}
+.v3 .item .tx{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:14px}.v3 .item .ev{color:var(--muted)}
+.v3 .item a.src{font-size:12px;display:inline-flex;align-items:center;min-height:32px}
+.v3 .item .pt{font-weight:700;white-space:nowrap;font-size:14px}.v3 .item.na .pt{color:var(--muted);font-weight:600;font-size:12px}
+.v3 .them-next{background:var(--scene);color:var(--scene-ink);border-radius:14px;padding:12px}.v3 .them-next small{color:var(--scene-dim)}.v3 .them-next .muted{color:var(--scene-dim)}
+.v3 .bigscore{display:flex;flex-direction:column;gap:4px}.v3 .bigscore b{font-size:36px}.v3 .bigscore small{font-size:16px;color:var(--muted)}
+.v3 .cmpq{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.v3 .cmpq.now{border-color:var(--accent)}.v3 .cmpq small{font-size:12px;color:var(--muted)}
+.v3 .ask{display:flex;flex-wrap:wrap;gap:8px}
+.v3 .err{border:1px solid var(--bad);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
