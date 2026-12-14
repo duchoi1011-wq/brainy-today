@@ -164,3 +164,5 @@ body.v3 .foot{z-index:6}
 .v3 .cmpq{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.v3 .cmpq.now{border-color:var(--accent)}.v3 .cmpq small{font-size:12px;color:var(--muted)}
 .v3 .ask{display:flex;flex-wrap:wrap;gap:8px}
 .v3 .err{border:1px solid var(--bad);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+/* B(어두운 화면)에서도 코치 칸은 밝은 종이로 — 공통 부품(work-talk)이 밝은 색을 전제로 그린다 */
+body.vb #wt.br-wt,body.vb .v3s{--bg:#FAF6EE;--surface:#FFFFFF;--surface-2:#F3ECDF;--ink:#24201B;--muted:#675F55;--line:#E3D9C8;--line-strong:#B9AE9C;--accent:#B4452D;--accent-ink:#FFFFFF;--mark:#F7E7A1;--mark-ink:#3A2E00;color:var(--ink);background:var(--surface);color-scheme:light}
