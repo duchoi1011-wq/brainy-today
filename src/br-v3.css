@@ -204,3 +204,8 @@ body.vb #wt.br-wt,body.vb .v3s{--bg:#FAF6EE;--surface:#FFFFFF;--surface-2:#F3ECD
 .v3 .opt4 .ol{font-weight:700}
 @media (max-width:480px){.v3 .ctx-r{grid-template-columns:1fr;gap:2px}.v3 .ctx{padding:10px 12px}.v3 .say{font-size:18px}}
 @media (pointer:coarse){.v3 .lcat,.v3 .sitc{min-height:56px}}
+
+/* 4판 고침 — 점수 없음 고리 · 출처 칩(긴 이름은 줄임 · 전체는 title) */
+.v3 .ring.na{background:var(--surface-2)}.v3 .ring.na span{color:var(--muted)}
+.v3 .chips.srcrow{align-items:center}.v3 .chips.srcrow > .tiny{flex:0 0 auto;margin-right:2px}
+.v3 .chips.srcrow .chip,.v3 .chips.srcall .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

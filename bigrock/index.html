@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "6858e63a9e"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.talk", "bchat"]};</script>
-<script src="../shim.js?v=6858e63a9e"></script>
+<script>window.BRAINY_VERSION = "5a004aa9a6"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.talk", "bchat"]};</script>
+<script src="../shim.js?v=5a004aa9a6"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -797,6 +797,11 @@ body.vb #wt.br-wt,body.vb .v3s{--bg:#FAF6EE;--surface:#FFFFFF;--surface-2:#F3ECD
 .v3 .opt4 .ol{font-weight:700}
 @media (max-width:480px){.v3 .ctx-r{grid-template-columns:1fr;gap:2px}.v3 .ctx{padding:10px 12px}.v3 .say{font-size:18px}}
 @media (pointer:coarse){.v3 .lcat,.v3 .sitc{min-height:56px}}
+
+/* 4판 고침 — 점수 없음 고리 · 출처 칩(긴 이름은 줄임 · 전체는 title) */
+.v3 .ring.na{background:var(--surface-2)}.v3 .ring.na span{color:var(--muted)}
+.v3 .chips.srcrow{align-items:center}.v3 .chips.srcrow > .tiny{flex:0 0 auto;margin-right:2px}
+.v3 .chips.srcrow .chip,.v3 .chips.srcall .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 </style>
 
@@ -3029,7 +3034,7 @@ function newPlay(o){
   const p = { id: uid(), kind: o.story ? "chapter" : "drill", v: o.v, area: o.area || (wikiOf(focus[0]) || {}).area || "", focus, body: !!o.body, level: o.level || "learn",
     turnsMax: o.turnsMax || 3, story: o.story || "", ch: o.ch || 0, scene: o.scene || null, rubric: o.rubric || rubricFor(focus, o.body), turns: [], state: "opening", exam: !!o.exam,
     startedAt: nowIso(), ver: v3().version || "", pick: aiPick().key,
-    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review };   /* 4판 — 상황 · 학습 방법 · 채널 (br-v4.js) */
+    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review, voice: !!o.voice };   /* 4판 — 상황 · 학습 방법 · 채널 · 전화 목소리 항목 (br-v4.js) */
   PLAYS[p.id] = p;
   location.hash = "#" + o.v + "/p/" + p.id;   /* 주소 먼저 — 저장이 같은 호출 안에서 다시 그려도 또 안 생기게 (2판 연습 시작과 같은 까닭) */
   if (o.local) { p.turns = [o.local]; p.state = "turn"; v3Save("play", p); safeRender(); return p; }   /* 첫 말이 정해진 상황(직접 · 반복 · 판단)은 맥을 안 부르고 바로 */
@@ -3129,7 +3134,7 @@ const focusLines = p => ["[동욱이 연습하는 것 — 이 기준으로만 �
 const EVRULE = "- 점수(0 · 1 · 2)마다 ev 에 동욱이 이번에 한 말 · 적은 행동을 글자 그대로 옮긴다(고쳐 쓰거나 지어내지 않는다). 옮길 말이 없으면 그 항목은 pts 를 null(관찰 불가)로 — 0점이 아니다. 정수 0 · 1 · 2 · null 말고는 쓰지 않는다.";
 function dialog(p){
   const name = playPartner(p).name || "상대", L = [];
-  (p.turns || []).forEach((tu, i) => { if (tu.them) L.push(`${name}: ${tu.them.action ? "(" + tu.them.action + ") " : ""}${tu.them.say}${(tu.them.cues || []).length ? " [몸짓 단서: " + tu.them.cues.map(c => c.cue).join(", ") + "]" : ""}`); const tr = pickTry(tu); if (tr && tr.sc) L.push(`동욱: ${tr.say}${tr.body ? " [동욱 행동: " + tr.body + "]" : ""}`); });
+  (p.turns || []).forEach((tu, i) => { if (tu.them) L.push(`${name}: ${tu.them.action ? "(" + tu.them.action + ") " : ""}${tu.them.say}${(tu.them.cues || []).length ? " [몸짓 단서: " + tu.them.cues.map(c => c.cue).join(", ") + "]" : ""}`); const tr = pickTry(tu); if (tr && tr.sc) L.push(`동욱: ${tr.say || "(말 없이 행동만)"}${tr.body ? " [동욱 " + (p.chan === "phone" ? "목소리 · 쉼" : "행동") + ": " + tr.body + "]" : ""}`); });
   return L.join("\n");
 }
 function playPartner(p){ const s = STORIES[p.story]; return (s && s.partner) || (p.scene && p.scene.partner) || {}; }
@@ -3154,7 +3159,12 @@ V3CLEAN.open = v => { v = parseJson(v); const t = cleanThem(v.them); if (!t.say)
   return { scene: { title: str(s.title), place: str(s.place), situation: str(s.situation), rel: str(s.rel).slice(0, 200), before: bf, goal: str(s.goal).slice(0, 200), partner: { name: str((s.partner || {}).name), about: str((s.partner || {}).about) } }, them: t, options: arr(v.options, 3), body: arr(v.body, 4) }; };
 V3APPLY.open = (p, v) => {
   /* 4판 — 맥락을 버리지 않는다: 고른 상황(자료)은 그대로 두고 상대 이름 · 관계만 받고, 내가 쓴 장면은 원문(ask)을 남기고 AI 가 채운 맥락을 보인다 */
-  if (p.scene && p.scene.sit) { p.scene = Object.assign({}, p.scene, { partner: v.scene.partner, rel: v.scene.rel || p.scene.rel || "" }); if (p.scene.opening) v.them = Object.assign({}, v.them, { who: "", say: p.scene.opening }); }
+  /* 상황 자료: 앞 대화 · 첫 말 · 상황 글이 있으면 그대로. 비어 있는 기본 장면(위키 장면 한 줄)은 AI 가 채운 관계 · 무슨 일 · 직전 대화를 받고, 고른 장면 한 줄은 ask 로 남긴다
+     (예전엔 상대 이름 · 관계만 받아 첫 말만 덩그러니 남았다) */
+  if (p.scene && p.scene.sit) { const o = p.scene, g = v.scene || {};
+    p.scene = Object.assign({}, o, { partner: g.partner, rel: g.rel || o.rel || "", before: (o.before || []).length ? o.before : g.before || [], goal: o.goal || g.goal || "" });
+    if (!o.opening) Object.assign(p.scene, { ask: o.ask || o.situation, situation: g.situation || o.situation, where: g.place || "" });
+    if (o.opening) v.them = Object.assign({}, v.them, { who: "", say: o.opening }); }
   else if (p.scene && p.scene.fixed) { const ask = p.scene.ask || p.scene.situation; p.scene = Object.assign({}, v.scene, { ask, situation: v.scene.situation || ask, fixed: true }); }
   else if (!p.scene || !p.scene.title) p.scene = v.scene;
   else p.scene = Object.assign({}, p.scene, { rel: p.scene.rel || v.scene.rel, before: (p.scene.before || []).length ? p.scene.before : v.scene.before, goal: p.scene.goal || v.scene.goal });
@@ -3174,7 +3184,7 @@ V3P.score = (p, n) => {
     tu.tries.length > 1 ? `- 이번은 같은 턴 ${tu.tries.length}번째 시도다. 앞 시도: 「${tu.tries[tu.tries.length - 2].say}」 — 같은 기준으로 공정하게.` : "",
     "", ...storyContext(p), ...sceneLines3(p), p.scene ? `장면: ${p.scene.title} · ${p.scene.place} · ${p.scene.situation}` : "", `상대: ${name} — ${playPartner(p).about || ""}`,
     ...v4Lines(p), ...focusLines(p), "", "[지금까지 대화]", dialog(p), `${name}: ${tu.them.action ? "(" + tu.them.action + ") " : ""}${tu.them.say}${(tu.them.cues || []).length ? " [몸짓 단서: " + tu.them.cues.map(c => c.cue).join(", ") + "]" : ""}`,
-    `동욱(이번 턴): ${tr.say}`, p.chan === "chat" ? "동욱 행동: 카톡이라 없음(채점하지 않는다)" : p.chan === "phone" ? "동욱 행동: 전화라 보이지 않음(채점하지 않는다)" : `동욱 행동(이번 턴): ${tr.body || "말하지 않음 — 행동 항목은 관찰 불가"}`,
+    `동욱(이번 턴): ${tr.say || "(말 없이 행동만 — 말 항목은 관찰 불가)"}`, p.chan === "chat" ? "동욱 행동: 카톡이라 없음(채점하지 않는다)" : p.chan === "phone" ? (p.voice ? `동욱 목소리 · 쉼(스스로 적음): ${tr.body || "적지 않음 — 목소리 · 속도 · 톤 항목은 관찰 불가"}` : "동욱 행동: 전화라 보이지 않음(채점하지 않는다)") : `동욱 행동(이번 턴): ${tr.body || "적지 않음 — 행동 항목은 관찰 불가"}`,
     p.turns.length >= p.turnsMax ? `이번이 마지막 턴(${p.turnsMax}턴)이다 — 상대 말로 자연스럽게 장면을 닫고 end 를 true 로.` : `${p.turns.length}/${p.turnsMax}턴.`,
     "", `JSON 하나만: {"items":[${(p.rubric || []).map(r => `{"k":"${r.k}","pts":0,"why":"한 줄","ev":"동욱 말 인용"}`).join(",")}],"headline":"한 줄 요약(예: 말은 좋았고 고리가 빠졌어요)","change":"바꿀 한 가지","them":{"who":"말한 사람(상대가 아니면)","say":"상대 다음 말","action":"표정 · 행동","cues":[{"cue":"","reads":["",""],"hint":""}]},"options":["다음에 고를 말 3개"],"body":["다음에 고를 행동 4개"],"end":false}`
   ].filter(s => s !== "").join("\n");
@@ -3218,14 +3228,16 @@ function playDone(p){
   }
   logLine("pl-" + p.id, { kind: p.kind === "chapter" ? "chapter" : "scene", skill: p.area, skillName: p.kind === "chapter" ? "이야기 " + p.ch + "장" + (p.practice ? " · 따로 연습" : "") : p.sit ? "상황 · " + ((p.scene || {}).place || "") + " · " + ((MODE4[p.mode] || [""])[0]) : (A ? A.name : "장면"),
     situ: (p.scene || {}).title || "", first: (p.turns || []).map(tu => (tu.tries[0] || {}).say).filter(Boolean).join(" / "),
-    retry: `첫 시도 ${sc.first}/${sc.firstMax} → 이어 간 것 ${sc.total}/${sc.max}`, change: (p.sum || {}).next || "", model: (p.sum || {}).used || "", help: [p.v === "b" ? "B 화면" : "A 화면"] });
+    retry: sc.max || sc.firstMax ? `첫 시도 ${sx(sc.first, sc.firstMax)} → 이어 간 것 ${sx(sc.total, sc.max)}` : "점수 없음 — 근거 있는 항목 없음(관찰 불가)", change: (p.sum || {}).next || "", model: (p.sum || {}).used || "", help: [p.v === "b" ? "B 화면" : "A 화면"] });
 }
 /* 누르기 동작 */
 function submitTry(p){
   if (V3RUN["play/" + p.id]) return;
   const ta = document.getElementById("v3-say"), say = ta ? ta.value.trim() : "", bt = document.getElementById("v3-body"), body = (bt ? bt.value.trim() : "") || lsGet("br.v3body." + p.id, "");
-  if (!say) { toast("말을 고르거나 직접 써 주세요"); if (ta) ta.focus(); return; }
-  if (p.body && !body && !examLock(p)) { toast("몸짓 훈련이에요 — 행동도 하나 골라 주세요"); return; }
+  v4Fix(p);
+  const actOnly = !say && !!body && p.chan !== "chat" && p.chan !== "phone";   /* 대면 — 말 없이 행동만으로 받아도 된다(말을 지어내지 않게) */
+  if (!say && !actOnly) { toast(p.chan === "chat" ? "보낼 답을 써 주세요" : p.chan === "phone" ? "말을 고르거나 직접 써 주세요" : "말이나 행동 중 하나는 적어 주세요"); if (ta) ta.focus(); return; }
+  if (p.body && !body && !examLock(p)) { toast("몸짓도 보는 장면이에요 — 내가 한 행동을 적어 주세요(말 없이 한 동작도)"); const bi = document.getElementById("v3-body"); if (bi) bi.focus(); return; }
   const tu = p.turns[p.turns.length - 1]; tu.tries.push({ say, body, at: nowIso() });
   try { localStorage.removeItem("br.draft.v3." + p.id); localStorage.removeItem("br.v3body." + p.id); } catch (e) {}
   p.state = "wait"; v3Ask("play", p, "score");
@@ -3377,7 +3389,7 @@ function voiceMd(x, ctx){
     "## 너(AI)의 역할",
     `- 기본은 상황극 상대 「${partner.name || "상대"}」${partner.about ? " — " + partner.about : ""}. 만든 인물이다.`,
     "- 한 번에 한 마디만 하고 내 말을 기다린다. 길게 설명하지 않는다.", x.chan === "chat" ? "- 카톡 대화처럼 한다: 메시지 말투로 짧게. 표정 · 몸짓 · 행동(괄호)은 쓰지 않는다." : x.chan === "phone" ? "- 전화 통화처럼 한다: 보이는 표정 · 몸짓은 없다. 목소리 · 쉼만." : "- 상대의 표정 · 몸짓은 말 끝에 (괄호)로 짧게. 해석은 붙이지 않는다 — 읽는 건 내 몫이다.",
-    "- 내 몸짓은 내가 말로 설명한다(예: 「반 걸음 물러서며」). 설명이 없으면 행동은 모르는 것으로 둔다.",
+    x.chan === "chat" ? "- 카톡이라 내 행동 · 몸짓은 없다 — 보낸 글만 본다." : x.chan === "phone" ? "- 내 목소리 · 쉼은 내가 말로 설명한다(예: 「천천히 낮게」). 설명이 없으면 목소리 · 속도 · 톤은 모르는 것(관찰 불가)으로 둔다." : "- 내 몸짓은 내가 말로 설명한다(예: 「반 걸음 물러서며」). 말 없이 행동만 해도 된다. 설명이 없으면 행동은 모르는 것으로 둔다.",
     ...(exam ? ["- 종합시험이다: 도중에 코칭 · 힌트 · 채점 · 칭찬 · 다시 하기를 하지 않는다. 내가 「코치」나 「다시」라고 해도 「시험이 끝난 뒤 앱에서 봐요」라고만 하고 상대 역할을 이어 간다."]
       : ["- 내가 「코치」라고 하면 상대 역할을 멈추고 다음 말에 해 볼 한 가지만 한 줄로. 답을 대신 써 주지 않는다. 「계속」이라고 하면 상대로 돌아간다.",
         "- 내가 「다시」라고 하면 직전 내 말을 없던 걸로 하고 같은 상대 말에서 다시 받는다."]),
@@ -3607,7 +3619,13 @@ const tone = id => "t" + (areaIx(id) + 1);
 const ex = "";
 function dots(n){ n = Math.max(1, Math.min(3, n || 2)); return `<span class="lvl" aria-label="난이도 ${n}/3">${"●".repeat(n)}${"○".repeat(3 - n)}</span>`; }
 const scoreTone = (p, m) => !m ? "" : p / m >= 0.75 ? "ok" : p / m >= 0.45 ? "mid" : "low";
-function ring(t, m, big){ const pc = m ? Math.round(t / m * 100) : 0; return `<div class="ring${big ? " big" : ""}" style="--p:${pc}" role="img" aria-label="${t} / ${m}점"><span class="num">${t}<small>/${m}</small></span></div>`; }
+function ring(t, m, big){ if (!m) return `<div class="ring na${big ? " big" : ""}" style="--p:0" role="img" aria-label="점수 없음 — 근거 있는 항목이 없어요"><span class="num">—</span></div>`;
+  const pc = Math.round(t / m * 100); return `<div class="ring${big ? " big" : ""}" style="--p:${pc}" role="img" aria-label="${t} / ${m}점"><span class="num">${t}<small>/${m}</small></span></div>`; }
+const sx = (t, m) => m ? `${t}/${m}` : "—";   /* 0/0 을 점수처럼 보이지 않게 */
+/* 점수를 못 낸 까닭 — 채점표가 비었는지(예전 저장분) · 모든 항목이 관찰 불가인지. 0점과 다르다 */
+function noScore(p, items){
+  if (!(p.rubric || []).length) return `<p class="mark warn" role="note">이 장면엔 채점할 행동 기준이 없었어요 — 점수가 아니에요. 상황으로 돌아가 다시 시작하면 지금 기준으로 채점해요.</p>`;
+  return (items || []).length && (items || []).every(i => i.pts == null) ? `<p class="mark" role="note">이번엔 근거가 있는 항목이 없어 모두 관찰 불가예요 — 0점이 아니에요. ${p.chan === "face" ? "한 행동 · 말을 그대로 적으면" : "한 말을 그대로 적으면"} 근거로 봐요.</p>` : ""; }
 
 /* ── 머리말 · 탭 ── */
 function v3Head(r){
@@ -3641,6 +3659,7 @@ function noV3(v){
 /* ── 상황극 한 판 ── */
 function playView(v, p){
   if (!p) return `<div class="center card stack tight"><p class="lead">이 상황극을 못 찾았어요</p><p class="sub">${LIVE.play ? "지워졌거나 주소가 바뀌었어요." : "기록을 불러오는 중이에요…"}</p><a class="btn" href="#${v}">처음으로</a></div>`;
+  v4Fix(p);   /* 4판 예전 저장분 — 빈 채점표 · 카톡/전화에 안 보이는 항목 · 몸짓 칸 (화면에서만, 저장은 다음 동작 때) */
   const pd = p.pend, run = V3RUN["play/" + p.id];
   if (pd && pd.err) return wrapPlay(v, p, errV3(pd, "play", p.id, p.state === "opening" ? "장면을 못 열었어요" : p.state === "ending" ? "결산을 못 받았어요" : "채점을 못 받았어요"));
   if (p.state === "opening") return wrapPlay(v, p, waitV3(p, "장면을 만드는 중 — 상대 · 몸짓 단서 · 고를 말", run));
@@ -3690,18 +3709,21 @@ function v3Scene(v, p, ti, ro){
 }
 function answerBox(v, p, tu){
   const dk = "br.draft.v3." + p.id, cur = lsGet(dk, ""), bsel = lsGet("br.v3body." + p.id, ""), n = tu.tries.length;
-  const SR = !!(window.SpeechRecognition || window.webkitSpeechRecognition), chat = p.chan === "chat", noHint = p.mode === "write" || p.mode === "rep", seen = p.chan === "chat" || p.chan === "phone";
+  const SR = !!(window.SpeechRecognition || window.webkitSpeechRecognition), chat = p.chan === "chat", phone = p.chan === "phone", noHint = p.mode === "write" || p.mode === "rep", seen = chat || phone;
+  const chips = (tu.bodyOpts || []).length && !noHint && !examLock(p);   /* 고를 행동은 힌트 — 직접 · 반복 · 시험엔 없음. 적는 칸은 대면이면 늘 있다(내가 한 동작 그대로) */
   return `${n ? `<p class="mark">다시 해 보기 ${n + 1}번째 — 바꿀 한 가지: ${esc(((lastTry(tu) || {}).sc || {}).change || "")}</p>` : ""}
     ${noHint ? `<p class="tiny muted">힌트 없이 — 해설은 채점 뒤에 열려요.</p>` : howChips(p)}<section class="stack tight" aria-labelledby="v3-q"><h2 class="sec-t" id="v3-q"${examLock(p) || noHint || !(tu.options || []).length ? " hidden" : ""}>${chat ? "뭐라고 보낼까요?" : "무슨 말로 받을까요?"}</h2>
     <div class="opts" role="radiogroup" aria-labelledby="v3-q">${(examLock(p) || noHint ? [] : tu.options || []).map((o, i) => `<button type="button" class="opt" role="radio" aria-checked="${cur === o}" data-v3opt="${esc(o)}"><span class="ol">${"ABC"[i]}</span><span>“${esc(o)}”</span></button>`).join("")}</div>
-    <label class="lb" for="v3-say">${chat ? "보낼 답" : "내 말"} <span class="tiny muted">${examLock(p) ? "· 시험이에요 — 직접 말해 보고 그대로 적어요" : noHint ? "· 직접 써요" : "· 골라도 되고 직접 고쳐도 돼요(직접 쓰는 게 더 늘어요)"}</span></label>
+    <label class="lb" for="v3-say">${chat ? "보낼 답" : "내 말"} <span class="tiny muted">${examLock(p) ? "· 시험이에요 — 직접 말해 보고 그대로 적어요" : noHint ? "· 직접 써요" : "· 골라도 되고 직접 고쳐도 돼요(직접 쓰는 게 더 늘어요)"}${!seen ? " · 말 없이 행동만 했다면 비워 둬요" : ""}</span></label>
     <textarea class="in" id="v3-say" data-draft="${dk}" style="min-height:72px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
     ${SR ? `<button type="button" class="btn sm ghost" data-v3dict aria-pressed="false">🎙 말로 하기 (받아쓰기)</button>` : ""}</section>
-    ${seen ? "" : examLock(p) ? `<section class="stack tight"><label class="lb" for="v3-body">내 행동 · 몸짓 <span class="tiny muted">· 말과 같이 한 행동을 적어요(없으면 비워요)</span></label>
+    ${chat ? "" : phone ? (p.voice ? `<section class="stack tight"><label class="lb" for="v3-body">내 목소리 · 쉼 <span class="pill me">채점해요</span> <span class="tiny muted">· 녹음이 없어요 — 어떻게 말했는지 적은 것만 봐요(안 적으면 그 항목은 관찰 불가)</span></label>
+      <input class="in" id="v3-body" placeholder="예: 평소 속도로 · 말끝을 내려서 · 한 박자 쉬고" value="${esc(bsel)}"></section>` : "")
+    : examLock(p) ? `<section class="stack tight"><label class="lb" for="v3-body">내 행동 · 몸짓 <span class="tiny muted">· 말과 같이 한 행동을 적어요(없으면 비워요)</span></label>
       <input class="in" id="v3-body" placeholder="내가 한 행동을 적어요" value="${esc(bsel)}"></section>`
-    : (tu.bodyOpts || []).length && !noHint ? `<section class="stack tight" aria-labelledby="v3-b"><h2 class="sec-t" id="v3-b">몸짓은요?${p.body ? ` <span class="pill me">채점해요</span>` : ` <span class="tiny muted">선택</span>`}</h2>
-      <div class="chips" role="radiogroup" aria-labelledby="v3-b">${tu.bodyOpts.map(o => `<button type="button" class="chip${bsel === o ? " on" : ""}" role="radio" aria-checked="${bsel === o}" data-v3body="${esc(o)}">${esc(o)}</button>`).join("")}</div>
-      <input class="in" id="v3-body" placeholder="직접 적기 — 예: 반 걸음 물러서며 고개 끄덕이기" value="${esc(tu.bodyOpts.includes(bsel) ? "" : bsel)}" aria-label="내 행동 직접 적기"></section>` : ""}
+    : `<section class="stack tight" aria-labelledby="v3-b"><h2 class="sec-t" id="v3-b">${chips ? "몸짓은요?" : (p.rubric || []).some(r => r.act === "voice") ? "내가 한 행동 · 목소리" : "내가 한 행동 · 몸짓"}${p.body ? ` <span class="pill me">채점해요</span>` : ` <span class="tiny muted">선택</span>`}</h2>
+      ${chips ? `<div class="chips" role="radiogroup" aria-labelledby="v3-b">${tu.bodyOpts.map(o => `<button type="button" class="chip${bsel === o ? " on" : ""}" role="radio" aria-checked="${bsel === o}" data-v3body="${esc(o)}">${esc(o)}</button>`).join("")}</div>` : `<p class="tiny muted">${p.body ? "이 장면은 행동도 채점해요 — 실제로 해 보고, 한 동작을 그대로 적어요." : "말과 같이 한 행동이 있으면 적어요."}</p>`}
+      <input class="in" id="v3-body" placeholder="${chips ? "직접 적기 — " : ""}예: 휴대폰을 내려놓고 몸을 상대 쪽으로 돌림" value="${esc(chips && tu.bodyOpts.includes(bsel) ? "" : bsel)}" aria-label="내 행동 직접 적기"></section>`}
     ${foot(`<button type="button" class="btn pri big" data-v3submit>${examLock(p) ? "이걸로 대답" : chat ? "보내기 · 채점 받기" : "이걸로 대답 · 채점 받기"}</button>`)}`;
 }
 function itemRows(v, p, items, prev){
@@ -3712,15 +3734,15 @@ function itemRows(v, p, items, prev){
 }
 function scoreV3(v, p, tu){
   const tr = lastTry(tu), sc = tr.sc || { items: [] }, s = sumItems(sc.items), lone = p.mode === "write" || p.mode === "rep", nx = lone ? {} : tr.next || {}, n = tu.tries.length, first = tu.tries[0], last = p.turns.length >= p.turnsMax || nx.end;
-  const head = v === "b" ? `<div class="bigscore"><span class="tiny">${p.turns.length}턴 · 행동 채점${n > 1 ? " · " + n + "번째 시도" : ""}</span><b class="num">${s.total}<small>/${s.max}</small></b><h2>${esc(sc.headline || "")}</h2></div>`
+  const head = v === "b" ? `<div class="bigscore"><span class="tiny">${p.turns.length}턴 · 행동 채점${n > 1 ? " · " + n + "번째 시도" : ""}</span><b class="num">${s.max ? `${s.total}<small>/${s.max}</small>` : "—"}</b><h2>${esc(sc.headline || "")}</h2></div>`
     : `<div class="row" style="gap:16px;flex-wrap:nowrap">${ring(s.total, s.max)}<div><span class="tiny muted">${p.turns.length}턴 행동 채점 · 근거 붙음${n > 1 ? " · " + n + "번째 시도" : ""}</span><h2 class="lead">${esc(sc.headline || "")}</h2></div></div>`;
-  const cmp = n > 1 ? (() => { const f = sumItems(first.sc.items); return `<section class="card cmp stack tight"><h3 class="sec-t">같은 턴 다시 — ${s.total - f.total >= 0 ? "+" : ""}${s.total - f.total}점</h3>
-      <div class="cmpq"><small>첫 시도 ${f.total}/${f.max}</small><p class="quote">${esc(first.say)}</p>${first.body ? `<span class="tiny muted">행동: ${esc(first.body)}</span>` : ""}</div>
-      <div class="cmpq now"><small>다시 ${s.total}/${s.max}</small><p class="quote">${esc(tr.say)}</p>${tr.body ? `<span class="tiny muted">행동: ${esc(tr.body)}</span>` : ""}</div>
+  const cmp = n > 1 ? (() => { const f = sumItems(first.sc.items); return `<section class="card cmp stack tight"><h3 class="sec-t">같은 턴 다시${s.max && f.max ? ` — ${s.total - f.total >= 0 ? "+" : ""}${s.total - f.total}점` : ""}</h3>
+      <div class="cmpq"><small>첫 시도 ${sx(f.total, f.max)}</small><p class="quote">${esc(first.say || "(말 없이 행동만)")}</p>${first.body ? `<span class="tiny muted">행동: ${esc(first.body)}</span>` : ""}</div>
+      <div class="cmpq now"><small>다시 ${sx(s.total, s.max)}</small><p class="quote">${esc(tr.say || "(말 없이 행동만)")}</p>${tr.body ? `<span class="tiny muted">행동: ${esc(tr.body)}</span>` : ""}</div>
       <p class="tiny muted">${lone ? "기록엔 마지막 시도가 남아요." : "이야기는 고른 시도로 이어져요."}</p><div class="btns"${lone ? " hidden" : ""}><button type="button" class="btn" data-v3next="0">첫 시도로 이어 가기</button><button type="button" class="btn pri" data-v3next="${n - 1}">이 선택으로 이어 가기</button></div></section>`; })() : "";
   return `<section class="stack tight scorebox">${head}
     ${nx.them && nx.them.say ? `<div class="them-next"><small>${esc(nx.them.who || playPartner(p).name || "상대")}${last ? " · 마지막 말" : ""}</small><p class="quote">${esc(nx.them.say)}</p>${nx.them.action ? `<p class="tiny muted">${esc(nx.them.action)}</p>` : ""}</div>` : ""}
-    ${itemRows(v, p, sc.items, n > 1 ? first.sc.items : null)}
+    ${noScore(p, sc.items)}${itemRows(v, p, sc.items, n > 1 ? first.sc.items : null)}
     ${sc.change ? `<p class="mark">다시 할 때 바꿀 한 가지 — ${esc(sc.change)}</p>` : ""}${lone ? refBox(p) + setSummary(p) : ""}
     <div class="ask"><button type="button" class="btn sm" data-v3why="why">왜 이게 바꿀 점이에요?</button><button type="button" class="btn sm" data-v3why="mine">내 답이 더 나은데요</button></div>
     ${sc.used ? `<p class="tiny muted">${esc(sc.used)}${sc.secs != null ? " · " + esc(sc.secs) + "초" : ""}</p>` : ""}</section>${cmp}
@@ -3738,17 +3760,18 @@ function doneV3(v, p){
   const s = p.sum || playScore(p), ch = chapterOf(p), st = p.story && STORIES[p.story];
   const nextCh = st && st.chapters.find(c => c.n === p.ch + 1);
   const turns = (p.turns || []).map((tu, i) => { const a = tu.tries[0], b = pickTry(tu); if (!a || !a.sc) return ""; const fa = sumItems(a.sc.items), fb = sumItems(b.sc.items);
-    return `<li><b>${i + 1}턴</b> <span class="num">${fa.total}/${fa.max}${tu.tries.length > 1 ? ` → ${fb.total}/${fb.max}` : ""}</span><p class="small">「${esc(b.say)}」</p></li>`; }).join("");
+    return `<li><b>${i + 1}턴</b> <span class="num">${sx(fa.total, fa.max)}${tu.tries.length > 1 ? ` → ${sx(fb.total, fb.max)}` : ""}</span><p class="small">「${esc(b.say || "(말 없이 행동만)")}」</p></li>`; }).join("");
   const A = {}; (p.turns || []).forEach(tu => { const tr = pickTry(tu); ((tr && tr.sc) || { items: [] }).items.forEach(i => { const r = (p.rubric || []).find(x => x.k === i.k); if (!r || i.pts == null) return; const m = A[r.area] || (A[r.area] = { p: 0, m: 0 }); m.p += i.pts; m.m += 2; }); });
   /* 복기 — 턴마다 상대 말 · 몸짓 단서 해석 · 내 말 · 행동별 채점 근거 · 바꿀 것. 종합시험은 여기서 처음 열린다 */
   const rev = (p.turns || []).map((tu, i) => { const b = pickTry(tu), t = tu.them || {}; if (!b || !b.sc) return "";
     return `<li class="stack tight"><b>${i + 1}턴</b><p class="small"><b>${esc(t.who || playPartner(p).name || "상대")}</b> “${esc(t.say || "")}”${t.action ? ` <span class="tiny muted">(${esc(t.action)})</span>` : ""}</p>
       ${(t.cues || []).map(c => `<div class="cue light"><b>${esc(c.cue)}</b>${(c.reads || []).length ? `<span class="reads">${c.reads.map(esc).join(" · ")}</span>` : ""}${c.hint ? `<span class="hint">→ ${esc(c.hint)}</span>` : ""}</div>`).join("")}
-      <p class="small"><b>나</b> 「${esc(b.say)}」${b.body ? ` <span class="tiny muted">행동: ${esc(b.body)}</span>` : ""}</p>${itemRows(v, p, b.sc.items)}${b.sc.change ? `<p class="mark">바꿀 한 가지 — ${esc(b.sc.change)}</p>` : ""}</li>`; }).join("");
-  return `<section class="card stack tight"><span class="pill ok">${ch ? ch.n + "장 끝" : "장면 끝"}</span>${p.practice ? ` <span class="pill dash">따로 연습 · ${esc(p.practice)} — 이야기 점수엔 안 더해요</span>` : ""}<div class="row" style="gap:16px;flex-wrap:nowrap">${ring(s.total, s.max, true)}<div><h2 class="lead">${esc((p.scene || {}).title || "")}</h2><p class="tiny muted">${p.turns.length}턴 · 내가 한 행동만 채점 · 첫 시도 합 ${s.first}/${s.firstMax}</p></div></div>
+      <p class="small"><b>나</b> 「${esc(b.say || "(말 없이 행동만)")}」${b.body ? ` <span class="tiny muted">${p.chan === "phone" ? "목소리" : "행동"}: ${esc(b.body)}</span>` : ""}</p>${itemRows(v, p, b.sc.items)}${b.sc.change ? `<p class="mark">바꿀 한 가지 — ${esc(b.sc.change)}</p>` : ""}</li>`; }).join("");
+  return `<section class="card stack tight"><span class="pill ok">${ch ? ch.n + "장 끝" : "장면 끝"}</span>${p.practice ? ` <span class="pill dash">따로 연습 · ${esc(p.practice)} — 이야기 점수엔 안 더해요</span>` : ""}<div class="row" style="gap:16px;flex-wrap:nowrap">${ring(s.total, s.max, true)}<div><h2 class="lead">${esc((p.scene || {}).title || "")}</h2><p class="tiny muted">${p.turns.length}턴 · 내가 한 행동만 채점 · 첫 시도 합 ${sx(s.first, s.firstMax)}</p></div></div>${s.max ? "" : noScore(p, [].concat(...(p.turns || []).map(tu => ((pickTry(tu) || {}).sc || {}).items || [])))}
     ${Object.keys(A).map(a => bar((areaOf(a) || {}).name || a, A[a].p, A[a].m, tone(a))).join("")}
     ${s.summary ? `<div class="prev"><small>무슨 일이 있었나</small>${esc(s.summary)}</div>` : ""}${s.carry && p.story ? `<div class="prev"><small>${esc(playPartner(p).name || "상대")}가 기억할 것 — 다음 장에 이어져요</small>${esc(s.carry)}</div>` : ""}
     ${s.coach ? `<p class="mark">코치 — ${esc(s.coach)}</p>` : ""}${p.sit ? refBox(p) : ""}${s.next ? `<p class="small"><b>다음 연습</b> · ${esc(s.next)}</p>` : ""}
+    ${p.story ? "" : `<details class="more"><summary>장면 맥락 — 관계 · 무슨 일 · 앞 대화</summary>${ctxTop(p, 0)}</details>`}
     ${howChips(p) ? `<div class="stack tight"><span class="tiny muted">복기 · 기술 쓰는 법 다시 보기</span>${howChips(p)}</div>` : ""}<details class="more"${p.exam || (ch && ch.exam) ? " open" : ""}><summary>복기 · 턴마다 채점 근거와 해설</summary><ol class="turnlist">${rev}</ol></details><details class="more"><summary>턴마다 첫 시도 → 이어 간 것</summary><ol class="turnlist">${turns}</ol></details>
     <p class="tiny muted">상대의 호감이나 내 매력은 점수로 매기지 않아요. ${esc(s.used || "")}</p></section>
     <div class="btns">${nextCh ? `<a class="btn pri big" href="${v === "b" ? `#b/prep/${esc(st.id)}/${nextCh.n}` : `#a/sum`}">다음 · ${nextCh.n}장 ${esc(nextCh.title)} →</a>` : ""}
@@ -3826,7 +3849,7 @@ function logV3(v){
   return `<div class="stack"><h2 class="lead">기록</h2><p class="tiny muted">행동 점수만 · 첫 시도와 다시를 나란히. A · B 어느 화면에서 해도 같은 기록이에요.</p>
     ${areas().length ? `<section class="card stack tight"><h3 class="sec-t">영역별</h3>${areas().map(a => { const s = areaStats(a.id); return bar(a.name + ` · ${s.n}번`, s.pct || 0, 100, tone(a.id)); }).join("")}</section>` : ""}
     <section class="card"><h3 class="sec-t">상황극 ${P.length}</h3>${P.length ? `<div class="list">${P.slice(0, 40).map(row).join("")}</div>` : `<p class="sub">훈련을 하면 여기 쌓여요.</p>`}</section>
-    ${V.length ? `<section class="card"><h3 class="sec-t">음성 결산 ${V.length}</h3><div class="list">${V.map(x => { const im = x.imports.slice(-1)[0]; return `<a class="li" href="#${v}/voice/${esc(x.id)}"><div class="tx"><b>${esc(x.title)}</b><span>${esc(x.code)} · ${esc(md(im.at))} · 이 앱이 다시 채점</span></div><span class="mini num">${im.sc.total}/${im.sc.max}</span></a>`; }).join("")}</div></section>` : ""}
+    ${V.length ? `<section class="card"><h3 class="sec-t">음성 결산 ${V.length}</h3><div class="list">${V.map(x => { const im = x.imports.slice(-1)[0]; return `<a class="li" href="#${v}/voice/${esc(x.id)}"><div class="tx"><b>${esc(x.title)}</b><span>${esc(x.code)} · ${esc(md(im.at))} · 이 앱이 다시 채점</span></div><span class="mini num">${sx(im.sc.total, im.sc.max)}</span></a>`; }).join("")}</div></section>` : ""}
     <section class="card"><h3 class="sec-t">2판 기록 (연습 · 상황극 · 몸짓 · 실전)</h3><p class="small">연습 ${sessList().length} · 상황극 ${simList().length} · 몸짓 ${bodyList().length} · 실전 ${realList().length}</p><a class="btn sm" href="#log">2판 기록 보기</a></section></div>`;
 }
 
@@ -4127,7 +4150,7 @@ function aSum(){
   const M = seasonAreas(s), pa = s.partner || {};
   return `<div class="center stack"><section class="card stack tight"><div class="row"><span class="av" aria-hidden="true">${esc((pa.name || "상")[0])}</span><div><b>썸 · 연애 종합 시뮬</b> <span class="tiny muted">${esc(s.title || "")}</span><br><span class="tiny muted">${esc(pa.name || "")} ${pa.about ? "— " + esc(pa.about) : ""}</span></div></div>
     <p class="sub">훈련에서 익힌 기술이 같은 사람과의 이야기 안에서 이어져요. 장면마다 행동 채점, 끝나면 종합.</p></section>
-    <ol class="chapters">${s.chapters.map(c => `<li class="ch ${c.status}"><span class="cn" aria-hidden="true">${c.status === "done" ? "✓" : c.status === "lock" ? "🔒" : c.n}</span><div class="tx"><b>${c.n}장 ${esc(c.title)}${c.exam ? ` <span class="pill me">종합시험</span>` : ""}</b><span class="tiny muted">${esc(c.place || "")}${c.status === "done" ? ` · ${c.total}/${c.max}${c.via === "voice" ? " · 음성" : ""}` : ""}</span>
+    <ol class="chapters">${s.chapters.map(c => `<li class="ch ${c.status}"><span class="cn" aria-hidden="true">${c.status === "done" ? "✓" : c.status === "lock" ? "🔒" : c.n}</span><div class="tx"><b>${c.n}장 ${esc(c.title)}${c.exam ? ` <span class="pill me">종합시험</span>` : ""}</b><span class="tiny muted">${esc(c.place || "")}${c.status === "done" ? ` · ${sx(c.total, c.max)}${c.via === "voice" ? " · 음성" : ""}` : ""}</span>
       <span class="chips">${(c.skills || []).filter(wikiOf).map(k => `<a class="chip sm ${tone(wikiOf(k).area)}" href="#a/wiki/${esc(k)}" style="text-decoration:none">${esc(wikiOf(k).name)}</a>`).join("")}</span></div>
       ${c.status === "open" ? `<button type="button" class="btn pri sm" data-v3ch="${c.n}" data-v3sid="${esc(s.id)}">${c.pid && PLAYS[c.pid] && PLAYS[c.pid].state !== "done" ? "이어서" : "시작"}</button>` : c.status === "done" && c.via === "voice" && c.vid ? `<a class="btn sm" href="#a/voice/${esc(c.vid)}">보기</a>` : c.status === "done" && c.pid ? `<a class="btn sm" href="#a/p/${esc(c.pid)}">보기</a>` : ""}</li>`).join("")}</ol>
     <section class="card stack tight"><h3 class="sec-t">종합 채점 · 행동만</h3>${areas().map(a => bar(a.name, M[a.id].pts, M[a.id].max, tone(a.id))).join("")}
@@ -4149,7 +4172,7 @@ function chapterNeeds(c){
     return { w, s, st: pc == null ? "처음" : pc >= 0.75 ? "✓" : pc >= 0.5 ? "보통" : "연습 필요" }; });
 }
 function pathHtml(s, v){
-  return `<ol class="path">${s.chapters.map(c => `<li class="${c.status}"><a ${c.status === "lock" ? `aria-disabled="true" data-v3lock` : `href="#${v}/prep/${esc(s.id)}/${c.n}"`}><span class="cn" aria-hidden="true">${c.status === "done" ? "✓" : c.status === "lock" ? "🔒" : c.n}</span><span class="tx"><b>${c.n}장 ${esc(c.title)}${c.tag ? ` <span class="tag">${esc(c.tag)}</span>` : ""}${c.exam ? ` <span class="tag ex">종합시험</span>` : ""}</b><span>${esc(c.place || "")}</span></span><span class="num">${c.status === "done" ? `${c.total}/${c.max}` : ""}</span></a></li>`).join("")}</ol>`;
+  return `<ol class="path">${s.chapters.map(c => `<li class="${c.status}"><a ${c.status === "lock" ? `aria-disabled="true" data-v3lock` : `href="#${v}/prep/${esc(s.id)}/${c.n}"`}><span class="cn" aria-hidden="true">${c.status === "done" ? "✓" : c.status === "lock" ? "🔒" : c.n}</span><span class="tx"><b>${c.n}장 ${esc(c.title)}${c.tag ? ` <span class="tag">${esc(c.tag)}</span>` : ""}${c.exam ? ` <span class="tag ex">종합시험</span>` : ""}</b><span>${esc(c.place || "")}</span></span><span class="num">${c.status === "done" ? sx(c.total, c.max) : ""}</span></a></li>`).join("")}</ol>`;
 }
 function seasonBox(s){ const M = seasonAreas(s); return `<section class="card stack tight"><h3 class="sec-t">시즌 종합 (${s.chapters.filter(c => c.status === "done").length}장까지)</h3>${areas().map(a => bar(a.short || a.name, M[a.id].pts, M[a.id].max, tone(a.id))).join("")}</section>`; }
 function bLeft(s){ return WIDE.matches && s ? `<aside class="left stack"><span class="tiny muted">${esc((s.partner || {}).name || "")}과의 이야기 · ${esc(s.title || "")}</span>${pathHtml(s, "b")}${seasonBox(s)}</aside>` : ""; }
@@ -4175,7 +4198,7 @@ function bHome(){
 function bPrep(sid, n){
   const s = STORIES[sid], c = s && s.chapters.find(x => x.n === n);
   if (!c) return `<div class="center card"><p class="lead">이 장을 못 찾았어요</p><a class="btn" href="#b">이야기</a></div>`;
-  if (c.status === "done") { const p = PLAYS[c.pid]; return `<div class="center stack"><section class="card stack tight"><span class="pill ok">${c.n}장 끝 · ${c.total}/${c.max}${c.via === "voice" ? " · 음성" : ""}</span><h2 class="lead">${esc(c.title)}</h2>${c.summary ? `<p class="sub">${esc(c.summary)}</p>` : ""}${c.carry ? `<div class="prev"><small>${esc((s.partner || {}).name || "상대")}가 기억할 것</small>${esc(c.carry)}</div>` : ""}
+  if (c.status === "done") { const p = PLAYS[c.pid]; return `<div class="center stack"><section class="card stack tight"><span class="pill ok">${c.n}장 끝 · ${sx(c.total, c.max)}${c.via === "voice" ? " · 음성" : ""}</span><h2 class="lead">${esc(c.title)}</h2>${c.summary ? `<p class="sub">${esc(c.summary)}</p>` : ""}${c.carry ? `<div class="prev"><small>${esc((s.partner || {}).name || "상대")}가 기억할 것</small>${esc(c.carry)}</div>` : ""}
     <div class="btns">${p ? `<a class="btn" href="#b/p/${esc(p.id)}">장면 다시 보기</a>` : ""}${c.vid ? `<a class="btn" href="#b/voice/${esc(c.vid)}">음성 결산 보기</a>` : ""}<a class="btn pri" href="#b">이야기로</a></div></section></div>`; }
   const N = chapterNeeds(c), weak = N.filter(x => x.st === "연습 필요" || x.st === "처음"), prev = s.chapters.find(x => x.n === n - 1);
   const intro = `${c.n}장 「${c.title}」 — ${c.situation || ""} ${weak.length ? `${weak.map(x => "「" + x.w.name + "」").join(" · ")}은 아직 ${weak[0].st === "처음" ? "안 해 봤어요" : "약했어요"}. 먼저 3분짜리 하나 하고 갈까요?` : "필요한 기술은 다 해 봤어요. 바로 가도 돼요."}`;
@@ -4222,7 +4245,22 @@ const MODE_RULE = { write: "힌트 · 고를 말 없이 동욱이 직접 쓴 한
   rep: "같은 첫 말에 한 마디씩 3번 반복하는 세트다. 한 턴만 채점하고 바꿀 한 가지를 준다(end true). options · body 는 빈 배열.",
   play: "같은 상황에서 이어지는 상황극(여러 턴).", judge: "두 답 비교 — 앱이 해설한다." };
 const CHAT_RULE = "- 카카오톡 대화다: 상대의 표정 · 눈빛 · 몸짓 · 행동을 쓰지 않는다(action 은 빈 칸, cues · body 는 빈 배열). 메시지 말투로 짧게. 동욱 행동은 채점하지 않는다 — 보낸 메시지 글만 본다.";
-const PHONE_RULE = "- 전화 통화다: 보이는 것(표정 · 몸짓 · 눈빛)은 없다. action 은 목소리 · 쉼만 아주 짧게, cues · body 는 빈 배열. 채점은 말만.";
+const PHONE_RULE = "- 전화 통화다: 보이는 것(표정 · 몸짓 · 눈빛)은 없다. action 은 목소리 · 쉼만 아주 짧게, cues · body 는 빈 배열.";
+const PHONE_SAY = " 채점은 말만.", PHONE_VOICE = " 채점은 말과, 동욱이 스스로 적은 목소리 · 쉼만 — 녹음이 없으니 적은 게 없으면 목소리 · 속도 · 톤 항목은 pts 를 null(관찰 불가)로, 점수에서 뺀다.";
+const FACE_BODY = "- 대면 장면이다: 동욱이 적은 행동 · 몸짓 · 목소리(말 없이 한 동작 포함)도 채점 근거다 — 녹음 · 영상이 없으니 적지 않은 행동 · 목소리 항목은 null(관찰 불가) — 행동 항목의 ev 는 그 글을 그대로 옮긴다. 말 없이 행동만 한 턴이면 말 항목은 null(관찰 불가)로 두고, 동욱 말을 지어내지 않는다.";
+
+/* ── 채점 항목의 종류 — 말(""), 보이는 행동(body), 들리는 목소리(voice). 채널에서 볼 수 없는 항목은 채점표에 넣지 않는다 ──
+   카톡: 말만 · 전화: 말 + 목소리(스스로 적은 것만) · 대면: 말 + 행동. 몸짓 영역 기술의 항목은 목소리 말이 아니면 행동으로 본다. */
+const VIS_RE = /표정|시선|눈을|눈이|눈빛|눈 ?맞|눈맞춤|몸을|몸이|몸짓|자세|간격|팔짱|고개|끄덕|미소를|미소로|미소 짓|휴대폰을 내려|폰을 내려|기울|어깨|턱|접촉|동작|손을|손이|정한 거리|만든 거리|거리를 (지|두|좁|유지)|다가가|다가섰|물러서/;
+const AUD_RE = /목소리|말끝|말 끝|톤을|톤이|톤과|속도와 톤|숨을|숨 고|억양|또렷|평소 속도|말 속도|말하는 속도/;
+const actOf = (label, w) => AUD_RE.test(label || "") ? "voice" : VIS_RE.test(label || "") || (w && w.area === bodyArea()) ? "body" : "";
+const chanOk = (chan, act) => chan === "chat" ? !act : chan === "phone" ? act !== "body" : true;
+const NA4 = { voice: "녹음이 없어 글로만 하면 관찰 불가 — 내가 적은 목소리 · 쉼만 근거", body: "내가 적은 행동이 없으면 관찰 불가" };
+/* 자료 기준(criteria)은 상황의 기술 중 맞는 쪽에 — 몸 · 목소리 말이면 몸짓 기술, 아니면 말 기술 (영역 셈이 맞게) */
+function critOwner(S, label){
+  const b = AUD_RE.test(label) || VIS_RE.test(label), body = S.find(w => w.area === bodyArea()), talk = S.find(w => w.area !== bodyArea());
+  return (b ? body || talk : talk || body) || S[0];
+}
 
 /* ── 상황 목록 — 볼트 자료(맞는 것만) + 자료가 없을 때 위키 장면 ── */
 let SITC = { k: null, v: [] };
@@ -4231,7 +4269,8 @@ function sitAll(){
   const cur = (SITD && Array.isArray(SITD.items) ? SITD.items : []).filter(x => x && x.id && CATS4.some(c => c[0] === x.category) && (x.skills || []).some(wikiOf));
   const der = [];
   wikis().forEach(w => (w.scenes || []).forEach((s, i) => { if (!s || !s.situ) return;
-    der.push({ id: "w~" + w.id + "~" + i, category: guessCat(s.situ + " " + w.name), title: s.situ.length > 36 ? s.situ.slice(0, 34) + "…" : s.situ, skills: [w.id], level: w.level || 2,
+    let cat = guessCat(s.situ + " " + w.name); if (w.area === bodyArea() && cat === "카톡") cat = "대면 대화";   /* 몸짓 기술 장면을 카톡으로 짐작하면 볼 행동이 하나도 안 남는다 */
+    der.push({ id: "w~" + w.id + "~" + i, category: cat, title: s.situ.length > 36 ? s.situ.slice(0, 34) + "…" : s.situ, skills: [w.id], level: w.level || 2,
       context: s.situ, before: [], opening: "", goal: w.one ? w.name + " — " + w.one : w.name, method: (w.steps || []).join(" → "), good: "", bad: "", why: "", next: "", criteria: [],
       sources: (w.src || []).map(x => ({ t: x.t, url: x.url || "", path: x.path || "", note: x.note || "", kind: x.kind || "" })), der: true }); }));
   SITC = { k: V3D, s: SITD, v: cur.concat(der) };
@@ -4239,9 +4278,24 @@ function sitAll(){
 }
 const sitOf = id => sitAll().find(x => x.id === id);
 const sitArea = x => (wikiOf((x.skills || [])[0]) || {}).area || "";
-const srcName = s => String((s && (s.t || s.name)) || "").split(/\s·\s|·|:|—/)[0].trim().slice(0, 12);
-const sitSrcs = x => [...new Set((x.sources || []).map(srcName).filter(Boolean))];
-const sitHay = x => [x.title, x.context, x.opening, x.goal, x.category, ...(x.skills || []).map(k => (wikiOf(k) || {}).name || ""), ...sitSrcs(x)].join(" ").toLowerCase();
+/* 출처 묶음 이름 — 「채널 · 제목 시점」이면 채널(하랏 · 분석좌 · 관계 위키 …), 논문 · 연구는 「연구 논문」 하나로. 자르지 않는다 */
+const srcText = s => String((s && (s.t || s.name)) || "").trim();
+const isVid = s => /영상/.test((s && s.kind) || "") || /youtu\.?be/.test((s && s.url) || "");
+function srcName(s){
+  const t = srcText(s); if (!t) return "";
+  if (/연구|논문/.test((s && s.kind) || "")) return "연구 논문";
+  return t.split(/\s[·—]\s|\s-\s|:\s/)[0].trim();
+}
+let SRCC = { k: null, v: null };
+function srcGroups(){   /* 묶음마다 개수 · 영상 채널인지 — 영상 채널(하랏 · 분석좌 등)을 앞에 */
+  const A = sitAll(); if (SRCC.k === A) return SRCC.v;
+  const M = {}; A.forEach(x => { const seen = {}; (x.sources || []).forEach(s => { const n = srcName(s); if (!n) return; const g = M[n] || (M[n] = { n, c: 0, vid: 0 }); if (!seen[n]) { g.c++; seen[n] = 1; } if (isVid(s)) g.vid++; }); });
+  const v = Object.values(M).sort((a, b) => (b.vid ? 1 : 0) - (a.vid ? 1 : 0) || b.c - a.c || a.n.localeCompare(b.n));
+  SRCC = { k: A, v }; return v;
+}
+const sitSrcs = x => { const N = [...new Set((x.sources || []).map(srcName).filter(Boolean))], G = srcGroups().map(g => g.n); return N.sort((a, b) => G.indexOf(a) - G.indexOf(b)); };
+const sitHay = x => [x.title, x.context, x.opening, x.goal, x.category, x.method, x.good, x.bad, x.why, x.next, ...(x.before || []).map(b => b.text), ...(x.criteria || []),
+  ...(x.skills || []).map(k => { const w = wikiOf(k) || {}; return (w.name || "") + " " + (w.one || ""); }), ...sitSrcs(x), ...(x.sources || []).map(s => srcText(s) + " " + (s.note || ""))].join(" ").toLowerCase();
 function sitStats(id){
   const L = playList().filter(p => p.sit === id), D = L.filter(p => p.state === "done"), last = D[0], s = last ? playScore(last) : null;
   return { n: D.length, live: L.find(p => p.state !== "done"), last, pct: s && s.max ? Math.round(s.total / s.max * 100) : null, sc: s };
@@ -4258,7 +4312,7 @@ function weakSits(){
 const bub = (b, name) => `<p class="bub${b.who === "나" ? " me" : ""}"><small>${b.who === "나" ? (b.mine ? "내가 한 답" : "나") : esc(name)}</small>${esc(b.text)}</p>`;
 function ctxLog(p, ti){
   const sc = p.scene || {}, name = playPartner(p).name || "상대", L = (sc.before || []).filter(b => b && b.text).map(b => ({ who: b.who === "나" ? "나" : "상대", text: b.text }));
-  (p.turns || []).slice(0, ti).forEach(tu => { if (tu.them && tu.them.say) L.push({ who: "상대", text: tu.them.say }); const tr = pickTry(tu); if (tr && tr.say) L.push({ who: "나", text: tr.say, mine: true }); });
+  (p.turns || []).slice(0, ti).forEach(tu => { if (tu.them && tu.them.say) L.push({ who: "상대", text: tu.them.say }); const tr = pickTry(tu); if (tr && (tr.say || tr.body)) L.push({ who: "나", text: tr.say || "(말 없이) " + tr.body, mine: true }); });
   return { L, name };
 }
 function ctxTop(p, ti, noLog){
@@ -4291,19 +4345,52 @@ function v4Lines(p){
   if ((sc.before || []).length) L.push("[이 장면 바로 앞에 주고받은 말]", ...sc.before.map(b => (b.who === "나" ? "동욱: " : name + ": ") + b.text));
   if (sc.goal) L.push("연습 목표: " + sc.goal);
   if (p.ref && p.ref.method) L.push("이 상황에서 기술 쓰는 방법(자료 — 코칭 · change 는 이 순서에 맞춰): " + p.ref.method);
-  if (p.ref && (p.ref.src || []).length) L.push("자료: " + p.ref.src.join(" / "));
-  if (p.chan === "chat") L.push(CHAT_RULE); else if (p.chan === "phone") L.push(PHONE_RULE);
+  const SL = refLinks(p);
+  if (SL.length) L.push("자료(코칭 근거 — 이 대목의 요지에 맞춰): " + SL.map(s => srcText(s) + (s.note ? " — " + String(s.note).slice(0, 160) : "")).join(" / "));
+  else if (p.ref && (p.ref.src || []).length) L.push("자료: " + p.ref.src.join(" / "));
+  if (p.chan === "chat") L.push(CHAT_RULE); else if (p.chan === "phone") L.push(PHONE_RULE + (p.voice ? PHONE_VOICE : PHONE_SAY)); else if (p.body && p.sit) L.push(FACE_BODY);
   if (p.mode && MODE4[p.mode]) L.push(`학습 방법: ${MODE4[p.mode][0]}${p.mode === "rep" ? ` ${p.rep || 1}/3번째` : ""} — ${MODE_RULE[p.mode]}`);
   if (p.mode === "rep" && p.setId) { const prev = playList().filter(q => q.setId === p.setId && q.id !== p.id && q.state === "done").map(q => ((pickTry(q.turns[0] || {}) || {}).sc || {}).change).filter(Boolean); if (prev.length) L.push("앞 반복에서 받은 바꿀 것: " + prev.join(" / ")); }
   return L;
 }
 
 /* ── 상황 시작 ── */
+/* 상황 채점표 — 자료 기준(최대 4) → 모자라면 기술 위키 기준. 채널에서 볼 수 없는 항목(카톡의 몸짓 · 목소리, 전화의 몸짓)만 뺀다.
+   대면이면 몸짓 항목을 남긴다(예전엔 몸짓을 모두 빼서 몸짓 장면 채점표가 비었다). 항목마다 act(말 · body · voice)와 관찰 불가 조건(na) */
 function sitRubric(x, chan){
-  const w = wikiOf(x.skills[0]), R = (x.criteria || []).slice(0, 3).map((c, i) => ({ k: "r" + (i + 1), label: c, wid: w.id, area: w.area, na: "" }));
-  rubricFor(x.skills.filter(wikiOf).slice(0, 2), false).forEach(r => { if (R.length < 4 && r.area !== bodyArea() && !R.some(y => y.label === r.label)) R.push(Object.assign({}, r, { k: "r" + (R.length + 1) })); });
+  const S = (x.skills || []).map(wikiOf).filter(Boolean), R = []; if (!S.length) return R;
+  chan = chan || chanOf(x.category);
+  const add = (w, label, na) => { label = str(label); if (R.length >= 4 || !label || R.some(r => r.label === label)) return; const act = actOf(label, w); if (!chanOk(chan, act)) return;
+    R.push({ k: "r" + (R.length + 1), label, wid: w.id, area: w.area, na: [str(na), act ? NA4[act] : ""].filter(Boolean).join(" · "), act }); };
+  (x.criteria || []).forEach(c => add(critOwner(S, str(c)), c, ""));
+  if (R.length < 3) S.slice(0, 2).forEach((w, i) => (w.criteria || []).slice(0, i ? 1 : 2).forEach((c, j) => add(w, c, (w.na || [])[j])));
+  if (R.length < 2) S.forEach(w => (w.criteria || []).forEach((c, j) => add(w, c, (w.na || [])[j])));
+  /* 대면에 몸짓 기술이 붙었는데 자료 기준이 모두 말이면 — 그 기술의 행동 기준 하나를 꼭 넣는다(몸짓 상황인데 볼 행동이 없지 않게) */
+  const bw = chan === "face" && S.find(w => w.area === bodyArea());
+  if (bw && !R.some(r => r.act)) { const j = Math.max(0, (bw.criteria || []).findIndex(c => VIS_RE.test(c) || AUD_RE.test(c))), c = (bw.criteria || [])[j];
+    if (c && !R.some(r => r.label === c)) { if (R.length >= 4) R.pop(); add(bw, c, (bw.na || [])[j]); } }
   return R;
 }
+const rubBody = (R, chan) => (chan || "face") === "face" && (R || []).some(r => !!(r.act != null ? r.act : actOf(r.label, wikiOf(r.wid))));   /* 대면: 행동 · 목소리 항목 → 적는 칸(채점) */
+const rubVoice = (R, chan) => chan === "phone" && (R || []).some(r => (r.act != null ? r.act : actOf(r.label, wikiOf(r.wid))) === "voice");
+/* 예전 저장분 보완(화면에서만 · 저장은 내가 다음에 할 때) — 아직 채점 안 한 상황 장면은 지금 채점표로, 대면 몸짓 항목이 있으면 행동 칸을 연다 */
+const V4FIX = new WeakSet();
+function v4Fix(p){
+  if (!p || !p.sit || p.mode === "judge" || V4FIX.has(p)) return p;
+  const x = sitOf(p.sit), chan = p.chan || (x ? chanOf(x.category) : "face"), scored = (p.turns || []).some(tu => (tu.tries || []).some(tr => tr.sc));
+  if (x || scored || p.state === "done") V4FIX.add(p);   /* 상황 자료를 아직 못 받았으면 다음 그리기에 다시 */
+  if (!scored && p.state !== "done") {
+    const R = x ? sitRubric(x, chan) : (p.rubric || []).filter(r => chanOk(chan, actOf(r.label, wikiOf(r.wid))));
+    if (R.length) p.rubric = R;
+  }
+  if (rubBody(p.rubric, chan)) p.body = true;
+  if (rubVoice(p.rubric, chan)) p.voice = true;
+  if (x && !(p.ref && p.ref.links)) p.ref = Object.assign({}, p.ref || {}, { links: sitLinks(x) });
+  return p;
+}
+/* 출처 — 영상(시점 링크)을 앞에, 노트와 함께 */
+const sitLinks = x => (x.sources || []).map(s => ({ t: srcText(s), url: s.url || "", path: s.path || "", note: s.note || "", kind: s.kind || "" })).filter(s => s.t).sort((a, b) => (isVid(b) ? 1 : 0) - (isVid(a) ? 1 : 0)).slice(0, 6);
+const refLinks = p => ((p && p.ref && p.ref.links) || []).filter(s => s && s.t);
 const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 function startSit(v, id, mode, o){
   o = o || {};
@@ -4312,11 +4399,13 @@ function startSit(v, id, mode, o){
   const st = sitStats(id); if (st.live && st.live.mode === mode && !o.setId) { location.hash = "#" + v + "/p/" + st.live.id; return st.live; }
   const chan = chanOf(x.category), focus = x.skills.filter(wikiOf).slice(0, 2), w = wikiOf(focus[0]);
   const scene = { title: x.title, place: x.category, situation: x.context, before: (x.before || []).slice(), goal: x.goal || "", opening: x.opening || "", fixed: true, sit: true, partner: { name: "", about: "" } };
-  const rubric = mode === "judge" ? [{ k: "r1", label: "상황 판단 — 더 맞는 말 고르기", wid: w.id, area: w.area, na: "" }] : sitRubric(x, chan);
-  const ref = { good: x.good || "", bad: x.bad || "", why: x.why || "", method: x.method || "", next: x.next || "", src: (x.sources || []).map(s => s.t || s.name).filter(Boolean).slice(0, 4) };
+  const rubric = mode === "judge" ? [{ k: "r1", label: "상황 판단 — 더 맞는 말 고르기", wid: w.id, area: w.area, na: "", act: "" }] : sitRubric(x, chan);
+  if (!rubric.length) { toast("이 상황엔 이 채널에서 볼 수 있는 채점 기준이 없어요 — 다른 상황을 골라 주세요"); return null; }   /* 빈 채점표로 0/0 「채점」을 만들지 않는다 */
+  const ref = { good: x.good || "", bad: x.bad || "", why: x.why || "", method: x.method || "", next: x.next || "", src: (x.sources || []).map(srcText).filter(Boolean).slice(0, 4), links: sitLinks(x) };
   const local = mode !== "play" && x.opening ? { them: { who: "", say: x.opening, action: "", cues: [] }, options: mode === "judge" ? shuffle([x.good, x.bad]) : [], bodyOpts: [], tries: [] } : null;
-  return newPlay({ v, area: w.area, focus, body: false, turnsMax: mode === "play" ? 3 : 1, level: mode === "play" ? "learn" : "check", scene, rubric, sit: x.id, mode, chan, ref,
-    setId: mode === "rep" ? (o.setId || uid()) : "", rep: mode === "rep" ? (o.rep || 1) : 0, review: !!o.review, local });
+  const p = newPlay({ v, area: w.area, focus, body: mode !== "judge" && rubBody(rubric, chan), turnsMax: mode === "play" ? 3 : 1, level: mode === "play" ? "learn" : "check", scene, rubric, sit: x.id, mode, chan, ref,
+    setId: mode === "rep" ? (o.setId || uid()) : "", rep: mode === "rep" ? (o.rep || 1) : 0, review: !!o.review, local, voice: mode !== "judge" && rubVoice(rubric, chan) });
+  return p;
 }
 /* 한 턴짜리(직접 · 반복 · 판단)는 맥에 결산을 따로 묻지 않고 앱이 닫는다 */
 function finishLocal(p){
@@ -4341,6 +4430,7 @@ function libTeaser(v){
   const W = weakSits();
   return `<section class="stack tight libt"><h2 class="sec-t">상황별 연습 <a href="#${v}/lib">전체 ${A.length} ›</a></h2>
     <div class="libcats">${CATS4.map(([c, ic]) => { const n = A.filter(x => x.category === c).length; return `<a class="lcat${n ? "" : " off"}" href="#${v}/lib/${encodeURIComponent(c)}"${n ? "" : ' aria-disabled="true"'}><span aria-hidden="true">${ic}</span><b>${esc(c)}</b><span class="num tiny">${n}</span></a>`; }).join("")}</div>
+    ${(() => { const V = srcGroups().filter(g => g.vid).slice(0, 4); return V.length ? `<div class="chips srcrow" role="group" aria-label="영상 자료로 상황 고르기"><span class="tiny muted">영상 자료</span>${V.map(g => `<button type="button" class="chip" data-v4srcgo="${esc(g.n)}" title="${esc(g.n)}">▶ ${esc(g.n)} <span class="num">${g.c}</span></button>`).join("")}</div>` : ""; })()}
     ${W.length ? `<button type="button" class="pickcard" data-v4rev><span class="n" aria-hidden="true">↺</span><span class="tx"><b>약한 것 복습 · ${W.length}개</b><span>${esc(W[0].x.title)} — ${esc(W[0].why)}</span></span><span class="go" aria-hidden="true">›</span></button>` : ""}</section>`;
 }
 function libView(v, r){
@@ -4348,19 +4438,20 @@ function libView(v, r){
   const pass = (x, skip) => (skip === "cat" || !cat || x.category === cat) && (skip === "area" || !F.area || sitArea(x) === F.area) && (skip === "lv" || !F.lv || x.level === +F.lv) && (skip === "src" || !F.src || sitSrcs(x).includes(F.src)) && (!q || sitHay(x).includes(q));
   const L = A.filter(x => pass(x)).sort((a, b) => (b.der ? 0 : 1) - (a.der ? 0 : 1) || a.level - b.level);
   const cnt = (k, f) => A.filter(x => pass(x, k) && f(x)).length;
-  const SRC = {}; A.forEach(x => sitSrcs(x).forEach(n => { SRC[n] = (SRC[n] || 0) + 1; })); const srcs = Object.keys(SRC).sort((a, b) => SRC[b] - SRC[a]).slice(0, 6);
-  const chip = (k, val, name, n) => `<button type="button" class="chip${F[k] === val ? " on" : ""}" aria-pressed="${F[k] === val}" data-v4f="${k}" data-v4val="${esc(val)}">${esc(name)} <span class="num">${n}</span></button>`;
+  const G = srcGroups(), srcs = G.map(g => g.n), vids = G.filter(g => g.vid).map(g => g.n);   /* 출처 묶음 전부 — 영상 채널(하랏 · 분석좌 …)이 앞 */
+  const chip = (k, val, name, n) => `<button type="button" class="chip${F[k] === val ? " on" : ""}" aria-pressed="${F[k] === val}" data-v4f="${k}" data-v4val="${esc(val)}" title="${esc(name)}">${k === "src" && vids.includes(val) ? "▶ " : ""}${esc(name)} <span class="num">${n}</span></button>`;
   const W = weakSits(), cur = A.filter(x => !x.der).length;
   return `<div class="stack"><div class="row"><h2 class="lead">상황별 연습</h2><span class="sp"></span><span class="tiny muted">${cur ? `자료 ${cur}` : "기본 장면"} · 전체 ${A.length}</span></div>
     <p class="sub">상황을 고르면 → 자료 속 기술(원리 · 예문 · 출처) → 연습 방법 → 바로 실습. 기록이 상황마다 쌓여요.</p>
     ${cur ? "" : `<p class="tiny muted">상황별 자료(카톡 앞 대화 · 첫 말 · 예문)는 준비 중이에요 — 지금은 기술마다 있는 기본 장면이에요. 자료가 오면 저절로 바뀌어요.</p>`}
     <div class="libcats big" role="group" aria-label="상황 분류"><a class="lcat${cat ? "" : " on"}" href="#${v}/lib"${cat ? "" : ' aria-current="true"'}><span aria-hidden="true">✦</span><b>전체</b><span class="num tiny">${cnt("cat", () => true)}</span></a>${CATS4.map(([c, ic]) => { const n = cnt("cat", x => x.category === c);
       return `<a class="lcat${cat === c ? " on" : ""}${n ? "" : " off"}" href="#${v}/lib/${encodeURIComponent(c)}"${cat === c ? ' aria-current="true"' : ""}><span aria-hidden="true">${ic}</span><b>${esc(c)}</b><span class="num tiny">${n}</span></a>`; }).join("")}</div>
-    <input class="in" type="search" id="v4-q" placeholder="찾기 — 예: 답장, 거절, 콜백, 분석좌" value="${esc(F.q)}" aria-label="상황 찾기">
-    <details class="more"${F.area || F.lv || F.src ? " open" : ""}><summary>거르기 — 영역 · 난도 · 자료${F.area || F.lv || F.src ? " (켜짐)" : ""}</summary><div class="stack tight">
+    <input class="in" type="search" id="v4-q" placeholder="찾기 — 예: 답장, 거절, 콜백, 하랏, 분석좌" value="${esc(F.q)}" aria-label="상황 찾기 — 제목 · 상황 · 앞 대화 · 기술 · 출처">
+    ${vids.length ? `<div class="chips srcrow" role="group" aria-label="영상 자료로 고르기"><span class="tiny muted">영상 자료</span>${vids.map(n => chip("src", n, n, cnt("src", x => sitSrcs(x).includes(n)))).join("")}${F.src && !vids.includes(F.src) ? chip("src", F.src, F.src, cnt("src", x => sitSrcs(x).includes(F.src))) : ""}</div>` : ""}
+    <details class="more"${F.area || F.lv || (F.src && !vids.includes(F.src)) ? " open" : ""}><summary>거르기 — 영역 · 난도 · 자료 전체 ${srcs.length}곳${F.area || F.lv || F.src ? " (켜짐)" : ""}</summary><div class="stack tight">
       <div class="chips" role="group" aria-label="영역">${chip("area", "", "모든 영역", cnt("area", () => true))}${areas().map(a => chip("area", a.id, a.name, cnt("area", x => sitArea(x) === a.id))).join("")}</div>
       <div class="chips" role="group" aria-label="난도">${chip("lv", "", "모든 난도", cnt("lv", () => true))}${[1, 2, 3].map(n => chip("lv", String(n), "●".repeat(n) + "○".repeat(3 - n), cnt("lv", x => x.level === n))).join("")}</div>
-      ${srcs.length ? `<div class="chips" role="group" aria-label="자료">${chip("src", "", "모든 자료", cnt("src", () => true))}${srcs.map(n => chip("src", n, n, cnt("src", x => sitSrcs(x).includes(n)))).join("")}</div>` : ""}</div></details>
+      ${srcs.length ? `<div class="chips srcall" role="group" aria-label="자료 — 출처 ${srcs.length}곳">${chip("src", "", "모든 자료", cnt("src", () => true))}${srcs.map(n => chip("src", n, n, cnt("src", x => sitSrcs(x).includes(n)))).join("")}</div>` : ""}</div></details>
     <p class="tiny muted">${L.length}개${!L.length ? ` — ${q ? "찾는 말을 바꾸거나 " : ""}${F.area || F.lv || F.src ? "거르기를 풀거나 " : ""}「전체」로 봐요 <button type="button" class="btn sm" data-v4reset>거르기 풀기</button>` : ""}</p>
     ${W.length && !cat && !q ? `<section class="card stack tight"><h3 class="sec-t">↺ 틀리거나 약한 것 복습 <span class="tiny muted">힌트 없이 다시</span></h3>${W.map(o => `<button type="button" class="pickcard" data-v4go="${esc(o.x.id)}" data-v4mode="write" data-v4review><span class="n" aria-hidden="true">${catIcon(o.x.category)}</span><span class="tx"><b>${esc(o.x.title)}</b><span>${esc(o.why)}</span></span><span class="go" aria-hidden="true">▶</span></button>`).join("")}</section>` : ""}
     <div class="sitlist">${L.slice(0, 80).map(x => sitCard(v, x)).join("")}</div>${L.length > 80 ? `<p class="tiny muted">80개까지 보여요 — 찾기로 좁혀요</p>` : ""}</div>`;
@@ -4389,7 +4480,7 @@ function sitView(v, id){
       ${mode("judge", x.good && x.bad ? "" : "이 상황엔 비교할 두 답이 아직 없어요")}${mode("write", "")}${mode("rep", "")}${mode("play", "")}
       <button type="button" class="pickcard modec" data-v3sheet="voice"><span class="n" aria-hidden="true">🎙</span><span class="tx"><b>음성으로 (ChatGPT)</b><span>이 상황 · 앞 대화 · 첫 말을 넣은 음성 훈련문 — 결산을 가져와 채점</span></span><span class="go" aria-hidden="true">›</span></button></section>
     <section class="card stack tight"><h3 class="sec-t">자료 속 기술</h3>${skills}${x.method ? `<div class="prev"><small>이 상황에서 쓰는 법</small>${esc(x.method)}</div>` : ""}${ex}
-      ${(x.sources || []).length ? `<h4 class="sec-t">출처 — 눌러서 그 대목</h4>${srcV3(x.sources.map(s => ({ t: s.t || s.name, url: s.url, path: s.path, note: s.note, kind: s.kind })))}` : ""}</section>
+      ${(x.sources || []).length ? `<h4 class="sec-t">출처 — 눌러서 그 대목 (영상은 그 시점부터)</h4>${srcV3(sitLinks(x))}<p class="tiny muted">자료 대목을 본 뒤 위 방법으로 바로 해 봐요 — 해설에서도 같은 링크가 열려요.</p>` : ""}</section>
     <section class="card stack tight"><h3 class="sec-t">내 기록 ${H.length}</h3>${H.length ? `<div class="list">${H.slice(0, 12).map(p => { const s = playScore(p);
       return `<a class="li" href="#${v}/p/${esc(p.id)}"><div class="tx"><b>${esc((MODE4[p.mode] || ["상황극"])[0])}${p.mode === "rep" ? " " + (p.rep || 1) + "/3" : ""}${p.review ? " · 복습" : ""}</b><span>${esc(md(p.startedAt))} · ${p.state === "done" ? "끝" : "하는 중"}</span></div><span class="mini num">${s.max ? s.total + "/" + s.max : "—"}</span></a>`; }).join("")}</div>` : `<p class="sub">위에서 방법을 골라 시작해요.</p>`}</section>
     </div><aside class="side stack">${(x.criteria || []).length ? `<section class="card stack tight"><h3 class="sec-t">채점하는 행동</h3><ul class="small">${x.criteria.map(c => `<li>${esc(c)}</li>`).join("")}</ul><p class="tiny muted">내가 한 말만 봐요${chan === "chat" ? " — 카톡은 표정 · 몸짓을 보지 않아요" : chan === "phone" ? " — 전화는 보이는 단서가 없어요" : ""}.</p></section>` : ""}${S.n ? `<p class="tiny muted">최근 ${S.pct != null ? S.pct + "%" : "—"} · ${S.n}번</p>` : ""}</aside></div>`;
@@ -4404,13 +4495,14 @@ function judgeView(v, p){
   if (!done) return top + `<section class="stack tight"><h2 class="sec-t" id="v4-jq">어느 쪽이 더 맞을까요?</h2><div class="opts" role="radiogroup" aria-labelledby="v4-jq">${opts}</div>
     <label class="lb" for="v4-why">왜 그렇게 생각해요? <span class="tiny muted">· 한 줄이면 돼요(선택)</span></label><input class="in" id="v4-why" placeholder="예: 상대 고민을 먼저 받아서">${foot(`<button type="button" class="btn pri big" data-v4judge>판단하기 · 해설 보기</button>`)}</section>`;
   return top + `<section class="card stack tight"><span class="pill ${tr && tr.say === R.good ? "ok" : "dash"}">${tr && tr.say === R.good ? "맞게 골랐어요" : "다른 쪽이 더 맞아요"}</span><div class="opts">${opts}</div>${tr && tr.why ? `<p class="small">내 이유 · ${esc(tr.why)}</p>` : ""}
-    ${R.why ? `<div class="prev"><small>해설 — 차이와 이유</small>${esc(R.why)}</div>` : ""}${R.method ? `<p class="small"><b>쓰는 법</b> · ${esc(R.method)}</p>` : ""}${R.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(R.next)}</p>` : ""}</section>
+    ${R.why ? `<div class="prev"><small>해설 — 차이와 이유</small>${esc(R.why)}</div>` : ""}${R.method ? `<p class="small"><b>쓰는 법</b> · ${esc(R.method)}</p>` : ""}${R.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(R.next)}</p>` : ""}${refLinks(p).length ? `<p class="tiny muted">근거 — 그 대목</p>${srcV3(refLinks(p))}` : ""}</section>
     <div class="btns"><button type="button" class="btn pri big" data-v4go="${esc(p.sit)}" data-v4mode="write">이제 힌트 없이 직접 써 보기</button><button type="button" class="btn" data-v4go="${esc(p.sit)}" data-v4mode="rep">반복 세트</button><a class="btn" href="#${v}/sit/${encodeURIComponent(p.sit)}">상황으로</a></div>`;
 }
 /* 직접 · 반복 — 채점 뒤 해설(자료의 예문 · 이유)과 다음 반복 */
 function refBox(p){
-  const R = p.ref || {}; if (!(R.good || R.why || R.next)) return "";
-  return `<details class="more refbox"><summary>해설 — 이렇게도 말해요</summary>${R.good ? `<p class="exg">✓ ${esc(R.good)}</p>` : ""}${R.bad ? `<p class="exb">✕ ${esc(R.bad)}</p>` : ""}${R.why ? `<p class="small">${esc(R.why)}</p>` : ""}${R.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(R.next)}</p>` : ""}</details>`;
+  const R = p.ref || {}, L = refLinks(p); if (!(R.good || R.why || R.next || L.length)) return "";
+  return `<details class="more refbox"><summary>해설 — 이렇게도 말해요${L.length ? " · 자료 대목" : ""}</summary>${R.good ? `<p class="exg">✓ ${esc(R.good)}</p>` : ""}${R.bad ? `<p class="exb">✕ ${esc(R.bad)}</p>` : ""}${R.why ? `<p class="small">${esc(R.why)}</p>` : ""}${R.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(R.next)}</p>` : ""}
+    ${L.length ? `<p class="tiny muted">이 상황의 근거 — 눌러서 그 대목(영상은 그 시점)</p>${srcV3(L)}` : ""}</details>`;
 }
 function loneFoot(p){
   const r = p.rep || 1, nx = p.mode === "rep" && r < 3;
@@ -4428,6 +4520,7 @@ window.BR_V4_CLICK = function (e, t, r){
   if ((b = q("[data-v4f]"))) { const F = lf(); F[b.dataset.v4f] = F[b.dataset.v4f] === b.dataset.v4val ? "" : b.dataset.v4val; lsPut("br.v4lib", F); render(); return true; }
   if (q("[data-v4reset]")) { lsPut("br.v4lib", {}); location.hash = "#" + r.v + "/lib"; render(); return true; }
   if ((b = q("[data-v4off]"))) { toast(b.dataset.v4off); return true; }
+  if ((b = q("[data-v4srcgo]"))) { lsPut("br.v4lib", Object.assign({}, lf(), { src: b.dataset.v4srcgo, q: "" })); location.hash = "#" + r.v + "/lib"; render(); return true; }
   if ((b = q("[data-v4go]"))) { startSit(r.v, b.dataset.v4go, b.dataset.v4mode || "write", { review: b.hasAttribute("data-v4review") }); return true; }
   if (q("[data-v4rev]")) { const W = weakSits()[0]; if (W) startSit(r.v, W.x.id, "write", { review: true }); else toast("복습할 게 아직 없어요 — 상황을 몇 번 하면 생겨요"); return true; }
   if (q(".lcat.off")) { e.preventDefault(); toast("이 분류엔 아직 상황이 없어요 — 자료가 오면 생겨요"); return true; }

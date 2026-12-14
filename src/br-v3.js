@@ -116,7 +116,7 @@ function newPlay(o){
   const p = { id: uid(), kind: o.story ? "chapter" : "drill", v: o.v, area: o.area || (wikiOf(focus[0]) || {}).area || "", focus, body: !!o.body, level: o.level || "learn",
     turnsMax: o.turnsMax || 3, story: o.story || "", ch: o.ch || 0, scene: o.scene || null, rubric: o.rubric || rubricFor(focus, o.body), turns: [], state: "opening", exam: !!o.exam,
     startedAt: nowIso(), ver: v3().version || "", pick: aiPick().key,
-    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review };   /* 4판 — 상황 · 학습 방법 · 채널 (br-v4.js) */
+    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review, voice: !!o.voice };   /* 4판 — 상황 · 학습 방법 · 채널 · 전화 목소리 항목 (br-v4.js) */
   PLAYS[p.id] = p;
   location.hash = "#" + o.v + "/p/" + p.id;   /* 주소 먼저 — 저장이 같은 호출 안에서 다시 그려도 또 안 생기게 (2판 연습 시작과 같은 까닭) */
   if (o.local) { p.turns = [o.local]; p.state = "turn"; v3Save("play", p); safeRender(); return p; }   /* 첫 말이 정해진 상황(직접 · 반복 · 판단)은 맥을 안 부르고 바로 */
@@ -216,7 +216,7 @@ const focusLines = p => ["[동욱이 연습하는 것 — 이 기준으로만 �
 const EVRULE = "- 점수(0 · 1 · 2)마다 ev 에 동욱이 이번에 한 말 · 적은 행동을 글자 그대로 옮긴다(고쳐 쓰거나 지어내지 않는다). 옮길 말이 없으면 그 항목은 pts 를 null(관찰 불가)로 — 0점이 아니다. 정수 0 · 1 · 2 · null 말고는 쓰지 않는다.";
 function dialog(p){
   const name = playPartner(p).name || "상대", L = [];
-  (p.turns || []).forEach((tu, i) => { if (tu.them) L.push(`${name}: ${tu.them.action ? "(" + tu.them.action + ") " : ""}${tu.them.say}${(tu.them.cues || []).length ? " [몸짓 단서: " + tu.them.cues.map(c => c.cue).join(", ") + "]" : ""}`); const tr = pickTry(tu); if (tr && tr.sc) L.push(`동욱: ${tr.say}${tr.body ? " [동욱 행동: " + tr.body + "]" : ""}`); });
+  (p.turns || []).forEach((tu, i) => { if (tu.them) L.push(`${name}: ${tu.them.action ? "(" + tu.them.action + ") " : ""}${tu.them.say}${(tu.them.cues || []).length ? " [몸짓 단서: " + tu.them.cues.map(c => c.cue).join(", ") + "]" : ""}`); const tr = pickTry(tu); if (tr && tr.sc) L.push(`동욱: ${tr.say || "(말 없이 행동만)"}${tr.body ? " [동욱 " + (p.chan === "phone" ? "목소리 · 쉼" : "행동") + ": " + tr.body + "]" : ""}`); });
   return L.join("\n");
 }
 function playPartner(p){ const s = STORIES[p.story]; return (s && s.partner) || (p.scene && p.scene.partner) || {}; }
@@ -241,7 +241,12 @@ V3CLEAN.open = v => { v = parseJson(v); const t = cleanThem(v.them); if (!t.say)
   return { scene: { title: str(s.title), place: str(s.place), situation: str(s.situation), rel: str(s.rel).slice(0, 200), before: bf, goal: str(s.goal).slice(0, 200), partner: { name: str((s.partner || {}).name), about: str((s.partner || {}).about) } }, them: t, options: arr(v.options, 3), body: arr(v.body, 4) }; };
 V3APPLY.open = (p, v) => {
   /* 4판 — 맥락을 버리지 않는다: 고른 상황(자료)은 그대로 두고 상대 이름 · 관계만 받고, 내가 쓴 장면은 원문(ask)을 남기고 AI 가 채운 맥락을 보인다 */
-  if (p.scene && p.scene.sit) { p.scene = Object.assign({}, p.scene, { partner: v.scene.partner, rel: v.scene.rel || p.scene.rel || "" }); if (p.scene.opening) v.them = Object.assign({}, v.them, { who: "", say: p.scene.opening }); }
+  /* 상황 자료: 앞 대화 · 첫 말 · 상황 글이 있으면 그대로. 비어 있는 기본 장면(위키 장면 한 줄)은 AI 가 채운 관계 · 무슨 일 · 직전 대화를 받고, 고른 장면 한 줄은 ask 로 남긴다
+     (예전엔 상대 이름 · 관계만 받아 첫 말만 덩그러니 남았다) */
+  if (p.scene && p.scene.sit) { const o = p.scene, g = v.scene || {};
+    p.scene = Object.assign({}, o, { partner: g.partner, rel: g.rel || o.rel || "", before: (o.before || []).length ? o.before : g.before || [], goal: o.goal || g.goal || "" });
+    if (!o.opening) Object.assign(p.scene, { ask: o.ask || o.situation, situation: g.situation || o.situation, where: g.place || "" });
+    if (o.opening) v.them = Object.assign({}, v.them, { who: "", say: o.opening }); }
   else if (p.scene && p.scene.fixed) { const ask = p.scene.ask || p.scene.situation; p.scene = Object.assign({}, v.scene, { ask, situation: v.scene.situation || ask, fixed: true }); }
   else if (!p.scene || !p.scene.title) p.scene = v.scene;
   else p.scene = Object.assign({}, p.scene, { rel: p.scene.rel || v.scene.rel, before: (p.scene.before || []).length ? p.scene.before : v.scene.before, goal: p.scene.goal || v.scene.goal });
@@ -261,7 +266,7 @@ V3P.score = (p, n) => {
     tu.tries.length > 1 ? `- 이번은 같은 턴 ${tu.tries.length}번째 시도다. 앞 시도: 「${tu.tries[tu.tries.length - 2].say}」 — 같은 기준으로 공정하게.` : "",
     "", ...storyContext(p), ...sceneLines3(p), p.scene ? `장면: ${p.scene.title} · ${p.scene.place} · ${p.scene.situation}` : "", `상대: ${name} — ${playPartner(p).about || ""}`,
     ...v4Lines(p), ...focusLines(p), "", "[지금까지 대화]", dialog(p), `${name}: ${tu.them.action ? "(" + tu.them.action + ") " : ""}${tu.them.say}${(tu.them.cues || []).length ? " [몸짓 단서: " + tu.them.cues.map(c => c.cue).join(", ") + "]" : ""}`,
-    `동욱(이번 턴): ${tr.say}`, p.chan === "chat" ? "동욱 행동: 카톡이라 없음(채점하지 않는다)" : p.chan === "phone" ? "동욱 행동: 전화라 보이지 않음(채점하지 않는다)" : `동욱 행동(이번 턴): ${tr.body || "말하지 않음 — 행동 항목은 관찰 불가"}`,
+    `동욱(이번 턴): ${tr.say || "(말 없이 행동만 — 말 항목은 관찰 불가)"}`, p.chan === "chat" ? "동욱 행동: 카톡이라 없음(채점하지 않는다)" : p.chan === "phone" ? (p.voice ? `동욱 목소리 · 쉼(스스로 적음): ${tr.body || "적지 않음 — 목소리 · 속도 · 톤 항목은 관찰 불가"}` : "동욱 행동: 전화라 보이지 않음(채점하지 않는다)") : `동욱 행동(이번 턴): ${tr.body || "적지 않음 — 행동 항목은 관찰 불가"}`,
     p.turns.length >= p.turnsMax ? `이번이 마지막 턴(${p.turnsMax}턴)이다 — 상대 말로 자연스럽게 장면을 닫고 end 를 true 로.` : `${p.turns.length}/${p.turnsMax}턴.`,
     "", `JSON 하나만: {"items":[${(p.rubric || []).map(r => `{"k":"${r.k}","pts":0,"why":"한 줄","ev":"동욱 말 인용"}`).join(",")}],"headline":"한 줄 요약(예: 말은 좋았고 고리가 빠졌어요)","change":"바꿀 한 가지","them":{"who":"말한 사람(상대가 아니면)","say":"상대 다음 말","action":"표정 · 행동","cues":[{"cue":"","reads":["",""],"hint":""}]},"options":["다음에 고를 말 3개"],"body":["다음에 고를 행동 4개"],"end":false}`
   ].filter(s => s !== "").join("\n");
@@ -305,14 +310,16 @@ function playDone(p){
   }
   logLine("pl-" + p.id, { kind: p.kind === "chapter" ? "chapter" : "scene", skill: p.area, skillName: p.kind === "chapter" ? "이야기 " + p.ch + "장" + (p.practice ? " · 따로 연습" : "") : p.sit ? "상황 · " + ((p.scene || {}).place || "") + " · " + ((MODE4[p.mode] || [""])[0]) : (A ? A.name : "장면"),
     situ: (p.scene || {}).title || "", first: (p.turns || []).map(tu => (tu.tries[0] || {}).say).filter(Boolean).join(" / "),
-    retry: `첫 시도 ${sc.first}/${sc.firstMax} → 이어 간 것 ${sc.total}/${sc.max}`, change: (p.sum || {}).next || "", model: (p.sum || {}).used || "", help: [p.v === "b" ? "B 화면" : "A 화면"] });
+    retry: sc.max || sc.firstMax ? `첫 시도 ${sx(sc.first, sc.firstMax)} → 이어 간 것 ${sx(sc.total, sc.max)}` : "점수 없음 — 근거 있는 항목 없음(관찰 불가)", change: (p.sum || {}).next || "", model: (p.sum || {}).used || "", help: [p.v === "b" ? "B 화면" : "A 화면"] });
 }
 /* 누르기 동작 */
 function submitTry(p){
   if (V3RUN["play/" + p.id]) return;
   const ta = document.getElementById("v3-say"), say = ta ? ta.value.trim() : "", bt = document.getElementById("v3-body"), body = (bt ? bt.value.trim() : "") || lsGet("br.v3body." + p.id, "");
-  if (!say) { toast("말을 고르거나 직접 써 주세요"); if (ta) ta.focus(); return; }
-  if (p.body && !body && !examLock(p)) { toast("몸짓 훈련이에요 — 행동도 하나 골라 주세요"); return; }
+  v4Fix(p);
+  const actOnly = !say && !!body && p.chan !== "chat" && p.chan !== "phone";   /* 대면 — 말 없이 행동만으로 받아도 된다(말을 지어내지 않게) */
+  if (!say && !actOnly) { toast(p.chan === "chat" ? "보낼 답을 써 주세요" : p.chan === "phone" ? "말을 고르거나 직접 써 주세요" : "말이나 행동 중 하나는 적어 주세요"); if (ta) ta.focus(); return; }
+  if (p.body && !body && !examLock(p)) { toast("몸짓도 보는 장면이에요 — 내가 한 행동을 적어 주세요(말 없이 한 동작도)"); const bi = document.getElementById("v3-body"); if (bi) bi.focus(); return; }
   const tu = p.turns[p.turns.length - 1]; tu.tries.push({ say, body, at: nowIso() });
   try { localStorage.removeItem("br.draft.v3." + p.id); localStorage.removeItem("br.v3body." + p.id); } catch (e) {}
   p.state = "wait"; v3Ask("play", p, "score");
@@ -464,7 +471,7 @@ function voiceMd(x, ctx){
     "## 너(AI)의 역할",
     `- 기본은 상황극 상대 「${partner.name || "상대"}」${partner.about ? " — " + partner.about : ""}. 만든 인물이다.`,
     "- 한 번에 한 마디만 하고 내 말을 기다린다. 길게 설명하지 않는다.", x.chan === "chat" ? "- 카톡 대화처럼 한다: 메시지 말투로 짧게. 표정 · 몸짓 · 행동(괄호)은 쓰지 않는다." : x.chan === "phone" ? "- 전화 통화처럼 한다: 보이는 표정 · 몸짓은 없다. 목소리 · 쉼만." : "- 상대의 표정 · 몸짓은 말 끝에 (괄호)로 짧게. 해석은 붙이지 않는다 — 읽는 건 내 몫이다.",
-    "- 내 몸짓은 내가 말로 설명한다(예: 「반 걸음 물러서며」). 설명이 없으면 행동은 모르는 것으로 둔다.",
+    x.chan === "chat" ? "- 카톡이라 내 행동 · 몸짓은 없다 — 보낸 글만 본다." : x.chan === "phone" ? "- 내 목소리 · 쉼은 내가 말로 설명한다(예: 「천천히 낮게」). 설명이 없으면 목소리 · 속도 · 톤은 모르는 것(관찰 불가)으로 둔다." : "- 내 몸짓은 내가 말로 설명한다(예: 「반 걸음 물러서며」). 말 없이 행동만 해도 된다. 설명이 없으면 행동은 모르는 것으로 둔다.",
     ...(exam ? ["- 종합시험이다: 도중에 코칭 · 힌트 · 채점 · 칭찬 · 다시 하기를 하지 않는다. 내가 「코치」나 「다시」라고 해도 「시험이 끝난 뒤 앱에서 봐요」라고만 하고 상대 역할을 이어 간다."]
       : ["- 내가 「코치」라고 하면 상대 역할을 멈추고 다음 말에 해 볼 한 가지만 한 줄로. 답을 대신 써 주지 않는다. 「계속」이라고 하면 상대로 돌아간다.",
         "- 내가 「다시」라고 하면 직전 내 말을 없던 걸로 하고 같은 상대 말에서 다시 받는다."]),
