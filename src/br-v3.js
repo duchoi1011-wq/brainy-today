@@ -116,7 +116,7 @@ function newPlay(o){
   const p = { id: uid(), kind: o.story ? "chapter" : "drill", v: o.v, area: o.area || (wikiOf(focus[0]) || {}).area || "", focus, body: !!o.body, level: o.level || "learn",
     turnsMax: o.turnsMax || 3, story: o.story || "", ch: o.ch || 0, scene: o.scene || null, rubric: o.rubric || rubricFor(focus, o.body), turns: [], state: "opening", exam: !!o.exam,
     startedAt: nowIso(), ver: v3().version || "", pick: aiPick().key,
-    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review, voice: !!o.voice };   /* 4판 — 상황 · 학습 방법 · 채널 · 전화 목소리 항목 (br-v4.js) */
+    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review, voice: !!o.voice, ...(o.help && o.help.length ? { help: o.help } : {}), ...(o.ex ? { ex: o.ex } : {}), ...(o.hint ? { hint: o.hint } : {}), ...(o.variant ? { variant: o.variant } : {}), ...(o.quick ? { quick: true } : {}) };   /* 5판 — 도움(예시 · 힌트) · 따라 할 예시 · 이번 기법 · 즉흥 연속 / 4판 — 상황 · 학습 방법 · 채널 · 전화 목소리 항목 (br-v4.js) */
   PLAYS[p.id] = p;
   location.hash = "#" + o.v + "/p/" + p.id;   /* 주소 먼저 — 저장이 같은 호출 안에서 다시 그려도 또 안 생기게 (2판 연습 시작과 같은 까닭) */
   if (o.local) { p.turns = [o.local]; p.state = "turn"; v3Save("play", p); safeRender(); return p; }   /* 첫 말이 정해진 상황(직접 · 반복 · 판단)은 맥을 안 부르고 바로 */
@@ -316,7 +316,7 @@ V3APPLY.score = (p, v, m) => {
   const tu = p.turns[p.turns.length - 1], tr = lastTry(tu); if (!tr) return;
   tr.sc = { items: cleanItems(v.items, p.rubric, trSegs(tr)), headline: v.headline, change: v.change, used: m.used || "", secs: m.secs };
   const cs = chanStrip(p, v.them, v.body);
-  tr.next = { them: cs.them, options: examLock(p) || p.mode === "write" || p.mode === "rep" ? [] : v.options, body: examLock(p) ? [] : cs.body, end: v.end };
+  tr.next = { them: cs.them, options: examLock(p) || isLone(p) ? [] : v.options, body: examLock(p) ? [] : cs.body, end: v.end };
   if (!examLock(p)) { p.state = "scored"; return; }
   /* 종합시험 — 점수 · 바꿀 것 · 다시 해 보기를 보이지 않고 상대 다음 말로 바로 이어 간다. 해설은 장면이 끝난 뒤 복기에서 */
   tu.pick = tu.tries.length - 1;
@@ -359,7 +359,7 @@ function submitTry(p){
   const actOnly = !say && !!body && p.chan !== "chat" && p.chan !== "phone";   /* 대면 — 말 없이 행동만으로 받아도 된다(말을 지어내지 않게) */
   if (!say && !actOnly) { toast(p.chan === "chat" ? "보낼 답을 써 주세요" : p.chan === "phone" ? "말을 고르거나 직접 써 주세요" : "말이나 행동 중 하나는 적어 주세요"); if (ta) ta.focus(); return; }
   if (p.body && !body && !examLock(p)) { toast("몸짓도 보는 장면이에요 — 내가 한 행동을 적어 주세요(말 없이 한 동작도)"); const bi = document.getElementById("v3-body"); if (bi) bi.focus(); return; }
-  const tu = p.turns[p.turns.length - 1]; tu.tries.push({ say, body, at: nowIso() });
+  const tu = p.turns[p.turns.length - 1]; tu.tries.push(Object.assign({ say, body, at: nowIso() }, p.t0 ? { took: Math.round((Date.now() - p.t0) / 1000) } : {})); delete p.t0;   /* 즉흥 시간 — 보이기만, 채점 요청엔 안 넣음 */
   try { localStorage.removeItem("br.draft.v3." + p.id); localStorage.removeItem("br.v3body." + p.id); } catch (e) {}
   p.state = "wait"; v3Ask("play", p, "score");
 }
@@ -367,7 +367,7 @@ function retryTurn(p){ p.state = "turn"; v3Save("play", p); try { localStorage.r
 function nextTurn(p, useIx){
   const tu = p.turns[p.turns.length - 1]; if (!tu) return;
   tu.pick = useIx != null ? useIx : tu.tries.length - 1;
-  if (p.mode === "write" || p.mode === "rep" || p.mode === "judge") { finishLocal(p); render(); return; }   /* 한 턴짜리는 앱이 닫는다 */
+  if (isLone(p) || p.mode === "judge") { finishLocal(p); render(); return; }   /* 한 턴짜리는 앱이 닫는다 */
   const tr = tu.tries[tu.pick], nx = tr && tr.next;
   if (!nx || nx.end || p.turns.length >= p.turnsMax) { p.state = "ending"; v3Save("play", p); v3Ask("play", p, "end"); return; }
   p.turns.push({ them: nx.them, options: nx.options, bodyOpts: nx.body, tries: [] }); p.state = "turn"; v3Save("play", p); render();

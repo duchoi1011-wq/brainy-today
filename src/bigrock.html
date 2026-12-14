@@ -437,7 +437,7 @@ function skillView(r){
   if (!k) return `<div class="center card stack tight"><p class="lead">이 기술을 못 찾았어요</p><p class="sub">훈련 내용에서 이름이 바뀌었을 수 있어요.</p><a class="btn" href="#practice">기술 목록</a></div>`;
   if (r.act === "learn" || r.act === "check" || r.act === "short") { startSession(k, r.act); return ""; }
   const done = sessList().filter(s => s.skill === k.key);
-  return `<div class="center stack"><section class="card stack tight"><span class="pill me">${esc(k.name)}</span><h2 class="lead">${esc(k.short || "")}</h2><p class="sub">${esc(k.why || "")}</p>
+  return `<div class="center stack"><section class="card stack tight"><span class="pill me">${esc(k.name)}</span><h2 class="lead">${esc(k.short || "")}</h2><p class="sub">${esc(k.why || "")}</p>${typeof oldLink === "function" ? oldLink(k) : ""}
       <details class="more"><summary>이 기술을 보는 기준 ${(k.criteria || []).length}가지</summary><ul class="small">${(k.criteria || []).map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>
       <div class="btns"><a class="btn pri big" href="#practice/${esc(k.key)}/learn">배우기 · 예시부터</a><a class="btn big" href="#practice/${esc(k.key)}/check">확인하기 · 힌트 없이</a></div>
       <a class="btn ghost" href="#practice/${esc(k.key)}/short">짧게 · 한 답 + 다시 한 번</a></section>

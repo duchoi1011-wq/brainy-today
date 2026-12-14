@@ -84,9 +84,12 @@ const LNbtn = (c, u) => window.LN ? LN.btn({ t: c.title, flow: howSecs(c.md).map
 function dirView(v, id){
   const d = dirOf(id); if (!d) return `<div class="center card stack tight"><p class="lead">이 훈련 방향을 못 찾았어요</p><a class="btn" href="#${v}">처음으로</a></div>`;
   const A = areaOf(d.area), it = (d.items || []).map(wikiOf).filter(Boolean);
-  const head = `<section class="card stack tight whead ${tone(d.area)}"><span class="pill">${areaIcon(A)} ${esc(A ? A.name : "")} · 훈련 방향</span><h2 class="lead">${esc(d.name)}</h2><p class="sub">${esc(d.one || "")}</p></section>`;
-  const w = wikiOf(d.id) || it[0]; if (!w) return head;
-  return `<div class="two"><div class="stack">${head}<section class="stack tight"><h3 class="sec-t">어떤 장면으로 할까요? <span class="tiny muted">골라서 바로 상황극</span></h3>${sceneBtns(v, w)}</section>
+  const w0 = wikiOf(d.id) || it[0];
+  const head = `<section class="card stack tight whead ${tone(d.area)}"><span class="pill">${areaIcon(A)} ${esc(A ? A.name : "")} · 기술</span><h2 class="lead">${esc(d.name)}</h2><p class="sub">${esc(d.one || "")}</p>${w0 && w0.goal ? `<p class="ctx-goal"><span class="ctx-k">연습 목표</span>${esc(w0.goal)}</p>` : ""}${w0 ? techStats(w0) : ""}</section>`;
+  const w = w0; if (!w) return head;
+  /* 5판 — 기술마다: 방법 고르기(방법마다 고르는 문제 · 반복이 다름) → 배우기 카드 → 이 기술 상황 → 코치가 새 장면 → 교과서 · 응용 */
+  return `<div class="two"><div class="stack">${head}${techModes(v, w)}${techCard(v, w, !techPool(w.id).some(x => sitStats(x.id).n))}${techSits(v, w)}
+    <section class="stack tight"><h3 class="sec-t">코치가 새 장면 만들기 <span class="tiny muted">골라서 바로 상황극 · 3턴</span></h3>${sceneBtns(v, w)}</section>
     ${bookBlock(v, w.id)}${applyList(v, w)}<a class="small" href="#${v}/wiki/${esc(w.id)}">위키 · 원리와 근거 →</a></div><aside class="side stack">${WIDE.matches ? rubricPeek(w) + WT.slot("dir-" + id, coachCfg()) : rubricPeek(w)}</aside></div>`;
 }
 /* 응용 — 같은 기술을 다른 각도로(코미디언 연습법 · 분석 영상에서 온 것). 따로 메뉴 없이 그 기술 아래 접어 둔다 */

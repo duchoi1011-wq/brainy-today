@@ -78,7 +78,7 @@ function portrait(mood){   /* 만든 인물 그림(실제 사람 아님) — 표
 }
 function v3Scene(v, p, ti, ro){
   const tu = p.turns[ti] || {}, t = tu.them || {}, sc = p.scene || {}, pa = playPartner(p), ch = chapterOf(p);
-  const lock = examLock(p) || p.mode === "write" || p.mode === "rep", showRead = !lock && lsGet("br.v3cues", p.level !== "check");   /* 종합시험 중엔 해석을 숨긴다 — 복기에서 */
+  const lock = examLock(p) || isLone(p), showRead = !lock && lsGet("br.v3cues", p.level !== "check");   /* 종합시험 중엔 해석을 숨긴다 — 복기에서 */
   const cues = (t.cues || []).length ? `<div class="cues"><div class="row"><span class="tiny">몸짓 단서 ${t.cues.length}</span><span class="sp"></span>${ro || lock ? "" : `<button type="button" class="btn sm ghost onDark" data-v3cues aria-pressed="${showRead}">${showRead ? "뜻 숨기기 (확인 모드)" : "뜻 보기 (배우기 모드)"}</button>`}</div>
     ${t.cues.map(c => `<div class="cue"><b>${esc(c.cue)}</b>${showRead && c.reads.length ? `<span class="reads">${c.reads.map(esc).join(" · ")}</span>` : ""}${showRead && c.hint ? `<span class="hint">→ ${esc(c.hint)}</span>` : ""}</div>`).join("")}
     ${showRead ? `<p class="tiny dim">해석은 여러 가지예요 — 하나로 단정하지 말고 내 행동과 말로 맞춰 봐요.</p>` : ""}</div>` : "";
@@ -96,10 +96,10 @@ function v3Scene(v, p, ti, ro){
 }
 function answerBox(v, p, tu){
   const dk = "br.draft.v3." + p.id, cur = lsGet(dk, ""), bsel = lsGet("br.v3body." + p.id, ""), n = tu.tries.length;
-  const SR = !!(window.SpeechRecognition || window.webkitSpeechRecognition), chat = p.chan === "chat", phone = p.chan === "phone", noHint = p.mode === "write" || p.mode === "rep", seen = chat || phone;
+  const SR = !!(window.SpeechRecognition || window.webkitSpeechRecognition), chat = p.chan === "chat", phone = p.chan === "phone", noHint = isLone(p), seen = chat || phone;
   const chips = (tu.bodyOpts || []).length && !noHint && !examLock(p);   /* 고를 행동은 힌트 — 직접 · 반복 · 시험엔 없음. 적는 칸은 대면이면 늘 있다(내가 한 동작 그대로) */
   return `${n ? `<p class="mark">다시 해 보기 ${n + 1}번째 — 바꿀 한 가지: ${esc(((lastTry(tu) || {}).sc || {}).change || "")}</p>` : ""}
-    ${noHint ? `<p class="tiny muted">힌트 없이 — 해설은 채점 뒤에 열려요.</p>` : howChips(p)}<section class="stack tight" aria-labelledby="v3-q"><h2 class="sec-t" id="v3-q"${examLock(p) || noHint || !(tu.options || []).length ? " hidden" : ""}>${chat ? "뭐라고 보낼까요?" : "무슨 말로 받을까요?"}</h2>
+    ${noHint ? v5Box(p) : howChips(p)}<section class="stack tight" aria-labelledby="v3-q"><h2 class="sec-t" id="v3-q"${examLock(p) || noHint || !(tu.options || []).length ? " hidden" : ""}>${chat ? "뭐라고 보낼까요?" : "무슨 말로 받을까요?"}</h2>
     <div class="opts" role="radiogroup" aria-labelledby="v3-q">${(examLock(p) || noHint ? [] : tu.options || []).map((o, i) => `<button type="button" class="opt" role="radio" aria-checked="${cur === o}" data-v3opt="${esc(o)}"><span class="ol">${"ABC"[i]}</span><span>“${esc(o)}”</span></button>`).join("")}</div>
     <label class="lb" for="v3-say">${chat ? "보낼 답" : "내 말"} <span class="tiny muted">${examLock(p) ? "· 시험이에요 — 직접 말해 보고 그대로 적어요" : noHint ? "· 직접 써요" : "· 골라도 되고 직접 고쳐도 돼요(직접 쓰는 게 더 늘어요)"}${!seen ? " · 말 없이 행동만 했다면 비워 둬요" : ""}</span></label>
     <textarea class="in" id="v3-say" data-draft="${dk}" style="min-height:72px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
@@ -120,7 +120,7 @@ function itemRows(v, p, items, prev){
       ${w ? `<a class="src" href="#${v}/wiki/${esc(w.id)}">▤ 근거 · ${esc(w.name)}</a>` : ""}</div><span class="pt num">${pv ? `<s>${pv.pts == null ? "—" : pv.pts}</s> → ` : ""}${i.pts == null ? "관찰 불가" : i.pts + "/2"}</span></div>`; }).join("")}</div>`;
 }
 function scoreV3(v, p, tu){
-  const tr = lastTry(tu), sc = tr.sc || { items: [] }, its = trItems(p, tr), s = sumItems(its), lone = p.mode === "write" || p.mode === "rep", nx = lone ? {} : tr.next || {}, n = tu.tries.length, first = tu.tries[0], last = p.turns.length >= p.turnsMax || nx.end;
+  const tr = lastTry(tu), sc = tr.sc || { items: [] }, its = trItems(p, tr), s = sumItems(its), lone = isLone(p), nx = lone ? {} : tr.next || {}, n = tu.tries.length, first = tu.tries[0], last = p.turns.length >= p.turnsMax || nx.end;
   const head = v === "b" ? `<div class="bigscore"><span class="tiny">${p.turns.length}턴 · 행동 채점${n > 1 ? " · " + n + "번째 시도" : ""}</span><b class="num">${s.max ? `${s.total}<small>/${s.max}</small>` : "—"}</b><h2>${esc(sc.headline || "")}</h2></div>`
     : `<div class="row" style="gap:16px;flex-wrap:nowrap">${ring(s.total, s.max)}<div><span class="tiny muted">${p.turns.length}턴 행동 채점 · 근거 붙음${n > 1 ? " · " + n + "번째 시도" : ""}</span><h2 class="lead">${esc(sc.headline || "")}</h2></div></div>`;
   const cmp = n > 1 ? (() => { const f = sumItems(trItems(p, first)); return `<section class="card cmp stack tight"><h3 class="sec-t">같은 턴 다시${s.max && f.max ? ` — ${s.total - f.total >= 0 ? "+" : ""}${s.total - f.total}점` : ""}</h3>
@@ -130,7 +130,7 @@ function scoreV3(v, p, tu){
   return `<section class="stack tight scorebox">${head}
     ${nx.them && nx.them.say ? `<div class="them-next"><small>${esc(nx.them.who || playPartner(p).name || "상대")}${last ? " · 마지막 말" : ""}</small><p class="quote">${esc(nx.them.say)}</p>${nx.them.action ? `<p class="tiny muted">${esc(nx.them.action)}</p>` : ""}</div>` : ""}
     ${noScore(p, its)}${itemRows(v, p, its, n > 1 ? trItems(p, first) : null)}
-    ${sc.change ? `<p class="mark">다시 할 때 바꿀 한 가지 — ${esc(sc.change)}</p>` : ""}${lone ? refBox(p) + setSummary(p) : ""}
+    ${sc.change ? `<p class="mark">다시 할 때 바꿀 한 가지 — ${esc(sc.change)}</p>` : ""}${lone ? refBox(p) + setSummary(p) + `<p class="tiny muted">${helpTag(p)}${tr.took != null ? ` · ⏱ ${tr.took}초(채점 안 함)` : ""}</p>` : ""}
     <div class="ask"><button type="button" class="btn sm" data-v3why="why">왜 이게 바꿀 점이에요?</button><button type="button" class="btn sm" data-v3why="mine">내 답이 더 나은데요</button></div>
     ${sc.used ? `<p class="tiny muted">${esc(sc.used)}${sc.secs != null ? " · " + esc(sc.secs) + "초" : ""}</p>` : ""}</section>${cmp}
     ${lone ? loneFoot(p) : foot(`<div class="btns"><button type="button" class="btn big" data-v3retry>↺ 다시 해 보기</button><button type="button" class="btn pri big" data-v3next="${n - 1}">${last ? "장면 끝 · 결산" : "다음 턴"}</button></div>`)}`;
@@ -169,12 +169,12 @@ function bar(name, p, m, t){ const pc = m ? Math.round(p / m * 100) : 0; return 
 /* ── 위키 — 영역별 · ★ 내 것 · 검색, 항목마다 이 기술로 상황극 ── */
 function wikiList(v){
   const f = lsGet("br.v3wf", "all"), q = (lsGet("br.v3wq", "") || "").trim().toLowerCase(), S = itemStats();
-  const base = wikis().filter(w => !q || (w.name + " " + (w.one || "") + " " + (w.tags || []).join(" ")).toLowerCase().includes(q));
+  const base = wikis().filter(w => !q || nq(w.name + " " + (w.one || "") + " " + (w.tags || []).join(" ") + " " + (w.aka || []).join(" ")).includes(nq(q)));
   const pass = (w, k) => k === "star" ? isFav(w.id) : (q || w.kind !== "apply") && (k === "all" || w.area === k);   /* 응용은 그 기술 안에 — 찾기 · ★ 에선 보인다 */
   const L = base.filter(w => pass(w, f)), cnt = k => base.filter(w => pass(w, k)).length;
   const F = [["all", "전체"], ["star", "★ 내 것"], ...areas().map(a => [a.id, a.name])];
   return `<div class="stack"><div class="row"><h2 class="lead">기술 위키</h2><span class="sp"></span><a class="btn sm" href="#${v}/book">📘 교과서${units().length ? " " + units().length + "단원" : ""}</a></div>
-    <input class="in" type="search" id="v3-wq" placeholder="찾기 — 예: 콜백, 시선, 거절" value="${esc(lsGet("br.v3wq", ""))}" aria-label="위키 찾기">
+    <input class="in" type="search" id="v3-wq" placeholder="찾기 — 예: 이름 붙이기, 콜백, 시선, 거절" value="${esc(lsGet("br.v3wq", ""))}" aria-label="위키 찾기">
     <div class="chips" role="group" aria-label="거르기">${F.map(([k, n]) => `<button type="button" class="chip${f === k ? " on" : ""}" aria-pressed="${f === k}" data-v3wf="${k}">${esc(n)} <span class="num">${cnt(k)}</span></button>`).join("")}</div>
     <p class="tiny muted">${L.length}개${f === "star" && !L.length ? " — ★ 을 누르면 여기 모여요. 「전체」에서 골라 보세요" : !L.length ? " — 찾는 말을 바꾸거나 「전체」로" : ""}</p>
     <div class="wgrid">${L.map(w => { const s = S[w.id], A = areaOf(w.area);

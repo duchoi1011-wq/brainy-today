@@ -209,3 +209,9 @@ body.vb #wt.br-wt,body.vb .v3s{--bg:#FAF6EE;--surface:#FFFFFF;--surface-2:#F3ECD
 .v3 .ring.na{background:var(--surface-2)}.v3 .ring.na span{color:var(--muted)}
 .v3 .chips.srcrow{align-items:center}.v3 .chips.srcrow > .tiny{flex:0 0 auto;margin-right:2px}
 .v3 .chips.srcrow .chip,.v3 .chips.srcall .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 5판 — 기술 배우기 카드 · 따라 하기 상자 */
+.v3 .techc .two-col{display:grid;grid-template-columns:1fr;gap:8px}
+@media (min-width:700px){.v3 .techc .two-col{grid-template-columns:1fr 1fr}}
+.v3 .techc .exg,.v3 .techc .exb{border-left:3px solid currentColor;padding:4px 10px;margin:4px 0}
+.v3 .techc .exg .small,.v3 .techc .exb .small,.v3 .techc .exg .tiny,.v3 .techc .exb .tiny{color:var(--ink)}
+.v3 .learnbox .prev{margin:0}
