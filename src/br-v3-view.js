@@ -43,15 +43,18 @@ function playView(v, p){
   const pd = p.pend, run = V3RUN["play/" + p.id];
   if (pd && pd.err) return wrapPlay(v, p, errV3(pd, "play", p.id, p.state === "opening" ? "장면을 못 열었어요" : p.state === "ending" ? "결산을 못 받았어요" : "채점을 못 받았어요"));
   if (p.state === "opening") return wrapPlay(v, p, waitV3(p, "장면을 만드는 중 — 상대 · 몸짓 단서 · 고를 말", run));
-  if (p.state === "ending") return wrapPlay(v, p, v3Scene(v, p, p.turns.length - 1, true) + waitV3(p, "코치가 장면 전체를 결산하는 중", run));
+  if (p.state === "ending" && !pd && !run) return wrapPlay(v, p, v3Scene(v, p, p.turns.length - 1, true) + `<div class="card stack tight"><p class="small">장면이 끝났어요 — 결산을 받아요.</p><button type="button" class="btn pri" data-v3end>결산 받기</button></div>`);
+  if (p.state === "ending") return wrapPlay(v, p, v3Scene(v, p, p.turns.length - 1, true) + waitV3(p, examLock(p) ? "시험이 끝났어요 — 코치가 장면 전체를 채점 · 결산하는 중" : "코치가 장면 전체를 결산하는 중", run));
   if (p.state === "done") return wrapPlay(v, p, doneV3(v, p));
   const ti = p.turns.length - 1, tu = p.turns[ti];
-  if (p.state === "wait") return wrapPlay(v, p, v3Scene(v, p, ti, true) + `<div class="me-line"><small>내 대답</small><p class="quote">${esc((lastTry(tu) || {}).say || "")}</p>${(lastTry(tu) || {}).body ? `<p class="tiny muted">행동: ${esc(lastTry(tu).body)}</p>` : ""}</div>` + waitV3(p, `${esc(playPartner(p).name || "상대")}가 듣고 · 코치가 행동별로 채점하는 중`, run, true));
-  if (p.state === "scored") return wrapPlay(v, p, scoreV3(v, p, tu));
+  if (p.state === "wait") return wrapPlay(v, p, v3Scene(v, p, ti, true) + `<div class="me-line"><small>내 대답</small><p class="quote">${esc((lastTry(tu) || {}).say || "")}</p>${(lastTry(tu) || {}).body ? `<p class="tiny muted">행동: ${esc(lastTry(tu).body)}</p>` : ""}</div>` + waitV3(p, examLock(p) ? `${esc(playPartner(p).name || "상대")}가 듣는 중` : `${esc(playPartner(p).name || "상대")}가 듣고 · 코치가 행동별로 채점하는 중`, run, true));
+  if (p.state === "scored" && !examLock(p)) return wrapPlay(v, p, scoreV3(v, p, tu));
+  if (p.state === "scored") return wrapPlay(v, p, v3Scene(v, p, ti, true) + `<div class="card stack tight"><p class="small">대답했어요 — 채점은 시험이 끝난 뒤 복기에서 봐요.</p><button type="button" class="btn pri" data-v3next="${tu.tries.length - 1}">다음</button></div>`);   /* 예전 판에서 채점 화면에 멈춘 시험 — 점수는 보이지 않고 이어 가기만 */
   return wrapPlay(v, p, v3Scene(v, p, ti) + answerBox(v, p, tu));
 }
 function wrapPlay(v, p, mid){
-  const side = WIDE.matches ? `<aside class="side stack">${rubricBox(v, p)}${WT.slot("p-" + p.id, coachCfg())}</aside>` : "";
+  const side = !WIDE.matches ? "" : examLock(p) ? `<aside class="side stack"><section class="card stack tight"><h2 class="sec-t">종합시험</h2><p class="small">고를 말 · 몸짓 추천 · 채점 · 다시 해 보기 · 코칭 없이 끝까지 해요. 채점표와 해설은 장면이 끝난 뒤 복기에서 열려요.</p></section></aside>`
+    : `<aside class="side stack">${rubricBox(v, p)}${WT.slot("p-" + p.id, coachCfg())}</aside>`;
   return `<div class="two play"><div class="stack pmain">${mid}</div>${side}</div>`;
 }
 function rubricBox(v, p){
@@ -86,13 +89,15 @@ function answerBox(v, p, tu){
   return `${n ? `<p class="mark">다시 해 보기 ${n + 1}번째 — 바꿀 한 가지: ${esc(((lastTry(tu) || {}).sc || {}).change || "")}</p>` : ""}
     ${howChips(p)}<section class="stack tight" aria-labelledby="v3-q"><h2 class="sec-t" id="v3-q">무슨 말로 받을까요?</h2>
     <div class="opts" role="radiogroup" aria-labelledby="v3-q">${(examLock(p) ? [] : tu.options || []).map((o, i) => `<button type="button" class="opt" role="radio" aria-checked="${cur === o}" data-v3opt="${esc(o)}"><span class="ol">${"ABC"[i]}</span><span>“${esc(o)}”</span></button>`).join("")}</div>
-    <label class="lb" for="v3-say">내 말 <span class="tiny muted">· 골라도 되고 직접 고쳐도 돼요(직접 쓰는 게 더 늘어요)</span></label>
+    <label class="lb" for="v3-say">내 말 <span class="tiny muted">${examLock(p) ? "· 시험이에요 — 직접 말해 보고 그대로 적어요" : "· 골라도 되고 직접 고쳐도 돼요(직접 쓰는 게 더 늘어요)"}</span></label>
     <textarea class="in" id="v3-say" data-draft="${dk}" style="min-height:72px" placeholder="소리 내어 말해 보고 그대로 적어요"></textarea>
     ${SR ? `<button type="button" class="btn sm ghost" data-v3dict aria-pressed="false">🎙 말로 하기 (받아쓰기)</button>` : ""}</section>
-    ${(tu.bodyOpts || []).length ? `<section class="stack tight" aria-labelledby="v3-b"><h2 class="sec-t" id="v3-b">몸짓은요?${p.body ? ` <span class="pill me">채점해요</span>` : ` <span class="tiny muted">선택</span>`}</h2>
+    ${examLock(p) ? `<section class="stack tight"><label class="lb" for="v3-body">내 행동 · 몸짓 <span class="tiny muted">· 말과 같이 한 행동을 적어요(없으면 비워요)</span></label>
+      <input class="in" id="v3-body" placeholder="내가 한 행동을 적어요" value="${esc(bsel)}"></section>`
+    : (tu.bodyOpts || []).length ? `<section class="stack tight" aria-labelledby="v3-b"><h2 class="sec-t" id="v3-b">몸짓은요?${p.body ? ` <span class="pill me">채점해요</span>` : ` <span class="tiny muted">선택</span>`}</h2>
       <div class="chips" role="radiogroup" aria-labelledby="v3-b">${tu.bodyOpts.map(o => `<button type="button" class="chip${bsel === o ? " on" : ""}" role="radio" aria-checked="${bsel === o}" data-v3body="${esc(o)}">${esc(o)}</button>`).join("")}</div>
       <input class="in" id="v3-body" placeholder="직접 적기 — 예: 반 걸음 물러서며 고개 끄덕이기" value="${esc(tu.bodyOpts.includes(bsel) ? "" : bsel)}" aria-label="내 행동 직접 적기"></section>` : ""}
-    ${foot(`<button type="button" class="btn pri big" data-v3submit>이걸로 대답 · 채점 받기</button>`)}`;
+    ${foot(`<button type="button" class="btn pri big" data-v3submit>${examLock(p) ? "이걸로 대답" : "이걸로 대답 · 채점 받기"}</button>`)}`;
 }
 function itemRows(v, p, items, prev){
   return `<div class="items">${(items || []).map(i => { const r = (p.rubric || []).find(x => x.k === i.k) || {}, w = wikiOf(r.wid), pv = prev && prev.find(x => x.k === i.k);
@@ -130,11 +135,16 @@ function doneV3(v, p){
   const turns = (p.turns || []).map((tu, i) => { const a = tu.tries[0], b = pickTry(tu); if (!a || !a.sc) return ""; const fa = sumItems(a.sc.items), fb = sumItems(b.sc.items);
     return `<li><b>${i + 1}턴</b> <span class="num">${fa.total}/${fa.max}${tu.tries.length > 1 ? ` → ${fb.total}/${fb.max}` : ""}</span><p class="small">「${esc(b.say)}」</p></li>`; }).join("");
   const A = {}; (p.turns || []).forEach(tu => { const tr = pickTry(tu); ((tr && tr.sc) || { items: [] }).items.forEach(i => { const r = (p.rubric || []).find(x => x.k === i.k); if (!r || i.pts == null) return; const m = A[r.area] || (A[r.area] = { p: 0, m: 0 }); m.p += i.pts; m.m += 2; }); });
-  return `<section class="card stack tight"><span class="pill ok">${ch ? ch.n + "장 끝" : "장면 끝"}</span><div class="row" style="gap:16px;flex-wrap:nowrap">${ring(s.total, s.max, true)}<div><h2 class="lead">${esc((p.scene || {}).title || "")}</h2><p class="tiny muted">${p.turns.length}턴 · 내가 한 행동만 채점 · 첫 시도 합 ${s.first}/${s.firstMax}</p></div></div>
+  /* 복기 — 턴마다 상대 말 · 몸짓 단서 해석 · 내 말 · 행동별 채점 근거 · 바꿀 것. 종합시험은 여기서 처음 열린다 */
+  const rev = (p.turns || []).map((tu, i) => { const b = pickTry(tu), t = tu.them || {}; if (!b || !b.sc) return "";
+    return `<li class="stack tight"><b>${i + 1}턴</b><p class="small"><b>${esc(t.who || playPartner(p).name || "상대")}</b> “${esc(t.say || "")}”${t.action ? ` <span class="tiny muted">(${esc(t.action)})</span>` : ""}</p>
+      ${(t.cues || []).map(c => `<div class="cue light"><b>${esc(c.cue)}</b>${(c.reads || []).length ? `<span class="reads">${c.reads.map(esc).join(" · ")}</span>` : ""}${c.hint ? `<span class="hint">→ ${esc(c.hint)}</span>` : ""}</div>`).join("")}
+      <p class="small"><b>나</b> 「${esc(b.say)}」${b.body ? ` <span class="tiny muted">행동: ${esc(b.body)}</span>` : ""}</p>${itemRows(v, p, b.sc.items)}${b.sc.change ? `<p class="mark">바꿀 한 가지 — ${esc(b.sc.change)}</p>` : ""}</li>`; }).join("");
+  return `<section class="card stack tight"><span class="pill ok">${ch ? ch.n + "장 끝" : "장면 끝"}</span>${p.practice ? ` <span class="pill dash">따로 연습 · ${esc(p.practice)} — 이야기 점수엔 안 더해요</span>` : ""}<div class="row" style="gap:16px;flex-wrap:nowrap">${ring(s.total, s.max, true)}<div><h2 class="lead">${esc((p.scene || {}).title || "")}</h2><p class="tiny muted">${p.turns.length}턴 · 내가 한 행동만 채점 · 첫 시도 합 ${s.first}/${s.firstMax}</p></div></div>
     ${Object.keys(A).map(a => bar((areaOf(a) || {}).name || a, A[a].p, A[a].m, tone(a))).join("")}
     ${s.summary ? `<div class="prev"><small>무슨 일이 있었나</small>${esc(s.summary)}</div>` : ""}${s.carry && p.story ? `<div class="prev"><small>${esc(playPartner(p).name || "상대")}가 기억할 것 — 다음 장에 이어져요</small>${esc(s.carry)}</div>` : ""}
     ${s.coach ? `<p class="mark">코치 — ${esc(s.coach)}</p>` : ""}${s.next ? `<p class="small"><b>다음 연습</b> · ${esc(s.next)}</p>` : ""}
-    ${howChips(p) ? `<div class="stack tight"><span class="tiny muted">복기 · 기술 쓰는 법 다시 보기</span>${howChips(p)}</div>` : ""}<details class="more"><summary>턴마다 첫 시도 → 이어 간 것</summary><ol class="turnlist">${turns}</ol></details>
+    ${howChips(p) ? `<div class="stack tight"><span class="tiny muted">복기 · 기술 쓰는 법 다시 보기</span>${howChips(p)}</div>` : ""}<details class="more"${p.exam || (ch && ch.exam) ? " open" : ""}><summary>복기 · 턴마다 채점 근거와 해설</summary><ol class="turnlist">${rev}</ol></details><details class="more"><summary>턴마다 첫 시도 → 이어 간 것</summary><ol class="turnlist">${turns}</ol></details>
     <p class="tiny muted">상대의 호감이나 내 매력은 점수로 매기지 않아요. ${esc(s.used || "")}</p></section>
     <div class="btns">${nextCh ? `<a class="btn pri big" href="${v === "b" ? `#b/prep/${esc(st.id)}/${nextCh.n}` : `#a/sum`}">다음 · ${nextCh.n}장 ${esc(nextCh.title)} →</a>` : ""}
       ${!p.story ? `<button type="button" class="btn pri" data-v3again-play="${esc(p.id)}">같은 기술로 새 장면</button>` : ""}<button type="button" class="btn" data-v3sheet="voice">🎙 음성으로 이어 하기</button><a class="btn" href="#${v}/log">기록</a></div>`;
@@ -187,7 +197,7 @@ function realV3(v){
   const mine = realList().filter(r => r.week === w.id), due = realList().filter(r => r.status === "planned" && r.week !== w.id && (!r.due || r.due <= dayKey()));
   const last = (w.chat || []).filter(c => c.who === "coach").slice(-1)[0];
   const props = (w.props || []).map(x => { const A = areaOf(x.area), ch = w.chosen && w.chosen[x.id];
-    return `<div class="prop ${tone(x.area)}"><div class="tx"><span class="pill">${esc(A ? A.name : "기타")}</span><b>${esc(x.text)}</b><span class="tiny muted">${esc(x.where || "")}</span><span class="tiny">근거: ${esc(x.why || "")}</span></div>
+    return `<div class="prop ${tone(x.area)}"><div class="tx"><span class="pill">${esc(A ? A.name : "기타")}${x.skill && wikiOf(x.skill) ? " · " + esc(wikiOf(x.skill).name) : ""}</span><b>${esc(x.text)}</b><span class="tiny muted">${esc(x.where || "")}</span><span class="tiny">근거: ${esc(x.why || "")}</span></div>
       ${ch ? `<a class="btn sm" href="#real/${esc(ch)}">✓ 넣음</a>` : `<button type="button" class="btn sm pri" data-v3choose="${esc(x.id)}">이걸로</button>`}</div>`; }).join("");
   return `<div class="center stack"><section class="card stack tight"><span class="tiny muted">실전 · ${weekRange()}</span><h2 class="lead">이번 주에 해 볼 것 같이 정해요</h2>
     ${w.rest ? `<p class="sub">이번 주는 쉬기로 했어요. 훈련 기록은 그대로 쌓여요.</p><button type="button" class="btn" data-v3rest="0">다시 정하기</button>` : `
@@ -216,11 +226,14 @@ function logV3(v){
 }
 
 /* ── 음성 — 시트(만들기 · 보내기) · 화면(결산 가져오기 · 다시 채점) ── */
-let V3SHEET = "", VOICE_NOW = "";
+let V3SHEET = "", VOICE_NOW = "", VPREP = null;
 const VDRAFT = {};
 function v3Sheet(){
   let el = document.getElementById("v3sheet"); if (!el) { el = document.createElement("div"); el.id = "v3sheet"; document.body.appendChild(el); }
-  if (!V3SHEET) { el.innerHTML = ""; return; }
+  if (!V3SHEET) { el.innerHTML = ""; el._k = ""; return; }
+  const key = V3SHEET + "|" + VOICE_NOW + "|" + (VPREP ? "p" + VPREP.use : ""), ae = document.activeElement;
+  if (el._k === key && ae && el.contains(ae) && /^(TEXTAREA|INPUT)$/.test(ae.tagName) && ae.type !== "checkbox") return;   /* 쓰는 중엔 다시 그리지 않는다(동기 알림 때문에 글 · 커서가 날아가지 않게) */
+  el._k = key;
   const r = route();
   let body = "";
   const isHow = V3SHEET.indexOf("how:") === 0;
@@ -232,30 +245,43 @@ function v3Sheet(){
       ${PREF && PREF.used ? `<p class="tiny">최근 실제 사용 · <b>${esc(PREF.used)}</b>${PREF.secs != null ? " · " + esc(PREF.secs) + "초" : ""} · ${esc(ago(PREF.usedAt))}</p>` : ""}<p class="tiny muted">맥이 구독 로그인으로 답해요(API 요금 없음 · 구독 한도 사용). 한 장면 ≈ 맥에 4~6번.</p>`;
   } else {
     const x = VOICE_NOW && VOICES[VOICE_NOW];
-    if (!x) { const tg = voiceTarget(r), s = curStory(), exam = s && s.chapters.find(c => c.exam);
+    if (x) body = voiceSend(x, r.v || "a");
+    else if (VPREP) body = voicePrep(VPREP);
+    else { const tg = voiceTarget(r), s = curStory(), exam = s && s.chapters.find(c => c.exam), exPrac = exam && (exam.status === "lock" ? "잠긴 장" : chapterTaken(exam) ? "이미 끝낸 장" : "");
+      const tgC = tg && tg.sid && STORIES[tg.sid] && STORIES[tg.sid].chapters.find(c => c.n === tg.ch), tgPrac = tgC && (tgC.status === "lock" ? "잠긴 장" : chapterTaken(tgC) ? "이미 끝낸 장" : "");
       body = `<p class="small">지금 배운 내용으로 음성 대화용 훈련문(Markdown)을 만들어요. ChatGPT에 붙여 넣고 <b>음성 버튼은 직접</b> 눌러 대화해요. 끝나면 「결산」이라고 말하고, 나온 글을 여기로 가져오면 이 앱 모델이 다시 채점해요.</p>
-        <div class="stack tight">${tg ? `<button type="button" class="btn pickrow" data-v3mkvoice="now"><span><b>지금 것</b> — ${esc(tg.sid ? "이야기 " + tg.ch + "장" : ((wikiOf((tg.focus || [])[0]) || {}).name || "훈련"))}<br><span class="tiny muted">${tg.sid ? "앞 장 요약이 이어져요" : "이 기술 · 몸짓 단서 · 내 약한 행동"}</span></span></button>` : ""}
-        ${s && exam ? `<button type="button" class="btn pickrow" data-v3mkvoice="exam"><span><b>썸 · 연애 종합시험</b> — ${esc(s.title || "")} ${exam.n}장<br><span class="tiny muted">같은 사람 · 지난 장들 · 네 영역 전부. 결산을 가져오면 이 장이 끝나요</span></span></button>` : ""}</div>
-        <p class="tiny muted">훈련문에는 실명 · 연락처 · 기록 원문을 넣지 않아요(만든 인물 · 기술 이름 · 약한 행동 이름만). 운전 중엔 시작하지 마세요.</p>
-        ${voiceList().length ? `<a class="small" href="#${r.v || "a"}/voice">지난 훈련문 · 결산 가져오기 →</a>` : ""}`;
-    } else body = voiceSend(x, r.v || "a");
+        <div class="stack tight">${tg ? `<button type="button" class="btn pickrow" data-v3mkvoice="now"><span><b>지금 것</b> — ${esc(tg.sid ? "이야기 " + tg.ch + "장" + (tgC && tgC.exam ? " · 종합시험" : "") : ((wikiOf((tg.focus || [])[0]) || {}).name || "훈련"))}${tgPrac ? " · 따로 연습" : ""}<br><span class="tiny muted">${tgPrac ? tgPrac + "이라 결산을 가져와도 이야기 장은 안 바뀌어요" : tg.sid ? "앞 장 요약을 넣을지 다음 화면에서 골라요" : tg.pid ? "하던 장면 · 대화를 넣을지 다음 화면에서 골라요" : "이 기술 · 몸짓 단서 · 내 약한 행동"}</span></span></button>` : ""}
+        ${s && exam && !(tg && tg.sid === s.id && tg.ch === exam.n) ? `<button type="button" class="btn pickrow" data-v3mkvoice="exam"><span><b>썸 · 연애 종합시험${exPrac ? " · 따로 연습" : ""}</b> — ${esc(s.title || "")} ${exam.n}장<br><span class="tiny muted">${exPrac ? exPrac + "이라 이야기 장은 끝나거나 열리지 않아요 — 연습 기록으로만 남아요" : "네 영역에서 하나씩 · 도중 힌트 없음. 결산을 가져오면 이 장이 끝나요"}</span></span></button>` : ""}</div>
+        <p class="tiny muted">운전 중엔 시작하지 마세요. 훈련문에 무엇이 들어가는지는 다음 화면 미리 보기에서 확인해요.</p>
+        ${voiceList().length ? `<a class="small" href="#${r.v || "a"}/voice">지난 훈련문 · 결산 가져오기 →</a>` : ""}`; }
   }
   el.innerHTML = `<div class="v3scrim" data-v3close></div><div class="sheet v3s" role="dialog" aria-modal="true" aria-labelledby="v3s-t"><div class="grab"><b id="v3s-t">${isHow ? "📘 " + esc((wikiOf(V3SHEET.slice(4)) || {}).name || "") + " 쓰는 법" : V3SHEET === "model" ? "대화 모델" : "🎙 음성 훈련 (ChatGPT로)"}</b><button type="button" class="iconbtn" data-v3close aria-label="닫기">✕</button></div><div class="body sc">${body}</div></div>`;
+}
+/* 만들기 전 — 넣을 맥락을 고르고(체크) 미리 보며 고친다. 전화번호 · 메일 · 주소 꼴은 이미 지운 글. 이름은 사람이 본다 */
+function voicePrep(o){
+  const tg = o.tg, has = !!o.ctx.trim(), lbl = tg.sid && !tg.pid ? "앞 장 요약 · 상대가 기억할 것 넣기" : tg.sid ? "앞 장 요약 · 지금 장면 대화 넣기" : "하던 장면 · 지금까지 대화 넣기";
+  return `<div class="stack tight"><p class="small"><b>훈련문에 들어가는 것</b> — 기술 이름 · 만든 인물 · 결산 모양${o.use && has ? " · 아래 맥락" : ""}. 실제 기록 원문은 내가 고른 것만 들어가요.</p>
+    ${has ? `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-v3ctxuse ${o.use ? "checked" : ""}> <span class="small">${lbl}</span></label>
+      ${o.use ? `<textarea class="in" id="v3-ctx" style="min-height:140px" aria-label="넣을 맥락 고치기">${esc(o.ctx)}</textarea>
+      <p class="tiny muted">전화번호 · 메일 · 주소(URL) · 계정 꼴은 미리 지웠어요. 사람 이름 · 회사 · 학교처럼 알아볼 수 있는 말은 자동으로 못 걸러요 — 여기서 지우거나 바꿔 주세요.</p>` : `<p class="tiny muted">넣지 않아요 — ChatGPT가 장면을 새로 만들어요.</p>`}`
+      : `<p class="tiny muted">넣을 장면 · 대화 기록이 없어요 — ChatGPT가 장면을 새로 만들어요.</p>`}
+    <div class="btns"><button type="button" class="btn ghost" data-v3prepback>뒤로</button><button type="button" class="btn pri" data-v3mkgo>이걸로 훈련문 만들기</button></div></div>`;
 }
 function voiceSend(x, v){
   return `<div class="stack tight"><p class="tiny muted">${esc(x.title)}</p><p class="vcode num" aria-label="식별번호">${esc(x.code)}</p>
     <div class="btns col"><button type="button" class="btn pri big" data-v3vgo="${esc(x.id)}">① 복사하고 ChatGPT 열기</button>
     <button type="button" class="btn" data-v3vshare="${esc(x.id)}">공유 (다른 앱으로)</button><button type="button" class="btn" data-v3vsave="${esc(x.id)}">.md 파일로 저장</button><button type="button" class="btn ghost" data-v3vcopy="${esc(x.id)}">복사만</button></div>
     <ol class="small steps2"><li>ChatGPT 새 대화에 붙여 넣고 보내요.</li><li><b>음성 버튼은 직접</b> 눌러 대화해요(이 앱이 대신 시작하지 않아요).</li><li>끝나면 「결산」이라고 말해요 → 나온 글을 복사.</li><li><a href="#${v}/voice/${esc(x.id)}" data-v3close>여기서 결산 가져오기</a> → 미리 보고 고친 뒤 이 앱 모델로 채점.</li></ol>
-    <details class="more"><summary>훈련문 미리 보기</summary><pre class="mdv" id="v3-mdv">${esc(x.md)}</pre></details></div>`;
+    ${x.practice ? `<p class="tiny">따로 연습(${esc(x.practice)}) — 결산을 가져와도 이야기 장은 그대로예요.</p>` : ""}<details class="more"><summary>훈련문 미리 보기 — 보내기 전에 한 번 봐요</summary><pre class="mdv" id="v3-mdv">${esc(x.md)}</pre></details></div>`;
 }
 function copyText(t){
   try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => true, () => false); } catch (e) {}
   return Promise.resolve(false);
 }
-function voiceGo(x){   /* 누른 그 순간에 복사를 시작하고 바로 새 탭을 연다(팝업 막힘 방지). 주소에 개인 내용을 붙이지 않는다 */
-  const cp = copyText(x.md); const w = window.open("https://chatgpt.com/", "_blank", "noopener");
-  cp.then(ok => toast(ok ? "복사했어요 — ChatGPT 새 대화에 붙여 넣고, 음성 버튼은 직접 눌러요" + (w ? "" : " (새 탭이 막혔어요 — chatgpt.com 을 직접 열어요)") : "복사가 막혔어요 — 「훈련문 미리 보기」를 길게 눌러 복사해요"));
+function voiceGo(x){   /* 누른 그 순간에 복사를 시작하고 바로 새 탭을 연다(팝업 막힘 방지). 주소에 개인 내용을 붙이지 않는다.
+     "noopener" 를 넘기면 브라우저가 늘 null 을 돌려줘 막힘을 못 가린다 — 그냥 열고 opener 를 끊는다 */
+  const cp = copyText(x.md); let w = null; try { w = window.open("https://chatgpt.com/", "_blank"); if (w) w.opener = null; } catch (e) { w = null; }
+  cp.then(ok => toast((ok ? "복사했어요 — ChatGPT 새 대화에 붙여 넣고, 음성 버튼은 직접 눌러요" : "복사가 막혔어요 — 「훈련문 미리 보기」를 길게 눌러 복사해요") + (w ? "" : " · 새 탭이 안 열렸어요 — chatgpt.com 을 직접 열어요")));
   x.sentAt = nowIso(); v3Save("voice", x);
 }
 function voiceShare(x){
@@ -282,7 +308,7 @@ function voicePage(v, id){
         <label class="tiny">상대</label><textarea class="in sm" data-v3vf="${i}.them">${esc(t.them)}</textarea>
         <label class="tiny">나 (내가 한 말)</label><textarea class="in sm" data-v3vf="${i}.me">${esc(t.me)}</textarea>
         <label class="tiny">내 행동 (말로 설명한 것 · 없으면 비움 = 관찰 불가)</label><input class="in" data-v3vf="${i}.act" value="${esc(t.act)}">${t.help ? `<p class="tiny muted">도움: ${esc(t.help)}</p>` : ""}</fieldset>`).join("")}
-      <div class="btns"><button type="button" class="btn" data-v3vcancel>버리기</button><button type="button" class="btn pri big" data-v3vscore ${dr.block ? "disabled" : ""}>③ 이 앱 모델로 채점 받기</button></div></section>`;
+      <div class="btns"><button type="button" class="btn" data-v3vcancel>버리기</button>${dr.other && VOICES[dr.other] ? `<a class="btn" href="#${v}/voice/${esc(dr.other)}">그 훈련문으로</a>` : ""}<button type="button" class="btn pri big" data-v3vscore ${dr.block ? "disabled" : ""}>③ 이 앱 모델로 채점 받기</button></div></section>`;
   else mid = `<section class="card stack tight"><h3 class="sec-t">① 결산 가져오기</h3><p class="small">ChatGPT에서 「결산」 뒤 나온 글을 붙여 넣거나 파일(.md · .txt)을 골라요.</p>
       <textarea class="in" id="v3-vin" data-draft="br.v3vin.${esc(id)}" style="min-height:160px" placeholder="=== 큰바위 결산 ${esc(x.code)} === …"></textarea>
       <div class="btns"><label class="btn" for="v3-vfile">파일 고르기</label><input type="file" id="v3-vfile" accept=".md,.txt,text/plain,text/markdown" hidden><button type="button" class="btn pri" data-v3vparse>읽어 보기</button></div></section>`;
@@ -291,7 +317,7 @@ function voicePage(v, id){
       <div class="btns"><button type="button" class="btn" data-v3vgo="${esc(x.id)}">복사하고 ChatGPT 열기</button><button type="button" class="btn ghost" data-v3vsave="${esc(x.id)}">.md 저장</button></div></section>
     ${mid}
     ${R.map((im, k) => `<section class="card stack tight"><div class="row">${ring(im.sc.total, im.sc.max)}<div><span class="tiny muted">가져온 결산 ${R.length - k} · ${esc(md(im.at))} ${esc(hm(im.at))} · 이 앱이 다시 채점</span><h3 class="lead" style="font-size:16px">${esc(im.sc.headline || "")}</h3></div></div>
-      ${itemRows(v, { rubric: x.rubric }, im.sc.items)}${(im.sc.unobs || []).length ? `<p class="small"><b>관찰 불가</b> · ${im.sc.unobs.map(esc).join(" · ")}</p>` : ""}
+      ${im.practice ? `<p class="tiny">따로 연습(${esc(im.practice)}) — 이야기 장 점수엔 안 들어갔어요.</p>` : ""}${itemRows(v, { rubric: x.rubric }, im.sc.items)}${(im.sc.unobs || []).length ? `<p class="small"><b>관찰 불가</b> · ${im.sc.unobs.map(esc).join(" · ")}</p>` : ""}
       ${im.sc.change ? `<p class="mark">바꿀 한 가지 — ${esc(im.sc.change)}</p>` : ""}${im.sc.next ? `<p class="small"><b>다음</b> · ${esc(im.sc.next)}</p>` : ""}
       <details class="more"><summary>가져온 대화 ${im.turns.length}턴</summary>${im.turns.map(t => `<p class="small"><b>상대</b> ${esc(t.them)}<br><b>나</b> ${esc(t.me)}${t.act ? ` <span class="tiny muted">(${esc(t.act)})</span>` : ""}</p>`).join("")}</details></section>`).join("")}
     ${x.sid ? `<a class="btn" href="#${v === "a" ? "a/sum" : "b"}">이야기로</a>` : ""}</div>`;
@@ -301,16 +327,18 @@ function voiceParse(id){
   if (P.err) { toast(P.err); return; }
   const turns = P.turns.map(t => ({ n: t.n, them: t.them + (t.themAct ? " (" + t.themAct + ")" : ""), me: t.me, act: t.act, help: t.help }));
   const d = { turns, code: P.code };
-  if (P.code !== x.code) { const o = voiceList().find(y => y.code === P.code); d.warn = o ? `이 결산은 다른 훈련문(${P.code} · ${o.title})이에요 — 그 화면에서 가져와요.` : `식별번호가 달라요(${P.code}) — 이 훈련문(${x.code})의 결산이 아니면 버리기를 눌러요.`; d.block = !!o; }
+  if (P.code !== x.code) { const o = voiceList().find(y => y.code === P.code); d.block = true;   /* 번호가 다르면 늘 막는다 — 다른 장 · 다른 훈련의 대화가 이 훈련문(이야기 장)에 들어가지 않게 */
+    d.warn = o ? `이 결산은 다른 훈련문(${P.code} · ${o.title})이에요 — 그 화면에서 가져와요.` : `식별번호가 달라요(${P.code}) — 이 훈련문은 ${x.code}예요. 맞는 훈련문에서 가져오거나, 결산 첫 줄 번호를 확인해 주세요.`; d.other = o ? o.id : ""; }
   if (!P.closed) d.warn = (d.warn ? d.warn + " · " : "") + "「=== 끝 ===」 줄이 없어요 — 대화가 다 들어왔는지 봐 주세요.";
   VDRAFT[id] = d; lsPut("br.v3vd." + id, d); render();
 }
 function voiceScore(id){
   const x = VOICES[id], d = VDRAFT[id] || lsGet("br.v3vd." + id, null); if (!x || !d) return;
   const turns = d.turns.filter(t => (t.me || "").trim() || (t.them || "").trim()); if (!turns.some(t => (t.me || "").trim())) { toast("「나」 칸이 모두 비었어요"); return; }
+  if (d.block || (d.code && d.code !== x.code)) { toast("식별번호가 이 훈련문과 달라요 — 넣지 않았어요"); return; }
   const hash = vhash(turns);
   if ((x.imports || []).some(im => im.hash === hash)) { toast("이미 가져와 채점한 결산이에요 — 같은 기록을 두 번 넣지 않아요"); return; }
-  x.draft = { turns, hash }; delete VDRAFT[id]; try { localStorage.removeItem("br.v3vd." + id); localStorage.removeItem("br.v3vin." + id); } catch (e) {}
+  x.draft = { turns, hash, code: d.code || x.code }; delete VDRAFT[id]; try { localStorage.removeItem("br.v3vd." + id); localStorage.removeItem("br.v3vin." + id); } catch (e) {}
   v3Ask("voice", x, "vscore");
 }
 
@@ -347,12 +375,17 @@ window.BR_V3_CLICK = function (e, t){
   const r = route(); if (!isV3(r) && !t.closest("[data-v3close],[data-aipick]")) return false;
   const q = s => t.closest(s);
   let b;
-  if (q("[data-v3close]")) { V3SHEET = ""; VOICE_NOW = ""; v3Sheet(); return !q("a"); }
+  if (q("[data-v3close]")) { V3SHEET = ""; VOICE_NOW = ""; VPREP = null; v3Sheet(); return !q("a"); }
   if ((b = q("[data-v3var]"))) { const nv = b.dataset.v3var; if (nv === r.v) return true; const h = location.hash.replace(/^#[ab]/, "#" + nv); location.hash = /^#[ab](\/|$)/.test(h) ? (r.sub === "plan" || r.sub === "sum" || r.sub === "prep" || r.sub === "gym" ? "#" + nv : h) : "#" + nv; toast(VNAME[nv] + " — 기록은 같아요"); return true; }
-  if ((b = q("[data-v3sheet]"))) { V3SHEET = b.dataset.v3sheet; VOICE_NOW = ""; v3Sheet(); setTimeout(() => { const f = document.querySelector("#v3sheet button"); if (f) f.focus(); }, 50); return true; }
+  if ((b = q("[data-v3sheet]"))) { V3SHEET = b.dataset.v3sheet; VOICE_NOW = ""; VPREP = null; v3Sheet(); setTimeout(() => { const f = document.querySelector("#v3sheet button"); if (f) f.focus(); }, 50); return true; }
   if ((b = q("[data-aipick]")) && V3SHEET === "model") { pickAi(b.dataset.aipick); v3Sheet(); return true; }
   if ((b = q("[data-v3mkvoice]"))) { const s = curStory(), tg = b.dataset.v3mkvoice === "exam" && s ? (() => { const c = s.chapters.find(x => x.exam); return { kind: "exam", sid: s.id, ch: c.n }; })() : voiceTarget(r);
-    const x = makeVoice(tg); if (!x) { toast("훈련문을 못 만들었어요 — 훈련 내용을 아직 못 받았을 수 있어요"); return true; } VOICE_NOW = x.id; v3Sheet(); return true; }
+    if (!tg) { toast("훈련문을 못 만들었어요 — 훈련 내용을 아직 못 받았을 수 있어요"); return true; }
+    VPREP = { tg, ctx: voiceCtx(tg), use: ctxDefault(tg) }; v3Sheet(); return true; }
+  if (q("[data-v3ctxuse]") && VPREP) { const ta = document.getElementById("v3-ctx"); if (ta) VPREP.ctx = ta.value; VPREP.use = !VPREP.use; v3Sheet(); return true; }
+  if (q("[data-v3prepback]")) { VPREP = null; v3Sheet(); return true; }
+  if (q("[data-v3mkgo]") && VPREP) { const ta = document.getElementById("v3-ctx"); if (ta) VPREP.ctx = ta.value;
+    const x = makeVoice(VPREP.tg, { ctx: VPREP.use ? VPREP.ctx : "" }); if (!x) { toast("훈련문을 못 만들었어요 — 훈련 내용을 아직 못 받았을 수 있어요"); return true; } VPREP = null; VOICE_NOW = x.id; v3Sheet(); return true; }
   if ((b = q("[data-v3vgo]"))) { const x = VOICES[b.dataset.v3vgo]; if (x) voiceGo(x); return true; }
   if ((b = q("[data-v3vshare]"))) { const x = VOICES[b.dataset.v3vshare]; if (x) voiceShare(x); return true; }
   if ((b = q("[data-v3vsave]"))) { const x = VOICES[b.dataset.v3vsave]; if (x) voiceSave(x); return true; }
@@ -387,7 +420,8 @@ window.BR_V3_CLICK = function (e, t){
   if (q("[data-v3cues]")) { lsPut("br.v3cues", !lsGet("br.v3cues", p.level !== "check")); render(); return true; }
   if ((b = q("[data-v3dict]"))) { dictate(b, "v3-say"); return true; }
   if (q("[data-v3submit]")) { submitTry(p); return true; }
-  if (q("[data-v3retry]")) { retryTurn(p); return true; }
+  if (q("[data-v3retry]")) { if (!examLock(p)) retryTurn(p); return true; }
+  if (q("[data-v3end]")) { if (p.state === "ending" && !p.pend && !V3RUN["play/" + p.id]) v3Ask("play", p, "end"); return true; }
   if ((b = q("[data-v3next]"))) { nextTurn(p, +b.dataset.v3next); return true; }
   if (q("[data-v3stop]")) { const R = V3RUN["play/" + p.id]; if (R) R.ctl.abort(); else if (p.pend) { p.pend = null; V3CANCEL.score(p); v3Save("play", p); render(); } return true; }
   if ((b = q("[data-v3why]"))) { const tr = lastTry(p.turns[p.turns.length - 1]) || {}, sc = tr.sc || {};
@@ -399,6 +433,7 @@ document.addEventListener("input", e => {
   const t = e.target;
   if (t.id === "v3-wq") { lsPut("br.v3wq", t.value); clearTimeout(t._t); t._t = setTimeout(() => { const pos = t.selectionStart; render(); const n = document.getElementById("v3-wq"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }, 350); }
   if (t.id === "v3-body") { const p = PLAYS[route().pid]; if (p) { lsPut("br.v3body." + p.id, t.value.trim()); document.querySelectorAll("[data-v3body]").forEach(x => { x.classList.remove("on"); x.setAttribute("aria-checked", "false"); }); } }
+  if (t.id === "v3-ctx" && VPREP) VPREP.ctx = t.value;
   const vf = t.dataset && t.dataset.v3vf; if (vf) { const r = route(), d = VDRAFT[r.id] || lsGet("br.v3vd." + r.id, null); if (d) { const [i, k] = vf.split("."); if (d.turns[+i]) { d.turns[+i][k] = t.value; VDRAFT[r.id] = d; lsPut("br.v3vd." + r.id, d); } } }
 });
 document.addEventListener("change", e => {
@@ -406,4 +441,4 @@ document.addEventListener("change", e => {
   const f = t.files[0]; if (f.size > VMAX * 3) { toast("파일이 너무 커요 — 결산 부분만 담은 파일을 골라 주세요"); return; }
   f.text().then(tx => { const ta = document.getElementById("v3-vin"); if (ta) { ta.value = tx; lsPut(ta.dataset.draft, tx); } voiceParse(route().id); }, () => toast("파일을 못 읽었어요"));
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && V3SHEET) { V3SHEET = ""; VOICE_NOW = ""; v3Sheet(); } if (e.key === "Enter" && e.target && (e.target.id === "v3-plan" || e.target.id === "v3-wk") && !e.isComposing) { e.preventDefault(); const b = document.querySelector(e.target.id === "v3-plan" ? "[data-v3plansend]" : "[data-v3weeksend]"); if (b) b.click(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && V3SHEET) { V3SHEET = ""; VOICE_NOW = ""; VPREP = null; v3Sheet(); } if (e.key === "Enter" && e.target && (e.target.id === "v3-plan" || e.target.id === "v3-wk") && !e.isComposing) { e.preventDefault(); const b = document.querySelector(e.target.id === "v3-plan" ? "[data-v3plansend]" : "[data-v3weeksend]"); if (b) b.click(); } });

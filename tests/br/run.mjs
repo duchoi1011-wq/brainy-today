@@ -7,7 +7,9 @@
    1 기기 줄(br.queue) 재진입 · 2 같은 경로 직렬화 · 최신 값 · 3 쓰기 실패 → 재연결 · 4 보내는 중 화면 닫기
    5 피드백 형식 틀림({}) · 6 다시 답 형식 틀림 · 7 다시 붙기 형식 틀림 · 8 다시 붙기 멈춤 → 글 복원 · 9 요청 번호 없이 기다림
    10 지우기 실패 · 11 안 올라간 기록 있으면 지우기 막음 · 12 주소로 연습 시작 — 하나만 생김(실제 받침 동기 알림 되풀이, 2026-12-14 라이브에서 543개)
-   13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장 */
+   13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장
+   19~24 3판 · 25 종합시험 공통 채점표 · 시험 중 도움 없음 · 26 점수 범위 · 근거 · 27 음성 잠금 · 이중 합산 · 번호 막기 · 28 음성 맥락 · 개인정보 · 새 탭 · 29 교과서 ### · 30 주간 근거
+   31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -63,11 +65,12 @@ await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED =
     var i3 = inp.indexOf("[큰바위 3판 — "); if (i3 >= 0) { var k3 = inp.slice(i3 + 9, inp.indexOf("]", i3)), ks = (inp.match(/[{]"k":"r[0-9]"/g) || []).map(function (x) { return x.slice(6, 8); });
       var v3o = localStorage.getItem("__v3_" + k3.split(" ")[0]); if (v3o != null) return v3o;
       if (/장면 열기/.test(k3)) return JSON.stringify({ scene: { title: "시험 장면", place: "곳", situation: "AI 상황", partner: { name: "민지", about: "만든 인물" } }, them: { say: "첫 말", action: "웃음", cues: [{ cue: "팔짱", reads: ["추움", "방어"], hint: "거리 두기" }] }, options: ["말 하나", "말 둘", "말 셋"], body: ["끄덕", "웃기", "물러서기", "시선"] });
-      if (/행동 채점/.test(k3)) return JSON.stringify({ total: 99, items: ks.map(function (k, i) { return { k: k, pts: i === 0 ? 2 : null, why: "근거", ev: "인용" }; }), headline: "한 줄", change: "바꿀 것", them: { say: "다음 말", action: "", cues: [] }, options: ["a", "b", "c"], body: ["가", "나", "다", "라"], end: /마지막 턴/.test(inp) });
+      var said = (inp.match(/동욱\\(이번 턴\\): ([^\\n]*)/) || [])[1] || "", vsaid = (inp.match(/\\n동욱: ([^\\n]*)/) || [])[1] || "", ovr = localStorage.getItem("__v3items");
+      if (/행동 채점/.test(k3)) return JSON.stringify({ total: 99, items: ovr ? JSON.parse(ovr) : ks.map(function (k, i) { return { k: k, pts: i === 0 ? 2 : null, why: "근거", ev: said.slice(0, 4) }; }), headline: "한 줄", change: "바꿀 것", them: { say: "다음 말", action: "", cues: [] }, options: ["a", "b", "c"], body: ["가", "나", "다", "라"], end: /마지막 턴/.test(inp) });
       if (/장면 결산/.test(k3)) return JSON.stringify({ summary: "요약 두 문장", carry: "기억할 것", coach: "코치 한 줄", next: "다음" });
-      if (/음성 결산/.test(k3)) return JSON.stringify({ total: 100, items: ks.map(function (k, i) { return { k: k, pts: i === 0 ? 1 : null, why: "", ev: "" }; }), unobs: ["표정"], headline: "음성 한 줄", change: "바꿀", summary: "음성 요약", carry: "음성 기억", next: "다음" });
+      if (/음성 결산/.test(k3)) return JSON.stringify({ total: 100, items: ovr ? JSON.parse(ovr) : ks.map(function (k, i) { return { k: k, pts: i === 0 ? 1 : null, why: "", ev: vsaid.slice(0, 4) }; }), unobs: ["표정"], headline: "음성 한 줄", change: "바꿀", summary: "음성 요약", carry: "음성 기억", next: "다음" });
       if (/시즌 종합/.test(k3)) return JSON.stringify({ strong: "익힌 것", miss: "놓친 것 1번", next: "다음", real: "실전" });
-      if (/주간 실전/.test(k3)) return JSON.stringify({ reply: "골라 봤어요", props: [{ area: "a1", text: "모임에서 콜백 한 번", where: "금요일 모임", why: "기록상 콜백이 약함" }] });
+      if (/주간 실전/.test(k3)) return JSON.stringify({ reply: "골라 봤어요", props: [{ area: "a1", skill: "ap-1", text: "모임에서 콜백 한 번", where: "금요일 모임", why: "기록상 콜백이 약함" }] });
       if (/훈련 상의/.test(k3)) return JSON.stringify({ reply: "이거 어때요", picks: ["w-cb"] });
       return "{}"; }
     if (/상황극 잠깐 코칭/.test(inp)) return JSON.stringify({ tip: "질문 하나 더", why: "왜", basis: "" });
@@ -402,9 +405,10 @@ await test(21, "연속 이야기 — 앞 장 기억 · 실제 대사가 다음 �
   await waitFor(`Object.values(PLAYS).some(p => p.ch === 2 && p.state === "turn")`, 8000, "2장(시험) 열림");
   const op2 = (await reqs(`/장면 열기/`)).slice(-1)[0];
   ok(op2.includes("기억할 것") && op2.includes("1장에서 한 진짜 말"), "앞 장 기억 · 실제 대사가 안 이어짐");
-  ok(await ev(`!document.querySelector("[data-v3opt]") && !document.querySelector("[data-v3how]") && !document.querySelector("[data-v3cues]")`), "종합시험인데 고를 말 · 쓰는 법 · 뜻 보기가 보임");
-  await click("[data-v3body]"); await answer("시험 답"); await waitFor(`Object.values(PLAYS).find(p => p.ch === 2).state === "scored"`, 8000, "시험 채점"); await click("[data-v3next]");
-  await waitFor(`Object.values(PLAYS).find(p => p.ch === 2).state === "done"`, 8000, "시험 끝");
+  ok(await ev(`!document.querySelector("[data-v3opt]") && !document.querySelector("[data-v3how]") && !document.querySelector("[data-v3cues]") && !document.querySelector("[data-v3body]")`), "종합시험인데 고를 말 · 쓰는 법 · 뜻 보기 · 몸짓 추천이 보임");
+  await ev(`(() => { const i = document.getElementById("v3-body"); i.value = "고개 끄덕임"; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await answer("시험 답"); await waitFor(`Object.values(PLAYS).find(p => p.ch === 2).state === "done"`, 8000, "시험 끝(채점 화면 없이 바로)");
+  ok(!(await ev(`!!document.querySelector("[data-v3retry]")`)), "시험에서 다시 해 보기가 보임");
   ok(await ev(`!!document.querySelector("[data-v3how]")`), "끝난 뒤 복기에 쓰는 법이 안 보임");
   ok(await ev(`curStory().chapters.every(c => c.status === "done")`), "장 상태");
   noErrors();
@@ -414,7 +418,7 @@ await test(22, "음성 — 훈련문(식별번호 · 결산 모양) · 잘못된
   await fresh3({ hash: "#a/dir/w-cb" });
   await waitFor(`document.querySelector("[data-v3scene]") && LIVE.voice`, 8000, "준비");
   await click('[data-v3sheet="voice"]'); await waitFor(`document.querySelector("[data-v3mkvoice]")`, 3000, "음성 시트");
-  await click('[data-v3mkvoice="now"]'); await waitFor(`voiceList().length === 1`, 3000, "훈련문 생김");
+  await click('[data-v3mkvoice="now"]'); await waitFor(`document.querySelector("[data-v3mkgo]")`, 3000, "넣을 것 고르기"); await click("[data-v3mkgo]"); await waitFor(`voiceList().length === 1`, 3000, "훈련문 생김");
   const x = (await ev(`voiceList()`))[0];
   ok(/BR-[A-Z0-9]{4,8}/.test(x.code) && x.md.includes("=== 큰바위 결산 " + x.code + " ===") && x.md.includes("=== 끝 ==="), "훈련문 모양");
   ok(x.md.includes("교과서 — 기술 쓰는 법"), "배운 것(교과서)이 훈련문에 없음");
@@ -455,6 +459,151 @@ await test(24, "주간 실전 — 기록으로 제안 → 고른 것만 br.real"
   await waitFor(`document.querySelector("[data-v3week]") && LIVE.week`, 8000, "실전 화면"); await click("[data-v3week]");
   await waitFor(`document.querySelector("[data-v3choose]")`, 8000, "제안"); ok(!Object.keys(await ev(`REAL`)).length, "고르기 전에 실전이 생김");
   await click("[data-v3choose]"); await waitFor(`Object.keys(REAL).length === 1`, 4000, "고른 것 하나");
+  noErrors();
+});
+
+/* ── 3판 검수 고침 (2026-12-14) — 종합시험 공통 채점표 · 점수 범위 · 근거 · 음성 잠금 · 이중 합산 · 맥락 · 교과서 소제목 · 주간 근거 ── */
+const W4 = (id, area, extra = {}) => Object.assign({ id, area, kind: "skill", dir: id, name: id + " 기술", one: id + " 한 줄", criteria: [id + " 기준 가", id + " 기준 나"], na: ["", ""], scenes: [{ id: id + "-s", situ: id + " 장면" }], related: [] }, extra);
+const V3X = { version: "v3x", areas: [{ id: "a1", name: "소통", icon: "chat" }, { id: "a2", name: "사회", icon: "eye" }, { id: "a3", name: "유머", icon: "laugh" }, { id: "a4", name: "몸짓", icon: "body", kind: "body" }],
+  dirs: ["r1", "r2", "s1", "s2", "h1", "b1", "b2"].map(k => ({ id: k, area: { r: "a1", s: "a2", h: "a3", b: "a4" }[k[0]], name: k + " 기술", one: "", items: [k] })),
+  wiki: [W4("r1", "a1"), W4("r2", "a1"), W4("s1", "a2"), W4("s2", "a2"), W4("h1", "a3"), W4("b1", "a4"), W4("b2", "a4"), W4("ap-h", "a3", { kind: "apply", parent: "h1" })],
+  story: { id: "sx", title: "네 영역 이야기", partner: { name: "지안", about: "만든 인물" }, cast: [], rules: [],
+    chapters: [{ title: "1장", skills: ["s1", "h1", "b1"] }, { title: "2장", skills: ["r1", "h1", "s2"] }, { title: "3장", skills: ["r2", "b2", "r1"] }, { title: "시험", skills: ["r2", "r1", "s2", "b2"], exam: true }] },
+  coach: { partner: [], scoring: ["행동만"], scene: [], plan: [], real: [] }, cues: [] };
+const setVal = (sel, v) => ev(`(() => { const i = document.querySelector(${JSON.stringify(sel)}); if (!i) return false; i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+
+await test(25, "종합시험 — 웹 · 음성 같은 채점표(네 영역 하나씩 · 앞서 배운 것) · 시험 중 추천 · 채점 · 다시 · 코칭 없음 · 복기에서만 해설", async () => {
+  await fresh3({ seed: { "br.data/v3": V3X }, hash: "#b" });
+  await waitFor(`V3D && V3D.version === "v3x" && LIVE.story && LIVE.play`, 8000, "자료");
+  await ev(`(() => { const s = startStory(); s.chapters.forEach(c => { c.status = c.n < 4 ? "done" : "open"; }); v3Save("story", s); startChapter(s, 4, "b"); return true; })()`);
+  await waitFor(`Object.values(PLAYS)[0] && Object.values(PLAYS)[0].state === "turn"`, 8000, "시험 열림");
+  const p = Object.values(await ev(`PLAYS`))[0];
+  ok(JSON.stringify(p.rubric.map(r => r.area)) === '["a1","a2","a3","a4"]', "영역이 고르지 않음: " + p.rubric.map(r => r.area).join(","));
+  ok(JSON.stringify(p.rubric.map(r => r.wid)) === '["r1","s2","h1","b2"]', "앞서 배운 것 순이 아님: " + p.rubric.map(r => r.wid).join(","));
+  const op = (await reqs(`/장면 열기/`)).slice(-1)[0]; ok(/빈 배열/.test(op) && !/쓰는 법\(코칭/.test(op), "시험 장면 열기에 고를 말 요청 · 쓰는 법이 들어감");
+  ok(await ev(`!document.querySelector("[data-v3opt],[data-v3body],[data-v3how],[data-v3cues],.rub")`), "시험 중 추천 · 쓰는 법 · 채점표가 보임");
+  ok(await ev(`!document.getElementById("sheetwrap").innerHTML && (openCoach(), !document.getElementById("sheetwrap").innerHTML)`), "시험 중 코치 창이 열림");
+  for (let i = 0; i < 6; i++) { const st = await ev(`Object.values(PLAYS)[0].state`); if (st === "done") break;
+    ok(st !== "scored", "시험 중 채점 화면이 나옴"); ok(!(await ev(`!!document.querySelector(".scorebox,[data-v3retry],[data-v3why]")`)), "시험 중 점수 · 다시 · 코칭 단추가 보임");
+    if (st === "turn") { await setVal("#v3-body", "천천히 고개 끄덕임"); await answer("시험 말 " + i); } await sleep(500); }
+  await waitFor(`Object.values(PLAYS)[0].state === "done"`, 10000, "시험 끝");
+  ok((await ev(`document.querySelectorAll("details[open] .turnlist .item").length`)) >= 4, "복기에 채점 근거가 안 열림");
+  const x = await ev(`(() => { const s = curStory(); const v = makeVoice({ kind: "exam", sid: s.id, ch: 4 }); return v; })()`);
+  ok(JSON.stringify(x.rubric.map(r => r.label)) === JSON.stringify(p.rubric.map(r => r.label)), "음성 시험 채점표가 웹과 다름");
+  ok(!/방법:|교과서 — 기술 쓰는 법|「코치」라고 하면 상대 역할을 멈추고|결산 때 쓸 기준|자주 놓치는 행동/.test(x.md) && !p.rubric.some(r => x.md.includes(r.label)), "음성 시험 훈련문에 방법 · 코치 힌트 · 기준이 들어감");
+  ok(/도중에 코칭 · 힌트 · 채점/.test(x.md), "음성 시험 규칙 없음"); ok(x.practice === "이미 끝낸 장", "끝낸 장 음성이 따로 연습이 아님: " + x.practice);
+  noErrors();
+});
+
+await test(26, "채점 값 지키기 — 0~2 밖 · 소수 · 근거 없는 인용은 관찰 불가(0점 아님) · 합은 앱이", async () => {
+  await fresh3({ hash: "#a/dir/w-cb" }); await waitFor(`document.querySelector("[data-v3scene]")`, 8000, "장면");
+  await ev(`localStorage.setItem("__v3items", ${JSON.stringify(JSON.stringify([{ k: "r1", pts: 5, ev: "아까" }, { k: "r2", pts: 2, ev: "지어낸 문장이에요" }, { k: "r3", pts: "1", ev: "아까 그 … 얘기" }]))}); true`);
+  await click("[data-v3scene]"); await waitFor(`Object.values(PLAYS)[0] && Object.values(PLAYS)[0].state === "turn"`, 8000, "장면 열림");
+  await answer("아까 그 메뉴 얘기요"); await waitFor(`Object.values(PLAYS)[0].state === "scored"`, 8000, "채점");
+  const it = (await ev(`Object.values(PLAYS)[0].turns[0].tries[0].sc.items`));
+  ok(it[0].pts === null && it[0].fix === "range", "범위 밖 값이 점수가 됨"); ok(it[1].pts === null && it[1].fix === "ev", "답에 없는 인용이 점수가 됨");
+  ok(it[2].pts === 1, "실제 인용 · 문자열 1 이 안 셈"); ok(/관찰 불가/.test(await ev(`document.getElementById("view").textContent`)), "관찰 불가 표시 없음");
+  ok(await ev(`(() => { const s = sumItems(Object.values(PLAYS)[0].turns[0].tries[0].sc.items); return s.total === 1 && s.max === 2; })()`), "합계");
+  ok((await reqs(`/행동 채점/`))[0].includes("글자 그대로 옮긴다"), "근거 규칙이 프롬프트에 없음");
+  await ev(`localStorage.removeItem("__v3items"); true`); noErrors();
+});
+
+await test(27, "음성 — 잠긴 시험은 따로 연습(장 안 바뀜) · 끝낸 장 음성은 이중 합산 안 함 · 번호 다른 결산은 막음", async () => {
+  await fresh3({ hash: "#b" }); await waitFor(`V3D && LIVE.story && LIVE.voice`, 8000, "자료");
+  await ev(`(() => { startStory(); return true; })()`); await waitFor(`curStory()`, 3000, "이야기");
+  const imp = async (x, code) => { await ev(`location.hash = "#b/voice/${x.id}"; true`); await waitFor(`document.getElementById("v3-vin")`, 3000, "가져오기 칸");
+    await ev(`document.getElementById("v3-vin").value = ${JSON.stringify("")} + "=== 큰바위 결산 " + ${JSON.stringify(code || x.code)} + " ===\\n턴 1\\n상대: 안녕\\n나: 음성으로 한 말\\n내 행동: 고개 끄덕임\\n=== 끝 ==="; true`); await click("[data-v3vparse]"); };
+  const lk = await ev(`makeVoice({ kind: "exam", sid: curStory().id, ch: 2 })`); ok(lk.practice === "잠긴 장", "잠긴 시험이 따로 연습 표시 없음");
+  await imp(lk, "BR-ZZZZ9"); await waitFor(`document.querySelector("[data-v3vscore]")`, 3000, "미리 보기");
+  ok(await ev(`document.querySelector("[data-v3vscore]").disabled`), "번호 다른 결산을 받으려 함"); await ev(`voiceScore("${lk.id}"); true`); ok(!(await ev(`VOICES["${lk.id}"].pend`)), "번호 다른 결산을 채점에 보냄");
+  await click("[data-v3vcancel]"); await imp(lk); await waitFor(`document.querySelector("[data-v3vscore]") && !document.querySelector("[data-v3vscore]").disabled`, 3000, "미리 보기");
+  await click("[data-v3vscore]"); await waitFor(`(VOICES["${lk.id}"].imports || []).length === 1`, 8000, "채점");
+  ok(await ev(`curStory().chapters[1].status === "lock" && curStory().chapters[0].status === "open"`), "잠긴 장이 열리거나 끝남");
+  ok((await ev(`VOICES["${lk.id}"].imports[0].practice`)) === "잠긴 장", "따로 연습 기록 아님");
+  await ev(`startChapter(curStory(), 1, "b"); true`); await waitFor(`Object.values(PLAYS)[0] && Object.values(PLAYS)[0].state === "turn"`, 8000, "1장");
+  await answer("1장 웹 말"); await waitFor(`Object.values(PLAYS)[0].state === "scored"`, 8000, "채점"); await click("[data-v3next]");
+  await waitFor(`curStory().chapters[0].status === "done"`, 8000, "1장 끝");
+  const before = await ev(`JSON.stringify(seasonAreas(curStory()))`);
+  const v1 = await ev(`makeVoice({ kind: "chapter", sid: curStory().id, ch: 1 })`); ok(v1.practice === "이미 끝낸 장", "끝낸 장 음성이 따로 연습 아님");
+  await imp(v1); await waitFor(`document.querySelector("[data-v3vscore]")`, 3000, "미리 보기"); await click("[data-v3vscore]"); await waitFor(`(VOICES["${v1.id}"].imports || []).length === 1`, 8000, "채점");
+  ok((await ev(`JSON.stringify(seasonAreas(curStory()))`)) === before, "웹 · 음성 점수가 이중으로 더해짐");
+  ok(await ev(`curStory().chapters[0].via === "app"`), "먼저 끝낸 웹 결과가 바뀜");
+  noErrors();
+});
+
+await test(28, "음성 맥락 — 내가 쓴 장면 · 대화는 고를 때만 · 미리 보고 고침 · 전화 · 메일 지움 · 새 탭 열림 판단", async () => {
+  await fresh3({ hash: "#a/dir/w-cb" }); await waitFor(`document.querySelector("[data-v3mysc]")`, 8000, "직접 장면");
+  const PH = ["010", "1234", "5678"].join("-"), EM = "a.b" + "@" + "ex.com";   /* 꾸민 번호 · 메일 — 공개 소스에 연락처 꼴을 그대로 두지 않는다 */
+  await setVal("#v3-mysc-w-cb", "회사 회식 2차에서 옆자리, 연락처 " + PH + " " + EM); await click("[data-v3mysc]");
+  await waitFor(`Object.values(PLAYS)[0] && Object.values(PLAYS)[0].state === "turn"`, 8000, "장면"); await answer("회식 얘기 내 말"); await waitFor(`Object.values(PLAYS)[0].state === "scored"`, 8000, "채점");
+  await click('[data-v3sheet="voice"]'); await waitFor(`document.querySelector('[data-v3mkvoice="now"]')`, 3000, "시트"); await click('[data-v3mkvoice="now"]');
+  await waitFor(`document.querySelector("[data-v3ctxuse]")`, 3000, "맥락 고르기");
+  ok(await ev(`!document.querySelector("[data-v3ctxuse]").checked && !document.getElementById("v3-ctx")`), "장면 맥락이 기본으로 들어감");
+  await click("[data-v3ctxuse]"); await waitFor(`document.getElementById("v3-ctx")`, 3000, "미리 보기");
+  const pv = await ev(`document.getElementById("v3-ctx").value`);
+  ok(pv.includes("회식") && pv.includes("나: 회식 얘기 내 말") && !pv.includes(PH) && !pv.includes(EM) && pv.includes("[전화 지움]"), "맥락 미리 보기 틀림: " + pv.slice(0, 200));
+  await setVal("#v3-ctx", pv + "\n편집한 줄"); await click("[data-v3mkgo]"); await waitFor(`voiceList().length === 1`, 3000, "훈련문");
+  const x = (await ev(`voiceList()`))[0]; ok(x.md.includes("편집한 줄") && x.md.includes("회식") && !x.md.includes(PH), "고친 맥락이 훈련문에 안 들어감");
+  ok(!(await ev(`document.getElementById("v3sheet").textContent`)).includes("기록 원문을 넣지 않아요"), "옛 절대 보장 문구가 남음");
+  const t1 = await ev(`(() => { const o = window.open; window.open = () => ({ opener: 1 }); voiceGo(VOICES["${x.id}"]); window.open = o; return true; })()`); await sleep(300);
+  ok(!/안 열렸어요/.test(await toastText()), "열린 새 탭을 막혔다고 함");
+  await ev(`(() => { const o = window.open; window.open = () => null; voiceGo(VOICES["${x.id}"]); window.open = o; return true; })()`); await sleep(300);
+  ok(/안 열렸어요/.test(await toastText()), "막힌 새 탭 안내 없음");
+  const y = await ev(`makeVoice(voiceTarget(route()))`); ok(!y.md.includes("회식"), "고르지 않았는데 장면이 들어감");
+  noErrors();
+});
+
+const BOOKX = { units: [{ id: "u1", title: "단원", summary: "요약", review: "", chapters: [
+  { id: "c1", title: "콜백 쓰는 법", drillIds: ["w-cb"], md: "### 이럴 때 써요\n둘이 웃은 뒤 몇 분 지나서\n\n### 원리 해설\n원리 문단\n\n### 상대가 한 말 → 내 말·행동 예시\n| 상대 | 좋은 예 |\n|---|---|\n| \"그 집\" | \"아까 그 집\" |\n\n### 왜 이렇게 하나\n이유\n\n### 반응별 다음 한마디\n| 반응 | 다음 |\n|---|---|\n| 웃음 | 한 번 더 |\n\n### 멈출 때와 수습\n> [!주의] 진지하면 멈춘다\n\n### 직접 연습\n1. 적는다\n\n### 확인 문제\n**문제 1** 언제?\n> [!정답] 웃은 뒤\n> 비밀 해설\n\n### 용어\n| 용어 | 뜻 |\n|---|---|\n\n### 근거\n- 출처" },
+  { id: "c2", title: "시선", drillIds: ["w-ey"], md: "### 원리 해설\n원리\n\n### 좋은 예 · 아쉬운 예\n✓ 끝까지\n\n### 바로 따라 하기\n1. 거울\n\n### 확인 문제\n> [!정답] 숨김 답" }] }] };
+await test(29, "교과서 실제 모양(### 소제목) — 쓰는 법 절만 · 정답 안 샘 · 시트 · 코칭 · 학습 노트", async () => {
+  await fresh3({ seed: { "br.data/book": BOOKX }, hash: "#a/dir/w-cb" }); await waitFor(`BOOK && units().length && document.querySelector("[data-v3scene]")`, 8000, "교과서");
+  const h1 = await ev(`howOf("w-cb")[0].secs.map(s => s.h)`), h2 = await ev(`howOf("w-ey")[0].secs.map(s => s.h)`);
+  ok(JSON.stringify(h1) === JSON.stringify(["이럴 때 써요", "상대가 한 말 → 내 말·행동 예시", "반응별 다음 한마디", "멈출 때와 수습", "직접 연습"]), "쓰는 법 절이 틀림: " + h1.join(","));
+  ok(JSON.stringify(h2) === JSON.stringify(["좋은 예 · 아쉬운 예", "바로 따라 하기"]), "24장 모양 절이 틀림: " + h2.join(","));
+  const tx = await ev(`howText("w-cb", 2000) + howText("w-ey", 2000)`); ok(!/정답|비밀 해설|숨김 답|원리 문단/.test(tx) && /반응별/.test(tx) && /아까 그 집/.test(tx), "프롬프트용 쓰는 법 틀림: " + tx.slice(0, 160));
+  await click("[data-v3scene]"); await waitFor(`Object.values(PLAYS)[0] && Object.values(PLAYS)[0].state === "turn"`, 8000, "장면");
+  ok((await reqs(`/장면 열기/`)).slice(-1)[0].includes("반응별 다음 한마디"), "코칭 프롬프트에 쓰는 법이 없음");
+  await click('[data-v3how="w-cb"]'); await waitFor(`/이럴 때 써요/.test(document.getElementById("v3sheet").textContent)`, 3000, "시트");
+  const sh = await ev(`document.getElementById("v3sheet").textContent`); ok(!/원리 문단|비밀 해설|정답 보기|문제 1/.test(sh), "시트에 원리 · 확인 문제 · 정답이 나옴");
+  ok(await ev(`howSecs(chapOf("c1").c.md).length === 5`), "학습 노트 흐름 절 수");
+  await click("[data-v3close]"); await ev(`location.hash = "#a/book/u1"; true`); await waitFor(`document.querySelector(".bk-ans")`, 3000, "교과서");
+  ok(await ev(`[...document.querySelectorAll(".bk-ans")].every(d => !d.open)`), "정답이 펼쳐져 있음");
+  noErrors();
+});
+
+await test(30, "주간 추천 근거 — 음성 점수 · 2판 연습 · 상황극 · 몸짓도 · 유머는 행동(기술)별 · 스탠드업 묶음 없음", async () => {
+  const vx = { id: "vx1", code: "BR-TEST1", title: "유머 · 콜백", kind: "drill", area: "a1", focus: ["w-cb"], createdAt: iso(-3600000), status: "scored",
+    rubric: [{ k: "r1", label: "앞 대화 다시 꺼냄 — 둘이 웃은 것", wid: "w-cb", area: "a1" }], imports: [{ at: iso(-3000000), turns: [], sc: { items: [{ k: "r1", pts: 1 }], total: 1, max: 2, next: "음성 다음 걸음" } }] };
+  await fresh3({ hash: "#a/real", seed: { "br.voice/vx1": vx, "br.sim/sm1": { id: "sm1", state: "done", title: "2판 장면", startedAt: iso(-90000000), review: { change: "2판 바꿀 것", next: "2판 다음" } },
+    "br.body/bd1": { id: "bd1", drill: "bd-t1", area: "시선", marks: ["끝까지 봤다"], next: "몸짓 다음", at: iso(-80000000) },
+    "br.sess/ss1": sess("ss1", { fb: { change: "연습 바꿀 것" } }) } });
+  await waitFor(`document.querySelector("[data-v3week]") && LIVE.week && LIVE.voice`, 8000, "실전 화면");
+  ok(await ev(`(itemStats()["w-cb"] || {}).n === 1 && weakLabels(3).length === 1`), "음성 점수가 추천 근거에 안 들어감");
+  await click("[data-v3week]"); await waitFor(`document.querySelector("[data-v3choose]")`, 8000, "제안");
+  const q = (await reqs(`/주간 실전/`))[0];
+  ok(/음성 훈련 .*1\/2/.test(q) && q.includes("음성 다음 걸음"), "음성 결산이 근거에 없음"); ok(q.includes("2판 상황극") && q.includes("2판 몸짓") && q.includes("연습 바꿀 것"), "2판 기록이 근거에 없음");
+  ok(/스탠드업」 · 무대 · 공연 · 7일/.test(q) && !/ap-1:/.test(q), "유머 행동별 규칙 · 응용 제외가 없음");
+  ok(/콜백/.test(await ev(`document.querySelector(".prop .pill").textContent`)), "제안이 행동(기술)으로 안 묶임");
+  ok((await ev(`weekDoc().props[0].skill`)) === "w-cb", "응용 id 가 그 기술로 안 바뀜");
+  noErrors();
+});
+
+if (process.env.BR_REAL_V3 && process.env.BR_REAL_BOOK) await test(31, "실제 자료(로컬 · 공개 안 함) — 4영역 · 33장 · ID 동기화 · 중복 · 종합시험 채점표 · 쓰는 법 절 · 시험 잠금 · 결산 파서", async () => {
+  const RV = JSON.parse(readFileSync(process.env.BR_REAL_V3, "utf8")), RB = JSON.parse(readFileSync(process.env.BR_REAL_BOOK, "utf8"));
+  await fresh3({ seed: { "br.data/v3": RV, "br.data/book": RB }, hash: "#b" }); await waitFor(`V3D && V3D.areas.length && BOOK && LIVE.story`, 8000, "실제 자료");
+  const r = await ev(`(() => { const W = wikis(), ids = W.map(w => w.id), dup = ids.filter((k, i) => ids.indexOf(k) !== i), bk = []; units().forEach(u => (u.chapters || []).forEach(c => bk.push(...(c.drillIds || []))));
+    const s = startStory(), ex = s.chapters.find(c => c.exam), rub = examRubric(s, ex), vx = makeVoice({ kind: "exam", sid: s.id, ch: ex.n });
+    const noHow = []; units().forEach(u => (u.chapters || []).forEach(c => { const H = howSecs(c.md); if (!H.length || H.some(h => /\\[!정답\\]/.test(h.md))) noHow.push(c.id); }));
+    const P = parseVoice("=== 큰바위 결산 " + vx.code + " ===\\n턴 1\\n상대: 안녕\\n나: 첫 말\\n내 행동: 관찰 불가\\n점수: 9\\n턴 2\\n상대: 응\\n나: 둘째 말\\n=== 끝 ===");
+    return { areas: areas().length, units: units().length, chs: units().reduce((n, u) => n + u.chapters.length, 0), dup, miss: [...new Set(bk)].filter(k => !ids.includes(k)), bkIds: new Set(bk).size,
+      dirs: (V3D.dirs || []).map(d => d.name).filter(n => /스탠드업|7일/.test(n)), rubA: rub.map(x => x.area), rubW: rub.map(x => x.wid), same: JSON.stringify(rub) === JSON.stringify(vx.rubric), lock: s.chapters.filter(c => c.status === "lock").length,
+      exPrac: vx.practice, mdBad: /방법:|교과서 — 기술 쓰는 법|결산 때 쓸 기준/.test(vx.md), noHow, parse: P.turns && P.turns.length, parseAct: P.turns && P.turns[0].act, closed: P.closed }; })()`);
+  console.log("    실제:", JSON.stringify(r));
+  ok(r.areas === 4 && r.units === 4 && r.chs === 33, "4영역 · 4단원 · 33장 아님"); ok(!r.dup.length, "위키 ID 중복: " + r.dup.join(",")); ok(!r.miss.length, "교과서 ID 가 위키에 없음: " + r.miss.join(","));
+  ok(!r.dirs.length, "스탠드업 · 7일 방향 메뉴가 있음"); ok(new Set(r.rubA).size === 4 && r.rubA.length === 4, "종합시험 4영역 하나씩 아님: " + r.rubA.join(","));
+  ok(r.same, "웹 · 음성 시험 채점표 다름"); ok(r.exPrac === "잠긴 장" && r.lock >= 1, "잠긴 시험 음성이 따로 연습 아님"); ok(!r.mdBad, "음성 시험 훈련문에 방법 · 기준");
+  ok(!r.noHow.length, "쓰는 법 절이 없거나 정답이 섞인 장: " + r.noHow.join(",")); ok(r.parse === 2 && r.parseAct === "" && r.closed, "결산 파서");
   noErrors();
 });
 

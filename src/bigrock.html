@@ -615,7 +615,7 @@ let SHEET = false;
 const coachSlotId = () => { const r = route(); return r.pid ? "p-" + r.pid : r.sid ? "s-" + r.sid : r.cid ? "r-" + r.cid : "general"; };
 function coachSide(){ return WIDE.matches ? WT.slot(coachSlotId(), coachCfg()) : ""; }
 function sheetPaint(){
-  const w = document.getElementById("sheetwrap"), r = route(), can = (r.v === "practice" && r.sid) || (r.v === "real" && r.cid) || (isV3(r) && !!r.pid);
+  const w = document.getElementById("sheetwrap"), r = route(), can = (r.v === "practice" && r.sid) || (r.v === "real" && r.cid) || (isV3(r) && !!r.pid && !examLock(PLAYS[r.pid]));   /* 종합시험 중엔 코치 창 없음 */
   if (!SHEET || WIDE.matches || !can) { if (w.innerHTML) w.innerHTML = ""; SHEET = SHEET && !WIDE.matches && !!can; return; }
   w.innerHTML = `<div id="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="grab"><b id="sh-t">코치에게 묻기</b><button type="button" class="iconbtn" data-close aria-label="닫기">✕</button></div><div class="body">${WT.slot(coachSlotId(), coachCfg())}</div></div>`;
 }

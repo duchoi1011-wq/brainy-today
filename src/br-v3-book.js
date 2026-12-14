@@ -1,8 +1,8 @@
 /* 큰바위 3판 — 훈련 방향 → 장면 고르기 · 교과서 (A · B 같이 씀 · bigrock.html 이 끼움)
-   2026-12-14 동욱 「7일훈련 연습말고 그냥 유머의 훈련 방향성 중 하나로 넣어 그리고 이성소총법도 그런식이고」
-     — 네 영역 → 훈련 방향(골라서 · 순서 · 기간 없음) → 원하는 장면. 스탠드업 코미디는 유머 방향 하나로 접힌다(개수는 자료대로).
-   「필요한 자료는 실습앱 교과서 부분 참고해서 만들어」 · 「하랏 영상 위키등 참고해서 스킬 쓰는 법들도 잘넣고」
-     — 교과서 br.data/book(볼트 textbook-v3.json → 맥) : 단원 요약 → 접는 소단원 · 확인 문제 정답 접힘 · 훈련 중 「기술 쓰는 법」 바로 열기.
+   2026-12-14 정한 것: 네 영역 → 훈련 방향(골라서 · 순서 · 기간 없음) → 원하는 장면. 날짜 순서 과정이나 스탠드업 따로 메뉴는 없다 —
+     코미디 연습법 · 분석 영상은 그 유머 기술 아래 「응용」으로 접힌다(개수는 자료대로).
+   교과서 br.data/book(볼트 textbook-v3.json → 맥) : 단원 요약 → 접는 소단원 · 확인 문제 정답 접힘 · 훈련 중 「기술 쓰는 법」 바로 열기.
+     「쓰는 법」은 소단원의 ## · ### 소제목 중 쓰는 때 · 예시 · 반응별 · 멈출 때 · 직접 연습 · 바로 따라 하기 절만 뽑는다(원리 · 확인 문제 · 용어 · 근거는 빼고).
      고른 글은 공통 부품 learn-note.js(LN)로 학습 노트 · 단어장에. 종합시험 장면 중엔 쓰는 법을 숨기고 끝난 뒤 복기에서 연다. */
 let BOOK = null;
 const dirsIn = a => (Array.isArray(v3().dirs) ? v3().dirs : []).filter(d => d.area === a);
@@ -11,7 +11,7 @@ const dirOfWiki = w => w && (dirOf(w.dir) || (Array.isArray(v3().dirs) ? v3().di
 const units = () => (BOOK && Array.isArray(BOOK.units) ? BOOK.units : []);
 const chapOf = id => { for (const u of units()) { const c = (u.chapters || []).find(x => x.id === id); if (c) return { u, c }; } return null; };
 const bookFor = wid => { const L = []; units().forEach(u => (u.chapters || []).forEach(c => { if ((c.drillIds || []).includes(wid)) L.push({ u, c }); })); return L; };
-const examLock = p => { const ch = p && chapterOf(p); return !!(ch && ch.exam && p.state !== "done"); };
+const examLock = p => { if (!p || p.state === "done") return false; const ch = chapterOf(p); return !!(p.exam || (ch && ch.exam)); };
 
 /* ── 마크다운 → HTML (참고서 틀: 머리말 · 문단 · 목록 · 표 · > [!상자] · 정답은 접힘) ── */
 function mdInl(s){
@@ -40,22 +40,28 @@ function mdHtml(md){
   }
   return out.join("");
 }
-/* 소단원 md 를 「## 머리말」마다 나눈다 — 「쓰는 법」 칸만 꺼내 훈련 중에 보이고, AI 코칭에도 짧게 넣는다 */
+/* 소단원 md 를 「## · ### 소제목」마다 나눈다 — 「쓰는 법」 절만 꺼내 훈련 중 시트 · 학습 노트 · AI 코칭에 쓴다.
+   교과서 실제 모양(2026-12-14): ### 이럴 때 써요 · 원리 해설 · 상대가 한 말 → 내 말·행동 예시 · 왜 이렇게 하나 · 반응별 다음 한마디 · 멈출 때와 수습 ·
+   직접 연습 · 좋은 예 · 아쉬운 예 · 바로 따라 하기 · 확인 문제 · 용어 · 근거. # 은 소단원 제목이라 나누지 않는다. */
 function mdSecs(md){
   const S = []; let cur = { h: "", b: [] };
-  String(md || "").replace(/\r/g, "").split("\n").forEach(l => { const m = l.match(/^##\s+(.*)$/); if (m) { if (cur.h || cur.b.join("").trim()) S.push(cur); cur = { h: m[1].trim(), b: [] }; } else cur.b.push(l); });
+  String(md || "").replace(/\r/g, "").split("\n").forEach(l => { const m = l.match(/^#{2,3}\s+(.*)$/); if (m) { if (cur.h || cur.b.join("").trim()) S.push(cur); cur = { h: m[1].trim(), b: [] }; } else cur.b.push(l); });
   if (cur.h || cur.b.join("").trim()) S.push(cur);
   return S.map(s => ({ h: s.h, md: s.b.join("\n").trim() }));
 }
-const HOW = /쓰는 ?법|쓰는 ?때|쓸 ?때|사용법|이렇게 써|대처|멈출/;
-function howOf(wid){   /* 이 기술 「쓰는 법」 — 교과서 소단원에서 해당 절(없으면 위키의 단계 · 예) */
-  const B = bookFor(wid); const out = [];
-  B.forEach(({ u, c }) => { const S = mdSecs(c.md), H = S.filter(s => HOW.test(s.h)); out.push({ u, c, secs: H.length ? H : S.slice(0, 2) }); });
+const HOW = /쓰는 ?(법|때)|쓸 ?때|이럴 ?때|사용법|이렇게 써|상대가 한 말|내 말|반응별|다음 한마디|멈출|수습|대처|직접 연습|좋은 예|아쉬운 예|바로 따라|단서 카드/;
+const NOTHOW = /확인 문제|정답|용어|근거|출처/;   /* 정답은 접힌 채 교과서에만 — 쓰는 법 · 프롬프트로 새지 않게 */
+function dropAns(md){ let on = false; return String(md || "").split("\n").filter(l => { if (/^>\s?\[!정답\]/.test(l)) { on = true; return false; } if (on && /^>/.test(l)) return false; on = false; return true; }).join("\n").trim(); }
+const howSecs = md => mdSecs(md).filter(s => s.h && HOW.test(s.h) && !NOTHOW.test(s.h)).map(s => ({ h: s.h, md: dropAns(s.md) }));
+function howOf(wid){   /* 이 기술 「쓰는 법」 — 교과서 소단원에서 해당 절만(없으면 원리 앞 첫 절 하나 · 그것도 없으면 위키의 단계 · 예) */
+  const out = [];
+  bookFor(wid).forEach(({ u, c }) => { const H = howSecs(c.md), S = mdSecs(c.md).filter(s => !NOTHOW.test(s.h)); out.push({ u, c, secs: H.length ? H : S.slice(0, 1) }); });
   return out;
 }
+const mdPlain = s => String(s || "").replace(/^>\s?\[![^\]]+\][-+]?\s*/gm, "").replace(/^\|[\s:|-]+\|?\s*$/gm, "").replace(/\|/g, " · ").replace(/[#>*=`]/g, "").replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, "$1").replace(/\s+/g, " ").replace(/^( · )+|( · )+$/g, "").trim();
 function howText(wid, n){   /* 프롬프트용 — 짧게 */
   const H = howOf(wid); if (!H.length) return "";
-  return H.map(x => x.secs.map(s => `${s.h}: ${s.md.replace(/^>\s?\[![^\]]+\][-+]?/gm, "").replace(/[#>*=`|]/g, "").replace(/\s+/g, " ").trim()}`).join(" / ")).join(" / ").slice(0, n || 900);
+  return H.map(x => x.secs.map(s => `${s.h}: ${mdPlain(s.md)}`).join(" / ")).join(" / ").slice(0, n || 900);
 }
 
 /* ── 방향 → 장면 고르기 (#a/dir/<id> · #b/dir/<id>) ── */
@@ -74,7 +80,7 @@ function bookBlock(v, wid, open){
   return `<section class="card stack tight" data-learnpick><h3 class="sec-t">📘 교과서 · 기술 쓰는 법</h3>${B.map(({ u, c }) => `<details class="bk-ch"${open ? " open" : ""}><summary><b>${esc(c.title)}</b> <span class="tiny muted">${esc(u.title)}</span></summary><div class="bk-doc">${mdHtml(c.md)}</div>
     <div class="btns" data-learnskip>${LNbtn(c, u)}<a class="btn sm" href="#${v}/book/${esc(u.id)}">단원 전체</a></div></details>`).join("")}</section>`;
 }
-const LNbtn = (c, u) => window.LN ? LN.btn({ t: c.title, flow: mdSecs(c.md).filter(s => HOW.test(s.h)).map(s => s.h + " — " + s.md.replace(/[#>*=`|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120)).slice(0, 8), src: "큰바위 교과서 · " + u.title, full: c.md }, "📒 학습 노트로") : "";
+const LNbtn = (c, u) => window.LN ? LN.btn({ t: c.title, flow: howSecs(c.md).map(s => s.h + " — " + mdPlain(s.md).slice(0, 120)).slice(0, 8), src: "큰바위 교과서 · " + u.title, full: c.md }, "📒 학습 노트로") : "";
 function dirView(v, id){
   const d = dirOf(id); if (!d) return `<div class="center card stack tight"><p class="lead">이 훈련 방향을 못 찾았어요</p><a class="btn" href="#${v}">처음으로</a></div>`;
   const A = areaOf(d.area), it = (d.items || []).map(wikiOf).filter(Boolean);
