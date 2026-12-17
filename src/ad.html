@@ -168,7 +168,8 @@ code { font-family: var(--font-num); font-size: 14px; background: var(--sunk); b
 .note { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 14px; }
 .addlog button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
 .metrics { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.metrics table { min-width: 640px; }   /* 넓은 숫자 표만 — 교과서 · 참고서 · 대화의 짧은 표는 390 폭 안에 (2026-12-17) */
 th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--sunk); }
 td.r, th.r { text-align: right; }
@@ -226,7 +227,8 @@ tr:last-child td { border-bottom: 0; }
 .toc a .tid { font-family: var(--font-num); font-size: 12px; color: var(--muted); }
 .toc a .nob { color: var(--muted); }
 .toc a.memo-link { font-weight: 600; color: var(--accent); grid-template-columns: 30px 1fr; }
-.lesson { display: grid; gap: 14px; min-width: 0; }
+.lesson { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.book > *, .lesson > * { min-width: 0; }
 .lesson .lhead { display: grid; gap: 6px; }
 .lesson .lhead .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .lesson .lhead .tid { font-family: var(--font-num); font-size: 12px; color: var(--muted); }
@@ -276,7 +278,7 @@ details.more > .prose { padding: 0 16px 16px; }
 
 @media (max-width: 920px) { .boards, .next { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
-  .principles, .glossary, .summary, .book { grid-template-columns: 1fr; }
+  .principles, .glossary, .summary, .book { grid-template-columns: minmax(0, 1fr); }   /* 1fr 은 긴 코드 한 줄만큼 넓어져 390 폭을 밀었다(C1 참고서 401px · 2026-12-18) */
   .toc { position: static; max-height: none; }
   .glossary div { grid-template-columns: 84px 1fr; }
   /* 폰: 커리큘럼 표를 주차별 세로 목록으로 */
@@ -303,6 +305,7 @@ details.more > .prose { padding: 0 16px 16px; }
 /*@include work.css*/
 /*@include practice-talk.css*/
 /*@include textbook.css*/
+/*@include explain-rich.css*/
 #ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #wt.panel .wt-h h2{font-size:16px}
 /* 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 맡긴 것 · 도구 (2026-12-05 검증 지침 §0) */
@@ -396,13 +399,26 @@ body.work .lesson { gap: 10px; }
 body.work .lesson .lhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body.work .book { gap: 16px; }
 .top-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
-@media (max-width: 760px) { body.work .top .links { display: none; } body.work #ad-toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 760px) { body.work .top .links { display: none; } body.work #ad-toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  /* 폰 머리말 — grid 3칸(제목 · 맥 알약 · AI 단추)이 제목 칸을 한 글자 폭으로 눌렀다(작업 모드 171px · 크게 읽기 336px). 줄바꿈 되는 한 묶음으로 */
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .top .brand { flex: 1 1 180px; min-width: 0; }
+  .top-end { flex: none; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  /* 작업 모드 폰 머리말 한 줄 — 「← 오늘」 · 맥 알약 · AI 단추. grid 3칸이 제목 칸을 한 글자 폭으로 눌러 171px 이 되던 것 (2026-12-18 390 검수) */
+  body.work .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  body.work .top .brand { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; gap: 8px; }
+  body.work .top .back-today { flex: none; white-space: nowrap; }
+  body.work .top .sub { display: none; }   /* 볼트 시각 · 과 목록 받음 — 맥 알약이 같은 상태를 말한다 */
+  body.work .top-end { flex: none; margin-left: auto; flex-wrap: nowrap; }
+  body.work .top-end .be-top, body.work .top .be-top { max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }
+  body.work .wrap { gap: 8px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); } }
 /* 작업실 오른쪽 [진행 | 교과서] */
 #wt .adbk { display: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; background: color-mix(in srgb, var(--g-fg) 2.5%, var(--g-card)); flex-direction: column; gap: 12px; }
 #wt .wt-body > .adbk { grid-column: 2; grid-row: 1; }
 #wt .wt-body > .wt-chat { grid-row: 1; }
 #wt[data-tab="book"] .wt-side { display: none; }
 #wt[data-tab="book"] .adbk { display: flex; }
+#wt .adex { grid-template-columns: minmax(0, 1fr); min-width: 0; } #wt .adex > *, #wt .adbk > * { min-width: 0; max-width: 100%; }   /* 답 속 넓은 표(칸 4개+)가 칸을 520px 로 밀던 것 — 표 안에서만 옆으로 (2026-12-18) */
 #wt .adex .ex-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 #wt .adex .ex-f { display: flex; gap: 8px; margin-bottom: 4px; }
 #wt .adex .ex-f input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
@@ -410,7 +426,7 @@ body.work .book { gap: 16px; }
 #wt .adex .ex-it { border-top: 1px solid var(--line); padding-top: 10px; }
 #wt .adex .ex-q { margin: 0 0 6px; font-size: 14px; }
 #wt .adex .ex-a { font-size: 16px; line-height: 1.7; }
-#wt .adex .ex-a p { margin: 0 0 6px; } #wt .adex .ex-a .ex-one { font-weight: 700; }
+#wt .adex .ex-a > p { margin: 0 0 6px; }   /* 답 본문(.er)의 문단 간격은 explain-rich.css — 여기서 덮으면 0px 이 된다 (2026-12-18) */ #wt .adex .ex-a .ex-one { font-weight: 700; }
 #wt .adex .ex-a ul { margin: 0 0 8px; padding-left: 20px; }
 #wt .adex .ex-wait, #wt .adex .ex-err { font-size: 14px; margin: 0 0 6px; } #wt .adex .ex-err { color: var(--warn, #b45309); }
 #wt .adex .ex-sent { font-size: 14px; margin: 0 0 6px; }
@@ -574,6 +590,7 @@ body.work .book { gap: 16px; }
 /*@include learn-note.js*/
 /*@include pick-rewrite.js*/
 /*@include work-media.js*/
+/*@include explain-rich.js*/
 /*@include work-talk.js*/
 /*@include to-vocab.js*/
 /*@include textbook.js*/
@@ -650,46 +667,9 @@ body.work .book { gap: 16px; }
     }
   });
 
-  /* ---------- 교과서 — 노트 마크다운을 요약집 모양으로 (표 · 번호/점 목록 · ### 소제목 · ★) ---------- */
+  /* ---------- 교과서 — 노트 마크다운을 요약집 모양으로 (explain-rich.js — GPT 대화처럼 표 · 흐름 · 목록 · 출처 · ★) ---------- */
   function inl(x) { return md(x).replace(/★/g, '<span class="star">★</span>'); }
-  function mdBlock(src) {
-    var L = String(src || "").split("\n"), out = [], i = 0, LI = /^(\s*)(\d+\.|[-*•])\s+(.*)$/;
-    while (i < L.length) {
-      var l = L[i];
-      if (!l.trim()) { i++; continue; }
-      var h = l.match(/^#{1,6}\s+(.*)$/);
-      if (h) { out.push("<h4>" + inl(h[1]) + "</h4>"); i++; continue; }
-      if (/^\s*\|/.test(l)) {
-        var rows = [], header = false;
-        for (; i < L.length && /^\s*\|/.test(L[i]); i++) {
-          if (/^\s*\|[\s:|-]+\|?\s*$/.test(L[i])) { if (rows.length === 1) header = true; continue; }
-          rows.push(L[i].trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return c.trim(); }));
-        }
-        function cells(row, tag, scope) {
-          return row.map(function (c) { return "<" + tag + scope + ">" + inl(c) + "</" + tag + ">"; }).join("");
-        }
-        out.push('<div class="ad-table-scroll" tabindex="0" role="region" aria-label="표"><table class="kvt">' +
-          (header ? '<thead><tr>' + cells(rows.shift(), "th", ' scope="col"') + '</tr></thead>' : '') +
-          '<tbody>' + rows.map(function (r) { return "<tr>" + cells(r, "td", "") + "</tr>"; }).join("") + "</tbody></table></div>");
-        continue;
-      }
-      if (LI.test(l)) {
-        var ord = /^\d+\./.test(l.trim()), items = [];
-        for (; i < L.length && LI.test(L[i]); i++) {
-          var m = L[i].match(LI);
-          if (m[1].length >= 2 && items.length) items[items.length - 1].sub.push(m[3]); else items.push({ t: m[3], sub: [] });
-        }
-        var tag = ord ? "ol" : "ul";
-        out.push("<" + tag + ">" + items.map(function (it) { return "<li>" + inl(it.t) + (it.sub.length ? "<ul>" + it.sub.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul>" : "") + "</li>"; }).join("") + "</" + tag + ">");
-        continue;
-      }
-      var para = [];
-      for (; i < L.length && L[i].trim() && !LI.test(L[i]) && !/^\s*\|/.test(L[i]) && !/^#{1,6}\s/.test(L[i]); i++) para.push(L[i].trim());
-      var one = para.join(" ");
-      out.push(/^\*\*[^*]+\*\*$/.test(one) ? '<p class="lab">' + inl(one.replace(/^\*\*|\*\*$/g, "")) + "</p>" : "<p>" + inl(one) + "</p>");
-    }
-    return '<div class="prose">' + out.join("") + "</div>";
-  }
+  function mdBlock(src, media) { return ER.block(src, { cls: "prose", media: media }); }   /* 그리기는 explain-rich.js 한 곳 — 표 · 흐름 · 목록 · 숫자 · 막대 · 사진 · 출처 (2026-12-17) */
   function hasBook(t) { var b = t && t.book; return !!(b && (b.glance || b.more || (b.memo || []).length)); }
   function lessonList() {   // 주차 → 트랙 순서 (커리큘럼 표와 같은 순서)
     var o = [];
@@ -741,7 +721,7 @@ body.work .book { gap: 16px; }
     var trackChip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
     var h = '<header class="lhead"><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + trackChip + t.products.map(prodChip).join("") + "</div><h2>" + esc(name(t)) + "</h2></header>";
     if (ui.text) {   // 참고서 크게 읽기 — 작업실 대신 참고서 한 단원, 앞뒤 과도 참고서로
-      h += '<p><a class="btn" href="#book/' + esc(t.id) + '">← 이 과 작업실 (Brainy와 같이 하기)</a></p>' + TB.view("ad-" + t.id, adTb(t));
+      h += '<p><a class="btn" href="#book/' + esc(t.id) + '">← 이 과 작업실 (Brainy와 같이 하기)</a></p>' + TB.view("ad-" + t.id, adTb(t), { media: function () { return adMedia(t); } });
       return h + '<nav class="lnav" aria-label="앞뒤 과 참고서">' + (prev ? '<a href="#book/' + esc(prev.id) + '/text">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
         (next ? '<a href="#book/' + esc(next.id) + '/text">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
     }
@@ -753,7 +733,7 @@ body.work .book { gap: 16px; }
     return h;
   }
   function bookBody(t) {
-    var b = t.book || {}, h = adMapButton(t) + TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text" }) + exHtml(t) + adGloss(t);   // 📘 참고서 — 크게 읽기 · 없으면 만들기 · 바로 밑 🔎 개념 더 설명 (ad-explain.js · 12-11 동욱 「올려」 — 중간에 있어 1,800px 내려야 보였다)
+    var b = t.book || {}, h = adMapButton(t) + TB.view("ad-" + t.id, adTb(t), { compact: true, href: "#book/" + encodeURIComponent(t.id) + "/text", media: function () { return adMedia(t); } }) + exHtml(t) + adGloss(t);   // 📘 참고서 — 크게 읽기 · 없으면 만들기 · 바로 밑 🔎 개념 더 설명 (ad-explain.js · 12-11 동욱 「올려」 — 중간에 있어 1,800px 내려야 보였다)
     if (!hasBook(t)) return h + '<p class="small muted">이 과는 아직 교과서 원고가 없어요. 대화 칸에서 Brainy에게 바로 물어봐요.</p>';
     if (b.glance) h += '<section class="panel box2"><h3>한눈에</h3>' + adLessonFlow(b.glance) + mdBlock(b.glance) + "</section>";
     if ((b.memo || []).length) h += '<section class="panel box2 memo-box"><h3>★ 외울 것</h3><ul>' + b.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul></section>";
@@ -1232,7 +1212,7 @@ body.work .book { gap: 16px; }
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
         TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); }
       }, function () {});
-      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
+      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); if (view() === "book") renderBook(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {
         var v = s.exists ? s.data() : null;
         if (apply(v)) { clearTimeout(timer); adApplyProofs(); }

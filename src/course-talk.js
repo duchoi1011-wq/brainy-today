@@ -25,18 +25,21 @@ function brainyGo(text, place, open){
 function goCell(c, x, text){ S.run = x.key; brainyGo(text, placeCell(c, x), view() === "cell" && S.cell === x.key ? null : () => openCell(x.key)); }
 
 const crHead = (c, place) => `[강의 실습 — 같이 하기 칸] 동욱은 지금 강의 실습 앱의 ${place} 화면 본문에 있는 대화 칸에서 너와 실습하고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱 「너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」).
-- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, \`, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '.`;
+- 한국어 해요체. 진행 보고는 한두 줄 + 필요하면 흐름 · 표 하나. 설명 · 개념 · 「왜」「어디서」 질문은 아래 [설명하는 법]대로 충분히 설명한다. 앱이 마크다운(소제목 · 표 · 목록 · 굵게)과 그림 블록을 그린다. 이 칸 결과 폴더 캡처는 \`\`\`사진 블록 · ![설명](파일 이름)으로 보일 수 있다.
+${ER.RULE}`;
 const crSave = (c, x) => `- 이 칸의 결과 폴더: 볼트 「${crPath(c, x)}/」 (없으면 만든다). 실습하며 만든 것(프롬프트·초안·결과 글·표·그림·캡처)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 칸 화면 「진행·결과」와 이 대화 칸 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 회사 소개 프롬프트.md」 「2 초안.md」).
 - 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · [요구ID] 실제 작업 결과 한 문장 · 만든 파일 이름 · 다음 단계. 대괄호 안에는 해당 요구 ID를 정확히 넣고, 연결할 요구가 없으면 생략한다. 요구 목록은 ${JSON.stringify((x.req || []).map(it => [it.id,it.t]))}.
 - 칸을 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 요구 대조표(충족 근거 / 미충족 / 확인 불가) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 칸.`;
 /* 내 차례 · 승인 블록 — 앱이 카드로 그린다(crDeco)·지금 탭 맨 위 「내 차례」에 올린다(course-jobs.js crMine). 모양을 바꾸면 두 곳을 같이 */
 const crAskRule = `- 동욱의 자료나 검토가 필요할 때만(복습은 quiz, 업무 선택은 decide로만 보내고 ask에 중복하지 않는다) 보고 블록 앞에 내 차례 블록을 넣고 멈춘다 — 앱이 「✋ 내 차례」 카드로 그리고 지금 탭 맨 위에 올린다. 모양: 첫 줄 \`\`\`ask · 다음 줄부터 한 줄에 하나 「확인: 필요한 자료」 「볼 것: 결과 폴더 파일 이름 · 무엇을 보면 되는지」 · 끝 줄 \`\`\`. 요구 대조는 진행 보고 본문에 쓴다. 동욱을 기다리지 않는 답에는 넣지 않는다.
 - 되돌리기 어려운 것(푸시 · 발송 · 게시 · 삭제 · 계정 설정 바꾸기)은 하기 전에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 \`\`\`approve · 「제목: 무엇을 하나」 · 한 줄에 하나 「항목 · 지금 · 바꿀 값 · 이유」 · 끝 줄 \`\`\`. 동욱이 「승인」 한 것만 한다.`;
-function crRules(c, x, place){
+function crRules(c, x, place, media){   // media: 이 자리 사진 목록(칸 = 그 칸 · 교과서 장 = 그 Part 칸들) — 확인된 파일 이름 · 맥락을 AI 에 (2026-12-18)
   const H = window.BRAINY_HOOK || {};
-  return [crHead(c, place), x ? crSave(c, x) : "- 만든 것이 생기면 그 칸의 결과 폴더(볼트 4_Outputs/강의 실습 앱/결과/<강의>/<칸 제목>/)에 파일로 저장한다.", crAskRule,
-    H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
+  return [crHead(c, place), ER.mediaNote(media || (x ? crMedia(c, x) : crAll(c))), x ? crSave(c, x) : "- 만든 것이 생기면 그 칸의 결과 폴더(볼트 4_Outputs/강의 실습 앱/결과/<강의>/<칸 제목>/)에 파일로 저장한다.", crAskRule,
+    H.work ? H.work() : "", H.ctx ? H.ctx() : "", crLast].filter(Boolean).join("\n");
 }
+/* 맨 끝 — 뒤에 붙는 「짧게 답한다」(H.work) · 「보고 블록」(practiceChoiceRule) 보다 설명 질문은 [설명하는 법]이 먼저 (2026-12-18 검수: 실제 송신에서 짧게 규칙이 ER.RULE 뒤에 겹침) */
+const crLast = "- [우선순위] 개념 · 「왜」「어디서」「어떻게」 설명 질문은 위 [설명하는 법]이 「짧게」 규칙보다 먼저다 — 결론 문단 → 충분한 풀이 → 맞는 그림 · 표 하나 + 해석. 진행 · 실행 보고만 짧게.";
 const crWho = () => "Brainy";
 /* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌) */
 const crBar = (n, all, name) => all ? `<div class="pg"><span>${name} ${n}/${all}</span><span class="pgb" role="img" aria-label="${name} ${all}개 중 ${n}개"><i style="width:${Math.round(n / all * 100)}%"></i></span></div>` : "";
@@ -67,13 +70,13 @@ function crBook(c, x){
   studyLoad(c);
   const p = partNo(c, x), i = toc.findIndex(t => t.part != null && t.part === p), doc = STUDY[c.id];
   let h = "";
-  if (i >= 0) h += TB.chapterFor(tbId(c, toc[i]), tbInfo(c, toc[i]), x, { href: "#book/" + i });   // 📘 이 칸이 하는 챕터 — 참고서에서 펼쳐 (2026-12-07)
+  if (i >= 0) h += TB.chapterFor(tbId(c, toc[i]), tbInfo(c, toc[i]), x, { href: "#book/" + i, media: partMedia(c, toc[i]) });   // 📘 이 칸이 하는 챕터 — 참고서에서 펼쳐 (2026-12-07)
   if (x.easy) h += `<section class="wb-sec"><h3>이 칸 쉬운 설명 · ${esc(x.easy.code || "")}</h3><p>${inline(x.easy.t)}</p></section>`;
   if (i < 0) return h + `<section class="wb-sec"><p class="small muted">이 칸이 든 장을 위키 요약에서 못 찾았어요.</p><p><a href="#book">교과서 목차 →</a></p></section>`;
   if (!doc) return h + `<section class="wb-sec"><p class="small muted">교과서를 불러오는 중이에요…</p></section>`;
   const pg = (doc.pages || [])[i]; if (!pg) return h;
   const core = (pg.secs || []).filter(isCore), name = pageName(pg) + " " + pageShort(pg);
-  if (pg.tldr) h += `<section class="wb-sec"><h3>${esc(name)} · 한눈에</h3><p>${inline(pg.tldr)}</p></section>`;
+  if (pg.tldr) h += `<section class="wb-sec"><h3>${esc(name)} · 한눈에</h3><div class="tldr">${tldrHtml(pg.tldr)}</div></section>`;
   if (core.length) h += `<section class="wb-sec wb-core"><h3>★ 핵심 — 이것만은 기억</h3><div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div>
     ${TV.box({ from: "course", cid: c.id, cname: c.name, chid: pg.title || i, chtitle: name, unit: "장", what: "★ 핵심", md: core.map(s => s.body) })}</section>`;
   return h + `<p class="small"><a href="#book/${i}">${esc(pageName(pg))} 교과서 전체 보기 — 더보기 · 확인 문제 →</a></p>`;
@@ -119,8 +122,10 @@ function crTodo(c, x){
 }
 /* 답 안의 ```ask(내 차례) · ```approve(승인) 블록을 카드로. 마지막 답일 때만 단추 (광고 실습 adDeco 와 같은 모양) */
 function crDeco(c, x, text, last, cho){   // cho: 답 끝에 예상 답안 버튼(```choices, work-talk.js)이 있으면 「정할 것」 칩은 빼고 버튼만
-  const a = ASK.exec(text), p = APV.exec(text); if (!a && !p) return null;
-  const files = (x ? crMedia(c, x) : crAll(c)).filter(i => !WM.isLog(i));
+  const a = ASK.exec(text), p = APV.exec(text), media = x ? crMedia(c, x) : crAll(c);
+  const rich = t => ER.block(t, { media });   // 답 글 = explain-rich.js (표 · 흐름 · 목록 · 숫자 · 막대 · 이 칸 캡처 · 출처 — 2026-12-17)
+  if (!a && !p) return text ? rich(text) : null;
+  const files = media.filter(i => !WM.isLog(i));
   let card = "";
   if (a) {
     const L = crMine("```ask\n" + a[1] + "\n```").filter(it => it.k !== "승인");
@@ -138,10 +143,10 @@ function crDeco(c, x, text, last, cho){   // cho: 답 끝에 예상 답안 버�
       (last ? `<div class="b"><button type="button" class="btn primary" data-wt-fill="승인 — 위 표대로 해 줘" data-wt-send="1">승인</button><button type="button" class="btn" data-wt-fill="고쳐 줘 — ">고쳐 줘</button><button type="button" class="btn" data-wt-fill="하지 마 — 하지 말고 다음 단계로 가 줘" data-wt-send="1">하지 마</button></div>` : `<p class="done">이 요청에는 답했어요 — 아래 대화를 보세요.</p>`) + `</div>`;
   }
   const first = Math.min(a ? a.index : Infinity, p ? p.index : Infinity), rest = noBlocks(text.slice(first));
-  return `<div class="tx">${esc(text.slice(0, first).trim())}</div>${card}${rest ? `<div class="tx">${esc(rest)}</div>` : ""}`;
+  return `${rich(text.slice(0, first).trim())}${card}${rest ? rich(rest) : ""}`;
 }
 function crBookCfg(c, i, b){
-  return { ...practiceTalk, cls: "card", title: "교과서", who: crWho, deco: (tx, last, cho) => crDeco(c, null, tx, last, cho), rules: () => crRules(c, null, `교과서 「${b && b.name || ""}」`), steps: false,
+  return { ...practiceTalk, cls: "card", title: "교과서", who: crWho, deco: (tx, last, cho) => crDeco(c, null, tx, last, cho), rules: () => crRules(c, null, `교과서 「${b && b.name || ""}」`, (c.study || [])[i] ? partMedia(c, c.study[i])() : null), steps: false,
     head: () => `<span class="wt-k">교과서</span><b class="wt-t">${esc(b && b.name || "")}</b><span class="wt-n">묻기 · 확인 문제</span>`,
     folder: "4_Outputs/강의 실습 앱/결과/" + WT.dirName(c.name) + "/", reportHint: "칸 보고서는 그 칸 화면에서 — 여기엔 이 강의의 최근 보고서",
     chips: () => ["이 장을 더 쉽게 설명해 줘", "핵심만 퀴즈로 내 줘", "내 일에 옮기면 어떻게 돼?"].map(q => [q, `(교과서 ${c.name}${b && b.name ? " · " + b.name : ""}) ${q}`, "", true]),

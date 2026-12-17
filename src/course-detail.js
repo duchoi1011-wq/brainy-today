@@ -32,5 +32,5 @@ function renderCell(c, x){
 function crCellBook(c, x){
   const toc = c.study || [], p = partNo(c, x), i = toc.findIndex(t => t.part != null && t.part === p);
   if (i < 0) return "";
-  return `<div class="card tb-cellwrap">${TB.chapterFor(tbId(c, toc[i]), tbInfo(c, toc[i]), x, { href: "#book/" + i })}</div>`;
+  return `<div class="card tb-cellwrap">${TB.chapterFor(tbId(c, toc[i]), tbInfo(c, toc[i]), x, { href: "#book/" + i, media: partMedia(c, toc[i]) })}</div>`;
 }

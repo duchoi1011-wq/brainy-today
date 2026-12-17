@@ -17,8 +17,9 @@
     "실습 보고의 질문은 한 종류만 쓴다. 진행 중엔 복습을 자동으로 내지 않는다. 답이 있는 정보는 교과서와 결과를 확인해 서비스 이름과 함께 설명한다.",
     "업무 선택은 동욱이 결정해야 진행되는 것만 report.decide에 {kind:'work',q:질문,pick:[선택지]}로 쓴다. 승인 요청과 섞지 않는다.",
     "문제 요청은 report.quiz에 {q:문제,pick:[보기],answer:정답 보기와 동일한 문장,why:근거 한 줄}을 넣고 decide는 빈 배열로 둔다. 정확한 도구명을 교과서에서 확인해 정답 보기에 포함한다. 정답이 불확실하면 문제 대신 설명한다.",
-    '답 끝에는 첫 줄 ```report, 다음 줄 JSON, 마지막 줄 ```를 쓴다. 단순 진행 보고 예시 {"say":"한 일과 결과","decide":[]}. 답변을 요구하지 않으며 질문이나 보기를 덧붙이지 않는다.',
-    "report는 유효한 JSON으로 쓴다. 별도의 choices 블록은 생략한다. 앞선 질문의 의미를 물으면 실제 문항과 보기를 대조한다. 어디서 하는지 물으면 확인한 서비스명과 화면 경로를 말한다. 누락이나 오류는 그대로 인정하고 바로잡는다. 이유를 지어내지 않는다."
+    '실습을 진행한 답 · 복습 문제 · 업무 선택 · 검토할 파일이 있는 답에만 끝에 첫 줄 ```report, 다음 줄 JSON, 마지막 줄 ```를 쓴다. 단순 진행 보고 예시 {"say":"한 일과 결과","decide":[]}. say 는 본문과 다른 한 줄(본문 되풀이 금지). 개념 · 「왜」「어디서」 같은 설명 질문의 답에는 report 를 붙이지 않고 자연스러운 설명으로 끝낸다. 답변을 요구하지 않으며 질문이나 보기를 덧붙이지 않는다.',
+    "report는 유효한 JSON으로 쓴다. 별도의 choices 블록은 생략한다. 앞선 질문의 의미를 물으면 실제 문항과 보기를 대조한다. 어디서 하는지 물으면 확인한 서비스명과 화면 경로를 말한다. 누락이나 오류는 그대로 인정하고 바로잡는다. 이유를 지어내지 않는다.",
+    "[우선순위] 설명 질문의 답 모양은 앞의 [설명하는 법]이 앱 상태 · 진행 규칙의 「짧게」보다 먼저다. 작업 · 퀴즈 · 결정 · 승인 블록 규칙은 그대로 지킨다."
   ].join("\n");
 
   function practicePrepareReport(report, options) {
@@ -44,7 +45,7 @@
     const quiz = r && r.quiz;
     const decisions = r ? r.decide : [];
     if (r && !quiz && !decisions.length && !options.length && !r.review?.length && !/`{3}ask/.test(say))
-      return '<div class="practice-info">진행 보고 · 답변 필요 없음</div>';
+      return r.done && r.done.length ? '<div class="practice-info">진행 보고 · 답변 필요 없음</div>' : "";   // 한 일이 없는 답(설명)에는 붙이지 않는다
     if (!quiz && !decisions.length && options.length) return practiceQuestion({ q: "", pick: options }, "reply", last);
     return decisions.map(d => practiceQuestion(d, "work", last)).join("") + (quiz ? practiceQuestion(quiz, "quiz", last) : "");
   }

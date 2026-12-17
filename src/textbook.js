@@ -12,10 +12,12 @@
    · ✏ 챗으로 고치기 = 단원 맨 위 대화 칸 · 챕터마다 「✏ 이 챕터 고치기」 → tb.edit/<id> {status "대기", say, scope(챕터 코드), turns}
      → 맥 textbook_gen.edit 가 참고서 틀을 지키며 볼트 md 를 고치고 turns 에 답 한 줄 (2026-12-07 동욱 「챗으로 교과서를 수정할수 있게」). 「↶ 되돌리기」 = undo.
    · 강조: **굵게** · ==형광펜== (참고서 틀 「줄글과 줄 세우기」).
+   · 사진: 본문 줄 ![설명](파일 이름) · ```사진 블록은 opt.media(그 과 · 그 Part 칸들의 결과 폴더 미리보기 — 배열이나 함수)에 실제로 있는 파일만 보이고 누르면 크게(WM.show).
+     크게 보기 목록 열쇠는 「tb|<id>|<칸 번호>」 하나 — 다시 그려도 쌓이지 않는다. 만들기 · 고치기 요청에도 그 파일 이름 · 맥락(images)을 실어 맥 AI 가 확인된 파일만 쓴다 (2026-12-18).
    id = 강의 "course-<강의 id>-<p Part 번호 | ch 차시 | all>" · 광고 "ad-<과 번호>". */
 var TB = (function () {
   var db = null, onChange = function () {};
-  var PAGE = {}, REQ = {}, EDT = {}, CHAT = {}, ON = {}, INFO = {}, PARSED = {}, OPEN = {}, DRAFT = {}, FOCUSED = "";
+  var PAGE = {}, REQ = {}, EDT = {}, CHAT = {}, ON = {}, INFO = {}, PARSED = {}, OPEN = {}, DRAFT = {}, FOCUSED = "", MEDIA = {}, CUR = null;
   var FIXED = ["파트 요약 해설", "용어 풀이", "한눈에 정리", "확인 문제", "내 일에 옮기기"];
   var LEARN = LN.LEARN, MAX_FLOW = LN.MAX_FLOW;
   var SENT = (function () { try { return JSON.parse(lsGet("tb.sent") || "{}") || {}; } catch (e) { return {}; } })();
@@ -29,10 +31,25 @@ var TB = (function () {
   }
   function has(id) { return !!(PAGE[id] && PAGE[id].md); }
   function busy(id) { var r = REQ[id]; return !!(r && (r.status === "대기" || r.status === "만드는 중")); }
-  function sig(id) { var p = PAGE[id], r = REQ[id], e = EDT[id]; return (p ? p.at + p.chars : "-") + "|" + (r ? r.status + (r.step || "") + (r.n || "") + (r.msg || "") : "-") + "|" + (e ? e.status + (e.step || "") + (e.n || "") + (e.turns || []).length : "-"); }
+  function sig(id) { var p = PAGE[id], r = REQ[id], e = EDT[id]; return (p ? p.at + p.chars : "-") + "|" + (r ? r.status + (r.step || "") + (r.n || "") + (r.msg || "") : "-") + "|" + (e ? e.status + (e.step || "") + (e.n || "") + (e.turns || []).length : "-") + "|" + pics(id).map(function (i) { return i.p + (i.url || ""); }).join(","); }
+  /* 이 단원 사진 — 앱이 준 결과 폴더 미리보기 중 그림 · 영상만 */
+  function mediaOf(id) { var m = MEDIA[id]; return (typeof m === "function" ? m() : m) || []; }
+  function pics(id) { return mediaOf(id).filter(function (i) { return i && i.url && (i.k === "img" || i.k === "vid"); }); }
+  function setMedia(id, opt) { if (opt && opt.media) MEDIA[id] = opt.media; }
+  /* 만들기 · 고치기 요청에 싣는 사진 목록 — 파일 이름 + 진행.md 맥락 (맥이 볼트에 그 파일이 있는지 다시 보고 쓴다) */
+  function imagesOf(id) {
+    var L = mediaOf(id), lines = L.filter(function (i) { return window.WM && WM.isLog(i); }).map(function (g) { return String(g.x || g.t || ""); }).join("\n").split("\n");
+    return pics(id).slice(-12).map(function (i) {
+      var f = String(i.p || "").split("/").pop(), c = lines.filter(function (l) { return f && l.indexOf(f) >= 0; })[0] || "";
+      return { f: f, p: String(i.p || ""), ctx: c.replace(/^\s*[-*•]\s*/, "").trim().slice(0, 180) };
+    });
+  }
+  /* 칸 하나를 그리는 동안의 사진 맥락 — 같은 칸의 여러 사진 줄이 한 크게 보기 목록(열쇠 하나)을 같이 쓴다 */
+  function inSec(id, k, f) { var prev = CUR; CUR = { media: function () { return mediaOf(id); }, key: "tb|" + id + "|" + k, list: [] }; try { return f(); } finally { if (window.WM && CUR.list.length) WM.lists[CUR.key] = CUR.list; CUR = prev; } }
+  function rich(md) { return CUR ? ER.block(md, { media: CUR.media, key: CUR.key, list: CUR.list }) : ER.block(md); }
   function editing(id) { var e = EDT[id]; return !!(e && (e.status === "대기" || e.status === "고치는 중")); }
 
-  /* ── 마크다운 → HTML (참고서 틀의 모양만: 머리말 · 문단 · 목록 · 표 · 코드 · > [!상자]) ── */
+  /* ── 마크다운 → HTML (참고서 틀의 모양만: 머리말 · 문단 · 목록 · 표 · 코드 · > [!상자] · 흐름 · 목록 · 숫자 · 막대 · 출처는 explain-rich.js) ── */
   function inl(s) {
     return String(s == null ? "" : s).split("`").map(function (p, i) {
       if (i % 2) return "<code>" + esc(p) + "</code>";
@@ -42,13 +59,20 @@ var TB = (function () {
   }
   var LI = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
   var BOX = { "목표": ["goal", "🎯 학습 목표"], "핵심": ["key", "★ 핵심"], "예시": ["ex", "예시"], "주의": ["warn", "⚠ 주의"], "팁": ["tip", "💡 팁"] };
-  function special(l) { return /^```/.test(l) || /^#{3,6}\s/.test(l) || /^>/.test(l) || /^\s*\|/.test(l) || LI.test(l) || /^-{3,}\s*$/.test(l); }
+  function special(l) { return /^```/.test(l) || /^#{3,6}\s/.test(l) || /^>/.test(l) || /^\s*\|/.test(l) || LI.test(l) || /^-{3,}\s*$/.test(l) || ER.isImg(l); }
   function blocks(L) {
     var out = [], i = 0, m;
     while (i < L.length) {
       var l = L[i];
       if (!l.trim()) { i++; continue; }
-      if (/^```/.test(l)) { var b = []; i++; while (i < L.length && !/^```/.test(L[i])) b.push(L[i++]); i++; out.push('<pre class="tb-code"><code>' + esc(b.join("\n")) + "</code></pre>"); continue; }
+      if (/^```/.test(l)) { var lang = l.slice(3), b = []; i++; while (i < L.length && !/^```/.test(L[i])) b.push(L[i++]); i++;
+        out.push(ER.kind(lang) ? rich("```" + lang + "\n" + b.join("\n") + "\n```") : '<pre class="tb-code"><code>' + esc(b.join("\n")) + "</code></pre>"); continue; }   // ```흐름 · 목록 · 숫자 · 막대 · 사진 = explain-rich.js
+      if (ER.isImg(l)) {   // ![설명](파일 이름) — 한 장 + 다음 문단은 옆 설명, 여러 줄은 가로 묶음 (확인된 결과 폴더 파일만)
+        var im = []; while (i < L.length && ER.isImg(L[i])) im.push(L[i++]);
+        var j = i; while (j < L.length && !L[j].trim()) j++;
+        if (im.length === 1 && j < L.length && !special(L[j]) && !ER.isSource(L[j])) { i = j; while (i < L.length && L[i].trim() && !special(L[i]) && !ER.isSource(L[i])) im.push(L[i++]); }
+        out.push(rich(im.join("\n"))); continue;
+      }
       if ((m = l.match(/^(#{3,6})\s+(.*)$/))) { out.push(m[1].length === 3 ? '<h4 class="tb-h3">' + inl(m[2]) + "</h4>" : '<h5 class="tb-h4">' + inl(m[2]) + "</h5>"); i++; continue; }
       if (/^>/.test(l)) { var q = []; while (i < L.length && /^>/.test(L[i])) q.push(L[i++].replace(/^>\s?/, "")); out.push(callout(q)); continue; }
       if (/^\s*\|/.test(l)) {
@@ -74,9 +98,10 @@ var TB = (function () {
         continue;
       }
       if (/^-{3,}\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+      if (ER.isSource(l)) { out.push(rich(l)); i++; continue; }   // 「출처: 이름(https://…)」 줄 — 점선 밑줄 링크
       var para = [];
-      for (; i < L.length && L[i].trim() && !special(L[i]); i++) para.push(L[i].trim());
-      out.push("<p>" + inl(para.join(" ")) + "</p>");
+      for (; i < L.length && L[i].trim() && !special(L[i]) && !ER.isSource(L[i]); i++) para.push(L[i].trim());
+      out.push(para.length === 1 && ER.chain(para[0]) ? rich(para[0]) : "<p>" + inl(para.join(" ")) + "</p>");   // 「A → B → C」 한 줄은 흐름 그림
     }
     return out.join("");
   }
@@ -181,7 +206,7 @@ var TB = (function () {
 
   /* ── 한 칸(파트 요약 해설 · 챕터 · 용어 …) ── */
   function sendBtn(id, i) { var k = id + "|" + i, s = SENT[k]; return '<div class="tb-send">' + (s ? '<span class="pill tb-ok">✓ 학습 앱에 보냄 ' + esc(when(s)) + '</span> <a class="btn" href="' + LEARN + '" target="_blank" rel="noopener">러닝 노트 열기 →</a> ' : "") + '<button type="button" class="btn" data-tbsend="' + esc(k) + '">📒 ' + (s ? "다시 고쳐서 보내기" : "학습 앱에 보내기 · 고쳐서") + "</button></div>"; }
-  function secBody(id, i, sec) { return blocks(sec.L) + (/^(확인 문제|한눈에 정리|내 일에 옮기기)$/.test(sec.fixed) ? "" : glossHtml(id, i, sec)) + (sec.fixed === "확인 문제" ? "" : sendBtn(id, i)) + '<p class="tb-fixit"><button type="button" class="tb-fixbtn" data-tbfix="' + esc(id + "|" + i) + '">✏ 이 칸 고쳐 달라기 — 표로 · 쉽게 · 짧게 …</button></p>'; }
+  function secBody(id, i, sec) { return inSec(id, i, function () { return blocks(sec.L); }) + (/^(확인 문제|한눈에 정리|내 일에 옮기기)$/.test(sec.fixed) ? "" : glossHtml(id, i, sec)) + (sec.fixed === "확인 문제" ? "" : sendBtn(id, i)) + '<p class="tb-fixit"><button type="button" class="tb-fixbtn" data-tbfix="' + esc(id + "|" + i) + '">✏ 이 칸 고쳐 달라기 — 표로 · 쉽게 · 짧게 …</button></p>'; }
   function secHtml(id, i, sec) {
     var o = OPEN[id] || {}, k = id + "|" + i;
     if (sec.fixed === "파트 요약 해설") return '<section class="tb-sec tb-part" id="tb-' + esc(id) + "-" + i + '"><h3 class="tb-sh">📖 파트 요약 해설</h3>' + secBody(id, i, sec) + "</section>";
@@ -193,8 +218,8 @@ var TB = (function () {
 
   /* ── 큰 화면 — 단원 하나 전체 (강의 교과서 장 · 광고 과 「크게 읽기」) ── */
   function view(id, info, opt) {
-    opt = opt || {}; INFO[id] = info; watch(id);
-    if (opt.compact) return compact(id, opt);
+    opt = opt || {}; INFO[id] = info; watch(id); setMedia(id, opt);
+    if (opt.compact) return compact(id, opt);   // setMedia 는 위에서
     var d = parse(id), p = PAGE[id];
     if (!d) return '<section class="card tb-card">' + genHtml(id) + "</section>";
     var chs = d.secs.filter(function (s) { return !s.fixed; }).length, qn = (d.md.match(/^### 문제/mg) || []).length;
@@ -205,7 +230,7 @@ var TB = (function () {
       '<p class="tb-meta">챕터 ' + chs + " · 확인 문제 " + qn + " · 약 " + Math.round((p.chars || d.md.length) / 100) / 10 + "천 자 · " + esc(when(p.at)) + " 판</p>" +
       '<div class="tb-acts"><button type="button" class="btn" data-tball="' + esc(id) + '">' + (allOpen ? "모두 접기" : "모두 펼치기") + "</button>" +
       (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div>" + PICK_HINT + "</div>" +
-      blocks(d.pre) +
+      inSec(id, "pre", function () { return blocks(d.pre); }) +
       tocHtml(id, d) + chatHtml(id, d) +
       d.secs.map(function (s, i) { return secHtml(id, i, s); }).join("") +
       '<p class="tb-src">정본: 볼트 <code>' + esc(p.path || "") + "</code> — 볼트에서 고치면 10초 안에 여기도 바뀌어요</p></article>";
@@ -247,7 +272,7 @@ var TB = (function () {
     if (undo && !confirm("마지막으로 챗으로 고친 것을 고치기 전 판으로 되돌려요. 진행할까요?")) return;
     var sec = d.secs.filter(function (s) { return (s.code || s.h) === c.scope; })[0], scopeName = undo ? "" : (sec ? (sec.code ? sec.code + " " : "") + plain(shortH(sec)) : "단원 전체");
     var now = new Date().toISOString(), turns = (e.turns || []).slice(-29).concat([{ who: "me", t: say, scopeName: scopeName, at: now }]);
-    var r = { status: "대기", say: say, scope: undo ? "" : (sec ? (sec.code || sec.h) : ""), scopeName: scopeName, undo: !!undo, app: info.app || "", unit: info.unit || d.title || "", at: now, turns: turns, step: "", n: 0, msg: "" };
+    var r = { status: "대기", say: say, scope: undo ? "" : (sec ? (sec.code || sec.h) : ""), scopeName: scopeName, undo: !!undo, app: info.app || "", unit: info.unit || d.title || "", at: now, turns: turns, step: "", n: 0, msg: "", images: imagesOf(id) };
     EDT[id] = r; if (!undo) c.say = ""; repaint();
     db.doc("tb.edit/" + id).set(r).catch(function () { EDT[id] = e; toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); repaint(); });
   }
@@ -263,8 +288,21 @@ var TB = (function () {
     if (!d) return '<section class="tb-card tb-cmp">' + genHtml(id, true) + "</section>";
     var part = d.secs.filter(function (s) { return s.fixed === "파트 요약 해설"; })[0];
     return '<section class="tb-card tb-cmp">' + genHtml(id, true) + '<div class="tb-gen-h"><b>📘 참고서</b><span class="tb-min">' + esc(when(PAGE[id].at)) + " 판</span></div>" +
-      (part ? "<p>" + esc(firstSentence(plain(part.L.filter(function (l) { return l.trim() && !special(l); }).join(" ")), 140)) + "</p>" : "") +
+      (part ? "<p>" + esc(firstSentence(plain(part.L.filter(function (l) { return l.trim() && !special(l); }).join(" ")), 140)) + "</p>" + lead(id, part) : "") +
       '<a class="btn primary" href="' + esc(opt.href || "#") + '">참고서 크게 읽기 — 요약 해설 · 챕터 · 확인 문제 →</a>' + PICK_HINT + "</section>";
+  }
+  /* 작은 칸에 파트 요약 해설의 첫 그림 하나(흐름 · 숫자 · 막대 · 사진 …) — 열자마자 보이게 (2026-12-18 「열자마자 … 시각 자료와 해석」) */
+  function lead(id, part) {
+    var L = part.L, i = 0;
+    for (; i < L.length; i++) if ((/^```/.test(L[i]) && ER.kind(L[i].slice(3))) || ER.isImg(L[i])) break;
+    if (i >= L.length) return "";
+    var b = [L[i]], j = i + 1;
+    if (/^```/.test(L[i])) { for (; j < L.length && !/^```/.test(L[j]); j++) b.push(L[j]); b.push("```"); j++; }
+    else { for (; j < L.length && ER.isImg(L[j]); j++) b.push(L[j]); }
+    for (; j < L.length && !L[j].trim(); j++);
+    var after = [];   // 그림 바로 아래 해석 한 문단
+    for (; j < L.length && L[j].trim() && !special(L[j]); j++) after.push(L[j]);
+    return '<div class="tb-lead">' + inSec(id, "lead", function () { return blocks(b.concat(after.length ? [""].concat(after) : [])); }) + "</div>";
   }
   /* ── 실습 칸 → 그 칸이 하는 챕터 ── */
   var norm = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9가-힣]/g, ""); };
@@ -280,7 +318,7 @@ var TB = (function () {
     return -1;
   }
   function chapterFor(id, info, x, opt) {
-    opt = opt || {}; INFO[id] = info; watch(id);
+    opt = opt || {}; INFO[id] = info; watch(id); setMedia(id, opt);
     var d = parse(id);
     if (!d) return '<section class="tb-card tb-cell">' + genHtml(id, true) + "</section>";
     var i = findSec(d, x), all = opt.href ? ' <a href="' + esc(opt.href) + '">참고서 전체 →</a>' : "";
@@ -320,6 +358,7 @@ var TB = (function () {
     if (has(id) && !confirm("이 단원 참고서를 처음부터 새로 써요(5~15분). 볼트에서 손으로 고친 내용은 새 판으로 덮여요. 진행할까요?")) return;
     var r = { status: "대기", at: new Date().toISOString() };
     Object.keys(info).forEach(function (k) { if (info[k] != null) r[k] = info[k]; });
+    r.images = imagesOf(id);   // 이 단원 결과 폴더의 확인된 사진 — 맥 AI 가 이 이름만 ![설명](파일)로 쓴다
     REQ[id] = r; repaint();
     db.doc("tb.req/" + id).set(r).catch(function () { REQ[id] = { status: "오류", msg: "요청을 저장하지 못했어요 — 다시 눌러 주세요" }; repaint(); });
   }
@@ -368,5 +407,5 @@ var TB = (function () {
   setInterval(function () { document.querySelectorAll(".tb-min[data-since]").forEach(function (e) { e.textContent = ago(e.dataset.since); }); }, 20000);
   /* 지금 편집 칸에 쓰는 중이면 앱이 본문을 다시 그리지 않게 (한글 조합 보호) */
   function typing() { var a = document.activeElement; return !!(LN.open() || a && a.closest && ((a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
-  return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, typing: typing, glossOf: glossOf, learnIn: learnIn, sheet: sheet, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
+  return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, imagesOf: imagesOf, typing: typing, glossOf: glossOf, learnIn: learnIn, sheet: sheet, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
 })();

@@ -3,7 +3,7 @@
      · 답마다 「📒 학습 앱으로 넘기기 · 고쳐서」 → 참고서 공용 창(TB.sheet — 고른 글 보내기와 같은 창)에서 고친 뒤 러닝 노트 「체화」로.
      · 묻고 답한 것은 ad.talk/_ex-<과> 한 문서 — 다른 기기에서도 같다(앱 규칙 「만들 때」 22). 답 못 받은 물음은 2분 뒤 「다시 묻기」. */
   var EX = {}, EX_SM = null, EX_RUN = {}, EX_SAY = {};
-  var EX_MAX = 20, EX_LOST = 120000;
+  var EX_MAX = 20, EX_LOST = 120000, EX_PAST = 3;
   function exConcepts(t) {
     var b = t.book || {}, txt = [b.glance || "", b.more || "", (b.memo || []).join(" "), name(t)].join(" ");
     return (PLAN.glossary || []).map(function (g) { return g.term; }).filter(function (w) { return w && txt.indexOf(w) >= 0; }).slice(0, 8);
@@ -15,11 +15,12 @@
     if (k < 0) return { body: String(a || ""), terms: [] };
     return { body: L.slice(0, k).join("\n"), terms: L.slice(k + 1).map(function (l) { return LN.cardOf(l); }).filter(function (c) { return c && c.t && c.d; }).slice(0, 8) };
   }
-  function exAnswer(a) {   // 첫 줄 = 한 줄 뜻 · 「- 」 줄 = 풀이 (그 밖의 줄은 그냥 문단)
-    return adRich(exSplit(a).body);
+  function exAnswer(a, id) {   // 설명 = explain-rich.js (표 · 흐름 · 목록 · 숫자 · 막대 · 이 과 캡처 · 출처)
+    return adRich(exSplit(a).body, taskBy(id));
   }
-  function exDraft(x) {
-    var L = String(exSplit(x.a).body || "").split("\n").map(function (l) { return l.trim().replace(/^[-•*]\s+/, "").replace(/`|\*\*/g, ""); }).filter(Boolean).slice(0, TB.MAX_FLOW);
+  function exDraft(x) {   // 학습 노트 초안 — 그림 블록 표시(```) · 표 구분 줄은 빼고 「제목 :: 설명」은 「제목 — 설명」으로
+    var L = String(exSplit(x.a).body || "").split("\n").filter(function (l) { return !/^\s*```/.test(l) && !/^\s*\|?[\s:|-]+\|?\s*$/.test(l); })
+      .map(function (l) { return l.trim().replace(/^#+\s+/, "").replace(/^[-•*]\s+/, "").replace(/^!{1,2}\s*/, "").replace(/\s*::\s*/g, " — ").replace(/^\||\|$/g, "").replace(/\s*\|\s*/g, " · ").replace(/`|\*\*/g, ""); }).filter(Boolean).slice(0, TB.MAX_FLOW);
     var w = x.q.replace(/[?？]$/, "").replace(/\s*(더\s*)?(설명|알려).*$/, "").trim() || x.q;
     return { t: w, flow: L, ask: "「" + w + "」 내 말로 설명해 봐", full: "Q. " + x.q + "\n\n" + String(x.a || "").trim() };   // 📝 설명 그대로 = Brainy 답 원문
   }
@@ -29,7 +30,7 @@
     else if (exLost(x)) body = '<p class="ex-err">⚠ 답을 받지 못했어요 — 묻는 사이 화면이 닫혔거나 맥이 꺼져 있었어요.</p>' + (last ? '<button type="button" class="btn" data-exagain="' + esc(id) + '">↻ 같은 것 다시 묻기</button>' : "");
     else if (x.wait) body = '<p class="ex-wait"><span class="dot" aria-hidden="true"></span> 다른 화면에서 묻는 중이에요. 끝나면 여기에 떠요.</p>';
     else if (x.err) body = '<p class="ex-err">⚠ ' + esc(x.err) + "</p>" + (last ? '<button type="button" class="btn" data-exagain="' + esc(id) + '">↻ 같은 것 다시 묻기</button>' : "");
-    else body = '<div class="ex-a">' + exAnswer(x.a) + "</div>" + exGloss(id, x) +
+    else body = '<div class="ex-a">' + exAnswer(x.a, id) + "</div>" + exGloss(id, x) +
       (x.sent ? '<p class="ex-sent"><span class="pill">✓ 학습 앱에 보냄 ' + esc(WM.at(x.sent)) + '</span> <a href="' + esc(TB.LEARN) + '" target="_blank" rel="noopener">러닝 노트 열기 →</a></p>' : "") +
       '<button type="button" class="btn" data-exsend="' + esc(k) + '">📒 ' + (x.sent ? "다시 고쳐서 넘기기" : "학습 앱으로 넘기기 · 고쳐서") + "</button>";
     return '<div class="ex-it"><p class="ex-q"><b>Q.</b> ' + esc(x.q) + ' <span class="muted small">' + esc(WM.at(x.at)) + "</span></p>" + body + "</div>";
@@ -64,13 +65,20 @@
     var a = document.activeElement; if (a && a.closest && a.closest(".adex")) a.blur();
     exPaint(id); exSave(id).catch(function () {});
     var b = t.book || {}, ctx = [b.glance || "", (b.memo || []).join("\n")].join("\n").slice(0, 1500);
-    var prompt = "[광고 실습 앱 · 교과서 칸 「개념 더 설명」 — 도구 쓰지 말고 바로 답한다]\n" +
+    /* 맥(ai_runner)은 첫 말 = 앱 규칙, 가운데 = 지금까지의 대화, 끝 = 지금 질문으로 읽는다.
+       앞선 같은 과 문답(최근 3개 · 답은 1,200자까지)을 가운데에 이어 보내 「그럼 어디서 봐?」가 앞 답의 지표를 받게 (2026-12-17) */
+    var past = exItems(id).filter(function (y) { return y !== x && y.a && !y.err && !y.wait; }).slice(-EX_PAST);
+    var rules = "[광고 실습 앱 · 교과서 칸 「개념 더 설명」 — 도구 쓰지 말고 바로 답한다]\n" +
       "과: " + id + " " + name(t) + "\n과 요약(참고):\n" + ctx + "\n\n" +
-      "동욱(광고 처음 배우는 사람)이 묻는 개념: " + q + "\n\n" +
-      "쉬운 한국어로 설명한다. 모양은 이것만: 첫 줄에 한 문장 뜻. 그다음 짧은 설명과 이 과의 숫자 예 하나. 비교는 2~3열 마크다운 표를, 과정은 번호 목록이나 화살표를 활용한다. " +
-      "그 아래 「용어 풀이」 한 줄을 쓰고, 설명에 나온 어려운 말 2~4개를 「- 용어 — 쉬운 뜻」 줄로 쓴다(없으면 용어 풀이를 빼도 된다). " +
-      "한 줄은 짧게. 표 · 머리글 · 굵은 글씨 · 코드 블록 · 보고 블록 · choices 블록은 쓰지 않는다. 건강 효능 표현은 쓰지 않는다.";
-    EX_SM([{ role: "user", content: prompt }], { engine: "claude", cache: false, tools: [] }).then(function (r) {
+      "동욱은 광고를 처음 배우는 1인 사업가다. 마지막 말이 이번 질문이다." +
+      (past.length ? " 앞 대화는 이 과에서 앞서 물은 것이다 — 이번 질문이 앞 답의 무엇을 가리키는지(「그럼」「거기」「그 숫자」) 이어 받고, 새로 물은 부분에만 답한다." : "") + "\n\n" +
+      ER.mediaNote(adMedia(t)) + "\n" +   // 이 과 결과 폴더의 확인된 사진 이름 · 맥락 — 답에 ![설명](파일)로 보일 수 있다 (2026-12-18)
+      ER.RULE + "\n" +
+      "- 모양 덧붙임: 맨 끝에 「용어 풀이」 한 줄을 쓰고, 설명에 나온 어려운 말 2~4개를 「- 용어 — 쉬운 뜻」 줄로 쓴다(없으면 용어 풀이를 뺀다). 보고 블록 · choices 블록은 쓰지 않는다. 건강 효능 표현은 쓰지 않는다.";
+    var msgs = [{ role: "user", content: rules }];
+    past.forEach(function (y) { msgs.push({ role: "user", content: y.q }, { role: "assistant", content: exSplit(y.a).body.slice(0, 1200) }); });
+    msgs.push({ role: "user", content: q });
+    EX_SM(msgs, { engine: "claude", cache: false, tools: [] }).then(function (r) {
       x.a = String((r && r.text) || "").trim() || "(빈 답)";
     }, function (e) {
       x.err = (e && e.code === "unavailable") ? "맥이 꺼져 있거나 바빠서 답하지 못했어요. 맥이 켜져 있는지 보고 다시 물어봐 주세요." : "답을 받지 못했어요" + (e && e.message ? " — " + e.message : "");

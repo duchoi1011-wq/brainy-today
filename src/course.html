@@ -152,7 +152,8 @@ details.fold[open]>summary{margin-bottom:8px}
 .linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;display:inline-flex;align-items:center;min-height:44px}
 .linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 /* 교과서 — 광고 실습 교과서와 같은 차례: 목차 · 한눈에 · ★ 핵심 · 더보기 · 이 장의 실습 · 확인 문제 · 묻기 · 앞뒤 장 */
-.tldr{background:var(--now-bg);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6;margin-bottom:6px}
+.tldr{background:var(--now-bg);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6;margin-bottom:6px;min-width:0;overflow-wrap:anywhere}
+.tldr .er{font-size:15px}
 .toc>summary h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toc>summary h2 .cur{color:var(--ink);letter-spacing:0}
 .toc nav{display:flex;flex-direction:column}
@@ -230,6 +231,7 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 /*@include work.css*/
 /*@include practice-talk.css*/
 /*@include textbook.css*/
+/*@include explain-rich.css*/
 main>#wt{align-self:center;width:min(1040px,calc(100vw - 24px))}
 main>.tb-doc{align-self:center;width:min(880px,calc(100vw - 24px))}   /* 📘 참고서는 넓게 읽는다 — 640 한 줄 칸이 좁다는 2026-12-07 「너무 조잡하고 작게」 */   /* 작업실만 넓게 — 컴퓨터에선 대화·진행이 나란히 (시안 A) */
 /* 작업 모드 (칸 화면) — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨긴다 (UI·UX 기준 §3 작업 모드 · 설계 §8-2 ①) */
@@ -366,6 +368,7 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 /*@include pick-rewrite.js*/
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
+/*@include explain-rich.js*/
 /*@include work-talk.js*/
 /*@include to-vocab.js*/
 /*@include textbook.js*/

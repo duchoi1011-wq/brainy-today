@@ -40,6 +40,10 @@ function bookSel(c){
    info 는 맥(textbook_gen.py)이 원본을 찾는 값: 지도 카드 이름(cname) · 위키 요약 제목(page) */
 function tbKey(t){ if (t.part != null) return "p" + t.part; const m = String(t.title || "").match(/(?:CH|Ch)(\d+)-(\d+)/); return m ? "ch" + m[1] + "-" + m[2] : "all"; }
 const tbId = (c, t) => "course-" + c.id + "-" + tbKey(t);
+/* 한눈에(위키 tldr) — 한 줄 글이면 글 그대로, 소제목 · 표 · 목록 · 그림 블록이 섞였으면 마크다운으로 그린다(### · | 기호가 그대로 보이던 것 · 2026-12-18 검수) */
+const tldrHtml = s => /(^|\n)\s*(#{1,6}\s|\||```|[-*•]\s|\d+[.)]\s|>|!\[)/.test(String(s || "")) ? mdHtml(s) : inline(s);
+/* 그 장(Part) 칸들의 결과 폴더 미리보기 — 참고서 ![설명](파일) · ```사진 은 이 안의 파일만 보인다 (2026-12-18) */
+const partMedia = (c, t) => () => pageCells(c, t).flatMap(x => crMedia(c, x));
 const tbInfo = (c, t) => ({ app: "course", key: tbId(c, t), cid: c.id, cname: c.name, page: t.title, unit: (pageName(t) + " " + pageShort(t)).trim(), part: t.part });
 /* Brainy ctx 가 쓰는 지금 장 (course-brainy.js) — 교과서를 보고 있을 때만 */
 function bookNow(c){
@@ -74,8 +78,8 @@ function chapterHtml(c, pages, i){
   const prev = pages[i - 1], next = pages[i + 1], tid = tbId(c, pg), tb = TB.has(tid);
   let h = `<section class="card"><div class="part"><h2>${esc(pageName(pg))}</h2>${cnt ? `<small>${esc(cnt)}</small>` : ""}</div>
     <h3 style="margin:2px 0 10px">${inline(pageShort(pg))}</h3>
-    ${pg.tldr ? `<span class="lbl">한눈에</span><div class="tldr">${inline(pg.tldr)}</div>` : ""}</section>`;
-  h += TB.view(tid, tbInfo(c, pg), { focus: decodeURIComponent(location.hash.split("/")[2] || "") });   // 📘 참고서 — 파트 요약 해설 · 챕터마다 요약·해설 · 확인 문제 (없으면 만들기 단추)
+    ${pg.tldr ? `<span class="lbl">한눈에</span><div class="tldr">${tldrHtml(pg.tldr)}</div>` : ""}</section>`;
+  h += TB.view(tid, tbInfo(c, pg), { focus: decodeURIComponent(location.hash.split("/")[2] || ""), media: partMedia(c, pg) });   // 📘 참고서 — 파트 요약 해설 · 챕터마다 요약·해설 · 확인 문제 (없으면 만들기 단추)
   const coreBox = core.length ? `<div class="md">${core.length === 1 ? mdHtml(core[0].body) : secsHtml(core)}</div>
     ${TV.box({ from: "course", cid: c.id, cname: c.name, chid: pg.title || i, chtitle: pageName(pg) + " " + pageShort(pg), unit: "장", what: "★ 핵심", md: core.map(s => s.body) })}` : "";   // 📒 러닝 노트에 넣기 (to-vocab.js)
   if (tb) {   // 참고서가 있으면 위키 요약(짧은 메모)은 접어 둔다

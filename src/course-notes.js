@@ -1,50 +1,7 @@
 /* ── 「배운 것」 탭 — 볼트 「C-<강의> 실습 학습 노트」의 단원 목록과 단원 본문 (build.py 가 course.html 에 끼움) ──
-   본문은 노트의 마크다운 그대로 온다 (c.note.units[].body). 아래 mdHtml 이 표·코드 블록·목록·인용·굵게·코드만 그린다.
+   본문은 노트의 마크다운 그대로 온다 (c.note.units[].body). 아래 mdHtml(= ER.block, explain-rich.js)이 그린다.
    노트가 없는 강의는 빈 안내 — 칸 하나를 끝낼 때마다 Brainy가 노트에 단원을 하나씩 더한다. */
-function mdHtml(src){
-  const L = String(src || "").split("\n"), out = [];
-  let i = 0;
-  const isBlock = l => /^```/.test(l.trim()) || /^#{1,6}\s/.test(l) || /^\|/.test(l) || /^>\s?/.test(l) || /^\s*([-*]|\d+[.)])\s/.test(l);
-  while (i < L.length) {
-    const l = L[i];
-    if (/^```/.test(l.trim())) {
-      const buf = []; i++;
-      while (i < L.length && !/^```/.test(L[i].trim())) buf.push(L[i++]);
-      i++; out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`); continue;
-    }
-    const hm = l.match(/^(#{1,6})\s+(.*)$/);
-    if (hm) { out.push(`<${hm[1].length >= 5 ? "h5" : "h4"}>${inline(hm[2])}</${hm[1].length >= 5 ? "h5" : "h4"}>`); i++; continue; }
-    if (/^\|/.test(l)) {
-      const rows = [];
-      while (i < L.length && /^\|/.test(L[i])) rows.push(L[i++]);
-      const cells = r => r.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(x => x.trim().replace(/\\\|/g, "|"));   // 칸 안의 \| (명령의 파이프)는 나누지 않는다
-      const body = rows.filter((r, k) => !(k === 1 && /^\|?\s*:?-/.test(r)));
-      const [head, ...rest] = body.map(cells);
-      out.push(`<div class="tbl"><table><thead><tr>${head.map(x => `<th>${inline(x)}</th>`).join("")}</tr></thead><tbody>${rest.map(r => `<tr>${r.map(x => `<td>${inline(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
-      continue;
-    }
-    if (/^>\s?/.test(l)) {
-      const buf = [];
-      while (i < L.length && /^>\s?/.test(L[i])) buf.push(L[i++].replace(/^>\s?/, ""));
-      out.push(`<blockquote>${buf.map(inline).join("<br>")}</blockquote>`); continue;
-    }
-    if (/^\s*([-*]|\d+[.)])\s/.test(l)) {
-      const ordered = /^\s*\d/.test(l), items = [];
-      while (i < L.length && (/^\s*([-*]|\d+[.)])\s/.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && items.length))) {
-        const m = L[i].match(/^(\s*)(?:[-*]|\d+[.)])\s+(.*)$/);
-        if (m) items.push({ d: m[1].length >= 2 ? 1 : 0, t: m[2] }); else items[items.length - 1].t += " " + L[i].trim();
-        i++;
-      }
-      const tag = ordered ? "ol" : "ul";
-      out.push(`<${tag}>${items.map(it => `<li${it.d ? ' style="margin-left:18px;list-style-type:circle"' : ""}>${inline(it.t)}</li>`).join("")}</${tag}>`); continue;
-    }
-    if (!l.trim()) { i++; continue; }
-    const buf = [];
-    while (i < L.length && L[i].trim() && !isBlock(L[i])) buf.push(L[i++]);
-    out.push(`<p>${buf.map(inline).join("<br>")}</p>`);
-  }
-  return out.join("");
-}
+function mdHtml(src){ return ER.block(src); }   // 그리기는 explain-rich.js 한 곳 — 얇은 가로선 표 · 흐름 · 목록 · 숫자 · 막대 · 출처 · 코드 · 인용 (2026-12-17)
 function renderNotes(c){
   const n = c.note, name = `C-${c.name} 실습 학습 노트`;
   if (!n || !(n.units || []).length) {
