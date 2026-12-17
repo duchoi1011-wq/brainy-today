@@ -6,7 +6,8 @@
    6 QnA 합침(옛 3·7번 그대로 · 느낀 점·글 → sentence) 7 콘텐츠 · 오늘의 글 칸 빠짐 8 구간 세트 저장 · 다시 열어 고치기 · 지우기
    9 식단 사진 붙이기 · 다시 보기 · 실패 뒤 다시 올리기 10 공통 뒤로 · 앞으로 · 홈 + 스크롤 · 펼침 복원 11 다른 앱에도 단추 12 폰 · PC · 밝게 · 어둡게 넘침 없음
    13 T3 Code와 함께하기 — 추천 · 확인 전 링크 없음 · 맥 앱 / 폰·웹(이름 없이 열쇠만) / 글 복사 · 초안 열기 요청 시각(한국) · 안 열림 알림 · 확인 다시 쓰기 막기 · 여러 개 한꺼번에 · 폰 경로
-   14 QnA 자동 저장(빠른 다 썼어요 · 실패 · 앱 전환 보존 · AI 체크 막기) 15 학습 탭(러닝 노트 장소 · 위키 접음) · 작업실 기록 · C·D 추천 빠짐 */
+   14 QnA 자동 저장(빠른 다 썼어요 · 실패 · 앱 전환 보존 · AI 체크 막기) 15 학습 탭(러닝 노트 장소 · 위키 접음) · 작업실 기록 · C·D 추천 빠짐
+   16 공통 이동 단추 가림 없음 — 14개 앱(옆 ../content-plan 포함) · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후, 단추 한가운데를 elementFromPoint 로 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -21,8 +22,9 @@ const ONLY = process.argv[2] || "", SHOTS = process.env.SHOTS || "";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
-  const f = join(ROOT, p);
-  if (!f.startsWith(ROOT) || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
+  const CPR = join(ROOT, "..", "content-plan"), cp = p.startsWith("/content-plan/");
+  const f = cp ? join(CPR, p.slice("/content-plan".length)) : join(ROOT, p);
+  if (!f.startsWith((cp ? CPR : ROOT) + "/") || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
   s.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" }); s.end(readFileSync(f));
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
@@ -497,6 +499,44 @@ await test(15, "학습 탭 · 작업실 기록 · C·D 는 지금/다음 추천�
   ok(await ev(`/⏸/.test(document.querySelector('#today-prio').textContent)`), "C·D 칸 없음");
   await home("#work/p/" + encodeURIComponent("나 프로젝트 하위"), false);
   ok(/보류/.test(await ev(`[...document.querySelectorAll('.fhead')].map(x => x.textContent).join("|")`)), "보류 칸이 안 보임");
+});
+
+/* 16 공통 이동 단추가 실제로 눌리는지 — 개수가 아니라 단추 한가운데를 document.elementFromPoint 가 그 단추로 받는지.
+   폰 390 터치 · PC 1280, 맥 켜짐 + 데이터 절약 켬(동기화 알약이 가장 길 때) · 맨 위와 스크롤 뒤. 오른쪽 위 동기화 · Brainy · 엔진 단추도 서로 안 가리는지 */
+const NAV_APPS = ["home", "shortcuts", "vocab", "course", "ad", "ads", "hub", "mk", "cw", "pose", "bigrock", "palace", "pw"];
+if (existsSync(join(ROOT, "..", "content-plan", "index.html"))) NAV_APPS.push("content-plan");
+await test(16, `공통 이동 단추 가림 없음 — ${NAV_APPS.length}개 앱 · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후 (elementFromPoint)`, async () => {
+  await home("#today");
+  const now = new Date().toISOString();
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb")); d["mac/main"] = { data: { seenAt: ${JSON.stringify(now)}, every: 60, saver: true }, updated_at: ${JSON.stringify(now)} }; d["mac/datasaver"] = { data: { on: true, at: ${JSON.stringify(now)}, from: "home" }, updated_at: ${JSON.stringify(now)} }; localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
+  const bad = [];
+  for (const [w, h, mob] of [[390, 844, true], [1280, 900, false]]) {
+    await size(w, h, mob);
+    for (const a of NAV_APPS) {
+      await go(a === "content-plan" ? "/content-plan/index.html" : `/${a}/index.html`);
+      await waitFor(`document.querySelector(".anav-b")?.offsetHeight && document.querySelector("#bsync .bs-tx")?.textContent.includes("절약")`, 5000, a + " 이동 · 절약 표시");
+      if (a === "home") {
+        await ev(`document.querySelector('[data-anav-go="fwd"]').click(), true`);
+        await waitFor(`document.querySelector("#anav-tip:not([hidden])")`, 2000, "앞으로 갈 곳 없음");
+      }
+      for (const y of [0, 40, 140, 420]) {
+        await ev(`window.scrollTo({ top: ${y}, behavior: "instant" }), true`); await sleep(100);
+        const r = await ev(`(() => {
+          const out = [], hit = (el) => { const b = el.getBoundingClientRect(); if (b.width < 1 || b.bottom <= 0 || b.top >= innerHeight) return null; const x = b.left + b.width / 2, y = b.top + b.height / 2; if (y < 0 || y >= innerHeight) return null; const t = document.elementFromPoint(x, y); return { ok: !!t && (t === el || el.contains(t)), at: Math.round(x) + "," + Math.round(y), by: t ? (t.id ? "#" + t.id : t.className ? "." + String(t.className).split(" ")[0] : t.tagName) : "없음" }; };
+          document.querySelectorAll('.anav .anav-b').forEach(b => { if (!b.offsetParent && getComputedStyle(b).position !== "fixed") return; const z = hit(b); if (z && !z.ok) out.push("이동 " + b.getAttribute("data-anav-go") + " @" + z.at + " ← " + z.by); });
+          ["#bsync", "#bc-fab", "#bc-fab2", "#bc-top .eng-b, #bc-top button:not(#bsync):not(#bc-fab)"].forEach(q => document.querySelectorAll(q).forEach(b => { if (b.hidden) return; const z = hit(b); if (z && !z.ok) out.push("위 " + q + " @" + z.at + " ← " + z.by); }));
+          document.querySelectorAll('#bc-top > *, #hm-top > *').forEach(k => { if (k.hidden || !k.getBoundingClientRect().width) return; const b = k.getBoundingClientRect(); if (b.left < -0.5 || b.right > innerWidth + 0.5) out.push("위 단추 잘림 " + (k.id || k.className || k.tagName) + " " + Math.round(b.left) + "~" + Math.round(b.right)); });
+          if (${JSON.stringify(a)} !== "home" && document.querySelector('.anav [data-anav-go="home"]')) document.querySelectorAll('header a[href="../home/"], header a[href="/brainy-today/home/"]').forEach(x => { if (!x.closest('.anav') && x.offsetParent) out.push("⌂ 와 겹치는 홈 링크가 보임: " + x.textContent.trim()); });
+          const nav = document.querySelectorAll('.anav .anav-b').length, over = document.documentElement.scrollWidth - innerWidth;
+          if (nav < 2) out.push("이동 단추 " + nav + "개"); if (over > 1) out.push("가로 넘침 " + over);
+          return out; })()`);
+        r.forEach(m => bad.push(`${w} ${a} y${y}: ${m}`));
+      }
+      await ev(`window.scrollTo(0, 0), true`);
+    }
+  }
+  await size(1280, 900);
+  ok(!bad.length, bad.length + "곳 가림\n   " + bad.join("\n   "));
 });
 
 P.close(); chrome.close(); server.close();

@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "bea452571d"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
-<script src="../shim.js?v=bea452571d"></script>
+<script>window.BRAINY_VERSION = "4243577696"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]};</script>
+<script src="../shim.js?v=4243577696"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -156,6 +156,10 @@ header>.brand{padding-right:min(46vw,190px)}
    · 단추 자리: ① 앱이 둔 빈 칸 [data-anav] ② 머리줄 한 줄(.hd)이면 그 맨 앞 ③ 첫 <header> 맨 위 한 줄 ④ 없으면 왼쪽 위 작은 묶음.
      폰 · 터치는 44px, 컴퓨터는 34px. ⌂ 는 Brainy 홈(홈에서는 오늘 탭 맨 위).
    · 뒤로 · 앞으로: 브라우저 기록(history) 그대로 — 홈 탭 · 앱 사이 모두. 갈 곳이 없으면 그 자리에 한 줄로 알린다(말없이 끝내지 않음).
+   · 가림 막기 (2026-12-18 검수 — 390 터치 · 데이터 절약 켬에서 오른쪽 위 고정 묶음이 단추를 덮어 「뒤로」가 새로고침이 되던 것):
+     오른쪽 위 고정 묶음(#bc-top · 홈 #hm-top — 동기화 · 절약 · ✦ Brainy · 엔진)은 화면 안에서만(동기화 알약 글이 줄어듦), 이동 단추가 그 묶음과
+     같은 높이 · 같은 가로에 걸리면 이동 줄을 묶음 바로 아래로 내린다(넓은 화면에선 안 걸려 그대로). 격자 머리줄(프로젝트 작업실)에선 이동 줄이 한 줄을 다 쓴다.
+     앱 머리말에 따로 있던 「← Brainy 홈」 글 링크는 ⌂ 와 겹치므로 숨긴다.
    · 자리: 주소(경로 + #)마다 스크롤 위치와 열린 <details> 를 sessionStorage 「anav.pos」에 두고, 그 주소로 돌아오면
      화면이 다 그려질 때까지(최대 4초) 다시 맞춘다. 그사이 손으로 스크롤 · 누르면 멈춘다. 저장은 이 기기 · 이 창에서만(서버에 안 씀). */
 (function () {
@@ -214,7 +218,7 @@ header>.brand{padding-right:min(46vw,190px)}
     restore(here());
   });
   window.addEventListener("pageshow", function (e) { if (e.persisted) restore(); });
-  function boot() { setTimeout(function () { restore(); }, 30); mountAll(); }
+  function boot() { setTimeout(function () { restore(); }, 30); mountAll(); guardSoon(); }
 
   /* ---------- 앱이 기억할 것 (열린 칸 · 고른 보기 등) — ANAV.state("홈.칸", 값) ---------- */
   function state(name, val) {
@@ -230,9 +234,13 @@ header>.brand{padding-right:min(46vw,190px)}
     ".anav .anav-b[aria-disabled=true]{opacity:.45}" +
     ".anav .anav-b svg{width:17px;height:17px}" +
     "@media (pointer:coarse){.anav .anav-b{width:44px;height:44px}}" +
-    ".anav-row{display:flex;align-items:center;min-height:34px;margin:0 0 6px}" +
+    ".anav-row{display:flex;align-items:center;min-height:34px;margin:0 0 6px;width:100%;max-width:100%}" +
     "#anav-fix{position:fixed;z-index:12;top:calc(8px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px))}" +
-    "#anav-tip{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top,0px));max-width:min(86vw,340px);padding:8px 12px;border-radius:12px;border:1px solid var(--g-line,#ccc);background:var(--g-card,#fff);color:var(--g-fg,#111);font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.14)}";
+    /* 오른쪽 위 고정 묶음 — 화면 밖으로 안 나가게, 동기화 알약 글이 먼저 줄어든다. 묶음의 빈 틈은 아래를 누를 수 있게 */
+    "#bc-top,#hm-top{max-width:calc(100vw - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));pointer-events:none}" +
+    "#bc-top>*,#hm-top>*{pointer-events:auto}" +
+    "#bc-top>#bsync,#hm-top>#bsync{flex:0 1 auto;min-width:44px;max-width:none}#bc-top #bsync .bs-tx,#hm-top #bsync .bs-tx{min-width:0}" +
+    "#anav-tip{position:fixed;pointer-events:none;z-index:60;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top,0px));max-width:min(86vw,340px);padding:8px 12px;border-radius:12px;border:1px solid var(--g-line,#ccc);background:var(--g-card,#fff);color:var(--g-fg,#111);font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.14)}";
   var IC = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
@@ -253,7 +261,14 @@ header>.brand{padding-right:min(46vw,190px)}
     var hd = document.querySelector("header .hd"), hr = document.querySelector("header");
     var box = document.createElement("span");
     if (hd) { hd.insertBefore(box, hd.firstChild); fill(box, !hd.querySelector('a[href="../home/"]')); return true; }
-    if (hr) { var row = document.createElement("div"); row.className = "anav-row"; row.appendChild(box); hr.insertBefore(row, hr.firstChild); fill(box, true); return true; }
+    if (hr) {
+      var row = document.createElement("div"); row.className = "anav-row"; row.appendChild(box); hr.insertBefore(row, hr.firstChild); fill(box, true);
+      /* 머리말이 격자 · 줄바꿈 가로줄이면 이동 줄이 한 줄을 다 쓴다(첫 칸 폭 0 에 끼지 않게) */
+      var cs = getComputedStyle(hr);
+      row.style.gridColumn = "1 / -1";   /* 격자 머리말(넓은 화면)에서 한 줄 — 가로줄이면 아무 일 안 함 */
+      if (/flex/.test(cs.display) && !/column/.test(cs.flexDirection) && cs.flexWrap !== "nowrap") row.style.flexBasis = "100%";
+      return true;
+    }
     if (!document.body) return false;
     box.id = "anav-fix"; document.body.appendChild(box); fill(box, true); return true;
   }
@@ -263,9 +278,63 @@ header>.brand{padding-right:min(46vw,190px)}
     if (!window.MutationObserver || !document.body) return;
     new MutationObserver(function () {
       if (raf) return;
-      raf = requestAnimationFrame(function () { raf = 0; var e = document.querySelector("[data-anav]:not(.anav)"); if (e) fill(e, true); else if (!document.querySelector(".anav")) mountAll(); });
+      raf = requestAnimationFrame(function () { raf = 0; var e = document.querySelector("[data-anav]:not(.anav)"); if (e) fill(e, true); else if (!document.querySelector(".anav")) mountAll(); guardSoon(); });
     }).observe(document.body, { childList: true, subtree: true });
   }
+  /* ---------- 가림 막기 ---------- */
+  var TOPS = ["#bc-top", "#hm-top", "#bc-fab2"];
+  function bandRects() {   /* 오른쪽 위 고정 묶음 안 실제 단추들의 자리 */
+    var out = [];
+    TOPS.forEach(function (q) {
+      var e = document.querySelector(q); if (!e || e.hidden || getComputedStyle(e).position !== "fixed") return;
+      var kids = q === "#bc-fab2" ? [e] : [].slice.call(e.children);
+      kids.forEach(function (k) { if (k.hidden) return; var r = k.getBoundingClientRect(); if (r.width > 0 && r.height > 0) out.push(r); });
+    });
+    return out;
+  }
+  function stickTop(el) {   /* 붙어 다니는(sticky · fixed) 조상이 있으면 그 자리에서의 위 — 없으면 null */
+    for (var a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      var p = getComputedStyle(a).position;
+      if (p === "fixed") return el.getBoundingClientRect().top;
+      if (p === "sticky") { var t = parseFloat(getComputedStyle(a).top) || 0; return t + (el.getBoundingClientRect().top - a.getBoundingClientRect().top); }
+    }
+    return null;
+  }
+  function guard() {
+    var g = document.querySelector(".anav"); if (!g) return;
+    var fixed = g.id === "anav-fix", row = fixed ? g : (g.closest(".anav-row") || (g.matches("[data-anav]") ? g : null));
+    if (!row) return;   /* 머리줄 한 줄(.hd) 안에 끼운 것은 그 줄이 자리를 맡는다 */
+    var band = bandRects();
+    if (g.classList.contains("anav-line")) {
+      // 홈의 이동 줄은 스크롤 중에도 같은 높이에 붙는다. 겹치는 고정 버튼만 피한다.
+      var rect = g.getBoundingClientRect(), top = 0;
+      band.forEach(function (b) { if (b.left < rect.right && b.right > rect.left) top = Math.max(top, Math.ceil(b.bottom + 6)); });
+      g.style.setProperty("--nav-top", "max(calc(8px + env(safe-area-inset-top, 0px)), " + top + "px)");
+      return;
+    }
+    if (fixed) row.style.top = ""; else row.style.marginTop = "";
+    if (!band.length) return;
+    var r = g.getBoundingClientRect(); if (!r.width) return;
+    var y = window.scrollY || 0, hi = fixed ? r.top : r.top + y, st = fixed ? null : stickTop(g);
+    if (st != null) hi = Math.min(hi, st);   /* 가장 높이 올라가는 자리 */
+    var need = 0;
+    band.forEach(function (b) { if (b.left < r.right && b.right > r.left && hi < b.bottom && hi + r.height > b.top) need = Math.max(need, b.bottom + 6 - hi); });
+    if (need <= 0) return;
+    if (fixed) row.style.top = (r.top + need) + "px"; else row.style.marginTop = Math.ceil(need) + "px";
+  }
+  /* 앱 머리말의 「← Brainy 홈」 글 링크 — ⌂ 와 같은 일이라 숨긴다(뒤 「 · 」 도) */
+  function dedupe() {
+    if (IS_HOME || !document.querySelector('.anav [data-anav-go="home"]')) return;
+    document.querySelectorAll('header a[href="../home/"], header a[href="/brainy-today/home/"], .brand a[href="../home/"]').forEach(function (a) {
+      if (a.closest(".anav") || a.hasAttribute("data-anav-dup") || !/Brainy|홈/.test(a.textContent || "")) return;
+      a.setAttribute("data-anav-dup", ""); a.style.display = "none";
+      var n = a.nextSibling; if (n && n.nodeType === 3 && /^\s*·\s*/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/^\s*·\s*/, "");
+    });
+  }
+  var gT = 0;
+  function guardSoon() { if (!gT) gT = requestAnimationFrame(function () { gT = 0; dedupe(); guard(); }); }
+  window.addEventListener("resize", guardSoon);
+  window.addEventListener("load", guardSoon);
   function canGo(dir) {
     var n = window.navigation;
     if (n && typeof n.canGoBack === "boolean") return dir === "back" ? n.canGoBack : n.canGoForward;
@@ -281,6 +350,8 @@ header>.brand{padding-right:min(46vw,190px)}
   function tip(msg) {
     var t = document.getElementById("anav-tip");
     if (!t) { t = document.createElement("div"); t.id = "anav-tip"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    var nav = document.querySelector(".anav");
+    t.style.top = nav ? "max(calc(56px + env(safe-area-inset-top,0px)), " + Math.ceil(nav.getBoundingClientRect().bottom + 6) + "px)" : "";
     t.textContent = msg; t.hidden = false; clearTimeout(tipT); tipT = setTimeout(function () { t.hidden = true; }, 2600);
   }
   document.addEventListener("click", function (e) {
@@ -305,7 +376,7 @@ header>.brand{padding-right:min(46vw,190px)}
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { boot(); watch(); });
   else { boot(); watch(); }
-  window.ANAV = { save: save, restore: restore, state: state, mount: mountAll };
+  window.ANAV = { save: save, restore: restore, state: state, mount: function () { var r = mountAll(); guard(); guardSoon(); return r; }, guard: guard };
 })();
 </script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>

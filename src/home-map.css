@@ -1,5 +1,7 @@
 /* ---------- 지도 (home-map.js) — 방향 · 진행 · 다음 (2026-12-18) ---------- */
-.anav-line { display: flex; align-items: center; min-height: 34px; margin: -4px 0 -6px; }
+/* 홈은 긴 목록을 읽다가도 앞뒤로 이동할 수 있게 버튼 너비만큼만 고정한다. */
+.anav-line { display: flex; align-items: center; justify-self: start; min-height: 34px; position: sticky; z-index: 4; top: var(--nav-top, 8px); margin: max(-4px, calc(var(--nav-top, 8px) - 20px)) 0 -6px; }
+html { scroll-padding-top: calc(108px + env(safe-area-inset-top, 0px)); }
 body[data-tab="work"] .app { max-width: 1080px; }
 /* 고리 — 끝낸 비율 */
 .mring { --p: 0; width: 58px; height: 58px; border-radius: 50%; flex: none; display: grid; place-items: center; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--sunk) 0); }

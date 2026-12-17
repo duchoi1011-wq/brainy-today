@@ -81,6 +81,14 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
 #bsync-slot { display: inline-flex; flex: none; }
 #bsync-slot #bsync { position: static; max-width: 200px; }
 .top-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+/* 폰 머리말 — 3칸 격자에 동기화 · ✦ Brainy · 엔진 단추가 붙으면 제목 칸이 한 글자 폭으로 눌리고 오른쪽 단추가 잘렸다(2026-12-18 390 검수).
+   광고 실습과 같이 줄바꿈 되는 한 묶음으로 — 제목 줄 → 화면 전환 · 오른쪽 단추 */
+@media (max-width: 760px) {
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .top .brand { flex: 1 1 180px; min-width: 0; }
+  .top-end, .top-end #bsync-slot { flex: 0 1 auto; min-width: 0; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+  #bsync-slot #bsync { min-width: 44px; max-width: 48vw; }
+}
 
 /* 오늘 — ✋ 내 차례 · ● 지금 하는 것 (광고 실습 adBoard 와 같은 꼴) */
 #pw-top { display: grid; gap: 12px; }
