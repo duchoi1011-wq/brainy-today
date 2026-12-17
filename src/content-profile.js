@@ -94,25 +94,35 @@ function cxEditHtml(c){   // 쓰기 · 고치기 칸 — 넣은 글은 ui.pdraft
       "<div class=\"acts\"><button class=\"btn sm primary\" data-act=\"cxuse\">이 안으로 칸 채우기</button></div><p class=\"lead\">칸에 채운 뒤 더 고치고 「저장」을 눌러야 들어가요.</p></div>" : "") +
     "</div>";
 }
+/* 🧭 컨셉 칸 — 맨 위 칩 한 줄에서 여러 컨셉을 한눈에 켜고 끄고(여러 개 동시) · ✕로 하나씩 지우고 · ＋로 더한다.
+   글(방향 · 촬영 방식 · 레퍼런스)은 컨셉마다 접힌 「자세히 · 고치기」 안에 (2026-12-18 동욱 「여러 컨셉을 + 추가, 개별 삭제, 복수 활성 선택이 한눈에」) */
 function conceptHtml(){
-  var list = conceptsOf(), only = shootOnly(), on = conceptsOn().length, ed = ui.pedit || "";
+  var list = conceptsOf(), only = shootOnly(), on = conceptsOn(), ed = ui.pedit || "";
+  var nm = function(c, i){ return c.title || "컨셉 " + (i + 1) };
+  var chips = list.map(function(c, i){
+    var id = c.id || "c" + i, off = c.on === false;
+    return "<span class=\"cxc" + (off ? "" : " on") + "\"><button class=\"cxc-t\" data-act=\"cxon\" data-id=\"" + esc(id) + "\" aria-pressed=\"" + !off + "\" title=\"" + (off ? "누르면 켜요" : "누르면 꺼요") + "\"><i aria-hidden=\"true\">" + (off ? "○" : "✓") + "</i>" + esc(nm(c, i)) + "</button>" +
+      "<button class=\"cxc-x\" data-act=\"cxdel\" data-id=\"" + esc(id) + "\" aria-label=\"" + esc(nm(c, i)) + " 지우기\" title=\"이 컨셉 지우기\">✕</button></span>";
+  }).join("") + (ed === "cx:new" ? "" : "<button class=\"chip dash cxc-add\" data-act=\"cxnew\">＋ 컨셉" + (list.length ? "" : " 쓰기") + "</button>");
+  var sum = !list.length ? "이 채널이 누구에게 무엇을 · 어떻게 찍어 보여 줄지 컨셉을 써 두세요. 여러 개 넣고, 칩을 눌러 여러 개를 같이 켤 수 있어요."
+    : on.length ? "켜진 컨셉 " + on.length + "개 — " + on.map(function(c){ return "「" + (c.title || "제목 없음") + "」" }).join(" ") + "를 키워드 추천 · 단어 추천 · 콘텐츠 추천 · 대본이 가장 먼저 따라요."
+    : "모두 꺼져 있어요 — 지금은 컨셉 없이 브랜드 정보로만 추천해요. 칩을 눌러 켜세요.";
   var rows = list.map(function(c, i){
     var id = c.id || "c" + i;
-    if(ed === "cx:" + id) return "<div class=\"cx\">" + cxEditHtml(Object.assign({}, c, { id: id })) + "</div>";
-    var off = c.on === false;
-    return "<div class=\"cx" + (off ? " off" : "") + "\"><div class=\"cx-h\"><b>" + esc(c.title || "컨셉 " + (i + 1)) + "</b>" +
-      "<button class=\"chip" + (off ? "" : " on") + "\" data-act=\"cxon\" data-id=\"" + esc(id) + "\" aria-pressed=\"" + !off + "\" title=\"켜면 추천 · 대본이 이 컨셉을 따라요\">" + (off ? "꺼짐" : "켜짐") + "</button>" +
-      "<span class=\"cx-a\"><button class=\"mk\" data-act=\"cxedit\" data-id=\"" + esc(id) + "\" aria-label=\"" + esc(c.title || "컨셉") + " 고치기\" title=\"고치기\">✎</button><button class=\"mk no\" data-act=\"cxdel\" data-id=\"" + esc(id) + "\" aria-label=\"" + esc(c.title || "컨셉") + " 빼기\" title=\"빼기\">✕</button></span></div>" +
+    if(ed === "cx:" + id) return "<div class=\"cx\"><b>「" + esc(nm(c, i)) + "」 고치기</b>" + cxEditHtml(Object.assign({}, c, { id: id })) + "</div>";
+    var key = "cx:" + id, open = (ui.wOpen || {})[key], off = c.on === false;
+    return "<details class=\"wbox cxd" + (off ? " off" : "") + "\" data-wbox=\"" + esc(key) + "\"" + (open ? " open" : "") + "><summary><b>" + esc(nm(c, i)) + "</b><span class=\"wsum\">" + (off ? "꺼짐" : "켜짐") + " · 자세히 · 고치기</span></summary><div class=\"wbody\">" +
       (c.dir ? "<div class=\"it-d\">방향</div><p class=\"concept-v\">" + esc(c.dir) + "</p>" : "") +
       (c.shoot ? "<div class=\"it-d\">촬영 방식</div><p class=\"concept-v\">" + esc(c.shoot) + "</p>" : "") +
       ((c.refs || []).length ? "<div class=\"it-d\">레퍼런스</div><ul class=\"cx-refs\">" + c.refs.map(function(r){ var u = /^https?:\/\//.test(r.name); return "<li>" + (u ? "<a href=\"" + esc(r.name) + "\" target=\"_blank\" rel=\"noopener\">" + esc(r.name) + "</a>" : "<b>" + esc(r.name) + "</b>") + (r.what ? " — " + esc(r.what) : "") + "</li>" }).join("") + "</ul>" : "") +
-      "</div>";
+      "<div class=\"acts\"><button class=\"btn sm\" data-act=\"cxedit\" data-id=\"" + esc(id) + "\">✎ 고치기</button></div></div></details>";
   }).join("");
-  return "<section class=\"card concept\"><div class=\"card-h\"><h3>🧭 컨셉</h3><span class=\"num muted\">" + (list.length ? "켜짐 " + on + " / " + list.length : "") + "</span></div>" +
-    (list.length && ed.indexOf("cx:") ? "" : "<p class=\"lead\">이 채널이 누구에게 무엇을 · 어떻게 찍어 보여 줄지 컨셉을 써 두세요. 여러 개 넣고 하나씩 켜고 끌 수 있어요. Claude가 키워드 추천 · 콘텐츠 추천 · 구축 · 대본을 켜진 컨셉을 가장 먼저 보고 만들어요. 쓰다가 「✨ Claude로 다듬기」를 누르면 같이 고쳐 줘요.</p>") +
+  return "<section class=\"card concept\"><div class=\"card-h\"><h3>🧭 컨셉</h3><span class=\"num muted\">" + (list.length ? "켜짐 " + on.length + " / " + list.length : "") + "</span></div>" +
+    (list.length || ed !== "cx:new" ? "<div class=\"chips cxcs\" role=\"group\" aria-label=\"컨셉 켜고 끄기\">" + chips + "</div>" : "") +
+    "<p class=\"lead\" style=\"margin-top:8px\">" + esc(sum) + "</p>" +
     rows +
-    (ed === "cx:new" ? "<div class=\"cx\">" + cxEditHtml({ id: "new" }) + "</div>" : "<div class=\"acts\"><button class=\"btn" + (list.length ? " sm" : " primary") + "\" data-act=\"cxnew\">＋ 컨셉 " + (list.length ? "더하기" : "쓰기") + "</button></div>") +
-    (on ? "<div class=\"chips shoot-only\" role=\"group\" aria-label=\"컨셉에 얼마나 맞출지\">" +
+    (ed === "cx:new" ? "<div class=\"cx\"><b>새 컨셉</b>" + cxEditHtml({ id: "new" }) + "</div>" : "") +
+    (on.length ? "<div class=\"chips shoot-only\" role=\"group\" aria-label=\"컨셉에 얼마나 맞출지\" style=\"margin-top:10px\">" +
       "<button class=\"chip" + (only ? " on" : "") + "\" data-act=\"shootonly\" data-v=\"1\" aria-pressed=\"" + only + "\">켜진 컨셉으로만</button>" +
       "<button class=\"chip" + (only ? "" : " on") + "\" data-act=\"shootonly\" data-v=\"0\" aria-pressed=\"" + !only + "\">컨셉 + 넓게</button></div>" +
       "<p class=\"lead\" style=\"margin-top:6px\">" + (only ? "추천과 대본이 켜진 컨셉 안에서만 나와요." : "켜진 컨셉을 중심에 두고, 더 잘 맞는 다른 형식(인터뷰 · 비교 실험 · 브이로그 …)도 섞어 추천해요 — 다른 형식이면 「다른 형식」이라고 표시해요.") + "</p>" : "") +

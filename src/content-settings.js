@@ -7,9 +7,9 @@
 var SETTINGS = [
   { name: "자동 추천 기준", items: [["design", "단계별 기준", "🎚", "단계마다 자동 추천이 무엇을 보고 고르나"], ["tpl", "템플릿", "🗂", "단계별 기준 한 벌을 저장해 다른 브랜드에 적용"]] },
   { name: "기록", items: [["hist", "돌린 기록", "🕘", "단계를 돌릴 때마다 남은 결과"], ["imp", "중요", "🔖", "기간 상관없이 모아 둔 것"]] },
-  { name: "앱", items: [["claude", "Claude 모드", "🤖", "대화 · 일마다 빠름 · 보통 · 깊게"]] }
+  { name: "앱", items: [["claude", "Claude 모드", "🤖", "대화 · 일마다 빠름 · 보통 · 깊게"], ["help", "설명 모드", "💡", "주요 버튼 옆에 무엇을 하는지 한 줄씩 — 이 기기에서 기억"]] }
 ];
-var SET_VIEW = { design: function(){ return viewDesign() }, tpl: function(){ return viewTpl() }, claude: function(){ return viewClaude() }, hist: function(){ return viewHist() }, imp: function(){ return viewImp() } };
+var SET_VIEW = { design: function(){ return viewDesign() }, tpl: function(){ return viewTpl() }, claude: function(){ return viewClaude() }, hist: function(){ return viewHist() }, imp: function(){ return viewImp() }, help: function(){ return viewHelpSet() } };   // 💡 설명 모드 (content-help.js)
 function isSet(id){ return !!SET_VIEW[id] }
 function setOpen(id){ ui.set = isSet(id) ? id : "design"; save("ct.set.last", ui.set); render() }
 function setClose(){ ui.set = null; render() }

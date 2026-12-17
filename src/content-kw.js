@@ -73,20 +73,18 @@ function productWordsHtml(name){   // 접힌 상자 — 펴면 판매 단어 줄
   return wordBoxHtml(key, "<span class=\"pw-h\" style=\"margin:0\"><i class=\"dot p\"></i>판매 단어</span> ", wordListHtml(key, "「" + name + "」 판매 단어 넣기").replace(/<div class="row2"/, wordRecHtml(name, n) + "<div class=\"row2\""));
 }
 /* 판매 단어 Claude 추천 (2026-11-17 동욱 "판매 단어도 너가 추천해 주고 넣을 수 있게 — 검색어 기반도 좋고")
-   「판매 단어 추천받기」 → cmd wordrec → 맥 Claude 가 상품마다 네이버 검색량·연관 검색어를 보고 고른 단어를
-   단어 추천.json(ct.data .wordrec) {updatedAt, items:[{product, word, volume, comp, via, why, recommend}]} 에 쓴다.
+   「✨ 켜진 컨셉으로 단어 추천받기」 → cmd wordrec → 맥 Claude 가 상품마다 네이버 검색량·연관 검색어를 보고 고른 단어를
+   단어 추천.json(ct.data .wordrec) items 에 쓴다 (2026-12-18부터 정체성 · 구매자 욕구도 같이 — 모양과 「지난 추천」 가르기는 content-wordmap.js).
    앱은 상품 칸 안에 추천을 보여 주고 ＋(하나) · 「추천 전부 넣기」로 씨앗 단어에 넣는다 — 넣은 단어는 추천에서 빠진다 */
-function wordRecs(name){
-  var d = part("wordrec"), have = {};
-  seedsOf().forEach(function(x){ have[x.word] = 1 });
-  return (((d || {}).items) || []).filter(function(x){ return x.product === name && x.word && !have[String(x.word).replace(/\s+/g, "")] })
-    .sort(function(a, b){ return (b.recommend ? 1 : 0) - (a.recommend ? 1 : 0) || (b.volume || 0) - (a.volume || 0) });
+function wordRecs(name){   // 지금 켜진 컨셉 기준으로 받은 추천만 상품 칸에 (지난 추천은 브랜드 탭 「🗺 내 축 · 단어」에 접어 둔다 — content-wordmap.js wrState)
+  var st = wrState(); if(!st.current) return [];
+  return wrItems(st.d).filter(function(x){ return x.for === "상품" && x.product === name });
 }
-function wordRecBarHtml(){
-  var d = part("wordrec"), busy = openCmd("wordrec"), n = ((d || {}).items || []).length;
-  return "<div class=\"acts\" style=\"margin:4px 0 8px\"><button class=\"btn sm primary\" data-act=\"wordrec\"" + (busy || !profNow().products.length ? " disabled" : "") + ">" +
-    (busy ? "맥이 판매 단어 고르는 중…" : "🤖 판매 단어 추천받기") + "</button>" +
-    "<span class=\"muted\" style=\"font-size:13px\">" + (d && d.updatedAt ? "지난 추천 " + esc(String(d.updatedAt).slice(5, 16).replace("T", " ")) + " · " + n + "개" : "Claude 가 상품마다 네이버 검색량과 연관 검색어를 보고 사려는 사람이 찾는 말을 골라요") + "</span></div>";
+function wordRecBarHtml(){   // 판매 상품 카드 위 — 추천받기는 「🗺 내 축 · 단어」의 추천과 같은 일(정체성 · 욕구 · 판매 단어 한 번에)
+  var st = wrState();
+  return "<div class=\"acts\" style=\"margin:4px 0 8px\"><button class=\"btn sm\" data-act=\"wordrec\"" + (st.busy ? " disabled" : "") + ">" +
+    (st.busy ? "맥이 단어 고르는 중…" : "✨ 켜진 컨셉으로 단어 추천받기") + "</button>" +
+    "<span class=\"muted\" style=\"font-size:13px\">" + (st.current ? "지금 컨셉 기준 추천 " + esc(wrWhen(st.d.updatedAt)) + " — 상품 칸을 펴면 보여요" : "판매 단어 · 정체성 단어 · 구매자 욕구를 한 번에 골라 와요 — 결과는 위 「🗺 내 축 · 단어」와 상품 칸에") + "</span></div>";
 }
 function wordRecHtml(name, n){
   var rs = wordRecs(name);
