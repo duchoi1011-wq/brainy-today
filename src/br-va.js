@@ -1,31 +1,85 @@
-/* 큰바위 훈련기 3판 · 시안 A 「장면 훈련」 — 밝은 종이 바탕 + 어두운 장면 카드. 네 영역 타일 → 코치 추천 상의 → 바로 상황극 → 행동별 채점 · 다시.
-   썸 시뮬(#a/sum)은 B 이야기와 같은 br.story 를 밝은 화면으로 보인다. */
+/* 큰바위 훈련기 3판 · 시안 A 「장면 훈련」 — 네 영역 목차 → 방향 → 상황에 바로 답하기 · 행동별 채점 · 다시.
+   썸 시뮬(#a/sum)은 B 이야기와 같은 br.story 를 밝은 화면으로 보인다.
+   2026-12-18 디자인 개편(기능 · 주소 · 기록 그대로): 첫 화면 = 오늘 연습 하나 → 네 영역 · 교과서 바로 찾기 → 체득 · 모의고사 · ★ → 영역 목차 → 상황 → 이어 가기.
+   아이콘은 아래 VA_ICON 한 벌(24 격자 · 선 1.8 · 둥근 끝)만 쓴다 — 영역 · 상황 분류는 글 속 그림으로, 탭 · 머리말 단추는 CSS 가림판(--i-*)으로. */
 const PLANOPT = {}, PLANCHAT = {};
-/* 7판 — 첫 화면은 네 영역 목차(방향별 · 체득 점수)가 중심. 「오늘의 장면」은 추천 한 줄(그 방향 화면으로), 체득 · 모의고사 · ★ 내 것은 위 세 칸 */
+const VA_ICON = {
+  heart: '<path d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/>',
+  people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8"/><path d="M17.2 14.4A5.5 5.5 0 0 1 20.5 19"/>',
+  smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2a4 4 0 0 0 6.8 0"/><path d="M9.2 9.6v.6M14.8 9.6v.6"/>',
+  body: '<circle cx="12" cy="4.9" r="2.2"/><path d="M6 9.6h12M12 9.6v5M12 14.6l-3 5.9M12 14.6l3 5.9"/>',
+  chat: '<path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4 3.2V16H5.5A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5z"/>',
+  talk: '<path d="M4 5.5h9.5v7H9l-3 2.6v-2.6H4z"/><path d="M16.5 9h3.5v7h-1.7v2.5l-3-2.5H11v-1.5"/>',
+  hello: '<circle cx="10" cy="8" r="3.4"/><path d="M3.5 19.5a6.5 6.5 0 0 1 13 0"/><path d="M19 7.5v6M16 10.5h6"/>',
+  group: '<circle cx="12" cy="7.6" r="2.7"/><circle cx="5.6" cy="10.2" r="2.1"/><circle cx="18.4" cy="10.2" r="2.1"/><path d="M7.2 19.5a4.8 4.8 0 0 1 9.6 0M2.6 18a3.4 3.4 0 0 1 3.9-3.3M21.4 18a3.4 3.4 0 0 0-3.9-3.3"/>',
+  cup: '<path d="M5 9.5h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.4a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8.7 3.8c-.7 1 .7 1.8 0 3M12.2 3.8c-.7 1 .7 1.8 0 3"/>',
+  phone: '<path d="M6.6 3.8h2.8l1.4 3.8-1.9 1.3a10 10 0 0 0 6.2 6.2l1.3-1.9 3.8 1.4v2.8a2 2 0 0 1-2.1 2A16 16 0 0 1 4.6 5.9a2 2 0 0 1 2-2.1z"/>',
+  bolt: '<path d="M13 3.2 5.5 13.4h5.7L10.5 20.8l7.6-10.3h-5.8z"/>',
+  work: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.9M3.5 12.5h17"/>',
+  all: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+  home: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.4"/><path d="M12 11.6v.8"/>',
+  list: '<rect x="4" y="4.5" width="16" height="6" rx="1.8"/><rect x="4" y="13.5" width="16" height="6" rx="1.8"/>',
+  flag: '<path d="M5.5 20.5V4M5.5 4.6h11.5l-2.2 3.7 2.2 3.7H5.5"/>',
+  wiki: '<path d="M12 6.6C10 5.1 7 4.6 3.6 5.1v12.8c3.4-.5 6.4 0 8.4 1.5 2-1.5 5-2 8.4-1.5V5.1C17 4.6 14 5.1 12 6.6zM12 6.6v12.8"/>',
+  log: '<path d="M4 19.5h16M7.5 16v-4M12 16V7.5M16.5 16v-6"/>',
+  gym: '<path d="M6.5 7.5v9M17.5 7.5v9M3.8 10v4M20.2 10v4M6.5 12h11"/>',
+  model: '<path d="M4 7h9M17.5 7H20M4 17h2.5M11 17h9"/><circle cx="15.2" cy="7" r="2.2"/><circle cx="8.8" cy="17" r="2.2"/>',
+  mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.6 11.6a6.4 6.4 0 0 0 12.8 0M12 18v2.5"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>',
+  gauge: '<path d="M4.2 16a8 8 0 1 1 15.6 0"/><path d="M12 15.5l3.6-4.2"/><path d="M4 19.5h16"/>',
+  test: '<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9.2 4.5V3.5h5.6v1M9 12.6l2.1 2.1 4-4.2"/>',
+  star: '<path d="M12 3.9l2.5 5.1 5.6.8-4.1 3.9 1 5.6L12 16.6l-5 2.7 1-5.6-4.1-3.9 5.6-.8z"/>',
+  book: '<path d="M5.5 5.5A1.5 1.5 0 0 1 7 4h11.5v13.5H7a1.5 1.5 0 0 0-1.5 1.5zM5.5 19A1.5 1.5 0 0 0 7 20.5h11.5v-3"/>',
+  spark: '<path d="M12 3.5l1.9 5.4 5.6 1.9-5.6 1.9L12 18.1l-1.9-5.4-5.6-1.9 5.6-1.9z"/>'
+};
+const vaSvg = (k, cls) => `<svg class="ico${cls ? " " + cls : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${VA_ICON[k] || VA_ICON.spark}</svg>`;
+/* 영역 · 상황 분류 아이콘을 같은 묶음으로 — ICO(3판 화면) · CATS4(4판 상황, 뒤에서 정의돼 스크립트 끝에 바꿈)는 글자 대신 그림을 꺼낸다. 이름 · 순서 · 거르기는 그대로 */
+Object.assign(ICO, { heart: vaSvg("heart"), people: vaSvg("people"), smile: vaSvg("smile"), laugh: vaSvg("smile"), body: vaSvg("body"), chat: vaSvg("chat"), eye: vaSvg("people") });
+queueMicrotask(() => { try { const C = { "카톡": "chat", "대면 대화": "talk", "첫 만남": "hello", "모임": "group", "데이트": "cup", "전화": "phone", "갈등·거절": "bolt", "직장·일상": "work" };
+  CATS4.forEach(c => { if (C[c[0]]) c[1] = vaSvg(C[c[0]]); }); } catch (e) {} });
+/* 탭 · 머리말 단추 · 바로가기 칸이 쓰는 가림판 그림 — CSS 는 html.va-ic 일 때만 그림으로 바꾼다(스크립트가 안 돌면 원래 글자 그대로) */
+(() => { const R = document.documentElement;
+  Object.keys(VA_ICON).forEach(k => R.style.setProperty("--i-" + k, `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${VA_ICON[k]}</svg>`)}")`));
+  R.classList.add("va-ic"); })();
+/* 영역 바로 찾기 — 같은 화면의 목차를 펼치고 그 자리로(주소는 그대로 #a · 펼침은 7판 위치 기억에 그대로 남음) */
+document.addEventListener("click", e => {
+  const b = e.target && e.target.closest && e.target.closest("[data-vajump]"); if (!b) return;
+  const d = document.querySelector(`details[data-keep="home:${CSS.escape(b.dataset.vajump)}"]`); if (!d) return;
+  e.preventDefault(); d.open = true;
+  const box = d.closest("section") || d, still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  const s = d.querySelector("summary"); if (s) s.focus({ preventScroll: true });
+});
+
+/* 7판 첫 화면 — 맨 위 「오늘 연습 하나」(하던 것 → 이어서 · 없으면 추천 방향) · 바로 찾기 · 체득 · 모의고사 · ★ · 네 영역 목차 · 상황 · 이어 가기 */
 function aHome(){
   const t = todayPick(), s = curStory(), w = weekDoc(), mineReal = realList().filter(r => r.week === w.id), act = playList().find(p => p.state !== "done" && !p.story && !p.mock && daysSince(p.updatedAt || p.startedAt) < 3);
-  const waitV = voiceList().find(x => !(x.imports || []).length && daysSince(x.createdAt) < 7);
-  const hero = act ? `<section class="hero"><span class="tiny dim">이어서 하기 · ${esc(ago(act.updatedAt))}</span><h2>${esc((act.scene || {}).title || "장면")}</h2><p class="dim">${esc((areaOf(act.area) || {}).name || "")} · ${act.turns.length}/${act.turnsMax}턴</p><div class="btns"><a class="btn light" href="#a/p/${esc(act.id)}">▶ 이어서</a></div></section>`
- : "";
-  const td = !act && t && t.w && dirOfWiki(t.w), openA = (t && t.a && t.a.id) || (areas()[0] || {}).id;
-  const rec = td ? `<a class="pickcard" href="#a/dir/${esc(td.id)}"><span class="n" aria-hidden="true">✦</span><span class="tx"><b>오늘 추천 · ${esc(short7(t.w))}</b><span>${esc(t.a.name)} · ${esc(t.why)}</span></span><span class="go" aria-hidden="true">›</span></a>` : "";
-  const tiles = areas().map(a => areaToc("a", a, WIDE.matches || a.id === openA)).join("");
-  const sim = s ? (() => { const done = s.chapters.filter(c => c.status === "done").length, nx = s.chapters.find(c => c.status === "open");
-    return `<a class="card simc" href="#a/sum"><div class="row"><span class="av" aria-hidden="true">${esc(((s.partner || {}).name || "상")[0])}</span><div class="tx"><b>${esc((s.partner || {}).name || "")}${(s.partner || {}).name ? "과의 이야기" : esc(s.title)}</b><span class="tiny muted">${done}/${s.chapters.length}장${nx ? ` · 다음: ${nx.n}장 「${esc(nx.title)}」` : " · 다 했어요"}</span></div></div>
-      <span class="segs">${s.chapters.map(c => `<i class="${c.status === "done" ? "d" : c.status === "open" ? "n" : ""}"></i>`).join("")}</span></a>`; })()
-    : storyT() ? `<section class="card stack tight"><p class="small">같은 사람과 이어지는 썸 · 연애 이야기 ${storyT().chapters.length}장 — 훈련에서 익힌 걸 이어서 써 보고 마지막에 종합시험.</p><a class="btn" href="#a/sum">썸 시뮬 보기</a></section>` : "";
-  return `<div class="two"><div class="stack">${hero}${rec}${quick7("a")}
-    ${waitV ? `<a class="card li" href="#a/voice/${esc(waitV.id)}"><div class="tx"><b>🎙 음성 결산 기다림 · ${esc(waitV.code)}</b><span>${esc(waitV.title)} — 끝났으면 결산 글을 가져와 채점받아요</span></div><span class="go">›</span></a>` : ""}
-    <section class="stack tight"><h2 class="sec-t">네 영역 · 방향별 목차 <span class="tiny muted">방향 → 핵심 · 교과서 → 상황에 바로 답하기</span></h2><div class="tiles toc7">${tiles}</div></section>
+  const waitV = voiceList().find(x => !(x.imports || []).length && daysSince(x.createdAt) < 7), A = areas();
+  const td = !act && t && t.w && dirOfWiki(t.w), openA = (t && t.a && t.a.id) || (A[0] || {}).id;
+  const today = act ? (() => { const ar = areaOf(act.area); return `<section class="today7" aria-labelledby="va-today"><p class="today-k">이어서 하기 · ${esc(ago(act.updatedAt))}</p>
+      <h2 class="today-t" id="va-today">${esc((act.scene || {}).title || "하던 장면")}</h2><p class="today-s">${ar ? `<span class="tdot ${tone(ar.id)}">${areaIcon(ar)}</span>${esc(ar.name)} · ` : ""}${act.turns.length}/${act.turnsMax}턴</p>
+      <a class="btn pri big" href="#a/p/${esc(act.id)}">이어서 하기</a></section>`; })()
+    : td ? `<section class="today7" aria-labelledby="va-today"><p class="today-k">오늘의 연습</p><h2 class="today-t" id="va-today">${esc(short7(t.w))}</h2>
+      <p class="today-s"><span class="tdot ${tone(t.a.id)}">${areaIcon(t.a)}</span>${t.why.includes(t.a.name) ? "" : esc(t.a.name) + " · "}${esc(t.why)}</p>
+      <a class="btn pri big" href="#a/dir/${esc(td.id)}">바로 연습하기</a></section>` : "";
+  const jump = `<nav class="jump7" aria-label="영역 · 교과서 바로 찾기">${A.map(a => `<button type="button" class="jp ${tone(a.id)}" data-vajump="${esc(a.id)}"><span class="jic">${areaIcon(a)}</span><span class="jn">${esc(a.short || a.name)}</span></button>`).join("")}<a class="jp" href="#a/book"><span class="jic">${vaSvg("book")}</span><span class="jn">교과서</span></a></nav>`;
+  const tiles = A.map(a => areaToc("a", a, WIDE.matches || a.id === openA)).join("");
+  const nDone = s ? s.chapters.filter(c => c.status === "done").length : 0, nx = s && s.chapters.find(c => c.status === "open");
+  const sim = s ? `<a class="li simc" href="#a/sum"><span class="lic t1">${vaSvg("heart")}</span><div class="tx"><b>${esc((s.partner || {}).name || "")}${(s.partner || {}).name ? "과의 이야기" : esc(s.title)}</b><span>${nDone}/${s.chapters.length}장${nx ? ` · 다음 ${nx.n}장 「${esc(nx.title)}」` : " · 다 했어요"}</span>
+      <span class="segs" aria-hidden="true">${s.chapters.map(c => `<i class="${c.status === "done" ? "d" : c.status === "open" ? "n" : ""}"></i>`).join("")}</span></div><span class="go" aria-hidden="true">›</span></a>`
+    : storyT() ? `<a class="li simc" href="#a/sum"><span class="lic t1">${vaSvg("heart")}</span><div class="tx"><b>썸 시뮬</b><span>같은 사람과 이어지는 이야기 ${storyT().chapters.length}장 · 마지막은 종합시험</span></div><span class="go" aria-hidden="true">›</span></a>` : "";
+  const real = `<a class="li" href="#a/real"><span class="lic">${vaSvg("flag")}</span><div class="tx"><b>이번 주 실전</b><span>${mineReal.length ? `${mineReal.length}개 정함 · ${mineReal.filter(r => r.status !== "planned").length}개 복기` : w.rest ? "이번 주는 쉬어요" : "아직 안 정했어요"} · ${esc(weekRange())}</span></div><span class="go" aria-hidden="true">›</span></a>`;
+  const voice = waitV ? `<a class="li" href="#a/voice/${esc(waitV.id)}"><span class="lic">${vaSvg("mic")}</span><div class="tx"><b>음성 결산 기다림 · ${esc(waitV.code)}</b><span>${esc(waitV.title)} · 결산 글을 가져오면 채점해요</span></div><span class="go" aria-hidden="true">›</span></a>` : "";
+  return `<div class="two home7"><div class="stack">${today}${jump}${quick7("a").replace("📝 풀기", "풀기").replace(">★ 내 것<", ">내 것<")}
+    <section class="stack tight"><h2 class="sec-t">네 영역</h2><div class="tiles toc7">${tiles}</div></section>
     ${libTeaser("a")}
-    <section class="stack tight"><h2 class="sec-t">썸 시뮬 이어 가기 <a href="#a/sum">전체 ›</a></h2>${sim}</section>
-    <section class="stack tight"><h2 class="sec-t">이번 주 실전 <a href="#a/real">정하기 ›</a></h2><a class="card li" href="#a/real"><div class="tx"><b>${mineReal.length ? `${mineReal.length}개 정함 · ${mineReal.filter(r => r.status !== "planned").length}개 복기` : w.rest ? "이번 주는 쉬어요" : "아직 안 정했어요"}</b><span>${esc(weekRange())} · 기록으로 같이 정해요</span></div><span class="go">›</span></a></section>
+    <section class="stack tight"><h2 class="sec-t">이어 가기</h2><div class="card list grp">${voice}${sim}${real}</div></section>
     </div><aside class="side stack">${aSide()}</aside></div>`;
 }
 function aSide(){
   if (!WIDE.matches) return "";
   const W = weakLabels(3);
-  return `<section class="card stack tight"><h2 class="sec-t">요즘 약한 행동</h2>${W.length ? W.map(w => `<a class="li" href="#a/wiki/${esc(w.wid)}"><div class="tx"><b>${esc(w.label)}</b><span>${esc((areaOf(w.area) || {}).name || "")} · ${w.pts}/${w.max}</span></div></a>`).join("") : `<p class="sub">한 장면을 하면 여기 보여요.</p>`}</section>${WT.slot("a-home", coachCfg())}`;
+  return `<section class="card stack tight"><h2 class="sec-t">요즘 약한 행동</h2>${W.length ? `<div class="list">${W.map(w => `<a class="li" href="#a/wiki/${esc(w.wid)}"><div class="tx"><b>${esc(w.label)}</b><span>${esc((areaOf(w.area) || {}).name || "")} · ${w.pts}/${w.max}</span></div><span class="go" aria-hidden="true">›</span></a>`).join("")}</div>` : `<p class="sub">한 장면을 하면 여기 보여요.</p>`}</section>${WT.slot("a-home", coachCfg())}`;
 }
 function aPlan(area){
   const a = areaOf(area); if (!a) return `<div class="center card"><p class="lead">이 영역을 못 찾았어요</p><a class="btn" href="#a">훈련</a></div>`;

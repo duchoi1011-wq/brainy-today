@@ -18,6 +18,7 @@
    54 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… — 기준 대조 · 이름 붙이기 화면 · 찾기 · 2판 33
    57~61 7판: 네 영역 목차 · 방향 화면 순서 · 방법 접힘 · 바로 답하기 · 위키 갔다 뒤로(앱 · 브라우저) 같은 상황 · 글 · 위치 · 실전으로 · ★ 내 것 · 체득 점수(혼자 · 도움 · 미측정) · 모의고사(번갈아 · 결산 없음 · 해설 · 약점 실전) · 이어 하기
    62~66 7판 Codex 보완: 펼침(원리 · 교과서 장 · 해설) 기록 칸마다 복구 · 교과서 장 주소 · 모의 결과 미측정 · 건너뜀 · 오류 · 채점 중 구분과 고득점 실전 추천 · 누적 고른 출제 · 중복 없음 · 고유 문제 수 버튼 · 응용 · 교과서 장 → 기본 기술 · 다른 기술 목표 · 고유 시도 횟수
+   68 7판 머리말 × 공통 이동(뒤 · 앞 · ⌂) × 받침 묶음 — 320~1280 · 터치 · 제목 · ← 뒤로 안 가림 · 단추 다 남음 · 넘침 없음 · 바디랭귀지 · 흐린 글 대비 4.5:1
    67 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… BR_REAL_BOOK=… — ns-l1/hm-rename 원리 재현 · 응용 20 · 교과서 장 · rm-compliment 버튼 · 고른 출제 · 목표
    31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
@@ -1681,6 +1682,61 @@ await test(66, "7판 보완 — 다른 기술 고른 상황의 목표가 연습 
   ok(c.all === c.keys && c.all < A_SUM(c), "전체 횟수가 고유 시도 수가 아님: " + JSON.stringify(c));
   await ev(`location.hash = "#a/score"; true`); await waitFor(`document.querySelector(".trow")`, 6000, "체득");
   ok(new RegExp("혼자 한 시도 " + c.all + "번").test(await ev(`document.body.textContent`)), "체득 화면 전체 횟수가 고유 시도 아님");
+  noErrors();
+});
+
+/* 7판 머리말 — 공통 이동(app-nav.js 가 #hd 맨 앞에 넣는 .anav-row) · 오른쪽 위 받침 묶음(#bc-top)과 같이 (2026-12-18 390 에서 앱 이름이 다 가려지고 320~375 가로 넘침) */
+await test(68, "7판 머리말 × 공통 이동(뒤 · 앞 · ⌂) × 받침 묶음 — 320 · 375 · 390 · 640 · 768 · 900 · 1024 · 1100 · 1280 · 터치 · 제목/← 뒤로 안 가림 · A·B · 모델 · 음성 · ⋯ 남음 · 넘침 없음 · 바디랭귀지 · 흐린 글 대비", async () => {
+  await fresh7({ hash: "#a" }); await waitFor(`document.querySelectorAll("#hd .anav-b").length === 3 && document.querySelector(".jump7")`, 8000, "7판 첫 화면 · 공통 이동");
+  const BC = `#bc-top{position:fixed;z-index:40;top:8px;right:10px;display:flex;align-items:center;gap:6px}#bc-top #bsync{position:static;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border:1px solid;border-radius:999px;font-size:12px;font-weight:600;line-height:1}#bc-top #bsync .bs-tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bc-top #bc-fab{position:relative;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 10px;border:1px solid;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}#bc-top .be-open{min-height:44px;min-width:54px;border:1px solid;padding:4px 8px;font-size:12px}#bc-top .be-top{white-space:nowrap;border-radius:999px;font-weight:700}`;
+  const CASES = [[320, 0], [375, 0], [390, 0], [640, 0], [768, 0], [900, 0], [1024, 0], [1100, 0], [1280, 0], [320, 1], [390, 1], [1024, 1]];
+  for (const [w, touch] of CASES) for (const hash of ["#a", "#a/dir/bl-p"]) {
+    const tag = `${w}${touch ? " 터치" : ""} ${hash}`;
+    await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: 844, deviceScaleFactor: 2, mobile: w < 700 });
+    await P.send("Emulation.setTouchEmulationEnabled", { enabled: !!touch, maxTouchPoints: touch ? 5 : 1 });
+    await ev(`location.hash = ${JSON.stringify(hash)}; true`);
+    await waitFor(`location.hash === ${JSON.stringify(hash)} && document.querySelectorAll("#hd .anav-b").length === 3 && document.querySelector(${JSON.stringify(hash === "#a" ? "#hd h1" : "#hd .back")})`, 6000, tag + " 머리말");
+    const r = await ev(`(async () => {
+      let b = document.getElementById("bc-top"), made = !b;
+      if (made) { const st = document.createElement("style"); st.id = "t-bc"; st.textContent = ${JSON.stringify(BC)}; document.head.appendChild(st);
+        b = document.createElement("div"); b.id = "bc-top";
+        b.innerHTML = '<button type="button" id="bsync"><span>↻</span><span class="bs-tx">맥 신호 없음</span></button><button type="button" id="bc-fab">✦ Brainy</button><span><button type="button" class="be-open be-top">이 앱의 AI · Claude</button></span>';
+        document.body.appendChild(b); }
+      window.scrollTo(0, 0); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+      const R = el => { if (!el) return null; const x = el.getBoundingClientRect(); return { left: x.left, right: x.right, top: x.top, bottom: x.bottom, width: x.width, height: x.height }; };
+      const H = document.getElementById("hd"), t = H.querySelector(${JSON.stringify(hash === "#a" ? "h1" : ".back")});
+      const ctl = [".anav", ".vsw", ".mdl", ".mic", ".iconbtn"].map(s => [s, R(H.querySelector(s))]);
+      const res = { bc: R(b), t: R(t), cut: t.scrollWidth > t.clientWidth + 1, txt: t.textContent.trim(), ctl, hb: R(H), tab: R(document.getElementById("tabbar")), tabPos: getComputedStyle(document.getElementById("tabbar")).position,
+        hs: [...H.querySelectorAll(".anav-b,.vsw button,.mdl,.mic,.iconbtn")].map(x => [x.className || x.dataset.v3var, Math.round(x.getBoundingClientRect().height)]),
+        coarse: matchMedia("(pointer:coarse)").matches, sw: document.documentElement.scrollWidth, iw: innerWidth,
+        jn: [...document.querySelectorAll(".jump7 .jn")].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent) };
+      if (made) { b.remove(); document.getElementById("t-bc").remove(); }
+      return res; })()`);
+    const hit = (a, c) => a && c && a.width && c.width && a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5;
+    ok(r.t.width > 0 && !r.cut, `${tag}: 제목 / ← 뒤로가 잘림 「${r.txt}」 ${JSON.stringify(r.t)}`);
+    ok(r.bc.left >= 0 && r.bc.right <= r.iw, `${tag}: 받침 묶음이 화면 밖 ${JSON.stringify(r.bc)}`);
+    ok(!hit(r.t, r.bc), `${tag}: 제목이 묶음에 가림 ${JSON.stringify([r.t, r.bc])}`);
+    for (const [s, x] of r.ctl) {
+      ok(x && x.width > 0 && x.left >= 0 && x.right <= r.iw, `${tag}: ${s} 가 없거나 화면 밖 ${JSON.stringify(x)}`);
+      ok(!hit(x, r.bc) && !hit(x, r.t), `${tag}: ${s} 가 묶음 · 제목과 겹침 ${JSON.stringify([x, r.t, r.bc])}`);
+    }
+    for (let i = 0; i < r.ctl.length; i++) for (let j = i + 1; j < r.ctl.length; j++) ok(!hit(r.ctl[i][1], r.ctl[j][1]), `${tag}: ${r.ctl[i][0]} · ${r.ctl[j][0]} 겹침`);
+    ok(r.sw <= r.iw + 1, `${tag}: 가로 넘침 ${r.sw}>${r.iw}`);
+    ok(r.hb.bottom < (w < 640 ? 165 : w < 900 ? 115 : 60), `${tag}: 머리말이 너무 높음 ${r.hb.bottom}`);
+    if (w >= 900 && r.tabPos === "sticky") ok(r.tab.top >= r.hb.bottom - 1, `${tag}: 탭 줄이 머리말을 덮음 ${JSON.stringify([r.tab, r.hb])}`);
+    if (touch && r.coarse) ok(r.hs.every(([k, h]) => h >= (/^[ab]$/.test(k) ? 38 : 44)), `${tag}: 터치 크기 ${JSON.stringify(r.hs)}`);
+    if (hash === "#a") ok(!r.jn.length, `${tag}: 영역 바로가기 이름이 잘림 ${r.jn.join(", ")}`);
+  }
+  /* 흐린 글(--faint: 탭 · 미측정 · 화살표)이 흰 바탕 · 회색 바탕에서 4.5:1 이상 */
+  await P.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  const cr = await ev(`(() => { const rgb = c => (c.match(/[\\d.]+/g) || []).slice(0, 3).map(Number), L = c => { const v = rgb(c).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+    const ratio = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+    const tabA = document.querySelector("#tabbar a:not(.on)"), tc = getComputedStyle(tabA).color, tb = getComputedStyle(document.getElementById("tabbar")).backgroundColor;
+    const p = document.createElement("span"); p.style.color = "var(--faint)"; document.body.appendChild(p); const f = getComputedStyle(p).color; p.remove();
+    return { tab: ratio(tc, tb), white: ratio(f, "rgb(255,255,255)"), bg: ratio(f, getComputedStyle(document.body).backgroundColor), f, dark: matchMedia("(prefers-color-scheme:dark)").matches }; })()`);
+  ok(cr.tab >= 4.5 && cr.white >= 4.5 && (cr.dark || cr.bg >= 4.5), "흐린 글 대비 4.5:1 미만 " + JSON.stringify(cr));
+  await P.send("Emulation.clearDeviceMetricsOverride");
   noErrors();
 });
 

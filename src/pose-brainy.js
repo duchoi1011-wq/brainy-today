@@ -39,9 +39,9 @@
       return L.join("\n");
     },
     tools: [
-      { name: "ps_open", description: "운동 자세 앱 화면을 연다. view: today(오늘) · ex(운동 사전 — name 이 있으면 그 운동) · cam(카메라 고르기) · log(기록).",
-        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["today", "ex", "cam", "log"] }, name: { type: "string" } }, required: ["view"] },
-        execute: function (i) { location.hash = i.view + (i.view === "ex" && i.name ? "/" + encodeURIComponent(i.name) : ""); return i.view; } }
+      { name: "ps_open", description: "운동 자세 앱 화면을 연다. view: book(교과서 — 첫 화면, name 이 있으면 그 운동 첫 자세) · today(오늘) · ex(운동 사전 — name 이 있으면 그 운동) · cam(카메라 고르기) · log(기록).",
+        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["book", "today", "ex", "cam", "log"] }, name: { type: "string" } }, required: ["view"] },
+        execute: function (i) { location.hash = i.view + ((i.view === "ex" || i.view === "book") && i.name ? "/" + encodeURIComponent(i.name) : ""); return i.view; } }
     ]
   };
 })();

@@ -34,11 +34,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 html{overflow-y:scroll}
 .wrap{max-width:880px;margin:0 auto}
 header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:14px 10px;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:44px}
 h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
 .brand small{font-size:12px;color:var(--muted)}
 .brand #sub{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand .out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.brand .links{flex:none;margin-left:auto;white-space:nowrap}
+/* 공통 이동(app-nav.js — 뒤 · 앞 · ⌂)은 이 앱이 둔 자리 [data-anav] 에 — 머리말 맨 위 줄을 따로 만들지 않고 제목 앞 한 줄에.
+   ⌂ 가 Brainy 홈이라 「← Brainy 홈」 글 링크는 그 단추가 채워지면 숨긴다(공통 파일이 안 돌면 글 링크가 남아 홈 길은 늘 하나) */
+.brand .nav{flex:none;display:inline-flex;align-items:center}
+.brand:has(.anav-b) .home{display:none}
 .brand .links a,.brand .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px;padding-inline:2px}
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
@@ -213,19 +218,111 @@ details.sec[open] summary::after{content:"－"}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 @media (max-width:480px){.brand #sub{display:none}.card{padding:15px}.add{grid-template-columns:1fr;padding-right:44px}#camctl,#camdesc{padding-right:60px}}
+/* 머리말 × 오른쪽 위 받침 묶음 (#bc-top: 맥 신호 · Brainy · AI 고르기 — 로그인하면 공용 brainy-chat.js 가 화면 오른쪽 위에 고정, 약 330×44).
+   공용 파일은 그대로 두고 이 앱 머리말이 비켜 선다: 넓은 창은 첫 줄 오른쪽을 묶음 너비만큼 비우고(#sub 는 말줄임),
+   700px 이하는 묶음 아래 한 줄에 「뒤 · 앞 · ⌂ · 운동 자세 · 로그아웃」, #sub 숨김. 묶음이 없으면(로그인 전) 원래 머리말 그대로 (2026-12-18 검수: 390 화면 제목 가림 ·
+   공통 이동 줄이 머리말 맨 위에 따로 붙어 139px(터치 149) · 홈 두 개 · 맥 교과서 목차 가림 → 이동은 제목 앞 [data-anav] 한 줄로) */
+.wrap{--wrapw:880px}
+body[data-view="book"] .wrap{--wrapw:1120px}
+body:has(> #bc-top) .brand{padding-right:max(0px, 348px - max(16px, (100vw - var(--wrapw)) / 2))}
+@media (min-width:1000px){html.bc-push body:has(> #bc-top) .brand{padding-right:0}}
+body:has(> #bc-top) .brand{flex-wrap:nowrap}
+body:has(> #bc-top) .brand h1{flex:none;white-space:nowrap}
+@media (max-width:700px){
+  body:has(> #bc-top) header{padding-block:58px 8px}   /* 묶음 = 위 8px + 높이 44px(AI 고르기 단추가 늘 44) + 틈 6px */
+  body:has(> #bc-top) .brand{padding-right:0;gap:8px}
+  body:has(> #bc-top) .brand h1{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  body:has(> #bc-top) .brand #sub{display:none}
+}
+/* 320 대 — 한 줄 [뒤 · 앞 · ⌂ 140][운동 자세][로그아웃]이 288px 안에. 받침 묶음(공통, 약 322px)은 화면 밖 12px 을 이 앱에서만 줄인다(긴 글은 말줄임) */
+@media (max-width:374px){
+  body:has(> #bc-top) .brand{gap:6px}
+  body:has(> #bc-top) .brand h1{font-size:18px}
+  body:has(> #bc-top) .brand .anav{gap:2px}
+}
+@media (max-width:359px){
+  body>#bc-top{max-width:calc(100vw - 20px);gap:4px}
+  body>#bc-top>*{min-width:0}
+  body>#bc-top #bsync{flex:0 1 auto;gap:4px;padding:0 8px 0 7px}
+  body>#bc-top #bc-fab{flex:none;padding:0 10px 0 8px}
+  body>#bc-top>span{display:flex;flex:0 1 auto}
+  body>#bc-top .be-top{min-width:0;max-width:100%;padding:4px 8px;overflow:hidden;text-overflow:ellipsis}
+}
+/* 교과서 — 첫 화면. 목차(부위 → 운동 → 자세) · 한 자세 = 한 쪽(사진 → 읽기 → 이 자세로 운동). 테두리 대신 여백 · 큰 사진 · 아래 고정 단추 하나 (2026-12-18) */
+body[data-view="book"] .wrap{max-width:1120px}
+.bk{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bk .card{border-color:transparent;border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.bk-page{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bk-toc{padding:0;overflow:hidden}
+.bk-toc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;min-height:52px}
+.bk-toc>summary::-webkit-details-marker{display:none}
+.bk-toc>summary::after{content:"목차 ▾";font-size:12px;font-weight:600;color:var(--accent);flex:none}
+.bk-toc[open]>summary::after{content:"접기 ▴"}
+.bk-cur{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-toc nav{display:flex;flex-direction:column;padding:0 8px 10px;max-height:60vh;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+.bk-tg{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin:14px 8px 4px}
+.bk-toc nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:14px}
+.bk-toc nav a small{margin-left:auto;color:var(--muted);font-family:var(--f-mono);font-size:12px}
+.bk-toc nav a.on{font-weight:700;background:var(--surface-2)}
+.bk-toc nav a[aria-current="page"]{color:var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.bk-fs{display:flex;flex-direction:column;margin:0 0 6px 14px;padding-left:8px;border-left:2px solid var(--line)}
+.bk-crumb{color:var(--muted);margin:0 0 6px;word-break:keep-all}
+.bk-crumb a{color:inherit}
+.bk-title{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.35;color:var(--ink)}
+.bk-head .fhead{display:flex;align-items:flex-start;gap:4px}
+.bk-head .fhead .bk-title{flex:1;min-width:0}
+.bk-head .fhead .star{margin:-8px -8px -8px 0}
+.bk-tag{display:inline-flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin-top:10px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent);font-size:14px}
+.bk-tag b{color:var(--ink)}
+.bk-lead{margin-top:10px;color:var(--muted)}
+.bk-media{padding:0;overflow:hidden}
+.bk-media>.bk-img{display:block;width:100%;max-height:min(62vh,560px);object-fit:contain;background:#000;cursor:zoom-in}
+.bk-media .scenes{display:grid;grid-auto-flow:column;grid-auto-columns:calc(80% - 1px);gap:2px;background:#000;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+@media (min-width:700px){.bk-media .scenes{grid-auto-columns:calc(45% - 1px)}}
+.bk-media .scenes figure{margin:0;position:relative;scroll-snap-align:start}
+.bk-media .scenes img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;cursor:zoom-in}
+.bk-media .scenes figcaption{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));word-break:keep-all}
+.bk-media .scenes .noimg{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:12px;padding:8px;text-align:center}
+.bk-media .ends{margin:0;padding:12px 16px 14px 34px}
+.bk-media .noph{padding:16px}
+.bk-read h2,.bk-more h2{margin-bottom:8px}
+.bk-read .coach{margin-top:0}
+.bk-more .lk{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 2px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.bk-more .lk:first-of-type{border-top:0}
+.bk-more .lk span{flex:1;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.bk-more .lk small{color:var(--muted)}
+.bk-more .lk::after{content:"›";color:var(--muted);font-size:20px;flex:none}
+.bk-cta{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom, 0px));z-index:4;display:flex;gap:8px;align-items:center;padding:8px;border-radius:18px;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.bk-cta .bk-go{flex:1;min-height:52px;font-size:16px;font-weight:700;border-radius:14px;justify-content:center}
+.bk-cta .btn{min-height:52px;border-radius:14px}
+.bk-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bk-nav a,.bk-nav span{display:flex;flex-direction:column;gap:2px;min-height:64px;padding:10px 14px;border-radius:16px;background:var(--surface);text-decoration:none;color:var(--ink);min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.bk-nav a small{color:var(--muted);font-size:12px}
+.bk-nav a b{font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
+.bk-nav .nx{text-align:right;align-items:flex-end}
+.bk-nav span{background:none;box-shadow:none}
+@media (min-width:1024px){
+  .bk{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+  .bk-toc{position:sticky;top:calc(82px + env(safe-area-inset-top, 0px))}   /* 머리말 = 위 14 + 한 줄 44(.brand 최소) + 아래 10 + 줄 1 = 69 → 12px 띄움 */
+  .bk-toc>summary{cursor:default;pointer-events:none}
+  .bk-toc>summary::after,.bk-toc[open]>summary::after{content:none}
+  .bk-media .scenes{grid-auto-columns:calc(33.333% - 2px)}
+  .bk-toc nav{max-height:calc(100vh - 210px)}
+}
 /*@include work.css*/
 </style>
 
 <div class="wrap">
   <header>
-    <div class="brand"><h1>운동 자세</h1><small id="sub">위키 운동 페이지 기준</small><small class="muted links" style="font-size:12px;flex-basis:100%"><a href="../home/" style="color:inherit">← Brainy 홈</a> · <button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
+    <div class="brand"><span class="nav" data-anav></span><h1>운동 자세</h1><small id="sub">위키 운동 페이지 기준</small><small class="muted links" style="font-size:12px"><span class="home"><a href="../home/" style="color:inherit">← Brainy 홈</a> · </span><button type="button" class="out" data-brainy="out">로그아웃</button></small></div>
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 오늘 = 할 운동·세트·횟수 · 운동 = 위키 운동 사전 · 정보 정리 = 자세로 못 담은 볼트 위키 글 (2026-12-11 동욱 「카메라, 기록 칸 필요없고 정보 정리칸을 새로 만들어」 — 카메라는 자세 카드에서, 기록은 운동 화면 「내 기록」에서) -->
+<!-- 아래 탭: 교과서 = 첫 화면, 자세를 한 쪽씩 읽고 바로 그 자세로 운동 (2026-12-18) · 오늘 = 할 운동·세트·횟수 · 운동 = 위키 운동 사전 · 정보 정리 = 자세로 못 담은 볼트 위키 글 (2026-12-11 — 카메라는 자세 카드에서, 기록은 운동 화면 「내 기록」에서) -->
 <nav id="tabbar" aria-label="화면">
+  <a href="#book" data-v="book"><span aria-hidden="true">📖</span>교과서</a>
   <a href="#today" data-v="today"><span aria-hidden="true">☀︎</span>오늘</a>
-  <a href="#ex" data-v="ex"><span aria-hidden="true">📖</span>운동</a>
+  <a href="#ex" data-v="ex"><span aria-hidden="true">🗂</span>운동</a>
   <a href="#info" data-v="info"><span aria-hidden="true">📚</span>정보 정리</a>
 </nav>
 
@@ -693,7 +790,7 @@ function formLearn(e, f){
 }
 function formCard(e, f, o){   // o.ex = 운동 이름도 보인다(★ 내 자세 목록)
   const im = imgOf(f["사진"]), at = tAt(e, f, f["시점"]), many = scenesOf(f).length > 1, ff = isFF(e.name, f["이름"]);
-  return `<div class="form${scenesOf(f).length > 2 ? " wide" : ""}" id="f-${WT.hid(e.name + "|" + f["이름"])}">${many ? scenesHtml(e, f) : im ? `<img src="${esc(im)}" alt="${esc(f["이름"])} 시범 장면" data-zoom loading="lazy">` : ""}<div class="in">${im || many ? "" : `<p class="small muted">시범 영상에서 이 장면을 또렷이 못 잡아 사진이 없어요 — 아래 설명과 영상으로 봐요.</p>`}
+  return `<div class="form${scenesOf(f).length > 2 ? " wide" : ""}" id="f-${WT.hid(e.name + "|" + f["이름"])}">${many ? scenesHtml(e, f) : im ? `<img src="${esc(im)}" alt="${esc(f["이름"])} 시범 장면" data-zoom loading="lazy">` : ""}<div class="in">${im || many ? "" : `<p class="small muted">아직 사진이 없어요 — 아래 설명으로 봐요.</p>`}
     <div class="fhead"><h3>${esc(f["이름"])} ${f["형"] ? `<span class="pill">${esc(f["형"])}</span>` : ""}</h3><button type="button" class="star ${ff ? "on" : ""}" data-ffav="${esc(fkey(e.name, f["이름"]))}" aria-pressed="${ff}" aria-label="${esc(f["이름"])} 자세 즐겨찾기" title="내 자세">${ff ? "★" : "☆"}</button></div>
     ${o && o.ex ? `<p class="small" style="margin-top:-4px"><a href="#ex/${encodeURIComponent(e.name)}">${esc(e.name)}</a> <span class="muted">· ${esc(partLab(e))}</span></p>` : ""}
     ${sceneText(e, f)}
@@ -801,6 +898,72 @@ function renderLog(only){
     <p class="small muted" style="margin:0 4px">세트마다 맥이 볼트 「4_Outputs/운동 자세 앱/자세 기록.md」에 한 줄씩 적어요. 영상은 저장하지 않아요 — 각도 숫자만.</p>`;
 }
 
+/* ── 교과서 — 첫 화면 (2026-12-18).
+   쪽 = 자세 하나. 차례 = 부위(장) → 세부 부위 → 운동 → 그 운동의 자세(내 영상 순위대로 — 운동 사전과 같은 vexs · byPart · bySub · vforms).
+   내용은 자세 카드와 같은 함수(scenesHtml · sceneText · descHtml)로 — 위키에서 온 글 그대로, 새 글을 짓지 않는다.
+   주소: #book (읽던 쪽 → ★ 첫 자세 → 첫 쪽) · #book/<운동> (그 운동 첫 자세) · #book/<운동>/f/<자세>. 읽던 쪽은 이 기기에(ps.book) ── */
+const bookHref = (e, f) => `#book/${encodeURIComponent(e.name)}/f/${encodeURIComponent(f["이름"])}`;
+function bookPages(){
+  const P = [];
+  byPart(vexs()).forEach(([p, A], ci) => bySub(p, A).forEach(([sb, B]) => B.forEach(e => vforms(e).forEach(f => P.push({ e, f, p, sb, ci })))));
+  return P;
+}
+function bookAt(P, r){
+  if (r.name) return P.findIndex(x => x.e.name === r.name && (!r.form || x.f["이름"] === r.form));
+  const L = lsGet("ps.book", null), F = favForms()[0];
+  const i = L ? P.findIndex(x => x.e.name === L[0] && x.f["이름"] === L[1]) : -1;
+  if (i >= 0) return i;
+  const j = F ? P.findIndex(x => x.e === F.e && x.f === F.f) : -1;
+  return j >= 0 ? j : 0;
+}
+const bookWide = () => matchMedia("(min-width:1024px)").matches;
+function bookToc(P, i){
+  const cur = P[i], F = favForms(), G = [];
+  P.forEach((x, k) => { let g = G[G.length - 1]; if (!g || g.p !== x.p) G.push(g = { p: x.p, E: [] });
+    let h = g.E[g.E.length - 1]; if (!h || h.e !== x.e) g.E.push(h = { e: x.e, k: [] }); h.k.push(k); });
+  const fa = ({ e, f }) => `<a href="${bookHref(e, f)}"${e === cur.e && f === cur.f ? ' aria-current="page"' : ""}><span>★ ${esc(f["이름"])}</span><small>${esc(e.name)}</small></a>`;
+  const nav = (F.length ? `<p class="bk-tg">★ 내 자세 · ${F.length}</p>${F.map(fa).join("")}` : "") + G.map((g, gi) => `<p class="bk-tg">${gi + 1}장 · ${esc(g.p)}</p>${g.E.map(h => { const on = h.e === cur.e;
+      return `<a href="${bookHref(h.e, P[h.k[0]].f)}" class="${on ? "on" : ""}"><span>${esc(h.e.name)}</span><small>${h.k.length}</small></a>${on ? `<div class="bk-fs">${h.k.map(k => `<a href="${bookHref(P[k].e, P[k].f)}"${k === i ? ' aria-current="page"' : ""}><span>${esc(P[k].f["이름"])}</span></a>`).join("")}</div>` : ""}`; }).join("")}`).join("");
+  return `<details class="card bk-toc"${bookWide() ? " open" : ""}><summary><span class="bk-cur">${esc(cur.e.name)} · ${esc(cur.f["이름"])}</span><span class="num small muted">${i + 1}/${P.length}</span></summary><nav aria-label="교과서 목차">${nav}</nav></details>`;
+}
+function bookPage(P, i){
+  const { e, f, p, sb } = P[i], prev = P[i - 1], next = P[i + 1], n = f["이름"], ff = isFF(e.name, n), R = recOf(e.name, n);
+  const im = imgOf(f["사진"]), many = scenesOf(f).length > 1, at = tAt(e, f, f["시점"]), s0 = (e.srcs || []).find(s => s.raw === f.src);
+  const L = infos().filter(x => (x.ex || []).includes(e.name)).sort((a, b) => (isIF(b.id) - isIF(a.id)) || (isVidInfo(a) - isVidInfo(b))).slice(0, 3);
+  const today = items().some(x => x.ex === e.name && x.form === n);
+  const media = many ? scenesHtml(e, f) + sceneText(e, f) : im ? `<img class="bk-img" src="${esc(im)}" alt="${esc(n)} 시범 장면" data-zoom>` : `<p class="small muted noph">아직 사진이 없어요 — ${f["시점"] && at ? "아래 글과 더 보기의 시범 영상으로 봐요" : "아래 글로 읽어요"}.</p>`;
+  const link = (h, t, s, ext) => `<a class="lk" href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ""}><span>${t}${s ? `<br><small>${s}</small>` : ""}</span></a>`;
+  const side = (x, cls, lab) => x ? `<a class="${cls}" href="${bookHref(x.e, x.f)}"><small>${lab}</small><b>${esc(x.f["이름"])}</b>${x.e !== P[i].e ? `<small>${esc(x.e.name)}</small>` : ""}</a>` : "<span></span>";
+  return `<section class="card bk-head"><p class="bk-crumb small">${esc(p)}${sb ? " · " + esc(sb) : ""} › <a href="#ex/${encodeURIComponent(e.name)}">${esc(e.name)}</a></p>
+      <div class="fhead"><h2 class="bk-title">${esc(n)} ${f["형"] ? `<span class="pill" style="font-size:12px;vertical-align:middle">${esc(f["형"])}</span>` : ""}</h2><button type="button" class="star ${ff ? "on" : ""}" data-ffav="${esc(fkey(e.name, n))}" aria-pressed="${ff}" aria-label="${esc(n)} 자세 즐겨찾기" title="내 자세">${ff ? "★" : "☆"}</button></div>
+      ${f.tag ? `<p class="bk-tag">노리는 곳 <b>${esc(f.tag)}</b></p>` : ""}${e.tldr ? `<p class="bk-lead">${inline(e.tldr)}</p>` : ""}</section>
+    <section class="card bk-media">${media}</section>
+    <section class="card bk-read" data-learnpick data-learntitle="${esc(e.name + " " + n)}" data-learnsrc="${esc("교과서 · " + e.name + " " + n)}"><h2>읽고 따라 하기</h2>${LN.HINT.replace("<p ", '<p style="margin:0 0 8px" ')}${descHtml(e, f, true)}</section>
+    <section class="card bk-more"><h2>더 보기</h2>
+      ${link(`#log/${encodeURIComponent(e.name)}`, "내 기록", esc(recLine(R)))}
+      ${f["시점"] && at ? link(at, `▶ 시범 영상 ${esc(f["시점"])}`, esc(s0 ? vtitle(s0) : f.src || ""), true) : ""}
+      ${link(`#ex/${encodeURIComponent(e.name)}`, `${esc(e.name)} 운동 전체`, `자세 ${vforms(e).length}개 · 영상 정리 · 위키 본문`)}
+      ${L.map(x => link(`#info/${encodeURIComponent(x.id)}`, `📚 ${esc(iname(x))}`, esc(x.page || "글"))).join("")}
+      ${(b => b ? `<div class="btns">${b}</div>` : "")(formLearn(e, f))}</section>
+    <div class="bk-cta" role="group" aria-label="이 자세로 운동"><a class="btn primary bk-go" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(n)}">◉ 이 자세로 운동하기</a>
+      ${today ? `<a class="btn" href="#today" aria-label="${esc(n)} 오늘에 들어 있음" style="color:var(--ok)">✓ 오늘</a>` : `<button type="button" class="btn" data-today="${esc(e.name)}|${esc(n)}" aria-label="${esc(n)} 오늘에 넣기">＋ 오늘</button>`}</div>
+    <nav class="bk-nav" aria-label="앞뒤 자세">${side(prev, "pv", "← 이전")}${side(next, "nx", "다음 →")}</nav>
+    <p class="small muted" style="text-align:center;margin:0">정본: 볼트 위키 「신체/${esc(e.file || e.name)}」</p>`;
+}
+function renderBook(r){
+  if (!exs().length) return `<section class="card"><p class="empty">${loaded ? "아직 교과서에 넣을 운동이 없어요. 위키 운동 페이지에 「자세 기준 데이터」를 넣으면 여기에 떠요." : "교과서를 불러오는 중이에요…"}</p></section>`;
+  const P = bookPages(), i = bookAt(P, r);
+  if (!P.length) return `<section class="card"><p class="empty">보이는 자세가 없어요 — 다 숨겼어요.</p><div class="btns" style="justify-content:center"><a class="btn" href="#ex/hidden">숨긴 것 보기</a></div></section>`;
+  if (i < 0) return `<section class="card"><p class="empty">그 자세를 교과서에서 못 찾았어요 — 숨겼거나 위키에서 이름이 바뀌었어요.</p><div class="btns" style="justify-content:center"><a class="btn primary" href="#book">교과서 처음으로</a><a class="btn" href="#ex/${encodeURIComponent(r.name)}">운동 화면</a></div></section>`;
+  if (r.name) lsPut("ps.book", [P[i].e.name, P[i].f["이름"]]);   /* 읽던 쪽은 주소로 연 쪽만 — 저절로 고른 첫 쪽은 ★ · 설정이 늦게 와도 다시 고르게 */
+  return `<div class="bk">${bookToc(P, i)}<article class="bk-page">${bookPage(P, i)}</article></div>`;
+}
+function bookScroll(){   // 넓은 화면 목차 — 지금 쪽이 목차 칸 안에 보이게 (창 스크롤은 건드리지 않는다)
+  const nav = document.querySelector(".bk-toc[open] nav"), a = nav && nav.querySelector('[aria-current="page"]');
+  if (a) nav.scrollTop = Math.max(0, a.offsetTop - nav.offsetTop - nav.clientHeight / 3);
+}
+matchMedia("(min-width:1024px)").addEventListener("change", () => { if (route().v === "book") render(); });
+
 /* ── 같이 하기 (ps.talk) — 오늘 운동 정하기 · 운동 묻기 ── */
 function talkRules(where){
   const H = window.BRAINY_HOOK || {};
@@ -823,7 +986,9 @@ function talkCfg(kind, e){
 }
 
 /* ── 화면 ── */
-const route = () => { const h = decodeURIComponent((location.hash || "#today").slice(1)), a = h.split("/");
+const route = () => { const h = decodeURIComponent((location.hash || "#book").slice(1)), a = h.split("/");
+  if (a[0] === "book" && a.length > 3 && a[a.length - 2] === "f") return { v: "book", name: a.slice(1, -2).join("/"), form: a[a.length - 1] };   // #book/<운동>/f/<자세>
+  if (a[0] === "book") return { v: "book", name: a.slice(1).join("/") };   // #book · #book/<운동>
   if (a[0] === "ex" && a[1] === "hidden" && !a[2]) return { v: "ex", hidden: true };
   if (a[0] === "info") return { v: "info", id: a.slice(1).join("/") };   // #info · #info/<위키 글 이름> — 아래 탭 「정보 정리」
   if (a[0] === "ex" && a.length > 3 && a[a.length - 2] === "v") return { v: "ex", name: a.slice(1, -2).join("/"), vid: a[a.length - 1] };   // #ex/<운동>/v/<영상>
@@ -832,17 +997,19 @@ const route = () => { const h = decodeURIComponent((location.hash || "#today").s
   if (a[0] === "log" && a[1]) return { v: "log", ex: a.slice(1).join("/") };
   if (a[0] === "cam" && a[1] === "x") return { v: "cam", ex: a[2] || "", form: a[3] || "" };
   if (a[0] === "cam" && a[1]) return { v: "cam", item: a[1] };
-  return { v: ["today", "ex", "cam", "log", "info"].includes(a[0]) ? a[0] : "today" }; };
+  return { v: ["today", "ex", "cam", "log", "info"].includes(a[0]) ? a[0] : "book" }; };
 document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value; const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); } });
 function render(){
   const r = route(), main = document.getElementById("view");
   document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.v === "cam" || r.v === "log" ? "ex" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면
+  document.body.dataset.view = r.v;   // 교과서는 넓은 화면에서 목차 · 본문 두 칸
   if (r.v !== "cam") CAM.stop();
   if (r.v === "cam") { CAM.show(main, r); return; }
   migrateFav();
   const y = render.v === location.hash ? window.scrollY : 0;
-  main.innerHTML = r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : renderToday();
+  main.innerHTML = r.v === "book" ? renderBook(r) : r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : renderToday();
   WT.mount();
+  if (r.v === "book") bookScroll();
   if (render.v === location.hash) window.scrollTo(0, y);
   const fe = r.form && document.getElementById("f-" + WT.hid(r.name + "|" + r.form));   // #ex/<운동>/f/<자세> — 그 카드 표시 · 처음 한 번만 그 카드로 (데이터가 늦게 와도)
   if (fe) { fe.classList.add("focus"); if (render.fv !== location.hash) { render.fv = location.hash; const id = fe.id; setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: "start" }); }, 60); } }   // 그사이 다시 그려도 새 카드로
