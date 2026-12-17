@@ -447,7 +447,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <button class="tab" role="tab" id="tab-body" data-tab="body" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>몸</button>
     <button class="tab" role="tab" id="tab-wiki" data-tab="wiki" aria-selected="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg>위키</button>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg>학습</button>
   </div>
 </nav>
 
@@ -514,8 +514,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   var KEEP = ["thOpen", "openRow", "expanded"];
   try { KEEP.forEach(function (k) { var v = window.ANAV && window.ANAV.state("home." + k); if (v && typeof v === "object") S[k] = v; }); } catch (e) {}
   function keepState() { try { if (window.ANAV) KEEP.forEach(function (k) { window.ANAV.state("home." + k, S[k]); }); } catch (e) {} }
-  window.addEventListener("pagehide", keepState);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") keepState(); });
+  window.addEventListener("pagehide", function () { keepState(); flushAuto(); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { keepState(); flushAuto(); } });
   function flowHash() { if (String(location.hash) === "#wiki/flow") { S.thOpen.flow = true; S.flowJump = true; } }
   flowHash();
 
@@ -586,12 +586,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     body.updatedAt = new Date().toISOString();
     S.checks[dk] = body;
     if (!silent) render();
-    /* 볼트 반영: 맥 동기화(dash_sync.py)가 바로 */
-    writeChain = writeChain.then(function () { return S.db.doc("checks/" + dk).set(body); }).catch(function (e) {
+    /* 볼트 반영: 맥 동기화(dash_sync.py)가 바로.
+       돌려주는 약속은 이 저장이 서버에 닿았을 때만 이루고, 못 닿으면 거절한다 — 「저장됨」 표시 · 사진 원본 지우기는 성공 뒤에만 (2026-12-18 검수) */
+    var p = writeChain.then(function () { return S.db.doc("checks/" + dk).set(body); });
+    writeChain = p.then(function () { if (S.writeError && !S.readOnly) { S.writeError = null; softRender(); } }, function (e) {
       if (e && e.code === "invalid_argument") { S.readOnly = true; }
       S.writeError = (e && e.code) || "unavailable"; render();
     });
-    return writeChain;
+    return p;
   }
   var markChain = Promise.resolve();
   function toggleMark(title) {
@@ -634,6 +636,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (S.dbState === "none") return '<p class="notice warn">저장소에 연결하지 못했어요. 인터넷을 확인하고 새로고침해 주세요.</p>';
     if (S.dbState === "slow") return '<p class="notice">데이터에 아직 연결되지 않았어요. 연결되면 바로 채워져요.</p>';
     if (S.writeError) return '<p class="notice warn">' + (S.readOnly ? "이 계정으로는 체크를 저장할 수 없어요. 보기만 할 수 있어요." : "방금 체크를 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.") + "</p>";
+    if (S.draftMsg) return '<p class="notice small" role="status">' + esc(S.draftMsg) + "</p>";
     return "";
   }
   function emptyMain() {
@@ -715,7 +718,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
   function doneBar(key, w, d) {
     var at = S.autoAt[key], on = !!(d.items && d.items[key]);
-    return '<div class="row" style="justify-content:space-between"><span class="small muted" id="auto-' + key + '">' + (at ? "자동 저장됨 " + at : "쓰는 대로 자동 저장돼요") + '</span><button class="btn primary" data-act="donedetail" data-key="' + key + '"' + (w ? "" : " disabled") + ">" + (on ? "닫기" : "다 썼어요 ✓") + "</button></div>";
+    var er = S.autoErr[key];
+    return '<div class="row" style="justify-content:space-between"><span class="small muted' + (er ? " auto-err" : "") + '" id="auto-' + key + '" role="status">' + (er ? "저장하지 못했어요 (" + esc(er) + ") — 글은 이 기기에 들고 있어요" : at ? "자동 저장됨 " + at : "쓰는 대로 자동 저장돼요") + '</span><button class="btn" id="auto-retry-' + key + '" data-act="autoretry" data-key="' + key + '"' + (er ? "" : " hidden") + (w ? "" : " disabled") + '>다시 저장</button><button class="btn primary" data-act="donedetail" data-key="' + key + '"' + (w ? "" : " disabled") + ">" + (on ? "닫기" : "다 썼어요 ✓") + "</button></div>";
   }
   /* 운동 고르기 — 운동·중량·세트를 눌러서 넣으면 sets 칸에 한 줄씩 (예: 「불가리안 스쿼트 15 20 25」 · 「중량 풀업 15kg 2·2」).
      더한 운동·마지막 중량·더할 때 고른 분할은 marks/workout(ex · kg · tab), 최근 순서는 지난 기록에서 읽는다.
@@ -753,7 +757,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
   function woCount(ex) { return woEntries(curDay().notes.workout).filter(function (e) { return e.raw == null && e.ex === ex; }).length; }
   function woPut(es, silent) {
-    var id = "f-workout-sets"; clearTimeout(autoTimers[id]); delete autoTimers[id]; delete S.fd[id];
+    var id = "f-workout-sets"; if (autoTimers[id]) clearTimeout(autoTimers[id].t); delete autoTimers[id]; delete S.fd[id]; draftDrop(dayKey(), id);
     var ty = S.fd["f-wo-type"], log = WOLOG.log(es);
     saveDay(function (b) { b.notes.workout = Object.assign({}, b.notes.workout || {}, { sets: woText(log), log: log }); if (ty) b.notes.workout.type = ty; }, silent);
   }
@@ -1073,29 +1077,90 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function clearFd(ids) { ids.forEach(function (i) { delete S.fd[i]; }); }
   var autoTimers = {};
+  /* 자동 저장 (2026-12-18 검수 보완) — 쓰는 대로 1.2초 뒤 저장. 「자동 저장됨」은 서버 저장이 성공했을 때만, 실패하면 「저장 못 함 — 다시 저장」.
+     저장 전 · 실패한 글은 이 기기 임시 칸(localStorage brainy-home.draft.v1)에도 들고 있어, 다른 앱으로 바로 넘어가거나 창이 닫혀도 다음에 열면 되살려 저장한다
+     (서버 글이 그 뒤에 더 새로 쓰였으면 덮지 않는다). QnA 「그 밖에 느낀 점·글」(sentence.text)은 글이 있으면 sentence 체크도 같이 켠다 — 「다 썼어요」를 빨리 눌러도 같다. */
+  var DRAFT_KEY = "brainy-home.draft.v1";
+  function draftsGet() { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function draftsPut(o) { try { if (Object.keys(o).length) localStorage.setItem(DRAFT_KEY, JSON.stringify(o)); else localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+  function draftSet(dk, id, key, field, v) { var o = draftsGet(); o[dk] = o[dk] || {}; o[dk][id] = { k: key, f: field, v: v, at: new Date().toISOString() }; draftsPut(o); }
+  function draftDrop(dk, id, v) { var o = draftsGet(); if (o[dk] && o[dk][id] && (v === undefined || o[dk][id].v === v)) { delete o[dk][id]; if (!Object.keys(o[dk]).length) delete o[dk]; draftsPut(o); } }
+  function autoMut(key, field, v) {
+    return function (b) {
+      b.notes[key] = Object.assign({}, b.notes[key] || {}); b.notes[key][field] = v;
+      if (key === "workout" && S.fd["f-wo-type"]) b.notes.workout.type = S.fd["f-wo-type"];
+      if (key === "sentence" && field === "text") { if (String(v || "").trim()) b.items.sentence = true; else delete b.items.sentence; }
+    };
+  }
+  S.autoErr = {};
+  function autoLabel(key) {
+    var l = document.getElementById("auto-" + key); if (!l) return;
+    l.textContent = S.autoErr[key] ? "저장하지 못했어요 (" + S.autoErr[key] + ") — 글은 이 기기에 들고 있어요" : S.autoAt[key] ? "자동 저장됨 " + S.autoAt[key] : "쓰는 대로 자동 저장돼요";
+    l.classList.toggle("auto-err", !!S.autoErr[key]);
+    var r = document.getElementById("auto-retry-" + key); if (r) r.hidden = !S.autoErr[key];
+  }
+  /* 표시 자리 — sentence 글 칸은 QnA 안에 있어 QnA 줄의 표시를 쓴다 */
+  function labKey(key) { return key === "sentence" && !document.getElementById("auto-sentence") ? "qna" : key; }
+  function autoSave(id, key, field, v, dk) {
+    var lk = labKey(key), p = saveDay(autoMut(key, field, v), true, dk);
+    if (!p) return Promise.resolve();
+    var lab = document.getElementById("auto-" + lk); if (lab && !S.autoErr[lk]) lab.textContent = "저장 중…";
+    return p.then(function () {
+      draftDrop(dk, id, v); delete S.autoErr[lk];
+      var now = new Date(); S.autoAt[lk] = pad(now.getHours()) + ":" + pad(now.getMinutes()); autoLabel(lk);
+    }, function (e) { S.autoErr[lk] = (e && e.code) || "연결"; autoLabel(lk); });
+  }
   function scheduleAuto(el) {
     var key = el.getAttribute("data-k"), field = el.getAttribute("data-f"); if (!key || !field) return;
-    var id = el.id, dk = dayKey();
-    clearTimeout(autoTimers[id]);
-    var lab = document.getElementById("auto-" + key); if (lab) lab.textContent = "쓰는 중…";
-    autoTimers[id] = setTimeout(function () {
-      var v = S.fd[id] != null ? S.fd[id] : el.value;
-      saveDay(function (b) { b.notes[key] = Object.assign({}, b.notes[key] || {}); b.notes[key][field] = v; if (key === "workout" && S.fd["f-wo-type"]) b.notes.workout.type = S.fd["f-wo-type"]; if (key === "sentence" && field === "text") { if (String(v || "").trim()) b.items.sentence = true; else delete b.items.sentence; } }, true, dk);
-      var now = new Date(); S.autoAt[key] = pad(now.getHours()) + ":" + pad(now.getMinutes());
-      var l2 = document.getElementById("auto-" + key); if (l2) l2.textContent = "자동 저장됨 " + S.autoAt[key];
-    }, 1200);
+    var id = el.id, dk = dayKey(), lk = labKey(key);
+    if (autoTimers[id]) clearTimeout(autoTimers[id].t);
+    draftSet(dk, id, key, field, el.value);
+    var lab = document.getElementById("auto-" + lk); if (lab && !S.autoErr[lk]) lab.textContent = "쓰는 중…";
+    autoTimers[id] = { t: setTimeout(function () { delete autoTimers[id]; autoSave(id, key, field, S.fd[id] != null ? S.fd[id] : el.value, dk); }, 1200), key: key, field: field, dk: dk };
   }
-  function flushAuto() { Object.keys(autoTimers).forEach(function (id) { clearTimeout(autoTimers[id]); var el = document.getElementById(id); if (el && el.getAttribute("data-k")) { var key = el.getAttribute("data-k"), field = el.getAttribute("data-f"), v = el.value; saveDay(function (b) { b.notes[key] = Object.assign({}, b.notes[key] || {}); b.notes[key][field] = v; }, true); } }); autoTimers = {}; }
+  /* 기다리는 자동 저장을 지금 바로 — 「다 썼어요」 · 날짜 바꾸기 · 다른 앱으로 넘어갈 때 */
+  function flushAuto() {
+    var ps = [];
+    Object.keys(autoTimers).forEach(function (id) {
+      var a = autoTimers[id]; clearTimeout(a.t);
+      var el = document.getElementById(id), v = el ? el.value : S.fd[id];
+      if (v != null) ps.push(autoSave(id, a.key, a.field, v, a.dk));
+    });
+    autoTimers = {};
+    return Promise.all(ps);
+  }
+  /* 저장 못 한 글 되살리기 — 서버 체크를 한 번 읽은 뒤에만(앱 규칙 19), 그 날 서버 글이 임시 글보다 오래됐을 때만 */
+  var draftsDone = false;
+  function draftsResume() {
+    if (draftsDone || !S.checksLive || !S.db || S.readOnly) return;
+    draftsDone = true;
+    var o = draftsGet(), n = 0;
+    Object.keys(o).forEach(function (dk) {
+      Object.keys(o[dk]).forEach(function (id) {
+        var d = o[dk][id], c = S.checks[dk], cur = c && c.notes && c.notes[d.k] ? c.notes[d.k][d.f] : undefined;
+        if (cur === d.v || !d.at || Date.now() - Date.parse(d.at) > 7 * 86400000) { draftDrop(dk, id); return; }
+        if (c && (c.updatedAt || "") > d.at) { draftDrop(dk, id); return; }   /* 다른 기기에서 그 뒤에 썼다 — 그쪽이 맞다 */
+        if (dk === dayKey()) S.fd[id] = d.v;
+        n++; autoSave(id, d.k, d.f, d.v, dk);
+      });
+    });
+    if (n) { S.draftMsg = "저장 안 된 글 " + n + "칸을 되살려 다시 저장했어요"; softRender(); }
+  }
   function doneDetail(key) {
     flushAuto();
-    var ty = S.fd["f-wo-type"];
-    saveDay(function (b) {
+    var ty = S.fd["f-wo-type"], dk = dayKey(), vals = [];
+    document.querySelectorAll('[data-k="' + key + '"]' + (key === "qna" ? ', [data-k="sentence"]' : "")).forEach(function (el) { if (el.getAttribute("data-f")) vals.push([el.id, el.getAttribute("data-k"), el.getAttribute("data-f"), el.value]); });
+    var p = saveDay(function (b) {
       b.notes[key] = Object.assign({}, b.notes[key] || {});
-      document.querySelectorAll('[data-k="' + key + '"]').forEach(function (el) { b.notes[key][el.getAttribute("data-f")] = el.value; });
+      vals.forEach(function (x) { autoMut(x[1], x[2], x[3])(b); });
       if (key === "workout") { var t = ty || b.notes.workout.type || "풀"; b.notes.workout.type = t; b.items.workout = t !== "쉼"; }
       else b.items[key] = true;
-    }, true);
+    }, true, dk);
     S.openRow[key] = false; render();
+    if (p) p.then(function () {
+      vals.forEach(function (x) { draftDrop(dk, x[0], x[3]); }); delete S.autoErr[key];
+      var now = new Date(); S.autoAt[key] = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    }, function (e) { S.autoErr[key] = (e && e.code) || "연결"; S.openRow[key] = true; render(); autoLabel(key); });   /* 못 닿았으면 칸을 다시 열어 「다시 저장」을 보인다 */
   }
   function saveDetail(key) {
     var g = function (id) { var el = document.getElementById(id); return (el ? el.value : S.fd[id] || "").trim(); };
@@ -1507,10 +1572,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var m = S.main, wk = S.wiki;
     var pages = (wk && wk.pages) || [];
     var read = (S.marks && S.marks.read) || {};
-    var h = headView("위키", "이해도 ① 낯섦 → ③ 내 말 → ⑤ 원칙") + statusNotice();
-    h += '<div class="chips" role="tablist" aria-label="위키 보기"><button class="chip" data-act="wview" data-v="pages" aria-pressed="' + (S.wView !== "vocab") + '">위키 페이지 + 단어장</button><button class="chip" data-act="wview" data-v="vocab" aria-pressed="' + (S.wView === "vocab") + '">단어장 전체</button></div>';
+    var h = headView("학습", "단어장 · 러닝 노트 장소 · 위키 — 이해도 ① 낯섦 → ③ 내 말 → ⑤ 원칙") + statusNotice();
+    h += '<div class="chips" role="tablist" aria-label="학습 보기"><button class="chip" data-act="wview" data-v="pages" aria-pressed="' + (S.wView !== "vocab") + '">위키 페이지 + 단어장</button><button class="chip" data-act="wview" data-v="vocab" aria-pressed="' + (S.wView === "vocab") + '">단어장 전체</button></div>';
     if (S.wView === "vocab") return h + viewVocab();
     h += vocabCard();
+    h += palaceCard();
     if (m && (m.flow || m.wikiMap)) h += '<section class="card"><h2>구조 요약 — 배운 것이 어디로 흐르나</h2><p class="small muted">입구 → 지식(위키 · 블록) → 실행(프로젝트 · 태스크) → 산출</p>' + wikiStruct(m) + "</section>";
     h += wikiExec();
     if (m && m.wikiMap) {
@@ -1525,8 +1591,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       h += '</div><div class="legend">' + [1, 2, 3, 4, 5].map(function (i) { return '<span><i style="background:var(--d' + i + ')"></i>' + "①②③④⑤".charAt(i - 1) + " " + DEPTH[i] + "</span>"; }).join("") + "</div></section>";
     }
     if (m && m.flow) h += flowCard(m.flow);
-    h += '<h2 class="group-head" id="wiki-pages">위키 페이지</h2>';
-    if (!pages.length) return h + (S.loaded.wiki ? '<div class="card"><p class="muted">위키 페이지가 아직 올라오지 않았어요.</p></div>' : '<div class="card"><p class="muted">위키를 불러오는 중이에요…</p></div>');
+    /* 위키 페이지 자세히 — 맨 뒤에 접어서 (2026-12-18 검수: 학습 탭은 단어장 · 장소 먼저) */
+    var wh = h; h = "";
+    var wrapPages = function () { return wh + '<section class="card" id="wiki-pages">' + foldHtml("wikiPages", '📚 위키 페이지 <span class="pill">' + pages.length + '장</span> <span class="small muted">자세히</span>', h, { flat: true }) + "</section>"; };
+    if (!pages.length) { h = S.loaded.wiki ? '<p class="muted">위키 페이지가 아직 올라오지 않았어요.</p>' : '<p class="muted">위키를 불러오는 중이에요…</p>'; return wrapPages(); }
     var areas = []; pages.forEach(function (p) { if (areas.indexOf(p.a) < 0) areas.push(p.a); });
     h += '<div class="chips" role="group" aria-label="영역">' + ["all"].concat(areas).map(function (a) { var n = a === "all" ? pages.length : pages.filter(function (p) { return p.a === a; }).length; return '<button class="chip" data-act="area" data-area="' + esc(a) + '" aria-pressed="' + (S.area === a) + '">' + (a === "all" ? "전체" : esc(a)) + " " + n + "</button>"; }).join("") + "</div>";
     h += '<input type="search" id="wiki-search" placeholder="제목·요약에서 찾기" value="' + esc(S.query) + '" aria-label="위키 검색">';
@@ -1542,7 +1610,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       if (ex && p.h && p.h.length) h += '<p class="heads">목차 · ' + p.h.map(esc).join(" · ") + "</p>";
       h += '<div class="acts">' + (p.tl ? LN.btn({ t: p.t, flow: p.tl, src: "위키 · " + p.t, why: "위키에서 읽은 것을 내 것으로", ask: "「" + p.t + "」 요지를 내 말로 설명해 봐" }) : "") + (p.tl ? '<button class="btn" data-act="expand" data-key="' + esc(key) + '">' + (ex ? "접기" : "펼치기") + "</button>" : "") + (canSpeak && p.tl ? '<button class="btn" data-act="say" data-key="' + esc(key) + '">' + (S.speaking === "w:" + key ? "멈추기" : "듣기") + "</button>" : "") + '<button class="btn' + (isRead ? " primary" : "") + '" data-act="mark" data-key="' + esc(key) + '" aria-pressed="' + isRead + '"' + (S.db && !S.readOnly ? "" : " disabled") + ">" + (isRead ? "읽음 ✓" : "읽었어요") + "</button></div></article>";
     });
-    return h;
+    return wrapPages();
   }
 
   /* ---------- notes: capture → optimize → save; ask Brainy ---------- */
@@ -2642,6 +2710,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
   /* ---------- Brainy chat: ask about everything, act inside the app ---------- */
   var ITEM_KEYS = ["worship", "qna", "journal", "sentence", "workout", "content", "meal", "spend", "skin"];
+  var CHECK_KEYS = ITEM_KEYS.filter(function (k) { return k !== "sentence" && k !== "content"; });   /* AI가 켤 수 있는 체크 — 안 쓰는 두 칸은 되살리지 않는다 (2026-12-18 검수) */
   function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n) + "…" : s; }
   function chatContext() {
     var m = S.main || {}, d = curDay(TODAY), it = d.items;
@@ -2778,13 +2847,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
         execute: function (i) { var n = Math.max(1, Math.min(30, +i.limit || 10)); act("🔎 기록 읽음 · " + n + "개"); return S.notes.slice(0, n).map(function (x) { return { date: x.date, status: x.status, raw: clip(x.raw, 1500), ai: x.ai || null }; }); } },
       { name: "get_day", description: "특정 날짜(YYYY-MM-DD)에 앱에 적은 체크·글·운동·식단·지출을 돌려준다.", inputSchema: { type: "object", properties: { date: { type: "string" } }, required: ["date"] },
         execute: function (i) { var dd = String(i.date || ""); act("🔎 " + dd + " 기록 읽음"); var c = S.checks[dd]; if (!c) return "그날 앱 기록 없음"; return clip(JSON.stringify(c), 20000); } },
-      { name: "check_item", description: "오늘 체크 항목을 완료하거나 취소한다. key: worship(경건생활) qna(QnA) journal(저널·기도일기) sentence(오늘의 글) workout(운동) content(이벤트랩 콘텐츠) meal(식단) spend(지출) skin(스킨케어).", inputSchema: { type: "object", properties: { key: keyEnum, done: { type: "boolean" } }, required: ["key", "done"] },
-        execute: function (i) { var k = String(i.key), on = i.done !== false; if (ITEM_KEYS.indexOf(k) < 0) throw new Error("알 수 없는 key"); saveDay(function (b) { if (on) b.items[k] = true; else delete b.items[k]; }, false, TODAY); act((on ? "✓ 체크 · " : "↺ 체크 취소 · ") + labelOf(k)); return "ok"; } },
+      { name: "check_item", description: "오늘 체크 항목을 완료하거나 취소한다. key: worship(경건생활) qna(QnA) journal(저널·기도일기) workout(운동) meal(식단) spend(지출) skin(스킨케어). (「오늘의 글」은 QnA 「그 밖에 느낀 점·글」로 합쳐 write_today sentence.text 로 쓰면 저절로 체크되고, 「이벤트랩 콘텐츠」 체크는 없앴다 — 둘 다 이 도구로 켜지 않는다)", inputSchema: { type: "object", properties: { key: { type: "string", enum: CHECK_KEYS }, done: { type: "boolean" } }, required: ["key", "done"] },
+        execute: function (i) { var k = String(i.key), on = i.done !== false; if (CHECK_KEYS.indexOf(k) < 0) throw new Error(k === "sentence" ? "오늘의 글은 따로 체크하지 않아요 — write_today 로 sentence.text(QnA 「그 밖에 느낀 점·글」)에 쓰면 저절로 체크돼요" : k === "content" ? "이벤트랩 콘텐츠 체크는 없앴어요" : "알 수 없는 key"); saveDay(function (b) { if (on) b.items[k] = true; else delete b.items[k]; }, false, TODAY); act((on ? "✓ 체크 · " : "↺ 체크 취소 · ") + labelOf(k)); return "ok"; } },
       { name: "write_today", description: "오늘 체크 항목의 글 칸에 쓴다. key별 field — worship: verse(7up — 기도 중 들은 하나님의 음성, 성경 구절 아님) passage(묵상 본문) title(묵상 제목) q1~q5(묵상 질문 1~5번 답) pray(기도 분) bible(성경읽기 범위) bibleNote(성경읽기 노트 — 느낀 것·기억할 구절) · qna: a1 깨달은 것 · a2 안 풀린 질문·내일 놓치기 싫은 것 · a4 감사 · a5 칭찬 · a6 SOC (a3·a7 은 이제 안 씀) · journal: text(기도일기) · sentence: text(QnA 「그 밖에 느낀 점·글」, 첫 줄=오늘 한 일 내 문장) · workout: type(풀|푸시|하체·코어|컨디셔닝|쉼) sets(세트·느낌) min(분) · content: text · skin: note. append=true면 기존 글 뒤에 줄을 바꿔 이어 쓴다. 동욱이 말한 내용을 그의 말투 그대로 적는다.", inputSchema: { type: "object", properties: { key: keyEnum, field: { type: "string" }, text: { type: "string" }, append: { type: "boolean" } }, required: ["key", "field", "text"] },
         execute: function (i) {
           var k = String(i.key), f = String(i.field), tx = String(i.text || ""); var ok = { worship: ["verse", "passage", "pray", "title", "q1", "q2", "q3", "q4", "q5", "bible", "bibleNote", "med", "prayer"], qna: ["a1", "a2", "a3", "a4", "a5", "a6", "a7"], journal: ["text"], sentence: ["text"], workout: ["type", "sets", "min"], content: ["text"], skin: ["note"] };
           if (!ok[k] || ok[k].indexOf(f) < 0) throw new Error("쓸 수 있는 칸: " + JSON.stringify(ok));
-          saveDay(function (b) { b.notes[k] = Object.assign({}, b.notes[k] || {}); var old = b.notes[k][f]; b.notes[k][f] = i.append && old ? old + "\n" + tx : tx; if (k === "workout" && f === "type") b.items.workout = tx !== "쉼"; }, false, TODAY);
+          saveDay(function (b) { b.notes[k] = Object.assign({}, b.notes[k] || {}); var old = b.notes[k][f]; b.notes[k][f] = i.append && old ? old + "\n" + tx : tx; if (k === "workout" && f === "type") b.items.workout = tx !== "쉼"; if (k === "sentence") autoMut("sentence", "text", b.notes.sentence.text)(b); }, false, TODAY);
           delete S.fd["f-" + k + "-" + f]; if (k === "workout" && f === "type") delete S.fd["f-wo-type"];
           act("✎ " + labelOf(k) + " 칸에 적음 · " + clip(tx, 40)); return "ok";
         } },
@@ -2984,7 +3053,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function render() {
     var a = document.activeElement, fid = a && a.id, s0 = a && a.selectionStart, s1 = a && a.selectionEnd;
     var ed = S.tab === "notes" && S.noteView === "cal" ? calCur() : null;
-    if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; EDIT_DAY = ed; fid = null; }
+    if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; S.autoErr = {}; EDIT_DAY = ed; fid = null; if (S.mealPic && S.mealPic.dk !== dayKey()) S.mealPic = null; }
     var v = S.tab === "notes" ? viewNotes() : S.tab === "work" ? viewWork() : S.tab === "body" ? viewBody() : S.tab === "wiki" ? viewWiki() : viewToday();
     var foot = appsHtml() + '<p class="foot">' + (S.main ? "옵시디언 " + md(S.main.date) + " " + S.main.generatedAt.slice(11, 16) + " 기준 · 쓴 건 몇 초 안에 볼트로 들어가요" : "Brainy 홈") + ' · <button class="more" data-brainy="out" style="display:inline">로그아웃</button></p>';
     app.innerHTML = '<div class="anav-line" data-anav></div>' + v + foot + mealView();   /* 공통 뒤로 · 앞으로 · 홈 — 화면 맨 위 줄(오른쪽 위 알약과 안 겹치게 흐름 안에) */
@@ -3008,7 +3077,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   var lastHash = location.hash;
   window.addEventListener("hashchange", function () {
     var k = hashTab(); if (!k || location.hash === lastHash) return;
-    lastHash = location.hash; S.tab = k; S.tkAppOpen = null; S.taskOpen = null;
+    lastHash = location.hash; S.tab = k; S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Ok = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
     try { localStorage.setItem("brainy-tab", k); } catch (e) {}
     render(); window.scrollTo(0, 0);
   });
@@ -3016,7 +3085,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var t = ev.target.closest("[data-act],[data-tab]"); if (!t) return;
     var act = t.getAttribute("data-act");
     if (!act && t.classList.contains("tab")) act = "tab";
-    if (/^t3/.test(act) && t3Act(act, t)) return;
+    if (/^t3/.test(act) && t3Act(act, t, ev)) return;
     if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
     if (mapAct(act, t)) return;
     if (act === "check") { var k = t.getAttribute("data-key"); saveDay(function (b) { if (b.items[k]) delete b.items[k]; else b.items[k] = true; }); return; }
@@ -3050,12 +3119,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "openrow") { var ok = t.getAttribute("data-key"); if (!DETAIL[ok]) { saveDay(function (b) { if (b.items[ok]) delete b.items[ok]; else b.items[ok] = true; }); return; } var rowBox = document.getElementById("row-" + ok), ron = !(rowBox && rowBox.classList.contains("open")); S.openRow[ok] = ron; if (rowBox && rowBox.querySelector(".fbody")) { rowBox.classList.toggle("open", ron); t.setAttribute("aria-expanded", String(ron)); var rx = rowBox.querySelector(".fx"); if (rx) rx.textContent = ron ? "접기 ▴" : "쓰기 ▾"; } else render(); return; }
     if (act === "savedetail") { saveDetail(t.getAttribute("data-key")); return; }
     if (act === "donedetail") { doneDetail(t.getAttribute("data-key")); return; }
+    if (act === "autoretry") { var rk = t.getAttribute("data-key"), rdk = dayKey(); document.querySelectorAll('[data-k="' + rk + '"]' + (rk === "qna" ? ', [data-k="sentence"]' : "")).forEach(function (el) { if (el.getAttribute("data-f")) autoSave(el.id, el.getAttribute("data-k"), el.getAttribute("data-f"), el.value, rdk); }); return; }
     if (act === "wtype") { var tv = t.getAttribute("data-v"); S.fd["f-wo-type"] = tv; if (S.wo && !woCount(S.wo.ex) && woDaily().indexOf(S.wo.ex) < 0) S.wo.ex = ""; saveDay(function (b) { b.notes.workout = Object.assign({}, b.notes.workout || {}, { type: tv }); }, true); render(); return; }
     if (/^wo(ex|add|addok|dailyadd|dailyok|dailydel|kg|kgset|rep|repset|set|copy|pop|cancel|del|save|edit|name|eclose|ekg|erep|edel|ren|mode|runset|rkg|rrep|radd|rdel|erkg|errep|eradd|erdel)$/.test(act)) { woAct(act, t); return; }
     if (act === "woraw") { S.woRaw = !S.woRaw; render(); return; }
     if (/^meal(cam|pick|pic)/.test(act) && mealPicAct(act, t)) return;
     if (act === "mealadd") { addMealWithPic(); return; }
-    if (act === "mealdel") { removeEntry("meals", t.getAttribute("data-id")); return; }
+    if (act === "mealdel") { mealDrop(t.getAttribute("data-id"), true); return; }   /* 사진 원본은 체크 저장 성공 뒤에만 정리 */
     if (act === "mealest") { estimateMeals(); return; }
     if (act === "spendadd") { addSpend(); return; }
     if (act === "spenddel") { removeEntry("spend", t.getAttribute("data-id")); return; }
@@ -3206,7 +3276,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       var c = {}; q.docs.forEach(function (d) { c[d.id] = d.data(); });
       [TODAY, EDIT_DAY].forEach(function (dk) { var mine = dk && S.checks[dk]; if (mine && (!c[dk] || (c[dk].updatedAt || "") < (mine.updatedAt || ""))) c[dk] = mine; });
       if (!q.metadata || !q.metadata.fromCache) S.checksLive = true;
-      S.checks = c; softRender();
+      S.checks = c; draftsResume(); softRender();
     }, fail);
     db.doc("marks/wiki").onSnapshot(function (s) { S.marks = s.exists ? s.data() : {}; render(); }, fail);
     db.doc("marks/workout").onSnapshot(function (s) { S.woMarks = s.exists ? s.data() : {}; softRender(); }, fail);

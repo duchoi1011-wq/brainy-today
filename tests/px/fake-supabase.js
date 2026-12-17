@@ -1,6 +1,7 @@
 /* 테스트용 가짜 Supabase — 실제 조립한 앱(course/ · ad/)의 받침 shim.js 를 그대로 돌리면서 서버만 바꾼다.
    · docs 표는 이 탭의 localStorage "__fakedb" 에 둔다(새로고침해도 남음). 처음 값은 window.__SEED (테스트가 넣음).
    · 실패 넣기: localStorage "__fail" = {"upsert":"px.edit/","delete":"px.edit/"} — 그 글로 시작하는 path 쓰기가 실패.
+   · 늦추기: localStorage "__lat"(모든 요청 ms) · "__latp" = {"meal.pic/": 1500}(그 글로 시작하는 path 만).
    · 맥 AI 흉내: ai/<id> 요청이 오면 __AI_DELAY ms 뒤 ai_out/<id> {status:"끝", text} 를 쓰고 실시간 알림. 답은 window.__AI_REPLY(req) 또는 기본 JSON.
    · 다른 기기 흉내: window.__fakeRemoteDelete(path) · window.__fakeRemoteSet(path, data). 돈 드는 호출 · 바깥 연결 없음. */
 (function () {
@@ -13,7 +14,12 @@
   var LOG = window.__FAKELOG = [];
   var subs = [];
   function emit(p) { subs.forEach(function (cb) { try { cb(p); } catch (e) { console.error(e); } }); }
-  function lat() { return +(localStorage.getItem("__lat") || 15); }
+  function lat(q) {   /* 늦추기: "__lat" = 모든 요청 ms, "__latp" = {"meal.pic/": 1500} 그 글로 시작하는 path 요청만 */
+    var ms = +(localStorage.getItem("__lat") || 15), lp = {}; try { lp = JSON.parse(localStorage.getItem("__latp") || "{}"); } catch (e) {}
+    var path = q ? (q.row && q.row.path) || ((q.f || []).filter(function (x) { return x[0] === "path"; })[0] || [])[1] || "" : "";
+    Object.keys(lp).forEach(function (k) { if (path && String(path).indexOf(k) === 0) ms = +lp[k]; });
+    return ms;
+  }
   function coll(p) { return p.slice(0, p.lastIndexOf("/")); }
   function aiAnswer(id, req) {
     var delay = +(localStorage.getItem("__ai_delay") || 300);
@@ -37,12 +43,13 @@
   Q.prototype.upsert = function (row) { this.op = "upsert"; this.row = row; return this; };
   Q.prototype.delete = function () { this.op = "delete"; return this; };
   Q.prototype.update = function (d) { this.op = "update"; this.patch = d; return this; };
-  Q.prototype.then = function (res, rej) { var me = this; return new Promise(function (r) { setTimeout(r, lat()); }).then(function () { return me.exec(); }).then(res, rej); };
+  Q.prototype.then = function (res, rej) { var me = this; return new Promise(function (r) { setTimeout(r, lat(me)); }).then(function () { return me.exec(); }).then(res, rej); };
   Q.prototype.exec = function () {
     if (this.t === "owners") return { data: { user_id: "u1" }, error: null };
     DB = load();
     var f = this.f, match = function (p) { return f.every(function (x) { var k = x[0], v = x[1], row = DB[p]; if (k === "path") return p === v; if (k === "coll") return coll(p) === v; var m = /^data->>(.+)$/.exec(k); if (m) return row && row.data && String(row.data[m[1]]) === String(v); return true; }); };
     if (this.op === "select") {
+      var pf = f.filter(function (x) { return x[0] === "path"; })[0]; if (pf) LOG.push(["get", pf[1]]);
       var rows = Object.keys(DB).sort().filter(match).map(function (p) { return { path: p, data: DB[p].data, updated_at: DB[p].updated_at, id: p.slice(p.lastIndexOf("/") + 1) }; });
       if (this.single) return { data: rows[0] || null, error: null };
       if (this.rng) rows = rows.slice(this.rng[0], this.rng[1] + 1);

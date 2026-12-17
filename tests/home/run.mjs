@@ -5,7 +5,8 @@
    1 지도(프로젝트 · 미소속 · 미분류 · 흐름) 2 A~D 저장 · 새로고침 3 A~D 저장 실패 되돌림 4 오늘 A·B / C·D 접힘(상태 그대로) 5 태스크마다 앱 · 바꾸기
    6 QnA 합침(옛 3·7번 그대로 · 느낀 점·글 → sentence) 7 콘텐츠 · 오늘의 글 칸 빠짐 8 구간 세트 저장 · 다시 열어 고치기 · 지우기
    9 식단 사진 붙이기 · 다시 보기 · 실패 뒤 다시 올리기 10 공통 뒤로 · 앞으로 · 홈 + 스크롤 · 펼침 복원 11 다른 앱에도 단추 12 폰 · PC · 밝게 · 어둡게 넘침 없음
-   13 T3 Code와 함께하기 — 추천 · 확인 전 링크 없음 · 맥 앱 / 폰·웹(이름 없이 열쇠만) / 글 복사 · 넘긴 시각 · 안 열림 알림 · 여러 개 한꺼번에 · 폰 경로 */
+   13 T3 Code와 함께하기 — 추천 · 확인 전 링크 없음 · 맥 앱 / 폰·웹(이름 없이 열쇠만) / 글 복사 · 초안 열기 요청 시각(한국) · 안 열림 알림 · 확인 다시 쓰기 막기 · 여러 개 한꺼번에 · 폰 경로
+   14 QnA 자동 저장(빠른 다 썼어요 · 실패 · 앱 전환 보존 · AI 체크 막기) 15 학습 탭(러닝 노트 장소 · 위키 접음) · 작업실 기록 · C·D 추천 빠짐 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -141,6 +142,7 @@ await test(4, "오늘 탭 — A·B 위, C·D 는 접어서 따로(상태 그대�
   ok(t.ab.length === 1 && t.ab[0] === KEY_A, "A·B 목록: " + t.ab);
   ok(t.cd === false, "C·D 가 펼쳐져 있거나 없음: " + t.cd);
   ok(/\b1\b/.test(t.cdTx) || /1/.test(t.cdTx), "C·D 수: " + t.cdTx);
+  ok(await ev(`!document.querySelector('#today-prio [data-k="tdNone"]').closest('.fold').classList.contains('open')`), "안 정한 일이 펼쳐져 있음(A·B 가 있어도 없어도 접혀야)");
   const order = await ev(`(() => { const a = document.querySelector('.stepnow, #today-prio'); const s = [...document.querySelectorAll('#app > *')]; return s.indexOf(document.querySelector('#today-prio')) < s.indexOf(document.querySelector('#today-checks')); })()`);
   ok(order, "A·B 칸이 오늘 체크보다 아래");
 });
@@ -150,7 +152,10 @@ await test(5, "태스크마다 앱 — 자동 추측 · 직접 바꾸기 저장 
   await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
   const hrefs = await ev(`Object.fromEntries([...document.querySelectorAll('.tk')].map(t => [t.querySelector('.tk-t').textContent, (t.querySelector('.tk-go a') || {}).getAttribute ? t.querySelector('.tk-go a').getAttribute('href') : ""]))`);
   ok(hrefs[KEY_A] === "../course/", "강의 → course: " + hrefs[KEY_A]);
-  ok(hrefs[KEY_C] === "../ad/", "광고 → ad: " + hrefs[KEY_C]);
+  ok(/^\.\.\/ad\//.test(hrefs[KEY_C]), "광고 → ad: " + hrefs[KEY_C]);
+  /* 작업실(pw.data/main)이 이어 둔 과 → 광고 실습 그 과 */
+  await waitFor(`[...document.querySelectorAll('.tk')].find(t => t.querySelector('.tk-t').textContent === ${JSON.stringify(KEY_C)}).querySelector('.tk-go a').getAttribute('href') === "../ad/#book/C1"`, 4000, "광고 실습 C1 과 주소");
+  ok(await ev(`/광고 실습 C1에서 진행/.test([...document.querySelectorAll('.tk')].find(t => t.querySelector('.tk-t').textContent === ${JSON.stringify(KEY_C)}).textContent)`), "단추 이름에 과 없음");
   ok(hrefs["따로 콘텐츠 대본 쓰기"] === "../cw/", "콘텐츠 → cw: " + hrefs["따로 콘텐츠 대본 쓰기"]);
   ok(/^\.\.\/pw\/#t\//.test(hrefs["어디에도 없는 일"]), "기본 → 작업실 태스크: " + hrefs["어디에도 없는 일"]);
   await click(`.tk-go [data-act="tkappopen"][data-k="어디에도 없는 일"]`);
@@ -158,6 +163,13 @@ await test(5, "태스크마다 앱 — 자동 추측 · 직접 바꾸기 저장 
   await ev(`(() => { const s = document.querySelector('select[data-tkapp="어디에도 없는 일"]'); s.value = "bigrock"; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
   await waitFor(`(window.__fakeDocs()["marks/prio"].data.app || {})["어디에도 없는 일"] === "bigrock"`, 4000, "앱 저장");
   await waitFor(`[...document.querySelectorAll('.tk')].find(t => t.querySelector('.tk-t').textContent === "어디에도 없는 일").querySelector('.tk-go a').getAttribute('href') === "../bigrock/"`, 3000, "바뀐 주소");
+  /* 직접 정한 앱이 작업실 과 연결보다 먼저 */
+  await click(`.tk-go [data-act="tkappopen"][data-k="${KEY_C}"]`);
+  await waitFor(`document.querySelector('select[data-tkapp="${KEY_C}"]')`, 3000, "광고 앱 고르기");
+  await ev(`(() => { const s = document.querySelector('select[data-tkapp="${KEY_C}"]'); s.value = "cw"; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await waitFor(`[...document.querySelectorAll('.tk')].find(t => t.querySelector('.tk-t').textContent === ${JSON.stringify(KEY_C)}).querySelector('.tk-go a').getAttribute('href') === "../cw/"`, 4000, "직접 정한 앱이 먼저");
+  await ev(`(() => { const s = document.querySelector('select[data-tkapp="${KEY_C}"]'); s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await waitFor(`!((window.__fakeDocs()["marks/prio"].data.app || {})[${JSON.stringify(KEY_C)}])`, 4000, "앱 되돌리기");
 });
 
 await test(6, "QnA — 2·3번 합침 · 7번 없음 · 옛 3·7번 답은 그대로 · 그 밖에 느낀 점·글 → 오늘의 글 자리", async () => {
@@ -264,6 +276,39 @@ await test(9, "식단 사진 — 붙이기(줄여서) · 끼니 저장 · 다시
   await click('.mp-th'); await waitFor(`document.querySelector('[data-act="mealpicrm"]')`, 4000);
   await click('[data-act="mealpicrm"]');
   await waitFor(`!window.__fakeDocs()["meal.pic/${id0}"] && !window.__fakeDocs()["checks/${TODAY}"].data.meals[0].pic`, 4000, "사진 빼기");
+  /* 끼니 지우기 — 체크 저장이 실패하면 되돌리고 원본은 그대로, 성공하면 원본도 지움 */
+  const id1 = (await doc("checks/" + TODAY)).meals[1].pic.id;
+  ok(await doc("meal.pic/" + id1), "둘째 사진 원본 없음");
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "checks/" })), true`);
+  await click('#row-meal [data-act="mealdel"][data-id="' + ms[1].id + '"]');
+  await waitFor(`/끼니를 지우지 못해 되돌렸어요/.test(document.getElementById("app").textContent)`, 4000, "지우기 실패 알림");
+  ok(await ev(`!!document.querySelector('#row-meal [data-act="mealdel"][data-id="${ms[1].id}"]')`), "실패했는데 끼니가 화면에서 사라짐");
+  await sleep(300);
+  ok(await doc("meal.pic/" + id1), "체크 저장이 실패했는데 사진 원본을 지움");
+  ok((await doc("checks/" + TODAY)).meals.length === 2, "서버 끼니 수가 바뀜");
+  await ev(`localStorage.removeItem("__fail"), true`);
+  await click('#row-meal [data-act="mealdel"][data-id="' + ms[1].id + '"]');
+  await waitFor(`(window.__fakeDocs()["checks/${TODAY}"].data.meals || []).length === 1 && !window.__fakeDocs()["meal.pic/${id1}"]`, 4000, "끼니 · 원본 지우기");
+  /* 올리는 중에 지우기 — 올리기가 끝난 뒤 원본도 지운다(고아 원본 없음) */
+  await ev(`localStorage.setItem("__latp", JSON.stringify({ "meal.pic/": 1500 })), true`);
+  await putFile("#f-m-pick"); await waitFor(`document.querySelector('.mp-pre img')`, 8000, "미리보기 3");
+  await click('[data-act="mealadd"]');
+  await waitFor(`(window.__fakeDocs()["checks/${TODAY}"].data.meals || []).length === 2`, 4000, "끼니 3 저장");
+  const m3 = (await doc("checks/" + TODAY)).meals[1];
+  ok(await ev(`/사진 올리는 중/.test(document.querySelector('#row-meal').textContent)`), "올리는 중 표시 없음");
+  await click('#row-meal [data-act="mealdel"][data-id="' + m3.id + '"]');
+  await waitFor(`(window.__fakeDocs()["checks/${TODAY}"].data.meals || []).length === 1`, 4000, "올리는 중 지우기 저장");
+  await waitFor(`!window.__fakeDocs()["meal.pic/${m3.pic.id}"] && window.__FAKELOG.some(x => x[0] === "delete" && x[1] === "meal.pic/${m3.pic.id}")`, 6000, "올리는 중 지운 끼니의 사진 원본이 남음");
+  await ev(`localStorage.removeItem("__latp"), true`);
+  /* 붙여 둔 사진은 그 날짜에만 — 지난 날로 바꾸면 버린다 */
+  await putFile("#f-m-pick"); await waitFor(`document.querySelector('.mp-pre img')`, 8000, "미리보기 4");
+  await click('.tab[data-tab="notes"]'); await waitFor(`location.hash === "#notes"`, 3000);
+  await click('[data-act="nview"][data-v="cal"]'); await sleep(400);
+  ok(await ev(`!document.querySelector('.mp-pre')`), "지난 날 화면에 오늘 붙인 사진이 보임");
+  await click('[data-act="nview"][data-v="feed"], [data-act="nview"]:not([data-v="cal"])');
+  await click('.tab[data-tab="today"]'); await waitFor(`location.hash === "#today"`, 3000);
+  await click('#row-meal [data-act="openrow"]'); await sleep(300);
+  ok(await ev(`!document.querySelector('.mp-pre')`), "날짜를 바꿨다 와도 붙여 둔 사진이 남음");
 });
 
 await test(10, "공통 뒤로 · 앞으로 · 홈 — 탭 사이 · 스크롤 · 펼친 칸 복원", async () => {
@@ -345,7 +390,23 @@ await test(13, "T3 Code와 함께하기 — 고르기 · 확인 · 세 길 · �
     await ev(`document.querySelector('.t3conf a[href^="${mob ? "https://app.t3.codes" : "t3code:"}"]').click(), true`);
     await waitFor(`(((window.__fakeDocs()["marks/prio"] || {}).data || {}).sent || {})[${JSON.stringify(K)}]`, 4000, "넘긴 시각 저장");
     await waitFor(`/안 열린 것 같아요/.test(document.querySelector('.t3conf').textContent)`, 4000, "안 열림 알림");
-    ok(await ev(`/T3로 넘김/.test(${row}.textContent)`), "줄에 넘김 표시 없음");
+    ok(await ev(`/초안 열기 요청 \\d+\\/\\d+ \\d\\d:\\d\\d/.test(${row}.textContent) && !/T3로 넘김/.test(${row}.textContent)`), "줄에 「초안 열기 요청 시각」 표시 없음");
+    { const sent = (await doc("marks/prio")).sent[K], kst = new Date(Date.parse(sent) + 9 * 3600000), want = `${kst.getUTCMonth() + 1}/${kst.getUTCDate()} ${String(kst.getUTCHours()).padStart(2, "0")}:${String(kst.getUTCMinutes()).padStart(2, "0")}`;
+      ok(await ev(`${row}.textContent.includes(${JSON.stringify("초안 열기 요청 " + want)})`), "한국 시각 아님: " + want); }
+    /* 확인 다시 쓰기 막기 — 닫았다 열면 다시 확인 */
+    await ev(`document.querySelector('.t3conf [data-act="t3close"]').click(), true`);
+    await ev(`${row}.querySelector('[data-act="t3open"]').click(), true`);
+    await waitFor(`document.querySelector('.t3conf pre')`, 3000, "다시 연 확인 칸");
+    ok(await ev(`!document.querySelector('.t3conf a[href^="t3code:"]') && !!document.querySelector('.t3conf [data-act="t3ok"]')`), "닫았다 열었는데 확인 없이 링크가 있음");
+    /* 확인한 뒤 글이 바뀌면(중요도) 링크가 사라지고 다시 확인 */
+    await click('.t3conf [data-act="t3ok"]'); await waitFor(`document.querySelector('.t3conf a[href^="t3code:"]')`, 3000, "다시 확인 링크");
+    await ev(`${row}.querySelector('.pq-b[data-v="B"]').click(), true`);
+    await waitFor(`(window.__fakeDocs()["marks/prio"].data.p || {})[${JSON.stringify(K)}] === "B"`, 4000, "중요도 바꿈");
+    await waitFor(`!document.querySelector('.t3conf a[href^="t3code:"]') && /넘길 글이 바뀌었어요/.test(document.querySelector('.t3conf').textContent)`, 3000, "글이 바뀌면 링크 사라짐");
+    ok(/중요도 B/.test(await text(".t3conf pre")), "바뀐 글이 안 보임");
+    await ev(`${row}.querySelector('.pq-b[data-v="B"]').click(), true`);
+    await waitFor(`!((window.__fakeDocs()["marks/prio"].data.p || {})[${JSON.stringify(K)}])`, 4000, "중요도 되돌림");
+    await ev(`document.querySelector('.t3conf [data-act="t3close"]').click(), true`);
     /* 진행 방법 직접 정하기 — 앱으로 */
     await ev(`${row}.querySelector('[data-act="tkappopen"]').click(), true`);
     await waitFor(`document.querySelector('select[data-tkhow]')`, 3000);
@@ -372,6 +433,70 @@ await test(13, "T3 Code와 함께하기 — 고르기 · 확인 · 세 길 · �
   ok(await ev(`!document.querySelector('.t3q a[href^="t3code:"]')`), "여러 개 — 확인 전에 링크");
   await click('[data-act="t3okall"]');
   await waitFor(`document.querySelectorAll('.t3q a[href^="t3code:"]').length === 2 && document.querySelectorAll('.t3q a[href^="https://app.t3.codes/"]').length === 2`, 4000, "여러 개 링크");
+  await click('[data-act="t3back"]'); await click('[data-act="t3make"]'); await waitFor(`document.querySelector('[data-act="t3okall"]')`, 3000, "다시 고른 뒤 확인");
+  ok(await ev(`!document.querySelector('.t3q a[href^="t3code:"]')`), "다시 고르고 와도 앞 확인이 남음");
+});
+
+await test(14, "QnA 자동 저장 — 1.2초 안에 「다 썼어요」 · 실패면 「다시 저장」 · 다른 앱으로 가도 글 보존 · AI 가 안 쓰는 체크 못 켬", async () => {
+  await home("#today");
+  await click('#row-qna [data-act="openrow"]');
+  await waitFor(`document.querySelector('#f-sentence-text')`, 3000, "QnA 칸");
+  await ev(`(() => { const t = document.querySelector('#f-sentence-text'); t.focus(); t.value = "빨리 쓴 느낀 점"; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await click('#row-qna [data-act="donedetail"]');   /* 1.2초 전에 */
+  await waitFor(`(() => { const d = window.__fakeDocs()["checks/${TODAY}"].data; return d.notes.sentence && d.notes.sentence.text === "빨리 쓴 느낀 점" && d.items.sentence === true && d.items.qna === true; })()`, 4000, "빨리 「다 썼어요」 — sentence 체크");
+  /* 저장 실패 — 「자동 저장됨」을 띄우지 않고 「다시 저장」 */
+  await click('#row-qna [data-act="openrow"]'); await waitFor(`document.querySelector('#f-qna-a1')`, 3000);
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "checks/" })), true`);
+  await ev(`(() => { const t = document.querySelector('#f-qna-a1'); t.focus(); t.value = "실패할 글"; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await waitFor(`/저장하지 못했어요/.test(document.querySelector('#auto-qna').textContent)`, 5000, "실패 표시");
+  ok(await ev(`!/자동 저장됨/.test(document.querySelector('#auto-qna').textContent) && !document.querySelector('#auto-retry-qna').hidden`), "실패인데 저장됨 · 다시 저장 단추 없음");
+  ok(await ev(`/실패할 글/.test(localStorage.getItem("brainy-home.draft.v1") || "")`), "이 기기에 글을 들고 있지 않음");
+  ok((await doc("checks/" + TODAY)).notes.qna.a1 !== "실패할 글", "실패했는데 서버에 있음");
+  await ev(`localStorage.removeItem("__fail"), true`);
+  await click('#auto-retry-qna');
+  await waitFor(`window.__fakeDocs()["checks/${TODAY}"].data.notes.qna.a1 === "실패할 글" && /자동 저장됨/.test(document.querySelector('#auto-qna').textContent)`, 4000, "다시 저장");
+  ok(await ev(`!/실패할 글/.test(localStorage.getItem("brainy-home.draft.v1") || "")`), "저장했는데 임시 글이 남음");
+  /* 쓰자마자 다른 앱으로 — 서버가 못 받아도 다음에 열면 되살려 저장 */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "checks/" })), true`);
+  await ev(`(() => { const t = document.querySelector('#f-qna-a1'); t.focus(); t.value = "다른 앱 가기 전 글"; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await go("/pw/index.html"); await sleep(500);
+  await ev(`localStorage.removeItem("__fail"), true`);
+  await ev(`history.back(), true`); await waitFor(homeReady, 10000);
+  await waitFor(`window.__fakeDocs()["checks/${TODAY}"].data.notes.qna.a1 === "다른 앱 가기 전 글"`, 5000, "되살려 저장");
+  await waitFor(`/되살려 다시 저장했어요/.test(document.getElementById("app").textContent)`, 3000, "되살림 알림");
+  /* AI 도구: 안 쓰는 체크(sentence · content)는 켜지 않는다 */
+  const src = readFileSync(join(ROOT, "home", "index.html"), "utf8");
+  ok(/CHECK_KEYS = ITEM_KEYS\.filter\(function \(k\) \{ return k !== "sentence" && k !== "content"/.test(src) && /enum: CHECK_KEYS/.test(src) && /CHECK_KEYS\.indexOf\(k\) < 0/.test(src), "check_item 이 sentence · content 를 막지 않음");
+});
+
+await test(15, "학습 탭 · 작업실 기록 · C·D 는 지금/다음 추천에서 빠짐", async () => {
+  await home("#wiki");
+  ok(await ev(`/학습/.test(document.querySelector('#tab-wiki').textContent) && /학습/.test(document.querySelector('.head h1').textContent)`), "탭 이름이 학습 아님");
+  await waitFor(`document.querySelector('.pal-i')`, 4000, "러닝 노트 장소");
+  const pal = await ev(`[...document.querySelectorAll('.pal-i')].map(a => [a.getAttribute('href'), a.textContent])`);
+  ok(pal.length === 2 && pal[0][0] === "../palace/#place/" + encodeURIComponent("현장") && /장 2 · 면 3/.test(pal[0][1]) && /이름 붙인 면 1 · 놓은 것 1/.test(pal[0][1]) && /1장 현관/.test(pal[0][1]), "장소 요약: " + JSON.stringify(pal));
+  const gets = await ev(`window.__FAKELOG.filter(x => x[0] === "get").map(x => x[1])`);
+  ok(gets.includes("vo.data/palace") && !gets.includes("vo.data/main"), "읽은 문서: " + gets);
+  const wp = await ev(`(() => { const f = document.querySelector('[data-k="wikiPages"]'); const all = [...document.querySelectorAll('#app section, #app .card')]; return { closed: f && !f.closest('.fold').classList.contains('open'), last: !!f && ["#flow", ".palc", ".lvflow", ".zflow", ".dmap"].every(q => { const e = document.querySelector(q); return !e || !!(e.compareDocumentPosition(document.querySelector('#wiki-pages')) & Node.DOCUMENT_POSITION_FOLLOWING); }) }; })()`);
+  ok(wp.closed, "위키 페이지가 펼쳐져 있음"); ok(wp.last, "위키 페이지가 맨 뒤가 아님");
+  /* 태스크 누르면 작업실 상태 · 다음 · 최근 로그 */
+  await home("#work/tasks");
+  await waitFor(`document.querySelector('[data-act="tkinfo"][data-k="${KEY_C}"]')`, 4000);
+  await click(`[data-act="tkinfo"][data-k="${KEY_C}"]`);
+  await waitFor(`/꾸민 결과 로그/.test((document.querySelector('.tk-info') || {}).textContent || "")`, 4000, "작업실 로그");
+  const inf = await text(".tk-info"); ok(/작업실 상태/.test(inf) && /C1 과 실습 칸 열기/.test(inf) && /광고 실습 C1/.test(inf), "기록 칸: " + inf);
+  ok(await ev(`window.__FAKELOG.filter(x => x[0] === "get" && x[1] === "pw.data/main").length >= 1`), "pw.data/main 을 안 읽음");
+  /* C·D 로 내리면 지도 「지금 · 다음」에 안 나옴 */
+  await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
+  await click(prioBtn(KEY_A, "D")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_A)}] === "D"`, 4000);
+  await home("#work", false);
+  const fl = await text(".pcard2 .pc-flow");
+  ok(!/강의 실습/.test(fl) && !/광고 세트/.test(fl) && /C · D 로 뒤로 둔 일 2개/.test(fl), "C·D 가 지금/다음에 나옴: " + fl);
+  await home("#today", false);
+  ok(await ev(`!document.querySelector('#today-prio [data-k="tdNone"]').closest('.fold').classList.contains('open') && /A~D 안 정한 일/.test(document.querySelector('#today-prio').textContent)`), "안 정한 일이 펼쳐짐");
+  ok(await ev(`/⏸/.test(document.querySelector('#today-prio').textContent)`), "C·D 칸 없음");
+  await home("#work/p/" + encodeURIComponent("나 프로젝트 하위"), false);
+  ok(/보류/.test(await ev(`[...document.querySelectorAll('.fhead')].map(x => x.textContent).join("|")`)), "보류 칸이 안 보임");
 });
 
 P.close(); chrome.close(); server.close();

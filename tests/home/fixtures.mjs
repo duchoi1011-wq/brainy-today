@@ -44,6 +44,16 @@ export const SEED = {
   "proj/p1": { id: "p1", name: "가 프로젝트 큰 방향", body: "# 허브\n" + long, tasks: [{ title: "T-강의 실습 마치기 Part 3", status: "진행", due: ago(2), body: "본문" }, { title: "T-광고 세트 만들기", status: "할일", due: "", body: "" }], done: [{ title: "T-끝난 일 하나", done: ago(3) }, { title: "T-끝난 일 둘", done: ago(5) }], cards: [], meetings: [], exportedAt: `${TODAY} 06:00` },
   "vocab/main": { terms: [{ t: "낱말1", d: "뜻1", c: "영역", lv: 1, core: true }, { t: "낱말2", d: "뜻2", c: "영역", lv: 2, core: true }, { t: "낱말3", d: "뜻3", c: "영역", lv: 3 }, { t: "낱말4", d: "뜻4", c: "영역", lv: 4 }] },
   "marks/prio": { p: { "광고 세트 만들기": "C" }, app: {}, at: {} },
+  /* 프로젝트 작업실(pw_app.py) 문서 — 이름으로 맞춘다. 광고 세트 만들기는 광고 실습 C1 과와 이어 둠 */
+  "pw.data/main": { updatedAt: `${TODAY}T06:00:00+09:00`, projects: [], today: [], tasks: [
+    { key: "k1", name: "광고 세트 만들기", project: "가 프로젝트 큰 방향", status: "할일", ad: "C1", next: "C1 과 실습 칸 열기", log: [`[${ago(4)}] 생성 | 할일 — 꾸민 로그 하나`, `[${ago(1)}] 수정 | 교과서 칸 넣음 — 꾸민 결과 로그`], updated: ago(1) },
+    { key: "k2", name: "강의 실습 마치기 Part 3", project: "가 프로젝트 큰 방향", status: "진행", next: "CH2 실습", log: [`[${ago(2)}] 진행 | 꾸민 진행 로그`], updated: ago(2) }
+  ] },
+  "vo.data/main": { big: "이 문서는 홈이 받으면 안 됨" },
+  "vo.data/palace": { updatedAt: TODAY, palaces: [
+    { name: "궁전-현장", cat: "영어 회화", for: "영어 회화장", kind: "기존", goal: 100, chapters: [{ n: 1, name: "현관", faces: 2, slots: [{ no: "1-1", name: "신발장", placed: "word1", memo: "" }, { no: "1-2", name: "", placed: "", memo: "" }] }, { n: 2, name: "", faces: 1, slots: [{ no: "2-1", name: "", placed: "", memo: "" }] }] },
+    { name: "궁전-집", cat: "", for: "", kind: "즉석", goal: 0, chapters: [] }
+  ] },
   [`checks/${TODAY}`]: { date: TODAY, items: { worship: true }, notes: { qna: { a1: "깨달은 것 글", a3: "예전 3번 답", a7: "예전 7번 기도 답" } }, meals: [], spend: [] },
   [`checks/${ago(1)}`]: { date: ago(1), items: { workout: true, sentence: true }, notes: { sentence: { text: "어제 쓴 오늘의 글" } }, meals: [], spend: [] }
 };
