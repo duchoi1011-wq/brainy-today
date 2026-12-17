@@ -15,7 +15,8 @@ var HELP = {
     cxfix: "쓴 글을 맥 Claude가 다듬은 안으로 보여 줘요(1~3분). 칸을 바로 바꾸지는 않아요.",
     cxuse: "Claude가 다듬은 안을 칸에 채워요. 「저장」을 눌러야 들어가요.",
     shootonly: "켜진 컨셉 안에서만 추천할지, 컨셉을 중심에 두고 다른 형식도 섞을지 정해요.",
-    wordrec: "켜진 컨셉을 기준으로 맥 Claude가 정체성 세부 단어 · 구매자 욕구 · 판매 단어 후보를 골라 와요(몇 분). 넣기는 ＋를 누른 것만.",
+    wordrec: "켜진 컨셉(모두 꺼졌으면 브랜드 정보)을 기준으로 맥 Claude가 정체성 세부 단어 · 구매자 욕구 · 판매 단어 후보를 골라 와요(몇 분). 결과는 「🗺 내 축 · 단어」 맨 아래에 떠요. 넣기는 ＋를 누른 것만.",
+    wrjump: "이 칸 맨 아래 「✨ 단어 추천 결과」로 내려가요.",
     wrid: "이 단어를 그 축의 정체성 세부 단어로 넣어요. 맥이 이 단어로 연관 검색어를 받아요.",
     wrneed: "이 말을 「구매자 욕구」 목록에 넣어요. 영상 분석이 시청자 욕구와 견줄 때 써요.",
     wordadd: "이 단어를 그 상품의 판매 단어로 넣어요. 맥이 이 단어로 연관 검색어를 받아요.",
@@ -64,7 +65,7 @@ var HELP = {
     lkauto: "맥이 공감 댓글을 골라 아이디어 → 대본까지 이어서 해요(시작 전 확인)."
   },
   go: {
-    "kw|seed": "키워드 탭에서 이 단어로 찾은 연관 검색어를 열어요.",
+    "kw|seed": "「키워드 찾기」에서 이 단어로 찾은 연관 검색어를 열어요.",
     newbrand: "질문에 답하며 새 브랜드를 만드는 칸으로 가요.",
     refpage: "참고 페이지(레퍼런스 채널 카드)로 가요.",
     "ref|refView=search": "키워드로 찾은 콘텐츠 목록으로 가요. ☆로 좋은 영상을 기억해요."
@@ -89,7 +90,12 @@ function helpApply(root){
     var it = box.classList && box.classList.contains("it") ? box.querySelector(":scope > .it-m") : null;   // 목록 줄 오른쪽 단추 → 글 칸 아래에
     var tgt = it || box; tgt.__hx = tgt.__hx || {}; if(tgt.__hx[k]) return; tgt.__hx[k] = 1;   // 같은 줄에선 한 번만
     var s = document.createElement("span"); s.className = "hx"; s.textContent = t;
-    if(it || out){ s.classList.add("hx-b"); if(!row) s.textContent = (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 20) + " — " + t }
+    if(it || out){ s.classList.add("hx-b");
+      if(!row){   // 줄 밖으로 뺀 설명 — 같은 일을 하는 칩이 여럿이면 첫 칩 이름 대신 「이 줄의 칩 n개 모두」 (첫 단어만 설명하는 것처럼 보이지 않게 · 2026-12-18 검수)
+        var same = [].filter.call(host.querySelectorAll("button[data-act],button[data-go]"), function(b){ return (b.dataset.act || (b.dataset.go || "").split("=")[0]) === k }).length;
+        s.textContent = same > 1 ? "이 줄의 칩 " + same + "개 모두 — " + t : (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 20) + " — " + t;
+        if(same > 1) s.classList.add("hx-grp");
+      } }
     if(it) it.appendChild(s); else host.insertAdjacentElement("afterend", s);
   });
 }
@@ -100,7 +106,7 @@ function viewHelpSet(){
     "<button class=\"chip" + (HELP_ON ? " on" : "") + "\" data-act=\"helpmode\" data-v=\"1\" aria-pressed=\"" + HELP_ON + "\">켜기</button>" +
     "<button class=\"chip" + (HELP_ON ? "" : " on") + "\" data-act=\"helpmode\" data-v=\"0\" aria-pressed=\"" + !HELP_ON + "\">끄기</button></div>" +
     "<p class=\"lead\" style=\"margin-top:8px\">켜면 화면 곳곳의 주요 버튼 옆에 「누르면 무슨 일이 생기나」가 한 줄씩 붙어요. 이 기기에서 기억해서 다음에 열어도 그대로예요(다른 기기는 따로 켜요).</p>" +
-    "<h4>이렇게 보여요</h4><div class=\"list\">" + ex.map(function(k){ return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc({ wordrec: "✨ 켜진 컨셉으로 단어 추천받기", cxon: "🧭 컨셉 칩", autosearch: "🤖 Claude가 골라서 찾기", recommend: "추천 받기", confirm: "✅ 컨펌" }[k]) + "</b></div><div class=\"it-d\">" + esc(HELP.act[k]) + "</div></div></div>" }).join("") + "</div></section>";
+    "<h4>이렇게 보여요</h4><div class=\"list\">" + ex.map(function(k){ return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc({ wordrec: "✨ 켜진 컨셉(또는 브랜드 정보)으로 단어 추천받기", cxon: "🧭 컨셉 칩", autosearch: "🤖 Claude가 골라서 찾기", recommend: "추천 받기", confirm: "✅ 컨펌" }[k]) + "</b></div><div class=\"it-d\">" + esc(HELP.act[k]) + "</div></div></div>" }).join("") + "</div></section>";
 }
 function helpAct(name, el){
   if(name !== "helpmode") return false;

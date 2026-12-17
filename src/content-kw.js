@@ -83,7 +83,7 @@ function wordRecs(name){   // 지금 켜진 컨셉 기준으로 받은 추천만
 function wordRecBarHtml(){   // 판매 상품 카드 위 — 추천받기는 「🗺 내 축 · 단어」의 추천과 같은 일(정체성 · 욕구 · 판매 단어 한 번에)
   var st = wrState();
   return "<div class=\"acts\" style=\"margin:4px 0 8px\"><button class=\"btn sm\" data-act=\"wordrec\"" + (st.busy ? " disabled" : "") + ">" +
-    (st.busy ? "맥이 단어 고르는 중…" : "✨ 켜진 컨셉으로 단어 추천받기") + "</button>" +
+    wordRecLabel(st.busy) + "</button>" +
     "<span class=\"muted\" style=\"font-size:13px\">" + (st.current ? "지금 컨셉 기준 추천 " + esc(wrWhen(st.d.updatedAt)) + " — 상품 칸을 펴면 보여요" : "판매 단어 · 정체성 단어 · 구매자 욕구를 한 번에 골라 와요 — 결과는 위 「🗺 내 축 · 단어」와 상품 칸에") + "</span></div>";
 }
 function wordRecHtml(name, n){
@@ -104,7 +104,7 @@ function wordRecHtml(name, n){
 /* 키워드 탭 맨 위 — 씨앗을 고르면 그 씨앗의 연관 검색어. 단어 고치기는 브랜드 탭 한 곳에서 */
 function seedsHtml(){
   var sd = seedsOf(), s = S(), src = SEED_SRC.filter(function(o){ return o[0] === seedSrc() })[0];
-  var help = "<details class=\"help\"><summary>씨앗 단어 · 기준</summary><p class=\"lead\">브랜드 정체성 단어와 상품 판매 단어마다 받은 연관 검색어예요. 쓸 검색어에 ★을 누르면 「검증한 키워드」가 되고, 다음 단계(조사·추천·대본)는 ★한 것 위주로 가요. 씨앗 단어는 브랜드 탭에서 고쳐요.</p>" + dsLine("word") + dsLine("kw") + "</details>";
+  var help = "<details class=\"help\"><summary>씨앗 단어 · 기준</summary><p class=\"lead\">브랜드 정체성 단어와 상품 판매 단어마다 받은 연관 검색어예요. 쓸 검색어에 ★을 누르면 「고른 키워드」가 되고(★은 고른 표시예요 — 검색량 재확인이나 성과 보장은 아니에요), 다음 단계(조사·추천·대본)는 ★한 것 위주로 가요. 씨앗 단어는 브랜드 탭에서 고쳐요.</p>" + dsLine("word") + dsLine("kw") + "</details>";
   var h = sd.length ? "" : "<section class=\"card\"><p class=\"note\">아직 씨앗 단어가 없어요. <button class=\"btn sm\" data-go=\"brand\">브랜드 탭에서 넣기 →</button></p></section>";
   var pickW = ui.seed && sd.some(function(x){ return x.word === ui.seed }) ? ui.seed : (sd[0] || {}).word;
   if(pickW){
@@ -262,7 +262,7 @@ function viewKw(){
   var nP = c.filter(function(x){ return x.kind === "상품" }).length;
   if(tab === "kw") return h0 + searchBoxHtml();   // 키워드 › 씨앗별 검색어 (전체 키워드 · 주제 묶음 · 깊게 조사는 「전체 키워드」 칸 — 2026-11-18 동욱 "늘어지는 건 새 탭으로")
   var h = "<section class=\"card\"><details><summary>깊게 조사 — 경쟁사·레퍼런스 20개·시트·카드까지 (맥의 Claude) · 후보 " + c.length + "개</summary>" +
-    "<p class=\"lead\" style=\"margin-top:8px\">상품 " + s.ratio + " : 정체성 " + (100 - s.ratio) + " 비율로 뽑되, ★한 검증 키워드를 먼저 다 넣고 남은 자리만 점수순으로 채워요. 「★만 조사」를 켜면 ★한 것만 조사해요. ✕는 빼기 — 뺀 것은 아래 「뺀 것」 칩에서 되살려요." +
+    "<p class=\"lead\" style=\"margin-top:8px\">상품 " + s.ratio + " : 정체성 " + (100 - s.ratio) + " 비율로 뽑되, ★한 키워드를 먼저 다 넣고 남은 자리만 점수순으로 채워요. 「★만 조사」를 켜면 ★한 것만 조사해요. ✕는 빼기 — 뺀 것은 아래 「뺀 것」 칩에서 되살려요." +
     (c.length < s.count ? " 조건에 맞는 키워드가 " + (s.count - c.length) + "개 모자라요 — 아래 조건을 풀거나 조사를 돌려 새 키워드를 받으세요." : "") + "</p>" +
     "<div class=\"chips\" style=\"margin-bottom:6px\"><button class=\"chip" + (s.pinOnly ? " on" : "") + "\" data-set=\"pinOnly=" + !s.pinOnly + "\">★만 조사</button><button class=\"chip" + (s.buyOnly ? " on" : "") + "\" data-set=\"buyOnly=" + !s.buyOnly + "\">상품은 구매 결만</button>" +
     "<button class=\"chip" + (s.fresh ? " on" : "") + "\" data-set=\"fresh=" + !s.fresh + "\">이미 조사한 것 빼기</button></div>" +

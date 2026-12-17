@@ -285,6 +285,8 @@ details.gone{margin-top:12px}details.gone .it{padding:8px 0}
 .wm-w{display:inline-flex;align-items:center}.tag.wm-need{white-space:normal;text-align:left}
 .wr{margin-top:14px;padding-top:4px;border-top:1.5px dashed var(--line)}.wr h4{margin-top:10px}.wr-when{margin:8px 0 2px}
 .wr-old{opacity:.85}.wr-old .chip{opacity:.8}
+.wr-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:2px 0 10px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}.wr-top .it-d{flex:1 1 220px;margin:0}
+.hx-grp{font-weight:650}
 .mean{margin:6px 0 8px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:13px;line-height:1.55}
 .mean b{display:inline-block;margin-right:6px;font-size:12px;color:var(--accent)}
 .mean-n{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.mean-n b{margin-right:2px}
@@ -448,8 +450,8 @@ function send(kind, text, params){
   if(pastOn()){ toast(PAST_BLOCK); return }
   var id = "c" + Date.now().toString(36), at = new Date().toISOString(), b = B();
   if(BASE_KINDS[kind] && b){ params = Object.assign(baseParams(), params || {}); text += baseText() }
-  var cp = b && !NO_CONCEPT[kind] ? conceptParams(b) : null;
-  if(cp){ params = Object.assign({}, params || {}, cp); text += " · 🧭 컨셉 " + cp.concepts.length + "개" + (cp.shoot && !cp.shoot.only ? " 중심 + 넓게" : "") + "를 먼저 따름" }   // 브랜드 탭 「🧭 컨셉」 켜진 것 전부 (content-profile.js conceptParams · 2026-12-10 · 12-11)
+  var cp = b && !NO_CONCEPT[kind] ? conceptSendParams(b) : null;   // 모두 꺼졌으면 concepts: [] 를 분명히 — 맥이 옛 컨셉으로 채우지 않게 (2026-12-18 검수)
+  if(cp){ params = Object.assign({}, params || {}, cp); text += cp.concepts.length ? " · 🧭 컨셉 " + cp.concepts.length + "개" + (cp.shoot && !cp.shoot.only ? " 중심 + 넓게" : "") + "를 먼저 따름" : " · 🧭 켜진 컨셉 없음 — 브랜드 정보만" }   // 브랜드 탭 「🧭 컨셉」 켜진 것 전부 (content-profile.js conceptParams · 2026-12-10 · 12-11)
   var data = { text: "🎬 콘텐츠 기획 — " + (b ? b.name : (params && params.name) || "") + " " + text, from: "content", app: "content", kind: kind,
     brand: cur || "", params: params || {}, createdAt: at, sentAt: at, status: "보내는 중", result: "" };
   CMDS.unshift(Object.assign({ id: id }, data));

@@ -46,7 +46,7 @@ function meanHtml(what, next){ return "<div class=\"mean\"><p><b>뜻</b> " + wha
 function nxBtn(label, attrs, busy, sub){ return "<button class=\"btn sm" + (sub ? "" : " primary") + "\" " + attrs + (busy ? " disabled" : "") + ">" + esc(busy ? "맥이 하는 중…" : label) + "</button>" }
 function viewSum(){
   var b = B(); if(!b) return "<p class=\"empty\">브랜드를 먼저 고르세요.</p>";
-  var s = S(), sd = seedsOf(), all = scored(), pins = all.filter(function(x){ return s.pin[x.kw] });
+  var s = S(), sd = seedsOf(), all = scored(), pins = all.filter(function(x){ return s.pin[x.kw] && !s.ex[x.kw] }), exN = all.filter(function(x){ return s.ex[x.kw] }).length;   // nextStep 과 같은 셈 — 제외(✕)한 키워드는 빼고
   var seedKw = all.filter(function(x){ return (x.seed || []).length });
   var rc = part("rec"), rd = rc && rc.rounds && rc.rounds[rc.rounds.length - 1], picks = rd ? rd.items.filter(function(x){ return isLongRec(x) && s.pick[x.id] }) : [];
   var sc = part("script"), scripts = (sc && sc.items) || [];
@@ -58,7 +58,7 @@ function viewSum(){
     sumConceptLine() + "<div class=\"flow\">" +
     box(1, "씨앗 단어", sd.length, "정체성 " + sd.filter(function(x){ return x.kind === "정체성" }).length + " · 상품 " + sd.filter(function(x){ return x.kind === "상품" }).length, "kw") +
     box(2, "뽑은 검색어", seedKw.length, "씨앗이 든 연관 검색어", "kw") +
-    box(3, "검증", pins.length + " · " + picks.length, "★ 키워드 · 고른 주제", "rec") +
+    box(3, "고른 것", pins.length + " · " + picks.length, "★ 고른 키워드 · 고른 주제", "rec") +
     box(4, "레퍼런스", chs.length, "채널" + (nNew ? " · 새 영상 " + nNew : "") + " · 조사 영상 " + refs.length, "ref|refView=chans") +
     box(5, "대본", scripts.length, scripts.length ? scripts.map(function(x){ return x.status || "초안" }).filter(function(v, i, a){ return a.indexOf(v) === i }).join(" · ") : "아직", "script") +
     "</div></section>";
@@ -72,17 +72,21 @@ function viewSum(){
         "<div class=\"it-d\">" + (it.slice(0, 4).map(function(y){ return (s.pin[y.kw] ? "★" : "") + esc(y.kw) + " <span class=\"num\">" + fmt(y.total) + "</span>" }).join(" · ") || "아직 안 받음") + "</div></div>" +
         "<button class=\"btn sm\" data-go=\"kw|seed=" + esc(x.word) + "\">보기</button></div>" }).join("") + "</div>"
       : "<p class=\"lead\">씨앗 단어가 아직 없어요. 브랜드 탭에서 정체성 단어와 상품 판매 단어를 넣으세요.</p>") + "</section>";
-  /* ② 검증한 키워드 · 주제 → 대본 */
+  /* ② 고른 키워드(★) · 고른 주제 → 대본 */
   var nx = nextStep() || {}, noScr = picks.filter(function(x){ return !scriptOf(x.id) });
-  var kwNext = !pins.length ? (sd.length ? nxBtn("🤖 Claude가 골라서 찾기", "data-act=\"autosearch\"", autoState().running) + nxBtn("직접 ★ 고르기", "data-go=\"kw\"", false, true) : nxBtn("브랜드에서 단어 넣기", "data-go=\"brand\""))
+  /* 「다음」은 아래 고정 「다음 단계」 줄(nextStep)과 같은 단계를 가리킨다 — 단어 없음 · 받는 중 · ★ 없음 · 안 찾은 ★ · 그 뒤 */
+  var kwNext = nx.n === 1 ? nxBtn("브랜드에서 단어 넣기", "data-go=\"brand\"")
+    : nx.wait ? "<span class=\"it-d\">⏳ " + esc(nx.d) + " 끝나면 ★을 고르거나 🤖 Claude에게 맡길 수 있어요.</span>" + nxBtn("받는 중인 단어 보기", "data-go=\"kw\"", false, true)
+    : nx.n === 3 ? nxBtn("🤖 Claude가 골라서 찾기", "data-act=\"autosearch\"", autoState().running) + nxBtn("직접 ★ 고르기", "data-go=\"kw\"", false, true)
     : nx.act === "searchnew" ? nxBtn(nx.btn, "data-act=\"searchnew\"", searchState().busy) : nxBtn("찾은 콘텐츠 보기 · ☆", "data-go=\"ref|refView=search\"", false, true);
   var topicNext = noScr.length ? nxBtn("대본 " + noScr.length + "편 만들기", "data-act=\"script\"", openCmd("script"))
     : picks.length ? nxBtn("대본 읽고 컨펌", "data-go=\"script\"")
     : rd ? nxBtn("추천 순서대로 2편 대본까지", "data-act=\"recgo\" data-n=\"2\"", openCmd("script")) + nxBtn("추천에서 ＋로 고르기", "data-go=\"rec\"", false, true)
     : pins.length ? nxBtn("추천 받기", "data-act=\"recommend\"", openCmd("recommend")) : "<span class=\"it-d\">★ 키워드를 먼저 고르면 추천을 받을 수 있어요.</span>";
-  h += "<section class=\"card\"><div class=\"card-h\"><h3>② 검증한 키워드와 주제</h3>" + goBtn("추천 탭", "rec") + "</div>" +
-    "<h4>★ 검증한 키워드 <span class=\"num muted\">" + pins.length + "</span></h4>" +
-    meanHtml("검증한 키워드(★) = 뽑은 검색어 가운데 실제 검색량을 보고 「이 말로 찍자」고 고른 말이에요. 이 말로 유튜브에서 잘 된 콘텐츠를 찾고, 추천과 대본도 이 말 위주로 나와요.", kwNext) +
+  h += "<section class=\"card\"><div class=\"card-h\"><h3>② 고른 키워드와 주제</h3>" + goBtn("추천 탭", "rec") + "</div>" +
+    "<h4>★ 고른 키워드 <span class=\"num muted\">" + pins.length + "</span></h4>" +
+    meanHtml("★ = 뽑은 검색어 가운데 내가 직접 ★을 누르거나 🤖 Claude가 자동으로 골라 ★한 말이에요. 이 말로 유튜브 콘텐츠를 찾고, 추천과 대본도 이 말 위주로 나와요. 옆 숫자는 받아 온 검색량이지만, ★ 자체가 검색량을 다시 확인했다거나 잘 될 거라는 보장은 아니에요." +
+      (exN ? " ✕로 제외한 키워드 " + exN + "개는 세지 않고 찾기 · 추천에도 안 써요." : ""), kwNext) +
     (pins.length ? "<div class=\"chips\">" + pins.map(function(x){ return "<span class=\"tag " + (x.kind === "상품" ? "p" : "i") + "\">" + esc(x.kw) + " · " + fmt(x.total) + "</span>" }).join("") + "</div>"
       : "<p class=\"lead\">아직 없어요. 키워드 탭의 씨앗별 검색어에서 ★을 누르세요.</p>") +
     "<h4>고른 주제 → 대본 <span class=\"num muted\">" + picks.length + "</span></h4>" +
@@ -99,14 +103,14 @@ function viewSum(){
   chs.forEach(function(c){ if(!groups[c.group]){ groups[c.group] = []; order.push(c.group) } groups[c.group].push(c) });
   var proof = refs.filter(function(x){ return x.buyer === "✓" && isProof(x) }).length, rounds = (ref && ref.rounds) || [];
   h += "<section class=\"card\"><div class=\"card-h\"><h3>③ 레퍼런스 채널과 조사 시트</h3>" + goBtn("참고 페이지", "refpage") + "</div>" +
-    meanHtml("레퍼런스 채널 = 내 상품 · 정체성과 닿아서 참고하는 채널 목록이에요. 대본은 검증한 키워드 · 주제를 이 채널들의 말하는 방식 · 구성을 참고해 써요(그대로 따라 하지는 않아요).",
+    meanHtml("레퍼런스 채널 = 내 상품 · 정체성과 닿아서 참고하는 채널 목록이에요. 대본은 ★ 고른 키워드 · 고른 주제를 이 채널들의 말하는 방식 · 구성을 참고해 써요(그대로 따라 하지는 않아요).",
       !chs.length ? nxBtn("참고 페이지 채우기", "data-go=\"refpage\"") : nNew ? nxBtn("새 영상 " + nNew + "개 보기", "data-go=\"ref|refView=chans\"") + nxBtn("참고 페이지에서 더 찾기", "data-go=\"refpage\"", false, true) : nxBtn("참고 페이지에서 더 찾기", "data-go=\"refpage\"", false, true)) +
     (order.length ? "<div class=\"list\">" + order.map(function(g){
       var l = groups[g], nw = 0; l.forEach(function(c){ var n = chan && chan.items && chan.items[c.name]; if(n) nw += n.videos.filter(isNew).length });
       return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc(g) + "</b> <span class=\"num muted\">" + l.length + "곳</span>" + (nw ? " <span class=\"tag ok\">새 영상 " + nw + "</span>" : "") + "</div>" +
         "<div class=\"it-d\">" + l.slice(0, 4).map(function(c){ return esc(c.name) }).join(" · ") + (l.length > 4 ? " …" : "") + "</div></div></div>" }).join("") + "</div>"
       : "<p class=\"lead\">레퍼런스 채널 카드가 아직 없어요.</p>") +
-    "<h4>조사 시트</h4>" + meanHtml("조사 시트 = 키워드 · 레퍼런스 조사를 돌릴 때마다 찾은 키워드와 영상을 줄로 쌓아 두는 구글 시트예요(원본 기록 · 앱은 요약만 보여 줘요). 「구매자 ✓ 성과 근거」는 살 사람이 볼 영상이면서 조회가 구독자 수보다 많이 나온 영상이에요.",
+    "<h4>조사 시트</h4>" + meanHtml("조사 시트 = 키워드 · 레퍼런스 조사를 돌릴 때마다 찾은 키워드와 영상을 줄로 쌓아 두는 구글 시트예요(원본 기록 · 앱은 요약만 보여 줘요). 「구매자 ✓ 성과 근거」는 살 사람이 볼 영상(구매자 ✓)이면서, 광고로 보이는 영상은 빼고, 조회 ÷ 구독자 배수가 편집 믹서에서 정한 기준(지금 " + fmt(M().th_ratio || 1) + "배) 이상인 영상이에요.",
       b.sheet ? "<a class=\"btn sm primary\" href=\"" + esc(b.sheet) + "\" target=\"_blank\" rel=\"noopener\" style=\"text-decoration:none\">조사 시트 열기</a>" : "<span class=\"it-d\">아직 시트가 없어요 — 🚀 자동 진행이나 키워드 · 레퍼런스 조사를 돌리면 생겨요.</span>") + "<dl class=\"kv\"><dt>조사</dt><dd>" + rounds.length + "회" + (rounds.length ? " · 마지막 " + esc(rounds[rounds.length - 1].date) : "") + "</dd>" +
     "<dt>레퍼런스 영상</dt><dd>" + refs.length + "개 · 구매자 ✓ 성과 근거 " + proof + "개</dd></dl>" +
     "<div class=\"acts\">" + goBtn("잘 되는 콘텐츠", "ref|refView=videos") + "</div></section>";
