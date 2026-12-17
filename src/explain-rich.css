@@ -48,6 +48,7 @@
 .er .er-box.in { background: var(--er-sunk); border-color: transparent; }
 .er .er-box.hot { border: 1.5px solid #d08a2e; }
 .er .er-box.end { background: var(--er-acc); border-color: var(--er-acc); color: var(--er-acc-ink); }
+.er .er-box.end b, .er .er-steps li:last-child span b { color: inherit; }
 .er .er-box.end small { color: inherit; opacity: .85; }
 .er .er-ic { font-size: 22px; line-height: 1.2; }
 .er .er-ar { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 10px; text-align: center; color: var(--er-mut); font-size: 15px; line-height: 1; padding: 6px 0; }

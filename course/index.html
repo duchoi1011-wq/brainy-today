@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "eb5d1b2c54"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}};</script>
-<script src="../shim.js?v=eb5d1b2c54"></script>
+<script>window.BRAINY_VERSION = "40c697d32c"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}};</script>
+<script src="../shim.js?v=40c697d32c"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -899,6 +899,7 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 .er .er-box.in { background: var(--er-sunk); border-color: transparent; }
 .er .er-box.hot { border: 1.5px solid #d08a2e; }
 .er .er-box.end { background: var(--er-acc); border-color: var(--er-acc); color: var(--er-acc-ink); }
+.er .er-box.end b, .er .er-steps li:last-child span b { color: inherit; }
 .er .er-box.end small { color: inherit; opacity: .85; }
 .er .er-ic { font-size: 22px; line-height: 1.2; }
 .er .er-ar { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 10px; text-align: center; color: var(--er-mut); font-size: 15px; line-height: 1; padding: 6px 0; }
@@ -2316,9 +2317,11 @@ window.ER = (() => {
     "  · 종류 · 선택지 3~5개 → ```목록 블록: 한 줄에 「이모지 하나 제목 :: 작은 부제 :: 짧은 설명」.",
     "  · 핵심 숫자 2~4개 → ```숫자 블록: 「이름 :: 값 :: 단위·조건」. 같은 단위 값 비교 → ```막대 블록: 「# 묶음 이름」 · 「이름 :: 숫자 :: 보이는 값」 · 「주: 기준」.",
     "  · 이 과(칸) 결과 폴더에 실제 화면 · 캡처가 있을 때만 → ```사진 블록: 「파일 이름 :: 제목 :: 짧은 설명」(한 장이면 본문 줄 ![설명](파일 이름)). 없는 파일 · 바깥 그림 주소는 쓰지 않는다.",
+    "- 수치로 원인을 물으면 첫 문장부터 확실한 변화와 알 수 없는 원인을 구분한다. 두 기간의 합계만으로는 누가 결제했는지, 추가 방문의 결제 수·구매 의도·이탈 지점을 알 수 없다. 방문 횟수와 사람 수를 바꾸지 않는다. 전환율 변화는 관찰 결과이며 원인을 증명하지 않는다. 가설은 가설로 밝히고 무엇을 비교하면 확인할 수 있는지 한 가지 짚는다. 그림·표 안에도 같은 기준을 지킨다. 예를 들어 두 기간 모두 결제 2건이면 ‘전체 결제 건수의 차이는 0건’이다. ‘늘어난 방문에서 결제 0건’이라는 추론은 계산으로도 쓸 수 없으니 답에서 뺀다. 횟수가 기준이면 전환율은 결제 건수 ÷ 방문 횟수다.",
+    "- 같은 수치를 글·목록·그림으로 거듭 나열하지 않는다. 한 질문에 가장 알맞은 표현을 골라 보여 준 뒤 그 의미를 풀어 준다.",
     "- 사실 · 가정 · 예시를 섞지 않는다: 확인한 자료는 그대로, 어림은 「가정하면」, 지어낸 예는 「예를 들어」로 밝힌다. 숫자 · 이름은 교과서 · 결과 · 확인한 자료에만 기댄다. 근거가 있으면 끝에 「출처: 이름(https://주소) · 교과서 이 과」 한 줄.",
     "- 필요할 때만 끝에 「**확인할 곳:** 서비스 이름 › 메뉴 경로」나 「**다음 행동:** …」로 동욱의 일에 잇는다. 복습 문제 · 되묻는 질문을 덧붙이지 않는다(동욱이 요청했을 때만).",
-    "- 후속 질문은 앞 대화를 잇는다: 「그럼」「거기」「그 숫자」가 가리키는 것을 앞 답에서 받고, 새로 물은 부분에만 답한다 — 앞 설명을 되풀이하지 않는다. 예) 「방문이 늘었는데 왜 결제는 그대로야?」 다음 「그럼 어디서 봐?」 → 원인 설명은 빼고, 볼 지표(전환율 · 장바구니 이탈)와 확인 경로만.",
+    "- 후속 질문은 앞 대화를 잇는다: 「그럼」「거기」「그 숫자」가 가리키는 것을 앞 답에서 받고, 새로 물은 부분에만 답한다. 위치만 물으면 경로와 바로 할 일만 두세 문장으로 끝낸다. 맥 AI가 작업하는 경로를 사용자가 보고 있는 화면이나 폴더로 추정하지 않는다. 예) 「방문이 늘었는데 왜 결제는 그대로야?」 다음 「그럼 어디서 봐?」 → 원인 설명은 빼고, 볼 지표(전환율 · 장바구니 이탈)와 확인 경로만.",
     "- HTML은 쓰지 않는다. 블록 이름은 위 다섯 개(흐름 · 목록 · 숫자 · 막대 · 사진)만 쓴다."
   ].join("\n");
 
