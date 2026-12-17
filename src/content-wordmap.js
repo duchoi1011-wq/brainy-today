@@ -47,7 +47,17 @@ function wordRecSend(){
 }
 function wrAct(name, el){
   if(name === "wordrec"){ wordRecSend(); return true }
-  if(name === "wrjump"){ var r = document.getElementById("wrres"); if(r){ r.scrollIntoView({ block: "start", behavior: "smooth" }); var f = r.querySelector("h4"); if(f){ f.tabIndex = -1; f.focus({ preventScroll: true }) } } return true }   // 누른 사람이 직접 고른 이동만
+  if(name === "wrjump"){
+    var r = document.getElementById("wrres"), header = document.querySelector("header");
+    if(r){
+      // 고정 머리줄은 브랜드 수와 화면 너비에 따라 높이가 달라진다.
+      r.style.scrollMarginTop = (header ? header.getBoundingClientRect().bottom + 12 : 12) + "px";
+      r.scrollIntoView({ block: "start", behavior: "instant" });
+      var f = r.querySelector("h4");
+      if(f){ f.tabIndex = -1; f.focus({ preventScroll: true }) }
+    }
+    return true;
+  }   // 누른 사람이 직접 고른 이동만
   if(name === "wrid"){ var ax = el.dataset.axis || "", axes = (profNow().identity || {}).axes || []; addSeed(ax && axes.indexOf(ax) >= 0 ? "정체성:" + ax : "정체성", el.dataset.w); return true }   // 지운 축이면 「축 없이」로
   if(name === "wrneed"){ if(pastOn()){ toast(PAST_BLOCK); return true }
     var w = String(el.dataset.w || "").trim(), p = profNow(); if(!w) return true;

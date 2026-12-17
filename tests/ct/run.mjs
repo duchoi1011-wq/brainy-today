@@ -345,6 +345,13 @@ await test(21, "🗺 카드 맨 위에 추천받기 · 결과가 뜨는 자리 �
   ok(r.b && r.before && r.where && r.res, "단추 · 결과 자리 " + JSON.stringify(r));
   ok(/키워드 찾기/.test(r.head) && !r.tab, "표기 " + JSON.stringify(r));
   await click("#wmap [data-act=wrjump]");
+  const pos = await ev(`(() => {
+    const title = document.querySelector("#wrres h4"), rect = title.getBoundingClientRect();
+    return { focused: document.activeElement === title, top: rect.top, bottom: rect.bottom,
+      header: document.querySelector("header").getBoundingClientRect().bottom,
+      footer: document.querySelector(".nbar")?.getBoundingClientRect().top ?? innerHeight };
+  })()`);
+  ok(pos.focused && pos.top >= pos.header && pos.bottom <= pos.footer, "고정 메뉴 사이에 결과 제목이 보임 " + JSON.stringify(pos));
   noErrors();
 });
 
