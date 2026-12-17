@@ -38,6 +38,7 @@ header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px so
 /* 로그인하면 오른쪽 위 묶음(#bc-top: 동기화 · Brainy · AI 고르기)이 330px 쯤 — 넓은 창은 그만큼 비우고, 좁은 창은 머리말 내용을 그 아래 줄로 (2026-12-14 라이브에서 ⋯ · 제목 가림) */
 header{padding-right:350px}
 @media (max-width:899px){header{padding:58px 16px 6px}}
+@media (max-width:899px){header#hd{flex-wrap:wrap}header#hd>.anav-row{flex:0 0 100%;width:100%;max-width:100%;min-width:0;margin:0}header#hd>*{min-width:0}header#hd .brand{flex:1 1 0;min-width:0}header#hd .back,header#hd .iconbtn{flex:none}}
 header .brand{flex:1 1 auto;min-width:0;padding-right:0!important}
 header h1{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -214,12 +215,13 @@ ul.src li{margin:4px 0}
 /*@include work-talk.js*/
 </script>
 <script>
+window.BRAINY_OWN_RESTORE = true; /* 큰바위는 history.state(brY · brOpen)로 위치를 직접 복원 — 공통 app-nav 복원은 위임 */
 /* 큰바위 훈련기 — 기술 하나를 예시로 배우고 → 내 말로 답하고 → 코치 피드백(7칸) → 한 가지 바꿔 다시 → 작은 실전 고르기 → 나중에 세 질문 복기.
    정본: 훈련 내용 = 볼트 4_Outputs/큰바위 훈련기 앱/훈련 내용.json → 맥 bigrock_app.py → br.data/main (읽기만). 코드에 기술·예시·상황·기준을 넣지 않는다.
    앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 쓴 도움 — 연습은 스스로 끝난다, 실전은 실전 탭에서 따로) · br.sim/<id> 상황극 · br.body/<id> 몸짓 관찰 · br.pref/ai 상황극 모델 · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
    피드백은 맥(본계정) Claude — shim sample.json, 같이 하기 칸과 같은 길. 점수 · 별 · 연속 일수는 만들지 않는다.
    나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · br-sim.js 썸 · 연애 상황극과 모델 고르기 · br-body.js 몸짓 연습 · bigrock-brainy.js 옆 Brainy 창(고치기). */
-let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
+let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, mock: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
 const nowIso = () => new Date().toISOString();
@@ -248,7 +250,7 @@ let QERR = "", FLUSHING = false;
 const INFLIGHT = {};
 function queue(){ return lsGet(Q_KEY, {}); }
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav" };
+const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock" };
 const isLive = path => { const k = LIVE_OF[path.slice(0, path.indexOf("/"))]; return k ? LIVE[k] : true; };
 function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }
 function qDropIf(path, sent){ const q = queue(); if (path in q && sameJson(q[path], sent)) { delete q[path]; lsPut(Q_KEY, q); } }
@@ -330,9 +332,29 @@ function render(){
   afterRender(r);
 }
 let lastKey = "";
+/* 7판 — 펼침(details)도 기록 칸마다(history.state.brOpen): 다시 그려도 · 위키 갔다 뒤로(앱 「← 」 · 브라우저) 와도 열어 둔 「원리」 · 교과서 장 · 나머지 상황 · 모의 해설이 그대로.
+   이름표 — data-keep · id · 없으면 펼침 제목 글자 + 같은 제목 중 몇째 */
+function detKeys(){ const seen = {}, M = [], V = document.getElementById("view"); if (!V) return M;
+  V.querySelectorAll("details").forEach(d => { let k = d.dataset.keep ? "k:" + d.dataset.keep : d.id ? "i:" + d.id : "";
+    if (!k) { const s = d.querySelector(":scope > summary"), t = "s:" + (s ? s.textContent.replace(/\s+/g, " ").trim().slice(0, 80) : ""); seen[t] = (seen[t] || 0) + 1; k = t + "#" + seen[t]; }
+    M.push([k, d]); });
+  return M; }
+let OPEN0 = "";   /* 이 화면을 그린 직후 펼침(기본 · 복구한 것) — 그대로면 기록 칸을 안 고친다(그릴 때마다 나는 toggle 로 replaceState 를 되풀이하지 않게 · 크롬은 잦으면 무시) */
+const openMap = () => { const o = {}; detKeys().forEach(([k, d]) => { o[k] = d.open ? 1 : 0; }); return JSON.stringify(o); };
+function openSave(){ try { const o = openMap(), s = history.state || {}; if (s.brOpen ? JSON.stringify(s.brOpen) === o : o === OPEN0) return; history.replaceState(Object.assign({}, s, { brOpen: JSON.parse(o) }), ""); } catch (e) {} }
+function openLoad(){ const o = (history.state || {}).brOpen; if (o) detKeys().forEach(([k, d]) => { if (k in o && !!o[k] !== d.open) d.open = !!o[k]; }); OPEN0 = openMap(); }
+document.addEventListener("toggle", e => { const d = e.target, V = document.getElementById("view"); if (d && d.tagName === "DETAILS" && V && V.contains(d)) openSave(); }, true);
 function afterRender(r){
-  const k = location.hash; if (k !== lastKey) { lastKey = k; window.scrollTo(0, 0); }
-  document.querySelectorAll("textarea[data-draft]").forEach(t => { const v = lsGet(t.dataset.draft, null); if (v != null) t.value = v; });   /* 이 기기에 쓰던 글이 가장 새것 */
+  if (window.ANAV && typeof window.ANAV.mount === "function") window.ANAV.mount();
+  openLoad();   /* 펼침 먼저 — 높이가 맞아야 위치가 맞는다 */
+  const k = location.hash; if (k !== lastKey) { lastKey = k; const y = +(history.state || {}).brY || 0;   /* 7판 — 뒤로 · 앞으로 온 화면은 떠날 때 위치로, 새로 연 화면은 맨 위 */
+    const ch = !y && r && r.sub === "book" && r.cid && document.getElementById("bk-" + r.cid);   /* 교과서 장 주소(#<v>/book/<단원>/<장>)로 새로 열면 그 장을 펼쳐 그 자리로 */
+    if (ch) { ch.open = true; const hd = document.getElementById("hd"), to = () => window.scrollTo(0, Math.max(0, ch.getBoundingClientRect().top + window.scrollY - ((hd ? hd.getBoundingClientRect().height : 56) + 12)));   /* 붙박이 머리말 실제 높이 + 간격 — 이동 단추 줄이 뒤늦게 들어와 높이가 변해도 다시 맞춘다 */
+      to(); requestAnimationFrame(() => { to(); requestAnimationFrame(to); });
+      if (hd && window.ResizeObserver) { const ro = new ResizeObserver(to), stop = () => { ro.disconnect(); ["wheel", "touchstart", "keydown", "mousedown"].forEach(t => window.removeEventListener(t, stop, true)); };
+        ro.observe(hd); ["wheel", "touchstart", "keydown", "mousedown"].forEach(t => window.addEventListener(t, stop, { capture: true, passive: true })); setTimeout(stop, 1500); } }
+    else { window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); } }
+  document.querySelectorAll("textarea[data-draft],input[data-draft]").forEach(t => { const v = lsGet(t.dataset.draft, null); if (v != null) t.value = v; });   /* 이 기기에 쓰던 글이 가장 새것 */
   if (window.BR_PRACTICE_AFTER) window.BR_PRACTICE_AFTER(r);
 }
 function head(r){
@@ -716,9 +738,18 @@ function wipeAll(){
 /*@include br-va.js*/
 /*@include br-vb.js*/
 /*@include br-v4.js*/
+/*@include br-v7.js*/
 
 window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, sims: () => SIMS, body: () => BODY, pref: () => PREF, route, skillOf, itemOf, render, openCoach };
-window.addEventListener("hashchange", () => { SHEET = false; if (V3SHEET) { V3SHEET = ""; VOICE_NOW = ""; } render(); });
+/* 7판 — 뒤로 오면 그 자리: 화면마다 떠날 때 스크롤 위치(brY)를 그 기록 칸(history.state)에, 새로 연 화면엔 들어온 주소(brPrev)를 적는다.
+   쓰던 글은 data-draft 로 이 기기에 · 고른 상황 · 기술은 주소에 있으니 뒤로(앱 「← 」 · 브라우저) 오면 셋 다 그대로. */
+let NAVT = 0, LASTH = location.hash;
+try { const s0 = history.state; if (!s0 || !("brPrev" in s0)) history.replaceState(Object.assign({}, s0 || {}, { brPrev: "" }), ""); } catch (e) {}   /* 처음 연 화면 — 들어온 앱 화면 없음(「← 」 이 앱 밖으로 나가지 않게) */
+function navSave(){ try { const s = history.state || {}, y = Math.round(window.scrollY); if (s.brY === y) return; history.replaceState(Object.assign({}, s, { brY: y }), ""); } catch (e) {} }
+window.addEventListener("scroll", () => { clearTimeout(NAVT); NAVT = setTimeout(navSave, 200); }, { passive: true });
+document.addEventListener("click", navSave, true);
+window.addEventListener("hashchange", () => { const s = history.state; if (!s || !("brPrev" in s)) { try { history.replaceState(Object.assign({}, s || {}, { brPrev: LASTH }), ""); } catch (e) {} } LASTH = location.hash;
+  SHEET = false; if (V3SHEET) { V3SHEET = ""; VOICE_NOW = ""; } render(); });
 WIDE.addEventListener("change", () => render());
 window.addEventListener("online", flush);
 setInterval(flush, 20000);
@@ -756,6 +787,7 @@ async function init(){
   coll("br.story", m => { STORIES = m; }, "story", () => v3Resume("story"));
   coll("br.voice", m => { VOICES = m; }, "voice", () => v3Resume("voice"));
   coll("br.week", m => { WEEKS = m; }, "week", () => v3Resume("week"));
+  coll("br.mock", m => { MOCKS = m; }, "mock");   /* 7판 모의고사 */
   db.doc("br.fav/main").onSnapshot(s => { const q = queue()["br.fav/main"]; FAV = q || (s.exists ? s.data() : null) || { ids: {} }; if (!s.metadata || !s.metadata.fromCache) { LIVE.fav = true; flush(); } safeRender(); }, () => {});
   db.doc("br.pref/ai").onSnapshot(s => { const q = queue()["br.pref/ai"]; PREF = q || (s.exists ? s.data() : null) || null; if (!s.metadata || !s.metadata.fromCache) { LIVE.pref = true; flush(); } safeRender(); }, () => { LIVE.pref = true; });
 }

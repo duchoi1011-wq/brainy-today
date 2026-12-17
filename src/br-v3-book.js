@@ -78,19 +78,22 @@ function sceneBtns(v, w){
 function bookBlock(v, wid, open){
   const B = bookFor(wid); if (!B.length) return "";
   return `<section class="card stack tight" data-learnpick><h3 class="sec-t">📘 교과서 · 기술 쓰는 법</h3>${B.map(({ u, c }) => `<details class="bk-ch"${open ? " open" : ""}><summary><b>${esc(c.title)}</b> <span class="tiny muted">${esc(u.title)}</span></summary><div class="bk-doc">${mdHtml(c.md)}</div>
-    <div class="btns" data-learnskip>${LNbtn(c, u)}<a class="btn sm" href="#${v}/book/${esc(u.id)}">단원 전체</a></div></details>`).join("")}</section>`;
+    <div class="btns" data-learnskip>${LNbtn(c, u)}<a class="btn sm" href="#${v}/book/${esc(u.id)}/${esc(c.id)}">교과서에서 이 장</a></div></details>`).join("")}</section>`;
 }
 const LNbtn = (c, u) => window.LN ? LN.btn({ t: c.title, flow: howSecs(c.md).map(s => s.h + " — " + mdPlain(s.md).slice(0, 120)).slice(0, 8), src: "큰바위 교과서 · " + u.title, full: c.md }, "📒 학습 노트로") : "";
-function dirView(v, id){
+function dirView(v, id){   /* 7판 — 핵심 정보 · 교과서 · 상세 위키 → 관련 상황 예시(눌러서 바로 답하기). 방법 고르기 · 코치 새 장면 · 응용은 「다른 연습 방법」에 접는다 */
   const d = dirOf(id); if (!d) return `<div class="center card stack tight"><p class="lead">이 훈련 방향을 못 찾았어요</p><a class="btn" href="#${v}">처음으로</a></div>`;
   const A = areaOf(d.area), it = (d.items || []).map(wikiOf).filter(Boolean);
-  const w0 = wikiOf(d.id) || it[0];
-  const head = `<section class="card stack tight whead ${tone(d.area)}"><span class="pill">${areaIcon(A)} ${esc(A ? A.name : "")} · 기술</span><h2 class="lead">${esc(d.name)}</h2><p class="sub">${esc(d.one || "")}</p>${w0 && w0.goal ? `<p class="ctx-goal"><span class="ctx-k">연습 목표</span>${esc(w0.goal)}</p>` : ""}${w0 ? techStats(w0) : ""}</section>`;
+  const w0 = wikiOf(d.id) || it[0], m = m7Dir(d.id);
+  const head = `<section class="card stack tight whead ${tone(d.area)}"><div class="row"><span class="pill">${areaIcon(A)} ${esc(A ? A.name : "")} · 기술</span><span class="sp"></span><a href="#${v}/score/${esc(d.id)}" aria-label="체득 근거 보기" style="text-decoration:none">${m7Chip(m)}</a></div><h2 class="lead">${esc(d.name)}</h2><p class="sub">${esc(d.one || "")}</p>${w0 && w0.goal ? `<p class="ctx-goal"><span class="ctx-k">연습 목표</span>${esc(w0.goal)}</p>` : ""}${w0 ? techStats(w0) : ""}
+    <div class="btns">${favStar7("dir:" + d.id, d.name)}${w0 ? realBtn7("", w0.id) : ""}</div></section>`;
   const w = w0; if (!w) return head;
-  /* 5판 — 기술마다: 방법 고르기(방법마다 고르는 문제 · 반복이 다름) → 배우기 카드 → 이 기술 상황 → 코치가 새 장면 → 교과서 · 응용 */
-  return `<div class="two"><div class="stack">${head}${techModes(v, w)}${techCard(v, w, !techPool(w.id).some(x => sitStats(x.id).n))}${techSits(v, w)}
-    <section class="stack tight"><h3 class="sec-t">코치가 새 장면 만들기 <span class="tiny muted">골라서 바로 상황극 · 3턴</span></h3>${sceneBtns(v, w)}</section>
-    ${bookBlock(v, w.id)}${applyList(v, w)}<a class="small" href="#${v}/wiki/${esc(w.id)}">위키 · 원리와 근거 →</a></div><aside class="side stack">${WIDE.matches ? rubricPeek(w) + WT.slot("dir-" + id, coachCfg()) : rubricPeek(w)}</aside></div>`;
+  const L = techPool(w.id);
+  const sits = L.length ? `<details class="more sits7" data-keep="sits:${esc(w.id)}"${keepOpen("sits:" + w.id, true)}><summary>관련 상황 예시 ${L.length}개 — 눌러서 바로 답하기</summary><div class="sitlist">${L.slice(0, 8).map(x => sitCard(v, x, w.id)).join("")}</div>${L.length > 8 ? `<details class="more"><summary>나머지 ${L.length - 8}개</summary><div class="sitlist">${L.slice(8, 48).map(x => sitCard(v, x, w.id)).join("")}</div></details>` : ""}</details>`
+    : `<section class="card stack tight"><h3 class="sec-t">관련 상황 예시</h3><p class="small">이 기술에 바로 답할 상황이 아직 없어요 — 아래 「다른 연습 방법」에서 코치가 장면을 만들어요.</p></section>`;
+  return `<div class="two"><div class="stack">${head}${techCard(v, w, true, "core:" + w.id)}${bookBlock(v, w.id)}<a class="btn" href="#${v}/wiki/${esc(w.id)}">▤ 상세 위키 — 원리 · 근거 · 단서 ›</a>${sits}
+    <details class="more" data-keep="dirm"${keepOpen("dirm", false)}><summary>다른 연습 방법 — 따라 하기 · 반복 · 새 문제 · 비교 · 상황극 · 코치 새 장면 · 응용</summary><div class="stack">${techModes(v, w)}
+    <section class="stack tight"><h3 class="sec-t">코치가 새 장면 만들기 <span class="tiny muted">골라서 바로 상황극 · 3턴</span></h3>${sceneBtns(v, w)}</section>${applyList(v, w)}</div></details></div><aside class="side stack">${WIDE.matches ? rubricPeek(w) + WT.slot("dir-" + id, coachCfg()) : rubricPeek(w)}</aside></div>`;
 }
 /* 응용 — 같은 기술을 다른 각도로(코미디언 연습법 · 분석 영상에서 온 것). 따로 메뉴 없이 그 기술 아래 접어 둔다 */
 const appliesOf = w => wikis().filter(x => x.kind === "apply" && x.parent === w.id);
@@ -117,7 +120,7 @@ function bookView(v, uid0){
     ${(u.chapters || []).map(c => { const ws = (c.drillIds || []).map(wikiOf).filter(Boolean), fk = "bk:" + c.id;
       return `<details class="card bk-ch" id="bk-${esc(c.id)}"><summary><b>${esc(c.title)}</b>${ws.length ? ` <span class="tiny muted">${ws.map(w => esc(w.name)).join(" · ")}</span>` : ""}</summary><div class="bk-doc">${mdHtml(c.md)}</div>
         <label class="lb" for="bk-my-${esc(c.id)}" data-learnskip>내 답 · 메모 <span class="tiny muted">(이 기기에 남아요)</span></label><textarea class="in" id="bk-my-${esc(c.id)}" data-draft="br.bk.${esc(c.id)}" data-learnskip placeholder="확인 문제 내 답을 먼저 써 보고 정답을 펼쳐요"></textarea>
-        <div class="btns" data-learnskip>${ws[0] ? `<button type="button" class="btn pri sm" data-v3drill="${esc(ws[0].id)}">▶ 이걸로 다시 연습</button>` : ""}<button type="button" class="btn sm star" data-v3fav="${esc(fk)}" aria-pressed="${isFav(fk)}">${isFav(fk) ? "★ 내 것" : "☆ 내 것"}</button>${LNbtn(c, u)}</div></details>`; }).join("")}
+        <div class="btns" data-learnskip>${(d => d.wid ? `<button type="button" class="btn pri sm" data-v7fgo="${esc(d.from)}" title="${esc(via7(d))}">${esc(goLbl7(d).replace("바로 연습", "바로 답하기"))}</button>` : "")(chapDrill(c))}${ws[0] ? `<button type="button" class="btn sm" data-v3drill="${esc(ws[0].id)}">코치 장면으로 연습</button>` : ""}<button type="button" class="btn sm star" data-v3fav="${esc(fk)}" aria-pressed="${isFav(fk)}">${isFav(fk) ? "★ 내 것" : "☆ 내 것"}</button>${LNbtn(c, u)}</div></details>`; }).join("")}
     ${u.review ? `<details class="card bk-ch"><summary><b>단원 정리 · 확인 문제</b></summary><div class="bk-doc">${mdHtml(u.review)}</div></details>` : ""}${window.LN ? LN.HINT : ""}</div>`;
 }
 /* 훈련 중 「기술 쓰는 법」 — 시트로 열어 답 칸은 그대로 둔다. 종합시험 장면 중엔 숨긴다(끝난 뒤 복기에서) */

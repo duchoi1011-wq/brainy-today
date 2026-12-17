@@ -116,9 +116,9 @@ function newPlay(o){
   const p = { id: uid(), kind: o.story ? "chapter" : "drill", v: o.v, area: o.area || (wikiOf(focus[0]) || {}).area || "", focus, body: !!o.body, level: o.level || "learn",
     turnsMax: o.turnsMax || 3, story: o.story || "", ch: o.ch || 0, scene: o.scene || null, rubric: o.rubric || rubricFor(focus, o.body), turns: [], state: "opening", exam: !!o.exam,
     startedAt: nowIso(), ver: v3().version || "", pick: aiPick().key,
-    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review, voice: !!o.voice, ...(o.help && o.help.length ? { help: o.help } : {}), ...(o.ex ? { ex: o.ex } : {}), ...(o.hint ? { hint: o.hint } : {}), ...(o.variant ? { variant: o.variant } : {}), ...(o.quick ? { quick: true } : {}), ...(o.wsel ? { wsel: o.wsel } : {}) };   /* 6판 — wsel: 기술 화면에서 고른 기술(상황에 붙은 기술 중 첫째가 아니어도 그 기술로) */   /* 5판 — 도움(예시 · 힌트) · 따라 할 예시 · 이번 기법 · 즉흥 연속 / 4판 — 상황 · 학습 방법 · 채널 · 전화 목소리 항목 (br-v4.js) */
+    sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review, voice: !!o.voice, ...(o.help && o.help.length ? { help: o.help } : {}), ...(o.ex ? { ex: o.ex } : {}), ...(o.hint ? { hint: o.hint } : {}), ...(o.variant ? { variant: o.variant } : {}), ...(o.quick ? { quick: true } : {}), ...(o.wsel ? { wsel: o.wsel } : {}), ...(o.mock ? { mock: o.mock } : {}) };   /* 6판 — wsel: 기술 화면에서 고른 기술(상황에 붙은 기술 중 첫째가 아니어도 그 기술로) */   /* 5판 — 도움(예시 · 힌트) · 따라 할 예시 · 이번 기법 · 즉흥 연속 / 4판 — 상황 · 학습 방법 · 채널 · 전화 목소리 항목 (br-v4.js) */
   PLAYS[p.id] = p;
-  location.hash = "#" + o.v + "/p/" + p.id;   /* 주소 먼저 — 저장이 같은 호출 안에서 다시 그려도 또 안 생기게 (2판 연습 시작과 같은 까닭) */
+  if (!o.stay) location.hash = "#" + o.v + "/p/" + p.id;   /* 7판 — 모의고사(stay)는 문제 화면에 머문다. 주소 먼저 — 저장이 같은 호출 안에서 다시 그려도 또 안 생기게 (2판 연습 시작과 같은 까닭) */
   if (o.local) { p.turns = [o.local]; p.state = "turn"; v3Save("play", p); safeRender(); return p; }   /* 첫 말이 정해진 상황(직접 · 반복 · 판단)은 맥을 안 부르고 바로 */
   v3Ask("play", p, "open");
   return p;
@@ -317,6 +317,7 @@ V3APPLY.score = (p, v, m) => {
   tr.sc = { items: cleanItems(v.items, p.rubric, trSegs(tr)), headline: v.headline, change: v.change, used: m.used || "", secs: m.secs };
   const cs = chanStrip(p, v.them, v.body);
   tr.next = { them: cs.them, options: examLock(p) || isLone(p) ? [] : v.options, body: examLock(p) ? [] : cs.body, end: v.end };
+  if (p.mock) { tu.pick = tu.tries.length - 1; finishLocal(p); return; }   /* 7판 모의고사 — 답마다 바로 닫는다(다시 · 해설은 결과 화면에서 한 번에) */
   if (!examLock(p)) { p.state = "scored"; return; }
   /* 종합시험 — 점수 · 바꿀 것 · 다시 해 보기를 보이지 않고 상대 다음 말로 바로 이어 간다. 해설은 장면이 끝난 뒤 복기에서 */
   tu.pick = tu.tries.length - 1;
@@ -352,9 +353,9 @@ function playDone(p){
     retry: sc.max || sc.firstMax ? `첫 시도 ${sx(sc.first, sc.firstMax)} → 이어 간 것 ${sx(sc.total, sc.max)}` : "점수 없음 — 근거 있는 항목 없음(관찰 불가)", change: (p.sum || {}).next || "", model: (p.sum || {}).used || "", help: [p.v === "b" ? "B 화면" : "A 화면"] });
 }
 /* 누르기 동작 */
-function submitTry(p){
+function submitTry(p, pre){   /* pre — 7판 바로 답하기 · 모의고사: 상황 화면에서 쓴 { say, body } */
   if (V3RUN["play/" + p.id]) return;
-  const ta = document.getElementById("v3-say"), say = ta ? ta.value.trim() : "", bt = document.getElementById("v3-body"), body = (bt ? bt.value.trim() : "") || lsGet("br.v3body." + p.id, "");
+  const ta = pre ? null : document.getElementById("v3-say"), say = pre ? String(pre.say || "").trim() : ta ? ta.value.trim() : "", bt = pre ? null : document.getElementById("v3-body"), body = pre ? String(pre.body || "").trim() : (bt ? bt.value.trim() : "") || lsGet("br.v3body." + p.id, "");
   v4Fix(p);
   const actOnly = !say && !!body && p.chan !== "chat" && p.chan !== "phone";   /* 대면 — 말 없이 행동만으로 받아도 된다(말을 지어내지 않게) */
   if (!say && !actOnly) { toast(p.chan === "chat" ? "보낼 답을 써 주세요" : p.chan === "phone" ? "말을 고르거나 직접 써 주세요" : "말이나 행동 중 하나는 적어 주세요"); if (ta) ta.focus(); return; }

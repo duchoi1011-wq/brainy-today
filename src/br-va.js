@@ -1,22 +1,23 @@
 /* 큰바위 훈련기 3판 · 시안 A 「장면 훈련」 — 밝은 종이 바탕 + 어두운 장면 카드. 네 영역 타일 → 코치 추천 상의 → 바로 상황극 → 행동별 채점 · 다시.
    썸 시뮬(#a/sum)은 B 이야기와 같은 br.story 를 밝은 화면으로 보인다. */
 const PLANOPT = {}, PLANCHAT = {};
+/* 7판 — 첫 화면은 네 영역 목차(방향별 · 체득 점수)가 중심. 「오늘의 장면」은 추천 한 줄(그 방향 화면으로), 체득 · 모의고사 · ★ 내 것은 위 세 칸 */
 function aHome(){
-  const t = todayPick(), s = curStory(), w = weekDoc(), mineReal = realList().filter(r => r.week === w.id), act = playList().find(p => p.state !== "done" && !p.story && daysSince(p.updatedAt || p.startedAt) < 3);
+  const t = todayPick(), s = curStory(), w = weekDoc(), mineReal = realList().filter(r => r.week === w.id), act = playList().find(p => p.state !== "done" && !p.story && !p.mock && daysSince(p.updatedAt || p.startedAt) < 3);
   const waitV = voiceList().find(x => !(x.imports || []).length && daysSince(x.createdAt) < 7);
   const hero = act ? `<section class="hero"><span class="tiny dim">이어서 하기 · ${esc(ago(act.updatedAt))}</span><h2>${esc((act.scene || {}).title || "장면")}</h2><p class="dim">${esc((areaOf(act.area) || {}).name || "")} · ${act.turns.length}/${act.turnsMax}턴</p><div class="btns"><a class="btn light" href="#a/p/${esc(act.id)}">▶ 이어서</a></div></section>`
-    : t && t.w ? `<section class="hero"><span class="tiny dim">오늘의 장면 · 약 6분</span><h2>${esc(t.w.name)}</h2><p class="dim">${esc(t.a.name)} · ${esc(t.w.one || "")}</p>
-      <p class="why">왜 이것: ${esc(t.why)}</p><div class="btns"><button type="button" class="btn light" data-v3drill="${esc(t.w.id)}">▶ 바로 시작</button><a class="btn onDark" href="#a/plan/${esc(t.a.id)}">코치와 상의</a></div></section>` : "";
-  const tiles = areas().map(a => { const st = areaStats(a.id), r = recommend(a.id)[0];
-    return `<a class="tile ${tone(a.id)}" href="#a/plan/${esc(a.id)}"><span class="wic" aria-hidden="true">${areaIcon(a)}</span><b>${esc(a.name)}</b><span class="tiny muted">상황극 ${st.n}번${st.pct != null ? " · " + st.pct + "%" : ""}</span>
-      <span class="track"><i style="width:${st.pct || 0}%"></i></span><span class="tiny muted">${esc(dirsIn(a.id).slice(0, 4).map(d => d.name.split(" — ")[0]).join(" · "))}${dirsIn(a.id).length > 4 ? ` 외 ${dirsIn(a.id).length - 4}` : ""}</span><span class="next">${r ? "다음: " + esc(r.w.name) : ""}</span></a>`; }).join("");
+ : "";
+  const td = !act && t && t.w && dirOfWiki(t.w), openA = (t && t.a && t.a.id) || (areas()[0] || {}).id;
+  const rec = td ? `<a class="pickcard" href="#a/dir/${esc(td.id)}"><span class="n" aria-hidden="true">✦</span><span class="tx"><b>오늘 추천 · ${esc(short7(t.w))}</b><span>${esc(t.a.name)} · ${esc(t.why)}</span></span><span class="go" aria-hidden="true">›</span></a>` : "";
+  const tiles = areas().map(a => areaToc("a", a, WIDE.matches || a.id === openA)).join("");
   const sim = s ? (() => { const done = s.chapters.filter(c => c.status === "done").length, nx = s.chapters.find(c => c.status === "open");
     return `<a class="card simc" href="#a/sum"><div class="row"><span class="av" aria-hidden="true">${esc(((s.partner || {}).name || "상")[0])}</span><div class="tx"><b>${esc((s.partner || {}).name || "")}${(s.partner || {}).name ? "과의 이야기" : esc(s.title)}</b><span class="tiny muted">${done}/${s.chapters.length}장${nx ? ` · 다음: ${nx.n}장 「${esc(nx.title)}」` : " · 다 했어요"}</span></div></div>
       <span class="segs">${s.chapters.map(c => `<i class="${c.status === "done" ? "d" : c.status === "open" ? "n" : ""}"></i>`).join("")}</span></a>`; })()
     : storyT() ? `<section class="card stack tight"><p class="small">같은 사람과 이어지는 썸 · 연애 이야기 ${storyT().chapters.length}장 — 훈련에서 익힌 걸 이어서 써 보고 마지막에 종합시험.</p><a class="btn" href="#a/sum">썸 시뮬 보기</a></section>` : "";
-  return `<div class="two"><div class="stack">${hero}${libTeaser("a")}
+  return `<div class="two"><div class="stack">${hero}${rec}${quick7("a")}
     ${waitV ? `<a class="card li" href="#a/voice/${esc(waitV.id)}"><div class="tx"><b>🎙 음성 결산 기다림 · ${esc(waitV.code)}</b><span>${esc(waitV.title)} — 끝났으면 결산 글을 가져와 채점받아요</span></div><span class="go">›</span></a>` : ""}
-    <section class="stack tight"><h2 class="sec-t">네 영역 <span class="tiny muted">눌러서 추천 받기</span></h2><div class="tiles">${tiles}</div></section>
+    <section class="stack tight"><h2 class="sec-t">네 영역 · 방향별 목차 <span class="tiny muted">방향 → 핵심 · 교과서 → 상황에 바로 답하기</span></h2><div class="tiles toc7">${tiles}</div></section>
+    ${libTeaser("a")}
     <section class="stack tight"><h2 class="sec-t">썸 시뮬 이어 가기 <a href="#a/sum">전체 ›</a></h2>${sim}</section>
     <section class="stack tight"><h2 class="sec-t">이번 주 실전 <a href="#a/real">정하기 ›</a></h2><a class="card li" href="#a/real"><div class="tx"><b>${mineReal.length ? `${mineReal.length}개 정함 · ${mineReal.filter(r => r.status !== "planned").length}개 복기` : w.rest ? "이번 주는 쉬어요" : "아직 안 정했어요"}</b><span>${esc(weekRange())} · 기록으로 같이 정해요</span></div><span class="go">›</span></a></section>
     </div><aside class="side stack">${aSide()}</aside></div>`;

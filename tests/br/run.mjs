@@ -16,6 +16,9 @@
    46 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… (BR_REAL_PLAY=… 실제 저장 채점) — v4-dt-02 · v4-ph-01 재현 · 정상 점수 안 빠짐
    47~53 5판: 원기획 · 2판 기준 대조(지금 자료 아님 — 통째로 빠지면 떨어짐) · 기술마다 따라 하기 · 새 문제 · 도움 기록 · 방법마다 다른 반복 · 여러 영역 거르기 · 오타 찾기 · 2판 주소 · 근거 칸
    54 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… — 기준 대조 · 이름 붙이기 화면 · 찾기 · 2판 33
+   57~61 7판: 네 영역 목차 · 방향 화면 순서 · 방법 접힘 · 바로 답하기 · 위키 갔다 뒤로(앱 · 브라우저) 같은 상황 · 글 · 위치 · 실전으로 · ★ 내 것 · 체득 점수(혼자 · 도움 · 미측정) · 모의고사(번갈아 · 결산 없음 · 해설 · 약점 실전) · 이어 하기
+   62~66 7판 Codex 보완: 펼침(원리 · 교과서 장 · 해설) 기록 칸마다 복구 · 교과서 장 주소 · 모의 결과 미측정 · 건너뜀 · 오류 · 채점 중 구분과 고득점 실전 추천 · 누적 고른 출제 · 중복 없음 · 고유 문제 수 버튼 · 응용 · 교과서 장 → 기본 기술 · 다른 기술 목표 · 고유 시도 횟수
+   67 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… BR_REAL_BOOK=… — ns-l1/hm-rename 원리 재현 · 응용 20 · 교과서 장 · rm-compliment 버튼 · 고른 출제 · 목표
    31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -1194,6 +1197,9 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(54, "실제 �
   const RV = JSON.parse(readFileSync(process.env.BR_REAL_V3, "utf8")), RS = JSON.parse(readFileSync(process.env.BR_REAL_SIT, "utf8"));
   const miss = coverage5(RV, RS); ok(!miss.length, "기준 대조 빠짐: " + miss.join(" / "));
   await fresh({ seed: { "br.data/v3": RV, "br.data/sit": RS }, hash: "#a/dir/hm-rename" }); await waitFor(`V3D && SITD && document.querySelector('[data-v5m="learn"]')`, 8000, "실제 이름 붙이기");
+  /* 7판 화면 — 이름 붙이기 방향: 핵심 정보 → 상세 위키 → 관련 상황(바로 답하기) · 방법 고르기는 「다른 연습 방법」 안(열면 그대로 고를 수 있음) */
+  const d7 = await ev(`(() => { const h = document.getElementById("view").innerHTML, m = document.querySelector('details[data-keep="dirm"]'); return { o: [h.indexOf("techc"), h.indexOf("상세 위키"), h.indexOf("sits7")], m: !!(m && m.querySelector('[data-v5m="learn"]') && m.querySelector('[data-v5m="check"]')), n: document.querySelectorAll("details.sits7 .sitc").length }; })()`);
+  ok(d7.o.every(i => i >= 0) && d7.o[0] < d7.o[1] && d7.o[1] < d7.o[2] && d7.m && d7.n > 0, "실제 이름 붙이기 7판 방향 화면: " + JSON.stringify(d7));
   const r = await ev(`(() => { const T = ${JSON.stringify(T5)}, out = {};
     T.forEach(k => { const L = sitAll().filter(x => sitHay(x).includes(nq(k))); out[k] = L.length; });
     const hum = areas().find(a => /유머/.test(a.name)).id, body = areas().find(a => /바디|몸짓/.test(a.name)).id;
@@ -1295,7 +1301,8 @@ await test(56, "고른 기술 유지 — 둘째 기술 상황에서도 목표 ·
 if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(55, "실제 자료(로컬 · 공개 안 함) — 모든 기술 × 모든 방법 · 이어 가기에서 고른 기술 유지 · 모든 기술-상황 쌍 채점표 · 기술마다 배우기 · 새 문제 · 2판 33 주소 · 첫 말", async () => {
   const RV = JSON.parse(readFileSync(process.env.BR_REAL_V3, "utf8")), RS = JSON.parse(readFileSync(process.env.BR_REAL_SIT, "utf8"));
   await fresh({ seed: { "br.data/v3": RV, "br.data/sit": RS }, hash: "#a/dir/bl-posture" }); await waitFor(`V3D && SITD && document.querySelector('[data-v5m="learn"]')`, 8000, "실제 자세 기술 화면");
-  /* 재현: 자세 → 예시 보고 따라 하기 */
+  /* 재현: 자세 → 예시 보고 따라 하기 (7판 — 「다른 연습 방법」을 열고 누른다, 사람이 가는 길 그대로) */
+  await ev(`document.querySelector('details[data-keep="dirm"]').open = true; true`); await waitFor(`document.querySelector('details[data-keep="dirm"][open] [data-v5m="learn"]')`, 3000, "다른 연습 방법 열림");
   await click('[data-v5m="learn"]'); await waitFor(`PLAYS[route().pid] && PLAYS[route().pid].state === "turn"`, 8000, "자세 따라 하기");
   let c = await cur6(); ok(c.focus[0] === "bl-posture" && c.wids.filter(k => k === "bl-posture").length >= 1, "자세 따라 하기가 다른 기술로: " + JSON.stringify(c));
   /* 모든 기술-상황 쌍 */
@@ -1355,6 +1362,374 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(55, "실제 �
   ok(bd.every(b => b.ch && b.body && b.ctx), "2판 몸짓 상황 · 행동 항목 · 맥락: " + JSON.stringify(bd));
   noErrors();
 });
+
+/* ── 7판 — 네 영역 목차 · 바로 답하기 · 뒤로 복구 · 실전으로 · ★ 내 것 · 체득 점수 · 모의고사 ── */
+const wide7 = () => ev(`document.documentElement.scrollWidth <= window.innerWidth + 1`);
+const ans7 = async (sel, say, body) => { await setVal(sel, say); if (body != null) await ev(`(() => { const b = document.getElementById(${JSON.stringify(sel.replace("say", "body").slice(1))}); if (b) { b.value = ${JSON.stringify(body)}; b.dispatchEvent(new Event("input", { bubbles: true })); } return true; })()`); };
+const direct7 = async (sid, wid, say, body) => {
+  await ev(`location.hash = "#a/sit/${sid}/${wid}"; true`); await waitFor(`document.querySelector("[data-v7ans]")`, 6000, sid + " 바로 답하기 칸");
+  await ans7("#v7-say", say, body); await click("[data-v7ans]");
+  await waitFor(`Object.values(PLAYS).some(p => p.sit === "${sid}" && !p.mock && (p.turns[0] || { tries: [] }).tries.some(t => t.sc))`, 8000, sid + " 채점");
+};
+
+await test(57, "7판 첫 화면 · 방향 · 상황 — 네 영역 목차(방향 · 미측정) · 핵심 정보 → 교과서 → 위키 → 상황 · 방법은 접힘 · 바로 답하기 · 위키 갔다 뒤로 오면 같은 상황 · 기술 · 쓰던 글 · 위치", async () => {
+  await fresh6({ hash: "#a" }); await waitFor(`document.querySelector(".tiles.toc7 .tile.toc")`, 8000, "영역 목차");
+  ok(await ev(`document.querySelectorAll(".tiles.toc7 .tile.toc").length === areas().length`), "영역 수만큼 목차가 아님");
+  ok(await ev(`[...document.querySelectorAll(".tile.toc .trow")].map(a => a.getAttribute("href")).join(",").includes("#a/dir/bl-p")`), "목차에 방향 줄 없음");
+  ok(await ev(`document.querySelectorAll(".quick7 .q7").length === 3 && /미측정/.test(document.querySelector(".quick7").textContent)`), "체득 · 모의고사 · ★ 카드 · 미측정 표시 없음");
+  ok(await ev(`[...document.querySelectorAll(".tile.toc .m7.na")].length >= 4 && !/0%/.test(document.querySelector(".tiles.toc7").textContent)`), "기록 없는 영역이 미측정이 아니라 숫자");
+  ok(await wide7(), "첫 화면 390px 가로 넘침");
+  await ev(`location.hash = "#a/dir/so-a"; true`); await waitFor(`document.querySelector(".techc")`, 6000, "방향 화면");
+  const order = await ev(`(() => { const m = document.getElementById("main") || document.body, h = m.innerHTML; return [h.indexOf("techc"), h.indexOf("상세 위키"), h.indexOf("sits7")]; })()`);
+  ok(order.every(i => i >= 0) && order[0] < order[1] && order[1] < order[2], "방향 화면 순서가 핵심 정보 → 위키 → 상황 아님: " + order);
+  ok(await ev(`!!document.querySelector('a[href="#a/wiki/so-a"]') && document.querySelectorAll("details.sits7 .sitc").length >= 1`), "위키 링크 · 관련 상황 없음");
+  ok(await ev(`(() => { const d = document.querySelector('details[data-keep="dirm"]'); return d && !d.open && d.querySelector("[data-v5m]"); })()`), "방법 목록이 접혀 있지 않음");
+  ok(await wide7(), "방향 화면 가로 넘침");
+  /* 상황 → 바로 답하기 칸(방법 목록은 접힘) → 글 쓰고 위치 내린 뒤 위키 → 뒤로 */
+  await ev(`location.hash = "#a/sit/h2/hm-r"; true`); await waitFor(`document.getElementById("v7-say")`, 6000, "바로 답하기 칸");
+  ok(await ev(`(() => { const d = document.querySelector('details[data-keep="sitm"]'); return d && !d.open && d.querySelector("[data-v4mode]"); })()`), "상황 화면 방법 목록이 접혀 있지 않음");
+  ok(await wide7(), "상황 화면 가로 넘침");
+  await ev(`document.getElementById("v7-say").focus(); true`); await ans7("#v7-say", "커피가 오늘 주인공이네요", "웃으며 컵을 들어 보임");
+  ok((await ev(`lsGet("br.v7a.h2.hm-r", "")`)) === "커피가 오늘 주인공이네요", "쓰던 글이 이 기기에 안 남음");
+  await ev(`document.body.style.minHeight = "3000px"; window.scrollTo(0, 420); true`); await sleep(450);
+  const y0 = await ev(`window.scrollY`); ok(y0 > 300, "위치를 못 내림 " + y0);
+  await click('a[href="#a/wiki/hm-r"]') || await ev(`location.hash = "#a/wiki/hm-r"; true`);
+  await waitFor(`location.hash === "#a/wiki/hm-r" && document.querySelector("[data-v7back]")`, 6000, "위키 · ← 상황");
+  ok((await ev(`document.querySelector("[data-v7back]").getAttribute("href")`)) === "#a/sit/h2/hm-r", "위키의 ← 가 들어온 상황 아님");
+  ok(await ev(`/관련 상황 예시/.test(document.body.textContent) && !!document.querySelector('.sitc[href="#a/sit/h1/hm-r"], a.sitc[href*="/hm-r"]')`), "위키에 관련 상황 예시 없음");
+  await click("[data-v7back]");
+  await waitFor(`location.hash === "#a/sit/h2/hm-r" && document.getElementById("v7-say")`, 6000, "뒤로 → 같은 상황 · 기술");
+  await sleep(250);
+  ok((await ev(`document.getElementById("v7-say").value`)) === "커피가 오늘 주인공이네요" && (await ev(`document.getElementById("v7-body").value`)) === "웃으며 컵을 들어 보임", "뒤로 온 뒤 쓰던 글이 없음");
+  const y1 = await ev(`window.scrollY`); ok(Math.abs(y1 - y0) < 8, `위치 복구 안 됨 ${y0} → ${y1}`);
+  /* 브라우저 뒤로(앱 ← 아님)도 같은 자리 */
+  await ev(`location.hash = "#a/wiki/hm-r"; true`); await waitFor(`location.hash === "#a/wiki/hm-r"`, 4000, "위키 다시");
+  await ev(`history.back(); true`); await waitFor(`location.hash === "#a/sit/h2/hm-r" && document.getElementById("v7-say")`, 6000, "브라우저 뒤로");
+  await sleep(250); ok((await ev(`document.getElementById("v7-say").value`)) === "커피가 오늘 주인공이네요" && Math.abs((await ev(`window.scrollY`)) - y0) < 8, "브라우저 뒤로에서 글 · 위치 복구 안 됨");
+  await ev(`document.body.style.minHeight = ""; true`);
+  /* 바로 답하기 → 연습 하나 · 고른 기술 · 채점 · 쓰던 글 지움 */
+  const n0 = (await reqs(`/행동 채점/`)).length;
+  await click("[data-v7ans]"); await waitFor(`Object.values(PLAYS).some(p => p.sit === "h2" && p.state === "scored")`, 8000, "바로 답 채점");
+  const ps = await ev(`Object.values(PLAYS).filter(p => p.sit === "h2").map(p => ({ mode: p.mode, wsel: p.wsel || "", f: p.focus[0], say: p.turns[0].tries[0].say, body: p.turns[0].tries[0].body || "", help: (p.help || []).length }))`);
+  ok(ps.length === 1 && ps[0].f === "hm-r" && ps[0].say === "커피가 오늘 주인공이네요" && ps[0].body === "웃으며 컵을 들어 보임" && !ps[0].help, "바로 답이 연습 하나로 안 남음: " + JSON.stringify(ps));
+  ok((await reqs(`/행동 채점/`)).length === n0 + 1, "채점 요청이 하나가 아님");
+  ok((await ev(`lsGet("br.v7a.h2.hm-r", null)`)) == null, "보낸 뒤 쓰던 글이 남음");
+  noErrors();
+});
+
+await test(58, "7판 실전으로 · ★ 내 것 — 모든 상황에서 이번 주 실전으로(두 번 눌러도 하나) · 방향 · 상황 ★ 모아 보기 · 바로 연습", async () => {
+  await fresh6({ hash: "#a/sit/p2/bl-p" }); await waitFor(`document.querySelector('[data-v7real="p2"]') && LIVE.fav`, 8000, "실전 버튼");
+  await click('[data-v7real="p2"]'); await waitFor(`realList().some(r => r.sit === "p2")`, 4000, "실전 생김");
+  const r = await ev(`realList().find(r => r.sit === "p2")`);
+  ok(r.status === "planned" && r.wid === "bl-p" && r.week === (await ev(`(realOf7("p2", "bl-p") || {}).week`)) && /p2 제목/.test(r.text) && r.area === "ar-body", "실전 항목 모양: " + JSON.stringify(r));
+  await waitFor(`/이번 주 실전에 있음/.test(document.body.textContent)`, 3000, "있음 표시");
+  await ev(`realFrom7("p2", "bl-p", ""); true`); ok((await ev(`realList().filter(r => r.sit === "p2").length`)) === 1, "두 번 넣으면 둘");
+  await waitFor(`window.__fakeDocs()["br.real/${r.id}"]`, 4000, "서버에 실전");
+  await click('[data-v3fav="sit:p2/bl-p"]'); await waitFor(`isFav("sit:p2/bl-p")`, 3000, "상황 ★");
+  await ev(`location.hash = "#a/dir/so-a"; true`); await waitFor(`document.querySelector('[data-v3fav="dir:so-a"]')`, 6000, "방향 ★");
+  await click('[data-v3fav="dir:so-a"]'); await waitFor(`isFav("dir:so-a")`, 3000, "방향 ★ 됨");
+  await ev(`location.hash = "#a/fav"; true`); await waitFor(`document.querySelectorAll(".li.fav7").length === 2`, 6000, "★ 화면 둘");
+  ok(await ev(`/분위기 읽기/.test(document.body.textContent) && /p2 제목/.test(document.body.textContent) && !!document.querySelector('a[href="#a/sit/p2/bl-p"].btn')`), "★ 화면 내용");
+  ok(await wide7(), "★ 화면 가로 넘침");
+  await click('[data-v7fgo="so-a"]'); await waitFor(`/^#a\\/sit\\/[^/]+\\/so-a$/.test(location.hash) && document.getElementById("v7-say")`, 6000, "★ 바로 연습 → 상황 바로 답하기");
+  noErrors();
+});
+
+await test(59, "7판 체득 점수 — 혼자 첫 시도만 · 도움 · 고를 말 그대로는 따로 · 미측정은 0 아님 · 영역 · 전체 평균 · 근거 화면", async () => {
+  await fresh6({ hash: "#a" }); await waitFor(`LIVE.play && LIVE.real`, 8000, "읽힘");
+  ok((await ev(`m7All().pct`)) === null && (await ev(`m7Dir("hm-r").pct`)) === null, "기록 없는데 점수");
+  await direct7("h2", "hm-r", "커피가 오늘 주인공이네요", "웃으며 컵을 들어 보임");
+  const d = await ev(`(() => { const m = m7Dir("hm-r"); return { pct: m.pct, n: m.n, help: m.help, items: m.items }; })()`);
+  ok(d.pct != null && d.n === 1 && d.help === 0 && d.items >= 1, "혼자 답이 체득에 안 들어감: " + JSON.stringify(d));
+  ok((await ev(`m7Area("ar-humor").pct`)) === d.pct && (await ev(`m7All().pct`)) === d.pct && (await ev(`m7All().k`)) === 1, "영역 · 전체가 측정된 것만의 평균 아님");
+  ok((await ev(`m7Area("ar-body").pct`)) === null && (await ev(`m7Dir("so-a").pct`)) === null, "기록 없는 영역 · 방향이 미측정 아님");
+  /* 도움(힌트) · 고를 말 그대로 고른 시도는 점수에 안 넣고 따로 셈 */
+  await ev(`(() => { const p = Object.values(PLAYS).find(p => p.sit === "h2"), a = JSON.parse(JSON.stringify(p)), b = JSON.parse(JSON.stringify(p));
+    a.id = "h7a"; a.help = ["hint"]; a.startedAt = a.updatedAt = nowIso(); b.id = "h7b"; b.turns[0].options = [b.turns[0].tries[0].say]; b.startedAt = b.updatedAt = nowIso();
+    PLAYS[a.id] = a; PLAYS[b.id] = b; M7C = { k: "", v: null }; return true; })()`);
+  const d2 = await ev(`(() => { const m = m7Dir("hm-r"); return { pct: m.pct, n: m.n, help: m.help }; })()`);
+  ok(d2.n === 1 && d2.help === 2 && d2.pct === d.pct, "도움 · 고른 말 시도가 점수에 섞임: " + JSON.stringify(d2));
+  await ev(`location.hash = "#a/score"; true`); await waitFor(`document.querySelector(".trow")`, 6000, "체득 화면");
+  ok(await ev(`/측정된 영역 1\\/4/.test(document.body.textContent) && document.querySelectorAll(".m7.na").length >= 3`), "체득 화면 측정 · 미측정 구분");
+  ok(await wide7(), "체득 화면 가로 넘침");
+  await ev(`location.hash = "#a/score/hm-r"; true`); await waitFor(`document.querySelector(".turnlist")`, 6000, "방향 근거");
+  ok(await ev(`/커피가 오늘 주인공이네요/.test(document.querySelector(".turnlist").textContent) && /도움 받은 시도 2번/.test(document.body.textContent)`), "근거 화면에 내 답 · 도움 횟수 없음");
+  await ev(`location.hash = "#a"; true`); await waitFor(`document.querySelector(".tile.toc .m7:not(.na)")`, 6000, "첫 화면 점수 칩");
+  noErrors();
+});
+
+await test(60, "7판 모의고사 — 배운 것 없으면 안 열림 · 배운 영역을 번갈아 · 이야기와 따로(결산 요청 없음) · 답별 근거 점수 · 교과서 해설 · 약점 실전 추천 · 못 잰 영역", async () => {
+  await fresh6({ hash: "#a/mock" }); await waitFor(`LIVE.mock && document.querySelector(".trows")`, 8000, "모의고사 첫 화면");
+  ok(await ev(`!document.querySelector("[data-v7mock]") && /아직 배운 기술이 없어요/.test(document.body.textContent)`), "배운 것 없는데 모의고사 버튼");
+  await ev(`mockStart("a", 4); true`); ok(/아직 배운 기술이 없어요/.test(await toastText()) && (await ev(`Object.keys(MOCKS).length`)) === 0, "배운 것 없을 때 막지 않음");
+  await direct7("h1", "hm-r", "커피가 촬영 소품이네");
+  await direct7("m2", "so-a", "오 그거 재밌겠다 어디서 봤어?");
+  ok(JSON.stringify((await ev(`learnedTechs()`)).sort()) === JSON.stringify(["hm-r", "so-a"]), "배운 기술: " + JSON.stringify(await ev(`learnedTechs()`)));
+  const story0 = (await reqs(`/장면 결산/`)).length, sc0 = (await reqs(`/행동 채점/`)).length;
+  await ev(`location.hash = "#a/mock"; true`); await waitFor(`document.querySelector("[data-v7mock]")`, 6000, "모의고사 버튼");
+  await click("[data-v7mock]"); await waitFor(`route().sub === "mock" && route().id7 && document.getElementById("m7-say")`, 6000, "첫 문제");
+  const m = await ev(`MOCKS[route().id7]`);
+  ok(m.qs.length >= 3, "문제 수 " + m.qs.length);
+  ok(m.qs.every((q, i) => i === 0 || q.area !== m.qs[i - 1].area), "영역이 번갈아 나오지 않음: " + m.qs.map(q => q.area));
+  ok(new Set(m.qs.map(q => q.sit)).size === m.qs.length, "같은 상황이 두 번");
+  ok(m.untested.includes("ar-body") && m.untested.includes("ar-romance"), "못 잰 영역 표시 없음");
+  ok(await ev(`!document.querySelector(".ctx-hint, [data-v3hint], .refbox") && !/첫기술 좋은 답|해설 이유/.test(document.getElementById("main") ? document.getElementById("main").textContent : document.body.textContent)`), "시험 중 힌트 · 해설이 보임");
+  ok(await wide7(), "모의고사 문제 가로 넘침");
+  await ev(`localStorage.setItem("__v3items", JSON.stringify([1, 2, 3, 4].map((n, i) => ({ k: "r" + n, pts: i === 0 ? 1 : 0, why: "근거", ev: "영화 소품" })))); true`);
+  for (let i = 0; i < m.qs.length; i++) {
+    await waitFor(`document.getElementById("m7-say") && MOCKS[route().id7].qs.filter(q => q.pid).length === ${i}`, 6000, (i + 1) + "번 문제");
+    await ans7("#m7-say", "그거 완전 영화 소품이네", "영화 소품 보듯 몸을 상대 쪽으로"); await click("[data-v7mans]");
+    await waitFor(`MOCKS[route().id7].qs[${i}].pid && PLAYS[MOCKS[route().id7].qs[${i}].pid] && PLAYS[MOCKS[route().id7].qs[${i}].pid].state === "done"`, 8000, (i + 1) + "번 채점 · 끝");
+  }
+  await ev(`localStorage.removeItem("__v3items"); true`);
+  await waitFor(`document.querySelector(".mockq")`, 6000, "결과 화면");
+  const P = await ev(`MOCKS[route().id7].qs.map(q => { const p = PLAYS[q.pid]; return { mock: p.mock, sit: p.sit, wsel: p.wsel || p.focus[0], state: p.state, story: !!p.story }; })`);
+  ok(P.every((p, i) => p.mock === m.id + "/" + i && p.sit === m.qs[i].sit && p.wsel === m.qs[i].wid && p.state === "done" && !p.story), "모의고사 연습 모양: " + JSON.stringify(P));
+  ok((await reqs(`/장면 결산/`)).length === story0, "모의고사가 이야기 결산을 부름");
+  ok((await reqs(`/행동 채점/`)).length === sc0 + m.qs.length, "채점 요청 수가 문제 수와 다름");
+  ok(await ev(`document.querySelectorAll(".mockq > li").length === MOCKS[route().id7].qs.length && [...document.querySelectorAll(".mockq > li")].every(li => li.querySelector(".row .num"))`), "답별 점수 카드 수");
+  ok(await ev(`/영화 소품/.test(document.querySelector(".mockq").textContent) && document.querySelectorAll(".mockq details.more").length >= 1`), "답별 근거 · 해설 없음");
+  ok(await ev(`/약점 맞춤 실전 추천/.test(document.body.textContent) && !!document.querySelector('.prop [data-v5m="check"]') && !!document.querySelector(".prop [data-v7real]")`), "약점 실전 추천 · 실행 버튼 없음");
+  ok(await ev(`/이번에 못 잰 영역/.test(document.body.textContent) && /미측정/.test(document.body.textContent)`), "못 잰 영역 표시 없음");
+  ok(await wide7(), "모의고사 결과 가로 넘침");
+  /* 약점 → 실전 */
+  await click(".prop [data-v7real]"); await waitFor(`realList().some(r => !r.sit && r.wid)`, 4000, "약점 실전 생김");
+  /* 모의고사 답은 배운 기술 · 이어 하기에 섞이지 않음 */
+  ok(JSON.stringify((await ev(`learnedTechs()`)).sort()) === JSON.stringify(["hm-r", "so-a"]), "모의고사가 배운 기술을 늘림");
+  ok(await ev(`MOCKS[route().id7].qs.every(q => sitStats(q.sit).live == null || !sitStats(q.sit).live.mock)`), "모의고사 연습이 상황 이어 하기에 잡힘");
+  /* 다음 모의고사는 지난번에 덜 나온 것부터 */
+  await ev(`location.hash = "#a/mock"; true`); await waitFor(`document.querySelector("[data-v7mock]")`, 6000, "다시 모의고사");
+  ok(await ev(`/지난 모의고사/.test(document.body.textContent)`), "지난 모의고사 목록 없음");
+  noErrors();
+});
+
+await test(61, "7판 모의고사 이어 하기 — 중간에 나갔다 와도 순서 · 쓰던 답 그대로 · 건너뛰기", async () => {
+  await fresh6({ hash: "#a" }); await waitFor(`LIVE.mock && LIVE.play`, 8000, "읽힘");
+  await direct7("h1", "hm-r", "커피가 촬영 소품이네");
+  await ev(`mockStart("a", 2); true`); await waitFor(`route().sub === "mock" && document.getElementById("m7-say")`, 6000, "첫 문제");
+  const id = await ev(`route().id7`);
+  await setVal("#m7-say", "쓰다 만 답"); await ev(`location.hash = "#a"; true`); await waitFor(`document.querySelector(".quick7")`, 6000, "첫 화면");
+  ok(await ev(`/이어서/.test(document.querySelector(".quick7").textContent) && !!document.querySelector('.quick7 a[href="#a/mock/${id}"]')`), "첫 화면에 이어서 없음");
+  await click('.quick7 a[href="#a/mock/' + id + '"]'); await waitFor(`document.getElementById("m7-say")`, 6000, "다시 들어옴");
+  await sleep(200); ok((await ev(`document.getElementById("m7-say").value`)) === "쓰다 만 답", "쓰던 답이 없음");
+  await click("[data-v7mskip]"); await waitFor(`MOCKS["${id}"].qs[0].skip === "skip"`, 4000, "건너뜀");
+  ok(await ev(`mockStart("a", 2), location.hash === "#a/mock/${id}"`), "풀던 모의고사가 있는데 새로 만듦");
+  noErrors();
+});
+
+/* ── 7판 Codex 검수 보완 (2026-12-18) — 펼침 복구 · 모의 결과 상태 · 고른 출제 · 응용 · 교과서 연결 · 목표 · 고유 시도 ── */
+const BOOK7 = { units: [{ id: "u7", title: "유머 단원 7", summary: "단원 요약", chapters: [
+  { id: "c7a", title: "이름 붙이기 장", drillIds: ["hm-r"], md: "## 쓰는 때\n이름 붙이기 쓰는 때 글\n## 멈출 때\n지쳤을 때\n## 확인 문제\n1. 언제?\n> [!정답] 웃을 때" },
+  { id: "c7b", title: "응용 장", drillIds: ["hm-ap"], md: "## 쓰는 때\n응용 쓰는 때 글" }] }] };
+const V7 = Object.assign({}, V6, { version: "v7t", wiki: V6.wiki.concat([W5("so-b", "ar-social", { name: "맞장구 — 꾸민", criteria: ["맞장구 — 상대 말을 받아 한 마디 더 했다"] }), W5("hm-ap", "ar-humor", { kind: "apply", parent: "hm-r", name: "응용 꾸민 — 한 줄" })]) });
+V7.dirs = V7.wiki.filter(w => w.kind !== "apply").map(w => ({ id: w.id, area: w.area, name: w.name, one: "", items: [w.id] }));
+const SIT7 = { items: SIT6.items.concat([S5("s2", "대면 대화", ["so-a", "so-b"], "check")]) };
+const fresh7 = (o = {}) => fresh(Object.assign({}, o, { seed: Object.assign({ "br.data/v3": V7, "br.data/sit": SIT7, "br.data/book": BOOK7 }, o.seed || {}) }));
+const A_SUM = c => c.a + c.b + (c.all - c.area);   /* 방향마다 더했을 때(부푼 값) */
+const isOpen = sel => ev(`(() => { const d = document.querySelector(${JSON.stringify(sel)}); return !!(d && d.open); })()`);
+
+await test(62, "7판 보완 — 펼침 복구: 상황 「원리」 · 방향 교과서 장 · 다시 그려도 · 위키 갔다 앱 ← · 브라우저 뒤로 · 교과서 장 주소는 그 장을 펼쳐 그 자리", async () => {
+  await fresh7({ hash: "#a/sit/h2/hm-r" }); await waitFor(`document.querySelector(".skill4 details")`, 8000, "상황 원리");
+  ok(!(await isOpen(".skill4 details")), "원리가 처음부터 열림");
+  await ev(`document.querySelector(".skill4 details").open = true; true`); await sleep(150);
+  ok(await ev(`Object.values((history.state || {}).brOpen || {}).some(Boolean)`), "펼침이 기록 칸에 안 남음");
+  await ev(`render(); true`); ok(await isOpen(".skill4 details"), "같은 화면을 다시 그리면 원리가 닫힘");
+  await ev(`document.body.style.minHeight = "3000px"; window.scrollTo(0, 380); true`); await sleep(450); const y0 = await ev(`window.scrollY`);
+  await click('.skill4 a[href="#a/wiki/hm-r"]'); await waitFor(`location.hash === "#a/wiki/hm-r" && document.querySelector("[data-v7back]")`, 6000, "위키");
+  await click("[data-v7back]"); await waitFor(`location.hash === "#a/sit/h2/hm-r" && document.querySelector(".skill4 details")`, 6000, "앱 ← 상황");
+  await sleep(250); ok(await isOpen(".skill4 details"), "앱 ← 로 오면 원리가 닫힘"); ok(Math.abs((await ev(`window.scrollY`)) - y0) < 8, "앱 ← 위치");
+  await ev(`location.hash = "#a/wiki/hm-r"; true`); await waitFor(`location.hash === "#a/wiki/hm-r" && document.querySelector(".whead")`, 4000, "위키 다시");
+  await ev(`history.back(); true`); await waitFor(`location.hash === "#a/sit/h2/hm-r" && document.querySelector(".skill4 details")`, 6000, "브라우저 뒤로");
+  await sleep(250); ok(await isOpen(".skill4 details"), "브라우저 뒤로 오면 원리가 닫힘"); ok(Math.abs((await ev(`window.scrollY`)) - y0) < 8, "브라우저 뒤로 위치");
+  /* 새로 연 같은 주소는 기본(닫힘) — 기록 칸마다 따로 */
+  await ev(`location.hash = "#a/lib"; true`); await waitFor(`location.hash === "#a/lib"`, 3000, "목록"); await ev(`location.hash = "#a/sit/h2/hm-r"; true`); await waitFor(`document.querySelector(".skill4 details")`, 4000, "새로 연 상황");
+  ok(!(await isOpen(".skill4 details")), "새로 연 화면에 다른 기록 칸의 펼침이 섞임");
+  /* 방향 화면 교과서 장 */
+  await ev(`location.hash = "#a/dir/hm-r"; true`); await waitFor(`document.querySelector(".bk-ch")`, 6000, "방향 교과서 장");
+  await ev(`document.querySelector(".bk-ch").open = true; true`); await sleep(150);
+  await click('a.btn[href="#a/wiki/hm-r"]'); await waitFor(`location.hash === "#a/wiki/hm-r" && document.querySelector("[data-v7back]")`, 6000, "방향 → 위키");
+  await click("[data-v7back]"); await waitFor(`location.hash === "#a/dir/hm-r" && document.querySelector(".bk-ch")`, 6000, "← 방향");
+  await sleep(200); ok(await isOpen(".bk-ch"), "방향 교과서 장이 닫힘");
+  ok(await ev(`!!document.querySelector('.bk-ch a[href="#a/book/u7/c7a"]')`), "교과서 블록에 그 장 주소 없음");
+  /* 교과서 장 주소 */
+  await ev(`document.body.style.minHeight = ""; location.hash = "#a/book/u7/c7b"; true`); await waitFor(`document.getElementById("bk-c7b")`, 6000, "교과서 장 주소");
+  await sleep(200);
+  ok(await ev(`document.getElementById("bk-c7b").open && !document.getElementById("bk-c7a").open`), "주소의 장만 펼쳐지지 않음");
+  ok(await ev(`(() => { const t = document.getElementById("bk-c7b").getBoundingClientRect().top; return t >= 0 && t < window.innerHeight; })()`), "그 장이 화면 안에 없음");
+  noErrors();
+});
+
+/* 모의고사 한 번 — 채점 항목 덮어쓰기(items) 또는 모두 건너뛰기 */
+async function mockRun7(items, skipAll) {
+  await ev(`location.hash = "#a/mock"; true`); await waitFor(`document.querySelector("[data-v7mock]")`, 6000, "모의고사 버튼");
+  await click("[data-v7mock]"); await waitFor(`route().sub === "mock" && route().id7 && document.getElementById("m7-say")`, 6000, "첫 문제");
+  const id = await ev(`route().id7`), n = await ev(`MOCKS[route().id7].qs.length`);
+  if (items) await ev(`localStorage.setItem("__v3items", ${JSON.stringify(JSON.stringify(items))}); true`);
+  for (let i = 0; i < n; i++) {
+    await waitFor(`document.getElementById("m7-say") && MOCKS[${JSON.stringify(id)}].qs.filter(q => q.pid || q.skip).length === ${i}`, 6000, (i + 1) + "번");
+    if (skipAll) { await click("[data-v7mskip]"); continue; }
+    await ans7("#m7-say", "그거 완전 영화 소품이네", "영화 소품 보듯 몸을 상대 쪽으로"); await click("[data-v7mans]");
+    await waitFor(`PLAYS[MOCKS[${JSON.stringify(id)}].qs[${i}].pid] && PLAYS[MOCKS[${JSON.stringify(id)}].qs[${i}].pid].state === "done"`, 8000, (i + 1) + "번 끝");
+  }
+  await ev(`localStorage.removeItem("__v3items"); true`);
+  await waitFor(`document.querySelector(".mockq")`, 6000, "결과"); return id;
+}
+const four = (pts, ev_) => [1, 2, 3, 4].map(n => ({ k: "r" + n, pts, why: pts == null ? "관찰 불가" : "근거", ev: ev_ }));
+
+await test(63, "7판 보완 — 모의 결과: 근거 전부 관찰 불가면 미측정(「모두 75%」 없음) · 건너뜀만 · 고득점에도 다음 실전 추천과 실행 버튼 · 오류 · 채점 중 구분 · 해설 펼침 복구", async () => {
+  await fresh7({ hash: "#a" }); await waitFor(`LIVE.mock && LIVE.play && LIVE.real`, 8000, "읽힘");
+  await direct7("h1", "hm-r", "커피가 촬영 소품이네"); await direct7("m2", "so-a", "오 그거 재밌겠다 어디서 봤어?");
+  /* 모두 관찰 불가 */
+  let id = await mockRun7(four(null, ""));
+  let t = await ev(`document.getElementById("view").textContent`);
+  ok(/미측정 — 근거 있는 항목이 없어요/.test(t) && !/모두 75% 넘었어요/.test(t) && !/점수 없음/.test(await ev(`document.querySelector("#view h2.lead").textContent`)), "관찰 불가뿐인데 결과 제목: " + t.slice(0, 160));
+  ok(await ev(`[...document.querySelectorAll(".pill")].some(p => /^미측정 \\d/.test(p.textContent))`), "미측정 개수 표시 없음");
+  ok(await ev(`/다시 재기/.test(document.body.textContent) && !!document.querySelector('.prop [data-v5t]') && !!document.querySelector(".prop [data-v7real]")`), "미측정 기술 다시 재기 · 실전 버튼 없음");
+  ok(await ev(`[...document.querySelectorAll(".mockq > li")].every(li => /미측정/.test(li.textContent))`), "문제 카드에 미측정 표시 없음");
+  /* 오류 · 채점 중 구분(화면에서만 — 저장 안 함) */
+  const st = await ev(`(() => { const m = MOCKS[${JSON.stringify(id)}], p = PLAYS[m.qs[0].pid], q = PLAYS[m.qs[1].pid], b0 = JSON.stringify(p), b1 = JSON.stringify(q);
+    p.pend = { err: "시험 오류" }; p.state = "turn"; q.state = "turn"; q.pend = { at: nowIso() }; const C = mockTally(m); PLAYS[p.id] = JSON.parse(b0); PLAYS[q.id] = JSON.parse(b1); return C; })()`);
+  ok(st.err === 1 && st.wait === 1 && st.na === 2, "오류 · 채점 중 구분: " + JSON.stringify(st));
+  /* 건너뜀만 */
+  await mockRun7(null, true); t = await ev(`document.getElementById("view").textContent`);
+  ok(/점수 없음 — 답한 문제가 없어요/.test(t) && /건너뜀 \d/.test(t) && !/모두 75% 넘었어요/.test(t), "건너뜀만인데 결과: " + t.slice(0, 160));
+  ok(await ev(`!!document.querySelector('.prop [data-v5t]')`), "건너뛴 기술 다시 재기 버튼 없음");
+  ok(/유머\(건너뜀\)/.test(t) && !/근거 없음 · 건너뜀 · 오류/.test(t), "못 잰 영역 이유가 실제와 다름: " + (t.match(/이번에 못 잰 영역[^이]*/) || [""])[0]);
+  /* 고득점 — 다음 실전 추천 · 실행 버튼 */
+  await mockRun7(four(2, "영화 소품")); t = await ev(`document.getElementById("view").textContent`);
+  ok(/100%/.test(t) && /다음 실전 추천/.test(t) && /모두 75% 넘었어요/.test(t), "고득점 결과: " + t.slice(0, 200));
+  ok(await ev(`document.querySelectorAll(".prop").length >= 1 && !!document.querySelector(".prop [data-v7real]") && !!document.querySelector(".prop [data-v5t]")`), "고득점에 실전 · 연습 실행 버튼 없음");
+  await click(".prop [data-v7real]"); await waitFor(`realList().some(r => !r.sit && r.wid)`, 4000, "고득점 실전 넣기");
+  ok(await wide7(), "결과 가로 넘침");
+  /* 해설 펼침 → 위키 → 앱 ← */
+  await waitFor(`document.querySelector(".mockq details[data-learnpick]")`, 4000, "교과서 해설");
+  await ev(`document.querySelector(".mockq details[data-learnpick]").open = true; true`); await sleep(150); const mh = await ev(`location.hash`);
+  await click('.mockq details[data-learnpick] a[href^="#a/wiki/"]'); await waitFor(`/^#a\\/wiki\\//.test(location.hash) && document.querySelector("[data-v7back]")`, 6000, "해설 → 위키");
+  await click("[data-v7back]"); await waitFor(`location.hash === ${JSON.stringify(mh)} && document.querySelector(".mockq details[data-learnpick]")`, 6000, "← 결과");
+  await sleep(200); ok(await isOpen(".mockq details[data-learnpick]"), "모의 해설 펼침이 닫힘");
+  ok(await ev(`!!document.querySelector('.mockq details[data-learnpick] a[href="#a/book/u7/c7a"]')`), "해설에서 교과서 그 장으로 가는 주소 없음");
+  noErrors();
+});
+
+await test(64, "7판 보완 — 고른 출제: 3영역 × 4문제 세 번이면 남는 한 문제가 영역마다 돌아감 · 한 모의고사 안 같은 상황 없음 · 영역 번갈아 · 모자란 영역은 다른 영역에서 채움 · 버튼은 실제 고유 문제 수까지 · 중복 버튼 없음", async () => {
+  await fresh7({ hash: "#a" }); await waitFor(`LIVE.mock && LIVE.play`, 8000, "읽힘");
+  await direct7("h1", "hm-r", "커피가 촬영 소품이네");
+  await ev(`location.hash = "#a/mock"; true`); await waitFor(`document.querySelector("[data-v7mock]")`, 6000, "버튼");
+  const b = await ev(`[...document.querySelectorAll("[data-v7mock]")].map(x => x.dataset.v7mock)`);
+  ok(JSON.stringify(b) === JSON.stringify(["2"]) && /2개라 2문제까지/.test(await ev(`document.body.textContent`)), "고유 2문제뿐인데 버튼: " + JSON.stringify(b));
+  /* 모자란 영역 채우기: 유머 2 · 몸짓 4 → 6문제 */
+  await direct7("p1", "bl-p", "반가워요", "어깨를 내리고 몸을 상대 쪽으로");
+  const f = await ev(`(() => { const qs = mockPick(8); const c = {}; qs.forEach(q => { c[q.area] = (c[q.area] || 0) + 1; }); return { n: qs.length, u: new Set(qs.map(q => q.sit)).size, c, cap: mockCap(), seq: qs.map(q => q.area) }; })()`);
+  ok(f.n === f.cap && f.u === f.n && f.c["ar-humor"] === 2 && f.c["ar-body"] === f.cap - 2, "모자란 몫 채우기 · 중복: " + JSON.stringify(f));
+  ok(f.seq.slice(0, 4).every((a, i) => !i || a !== f.seq[i - 1]), "앞쪽이 번갈아 나오지 않음: " + f.seq);
+  /* 세 영역 × 4문제 세 번 */
+  await direct7("m2", "so-a", "오 그거 재밌겠다 어디서 봤어?");
+  const R = await ev(`(() => { const out = []; for (let i = 0; i < 3; i++) { const qs = mockPick(4); const m = { id: "fair" + i, v: "a", at: new Date(Date.now() + i * 1000).toISOString(), n: qs.length, qs: qs.map(q => Object.assign({}, q, { skip: "skip" })) }; MOCKS[m.id] = m; out.push(qs.map(q => [q.area, q.sit])); } return out; })()`);
+  const per = R.map(qs => { const c = {}; qs.forEach(([a]) => { c[a] = (c[a] || 0) + 1; }); return c; }), cum = {};
+  per.forEach(c => Object.entries(c).forEach(([a, n]) => { cum[a] = (cum[a] || 0) + n; }));
+  ok(R.every(qs => qs.length === 4 && new Set(qs.map(q => q[1])).size === 4), "한 모의고사 안 중복 · 문제 수: " + JSON.stringify(R));
+  ok(Object.keys(cum).length === 3 && Object.values(cum).every(n => n === 4), "세 번 누적이 고르지 않음: " + JSON.stringify(per));
+  ok(new Set(per.map(c => Object.keys(c).find(a => c[a] === 2))).size === 3, "두 문제 받는 영역이 매번 같음: " + JSON.stringify(per));
+  ok(R.every(qs => qs.every((q, i) => !i || q[0] !== qs[i - 1][0])), "영역이 번갈아 나오지 않음: " + JSON.stringify(R));
+  noErrors();
+});
+
+await test(65, "7판 보완 — 응용 · 교과서 장: 바로 답할 상황 없으면 기본 기술로 이음(무슨 기술인지 표시) · ★ 바로 연습 · 배운 응용으로 모의고사 · 교과서 ★ 제목은 그 장을 펼쳐 엶 · 위키 응용 화면 상황", async () => {
+  await fresh7({ hash: "#a/wiki/hm-ap" }); await waitFor(`document.querySelector('.whead [data-v3fav="hm-ap"]') && LIVE.fav`, 8000, "응용 위키");
+  ok(await ev(`/바로 답할 상황이 없어 기본 기술 「이름 붙이기」로 연습해요/.test(document.body.textContent) && !!document.querySelector('.sitc[href$="/hm-r"]')`), "응용 위키에 기본 기술 상황 없음");
+  await click('.whead [data-v3fav="hm-ap"]'); await waitFor(`isFav("hm-ap")`, 3000, "응용 ★");
+  await ev(`location.hash = "#a/book/u7"; true`); await waitFor(`document.querySelector('#bk-c7b [data-v3fav="bk:c7b"]')`, 6000, "교과서");
+  ok(await ev(`!!document.querySelector('#bk-c7b [data-v7fgo="hm-ap"]') && /바로 답하기 · 이름 붙이기/.test(document.querySelector("#bk-c7b .btns").textContent)`), "교과서 장 바로 답하기 · 연습 기술 표시 없음");
+  await click('[data-v3fav="bk:c7b"]'); await waitFor(`isFav("bk:c7b")`, 3000, "교과서 ★");
+  await ev(`location.hash = "#a/fav"; true`); await waitFor(`document.querySelectorAll(".li.fav7").length === 2`, 6000, "★ 화면");
+  const t = await ev(`document.getElementById("view").textContent`);
+  ok(/응용 → 기본 기술/.test(t) && /교과서 → 기본 기술/.test(t) && (t.match(/연습 기술 · 이름 붙이기/g) || []).length === 2 && /바로 연습 · 이름 붙이기/.test(t), "★ 화면에 연습할 기술 표시 없음: " + t.slice(0, 300));
+  ok(await ev(`!!document.querySelector('.li.fav7 a[href="#a/book/u7/c7b"]')`), "교과서 ★ 제목이 그 장 주소 아님");
+  await click('.li.fav7 [data-v7fgo="hm-ap"]'); await waitFor(`/^#a\\/sit\\/h[12]\\/hm-r$/.test(location.hash) && document.getElementById("v7-say")`, 6000, "응용 ★ → 기본 기술 상황 바로 답하기");
+  ok(/기본 기술 「이름 붙이기」/.test(await toastText()), "무슨 기술로 연습하는지 알림 없음");
+  await ev(`location.hash = "#a/fav"; true`); await waitFor(`document.querySelector('.li.fav7 a[href="#a/book/u7/c7b"]')`, 6000, "★ 다시");
+  await click('.li.fav7 a[href="#a/book/u7/c7b"]'); await waitFor(`location.hash === "#a/book/u7/c7b" && document.getElementById("bk-c7b")`, 6000, "교과서 장");
+  await sleep(200); ok(await ev(`document.getElementById("bk-c7b").open && !document.getElementById("bk-c7a").open`), "★ 교과서 제목이 그 장을 펼치지 않음");
+  await click('#bk-c7b [data-v7fgo="hm-ap"]'); await waitFor(`/^#a\\/sit\\/h[12]\\/hm-r$/.test(location.hash)`, 6000, "교과서 장 → 바로 답하기");
+  /* 배운 응용(상황 없는 기술로 한 연습) → 모의고사 */
+  await ev(`PLAYS.ap1 = { id: "ap1", kind: "drill", v: "a", area: "ar-humor", focus: ["hm-ap", "hm-r"], rubric: [], turns: [], state: "done", startedAt: nowIso(), updatedAt: nowIso() }; true`);
+  const mp = await ev(`(() => { const L = learnedTechs(), P = mockPool("ar-humor"), q = mockPick(2); return { L, n: P.length, w: [...new Set(P.map(c => c.wid))], via: q.map(x => x.via || "") }; })()`);
+  ok(mp.L.includes("hm-ap") && mp.n >= 1 && JSON.stringify(mp.w) === '["hm-r"]' && mp.via.every(x => x === "hm-ap"), "배운 응용이 모의고사로 안 감: " + JSON.stringify(mp));
+  await ev(`mockStart("a", 2); true`); await waitFor(`route().sub === "mock" && document.getElementById("m7-say")`, 6000, "응용 모의고사");
+  ok(await ev(`/연습 기술 · 이름 붙이기 — 배운 응용 「응용 꾸민」의 기본 기술/.test(document.getElementById("view").textContent)`), "모의고사 문제에 응용 → 기본 기술 표시 없음");
+  noErrors();
+});
+
+await test(66, "7판 보완 — 다른 기술 고른 상황의 목표가 연습 · 모의고사와 같음 · 여러 방향으로 채점된 한 답은 영역 · 전체 횟수 1번", async () => {
+  await fresh7({ hash: "#a/sit/m1/bl-p" }); await waitFor(`document.querySelector(".ctx-goal")`, 8000, "상황");
+  const g = await ev(`document.querySelector(".ctx-goal").textContent`);
+  ok(/어깨 힘 빼고 몸을 상대 쪽으로/.test(g) && !/첫기술 목표/.test(g), "고른 기술 상황 목표가 첫 기술 것: " + g);
+  ok((await ev(`sitGoal(sitOf("m1"), "bl-p")`)) === "어깨 힘 빼고 몸을 상대 쪽으로" && (await ev(`sitGoal(sitOf("m1"), "")`)) === "첫기술 목표", "목표 함수");
+  await ev(`location.hash = "#a/sit/m1"; true`); await waitFor(`/첫기술 목표/.test(document.querySelector(".ctx-goal").textContent)`, 4000, "기본 목표");
+  await ev(`location.hash = "#a/dir/bl-p"; true`); await waitFor(`document.querySelector('.sitc[href="#a/sit/m1/bl-p"]')`, 6000, "방향 상황 카드");
+  ok(/어깨 힘 빼고/.test(await ev(`document.querySelector('.sitc[href="#a/sit/m1/bl-p"] .small').textContent`)), "상황 카드 목표가 첫 기술 것");
+  await direct7("m1", "bl-p", "오늘 어땠어요?", "숨을 내쉬며 어깨를 내리고 상체를 상대 쪽으로");
+  ok((await ev(`(Object.values(PLAYS).find(p => p.sit === "m1").scene || {}).goal`)) === "어깨 힘 빼고 몸을 상대 쪽으로", "연습 목표가 상황 화면과 다름");
+  /* 한 답이 사회성 두 방향(so-a ×2 · so-b ×1)으로 채점 */
+  await ev(`localStorage.setItem("__v3items", JSON.stringify([1, 2, 3].map(n => ({ k: "r" + n, pts: 2, why: "근거", ev: "재밌겠다" })))); true`);
+  await direct7("s2", "so-a", "오 그거 재밌겠다");
+  await ev(`localStorage.removeItem("__v3items"); M7C = { k: "", v: null }; true`);
+  const c = await ev(`(() => { const p = Object.values(PLAYS).find(p => p.sit === "s2"), A = m7Attempts().filter(a => a.solo);
+    return { a: m7Dir("so-a").n, b: m7Dir("so-b").n, area: m7Area("ar-social").n, all: m7All().n, rows: A.filter(a => a.pid === p.id).length, keys: new Set(A.map(a => a.key)).size, wids: p.rubric.map(r => r.wid) }; })()`);
+  ok(c.wids.includes("so-a") && c.wids.includes("so-b") && c.rows === 2, "시험 장면이 두 방향으로 채점되지 않음: " + JSON.stringify(c));
+  ok(c.a === 1 && c.b === 1 && c.area === 1, "영역 횟수가 방향 수만큼 부풂: " + JSON.stringify(c));
+  ok(c.all === c.keys && c.all < A_SUM(c), "전체 횟수가 고유 시도 수가 아님: " + JSON.stringify(c));
+  await ev(`location.hash = "#a/score"; true`); await waitFor(`document.querySelector(".trow")`, 6000, "체득");
+  ok(new RegExp("혼자 한 시도 " + c.all + "번").test(await ev(`document.body.textContent`)), "체득 화면 전체 횟수가 고유 시도 아님");
+  noErrors();
+});
+
+/* 실제 자료 — Codex 재현 그대로 */
+if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(67, "실제 자료(로컬 · 공개 안 함) — ns-l1/hm-rename 원리 펼침 → 위키 → 앱 ← · 브라우저 뒤로 · 응용 20 · 교과서 48장 모두 연습 기술로 이어짐 · ★ 교과서 장 · 상황 3개 방향은 3문제 버튼 하나 · 세 영역 고른 출제 · 다른 기술 목표", async () => {
+  const RV = JSON.parse(readFileSync(process.env.BR_REAL_V3, "utf8")), RS = JSON.parse(readFileSync(process.env.BR_REAL_SIT, "utf8")), RB = process.env.BR_REAL_BOOK ? JSON.parse(readFileSync(process.env.BR_REAL_BOOK, "utf8")) : null;
+  await fresh({ seed: Object.assign({ "br.data/v3": RV, "br.data/sit": RS }, RB ? { "br.data/book": RB } : {}), hash: "#a/sit/ns-l1/hm-rename" });
+  await waitFor(`V3D && SITD && document.querySelector(".skill4 details")`, 8000, "실제 ns-l1/hm-rename");
+  await ev(`document.querySelector(".skill4 details").open = true; true`); await sleep(150);
+  await ev(`document.body.style.minHeight = "3000px"; window.scrollTo(0, 800); true`); await sleep(450); const y0 = await ev(`window.scrollY`);
+  await click('.skill4 a[href="#a/wiki/hm-rename"]'); await waitFor(`location.hash === "#a/wiki/hm-rename" && document.querySelector("[data-v7back]")`, 6000, "위키");
+  await click("[data-v7back]"); await waitFor(`location.hash === "#a/sit/ns-l1/hm-rename" && document.querySelector(".skill4 details")`, 6000, "앱 ←");
+  await sleep(250); ok(await isOpen(".skill4 details") && Math.abs((await ev(`window.scrollY`)) - y0) < 8, "앱 ← 원리 · 위치");
+  await ev(`location.hash = "#a/wiki/hm-rename"; true`); await waitFor(`location.hash === "#a/wiki/hm-rename"`, 4000, "위키 다시");
+  await ev(`history.back(); true`); await waitFor(`location.hash === "#a/sit/ns-l1/hm-rename" && document.querySelector(".skill4 details")`, 6000, "브라우저 뒤로");
+  await sleep(250); ok(await isOpen(".skill4 details") && Math.abs((await ev(`window.scrollY`)) - y0) < 8, "브라우저 뒤로 원리 · 위치");
+  await ev(`document.body.style.minHeight = ""; true`);
+  const r = await ev(`(() => { const ap = wikis().filter(w => w.kind === "apply"), none = ap.filter(w => !techPool(w.id).length);
+    return { ap: ap.length, none: none.length, bad: ap.filter(w => !practiceOf(w.id).wid).map(w => w.id), chaps: units().reduce((s, u) => s + u.chapters.length, 0),
+      cbad: [].concat(...units().map(u => u.chapters.filter(c => (c.drillIds || []).some(wikiOf) && !chapDrill(c).wid).map(c => c.id))),
+      cvia: [].concat(...units().map(u => u.chapters.filter(c => chapDrill(c).via).map(c => c.id))) }; })()`);
+  console.log("    응용 · 교과서:", JSON.stringify({ ap: r.ap, none: r.none, chaps: r.chaps, cvia: r.cvia }));
+  ok(!r.bad.length, "기본 기술로도 못 잇는 응용: " + r.bad.join(",")); ok(!r.cbad.length, "연습 기술로 못 잇는 교과서 장: " + r.cbad.join(","));
+  ok(r.cvia.includes("tb-humor-material"), "tb-humor-material 이 기본 기술로 이어지지 않음");
+  /* ★ 교과서 장 → 그 장 */
+  const u0 = await ev(`(units().find(u => u.chapters.some(c => c.id === "tb-humor-material")) || {}).id`);
+  if (u0) { await ev(`location.hash = "#a/book/${u0}/tb-humor-material"; true`); await waitFor(`document.getElementById("bk-tb-humor-material")`, 6000, "그 장"); await sleep(200);
+    ok(await ev(`(() => { const d = document.getElementById("bk-tb-humor-material"), t = d.getBoundingClientRect().top; return d.open && t >= 0 && t < window.innerHeight && document.querySelectorAll(".bk-ch[open]").length === 1; })()`), "교과서 장 주소가 그 장을 펼쳐 보이지 않음");
+    ok(await ev(`!!document.querySelector("#bk-tb-humor-material [data-v7fgo]")`), "tb-humor-material 바로 답하기 없음");
+    await click("#bk-tb-humor-material [data-v7fgo]"); await waitFor(`route().sub === "sit" && route().sw && document.getElementById("v7-say")`, 6000, "교과서 → 바로 답하기"); }
+  /* 상황 3개뿐인 방향(rm-compliment) 하나만 배움 → 버튼 하나 · 3문제 */
+  await ev(`PLAYS.l1 = { id: "l1", kind: "drill", v: "a", area: wikiOf("rm-compliment").area, focus: ["rm-compliment"], rubric: [], turns: [], state: "done", startedAt: nowIso(), updatedAt: nowIso() }; location.hash = "#a/mock"; true`);
+  await waitFor(`document.querySelector("[data-v7mock]")`, 6000, "모의고사");
+  const bt = await ev(`({ b: [...document.querySelectorAll("[data-v7mock]")].map(x => x.dataset.v7mock), cap: mockCap(), pool: techPool("rm-compliment").length })`);
+  ok(bt.b.length === 1 && +bt.b[0] === bt.cap && bt.cap === bt.pool && bt.cap <= 3, "상황 3개 방향 버튼: " + JSON.stringify(bt));
+  /* 세 영역 고른 출제 */
+  const fair = await ev(`(() => { const hum = areas().find(a => /유머/.test(a.name)).id, soc = areas().find(a => /사회/.test(a.name)).id;
+    PLAYS.l2 = Object.assign({}, PLAYS.l1, { id: "l2", focus: ["hm-rename"], area: hum }); PLAYS.l3 = Object.assign({}, PLAYS.l1, { id: "l3", focus: [dirsIn(soc)[0].id], area: soc });
+    const out = []; for (let i = 0; i < 3; i++) { const qs = mockPick(4); MOCKS["rf" + i] = { id: "rf" + i, v: "a", at: new Date(Date.now() + i * 1000).toISOString(), n: qs.length, qs: qs.map(q => Object.assign({}, q, { skip: "skip" })) }; out.push(qs); }
+    const cum = {}; out.forEach(qs => qs.forEach(q => { cum[q.area] = (cum[q.area] || 0) + 1; }));
+    return { cum, dup: out.filter(qs => new Set(qs.map(q => q.sit)).size !== qs.length).length, n: out.map(qs => qs.length) }; })()`);
+  ok(!fair.dup && fair.n.every(n => n === 4) && Object.values(fair.cum).length === 3 && Object.values(fair.cum).every(n => n === 4), "실제 자료 고른 출제: " + JSON.stringify(fair));
+  /* 다른 기술 고른 상황 — 목표가 연습 시작과 같음 */
+  const gl = await ev(`(() => { const out = []; sitAll().filter(x => !x.der && x.opening && (x.skills || []).filter(wikiOf).length > 1).slice(0, 40).forEach(x => x.skills.slice(1).filter(wikiOf).forEach(k => { const tw = wikiOf(k);
+    out.push({ id: x.id + ">" + k, ok: sitGoal(x, k) === (tw.goal || tw.name + (tw.one ? " — " + tw.one : "")) && sitGoal(x, k) !== (x.goal || "@@") }); })); return { n: out.length, bad: out.filter(o => !o.ok).map(o => o.id) }; })()`);
+  ok(gl.n > 10 && !gl.bad.length, "다른 기술 목표: " + JSON.stringify(gl));
+  noErrors();
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

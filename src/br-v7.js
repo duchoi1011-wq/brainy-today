@@ -1,0 +1,360 @@
+/* 큰바위 훈련기 7판 (2026-12-18) — 영역 목차가 중심인 첫 화면 · 상황 바로 답하기 · 실전으로 가져오기 · 모의고사 · ★ 내 것 · 체득 점수.
+   동선: 첫 화면 네 영역 → 방향(#<v>/dir/<id> — 핵심 · 교과서 · 상세 위키) → 관련 상황(#<v>/sit/<상황>/<기술>) → 그 화면 맨 위 「바로 답하기」.
+   방법 고르기(따라 하기 · 비교 · 반복 · 상황극 · 음성)는 지우지 않고 「다른 연습 방법」에 접는다(6판 기록 · 채점 그대로).
+   기록: br.mock/<id> 모의고사 한 번 = 문제 목록(상황 · 기술 · 영역)과 답한 연습 id. 답과 채점은 br.play(mode write, mock 표시)에 그대로 쌓여 체득 · 추천에도 들어간다.
+   ★ br.fav/main ids — 위키 id(그대로) · "dir:<방향>" · "sit:<상황>/<기술>" · "bk:<교과서 장>".
+   체득 점수 — 혼자(예시 · 힌트를 보지 않고 · 고를 말을 그대로 고르지 않은) 첫 시도의 행동 채점만, 방향마다 최근 5번. 근거 없으면 「미측정」. */
+let MOCKS = {};
+const M7N = 5;
+const mockList = () => Object.values(MOCKS).filter(m => m && m.id && Array.isArray(m.qs)).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+const mockSave = m => { m.updatedAt = nowIso(); MOCKS[m.id] = m; return put("br.mock/" + m.id, m); };
+const short7 = w => String((w && w.name) || "").split(" — ")[0];
+
+/* ── 체득 점수 ── */
+const dirKey7 = wid => { const w = baseSkill(wid) || wikiOf(wid), d = w && dirOfWiki(w); return d ? d.id : ""; };
+let M7C = { k: "", v: null };
+function m7Attempts(){
+  const P = playList(), V = voiceList(), k = P.length + ":" + V.length + ":" + P.map(p => p.updatedAt || "").sort().slice(-1)[0] + ":" + V.map(x => x.updatedAt || "").sort().slice(-1)[0] + ":" + (v3().version || "");
+  if (M7C.k === k && M7C.v) return M7C.v;
+  const A = [];
+  const add = (src, items, rub, base) => { const G = {}; (items || []).forEach(i => { const r = (rub || []).find(x => x.k === i.k); if (!r || i.pts == null) return; const d = dirKey7(r.wid); if (!d) return;
+    const g = G[d] || (G[d] = Object.assign({ dir: d, area: (dirOf(d) || {}).area || r.area, pts: 0, max: 0, rows: [] }, base)); g.pts += i.pts; g.max += 2; g.rows.push({ label: r.label, pts: i.pts, ev: i.ev || "", why: i.why || "" }); });
+    Object.values(G).forEach(g => A.push(g)); };
+  P.forEach(p => { if (p.mode === "judge") return; (p.turns || []).forEach((tu, ti) => { const tr = (tu.tries || [])[0]; if (!tr || !tr.sc) return;
+    const solo = !helped(p) && !(tr.say && (tu.options || []).includes(tr.say));   /* 고를 말을 그대로 고른 답 · 예시 · 힌트를 본 답은 도움 */
+    add("play", trItems(p, tr), p.rubric, { key: "p:" + p.id + ":" + ti, pid: p.id, ti, at: tr.at || p.startedAt, solo, mock: !!p.mock, title: (p.scene || {}).title || "", sit: p.sit || "", mode: p.mode || (p.story ? "chapter" : "play"), say: tr.say || "" }); }); });
+  V.forEach(x => (x.imports || []).forEach((im, j) => add("voice", imItems(x, im), x.rubric, { key: "v:" + x.id + ":" + j, vid: x.id, ti: j, at: im.at || x.createdAt, solo: true, title: x.title || "음성", mode: "voice", say: ((im.turns || [])[0] || {}).me || "" })));
+  A.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  M7C = { k, v: A }; return A;
+}
+function m7Dir(did){
+  const L = m7Attempts().filter(a => a.dir === did), S = L.filter(a => a.solo), top = S.slice(0, M7N);
+  let t = 0, m = 0; top.forEach(a => { t += a.pts; m += a.max; });
+  return { pct: m ? Math.round(t / m * 100) : null, n: S.length, used: top.length, items: top.reduce((s, a) => s + a.rows.length, 0), help: L.length - S.length, last: (L[0] || {}).at || "", top, all: L };
+}
+/* 횟수는 고유 시도로 — 한 답이 여러 방향 항목으로 채점돼도 영역 · 전체에선 한 번(점수 평균은 방향마다 그대로) */
+const uniq7 = (L, solo) => new Set(L.filter(a => !!a.solo === solo).map(a => a.key)).size;
+function m7Area(aid){
+  const D = dirsIn(aid).map(d => ({ d, m: m7Dir(d.id) })), M = D.filter(o => o.m.pct != null), all = [].concat(...D.map(o => o.m.all));
+  return { pct: M.length ? Math.round(M.reduce((s, o) => s + o.m.pct, 0) / M.length) : null, k: M.length, N: D.length, n: uniq7(all, true), help: uniq7(all, false), D };
+}
+function m7All(){
+  const A = areas().map(a => ({ a, m: m7Area(a.id) })), M = A.filter(o => o.m.pct != null), ds = new Set([].concat(...areas().map(a => dirsIn(a.id).map(d => d.id)))), all = m7Attempts().filter(a => ds.has(a.dir));
+  return { pct: M.length ? Math.round(M.reduce((s, o) => s + o.m.pct, 0) / M.length) : null, k: M.length, N: A.length, n: uniq7(all, true), help: uniq7(all, false), A };
+}
+const pctRing7 = p => p == null ? ring(0, 0, true) : `<div class="ring big" style="--p:${p}" role="img" aria-label="체득 ${p}%"><span class="num">${p}<small>%</small></span></div>`;
+const m7Word = p => p == null ? "미측정" : p >= 75 ? "몸에 붙음" : p >= 45 ? "익히는 중" : "아직 낯섦";
+const m7Tone = p => p == null ? "na" : p >= 75 ? "ok" : p >= 45 ? "mid" : "low";
+function m7Chip(m){   /* 방향 · 영역 · 전체 공통 — 미측정은 숫자 없이 */
+  if (m.pct == null) return `<span class="m7 na">${m.help ? `미측정 · 도움만 ${m.help}` : "미측정"}</span>`;
+  return `<span class="m7 ${m7Tone(m.pct)}">${m.pct}%<span class="tiny"> · ${m.n}번${m.n < 3 ? " · 근거 적음" : ""}</span></span>`;
+}
+
+/* ── 첫 화면 영역 목차 · 위치 기억(접기) ── */
+const keepOpen = (k, dflt) => { const o = lsGet("br.v7open", {}) || {}; return (k in o ? o[k] : dflt) ? " open" : ""; };
+document.addEventListener("toggle", e => { const d = e.target; if (!d || !d.dataset || !d.dataset.keep) return; const o = lsGet("br.v7open", {}) || {}; o[d.dataset.keep] = d.open; lsPut("br.v7open", o); }, true);
+function areaToc(v, a, open){
+  const D = dirsIn(a.id), M = m7Area(a.id), R = recommend(a.id)[0], rd = R && dirOfWiki(R.w);
+  return `<section class="tile toc ${tone(a.id)}"><details data-keep="home:${esc(a.id)}"${keepOpen("home:" + a.id, open)}><summary><span class="wic" aria-hidden="true">${areaIcon(a)}</span><span class="tx"><b>${esc(a.name)}</b><span class="tiny muted">방향 ${D.length} · 측정 ${M.k}/${M.N}</span></span>${m7Chip(M)}</summary>
+    <div class="trows">${D.map(d => { const m = m7Dir(d.id); return `<a class="trow" href="#${v}/dir/${esc(d.id)}"><span class="tx"><b>${esc(d.name.split(" — ")[0])}${isFav("dir:" + d.id) ? " ★" : ""}${rd && rd.id === d.id ? ` <span class="pill me">추천</span>` : ""}</b><span class="tiny muted">${esc(d.one || (d.name.split(" — ")[1] || ""))}</span></span>${m7Chip(m)}<span class="go" aria-hidden="true">›</span></a>`; }).join("")}</div>
+    <a class="small" href="#${v}/plan/${esc(a.id)}">코치와 상의해서 고르기 ›</a></details></section>`;
+}
+function quick7(v){
+  const T = m7All(), live = mockList().find(m => m.qs.some(q => !q.pid && !q.skip)), nf = Object.keys((FAV && FAV.ids) || {}).length;
+  return `<div class="quick7"><a class="q7" href="#${v}/score"><span class="tiny muted">체득 점수</span><b>${T.pct == null ? "미측정" : T.pct + "%"}</b><span class="tiny muted">${T.pct == null ? "혼자 답하면 생겨요" : `영역 ${T.k}/${T.N} · ${T.n}번`}</span></a>
+    <a class="q7" href="#${v}/mock${live ? "/" + esc(live.id) : ""}"><span class="tiny muted">모의고사</span><b>${live ? "이어서" : "📝 풀기"}</b><span class="tiny muted">${live ? `${live.qs.filter(q => q.pid || q.skip).length}/${live.qs.length}` : "배운 영역 고르게"}</span></a>
+    <a class="q7" href="#${v}/fav"><span class="tiny muted">★ 내 것</span><b>${nf}개</b><span class="tiny muted">정보 · 방향 · 상황</span></a></div>`;
+}
+
+/* ── 상황 바로 답하기 (#<v>/sit/<상황>/<기술> 맨 위) ── */
+const ansKey = (id, w) => "br.v7a." + id + "." + (w || "0");
+function sitDirect(v, x, sw){
+  const chan = chanOf(x.category), R = sitRubric(x, chan, sw);
+  if (sw && !sitFits(x, sw)) return "";
+  if (!R.length) return `<p class="tiny muted">이 상황엔 이 채널에서 채점할 기준이 없어요 — 다른 상황을 골라요.</p>`;
+  const L = sitStats(x.id).live;
+  if (L && L.state !== "turn" && L.state !== "scored") return `<section class="card stack tight direct"><h3 class="sec-t">바로 답하기</h3><p class="small">${L.state === "wait" ? "보낸 답을 채점하는 중이에요." : "하던 연습이 있어요."}</p><a class="btn pri" href="#${v}/p/${esc(L.id)}">그 화면 보기 ›</a></section>`;
+  if (!x.opening) return `<section class="card stack tight direct"><h3 class="sec-t">바로 답하기</h3><p class="small">이 상황은 상대 첫 말이 정해져 있지 않아요 — 코치가 첫 말을 만들면 바로 답해요.</p><button type="button" class="btn pri" data-v4go="${esc(x.id)}" data-v4mode="write"${sw ? ` data-v4w="${esc(sw)}"` : ""}>▶ 첫 말 받고 답하기</button></section>`;
+  const k = ansKey(x.id, sw), nb = rubBody(R, chan), nv = rubVoice(R, chan), chat = chan === "chat", SR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  return `<section class="card stack tight direct" aria-labelledby="v7-dq"><h3 class="sec-t" id="v7-dq">바로 답하기 <span class="tiny muted">힌트 없이 내 말로 · 해설은 채점 뒤에</span></h3>
+    <label class="lb" for="v7-say">${chat ? "보낼 답" : "내 말"}${!chat && chan !== "phone" ? ` <span class="tiny muted">· 말 없이 행동만 했다면 비워요</span>` : ""}</label>
+    <textarea class="in" id="v7-say" data-draft="${esc(k)}" style="min-height:72px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
+    ${SR ? `<button type="button" class="btn sm ghost" aria-pressed="false" data-v7dict>🎙 말로 하기 (받아쓰기)</button>` : ""}
+    ${chat ? "" : nv ? `<label class="lb" for="v7-body">내 목소리 · 쉼 <span class="pill me">채점해요</span></label><input class="in" id="v7-body" data-draft="${esc(k)}.b" placeholder="예: 평소 속도로 · 한 박자 쉬고">`
+      : chan === "phone" ? "" : `<label class="lb" for="v7-body">내가 한 행동 · 몸짓 ${nb ? `<span class="pill me">채점해요</span>` : `<span class="tiny muted">선택</span>`}</label><input class="in" id="v7-body" data-draft="${esc(k)}.b" placeholder="예: 휴대폰을 내려놓고 몸을 상대 쪽으로 돌림">`}
+    <button type="button" class="btn pri big" data-v7ans="${esc(x.id)}" data-v7w="${esc(sw || "")}">이걸로 답하기 · 채점</button>
+    <p class="tiny muted">쓰는 글은 이 기기에 바로 저장돼요 — 위키 · 교과서에 갔다 와도 그대로예요.</p></section>`;
+}
+function directAnswer(v, id, wid){
+  const x = sitOf(id); if (!x) { toast("이 상황을 못 찾았어요"); return; }
+  const chan = chanOf(x.category), R = sitRubric(x, chan, wid), ta = document.getElementById("v7-say"), bi = document.getElementById("v7-body");
+  const say = ta ? ta.value.trim() : "", body = bi ? bi.value.trim() : "";
+  if (!say && !(body && chan === "face")) { toast(chat7(chan)); if (ta) ta.focus(); return; }
+  if (rubBody(R, chan) && !body) { toast("몸짓도 보는 상황이에요 — 내가 한 행동을 적어 주세요(말 없이 한 동작도)"); if (bi) bi.focus(); return; }
+  const mode = x.stage === "check" ? "check" : "write", sw = sitWid(x, wid), L = sitStats(id).live;
+  if (L && L.mode === mode && (L.wsel || "") === sw && L.state === "scored") finishLocal(L);   /* 채점 끝난 지난 답은 닫고 새 기록으로 */
+  const p = startSit(v, id, mode, { wid, noMove: true }); if (!p) return;
+  const tu = p.turns[p.turns.length - 1];
+  if (p.state !== "turn" || !tu || tu.tries.length) { toast("하던 연습이 있어 그 화면으로 왔어요 — 쓴 답은 상황 화면에 그대로 있어요"); return; }
+  try { localStorage.removeItem(ansKey(id, wid)); localStorage.removeItem(ansKey(id, wid) + ".b"); } catch (e) {}
+  submitTry(p, { say, body });
+}
+const chat7 = chan => chan === "chat" ? "보낼 답을 써 주세요" : chan === "phone" ? "할 말을 써 주세요" : "말이나 행동 중 하나는 적어 주세요";
+
+/* ── 실전으로 가져오기 — 모든 상황 · 연습 · 모의고사 답에서 ── */
+function realOf7(sid, wid){ const wk = weekKey(); return realList().find(r => r.week === wk && r.status === "planned" && (sid ? r.sit === sid : !r.sit && r.wid === wid)); }
+function realBtn7(sid, wid, pid){
+  const r = realOf7(sid, wid);
+  return r ? `<a class="btn sm" href="#real/${esc(r.id)}">⚑ 이번 주 실전에 있음</a>` : `<button type="button" class="btn sm" data-v7real="${esc(sid || "")}" data-v7w="${esc(wid || "")}"${pid ? ` data-v7p="${esc(pid)}"` : ""}>⚑ 실전으로 가져오기</button>`;
+}
+function realFrom7(sid, wid, pid){
+  if (!LIVE.real) { toast("실전 목록을 아직 못 읽었어요 — 잠깐 뒤 다시 눌러 주세요"); return; }
+  if (realOf7(sid, wid)) { toast("이번 주 실전에 이미 있어요"); render(); return; }
+  const x = sid && sitOf(sid), w = wikiOf(x ? sitWid(x, wid) || (x.skills || []).find(wikiOf) : wid) || {};
+  if (!x && !w.id) { toast("가져올 상황을 못 찾았어요"); return; }
+  const p = pid && PLAYS[pid], tr = p && pickTry((p.turns || [])[0]), e = weekStart(); e.setDate(e.getDate() + 6);
+  const text = x ? `「${x.title}」 같은 순간이 오면 — ${short7(w) || "연습한 대로"}${w.goal ? ": " + w.goal : ""}` : `「${short7(w)}」 한 번 써 보기${w.goal ? " — " + w.goal : ""}`;
+  const r = { id: uid(), skill: "", area: w.area || (x ? sitArea(x) : ""), wid: w.id || "", sit: sid || "", text, where: x ? `${x.category} · ${String(x.context || "").slice(0, 60)}` : "생활 속 비슷한 자리", why: tr && tr.say ? `연습에서 한 내 말: 「${String(tr.say).slice(0, 80)}」${(tr.sc || {}).change ? " · 바꿀 것 " + tr.sc.change : ""}` : x ? "상황 연습에서 가져옴" : "모의고사 약점에서 가져옴",
+    due: dayKey(e), status: "planned", at: nowIso(), week: weekKey() };
+  saveReal(r); toast("이번 주 실전에 넣었어요 — 실제로 해 보고 「실전」에서 복기해요"); render();
+}
+
+/* ── ★ 내 것 (#<v>/fav) — 필요한 정보 · 훈련 방향 · 상황을 모아 바로 연습 ── */
+function favStar7(key, label){ const on = isFav(key); return `<button type="button" class="btn sm star" data-v3fav="${esc(key)}" aria-pressed="${on}" aria-label="${esc(label || "")} ★ ${on ? "빼기" : "넣기"}">${on ? "★ 내 것" : "☆ 내 것"}</button>`; }
+/* 연습할 기술 — 그 기술에 바로 답할 상황이 없으면(응용 위키 · 교과서 장) 위 기술(baseSkill)로 잇는다. via = 원래 고른 것(화면에 「무엇으로 연습하는지」 같이 보인다) */
+function practiceOf(wid){
+  if (wid && techPool(wid).length) return { wid, via: "" };
+  const b = baseSkill(wid); if (b && b.id !== wid && techPool(b.id).length) return { wid: b.id, via: wid };
+  return { wid: "", via: wid || "" };
+}
+function chapDrill(c){   /* 교과서 장 — 연결된 기술 중 바로 답할 수 있는 첫 기술(응용이면 그 위 기술) */
+  const ids = (c.drillIds || []).filter(wikiOf); for (const k of ids) { const d = practiceOf(k); if (d.wid) return Object.assign(d, { via: d.via || "" , from: k }); }
+  return { wid: "", via: ids[0] || "", from: ids[0] || "" };
+}
+const via7 = d => d.via && d.via !== d.wid && wikiOf(d.via) ? `「${short7(wikiOf(d.via))}」은 바로 답할 상황이 없어 기본 기술 「${short7(wikiOf(d.wid))}」로 연습해요` : "";
+const goLbl7 = d => d.wid ? `▶ 바로 연습${d.via ? " · " + short7(wikiOf(d.wid)) : ""}` : "";
+function favGo7(v, wid){   /* 방향 · 기술 · 응용 · 교과서 ★ → 안 푼 상황으로 바로 답하기(응용은 위 기술로 · 없으면 기술 화면) */
+  const d = practiceOf(wid), t = d.wid, x = t && (techPick(t, "check") || techPick(t, "write"));
+  if (x) { if (d.via) toast(via7(d)); location.hash = "#" + v + "/sit/" + encodeURIComponent(x.id) + "/" + encodeURIComponent(t); return; }
+  const dd = dirOfWiki(baseSkill(wid) || wikiOf(wid)); toast("이 기술에 바로 답할 상황이 아직 없어요 — 기술 화면에서 코치가 장면을 만들어요"); if (dd) location.hash = "#" + v + "/dir/" + dd.id;
+}
+function favView(v){
+  const ids = Object.entries((FAV && FAV.ids) || {}).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).map(e => e[0]);
+  const dirs = [], sits = [], info = [];
+  ids.forEach(k => { if (k.startsWith("dir:")) { const d = dirOf(k.slice(4)); if (d) dirs.push({ k, d }); }
+    else if (k.startsWith("sit:")) { const [s, w] = k.slice(4).split("/"), x = sitOf(s); if (x) sits.push({ k, x, w }); }
+    else if (k.startsWith("bk:")) { const c = chapOf(k.slice(3)); if (c) info.push({ k, c }); }
+    else if (wikiOf(k)) info.push({ k, w: wikiOf(k) }); });
+  const rm = (k, n) => `<button type="button" class="star" data-v3fav="${esc(k)}" aria-pressed="true" aria-label="${esc(n)} ★ 빼기">★</button>`;
+  const sec = (t, n, h, empty) => `<section class="card stack tight"><h3 class="sec-t">${t} <span class="tiny muted">${n}</span></h3>${n ? `<div class="list">${h}</div>` : `<p class="sub">${empty}</p>`}</section>`;
+  return `<div class="center stack"><h2 class="lead">★ 내 것</h2><p class="sub">필요한 정보 · 훈련 방향 · 상황을 모아 두고 바로 연습해요. ☆ 은 방향 · 상황 · 위키 · 교과서 화면 위쪽에 있어요.</p>
+    ${sec("훈련 방향", dirs.length, dirs.map(({ k, d }) => { const m = m7Dir(d.id), w0 = wikiOf(d.id) || wikiOf((d.items || [])[0]);
+      return `<div class="li fav7"><a class="tx" href="#${v}/dir/${esc(d.id)}"><b>${esc(d.name.split(" — ")[0])}</b><span>${esc((areaOf(d.area) || {}).name || "")} · ${m.pct == null ? "미측정" : "체득 " + m.pct + "%"}</span></a>${w0 ? `<button type="button" class="btn sm pri" data-v7fgo="${esc(w0.id)}">▶ 바로 연습</button>` : ""}${rm(k, d.name)}</div>`; }).join(""), "방향 화면의 ☆ 을 누르면 여기 모여요.")}
+    ${sec("상황", sits.length, sits.map(({ k, x, w }) => `<div class="li fav7"><a class="tx" href="#${v}/sit/${encodeURIComponent(x.id)}${w ? "/" + encodeURIComponent(w) : ""}"><b>${catIcon(x.category)} ${esc(x.title)}</b><span>${esc(x.category)}${wikiOf(w) ? " · " + esc(short7(wikiOf(w))) : ""} · ${sitStats(x.id).n ? "기록 " + sitStats(x.id).n + "번" : "처음"}</span></a><a class="btn sm pri" href="#${v}/sit/${encodeURIComponent(x.id)}${w ? "/" + encodeURIComponent(w) : ""}">▶ 바로 답하기</a>${rm(k, x.title)}</div>`).join(""), "상황 화면의 ☆ 을 누르면 여기 모여요.")}
+    ${sec("정보 · 위키 · 교과서", info.length, info.map(o => { const d = o.w ? practiceOf(o.w.id) : chapDrill(o.c.c), how = d.wid ? `<span class="tiny muted">연습 기술 · ${esc(short7(wikiOf(d.wid)))}${d.via ? ` <span class="pill dash">${o.w ? "응용 → 기본 기술" : "교과서 → 기본 기술"}</span>` : ""}</span>` : `<span class="tiny muted">바로 답할 상황 없음 — 기술 화면에서 코치 장면</span>`,
+      go = d.wid ? `<button type="button" class="btn sm pri" data-v7fgo="${esc(d.from || o.w.id)}">${esc(goLbl7(d))}</button>` : "";
+      return o.w ? `<div class="li fav7"><a class="tx" href="#${v}/wiki/${esc(o.w.id)}"><b>▤ ${esc(o.w.name)}</b><span>${esc((areaOf(o.w.area) || {}).name || "")} · ${esc(o.w.one || "")}</span>${how}</a>${go}${rm(o.k, o.w.name)}</div>`
+        : `<div class="li fav7"><a class="tx" href="#${v}/book/${esc(o.c.u.id)}/${esc(o.c.c.id)}"><b>📘 ${esc(o.c.c.title)}</b><span>${esc(o.c.u.title)}</span>${how}</a>${go}${rm(o.k, o.c.c.title)}</div>`; }).join(""), "위키 · 교과서의 ☆ 을 누르면 여기 모여요.")}</div>`;
+}
+
+/* ── 체득 점수 (#<v>/score · #<v>/score/<방향>) ── */
+function scoreView(v, did){
+  if (did) { const d = dirOf(did); if (!d) return `<div class="center card stack tight"><p class="lead">이 방향을 못 찾았어요</p><a class="btn" href="#${v}/score">체득 점수</a></div>`;
+    const m = m7Dir(did), A = areaOf(d.area);
+    const row = a => `<li class="stack tight"><div class="row"><b class="small">${esc(md(a.at))} · ${esc(a.title || "장면")}</b><span class="sp"></span><span class="pill ${a.solo ? "ok" : "dash"}">${a.solo ? (a.mock ? "모의고사 · 혼자" : a.mode === "voice" ? "음성 · 혼자" : "혼자") : "도움"}</span><span class="num">${a.pts}/${a.max}</span></div>
+      ${a.say ? `<p class="small">「${esc(a.say)}」</p>` : ""}<ul class="small">${a.rows.map(x => `<li>${x.pts}/2 · ${esc(x.label)}${x.ev ? ` <span class="tiny muted">근거 「${esc(x.ev)}」</span>` : ""}</li>`).join("")}</ul>${a.pid ? `<a class="small" href="#${v}/p/${esc(a.pid)}">그 연습 보기 ›</a>` : a.vid ? `<a class="small" href="#${v}/voice/${esc(a.vid)}">그 음성 결산 보기 ›</a>` : ""}</li>`;
+    return `<div class="center stack"><section class="card stack tight whead ${tone(d.area)}"><span class="pill">${areaIcon(A)} ${esc(A ? A.name : "")} · 체득 근거</span><h2 class="lead">${esc(d.name.split(" — ")[0])}</h2>${m7Chip(m)}
+      <p class="tiny muted">점수에 쓴 것: 혼자 첫 시도 최근 ${m.used}번(채점 항목 ${m.items}개)${m.n > m.used ? ` · 그 전 ${m.n - m.used}번은 기록만` : ""} · 도움 받은 시도 ${m.help}번은 따로(점수 안 넣음)</p>
+      <div class="btns"><a class="btn pri" href="#${v}/dir/${esc(d.id)}">이 방향 연습 ›</a></div></section>
+      ${m.top.length ? `<section class="card stack tight"><h3 class="sec-t">점수에 쓴 시도 ${m.top.length}</h3><ol class="turnlist">${m.top.map(row).join("")}</ol></section>` : `<p class="sub">아직 혼자 한 시도가 없어요 — 상황에서 「바로 답하기」나 모의고사로 생겨요.</p>`}
+      ${m.all.length > m.top.length ? `<details class="more"><summary>나머지 기록 ${m.all.length - m.top.length} — 도움 받은 것 · 오래된 것</summary><ol class="turnlist">${m.all.filter(a => !m.top.includes(a)).slice(0, 30).map(row).join("")}</ol></details>` : ""}</div>`; }
+  const T = m7All();
+  return `<div class="center stack"><section class="card stack tight"><span class="tiny muted">체득 점수</span><div class="row" style="gap:16px;flex-wrap:nowrap">${pctRing7(T.pct)}<div><h2 class="lead">${T.pct == null ? "아직 미측정" : `전체 ${T.pct}% · ${m7Word(T.pct)}`}</h2><p class="tiny muted">측정된 영역 ${T.k}/${T.N} · 혼자 한 시도 ${T.n}번</p></div></div>
+    <p class="tiny muted">어떻게 셈: 방향마다 예시 · 힌트를 보지 않고 고를 말도 그대로 고르지 않은 <b>첫 시도</b>의 행동 채점(근거 인용이 있는 항목만) 최근 ${M7N}번 → 영역은 측정된 방향의 평균, 전체는 측정된 영역의 평균. 혼자 한 시도가 없는 방향은 「미측정」으로 따로 둬요(0점이 아니에요). 다시 쓴 답 · 비교 고르기는 넣지 않아요.</p></section>
+    ${T.A.map(({ a, m }) => `<section class="card stack tight ${tone(a.id)}"><details data-keep="score:${esc(a.id)}"${keepOpen("score:" + a.id, m.k > 0)}><summary class="row"><span class="wic" aria-hidden="true">${areaIcon(a)}</span><b>${esc(a.name)}</b><span class="sp"></span>${m7Chip(m)}</summary>
+      <p class="tiny muted">측정된 방향 ${m.k}/${m.N}${m.help ? ` · 도움 받은 시도 ${m.help}번은 따로` : ""}</p>
+      <div class="trows">${m.D.map(({ d, m: dm }) => `<a class="trow" href="#${v}/score/${esc(d.id)}"><span class="tx"><b>${esc(d.name.split(" — ")[0])}</b><span class="tiny muted">${dm.pct == null ? (dm.help ? `도움 받은 시도 ${dm.help}번 — 혼자 해 보면 측정돼요` : "아직 기록 없음") : `${m7Word(dm.pct)} · 근거 ${dm.used}번 · 마지막 ${md(dm.last)}`}</span></span>${m7Chip(dm)}<span class="go" aria-hidden="true">›</span></a>`).join("")}</div></details></section>`).join("")}
+    <a class="btn pri" href="#${v}/mock">📝 모의고사로 고르게 재기</a></div>`;
+}
+
+/* ── 모의고사 (#<v>/mock · #<v>/mock/<id>) — 썸 시뮬 이야기와 따로. 배운 영역 상황을 고르게 돌아가며 ── */
+function learnedTechs(){   /* 배운 기술 — 끝냈거나 채점받은 연습 · 음성 결산이 있는 기술(모의고사 답은 빼고) */
+  const S = new Set();
+  playList().forEach(p => { if (p.mock) return; const did = p.state === "done" || (p.turns || []).some(tu => (tu.tries || []).some(t => t.sc)); if (!did) return; [p.wsel].concat((p.focus || []).slice(0, 1)).forEach(k => { if (k && wikiOf(k)) S.add(k); }); });
+  voiceList().forEach(x => { if ((x.imports || []).length) (x.focus || []).slice(0, 1).forEach(k => { if (wikiOf(k)) S.add(k); }); });
+  return [...S];
+}
+function mockPool(aid){   /* 이 영역 배운 기술의 상황 — 응용 · 교과서처럼 바로 답할 상황이 없는 기술은 위 기술(practiceOf)로. 같은 상황 · 기술 쌍은 한 번 */
+  const out = [], seen = new Set();
+  learnedTechs().filter(k => (wikiOf(k) || {}).area === aid).forEach(k => { const d = practiceOf(k); if (!d.wid) return;
+    techPool(d.wid).forEach(x => { const key = x.id + "|" + d.wid; if (seen.has(key)) return; seen.add(key); out.push({ x, wid: d.wid, via: d.via }); }); });
+  return out;
+}
+const poolN = L => new Set(L.map(c => c.x.id)).size;   /* 고유 상황 수 */
+function mockCap(){ const S = new Set(); areas().forEach(a => mockPool(a.id).forEach(c => S.add(c.x.id))); return S.size; }   /* 이번에 낼 수 있는 고유 문제 수(여러 영역 상황도 한 번) */
+/* 문제 고르기 — 영역마다 고르게(나머지 한두 문제는 지금까지 모의고사에서 덜 나온 영역부터 · 누적 횟수) → 영역 안에선 덜 나온 기술 · 상황부터.
+   같은 상황은 한 번만 · 한 영역 상황이 모자라면 그만큼 다른 영역에서 채운다 · 내는 순서는 영역이 번갈아 */
+function mockPick(n){
+  const lastSit = {}, lastTech = {}, lastArea = {}, cum = {};
+  mockList().forEach(m => { const t = Date.parse(m.at) || 0; (m.qs || []).forEach(q => { lastSit[q.sit] = Math.max(lastSit[q.sit] || 0, t); lastTech[q.wid] = Math.max(lastTech[q.wid] || 0, t); lastArea[q.area] = Math.max(lastArea[q.area] || 0, t); if (q.skip !== "gone") cum[q.area] = (cum[q.area] || 0) + 1; }); });
+  const A = areas().map(a => ({ a, pool: mockPool(a.id) })).filter(o => o.pool.length).sort((p, q) => (cum[p.a.id] || 0) - (cum[q.a.id] || 0) || (lastArea[p.a.id] || 0) - (lastArea[q.a.id] || 0) || areaIx(p.a.id) - areaIx(q.a.id));
+  if (!A.length) return [];
+  n = Math.min(n, mockCap());
+  const took = new Set(), use = {}, got = {}, sel = {}, base = Math.floor(n / A.length), quota = {};
+  A.forEach((o, i) => { quota[o.a.id] = base + (i < n - base * A.length ? 1 : 0); got[o.a.id] = 0; sel[o.a.id] = []; });
+  const shared = (o, id) => A.filter(z => z !== o && got[z.a.id] < quota[z.a.id] && z.pool.some(c => c.x.id === id)).length;   /* 다른 영역도 아직 필요한 상황은 뒤로 — 그 영역 몫이 모자라지 않게 */
+  const one = o => { const C = shuffle(o.pool.filter(c => !took.has(c.x.id))); if (!C.length) return false;
+    C.sort((c, d) => shared(o, c.x.id) - shared(o, d.x.id) || (use[c.wid] || 0) - (use[d.wid] || 0) || (lastTech[c.wid] || 0) - (lastTech[d.wid] || 0) || (lastSit[c.x.id] || 0) - (lastSit[d.x.id] || 0) || (solved(c.x.id) ? 1 : 0) - (solved(d.x.id) ? 1 : 0));
+    const c = C[0]; took.add(c.x.id); use[c.wid] = (use[c.wid] || 0) + 1; got[o.a.id]++; sel[o.a.id].push(c); return true; };
+  let total = 0, moved = true;
+  while (moved && total < n) { moved = false; for (const o of A) if (total < n && got[o.a.id] < quota[o.a.id] && one(o)) { total++; moved = true; } }   /* 몫만큼 돌아가며 */
+  moved = true; while (moved && total < n) { moved = false; for (const o of A) if (total < n && one(o)) { total++; moved = true; } }   /* 모자란 몫은 남은 영역에서 */
+  const qs = [], left = {}; A.forEach(o => { left[o.a.id] = sel[o.a.id].slice(); });
+  while (qs.length < total) {   /* 남은 문제가 많은 영역부터 · 바로 앞과 다른 영역 */
+    const prev = qs.length ? qs[qs.length - 1].area : "", L = A.filter(o => left[o.a.id].length).sort((p, q) => left[q.a.id].length - left[p.a.id].length), o = L.find(z => z.a.id !== prev) || L[0];
+    const c = left[o.a.id].shift(); qs.push(Object.assign({ i: qs.length, sit: c.x.id, wid: c.wid, area: o.a.id, pid: "" }, c.via ? { via: c.via } : {}));
+  }
+  return qs;
+}
+function mockStart(v, n){
+  if (!LIVE.mock) { toast("모의고사 기록을 아직 못 읽었어요 — 잠깐 뒤 다시 눌러 주세요"); return; }
+  const live = mockList().find(m => m.qs.some(q => !q.pid && !q.skip)); if (live) { location.hash = "#" + v + "/mock/" + live.id; toast("풀던 모의고사가 있어요 — 이어서 해요"); return; }
+  const qs = mockPick(n); if (!qs.length) { toast("아직 배운 기술이 없어요 — 영역에서 한 기술을 먼저 연습해요"); return; }
+  if (qs.length < n) toast(`낼 수 있는 상황이 ${qs.length}개라 ${qs.length}문제로 내요`);
+  const m = { id: uid(), v, at: nowIso(), n: qs.length, qs, untested: areas().filter(a => !qs.some(q => q.area === a.id)).map(a => a.id) };
+  mockSave(m); location.hash = "#" + v + "/mock/" + m.id;
+}
+function mockAnswer(v, m, skip){
+  const q = m.qs.find(z => !z.pid && !z.skip); if (!q) return;
+  const k = "br.v7mk." + m.id + "." + q.i;
+  if (skip) { q.skip = "skip"; mockSave(m); try { localStorage.removeItem(k); localStorage.removeItem(k + ".b"); } catch (e) {} render(); window.scrollTo(0, 0); return; }
+  const x = sitOf(q.sit); if (!x) { q.skip = "gone"; mockSave(m); toast("이 상황이 자료에서 빠져 건너뛰었어요"); render(); return; }
+  const chan = chanOf(x.category), R = sitRubric(x, chan, q.wid), ta = document.getElementById("m7-say"), bi = document.getElementById("m7-body");
+  const say = ta ? ta.value.trim() : "", body = bi ? bi.value.trim() : "";
+  if (!say && !(body && chan === "face")) { toast(chat7(chan)); if (ta) ta.focus(); return; }
+  if (rubBody(R, chan) && !body) { toast("몸짓도 보는 문제예요 — 내가 한 행동을 적어 주세요(말 없이 한 동작도)"); if (bi) bi.focus(); return; }
+  const p = startSit(v, q.sit, "write", { wid: q.wid, mock: m.id + "/" + q.i, stay: true, noMove: true }); if (!p) { q.skip = "gone"; mockSave(m); render(); return; }
+  q.pid = p.id; q.at = nowIso(); mockSave(m);
+  try { localStorage.removeItem(k); localStorage.removeItem(k + ".b"); } catch (e) {}
+  submitTry(p, { say, body }); render(); window.scrollTo(0, 0);
+}
+const mockState = m => { const Q = m.qs.filter(q => q.pid), P = Q.map(q => PLAYS[q.pid]).filter(Boolean);
+  return { left: m.qs.filter(q => !q.pid && !q.skip).length, wait: P.filter(p => p.state !== "done" && !(p.pend && p.pend.err)).length, err: P.filter(p => p.pend && p.pend.err), done: P.filter(p => p.state === "done") }; };
+function mockSc(m){ let t = 0, x = 0; mockState(m).done.forEach(p => { const s = sumItems(trItems(p, (p.turns[0] || {}).tries ? p.turns[0].tries[0] : null)); t += s.total; x += s.max; }); return { total: t, max: x }; }
+/* 문제마다 상태 — 채점됨 · 미측정(근거 있는 항목 없음) · 건너뜀 · 상황 빠짐 · 채점 오류 · 채점 중 */
+const QST7 = { scored: ["채점됨", "ok"], na: ["미측정", "dash"], skip: ["건너뜀", "dash"], gone: ["상황 빠짐", "dash"], err: ["채점 오류", "dash"], wait: ["채점 중", ""] };
+function qState7(q){ const p = q.pid && PLAYS[q.pid]; if (q.skip === "gone") return "gone"; if (q.skip || !p) return q.pid ? "wait" : "skip";
+  if (p.pend && p.pend.err) return "err"; if (p.state !== "done") return "wait"; return sumItems(trItems(p, ((p.turns[0] || {}).tries || [])[0])).max ? "scored" : "na"; }
+function mockTally(m){ const C = {}; m.qs.forEach(q => { const k = qState7(q); C[k] = (C[k] || 0) + 1; }); return C; }
+function mockHome(v){
+  const live = mockList().find(m => m.qs.some(q => !q.pid && !q.skip)), L = learnedTechs();
+  const per = areas().map(a => { const P = mockPool(a.id); return { a, n: L.filter(k => (wikiOf(k) || {}).area === a.id).length, pool: poolN(P) }; });
+  const ok = per.filter(o => o.pool).length, cap = mockCap();
+  const n1 = Math.min(Math.max(4, ok), cap), n2 = Math.min(ok * 2 > 4 ? ok * 2 : 8, cap);   /* 버튼 수 = 실제로 낼 수 있는 고유 문제 수까지 · 같은 수 버튼은 하나만 */
+  const btn = (n, pri) => `<button type="button" class="btn${pri ? " pri" : ""} big" data-v7mock="${n}">${n}문제${pri ? ` · 약 ${n * 2}분` : ""}</button>`;
+  return `<div class="center stack"><section class="card stack tight"><span class="pill me">모의고사 · 썸 시뮬과 따로</span><h2 class="lead">배운 영역을 고르게 섞어 풀어요</h2>
+    <p class="sub">배운 기술의 상황을 영역마다 돌아가며 내요 — 지금까지 덜 나온 영역 · 기술 · 상황이 먼저. 힌트 · 예시 · 해설은 다 푼 뒤에 한 번에 보여요.</p>
+    <div class="trows">${per.map(o => `<div class="trow"><span class="wic" aria-hidden="true">${areaIcon(o.a)}</span><span class="tx"><b>${esc(o.a.name)}</b><span class="tiny muted">${o.pool ? `배운 기술 ${o.n} · 낼 수 있는 상황 ${o.pool}` : o.n ? "배운 기술의 상황이 아직 없어요" : "아직 배운 기술 없음 — 문제 안 냄(미측정)"}</span></span></div>`).join("")}</div>
+    ${live ? `<a class="btn pri big" href="#${v}/mock/${esc(live.id)}">풀던 것 이어서 · ${live.qs.filter(q => q.pid || q.skip).length}/${live.qs.length}</a>`
+      : ok ? `<div class="btns">${btn(n1, true)}${n2 > n1 ? btn(n2, false) : ""}</div>${cap < 4 ? `<p class="tiny muted">지금 배운 기술로 낼 수 있는 상황이 ${cap}개라 ${cap}문제까지예요 — 다른 기술을 배우면 늘어요.</p>` : ""}`
+      : `<p class="mark">아직 배운 기술이 없어요 — 첫 화면 영역에서 한 기술을 골라 상황 하나에 답해 보면 모의고사가 열려요.</p><a class="btn" href="#${v}">영역 목차</a>`}</section>
+    ${mockList().filter(m => !m.qs.some(q => !q.pid && !q.skip)).length ? `<section class="card stack tight"><h3 class="sec-t">지난 모의고사</h3><div class="list">${mockList().filter(m => !m.qs.some(q => !q.pid && !q.skip)).slice(0, 12).map(m => { const s = mockSc(m), C = mockTally(m);
+      return `<a class="li" href="#${v}/mock/${esc(m.id)}"><div class="tx"><b>${esc(md(m.at))} · ${m.qs.length}문제</b><span>${[...new Set(m.qs.map(q => (areaOf(q.area) || {}).name).filter(Boolean))].map(esc).join(" · ")}${C.wait ? " · 채점 중" : ""}${C.na ? ` · 미측정 ${C.na}` : ""}${C.skip ? ` · 건너뜀 ${C.skip}` : ""}${C.err ? ` · 오류 ${C.err}` : ""}</span></div><span class="mini num">${s.max ? sx(s.total, s.max) : C.wait ? "채점 중" : "미측정"}</span></a>`; }).join("")}</div></section>` : ""}</div>`;
+}
+function mockQ(v, m, q){
+  const x = sitOf(q.sit), w = wikiOf(q.wid) || {}, A = areaOf(q.area); if (!x) return `<div class="center card stack tight"><p class="lead">이 문제 상황이 자료에서 빠졌어요</p><button type="button" class="btn pri" data-v7mskip>건너뛰기</button></div>`;
+  const chan = chanOf(x.category), R = sitRubric(x, chan, q.wid), nb = rubBody(R, chan), nv = rubVoice(R, chan), k = "br.v7mk." + m.id + "." + q.i, chat = chan === "chat";
+  const goal = sitGoal(x, sitWid(x, q.wid));   /* 상황 화면 · 연습 시작과 같은 목표 */
+  const pre = x.before && x.before.length ? `<div class="ctx-r"><span class="ctx-k">앞 대화</span><div class="ctx-log${chat ? " kk" : ""}">${x.before.map(b => bub({ who: b.who === "나" ? "나" : "상대", text: b.text }, "상대")).join("")}</div></div>` : "";
+  return `<div class="center stack"><div class="row"><span class="pill me">모의고사 ${q.i + 1}/${m.qs.length}</span><span class="pill ${tone(q.area)}">${areaIcon(A)} ${esc(A ? A.name : "")}</span><span class="pill">${catIcon(x.category)} ${esc(x.category)}</span></div>
+    <span class="segs" aria-hidden="true">${m.qs.map(z => `<i class="${z.pid || z.skip ? "d" : z === q ? "n" : ""}"></i>`).join("")}</span>
+    <section class="card stack tight"><h2 class="lead">${esc(x.title)}</h2>${goal ? `<p class="ctx-goal"><span class="ctx-k">목표</span>${esc(goal)}</p>` : ""}<p class="tiny muted">연습 기술 · ${esc(short7(w))}${q.via && wikiOf(q.via) ? ` — 배운 응용 「${esc(short7(wikiOf(q.via)))}」의 기본 기술` : ""}</p></section>
+    <section class="ctx" aria-label="상황 맥락"><div class="ctx-r"><span class="ctx-k">무슨 일</span><p>${esc(x.context)}</p></div>${pre}<div class="ctx-r"><span class="ctx-k">${chat ? "지금 온 메시지" : "상대가 지금 한 말"}</span><p class="say4">“${esc(x.opening)}”</p></div></section>
+    <section class="card stack tight"><label class="lb" for="m7-say">${chat ? "보낼 답" : "내 말"} <span class="tiny muted">· 시험이에요 — 힌트 없이, 채점 · 해설은 다 푼 뒤에</span></label>
+      <textarea class="in" id="m7-say" data-draft="${esc(k)}" style="min-height:80px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
+      ${chat ? "" : nv ? `<label class="lb" for="m7-body">내 목소리 · 쉼 <span class="pill me">채점해요</span></label><input class="in" id="m7-body" data-draft="${esc(k)}.b" placeholder="예: 평소 속도로 · 한 박자 쉬고">`
+        : chan === "phone" ? "" : `<label class="lb" for="m7-body">내가 한 행동 · 몸짓 ${nb ? `<span class="pill me">채점해요</span>` : `<span class="tiny muted">선택</span>`}</label><input class="in" id="m7-body" data-draft="${esc(k)}.b" placeholder="예: 몸을 상대 쪽으로 돌리고 끄덕임">`}
+      <div class="btns"><button type="button" class="btn pri big" data-v7mans>${q.i + 1 < m.qs.length ? "답하고 다음 문제 →" : "답하고 끝내기 · 결과 보기"}</button><button type="button" class="btn" data-v7mskip>건너뛰기</button></div>
+      <p class="tiny muted">중간에 나가도 쓰던 답과 순서가 남아요 — 첫 화면 「모의고사 · 이어서」.</p></section></div>`;
+}
+function mockTeach(v, p, wid){   /* 교과서 해설 — 그 기술 「쓰는 법」 절(정답 절 빼고) · 그 장으로 바로 */
+  const H = howOf(wid), w = wikiOf(wid) || {};
+  if (!H.length) return w.principle || (w.steps || []).length ? `<details class="more"><summary>📘 해설 · ${esc(short7(w))} 쓰는 법</summary>${w.principle ? `<p class="small">${esc(w.principle)}</p>` : ""}${(w.steps || []).length ? `<ol class="small">${w.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}<a class="small" href="#${v}/wiki/${esc(wid)}">위키 자세히 ›</a></details>` : "";
+  const h = H[0];
+  return `<details class="more" data-learnpick><summary>📘 교과서 해설 · ${esc(h.c.title)}</summary>${h.secs.slice(0, 3).map(s => `<div class="bk-doc">${s.h ? `<h4 class="bk-h">${esc(s.h)}</h4>` : ""}${mdHtml(s.md)}</div>`).join("")}<div class="btns" data-learnskip><a class="btn sm" href="#${v}/book/${esc(h.u.id)}/${esc(h.c.id)}">교과서 이 장</a><a class="btn sm" href="#${v}/wiki/${esc(wid)}">▤ 위키</a></div></details>`;
+}
+function mockResult(v, m){
+  const st = mockState(m), s = mockSc(m), C = mockTally(m), wait = !!C.wait, err = st.err;
+  const AR = {}, TW = {};
+  st.done.forEach(p => { const tr = p.turns[0].tries[0]; trItems(p, tr).forEach(i => { const r = (p.rubric || []).find(x => x.k === i.k); if (!r || i.pts == null) return;
+    const a = AR[r.area] || (AR[r.area] = { p: 0, m: 0 }); a.p += i.pts; a.m += 2; const t = TW[r.wid] || (TW[r.wid] = { wid: r.wid, p: 0, m: 0, ch: [] }); t.p += i.pts; t.m += 2; if ((tr.sc || {}).change && !t.ch.includes(tr.sc.change)) t.ch.push(tr.sc.change); }); });
+  const scoredT = Object.values(TW).filter(t => wikiOf(t.wid) && t.m).sort((a, b) => a.p / a.m - b.p / b.m);
+  const weak = scoredT.filter(t => t.p / t.m < 0.75).slice(0, 3);
+  const naT = [...new Set(m.qs.filter(q => ["na", "skip", "err"].includes(qState7(q)) && wikiOf(q.wid)).map(q => q.wid))].filter(k => !TW[k]);   /* 이번에 못 잰 기술 — 근거 없음 · 건너뜀 · 오류 */
+  const untested = areas().filter(a => !m.qs.some(q => q.area === a.id && qState7(q) === "scored"));
+  const pct = s.max ? Math.round(s.total / s.max * 100) : null;
+  const qcard = q => { const x = sitOf(q.sit), p = q.pid && PLAYS[q.pid], A = areaOf(q.area), w = wikiOf(q.wid) || {}, k = qState7(q);
+    const head = `<div class="row"><b>${q.i + 1}.</b><span class="pill ${tone(q.area)}">${areaIcon(A)} ${esc(A ? A.name : "")}</span><span class="tiny muted">${esc(short7(w))}</span><span class="sp"></span>`;
+    if (k === "skip" || k === "gone") return `<li class="card stack tight">${head}<span class="pill dash">${QST7[k][0]}</span></div><p class="small">${esc(x ? x.title : q.sit)}</p>${x ? `<a class="btn sm" href="#${v}/sit/${encodeURIComponent(x.id)}/${encodeURIComponent(q.wid)}">이 상황 바로 답하기 ›</a>` : ""}</li>`;
+    if (k === "err") return `<li class="card stack tight">${head}<span class="pill dash">채점 오류</span></div><p class="small">${esc(x ? x.title : "")}</p>${errV3(p.pend, "play", p.id, "채점을 못 받았어요")}</li>`;
+    if (k === "wait") return `<li class="card stack tight">${head}<span class="pill">채점 중</span></div><p class="small">${esc(x ? x.title : "")}</p></li>`;
+    const tr = p.turns[0].tries[0], its = trItems(p, tr), sc = sumItems(its);
+    return `<li class="card stack tight">${head}${k === "na" ? `<span class="pill dash">미측정</span>` : `<span class="num">${sx(sc.total, sc.max)}</span>`}</div><b class="small">${esc(x ? x.title : (p.scene || {}).title || "")}</b><p class="small muted">상대 “${esc(((p.turns[0] || {}).them || {}).say || "")}”</p>
+      <p class="small"><b>내 답</b> 「${esc(tr.say || "(말 없이 행동만)")}」${tr.body ? ` <span class="tiny muted">${p.chan === "phone" ? "목소리" : "행동"}: ${esc(tr.body)}</span>` : ""}</p>
+      ${noScore(p, its)}${itemRows(v, p, its)}${(tr.sc || {}).change ? `<p class="mark">바꿀 한 가지 — ${esc(tr.sc.change)}</p>` : ""}${refBox(p)}${mockTeach(v, p, q.wid)}
+      <div class="btns"><a class="btn sm" href="#${v}/sit/${encodeURIComponent(q.sit)}/${encodeURIComponent(q.wid)}">이 상황 다시 답하기</a>${realBtn7(q.sit, q.wid, p.id)}${favStar7("sit:" + q.sit + "/" + q.wid, x ? x.title : "")}</div></li>`; };
+  /* 추천 — 약한 기술(75% 아래) → 없으면 잰 기술 중 낮은 것부터 「실전에서 써 볼 차례」 → 못 잰 기술은 다시 재기. 점수가 없으면 「모두 넘었어요」를 쓰지 않는다 */
+  const tm = k => techPick(k, "check") ? "check" : "write";
+  const card = (wid, tag, headT, sub, realFirst) => { const w = wikiOf(wid);
+    const prac = `<button type="button" class="btn sm${realFirst ? "" : " pri"}" data-v5t="${esc(wid)}" data-v5m="${tm(wid)}">▶ 새 문제로 연습</button>`, learn = `<button type="button" class="btn sm" data-v5t="${esc(wid)}" data-v5m="learn">👀 예시 보고 따라 하기</button>`;
+    return `<div class="prop ${tone(w.area)}"><div class="tx"><span class="pill">${esc((areaOf(w.area) || {}).name || "")} · ${esc(short7(w))} ${esc(tag)}</span><b>${esc(headT)}</b><span class="tiny muted">${esc(sub)}</span></div>
+      <div class="btns">${realFirst ? realBtn7("", wid) + prac : prac + learn + realBtn7("", wid)}</div></div>`; };
+  const recs = [];
+  weak.forEach(t => { const w = wikiOf(t.wid); recs.push(card(t.wid, Math.round(t.p / t.m * 100) + "%", t.ch[0] || w.goal || w.one || "", w.one || "", false)); });
+  if (!weak.length) scoredT.slice(0, 2).forEach(t => { const w = wikiOf(t.wid); recs.push(card(t.wid, Math.round(t.p / t.m * 100) + "%", "실전에서 써 볼 차례 — " + (w.goal || w.one || short7(w)), t.ch[0] ? "다듬을 것: " + t.ch[0] : (w.one || ""), true)); });
+  naT.slice(0, 2).forEach(k => { const w = wikiOf(k), ks = m.qs.filter(q => q.wid === k).map(qState7); recs.push(card(k, ks.includes("na") ? "미측정" : ks.includes("err") ? "채점 오류" : "건너뜀", ks.includes("na") ? "근거 있는 항목이 없어 못 쟀어요 — 한 말 · 행동을 그대로 적어 다시 재요" : "이번엔 못 쟀어요 — 새 문제로 다시 재요", w.goal || w.one || "", false)); });
+  const recHead = weak.length ? "약점 맞춤 실전 추천" : scoredT.length ? "다음 실전 추천" : "다시 재기 · 다음 연습";
+  const recNote = weak.length ? "" : scoredT.length ? `<p class="small">이번에 잰 기술은 모두 75% 넘었어요 — 실전에서 한 번 써 보고 「실전」에서 복기해요.</p>` : `<p class="small">이번엔 점수를 낸 문제가 없어요(${Object.keys(QST7).filter(k => C[k] && k !== "scored").map(k => QST7[k][0] + " " + C[k]).join(" · ")}) — 0점이 아니라 미측정이에요.</p>`;
+  const tally = Object.keys(QST7).filter(k => C[k]).map(k => `<span class="pill ${QST7[k][1]}">${QST7[k][0]} ${C[k]}</span>`).join("");
+  const title = wait ? `채점 중 · ${st.done.length}/${m.qs.filter(q => q.pid).length}` : pct != null ? `${pct}% · ${m7Word(pct)}` : C.na ? "미측정 — 근거 있는 항목이 없어요" : C.err ? "채점 오류 — 다시 보내 주세요" : "점수 없음 — 답한 문제가 없어요";
+  return `<div class="center stack"><section class="card stack tight"><span class="pill me">모의고사 결과 · ${esc(md(m.at))}</span><div class="row" style="gap:16px;flex-wrap:nowrap">${ring(s.total, s.max, true)}<div><h2 class="lead">${title}</h2>
+      <p class="tiny muted">${m.qs.length}문제 · 답한 것 ${m.qs.filter(q => q.pid).length} · 행동 채점, 근거 인용이 있는 항목만</p></div></div>
+    <div class="row" role="list" aria-label="문제 상태">${tally}</div>
+    ${Object.keys(AR).map(a => bar((areaOf(a) || {}).name || a, AR[a].p, AR[a].m, tone(a))).join("")}
+    ${untested.length ? `<p class="tiny muted">이번에 못 잰 영역(미측정) — ${untested.map(a => { const ks = [...new Set(m.qs.filter(q => q.area === a.id).map(qState7).filter(k => k !== "scored" && QST7[k]))];
+      return esc(a.name) + (ks.length ? "(" + ks.map(k => QST7[k][0]).join(" · ") + ")" : mockPool(a.id).length ? "(문제 수가 모자람)" : "(아직 배운 기술 없음)"); }).join(" · ")}</p>` : ""}
+    ${wait ? `<p class="tiny muted">채점이 끝나는 대로 이 화면이 저절로 바뀌어요.</p>` : ""}${err.length ? `<p class="mark">${err.length}문제는 채점을 못 받았어요 — 아래 「다시 보내기」</p>` : ""}</section>
+    ${!wait && recs.length ? `<section class="card stack tight rec7"><h3 class="sec-t">${recHead}</h3>${recNote}${recs.join("")}</section>` : ""}
+    <ol class="stack tight mockq">${m.qs.map(qcard).join("")}</ol>
+    <div class="btns"><button type="button" class="btn pri" data-v7mock="${m.qs.length}">새 모의고사 ${m.qs.length}문제</button><a class="btn" href="#${v}/score">체득 점수</a></div></div>`;
+}
+function mockView(v, id){
+  if (!id) return mockHome(v);
+  const m = MOCKS[id];
+  if (!m) return LIVE.mock ? `<div class="center card stack tight"><p class="lead">이 모의고사를 못 찾았어요</p><a class="btn" href="#${v}/mock">모의고사</a></div>` : `<div class="center card"><p class="sub">모의고사 기록을 읽는 중이에요…</p></div>`;
+  const q = m.qs.find(z => !z.pid && !z.skip);
+  return q ? mockQ(v, m, q) : mockResult(v, m);
+}
+
+/* ── 앱 「← 」 — 들어온 화면이 있으면 그 화면으로(뒤로 = 그 자리 · 입력 · 위치 그대로) ── */
+const NAV7 = { "": "훈련", sit: "상황", dir: "기술", wiki: "위키", p: "연습", lib: "상황", mock: "모의고사", fav: "내 것", score: "체득", book: "교과서", plan: "상의", real: "실전", log: "기록", sum: "썸 시뮬", gym: "훈련장", voice: "음성", prep: "이야기" };
+function navBack7(v){
+  const pv = (history.state || {}).brPrev; if (!pv || pv === location.hash || !/^#[ab](\/|$)/.test(pv)) return null;
+  const a = decodeURIComponent(pv.slice(1)).split("/"), r = v3Route(a), n = r.sub === "" && a[0] === "b" ? "이야기" : NAV7[r.sub] || "이전";
+  return [pv, n];
+}
+
+/* ── 누르기 ── */
+window.BR_V7_CLICK = function (e, t, r){
+  const q = s => t.closest(s); let b;
+  if ((b = q("[data-v7back]"))) { if ((history.state || {}).brPrev === b.getAttribute("href")) { e.preventDefault(); history.back(); } return true; }
+  if ((b = q("[data-v7ans]"))) { directAnswer(r.v, b.dataset.v7ans, b.dataset.v7w || ""); return true; }
+  if ((b = q("[data-v7real]"))) { realFrom7(b.dataset.v7real, b.dataset.v7w || "", b.dataset.v7p || ""); return true; }
+  if ((b = q("[data-v7fgo]"))) { favGo7(r.v, b.dataset.v7fgo); return true; }
+  if ((b = q("[data-v7mock]"))) { mockStart(r.v, +b.dataset.v7mock || 4); return true; }
+  const m = r.sub === "mock" && r.id7 && MOCKS[r.id7];
+  if (m && q("[data-v7mans]")) { mockAnswer(r.v, m, false); return true; }
+  if (m && q("[data-v7mskip]")) { mockAnswer(r.v, m, true); return true; }
+  if ((b = q("[data-v7dict]"))) { dictate(b, "v7-say"); return true; }
+  return false;
+};

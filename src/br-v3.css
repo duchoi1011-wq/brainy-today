@@ -141,6 +141,9 @@ body.vb header,body.vb #tabbar{background:var(--bg)}
 /* 실전 · 기록 */
 .v3 .prop{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-left:4px solid var(--tc,var(--line));border-radius:14px;padding:10px 12px;background:var(--surface)}
 .v3 .prop .tx{display:flex;flex-direction:column;gap:4px;min-width:0}
+/* 모의 결과 추천 카드 — 좁은 화면에선 글 한 줄 전체 · 버튼은 아래 줄, 이름표가 잘리지 않게 */
+.v3 .rec7 .prop .tx .pill{white-space:normal;align-self:flex-start;max-width:100%}
+@media (max-width:520px){.v3 .rec7 .prop{flex-wrap:wrap}.v3 .rec7 .prop .tx{flex:1 1 100%}}
 .v3 .turnlist{padding-left:18px;margin:8px 0 0}
 .v3 .vcode{font-family:var(--f-mono);font-weight:700;letter-spacing:.5px}
 /* 시트 — 모델 · 음성 · 쓰는 법 */
@@ -215,3 +218,30 @@ body.vb #wt.br-wt,body.vb .v3s{--bg:#FAF6EE;--surface:#FFFFFF;--surface-2:#F3ECD
 .v3 .techc .exg,.v3 .techc .exb{border-left:3px solid currentColor;padding:4px 10px;margin:4px 0}
 .v3 .techc .exg .small,.v3 .techc .exb .small,.v3 .techc .exg .tiny,.v3 .techc .exb .tiny{color:var(--ink)}
 .v3 .learnbox .prev{margin:0}
+/* 7판 — 영역 목차 · 체득 점수 · 위 세 칸 · 바로 답하기 · 모의고사 */
+.v3 .tiles.toc7{grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.v3 .tiles.toc7{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.v3 .tile.toc{min-height:0;padding:0;gap:0}
+.v3 .tile.toc>details>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;cursor:pointer;list-style:none}
+.v3 .tile.toc>details>summary::-webkit-details-marker{display:none}
+.v3 .tile.toc>details>summary::after{content:"▾";color:var(--muted)}.v3 .tile.toc>details[open]>summary::after{content:"▴"}
+.v3 .tile.toc>details>summary .tx{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
+.v3 .tile.toc>details>a.small{display:inline-flex;align-items:center;min-height:44px;padding:0 14px 6px}
+.v3 .trows{display:flex;flex-direction:column}
+.v3 .trow{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.v3 .trow .tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.v3 .trow .tx b{overflow-wrap:anywhere}
+.v3 .m7{display:inline-flex;align-items:center;gap:2px;flex:0 1 auto;font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);text-align:right}
+.v3 .m7 .tiny{font-weight:400}
+.v3 .m7.ok{background:var(--ok-bg);color:var(--ok)}.v3 .m7.mid{background:var(--t3-bg);color:var(--t3)}.v3 .m7.low{background:var(--t1-bg);color:var(--bad)}
+.v3 .quick7{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.v3 .q7{display:flex;flex-direction:column;gap:2px;padding:10px 12px;min-height:72px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;min-width:0}
+.v3 .q7 b{font-size:17px}.v3 .q7 .tiny{overflow-wrap:anywhere}
+.v3 .direct{border:2px solid var(--accent)}
+.v3 .mockq{list-style:none;padding:0;margin:0}
+.v3 .li.fav7{gap:8px;flex-wrap:wrap}.v3 .li.fav7 .tx{text-decoration:none;color:var(--ink)}
+@media (pointer:coarse){.v3 .trow,.v3 .tile.toc>details>summary{min-height:56px}}
+/* 7판 trow 좁은 화면(320~390px): 제목은 남는 칸만, 측정 칩은 줄지 않고 단어 안 쪼갬 */
+.v3 .trow .tx{flex:1 1 0;min-width:0}
+.v3 .trow .m7{flex:0 0 auto;max-width:48%;flex-wrap:wrap;justify-content:flex-end;column-gap:2px;border-radius:14px;word-break:keep-all;overflow-wrap:normal;line-height:1.3}
+.v3 .trow .m7 .tiny{white-space:nowrap}

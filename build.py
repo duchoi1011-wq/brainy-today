@@ -348,13 +348,13 @@ emit("pose", "운동 자세", "운동 자세", ("#F5F2EE", "#14110F"),
 
 # ═════════════════════════ 큰바위 훈련기 ═════════════════════════
 # 기술 하나를 예시로 배우고 → 내 말로 답하고 → 코치 피드백(7칸) → 한 가지 바꿔 다시 → 작은 실전 → 세 질문 복기 (2026-12-14 — 훈련 앱 분류의 틀).
-# 데이터 br.data/main(2판) · br.data/v3 · br.data/book(3판 — 영역 · 방향 · 위키 · 응용 · 이야기 · 교과서)은 맥 동기화(볼트 .claude/scripts/bigrock_app.py · bigrock_v3.py)가 볼트 JSON 에서 올린다. 앱이 쓰는 건 br.sess · br.real · br.sim · br.body · br.pref · br.play · br.story · br.voice · br.week · br.fav · br.log · br.talk. 아이콘은 bigrock/ 에 그대로 둔다.
+# 데이터 br.data/main(2판) · br.data/v3 · br.data/book(3판 — 영역 · 방향 · 위키 · 응용 · 이야기 · 교과서)은 맥 동기화(볼트 .claude/scripts/bigrock_app.py · bigrock_v3.py)가 볼트 JSON 에서 올린다. 앱이 쓰는 건 br.sess · br.real · br.sim · br.body · br.pref · br.play · br.story · br.voice · br.week · br.fav · br.mock(7판 모의고사) · br.log · br.talk. 아이콘은 bigrock/ 에 그대로 둔다.
 load("bigrock.html")
 include()
 emit("bigrock", "큰바위 훈련기", "큰바위", ("#FAF6EE", "#1B1916"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--warn);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="br-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="br-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="br-icon-64.png">',
-     app_js("bigrock", 'colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.talk", "bchat"]'),
+     app_js("bigrock", 'colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.talk", "bchat"]'),
      '{"id":"/brainy-today/bigrock/","name":"큰바위 훈련기","short_name":"큰바위","start_url":"./","scope":"./","display":"standalone","background_color":"#FAF6EE","theme_color":"#FAF6EE","icons":[{"src":"br-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"br-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", BR_BRAINY + BRAINY_CHAT)
 

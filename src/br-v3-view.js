@@ -18,11 +18,11 @@ function noScore(p, items){
 function v3Head(r){
   const H = document.getElementById("hd"), v = r.v, p = r.pid && PLAYS[r.pid];
   let left;
-  if (p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id)) {
-    const dd = r.sub === "dir" && dirOf(r.did);
-    const back = p && p.sit && p.wsel ? ["#" + v + "/dir/" + encodeURIComponent(p.wsel), "기술"] : p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? ["#" + v + "/lib", "상황"] : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
+  if (p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id) || r.sub === "mock" || r.sub === "score" || r.sub === "fav") {
+    const dd = r.sub === "dir" && dirOf(r.did), nb = !p && navBack7(v);   /* 7판 — 연습 화면은 6판대로 고른 기술로 · — 들어온 화면이 있으면 「← 그 화면」 = 뒤로(그 자리 · 쓰던 글 · 위치 그대로) */
+    const back = nb ? nb : r.sub === "mock" ? (r.id7 ? ["#" + v + "/mock", "모의고사"] : ["#" + v, "훈련"]) : r.sub === "score" ? (r.id7 ? ["#" + v + "/score", "체득"] : ["#" + v, "훈련"]) : r.sub === "fav" ? ["#" + v, "훈련"] : p && p.sit && p.wsel ? ["#" + v + "/dir/" + encodeURIComponent(p.wsel), "기술"] : p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? (r.sw && dirOfWiki(wikiOf(r.sw)) ? ["#" + v + "/dir/" + encodeURIComponent(dirOfWiki(wikiOf(r.sw)).id), "기술"] : ["#" + v + "/lib", "상황"]) : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
       : dd ? (v === "a" ? ["#a/plan/" + dd.area, (areaOf(dd.area) || {}).name || "영역"] : ["#b/gym", "훈련장"]) : r.sub === "plan" ? ["#a", "훈련"] : r.sub === "book" ? ["#" + v + "/book", "교과서"] : ["#b", "이야기"];
-    left = `<a class="back" href="${back[0]}" aria-label="${back[1]}로 돌아가기">← ${back[1]}</a><div class="brand"></div>`;
+    left = `<a class="back" href="${esc(back[0])}"${nb ? " data-v7back" : ""} aria-label="${back[1]}로 돌아가기">← ${back[1]}</a><div class="brand"></div>`;
   } else left = `<div class="brand"><h1><span class="logo" aria-hidden="true">큰</span>큰바위 훈련기</h1></div>`;
   const pk = aiPick(), short = pk.key === "app" ? "앱 설정" : pk.name.replace(/ · .*\((\w+)\)/, " · $1").replace("Claude ", "");
   H.innerHTML = left + `<div class="vsw seg" role="group" aria-label="화면 고르기 (기록은 같아요)"><button type="button" data-v3var="a" aria-pressed="${v === "a"}" title="${VNAME.a}">A</button><button type="button" data-v3var="b" aria-pressed="${v === "b"}" title="${VNAME.b}">B</button></div>
@@ -34,7 +34,7 @@ function v3Tabs(r){
   const v = r.v, T = v === "a" ? [["", "✦", "훈련"], ["lib", "☰", "상황"], ["sum", "♡", "썸 시뮬"], ["real", "⚑", "실전"], ["wiki", "▤", "위키"], ["log", "≡", "기록"]]
     : [["", "♡", "이야기"], ["lib", "☰", "상황"], ["gym", "✦", "훈련장"], ["real", "⚑", "실전"], ["wiki", "▤", "위키"], ["log", "≡", "기록"]];
   const p = r.pid && PLAYS[r.pid];
-  const cur = p && p.sit ? "lib" : r.sub === "sit" ? "lib" : p ? (p.story ? (v === "a" ? "sum" : "") : (v === "a" ? "" : "gym")) : r.sub === "plan" ? "" : r.sub === "prep" ? "" : r.sub === "voice" ? "log" : r.sub === "book" ? "wiki" : r.sub === "dir" ? (v === "a" ? "" : "gym") : r.sub || "";
+  const cur = p && p.sit ? "lib" : r.sub === "sit" ? "lib" : p ? (p.story ? (v === "a" ? "sum" : "") : (v === "a" ? "" : "gym")) : r.sub === "plan" ? "" : r.sub === "prep" ? "" : r.sub === "voice" ? "log" : r.sub === "book" ? "wiki" : r.sub === "dir" ? (v === "a" ? "" : "gym") : r.sub === "mock" || r.sub === "score" || r.sub === "fav" ? (v === "a" ? "" : "gym") : r.sub || "";
   document.getElementById("tabbar").innerHTML = T.map(([k, ic, n]) => `<a href="#${v}${k ? "/" + k : ""}" class="${cur === k ? "on" : ""}"${cur === k ? ' aria-current="page"' : ""}><span aria-hidden="true">${ic}</span>${n}</a>`).join("");
 }
 function noV3(v){
@@ -162,7 +162,7 @@ function doneV3(v, p){
     ${howChips(p) ? `<div class="stack tight"><span class="tiny muted">복기 · 기술 쓰는 법 다시 보기</span>${howChips(p)}</div>` : ""}<details class="more"${p.exam || (ch && ch.exam) ? " open" : ""}><summary>복기 · 턴마다 채점 근거와 해설</summary><ol class="turnlist">${rev}</ol></details><details class="more"><summary>턴마다 첫 시도 → 이어 간 것</summary><ol class="turnlist">${turns}</ol></details>
     <p class="tiny muted">상대의 호감이나 내 매력은 점수로 매기지 않아요. ${esc(s.used || "")}</p></section>
     <div class="btns">${nextCh ? `<a class="btn pri big" href="${v === "b" ? `#b/prep/${esc(st.id)}/${nextCh.n}` : `#a/sum`}">다음 · ${nextCh.n}장 ${esc(nextCh.title)} →</a>` : ""}
-      ${p.sit ? `${setSummary(p)}<button type="button" class="btn pri" data-v4go="${esc(p.sit)}" data-v4mode="${esc(p.mode === "rep" ? "rep" : p.mode || "write")}"${p.wsel ? ` data-v4w="${esc(p.wsel)}"` : ""}>같은 상황 다시 연습</button><a class="btn" href="#${v}/sit/${encodeURIComponent(p.sit)}${p.wsel ? "/" + encodeURIComponent(p.wsel) : ""}">다른 방법으로</a>${p.wsel && p.mode !== "judge" ? `<button type="button" class="btn" data-v5t="${esc(p.wsel)}" data-v5m="check">이 기술 새 문제</button>` : ""}` : !p.story ? `<button type="button" class="btn pri" data-v3again-play="${esc(p.id)}">같은 기술로 새 장면</button>` : ""}<button type="button" class="btn" data-v3sheet="voice">🎙 음성으로 이어 하기</button><a class="btn" href="#${v}/log">기록</a></div>`;
+      ${p.sit ? `${setSummary(p)}<button type="button" class="btn pri" data-v4go="${esc(p.sit)}" data-v4mode="${esc(p.mode === "rep" ? "rep" : p.mode || "write")}"${p.wsel ? ` data-v4w="${esc(p.wsel)}"` : ""}>같은 상황 다시 연습</button><a class="btn" href="#${v}/sit/${encodeURIComponent(p.sit)}${p.wsel ? "/" + encodeURIComponent(p.wsel) : ""}">다른 방법으로</a>${realBtn7(p.sit, p.wsel || (p.focus || [])[0] || "", p.id)}${p.wsel && p.mode !== "judge" ? `<button type="button" class="btn" data-v5t="${esc(p.wsel)}" data-v5m="check">이 기술 새 문제</button>` : ""}` : !p.story ? `<button type="button" class="btn pri" data-v3again-play="${esc(p.id)}">같은 기술로 새 장면</button>` : ""}<button type="button" class="btn" data-v3sheet="voice">🎙 음성으로 이어 하기</button><a class="btn" href="#${v}/log">기록</a></div>`;
 }
 function bar(name, p, m, t){ const pc = m ? Math.round(p / m * 100) : 0; return `<div class="bar"><span>${esc(name)}</span><span class="track"><i class="${t}" style="width:${pc}%"></i></span><span class="num">${p}/${m}</span></div>`; }
 
@@ -198,6 +198,8 @@ function wikiDetail(v, id){
       <button type="button" class="star" data-v3fav="${esc(w.id)}" aria-pressed="${isFav(w.id)}" aria-label="★ ${isFav(w.id) ? "빼기" : "넣기"}">${isFav(w.id) ? "★" : "☆"}</button></div>
     <h2 class="lead">${esc(w.name)}</h2><p class="sub">${esc(w.one || "")}</p><p class="tiny muted">${dots(w.level)} 난이도 · 내 기록 ${s ? `${s.n}번 채점 · ${s.pts}/${s.max}` : "아직 없음"}</p>
     <div class="btns">${(w.scenes || []).length && dirOfWiki(w) ? `<a class="btn pri" href="#${v}/dir/${esc(dirOfWiki(w).id)}">▶ 장면 골라 상황극</a>` : ""}<button type="button" class="btn${(w.scenes || []).length ? "" : " pri"}" data-v3drill="${esc(w.id)}">${(w.scenes || []).length ? "코치가 장면 만들기" : "▶ 이 기술로 상황극"}</button>${w.area === bodyArea() ? "" : `<button type="button" class="btn" data-v3drill="${esc(w.id)}" data-v3withbody>몸짓도 같이</button>`}</div></section>
+    ${(d7 => { const L7 = d7.wid ? techPool(d7.wid) : [];   /* 7판 — 응용처럼 바로 답할 상황이 없으면 위 기술 상황으로(무슨 기술로 연습하는지 같이) */
+      return L7.length ? sec(`관련 상황 예시 <span class="tiny muted">눌러서 바로 답하기 · ${L7.length}개</span>`, `${d7.via ? `<p class="tiny muted">${esc(via7(d7))}</p>` : ""}<div class="sitlist">${L7.slice(0, 6).map(x => sitCard(v, x, d7.wid)).join("")}</div>${L7.length > 6 ? `<a class="small" href="#${v}/dir/${esc((dirOfWiki(wikiOf(d7.wid)) || {}).id || "")}">이 기술 상황 더 보기 ›</a>` : ""}`) : ""; })(practiceOf(w.id))}
     ${bookBlock(v, w.id)}${sec("원리", w.principle ? `<p class="small">${esc(w.principle)}</p>` : "")}${sec("이렇게 해요", (w.steps || []).length ? `<ol class="small">${w.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : "")}
     ${sec("이런 장면", w.scene ? `<p class="small">${esc(w.scene)}</p>` : "")}${sec("예", ex2)}
     ${sec("같이 보는 몸짓 단서", (w.cues || []).length ? `<div class="stack tight">${w.cues.map(c => typeof c === "string" ? `<p class="small">${esc(c)}</p>` : `<div class="cue light"><b>${esc(c.cue || "")}</b>${(c.reads || c.readings || []).length ? `<span class="reads">${(c.reads || c.readings).map(esc).join(" · ")}</span>` : ""}${c.do || c.hint ? `<span class="hint">→ ${esc(c.do || c.hint)}</span>` : ""}</div>`).join("")}</div>` : "")}
@@ -365,10 +367,11 @@ function v3Route(a){
   else if (s === "plan") r.area = a[2] || "";
   else if (s === "voice") r.id = a[2] || "";
   else if (s === "dir") r.did = a[2] || "";
-  else if (s === "book") r.uid = a[2] || "";
+  else if (s === "book") { r.uid = a[2] || ""; r.cid = a[3] || ""; }   /* 7판 — #<v>/book/<단원>/<장>: 그 장을 펼쳐 연다 */
   else if (s === "lib") r.cat = a[2] || "";
   else if (s === "sit") { r.sit = a[2] || ""; r.sw = a[3] || ""; }   /* 6판 — #<v>/sit/<상황>/<기술>: 그 기술로 연습 */
   else if (s === "prep") { r.sid = a[2] || ""; r.ch = +(a[3] || 0); }
+  else if (s === "mock" || s === "score" || s === "fav") r.id7 = a[2] || "";   /* 7판 — 모의고사 · 체득 점수 · ★ 내 것 */
   return r;
 }
 function v3View(r){
@@ -383,6 +386,9 @@ function v3View(r){
   if (r.sub === "book") return bookView(v, r.uid);
   if (r.sub === "lib") return libView(v, r);
   if (r.sub === "sit") return sitView(v, r.sit, r.sw);
+  if (r.sub === "mock") return mockView(v, r.id7);
+  if (r.sub === "score") return scoreView(v, r.id7);
+  if (r.sub === "fav") return favView(v);
   if (v === "a") return r.sub === "plan" ? aPlan(r.area) : r.sub === "sum" ? aSum() : aHome();
   return r.sub === "prep" ? bPrep(r.sid, r.ch) : r.sub === "gym" ? bGym() : bHome();
 }
@@ -394,6 +400,7 @@ window.BR_V3_CLICK = function (e, t){
   const r = route(); if (!isV3(r) && !t.closest("[data-v3close],[data-aipick]")) return false;
   const q = s => t.closest(s);
   let b;
+  if (window.BR_V7_CLICK && !q("[data-v3close]") && BR_V7_CLICK(e, t, r)) return true;   /* 7판 바로 답하기 · 실전으로 · 모의고사 · ★ · 뒤로 */
   if (window.BR_V4_CLICK && !q("[data-v3close]") && BR_V4_CLICK(e, t, r)) return true;   /* 4판 상황 · 방법 */
   if (q("[data-v3close]")) { V3SHEET = ""; VOICE_NOW = ""; VPREP = null; v3Sheet(); return !q("a"); }
   if ((b = q("[data-v3var]"))) { const nv = b.dataset.v3var; if (nv === r.v) return true; const h = location.hash.replace(/^#[ab]/, "#" + nv); location.hash = /^#[ab](\/|$)/.test(h) ? (r.sub === "plan" || r.sub === "sum" || r.sub === "prep" || r.sub === "gym" ? "#" + nv : h) : "#" + nv; toast(VNAME[nv] + " — 기록은 같아요"); return true; }

@@ -29,6 +29,7 @@
   }
   var job = 0;
   function restore(key) {
+    if (window.BRAINY_OWN_RESTORE) { stop(); return; } /* 앱이 위치 복원을 직접 맡는다고 밝힌 경우 공통 복원은 물러난다 */
     key = key || here();
     var p = rd(POS)[key]; if (!p) return;
     var my = ++job, tries = 0, opened = false;
