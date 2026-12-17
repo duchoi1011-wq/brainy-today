@@ -6,6 +6,13 @@ var WOLOG = (function () {
   function kgStr(k) { return String(Math.round(k * 10) / 10); }
   function woLine(ex, kg, sets) { return kg > 0 ? ex + " " + kgStr(kg) + "kg " + sets.join("·") : ex + " " + sets.join(" "); }
   function woName(x) { return WO_ALIAS[x] || x; }
+  /* 구간 세트 (2026-12-18 동욱 「사레레 2→6→8kg ±2kg, 내림 무게도, 구간마다 횟수와 합계」) — 한 세트 안에서 무게를 바꿔 이어 한 것.
+     세트 하나 = {ex · kg(첫 구간) · rep(구간 합계) · run: [{kg, rep}, …] · at}. 글은 한 세트 한 줄: 「사레레 2→6→8kg 15·12·10 (총 37회)」 */
+  function runTotal(run) { return run.reduce(function (a, x) { return a + (+x.rep || 0); }, 0); }
+  function runLine(ex, run) { return ex + " " + run.map(function (x) { return kgStr(+x.kg || 0); }).join("→") + "kg " + run.map(function (x) { return +x.rep; }).join("·") + " (총 " + runTotal(run) + "회)"; }
+  function runOf(e) { return Array.isArray(e.run) && e.run.length > 1 ? e.run : null; }
+  function runEntry(ex, run, at) { run = run.map(function (x) { return { kg: Math.max(0, Math.round((+x.kg || 0) * 10) / 10), rep: Math.max(1, Math.round(+x.rep || 0)) }; }); return { ex: ex, kg: run[0].kg, rep: runTotal(run), run: run, at: at || "" }; }
+  var WO_RX_RUN = /^(.+?)\s+(\d+(?:\.\d+)?(?:\s*(?:→|->)\s*\d+(?:\.\d+)?)+)\s*kg\s+(\d+(?:\s*[·,]\s*\d+)+)(?:\s*\(\s*총\s*\d+\s*회\s*\))?$/i;
   /* 세트 기록 — notes.workout.log = 세트마다 {ex · kg · rep · at(시:분)} (읽지 못한 줄은 {raw · at}), 기록한 순서대로.
      sets 글은 log 를 운동별로 묶어 만든 것 (무게가 다르면 그 운동 줄이 무게마다 한 줄 — 「워킹런지 8kg 20·20」 「워킹런지 28kg 20·20·20」) — 밤 결산은 지금처럼 sets 글을 읽는다.
      sets 글이 log 로 만든 것과 다르면(예전 기록 · 직접 쓰기 · Brainy가 고침) 글을 다시 읽어 세트로 나누고, 같은 운동·무게·횟수의 시각은 log 에서 이어 받는다 */
@@ -18,6 +25,12 @@ var WOLOG = (function () {
       var prev = "";
       line.split(/\s\/\s/).forEach(function (seg) {
         seg = seg.trim(); if (!seg) return;
+        var mr = seg.match(WO_RX_RUN);
+        if (mr) {
+          var ks = mr[2].split(/\s*(?:→|->)\s*/), rs = mr[3].split(/\s*[·,]\s*/);
+          if (ks.length === rs.length && rs.every(function (r) { return +r > 0; })) { prev = woName(mr[1].trim()); out.push(runEntry(prev, ks.map(function (k, i) { return { kg: +k, rep: +rs[i] }; }), "")); return; }
+        }
+        if (/\d\s*(?:→|->)\s*\d/.test(seg)) { out.push({ raw: seg, at: "" }); return; }   /* 구간 수와 횟수 수가 안 맞는 줄은 그대로 둔다 */
         var mk = seg.match(WO_RX_KG), m = mk ? null : seg.match(WO_RX), ex = mk ? prev : m ? woName(m[1].trim()) : "";
         if (!ex || (m && /^\d+(\.\d+)?\s*kg$/i.test(m[1].trim()))) { out.push({ raw: seg, at: "" }); return; }
         prev = ex;
@@ -36,29 +49,32 @@ var WOLOG = (function () {
   /* 한 묶음을 무게별로 — [{kg, idx:[...]}] (처음 나온 무게 순서) */
   function woByKg(es, idx) {
     var a = [], by = {};
-    idx.forEach(function (i) { var q = String(+es[i].kg || 0); if (!by[q]) { by[q] = { kg: +q, idx: [] }; a.push(by[q]); } by[q].idx.push(i); });
+    idx.forEach(function (i) { if (runOf(es[i])) { a.push({ kg: +es[i].kg || 0, run: true, idx: [i] }); return; } var q = String(+es[i].kg || 0); if (!by[q]) { by[q] = { kg: +q, idx: [] }; a.push(by[q]); } by[q].idx.push(i); });
     return a;
   }
   function woText(es) {
     return woGroups(es).map(function (g) {
       if (g.raw != null) return g.raw;
-      return woByKg(es, g.idx).map(function (k) { return woLine(g.ex, k.kg, k.idx.map(function (i) { return es[i].rep; })); }).join("\n");
+      return woByKg(es, g.idx).map(function (k) { return k.run ? runLine(g.ex, es[k.idx[0]].run) : woLine(g.ex, k.kg, k.idx.map(function (i) { return es[i].rep; })); }).join("\n");
     }).join("\n");
   }
   function woEntries(n, text) {
     text = String(text != null ? text : (n || {}).sets || "").trim(); var log = Array.isArray((n || {}).log) ? n.log.filter(function (e) { return e && (e.raw != null || (e.ex && +e.rep > 0)); }) : [];
-    if (log.length && woText(log) === text) return log.map(function (e) { return Object.assign({}, e); });
+    if (log.length && woText(log) === text) return log.map(function (e) { var c = Object.assign({}, e); if (runOf(e)) c.run = e.run.map(function (x) { return { kg: +x.kg || 0, rep: +x.rep }; }); return c; });
     var es = woParse(text), used = [];
     es.forEach(function (e) {
-      for (var i = 0; i < log.length; i++) if (!used[i] && (e.raw != null ? log[i].raw === e.raw : log[i].ex === e.ex && +log[i].kg === e.kg && +log[i].rep === e.rep)) { used[i] = 1; e.at = log[i].at || ""; break; }
+      var key = function (x) { return runOf(x) ? JSON.stringify(x.run.map(function (y) { return [+y.kg || 0, +y.rep]; })) : ""; };
+      for (var i = 0; i < log.length; i++) if (!used[i] && (e.raw != null ? log[i].raw === e.raw : log[i].ex === e.ex && +log[i].kg === e.kg && +log[i].rep === e.rep && key(log[i]) === key(e))) { used[i] = 1; e.at = log[i].at || ""; break; }
     });
     return es;
   }
   /* 세트 하나 더하기 — 그날 기록(notes.workout)에 붙이고 sets 글도 다시 만든 새 workout 을 돌려준다 */
   function woAppend(n, e) {
     var es = woEntries(n); es.push(e);
-    var log = es.map(function (x) { return x.raw != null ? { raw: x.raw, at: x.at || "" } : { ex: x.ex, kg: +x.kg || 0, rep: +x.rep, at: x.at || "" }; });
+    var log = woLog(es);
     return Object.assign({}, n || {}, { sets: woText(log), log: log });
   }
-  return { ALIAS: WO_ALIAS, kgStr: kgStr, line: woLine, name: woName, parse: woParse, groups: woGroups, byKg: woByKg, text: woText, entries: woEntries, append: woAppend };
+  /* 저장 모양 — 일반 세트 {ex · kg · rep · at}, 구간 세트는 run 을 더한다, 읽지 못한 줄 {raw · at} */
+  function woLog(es) { return es.map(function (x) { if (x.raw != null) return { raw: x.raw, at: x.at || "" }; if (runOf(x)) return runEntry(x.ex, x.run, x.at); return { ex: x.ex, kg: +x.kg || 0, rep: +x.rep, at: x.at || "" }; }); }
+  return { ALIAS: WO_ALIAS, kgStr: kgStr, line: woLine, name: woName, parse: woParse, groups: woGroups, byKg: woByKg, text: woText, entries: woEntries, append: woAppend, log: woLog, runLine: runLine, runEntry: runEntry, runOf: runOf, runTotal: runTotal };
 })();

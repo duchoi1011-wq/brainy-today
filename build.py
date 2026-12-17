@@ -25,6 +25,8 @@ import sys
 
 root = pathlib.Path(__file__).parent
 ENGINE = (root / "src/ai-engine.js").read_text(encoding="utf-8")
+# 공통 뒤로 · 앞으로 · 홈 + 자리 기억 — 모든 앱 머리말에 (2026-12-18 동욱). 앱의 hashchange 듣개보다 먼저 붙어 떠나는 자리를 먼저 남긴다
+ANAV = (root / "src/app-nav.js").read_text(encoding="utf-8")
 SHIM = (root / "shim.js").read_text(encoding="utf-8") + ENGINE
 body = ""
 CUR = None
@@ -117,6 +119,7 @@ header>.brand{{padding-right:min(46vw,190px)}}
 <script>window.BRAINY_VERSION = "__VERSION__"; window.BRAINY_APP = {app};</script>
 <script src="{up}shim.js?v=__VERSION__"></script>
 <script>{engine}</script>
+<script>{anav}</script>
 <script>document.addEventListener("click", function (e) {{ var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); }});</script>
 '''
 
@@ -165,7 +168,7 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     global body
     d = out_dir if isinstance(out_dir, pathlib.Path) else root / out_dir
     d.mkdir(exist_ok=True)
-    page = HEAD.format(engine=ENGINE, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
+    page = HEAD.format(engine=ENGINE, anav=ANAV, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
                        gate_vars=gate_vars, css=css, app=app, up=up)
     b = body  # 공개 저장소에 올라가는 코드 — 실명은 원본에도 넣지 않는다
     page = page + b + tail + "\n</body>\n</html>\n"

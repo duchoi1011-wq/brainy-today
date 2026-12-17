@@ -8,6 +8,7 @@
 /*@include theme.css*/
 /*@include word-help.css*/
 /*@include learn-note.css*/
+/*@include home-map.css*/
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
 :root {
   --bg: #eef0ec;
@@ -498,6 +499,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     ask: { state: "idle", q: "", text: "", msg: "", ctl: null },
     ledger: null, morning: null, cmds: [], cfg: {}, mcp: null, mcpOff: false,
     cal: {}, calDay: null, reports: [], ans: {}, ansBusy: {}, ansMsg: {}, lgSel: {}, ic: {}, icQ: {}, icBusy: {}, lgT: {}, lgQ: {}, lgAsk: {}, lgCmdLocal: {}, lgBusy: false, lgMsg: "", tw: {}, twRun: {}, twDraft: {}, noteView: null, tasklog: [], tlDraft: {}, tlBusy: {}, tlMsg: {},
+    prio: {}, prioReady: false, prioSaving: {}, prioDone: {}, prioBad: {}, prioMsg: "", tkAppOpen: null, tkFilter: {},
     triggers: null, trigState: "idle", trigMsg: "", trigAt: 0, cmdText: "", autoState: {}, nrDraft: {}, moBusy: false, moMsg: null, retrying: {}, thOpen: {}, exp: {}, dl: null, insta: [], igThumb: {}, igCap: {}, igBusy: {}, igMsg: {}, igOpen: {}, igFix: {}, cmdBusy: false, cmdMsg: "", midBusy: false, midMsg: null, fireAsk: null, fired: {}
   };
   var CC_SERVER = "Claude Code Remote";
@@ -508,6 +510,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   var TAB_KEYS = ["today", "notes", "work", "body", "wiki"];
   function hashTab() { var k = String(location.hash || "").replace(/^#/, "").split("/")[0]; return TAB_KEYS.indexOf(k) >= 0 ? k : null; }
   if (hashTab()) S.tab = hashTab();
+  /* 펼친 칸 · 연 쓰기 칸 · 펼친 글 — 다른 앱 · 탭에 갔다 와도 그대로 (이 창에서만, ANAV.state) */
+  var KEEP = ["thOpen", "openRow", "expanded"];
+  try { KEEP.forEach(function (k) { var v = window.ANAV && window.ANAV.state("home." + k); if (v && typeof v === "object") S[k] = v; }); } catch (e) {}
+  function keepState() { try { if (window.ANAV) KEEP.forEach(function (k) { window.ANAV.state("home." + k, S[k]); }); } catch (e) {} }
+  window.addEventListener("pagehide", keepState);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") keepState(); });
   function flowHash() { if (String(location.hash) === "#wiki/flow") { S.thOpen.flow = true; S.flowJump = true; } }
   flowHash();
 
@@ -542,11 +550,18 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     return { done: base + add, fresh: sameWeek };
   }
   var EXTRA_ROWS = [
-    { key: "qna", label: "QnA", hint: "오늘 깨달은 것 · 감사 · 칭찬 · 기도 제목 — 7문항", promise: null, after: "worship" },
+    { key: "qna", label: "QnA", hint: "깨달은 것 · 질문 · 감사 · 칭찬 · SOC · 그 밖에 느낀 점·글", promise: null, after: "worship" },
     { key: "journal", label: "저널 · 기도일기", hint: "하나님께 쓰는 오늘의 기도일기", promise: null, after: "qna" }
   ];
+  /* 오늘 체크에서 뺀 칸 (2026-12-18 동욱) — 「오늘의 글」은 QnA 「그 밖에 느낀 점·글」로 합침(같은 notes.sentence.text · 같은 데일리 노트 자리),
+     「이벤트랩 콘텐츠 올린」 체크는 뺌. 그날 이미 쓴 콘텐츠 글이 있으면 그날만 칸을 보여 준다(지난 기록이 사라지지 않게). 볼트 쪽 오늘 목록(app_data)은 맥에서 따로 */
+  function rowHidden(key) {
+    if (key === "sentence") return true;
+    if (key === "content") { var c = S.checks[dayKey()]; return !(c && c.notes && c.notes.content && String(c.notes.content.text || "").trim()); }
+    return false;
+  }
   function todayList() {
-    var t = ((S.main && S.main.today) || []).slice();
+    var t = ((S.main && S.main.today) || []).filter(function (x) { return !rowHidden(x.key); });
     EXTRA_ROWS.forEach(function (x) { if (t.some(function (y) { return y.key === x.key; })) return; var i = -1; t.forEach(function (y, j) { if (y.key === x.after) i = j; }); t.splice(i >= 0 ? i + 1 : t.length, 0, x); });
     return t;
   }
@@ -673,6 +688,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   var WCHK = ["7up 음성 듣기", "묵상", "기도하기", "성경읽기"];
   var WQ = ["성령님, 이 말씀을 통하여 저에게 무엇을 말씀하시길 원하십니까?", "성령님, 주신 말씀에 따라 제가 구체적으로 어떻게 하기를 원하십니까?", "성령님, 그것을 위해 제가 무엇을 기도하기 원하십니까?", "왜 이 기도제목들이 내게 필요했는가?", "오늘의 말씀을 통해 내 삶에 어떤 변화가 일어났는가? 기도응답은 있는가?"];
   var QNA = ["오늘 깨달은 것", "아직 안 풀린 질문은?", "내일 놓치기 싫은 것은?", "감사할 부분", "칭찬할 부분", "SOC — 오늘 하나님 앞에서 훈련된 영역", "기도가 필요한 부분"];
+  /* 앱에서 쓰는 QnA (2026-12-18 동욱 「2·3번 하나로, 7번 삭제, 오늘의 글은 그 밖에 느낀 점·글로」) — 볼트 QnA 노트 1~7번 자리는 그대로(a2 → 2번 자리).
+     예전에 쓴 a3 · a7 이 있으면 그 칸만 「앞서 쓴 글」로 보여 고칠 수 있다(지우지 않음). 마지막 칸은 notes.sentence.text — 데일리 노트로 가는 길 그대로 */
+  var QNA_VIEW = [[1, "오늘 깨달은 것"], [2, "아직 안 풀린 질문 · 내일 놓치기 싫은 것"], [3, "내일 놓치기 싫은 것 (앞서 쓴 글)", true], [4, "감사할 부분"], [5, "칭찬할 부분"], [6, "SOC — 오늘 하나님 앞에서 훈련된 영역"], [7, "기도가 필요한 부분 (앞서 쓴 글)", true]];
   function stepChips(key, list, on, w) {
     return '<div class="steplist" role="group" aria-label="체크">' + list.map(function (x) { var v = !!on[x]; return '<button class="stepchk" data-act="stepchk" data-key="' + key + '" data-v="' + esc(x) + '" aria-pressed="' + v + '"' + (w ? "" : " disabled") + '><span class="box">' + CHECK_SVG + "</span>" + esc(x) + "</button>"; }).join("") + "</div>";
   }
@@ -736,7 +754,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function woCount(ex) { return woEntries(curDay().notes.workout).filter(function (e) { return e.raw == null && e.ex === ex; }).length; }
   function woPut(es, silent) {
     var id = "f-workout-sets"; clearTimeout(autoTimers[id]); delete autoTimers[id]; delete S.fd[id];
-    var ty = S.fd["f-wo-type"], log = es.map(function (e) { return e.raw != null ? { raw: e.raw, at: e.at || "" } : { ex: e.ex, kg: +e.kg || 0, rep: +e.rep, at: e.at || "" }; });
+    var ty = S.fd["f-wo-type"], log = WOLOG.log(es);
     saveDay(function (b) { b.notes.workout = Object.assign({}, b.notes.workout || {}, { sets: woText(log), log: log }); if (ty) b.notes.workout.type = ty; }, silent);
   }
   function woAll() {
@@ -777,7 +795,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function woDraft() { if (!S.wo || S.wo.day !== dayKey()) { S.wo = { day: dayKey(), ex: "", kg: 0, rep: 10, adding: false, dailyEdit: false }; S.woEd = null; } return S.wo; }
   /* 같은 세트 반복 — 오늘 이 운동을 했으면 그 마지막 세트, 없으면 이 운동의 지난 기록(무게·횟수) */
   function woRepeatOf(o, hist) {
-    var es = woEntries(curDay().notes.workout).filter(function (e) { return e.raw == null && e.ex === o.ex; });
+    var es = woEntries(curDay().notes.workout).filter(function (e) { return e.raw == null && e.ex === o.ex && !WOLOG.runOf(e); });
     if (es.length) { var l = es[es.length - 1]; return { kg: +l.kg || 0, rep: +l.rep }; }
     var r = hist.rep[o.ex]; if (!r) return null;
     return { kg: woKgOf(o.ex), rep: r };
@@ -785,6 +803,29 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function woPick(o, ex) {
     var hist = woHist(); o.ex = ex; o.kg = woKgOf(ex);
     o.rep = hist.rep[ex] || (woDaily().indexOf(ex) >= 0 ? 20 : 10);
+  }
+  /* 구간 세트 칸 — 구간마다 무게(±2kg) · 횟수, 합계. pre: "wor"(새 세트) · "woer"(고치기), idp: 입력칸 id 머리 */
+  function runRows(run, pre, idp, dis) {
+    return '<div class="wo-run">' + run.map(function (x, s) {
+      return '<div class="wo-runr"><span class="wo-runn small muted">' + (s + 1) + '구간</span>' +
+        '<span class="wo-step"><button class="wo-pm" data-act="' + pre + 'kg" data-s="' + s + '" data-v="-2"' + dis + ' aria-label="' + (s + 1) + '구간 2kg 빼기">−</button><output class="wo-val">' + (+x.kg > 0 ? kgStr(+x.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="' + pre + 'kg" data-s="' + s + '" data-v="2"' + dis + ' aria-label="' + (s + 1) + '구간 2kg 더하기">＋</button></span>' +
+        '<span class="wo-step wo-rep"><button class="wo-pm" data-act="' + pre + 'rep" data-s="' + s + '" data-v="-1"' + dis + ' aria-label="' + (s + 1) + '구간 1회 빼기">−</button><input id="' + idp + s + '" class="wo-val wo-in" data-fd="1" data-run="' + pre + '" data-s="' + s + '" type="number" inputmode="numeric" min="1" max="999" aria-label="' + (s + 1) + '구간 횟수" value="' + x.rep + '"' + dis + '><button class="wo-pm" data-act="' + pre + 'rep" data-s="' + s + '" data-v="1"' + dis + ' aria-label="' + (s + 1) + '구간 1회 더하기">＋</button></span>' +
+        (run.length > 2 ? '<button class="x" data-act="' + pre + 'del" data-s="' + s + '"' + dis + ' aria-label="' + (s + 1) + '구간 빼기">✕</button>' : '<span></span>') + "</div>";
+    }).join("") + '<div class="wo-runf"><button class="wo-b" data-act="' + pre + 'add" data-v="2"' + dis + '>＋ 구간 (+2kg)</button><button class="wo-b" data-act="' + pre + 'add" data-v="-2"' + dis + '>＋ 구간 (−2kg 내림)</button><span class="wo-runt">합계 <b class="num" id="' + idp + 'sum">' + WOLOG.runTotal(run) + "</b>회</span></div></div>";
+  }
+  function runDraft(o) {
+    if (o.run && o.run.length > 1 && o.runEx === o.ex) return o.run;
+    var last = woEntries(curDay().notes.workout).filter(function (e) { return e.ex === o.ex && WOLOG.runOf(e); }).pop();
+    var a = Math.max(2, +o.kg || 2), r = o.rep || 12;
+    o.run = last ? last.run.map(function (x) { return { kg: +x.kg || 0, rep: +x.rep }; }) : [{ kg: a, rep: r }, { kg: a + 4, rep: r }, { kg: a + 6, rep: r }];
+    o.runEx = o.ex; return o.run;
+  }
+  function runEdit(run, act, sI, v) {
+    var x = run[sI];
+    if (act === "kg" && x) x.kg = Math.max(0, Math.round(((+x.kg || 0) + v) * 10) / 10);
+    else if (act === "rep" && x) x.rep = Math.min(999, Math.max(1, (+x.rep || 0) + v));
+    else if (act === "add") { var l = run[run.length - 1]; run.push({ kg: Math.max(0, Math.round(((+l.kg || 0) + v) * 10) / 10), rep: +l.rep || 10 }); }
+    else if (act === "del" && run.length > 2) run.splice(sI, 1);
   }
   /* 오늘 한 운동 — 운동마다 한 묶음, 세트(횟수)를 누르면 그 세트만 고치기·지우기, 이름(✎)을 누르면 이름 고치기 */
   function woDone(es, w) {
@@ -798,12 +839,21 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       if (naming) h += '<div class="two" style="grid-template-columns:1fr auto auto">' + inp("f-wo-ename", "운동 이름", g.ex, "text", w) + '<button class="btn primary" data-act="woren" data-v="' + esc(g.ex) + '"' + dis + '>바꾸기</button><button class="btn" data-act="woeclose"' + dis + ">닫기</button></div>";
       var kgs = woByKg(es, g.idx), showKg = kgs.length > 1 || kgs[0].kg > 0;
       kgs.forEach(function (k) {
+        if (k.run) {
+          var ri = k.idx[0], re = es[ri], ron = !!(ed && !ed.name && ed.i === ri);
+          h += '<div class="wo-sets"><span class="wo-kgl">구간</span><button class="wo-s wo-rs" data-act="woedit" data-i="' + ri + '" aria-pressed="' + ron + '"' + dis + ' aria-label="' + esc(g.ex) + " " + (g.idx.indexOf(ri) + 1) + "세트 구간 " + esc(re.run.map(function (x) { return kgStr(+x.kg || 0) + "kg " + x.rep + "회"; }).join(", ")) + " 합계 " + re.rep + '회 고치기">' + esc(re.run.map(function (x) { return kgStr(+x.kg || 0); }).join("→")) + "kg " + esc(re.run.map(function (x) { return x.rep; }).join("·")) + " <b>= " + re.rep + "</b></button></div>";
+          return;
+        }
         h += '<div class="wo-sets">' + (showKg ? '<span class="wo-kgl">' + (k.kg > 0 ? kgStr(k.kg) + "kg" : "맨몸") + "</span>" : "") + k.idx.map(function (i) {
           var e = es[i], on = !!(ed && !ed.name && ed.i === i);
           return '<button class="wo-s" data-act="woedit" data-i="' + i + '" aria-pressed="' + on + '"' + dis + ' aria-label="' + esc(g.ex) + " " + (g.idx.indexOf(i) + 1) + "세트 " + e.rep + "회" + (e.at ? " " + e.at : "") + ' 고치기">' + e.rep + "</button>";
         }).join("") + "</div>";
       });
-      if (ed && !ed.name && g.idx.indexOf(ed.i) >= 0) {
+      if (ed && !ed.name && g.idx.indexOf(ed.i) >= 0 && WOLOG.runOf(es[ed.i])) {
+        var re2 = es[ed.i];
+        h += '<div class="wo-ed"><p class="small muted">' + (g.idx.indexOf(ed.i) + 1) + "세트 (구간) 고치기" + (re2.at ? " · " + esc(re2.at) + "에 기록" : " · 기록 시각 없음") + "</p>" + runRows(re2.run, "woer", "f-wo-err", dis) +
+          '<div class="row end"><button class="btn" data-act="woedel"' + dis + '>이 세트 지우기</button><button class="btn primary" data-act="woeclose"' + dis + ">다 고쳤어요</button></div></div>";
+      } else if (ed && !ed.name && g.idx.indexOf(ed.i) >= 0) {
         var e = es[ed.i];
         h += '<div class="wo-ed"><p class="small muted">' + (g.idx.indexOf(ed.i) + 1) + "세트 고치기" + (e.at ? " · " + esc(e.at) + "에 기록" : " · 기록 시각 없음") + "</p>" +
           '<div class="wo-step"><button class="wo-pm" data-act="woekg" data-v="-2"' + dis + ' aria-label="2kg 빼기">−</button><output class="wo-val">' + (+e.kg > 0 ? kgStr(+e.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="woekg" data-v="2"' + dis + ' aria-label="2kg 더하기">＋</button></div>' +
@@ -831,6 +881,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     }).join("") + '<button class="wo-b add" data-act="wodailyadd"' + dis + ">" + (o.dailyEdit ? "닫기" : "＋ 추가") + "</button></div>";
     if (o.dailyEdit) h += '<div class="two" style="grid-template-columns:1fr auto">' + inp("f-wo-dnew", "매일 할 운동 이름 (다음 날에도 남아요)", "", "text", w) + '<button class="btn primary" data-act="wodailyok"' + dis + ">추가</button></div><p class=\"small muted\">✕ 를 누르면 매일 줄에서 빠져요 (지난 기록은 그대로).</p>";
     if (!o.ex) return h + "</div>";
+    h += '<div class="seg wo-mode" role="group" aria-label="세트 방식"><button type="button" data-act="womode" data-v="" aria-pressed="' + (o.mode !== "run") + '"' + dis + '>일반 세트</button><button type="button" data-act="womode" data-v="run" aria-pressed="' + (o.mode === "run") + '"' + dis + ">구간 세트 (무게 바꿔 이어서)</button></div>";
+    if (o.mode === "run") {
+      var run = runDraft(o);
+      h += '<p class="wo-lbl">' + esc(o.ex) + " · 구간마다 무게 · 횟수 — " + (mine.length + 1) + "세트째</p>" + runRows(run, "wor", "f-wo-rr", dis);
+      h += '<div class="wo-grid wo-go"><button class="wo-b go" data-act="worunset"' + dis + ">구간 세트 추가 (<span id=\"wo-run-n\">" + WOLOG.runTotal(run) + "</span>회)</button>" + (mine.length ? '<button class="wo-b" data-act="wopop"' + dis + ">마지막 세트 빼기</button>" : "") + "</div>";
+      h += '<p class="small">' + (mine.length ? "→ " + esc(woText(mine).replace(/\n/g, " / ")) : "예: 2→6→8kg 15·12·10 — 내림(8→6→4kg)도 돼요. 추가하면 위 묶음에 한 세트로 들어가요") + "</p>";
+      h += '<div class="row end"><button class="btn primary wo-save" data-act="wosave"' + dis + ">" + (mine.length ? "이 운동 끝 ✓" : "닫기") + "</button></div>";
+      return h + "</div>";
+    }
     h += '<p class="wo-lbl">' + esc(o.ex) + ' · 중량</p><div class="wo-step"><button class="wo-pm" data-act="wokg" data-v="-2"' + dis + ' aria-label="2kg 빼기">−</button><output class="wo-val">' + (o.kg > 0 ? kgStr(o.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="wokg" data-v="2"' + dis + ' aria-label="2kg 더하기">＋</button></div>';
     h += '<div class="wo-grid">' + WO_KG.map(function (k) { return '<button class="wo-b kg" data-act="wokgset" data-v="' + k + '" aria-pressed="' + (o.kg === k) + '"' + dis + ">" + (k ? k + "kg" : "맨몸") + "</button>"; }).join("") + "</div>";
     h += '<p class="wo-lbl">횟수 — ' + (mine.length + 1) + '세트째 (숫자를 눌러 바로 쳐도 돼요)</p><div class="wo-step wo-rep">' +
@@ -874,6 +933,19 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       for (var j = es2.length - 1; j >= 0; j--) if (es2[j].raw == null && es2[j].ex === o.ex) { es2.splice(j, 1); S.woEd = null; woPut(es2); return; }
       return;
     }
+    else if (act === "womode") { o.mode = v || ""; }
+    else if (act === "workg" || act === "worrep" || act === "woradd" || act === "wordel") { runEdit(runDraft(o), act.slice(3), +t.getAttribute("data-s"), +v); }
+    else if (act === "worunset") {
+      if (!o.ex) return;
+      var rr = runDraft(o).map(function (x) { return { kg: +x.kg || 0, rep: +x.rep }; }), esr = woEntries(curDay().notes.workout);
+      esr.push(WOLOG.runEntry(o.ex, rr, woNow())); S.woEd = null; woPut(esr); return;
+    }
+    else if (act === "woerkg" || act === "woerrep" || act === "woeradd" || act === "woerdel") {
+      var edr = S.woEd, esx = woEntries(curDay().notes.workout), ex2 = edr && !edr.name && esx[edr.i];
+      if (!ex2 || ex2.ex !== edr.ex || !WOLOG.runOf(ex2)) { S.woEd = null; render(); return; }
+      runEdit(ex2.run, act.slice(4), +t.getAttribute("data-s"), +v);
+      esx[edr.i] = WOLOG.runEntry(ex2.ex, ex2.run, ex2.at); woPut(esx); return;
+    }
     else if (act === "wocancel" || act === "wosave") { o.ex = ""; }
     else if (act === "wodel") { var es3 = woEntries(curDay().notes.workout); es3.splice(+t.getAttribute("data-i"), 1); S.woEd = null; woPut(es3); return; }
     /* 묶음 고치기 — 세트 하나(횟수·무게·지우기), 운동 이름. 고쳐도 기록한 시각은 그대로 */
@@ -900,6 +972,19 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     }
     render();
   }
+  /* 구간 횟수를 바로 쳐 넣을 때 — 새 세트는 칸 값만, 고치기는 저장만 (다시 그리지 않음) */
+  function woRunRep(el) {
+    var r = parseInt(el.value, 10), sI = +el.getAttribute("data-s"); if (!(r > 0)) return; r = Math.min(999, r);
+    if (el.getAttribute("data-run") === "wor") {
+      var o = woDraft(), run = runDraft(o); if (!run[sI]) return; run[sI].rep = r;
+      var t1 = WOLOG.runTotal(run); ["f-wo-rrsum", "wo-run-n"].forEach(function (id) { var x = document.getElementById(id); if (x) x.textContent = t1; });
+      return;
+    }
+    var ed = S.woEd, es = woEntries(curDay().notes.workout), e = ed && !ed.name && es[ed.i];
+    if (!e || e.ex !== ed.ex || !WOLOG.runOf(e) || !e.run[sI]) return;
+    e.run[sI].rep = r; es[ed.i] = WOLOG.runEntry(e.ex, e.run, e.at); woPut(es, true);
+    var x2 = document.getElementById("f-wo-errsum"); if (x2) x2.textContent = es[ed.i].rep;
+  }
   /* 세트 고치기에서 횟수를 바로 쳐 넣을 때 — 다시 그리지 않고 저장만 */
   function woEditRep(val) {
     var r = parseInt(val, 10), ed = S.woEd; if (!(r > 0) || !ed || ed.name) return;
@@ -924,9 +1009,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       return h + doneBar("worship", w, d) + dest("그날 경건생활 노트 — 7up(들은 음성) · 묵상 본문 · 제목 · 1~5번 질문 · 기도하기 · 성경읽기 칸 그대로 (노트는 범위 다음 줄에)");
     },
     qna: function (d, w) {
-      var n = d.notes.qna || {}, h = '<div class="fields">';
-      QNA.forEach(function (q, i) { h += '<label class="small muted" for="f-qna-a' + (i + 1) + '">' + (i + 1) + ". " + esc(q) + "</label>" + ta("qna", "a" + (i + 1), "", n["a" + (i + 1)], w); });
-      return h + "</div>" + doneBar("qna", w, d) + dest("그날 QnA 노트 1~7번 아래");
+      var n = d.notes.qna || {}, sn = d.notes.sentence || {}, h = '<div class="fields">', no = 0;
+      QNA_VIEW.forEach(function (q) {
+        var f = "a" + q[0], v = n[f];
+        if (q[2] && !String(fv("f-qna-" + f, v) || "").trim()) return;
+        h += '<label class="small muted" for="f-qna-' + f + '">' + (q[2] ? "· " : ++no + ". ") + esc(q[1]) + "</label>" + ta("qna", f, "", v, w);
+      });
+      h += '<label class="small muted" for="f-sentence-text">' + (++no) + '. 그 밖에 느낀 점 · 글</label>' + ta("sentence", "text", "오늘 한 일, 느낀 점, 배운 것, 걸린 것 — 충분히 써요.\n첫 줄은 데일리 노트 '오늘 한 일' 맨 위 내 문장이 돼요.", sn.text, w, true) + '<span class="small muted" id="auto-sentence"></span>';
+      return h + "</div>" + doneBar("qna", w, d) + dest("그날 QnA 노트 1·2·4·5·6번 아래 · 「그 밖에 느낀 점·글」은 데일리 노트(첫 줄은 오늘 한 일 맨 위 내 문장)");
     },
     journal: function (d, w) {
       var n = d.notes.journal || {};
@@ -945,10 +1035,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     skin: function (d, w) { var n = d.notes.skin || {}; return stepChips("skin", SKIN, n.steps || {}, w) + li("skin", "note", "메모 (선택 — 다르게 한 것)", n.note, "text", w) + dest("R-생활 관리 로그 · 하나라도 체크하면 완료"); },
     meal: function (d, w) {
       var h = '<div class="entries">';
-      d.meals.forEach(function (m) { h += '<div class="entry"><span class="tag">' + esc(m.when) + "</span><span>" + esc(m.food) + '</span><span class="amt">' + (m.kcal != null ? "약 " + m.kcal + "kcal · " + (m.protein || 0) + "g" : "") + '</span><button class="x" data-act="mealdel" data-id="' + esc(m.id) + '"' + (w ? "" : " disabled") + ' aria-label="지우기">✕</button></div>'; });
+      d.meals.forEach(function (m) { h += '<div class="entry"><span class="tag">' + esc(m.when) + "</span><span>" + esc(m.food) + mealPicRow(m, w) + '</span><span class="amt">' + (m.kcal != null ? "약 " + m.kcal + "kcal · " + (m.protein || 0) + "g" : "") + '</span><button class="x" data-act="mealdel" data-id="' + esc(m.id) + '"' + (w ? "" : " disabled") + ' aria-label="지우기">✕</button></div>'; });
       h += "</div>";
       var hr = new Date().getHours(), guess = hr < 11 ? "아침" : hr < 15 ? "점심" : hr < 20 ? "저녁" : "간식";
-      h += '<div class="two" style="grid-template-columns:90px 1fr">' + sel("f-m-when", ["아침", "점심", "저녁", "간식"], guess, w) + inp("f-m-food", "음식·양 (예: 우유 600ml, 계란 2개)", "", "text", w) + '</div><div class="row end"><button class="btn" data-act="mealadd"' + (w ? "" : " disabled") + ">끼니 추가</button>" + (S.sample && !S.sampleOff && d.meals.length ? '<button class="btn primary" data-act="mealest"' + (S.est === "busy" ? " disabled" : "") + ">" + (S.est === "busy" ? "추정하는 중…" : "칼로리 추정") + "</button>" : "") + "</div>";
+      h += '<div class="two" style="grid-template-columns:90px 1fr">' + sel("f-m-when", ["아침", "점심", "저녁", "간식"], guess, w) + inp("f-m-food", "음식·양 (예: 우유 600ml, 계란 2개)", "", "text", w) + "</div>" + mealPicForm(w) + '<div class="row end"><button class="btn" data-act="mealadd"' + (w ? "" : " disabled") + ">끼니 추가</button>" + (S.sample && !S.sampleOff && d.meals.length ? '<button class="btn primary" data-act="mealest"' + (S.est === "busy" ? " disabled" : "") + ">" + (S.est === "busy" ? "추정하는 중…" : "칼로리 추정") + "</button>" : "") + "</div>";
       if (d.est) { var t = (S.main && S.main.health && S.main.health.targets) || { kcal: 1800, protein: 160 }; h += '<div class="totals"><span class="pill ' + (d.est.kcal > t.kcal ? "warn" : "good") + '">약 ' + d.est.kcal.toLocaleString() + " / " + t.kcal.toLocaleString() + 'kcal</span><span class="pill ' + (d.est.protein < t.protein ? "warn" : "good") + '">단백질 ' + d.est.protein + " / " + t.protein + "g</span></div>" + (d.est.note ? '<p class="small">' + esc(d.est.note) + "</p>" : ""); }
       if (S.estMsg) h += '<p class="small" style="color:var(--warn)">' + esc(S.estMsg) + "</p>";
       return h + dest("그날 건강 노트 · 식단 (칼로리는 추정)");
@@ -971,9 +1061,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (key === "workout" && n.workout && (n.workout.type || n.workout.sets)) return [n.workout.type, first(n.workout.sets), n.workout.min ? n.workout.min + "분" : ""].filter(Boolean).join(" · ");
     if (key === "content" && n.content && n.content.text) return first(n.content.text) + len(n.content.text);
     if (key === "skin" && n.skin && (n.skin.steps || n.skin.note)) { var st = Object.keys(n.skin.steps || {}); return [st.length ? st.length + "/" + SKIN.length + " · " + st.join(" ") : "", n.skin.note].filter(Boolean).join(" · "); }
-    if (key === "qna" && n.qna) { var qa = []; for (var qi = 1; qi <= 7; qi++) if (String(n.qna["a" + qi] || "").trim()) qa.push(qi); return qa.length ? qa.length + "/7 문항 · " + first(n.qna.a1 || n.qna["a" + qa[0]]) : ""; }
+    if (key === "qna" && (n.qna || (n.sentence && n.sentence.text))) {
+      var q0 = n.qna || {}, qa = [1, 2, 4, 5, 6].filter(function (qi) { return String(q0["a" + qi] || "").trim(); }), st0 = String((n.sentence && n.sentence.text) || "").trim();
+      var cnt = qa.length + (st0 ? 1 : 0); return cnt ? cnt + "/6 칸 · " + first(q0.a1 || (qa.length ? q0["a" + qa[0]] : st0)) : "";
+    }
     if (key === "journal" && n.journal && n.journal.text) return first(n.journal.text) + len(n.journal.text);
-    if (key === "meal" && d.meals.length) return d.meals.length + "건" + (d.est ? " · 약 " + d.est.kcal.toLocaleString() + "kcal · 단백질 " + d.est.protein + "g" : " · " + d.meals.map(function (m) { return m.when; }).join("·"));
+    if (key === "meal" && d.meals.length) return d.meals.length + "건" + (d.meals.some(function (m) { return m.pic; }) ? " · 📷 " + d.meals.filter(function (m) { return m.pic; }).length : "") + (d.est ? " · 약 " + d.est.kcal.toLocaleString() + "kcal · 단백질 " + d.est.protein + "g" : " · " + d.meals.map(function (m) { return m.when; }).join("·"));
     if (key === "spend" && d.spend.length) { var s = 0; d.spend.forEach(function (x) { s += +x.amount || 0; }); return d.spend.length + "건 · " + s.toLocaleString() + "원"; }
     return "";
   }
@@ -987,7 +1080,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var lab = document.getElementById("auto-" + key); if (lab) lab.textContent = "쓰는 중…";
     autoTimers[id] = setTimeout(function () {
       var v = S.fd[id] != null ? S.fd[id] : el.value;
-      saveDay(function (b) { b.notes[key] = Object.assign({}, b.notes[key] || {}); b.notes[key][field] = v; if (key === "workout" && S.fd["f-wo-type"]) b.notes.workout.type = S.fd["f-wo-type"]; }, true, dk);
+      saveDay(function (b) { b.notes[key] = Object.assign({}, b.notes[key] || {}); b.notes[key][field] = v; if (key === "workout" && S.fd["f-wo-type"]) b.notes.workout.type = S.fd["f-wo-type"]; if (key === "sentence" && field === "text") { if (String(v || "").trim()) b.items.sentence = true; else delete b.items.sentence; } }, true, dk);
       var now = new Date(); S.autoAt[key] = pad(now.getHours()) + ":" + pad(now.getMinutes());
       var l2 = document.getElementById("auto-" + key); if (l2) l2.textContent = "자동 저장됨 " + S.autoAt[key];
     }, 1200);
@@ -1013,12 +1106,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (key === "skin") { var sk = g("f-sk-note"); saveDay(function (b) { b.notes.skin = { note: sk }; b.items.skin = true; }); clearFd(["f-sk-note"]); }
     S.openRow[key] = false; render();
   }
-  function addMeal() {
-    var food = (document.getElementById("f-m-food") || {}).value || ""; food = food.trim(); if (!food) return;
-    var when = (document.getElementById("f-m-when") || {}).value || "식사";
-    saveDay(function (b) { b.meals.push({ id: uid(), when: when, food: food }); b.items.meal = true; delete b.est; });
-    clearFd(["f-m-food"]); render(); var el = document.getElementById("f-m-food"); if (el) el.focus();
-  }
+  /*@include home-meal.js*/
   function addSpend() {
     var g = function (id) { return ((document.getElementById(id) || {}).value || "").trim(); };
     var item = g("f-p-item"), amt = parseInt(g("f-p-amt").replace(/[^0-9]/g, ""), 10);
@@ -1133,54 +1221,19 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var s = out.join("\n"); return s.length > cap ? s.slice(0, cap) + "\n…(이하 생략)" : s;
   }
 
-  function viewProject(sp) {
-    var p = projByExact(sp.name);
-    var h = '<button class="btn back" data-act="projback">← 프로젝트 목록</button>' + headView(esc(sp.name), esc(sp.deliverable), '<button class="btn primary" data-act="chatproj" data-name="' + esc(sp.name) + '">이 프로젝트 묻기</button>');
-    h += '<section class="card">';
-    (sp.metrics || []).forEach(function (x) { var r = pct(x.start, x.now, x.goal); h += '<div class="metric"><div class="mv"><span class="small">' + esc(x.label) + '</span><span class="num small">' + fmt(x.now, x.unit) + ' <span class="muted">/ ' + fmt(x.goal, x.unit) + '</span></span></div><div class="meter"><i style="width:' + r + '%"></i></div></div>'; });
-    h += "</section>";
-    if (!p) return h + '<div class="card"><p class="muted">' + (S.projLoaded ? "이 프로젝트의 세부 내용이 아직 올라오지 않았어요." : "세부 내용을 불러오는 중이에요…") + "</p></div>";
-    var tasks = p.tasks || [], cards = p.cards || [], done = p.done || [], meets = p.meetings || [];
-    h += '<h2>열린 태스크 ' + tasks.length + "</h2>";
-    if (!tasks.length) h += '<p class="small muted">열린 태스크 없음</p>';
-    tasks.forEach(function (t) {
-      var over = t.due && t.due < TODAY ? ' <span class="pill warn">기한 ' + daysBetween(t.due, TODAY) + "일 지남</span>" : t.due ? ' <span class="pill">' + md(t.due) + "</span>" : "";
-      h += '<details class="fold"><summary><span>' + esc(t.title.replace(/^T-/, "")) + ' <span class="pill">' + esc(t.status || "") + "</span>" + over + '</span></summary><div class="md">' + mdHtml(t.body) + "</div></details>";
-    });
-    h += '<details class="fold" open><summary><span>허브 전체 — 개요 · 지표 · 마일스톤 · 결정 · 로그</span></summary><div class="md">' + mdHtml(p.body) + "</div></details>";
-    if (cards.length) { h += "<h2>카드 " + cards.length + "</h2>"; cards.forEach(function (c) { h += '<details class="fold"><summary><span>' + esc(c.title.replace(/^C-/, "")) + '</span></summary><div class="md">' + mdHtml(c.body) + "</div></details>"; }); }
-    if (meets.length) { h += "<h2>미팅 " + meets.length + "</h2>"; meets.forEach(function (c) { h += '<details class="fold"><summary><span>' + esc(c.title) + '</span></summary><div class="md">' + mdHtml(c.body) + "</div></details>"; }); }
-    if (done.length) h += '<section class="card"><h2>끝난 태스크 ' + done.length + '</h2><ul style="margin:0;padding-left:18px">' + done.map(function (d) { return "<li>" + esc(d.title.replace(/^T-/, "")) + (d.done ? ' <span class="muted small">' + esc(d.done) + "</span>" : "") + "</li>"; }).join("") + "</ul></section>";
+  /* 프로젝트 문서 원문 — 허브 · 열린 태스크 본문 · 카드 · 미팅 (지도 #work/p/<이름> 아래쪽, 접어서) */
+  function projDocs(p) {
+    if (!p) return "";
+    var tasks = p.tasks || [], cards = p.cards || [], meets = p.meetings || [], h = '<h2 class="group-head">문서</h2>';
+    h += '<details class="fold"><summary><span>📄 허브 전체 — 개요 · 지표 · 마일스톤 · 결정 · 로그</span></summary><div class="md">' + mdHtml(p.body) + "</div></details>";
+    tasks.forEach(function (t) { if (t.body) h += '<details class="fold"><summary><span>📝 ' + esc(t.title.replace(/^T-/, "")) + ' <span class="pill">' + esc(t.status || "") + '</span></span></summary><div class="md">' + mdHtml(t.body) + "</div></details>"; });
+    cards.forEach(function (c) { h += '<details class="fold"><summary><span>🃏 ' + esc(c.title.replace(/^C-/, "")) + '</span></summary><div class="md">' + mdHtml(c.body) + "</div></details>"; });
+    meets.forEach(function (c) { h += '<details class="fold"><summary><span>🤝 ' + esc(c.title) + '</span></summary><div class="md">' + mdHtml(c.body) + "</div></details>"; });
     if (p.exportedAt) h += '<p class="small muted">옵시디언 ' + esc(p.exportedAt) + " 기준</p>";
     return h;
   }
 
-  function viewWork() {
-    var m = S.main;
-    if (m && S.taskOpen) return viewTask(S.taskOpen);
-    if (m && S.projOpen) { var sp0 = (m.projects || []).filter(function (p) { return p.name === S.projOpen; })[0]; if (sp0) return viewProject(sp0); }
-    var h = headView("프로젝트", "태스크에 쓰면 Brainy가 같이 일하고, 체크·산출물이 바로 쌓여요") + statusNotice();
-    if (!m) return h + emptyMain();
-    h += viewT3();
-    h += viewTodayTasks();
-    h += '<h2 class="group-head">프로젝트 <span class="cnt">' + (m.projects || []).length + "개</span></h2>";
-    (m.projects || []).forEach(function (p) {
-      var ts = (m.tasks || []).filter(function (t) { return t.project === p.short; }), b = "";
-      var head = '<span class="pn">' + esc(p.name) + '</span><span class="small muted" style="font-weight:400">' + esc(p.deliverable) + '</span><span class="row" style="gap:6px;margin-top:4px"><span class="pill accent">태스크 ' + ts.length + "</span>" + (ts.some(function (t) { return t.due && t.due < TODAY; }) ? '<span class="pill warn">기한 지남</span>' : "") + "</span>";
-      (p.metrics || []).forEach(function (x) {
-        var r = pct(x.start, x.now, x.goal);
-        b += '<div class="metric"><div class="mv"><span class="small">' + esc(x.label) + '</span><span class="num small">' + fmt(x.now, x.unit) + ' <span class="muted">/ ' + fmt(x.goal, x.unit) + '</span></span></div><div class="meter"><i style="width:' + r + '%"></i></div><p class="small muted">시작 ' + fmt(x.start, x.unit) + " · " + esc(x.asOf) + " 기준</p></div>";
-      });
-      if (p.milestones && p.milestones.length) {
-        b += '<div class="ms">' + p.milestones.map(function (s, i) { return '<span class="pill ' + (s.done ? "good" : s.doing ? "accent" : "") + '">M' + (i + 1) + " " + esc(s.label) + (s.done ? " ✓" : s.doing ? " · 진행" : "") + "</span>"; }).join("") + "</div>";
-      } else if (p.note) b += '<p class="notice">' + esc(p.note) + "</p>";
-      if (ts.length) b += '<div class="ptasks">' + ts.map(taskView).join("") + "</div>";
-      else b += '<p class="small muted">열린 태스크 없음</p>';
-      b += '<div class="row end"><button class="btn quiet" data-act="projopen" data-name="' + esc(p.name) + '">허브 열기 →</button></div>';
-      h += foldHtml("pj:" + p.name, head, b, { cls: "pcard" });
-    });
-    return h;
-  }
+  /*@include home-map.js*/
 
   // 한 카드가 데이터 모양 때문에 깨져도 몸 탭 전체가 비지 않게 카드마다 따로 그린다
   function safeCard(name, fn) {
@@ -1192,6 +1245,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var h = headView("몸", "턱걸이 20개 · 체중 75kg") + statusNotice();
     var x = (m && m.health) || null;
     if (!x && !S.garmin && !Object.keys(S.checks).length) return h + emptyMain();
+    h += safeCard("몸 한눈에", bodyGlance);
+    h += '<h2 class="group-head">자세히</h2>';
     h += safeCard("이번 주 운동", bodyWeekView);
     if (x) {
       h += safeCard("턱걸이 1세트 최대", function () { return pullupView(x); });
@@ -1428,7 +1483,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var pool = v.terms.filter(function (t) { return (t.lv || 1) < 3; }); if (!pool.length) pool = v.terms;
     var ft = pool[(S.vIdx || 0) % pool.length];
     var h = '<section class="card"><div class="progress-row"><div><h2>체화 단어장</h2><p class="small muted">' + v.terms.length + "개 · 체화할 단어 " + core + "개 · 소화 이상 " + (c[3] + c[4]) + '개</p></div><a class="btn primary" href="../vocab/">학습하기 →</a></div>';
-    h += '<div class="dbar" style="height:10px">' + [1, 2, 3, 4].map(function (L) { return c[L] ? '<i style="width:' + (c[L] / v.terms.length * 100) + "%;background:var(--d" + (L + 1) + ')"></i>' : ""; }).join("") + "</div>";
+    h += vocabFlow(v);
     if (ft) h += '<button class="chk" data-act="vflip" style="grid-template-columns:1fr;text-align:center;justify-items:center;min-height:84px;align-content:center"><span style="font-size:19px;font-weight:700">' + esc(ft.t) + '</span><span class="small ' + (S.vFlip ? "" : "muted") + '">' + (S.vFlip ? esc(ft.d) : esc(ft.c) + " · 눌러서 뜻 보기") + "</span></button>";
     h += '<div class="row end"><button class="btn quiet" data-act="vnext">다음 단어</button><button class="btn" data-act="wview" data-v="vocab">단어장 전체 보기</button></div></section>';
     return h;
@@ -1456,6 +1511,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     h += '<div class="chips" role="tablist" aria-label="위키 보기"><button class="chip" data-act="wview" data-v="pages" aria-pressed="' + (S.wView !== "vocab") + '">위키 페이지 + 단어장</button><button class="chip" data-act="wview" data-v="vocab" aria-pressed="' + (S.wView === "vocab") + '">단어장 전체</button></div>';
     if (S.wView === "vocab") return h + viewVocab();
     h += vocabCard();
+    if (m && (m.flow || m.wikiMap)) h += '<section class="card"><h2>구조 요약 — 배운 것이 어디로 흐르나</h2><p class="small muted">입구 → 지식(위키 · 블록) → 실행(프로젝트 · 태스크) → 산출</p>' + wikiStruct(m) + "</section>";
+    h += wikiExec();
     if (m && m.wikiMap) {
       var total = 0, up = 0;
       m.wikiMap.forEach(function (a) { a.counts.forEach(function (c, i) { total += c; if (i >= 2) up += c; }); });
@@ -1468,6 +1525,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       h += '</div><div class="legend">' + [1, 2, 3, 4, 5].map(function (i) { return '<span><i style="background:var(--d' + i + ')"></i>' + "①②③④⑤".charAt(i - 1) + " " + DEPTH[i] + "</span>"; }).join("") + "</div></section>";
     }
     if (m && m.flow) h += flowCard(m.flow);
+    h += '<h2 class="group-head" id="wiki-pages">위키 페이지</h2>';
     if (!pages.length) return h + (S.loaded.wiki ? '<div class="card"><p class="muted">위키 페이지가 아직 올라오지 않았어요.</p></div>' : '<div class="card"><p class="muted">위키를 불러오는 중이에요…</p></div>');
     var areas = []; pages.forEach(function (p) { if (areas.indexOf(p.a) < 0) areas.push(p.a); });
     h += '<div class="chips" role="group" aria-label="영역">' + ["all"].concat(areas).map(function (a) { var n = a === "all" ? pages.length : pages.filter(function (p) { return p.a === a; }).length; return '<button class="chip" data-act="area" data-area="' + esc(a) + '" aria-pressed="' + (S.area === a) + '">' + (a === "all" ? "전체" : esc(a)) + " " + n + "</button>"; }).join("") + "</div>";
@@ -2129,7 +2187,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   /* 그린 뒤 화면의 글 마디를 한 번 훑어 같은 noT 를 지나게 한다 — 카드마다 따로 부르다 빠지는 길(접힌 칸 · 결산 본문 · 대화 잇기)이 없게. 쓰는 칸(textarea)은 손대지 않는다 */
   function noTDom(root) {
     if (!root || !document.createTreeWalker) return;
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { var p = n.parentNode && n.parentNode.nodeName; return p === "TEXTAREA" || p === "SCRIPT" || p === "STYLE" || n.nodeValue.indexOf("T-") < 0 ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } }), L = [], n;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { var p = n.parentNode && n.parentNode.nodeName; return p === "TEXTAREA" || p === "SCRIPT" || p === "STYLE" || (n.parentNode.hasAttribute && n.parentNode.hasAttribute("data-raw")) || n.nodeValue.indexOf("T-") < 0 ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } }), L = [], n;
     while ((n = w.nextNode())) L.push(n);
     L.forEach(function (x) { var v = noT(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; });
   }
@@ -2535,7 +2593,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
 
   function viewNotes() {
-    var h = headView("기록", "제안·점검 · 결산 · 지난 기록") + statusNotice();
+    var h = headView("기록", "이번 주 흐름 · 제안·점검 · 결산 · 지난 기록") + statusNotice() + notesMap();
     var nv = ["sug", "led", "cal"].indexOf(S.noteView) >= 0 ? S.noteView : "sug", nWait = ledgerOpen().length;
     var nRep = (S.reports || []).filter(function (r) { return r.status !== "답함"; }).length;
     h += '<div class="chips" role="tablist" aria-label="기록 보기">' + [["sug", "☀️ 제안·점검" + (nRep ? " " + nRep : "")], ["led", "🗳 결산" + (nWait ? " " + nWait : "")], ["cal", "📅 지난 기록"]].map(function (x) { return '<button class="chip" data-act="nview" data-v="' + x[0] + '" aria-pressed="' + (nv === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
@@ -2722,7 +2780,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
         execute: function (i) { var dd = String(i.date || ""); act("🔎 " + dd + " 기록 읽음"); var c = S.checks[dd]; if (!c) return "그날 앱 기록 없음"; return clip(JSON.stringify(c), 20000); } },
       { name: "check_item", description: "오늘 체크 항목을 완료하거나 취소한다. key: worship(경건생활) qna(QnA) journal(저널·기도일기) sentence(오늘의 글) workout(운동) content(이벤트랩 콘텐츠) meal(식단) spend(지출) skin(스킨케어).", inputSchema: { type: "object", properties: { key: keyEnum, done: { type: "boolean" } }, required: ["key", "done"] },
         execute: function (i) { var k = String(i.key), on = i.done !== false; if (ITEM_KEYS.indexOf(k) < 0) throw new Error("알 수 없는 key"); saveDay(function (b) { if (on) b.items[k] = true; else delete b.items[k]; }, false, TODAY); act((on ? "✓ 체크 · " : "↺ 체크 취소 · ") + labelOf(k)); return "ok"; } },
-      { name: "write_today", description: "오늘 체크 항목의 글 칸에 쓴다. key별 field — worship: verse(7up — 기도 중 들은 하나님의 음성, 성경 구절 아님) passage(묵상 본문) title(묵상 제목) q1~q5(묵상 질문 1~5번 답) pray(기도 분) bible(성경읽기 범위) bibleNote(성경읽기 노트 — 느낀 것·기억할 구절) · qna: a1~a7(1 깨달은 것 2 안 풀린 질문 3 내일 놓치기 싫은 것 4 감사 5 칭찬 6 SOC 7 기도 필요) · journal: text(기도일기) · sentence: text(오늘의 글, 첫 줄=오늘 한 일 내 문장) · workout: type(풀|푸시|하체·코어|컨디셔닝|쉼) sets(세트·느낌) min(분) · content: text · skin: note. append=true면 기존 글 뒤에 줄을 바꿔 이어 쓴다. 동욱이 말한 내용을 그의 말투 그대로 적는다.", inputSchema: { type: "object", properties: { key: keyEnum, field: { type: "string" }, text: { type: "string" }, append: { type: "boolean" } }, required: ["key", "field", "text"] },
+      { name: "write_today", description: "오늘 체크 항목의 글 칸에 쓴다. key별 field — worship: verse(7up — 기도 중 들은 하나님의 음성, 성경 구절 아님) passage(묵상 본문) title(묵상 제목) q1~q5(묵상 질문 1~5번 답) pray(기도 분) bible(성경읽기 범위) bibleNote(성경읽기 노트 — 느낀 것·기억할 구절) · qna: a1 깨달은 것 · a2 안 풀린 질문·내일 놓치기 싫은 것 · a4 감사 · a5 칭찬 · a6 SOC (a3·a7 은 이제 안 씀) · journal: text(기도일기) · sentence: text(QnA 「그 밖에 느낀 점·글」, 첫 줄=오늘 한 일 내 문장) · workout: type(풀|푸시|하체·코어|컨디셔닝|쉼) sets(세트·느낌) min(분) · content: text · skin: note. append=true면 기존 글 뒤에 줄을 바꿔 이어 쓴다. 동욱이 말한 내용을 그의 말투 그대로 적는다.", inputSchema: { type: "object", properties: { key: keyEnum, field: { type: "string" }, text: { type: "string" }, append: { type: "boolean" } }, required: ["key", "field", "text"] },
         execute: function (i) {
           var k = String(i.key), f = String(i.field), tx = String(i.text || ""); var ok = { worship: ["verse", "passage", "pray", "title", "q1", "q2", "q3", "q4", "q5", "bible", "bibleNote", "med", "prayer"], qna: ["a1", "a2", "a3", "a4", "a5", "a6", "a7"], journal: ["text"], sentence: ["text"], workout: ["type", "sets", "min"], content: ["text"], skin: ["note"] };
           if (!ok[k] || ok[k].indexOf(f) < 0) throw new Error("쓸 수 있는 칸: " + JSON.stringify(ok));
@@ -2929,12 +2987,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; EDIT_DAY = ed; fid = null; }
     var v = S.tab === "notes" ? viewNotes() : S.tab === "work" ? viewWork() : S.tab === "body" ? viewBody() : S.tab === "wiki" ? viewWiki() : viewToday();
     var foot = appsHtml() + '<p class="foot">' + (S.main ? "옵시디언 " + md(S.main.date) + " " + S.main.generatedAt.slice(11, 16) + " 기준 · 쓴 건 몇 초 안에 볼트로 들어가요" : "Brainy 홈") + ' · <button class="more" data-brainy="out" style="display:inline">로그아웃</button></p>';
-    app.innerHTML = v + foot;
+    app.innerHTML = '<div class="anav-line" data-anav></div>' + v + foot + mealView();   /* 공통 뒤로 · 앞으로 · 홈 — 화면 맨 위 줄(오른쪽 위 알약과 안 겹치게 흐름 안에) */
+    if (window.ANAV) window.ANAV.mount();
+    document.body.setAttribute("data-tab", S.tab);
     noTDom(app);   // 접힌 칸 · 기록 본문 · 노트 원문까지 화면 글 전부 같은 길로 (T- 머리글 안 냄)
     if (!S.deTried && S.checksLive) setTimeout(dayEndAuto, 0);
     app.querySelectorAll("textarea.grow").forEach(grow);
     document.querySelectorAll(".tab").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === S.tab)); });
-    if (hashTab() !== S.tab && TAB_KEYS.indexOf(S.tab) >= 0) { try { history.replaceState(null, "", location.pathname + location.search + "#" + S.tab); } catch (e) {} }   // 주소가 지금 탭을 따라간다 (#notes/… 처럼 뒤가 붙은 주소는 그대로)
+    if (hashTab() !== S.tab && TAB_KEYS.indexOf(S.tab) >= 0) { try { history.replaceState(null, "", location.pathname + location.search + "#" + S.tab); lastHash = location.hash; } catch (e) {} }   // 주소가 지금 탭을 따라간다 (#notes/… 처럼 뒤가 붙은 주소는 그대로)
+    keepState();
     if (S.flowJump && S.tab === "wiki") { var fl = document.getElementById("flow"); if (fl) { S.flowJump = false; fl.scrollIntoView({ block: "start" }); } }
     if (fid) { var el = document.getElementById(fid); if (el) { el.focus(); try { if (s0 != null && el.setSelectionRange) el.setSelectionRange(s0, s1); } catch (e) {} } }
   }
@@ -2943,13 +3004,21 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     flowHash(); if (!S.flowJump) return;
     setTimeout(function () { if (S.tab !== "wiki") return; render(); var fl = document.getElementById("flow"); if (fl) { S.flowJump = false; fl.scrollIntoView({ block: "start" }); } }, 0);
   });
-  window.addEventListener("hashchange", function () { var k = hashTab(); if (k && k !== S.tab) { S.tab = k; try { localStorage.setItem("brainy-tab", k); } catch (e) {} render(); window.scrollTo(0, 0); } });
+  /* 탭 · 칸 주소(#work · #work/tasks · #work/p/<이름> …)가 바뀌면 다시 그린다 — 뒤로 · 앞으로도 같은 길. 스크롤은 맨 위로 두고, 전에 본 주소면 ANAV 가 그 자리로 되돌린다 */
+  var lastHash = location.hash;
+  window.addEventListener("hashchange", function () {
+    var k = hashTab(); if (!k || location.hash === lastHash) return;
+    lastHash = location.hash; S.tab = k; S.tkAppOpen = null; S.taskOpen = null;
+    try { localStorage.setItem("brainy-tab", k); } catch (e) {}
+    render(); window.scrollTo(0, 0);
+  });
   document.addEventListener("click", function (ev) {
     var t = ev.target.closest("[data-act],[data-tab]"); if (!t) return;
     var act = t.getAttribute("data-act");
     if (!act && t.classList.contains("tab")) act = "tab";
     if (/^t3/.test(act) && t3Act(act, t)) return;
-    if (act === "tab") { S.tab = t.getAttribute("data-tab"); try { localStorage.setItem("brainy-tab", S.tab); } catch (e) {} render(); window.scrollTo(0, 0); return; }
+    if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
+    if (mapAct(act, t)) return;
     if (act === "check") { var k = t.getAttribute("data-key"); saveDay(function (b) { if (b.items[k]) delete b.items[k]; else b.items[k] = true; }); return; }
     if (act === "answer") { var q = t.getAttribute("data-q"); var txt = (S.drafts[q] || "").trim(); if (!txt) return; saveDay(function (b) { b.answers[q] = txt; }); S.drafts[q] = txt; answerNow(q, txt); return; }
     if (act === "brief") { speak("brief", briefingText()); return; }
@@ -2975,16 +3044,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "vflip") { S.vFlip = !S.vFlip; render(); return; }
     if (act === "vnext") { S.vIdx = (S.vIdx || 0) + 1; S.vFlip = false; render(); return; }
     if (act === "vsay") { var vt = document.querySelector('[data-act="vflip"] span'); if (vt) speak("v", vt.textContent); return; }
-    if (act === "projopen") { S.projOpen = t.getAttribute("data-name"); render(); window.scrollTo(0, 0); return; }
-    if (act === "projback") { S.projOpen = null; S.taskOpen = null; render(); window.scrollTo(0, 0); return; }
+    if (act === "projopen") { location.hash = "#work/p/" + encodeURIComponent(t.getAttribute("data-name") || ""); return; }
+    if (act === "projback") { S.taskOpen = null; if (location.hash !== "#work") location.hash = "#work"; else render(); return; }
     if (act === "chatproj") { openChat(t.getAttribute("data-name")); return; }
     if (act === "openrow") { var ok = t.getAttribute("data-key"); if (!DETAIL[ok]) { saveDay(function (b) { if (b.items[ok]) delete b.items[ok]; else b.items[ok] = true; }); return; } var rowBox = document.getElementById("row-" + ok), ron = !(rowBox && rowBox.classList.contains("open")); S.openRow[ok] = ron; if (rowBox && rowBox.querySelector(".fbody")) { rowBox.classList.toggle("open", ron); t.setAttribute("aria-expanded", String(ron)); var rx = rowBox.querySelector(".fx"); if (rx) rx.textContent = ron ? "접기 ▴" : "쓰기 ▾"; } else render(); return; }
     if (act === "savedetail") { saveDetail(t.getAttribute("data-key")); return; }
     if (act === "donedetail") { doneDetail(t.getAttribute("data-key")); return; }
     if (act === "wtype") { var tv = t.getAttribute("data-v"); S.fd["f-wo-type"] = tv; if (S.wo && !woCount(S.wo.ex) && woDaily().indexOf(S.wo.ex) < 0) S.wo.ex = ""; saveDay(function (b) { b.notes.workout = Object.assign({}, b.notes.workout || {}, { type: tv }); }, true); render(); return; }
-    if (/^wo(ex|add|addok|dailyadd|dailyok|dailydel|kg|kgset|rep|repset|set|copy|pop|cancel|del|save|edit|name|eclose|ekg|erep|edel|ren)$/.test(act)) { woAct(act, t); return; }
+    if (/^wo(ex|add|addok|dailyadd|dailyok|dailydel|kg|kgset|rep|repset|set|copy|pop|cancel|del|save|edit|name|eclose|ekg|erep|edel|ren|mode|runset|rkg|rrep|radd|rdel|erkg|errep|eradd|erdel)$/.test(act)) { woAct(act, t); return; }
     if (act === "woraw") { S.woRaw = !S.woRaw; render(); return; }
-    if (act === "mealadd") { addMeal(); return; }
+    if (/^meal(cam|pick|pic)/.test(act) && mealPicAct(act, t)) return;
+    if (act === "mealadd") { addMealWithPic(); return; }
     if (act === "mealdel") { removeEntry("meals", t.getAttribute("data-id")); return; }
     if (act === "mealest") { estimateMeals(); return; }
     if (act === "spendadd") { addSpend(); return; }
@@ -3007,7 +3077,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "goops") { S.tab = "notes"; S.noteView = "led"; render(); window.scrollTo(0, 0); return; }
     if (act === "dayend") { dayEndRun(t.getAttribute("data-v"), true); return; }
     if (act === "calday") { S.calDay = t.getAttribute("data-v"); render(); return; }
-    if (act === "writerow" || act === "gowrite") { var wk = t.getAttribute("data-key"); S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} if (DETAIL[wk]) S.openRow[wk] = true; render(); var rowEl = document.getElementById("row-" + wk); if (rowEl) rowEl.scrollIntoView({ block: "start" }); return; }
+    if (act === "writerow" || act === "gowrite") { var wk = t.getAttribute("data-key"); if (S.tab !== "today") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today"); lastHash = location.hash; } catch (e) {} } S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} if (DETAIL[wk]) S.openRow[wk] = true; render(); var rowEl = document.getElementById("row-" + wk); if (rowEl) rowEl.scrollIntoView({ block: "start" }); return; }
     if (act === "stepchk") { toggleStep(t.getAttribute("data-key"), t.getAttribute("data-v")); return; }
     if (act === "twstep") { var tt1 = t.getAttribute("data-title"), si = +t.getAttribute("data-i"), cur1 = twSteps(tt1)[si]; twSave(tt1, function (w) { w.steps = w.steps || {}; w.steps[si] = !(cur1 && cur1.done); w.log = (w.log || []).concat([{ at: new Date().toISOString(), text: (cur1 && cur1.done ? "☐ 해제 " : "☑ 완료 ") + (si + 1) + ". " + clip(cur1 ? cur1.text : "", 60) }]); }); return; }
     if (act === "twgo") { var tt2 = t.getAttribute("data-title"); var el2 = document.querySelector('textarea[data-tw="' + CSS.escape(tt2) + '"]'); if (el2) S.twDraft[tt2] = el2.value; if (!S.taskOpen && S.tab === "work") { S.taskOpen = tt2; } twSend(tt2, S.twDraft[tt2]); return; }
@@ -3103,6 +3173,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (el.getAttribute && el.getAttribute("data-tl")) { S.tlDraft[el.getAttribute("data-tl")] = el.value; if (el.classList.contains("grow")) grow(el); var tt0 = el.getAttribute("data-tl"); if (S.tlMsg[tt0]) delete S.tlMsg[tt0]; }
     if (el.id === "cmd-input") { var hadC = !!S.cmdText.trim(); S.cmdText = el.value; S.cmdMsg = ""; if (hadC !== !!S.cmdText.trim()) { var cb = document.querySelector('[data-act="cmdgo"]'); if (cb) cb.disabled = !(S.db && !S.readOnly && S.mcp && cmdTriggerId() && S.cmdText.trim() && !S.cmdBusy); } }
     if (el.id === "f-wo-erep") { woEditRep(el.value); return; }
+    if (el.getAttribute && el.getAttribute("data-run")) { woRunRep(el); return; }
     if (el.id === "f-wo-rep") { var wr = parseInt(el.value, 10); if (S.wo && wr > 0) { S.wo.rep = Math.min(999, wr); var wn = document.getElementById("wo-rep-n"); if (wn) wn.textContent = S.wo.rep; } return; }
     if (el.getAttribute && el.getAttribute("data-fd")) { S.fd[el.id] = el.value; if (el.getAttribute("data-k")) scheduleAuto(el); if (el.classList.contains("grow")) grow(el); }
   });
@@ -3114,7 +3185,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Enter" || ev.isComposing) return;
     var id = ev.target && ev.target.id;
-    if (id === "f-m-food") { ev.preventDefault(); addMeal(); }
+    if (id === "f-m-food") { ev.preventDefault(); addMealWithPic(); }
     if (ev.target.getAttribute && ev.target.getAttribute("data-tw") && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); var ttk = ev.target.getAttribute("data-tw"); S.twDraft[ttk] = ev.target.value; twSend(ttk, ev.target.value); }
     if (id === "f-p-item" || id === "f-p-amt") { ev.preventDefault(); addSpend(); }
   });
@@ -3139,6 +3210,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     }, fail);
     db.doc("marks/wiki").onSnapshot(function (s) { S.marks = s.exists ? s.data() : {}; render(); }, fail);
     db.doc("marks/workout").onSnapshot(function (s) { S.woMarks = s.exists ? s.data() : {}; softRender(); }, fail);
+    /* 태스크 A~D · 열 앱 (2026-12-18) — 서버에서 한 번 읽은 뒤에만 저장한다(앱 규칙 19). 실패해 되돌린 칸은 서버 값이 다시 올 때까지 그대로 */
+    db.doc("marks/prio").onSnapshot(function (s) {
+      var d = s.exists ? JSON.parse(JSON.stringify(s.data())) : {};
+      if (!(s.metadata && s.metadata.fromCache)) S.prioReady = true;
+      prioApplyBad(d);   /* 이 화면의 실패한 저장은 받침(shim) 사본에 남아 있으니 늘 걸러 낸다 — 다음 저장이 성공하면 비운다 */
+      S.prio = d; softRender();
+    }, fail);
     db.collection("dayend").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); Object.keys(S.deBusy).forEach(function (k) { if (S.deBusy[k] && S.dayend[k]) o[k] = S.dayend[k]; }); S.dayend = o; if (!q.metadata || !q.metadata.fromCache) S.deLive = true; softRender(); }, fail);
     db.doc("garmin/main").onSnapshot(function (s) { S.garmin = s.exists ? s.data() : { metrics: [], activities: [], sleepDays: [] }; softRender(); }, fail);
     db.collection("garminup").onSnapshot(function (q) { S.gups = q.docs.map(function (d) { return d.data(); }); softRender(); }, fail);

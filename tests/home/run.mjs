@@ -1,0 +1,380 @@
+#!/usr/bin/env node
+/* Brainy 홈 개편(2026-12-18) 회귀 확인 — 조립한 home/index.html(과 다른 앱 하나)을 머리 없는 Chrome 으로 연다.
+   서버(Supabase)만 가짜(tests/px/fake-supabase.js — 이 탭 localStorage)로 바꾸고 앱 · 받침 shim.js 는 그대로. 바깥 연결 · 돈 드는 호출 없음.
+   돌리기: python3 build.py && node tests/home/run.mjs        (한 가지만: node tests/home/run.mjs 3 · 화면 사진: SHOTS=폴더 node tests/home/run.mjs)
+   1 지도(프로젝트 · 미소속 · 미분류 · 흐름) 2 A~D 저장 · 새로고침 3 A~D 저장 실패 되돌림 4 오늘 A·B / C·D 접힘(상태 그대로) 5 태스크마다 앱 · 바꾸기
+   6 QnA 합침(옛 3·7번 그대로 · 느낀 점·글 → sentence) 7 콘텐츠 · 오늘의 글 칸 빠짐 8 구간 세트 저장 · 다시 열어 고치기 · 지우기
+   9 식단 사진 붙이기 · 다시 보기 · 실패 뒤 다시 올리기 10 공통 뒤로 · 앞으로 · 홈 + 스크롤 · 펼침 복원 11 다른 앱에도 단추 12 폰 · PC · 밝게 · 어둡게 넘침 없음
+   13 T3 Code와 함께하기 — 추천 · 확인 전 링크 없음 · 맥 앱 / 폰·웹(이름 없이 열쇠만) / 글 복사 · 넘긴 시각 · 안 열림 알림 · 여러 개 한꺼번에 · 폰 경로 */
+import http from "node:http";
+import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { launch, openPage, sleep } from "../px/cdp.mjs";
+import { SEED, TODAY } from "./fixtures.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
+const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
+const ONLY = process.argv[2] || "", SHOTS = process.env.SHOTS || "";
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
+const server = http.createServer((q, s) => {
+  let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  const f = join(ROOT, p);
+  if (!f.startsWith(ROOT) || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
+  s.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" }); s.end(readFileSync(f));
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+const chrome = await launch();
+const P = await openPage(chrome.port);
+const logs = [];
+P.on("Runtime.consoleAPICalled", e => { if (e.type === "error") logs.push(e.args.map(a => a.value || a.description || "").join(" ")); });
+P.on("Runtime.exceptionThrown", e => logs.push("예외: " + (e.exceptionDetails.exception && e.exceptionDetails.exception.description || e.exceptionDetails.text)));
+P.on("Fetch.requestPaused", e => {
+  const u = e.request.url;
+  if (/supabase(\.min)?\.js/.test(u)) P.send("Fetch.fulfillRequest", { requestId: e.requestId, responseCode: 200, responseHeaders: [{ name: "content-type", value: "text/javascript" }], body: Buffer.from(FAKE).toString("base64") }).catch(() => {});
+  else if (u.startsWith(BASE)) P.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
+  else P.send("Fetch.failRequest", { requestId: e.requestId, errorReason: "BlockedByClient" }).catch(() => {});
+});
+await P.send("Page.enable"); await P.send("Runtime.enable");
+await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = ${JSON.stringify(SEED)}; window.confirm = function () { return true; };` });
+async function size(width, height, mobile = false) { await P.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile }); await P.send("Emulation.setTouchEmulationEnabled", { enabled: mobile }); }
+await size(1280, 900);
+
+const ev = (x) => P.evaluate(x);
+async function waitFor(expr, ms = 8000, what = expr) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { try { if (await ev(`!!(${expr})`)) return; } catch (e) {} await sleep(80); }
+  throw new Error("기다려도 안 됨: " + what);
+}
+async function go(path, { fresh = false } = {}) {
+  if (fresh) {
+    await P.send("Page.navigate", { url: BASE + "/home/index.html#today" }); await sleep(250);
+    await ev(`localStorage.clear(), sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), true`); await sleep(100);
+    await P.send("Page.navigate", { url: "about:blank" }); await sleep(100);
+  }
+  await P.send("Page.navigate", { url: BASE + path }); await sleep(200);
+}
+const homeReady = `document.querySelector('#app .head') && !/불러오는 중/.test(document.querySelector('#app').textContent.slice(0, 600))`;
+async function home(hash, fresh = true) { await go("/home/index.html" + hash, { fresh }); await waitFor(homeReady, 12000, "홈 화면"); await sleep(300); }
+const click = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.scrollIntoView({ block: "center" }); e.click(); return true; })()`);
+const doc = (p) => ev(`(window.__fakeDocs()[${JSON.stringify(p)}] || {}).data || null`);
+const text = (sel) => ev(`(document.querySelector(${JSON.stringify(sel)}) || {}).textContent || ""`);
+async function shot(name) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  const r = await P.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync(join(SHOTS, name + ".png"), Buffer.from(r.data, "base64"));
+}
+const results = [];
+async function test(no, name, fn) {
+  if (ONLY && ONLY !== String(no)) return;
+  const t0 = Date.now(); logs.length = 0;
+  try { await fn(); if (logs.length) throw new Error("콘솔 오류: " + logs.slice(0, 4).join(" / ")); results.push([no, name, "통과", Date.now() - t0]); console.log(`✓ ${no}. ${name}`); }
+  catch (e) { results.push([no, name, "실패: " + e.message, Date.now() - t0]); console.log(`✗ ${no}. ${name}\n   ${e.message}${logs.length ? "\n   콘솔: " + logs.slice(0, 5).join(" / ") : ""}`); }
+}
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const KEY_C = "광고 세트 만들기", KEY_A = "강의 실습 마치기 Part 3";
+const prioBtn = (k, v) => `.pq-b[data-k="${k}"][data-v="${v}"]`;
+
+await test(1, "프로젝트 지도 — 방향 줄 · 하위 · 미소속 · 미분류 · 상태 흐름", async () => {
+  await home("#work");
+  const t = await ev(`({ lanes: document.querySelectorAll('.lane').length, cards: [...document.querySelectorAll('.pcard2 .pc-tt > b')].map(b => b.textContent), kids: document.querySelectorAll('.kids .pcard2').length,
+    flow: [...document.querySelectorAll('.sflow .fnode')].map(b => b.textContent), dots: document.querySelectorAll('.pcard2 .dots i').length })`);
+  ok(t.cards.includes("미소속"), "미소속 카드 없음: " + t.cards);
+  ok(t.cards.includes("미분류 · 없는프로젝트"), "미분류 카드 없음: " + t.cards);
+  ok(t.kids === 1, "하위 프로젝트가 방향 아래에 없음: " + t.kids);
+  ok(t.flow.join("|") === "5할 일|1진행|2끝|1보류", "상태 흐름 숫자: " + t.flow.join("|"));
+  ok(t.dots >= 9, "점 줄: " + t.dots);
+  const first = await text(".pcard2 .pc-flow"); ok(/지금/.test(first) && /강의 실습/.test(first), "▶ 지금 줄: " + first);
+  await click('.pcard2[href*="' + encodeURIComponent("가 프로젝트 큰 방향") + '"]');
+  await waitFor(`location.hash.startsWith("#work/p/") && document.querySelector('.msflow')`, 4000, "프로젝트 상세");
+  const d = await ev(`({ h: document.querySelector('.head h1').textContent, cols: [...document.querySelectorAll('.fold .fhead, .fhead')].map(x => x.textContent).join(" | "), docs: !!document.querySelector('details.fold') })`);
+  ok(/가 프로젝트/.test(d.h), "상세 제목: " + d.h);
+  ok(/진행/.test(d.cols) && /다음/.test(d.cols) && /끝/.test(d.cols), "상세 칸: " + d.cols);
+  ok(d.docs, "허브 문서 칸 없음");
+  await click('[data-act="tkfilter"][data-st="hold"]');
+  ok(true);
+});
+
+await test(2, "A~D — 눌러서 바로 저장, 새로고침해도 그대로", async () => {
+  await home("#work/tasks");
+  await waitFor(`document.querySelector('${prioBtn(KEY_A, "A")}') && !document.querySelector('.notice') || true`);
+  await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000, "중요도 읽기");
+  ok(await ev(`document.querySelector('${prioBtn(KEY_C, "C")}').getAttribute("aria-pressed") === "true"`), "처음 C 표시 안 됨");
+  await click(prioBtn(KEY_A, "A"));
+  await waitFor(`(window.__fakeDocs()["marks/prio"].data.p || {})[${JSON.stringify(KEY_A)}] === "A"`, 4000, "A 저장");
+  await waitFor(`/저장됨/.test(document.querySelector('${prioBtn(KEY_A, "A")}').closest('.pq').textContent)`, 3000, "저장됨 표시");
+  await click(prioBtn(KEY_C, "B"));
+  await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "B"`, 4000, "C→B 저장");
+  await P.send("Page.reload", {}); await waitFor(homeReady, 10000); await sleep(400);
+  ok(await ev(`document.querySelector('${prioBtn(KEY_A, "A")}').getAttribute("aria-pressed") === "true"`), "새로고침 뒤 A 아님");
+  ok(await ev(`document.querySelector('${prioBtn(KEY_C, "B")}').getAttribute("aria-pressed") === "true"`), "새로고침 뒤 B 아님");
+  await click(prioBtn(KEY_A, "A"));   /* 같은 것을 다시 누르면 지움 */
+  await waitFor(`!(${JSON.stringify(KEY_A)} in window.__fakeDocs()["marks/prio"].data.p)`, 4000, "A 지우기");
+  const snap = await doc("snapshot/main"); ok(snap.tasks.find(t => t.title === "T-" + KEY_C).status === "할일", "태스크 상태가 바뀜");
+});
+
+await test(3, "A~D 저장 실패 — 그 칸만 되돌리고 알림, 다음 저장이 되면 맞춰짐", async () => {
+  await home("#work/tasks");
+  await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "marks/prio" })), true`);
+  await click(prioBtn(KEY_A, "B"));
+  await waitFor(`/저장하지 못해 되돌렸어요/.test(document.getElementById("app").textContent)`, 4000, "실패 알림");
+  ok(await ev(`document.querySelector('${prioBtn(KEY_A, "B")}').getAttribute("aria-pressed") === "false"`), "실패한 B 가 남음");
+  ok(!(KEY_A in ((await doc("marks/prio")).p || {})), "서버에 실패 값이 있음");
+  await ev(`localStorage.removeItem("__fail"), true`);
+  await click(prioBtn(KEY_C, "D"));
+  await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "D"`, 4000, "다음 저장");
+  const p = (await doc("marks/prio")).p; ok(!(KEY_A in p), "되돌린 칸이 다음 저장에 섞여 들어감: " + JSON.stringify(p));
+  ok(await ev(`document.querySelector('${prioBtn(KEY_A, "B")}').getAttribute("aria-pressed") === "false"`), "다음 저장 뒤 실패 값이 화면에 돌아옴");
+});
+
+await test(4, "오늘 탭 — A·B 위, C·D 는 접어서 따로(상태 그대로), 안 정한 일 접힘", async () => {
+  await home("#work/tasks");
+  await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
+  await click(prioBtn(KEY_A, "A")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_A)}] === "A"`, 4000);
+  await click('.tab[data-tab="today"]'); await waitFor(`location.hash === "#today" && document.querySelector('#today-prio')`, 4000, "오늘 A·B 칸");
+  const t = await ev(`({ ab: [...document.querySelectorAll('#today-prio > .tklist .tk-t')].map(x => x.textContent), cd: document.querySelector('#today-prio [data-k="tdCD"]') ? document.querySelector('#today-prio [data-k="tdCD"]').closest('.fold').classList.contains('open') : null, cdTx: (document.querySelector('#today-prio [data-k="tdCD"]') || {}).textContent || "" })`);
+  ok(t.ab.length === 1 && t.ab[0] === KEY_A, "A·B 목록: " + t.ab);
+  ok(t.cd === false, "C·D 가 펼쳐져 있거나 없음: " + t.cd);
+  ok(/\b1\b/.test(t.cdTx) || /1/.test(t.cdTx), "C·D 수: " + t.cdTx);
+  const order = await ev(`(() => { const a = document.querySelector('.stepnow, #today-prio'); const s = [...document.querySelectorAll('#app > *')]; return s.indexOf(document.querySelector('#today-prio')) < s.indexOf(document.querySelector('#today-checks')); })()`);
+  ok(order, "A·B 칸이 오늘 체크보다 아래");
+});
+
+await test(5, "태스크마다 앱 — 자동 추측 · 직접 바꾸기 저장 · 작업실 주소", async () => {
+  await home("#work/tasks");
+  await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
+  const hrefs = await ev(`Object.fromEntries([...document.querySelectorAll('.tk')].map(t => [t.querySelector('.tk-t').textContent, (t.querySelector('.tk-go a') || {}).getAttribute ? t.querySelector('.tk-go a').getAttribute('href') : ""]))`);
+  ok(hrefs[KEY_A] === "../course/", "강의 → course: " + hrefs[KEY_A]);
+  ok(hrefs[KEY_C] === "../ad/", "광고 → ad: " + hrefs[KEY_C]);
+  ok(hrefs["따로 콘텐츠 대본 쓰기"] === "../cw/", "콘텐츠 → cw: " + hrefs["따로 콘텐츠 대본 쓰기"]);
+  ok(/^\.\.\/pw\/#t\//.test(hrefs["어디에도 없는 일"]), "기본 → 작업실 태스크: " + hrefs["어디에도 없는 일"]);
+  await click(`.tk-go [data-act="tkappopen"][data-k="어디에도 없는 일"]`);
+  await waitFor(`document.querySelector('select[data-tkapp="어디에도 없는 일"]')`, 3000, "앱 고르기");
+  await ev(`(() => { const s = document.querySelector('select[data-tkapp="어디에도 없는 일"]'); s.value = "bigrock"; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await waitFor(`(window.__fakeDocs()["marks/prio"].data.app || {})["어디에도 없는 일"] === "bigrock"`, 4000, "앱 저장");
+  await waitFor(`[...document.querySelectorAll('.tk')].find(t => t.querySelector('.tk-t').textContent === "어디에도 없는 일").querySelector('.tk-go a').getAttribute('href') === "../bigrock/"`, 3000, "바뀐 주소");
+});
+
+await test(6, "QnA — 2·3번 합침 · 7번 없음 · 옛 3·7번 답은 그대로 · 그 밖에 느낀 점·글 → 오늘의 글 자리", async () => {
+  await home("#today");
+  await click('[data-act="openrow"][data-key="qna"], #row-qna .head2 [data-act="openrow"]');
+  await waitFor(`document.querySelector('#f-qna-a2')`, 3000, "QnA 칸");
+  const labels = await ev(`[...document.querySelectorAll('#row-qna .fields label')].map(l => l.textContent)`);
+  ok(labels.some(l => /안 풀린 질문 · 내일 놓치기 싫은 것/.test(l)), "합친 2번: " + labels);
+  ok(!labels.some(l => /^\d+\. 기도가 필요한/.test(l)), "7번이 새 칸으로 남음: " + labels);
+  ok(labels.some(l => /앞서 쓴 글/.test(l) && /기도/.test(l)), "옛 7번 답 칸 없음: " + labels);
+  ok(await ev(`document.querySelector('#f-qna-a3').value === "예전 3번 답" && document.querySelector('#f-qna-a7').value === "예전 7번 기도 답"`), "옛 답 값");
+  ok(labels.some(l => /그 밖에 느낀 점 · 글/.test(l)), "느낀 점·글 칸 없음");
+  await ev(`(() => { const t = document.querySelector('#f-sentence-text'); t.focus(); t.value = "오늘 느낀 점 첫 줄\\n둘째 줄"; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await ev(`(() => { const t = document.querySelector('#f-qna-a2'); t.focus(); t.value = "합친 질문 답"; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await waitFor(`(() => { const d = window.__fakeDocs()["checks/${TODAY}"].data; return d.notes.sentence && d.notes.sentence.text === "오늘 느낀 점 첫 줄\\n둘째 줄" && d.notes.qna.a2 === "합친 질문 답"; })()`, 6000, "자동 저장");
+  const d = await doc("checks/" + TODAY);
+  ok(d.items.sentence === true, "items.sentence 안 켜짐");
+  ok(d.notes.qna.a1 === "깨달은 것 글" && d.notes.qna.a3 === "예전 3번 답" && d.notes.qna.a7 === "예전 7번 기도 답", "옛 답이 바뀜: " + JSON.stringify(d.notes.qna));
+  await ev(`document.activeElement && document.activeElement.blur(), true`); await sleep(1500);
+  const sum = await ev(`document.querySelector('#row-qna').textContent`); ok(/\/6 칸/.test(sum), "요약: " + sum.slice(0, 120));
+});
+
+await test(7, "오늘 체크 — 오늘의 글 · 콘텐츠 칸 빠짐(지난 기록은 그대로)", async () => {
+  await home("#today");
+  const rows = await ev(`[...document.querySelectorAll('#today-checks .crow')].map(r => r.id)`);
+  ok(!rows.includes("row-sentence"), "오늘의 글 칸 남음: " + rows);
+  ok(!rows.includes("row-content"), "콘텐츠 칸 남음: " + rows);
+  ok(rows.includes("row-qna") && rows.includes("row-workout"), "다른 칸 빠짐: " + rows);
+  const y = await doc("checks/" + Object.keys(SEED).find(k => k.startsWith("checks/") && !k.endsWith(TODAY)).slice(7));
+  ok(y.notes.sentence.text === "어제 쓴 오늘의 글", "지난 기록이 바뀜");
+});
+
+await test(8, "사레레 구간 세트 — 넣기 · 합계 · 다시 열어 고치기 · 지우기 · 일반 세트 그대로", async () => {
+  await home("#today");
+  await click('#row-workout [data-act="openrow"]');
+  await waitFor(`document.querySelector('#row-workout [data-act="woex"][data-v="사레레"]')`, 3000, "매일 운동 단추");
+  await click('#row-workout [data-act="woex"][data-v="사레레"]');
+  await click('#row-workout [data-act="woset"]');   /* 일반 세트 하나 */
+  await waitFor(`/사레레/.test(((window.__fakeDocs()["checks/${TODAY}"].data.notes || {}).workout || {}).sets || "")`, 4000, "일반 세트 저장");
+  await click('#row-workout [data-act="womode"][data-v="run"]');
+  await waitFor(`document.querySelector('#row-workout .wo-run')`, 3000, "구간 칸");
+  await click('#row-workout [data-act="workg"][data-s="0"][data-v="-2"]');
+  await ev(`(() => { const i = document.querySelector('#f-wo-rr1'); i.value = "9"; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  const tot = await text("#f-wo-rrsum"); ok(+tot > 0, "합계 표시: " + tot);
+  await click('#row-workout [data-act="woradd"][data-v="-2"]');
+  await click('#row-workout [data-act="worunset"]');
+  await waitFor(`/→/.test(window.__fakeDocs()["checks/${TODAY}"].data.notes.workout.sets)`, 4000, "구간 세트 저장");
+  let w = (await doc("checks/" + TODAY)).notes.workout;
+  const runLog = w.log.find(e => e.run);
+  ok(runLog && runLog.run.length === 4 && runLog.rep === runLog.run.reduce((a, x) => a + x.rep, 0), "구간 기록: " + JSON.stringify(runLog));
+  ok(/사레레 \d+(→\d+){3}kg \d+(·\d+){3} \(총 \d+회\)/.test(w.sets), "글 모양: " + w.sets);
+  ok(/사레레 \d+(kg )?\d*/.test(w.sets.split("\n")[0]), "일반 세트 줄: " + w.sets);
+  await P.send("Page.reload", {}); await waitFor(homeReady, 10000); await sleep(300);
+  await waitFor(`document.querySelector('#row-workout .wo-rs')`, 4000, "다시 열면 구간 세트 보임");
+  await click('#row-workout .wo-rs');
+  await waitFor(`document.querySelector('#row-workout [data-act="woerkg"]')`, 3000, "구간 고치기 칸");
+  await click('#row-workout [data-act="woerkg"][data-s="1"][data-v="2"]');
+  await click('#row-workout [data-act="woerdel"][data-s="3"]');
+  await waitFor(`(() => { const r = window.__fakeDocs()["checks/${TODAY}"].data.notes.workout.log.find(e => e.run); return r && r.run.length === 3; })()`, 4000, "고친 구간 저장");
+  const r2 = (await doc("checks/" + TODAY)).notes.workout.log.find(e => e.run);
+  ok(r2.run[1].kg === runLog.run[1].kg + 2 && r2.at === runLog.at, "고친 값 · 시각: " + JSON.stringify(r2));
+  await click('#row-workout [data-act="woedel"]');
+  await waitFor(`!window.__fakeDocs()["checks/${TODAY}"].data.notes.workout.log.some(e => e.run)`, 4000, "구간 세트 지우기");
+  ok(/사레레/.test((await doc("checks/" + TODAY)).notes.workout.sets), "일반 세트가 같이 지워짐");
+});
+
+const PNG = `(() => { const c = document.createElement("canvas"); c.width = 3000; c.height = 2000; const g = c.getContext("2d"); for (let i = 0; i < 400; i++) { g.fillStyle = "hsl(" + (i * 37 % 360) + ",70%,50%)"; g.fillRect(Math.random() * 3000, Math.random() * 2000, 300, 200); } return new Promise(r => c.toBlob(b => r(new File([b], "meal.png", { type: "image/png" })), "image/png")); })()`;
+const putFile = (sel) => ev(`(async () => { const f = await ${PNG}; const i = document.querySelector(${JSON.stringify(sel)}); const dt = new DataTransfer(); dt.items.add(f); i.files = dt.files; i.dispatchEvent(new Event("change", { bubbles: true })); return f.size; })()`);
+await test(9, "식단 사진 — 붙이기(줄여서) · 끼니 저장 · 다시 보기 · 실패 뒤 다시 올리기", async () => {
+  await home("#today");
+  await click('#row-meal [data-act="openrow"]');
+  await waitFor(`document.querySelector('#f-m-pick')`, 3000, "사진 칸");
+  const raw = await putFile("#f-m-pick");
+  await waitFor(`document.querySelector('.mp-pre img')`, 8000, "미리보기");
+  await ev(`(() => { const i = document.querySelector('#f-m-food'); i.value = "닭가슴살 샐러드"; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await click('[data-act="mealadd"]');
+  await waitFor(`(() => { const m = (window.__fakeDocs()["checks/${TODAY}"].data.meals || [])[0]; return m && m.pic && m.pic.up; })()`, 6000, "사진 올림");
+  const m = (await doc("checks/" + TODAY)).meals[0];
+  ok(m.food === "닭가슴살 샐러드", "끼니 글: " + m.food);
+  const pic = await doc("meal.pic/" + m.pic.id);
+  ok(pic && /^data:image\/jpeg/.test(pic.img) && pic.bytes <= 450 * 1024 && Math.max(pic.w, pic.h) <= 1280, `사진 원본 크기: ${pic && pic.w}×${pic && pic.h} ${pic && pic.bytes}B (원본 ${raw}B)`);
+  ok(m.pic.thumb.length < 30000 && !m.pic.img, "끼니 줄에 큰 사진이 들어감");
+  await click('.mp-th');
+  await waitFor(`document.querySelector('.mp-dlg img.mp-big')`, 4000, "사진 크게");
+  ok(await ev(`document.activeElement && document.activeElement.getAttribute("data-act") === "mealpicclose"`), "닫기에 초점 없음");
+  await click('[data-act="mealpicclose"]');
+  /* 실패 — 끼니 글은 남고, 다시 올리기 */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "meal.pic/" })), true`);
+  await putFile("#f-m-cam");
+  await waitFor(`document.querySelector('.mp-pre img')`, 8000, "미리보기 2");
+  await click('[data-act="mealadd"]');
+  await waitFor(`document.querySelector('[data-act="mealpicretry"]')`, 6000, "다시 올리기 단추");
+  await waitFor(`(window.__fakeDocs()["checks/${TODAY}"].data.meals || []).length === 2`, 4000, "끼니 글 저장");
+  const ms = (await doc("checks/" + TODAY)).meals;
+  ok(ms.length === 2 && ms[1].food === "📷 사진" && ms[1].pic && !ms[1].pic.up, "실패한 끼니: " + JSON.stringify(ms[1]).slice(0, 160));
+  await ev(`localStorage.removeItem("__fail"), true`);
+  await click('[data-act="mealpicretry"]');
+  await waitFor(`window.__fakeDocs()["checks/${TODAY}"].data.meals[1].pic.up === true`, 6000, "다시 올림");
+  /* 너무 큰 · 사진 아닌 파일 */
+  await ev(`(() => { const i = document.querySelector('#f-m-pick'); const dt = new DataTransfer(); dt.items.add(new File(["x"], "a.txt", { type: "text/plain" })); i.files = dt.files; i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await waitFor(`/사진 파일만/.test(document.getElementById("app").textContent)`, 3000, "사진 아님 알림");
+  /* 끼니에서 사진 빼기 → 원본도 지움 */
+  const id0 = ms[0].pic.id;
+  await click('.mp-th'); await waitFor(`document.querySelector('[data-act="mealpicrm"]')`, 4000);
+  await click('[data-act="mealpicrm"]');
+  await waitFor(`!window.__fakeDocs()["meal.pic/${id0}"] && !window.__fakeDocs()["checks/${TODAY}"].data.meals[0].pic`, 4000, "사진 빼기");
+});
+
+await test(10, "공통 뒤로 · 앞으로 · 홈 — 탭 사이 · 스크롤 · 펼친 칸 복원", async () => {
+  await home("#work/p/" + encodeURIComponent("가 프로젝트 큰 방향"));
+  ok(await ev(`document.querySelectorAll('.anav-line .anav-b').length === 3`), "홈 단추 3개 아님");
+  await ev(`[...document.querySelectorAll('details.fold')].forEach(d => d.open = true), window.scrollTo(0, 900), true`); await sleep(400);
+  const y0 = await ev(`Math.round(scrollY)`); ok(y0 > 500, "스크롤 안 됨 " + y0);
+  await click('.tab[data-tab="wiki"]'); await waitFor(`location.hash === "#wiki"`, 3000);
+  await sleep(300); ok(await ev(`scrollY < 50`), "새 탭이 맨 위가 아님");
+  await ev(`document.querySelector('[data-anav-go="back"]').click(), true`);
+  await waitFor(`location.hash.startsWith("#work/p/")`, 3000, "뒤로");
+  await sleep(900);
+  const y1 = await ev(`Math.round(scrollY)`), open = await ev(`[...document.querySelectorAll('details.fold')].every(d => d.open)`);
+  ok(Math.abs(y1 - y0) < 40, `스크롤 복원 ${y0} → ${y1}`); ok(open, "펼친 칸 복원 안 됨");
+  await ev(`document.querySelector('[data-anav-go="fwd"]').click(), true`);
+  await waitFor(`location.hash === "#wiki"`, 3000, "앞으로");
+  await ev(`document.querySelector('[data-anav-go="home"]').click(), true`);
+  await waitFor(`location.hash === "#today"`, 3000, "홈 단추 → 오늘");
+  /* 접는 칸(.fold) 상태 — 다른 앱에 갔다 와도 */
+  await click('.tab[data-tab="today"]');
+  await waitFor(`document.querySelector('[data-k="tdBrief"]')`, 3000);
+  await click('[data-k="tdBrief"]');
+  await go("/pw/index.html"); await sleep(600);
+  await ev(`history.back(), true`); await waitFor(homeReady, 10000); await sleep(600);
+  ok(await ev(`document.querySelector('[data-k="tdBrief"]').closest('.fold').classList.contains('open')`), "다른 앱 다녀온 뒤 펼친 칸 닫힘");
+});
+
+await test(11, "다른 앱 — 머리줄에 뒤로 · 앞으로 · 홈, 처음 연 화면에서 뒤로는 알림", async () => {
+  for (const a of ["pw", "course", "vocab", "pose", "hub", "cw"]) {
+    await go(`/${a}/index.html`, { fresh: a === "pw" }); await sleep(700);
+    const n = await ev(`document.querySelectorAll('.anav .anav-b').length`);
+    ok(n >= 2, a + " 단추 " + n);
+    const home = await ev(`(document.querySelector('.anav [data-anav-go="home"]') || document.querySelector('a[href="../home/"]') || {}).getAttribute ? "ok" : ""`);
+    ok(home === "ok", a + " 홈 길 없음");
+    const over = await ev(`(() => { const b = document.querySelector('.anav'); const r = b.getBoundingClientRect(); const s = document.getElementById("bsync"); if (!s) return false; const q = s.getBoundingClientRect(); return !(r.right <= q.left || q.right <= r.left || r.bottom <= q.top || q.bottom <= r.top); })()`);
+    ok(!over, a + " 단추가 새로고침 알약과 겹침");
+  }
+});
+
+await test(12, "폰 390 · PC 1280 · 밝게 · 어둡게 — 가로 넘침 없음, 누를 곳 44px", async () => {
+  for (const [w, h, mob] of [[390, 844, true], [1280, 900, false]]) {
+    await size(w, h, mob);
+    for (const dark of [false, true]) {
+      await P.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
+      for (const tab of ["today", "notes", "work", "work/tasks", "body", "wiki"]) {
+        await home("#" + tab, false); await sleep(250);
+        const o = await ev(`document.documentElement.scrollWidth - innerWidth`);
+        ok(o <= 1, `${w} ${dark ? "어둡게" : "밝게"} #${tab} 가로 넘침 ${o}px`);
+        if (mob) { const small = await ev(`[...document.querySelectorAll('.pq-b, .anav-b, .fnode')].filter(b => b.offsetParent && (b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5)).length`); ok(small === 0, `#${tab} 44px 안 되는 단추 ${small}`); }
+        await shot(`${w}-${dark ? "dark" : "light"}-${tab.replace("/", "_")}`);
+      }
+    }
+  }
+  await P.send("Emulation.setEmulatedMedia", { features: [] }); await size(1280, 900);
+});
+
+await test(13, "T3 Code와 함께하기 — 고르기 · 확인 · 세 길 · 기록 · 폰 경로", async () => {
+  const sha = (x) => createHash("sha1").update(x.normalize("NFC"), "utf8").digest("hex").slice(0, 10);
+  for (const [w, h, mob] of [[1280, 900, false], [390, 844, true]]) {
+    await size(w, h, mob);
+    await home("#work/tasks");
+    await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
+    await ev(`document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="t3code:"], a[href^="https://app.t3.codes/"]'); if (a) e.preventDefault(); }, true), true`);
+    const K = "어디에도 없는 일", row = `[...document.querySelectorAll('.tk')].find(t => t.querySelector('.tk-t').textContent === ${JSON.stringify(K)})`;
+    ok(await ev(`/추천: 🧵 T3 Code/.test(${row}.textContent)`), "작업실 일 → T3 추천 아님");
+    ok(await ev(`/추천: 강의 실습/.test([...document.querySelectorAll('.tk')].find(t => t.querySelector('.tk-t').textContent === ${JSON.stringify(KEY_A)}).textContent)`), "강의 → 앱 추천 아님");
+    await ev(`${row}.querySelector('[data-act="t3open"]').click(), true`);
+    await waitFor(`document.querySelector('.t3conf pre')`, 3000, "확인 칸");
+    ok(await ev(`!document.querySelector('.t3conf a[href^="t3code:"], .t3conf a[href^="https://app.t3.codes"]')`), "확인 전에 링크가 있음");
+    const pre = await text(".t3conf pre");
+    ok(pre.includes("T-" + K) && !/내 확인을 받고/.test(pre) && /다시 묻지 말고/.test(pre) && /결제/.test(pre) && /로그/.test(pre), "넘길 글: " + pre.slice(0, 200));
+    await click('.t3conf [data-act="t3ok"]');
+    await waitFor(`document.querySelector('.t3conf a[href^="https://app.t3.codes/new?prompt="]')`, 4000, "폰·웹 링크");
+    const L = await ev(`({ app: document.querySelector('.t3conf a[href^="t3code:"]').getAttribute('href'), web: document.querySelector('.t3conf a[href^="https://app.t3.codes/"]').getAttribute('href'), first: document.querySelector('.t3links > a').getAttribute('href').slice(0, 8) })`);
+    const full = decodeURIComponent(L.app.split("prompt=")[1]), short = decodeURIComponent(L.web.split("prompt=")[1]);
+    { let i = 0; while (i < full.length && full[i] === pre[i]) i++; ok(full === pre, "맥 앱 링크 글이 보여 준 글과 다름 @" + i + " [" + full.slice(i - 20, i + 20) + "] vs [" + pre.slice(i - 20, i + 20) + "]"); }
+    ok(!short.includes(K) && short.includes(sha(K)) && /여러 개면 멈추/.test(short), "웹 링크 글(이름 없이 열쇠): " + short.slice(0, 160));
+    ok(mob ? L.first === "https://" : L.first === "t3code:/", `${w} 먼저 보이는 길: ${L.first}`);
+    await ev(`document.querySelector('.t3conf a[href^="${mob ? "https://app.t3.codes" : "t3code:"}"]').click(), true`);
+    await waitFor(`(((window.__fakeDocs()["marks/prio"] || {}).data || {}).sent || {})[${JSON.stringify(K)}]`, 4000, "넘긴 시각 저장");
+    await waitFor(`/안 열린 것 같아요/.test(document.querySelector('.t3conf').textContent)`, 4000, "안 열림 알림");
+    ok(await ev(`/T3로 넘김/.test(${row}.textContent)`), "줄에 넘김 표시 없음");
+    /* 진행 방법 직접 정하기 — 앱으로 */
+    await ev(`${row}.querySelector('[data-act="tkappopen"]').click(), true`);
+    await waitFor(`document.querySelector('select[data-tkhow]')`, 3000);
+    await ev(`(() => { const s = document.querySelector('select[data-tkhow]'); s.value = "app"; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+    await waitFor(`(window.__fakeDocs()["marks/prio"].data.how || {})[${JSON.stringify(K)}] === "app"`, 4000, "방법 저장");
+    await waitFor(`/직접 정한 방법/.test(${row}.textContent) && ${row}.querySelector('.tk-go a.primary')`, 3000, "앱이 먼저");
+    ok(await ev(`!!${row}.querySelector('[data-act="t3open"]')`), "다른 쪽(T3) 단추가 사라짐");
+    await ev(`(() => { const s = document.querySelector('select[data-tkhow]'); s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+    await waitFor(`!(${JSON.stringify(K)} in (window.__fakeDocs()["marks/prio"].data.how || {}))`, 4000, "방법 되돌리기");
+  }
+  await size(1280, 900);
+  /* 프로젝트 상세 · 여러 개 한꺼번에 */
+  await home("#work/p/" + encodeURIComponent("가 프로젝트 큰 방향"));
+  await click('.pj-go [data-act="t3open"]'); await waitFor(`document.querySelector('.t3conf pre')`, 3000, "프로젝트 확인 칸");
+  ok(/일\(프로젝트\): 가 프로젝트 큰 방향/.test(await text(".t3conf pre")), "프로젝트 글");
+  await click('.t3conf [data-act="t3ok"]'); await waitFor(`document.querySelector('.t3conf a[href^="https://app.t3.codes/"]')`, 4000);
+  const pw = decodeURIComponent((await ev(`document.querySelector('.t3conf a[href^="https://app.t3.codes/"]').getAttribute('href')`)).split("prompt=")[1]);
+  ok(pw.includes(sha("가 프로젝트 큰 방향")) && !pw.includes("가 프로젝트"), "프로젝트 웹 글");
+  await home("#work");
+  await ev(`(() => { const f = document.querySelector('[data-k="t3pick"]'); if (!f.closest('.fold').classList.contains('open')) f.click(); return true; })()`);
+  await ev(`document.querySelectorAll('[data-act="t3pick"]')[0].click(), true`); await sleep(100);
+  await ev(`document.querySelectorAll('[data-act="t3pick"]')[1].click(), true`); await sleep(100);
+  await click('[data-act="t3make"]'); await waitFor(`document.querySelector('[data-act="t3okall"]')`, 3000, "여러 개 확인");
+  ok(await ev(`!document.querySelector('.t3q a[href^="t3code:"]')`), "여러 개 — 확인 전에 링크");
+  await click('[data-act="t3okall"]');
+  await waitFor(`document.querySelectorAll('.t3q a[href^="t3code:"]').length === 2 && document.querySelectorAll('.t3q a[href^="https://app.t3.codes/"]').length === 2`, 4000, "여러 개 링크");
+});
+
+P.close(); chrome.close(); server.close();
+const bad = results.filter(r => !r[2].startsWith("통과"));
+console.log(`\n${results.length - bad.length}/${results.length} 통과`);
+process.exit(bad.length ? 1 : 0);

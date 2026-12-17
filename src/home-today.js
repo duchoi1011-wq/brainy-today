@@ -10,6 +10,7 @@
     }).join("");
     h += stepCard(m);
     if (!m) return h + morningCard(canCmd, true) + repHtml + emptyMain();
+    h += todayPrioSection();   /* A · B 태스크 — 지금 한 걸음 바로 아래 (2026-12-18) */
 
     var items = todayItems(), list = todayList(), done = list.filter(function (x) { return items[x.key]; }).length;
     var p = list.length ? Math.round(done / list.length * 100) : 0;
