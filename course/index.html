@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "daeec097e1"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}};</script>
-<script src="../shim.js?v=daeec097e1"></script>
+<script>window.BRAINY_VERSION = "cc1b368619"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}};</script>
+<script src="../shim.js?v=cc1b368619"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -942,14 +942,15 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 .er .er-bars .er-bh { font-weight: 700; margin: 12px 0 4px; }
 .er .er-bars .er-bh:first-child { margin-top: 0; }
 .er .er-bars ul { list-style: none; margin: 0; padding: 0; }
-.er .er-bars li { display: grid; grid-template-columns: minmax(72px, 34%) minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 0; padding: 3px 0; font-size: 15px; line-height: 1.4; }
+/* 값의 글자 수와 무관하게 같은 도표의 모든 행이 한 눈금을 쓴다. */
+.er .er-bars li { display: grid; grid-template-columns: 32% minmax(0, 1fr) min(28%, 8rem); align-items: center; gap: 10px; margin: 0; padding: 3px 0; font-size: 15px; line-height: 1.4; }
 .er .er-bb { height: 14px; display: block; }
 .er .er-bb { border-bottom: 1px solid var(--er-line); }   /* 0 · 못 읽는 값도 줄은 남는다 — 바닥선만 */
 .er .er-bb i { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--er-ink) 45%, var(--er-card)); }
 .er .er-bb.neg i { background: repeating-linear-gradient(135deg, #c0533a 0 4px, color-mix(in srgb, #c0533a 55%, var(--er-card)) 4px 8px); }
 .er .er-bb.na { border-bottom-style: dashed; }
 .er .er-bars li.hot .er-bb i { background: var(--er-acc); }
-.er .er-bv { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.er .er-bv { font-variant-numeric: tabular-nums; text-align: right; white-space: normal; overflow-wrap: anywhere; }
 
 /* 사진 — 결과 폴더 캡처만. 한 장 + 옆 짧은 설명 · 여러 장 가로 묶음 · 썸네일 목록 */
 .er .er-ph { position: relative; display: block; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--er-sunk); cursor: zoom-in; width: 100%; }
@@ -985,7 +986,7 @@ textarea.tb-in { resize: vertical; min-height: 0; }
   .er .er-box b { font-size: 15px; }
   .er .er-st b { font-size: 23px; }
   .er .er-st { padding: 10px 12px; }
-  .er .er-bars li { grid-template-columns: minmax(64px, 32%) minmax(0, 1fr) auto; gap: 8px; font-size: 14px; }
+  .er .er-bars li { gap: 8px; font-size: 14px; }
 }
 @media (pointer: coarse) { .er .er-ph { min-height: 44px; } .er a { padding-block: 2px; } }
 
