@@ -319,9 +319,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .t3row input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
 .t3row > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .t3q { display: grid; gap: 8px; }
-.t3qi { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.t3qi { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .t3qn { font-weight: 700; color: var(--accent); }
-.t3qt { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
 @media (pointer: coarse), (max-width: 600px) { .t3qi .btn, .t3q .progress-row .btn, .t3q .row .btn { min-height: 44px; } }
 .pcard .ptasks { display: grid; gap: 8px; padding-left: 12px; border-left: 2px solid var(--accent-soft); }
 .pcard .ptasks .task, .pcard .ptasks .task:first-child { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -1807,7 +1806,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var id = twSlug(title), cur = JSON.parse(JSON.stringify(twGet(title)));
     mutate(cur); cur.task = title; cur.updatedAt = new Date().toISOString(); cur.synced = false;
     /* 노트 반영: 맥 동기화(task_sync.py)가 몇 초 안에 */
-    S.tw[id] = cur; softRender();
+    S.tw[id] = cur; S.twV = (S.twV || 0) + 1; softRender();   /* twV — 지도 쪽 twLive 사본이 같은 묶음 안 바뀜도 알아채게 */
     if (!S.db) return Promise.resolve();
     twQueue[id] = (twQueue[id] || Promise.resolve()).then(function () { return S.db.collection("taskwork").doc(id).set(JSON.parse(JSON.stringify(S.tw[id]))); }).catch(function () { S.twMsg = "작업 내용을 저장하지 못했어요. 잠시 뒤 다시 해 주세요."; render(); });
     return twQueue[id];
@@ -3052,13 +3051,29 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
   /* ---------- render ---------- */
   var app = document.getElementById("app");
+  /* 같은 화면(탭 + 주소)을 다시 그릴 때(태스크 동기화 · 늦게 온 자료 등) 사용자가 펼친 <details class="fold"> 를 그대로 둔다.
+     다른 주소로 가면 버리고(그 화면 몫은 ANAV 가 복원), 칸은 머리글 글(숫자 뺀 것) + 위쪽 칸 경로로 알아봐서 다른 프로젝트와 섞이지 않는다 */
+  var lastRenderSig = null;
+  function renderSig() { return S.tab + "|" + location.hash; }
+  function foldKeys(root) {
+    var seen = {}, out = [];
+    root.querySelectorAll("details.fold").forEach(function (d) {
+      var path = [], n = d;
+      while (n && n !== root) { if (n.tagName === "DETAILS") { var sm = n.querySelector(":scope > summary"); path.unshift(sm ? sm.textContent.replace(/\d+/g, "#").replace(/\s+/g, " ").trim() : ""); } n = n.parentElement; }
+      var k = path.join(" > "); seen[k] = (seen[k] || 0) + 1; out.push({ el: d, key: k + " @" + seen[k] });
+    });
+    return out;
+  }
   function render() {
+    var sig0 = renderSig(), keepFolds = null;
+    if (lastRenderSig === sig0 && app.firstChild) { keepFolds = {}; foldKeys(app).forEach(function (f) { if (f.el.open) keepFolds[f.key] = true; }); }
     var a = document.activeElement, fid = a && a.id, s0 = a && a.selectionStart, s1 = a && a.selectionEnd;
     var ed = S.tab === "notes" && S.noteView === "cal" ? calCur() : null;
     if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; S.autoErr = {}; EDIT_DAY = ed; fid = null; if (S.mealPic && S.mealPic.dk !== dayKey()) S.mealPic = null; }
     var v = S.tab === "notes" ? viewNotes() : S.tab === "work" ? viewWork() : S.tab === "body" ? viewBody() : S.tab === "wiki" ? viewWiki() : viewToday();
     var foot = appsHtml() + '<p class="foot">' + (S.main ? "옵시디언 " + md(S.main.date) + " " + S.main.generatedAt.slice(11, 16) + " 기준 · 쓴 건 몇 초 안에 볼트로 들어가요" : "Brainy 홈") + ' · <button class="more" data-brainy="out" style="display:inline">로그아웃</button></p>';
     app.innerHTML = '<div class="anav-line" data-anav></div>' + v + foot + mealView();   /* 공통 뒤로 · 앞으로 · 홈 — 화면 맨 위 줄(오른쪽 위 알약과 안 겹치게 흐름 안에) */
+    if (keepFolds) foldKeys(app).forEach(function (f) { if (keepFolds[f.key]) f.el.open = true; });
     if (window.ANAV) window.ANAV.mount();
     document.body.setAttribute("data-tab", S.tab);
     noTDom(app);   // 접힌 칸 · 기록 본문 · 노트 원문까지 화면 글 전부 같은 길로 (T- 머리글 안 냄)
@@ -3067,6 +3082,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     document.querySelectorAll(".tab").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === S.tab)); });
     if (hashTab() !== S.tab && TAB_KEYS.indexOf(S.tab) >= 0) { try { history.replaceState(null, "", location.pathname + location.search + "#" + S.tab); lastHash = location.hash; } catch (e) {} }   // 주소가 지금 탭을 따라간다 (#notes/… 처럼 뒤가 붙은 주소는 그대로)
     keepState();
+    lastRenderSig = renderSig();   /* 위 replaceState 로 주소가 바뀐 뒤의 값 */
     if (S.flowJump && S.tab === "wiki") { var fl = document.getElementById("flow"); if (fl) { S.flowJump = false; fl.scrollIntoView({ block: "start" }); } }
     if (fid) { var el = document.getElementById(fid); if (el) { el.focus(); try { if (s0 != null && el.setSelectionRange) el.setSelectionRange(s0, s1); } catch (e) {} } }
   }
@@ -3079,7 +3095,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   var lastHash = location.hash;
   window.addEventListener("hashchange", function () {
     var k = hashTab(); if (!k || location.hash === lastHash) return;
-    lastHash = location.hash; S.tab = k; S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Ok = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
+    lastHash = location.hash; S.tab = k; S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Seen = {}; S.t3Tried = {}; S.t3Full = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
     try { localStorage.setItem("brainy-tab", k); } catch (e) {}
     S.tkFoldMsg = "";
     render(); window.scrollTo(0, 0);

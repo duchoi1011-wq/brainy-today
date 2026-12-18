@@ -65,7 +65,16 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tk-tx { display: grid; gap: 3px; min-width: 0; flex: 1; }
 .tk-tx > .pill { justify-self: start; }
 .tk-t { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
-.tk-n { line-height: 1.45; } .tk-n b { color: var(--accent); }
+/* 태스크 한눈에 — 무슨 일 · 완료 기준 · 진행 · 다음 행동 (이름표 한 칸 + 내용, 폰에선 위아래) */
+.tk-brief { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: var(--sunk); min-width: 0; }
+.tb-r { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.tb-k { color: var(--muted); font-weight: 700; }
+.tb-v { line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
+.tb-next .tb-k { color: var(--accent); }
+.tb-m { display: inline-block; vertical-align: middle; width: 72px; height: 6px; }
+.tb-rest { display: block; }
+.tb-go { margin: 2px 0 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .tb-r { grid-template-columns: 1fr; gap: 0; } }
 .tk-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .tk-go { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .tk-appsel { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -144,7 +153,18 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tk-why { margin: 0; line-height: 1.5; }
 .t3conf { display: grid; gap: 8px; padding: 10px; border: 1px dashed var(--accent); border-radius: 12px; background: var(--bg); }
 .t3pre { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.55 var(--mono, ui-monospace, monospace); background: var(--sunk); border-radius: 10px; padding: 10px; }
+.t3pre[hidden] { display: none; }
+.t3h { margin: 0; line-height: 1.5; }
+.t3sum { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 10px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--sunk); font-size: 14px; line-height: 1.5; }
+.t3sum dt { color: var(--muted); }
+.t3sum dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.t3fullb { justify-self: start; }
 .t3links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.t3links .btn { flex: 1 1 260px; justify-content: center; text-align: center; }
+.t3alt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.t3wait { opacity: .6; cursor: default; }
+.t3st { margin: 0; line-height: 1.5; }
+@media (pointer: coarse), (max-width: 600px) { .t3conf .btn, .t3qb .btn { min-height: 44px; } }
 .t3qb { display: grid; gap: 6px; min-width: 0; flex: 1; }
 .pj-go { flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
 /* 작업실 기록 · 러닝 노트 장소 · 자동 저장 실패 (2026-12-18 검수) */
