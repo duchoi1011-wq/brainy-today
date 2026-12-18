@@ -123,22 +123,32 @@ await test(3, "장면이 없는 카드에도 다른 설명 · 자세히 · 장�
   await open("#list");
   await openDetail("fmk-001");
   const labels = await ev(`[...document.querySelectorAll("#detail .ai-btns button")].map(b => b.textContent.trim() + (b.disabled ? "(꺼짐)" : ""))`);
-  ok(JSON.stringify(labels) === JSON.stringify(["다른 방식으로 설명", "자세히 설명", "장면·맥락 만들기"]), "버튼: " + JSON.stringify(labels));
+  ok(JSON.stringify(labels) === JSON.stringify(["다른 방식 새로 받기", "자세히 새로 받기", "장면·맥락 만들기"]), "버튼: " + JSON.stringify(labels));
   await ev(`document.querySelector('#detail [data-ai="alt"]').click(), true`);
-  await waitFor(`document.querySelector("#detail .ai-more")`, 6000, "다른 설명");
+  await waitFor(`document.querySelector("#detail .ai-fold")`, 6000, "다른 설명");
+  ok(await ev(`document.querySelector("#detail .ai-fold").open`) === true, "새로 받은 답이 자동으로 펼쳐지지 않음");
   let c = await doc("ctx/fmk-001"); ok(c && c.more && c.more.length === 1 && c.more[0].k === "alt" && /새 다른 설명/.test(c.more[0].text), "저장: " + JSON.stringify(c));
   await ev(`document.querySelector('#detail [data-ai="deep"]').click(), true`);
   await waitFor(`(window.__fakeDocs()["ctx/fmk-001"]?.data?.more || []).length === 2`, 6000, "자세히 저장");
-  await waitFor(`document.querySelector("#detail .ai-more .lbl")?.textContent === "자세히"`, 3000, "새 설명이 맨 위");
-  ok(/앞서 받은 설명 1개/.test(await ev(`document.querySelector("#detail").innerText`)), "앞 설명 접기 없음");
-  ok(/①[\s\S]*④/.test(await ev(`document.querySelector("#detail .ai-more").innerText`)), "자세히 네 줄이 아님");
+  await waitFor(`document.querySelector("#detail .ai-fold .ai-k")?.textContent === "자세히 설명"`, 3000, "새 설명이 맨 위");
+  ok(await ev(`document.querySelectorAll("#detail .ai-fold").length`) === 2, "받은 설명이 각각 접힘 줄이 아님");
+  ok(await ev(`[...document.querySelectorAll("#detail .ai-fold")].map(d => d.open).join()`) === "true,true", "먼저 받은 설명의 펼침이 새 답 때문에 바뀜");
+  ok(/①[\s\S]*④/.test(await ev(`document.querySelector("#detail .ai-fold .ai-body").innerText`)), "자세히 네 줄이 아님");
+  // 접기 → 다시 그려도 접힘 유지, 다시 펼치기는 AI를 부르지 않음
+  const n0 = (await doc("ctx/fmk-001")).more.length, calls = await ev("window.__AI_N");
+  await ev(`document.querySelectorAll("#detail .ai-fold")[1].open = false, render(), true`);
+  ok(await ev(`[...document.querySelectorAll("#detail .ai-fold")].map(d => d.open).join()`) === "true,false", "접은 상태가 안 남음");
+  await ev(`document.querySelectorAll("#detail .ai-fold")[1].open = true, true`);
+  await sleep(100);
+  ok(await ev("window.__AI_N") === calls && (await doc("ctx/fmk-001")).more.length === n0, "다시 펼쳤더니 AI를 불러 새 설명이 생김");
   await ev(`document.querySelector('#detail [data-act="regen"]').click(), true`);
   await waitFor(`window.__fakeDocs()["ctx/fmk-001"]?.data?.scene`, 6000, "장면 만들기");
   c = await doc("ctx/fmk-001"); ok(c.more.length === 2 && !c.prev, "장면 만들기가 설명을 지움: " + JSON.stringify(c));
   await waitFor(`/장면·맥락 다시 만들기/.test(document.querySelector("#detail .ai-btns").innerText)`, 3000, "다시 만들기 글자");
   // 새로고침 뒤에도 그대로
   await open("#list", false); await openDetail("fmk-001");
-  ok(/자세히/.test(await ev(`document.querySelector("#detail .ai-help").innerText`)), "새로고침 뒤 설명 사라짐");
+  ok(/자세히 설명/.test(await ev(`document.querySelector("#detail .ai-help").innerText`)), "새로고침 뒤 설명 사라짐");
+  ok(await ev(`[...document.querySelectorAll("#detail .ai-fold")].every(d => !d.open)`), "새로고침 뒤에는 기본 접힘이어야 함");
 });
 
 await test(4, "장면이 이미 있는 카드도 다시 만들 수 있고, 앞 장면 · 받은 설명은 남는다", async () => {
@@ -222,7 +232,7 @@ await test(8, "단어장과 이어진 강의 용어 — 단어장 장면 한 벌
   let t = await ev(`document.querySelector("main").innerText`);
   ok(/강의 뜻 — 강의에서 준 예시 뜻/.test(t) && /옛 장면/.test(t), "강의 뜻 또는 단어장 장면이 안 보임");
   const labels = await ev(`[...document.querySelectorAll(".ai-btns button")].map(b => b.textContent.trim())`);
-  ok(JSON.stringify(labels) === JSON.stringify(["다른 방식으로 설명", "자세히 설명", "장면·맥락 다시 만들기"]), "버튼: " + JSON.stringify(labels));
+  ok(JSON.stringify(labels) === JSON.stringify(["다른 방식 새로 받기", "자세히 새로 받기", "장면·맥락 다시 만들기"]), "버튼: " + JSON.stringify(labels));
   await ev(`document.querySelector('.ai-btns [data-ai="alt"]').click(), true`);
   await waitFor(`(window.__fakeDocs()["ctx/shoot-01"]?.data?.more || []).length === 2`, 6000, "설명 저장");
   await waitFor(READY, 3000, "단추가 다시 켜짐");
@@ -235,7 +245,7 @@ await test(8, "단어장과 이어진 강의 용어 — 단어장 장면 한 벌
   const lec = await doc("vo.data/lec"); ok(lec.courses[0].chapters[0].terms[0].d === "강의 뜻 — 강의에서 준 예시 뜻", "강의 뜻이 바뀜");
   await open("#lec", false); await openLec("예시 용어 A");
   t = await ev(`document.querySelector("main").innerText`);
-  ok(/새 장면/.test(t) && /앞서 만든 장면 1개/.test(t) && /새 다른 설명/.test(t), "새로고침 뒤 장면·설명이 안 보임");
+  ok(/새 장면/.test(t) && /앞서 만든 장면 1개/.test(t) && /다른 설명/.test(t) && (await ev(`document.querySelectorAll("main .ai-fold").length`)) === 2, "새로고침 뒤 장면·설명이 안 보임");
 });
 
 await test(9, "독립 강의 카드 — 장면을 만들고 다시 만들어도 앞 장면 · 설명이 쌓이고, 새로고침 뒤에도 남는다", async () => {
@@ -255,7 +265,7 @@ await test(9, "독립 강의 카드 — 장면을 만들고 다시 만들어도 
   await open("#lec", false); await openLec("예시 강의 카드");
   await sleep(500);
   const t = await ev(`document.querySelector("main").innerText`);
-  ok(/앞서 만든 장면 1개/.test(t) && /①/.test(t), "새로고침 뒤 사라짐");
+  ok(/앞서 만든 장면 1개/.test(t) && /자세히 설명/.test(t) && /①/.test(await ev(`document.querySelector("main .ai-fold .ai-body").textContent`)), "새로고침 뒤 사라짐");
   ok(JSON.stringify(await doc(key)) === JSON.stringify(c), "새로고침만 했는데 장면이 또 바뀜");
 });
 

@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c5fd898554"; window.BRAINY_APP = {key: "vocab", name: "복습 시험", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "pl.edit", "bchat"]};</script>
-<script src="../shim.js?v=c5fd898554"></script>
+<script>window.BRAINY_VERSION = "fd8f7f5e59"; window.BRAINY_APP = {key: "vocab", name: "복습 시험", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "pl.edit", "bchat"]};</script>
+<script src="../shim.js?v=fd8f7f5e59"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -608,6 +608,19 @@ details.mnbox[open]>summary{margin-bottom:10px}
 .ai-more{font-size:15px;line-height:1.65;padding:12px 14px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--l2);overflow-wrap:anywhere}
 .ai-more .lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}
 .ai-old>summary{cursor:pointer;min-height:36px;display:flex;align-items:center}.ai-old .stack{margin-top:8px;gap:8px}
+/* 받은 설명 한 개 = 접었다 펼치는 한 줄 (2026-12-18 기본 접힘 · 펼침은 화면이 다시 그려져도 유지) */
+.ai-fold{border-radius:10px;background:var(--surface-2);border-left:3px solid var(--l2)}
+.ai-fold>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;padding:6px 12px;list-style:none;font-size:14px}
+.ai-fold>summary::-webkit-details-marker{display:none}
+.ai-fold>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.ai-fold .ai-k{font-weight:600;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ai-fold[open] .ai-k{white-space:normal;overflow-wrap:anywhere}
+.ai-fold>summary>.small{flex:none;white-space:nowrap}
+.ai-fold .ai-pv{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-fold .ai-tg{flex:none;margin-left:auto;color:var(--accent);font-size:13px;white-space:nowrap}
+.ai-fold .ai-tg::after{content:" ▾"}.ai-fold[open] .ai-tg::after{content:" ▴"}
+.ai-fold[open] .ai-pv,.ai-fold[open] .tg-o,.ai-fold:not([open]) .tg-c{display:none}
+.ai-fold .ai-body{padding:0 14px 12px;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
 @media (max-width:420px){.ai-btns{grid-template-columns:1fr 1fr}.ai-btns .btn:last-child{grid-column:1 / -1}}
 /* 폰 (2026-12-18 · 390×844 — 고정 머리말이 화면 절반을 차지하던 것) — 머리말은 같이 올라가고 「새 개념·강의·분야·전체」 한 줄만 위에 붙는다.
    밑 탭은 한 줄로 낮추고, 칸 안 여백을 줄여 본문 폭을 넓힌다. 목록 줄의 뜻은 두 줄까지 */
@@ -1252,6 +1265,8 @@ function askMore(id, kind, s = vocabSubj(BYID[id])){
       const text = String(r?.text || "").trim();
       if (!text) throw { code: "empty" };
       const old = CTX[id] || {};
+      const newKey = moreKey(id, Array.isArray(old.more) ? old.more.length : 0);
+      MORE_OPEN.add(newKey);   // 저장 중 화면이 먼저 갱신돼도 새 답은 바로 펼친다
       await putCtx(id, { ...old, more: [...(Array.isArray(old.more) ? old.more : []), { k: kind, how: String(r?.how || MORE_LABEL[kind]).slice(0, 30), text: text.slice(0, 1500), at: nowIso() }] });
     } catch (e) {
       if (AI_OFF.includes(e?.code)) { sample = null; sampleChecked = true; }
@@ -1261,11 +1276,19 @@ function askMore(id, kind, s = vocabSubj(BYID[id])){
   });
 }
 const moreText = s => esc(s).replace(/\n/g, "<br>");
+/* 저장된 「자세히 설명」·「다른 설명」 — 한 개마다 접었다 펼친다. 기본은 접힘, 펼침은 단어별 기억(MORE_OPEN) — 다시 그려도 유지 · 다른 단어엔 안 퍼짐.
+   다시 열어 보는 것은 AI를 안 부른다(새로 요청은 위 「새로 받기」 단추만) */
+const MORE_OPEN = new Set(), moreKey = (id, i) => id + "|" + i;
 function moreHtml(id){
-  const list = (Array.isArray(CTX[id]?.more) ? CTX[id].more : []).filter(m => m && m.text).slice().reverse();
+  const all = Array.isArray(CTX[id]?.more) ? CTX[id].more : [];
+  const list = all.map((m, i) => ({ m, i })).filter(x => x.m && x.m.text).reverse();
   if (!list.length) return "";
-  const one = m => `<div class="ai-more"><span class="lbl">${esc(m.k === "deep" ? "자세히" : "다른 설명" + (m.how && m.how !== "다른 설명" ? " · " + m.how : ""))}</span>${moreText(m.text)}</div>`;
-  return one(list[0]) + (list.length > 1 ? `<details class="small ai-old"><summary class="muted">앞서 받은 설명 ${list.length - 1}개</summary><div class="stack">${list.slice(1).map(one).join("")}</div></details>` : "");
+  const one = ({ m, i }, n) => {
+    const k = moreKey(id, i), kind = m.k === "deep" ? "자세히 설명" : "다른 설명" + (m.how && m.how !== "다른 설명" ? " · " + m.how : "");
+    const pv = String(m.text).replace(/\s+/g, " ").slice(0, 40), day = m.at ? String(m.at).slice(5, 10).replace("-", "/") : "";
+    return `<details class="ai-fold" data-mk="${esc(k)}"${MORE_OPEN.has(k) ? " open" : ""}><summary aria-label="${esc(kind)}${n === 0 ? " · 가장 최근" : ""}, 눌러서 펼치거나 접기"><span class="ai-k">${esc(kind)}</span><span class="small muted">${n === 0 ? "최근" : esc(day)}</span><span class="ai-pv">${esc(pv)}…</span><span class="ai-tg"><span class="tg-o">펼치기</span><span class="tg-c">접기</span></span></summary><div class="ai-body">${moreText(m.text)}</div></details>`;
+  };
+  return `<div class="stack ai-folds" style="gap:8px">${list.map(one).join("")}</div>`;
 }
 function prevScenesHtml(id){
   const p = (Array.isArray(CTX[id]?.prev) ? CTX[id].prev : []).filter(x => x && x.scene).slice().reverse();
@@ -1279,8 +1302,8 @@ function aiHelpHtml(t, s = vocabSubj(t)){
   const at = `data-id="${esc(id)}"${s.lk ? ` data-lk="${esc(s.lk)}"` : ""}`, err = [moreErr[id], s.has && genErr[id]].filter(Boolean);
   return `<div class="ai-help">
     <div class="ai-btns">
-      <button type="button" class="btn" data-ai="alt" ${at}${off}>${busy === "alt" ? "설명 받는 중…" : "다른 방식으로 설명"}</button>
-      <button type="button" class="btn" data-ai="deep" ${at}${off}>${busy === "deep" ? "설명 받는 중…" : "자세히 설명"}</button>
+      <button type="button" class="btn" data-ai="alt" ${at}${off} aria-label="다른 방식으로 설명 새로 받기 — AI에게 새로 요청해요">${busy === "alt" ? "설명 받는 중…" : "다른 방식 새로 받기"}</button>
+      <button type="button" class="btn" data-ai="deep" ${at}${off} aria-label="자세히 설명 새로 받기 — AI에게 새로 요청해요">${busy === "deep" ? "설명 받는 중…" : "자세히 새로 받기"}</button>
       <button type="button" class="btn" data-act="regen" ${at}${off}>${gb ? "장면 만드는 중…" : s.has ? "장면·맥락 다시 만들기" : "장면·맥락 만들기"}</button>
     </div>
     ${!s.lk && ctxOld(id) && !gb ? `<p class="small muted" data-old-scene>맥이 예전에 한꺼번에 만든 장면이에요. 이 분야와 안 맞거나 설명이 틀리면 「장면·맥락 다시 만들기」를 눌러 주세요 — 앞 장면은 남아요.</p>` : ""}
@@ -1368,7 +1391,15 @@ function detailHtml(t){
   </section>`;
 }
 
+/* toggle 이벤트보다 동기화가 먼저 올 수도 있어, 교체 직전에 현재 상태를 읽는다. */
+function rememberFolds(){
+  document.querySelectorAll("#view .ai-fold[data-mk]").forEach(d => {
+    if (d.open) MORE_OPEN.add(d.dataset.mk);
+    else MORE_OPEN.delete(d.dataset.mk);
+  });
+}
 function render(){
+  rememberFolds();
   const ae = document.activeElement;
   if (ae && (ae.id === "rvTxt" || ae.classList?.contains("bt-in") || ae.classList?.contains("rq-in") || ae.classList?.contains("mn-in"))) { pendingRender = true; return; }
   pendingRender = false;
@@ -1497,7 +1528,7 @@ document.addEventListener("change", e => { if (e.target?.id === "addCat") { S.ad
 document.addEventListener("toggle", e => { if (e.target?.id === "candBox") { S.candOpen = e.target.open; const m = e.target.querySelector("summary .muted"); if (m) m.textContent = S.candOpen ? "접기" : "펼치기"; } }, true);
 document.addEventListener("input", e => {
   if (e.target.id === "addIn") S.addTxt = e.target.value;
-  if (e.target.id === "listQ") { S.listQ = e.target.value; document.getElementById("listOut").innerHTML = listRows(); }
+  if (e.target.id === "listQ") { rememberFolds(); S.listQ = e.target.value; document.getElementById("listOut").innerHTML = listRows(); }
 });
 /* 입력 중 미뤄 둔 화면 갱신은 다음 버튼 동작 때 함께 반영한다 (focusout에서 다시 그리면 누르려던 버튼이 바뀌어 클릭이 사라짐) */
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); if (S.jump && view() === "list") showDetail(false); S.jump = false; });
