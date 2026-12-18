@@ -1,0 +1,49 @@
+/* ---------- 🗓 오늘 하루 (home-day.js, 2026-12-18) — 말 한 문장 입구 · 지금 할 일 · 한 줄 목록 · 추천 ---------- */
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.dayp { gap: 10px; }
+.dayp h2 { margin: 0; font-size: 17px; }
+.dq-now { display: grid; gap: 6px; padding: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--accent); min-width: 0; }
+.dq-now p { margin: 0; }
+.dq-now .stept { font-size: 19px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.dq-now .stepd { overflow-wrap: anywhere; }
+.dq-acts { flex-wrap: wrap; gap: 6px; }
+.dq-in { display: grid; gap: 6px; }
+.dq-in textarea { width: 100%; min-height: 56px; font-size: 16px; resize: vertical; }   /* 16px — 폰에서 눌러도 화면이 커지지 않게 */
+.dq-inb { justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.dq-mic[aria-pressed="true"] { color: var(--warn); border-color: var(--warn); }
+.dq-msg { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--sunk); overflow-wrap: anywhere; }
+.dq-msg.err { color: var(--warn); background: var(--warn-soft); }
+.dq-carry, .dq-back, .dq-rh { margin: 0; overflow-wrap: anywhere; }
+.dq-carry .btn { margin-left: 4px; }
+ol.dq { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dq-r { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 8px 8px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+.dq-r.cur { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.dq-r.st-doing { border-color: var(--accent); }
+.dq-r.st-done .dq-tx b, .dq-r.st-later .dq-tx b { color: var(--muted); }
+.dq-r.st-done .dq-tx b { text-decoration: line-through; }
+.dq-ck { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.dq-ck:hover { border-color: var(--accent); }
+.dq-ck[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.dq-ck:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dq-rk { border-style: dashed; color: var(--muted); cursor: default; }
+.dq-rec { background: var(--bg); border-style: dashed; }
+.dq-tx { display: grid; gap: 2px; min-width: 0; }
+.dq-tx b { font-weight: 600; overflow-wrap: anywhere; line-height: 1.35; }
+.dq-tl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.dq-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 13px; }
+.dq-tm { font-weight: 700; color: var(--accent); font-size: 13px; }
+.dq-why { font-size: 12.5px; color: var(--accent); }
+.dq-rb { display: flex; gap: 4px; align-items: center; }
+.dq-rb .btn { min-width: 40px; padding: 0 10px; }
+.dq-more { grid-column: 1 / -1; display: grid; gap: 8px; padding: 6px 2px 2px; min-width: 0; }
+.dq-more p { margin: 0; }
+.dq-ed { width: 100%; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+@media (pointer: coarse), (max-width: 600px) {
+  .dq-ck { width: 44px; height: 44px; }
+  .dq-r { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .dq-rb .btn, .dq-acts .btn, .dq-inb .btn, .dq-carry .btn { min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 420px) {
+  .dq-r { grid-template-columns: 44px minmax(0, 1fr); }
+  .dq-rb { grid-column: 2; justify-content: flex-start; }
+}

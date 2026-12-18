@@ -8,7 +8,10 @@
       if (c && /처리 중|보내는 중/.test(c.status || "")) return '<div class="card brief"><p class="line">' + (REPORT_ICON[r.kind] || "📋") + " " + esc(r.title || "") + ' — 답을 보냈어요</p><p class="small muted">Brainy가 처리하는 중 · 끝나면 이 줄은 사라지고 결과는 기록 탭에 남아요</p></div>';
       return reportCard(r, false);
     }).join("");
-    h += stepCard(m);
+    /* 🗓 오늘 하루(home-day.js)가 맨 위 — 오늘 목록을 만든 뒤에는 그 칸의 「지금 할 일」이 지금 한 걸음을 대신한다(같은 자리 두 장 안 띄움).
+       완료·미룬 일을 다시 추천하지 않고, 처음 비었을 때만 예전 「지금 한 걸음」 그대로 */
+    h += daySection();
+    if (!dayItems().length) h += stepCard(m);
     if (!m) return h + morningCard(canCmd, true) + repHtml + emptyMain();
     h += todayPrioSection();   /* A · B 태스크 — 지금 한 걸음 바로 아래 (2026-12-18) */
 
@@ -59,7 +62,7 @@
     var h = '<section class="card brief stepnow" aria-label="지금 한 걸음"><p class="small muted">☀️ 지금 한 걸음' + (s.from ? " · " + s.from : "") + '</p><p class="stept">' + esc(noT(title)) + "</p>";
     if (more) h += '<p class="small stepd">' + esc(more) + "</p>";
     if (why && !s.all) h += '<p class="small muted">' + esc(why) + "</p>";
-    if (tk) h += '<div class="row"><a class="btn primary" href="' + esc(appHref(ta.app, tk)) + '">' + esc(appLabel(ta.app, tk)) + "에서 이어서 →</a></div>";
+    if (tk) h += '<div class="row">' + goBtn(ta, tk, " primary", "에서 이어서 →") + "</div>";
     else if (app) h += '<div class="row"><a class="btn primary" href="' + esc(app.url) + '">' + esc(app.name) + " 열기 →</a></div>";
     return h + "</section>";
   }
