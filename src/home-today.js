@@ -25,23 +25,42 @@
 
   /* ---------- 지금 한 걸음 (오늘 탭 맨 위 한 장) — 오늘 계획에서 아직 안 끝낸 첫 줄 · 없으면 어젯밤 브리핑의 「오늘 한 걸음」.
      글에 앱 이름(build.py 앱 표)이 있으면 그 앱으로 가는 단추 하나. 「끝냈어요」는 동욱이 정할 것(설계 §8-5)이라 아직 두지 않는다 ---------- */
+  /* 2026-12-18 지금 할 한 가지 — 직접 정한 우선순위와 진행 프로젝트가 먼저: 오늘 직접 고른 것(오늘 계획 · 올린 아침 계획)이 먼저,
+     그다음 지금 할 한 가지(home-map.js nxHome — A · B › 진행 프로젝트의 다음 일), 근거가 없으면 예전 순서(아직 안 올린 아침 제안 › 어젯밤 브리핑).
+     오늘 계획을 다 끝냈으면 「이어서」로 지금 할 한 가지를 보인다 */
+  /* 2026-12-18 검수 ①: 오늘 계획 · 아침 제안 줄이 이어진 태스크(줄의 task)가 끝 · 보류 · C · D · 안 열린 광고 과 · 오늘 이미 체크한 일이면 그 줄은 건너뛴다
+     (보류 A 가 계획에 남아 할 수 있는 B 보다 먼저 뜨던 것). 상태는 새로 올라온 쪽(stLive). 이어진 태스크가 없는 줄(직접 쓴 일)은 그대로 — 계획 목록 자체는 안 바꾼다 */
   function stepNow(m) {
-    var lv = liveOf(), mo = S.morning && S.morning.date === TODAY ? S.morning : null;
-    if (lv && (lv.plan || []).length) { var nx = lv.plan.filter(function (x) { return !x.done; })[0]; return nx ? { text: nx.text, task: nx.task, from: "오늘 계획" } : { text: "오늘 계획을 다 끝냈어요", all: true, from: "오늘 계획" }; }
-    var rs = mo ? ((mo.status === "올림" && mo.final && mo.final.length) ? mo.final : (mo.rows || [])) : [];
-    if (rs.length) return { text: rs[0].what || "", task: rs[0].task, from: "아침 제안" };
+    var lv = liveOf(), mo = S.morning && S.morning.date === TODAY ? S.morning : null, nx, pd = planDoneMap();
+    var live = function (x) { var t = x && x.task ? taskByName(x.task) : null; return !t || !nxSkip(t, pd); };
+    if (lv && (lv.plan || []).length) {
+      var left = lv.plan.filter(function (x) { return !x.done; }), px = left.filter(live)[0];
+      if (px) return { text: px.text, task: px.task, from: "오늘 계획" };
+      nx = nxHome();
+      if (nx) return { nx: nx, text: nx.it.t.title, from: (left.length ? "오늘 계획 남은 줄은 뒤로 둔 일 · " : "오늘 계획 끝 · 이어서 ") + nx.label };
+      return left.length ? { text: "오늘 계획에 남은 일은 지금 뒤로 둔 일이에요 — 보류 · C · D 이거나 아직 안 열린 과", all: true, from: "오늘 계획" } : { text: "오늘 계획을 다 끝냈어요", all: true, from: "오늘 계획" };
+    }
+    var fin = mo && mo.status === "올림" && mo.final && mo.final.length ? mo.final.filter(live)[0] : null;
+    if (fin) return { text: fin.what || "", task: fin.task, from: "아침 제안" };
+    nx = nxHome(); if (nx) return { nx: nx, text: nx.it.t.title, from: nx.label };
+    var r0 = mo ? (mo.rows || []).filter(live)[0] : null;
+    if (r0) return { text: r0.what || "", task: r0.task, from: "아침 제안" };
     return m && m.brainy && m.brainy.next ? { text: m.brainy.next, from: "어젯밤 브리핑" } : null;
   }
   function stepCard(m) {
     var s = stepNow(m); if (!s || !s.text) return "";
+    if (s.nx) return nxCard(s);
     var mo = S.morning && S.morning.date === TODAY ? S.morning : null;
     var cut = s.text.indexOf(" — "), title = cut > 0 ? s.text.slice(0, cut) : s.text, more = cut > 0 ? s.text.slice(cut + 3) : "";
     var why = more ? "" : mo && mo.coach ? mo.coach : (m && m.brainy ? m.brainy.line : "");   // 아침 제안의 코치 한 줄은 「오늘 계획」 카드 맨 위에
     var apps = (window.BRAINY_APP && window.BRAINY_APP.apps) || [], app = apps.filter(function (a) { return a.name && s.text.indexOf(a.name) >= 0; })[0];
+    /* 줄이 태스크와 이어져 있으면 그 앱의 그 자리(작업실 #t · 강의 실습 #task · 광고 실습 그 과) — 앱 첫 화면이 아니라 (2026-12-18 검수 ① 실제 대상 링크) */
+    var tk = s.task && !s.all ? taskByName(s.task) : null, ta = tk && taskApp(tk);
     var h = '<section class="card brief stepnow" aria-label="지금 한 걸음"><p class="small muted">☀️ 지금 한 걸음' + (s.from ? " · " + s.from : "") + '</p><p class="stept">' + esc(noT(title)) + "</p>";
     if (more) h += '<p class="small stepd">' + esc(more) + "</p>";
     if (why && !s.all) h += '<p class="small muted">' + esc(why) + "</p>";
-    if (app) h += '<div class="row"><a class="btn primary" href="' + esc(app.url) + '">' + esc(app.name) + " 열기 →</a></div>";
+    if (tk) h += '<div class="row"><a class="btn primary" href="' + esc(appHref(ta.app, tk)) + '">' + esc(appLabel(ta.app, tk)) + "에서 이어서 →</a></div>";
+    else if (app) h += '<div class="row"><a class="btn primary" href="' + esc(app.url) + '">' + esc(app.name) + " 열기 →</a></div>";
     return h + "</section>";
   }
 

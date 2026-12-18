@@ -33,7 +33,7 @@ function bookSel(c){
   const a = location.hash.split("/")[1] || "", toc = (c && c.study) || [];
   if (a === "core") return "core";
   if (a !== "" && toc[+a]) return +a;
-  const x = nextCell(c), p = x ? partNo(c, x) : null, i = toc.findIndex(t => t.part != null && t.part === p);
+  const x = nextCell(c) || orderCell(c), p = x ? partNo(c, x) : null, i = toc.findIndex(t => t.part != null && t.part === p);
   return i >= 0 ? i : 0;
 }
 /* 📘 참고서 (textbook.js · 2026-12-07 「중고등학교 참고서 수준」) — 장(Part)마다 하나. id 는 강의 id + Part 번호라 장 순서가 바뀌어도 그대로.

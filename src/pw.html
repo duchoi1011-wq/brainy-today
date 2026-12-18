@@ -308,6 +308,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
 
 <script>
 /*@include common.js*/
+/*@include next-one.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include work-media.js*/
@@ -372,23 +373,33 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
   }
   window.addEventListener("hashchange", function () { route(); if (D) { render(); window.scrollTo(0, 0); } });
 
-  /* ---------- 오늘 할 태스크 — ✋ 내 차례 → ● 하는 중 → 📅 오늘 계획(데일리) → 이어서(진행) → 기한 가까움. 최대 3 ---------- */
+  /* ---------- 오늘 할 태스크 — 규칙은 next-one.js(NX) 한 곳: ✋ 내 차례 → ● 하는 중 → 📅 오늘 계획(데일리) → A → B → 진행 프로젝트의 다음 일(진행 · 기한 3일 안 · 다음 한 걸음).
+     홈에서 정한 C · D · 보류 · 안 열린 광고 과 · 오늘 계획에서 이미 체크한 일은 추천에서 빠진다 — 오늘 계획 줄이어도(2026-12-18 검수). 내 차례 · 하는 중만 그대로. A~D 는 marks/prio 를 읽기만 — 못 읽으면 예전처럼 정하지 않은 것으로. 근거 없는 일은 올리지 않는다. 최대 3 ---------- */
+  var PRIO = null;
   function picks() {
-    var out = [], seen = {};
-    function add(t, why, k) { if (!t || seen[t.key] || !isOpen(t)) return; seen[t.key] = 1; out.push({ t: t, why: why, k: k }); }
-    var open = TASKS.filter(isOpen);
-    open.forEach(function (t) { if (pwSt(t).k === "mine") add(t, "Brainy가 내 답을 기다려요 — 위 「내 차례」나 작업실에서 답해요.", "mine"); });
-    open.forEach(function (t) { if (pwLive(t) || pwSt(t).k === "run") add(t, "Brainy가 지금 이 태스크를 하는 중이에요.", "run"); });
-    ((D.today || {}).plan || []).forEach(function (n) { add(tByName(n), "오늘 아침 계획(데일리 노트 「오늘의 계획」)에 있어요.", "plan"); });
-    open.filter(function (t) { return stateOf(t) === "진행"; }).sort(byDue).forEach(function (t) { add(t, "진행 중인 태스크예요.", "doing"); });
-    open.filter(function (t) { return t.due && days(t.due, today()) <= 3 && stateOf(t) !== "보류"; }).sort(byDue).forEach(function (t) { add(t, "기한이 가까워요.", "due"); });
-    return out.slice(0, 3);
+    var open = TASKS.filter(isOpen), plan = ((D.today || {}).plan || []).map(function (n) { var t = tByName(n); return t && t.key; });
+    var R = NX.rank(open.map(function (t, i) {
+      var k = firstOpenCrit(t), s = stateOf(t);
+      var pr = NX.prioOf(PRIO, t.name), lock = t.ad && s !== "보류" && pr !== "C" && pr !== "D" && NX.adLocked(t.ad, adRedraw);   /* 광고 실습 과와 이어진 일 — 그 과가 공통 기반 뒤라 아직 안 열렸으면 선행 조건(못 읽었으면 막지 않음) */
+      return { key: t.key, t: t, st: s === "진행" ? "doing" : s === "보류" ? "hold" : "todo", prio: pr, due: t.due || "", next: (k && k.t) || t.next || "",
+        proj: t.project && proj(t.project) ? t.project : "", plan: plan.indexOf(t.key), mine: pwSt(t).k === "mine", run: !!(pwLive(t) || pwSt(t).k === "run"),
+        today: NX.planDone(t.name), block: lock ? "lock" : "", ord: i };   /* today — 홈 오늘 계획에서 오늘 이미 체크한 일은 다시 올리지 않음 */
+    }), { today: today() }).filter(function (r) { return r.tier <= 5; });
+    return R.slice(0, 3).map(function (r) {
+      var t = r.it.t, k = ["mine", "run", "plan", "A", "B", "proj"][r.tier];
+      if (k === "proj") k = r.it.st === "doing" ? "doing" : t.due && days(t.due, today()) <= 3 ? "due" : "proj";
+      return { t: t, k: k, why: WHY[k] };   /* 프로젝트 · 기한 · 진행은 카드 윗줄(meta)에 이미 있다 */
+    });
   }
+  function adRedraw() { if (D && view() === "today") renderToday(); }
   function byDue(a, b) { return String(a.due || "9999").localeCompare(String(b.due || "9999")); }
-  var KLAB = { mine: "✋ 내 차례", run: "● Brainy가 하는 중", plan: "📅 오늘 계획", doing: "이어서 할 태스크", due: "⏰ 기한 가까움" };
+  var KLAB = { mine: "✋ 내 차례", run: "● Brainy가 하는 중", plan: "📅 오늘 계획", A: "A 중요 · 급함", B: "B 중요 · 여유", doing: "이어서 할 태스크", due: "⏰ 기한 가까움", proj: "→ 프로젝트 다음 걸음" };
+  var WHY = { mine: "Brainy가 내 답을 기다려요 — 위 「내 차례」나 작업실에서 답해요.", run: "Brainy가 지금 이 태스크를 하는 중이에요.", plan: "오늘 아침 계획(데일리 노트 「오늘의 계획」)에 있어요.",
+    A: "홈에서 A(중요 · 급함)로 정한 일이에요.", B: "홈에서 B(중요 · 여유)로 정한 일이에요.", doing: "진행 중인 태스크예요.", due: "기한이 가까워요.", proj: "진행 프로젝트에서 다음 한 걸음이 정해진 일이에요." };
   function renderToday() {
+    NX.marks();   /* 홈에서 바꾼 A~D — 2분에 한 번까지 다시 읽음 */
     var P = picks(), el = $("todays");
-    $("today-sum").textContent = (D.today && D.today.plan && D.today.plan.length ? "데일리 노트 계획 " + D.today.plan.length + "개 · " : "오늘 계획에 태스크 링크 없음 · ") + "진행 중·기한 가까운 것 포함 최대 3";
+    $("today-sum").textContent = (D.today && D.today.plan && D.today.plan.length ? "데일리 노트 계획 " + D.today.plan.length + "개 · " : "오늘 계획에 태스크 링크 없음 · ") + "A · B → 진행 · 기한 · 다음 걸음 순, 최대 3";
     function act(p, t, big) {
       if (t.ad) return '<a class="btn' + (big ? " primary" : "") + '" href="' + tHref(t) + '">광고 실습에서 열기 →</a>';
       return p.k === "mine" ? '<button type="button" class="btn primary" data-pwopen="' + esc(t.key) + '">✋ 답하러 가기 →</button>'
@@ -554,7 +565,9 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
   window.addEventListener("resize", fit);
   if (window.ResizeObserver) new ResizeObserver(function () { fit(); }).observe(document.body);
   (function () {   // 맥 동기화 알약을 머리말 안으로
-    function put() { var b = document.getElementById("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); }
+    /* 옮긴 뒤 곧바로 resize 를 한 번 — Brainy 대화(brainy-chat.js lift → topSync)가 ✦ Brainy · 엔진 단추도 바로 머리말로 데려온다.
+       안 그러면 최대 1.5초 오른쪽 위 고정 묶음(#bc-top)에 남아, 그사이 스크롤하면 머리말의 동기화 알약을 덮었다(2026-12-18 tests/home 16 · 390 스크롤) */
+    function put() { var b = document.getElementById("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) { s.appendChild(b); setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 0); } }
     put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
   })();
   route();
@@ -570,6 +583,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
     window.claude.use("db").then(function (db) {
       if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
       DB = db;
+      NX.marks(function (d) { PRIO = d; if (D && view() === "today") renderToday(); });
       WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});
       db.collection("pw.talk").onSnapshot(function (q) {   // 모든 태스크의 대화 — 첫 화면 「내 차례 · 지금 하는 것 · 맡긴 것」
         var o = {}, sn = {};

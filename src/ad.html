@@ -586,6 +586,7 @@ body.work .book { gap: 16px; }
 
 <script>
 /*@include common.js*/
+/*@include next-one.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include pick-rewrite.js*/
@@ -888,35 +889,74 @@ body.work .book { gap: 16px; }
 
   /* ---------- 실행: 오늘 할 과 — 첫 카드 하나 (2026-12-05 UI·UX 설계 1차: 「트랙별 다음 할 일」 셋이 다 공통 기반에 막혀
      진짜 첫 과가 1주 목록에 숨어 있었다). 진행 중인 과가 있으면 그 과(이어서 하기), 없으면 계획 순서(교과서 목차)상 첫 미완료 과. ---------- */
-  function todayPick() {
-    var L = lessonList(), open = function (t) { var s = stateOf(t.id); return s !== "완료" && s !== "보류"; };
-    var mine = L.filter(function (t) { return adSt(t).k === "mine"; })[0];   // Brainy 가 나를 기다리는 과가 먼저 — 「진행 중」이라고 하지 않는다 (검증 지침 §0-3)
-    if (mine) return { t: mine, doing: true, mine: true };
-    var run = L.filter(function (t) { return adLive(t.id) || adSt(t).k === "run"; })[0];
-    if (run) return { t: run, doing: true, run: true };
-    var doing = L.filter(function (t) { return stateOf(t.id) === "진행"; })[0];
+  /* 2026-12-18 지금 할 한 가지 — 커리큘럼 순서보다 직접 정한 우선순위가 먼저. 내 차례 · 하는 중 다음에 홈에서 A · B 로 정한 과(규칙 next-one.js NX —
+     A 먼저, 칸 안은 진행 → 계획 순서). 공통 기반이 안 끝나 아직 안 열린 채널 과(선행 조건)는 A · B 여도 올리지 않는다. C · D 로 정한 과는 건너뛰고 원래 순서(진행 → 계획 순서).
+     A~D 는 marks/prio 를 읽기만 — 못 읽으면 예전 그대로. 커리큘럼 순서상 다음 과는 늘 한 번에 열 수 있게 카드에 남긴다(currNext) */
+  var PRIO = null;
+  function adLocked(t) {
+    var base = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
+    return isCh(t.track) && stateOf(t.id) === "할일" && TASKS.some(function (x) { return x.track === base.id && stateOf(x.id) !== "완료"; });
+  }
+  function adPrio(t) { return NX.prioOf(PRIO, t.title); }
+  /* 원래 순서 — 진행 중인 과 › 계획 순서상 첫 미완료 과. skip 이면 추천해도 되는 과만: C · D · 아직 안 열린 채널 과(공통 기반 뒤) · 오늘 계획에서 이미 체크한 과를 건너뛴다
+     (2026-12-18 검수 ②: 공통 기반 과를 C 로 내리면 잠긴 채널 과가 「▶ Brainy와 시작」으로 뜨던 것). skip 없이는 커리큘럼 순서 그대로 — 카드의 「커리큘럼 순서로는」 링크 */
+  function adSkip(t) { var p = adPrio(t); return p === "C" || p === "D" || adLocked(t) || NX.planDone(t.title); }
+  function currNext(skipCD) {
+    var L = lessonList(), ok = function (t) { return !skipCD || !adSkip(t); }, open = function (t) { var s = stateOf(t.id); return s !== "완료" && s !== "보류" && ok(t); };
+    var doing = L.filter(function (t) { return stateOf(t.id) === "진행" && ok(t); })[0];
     if (doing) return { t: doing, doing: true };
     var t = L.filter(function (x) { return open(x) && !x.recurring; })[0] || L.filter(open)[0];
     return t ? { t: t, doing: false } : null;
   }
+  function todayPick() {
+    var L = lessonList();
+    var mine = L.filter(function (t) { return adSt(t).k === "mine"; })[0];   // Brainy 가 나를 기다리는 과가 먼저 — 「진행 중」이라고 하지 않는다 (검증 지침 §0-3)
+    if (mine) return { t: mine, doing: true, mine: true };
+    var run = L.filter(function (t) { return adLive(t.id) || adSt(t).k === "run"; })[0];
+    if (run) return { t: run, doing: true, run: true };
+    var ab = NX.rank(L.map(function (t, i) {
+      var s = stateOf(t.id), k = firstOpenCrit(t);
+      return { key: t.id, t: t, st: s === "완료" ? "done" : s === "진행" ? "doing" : s === "보류" ? "hold" : "todo", prio: adPrio(t), due: t.due || "", next: k ? "1" : "", proj: "", plan: -1, block: adLocked(t) ? "lock" : "", today: NX.planDone(t.title), ord: i };
+    }), {}).filter(function (r) { return r.tier === 3 || r.tier === 4; })[0];
+    if (ab) return { t: ab.it.t, doing: ab.it.st === "doing", prio: ab.it.prio };
+    var c = currNext(true);
+    if (c) return c;
+    /* 남은 과가 다 C · D · 안 열린 과 · 오늘 체크한 과면 — 「다 끝냈어요」도, 그중 하나를 「시작」으로 올리지도 않는다. 같은 칸에 이유 + 커리큘럼 순서 링크 + 목차(4주 길 · 교과서)에서 직접 고르기 */
+    c = currNext(false);
+    return c ? { t: null, none: true, cn: c } : null;
+  }
   function renderToday() {
+    NX.marks();   /* 홈에서 바꾼 A~D — 2분에 한 번까지 다시 읽음 */
     var p = todayPick(), el = $("today");
-    if (!p) { el.innerHTML = '<p class="k">오늘 할 과</p><h2>모든 과를 끝냈어요</h2><p class="why">보류한 과는 아래 주차별 할 일에서 다시 열 수 있어요.</p>'; return; }
+    if (!p) { el.innerHTML = '<p class="k">오늘 할 과</p><h2>모든 과를 끝냈어요</h2><p class="why">보류한 과는 아래 주차별 할 일에서 다시 열 수 있어요.</p>'; el._h = ""; return; }
+    if (p.none) {
+      var left = lessonList().filter(function (x) { var s = stateOf(x.id); return s !== "완료" && s !== "보류"; }), bs = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
+      var nCD = left.filter(function (x) { var q = adPrio(x); return q === "C" || q === "D"; }).length, nLock = left.filter(adLocked).length, nDay = left.filter(function (x) { return NX.planDone(x.title); }).length;
+      var parts = (nCD ? ["홈에서 C · D 로 뒤로 둔 과 " + nCD + "개"] : []).concat(nLock ? [esc(bs.name || "공통 기반") + " 뒤에 열리는 과 " + nLock + "개"] : [], nDay ? ["오늘 계획에서 이미 체크한 과 " + nDay + "개"] : []);
+      var ht = '<p class="k">오늘 할 과</p><h2>지금 바로 올릴 과가 없어요</h2><p class="why">남은 과 ' + left.length + "개는 " + parts.join(" · ") + "예요. 아래 4주 길이나 교과서 목차에서 직접 골라 열 수 있어요." +
+        ' <span class="small">· 커리큘럼 순서로는 <a href="#book/' + esc(p.cn.t.id) + '">' + esc(p.cn.t.id + " " + name(p.cn.t)) + '</a></span></p><div class="acts"><a class="btn" href="#book/' + esc(p.cn.t.id) + '">📖 목차에서 고르기</a></div>';
+      if (el._h !== ht) { el.innerHTML = ht; el._h = ht; }
+      return;
+    }
     var t = p.t, c = adCrit(t), k = firstOpenCrit(t);
     var base = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
     var baseLeft = TASKS.filter(function (x) { return x.track === base.id && stateOf(x.id) !== "완료"; }).length;
     var chNames = CH.map(function (ch) { return PLAN.channels[ch].short || PLAN.channels[ch].name; }).join(" · ");
     var why = p.mine ? "Brainy가 내 답을 기다려요 — 승인 · 정할 것은 위 「내 차례」나 작업실 대화에서 답해요."
       : p.run ? "Brainy가 지금 이 과를 하는 중이에요 — 위 「지금 하는 것」에서 단계를 봐요."
+      : p.prio ? "홈에서 " + p.prio + (p.prio === "A" ? "(중요 · 급함)" : "(중요 · 여유)") + "로 정한 과예요." + (p.doing ? " 진행 중이에요." : "") + (k ? " 다음 완료 기준: " + md(adCheckText(t,k)) : "")
       : p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(adCheckText(t,k)) : "")
       : t.track === base.id && baseLeft ? esc(base.name || "공통 기반") + " " + baseLeft + "과가 남았어요. 다 끝내야 " + esc(chNames) + " 트랙이 열려요. 이 과가 다음 차례예요."
       : "계획 순서상 다음 과예요.";
+    var cn = !p.mine && !p.run ? currNext(false) : null, lockAB = TASKS.filter(function (x) { var pr = adPrio(x); return (pr === "A" || pr === "B") && adLocked(x); });
+    if (cn && cn.t.id !== t.id) why += ' <span class="small">· 커리큘럼 순서로는 <a href="#book/' + esc(cn.t.id) + '">' + esc(cn.t.id + " " + name(cn.t)) + "</a></span>";
+    if (lockAB.length && !p.mine && !p.run) why += ' <span class="small muted">· ' + esc(lockAB.slice(0, 2).map(function (x) { return x.id; }).join(", ")) + ": A · B 로 정했지만 " + esc(base.name || "공통 기반") + " 뒤에 열려요</span>";
     var chip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
     var acts = p.mine ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">✋ 답하러 가기 →</button>'
       : p.run ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">● 보러 가기 →</button>'
       : p.doing ? '<a class="btn primary" href="#book/' + esc(t.id) + '">이어서 하기 →</a>'
       : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '/read">📖 먼저 읽기</a>';
-    var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
+    var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.prio ? p.prio + " · " + (p.doing ? "이어서 할 과" : "오늘 할 과") : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
       "<h2>" + esc(name(t)) + "</h2>" + (c.N ? '<div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div></div>' : "") +
       '<p class="why">' + why + '</p><div class="acts">' + acts + adMapButton(t) + "</div>";
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
@@ -943,7 +983,7 @@ body.work .book { gap: 16px; }
 
   /* 4주 길 — 줄 = 트랙, 칸 = 주차, 칸 안 = 과 번호. ✓ 끝 · 굵은 테두리 = 오늘 할 과 · 주황 = 진행 · ✋ = 내 차례 · 점선 = 공통 기반 뒤에 열림 · 줄긋기 = 보류 */
   function renderPath() {
-    var pick = todayPick(), today = pick && pick.t.id;
+    var pick = todayPick(), today = pick && pick.t && pick.t.id;
     var base = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
     var baseOpen = TASKS.some(function (x) { return x.track === base.id && stateOf(x.id) !== "완료"; });
     var done = TASKS.filter(function (t) { return stateOf(t.id) === "완료"; }).length, doing = TASKS.filter(function (t) { return stateOf(t.id) === "진행"; }).length;
@@ -1202,6 +1242,7 @@ body.work .book { gap: 16px; }
     window.claude.use("db").then(function (db) {
       if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
       DB = db;
+      NX.marks(function (d) { PRIO = d; if (PLAN) renderSummary(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js)
       TV.connect(db);   // 체화 단어장으로 보낸 것(vo.in) — 단추가 「✓ 있어요」로
       TB.init(db, function () { if (PLAN && view() === "book" && !TB.typing()) { bookSig = ""; renderBook(); } });   // 📘 참고서 (textbook.js) — tb.page · tb.req
       WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); EX_SM = sm; }, function () {});   // 같이 하기 칸 — 대화 저장(ad.talk) · 맥으로 보내기

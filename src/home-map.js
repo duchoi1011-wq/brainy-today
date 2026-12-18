@@ -29,14 +29,17 @@
       var k = tkey(o.title); if (!k) return;
       var cur = by[k];
       if (!cur) { o.key = k; o.title = k; by[k] = o; order.push(k); return; }
-      Object.keys(o).forEach(function (f) { if (f === "st") return; if ((cur[f] == null || cur[f] === "" || cur[f] === 0) && o[f] != null && o[f] !== "") cur[f] = o[f]; });
-      if (o.st === "done") cur.st = "done";   /* 프로젝트 문서의 「끝난 태스크」가 밤 점검 목록보다 새롭다 */
+      Object.keys(o).forEach(function (f) { if (f === "st" || f === "status" || f === "at") return; if ((cur[f] == null || cur[f] === "" || cur[f] === 0) && o[f] != null && o[f] !== "") cur[f] = o[f]; });
+      /* 상태는 더 새로 올라온 쪽 — 밤 점검 목록(snapshot)은 아침 6시 사본이라 그 뒤 맥이 올린 프로젝트 문서의 보류 · 진행이 덮이지 않게(2026-12-18 검수 ①).
+         「끝난 태스크」는 시각과 상관없이 끝 */
+      if (o.st === "done" || (o.at && o.at > (cur.at || 0))) { cur.st = o.st; cur.status = o.status; cur.at = o.at; }
     }
-    ((S.main && S.main.tasks) || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", due: t.due || "", done: +t.done || 0, total: +t.total || 0, next: t.next || "", raw: t.project || "" }); });
+    var mainAt = S.main ? (Date.parse(S.main.tasksUpdatedAt || S.main.generatedAt || "") || 0) : 0;
+    ((S.main && S.main.tasks) || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", at: mainAt, due: t.due || "", done: +t.done || 0, total: +t.total || 0, next: t.next || "", raw: t.project || "" }); });
     Object.keys(S.proj).forEach(function (id) {
-      var P = S.proj[id] || {};
-      (P.tasks || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", due: t.due || "", raw: P.name || "", est: t.estimate || "", worker: t.worker || "" }); });
-      (P.done || []).forEach(function (d) { put({ title: d.title, st: "done", status: "끝", doneAt: d.done || "", raw: P.name || "" }); });
+      var P = S.proj[id] || {}, pAt = Date.parse(P.exportedAt || "") || 0;
+      (P.tasks || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", at: pAt, due: t.due || "", raw: P.name || "", est: t.estimate || "", worker: t.worker || "" }); });
+      (P.done || []).forEach(function (d) { put({ title: d.title, st: "done", status: "끝", at: pAt, doneAt: d.done || "", raw: P.name || "" }); });
     });
     var list = order.map(function (k) {
       var t = by[k], p = projOf(t.raw);
@@ -83,6 +86,8 @@
     }, function () { S.pwErr = "작업실 기록을 못 읽었어요 (연결)"; }).then(function () { S.pwBusy = false; S.pwAt = Date.now(); softRender(); });
   }
   function pwOf(t) { return (S.pw && S.pw.by[t.key]) || null; }
+  /* 추천에 쓰는 지금 상태 — 작업실 문서(pw.data/main)가 태스크 목록보다 새로 올라왔으면 그 상태(보류 · 끝 · 진행)를 따른다 (2026-12-18 검수 ① — 오래된 스냅샷보다 갱신된 상태) */
+  function stLive(t) { var x = pwOf(t), at = S.pw && Date.parse(S.pw.at || "") || 0; return x && x.status && at > (t.at || 0) ? stNorm(x.status) : t.st; }
   function pwAd(t) { var x = pwOf(t); return x && /^[A-Za-z]{1,3}\d{1,3}$/.test(String(x.ad || "")) ? String(x.ad) : ""; }
   function logParse(l) { var m = String(l || "").match(/^\[(\d{4}-\d\d-\d\d)\]\s*([^|]*?)\s*\|\s*(.*)$/); return m ? { d: m[1], kind: m[2], tx: m[3] } : { d: "", kind: "", tx: String(l || "") }; }
   function pwLast(t) { var x = pwOf(t), L = (x && x.log) || []; return L.length ? logParse(L[L.length - 1]) : null; }
@@ -112,9 +117,37 @@
     if (pwAd(t) && appByKey("ad")) return { app: appByKey("ad"), auto: true, ad: true };   /* 작업실이 광고 실습 과와 이어 둔 태스크 */
     return { app: appByKey(appGuess(t)) || appByKey("pw"), auto: true };
   }
-  /* 그 앱의 그 자리 — 작업실은 그 태스크, 광고 실습은 작업실이 맞춰 둔 과(task.ad → #book/<과>) */
-  function appHref(a, t) { return !a ? "../pw/#t/" + encodeURIComponent(t.title) : a.key === "pw" ? a.url + "#t/" + encodeURIComponent(t.title) : a.key === "ad" && pwAd(t) ? a.url + "#book/" + encodeURIComponent(pwAd(t)) : a.url; }
+  /* 그 앱의 그 자리 — 작업실은 그 태스크, 광고 실습은 작업실이 맞춰 둔 과(task.ad → #book/<과>),
+     강의 실습은 #task/<태스크 이름> — 강의 실습이 자기 자료에서 이름이 똑같은 태스크를 찾아 그 강의 · 그 칸을 연다(못 찾으면 「지금」 + 알림, 2026-12-18) */
+  function appHref(a, t) { return !a ? "../pw/#t/" + encodeURIComponent(t.title) : a.key === "pw" ? a.url + "#t/" + encodeURIComponent(t.title) : a.key === "ad" && pwAd(t) ? a.url + "#book/" + encodeURIComponent(pwAd(t)) : a.key === "course" ? a.url + "#task/" + encodeURIComponent(t.title) : a.url; }
   function appLabel(a, t) { return a ? a.name + (a.key === "ad" && pwAd(t) ? " " + pwAd(t) : "") : "작업실"; }
+
+  /* ---------- 지금 할 한 가지 (규칙은 next-one.js NX 한 곳) — 오늘 탭 「지금 한 걸음」이 오늘 계획 · 올린 아침 계획 다음에 쓴다.
+     재료: tasksAll() · A~D(marks/prio) · 다음 한 걸음(밤 점검의 첫 빈 완료 기준 › 작업실 「다음 한 걸음」). 이어진 프로젝트 = 목록에 이름이 맞는 진행 프로젝트(t.proj)뿐.
+     근거(A · B · 진행 프로젝트의 진행 · 기한 · 다음 걸음)가 없으면 null → 예전 순서(아침 제안 · 어젯밤 브리핑). A~D 를 서버에서 아직 못 읽었고 사본도 비었으면 고르지 않는다(C · D 가 잠깐 뜨지 않게) ---------- */
+  /* 오늘 계획에서 체크한 줄의 태스크 — 오늘은 다시 추천하지 않는다(2026-12-18 검수 ①) */
+  function planDoneMap() { return NX.planDoneKeys(S.morning, TODAY); }
+  /* 광고 실습 과와 이어진 일인데 그 과가 아직 안 열렸으면(공통 기반 뒤) 선행 조건 — 광고 문서를 못 읽었으면 막지 않는다(null) */
+  function adBlock(t) { var id = pwAd(t); return id && NX.adLocked(id, softRender) ? "lock" : ""; }
+  /* 지금 할 한 가지에서 뺄 일 — 끝 · 보류(새 상태 기준) · C · D · 안 열린 광고 과 · 오늘 체크한 줄. 오늘 계획 · 올린 아침 계획 줄도 이것으로 거른다 */
+  function nxSkip(t, pd) { var st = stLive(t), p = prioOf(t); return st === "done" || st === "hold" || p === "C" || p === "D" || !!(pd || planDoneMap())[t.key] || !!adBlock(t); }
+  function nxHome() {
+    if (!S.main) return null;
+    if (!S.prioReady && !Object.keys((S.prio && S.prio.p) || {}).length) return null;
+    pwLoad();
+    var pd = planDoneMap(), base = tasksAll().filter(function (t) { return stLive(t) !== "done"; }).sort(tSort);
+    var r = NX.pick(base.map(function (t, i) { var x = pwOf(t), st = stLive(t), p = prioOf(t); return { key: t.key, t: t, st: st, prio: p, due: t.due, next: t.next || (x && x.next) || "", proj: t.proj, today: !!pd[t.key], block: st !== "hold" && p !== "C" && p !== "D" ? adBlock(t) : "", ord: i }; }), { today: TODAY });
+    return r && r.strong ? r : null;
+  }
+  /* 오늘 계획 · 아침 제안 줄의 태스크 — 이름(T- 뗌)이 목록에 똑같이 있을 때만. 없으면 null(줄 글 그대로 보인다) */
+  function taskByName(n) { var k = tkey(n); return k ? tasksAll().filter(function (t) { return t.key === k; })[0] || null : null; }
+  function nxCard(s) {
+    var r = s.nx, t = r.it.t, ta = taskApp(t), p = projMain().filter(function (q) { return q.name === t.proj; })[0];
+    var h = '<section class="card brief stepnow" aria-label="지금 한 걸음"><p class="small muted">☀️ 지금 한 걸음 · ' + esc(s.from) + '</p><p class="stept">' + esc(noT(t.title)) + "</p>";
+    if (r.it.next) h += '<p class="small stepd"><b>▶ 다음</b> ' + esc(noT(r.it.next)) + "</p>";
+    if (r.facts.length) h += '<p class="small muted">' + esc(r.facts.join(" · ")) + (p && p.deliverable ? " — " + esc(p.deliverable) : "") + "</p>";
+    return h + '<div class="row"><a class="btn primary" href="' + esc(appHref(ta.app, t)) + '">' + esc(appLabel(ta.app, t)) + "에서 이어서 →</a></div></section>";
+  }
 
   /* ---------- A~D · 앱 저장 ---------- */
   function prioWrite(key, mut, what) {
@@ -206,14 +239,15 @@
     pwLoad();
     var open = tasksAll().filter(function (t) { return t.st !== "done"; });
     if (!open.length) return "";
-    var by = { A: [], B: [], C: [], D: [], "": [] };
-    open.forEach(function (t) { by[prioOf(t)].push(t); });
-    Object.keys(by).forEach(function (k) { by[k].sort(tSort); });
+    var by = { A: [], B: [], C: [], D: [], "": [] }, held = [];
+    /* 보류(새 상태 기준)는 A · B 위 칸에 올리지 않고 아래 「뒤로 둔 일」 접기에 — 정한 A~D 는 그대로 (2026-12-18 검수 ①) */
+    open.forEach(function (t) { var p = prioOf(t); if ((p === "A" || p === "B") && stLive(t) === "hold") held.push(t); else by[p].push(t); });
+    Object.keys(by).forEach(function (k) { by[k].sort(tSort); }); held.sort(tSort);
     var ab = by.A.concat(by.B), h = '<section class="section" id="today-prio"><div class="progress-row"><div><h2>오늘 할 일 — A · B</h2><p class="small muted">A 중요·급함 → B 중요·여유. 누르면 그 앱의 그 자리로 가요</p></div><a class="btn quiet" href="#work/tasks">모든 태스크 →</a></div>' + prioNotice();
     if (ab.length) h += '<div class="tklist">' + ab.map(function (t) { return '<div class="tkpr pr-' + prioOf(t) + '"><span class="pq-k pq-' + prioOf(t) + '" aria-hidden="true">' + prioOf(t) + "</span>" + taskRow(t) + "</div>"; }).join("") + "</div>";
     else h += '<div class="card"><p class="small muted">A · B 로 정한 일이 아직 없어요' + (by[""].length ? " — 아래 「아직 A~D 안 정한 일 " + by[""].length + "개」를 펼쳐 중요한 것만 A · B 로 올려 주세요." : ".") + "</p></div>";
-    var cd = by.C.concat(by.D);
-    if (cd.length) h += '<section class="card">' + foldHtml("tdCD", "⏸ C · D — 지금은 뒤로 둔 일 <span class=\"pill\">" + cd.length + "</span>", '<p class="small muted">여기 있어도 태스크 상태(할 일 · 진행 · 보류)는 그대로예요 — 오늘 순서만 뒤로. 다시 A · B 로 올리면 위로 가요.</p><div class="tklist">' + cd.map(function (t) { return '<div class="tkpr pr-' + prioOf(t) + '"><span class="pq-k pq-' + prioOf(t) + '" aria-hidden="true">' + prioOf(t) + "</span>" + taskRow(t) + "</div>"; }).join("") + "</div>", { flat: true }) + "</section>";
+    var cd = by.C.concat(by.D, held);
+    if (cd.length) h += '<section class="card">' + foldHtml("tdCD", "⏸ C · D" + (held.length ? " · 보류" : "") + " — 지금은 뒤로 둔 일 <span class=\"pill\">" + cd.length + "</span>", '<p class="small muted">여기 있어도 태스크 상태(할 일 · 진행 · 보류)는 그대로예요 — 오늘 순서만 뒤로. 다시 A · B 로 올리면 위로 가요.' + (held.length ? " 보류인 A · B 는 작업실에서 보류를 풀면 위로 가요." : "") + '</p><div class="tklist">' + cd.map(function (t) { return '<div class="tkpr pr-' + prioOf(t) + '"><span class="pq-k pq-' + prioOf(t) + '" aria-hidden="true">' + prioOf(t) + "</span>" + taskRow(t) + "</div>"; }).join("") + "</div>", { flat: true }) + "</section>";
     /* 안 정한 일은 늘 접어 둔다 — 개수와 정하라는 한 줄만 (34개가 펼쳐져 기록까지 한참 내려가던 것 고침, 2026-12-18 검수) */
     if (by[""].length) h += '<section class="card">' + foldHtml("tdNone", "🗂 아직 A~D 안 정한 일 <span class=\"pill\">" + by[""].length + '</span> <span class="small muted">펼쳐서 A~D 정하기</span>', prioLegend() + '<div class="tklist">' + by[""].map(function (t) { return taskRow(t); }).join("") + "</div>", { flat: true }) + "</section>";
     return h + "</section>";
