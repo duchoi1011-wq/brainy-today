@@ -71,7 +71,7 @@
     const el = $('#saved');
     if (el) {
       el.className = 'saved' + (ok ? '' : ' bad');
-      el.textContent = ok ? `저장됨 ${PF.date(S.updatedAt).split(' ').pop()}` : '이 브라우저에 저장 못 함 — 설정에서 백업하세요';
+      el.innerHTML = ok ? `<span class="sv-w">저장됨 </span>${e(PF.date(S.updatedAt).split(' ').pop())}` : '이 브라우저에 저장 못 함 — 설정에서 백업하세요';
     }
     navDots();
     if (full) render(); else refreshLive();
@@ -107,9 +107,12 @@
     if (v === 'fit') { v = id === 'body' ? 'me' : 'home'; id = ''; }
     if (v === 'pick') { v = id && id !== 'new' ? 'item' : id === 'new' ? 'item' : 'home'; }
     if (v === 'shop') { v = 'home'; id = ''; }
-    const tab = { home: 'home', malls: 'malls', closet: 'closet', repair: 'repair', me: 'me', settings: 'me', item: 'home', feed: 'home', style: 'home' }[v] || 'home';
+    const fromStyle = mem.back === 'style';
+    const TABS = { home: 'home', malls: '', closet: 'closet', repair: 'repair', me: 'me', settings: 'me', item: fromStyle ? 'style' : 'home', feed: fromStyle ? 'style' : 'home', style: 'style' };
+    const tab = v in TABS ? TABS[v] : 'home'; /* 쇼핑몰은 주 메뉴가 아니라 위쪽 「쇼핑몰」 링크가 켜진다 */
     if (v !== 'item' && v !== 'feed') mem.back = null;
     $$('.nav a').forEach((a) => { a.classList.toggle('on', a.dataset.tab === tab); if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $$('[data-top]').forEach((a) => { const on = a.dataset.top === v; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     let html;
     try {
       if (v === 'closet') html = id ? viewGarment(id) : viewCloset();
@@ -130,6 +133,7 @@
     navDots();
     const key = (v || 'home') + '/' + (id || '');
     window.scrollTo(0, key === lastKey ? keepY : 0);
+    if (v === 'me' && id === 'fit' && key !== lastKey) { const f = $('#fitpref'); if (f) { f.scrollIntoView({ block: 'start' }); const hb = f.querySelector('button'); if (hb) hb.focus({ preventScroll: true }); } }
     lastKey = key;
     const t = '핀핏';
     const h1 = view.querySelector('h1');
@@ -208,7 +212,7 @@
     if (active.length) h += `<section class="sec"><div class="sec-h"><h2>진행 중 수선</h2><a href="#repair">전체 ›</a></div><div class="list">${active.slice(0, 3).map(orderItem).join('')}</div></section>`;
     const cats = [['', '전체'], ['top', '상의'], ['bottom', '하의']];
     LIVE.feed = () => (FEED.items || []).filter((f) => !mem.feedCat || PF.fit.groupOf(f.cat) === mem.feedCat).map((f) => pcard(feedCand(f.id), '#feed/' + encodeURIComponent(f.id))).join('');
-    h += `<section class="sec tight"><div class="chips" role="group" aria-label="종류"><a class="chip style-entry" href="#style">✦ 내 스타일 추천</a>${cats.map(([k, l]) => `<button class="chip" data-act="feed-cat" data-v="${k}" aria-pressed="${mem.feedCat === k}">${l}</button>`).join('')}<span class="tiny feed-date">${e(PF.day(FEED.capturedAt))} 몰 화면 기준</span></div>
+    h += `<section class="sec tight"><div class="chips" role="group" aria-label="종류">${cats.map(([k, l]) => `<button class="chip" data-act="feed-cat" data-v="${k}" aria-pressed="${mem.feedCat === k}">${l}</button>`).join('')}<span class="tiny feed-date">${e(PF.day(FEED.capturedAt))} 몰 화면 기준</span></div>
       <div class="pgrid" data-live="feed"></div>
       <p class="tiny">무신사·29CM·유니클로·코오롱몰·ZARA·COS·H&amp;M·W컨셉 상품 상세에서 핀핏 담기와 같은 코드로 읽은 실제 상품이에요. 사진은 각 몰 서버의 원본, 가격·재고는 바뀔 수 있어요.</p></section>`;
     return h;
@@ -234,7 +238,7 @@
     const intent = PF.style.ready() ? PF.style.intentNote(item) : '';
     const silh = silhOf(fc);
     const agreed = mem.silh[item.id];
-    let h = `${mem.back === 'style' ? backLink('#style', '내 스타일') : backLink('#home', '홈')}<div class="detail"><div class="dimg">${photo(item, firstVals)}</div><div class="dinfo">
+    let h = `${mem.back === 'style' ? backLink('#style', '내 스타일 추천') : backLink('#home', '홈')}<div class="detail"><div class="dimg">${photo(item, firstVals)}</div><div class="dinfo">
       <div class="stack s"><span class="brand-n">${e(item.brand || item.shop || PF.host(url))}</span><h1>${e(item.name)}</h1>
         <div class="row">${item.price ? `<span class="price">${won(item.price)}</span>` : ''}<span class="tiny">${e(mall ? mall.name : item.shop || '')}${when ? ' · ' + e(when) : ''}</span>${exPill(item)}${item.status === 'bought' ? `<span class="pill good">${e(item.boughtSize || '')} 삼</span>` : ''}</div></div>
       ${intent ? `<p class="banner warn">${e(intent)}</p>` : ''}
@@ -421,13 +425,33 @@
     for (const x of st.excl) p.push(`${D.excludes[x]} 빼기`);
     return p;
   }
+  /* #style 위: 추천이 쓰는 기준(내 치수 · 기본 핏)을 한 줄로 보이고 「내 치수」에서 확인·수정으로 바로 가기 */
+  function basisLine() {
+    const n = PF.bodyLog.list(S.me).filter((x) => !x.example).length;
+    const fits = Object.entries(C.groups).map(([g, l]) => `${l} ${C.fitPrefs[PF.fit.basePref(S, g)]}`).join(' · ');
+    return { n, fits, rec: n ? `치수 기록 ${n}건` : '치수 기록 없음' };
+  }
+  function basisBar() {
+    const b = basisLine();
+    return `<section class="card quiet basis" aria-label="추천에 쓰는 내 기준"><div class="stack s grow"><span class="eyebrow">추천에 쓰는 내 기준</span><span class="fine">${e(b.rec)} · 기본 핏 ${e(b.fits)}</span></div><div class="row"><a class="btn sm ghost" href="#me">내 치수</a><a class="btn sm ghost" href="#me/fit">기본 핏 확인·수정</a></div></section>`;
+  }
+  /* #me 위: 추천 기준 요약 + 내 스타일 추천 바로가기. 설정 폼·추천 결과는 #style 에만 둔다 */
+  function meBasis() {
+    const b = basisLine();
+    const has = PF.style.isSet(S.style);
+    let st = '아직 저장한 스타일 조건이 없어요';
+    if (has) { const p = PF.style.ready() ? styleParts(S.style) : []; st = '저장한 스타일: ' + (p.length ? p.join(' · ') : '글로 정한 조건'); }
+    return `<section class="card accent" id="me-basis"><div class="row between nowrap" style="align-items:flex-start"><h2>내 추천 기준</h2><a class="btn sm" href="#style">내 스타일 추천 →</a></div>
+      <ul class="reasons"><li>${e(b.rec)}${b.n ? '' : ' — 키·몸무게만 있어도 사이즈를 짐작해요(추정)'}</li><li>기본 핏 ${e(b.fits)}</li><li>${e(st)}</li></ul></section>`;
+  }
   function viewStyle() {
-    if (!PF.style.ready()) return `${backLink('#home', '홈')}<div class="card"><h2>추천 재료를 못 읽었어요</h2><p class="fine">data/style.json — 인터넷 연결을 보고 새로고침해 주세요.</p></div>`;
+    if (!PF.style.ready()) return `<div><h1>내 스타일 추천</h1></div><div class="card"><h2>추천 재료를 못 읽었어요</h2><p class="fine">data/style.json — 인터넷 연결을 보고 새로고침해 주세요.</p></div>`;
     const saved = PF.style.isSet(S.style);
     if (!mem.sd) mem.sd = styleFields(S.style);
     const editing = mem.sEdit != null ? mem.sEdit : !saved;
     LIVE.sres = styleResults;
-    return `${backLink('#home', '홈')}<div><h1>내 스타일</h1><p class="fine">고르거나 말하듯 쓰면 실상품을 내 치수와 같이 견줘 골라요 — 이 기기 안에서만.</p></div>
+    return `<div><h1>내 스타일 추천</h1><p class="fine">고르거나 말하듯 쓰면 실상품을 내 치수와 같이 견줘 골라요 — 이 기기 안에서만.</p></div>
+      ${basisBar()}
       ${editing ? styleEditor(mem.sd, saved) : styleSaved()}
       <div data-live="sres" class="stack l"></div>`;
   }
@@ -688,6 +712,7 @@
         <input id="b-${k}" type="number" inputmode="decimal" step="0.5" min="0" data-body="${k}" value="${v != null ? PF.fmt(v) : ''}" aria-label="${e(d.label)} ${d.unit || 'cm'}"><span class="src tiny">${e(d.unit || 'cm')}</span></div>`;
     }).join('');
     return `<div><h1>내 치수</h1><p class="fine">날짜·방식이 붙은 기록을 모아, 옷 계산에는 <b>1년 안 줄자·수선사 실측</b>을 먼저 써요. 오래된 기록·인바디는 「과거」「추정」으로만 쓰고 재단 실측으로 보내지 않아요.</p></div>
+      ${meBasis()}
       ${PF.store.hasExample(S) ? exBanner() : ''}
       ${BL.list(S.me).filter((x) => !x.example).length ? '' : importCard()}
       <section class="card"><div class="row between"><h2>옷 계산에 쓰는 값</h2><div class="seg" role="group" aria-label="짐작 기준">${[['m', '남성 체형'], ['f', '여성 체형'], ['x', '안 정함']].map(([k, l]) => `<button data-act="sex" data-v="${k}" aria-pressed="${sex === k}">${l}</button>`).join('')}</div></div>
@@ -729,7 +754,7 @@
       for (const [g, m] of Object.entries(S.me.fitAdjust || {})) for (const [a, v] of Object.entries(m || {})) if (v) list.push(`${C.groups[g]} ${(PF.fit.areaDef(g, a) || {}).label || a} ${PF.sign(v)}cm`);
       return list.length ? `<p class="fine">후기로 배운 보정: ${e(list.join(' · '))}</p><button class="btn sm ghost" data-act="adjust-reset">보정 되돌리기</button>` : '<p class="tiny">수선 후기를 남기면 몸 기준 여유가 조금씩 옮겨져요(한 번에 둘레 2cm · 길이 1cm).</p>';
     };
-    return `<section class="card"><h2>핏 취향 · 편한 옷 기준</h2>${groups}<div class="hr"></div><div data-live="adjust"></div></section>`;
+    return `<section class="card" id="fitpref"><h2>핏 취향 · 편한 옷 기준</h2>${groups}<div class="hr"></div><div data-live="adjust"></div></section>`;
   }
 
   /* ════════ 옷장 ════════ */
@@ -1342,7 +1367,7 @@
     const ok = PF.ls.put('pinfit.probe', 1);
     const sv = $('#saved');
     if (!ok && sv) { sv.className = 'saved bad'; sv.textContent = '이 브라우저는 저장을 막아요 — 닫으면 사라져요'; }
-    else if (sv && S.updatedAt) sv.textContent = `저장됨 ${PF.date(S.updatedAt).split(' ').pop()}`;
+    else if (sv && S.updatedAt) sv.innerHTML = `<span class="sv-w">저장됨 </span>${e(PF.date(S.updatedAt).split(' ').pop())}`;
     window.addEventListener('hashchange', route);
     document.addEventListener('click', onClick);
     document.addEventListener('change', onChange);

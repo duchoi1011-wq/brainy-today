@@ -37,6 +37,11 @@ img { display: block; max-width: 100%; }
 .saved.bad { color: var(--bad); font-weight: 600; }
 .iconbtn { min-width: 44px; min-height: 44px; border-radius: var(--r-pill); border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 12px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--ink); }
 .iconbtn:hover { background: var(--sunk); }
+.top .iconbtn { padding: 0 10px; }
+.top .iconbtn.on { background: var(--sunk); font-weight: 800; }
+.top .saved { min-width: 0; }
+@media (max-width: 400px) { .brand span, .sv-w { display: none; } .top { gap: 4px; padding-inline: 10px; } .saved.bad { font-size: 11px; line-height: 1.25; max-width: 96px; text-align: left; } .nav a { font-size: 11px; } }
+.basis { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); background: color-mix(in srgb, var(--bg) 96%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: var(--tab); color: var(--ink3); text-decoration: none; font-size: 12px; font-weight: 500; position: relative; }
 .nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -292,8 +297,7 @@ details.card > summary { margin: -4px 0; }
 .main:has(.pastebar) { gap: 10px; }
 .sizes button .rec.near { background: var(--bg); color: var(--ink2); border: 1px solid var(--line); line-height: 14px; }
 
-/* ── 내 스타일 (#style) — 홈 진입 칩 · 설정 칸 · 추천 줄 · 조합 ── */
-.chip.style-entry { background: var(--info-bg); color: var(--info); border-color: transparent; font-weight: 700; }
+/* ── 내 스타일 (#style) — 설정 칸 · 추천 줄 · 조합 ── */
 .chipwrap { display: flex; flex-wrap: wrap; gap: 8px; }
 .exrow { align-items: center; }
 .exrow .chip { font-weight: 500; color: var(--ink2); }
