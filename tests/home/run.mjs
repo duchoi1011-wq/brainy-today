@@ -13,6 +13,7 @@
    18 검수 재현 ① — 오늘 계획에 남은 보류 A · B 할일 · D 진행 → B · A·B 칸에서 보류 내림 · 오늘 체크한 일 다시 안 뜸 · 새로 올라온 상태 · 계획 줄 실제 대상 링크
    19 모든 태스크 · 프로젝트 상세 — 프로젝트 묶음 · 상태 칸(진행 · 다음 · 보류 · 끝) 개수, 처음엔 진행만, 전체 펼치기 · 접기, 거르면 걸린 칸 펼침
    20 태스크 한 줄 — 눌러 자세히 · 조작 열고 닫기, 저장 · 다시 그리기 · 지도 갔다 뒤로 · 다른 앱 다녀와도 그대로, 오늘 탭 줄은 예전처럼 다 보임, 폰 44px
+   22 자동 A~D(근거 · 직접 바꾸기 · 자동으로) · 보류 확인함(바로가기 · 사유 · 유지 확인 · 사유 바뀌면 다시 · 되돌리기)
    21 정본 프로젝트 순서 — 목록 순서를 바꾸고 손자 프로젝트를 더해도 지도 · 모든 태스크가 같은 순서, 지도 「지금 · 다음」 = 상세 칸 첫 줄(중요도 › 기한 › 이름) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -149,10 +150,14 @@ await test(4, "오늘 탭 — A·B 위, C·D 는 접어서 따로(상태 그대�
   await click(prioBtn(KEY_A, "A")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_A)}] === "A"`, 4000);
   await click('.tab[data-tab="today"]'); await waitFor(`location.hash === "#today" && document.querySelector('#today-prio')`, 4000, "오늘 A·B 칸");
   const t = await ev(`({ ab: [...document.querySelectorAll('#today-prio > .tklist .tk-t')].map(x => x.textContent), cd: document.querySelector('#today-prio [data-k="tdCD"]') ? document.querySelector('#today-prio [data-k="tdCD"]').closest('.fold').classList.contains('open') : null, cdTx: (document.querySelector('#today-prio [data-k="tdCD"]') || {}).textContent || "" })`);
-  ok(t.ab.length === 1 && t.ab[0] === KEY_A, "A·B 목록: " + t.ab);
+  /* 직접 A 가 맨 앞, 나머지는 자동 — 상위 두 갈래(가 · 그 하위 나, 다)의 열린 일이 B. 프로젝트 밖(미소속 · 미분류)은 D, 보류는 A·B · C·D 어디에도 없음 */
+  ok(t.ab.join("|") === [KEY_A, "하위 일 하나", "따로 콘텐츠 대본 쓰기"].join("|"), "A·B 목록: " + t.ab);
   ok(t.cd === false, "C·D 가 펼쳐져 있거나 없음: " + t.cd);
-  ok(/\b1\b/.test(t.cdTx) || /1/.test(t.cdTx), "C·D 수: " + t.cdTx);
-  ok(await ev(`!document.querySelector('#today-prio [data-k="tdNone"]').closest('.fold').classList.contains('open')`), "안 정한 일이 펼쳐져 있음(A·B 가 있어도 없어도 접혀야)");
+  ok(/3/.test(t.cdTx) && !/보류/.test(t.cdTx), "C·D 수(직접 C 1 + 자동 D 2, 보류 빠짐): " + t.cdTx);
+  ok(await ev(`!document.querySelector('#today-prio [data-k="tdNone"]')`), "자동으로 다 매겼는데 안 정한 일 칸이 남음");
+  ok(await ev(`!!document.querySelector('#today-prio .tk-ab .tk-h') && !document.querySelector('#today-prio .tk-ab .tk.open')`), "A·B 줄이 한 줄(접힌 모양)이 아님");
+  ok(await ev(`/직접 정함/.test(document.querySelector('#today-prio .tk-ab .tkpr-b > .pq-why').textContent) && /자동 · 상위 사업 1순위/.test(document.querySelectorAll('#today-prio .tk-ab .tkpr-b > .pq-why')[1].textContent) && !document.querySelector('#today-prio .tk-ab .tkpr > .pq-k')`), "A·B 근거 줄");
+  ok(await ev(`(() => { const h = document.querySelector('#today-hold'); return !!h && !h.querySelector('.fold').classList.contains('open') && /하위 일 멈춤/.test(h.textContent) && !/하위 일 멈춤/.test(document.querySelector('[data-k="tdCD"]').closest('.fold').textContent); })()`), "보류 확인함이 C·D 와 따로 접혀 있지 않음");
   const order = await ev(`(() => { const a = document.querySelector('.stepnow, #today-prio'); const s = [...document.querySelectorAll('#app > *')]; return s.indexOf(document.querySelector('#today-prio')) < s.indexOf(document.querySelector('#today-checks')); })()`);
   ok(order, "A·B 칸이 오늘 체크보다 아래");
 });
@@ -579,8 +584,8 @@ await test(15, "학습 탭 · 작업실 기록 · C·D 는 지금/다음 추천�
   const fl = await text(".pcard2 .pc-flow");
   ok(!/강의 실습/.test(fl) && !/광고 세트/.test(fl) && /C · D 로 뒤로 둔 일 2개/.test(fl), "C·D 가 지금/다음에 나옴: " + fl);
   await home("#today", false);
-  ok(await ev(`!document.querySelector('#today-prio [data-k="tdNone"]').closest('.fold').classList.contains('open') && /A~D 안 정한 일/.test(document.querySelector('#today-prio').textContent)`), "안 정한 일이 펼쳐짐");
-  ok(await ev(`/⏸/.test(document.querySelector('#today-prio').textContent)`), "C·D 칸 없음");
+  ok(await ev(`!document.querySelector('#today-prio [data-k="tdNone"]') && !document.querySelector('#today-prio [data-k="tdCD"]').closest('.fold').classList.contains('open')`), "안 정한 일 칸이 남거나 C·D 가 펼쳐짐");
+  ok(await ev(`/C · D/.test(document.querySelector('#today-prio [data-k="tdCD"]').textContent) && /⏸ 보류 확인함/.test(document.querySelector('#today-hold').textContent)`), "C·D 칸 · 보류 확인함 없음");
   await home("#work/p/" + encodeURIComponent("나 프로젝트 하위"), false);
   ok(/보류/.test(await ev(`[...document.querySelectorAll('.fhead')].map(x => x.textContent).join("|")`)), "보류 칸이 안 보임");
 });
@@ -629,19 +634,23 @@ await test(17, "지금 한 걸음 — 지금 할 한 가지: 진행 프로젝트
   const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);   /* 다른 기기(맥)가 쓴 것처럼 — 실시간으로 들어온다 */
   await home("#today");
   await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
-  /* 정하지 않았어도 진행 프로젝트에서 진행 중 · 기한 지난 일이 먼저 — 다음 걸음 · 방향(프로젝트 · 산출물) · 그 앱의 그 태스크로 */
-  await waitFor(`/진행 프로젝트의 다음 일/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "지금 할 한 가지 카드");
+  /* 정하지 않았어도 상위 사업의 진행 중 · 기한 지난 일이 자동 A — 근거 · 다음 걸음 · 방향(프로젝트 · 산출물) · 그 앱의 그 태스크로 */
+  await waitFor(`/A 중요 · 급함 · 자동/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "지금 할 한 가지 카드");
   let s = await step();
+  ok(/상위 사업 1순위/.test(s.t), "자동 근거 없음: " + s.t);
   ok(/강의 실습 마치기 Part 3/.test(s.t) && /CH2 실습 칸 열기/.test(s.t) && /진행 중/.test(s.t) && /2일 지남/.test(s.t) && /🧭 가 프로젝트 큰 방향/.test(s.t) && /큰 방향 산출물/.test(s.t), "카드 글: " + s.t);
   ok(s.href === "../course/#task/" + encodeURIComponent(KEY_A) && /강의 실습에서 이어서/.test(s.t), "이어서 갈 곳: " + s.href);
   ok(!/어젯밤 브리핑/.test(s.t) && !/광고 세트/.test(s.t), "C 로 정한 일 · 브리핑이 먼저 뜸");
-  /* A 로 정하면 진행 중인 일보다 먼저 */
+  /* 직접 A 로 정하면 자동 A(진행 중)보다 먼저 */
   await click(prioBtn("하위 일 하나", "A")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p["하위 일 하나"] === "A"`, 4000, "A 저장");
-  await waitFor(`/A 중요 · 급함/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "A 가 먼저");
+  await waitFor(`/하위 일 하나/.test((document.querySelector('.stepnow') || {}).textContent || "") && !/· 자동/.test(document.querySelector('.stepnow').textContent)`, 4000, "직접 A 가 먼저");
   s = await step(); ok(/하위 일 하나/.test(s.t) && /자료 모으기/.test(s.t) && /🧭 나 프로젝트 하위/.test(s.t) && /^\.\.\/pw\/#t\//.test(s.href), "A 카드: " + s.t + " " + s.href);
-  /* 근거 있는 일을 다 C · D 로 내리면 — 근거 없는 일은 올리지 않고 예전 순서(어젯밤 브리핑) */
+  /* 둘을 C · D 로 내리면 다음 자동 B(상위 2순위 갈래) — 근거 「자동」 */
   await click(prioBtn("하위 일 하나", "D")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p["하위 일 하나"] === "D"`, 4000);
   await click(prioBtn(KEY_A, "C")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_A)}] === "C"`, 4000);
+  await waitFor(`/따로 콘텐츠 대본 쓰기/.test((document.querySelector('.stepnow') || {}).textContent || "") && /B 중요 · 여유 · 자동/.test(document.querySelector('.stepnow').textContent)`, 4000, "자동 B");
+  /* 근거 있는 일을 다 C · D 로 내리면 — 자동 D(프로젝트 밖)는 올리지 않고 예전 순서(어젯밤 브리핑) */
+  await click(prioBtn("따로 콘텐츠 대본 쓰기", "D")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p["따로 콘텐츠 대본 쓰기"] === "D"`, 4000);
   await waitFor(`/어젯밤 브리핑/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "예전 순서로");
   s = await step(); ok(/다음 한 걸음/.test(s.t) && !/따로 콘텐츠|어디에도 없는|이름 틀린/.test(s.t), "근거 없는 일이 올라옴: " + s.t);
   /* 오늘 계획(직접 고른 것)이 먼저 · 다 끝내면 「이어서」 지금 할 한 가지 */
@@ -662,17 +671,17 @@ await test(18, "검수 재현 ① — 오늘 계획에 남은 보류 A · B 할�
   const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
   const H = "하위 일 멈춤", B = "하위 일 하나";
   await home("#today");
-  await waitFor(`/진행 프로젝트의 다음 일/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "첫 카드");
-  await putDoc("marks/prio", { p: { [H]: "A", [B]: "B", [KEY_A]: "D", "광고 세트 만들기": "C" }, app: {}, at: {} });
+  await waitFor(`/강의 실습 마치기 Part 3/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "첫 카드");
+  await putDoc("marks/prio", { p: { [H]: "A", [B]: "B", [KEY_A]: "D", "광고 세트 만들기": "C", "따로 콘텐츠 대본 쓰기": "D" }, app: {}, at: {} });
   await putDoc("morning/main", { date: TODAY, live: { date: TODAY, plan: [{ text: H + " — 계획에 남은 보류 일", task: "T-" + H, done: false }] } });
   await waitFor(`/B 중요 · 여유/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "B 가 먼저");
   let s = await step();
   ok(/하위 일 하나/.test(s.t) && !/멈춤|강의 실습 마치기/.test(s.t) && /오늘 계획 남은 줄은 뒤로 둔 일 · B 중요/.test(s.t), "지금 한 걸음: " + s.t);
   ok(s.href === "../pw/#t/" + encodeURIComponent(B), "B 링크: " + s.href);
-  /* 오늘 할 일 A · B 칸 — 보류 A 는 위에 없고 「뒤로 둔 일」 접기에 */
-  const ab = await ev(`({ top: [...document.querySelectorAll('#today-prio > .tklist .tk-t')].map(x => x.textContent), fold: [...document.querySelectorAll('#today-prio .card')].map(c => c.textContent).join(" | ") })`);
+  /* 오늘 할 일 A · B 칸 — 보류 A 는 위 · C·D 에 없고 「보류 확인함」에(직접 정한 A 표시와 함께) */
+  const ab = await ev(`({ top: [...document.querySelectorAll('#today-prio > .tklist .tk-t')].map(x => x.textContent), hold: (document.querySelector('#today-hold') || {}).textContent || "", cd: (document.querySelector('[data-k="tdCD"]') || {}).closest ? document.querySelector('[data-k="tdCD"]').closest('.fold').textContent : "" })`);
   ok(ab.top.join("|") === B, "A·B 칸: " + ab.top.join("|"));
-  ok(/C · D · 보류/.test(ab.fold) && ab.fold.includes(H), "보류 A 가 접기에 없음: " + ab.fold.slice(0, 160));
+  ok(ab.hold.includes(H) && /직접 정한 A/.test(ab.hold) && !ab.cd.includes(H), "보류 A 가 보류 확인함에 없음: " + ab.hold.slice(0, 160));
   /* 오늘 계획에서 B 를 체크하면 — 오늘은 다시 추천 안 함(남은 줄은 보류 A 뿐) */
   await putDoc("morning/main", { date: TODAY, live: { date: TODAY, plan: [{ text: H + " — 보류", task: "T-" + H, done: false }, { text: B + " — 오늘 했어요", task: "T-" + B, done: true }] } });
   await waitFor(`/뒤로 둔 일이에요/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "체크한 B 다시 안 뜸");
@@ -684,7 +693,7 @@ await test(18, "검수 재현 ① — 오늘 계획에 남은 보류 A · B 할�
   /* 새 상태 — 밤 점검 목록(06시)은 진행이지만 그 뒤 올라온 프로젝트 문서가 보류면 추천하지 않음 */
   await putDoc("morning/main", { date: "", live: null });
   await putDoc("marks/prio", { p: { "광고 세트 만들기": "C" }, app: {}, at: {} });
-  await waitFor(`/강의 실습 마치기 Part 3/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "진행 일이 먼저(바꾸기 전)");
+  await waitFor(`/강의 실습 마치기 Part 3/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "진행 일이 먼저(바꾸기 전 — 자동 A)");
   const p1 = await doc("proj/p1");
   await putDoc("proj/p1", { ...p1, exportedAt: TODAY + "T23:59:00+09:00", tasks: p1.tasks.map(t => t.title === "T-" + KEY_A ? { ...t, status: "보류" } : t) });
   await waitFor(`!/강의 실습 마치기 Part 3/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "새 보류 상태 반영");
@@ -781,9 +790,9 @@ await test(20, "태스크 한 줄 — 눌러 열고 닫기, 저장 · 다시 그
   ok(await ev(`${row}.classList.contains('open')`), "상세에서 닫혀 있음");
   await click(`.tk-h[data-k="${KEY_A}"]`); await sleep(300);
   ok(await ev(`!${row}.classList.contains('open') && /열기/.test(${row}.querySelector('.tk-h .fx').textContent)`), "다시 눌러도 안 닫힘");
-  /* 오늘 탭 A·B 줄은 예전처럼 다 보임(한 줄 단추 없음) */
+  /* 오늘 탭 A·B 줄도 같은 한 줄 모양(긴 카드 나열 없음) — 연 줄(S.tkOpen)은 여기서도 열린 채, 근거 줄은 늘 보임 */
   await home("#today", false);
-  ok(await ev(`!document.querySelector('#today-prio .tk-h') && [...document.querySelectorAll('#today-prio > .tklist .pq-b')].some(${VIS})`), "오늘 탭 줄 모양이 바뀜");
+  ok(await ev(`!!document.querySelector('#today-prio > .tklist .tk-h') && [...document.querySelectorAll('#today-prio > .tklist .tkpr-b > .pq-why')].some(${VIS}) && document.querySelectorAll('#today-prio > .tklist .tkpr').length <= 5`), "오늘 탭 줄이 한 줄 모양이 아님");
   /* 폰 — 한 줄 단추 44px · 넘침 없음 */
   await size(390, 844, true); await home("#work/tasks", false);
   const ph = await ev(`({ w: document.documentElement.scrollWidth, small: [...document.querySelectorAll('.tk-h, [data-act="tkfoldall"]')].filter(${VIS}).filter(b => b.getBoundingClientRect().height < 43.5).length })`);
@@ -807,16 +816,65 @@ await test(21, "정본 프로젝트 순서 — 지도 · 모든 태스크 같은
     flows: Object.fromEntries([...document.querySelectorAll('.pcard2')].map(c => [c.querySelector('.pc-tt > b').textContent, c.querySelector('.pc-flow').textContent])) })`);
   ok(m.lanes.join("|") === [P_DA, P_GA].join("|"), "지도 방향 줄 순서: " + m.lanes.join("|"));
   ok(m.kids.join("|") === [P_NA, P_RA + "*"].join("|"), "하위 · 손자: " + m.kids.join("|"));
-  ok(/다음 B\s*다 일 B/.test(m.flows[P_DA]), "다 지도 「다음」: " + m.flows[P_DA]);
+  ok(/다음 A\s*다 일 기한/.test(m.flows[P_DA]), "다 지도 「다음」(기한 오늘 → 자동 A): " + m.flows[P_DA]);
   await click('.wseg [data-v="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 6`, 4000, "모든 태스크");
   const g = await grpState();
   ok(g.map(x => x.n).join("|") === [P_DA, P_GA, P_NA, P_RA, "미분류 · 없는프로젝트", "미소속"].join("|"), "목록 묶음 순서: " + g.map(x => x.n).join("|"));
-  ok(/다 일 B/.test(g[0].head), "다 묶음 머리 첫 줄: " + g[0].head);
+  ok(/다 일 기한/.test(g[0].head), "다 묶음 머리 첫 줄: " + g[0].head);
   await home("#work/p/" + encodeURIComponent(P_DA), false);
   await click('.tksum [data-act="tkfoldall"][data-v="open"]'); await sleep(350);
   const rows = await visRows();
-  ok(rows.join("|") === ["다 일 B", "다 일 기한", "따로 콘텐츠 대본 쓰기"].join("|"), "상세 다음 칸 순서(중요도 › 기한 › 이름): " + rows.join("|"));
+  ok(rows.join("|") === ["다 일 기한", "다 일 B", "따로 콘텐츠 대본 쓰기"].join("|"), "상세 다음 칸 순서(자동 A 기한 오늘 › 직접 B › 자동 B): " + rows.join("|"));
   await putDoc("snapshot/main", base);
+});
+
+/* 22 자동 중요·급함 · 보류 확인함 (2026-12-18 동욱 「ABCD 판단은 더 자율적으로 … 보류인 것들은 내가 컨펌 할 수 있게 한구석에 따로 떼 놓고 직관적으로」) */
+await test(22, "자동 A~D(점선 · 근거 · 직접 바꾸기 · 자동으로 되돌리기 · 다른 직접 값 보존) · 보류 확인함(바로가기 · 사유 · 유지 확인 저장 · 사유 바뀌면 다시 확인 · 되돌리기)", async () => {
+  const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
+  const K = "따로 콘텐츠 대본 쓰기", H = "하위 일 멈춤";
+  await home("#work/tasks");
+  await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
+  await click(`.tk-h[data-k="${K}"]`); await sleep(250);
+  const auto = () => ev(`(() => { const b = document.querySelector('${prioBtn(K, "B")}'); const q = b.closest('.pq'); return { cls: b.className, pressed: b.getAttribute('aria-pressed'), why: q.querySelector('.pq-why').textContent, reset: !!q.querySelector('[data-act="tkprioauto"]') }; })()`);
+  let a = await auto();
+  ok(/pq-auto/.test(a.cls) && a.pressed === "false" && /자동 · 상위 사업 2순위/.test(a.why) && !a.reset, "자동 B 표시: " + JSON.stringify(a));
+  await click(prioBtn(K, "C")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(K)}] === "C"`, 4000, "직접 C");
+  a = await auto(); ok(!/pq-auto/.test(a.cls) && /직접 정함 · 자동이면 B/.test(a.why) && a.reset, "직접 정한 뒤: " + JSON.stringify(a));
+  await click(`[data-act="tkprioauto"][data-k="${K}"]`);
+  await waitFor(`!(${JSON.stringify(K)} in window.__fakeDocs()["marks/prio"].data.p)`, 4000, "자동으로 되돌리기");
+  a = await auto(); ok(/pq-auto/.test(a.cls) && !a.reset, "되돌린 뒤 자동 아님: " + JSON.stringify(a));
+  ok((await doc("marks/prio")).p[KEY_C] === "C", "다른 직접 값(광고 세트 C)이 지워짐");
+  /* 오늘 탭 — 보류 바로가기는 주소를 안 바꾸고 확인함을 펼침 */
+  await home("#today", false);
+  await waitFor(`document.querySelector('[data-act="tkholdgo"]')`, 4000, "보류 바로가기");
+  ok(await ev(`!document.querySelector('#today-hold .fold').classList.contains('open')`), "보류 확인함이 처음부터 펼쳐짐");
+  await click('[data-act="tkholdgo"]'); await sleep(300);
+  await waitFor(`/유지 확인 필요 1/.test(document.querySelector('#today-hold').textContent)`, 4000, "확인 표시 읽기");
+  const hb = await ev(`({ hash: location.hash, open: document.querySelector('#today-hold .fold').classList.contains('open'), tx: document.querySelector('#today-hold').textContent })`);
+  ok(hb.hash === "#today" && hb.open, "바로가기: " + JSON.stringify({ hash: hb.hash, open: hb.open }));
+  ok(hb.tx.includes(H) && /유지 확인 필요 1/.test(hb.tx) && /적힌 사유가 없어요/.test(hb.tx) && /작업실에서 재개/.test(hb.tx), "확인함 글: " + hb.tx.slice(0, 200));
+  ok(await ev(`document.querySelector('#today-hold a[href^="../pw/#t/"]').getAttribute('href') === "../pw/#t/" + encodeURIComponent(${JSON.stringify(H)})`), "재개가 작업실 그 태스크가 아님");
+  /* 유지 확인 — 표시만 저장, 상태 그대로 */
+  await click(`[data-act="tkholdkeep"][data-k="${H}"][data-v="keep"]`);
+  await waitFor(`((window.__fakeDocs()["marks/prio"].data.hold || {})[${JSON.stringify(H)}] || {}).at`, 4000, "유지 확인 저장");
+  await waitFor(`/모두 유지 확인함/.test(document.querySelector('#today-hold').textContent) && /✓ 유지 확인/.test(document.querySelector('#today-hold').textContent)`, 3000, "유지 확인 표시");
+  ok((await doc("snapshot/main")).tasks.find(t => t.title === "T-" + H).status === "보류", "태스크 상태가 바뀜");
+  /* 다른 앱에서 새 보류 사유가 오면 다시 확인 필요 */
+  const at = new Date().toISOString();
+  await putDoc("taskwork/pw-hold1", { task: H, from: "프로젝트 작업실", status: "보류", steps: {}, log: [{ at, text: "보류 — 바깥 답 기다림" }], synced: false, updatedAt: at });
+  await waitFor(`/바깥 답 기다림/.test(document.querySelector('#today-hold').textContent) && /유지 확인 필요 1/.test(document.querySelector('#today-hold').textContent)`, 4000, "새 사유 → 다시 확인");
+  /* 다시 확인 → 되돌리기 */
+  await click(`[data-act="tkholdkeep"][data-k="${H}"][data-v="keep"]`);
+  await waitFor(`/모두 유지 확인함/.test(document.querySelector('#today-hold').textContent)`, 4000, "다시 확인");
+  await click(`[data-act="tkholdkeep"][data-k="${H}"][data-v="undo"]`);
+  await waitFor(`!(${JSON.stringify(H)} in (window.__fakeDocs()["marks/prio"].data.hold || {}))`, 4000, "되돌리기 저장");
+  ok(await ev(`/유지 확인 필요 1/.test(document.querySelector('#today-hold').textContent)`), "되돌린 뒤 표시");
+  /* 보류는 지금 한 걸음 · A·B 에 안 뜸 */
+  ok(await ev(`!/${H}/.test((document.querySelector('.stepnow') || {}).textContent || "") && ![...document.querySelectorAll('#today-prio > .tklist .tk-t')].some(x => x.textContent === ${JSON.stringify(H)})`), "보류가 추천 · A·B 에 뜸");
+  await size(390, 844, true); await home("#today", false); await click('[data-act="tkholdgo"]'); await sleep(300);
+  const ph = await ev(`({ w: document.documentElement.scrollWidth, small: [...document.querySelectorAll('#today-hold .hold-act .btn')].filter(b => b.getBoundingClientRect().height < 43.5).length })`);
+  ok(ph.w <= 390 && ph.small === 0, "폰: " + JSON.stringify(ph));
+  await size(1280, 900);
 });
 
 P.close(); chrome.close(); server.close();

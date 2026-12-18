@@ -245,3 +245,61 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tk.tk-c:not(.open) > .fbody .fbody { visibility: hidden; }
 .tk-cr.left { color: var(--ink); }
 .crchips { margin-top: -2px; }
+
+/* ---------- 자동 중요·급함 · 오늘 A·B 한 줄 · 보류 확인함 (2026-12-18 동욱 「ABCD 자율 · 보류는 한구석에 따로 직관적으로」) ---------- */
+.pq-b.pq-auto { border-style: dashed; border-width: 2px; color: var(--ink); }
+.pq-b.pq-auto.pq-A { border-color: var(--warn); color: var(--warn); }
+.pq-b.pq-auto.pq-B { border-color: var(--accent); color: var(--accent); }
+.pq-k.auto, .pq-k.pq-auto-k { background: transparent; border: 2px dashed currentColor; }
+.pq-k.auto.pq-A { color: var(--warn); } .pq-k.auto.pq-B { color: var(--accent); } .pq-k.auto.pq-C { color: var(--warn); } .pq-k.auto.pq-D { color: var(--muted); }
+.pq-k.pq-auto-k { color: var(--muted); font-size: 11px; height: auto; padding: 0 6px; }
+.pq { flex-wrap: wrap; }
+.pq-why { flex-basis: 100%; margin: 2px 0 0; overflow-wrap: anywhere; }
+.pq-reset { min-height: 36px; }
+@media (pointer: coarse) { .pq-reset { min-height: 44px; } }
+.tkpr-b { flex: 1; min-width: 0; }
+.tkpr-b > .pq-why { margin: 0 0 2px; }
+.tk-abn { margin: 0 0 6px; }
+.holdbox { border: 2px solid var(--warn); background: var(--warn-soft); }
+.holdbox .hold-need { color: var(--warn); font-weight: 700; }
+.hold-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.hold-i { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.hold-i.kept { opacity: .8; }
+.hold-tx { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.hold-why { margin: 4px 0 0; }
+.hold-act { gap: 6px; flex-wrap: wrap; }
+@media (pointer: coarse) { .hold-act .btn { min-height: 44px; } }
+#today-prio .tkpr-b .tk-acts .pq-why { display: none; }   /* 오늘 줄은 바깥 근거 한 줄만 — 펼친 자세히에서 되풀이 안 함 */
+.linkish { background: none; border: 0; padding: 0 2px; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; min-height: 24px; }
+@media (pointer: coarse) { .linkish, .tk-abn .linkish { min-height: 44px; display: inline-flex; align-items: center; } }
+#today-hold { scroll-margin-top: 80px; }
+/* 업무 카드 큰 빈칸 고침 (2026-12-18 동욱 폰 캡처 — 「미완 · 끝낸 칸 · 진행 사이 거대 공백」).
+   원인: 접힌 칸(.fbody 0fr)의 속 글(.fin)이 중첩 flex · grid 의 높이 계산(max-content)에는 그대로 들어가 접기 상자가 속 글만큼 커지고,
+   남는 높이가 머리줄(auto 줄)로 늘어나 「끝낸 칸 n개」 머리가 큰 빈칸 가운데에 떴다(WebKit). 접힌 동안 속 글은 높이 계산에서 빼고(max-height 0 · size 담기),
+   상자 안 줄은 위로 붙인다. 열 때 움직임(0fr → 1fr)은 그대로, 닫을 때는 바로 접힌다 */
+.tk .fold:not(.open) > .fbody > .fin,
+.tk-brief .fold:not(.open) > .fbody > .fin,
+.tk.tk-c:not(.open) > .fbody > .fin,
+.fold.tks:not(.open) > .fbody > .fin,
+.fold.pcard:not(.open) > .fbody > .fin,
+#today-prio .fold:not(.open) > .fbody > .fin { max-height: 0; contain: size; }
+.tk, .tk-brief, .tk-brief .fold, .tk .fold, .fold.tks, .fold.pcard { align-content: start; }
+.tk-brief .tb-v > .fold { margin-top: 2px; }
+/* 한눈에 — 목표 · 목적 · 바로 할 일 · 진척 · 남은 기준 (긴 주소는 링크 이름만) */
+.tk-brief a { overflow-wrap: anywhere; }
+.tk-brief code { font: 12.5px/1.4 var(--mono, ui-monospace, monospace); background: var(--surface); border-radius: 5px; padding: 0 4px; overflow-wrap: anywhere; }
+.tb-goal .tb-v b { font-weight: 700; }
+.tb-st { font-weight: 700; }
+.tb-last { margin-top: 2px; color: var(--ink); }
+.tb-no { color: var(--muted); font-weight: 700; }
+/* 이 일 AI와 대화 — 진척 바로 아래, 긴 기준 목록보다 위 */
+.tk-chat { display: flex; margin: 2px 0; }
+.tk-chatb { min-height: 40px; justify-content: center; }
+@media (pointer: coarse), (max-width: 520px) { .tk-chatb { min-height: 44px; flex: 1 1 auto; } }
+/* 대화창 — 이 일에 연결된 맥락 */
+.tkc-ctx { padding: 10px 12px; border-radius: 12px; background: var(--sunk); display: grid; gap: 6px; }
+.tkc-ctx p { margin: 0; }
+.tkc-ctx dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 10px; font-size: 14px; line-height: 1.5; }
+.tkc-ctx dt { color: var(--muted); }
+.tkc-ctx dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 400px) { .tkc-ctx dl { grid-template-columns: 1fr; } .tkc-ctx dd { margin-bottom: 4px; } }

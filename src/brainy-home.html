@@ -412,6 +412,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .bubpics { justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 92%; }
 .bubpics img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
 .sheet textarea { max-height: 160px; }
+/* 폰 — 답할 AI · 모델 줄을 얇게, 키보드가 올라온 동안엔 접어서 입력 칸 · 대화를 가리지 않게(고른 값은 그대로 쓴다) (2026-12-18 검수) */
+@media (max-width: 640px) {
+  .sheet .bar { padding: 8px 8px 8px 12px; row-gap: 4px; }
+  .sheet #home-ai-engine { padding: 2px 12px !important; }
+  .sheet .bp-models { padding: 4px 8px; }
+  .sheet .bp-models .bp-m { min-height: 40px; }
+  .sheet .bp-models .bp-m small { display: none; }
+  .sheet.kb #home-ai-engine, .sheet.kb .bp-models { display: none !important; }
+}
 .ctxchip { font-size: 12px; color: var(--muted); }
 /* notes */
 .composer textarea { min-height: 120px; }
@@ -2836,6 +2845,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       S.toolsOK ? "3. 동욱이 분명히 시키면 볼트에 바로 반영한다. 태스크 고치기(기한·상태·완료 기준)·노트에 넣기처럼 금방 끝나는 건 네가 직접 고치고 어디를 고쳤는지 한 줄로 알린다. 결산·🗳 결산 대기 답·아침 계획 응·/log처럼 오래 걸리거나 캘린더가 필요한 일은 run_command로 맥의 Brainy에게 보낸다(몇 분 뒤 기록 탭 '명령'에 결과). 🗳 결산 대기 목록은 데이터의 '결산 대기'에 있다." : "3. 옵시디언 볼트·Todoist·캘린더에는 여기서 직접 쓰지 않는다. 기록 탭의 '명령' 칸으로 보내면 된다고 안내한다.",
       S.toolsOK ? BRAINY_PARTS.NOTE_RULE.replace(/^- /, "3-1. ") : "",
       "4. 말투: 한국어. 친근하지만 현실적이고 직설적. 사실 → 이유 → 다음 행동. 행동은 짚되 사람은 깎아내리지 않는다. 결정이 가치·방향에 관한 것이면 동욱에게 묻는다. 보통 10줄 이내. 마크다운 기호(#, **, 표)는 쓰지 말고 줄바꿈과 '·', '1.'만 쓴다.",
+      S.chat.task ? "\n" + taskChatCtx(S.chat.task) : "",
       "",
       "=== 데이터 ===",
       chatContext().slice(0, 200000)
@@ -2878,14 +2888,63 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function labelOf(k) { var t = todayList().filter(function (x) { return x.key === k; })[0]; return t ? t.label : k; }
 
   var sheet = document.getElementById("sheet"), msgsIn = document.getElementById("msgs-in"), chatInput = document.getElementById("chat-input");
+  /* 대화 바꾸기 — 쓰던 글 · 붙인 사진은 그 대화 몫으로 남겨 두고(돌아오면 그대로), 새 대화엔 그 대화 몫만. 저장 안 된 대화도 이 창에 남겨 둔다
+     (2026-12-18 동욱 「이 일 AI와 대화 — 이전 대화 · 작성 중 입력 유실 · 혼입 금지」). 답을 받는 중엔 바꾸지 않는다(답이 엉뚱한 대화에 들어가지 않게) */
+  var CHAT_PH = chatInput.placeholder;
+  function chatKeyOf(c) { return c && c.task ? "t:" + tkey(c.task) : "p:" + ((c && c.project) || ""); }
+  function chatBusyNote() { S.chatNote = "앞 대화의 답을 받는 중이라 그 대화를 그대로 보여 줘요 — 답이 끝나거나 「멈추기」 뒤에 다시 눌러 주세요."; }
+  function chatSwap(next) {
+    var from = chatKeyOf(S.chat), to = chatKeyOf(next);
+    S.chatDrafts = S.chatDrafts || {}; S.chatKept = S.chatKept || {};
+    if (from !== to) {
+      if ((chatInput.value || "").trim() || S.chatPics.length) S.chatDrafts[from] = { text: chatInput.value, pics: S.chatPics }; else delete S.chatDrafts[from];
+      if (S.chat.turns.length) S.chatKept[from] = S.chat;
+      var d = S.chatDrafts[to]; delete S.chatDrafts[to];
+      chatInput.value = d ? d.text : ""; S.chatPics = d ? d.pics : []; grow(chatInput);
+    }
+    S.chat = next; S.chatNote = "";
+    renderPics();
+  }
+  function chatCtxText() {
+    var c = S.chat;
+    if (c.task) return "이 일: " + noT(c.task) + (c.project ? " · 「" + c.project + "」" : "") + " — 프로젝트 목표 · 남은 기준 · 바로 할 일을 같이 봐요";
+    return c.project ? "보고 있는 프로젝트: " + c.project + " · 볼트 전체도 함께 봐요" : "내 볼트 전체를 보고 답하고, 부탁하면 앱에 적고 체크해요";
+  }
+  /* 이 일 AI와 대화 — 업무 카드 단추(home-map.js taskChatBtn). 그 일의 대화로 열기만 하고 보내지 않는다. 답할 AI 는 대화창 위 고르기 그대로.
+     같은 일의 대화가 있으면 이어서(이 창에 남은 것 › 저장된 지난 대화 중 최근), 없으면 새로. 맥락은 보낼 때마다 chatRules 가 지금 값으로 붙인다 */
+  function openTaskChat(k) {
+    var t = taskByKey(k), tk = t ? t.key : tkey(k); if (!tk) return;
+    var tp = t ? t.proj || null : ((findTask(k) || {}).proj || {}).name || null;   /* 목록에 없는 일(태스크 화면)은 노트의 프로젝트로 */
+    if (!(S.chat.task && tkey(S.chat.task) === tk)) {
+      if (S.chat.busy) chatBusyNote();
+      else {
+        var kept = (S.chatKept || {})["t:" + tk], rec = (S.threads || []).filter(function (x) { return x.task && tkey(x.task) === tk && (x.turns || []).length; })[0];
+        var useKept = kept && (!rec || (kept.id === rec.id ? String(kept.savedAt || "") >= String(rec.updatedAt || "") : !kept.id));
+        var next = useKept ? kept : rec ? { id: rec.id, at: rec.at, savedAt: rec.updatedAt || "", turns: JSON.parse(JSON.stringify(rec.turns || [])), busy: false, ctl: null, project: rec.project || tp, task: tk }
+          : { turns: [], busy: false, ctl: null, project: tp, task: tk };
+        next.task = tk; if (!next.project) next.project = tp;
+        chatSwap(next); S.thOpen.chat = false; S.thOpen.past = false;
+      }
+    }
+    openChat();
+  }
+  /* 칩 · 버튼으로 바로 묻기 — 쓰던 글은 보낸 뒤 입력 칸에 되돌린다. 답을 받는 중이면 보내지 않고 알린다 */
+  function chatQuick(q) {
+    if (S.chat.busy) { chatBusyNote(); renderChat(); return; }
+    var keep = chatInput.value, kp = S.chatPics; S.chatPics = [];
+    chatInput.value = q; sendChat();
+    if (String(keep || "").trim() || kp.length) { chatInput.value = keep; S.chatPics = kp; grow(chatInput); renderPics(); }
+  }
   function openChat(project, q) {
     if (!S.sample || S.sampleOff) { S.chatUnavailable = true; }
-    if (project !== undefined && project !== S.chat.project) { S.chat = { turns: [], busy: false, ctl: null, project: project }; }
+    if (project !== undefined && (project !== S.chat.project || S.chat.task)) {   /* 프로젝트 · 볼트 대화로 — 일 대화에서 왔어도 */
+      if (S.chat.busy) chatBusyNote(); else chatSwap({ turns: [], busy: false, ctl: null, project: project });
+    }
     if (!S.chat.turns.length && !S.chat.task && !q) { var rec = (S.threads || []).filter(function (x) { return (x.project || null) === (S.chat.project || null) && !x.task && (x.turns || []).length; })[0]; if (rec) resumeChat(rec); }   // 가장 최근 대화를 이어 연다 — 다른 곳(브라우저 · 앱 창 · 폰)에서 쓴 것도 (2026-12-09 앱 규칙 「만들 때」 22 · 예전엔 6시간 안 것만)
     sheet.hidden = false; document.documentElement.classList.add("chat-dock"); fitSheet();
-    document.getElementById("chat-ctx").textContent = S.chat.project ? "보고 있는 프로젝트: " + S.chat.project + " · 볼트 전체도 함께 봐요" : "내 볼트 전체를 보고 답하고, 부탁하면 앱에 적고 체크해요";
+    document.getElementById("chat-ctx").textContent = chatCtxText();
     renderChat();
-    if (q) { chatInput.value = q; sendChat(); } else setTimeout(function () { try { chatInput.focus(); } catch (e) {} }, 50);
+    if (q) chatQuick(q); else setTimeout(function () { try { chatInput.focus(); } catch (e) {} }, 50);
   }
   function closeChat() { sheet.hidden = true; document.documentElement.classList.remove("chat-dock"); sheet.style.height = ""; sheet.style.removeProperty("--kb"); sheet.classList.remove("kb"); render(); }
   /* 아이폰 키보드: 키보드가 올라오면 대화창을 키보드 바로 위로 올리고 보이는 높이에 맞춘다 (그 밖엔 CSS 크기 그대로) */
@@ -2914,8 +2973,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     for (var i = 0; i < 500; i++) if (!have["s" + i]) return "s" + i;   // 지난 대화를 덮어쓰지 않는다 — 예전엔 12칸이 차면 가장 오래된 대화를 지웠다 (2026-12-09 검증: /compact 가 11-08 대화를 덮음 · 앱 규칙 「만들 때」 22 「지우지 않는다」)
     return "t" + Date.now().toString(36);
   }
-  function saveChat() {
-    var c = S.chat; if (!S.db || S.readOnly || !c.turns.length) return;
+  function saveChat(c0) {   /* c0 — 답을 받은 그 대화(그사이 다른 대화로 바뀌었어도 그 대화에만) */
+    var c = c0 || S.chat; if (!S.db || S.readOnly || !c.turns.length) return;
     if (!c.id) { c.id = chatSlot(); c.at = new Date().toISOString(); }
     var first = c.turns.filter(function (t) { return t.role === "user"; })[0];
     c.savedAt = new Date().toISOString();
@@ -2928,7 +2987,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function resumeChat(x) {
     S.chat = { id: x.id, at: x.at, savedAt: x.updatedAt || "", turns: JSON.parse(JSON.stringify(x.turns || [])), busy: false, ctl: null, project: x.project || null, task: x.task || null };
     S.thOpen.chat = false; S.thOpen.past = false;
-    document.getElementById("chat-ctx").textContent = S.chat.project ? "보고 있는 프로젝트: " + S.chat.project + " · 볼트 전체도 함께 봐요" : "내 볼트 전체를 보고 답하고, 부탁하면 앱에 적고 체크해요";
+    document.getElementById("chat-ctx").textContent = chatCtxText();
   }
   function pastThreads(open) {
     var list = (S.threads || []).filter(function (x) { return x.id !== S.chat.id && (x.turns || []).length; }).slice(0, 11);
@@ -2951,7 +3010,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var box0 = document.getElementById("msgs"), top0 = box0 ? box0.scrollTop : 0;
     var h = "";
     if (S.sampleOff || !S.sample) h += '<p class="notice">지금은 Brainy와 대화할 수 없어요. 새로고침해 보고, 그래도 안 되면 맥이 켜져 있는지 확인해 주세요.</p>';
-    if (!S.chat.turns.length) {
+    if (S.chatNote) h += '<p class="notice" role="status">' + esc(S.chatNote) + "</p>";
+    chatInput.placeholder = S.chat.task ? "이 일에 대해 물어보세요" : CHAT_PH;
+    if (!S.chat.turns.length && S.chat.task) {
+      /* 이 일 대화 — 연결된 맥락을 먼저 보여 주고, 칩은 입력 칸에 넣기만(보내기는 동욱) */
+      h += taskChatHello(S.chat.task) || '<p class="small muted">이 일을 지금 태스크 목록에서 못 찾았어요 — 볼트 노트를 보고 답해요.</p>';
+      var tq = ["바로 할 일, 지금 어떻게 시작하면 돼?", "남은 기준 중 막힐 만한 데가 어디야?", "이 일 오늘 끝내려면 순서를 짜 줘"];
+      h += '<p class="small muted">눌러서 입력 칸에 넣고, 고쳐서 보내세요</p><div class="chips" style="flex-wrap:wrap">' + tq.map(function (p) { return '<button class="chip" data-act="chatfill" data-q="' + esc(p) + '">' + esc(p) + "</button>"; }).join("") + "</div>";
+      if (!S.toolsOK && S.sample) h += '<p class="small muted">이 기기에서는 Brainy가 앱에 직접 적는 기능이 꺼져 있어요. 묻고 답하기만 돼요.</p>';
+      h += pastThreads(false);
+    } else if (!S.chat.turns.length) {
       /* 첫 안내 — 공통 부품 글(노트 쓰기 도구 · 앱 고치기 · 사진). 대화가 비었을 때 한 번만 */
       h += BRAINY_PARTS.helloHtml({ what: S.chat.project ? "「" + S.chat.project + "」와 볼트 전체를 보고 답해요. 진행·다음 한 걸음·막힌 데를 물어보세요." : "볼트 전체를 보고 답하고, 기록·체크·메모를 부탁하면 앱에 바로 적어요.", pics: !!S.canImages });
       var pre = S.chat.project
@@ -2980,7 +3048,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     noTDom(msgsIn);
     renderPics();
     var btn = document.getElementById("chat-send"); btn.textContent = S.chat.busy ? "멈추기" : "보내기"; btn.setAttribute("data-act", S.chat.busy ? "chatstop" : "chatsend");
-    var box = document.getElementById("msgs"); box.scrollTop = keep ? top0 : box.scrollHeight;
+    var box = document.getElementById("msgs"); box.scrollTop = keep ? top0 : !S.chat.turns.length && S.chat.task ? 0 : box.scrollHeight;   /* 빈 일 대화는 맥락(목표 · 목적 · 이름)부터 보이게 맨 위 */
   }
   function renderPics() {
     var on = !!(S.sample && !S.sampleOff && S.canImages), full = S.chatPics.length >= (S.maxImages || 5);
@@ -3020,12 +3088,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (sl && !pics.length) { chatInput.value = ""; grow(chatInput); if (/^comp/i.test(sl[1])) homeCompact((sl[2] || "").trim()); else { S.chat = { turns: [], busy: false, ctl: null, project: S.chat.project, task: S.chat.task }; renderChat(); } return; }
     chatInput.value = ""; grow(chatInput); S.chatPics = [];
     var history = S.chat.turns.filter(function (t) { return t.content && !t.err; }).slice(-12).map(function (t) { return { role: t.role, content: t.content }; });
-    S.chat.turns.push({ role: "user", content: q }); S.thOpen.chat = false;
-    if (pics.length) { var ut = S.chat.turns[S.chat.turns.length - 1]; ut.pics = pics.map(function (p) { return p.url; }); ut.picN = pics.length; }
-    var ai = { role: "assistant", content: "", acts: [], pending: true }; S.chat.turns.push(ai);
-    var ctl = new AbortController(); S.chat.busy = true; S.chat.ctl = ctl; renderChat();
+    /* 묻는 대화(c)를 붙잡아 둔다 — 답을 받는 사이 「새 대화」 · 다른 대화로 바뀌어도 답 · 저장은 이 대화에만(다른 대화에 섞이지 않게) */
+    var c = S.chat;
+    c.turns.push({ role: "user", content: q }); S.thOpen.chat = false;
+    if (pics.length) { var ut = c.turns[c.turns.length - 1]; ut.pics = pics.map(function (p) { return p.url; }); ut.picN = pics.length; }
+    var ai = { role: "assistant", content: "", acts: [], pending: true }; c.turns.push(ai);
+    var ctl = new AbortController(); c.busy = true; c.ctl = ctl; renderChat();
     var input = [{ role: "user", content: chatRules() }].concat(history).concat([{ role: "user", content: q }]);
-    var opts = { signal: ctl.signal, onText: function (u) { ai.content = u.text; var el = document.getElementById("bub-" + (S.chat.turns.length - 1)); if (el) { el.textContent = u.text; el.classList.remove("wait"); } else renderChat(); var box = document.getElementById("msgs"); box.scrollTop = box.scrollHeight; } };
+    var opts = { signal: ctl.signal, onText: function (u) { ai.content = u.text; if (S.chat !== c) return; var el = document.getElementById("bub-" + (c.turns.length - 1)); if (el) { el.textContent = u.text; el.classList.remove("wait"); } else renderChat(); var box = document.getElementById("msgs"); box.scrollTop = box.scrollHeight; } };
     if (S.toolsOK) opts.tools = chatTools(); else opts.cache = false;
     if (pics.length) opts.images = pics.map(function (p) { return p.file; });
     S.sample(input, opts).then(function (r) {
@@ -3035,7 +3105,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       if (c === "not_granted" || c === "sampling_disabled" || c === "capability_disabled" || c === "capability_removed" || c === "not_declared") { S.sampleOff = true; ai.err = "Claude 사용이 허락되지 않았어요."; }
       else if (c === "tools_unavailable") { S.toolsOK = false; ai.err = "이 기기에서는 앱에 직접 적기가 안 돼요. 다시 보내면 묻고 답하기로 해요."; }
       else { if (c !== "refused") ai.content = (e && e.text) || ai.content; else ai.content = ""; ai.err = c === "cancelled" ? "멈췄어요." : c === "rate_limited" ? "지금은 요청이 많아요. 잠시 뒤 다시 보내 주세요." : c === "refused" ? "이 요청에는 답하지 못했어요." : c === "image_rejected" ? "이 사진은 읽을 수 없어요. 다른 사진으로 보내 주세요." : c === "prompt_too_large" ? "데이터가 너무 많아요. 새 대화로 다시 물어봐 주세요." : "답을 끝까지 받지 못했어요. 다시 보내 주세요."; }
-    }).then(function () { S.chat.busy = false; S.chat.ctl = null; saveChat(); renderChat(); render(); });
+    }).then(function () { c.busy = false; c.ctl = null; S.chatNote = ""; saveChat(c); renderChat(); render(); });
   }
   function keepChat(i) {
     var t = S.chat.turns[i], q = S.chat.turns[i - 1]; if (!t || !S.db) return;
@@ -3121,18 +3191,19 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "expand") { var key = t.getAttribute("data-key"); S.expanded[key] = !S.expanded[key]; render(); return; }
     if (act === "fold") { var fk = t.getAttribute("data-k"), fbox = t.closest(".fold"), fon = !(fbox && fbox.classList.contains("open")); S.thOpen[fk] = fon; if (fbox) { fbox.classList.toggle("open", fon); t.setAttribute("aria-expanded", String(fon)); var fx = t.querySelector(".fx"); if (fx) fx.textContent = fon ? "접기 ▴" : "펼치기 ▾"; } else render(); return; }
     if (act === "mark") { toggleMark(t.getAttribute("data-key")); return; }
-    if (act === "chat") { if (!sheet.hidden) { closeChat(); return; } openChat(S.tab === "work" && S.projOpen ? S.projOpen : (S.chat.project && S.tab === "work" ? S.chat.project : null)); return; }
+    if (act === "chat") { if (!sheet.hidden) { closeChat(); return; } openChat(S.tab === "work" && S.projOpen ? S.projOpen : (S.chat.project && !S.chat.task && S.tab === "work" ? S.chat.project : null)); return; }   /* 이 일 대화의 프로젝트를 물려받지 않는다 — Brainy 단추는 볼트 · 프로젝트 대화 */
     if (act === "chatclose") { closeChat(); return; }
     if (act === "chatpicx") { var px = S.chatPics.splice(+t.getAttribute("data-i"), 1)[0]; if (px) { try { URL.revokeObjectURL(px.url); } catch (e) {} } renderPics(); return; }
-    if (act === "chatnew") { clearChatPics(); if (S.chat.ctl) S.chat.ctl.abort(); S.chat ={ turns: [], busy: false, ctl: null, project: S.chat.project }; renderChat(); return; }
+    if (act === "chatnew") { clearChatPics(); if (S.chat.ctl) S.chat.ctl.abort(); S.chatNote = ""; S.chat ={ turns: [], busy: false, ctl: null, project: S.chat.project, task: S.chat.task || null }; renderChat(); return; }   /* 이 일 대화면 같은 일로 새 대화 */
     if (act === "chatsend") { sendChat(); return; }
     if (act === "chatstop") { if (S.chat.ctl) S.chat.ctl.abort(); return; }
-    if (act === "chatq") { chatInput.value = t.getAttribute("data-q"); sendChat(); return; }
+    if (act === "chatq") { chatQuick(t.getAttribute("data-q")); return; }
+    if (act === "chatfill") { var fq = t.getAttribute("data-q"), fc = chatInput.value.replace(/\s+$/, ""); chatInput.value = fc ? fc + "\n" + fq : fq; grow(chatInput); try { chatInput.focus(); } catch (e) {} return; }   /* 이 일 대화 칩 — 넣기만, 보내기는 동욱 */
     if (act === "chatsay") { var ci = +t.getAttribute("data-i"); speak("c" + ci, S.chat.turns[ci].content); renderChat(); return; }
     if (act === "chatkeep") { keepChat(+t.getAttribute("data-i")); return; }
     if (act === "taskopen") { location.href = "../pw/#t/" + encodeURIComponent(String(t.getAttribute("data-title") || "").replace(/^T-/, "")); return; }   // 태스크 작업실은 프로젝트 작업실 앱으로 옮김 (2026-12-09 동욱 「새 앱으로 옮김」)
     if (act === "taskback") { S.taskOpen = null; render(); window.scrollTo(0, 0); return; }
-    if (act === "chattask") { var tt = t.getAttribute("data-title"), th = findTask(tt); S.chat = { turns: [], busy: false, ctl: null, project: th ? th.proj.name : null, task: tt }; openChat(S.chat.project); return; }
+    if (act === "chattask") { openTaskChat(t.getAttribute("data-title")); return; }   /* 태스크 화면 「이 태스크 묻기」도 같은 길 — 답 받는 중 · 쓰던 글을 지킨다 */
     if (act === "wview") { S.wView = t.getAttribute("data-v"); render(); return; }
     if (act === "vdom") { S.vDom = t.getAttribute("data-v"); S.vCat = "all"; S.vIdx = 0; S.vFlip = false; render(); return; }
     if (act === "vcat") { S.vCat = t.getAttribute("data-v"); render(); return; }

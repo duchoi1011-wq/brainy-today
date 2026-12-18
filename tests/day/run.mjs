@@ -180,9 +180,17 @@ await test(2, "빈 오늘 — 맨 위 입구 · 열린 태스크 추천과 이�
   ok(names[0] === "강의 실습 마치기 Part 3" && /진행 중/.test(r[0].why) && /기한 2일 지남/.test(r[0].why), "첫 추천 · 이유: " + JSON.stringify(r[0]));
   ok(!names.includes("광고 세트 만들기") && !names.includes("하위 일 멈춤"), "C · 보류가 추천에 있음: " + names);
   const all = await ev(`[...document.querySelectorAll('#today-day ol.dq-recs > li .dq-tx b')].map(b => b.textContent)`);
-  ok(all.includes("어디에도 없는 일") && all.includes("이름 틀린 프로젝트 일"), "프로젝트 밖 태스크가 추천 목록에 없음: " + all);
-  ok(await ev(`document.querySelector(".dq-back .fhead")?.getAttribute("aria-expanded") === "false" && document.querySelectorAll(".dq-sk [data-act=daydetail]").length === 2 && !document.querySelector(".dq-sk [data-act=daypick]")`), "추천 제외 목록과 상세 이동");
-  ok(/2개/.test(t.back), "뺀 개수: " + t.back);
+  /* 미소속 · 미분류 일은 자동 D(직접 안 정함)라 추천에서 빠지고 「추천에서 뺀 일」 목록으로 접근 — 총수 = 추천 + 제외 */
+  ok(!all.includes("어디에도 없는 일") && !all.includes("이름 틀린 프로젝트 일"), "자동 D 인 미소속 · 미분류 일이 추천 목록에 있음: " + all);
+  const sk = await ev(`[...document.querySelectorAll(".dq-sk [data-act=daydetail]")].map(b => ({ k: b.getAttribute("data-k"), t: b.textContent }))`);
+  ok(sk.some(x => x.k === "어디에도 없는 일") && sk.some(x => x.k === "이름 틀린 프로젝트 일"), "미소속 · 미분류 일이 추천 제외 목록에 없음: " + JSON.stringify(sk));
+  ok(sk.some(x => /보류/.test(x.t)) && sk.some(x => /C/.test(x.t)), "보류 · C 가 추천 제외 목록에 없음: " + JSON.stringify(sk));
+  ok(await ev(`document.querySelector(".dq-back .fhead")?.getAttribute("aria-expanded") === "false" && !document.querySelector(".dq-sk [data-act=daypick]")`), "추천 제외 목록은 접힘 · 바로 시작 없음");
+  ok(sk.length === 4 && /4개/.test(t.back), "뺀 개수: " + t.back + " / 목록 " + sk.length);
+  ok(r.length >= 1 && !r.some(x => sk.some(y => x.k === "t:" + y.k)), "추천과 제외 목록이 겹침 — 추천 " + r.length + " · 제외 " + sk.length);
+  /* 업무 대화 진입 — 추천 상세 열면 버튼 하나 */
+  await click(`.dq-rec:first-child [data-act="daymore"]`);
+  ok(await ev(`document.querySelectorAll('.dq-rec:first-child [data-act="taskchat"]').length`) === 1, "추천 상세에 이 일 AI와 대화 단추가 하나가 아님");
 });
 
 await test(3, "말 → 계획 검토 — 저장 · 연결 없이 제안 · 고른 태스크 열쇠 · 오늘 할 부분 그대로 · 확인한 줄만 · 중복 안 넣음", async () => {
@@ -398,9 +406,9 @@ await test(10, "미소속 일로 이동하면 접힌 묶음이 열리고 완료�
   await click('.dq-now [data-act="daydone"]');
   await waitFor("document.querySelector('.dq-r.st-done')");
   ok(await ev("!document.querySelector('.stepnow')"), "완료한 일의 예전 추천이 다시 나타남");
-  const key = "어디에도 없는 일", rec = `.dq-rec[data-k="t:${key}"]`;
-  await click(rec + ' [data-act="daymore"]');
-  await click(rec + ' [data-act="daydetail"]');
+  const key = "어디에도 없는 일";   /* 자동 D 라 추천이 아니라 「추천에서 뺀 일」 목록에서 상세로 */
+  await click('.dq-back .fhead');
+  await click(`.dq-sk [data-act="daydetail"][data-k="${key}"]`);
   await waitFor("location.hash === '#work/tasks' && document.querySelector('.tk-c.open[data-k=\"어디에도 없는 일\"]')");
   await sleep(400);
   ok(await ev(`(() => { const h = document.querySelector('.tk-c.open[data-k="어디에도 없는 일"] .tk-h'), r = h.getBoundingClientRect(); return getComputedStyle(h).visibility === "visible" && r.top > 0 && r.bottom < innerHeight; })()`), "미소속 태스크가 접혔거나 화면 밖에 있음");

@@ -419,7 +419,7 @@
         h += '<label class="small muted" for="day-ed-' + esc(x.id) + '">고치기 — 말하듯이 (예: 4시 30분 T3로) · 이은 태스크는 그대로</label><input id="day-ed-' + esc(x.id) + '" class="dq-ed" data-dayed="' + esc(x.id) + '" value="' + esc(S.dayEdDraft != null ? S.dayEdDraft : DAYP.toLine(x, dayApps())) + '" autocomplete="off">' +
           '<div class="row"><button type="button" class="btn primary" data-act="dayedsave" data-id="' + esc(x.id) + '">저장</button><button type="button" class="btn quiet" data-act="dayedno">그만</button></div>';
       } else {
-        if (t) h += taskBrief(t, taskApp(t));
+        if (t) h += taskBrief(t, taskApp(t)) + taskChatBtn(t);
         if (x.raw && x.raw !== x.text) h += '<p class="small muted">말한 것: 「' + esc(x.raw) + "」</p>";
         h += '<div class="row dq-acts">' + (g ? '<a class="btn" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>" : "") +
           (t ? '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button>' : "") +
@@ -440,7 +440,7 @@
     h += '<div class="dq-rb"><button type="button" class="btn quiet" data-act="dayadd" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 오늘에 넣기">넣기</button>' +
       '<button type="button" class="btn quiet" data-act="daypick" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 바로 시작">▶</button>' +
       (t ? '<button type="button" class="btn quiet" data-act="daymore" data-id="' + esc(r.key) + '" aria-expanded="' + on + '" aria-label="' + esc(r.text) + ' 더 보기">⋯</button>' : "") + "</div>";
-    if (on && t) h += '<div class="dq-more">' + taskBrief(t, ta) + '<div class="row dq-acts">' + goBtn(ta, t, "", "에서 진행 →") + '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button></div></div>';
+    if (on && t) h += '<div class="dq-more">' + taskBrief(t, ta, { chat: true }) + '<div class="row dq-acts">' + goBtn(ta, t, "", "에서 진행 →") + '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button></div></div>';
     return h + "</li>";
   }
   function dayMic() {
