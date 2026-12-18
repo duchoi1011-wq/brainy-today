@@ -311,3 +311,6 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .dq-sk { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 @media (pointer: coarse) { .tkday, .pc-pick, .tkvseg > button { min-height: 44px; } }
 @media (max-width: 420px) { .tkday, .pc-pick { min-height: 44px; } .tkday { padding: 0 8px; margin-right: 6px; } .tk-hr > .tk-h { padding-right: 6px; } }
+/* 단독 태스크 — 프로젝트 없이 하는 정상 묶음(미분류 .tkx 와 달리 경고 톤이 아님) */
+.fold.pcard.tksolo { border-left-color: var(--accent, var(--line)); }
+.lane-solo .pcard2 { border-style: solid; }

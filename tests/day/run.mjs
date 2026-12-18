@@ -172,9 +172,10 @@ const SENT = "10시에 운동 30분 하고, 점심 먹고 따로 콘텐츠 대�
 
 await test(2, "빈 오늘 — 맨 위 입구 · 열린 태스크 추천과 이유 · 보류 · C 뺌 · 예전 지금 한 걸음 그대로", async () => {
   await home("#today");
-  const t = await ev(`({ first: (() => { const s = [...document.querySelectorAll('#app > section, #app > div.card')]; return s[0] && s[0].id; })(), input: !!document.getElementById('day-input'), step: !!document.querySelector('.stepnow'),
+  const t = await ev(`({ first: (() => { const s = [...document.querySelectorAll('#app > section, #app > div.card')]; return s[0] && s[0].id; })(), second: (() => { const s = [...document.querySelectorAll('#app > section, #app > div.card')]; return s[1] && s[1].id; })(), input: !!document.getElementById('day-input'), step: !!document.querySelector('.stepnow'),
     back: (document.querySelector('.dq-back') || {}).textContent || "" })`);
-  ok(t.first === "today-day", "맨 위가 오늘 하루가 아님: " + t.first);
+  ok(t.first === "today-checks", "맨 위가 오늘 루틴(#today-checks)이 아님: " + t.first);
+  ok(t.second === "today-day", "오늘 루틴 다음이 오늘 하루가 아님: " + t.second);
   ok(t.input, "입력 칸 없음");
   ok(t.step, "비었을 때 예전 지금 한 걸음이 사라짐");
   const r = await recs(), names = r.map(x => x.t);

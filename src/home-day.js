@@ -72,7 +72,7 @@
     var inM = dayPkIn(), by = {}, docs = S.main ? tasksAll().map(function (t) {
       var st = stLive(t), a = dayTaskAppOf(t), x = inM[t.key], m = "";
       try { m = missionOf(t) || ""; } catch (e) {}
-      var d = { key: t.key, title: noT(t.title), mission: noT(m), project: t.proj || t.group || "", app: a && a.name ? a.name + (dayAdCode(t) ? " " + dayAdCode(t) : "") : "", next: st !== "done" ? dayStep(t) : "", st: st, today: x ? x.state || "todo" : "", lock: false };
+      var d = { key: t.key, title: noT(t.title), mission: noT(m), project: tgWhere(t), app: a && a.name ? a.name + (dayAdCode(t) ? " " + dayAdCode(t) : "") : "", next: st !== "done" ? dayStep(t) : "", st: st, today: x ? x.state || "todo" : "", lock: false };
       try { d.lock = st !== "done" && st !== "hold" && !!adBlock(t); } catch (e) {}
       by[t.key] = d; return d;
     }) : [];
@@ -129,7 +129,7 @@
   function dayCtx(excl) {
     excl = excl || {};
     var tasks = dayOpenTasks().map(function (t) {
-      var o = { key: t.key, title: noT(t.title), project: t.proj || t.group || "", next: dayStep(t), why: "", criteria: [], status: stLive(t), app: "", blocked: false };
+      var o = { key: t.key, title: noT(t.title), project: tgWhere(t), next: dayStep(t), why: "", criteria: [], status: stLive(t), app: "", blocked: false };
       try { var w = whatOf(t); if (w && w.tx) o.why = clip(noT(w.tx), 300); } catch (e) {}
       try { o.criteria = critLive(t).filter(function (c) { return !c.done; }).map(function (c) { return c.t; }).slice(0, 12); } catch (e) {}
       try { var ta = taskApp(t); o.app = (ta && ta.app && ta.app.key) || ""; } catch (e) {}
@@ -306,9 +306,10 @@
     if (P === R && fresh) { R.shut = false; S.dayShowOrig = false; dayRevJump(); }
     if (P === R && (R.status === "wait" ? R.seq == null || !dayPlanCtl : R.status === "ready" && R.local && !dayPlanTouched(R) && R.ctxSig !== dayCtxSig())) dayPropose(true, "", true);
   }
-  /* 처음 들어올 때 — 지난 스크롤 위치 복원보다 이 칸이 먼저, 위 고정 단추 아래(scroll-margin)에 */
+  /* 처음 들어올 때 — 지난 스크롤 위치 복원보다 이 칸이 먼저, 위 고정 단추 아래(scroll-margin)에.
+     2026-12-19 오늘 루틴이 첫 카드 — 그냥 들어올 때(#today)는 루틴을 뛰어넘지 않는다. 주소로 이 칸을 부를 때(#today/day)만 내려간다 */
   function dayRevJump() {
-    var go = function () { if (S.tab !== "today" || !S.dayRev || S.dayRev.shut) return; dayStopRestore(); var el = document.getElementById("today-day"); if (el) el.scrollIntoView({ block: "start" }); };
+    var go = function () { if (S.tab !== "today" || !S.dayRev || S.dayRev.shut || location.hash !== "#today/day") return; dayStopRestore(); var el = document.getElementById("today-day"); if (el) el.scrollIntoView({ block: "start" }); };
     setTimeout(go, 0); setTimeout(go, 150);
   }
   function dayRevOpen() {
@@ -625,7 +626,7 @@
   /* 태스크 카드 단추 — 제목 · 프로젝트 › 미션 · 실행 앱 · 근거 · 오늘 할 부분(또는 다음 걸음) · 주의. o = { why, step, stepLabel, rec, find, cls } */
   function dayPickBtn(r, t, o, dis) {
     o = o || {};
-    var d = dayFindDoc(t.key) || { project: t.proj || t.group || "", mission: "", app: "", st: stLive(t) }, wn = dayFindWarn(d), on = r.pick === t.key;
+    var d = dayFindDoc(t.key) || { project: tgWhere(t), mission: "", app: "", st: stLive(t) }, wn = dayFindWarn(d), on = r.pick === t.key;
     var where = [d.project, d.mission].filter(Boolean).join(" › ");
     return '<button type="button" class="btn dqp-c' + (o.cls || "") + '" data-act="dayp-pick" data-row="' + r.i + '" data-k="' + esc(t.key) + '"' + (o.find ? ' data-src="find"' : "") + ' aria-pressed="' + on + '"' + (wn && wn.off && !on ? " disabled" : dis) + ">" +
       '<span class="dqp-ct"><b>' + esc(noT(t.title)) + "</b>" + (on ? '<span class="pill good">고름</span>' : o.rec ? '<span class="pill">추천</span>' : "") + (wn ? '<span class="pill warn">' + esc(wn.t) + "</span>" : "") + "</span>" +
@@ -951,12 +952,13 @@
   function dayHashJump() {
     if (S.tab !== "today") S.dayRevSeen = false;   /* 다시 들어오면 예전 말 정리를 다시 펼친다 */
     if (location.hash !== "#today/day" || S.tab !== "today") { S.dayJumped = ""; return; }
-    if (S.dayRev && !S.dayRev.shut) return;
+    /* 2026-12-19 — 말 검토가 열려 있어도 주소를 #today/day 로 바꾸면 이 칸으로 (예전엔 열린 검토면 그냥 돌아가 맨 위 루틴에 머묾). 열린 검토일 땐 입력에 초점은 안 줌 */
     var key = location.hash + "|" + S.dayReady; if (S.dayJumped === key) return; S.dayJumped = key;
     var go = function () {
-      if (location.hash !== "#today/day" || (S.dayRev && !S.dayRev.shut)) return;
+      if (location.hash !== "#today/day") return;
       dayStopRestore();
       var sec = document.getElementById("today-day"); if (!sec) return; sec.scrollIntoView({ block: "start" });
+      if (S.dayRev && !S.dayRev.shut) return;
       var el = document.getElementById("day-input"); if (el && document.activeElement !== el && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) el.focus({ preventScroll: true });
     };
     setTimeout(go, 0); setTimeout(go, 120);
@@ -983,7 +985,7 @@
   function dayPkBulk(arr, inM) {   /* 미션 일괄선택 대상 — 고를 수 있고(보류 · 끝 · 이미 오늘 아님) 앞 과 먼저도 아닌 것만. 그 밖은 수동 개별 선택 그대로 */
     return arr.filter(function (t) { var s = stLive(t); return (s === "doing" || s === "todo") && !dayPkWhy(t, inM) && !adBlock(t); });
   }
-  function dayPkMis(name) {   /* 지금 화면 기준 그 미션의 줄들(누르는 순간 다시 계산 — 그사이 바뀐 것 반영). name "" = 미션 미지정 */
+  function dayPkMis(name) {   /* 지금 화면 기준 그 미션의 줄들(누르는 순간 다시 계산 — 그사이 바뀐 것 반영). name "" = 미션 없이 하는 일 */
     var ms = missionsOf(S.dpk.proj); if (!ms.length) return [];
     var cand = dayPkList(S.dpk.proj).filter(function (t) { var s = stLive(t); return s === "doing" || s === "todo"; }), G = MISSION.group(ms, cand), out = [];
     if (name === "") return misOrder(G.none);
@@ -1023,8 +1025,8 @@
         G.groups.concat(G.none.length ? [{ name: "", tasks: G.none, none: true }] : []).forEach(function (g) {
           if (!g.tasks.length) return;
           var arr = misOrder(g.tasks), nf = arr.filter(function (t) { return !dayPkWhy(t, inM); }).length, ns = arr.filter(function (t) { return K.sel[t.key]; }).length;
-          var bk = dayPkBulk(arr, inM), allOn = bk.length && bk.every(function (t) { return K.sel[t.key]; }), mn = g.none ? "미션 미지정" : g.name;
-          h += '<div class="dpk-m-h"><b>' + (g.none ? "📎 미션 미지정" : "🎯 " + esc(g.name)) + '</b><span class="small muted">' + (ns ? ns + "개 고름 · " : "") + (nf > bk.length ? "지금 가능 " + bk.length + "개 · 앞 과 먼저 " + (nf - bk.length) + "개" : "지금 가능 " + nf + "개") + "</span>" +
+          var bk = dayPkBulk(arr, inM), allOn = bk.length && bk.every(function (t) { return K.sel[t.key]; }), mn = g.none ? "미션 없이 하는 일" : g.name;
+          h += '<div class="dpk-m-h"><b>' + (g.none ? "📎 미션 없이 하는 일" : "🎯 " + esc(g.name)) + '</b><span class="small muted">' + (ns ? ns + "개 고름 · " : "") + (nf > bk.length ? "지금 가능 " + bk.length + "개 · 앞 과 먼저 " + (nf - bk.length) + "개" : "지금 가능 " + nf + "개") + "</span>" +
             (bk.length > 1 ? '<button type="button" class="btn quiet dpk-mis" data-act="daypkmis" data-v="' + esc(g.none ? "" : g.name) + '" aria-label="' + esc(mn) + (allOn ? " 고른 것 풀기" : " 고를 수 있는 " + bk.length + "개 고르기") + '"' + (K.busy ? " disabled" : "") + ">" + (allOn ? "이 미션 풀기" : "이 미션 고르기 (" + bk.length + ")") + "</button>" : "") + "</div>" +
             '<ul class="dpk-list">' + arr.map(one).join("") + "</ul>";
         });
@@ -1104,7 +1106,7 @@
   /* ---------- 📅 어디서든 한 개 「오늘에 담기」 — 프로젝트 · 모든 태스크 · 오늘 A·B · 추천에서 뺀 일 · 단독 주소(#work/tasks/<이름>) 같은 단추 하나 ----------
      진행 · 다음만(보류 · 끝은 단추 없음 · 안 열린 광고 과는 담을 수 있음 — 계획만). 이미 오늘에 있으면 「📅 오늘」 → 오늘 보기. 저장은 dayWrite(day/<오늘>), 줄은 dayNew(task key 그대로, src "고름").
      태스크 자체는 바꾸지 않는다. 같은 태스크는 한 번만(다른 기기 · 두 번 누름은 저장 직전 다시 확인). S.tkDayMsg = { k, t, err, undo } — 그 줄 아래 한 줄 */
-  function dayWhere(t) { if (!t) return ""; var m = missionOf(t); return (t.proj || t.group || "") + (m ? " › " + m : ""); }
+  function dayWhere(t) { if (!t) return ""; var m = missionOf(t); return (tgWhere(t)) + (m ? " › " + m : ""); }
   function dayTkBtn(t, o) {
     o = o || {}; if (!t) return "";
     var st = stLive(t), x = dayPkIn()[t.key], nm = noT(t.title);

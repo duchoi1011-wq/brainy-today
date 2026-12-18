@@ -1,4 +1,12 @@
-    /* 순서 (2026-12-05 UI·UX 설계 1차 — 프로젝트/Brainy 홈/UI·UX 설계.md §5·§7): 지금 한 걸음 → 오늘 체크 → 오늘 계획 → 점검·브리핑·오늘 기록(접힘) → 앱 모음(맨 아래 공통) */
+  function viewToday() {
+    var m = S.main, d = NOW;
+    var title = (d.getMonth() + 1) + "월 " + d.getDate() + "일 <span class='muted' style='font-weight:500'>" + DOW[d.getDay()] + "</span>";
+    var wk = "W" + isoWeek(d);
+    var sub = wk + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : "");
+    // 「기록하러 가기」는 뺌 (2026-12-05 설계 1차 — 오늘 체크가 바로 아래로 올라와 같은 자리로 가는 단추가 됨)
+    var listen = (m && canSpeak) ? '<div class="row"><button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button></div>" : "";
+    var h = headView(title, sub, listen) + statusNotice();
+    /* 순서 (2026-12-05 UI·UX 설계 1차 — 프로젝트/Brainy 홈/UI·UX 설계.md §5·§7): (2026-12-19부터 🔁 오늘 루틴(기본 기록 + 내 루틴) → 🗓 오늘 하루 →) 지금 한 걸음 → 오늘 계획 → 점검·브리핑·오늘 기록(접힘) → 앱 모음(맨 아래 공통) */
     var canCmd = S.db && !S.readOnly && S.mcp && cmdTriggerId();
     var fresh = (S.reports || []).filter(function (r) { return r.status !== "답함" && r.kind !== "morning" && r.date >= ymd(new Date(NOW.getTime() - 3 * 86400000)); });
     var repCmd = function (r) { return lastCmd(function (t) { return t.indexOf("reports/" + r.id + ")") >= 0; }); };
@@ -10,15 +18,13 @@
     }).join("");
     /* 🗓 오늘 하루(home-day.js)가 맨 위 — 오늘 목록을 만든 뒤에는 그 칸의 「지금 할 일」이 지금 한 걸음을 대신한다(같은 자리 두 장 안 띄움).
        완료·미룬 일을 다시 추천하지 않고, 처음 비었을 때만 예전 「지금 한 걸음」 그대로 */
+    /* 🔁 오늘 루틴이 맨 위 첫 카드(2026-12-19 동욱 「삶에서 반복적으로 진행해야 될 게 루틴이고 브레이닝홈에서 첫 체크 돼야 되는 일」) — 기존 기록 칸 + 내 루틴, 그다음 🗓 오늘 하루 */
+    h += routineSection(m);
     h += daySection();
     if (!dayItems().length) h += stepCard(m);
     if (!m) return h + morningCard(canCmd, true) + repHtml + emptyMain();
     h += todayPrioSection();   /* A · B 태스크 — 지금 한 걸음 바로 아래 (2026-12-18) */
 
-    var items = todayItems(), list = todayList(), done = list.filter(function (x) { return items[x.key]; }).length;
-    var p = list.length ? Math.round(done / list.length * 100) : 0;
-    var day = curDay(), w = S.db && !S.readOnly;
-    h += '<section class="section" id="today-checks"><div class="progress-row"><div><h2>오늘 체크</h2><p class="small muted">항목을 누르면 여기서 바로 써요</p></div><div class="ring" style="--p:' + p + '"><span>' + done + "/" + list.length + "</span></div></div><div class='checks'>" + checkRows(list, day, w, true) + "</div></section>";
     h += morningCard(canCmd, true);
     var b = m.brainy;
     var rest = repHtml + '<section class="card fcard">' + foldHtml("tdBrief", "🌙 어젯밤 브리핑 · 잘한 것 · 직면할 것", '<div class="md"><p>' + esc(b.line) + '</p><dl class="kv"><dt>오늘 한 걸음</dt><dd>' + esc(b.next) + "</dd><dt>잘한 것</dt><dd>" + esc(b.good) + "</dd><dt>직면할 것</dt><dd>" + esc(b.confront) + "</dd></dl></div>", { flat: true, extra: '<span class="small muted">' + esc(md(m.date)) + "</span>" }) + "</section>";
@@ -83,4 +89,133 @@
     return '<section class="card fcard">' + foldHtml("tdNote", "📓 오늘 기록 <span class=\"pill\">" + parts.length + "칸 중 " + nf + "칸 씀</span>", '<div class="dnote">' + body + '<p class="small muted">볼트 데일리 노트 그대로 · ' + esc(c.exportedAt ? whenKo(c.exportedAt) + " 기준" : "") + "</p></div>", { flat: true }) + "</section>";
   }
 
-  /* ---------- 오늘 체크 줄
+  /* ---------- 🔁 오늘 루틴 (#today-checks · 주소 #today/routine, 2026-12-19 동욱 「삶에서 반복적으로 진행해야 될 게 루틴 · 브레이닝홈에서 첫 체크」) — 오늘 탭 첫 카드.
+     위: 기본 기록 칸(checkRows 그대로 — 같은 키 · 같은 쓰기 칸 · 지난 기록은 기록 탭) · 아래: 내 루틴(계산은 src/home-routine.js RTN).
+     내 루틴 목록 marks/routines · 그날 체크 checks/<오늘>.routine — 서버에서 한 번 읽은 뒤에만 쓴다(S.rtReady · S.checksLive).
+     저장이 실패하면 화면을 되돌리고 알린다. 화면을 연 채 자정을 넘기면 어제 날짜로는 체크하지 않는다(RTN.sameDay). 볼트는 안 바꾼다. ---------- */
+  function rtLive() { return RTN.sameDay(TODAY, new Date()); }
+  function routineSection(m) {
+    var list = m ? todayList() : [], day = curDay(TODAY), items = day.items || {}, live = rtLive(), w = !!(S.db && !S.readOnly && S.checksLive) && live;   /* 기록 문서를 서버에서 읽기 전엔 기본 기록 · 내 루틴 체크 모두 꺼 둠(덮어쓰기 방지) */
+    var done = list.filter(function (x) { return items[x.key]; }).length, R = S.rtReady ? RTN.progress(S.rt, TODAY, day.routine) : { done: 0, total: 0 };
+    var all = list.length + R.total, dn = done + R.done, p = all ? Math.round(dn / all * 100) : 0;
+    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted">오늘 반복할 일 · 체크하면 바로 저장돼요 · 요일마다 다르게 정할 수 있어요 · <a class="rt-skip" href="#today/day" data-act="rtskip">오늘 하루로 건너뛰기 ↓</a></p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
+    if (!live) h += '<p class="notice warn" role="alert">날짜가 바뀌었어요 — 이 화면은 ' + esc(md(TODAY)) + ' 기준이라 체크를 막았어요. <button type="button" class="btn" data-act="rtreload">오늘로 새로고침</button></p>';
+    if (live && S.db && !S.readOnly && !S.checksLive) h += '<p class="small muted" role="status">오늘 체크 기록을 서버에서 읽는 중이에요 — 읽은 뒤에 체크가 켜져요.</p>';
+    h += m ? "<div class='checks'>" + checkRows(list, day, w, true) + "</div>" : '<p class="small muted" role="status">기본 기록 칸을 불러오는 중이에요…</p>';
+    return h + rtMine(day, w) + "</section>";
+  }
+  function rtMine(day, w) {
+    var h = '<div class="rt-mine" id="rt-mine"><h3>내 루틴</h3>';
+    if (!S.rtReady) return h + '<p class="small muted" role="status">' + (S.rtErr ? "내 루틴을 읽지 못했어요 — 인터넷을 확인하고 새로고침해 주세요. 읽기 전엔 바꾸지 않아요." : "내 루틴을 서버에서 읽는 중이에요… 읽은 뒤에 체크 · 더하기가 켜져요.") + "</p></div>";
+    var map = day.routine || {}, due = RTN.dueList(S.rt, TODAY), ok = w, off = S.rt.filter(function (r) { return r.paused; }), rest = S.rt.length - off.length - due.length;
+    if (!S.rt.length) h += '<p class="small muted">아직 내 루틴이 없어요 — 아래 「루틴 관리」에서 반복할 일을 더해 보세요.</p>';
+    else if (!due.length) h += '<p class="small muted">오늘 요일에 할 내 루틴은 없어요.</p>';
+    else h += '<ul class="rt-list">' + due.map(function (r) {
+      var on = !!map[r.id], pend = !!S.rtPend[r.id];
+      return '<li><button type="button" class="rt-ck' + (on ? " on" : "") + '" data-act="rtcheck" data-id="' + esc(r.id) + '" aria-pressed="' + on + '"' + (ok && !pend ? "" : " disabled") + '><span class="box">' + CHECK_SVG + '</span><span class="rt-t">' + esc(r.title) + '</span><span class="pill">' + (pend ? "저장 중…" : esc(RTN.daysLabel(r.days))) + "</span></button></li>";
+    }).join("") + "</ul>";
+    if (rest > 0) h += '<p class="small muted">다른 요일 루틴 ' + rest + "개는 그날 보여요.</p>";
+    if (S.rtMsg) h += '<p class="dq-msg' + (S.rtMsg.err ? " err" : "") + '" role="' + (S.rtMsg.err ? "alert" : "status") + '">' + esc(S.rtMsg.t) + "</p>";
+    return h + foldHtml("rtEdit", "⚙ 루틴 관리 · 더하기" + (off.length ? ' <span class="pill">쉬는 중 ' + off.length + "</span>" : ""), rtManage(w), { flat: true, open: !S.rt.length }) + "</div>";   /* 처음(루틴 0개)엔 더하기 칸을 펼쳐 둠 */
+  }
+  /* 요일 고르기 — 매일 · 평일 · 주말 한 번에, 요일 칩은 켜고 끄기(빈 배열 = 매일, 하루는 꼭 남김) */
+  function rtDayChips(cur, act, id, ok) {
+    var d = RTN.cleanDays(cur), s = d.join(","), dis = ok ? "" : " disabled", aid = esc(id || "");
+    var pre = [["매일", ""], ["평일", "1,2,3,4,5"], ["주말", "0,6"]].map(function (x) { var on = s === x[1]; return '<button type="button" class="chip' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-act="' + act + '" data-id="' + aid + '" data-days="' + x[1] + '"' + dis + ">" + x[0] + "</button>"; }).join("");
+    var dw = [1, 2, 3, 4, 5, 6, 0].map(function (i) { var on = !d.length || d.indexOf(i) >= 0; return '<button type="button" class="chip rt-dw' + (on ? " on" : "") + '" aria-pressed="' + on + '" aria-label="' + RTN.DOW[i] + '요일" data-act="' + act + '" data-id="' + aid + '" data-dw="' + i + '"' + dis + ">" + RTN.DOW[i] + "</button>"; }).join("");
+    return '<div class="rt-days" role="group" aria-label="반복 요일">' + pre + '<span class="rt-sep" aria-hidden="true"></span>' + dw + "</div>";
+  }
+  function rtChipDays(t, cur) {
+    var p = t.getAttribute("data-days"); if (p != null) return p ? p.split(",").map(Number) : [];
+    var base = RTN.cleanDays(cur), i = +t.getAttribute("data-dw"); if (!base.length) base = [0, 1, 2, 3, 4, 5, 6];
+    var k = base.indexOf(i); if (k >= 0) base.splice(k, 1); else base.push(i);
+    return base.length ? RTN.cleanDays(base) : null;
+  }
+  function rtManage(w) {
+    var ok = w && S.rtReady && !S.rtBusy && !!S.main, h = "";
+    h += '<div class="rt-add"><label class="small" for="rt-new">새 루틴 · 반복 요일</label><div class="rt-addrow"><input id="rt-new" data-rt="1" type="text" maxlength="60" autocomplete="off" placeholder="예: 물 2L 마시기" value="' + esc(S.rtDraft) + '"' + (ok ? "" : " disabled") + '><button type="button" class="btn primary" data-act="rtadd"' + (ok ? "" : " disabled") + ">＋ 더하기</button></div>" + rtDayChips(S.rtNewDays, "rtnewday", "", ok) + "</div>";
+    if (!S.main) h += '<p class="small muted">기본 기록 칸을 읽은 뒤에 더할 수 있어요 — 같은 이름을 막으려고요.</p>';
+    var on = S.rt.filter(function (r) { return !r.paused; }), off = S.rt.filter(function (r) { return r.paused; });
+    if (on.length) h += '<h4 class="rt-h4">켜진 루틴 ' + on.length + "</h4><ul class=\"rt-mng\">" + on.map(function (r) { return rtMngRow(r, ok); }).join("") + "</ul>";
+    if (off.length) h += '<h4 class="rt-h4">쉬는 루틴 ' + off.length + "</h4><ul class=\"rt-mng\">" + off.map(function (r) { return rtMngRow(r, ok); }).join("") + "</ul>";
+    if (S.rtBusy) h += '<p class="small muted" role="status">저장 중…</p>';
+    return h;
+  }
+  function rtMngRow(r, ok) {
+    var ed = !!(S.rtEd && S.rtEd.id === r.id), dis = ok ? "" : " disabled", id = esc(r.id);
+    var h = '<li class="rt-m' + (r.paused ? " off" : "") + '"><div class="rt-mh"><span class="rt-t">' + esc(r.title) + '</span><span class="pill">' + esc(r.paused ? "쉬는 중 · " + md(r.paused) + "부터" : RTN.daysLabel(r.days)) + '</span></div><div class="row rt-mb">';
+    if (r.paused) h += '<button type="button" class="btn" data-act="rtresume" data-id="' + id + '"' + dis + ">다시 켜기</button>";
+    else h += '<button type="button" class="btn" data-act="rted" data-id="' + id + '" aria-expanded="' + ed + '"' + dis + ">" + (ed ? "닫기" : "요일 바꾸기") + '</button><button type="button" class="btn" data-act="rtpause" data-id="' + id + '"' + dis + ">쉬기</button>";
+    h += "</div>";
+    if (ed) h += rtDayChips(S.rtEd.days, "rteday", r.id, ok) + '<div class="row"><button type="button" class="btn primary" data-act="rtedsave" data-id="' + id + '"' + dis + ">요일 저장</button></div>";
+    return h + "</li>";
+  }
+  /* 목록 저장 — 서버에 닿은 뒤에만 「저장했어요」, 실패면 원래 목록으로 되돌림.
+     실패한 값이 받침(shim) 사본으로 다시 와도 보이지 않게 S.rtBad 로 거른다(다음 성공 · 다른 서버 값이 오면 풀림) */
+  function rtSave(res, msg) {
+    if (res.err) { S.rtMsg = { t: res.err, err: true }; render(); return Promise.resolve(false); }
+    if (!rtLive()) { S.rtMsg = { t: "날짜가 바뀌었어요 — 새로고침한 뒤 바꿔 주세요", err: true }; render(); return Promise.resolve(false); }
+    if (!S.db || S.readOnly || !S.rtReady || S.rtBusy) return Promise.resolve(false);
+    var prev = S.rt, next = res.list;
+    S.rt = next; S.rtBusy = true; S.rtMsg = null; render();
+    return S.db.doc("marks/routines").set(RTN.toDoc(next)).then(function () {
+      S.rtBusy = false; S.rtBad = null; S.rtMsg = { t: msg }; render(); return true;
+    }, function (e) {
+      S.rtBusy = false; S.rtBad = JSON.stringify(next); S.rt = prev;
+      S.rtMsg = { t: "저장하지 못해 되돌렸어요 (" + ((e && e.code) || "연결 확인") + ") — 잠시 뒤 다시 해 주세요", err: true }; render(); return false;
+    });
+  }
+  function rtFind(id) { return S.rt.filter(function (r) { return r.id === id; })[0]; }
+  /* 그날 체크 — 오늘 문서(checks/<오늘>)의 routine 칸만. 실패하면 그 칸을 원래대로(updatedAt 을 올려 늦게 온 실패 사본에 덮이지 않게) */
+  function rtCheck(id) {
+    var r = rtFind(id);
+    if (!rtLive()) { S.rtMsg = { t: "날짜가 바뀌었어요 — 새로고침한 뒤 오늘 루틴을 체크해 주세요", err: true }; render(); return; }
+    if (!r || !RTN.isDue(r, TODAY) || !S.rtReady || !S.checksLive || S.rtPend[id]) return;
+    var had = (curDay(TODAY).routine || {})[id] || null, at = new Date().toISOString();
+    S.rtPend[id] = true; S.rtMsg = null;
+    var p = saveDay(function (b) { b.routine = RTN.toggle(b.routine, id, at); }, false, TODAY);
+    if (!p) { delete S.rtPend[id]; render(); return; }
+    p.then(function () { delete S.rtPend[id]; softRender(); }, function () {
+      delete S.rtPend[id];
+      var c = S.checks[TODAY];
+      if (c) { c.routine = Object.assign({}, c.routine || {}); if (had) c.routine[id] = had; else delete c.routine[id]; c.updatedAt = new Date().toISOString(); }
+      S.rtMsg = { t: "「" + r.title + "」 체크를 저장하지 못해 되돌렸어요 — 잠시 뒤 다시 눌러 주세요", err: true }; render();
+    });
+  }
+  function rtAdd() {
+    if (!S.main) return;
+    var el = document.getElementById("rt-new"); if (el) S.rtDraft = el.value;
+    var res = RTN.add(S.rt, S.rtDraft, S.rtNewDays, new Date(), todayList().map(function (x) { return x.label; }));
+    rtSave(res, res.item ? "「" + res.item.title + "」 루틴을 더했어요 · " + RTN.daysLabel(res.item.days) : "").then(function (ok) { if (ok) { S.rtDraft = ""; S.rtNewDays = []; render(); } });
+  }
+  /* 주소 #today/routine — 이 카드로(들어올 때 한 번). 「오늘 하루로 건너뛰기」는 #today/day 로 주소를 바꾸고 그 칸으로 */
+  function rtHashJump() {
+    if (location.hash !== "#today/routine" || S.tab !== "today") { S.rtJumped = ""; return; }
+    if (S.rtJumped) return; S.rtJumped = "1";
+    var go = function () { if (location.hash !== "#today/routine") return; dayStopRestore(); var el = document.getElementById("today-checks"); if (el) el.scrollIntoView({ block: "start" }); };
+    setTimeout(go, 0); setTimeout(go, 120);
+  }
+  function rtSkip() {
+    if (location.hash !== "#today/day") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today/day"); lastHash = location.hash; } catch (e) {} }
+    S.dayJumped = location.hash + "|" + S.dayReady;   /* 다음 그리기에서 한 번 더 내려가지 않게 */
+    dayStopRestore();
+    var sec = document.getElementById("today-day"); if (sec) sec.scrollIntoView({ block: "start" });
+    var inp = document.getElementById("day-input"); if (inp && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) inp.focus({ preventScroll: true });
+  }
+  function rtAct(act, t, ev) {
+    if (!/^rt/.test(act || "")) return false;
+    var id = t.getAttribute("data-id");
+    if (act === "rtskip") { if (ev) ev.preventDefault(); rtSkip(); return true; }
+    if (act === "rtreload") { location.reload(); return true; }
+    if (act === "rtcheck") { rtCheck(id); return true; }
+    if (act === "rtadd") { rtAdd(); return true; }
+    if (act === "rtnewday") { var nd = rtChipDays(t, S.rtNewDays); if (nd) { S.rtNewDays = nd; render(); } return true; }
+    if (act === "rted") { var r0 = rtFind(id); S.rtEd = S.rtEd && S.rtEd.id === id ? null : (r0 ? { id: id, days: r0.days.slice() } : null); render(); return true; }
+    if (act === "rteday") { if (S.rtEd && S.rtEd.id === id) { var ed = rtChipDays(t, S.rtEd.days); if (ed) { S.rtEd.days = ed; render(); } } return true; }
+    if (act === "rtedsave") { if (!S.rtEd || S.rtEd.id !== id) return true; var r1 = rtFind(id), dd = S.rtEd.days; rtSave(RTN.setDays(S.rt, id, dd), "「" + (r1 ? r1.title : "") + "」 → " + RTN.daysLabel(dd)).then(function (ok) { if (ok) { S.rtEd = null; render(); } }); return true; }
+    if (act === "rtpause") { var r2 = rtFind(id); rtSave(RTN.pause(S.rt, id, TODAY), "「" + (r2 ? r2.title : "") + "」 쉬는 중 — 「쉬는 루틴」에서 다시 켤 수 있어요"); if (S.rtEd && S.rtEd.id === id) S.rtEd = null; return true; }
+    if (act === "rtresume") { var r3 = rtFind(id); rtSave(RTN.resume(S.rt, id), "「" + (r3 ? r3.title : "") + "」 다시 켰어요"); return true; }
+    return true;
+  }
+
+  /* ---------- 오늘 체크 줄 — 오늘 탭은 보기, 기록 탭은 쓰기 ---------- */

@@ -77,7 +77,7 @@ t("4 조립한 홈 — 미션 · 고르기 · 단건 담기 · 단독 주소 (�
   const map = fs.readFileSync(path.join(ROOT, "src", "home-map.js"), "utf8"), day = fs.readFileSync(path.join(ROOT, "src", "home-day.js"), "utf8");
   /* 지도 카드: 단추는 </a> 뒤 형제 */
   const pw = map.slice(map.indexOf("function projCardW("), map.indexOf("function viewMap("));
-  ok(/projCard\(p, list, child\) \+ '<button[^']*pc-pick/.test(pw), "지도 카드 단추가 링크 밖 형제가 아님");
+  ok(/projCard\(p, list, child(?:, label)?\) \+ '<button[^']*pc-pick/.test(pw), "지도 카드 단추가 링크 밖 형제가 아님");
   const pcBody = map.slice(map.indexOf("function projCard("), map.indexOf("function projCardW("));
   ok(/<\/a>";\s*\n?\s*\}\s*$/.test(pcBody.trimEnd()) || /<\/div><\/a>";/.test(pcBody), "지도 카드(projCard)가 </a>로 끝나지 않음");
   /* 단독 주소는 그리기만 — 저장(dayWrite)은 단추(daytk)에서만 */

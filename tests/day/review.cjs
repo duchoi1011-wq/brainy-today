@@ -36,6 +36,7 @@ const stubs = {
   appsAll: () => APPS, appByKey: k => APPS.find(a => a.key === k) || null,
   taskApp: t => ({ app: APPS.find(a => a.key === t.app) || APPS[1], auto: true }),
   appHref: (a, t) => a.url + "#t/" + encodeURIComponent(t.title), appLabel: a => a.name, appWait: () => false,
+  tgWhere: t => (t.solo ? "단독 태스크" : t.proj || t.group || ""),
   missionOf: t => t.mission || "", nextOf: t => (t.next ? { tx: t.next } : null), adBlock: () => "", pwAd: t => t.code || "", whatOf: () => null, critLive: () => [],
   grow: () => {}, taskBrief: () => "", taskChatBtn: () => "", goBtn: () => "", whenKo: () => ""
 };

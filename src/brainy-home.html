@@ -10,6 +10,7 @@
 /*@include learn-note.css*/
 /*@include home-map.css*/
 /*@include home-day.css*/
+/*@include home-routine.css*/
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
 :root {
   --bg: #eef0ec;
@@ -481,6 +482,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include day-find.js*/
 /*@include day-intent.js*/
 /*@include home-mission.js*/
+/*@include home-routine.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include workout-log.js*/
@@ -516,6 +518,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     ledger: null, morning: null, cmds: [], cfg: {}, mcp: null, mcpOff: false,
     cal: {}, calDay: null, reports: [], ans: {}, ansBusy: {}, ansMsg: {}, lgSel: {}, ic: {}, icQ: {}, icBusy: {}, lgT: {}, lgQ: {}, lgAsk: {}, lgCmdLocal: {}, lgBusy: false, lgMsg: "", tw: {}, twRun: {}, twDraft: {}, noteView: null, tasklog: [], tlDraft: {}, tlBusy: {}, tlMsg: {},
     day: null, dayYd: null, dayReady: false, dayDraft: "", dayMsg: null, dayMore: {}, dayEdit: null, dayEdDraft: null, dayUndo: null, dayListen: false, dayPlan: null,
+    rt: [], rtReady: false, rtErr: false, rtBusy: false, rtBad: null, rtMsg: null, rtPend: {}, rtDraft: "", rtNewDays: [], rtEd: null,   /* 🔁 내 루틴 (home-today.js routineSection · RTN) */
     prio: {}, prioReady: false, prioSaving: {}, prioDone: {}, prioBad: {}, prioMsg: "", tkAppOpen: null, tkFilter: {}, tkOpen: {}, tkFoldMsg: "",
     triggers: null, trigState: "idle", trigMsg: "", trigAt: 0, cmdText: "", autoState: {}, nrDraft: {}, moBusy: false, moMsg: null, retrying: {}, thOpen: {}, exp: {}, dl: null, insta: [], igThumb: {}, igCap: {}, igBusy: {}, igMsg: {}, igOpen: {}, igFix: {}, cmdBusy: false, cmdMsg: "", midBusy: false, midMsg: null, fireAsk: null, fired: {}
   };
@@ -596,7 +599,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     return b;
   }
   function saveDay(mutate, silent, dk) {
-    if (!S.db || S.readOnly) return;
+    /* 날짜 문서(checks)를 서버에서 한 번 읽기 전엔 쓰지 않는다 — 빈 사본으로 통째로 써서 그날 기록을 덮지 않게 (2026-12-19 검수). 쓰던 글은 기기 초안에 남아 읽힌 뒤 draftsResume 이 넣는다 */
+    if (!S.db || S.readOnly || !S.checksLive) return;
     dk = dk || dayKey();
     var body = curDay(dk);
     mutate(body);
@@ -661,15 +665,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     return '<div class="card"><h3>아직 올라온 데이터가 없어요</h3><p class="muted">밤 점검이 끝나면 Brainy가 오늘 계획·프로젝트·건강·위키를 여기에 올려요.</p></div>';
   }
 
-  function viewToday() {
-    var m = S.main, d = NOW;
-    var title = (d.getMonth() + 1) + "월 " + d.getDate() + "일 <span class='muted' style='font-weight:500'>" + DOW[d.getDay()] + "</span>";
-    var wk = "W" + isoWeek(d);
-    var sub = wk + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : "");
-    // 「기록하러 가기」는 뺌 (2026-12-05 설계 1차 — 오늘 체크가 바로 아래로 올라와 같은 자리로 가는 단추가 됨)
-    var listen = (m && canSpeak) ? '<div class="row"><button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button></div>" : "";
-    var h = headView(title, sub, listen) + statusNotice();
-/*@include home-today.js*/ — 오늘 탭은 보기, 기록 탭은 쓰기 ---------- */
+/*@include home-today.js*/
   function checkRows(list, day, w, writing) {
     var items = day.items || {}, h = "";
     list.forEach(function (x) {
@@ -690,7 +686,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     return foldHtml("vf:" + key, '<span class="small">볼트 노트에 이미 쓴 글 ' + n.chars + "자</span>", '<div class="md">' + mdHtml(n.body) + "</div>", { extra: '<span class="small muted">' + esc(c.exportedAt ? whenKo(c.exportedAt) : "") + "</span>" });
   }
   function viewWrite() {
-    var day = curDay(), w = S.db && !S.readOnly, list = todayList();
+    var day = curDay(), w = S.db && !S.readOnly && S.checksLive, list = todayList();
     var d = NOW, h = '<p class="small muted">' + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + " · " + esc(daySyncLine()) + "</p>";
     if (!S.main) return h + emptyMain();
     return h + "<div class='checks'>" + checkRows(list, day, w, true) + "</div>";
@@ -3155,6 +3151,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (window.ANAV) window.ANAV.mount();
     document.body.setAttribute("data-tab", S.tab);
     dayHashJump();
+    rtHashJump();
     noTDom(app);   // 접힌 칸 · 기록 본문 · 노트 원문까지 화면 글 전부 같은 길로 (T- 머리글 안 냄)
     if (!S.deTried && S.checksLive) setTimeout(dayEndAuto, 0);
     app.querySelectorAll("textarea.grow").forEach(grow);
@@ -3185,9 +3182,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (!act && t.classList.contains("tab")) act = "tab";
     if (/^t3/.test(act) && t3Act(act, t, ev)) return;
     if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
+    if (rtAct(act, t, ev)) return;
     if (dayAct(act, t)) return;
     if (mapAct(act, t)) return;
-    if (act === "check") { var k = t.getAttribute("data-key"); saveDay(function (b) { if (b.items[k]) delete b.items[k]; else b.items[k] = true; }); return; }
+    if (act === "check") { var k = t.getAttribute("data-key"); if (!S.checksLive || (!EDIT_DAY && !rtLive())) { render(); return; }   /* 자정을 넘긴 화면 — 어제 날짜로 체크하지 않음(오늘 루틴 카드에 새로고침 안내) */
+      saveDay(function (b) { if (b.items[k]) delete b.items[k]; else b.items[k] = true; }); return; }
     if (act === "answer") { var q = t.getAttribute("data-q"); var txt = (S.drafts[q] || "").trim(); if (!txt) return; saveDay(function (b) { b.answers[q] = txt; }); S.drafts[q] = txt; answerNow(q, txt); return; }
     if (act === "brief") { speak("brief", briefingText()); return; }
     if (act === "area") { S.area = t.getAttribute("data-area"); render(); return; }
@@ -3307,6 +3306,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   document.addEventListener("input", function (ev) {
     var el = ev.target;
+    if (el.id === "rt-new") { S.rtDraft = el.value; return; }
     if (el.matches && el.matches("textarea[data-q]")) {
       S.drafts[el.getAttribute("data-q")] = el.value;
       var btn = el.parentNode.querySelector('[data-act="answer"]');
@@ -3351,7 +3351,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
-  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr")))); }
+  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt")))); }
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
   document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
@@ -3359,6 +3359,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (ev.key !== "Enter" || ev.isComposing) return;
     var id = ev.target && ev.target.id;
     if (id === "f-m-food") { ev.preventDefault(); addMealWithPic(); }
+    if (id === "rt-new") { ev.preventDefault(); rtAdd(); }   /* 오늘 루틴 — Enter 로 더하기 */
     if (id === "day-input" && !ev.shiftKey) { ev.preventDefault(); daySay(ev.target.value); }   /* 오늘 하루 — Enter 로 계획 정리(저장 없음 · 검토 칸만, 줄바꿈은 Shift+Enter) */
     if (ev.target.getAttribute && ev.target.getAttribute("data-dayed")) { ev.preventDefault(); dayEdSave(ev.target.getAttribute("data-dayed")); }
     if (ev.target.getAttribute && ev.target.getAttribute("data-tw") && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); var ttk = ev.target.getAttribute("data-tw"); S.twDraft[ttk] = ev.target.value; twSend(ttk, ev.target.value); }
@@ -3366,6 +3367,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
 
   render();
+  /* 화면을 연 채 자정을 넘기면 오늘 루틴 카드가 「날짜가 바뀌었어요」로 바뀌고 체크가 꺼진다 (1분마다 한 번 확인) */
+  setInterval(function () { if (!S.rtDayGone && !rtLive()) { S.rtDayGone = true; softRender(); } }, 60000);
 
   /* ---------- data ---------- */
   var cl = window.claude;
@@ -3385,6 +3388,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     }, fail);
     db.doc("marks/wiki").onSnapshot(function (s) { S.marks = s.exists ? s.data() : {}; render(); }, fail);
     db.doc("marks/workout").onSnapshot(function (s) { S.woMarks = s.exists ? s.data() : {}; softRender(); }, fail);
+    /* 🔁 내 루틴 목록 (2026-12-19) — 서버에서 한 번 읽어야 rtReady(그 전엔 체크 · 더하기 꺼짐). 쓰는 중엔 결과가 정하고, 실패한 값(rtBad)이 사본으로 다시 와도 안 보인다 */
+    db.doc("marks/routines").onSnapshot(function (s) {
+      var d = RTN.norm(s.exists ? s.data() : null), sig = JSON.stringify(d), live = !(s.metadata && s.metadata.fromCache);
+      if (live) { S.rtReady = true; S.rtErr = false; }
+      if (S.rtBusy) return;
+      if (S.rtBad) { if (sig === S.rtBad) { softRender(); return; } if (live) S.rtBad = null; }
+      S.rt = d; softRender();
+    }, function (e) { S.rtErr = true; fail(e); });
     /* 태스크 A~D · 열 앱 (2026-12-18) — 서버에서 한 번 읽은 뒤에만 저장한다(앱 규칙 19). 실패해 되돌린 칸은 서버 값이 다시 올 때까지 그대로 */
     db.doc("marks/prio").onSnapshot(function (s) {
       var d = s.exists ? JSON.parse(JSON.stringify(s.data())) : {};

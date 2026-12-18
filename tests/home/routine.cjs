@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+/* 🔁 오늘 루틴(src/home-routine.js RTN) 회귀 — 꾸민 자료만(실제 기록 · 볼트 없음), 브라우저 · 바깥 연결 없음.
+   1 서버 문서 읽기(norm) — 틀린 줄 · 같은 id · 요일 정리 · 쉬는 날짜
+   2 요일 반복(isDue · dueList · daysLabel) — 매일 · 평일 · 주말 · 고른 요일 · 쉬는 루틴 빠짐
+   3 더하기 — 빈 이름 · 같은 이름(띄어쓰기 · 대소문자) · 기본 기록 칸 이름 · 쉬는 루틴 이름 · 원래 목록 그대로 · 수 제한 없음(55개 · 다시 켜기)
+   4 쉬기 · 다시 켜기 · 요일 바꾸기 — 없는 id
+   5 그날 체크 칸(toggle) · 진행 수(progress) · 자정 넘김(sameDay)
+   6 원본에 이어 붙인 자리(정적 확인) — 첫 카드 #today-checks · 건너뛰기 · #today/routine · 일반 진입 점프 막음 · 서버 읽은 뒤 쓰기 · 실패 되돌림
+   돌리기: node tests/home/routine.cjs */
+"use strict";
+const path = require("path"), fs = require("fs");
+const ROOT = path.join(__dirname, "..", "..");
+const RTN = require(path.join(ROOT, "src", "home-routine.js"));
+const src = (f) => fs.readFileSync(path.join(ROOT, "src", f), "utf8");
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); pass++; console.log("✓ " + name); } catch (e) { fail++; console.log("✗ " + name + "\n   " + e.message); } }
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + " — " + JSON.stringify(a) + " ≠ " + JSON.stringify(b));
+const NOW = new Date(2026, 11, 19, 9, 0, 0);   /* 토요일 */
+const BASE = ["예배", "QnA", "저널 · 기도일기", "운동", "식단", "피부", "지출"];   /* 가상 기본 기록 칸 이름 */
+
+t("1 norm — 틀린 줄 버림 · 같은 id 처음 것 · 요일 정리 · 일곱 요일 = 매일 · 쉬는 날짜", () => {
+  const L = RTN.norm({ list: [
+    { id: "a", title: "  물   마시기 ", days: [3, 1, 1, 9, -1, 2.5, "5"] },
+    { id: "a", title: "같은 id 둘째" },
+    { id: "", title: "id 없음" },
+    { id: "b", title: "   " },
+    null, "글",
+    { id: "c", title: "산책", days: [0, 1, 2, 3, 4, 5, 6], paused: "2026-12-10" },
+    { id: "d", title: "스트레칭", paused: true }
+  ] });
+  eq(L.map((r) => r.id), ["a", "c", "d"], "남은 줄");
+  eq(L[0].title, "물 마시기", "이름 띄어쓰기 정리");
+  eq(L[0].days, [1, 3, 5], "요일 정리(중복 · 범위 밖 · 소수 버림, 숫자 글자는 받음)");
+  eq(L[1].days, [], "일곱 요일 = 매일(빈 배열)");
+  eq(L[1].paused, "2026-12-10", "쉬는 날짜");
+  eq(L[2].paused, false, "날짜 아닌 쉬기 값은 켜진 것으로");
+  eq(RTN.norm(null), [], "문서 없음");
+  eq(RTN.norm({ list: "x" }), [], "목록 모양 틀림");
+});
+
+t("2 요일 반복 — 매일 · 평일 · 주말 · 고른 요일 · 쉬는 루틴 빠짐 · 이름표", () => {
+  const L = RTN.norm({ list: [
+    { id: "d", title: "매일", days: [] }, { id: "w", title: "평일", days: [1, 2, 3, 4, 5] },
+    { id: "e", title: "주말", days: [0, 6] }, { id: "m", title: "월수금", days: [5, 1, 3] },
+    { id: "p", title: "쉬는 것", days: [], paused: "2026-12-18" }
+  ] });
+  eq(RTN.dowOf("2026-12-19"), 6, "12/19 토요일");
+  eq(RTN.dueList(L, "2026-12-19").map((r) => r.id), ["d", "e"], "토요일");
+  eq(RTN.dueList(L, "2026-12-21").map((r) => r.id), ["d", "w", "m"], "월요일");
+  eq(RTN.dueList(L, "2026-12-22").map((r) => r.id), ["d", "w"], "화요일");
+  ok(!RTN.isDue(L[4], "2026-12-19"), "쉬는 루틴이 오늘에 나옴");
+  eq([[], [1, 2, 3, 4, 5], [0, 6], [5, 1, 3], [0, 1]].map(RTN.daysLabel), ["매일", "평일", "주말", "월·수·금", "월·일"], "이름표(월요일부터)");
+});
+
+t("3 더하기 — 빈 이름 · 같은 이름 · 기본 기록 이름 · 쉬는 루틴 이름 · 원래 목록 그대로", () => {
+  const L0 = RTN.norm({ list: [{ id: "a", title: "물 마시기" }, { id: "p", title: "Morning Walk", paused: "2026-12-01" }] }), snap = JSON.stringify(L0);
+  ok(RTN.add(L0, "   ", [], NOW, BASE).err, "빈 이름이 들어감");
+  ok(/이미 있어요/.test(RTN.add(L0, "물마시기", [], NOW, BASE).err), "띄어쓰기만 다른 같은 이름");
+  ok(/쉬는 중/.test(RTN.add(L0, "morning  walk", [], NOW, BASE).err), "쉬는 루틴과 같은 이름(대소문자) — 다시 켜기 안내");
+  ok(/기본 기록/.test(RTN.add(L0, " 예배 ", [], NOW, BASE).err), "기본 기록 칸과 같은 이름");
+  ok(/기본 기록/.test(RTN.add(L0, "qna", [], NOW, BASE).err), "기본 기록 칸 이름 대소문자");
+  ok(/기본 기록/.test(RTN.add(L0, "저널·기도일기", [], NOW, BASE).err), "기본 기록 칸 이름 띄어쓰기");
+  const r = RTN.add(L0, "10분 산책", [1, 3, 5], NOW, BASE);
+  ok(!r.err && r.list.length === 3 && r.item.title === "10분 산책", "더하기 실패: " + JSON.stringify(r));
+  eq(r.item.days, [1, 3, 5], "요일");
+  eq(r.item.paused, false, "새 루틴은 켜짐");
+  ok(r.item.id && r.item.id !== "a" && r.item.createdAt === NOW.toISOString(), "id · 만든 시각");
+  ok(JSON.stringify(L0) === snap, "원래 목록이 바뀜");
+  eq(RTN.add(L0, "가".repeat(80), [], NOW, BASE).item.title.length, 60, "이름 60자까지");
+});
+
+t("3b 수 제한 없음 — 50개 넘게 더하기 · 쉬었다 다시 켜기 그대로", () => {
+  let L = [];
+  for (let i = 0; i < 55; i++) { const r = RTN.add(L, "가상 루틴 " + i, i % 2 ? [1, 3] : [], NOW, BASE); ok(!r.err, i + "번째에서 막힘: " + r.err); L = r.list; }
+  eq(L.length, 55, "55개");
+  eq(new Set(L.map((r) => r.id)).size, 55, "id 겹침(같은 시각에 여러 개)");
+  const dup = RTN.add([{ id: "x", title: "가", days: [], paused: false, createdAt: "" }], "나", [], NOW, BASE).list;
+  ok(dup[0].id !== dup[1].id, "id 겹침");
+  const p = RTN.pause(L, L[3].id, "2026-12-19").list, r = RTN.resume(p, L[3].id);
+  ok(!r.err && r.list[3].paused === false && r.list.length === 55, "많을 때 다시 켜기 막힘");
+  eq(RTN.dueList(r.list, "2026-12-21").length, 55, "월요일엔 매일 · 월수 모두");
+  eq(RTN.norm(RTN.toDoc(r.list, NOW)).length, 55, "저장 → 다시 읽기 그대로");
+});
+
+t("4 쉬기 · 다시 켜기 · 요일 바꾸기 — 없는 id · 원래 목록 그대로", () => {
+  const L = RTN.norm({ list: [{ id: "a", title: "물 마시기", days: [] }] }), snap = JSON.stringify(L);
+  const p = RTN.pause(L, "a", "2026-12-19");
+  eq(p.list[0].paused, "2026-12-19", "쉬기");
+  ok(!RTN.isDue(p.list[0], "2026-12-19"), "쉬는데 오늘에 나옴");
+  const r = RTN.resume(p.list, "a");
+  eq(r.list[0].paused, false, "다시 켜기");
+  ok(RTN.isDue(r.list[0], "2026-12-19"), "다시 켰는데 안 나옴");
+  eq(RTN.setDays(L, "a", [2, 4]).list[0].days, [2, 4], "요일 바꾸기");
+  eq(RTN.setDays(L, "a", [0, 1, 2, 3, 4, 5, 6]).list[0].days, [], "일곱 요일 = 매일");
+  ok(RTN.pause(L, "없음", "2026-12-19").err && RTN.resume(L, "없음").err && RTN.setDays(L, "없음", []).err, "없는 id 가 통과");
+  ok(JSON.stringify(L) === snap, "원래 목록이 바뀜");
+});
+
+t("5 그날 체크 · 진행 수 · 자정 넘김", () => {
+  const m0 = { a: "2026-12-19T00:10:00.000Z" };
+  const m1 = RTN.toggle(m0, "b", "2026-12-19T01:00:00.000Z");
+  eq(Object.keys(m1).sort(), ["a", "b"], "켜기");
+  eq(Object.keys(m0), ["a"], "원래 칸이 바뀜");
+  eq(Object.keys(RTN.toggle(m1, "a", "x")), ["b"], "끄기");
+  eq(RTN.toggle(undefined, "a", "t"), { a: "t" }, "칸 없음");
+  const L = RTN.norm({ list: [{ id: "a", title: "가" }, { id: "b", title: "나", days: [1] }, { id: "c", title: "다", paused: "2026-12-01" }] });
+  eq(RTN.progress(L, "2026-12-19", { a: "t", c: "t", b: "t" }), { total: 1, done: 1 }, "토요일 — 오늘 아닌 · 쉬는 루틴 체크는 안 셈");
+  eq(RTN.progress(L, "2026-12-21", {}), { total: 2, done: 0 }, "월요일");
+  ok(RTN.sameDay("2026-12-19", new Date(2026, 11, 19, 23, 59, 59)), "같은 날 23:59");
+  ok(!RTN.sameDay("2026-12-19", new Date(2026, 11, 20, 0, 0, 1)), "자정 넘긴 화면이 어제로 체크 가능");
+  const doc = RTN.toDoc(L, NOW);
+  eq(RTN.norm(doc), L, "저장 모양 → 다시 읽기 그대로");
+  ok(doc.updatedAt === NOW.toISOString() && doc.list !== L, "updatedAt · 깊은 복사");
+});
+
+t("6 원본에 이어 붙인 자리 (정적 확인)", () => {
+  const home = src("brainy-home.html"), today = src("home-today.js"), day = src("home-day.js"), css = src("home-routine.css");
+  ok(/\/\*@include home-routine\.js\*\//.test(home) && /\/\*@include home-routine\.css\*\//.test(home), "include 없음");
+  ok(home.indexOf("/*@include home-routine.js*/") < home.indexOf("/*@include home-today.js*/"), "RTN 이 오늘 탭보다 늦게 읽힘");
+  const vi = today.indexOf("h += routineSection(m);"), di = today.indexOf("h += daySection();");
+  ok(vi > 0 && di > vi, "오늘 루틴이 오늘 하루보다 먼저가 아님");
+  ok(/^  function viewToday\(\) \{/.test(today) && /오늘 탭은 보기, 기록 탭은 쓰기 ---------- \*\/$/.test(today) && /\n\/\*@include home-today\.js\*\/\n/.test(home), "home-today.js 가 viewToday 부터 시작 · 주석 끝까지 · include 줄 단독");
+  ok(/#today-checks\.rt h2 \{ font-size: 18px;[^}]*color: var\(--ink\)/.test(css) && /\.rt-skip \{[^}]*color: var\(--accent\)/.test(css), "루틴 제목 18px 본문색 · 건너뛰기 링크 녹색");
+  ok(/오늘 반복할 일 · 체크하면 바로 저장돼요/.test(today) && !/RTN\.MAX|activeN/.test(today + src("home-routine.js")), "안내 문구 · 수 제한 흔적");
+  ok(/id="today-checks"/.test(today) && !/<h2>오늘 체크<\/h2>/.test(today), "첫 카드 id · 이름");
+  ok(/checkRows\(list, day, w, true\)/.test(today), "기본 기록 칸(checkRows) 그대로가 아님");
+  ok(/href="#today\/day" data-act="rtskip"/.test(today), "오늘 하루 건너뛰기 링크");
+  ok(/location\.hash !== "#today\/routine"/.test(today) && /rtHashJump\(\);/.test(home), "#today/routine 주소");
+  ok(/S\.dayRev\.shut \|\| location\.hash !== "#today\/day"\) return;/.test(day), "dayRevJump 가 일반 진입에서도 루틴을 뛰어넘음");
+  const hj = day.slice(day.indexOf("function dayHashJump()"), day.indexOf("function dayHashJump()") + 1200);
+  ok(hj && !/if \(S\.dayRev && !S\.dayRev\.shut\) return;\n    var key/.test(hj) && /scrollIntoView\(\{ block: "start" \}\);\n      if \(S\.dayRev && !S\.dayRev\.shut\) return;/.test(hj), "열린 말 검토에서 #today/day 로 바꿔도 그 칸으로 안 감");
+  ok(/if \(!S\.db \|\| S\.readOnly \|\| !S\.checksLive\) return;/.test(home) && /w = !!\(S\.db && !S\.readOnly && S\.checksLive\) && live/.test(today), "기록 문서를 읽기 전에 기본 체크가 써짐(덮어쓰기)");
+  ok(/db\.doc\("marks\/routines"\)\.onSnapshot/.test(home) && /if \(live\) \{ S\.rtReady = true;/.test(home), "marks/routines 읽기 · 서버 읽은 뒤 rtReady");
+  ok(/S\.db\.doc\("marks\/routines"\)\.set\(RTN\.toDoc\(next\)\)/.test(today) && /S\.rt = prev;/.test(today), "목록 저장 · 실패 되돌림");
+  ok(/!S\.rtReady \|\| !S\.checksLive/.test(today), "그날 체크가 서버 읽기 전에 써짐");
+  ok(/saveDay\(function \(b\) \{ b\.routine = RTN\.toggle\(b\.routine, id, at\); \}, false, TODAY\)/.test(today), "그날 체크는 checks/<오늘>.routine 칸만");
+  ok(/if \(had\) c\.routine\[id\] = had; else delete c\.routine\[id\];/.test(today), "그날 체크 실패 되돌림");
+  ok(/if \(!rtLive\(\)\)/.test(today) && /if \(!S\.checksLive \|\| \(!EDIT_DAY && !rtLive\(\)\)\) \{ render\(\); return; \}/.test(home), "자정 넘긴 화면 체크 막음(내 루틴 · 기본 기록)");
+  ok(/a\.getAttribute\("data-rt"\)/.test(home), "새 루틴 입력 중 다시 그리기(한글 조합 깨짐) 막음 없음");
+  ok(/@media \(pointer: coarse\)/.test(css) && /min-height: 48px/.test(css), "누를 곳 크기");
+  const build = fs.readFileSync(path.join(ROOT, "build.py"), "utf8"), colls = (build.match(/app_js\("home", 'colls: \[([^\]]*)\]/) || [])[1] || "";
+  ok(/"marks"/.test(colls) && /"checks"/.test(colls), "홈이 받는 컬렉션에 marks · checks 없음(새 권한 필요)");
+});
+
+console.log(`\n${pass} 통과 · ${fail} 실패`);
+process.exit(fail ? 1 : 0);

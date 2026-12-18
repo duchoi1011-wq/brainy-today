@@ -2,7 +2,7 @@
 /* Brainy 홈 개편(2026-12-18) 회귀 확인 — 조립한 home/index.html(과 다른 앱 하나)을 머리 없는 Chrome 으로 연다.
    서버(Supabase)만 가짜(tests/px/fake-supabase.js — 이 탭 localStorage)로 바꾸고 앱 · 받침 shim.js 는 그대로. 바깥 연결 · 돈 드는 호출 없음.
    돌리기: python3 build.py && node tests/home/run.mjs        (한 가지만: node tests/home/run.mjs 3 · 화면 사진: SHOTS=폴더 node tests/home/run.mjs)
-   1 지도(프로젝트 · 미소속 · 미분류 · 흐름) 2 A~D 저장 · 새로고침 3 A~D 저장 실패 되돌림 4 오늘 A·B / C·D 접힘(상태 그대로) 5 태스크마다 앱 · 바꾸기
+   1 지도(프로젝트 · 단독 태스크 · 미분류 · 흐름) 2 A~D 저장 · 새로고침 3 A~D 저장 실패 되돌림 4 오늘 A·B / C·D 접힘(상태 그대로) 5 태스크마다 앱 · 바꾸기
    6 QnA 합침(옛 3·7번 그대로 · 느낀 점·글 → sentence) 7 콘텐츠 · 오늘의 글 칸 빠짐 8 구간 세트 저장 · 다시 열어 고치기 · 지우기
    9 식단 사진 붙이기 · 다시 보기 · 실패 뒤 다시 올리기 10 공통 뒤로 · 앞으로 · 홈 + 스크롤 · 펼침 복원 11 다른 앱에도 단추 12 폰 · PC · 밝게 · 어둡게 넘침 없음
    13 T3 Code와 함께하기 — 추천 · 칸 열기 전 링크 없음 · 내용 요약 보고 한 번에 열기(맥 · 폰 모두 앱 직접 열기 먼저, 웹은 보조) · 안 열리면 다른 길 · 글 복사 · 폰·웹 글은 이름 없이 찾기 번호(셸 명령 없이 번호 · 주소 모양만 검증) · 초안 열기 요청 시각(한국) · 바뀌면 다시 확인 · 바꾼 주소 막기 · 여러 개 한꺼번에
@@ -91,11 +91,15 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
 const KEY_C = "광고 세트 만들기", KEY_A = "강의 실습 마치기 Part 3";
 const prioBtn = (k, v) => `.pq-b[data-k="${k}"][data-v="${v}"]`;
 
-await test(1, "프로젝트 지도 — 방향 줄 · 하위 · 미소속 · 미분류 · 상태 흐름", async () => {
+await test(1, "프로젝트 지도 — 방향 줄 · 하위 · 단독 태스크 · 미분류 · 상태 흐름", async () => {
   await home("#work");
   const t = await ev(`({ lanes: document.querySelectorAll('.lane').length, cards: [...document.querySelectorAll('.pcard2 .pc-tt > b')].map(b => b.textContent), kids: document.querySelectorAll('.kids .pcard2').length,
     flow: [...document.querySelectorAll('.sflow .fnode')].map(b => b.textContent), dots: document.querySelectorAll('.pcard2 .dots i').length })`);
-  ok(t.cards.includes("미소속"), "미소속 카드 없음: " + t.cards);
+  ok(t.cards.includes("단독 태스크") && !t.cards.includes("미소속"), "단독 태스크 카드 없음(옛 「미소속」 이름이 남음): " + t.cards);
+  /* 단독 태스크(project 비어 있음)는 정상 묶음 — 오류 안내 없이 따로, 미분류(이름 안 맞음)만 정정 안내 */
+  const lanes = await ev(`({ solo: (document.querySelector('.lane-solo') || {}).textContent || "", soloInMisc: !!document.querySelector('[data-k="mapExtra"]') && /단독 태스크/.test(document.querySelector('[data-k="mapExtra"]').closest('.fold').textContent), misc: (document.querySelector('[data-k="mapExtra"]') || { closest: () => null }).closest ? ((document.querySelector('[data-k="mapExtra"]') || {}).closest ? document.querySelector('[data-k="mapExtra"]').closest('.fold').textContent : "") : "" })`);
+  ok(/단독 태스크/.test(lanes.solo) && /따로 관리/.test(lanes.solo) && !/고치|오류|안 맞|정상|혼자|project|미소속/.test(lanes.solo), "단독 태스크 줄이 없거나 오류처럼 · 옛 이름으로 안내함: " + lanes.solo);
+  ok(!lanes.soloInMisc && /미분류/.test(lanes.misc) && /프로젝트 칸/.test(lanes.misc), "미분류 정정 안내 칸이 없거나 단독 태스크가 섞임: " + lanes.misc);
   ok(t.cards.includes("미분류 · 없는프로젝트"), "미분류 카드 없음: " + t.cards);
   ok(t.kids === 1, "하위 프로젝트가 방향 아래에 없음: " + t.kids);
   ok(t.flow.join("|") === "5다음|1진행|2끝|1보류", "상태 흐름 숫자: " + t.flow.join("|"));
@@ -150,7 +154,7 @@ await test(4, "오늘 탭 — A·B 위, C·D 는 접어서 따로(상태 그대�
   await click(prioBtn(KEY_A, "A")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_A)}] === "A"`, 4000);
   await click('.tab[data-tab="today"]'); await waitFor(`location.hash === "#today" && document.querySelector('#today-prio')`, 4000, "오늘 A·B 칸");
   const t = await ev(`({ ab: [...document.querySelectorAll('#today-prio > .tklist .tk-t')].map(x => x.textContent), cd: document.querySelector('#today-prio [data-k="tdCD"]') ? document.querySelector('#today-prio [data-k="tdCD"]').closest('.fold').classList.contains('open') : null, cdTx: (document.querySelector('#today-prio [data-k="tdCD"]') || {}).textContent || "" })`);
-  /* 직접 A 가 맨 앞, 나머지는 자동 — 상위 두 갈래(가 · 그 하위 나, 다)의 열린 일이 B. 프로젝트 밖(미소속 · 미분류)은 D, 보류는 A·B · C·D 어디에도 없음 */
+  /* 직접 A 가 맨 앞, 나머지는 자동 — 상위 두 갈래(가 · 그 하위 나, 다)의 열린 일이 B. 프로젝트 밖(단독 태스크 · 미분류)은 D, 보류는 A·B · C·D 어디에도 없음 */
   ok(t.ab.join("|") === [KEY_A, "하위 일 하나", "따로 콘텐츠 대본 쓰기"].join("|"), "A·B 목록: " + t.ab);
   ok(t.cd === false, "C·D 가 펼쳐져 있거나 없음: " + t.cd);
   ok(/3/.test(t.cdTx) && !/보류/.test(t.cdTx), "C·D 수(직접 C 1 + 자동 D 2, 보류 빠짐): " + t.cdTx);
@@ -158,8 +162,10 @@ await test(4, "오늘 탭 — A·B 위, C·D 는 접어서 따로(상태 그대�
   ok(await ev(`!!document.querySelector('#today-prio .tk-ab .tk-h') && !document.querySelector('#today-prio .tk-ab .tk.open')`), "A·B 줄이 한 줄(접힌 모양)이 아님");
   ok(await ev(`/직접 정함/.test(document.querySelector('#today-prio .tk-ab .tkpr-b > .pq-why').textContent) && /자동 · 상위 사업 1순위/.test(document.querySelectorAll('#today-prio .tk-ab .tkpr-b > .pq-why')[1].textContent) && !document.querySelector('#today-prio .tk-ab .tkpr > .pq-k')`), "A·B 근거 줄");
   ok(await ev(`(() => { const h = document.querySelector('#today-hold'); return !!h && !h.querySelector('.fold').classList.contains('open') && /하위 일 멈춤/.test(h.textContent) && !/하위 일 멈춤/.test(document.querySelector('[data-k="tdCD"]').closest('.fold').textContent); })()`), "보류 확인함이 C·D 와 따로 접혀 있지 않음");
-  const order = await ev(`(() => { const a = document.querySelector('.stepnow, #today-prio'); const s = [...document.querySelectorAll('#app > *')]; return s.indexOf(document.querySelector('#today-prio')) < s.indexOf(document.querySelector('#today-checks')); })()`);
-  ok(order, "A·B 칸이 오늘 체크보다 아래");
+  /* 오늘 루틴(#today-checks)이 오늘 하루(#today-day) · A·B(#today-prio)보다 먼저 */
+  const order = await ev(`(() => { const s = [...document.querySelectorAll('#app > *')], ix = (q) => s.indexOf(document.querySelector(q)); return { c: ix('#today-checks'), p: ix('#today-prio'), d: ix('#today-day') }; })()`);
+  ok(order.c >= 0 && order.p > order.c, "오늘 루틴이 A·B 칸보다 먼저가 아님: " + JSON.stringify(order));
+  ok(order.c >= 0 && order.d > order.c, "오늘 루틴이 오늘 하루보다 먼저가 아님: " + JSON.stringify(order));
 });
 
 await test(5, "태스크마다 앱 — 자동 추측 · 직접 바꾸기 저장 · 작업실 주소", async () => {
@@ -712,7 +718,7 @@ await test(19, "모든 태스크 · 프로젝트 상세 — 묶음 · 상태 칸
   await home("#work/tasks");
   await waitFor(`document.querySelectorAll('.tkgrp').length >= 5`, 4000, "프로젝트 묶음");
   let g = await grpState();
-  ok(g.map(x => x.n).join("|") === [P_GA, P_NA, P_DA, "미분류 · 없는프로젝트", "미소속"].join("|"), "묶음 순서: " + g.map(x => x.n).join("|"));
+  ok(g.map(x => x.n).join("|") === [P_GA, P_NA, P_DA, "미분류 · 없는프로젝트", "단독 태스크"].join("|"), "묶음 순서: " + g.map(x => x.n).join("|"));
   ok(g[0].open && g.slice(1).every(x => !x.open), "처음 펼침(진행 있는 묶음만): " + JSON.stringify(g.map(x => x.open)));
   ok(/진행 1/.test(g[0].head) && /다음 1/.test(g[0].head) && /▶ 강의 실습/.test(g[0].head), "가 묶음 머리: " + g[0].head);
   ok(/다음 1/.test(g[1].head) && /보류 1/.test(g[1].head) && /가 프로젝트 큰 방향 아래/.test(g[1].head), "나 묶음 머리: " + g[1].head);
@@ -812,14 +818,15 @@ await test(21, "정본 프로젝트 순서 — 지도 · 모든 태스크 같은
   await putDoc("marks/prio", { p: { "다 일 B": "B", [KEY_C]: "C" }, app: {}, at: {} });
   await putDoc("snapshot/main", snap);
   await waitFor(`[...document.querySelectorAll('.pcard2 .pc-tt > b')].some(b => b.textContent === ${JSON.stringify(P_RA)})`, 5000, "손자 프로젝트가 지도에");
-  const m = await ev(`({ lanes: [...document.querySelectorAll('.lane[aria-label]')].map(l => l.getAttribute('aria-label')), kids: [...document.querySelectorAll('.lane[aria-label] .kids .pcard2')].map(c => c.querySelector('.pc-tt > b').textContent + (c.classList.contains('deep') ? "*" : "")),
+  const m = await ev(`({ lanes: [...document.querySelectorAll('.lane[aria-label]:not(.lane-solo)')].map(l => l.getAttribute('aria-label')), soloLast: (() => { const all = [...document.querySelectorAll('.lane[aria-label]')], s = all.filter(l => l.classList.contains('lane-solo')); return s.length === 0 || (s.length === 1 && all[all.length - 1] === s[0]); })(), kids: [...document.querySelectorAll('.lane[aria-label] .kids .pcard2')].map(c => c.querySelector('.pc-tt > b').textContent + (c.classList.contains('deep') ? "*" : "")),
     flows: Object.fromEntries([...document.querySelectorAll('.pcard2')].map(c => [c.querySelector('.pc-tt > b').textContent, c.querySelector('.pc-flow').textContent])) })`);
   ok(m.lanes.join("|") === [P_DA, P_GA].join("|"), "지도 방향 줄 순서: " + m.lanes.join("|"));
+  ok(m.soloLast, "단독 태스크 줄이 프로젝트 줄 뒤 마지막이 아님");
   ok(m.kids.join("|") === [P_NA, P_RA + "*"].join("|"), "하위 · 손자: " + m.kids.join("|"));
   ok(/다음 A\s*다 일 기한/.test(m.flows[P_DA]), "다 지도 「다음」(기한 오늘 → 자동 A): " + m.flows[P_DA]);
   await click('.wseg [data-v="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 6`, 4000, "모든 태스크");
   const g = await grpState();
-  ok(g.map(x => x.n).join("|") === [P_DA, P_GA, P_NA, P_RA, "미분류 · 없는프로젝트", "미소속"].join("|"), "목록 묶음 순서: " + g.map(x => x.n).join("|"));
+  ok(g.map(x => x.n).join("|") === [P_DA, P_GA, P_NA, P_RA, "미분류 · 없는프로젝트", "단독 태스크"].join("|"), "목록 묶음 순서: " + g.map(x => x.n).join("|"));
   ok(/다 일 기한/.test(g[0].head), "다 묶음 머리 첫 줄: " + g[0].head);
   await home("#work/p/" + encodeURIComponent(P_DA), false);
   await click('.tksum [data-act="tkfoldall"][data-v="open"]'); await sleep(350);
@@ -875,6 +882,54 @@ await test(22, "자동 A~D(점선 · 근거 · 직접 바꾸기 · 자동으로 
   const ph = await ev(`({ w: document.documentElement.scrollWidth, small: [...document.querySelectorAll('#today-hold .hold-act .btn')].filter(b => b.getBoundingClientRect().height < 43.5).length })`);
   ok(ph.w <= 390 && ph.small === 0, "폰: " + JSON.stringify(ph));
   await size(1280, 900);
+});
+
+await test(23, "단독 태스크 — project 가 빈 일은 오류가 아닌 정상 묶음(지도 · 모든 태스크 · 상세), 미분류만 정정 안내, 오늘 여러 개 고르기, 옛 미소속 주소 · 이름 충돌", async () => {
+  await home("#work");
+  const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
+  const base = SEED["snapshot/main"];
+  await putDoc("snapshot/main", { ...base, generatedAt: TODAY + "T07:00:00+09:00", tasks: base.tasks.concat([{ title: "T-따로 하는 두 번째", project: "", status: "진행", due: "", done: 0, total: 0, next: "" }]) });
+  await waitFor(`[...document.querySelectorAll('.pcard2 .pc-tt > b')].some(b => b.textContent === "단독 태스크")`, 5000, "단독 태스크 카드");
+  /* 지도 — 정상 묶음 카드 + 오늘 고르기 단추(프로젝트와 같음), 접힌 「프로젝트 밖」 오류 칸에 안 섞임 */
+  ok(await ev(`!!document.querySelector('.lane-solo .pc-pick[data-act="daypkopen"][data-v="미소속"]')`), "단독 태스크 카드에 오늘 고르기가 없음");
+  ok(await ev(`document.querySelector('.lane-solo .pcard2').getAttribute('href') === "#work/p/" + encodeURIComponent("미소속")`), "옛 미소속 주소가 바뀜");
+  /* 모든 태스크 — 보이는 이름 · 정상 안내 · 미분류 안내는 따로 */
+  await click('.wseg [data-v="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 5`, 4000, "모든 태스크");
+  const t = await ev(`(() => { const by = {}; document.querySelectorAll('.tkgrp').forEach(g => { by[g.querySelector('.fhead .pn').textContent] = g; }); const s = by["단독 태스크"], m = by["미분류 · 없는프로젝트"];
+    return { solo: !!s, soloTx: s ? s.textContent : "", soloCls: s ? s.className : "", misc: !!m, miscTx: m ? m.textContent : "", miscCls: m ? m.className : "", old: !!by["미소속"] }; })()`);
+  ok(t.solo && !t.old, "모든 태스크에 단독 태스크 묶음이 없거나 옛 이름이 남음: " + JSON.stringify(t));
+  ok(/tksolo/.test(t.soloCls) && !/tkx/.test(t.soloCls), "단독 태스크가 오류 모양(tkx)임: " + t.soloCls);
+  ok(/프로젝트 없이 따로 관리하는 일/.test(t.soloTx) && !/고치면 제자리|정상이에요|고칠 필요|혼자|project|미소속/.test(t.soloTx), "단독 태스크 안내가 짧은 말이 아니거나 내부 값이 보임: " + t.soloTx);
+  ok(/tkx/.test(t.miscCls) && /고치면 제자리/.test(t.miscTx), "미분류 정정 안내가 사라짐: " + t.miscCls + " " + t.miscTx);
+  /* 옛 미소속 주소 — 단독 태스크 상세 + 오늘 여러 개 고르기 */
+  await go("/home/index.html#work/p/" + encodeURIComponent("미소속"), { fresh: false });
+  await waitFor(`/단독 태스크/.test(document.querySelector('#app .head').textContent) && document.querySelector('.dpk-bar')`, 6000, "단독 태스크 상세");
+  ok(await ev(`!document.querySelector('[data-act="chatproj"]') && !/오류|꼭 고쳐/.test(document.querySelector('#app .head').textContent)`), "단독 태스크 상세가 프로젝트 전용 단추를 보이거나 오류 톤임");
+  await click('[data-act="daypkopen"]'); await waitFor(`!!document.querySelector('#dpk .dpk-i')`, 4000, "오늘 고르기 칸");
+  const items = await ev(`[...document.querySelectorAll('#dpk .dpk-i')].map(b => b.querySelector('.dpk-tx b').textContent)`);
+  ok(items.length >= 2 && items.includes("어디에도 없는 일") && items.includes("따로 하는 두 번째"), "단독 태스크 둘이 고르기에 없음: " + items);
+  await click('[data-act="daypkall"][data-v="on"]'); await click('[data-act="daypkgo"]:not([disabled])');
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"] || { data: { items: [] } }).data.items.filter(x => /어디에도 없는 일|따로 하는 두 번째/.test(x.text)).length === 2`, 5000, "오늘에 둘 다 담김");
+  /* 오늘 하루 줄 · 오늘 추가 검색 결과에도 내부 값(미소속) 대신 「단독 태스크」 */
+  await home("#today", false);
+  await waitFor(`/어디에도 없는 일/.test((document.getElementById('today-day') || {}).textContent || "") && /따로 하는 두 번째/.test(document.getElementById('today-day').textContent)`, 6000, "오늘 하루에 단독 태스크 둘");
+  const day = await ev(`document.getElementById('today-day').textContent`);
+  ok(/어디에도 없는 일/.test(day) && /따로 하는 두 번째/.test(day), "오늘 하루에 담은 단독 태스크가 없음");
+  ok(!/미소속/.test(day), "오늘 하루에 내부 값 「미소속」이 그대로 보임");
+  /* 이름 충돌 — 실제 프로젝트가 「단독 태스크」 이름이면 둘이 같은 이름으로 안 보이게 */
+  await putDoc("snapshot/main", { ...base, generatedAt: TODAY + "T08:00:00+09:00", projects: base.projects.concat([{ name: "단독 태스크", short: "", parent: "", deliverable: "진짜 프로젝트", note: "", metrics: [], milestones: [] }]) });
+  await home("#work", false);
+  await waitFor(`[...document.querySelectorAll('.pcard2 .pc-tt > b')].some(b => b.textContent === "단독 태스크 (프로젝트 밖)")`, 6000, "이름 충돌 지도 갱신");
+  const names = await ev(`[...document.querySelectorAll('.pcard2 .pc-tt > b')].map(b => b.textContent)`);
+  ok(names.includes("단독 태스크") && names.includes("단독 태스크 (프로젝트 밖)"), "실제 프로젝트와 이름이 겹쳐 구분이 안 됨: " + names);
+  /* 실제 프로젝트 이름이 「미소속」이면 단독 묶음은 별도 열쇠 — 둘이 한 묶음으로 합쳐지지 않음 */
+  await putDoc("snapshot/main", { ...base, generatedAt: TODAY + "T09:00:00+09:00", projects: base.projects.concat([{ name: "미소속", short: "", parent: "", deliverable: "진짜 프로젝트", note: "", metrics: [], milestones: [] }]) });
+  await home("#work/tasks", false); await waitFor(`document.querySelectorAll('.tkgrp').length >= 5`, 4000, "모든 태스크");
+  const g2 = await ev(`[...document.querySelectorAll('.tkgrp')].map(g => g.querySelector('.fhead .pn').textContent)`);
+  ok(g2.includes("단독 태스크") && !g2.includes("미소속"), "실제 「미소속」 프로젝트가 있어도 단독 묶음은 따로여야 함: " + g2);
+  await go("/home/index.html#work/p/" + encodeURIComponent("미소속"), { fresh: false });
+  await waitFor(`/미소속/.test(document.querySelector('#app .head').textContent)`, 5000, "실제 미소속 프로젝트 상세");
+  ok(await ev(`!/어디에도 없는 일/.test(document.getElementById('app').textContent)`), "단독 태스크가 같은 이름의 실제 프로젝트에 섞여 들어감");
 });
 
 P.close(); chrome.close(); server.close();

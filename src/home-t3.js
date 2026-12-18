@@ -137,6 +137,8 @@
       find + " 딱 하나일 때만 이어 가고, 없거나 여러 개면 멈추고 알려 주세요.",
       "찾으면 그 노트 → 프로젝트 허브 → 에이전트 볼트 INDEX.md 에서 그 프로젝트의 PROJECT.md → 메모리.md 순서로 읽어요.", ""].concat(t3Rule("사용자가")).join("\n");
   }
+  /* 어디 소속 — 단독 태스크는 안쪽 열쇠(미소속) 대신 보이는 이름. home-map.js 없이 단위시험할 때는 group 그대로 */
+  function t3Where(t) { return typeof tgWhere === "function" ? tgWhere(t) : t.group; }
   function t3Label(it) { return it.kind === "task" ? it.t.title : "프로젝트 · " + it.p.name; }
 
   /* 상태 — S.t3Open = 열린 칸 k, S.t3Seen[k] = 보여 준(확인할) 그 글, S.t3Hash[k] = 열쇠, S.t3Tried[k] = { left } 링크를 누름 · 화면을 떠났나, S.t3Full[k] = 전체 글 펼침 */
@@ -247,7 +249,7 @@
     if (!items.length) return "";
     var sel = S.t3sel || {}, picked = items.filter(function (it) { return sel[it.k]; }), q = S.t3q;
     var row = function (it) {
-      var on = !!sel[it.k], sub = it.kind === "task" ? [it.t.group, ST_KO[t3St(it.t)], prioOf(it.t) ? "중요도 " + prioOf(it.t) : "", t3Next(it.t) ? "다음: " + clip(t3Next(it.t), 60) : ""].filter(Boolean).join(" · ") : it.p.deliverable || "";
+      var on = !!sel[it.k], sub = it.kind === "task" ? [t3Where(it.t), ST_KO[t3St(it.t)], prioOf(it.t) ? "중요도 " + prioOf(it.t) : "", t3Next(it.t) ? "다음: " + clip(t3Next(it.t), 60) : ""].filter(Boolean).join(" · ") : it.p.deliverable || "";
       return '<label class="t3row"><input type="checkbox" data-act="t3pick" data-k="' + esc(it.k) + '"' + (on ? " checked" : "") + '><span><b>' + esc(t3Label(it)) + "</b>" + (sub ? '<span class="small muted">' + esc(sub) + "</span>" : "") + "</span></label>";
     };
     var b = '<p class="small muted">일을 고르고 「넘길 내용 보기」 → 일마다 내용을 보고 「✓ 확인 — 열기」를 한 번씩 눌러요(브라우저가 한 번에 앱 하나만 열어요). 누르기 전엔 아무것도 넘어가지 않아요. ' + esc(T3_PJ) + "</p>";
