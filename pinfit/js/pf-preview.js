@@ -55,16 +55,17 @@
     const now = {};
     for (const k in values || {}) now[k] = PF.num(typeof values[k] === 'object' && values[k] ? values[k].v : values[k]);
     const after = Object.assign({}, now);
-    const tl = (targets || []).filter((t) => PF.num(t.to) != null);
-    for (const t of tl) after[t.area] = PF.num(t.to);
+    /* 번호는 목록과 같게 원래 순번을 쓴다. 지금 치수를 모르는 곳은 모양을 바꾸지 않고 번호만 찍는다(지어낸 변화량 없음) */
+    const tl = (targets || []).map((t, i) => ({ t, n: i + 1 })).filter((x) => PF.num(x.t.to) != null);
+    for (const { t } of tl) if (now[t.area] != null) after[t.area] = PF.num(t.to);
     const a = shape(cat, now), b = shape(cat, after);
     const W = Math.max(a.w, b.w) + 6, H = Math.max(a.h, b.h) + 6;
     const fs = Math.max(3.2, W / 11);
     let marks = '';
-    tl.forEach((t, i) => {
+    tl.forEach(({ t, n }) => {
       const m = b.marks[t.area] || a.marks[t.area];
       if (!m) return;
-      marks += `<g class="pv-mk"><circle cx="${PF.r1(m[0])}" cy="${PF.r1(m[1])}" r="${PF.r1(fs * 0.62)}"/><text x="${PF.r1(m[0])}" y="${PF.r1(m[1] + fs * 0.34)}" font-size="${PF.r1(fs * 0.85)}" text-anchor="middle">${i + 1}</text></g>`;
+      marks += `<g class="pv-mk"><circle cx="${PF.r1(m[0])}" cy="${PF.r1(m[1])}" r="${PF.r1(fs * 0.62)}"/><text x="${PF.r1(m[0])}" y="${PF.r1(m[1] + fs * 0.34)}" font-size="${PF.r1(fs * 0.85)}" text-anchor="middle">${n}</text></g>`;
     });
     const label = (opts && opts.label) || '수선 미리보기';
     return `<svg class="pv-svg" viewBox="${PF.r1(-W)} -4 ${PF.r1(W * 2)} ${PF.r1(H + 4)}" role="img" aria-label="${PF.esc(label)}">` +

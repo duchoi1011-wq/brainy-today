@@ -36,19 +36,38 @@
     }
   }
 
+  /* 기한이 지난 의뢰는 이 기기에서 내용을 지우고(열쇠 포함) 「기한 지남」 표만 남긴다 — 열람·회신 막기 */
+  const expiredAt = (exp) => !!(exp && !(new Date(exp) > new Date()));
+  function purgeExpired() {
+    let changed = false;
+    for (const [id, x] of Object.entries(T.orders)) {
+      if (!x || x.expired || !x.p || !expiredAt(x.p.expires)) continue;
+      T.orders[id] = { expired: true, expires: x.p.expires, openedAt: x.openedAt };
+      changed = true;
+    }
+    if (changed) save();
+  }
+
   async function openLink(text) {
     const ref = PF.parseShare(text);
     if (!ref || ref.type !== 'order' || !ref.key) throw new Error('의뢰 링크가 아니에요 — 의뢰인이 보낸 링크 전체를 붙여 넣어 주세요');
     const { shareId, data } = await PF.crypto.open(ref.packet, ref.key, 'order');
     if (!data || data.k !== 'order' || !Array.isArray(data.garments)) throw new Error('의뢰서 모양이 아니에요');
-    const old = T.orders[shareId];
+    if (expiredAt(data.expires)) {
+      const prev = T.orders[shareId];
+      T.orders[shareId] = { expired: true, expires: data.expires, openedAt: prev && prev.openedAt ? prev.openedAt : PF.now() };
+      save();
+      throw new Error(`기한(${PF.day(data.expires)})이 지난 의뢰 링크라 열지 않았어요 — 의뢰인에게 새 링크를 받아 주세요`);
+    }
+    const old = T.orders[shareId] && !T.orders[shareId].expired ? T.orders[shareId] : null;
     const newer = !old || String(data.at) >= String(old.p.at);
-    const lastSeq = (data.last && Number.isInteger(data.last.seq)) ? data.last.seq : 0;
+    /* 의뢰서에는 지난 회신 내용이 없고 이어 쓸 번호(seq)만 있다 */
+    const seqIn = Number.isInteger(data.seq) ? data.seq : (data.last && Number.isInteger(data.last.seq)) ? data.last.seq : 0;
     T.orders[shareId] = {
       key: ref.key,
       p: newer ? data : old.p,
-      seq: Math.max(old ? old.seq : 0, lastSeq),
-      state: old ? old.state : { status: data.last && C.tailorStatuses.includes(data.last.status) ? data.last.status : '', memo: '', eta: (data.last && data.last.eta) || '', quote: (data.last && data.last.quote) || '', per: {} },
+      seq: Math.max(old ? old.seq : 0, seqIn),
+      state: old ? old.state : { status: '', memo: '', eta: '', quote: '', per: {} },
       replies: old ? old.replies : [],
       openedAt: old ? old.openedAt : PF.now(),
     };
@@ -66,6 +85,8 @@
       return;
     }
     const id = q.get('s');
+    purgeExpired();
+    if (id && T.orders[id] && T.orders[id].expired) return renderList('이 의뢰는 기한이 지나 이 기기에서 내용을 지웠어요. 의뢰인에게 새 링크를 받아 주세요.');
     if (id && T.orders[id]) return renderOrder(id);
     renderList(id ? '이 기기에 없는 의뢰예요 — 의뢰인이 보낸 링크를 다시 열어 주세요' : '');
   }
@@ -76,7 +97,7 @@
     view.innerHTML = `<div><span class="eyebrow">PINFIT · 수선사용</span><h1>받은 수선 의뢰</h1></div>
       ${err ? `<div class="banner bad">${e(err)}</div>` : ''}
       <p class="fine">의뢰인이 보낸 링크를 열면 그 의뢰 한 건만 보여요. 이 화면은 이 기기에서 연 의뢰만 기억해요.</p>
-      ${list.length ? `<section class="card"><div class="list">${list.map(([id, x]) => `<a class="item" href="#s=${id}"><span class="thumb">${x.p.garments[0] ? PF.preview(x.p.garments[0].cat, x.p.garments[0].values, x.p.garments[0].targets) : ''}</span><span class="grow"><b>${e(x.p.title)}</b><span class="row"><span class="pill">${e(x.p.ownerNick)}</span>${x.state.status ? `<span class="pill brass">${e(C.orderStatus[x.state.status].label)}</span>` : '<span class="pill warn">아직 회신 안 함</span>'}</span></span><span class="chev">›</span></a>`).join('')}</div></section>` : ''}
+      ${list.length ? `<section class="card"><div class="list">${list.map(([id, x]) => x.expired ? `<div class="item"><span class="grow"><b>기한 지난 의뢰</b><span class="tiny">${e(PF.day(x.expires))}에 끝남 · 내용은 이 기기에서 지웠어요 · 의뢰인에게 새 링크를 받아 주세요</span></span><button class="btn sm ghost" data-act="forget-id" data-id="${e(id)}">목록에서 빼기</button></div>` : `<a class="item" href="#s=${id}"><span class="thumb">${x.p.garments[0] ? PF.preview(x.p.garments[0].cat, x.p.garments[0].values, x.p.garments[0].targets) : ''}</span><span class="grow"><b>${e(x.p.title)}</b><span class="row"><span class="pill">${e(x.p.ownerNick)}</span>${x.state.status ? `<span class="pill brass">${e(C.orderStatus[x.state.status].label)}</span>` : '<span class="pill warn">아직 회신 안 함</span>'}</span></span><span class="chev">›</span></a>`).join('')}</div></section>` : ''}
       <section class="card"><h2>의뢰 링크 붙여넣기</h2><textarea id="paste" rows="3" placeholder="의뢰인이 보낸 링크"></textarea><button class="btn" data-act="paste">열기</button></section>`;
   }
 
@@ -85,18 +106,16 @@
     const x = T.orders[id];
     const p = x.p;
     const st = x.state;
-    const expired = p.expires && new Date(p.expires) < new Date();
     const statusBtns = C.tailorStatuses.map((s) => `<button data-act="status" data-v="${s}" aria-pressed="${st.status === s}">${e(C.orderStatus[s].label)}</button>`).join('');
     const per = p.garments.map((g) => {
       const ps = st.per[g.gi] || {};
       const group = PF.fit.groupOf(g.cat);
-      const tl = (g.targets || []).filter((t) => PF.num(t.to) != null);
+      const tl = (g.targets || []).filter((t) => PF.fit.areaDef(group, t.area));
       return `<div class="stack s"><b>${e(g.name)}</b>
         <label class="field"><span>이 옷 메모</span><textarea data-per="${g.gi}" data-f="memo" rows="2" maxlength="${C.share.memoMax}" placeholder="예: 기장 4cm 줄임, 원래 밑단 살림">${e(ps.memo || '')}</textarea></label>
-        ${tl.length ? `<div class="grid3">${tl.map((t) => { const def = PF.fit.areaDef(group, t.area) || { label: t.area }; return `<label class="field"><span>${e(def.label)} 수선 뒤 (목표 ${PF.fmt(t.to)})</span><input type="number" step="0.5" inputmode="decimal" data-per="${g.gi}" data-a="${t.area}" value="${ps.actual && ps.actual[t.area] != null ? PF.fmt(ps.actual[t.area]) : ''}"></label>`; }).join('')}</div>` : ''}</div>`;
+        ${tl.length ? `<div class="grid3">${tl.map((t) => { const def = PF.fit.areaDef(group, t.area) || { label: t.area }; return `<label class="field"><span>${e(def.label)} 수선 뒤${PF.num(t.to) != null ? ` (목표 ${PF.fmt(t.to)})` : ''}</span><input type="number" step="0.5" inputmode="decimal" data-per="${g.gi}" data-a="${t.area}" value="${ps.actual && ps.actual[t.area] != null ? PF.fmt(ps.actual[t.area]) : ''}"></label>`; }).join('')}</div>` : ''}</div>`;
     }).join('<div class="hr"></div>');
     view.innerHTML = `<a class="iconbtn" style="align-self:flex-start" href="#">← 받은 의뢰</a>
-      ${expired ? '<div class="banner bad">이 의뢰 링크는 기한이 지났어요. 의뢰인에게 새 링크를 받아 주세요.</div>' : ''}
       ${PF.orderSheet(p)}
       <section class="card accent" id="work"><span class="eyebrow">수선사 회신</span><h2>진행 상황 알려 주기</h2>
         <p class="fine">상태와 메모를 고르고 「회신 링크 만들기」를 누른 뒤, 그 링크를 의뢰인에게 보내 주세요. <b>「받음」과 후기는 의뢰인만</b> 할 수 있어요.</p>
@@ -105,7 +124,7 @@
         <label class="field"><span>견적</span><input type="text" data-s="quote" maxlength="60" value="${e(st.quote)}" placeholder="예: 15,000원"></label></div>
         <label class="field"><span>의뢰인에게 메모</span><textarea data-s="memo" maxlength="${C.share.memoMax}" placeholder="예: 접수했어요. 밑단은 체인 스티치로 할게요.">${e(st.memo)}</textarea></label>
         <details ${Object.keys(st.per).length ? 'open' : ''}><summary>옷마다 메모 · 수선 뒤 잰 값</summary><div class="stack">${per}</div></details>
-        <button class="btn brass" data-act="reply" ${expired ? 'disabled' : ''}>회신 링크 만들기</button>
+        <button class="btn brass" data-act="reply">회신 링크 만들기</button>
         <div id="replyout">${lastLink ? replyOut(lastLink) : ''}</div></section>
       ${x.replies.length ? `<section class="card"><h2>보낸 회신</h2><ul class="timeline">${x.replies.slice().reverse().map((r) => `<li><time>${e(PF.date(r.at))}</time><span><b>${e(C.orderStatus[r.status].label)}</b> ${e(r.memo || '')} <span class="tiny">#${r.seq}</span></span></li>`).join('')}</ul></section>` : ''}
       <button class="btn sm danger" style="align-self:flex-start" data-act="forget">이 기기에서 이 의뢰 지우기</button>`;
@@ -139,9 +158,11 @@
       $$('[data-act="status"]').forEach((y) => y.setAttribute('aria-pressed', y.dataset.v === b.dataset.v));
     } else if (a === 'reply') {
       $$('[data-s], [data-per]').forEach((el) => el.dispatchEvent(new Event('change', { bubbles: true })));
+      if (expiredAt(x.p.expires)) { purgeExpired(); renderList('기한이 지난 의뢰라 회신을 만들지 않았어요 — 의뢰인에게 새 링크를 받아 주세요'); return; }
       if (!x.state.status) { toast('진행 상태를 먼저 골라 주세요'); return; }
       const seq = x.seq + 1;
-      const per = Object.entries(x.state.per).map(([gi, v]) => ({ gi: +gi, memo: v.memo || '', actual: v.actual || {} })).filter((v) => v.memo || Object.keys(v.actual).length);
+      /* 옷은 고유 표(gk)로 알려 준다 — 의뢰인이 옷 구성을 바꿨다면 다른 옷에 잘못 붙지 않는다 */
+      const per = Object.entries(x.state.per).map(([gi, v]) => { const g = x.p.garments.find((y) => y.gi === +gi) || {}; return { gi: +gi, gk: g.gk, memo: v.memo || '', actual: v.actual || {} }; }).filter((v) => v.memo || Object.keys(v.actual).length);
       const body = { k: 'reply', v: 1, orderId: x.p.orderId, seq, at: PF.now(), status: x.state.status, memo: x.state.memo, eta: x.state.eta, quote: x.state.quote, tailorName: x.p.tailorName || '', per };
       try {
         const packet = await PF.crypto.seal(body, x.key, cur, 'reply');
@@ -157,6 +178,8 @@
       toast((await copy(lastLink)) ? '복사했어요' : '복사가 안 됐어요 — 글을 길게 눌러 복사하세요');
     } else if (a === 'share') {
       try { await navigator.share({ title: '수선 진행 회신', text: `${x.p.title} — ${C.orderStatus[x.state.status].label}`, url: lastLink }); } catch (err) { /* 닫음 */ }
+    } else if (a === 'forget-id') {
+      delete T.orders[b.dataset.id]; save(); renderList('');
     } else if (a === 'forget') {
       if (confirm('이 기기에서 이 의뢰를 지울까요? 의뢰인 쪽 기록은 그대로예요.')) { delete T.orders[cur]; save(); location.hash = ''; }
     }
@@ -175,6 +198,7 @@
     PF.fit.init(C);
     const saved = PF.ls.get(KEY);
     if (saved && saved.v === 1 && saved.orders) T = saved;
+    purgeExpired();
     route();
   })();
 })();

@@ -144,7 +144,7 @@
       const what = ['length', 'sleeve', 'inseam', 'rise'].includes(r.area) ? '길어요' : '커요';
       return r.fix.ok
         ? { tone: 'warn', text: `${base} — ${PF.fmt(r.diff)} ${what} → ${r.fix.how} (${C.levels[r.fix.level]})` }
-        : { tone: 'bad', text: `${base} — ${PF.fmt(r.diff)} ${what}. 수선으로 ${PF.fmt(r.fix.max)}까지만 줄일 수 있어요` };
+        : { tone: 'bad', text: `${base} — ${PF.fmt(r.diff)} ${what}. 수선으로 ${PF.fmt(r.fix.max)}까지만 줄일 수 있어요 — 실측·수선 상담 필요` };
     }
     if (r.status === 'tight') {
       const what = ['length', 'sleeve', 'inseam', 'rise'].includes(r.area) ? '짧아요' : '작아요';
@@ -159,11 +159,17 @@
   F.recommend = function (state, cand) {
     const sizes = (cand.sizes || []).map((s) => ({ label: s.label, ev: F.evaluate(state, cand.cat, s.values) }));
     const ok = sizes.filter((s) => s.ev.score != null);
-    if (!ok.length) return { sizes, best: null };
-    ok.sort((x, y) => y.ev.score - x.ev.score || x.ev.blocked.length - y.ev.blocked.length || x.ev.fixes.length - y.ev.fixes.length);
+    if (!ok.length) return { sizes, best: null, verdict: 'none' };
+    /* 수선으로 못 맞추는 곳(blocked)이 없는 사이즈를 먼저, 그 안에서 점수 순 */
+    ok.sort((x, y) => (x.ev.blocked.length ? 1 : 0) - (y.ev.blocked.length ? 1 : 0) || y.ev.score - x.ev.score || x.ev.blocked.length - y.ev.blocked.length || x.ev.fixes.length - y.ev.fixes.length);
     const best = ok[0];
     const reasons = [];
     const ev = best.ev;
+    /* 판정: hold = 모든 사이즈가 수선 범위를 넘음(가장 근접한 것만 보여 줌) · check = 견줄 값이 모자람 · ok */
+    const verdict = ev.blocked.length ? 'hold' : ev.confidence === 'low' || ev.rows.some((r) => r.status === 'nodata') ? 'check' : 'ok';
+    const sum = F.sizeSummary(ev);
+    if (verdict === 'hold') reasons.push({ tone: 'bad', text: `추천 보류 — 모든 사이즈에 수선 가능 범위를 넘는 곳이 있어요. ${best.label} 사이즈가 가장 근접해요(${ev.blocked.map((r) => r.label).join('·')}). 사기 전에 실측·수선 상담을 받아 보세요.` });
+    else if (sum.tone !== 'good') reasons.push(sum);
     const good = ev.rows.filter((r) => r.status === 'good').sort((a, b) => b.weight - a.weight);
     if (good.length) reasons.push({ tone: 'good', text: `${good.map((r) => r.label).join('·')} — 기준 안에 들어와요` });
     for (const r of ev.rows.filter((r) => r.status === 'loose' || r.status === 'tight').sort((a, b) => b.penalty * b.weight - a.penalty * a.weight)) reasons.push(F.reason(r));
@@ -172,7 +178,19 @@
     const bases = new Set(ev.rows.filter((r) => r.basis).map((r) => r.basis.basis));
     if (bases.has('comfort')) reasons.push({ tone: 'none', text: '기준: 옷장의 편한 옷 단면 (실제로 입어 본 옷이라 가장 믿을 만해요)' });
     if (bases.has('body') || bases.has('estimate')) reasons.push({ tone: 'none', text: `기준: 몸 치수 + 기본 여유${ev.rows.some((r) => r.basis && r.basis.est) ? ' — 추정 치수가 섞여 있어요' : ''}` });
-    return { sizes, best, reasons };
+    return { sizes, best, reasons, verdict };
+  };
+
+  /* 한 사이즈(또는 옷 한 벌) 판정 한 줄 — 「수선 없이 맞아요」는 못 맞추는 곳이 없고 모든 부위를 견줬을 때만 단정한다 */
+  F.sizeSummary = function (ev) {
+    const missing = ev.rows.filter((r) => r.status === 'nodata').map((r) => r.label);
+    const miss = missing.length ? ` ${missing.join('·')} 부위는 견줄 값이 없어 확인 못 했어요.` : '';
+    if (!ev.compared) return { tone: 'none', kind: 'nodata', text: '견줄 값이 없어 맞는지 판단하지 못했어요. 몸 치수나 편한 옷, 이 옷의 치수를 넣어 주세요.' };
+    if (ev.blocked.length) return { tone: 'bad', kind: 'blocked', text: `구매 주의 — ${ev.blocked.map((r) => r.label).join('·')} 부위가 수선 가능 범위를 넘어요. 사기 전에 실측하고 수선사와 상담하세요.${miss}` };
+    const compared = ev.rows.filter((r) => r.status !== 'nodata').map((r) => r.label).join('·');
+    if (ev.fixes.length) return { tone: 'warn', kind: 'fix', text: `수선 ${ev.fixes.length}곳이면 맞아요 (견준 부위: ${compared}).${miss}` };
+    if (missing.length || ev.confidence === 'low') return { tone: 'warn', kind: 'partial', text: `견준 부위(${compared})만 보면 수선 없이 맞아요.${miss} 근거가 모자라니 실측으로 확인하세요.` };
+    return { tone: 'good', kind: 'ok', text: '모든 부위가 기준 안이라 수선 없이 입을 수 있어요.' };
   };
 
   /* 수선 목표 초안: 수선으로 맞출 수 있는 곳만, 단면 눈금으로 0.5cm 단위 */
@@ -181,6 +199,16 @@
       const def = F.areaDef(ev.group, r.area);
       return { area: r.area, from: PF.r05(r.flat), to: PF.r05(F.flatOf(def, r.target)), how: r.fix.how };
     });
+  };
+
+  /* 수선 범위를 넘는 곳 — 의뢰서 「주의할 점」에 상담 요청으로 적는다(목표 치수로 단정하지 않음) */
+  F.consultNote = function (ev) {
+    if (!ev || !ev.blocked.length) return '';
+    return '수선 가능 범위를 넘을 수 있는 곳: ' + ev.blocked.map((r) => {
+      const amt = PF.fmt(r.fix.amount);
+      const lab = r.label + (r.kind === 'circ' ? ' 둘레' : '');
+      return r.status === 'loose' ? `${lab} 약 ${amt}cm 큼·김(보통 ${PF.fmt(r.fix.max)}cm까지)` : `${lab} 약 ${amt}cm 작음·짧음`;
+    }).join(', ') + ' — 실물을 보고 가능한지 알려 주세요.';
   };
 
   /* ── 후기 반영: 몸 기준 여유를 옮기고, 그 옷의 느낌·치수를 고친다 ── */
