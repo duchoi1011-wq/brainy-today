@@ -6,6 +6,7 @@
    6 QnA 합침(옛 3·7번 그대로 · 느낀 점·글 → sentence) 7 콘텐츠 · 오늘의 글 칸 빠짐 8 구간 세트 저장 · 다시 열어 고치기 · 지우기
    9 식단 사진 붙이기 · 다시 보기 · 실패 뒤 다시 올리기 10 공통 뒤로 · 앞으로 · 홈 + 스크롤 · 펼침 복원 11 다른 앱에도 단추 12 폰 · PC · 밝게 · 어둡게 넘침 없음
    13 T3 Code와 함께하기 — 추천 · 칸 열기 전 링크 없음 · 내용 요약 보고 한 번에 열기(맥 · 폰 모두 앱 직접 열기 먼저, 웹은 보조) · 안 열리면 다른 길 · 글 복사 · 폰·웹 글은 이름 없이 찾기 번호(셸 명령 없이 번호 · 주소 모양만 검증) · 초안 열기 요청 시각(한국) · 바뀌면 다시 확인 · 바꾼 주소 막기 · 여러 개 한꺼번에
+      · 앱 · 웹 링크 모두 t3code://new?repo=…&prompt=… 순서의 단일 repo(일진행) — URLSearchParams 로 해석 · 프로젝트 고르기 요구 없음(「일진행에서 열어요」)
    14 QnA 자동 저장(빠른 다 썼어요 · 실패 · 앱 전환 보존 · AI 체크 막기) 15 학습 탭(러닝 노트 장소 · 위키 접음) · 작업실 기록 · C·D 추천 빠짐
    16 공통 이동 단추 가림 없음 — 14개 앱(옆 ../content-plan 포함) · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후, 단추 한가운데를 elementFromPoint 로
    17 지금 한 걸음 = 지금 할 한 가지(next-one.js) — 진행 프로젝트의 다음 일 · A 가 먼저 · C·D 빼면 예전 순서(브리핑) · 오늘 계획이 먼저 · 다 끝내면 이어서
@@ -377,11 +378,26 @@ await test(12, "폰 390 · PC 1280 · 밝게 · 어둡게 — 가로 넘침 없�
 
 await test(13, "T3 Code와 함께하기 — 고르기 · 내용 보고 한 번에 열기 · 기기별 길 · 안 열리면 · 기록 · 바뀌면 다시 확인 · 여러 개", async () => {
   const sha = (x) => createHash("sha1").update(x.normalize("NFC"), "utf8").digest("hex").slice(0, 10);
-  const T3A = 'a[href^="t3code:"]', T3W = 'a[href^="https://app.t3.codes/"]';
+  /* 단일 T3 프로젝트 「일진행」 — 공식 repo=owner/repo. 앱과 웹에서 같은 일진행 저장소로 연결돼야 한다 */
+  const REPO = "duchoi1011-wq/brainy-handoff";
+  const PJ_NOTE = "T3의 「일진행」에서 열어요. 내용을 확인하고 보내세요.";
+  const T3A = `a[href^="t3code://new?repo="]`, T3W = `a[href^="https://app.t3.codes/new?repo="]`;
+  /* 링크 해석 — URLSearchParams 로만 읽는다(문자열 자르기 없음). 순서 repo → prompt · 그 두 칸뿐(자동 전송 같은 칸 없음) · repo 는 모든 링크에서 같음 ·
+     prompt 는 encodeURIComponent 로 실림. 돌려주는 값은 풀린 글 */
+  const linkText = (href, way, what = "") => {
+    const u = new URL(href), keys = [...u.searchParams.keys()];
+    if (way === "app") ok(u.protocol === "t3code:" && u.hostname === "new" && u.pathname === "", `${what} 앱 주소 모양: ` + href.slice(0, 60));
+    else ok(u.protocol === "https:" && u.host === "app.t3.codes" && u.pathname === "/new", `${what} 웹 주소 모양: ` + href.slice(0, 60));
+    ok(keys.join() === "repo,prompt", `${what} ${way} 칸 순서가 repo,prompt 아님(자동 전송 칸이 끼면 안 됨): ` + keys.join());
+    ok(u.searchParams.get("repo") === REPO && href.includes("?repo=" + encodeURIComponent(REPO) + "&prompt="), `${what} ${way} repo 가 한 가지(${REPO})가 아님: ` + u.searchParams.get("repo"));
+    const prompt = u.searchParams.get("prompt") || "";
+    ok(prompt.length > 0 && href.endsWith("&prompt=" + encodeURIComponent(prompt)), `${what} ${way} 글이 encodeURIComponent 로 실리지 않음`);
+    ok(!/프로젝트 없음|프로젝트를 고르/.test(prompt), `${what} ${way} 글에 프로젝트 고르기 요구가 남음`);
+    return prompt;
+  };
   /* 폰 · 웹 짧은 글 — 셸 명령 없이 찾기 번호와 찾는 방법만. 번호는 정적으로 맞추고, 링크 주소는 구조를 검증한다 */
   const webCheck = (href, key, kind) => {
-    const u = new URL(href), short = u.searchParams.get("prompt") || "";
-    ok(u.protocol === "https:" && u.host === "app.t3.codes" && u.pathname === "/new" && [...u.searchParams.keys()].join() === "prompt", "웹 주소 모양: " + href.slice(0, 60));
+    const short = linkText(href, "web", kind);
     ok(!/python3|execSync|hashlib|import /.test(short) && !/https?:\/\//.test(short), "웹 글에 명령 · 주소가 그대로 나옴");
     ok(short.includes("pw_app.py build") && short.includes(kind === "task" ? "tasks 중 key" : "projects 에는 key") && short.includes("「" + key + "」") && /여러 개면 멈추/.test(short), "찾는 방법 안내: " + short.slice(0, 200));
     return short;
@@ -408,19 +424,19 @@ await test(13, "T3 Code와 함께하기 — 고르기 · 내용 보고 한 번�
     await waitFor(`document.querySelector('.t3conf ${T3W}') && document.querySelector('.t3conf ${T3A}')`, 4000, "두 길 링크");
     ok(await ev(`!document.querySelector('.t3conf [data-act="t3ok"]')`), "확인 · 링크 만들기 단계가 남아 있음");
     const L = await ev(`(() => { const m = document.querySelector('.t3links > a'); return { app: document.querySelector('.t3conf ${T3A}').getAttribute('href'), web: document.querySelector('.t3conf ${T3W}').getAttribute('href'), first: m.getAttribute('href').slice(0, 8), firstTxt: m.textContent, primary: m.classList.contains('primary'), alt: document.querySelector('.t3alt').textContent }; })()`);
-    ok(L.first === "t3code:/", `${w} 터치 · 맥 모두 처음 링크는 앱: ${L.first}`);
+    ok(L.first === "t3code:/",`${w} 터치 · 맥 모두 처음 링크는 앱: ${L.first}`);
     ok(L.primary && /확인/.test(L.firstTxt) && (mob ? /폰/.test(L.firstTxt) && !/맥/.test(L.firstTxt) : /맥/.test(L.firstTxt)), "기기별 레이블이 아님: " + L.firstTxt);
     ok(await ev(`(() => { const a = document.querySelector('.t3links > a'), w = document.querySelector('.t3alt ${T3W}'); return !a.target && !a.hasAttribute('target') && !!w && !!w.closest('.t3alt') && /번호/.test(w.textContent); })()`), "앱 링크에 새 탭이 있거나 웹이 보조 자리에 없음");
     ok(/안 열리면/.test(L.alt) && /글 복사/.test(L.alt), "안 열릴 때 길(다른 길 · 글 복사)이 없음: " + L.alt);
     if (SHOTS) { await ev(`(() => { const f = document.querySelector('.t3conf').closest('.fold:not(.open)'); if (f) f.querySelector('.fhead').click(); const r = document.querySelector('.t3conf').closest('.tk'), hb = r && r.querySelector('[data-act="tkrow"][aria-expanded="false"]'); if (hb) hb.click(); return true; })()`); await sleep(400); await ev(`document.querySelector('.t3conf').scrollIntoView({ block: "start" }), true`); await sleep(200); await shot(`t3-${w}-panel`); }
-    const full = decodeURIComponent(L.app.split("prompt=")[1]), short = decodeURIComponent(L.web.split("prompt=")[1]);
+    const full = linkText(L.app, "app", "태스크"), short = linkText(L.web, "web", "태스크");
     { let i = 0; while (i < full.length && full[i] === pre[i]) i++; ok(full === pre, "맥 앱 링크 글이 보여 준 글과 다름 @" + i + " [" + full.slice(i - 20, i + 20) + "] vs [" + pre.slice(i - 20, i + 20) + "]"); }
     ok(full.length <= 8000 && short.length <= 8000, "T3 글 한도 8,000자 넘음");
     ok(!short.includes(K) && !/동욱/.test(short), "웹 링크 글에 이름이 있음: " + short.slice(0, 160));
     ok(!L.web.includes(encodeURIComponent(K)) && !L.web.includes(encodeURIComponent("동욱")), "웹 주소에 이름 유출");
     webCheck(L.web, sha(K), "task");
     ok(/찾기 번호/.test(await text(".t3conf .t3webnote")) && !/SHA|sha1|NFC|열쇠/.test(await text(".t3conf .t3webnote")), "전체 보기에 웹 길 안내(이름 대신 찾기 번호)가 없음");
-    ok(await ev(`/프로젝트 없음/.test(document.querySelector('.t3conf').textContent)`), "「프로젝트 없음」 안내가 없음");
+    ok(await ev(`document.querySelector('.t3conf').textContent.includes(${JSON.stringify(PJ_NOTE)}) && !/프로젝트 없음|프로젝트를 고르/.test(document.querySelector('.t3conf').textContent)`), "「일진행에서 열어요」 안내가 없거나 프로젝트 고르기 요구가 남음");
     await ev(`document.querySelector('.t3links > a').click(), true`);
     await waitFor(`(((window.__fakeDocs()["marks/prio"] || {}).data || {}).sent || {})[${JSON.stringify(K)}]`, 4000, "넘긴 시각 저장");
     /* 안 열렸다고 단정하지 않는다 — 요청했다 · 안 열렸으면 할 일 */
@@ -433,7 +449,7 @@ await test(13, "T3 Code와 함께하기 — 고르기 · 내용 보고 한 번�
     if (mob) ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), "폰 390 가로 넘침");
     /* 보여 준 글과 다른 주소는 열지 않는다 — 링크 주소를 바꿔 누르면 막고 시각도 안 남김 */
     { const before = (await doc("marks/prio")).sent[K];
-      await ev(`(() => { const a = document.querySelector('.t3conf ${T3A}'); a.setAttribute('href', 't3code://new?prompt=' + encodeURIComponent('다른 글')); a.click(); return true; })()`);
+      await ev(`(() => { const a = document.querySelector('.t3conf ${T3A}'); a.setAttribute('href', 't3code://new?repo=' + encodeURIComponent(${JSON.stringify(REPO)}) + '&prompt=' + encodeURIComponent('다른 글')); a.click(); return true; })()`);
       await sleep(700);
       ok((await doc("marks/prio")).sent[K] === before, "바꾼 주소로 열기를 막지 않음"); }
     /* 닫았다 열면 처음부터(누른 표시 없이) */
@@ -448,7 +464,9 @@ await test(13, "T3 Code와 함께하기 — 고르기 · 내용 보고 한 번�
     await waitFor(`!document.querySelector('.t3conf ${T3A}') && !document.querySelector('.t3conf ${T3W}') && /넘길 내용이 바뀌었어요/.test(document.querySelector('.t3conf').textContent)`, 3000, "글이 바뀌면 링크 사라짐");
     ok(/중요도 B/.test(await text(".t3conf .t3sum")), "바뀐 내용이 요약에 안 보임");
     await click('.t3conf [data-act="t3ok"]');
-    await waitFor(`document.querySelector('.t3conf ${T3A}') && /중요도 B/.test(decodeURIComponent(document.querySelector('.t3conf ${T3A}').getAttribute('href')))`, 3000, "바뀐 글로 다시 링크");
+    await waitFor(`document.querySelector('.t3conf ${T3A}') && /중요도 B/.test(new URL(document.querySelector('.t3conf ${T3A}').getAttribute('href')).searchParams.get('prompt'))`, 3000, "바뀐 글로 다시 링크");
+    { const L2 = await ev(`({ app: document.querySelector('.t3conf ${T3A}').getAttribute('href'), web: document.querySelector('.t3conf ${T3W}').getAttribute('href'), pre: document.querySelector('.t3conf pre').textContent })`);
+      ok(linkText(L2.app, "app", "재확인") === L2.pre, "바뀐 내용 재확인 뒤 앱 링크 글이 보여 준 글과 다름"); webCheck(L2.web, sha(K), "task"); }
     await ev(`${row}.querySelector('.pq-b[data-v="B"]').click(), true`);
     await waitFor(`!((window.__fakeDocs()["marks/prio"].data.p || {})[${JSON.stringify(K)}])`, 4000, "중요도 되돌림");
     await ev(`document.querySelector('.t3conf [data-act="t3close"]').click(), true`);
@@ -468,9 +486,11 @@ await test(13, "T3 Code와 함께하기 — 고르기 · 내용 보고 한 번�
   await click('.pj-go [data-act="t3open"]'); await waitFor(`document.querySelector('.t3conf .t3sum')`, 3000, "프로젝트 내용 칸");
   ok(/일\(프로젝트\): 가 프로젝트 큰 방향/.test(await text(".t3conf pre")) && /열린 태스크/.test(await text(".t3conf .t3sum")), "프로젝트 글 · 요약");
   await waitFor(`document.querySelector('.t3conf ${T3W}')`, 4000);
-  const pw = decodeURIComponent((await ev(`document.querySelector('.t3conf ${T3W}').getAttribute('href')`)).split("prompt=")[1]);
+  const pj = await ev(`({ app: document.querySelector('.t3conf ${T3A}').getAttribute('href'), web: document.querySelector('.t3conf ${T3W}').getAttribute('href'), pre: document.querySelector('.t3conf pre').textContent, txt: document.querySelector('.t3conf').textContent })`);
+  const pw = webCheck(pj.web, sha("가 프로젝트 큰 방향"), "proj");
   ok(pw.includes(sha("가 프로젝트 큰 방향")) && !pw.includes("가 프로젝트"), "프로젝트 웹 글");
-  webCheck(await ev(`document.querySelector('.t3conf ${T3W}').getAttribute('href')`), sha("가 프로젝트 큰 방향"), "proj");
+  ok(linkText(pj.app, "app", "프로젝트") === pj.pre, "프로젝트 앱 링크 글이 보여 준 글과 다름");
+  ok(pj.txt.includes(PJ_NOTE) && !/프로젝트 없음|프로젝트를 고르/.test(pj.txt), "프로젝트 칸에 「일진행에서 열어요」 안내가 없거나 프로젝트 고르기 요구가 남음");
   /* 여러 개 한꺼번에 — 내용 보기 뒤 일마다 바로 여는 단추, 차례인 줄이 크게 */
   await home("#work");
   await ev(`document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('${T3A}, ${T3W}'); if (a) e.preventDefault(); }, true), true`);
@@ -481,6 +501,17 @@ await test(13, "T3 Code와 함께하기 — 고르기 · 내용 보고 한 번�
   await click('[data-act="t3make"]');
   await waitFor(`document.querySelectorAll('.t3q .t3sum').length === 2 && document.querySelectorAll('.t3q ${T3A}').length === 2 && document.querySelectorAll('.t3q ${T3W}').length === 2`, 4000, "여러 개 — 내용과 여는 단추");
   ok(await ev(`!document.querySelector('[data-act="t3okall"]')`), "여러 개 — 한꺼번에 링크 만들기 단계가 남아 있음");
+  /* 여러 개 — 줄마다 앱 · 웹 링크가 같은 repo · 보여 준 글 그대로 · 웹은 이름 없이 번호만 */
+  { const rows = await ev(`[...document.querySelectorAll('.t3qi')].map(q => ({ app: q.querySelector('${T3A}').getAttribute('href'), web: q.querySelector('${T3W}').getAttribute('href'), pre: q.querySelector('pre').textContent, txt: q.textContent }))`);
+    ok(rows.length === 2, "여러 개 — 줄 수: " + rows.length);
+    rows.forEach((r, i) => {
+      ok(linkText(r.app, "app", `여러 개 ${i + 1}`) === r.pre, `여러 개 ${i + 1}번 앱 링크 글이 보여 준 글과 다름`);
+      const s = linkText(r.web, "web", `여러 개 ${i + 1}`);
+      ok(/찾기 번호 [0-9a-f]{10}/.test(s) && !/동욱/.test(s), `여러 개 ${i + 1}번 웹 글에 이름이 있거나 찾기 번호가 없음`);
+      ok(!/프로젝트 없음|프로젝트를 고르/.test(r.txt), `여러 개 ${i + 1}번 줄에 프로젝트 고르기 요구가 남음`);
+    });
+    ok(await ev(`document.querySelector('.t3q').parentElement.textContent.includes(${JSON.stringify(PJ_NOTE)})`), "여러 개 — 「일진행에서 열어요」 안내가 없음");
+    ok(new Set(rows.flatMap(r => [r.app, r.web].map(h => new URL(h).searchParams.get("repo")))).size === 1, "여러 개 — 줄 · 길마다 repo 가 같지 않음"); }
   const leads = () => ev(`[...document.querySelectorAll('.t3qi')].map(q => !!q.querySelector('.t3links > a.primary'))`);
   ok(JSON.stringify(await leads()) === "[true,false]", "첫 줄만 크게: " + JSON.stringify(await leads()));
   await ev(`document.querySelector('.t3q').scrollIntoView({ block: "start" }), true`); await shot("t3-1280-multi");
