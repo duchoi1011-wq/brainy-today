@@ -11,7 +11,7 @@
   let C, EX, FEED, MALLS, S;
   let LIVE = {};
   let ctx = {};
-  const mem = { bodyIn: null, bodyLink: null, newCand: null, links: {}, review: {}, sel: {}, feedCat: '', q: '', imp: null, merge: null, feedCands: {} };
+  const mem = { bodyIn: null, bodyLink: null, newCand: null, links: {}, review: {}, sel: {}, feedCat: '', q: '', imp: null, merge: null, feedCands: {}, sd: null, sEdit: null, sMore: false, silh: {}, back: null };
 
   /* ── 공통 조각 ── */
   const SRC_CLS = { measured: 'good', tailor: 'good', estimated: 'warn', inbody: 'warn', past: '', example: 'ex', listed: '', target: 'warn' };
@@ -105,7 +105,8 @@
     if (v === 'fit') { v = id === 'body' ? 'me' : 'home'; id = ''; }
     if (v === 'pick') { v = id && id !== 'new' ? 'item' : id === 'new' ? 'item' : 'home'; }
     if (v === 'shop') { v = 'home'; id = ''; }
-    const tab = { home: 'home', malls: 'malls', closet: 'closet', repair: 'repair', me: 'me', settings: 'me', item: 'home', feed: 'home' }[v] || 'home';
+    const tab = { home: 'home', malls: 'malls', closet: 'closet', repair: 'repair', me: 'me', settings: 'me', item: 'home', feed: 'home', style: 'home' }[v] || 'home';
+    if (v !== 'item' && v !== 'feed') mem.back = null;
     $$('.nav a').forEach((a) => { a.classList.toggle('on', a.dataset.tab === tab); if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     let html;
     try {
@@ -114,6 +115,7 @@
       else if (v === 'feed') html = viewItem(feedCand(id), false);
       else if (v === 'repair') html = id ? viewOrder(id) : viewRepair();
       else if (v === 'malls') html = viewMalls();
+      else if (v === 'style') html = viewStyle();
       else if (v === 'me') html = viewMe();
       else if (v === 'settings') html = viewSettings();
       else html = viewHome();
@@ -201,7 +203,7 @@
     if (active.length) h += `<section class="sec"><div class="sec-h"><h2>진행 중 수선</h2><a href="#repair">전체 ›</a></div><div class="list">${active.slice(0, 3).map(orderItem).join('')}</div></section>`;
     const cats = [['', '전체'], ['top', '상의'], ['bottom', '하의']];
     LIVE.feed = () => (FEED.items || []).filter((f) => !mem.feedCat || PF.fit.groupOf(f.cat) === mem.feedCat).map((f) => pcard(feedCand(f.id), '#feed/' + encodeURIComponent(f.id))).join('');
-    h += `<section class="sec tight"><div class="chips" role="group" aria-label="종류">${cats.map(([k, l]) => `<button class="chip" data-act="feed-cat" data-v="${k}" aria-pressed="${mem.feedCat === k}">${l}</button>`).join('')}<span class="tiny feed-date">${e(PF.day(FEED.capturedAt))} 몰 화면 기준</span></div>
+    h += `<section class="sec tight"><div class="chips" role="group" aria-label="종류"><a class="chip style-entry" href="#style">✦ 내 스타일 추천</a>${cats.map(([k, l]) => `<button class="chip" data-act="feed-cat" data-v="${k}" aria-pressed="${mem.feedCat === k}">${l}</button>`).join('')}<span class="tiny feed-date">${e(PF.day(FEED.capturedAt))} 몰 화면 기준</span></div>
       <div class="pgrid" data-live="feed"></div>
       <p class="tiny">무신사·29CM·유니클로·코오롱몰·ZARA·COS·H&amp;M·W컨셉 상품 상세에서 핀핏 담기와 같은 코드로 읽은 실제 상품이에요. 사진은 각 몰 서버의 원본, 가격·재고는 바뀔 수 있어요.</p></section>`;
     return h;
@@ -223,15 +225,19 @@
     const when = item.capturedAt ? `${PF.day(item.capturedAt)} 화면 기준` : item.importedAt ? `${PF.day(item.importedAt)} 담음` : '';
     const firstVals = item.sizes && item.sizes[0] ? item.sizes[0].values : {};
     LIVE.ifit = () => itemFit(item);
-    let h = `${backLink('#home', '홈')}<div class="detail"><div class="dimg">${photo(item, firstVals)}</div><div class="dinfo">
+    const intent = PF.style.ready() ? PF.style.intentNote(item) : '';
+    const silh = PF.style.ready() ? PF.style.silhouette(S.style) : '';
+    let h = `${mem.back === 'style' ? backLink('#style', '내 스타일') : backLink('#home', '홈')}<div class="detail"><div class="dimg">${photo(item, firstVals)}</div><div class="dinfo">
       <div class="stack s"><span class="brand-n">${e(item.brand || item.shop || PF.host(url))}</span><h1>${e(item.name)}</h1>
         <div class="row">${item.price ? `<span class="price">${won(item.price)}</span>` : ''}<span class="tiny">${e(mall ? mall.name : item.shop || '')}${when ? ' · ' + e(when) : ''}</span>${exPill(item)}${item.status === 'bought' ? `<span class="pill good">${e(item.boughtSize || '')} 삼</span>` : ''}</div></div>
+      ${intent ? `<p class="banner warn">${e(intent)}</p>` : ''}
       <div data-live="ifit" class="stack"></div>
       <div class="cta">
         <button class="btn ghost" data-act="item-like" data-feed="${e(item.feedId || '')}" data-id="${e(item.id)}" aria-pressed="${!!saved}" aria-label="${saved ? '담기 취소' : '담기'}">${saved ? '♥' : '♡'}</button>
         ${url ? `<a class="btn ghost" href="${e(url)}" target="_blank" rel="noopener noreferrer">몰에서 보기</a>` : '<span></span>'}
         <button class="btn" data-act="item-order">사고 수선 맡기기</button>
       </div>
+      ${silh ? `<label class="check"><input type="checkbox" data-silh="${e(item.id)}"${mem.silh[item.id] ? ' checked' : ''}><span><b>수선 맡길 때 내 스타일 실루엣 넣기</b><br><span class="tiny">「${e(silh)}」 한 줄만 의뢰의 전체 요청 글에 들어가요. 내가 쓴 글·치수는 안 들어가고, 의뢰 화면에서 고칠 수 있어요.</span></span></label>` : ''}
       <button class="btn ghost sm" style="align-self:flex-start" data-act="item-bought">샀어요 → 옷장에 넣기</button>
       <p class="tiny">「샀어요」는 고른 사이즈의 쇼핑몰 표기 치수로 옷장에 넣어요. 받으면 직접 재서 고쳐 주세요. 결제는 몰에서 직접 해요 — 핀핏은 주문·결제를 하지 않아요.</p>
       </div></div>`;
@@ -350,6 +356,149 @@
         <textarea data-nc="chart" rows="6" placeholder="사이즈  어깨  가슴단면  총장  소매&#10;M  45  55  72  61&#10;L  47  57.5  74  62">${e(d.chart)}</textarea>
         <div data-live="ncparse"></div></section>
       <div class="row"><button class="btn" data-act="nc-save">담기</button><button class="btn ghost" data-act="nc-manual">표 없이 담기</button></div>`;
+  }
+
+  /* ════════ 내 스타일 (#style) — 이 기기 안 추천 모델(pf-style). 설정은 고치는 중(mem.sd) → 「저장」해야 S.style 로 ════════ */
+  const STYLE_KEYS = ['text', 'styles', 'occ', 'colors', 'fit', 'budget', 'excl'];
+  const styleFields = (st) => { const o = {}; for (const k of STYLE_KEYS) o[k] = Array.isArray(st[k]) ? st[k].slice() : st[k]; return o; };
+  const styleDirty = () => !!mem.sd && JSON.stringify(styleFields(mem.sd)) !== JSON.stringify(styleFields(S.style));
+  const fbKey = (c) => (c.feedId ? 'f:' + c.feedId : 'c:' + c.id);
+  const shortName = (t) => { const x = String(t || ''); return x.length > 16 ? x.slice(0, 15) + '…' : x; };
+  /* 추천 후보 = 담은 상품(열린 것) + 아직 안 담은 실상품 */
+  function stylePool() {
+    const pool = [];
+    const have = new Set();
+    for (const c of S.candidates.filter((x) => x.status === 'open')) { pool.push({ key: fbKey(c), item: c, href: '#item/' + c.id, saved: true }); if (c.feedId) have.add(c.feedId); }
+    for (const f of FEED.items || []) {
+      if (have.has(f.id)) continue;
+      const it = feedCand(f.id);
+      if (savedOf(it)) continue;
+      pool.push({ key: 'f:' + f.id, item: it, href: '#feed/' + encodeURIComponent(f.id), saved: false });
+    }
+    return pool;
+  }
+  function styleParts(st, onlyMore) {
+    const D = PF.style.data();
+    const p = [];
+    if (!onlyMore) { for (const s of st.styles) p.push(D.styles[s].label); for (const o of st.occ) p.push(D.occasionMeta[o].label); }
+    for (const c of st.colors) p.push(D.lex.colors[c].label);
+    if (st.fit) p.push(`${D.fits[st.fit].label} 핏`);
+    if (PF.num(st.budget)) p.push(`벌당 ${PF.style.money(PF.num(st.budget))}`);
+    for (const x of st.excl) p.push(`${D.excludes[x]} 빼기`);
+    return p;
+  }
+  function viewStyle() {
+    if (!PF.style.ready()) return `${backLink('#home', '홈')}<div class="card"><h2>추천 재료를 못 읽었어요</h2><p class="fine">data/style.json — 인터넷 연결을 보고 새로고침해 주세요.</p></div>`;
+    const saved = PF.style.isSet(S.style);
+    if (!mem.sd) mem.sd = styleFields(S.style);
+    const editing = mem.sEdit != null ? mem.sEdit : !saved;
+    LIVE.sres = styleResults;
+    return `${backLink('#home', '홈')}<div><h1>내 스타일</h1><p class="fine">고르거나 말하듯 쓰면 실상품을 내 치수와 같이 견줘 골라요 — 이 기기 안에서만.</p></div>
+      ${editing ? styleEditor(mem.sd, saved) : styleSaved()}
+      <div data-live="sres" class="stack l"></div>`;
+  }
+  function styleSaved() {
+    const parts = styleParts(S.style);
+    return `<section class="card quiet"><div class="row between nowrap" style="align-items:flex-start"><div class="stack s grow"><span class="eyebrow">저장한 내 스타일${S.style.savedAt ? ' · ' + e(PF.day(S.style.savedAt)) : ''}</span>
+      <b>${e(parts.join(' · ') || '글로만 정함')}</b>${S.style.text ? `<span class="tiny">「${e(S.style.text)}」</span>` : ''}</div><button class="btn sm ghost" data-act="style-edit">바꾸기</button></div></section>`;
+  }
+  function styleEditor(sd, saved) {
+    const D = PF.style.data();
+    const chip = (v, label, on) => `<button class="chip" data-act="style-pick" data-v="${e(v)}" aria-pressed="${!!on}">${e(label)}</button>`;
+    LIVE.sread = styleReadBox;
+    LIVE.sdsum = () => { const p = styleParts(mem.sd, true); return p.length ? e(p.join(' · ')) : '고른 것 없음'; };
+    LIVE.sstat = () => (styleDirty() ? '<span class="pill warn">저장 안 함</span> 아래 결과는 미리 보기' : saved ? '저장됨' : '');
+    return `<section class="card accent" id="style-ed">
+      <label class="field"><span>원하는 스타일을 말하듯 써 주세요</span><textarea id="style-text" rows="2" maxlength="300" placeholder="예: 출근할 때 깔끔한 네이비 셔츠, 너무 큰 핏은 싫어">${e(sd.text)}</textarea></label>
+      <div class="chips exrow" aria-label="예문 넣기"><span class="tiny">예문</span>${D.examples.map((x) => `<button class="chip" data-act="style-ex" data-v="${e(x)}">${e(x)}</button>`).join('')}</div>
+      <div data-live="sread"></div>
+      <div class="stack s"><span class="eyebrow">스타일 · 여러 개</span><div class="chipwrap">${Object.entries(D.styles).map(([k, x]) => chip('styles:' + k, x.label, sd.styles.includes(k))).join('')}</div></div>
+      <div class="stack s"><span class="eyebrow">상황</span><div class="chipwrap">${Object.entries(D.occasionMeta).map(([k, x]) => chip('occ:' + k, x.label, sd.occ.includes(k))).join('')}</div></div>
+      <details class="sub"><summary><span>색 · 핏 · 벌당 예산 · 빼기 <span class="tiny" data-live="sdsum"></span></span></summary><div class="stack">
+        <div class="stack s"><span class="eyebrow">색 · 여러 개</span><div class="chipwrap">${Object.entries(D.lex.colors).map(([k, x]) => chip('colors:' + k, x.label, sd.colors.includes(k))).join('')}</div></div>
+        <div class="stack s"><span class="eyebrow">핏</span><div class="seg" role="group" aria-label="핏">${[['', '상관없음']].concat(Object.entries(D.fits).map(([k, x]) => [k, x.label])).map(([k, l]) => `<button data-act="style-fit" data-v="${k}" aria-pressed="${(sd.fit || '') === k}">${e(l)}</button>`).join('')}</div>
+          <p class="tiny">사이즈 계산의 여유분은 「내 치수 → 핏 취향」에서 정해요. 여기 핏은 어떤 모양의 옷을 먼저 보일지예요.</p></div>
+        <div class="stack s"><span class="eyebrow">벌당 예산 · 넘는 상품은 뺌</span><div class="seg" role="group" aria-label="벌당 예산">${[[0, '상관없음']].concat(D.budgets.map((n) => [n, PF.style.money(n)])).map(([n, l]) => `<button data-act="style-budget" data-v="${n}" aria-pressed="${(PF.num(sd.budget) || 0) === n}">${e(l)}</button>`).join('')}</div>
+          <label class="field"><span>직접 (한 벌 최대 · 원)</span><input type="number" inputmode="numeric" min="0" step="1000" id="style-budget" value="${PF.num(sd.budget) || ''}" placeholder="예: 70000"></label></div>
+        <div class="stack s"><span class="eyebrow">빼기 · 고른 것은 추천에서 뺌</span><div class="chipwrap">${Object.entries(D.excludes).map(([k, l]) => chip('excl:' + k, l, sd.excl.includes(k))).join('')}</div></div>
+      </div></details>
+      <div class="row"><button class="btn" data-act="style-save">저장</button><button class="btn ghost" data-act="style-reset">초기화</button>${saved ? '<button class="btn ghost" data-act="style-fold">접기</button>' : ''}<span class="tiny" data-live="sstat"></span></div>
+    </section>`;
+  }
+  /* 글에서 읽은 것 — 모델(스타일·상황)과 낱말 규칙(색·종류·핏·예산·빼기)을 칩과 따로 보인다. 칩을 대신 눌러 주지 않는다 */
+  function styleReadBox() {
+    const t = (mem.sd.text || '').trim();
+    if (!t) return '';
+    const D = PF.style.data();
+    const r = PF.style.read(t);
+    const fitL = (f) => (f === 'over' ? '오버' : D.fits[f] ? D.fits[f].label : f);
+    const tags = [];
+    if (r.style) tags.push(`<span class="pill ink">스타일 ${e(D.styles[r.style.label].label)} ${Math.round(r.style.p * 100)}%</span>`);
+    if (r.occ) tags.push(`<span class="pill ink">상황 ${e(D.occasionMeta[r.occ.label].label)}</span>`);
+    for (const c of r.colors) tags.push(`<span class="pill">색 ${e(D.lex.colors[c].label)}</span>`);
+    if (r.cat) tags.push(`<span class="pill">종류 ${e(PF.fit.catLabel(r.cat))}</span>`);
+    if (r.fit) tags.push(`<span class="pill">핏 ${e(fitL(r.fit))}</span>`);
+    if (r.budget) tags.push(`<span class="pill">벌당 ${e(PF.style.money(r.budget))}</span>`);
+    for (const f of r.fitOff) tags.push(`<span class="pill bad">빼기 ${f === 'over' ? '큰 핏' : '붙는 핏'}</span>`);
+    for (const c of r.colorsOff) tags.push(`<span class="pill bad">빼기 ${e(D.lex.colors[c].label)}</span>`);
+    if (r.catOff) tags.push(`<span class="pill bad">빼기 ${e(PF.fit.catLabel(r.catOff))}</span>`);
+    if (r.patsOff.length) tags.push('<span class="pill bad">빼기 무늬</span>');
+    if (r.avoid) tags.push(`<span class="pill bad">덜 보기 ${e(D.styles[r.avoid.label].label)}</span>`);
+    return `<div class="sinfer"><span class="eyebrow">글에서 읽은 것 <span class="tiny">· 칩과 따로, 추천에 같이 써요</span></span><div class="row">${tags.join('') || '<span class="tiny">읽은 낱말이 없어요 — 칩으로 골라 주세요</span>'}</div>
+      ${r.style ? `<p class="tiny">가장 가까운 예문: 「${e(r.style.near[0].t)}」${r.style.near[1] ? ` · 「${e(r.style.near[1].t)}」` : ''}</p>` : ''}</div>`;
+  }
+  const modelNote = () => { const a = PF.style.about(); return `<p class="tiny">추천 방식: 이 기기 안 모델이 직접 쓴 예문 ${a.n}개와 글자 조각 TF-IDF로 가장 비슷한 예문 ${a.k}개를 찾아 스타일을 짐작하고(최근접 이웃 · 예문 빼고 맞히기 ${Math.round(a.acc.prefs * 100)}%), 좋아요·관심없음으로 순위를 옮겨요. 생성 AI가 아니라 예문에 없는 말·사진 속 모양은 몰라요.</p>`; };
+  function styleResults() {
+    const R = PF.style.rank(S, Object.assign({}, mem.sd, { fb: S.style.fb }), stylePool());
+    if (!R.p.has) return `<div class="card empty"><p>스타일 칩을 누르거나 한 줄로 써 주면 여기에 추천이 떠요.</p><p class="tiny">아무것도 고르지 않으면 추천하지 않아요.</p></div>${modelNote()}`;
+    const both = R.list.filter((x) => x.both).length;
+    const counts = [R.out.length ? `조건으로 뺀 ${R.out.length}` : '', R.held.length ? `체형 보류 ${R.held.length}` : '', R.passed.length ? `관심없음 ${R.passed.length}` : ''].filter(Boolean).join(' · ');
+    let h = `<div class="stack s"><div class="row between"><h2>추천 <span class="tiny">${R.list.length}개${both ? ` · 체형·취향 둘 다 ${both}개 먼저` : ''}</span></h2>${counts ? `<span class="tiny">${counts}</span>` : ''}</div>${modelNote()}
+      ${PF.fit.body(S.me, 'height') ? '' : '<a class="banner warn slim" href="#me" style="text-decoration:none"><span class="grow">내 치수가 없어 체형은 못 견줬어요 — 키·몸무게만 넣어도 사이즈를 짐작해요(추정)</span><span class="chev" aria-hidden="true">›</span></a>'}</div>`;
+    if (R.combos.pairs.length) {
+      h += `<section class="sec"><h2>조합 추천 <span class="tiny">상의 + 하의</span></h2><div class="combos">${R.combos.pairs.map((c) => {
+        const ph = (x) => `<a class="cph" href="${x.e.href}" data-from="style" aria-label="${e(x.e.item.name)} 상세">${imgSrc(x.e.item.img) ? `<img src="${e(imgSrc(x.e.item.img))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1">` : PF.preview(x.e.item.cat, {}, [], { label: PF.fit.catLabel(x.e.item.cat) })}</a>`;
+        return `<article class="combo"><div class="combo-ph">${ph(c.top)}${ph(c.bottom)}</div><div class="stack s"><b class="combo-t">${e(shortName(c.top.e.item.name))} + ${e(shortName(c.bottom.e.item.name))}</b><ul class="reasons sm">${c.why.map((w) => `<li>${e(w)}</li>`).join('')}</ul></div></article>`;
+      }).join('')}</div></section>`;
+    } else if (R.list.length) {
+      h += `<p class="tiny">조합 없음 — ${R.combos.tops ? '' : '조건에 맞는 상의가 없고 '}${R.combos.bottoms ? '' : '조건에 맞는 하의가 없어요. '}아래 「몰에서 더 찾기」로 채워 보세요.</p>`;
+    }
+    if (R.list.length) {
+      const shownL = mem.sMore ? R.list : R.list.slice(0, 8);
+      h += `<section class="sec"><h2>맞는 상품</h2><div class="slist">${shownL.map(srec).join('')}</div>${R.list.length > shownL.length ? `<button class="btn ghost block" data-act="style-more">${R.list.length - shownL.length}개 더 보기</button>` : ''}
+        <p class="tiny">좋아요·관심없음은 이 기기에서 순위만 바꿔요(담기 ♥와 따로). 누른 것은 다시 누르거나 「되돌리기」로 취소해요.</p></section>`;
+    } else {
+      const why = {};
+      for (const x of R.out) { const k = x.why.replace(/\s*\(.*\)$/, ''); why[k] = (why[k] || 0) + 1; }
+      h += `<div class="card"><h2>조건에 맞는 상품이 아직 없어요</h2><p class="fine">${e(Object.entries(why).map(([k, n]) => `${k} ${n}개`).concat(R.held.length ? [`체형 보류 ${R.held.length}개`] : []).join(' · ') || '실상품 목록에 맞는 게 없어요')}.</p><p class="tiny">빼기·예산을 풀거나, 아래 몰 검색으로 찾아 「핀핏 담기」로 넘기면 여기서 같이 견줘요.</p></div>`;
+    }
+    if (R.search.length) {
+      const fav = favIds();
+      const ms = shown().filter((m) => m.search).sort((a, b) => (fav.includes(b.id) ? 1 : 0) - (fav.includes(a.id) ? 1 : 0)).slice(0, 3);
+      h += `<section class="card quiet"><h2>몰에서 더 찾기</h2>${R.search.map((x) => `<div class="stack s"><span class="tiny">${e(x.part)} · 검색어 「${e(x.q)}」</span><div class="row">${ms.map((m) => `<a class="btn sm ghost" href="${e(m.search.replace('{q}', encodeURIComponent(x.q)))}" target="_blank" rel="noopener noreferrer">${e(m.name)}</a>`).join('')}</div></div>`).join('')}
+        <p class="tiny">검색어는 고른 낱말(색·핏·종류)로만 만들어요. 내가 쓴 글·치수는 몰로 보내지 않아요.</p></section>`;
+    }
+    const row = (x, note, tail) => `<div class="item">${thumbOf(x.e.item)}<span class="grow"><a class="srow-t" href="${x.e.href}" data-from="style"><b>${e(x.e.item.name)}</b></a><span class="tiny">${e(note)}</span></span>${tail || ''}</div>`;
+    if (R.held.length) {
+      const taste = (x) => { const w = x.why.find((y) => ['style', 'color', 'cat', 'fit', 'like'].includes(y.k)); return w ? w.text + ' · ' : ''; };
+      h += `<details class="card"${R.list.length < 3 ? ' open' : ''}><summary>체형 보류 ${R.held.length}개 <span class="tiny">&nbsp;취향 순 · 추천 아님</span></summary><div class="list">${R.held.map((x) => row(x, taste(x) + x.hold)).join('')}</div><p class="tiny">내 기준으로는 모든 사이즈가 수선 범위를 넘어 추천하지 않아요. 크롭·오버핏처럼 일부러 만든 실루엣이면 일반 핏 기준 판정과 다를 수 있으니, 상세의 사이즈별 차이를 보고 실측·상담 뒤에 정하세요.</p></details>`;
+    }
+    if (R.out.length) h += `<details class="card"><summary>조건으로 뺀 상품 ${R.out.length}개</summary><div class="list">${R.out.map((x) => row(x, x.why)).join('')}</div></details>`;
+    if (R.passed.length) h += `<details class="card"><summary>관심없음 ${R.passed.length}개</summary><div class="list">${R.passed.map((x) => row(x, '관심없음으로 뺌', `<button class="btn sm ghost" data-act="style-undo" data-k="${e(x.e.key)}">되돌리기</button>`)).join('')}</div><button class="btn sm ghost" style="align-self:flex-start" data-act="style-fb-clear">좋아요·관심없음 기록 모두 지우기</button></details>`;
+    return h;
+  }
+  function srec(x) {
+    const it = x.e.item;
+    const D = PF.style.data();
+    const liked = S.style.fb[x.e.key] === 'like';
+    const taste = x.why.filter((w) => !['body', 'budget'].includes(w.k)).slice(0, 2);
+    const body = x.why.find((w) => w.k === 'body');
+    const img = imgSrc(it.img);
+    return `<article class="srec"><a class="srec-img" href="${x.e.href}" data-from="style" aria-label="${e(it.name)} 상세">${img ? `<img src="${e(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1">` : PF.preview(it.cat, (it.sizes && it.sizes[0] || {}).values || {}, [], { label: PF.fit.catLabel(it.cat) })}</a><div class="srec-b">
+      <a class="srec-t" href="${x.e.href}" data-from="style"><span class="brand-n">${e(it.brand || it.shop || '')}</span><span class="name">${e(it.name)}</span></a>
+      <div class="row">${it.price ? `<span class="price">${won(it.price)}</span>` : ''}<span class="pill ${x.body.cls}">${e(x.body.txt)}</span>${x.body.est ? '<span class="pill warn">추정</span>' : ''}${x.both ? '<span class="pill ink">체형·취향 둘 다</span>' : ''}${x.e.saved ? '<span class="pill">담은 상품</span>' : ''}${x.f.intent.length ? `<span class="pill">${e(x.f.intent.map((k) => D.intents[k].label).join('·'))}</span>` : ''}${exPill(it)}</div>
+      <ul class="reasons sm">${taste.concat(body ? [body] : []).map((w) => `<li class="${w.tone}">${e(w.text)}</li>`).join('')}</ul>
+      <div class="row sact"><button class="btn sm ghost" data-act="style-like" data-k="${e(x.e.key)}" aria-pressed="${liked}">${liked ? '♥ 좋아요 취소' : '좋아요'}</button><button class="btn sm ghost" data-act="style-pass" data-k="${e(x.e.key)}">관심없음</button></div></div></article>`;
   }
 
   /* ════════ 가져오기 (핀핏 담기 · 붙여넣기) ════════ */
@@ -805,6 +954,7 @@
       <section class="card"><h2>이 앱이 하는 것 · 못 하는 것</h2><ul class="reasons">
         <li class="good">몰에서 사용자가 고른 상품만 「핀핏 담기」나 붙여넣기로 받아요. 이름·링크·사진 주소·가격·보이는 사이즈표뿐 — 로그인·쿠키·계정은 읽지 않아요.</li>
         <li class="good">몸 치수는 날짜·방식이 붙은 기록으로 모으고, 최근 실측 → 과거·인바디(추정) → 키·몸무게 짐작 순으로 써요.</li>
+        <li class="good">내 스타일 추천은 이 기기 안 작은 모델(직접 쓴 예문 + 글자 조각 최근접 이웃)로만 돌아요. 내가 쓴 글·좋아요는 밖으로 안 나가요.</li>
         <li class="good">수선 의뢰는 건마다 암호 링크·QR 하나. 수선사는 그 건만 보고 회신 링크로 돌려줘요. 받음·후기는 나만.</li>
         <li class="warn">몰 앱 안에서는 핀핏 담기가 안 돼요 — 링크를 붙여 넣으면 이름·링크만 와요(사진·표는 브라우저 상세에서 담기).</li>
         <li class="warn">서버가 없어서 기기끼리 자동으로 맞춰지지 않아요. 백업 파일로 옮겨요. 이미 보낸 링크는 지울 수 없고 회신만 막을 수 있어요.</li>
@@ -824,6 +974,7 @@
     const d = t.dataset;
     if (t.id === 'merge-file' && t.files && t.files[0]) { t.files[0].text().then((x) => { const ta = $('#merge-in'); if (ta) ta.value = x.slice(0, 200000); readMerge(); }); return; }
     if (d.imp != null && mem.imp) { mem.imp[+d.imp].on = t.checked; return; }
+    if (d.silh) { mem.silh[d.silh] = t.checked; return; }
     if (d.impcat != null && mem.imp) { const x = mem.imp[+d.impcat]; const re = PF.imp.toCandidate(Object.assign({}, x.c, { charts: x.c.chartText ? [x.c.chartText] : [], k: x.c.srcKind }), malls(), { cat: t.value, srcKind: x.c.srcKind }); Object.assign(x.c, { cat: t.value, catGuessed: false, sizes: re.sizes, bodyChart: re.bodyChart, chartKind: re.chartKind, derived: re.derived }); return; }
     if (d.body) { PF.bodyLog.setToday(S.me, d.body, t.value); return commit(); }
     if (d.me) { S.me[d.me] = t.value.trim(); return commit(); }
@@ -885,6 +1036,8 @@
     }
     if (t.dataset.chart && mem.chartIn) { mem.chartIn.text = t.value; refreshLive(); }
     if (t.id === 'mall-q') { mem.q = t.value; refreshLive(); }
+    if (t.id === 'style-text' && mem.sd) { mem.sd.text = t.value.slice(0, 300); clearTimeout(mem.sT); mem.sT = setTimeout(refreshLive, 200); }
+    if (t.id === 'style-budget' && mem.sd) { const n = PF.num(t.value); mem.sd.budget = n && n > 0 ? Math.round(n) : null; $$('[data-act="style-budget"]').forEach((x) => x.setAttribute('aria-pressed', (+x.dataset.v || 0) === (mem.sd.budget || 0))); clearTimeout(mem.sT); mem.sT = setTimeout(refreshLive, 200); }
   }
   function readMerge() {
     const r = PF.bodyLog.parse(($('#merge-in') || {}).value);
@@ -897,6 +1050,8 @@
   }
 
   async function onClick(ev) {
+    const from = ev.target.closest('a[data-from]');
+    if (from) mem.back = from.dataset.from;
     const b = ev.target.closest('[data-act]');
     if (!b) return;
     const a = b.dataset.act;
@@ -941,6 +1096,20 @@
         render();
       } break;
       case 'size': mem.sel[b.dataset.id] = v; refreshLive(); break;
+      /* 내 스타일 */
+      case 'style-pick': { const i = v.indexOf(':'); const arr = mem.sd[v.slice(0, i)]; const x = v.slice(i + 1); const j = arr.indexOf(x); if (j >= 0) arr.splice(j, 1); else arr.push(x); b.setAttribute('aria-pressed', j < 0); refreshLive(); } break;
+      case 'style-fit': mem.sd.fit = v; $$('[data-act="style-fit"]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v)); refreshLive(); break;
+      case 'style-budget': { mem.sd.budget = +v || null; $$('[data-act="style-budget"]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v)); const inp = $('#style-budget'); if (inp) inp.value = +v || ''; refreshLive(); } break;
+      case 'style-ex': { const cur = mem.sd.text.trim(); mem.sd.text = (cur ? cur + ', ' : '') + v; const ta = $('#style-text'); if (ta) ta.value = mem.sd.text; refreshLive(); } break;
+      case 'style-save': Object.assign(S.style, styleFields(mem.sd), { savedAt: PF.now() }); mem.sEdit = null; commit(true); toast(PF.style.isSet(S.style) ? '내 스타일을 저장했어요' : '비운 채로 저장했어요'); break;
+      case 'style-reset': if (confirm('내 스타일 설정(글·칩·예산·빼기)을 모두 비울까요? 좋아요·관심없음 기록은 그대로예요.')) { Object.assign(S.style, styleFields(PF.style.blank()), { savedAt: '' }); mem.sd = styleFields(S.style); mem.sEdit = null; commit(true); toast('초기화했어요'); } break;
+      case 'style-edit': mem.sEdit = true; render(); { const ta = $('#style-text'); if (ta) ta.focus({ preventScroll: true }); } break;
+      case 'style-fold': if (styleDirty() && !confirm('저장 안 한 변경을 버리고 접을까요?')) break; mem.sd = styleFields(S.style); mem.sEdit = false; render(); break;
+      case 'style-like': { const fb = S.style.fb; const k = b.dataset.k; if (fb[k] === 'like') delete fb[k]; else fb[k] = 'like'; commit(); toast(fb[k] ? '좋아요 — 비슷한 상품을 위로 올려요' : '좋아요를 취소했어요'); } break;
+      case 'style-pass': S.style.fb[b.dataset.k] = 'pass'; commit(); toast('관심없음 — 아래 「관심없음」에서 되돌릴 수 있어요'); break;
+      case 'style-undo': delete S.style.fb[b.dataset.k]; commit(); toast('되돌렸어요'); break;
+      case 'style-fb-clear': if (confirm('좋아요·관심없음 기록을 모두 지울까요? 스타일 설정은 그대로예요.')) { S.style.fb = {}; commit(); } break;
+      case 'style-more': mem.sMore = true; refreshLive(); break;
       case 'chart-force': mem.chartIn.force = v; refreshLive(); break;
       case 'chart-save': {
         const item = ctx.item; const d = mem.chartIn;
@@ -961,7 +1130,7 @@
         const s = (c.sizes || []).find((x) => x.label === label) || { label, values: {} };
         const g = garmentFrom(c, s, { example: !!c.example });
         c.status = 'bought'; c.boughtSize = label; c.closetId = g.id;
-        if (a === 'item-order') { const ord = PF.store.newOrder(S, [orderDraft(g)], { example: !!c.example }); commit(); location.hash = '#repair/' + ord.id; toast(ord.garments[0].targets.length ? '고칠 곳 초안을 넣었어요 — 확인하고 링크를 만드세요' : '빈 의뢰예요 — 「＋ 고칠 곳」으로 적어요'); }
+        if (a === 'item-order') { const goal = mem.silh[item.id] && PF.style.ready() ? PF.style.silhouette(S.style) : ''; const ord = PF.store.newOrder(S, [orderDraft(g)], { example: !!c.example, goal }); commit(); location.hash = '#repair/' + ord.id; toast(ord.garments[0].targets.length ? '고칠 곳 초안을 넣었어요 — 확인하고 링크를 만드세요' : '빈 의뢰예요 — 「＋ 고칠 곳」으로 적어요'); }
         else { commit(); location.hash = '#closet/' + g.id; toast('옷장에 넣었어요 — 받으면 직접 재서 고쳐 주세요'); }
       } break;
       case 'nc-force': ctx.nc.force = v; refreshLive(); break;
@@ -1086,6 +1255,7 @@
 
   /* ── 시작 ── */
   async function boot() {
+    const styleData = fetch('data/style.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     try {
       [C, EX, FEED, MALLS] = await Promise.all(['data/config.json', 'data/example.json', 'data/feed.json', 'data/malls.json'].map((u) => fetch(u, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); })));
     } catch (err) {
@@ -1093,6 +1263,8 @@
       return;
     }
     PF.fit.init(C);
+    const sj = await styleData;
+    if (sj) { try { PF.style.init(sj); } catch (err) { console.error(err); } }
     S = PF.store.load();
     const ok = PF.ls.put('pinfit.probe', 1);
     const sv = $('#saved');

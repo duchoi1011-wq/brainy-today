@@ -5,11 +5,11 @@
   const KEY = 'pinfit.owner.v1';
   const C = () => PF.fit.cfg();
 
-  /* 몸 치수 이력 기록(pf-body) · 쇼핑몰 바로가기 설정(malls: fav 즐겨찾기 · hidden 숨김 · order 순서 · custom 직접 넣은 몰)도 이 문서에 둔다 */
+  /* 몸 치수 이력 기록(pf-body) · 내 스타일(style) · 쇼핑몰 바로가기 설정(malls: fav 즐겨찾기 · hidden 숨김 · order 순서 · custom 직접 넣은 몰)도 이 문서에 둔다 */
   const S = (PF.store = {
     KEY,
     blank() {
-      return { v: 1, createdAt: PF.now(), updatedAt: PF.now(), me: { nick: '', sex: 'x', body: {}, bodyLog: [], fitPref: { top: 'regular', bottom: 'regular' }, fitAdjust: { top: {}, bottom: {} } }, closet: [], candidates: [], orders: [], malls: { fav: null, hidden: [], order: [], custom: [] }, seenIntro: false };
+      return { v: 1, createdAt: PF.now(), updatedAt: PF.now(), me: { nick: '', sex: 'x', body: {}, bodyLog: [], fitPref: { top: 'regular', bottom: 'regular' }, fitAdjust: { top: {}, bottom: {} } }, closet: [], candidates: [], orders: [], malls: { fav: null, hidden: [], order: [], custom: [] }, style: { text: '', styles: [], occ: [], colors: [], fit: '', budget: null, excl: [], fb: {}, savedAt: '' }, seenIntro: false };
     },
     load() {
       const s = PF.ls.get(KEY);
@@ -38,6 +38,10 @@
       }
       s.malls = Object.assign({ fav: null, hidden: [], order: [], custom: [] }, s.malls || {});
       for (const k of ['hidden', 'order', 'custom']) if (!Array.isArray(s.malls[k])) s.malls[k] = [];
+      /* 내 스타일(pf-style): 설정 칸 + 좋아요·관심없음(fb). 옛 기록엔 없으니 빈 값으로 */
+      s.style = Object.assign(b.style, s.style && typeof s.style === 'object' ? s.style : {});
+      for (const k of ['styles', 'occ', 'colors', 'excl']) if (!Array.isArray(s.style[k])) s.style[k] = [];
+      if (!s.style.fb || typeof s.style.fb !== 'object' || Array.isArray(s.style.fb)) s.style.fb = {};
       for (const o of s.orders) {
         /* 옛 의뢰: 옷마다 고유 표(gk) — 회신은 이 표로 옷을 찾는다. 몸 치수는 부위마다 다시 골라야 보냄(옛 「전부 보내기」는 끔) */
         for (const g of o.garments || []) { if (!g.gk) g.gk = PF.uid(8); g.snap = g.snap || {}; if (!g.snap.src) g.snap.src = {}; }
