@@ -11,7 +11,7 @@
   let C, EX, FEED, MALLS, S;
   let LIVE = {};
   let ctx = {};
-  const mem = { newCand: null, links: {}, review: {}, sel: {}, feedCat: '', q: '', imp: null, merge: null, feedCands: {} };
+  const mem = { bodyIn: null, bodyLink: null, newCand: null, links: {}, review: {}, sel: {}, feedCat: '', q: '', imp: null, merge: null, feedCands: {} };
 
   /* ── 공통 조각 ── */
   const SRC_CLS = { measured: 'good', tailor: 'good', estimated: 'warn', inbody: 'warn', past: '', example: 'ex', listed: '', target: 'warn' };
@@ -94,6 +94,7 @@
     const h = location.hash || '#home';
     if (h.startsWith('#r=')) return takeReply(h);
     if (h.startsWith('#in=')) return takeImport(h.slice(4));
+    if (h.startsWith('#body=')) return takeBody(h);
     render();
   }
   function render() {
@@ -470,6 +471,7 @@
     }).join('');
     return `<div><h1>내 치수</h1><p class="fine">날짜·방식이 붙은 기록을 모아, 옷 계산에는 <b>1년 안 줄자·수선사 실측</b>을 먼저 써요. 오래된 기록·인바디는 「과거」「추정」으로만 쓰고 재단 실측으로 보내지 않아요.</p></div>
       ${PF.store.hasExample(S) ? exBanner() : ''}
+      ${BL.list(S.me).filter((x) => !x.example).length ? '' : importCard()}
       <section class="card"><div class="row between"><h2>옷 계산에 쓰는 값</h2><div class="seg" role="group" aria-label="짐작 기준">${[['m', '남성 체형'], ['f', '여성 체형'], ['x', '안 정함']].map(([k, l]) => `<button data-act="sex" data-v="${k}" aria-pressed="${sex === k}">${l}</button>`).join('')}</div></div>
         <div data-live="bnow" class="stack"></div>
         <p class="tiny">복부둘레 ≠ 바지 허리 · 팔둘레(상완) ≠ 팔길이 · 근육둘레는 참고만 — 서로 바꿔 쓰지 않아요. 비어 있는 칸은 키·몸무게로 짐작해요(추정). 허벅지는 좌우 중 큰 값.</p></section>
@@ -482,6 +484,7 @@
         <div id="merge-out"></div>
         <details><summary>형식 예시 (숫자는 0 자리표시)</summary><div class="stack s"><pre class="linkbox" style="white-space:pre-wrap">${e(PF.bodyLog.exampleText)}</pre><pre class="linkbox" style="white-space:pre-wrap;max-height:200px">${e(PF.bodyLog.exampleJson)}</pre>
           <p class="tiny">방식: 줄자·실측 → 줄자 실측 · 수선사·매장 → 수선사 실측 · 인바디 → 인바디(추정) · 옛·과거 → 옛 기록. 인바디의 「허리」는 복부둘레로 넣어요. 날짜를 「2019-05」처럼 달까지만 써도 돼요.</p></div></details></section>
+      ${BL.list(S.me).filter((x) => !x.example).length ? moveCard() : ''}
       ${prefCard()}
       <a class="btn ghost" href="#settings" style="align-self:flex-start">설정 · 백업 · 기기 옮기기</a>`;
   }
@@ -704,6 +707,75 @@
       <button class="btn" data-act="review-submit">후기 남기고 다음 추천에 반영</button></section>`;
   }
 
+  /* ════════ 내 치수 옮겨 받기 (#body=…&k=…) ════════ */
+  const bodyHead = (t) => `<header><h2>${t}</h2><button class="iconbtn" data-act="sheet-close" aria-label="닫기">✕</button></header>`;
+  async function takeBody(text) {
+    /* 열자마자 주소에서 꾸러미·열쇠를 지운다(새로고침·공유·기록에 안 남게). 읽은 내용은 이 화면 메모리에만 */
+    history.replaceState(null, '', location.pathname + location.search + '#me');
+    mem.bodyIn = null;
+    render();
+    let r;
+    try { r = await PF.bodyLog.share.open(text); } catch (err) {
+      sheet(`${bodyHead('치수를 가져오지 못했어요')}<p class="fine">${e(err.message)}</p><p class="tiny">보낸 기기의 「내 치수 → 내 치수 옮기기」에서 링크를 새로 만들어 통째로 복사해 주세요. 이 기기의 기록은 그대로예요.</p><button class="btn ghost" data-act="sheet-close">닫기</button>`);
+      return;
+    }
+    mem.bodyIn = r;
+    const sm = PF.bodyLog.share.summary(r.entries);
+    const have = PF.bodyLog.list(S.me).length;
+    sheet(`${bodyHead('내 치수를 받았어요')}
+      <div class="card accent"><div class="row between"><b style="font-size:20px">치수 기록 ${sm.count}건</b><span class="tiny">${e(sm.from)}${sm.from !== sm.to ? ' ~ ' + e(sm.to) : ''}</span></div>
+        <div class="bnow">${sm.rep.map((x) => `<div class="bcell"><span class="lab">${e(C.body[x.key].label)}</span><b>${PF.fmt(x.v)}<small> ${C.body[x.key].unit || 'cm'}</small></b><span class="tiny">${e(x.at)}</span></div>`).join('')}</div></div>
+      <p class="fine">${have ? `이 기기에는 지금 치수 기록 ${have}건이 있어요. 같은 날·같은 방식·같은 값은 건너뛰고 새 것만 더해요.` : '이 기기에는 아직 치수 기록이 없어요.'} 옷장·수선 의뢰·설정은 건드리지 않아요.</p>
+      ${r.problems.length ? `<div class="banner warn"><span>${r.problems.slice(0, 5).map(e).join('<br>')}</span></div>` : ''}
+      <button class="btn block" data-act="body-save">이 기기에 저장</button>
+      <button class="btn ghost block" data-act="body-cancel">저장하지 않고 닫기</button>
+      <p class="tiny">누르기 전에는 아무것도 저장되지 않아요. 이 링크는 주소창에서 이미 지웠어요.</p>`);
+  }
+  function saveBody() {
+    const r = mem.bodyIn;
+    mem.bodyIn = null; /* 두 번 눌러도 한 번만 */
+    if (!r) return;
+    const snap = JSON.stringify(S.me.bodyLog || []);
+    const res = PF.bodyLog.merge(S.me, r.entries);
+    const ok = PF.store.save(S);
+    const saved = ok && ((PF.ls.get(PF.store.KEY) || {}).me || {}).bodyLog;
+    if (!ok || !Array.isArray(saved) || saved.length !== S.me.bodyLog.length) {
+      S.me.bodyLog = JSON.parse(snap);
+      sheet(`${bodyHead('저장하지 못했어요')}<p class="fine">이 브라우저가 저장을 막고 있어요(사생활 보호 모드이거나 저장 공간이 꽉 찼을 수 있어요). 기록은 바뀌지 않았어요.</p><p class="tiny">일반 사파리 창에서 같은 링크를 다시 열어 주세요.</p><button class="btn ghost" data-act="sheet-close">닫기</button>`);
+      return;
+    }
+    commit(true);
+    sheet(`${bodyHead('저장했어요')}<div class="banner good"><span><b>${res.added ? `치수 기록 ${res.added}건을 이 기기에 저장했어요.` : '새로 저장할 기록은 없었어요.'}</b>${res.skipped ? `<br>${res.skipped}건은 이미 있어 건너뛰었어요.` : ''}</span></div>
+      <p class="fine">이제 이 기기 「내 치수」에서 확인할 수 있어요. 지금 이 기기에 모두 ${PF.bodyLog.list(S.me).length}건이 있어요.</p>
+      <a class="btn block" href="#me" data-act="sheet-close">내 치수 보기</a>
+      <p class="tiny">받은 링크는 소지자 누구나 열 수 있어요 — 메신저 대화에서 지워 주세요.</p>`);
+  }
+  /* 내 치수 옮기기: 치수 기록만 링크로 */
+  async function makeBodyLink() {
+    const ents = PF.bodyLog.list(S.me).filter((x) => !x.example);
+    try {
+      const r = await PF.bodyLog.share.make(ents, BASE);
+      mem.bodyLink = r;
+    } catch (err) { mem.bodyLink = null; toast(err.message); }
+    render();
+    const el = $('#blink'); if (el) el.scrollIntoView({ block: 'center' });
+  }
+  function moveCard() {
+    const n = PF.bodyLog.list(S.me).filter((x) => !x.example).length;
+    const L = mem.bodyLink;
+    const qr = L ? PF.qrSvg(L.link, '치수 옮기기 QR') : '';
+    return `<section class="card" id="move"><h2>내 치수 옮기기</h2>
+      <p class="fine">이 기기의 치수 기록(${n}건)만 링크로 만들어 다른 기기(폰·맥)에서 열어요. 옷장·수선 의뢰·설정은 안 들어가요. 수선사에게 보내는 의뢰 링크와는 따로예요.</p>
+      ${L ? `<div class="stack" id="blink"><div class="qr">${qr || '<p class="tiny">기록이 많아 QR로 못 그려요 — 링크 복사로 보내 주세요.</p>'}<div class="stack s grow"><div class="row"><button class="btn sm" data-act="body-link-copy">링크 복사</button>${navigator.share ? '<button class="btn sm ghost" data-act="body-link-share">공유…</button>' : ''}<button class="btn sm ghost" data-act="body-link-hide">링크 숨기기</button></div><p class="tiny">${L.count}건이 들어 있어요. QR은 이 기기에서 그려요(밖으로 안 보냄).</p></div></div>
+        <div class="banner warn"><span><b>링크를 가진 사람은 누구나 이 치수를 볼 수 있어요.</b> 나에게만 보내고(나와의 채팅·AirDrop), 옮긴 뒤엔 대화에서 지워 주세요. 링크는 이 화면을 나가면 사라져요.</span></div></div>` : `<button class="btn" data-act="body-link-make"${n ? '' : ' disabled'} style="align-self:flex-start">치수 기록만 링크 만들기</button>${n ? '' : '<p class="tiny">옮길 기록이 아직 없어요.</p>'}`}</section>`;
+  }
+  function importCard() {
+    return `<section class="card accent" id="bimport"><h2>다른 기기의 내 치수 가져오기</h2>
+      <p class="fine"><b>핀핏은 기기마다 따로 저장돼요.</b> 맥에 넣은 치수 기록이 이 기기에는 자동으로 오지 않아서 지금 비어 있어요. 맥(또는 기록이 있는 기기)의 핀핏 「내 치수 → 내 치수 옮기기」에서 만든 링크를 여기서 열면 가져와요.</p>
+      <label class="field"><span>받은 링크 붙여 넣기</span><input type="url" id="body-paste" inputmode="url" autocomplete="off" placeholder="https://…/#body=…"></label>
+      <div class="row"><button class="btn" data-act="body-paste-open">가져오기</button><a class="btn ghost" href="#merge-in" data-act="body-goto-merge">글·파일로 직접 넣기</a></div></section>`;
+  }
+
   async function takeReply(hash) {
     history.replaceState(null, '', '#repair');
     render();
@@ -831,6 +903,14 @@
     const v = b.dataset.v;
     const o = ctx.o;
     switch (a) {
+      case 'body-save': saveBody(); break;
+      case 'body-cancel': mem.bodyIn = null; closeSheet(); toast('저장하지 않았어요 — 기록은 그대로예요'); break;
+      case 'body-paste-open': { const el = $('#body-paste'); const t = el ? el.value : ''; if (el) el.value = ''; if (!t.trim()) { toast('받은 링크를 붙여 넣어 주세요'); if (el) el.focus(); break; } await takeBody(t); } break;
+      case 'body-goto-merge': ev.preventDefault(); { const ta = $('#merge-in'); if (ta) { ta.scrollIntoView({ block: 'center' }); ta.focus(); } } break;
+      case 'body-link-make': await makeBodyLink(); break;
+      case 'body-link-hide': mem.bodyLink = null; render(); break;
+      case 'body-link-copy': toast(mem.bodyLink && (await copy(mem.bodyLink.link)) ? '복사했어요 — 나에게만 보내세요' : '복사가 안 됐어요'); break;
+      case 'body-link-share': if (mem.bodyLink) { try { await navigator.share({ title: '핀핏 내 치수', url: mem.bodyLink.link }); } catch (x) { /* 취소 */ } } break;
       case 'example-load': S.seenIntro = true; PF.store.addExample(S, EX); commit(true); toast('예시 자료를 넣었어요 — 「예시」 표시가 붙어 있어요'); break;
       case 'example-clear': if (confirm('예시 표시가 붙은 몸 치수·옷·후보·의뢰를 모두 지울까요? 내가 넣은 기록은 그대로예요.')) { PF.store.clearExample(S); commit(true); toast('예시를 지웠어요'); } break;
       case 'sex': S.me.sex = v; commit(true); break;

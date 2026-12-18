@@ -174,6 +174,49 @@
     return { added, skipped };
   };
 
+  /* ── 기기 옮기기 링크: 치수 기록만 한 꾸러미로 암호화 → #body=<꾸러미>&k=<열쇠> ──
+     수선 의뢰 링크와 따로(열쇠 · 공유 id · AAD 종류 'body'가 다름). 원문·열쇠·링크는 어디에도 남기지 않는다. */
+  const SH = (B.share = {});
+  SH.MAX_LEN = 200000;
+  SH.payload = (entries) => ({ pinfit: 'body', v: 1, entries: (entries || []).filter((x) => x && x.values && !x.example).slice(0, 200).map((x) => {
+    const o = { date: x.date, method: x.method, values: Object.assign({}, x.values) };
+    if (x.source) o.source = x.source;
+    if (x.note) o.note = x.note;
+    return o;
+  }) });
+  SH.make = async function (entries, base) {
+    const p = SH.payload(entries);
+    if (!p.entries.length) throw new Error('옮길 치수 기록이 없어요');
+    const key = PF.crypto.newKey();
+    const packet = await PF.crypto.seal(p, key, PF.uid(12), 'body');
+    return { link: `${base}#body=${packet}&k=${key}`, count: p.entries.length };
+  };
+  /* 주소 전체 · # 뒤 · 「body=…&k=…」 모두 받는다 */
+  SH.extract = function (text) {
+    const t = String(text || '').trim();
+    if (!t || t.length > SH.MAX_LEN) return null;
+    const m = /(?:^|[#&\s])body=([A-Za-z0-9_.-]+)/.exec(t);
+    const k = /[&#\s]k=([A-Za-z0-9_-]+)/.exec(t);
+    return m && k ? { packet: m[1], key: k[1] } : null;
+  };
+  /* → { entries(기록 모양으로 정리됨), problems } — 못 열면 Error(쉬운 말) */
+  SH.open = async function (text) {
+    const x = SH.extract(text);
+    if (!x) throw new Error('치수 링크 모양이 아니에요 — 링크가 잘렸거나 열쇠(&k=…)가 빠졌어요');
+    const { data } = await PF.crypto.open(x.packet, x.key, 'body').catch((err) => { throw new Error(/열쇠|바뀌었|잘렸|모양/.test(err.message) ? err.message : '치수 링크를 읽지 못했어요 — 링크가 바뀌었거나 일부만 복사됐을 수 있어요'); });
+    if (!data || data.pinfit !== 'body' || data.v !== 1 || !Array.isArray(data.entries)) throw new Error('핀핏 치수 링크가 아니에요');
+    const r = B.parse(JSON.stringify({ entries: data.entries }));
+    if (!r.entries.length) throw new Error('링크 안에 쓸 수 있는 치수 기록이 없어요');
+    return r;
+  };
+  /* 미리보기용: 건수 · 날짜 범위 · 대표 치수(가장 새 기록 기준) */
+  SH.summary = function (entries) {
+    const dates = entries.map((e) => e.date).sort();
+    const tmp = { bodyLog: entries };
+    const rep = ['height', 'weight', 'chest', 'waist', 'hip'].map((k) => { const b = B.best(tmp, k); return b ? { key: k, v: b.v, at: b.at } : null; }).filter(Boolean);
+    return { count: entries.length, from: dates[0], to: dates[dates.length - 1], rep };
+  };
+
   /* 형식 예시 — 숫자는 0 자리표시. 실제 값은 넣지 않는다(공개 저장소) */
   B.exampleText = '2026-12-06 인바디 | 가슴 0 · 복부 0 · 엉덩이 0 · 왼팔둘레 0 · 오른팔둘레 0 · 왼허벅지 0 · 오른허벅지 0 · 왼팔근육둘레 0 · 오른팔근육둘레 0\n2019-05 옛 기록 | 키 0 · 몸무게 0 · 머리 0 · 목 0 · 어깨 0 · 가슴 0 · 엉덩이 0 · 허벅지 0 · 종아리 0 · 발목 0\n2026-12-18 줄자 실측 | 바지허리 0 · 팔길이 0';
   B.exampleJson = JSON.stringify({ pinfit: 'body', v: 1, entries: [
