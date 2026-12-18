@@ -9,7 +9,7 @@
   src/pw.html          → pw/index.html         (프로젝트 작업실)
   src/ads.html         → ads/index.html        (광고 한눈에)
   src/hub.html         → hub/index.html        (전체 현황)
-  src/mk.html          → mk/index.html         (마케팅 현황)
+  (mk/ 는 콘텐츠 관제로 넘기기만 — 2026-12-18 마케팅 현황을 콘텐츠 관제에 합침)
   src/cw.html          → cw/index.html         (콘텐츠 관제)
   src/palace.html      → palace/index.html     (러닝 노트 — 옛 기억의 궁전, 주소는 palace/ 그대로)
   src/content.html     → content/index.html    (콘텐츠 기획)
@@ -128,8 +128,7 @@ header>.brand{{padding-right:min(46vw,190px)}}
 # 각 앱의 window.BRAINY_APP(app_js)과 Brainy 홈 「앱 모음」(home 의 BRAINY_APP.apps)이 같이 쓴다. 새 앱은 여기에 한 줄 더한다 — 표 순서가 앱 모음 순서.
 APPS = [
     {"key": "hub", "name": "전체 현황", "icon": "hb-icon-192.png", "sub": "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", "path": "hub/"},
-    {"key": "mk", "name": "마케팅 현황", "icon": "mk-icon-192.png", "sub": "마케팅 팀 편마다 관문 진행·검수를 보고 내가 확인", "path": "mk/"},
-    {"key": "cw", "name": "콘텐츠 관제", "icon": "cw-icon-192.png", "sub": "지금 내 차례 하나 · 편마다 어디쯤인지", "path": "cw/"},
+    {"key": "cw", "name": "콘텐츠 관제", "icon": "cw-icon-192.png", "sub": "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", "path": "cw/"},
     {"key": "vocab", "name": "복습 시험", "icon": "vo-icon-192.png", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "path": "vocab/"},
     {"key": "palace", "name": "러닝 노트", "icon": "pl-icon-192.png", "sub": "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", "path": "palace/"},
     {"key": "shortcuts", "name": "맥 단축키", "icon": "sc-icon-192.png", "sub": "볼트 위키와 같이 늘 최신인 단축키", "path": "shortcuts/"},
@@ -211,7 +210,6 @@ ADS_BRAINY = "\n" + (root / "src" / "ads-brainy.js").read_text(encoding="utf-8")
 HUB_BRAINY = "\n" + (root / "src" / "hub-brainy.js").read_text(encoding="utf-8")
 BR_BRAINY = "\n" + (root / "src" / "bigrock-brainy.js").read_text(encoding="utf-8")   # 큰바위 훈련기 — 옆 창은 고치기 · 연습 묻기는 화면의 코치에게 묻기
 PS_BRAINY = "\n" + (root / "src" / "pose-brainy.js").read_text(encoding="utf-8")   # 운동 자세 — 오늘 운동·최근 세트 판정을 같이 하기 칸에
-MK_BRAINY = "\n" + (root / "src" / "mk-brainy.js").read_text(encoding="utf-8")   # 마케팅 현황 — 지금 연 편의 팀 폴더로 · 관문·검수를 Brainy 에게
 CW_BRAINY = "\n" + (root / "src" / "cw-brainy.js").read_text(encoding="utf-8")   # 콘텐츠 관제 — 지금 연 채널·편의 팀 폴더로 · 점검·예약을 Brainy 에게
 PL_BRAINY = "\n" + (root / "src" / "pl-brainy.js").read_text(encoding="utf-8")   # 기억의 궁전 — 지금 궁전·면·매개 단어를 Brainy 에게   # 전체 현황 — 받는 사람·엔진 단추와 모든 앱 현황을 Brainy 에게
 
@@ -308,22 +306,25 @@ emit("hub", "전체 현황", "전체 현황", ("#F2F2F5", "#101116"),
      '{"id":"/brainy-today/hub/","name":"전체 현황","short_name":"전체 현황","start_url":"./","scope":"./","display":"standalone","background_color":"#F2F2F5","theme_color":"#F2F2F5","icons":[{"src":"hb-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"hb-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", HUB_BRAINY + BRAINY_CHAT)
 
-# ═════════════════════════ 마케팅 현황 ═════════════════════════
-# 마케팅 팀 편마다 관문 ① 조회 → ② 촬영 전 → ③ 완성 → ④ 발행 직전 진행·검수를 보고 내가 확인한다 (2026-12-03 동욱 「마케팅팀이 진행되고 컨펌하는걸 대시보드화된 앱」 — 틀은 전체 현황과 같다).
-# 데이터 mk.data/main 은 맥 동기화(mk_app.py)가 볼트 「마케팅 현황.json」 + 에이전트 볼트 팀 폴더 편으로 올린다. 앱이 쓰는 건 mk.req(확인·이어서 요청)뿐 — 맥이 다시 보고 0-컨펌.md 에 적는다. 아이콘은 mk/ 에 그대로 둔다.
-load("mk.html")
-include()
-emit("mk", "마케팅 현황", "마케팅 현황", ("#F3F2F7", "#111016"),
-     "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--g-fix);--g-ok:var(--g-done)",
-     '<link rel="apple-touch-icon" href="mk-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="mk-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="mk-icon-64.png">',
-     app_js("mk", 'colls: ["mk.data", "mk.req", "bchat"]'),
-     '{"id":"/brainy-today/mk/","name":"마케팅 현황","short_name":"마케팅 현황","start_url":"./","scope":"./","display":"standalone","background_color":"#F3F2F7","theme_color":"#F3F2F7","icons":[{"src":"mk-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"mk-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
-     "", MK_BRAINY + BRAINY_CHAT)
+# ═════════════════════════ 마케팅 현황 → 콘텐츠 관제 ═════════════════════════
+# 2026-12-18 동욱 「마케팅 관제와 마케팅 형황앱은 사실 한앱인거같아 통합시켜」 — 전체 팀 요약 · 채널마다 · 편 화면 표를 콘텐츠 관제에 합쳤다.
+# 옛 주소 /brainy-today/mk/ 는 넘기기만 한다 — 옛 해시를 그대로 지킨다: #now → 내 차례(맨 위 「전체 채널 한눈에」) · #works → 전체 팀 편 목록 · #ch → 전체 팀 채널과 게시 · #w/<팀>/<편>/<관문> → 그 편(관제가 팀 id 를 채널로 바꿈).
+# meta refresh 는 <noscript> 안에만 — 스크립트가 해시를 붙여 넘기는 것과 다투지 않게(스크립트가 꺼진 때만 쓰인다).
+# 아이콘 · manifest 는 설치해 둔 옛 앱 창이 열리게 mk/ 에 그대로 둔다. 맥 mk_app.py 는 mk.req(관제의 확인 · 이어서 진행 · 고치기)를 계속 적용한다.
+(root / "mk" / "index.html").write_text('''<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마케팅 현황 — 콘텐츠 관제로 합쳤어요</title>
+<script>(function () { var h = location.hash || "", keep = { "#now": 1, "#works": 1, "#ch": 1 }; location.replace("../cw/" + ((keep[h] || h.indexOf("#w/") === 0) ? h : "")); })();</script>
+<noscript><meta http-equiv="refresh" content="0; url=../cw/"></noscript></head>
+<body style="font-family:-apple-system,sans-serif;padding:24px"><p>마케팅 현황은 콘텐츠 관제로 합쳤어요 → <a href="../cw/">콘텐츠 관제 열기</a></p></body></html>
+''', encoding="utf-8")
+(root / "mk" / "version.txt").write_text("moved-to-cw\n", encoding="utf-8")   # 열려 있던 옛 화면이 판이 바뀐 줄 알고 새로 고쳐 → 위 넘김을 받는다
 
 # ═════════════════════════ 콘텐츠 관제 ═════════════════════════
 # 채널마다 콘텐츠가 기획 → 관문 ①~④ → 게시까지 단계별 🤖 자동 · 🔍 검수 · ✋ 내 확인을 정밀하게 보고 점검한다 (2026-12-04 동욱 「정밀하게 체크하고 파악할 앱」 ·
 # 「시스템과 항상 동기화되서 최신화」). 데이터 cw.data/main 은 맥 동기화(볼트 .claude/scripts/cw_app.py)가 10초마다 시스템을 보고 바뀌면 바로 올린다.
-# 앱이 쓰는 건 관문 확인·이어서 진행 요청 mk.req 하나(마케팅 현황과 같은 길, 2026-12-04 「1~5 전부 해」). 아이콘은 cw/ 에 그대로 둔다.
+# 앱이 쓰는 건 관문 확인·이어서 진행 요청 mk.req 하나(맥 mk_app.py 가 적용, 2026-12-04 「1~5 전부 해」). 아이콘은 cw/ 에 그대로 둔다.
+# 2026-12-18 마케팅 현황을 합침 — 내 차례 맨 위 「전체 채널 한눈에」 · 편 목록 「채널마다」 · 전체 팀 편 목록(#works) · 채널과 게시(#ch) · 편 자세히의 게시 직전 · 게시 기록 표.
 load("cw.html")
 include()
 emit("cw", "콘텐츠 관제", "콘텐츠 관제", ("#F1F5F4", "#0E1513"),

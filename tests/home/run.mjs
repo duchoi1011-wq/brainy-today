@@ -505,7 +505,7 @@ await test(15, "학습 탭 · 작업실 기록 · C·D 는 지금/다음 추천�
 
 /* 16 공통 이동 단추가 실제로 눌리는지 — 개수가 아니라 단추 한가운데를 document.elementFromPoint 가 그 단추로 받는지.
    폰 390 터치 · PC 1280, 맥 켜짐 + 데이터 절약 켬(동기화 알약이 가장 길 때) · 맨 위와 스크롤 뒤. 오른쪽 위 동기화 · Brainy · 엔진 단추도 서로 안 가리는지 */
-const NAV_APPS = ["home", "shortcuts", "vocab", "course", "ad", "ads", "hub", "mk", "cw", "pose", "bigrock", "palace", "pw"];
+const NAV_APPS = ["home", "shortcuts", "vocab", "course", "ad", "ads", "hub", "cw", "pose", "bigrock", "palace", "pw"];
 if (existsSync(join(ROOT, "..", "content-plan", "index.html"))) NAV_APPS.push("content-plan");
 await test(16, `공통 이동 단추 가림 없음 — ${NAV_APPS.length}개 앱 · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후 (elementFromPoint)`, async () => {
   await home("#today");

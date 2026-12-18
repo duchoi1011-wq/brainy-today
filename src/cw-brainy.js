@@ -23,13 +23,13 @@
         "- 이 창은 오류·고치기 전용이다 (2026-12-05 동욱 「채팅은 모든일들의 오류등 수정할대 하는거야」). 앱 화면·동기화(cw_app.py · cw_media.py · mk_app.py)·예약 작업이 이상하면 찾아서 고친다. 앱 원본은 ~/Downloads/brainy-today (src/cw.html · src/cw-talk.js) — 고치면 개발팀 앱 규칙대로.",
         "- 동욱이 편 일(이어서 진행 · 고칠 곳 · 게시 맡기기 · 새 편)을 여기서 시키면 직접 하지 말고, 그 편 화면 본문의 「같이 하기」 칸에서 팀에게 맡기면 된다고 한 줄로 알리고 cw_open 으로 그 편 화면을 연다." + (c && c.w ? " 지금 보는 편: " + c.w.title + "." : ""),
         "- 앱 정본은 볼트 4_Outputs/콘텐츠 관제 앱/콘텐츠 관제.json(잇기 · 점검 기준), 관문 · 채널은 마케팅 현황.json. 현황은 맥 동기화(.claude/scripts/cw_app.py)가 1초마다 시스템을 보고 바뀌면 바로 올린다.",
-        "- 관문 확인은 동욱이 이 앱 「지금」의 확인 단추(mk.req)로 누른다. 대화에서 0-컨펌.md 를 대신 고치거나 확인을 지어내지 않는다. 게시는 동욱이 대화에서 맡긴 그 편·그 채널만 — 팀 CLAUDE.md 규칙대로.",
+        "- 관문 확인은 동욱이 이 앱 「내 차례」의 확인 단추(mk.req)로 누른다. 대화에서 0-컨펌.md 를 대신 고치거나 확인을 지어내지 않는다. 게시는 동욱이 대화에서 맡긴 그 편·그 채널만 — 팀 CLAUDE.md 규칙대로.",
         "- 「보여 줘·짚어 줘·정리해 줘」는 보여 주기까지. 고치기는 동욱이 「해·고쳐」라고 한 것만.",
         "- 말은 짧게: 결론 한 줄 → 목록 → 다음 한 걸음."].join("\n");
     },
     ctx: function () {
       var c = C(); if (!c || !c.data()) return "[지금 앱 상태 — 콘텐츠 관제] 현황을 아직 못 받았어요.";
-      var D = c.data(), r = c.route(), L = ["[지금 앱 상태 — 콘텐츠 관제] 현황 " + (D.updatedAt || "") + " 기준 · 보고 있는 화면: " + r.v + (r.b ? " " + r.b : "") + (r.k ? " / " + r.k : "")];
+      var D = c.data(), r = c.route(), L = ["[지금 앱 상태 — 콘텐츠 관제] 현황 " + (D.updatedAt || "") + " 기준 · 보고 있는 화면: " + r.v + (r.all ? " 전체 팀 " + r.all : "") + (r.b ? " " + r.b : "") + (r.k ? " / " + r.k : "")];
       var g = function (n) { return c.gateOf(n).mark + " " + c.gateOf(n).name; };
       L.push("## 점검 " + (D.checks || []).length);
       (D.checks || []).slice(0, 25).forEach(function (x) { L.push("- [" + x.lv + "] " + (x.bname || "공통") + (x.title ? " 「" + x.title + "」" : "") + " " + x.what + " → " + x.how); });
@@ -46,8 +46,8 @@
       return L.join("\n");
     },
     tools: [
-      { name: "cw_open", description: "콘텐츠 관제 앱의 화면을 연다. view 는 now(지금 — 그 채널의 내가 확인할 것 · 팀이 하는 중 · 내가 맡긴 것, brand 를 주면 그 채널) · brand(편 탭 — 편 목록·대본 후보, brand 필요: 기획 앱 브랜드 id) · team(팀 탭 — 에이전트 틀·스킬·단계마다 누가, brand 를 주면 그 채널) · more(점검 — 어긋난 곳·예약 작업) · work(편 — brand 와 work 필요: 작업 폴더 이름).",
-        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["now", "brand", "team", "more", "work"] }, brand: { type: "string" }, work: { type: "string" } }, required: ["view"] },
+      { name: "cw_open", description: "콘텐츠 관제 앱의 화면을 연다. view 는 now(내 차례 탭 — 그 채널의 내가 확인할 것 · 팀이 하는 중 · 내가 맡긴 것, brand 를 주면 그 채널) · brand(편 목록 탭 — 그 채널의 편·대본 후보·채널, brand 필요: 기획 앱 브랜드 id) · works(전체 팀 편 목록) · ch(전체 팀 채널과 최근 게시) · team(팀 탭 — 에이전트 틀·스킬·단계마다 누가, brand 를 주면 그 채널) · more(점검 — 어긋난 곳·예약 작업) · work(편 — brand 와 work 필요: 작업 폴더 이름).",
+        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["now", "brand", "works", "ch", "team", "more", "work"] }, brand: { type: "string" }, work: { type: "string" } }, required: ["view"] },
         execute: function (i) { var c = C();
           if (i.view === "work") { if (!c || !c.workOf(i.brand, i.work)) throw new Error("그 편을 못 찾았어요"); location.hash = "w/" + encodeURIComponent(i.brand) + "/" + encodeURIComponent(i.work); return i.work; }
           if (i.view === "brand") { if (!c || !c.brandOf(i.brand)) throw new Error("그 채널을 못 찾았어요"); location.hash = "b/" + encodeURIComponent(i.brand); return i.brand; }
