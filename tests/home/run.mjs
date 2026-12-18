@@ -5,7 +5,7 @@
    1 지도(프로젝트 · 미소속 · 미분류 · 흐름) 2 A~D 저장 · 새로고침 3 A~D 저장 실패 되돌림 4 오늘 A·B / C·D 접힘(상태 그대로) 5 태스크마다 앱 · 바꾸기
    6 QnA 합침(옛 3·7번 그대로 · 느낀 점·글 → sentence) 7 콘텐츠 · 오늘의 글 칸 빠짐 8 구간 세트 저장 · 다시 열어 고치기 · 지우기
    9 식단 사진 붙이기 · 다시 보기 · 실패 뒤 다시 올리기 10 공통 뒤로 · 앞으로 · 홈 + 스크롤 · 펼침 복원 11 다른 앱에도 단추 12 폰 · PC · 밝게 · 어둡게 넘침 없음
-   13 T3 Code와 함께하기 — 추천 · 칸 열기 전 링크 없음 · 내용 요약 보고 한 번에 열기(기기별 길 먼저) · 안 열리면 다른 길 · 글 복사 · 폰·웹 글은 이름 없이 찾기 번호(셸 명령 없이 번호 · 주소 모양만 검증) · 초안 열기 요청 시각(한국) · 바뀌면 다시 확인 · 바꾼 주소 막기 · 여러 개 한꺼번에
+   13 T3 Code와 함께하기 — 추천 · 칸 열기 전 링크 없음 · 내용 요약 보고 한 번에 열기(맥 · 폰 모두 앱 직접 열기 먼저, 웹은 보조) · 안 열리면 다른 길 · 글 복사 · 폰·웹 글은 이름 없이 찾기 번호(셸 명령 없이 번호 · 주소 모양만 검증) · 초안 열기 요청 시각(한국) · 바뀌면 다시 확인 · 바꾼 주소 막기 · 여러 개 한꺼번에
    14 QnA 자동 저장(빠른 다 썼어요 · 실패 · 앱 전환 보존 · AI 체크 막기) 15 학습 탭(러닝 노트 장소 · 위키 접음) · 작업실 기록 · C·D 추천 빠짐
    16 공통 이동 단추 가림 없음 — 14개 앱(옆 ../content-plan 포함) · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후, 단추 한가운데를 elementFromPoint 로
    17 지금 한 걸음 = 지금 할 한 가지(next-one.js) — 진행 프로젝트의 다음 일 · A 가 먼저 · C·D 빼면 예전 순서(브리핑) · 오늘 계획이 먼저 · 다 끝내면 이어서
@@ -408,14 +408,16 @@ await test(13, "T3 Code와 함께하기 — 고르기 · 내용 보고 한 번�
     await waitFor(`document.querySelector('.t3conf ${T3W}') && document.querySelector('.t3conf ${T3A}')`, 4000, "두 길 링크");
     ok(await ev(`!document.querySelector('.t3conf [data-act="t3ok"]')`), "확인 · 링크 만들기 단계가 남아 있음");
     const L = await ev(`(() => { const m = document.querySelector('.t3links > a'); return { app: document.querySelector('.t3conf ${T3A}').getAttribute('href'), web: document.querySelector('.t3conf ${T3W}').getAttribute('href'), first: m.getAttribute('href').slice(0, 8), firstTxt: m.textContent, primary: m.classList.contains('primary'), alt: document.querySelector('.t3alt').textContent }; })()`);
-    ok(mob ? L.first === "https://" : L.first === "t3code:/", `${w} 먼저 보이는 길: ${L.first}`);
-    ok(L.primary && /확인/.test(L.firstTxt), "먼저 보이는 길이 「확인 — 열기」 큰 단추가 아님: " + L.firstTxt);
+    ok(L.first === "t3code:/", `${w} 터치 · 맥 모두 처음 링크는 앱: ${L.first}`);
+    ok(L.primary && /확인/.test(L.firstTxt) && (mob ? /폰/.test(L.firstTxt) && !/맥/.test(L.firstTxt) : /맥/.test(L.firstTxt)), "기기별 레이블이 아님: " + L.firstTxt);
+    ok(await ev(`(() => { const a = document.querySelector('.t3links > a'), w = document.querySelector('.t3alt ${T3W}'); return !a.target && !a.hasAttribute('target') && !!w && !!w.closest('.t3alt') && /번호/.test(w.textContent); })()`), "앱 링크에 새 탭이 있거나 웹이 보조 자리에 없음");
     ok(/안 열리면/.test(L.alt) && /글 복사/.test(L.alt), "안 열릴 때 길(다른 길 · 글 복사)이 없음: " + L.alt);
     if (SHOTS) { await ev(`(() => { const f = document.querySelector('.t3conf').closest('.fold:not(.open)'); if (f) f.querySelector('.fhead').click(); const r = document.querySelector('.t3conf').closest('.tk'), hb = r && r.querySelector('[data-act="tkrow"][aria-expanded="false"]'); if (hb) hb.click(); return true; })()`); await sleep(400); await ev(`document.querySelector('.t3conf').scrollIntoView({ block: "start" }), true`); await sleep(200); await shot(`t3-${w}-panel`); }
     const full = decodeURIComponent(L.app.split("prompt=")[1]), short = decodeURIComponent(L.web.split("prompt=")[1]);
     { let i = 0; while (i < full.length && full[i] === pre[i]) i++; ok(full === pre, "맥 앱 링크 글이 보여 준 글과 다름 @" + i + " [" + full.slice(i - 20, i + 20) + "] vs [" + pre.slice(i - 20, i + 20) + "]"); }
     ok(full.length <= 8000 && short.length <= 8000, "T3 글 한도 8,000자 넘음");
     ok(!short.includes(K) && !/동욱/.test(short), "웹 링크 글에 이름이 있음: " + short.slice(0, 160));
+    ok(!L.web.includes(encodeURIComponent(K)) && !L.web.includes(encodeURIComponent("동욱")), "웹 주소에 이름 유출");
     webCheck(L.web, sha(K), "task");
     ok(/찾기 번호/.test(await text(".t3conf .t3webnote")) && !/SHA|sha1|NFC|열쇠/.test(await text(".t3conf .t3webnote")), "전체 보기에 웹 길 안내(이름 대신 찾기 번호)가 없음");
     ok(await ev(`/프로젝트 없음/.test(document.querySelector('.t3conf').textContent)`), "「프로젝트 없음」 안내가 없음");
