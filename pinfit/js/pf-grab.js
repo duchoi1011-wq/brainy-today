@@ -12,7 +12,13 @@
     var TRACK = /^(utm_|fbclid|gclid|n_|NaPm|ref$|referer$|_ga|igshid|mc_|spm|scm|trackingId|recommendId|recoId|sessionId)/i;
     var clean = function (u) {
       u = abs(u); if (!u) return '';
-      try { var x = new URL(u); var ks = []; x.searchParams.forEach(function (v, k) { if (TRACK.test(k)) ks.push(k); }); ks.forEach(function (k) { x.searchParams.delete(k); }); x.hash = ''; return x.href.slice(0, 400); } catch (e) { return u.slice(0, 400); }
+      try {
+        var x = new URL(u); var ks = [];
+        /* 상품 번호가 주소 경로에 있으면 상품 고르는 칸(색 v1 등)만 남기고 검색어·정렬·출처 같은 부가 칸은 모두 버린다 */
+        var inPath = /\/(products?|goods|item|items|catalog|detail|prd|prod)\/[\w-]{3,}|\/\d{6,}(\/|$)|-p\d{6,}\.html/i.test(x.pathname);
+        x.searchParams.forEach(function (v, k) { if (TRACK.test(k) || (inPath && !/^(v1|colou?r|colou?rCode|variant|sku|optionNo)$/i.test(k))) ks.push(k); });
+        ks.forEach(function (k) { x.searchParams.delete(k); }); x.hash = ''; return x.href.slice(0, 400);
+      } catch (e) { return u.slice(0, 400); }
     };
     var meta = function (p) { var m = d.querySelector('meta[property="' + p + '"],meta[name="' + p + '"],meta[itemprop="' + p + '"]'); return m ? m.getAttribute('content') || '' : ''; };
     var won = function (s) { var n = parseInt(String(s == null ? '' : s).replace(/[^\d.]/g, ''), 10); return isFinite(n) && n >= 1000 && n < 1e8 ? n : null; };
@@ -24,8 +30,16 @@
       return '';
     };
 
-    var PROD = /\/(products?|goods|item|items|catalog|detail|good|prd|prod|p)\/|[?&](goodsNo|productNo|prdNo|itemId|goods_no|product_no|productId|catalog_id)=|productpage\.|\/product\.|\/(\d{6,})(\/|$|\?)|-p\d{6,}\.html/i;
-    var NOTPROD = /\/(content|contents|event|events|story|magazine|brand|brands|search|category|categories|exhibition|plan|special|campaign|cart|order|login|member|mypage|my)\//i;
+    var PROD = /\/(products?|goods|item|items|catalog|detail|good|prd|prod|p)\/[\w-]{3,}|[?&](goodsNo|productNo|prdNo|itemId|goods_no|product_no|productId|catalog_id)=|productpage\.|\/product\.|\/(\d{6,})(\/|$|\?)|-p\d{6,}\.html/i;
+    var NOTPROD = /\/(content|contents|event|events|story|magazine|brand|brands|search|category|categories|exhibition|plan|special|campaign|cart|order|login|member|mypage|my|newsroom|news|press|pr|notice|notices|faq|help|support|cs|customer|policy|terms|privacy|about|company|corp|ir|esg|recruit|careers?|store|stores|blog|board|community|review|reviews|snap|coupon|benefit|promotion|ranking|lookbook|collection|collections|stylist|styling)\//i;
+    /* 기업·뉴스·고객센터 같은 몰이 아닌 곳(주소 앞머리) */
+    var NOTHOST = /^(corp|ir|esg|newsroom|press|about|company|careers?|recruit|help|support|cs|blog|news|investor|invest|policy|legal)\./i;
+    var NOTREGION = 'footer,header,nav,aside,[role="contentinfo"],[role="navigation"],[role="banner"],[class*="footer" i],[id*="footer" i],[class*="newsroom" i]';
+    var isProdUrl = function (h) {
+      var x; try { x = new URL(h); } catch (e) { return false; }
+      return PROD.test(h) && !NOTPROD.test(x.pathname + '/') && !NOTHOST.test(x.hostname);
+    };
+    var inNoRegion = function (el) { return !!(el.closest && el.closest(NOTREGION)); };
     /* 목록 카드 · 가격 칸 글에서 가격: 할인율(%) 바로 뒤 숫자 → 「원」 붙은 숫자 → 쉼표 숫자 */
     var priceIn = function (t) {
       t = String(t || '');
@@ -50,9 +64,10 @@
     [].slice.call(d.querySelectorAll('script[type="application/ld+json"]')).forEach(function (s) { try { walk(JSON.parse(s.textContent)); } catch (e) { /* 깨진 구조화 자료는 건너뜀 */ } });
     var ogType = meta('og:type');
     var priceEls = [].slice.call(d.querySelectorAll('[class*="price" i]')).filter(vis);
-    var looksProduct = PROD.test(L.pathname + L.search) && !NOTPROD.test(L.pathname + '/') && meta('og:image') && priceEls.length;
+    var pageIsShop = !NOTHOST.test(L.hostname) && !NOTPROD.test(L.pathname + '/');
+    var looksProduct = pageIsShop && PROD.test(L.pathname + L.search) && meta('og:image') && priceEls.length;
     var detail = null;
-    if (ld || /product/i.test(ogType) || meta('product:price:amount') || looksProduct) {
+    if (pageIsShop && (ld || /product/i.test(ogType) || meta('product:price:amount') || looksProduct)) {
       var offers = ld && (ld.offers || (ld.hasVariant && [].concat(ld.hasVariant)[0] && [].concat(ld.hasVariant)[0].offers)) || null;
       offers = offers ? [].concat(offers)[0] : null;
       var ldImg = ld && ld.image ? [].concat(ld.image)[0] : '';
@@ -119,7 +134,7 @@
     [].slice.call(d.querySelectorAll('a[href]')).forEach(function (a) {
       if (cards.length >= 40) return;
       var href = clean(a.href);
-      if (!href || seen[href] || href === here || !PROD.test(href) || NOTPROD.test(new URL(href).pathname + '/')) return;
+      if (!href || seen[href] || href === here || !isProdUrl(href) || inNoRegion(a)) return;
       var box = boxOf(a);
       var im = a.querySelector('img') || box.querySelector('img');
       var src = imgOf(im);
@@ -129,17 +144,20 @@
       var alt = clip(im && im.alt, 100);
       if (/image \d+ of|default image|모습|보이며|이미지/i.test(alt)) alt = '';
       var name = alt || clip(lines.filter(function (x) { return !/\d\s*원|%|^[\d,.()]+$|쿠폰|무료배송|리뷰|오늘출발|단독/.test(x); }).sort(function (x, y) { return y.length - x.length; })[0], 100);
-      if (!name) return;
+      var price = priceIn(raw);
+      /* 가격이 안 보이는 카드는 상품이 아니라 기사·배너로 본다 */
+      if (!name || !price) return;
       seen[href] = 1;
-      cards.push({ k: 'card', name: name, url: href, img: src, price: priceIn(raw) });
+      cards.push({ k: 'card', name: name, url: href, img: src, price: price });
     });
 
     var items = (detail ? [detail] : []).concat(cards);
-    var pack = { k: 'pinfit-in', v: 1, from: clip(L.hostname, 60), page: here, title: clip(d.title, 80), at: new Date().toISOString(), items: items };
+    var pack = { k: 'pinfit-in', v: 1, from: clip(L.hostname, 60), items: items };
     if (MODE === 'collect') return pack;
+    if (MODE === 'probe') return { isProdUrl: isProdUrl, clean: clean };
 
     var send = function (list) {
-      var p = { k: pack.k, v: 1, from: pack.from, page: pack.page, at: pack.at, items: list };
+      var p = { k: pack.k, v: 1, from: pack.from, items: list };
       var json = JSON.stringify(p);
       var b = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       var url = BASE + '#in=' + b;

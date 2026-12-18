@@ -278,3 +278,14 @@ details.card > summary { margin: -4px 0; }
 .sheet > header { position: sticky; top: -16px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -16px -16px 0; padding: 8px 8px 8px 16px; background: var(--bg); border-bottom: 1px solid var(--line); }
 @media (min-width: 900px) { .sheet-bg { align-items: center; } .sheet { border-radius: 16px; } }
 .bm { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--r); background: var(--ink); color: var(--bg); font-weight: 800; text-decoration: none; cursor: grab; }
+
+/* ── 홈 압축: 첫 화면에서 상품 사진·이름·가격이 보이게 ── */
+.pastebar .btn.sm { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.pastebar textarea { min-height: 44px; height: 44px; padding: 9px 12px; }
+.banner.slim { padding: 8px 12px; min-height: 40px; flex-wrap: nowrap; font-size: 13px; }
+.chips.mall-row { margin-top: -4px; }
+.chip.ghost { color: var(--ink3); font-weight: 500; }
+.sec.tight { gap: 8px; }
+.feed-date { flex: none; align-self: center; margin-left: auto; white-space: nowrap; }
+.main:has(.pastebar) { gap: 10px; }
+.sizes button .rec.near { background: var(--bg); color: var(--ink2); border: 1px solid var(--line); line-height: 14px; }

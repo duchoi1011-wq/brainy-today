@@ -189,28 +189,23 @@
     const n = nextStep();
     const fav = favIds();
     const ms = shown().sort((a, b) => (fav.includes(b.id) ? 1 : 0) - (fav.includes(a.id) ? 1 : 0));
-    h += `<section class="hero-home"><h1>쇼핑몰에서 고른 옷,<br>내 치수로 맞추고 수선까지</h1>
-      <div class="pastebar"><textarea id="paste-in" rows="1" placeholder="상품 링크나 공유 문구 붙여넣기" aria-label="상품 링크나 공유 문구"></textarea><button class="btn" data-act="paste-import">가져오기</button></div>
-      <p class="tiny">PC는 몰 화면에서 「핀핏 담기」 한 번 · 폰은 몰 앱 공유 → 링크 복사 → 여기 붙여넣기 · <a href="#malls">핀핏 담기 설치</a></p></section>`;
+    h += `<div class="pastebar"><textarea id="paste-in" rows="1" placeholder="상품 링크·공유 문구 붙여넣기" aria-label="상품 링크나 공유 문구"></textarea><button class="btn sm" data-act="paste-import">가져오기</button></div>`;
     if (n && n.href.startsWith('#repair')) h += nudge(n);
+    else if (n) h += nudge(n, true);
     if (PF.store.hasExample(S)) h += exBanner();
-    h += `<section class="sec"><div class="sec-h"><h2>내 쇼핑몰</h2><a href="#malls">편집 ›</a></div><div class="chips">${ms.map((m) => `<a class="chip" href="${e(m.home)}" target="_blank" rel="noopener noreferrer">${fav.includes(m.id) ? '<span class="star" aria-hidden="true">★</span>' : ''}${e(m.name)}</a>`).join('')}</div>
-      <p class="tiny">몰은 이 브라우저 새 탭으로 열려요. 로그인은 그 몰에서 직접 — 핀핏은 로그인했는지 모르고 계정 정보를 받지 않아요.</p></section>`;
+    h += `<div class="chips mall-row" aria-label="내 쇼핑몰">${ms.map((m) => `<a class="chip" href="${e(m.home)}" target="_blank" rel="noopener noreferrer">${fav.includes(m.id) ? '<span class="star" aria-hidden="true">★</span>' : ''}${e(m.name)}</a>`).join('')}<a class="chip ghost" href="#malls">편집·핀핏 담기 설치</a></div>`;
     const open = S.candidates.filter((c) => c.status === 'open');
     if (open.length) h += `<section class="sec"><div class="sec-h"><h2>담은 상품 <span class="tiny">${open.length}</span></h2><a href="#item/new">표로 직접 넣기 ›</a></div><div class="pgrid">${open.map((c) => pcard(c, '#item/' + c.id, { meta: c.importedAt ? PF.day(c.importedAt) + ' 담음' : '' })).join('')}</div></section>`;
     const active = S.orders.filter((o) => !['reviewed', 'canceled'].includes(o.status));
     if (active.length) h += `<section class="sec"><div class="sec-h"><h2>진행 중 수선</h2><a href="#repair">전체 ›</a></div><div class="list">${active.slice(0, 3).map(orderItem).join('')}</div></section>`;
     const cats = [['', '전체'], ['top', '상의'], ['bottom', '하의']];
     LIVE.feed = () => (FEED.items || []).filter((f) => !mem.feedCat || PF.fit.groupOf(f.cat) === mem.feedCat).map((f) => pcard(feedCand(f.id), '#feed/' + encodeURIComponent(f.id))).join('');
-    h += `<section class="sec"><div class="sec-h"><h2>몰에서 본 실상품</h2><span class="tiny">${e(PF.day(FEED.capturedAt))} 화면 기준</span></div>
-      ${n && !n.href.startsWith('#repair') ? nudge(n) : ''}
-      <div class="chips" role="group" aria-label="종류">${cats.map(([k, l]) => `<button class="chip" data-act="feed-cat" data-v="${k}" aria-pressed="${mem.feedCat === k}">${l}</button>`).join('')}</div>
+    h += `<section class="sec tight"><div class="chips" role="group" aria-label="종류">${cats.map(([k, l]) => `<button class="chip" data-act="feed-cat" data-v="${k}" aria-pressed="${mem.feedCat === k}">${l}</button>`).join('')}<span class="tiny feed-date">${e(PF.day(FEED.capturedAt))} 몰 화면 기준</span></div>
       <div class="pgrid" data-live="feed"></div>
-      <p class="tiny">무신사·29CM·유니클로·코오롱몰·ZARA·COS·H&amp;M·W컨셉 상품 상세에서 핀핏 담기와 같은 코드로 읽은 실제 상품이에요. 사진은 각 몰 서버의 원본, 가격·재고는 바뀔 수 있어요.</p></section>
-    <section class="card quiet"><h2>핀핏 쓰는 순서</h2><div class="steps-mini"><span><b>1 고르기</b>몰에서 로그인한 채 추천·상세</span><span><b>2 담기</b>사진·가격·사이즈표가 넘어와요</span><span><b>3 맞추기</b>내 치수로 사이즈·수선 판단</span><span><b>4 맡기기</b>수선사에게 링크·QR</span></div></section>`;
+      <p class="tiny">무신사·29CM·유니클로·코오롱몰·ZARA·COS·H&amp;M·W컨셉 상품 상세에서 핀핏 담기와 같은 코드로 읽은 실제 상품이에요. 사진은 각 몰 서버의 원본, 가격·재고는 바뀔 수 있어요.</p></section>`;
     return h;
   }
-  const nudge = (n) => `<a class="banner warn" href="${n.href}" style="text-decoration:none"><span class="grow"><b>${e(n.title)}</b><br><span style="font-size:12px">${e(n.text)}</span></span><span class="chev" aria-hidden="true">›</span></a>`;
+  const nudge = (n, slim) => `<a class="banner warn${slim ? ' slim' : ''}" href="${n.href}" style="text-decoration:none"><span class="grow"><b>${e(n.title)}</b>${slim ? '' : `<br><span style="font-size:12px">${e(n.text)}</span>`}</span><span class="chev" aria-hidden="true">›</span></a>`;
   function exBanner() {
     return `<div class="banner"><span class="grow"><b>예시 자료</b>가 섞여 있어요 — 「예시」 표시는 실제 내 치수가 아니에요.</span><button class="btn sm ghost" data-act="example-clear">예시 지우기</button></div>`;
   }
@@ -249,7 +244,7 @@
     if (item.bodyChart && !(item.sizes && item.sizes.length)) {
       const rb = PF.fit.recommendBody(S, item);
       return `<div class="verdict"><span class="eyebrow">몸 치수 기준표로 고른 사이즈 · 추정</span>${rb.best ? `<div class="big"><b>${e(rb.best.label)}</b><span class="fine">${rb.inside ? '내 몸 치수가 이 칸에 들어요' : '가장 가까운 칸'}</span></div>` : ''}<p class="fine">${e(rb.text)}</p>${rb.best ? '' : '<a class="btn sm ghost" style="align-self:flex-start" href="#me">내 치수 넣기</a>'}</div>
-        <div class="tblwrap"><table class="tbl"><thead><tr><th>사이즈</th>${item.bodyChart.keys.map((k) => `<th>몸 ${e((C.body[k] || {}).label || k)}</th>`).join('')}</tr></thead><tbody>${item.bodyChart.sizes.map((s) => `<tr><td>${e(s.label)}${rb.best && rb.best.label === s.label ? ' ★' : ''}</td>${item.bodyChart.keys.map((k) => { const r = s.body[k]; return `<td>${r ? (r.lo === r.hi ? PF.fmt(r.lo) : `${PF.fmt(r.lo)}~${PF.fmt(r.hi)}`) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+        <div class="tblwrap"><table class="tbl"><thead><tr><th>사이즈</th>${item.bodyChart.keys.map((k) => `<th>몸 ${e((C.body[k] || {}).label || k)}</th>`).join('')}</tr></thead><tbody>${item.bodyChart.sizes.map((s) => `<tr><td>${e(s.label)}${rb.best && rb.best.label === s.label ? (rb.verdict === 'hold' ? ' 근접' : ' ★') : ''}</td>${item.bodyChart.keys.map((k) => { const r = s.body[k]; return `<td>${r ? (r.lo === r.hi ? PF.fmt(r.lo) : `${PF.fmt(r.lo)}~${PF.fmt(r.hi)}`) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
     }
     if (!item.sizes || !item.sizes.length) return noChart(item);
     const r = PF.fit.recommend(S, item);
@@ -262,7 +257,7 @@
     const hold = r.verdict === 'hold';
     const kind = PF.fit.sizeSummary(b.ev).kind;
     const vcls = hold ? 'bad' : kind === 'ok' ? 'good' : kind === 'fix' ? 'warn' : '';
-    const head = r.sizes.map((s) => `<th class="${s.label === b.label ? 'best' : ''}">${e(s.label)}${s.label === b.label ? ' ★' : ''}</th>`).join('');
+    const head = r.sizes.map((s) => `<th class="${s.label === b.label ? 'best' : ''}">${e(s.label)}${s.label === b.label ? (hold ? ' 근접' : ' ★') : ''}</th>`).join('');
     const rows = PF.fit.areas(group).map(([a, def]) => {
       if (!r.sizes.some((s) => (s.ev.rows.find((x) => x.area === a) || {}).status !== 'nodata')) return '';
       const t = (r.sizes[0].ev.rows.find((x) => x.area === a) || {}).basis;
@@ -284,7 +279,7 @@
       ${(r.reasons || []).length > 4 ? `<details><summary>판단 근거 더 보기</summary><ul class="reasons">${r.reasons.slice(4).map((x) => `<li class="${x.tone}">${e(x.text)}</li>`).join('')}</ul></details>` : ''}`;
   }
   function sizeButtons(item, r, sel) {
-    return `<div class="stack s"><span class="eyebrow">사이즈</span><div class="sizes" role="group" aria-label="사이즈">${r.sizes.map((s) => `<button data-act="size" data-id="${e(item.id)}" data-v="${e(s.label)}" aria-pressed="${s.label === sel}">${e(s.label)}${r.best && s.label === r.best.label ? '<span class="rec">추천</span>' : ''}</button>`).join('')}</div></div>`;
+    return `<div class="stack s"><span class="eyebrow">사이즈</span><div class="sizes" role="group" aria-label="사이즈">${r.sizes.map((s) => `<button data-act="size" data-id="${e(item.id)}" data-v="${e(s.label)}" aria-pressed="${s.label === sel}">${e(s.label)}${r.best && s.label === r.best.label ? `<span class="rec${r.verdict === 'hold' ? ' near' : ''}">${r.verdict === 'hold' ? '근접' : '추천'}</span>` : ''}</button>`).join('')}</div></div>`;
   }
   /* 사이즈표가 없을 때 — 몰 화면에서 볼 내 기준 단면을 보여 주고, 표를 붙여 넣게 한다 */
   function noChart(item) {
@@ -428,6 +423,7 @@
     };
     const hidden = malls().filter((m) => (S.malls.hidden || []).includes(m.id));
     return `<div><h1>쇼핑몰</h1><p class="fine">몰은 이 브라우저 새 탭에서 열려요. <b>로그인은 그 몰에서 직접</b> 해요 — 로그인한 상태의 추천·좋아요 목록이 그대로 보이고, 핀핏은 로그인 여부나 계정 정보를 알지도 받지도 않아요.</p></div>
+      <section class="card quiet"><h2>핀핏 쓰는 순서</h2><div class="steps-mini"><span><b>1 고르기</b>몰에서 로그인한 채 추천·상세</span><span><b>2 담기</b>사진·가격·사이즈표가 넘어와요</span><span><b>3 맞추기</b>내 치수로 사이즈·수선 판단</span><span><b>4 맡기기</b>수선사에게 링크·QR</span></div></section>
       <section class="card accent"><h2>핀핏 담기 — 보던 상품을 한 번에 넘기기</h2>
         <p class="fine">몰의 <b>추천 목록·검색 결과·상품 상세</b>에서 누르면, 그 화면에 보이는 상품의 <b>이름·링크·사진·가격·펼쳐 둔 사이즈표</b>만 읽어 핀핏 새 탭으로 넘겨요. 목록에선 여러 개를 골라 한 번에. 로그인 정보·쿠키·주문 내역은 읽지 않아요.</p>
         <div class="stack s"><b>PC (크롬·엣지·사파리)</b><p class="tiny">즐겨찾기 막대를 켜고(⌘⇧B · Ctrl+Shift+B) 아래 검은 단추를 막대로 끌어다 놓으세요.</p>
