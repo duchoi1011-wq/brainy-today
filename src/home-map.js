@@ -317,7 +317,8 @@
   function waitKick() { if (!S.waitT) S.waitT = setTimeout(function () { S.waitT = 0; softRender(); }, WAIT_MS + 100); }   /* 응답이 끝내 안 와도 시간이 되면 다시 그린다 */
   function loadPending(L) {
     if (S[L] || !(window.BRAINY && window.BRAINY.fetch && S.db)) return false;
-    if (!S[L + "Busy"] && !S[L + "At"]) (L === "pw" ? pwLoad : cwLoad)();
+    /* 관제 요청은 보이는 추천 카드와 펼친 태스크에서만 시작한다. 접힌 줄도 링크를 미리 그린다. */
+    if (L === "pw" && !S.pwBusy && !S.pwAt) pwLoad();
     if (!S[L + "Busy"] || S[L + "Err"] || Date.now() - (S[L + "Since"] || 0) > WAIT_MS) return false;
     waitKick(); return true;
   }
