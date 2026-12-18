@@ -106,8 +106,8 @@
       var title = adStage(k), done = critDone(t.id,k);
       var records = refs[k.box] || [], latest = records[records.length-1];
       const action = adActions.find(([pattern]) => pattern.test(k.t));
-      const label = adC2(t) ? "고객 행동 5가지 설계표" : action?.[1] || adPlainLabel(title);
-      return { title:label, detail:action?.[2] || adCheckText(t,k), done, fact: latest && (latest.result || latest.status), lesson: latest && latest.lessonPoint, status: done ? "완료" : "남음", result: t.id === "C1" && Object.hasOwn(goals,title) ? goals[title] : "" };
+      const design = adC2Design(t,k), label = design ? (t.crit.length > 1 ? "고객 행동 5가지 이벤트 설계표 확정" : "고객 행동 5가지 설계표") : action?.[1] || adPlainLabel(title);
+      return { design, title:label, detail:action?.[2] || adCheckText(t,k), done, fact: latest && (latest.result || latest.status), lesson: latest && latest.lessonPoint, status: done ? "완료" : "남음", result: t.id === "C1" && Object.hasOwn(goals,title) ? goals[title] : "" };
     });
   }
   function adIcon(i, last) {

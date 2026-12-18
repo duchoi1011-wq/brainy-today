@@ -61,12 +61,38 @@
   function t3Rule(who) {
     return [who + " Brainy 홈에서 넘길 내용을 보고 「확인」을 눌러 이 초안을 열었어요. 확인한 범위(아래 일과 그 완료 기준) 안에서는 다시 묻지 말고 맥락을 읽은 뒤 바로 진행하고 스스로 검증해요.",
       "따로 확인받을 것: 밖으로 나가는 것(발송 · 게시 · 공개 배포) · 결제 · 지우기처럼 되돌리기 어려운 일 — 그 직전에만 묻기.",
+      "완료 기준 체크: 노트 원문 · 앱에서 체크해 반영 대기 중인 것 · 실제 결과를 대조해, 직접 확인한 기준만 체크해요. 결과가 불분명하면 체크하지 않아요. 체크하지 못한 항목 · 막힌 이유 · 다음 행동은 태스크 노트에 남겨요.",
+      "기준이 전부 체크돼도 상태를 자동으로 완료 처리하지 않아요 — 결과와 최근 로그에 남은 일이 없는지 대조해 마무리를 확인한 뒤에만 끝내요.",
       "끝나거나 멈추면: 볼트 태스크 노트(status · 완료 기준 체크 · 로그)와 그 프로젝트 `메모리.md` 에 상태 · 결과 · 다음 걸음을 적어, Brainy 홈 태스크 줄에서 다시 볼 수 있게 해요."];
   }
-  /* 글을 자를 때 한 글자(서로게이트 쌍)를 반으로 자르지 않는다 */
-  function t3Cut(s) { if (s.length <= T3_MAX) return s; var c = s.slice(0, T3_MAX); if (/[\uD800-\uDBFF]$/.test(c)) c = c.slice(0, -1); return c + "…"; }
+  /* 한도(T3_MAX)를 넘으면 가변 부분(완료 기준 · 열린 태스크 목록)만 줄인다 — 규칙 · 읽을 것 · 원문 위치(tail)는 늘 온전히. 한 글자(서로게이트 쌍)는 반으로 자르지 않는다 */
+  function t3Clip(s, n) { if (s.length <= n) return s; var c = s.slice(0, Math.max(n - 1, 0)); if (/[\uD800-\uDBFF]$/.test(c)) c = c.slice(0, -1); return c + "…"; }
+  /* items: 한 줄씩의 목록, 생략하면 「외 N개 생략」을 알린다. 한도 안에 하나도 못 넣어도 생략 수는 남긴다 */
+  function t3Fill(items, budget, omitTx) {
+    var out = [], used = 0, i, line, left;
+    for (i = 0; i < items.length; i++) {
+      left = items.length - i - 1;
+      line = items[i];
+      if (used + line.length + 1 + (left ? omitTx(left).length + 1 : 0) > budget) {
+        if (!out.length && budget - omitTx(items.length).length - 2 > 20) { out.push(t3Clip(line, budget - omitTx(items.length).length - 2 - 30) + " (길어서 줄임 — 노트 원문에서 확인)"); i++; }   /* 첫 줄이 너무 길면 그 줄만 줄여 넣는다 */
+        break;
+      }
+      out.push(line); used += line.length + 1;
+    }
+    if (i < items.length) out.push(omitTx(items.length - out.length));
+    return out;
+  }
+  /* 남은 완료 기준 — critLive 의 원문 순서 그대로. 다음 걸음과 정확히 같은 기준은 거기서 이미 쓰므로 빼고, 다 체크됐는데 상태가 열려 있으면 마무리 대조를 안내 */
+  function t3CritItems(t) {
+    var C = critLive(t), st = t3St(t); if (!C.length || st === "done") return { head: "", items: [] };
+    var nx = t3Next(t).normalize("NFC").trim(), open = C.filter(function (c) { return !c.done; });
+    if (!open.length) return { head: "완료 기준: 전부 체크됨(" + C.length + "/" + C.length + ") — 그래도 상태가 열려 있어요. 결과와 최근 로그에 남은 일이 없는지 대조한 뒤 마무리를 확인해요.", items: [] };
+    var rest = open.filter(function (c) { return !(nx && noT(c.t).normalize("NFC").trim() === nx); });
+    return { head: "남은 완료 기준 " + open.length + "/" + C.length + "개 (노트 원문 순서" + (C.some(function (c) { return c.pend; }) ? " · 앱에서 변경한 항목 포함" : "") + ")" + (rest.length < open.length ? " — 「다음 걸음」과 같은 1개는 위에 있어 뺐어요" : "") + ":",
+      items: rest.map(function (c) { return (c.sub ? "   · " : "- [ ] ") + noT(c.t); }) };
+  }
   function t3Prompt(it) {
-    var L = ["Brainy 홈에서 넘긴 일이에요.", ""];
+    var L = ["Brainy 홈에서 넘긴 일이에요.", ""], V = { head: "", items: [] }, T = [];
     if (it.kind === "task") {
       var t = it.t, hub = t.proj || t.raw;
       L.push("일(태스크): T-" + t.title);
@@ -75,18 +101,31 @@
       L.push("상태: " + t3State(t));
       if (t3Last(t)) L.push("최근 기록: " + t3Last(t));
       if (t3Next(t)) L.push("다음 걸음: " + t3Next(t));
-      L.push("", "읽을 것", "1. 볼트 태스크 노트 `3_Action/32_태스크/T-" + t.title + ".md`", "2. 그 노트의 프로젝트 허브 `3_Action/31_프로젝트/" + (hub || "(태스크 노트 project 칸)") + ".md`");
+      V = t3CritItems(t);
+      T.push("", "읽을 것", "1. 볼트 태스크 노트 `3_Action/32_태스크/T-" + t.title + ".md`", "2. 그 노트의 프로젝트 허브 `3_Action/31_프로젝트/" + (hub || "(태스크 노트 project 칸)") + ".md`");
     } else {
       var p = it.p, open = t3OpenTasks(p);
       L.push("일(프로젝트): " + p.name);
       if (p.deliverable) L.push("만들 것: " + p.deliverable);
-      if (open.length) L.push("열린 태스크: " + open.map(function (x) { return x.title + (prioOf(x) ? " (" + prioOf(x) + ")" : ""); }).join(" · "));
-      L.push("", "읽을 것", "1. 볼트 프로젝트 허브 `3_Action/31_프로젝트/" + p.name + ".md` 와 열린 태스크 노트");
+      if (open.length) V = { head: "열린 태스크 " + open.length + "개:", items: open.map(function (x) { return "- " + x.title + (prioOf(x) ? " (" + prioOf(x) + ")" : ""); }) };
+      T.push("", "읽을 것", "1. 볼트 프로젝트 허브 `3_Action/31_프로젝트/" + p.name + ".md` 와 열린 태스크 노트");
     }
-    L.push((it.kind === "task" ? "3" : "2") + ". 에이전트 볼트 `INDEX.md` 에서 이 일의 프로젝트를 찾아 `프로젝트/<이름>/PROJECT.md` → `메모리.md` 순서로 읽기 (없으면 없다고 말하고 볼트 노트만으로 진행)");
-    L.push("", "진행 방식");
-    t3Rule("동욱이").forEach(function (r) { L.push("- " + r); });
-    return t3Cut(L.join("\n"));
+    T.push((it.kind === "task" ? "3" : "2") + ". 에이전트 볼트 `INDEX.md` 에서 이 일의 프로젝트를 찾아 `프로젝트/<이름>/PROJECT.md` → `메모리.md` 순서로 읽기 (없으면 없다고 말하고 볼트 노트만으로 진행)");
+    T.push("", "진행 방식");
+    t3Rule("동욱이").forEach(function (r) { T.push("- " + r); });
+    var head = L.join("\n"), tail = T.join("\n");
+    if (V.head) {
+      var omit = function (n) { return "…외 " + n + "개는 길이 한도로 생략 — 태스크 노트 원문에서 확인해요"; };
+      var base = head.length + 1 + V.head.length + 1 + tail.length + 1, items = V.items;
+      /* 목록이 한도 안이면 그대로, 넘으면 남는 자리만큼만 넣고 생략 수를 알린다 */
+      var room = T3_MAX - base;
+      var shown = items.join("\n").length <= room ? items : t3Fill(items, Math.max(room, 0), omit);
+      head += "\n" + V.head + (shown.length ? "\n" + shown.join("\n") : "");
+    }
+    var all = head + "\n" + tail;
+    /* 마지막 안전판 — 가변 부분(앞쪽 본문)까지 줄여도 넘는 극단의 경우에도 tail(규칙 · 원문 위치)은 자르지 않는다 */
+    if (all.length > T3_MAX) { var cut = Math.max(T3_MAX - tail.length - 60, 0); all = t3Clip(head, cut) + "\n(앞쪽 내용이 길어 일부 생략 — 태스크 노트 원문에서 확인해요)\n" + tail; }
+    return all;
   }
   /* 웹 주소에 싣는 짧은 글 — 일 이름 · 사람 이름 · 명령 없이 찾기 번호와 찾는 방법만.
      태스크: 작업실 문서(pw_app.py build 가 만든 tasks)의 key(이름 sha1 앞 10자)가 같은 노트 하나. 프로젝트: projects 에는 key 칸이 없어 이름의 NFC sha1 앞 10자(보조)가 같은 허브 하나 */

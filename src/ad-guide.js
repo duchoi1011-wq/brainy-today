@@ -28,8 +28,11 @@
   function adPlainLabel(text) {
     return String(text || "").replace(/\*\*|`/g,"").replace(/페이지_조회/g,"페이지 방문").replace(/문의버튼_클릭/g,"문의 버튼 클릭").replace(/양식_제출/g,"문의 양식 제출").replace(/스토어이동_클릭/g,"스토어 이동 버튼 클릭").replace(/주문_완료/g,"주문 완료");
   }
-  function adC2(t) { return t.id === "C2" && t.crit?.length === 1 && /이벤트 설계표/.test(t.crit[0].t); }
+  // C2는 기준이 1개일 때(기존)와 가입·프로젝트·요금제 확인이 더해진 여러 개일 때 모두 이벤트 설계표 기준을 알아본다.
+  function adC2(t) { return t.id === "C2" && (t.crit || []).some(k => /이벤트 설계표/.test(k.t)); }
+  function adC2Design(t,k) { return adC2(t) && /이벤트 설계표/.test(k.t); }
   function adCheckText(t,k) {
+    if (adC2(t) && t.crit.length > 1) return adC2Design(t,k) ? "고객 행동 5가지의 이벤트 설계표 확정하기 (가입·프로젝트·요금제 확인은 아래 항목에서)" : k.t;
     return adC2(t) ? "앰플리튜드 가입을 마치고 고객 행동 5가지의 설계표 확정하기" : k.t.replace(/스토어이동_클릭/g,"스토어 이동 버튼 클릭").replace(/주문_완료/g,"주문 완료");
   }
   function adPaths() {
@@ -56,12 +59,16 @@
     const lesson = rows.map(x => x.lesson).filter(Boolean).join(" ");
     const line = (title, value) => value ? '<div class="ag-note"><b>' + title + '</b><p>' + esc(adPlainLabel(value)) + '</p></div>' : "";
     if (r.plan) return (adC2(t) ? adPaths() : "") + line("확인한 결과",result) + line("배운 점",lesson);
+    const paths = r.design ? adPaths() : "";
     const detail = adPlainLabel(r.detail).replace(/^[⓪①-⑳]\s*/, "").split(" — ").slice(-1)[0].replace(/\[\[|\]\]/g,"");
-    return line("확인할 내용", !result && r.result ? "" : detail !== r.title ? detail : "") + (result ? '<div class="ag-mobile-result">' + line("확인한 결과",result) + "</div>" : "") +
+    return paths + line("확인할 내용", !result && r.result ? "" : detail !== r.title ? detail : "") + (result ? '<div class="ag-mobile-result">' + line("확인한 결과",result) + "</div>" : "") +
       line("배운 점",lesson) + (!lesson && !result ? line("확인하는 이유",r.result) : "");
   }
   // 긴 기준의 핵심어로 제목과 풀이를 찾는다. 순서가 바뀌어도 다른 기준의 설명을 붙이지 않는다.
   const adActions = [
+    [/^앰플리튜드 가입/,"앰플리튜드 가입 확인","앰플리튜드 계정에 가입했는지 확인해요."],
+    [/프로젝트 생성/,"프로젝트 만들기 확인","측정 결과를 담을 프로젝트가 만들어졌는지 확인해요."],
+    [/요금제.*(한도|무료)/,"요금제와 무료 한도 확인","현재 요금제와 무료로 기록할 수 있는 양을 확인해요."],
     [/중간 점검.*그룹별/,"광고 그룹 비교","그룹마다 노출, 클릭, 비용, 구매를 나란히 놓고 유지할 그룹을 정해요."],
     [/누적 클릭 수/,"분석할 검색어 선별","클릭이 충분히 쌓인 검색어부터 비교해요. 정확한 기준은 체크리스트에서 확인해요."],
     [/ACoS/,"매출 대비 광고비","검색어별 광고비를 광고로 생긴 매출로 나눠요. 매출이 없으면 따로 표시해요."],

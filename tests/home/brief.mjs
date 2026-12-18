@@ -205,6 +205,61 @@ await test(6, "폰 390 — 펼친 한눈에 가로 넘침 없음", async () => {
   await size(1280, 900);
 });
 
+await test(7, "T3 초안에 실제 남은 기준만, 웹에는 번호만 · 체크 변경 뒤 재확인", async () => {
+  await home("#work/tasks");
+  await openRow(KEY_A);
+  await waitFor(`/꾸민 이유/.test(${row(KEY_A)}.querySelector('.tk-brief').textContent)`);
+  const hit = act => ev(`${row(KEY_A)}.querySelector('[data-act="${act}"]').click(),true`);
+  await hit("t3open");
+  const links = () => ev(`[...document.querySelectorAll('.t3conf [data-act="t3go"]')].map(a => new URL(a.href).searchParams.get("prompt"))`);
+  await waitFor("document.querySelectorAll('.t3conf [data-act=t3go]').length===2");
+  const [app, web] = await links();
+  ok(/남은 완료 기준 2\/3/.test(app) && !app.includes("CH1 실습") && app.includes("CH3 확인 문제") && (app.match(/CH2 실습 칸 열기/g) || []).length === 1, "남은 기준 누락 또는 중복");
+  ok(!web.includes(KEY_A) && !/CH[123]/.test(web) && [app,web].every(s => s.includes("실제 결과") && s.includes("막힌 이유") && s.includes("자동으로 완료 처리하지")), "전송 범위 또는 마감 검증 안내");
+  await putDoc("taskwork/cr-k2", { task: KEY_A, steps: {1:true,2:true}, synced:false, updatedAt:new Date().toISOString() });
+  await waitFor("document.querySelector('.t3conf [data-act=t3ok]')");
+  ok(!(await links()).length, "체크가 바뀌었는데 예전 링크 유지");
+  await hit("t3ok");
+  const after = (await links())[0];
+  ok(after.includes("전부 체크") && after.includes("마무리") && !after.includes("CH3 확인 문제"), "모두 체크했을 때 재확인");
+});
+
+await test(8, "남은 칸 전체 · 본문 번호로 저장과 해제 · 마무리 확인 · 실패 복원", async () => {
+  await size(390,844,true);
+  await home("#work/tasks");
+  const R = row(KEY_A), one = b => R + '.querySelector(\'.tb-ck[data-b="' + b + '"]\')';
+  const check = b => ev(one(b) + ".click(),true");
+  const ready = () => waitFor(`${R} && ${one(9)}`, 5000, "마지막 칸");
+  const pw = JSON.parse(JSON.stringify(SEED["pw.data/main"]));
+  const t = pw.tasks[1];
+  t.crit = [0,3,5,7,9].map((box,i) => ({box, t:"단계별로 원문이 같은 긴 기준을 구분 " + i, done:false, sub:i===3}));
+  t.next = t.crit[4].t;
+  pw.updatedAt = new Date().toISOString();
+  await putDoc("pw.data/main", pw);
+  await home("#work/tasks",false);
+  await openRow(KEY_A); await ready();
+  ok(await ev(`${R}.querySelectorAll('.tb-ck[aria-checked=false]').length===5 && ${R}.querySelector('.tb-next .tb-ck').dataset.b==="9"`), "같은 앞부분 때문에 다른 칸이 다음 행동으로 표시됨");
+  await check(9);
+  await waitFor(`Object.values(window.__fakeDocs()).some(r=>r.data?.task===${JSON.stringify(KEY_A)} && r.data.steps?.[9]===true && !r.data.status)`);
+  ok(await ev(`${one(9)}.getAttribute("aria-checked")==="true" && ${one(0)}.getAttribute("aria-checked")==="false"`), "잘못된 원문 번호");
+  await ev(`${R}.querySelector('.tb-dn .fhead').click(),true`);
+  await check(9);
+  await waitFor(`Object.values(window.__fakeDocs()).some(r=>r.data?.task===${JSON.stringify(KEY_A)} && r.data.steps?.[9]===false)`);
+  await ev('localStorage.setItem("__fail",JSON.stringify({upsert:"taskwork/"})),true');
+  await check(0);
+  await waitFor(`${R}.querySelector('.tb-err') && ${one(0)}.getAttribute("aria-checked")==="false"`,4000,"실패 복원");
+  await ev('localStorage.removeItem("__fail"),true');
+  for (const box of [0,3,5,7,9]) await check(box);
+  await waitFor(`${R}.querySelector(".tb-fin a") && ${R}.querySelectorAll(".tb-ck[aria-checked=true]").length===5`,4000,"마무리 확인");
+  ok(await ev(`${R}.classList.contains("st-doing") && document.documentElement.scrollWidth<=390`),"조기 완료 또는 가로 넘침");
+  await ev('document.querySelector("[data-cr=full]").click(),true');
+  await ready();
+  ok(await ev(`[...document.querySelectorAll(".tk.tk-c")].every(x=>x.querySelector(".tb-fin"))`),"마무리 확인 필터");
+  await ev('document.querySelector("[data-cr=left]").click(),true');
+  ok(!await ev(`!!${R}`),"다 채운 일이 남은 기준 있음에 표시됨");
+  await size(1280,900);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => r[1] !== "통과");
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

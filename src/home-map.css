@@ -214,3 +214,34 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .pcard2.deep { margin-left: 14px; }
 @media (max-width: 520px) { .tk.tk-c > .fbody > .fin { padding-left: 12px; } }
 @media (pointer: coarse) { .tk-fall .btn, .fold.tks > .fhead { min-height: 44px; } }
+/* 완료 기준 체크 — 남은 칸 전부 · 끝낸 칸 접기 · 다음 행동 칸 · 거르기 (2026-12-18 동욱 「어느 부분이 마무리가 안 되는지 체크」) */
+/* 「한눈에」 줄은 이름표 + 내용 두 칸 — 아래 몸 탭 .tb-r(flex · 윗줄 선)이 덮지 않게 범위를 좁혀 되돌린다 */
+.tk-brief > .tb-r { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 8px; align-items: baseline; justify-content: normal; flex-wrap: nowrap; }
+.tk-brief > .tb-r + .tb-r { border-top: 0; padding-top: 0; }
+@media (max-width: 480px) { .tk-brief > .tb-r { grid-template-columns: 1fr; gap: 0; } }
+.tb-left { color: var(--warn); font-weight: 700; }
+.tb-cl { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 0; }
+.tb-ci { display: flex; gap: 4px; align-items: flex-start; min-width: 0; }
+.tb-ci.sub { padding-left: 24px; }
+.tb-ct { flex: 1; min-width: 0; padding-top: 6px; line-height: 1.5; overflow-wrap: anywhere; color: var(--ink); }
+.tb-ci.done .tb-ct { color: var(--muted); }
+.tb-ck { position: relative; flex: none; width: 34px; height: 34px; margin-left: -6px; padding: 0; border: 0; border-radius: 8px; background: none; display: grid; place-items: center; cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent; }
+.tb-ck::before { content: ""; width: 20px; height: 20px; box-sizing: border-box; border-radius: 6px; border: 2px solid var(--muted); background: var(--surface); }
+.tb-ck.on::before { background: var(--accent); border-color: var(--accent); }
+.tb-ck.on::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 10px; border: solid var(--accent-ink, #fff); border-width: 0 2px 2px 0; transform: translate(-50%, -62%) rotate(45deg); }
+.tb-ck[aria-busy="true"]::before { border-style: dashed; }
+.tb-ck:hover:not([disabled])::before { border-color: var(--accent); }
+.tb-ck:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tb-ck[disabled] { cursor: default; opacity: .55; }
+@media (pointer: coarse) { .tb-ck { width: 44px; height: 44px; margin-left: -10px; } .tb-ct { padding-top: 11px; } }
+.tb-nx { margin-top: -6px; }
+.tb-nx .tb-ct { color: inherit; }
+.tb-fin { display: block; margin-top: 4px; line-height: 1.5; }
+.tb-err { display: block; margin-top: 4px; color: var(--warn); line-height: 1.5; }
+.fold.tb-dn { margin-top: 4px; }
+.fold.tb-dn > .fhead { min-height: 36px; font-size: 13px; color: var(--muted); }
+@media (pointer: coarse) { .fold.tb-dn > .fhead { min-height: 44px; } }
+/* 접힌 태스크 줄 안에서 펼쳐 둔 「끝낸 칸」이 보이거나 눌리지 않게 */
+.tk.tk-c:not(.open) > .fbody .fbody { visibility: hidden; }
+.tk-cr.left { color: var(--ink); }
+.crchips { margin-top: -2px; }
