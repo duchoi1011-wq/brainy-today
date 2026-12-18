@@ -1,0 +1,9 @@
+/* ✨ 로컬 앱(편집 믹서 · 촬영실 · 검증 대시보드)의 「쉬운 말로」 — pick-local.js 와 같이 서버가 learn-note.css · pick-rewrite.css 뒤에 붙인다 (2026-12-19).
+   ① 로컬에서 안 되는 단추는 숨긴다: 학습 노트 · 단어장(맥 저장소 없음) · 표 · 그림(이번 범위 밖). 고른 글 줄에는 「✨ 쉬운 말로」와 ✕ 만.
+   ② 앱에 .btn 틀이 없을 때만 쓰는 기본 모양 — :where 로 무게 0 이라 앱의 .btn · .btn.primary 가 있으면 그것이 이긴다. 색은 앱 머리말의 --g-*. */
+.ln-pickbar [data-lnpick], .ln-pickbar [data-lnpickv], .ln-pickbar [data-lnext="px-table"], .ln-pickbar [data-lnext="px-visual"], .ln-pickhint, .ln-btn { display: none !important; }
+:where(.ln-pickbar .btn, .px-new .btn, .px-dlg .btn, .btn.px-orph) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--g-line, #ddd); border-radius: 10px; background: var(--g-card, #fff); color: var(--g-fg, #111); font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+:where(.ln-pickbar .btn.primary, .px-new .btn.primary, .px-dlg .btn.primary) { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); }
+:where(.px-dlg .chip) { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px; border: 1px solid var(--g-line, #ddd); border-radius: 999px; background: var(--g-card, #fff); color: var(--g-fg, #111); font: inherit; font-size: 14px; cursor: pointer; }
+@media (pointer: coarse) { :where(.px-dlg .chip) { min-height: 44px; } }
+:where(.px-dlg) { font-family: inherit; }
