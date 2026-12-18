@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "98d8b295af"; window.BRAINY_APP = {key: "vocab", name: "복습 시험", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "pl.edit", "bchat"]};</script>
-<script src="../shim.js?v=98d8b295af"></script>
+<script>window.BRAINY_VERSION = "e7cdc96857"; window.BRAINY_APP = {key: "vocab", name: "복습 시험", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "pl.edit", "bchat"]};</script>
+<script src="../shim.js?v=e7cdc96857"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1139,7 +1139,10 @@ function sceneHtml(t){
 const VIDEO_CATS = ["편집·구성","촬영","오디오","색","자막","모션","AI 편집 자동화"];
 const isVideo = t => !!t && t.dom !== "외국어 단어장" && t.dom !== "위키 개념" && VIDEO_CATS.includes(t.cat);
 const fieldLabel = t => t.dom === "학습 단어장" || t.dom === "외국어 단어장" ? t.cat : t.dom + "(" + t.cat + ")";
-const CTXV = 3; const ctxOk = id => { const c = CTX[id], t = BYID[id]; return !!c?.scene && c.v >= (isVideo(t) ? 2 : CTXV); };
+/* 장면을 보여 줄지 — 영상 용어는 v2 이상, 그 밖은 v3 이상. 맥이 미리 만든 예전 v2 장면(by=batch)도 보여 주되 ctxOld 로 「다시 만들기」를 권한다
+   (2026-12-18 맥 card_gen 이 v2 로 만든 비영상 548장이 통째로 숨어 「장면이 어느 단어만 있다」던 일) */
+const CTXV = 3; const ctxOk = id => { const c = CTX[id], t = BYID[id]; return !!c?.scene && (c.v >= (isVideo(t) ? 2 : CTXV) || (c.v >= 2 && c.by === "batch")); };
+const ctxOld = id => { const c = CTX[id], t = BYID[id]; return ctxOk(id) && !isVideo(t) && !(c.v >= CTXV); };
 let CTX = {}; let ctxReady = false; const genBusy = new Set(); const genErr = {}; let genChain = Promise.resolve();
 function loadCtxLocal(){ try { CTX = JSON.parse(localStorage.getItem(LSCTX) || "{}") || {}; } catch(e) { CTX = {}; } }
 function saveCtxLocal(){ try { localStorage.setItem(LSCTX, JSON.stringify(CTX)); } catch(e) {} }
@@ -1199,7 +1202,7 @@ function ensureCtx(id, force, s = vocabSubj(BYID[id])){
     try {
       const cur = CTX[id] || {}, old = cur.scene || !s.legacy ? cur : { ...cur, ...sceneOf(s.legacy) };
       const r = await sample.json(s.prompt() + (old.scene ? `\n\n이미 만든 장면(이것과 다른 상황으로 새로 만들어라): ${old.scene}` : ""), { modelTier: "quick", cache: false });
-      const got = { v: s.v, scene: String(r?.scene || ""), easy: String(r?.easy || ""), exact: String(r?.exact || ""), why: String(r?.why || ""), ask: String(r?.ask || ""), at: nowIso(), ...(s.extra || {}) };
+      const got = { v: s.v, scene: String(r?.scene || ""), easy: String(r?.easy || ""), exact: String(r?.exact || ""), why: String(r?.why || ""), ask: String(r?.ask || ""), at: nowIso(), by: "app", ...(s.extra || {}) };
       if (!got.scene) throw { code: "empty" };
       /* 다시 만들어도 잃지 않는다 — 앞 장면은 prev 에, 받은 설명(more)은 그대로 (2026-12-18) */
       const c = { ...CTX[id], ...got };
@@ -1278,6 +1281,7 @@ function aiHelpHtml(t, s = vocabSubj(t)){
       <button type="button" class="btn" data-ai="deep" ${at}${off}>${busy === "deep" ? "설명 받는 중…" : "자세히 설명"}</button>
       <button type="button" class="btn" data-act="regen" ${at}${off}>${gb ? "장면 만드는 중…" : s.has ? "장면·맥락 다시 만들기" : "장면·맥락 만들기"}</button>
     </div>
+    ${!s.lk && ctxOld(id) && !gb ? `<p class="small muted" data-old-scene>맥이 예전에 한꺼번에 만든 장면이에요. 이 분야와 안 맞거나 설명이 틀리면 「장면·맥락 다시 만들기」를 눌러 주세요 — 앞 장면은 남아요.</p>` : ""}
     ${why && sampleChecked ? `<p class="small muted">${esc(why)}</p>` : ""}${err.map(x => `<p class="note" role="status">${esc(x)}</p>`).join("")}
     ${moreHtml(id)}${prevScenesHtml(id)}
   </div>`;

@@ -6,6 +6,7 @@
         4 장면 다시 만들기(앞 장면 보존) · 5 복습 시험 뒷면에도 AI 줄 · 6 폰 390×844 화면(머리말·밑 탭·본문 폭·펼친 줄 위 빈칸)
         7 넓은 화면 · 8 강의 용어(단어장과 이어진 것) — 한 문서만, 강의 뜻 그대로 · 9 독립 강의 카드 — 장면·설명 쌓이고 새로고침 뒤에도
         10 붙여 넣기·직접 고치기·강의로 가짜 단어 안 들어옴 · 11 장면이 있는 카드의 다시 만들기 실패 · 저장 실패가 보임
+        12 맥이 미리 만든 예전 v2 장면(by=batch, 비영상)도 보이고 「다시 만들기」 권함 → 다시 만들면 v3 · 앞 장면 · 설명 보존
    단어·장면은 모두 꾸민 예시다 — 실제 단어장 단어나 대화 내용을 넣지 않는다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -33,6 +34,8 @@ const SEED = {
     { t: "검증용 강의 용어", d: "꾸민 뜻 — 들어오면 안 됨" }] }] }] },
   "progress/shoot-09": { level: 2, history: [{ at: "2026-12-13T00:00:00Z", level: 2, how: "시험" }] },
   "progress/shoot-01": { level: 3 },
+  "ctx/fmk-002": { v: 2, by: "batch", scene: "맥이 만든 옛 장면 — 꾸민 장면", easy: "옛 맥 쉬움", why: "", ask: "", at: "2026-12-10T00:00:00Z", more: [{ k: "deep", how: "자세히", text: "옛 맥 설명", at: "2026-12-11T00:00:00Z" }] },
+  "ctx/fmk-003": { v: 2, scene: "출처 모를 옛 v2 장면", easy: "", why: "", ask: "", at: "2026-12-01T00:00:00Z" },
   "ctx/shoot-01": { v: 2, scene: "옛 장면 — 꾸민 장면", easy: "옛 쉬움", why: "", ask: "", at: "2026-12-01T00:00:00Z", more: [{ k: "alt", how: "일상 비유", text: "옛 설명", at: "2026-12-02T00:00:00Z" }] }
 };
 
@@ -277,6 +280,24 @@ await test(11, "장면이 있는 카드에서 다시 만들기가 실패하거�
   await waitFor(`/저장하지 못했어요/.test(document.querySelector("#detail .ai-help").innerText)`, 6000, "저장 실패 알림");
   ok((await doc("ctx/shoot-01")).scene === SEED["ctx/shoot-01"].scene, "저장 실패인데 문서가 바뀜");
   await ev(`localStorage.removeItem("__fail"), true`);
+});
+
+await test(12, "맥이 미리 만든 예전 장면(v2 · by=batch · 비영상)이 보이고, 다시 만들면 v3 로 바뀌며 앞 장면 · 설명은 남는다", async () => {
+  await open("#list");
+  ok(await ev(`ctxOk("fmk-002") && ctxOld("fmk-002") && !ctxOk("fmk-003") && ctxOk("shoot-01") && !ctxOld("shoot-01")`), "보이는 기준이 틀림");
+  ok(/맥이 만든 옛 장면/.test(await ev(`sceneHtml(BYID["fmk-002"])`)), "복습 앞면에 맥 장면이 안 보임");
+  await openDetail("fmk-002");
+  ok(/맥이 만든 옛 장면/.test(await ev(`document.querySelector("#detail").innerText`)), "펼친 카드에 맥 장면이 안 보임");
+  ok(await ev(`!!document.querySelector("#detail [data-old-scene]")`), "다시 만들기 권하는 줄이 없음");
+  const b = await ev(`(() => { const b = document.querySelector('#detail [data-act="regen"]'); return b && !b.disabled ? b.textContent.trim() : null; })()`);
+  ok(b === "장면·맥락 다시 만들기", "다시 만들기 버튼: " + b);
+  await ev(`document.querySelector('#detail [data-act="regen"]').click(), true`);
+  await waitFor(`/새 장면/.test(window.__fakeDocs()["ctx/fmk-002"]?.data?.scene || "")`, 6000, "새 장면 저장");
+  const c = await doc("ctx/fmk-002");
+  ok(c.v === 3 && c.by === "app", "판·만든 곳: " + JSON.stringify({ v: c.v, by: c.by }));
+  ok(c.prev && c.prev.length === 1 && c.prev[0].scene === SEED["ctx/fmk-002"].scene && c.prev[0].easy === "옛 맥 쉬움", "앞 장면 보존: " + JSON.stringify(c.prev));
+  ok(c.more && c.more.length === 1 && c.more[0].text === "옛 맥 설명", "받은 설명이 사라짐");
+  await waitFor(`!document.querySelector("#detail [data-old-scene]")`, 3000, "다시 만든 뒤 권하는 줄이 사라짐");
 });
 
 console.log(`\n${results.filter(r => r[2] === "통과").length}/${results.length} 통과`);
