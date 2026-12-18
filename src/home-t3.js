@@ -265,7 +265,7 @@
       b += '<div class="row end">' + (picked.length ? '<button class="btn quiet" data-act="t3clear">고른 것 비우기</button>' : "") + '<button class="btn primary" data-act="t3make"' + (picked.length ? "" : " disabled") + ">" + (picked.length ? "고른 " + picked.length + "개 넘길 내용 보기" : "일을 골라 주세요") + "</button></div>";
     }
     var head = '🧵 여러 일 한꺼번에 T3로 <span class="pill">' + (q ? q.length + "개 확인 중" : picked.length ? picked.length + "개 고름" : "고른 것 없음") + "</span>";
-    return '<section class="card">' + foldHtml("t3pick", head, b, { flat: true, open: !!(q || picked.length) }) + "</section>";
+    return '<section class="card fcard">' + foldHtml("t3pick", head, b, { flat: true, open: !!(q || picked.length) }) + "</section>";
   }
   function t3Copy(btn, text) {
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { btn.textContent = "복사됨 ✓ — T3 새 대화에 붙여 넣기"; }, function () { btn.textContent = "복사 못 함 — 「넘길 글 전체 보기」에서 길게 눌러 복사"; });

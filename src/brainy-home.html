@@ -284,24 +284,28 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .md .wl { color: var(--accent); font-weight: 600; }
 .md a { color: var(--accent); }
-/* 접기·펼치기 — 어느 칸이든 같은 모양·같은 자리: 머리줄 오른쪽 끝 「펼치기 ▾ / 접기 ▴」, 같은 시간(--fold-t) 동안 아래로만 부드럽게 열린다.
-   .fold(테두리 상자) · .fold.flat(칸 안 한 줄) · .crow(오늘 체크 줄) 모두 .fbody > .fin 으로 열고 닫는다 (높이는 grid-template-rows 0fr↔1fr) */
-:root { --fold-t: .24s; }
-@media (prefers-reduced-motion: reduce) { :root { --fold-t: 0s; } }
-.fold { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: grid; min-width: 0; }
+/* 접기·펼치기 — 어느 칸이든 같은 모양·같은 자리: 머리줄 오른쪽 끝 「펼치기 ▾ / 접기 ▴」.
+   .fold(테두리 상자) · .fold.flat(칸 안 한 줄) · .crow(오늘 체크 줄) · .tk.tk-c(업무 줄) 모두 .fbody > .fin.
+   접힌 속(.fbody)은 display: none — 높이 · 초점 · 터치 계산에서 통째로 빠진다(중첩 grid 0fr↔1fr · 높이 0 에 기대면 WebKit 이 접힌 속을 부모 높이에 넣어 머리 위아래가 크게 빔).
+   펼친 속은 보통 흐름(block)이라 글 길이만큼만 늘어난다. 다시 그려도 튀지 않게 움직임은 두지 않는다 */
+.fold { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
 .fold > summary, .fold > .fhead { cursor: pointer; padding: 12px 14px; font: inherit; font-weight: 600; color: inherit; background: none; border: 0; width: 100%; min-width: 0; text-align: left; display: flex; justify-content: space-between; gap: 10px; align-items: center; list-style: none; }
 .fold > summary::-webkit-details-marker { display: none; }
-.fold > .fhead .ft { flex: 1; min-width: 0; }
+.fold > .fhead .ft { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .fold > summary::after, .fx { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; flex: none; }
 .fold > summary::after { content: "펼치기 ▾"; }
 .fold[open] > summary::after { content: "접기 ▴"; }
 .fold > .md, .fold > .fbody > .fin > .md { padding: 0 14px 14px; }
 .fold.flat { border: 0; border-radius: 0; background: none; }
 .fold.flat > .fhead { padding: 4px 0; font-size: 13px; color: var(--muted); }
-.fbody { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--fold-t) ease, visibility 0s linear var(--fold-t); }
-.fold.open > .fbody, .crow.open > .fbody { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--fold-t) ease, visibility 0s; }
-.fbody > .fin { min-height: 0; overflow: hidden; display: grid; gap: 10px; align-content: start; min-width: 0; opacity: 0; transform: translateY(-4px); transition: opacity var(--fold-t) ease, transform var(--fold-t) ease; }
-.fold.open > .fbody > .fin, .crow.open > .fbody > .fin { opacity: 1; transform: none; }
+.fbody { display: none; }
+.fold.open > .fbody, .crow.open > .fbody, .tk.tk-c.open > .fbody { display: block; }
+.fbody > .fin { display: grid; gap: 10px; min-width: 0; }
+.fold.flat > .fbody > .fin { padding-top: 6px; }
+@media (pointer: coarse), (max-width: 520px) { .fold.flat > .fhead { min-height: 44px; } }
+/* 접기 칸 하나만 담은 카드(.card.fcard) — 접힌 겉 높이 = 머리줄(44px) + 테두리 · 얇은 여백만. 펼친 속 아래만 여백 */
+.card.fcard { padding: 2px 12px; gap: 0; }
+.card.fcard > .fold > .fbody > .fin { padding-bottom: 12px; }
 /* 위키 탭 「볼트 4존 흐름」 그림 칸 (2026-12-09) — 요약 숫자는 제목 아래 줄로(390 폭에서 줄바꿈), 그림 높이는 그림 페이지가 맞춘다 */
 .flow-wrap { margin: 12px 0; }
 .flow-sum { display: block; font-weight: 400; margin-top: 2px; }
@@ -312,8 +316,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .fold.pcard > .fhead .ft { display: grid; gap: 2px; }
 .fold.pcard > .fhead .pn { font-size: 17px; font-weight: 700; }
 .fold.pcard > .fhead .fx { margin-top: 3px; }
-.fold.pcard > .fbody > .fin { padding: 0 16px; gap: 12px; transition: opacity var(--fold-t) ease, transform var(--fold-t) ease, padding var(--fold-t) ease; }
-.fold.pcard.open > .fbody > .fin { padding: 14px 16px 16px; }
+.fold.pcard > .fbody > .fin { padding: 14px 16px 16px; gap: 12px; }
 /* 🧵 T3에서 이어서 일하기 — 줄 · 단추 44px(폰), 긴 이름은 줄바꿈 */
 .t3list { display: grid; gap: 6px; margin: 6px 0 12px; }
 .t3row { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; }
@@ -326,8 +329,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .pcard .ptasks { display: grid; gap: 8px; padding-left: 12px; border-left: 2px solid var(--accent-soft); }
 .pcard .ptasks .task, .pcard .ptasks .task:first-child { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .pcard .ptasks .task b { font-size: 14px; }
-.fold.flat > .fbody > .fin { padding-top: 0; transition: opacity var(--fold-t) ease, transform var(--fold-t) ease, padding-top var(--fold-t) ease; }
-.fold.flat.open > .fbody > .fin { padding-top: 10px; }
 .projcard { cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
 .sd { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; line-height: 1.5; margin-top: 2px; }
 .now .sd { margin-top: 4px; }
@@ -2298,7 +2299,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
   function morningCard(canCmd, today) {
     var lv = liveOf();
-    if (lv && (lv.plan || []).length) return planCard() + (S.morning && S.morning.date === TODAY && S.morning.status !== "올림" ? '<section class="card">' + foldHtml("moProp", "아침 제안 · Brainy와 주고받은 것", morningProposal(canCmd), { flat: true }) + "</section>" : "");
+    if (lv && (lv.plan || []).length) return planCard() + (S.morning && S.morning.date === TODAY && S.morning.status !== "올림" ? '<section class="card fcard">' + foldHtml("moProp", "아침 제안 · Brainy와 주고받은 것", morningProposal(canCmd), { flat: true }) + "</section>" : "");
     return morningProposal(canCmd, today);
   }
   /* 계획 줄 표 — 시간이 있는 줄만 시간 칸(44px), 하나도 없으면 시간 칸을 그리지 않는다 */
@@ -3189,7 +3190,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "brief") { speak("brief", briefingText()); return; }
     if (act === "area") { S.area = t.getAttribute("data-area"); render(); return; }
     if (act === "expand") { var key = t.getAttribute("data-key"); S.expanded[key] = !S.expanded[key]; render(); return; }
-    if (act === "fold") { var fk = t.getAttribute("data-k"), fbox = t.closest(".fold"), fon = !(fbox && fbox.classList.contains("open")); S.thOpen[fk] = fon; if (fbox) { fbox.classList.toggle("open", fon); t.setAttribute("aria-expanded", String(fon)); var fx = t.querySelector(".fx"); if (fx) fx.textContent = fon ? "접기 ▴" : "펼치기 ▾"; } else render(); return; }
+    if (act === "fold") { var fk = t.getAttribute("data-k"), fbox = t.closest(".fold"), fon = !(fbox && fbox.classList.contains("open")); S.thOpen[fk] = fon; if (fbox) { fbox.classList.toggle("open", fon); t.setAttribute("aria-expanded", String(fon)); var fx = t.querySelector(".fx"); if (fx) fx.textContent = fon ? "접기 ▴" : "펼치기 ▾"; if (fon && fbox) growIn(fbox); } else render(); return; }
     if (act === "mark") { toggleMark(t.getAttribute("data-key")); return; }
     if (act === "chat") { if (!sheet.hidden) { closeChat(); return; } openChat(S.tab === "work" && S.projOpen ? S.projOpen : (S.chat.project && !S.chat.task && S.tab === "work" ? S.chat.project : null)); return; }   /* 이 일 대화의 프로젝트를 물려받지 않는다 — Brainy 단추는 볼트 · 프로젝트 대화 */
     if (act === "chatclose") { closeChat(); return; }
@@ -3213,7 +3214,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "projopen") { location.hash = "#work/p/" + encodeURIComponent(t.getAttribute("data-name") || ""); return; }
     if (act === "projback") { S.taskOpen = null; if (location.hash !== "#work") location.hash = "#work"; else render(); return; }
     if (act === "chatproj") { openChat(t.getAttribute("data-name")); return; }
-    if (act === "openrow") { var ok = t.getAttribute("data-key"); if (!DETAIL[ok]) { saveDay(function (b) { if (b.items[ok]) delete b.items[ok]; else b.items[ok] = true; }); return; } var rowBox = document.getElementById("row-" + ok), ron = !(rowBox && rowBox.classList.contains("open")); S.openRow[ok] = ron; if (rowBox && rowBox.querySelector(".fbody")) { rowBox.classList.toggle("open", ron); t.setAttribute("aria-expanded", String(ron)); var rx = rowBox.querySelector(".fx"); if (rx) rx.textContent = ron ? "접기 ▴" : "쓰기 ▾"; } else render(); return; }
+    if (act === "openrow") { var ok = t.getAttribute("data-key"); if (!DETAIL[ok]) { saveDay(function (b) { if (b.items[ok]) delete b.items[ok]; else b.items[ok] = true; }); return; } var rowBox = document.getElementById("row-" + ok), ron = !(rowBox && rowBox.classList.contains("open")); S.openRow[ok] = ron; if (rowBox && rowBox.querySelector(".fbody")) { rowBox.classList.toggle("open", ron); t.setAttribute("aria-expanded", String(ron)); var rx = rowBox.querySelector(".fx"); if (rx) rx.textContent = ron ? "접기 ▴" : "쓰기 ▾"; if (ron) growIn(rowBox); } else render(); return; }
     if (act === "savedetail") { saveDetail(t.getAttribute("data-key")); return; }
     if (act === "donedetail") { doneDetail(t.getAttribute("data-key")); return; }
     if (act === "autoretry") { var rk = t.getAttribute("data-key"), rdk = dayKey(); document.querySelectorAll('[data-k="' + rk + '"]' + (rk === "qna" ? ', [data-k="sentence"]' : "")).forEach(function (el) { if (el.getAttribute("data-f")) autoSave(el.id, el.getAttribute("data-k"), el.getAttribute("data-f"), el.value, rdk); }); return; }
@@ -3346,6 +3347,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (el.id === "f-wo-rep") { var wr = parseInt(el.value, 10); if (S.wo && wr > 0) { S.wo.rep = Math.min(999, wr); var wn = document.getElementById("wo-rep-n"); if (wn) wn.textContent = S.wo.rep; } return; }
     if (el.getAttribute && el.getAttribute("data-fd")) { S.fd[el.id] = el.value; if (el.getAttribute("data-k")) scheduleAuto(el); if (el.classList.contains("grow")) grow(el); }
   });
+  function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
   function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr")))); }
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }

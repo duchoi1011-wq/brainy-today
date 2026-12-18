@@ -78,9 +78,15 @@ await test(0, "순수 함수 · 원본 — 같은 내용만 잇기 · 링크 이
   const r3 = richTx("앞글 [아주 긴 링크 이름입니다](https://example.com/x) 뒤글", 8);
   ok(r3 === '앞글 <a href="https://example.com/x" target="_blank" rel="noopener noreferrer">아주 </a>…' || /…$/.test(r3) && !/example\.com\/x"[^>]*>[^<]{6,}/.test(r3), "보이는 글 기준 자르기: " + r3);
   ok(plainTx("[시안](https://a.example/x) 확인") === "시안 (https://a.example/x) 확인", "대화 맥락엔 이름 + 주소");
-  /* 접힌 칸 — 속 글이 높이 계산에 안 끼게(큰 빈칸 원인) */
-  ok(/\.tk \.fold:not\(\.open\) > \.fbody > \.fin[\s\S]{0,260}\{ max-height: 0; contain: size; \}/.test(CSS), "접힌 칸 높이 규칙 없음");
-  ok(/\.tk\.tk-c:not\(\.open\) > \.fbody > \.fin/.test(CSS) && /#today-prio \.fold:not\(\.open\) > \.fbody > \.fin/.test(CSS), "업무 줄 · 오늘 칸 접힘 규칙");
+  /* 접힌 칸 — 속(.fbody)은 display: none 으로 레이아웃에서 통째로 빠지고, 펼친 속은 보통 흐름(block). 0fr/1fr · 높이 0 · size 담기 · visibility 덧댐이 남지 않음 */
+  ok(/\n\.fbody \{ display: none; \}/.test(HOME), "접힌 속이 레이아웃에서 안 빠짐");
+  ok(/\.fold\.open > \.fbody, \.crow\.open > \.fbody, \.tk\.tk-c\.open > \.fbody \{ display: block; \}/.test(HOME), "펼친 속 단순 흐름(접기 · 오늘 체크 줄 · 업무 줄)");
+  const FOLD_CSS = (HOME.match(/<style>[\s\S]*?<\/style>/g) || []).join("\n") + "\n" + CSS + "\n" + readFileSync(join(ROOT, "src", "home-day.css"), "utf8");
+  ok(!/grid-template-rows: [01]fr|contain: size|max-height: 0|--fold-t|\.fbody[^{}]*\{[^}]*visibility/.test(FOLD_CSS), "옛 접기 덧댐(0fr/1fr · 높이 0 · size 담기 · visibility)이 남음");
+  ok(/"✓ 끝낸 칸 " \+ dn\.length \+ "개"/.test(MAP) && !/펼쳐서 확인 · 해제/.test(MAP), "끝낸 칸 머리에 펼치기와 겹치는 안내");
+  ok(/class="card fcard">' \+ foldHtml\("tdCD"/.test(MAP) && /class="card fcard holdbox" id="today-hold"/.test(MAP), "오늘 C·D · 보류 접기 카드 얇은 여백");
+  const TODAY = readFileSync(join(ROOT, "src/home-today.js"), "utf8"), T3 = readFileSync(join(ROOT, "src/home-t3.js"), "utf8");
+  ok(/class="card fcard">' \+ foldHtml\("tdBrief"/.test(TODAY) && /class="card fcard">' \+ foldHtml\("tdNote"/.test(TODAY) && /class="card fcard">' \+ foldHtml\("t3pick"/.test(T3) && /class="card fcard">' \+ foldHtml\("wTodayTw"/.test(MAP), "단독 접기 카드(브리핑 · 기록 · t3pick · 오늘 태스크)도 fcard");
   /* 한눈에 순서 · 대화 단추 자리(긴 기준 목록 위) */
   const tb = fnSrc(MAP, "taskBrief");
   const at = s => tb.indexOf(s);
@@ -175,23 +181,40 @@ await test(1, "폰 390 — 업무 순서 · 대화 단추는 긴 기준 위 · �
     const rows = kids.filter(x => x.matches('.tb-r, .tk-chat')).map(x => x.getBoundingClientRect());
     const gaps = rows.slice(1).map((r, i) => Math.round(r.top - rows[i].bottom));
     const dn = R.querySelector('.tb-dn'), dh = dn.querySelector('.fhead').getBoundingClientRect(), db = dn.getBoundingClientRect();
-    const crit = B.querySelector('.tb-crit .tb-cl').getBoundingClientRect();
-    return { ks, ci, ri, gaps, dn: Math.round(db.height), dh: Math.round(dh.height), aboveDn: Math.round(dh.top - crit.bottom), next: B.querySelector('.tb-next').textContent, prog: B.querySelector('.tb-prog').textContent, progHtml: B.querySelector('.tb-prog').innerHTML, doc: document.documentElement.scrollWidth };
+    const crit = B.querySelector('.tb-crit .tb-cl').getBoundingClientRect(), after = R.querySelector('.tb-go') || B;
+    const belowDn = Math.round((after === B ? B.getBoundingClientRect().bottom : after.getBoundingClientRect().top) - db.bottom);
+    return { ks, ci, ri, gaps, dn: Math.round(db.height), dh: Math.round(dh.height), aboveDn: Math.round(dh.top - crit.bottom), belowDn, next: B.querySelector('.tb-next').textContent, prog: B.querySelector('.tb-prog').textContent, progHtml: B.querySelector('.tb-prog').innerHTML, doc: document.documentElement.scrollWidth };
   })()`);
   ok(o.ks.join("|") === "프로젝트 목표|이 일의 목적|▶ 바로 할 일|진척|남은 기준", "순서: " + o.ks.join("|"));
   ok(o.ci > 0 && o.ci < o.ri, "대화 단추가 남은 기준 위가 아님: " + o.ci + " / " + o.ri);
   ok(o.gaps.every(g => g < 40), "줄 사이 큰 빈칸: " + o.gaps.join(","));
-  ok(o.dn < 70 && o.dn - o.dh < 12 && o.aboveDn < 24, "접힌 끝낸 칸 둘레 빈칸: " + JSON.stringify(o));
+  ok(o.dh >= 44 && o.dn - o.dh <= 2 && o.aboveDn < 16 && o.belowDn < 16, "접힌 끝낸 칸 둘레 빈칸: " + JSON.stringify(o));
   ok(/2\. CH2 실습 칸 열기|5\. CH2 실습 칸 열기/.test(o.next) && /남은 첫 완료 기준/.test(o.next), "바로 할 일(기준 원문 + 번호): " + o.next);
   ok(/진행 · 완료 기준 4\/6/.test(o.prog) && !/진행 · \d+\/\d+ 진행/.test(o.prog), "진척 · 상태 말 되풀이: " + o.prog);
   ok(/>예시 비교 시안<\/a>/.test(o.progHtml) && !/\]\(https?:/.test(o.progHtml) && !/https?:\/\//.test(o.prog), "원문 링크 노출: " + o.prog);
   ok(o.doc <= 390, "가로 넘침: " + o.doc);
-  /* 끝낸 칸 펼치면 원문 그대로 · 접으면 다시 작게 */
-  await ev(`${row(KEY_A)}.querySelector('.tb-dn .fhead').click(), true`); await sleep(400);
-  const open = await ev(`(() => { const d = ${row(KEY_A)}.querySelector('.tb-dn'); return { h: Math.round(d.getBoundingClientRect().height), t: d.textContent }; })()`);
-  ok(open.h > 120 && open.t.includes("폰에서 여러 줄로 감기는 완료 기준") && open.t.includes("4."), "펼친 끝낸 칸(원문 · 번호): " + open.h);
-  await ev(`${row(KEY_A)}.querySelector('.tb-dn .fhead').click(), true`); await sleep(400);
-  ok(await ev(`${row(KEY_A)}.querySelector('.tb-dn').getBoundingClientRect().height < 70`), "다시 접어도 큰 칸");
+  /* 끝낸 칸 펼치면 원문 그대로(글 길이만큼) · 접으면 처음 높이로 */
+  const dnH = () => ev(`Math.round(${row(KEY_A)}.querySelector('.tb-dn').getBoundingClientRect().height)`);
+  await ev(`${row(KEY_A)}.querySelector('.tb-dn .fhead').click(), true`); await sleep(150);
+  const open = await ev(`(() => { const d = ${row(KEY_A)}.querySelector('.tb-dn'), f = d.querySelector('.fbody'), r = d.getBoundingClientRect(), b = f.getBoundingClientRect(); return { h: Math.round(r.height), body: Math.round(b.height), tail: Math.round(r.bottom - b.bottom), disp: getComputedStyle(f).display, t: d.textContent }; })()`);
+  ok(open.disp === "block" && open.h > 120 && open.tail <= 1 && open.t.includes("폰에서 여러 줄로 감기는 완료 기준") && open.t.includes("4."), "펼친 끝낸 칸(원문 · 번호 · 글 길이만큼): " + JSON.stringify({ ...open, t: undefined }));
+  await ev(`${row(KEY_A)}.querySelector('.tb-dn .fhead').click(), true`); await sleep(150);
+  ok((await dnH()) === o.dn, "다시 접은 높이가 처음과 다름: " + (await dnH()) + " / " + o.dn);
+  ok(await ev(`(() => { const d = ${row(KEY_A)}.querySelector('.tb-dn'); return getComputedStyle(d.querySelector('.fbody')).display === "none" && d.querySelector('.fhead').getAttribute('aria-expanded') === "false"; })()`), "접힌 속이 레이아웃에 남음");
+  /* 속 글 길이 · 앞뒤 내용이 달라도 접힌 높이는 머리줄 그대로 */
+  const same = await ev(`(() => { const d = ${row(KEY_A)}.querySelector('.tb-dn'), fin = d.querySelector('.fin'), keep = fin.innerHTML, prev = d.previousElementSibling, ph = prev ? prev.innerHTML : "", hs = [];
+    fin.innerHTML = keep.repeat(6); hs.push(Math.round(d.getBoundingClientRect().height));
+    fin.innerHTML = ""; hs.push(Math.round(d.getBoundingClientRect().height));
+    if (prev) { prev.innerHTML = ph + ph + ph; hs.push(Math.round(d.getBoundingClientRect().height)); prev.innerHTML = ph; }
+    fin.innerHTML = keep; return hs; })()`);
+  ok(same.every(h => h === o.dn), "속 글 · 앞 내용에 따라 접힌 높이가 바뀜: " + same.join(",") + " / " + o.dn);
+  /* 오늘 탭 — 접기 하나만 담은 카드(C·D · 보류)는 머리줄 + 얇은 여백, 접기 머리는 44px */
+  await home("#today");
+  const td = await ev(`(() => ({ cards: [...document.querySelectorAll('.card.fcard')].filter(c => c.querySelector(':scope > .fold:not(.open)')).map(c => [Math.round(c.getBoundingClientRect().height), Math.round(c.querySelector(':scope > .fold > .fhead').getBoundingClientRect().height)]),
+    heads: [...document.querySelectorAll('.fold.flat > .fhead')].filter(x => x.offsetParent).map(x => Math.round(x.getBoundingClientRect().height)), doc: document.documentElement.scrollWidth }))()`);
+  ok(td.cards.length >= 1 && td.cards.every(([c, h]) => h >= 44 && c >= 46 && c <= 52), "오늘 접힌 카드 겉 높이(46~52): " + JSON.stringify(td.cards));
+  ok(td.heads.every(h => h >= 44), "오늘 접기 머리 터치 44px: " + td.heads.join(","));
+  ok(td.doc <= 390, "오늘 가로 넘침: " + td.doc);
   await size(1280, 900);
 });
 

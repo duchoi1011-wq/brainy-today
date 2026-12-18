@@ -57,7 +57,7 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .ms-doing .ms-dot { border: 3px solid var(--accent); }
 /* 태스크 한 줄 */
 .tklist { display: grid; gap: 8px; }
-.tk { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.tk { display: grid; gap: 8px; align-content: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
 .tk-main { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
 .tk-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; margin-top: 5px; border: 1.5px solid var(--muted); }
 .st-doing .tk-dot { border: 3px solid var(--accent); } .st-done .tk-dot { background: var(--accent); border-color: var(--accent); } .st-hold .tk-dot { border-style: dashed; border-color: var(--warn); }
@@ -66,7 +66,7 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tk-tx > .pill { justify-self: start; }
 .tk-t { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
 /* 태스크 한눈에 — 무슨 일 · 완료 기준 · 진행 · 다음 행동 (이름표 한 칸 + 내용, 폰에선 위아래) */
-.tk-brief { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: var(--sunk); min-width: 0; }
+.tk-brief { display: grid; gap: 4px; align-content: start; padding: 8px 10px; border-radius: 10px; background: var(--sunk); min-width: 0; }
 .tb-r { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 8px; align-items: baseline; }
 .tb-k { color: var(--muted); font-weight: 700; }
 .tb-v { line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
@@ -179,7 +179,7 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .auto-err { color: var(--warn); }
 @media (pointer: coarse) { .tk-ib { min-height: 44px; } }
 /* 프로젝트 탭 — 상태별 묶음 · 한 줄 태스크 (2026-12-18 동욱 「태스크가 길게 일렬이라 불편」).
-   묶음은 .fold.pcard(프로젝트) 안에 .fold.flat(진행 · 다음 · 보류 · 끝), 태스크는 한 줄 단추(.tk-h)를 누르면 .fbody 가 접기 칸과 같은 움직임으로 열린다 */
+   묶음은 .fold.pcard(프로젝트) 안에 .fold.flat(진행 · 다음 · 보류 · 끝), 태스크는 한 줄 단추(.tk-h)를 누르면 .fbody 가 접기 칸과 같은 규칙으로 열린다 */
 .stc { display: flex; flex-wrap: wrap; gap: 4px; font-weight: 400; }
 .tkg-lead { font-weight: 400; overflow-wrap: anywhere; }
 .tkgrp + .tkgrp { margin-top: 10px; }
@@ -190,13 +190,6 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tk-fall { gap: 6px; flex-wrap: wrap; align-items: center; margin: 2px 0 8px; }
 .tksum { display: grid; gap: 8px; }
 .tksum .progress-row h2 { margin: 0; }
-/* 접힌 칸 안에서 펼쳐 둔 칸 · 연 줄은 안 보이고 눌리지도 않게 — 안쪽 .open 의 visibility: visible 이 바깥 접힘을 뚫지 않도록 */
-.fold:not(.open) > .fbody .fbody { visibility: hidden; }
-/* 위 규칙(특이도 4)은 .tk.tk-c.open > .fbody(4, 뒤에 나옴)에 져서, 접힌 프로젝트 · 상태 칸 안에 열려 있던 태스크의 단추가 visible 로 남았다 — 한 단계 더 구체적으로 해 숨기고 Tab 초점에서도 뺀다 */
-.fold.pcard:not(.open) > .fbody .fbody,
-.fold.tks:not(.open) > .fbody .fbody,
-.fold.pcard:not(.open) > .fbody .tk.tk-c.open > .fbody,
-.fold.tks:not(.open) > .fbody .tk.tk-c.open > .fbody { visibility: hidden; }
 .tk.tk-c { padding: 0; gap: 0; }
 .tk-h { display: flex; gap: 10px; align-items: flex-start; width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tk-h:hover .tk-t { color: var(--accent); }
@@ -204,9 +197,7 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tk-h .fx { margin-top: 2px; }
 .tk-bits { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .tk-bits .pq-k { min-width: 20px; height: 20px; font-size: 12px; }
-.tk.tk-c > .fbody > .fin { padding: 0 12px 0 34px; gap: 8px; transition: opacity var(--fold-t) ease, transform var(--fold-t) ease, padding var(--fold-t) ease; }
-.tk.tk-c.open > .fbody { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--fold-t) ease, visibility 0s; }
-.tk.tk-c.open > .fbody > .fin { opacity: 1; transform: none; padding-bottom: 12px; }
+.tk.tk-c > .fbody > .fin { padding: 0 12px 12px 34px; gap: 8px; }
 .tk.tk-c.open { border-color: var(--accent); }
 .tk-c .tk-m { margin: 0; }
 .tk-ibr { display: flex; }
@@ -238,11 +229,7 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tb-nx .tb-ct { color: inherit; }
 .tb-fin { display: block; margin-top: 4px; line-height: 1.5; }
 .tb-err { display: block; margin-top: 4px; color: var(--warn); line-height: 1.5; }
-.fold.tb-dn { margin-top: 4px; }
-.fold.tb-dn > .fhead { min-height: 36px; font-size: 13px; color: var(--muted); }
-@media (pointer: coarse), (max-width: 520px) { .fold.tb-dn > .fhead, #today-prio .fold.flat > .fhead { min-height: 44px; } }
-/* 접힌 태스크 줄 안에서 펼쳐 둔 「끝낸 칸」이 보이거나 눌리지 않게 */
-.tk.tk-c:not(.open) > .fbody .fbody { visibility: hidden; }
+.fold.tb-dn { margin-top: 2px; }
 .tk-cr.left { color: var(--ink); }
 .crchips { margin-top: -2px; }
 
@@ -273,18 +260,6 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .linkish { background: none; border: 0; padding: 0 2px; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; min-height: 24px; }
 @media (pointer: coarse) { .linkish, .tk-abn .linkish { min-height: 44px; display: inline-flex; align-items: center; } }
 #today-hold { scroll-margin-top: 80px; }
-/* 업무 카드 큰 빈칸 고침 (2026-12-18 동욱 폰 캡처 — 「미완 · 끝낸 칸 · 진행 사이 거대 공백」).
-   원인: 접힌 칸(.fbody 0fr)의 속 글(.fin)이 중첩 flex · grid 의 높이 계산(max-content)에는 그대로 들어가 접기 상자가 속 글만큼 커지고,
-   남는 높이가 머리줄(auto 줄)로 늘어나 「끝낸 칸 n개」 머리가 큰 빈칸 가운데에 떴다(WebKit). 접힌 동안 속 글은 높이 계산에서 빼고(max-height 0 · size 담기),
-   상자 안 줄은 위로 붙인다. 열 때 움직임(0fr → 1fr)은 그대로, 닫을 때는 바로 접힌다 */
-.tk .fold:not(.open) > .fbody > .fin,
-.tk-brief .fold:not(.open) > .fbody > .fin,
-.tk.tk-c:not(.open) > .fbody > .fin,
-.fold.tks:not(.open) > .fbody > .fin,
-.fold.pcard:not(.open) > .fbody > .fin,
-#today-prio .fold:not(.open) > .fbody > .fin { max-height: 0; contain: size; }
-.tk, .tk-brief, .tk-brief .fold, .tk .fold, .fold.tks, .fold.pcard { align-content: start; }
-.tk-brief .tb-v > .fold { margin-top: 2px; }
 /* 한눈에 — 목표 · 목적 · 바로 할 일 · 진척 · 남은 기준 (긴 주소는 링크 이름만) */
 .tk-brief a { overflow-wrap: anywhere; }
 .tk-brief code { font: 12.5px/1.4 var(--mono, ui-monospace, monospace); background: var(--surface); border-radius: 5px; padding: 0 4px; overflow-wrap: anywhere; }

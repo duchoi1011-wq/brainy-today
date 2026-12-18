@@ -21,7 +21,7 @@
     h += '<section class="section" id="today-checks"><div class="progress-row"><div><h2>오늘 체크</h2><p class="small muted">항목을 누르면 여기서 바로 써요</p></div><div class="ring" style="--p:' + p + '"><span>' + done + "/" + list.length + "</span></div></div><div class='checks'>" + checkRows(list, day, w, true) + "</div></section>";
     h += morningCard(canCmd, true);
     var b = m.brainy;
-    var rest = repHtml + '<section class="card">' + foldHtml("tdBrief", "🌙 어젯밤 브리핑 · 잘한 것 · 직면할 것", '<div class="md"><p>' + esc(b.line) + '</p><dl class="kv"><dt>오늘 한 걸음</dt><dd>' + esc(b.next) + "</dd><dt>잘한 것</dt><dd>" + esc(b.good) + "</dd><dt>직면할 것</dt><dd>" + esc(b.confront) + "</dd></dl></div>", { flat: true, extra: '<span class="small muted">' + esc(md(m.date)) + "</span>" }) + "</section>";
+    var rest = repHtml + '<section class="card fcard">' + foldHtml("tdBrief", "🌙 어젯밤 브리핑 · 잘한 것 · 직면할 것", '<div class="md"><p>' + esc(b.line) + '</p><dl class="kv"><dt>오늘 한 걸음</dt><dd>' + esc(b.next) + "</dd><dt>잘한 것</dt><dd>" + esc(b.good) + "</dd><dt>직면할 것</dt><dd>" + esc(b.confront) + "</dd></dl></div>", { flat: true, extra: '<span class="small muted">' + esc(md(m.date)) + "</span>" }) + "</section>";
     h += rest + dayNoteFold();
     return h;
   }
@@ -80,7 +80,7 @@
     var filled = function (p) { return p.b.join("\n").replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*[-*>]\s*$/gm, "").trim().length > 0; };
     var nf = parts.filter(filled).length;
     var body = parts.map(function (p) { return '<div class="dn"><h3>' + esc(p.t) + (filled(p) ? "" : ' <span class="pill">비어 있음</span>') + "</h3>" + (filled(p) ? '<div class="md">' + mdHtml(p.b.join("\n")) + "</div>" : "") + "</div>"; }).join("");
-    return '<section class="card">' + foldHtml("tdNote", "📓 오늘 기록 <span class=\"pill\">" + parts.length + "칸 중 " + nf + "칸 씀</span>", '<div class="dnote">' + body + '<p class="small muted">볼트 데일리 노트 그대로 · ' + esc(c.exportedAt ? whenKo(c.exportedAt) + " 기준" : "") + "</p></div>", { flat: true }) + "</section>";
+    return '<section class="card fcard">' + foldHtml("tdNote", "📓 오늘 기록 <span class=\"pill\">" + parts.length + "칸 중 " + nf + "칸 씀</span>", '<div class="dnote">' + body + '<p class="small muted">볼트 데일리 노트 그대로 · ' + esc(c.exportedAt ? whenKo(c.exportedAt) + " 기준" : "") + "</p></div>", { flat: true }) + "</section>";
   }
 
   /* ---------- 오늘 체크 줄

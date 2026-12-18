@@ -407,7 +407,7 @@
       var body = (!C.length ? '<span class="tb-rest muted">' + (wait ? "작업실 기록을 읽는 중 — 읽으면 칸마다 체크할 수 있어요" : S.pwErr ? esc(S.pwErr) + " — 수는 밤 점검 기준" : "칸 목록이 작업실 기록에 아직 없어요 — 수는 밤 점검 기준. ") + (wait || S.pwErr ? "" : '<a href="' + esc(pwHref(t)) + '">작업실에서 보기 →</a>') + "</span>" : "") +
         (rest.length ? critUl(t, rest, C) : C.length && !fin && nxC ? muted("위 「바로 할 일」 한 칸만 남았어요") : "") +
         (fin && !(nx && nx.all) ? finLine(t) : "") +
-        (dn.length ? foldHtml("tkc:" + t.key, "✓ 끝낸 칸 " + dn.length + '개 <span class="small muted">펼쳐서 확인 · 해제</span>', critUl(t, dn, C), { flat: true, cls: "tb-dn" }) : "") + msg;
+        (dn.length ? foldHtml("tkc:" + t.key, "✓ 끝낸 칸 " + dn.length + "개", critUl(t, dn, C), { flat: true, cls: "tb-dn" }) : "") + msg;
       if (body) h += tbRow("남은 기준", body, "tb-crit");
     }
     if (ta && st !== "done") h += '<p class="small muted tb-go">열 곳: ' + esc(goWhy(t, ta)) + "</p>";
@@ -744,9 +744,9 @@
       if (ab.length > AB_TOP) h += foldHtml("tdABmore", "A · B 나머지 <span class=\"pill\">" + (ab.length - AB_TOP) + '</span> <span class="small muted">중요도 · 기한 순</span>', '<div class="tklist">' + ab.slice(AB_TOP).map(prRow).join("") + "</div>", { flat: true, cls: "tk-abmore" });
     } else h += '<div class="card"><p class="small muted">A · B 인 일이 지금 없어요 — 상위 두 사업에 열린 일이 없거나, 보류 중이거나, C · D 로 내렸어요. 아래 C · D 에서 올리거나 보류 확인함에서 작업실로 재개해요.</p></div>';
     var cd = by.C.concat(by.D);
-    if (cd.length) h += '<section class="card">' + foldHtml("tdCD", "⬇ C · D — 지금은 뒤로 둔 일 <span class=\"pill\">" + cd.length + "</span>", '<p class="small muted">여기 있어도 태스크 상태(할 일 · 진행)는 그대로예요 — 오늘 순서만 뒤로. A · B 로 올리면 위로 가요.</p><div class="tklist">' + cd.map(prRow).join("") + "</div>", { flat: true }) + "</section>";
+    if (cd.length) h += '<section class="card fcard">' + foldHtml("tdCD", "⬇ C · D — 지금은 뒤로 둔 일 <span class=\"pill\">" + cd.length + "</span>", '<p class="small muted">오늘 순서만 뒤로 — 태스크 상태는 그대로예요.</p><div class="tklist">' + cd.map(prRow).join("") + "</div>", { flat: true }) + "</section>";
     /* 자동으로도 못 매긴 열린 일(보류 · 끝 아님)은 거의 없다 — 있으면 접어 둔다 */
-    if (by[""].length) h += '<section class="card">' + foldHtml("tdNone", "🗂 아직 A~D 안 정한 일 <span class=\"pill\">" + by[""].length + '</span> <span class="small muted">펼쳐서 A~D 정하기</span>', prioLegend() + '<div class="tklist">' + by[""].map(prRow).join("") + "</div>", { flat: true }) + "</section>";
+    if (by[""].length) h += '<section class="card fcard">' + foldHtml("tdNone", "🗂 아직 A~D 안 정한 일 <span class=\"pill\">" + by[""].length + '</span> <span class="small muted">펼쳐서 A~D 정하기</span>', prioLegend() + '<div class="tklist">' + by[""].map(prRow).join("") + "</div>", { flat: true }) + "</section>";
     return h + holdBox(held) + "</section>";
   }
   /* ---------- 보류 확인함 — 보류만 따로, 개수 · 사유 · 유지 확인(표시 저장 · 되돌리기) · 재개는 작업실 그 태스크 ----------
@@ -766,7 +766,7 @@
     if (!held.length) return "";
     var w = S.db && !S.readOnly, need = held.filter(function (t) { return !holdKept(t); }).length;
     var head = '⏸ 보류 확인함 <span class="pill warn">' + held.length + "</span> " + (!S.prioReady && S.db ? '<span class="small muted">확인 표시를 읽는 중…</span>' : need ? '<span class="small hold-need">유지 확인 필요 ' + need + "</span>" : '<span class="small muted">모두 유지 확인함</span>');
-    var body = '<p class="small muted">보류는 자동으로 다시 시작하거나 추천하지 않아요. 계속 보류면 「보류 유지 확인」, 다시 하려면 「작업실에서 재개」 — 상태는 작업실 그 태스크에서 바꿔요.</p><ul class="hold-l">' + held.map(function (t) {
+    var body = '<p class="small muted">보류는 자동으로 다시 시작하지 않아요 — 상태는 작업실 그 태스크에서 바꿔요.</p><ul class="hold-l">' + held.map(function (t) {
       var why = holdWhy(t), kept = holdKept(t), sv = S.prioSaving[t.key], m = prioManual(t);
       return '<li class="hold-i' + (kept ? " kept" : "") + '" data-k="' + esc(t.key) + '"><div class="hold-tx"><b>' + esc(t.title) + '</b> <span class="small muted">' + esc(t.group) + (m ? " · 직접 정한 " + m : "") + "</span>" +
         '<p class="small hold-why"><b>사유</b> ' + (why ? esc(clip(noT(why.tx), 160)) + ' <span class="muted">(' + esc(why.src) + ")</span>" : '<span class="muted">적힌 사유가 없어요 — 작업실 그 태스크 로그에 적어 두면 여기 보여요</span>') + "</p></div>" +
@@ -774,7 +774,7 @@
           : '<button type="button" class="btn" data-act="tkholdkeep" data-k="' + esc(t.key) + '" data-v="keep"' + (w ? "" : " disabled") + ">보류 유지 확인</button>") +
         '<a class="btn quiet" href="' + esc(pwHref(t)) + '">작업실에서 재개 →</a>' + (sv ? '<span class="small muted" aria-live="polite">저장 중…</span>' : "") + "</div></li>";
     }).join("") + "</ul>";
-    return '<section class="card holdbox" id="today-hold">' + foldHtml("tdHold", head, body, { flat: true }) + "</section>";
+    return '<section class="card fcard holdbox" id="today-hold">' + foldHtml("tdHold", head, body, { flat: true }) + "</section>";
   }
 
   /* ---------- 프로젝트 탭 = 지도 (#work) · 모든 태스크 (#work/tasks) · 프로젝트 하나 (#work/p/<이름>) ---------- */
@@ -903,7 +903,7 @@
     h += r.v === "tasks" ? viewAllTasks() : viewMap();
     h += viewT3();
     var tt = viewTodayTasks();
-    if (tt) h += '<section class="card">' + foldHtml("wTodayTw", "🛠 오늘 할 태스크 — 로그 · 작업 칸", tt, { flat: true }) + "</section>";
+    if (tt) h += '<section class="card fcard">' + foldHtml("wTodayTw", "🛠 오늘 할 태스크 — 로그 · 작업 칸", tt, { flat: true }) + "</section>";
     return h;
   }
   function mapAct(act, t) {
