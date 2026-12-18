@@ -11,7 +11,7 @@
   let C, EX, FEED, MALLS, S;
   let LIVE = {};
   let ctx = {};
-  const mem = { bodyIn: null, bodyLink: null, newCand: null, links: {}, review: {}, sel: {}, feedCat: '', q: '', imp: null, merge: null, feedCands: {}, sd: null, sEdit: null, sMore: false, silh: {}, back: null };
+  const mem = { bodyIn: null, bodyLink: null, newCand: null, links: {}, review: {}, sel: {}, feedCat: '', q: '', imp: null, merge: null, feedCands: {}, sd: null, sEdit: null, sMore: false, nMore: false, silh: {}, back: null, fitDefault: false };
 
   /* ── 공통 조각 ── */
   const SRC_CLS = { measured: 'good', tailor: 'good', estimated: 'warn', inbody: 'warn', past: '', example: 'ex', listed: '', target: 'warn' };
@@ -142,7 +142,7 @@
   /* 사진 위 한 줄 판정 — 표가 있으면 추천 사이즈, 몸 기준표면 몸 기준, 없으면 「사이즈표 없음」 */
   function fitOf(item) {
     if (item.sizes && item.sizes.length) {
-      const r = PF.fit.recommend(S, item);
+      const r = PF.fit.recommend(fitCtx(item, false).state, item);
       if (!r.best) return { cls: '', txt: '내 치수 넣으면 추천', r };
       const b = r.best;
       if (r.verdict === 'hold') return { cls: 'bad', txt: `보류 · 근접 ${b.label}`, r };
@@ -224,9 +224,11 @@
     const mall = item.mallId ? malls().find((m) => m.id === item.mallId) : null;
     const when = item.capturedAt ? `${PF.day(item.capturedAt)} 화면 기준` : item.importedAt ? `${PF.day(item.importedAt)} 담음` : '';
     const firstVals = item.sizes && item.sizes[0] ? item.sizes[0].values : {};
-    LIVE.ifit = () => itemFit(item);
+    const fc = (ctx.fc = fitCtx(item, mem.back === 'style'));
+    LIVE.ifit = () => itemFit(item, fc);
     const intent = PF.style.ready() ? PF.style.intentNote(item) : '';
-    const silh = PF.style.ready() ? PF.style.silhouette(S.style) : '';
+    const silh = silhOf(fc);
+    const agreed = mem.silh[item.id];
     let h = `${mem.back === 'style' ? backLink('#style', '내 스타일') : backLink('#home', '홈')}<div class="detail"><div class="dimg">${photo(item, firstVals)}</div><div class="dinfo">
       <div class="stack s"><span class="brand-n">${e(item.brand || item.shop || PF.host(url))}</span><h1>${e(item.name)}</h1>
         <div class="row">${item.price ? `<span class="price">${won(item.price)}</span>` : ''}<span class="tiny">${e(mall ? mall.name : item.shop || '')}${when ? ' · ' + e(when) : ''}</span>${exPill(item)}${item.status === 'bought' ? `<span class="pill good">${e(item.boughtSize || '')} 삼</span>` : ''}</div></div>
@@ -237,7 +239,7 @@
         ${url ? `<a class="btn ghost" href="${e(url)}" target="_blank" rel="noopener noreferrer">몰에서 보기</a>` : '<span></span>'}
         <button class="btn" data-act="item-order">사고 수선 맡기기</button>
       </div>
-      ${silh ? `<label class="check"><input type="checkbox" data-silh="${e(item.id)}"${mem.silh[item.id] ? ' checked' : ''}><span><b>수선 맡길 때 내 스타일 실루엣 넣기</b><br><span class="tiny">「${e(silh)}」 한 줄만 의뢰의 전체 요청 글에 들어가요. 내가 쓴 글·치수는 안 들어가고, 의뢰 화면에서 고칠 수 있어요.</span></span></label>` : ''}
+      ${silh ? `<label class="check"><input type="checkbox" data-silh="${e(item.id)}" data-txt="${e(silh)}"${agreed === silh ? ' checked' : ''}><span><b>수선 맡길 때 내 스타일 실루엣 넣기</b> <span class="tiny">본인 동의 · 기본 꺼짐</span><br><span class="tiny">「${e(silh)}」 한 줄만 의뢰의 전체 요청 글에 들어가요. 내가 쓴 글·치수·이름은 안 들어가고, 의뢰 화면에서 고칠 수 있어요.</span>${agreed && agreed !== silh ? '<br><span class="pill warn">고른 핏이 바뀌어 문구가 달라졌어요 — 넣으려면 다시 체크</span>' : ''}</span></label>` : ''}
       <button class="btn ghost sm" style="align-self:flex-start" data-act="item-bought">샀어요 → 옷장에 넣기</button>
       <p class="tiny">「샀어요」는 고른 사이즈의 쇼핑몰 표기 치수로 옷장에 넣어요. 받으면 직접 재서 고쳐 주세요. 결제는 몰에서 직접 해요 — 핀핏은 주문·결제를 하지 않아요.</p>
       </div></div>`;
@@ -246,15 +248,16 @@
     return h;
   }
   /* 사이즈 판정 덩어리 */
-  function itemFit(item) {
+  function itemFit(item, fc) {
+    fc = fc || fitCtx(item, false);
     const group = PF.fit.groupOf(item.cat);
     if (item.bodyChart && !(item.sizes && item.sizes.length)) {
       const rb = PF.fit.recommendBody(S, item);
       return `<div class="verdict"><span class="eyebrow">몸 치수 기준표로 고른 사이즈 · 추정</span>${rb.best ? `<div class="big"><b>${e(rb.best.label)}</b><span class="fine">${rb.inside ? '내 몸 치수가 이 칸에 들어요' : '가장 가까운 칸'}</span></div>` : ''}<p class="fine">${e(rb.text)}</p>${rb.best ? '' : '<a class="btn sm ghost" style="align-self:flex-start" href="#me">내 치수 넣기</a>'}</div>
         <div class="tblwrap"><table class="tbl"><thead><tr><th>사이즈</th>${item.bodyChart.keys.map((k) => `<th>몸 ${e((C.body[k] || {}).label || k)}</th>`).join('')}</tr></thead><tbody>${item.bodyChart.sizes.map((s) => `<tr><td>${e(s.label)}${rb.best && rb.best.label === s.label ? (rb.verdict === 'hold' ? ' 근접' : ' ★') : ''}</td>${item.bodyChart.keys.map((k) => { const r = s.body[k]; return `<td>${r ? (r.lo === r.hi ? PF.fmt(r.lo) : `${PF.fmt(r.lo)}~${PF.fmt(r.hi)}`) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
     }
-    if (!item.sizes || !item.sizes.length) return noChart(item);
-    const r = PF.fit.recommend(S, item);
+    if (!item.sizes || !item.sizes.length) return noChart(item, fc);
+    const r = PF.fit.recommend(fc.state, item);
     if (!r.best) return `<div class="verdict"><span class="eyebrow">내 사이즈</span><p class="fine">견줄 기준이 없어요. 몸 치수(키·몸무게만이라도)나 옷장의 편한 옷을 넣으면 사이즈를 골라 드려요.</p><a class="btn sm" style="align-self:flex-start" href="#me">내 치수 넣기</a></div>${sizeButtons(item, r, item.sizes[0].label)}`;
     const b = r.best;
     const sel = mem.sel[item.id] && r.sizes.some((s) => s.label === mem.sel[item.id]) ? mem.sel[item.id] : b.label;
@@ -275,7 +278,7 @@
         return `<td class="${cls}">${PF.sign(def.kind === 'circ' ? x.diff / 2 : x.diff)}</td>`;
       }).join('')}</tr>`;
     }).join('');
-    return `<div class="verdict ${vcls}"><span class="eyebrow">내 사이즈 ${confPill(b.ev.confidence)}</span>
+    return `${fitBanner(fc)}<div class="verdict ${vcls}"><span class="eyebrow">내 사이즈 ${confPill(b.ev.confidence)}</span>
         <div class="big"><b>${e(b.label)}</b><span class="fine">${hold ? '가장 근접 · 추천 보류' : kind === 'ok' ? '수선 없이 잘 맞아요' : kind === 'fix' ? `수선 ${b.ev.fixes.length}곳이면 맞아요` : '견준 부위만 맞아요'} · ${b.ev.score}점</span></div>
         <ul class="reasons">${r.reasons.slice(0, 4).map((x) => `<li class="${x.tone}">${e(x.text)}</li>`).join('')}</ul></div>
       ${sizeButtons(item, r, sel)}
@@ -289,14 +292,15 @@
     return `<div class="stack s"><span class="eyebrow">사이즈</span><div class="sizes" role="group" aria-label="사이즈">${r.sizes.map((s) => `<button data-act="size" data-id="${e(item.id)}" data-v="${e(s.label)}" aria-pressed="${s.label === sel}">${e(s.label)}${r.best && s.label === r.best.label ? `<span class="rec${r.verdict === 'hold' ? ' near' : ''}">${r.verdict === 'hold' ? '근접' : '추천'}</span>` : ''}</button>`).join('')}</div></div>`;
   }
   /* 사이즈표가 없을 때 — 몰 화면에서 볼 내 기준 단면을 보여 주고, 표를 붙여 넣게 한다 */
-  function noChart(item) {
+  function noChart(item, fc) {
+    fc = fc || fitCtx(item, false);
     const group = PF.fit.groupOf(item.cat);
     const rows = PF.fit.areas(group).map(([a, def]) => {
-      const t = PF.fit.target(S, item.cat, a);
+      const t = PF.fit.target(fc.state, item.cat, a);
       return t ? `<tr><td>${e(def.label)}${def.kind === 'circ' ? ' 단면' : ''}</td><td>${PF.fmt(PF.fit.flatOf(def, t.v))} cm 안팎</td><td class="tiny">${e(t.text)}</td></tr>` : '';
     }).join('');
     return `<div class="verdict"><span class="eyebrow">사이즈표가 아직 없어요</span><p class="fine">이 상품은 몰 화면에서 사이즈표를 열어야 보여요. 표를 연 상태로 「핀핏 담기」를 다시 누르거나, 표를 복사해 아래에 붙여 넣으면 사이즈마다 견줘요.</p></div>
-      ${rows ? `<div class="stack s"><b>몰 사이즈표에서 이 숫자를 찾으세요 <span class="tiny">내 기준 · 펴서 잰 단면</span></b><div class="tblwrap"><table class="tbl"><tbody>${rows}</tbody></table></div></div>` : '<p class="tiny">내 치수를 넣으면 몰 사이즈표에서 찾을 내 기준 숫자를 알려 드려요.</p>'}`;
+      ${rows ? `${fitBanner(fc)}<div class="stack s"><b>몰 사이즈표에서 이 숫자를 찾으세요 <span class="tiny">내 기준 · 펴서 잰 단면</span></b><div class="tblwrap"><table class="tbl"><tbody>${rows}</tbody></table></div></div>` : '<p class="tiny">내 치수를 넣으면 몰 사이즈표에서 찾을 내 기준 숫자를 알려 드려요.</p>'}`;
   }
   function chartCard(item) {
     const d = (mem.chartIn = mem.chartIn && mem.chartIn.id === item.id ? mem.chartIn : { id: item.id, text: '', force: '' });
@@ -363,6 +367,31 @@
   const styleFields = (st) => { const o = {}; for (const k of STYLE_KEYS) o[k] = Array.isArray(st[k]) ? st[k].slice() : st[k]; return o; };
   const styleDirty = () => !!mem.sd && JSON.stringify(styleFields(mem.sd)) !== JSON.stringify(styleFields(S.style));
   const fbKey = (c) => (c.feedId ? 'f:' + c.feedId : 'c:' + c.id);
+  /* 내 스타일 핏 — 그 상품 묶음(상의/하의)의 사이즈 계산에만 겹쳐 쓴다. S.me.fitPref(「내 치수」 기본 핏)는 읽기만 한다.
+     스타일 화면에서 들어온 상세는 고치는 중인 설정(미리 보기), 그 밖은 저장한 설정. mem.fitDefault 면 끄고 기본 핏으로 */
+  let scopeMemo = { k: '', v: null };
+  function styleNow(fromStyle) { return fromStyle && mem.sd ? Object.assign({}, S.style, mem.sd) : S.style; }
+  function fitCtx(item, fromStyle) {
+    const g = PF.fit.groupOf(item.cat);
+    const base = PF.fit.basePref(S, g);
+    if (!PF.style.ready()) return { state: S, g, base, scope: null, covers: false, on: false, st: null };
+    const st = styleNow(fromStyle);
+    const k = JSON.stringify(styleFields(st));
+    if (scopeMemo.k !== k) scopeMemo = { k, v: PF.style.fitScope(PF.style.profile(st, {})) };
+    const scope = scopeMemo.v;
+    const covers = !!(scope && scope.groups.includes(g) && scope.fit !== base);
+    const on = covers && !mem.fitDefault;
+    return { state: on ? PF.fit.withFit(S, g, scope.fit) : S, g, base, scope, covers, on, st, draft: !!fromStyle && styleDirty() };
+  }
+  /* 의뢰에 넣을 실루엣 한 줄 — 상세에서 계산한 것과 같은 핏(끈 핏은 빼고) */
+  const silhOf = (fc) => (fc && fc.st ? PF.style.silhouette(fc.st, { group: fc.g, fitDefault: mem.fitDefault }) : '');
+  function fitBanner(fc) {
+    if (!fc || !fc.covers) return '';
+    const lab = PF.style.data().fits[fc.scope.fit].label, baseL = C.fitPrefs[fc.base], grp = C.groups[fc.g];
+    return fc.on
+      ? `<div class="banner info"><span class="grow"><b>내 스타일 핏 적용 중 · ${e(grp)} ${e(lab)}</b>${fc.draft ? ' <span class="pill warn">저장 안 한 미리 보기</span>' : ''}<br><span class="tiny">추천 사이즈 · 사이즈별 차이 · 수선 초안을 ${e(lab)} 핏으로 계산했어요. 「내 치수」의 ${e(grp)} 기본 핏(${e(baseL)})은 바뀌지 않아요.</span></span><button class="btn sm ghost" data-act="fit-default">기본 핏으로 계산</button></div>`
+      : `<div class="banner"><span class="grow"><b>기본 핏(${e(baseL)})으로 계산 중</b><br><span class="tiny">내 스타일 핏 ${e(lab)}은 이 화면에서 잠시 껐어요.</span></span><button class="btn sm ghost" data-act="fit-style">스타일 핏 다시 적용</button></div>`;
+  }
   const shortName = (t) => { const x = String(t || ''); return x.length > 16 ? x.slice(0, 15) + '…' : x; };
   /* 추천 후보 = 담은 상품(열린 것) + 아직 안 담은 실상품 */
   function stylePool() {
@@ -417,7 +446,7 @@
       <details class="sub"><summary><span>색 · 핏 · 벌당 예산 · 빼기 <span class="tiny" data-live="sdsum"></span></span></summary><div class="stack">
         <div class="stack s"><span class="eyebrow">색 · 여러 개</span><div class="chipwrap">${Object.entries(D.lex.colors).map(([k, x]) => chip('colors:' + k, x.label, sd.colors.includes(k))).join('')}</div></div>
         <div class="stack s"><span class="eyebrow">핏</span><div class="seg" role="group" aria-label="핏">${[['', '상관없음']].concat(Object.entries(D.fits).map(([k, x]) => [k, x.label])).map(([k, l]) => `<button data-act="style-fit" data-v="${k}" aria-pressed="${(sd.fit || '') === k}">${e(l)}</button>`).join('')}</div>
-          <p class="tiny">사이즈 계산의 여유분은 「내 치수 → 핏 취향」에서 정해요. 여기 핏은 어떤 모양의 옷을 먼저 보일지예요.</p></div>
+          <p class="tiny">고른 핏은 찾는 품목 쪽(상의 또는 하의, 종류를 안 쓰면 둘 다) 사이즈 계산에 얹어요. 「내 치수」의 기본 핏은 바뀌지 않고, 상세에서 「기본 핏으로 계산」으로 돌릴 수 있어요.</p></div>
         <div class="stack s"><span class="eyebrow">벌당 예산 · 넘는 상품은 뺌</span><div class="seg" role="group" aria-label="벌당 예산">${[[0, '상관없음']].concat(D.budgets.map((n) => [n, PF.style.money(n)])).map(([n, l]) => `<button data-act="style-budget" data-v="${n}" aria-pressed="${(PF.num(sd.budget) || 0) === n}">${e(l)}</button>`).join('')}</div>
           <label class="field"><span>직접 (한 벌 최대 · 원)</span><input type="number" inputmode="numeric" min="0" step="1000" id="style-budget" value="${PF.num(sd.budget) || ''}" placeholder="예: 70000"></label></div>
         <div class="stack s"><span class="eyebrow">빼기 · 고른 것은 추천에서 뺌</span><div class="chipwrap">${Object.entries(D.excludes).map(([k, l]) => chip('excl:' + k, l, sd.excl.includes(k))).join('')}</div></div>
@@ -444,45 +473,77 @@
     if (r.catOff) tags.push(`<span class="pill bad">빼기 ${e(PF.fit.catLabel(r.catOff))}</span>`);
     if (r.patsOff.length) tags.push('<span class="pill bad">빼기 무늬</span>');
     if (r.avoid) tags.push(`<span class="pill bad">덜 보기 ${e(D.styles[r.avoid.label].label)}</span>`);
+    const wins = PF.style.profile(mem.sd, {}).chipWins;
     return `<div class="sinfer"><span class="eyebrow">글에서 읽은 것 <span class="tiny">· 칩과 따로, 추천에 같이 써요</span></span><div class="row">${tags.join('') || '<span class="tiny">읽은 낱말이 없어요 — 칩으로 골라 주세요</span>'}</div>
+      ${wins.length ? `<p class="tiny"><b>칩 우선</b> — ${e(wins.join(' · '))}</p>` : ''}
       ${r.style ? `<p class="tiny">가장 가까운 예문: 「${e(r.style.near[0].t)}」${r.style.near[1] ? ` · 「${e(r.style.near[1].t)}」` : ''}</p>` : ''}</div>`;
   }
-  const modelNote = () => { const a = PF.style.about(); return `<p class="tiny">추천 방식: 이 기기 안 모델이 직접 쓴 예문 ${a.n}개와 글자 조각 TF-IDF로 가장 비슷한 예문 ${a.k}개를 찾아 스타일을 짐작하고(최근접 이웃 · 예문 빼고 맞히기 ${Math.round(a.acc.prefs * 100)}%), 좋아요·관심없음으로 순위를 옮겨요. 생성 AI가 아니라 예문에 없는 말·사진 속 모양은 몰라요.</p>`; };
+  /* 추천 방식 — 화면엔 쉬운 한 줄, 자세한 건 접어 둔다 */
+  const modelNote = () => { const a = PF.style.about(); return `<details class="mnote"><summary>이 기기 안에서 직접 쓴 예문과 견줘 골라요 · 생성 AI 아님</summary><p class="tiny">예문 ${a.n}개 가운데 내 글과 가장 닮은 ${a.k}개를 보고 스타일을 짐작해요. 예문을 하나씩 가리고 맞혀 보면 ${Math.round(a.acc.prefs * 100)}%를 맞혀요. 좋아요·관심없음은 순위만 옮기고, 예문에 없는 말이나 사진 속 모양은 몰라요.</p></details>`; };
+  /* 이/가: 마지막 한글 글자에 받침이 있으면 「이」 */
+  const iga = (t) => { const c = String(t || '').trim().slice(-1).charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'; };
+  const fitLine = (R) => {
+    const sc = PF.style.fitScope(R.p);
+    if (!sc) return '';
+    const groups = sc.groups.filter((g) => sc.fit !== PF.fit.basePref(S, g));
+    if (!groups.length) return '';
+    const what = groups.map((g) => C.groups[g]).join('·');
+    const base = groups.map((g) => `${C.groups[g]} ${C.fitPrefs[PF.fit.basePref(S, g)]}`).join(' · ');
+    return mem.fitDefault
+      ? `<div class="banner"><span class="grow">기본 핏(${e(base)})으로 계산 중 — 스타일 핏 ${e(sc.label)}은 잠시 끔</span><button class="btn sm ghost" data-act="fit-style">스타일 핏 다시 적용</button></div>`
+      : `<div class="banner info"><span class="grow"><b>${e(what)} 사이즈를 ${e(sc.label)} 핏으로 계산 중</b><br><span class="tiny">${sc.cat ? `찾는 ${e(PF.fit.catLabel(sc.cat))} 쪽에만 · ` : ''}「내 치수」 기본(${e(base)})은 그대로예요</span></span><button class="btn sm ghost" data-act="fit-default">기본 핏으로 계산</button></div>`;
+  };
   function styleResults() {
-    const R = PF.style.rank(S, Object.assign({}, mem.sd, { fb: S.style.fb }), stylePool());
+    const R = PF.style.rank(S, Object.assign({}, mem.sd, { fb: S.style.fb }), stylePool(), { fitDefault: mem.fitDefault });
     if (!R.p.has) return `<div class="card empty"><p>스타일 칩을 누르거나 한 줄로 써 주면 여기에 추천이 떠요.</p><p class="tiny">아무것도 고르지 않으면 추천하지 않아요.</p></div>${modelNote()}`;
     const both = R.list.filter((x) => x.both).length;
-    const counts = [R.out.length ? `조건으로 뺀 ${R.out.length}` : '', R.held.length ? `체형 보류 ${R.held.length}` : '', R.passed.length ? `관심없음 ${R.passed.length}` : ''].filter(Boolean).join(' · ');
-    let h = `<div class="stack s"><div class="row between"><h2>추천 <span class="tiny">${R.list.length}개${both ? ` · 체형·취향 둘 다 ${both}개 먼저` : ''}</span></h2>${counts ? `<span class="tiny">${counts}</span>` : ''}</div>${modelNote()}
+    const counts = [R.near.length ? `가까운 대안 ${R.near.length}` : '', R.out.length ? `조건으로 뺀 ${R.out.length}` : '', R.held.length ? `체형 보류 ${R.held.length}` : '', R.passed.length ? `관심없음 ${R.passed.length}` : ''].filter(Boolean).join(' · ');
+    const title = R.p.taste ? '맞는 상품' : '조건 안 상품';
+    let h = `<div class="stack s"><div class="row between"><h2>${title} <span class="tiny">${R.list.length}개${both ? ` · 체형·취향 둘 다 ${both}개 먼저` : ''}</span></h2>${counts ? `<span class="tiny">${counts}</span>` : ''}</div>${modelNote()}${fitLine(R)}
+      ${R.p.taste ? '' : '<p class="tiny">취향(스타일·색·종류·핏)을 고르지 않아 「체형·취향 둘 다」는 표시하지 않아요.</p>'}
       ${PF.fit.body(S.me, 'height') ? '' : '<a class="banner warn slim" href="#me" style="text-decoration:none"><span class="grow">내 치수가 없어 체형은 못 견줬어요 — 키·몸무게만 넣어도 사이즈를 짐작해요(추정)</span><span class="chev" aria-hidden="true">›</span></a>'}</div>`;
+    const fav = favIds();
+    const ms = shown().filter((m) => m.search).sort((a, b) => (fav.includes(b.id) ? 1 : 0) - (fav.includes(a.id) ? 1 : 0)).slice(0, 3);
+    const searchCard = () => (R.search.length ? `<section class="card quiet"><h2>몰에서 더 찾기</h2>${R.search.map((x) => `<div class="stack s"><span class="tiny">${e(x.part)} · 검색어 「${e(x.q)}」</span><div class="row">${ms.map((m) => `<a class="btn sm ghost" href="${e(m.search.replace('{q}', encodeURIComponent(x.q)))}" target="_blank" rel="noopener noreferrer">${e(m.name)}</a>`).join('')}</div></div>`).join('')}
+        <p class="tiny">검색어는 고른 낱말(색·핏·종류)로만 만들어요. 내가 쓴 글·치수는 몰로 보내지 않아요.</p></section>` : '');
+    const noExact = R.explicit && !R.list.length;
+    if (noExact) {
+      const want = [R.p.colors.map((c) => PF.style.data().lex.colors[c].label).join('·'), R.p.fit ? PF.style.data().fits[R.p.fit].label : '', R.p.cat ? PF.fit.catLabel(R.p.cat) : ''].filter(Boolean).join(' ');
+      const why = [R.held.some((x) => x.exact) ? `조건은 맞지만 체형 보류 ${R.held.filter((x) => x.exact).length}개` : '', R.near.length ? `가까운 대안 ${R.near.length}개는 아래에 따로` : ''].filter(Boolean).join(' · ');
+      h += `<div class="card accent"><h2>정확한 조건에 맞는 상품이 없어요</h2><p class="fine">「${e(want)}」${R.p.budget ? ` · 벌당 ${e(PF.style.money(R.p.budget))}` : ''}에 모두 맞는 상품이 지금 목록에 없어요${why ? ` — ${e(why)}` : ''}. 몰에서 먼저 찾아 「핀핏 담기」로 넘기면 여기서 같이 견줘요.</p></div>${searchCard()}`;
+    }
     if (R.combos.pairs.length) {
-      h += `<section class="sec"><h2>조합 추천 <span class="tiny">상의 + 하의</span></h2><div class="combos">${R.combos.pairs.map((c) => {
+      const exactC = R.combos.pairs.some((c) => c.exact);
+      h += `<section class="sec"><h2>${exactC ? '조합 추천' : '대안 조합'} <span class="tiny">${R.p.cat ? `${e(PF.fit.catLabel(R.p.cat))}${iga(PF.fit.catLabel(R.p.cat))} 든 상의 + 하의` : '상의 + 하의'}${exactC ? '' : ' · 정확히 일치 아님'}</span></h2><div class="combos">${R.combos.pairs.map((c) => {
         const ph = (x) => `<a class="cph" href="${x.e.href}" data-from="style" aria-label="${e(x.e.item.name)} 상세">${imgSrc(x.e.item.img) ? `<img src="${e(imgSrc(x.e.item.img))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1">` : PF.preview(x.e.item.cat, {}, [], { label: PF.fit.catLabel(x.e.item.cat) })}</a>`;
-        return `<article class="combo"><div class="combo-ph">${ph(c.top)}${ph(c.bottom)}</div><div class="stack s"><b class="combo-t">${e(shortName(c.top.e.item.name))} + ${e(shortName(c.bottom.e.item.name))}</b><ul class="reasons sm">${c.why.map((w) => `<li>${e(w)}</li>`).join('')}</ul></div></article>`;
+        return `<article class="combo"><div class="combo-ph">${ph(c.top)}${ph(c.bottom)}</div><div class="stack s"><b class="combo-t">${e(shortName(c.top.e.item.name))} + ${e(shortName(c.bottom.e.item.name))}</b><ul class="reasons sm">${c.why.map((w, i) => `<li class="${!c.exact && i === 0 ? 'warn' : ''}">${e(w)}</li>`).join('')}</ul></div></article>`;
       }).join('')}</div></section>`;
-    } else if (R.list.length) {
+    } else if (R.combos.need) {
+      h += `<p class="tiny">조합 없음 — 추천할 ${e(PF.fit.catLabel(R.combos.need))}${iga(PF.fit.catLabel(R.combos.need))} 없어 다른 옷끼리 묶지 않았어요.</p>`;
+    } else if (R.list.length || R.near.length) {
       h += `<p class="tiny">조합 없음 — ${R.combos.tops ? '' : '조건에 맞는 상의가 없고 '}${R.combos.bottoms ? '' : '조건에 맞는 하의가 없어요. '}아래 「몰에서 더 찾기」로 채워 보세요.</p>`;
     }
     if (R.list.length) {
       const shownL = mem.sMore ? R.list : R.list.slice(0, 8);
-      h += `<section class="sec"><h2>맞는 상품</h2><div class="slist">${shownL.map(srec).join('')}</div>${R.list.length > shownL.length ? `<button class="btn ghost block" data-act="style-more">${R.list.length - shownL.length}개 더 보기</button>` : ''}
+      h += `<section class="sec"><h2>${title}</h2><div class="slist">${shownL.map(srec).join('')}</div>${R.list.length > shownL.length ? `<button class="btn ghost block" data-act="style-more">${R.list.length - shownL.length}개 더 보기</button>` : ''}
         <p class="tiny">좋아요·관심없음은 이 기기에서 순위만 바꿔요(담기 ♥와 따로). 누른 것은 다시 누르거나 「되돌리기」로 취소해요.</p></section>`;
-    } else {
+    } else if (!noExact) {
       const why = {};
       for (const x of R.out) { const k = x.why.replace(/\s*\(.*\)$/, ''); why[k] = (why[k] || 0) + 1; }
       h += `<div class="card"><h2>조건에 맞는 상품이 아직 없어요</h2><p class="fine">${e(Object.entries(why).map(([k, n]) => `${k} ${n}개`).concat(R.held.length ? [`체형 보류 ${R.held.length}개`] : []).join(' · ') || '실상품 목록에 맞는 게 없어요')}.</p><p class="tiny">빼기·예산을 풀거나, 아래 몰 검색으로 찾아 「핀핏 담기」로 넘기면 여기서 같이 견줘요.</p></div>`;
     }
-    if (R.search.length) {
-      const fav = favIds();
-      const ms = shown().filter((m) => m.search).sort((a, b) => (fav.includes(b.id) ? 1 : 0) - (fav.includes(a.id) ? 1 : 0)).slice(0, 3);
-      h += `<section class="card quiet"><h2>몰에서 더 찾기</h2>${R.search.map((x) => `<div class="stack s"><span class="tiny">${e(x.part)} · 검색어 「${e(x.q)}」</span><div class="row">${ms.map((m) => `<a class="btn sm ghost" href="${e(m.search.replace('{q}', encodeURIComponent(x.q)))}" target="_blank" rel="noopener noreferrer">${e(m.name)}</a>`).join('')}</div></div>`).join('')}
-        <p class="tiny">검색어는 고른 낱말(색·핏·종류)로만 만들어요. 내가 쓴 글·치수는 몰로 보내지 않아요.</p></section>`;
+    if (R.near.length) {
+      const shownN = mem.nMore ? R.near : R.near.slice(0, 6);
+      h += `<section class="sec"><h2>가까운 대안 <span class="tiny">정확히 일치 아님 · 다른 점을 표시</span></h2><div class="slist">${shownN.map(srec).join('')}</div>${R.near.length > shownN.length ? `<button class="btn ghost block" data-act="near-more">${R.near.length - shownN.length}개 더 보기</button>` : ''}</section>`;
     }
+    if (!noExact) h += searchCard();
     const row = (x, note, tail) => `<div class="item">${thumbOf(x.e.item)}<span class="grow"><a class="srow-t" href="${x.e.href}" data-from="style"><b>${e(x.e.item.name)}</b></a><span class="tiny">${e(note)}</span></span>${tail || ''}</div>`;
+    const missTxt = (x) => (x.miss && x.miss.length ? x.miss.map((m) => m.text).join(' · ') + ' · ' : '');
     if (R.held.length) {
       const taste = (x) => { const w = x.why.find((y) => ['style', 'color', 'cat', 'fit', 'like'].includes(y.k)); return w ? w.text + ' · ' : ''; };
-      h += `<details class="card"${R.list.length < 3 ? ' open' : ''}><summary>체형 보류 ${R.held.length}개 <span class="tiny">&nbsp;취향 순 · 추천 아님</span></summary><div class="list">${R.held.map((x) => row(x, taste(x) + x.hold)).join('')}</div><p class="tiny">내 기준으로는 모든 사이즈가 수선 범위를 넘어 추천하지 않아요. 크롭·오버핏처럼 일부러 만든 실루엣이면 일반 핏 기준 판정과 다를 수 있으니, 상세의 사이즈별 차이를 보고 실측·상담 뒤에 정하세요.</p></details>`;
+      h += `<details class="card"${R.list.length + R.near.length < 3 && R.held.some((x) => x.tier !== 'other') ? ' open' : ''}><summary>체형 보류 ${R.held.length}개 <span class="tiny">&nbsp;조건 순 · 추천 아님</span></summary><div class="list">${R.held.map((x) => row(x, (x.exact ? '조건 일치 · ' : missTxt(x)) + taste(x) + x.hold)).join('')}</div><p class="tiny">내 기준으로는 모든 사이즈가 수선 범위를 넘어 추천하지 않아요. 크롭·오버핏처럼 일부러 만든 실루엣이면 일반 핏 기준 판정과 다를 수 있으니, 상세의 사이즈별 차이를 보고 실측·상담 뒤에 정하세요.</p></details>`;
     }
+    if (R.other.length) h += `<details class="card"><summary>조건과 다른 상품 ${R.other.length}개 <span class="tiny">&nbsp;추천 아님</span></summary><div class="list">${R.other.map((x) => row(x, missTxt(x).replace(/ · $/, ''))).join('')}</div></details>`;
     if (R.out.length) h += `<details class="card"><summary>조건으로 뺀 상품 ${R.out.length}개</summary><div class="list">${R.out.map((x) => row(x, x.why)).join('')}</div></details>`;
     if (R.passed.length) h += `<details class="card"><summary>관심없음 ${R.passed.length}개</summary><div class="list">${R.passed.map((x) => row(x, '관심없음으로 뺌', `<button class="btn sm ghost" data-act="style-undo" data-k="${e(x.e.key)}">되돌리기</button>`)).join('')}</div><button class="btn sm ghost" style="align-self:flex-start" data-act="style-fb-clear">좋아요·관심없음 기록 모두 지우기</button></details>`;
     return h;
@@ -494,9 +555,12 @@
     const taste = x.why.filter((w) => !['body', 'budget'].includes(w.k)).slice(0, 2);
     const body = x.why.find((w) => w.k === 'body');
     const img = imgSrc(it.img);
+    /* 배지: 「체형·취향 둘 다」 > 「조건 일치」(명시한 조건이 모두 맞음) · 아니면 다른 점(색 확인 필요 · 예산 확인 필요 …) */
+    const badge = x.both ? '<span class="pill ink">체형·취향 둘 다</span>' : x.exact && (x.crit || []).length ? `<span class="pill ink">${x.crit.every((c) => c.k === 'budget') ? '예산 안' : '조건 일치'}</span>` : '';
+    const miss = (x.miss || []).map((m) => `<span class="pill ${m.s === 'no' ? 'bad' : 'warn'}">${e(m.text)}</span>`).join('');
     return `<article class="srec"><a class="srec-img" href="${x.e.href}" data-from="style" aria-label="${e(it.name)} 상세">${img ? `<img src="${e(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1">` : PF.preview(it.cat, (it.sizes && it.sizes[0] || {}).values || {}, [], { label: PF.fit.catLabel(it.cat) })}</a><div class="srec-b">
       <a class="srec-t" href="${x.e.href}" data-from="style"><span class="brand-n">${e(it.brand || it.shop || '')}</span><span class="name">${e(it.name)}</span></a>
-      <div class="row">${it.price ? `<span class="price">${won(it.price)}</span>` : ''}<span class="pill ${x.body.cls}">${e(x.body.txt)}</span>${x.body.est ? '<span class="pill warn">추정</span>' : ''}${x.both ? '<span class="pill ink">체형·취향 둘 다</span>' : ''}${x.e.saved ? '<span class="pill">담은 상품</span>' : ''}${x.f.intent.length ? `<span class="pill">${e(x.f.intent.map((k) => D.intents[k].label).join('·'))}</span>` : ''}${exPill(it)}</div>
+      <div class="row">${it.price ? `<span class="price">${won(it.price)}</span>` : ''}<span class="pill ${x.body.cls}">${e(x.body.txt)}</span>${x.body.est ? '<span class="pill warn">추정</span>' : ''}${badge}${miss}${x.e.saved ? '<span class="pill">담은 상품</span>' : ''}${x.f.intent.length ? `<span class="pill">${e(x.f.intent.map((k) => D.intents[k].label).join('·'))}</span>` : ''}${exPill(it)}</div>
       <ul class="reasons sm">${taste.concat(body ? [body] : []).map((w) => `<li class="${w.tone}">${e(w.text)}</li>`).join('')}</ul>
       <div class="row sact"><button class="btn sm ghost" data-act="style-like" data-k="${e(x.e.key)}" aria-pressed="${liked}">${liked ? '♥ 좋아요 취소' : '좋아요'}</button><button class="btn sm ghost" data-act="style-pass" data-k="${e(x.e.key)}">관심없음</button></div></div></article>`;
   }
@@ -954,7 +1018,7 @@
       <section class="card"><h2>이 앱이 하는 것 · 못 하는 것</h2><ul class="reasons">
         <li class="good">몰에서 사용자가 고른 상품만 「핀핏 담기」나 붙여넣기로 받아요. 이름·링크·사진 주소·가격·보이는 사이즈표뿐 — 로그인·쿠키·계정은 읽지 않아요.</li>
         <li class="good">몸 치수는 날짜·방식이 붙은 기록으로 모으고, 최근 실측 → 과거·인바디(추정) → 키·몸무게 짐작 순으로 써요.</li>
-        <li class="good">내 스타일 추천은 이 기기 안 작은 모델(직접 쓴 예문 + 글자 조각 최근접 이웃)로만 돌아요. 내가 쓴 글·좋아요는 밖으로 안 나가요.</li>
+        <li class="good">내 스타일 추천은 이 기기 안 작은 모델(직접 쓴 예문과 견주기)로만 돌아요. 내가 쓴 글·좋아요는 밖으로 안 나가요.</li>
         <li class="good">수선 의뢰는 건마다 암호 링크·QR 하나. 수선사는 그 건만 보고 회신 링크로 돌려줘요. 받음·후기는 나만.</li>
         <li class="warn">몰 앱 안에서는 핀핏 담기가 안 돼요 — 링크를 붙여 넣으면 이름·링크만 와요(사진·표는 브라우저 상세에서 담기).</li>
         <li class="warn">서버가 없어서 기기끼리 자동으로 맞춰지지 않아요. 백업 파일로 옮겨요. 이미 보낸 링크는 지울 수 없고 회신만 막을 수 있어요.</li>
@@ -974,7 +1038,7 @@
     const d = t.dataset;
     if (t.id === 'merge-file' && t.files && t.files[0]) { t.files[0].text().then((x) => { const ta = $('#merge-in'); if (ta) ta.value = x.slice(0, 200000); readMerge(); }); return; }
     if (d.imp != null && mem.imp) { mem.imp[+d.imp].on = t.checked; return; }
-    if (d.silh) { mem.silh[d.silh] = t.checked; return; }
+    if (d.silh) { mem.silh[d.silh] = t.checked ? d.txt || '' : ''; return; } /* 동의는 그 문구에만 — 핏이 바뀌어 문구가 달라지면 다시 체크 */
     if (d.impcat != null && mem.imp) { const x = mem.imp[+d.impcat]; const re = PF.imp.toCandidate(Object.assign({}, x.c, { charts: x.c.chartText ? [x.c.chartText] : [], k: x.c.srcKind }), malls(), { cat: t.value, srcKind: x.c.srcKind }); Object.assign(x.c, { cat: t.value, catGuessed: false, sizes: re.sizes, bodyChart: re.bodyChart, chartKind: re.chartKind, derived: re.derived }); return; }
     if (d.body) { PF.bodyLog.setToday(S.me, d.body, t.value); return commit(); }
     if (d.me) { S.me[d.me] = t.value.trim(); return commit(); }
@@ -1110,6 +1174,9 @@
       case 'style-undo': delete S.style.fb[b.dataset.k]; commit(); toast('되돌렸어요'); break;
       case 'style-fb-clear': if (confirm('좋아요·관심없음 기록을 모두 지울까요? 스타일 설정은 그대로예요.')) { S.style.fb = {}; commit(); } break;
       case 'style-more': mem.sMore = true; refreshLive(); break;
+      case 'near-more': mem.nMore = true; refreshLive(); break;
+      case 'fit-default': mem.fitDefault = true; render(); toast('기본 핏으로 계산해요 — 「내 치수」 설정은 그대로예요'); break;
+      case 'fit-style': mem.fitDefault = false; render(); toast('내 스타일 핏을 다시 적용했어요'); break;
       case 'chart-force': mem.chartIn.force = v; refreshLive(); break;
       case 'chart-save': {
         const item = ctx.item; const d = mem.chartIn;
@@ -1124,13 +1191,14 @@
       case 'item-bought': case 'item-order': {
         const item = ctx.item;
         const c = ctx.c || saveFeed(item);
-        const r = c.sizes && c.sizes.length ? PF.fit.recommend(S, c) : null;
+        const fc = ctx.fc || fitCtx(item, false);
+        const r = c.sizes && c.sizes.length ? PF.fit.recommend(fc.state, c) : null;
         const rb = !r && c.bodyChart ? PF.fit.recommendBody(S, c) : null;
         const label = mem.sel[item.id] || mem.sel[c.id] || (r && r.best ? r.best.label : rb && rb.best ? rb.best.label : c.sizes && c.sizes[0] ? c.sizes[0].label : '');
         const s = (c.sizes || []).find((x) => x.label === label) || { label, values: {} };
         const g = garmentFrom(c, s, { example: !!c.example });
         c.status = 'bought'; c.boughtSize = label; c.closetId = g.id;
-        if (a === 'item-order') { const goal = mem.silh[item.id] && PF.style.ready() ? PF.style.silhouette(S.style) : ''; const ord = PF.store.newOrder(S, [orderDraft(g)], { example: !!c.example, goal }); commit(); location.hash = '#repair/' + ord.id; toast(ord.garments[0].targets.length ? '고칠 곳 초안을 넣었어요 — 확인하고 링크를 만드세요' : '빈 의뢰예요 — 「＋ 고칠 곳」으로 적어요'); }
+        if (a === 'item-order') { const silh = silhOf(fc); const goal = silh && mem.silh[item.id] === silh ? silh : ''; const ord = PF.store.newOrder(S, [orderDraft(g, fc.state)], { example: !!c.example, goal }); commit(); location.hash = '#repair/' + ord.id; toast(ord.garments[0].targets.length ? '고칠 곳 초안을 넣었어요 — 확인하고 링크를 만드세요' : '빈 의뢰예요 — 「＋ 고칠 곳」으로 적어요'); }
         else { commit(); location.hash = '#closet/' + g.id; toast('옷장에 넣었어요 — 받으면 직접 재서 고쳐 주세요'); }
       } break;
       case 'nc-force': ctx.nc.force = v; refreshLive(); break;
@@ -1240,9 +1308,9 @@
     }
   }
   /* 옷 한 벌 → 의뢰 초안: 고칠 곳은 수선으로 맞출 수 있는 곳만, 범위를 넘는 곳은 「주의할 점」에 상담 요청으로 */
-  function orderDraft(g) {
+  function orderDraft(g, state) {
     if (g.comfort) return { item: g, targets: [], cautions: '' };
-    const ev = PF.fit.evaluate(S, g.cat, g.values);
+    const ev = PF.fit.evaluate(state || S, g.cat, g.values);
     return { item: g, targets: PF.fit.draftTargets(ev), cautions: PF.fit.consultNote(ev) };
   }
   function garmentFrom(c, s, extra) {

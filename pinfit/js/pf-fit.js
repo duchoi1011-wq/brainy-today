@@ -64,18 +64,30 @@
     return { v: sum / pool.length, names: pool.map((g) => g.name), example: pool.some((g) => g.example) };
   };
 
+  /* ── 이번 계산에만 쓰는 핏(내 스타일 핏) — 저장된 「내 치수」 기본 핏(me.fitPref)은 건드리지 않고 겹쳐 둔 사본을 돌려준다 ── */
+  F.withFit = function (state, group, fit) {
+    if (!state || !fit || !C.fitPrefs[fit]) return state;
+    return Object.assign({}, state, { fitOver: Object.assign({}, state.fitOver || {}, { [group]: fit }) });
+  };
+  F.basePref = (state, group) => (((state.me || {}).fitPref || {})[group]) || 'regular';
+  F.prefOf = (state, group) => ((state.fitOver || {})[group]) || F.basePref(state, group);
+
   /* ── 목표값(견주는 눈금): 편한 옷 → 몸 + 여유 → 키로 짐작 ── */
   F.target = function (state, cat, a) {
     const group = F.groupOf(cat);
     const def = F.areaDef(group, a);
     if (!def) return null;
     const me = state.me || {};
+    const base = F.basePref(state, group);
+    const pref = F.prefOf(state, group);
+    const over = pref !== base ? `내 스타일 핏(${C.fitPrefs[pref]})` : '';
     const c = F.comfort(state, cat, a);
     if (c) {
       const names = c.names.slice(0, 2).map((n) => `「${n}」`).join('·') + (c.names.length > 2 ? ` 외 ${c.names.length - 2}` : '');
-      return { v: c.v, basis: 'comfort', approx: false, example: c.example, text: `편한 옷 ${names}` };
+      /* 편한 옷은 내 기본 핏으로 입던 옷 — 스타일 핏이 다르면 여유 차이만큼 옮긴다 */
+      const d = over && def.ease ? (def.ease[pref] || 0) - (def.ease[base] || 0) : 0;
+      return { v: c.v + d, basis: 'comfort', approx: false, example: c.example, text: `편한 옷 ${names}${d ? ` · ${over} ${PF.sign(d)}` : ''}` };
     }
-    const pref = ((me.fitPref || {})[group]) || 'regular';
     const adj = PF.num((((me.fitAdjust || {})[group]) || {})[a]) || 0;
     const outer = !!(C.categories[cat] || {}).outer;
     if (def.body) {
@@ -83,7 +95,7 @@
       if (!b) return null;
       const ease = ((def.ease || {})[pref] || 0) + (outer ? def.outerExtra || 0 : 0);
       const est = F.isEst(b.src);
-      let text = `몸 ${C.body[def.body].label} ${PF.fmt(b.v)}${est ? `(${C.srcLabels[b.src] || '추정'})` : ''} ${ease >= 0 ? '+' : '−'} 여유 ${PF.fmt(Math.abs(ease))}`;
+      let text = `몸 ${C.body[def.body].label} ${PF.fmt(b.v)}${est ? `(${C.srcLabels[b.src] || '추정'})` : ''} ${ease >= 0 ? '+' : '−'} 여유 ${PF.fmt(Math.abs(ease))}${over ? `(${over})` : ''}`;
       if (adj) text += ` · 후기 보정 ${PF.sign(adj)}`;
       return { v: b.v + ease + adj, basis: 'body', approx: true, est, example: b.src === 'example', text };
     }
@@ -185,7 +197,9 @@
     if (other) reasons.push({ tone: 'none', text: `다음 후보 ${other.label}(${other.ev.score}점): ${other.ev.blocked.length ? other.ev.blocked.map((r) => r.label).join('·') + ' 수선으로 못 맞춤' : other.ev.fixes.length ? '수선 ' + other.ev.fixes.length + '곳 필요' : '점수가 조금 낮음'}` });
     const bases = new Set(ev.rows.filter((r) => r.basis).map((r) => r.basis.basis));
     if (bases.has('comfort')) reasons.push({ tone: 'none', text: '기준: 옷장의 편한 옷 단면 (실제로 입어 본 옷이라 가장 믿을 만해요)' });
-    if (bases.has('body') || bases.has('estimate')) reasons.push({ tone: 'none', text: `기준: 몸 치수 + 기본 여유${ev.rows.some((r) => r.basis && r.basis.est) ? ' — 추정 치수가 섞여 있어요' : ''}` });
+    const grp = F.groupOf(cand.cat), pf = F.prefOf(state, grp);
+    if (pf !== F.basePref(state, grp)) reasons.push({ tone: 'none', text: `핏: 내 스타일 「${C.fitPrefs[pf]}」 핏으로 계산 — 「내 치수」의 ${C.groups[grp]} 기본(${C.fitPrefs[F.basePref(state, grp)]})은 그대로예요` });
+    if (bases.has('body') || bases.has('estimate')) reasons.push({ tone: 'none', text: `기준: 몸 치수 + ${pf !== F.basePref(state, grp) ? `${C.fitPrefs[pf]} 핏` : '기본'} 여유${ev.rows.some((r) => r.basis && r.basis.est) ? ' — 추정 치수가 섞여 있어요' : ''}` });
     return { sizes, best, reasons, verdict };
   };
 
