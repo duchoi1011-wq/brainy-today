@@ -2,8 +2,11 @@
    데이터: 볼트 `4_Outputs/체화 단어장/강의 용어.json` → 맥 동기화(app_data.py) → vo.data/lec  (용어마다 f = 학습 분야)
            + 용어 사전(vo.data/main)의 영상 편집 용어는 그 분류(cat)로 분야에 함께 나온다
    표시(고른 과정·강의·분야, ✓ 외웠어, ★): vo.marks/lec — 모든 기기에서 같다
-   맥락(장면·쉽게·정확히·모르면·Claude에게): 누르면 맥의 Brainy가 만들어 ctx/lt-<번호> 에 둔다 (사전 용어는 기존 ctx/<id>) */
-let LEC = lsGet("vo.lec", { courses: [] });
+   맥락(장면·쉽게·정확히·모르면·Claude에게 + 다른 설명·자세히): 맥의 Brainy가 만들어 ctx/lt-<번호> 에 둔다 (단어장 단어와 이어진 용어는 ctx/<그 단어 id>) */
+/* 시험·검증용 가짜 용어(isJunk)는 강의·받은 카드로도 들어오지 않는다 */
+const lecJunk = t => isJunk({ term: t?.t });
+function lecClean(v){ return { ...v, courses: (v?.courses || []).map(c => ({ ...c, chapters: (c.chapters || []).map(ch => ({ ...ch, terms: (ch.terms || []).filter(t => !lecJunk(t)) })) })) }; }
+let LEC = lecClean(lsGet("vo.lec", { courses: [] }));
 let LM = lsGet("vo.lecm", {});
 LM.ok = LM.ok || {}; LM.fav = LM.fav || {}; LM.pk = LM.pk || {};
 /* 받은 것 — 광고 실습·강의 실습 교과서의 「🧠 체화 단어장에 넣기」(to-vocab.js)가 vo.in/<id> 에 둔 카드 (2026-12-05).
@@ -17,7 +20,7 @@ function inCourses(){
     const cid = "in-" + d.from + "-" + d.cid;
     const c = by[cid] = by[cid] || { id: cid, name: d.cname || "받은 카드", tag: "📥", inbox: true, chapters: [] };
     c.chapters.push({ id: id, title: d.chtitle || "받은 카드", part: "📥 " + (d.cname || (d.from === "ad" ? "광고 실습" : "강의 실습")) + (d.from === "ad" || d.from === "course" ? " 교과서에서" : "에서"), inId: id,
-      terms: d.items.map((x,index) => ({ inId:id, index, t: x.t, d: x.d, k: x.k, f: d.f || "" })) });
+      terms: d.items.map((x,index) => ({ inId:id, index, t: x.t, d: x.d, k: x.k, f: d.f || "" })).filter(x => !lecJunk(x)) });
   });
   _inSrc = LIN; _inOut = Object.values(by); return _inOut;
 }
@@ -172,10 +175,19 @@ function lecGrade(r){
   s.i++; s.flip = false; render();
 }
 
-/* ── 용어 맥락: 장면 · 쉽게 · 정확히 · 모르면 · Claude에게 — 없으면 맥의 Brainy가 만든다 ── */
-const lecCtxId = t => (t.ref && BYID[t.ref] && ctxOk(t.ref)) ? t.ref : "lt-" + hash(lecKey(t)).toString(36);
-const lecCtxOf = t => { const id = lecCtxId(t), c = CTX[id]; return c && c.scene ? c : null; };
-const lecBusy = new Set(), lecErr = {};
+/* ── 용어 맥락: 장면 · 쉽게 · 정확히 · 모르면 · Claude에게 + 다른 설명 · 자세히 — 단어장 카드와 같은 AI 줄(aiHelpHtml) ──
+   단어장 단어와 이어진 용어(ref)는 그 단어의 ctx/<ref> 한 문서만 쓴다 — 단어장이 자동으로 만든 장면과 두 벌이 되거나 서로 덮어쓰지 않게.
+   예전에 따로 만든 ctx/lt-… 장면은 단어장 장면이 없을 때 보이고, 다시 만들면 ctx/<ref> 의 앞 장면(prev)으로 옮겨진다.
+   이어진 단어가 없는 강의 카드는 ctx/lt-<번호>. 강의에서 준 뜻(t.d)은 그대로 두고 설명만 쌓는다 */
+const ltId = t => "lt-" + hash(lecKey(t)).toString(36);
+const lecRef = t => t.ref && BYID[t.ref] ? t.ref : "";
+const lecCtxOf = t => { const r = lecRef(t), c = r && ctxOk(r) ? CTX[r] : CTX[ltId(t)]; return c && c.scene ? c : null; };
+function lecSubj(t){
+  if (!t) return null;
+  const r = lecRef(t), old = r && CTX[ltId(t)];
+  return { id: r || ltId(t), lk: lecKey(t), term: t.t + (t.en ? ` (${t.en})` : ""), def: String(t.d || ""), field: fieldOf(t) || "강의", ex: t.ex || "", fg: false,
+    v: CTXV, has: !!lecCtxOf(t), legacy: old && old.scene ? old : null, extra: r ? null : { term: t.t, by: "lec" }, prompt: () => lecCtxPrompt(t) };
+}
 function lecCtxPrompt(t){
   return `학습자${LN()}가 강의에서 배운 용어를 정확히 이해하도록 돕는 카드를 만든다.${LEARNER.lecWork ? " 학습자는 " + LEARNER.lecWork : ""}
 용어: ${t.t}${t.en ? ` (${t.en})` : ""}
@@ -185,34 +197,19 @@ function lecCtxPrompt(t){
 규칙: 한국어 해요체. 중학생도 알아듣게. 강의 뜻과 어긋나지 않게, 확실하지 않은 수치는 쓰지 않는다.
 JSON 하나만 출력: {"scene": "학습자 일 속 이 용어가 필요한 한 순간 — 용어 이름은 넣지 말고 '이걸 뭐라고 하죠?'로 끝 (60자 안팎)", "easy": "일상 비유 한 문장", "exact": "정확한 정의 2~3문장 — 무엇이고, 비슷한 것과 무엇이 다른지", "why": "모르면 생기는 일 한 문장", "ask": "Claude에게 이 용어를 넣어 맡길 짧은 요청 한 문장"}`;
 }
-function ensureLecCtx(t, force){
-  const id = lecCtxId(t);
-  if (!sample || lecBusy.has(id) || (!force && (lecCtxOf(t) || lecErr[id]))) return;
-  lecBusy.add(id); delete lecErr[id];
-  sample.json(lecCtxPrompt(t), { cache: false }).then(r => {
-    const c = { v: CTXV, scene: String(r?.scene || ""), easy: String(r?.easy || ""), exact: String(r?.exact || ""), why: String(r?.why || ""), ask: String(r?.ask || ""), term: t.t, at: nowIso(), by: "lec" };
-    if (!c.scene && !c.exact) throw { code: "empty" };
-    CTX = { ...CTX, [id]: c };
-    if (mode === "db" && db) db.doc("ctx/" + id).set(c).catch(() => {});
-  }).catch(e => {
-    if (["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(e?.code)) { sample = null; sampleChecked = true; }
-    else lecErr[id] = e?.code === "rate_limited" ? "요청이 많아 아직 못 만들었어요." : "맥락을 만들지 못했어요 — 맥이 켜져 있는지 봐 주세요.";
-  }).then(() => { lecBusy.delete(id); render(); });
-}
 function renderTermCtx(){
   const t = termOf(LDET); if (!t) { LDET = null; return ""; }
-  const id = lecCtxId(t), c = lecCtxOf(t), k = lecKey(t), ok = !!LM.ok[k], fv = !!LM.fav[k];
-  if (!c) ensureLecCtx(t);
+  const s = lecSubj(t), c = lecCtxOf(t), k = lecKey(t), ok = !!LM.ok[k], fv = !!LM.fav[k];
+  if (!c) ensureCtx(s.id, false, s);
   const row = (lbl, v) => v ? `<div class="ly"><span class="lbl">${lbl}</span>${esc(v)}</div>` : "";
   let h = `<button class="btn ghost" data-lback="1" style="margin:4px 0 10px;padding:6px 12px">← ${LSTUDY ? "익히기로" : "목록으로"}</button>
     <section class="card stack"><div class="meta"><span class="tc">${esc(t.src || "")}</span>${t.ref && BYID[t.ref] ? pill(lv(t.ref)) : ""}</div>
     <h3 style="font-size:24px;margin:2px 0">${esc(t.t)}</h3>${t.en ? `<p class="muted" style="margin:0">${esc(t.en)}</p>` : ""}
     ${receivedEdit(t)}<div class="scene"><span class="lbl">강의에서 뜻</span>${esc(t.d)}</div>${t.ex ? `<p class="small">${esc(t.ex)}</p>` : ""}`;
-  if (c) h += `${c.scene ? `<div class="scene"><span class="lbl">이런 순간</span>${esc(c.scene)}</div>` : ""}<div class="layers">${row("정확히", c.exact)}${row("쉽게 말하면", c.easy)}${row("모르면", c.why)}${row("Claude에게 이렇게", c.ask)}</div>
-    ${sample ? `<button class="btn ghost" data-lregen="${esc(k)}" style="align-self:flex-start;padding:6px 12px"${lecBusy.has(id) ? " disabled" : ""}>${lecBusy.has(id) ? "다시 만드는 중…" : "맥락 다시 만들기"}</button>` : ""}`;
-  else if (lecBusy.has(id)) h += `<p class="muted">맥의 Brainy가 이 용어의 맥락을 만드는 중… (보통 10~30초)</p>`;
-  else if (lecErr[id]) h += `<p class="muted">${esc(lecErr[id])}</p><button class="btn" data-lregen="${esc(k)}">다시 만들기</button>`;
-  else if (!sample) h += `<p class="muted">이 화면에서는 맥락을 만들 수 없어요.</p>`;
+  if (c) h += `${c.scene ? `<div class="scene"><span class="lbl">이런 순간</span>${esc(c.scene)}</div>` : ""}<div class="layers">${row("정확히", c.exact)}${row("쉽게 말하면", c.easy)}${row("모르면", c.why)}${row("Claude에게 이렇게", c.ask)}</div>`;
+  else if (genBusy.has(s.id)) h += `<p class="muted">맥의 Brainy가 이 용어의 맥락을 만드는 중… (보통 10~30초)</p>`;
+  else if (genErr[s.id]) h += `<p class="note" role="status">${esc(genErr[s.id])}</p>`;
+  h += aiHelpHtml(null, s);
   h += `<div class="btns"><button class="btn${ok ? " primary" : ""}" data-lok="${esc(k)}">${ok ? "✓ 외웠어" : "외웠어 ✓"}</button><button class="btn${fv ? " primary" : ""}" data-lfav="${esc(k)}">★ ${fv ? "즐겨찾기됨" : "즐겨찾기"}</button>
     ${t.ref && BYID[t.ref] ? `<button class="btn ghost" data-detail="${esc(t.ref)}">단어장에서 보기</button>` : ""}</div></section>`;
   return h;
@@ -229,7 +226,7 @@ document.addEventListener("click", e => {
   const rm = e.target.closest("[data-linrm]");
   if (rm) { const id = rm.dataset.linrm; if (!confirm("이 장의 받은 카드를 단어장에서 뺄까요? (✓·★ 표시는 남아요)")) return;
     const n = { ...LIN }; delete n[id]; LIN = n; lsPut("vo.inl", LIN); if (db) db.doc("vo.in/" + id).delete().catch(() => {}); const c = lecCur(); if (c && LM.pk[c.id] === id) delete LM.pk[c.id]; render(); return; }
-  const b = e.target.closest("[data-lcourse],[data-lok],[data-lfav],[data-lpick],[data-lfilt],[data-lfield],[data-lterm],[data-lback],[data-lregen],[data-lstudy],[data-lstudyend],[data-lstudyagain],[data-lgrade],[data-lflip]"); if (!b) return;
+  const b = e.target.closest("[data-lcourse],[data-lok],[data-lfav],[data-lpick],[data-lfilt],[data-lfield],[data-lterm],[data-lback],[data-lstudy],[data-lstudyend],[data-lstudyagain],[data-lgrade],[data-lflip]"); if (!b) return;
   const d = b.dataset;
   if (d.lcourse) { LEC_GO = ""; LM.cur = d.lcourse; lmSave(); render(); return; }
   if (d.lfield) { LM.field = d.lfield; lmSave(); render(); return; }
@@ -237,7 +234,6 @@ document.addEventListener("click", e => {
   if (d.lpick !== undefined) { lecPick(d.lpick); return; }
   if (d.lterm) { LDET = d.lterm; render(); window.scrollTo({ top: 0, behavior: "instant" }); return; }
   if (d.lback) { LDET = null; render(); return; }
-  if (d.lregen) { const t = termOf(d.lregen); if (t) ensureLecCtx(t, true); render(); return; }
   if (d.lstudy !== undefined) { if (view() === "field" && !LM.field) { const f = FIELDS.flatMap(g => g[1]).find(x => allTerms().some(t => fieldOf(t) === x)); LM.field = f; }
     startStudy(lecCurList(), d.lstudy); return; }
   if (d.lstudyend) { LSTUDY = null; render(); return; }

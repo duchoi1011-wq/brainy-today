@@ -60,6 +60,7 @@ document.addEventListener("submit", async e => {
   if (!rows.length || rows.length > 8 || rows.some(r => !r.term || !r.def || r.term.length > 120 || r.def.length > 300 || /[|<>]/.test(r.term + r.def))) {
     message.textContent = "단어와 뜻을 ‘ — ’로 나눠 한 줄씩 적어 주세요. 한 번에 최대 8줄이에요."; return;
   }
+  if (rows.some(isJunk)) { message.textContent = "시험·검증용 이름(예: ‘검증용 …’)은 단어장에 넣지 않아요. 이름을 바꿔 주세요."; return; }
   const names = rows.map(r => r.term.toLowerCase());
   if (new Set(names).size !== names.length || TERMS.some(word => word.id !== t.id && names.includes(word.term.toLowerCase()))) {
     message.textContent = "이미 있는 단어와 이름이 겹쳐요. 이름을 확인해 주세요."; return;

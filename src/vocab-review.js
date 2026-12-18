@@ -193,6 +193,7 @@ function rvBack(t, dir, step){
     <div class="def">${rich(t.def)}</div>
     ${mnemView(t, true)}
     ${c.ask ? `<div class="ly say"><span class="lbl">${fg ? "이렇게 말해요" : "Claude에게 이렇게"}</span>${esc(c.ask)}</div>` : ""}
+    ${aiHelpHtml(t)}
     <details class="small"><summary class="muted">더 보기 — 장면·쉽게·헷갈리는 짝·강의 원문</summary><div class="stack" style="margin-top:10px">${sceneHtml(t)}${ctxLayers(t)}${stageHtml(t)}</div></details>`;
 }
 function renderReview(){
