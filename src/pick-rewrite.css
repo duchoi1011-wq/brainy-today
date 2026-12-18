@@ -49,3 +49,9 @@
 .px-end { justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--g-line, #ddd); }
 .px-orph { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 2080; min-height: 44px; box-shadow: 0 4px 16px rgba(0, 0, 0, .15); }
 @media (min-width: 761px) { .px-orph { bottom: 20px; } }
+/* 이미 바꾼 칸 안에서 고른 부분만 다시 쓰는 중 (2026-12-19) */
+.px-body mark.px-sub { background: color-mix(in srgb, #f2c230 38%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.px-subwait { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 8px; }
+.px-subwait .btn { min-height: 36px; padding: 6px 11px; font-size: 13px; }
+@media (pointer: coarse) { .px-subwait .btn { min-height: 44px; } }
+@media (prefers-reduced-motion: no-preference) { .px-subwait .px-dot { animation: px-pulse 1.2s ease-in-out infinite; } }

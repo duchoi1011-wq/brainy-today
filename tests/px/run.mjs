@@ -238,6 +238,123 @@ await test(5, "광고 실습: 작업실 「교과서」 탭(.adbk) 열림 · 안
   await okKey("ad|book:1-1", "#book 열쇠가 다름");
 });
 
+/* ── 6 · 7. 이미 쉬운 말로 만든 칸 안에서 일부만 다시 쉽게 (2026-12-19) ── */
+const WHOLE = "첫째 쉬운 문단입니다. **굵은 글** 이 들어 있어요.\n\n- 목록 하나\n- 목록 **둘**\n\n셋째 문단입니다. 같은 문구 반복입니다. 같은 문구 반복입니다.\n\n마지막 문단입니다.";
+/* 맥 AI 가짜 — 칸 일부 요청(입력에 "before" 가 있음)은 window.__SUB() 가 정한 글(「bad」면 JSON 아님), 통째 요청은 WHOLE */
+const setReply = () => ev(`window.__AI_REPLY = function (req) { var i = String(req.input || ""); if (i.indexOf('"before":') >= 0) { var f = window.__SUB && window.__SUB(i); return f === "bad" ? "JSON 이 아닌 답" : JSON.stringify({ text: f || "기본으로 다시 쓴 부분" }); } return JSON.stringify({ text: ${JSON.stringify(WHOLE)} }); }, true`);
+/* 칸 안(.px-new .px-body)에서 고르기 — {block: 줄 번호}는 그 줄 안 전체(요소 끝점 · 굵은 글 걸침) · {text, nth}는 그 글을 nth 번째로 */
+async function pickCard(spec) {
+  return ev(`(() => {
+    const body = document.querySelector('.px-new .px-body'); if (!body) return "no-body";
+    const spec = ${JSON.stringify(spec)}, r = document.createRange();
+    if (spec.block != null) { const el = body.querySelector('[data-pxl="' + spec.block + '"]'); if (!el) return "no-block"; r.selectNodeContents(el); }
+    else { const tw = document.createTreeWalker(body, NodeFilter.SHOW_TEXT); let n, k = 0, hit = false;
+      while (!hit && (n = tw.nextNode())) { let i = -1, from = 0; while ((i = n.nodeValue.indexOf(spec.text, from)) >= 0) { if (k++ === (spec.nth || 0)) { r.setStart(n, i); r.setEnd(n, i + spec.text.length); hit = true; break; } from = i + 1; } }
+      if (!hit) return "not-found"; }
+    (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement).scrollIntoView({ block: "center" });
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); return "ok";
+  })()`);
+}
+async function waitDoc(pred, ms = 8000, what = "") {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { const d = await pxDocs(); if (d.length && pred(d[0])) return d[0]; await sleep(100); }
+  throw new Error("문서가 기대대로 안 바뀜: " + what);
+}
+/* 칸 안 글을 골라 ✨ 쉬운 말로 → 「다시 쉽게 만들기」. reply = 맥 AI 가짜가 돌려줄 글 */
+async function subRun(spec, reply, delay = 300, say = "") {
+  await ev(`window.__SUB = function () { return ${JSON.stringify(reply)}; }, localStorage.setItem("__ai_delay", ${JSON.stringify(String(delay))}), true`);
+  const r = await pickCard(spec); if (r !== "ok") throw new Error("칸 안 고르기 실패 " + r);
+  await waitFor(`document.querySelector('.ln-pickbar') && !document.querySelector('.ln-pickbar').hidden && document.querySelector('[data-lnext="px-easy"]')`, 3000, "고른 글 줄");
+  await ev(`document.querySelector('[data-lnext="px-easy"]').click(), true`);
+  await waitFor(`document.querySelector('dialog.px-dlg [data-pxsubgo]')`, 3000, "일부만 다시 쉽게 창 — " + (await toastText()));
+  if (say) await ev(`document.querySelector('dialog.px-dlg [data-pxsay]').value = ${JSON.stringify(say)}, true`);
+  await ev(`document.querySelector('dialog.px-dlg [data-pxsubgo]').click(), true`);
+}
+const toastHas = (re) => waitFor(`${re}.test([...document.querySelectorAll('.ln-toast,#toast,[role=status]')].map(x => x.textContent).join(" "))`, 6000, "안내 " + re);
+
+await test(6, "쉬운 말 칸 안 일부만 다시 쉽게 — 굵은 글 문단 · 앞뒤 서식 · 원문 유지 · 같은 문구 구분 · 실패 · 늦은 답 · 멈춤 · 되돌리기", async () => {
+  await openCourseBook("#book/0");
+  await setReply();
+  await createEasy("2번째 문단입니다", 0);
+  await waitFor(`document.querySelector('.px-new [data-pxsave]')`, 6000, "초안");
+  await ev(`document.querySelector('.px-new [data-pxsave]').click(), true`);
+  const d0 = await waitDoc(x => x.status === "저장" && x.out && x.out.text === WHOLE, 6000, "처음 칸 저장");
+  const { p: path, ...data0 } = d0;
+  // 앞서 「다시 만들기」가 실패해 예전 본문(오류 + 예전 글)이 보이는 칸
+  await ev(`window.__fakeRemoteSet(${JSON.stringify(path)}, ${JSON.stringify({ ...data0, status: "오류", err: "가짜 실패", upd: new Date().toISOString() })}), true`);
+  await waitFor(`document.querySelector('.px-new .px-err') && document.querySelector('.px-new .px-body p b')`, 4000, "오류 칸 + 예전 본문");
+  // A. 굵은 글이 든 첫 문단을 통째로 골라 그 부분만 다시 쉽게 — 처리 중에는 그 글자만 표시
+  const A = "첫 문단을 아주 쉽게 다시 썼어요. **굵게 유지**";
+  await subRun({ block: 0 }, A, 900);
+  await waitFor(`document.querySelector('.px-new .px-subwait') && document.querySelector('.px-new mark.px-sub')`, 3000, "처리 중 표시");
+  const marked = await ev(`[...document.querySelectorAll('.px-new mark.px-sub')].map(m => m.textContent).join("")`);
+  ok(marked === "첫째 쉬운 문단입니다. 굵은 글 이 들어 있어요.", "표시된 글이 고른 문단과 다름: " + marked);
+  ok(await ev(`document.querySelector('.px-new .px-body p:last-child').textContent === "마지막 문단입니다."`), "고르지 않은 문단이 처리 중에 바뀜");
+  const a = await waitDoc(x => x.out && x.out.text !== WHOLE, 6000, "A 저장");
+  const afterA = A + WHOLE.slice(WHOLE.indexOf("\n\n"));
+  ok(a.out.text === afterA, "A 결과가 고른 부분만 바뀐 글이 아님: " + JSON.stringify(a.out.text));
+  ok(a.status === "저장" && !a.err, "A 뒤 상태: " + a.status + " / " + a.err);
+  ok(a.orig === d0.orig && a.quote === d0.quote && a.pre === d0.pre && a.suf === d0.suf && a.pk === d0.pk && a.kind === "easy", "처음 원문 · 자리 표지가 바뀜");
+  ok(a.undo && a.undo.text === WHOLE, "되돌리기용 전 글이 없음");
+  await waitFor(`!document.querySelector('.px-new .px-subwait') && document.querySelector('.px-new .px-body p b') && /굵게 유지/.test(document.querySelector('.px-new .px-body p b').textContent) && !document.querySelector('.px-new .px-err')`, 4000, "A 뒤 화면(굵은 글 · 오류 안내 사라짐)");
+  ok(await ev(`!!document.querySelector('.px-orig[data-px]')`), "처음 원문 자리가 사라짐");
+  // B. 같은 문구가 두 번 — 두 번째만
+  const B2 = "두 번째만 바뀐 문구입니다.";
+  await subRun({ text: "같은 문구 반복입니다.", nth: 1 }, B2);
+  const b = await waitDoc(x => x.out && x.out.text !== afterA, 6000, "B 저장");
+  const k = afterA.lastIndexOf("같은 문구 반복입니다.");
+  ok(b.out.text === afterA.slice(0, k) + B2 + afterA.slice(k + "같은 문구 반복입니다.".length), "두 번째 문구만 바뀌지 않음: " + JSON.stringify(b.out.text));
+  ok(b.out.text.indexOf("같은 문구 반복입니다.") > 0, "첫 번째 문구가 사라짐");
+  // C. 목록 한 줄 — 목록 모양 · 앞뒤 줄 그대로 / 연속으로 한 번 더(두 번째 되돌리기는 한 단계)
+  await subRun({ block: 3 }, "새 항목");
+  const c = await waitDoc(x => x.out && x.out.text.split("\n")[3] === "- 새 항목", 6000, "C 저장");
+  ok(c.out.text.split("\n").filter((_, i) => i !== 3).join("\n") === b.out.text.split("\n").filter((_, i) => i !== 3).join("\n"), "목록 줄 밖이 바뀜");
+  await waitFor(`document.querySelectorAll('.px-new .px-body li').length === 2 && !document.querySelector('.px-new .px-subwait')`, 3000, "C 뒤 화면");
+  // D. 되돌리기 — 직전 한 단계
+  await ev(`document.querySelector('.px-new [data-pxundo]').click(), true`);
+  const dd = await waitDoc(x => x.out && x.out.text === b.out.text, 6000, "되돌리기");
+  ok(!dd.undo, "되돌린 뒤에도 되돌리기가 남음");
+  // E. AI 답이 JSON 이 아님 — 칸 그대로 · 표시 사라짐 · 안내
+  await subRun({ block: 7 }, "bad");
+  await toastHas(/다시 쓰지 못했어요/);
+  await waitFor(`!document.querySelector('.px-new .px-subwait') && !document.querySelector('.px-new mark.px-sub')`, 3000, "실패 뒤 표시 정리");
+  ok((await pxDocs())[0].out.text === b.out.text, "실패했는데 칸이 바뀜");
+  // F. 늦은 답 — 기다리는 사이 다른 기기가 칸을 고침 → 늦게 온 답은 버림
+  await subRun({ block: 7 }, "늦게 온 답", 1500);
+  await waitFor(`document.querySelector('.px-new .px-subwait')`, 2000, "F 처리 중");
+  const other = "다른 기기에서 고친 글입니다.";
+  await ev(`window.__fakeRemoteSet(${JSON.stringify(path)}, ${JSON.stringify({ ...data0, status: "저장", err: "", out: { text: other }, upd: new Date().toISOString() })}), true`);
+  await toastHas(/그사이 이 칸이 바뀌어/);
+  ok((await pxDocs())[0].out.text === other, "늦은 답이 다른 기기의 고침을 덮음: " + (await pxDocs())[0].out.text);
+  // G. 멈추기 — 칸 그대로, 뒤늦게 답이 와도 안 끼움
+  await subRun({ block: 0 }, "멈춘 뒤에 온 답", 1500);
+  await waitFor(`document.querySelector('.px-new [data-pxsubstop]')`, 2000, "멈추기 단추");
+  await ev(`document.querySelector('.px-new [data-pxsubstop]').click(), true`);
+  await sleep(2200);
+  ok((await pxDocs())[0].out.text === other, "멈춘 뒤 늦은 답이 끼워짐");
+  ok(!(await ev(`document.querySelector('.px-new .px-subwait') || document.querySelector('.px-new mark.px-sub')`)), "멈춘 뒤 표시가 남음");
+  // H. 새로고침해도 저장돼 있음
+  await ev(`localStorage.setItem("__ai_delay", "300"), true`);
+  await reload(); await waitFor(`document.querySelector('.px-new .px-body')`, 8000, "새로고침 뒤 칸");
+  ok((await ev(`document.querySelector('.px-new .px-body').textContent`)).includes(other), "새로고침 뒤 칸 글이 다름");
+});
+
+await test(7, "광고 실습 교과서 칸 안에서도 일부만 다시 쉽게(공통 부품)", async () => {
+  await go("/ad/index.html", { fresh: true });
+  await go("/ad/index.html#book/1-1");
+  await waitFor(`window.PX && PX.apply && document.querySelector('#wt .adbk') && PX.page && PX.page()`, 10000, "광고 작업실");
+  await ev(`localStorage.setItem("__ai_delay", "300"), document.querySelector('#wt [data-wt-tab="book"]').click(), true`);
+  await setReply();
+  await createEasy("1-1 과 한눈에 3번 줄", 0, "#wt .adbk");
+  await waitFor(`document.querySelector('.px-new [data-pxsave]')`, 6000, "광고 초안");
+  await ev(`document.querySelector('.px-new [data-pxsave]').click(), true`);
+  await waitDoc(x => x.status === "저장" && x.out && x.out.text === WHOLE, 6000, "광고 칸 저장");
+  await subRun({ block: 0 }, "광고 칸 첫 문단만 쉽게");
+  const a = await waitDoc(x => x.out && x.out.text !== WHOLE, 6000, "광고 일부 저장");
+  ok(a.out.text === "광고 칸 첫 문단만 쉽게" + WHOLE.slice(WHOLE.indexOf("\n\n")), "광고에서 고른 부분만 바뀌지 않음: " + JSON.stringify(a.out.text));
+  ok(a.status === "저장" && a.undo && a.undo.text === WHOLE && a.app === "ad", "광고 칸 상태: " + a.status);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);
