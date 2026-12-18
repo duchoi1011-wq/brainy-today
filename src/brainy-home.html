@@ -479,6 +479,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include next-one.js*/
 /*@include day-parse.js*/
 /*@include day-intent.js*/
+/*@include home-mission.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include workout-log.js*/
@@ -3174,7 +3175,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var k = hashTab(); if (!k || location.hash === lastHash) return;
     lastHash = location.hash; S.tab = k; S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Seen = {}; S.t3Tried = {}; S.t3Full = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
     try { localStorage.setItem("brainy-tab", k); } catch (e) {}
-    S.tkFoldMsg = "";
+    S.tkFoldMsg = ""; S.tkDayMsg = null; S.dpkMsg = null;   /* 「오늘에 담았어요」 알림은 그 화면에서만 — 다른 화면으로 가면 지움 */
     render(); window.scrollTo(0, 0);
   });
   document.addEventListener("click", function (ev) {

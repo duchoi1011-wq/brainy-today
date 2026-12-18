@@ -690,6 +690,7 @@
     if (st !== "done") {
       var hw = howOf(t), appA = goBtn(ta, t, hw.how === "app" ? " primary" : "", "에서 진행 →"),
         t3B = '<button type="button" class="btn' + (hw.how === "t3" ? " primary" : "") + '" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">🧵 T3 Code와 함께하기</button>';
+      acts += dayTkBtn(t, { big: true });
       acts += '<div class="tk-acts">' + prioBtns(t, w) + '<span class="tk-go">' + (hw.how === "t3" ? t3B + appA : appA + t3B) + '<button type="button" class="btn quiet" data-act="tkappopen" data-k="' + esc(t.key) + '" aria-expanded="' + open + '">방법 · 앱 ⚙</button></span></div>';
       acts += '<p class="small muted tk-why">' + (hw.set ? "직접 정한 방법: " : "추천: ") + (hw.how === "t3" ? "🧵 T3 Code" : appWait(t) ? "열 곳 확인 중…" : esc(appLabel(ta.app, t))) + (hw.set || (hw.how !== "t3" && appWait(t)) ? "" : " — " + esc(hw.why)) + " " + t3Sent(t.key) + "</p>";
       if (open) {
@@ -701,13 +702,13 @@
     }
     if (o.full) {
       return '<div class="tk st-' + st + '" id="' + t.id + '"><div class="tk-main"><span class="tk-dot" aria-hidden="true"></span><div class="tk-tx"><b class="tk-t">' + esc(t.title) + "</b> " + dueChip(t) + '<span class="small muted tk-m">' + esc(meta) + "</span></div>" + ib + "</div>" +
-        brief + (info ? pwInfo(t) : "") + acts + "</div>";
+        dayTkMsg(t) + brief + (info ? pwInfo(t) : "") + acts + "</div>";
     }
     var on = tkOpenOf(t.key), p = prioOf(t);
-    var bits = (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (o.noProj ? "" : '<span class="small muted">' + esc(t.group) + "</span>") +
+    var bits = (o.st ? '<span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" : "") + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (o.noProj ? "" : '<span class="small muted">' + esc(t.group) + "</span>") +
       (cc.N ? '<span class="small num tk-cr' + (st !== "done" && cc.left > 0 ? " left" : " muted") + '">기준 ' + cc.n + "/" + cc.N + (st === "done" ? "" : cc.left > 0 ? " · " + cc.left + "개 남음" : " · 다 채움 ✓ 마무리 확인") + (cc.pend ? " · 반영 대기" : "") + "</span>" : "");   /* 접어도 몇 개 남았는지 */
-    var head = '<button type="button" class="tk-h" data-act="tkrow" data-k="' + esc(t.key) + '" aria-expanded="' + on + '" aria-controls="' + t.id + '-d"><span class="tk-dot" aria-hidden="true"></span><span class="tk-tx"><b class="tk-t">' + esc(t.title) + "</b>" +
-      (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>";
+    var head = '<div class="tk-hr"><button type="button" class="tk-h" data-act="tkrow" data-k="' + esc(t.key) + '" aria-expanded="' + on + '" aria-controls="' + t.id + '-d"><span class="tk-dot" aria-hidden="true"></span><span class="tk-tx"><b class="tk-t">' + esc(t.title) + "</b>" +
+      (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + dayTkMsg(t);
     var body = '<div class="fbody" id="' + t.id + '-d" role="region" aria-label="' + esc(t.title) + ' 자세히"><div class="fin">' + (meta ? '<p class="small muted tk-m">' + esc(meta) + "</p>" : "") + brief + '<div class="tk-ibr">' + ib + "</div>" + (info ? pwInfo(t) : "") + acts + "</div></div>";
     return '<div class="tk tk-c st-' + st + (on ? " open" : "") + '" id="' + t.id + '" data-k="' + esc(t.key) + '">' + head + body + "</div>";
   }
@@ -781,7 +782,7 @@
   function workRoute() {
     var p = String(location.hash || "").replace(/^#/, "").split("/");
     if (p[0] !== "work") return { v: "map" };
-    if (p[1] === "tasks") return { v: "tasks" };
+    if (p[1] === "tasks") { var fk = ""; if (p[2]) { try { fk = decodeURIComponent(p.slice(2).join("/")); } catch (e) { fk = ""; } } return { v: "tasks", focus: fk }; }   /* #work/tasks/<태스크 이름> = 그 태스크 하나를 바로(작업실에서 오는 길) */
     if (p[1] === "p" && p[2]) { try { return { v: "proj", name: decodeURIComponent(p.slice(2).join("/")) }; } catch (e) { return { v: "map" }; } }
     return { v: "map" };
   }
@@ -805,14 +806,20 @@
       dotsHtml(f) + mh +
       '<div class="pc-flow small">' + (now ? '<span class="pf now"><b>▶ 지금</b> ' + esc(now.title) + "</span>" : "") + (nx ? '<span class="pf next"><b>→ 다음' + (prioOf(nx) ? " " + prioOf(nx) : "") + "</b> " + esc(nx.title) + "</span>" : "") + (!now && !nx ? '<span class="pf muted">' + (f.back ? "C · D 로 뒤로 둔 일 " + f.back + "개만 남았어요" : f.all ? "열린 다음 일이 없어요" : "아직 태스크가 없어요") + "</span>" : "") + "</div></a>";
   }
+  /* 지도 카드 + 「오늘 고르기」 — 카드는 링크라 단추를 안에 넣지 않고 바로 아래 형제로(링크 안 단추 금지) */
+  function projCardW(p, list, child) {
+    var open = list.some(function (t) { var s2 = stLive(t); return s2 === "doing" || s2 === "todo"; }), w = S.db && !S.readOnly;
+    if (!open) return projCard(p, list, child);
+    return '<div class="pcw' + (child > 1 ? " deep" : "") + '">' + projCard(p, list, child) + '<button type="button" class="btn quiet pc-pick" data-act="daypkopen" data-v="' + esc(p.name) + '" data-go="1" aria-label="' + esc(p.name) + ' 에서 오늘 할 일 고르기"' + (w ? "" : " disabled") + ">📅 오늘 고르기</button></div>";
+  }
   function viewMap() {
     var list = tasksAll(), g = groupsOf(list), h = statusFlow(list), tree = projTree();
     h += '<div class="lanes">';
     tree.forEach(function (x) {
       if (x.d) return;
       var kids = tree.filter(function (y) { return y.d && y.root === x.p.name; });
-      h += '<section class="lane" aria-label="' + esc(x.p.name) + '"><p class="lane-h small muted">🧭 방향</p>' + projCard(x.p, g.by[x.p.name] || []);
-      if (kids.length) h += '<div class="kids">' + kids.map(function (y) { return projCard(y.p, g.by[y.p.name] || [], y.d); }).join("") + "</div>";
+      h += '<section class="lane" aria-label="' + esc(x.p.name) + '"><p class="lane-h small muted">🧭 방향</p>' + projCardW(x.p, g.by[x.p.name] || []);
+      if (kids.length) h += '<div class="kids">' + kids.map(function (y) { return projCardW(y.p, g.by[y.p.name] || [], y.d); }).join("") + "</div>";
       h += "</section>";
     });
     var extra = g.names.filter(function (n) { return !projMain().some(function (p) { return p.name === n; }); });
@@ -839,12 +846,63 @@
         '<div class="tklist">' + arr.map(function (t) { return taskRow(t, rowOpt); }).join("") + "</div>", { flat: true, open: def, cls: "tks tks-" + k });
     }).join("");
   }
-  function foldAllBar() {
-    return '<div class="row tk-fall"><button type="button" class="btn quiet" data-act="tkfoldall" data-v="open">전체 펼치기 ▾</button><button type="button" class="btn quiet" data-act="tkfoldall" data-v="close">전체 접기 ▴</button>' +
+  /* ---------- 미션별 묶음 — 프로젝트 → 미션(접기 · 개수) → 태스크(진행 · 다음 · 보류 · 끝 표시) (2026-12-18 동욱 「프로젝트 미션 태스크로 다시 정리」) ----------
+     미션은 볼트 허브 「## 미션」 → ### 미션 → - [[T-…]] (MISSION.parse, 열쇠는 tkey 그대로). 태스크는 처음 나온 미션 하나에만, 없으면 「미션 미지정」 — 빠짐 · 중복 없음.
+     접기 열쇠 tkm:<프로젝트>:<미션>(미지정은 __none). 미션이 없는 프로젝트 · 「상태별」 보기는 예전 상태 칸 그대로 */
+  var misMemo = {};
+  function missionsOf(name) {
+    var P = projByExact(name), b = (P && P.body) || "", c = misMemo[name];
+    if (c && c.b === b) return c.m;
+    var m = typeof MISSION !== "undefined" && b ? MISSION.parse(b, tkey) : [];
+    misMemo[name] = { b: b, m: m }; return m;
+  }
+  function missionOf(t) {
+    if (!t || !t.proj) return "";
+    var ms = missionsOf(t.group);
+    for (var i = 0; i < ms.length; i++) if (ms[i].keys.indexOf(t.key) >= 0) return ms[i].name;
+    return "";
+  }
+  function misCount(name, ts) { var ms = missionsOf(name); return ms.length ? MISSION.group(ms, ts).groups.filter(function (g) { return g.tasks.length; }).length : 0; }   /* 보이는 태스크가 있는 미션 수 */
+  function misView() { return S.tkView !== "status"; }
+  function misOrder(arr) { var o = bySt(arr); return o.doing.concat(o.todo, o.hold, o.done); }
+  function misSecs(name, ts, wide, rowOpt) {
+    var ms = missionsOf(name); if (!ms.length) return "";
+    var G = MISSION.group(ms, ts), all = G.groups.concat(G.none.length ? [{ name: "", tasks: G.none, missing: [], none: true }] : []);
+    var hasDoing = all.some(function (g) { return g.tasks.some(function (t) { return stLive(t) === "doing"; }); }), firstOpen = -1;
+    all.forEach(function (g, i) { if (firstOpen < 0 && g.tasks.some(function (t) { var s2 = stLive(t); return s2 === "doing" || s2 === "todo"; })) firstOpen = i; });
+    var ro = Object.assign({ st: true }, rowOpt || {});
+    return '<div class="tkms">' + all.map(function (g, i) {
+      if (!g.tasks.length) return "";   /* 빈 미션은 숨김 — 거르기로 빠졌거나 보관된 지난 일만 걸린 미션 */
+      var o = bySt(g.tasks), n = g.tasks.length, def = wide || o.doing.length > 0 || (!hasDoing && i === firstOpen);
+      var head = '<span class="tkm-n">' + (g.none ? "📎 미션 미지정" : "🎯 " + esc(g.name)) + "</span>" + '<span class="stc"><span class="pill">' + (n ? o.done.length + "/" + n + " 끝" : "0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + "</span>";
+      var body = '<div class="tklist">' + misOrder(g.tasks).map(function (t) { return taskRow(t, ro); }).join("") + "</div>";
+      return foldHtml("tkm:" + name + ":" + (g.none ? "__none" : g.name), head, body, { flat: true, open: def, cls: "tkm" + (g.none ? " tkm-none" : "") });
+    }).join("") + "</div>";
+  }
+  function viewSeg(has) {
+    if (!has) return "";
+    var m = misView();
+    return '<div class="seg tkvseg" role="group" aria-label="태스크 보기"><button type="button" data-act="tkview" data-v="mission" aria-pressed="' + m + '">🎯 미션별</button><button type="button" data-act="tkview" data-v="status" aria-pressed="' + !m + '">상태별</button></div>';
+  }
+  /* 딥링크 · 자세히로 갈 때 그 태스크가 실제로 보이게 — 프로젝트 묶음 · 상태 칸 · 미션 칸 · 그 줄을 함께 연다 */
+  function tkReveal(t) {
+    S.thOpen["tkg:" + t.group] = true; S.thOpen["tks:" + t.group + ":" + stLive(t)] = true;
+    if (missionsOf(t.group).length) S.thOpen["tkm:" + t.group + ":" + (missionOf(t) || "__none")] = true;
+    S.tkOpen = S.tkOpen || {}; S.tkOpen[t.key] = true;
+  }
+  function foldAllBar(pre) {
+    return '<div class="row tk-fall">' + (pre || "") + '<button type="button" class="btn quiet" data-act="tkfoldall" data-v="open">전체 펼치기 ▾</button><button type="button" class="btn quiet" data-act="tkfoldall" data-v="close">전체 접기 ▴</button>' +
       '<span class="small muted" role="status" aria-live="polite">' + esc(S.tkFoldMsg || "") + "</span></div>";
   }
 
-  function viewAllTasks() {
+  function viewAllTasks(focus) {
+    var ft = focus ? taskByName(focus) : null;
+    if (!focus) S.tkFocusSeen = "";
+    else if (S.tkFocusSeen !== focus + "|" + !!ft) {   /* 처음 한 번만 — 그 태스크가 걸러지지 않게 거르기를 풀고, 묶음 · 칸 · 줄을 연다(저장은 안 함) */
+      S.tkFocusSeen = focus + "|" + !!ft;
+      if (ft) { S.tkFilter = { st: stLive(ft) === "done" ? "all" : "open", pr: "all", cr: "all" }; tkReveal(ft); }
+      dayOneJump();
+    }
     var list = tasksAll(), f = S.tkFilter || {}, st = f.st || "open", pr = f.pr || "all", cr = f.cr || "all";
     var stOk = function (t) { var s2 = stLive(t); return st === "all" ? true : st === "open" ? s2 !== "done" : s2 === st; };
     var prOk = function (t) { return pr === "all" ? true : (prioOf(t) || "none") === pr; };
@@ -852,7 +910,7 @@
     var ckd = Object.create(null), crOf = function (t) { return t.key in ckd ? ckd[t.key] : (ckd[t.key] = stLive(t) === "done" ? "" : critKind(t)); };
     var crOk = function (t, k) { k = k || cr; return k === "all" || crOf(t) === k; };
     var shown = list.filter(function (t) { return stOk(t) && prOk(t) && crOk(t); });
-    var h = statusFlow(list) + prioLegend() + prioNotice();
+    var h = (focus ? dayOneCard(focus, ft) : "") + statusFlow(list) + prioLegend() + prioNotice();
     var stc = function (k) { return list.filter(function (t) { var s2 = stLive(t); return (k === "all" || (k === "open" ? s2 !== "done" : s2 === k)) && prOk(t) && crOk(t); }).length; };
     var prc = function (k) { return list.filter(function (t) { return stOk(t) && crOk(t) && (k === "all" || (prioOf(t) || "none") === k); }).length; };
     var crc = function (k) { return list.filter(function (t) { return stOk(t) && prOk(t) && crOk(t, k); }).length; };
@@ -864,12 +922,13 @@
     if (!shown.length) return h + '<div class="card"><p class="small muted">이 조건에 맞는 태스크가 없어요 — 위 칩에서 「열린 것」 · 「A~D 전부」' + (cr !== "all" ? " · 「기준 전부」" : "") + "로 바꿔 보세요.</p></div>";
     var wide = !(st === "open" || st === "all") || pr !== "all" || cr !== "all", g = groupsOf(shown), depth = {};
     projTree().forEach(function (x) { depth[x.p.name] = x; });
-    h += foldAllBar();
+    var hasM = g.names.some(function (n) { return depth[n] && missionsOf(n).length; });
+    h += foldAllBar(viewSeg(hasM));
     g.names.forEach(function (n) {
       var ts = g.by[n] || []; if (!ts.length) return;
       var o = bySt(ts), real = !!depth[n], lead = o.doing[0] ? "▶ " + o.doing[0].title : o.todo[0] ? "→ " + o.todo[0].title : "";
       var head = (real && depth[n].d ? '<span class="small muted">↳ ' + esc(depth[n].p.parent) + " 아래</span>" : "") + '<span class="pn">' + esc(n) + "</span>" + stPills(o) + (lead ? '<span class="small muted tkg-lead">' + esc(clip(noT(lead), 70)) + "</span>" : "");
-      var body = (real ? '<p class="small"><a href="#work/p/' + esc(encodeURIComponent(n)) + '">이 프로젝트 지도 · 자세히 →</a></p>' : '<p class="small muted">어느 프로젝트에도 안 맞는 태스크 — 볼트 태스크 노트의 project 를 고치면 제자리로 가요.</p>') + stSecs(n, o, wide, { noProj: true });
+      var body = (real ? '<p class="small"><a href="#work/p/' + esc(encodeURIComponent(n)) + '">이 프로젝트 지도 · 자세히 →</a></p>' : '<p class="small muted">어느 프로젝트에도 안 맞는 태스크 — 볼트 태스크 노트의 project 를 고치면 제자리로 가요.</p>') + (real && misView() && missionsOf(n).length ? misSecs(n, ts, wide, { noProj: true }) : stSecs(n, o, wide, { noProj: true }));
       h += foldHtml("tkg:" + n, head, body, { open: wide || o.doing.length > 0, cls: "pcard tkgrp" + (real ? "" : " tkx") });
     });
     return h;
@@ -887,7 +946,11 @@
       (sp.metrics || []).map(function (x) { var r = pct(x.start, x.now, x.goal); return '<div class="pc-met"><span class="small muted">' + esc(x.label) + '</span><span class="num small">' + fmt(x.now, x.unit) + ' <span class="muted">/ ' + fmt(x.goal, x.unit) + "</span></span><div class=\"meter\"><i style=\"width:" + r + '%"></i></div></div>'; }).join("") + "</div></div>" + dotsHtml(f);
     if (sp.milestones && sp.milestones.length) h += '<ol class="msflow" aria-label="마일스톤">' + sp.milestones.map(function (s, i) { return '<li class="' + (s.done ? "ms-done" : s.doing ? "ms-doing" : "") + '"><span class="ms-dot" aria-hidden="true"></span><span class="small">M' + (i + 1) + " " + esc(s.label) + (s.done ? " ✓" : s.doing ? " · 진행" : "") + "</span></li>"; }).join("") + "</ol>";
     h += "</section>" + prioLegend() + prioNotice();
-    if (f.all) h += '<section class="card tksum"><div class="progress-row"><h2>태스크 ' + f.all + '</h2><span class="small muted">줄을 누르면 자세히 · 조작</span></div>' + stPills(f, true) + foldAllBar() + stSecs(name, f, false, { noProj: true }) + "</section>";
+    if (f.all) {
+      var hasM = real && missionsOf(name).length > 0, secs = hasM && misView() ? misSecs(name, list, false, { noProj: true }) : stSecs(name, f, false, { noProj: true });
+      h += '<section class="card tksum"><div class="progress-row"><h2>태스크 ' + f.all + (hasM && misCount(name, list) ? ' <span class="small muted">· 미션 ' + misCount(name, list) + "</span>" : "") + '</h2><span class="small muted">줄을 누르면 자세히 · 조작</span></div>' + stPills(f, true) +
+        (real ? dayPkSection(name, list) : "") + (S.dpk && S.dpk.proj === name ? "" : foldAllBar(viewSeg(hasM)) + secs) + "</section>";
+    }
     else h += '<div class="card"><p class="small muted">' + (S.projLoaded ? "이 프로젝트에 걸린 태스크가 아직 없어요." : "태스크를 불러오는 중이에요…") + "</p></div>";
     return h + projDocs(P);
   }
@@ -900,7 +963,7 @@
     pwLoad();
     if (r.v === "proj") return viewProj2(r.name);
     h += workSeg(r.v);
-    h += r.v === "tasks" ? viewAllTasks() : viewMap();
+    h += r.v === "tasks" ? viewAllTasks(r.focus) : viewMap();
     h += viewT3();
     var tt = viewTodayTasks();
     if (tt) h += '<section class="card fcard">' + foldHtml("wTodayTw", "🛠 오늘 할 태스크 — 로그 · 작업 칸", tt, { flat: true }) + "</section>";
@@ -925,7 +988,7 @@
     }
     if (act === "tkfoldall") {   /* 이 화면의 프로젝트 묶음 · 상태 칸 전부 (열면 줄은 한 줄 그대로, 닫으면 연 줄도 닫음) */
       var fon = t.getAttribute("data-v") === "open", changed = 0;
-      document.querySelectorAll('#app [data-act="fold"]').forEach(function (b) { var k = b.getAttribute("data-k") || ""; if (!/^tk[gs]:/.test(k)) return; if ((b.getAttribute("aria-expanded") === "true") !== fon) changed++; S.thOpen[k] = fon; });
+      document.querySelectorAll('#app [data-act="fold"]').forEach(function (b) { var k = b.getAttribute("data-k") || ""; if (!/^tk[gsm]:/.test(k)) return; if ((b.getAttribute("aria-expanded") === "true") !== fon) changed++; S.thOpen[k] = fon; });
       if (!fon) document.querySelectorAll("#app .tk.tk-c").forEach(function (el) { var k = el.getAttribute("data-k"); if (tkOpenOf(k)) { delete S.tkOpen[k]; changed++; } });
       S.tkFoldMsg = changed ? "" : fon ? "이미 모두 펼쳐져 있어요" : "이미 모두 접혀 있어요";
       render(); return true;
@@ -938,11 +1001,12 @@
       if (t.getAttribute("data-st")) { f.st = t.getAttribute("data-st"); if (f.st === "done") f.cr = "all"; }
       if (t.getAttribute("data-pr")) f.pr = t.getAttribute("data-pr");
       if (t.getAttribute("data-cr")) { f.cr = t.getAttribute("data-cr"); if (f.cr !== "all" && f.st === "done") f.st = "open"; }
-      Object.keys(S.thOpen).forEach(function (k) { if (/^tk[gs]:/.test(k)) delete S.thOpen[k]; });   /* 거르기가 바뀌면 묶음 · 상태 칸은 그 거르기의 처음 모양으로 */
+      Object.keys(S.thOpen).forEach(function (k) { if (/^tk[gsm]:/.test(k)) delete S.thOpen[k]; });   /* 거르기가 바뀌면 묶음 · 상태 칸은 그 거르기의 처음 모양으로 */
       S.tkFoldMsg = "";
       if (workRoute().v !== "tasks") { location.hash = "#work/tasks"; return true; }
       render(); return true;
     }
+    if (act === "tkview") { S.tkView = t.getAttribute("data-v") === "status" ? "status" : "mission"; S.tkFoldMsg = ""; keepState(); render(); return true; }
     if (act === "wgo") { var v = t.getAttribute("data-v"); if (location.hash !== v) location.hash = v; return true; }
     return false;
   }

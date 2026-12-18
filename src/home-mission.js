@@ -1,0 +1,51 @@
+/* ---------- 프로젝트 미션 — 볼트 프로젝트 허브 본문의 「## 미션」 절을 읽어 태스크를 미션별로 묶는다 (MISSION, 2026-12-18 동욱 「프로젝트 미션 태스크로 다시 정리」).
+   화면은 그리지 않는다 — 홈 프로젝트 탭(home-map.js) · 오늘 고르기(home-day.js)가 쓴다. node 에서도 돈다(tests/home/mission.cjs).
+
+   허브 본문 모양(원본은 볼트 — 홈은 읽기만):
+     ## 미션
+     ### 결과형 미션 제목
+     - [[T-태스크 이름]]
+     - [ ] [[T-다른 태스크|보이는 이름]]
+     ## 다음 절            ← 여기서 미션 절이 끝남
+   parse(본문, tkey) → [{ name, keys: [태스크 열쇠…] }]  — 미션 차례 · 태스크 차례 그대로, 같은 미션 안 같은 열쇠는 한 번
+   group(미션들, 태스크들(.key)) → { groups: [{ name, tasks, missing: [열쇠] }], none: [미지정 태스크] }
+     태스크는 처음 나온 미션 하나에만(두 미션에 적혀도 중복 없음), 어느 미션에도 없으면 미지정 — 빠지는 태스크 없음.
+     missing = 미션에 적혔지만 이 태스크 목록에 없는 열쇠(다른 프로젝트 소속이거나 이름이 다름). ---------- */
+var MISSION = (function () {
+  function defKey(s) { return String(s || "").replace(/^T-/, "").replace(/\s+/g, " ").trim(); }
+  function parse(body, tkey) {
+    tkey = tkey || defKey;
+    var out = [], cur = null, inSec = false, seen = null;
+    String(body || "").split(/\r?\n/).forEach(function (ln) {
+      var h2 = /^\s{0,3}##(?!#)\s*(.*?)\s*#*\s*$/.exec(ln);
+      if (h2) { inSec = /^미션(\s|$|[:：·(（])/.test(h2[1]); cur = null; return; }
+      if (!inSec) return;
+      var h3 = /^\s{0,3}###(?!#)\s*(.*?)\s*#*\s*$/.exec(ln);
+      if (h3) { var nm = h3[1].trim(); if (!nm) { cur = null; return; } cur = { name: nm, keys: [] }; seen = {}; out.push(cur); return; }
+      if (!cur) return;
+      var li = /^\s*[-*+]\s+(?:\[[ xX]\]\s+)?\[\[\s*(T-[^\]|#]+?)\s*(?:[#|][^\]]*)?\]\]/.exec(ln);
+      if (!li) return;
+      var k = tkey(li[1]); if (!k || seen[k]) return;
+      seen[k] = 1; cur.keys.push(k);
+    });
+    return out;
+  }
+  function group(missions, tasks) {
+    var byKey = {}, used = {};
+    (tasks || []).forEach(function (t) { if (t && t.key && !byKey[t.key]) byKey[t.key] = t; });
+    var groups = (missions || []).map(function (m) {
+      var g = { name: m.name, tasks: [], missing: [] };
+      (m.keys || []).forEach(function (k) {
+        if (!byKey[k]) { g.missing.push(k); return; }
+        if (used[k]) return;
+        used[k] = 1; g.tasks.push(byKey[k]);
+      });
+      return g;
+    });
+    var none = [], seen = {};
+    (tasks || []).forEach(function (t) { if (t && t.key && !used[t.key] && !seen[t.key]) { seen[t.key] = 1; none.push(t); } });
+    return { groups: groups, none: none };
+  }
+  return { parse: parse, group: group };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = MISSION;

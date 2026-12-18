@@ -177,6 +177,16 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
 .trow .tl { min-width: 0; display: grid; gap: 2px; }
 .trow .tl a { color: var(--ink); text-decoration: none; font-weight: 600; overflow-wrap: anywhere; display: inline-flex; align-items: center; min-height: 32px; }
 .run-btn { min-height: 32px; }
+/* 오늘에 담기 → — 링크만으론 저장 안 됨(홈에서 이름 확인 뒤 한 번 더 눌러야 담김). 점선 테두리 = 아직 안 담긴 일 */
+.tday { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px dashed var(--accent); background: var(--surface); color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tday:hover { background: var(--accent); color: var(--accent-ink); border-style: solid; }
+.tact { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: flex-end; min-width: 0; }
+.trest .r2 .rl .tday { justify-self: start; }
+.tday-note { margin: 0; font-size: 14px; color: var(--muted); }
+.tday-note a, .tdaybox a.hl { display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; }
+.tdaybox { display: grid; gap: 4px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: var(--r); background: var(--surface); }
+.tdaybox .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.tdaybox p { margin: 0; font-size: 12px; color: var(--muted); }
 @media (max-width: 760px) { .trow .tl a, .trest .r2 .rl > a { min-height: 44px; } }
 .trow .tl a:hover { color: var(--accent); text-decoration: underline; }
 .trow .tm { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
@@ -245,9 +255,9 @@ code { font-family: var(--font-num); font-size: 14px; background: var(--sunk); b
   body.work .top .back { min-height: 44px; }
   body.work .top h1, body.work .top .links { display: none; }
   .trow { grid-template-columns: 56px minmax(0, 1fr); }
-  .trow .run-btn { grid-column: 2; justify-self: start; }
+  .trow .tact { grid-column: 2; justify-content: flex-start; }
   .asks li { flex-wrap: wrap; gap: 4px 12px; } .asks .when { width: 100%; } .asks .ab { flex-basis: 100%; }
-  .run-btn, .asks .btn.sm, .admine .btn, .admine .chip, .addoing .btn, .today .acts .btn, .ad-ok .b .btn, .filt .chip, .crit button, .addlog button, body .stateseg button, body #wt .wt-tabs button, body #wt .wt-chips button { min-height: 44px; }
+  .run-btn, .tday, .tday-note a, .tdaybox a.hl, .asks .btn.sm, .admine .btn, .admine .chip, .addoing .btn, .today .acts .btn, .ad-ok .b .btn, .filt .chip, .crit button, .addlog button, body .stateseg button, body #wt .wt-tabs button, body #wt .wt-chips button { min-height: 44px; }
   .note { font-size: 16px; padding: 10px; }
 }
 body.work #tabbar { display: none; }
@@ -279,6 +289,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
       <div id="pw-top"></div>
       <section id="today-sec" aria-labelledby="today-h">
         <div class="sec-head"><h2 id="today-h">오늘 할 태스크</h2><span class="small muted" id="today-sum"></span></div>
+        <p class="tday-note"><b>작업실 추천</b>이에요. 직접 고른 일은 <a href="../home/#today/day">홈에서 오늘 하루 보기 →</a></p>
         <div class="todays" id="todays"><p class="panel empty">볼트 태스크 읽는 중…</p></div>
       </section>
       <section id="all-sec" aria-labelledby="all-h">
@@ -355,6 +366,9 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
     return n < 0 ? '<span class="pill late">기한 ' + esc(t.due.slice(5)) + " · " + (-n) + "일 지남</span>" : n <= 3 ? '<span class="pill soon">' + (n === 0 ? "오늘까지" : "D-" + n) + "</span>" : '<span class="pill plain">' + esc(t.due.slice(5)) + " 까지</span>";
   }
   function projChip(n) { var p = proj(n); return n ? '<a class="pill ' + (p && p.tier === "핵심" ? "core" : "sub") + '" href="#p/' + enc(n) + '" style="text-decoration:none">' + esc(n) + "</a>" : '<span class="pill plain">프로젝트 없음</span>'; }
+  /* 오늘에 담기 → 홈 #work/tasks/<이름> (홈이 이름을 확인해 보여 주고, 거기서 한 번 눌러야 담긴다 — 이 링크만으론 아무것도 저장하지 않음). 진행 · 할일만, 보류 · 끝 제외 */
+  function canToday(t) { var s = stateOf(t); return isOpen(t) && (s === "진행" || s === "할일"); }
+  function tdayLink(t, guard) { return canToday(t) ? '<a class="tday" href="../home/#work/tasks/' + enc(t.name) + '"' + (guard ? ' data-tdayg="1"' : "") + ' title="홈에서 이 태스크를 확인한 뒤 한 번 눌러 담아요 (이 링크만으로는 저장되지 않아요)" aria-label="' + esc(t.name) + ' 오늘에 담기 — 홈에서 확인한 뒤 담아요">오늘에 담기 →</a>' : ""; }
   function meterHtml(c) { return c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : ""; }
 
   /* ---------- 화면 전환 ---------- */
@@ -415,10 +429,10 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
         '<h3><a href="' + tHref(t) + '">' + esc(t.name) + "</a></h3>" +
         (c.N ? '<div class="pg">' + meterHtml(c) + "</div>" : "") +
         '<p class="why">' + esc(p.why) + "</p>" + (nx && p.k !== "mine" && p.k !== "run" ? '<p class="nx"><b>다음 한 걸음</b>' + md(nx) + "</p>" : "") +
-        '<div class="acts">' + act(p, t, true) + '<a class="btn" href="' + tHref(t) + '">노트 보기</a></div></article>';
+        '<div class="acts">' + act(p, t, true) + '<a class="btn" href="' + tHref(t) + '">노트 보기</a>' + tdayLink(t) + '</div></article>';
       var rest = P.slice(1).map(function (p) {
         var t = p.t, k = firstOpenCrit(t), nx = k ? k.t : t.next;
-        return '<div class="r2"><div class="rl"><span class="rk">' + KLAB[p.k] + '</span><a href="' + tHref(t) + '">' + esc(t.name) + '</a><div class="meta">' + meta(t) + "</div>" + (nx ? "<p>다음: " + md(clip(nx, 80)) + "</p>" : "") + "</div>" + act(p, t, false) + "</div>";
+        return '<div class="r2"><div class="rl"><span class="rk">' + KLAB[p.k] + '</span><a href="' + tHref(t) + '">' + esc(t.name) + '</a><div class="meta">' + meta(t) + "</div>" + (nx ? "<p>다음: " + md(clip(nx, 80)) + "</p>" : "") + tdayLink(t) + "</div>" + act(p, t, false) + "</div>";
       }).join("");
       return big + (rest ? '<div class="panel trest">' + rest + "</div>" : "");
     })() : '<p class="panel empty">오늘 할 태스크가 없어요 — 데일리 노트 「오늘의 계획」에 태스크를 넣거나, 아래 프로젝트에서 하나를 열어요.</p>';
@@ -435,7 +449,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
     var c = crit(t), s = stateOf(t);
     return '<div class="trow' + (s === "완료" ? " is-done" : "") + '" data-row="' + esc(t.key) + '"><span class="sm ' + s + '">' + esc(s) + (statePending(t) ? "…" : "") + "</span>" +
       '<div class="tl"><a href="' + tHref(t) + '">' + esc(t.name) + '</a><span class="tm">' + (c.N ? '<span class="num">기준 ' + c.n + "/" + c.N + "</span>" : "") + (t.estimate ? '<span class="num">' + esc(t.estimate) + "</span>" : "") + dueChip(t) + pwTag(t) + "</span></div>" +
-      (isOpen(t) ? (t.ad ? '<a class="run-btn" href="' + tHref(t) + '" style="text-decoration:none">광고 실습 →</a>' : '<button type="button" class="run-btn" data-run="' + esc(t.key) + '">▶ Brainy 진행</button>') : "<span></span>") + "</div>";
+      (isOpen(t) ? '<span class="tact">' + (t.ad ? '<a class="run-btn" href="' + tHref(t) + '" style="text-decoration:none">광고 실습 →</a>' : '<button type="button" class="run-btn" data-run="' + esc(t.key) + '">▶ Brainy 진행</button>') + tdayLink(t) + "</span>" : "<span></span>") + "</div>";
   }
   function renderGroups() {
     $("filt").innerHTML = FILT.map(function (f) { var n = TASKS.filter(function (t) { var o = ui.filt; ui.filt = f[0]; var r = passF(t); ui.filt = o; return r; }).length; return '<button type="button" class="chip' + (ui.filt === f[0] ? " on" : "") + '" aria-pressed="' + (ui.filt === f[0]) + '" data-filt="' + f[0] + '">' + f[1] + " " + n + "</button>"; }).join("");
@@ -484,10 +498,12 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
       tSig = sig;
       var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = L[i + 1];
       el.innerHTML = '<header class="lhead"><div class="meta">' + projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : "") + "</div></header>" +
-        WT.slot(t.key, pwCfg(t)) +
+        '<div id="tday-slot"></div>' + WT.slot(t.key, pwCfg(t)) +
         '<nav class="lnav" aria-label="이 프로젝트 다른 태스크"><a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>") + "</nav>";
       WT.mount();
     }
+    var ds = $("tday-slot"), dh = canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t, true) + '<a class="hl" href="../home/#today/day" data-tdayg="1">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "";
+    if (ds && ds._h !== dh) { ds.innerHTML = dh; ds._h = dh; }   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
     WT.paint();
     fit();
   }
@@ -539,6 +555,8 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
   }
 
   document.addEventListener("click", function (e) {
+    var tg = e.target.closest("a[data-tdayg]");   // 작업실 대화에 쓰다 만 글이 있으면 홈으로 가기 전에 한 번 묻는다
+    if (tg) { var dr = document.querySelector("#wt-in, #wt textarea, .note"); if (dr && dr.value && dr.value.trim() && !confirm("쓰던 글이 아직 안 보내졌어요. 그래도 홈으로 갈까요?")) e.preventDefault(); return; }
     var f = e.target.closest("[data-filt]"); if (f) { ui.filt = f.getAttribute("data-filt"); lsPut("pw.filt", ui.filt); renderGroups(); return; }
     var sb = e.target.closest(".stateseg button"); if (sb) { var t = tByKey(sb.parentNode.getAttribute("data-task")), v = sb.getAttribute("data-v"); if (t) twChange(t, function (cur) { cur.status = v; }); return; }
     var cb = e.target.closest("[data-crit]");

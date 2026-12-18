@@ -34,7 +34,7 @@ ol.dq { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .dq-tm { font-weight: 700; color: var(--accent); font-size: 13px; }
 .dq-why { font-size: 12.5px; color: var(--accent); }
 .dq-rb { display: flex; gap: 4px; align-items: center; }
-.dq-rb .btn { min-width: 40px; padding: 0 10px; }
+.dq-rb .btn { min-width: 40px; padding: 0 10px; white-space: nowrap; }
 .dq-more { grid-column: 1 / -1; display: grid; gap: 8px; padding: 6px 2px 2px; min-width: 0; }
 .dq-more p { margin: 0; }
 .dq-ed { width: 100%; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
@@ -121,3 +121,29 @@ ol.dqp { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 
 .dayp .progress-row > div:has([data-act="dayinput"]) { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: space-between; width: 100%; }
 .dayp [data-act="dayinput"] { min-height: 44px; }
+/* 📅 프로젝트에서 오늘로 고르기 (home-day.js dayPk*, 2026-12-18) */
+.dpk-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dpk-go { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+.dpk { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--accent); border-radius: 12px; background: var(--bg); min-width: 0; scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }
+.dpk-h { display: grid; gap: 2px; }
+.dpk-all { gap: 6px; flex-wrap: wrap; }
+.dpk-m-h { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; margin-top: 4px; overflow-wrap: anywhere; }
+ul.dpk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dpk-i { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; min-height: 48px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dpk-i:hover:not([disabled]) { border-color: var(--accent); }
+.dpk-i:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dpk-i[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.dpk-ck { width: 26px; height: 26px; border-radius: 7px; border: 1.5px solid var(--line); display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--surface); }
+.dpk-i[aria-pressed="true"] .dpk-ck { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.dpk-no { cursor: default; opacity: .72; }
+.dpk-no .dpk-ck { border-style: dashed; color: var(--muted); }
+.dpk-tx { display: grid; gap: 3px; min-width: 0; }
+.dpk-tx b { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.dpk-m { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.dpk-m .pq-k { min-width: 20px; height: 20px; font-size: 12px; }
+.dpk-skip { margin: 0; }
+.dpk-foot { position: sticky; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; margin: 0 -4px -4px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 -4px 14px rgba(0, 0, 0, .08); }
+.dpk-n { flex: 1 1 auto; min-width: 7em; }
+.dpk-foot .btn { min-height: 44px; min-width: 44px; }
+.dpk-i { scroll-margin-block: 100px 200px; }   /* 위 고정 단추 · 아래 담기 막대에 안 가리게 */
+.dpk-msg { margin: 0; }
