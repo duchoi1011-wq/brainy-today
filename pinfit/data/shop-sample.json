@@ -1,0 +1,29 @@
+{
+  "_about": "쇼핑몰 시제품용 예시 상품 — 실제 판매 상품이 아니다. 가격·재고·결제 없음.",
+  "products": [
+    { "id": "p-oxford", "name": "옥스퍼드 버튼다운 셔츠", "cat": "shirt", "color": "#E9EEF5", "colorName": "페일 블루", "price": 89000, "fabric": "코튼 100%",
+      "sizes": [ { "label": "S", "values": { "shoulder": 44, "chest": 53, "waist": 50, "length": 72, "sleeve": 60 } },
+                 { "label": "M", "values": { "shoulder": 45.5, "chest": 55.5, "waist": 52.5, "length": 74, "sleeve": 61.5 } },
+                 { "label": "L", "values": { "shoulder": 47, "chest": 58, "waist": 55, "length": 76, "sleeve": 63 } },
+                 { "label": "XL", "values": { "shoulder": 48.5, "chest": 60.5, "waist": 57.5, "length": 78, "sleeve": 64 } } ] },
+    { "id": "p-knit", "name": "메리노 크루넥 니트", "cat": "knit", "color": "#2E3440", "colorName": "차콜", "price": 129000, "fabric": "메리노 울 100%",
+      "sizes": [ { "label": "M", "values": { "shoulder": 45, "chest": 54, "waist": 50, "length": 66, "sleeve": 60 } },
+                 { "label": "L", "values": { "shoulder": 47, "chest": 57, "waist": 53, "length": 68, "sleeve": 61.5 } },
+                 { "label": "XL", "values": { "shoulder": 49, "chest": 60, "waist": 56, "length": 70, "sleeve": 63 } } ] },
+    { "id": "p-jacket", "name": "울 싱글 블레이저", "cat": "jacket", "color": "#1F2A3C", "colorName": "네이비", "price": 389000, "fabric": "울 98% · 폴리우레탄 2%",
+      "sizes": [ { "label": "48", "values": { "shoulder": 45, "chest": 53, "waist": 49, "length": 72, "sleeve": 61 } },
+                 { "label": "50", "values": { "shoulder": 46.5, "chest": 55.5, "waist": 51.5, "length": 74, "sleeve": 62 } },
+                 { "label": "52", "values": { "shoulder": 48, "chest": 58, "waist": 54, "length": 76, "sleeve": 63 } } ] },
+    { "id": "p-coat", "name": "캐시미어 블렌드 발마칸 코트", "cat": "coat", "color": "#B7A58A", "colorName": "오트밀", "price": 590000, "fabric": "울 90% · 캐시미어 10%",
+      "sizes": [ { "label": "M", "values": { "shoulder": 47, "chest": 59, "waist": 57, "length": 104, "sleeve": 63 } },
+                 { "label": "L", "values": { "shoulder": 49, "chest": 62, "waist": 60, "length": 107, "sleeve": 64.5 } } ] },
+    { "id": "p-slacks", "name": "원턱 울 슬랙스", "cat": "pants", "color": "#4A4F57", "colorName": "그레이", "price": 159000, "fabric": "울 100%",
+      "sizes": [ { "label": "30", "values": { "waist": 40, "hip": 51, "thigh": 31, "rise": 28, "hem": 19.5, "inseam": 80 } },
+                 { "label": "32", "values": { "waist": 42, "hip": 53, "thigh": 32, "rise": 28.5, "hem": 20, "inseam": 80 } },
+                 { "label": "34", "values": { "waist": 44, "hip": 55, "thigh": 33, "rise": 29, "hem": 20.5, "inseam": 80 } } ] },
+    { "id": "p-denim", "name": "셀비지 스트레이트 데님", "cat": "jeans", "color": "#2B3A55", "colorName": "인디고", "price": 219000, "fabric": "코튼 100% · 14oz",
+      "sizes": [ { "label": "30", "values": { "waist": 40.5, "hip": 51, "thigh": 31.5, "rise": 27.5, "hem": 20, "inseam": 86 } },
+                 { "label": "32", "values": { "waist": 42.5, "hip": 53, "thigh": 32.5, "rise": 28, "hem": 20.5, "inseam": 86 } },
+                 { "label": "34", "values": { "waist": 44.5, "hip": 55, "thigh": 33.5, "rise": 28.5, "hem": 21, "inseam": 86 } } ] }
+  ]
+}

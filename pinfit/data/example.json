@@ -1,0 +1,25 @@
+{
+  "_about": "예시 자료 — 실제 사람 치수가 아니다. 앱에서 「예시」 표시가 붙고 설정에서 한 번에 지운다. 주소는 example.com(예시용 도메인).",
+  "me": { "sex": "m", "body": { "height": 176, "weight": 74, "shoulder": 45, "chest": 98, "waist": 84, "hip": 97, "thigh": 57, "arm": 59, "inseam": 77 } },
+  "closet": [
+    { "id": "ex-shirt", "name": "옥스퍼드 셔츠", "cat": "shirt", "brand": "예시 브랜드", "size": "L", "url": "", "comfort": true, "feel": {},
+      "values": { "shoulder": {"v": 46.5, "src": "example"}, "chest": {"v": 57, "src": "example"}, "waist": {"v": 54, "src": "example"}, "length": {"v": 75, "src": "example"}, "sleeve": {"v": 62.5, "src": "example"} },
+      "note": "가장 편하게 자주 입는 셔츠" },
+    { "id": "ex-slacks", "name": "울 슬랙스", "cat": "pants", "brand": "예시 브랜드", "size": "32", "url": "", "comfort": true, "feel": {},
+      "values": { "waist": {"v": 42, "src": "example"}, "hip": {"v": 53, "src": "example"}, "thigh": {"v": 32, "src": "example"}, "rise": {"v": 28, "src": "example"}, "hem": {"v": 19, "src": "example"}, "inseam": {"v": 75, "src": "example"} },
+      "note": "허리·허벅지가 딱 편한 바지" },
+    { "id": "ex-jeans", "name": "생지 데님", "cat": "jeans", "brand": "예시 브랜드", "size": "32", "url": "https://example.com/denim", "comfort": false, "feel": {},
+      "values": { "waist": {"v": 42.5, "src": "example"}, "hip": {"v": 53, "src": "example"}, "thigh": {"v": 33.5, "src": "example"}, "rise": {"v": 28.5, "src": "example"}, "hem": {"v": 21.5, "src": "example"}, "inseam": {"v": 84, "src": "example"} },
+      "note": "새로 샀는데 기장이 길고 밑단이 넓다" }
+  ],
+  "candidates": [
+    { "id": "ex-cand-shirt", "name": "코튼 브로드 셔츠", "shop": "예시몰", "url": "https://example.com/shirt-1", "cat": "shirt", "price": "", "chartKind": "flat", "status": "open", "note": "",
+      "sizes": [ { "label": "M",  "values": { "shoulder": 45.5, "chest": 55,   "waist": 52,   "length": 73, "sleeve": 61 } },
+                 { "label": "L",  "values": { "shoulder": 47,   "chest": 57.5, "waist": 54.5, "length": 75, "sleeve": 62.5 } },
+                 { "label": "XL", "values": { "shoulder": 48.5, "chest": 60,   "waist": 57,   "length": 77, "sleeve": 63.5 } } ] },
+    { "id": "ex-cand-pants", "name": "투턱 와이드 슬랙스", "shop": "예시몰", "url": "https://example.com/pants-1", "cat": "pants", "price": "", "chartKind": "flat", "status": "open", "note": "",
+      "sizes": [ { "label": "30", "values": { "waist": 40, "hip": 52, "thigh": 33, "rise": 29, "hem": 23, "inseam": 78 } },
+                 { "label": "32", "values": { "waist": 42, "hip": 54, "thigh": 34, "rise": 30, "hem": 24, "inseam": 79 } },
+                 { "label": "34", "values": { "waist": 44, "hip": 56, "thigh": 35, "rise": 31, "hem": 25, "inseam": 80 } } ] }
+  ]
+}
