@@ -240,7 +240,7 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tb-err { display: block; margin-top: 4px; color: var(--warn); line-height: 1.5; }
 .fold.tb-dn { margin-top: 4px; }
 .fold.tb-dn > .fhead { min-height: 36px; font-size: 13px; color: var(--muted); }
-@media (pointer: coarse) { .fold.tb-dn > .fhead { min-height: 44px; } }
+@media (pointer: coarse), (max-width: 520px) { .fold.tb-dn > .fhead, #today-prio .fold.flat > .fhead { min-height: 44px; } }
 /* 접힌 태스크 줄 안에서 펼쳐 둔 「끝낸 칸」이 보이거나 눌리지 않게 */
 .tk.tk-c:not(.open) > .fbody .fbody { visibility: hidden; }
 .tk-cr.left { color: var(--ink); }
