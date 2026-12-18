@@ -135,6 +135,7 @@
     window.scrollTo(0, key === lastKey ? keepY : 0);
     if (v === 'me' && id === 'fit' && key !== lastKey) { const f = $('#fitpref'); if (f) { f.scrollIntoView({ block: 'start' }); const hb = f.querySelector('button'); if (hb) hb.focus({ preventScroll: true }); } }
     lastKey = key;
+    if (PF.easy && PF.easy.apply) PF.easy.apply(); /* 쉬운 말로 바꾼 곳을 제자리에 */
     const t = '핀핏';
     const h1 = view.querySelector('h1');
     document.title = (h1 ? h1.textContent.trim().slice(0, 40) + ' · ' : '') + t;
@@ -1044,6 +1045,7 @@
         <label class="field"><span>백업 파일 불러오기</span><input type="file" id="bk-file" accept=".json,application/json"></label>
         <label class="field"><span>그 파일의 암호</span><input type="password" id="bk-pass2" autocomplete="off"></label>
         <button class="btn ghost" data-act="backup-import" style="align-self:flex-start">불러와서 이 기기 기록 바꾸기</button></section>
+      ${PF.easy && PF.easy.card ? PF.easy.card() : ''}
       <section class="card"><h2>예시 자료</h2><p class="fine">예시는 실제 사람 치수가 아니에요. 화면을 익히는 용도예요.</p><div class="row"><button class="btn ghost" data-act="example-load">예시 넣기</button>${PF.store.hasExample(S) ? '<button class="btn danger" data-act="example-clear">예시 모두 지우기</button>' : ''}</div></section>
       <section class="card"><h2>이 앱이 하는 것 · 못 하는 것</h2><ul class="reasons">
         <li class="good">몰에서 사용자가 고른 상품만 「핀핏 담기」나 붙여넣기로 받아요. 이름·링크·사진 주소·가격·보이는 사이즈표뿐 — 로그인·쿠키·계정은 읽지 않아요.</li>
@@ -1368,6 +1370,7 @@
     const sv = $('#saved');
     if (!ok && sv) { sv.className = 'saved bad'; sv.textContent = '이 브라우저는 저장을 막아요 — 닫으면 사라져요'; }
     else if (sv && S.updatedAt) sv.innerHTML = `<span class="sv-w">저장됨 </span>${e(PF.date(S.updatedAt).split(' ').pop())}`;
+    if (PF.easy && PF.easy.mount) PF.easy.mount(view);
     window.addEventListener('hashchange', route);
     document.addEventListener('click', onClick);
     document.addEventListener('change', onChange);

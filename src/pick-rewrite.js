@@ -1,5 +1,4 @@
-/* ───────── ✨ 고른 글 바꿔 보기 — 강의 실습 · 광고 실습 공통 (pick-rewrite.js · PX · 2026-12-14 동욱
-   「단어장·학습노트와 함께 쉬운 말로 더 설명, 표, 그림(가능하면 모션도) … 선택한 부분만 본문에서 바뀌고 … 저장·수정·삭제·원문복원, 새로고침 후 읽던 위치 유지」) ─────────
+/* ───────── ✨ 고른 글 바꿔 보기 — 모든 Brainy 웹앱 공통 (pick-rewrite.js · PX · 2026-12-14 · 모든 앱 기본 2026-12-19) ─────────
    · 고른 글 줄(learn-note.js LN.addPick)에 「✨ 쉬운 말로 · 📊 표로 · 🖼 그림으로」. 누르면 작은 창에서 「더 바라는 것(선택)」을 적고 만들기.
    · 만들기 = 맥 AI(받침 shim 의 sample → ai/<id> → 맥 ai_runner, 구독 사용한도) — 유료 API 키를 부르지 않는다.
      고른 글 원문 · 둘레 글 · 바라는 것을 그대로 싣고 JSON 하나로 받는다(쉬운 말 {text} · 표 {title, head, rows, note} · 그림 {title, svg, caption, steps}).
@@ -19,9 +18,16 @@
      새로고침하면 탭을 먼저 맞추고, 각 칸을 그 글이 같은 높이에 오게 돌려놓는다(8초 동안 · 손대면 바로 멈춤).
    · 이미 쉬운 말로 바꾼 칸 안에서 글을 골라 ✨ 쉬운 말로 → 고른 부분만 다시 쉽게 해 같은 칸에 저장(앞뒤 글 · 굵은 글 · 목록 · 처음 원문 그대로 · ↩ 한 단계 되돌리기).
      고른 자리 = 칸 글의 줄 번호 + 보이는 글 위치, 답은 글이 그대로일 때만 끼움, 새로고침 뒤 늦은 답은 버림 (2026-12-19).
+   · 모든 앱 기본 (2026-12-19): 앱 원본에 없으면 build.py 가 learn-note.js 와 같이 끝에 끼우고, px.edit 를 그 앱 것만 받게(only {app}) 한다.
+     고를 수 있는 곳 = LN 의 읽는 칸(PICK_IN)뿐 — 입력 · 편집 · 단추 · 메뉴 · 민감한 칸(data-private)은 LN 이 막는다. 두 번 끼워져도 처음 것을 그대로 쓴다.
+     자리 열쇠 pk 는 고른 글이 있는 곳에서 정한다: 앱이 단 범위 [data-pxscope="…"](같은 자료가 어느 주소에 떠도 따라감) > 옆 Brainy 대화(#bc · 주소와 무관) > page().
+     대화 답(.bc-ai · .tm.ai · [data-pxmsg])은 그 답 글 전체의 표지 mh 를 같이 둬서 같은 주소의 다른 대화 · 다른 답에 붙지 않는다(못 찾으면 「자리 못 찾은 곳」에도 안 띄움).
+     새 문서(v 2)는 앞뒤 글이 몇 글자라도 맞아야 끼운다 — 같은 주소에 다른 자료가 떠서 같은 문장이 우연히 있어도 붙지 않게. 옛 문서(v 없음)는 예전 그대로.
+     읽던 위치 기억은 그 앱이 켤 때만(BRAINY_APP.px.pos — 강의 · 광고 실습) — 다른 앱은 공통 app-nav 자리 기억 · 앱 자체 복원을 건드리지 않는다.
+     저장한 바꾼 곳이 없으면 본문이 바뀌어도 아무것도 하지 않는다(성능).
    · 내용(설명 · 표 · 그림)은 코드에 넣지 않는다 — 고른 글과 AI 답에서만 나온다. */
-var PX = (function () {
-  var APP = (window.BRAINY_APP || {}).key || "";
+var PX = window.PX && window.PX.apply ? window.PX : (function () {
+  var APP = (window.BRAINY_APP || {}).key || "", OPT = (window.BRAINY_APP || {}).px || {}, POS_ON = !!OPT.pos;
   if (!window.LN || !LN.addPick || !window.claude) return {};
   var db = null, sm = null, ED = {}, RUN = {}, VIEW = {}, STILL = {}, DLG = null, ORPH = {}, GONE = {}, Q = {}, LASTPK = null, SUB = {};
   var NS = "http://www.w3.org/2000/svg", MAX_ORIG = 4000, MAX_SVG = 80000;
@@ -44,6 +50,28 @@ var PX = (function () {
     return APP + "|" + (location.hash || "#");
   }
   function nows(s) { return String(s || "").replace(/\s+/g, ""); }
+  function hid(s) { var x = 2166136261; for (var c of String(s)) { x ^= c.codePointAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); }
+  function elOf(n) { return n && (n.nodeType === 1 ? n : n.parentElement); }
+  /* 이 글자 자리의 열쇠 — 앱이 단 범위 > 옆 Brainy 대화 > 화면(page) */
+  var MSG = ".bc-ai, .tm.ai, [data-pxmsg]";
+  function keyOf(n) {
+    var e = elOf(n); if (!e) return null;
+    var s = e.closest("[data-pxscope]"); if (s) return APP + "|s:" + s.getAttribute("data-pxscope");
+    if (e.closest("#bc")) return APP + "|bc";
+    return page();
+  }
+  /* 대화 답 한 덩이의 표지 — 답 글 전체(공백 · 단추 · 시각 빼고, 바꾼 원문은 넣고)의 해시. 답이 아니면 "" */
+  function msgOf(n, memo) {
+    var e = elOf(n), m = e && e.closest(MSG); if (!m) return "";
+    if (memo && memo.has(m)) return memo.get(m);
+    var v = hid(index(m).s); if (memo) memo.set(m, v); return v;
+  }
+  function liveKeys() {
+    var ks = {}, p = page(); if (p) ks[p] = 1;
+    ks[APP + "|bc"] = 1;
+    document.querySelectorAll("[data-pxscope]").forEach(function (e) { ks[APP + "|s:" + e.getAttribute("data-pxscope")] = 1; });
+    return { ks: ks, p: p };
+  }
 
   /* ── 본문 글 → 공백 뺀 글자 줄 + 글자마다 [글 조각, 자리] ── */
   function roots() { return Array.prototype.filter.call(document.querySelectorAll(LN.PICK_IN), function (e) { return !(e.parentElement && e.parentElement.closest(LN.PICK_IN)); }); }
@@ -84,7 +112,8 @@ var PX = (function () {
     if (a < 0 || b - a < 1) return null;
     var quote = ix.s.slice(a, b + 1), n0 = 0;
     occurrences(quote).some(function (x) { if (x.root === root && x.i === a) { n0 = x.k; return true; } return false; });
-    return { quote: quote, pre: ix.s.slice(Math.max(0, a - CTX), a), suf: ix.s.slice(b + 1, b + 1 + CTX), n: n0, over: over };
+    var n1 = ix.m[a][0];
+    return { quote: quote, pre: ix.s.slice(Math.max(0, a - CTX), a), suf: ix.s.slice(b + 1, b + 1 + CTX), n: n0, over: over, k: keyOf(n1), mh: msgOf(n1) };
   }
   function score(s, i, e) {
     var p = s.slice(0, i), q = s.slice(i + e.quote.length), a = 0, b = 0, pre = e.pre || "", suf = e.suf || "";
@@ -94,10 +123,13 @@ var PX = (function () {
   }
   /* 같은 글이 여러 곳이면: 앞뒤 글이 더 많이 맞는 곳 → 같으면 저장한 n(몇 번째)에 가까운 곳. 이미 다른 바꾼 곳이 차지한 자리는 건너뛴다 */
   function locate(e) {
-    var best = null, n = typeof e.n === "number" ? e.n : 0;
+    var best = null, n = typeof e.n === "number" ? e.n : 0, memo = typeof Map === "function" ? new Map() : null;
+    var need = e.v && !e.mh ? Math.min(8, String(e.pre || "").length + String(e.suf || "").length) : 0;   // 새 문서 — 앞뒤 글이 이만큼은 맞아야(같은 주소의 다른 자료에 붙지 않게)
     occurrences(e.quote).forEach(function (x) {
       for (var k = x.i; k < x.i + e.quote.length; k++) if (inOrig(x.ix.m[k][0])) return;
+      if (e.v) { var n1 = x.ix.m[x.i][0]; if (keyOf(n1) !== e.pk || (e.mh || "") !== msgOf(n1, memo)) return; }   // 다른 범위 · 다른 대화 답이면 건너뛴다
       var sc = score(x.ix.s, x.i, e), d = Math.abs(x.k - n);
+      if (sc < need) return;
       if (!best || sc > best.sc || (sc === best.sc && d < best.d)) best = { ix: x.ix, i: x.i, sc: sc, d: d };
     });
     return best;
@@ -143,10 +175,11 @@ var PX = (function () {
   var mo = new MutationObserver(function () { clearTimeout(applyT); applyT = setTimeout(apply, 120); }), applyT = 0, orphT = 0;
   function watchOn() { mo.observe(document.body, { childList: true, subtree: true, characterData: true }); }
   function mine() {
-    var p = page(); if (!p) return [];
-    return Object.keys(ED).map(function (k) { return ED[k]; }).filter(function (e) { return e.quote && (e.pk ? e.pk === p : e.page === location.hash); }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+    var L = liveKeys();
+    return Object.keys(ED).map(function (k) { return ED[k]; }).filter(function (e) { return e.quote && (e.pk ? !!L.ks[e.pk] : !!L.p && e.page === location.hash); }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
   }
   function apply() {
+    if (!Object.keys(ED).length && !document.querySelector(".px-new, .px-orig, .px-orph")) return;   // 이 앱에 바꾼 곳이 하나도 없으면 할 일 없음
     mo.disconnect();
     try {
       var pk = page(); if (pk !== LASTPK) { LASTPK = pk; VIEW = {}; }   // 강의 · 장 · 과가 바뀌면 「원문 보기」도 처음으로
@@ -158,8 +191,8 @@ var PX = (function () {
         if (!e.pk) { if (blk || orig) unwrap(e.id); ORPH[e.id] = ORPH[e.id] || Date.now(); return; }   // 옛 문서 — 어느 강의 · 장인지 몰라 끼우지 않는다
         if (!(blk && orig)) {
           if (blk || orig) unwrap(e.id);
-          if (ORPH[e.id] && Date.now() - ORPH[e.id] < 1500) return;   // 못 찾은 것은 1.5초에 한 번만 다시 찾는다(대화 답이 흐르는 동안 무겁지 않게)
-          var hit = locate(e); if (!hit) { ORPH[e.id] = Date.now(); return; }
+          if (ORPH[e.id] && Date.now() - Math.abs(ORPH[e.id]) < 1500) return;   // 못 찾은 것은 1.5초에 한 번만 다시 찾는다(대화 답이 흐르는 동안 무겁지 않게)
+          var hit = locate(e); if (!hit) { ORPH[e.id] = Date.now(); if (e.mh) ORPH[e.id] = -Date.now(); return; }   // 대화 답 — 그 답이 지금 안 보일 뿐일 수 있어 「자리 못 찾은 곳」에 넣지 않는다
           delete ORPH[e.id]; blk = wrap(e, hit);
         }
         if (blk.dataset.sig !== sig(e)) paint(blk, e);
@@ -447,8 +480,8 @@ var PX = (function () {
     if (inBlk) { if (kind === "easy" && subAsk(inBlk, r)) return; if (kind !== "easy") toast("이미 바꾼 칸 안이에요 — 그 칸의 「✏ 고치기」에서 다시 만들어 주세요."); return; }
     if (!a) { toast("바꿀 글을 조금 더 길게 골라 주세요."); return; }
     if (a.over) { toast("이미 바꾼 곳과 겹쳐요 — 그 칸에서 고치거나 지운 뒤 다시 골라 주세요."); return; }   // 실제 글자 자리가 겹칠 때만 (다른 자리의 같은 낱말은 괜찮다)
-    var pk = page(); if (!pk) { toast("화면을 아직 불러오는 중이에요 — 잠시 뒤 다시 골라 주세요."); return; }
-    var K = KIND[kind], seed = { kind: kind, pk: pk, orig: String(p.txt || "").slice(0, MAX_ORIG), where: p.title || "", around: aroundOf(r), a: a };
+    var pk = a.k; if (!pk) { toast("화면을 아직 불러오는 중이에요 — 잠시 뒤 다시 골라 주세요."); return; }
+    var K = KIND[kind], seed = { kind: kind, pk: pk, byPage: pk === page(), orig: String(p.txt || "").slice(0, MAX_ORIG), where: p.title || "", around: aroundOf(r), a: a };
     try { window.getSelection().removeAllRanges(); } catch (x) {}
     var w = dlg('<form method="dialog" class="px-in"><header><b>' + esc(K.label) + ' 바꿔 보기</b><button type="button" class="btn" data-pxx>닫기</button></header>' +
       '<p class="px-hint">고른 부분' + (seed.where ? " · " + esc(seed.where) : "") + '</p><blockquote class="px-q">' + esc(preview(seed.orig)) + "</blockquote>" +
@@ -462,9 +495,10 @@ var PX = (function () {
   function create(w) {
     var s = w._seed, say = w.querySelector("[data-pxsay]").value.trim(), mv = w.querySelector("[data-pxmotion]");
     var id = "px-" + APP + "-" + rid(), now = new Date().toISOString();
-    if (page() !== s.pk) { closeDlg(); toast("그사이 보던 강의 · 장이 바뀌었어요 — 그 자리에서 다시 골라 주세요."); return; }
-    var e = { app: APP, pk: s.pk, page: location.hash || "#", quote: s.a.quote, pre: s.a.pre, suf: s.a.suf, n: s.a.n, orig: s.orig, where: s.where, around: s.around, kind: s.kind, say: say, motion: mv ? mv.checked : undefined, status: "만드는 중", at: now, upd: now };
+    if (s.byPage && page() !== s.pk) { closeDlg(); toast("그사이 보던 화면이 바뀌었어요 — 그 자리에서 다시 골라 주세요."); return; }
+    var e = { app: APP, v: 2, pk: s.pk, page: location.hash || "#", quote: s.a.quote, pre: s.a.pre, suf: s.a.suf, n: s.a.n, mh: s.a.mh || "", orig: s.orig, where: s.where, around: s.around, kind: s.kind, say: say, motion: mv ? mv.checked : undefined, status: "만드는 중", at: now, upd: now };
     if (e.motion === undefined) delete e.motion;
+    if (!e.mh) delete e.mh;
     ED[id] = Object.assign({ id: id }, e);
     closeDlg();
     apply();
@@ -653,13 +687,13 @@ var PX = (function () {
   }
   /* 자리 못 찾은 바꾼 곳 — 본문 글이 바뀌었을 때만 뜬다 */
   function orphans() {
-    var list = mine().filter(function (e) { return ORPH[e.id]; }), b = document.querySelector(".px-orph");
+    var list = mine().filter(function (e) { return ORPH[e.id] > 0; }), b = document.querySelector(".px-orph");
     if (!list.length) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "btn px-orph"; b.setAttribute("data-pxorph", ""); document.body.appendChild(b); }
     b.textContent = "✨ 자리 못 찾은 바꾼 곳 " + list.length;
   }
   function orphDlg() {
-    var list = mine().filter(function (e) { return ORPH[e.id]; });
+    var list = mine().filter(function (e) { return ORPH[e.id] > 0; });
     dlg('<div class="px-in"><header><b>✨ 자리 못 찾은 바꾼 곳</b><button type="button" class="btn" data-pxx>닫기</button></header>' +
       '<p class="px-hint">본문 글이 바뀌어(참고서 새 판 등) 고른 원문을 이 화면에서 못 찾았어요. 필요 없으면 지워 주세요.</p>' +
       list.map(function (e) { return '<section class="px-sec"><b>' + esc((KIND[e.kind] || KIND.easy).label) + (e.where ? " · " + esc(e.where) : "") + '</b><blockquote class="px-q">' + esc(preview(e.orig)) + '</blockquote><div class="px-acts"><button type="button" class="btn" data-pxdel="' + esc(e.id) + '">🗑 지우기</button></div></section>'; }).join("") + "</div>", "자리 못 찾은 바꾼 곳");
@@ -691,7 +725,7 @@ var PX = (function () {
   /* ── 읽던 위치 — 새로고침해도 그 글이 같은 높이에 (창 · 작업실 안쪽 칸 따로) ── */
   var POS = "px.pos." + APP, CAND = "h1,h2,h3,h4,h5,summary,p,li,tr,dt,dd,figure,blockquote,pre,.px-new,.tm";
   var INNER = [["adbk", "#wt .adbk"], ["wtbook", "#wt .wt-book"], ["wtmsgs", "#wt .wt-msgs"]];   // 작업실 안에서 따로 스크롤하는 칸
-  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (x) {}
+  if (POS_ON) try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (x) {}
   function posAll() { try { return JSON.parse(lsGet(POS) || "{}") || {}; } catch (x) { return {}; } }
   function shown(el) { var r = el.getBoundingClientRect(); return r.height > 0 || r.width > 0; }
   /* 맨 위 글 한 덩이 — box 가 없으면 창(머리말 72px 밑), 있으면 그 칸 위끝 기준 */
@@ -729,17 +763,19 @@ var PX = (function () {
   var posT = 0, restoring = false;
   function savePos() {
     clearTimeout(posT); posT = 0;
-    if (restoring) return;   // 돌려놓는 중엔 덮지 않는다 — 곧바로 새로고침해도 지난 자리가 남게
+    if (!POS_ON || restoring) return;   // 읽던 위치는 켠 앱만 — 나머지는 공통 app-nav · 앱 자체 복원   // 돌려놓는 중엔 덮지 않는다 — 곧바로 새로고침해도 지난 자리가 남게
     var h = page(); if (!h) return;
     var all = posAll(); all[h] = snapshot();
     var ks = Object.keys(all).sort(function (a, b2) { return (all[b2].at || 0) - (all[a].at || 0); }); ks.slice(30).forEach(function (k) { delete all[k]; });
     try { lsPut(POS, JSON.stringify(all)); } catch (x) {}
   }
+  if (POS_ON) {
   document.addEventListener("scroll", function () { if (restoring) return; clearTimeout(posT); posT = setTimeout(savePos, 400); }, { passive: true, capture: true });   // 창과 안쪽 칸 둘 다 (capture)
   document.addEventListener("toggle", function (ev) { if (!restoring && ev.target && ev.target.tagName === "DETAILS") { clearTimeout(posT); posT = setTimeout(savePos, 400); } }, true);
   document.addEventListener("click", function (ev) { if (!restoring && ev.target.closest && ev.target.closest("[data-wt-tab]")) setTimeout(savePos, 50); }, true);
   window.addEventListener("pagehide", savePos);   // 새로고침 · 닫기 — 0.4초 기다리지 않고 바로
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") savePos(); });
+  }
   function findBlock(p, box) {
     var els = (box || document).querySelectorAll(p.t ? p.t.toLowerCase() : CAND);
     for (var i = 0; i < els.length; i++) {
@@ -749,7 +785,7 @@ var PX = (function () {
     }
     return null;
   }
-  (function restore() {
+  if (POS_ON) (function restore() {
     var t0 = Date.now(), usedY = false, p = null, tabDone = false, inY = {}, detSeen = typeof WeakSet === "function" ? new WeakSet() : null;
     var stop = function () { restoring = false; clearInterval(iv); ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (n) { removeEventListener(n, stop, true); }); };
     ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (n) { addEventListener(n, stop, true); });

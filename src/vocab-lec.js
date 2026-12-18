@@ -189,7 +189,7 @@ function lecSubj(t){
     v: CTXV, has: !!lecCtxOf(t), legacy: old && old.scene ? old : null, extra: r ? null : { term: t.t, by: "lec" }, prompt: () => lecCtxPrompt(t) };
 }
 function lecCtxPrompt(t){
-  return `학습자${LN()}가 강의에서 배운 용어를 정확히 이해하도록 돕는 카드를 만든다.${LEARNER.lecWork ? " 학습자는 " + LEARNER.lecWork : ""}
+  return `학습자${LNAME()}가 강의에서 배운 용어를 정확히 이해하도록 돕는 카드를 만든다.${LEARNER.lecWork ? " 학습자는 " + LEARNER.lecWork : ""}
 용어: ${t.t}${t.en ? ` (${t.en})` : ""}
 강의에서 준 뜻: ${t.d}${t.ex ? `\n강의 속 쓰임: ${t.ex}` : ""}
 나온 곳: ${t.src || ""}

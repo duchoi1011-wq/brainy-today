@@ -215,6 +215,8 @@ function lnIntro(){
     "", "① 교과서에서는 한 주제를 위에서 아래로 한 번에 읽고, 부분마다 **★ 즐겨찾기** · **✓ 이미 앎**을 표시해 바로 가거나 건너뛰어요."
   ].join("\n"));
 }
+/* ✨ 바꾼 글 자리 열쇠 (pick-rewrite.js · 2026-12-19) — 체화 페이지는 #learn/<id>/<단계>/<부분> 에서 부분(바로 가기)만 달라도 같은 글이다 */
+window.PX_PAGE = () => { const h = (location.hash || "#").split("/"); return h[0] === "#learn" && h[1] ? "palace|learn:" + h[1] + "|" + (h[2] || "1") : "palace|" + (location.hash || "#"); };
 function lnPageHtml(p){
   const v = lnView(p), it = lnItemPage(p), st = LN_ST[v.state] || LN_ST["대기"], sl = lnSlots(it), nx = sl.find(s => !s.mark), err = lnErr(it) || lnErrOf(p.id);
   const noted = v.flow.filter((_, k) => LN_NOTE.some(([f]) => v.notes[k + 1]?.[f])).length, binds = v.flow.filter((_, k) => v.notes[k + 1]?.bind).length;
@@ -277,7 +279,7 @@ function lnPageHtml(p){
 /* 📝 설명 그대로 — 앱 「📒 학습 노트로」 창이 원문째 실어 보낸 설명 (볼트 「## 설명 그대로」 · 2026-12-11 동욱 「너가 설명한걸 그대로 넣는 칸도」). 외울 흐름과 따로 — 읽기만 */
 function lnFull(L){
   if (!Array.isArray(L) || !L.length) return "";
-  return `<details class="mt ln-full"><summary class="small"><b>📝 설명 그대로</b> <span class="muted">원문 · 외울 흐름과 따로 · ① 교과서 맨 끝에도 있어요</span></summary><div class="stack">${lbEr(L.join("\n"))}</div></details>`;
+  return `<details class="mt ln-full"><summary class="small"><b>📝 설명 그대로</b> <span class="muted">원문 · 외울 흐름과 따로 · ① 교과서 맨 끝에도 있어요</span></summary><div class="stack" data-learnpick data-learntitle="설명 그대로">${lbEr(L.join("\n"))}</div></details>`;
 }
 /* 체화 줄 결합 추천 — 볼트 궁전 결합 규칙(mtRules)대로 */
 async function lnAskBind(p, i, no){

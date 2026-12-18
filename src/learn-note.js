@@ -1,5 +1,4 @@
-/* ───────── 📒 학습 노트로 — 모든 앱 공통 (learn-note.js · LN · 2026-12-11 동욱
-   「최근에 광고 실습앱에 넣었던 거처럼 학습노트에 넣기도 모든 앱에 … 다 조정해서 만들어」 · 앱 규칙 「만들 때」 28) ─────────
+/* ───────── 📒 학습 노트로 — 모든 앱 공통 (learn-note.js · LN · 2026-12-11 · 앱 규칙 「만들 때」 28) ─────────
    참고서(textbook.js) 안에 있던 고른 글 줄 · 보내기 창 · learnIn 을 떼어 모든 앱이 끼운다. CSS 는 learn-note.css.
    · 고르기: 읽는 칸(PICK_IN — 참고서 · 대화 답 · [data-learnpick])에서 글을 고르면(드래그 · 폰은 길게 누르기)
      「📒 고른 글 학습 노트로 · n줄」 줄이 뜬다(컴퓨터는 고른 글 바로 위 · 폰은 화면 아래) → 창.
@@ -9,17 +8,21 @@
      → 맥 palace_app → learn_app.apply_learn_in 이 볼트 1_MyBrain/학습/체화/<앱 이름> <제목>.md 를 「상태: 대기」로 → 러닝 노트 「체화」 탭.
      link = 보낸 앱의 그 자리 주소 — 체화 페이지 「떼어 온 곳」에 남는다.
    · db 는 받침(shim)의 claude.use("db") 로 스스로 받는다 — 앱은 끼우기만.
-   · 📝 설명 그대로 (2026-12-11 동욱 「학습노트에 너가 설명한걸 그대로 넣는 칸도」) — 창 맨 아래 칸. 체크하면 원문째 full 로 실려
+   · 📝 설명 그대로 (2026-12-11) — 창 맨 아래 칸. 체크하면 원문째 full 로 실려
      체화 페이지 「## 설명 그대로」에 들어간다(외울 흐름 8줄과 따로 · 6,000자까지). 원문 = o.full · 없으면 고른 글 · 흐름 글.
-   · 🧠 단어장으로 (2026-12-11 동욱 「교과서 칸등은 다 용어 풀이 … 지정해서 단어장 앱으로」) — 고른 글 줄의 「🧠 단어장으로」 ·
+   · 🧠 단어장으로 (2026-12-11) — 고른 글 줄의 「🧠 단어장으로」 ·
      용어 풀이 칸(LN.gloss)의 단추 → 단어 창(용어 · 뜻 줄마다 체크 · 고치기) → vo.in/<앱>-<hash> {from, cid, cname, chid, chtitle, f, items:[{t,d,k}], status "요청"}
-     → 체화 단어장 「강의」 탭 「📥 <앱 이름>」 (to-vocab.js 와 같은 문서 모양). */
-var LN = (function () {
+     → 체화 단어장 「강의」 탭 「📥 <앱 이름>」 (to-vocab.js 와 같은 문서 모양).
+   · 모든 앱 기본 (2026-12-19): 앱 원본에 없으면 build.py 가 끝에 끼운다 — 두 번 끼워져도 처음 것을 그대로 쓴다.
+     고르기를 막는 곳(NO): 입력 · 편집 칸(contenteditable) · 단추 · 메뉴 · 탭 · 목차(nav) · 로그인 화면 · [data-private](민감한 칸) · [data-learnskip]. */
+var LN = window.LN && window.LN.addPick ? window.LN : (function () {
   var db = null, MAX_FLOW = 8, MAX_FULL = 6000, MAX_WORDS = 40, LEARN = "../palace/#learn", VOCAB = "../vocab/?tv=1";
   if (window.claude && claude.use) claude.use("db").then(function (d) { if (d) db = d; }, function () {});
   var PICK_IN = ".tb-card, .tb-doc, .adbk, .tm.ai, .bc-ai, [data-learnpick]";   // 참고서 · 광고 교과서 · 같이 하기 답 · 옆 Brainy 답 · 앱이 고른 읽는 칸
-  var PICK_SKIP = ".tb-gen, .tb-hint, .ln-pickhint, .tb-send, .tb-fixit, .tb-acts, .tb-src, .tb-meta, .tb-eye, .tb-err, [data-tbchat], .btn, a.btn, button, input, textarea, select, .ln-pickbar, .ex-chips, .ex-f, .muted.small, .ex-sent, .ex-wait, .ex-err, .tm .tl, .tm .who, .tm .when, .tm .av, .tm .picks, [data-learnskip]";
-  var NO = "input, textarea, .ln-sheet, .ln-vsheet, .ln-pickbar,.tb-gen, .ln-pickhint, [data-tbchat], [data-learnskip]";
+  var NO = "input, textarea, select, button, [contenteditable]:not([contenteditable=false]), nav, [role=menu], [role=menubar], [role=menuitem], [role=tablist], [role=tab], [role=toolbar], #gate, [data-private], .ln-sheet, .ln-vsheet, .ln-pickbar,.tb-gen, .ln-pickhint, [data-tbchat], [data-learnskip], .px-dlg";
+  var PICK_SKIP_BASE = ".tb-gen, .tb-hint, .ln-pickhint, .tb-send, .tb-fixit, .tb-acts, .tb-src, .tb-meta, .tb-eye, .tb-err, [data-tbchat], .btn, a.btn, button, input, textarea, select, .ln-pickbar, .ex-chips, .ex-f, .muted.small, .ex-sent, .ex-wait, .ex-err, .tm .tl, .tm .who, .tm .when, .tm .av, .tm .picks, [data-learnskip]";
+  var PICK_SKIP = PICK_SKIP_BASE + ", " + NO;   // 다른 앱에서도 안내 · 입력 · 편집 · 메뉴 · 민감한 칸은 통째로 뺀다(주변 설명 aroundOf 포함)
+  var NO_CROSS = "input, textarea, select, [contenteditable]:not([contenteditable=false]), #gate, [data-private], .ln-sheet, .ln-vsheet, .px-dlg";   // 고른 범위가 가로지르면 거절
   var HINT = '<p class="ln-pickhint">💡 외우고 싶은 곳을 골라 보세요(드래그 · 폰은 길게 누르기) — 「📒 학습 노트로 · 🧠 단어장으로」 줄이 떠요.</p>';
   var PICK = null, SHEET = null;
   /* 앱이 고른 글 줄에 단추를 더할 수 있다 — LN.addPick({key, label, title, run(pick)}) · pick = {txt, title, src, range}.
@@ -57,19 +60,22 @@ var LN = (function () {
   function cleanT(x) { return shortT(String(x || "").replace(/^[^0-9A-Za-z가-힣]+/, "").replace(/\s*[—-]\s*눌러서.*$/, "").trim(), 30); }
   function titleNear(node) {
     var e = node && (node.nodeType === 1 ? node : node.parentElement); if (!e) return "";
+    if (e.closest(NO)) return "";   // 민감한 칸 · 입력 · 편집 칸 가까이 제목은 쓰지 않는다
     var lt = e.closest("[data-learntitle]"); if (lt) return cleanT(lt.dataset.learntitle);   // 앱이 정해 둔 제목
     var d = e.closest("details"), s = d && d.querySelector(":scope > summary"), sb = s && s.querySelector(".tb-st b");
     if (sb) return cleanT(plain(sb.textContent));   // 참고서 챕터: 번호 · 미리보기 빼고 챕터 이름만
     if (s) return cleanT(plain(s.textContent).replace(/^📘\s*이 칸이 하는 챕터\s*/, ""));
-    for (var x = e; x && x.matches && !x.matches(PICK_IN); x = x.parentElement) { var hd = x.querySelector && x.querySelector(":scope > h1, :scope > h2, :scope > h3, :scope > h4"); if (hd) return cleanT(hd.textContent); }
+    for (var x = e; x && x.matches && !x.matches(PICK_IN); x = x.parentElement) { var hd = x.querySelector && x.querySelector(":scope > h1, :scope > h2, :scope > h3, :scope > h4"); if (hd && !hd.closest(NO)) return cleanT(hd.textContent); }
     return "";
   }
   function pickNow() {
     var sel = window.getSelection && window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     var r = sel.getRangeAt(0), box = r.commonAncestorContainer; box = box.nodeType === 1 ? box : box.parentElement;
     var st = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
-    if (!box || !box.closest(PICK_IN) || box.closest(NO) || (st && st.closest(NO))) return null;   // 고르기 시작이 안내 · 대화 쓰는 칸이면 줄 없음
+    var en = r.endContainer.nodeType === 1 ? r.endContainer : r.endContainer.parentElement;
+    if (!box || !box.closest(PICK_IN) || box.closest(NO) || (st && st.closest(NO)) || (en && en.closest(NO))) return null;   // 고르기 시작 · 끝이 안내 · 쓰는 칸 · 단추 · 메뉴 · 민감한 칸이면 줄 없음
     var tmp = document.createElement("div"); tmp.style.cssText = "position:fixed;left:-9999px;top:0;white-space:pre-wrap"; tmp.appendChild(r.cloneContents());
+    if (tmp.querySelector(NO_CROSS)) return null;   // 중간에 민감한 칸 · 입력 · 편집 칸을 가로지른 선택은 거절
     tmp.querySelectorAll(PICK_SKIP).forEach(function (x) { x.remove(); });   // 단추 글자·안내 글은 빼고 본문만
     tmp.querySelectorAll("dt").forEach(function (dt) {   // 용어 풀이 줄 = 「용어 — 뜻」 한 줄 (일부만 고르면 dl 없이 줄만 복제된다)
       var dd = dt.nextElementSibling && dt.nextElementSibling.tagName === "DD" ? dt.nextElementSibling : null, up = dt.parentElement;
@@ -108,7 +114,7 @@ var LN = (function () {
   function sheet(o) {   // o: {t, flow:[…] 또는 글, ask, src, why, key, chid, onSent}
     var ai = appInfo(), flow = Array.isArray(o.flow) ? o.flow : linesOf(o.flow);
     if (o.t && flow.length > 1 && cleanT(flow[0]) === cleanT(o.t)) flow = flow.slice(1);   // 고른 글 첫 줄이 칸 제목이면 뺀다
-    // 외울 흐름은 줄마다 체크 + 그 자리 고치기 (2026-12-11 동욱 「다 보내고 싶지 않을 수 있으니 수정을 어느 정도 해서」) — 처음엔 소제목 빼고 앞 8줄만 체크
+    // 외울 흐름은 줄마다 체크 + 그 자리 고치기 (2026-12-11) — 처음엔 소제목 빼고 앞 8줄만 체크
     var ask = Array.isArray(o.ask) ? o.ask.join("\n") : o.ask;
     var full = String(o.full != null ? o.full : Array.isArray(o.flow) ? o.flow.join("\n") : o.flow || "").trim();   // 📝 설명 그대로 — 원문째
     SHEET = { o: o, t: o.t || "", rows: rowsInit(flow, Array.isArray(o.flow)), ask: ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : ""), full: full, fullOn: !!full };
@@ -270,6 +276,7 @@ var LN = (function () {
     if (help && VS) {
       const sheet = VS, i = Number(help.dataset.wordHelp), row = sheet.rows[i];
       if (!row.t.trim()) { toast("먼저 용어를 적어 주세요."); help.closest(".ln-vrow").querySelector("[data-lnvtt]").focus(); return; }
+      if (typeof WordHelp === "undefined" || !WordHelp.open) { toast("이 앱에서는 AI 설명을 아직 못 불러요 — 뜻을 직접 적어 주세요."); return; }   // word-help.js 를 안 끼운 앱
       WordHelp.open({term:row.t.trim(), meaning:row.d, source:[appInfo().cname,sheet.title,sheet.o.src].filter(Boolean).join(" · "),
         apply(text) {
           if (sheet !== VS || sheet.rows[i] !== row) throw Error("changed");

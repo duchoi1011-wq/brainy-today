@@ -150,7 +150,7 @@ function lbBook(p, v){
     <div class="lb-head"><p class="small muted">한 주제를 위에서 아래로 한 번에 읽어요. 부분마다 <b>☆ 즐겨찾기</b> · <b>✓ 이미 알아요</b>를 눌러 두면 차례에서 바로 가고, 아는 부분은 건너뛰어요. 다시 누르면 취소돼요.</p>
       ${LB.err ? `<p class="note" role="status">${esc(LB.err)}</p>` : !canWrite() && Object.keys(LB.pend).length ? `<p class="small muted" role="status">표시는 이 기기에 저장돼 있어요 — 연결되면 올려요.</p>` : ""}
       ${tool}${toc}${ask}</div>
-    <div class="lb-parts">${shown.map(x => lbPart(p, v, x, all, only)).join("") || `<p class="small muted">흐름이 비어 있어요.</p>`}${bar}</div>`;
+    <div class="lb-parts" data-learnpick data-learntitle="${esc(p.title)}" data-learnsrc="${esc("체화 교과서 · " + p.title)}">${shown.map(x => lbPart(p, v, x, all, only)).join("") || `<p class="small muted">흐름이 비어 있어요.</p>`}${bar}</div>`;
 }
 function lbNext(all, x, only){
   const at = all.findIndex(y => y.key === x.key && y.i === x.i);

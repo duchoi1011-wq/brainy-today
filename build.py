@@ -31,6 +31,12 @@ ANAV = (root / "src/app-nav.js").read_text(encoding="utf-8")
 PFIT = ("<style>" + (root / "src/phone-fit.css").read_text(encoding="utf-8") + "</style>\n<script>"
         + (root / "src/phone-fit.js").read_text(encoding="utf-8") + "</script>")
 SHIM = (root / "shim.js").read_text(encoding="utf-8") + ENGINE
+# 📒 학습 노트로(LN) · ✨ 고른 글 바꿔 보기(PX) — 모든 앱 기본 (2026-12-19). 앱 원본이 /*@include*/ 로 이미 끼웠으면 그대로 두고,
+# 없으면 emit() 이 앱 코드 바로 뒤에 끼운다(두 번 끼우지 않음). 고를 수 있는 곳은 앱이 정한 읽는 칸(LN.PICK_IN · [data-learnpick])뿐 — body 전체가 아니다.
+LN_JS = (root / "src/learn-note.js").read_text(encoding="utf-8")
+LN_CSS = (root / "src/learn-note.css").read_text(encoding="utf-8")
+PX_JS = (root / "src/pick-rewrite.js").read_text(encoding="utf-8")
+PX_CSS = (root / "src/pick-rewrite.css").read_text(encoding="utf-8")
 body = ""
 CUR = None
 PATCH_N = {}   # 앱마다 덧대기(patch) 수 — 0 이 기준
@@ -147,9 +153,25 @@ APPS = [
 APP_BY = {a["key"]: a for a in APPS}
 
 
+def px_coll(key, extra):
+    """바꾼 글 저장소 px.edit 를 받게 — colls 에 없으면 더하고, only 로 이 앱 것만(다른 앱 바꾼 글을 받지 않게). 이미 있으면 그대로."""
+    m = re.match(r'colls: \[([^\]]*)\]', extra)
+    if not m:
+        sys.exit(key + ": app_js extra 가 colls 로 시작해야 해요")
+    if '"px.edit"' not in m.group(1):
+        extra = extra[:m.end(1)] + ', "px.edit"' + extra[m.end(1):]
+    o = re.search(r'only: \{', extra)
+    if not o:
+        extra += ', only: {"px.edit": {app: "%s"}}' % key
+    elif '"px.edit": {app:' not in extra:
+        extra = extra[:o.end()] + '"px.edit": {app: "%s"}, ' % key + extra[o.end():]
+    return extra
+
+
 def app_js(key, extra=""):
-    """window.BRAINY_APP 글 — 이름·아이콘·설명은 앱 표에서, 그 앱만의 칸(colls·only 등)은 extra 로."""
+    """window.BRAINY_APP 글 — 이름·아이콘·설명은 앱 표에서, 그 앱만의 칸(colls·only 등)은 extra 로. px.edit(✨ 바꾼 글)는 모든 앱이 받는다."""
     a = APP_BY[key]
+    extra = px_coll(key, extra)
     return '{key: "%s", name: "%s", icon: "%s", sub: "%s"%s}' % (key, a["name"], a["icon"], a["sub"], ", " + extra if extra else "")
 
 
@@ -171,14 +193,28 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     d = out_dir if isinstance(out_dir, pathlib.Path) else root / out_dir
     d.mkdir(exist_ok=True)
     page = HEAD.format(engine=ENGINE, anav=ANAV, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
-                       gate_vars=gate_vars, css=css, app=app, up=up)
+                       gate_vars=gate_vars, css=px_css(body) + css, app=app, up=up)
     b = body  # 공개 저장소에 올라가는 코드 — 실명은 원본에도 넣지 않는다
-    page = page + b + tail + "\n" + PFIT + "\n</body>\n</html>\n"
+    page = page + b + px_inject(out_dir, b) + tail + "\n" + PFIT + "\n</body>\n</html>\n"
     ver = hashlib.sha1((page + SHIM).encode("utf-8")).hexdigest()[:10]
     (d / "index.html").write_text(page.replace("__VERSION__", ver), encoding="utf-8")
     (d / "version.txt").write_text(ver + "\n", encoding="utf-8")
     (d / "manifest.webmanifest").write_text(manifest + "\n", encoding="utf-8")
     print(f"{out_dir}/index.html", len(page) // 1024, "KB · 판", ver)
+
+def px_css(b):
+    """앱에 없는 LN · PX 모양 — 머리말 <style> 맨 앞(앱 규칙이 늘 이기게)."""
+    return ("" if LN_JS in b else LN_CSS + "\n") + ("" if PX_JS in b else PX_CSS + "\n")
+
+
+def px_inject(name, b):
+    """앱에 없는 LN · PX 코드를 앱 코드 바로 뒤에 한 번만. 앱이 이미 끼운 것은 다시 끼우지 않는다."""
+    for src, label in ((LN_JS, "learn-note.js"), (PX_JS, "pick-rewrite.js")):
+        if b.count(src) > 1:
+            sys.exit(f"{name}: {label} 가 두 번 끼워졌어요")
+    js = ("" if LN_JS in b else LN_JS + "\n") + ("" if PX_JS in b else PX_JS + "\n")
+    return "\n<script>\n" + js + "</script>" if js else ""
+
 
 def include():
     """원본의 /*@include 파일*/ 자리에 src/ 의 그 파일을 끼운다 (화면 코드를 역할별 파일로 나눠 둔 것)."""
@@ -257,7 +293,7 @@ include()
 emit("course", "강의 실습", "강의 실습", ("#F1F1F6", "#101117"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--s-sim);--g-ok:var(--s-done)",
      '<link rel="apple-touch-icon" href="cr-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="cr-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="cr-icon-64.png">',
-     app_js("course", 'colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}'),
+     app_js("course", 'colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}'),
      '{"id":"/brainy-today/course/","name":"강의 실습","short_name":"강의 실습","start_url":"./","scope":"./","display":"standalone","background_color":"#F1F1F6","theme_color":"#F1F1F6","icons":[{"src":"cr-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"cr-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", CR_BRAINY + BRAINY_CHAT)
 
@@ -269,7 +305,7 @@ include()
 emit("ad", "광고 실습", "광고 실습", ("#f4f6f2", "#141814"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--doing);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="ad-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="ad-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="ad-icon-64.png">',
-     app_js("ad", 'colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}'),
+     app_js("ad", 'colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}'),   # px.pos — 읽던 위치 기억(pick-rewrite.js)은 이 두 앱만
      '{"id":"/brainy-today/ad/","name":"광고 실습","short_name":"광고 실습","start_url":"./","scope":"./","display":"standalone","background_color":"#f4f6f2","theme_color":"#f4f6f2","icons":[{"src":"ad-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ad-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", AD_BRAINY + BRAINY_CHAT)
 

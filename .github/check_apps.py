@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""빌드된 열 앱(home·shortcuts·vocab·course·ad·ads·hub·mk·palace·content)과 shim.js 의 자바스크립트 문법을 node --check 로 검사한다.
+"""빌드된 앱(home·shortcuts·vocab·course·ad·pw·ads·hub·mk·cw·pose·bigrock·palace·content)과 shim.js 의 자바스크립트 문법을 node --check 로 검사한다.
+   또 앱마다 📒 학습 노트로(learn-note.js · LN) · ✨ 고른 글 바꿔 보기(pick-rewrite.js · PX)가 꼭 한 번씩 들었는지,
+   px.edit 를 그 앱 것만(only {app}) 받는지 본다 (2026-12-19 모든 앱 기본 — 빠지거나 두 번 끼워지지 않게).
 
   python3 .github/check_apps.py      # 문제 없으면 0, 있으면 1
 
@@ -27,7 +29,7 @@ def check(label, code):
 
 
 ok = check("shim.js", (root / "shim.js").read_text(encoding="utf-8"))
-for app in ("home", "shortcuts", "vocab", "course", "ad", "ads", "hub", "mk", "cw", "pose", "bigrock", "palace", "../content-plan"):   # 콘텐츠 기획은 옆 저장소 content-plan 에 조립된다 (없으면 건너뜀)
+for app in ("home", "shortcuts", "vocab", "course", "ad", "pw", "ads", "hub", "mk", "cw", "pose", "bigrock", "palace", "../content-plan"):   # 콘텐츠 기획은 옆 저장소 content-plan 에 조립된다 (없으면 건너뜀)
     if not (root / app / "index.html").exists():
         print(f"- {app} 없음 — 건너뜀")
         continue
@@ -38,5 +40,15 @@ for app in ("home", "shortcuts", "vocab", "course", "ad", "ads", "hub", "mk", "c
         ok = False
     for i, code in enumerate(blocks, 1):
         ok = check(f"{app}/index.html 스크립트 {i}", code) and ok
+    if app == "mk":   # 콘텐츠 관제로 넘기기만 하는 쪽
+        continue
+    n_ln, n_px = html.count("\nvar LN = window.LN"), html.count("\nvar PX = window.PX")
+    if n_ln != 1 or n_px != 1:
+        print(f"✗ {app}/index.html: 학습 노트(LN) {n_ln}번 · 바꿔 보기(PX) {n_px}번 — 둘 다 꼭 한 번이어야 해요")
+        ok = False
+    m = re.search(r"window\.BRAINY_APP = (\{.*?\});</script>", html)
+    if not m or '"px.edit"' not in m.group(1) or not re.search(r'"px\.edit": \{app: "[a-z]+"\}', m.group(1)):
+        print(f"✗ {app}/index.html: px.edit 를 그 앱 것만(only {{app}}) 받지 않아요")
+        ok = False
 print("✓ 모든 앱 문법 이상 없음" if ok else "문법 오류가 있어요")
 sys.exit(0 if ok else 1)

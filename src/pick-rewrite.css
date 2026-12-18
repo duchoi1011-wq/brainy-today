@@ -1,4 +1,8 @@
-/* ✨ 고른 글 바꿔 보기 — 강의 실습 · 광고 실습 공통 (pick-rewrite.js 의 모양 · 2026-12-14). 색은 받침 머리말의 --g-* 를 쓴다. */
+/* ✨ 고른 글 바꿔 보기 — 모든 Brainy 웹앱 공통 (pick-rewrite.js 의 모양 · 2026-12-14 · 모든 앱 2026-12-19). 색은 받침 머리말의 --g-* 를 쓴다. */
+/* 단추 바탕 — .btn 모양이 없는 앱에서도 보이게. :where 라 앱의 .btn · .chip 규칙이 늘 이긴다 */
+:where(.ln-pickbar, .ln-sheet, .px-new, .px-dlg) :where(.btn, .chip), :where(.btn.px-orph) { font: inherit; font-size: 14px; cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--g-line, #ddd); background: var(--g-card, #fff); color: var(--g-fg, #111); }
+:where(.ln-pickbar, .ln-sheet, .px-new, .px-dlg) :where(.btn.primary) { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); }
+:where(.ln-pickbar, .ln-sheet, .px-new, .px-dlg) :where(.btn, .chip):focus-visible, :where(.btn.px-orph):focus-visible { outline: 2px solid var(--g-acc, #2e5a4c); outline-offset: 2px; }
 .px-orig.px-on, .px-gone.px-on { display: none !important; }
 .px-orig.px-mark { text-decoration: underline 2px var(--g-acc, #2e5a4c); text-underline-offset: 3px; text-decoration-skip-ink: none; }
 .px-new { display: block; margin: 10px 0; padding: 10px 12px 12px; border: 1px solid var(--g-line, #ddd); border-left: 3px solid var(--g-acc, #2e5a4c); border-radius: 12px; background: var(--g-card, #fff); color: var(--g-fg, #111); font-style: normal; font-weight: 400; text-align: left; overflow-wrap: break-word; min-width: 0; }
