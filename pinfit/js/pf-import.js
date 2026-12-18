@@ -32,7 +32,7 @@
     return (malls || []).find((m) => (m.hosts || []).some((x) => h === x || h.endsWith('.' + x))) || null;
   };
   const CATW = [['knit', /니트|스웨터|가디건|카디건|풀오버|knit|sweater|cardigan/i], ['jacket', /자켓|재킷|블레이저|블루종|점퍼|jacket|blazer|blouson/i], ['coat', /코트|coat|트렌치/i],
-    ['jeans', /데님|청바지|진\b|jeans|denim/i], ['pants', /슬랙스|팬츠|바지|치노|트라우저|조거|pants|trousers|slacks|chino/i], ['tee', /티셔츠|반팔|긴팔|\b티\b|t-?shirt|tee|맨투맨|스웨트셔츠|후드/i], ['shirt', /셔츠|남방|shirt|블라우스|blouse/i]];
+    ['shirt', /^(?!.*(팬츠|바지|슬랙스|pants|trousers)).*(셔츠|남방|shirt|블라우스|blouse)/i], ['jeans', /데님|청바지|진\b|jeans|denim/i], ['pants', /슬랙스|팬츠|바지|치노|트라우저|조거|pants|trousers|slacks|chino/i], ['tee', /티셔츠|반팔|긴팔|\b티\b|t-?shirt|tee|맨투맨|스웨트셔츠|후드/i], ['shirt', /셔츠|남방|shirt|블라우스|blouse/i]];
   I.guessCat = function (name) { const s = String(name || ''); for (const [c, re] of CATW) if (re.test(s)) return c; return null; };
 
   /* 사이즈표 글 → 옷 치수 표 또는 몸 치수 기준표 */
