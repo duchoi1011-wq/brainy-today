@@ -82,7 +82,7 @@ ol.dqp { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .dq-plan .btn.dqp-c b { font-weight: 700; }
 .dq-plan .btn[aria-pressed="true"].dqp-c, .dq-plan .btn[aria-pressed="true"].dqp-new { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .dqp-part { display: grid; gap: 4px; padding: 6px 0 0; }
-.dqp-foot { display: grid; gap: 6px; position: sticky; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); z-index: 2; background: var(--bg); padding: 8px 0 2px; border-top: 1px solid var(--line); }
+.dqp-foot { display: grid; gap: 6px; position: sticky; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 2; background: var(--bg); padding: 8px 0 2px; border-top: 1px solid var(--line); }
 .dqp-cnt { font-weight: 600; }
 @media (pointer: coarse), (max-width: 600px) {
   .dq-plan .btn, .dq-redo .btn { min-height: 44px; min-width: 44px; }
@@ -94,3 +94,5 @@ ol.dqp { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .dqp-foot .btn { padding-inline: 8px; }
 .dqp-r { scroll-margin-block: 110px 180px; }
 .dqp-r input { scroll-margin-block: 130px 200px; }
+.dqp-part textarea { width: 100%; min-width: 0; line-height: 1.5; resize: vertical; }
+.dqp-search summary { min-height: 44px; line-height: 36px; }

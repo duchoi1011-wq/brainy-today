@@ -453,7 +453,7 @@
   function dayPickBtn(r, t, why, step, dis) {
     return '<button type="button" class="btn dqp-c" data-act="dayp-pick" data-row="' + r.i + '" data-k="' + esc(t.key) + '" aria-pressed="' + (r.pick === t.key) + '"' + dis + ">" +
       "<b>" + esc(noT(t.title)) + "</b>" + (t.proj ? '<span class="small muted">' + esc(t.proj) + "</span>" : "") +
-      (why ? '<span class="small dq-why">' + esc(why) + "</span>" : "") + (step ? '<span class="small">▶ 오늘 할 부분: ' + esc(clip(step, 90)) + "</span>" : "") + "</button>";
+      (why ? '<span class="small dq-why">' + esc(why) + "</span>" : "") + (step ? '<span class="small">▶ 오늘 할 부분: ' + esc(step) + "</span>" : "") + "</button>";
   }
   function dayPlanRes(r, dis) {
     var q = String(r.q || "").toLowerCase().replace(/\s+/g, ""); if (!q) return "";
@@ -462,7 +462,7 @@
     return hit.length ? hit.map(function (t) { return dayPickBtn(r, t, "", dayStep(t), dis); }).join("") : '<p class="small muted">맞는 열린 태스크가 없어요</p>';
   }
   function dayPlanLink(r, dis) {
-    var h = '<div class="dqp-link" role="group" aria-label="이을 일 고르기">' + (r.cands.length ? '<p class="small muted">어떤 태스크에서 이어갈까요?</p>' : "");
+    var h = '<div class="dqp-link" role="group" aria-label="이을 일 고르기">' + (r.cands.length && !r.question ? '<p class="small muted">어떤 태스크에서 이어갈까요?</p>' : "");
     var shown = {};
     r.cands.forEach(function (c) { var t = dayTaskOpen(c.key); if (!t) return; shown[t.key] = 1; h += dayPickBtn(r, t, c.why, c.step || dayStep(t), dis); });
     var pk = r.pick && r.pick !== "__new" && !shown[r.pick] ? dayTaskOpen(r.pick) : null;
@@ -470,8 +470,8 @@
     h += '<button type="button" class="btn dqp-new" data-act="dayp-pick" data-row="' + r.i + '" data-k="__new" aria-pressed="' + (r.pick === "__new") + '"' + dis + ">오늘만 새 일</button>";
     h += '<details class="dqp-search small"' + (r.q ? " open" : "") + '><summary>다른 태스크 찾기</summary><label class="sr" for="dqp-s-' + r.i + '">' + (r.i + 1) + '번 줄 이을 태스크 찾기</label><input id="dqp-s-' + r.i + '" class="dq-ed dqp-s" type="search" data-dp="q" data-row="' + r.i + '" placeholder="🔍 다른 태스크 찾아 잇기" value="' + esc(r.q || "") + '" autocomplete="off"' + dis + ">";
     h += '<div class="dqp-res" id="dqp-res-' + r.i + '">' + dayPlanRes(r, dis) + "</div></details>";
-    if (r.pick && r.pick !== "__new") h += '<div class="dqp-part"><label class="small muted" for="dqp-p-' + r.i + '">오늘 할 부분</label><input id="dqp-p-' + r.i + '" class="dq-ed" data-dp="part" data-row="' + r.i + '" value="' + esc(r.part || "") + '" autocomplete="off"' + dis + "></div>";
-    if (r.how || r.pick) h += '<div class="dqp-part"><label class="small muted" for="dqp-h-' + r.i + '">방법</label><input id="dqp-h-' + r.i + '" class="dq-ed" data-dp="how" data-row="' + r.i + '" value="' + esc(r.how || "") + '" placeholder="어떻게 할까요? (선택)" autocomplete="off"' + dis + "></div>";
+    if (r.pick && r.pick !== "__new") h += '<div class="dqp-part"><label class="small muted" for="dqp-p-' + r.i + '">오늘 할 부분</label><textarea rows="1" maxlength="200" id="dqp-p-' + r.i + '" class="dq-ed grow" data-dp="part" data-row="' + r.i + '" autocomplete="off"' + dis + ">" + esc(r.part || "") + "</textarea></div>";
+    if (r.how || (r.pick && r.pick !== "__new") || r.ok) h += '<div class="dqp-part"><label class="small muted" for="dqp-h-' + r.i + '">방법</label><textarea rows="1" maxlength="200" id="dqp-h-' + r.i + '" class="dq-ed grow" data-dp="how" data-row="' + r.i + '" placeholder="어떻게 할까요? (선택)" autocomplete="off"' + dis + ">" + esc(r.how || "") + "</textarea></div>";
     return h + "</div>";
   }
   function dayPlanTarget(r, dis) {
@@ -488,12 +488,12 @@
   function dayPlanRow(P, r, w) {
     var need = r.skip ? "" : dayNeed(r), dis = w && P.status === "ready" ? "" : " disabled", ri = ' data-row="' + r.i + '"', okd = r.ok && !need;
     var h = '<li class="dqp-r' + (r.skip ? " skip" : okd ? " ok" : need ? " need" : "") + '" data-row="' + r.i + '">';
-    h += '<div class="dqp-top"><span class="pill dqp-op' + (r.op === "add" ? "" : " accent") + '">' + DAY_OPK[r.op] + "</span>" +
+    h += '<div class="dqp-top"><span class="pill dqp-op' + (r.op === "add" ? "" : " accent") + '">' + (r.op === "add" ? r.i + 1 : DAY_OPK[r.op]) + "</span>" +
       '<label class="sr" for="dqp-t-' + r.i + '">' + (r.i + 1) + '번 줄 제목</label><input id="dqp-t-' + r.i + '" class="dq-ed dqp-title" data-dp="text" data-row="' + r.i + '" value="' + esc(r.text) + '" autocomplete="off"' + (r.skip || r.op !== "add" ? " readonly" : "") + dis + "></div>";
     if (r.raw && r.raw !== r.text) h += '<details class="small muted"><summary>말한 내용</summary>' + esc(r.raw) + "</details>";
     var meta = r.op === "add" ? dayMeta({ time: r.time, slot: r.slot, dur: r.dur, t3: r.t3, app: r.app, how: "" }) : "";
     if (meta) h += '<p class="dq-meta">' + meta + "</p>";
-    if (r.question && !r.skip) h += '<p class="small dqp-q">❓ ' + esc(r.question) + "</p>";
+    if (r.question && !r.skip && !r.ok) h += '<p class="small dqp-q">❓ ' + esc(r.question) + "</p>";
     if (!r.skip) h += r.op === "add" ? dayPlanLink(r, dis) : dayPlanTarget(r, dis);
     if (need && (r.op !== "add" || !r.text || r.pick)) h += '<p class="small dqp-need">' + esc(need) + "</p>";
     h += '<div class="row dq-acts">' + (r.skip ? "" : '<button type="button" class="btn' + (okd ? " primary" : "") + '" data-act="dayp-ok"' + ri + ' aria-pressed="' + okd + '"' + (need ? " disabled" : dis) + ">" + (okd ? "✓ 확인함" : "✓ 확인") + "</button>") +

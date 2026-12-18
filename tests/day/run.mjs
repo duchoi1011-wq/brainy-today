@@ -140,7 +140,7 @@ async function say(s) {
 /* 계획 검토 — 말 → 검토 칸(저장 없음) → 줄마다 고르기 · 확인 → 반영 */
 const PLAN = "#day-plan", PREADY = `document.querySelector('#day-plan[data-st="ready"]')`;
 async function plan(s) { await say(s); await waitFor(PREADY, 6000, "계획 검토 칸"); }
-const planRows = () => ev(`[...document.querySelectorAll('#day-plan li.dqp-r')].map(li => ({ i: li.getAttribute('data-row'), t: li.querySelector('.dqp-title').value, op: li.querySelector('.dqp-op').textContent,
+const planRows = () => ev(`[...document.querySelectorAll('#day-plan li.dqp-r')].map(li => ({ i: li.getAttribute('data-row'), t: li.querySelector('.dqp-title').value, op: li.querySelector('.dqp-op.accent')?.textContent || '새 일',
   need: li.classList.contains('need'), cands: [...li.querySelectorAll('[data-act="dayp-pick"]')].map(b => b.getAttribute('data-k')), targets: [...li.querySelectorAll('[data-act="dayp-target"]')].map(b => ({ id: b.getAttribute('data-id'), t: b.querySelector('b').textContent })) }))`);
 const rowSel = (i) => `#day-plan li.dqp-r[data-row="${i}"]`;
 async function pickTask(i, key) {
@@ -465,6 +465,7 @@ await test(11, "다시 정리 — 미시작 말 입력만 원문으로 · 반영
   await shot("11-plan-phone");
   ok(ph.top >= ph.fb - 1 && ph.w <= 390, "폰 검토 칸이 가리거나 넘침: " + JSON.stringify(ph));
   ok(!ph.small.length, "44px 안 되는 단추: " + ph.small);
+  ok(await ev(`document.querySelector('[data-act=dayp-apply]').getBoundingClientRect().bottom <= document.querySelector('.tabs').getBoundingClientRect().top`), "반영 단추와 아래 탭 겹침");
   await click('#day-plan [data-act="dayp-cancel"]'); await size(1280, 900);
 });
 
