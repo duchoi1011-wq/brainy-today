@@ -5,10 +5,11 @@
   const KEY = 'pinfit.owner.v1';
   const C = () => PF.fit.cfg();
 
+  /* 몸 치수 이력 기록(pf-body) · 쇼핑몰 바로가기 설정(malls: fav 즐겨찾기 · hidden 숨김 · order 순서 · custom 직접 넣은 몰)도 이 문서에 둔다 */
   const S = (PF.store = {
     KEY,
     blank() {
-      return { v: 1, createdAt: PF.now(), updatedAt: PF.now(), me: { nick: '', sex: 'x', body: {}, fitPref: { top: 'regular', bottom: 'regular' }, fitAdjust: { top: {}, bottom: {} } }, closet: [], candidates: [], orders: [], seenIntro: false };
+      return { v: 1, createdAt: PF.now(), updatedAt: PF.now(), me: { nick: '', sex: 'x', body: {}, bodyLog: [], fitPref: { top: 'regular', bottom: 'regular' }, fitAdjust: { top: {}, bottom: {} } }, closet: [], candidates: [], orders: [], malls: { fav: null, hidden: [], order: [], custom: [] }, seenIntro: false };
     },
     load() {
       const s = PF.ls.get(KEY);
@@ -21,6 +22,22 @@
       s.me.fitPref = Object.assign({ top: 'regular', bottom: 'regular' }, s.me.fitPref || {});
       s.me.fitAdjust = Object.assign({ top: {}, bottom: {} }, s.me.fitAdjust || {});
       for (const k of ['closet', 'candidates', 'orders']) if (!Array.isArray(s[k])) s[k] = [];
+      if (!Array.isArray(s.me.bodyLog)) s.me.bodyLog = [];
+      /* 옛 「몸 치수」 칸(예시 아님)은 날짜가 붙은 기록으로 옮긴다 — 같은 날 넣은 값은 한 기록으로 */
+      const old = Object.entries(s.me.body || {}).filter(([k, v]) => v && v.src !== 'example' && PF.num(v.v) != null && C().body[k]);
+      if (old.length) {
+        const byDay = {};
+        for (const [k, v] of old) {
+          const day = /^\d{4}-\d{2}-\d{2}/.test(v.at || '') ? v.at.slice(0, 10) : PF.bodyLog.today();
+          const method = v.src === 'estimated' ? 'estimate' : 'tape';
+          const e = (byDay[day + method] = byDay[day + method] || { id: PF.uid(8), date: day, method, source: '예전 핀핏 입력', values: {}, note: '', at: PF.now() });
+          e.values[k] = PF.num(v.v);
+          delete s.me.body[k];
+        }
+        for (const e of Object.values(byDay)) s.me.bodyLog.push(e);
+      }
+      s.malls = Object.assign({ fav: null, hidden: [], order: [], custom: [] }, s.malls || {});
+      for (const k of ['hidden', 'order', 'custom']) if (!Array.isArray(s.malls[k])) s.malls[k] = [];
       for (const o of s.orders) {
         /* 옛 의뢰: 옷마다 고유 표(gk) — 회신은 이 표로 옷을 찾는다. 몸 치수는 부위마다 다시 골라야 보냄(옛 「전부 보내기」는 끔) */
         for (const g of o.garments || []) { if (!g.gk) g.gk = PF.uid(8); g.snap = g.snap || {}; if (!g.snap.src) g.snap.src = {}; }
@@ -50,6 +67,7 @@
     s.closet = s.closet.filter((x) => !x.example);
     s.candidates = s.candidates.filter((x) => !x.example);
     s.orders = s.orders.filter((x) => !x.example);
+    s.me.bodyLog = (s.me.bodyLog || []).filter((x) => !x.example);
     return s;
   };
   S.hasExample = (s) => Object.values(s.me.body).some((v) => v && v.src === 'example') || s.closet.some((x) => x.example) || s.candidates.some((x) => x.example) || s.orders.some((x) => x.example);
@@ -74,7 +92,7 @@
     }
     o.garments.push({
       gk: PF.uid(8), gid: item.id,
-      snap: { name: item.name || '이름 없는 옷', cat: item.cat, size: item.size || '', brand: item.brand || '', url: PF.safeUrl(item.url), values, src, example: !!item.example },
+      snap: { name: item.name || '이름 없는 옷', cat: item.cat, size: item.size || '', brand: item.brand || '', url: PF.safeUrl(item.url), img: /^https:\/\//.test(PF.safeUrl(item.img)) ? PF.safeUrl(item.img) : '', values, src, example: !!item.example },
       targets: (targets || []).map((t) => ({ area: t.area, from: PF.num(t.from), to: PF.num(t.to), how: t.how || '' })),
       cautions: cautions || '', links: item.url ? [PF.safeUrl(item.url)].filter(Boolean) : [],
     });
@@ -108,7 +126,7 @@
       k: 'order', v: 1, orderId: o.id, at: PF.now(), expires: o.share && o.share.expires,
       title: o.title, ownerNick: (s.me.nick || '').slice(0, 20) || '의뢰인', tailorName: o.tailorName, goal: o.goal, due: o.due, budget: o.budget, example: !!o.example,
       garments: o.garments.map((g, gi) => ({
-        gi, gk: g.gk, name: g.snap.name, cat: g.snap.cat, size: g.snap.size, brand: g.snap.brand, url: g.snap.url, values: g.snap.values, src: g.snap.src || {}, example: !!g.snap.example,
+        gi, gk: g.gk, name: g.snap.name, cat: g.snap.cat, size: g.snap.size, brand: g.snap.brand, url: g.snap.url, img: g.snap.img || '', values: g.snap.values, src: g.snap.src || {}, example: !!g.snap.example,
         targets: g.targets.map((t) => ({ area: t.area, from: PF.num(t.from), to: PF.num(t.to), how: t.how || '' })),
         cautions: g.cautions, links: (g.links || []).map(PF.safeUrl).filter(Boolean),
       })),

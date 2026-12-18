@@ -1,0 +1,20 @@
+{
+  "_about": "쇼핑몰 바로가기. 주소는 2026-12-18 ego 브라우저로 열어 확인. {q} 자리에 찾을 말이 들어간다. 로그인은 각 몰에서 사용자가 직접 — 핀핏은 로그인 여부를 모르고 계정 정보를 다루지 않는다. list: 추천·검색 목록에서 「핀핏 담기」로 여러 벌을 한 번에 고를 수 있는 몰(상품 카드에 링크가 있음). 없으면 상품 상세에서 한 벌씩. hosts: 붙여 넣은 링크로 몰을 알아보는 주소.",
+  "checkedAt": "2026-12-18",
+  "malls": [
+    { "id": "musinsa", "name": "무신사", "about": "남녀 캐주얼 · 실측표가 거의 다 있음", "home": "https://www.musinsa.com/main/musinsa/recommend", "search": "https://www.musinsa.com/search/goods?keyword={q}", "like": "https://www.musinsa.com/like/goods", "hosts": ["musinsa.com", "musinsa.onelink.me", "musinsa.link"], "list": true, "fav": true },
+    { "id": "29cm", "name": "29CM", "about": "감도 높은 브랜드 셀렉트", "home": "https://www.29cm.co.kr/", "search": "https://www.29cm.co.kr/store/search?keyword={q}", "like": "https://www.29cm.co.kr/mypage/like", "hosts": ["29cm.co.kr", "29cm.link"], "list": true, "fav": true },
+    { "id": "uniqlo", "name": "유니클로", "about": "기본템 · 신체 기준 사이즈표", "home": "https://www.uniqlo.com/kr/ko/", "search": "https://www.uniqlo.com/kr/ko/search?q={q}", "hosts": ["uniqlo.com"], "list": true, "fav": true },
+    { "id": "wconcept", "name": "W컨셉", "about": "디자이너 브랜드", "home": "https://www.wconcept.co.kr/", "search": "https://display.wconcept.co.kr/search?keyword={q}", "hosts": ["wconcept.co.kr"], "list": false, "fav": true },
+    { "id": "ssf", "name": "SSF샵", "about": "삼성물산 브랜드", "home": "https://www.ssfshop.com/", "search": "https://www.ssfshop.com/search/result?keyword={q}", "hosts": ["ssfshop.com"], "list": false },
+    { "id": "hfashion", "name": "H패션몰", "about": "한섬 · 현대 브랜드", "home": "https://www.hfashionmall.com/main", "search": "https://www.hfashionmall.com/search/view?searchWord={q}", "hosts": ["hfashionmall.com"], "list": false },
+    { "id": "eql", "name": "EQL", "about": "한섬 편집숍", "home": "https://www.eqlstore.com/", "search": "https://www.eqlstore.com/public/search/keyword?searchWord={q}", "hosts": ["eqlstore.com"], "list": false },
+    { "id": "kolon", "name": "코오롱몰", "about": "코오롱 브랜드 · 둘레 표기 많음", "home": "https://www.kolonmall.com/", "search": "https://www.kolonmall.com/Search?keyword={q}", "hosts": ["kolonmall.com"], "list": true },
+    { "id": "zara", "name": "ZARA", "about": "사이즈표는 상세에서 직접 열기", "home": "https://www.zara.com/kr/ko/", "search": "https://www.zara.com/kr/ko/search?searchTerm={q}", "hosts": ["zara.com"], "list": true },
+    { "id": "hm", "name": "H&M", "about": "사이즈 가이드는 신체 기준", "home": "https://www2.hm.com/ko_kr/index.html", "search": "https://www2.hm.com/ko_kr/search-results.html?q={q}", "hosts": ["hm.com"], "list": true },
+    { "id": "cos", "name": "COS", "about": "옷 실측 가이드(영문 부위명)", "home": "https://www.cos.com/ko-kr", "search": "https://www.cos.com/ko-kr/dpo/searchResult.html?searchQuery={q}", "hosts": ["cos.com"], "list": true },
+    { "id": "ably", "name": "에이블리", "about": "여성 캐주얼 마켓", "home": "https://m.a-bly.com/", "search": "https://m.a-bly.com/search?keyword={q}", "hosts": ["a-bly.com", "ably.link"], "list": false },
+    { "id": "zigzag", "name": "지그재그", "about": "여성 쇼핑몰 모음", "home": "https://zigzag.kr/", "search": "https://zigzag.kr/search?keyword={q}", "hosts": ["zigzag.kr"], "list": false },
+    { "id": "naver", "name": "네이버쇼핑", "about": "스마트스토어 · 가격비교", "home": "https://shopping.naver.com/ns/home", "search": "https://search.shopping.naver.com/ns/search?query={q}", "hosts": ["naver.com", "naver.me"], "list": false }
+  ]
+}

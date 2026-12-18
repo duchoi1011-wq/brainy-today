@@ -13,16 +13,42 @@
   "groups": { "top": "상의·아우터", "bottom": "하의" },
   "fitPrefs": { "slim": "몸에 맞게", "regular": "보통", "relaxed": "여유 있게" },
   "body": {
-    "height":   { "label": "키",            "how": "맨발로 벽에 붙어 정수리까지" },
-    "weight":   { "label": "몸무게",        "unit": "kg", "how": "아침 공복 기준" },
-    "shoulder": { "label": "어깨너비",      "how": "등 쪽에서 왼쪽 어깨 끝 뼈 → 오른쪽 어깨 끝 뼈, 직선" },
-    "chest":    { "label": "가슴둘레",      "how": "겨드랑이 바로 아래 가장 두꺼운 곳을 한 바퀴, 숨 편히" },
-    "waist":    { "label": "허리둘레",      "how": "바지를 입는 높이(보통 배꼽 아래)를 한 바퀴" },
-    "hip":      { "label": "엉덩이둘레",    "how": "엉덩이 가장 튀어나온 곳을 한 바퀴" },
-    "thigh":    { "label": "허벅지둘레",    "how": "가랑이 바로 아래 가장 굵은 곳을 한 바퀴" },
-    "arm":      { "label": "팔길이",        "how": "어깨 끝 뼈 → 팔을 내린 채 손목뼈까지" },
-    "inseam":   { "label": "다리 안쪽 길이", "how": "가랑이 → 바닥까지 (맨발)" }
+    "height":   { "label": "키",            "unit": "cm", "how": "맨발로 벽에 붙어 정수리까지", "aka": ["키", "신장"] },
+    "weight":   { "label": "몸무게",        "unit": "kg", "how": "아침 공복 기준", "aka": ["몸무게", "체중"] },
+    "head":     { "label": "머리둘레",      "how": "이마와 뒤통수 가장 튀어나온 곳을 한 바퀴", "aka": ["머리둘레", "머리"], "note": "모자 고를 때만" },
+    "neck":     { "label": "목둘레",        "how": "목젖 바로 아래를 한 바퀴", "aka": ["목둘레", "목"] },
+    "shoulder": { "label": "어깨너비",      "how": "등 쪽에서 왼쪽 어깨 끝 뼈 → 오른쪽 어깨 끝 뼈, 직선", "aka": ["어깨너비", "어깨"] },
+    "chest":    { "label": "가슴둘레",      "how": "겨드랑이 바로 아래 가장 두꺼운 곳을 한 바퀴, 숨 편히", "aka": ["가슴둘레", "가슴"] },
+    "abdomen":  { "label": "복부둘레",      "how": "배꼽 높이를 한 바퀴", "aka": ["복부둘레", "복부", "배둘레"], "note": "바지 허리와 달라요 — 옷 계산에 안 써요" },
+    "waist":    { "label": "바지 허리둘레", "how": "바지를 입는 높이(보통 배꼽 아래)를 한 바퀴", "aka": ["바지허리", "허리둘레", "허리"] },
+    "hip":      { "label": "엉덩이둘레",    "how": "엉덩이 가장 튀어나온 곳을 한 바퀴", "aka": ["엉덩이둘레", "엉덩이", "힙"] },
+    "thigh":    { "label": "허벅지둘레",    "how": "가랑이 바로 아래 가장 굵은 곳을 한 바퀴", "aka": ["허벅지둘레", "허벅지"], "fromSides": ["thighL", "thighR"] },
+    "thighL":   { "label": "왼 허벅지둘레", "how": "왼쪽 가랑이 바로 아래 가장 굵은 곳", "aka": ["왼허벅지둘레", "왼허벅지", "좌허벅지", "허벅지좌"] },
+    "thighR":   { "label": "오른 허벅지둘레", "how": "오른쪽 가랑이 바로 아래 가장 굵은 곳", "aka": ["오른허벅지둘레", "오른허벅지", "우허벅지", "허벅지우"] },
+    "calf":     { "label": "종아리둘레",    "how": "종아리 가장 굵은 곳을 한 바퀴", "aka": ["종아리둘레", "종아리"] },
+    "ankle":    { "label": "발목둘레",      "how": "복사뼈 바로 위 가장 가는 곳", "aka": ["발목둘레", "발목"] },
+    "armCircL": { "label": "왼 상완둘레",   "how": "왼팔 어깨와 팔꿈치 사이 가장 굵은 곳을 한 바퀴", "aka": ["왼상완둘레", "왼팔둘레", "좌상완둘레", "좌팔둘레", "상완둘레좌", "팔둘레좌"], "note": "팔 굵기예요 — 팔길이와 달라요" },
+    "armCircR": { "label": "오른 상완둘레", "how": "오른팔 어깨와 팔꿈치 사이 가장 굵은 곳을 한 바퀴", "aka": ["오른상완둘레", "오른팔둘레", "우상완둘레", "우팔둘레", "상완둘레우", "팔둘레우"], "note": "팔 굵기예요 — 팔길이와 달라요" },
+    "arm":      { "label": "팔길이",        "how": "어깨 끝 뼈 → 팔을 내린 채 손목뼈까지", "aka": ["팔길이"] },
+    "inseam":   { "label": "다리 안쪽 길이", "how": "가랑이 → 바닥까지 (맨발)", "aka": ["다리안쪽길이", "안쪽길이", "인심"] },
+    "armMuscleL": { "label": "왼 상완 근육둘레", "how": "인바디 결과지의 팔 근육둘레", "aka": ["왼팔근육둘레", "좌팔근육둘레", "왼상완근육둘레", "팔근육둘레좌"], "ref": true, "note": "근육만의 둘레라 참고만 — 옷 계산에 안 써요" },
+    "armMuscleR": { "label": "오른 상완 근육둘레", "how": "인바디 결과지의 팔 근육둘레", "aka": ["오른팔근육둘레", "우팔근육둘레", "오른상완근육둘레", "팔근육둘레우"], "ref": true, "note": "근육만의 둘레라 참고만 — 옷 계산에 안 써요" }
   },
+  "bodyGroups": [
+    { "label": "기본", "keys": ["height", "weight"] },
+    { "label": "윗몸", "keys": ["shoulder", "chest", "neck", "arm", "armCircL", "armCircR"] },
+    { "label": "허리 · 아랫몸", "keys": ["waist", "abdomen", "hip", "thigh", "thighL", "thighR", "inseam", "calf", "ankle"] },
+    { "label": "그 밖 · 참고", "keys": ["head", "armMuscleL", "armMuscleR"] }
+  ],
+  "bodyMethods": {
+    "tape":     { "label": "줄자 실측",       "kind": "measured", "short": "실측" },
+    "tailor":   { "label": "수선사·매장 실측", "kind": "measured", "short": "실측" },
+    "inbody":   { "label": "인바디",          "kind": "estimated", "short": "인바디 추정", "aka": ["인바디", "inbody", "체성분"] },
+    "old":      { "label": "옛 기록",         "kind": "old", "short": "옛 기록", "aka": ["옛", "과거", "예전", "old"] },
+    "estimate": { "label": "추정",            "kind": "estimated", "short": "추정", "aka": ["추정"] },
+    "other":    { "label": "기타",            "kind": "old", "short": "기타" }
+  },
+  "bodyLog": { "_about": "줄자·수선사 실측이 이 날수 안이면 「최근 실측」으로 옷 계산에 쓴다. 넘으면 「과거 실측」 — 추정처럼 참고만.", "freshDays": 365 },
   "areas": {
     "top": {
       "shoulder": { "label": "어깨너비", "flat": "어깨 끝 솔기 → 반대쪽 끝 솔기", "kind": "straight", "body": "shoulder", "weight": 3, "tol": 1.5,
@@ -92,5 +118,5 @@
     "canceled": { "label": "취소",            "by": "me" }
   },
   "tailorStatuses": ["accepted", "working", "question", "done"],
-  "srcLabels": { "measured": "실측", "listed": "표기", "estimated": "추정", "example": "예시", "tailor": "수선사 잼", "target": "목표값" }
+  "srcLabels": { "measured": "실측", "listed": "표기", "estimated": "추정", "example": "예시", "tailor": "수선사 잼", "target": "목표값", "past": "과거 기록", "inbody": "인바디 추정" }
 }

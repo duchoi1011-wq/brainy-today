@@ -94,7 +94,7 @@
   function renderList(err) {
     cur = null;
     const list = Object.entries(T.orders).sort((a, b) => String(b[1].openedAt).localeCompare(String(a[1].openedAt)));
-    view.innerHTML = `<div><span class="eyebrow">PINFIT · 수선사용</span><h1>받은 수선 의뢰</h1></div>
+    view.innerHTML = `<div><span class="eyebrow">핀핏 · 수선사용</span><h1>받은 수선 의뢰</h1></div>
       ${err ? `<div class="banner bad">${e(err)}</div>` : ''}
       <p class="fine">의뢰인이 보낸 링크를 열면 그 의뢰 한 건만 보여요. 이 화면은 이 기기에서 연 의뢰만 기억해요.</p>
       ${list.length ? `<section class="card"><div class="list">${list.map(([id, x]) => x.expired ? `<div class="item"><span class="grow"><b>기한 지난 의뢰</b><span class="tiny">${e(PF.day(x.expires))}에 끝남 · 내용은 이 기기에서 지웠어요 · 의뢰인에게 새 링크를 받아 주세요</span></span><button class="btn sm ghost" data-act="forget-id" data-id="${e(id)}">목록에서 빼기</button></div>` : `<a class="item" href="#s=${id}"><span class="thumb">${x.p.garments[0] ? PF.preview(x.p.garments[0].cat, x.p.garments[0].values, x.p.garments[0].targets) : ''}</span><span class="grow"><b>${e(x.p.title)}</b><span class="row"><span class="pill">${e(x.p.ownerNick)}</span>${x.state.status ? `<span class="pill brass">${e(C.orderStatus[x.state.status].label)}</span>` : '<span class="pill warn">아직 회신 안 함</span>'}</span></span><span class="chev">›</span></a>`).join('')}</div></section>` : ''}
@@ -124,13 +124,14 @@
         <label class="field"><span>견적</span><input type="text" data-s="quote" maxlength="60" value="${e(st.quote)}" placeholder="예: 15,000원"></label></div>
         <label class="field"><span>의뢰인에게 메모</span><textarea data-s="memo" maxlength="${C.share.memoMax}" placeholder="예: 접수했어요. 밑단은 체인 스티치로 할게요.">${e(st.memo)}</textarea></label>
         <details ${Object.keys(st.per).length ? 'open' : ''}><summary>옷마다 메모 · 수선 뒤 잰 값</summary><div class="stack">${per}</div></details>
-        <button class="btn brass" data-act="reply">회신 링크 만들기</button>
+        <button class="btn" data-act="reply">회신 링크 만들기</button>
         <div id="replyout">${lastLink ? replyOut(lastLink) : ''}</div></section>
       ${x.replies.length ? `<section class="card"><h2>보낸 회신</h2><ul class="timeline">${x.replies.slice().reverse().map((r) => `<li><time>${e(PF.date(r.at))}</time><span><b>${e(C.orderStatus[r.status].label)}</b> ${e(r.memo || '')} <span class="tiny">#${r.seq}</span></span></li>`).join('')}</ul></section>` : ''}
       <button class="btn sm danger" style="align-self:flex-start" data-act="forget">이 기기에서 이 의뢰 지우기</button>`;
   }
   function replyOut(link) {
-    return `<div class="linkbox">${e(link)}</div><div class="row"><button class="btn sm" data-act="copy">복사</button>${navigator.share ? '<button class="btn sm ghost" data-act="share">공유…</button>' : ''}</div>
+    const qr = PF.qrSvg ? PF.qrSvg(link, '회신 링크 QR') : '';
+    return `${qr ? `<div class="qr">${qr}<p class="tiny grow">의뢰인이 매장에 있으면 폰 카메라로 이 QR을 찍게 하세요 — 의뢰를 만든 그 폰에서 열려야 반영돼요.</p></div>` : ''}<div class="linkbox">${e(link)}</div><div class="row"><button class="btn sm" data-act="copy">복사</button>${navigator.share ? '<button class="btn sm ghost" data-act="share">공유…</button>' : ''}</div>
       <p class="tiny">이 링크는 의뢰인의 기기에서만 열려요(열쇠가 그 기기에 있음). 메신저로 의뢰인에게 보내 주세요.</p>`;
   }
 

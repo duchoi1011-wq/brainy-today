@@ -36,7 +36,7 @@
     const srcs = new Set();
     for (const g of p.garments) for (const a of Object.keys(g.values || {})) srcs.add((g.src || {})[a] || '');
     const unsure = ['listed', 'example', 'target', 'estimated', ''].filter((x) => srcs.has(x));
-    let h = `<div class="card accent"><span class="eyebrow">Alteration order · 수선 의뢰서</span><h1>${e(p.title || '수선 의뢰')}</h1>` +
+    let h = `<div class="card accent"><span class="eyebrow">수선 의뢰서</span><h1>${e(p.title || '수선 의뢰')}</h1>` +
       `<div class="row"><span class="pill ink">${p.ownerNick && p.ownerNick !== '의뢰인' ? '의뢰인 ' + e(p.ownerNick) : '의뢰인'}</span>${p.tailorName ? `<span class="pill">받는 곳 ${e(p.tailorName)}</span>` : ''}<span class="pill">${p.garments.length}벌</span>${p.due ? `<span class="pill warn">희망일 ${e(p.due)}</span>` : ''}${p.budget ? `<span class="pill">예산 ${e(p.budget)}</span>` : ''}${p.example ? '<span class="pill ex">예시 의뢰</span>' : ''}</div>` +
       (p.goal ? `<p class="sub">${e(p.goal)}</p>` : '') +
       `<p class="tiny">숫자는 옷을 바닥에 펴서 잰 단면·길이(cm)예요.${exp ? ` 이 의뢰서는 ${PF.day(p.expires)}까지 열려요.` : ''}</p></div>` +
@@ -45,7 +45,7 @@
       const url = PF.safeUrl(g.url);
       const links = (g.links || []).map(PF.safeUrl).filter((u) => u && u !== url);
       h += `<div class="card"><div class="row between"><span class="eyebrow">${i + 1}벌째 · ${e(PF.fit.catLabel(g.cat))}</span><span class="row">${g.size ? `<span class="pill">사이즈 ${e(g.size)}</span>` : ''}${g.example ? '<span class="pill ex">예시</span>' : ''}</span></div>` +
-        `<h2>${e(g.name)}</h2>${g.brand ? `<p class="tiny">${e(g.brand)}</p>` : ''}` +
+        `<div class="row nowrap" style="align-items:flex-start;gap:12px">${/^https:\/\//.test(PF.safeUrl(g.img)) ? `<div class="order-photo" style="width:72px"><img src="${e(PF.safeUrl(g.img))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : ''}<div class="grow"><h2>${e(g.name)}</h2>${g.brand ? `<p class="tiny">${e(g.brand)}</p>` : ''}</div></div>` +
         `<div class="pv">${PF.preview(g.cat, g.values, g.targets, { label: g.name + ' 수선 전후' })}</div>` +
         `<div class="legend"><span><i></i>지금</span><span><i class="after"></i>수선 뒤 (모양 짐작)</span></div>` +
         `<h3>고칠 곳</h3>${PF.garmentTargets(g)}` +

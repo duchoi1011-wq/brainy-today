@@ -1,0 +1,156 @@
+{
+ "_about": "몰에서 실제로 본 상품 — 2026-12-18 ego 브라우저에서 핀핏 담기(북마클릿)와 같은 코드로 읽음. 사진은 각 몰 서버의 원본 주소, 가격은 그날 화면 기준이라 바뀔 수 있다. 사이즈표는 그 몰 상세의 표기(쇼핑몰 표기 · 옷 실측 아님일 수 있음).",
+ "capturedAt": "2026-12-18",
+ "items": [
+  {
+   "id": "m_shirt",
+   "mall": "musinsa",
+   "cat": "shirt",
+   "name": "스트라이프 릴렉스 핏 옥스포드 셔츠 [블루/스트라이프]",
+   "brand": "무신사 스탠다드",
+   "price": 34290,
+   "url": "https://www.musinsa.com/products/3712750",
+   "img": "https://image.msscdn.net/images/goods_img/20231115/3712750/3712750_17436467965882_500.jpg",
+   "charts": [
+    "사이즈\t총장\t어깨너비\t가슴단면\t소매길이\t밑단단면\t소매부리단면\t암홀\nS\t75\t49\t56\t60\t55\t11\t20.4\nM\t76.5\t50.4\t58.5\t60.5\t57.5\t11.5\t21.2\nL\t78\t52\t61\t61.5\t60\t12\t22\nXL\t79.5\t53.6\t63.5\t62.5\t62.5\t12.5\t22.8\n2XL\t80.5\t55.2\t66\t63.5\t65\t13\t23.6"
+   ]
+  },
+  {
+   "id": "m_oxford",
+   "mall": "musinsa",
+   "cat": "shirt",
+   "name": "[White Collection] 커스텀핏 클래식 옥스포드 셔츠 - 화이트",
+   "brand": "폴로 랄프 로렌",
+   "price": 199000,
+   "url": "https://www.musinsa.com/products/2406919",
+   "img": "https://image.msscdn.net/images/goods_img/20220308/2406919/2406919_4_500.jpg",
+   "charts": [
+    "사이즈\t총장\t어깨너비\t가슴단면\t소매길이\t밑단단면\t소매부리단면\t암홀\nS\t76\t45\t52\t62\t-\t-\t-\nM\t79\t47\t57\t64\t53\t15\t22\nL\t81\t49\t60\t66\t-\t-\t-\nXL\t84\t52\t64\t68\t-\t-\t-"
+   ]
+  },
+  {
+   "id": "m_slacks",
+   "mall": "musinsa",
+   "cat": "pants",
+   "name": "투턱 와이드 슬랙스 그레이",
+   "brand": "후러브스아트",
+   "price": 39900,
+   "url": "https://www.musinsa.com/products/5354644",
+   "img": "https://image.msscdn.net/images/goods_img/20250822/5354644/5354644_17927183735203_500.jpg",
+   "charts": [
+    "사이즈\t총장\t허리단면\t엉덩이단면\t허벅지단면\t밑위\t밑단단면\nM\t105\t38\t51.5\t35\t33.5\t26\nL\t106.5\t40\t54.5\t36\t34.5\t27\nXL\t108\t42\t57\t37\t35.5\t28"
+   ]
+  },
+  {
+   "id": "m_knit",
+   "mall": "musinsa",
+   "cat": "knit",
+   "name": "울 헤어리 스트라이프 풀오버 니트 [NAVY]",
+   "brand": "드로우핏",
+   "price": 61600,
+   "url": "https://www.musinsa.com/products/7311255",
+   "img": "https://image.msscdn.net/images/goods_img/20260911/7311255/7311255_17943700212042_500.jpg",
+   "charts": [
+    "사이즈\t총장\t어깨너비\t가슴단면\t소매길이\t밑단단면\t소매부리단면\t암홀\nM\t61\t53\t58.5\t57\t-\t-\t-\nL\t63\t54\t60.5\t58\t-\t-\t-\nXL\t65\t55\t62.5\t59\t-\t-\t-"
+   ]
+  },
+  {
+   "id": "kolon",
+   "mall": "kolon",
+   "cat": "shirt",
+   "name": "레귤러핏 솔리드 드레스셔츠",
+   "brand": "BRENTWOOD",
+   "price": 39060,
+   "url": "https://www.kolonmall.com/Product/BRSDX26151WHX",
+   "img": "https://images.kolonmall.com/Prod_Img/BW/2026/LS1/BRSDX26151WHX_LS1.jpg",
+   "charts": [
+    "사이즈\t95\t100\t105\t110\t115\t120\n총길이\t72.5\t74.5\t76.5\t78.5\t79.5\t80.5\n가슴둘레\t106\t110\t115\t122\t126\t130\n어깨너비\t45.5\t47\t49\t51\t52\t53\n소매길이\t59.5\t61\t62.5\t64\t65\t66\n소매통너비\t19.5\t20.3\t21.1\t22.1\t22.9\t23.7\n소매단너비\t12\t12.5\t13\t13.5\t14\t14.5"
+   ]
+  },
+  {
+   "id": "u_shirt",
+   "mall": "uniqlo",
+   "cat": "shirt",
+   "name": "옥스포드셔츠",
+   "brand": "UNIQLO",
+   "price": 39900,
+   "url": "https://www.uniqlo.com/kr/ko/products/E450259-000/00",
+   "img": "https://image.uniqlo.com/UQ/ST3/kr/imagesgoods/450259/sub/krgoods_450259_sub3_3x4.jpg",
+   "charts": [
+    "사이즈\t가슴\nS\t80 - 88 80부터88\nM\t88 - 96 88부터96\nL\t96 - 104 96부터104\nXL\t104 - 112 104부터112\nXXL\t112 - 120 112부터120\n3XL\t120 - 128 120부터128\n4XL\t128 - 136 128부터136"
+   ]
+  },
+  {
+   "id": "u_chino",
+   "mall": "uniqlo",
+   "cat": "pants",
+   "name": "슬림치노팬츠",
+   "brand": "UNIQLO",
+   "price": 49900,
+   "url": "https://www.uniqlo.com/kr/ko/products/E494838-000/00",
+   "img": "https://image.uniqlo.com/UQ/ST3/AsianCommon/imagesgoods/494838/sub/goods_494838_sub17_3x4.jpg",
+   "charts": [
+    "사이즈\t허리둘레\n73\t73\n76\t76\n79\t79\n82\t82\n85\t85\n88\t88\n91\t91\n95\t95\n100\t100\n105\t105"
+   ]
+  },
+  {
+   "id": "cm29",
+   "mall": "29cm",
+   "cat": "shirt",
+   "name": "Lauren Stripe Shirt (White)",
+   "brand": "파브레가",
+   "price": 69300,
+   "url": "https://www.29cm.co.kr/products/2757192",
+   "img": "https://img.29cm.co.kr/item/202611/11f1d69b04afc999b5d90da58b247155.jpg",
+   "charts": [
+    "사이즈명 (cm)\t총길이\t어깨 너비\t가슴 너비\t소매 길이\n2\t76.0\t53.0\t63.0\t58.0\n3\t78.0\t55.0\t65.0\t59.0\n4\t80.0\t57.0\t67.0\t60.0"
+   ]
+  },
+  {
+   "id": "zara",
+   "mall": "zara",
+   "cat": "shirt",
+   "name": "코튼 레귤러핏 셔츠",
+   "brand": "ZARA",
+   "price": 89900,
+   "url": "https://www.zara.com/kr/ko/%E1%84%8F%E1%85%A9%E1%84%90%E1%85%B3%E1%86%AB-%E1%84%85%E1%85%A6%E1%84%80%E1%85%B2%E1%86%AF%E1%84%85%E1%85%A5%E1%84%91%E1%85%B5%E1%86%BA-%E1%84%89%E1%85%A7%E1%84%8E%E1%85%B3-p07545916.html",
+   "img": "https://static.zara.net/assets/public/b35d/df18/961345ae8d54/f6d12e79663e/07545916250-p/07545916250-p.jpg?ts=1785840715564&w=1920",
+   "charts": []
+  },
+  {
+   "id": "cos",
+   "mall": "cos",
+   "cat": "shirt",
+   "name": "클래식 코튼 셔츠",
+   "brand": "COS",
+   "price": 220000,
+   "url": "https://www.cos.com/ko-kr/men/shirts/formal-shirts/product.classic-cotton-shirt-mahogany.1354282001.html",
+   "img": "https://image.thehyundai.com/7/5/2/60/B1/hnm40B1602575_1.jpg",
+   "charts": [
+    "사이즈\t37 cm\t38 cm\t39 cm\t40 cm\t41 cm\t42 cm\t43 cm\t44 cm\nNeckline\t41.2\t42.2\t43.2\t44.2\t45.2\t46.2\t47.2\t48.2\nCollar height\t4.4\t4.4\t4.4\t4.4\t4.4\t4.4\t4.4\t4.4\nCollar point\t7.8\t7.8\t7.8\t7.8\t7.8\t7.8\t7.8\t7.8\nCollar stand height\t2.6\t2.6\t2.6\t2.6\t2.6\t2.6\t2.6\t2.6\nSleeve length\t55.2\t55.7\t56.2\t56.7\t57.2\t57.7\t58.2\t58.45\nBiceps\t44.6\t45.8\t47.0\t48.2\t49.4\t50.6\t51.8\t53.0\nBottom sleeve\t23.5\t24.0\t24.5\t25.0\t25.5\t26.0\t26.5\t27.0\nCuff height\t8.0\t8.0\t8.0\t8.0\t8.0\t8.0\t8.0\t8.0\nShoulder to shoulder\t46.5\t47.6\t48.7\t49.8\t50.9\t52.0\t53.1\t54.2\nShoulder length\t16.55\t16.9\t17.25\t17.6\t17.95\t18.3\t18.65\t19.0\nScye depth\t28.5\t29.0\t29.5\t30.0\t30.5\t31.0\t31.5\t32.0\nChest\t107.0\t111.0\t115.0\t119.0\t123.0\t127.0\t131.0\t135.0\nBack width\t42.0\t43.2\t44.4\t45.6\t46.8\t48.0\t49.2\t50.4\nBack yoke height\t11.9\t12.1\t12.3\t12.5\t12.7\t12.9\t13.1\t13.3\nBack length\t76.65\t77.4\t78.15\t78.9\t79.65\t80.4\t81.15\t81.9\nBottom\t103.7\t107.2\t110.7\t114.2\t117.7\t121.2\t124.7\t128.2\nPlacket width\t4.0\t4.0\t4.0\t4.0\t4.0\t4.0\t4.0\t4.0"
+   ]
+  },
+  {
+   "id": "hm",
+   "mall": "hm",
+   "cat": "shirt",
+   "name": "이지 케어 레귤러핏 셔츠",
+   "brand": "H&M",
+   "price": 29900,
+   "url": "https://www2.hm.com/ko_kr/productpage.1243933001.html",
+   "img": "https://image.hm.com/assets/hm/20/4b/204bf0aaeea63526b0ad388613ca0be0a226c27a.jpg?imwidth=1260",
+   "charts": []
+  },
+  {
+   "id": "wconcept",
+   "mall": "wconcept",
+   "cat": "shirt",
+   "name": "[무니드]NOEN CUPRA SHIRT - CHARCOAL",
+   "brand": "무니드",
+   "price": 136822,
+   "url": "https://www.wconcept.co.kr/Product/308838705",
+   "img": "https://product-image.wconcept.co.kr/productimg/image/img2/05/308838705_AK76591.jpg",
+   "charts": []
+  }
+ ]
+}

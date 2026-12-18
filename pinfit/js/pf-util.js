@@ -73,3 +73,22 @@
     },
   };
 })(globalThis);
+
+/* QR 그림 — js/vendor/qrcode.js(qrcode-generator, MIT)가 있으면 이 기기에서 바로 그린다(밖으로 보내지 않음). 너무 길면 '' */
+(function (G) {
+  const PF = (G.PF = G.PF || {});
+  PF.qrSvg = function (text, label) {
+    if (typeof G.qrcode !== 'function') return '';
+    try {
+      const q = G.qrcode(0, 'L');
+      q.addData(String(text));
+      q.make();
+      const n = q.getModuleCount();
+      let d = '';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+      return `<svg viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="${PF.esc(label || 'QR 코드')}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+    } catch (e) {
+      return '';
+    }
+  };
+})(globalThis);
