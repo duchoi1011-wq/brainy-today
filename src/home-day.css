@@ -96,6 +96,14 @@ ol.dqp { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .dqp-r input { scroll-margin-block: 130px 200px; }
 .dqp-part textarea { width: 100%; min-width: 0; line-height: 1.5; resize: vertical; }
 .dqp-search summary { min-height: 44px; line-height: 36px; }
+/* 내 태스크 검색 · 추천 카드 (day-find.js, 2026-12-18) — 검토 줄마다 바로 보임. 폰 320px 에서도 한 줄 넘치지 않게 */
+.dqp-find { display: grid; gap: 4px; min-width: 0; padding-top: 2px; }
+.dqp-find .dqp-s { min-height: 44px; }
+.dqp-ct { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; min-width: 0; }
+.dqp-ct b { overflow-wrap: anywhere; }
+.dqp-ct .pill { white-space: normal; }
+.dqp-warn { color: var(--warn); }
+.dq-plan .btn.dqp-c[disabled] { opacity: .7; cursor: not-allowed; }
 /* 예전 말 입력 다시 정리 — 오늘 맨 위 자동 검토 · 한눈에 한 줄 · 닫으면 요약 */
 #day-rev, .dqp-mini { scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }
 .dqp-lead { line-height: 1.5; }
@@ -141,6 +149,7 @@ ul.dpk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; 
 .dpk-tx b { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .dpk-m { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
 .dpk-m .pq-k { min-width: 20px; height: 20px; font-size: 12px; }
+.dpk-mis { margin-left: auto; min-height: 44px; min-width: 44px; }   /* 미션 한 곳만 고르기 · 풀기 — 320폭에선 줄 바꿔 아래로 */
 .dpk-skip { margin: 0; }
 .dpk-foot { position: sticky; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; margin: 0 -4px -4px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 -4px 14px rgba(0, 0, 0, .08); }
 .dpk-n { flex: 1 1 auto; min-width: 7em; }

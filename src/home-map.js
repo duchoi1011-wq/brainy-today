@@ -509,6 +509,7 @@
     if (appWait(t)) return "열 곳을 확인하는 중이에요 — 작업실 · 관제 기록을 읽고 나면 정확한 자리로 열려요";
     if (!a) return "프로젝트 작업실 그 태스크";
     if (!ta.auto) return a.name + " — 직접 정한 앱" + (a.key === "cw" && cwMatch(t) ? " · " + cwWhere(cwMatch(t)) : "");
+    if (ta.shoot) return "촬영실 — 태스크 노트 「실행 위치」가 가리키는 작품 편집 단계" + (ta.local ? " · 이 맥에서는 노트 「재료」의 로컬 주소로 열어요" : "");
     if (ta.ad) return "광고 실습 " + pwAd(t) + " 과 — 작업실이 이 태스크와 이어 둔 과";
     if (ta.cwMiss) return "프로젝트 작업실 그 태스크 — 콘텐츠 관제에서 이 일의 채널 · 편을 못 찾았어요(관제에서 하려면 ⚙에서 정해요)";
     if (a.key === "pw") return "프로젝트 작업실 그 태스크";
@@ -537,9 +538,73 @@
     for (var i = 0; i < APP_RULES.length; i++) if (APP_RULES[i][0].test(tx) && appByKey(APP_RULES[i][1])) return APP_RULES[i][1];
     return "pw";
   }
+  /* 촬영실 작품 편집 단계 — 태스크 노트 「## 실행 위치」 절 첫 줄이 「- [촬영실 편집](https://<기기>.<tailnet>.ts.net/shoot.html#p=<작품id>&s=send)」이고
+     그 절 안의 유일한 링크일 때만(2026-12-18). https · ts.net · 포트 없음 · 경로 /shoot.html · 조각 p=<영소문자숫자>&s=send 만 — query · user · 키 · 다른 주소 · 로컬 주소는 모두 거절하고 기존 동작으로 둔다.
+     노트(S.proj 의 해당 태스크 body)가 늦게 와도 부를 때마다 읽으므로 바로 반영된다(없으면 null). */
+  var SHOOT_URL = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.ts\.net\/shoot\.html#p=[a-z0-9]{1,64}&s=send$/;
+  function shootParse(body) {
+    var L = String(body || "").replace(/\r\n?/g, "\n").split("\n"), at = -1, i;
+    for (i = 0; i < L.length; i++) if (/^##[ \t]+실행 위치[ \t]*$/.test(L[i])) { if (at >= 0) return null; at = i; }   /* 절이 둘이면 어느 쪽인지 모른다 */
+    if (at < 0) return null;
+    var end = L.length;
+    for (i = at + 1; i < L.length; i++) if (/^#{1,2}[ \t]/.test(L[i])) { end = i; break; }
+    var sec = L.slice(at + 1, end), first = -1;
+    for (i = 0; i < sec.length; i++) if (sec[i].trim()) { first = i; break; }
+    if (first < 0) return null;
+    var m = sec[first].match(/^- \[촬영실 편집\]\((https:\/\/[^\s()<>]+)\)[ \t]*$/);
+    if (!m || !SHOOT_URL.test(m[1])) return null;
+    var rest = sec.slice(0, first).concat(sec.slice(first + 1)).join("\n");
+    if (/https?:|\]\(|<[a-z]+:|www\./i.test(rest)) return null;   /* 같은 절에 다른 링크가 있으면 유일하지 않다 */
+    return m[1];
+  }
+  /* 이 맥 전용 로컬 주소 — 맥 자체는 Tailscale DNS 를 못 쓰므로, 같은 노트 「## 재료」 절에
+     「- [맥에서 촬영실 열기](http://127.0.0.1:4610/shoot.html#p=<같은 작품id>&s=send)」 줄이 정확히 하나일 때만 맥 데스크톱에서 그 주소를 쓴다(2026-12-18).
+     http · 127.0.0.1 · 포트 4610 · 같은 작품id 만 — 다른 호스트 · 포트 · query · 다른 id · 줄 둘은 모두 거절하고 폰 주소를 그대로 둔다. 접속을 시험하는 요청은 하지 않는다. */
+  var SHOOT_LOCAL = /^http:\/\/127\.0\.0\.1:4610\/shoot\.html#p=([a-z0-9]{1,64})&s=send$/;
+  function shootLocal(body, url) {
+    var id = String(url || "").match(/#p=([a-z0-9]{1,64})&s=send$/);
+    if (!id) return null;
+    var L = String(body || "").replace(/\r\n?/g, "\n").split("\n"), at = -1, i;
+    for (i = 0; i < L.length; i++) if (/^##[ \t]+재료[ \t]*$/.test(L[i])) { if (at >= 0) return null; at = i; }
+    if (at < 0) return null;
+    var end = L.length;
+    for (i = at + 1; i < L.length; i++) if (/^#{1,2}[ \t]/.test(L[i])) { end = i; break; }
+    var hits = [];
+    for (i = at + 1; i < end; i++) if (/\[맥에서 촬영실 열기\]|127\.0\.0\.1|localhost/i.test(L[i])) hits.push(L[i]);
+    if (hits.length !== 1) return null;   /* 없거나 둘이면 어느 쪽인지 모른다 */
+    var m = hits[0].match(/^- \[맥에서 촬영실 열기\]\((http:\/\/[^\s()<>]+)\)[ \t]*$/);
+    if (!m) return null;
+    var q = m[1].match(SHOOT_LOCAL);
+    return q && q[1] === id[1] ? m[1] : null;
+  }
+  /* 맥 데스크톱인가 — navigator · window 가 없어도(단위시험) 던지지 않고 「아니다」. 아이폰 · 아이패드(맥처럼 보이는 터치) · 안드로이드 · 터치 · 700px 이하 화면은 제외 */
+  function macDesktop() {
+    try {
+      if (typeof navigator === "undefined" || !navigator) return false;
+      var ua = String(navigator.userAgent || ""), pf = String(navigator.platform || "");
+      if (!/Mac/i.test(pf + " " + ua) || /iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return false;
+      if (navigator.maxTouchPoints > 0) return false;
+      if (typeof window !== "undefined" && window) {
+        if (typeof window.innerWidth === "number" && window.innerWidth <= 700) return false;
+        if (typeof window.matchMedia === "function") { var mq = window.matchMedia("(pointer: coarse)"); if (mq && mq.matches) return false; }
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  function shootOf(t) {
+    if (typeof findTask !== "function") return null;
+    var hit = null; try { hit = findTask(t.title); } catch (e) { return null; }
+    if (!hit || !hit.task) return null;
+    if (t.proj && hit.proj && hit.proj.name && String(t.proj) !== String(hit.proj.name)) return null;   /* 프로젝트가 다르면 같은 이름의 다른 태스크 — 잘못 연결하지 않는다 */
+    var sh = shootParse(hit.task.body);
+    if (!sh) return null;
+    return (macDesktop() && shootLocal(hit.task.body, sh)) || sh;
+  }
   function taskApp(t) {
     var k = ((S.prio && S.prio.app) || {})[t.key], a = k && appByKey(k);
     if (a) return { app: a, auto: false };   /* 직접 정한 앱이 먼저 */
+    var sh = shootOf(t);
+    if (sh) return { app: { key: "shoot", name: "촬영실", url: sh }, auto: true, shoot: true, local: sh.indexOf("http://127.0.0.1:") === 0 };   /* 노트가 가리키는 작품 편집 단계 — 수동 지정 다음, 광고 · 낱말 규칙보다 먼저 */
     if (pwAd(t) && appByKey("ad")) return { app: appByKey("ad"), auto: true, ad: true };   /* 작업실이 광고 실습 과와 이어 둔 태스크 */
     var g = appGuess(t);
     /* 낱말 규칙이 관제인데 관제를 읽어 보니 맞는 채널 · 편이 없으면 엉뚱한 채널 대신 작업실 그 태스크로 */
@@ -569,6 +634,7 @@
   }
   function appWait(t) {
     var d = ((S.prio && S.prio.app) || {})[t.key];
+    if (!(d && appByKey(d)) && shootOf(t)) return false;   /* 정확한 자리를 이미 아니 작업실 · 관제를 기다리지 않는다 */
     if (d && appByKey(d)) return d === "ad" ? loadPending("pw") : d === "cw" ? loadPending("cw") : false;   /* 직접 정한 앱 */
     if (appByKey("ad") && loadPending("pw")) return true;   /* 작업실이 광고 실습 과와 이어 뒀는지 */
     return !!appByKey("cw") && cwCand(t) && loadPending("cw");
@@ -696,7 +762,7 @@
       if (open) {
         var cur = ((S.prio && S.prio.app) || {})[t.key] || "", curH = ((S.prio && S.prio.how) || {})[t.key] || "";
         acts += '<div class="tk-appsel"><label class="small muted" for="tkhow-' + t.id + '">진행 방법</label><select id="tkhow-' + t.id + '" data-tkhow="' + esc(t.key) + '"' + (w ? "" : " disabled") + '><option value="">자동 추천</option><option value="t3"' + (curH === "t3" ? " selected" : "") + '>🧵 T3 Code와 함께</option><option value="app"' + (curH === "app" ? " selected" : "") + ">앱에서 진행</option></select>" +
-          '<label class="small muted" for="tkapp-' + t.id + '">열 앱</label><select id="tkapp-' + t.id + '" data-tkapp="' + esc(t.key) + '"' + (w ? "" : " disabled") + '><option value="">자동 — ' + esc((appByKey(appGuess(t)) || {}).name || "프로젝트 작업실") + "</option>" + appsAll().map(function (a) { return '<option value="' + esc(a.key) + '"' + (cur === a.key ? " selected" : "") + ">" + esc(a.name) + "</option>"; }).join("") + "</select>" + (ta.auto ? "" : '<span class="small muted">앱 직접 정함</span>') + "</div>";
+          '<label class="small muted" for="tkapp-' + t.id + '">열 앱</label><select id="tkapp-' + t.id + '" data-tkapp="' + esc(t.key) + '"' + (w ? "" : " disabled") + '><option value="">자동 — ' + esc(ta.shoot ? "촬영실" : (appByKey(appGuess(t)) || {}).name || "프로젝트 작업실") + "</option>" + appsAll().map(function (a) { return '<option value="' + esc(a.key) + '"' + (cur === a.key ? " selected" : "") + ">" + esc(a.name) + "</option>"; }).join("") + "</select>" + (ta.auto ? "" : '<span class="small muted">앱 직접 정함</span>') + "</div>";
       }
       if (S.t3Open === t.key) acts += t3Panel(t3ItTask(t));
     }

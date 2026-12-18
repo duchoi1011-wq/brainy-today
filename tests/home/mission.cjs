@@ -92,7 +92,8 @@ t("4 조립한 홈 — 미션 · 고르기 · 단건 담기 · 단독 주소 (�
   ok(/K\.busy/.test(go) && /t\.group !== name/.test(go) && /ymd\(new Date\(\)\) !== TODAY/.test(go) && /x\.task === t\.key && !Ha\[x\.id\]/.test(go) && /fail:/.test(go), "여러 개 담기 — 두 번 누름 · 프로젝트 · 날짜 · 중복 · 실패");
   const ph = day.slice(day.indexOf("function dayPkHtml("), day.indexOf("function dayPkSection("));
   ok(/if \(!K\.busy\) Object\.keys\(K\.sel\)/.test(ph) && /K\.sel = sel0/.test(go), "저장 실패 때 고른 것이 사라짐(담는 중 미리 그린 값으로 지움 · 실패 복원 없음)");
-  ok(!/adBlock/.test(day.slice(day.indexOf("function dayPkWhy("), day.indexOf("function dayPkList("))), "안 열린 광고 과를 고르기에서 막음(계획 담기는 허용)");
+  ok(!/adBlock/.test(day.slice(day.indexOf("function dayPkWhy("), day.indexOf("function dayPkBulk("))), "안 열린 광고 과를 고르기에서 막음(계획 담기는 허용)");
+  ok(/adBlock/.test(day.slice(day.indexOf("function dayPkBulk("), day.indexOf("function dayPkMis("))), "일괄선택은 앞 과 먼저(adBlock)인 것을 자동 선택에서 제외");
   ok(/!\/\^tk\[gsm\]:\//.test(map) || /\/\^tk\[gsm\]:\//.test(map), "전체 접기 · 거르기가 미션 칸(tkm:)을 모름");
   ok(!/pc-pick[\s\S]{0,40}<\/a>/.test(pw), "링크 안 단추");
 });
