@@ -207,6 +207,9 @@ await test(3, "말 → 계획 검토 — 저장 · 연결 없이 제안 · 고�
   ok(pr.length >= 4 && pr.some(r => /운동/.test(r.t)) && pr.some(r => /콘텐츠 대본/.test(r.t)), "검토 줄: " + JSON.stringify(pr.map(r => r.t)));
   const rCont = pr.find(r => /콘텐츠 대본/.test(r.t));
   const how = await confirmAll({ links: { "콘텐츠 대본": "따로 콘텐츠 대본 쓰기" } });
+  ok(await ev(`(() => { const h = document.querySelector('#day-plan [data-dp="part"]'); if (!h) return false;
+    h.value = "내용이 긴 단계도 고치는 동안 전부 보이는지 확인하기 ".repeat(6).trim();
+    h.dispatchEvent(new Event("input", {bubbles:true})); return h.clientHeight >= h.scrollHeight - 1; })()`), "오늘 할 부분을 고칠 때 긴 내용이 가려짐");
   const part = await ev(`(document.querySelector('${rowSel(rCont.i)} [data-dp="part"]') || {}).value || ""`);
   ok(!((await dayDoc()) || { items: [] }).items.length, "반영 전에 저장됨");
   await apply();

@@ -318,6 +318,7 @@
     var el = ev.target, f = el && el.getAttribute && el.getAttribute("data-dp"); if (!f) return;
     var r = dayPlanRowBy(el.getAttribute("data-row")); if (!r) return;
     if (f === "q") { r.q = String(el.value || "").slice(0, 60); var box = document.getElementById("dqp-res-" + r.i); if (box) box.innerHTML = dayPlanRes(r, dayPlanDis()); return; }
+    if (f === "part" || f === "how") grow(el);
     var v = String(el.value || "").slice(0, f === "text" ? 120 : 200);
     if (f === "text") {
       var empty = !r.text;
