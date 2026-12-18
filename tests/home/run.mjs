@@ -9,7 +9,10 @@
    14 QnA 자동 저장(빠른 다 썼어요 · 실패 · 앱 전환 보존 · AI 체크 막기) 15 학습 탭(러닝 노트 장소 · 위키 접음) · 작업실 기록 · C·D 추천 빠짐
    16 공통 이동 단추 가림 없음 — 14개 앱(옆 ../content-plan 포함) · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후, 단추 한가운데를 elementFromPoint 로
    17 지금 한 걸음 = 지금 할 한 가지(next-one.js) — 진행 프로젝트의 다음 일 · A 가 먼저 · C·D 빼면 예전 순서(브리핑) · 오늘 계획이 먼저 · 다 끝내면 이어서
-   18 검수 재현 ① — 오늘 계획에 남은 보류 A · B 할일 · D 진행 → B · A·B 칸에서 보류 내림 · 오늘 체크한 일 다시 안 뜸 · 새로 올라온 상태 · 계획 줄 실제 대상 링크 */
+   18 검수 재현 ① — 오늘 계획에 남은 보류 A · B 할일 · D 진행 → B · A·B 칸에서 보류 내림 · 오늘 체크한 일 다시 안 뜸 · 새로 올라온 상태 · 계획 줄 실제 대상 링크
+   19 모든 태스크 · 프로젝트 상세 — 프로젝트 묶음 · 상태 칸(진행 · 다음 · 보류 · 끝) 개수, 처음엔 진행만, 전체 펼치기 · 접기, 거르면 걸린 칸 펼침
+   20 태스크 한 줄 — 눌러 자세히 · 조작 열고 닫기, 저장 · 다시 그리기 · 지도 갔다 뒤로 · 다른 앱 다녀와도 그대로, 오늘 탭 줄은 예전처럼 다 보임, 폰 44px
+   21 정본 프로젝트 순서 — 목록 순서를 바꾸고 손자 프로젝트를 더해도 지도 · 모든 태스크가 같은 순서, 지도 「지금 · 다음」 = 상세 칸 첫 줄(중요도 › 기한 › 이름) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -24,6 +27,7 @@ const ONLY = process.argv[2] || "", SHOTS = process.env.SHOTS || "";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  if (p === "/__blank") { s.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); s.end("<!doctype html><title>blank</title>"); return; }   /* 저장소 지우기용 빈 쪽 */
   const CPR = join(ROOT, "..", "content-plan"), cp = p.startsWith("/content-plan/");
   const f = cp ? join(CPR, p.slice("/content-plan".length)) : join(ROOT, p);
   if (!f.startsWith((cp ? CPR : ROOT) + "/") || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
@@ -57,8 +61,9 @@ async function waitFor(expr, ms = 8000, what = expr) {
 async function go(path, { fresh = false } = {}) {
   if (fresh) {
     await P.send("Page.navigate", { url: BASE + "/home/index.html#today" }); await sleep(250);
+    /* 앱이 없는 같은 주소의 빈 쪽에서 지운다 — 앱 화면에서 지우면 떠날 때(pagehide) 앱이 펼침 · 연 줄을 다시 써서 앞 시험의 상태가 남는다 */
+    await P.send("Page.navigate", { url: BASE + "/__blank" }); await sleep(150);
     await ev(`localStorage.clear(), sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), true`); await sleep(100);
-    await P.send("Page.navigate", { url: "about:blank" }); await sleep(100);
   }
   await P.send("Page.navigate", { url: BASE + path }); await sleep(200);
 }
@@ -91,7 +96,7 @@ await test(1, "프로젝트 지도 — 방향 줄 · 하위 · 미소속 · 미�
   ok(t.cards.includes("미소속"), "미소속 카드 없음: " + t.cards);
   ok(t.cards.includes("미분류 · 없는프로젝트"), "미분류 카드 없음: " + t.cards);
   ok(t.kids === 1, "하위 프로젝트가 방향 아래에 없음: " + t.kids);
-  ok(t.flow.join("|") === "5할 일|1진행|2끝|1보류", "상태 흐름 숫자: " + t.flow.join("|"));
+  ok(t.flow.join("|") === "5다음|1진행|2끝|1보류", "상태 흐름 숫자: " + t.flow.join("|"));
   ok(t.dots >= 9, "점 줄: " + t.dots);
   const first = await text(".pcard2 .pc-flow"); ok(/지금/.test(first) && /강의 실습/.test(first), "▶ 지금 줄: " + first);
   await click('.pcard2[href*="' + encodeURIComponent("가 프로젝트 큰 방향") + '"]');
@@ -608,6 +613,117 @@ await test(18, "검수 재현 ① — 오늘 계획에 남은 보류 A · B 할�
   await waitFor(`!/강의 실습 마치기 Part 3/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "새 보류 상태 반영");
   s = await step(); ok(/하위 일 하나/.test(s.t), "새 상태 뒤: " + s.t);
   await putDoc("proj/p1", p1);
+});
+
+/* ---------- 19~21 프로젝트 탭 묶음 · 한 줄 · 순서 (2026-12-18 동욱 「#work 프로젝트를 누르면 태스크가 길게 일렬이라 불편」) ---------- */
+const VIS = `(el => !!el && getComputedStyle(el).visibility === "visible" && el.getBoundingClientRect().height > 0)`;
+const P_GA = "가 프로젝트 큰 방향", P_NA = "나 프로젝트 하위", P_DA = "다 프로젝트 따로";
+const grpState = () => ev(`[...document.querySelectorAll('.tkgrp')].map(g => ({ n: g.querySelector('.fhead .pn').textContent, open: g.classList.contains('open'), head: g.querySelector('.fhead').textContent }))`);
+const visRows = () => ev(`[...document.querySelectorAll('.tk-h')].filter(${VIS}).map(b => b.querySelector('.tk-t').textContent)`);
+const secOpen = (k) => ev(`(() => { const b = document.querySelector('[data-act="fold"][data-k=' + JSON.stringify(${JSON.stringify(k)}) + ']'); return b ? b.closest('.fold').classList.contains('open') : null; })()`);
+
+await test(19, "모든 태스크 · 프로젝트 상세 — 묶음 · 상태 칸 개수, 처음엔 진행만, 전체 펼치기 · 접기, 거르면 펼침", async () => {
+  await home("#work/tasks");
+  await waitFor(`document.querySelectorAll('.tkgrp').length >= 5`, 4000, "프로젝트 묶음");
+  let g = await grpState();
+  ok(g.map(x => x.n).join("|") === [P_GA, P_NA, P_DA, "미분류 · 없는프로젝트", "미소속"].join("|"), "묶음 순서: " + g.map(x => x.n).join("|"));
+  ok(g[0].open && g.slice(1).every(x => !x.open), "처음 펼침(진행 있는 묶음만): " + JSON.stringify(g.map(x => x.open)));
+  ok(/진행 1/.test(g[0].head) && /다음 1/.test(g[0].head) && /▶ 강의 실습/.test(g[0].head), "가 묶음 머리: " + g[0].head);
+  ok(/다음 1/.test(g[1].head) && /보류 1/.test(g[1].head) && /가 프로젝트 큰 방향 아래/.test(g[1].head), "나 묶음 머리: " + g[1].head);
+  ok(await secOpen("tks:" + P_GA + ":doing") === true && await secOpen("tks:" + P_GA + ":todo") === false, "가 안: 진행만 펼침");
+  let v = await visRows(); ok(v.join("|") === KEY_A, "처음 보이는 줄: " + v.join("|"));
+  ok(await ev(`document.querySelectorAll('.tk.tk-c.open').length === 0`), "처음부터 열린 줄");
+  await click('[data-act="tkfoldall"][data-v="open"]'); await sleep(350);
+  g = await grpState(); ok(g.every(x => x.open), "전체 펼치기 뒤 묶음: " + JSON.stringify(g.map(x => x.open)));
+  v = await visRows(); ok(v.length === 7 && await ev(`document.querySelectorAll('.tk.tk-c.open').length === 0`), "전체 펼치기 뒤 줄 " + v.length + " (줄은 한 줄 그대로)");
+  await click('[data-act="tkfoldall"][data-v="close"]'); await sleep(350);
+  g = await grpState(); ok(g.every(x => !x.open) && (await visRows()).length === 0, "전체 접기 뒤: " + JSON.stringify(g.map(x => x.open)));
+  await click('[data-act="tkfoldall"][data-v="close"]');
+  ok(/이미 모두 접혀 있어요/.test(await text(".tk-fall")), "다시 눌러도 말없이 끝남");
+  /* 거르기 — 걸린 묶음 · 칸은 다 펼침, 개수는 거른 기준 */
+  await click('.chip[data-act="tkfilter"][data-st="hold"]'); await sleep(350);
+  g = await grpState(); ok(g.length === 1 && g[0].n === P_NA && g[0].open && /보류 1/.test(g[0].head), "보류만: " + JSON.stringify(g));
+  ok((await visRows()).join("|") === "하위 일 멈춤", "보류 줄이 안 보임");
+  await click('.chip[data-act="tkfilter"][data-st="open"]'); await click('.chip[data-act="tkfilter"][data-pr="C"]'); await sleep(350);
+  g = await grpState(); ok(g.length === 1 && g[0].open && (await visRows()).join("|") === KEY_C, "C 만: " + JSON.stringify(g) + " " + (await visRows()));
+  await click('.chip[data-act="tkfilter"][data-pr="all"]'); await sleep(300);
+  g = await grpState(); ok(g[0].open && !g[1].open, "거르기를 풀면 처음 모양: " + JSON.stringify(g.map(x => x.open)));
+  /* 프로젝트 상세 — 개수 네 칸(0 포함) · 진행만 펼침 · 끝은 최근 것부터 · 전체 펼치기 */
+  await home("#work/p/" + encodeURIComponent(P_GA), false);
+  const sum = await text(".tksum .stc"); ok(/진행 1/.test(sum) && /다음 1/.test(sum) && /보류 0/.test(sum) && /끝 2/.test(sum), "상세 개수: " + sum);
+  ok(await secOpen("tks:" + P_GA + ":doing") === true && await secOpen("tks:" + P_GA + ":todo") === false && await secOpen("tks:" + P_GA + ":done") === false, "상세 처음 모양");
+  await click('.tksum [data-act="tkfoldall"][data-v="open"]'); await sleep(350);
+  v = await visRows(); ok(v.join("|") === [KEY_A, KEY_C, "끝난 일 하나", "끝난 일 둘"].join("|"), "상세 전체 펼치기 줄 순서: " + v.join("|"));
+  await click('.tksum [data-act="tkfoldall"][data-v="close"]'); await sleep(350);
+  ok((await visRows()).length === 0, "상세 전체 접기");
+  await shot("19-work-tasks");
+});
+
+await test(20, "태스크 한 줄 — 눌러 열고 닫기, 저장 · 다시 그리기 · 뒤로 · 다른 앱 다녀와도 그대로, 오늘 탭은 예전처럼", async () => {
+  await home("#work/tasks");
+  await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
+  const row = `[...document.querySelectorAll('.tk.tk-c')].find(t => t.getAttribute('data-k') === ${JSON.stringify(KEY_A)})`;
+  ok(await ev(`!${row}.classList.contains('open') && !${VIS}(${row}.querySelector('.pq-b'))`), "처음부터 조작 단추가 보임");
+  ok(await ev(`/기한|지남|까지/.test(${row}.querySelector('.tk-h').textContent) && /기준 1.3/.test(${row}.querySelector('.tk-h').textContent)`), "한 줄에 기한 · 기준 없음");
+  await click(`.tk-h[data-k="${KEY_A}"]`); await sleep(400);
+  ok(await ev(`${row}.classList.contains('open') && ${row}.querySelector('.tk-h').getAttribute('aria-expanded') === "true"`), "안 열림");
+  const hit = await ev(`(() => { const b = ${row}.querySelector('.pq-b[data-v="A"]'); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === b ? true : (e ? e.className + " " + JSON.stringify(r) + " " + getComputedStyle(b).visibility : "없음"); })()`);
+  ok(hit === true, "연 줄의 A 단추를 누를 수 없음: " + hit);
+  ok(await ev(`/CH2 실습 칸 열기/.test(${row}.textContent) && !!${row}.querySelector('.tk-go a')`), "자세히에 다음 걸음 · 앱 길 없음");
+  await click(`${'.tk.tk-c.open .pq-b[data-v="A"]'}`);
+  await waitFor(`(window.__fakeDocs()["marks/prio"].data.p || {})[${JSON.stringify(KEY_A)}] === "A"`, 4000, "A 저장");
+  await sleep(300); ok(await ev(`${row}.classList.contains('open') && !!${row}.querySelector('.tk-h .pq-A')`), "저장 · 다시 그린 뒤 닫힘 · 한 줄에 A 없음");
+  await click(`.tk.tk-c.open [data-act="tkinfo"]`); await waitFor(`document.querySelector('.tk.tk-c.open .tk-info')`, 4000, "기록 칸");
+  ok(await ev(`${row}.classList.contains('open')`), "기록 연 뒤 닫힘");
+  /* 지도로 갔다가 뒤로 · 다른 앱 다녀오기 · 새로고침 */
+  await click('.wseg [data-v="#work"]'); await waitFor(`location.hash === "#work" && document.querySelector('.lanes')`, 3000, "지도");
+  await ev(`history.back(), true`); await waitFor(`location.hash === "#work/tasks" && document.querySelector('.tk-h')`, 3000, "뒤로");
+  ok(await ev(`${row}.classList.contains('open')`), "뒤로 온 뒤 닫힘");
+  await go("/pw/index.html"); await sleep(500); await ev(`history.back(), true`); await waitFor(homeReady, 10000); await sleep(500);
+  ok(await ev(`!!${row} && ${row}.classList.contains('open')`), "다른 앱 다녀온 뒤 닫힘");
+  await P.send("Page.reload", {}); await waitFor(homeReady, 10000); await sleep(400);
+  ok(await ev(`${row}.classList.contains('open')`), "새로고침(같은 창) 뒤 닫힘");
+  /* 같은 일은 프로젝트 상세에서도 열려 있음 · 다시 누르면 닫힘 */
+  await home("#work/p/" + encodeURIComponent(P_GA), false);
+  ok(await ev(`${row}.classList.contains('open')`), "상세에서 닫혀 있음");
+  await click(`.tk-h[data-k="${KEY_A}"]`); await sleep(300);
+  ok(await ev(`!${row}.classList.contains('open') && /열기/.test(${row}.querySelector('.tk-h .fx').textContent)`), "다시 눌러도 안 닫힘");
+  /* 오늘 탭 A·B 줄은 예전처럼 다 보임(한 줄 단추 없음) */
+  await home("#today", false);
+  ok(await ev(`!document.querySelector('#today-prio .tk-h') && [...document.querySelectorAll('#today-prio > .tklist .pq-b')].some(${VIS})`), "오늘 탭 줄 모양이 바뀜");
+  /* 폰 — 한 줄 단추 44px · 넘침 없음 */
+  await size(390, 844, true); await home("#work/tasks", false);
+  const ph = await ev(`({ w: document.documentElement.scrollWidth, small: [...document.querySelectorAll('.tk-h, [data-act="tkfoldall"]')].filter(${VIS}).filter(b => b.getBoundingClientRect().height < 43.5).length })`);
+  ok(ph.w <= 390 && ph.small === 0, "폰: " + JSON.stringify(ph));
+  await shot("20-work-tasks-phone"); await size(1280, 900);
+});
+
+await test(21, "정본 프로젝트 순서 — 지도 · 모든 태스크 같은 순서(손자 포함), 지도 「지금 · 다음」 = 상세 칸 첫 줄", async () => {
+  await home("#work");
+  const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
+  const base = SEED["snapshot/main"], ps = base.projects;
+  const P_RA = "라 프로젝트 손자";
+  const snap = { ...base, generatedAt: TODAY + "T07:00:00+09:00", projects: [ps[2], ps[1], ps[0], { name: P_RA, short: "라손자", parent: P_NA, deliverable: "손자 산출물", note: "", metrics: [], milestones: [] }],
+    tasks: base.tasks.concat([{ title: "T-손자 일", project: "라손자", status: "할일", due: "", done: 0, total: 0, next: "" },
+      { title: "T-다 일 기한", project: "다따로", status: "할일", due: TODAY, done: 0, total: 0, next: "" },
+      { title: "T-다 일 B", project: "다따로", status: "할일", due: "", done: 0, total: 0, next: "" }]) };
+  await putDoc("marks/prio", { p: { "다 일 B": "B", [KEY_C]: "C" }, app: {}, at: {} });
+  await putDoc("snapshot/main", snap);
+  await waitFor(`[...document.querySelectorAll('.pcard2 .pc-tt > b')].some(b => b.textContent === ${JSON.stringify(P_RA)})`, 5000, "손자 프로젝트가 지도에");
+  const m = await ev(`({ lanes: [...document.querySelectorAll('.lane[aria-label]')].map(l => l.getAttribute('aria-label')), kids: [...document.querySelectorAll('.lane[aria-label] .kids .pcard2')].map(c => c.querySelector('.pc-tt > b').textContent + (c.classList.contains('deep') ? "*" : "")),
+    flows: Object.fromEntries([...document.querySelectorAll('.pcard2')].map(c => [c.querySelector('.pc-tt > b').textContent, c.querySelector('.pc-flow').textContent])) })`);
+  ok(m.lanes.join("|") === [P_DA, P_GA].join("|"), "지도 방향 줄 순서: " + m.lanes.join("|"));
+  ok(m.kids.join("|") === [P_NA, P_RA + "*"].join("|"), "하위 · 손자: " + m.kids.join("|"));
+  ok(/다음 B\s*다 일 B/.test(m.flows[P_DA]), "다 지도 「다음」: " + m.flows[P_DA]);
+  await click('.wseg [data-v="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 6`, 4000, "모든 태스크");
+  const g = await grpState();
+  ok(g.map(x => x.n).join("|") === [P_DA, P_GA, P_NA, P_RA, "미분류 · 없는프로젝트", "미소속"].join("|"), "목록 묶음 순서: " + g.map(x => x.n).join("|"));
+  ok(/다 일 B/.test(g[0].head), "다 묶음 머리 첫 줄: " + g[0].head);
+  await home("#work/p/" + encodeURIComponent(P_DA), false);
+  await click('.tksum [data-act="tkfoldall"][data-v="open"]'); await sleep(350);
+  const rows = await visRows();
+  ok(rows.join("|") === ["다 일 B", "다 일 기한", "따로 콘텐츠 대본 쓰기"].join("|"), "상세 다음 칸 순서(중요도 › 기한 › 이름): " + rows.join("|"));
+  await putDoc("snapshot/main", base);
 });
 
 P.close(); chrome.close(); server.close();

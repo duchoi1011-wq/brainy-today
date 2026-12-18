@@ -158,3 +158,39 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .pal-ch { overflow-wrap: anywhere; }
 .auto-err { color: var(--warn); }
 @media (pointer: coarse) { .tk-ib { min-height: 44px; } }
+/* 프로젝트 탭 — 상태별 묶음 · 한 줄 태스크 (2026-12-18 동욱 「태스크가 길게 일렬이라 불편」).
+   묶음은 .fold.pcard(프로젝트) 안에 .fold.flat(진행 · 다음 · 보류 · 끝), 태스크는 한 줄 단추(.tk-h)를 누르면 .fbody 가 접기 칸과 같은 움직임으로 열린다 */
+.stc { display: flex; flex-wrap: wrap; gap: 4px; font-weight: 400; }
+.tkg-lead { font-weight: 400; overflow-wrap: anywhere; }
+.tkgrp + .tkgrp { margin-top: 10px; }
+.fold.pcard.tkx { border-left-color: var(--line); }
+.fold.pcard.tkx > .fhead { background: var(--sunk); }
+.fold.tks > .fhead { font-size: 14px; color: var(--ink); min-height: 40px; }
+.fold.tks-hold > .fhead, .fold.tks-done > .fhead { color: var(--muted); }
+.tk-fall { gap: 6px; flex-wrap: wrap; align-items: center; margin: 2px 0 8px; }
+.tksum { display: grid; gap: 8px; }
+.tksum .progress-row h2 { margin: 0; }
+/* 접힌 칸 안에서 펼쳐 둔 칸 · 연 줄은 안 보이고 눌리지도 않게 — 안쪽 .open 의 visibility: visible 이 바깥 접힘을 뚫지 않도록 */
+.fold:not(.open) > .fbody .fbody { visibility: hidden; }
+/* 위 규칙(특이도 4)은 .tk.tk-c.open > .fbody(4, 뒤에 나옴)에 져서, 접힌 프로젝트 · 상태 칸 안에 열려 있던 태스크의 단추가 visible 로 남았다 — 한 단계 더 구체적으로 해 숨기고 Tab 초점에서도 뺀다 */
+.fold.pcard:not(.open) > .fbody .fbody,
+.fold.tks:not(.open) > .fbody .fbody,
+.fold.pcard:not(.open) > .fbody .tk.tk-c.open > .fbody,
+.fold.tks:not(.open) > .fbody .tk.tk-c.open > .fbody { visibility: hidden; }
+.tk.tk-c { padding: 0; gap: 0; }
+.tk-h { display: flex; gap: 10px; align-items: flex-start; width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tk-h:hover .tk-t { color: var(--accent); }
+.tk-h:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tk-h .fx { margin-top: 2px; }
+.tk-bits { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.tk-bits .pq-k { min-width: 20px; height: 20px; font-size: 12px; }
+.tk.tk-c > .fbody > .fin { padding: 0 12px 0 34px; gap: 8px; transition: opacity var(--fold-t) ease, transform var(--fold-t) ease, padding var(--fold-t) ease; }
+.tk.tk-c.open > .fbody { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--fold-t) ease, visibility 0s; }
+.tk.tk-c.open > .fbody > .fin { opacity: 1; transform: none; padding-bottom: 12px; }
+.tk.tk-c.open { border-color: var(--accent); }
+.tk-c .tk-m { margin: 0; }
+.tk-ibr { display: flex; }
+.tk-c .tk-info { margin-left: 0; }
+.pcard2.deep { margin-left: 14px; }
+@media (max-width: 520px) { .tk.tk-c > .fbody > .fin { padding-left: 12px; } }
+@media (pointer: coarse) { .tk-fall .btn, .fold.tks > .fhead { min-height: 44px; } }

@@ -501,7 +501,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     ask: { state: "idle", q: "", text: "", msg: "", ctl: null },
     ledger: null, morning: null, cmds: [], cfg: {}, mcp: null, mcpOff: false,
     cal: {}, calDay: null, reports: [], ans: {}, ansBusy: {}, ansMsg: {}, lgSel: {}, ic: {}, icQ: {}, icBusy: {}, lgT: {}, lgQ: {}, lgAsk: {}, lgCmdLocal: {}, lgBusy: false, lgMsg: "", tw: {}, twRun: {}, twDraft: {}, noteView: null, tasklog: [], tlDraft: {}, tlBusy: {}, tlMsg: {},
-    prio: {}, prioReady: false, prioSaving: {}, prioDone: {}, prioBad: {}, prioMsg: "", tkAppOpen: null, tkFilter: {},
+    prio: {}, prioReady: false, prioSaving: {}, prioDone: {}, prioBad: {}, prioMsg: "", tkAppOpen: null, tkFilter: {}, tkOpen: {}, tkFoldMsg: "",
     triggers: null, trigState: "idle", trigMsg: "", trigAt: 0, cmdText: "", autoState: {}, nrDraft: {}, moBusy: false, moMsg: null, retrying: {}, thOpen: {}, exp: {}, dl: null, insta: [], igThumb: {}, igCap: {}, igBusy: {}, igMsg: {}, igOpen: {}, igFix: {}, cmdBusy: false, cmdMsg: "", midBusy: false, midMsg: null, fireAsk: null, fired: {}
   };
   var CC_SERVER = "Claude Code Remote";
@@ -512,8 +512,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   var TAB_KEYS = ["today", "notes", "work", "body", "wiki"];
   function hashTab() { var k = String(location.hash || "").replace(/^#/, "").split("/")[0]; return TAB_KEYS.indexOf(k) >= 0 ? k : null; }
   if (hashTab()) S.tab = hashTab();
-  /* 펼친 칸 · 연 쓰기 칸 · 펼친 글 — 다른 앱 · 탭에 갔다 와도 그대로 (이 창에서만, ANAV.state) */
-  var KEEP = ["thOpen", "openRow", "expanded"];
+  /* 펼친 칸 · 연 쓰기 칸 · 펼친 글 · 연 태스크 줄 — 다른 앱 · 탭에 갔다 와도 그대로 (이 창에서만, ANAV.state) */
+  var KEEP = ["thOpen", "openRow", "expanded", "tkOpen"];   /* tkOpen: 프로젝트 탭에서 연 태스크 줄 */
   try { KEEP.forEach(function (k) { var v = window.ANAV && window.ANAV.state("home." + k); if (v && typeof v === "object") S[k] = v; }); } catch (e) {}
   function keepState() { try { if (window.ANAV) KEEP.forEach(function (k) { window.ANAV.state("home." + k, S[k]); }); } catch (e) {} }
   window.addEventListener("pagehide", function () { keepState(); flushAuto(); });
@@ -1291,13 +1291,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   /* 프로젝트 문서 원문 — 허브 · 열린 태스크 본문 · 카드 · 미팅 (지도 #work/p/<이름> 아래쪽, 접어서) */
   function projDocs(p) {
     if (!p) return "";
-    var tasks = p.tasks || [], cards = p.cards || [], meets = p.meetings || [], h = '<h2 class="group-head">문서</h2>';
+    var tasks = p.tasks || [], cards = p.cards || [], meets = p.meetings || [], n = 1, h = "";
     h += '<details class="fold"><summary><span>📄 허브 전체 — 개요 · 지표 · 마일스톤 · 결정 · 로그</span></summary><div class="md">' + mdHtml(p.body) + "</div></details>";
-    tasks.forEach(function (t) { if (t.body) h += '<details class="fold"><summary><span>📝 ' + esc(t.title.replace(/^T-/, "")) + ' <span class="pill">' + esc(t.status || "") + '</span></span></summary><div class="md">' + mdHtml(t.body) + "</div></details>"; });
-    cards.forEach(function (c) { h += '<details class="fold"><summary><span>🃏 ' + esc(c.title.replace(/^C-/, "")) + '</span></summary><div class="md">' + mdHtml(c.body) + "</div></details>"; });
-    meets.forEach(function (c) { h += '<details class="fold"><summary><span>🤝 ' + esc(c.title) + '</span></summary><div class="md">' + mdHtml(c.body) + "</div></details>"; });
+    tasks.forEach(function (t) { if (t.body) { n++; h += '<details class="fold"><summary><span>📝 ' + esc(t.title.replace(/^T-/, "")) + ' <span class="pill">' + esc(t.status || "") + '</span></span></summary><div class="md">' + mdHtml(t.body) + "</div></details>"; } });
+    cards.forEach(function (c) { n++; h += '<details class="fold"><summary><span>🃏 ' + esc(c.title.replace(/^C-/, "")) + '</span></summary><div class="md">' + mdHtml(c.body) + "</div></details>"; });
+    meets.forEach(function (c) { n++; h += '<details class="fold"><summary><span>🤝 ' + esc(c.title) + '</span></summary><div class="md">' + mdHtml(c.body) + "</div></details>"; });
     if (p.exportedAt) h += '<p class="small muted">옵시디언 ' + esc(p.exportedAt) + " 기준</p>";
-    return h;
+    return '<details class="fold"><summary><span>프로젝트 문서 ' + n + '개</span></summary><div style="display:grid;gap:8px;padding:0 14px 14px;min-width:0">' + h + "</div></details>";
   }
 
   /*@include home-map.js*/
