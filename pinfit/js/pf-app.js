@@ -97,7 +97,9 @@
     if (h.startsWith('#body=')) return takeBody(h);
     render();
   }
+  let lastKey = null; /* 마지막으로 그린 화면(종류/번호) — 바뀌면 맨 위, 같으면 스크롤 유지 */
   function render() {
+    const keepY = window.scrollY;
     LIVE = {};
     ctx = {};
     const parts = (location.hash || '#home').slice(1).split('/').map(decodeURIComponent);
@@ -126,6 +128,9 @@
     view.innerHTML = html;
     refreshLive();
     navDots();
+    const key = (v || 'home') + '/' + (id || '');
+    window.scrollTo(0, key === lastKey ? keepY : 0);
+    lastKey = key;
     const t = '핀핏';
     const h1 = view.querySelector('h1');
     document.title = (h1 ? h1.textContent.trim().slice(0, 40) + ' · ' : '') + t;
@@ -428,7 +433,7 @@
   }
   function styleSaved() {
     const parts = styleParts(S.style);
-    return `<section class="card quiet"><div class="row between nowrap" style="align-items:flex-start"><div class="stack s grow"><span class="eyebrow">저장한 내 스타일${S.style.savedAt ? ' · ' + e(PF.day(S.style.savedAt)) : ''}</span>
+    return `<section class="card quiet" id="style-sum"><div class="row between nowrap" style="align-items:flex-start"><div class="stack s grow"><span class="eyebrow">저장한 내 스타일${S.style.savedAt ? ' · ' + e(PF.day(S.style.savedAt)) : ''}</span>
       <b>${e(parts.join(' · ') || '글로만 정함')}</b>${S.style.text ? `<span class="tiny">「${e(S.style.text)}」</span>` : ''}</div><button class="btn sm ghost" data-act="style-edit">바꾸기</button></div></section>`;
   }
   function styleEditor(sd, saved) {
@@ -1165,7 +1170,7 @@
       case 'style-fit': mem.sd.fit = v; $$('[data-act="style-fit"]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v)); refreshLive(); break;
       case 'style-budget': { mem.sd.budget = +v || null; $$('[data-act="style-budget"]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v)); const inp = $('#style-budget'); if (inp) inp.value = +v || ''; refreshLive(); } break;
       case 'style-ex': { const cur = mem.sd.text.trim(); mem.sd.text = (cur ? cur + ', ' : '') + v; const ta = $('#style-text'); if (ta) ta.value = mem.sd.text; refreshLive(); } break;
-      case 'style-save': Object.assign(S.style, styleFields(mem.sd), { savedAt: PF.now() }); mem.sEdit = null; commit(true); toast(PF.style.isSet(S.style) ? '내 스타일을 저장했어요' : '비운 채로 저장했어요'); break;
+      case 'style-save': Object.assign(S.style, styleFields(mem.sd), { savedAt: PF.now() }); mem.sEdit = null; commit(true); { const sum = $('#style-sum'); if (sum) sum.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0); } toast(PF.style.isSet(S.style) ? '내 스타일을 저장했어요' : '비운 채로 저장했어요'); break;
       case 'style-reset': if (confirm('내 스타일 설정(글·칩·예산·빼기)을 모두 비울까요? 좋아요·관심없음 기록은 그대로예요.')) { Object.assign(S.style, styleFields(PF.style.blank()), { savedAt: '' }); mem.sd = styleFields(S.style); mem.sEdit = null; commit(true); toast('초기화했어요'); } break;
       case 'style-edit': mem.sEdit = true; render(); { const ta = $('#style-text'); if (ta) ta.focus({ preventScroll: true }); } break;
       case 'style-fold': if (styleDirty() && !confirm('저장 안 한 변경을 버리고 접을까요?')) break; mem.sd = styleFields(S.style); mem.sEdit = false; render(); break;
