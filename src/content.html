@@ -177,6 +177,22 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 .nbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--accent) 9%,var(--surface));border:1.5px solid var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.12)}
 .nbar.run{border-style:dashed}.nbar-t{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-width:0;flex:1 1 280px}.nbar-n{font-size:12px;font-weight:700;color:var(--accent)}.nbar-t b{font-size:15px}.nbar-d{flex-basis:100%;font-size:13px;color:var(--muted)}
 .nbar-a{display:flex;flex-wrap:wrap;gap:8px}.nbar-a .btn{min-height:44px}
+.nbar-more{display:none}
+/* 폰: 다음 단계 줄을 얇게 — 「다음 n/8 · 제목」 한 줄 + 단추 한 줄(약 90px). 설명은 ⓘ 로 펼침(ui.nbarOpen, 다시 그려도 그대로).
+   (2026-12-18 동욱 「앱으로 볼 때 내용이 너무 좁게 보여」 — 설명 · 줄바꿈된 단추까지 붙어 폰 화면 아래 270px 를 덮던 것) */
+@media (max-width:700px){
+  .nbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "a m";gap:6px 8px;padding:8px 10px;margin-top:14px;border-radius:14px}
+  .nbar-t{grid-area:t;flex-wrap:nowrap;align-items:baseline;gap:8px;min-width:0}
+  .nbar-n{flex:none}.nbar-t b{flex:1 1 auto;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nbar-d{display:none}
+  .nbar-a{grid-area:a;flex-wrap:nowrap;gap:6px;min-width:0}
+  /* 단추 글은 말줄임(…) 대신 두 줄까지 — 320 에서 「🤖 Claude가 골…」 · 「직접 ★…」 처럼 잘려 무슨 단추인지 몰랐던 것(2026-12-18 검수) */
+  .nbar-a .btn{flex:1 1 auto;min-width:0;max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2;font-size:13px;padding:4px 10px;text-align:center}
+  .nbar:not(:has(.nbar-a)){grid-template-areas:"t m"}   /* 단추 없는 단계(1 · 2 · 8 의 그 탭)는 ⓘ 를 제목 옆에 — 빈 줄 없이 */
+  .nbar-more{grid-area:m;display:inline-grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+  .nbar-more[aria-expanded=true]{color:var(--accent);border-color:var(--accent)}
+  .nbar.open .nbar-t{flex-wrap:wrap}.nbar.open .nbar-t b{white-space:normal}.nbar.open .nbar-d{display:block}
+}
 .shoot-only{margin-top:12px}
 /* 🧭 컨셉 여러 개 (content-profile.js conceptHtml) */
 .cx{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}.cx:first-of-type{border-top:0}
@@ -245,6 +261,9 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 #view{container-type:inline-size}
 @container (max-width:1060px){.bd{grid-template-columns:minmax(0,1fr)}.bd-left,.bd-right{position:static;max-height:none}.bd-left{order:0}.bd-main{order:1}.bd-right{order:2}}
 @container (max-width:600px){.bd-kv{grid-template-columns:minmax(0,1fr)}.bd-kv dt{border-bottom:0;padding-bottom:2px}.flow{grid-template-columns:repeat(3,1fr)}}
+/* 폰(앱 폭 460 이하): 한눈에 흐름 칸을 2열로 — 3열(칸 103px)에선 「★ 고른 키워드 · 고른 주제」 가 한두 글자씩 쪼개졌다. 낱말은 안 끊고, 홀수 마지막 칸은 한 줄 전체 (2026-12-18 검수) */
+@container (max-width:460px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.flow>.stepbox:last-child:nth-child(odd){grid-column:1/-1}}
+.stepbox b,.stepbox .it-d{word-break:keep-all;overflow-wrap:anywhere}
 /* 구축 PDF — 인쇄할 때는 가운데 문서만 */
 @media print{body{background:#fff;padding:0}header,.bd-bar,.bd-left,.bd-right,.run,.base-bar,.undo-toast,[data-brainy],#brainy-dock{display:none!important}.bd{display:block}.wrap{max-width:none}.card{box-shadow:none;break-inside:avoid}.orig{overflow:visible}.bd-kv dt.bd-group{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* 원문 칸 표 — 조사 시트 [조사] 콘텐츠 열과 같은 순서. 폰에서는 표만 옆으로 밀린다 */
@@ -467,6 +486,13 @@ function nextBar(title, btns){
   btns = btns.filter(Boolean); if(!btns.length) return "";
   return "<div class=\"nextbar\"><span class=\"nb-t\">다음 단계 · " + esc(title) + "</span><div class=\"acts\" style=\"margin:0\">" + btns.map(function(b, i){ return "<button class=\"btn sm" + (i ? "" : " primary") + "\" " + b[1] + (b[2] ? " disabled" : "") + ">" + esc(b[0]) + " →</button>" }).join("") + "</div></div>";
 }
+/* 다음 단계 줄 높이 → --nbh (알림·되돌리기가 그 위에 뜬다) · 폰에서 ⓘ 로 설명 펼치기/접기 — 다시 그려도 ui.nbarOpen 그대로 */
+function nbarH(){ var nb = document.querySelector("#view .nbar"); document.documentElement.style.setProperty("--nbh", nb ? (nb.offsetHeight + 12) + "px" : "0px") }
+document.addEventListener("click", function(e){
+  var b = e.target.closest && e.target.closest(".nbar-more"); if(!b) return;
+  ui.nbarOpen = !ui.nbarOpen; var bar = b.closest(".nbar"); if(bar) bar.classList.toggle("open", ui.nbarOpen);
+  b.setAttribute("aria-expanded", String(!!ui.nbarOpen)); b.setAttribute("aria-label", ui.nbarOpen ? "다음 단계 설명 접기" : "다음 단계 설명 보기"); nbarH();
+});
 /* 잠깐 뜨는 알림 — 화면 아래 가운데, 3.5초 */
 function toast(msg){
   var t = document.getElementById("toast"); if(!t){ t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t) }
@@ -596,7 +622,7 @@ function render(){
   var keepTop = (document.getElementById("setm-c") || {}).scrollTop || 0; sm.innerHTML = settingsHtml(); var smc = document.getElementById("setm-c"); if(smc) smc.scrollTop = keepTop;   // ⚙ 설정 창 — 다시 그려도 보던 자리 그대로
   document.documentElement.classList.toggle("setm-open", !!ui.set);
   tplRender();   // 🎯 템플릿 자세히 보기 창 (content-tplrec.js)
-  var nb = document.querySelector("#view .nbar"); document.documentElement.style.setProperty("--nbh", nb ? (nb.offsetHeight + 12) + "px" : "0px");   // 알림·되돌리기가 다음 단계 줄을 가리지 않게
+  nbarH();   // 알림·되돌리기가 다음 단계 줄을 가리지 않게
   if(key){ var back = document.querySelector(key); if(back){ back.focus({ preventScroll: true }); try{ if(selA != null && back.setSelectionRange) back.setSelectionRange(selA, selB) }catch(e){} } }   // 다시 그려도 쓰던 슬라이더·입력칸에 초점을 돌려준다 (키보드로 이어서 움직이게)
 }
 

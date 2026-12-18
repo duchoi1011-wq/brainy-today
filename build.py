@@ -27,6 +27,9 @@ root = pathlib.Path(__file__).parent
 ENGINE = (root / "src/ai-engine.js").read_text(encoding="utf-8")
 # 공통 뒤로 · 앞으로 · 홈 + 자리 기억 — 모든 앱 머리말에 (2026-12-18 동욱). 앱의 hashchange 듣개보다 먼저 붙어 떠나는 자리를 먼저 남긴다
 ANAV = (root / "src/app-nav.js").read_text(encoding="utf-8")
+# 폰 화면 맞춤 — 붙어 다니는 머리말 접기 · 양옆 여백 (2026-12-18 동욱 「앱으로 볼 때 내용이 너무 좁게 보여」). 앱 원본 <style> · 코드 뒤(</body> 앞)에 끼워 같은 무게의 앱 규칙을 이긴다
+PFIT = ("<style>" + (root / "src/phone-fit.css").read_text(encoding="utf-8") + "</style>\n<script>"
+        + (root / "src/phone-fit.js").read_text(encoding="utf-8") + "</script>")
 SHIM = (root / "shim.js").read_text(encoding="utf-8") + ENGINE
 body = ""
 CUR = None
@@ -170,7 +173,7 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     page = HEAD.format(engine=ENGINE, anav=ANAV, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
                        gate_vars=gate_vars, css=css, app=app, up=up)
     b = body  # 공개 저장소에 올라가는 코드 — 실명은 원본에도 넣지 않는다
-    page = page + b + tail + "\n</body>\n</html>\n"
+    page = page + b + tail + "\n" + PFIT + "\n</body>\n</html>\n"
     ver = hashlib.sha1((page + SHIM).encode("utf-8")).hexdigest()[:10]
     (d / "index.html").write_text(page.replace("__VERSION__", ver), encoding="utf-8")
     (d / "version.txt").write_text(ver + "\n", encoding="utf-8")

@@ -84,7 +84,7 @@ body.vb .vsw button[aria-pressed=true]{background:var(--fill-2);box-shadow:none}
    · 639px 이하: 묶음 아래 두 줄 — ① 이동 + 제목 / ← 뒤로 ② A·B 왼쪽 · 모델 · 음성 · ⋯ 오른쪽. 320px · 터치 44px 까지 가로 넘침 없음. */
 body.v3 header{container-type:inline-size}
 @media (min-width:900px) and (max-width:959px){body.v3 header{column-gap:4px}}
-body.v3 header>.anav-row{margin:0;min-height:0;flex:0 0 auto}
+body.v3 header>.anav-row{margin:0;min-height:0;flex:0 0 auto;width:auto;flex-basis:auto!important}   /* 공통 .anav-row 의 width:100%(38ea442) · 감싸는 머리말에 붙이는 인라인 flex-basis:100%(app-nav.js)는 이 앱에선 이동 · 제목을 두 줄로 갈라 폰 머리말이 183px 가 됐다 — 이동 + 제목 한 줄 */
 body.v3 header .back{display:block;flex:0 1 auto;min-width:0;line-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.v3 header .brand{min-width:0}
 body.v3 header .mdl-t{max-width:96px}

@@ -159,11 +159,13 @@
       g.style.setProperty("--nav-top", "max(calc(8px + env(safe-area-inset-top, 0px)), " + top + "px)");
       return;
     }
+    if (!fixed && window.PFIT && window.PFIT.stuck()) return;   /* 폰에서 머리말이 접혀 붙은 동안엔 자리를 다시 재지 않는다(phone-fit.js) */
     if (fixed) row.style.top = ""; else row.style.marginTop = "";
     if (!band.length) return;
     var r = g.getBoundingClientRect(); if (!r.width) return;
     var y = window.scrollY || 0, hi = fixed ? r.top : r.top + y, st = fixed ? null : stickTop(g);
-    if (st != null) hi = Math.min(hi, st);   /* 가장 높이 올라가는 자리 */
+    /* 가장 높이 올라가는 자리 — 폰에서 접히는 머리말(phone-fit.js)은 이 줄이 위 띠 밑으로 숨어 올라가니 처음 자리만 본다 */
+    if (st != null && !(window.PFIT && window.PFIT.state())) hi = Math.min(hi, st);
     var need = 0;
     band.forEach(function (b) { if (b.left < r.right && b.right > r.left && hi < b.bottom && hi + r.height > b.top) need = Math.max(need, b.bottom + 6 - hi); });
     if (need <= 0) return;

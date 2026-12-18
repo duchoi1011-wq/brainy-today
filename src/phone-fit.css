@@ -1,0 +1,24 @@
+/* 폰 화면 맞춤 — 모든 앱 공통 (2026-12-18 동욱 「앱으로 볼 때 내용이 너무 좁게 보여서 안 보여 · 모든 앱」).
+   build.py emit() 이 앱 원본 <style> 뒤(</body> 바로 앞)에 끼운다 — 같은 무게의 앱 규칙보다 나중이라 이긴다. 컴퓨터 폭(701px~)은 아무것도 안 바뀐다.
+   · 머리말: 붙어 다니는 머리말(header sticky)이 폰에서 여러 줄(이동 · 제목 · 링크 · 칩 · 탭 = 150~360px)을 통째로 붙들던 것 →
+     내리면 위쪽 줄은 같이 올라가고 「고르기 줄 하나(탭 · 칩)」만 오른쪽 위 고정 묶음(동기화 · ✦ Brainy · 이 앱의 AI) 밑에 붙는다.
+     자리 계산은 phone-fit.js (머리말 top 을 음수로 — CSS sticky 그대로, 스크롤 듣개로 움직이지 않음). 머리말이 올라가기 시작하면 머리말 위 띠(.pf-cap ::before)로
+     묶음 뒤 글 · 단추가 비치거나 잘못 눌리지 않게 가린다. UI·UX 기준 §2 「붙어 다니는 머리말은 56px 한 줄 + 고르기 줄 하나까지」.
+   · 여백: 몸 양옆 16 → 12px, 카드 안쪽 18~22 → 14px (안의 안 카드까지 겹쳐 글 폭이 300px 밑으로 줄던 것). 홈은 제 틀이라 뺀다(phone-fit.js 가 pf-gut 을 안 붙임).
+   · 앱이 따로 정할 것: 머리말 안에서 남길 줄은 [data-pf-keep] (없으면 마지막 nav · .seg · .chips · [role=tablist] 줄) · 아예 안 접을 머리말은 [data-pf-off]. */
+@media (max-width: 700px) {
+  html.pf-on { scroll-padding-top: var(--pf-pin, 0px); }
+  /* 위 띠 — 화면 맨 위부터 묶음 아래까지(머리말 안 자리 = --pf-capy). 밑으로 지나가는 단추는 가려지고 눌리지도 않는다 */
+  html.pf-on.pf-cap header.pf-hdr::before {
+    content: ""; position: absolute; z-index: 3;
+    left: var(--pf-l, 0px); right: var(--pf-r, 0px);
+    top: var(--pf-capy, 0px); height: var(--pf-cap, 0px);
+    background: var(--pf-bg, Canvas);
+  }
+  /* 무게는 앱의 body · .card 와 같게(:where) — 나중에 오니 이기고, 앱의 .card.○○ 같은 변형은 그대로 둔다 */
+  :where(html.pf-gut) body {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  :where(html.pf-gut) :where(main, .wrap, #view) .card { padding: 14px; }
+}

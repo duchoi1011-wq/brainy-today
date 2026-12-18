@@ -24,22 +24,23 @@ function nextStep(){
   return { n: 8, t: "대본 읽고 컨펌", d: "대본을 읽고 고칠 점을 남기거나 ✅ 컨펌하면 촬영실로 가요.", go: "script" };
 }
 var GO_NAME = { brand: "브랜드 탭", kw: "키워드 탭", rec: "추천 칸", script: "대본 칸", "ref|refView=search": "찾은 콘텐츠" };
+function nbarMore(){ return "<button type=\"button\" class=\"nbar-more\" aria-expanded=\"" + !!ui.nbarOpen + "\" aria-label=\"다음 단계 설명 " + (ui.nbarOpen ? "접기" : "보기") + "\">ⓘ</button>" }   // 폰에서만 보임(content.html .nbar-more)
 /* 「다음 단계」 줄 — 모든 칸 화면 아래에 붙는다(sticky). 🚀 자동 진행이 도는 중이면 지금 단계를 보인다 */
 function nextHtml(){
   var a = autoState(), st = a.st;
   if(a.running){ var sts = (st && st.stages) || [], now = sts.filter(function(x){ return x.status === "하는 중" })[0] || sts.filter(function(x){ return x.status === "대기" })[0];
     var done = sts.filter(function(x){ return x.status === "끝" }).length;
-    return "<div class=\"nbar run\" role=\"region\" aria-label=\"다음 단계\"><div class=\"nbar-t\"><span class=\"nbar-n\">🚀 자동 진행 중" + (sts.length ? " " + done + "/" + sts.length : "") + "</span><b>" + (a.waiting ? "맥이 시작하는 중…" : "지금: " + esc(now ? now.name : "…")) + "</b>" +
+    return "<div class=\"nbar run" + (ui.nbarOpen ? " open" : "") + "\" role=\"region\" aria-label=\"다음 단계\"><div class=\"nbar-t\"><span class=\"nbar-n\">🚀 자동 진행 중" + (sts.length ? " " + done + "/" + sts.length : "") + "</span><b>" + (a.waiting ? "맥이 시작하는 중…" : "지금: " + esc(now ? now.name : "…")) + "</b>" +
       "<span class=\"nbar-d\">Claude가 단계를 이어서 하고 있어요. 끝나면 여기에 다음 단계가 떠요.</span></div>" +
-      (tab !== "sum" ? "<div class=\"nbar-a\"><button class=\"btn\" data-go=\"sum\">진행 보기</button></div>" : "") + "</div>";
+      (tab !== "sum" ? "<div class=\"nbar-a\"><button class=\"btn\" data-go=\"sum\">진행 보기</button></div>" : "") + nbarMore() + "</div>";
   }
   var x = nextStep(); if(!x) return "";
   var btns = "";
   if(x.act) btns += "<button class=\"btn primary\" data-act=\"" + x.act + "\"" + (x.attrs ? " " + x.attrs : "") + (x.busy ? " disabled" : "") + ">" + esc(x.busy ? "맥이 하는 중…" : x.btn) + "</button>";
   if(x.alt && x.alt[1].indexOf("\"" + tab) < 0) btns += "<button class=\"btn\" " + x.alt[1] + ">" + esc(x.alt[0]) + "</button>";
   if(!x.act && x.go && x.go.split("|")[0] !== tab) btns += "<button class=\"btn primary\" data-go=\"" + x.go + "\">" + esc(GO_NAME[x.go] || x.go) + "으로 →</button>";
-  return "<div class=\"nbar\" role=\"region\" aria-label=\"다음 단계\"><div class=\"nbar-t\"><span class=\"nbar-n\">다음 " + x.n + "/" + NEXT_TOTAL + "</span><b>" + esc(x.t) + "</b><span class=\"nbar-d\">" + esc(x.d) + "</span></div>" +
-    (btns ? "<div class=\"nbar-a\">" + btns + "</div>" : "") + "</div>";
+  return "<div class=\"nbar" + (ui.nbarOpen ? " open" : "") + "\" role=\"region\" aria-label=\"다음 단계\"><div class=\"nbar-t\"><span class=\"nbar-n\">다음 " + x.n + "/" + NEXT_TOTAL + "</span><b>" + esc(x.t) + "</b><span class=\"nbar-d\">" + esc(x.d) + "</span></div>" +
+    (btns ? "<div class=\"nbar-a\">" + btns + "</div>" : "") + nbarMore() + "</div>";
 }
 /* 칸마다 「뜻」(쉬운 말 한 줄)과 「다음」(그 칸에서 바로 할 일) — 2026-12-18 동욱 「레퍼런스 채널/조사 시트/검증한 키워드와 주제의 쉬운 뜻과 다음 행동」 */
 function meanHtml(what, next){ return "<div class=\"mean\"><p><b>뜻</b> " + what + "</p>" + (next ? "<div class=\"mean-n\"><b>다음</b>" + next + "</div>" : "") + "</div>" }
