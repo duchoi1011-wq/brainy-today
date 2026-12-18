@@ -6,6 +6,7 @@
 <style>
 /*@include word-help.css*/
 /*@include learn-note.css*/
+/*@include explain-rich.css*/
 .ln-rec{border-top:1px solid var(--line)}
 .ln-rec summary{min-height:44px;cursor:pointer;padding:8px 0;overflow-wrap:anywhere}
 .ln-rec summary span{display:block;margin-left:16px}
@@ -176,6 +177,47 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 .btn.sm{min-height:36px}
 @media (pointer:coarse),(max-width:640px){.btn.sm,.ln-steps a{min-height:44px}.card a.small[href^="#"]{display:inline-flex;align-items:center;min-height:44px}.pl-in,.card textarea,.card input,.card select{font-size:16px}}
 .bn-f[hidden]{display:none}
+/* 3차 (2026-12-18) — ① 교과서 (pl-book.js): 한 주제를 한 번에 · 부분마다 ★ 즐겨찾기 · ✓ 이미 앎 · 차례로 바로 가기 · 초안 한 번에 넣기 */
+.lb-er{font-size:16px}
+.lb-head{display:flex;flex-direction:column;gap:10px}
+.lb-tool{display:flex;flex-wrap:wrap;gap:6px}
+.lb-toc{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.lb-toc button{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.lb-toc button:first-child{border-top:0}
+.lb-toc button:hover{background:var(--surface-2)}
+.lb-toc .n{flex:none;font-family:var(--f-mono);color:var(--accent);font-weight:600;min-width:1.6em}
+.lb-toc .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-toc .k{flex:none;display:flex;gap:6px;align-items:center;font-size:12px}
+.lb-toc .fav,.lb-star{color:var(--gold)}
+.lb-toc .kn{color:var(--ok);font-weight:600}
+.lb-toc button.known .t{color:var(--muted)}
+.lb-ask{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--surface-2)}
+.lb-ask .btns .btn,.lb-sm .btn{flex:0 1 auto}
+.lb-parts{display:flex;flex-direction:column}
+.lb-part{display:flex;flex-direction:column;gap:10px;padding:20px 0 16px;border-top:1px solid var(--line);scroll-margin-top:12px}
+.lb-part:first-child{border-top:0;padding-top:6px}
+.lb-part:focus{outline:none}.lb-part:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
+.lb-ph{display:flex;gap:10px;align-items:flex-start}
+.lb-ph .n{flex:none;display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-family:var(--f-mono);font-weight:700;font-size:14px}
+.lb-ph h4{flex:1;min-width:0;margin:0;font-size:18px;line-height:1.45;font-weight:700}
+.lb-ph h4 small{font-size:13px;font-weight:500}
+.lb-mk{display:flex;gap:6px;flex-wrap:wrap}
+.lb-mk .chip.fav.on{color:var(--gold);border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.lb-mk .chip.known.on{color:var(--ok);border-color:var(--ok);background:var(--ok-bg)}
+.lb-part.fav{box-shadow:inset 3px 0 0 var(--gold);padding-left:12px}
+.lb-part.known .lb-ph h4{color:var(--muted)}
+.lb-fold{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted)}
+.lb-fold .btn{flex:0 0 auto}
+.lb-foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.lb-foot .btn{flex:0 0 auto}
+.lb-draft{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--gold);background:var(--surface)}
+.lb-draft.off{border-color:var(--line);opacity:.85}
+.lb-pick{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;cursor:pointer}
+.lb-pick input{width:20px;height:20px;accent-color:var(--accent)}
+.lb-cnt{display:block;text-align:right;font-family:var(--f-mono);font-size:11px}.lb-cnt.bad{color:var(--warn);font-weight:700}
+.lb-bar{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--gold);box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.lb-bar span{flex:1 1 160px}.lb-bar .btn{flex:0 0 auto}
+.mt .er .er-t{font-size:14px}
+@media (pointer:coarse),(max-width:640px){.lb-mk .chip,.lb-tool .chip{min-height:44px}}
 /* 아래 탭 */
 #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
 #tabbar a{flex:0 1 140px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:13px}
@@ -226,6 +268,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 /*@include common.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
+/*@include explain-rich.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -238,6 +281,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
          pl.data/img     그림 주소 {키: {url, at}} — f/<궁전>/<장-면> 장소 사진 · s/<궁전>/<장-면> 장면 그림 · w/<단어> 매개 그림
          progress        단어마다 발음매개 고른 상태(mnem) — 체화 단어장과 같은 문서
          cmd             from: palace — 발음매개 초안 · 암기 사진 (맥 Brainy)
+   표시  pl.mark/<체화 페이지>  교과서 부분마다 ★ 즐겨찾기 · ✓ 이미 앎 (pl-book.js — 앱만 쓰고 읽는다, 볼트에는 안 감)
    쓰기  pl.edit/<id>    장 이름 · 면 이름·장소 메모 · 장 더하기 · 문장 장면 글 → 맥 palace_app.py 가 볼트 표에
          pl.up/<id>      사진(장소 · 장면 · 매개) → 맥이 볼트 「궁전 사진」「매개 그림」 폴더에 (db.send — 이 기기에 남지 않음)
          pl.gen/<id>     그림 생성 요청 → 맥이 ChatGPT 계정 Codex 로 그려 볼트에
@@ -361,12 +405,12 @@ function askGen(data){
   db.doc("pl.gen/" + id).set(d).then(() => toast("GPT에 그림을 부탁했어요 — 1분쯤 걸려요"))
     .catch(() => { GENS = GENS.filter(g => g.id !== id); toast("보내지 못했어요 — 인터넷을 확인해 주세요"); render(); });
 }
-function sendEdit(data, ok){
+function sendEdit(data, ok, fail){   // fail — 보내지 못했을 때 부르는 곳(교과서 초안 되살리기) · 돌려주는 값은 고침 id(참)
   if (!canWrite()) { toast("기록 저장소에 연결된 뒤 고칠 수 있어요"); return false; }
   const id = rid("e"), d = { ...data, at: nowIso(), status: "올림" };
   EDITS = [...EDITS, { id, ...d }]; render();
-  db.doc("pl.edit/" + id).set(d).then(() => ok && toast(ok)).catch(() => { EDITS = EDITS.filter(x => x.id !== id); toast("보내지 못했어요 — 인터넷을 확인해 주세요"); render(); });
-  return true;
+  db.doc("pl.edit/" + id).set(d).then(() => ok && toast(ok)).catch(() => { EDITS = EDITS.filter(x => x.id !== id); if (fail) try { fail(); } catch (e) {} toast("보내지 못했어요 — 인터넷을 확인해 주세요"); render(); });
+  return id;
 }
 
 /* ---------- 오늘 ---------- */
@@ -476,8 +520,10 @@ async function init(){
   db.collection("cmd").onSnapshot(q => { CMDS = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.from === "palace").sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); render(); }, () => {});
   db.collection("pl.edit").onSnapshot(q => { EDITS = q.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
   db.collection("pl.gen").onSnapshot(q => { GENS = q.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
+  db.collection("pl.mark").onSnapshot(lbOnSnap, () => {});   // 교과서 ★ 즐겨찾기 · ✓ 이미 앎 (pl-book.js)
 }
 /*@include pl-learn.js*/
+/*@include pl-book.js*/
 /*@include pl-proj.js*/
 /*@include pl-study.js*/
 /*@include pl-method.js*/

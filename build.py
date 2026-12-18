@@ -239,12 +239,13 @@ emit("vocab", "복습 시험", "복습 시험", ("#EEF1F0", "#0F1314"),
 # 체화 탭 · 오늘 떠올리기 = pl-learn.js — pl.data/learn 읽기 · pl.edit review(채점) → 맥 learn_app.py 가 볼트 체화·학습 로그 「복습:」 줄에.
 # 체화 단어장 「궁전」 탭·발음매개·암기 사진을 따로 뗀 앱 (2026-11-28 동욱 「매개법 단어가 드러나고, 장면소를 내가 기록해서 이어지게, 사진·그림 생성도」).
 # 읽는 건 vo.data/palace · vo.data/main · pl.data/img · progress · cmd(from palace), 쓰는 건 pl.edit · pl.up · pl.gen · progress mnem · cmd — 맥 palace_app.py 가 볼트에 넣는다. 아이콘은 palace/ 에 그대로 둔다.
+# 교과서 표시(★ 즐겨찾기 · ✓ 이미 앎)는 pl.mark/<체화 페이지> — 앱만 읽고 쓴다(pl-book.js · 2026-12-18).
 load("palace.html")
 include()
 emit("palace", "러닝 노트", "러닝 노트", ("#F3F1EC", "#121116"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--warn);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="pl-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="pl-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="pl-icon-64.png">',
-     app_js("palace", 'colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}'),
+     app_js("palace", 'colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "pl.mark", "progress", "cmd", "bchat"], only: {cmd: {from: "palace"}}'),
      '{"id":"/brainy-today/palace/","name":"러닝 노트","short_name":"러닝 노트","start_url":"./","scope":"./","display":"standalone","background_color":"#F3F1EC","theme_color":"#F3F1EC","icons":[{"src":"pl-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"pl-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", PL_BRAINY + BRAINY_CHAT)
 

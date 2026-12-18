@@ -3,6 +3,7 @@
    쓰기  pl.edit/<id>   {kind "review", src learn|log, file, key, date "MM-DD", mark ✓|△|✗, before} → 맥이 그 「복습:」 줄에
    채점은 5초 기다렸다가 보낸다 — 그 사이 「되돌리기」를 누르면 아무것도 안 보낸다.
    2차(2026-12-09) 체화 페이지 네 단계 · 해설 · 첨삭 · 기반 — 아래 「체화 페이지 2차」.
+   3차(2026-12-18) ① 은 교과서 — 한 주제를 한 번에 읽고, 부분마다 ★ · ✓ 표시 · 바로 이동 · 해설 초안 한 번에 넣기 = pl-book.js.
    상태 표시 한 벌 (색만으로 말하지 않음): ○ 글로 본 것(대기) · ◐ 외우는 중 · ● 내 지식(체화됨). 외우는 중은 3개까지. */
 let LEARN = null;
 const LN_REVIEW = { open: false, hide: false, undo: null };
@@ -120,7 +121,7 @@ function lnTodayHtml(){
     return recommendations + `<section class="card stack"><h2>오늘 떠올리기</h2><p>${up ? `오늘 떠올릴 것이 없어요. 「${esc(up.p.title)}」 다음 복습은 <b>${esc(up.n.md)}</b>이에요.` : "오늘 떠올릴 것이 없어요."}</p></section>` + map;
   }
   const { it, slot } = due[0], err = lnErr(it), body = LN_REVIEW.open;
-  const flow = it.flow.length ? `<ol class="ln-flow">${it.flow.map(f => `<li>${lnLink(f)}</li>`).join("")}</ol>` : `<p class="small muted">흐름이 비어 있어요 — 볼트 페이지에 「## 흐름」을 적으면 여기 떠요.</p>`;
+  const flow = it.flow.length ? `<ol class="ln-flow">${it.flow.map((f, k) => `<li>${it.page ? lbStar(it.page, k + 1) : ""}${lnLink(f)}</li>`).join("")}</ol>` : `<p class="small muted">흐름이 비어 있어요 — 볼트 페이지에 「## 흐름」을 적으면 여기 떠요.</p>`;
   const btn = (m, cls, label) => { const n = lnPreview(it, slot, m); return `<button class="btn ${cls}" data-lngrade="${m}" data-id="${esc(it.id)}">${label}${n ? `<small>${m === "✗" ? "내일 " + n + " 다시" : m === "△" ? "다음 " + n : "다음 " + n}</small>` : m === "✓" ? "<small>마지막 복습</small>" : ""}</button>`; };
   return recommendations + `<section class="card stack ln-card" aria-label="오늘 떠올리기">
     <div class="meta"><h2>오늘 떠올리기 · ${due.length}개 중 1번째</h2><span class="small muted mono">${esc(slot.md)} 차례</span></div>
@@ -145,15 +146,15 @@ function renderLearn(){
   if (!LEARN) return `<section class="card"><p class="empty">${mode === "local" ? "기록 저장소에 연결되지 않아 체화 페이지를 못 불러왔어요.<br>인터넷을 확인하고 새로고침해 주세요." : "체화 페이지를 불러오는 중이에요…<br>맥 동기화가 볼트 「학습/체화」를 올리면 여기에 떠요."}</p></section>`;
   const id = lnSub();
   if (id) { const p = lnPages().find(x => x.id === id); return p ? lnPageHtml(p) : `<section class="card stack"><a class="small" href="#learn">‹ 체화</a><p class="empty">「${esc(id)}」 페이지가 볼트에 없어요. 이름이 바뀌었을 수 있어요.</p></section>`; }
-  const row = p => { const it = lnItemPage(p), n = lnNext(it), st = LN_ST[p.state] || LN_ST["대기"];
-    return `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><span class="ln-st ${st.cls}" aria-label="${st.word}">${st.ic}</span><div class="t"><b>${esc(p.title)}</b><span>${p.state === "외우는 중" ? (n ? "다음 복습 " + esc(n.md) : "복습 다 했어요") : p.state === "대기" ? "순위 " + (p.rank < 99 ? p.rank : "—") : "체화됨"}${p.tasks.length ? " · 닿는 일 " + p.tasks.length : ""}</span></div>${p.state === "외우는 중" ? lnDots(it) : ""}</a>`; };
+  const row = p => { const it = lnItemPage(p), n = lnNext(it), st = LN_ST[p.state] || LN_ST["대기"], mk = lbCount(p);
+    return `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><span class="ln-st ${st.cls}" aria-label="${st.word}">${st.ic}</span><div class="t"><b>${esc(p.title)}</b><span>${p.state === "외우는 중" ? (n ? "다음 복습 " + esc(n.md) : "복습 다 했어요") : p.state === "대기" ? "순위 " + (p.rank < 99 ? p.rank : "—") : "체화됨"}${p.tasks.length ? " · 닿는 일 " + p.tasks.length : ""}${mk.fav ? " · ★ " + mk.fav : ""}${mk.known ? " · ✓ 앎 " + mk.known : ""}</span></div>${p.state === "외우는 중" ? lnDots(it) : ""}</a>`; };
   const grp = (s, head, extra) => { const ps = lnPages().filter(p => p.state === s); return `<section class="card stack"><h2>${head} ${s === "외우는 중" ? ps.length + "/" + LN_MAX : ps.length}</h2>${ps.length ? `<div class="list">${ps.map(row).join("")}</div>` : ""}${extra || (ps.length ? "" : `<p class="small muted">아직 없어요.</p>`)}</section>`; };
   const on = lnPages().filter(p => p.state === "외우는 중").length;
   const slots = on < LN_MAX ? `<p class="ln-empty small">빈자리 ${LN_MAX - on}개${lnWait()[0] ? ` — 다음 순위 「${esc(lnWait()[0].title)}」가 올라올 차례예요` : ""}</p>` : "";
   const logs = lnLogs().slice().sort((a, b) => b.day.localeCompare(a.day));
   return lnRecommendations() + `<section class="card stack"><h3>체화 — 글로 본 것을 내 지식으로</h3>${lnMapLine()}
-      <p class="small muted">위키는 글로 본 지식, 여기는 외우는 토막이에요. 대화에서 「이거 학습해」라고 하면 필요한 부분만 떼어 <span class="mono">학습/체화</span>에 놓이고 여기 떠요.</p></section>` +
-    grp("외우는 중", "◐ 외우는 중", slots + (on ? "" : "")) + grp("대기", "○ 글로 본 것 · 대기") + grp("체화됨", "● 내 지식") +
+      ${lnIntro()}</section>` + lbFavCard() +
+    grp("외우는 중", "◐ 외우는 중", slots) + grp("대기", "○ 글로 본 것 · 대기") + grp("체화됨", "● 내 지식") +
     `<section class="card stack"><h2>학습 로그 칸 ${logs.length}</h2>${logs.length ? `<div class="list">${logs.map(c => { const it = lnItemLog(c), n = lnNext(it); return `<div class="row" style="cursor:default"><span class="mono small muted">${esc(c.day.slice(5))}</span><div class="t"><b>${esc(c.topic)}</b><span>${esc(c.learned)}${n ? " · 다음 " + esc(n.md) : ""}</span></div>${lnDots(it)}</div>`; }).join("")}</div>` : `<p class="small muted">아직 칸이 없어요. 작업에서 한 걸음 나아갈 때 「배운 거 남겨」라고 하면 한 칸씩 쌓여요.</p>`}</section>`;
 }
 /* ───────── 체화 페이지 2차 — ① 이해하기 · ② 외울 부분 · ③ 기반에 놓기 · ④ 복습 (2026-12-09) ─────────
@@ -163,7 +164,7 @@ function renderLearn(){
      learn-note {file, i, line, before, why|ex|ctx|bind}  「## 해설」 「### i」 · learn-line {file, i, before, text("" = 지우기)}
      learn-base {file, base, from, before}  frontmatter 「기반:」 · learn-state {file, state "외우는 중", before}
    해설 초안은 「Brainy에게 해설 받기」(맥 Claude · 볼트 떼어 온 곳을 읽음) → 칸에 채움 → 동욱이 고쳐 「저장」해야 볼트에 들어간다. */
-const LE = { edit: null, open: {}, draft: {}, ask: {}, bind: {}, base: null };   // draft[파일#i] = {why, ex, ctx} (아직 볼트에 없음)
+const LE = { edit: null, draft: {}, ask: {}, bind: {}, base: null };   // draft[파일#i] = {why, ex, ctx, pick, _brainy} (아직 볼트에 없음 · 줄바꿈 그대로 — 넣을 때 pl-book.js LB_ENC)
 const LN_NOTE = [["why", "왜"], ["ex", "예시"], ["ctx", "맥락"]];
 const lnStepOf = () => { const s = +(lnHash().split("/")[2] || 0); return s >= 1 && s <= 4 ? s : 0; };
 const lnPendOf = (kind, file) => EDITS.filter(x => x.kind === kind && x.file === file && x.status === "올림").sort((a, b) => String(a.at).localeCompare(String(b.at)));
@@ -204,36 +205,31 @@ function lnOnFace(pal, no){
 const lnFaceLine = x => `<div class="mi stack" style="gap:6px"><span class="lbl" style="margin:0">체화 「${esc(x.p.title)}」 · 흐름 ${x.i}</span><p class="sent" style="font-size:16px">${lnLink(x.line)}</p>
   ${x.bind ? `<p class="scene-t">${esc(x.bind)}</p>` : `<p class="small muted">결합 글이 아직 없어요.</p>`}<a class="btn ghost sm" href="#learn/${encodeURIComponent(x.p.id)}/3">체화 페이지에서 결합 고치기 →</a></div>`;
 
-function lnNoteBox(p, v, i, line){
-  const key = p.id + "#" + i, dr = LE.draft[key], saved = v.notes[i] || {}, ask = LE.ask[key], open = LE.open[key];
-  const has = LN_NOTE.some(([k]) => saved[k]);
-  const head = `<button class="btn ghost sm" data-le="open" data-i="${i}" aria-expanded="${!!open}">${open ? "해설 접기 ▴" : has ? "해설 보기 ▾" : "해설 없음 ▾"}</button>`;
-  if (!open) return head;
-  if (dr) return head + `<div class="ln-note">${dr._brainy ? `<span class="ln-draft">초안 — 고쳐서 「저장」해야 볼트에 들어가요</span>` : ""}
-    ${LN_NOTE.map(([k, nm]) => `<label class="small muted">${k === "ctx" ? "원래 맥락 — 위키 출처" : k === "why" ? "왜 그런지" : "예시"}<textarea class="pl-in" id="ln-${k}-${i}" rows="${k === "ex" ? 3 : 2}" maxlength="600">${esc(dr[k] || "")}</textarea></label>`).join("")}
-    <div class="btns"><button class="btn primary sm" data-le="nsave" data-i="${i}">저장 — 볼트로</button><button class="btn ghost sm" data-le="ndrop" data-i="${i}">버리기</button></div></div>`;
-  return head + `<div class="ln-note">${has ? LN_NOTE.filter(([k]) => saved[k]).map(([k, nm]) => `<p><span class="lbl">${nm}</span>${lnLink(saved[k])}</p>`).join("") : `<p class="small muted">아직 해설이 없어요.</p>`}
-    ${ask?.busy ? `<p class="small muted" role="status">Brainy가 볼트 「떼어 온 곳」을 읽고 해설 초안을 쓰는 중이에요… (1~2분)</p>` : ask?.err ? `<p class="note">${esc(ask.err)}</p>` : ""}
-    <div class="btns">${has ? "" : `<button class="btn gold sm" data-le="ask" data-i="${i}" ${ask?.busy ? "disabled" : ""}>Brainy에게 해설 받기</button>`}<button class="btn ghost sm" data-le="nedit" data-i="${i}">${has ? "고치기" : "직접 쓰기"}</button></div></div>`;
+/* 체화 탭 맨 위 설명 — 교과서와 같은 모양(explain-rich.js · 흐름 도식 + 해석 한 줄) */
+function lnIntro(){
+  return lbEr([
+    "위키는 글로 본 지식, 여기는 **외우는 토막**이에요. 대화에서 「이거 학습해」라고 하면 필요한 부분만 떼어 `학습/체화`에 놓이고 여기 떠요.",
+    "", "```흐름", "○ 글로 본 것 :: 대기 · 순위대로", "◐ 외우는 중 :: 1 · 3 · 7 · 14일 복습", "!! ● 내 지식 :: 체화됨", "```",
+    "→ 볼 곳: 외우는 중은 ==" + LN_MAX + "개까지== — 하나가 내 지식이 되면 다음 순위가 올라와요.",
+    "", "**한 주제는 이렇게**", "", "① 교과서 → ② 외울 부분 → ③ 기반에 놓기 → ④ 복습",
+    "", "① 교과서에서는 한 주제를 위에서 아래로 한 번에 읽고, 부분마다 **★ 즐겨찾기** · **✓ 이미 앎**을 표시해 바로 가거나 건너뛰어요."
+  ].join("\n"));
 }
 function lnPageHtml(p){
   const v = lnView(p), it = lnItemPage(p), st = LN_ST[v.state] || LN_ST["대기"], sl = lnSlots(it), nx = sl.find(s => !s.mark), err = lnErr(it) || lnErrOf(p.id);
   const noted = v.flow.filter((_, k) => LN_NOTE.some(([f]) => v.notes[k + 1]?.[f])).length, binds = v.flow.filter((_, k) => v.notes[k + 1]?.bind).length;
-  const step = lnStepOf() || (noted < v.flow.length ? 1 : !v.base ? 3 : v.state === "대기" ? 4 : 4);
+  const step = lnStepOf() || 1;   // 주소에 단계가 없으면 늘 ① 교과서 — 해설이 다 차도 다른 단계로 튀지 않는다 (명시한 /2~4 는 그대로)
   const href = n => "#learn/" + encodeURIComponent(p.id) + "/" + n;
-  const steps = [[1, "① 이해하기", `해설 ${noted}/${v.flow.length}`], [2, "② 외울 부분", `${v.flow.length}줄`], [3, "③ 기반에 놓기", v.base ? `결합 ${binds}/${v.flow.length}` : "아직"], [4, "④ 복습", v.state === "대기" ? "시작 전" : nx ? "다음 " + nx.md : st.word]];
+  const steps = [[1, "① 교과서", `해설 ${noted}/${v.flow.length}`], [2, "② 외울 부분", `${v.flow.length}줄`], [3, "③ 기반에 놓기", v.base ? `결합 ${binds}/${v.flow.length}` : "아직"], [4, "④ 복습", v.state === "대기" ? "시작 전" : nx ? "다음 " + nx.md : st.word]];
   const obs = LEARN.vault ? "obsidian://open?vault=" + encodeURIComponent(LEARN.vault) + "&file=" + encodeURIComponent("1_MyBrain/학습/체화/" + p.id) : "";   // 볼트 이름은 맥이 실어 보낸다
   let body = "";
   if (step === 1) {
-    const empty = v.flow.map((_, k) => k + 1).filter(i => !LN_NOTE.some(([f]) => v.notes[i]?.[f]) && !LE.draft[p.id + "#" + i]);
-    body = `<p class="small muted">줄마다 「왜 그런지 · 예시 · 원래 맥락」을 펼쳐 이해한 뒤 외워요.</p>
-      ${empty.length >= 2 ? `<div class="btns"><button class="btn gold" data-le="askall">빈 해설 ${empty.length}줄 모두 Brainy에게 받기</button></div>` : ""}
-      <div>${v.flow.map((f, k) => `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div>${lnNoteBox(p, v, k + 1, f)}</div>`).join("") || `<p class="small muted">흐름이 비어 있어요.</p>`}</div>`;
+    body = lbBook(p, v);
   } else if (step === 2) {
     body = `<div class="meta"><p class="small muted">외울 부분만 남겨요 — ✎ 고치기 · 지우기는 볼트 그 줄만 바뀌어요. 3~6줄이 좋아요.</p>${v.flow.length ? `<button class="btn ghost sm" data-ln="hide" aria-pressed="${LN_REVIEW.hide}">${LN_REVIEW.hide ? "흐름 보기" : "가리고 떠올려 보기"}</button>` : ""}</div>
       ${LN_REVIEW.hide ? `<p class="ln-hidden">흐름 ${v.flow.length}줄을 가렸어요 — 아래 질문에 소리 내어 답해 본 뒤 「흐름 보기」</p>` : `<div>${v.flow.map((f, k) => LE.edit === k + 1
         ? `<div class="ln-line"><label class="small muted">${k + 1}번째 줄<textarea class="pl-in" id="leTx" rows="2" maxlength="300">${esc(f)}</textarea></label><div class="btns"><button class="btn primary sm" data-le="lsave" data-i="${k + 1}">저장 — 볼트로</button><button class="btn ghost sm" data-le="lcancel">닫기</button></div></div>`
-        : `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div><div class="btns" style="flex-wrap:nowrap"><button class="btn ghost sm" data-le="ledit" data-i="${k + 1}" aria-label="${k + 1}번째 줄 고치기">✎ 고치기</button><button class="btn ghost sm" data-le="ldel" data-i="${k + 1}" aria-label="${k + 1}번째 줄 지우기">지우기</button></div></div>`).join("")}</div>`}
+        : `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lbStar(p, k + 1)}${lnLink(f)}${lbParts(p, v)[k]?.m.known ? ` <span class="pill ok">✓ 이미 앎</span>` : ""}</span></div><div class="btns" style="flex-wrap:nowrap"><button class="btn ghost sm" data-le="ledit" data-i="${k + 1}" aria-label="${k + 1}번째 줄 고치기">✎ 고치기</button><button class="btn ghost sm" data-le="ldel" data-i="${k + 1}" aria-label="${k + 1}번째 줄 지우기">지우기</button></div></div>`).join("")}</div>`}
       ${p.ask.length ? `<div class="stack ln-sec"><h2>떠올리기</h2><ul class="ln-ul">${p.ask.map(x => `<li>${lnLink(x)}</li>`).join("")}</ul></div>` : ""}`;
   } else if (step === 3) {
     const sel = LE.base?.file === p.id ? LE.base : null, pal = sel?.name || v.base?.name || pals()[0]?.name || "";
@@ -267,13 +263,13 @@ function lnPageHtml(p){
     <a class="small" href="#learn">‹ 체화</a>
     <div class="ln-seg" role="group" aria-label="상태">${["대기", "외우는 중", "체화됨"].map(s => `<span class="${s === v.state ? "on " + LN_ST[s].cls : ""}">${LN_ST[s].ic} ${LN_ST[s].word}</span>`).join("")}<span class="small muted mono">순위 ${p.rank < 99 ? p.rank : "—"}</span></div>
     <h3>${esc(p.title)}</h3>
-    ${p.why ? `<p class="muted">${lnLink(p.why)}</p>` : ""}
+    ${p.why && step !== 1 ? `<p class="muted">${lnLink(p.why)}</p>` : ""}
     ${p.tasks.length ? `<div class="chips">${p.tasks.map(t => `<span class="pill">${esc(t)}</span>`).join("")}</div>` : ""}
     <nav class="ln-steps" aria-label="단계">${steps.map(([n, nm, sm]) => `<a href="${href(n)}" class="${n === step ? "on" : ""}"${n === step ? ` aria-current="step"` : ""}>${nm}<small>${esc(sm)}</small></a>`).join("")}</nav>
     ${v.pending ? `<p class="small muted" role="status">● 볼트에 넣는 중 — 맥이 켜져 있으면 몇 초 안에 들어가요</p>` : ""}${err ? `<p class="note">${esc(err)}</p>` : ""}
     <div class="stack">${body}</div>
     ${step < 4 ? `<div class="btns"><a class="btn ghost" href="${href(step + 1)}">다음 — ${steps[step][1]} →</a></div>` : ""}
-    ${lnFull(p.full)}
+    ${step === 1 ? "" : lnFull(p.full)}
     ${sec("📌 찾아봄 · 외우지 않아요", p.look)}${sec("떼어 온 곳", p.from)}${sec("기록", p.log)}
     ${obs ? `<p class="small muted"><a href="${esc(obs)}">옵시디언에서 열기</a></p>` : ""}
   </section>`;
@@ -281,38 +277,7 @@ function lnPageHtml(p){
 /* 📝 설명 그대로 — 앱 「📒 학습 노트로」 창이 원문째 실어 보낸 설명 (볼트 「## 설명 그대로」 · 2026-12-11 동욱 「너가 설명한걸 그대로 넣는 칸도」). 외울 흐름과 따로 — 읽기만 */
 function lnFull(L){
   if (!Array.isArray(L) || !L.length) return "";
-  let html = "", ul = [];
-  const flush = () => { if (ul.length) { html += `<ul class="ln-ul">${ul.join("")}</ul>`; ul = []; } };
-  L.forEach(x => { const m = /^\s*[-*•]\s+(.*)$/.exec(x); if (m) { ul.push(`<li>${lnLink(m[1])}</li>`); return; } flush(); if (x.trim()) html += `<p>${lnLink(x)}</p>`; });
-  flush();
-  return `<details class="mt ln-full" open><summary class="small"><b>📝 설명 그대로</b> <span class="muted">원문 · 외울 흐름과 따로</span></summary><div class="stack">${html}</div></details>`;
-}
-/* Brainy 해설 초안 — 맥 Claude 가 볼트 페이지 · 떼어 온 위키를 읽고 쓴다. 칸에 채우기만 — 저장은 동욱이 */
-async function lnAskNotes(p, list){
-  const sm = await Promise.resolve(window.claude?.use?.("sample")).catch(() => null);
-  if (!sm?.json) { toast("Brainy에 연결된 뒤 받을 수 있어요"); return; }
-  const v = lnView(p), keys = list.map(i => p.id + "#" + i);
-  keys.forEach(k => { LE.ask[k] = { busy: true }; LE.open[k] = true; }); render();
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 240000);
-  const prompt = `러닝 노트 체화 페이지 「${p.title}」의 흐름 줄 해설 초안을 쓴다. 동욱이 「올리기만 하면 이해가 안 돼서 안 외워진다」고 했다 — 이해시키는 해설이다.
-볼트 1_MyBrain/학습/체화/${p.id}.md 와 「떼어 온 곳」 위키 페이지를 읽을 수 있으면 읽고 쓴다. 못 읽으면 아래 글만 보고 쓴다.
-쉬운 말로(전문용어는 처음에 괄호로 쉬운 뜻). 없는 사실 · 숫자 · 출처를 지어내지 않는다 — 모르면 빈칸 "".
-[왜 외우나] ${p.why || "(없음)"}
-[닿는 일] ${p.tasks.join(" · ") || "(없음)"}
-[흐름]
-${v.flow.map((f, k) => `${k + 1}. ${f}`).join("\n")}
-[떼어 온 곳] ${p.from.join(" / ") || "(없음)"}
-[해설할 줄] ${list.join(", ")}
-줄마다: why = 왜 그런지 1~2문장 · ex = 예시 한두 개(닿는 일에 맞춰) · ctx = 원래 맥락 한 줄 — 떼어 온 위키 페이지 [[이름]] 과 어느 절(못 찾으면 "").
-출력 JSON만: {"notes":[{"i":1,"why":"…","ex":"…","ctx":"…"}]}`;
-  try {
-    const r = await sm.json(prompt, { where: "mac", modelTier: "default", cache: false, signal: ctl.signal });
-    const got = Array.isArray(r?.notes) ? r.notes : [];
-    list.forEach(i => { const n = got.find(x => +x.i === i), k = p.id + "#" + i;
-      if (n && (n.why || n.ex || n.ctx)) { LE.draft[k] = { why: String(n.why || ""), ex: String(n.ex || ""), ctx: String(n.ctx || ""), _brainy: true }; delete LE.ask[k]; }
-      else LE.ask[k] = { err: "이 줄 해설을 받지 못했어요 — 다시 눌러 주세요." }; });
-  } catch(e) { keys.forEach(k => { LE.ask[k] = { err: e?.code === "cancelled" || e?.name === "AbortError" ? "너무 오래 걸려 멈췄어요 — 다시 눌러 주세요." : "해설을 받지 못했어요 — " + (e?.message || "답이 비었어요") }; }); }
-  finally { clearTimeout(tm); render(); }
+  return `<details class="mt ln-full"><summary class="small"><b>📝 설명 그대로</b> <span class="muted">원문 · 외울 흐름과 따로 · ① 교과서 맨 끝에도 있어요</span></summary><div class="stack">${lbEr(L.join("\n"))}</div></details>`;
 }
 /* 체화 줄 결합 추천 — 볼트 궁전 결합 규칙(mtRules)대로 */
 async function lnAskBind(p, i, no){
@@ -344,30 +309,21 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-le]"); if (!b) return;
   const p = lnPages().find(x => x.id === lnSub()); if (!p) return;
   const a = b.dataset.le, i = +b.dataset.i || 0, v = lnView(p), key = p.id + "#" + i, raw = p.notes?.[i] || {};
-  if (a === "open") { LE.open[key] = !LE.open[key]; render(); return; }
-  if (a === "ask") { lnAskNotes(p, [i]); return; }
-  if (a === "askall") { lnAskNotes(p, v.flow.map((_, k) => k + 1).filter(n => !LN_NOTE.some(([f]) => v.notes[n]?.[f]) && !LE.draft[p.id + "#" + n])); return; }
-  if (a === "nedit") { LE.draft[key] = { why: v.notes[i]?.why || "", ex: v.notes[i]?.ex || "", ctx: v.notes[i]?.ctx || "" }; render(); document.getElementById("ln-why-" + i)?.focus(); return; }
-  if (a === "ndrop") { delete LE.draft[key]; render(); return; }
-  if (a === "nsave") {
-    const val = k => (document.getElementById("ln-" + k + "-" + i)?.value || "").trim(), d = { kind: "learn-note", file: p.id, i, line: p.flow[i - 1], before: { why: raw.why || "", ex: raw.ex || "", ctx: raw.ctx || "" } };
-    LN_NOTE.forEach(([k]) => { d[k] = val(k); });
-    document.activeElement?.blur?.();
-    if (sendEdit(d, `흐름 ${i} 해설을 볼트 「## 해설」에 넣어요`)) delete LE.draft[key];
-    render(); return;
-  }
   if (a === "ledit") { LE.edit = i; render(); document.getElementById("leTx")?.focus(); return; }
   if (a === "lcancel") { LE.edit = null; document.activeElement?.blur?.(); render(); return; }
   if (a === "lsave") {
     const t = (document.getElementById("leTx")?.value || "").trim(); document.activeElement?.blur?.();
     if (!t) { toast("비우려면 「지우기」를 눌러요"); return; }
-    if (t !== p.flow[i - 1] && sendEdit({ kind: "learn-line", file: p.id, i, before: p.flow[i - 1], text: t }, `흐름 ${i}번째 줄을 볼트에 고쳐 넣어요`)) LE.edit = null; else LE.edit = null;
+    if (t !== p.flow[i - 1] && canWrite()) lbMove(p, i, t);   // ★ · ✓ 표시가 고친 줄을 따라가게 (보내기 전 — 고친 글이 화면에 얹히기 전에)
+    if (t !== p.flow[i - 1]) sendEdit({ kind: "learn-line", file: p.id, i, before: p.flow[i - 1], text: t }, `흐름 ${i}번째 줄을 볼트에 고쳐 넣어요`);
+    LE.edit = null;
     render(); return;
   }
   if (a === "ldel") {
     if (v.flow.length <= 1) { toast("한 줄은 남겨야 해요 — 고쳐 주세요"); return; }
     if (lnPendOf("learn-line", p.id).length) { toast("앞에 고친 줄을 볼트에 넣는 중이에요 — 몇 초 뒤 다시 눌러 주세요"); return; }
     if (!confirm(`${i}번째 줄을 지울까요?\n「${p.flow[i - 1]}」\n이 줄의 해설도 같이 지워지고 뒤 번호가 당겨져요.`)) return;
+    if (canWrite()) lbGone(p, i);
     sendEdit({ kind: "learn-line", file: p.id, i, before: p.flow[i - 1], text: "" }, `흐름 ${i}번째 줄을 볼트에서 지워요`); return;
   }
   if (a === "bsel") { const name = b.dataset.b; LE.base = { file: p.id, name, from: lnFreeFrom(name, v.flow.length, p.id) }; render(); return; }
