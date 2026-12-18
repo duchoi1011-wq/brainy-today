@@ -54,7 +54,7 @@ function cmtRowHtml(r, i, opt){
 function viewCmt(){
   if(!B()) return "<p class=\"empty\">브랜드를 먼저 고르세요.</p>";
   var sr = ((part("search") || {}).items) || [], cm = ((part("cmts") || {}).items) || {};
-  if(!sr.length) return "<section class=\"card\"><p class=\"empty\">아직 키워드로 찾은 콘텐츠가 없어요. 키워드 탭에서 ★ 키워드로 「콘텐츠 검색」을 먼저 돌리면, 찾은 영상마다 공감 많은 댓글을 맥이 받아 와요.</p></section>";
+  if(!sr.length) return "<section class=\"card\"><p class=\"empty\">아직 키워드로 찾은 콘텐츠가 없어요. 키워드 탭에서 ★ 씨앗단어로 「콘텐츠 검색」을 먼저 돌리면, 찾은 영상마다 공감 많은 댓글을 맥이 받아 와요.</p></section>";
   var all = likedRows(), kws = [], byKw = {};
   sr.forEach(function(v){ if(byKw[v.kw] || (ui.lkRel && !vidRelOf(v))) return; byKw[v.kw] = likedRows(v.kw); kws.push(v.kw) });   // 키워드마다 따로 센다 · 댓글 0개 키워드도 남긴다
   var k = ui.lkKw !== "" && ui.lkKw != null && byKw[String(ui.lkKw)] ? String(ui.lkKw) : "", list = k ? byKw[k] : all, more = ui.lkMore || 30;

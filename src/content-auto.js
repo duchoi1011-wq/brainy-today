@@ -21,10 +21,10 @@ function autoStart(upto){
   if(pastOn()){ toast(PAST_BLOCK); return }   // 확인창보다 먼저
   upto = upto || o.upto;
   var label = AUTO_UPTO.filter(function(x){ return x[0] === upto })[0][1], many = upto === "build" || upto === "script";
-  if(upto !== "search" && !confirm("🚀 자동 진행 — 씨앗마다 최고 키워드 ★ → 유튜브에서 콘텐츠 찾기 → 콘텐츠 추천" + (many ? " → 구축 문서 " + o.n + "편 (" + autoSplitText(o.n) + ")" : "") + (upto === "script" ? " → 대본 " + o.n + "편" : "") + " → 보고. " + label + " 맥이 이어서 해요 (30분~1시간). 시작할까요?")) return;
+  if(upto !== "search" && !confirm("🚀 자동 진행 — 기준단어마다 최고 씨앗단어 ★ → 유튜브에서 콘텐츠 찾기 → 콘텐츠 추천" + (many ? " → 구축 문서 " + o.n + "편 (" + autoSplitText(o.n) + ")" : "") + (upto === "script" ? " → 대본 " + o.n + "편" : "") + " → 보고. " + label + " 맥이 이어서 해요 (30분~1시간). 시작할까요?")) return;
   var cc = conceptSendParams(B());   // 🧭 켜진 컨셉 전부 — 모두 꺼졌으면 concepts: [] (content-profile.js)
   setS({ autoReq: { at: new Date().toISOString(), upto: upto, n: o.n, split: autoSplit(o.n), params: Object.assign({ kw: kwRecParams(), rec: recParams() }, baseParams(), cc || {}) } });
-  if(upto === "search") toast("Claude가 씨앗마다 키워드를 골라 ★하고 콘텐츠를 찾아요 — 몇 분 걸려요");
+  if(upto === "search") toast("Claude가 기준단어마다 씨앗단어를 골라 ★하고 콘텐츠를 찾아요 — 몇 분 걸려요");
 }
 function autoStepsHtml(st){
   var ic = { "끝": "✓", "하는 중": "⏳", "실패": "⚠", "대기": "·" };
@@ -35,7 +35,7 @@ function autoPilotHtml(where){
   if(!B() || !seedsOf().length) return "";
   var a = autoState(), o = autoOpt(), st = a.st;
   var h = "<div class=\"auto-card\"><div class=\"card-h\"><h3>🚀 자동으로 — " + esc(AUTO_UPTO.filter(function(x){ return x[0] === o.upto })[0][1]) + "</h3>" + (st && st.startedAt ? "<span class=\"n\">" + esc(String(st.startedAt).slice(5, 16).replace("T", " ")) + " " + esc(st.status || "") + "</span>" : "") + "</div>" +
-    "<p class=\"lead\">한 번 누르면 맥의 Claude가 이어서 해요: 씨앗마다 <b>최고 키워드 ★</b> → 유튜브에서 <b>콘텐츠 찾기</b> → <b>콘텐츠 추천</b> → 상품 파는 영상·사람 모으는 영상을 골라 <b>구축 문서</b> → <b>대본</b> → <b>보고</b>. 맥이 켜져 있어야 해요.</p>" +
+    "<p class=\"lead\">한 번 누르면 맥의 Claude가 이어서 해요: 기준단어마다 <b>최고 씨앗단어 ★</b> → 유튜브에서 <b>콘텐츠 찾기</b> → <b>콘텐츠 추천</b> → 상품 파는 영상·사람 모으는 영상을 골라 <b>구축 문서</b> → <b>대본</b> → <b>보고</b>. 맥이 켜져 있어야 해요.</p>" +
     "<div class=\"chips\">" + AUTO_UPTO.map(function(x){ return "<button class=\"chip" + (o.upto === x[0] ? " on" : "") + "\" data-act=\"autoopt\" data-k=\"upto\" data-v=\"" + x[0] + "\"" + (a.running ? " disabled" : "") + ">" + x[1] + "</button>" }).join("") +
     ((o.upto === "build" || o.upto === "script") ? "<span class=\"lead\" style=\"margin:0 4px 0 10px\">편 수</span><span class=\"step\"><button data-act=\"autoopt\" data-k=\"n\" data-v=\"" + (o.n - 1) + "\" aria-label=\"한 편 줄이기\"" + (a.running || o.n <= 1 ? " disabled" : "") + ">−</button>" +
       "<input type=\"number\" id=\"auto-n\" class=\"nbox\" min=\"1\" max=\"" + AUTO_N_MAX + "\" inputmode=\"numeric\" value=\"" + o.n + "\" aria-label=\"편 수\"" + (a.running ? " disabled" : "") + ">" +

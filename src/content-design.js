@@ -4,9 +4,9 @@
    단계 칸 = 번호 · 이름 · 무엇을 정하나 · 「지금」 한 줄 · 접힌 「바꾸기」(그 단계의 조절 칸). 각 단계 탭에는 dsLine(한 줄 + 「설정에서 바꾸기 →」)만 둔다.
    값은 그대로 그 단계의 ct.set 칸(seedSrc · kwCrit · anaOpt · recCrit · roles · rpOpt) — 템플릿은 그 칸들을 한 벌로 ct.set/_tpl 에 저장한다. */
 var DS = [
-  { id: "word", name: "단어 — 연관 검색어 받는 곳 · 나라", what: "씨앗 단어마다 어디서 · 어느 나라 기준으로 연관 검색어를 받을지", keys: ["seedSrc", "kwCountry"],
-    sum: function(){ return "연관 검색어 " + ({ naver: "네이버", google: "구글 트렌드", both: "네이버 + 구글 트렌드" }[seedSrc()] || seedSrc()) + " · 나라 " + kwCountryName(kwCountry()) }, body: function(){ return seedSrcHtml() + kwCountryHtml() } },
-  { id: "kw", name: "키워드 — 순위 기준", what: "연관 검색어를 무엇으로 줄 세우고 무엇을 숨길지", keys: ["kwCrit"],
+  { id: "word", name: "기준단어 — 후보 받는 곳 · 나라", what: "기준단어마다 어디서 · 어느 나라 기준으로 씨앗단어 후보(연관 검색어)를 받을지", keys: ["seedSrc", "kwCountry"],
+    sum: function(){ return "씨앗단어 후보 " + ({ naver: "네이버", google: "구글 트렌드", both: "네이버 + 구글 트렌드" }[seedSrc()] || seedSrc()) + " · 나라 " + kwCountryName(kwCountry()) }, body: function(){ return seedSrcHtml() + kwCountryHtml() } },
+  { id: "kw", name: "키워드 — 순위 기준", what: "씨앗단어 후보를 무엇으로 줄 세우고 무엇을 숨길지", keys: ["kwCrit"],
     sum: function(){ var c = kwCrit(), r = 0; return c.order.filter(function(id){ return !c.off[id] }).slice(0, 3).map(function(id){ return (++r) + " " + KWCRIT.filter(function(q){ return q.id === id })[0].name }).join(" · ") + (c.minVol ? " · 월 " + c.minVol + " 이상" : "") },
     body: function(){ return kwCritHtml() } },
   { id: "content", name: "콘텐츠 — 영상 분석", what: "찾은 영상에서 무엇을 읽고 어떤 영상을 분석할지", keys: ["anaOpt"],
@@ -15,8 +15,8 @@ var DS = [
   { id: "rec", name: "추천 — 고르는 기준", what: "어떤 영상을 재료로, 무엇을 먼저 보고, 몇 편씩 추천할지", keys: ["recCrit", "roles"],
     sum: function(){ var c = recCrit(), s = S(), r = 0; return c.order.filter(function(id){ return !c.off[id] }).slice(0, 3).map(function(id){ return (++r) + " " + CRIT.filter(function(k){ return k.id === id })[0].name }).join(" · ") + (c.minRatio ? " · 구독자보다 " + c.minRatio + "배 이상" : "") + " · " + roleNames().map(function(n){ return roleKo(n) + " " + s.roles[n] + "편" }).join(" · ") },
     body: function(){ var r = part("rec"); return recCritPanel(r && r.rounds && r.rounds[r.rounds.length - 1]) } },
-  { id: "ref", name: "참고 페이지 — 찾는 범위", what: "어떤 단어로 · 무엇을(소재 · 연출) · 어디서 찾을지", keys: ["rpOpt"],
-    sum: function(){ var o = rpOpt(); return rpWords().length + "개 단어 · " + RP_SIDES.filter(function(x){ return o.sides[x.id] }).map(function(x){ return x.name }).join(" · ") + " · " + RP_REGION.filter(function(r){ return r[0] === o.region })[0][1] },
+  { id: "ref", name: "참고 페이지 — 찾는 범위", what: "어떤 기준단어로 · 무엇을(소재 · 연출) · 어디서 찾을지", keys: ["rpOpt"],
+    sum: function(){ var o = rpOpt(); return rpWords().length + "개 기준단어 · " + RP_SIDES.filter(function(x){ return o.sides[x.id] }).map(function(x){ return x.name }).join(" · ") + " · " + RP_REGION.filter(function(r){ return r[0] === o.region })[0][1] },
     body: function(){ return rpScopeHtml() } }
 ];
 var DS_KEYS = ["seedSrc", "kwCountry", "kwCrit", "anaOpt", "recCrit", "roles", "rpOpt"];
@@ -50,7 +50,7 @@ function viewTpl(){
   if(!B()) return "<p class=\"empty\">브랜드를 먼저 고르세요.</p>";
   var list = tplList(), c = SETS[cur] || {};
   return "<section class=\"card\"><div class=\"card-h\"><h3>템플릿</h3><span class=\"n\">" + list.length + "개</span></div>" +
-    "<p class=\"lead\">지금 브랜드(" + esc(B().name) + ")의 단계별 기준 — 단어 받는 곳 · 키워드 순위 · 영상 분석 · 추천 기준과 편 수 · 참고 페이지 범위 — 를 한 벌로 저장해요. 다른 브랜드를 열고 「적용」하면 그 브랜드의 단계별 기준이 이 한 벌로 바뀌어요.</p>" +
+    "<p class=\"lead\">지금 브랜드(" + esc(B().name) + ")의 단계별 기준 — 씨앗단어 후보 받는 곳 · 키워드 순위 · 영상 분석 · 추천 기준과 편 수 · 참고 페이지 범위 — 를 한 벌로 저장해요. 다른 브랜드를 열고 「적용」하면 그 브랜드의 단계별 기준이 이 한 벌로 바뀌어요.</p>" +
     "<div class=\"row2\"><input type=\"text\" id=\"tpl-name\" data-tplin=\"1\" maxlength=\"30\" placeholder=\"템플릿 이름 (예: B2B 문의형 · 개인 채널 성장형)\" value=\"" + esc(ui.tplDraft || "") + "\"><button class=\"btn primary\" data-act=\"tplsave\">지금 기준 저장</button></div></section>" +
     "<section class=\"card\"><div class=\"list\">" + (list.map(function(t){
       return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc(t.name) + "</b> <span class=\"num muted\">" + esc(String(t.at || "").slice(0, 10)) + " · " + esc(t.from || "") + "에서</span></div>" +
@@ -79,12 +79,12 @@ function designAct(name, el){
 /* 설계 대화가 읽을 지금 값과 바꿀 수 있는 칸 (content-brainy.js 의 ctx · set_design) */
 function designState(){ var c = SETS[cur] || {}, o = {}; DS_KEYS.forEach(function(k){ o[k] = c[k] != null ? c[k] : "(기본)" }); return o }
 var DS_SCHEMA = [
-  "seedSrc: \"naver\" | \"google\" | \"both\" — 연관 검색어 받는 곳",
+  "seedSrc: \"naver\" | \"google\" | \"both\" — 씨앗단어 후보(연관 검색어) 받는 곳",
   "kwCountry: \"KR\"|\"US\"|\"JP\"|\"GB\"|\"TW\"|\"VN\"|\"\"(전 세계) — 구글 트렌드·유튜브 검색 나라",
-  "kwCrit: {order: [\"rel\",\"vol\",\"ctr\",\"rise\",\"comp\"] 순서(위일수록 크게), off: {id: true 끄기}, far: \"mix\"|\"fold\"|\"hide\"(씨앗 글자 안 든 말), minVol: 0|10|100|1000, minRel: 0|1|50}",
+  "kwCrit: {order: [\"rel\",\"vol\",\"ctr\",\"rise\",\"comp\"] 순서(위일수록 크게), off: {id: true 끄기}, far: \"mix\"|\"fold\"|\"hide\"(기준단어 글자 안 든 말), minVol: 0|10|100|1000, minRel: 0|1|50}",
   "anaOpt: {topic, wave, comments, fit: true|false(영상 주제·파동 대사·좋아요 많은 댓글·구매 욕구 검증), nCmt: 5|10|20, target: \"top\"|\"picked\", topN: 1|3|5}",
   "recCrit: {order: [\"ratio\",\"comment\",\"fit\",\"wave\",\"topic\",\"fresh\"] 순서, off: {id: true}, use: {fav, pin, seed, ref: true|false 재료}, favFirst: true|false, minRatio: 0|1|3|10}",
   "roles: {역할 이름: 편 수 0~8} — 역할 이름은 브랜드의 역할(풀링 · 키 등)",
-  "rpOpt: {sides: {정체성, 상품, 연출: true|false}, region: \"world\"|\"ko\"|\"en\"|\"ja\"|\"zh\"|\"eu\", words: {씨앗 단어: false 이면 빼기}}",
+  "rpOpt: {sides: {정체성, 상품, 연출: true|false}, region: \"world\"|\"ko\"|\"en\"|\"ja\"|\"zh\"|\"eu\", words: {기준단어: false 이면 빼기}}",
   "값을 null 로 주면 그 칸은 기본값으로 돌아간다"
 ].join("\n");

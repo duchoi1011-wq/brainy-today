@@ -42,8 +42,8 @@ function brandRefsHtml(b){
    후보는 맥의 Claude가 찾은 볼트 <브랜드>/채널 후보.json (cmd kind "chanfind"). 「넣기」(ct.set chanpick = add)한 것만 맥 동기화가 카드 표에 한 줄씩 넣는다 — 카드가 없으면 새로 만든다.
    찾는 범위는 ct.set rpOpt {sides, region} */
 var RP_SIDES = [
-  { id: "정체성", name: "정체성 소재", what: "정체성 단어에 맞는 사례·숫자·연구·현장 목소리를 꾸준히 주는 곳", card: "1-1", group: /^소재 발굴 · 정체성/ },
-  { id: "상품", name: "상품 소재", what: "판매 상품 단어에 맞는 소재 — 시장·고객·가격·후기·업계 조사", card: "1-2", group: /^소재 발굴 · 판매/ },
+  { id: "정체성", name: "정체성 소재", what: "정체성 기준단어에 맞는 사례·숫자·연구·현장 목소리를 꾸준히 주는 곳", card: "1-1", group: /^소재 발굴 · 정체성/ },
+  { id: "상품", name: "상품 소재", what: "상품 기준단어에 맞는 소재 — 시장·고객·가격·후기·업계 조사", card: "1-2", group: /^소재 발굴 · 판매/ },
   { id: "연출", name: "연출 참고", what: "내 채널 연출(말하는 방식·구성·화면·편집)에 참고할 채널 — 소재가 아니라 「어떻게 보여 주나」", card: "2 · 3", group: /^(말하는 방식|화면)/ }
 ];
 var RP_REGION = [["world", "전 세계"], ["ko", "한국"], ["en", "영어권"], ["ja", "일본"], ["zh", "중국어권"], ["eu", "유럽"]];
@@ -85,8 +85,8 @@ function rpSkippedHtml(cd, pick){
 /* 참고 페이지 찾는 범위 — ⚙ 설정 › 단계별 기준 「참고 페이지」 칸 (content-design.js) */
 function rpScopeHtml(){
   var o = rpOpt(), sd = seedsOf();
-  return "<h4>어떤 단어로 찾을까</h4><div class=\"chips\">" + (sd.map(function(x){ var off = o.words && o.words[x.word] === false;
-      return "<button class=\"chip" + (off ? "" : " on") + "\" data-act=\"rpword\" data-word=\"" + esc(x.word) + "\">" + (x.kind === "상품" ? "🛒 " : "") + esc(x.word) + "</button>" }).join("") || "<span class=\"lead\">브랜드 탭에서 정체성 단어·상품 판매 단어를 먼저 넣으세요.</span>") + "</div>" +
+  return "<h4>어떤 기준단어로 찾을까</h4><div class=\"chips\">" + (sd.map(function(x){ var off = o.words && o.words[x.word] === false;
+      return "<button class=\"chip" + (off ? "" : " on") + "\" data-act=\"rpword\" data-word=\"" + esc(x.word) + "\">" + (x.kind === "상품" ? "🛒 " : "") + esc(x.word) + "</button>" }).join("") || "<span class=\"lead\">브랜드 탭에서 정체성·상품 기준단어를 먼저 넣으세요.</span>") + "</div>" +
     "<h4>무엇을 찾을까</h4><div class=\"chips\">" + RP_SIDES.map(function(x){ return "<button class=\"chip" + (o.sides[x.id] ? " on" : "") + "\" data-act=\"rpside\" data-side=\"" + x.id + "\">" + x.name + "</button>" }).join("") + "</div>" +
     "<h4>어디서</h4><div class=\"chips\">" + RP_REGION.map(function(r){ return "<button class=\"chip" + (o.region === r[0] ? " on" : "") + "\" data-act=\"rpregion\" data-v=\"" + r[0] + "\">" + r[1] + "</button>" }).join("") + "</div>";
 }
@@ -95,14 +95,14 @@ function viewRefPage(){
   var o = rpOpt(), sd = seedsOf(), cd = part("chancand"), pick = (SETS[cur] || {}).chanpick || {}, busy = openCmd("chanfind");
   var cands = ((cd && cd.items) || []).filter(function(x){ return !x.added && pick[x.id] !== "skip" });
   var h = "<section class=\"card\"><div class=\"card-h\"><h3>참고 페이지</h3><span class=\"n\">넣은 곳 " + (b.channels || []).filter(function(c){ return RP_SIDES.some(function(sd0){ return sd0.group.test(c.group) }) }).length + " · 후보 " + cands.length + "</span></div>" +
-    "<p class=\"lead\">대본은 이 페이지를 기반으로 써요. 정체성 단어·상품 단어에 맞는 <b>소재가 많은 곳</b>과 내 채널 <b>연출에 참고할 곳</b>을 한국만이 아니라 전 세계에서 모아요 — 유튜브 · 매체 · 리서치 · 뉴스레터 · 팟캐스트 · 커뮤니티. 「대본 초안」과 「소재 찾기」는 여기 넣은 곳을 돌아요.</p>" +
+    "<p class=\"lead\">대본은 이 페이지를 기반으로 써요. 정체성·상품 기준단어에 맞는 <b>소재가 많은 곳</b>과 내 채널 <b>연출에 참고할 곳</b>을 한국만이 아니라 전 세계에서 모아요 — 유튜브 · 매체 · 리서치 · 뉴스레터 · 팟캐스트 · 커뮤니티. 「대본 초안」과 「소재 찾기」는 여기 넣은 곳을 돌아요.</p>" +
     dsLine("ref") +
-    "<div class=\"acts\"><button class=\"btn primary\" data-act=\"chanfind\"" + (busy || !rpWords().length || !RP_SIDES.some(function(x){ return o.sides[x.id] }) ? " disabled" : "") + ">" + (busy ? "맥이 찾는 중…" : "고른 단어로 참고 페이지 채우기") + "</button>" +
+    "<div class=\"acts\"><button class=\"btn primary\" data-act=\"chanfind\"" + (busy || !rpWords().length || !RP_SIDES.some(function(x){ return o.sides[x.id] }) ? " disabled" : "") + ">" + (busy ? "맥이 찾는 중…" : "고른 기준단어로 참고 페이지 채우기") + "</button>" +
     (cd && cd.updatedAt ? "<span class=\"lead\" style=\"margin:0\">마지막 " + esc(day(cd.updatedAt)) + "</span>" : "") + "</div>" +
     (cands.some(rpRec) ? "<div class=\"note\" style=\"margin-top:10px\">하나하나 보지 않아도 돼요 — 「Claude 추천」 표시가 붙은 곳만 한 번에 넣을 수 있어요. 넣은 곳은 기획 레퍼런스 카드에 들어가고, 나중에 카드에서 빼면 여기서도 빠져요.</div><div class=\"acts\">" + rpRecBtn(cands, "Claude 추천 전부 —") + "</div>" : "") + rpSkippedHtml(cd, pick) + "</section>";
   /* 단어마다 소재가 충분한가 — 후보·넣은 곳을 단어별로 센다 */
   var all = (cd && cd.items) || [];
-  if(all.length) h += "<section class=\"card\"><div class=\"card-h\"><h3>단어마다 소재가 충분한가</h3></div><div class=\"list\">" + sd.map(function(x){
+  if(all.length) h += "<section class=\"card\"><div class=\"card-h\"><h3>기준단어마다 소재가 충분한가</h3></div><div class=\"list\">" + sd.map(function(x){
       var l = all.filter(function(c){ return c.seed === x.word }), got = l.filter(function(c){ return c.added || pick[c.id] === "add" }), many = l.filter(function(c){ return /많음/.test(c.amount || "") });
       return "<div class=\"it\"><div class=\"it-m\"><div class=\"it-h\"><b>" + esc(x.word) + "</b> <span class=\"num muted\">" + (x.kind === "상품" ? "상품" : "정체성") + "</span></div><div class=\"it-d\">찾은 곳 " + l.length + " · 넣은 곳 " + got.length + " · 소재 많은 곳 " + many.length +
         (!l.length ? " — <b>아직 못 찾음</b>" : !many.length ? " — 소재가 넉넉한 곳이 없어요" : "") + "</div></div></div>" }).join("") + "</div></section>";

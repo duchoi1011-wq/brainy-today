@@ -71,8 +71,8 @@ function recFrom(x){
   var fv = refs.filter(function(v){ return typeof v === "string" && favs[v] })[0];
   if(fv) return { k: "fav", t: "☆ 즐겨찾기 영상에서", ref: favs[fv].title };
   var r = refs.map(refByRow).filter(Boolean)[0], rt = r ? r.title : "";
-  if(x.keyword && s.pin[x.keyword]) return { k: "pin", t: "★ 키워드 「" + x.keyword + "」로 찾은 영상에서", ref: rt };
-  if(x.keyword) return { k: "seed", t: "씨앗 단어 「" + x.keyword + "」에서", ref: rt };
+  if(x.keyword && s.pin[x.keyword]) return { k: "pin", t: "★ 씨앗단어 「" + x.keyword + "」로 찾은 영상에서", ref: rt };
+  if(x.keyword) return { k: "seed", t: "검색어 「" + x.keyword + "」에서", ref: rt };
   return { k: "ref", t: "조사한 레퍼런스에서", ref: rt };
 }
 /* 순서 줄의 P1·K1 같은 번호를 추천 제목으로 */

@@ -3,12 +3,12 @@
    서버(Supabase)만 가짜(tests/px/fake-supabase.js), 앱 · 받침 shim.js 는 그대로. 맥(Claude)이 쓰는 결과는 시험이 가짜로 넣는다.
    바깥 연결 없음 · 돈 드는 호출 없음 · 브랜드 자료는 꾸민 글(볼트 내용 아님).
    돌리기: python3 build.py && node tests/ct/run.mjs        (한 가지만: node tests/ct/run.mjs 3)
-   1 🧭 컨셉 칩 한 줄 · 2 여러 개 켜기(서버까지) · 3 ＋ 더하기 · 4 ✕ 하나만 지우기 · 5 🗺 단어 → 키워드 탭 그 씨앗
+   1 🧭 컨셉 칩 한 줄 · 2 여러 개 켜기(서버까지) · 3 ＋ 더하기 · 4 ✕ 하나만 지우기 · 5 🗺 단어 → 키워드 탭 그 기준단어
    6 옛 단어 추천은 「지난 추천」으로 접힘 · 7 추천받기 → cmd(scope · reqAt · 켜진 컨셉) · 8 맥 결과 → 지금 컨셉 기준 · 정체성/욕구/판매 넣기
    9 컨셉이 바뀌면 다시 「지난 추천」 · 10 필러는 접힘(자료 그대로) · 11 한눈에 뜻 · 다음 · 12 💡 설명 모드 켜기 · 기억 · 끄기 · 13 390 폭 가로 넘침 없음
    (2026-12-18 검수 보완) 14 이름 한 줄만 컨셉 — 저장 · cmd 에 실림 · 빈 칸 막음 · 15 이름 없는 옛 컨셉은 방향 첫 마디로 · 16 고치는 중 칩 켜고 꺼도 쓰던 글 남음
    17 추천 기준 대조(reqAt · conceptKey · 레퍼런스 · 맞추는 정도) · 18 모두 끄면 concepts: [] · 「브랜드 정보로」 단추 · 19 한눈에 ★ 쉬운 제목 · 제외 빼고 셈 · 받는 중 안내 = 다음 단계 · 성과 근거 기준
-   20 설명 모드 — 같은 칩 줄은 「이 줄의 칩 n개 모두」 · 21 🗺 카드 맨 위 추천받기 · 결과 자리 · 「키워드 찾기」 */
+   20 설명 모드 — 같은 칩 줄은 「이 줄의 칩 n개 모두」 · 21 🗺 카드 맨 위 추천받기 · 결과 자리 · 「키워드 찾기」 · 22 기준단어와 씨앗단어 · 23 자동 선택과 해제 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -131,14 +131,14 @@ await test(4, "✕ — 그 컨셉 하나만 지움", async () => {
   ok(pf.concepts.length === 1 && pf.concepts[0].id === "c2" && pf.concepts[0].on === false, "남은 건 c2 그대로 " + JSON.stringify(pf.concepts));
   noErrors();
 });
-await test(5, "🗺 내 축 · 단어 — 축마다 단어가 보이고 누르면 키워드 탭의 그 씨앗", async () => {
+await test(5, "🗺 내 축 · 기준단어 — 축마다 단어가 보이고 누르면 키워드 탭의 그 기준단어", async () => {
   await fresh();
   const r = await ev(`(() => { const m = document.getElementById("wmap"); return { rows: [...m.querySelectorAll(".wm-row .wm-h")].map(x => x.textContent.trim()).slice(0, 5), chip: !!m.querySelector('[data-go="kw|seed=가단어"]'), need: m.textContent.indexOf("믿고 고르는 것") >= 0 }; })()`);
   ok(r.rows[0].indexOf("축가") >= 0 && r.rows[1].indexOf("축나") >= 0, "축 줄 " + r.rows);
   ok(r.chip && r.need, "단어 칩 · 구매자 욕구 " + JSON.stringify(r));
   await click('#wmap [data-go="kw|seed=가단어"]');
   await waitFor(`tab === "kw" && document.getElementById("seed-list")`, 4000, "키워드 탭");
-  ok((await text("#seed-list h3")).indexOf("가단어") >= 0, "그 씨앗의 검색어 칸");
+  ok((await text("#seed-list h3")).indexOf("가단어") >= 0, "그 기준단어의 검색어 칸");
   noErrors();
 });
 await test(6, "옛 단어 추천(컨셉 기준 전)은 「지난 추천」으로 접히고 상품 칸엔 안 뜸", async () => {
@@ -159,7 +159,7 @@ await test(7, "✨ 추천받기 → cmd wordrec(정체성 · 욕구 · 상품 ·
   ok(c.params.reqAt && st.wordRecAsk && st.wordRecAsk.at === c.params.reqAt && st.wordRecAsk.key === c.params.conceptKey, "reqAt · key " + JSON.stringify(st.wordRecAsk));
   ok(c.params.concepts && c.params.concepts.length === 1 && c.params.concepts[0].title === "관찰 다큐", "켜진 컨셉만 " + JSON.stringify(c.params.concepts));
   ok(c.params.axes.length === 2 && c.params.axes[0].words[0] === "가단어" && c.params.needs[0] === "믿고 고르는 것", "축 · 욕구 " + JSON.stringify(c.params.axes));
-  ok(/맥이 단어 고르는 중/.test(await text('#wmap [data-act=wordrec]')), "단추가 기다림으로");
+  ok(/맥이 기준단어 고르는 중/.test(await text('#wmap [data-act=wordrec]')), "단추가 기다림으로");
   REQ = { c, st };
   noErrors();
 });
@@ -173,7 +173,7 @@ await test(8, "맥 결과가 오면 「지금 컨셉 기준」 — 정체성 · 
   await waitFor(`document.querySelector("#wmap .wr-when")`, 5000, "지금 컨셉 기준 줄");
   ok(!(await ev(`!!document.querySelector("#wmap .wr-old")`)), "지난 추천 칸 없어짐");
   await click('#wmap [data-act=wrid][data-w="새정체"]');
-  await waitFor(`(window.__fakeDocs()["ct.set/t1"].data.seeds || []).some(x => x.word === "새정체" && x.axis === "축가" && x.kind === "정체성")`, 4000, "정체성 씨앗 들어감");
+  await waitFor(`(window.__fakeDocs()["ct.set/t1"].data.seeds || []).some(x => x.word === "새정체" && x.axis === "축가" && x.kind === "정체성")`, 4000, "정체성 기준단어 들어감");
   await click('#wmap [data-act=wrneed]');
   await waitFor(`((window.__fakeDocs()["ct.set/t1"].data.profile || {}).identity || {}).needs && window.__fakeDocs()["ct.set/t1"].data.profile.identity.needs.indexOf("새 욕구 한 줄") >= 0`, 4000, "욕구 들어감");
   const pfn = (await profile()).identity.needs;
@@ -218,9 +218,9 @@ await test(12, "💡 설명 모드 — 설정에서 켜면 버튼 옆 설명 · 
   await waitFor(`localStorage.getItem("ct.help") === "true"`, 3000, "기억");
   await click("[data-setclose]");
   await waitFor(`document.querySelector("#view .hx")`, 3000, "설명 붙음");
-  const r = await ev(`(() => { const n = [...document.querySelectorAll('#wmap .hx')].find(x => /정체성 세부 단어/.test(x.textContent)), row = document.querySelector(".cxcs"); const squeezed = [...document.querySelectorAll('#view .hx')].filter(x => { const c = getComputedStyle(x.parentNode); return /grid/.test(c.display) || (/flex/.test(c.display) && !/column/.test(c.flexDirection)); }).map(x => x.parentNode.className); return { next: n && n.className, t: n && n.textContent, squeezed, cx: document.querySelectorAll(".card.concept .hx").length, inRow: row.querySelectorAll(".hx").length, after: row.nextElementSibling && row.nextElementSibling.className, bar: !!document.querySelector(".hxbar") }; })()`);
+  const r = await ev(`(() => { const n = [...document.querySelectorAll('#wmap .hx')].find(x => /정체성 기준단어/.test(x.textContent)), row = document.querySelector(".cxcs"); const squeezed = [...document.querySelectorAll('#view .hx')].filter(x => { const c = getComputedStyle(x.parentNode); return /grid/.test(c.display) || (/flex/.test(c.display) && !/column/.test(c.flexDirection)); }).map(x => x.parentNode.className); return { next: n && n.className, t: n && n.textContent, squeezed, cx: document.querySelectorAll(".card.concept .hx").length, inRow: row.querySelectorAll(".hx").length, after: row.nextElementSibling && row.nextElementSibling.className, bar: !!document.querySelector(".hxbar") }; })()`);
   ok(r.inRow === 0 && r.after === "hx", "칩 줄 사이엔 없고 줄 아래 하나 " + JSON.stringify(r));
-  ok(/hx/.test(r.next) && /정체성 세부 단어/.test(r.t), "추천받기 옆 설명 " + JSON.stringify(r));
+  ok(/hx/.test(r.next) && /정체성 기준단어/.test(r.t), "추천받기 옆 설명 " + JSON.stringify(r));
   ok(r.squeezed.length === 0, "가로 줄 안에 끼운 설명 없음(칸 찌그러짐 방지) " + JSON.stringify(r.squeezed));
   ok(r.cx >= 1 && r.cx <= 4 && r.bar, "칩 줄은 한 번씩만 · 위 한 줄 " + JSON.stringify(r));
   await P.send("Page.reload"); await waitFor(`typeof RAW !== "undefined" && RAW.t1 && SETS_LIVE && document.querySelector("#view .card")`, 10000, "다시 열림");
@@ -319,15 +319,15 @@ await test(18, "컨셉을 모두 끄면 — 단추는 「브랜드 정보로」,
   ok(/켜진 컨셉 없음/.test(c.text), "cmd 글 " + c.text);
   noErrors();
 });
-await test(19, "한눈에 ★ — 「고른 키워드」 · 제외한 것은 빼고 셈 · 성과 근거는 광고 제외 · 믹서 배수", async () => {
+await test(19, "한눈에 ★ — 「씨앗단어」 · 제외한 것은 빼고 셈 · 성과 근거는 광고 제외 · 믹서 배수", async () => {
   const set = Object.assign({}, SET, { pin: { "가단어 연관": 1, "판단어 연관": 1 }, ex: { "판단어 연관": 1 } });
   await fresh({ tab: "sum", seed: { "ct.set/t1": set } });
-  const r = await ev(`(() => { const v = document.getElementById("view").textContent, h = [...document.querySelectorAll("#view h4")].find(x => /★/.test(x.textContent)); return { h: h && h.textContent, ex: /제외한 키워드 1개/.test(v), old: /검증한 키워드/.test(v), proof: /광고로 보이는 영상은 빼고/.test(v) && /기준\\(지금 [\\d.,]+배\\)/.test(v), star: /직접 ★을 누르거나 🤖 Claude가 자동으로/.test(v) && /보장은 아니에요/.test(v) }; })()`);
-  ok(r.h && /고른 키워드/.test(r.h) && /1$/.test(r.h.trim()), "제목 · 수 " + r.h);
+  const r = await ev(`(() => { const v = document.getElementById("view").textContent, h = [...document.querySelectorAll("#view h4")].find(x => /★/.test(x.textContent)); return { h: h && h.textContent, ex: /제외한 후보 1개/.test(v), old: /검증한 키워드/.test(v), proof: /광고로 보이는 영상은 빼고/.test(v) && /기준\\(지금 [\\d.,]+배\\)/.test(v), star: /직접 ★을 누르거나 🤖 Claude가 자동으로/.test(v) && /보장은 아니에요/.test(v) }; })()`);
+  ok(r.h && /씨앗단어/.test(r.h) && /1$/.test(r.h.trim()), "제목 · 수 " + r.h);
   ok(r.ex && !r.old && r.proof && r.star, "뜻 글 " + JSON.stringify(r));
-  const set2 = Object.assign({}, SET, { seeds: SET.seeds.concat([{ kind: "정체성", word: "새씨앗", axis: "축나" }]) });   /* 맥이 아직 안 받은 씨앗 → 받는 중 */
+  const set2 = Object.assign({}, SET, { seeds: SET.seeds.concat([{ kind: "정체성", word: "새기준어", axis: "축나" }]) });   /* 맥이 아직 안 받은 기준단어 → 받는 중 */
   await fresh({ tab: "sum", seed: { "ct.set/t1": set2 } });
-  const w = await ev(`(() => { const n = nextStep(); const m = [...document.querySelectorAll(".mean")].find(x => /★ =/.test(x.textContent)); return { n: n.n, wait: !!n.wait, d: n.d, mean: m && m.textContent, auto: !!(m && m.querySelector("[data-act=autosearch]")) }; })()`);
+  const w = await ev(`(() => { const n = nextStep(); const m = [...document.querySelectorAll(".mean")].find(x => /고른 씨앗단어로 유튜브/.test(x.textContent)); return { n: n.n, wait: !!n.wait, d: n.d, mean: m && m.textContent, auto: !!(m && m.querySelector("[data-act=autosearch]")) }; })()`);
   ok(w.n === 2 && w.wait && w.mean && w.mean.indexOf(w.d) >= 0 && !w.auto, "받는 중 안내 = 다음 단계 " + JSON.stringify(w));
   noErrors();
 });
@@ -352,6 +352,47 @@ await test(21, "🗺 카드 맨 위에 추천받기 · 결과가 뜨는 자리 �
       footer: document.querySelector(".nbar")?.getBoundingClientRect().top ?? innerHeight };
   })()`);
   ok(pos.focused && pos.top >= pos.header && pos.bottom <= pos.footer, "고정 메뉴 사이에 결과 제목이 보임 " + JSON.stringify(pos));
+  noErrors();
+});
+
+await test(22, "기준단어와 씨앗단어 — ★ 저장·해제, 콘텐츠 검색, ＋ 추가를 구분", async () => {
+  const kw = { ...KW, items: KW.items.concat({ kw: "가단어 미확인", kind: "정체성", seed: ["가단어"], total: null }) };
+  await fresh({ seed: { "ct.data/t1.kw": kw } });
+  const map = await ev('document.querySelector("#wmap").innerText');
+  ok(/기준\s*단어/.test(map), "브랜드 단어 지도에 기준단어 표시");
+  await click('#wmap [data-go="kw|seed=가단어"]');
+  await waitFor('document.querySelector("#seed-list [data-pin]")');
+  const body = await ev('document.querySelector("#view").innerText');
+  ok(/기준\s*단어/.test(body) && /씨앗\s*단어/.test(body) && /검색량/.test(body), "두 단계와 검색량 표시");
+  ok(body.includes("가단어 미확인") && body.includes("500"), "월 검색량이 없는 후보와 있는 후보 모두 표시");
+  const pin = '#seed-list [data-pin="가단어 연관"]';
+  await click(pin);
+  await waitFor('window.__fakeDocs()["ct.set/t1"].data.pin["가단어 연관"]');
+  await P.send("Page.reload");
+  await waitFor('typeof SETS_LIVE !== "undefined" && SETS_LIVE && document.querySelector("#search-box [data-act=stoggle]")');
+  ok((await text("#search-box")).includes("가단어 연관"), "선택한 말이 새로고침 뒤 콘텐츠 검색에 남음");
+  ok((await server_("ct.set/t1")).seeds.length === 2, "★는 기준단어에 영향 없음");
+  await click(pin);
+  await waitFor('!window.__fakeDocs()["ct.set/t1"].data.pin["가단어 연관"]');
+  ok(!await ev('!!document.querySelector("#search-box [data-act=stoggle]")'), "해제하면 검색 대상에서도 빠짐");
+  await click('#seed-list [data-act=kwseed][data-kw="가단어 연관"]');
+  await click('#seed-list [data-act=seedto][data-key="정체성:축가"]');
+  await waitFor('window.__fakeDocs()["ct.set/t1"].data.seeds.some(x => x.word === "가단어연관" && x.axis === "축가")');
+  ok(!(await server_("ct.set/t1")).pin["가단어 연관"], "＋로 기준단어를 추가해도 ★는 그대로");
+  ok(await ev('document.documentElement.scrollWidth <= innerWidth + 1'), "키워드 가로 넘침 없음");
+  noErrors();
+});
+
+await test(23, "자동 선택한 씨앗단어 — 직접 해제한 뒤에는 다시 선택되지 않음", async () => {
+  const auto = { at: iso(), best: ["가단어 연관"] };
+  await fresh({ tab: "kw", seed: { "ct.data/t1.kwrec": { auto, items: [] } } });
+  await waitFor('window.__fakeDocs()["ct.set/t1"].data.pin["가단어 연관"]');
+  ok((await text("#search-box")).includes("가단어 연관"), "자동 선택한 말이 콘텐츠 검색에 표시됨");
+  await click('#seed-list [data-pin="가단어 연관"]');
+  await waitFor('!window.__fakeDocs()["ct.set/t1"].data.pin["가단어 연관"]');
+  await P.send("Page.reload");
+  await waitFor('typeof SETS_LIVE !== "undefined" && SETS_LIVE && document.querySelector("#seed-list [data-pin]")');
+  ok(!await ev('!!S().pin["가단어 연관"]'), "같은 추천에서 다시 고르지 않음");
   noErrors();
 });
 

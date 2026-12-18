@@ -113,7 +113,7 @@ function conceptHtml(){
       "<button class=\"cxc-x\" data-act=\"cxdel\" data-id=\"" + esc(id) + "\" aria-label=\"" + esc(nm(c, i)) + " 지우기\" title=\"이 컨셉 지우기\">✕</button></span>";
   }).join("") + (ed === "cx:new" ? "" : "<button class=\"chip dash cxc-add\" data-act=\"cxnew\">＋ 컨셉" + (list.length ? "" : " 쓰기") + "</button>");
   var sum = !list.length ? "이 채널이 누구에게 무엇을 · 어떻게 찍어 보여 줄지 컨셉을 써 두세요. 여러 개 넣고, 칩을 눌러 여러 개를 같이 켤 수 있어요."
-    : on.length ? "켜진 컨셉 " + on.length + "개 — " + on.map(function(c){ return "「" + conceptName(c, list.indexOf(c)) + "」" }).join(" ") + "를 키워드 추천 · 단어 추천 · 콘텐츠 추천 · 대본이 가장 먼저 따라요."
+    : on.length ? "켜진 컨셉 " + on.length + "개 — " + on.map(function(c){ return "「" + conceptName(c, list.indexOf(c)) + "」" }).join(" ") + "를 씨앗단어 추천 · 기준단어 추천 · 콘텐츠 추천 · 대본이 가장 먼저 따라요."
     : "모두 꺼져 있어요 — 지금은 컨셉 없이 브랜드 정보로만 추천해요. 칩을 눌러 켜세요.";
   var rows = list.map(function(c, i){
     var id = c.id || "c" + i;
@@ -220,7 +220,7 @@ function profAct(name, el){
   if(name === "padd"){ var t2 = pval(k + ":new"); if(!t2){ alert("넣을 내용을 적어 주세요."); return true }
     var a3 = (pget(p, k) || []).concat([itemParse(PLIST[k], t2)]); pset(p, k, a3); profSave(p); return true }
   if(name === "pdelprod"){ var di = +el.dataset.i, dn = p.products[di].name;
-    if(!confirm("「" + dn + "」 상품을 뺄까요? 이 상품의 판매 단어도 같이 빠져요.")) return true;
+    if(!confirm("「" + dn + "」 상품을 뺄까요? 이 상품의 상품 기준단어도 같이 빠져요.")) return true;
     p.products.splice(di, 1); profSave(p); return true }
   if(name === "paddprod"){ var nn = pval("prod:new:name"); if(!nn){ alert("새 상품 이름을 적어 주세요."); return true }
     if(p.products.some(function(x){ return x.name === nn })){ alert("같은 이름의 상품이 이미 있어요."); return true }
