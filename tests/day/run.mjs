@@ -137,6 +137,7 @@ await test(2, "빈 오늘 — 맨 위 입구 · 열린 태스크 추천과 이�
   ok(!names.includes("광고 세트 만들기") && !names.includes("하위 일 멈춤"), "C · 보류가 추천에 있음: " + names);
   const all = await ev(`[...document.querySelectorAll('#today-day ol.dq-recs > li .dq-tx b')].map(b => b.textContent)`);
   ok(all.includes("어디에도 없는 일") && all.includes("이름 틀린 프로젝트 일"), "프로젝트 밖 태스크가 추천 목록에 없음: " + all);
+  ok(await ev(`document.querySelector(".dq-back .fhead")?.getAttribute("aria-expanded") === "false" && document.querySelectorAll(".dq-sk [data-act=daydetail]").length === 2 && !document.querySelector(".dq-sk [data-act=daypick]")`), "추천 제외 목록과 상세 이동");
   ok(/2개/.test(t.back), "뺀 개수: " + t.back);
 });
 

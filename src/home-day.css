@@ -47,3 +47,6 @@ ol.dq { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .dq-r { grid-template-columns: 44px minmax(0, 1fr); }
   .dq-rb { grid-column: 2; justify-content: flex-start; }
 }
+.dayp .dq-skip { padding: 0; margin: 0; list-style: none; }
+.dayp .dq-sk + .dq-sk { border-top: 1px solid var(--line); }
+.dayp .dq-sk .btn { width: 100%; min-height: 44px; padding: 10px 4px; text-align: left; justify-content: flex-start; flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }

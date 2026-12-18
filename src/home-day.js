@@ -140,11 +140,20 @@
   function dayRecs() {
     var items = dayItems(), inT = {}, inX = {};
     items.forEach(function (x) { if (x.task) inT[x.task] = 1; inX[DAYP.norm(x.text)] = 1; });
-    var out = [], back = 0, pd = planDoneMap(), nx = nxHome(), nxk = nx && nx.it && nx.it.t ? nx.it.t.key : "", lv = liveOf();
+    var out = [], back = 0, skipped = [], pd = planDoneMap(), nx = nxHome(), nxk = nx && nx.it && nx.it.t ? nx.it.t.key : "", lv = liveOf();
     var planOf = {}; ((lv && lv.plan) || []).forEach(function (p, i) { if (p.task) planOf[tkey(p.task)] = { i: i, done: !!p.done }; });
     dayOpenTasks().forEach(function (t) {
       if (inT[t.key] || inX[DAYP.norm(t.title)]) return;
-      if (nxSkip(t, pd)) { back++; return; }
+      if (nxSkip(t, pd)) {
+        back++;
+        var sw = [], sp = prioOf(t);
+        if (stLive(t) === "hold") sw.push("보류");
+        if (sp === "C" || sp === "D") sw.push(sp);
+        if (pd[t.key]) sw.push("오늘 체크");
+        if (stLive(t) !== "hold" && sp !== "C" && sp !== "D" && adBlock(t)) sw.push("앞 과 먼저");
+        skipped.push({ key: t.key, text: noT(t.title), why: sw.length ? sw.join(" · ") : "추천 제외" });
+        return;
+      }
       var st = stLive(t), p = prioOf(t), why = [], sc = 0, pl = planOf[t.key];
       if (pl && !pl.done) { why.push("오늘 계획"); sc += 50; }
       if (t.key === nxk) { why.push("지금 할 한 가지"); sc += 40; }
@@ -165,7 +174,7 @@
       out.push({ kind: "plan", key: "p:" + p.key, text: noT(p.text), why: ["데일리 노트 오늘 계획"], next: "", sc: 45 });
     });
     out.sort(function (a, b) { return b.sc - a.sc || (a.t && b.t ? tSort(a.t, b.t) : 0); });
-    return { list: out, back: back };
+    return { list: out, back: back, skipped: skipped };
   }
 
   /* ---------- 그리기 ---------- */
@@ -245,7 +254,7 @@
   }
   function daySection() {
     var w = S.db && !S.readOnly, items = dayItems(), pend = items.filter(dayPend), done = items.filter(function (x) { return x.state === "done"; }), later = items.filter(function (x) { return x.state === "later"; });
-    var cur = dayCur(), R = S.main ? dayRecs() : { list: [], back: 0 }, yd = dayY(), d = dayOf();
+    var cur = dayCur(), R = S.main ? dayRecs() : { list: [], back: 0, skipped: [] }, yd = dayY(), d = dayOf();
     var h = '<section class="card brief dayp" id="today-day" aria-label="오늘 하루"><div class="progress-row"><div><h2>🗓 오늘 하루</h2>' +
       (items.length ? "" : '<p class="small muted">오늘 할 일을 한 문장으로 말하면 바로 순서대로 세팅돼요</p>') + "</div>" +
       (items.length ? '<span class="pill' + (done.length === items.length - later.length && done.length ? " good" : " accent") + '">✓ ' + done.length + "/" + (items.length - later.length) + "</span>" : "") + "</div>";
@@ -263,8 +272,10 @@
       h += '<p class="small muted dq-rh">' + (pend.length ? "추천 · 아직 오늘에 안 넣은 열린 일" : "추천 · 지금 열린 일에서 고르기") + " — 넣기 또는 ▶ 바로 시작</p>";
       h += '<ol class="dq dq-recs">' + top.map(function (r) { return dayRecRow(r, w); }).join("") + "</ol>";
       if (rest.length) h += foldHtml("dayRest", "추천 더 보기 <span class=\"pill\">" + rest.length + "</span>", '<ol class="dq dq-recs">' + rest.map(function (r) { return dayRecRow(r, w); }).join("") + "</ol>", { flat: true });
-    } else if (S.main && !pend.length) h += '<p class="small muted">열린 태스크가 없어요 — 위에 오늘 할 일을 말해 주세요</p>';
-    if (R.back) h += '<p class="small muted dq-back">보류 · C · D · 오늘 이미 체크한 일 ' + R.back + '개는 추천에서 뺐어요 · <a href="#work/tasks">모든 태스크 →</a></p>';
+    } else if (S.main && !pend.length) h += R.back ? '<p class="small muted">추천할 일이 없어요 — 추천에서 뺀 일 ' + R.back + '개는 아래에서 열 수 있어요. 위에 오늘 할 일을 말해도 돼요</p>' : '<p class="small muted">열린 태스크가 없어요 — 위에 오늘 할 일을 말해 주세요</p>';
+    if (R.back) h += '<div class="small muted dq-back">' + foldHtml("daySkip", "추천에서 뺀 일 " + R.back + "개", '<ul class="dq dq-skip">' + (R.skipped || []).map(function (r) {
+      return '<li class="dq-sk"><button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(r.key) + '"><b>' + esc(r.text) + '</b> <span class="small muted">· ' + esc(r.why) + "</span></button></li>";
+    }).join("") + "</ul>", { flat: true }) + ' <a href="#work/tasks">모든 태스크 →</a></div>';
     if (done.length || later.length) h += foldHtml("dayDone", (done.length ? "끝낸 것 " + done.length : "") + (done.length && later.length ? " · " : "") + (later.length ? "미룬 것 " + later.length : ""), '<ol class="dq">' + later.concat(done).map(function (x, i) { return dayRow(x, i, w, ""); }).join("") + "</ol>", { flat: true });
     if (S.db && !S.dayReady && S.dbState === "ok") h += '<p class="small muted">오늘 하루를 서버에서 읽는 중 — 읽기 전엔 저장하지 않아요</p>';
     return h + "</section>";
