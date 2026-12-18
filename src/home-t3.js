@@ -106,7 +106,22 @@
     var px = it.kind === "task" ? pwOf(it.t) : null;
     if (px && /^[0-9a-f]{10}$/.test(String(px.key || ""))) { S.t3Hash[it.k] = px.key; return; }   /* 작업실 문서가 준 key 가 있으면 그대로 */
     S.t3Hash[it.k] = "…";
-    t3Key(it.name).then(function (h) { S.t3Hash[it.k] = h; softRender(); }, function () { S.t3Hash[it.k] = "x"; softRender(); });
+    t3Key(it.name).then(function (h) { S.t3Hash[it.k] = h; softRender(); t3Fit(it.k); }, function () { S.t3Hash[it.k] = "x"; softRender(); t3Fit(it.k); });
+  }
+  /* 열기 단추 44px 전체가 하단 탭 위 100px 안쪽에 보이게 — 제목이 들어가면 제목도 같이. 작은 화면은 단추가 우선 */
+  function t3Fit(k) {
+    if (S.t3Open !== k) return;
+    var go = function () {
+      if (S.t3Open !== k) return;
+      var pn = document.querySelector(".t3conf"), el = document.querySelector('.t3conf .t3links a, .t3conf .t3links .t3wait, .t3conf [data-act="t3ok"]');
+      if (!pn || !el) return;
+      var vh = window.innerHeight, lim = Math.max(vh - 100, 56), a = pn.getBoundingClientRect(), b = el.getBoundingClientRect(), dy;
+      if (b.bottom - a.top <= lim - 112) dy = a.top - 112; else dy = b.bottom - lim;
+      if (b.bottom - dy > lim) dy = b.bottom - lim;
+      if (b.top - dy < 4) dy = b.top - 4;
+      if (Math.abs(dy) > 1) window.scrollBy(0, dy);
+    };
+    requestAnimationFrame(function () { go(); setTimeout(go, 120); });
   }
   /* 링크 주소 — 보여 준 글(S.t3Seen)로만 만든다. way: "app" 맥 앱(전체 글) · "web" 공식 웹(열쇠만 — 열쇠가 준비돼야) */
   function t3Href(it, way) {
@@ -119,8 +134,8 @@
     var R = [];
     if (it.kind === "task") {
       var t = it.t, hub = t.proj || t.raw;
-      R.push(["일", t.title]); if (t3What(t)) R.push(["무슨 일", t3What(t)]); if (hub) R.push(["프로젝트", hub]); R.push(["상태", t3State(t)]);
-      if (t3Last(t)) R.push(["최근 기록", t3Last(t)]); if (t3Next(t)) R.push(["다음 걸음", t3Next(t)]);
+      R.push(["일", t.title]); if (t3What(t)) R.push(["무슨 일", clip(t3What(t), 70)]); if (hub) R.push(["프로젝트", hub]); R.push(["상태", t3State(t)]);
+      if (t3Next(t)) R.push(["다음 걸음", clip(t3Next(t), 70)]);   /* 최근 기록은 홈에 이미 있어 요약에서 뺀다(전체 글에는 그대로) */
     } else {
       var p = it.p, open = t3OpenTasks(p);
       R.push(["프로젝트", p.name]); if (p.deliverable) R.push(["만들 것", p.deliverable]);
@@ -224,9 +239,9 @@
       it = on && t3ItemByKey(k); if (it) t3Show(it);
       render();
       if (on) {   /* 연 칸의 요약 제목 · 내용과 「확인 — 열기」 단추를 같이 화면 안에 — 한 화면에 들어가면 가운데, 길면 요약 위가 맨 위 */
-        var pn = document.querySelector(".t3conf"), el = document.querySelector('.t3conf .t3links a, .t3conf .t3links .t3wait, .t3conf [data-act="t3ok"]');
+        var el = document.querySelector('.t3conf .t3links a, .t3conf .t3links .t3wait, .t3conf [data-act="t3ok"]');
         if (el && el.focus) el.focus({ preventScroll: true });
-        if (pn) { var r = pn.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 20) pn.scrollIntoView({ block: r.height <= innerHeight - 100 ? "center" : "start" }); }
+        t3Fit(k);
       }
       return true;
     }
