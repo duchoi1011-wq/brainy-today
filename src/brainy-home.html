@@ -3081,6 +3081,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var k = hashTab(); if (!k || location.hash === lastHash) return;
     lastHash = location.hash; S.tab = k; S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Ok = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
     try { localStorage.setItem("brainy-tab", k); } catch (e) {}
+    S.tkFoldMsg = "";
     render(); window.scrollTo(0, 0);
   });
   document.addEventListener("click", function (ev) {

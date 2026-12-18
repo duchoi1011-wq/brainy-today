@@ -23,7 +23,7 @@ import { SEED, TODAY } from "./fixtures.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
 const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
-const ONLY = process.argv[2] || "", SHOTS = process.env.SHOTS || "";
+const ONLY = process.argv[2] || "", ONLYS = ONLY.split(","), SHOTS = process.env.SHOTS || "";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
@@ -80,7 +80,7 @@ async function shot(name) {
 }
 const results = [];
 async function test(no, name, fn) {
-  if (ONLY && ONLY !== String(no)) return;
+  if (ONLY && !ONLYS.includes(String(no))) return;
   const t0 = Date.now(); logs.length = 0;
   try { await fn(); if (logs.length) throw new Error("콘솔 오류: " + logs.slice(0, 4).join(" / ")); results.push([no, name, "통과", Date.now() - t0]); console.log(`✓ ${no}. ${name}`); }
   catch (e) { results.push([no, name, "실패: " + e.message, Date.now() - t0]); console.log(`✗ ${no}. ${name}\n   ${e.message}${logs.length ? "\n   콘솔: " + logs.slice(0, 5).join(" / ") : ""}`); }
@@ -323,6 +323,7 @@ await test(9, "식단 사진 — 붙이기(줄여서) · 끼니 저장 · 다시
 await test(10, "공통 뒤로 · 앞으로 · 홈 — 탭 사이 · 스크롤 · 펼친 칸 복원", async () => {
   await home("#work/p/" + encodeURIComponent("가 프로젝트 큰 방향"));
   ok(await ev(`document.querySelectorAll('.anav-line .anav-b').length === 3`), "홈 단추 3개 아님");
+  await click('.tksum [data-act="tkfoldall"][data-v="open"]'); await sleep(400);   /* 상태 칸을 다 펼쳐 스크롤할 만큼 길게(접힌 채면 높이가 500 언저리라 들쭉날쭉) */
   await ev(`[...document.querySelectorAll('details.fold')].forEach(d => d.open = true), window.scrollTo(0, 900), true`); await sleep(400);
   const y0 = await ev(`Math.round(scrollY)`); ok(y0 > 500, "스크롤 안 됨 " + y0);
   await click('.tab[data-tab="wiki"]'); await waitFor(`location.hash === "#wiki"`, 3000);
@@ -656,6 +657,22 @@ await test(19, "모든 태스크 · 프로젝트 상세 — 묶음 · 상태 칸
   v = await visRows(); ok(v.join("|") === [KEY_A, KEY_C, "끝난 일 하나", "끝난 일 둘"].join("|"), "상세 전체 펼치기 줄 순서: " + v.join("|"));
   await click('.tksum [data-act="tkfoldall"][data-v="close"]'); await sleep(350);
   ok((await visRows()).length === 0, "상세 전체 접기");
+  /* 원문 문서는 「프로젝트 문서 n개」 한 줄로 접힘 — 그 줄에서 Tab 을 누르면 안쪽 문서 칸을 건너뛴다 */
+  const docs = await ev(`(() => { const w = [...document.querySelectorAll('details.fold')].find(d => /프로젝트 문서/.test(d.querySelector('summary').textContent)); if (!w) return null; w.querySelector('summary').focus(); return { t: w.querySelector('summary').textContent, open: w.open }; })()`);
+  ok(docs && /프로젝트 문서 2개/.test(docs.t) && !docs.open, "원문 문서 한 줄: " + JSON.stringify(docs));
+  for (const type of ["keyDown", "keyUp"]) await P.send("Input.dispatchKeyEvent", { type, key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  ok(await ev(`(() => { const w = [...document.querySelectorAll('details.fold')].find(d => /프로젝트 문서/.test(d.querySelector('summary').textContent)); const a = document.activeElement; return !(w.contains(a) && a !== w.querySelector('summary')); })()`), "접힌 원문 칸 안으로 Tab 초점이 들어감");
+  /* 연 줄이 든 상태 칸 · 묶음을 접으면 — 그 줄의 조작 단추는 안 보이고 초점도 안 감 (검수: 특이도로 visible 이 남던 것) */
+  await click('[data-act="fold"][data-k="tks:' + P_GA + ':doing"]'); await sleep(300);
+  await click('.tk-h[data-k="' + KEY_A + '"]'); await sleep(350);
+  ok(await ev(`document.querySelector('.tk.tk-c[data-k=${JSON.stringify(KEY_A)}]').classList.contains('open')`), "줄이 안 열림");
+  await click('[data-act="fold"][data-k="tks:' + P_GA + ':doing"]'); await sleep(350);
+  const hid = await ev(`(() => { const r = document.querySelector('.tk.tk-c[data-k=${JSON.stringify(KEY_A)}]'), b = r.querySelector('.pq-b'), h = r.querySelector('.tk-h'); b.focus(); const fb = document.activeElement === b; h.focus(); return { vis: ${VIS}(b), focusBtn: fb, focusHead: document.activeElement === h }; })()`);
+  ok(!hid.vis && !hid.focusBtn && !hid.focusHead, "접힌 칸 안 연 줄: " + JSON.stringify(hid));
+  await home("#work/tasks", false);
+  await click('[data-act="fold"][data-k="tkg:' + P_GA + '"]'); await sleep(350);
+  const hid2 = await ev(`(() => { const b = document.querySelector('.tk.tk-c[data-k=${JSON.stringify(KEY_A)}] .pq-b'); b.focus(); return { open: b.closest('.tk').classList.contains('open'), vis: ${VIS}(b), focus: document.activeElement === b }; })()`);
+  ok(hid2.open && !hid2.vis && !hid2.focus, "접힌 묶음 안 연 줄: " + JSON.stringify(hid2));
   await shot("19-work-tasks");
 });
 
@@ -667,7 +684,7 @@ await test(20, "태스크 한 줄 — 눌러 열고 닫기, 저장 · 다시 그
   ok(await ev(`/기한|지남|까지/.test(${row}.querySelector('.tk-h').textContent) && /기준 1.3/.test(${row}.querySelector('.tk-h').textContent)`), "한 줄에 기한 · 기준 없음");
   await click(`.tk-h[data-k="${KEY_A}"]`); await sleep(400);
   ok(await ev(`${row}.classList.contains('open') && ${row}.querySelector('.tk-h').getAttribute('aria-expanded') === "true"`), "안 열림");
-  const hit = await ev(`(() => { const b = ${row}.querySelector('.pq-b[data-v="A"]'); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === b ? true : (e ? e.className + " " + JSON.stringify(r) + " " + getComputedStyle(b).visibility : "없음"); })()`);
+  let hit = ""; for (let i = 0; i < 12 && hit !== true; i++) { if (i) await sleep(150); hit = await ev(`(() => { const b = ${row}.querySelector('.pq-b[data-v="A"]'); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === b ? true : (e ? e.className + " " + JSON.stringify(r) + " " + getComputedStyle(b).visibility : "없음"); })()`); }   /* 열리는 움직임 · 늦게 온 작업실 기록으로 다시 그려지는 것을 기다림 */
   ok(hit === true, "연 줄의 A 단추를 누를 수 없음: " + hit);
   ok(await ev(`/CH2 실습 칸 열기/.test(${row}.textContent) && !!${row}.querySelector('.tk-go a')`), "자세히에 다음 걸음 · 앱 길 없음");
   await click(`${'.tk.tk-c.open .pq-b[data-v="A"]'}`);
