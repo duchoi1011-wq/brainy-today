@@ -96,3 +96,28 @@ ol.dqp { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .dqp-r input { scroll-margin-block: 130px 200px; }
 .dqp-part textarea { width: 100%; min-width: 0; line-height: 1.5; resize: vertical; }
 .dqp-search summary { min-height: 44px; line-height: 36px; }
+/* 예전 말 입력 다시 정리 — 오늘 맨 위 자동 검토 · 한눈에 한 줄 · 닫으면 요약 */
+#day-rev, .dqp-mini { scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }
+.dqp-lead { line-height: 1.5; }
+.dqp-shut { border-style: dashed; }
+.dqp-mini { gap: 4px; padding: 8px 10px; }
+.dqp-mt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; min-width: 0; }
+.dqp-mtt { font-weight: 700; overflow-wrap: anywhere; line-height: 1.35; }
+.dqp-tag { white-space: normal; }
+.dqp-cl { display: grid; gap: 4px; min-width: 0; }
+.dq-plan .btn.dqp-cs { min-height: 40px; padding: 6px 10px; }
+.dqp-pk { color: var(--accent); }
+.dqp-sum { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.dqp-sum li { overflow-wrap: anywhere; line-height: 1.45; }
+.dq-plan .btn.dqp-add { justify-self: start; }
+.dq-edf { display: grid; gap: 4px; min-width: 0; }
+.dq-edf textarea { width: 100%; min-width: 0; line-height: 1.5; resize: vertical; }
+.dq-e3 { display: flex; gap: 6px; align-items: center; min-height: 44px; }
+.dq-e3 input { width: 20px; height: 20px; }
+@media (pointer: coarse), (max-width: 600px) {
+  .dq-plan .btn.dqp-cs, .dqp-shut .btn, .dq-edf + .dq-acts .btn, .dq-more .dq-acts .btn { min-height: 44px; }
+  .dq-edf .dq-ed { min-height: 44px; }
+}
+
+.dayp .progress-row > div:has([data-act="dayinput"]) { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: space-between; width: 100%; }
+.dayp [data-act="dayinput"] { min-height: 44px; }
