@@ -1024,7 +1024,7 @@
           if (!g.tasks.length) return;
           var arr = misOrder(g.tasks), nf = arr.filter(function (t) { return !dayPkWhy(t, inM); }).length, ns = arr.filter(function (t) { return K.sel[t.key]; }).length;
           var bk = dayPkBulk(arr, inM), allOn = bk.length && bk.every(function (t) { return K.sel[t.key]; }), mn = g.none ? "미션 미지정" : g.name;
-          h += '<div class="dpk-m-h"><b>' + (g.none ? "📎 미션 미지정" : "🎯 " + esc(g.name)) + '</b><span class="small muted">' + (ns ? ns + "개 고름 · " : "") + "고를 수 있는 것 " + nf + "</span>" +
+          h += '<div class="dpk-m-h"><b>' + (g.none ? "📎 미션 미지정" : "🎯 " + esc(g.name)) + '</b><span class="small muted">' + (ns ? ns + "개 고름 · " : "") + (nf > bk.length ? "지금 가능 " + bk.length + "개 · 앞 과 먼저 " + (nf - bk.length) + "개" : "지금 가능 " + nf + "개") + "</span>" +
             (bk.length > 1 ? '<button type="button" class="btn quiet dpk-mis" data-act="daypkmis" data-v="' + esc(g.none ? "" : g.name) + '" aria-label="' + esc(mn) + (allOn ? " 고른 것 풀기" : " 고를 수 있는 " + bk.length + "개 고르기") + '"' + (K.busy ? " disabled" : "") + ">" + (allOn ? "이 미션 풀기" : "이 미션 고르기 (" + bk.length + ")") + "</button>" : "") + "</div>" +
             '<ul class="dpk-list">' + arr.map(one).join("") + "</ul>";
         });
