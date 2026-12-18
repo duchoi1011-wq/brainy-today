@@ -171,6 +171,7 @@ var DAYP = (function () {
   function clause(raw, o) {
     var L = lead(raw), s = L.s.trim(); if (!s) return null;
     var op = "add";
+    s = s.replace(/\s+추가(?:해\s*줘|할게|해)?$/, "");
     if (DEL.test(s)) { op = "del"; s = s.replace(DEL, ""); }
     else if (LATER.test(s)) { op = "later"; s = s.replace(LATER, ""); }
     else if (DONE.test(s) && !/할\s*거|할게|할래|하자/.test(s)) { op = "done"; s = s.replace(DONE, ""); }
@@ -190,7 +191,7 @@ var DAYP = (function () {
     var src = String(txt || "").replace(/\r/g, "").trim(); if (!src) return [];
     /* 괄호 안의 쉼표는 쪼개지 않게 잠시 바꿔 둔다 */
     src = src.replace(/[(（][^)）]*[)）]/g, function (m) { return m.replace(/[,，]/g, "\u0001"); });
-    src = knum(src);
+    src = knum(src).replace(/(은|는|을|를)\s+빼고(?=\s|$)/g, "$1 빼\n");
     src = src.replace(VGO, function (m0, st, off, all) {
       /* 이음말 「그리고」는 SPLIT 이 자른다 — 「그림 그리고」만 움직씨 */
       if (st === "끝나" && (off === 0 || /\s/.test(all.charAt(off - 1)))) return m0;   /* 「회의 끝나고」 — 이음말, SPLIT 이 자른다 */
