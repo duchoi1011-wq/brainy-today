@@ -50,3 +50,47 @@ ol.dq { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .dayp .dq-skip { padding: 0; margin: 0; list-style: none; }
 .dayp .dq-sk + .dq-sk { border-top: 1px solid var(--line); }
 .dayp .dq-sk .btn { width: 100%; min-height: 44px; padding: 10px 4px; text-align: left; justify-content: flex-start; flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
+/* 계획 검토 (2026-12-18 정정) — 말한 것은 여기서 확인한 줄만 저장. 위 고정 이동 단추(#anav-fix · 폰 머리말) 아래로 스크롤되게 scroll-margin */
+#today-day, .dq-plan, .dq-msg { scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }
+.dq-part { color: var(--accent); }
+.dq-redo { margin: 0; overflow-wrap: anywhere; }
+.dq-redo .btn { margin-left: 4px; }
+.dq-plan { display: grid; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--bg); min-width: 0; }
+.dq-plan p { margin: 0; overflow-wrap: anywhere; }
+.dqp-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dqp-head b { font-size: 15px; }
+.dqp-wait { padding: 8px 10px; border-radius: 8px; background: var(--sunk); }
+.dqp-redo { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); }
+.dqp-old { margin: 0; padding-left: 18px; font-size: 13px; }
+.dqp-old li { color: var(--muted); overflow-wrap: anywhere; }
+.dqp-old li span { text-decoration: none; }
+ol.dqp { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dqp-r { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+.dqp-r.need { border-color: var(--warn); }
+.dqp-r.ok { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.dqp-r.skip { opacity: .6; }
+.dqp-r.skip .dqp-title { text-decoration: line-through; }
+.dqp-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; min-width: 0; }
+.dqp-title { font-weight: 600; min-width: 0; }
+.dqp-title[readonly] { background: transparent; border-color: transparent; padding-left: 2px; }
+.dqp-q { color: var(--accent); }
+.dqp-need { color: var(--warn); }
+.dqp-link { display: grid; gap: 6px; min-width: 0; }
+.dqp-res { display: grid; gap: 6px; min-width: 0; }
+.dqp-res:empty { display: none; }
+.dq-plan .btn.dqp-c, .dq-plan .btn.dqp-new { display: grid; gap: 2px; justify-items: start; justify-content: stretch; width: 100%; height: auto; min-height: 44px; padding: 8px 10px; text-align: left; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; font-weight: 500; }
+.dq-plan .btn.dqp-c b { font-weight: 700; }
+.dq-plan .btn[aria-pressed="true"].dqp-c, .dq-plan .btn[aria-pressed="true"].dqp-new { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.dqp-part { display: grid; gap: 4px; padding: 6px 0 0; }
+.dqp-foot { display: grid; gap: 6px; position: sticky; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); z-index: 2; background: var(--bg); padding: 8px 0 2px; border-top: 1px solid var(--line); }
+.dqp-cnt { font-weight: 600; }
+@media (pointer: coarse), (max-width: 600px) {
+  .dq-plan .btn, .dq-redo .btn { min-height: 44px; min-width: 44px; }
+  .dq-plan .dq-ed { min-height: 44px; }
+}
+.dq-plan summary { cursor: pointer; padding: 4px 0; }
+.dq-plan details { min-width: 0; overflow-wrap: anywhere; }
+.dqp-foot .dq-acts { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+.dqp-foot .btn { padding-inline: 8px; }
+.dqp-r { scroll-margin-block: 110px 180px; }
+.dqp-r input { scroll-margin-block: 130px 200px; }
