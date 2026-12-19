@@ -4,7 +4,7 @@
    (2026-12-18 동욱 「앱으로 볼 때 내용이 너무 좁게 보여서 안 보여 · 모든 앱」 — 폰에서 머리말이 150~360px 를 붙들고, 콘텐츠 기획 「다음 n/8」 줄이 아래 270px 를 덮던 것)
    폰 390 — 앱마다: 1 내리면 위에 붙는 칸 ≤ 120px(UI·UX 기준 §2 「56px 한 줄 + 고르기 줄 하나」) 2 남긴 고르기 줄이 오른쪽 위 묶음에 안 가림 3 가로 넘침 없음
      4 조금 내리면 위 띠가 바로 깔림(밑으로 간 단추는 안 눌림) · 맨 위로 오면 머리말 전체가 그대로 · 공통 이동(뒤 · 앞 · ⌂) 단추가 가리지 않고 눌림 5 양옆 여백 12px(홈 제외)
-   콘텐츠 기획(자료 넣음) — 6 「다음 n/8」 줄 ≤ 100px · ⓘ 로 설명 펼침/접힘 · 다시 그려도 그대로 7 붙은 탭을 누르면 그 탭으로 8 1280 은 그대로(접힘 · 여백 · ⓘ 없음)
+   콘텐츠 기획(자료 넣음) — 6 「다음 n/8」 줄 ≤ 80px(12-19 91 → 80 이하) · ⓘ 로 설명 펼침/접힘 · 다시 그려도 그대로 7 붙은 탭을 누르면 그 탭으로 8 1280 은 그대로(접힘 · 여백 · ⓘ 없음)
    9 폰 → 1280 으로 넓히면 손댄 것이 모두 풀림 10 안전 영역 54/34 · 붙은 채 안전 영역 · 폭 · 늦게 뜬 묶음 단추 → 탭이 묶음 바로 밑 11 320 한눈에 흐름 2열 · 다음 단계 단추 글 안 잘림
    mk(옛 마케팅 현황)는 콘텐츠 관제(cw)로 넘김만 본다 */
 import http from "node:http";
@@ -144,7 +144,7 @@ if (APPS.includes("content-plan")) {
     await open("content-plan", 390, CT_SEED);
     const nb = await ev(`(() => { const n = document.querySelector("#view .nbar"), d = n.querySelector(".nbar-d"), m = n.querySelector(".nbar-more"); return { h: Math.round(n.getBoundingClientRect().height), d: getComputedStyle(d).display, m: !!m && getComputedStyle(m).display !== "none", mh: m ? Math.round(m.getBoundingClientRect().height) : 0, n: (n.querySelector(".nbar-n") || {}).textContent || "" }; })()`);
     ok(/다음 \d\/\d|자동 진행/.test(nb.n), "다음 단계 줄 글 " + nb.n);
-    ok(nb.h <= 100, `다음 단계 줄 높이 ${nb.h}px (100 이하)`);
+    ok(nb.h <= 80, `다음 단계 줄 높이 ${nb.h}px (80 이하)`);
     ok(nb.d === "none" && nb.m && nb.mh >= 44, "폰: 설명 접힘 · ⓘ 44px " + JSON.stringify(nb));
     await ev(`document.querySelector("#view .nbar-more").click(), 1`); await sleep(150);
     const o = await ev(`(() => { const n = document.querySelector("#view .nbar"); return { open: n.classList.contains("open"), d: getComputedStyle(n.querySelector(".nbar-d")).display, ex: n.querySelector(".nbar-more").getAttribute("aria-expanded"), nbh: getComputedStyle(document.documentElement).getPropertyValue("--nbh"), h: Math.round(n.offsetHeight) }; })()`);
@@ -193,7 +193,7 @@ if (APPS.includes("content-plan")) {
   });
 
   /* 부모 검수(2026-12-18) — 한눈에 흐름 칸이 3열(103px)이라 글이 쪼개지고, 「다음 단계」 단추 글이 …로 잘려 무슨 단추인지 몰랐던 것(특히 320) */
-  await test("content-plan 320 — 한눈에 흐름 2열 · 다음 단계 단추 글 안 잘림(…없음) · 줄 ≤ 100px", async () => {
+  await test("content-plan 320 — 한눈에 흐름 2열 · 다음 단계 단추 글 안 잘림(…없음) · 줄 ≤ 80px", async () => {
     await open("content-plan", 320, CT_SEED);
     const STEPS = [{ n: 3, t: "키워드 고르고 콘텐츠 찾기", d: "d", act: "autosearch", btn: "🤖 Claude가 골라서 찾기", alt: ["직접 ★ 고르기", 'data-go="kw"'] },
       { n: 5, t: "찾은 콘텐츠로 추천 받기", d: "d", act: "recommend", btn: "추천 받기", alt: ["찾은 콘텐츠 보기 · ☆", 'data-go="ref|refView=search"'] },
@@ -203,7 +203,7 @@ if (APPS.includes("content-plan")) {
     for (const x of STEPS) {
       const r = await ev(`(() => { window.nextStep = () => (${JSON.stringify(x)}); render(); const n = document.querySelector("#view .nbar"), m = n.querySelector(".nbar-more").getBoundingClientRect(), bs = [...n.querySelectorAll(".nbar-a .btn")];
         return { h: Math.round(n.getBoundingClientRect().height), cut: bs.filter(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 || getComputedStyle(b).textOverflow === "ellipsis" && getComputedStyle(b).whiteSpace === "nowrap").map(b => b.textContent), small: bs.filter(b => b.getBoundingClientRect().height < 44).length, mTop: Math.round(m.top - n.getBoundingClientRect().top) }; })()`);
-      ok(r.h <= 100 && !r.cut.length && !r.small, `다음 ${x.n}: 줄 ${r.h}px · 잘린 단추 ${JSON.stringify(r.cut)} · 44px 밑 ${r.small}`);
+      ok(r.h <= 80 && !r.cut.length && !r.small, `다음 ${x.n}: 줄 ${r.h}px · 잘린 단추 ${JSON.stringify(r.cut)} · 44px 밑 ${r.small}`);
       if (!x.act && x.go === "brand") ok(r.mTop < 20, "단추 없는 단계는 ⓘ 가 제목 줄에 — 빈 줄 없이 " + JSON.stringify(r));
     }
     await ev(`window.nextStep = window.__ns; document.querySelector(".subnav [data-tab=sum]").click(), 1`); await sleep(300);

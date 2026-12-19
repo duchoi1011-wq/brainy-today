@@ -8,7 +8,8 @@
    9 컨셉이 바뀌면 다시 「지난 추천」 · 10 필러는 접힘(자료 그대로) · 11 한눈에 뜻 · 다음 · 12 💡 설명 모드 켜기 · 기억 · 끄기 · 13 390 폭 가로 넘침 없음
    (2026-12-18 검수 보완) 14 이름 한 줄만 컨셉 — 저장 · cmd 에 실림 · 빈 칸 막음 · 15 이름 없는 옛 컨셉은 방향 첫 마디로 · 16 고치는 중 칩 켜고 꺼도 쓰던 글 남음
    17 추천 기준 대조(reqAt · conceptKey · 레퍼런스 · 맞추는 정도) · 18 모두 끄면 concepts: [] · 「브랜드 정보로」 단추 · 19 한눈에 ★ 쉬운 제목 · 제외 빼고 셈 · 받는 중 안내 = 다음 단계 · 성과 근거 기준
-   20 설명 모드 — 같은 칩 줄은 「이 줄의 칩 n개 모두」 · 21 🗺 카드 맨 위 추천받기 · 결과 자리 · 「키워드 찾기」 · 22 기준단어와 씨앗단어 · 23 자동 선택과 해제 */
+   20 설명 모드 — 같은 칩 줄은 「이 줄의 칩 n개 모두」 · 21 🗺 카드 맨 위 추천받기 · 결과 자리 · 「키워드 찾기」 · 22 기준단어와 씨앗단어 · 23 자동 선택과 해제
+   (2026-12-19) 24 칸 주소 ?b=<브랜드>#<칸> — 바로 열림 · 누르면 # 따라감 · 뒤로 · 앞으로 · 브랜드 바꿔도 # 유지 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -393,6 +394,37 @@ await test(23, "자동 선택한 씨앗단어 — 직접 해제한 뒤에는 다
   await P.send("Page.reload");
   await waitFor('typeof SETS_LIVE !== "undefined" && SETS_LIVE && document.querySelector("#seed-list [data-pin]")');
   ok(!await ev('!!S().pin["가단어 연관"]'), "같은 추천에서 다시 고르지 않음");
+  noErrors();
+});
+
+await test(24, "칸 주소 — ?b=<브랜드>#<칸> 으로 바로 열림 · 누르면 # 가 따라감 · 뒤로 · 앞으로 · 브랜드를 바꿔도 # 그대로", async () => {
+  const IDS = ["sum", "brand", "newbrand", "kw", "kwall", "ref", "cmt", "rec", "build", "refpage", "script"];
+  await fresh({ tab: "rec", seed: { "ct.data/t2": Object.assign({}, BRAND, { id: "t2", name: "둘째 브랜드", order: 2 }) } });
+  ok(await ev(`location.hash`) === "#rec", "# 없이 열면 저장한 칸이 주소에 붙음 " + await ev(`location.href`));
+  for (const id of IDS) {
+    await P.send("Page.navigate", { url: BASE + "/content-plan/version.txt" }); await sleep(100);
+    await ev(`localStorage.setItem("ct.tab", ${JSON.stringify(JSON.stringify("sum"))}), 1`);
+    await P.send("Page.navigate", { url: BASE + "/content-plan/index.html?b=t1#" + id });
+    await waitFor(`typeof RAW !== "undefined" && RAW.t1 && document.querySelector("#view")`, 10000, id + " 열림");
+    const r = await ev(`({ tab, on: (document.querySelector(".subnav button.on[data-tab]") || {}).dataset ? document.querySelector(".subnav button.on[data-tab]").dataset.tab : "", hash: location.hash, b: new URLSearchParams(location.search).get("b") })`);
+    ok(r.tab === id && r.on === id && r.hash === "#" + id && r.b === "t1", id + " 주소로 그 칸이 열려야 " + JSON.stringify(r));
+  }
+  await click('#nav button:nth-child(2)'); await sleep(50);
+  const g2 = await ev(`location.hash`);
+  ok(["#kw", "#kwall"].includes(g2), "2 키워드 탭을 누르면 키워드 칸 # " + g2);
+  if (g2 !== "#kw") { await click('.subnav [data-tab="kw"]'); await sleep(50); }
+  await click('.subnav [data-tab="kwall"]'); await sleep(50);
+  ok(await ev(`location.hash`) === "#kwall", "칸을 누르면 # 가 바뀜");
+  await click('#nav button:nth-child(4)'); await sleep(50);
+  const g4 = await ev(`location.hash`);
+  ok(["#build", "#refpage", "#script"].includes(g4), "4 대본 탭을 누르면 대본 탭의 칸 # " + g4);
+  await ev(`history.back(), 1`); await waitFor(`tab === "kwall"`, 3000, "뒤로 → kwall");
+  ok(await ev(`location.hash === "#kwall" && document.querySelector('.subnav [data-tab="kwall"]').classList.contains("on")`), "뒤로 가면 전 칸이 그려짐");
+  await ev(`history.back(), 1`); await waitFor(`tab === "kw"`, 3000, "한 번 더 뒤로 → kw");
+  await ev(`history.forward(), 1`); await waitFor(`tab === "kwall"`, 3000, "앞으로 → kwall");
+  await click('[data-brand="t2"]'); await sleep(50);
+  const bb = await ev(`({ b: new URLSearchParams(location.search).get("b"), hash: location.hash, tab })`);
+  ok(bb.b === "t2" && bb.hash === "#kwall" && bb.tab === "kwall", "브랜드를 바꿔도 칸 주소는 그대로 " + JSON.stringify(bb));
   noErrors();
 });
 

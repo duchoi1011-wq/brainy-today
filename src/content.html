@@ -178,18 +178,18 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 .nbar.run{border-style:dashed}.nbar-t{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-width:0;flex:1 1 280px}.nbar-n{font-size:12px;font-weight:700;color:var(--accent)}.nbar-t b{font-size:15px}.nbar-d{flex-basis:100%;font-size:13px;color:var(--muted)}
 .nbar-a{display:flex;flex-wrap:wrap;gap:8px}.nbar-a .btn{min-height:44px}
 .nbar-more{display:none}
-/* 폰: 다음 단계 줄을 얇게 — 「다음 n/8 · 제목」 한 줄 + 단추 한 줄(약 90px). 설명은 ⓘ 로 펼침(ui.nbarOpen, 다시 그려도 그대로).
-   (2026-12-18 동욱 「앱으로 볼 때 내용이 너무 좁게 보여」 — 설명 · 줄바꿈된 단추까지 붙어 폰 화면 아래 270px 를 덮던 것) */
+/* 폰: 다음 단계 줄을 얇게 — 「다음 n/8 · 제목」 한 줄 + 단추 한 줄, ⓘ 는 두 줄 오른쪽에(약 78px · 80 이하). 설명은 ⓘ 로 펼침(ui.nbarOpen, 다시 그려도 그대로).
+   (2026-12-18 동욱 「앱으로 볼 때 내용이 너무 좁게 보여」 — 설명 · 줄바꿈된 단추까지 붙어 폰 화면 아래 270px 를 덮던 것 · 12-19 91 → 80 이하) */
 @media (max-width:700px){
-  .nbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "a m";gap:6px 8px;padding:8px 10px;margin-top:14px;border-radius:14px}
-  .nbar-t{grid-area:t;flex-wrap:nowrap;align-items:baseline;gap:8px;min-width:0}
+  .nbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t m" "a m";gap:3px 8px;padding:5px 8px 5px 10px;margin-top:14px;border-radius:14px}
+  .nbar-t{grid-area:t;flex-wrap:nowrap;align-items:baseline;gap:8px;min-width:0;line-height:1.25}
   .nbar-n{flex:none}.nbar-t b{flex:1 1 auto;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nbar-d{display:none}
   .nbar-a{grid-area:a;flex-wrap:nowrap;gap:6px;min-width:0}
   /* 단추 글은 말줄임(…) 대신 두 줄까지 — 320 에서 「🤖 Claude가 골…」 · 「직접 ★…」 처럼 잘려 무슨 단추인지 몰랐던 것(2026-12-18 검수) */
   .nbar-a .btn{flex:1 1 auto;min-width:0;max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2;font-size:13px;padding:4px 10px;text-align:center}
   .nbar:not(:has(.nbar-a)){grid-template-areas:"t m"}   /* 단추 없는 단계(1 · 2 · 8 의 그 탭)는 ⓘ 를 제목 옆에 — 빈 줄 없이 */
-  .nbar-more{grid-area:m;display:inline-grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+  .nbar-more{grid-area:m;align-self:center;display:inline-grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
   .nbar-more[aria-expanded=true]{color:var(--accent);border-color:var(--accent)}
   .nbar.open .nbar-t{flex-wrap:wrap}.nbar.open .nbar-t b{white-space:normal}.nbar.open .nbar-d{display:block}
 }
@@ -364,6 +364,14 @@ var TABS = [
   { name: "대본", subs: [["build", "구축"], ["refpage", "참고 페이지"], ["script", "대본"]] }
 ];
 function tabGroup(id){ return TABS.filter(function(g){ return g.subs.some(function(x){ return x[0] === id }) })[0] || TABS[0] }
+/* 칸마다 주소 — ?b=<브랜드>#<칸 id> (예: #script 「4 대본」의 대본 칸) 로 바로 열고, 칸을 바꾸면 주소 # 도 따라 바뀐다 (2026-12-19 앱 규칙 「만들 때」 9 · 기준 콘텐츠 관제 route()).
+   칸을 누르면 기록을 하나 쌓아(pushState) 뒤로 · 앞으로가 칸 사이를 오가고, 뒤로 · 앞으로 · 주소 직접 입력은 hashchange 로 그 칸을 그린다 */
+function isTab(id){ return TABS.some(function(g){ return g.subs.some(function(x){ return x[0] === id }) }) }
+function hashTab(){ var h = ""; try{ h = decodeURIComponent((location.hash || "").slice(1)) }catch(e){} return isTab(h) ? h : "" }
+if(hashTab()){ tab = hashTab(); save("ct.tab", tab) }
+function syncHash(){ var h = hashTab(); if(h === tab || !isTab(tab)) return;
+  try{ history[h ? "pushState" : "replaceState"](null, "", location.pathname + location.search + "#" + encodeURIComponent(tab)) }catch(e){} }   /* 처음 열 때(# 없음 · 모르는 #)는 기록을 쌓지 않고 바꿔 적기만 */
+window.addEventListener("hashchange", function(){ var h = hashTab(); if(!h || h === tab) return; ui.set = null; tab = h; save("ct.tab", tab); window.scrollTo(0, 0); render() });   /* 그 칸에서 보던 자리는 공통 이동(app-nav.js)이 되돌린다 */
 var PARTS = { conceptfix: ".conceptfix", cmts: ".cmts", kwrec: ".kwrec", wordrec: ".wordrec", auto: ".auto", wordcand: ".wordcand", analysis: ".analysis", ideas: ".ideas", search: ".search", chancand: ".chancand", kw: ".kw", trend: ".trend", ref: ".ref", live: ".live", chan: ".chan", rec: ".rec", build: ".build", script: ".script", source: ".source", log: ".log", hist: ".hist", cmtx: ".cmtx" };
 
 function load(k, d){ try{ var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v }catch(e){ return d } }
@@ -604,6 +612,7 @@ function render(){
   applyKit();
   document.title = (b ? b.name + " · " : "") + "콘텐츠 기획";
   document.getElementById("brands").innerHTML = brands().map(function(x){ return "<button role=\"tab\" class=\"" + (x.id === cur ? "on" : "") + "\" data-brand=\"" + esc(x.id) + "\"><i style=\"background:" + ((x.kit || {}).accent ? "linear-gradient(135deg," + esc(x.kit.accent) + "," + esc(x.kit.accent2 || x.kit.accent) + ")" : "var(--muted)") + "\"></i>" + esc(x.name) + "</button>" }).join("");
+  syncHash();   /* 주소 # 를 지금 칸으로 */
   var grp = tabGroup(tab), last = load("ct.sub", {}); last[grp.name] = tab; save("ct.sub", last);
   document.getElementById("nav").innerHTML = TABS.map(function(g, i){ var to = last[g.name] && g.subs.some(function(x){ return x[0] === last[g.name] }) ? last[g.name] : g.subs[0][0];
     return "<button role=\"tab\" class=\"" + (g === grp ? "on" : "") + "\" data-tab=\"" + to + "\"><span>" + (i + 1) + "</span>" + g.name + "</button>" }).join("");
