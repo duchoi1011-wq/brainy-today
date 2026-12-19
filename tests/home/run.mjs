@@ -1167,24 +1167,40 @@ await test(27, "✅ 확인 · 컨펌 — 결산 · 예약 · 후크 세 묶음 �
   await shot("27-confirm-pc");
 });
 
-await test(28, "루틴 상황(식사 전/후 · 직접 입력) + 카운팅(+1/+5/직접 입력/완료 자동 체크) + 운동 앱 링크", async () => {
+await test(28, "루틴 여러 시간대 · 여러 상황(식사 전/후 · 직접) · 정확히 할 일(what) + 슬롯별 체크 + 카운팅 + 운동 앱 링크", async () => {
   await size(1280, 900); await home("#today");
   const setv = (id, v) => ev(`(() => { const e = document.getElementById(${JSON.stringify(id)}); if (!e) return false; e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
   await waitFor(`document.querySelector('#today-checks .rt-due')`, 6000, "오늘 루틴 목록");
-  /* 기존 기록 루틴 줄에서 바로 상황 칩("식사 전") 지정 */
+  /* 기존 기록 루틴 줄에서 바로 상황 칩 여러 개("식사 전" + "식사 후") + 정확히 할 일 지정 */
   await click('#today-checks .rt-due [data-act="rtedgo"][data-id="rec-worship"]');
-  await waitFor(`document.getElementById('rt-ed-when')`, 3000, "상황 입력 칸");
+  await waitFor(`document.getElementById('rt-ed-what')`, 3000, "할 일 입력 칸");
+  await setv("rt-ed-what", "말씀 3장 + 기도 15분");
   await click('#today-checks .rt-due .rt-edit [data-act="rtedwhen"][data-v="식사 전"]');
-  ok(await ev(`document.getElementById('rt-ed-when').value === "식사 전"`), "식사 전 칩 입력");
+  await click('#today-checks .rt-due .rt-edit [data-act="rtedwhen"][data-v="취침 전"]');
   await click('#today-checks .rt-due .rt-edit [data-act="rtedsave"]');
-  await waitFor(`(() => { const r = ((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.id === "rec-worship"); return r && r.when === "식사 전"; })()`, 4000, "식사 전 저장");
-  ok(await ev(`/📌 식사 전/.test(document.querySelector('#today-checks .rt-due .rt-item').textContent)`), "카드에 📌 식사 전 표시");
-  /* 루틴 관리 열기 → 상황 직접 기록("점심 식사 후") + 목표 30회 + 운동 앱 연결("스쿼트") 새 루틴 */
+  await waitFor(`(() => { const r = ((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.id === "rec-worship"); return r && r.what === "말씀 3장 + 기도 15분" && JSON.stringify(r.whens) === '["식사 전","취침 전"]'; })()`, 4000, "복수 상황 + 할 일 저장");
+  ok(await ev(`/📌 식사 전 · 취침 전/.test(document.querySelector('#today-checks .rt-due .rt-item').textContent) && /말씀 3장/.test(document.querySelector('#today-checks .rt-due .rt-item').textContent)`), "카드에 복수 상황 · 할 일 표시");
+  /* 루틴 관리 열기 → 여러 시간대(08:00, 13:00, 21:00) + 할 일("오메가3 1알") 루틴 추가 후 슬롯별 개별 체크 */
   await click('[data-act="fold"][data-k="rtEdit"]');
-  await waitFor(`document.getElementById('rt-new-when')`, 3000, "새 루틴 상황 칸");
-  await setv("rt-new", "스쿼트 습관"); await setv("rt-new-when", "점심 식사 후"); await setv("rt-new-goal", "30"); await setv("rt-new-unit", "회"); await setv("rt-new-pose", "스쿼트");
+  await waitFor(`document.getElementById('rt-new-what')`, 3000, "새 루틴 할 일 칸");
+  await setv("rt-new", "영양제"); await setv("rt-new-what", "오메가3 1알 + 비타민D 1알");
+  await setv("rt-new-time", "08:00"); await click('[data-act="rtnewtimeadd"]');
+  await setv("rt-new-time", "13:00"); await click('[data-act="rtnewtimeadd"]');
+  await setv("rt-new-time", "21:00");
   await click('[data-act="rtadd"]');
-  await waitFor(`(() => { const r = ((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.title === "스쿼트 습관"); return r && r.when === "점심 식사 후" && r.goal === 30 && r.unit === "회" && r.poseEx === "스쿼트"; })()`, 4000, "카운팅 루틴 저장");
+  await waitFor(`(() => { const r = ((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.title === "영양제"); return r && JSON.stringify(r.times) === '["08:00","13:00","21:00"]' && r.what === "오메가3 1알 + 비타민D 1알"; })()`, 4000, "3개 시간대 + 할 일 루틴 저장");
+  const vid = await ev(`((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.title === "영양제").id`);
+  /* 3개 슬롯 개별 체크 → 1/3 → 2/3 → 3/3 자동 완료 */
+  await click(`[data-act="rtslot"][data-id="${vid}"][data-slot="t:08:00"]`);
+  await waitFor(`(() => { const c = (window.__fakeDocs()["checks/${TODAY}"] || {}).data || {}; return c.routineSlots && c.routineSlots["${vid}"] && !!c.routineSlots["${vid}"]["t:08:00"] && !(c.routine && c.routine["${vid}"]); })()`, 4000, "1/3 슬롯 체크");
+  await click(`[data-act="rtslot"][data-id="${vid}"][data-slot="t:13:00"]`);
+  await waitFor(`(() => { const c = (window.__fakeDocs()["checks/${TODAY}"] || {}).data || {}; return c.routineSlots && c.routineSlots["${vid}"] && !!c.routineSlots["${vid}"]["t:13:00"]; })()`, 4000, "2/3 슬롯 체크");
+  await click(`[data-act="rtslot"][data-id="${vid}"][data-slot="t:21:00"]`);
+  await waitFor(`(() => { const c = (window.__fakeDocs()["checks/${TODAY}"] || {}).data || {}; return c.routine && !!c.routine["${vid}"]; })()`, 4000, "3/3 완료 시 자동 체크");
+  /* 상황 직접 기록("점심 식사 후") + 목표 30회 + 운동 앱 연결("스쿼트") 새 루틴 */
+  await setv("rt-new", "스쿼트 습관"); await setv("rt-new-what", "무릎 90도 천천히 15회씩"); await setv("rt-new-when", "점심 식사 후"); await setv("rt-new-goal", "30"); await setv("rt-new-unit", "회"); await setv("rt-new-pose", "스쿼트");
+  await click('[data-act="rtadd"]');
+  await waitFor(`(() => { const r = ((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.title === "스쿼트 습관"); return r && r.when === "점심 식사 후" && r.what === "무릎 90도 천천히 15회씩" && r.goal === 30 && r.unit === "회" && r.poseEx === "스쿼트"; })()`, 4000, "카운팅 루틴 저장");
   const rid = await ev(`((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.title === "스쿼트 습관").id`);
   ok(await ev(`!!document.querySelector('a[href="../pose/#cam/rt/${rid}"]')`), "운동 앱 카메라 링크");
   /* +5, +10, 직접 +15 → 30/30 자동 완료 체크 */
@@ -1200,11 +1216,11 @@ await test(28, "루틴 상황(식사 전/후 · 직접 입력) + 카운팅(+1/+5
   /* -1 누르면 29/30으로 미완료 전환 */
   await click(`[data-act="rtcnt"][data-id="${rid}"][data-d="-1"]`);
   await waitFor(`(() => { const c = (window.__fakeDocs()["checks/${TODAY}"] || {}).data || {}; return c.routineCount && c.routineCount["${rid}"] === 29 && !(c.routine && c.routine["${rid}"]); })()`, 4000, "-1 → 29/30 미완료");
-  /* 폰 390 — 카운팅 버튼 44px 이상 · 가로 넘침 0 */
+  /* 폰 390 — 카운팅 · 슬롯 버튼 44px 이상 · 가로 넘침 0 */
   await size(390, 844, true); await home("#today", false);
-  await waitFor(`document.querySelector('[data-act="rtcnt"][data-id="${rid}"]')`, 5000, "폰 카운팅 버튼");
-  const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#today-checks .rt-cb')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent) })`);
-  ok(pm.over <= 0 && !pm.small.length, "폰 카운팅 넘침 · 작은 단추: " + JSON.stringify(pm));
+  await waitFor(`document.querySelector('[data-act="rtcnt"][data-id="${rid}"]') && document.querySelector('[data-act="rtslot"][data-id="${vid}"]')`, 5000, "폰 카운팅 · 슬롯 버튼");
+  const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#today-checks .rt-cb, #today-checks .rt-sl')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent) })`);
+  ok(pm.over <= 0 && !pm.small.length, "폰 넘침 · 작은 단추: " + JSON.stringify(pm));
   await size(1280, 900);
 });
 

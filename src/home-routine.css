@@ -34,9 +34,17 @@ ul.rt-list, ul.rt-mng { list-style: none; margin: 0; padding: 0; display: grid; 
 .rt-proj, .rt-pose { color: var(--accent); font-weight: 600; overflow-wrap: anywhere; min-width: 0; text-decoration: none; }
 .rt-proj.muted { color: var(--muted); font-weight: 500; }
 .rt-other { margin-top: 10px; }
-.rt-cues { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rt-cues, .rt-picked, .rt-slots { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rt-slots { margin-top: 6px; }
+.rt-what { margin: 4px 4px 2px; font-size: 14px; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; }
+.rt-what-m { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.rt-what-in { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; resize: vertical; min-height: 54px; }
 .rt-when { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .rt-when label { display: grid; gap: 4px; flex: 1 1 135px; min-width: 0; }
+.rt-when label.rt-slotin { flex: 1 1 220px; }
+.rt-inrow { display: flex; gap: 6px; min-width: 0; align-items: stretch; }
+.rt-inrow input { flex: 1; min-width: 0; }
+.rt-addbtn { flex: none; white-space: nowrap; padding: 6px 10px; }
 .rt-when input, .rt-when select, .rt-edit input[type="text"], .rt-numbox input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); min-width: 0; width: 100%; box-sizing: border-box; }
 .rt-edit { display: grid; gap: 8px; min-width: 0; }
 .rt-bar { height: 5px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 4px 2px 0; }
@@ -59,7 +67,7 @@ ul.rt-list, ul.rt-mng { list-style: none; margin: 0; padding: 0; display: grid; 
 .rt-due .rt-item + .rt-item { margin-top: 6px; }
 .rt-item > .rt-edit { margin: 2px 0 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 @media (pointer: coarse), (max-width: 600px) { .rt-set { min-height: 44px; } }
-@media (pointer: coarse), (max-width: 600px) { .rt-mb .btn, .rt-add .btn, .rt-days .chip, .rt-cues .chip, .rt-recs .chip, .rt-when input, .rt-when select, .rt-edit input[type="text"], .rt-cb, .rt-numbox input { min-height: 44px; } .rt-days .rt-dw { min-width: 44px; } .rt-proj, .rt-pose { padding: 10px 0; } }
+@media (pointer: coarse), (max-width: 600px) { .rt-mb .btn, .rt-add .btn, .rt-addbtn, .rt-days .chip, .rt-cues .chip, .rt-picked .chip, .rt-slots .chip, .rt-recs .chip, .rt-when input, .rt-when select, .rt-edit input[type="text"], .rt-cb, .rt-numbox input { min-height: 44px; } .rt-days .rt-dw { min-width: 44px; } .rt-proj, .rt-pose { padding: 10px 0; } }
 
 /* ✅ 확인 · 컨펌 (home-today.js alertsSection — 결산 · 예약 · 후크) */
 .al-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }

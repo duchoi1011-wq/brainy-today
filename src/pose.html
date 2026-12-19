@@ -87,9 +87,14 @@ a{color:var(--accent)}
 .rt-num input{font:inherit;font-size:16px;width:96px;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface-2);color:var(--ink)}
 .rt-form{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .rt-form .add{padding-right:0}
+.rt-form textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;resize:vertical;min-height:54px}
+.rt-inrow{display:flex;gap:6px;align-items:stretch;min-width:0}
+.rt-inrow input{flex:1;min-width:0}
+.rt-inrow .btn{flex:none;white-space:nowrap}
+.rt-what{margin:6px 0 0;font-size:14px;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
 .rt-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .rt-chips .chip{min-height:36px}
-@media (pointer:coarse),(max-width:600px){.rt-cnt .btn,.rt-chips .chip,.rt-num input,.rt-num .btn{min-height:44px}}
+@media (pointer:coarse),(max-width:600px){.rt-cnt .btn,.rt-chips .chip,.rt-num input,.rt-num .btn,.rt-inrow .btn{min-height:44px}}
 /* 운동 사전 */
 .ex{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start;text-decoration:none;color:inherit}
 .ex img,.ex .noimg{width:96px;height:96px;object-fit:cover;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
@@ -748,8 +753,8 @@ async function rtSaveForm(){
   try {
     const fresh = RTN.norm(await freshDoc("marks/routines"));
     const res = f.mode === "new"
-      ? RTN.add(fresh, f.title, f.days, new Date(), [], { time: f.time, when: f.when, goal: f.goal, unit: f.unit, poseEx: f.poseEx })
-      : RTN.update(fresh, f.id, { title: f.title, days: f.days, time: f.time, when: f.when, goal: f.goal, unit: f.unit, poseEx: f.poseEx }, []);
+      ? RTN.add(fresh, f.title, f.days, new Date(), [], { what: f.what, time: f.time, times: f.times, when: f.when, whens: f.whens, goal: f.goal, unit: f.unit, poseEx: f.poseEx })
+      : RTN.update(fresh, f.id, { title: f.title, what: f.what, days: f.days, time: f.time, times: f.times, when: f.when, whens: f.whens, goal: f.goal, unit: f.unit, poseEx: f.poseEx }, []);
     if (res.err) { RT_BUSY = false; render(); toast(res.err); return; }
     await db.doc("marks/routines").set(RTN.toDoc(res.list));
     RT_LIST = res.list; RT_FORM = null; RT_BUSY = false; render();
@@ -776,23 +781,27 @@ async function rtUnlinkOrDel(id, drop){
 function rtSyncForm(){
   if (!RT_FORM) return;
   const g = id => { const el = document.getElementById(id); return el ? el.value : null; };
-  [["rtf-title", "title"], ["rtf-pose", "poseEx"], ["rtf-when", "when"], ["rtf-time", "time"], ["rtf-goal", "goal"], ["rtf-unit", "unit"]].forEach(([id, k]) => { const v = g(id); if (v != null) RT_FORM[k] = v; });
+  [["rtf-title", "title"], ["rtf-what", "what"], ["rtf-pose", "poseEx"], ["rtf-when", "when"], ["rtf-time", "time"], ["rtf-goal", "goal"], ["rtf-unit", "unit"]].forEach(([id, k]) => { const v = g(id); if (v != null) RT_FORM[k] = v; });
 }
 function rtFormHtml(){
   if (!RT_FORM) return "";
   const f = RT_FORM, d = RTN.cleanDays(f.days), ds = d.join(","), dis = RT_BUSY ? " disabled" : "";
+  const ts = RTN.cleanTimes(f.times || []), ws = RTN.cleanWhens(f.whens || []);
   const pre = [["매일", ""], ["평일", "1,2,3,4,5"], ["주말", "0,6"]].map(([l, v]) => `<button type="button" class="chip${ds === v ? " on" : ""}" aria-pressed="${ds === v}" data-rtdays="${v}"${dis}>${l}</button>`).join("");
   const dw = [1, 2, 3, 4, 5, 6, 0].map(i => { const on = !d.length || d.indexOf(i) >= 0; return `<button type="button" class="chip${on ? " on" : ""}" aria-pressed="${on}" data-rtdw="${i}"${dis}>${RTN.DOW[i]}</button>`; }).join("");
-  const cues = RTN.WHEN_PRESETS.map(p => `<button type="button" class="chip${f.when === p ? " on" : ""}" aria-pressed="${f.when === p}" data-rtcue="${esc(p)}"${dis}>${esc(p)}</button>`).join("");
+  const cues = RTN.WHEN_PRESETS.map(p => { const on = ws.indexOf(p) >= 0; return `<button type="button" class="chip${on ? " on" : ""}" aria-pressed="${on}" data-rtcue="${esc(p)}"${dis}>${esc(p)}</button>`; }).join("");
+  const picked = (ts.length || ws.length) ? `<div class="rt-chips" aria-label="지정한 시간 · 상황">${ts.map(t0 => `<button type="button" class="chip on" data-rttimedel="${esc(t0)}"${dis}>⏰ ${esc(t0)} ✕</button>`).join("")}${ws.map(w0 => `<button type="button" class="chip on" data-rtwhendel="${esc(w0)}"${dis}>📌 ${esc(w0)} ✕</button>`).join("")}</div>` : "";
   const exSel = `<option value="">연결 운동 없음</option>` + (exs().length ? exOptions(f.poseEx || "") : (f.poseEx ? `<option value="${esc(f.poseEx)}" selected>${esc(f.poseEx)}</option>` : ""));
   return `<div class="rt-form"><h3>${f.mode === "new" ? "새 운동 습관 루틴 만들기" : "습관 루틴 고치기"}</h3>
     <div class="add"><label class="w">루틴 이름<input id="rtf-title" type="text" maxlength="60" placeholder="예: 식사 후 스쿼트" value="${esc(f.title)}"${dis}></label>
+      <label class="w">정확히 뭘 할지 (선택)<textarea id="rtf-what" rows="2" maxlength="300" placeholder="예: 식사 후 스쿼트 15회씩 천천히, 무릎 90도까지"${dis}>${esc(f.what || "")}</textarea></label>
       <label class="w">연결 운동 (카메라 · 세트 자동 카운팅)<select id="rtf-pose"${dis}>${exSel}</select></label>
       <label>목표 수 (비우면 단순 체크)<input id="rtf-goal" type="number" inputmode="numeric" min="0" max="9999" placeholder="예: 30" value="${f.goal ? esc(f.goal) : ""}"${dis}></label>
       <label>단위<input id="rtf-unit" type="text" maxlength="10" placeholder="회 · 세트" value="${esc(f.unit || "회")}"${dis}></label>
-      <label>언제 · 상황 (직접 쓰기)<input id="rtf-when" type="text" maxlength="40" placeholder="예: 식사 후, 식사 전" value="${esc(f.when)}"${dis}></label>
-      <label>할 시간 (선택)<input id="rtf-time" type="time" value="${esc(f.time)}"${dis}></label></div>
-    <div class="rt-chips" role="group" aria-label="상황 빠른 선택">${cues}</div>
+      <label class="w">언제 · 상황 직접 추가 (여러 개 가능)<div class="rt-inrow"><input id="rtf-when" type="text" maxlength="40" placeholder="예: 아침 식사 후, 저녁 식사 후" value="${esc(f.when)}"${dis}><button type="button" class="btn sm" data-rtwhenadd="1"${dis}>＋ 추가</button></div></label>
+      <label class="w">할 시간 추가 (여러 개 가능)<div class="rt-inrow"><input id="rtf-time" type="time" value="${esc(f.time)}"${dis}><button type="button" class="btn sm" data-rttimeadd="1"${dis}>＋ 추가</button></div></label></div>
+    <div class="rt-chips" role="group" aria-label="상황 빠른 선택 (여러 개 가능)">${cues}</div>
+    ${picked}
     <div class="rt-chips" role="group" aria-label="반복 요일">${pre}${dw}</div>
     <div class="btns" style="margin-top:4px"><button type="button" class="btn primary sm" data-rtsave="1"${dis}>저장</button><button type="button" class="btn sm" data-rtform="close">취소</button>
       ${f.mode === "edit" && f.poseEx ? `<button type="button" class="btn sm" data-rtunlink="${esc(f.id)}"${dis}>운동 연결 풀기</button>` : ""}
@@ -800,11 +809,14 @@ function rtFormHtml(){
 }
 function rtRowHtml(r){
   const cnt = rtCountOf(r.id), done = rtDoneOf(r), u = r.unit || "회", isSet = u === "세트", id = esc(r.id), dis = RT_BUSY ? " disabled" : "";
+  const ts = Array.isArray(r.times) && r.times.length ? r.times : (r.time ? [r.time] : []);
+  const ws = Array.isArray(r.whens) && r.whens.length ? r.whens : (r.when ? [r.when] : []);
   const pct = r.goal > 0 ? Math.min(100, Math.round(cnt / r.goal * 100)) : done ? 100 : 0;
   const numOpen = RT_NUM === r.id;
   return `<div class="rt-row"><div class="rt-head"><h3>${esc(r.title)}</h3>
       ${r.goal > 0 ? `<span class="pill num" style="${done ? "color:var(--ok);border-color:var(--ok)" : ""}">${cnt}/${r.goal}${esc(u)}${done ? " ✓" : ""}</span>` : `<span class="pill" style="${done ? "color:var(--ok);border-color:var(--ok)" : ""}">${done ? "✓ 끝" : "아직"}${cnt > 0 ? " · " + cnt + esc(u) : ""}</span>`}</div>
-    <div class="rt-tags">${r.poseEx ? `<span class="pill">🏋️ ${esc(r.poseEx)}</span>` : ""}${r.time ? `<span class="pill num">⏰ ${esc(r.time)}</span>` : ""}${r.when ? `<span class="pill">📌 ${esc(r.when)}</span>` : ""}<span class="pill">${esc(RTN.daysLabel(r.days))}</span></div>
+    <div class="rt-tags">${r.poseEx ? `<span class="pill">🏋️ ${esc(r.poseEx)}</span>` : ""}${ts.length ? `<span class="pill num">⏰ ${esc(ts.join(" · "))}</span>` : ""}${ws.length ? `<span class="pill">📌 ${esc(ws.join(" · "))}</span>` : ""}<span class="pill">${esc(RTN.daysLabel(r.days))}</span></div>
+    ${r.what ? `<p class="rt-what">${esc(r.what)}</p>` : ""}
     ${r.goal > 0 ? `<div class="prog" role="img" aria-label="${esc(r.title)} ${cnt}/${r.goal}${esc(u)}"><i style="width:${pct}%"></i></div>` : ""}
     <div class="rt-cnt">
       <button type="button" class="btn sm" data-rtcnt="${id}|-1"${RT_BUSY || cnt <= 0 ? " disabled" : ""} aria-label="1 빼기">−1</button>
@@ -1230,15 +1242,23 @@ document.addEventListener("click", ev => {
   if (rtf) {
     const v = rtf.dataset.rtform;
     if (v === "close") { RT_FORM = null; render(); return; }
-    if (v === "new") { const e0 = vexs()[0]; RT_FORM = { mode: "new", id: "", title: "", poseEx: e0 ? e0.name : "", when: "", time: "", goal: "30", unit: "회", days: [] }; render(); return; }
+    if (v === "new") { const e0 = vexs()[0]; RT_FORM = { mode: "new", id: "", title: "", what: "", poseEx: e0 ? e0.name : "", when: "", whens: [], time: "", times: [], goal: "30", unit: "회", days: [] }; render(); return; }
     if (v.startsWith("edit|")) {
       const r = rtOf(v.slice(5)); if (!r) return;
-      RT_FORM = { mode: "edit", id: r.id, title: r.title, poseEx: r.poseEx || "", when: r.when || "", time: r.time || "", goal: r.goal ? String(r.goal) : "", unit: r.unit || "회", days: (r.days || []).slice() };
+      RT_FORM = { mode: "edit", id: r.id, title: r.title, what: r.what || "", poseEx: r.poseEx || "", when: "", whens: (r.whens || (r.when ? [r.when] : [])).slice(), time: "", times: (r.times || (r.time ? [r.time] : [])).slice(), goal: r.goal ? String(r.goal) : "", unit: r.unit || "회", days: (r.days || []).slice() };
       render(); return;
     }
   }
   const rtcue = t.closest && t.closest("[data-rtcue]");
-  if (rtcue && RT_FORM) { rtSyncForm(); const v = rtcue.dataset.rtcue; RT_FORM.when = RT_FORM.when === v ? "" : v; render(); return; }
+  if (rtcue && RT_FORM) { rtSyncForm(); const v = rtcue.dataset.rtcue, ws = RT_FORM.whens || [], i = ws.indexOf(v); if (i >= 0) ws.splice(i, 1); else RT_FORM.whens = RTN.cleanWhens(ws, v); render(); return; }
+  const rtwa = t.closest && t.closest("[data-rtwhenadd]");
+  if (rtwa && RT_FORM) { rtSyncForm(); if ((RT_FORM.when || "").trim()) { RT_FORM.whens = RTN.cleanWhens(RT_FORM.whens || [], RT_FORM.when); RT_FORM.when = ""; render(); } return; }
+  const rtwd = t.closest && t.closest("[data-rtwhendel]");
+  if (rtwd && RT_FORM) { rtSyncForm(); const v = rtwd.dataset.rtwhendel; RT_FORM.whens = (RT_FORM.whens || []).filter(x => x !== v); render(); return; }
+  const rtta = t.closest && t.closest("[data-rttimeadd]");
+  if (rtta && RT_FORM) { rtSyncForm(); if (RTN.cleanTime(RT_FORM.time)) { RT_FORM.times = RTN.cleanTimes(RT_FORM.times || [], RT_FORM.time); RT_FORM.time = ""; render(); } return; }
+  const rttd = t.closest && t.closest("[data-rttimedel]");
+  if (rttd && RT_FORM) { rtSyncForm(); const v = rttd.dataset.rttimedel; RT_FORM.times = (RT_FORM.times || []).filter(x => x !== v); render(); return; }
   const rtdays = t.closest && t.closest("[data-rtdays]");
   if (rtdays && RT_FORM) { rtSyncForm(); const v = rtdays.dataset.rtdays; RT_FORM.days = v ? v.split(",").map(Number) : []; render(); return; }
   const rtdw = t.closest && t.closest("[data-rtdw]");

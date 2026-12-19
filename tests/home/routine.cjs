@@ -216,5 +216,41 @@ t("9 상황(when) · 카운팅(goal/unit) · 운동 앱 연결(poseEx) · addCou
   eq(RTN.norm(RTN.toDoc(r2.list, NOW)), r2.list, "저장 → 다시 읽기 그대로");
 });
 
+t("10 여러 시간대(times) · 여러 상황(whens) · 정확히 할 일(what) · 슬롯별 개별 체크(toggleSlot/toggleAllSlots)", () => {
+  const r = RTN.add([], "영양제", [], NOW, BASE, {
+    what: "  오메가3 1알\n비타민D 1알  ",
+    times: ["21:00", "08:00", "8:00", "13:00"],
+    whens: ["식사 후", "취침 전", "식사 후"]
+  });
+  ok(!r.err, "추가: " + r.err);
+  eq(r.item.times, ["08:00", "13:00", "21:00"], "시간대 정렬 · 중복 제거");
+  eq(r.item.time, "08:00", "가장 이른 시간 time 호환");
+  eq(r.item.whens, ["식사 후", "취침 전"], "상황 순서 유지 · 중복 제거");
+  eq(r.item.when, "식사 후 · 취침 전", "when 문자열 호환");
+  eq(r.item.what, "오메가3 1알\n비타민D 1알", "what 줄바꿈 보존");
+  eq(RTN.whenLabel(r.item), "08:00 · 13:00 · 21:00 · 식사 후 · 취침 전", "whenLabel");
+  eq(RTN.slotsOf(r.item).map((s) => s.k), ["t:08:00", "t:13:00", "t:21:00", "w:식사 후", "w:취침 전"], "슬롯 목록 5개");
+  /* 2개 슬롯 루틴 개별 체크 → 모두 체크 시 완료, 하나 풀면 미완료, 전체 토글 */
+  const r2 = RTN.add([], "스트레칭", [], NOW, BASE, { times: ["09:00", "22:00"], what: "목·어깨 5분" }).item;
+  let day = { items: {}, routine: {}, routineSlots: {} };
+  const s1 = RTN.toggleSlot(day, r2, "t:09:00", NOW.toISOString());
+  eq([s1.doneN, s1.total, s1.done, !!s1.routine[r2.id]], [1, 2, false, false], "1/2 미완료");
+  day.routine = s1.routine; day.routineSlots = s1.routineSlots;
+  eq(RTN.progress([r2], "2026-12-19", day.routine, day.items, null, day.routineSlots), { total: 1, done: 0 }, "진행 0/1");
+  const s2 = RTN.toggleSlot(day, r2, "t:22:00", NOW.toISOString());
+  eq([s2.doneN, s2.total, s2.done, !!s2.routine[r2.id]], [2, 2, true, true], "2/2 자동 완료");
+  day.routine = s2.routine; day.routineSlots = s2.routineSlots;
+  eq(RTN.progress([r2], "2026-12-19", day.routine, day.items, null, day.routineSlots), { total: 1, done: 1 }, "진행 1/1");
+  const s3 = RTN.toggleAllSlots(day, r2, NOW.toISOString());
+  eq([s3.doneN, s3.done, !!s3.routine[r2.id]], [0, false, false], "전체 해제");
+  const s4 = RTN.toggleAllSlots({ routine: s3.routine, routineSlots: s3.routineSlots }, r2, NOW.toISOString());
+  eq([s4.doneN, s4.done, !!s4.routine[r2.id]], [2, true, true], "전체 완료");
+  /* 쉼표 구분 상황 문자열도 여러 개로 분리 */
+  const u = RTN.update([r2], r2.id, { when: "아침 식사 후, 저녁 식사 후", times: ["07:30", "19:30"], what: "폼롤러 10분" }, BASE);
+  eq(u.item.whens, ["아침 식사 후", "저녁 식사 후"], "쉼표 구분 whens");
+  eq(u.item.what, "폼롤러 10분", "what 수정");
+  eq(RTN.norm(RTN.toDoc(u.list, NOW)), u.list, "저장 → 다시 읽기 그대로");
+});
+
 console.log(`\n${pass} 통과 · ${fail} 실패`);
 process.exit(fail ? 1 : 0);

@@ -212,20 +212,28 @@ await size(390, 844);
 await test(10, "습관 루틴 지정 · 직접 카운팅 · 카메라 카운팅 → Brainy 홈 동기화", async () => {
   await go("#today", { fresh: true });
   await waitFor(`document.getElementById('pose-rt') && !document.querySelector('[data-rtform="new"][disabled]')`, 6000, "습관 루틴 카드 준비");
-  /* 1. 운동 앱에서 새 운동 습관 루틴 만들기 (식사 후 스쿼트 10회 · 연결 운동 스쿼트) */
+  /* 1. 운동 앱에서 새 운동 습관 루틴 만들기 (식사 후 스쿼트 10회 · 복수 시간/상황 · 정확히 할 일 · 연결 운동 스쿼트) */
   await ev(`document.querySelector('[data-rtform="new"]').click(), true`);
   await waitFor(`document.getElementById('rtf-title')`, 3000, "새 루틴 폼");
   await ev(`(() => {
     document.getElementById('rtf-title').value = "식사 후 스쿼트";
+    document.getElementById('rtf-what').value = "식사 후 천천히 5회씩 2번";
     document.getElementById('rtf-pose').value = "스쿼트";
     document.getElementById('rtf-goal').value = "10";
     document.getElementById('rtf-unit').value = "회";
+    document.getElementById('rtf-time').value = "13:00";
+    document.querySelector('[data-rttimeadd="1"]').click();
+    return true;
+  })()`);
+  await waitFor(`document.querySelector('[data-rttimedel="13:00"]')`, 2000, "13:00 시간 추가 칩");
+  await ev(`(() => {
+    document.getElementById('rtf-time').value = "20:00";
     document.querySelector('[data-rtcue="식사 후"]').click();
     return true;
   })()`);
-  await waitFor(`document.getElementById('rtf-when').value === "식사 후"`, 2000, "식사 후 칩");
+  await waitFor(`document.querySelector('[data-rtwhendel="식사 후"]')`, 2000, "식사 후 칩");
   await ev(`document.querySelector('[data-rtsave="1"]').click(), true`);
-  await waitFor(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}")["marks/routines"]; return d && d.data.list.some(x => x.title === "식사 후 스쿼트" && x.poseEx === "스쿼트" && x.when === "식사 후" && x.goal === 10); })()`, 4000, "marks/routines 저장");
+  await waitFor(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}")["marks/routines"]; return d && d.data.list.some(x => x.title === "식사 후 스쿼트" && x.what === "식사 후 천천히 5회씩 2번" && JSON.stringify(x.times) === '["13:00","20:00"]' && x.poseEx === "스쿼트" && x.when === "식사 후" && x.goal === 10); })()`, 4000, "marks/routines 저장");
   const rid = await ev(`JSON.parse(localStorage.getItem("__fakedb") || "{}")["marks/routines"].data.list.find(x => x.title === "식사 후 스쿼트").id`);
   /* 2. 운동 앱에서 카메라 없이 직접 +5 카운팅 → checks/<오늘>.routineCount 반영 */
   await waitFor(`document.querySelector('[data-rtcnt="${rid}|5"]')`, 3000, "+5 단추");

@@ -2,9 +2,10 @@
    화면은 그리지 않는다 — 홈 오늘 탭 첫 카드(home-today.js routineSection)가 쓴다. node 에서도 돈다(tests/home/routine.cjs).
 
    저장 모양(맥 없이 웹에서 읽고 씀 — 새 서버 · 새 권한 · 새 로그인 없음, 이미 받는 컬렉션 marks · checks):
-     marks/routines = { list: [{ id, title, days: [0~6 · 빈 배열 = 매일], paused: false | "YYYY-MM-DD", createdAt, time: "HH:MM" | "", when: 상황·타이밍 | "", proj: 프로젝트 이름 | "", rec: 기록 칸 키 | "", goal: 목표 숫자(0 = 단순 체크), unit: 단위("회"|"세트"|…), poseEx: 운동 앱 운동 이름 | "" }], recSeeded, updatedAt }
+     marks/routines = { list: [{ id, title, days: [0~6 · 빈 배열 = 매일], paused: false | "YYYY-MM-DD", createdAt, time: "HH:MM" | "", times: ["HH:MM", …], when: 상황·타이밍 | "", whens: [상황, …], proj: 프로젝트 이름 | "", rec: 기록 칸 키 | "", goal: 목표 숫자(0 = 단순 체크), unit: 단위("회"|"세트"|…), poseEx: 운동 앱 운동 이름 | "" }], recSeeded, updatedAt }
      checks/<날짜>.routine = { <루틴 id>: "체크한 시각 ISO" }   ← 기존 기록(items · notes)과 같은 날짜 문서, 다른 칸
      checks/<날짜>.routineCount = { <루틴 id>: 오늘 센 수 }       ← 카운팅 루틴 · 운동 자세 앱(직접 · 카메라)이 함께 읽고 쓴다(앱 규칙 26)
+     checks/<날짜>.routineSlots = { <루틴 id>: { <"t:HH:MM"|"w:상황">: 시각 ISO } } ← 시간대 · 상황이 2개 이상인 루틴의 개별 체크
    요일은 Date.getDay() 그대로(0 일 … 6 토). 쉬는 루틴은 오늘 목록에서 빠지고 「쉬는 루틴」에서 다시 켠다.
    기록 루틴(rec, 2026-12-19 동욱 「경건생활 · QnA · 운동 · 지출 · 스킨케어 그런 거 루틴으로 빼 · 어느 프로젝트 · 어느 시간에 할지 세팅 · 수정 삭제 버튼」):
      기본 기록 칸 하나를 루틴으로 — 체크 · 쓰기 칸은 그 기록 칸 그대로(checks/<날짜>.items[rec] · 볼트 반영 길 같음), 루틴은 요일 · 시간 · 상황 · 프로젝트 · 이름만 가진다.
@@ -12,6 +13,7 @@
 var RTN = (function () {
   var DOW = ["일", "월", "화", "수", "목", "금", "토"];
   var MAX_T = 60;   /* 이름 길이만 — 루틴 수 제한은 두지 않는다 (2026-12-19) */
+  var MAX_SLOTS = 12;
   var REC_DEFAULT = [["worship", "경건생활"], ["qna", "QnA"], ["workout", "운동"], ["spend", "지출"], ["skin", "스킨케어"]];
   var WHEN_PRESETS = ["기상 후", "식사 전", "식사 후", "외출 전", "귀가 후", "취침 전"];
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -28,16 +30,37 @@ var RTN = (function () {
     var m = /^(\d{1,2}):(\d{1,2})$/.exec(String(s == null ? "" : s).trim());
     return m && +m[1] < 24 && +m[2] < 60 ? pad(+m[1]) + ":" + pad(+m[2]) : "";
   }
+  /* 여러 시간대 — 배열 · 단일 문자열 모두 받아 중복 제거 후 시간 순 정렬 (2026-12-20 동욱) */
+  function cleanTimes(a, single) {
+    var raw = (Array.isArray(a) ? a : []).concat(single ? [single] : []), seen = {}, out = [];
+    raw.forEach(function (x) { var t = cleanTime(x); if (t && !seen[t]) { seen[t] = 1; out.push(t); } });
+    return out.sort().slice(0, MAX_SLOTS);
+  }
   /* 상황 · 타이밍 ("식사 후" · "식사 전" 등 직접 기록, 2026-12-20 동욱) */
   function cleanWhen(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 40); }
+  /* 여러 상황 — 배열 · 쉼표/가운뎃점 구분 문자열 모두 받아 순서 유지 · 중복 제거 */
+  function cleanWhens(a, single) {
+    var raw = [], pushParts = function (x) {
+      String(x == null ? "" : x).split(/[,·]/).forEach(function (p) { var w = cleanWhen(p); if (w) raw.push(w); });
+    };
+    (Array.isArray(a) ? a : []).forEach(pushParts);
+    if (single) pushParts(single);
+    var seen = {}, out = [];
+    raw.forEach(function (w) { var k = w.replace(/\s/g, "").toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(w); } });
+    return out.slice(0, MAX_SLOTS);
+  }
   function cleanProj(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 80); }
   function cleanRec(s) { s = String(s == null ? "" : s).trim(); return /^[a-z][a-z0-9_]{0,30}$/.test(s) ? s : ""; }
   function cleanGoal(v) { var n = Math.floor(+v || 0); return n > 0 && isFinite(n) ? Math.min(9999, n) : 0; }
   function cleanUnit(s, goal) { var u = String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 10); return goal > 0 ? (u || "회") : u; }
   function cleanPoseEx(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 60); }
-  function item(id, title, days, paused, createdAt, time, proj, rec, when, goal, unit, poseEx) {
+  /* 정확히 뭘 할지 — 줄바꿈은 살리고 앞뒤 공백만 정리 (2026-12-20 동욱) */
+  function cleanWhat(s) { return String(s == null ? "" : s).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 300); }
+  function item(id, title, days, paused, createdAt, time, proj, rec, when, goal, unit, poseEx, times, whens, what) {
     var g = rec ? 0 : cleanGoal(goal);
-    return { id: id, title: title, days: days, paused: paused, createdAt: createdAt, time: time, when: cleanWhen(when), proj: proj, rec: rec, goal: g, unit: rec ? "" : cleanUnit(unit, g), poseEx: rec ? "" : cleanPoseEx(poseEx) };
+    var ts = Array.isArray(times) ? cleanTimes(times, time) : cleanTimes([], time);
+    var ws = Array.isArray(whens) ? cleanWhens(whens, when) : cleanWhens([], when);
+    return { id: id, title: title, what: cleanWhat(what), days: days, paused: paused, createdAt: createdAt, time: ts[0] || "", times: ts, when: ws.join(" · "), whens: ws, proj: proj, rec: rec, goal: g, unit: rec ? "" : cleanUnit(unit, g), poseEx: rec ? "" : cleanPoseEx(poseEx) };
   }
   /* 서버 문서 → 깨끗한 목록 (모양이 틀린 줄은 버리고, 같은 id · 같은 기록 칸은 처음 것 하나). recSeeded 가 없으면 기본 기록 루틴을 앞에 */
   function norm(doc) {
@@ -46,13 +69,15 @@ var RTN = (function () {
       if (!r || typeof r !== "object") return;
       var id = String(r.id || "").trim(), t = cleanTitle(r.title), rec = cleanRec(r.rec);
       if (!id || !t || seen[id] || (rec && seenRec[rec])) return; seen[id] = 1; if (rec) seenRec[rec] = 1;
-      out.push(item(id, t, cleanDays(r.days), typeof r.paused === "string" && r.paused ? r.paused : false, String(r.createdAt || ""), cleanTime(r.time), cleanProj(r.proj), rec, r.when, r.goal, r.unit, r.poseEx));
+      var ts = Array.isArray(r.times) ? cleanTimes(r.times) : cleanTimes([], r.time);
+      var ws = Array.isArray(r.whens) ? cleanWhens(r.whens) : cleanWhens([], r.when);
+      out.push(item(id, t, cleanDays(r.days), typeof r.paused === "string" && r.paused ? r.paused : false, String(r.createdAt || ""), "", cleanProj(r.proj), rec, "", r.goal, r.unit, r.poseEx, ts, ws, r.what));
     });
-    if (!(doc && doc.recSeeded)) out = REC_DEFAULT.filter(function (x) { return !seenRec[x[0]] && !seen["rec-" + x[0]]; }).map(function (x) { return item("rec-" + x[0], x[1], [], false, "", "", "", x[0], "", 0, "", ""); }).concat(out);
+    if (!(doc && doc.recSeeded)) out = REC_DEFAULT.filter(function (x) { return !seenRec[x[0]] && !seen["rec-" + x[0]]; }).map(function (x) { return item("rec-" + x[0], x[1], [], false, "", "", "", x[0], "", 0, "", "", [], [], ""); }).concat(out);
     return out;
   }
   function isDue(r, date) { return !!r && !r.paused && (!r.days.length || r.days.indexOf(dowOf(date)) >= 0); }
-  /* 오늘 할 루틴 — 시간 정한 것이 시간 순으로 먼저, 안 정한 것은 목록 순서대로 뒤에 */
+  /* 오늘 할 루틴 — 시간 정한 것이 가장 이른 시간 순으로 먼저, 안 정한 것은 목록 순서대로 뒤에 */
   function dueList(list, date) {
     return (list || []).map(function (r, i) { return { r: r, i: i }; }).filter(function (x) { return isDue(x.r, date); })
       .sort(function (a, b) { var ta = a.r.time || "99", tb = b.r.time || "99"; return ta < tb ? -1 : ta > tb ? 1 : a.i - b.i; }).map(function (x) { return x.r; });
@@ -64,7 +89,42 @@ var RTN = (function () {
     if (s === "0,6") return "주말";
     return d.slice().sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); }).map(function (i) { return DOW[i]; }).join("·");   /* 월요일부터 */
   }
-  function whenLabel(r) { return [r && r.time, r && r.when].filter(Boolean).join(" · "); }
+  function whenLabel(r) {
+    var ts = r && Array.isArray(r.times) && r.times.length ? r.times.join(" · ") : (r && r.time) || "";
+    var ws = r && Array.isArray(r.whens) && r.whens.length ? r.whens.join(" · ") : (r && r.when) || "";
+    return [ts, ws].filter(Boolean).join(" · ");
+  }
+  /* 루틴의 시간 · 상황 슬롯 목록 — 2개 이상이면 하루에 슬롯마다 따로 체크할 수 있다 */
+  function slotsOf(r) {
+    if (!r) return [];
+    var ts = Array.isArray(r.times) ? r.times : (r.time ? [r.time] : []);
+    var ws = Array.isArray(r.whens) ? r.whens : (r.when ? [r.when] : []);
+    return ts.map(function (t) { return { k: "t:" + t, kind: "time", v: t, label: "⏰ " + t }; })
+      .concat(ws.map(function (w) { return { k: "w:" + w, kind: "when", v: w, label: "📌 " + w }; }));
+  }
+  function slotState(r, slotsMap) {
+    var slots = slotsOf(r), raw = (slotsMap && slotsMap[r.id]) || {};
+    var doneN = slots.filter(function (s) { return !!raw[s.k]; }).length;
+    return { slots: slots, doneN: doneN, total: slots.length, allDone: slots.length > 0 && doneN >= slots.length, map: raw };
+  }
+  function toggleSlot(day, r, slotKey, at) {
+    var slots = slotsOf(r), all = Object.assign({}, (day && day.routineSlots) || {});
+    var cur = Object.assign({}, all[r.id] || {});
+    if (cur[slotKey]) delete cur[slotKey]; else cur[slotKey] = at;
+    var valid = {}; slots.forEach(function (s) { if (cur[s.k]) valid[s.k] = cur[s.k]; });
+    if (Object.keys(valid).length) all[r.id] = valid; else delete all[r.id];
+    var doneN = slots.filter(function (s) { return !!valid[s.k]; }).length, done = slots.length > 0 && doneN >= slots.length;
+    var map = Object.assign({}, (day && day.routine) || {});
+    if (done) map[r.id] = map[r.id] || at; else delete map[r.id];
+    return { routine: map, routineSlots: all, doneN: doneN, total: slots.length, done: done };
+  }
+  function toggleAllSlots(day, r, at) {
+    var st = slotState(r, day && day.routineSlots), all = Object.assign({}, (day && day.routineSlots) || {}), map = Object.assign({}, (day && day.routine) || {});
+    if (st.allDone) { delete all[r.id]; delete map[r.id]; return { routine: map, routineSlots: all, doneN: 0, total: st.total, done: false }; }
+    var next = {}; st.slots.forEach(function (s) { next[s.k] = st.map[s.k] || at; });
+    all[r.id] = next; map[r.id] = map[r.id] || at;
+    return { routine: map, routineSlots: all, doneN: st.total, total: st.total, done: true };
+  }
   function newId(now) { return "r" + now.getTime().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
   /* 바꾸기 — 모두 새 목록을 돌려주고(원래 목록은 그대로) 안 되면 { err } */
   function key(s) { return cleanTitle(s).replace(/\s/g, "").toLowerCase(); }
@@ -76,7 +136,7 @@ var RTN = (function () {
     if (same) return same.paused ? "「" + same.title + "」은 쉬는 중이에요 — 쉬는 루틴에서 다시 켜 주세요" : "「" + same.title + "」은 이미 있어요";
     return "";
   }
-  /* opt = { time, when, proj, rec, goal, unit, poseEx } — rec 이 있으면 그 기록 칸을 루틴으로(기본 기록 이름 막기는 건너뜀, 같은 기록 칸 루틴은 하나만) */
+  /* opt = { time, times, when, whens, proj, rec, goal, unit, poseEx } — rec 이 있으면 그 기록 칸을 루틴으로(기본 기록 이름 막기는 건너뜀, 같은 기록 칸 루틴은 하나만) */
   function add(list, title, days, now, reserved, opt) {
     var t = cleanTitle(title), o = opt || {}, rec = cleanRec(o.rec); list = list || [];
     if (!t) return { err: "루틴 이름을 써 주세요" };
@@ -87,10 +147,10 @@ var RTN = (function () {
     var id = newId(now), base = id, n = 0, used = {};
     list.forEach(function (x) { used[x.id] = 1; });
     while (used[id]) id = base + "-" + (++n);   /* 같은 밀리초 · 같은 난수로 겹치면 목록에 없는 id 가 될 때까지 접미사 */
-    var r = item(id, t, cleanDays(days), false, now.toISOString(), cleanTime(o.time), cleanProj(o.proj), rec, o.when, o.goal, o.unit, o.poseEx);
+    var r = item(id, t, cleanDays(days), false, now.toISOString(), o.time, cleanProj(o.proj), rec, o.when, o.goal, o.unit, o.poseEx, o.times, o.whens, o.what);
     return { list: list.concat([r]), item: r };
   }
-  /* 고치기 — 이름 · 요일 · 시간 · 상황 · 프로젝트 · 목표 · 단위 · 연결 운동 한 번에(f 에 없는 칸은 그대로). 이름이 다른 루틴 · reserved 와 겹치면 거절 */
+  /* 고치기 — 이름 · 할 일(what) · 요일 · 시간(들) · 상황(들) · 프로젝트 · 목표 · 단위 · 연결 운동 한 번에(f 에 없는 칸은 그대로). 이름이 다른 루틴 · reserved 와 겹치면 거절 */
   function update(list, id, f, reserved) {
     var cur = (list || []).filter(function (r) { return r.id === id; })[0];
     if (!cur) return { err: "그 루틴을 찾지 못했어요 — 다른 기기에서 바뀌었을 수 있어요" };
@@ -99,9 +159,10 @@ var RTN = (function () {
     if (key(t) !== key(cur.title)) { var c = clash(list.filter(function (r) { return r.id !== id; }), t, reserved); if (c) return { err: c }; }
     var res = patch(list, id, function (r) {
       r.title = t;
+      if (f.what != null) r.what = cleanWhat(f.what);
       if (f.days != null) r.days = cleanDays(f.days);
-      if (f.time != null) r.time = cleanTime(f.time);
-      if (f.when != null) r.when = cleanWhen(f.when);
+      if (f.times != null || f.time != null) { r.times = cleanTimes(f.times != null ? f.times : [], f.time); r.time = r.times[0] || ""; }
+      if (f.whens != null || f.when != null) { r.whens = cleanWhens(f.whens != null ? f.whens : [], f.when); r.when = r.whens.join(" · "); }
       if (f.proj != null) r.proj = cleanProj(f.proj);
       if (!r.rec) {
         if (f.goal != null) r.goal = cleanGoal(f.goal);
@@ -153,19 +214,21 @@ var RTN = (function () {
   }
   /* 한 날짜에 화면을 연 채 자정을 넘기면 그 날짜에는 더 쓰지 않는다 — 열어 둔 날(openDay)이 지금 날짜와 같을 때만 */
   function sameDay(openDay, now) { return openDay === ymd(now || new Date()); }
-  /* 진행 수 — 내 루틴은 목표가 있으면 count >= goal, 아니면 그날 routine 칸, 기록 루틴은 그 기록 칸 체크(items[rec]) */
-  function isDone(r, map, items, counts) {
+  /* 진행 수 — 내 루틴은 목표가 있으면 count >= goal, 슬롯 2개 이상이면 슬롯 전체 완료, 아니면 그날 routine 칸, 기록 루틴은 items[rec] */
+  function isDone(r, map, items, counts, slotsMap) {
     if (r.rec) return !!(items || {})[r.rec];
     if (r.goal > 0) return countOf(counts, r.id) >= r.goal;
+    if (slotsMap && slotsOf(r).length >= 2) return slotState(r, slotsMap).allDone;
     return !!(map || {})[r.id];
   }
-  function progress(list, date, map, items, counts) {
+  function progress(list, date, map, items, counts, slotsMap) {
     var due = dueList(list, date);
-    return { total: due.length, done: due.filter(function (r) { return isDone(r, map, items, counts); }).length };
+    return { total: due.length, done: due.filter(function (r) { return isDone(r, map, items, counts, slotsMap); }).length };
   }
   function toDoc(list, now) { return { list: JSON.parse(JSON.stringify(list || [])), recSeeded: true, updatedAt: (now || new Date()).toISOString() }; }
   return { DOW: DOW, REC_DEFAULT: REC_DEFAULT, WHEN_PRESETS: WHEN_PRESETS, ymd: ymd, dowOf: dowOf, norm: norm, isDue: isDue, dueList: dueList, daysLabel: daysLabel, whenLabel: whenLabel,
-    cleanDays: cleanDays, cleanTime: cleanTime, cleanWhen: cleanWhen, cleanGoal: cleanGoal, cleanUnit: cleanUnit, cleanPoseEx: cleanPoseEx,
+    slotsOf: slotsOf, slotState: slotState, toggleSlot: toggleSlot, toggleAllSlots: toggleAllSlots,
+    cleanDays: cleanDays, cleanTime: cleanTime, cleanTimes: cleanTimes, cleanWhen: cleanWhen, cleanWhens: cleanWhens, cleanWhat: cleanWhat, cleanGoal: cleanGoal, cleanUnit: cleanUnit, cleanPoseEx: cleanPoseEx,
     add: add, update: update, remove: remove, restore: restore, pause: pause, resume: resume, toggle: toggle, countOf: countOf, setCount: setCount, addCount: addCount, poseDelta: poseDelta, matchPose: matchPose,
     sameDay: sameDay, isDone: isDone, progress: progress, toDoc: toDoc };
 })();

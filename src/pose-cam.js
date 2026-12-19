@@ -93,12 +93,13 @@ window.CAM = (() => {
     const sorted = matched.concat(all.filter(x => !matched.includes(x)));
     const cur = A().rtOf(sel), cnt = cur ? A().rtCountOf(cur.id) : 0, add = cur && S.reps.length ? RTN.poseDelta(cur, S.reps.length) : 0;
     const u = (cur && cur.unit) || "회";
-    const stat = !cur ? "" : (cur.when ? `📌 ${cur.when} · ` : "") + (cur.goal > 0
+    const wl = cur ? RTN.whenLabel(cur) : "";
+    const stat = !cur ? "" : (wl ? `${wl} · ` : "") + (cur.goal > 0
       ? (add ? `지금 ${cnt}/${cur.goal}${u} → 저장하면 ${cnt + add}/${cur.goal}${u}${cnt + add >= cur.goal ? " ✓ 완료!" : ""}` : `지금 ${cnt}/${cur.goal}${u}`)
       : (add ? `지금 ${cnt}${u} → 저장하면 ${cnt + add}${u}` : cnt ? `지금 ${cnt}${u}` : "저장하면 오늘 체크"));
     el.innerHTML = `<label for="crt" class="small">🔁 습관 루틴</label>
-      <select id="crt" aria-label="카운팅할 Brainy 홈 습관 루틴" style="font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink);max-width:100%"><option value="">습관 루틴 연결 안 함</option>${sorted.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${matched.includes(x) ? "★ " : ""}${esc(x.title)}${x.when ? " (" + esc(x.when) + ")" : ""}${x.goal > 0 ? " · " + x.goal + esc(x.unit || "회") : ""}</option>`).join("")}</select>
-      ${stat ? `<span class="small muted num" id="crt-stat">${esc(stat)}</span>` : ""}`;
+      <select id="crt" aria-label="카운팅할 Brainy 홈 습관 루틴" style="font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink);max-width:100%"><option value="">습관 루틴 연결 안 함</option>${sorted.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${matched.includes(x) ? "★ " : ""}${esc(x.title)}${RTN.whenLabel(x) ? " (" + esc(RTN.whenLabel(x)) + ")" : ""}${x.goal > 0 ? " · " + x.goal + esc(x.unit || "회") : ""}</option>`).join("")}</select>
+      ${stat ? `<span class="small muted num" id="crt-stat">${esc(stat)}</span>` : ""}${cur && cur.what ? `<p class="small muted" style="flex:1 1 100%;margin:0;white-space:pre-line">📋 ${esc(cur.what)}</p>` : ""}`;
     $("crt").onchange = ev => { S.rtId = ev.target.value; S.rtManual = true; paintRt(); };
   }
 
