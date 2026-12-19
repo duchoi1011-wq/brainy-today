@@ -17,7 +17,8 @@ function drawLane(cv, o){
   let lo = Math.min(...N.map(x => x.midi), 127) - 3, hi = Math.max(...N.map(x => x.midi), 0) + 3; if (!isFinite(lo) || hi - lo < 8) { const c = N.length ? (lo + hi) / 2 : (ms.length ? VCA.median(ms) : 64); lo = c - 6; hi = c + 6; }
   const cue = cv.id === "sg-lane" && document.getElementById("sg-cue");
   const plotH = cue && !cue.hidden ? Math.max(100, H - cue.offsetHeight - 12) : H;
-  const X = t => (t - o.from) / (o.to - o.from) * W, Y = m => plotH - 14 - (m - lo) / (hi - lo) * (plotH - 28);
+  const noteH=plotH-(o.cues?20:0);
+  const X = t => (t - o.from) / (o.to - o.from) * W, Y = m => noteH - 14 - (m - lo) / (hi - lo) * (noteH - 28);
   (o.zones || []).forEach(z => { const za = X(z.startMs), zb = X(z.startMs + z.lenMs); g.fillStyle = cssv("--zone"); g.fillRect(za, 0, zb - za, H); g.fillStyle = cssv("--accent"); g.font = "600 12px " + cssv("--g-font");
     const lx = Math.max(6, za + 6); if (zb - lx > 40) g.fillText(z.label, lx, 16); });   /* 구역이 왼쪽 밖에서 시작해도 이름은 안쪽에 */
   (o.bars || []).forEach(t => { g.strokeStyle = cssv("--line"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(t) + .5, 0); g.lineTo(X(t) + .5, H); g.stroke(); });
@@ -26,7 +27,18 @@ function drawLane(cv, o){
     const active=o.now!=null && x.startMs<=o.now && o.now<x.startMs+x.durMs;
     g.fillStyle = active ? cssv("--accent") : x.st ? stc[x.st] + "33" : cssv("--target"); g.strokeStyle = x.st ? stc[x.st] : cssv("--target-line"); g.lineWidth = 1;
     g.beginPath(); g.roundRect ? g.roundRect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh, 3) : g.rect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh); g.fill(); g.stroke();
-    if (x.lyric && x1 - x0 > 14) { g.fillStyle = cssv("--muted"); g.font = "12px " + cssv("--g-font"); g.fillText(String(x.lyric).slice(0, 6), x0 + 2, y + bh / 2 + 14 > H ? y - bh / 2 - 4 : y + bh / 2 + 14); } });
+    if (!o.cues && x.lyric && x1 - x0 > 14) { g.fillStyle = cssv("--muted"); g.font = "12px " + cssv("--g-font"); g.fillText(String(x.lyric).slice(0, 6), x0 + 2, y + bh / 2 + 14 > H ? y - bh / 2 - 4 : y + bh / 2 + 14); } });
+  if (o.cues) {
+    g.font="600 12px "+cssv("--g-font");
+    let right=-Infinity;
+    for (const n of o.cues) {
+      if (n.startMs>o.to || n.startMs+n.durMs<o.from) continue;
+      const x=X(n.startMs), active=n.startMs<=o.now && o.now<n.startMs+n.durMs;
+      if (x<right && !active) continue;
+      g.fillStyle=cssv(active?"--accent":"--muted");
+      g.fillText(n.lyric,x,plotH-5);right=x+g.measureText(n.lyric).width+5;
+    }
+  }
   const line = (P, col, dash, w) => { if (!P || !P.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); let on = false, pt = null;
     P.forEach(p => { if (p.midi == null || p.t < o.from - 200 || p.t > o.to + 200 || (pt != null && p.t - pt > 120)) { on = false; } if (p.midi == null) { pt = null; return; } const x = X(p.t), y = Y(Math.max(lo - 1, Math.min(hi + 1, p.midi))); if (on) g.lineTo(x, y); else g.moveTo(x, y); on = true; pt = p.t; }); g.stroke(); g.setLineDash([]); };
   line(o.old, cssv("--voice-old"), [5, 4], 2);
@@ -544,6 +556,15 @@ VIEWS.sing = r => {
   SING.vocalClock=vocalClock(tl,vocalRefs.get(refKey(s)));
   if (SING.clip.a<Math.round(sp.startMs) || SING.clip.b>Math.round(sp.endMs)) SING.clip={on:false};
   SING.rests=practiceRests(tl,sc,sp); SING.span=sp; SING.scope=sc; SING.lines = singLines(s, tl, sp, sc); KARA.i = -2;
+  const words=SING.lines.flatMap(l=>l.words.flat());
+  SING.cues=words.length && words.every(n=>n.timed) ? words : null;
+  if (SING.cues) {
+    const first=words[0],last=words[words.length-1];
+    for (const r of SING.rests) {
+      if (r.label==="전주" || r.label==="준비") r.to=first.startMs;
+      if (r.label==="후주" || r.label==="마무리") r.from=last.startMs+last.durMs;
+    }
+  }
   /* 넓은 화면 오른쪽 — 시작 전: 지난번 이 구간 마디 판정. 부르는 동안: 「지금까지 마디」(지나간 마디가 칠해지고, 판정 색은 한 번 끝날 때마다 — singPaint) */
   const lastGrid = `<div class="sg-last"><div class="sec-t"><span id="sg-last-t">${L ? "지난번 마디 판정" : "이 구간 마디"}</span><span class="tiny num" id="sg-last-d">${L && L.res && !L.res.silent ? `${md(L.at)} ${hm(L.at)} · ${L.res.total}점` : ""}</span></div>
     <div class="mgrid four" id="sg-grid">${occ.map(o => { const m = LM[o.pos], pts = (P2[o.pos] || []).map(p => KIND[p.k] || p.k).join(" · ");
@@ -741,7 +762,7 @@ function singPaint(s, tl, sp, st){
   const wide = window.innerWidth >= 1024, span = (occ ? occ.lenMs : 2000) * (wide ? 4 : 2), from = now - span * 0.3, to = from + span;
   const N = visibleNotes(tl,sp,SING.scope,from,to);
   const P = pointsOf(s), zones = tl.occ.filter(o => P[o.pos] && o.startMs < to && o.startMs + o.lenMs > from).map(o => ({ startMs: o.startMs, lenMs: o.lenMs, label: P[o.pos].map(p => KIND[p.k]).join(" · ") }));
-  drawLane(cv, { notes: N, voice: st.voice, from, to, now, zones, bars: tl.occ.filter(o => o.startMs > from && o.startMs < to).map(o => o.startMs), h: SING.laneH || (wide ? 420 : 280) });
+  drawLane(cv, { notes: N, cues:SING.cues, voice: st.voice, from, to, now, zones, bars: tl.occ.filter(o => o.startMs > from && o.startMs < to).map(o => o.startMs), h: SING.laneH || (wide ? 420 : 280) });
   if (SING.st==="ready"){
     if (!cv.onpointerdown) bindLane(cv);
     cv.spanMs=span;
@@ -759,7 +780,9 @@ function singPaint(s, tl, sp, st){
   }
   const pre = now < sp.anchorMs, q = 60000 / (occ ? occ.bpm : s.bpm), left = Math.ceil((sp.anchorMs - now) / q);
   const cnt = document.getElementById("sg-count"); if (cnt) cnt.textContent = SING.st === "run" && pre && left<=4 ? `곧 시작 — ${Math.max(1, left)}박` : SING.st === "measure" ? "재는 중…" : "";
-  const rest=paintRest(now); karaPaint(now,rest);
+  const rest=paintRest(now);
+  const preview=SING.cues && rest && (rest.label==="준비" || rest.label==="전주") && rest.to-now<900;
+  karaPaint(now,preview?null:rest);
   /* 1마디 앞 포인트 알림 — 포인트가 올 때(다음 마디) · 그 마디를 부르는 동안만 음정 길 위에 뜬다. 없을 땐 자리도 안 잡는다(전엔 점선 안내 칸이 늘 맨 위에 있었다) */
   const cue = document.getElementById("sg-cue");
   if (cue && occ) { const nx = tl.occ.find(o => o.pos === occ.pos + 1), p = nx && P[nx.pos] && P[nx.pos].length ? P[nx.pos] : null, c = !p && P[occ.pos] && P[occ.pos].length ? P[occ.pos] : null, key = p ? "n" + nx.pos : c ? "c" + occ.pos : "";

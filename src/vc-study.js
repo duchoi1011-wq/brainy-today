@@ -11,13 +11,24 @@ async function loadStudy(s){
     if (r.v==="sing" && r.sid===s.id && lessons.get(key).length) safeRender();
   } catch { lessons.delete(key); }
 }
+// 보컬에서 맞춘 단어 시각은 가사 표시에만 쓴다. 악보를 고친 줄은 기존 음표로 돌아간다.
+function timedLyrics(group,cues){
+  if (!Array.isArray(cues) || !group.length) return group;
+  const tokens=group.flatMap(n=>n.lyric.trim().split(/\s+/).map(lyric=>({...n,lyric})));
+  if (tokens.length!==cues.length || !tokens.every((n,i)=>{
+    const c=cues[i];
+    return Array.isArray(c) && c[0]===n.lyric && Number.isFinite(c[1]) && Number.isFinite(c[2]) &&
+      c[1]>=0 && c[2]>c[1] && Math.abs(c[1]-n.startMs)<1500 && (!i || c[1]>=cues[i-1][2]);
+  })) return group;
+  return tokens.map((n,i)=>({...n,startMs:cues[i][1],durMs:cues[i][2]-cues[i][1],timed:true}));
+}
 function studyLines(tl,rows,sp,sc,limit){
   const words=tl.notes.filter(n=>n.sing && n.lyric && !n.tiedInto);
   const starts=rows.map(([pos,index])=>words.indexOf(words.filter(n=>n.pos===pos)[index]));
   if (starts.some((n,i)=>n<0 || i && n<=starts[i-1])) return null;
   const out=[];
   rows.forEach((row,i)=>{
-    const group=words.slice(starts[i],starts[i+1]);
+    const group=timedLyrics(words.slice(starts[i],starts[i+1]),row[6]);
     const study={en:lyJoin(group.map(n=>n.lyric)),row};
     const selected=group.filter(n=>n.pos>=sc.from && n.pos<=sc.to ||
       sp.pickup?.some(x=>x.pos===n.pos && x.k===n.k));
@@ -36,7 +47,11 @@ function studyLines(tl,rows,sp,sc,limit){
     }
     flush();
   });
-  for (let i=1;i<out.length;i++) out[i-1].endMs=out[i].startMs;
+  for (let i=1;i<out.length;i++) {
+    const prev=out[i-1],next=out[i];
+    // 숨을 쉬는 사이에는 다음 줄을 미리 보여 주고, 긴 끝음은 끝까지 표시한다.
+    prev.endMs=next.words[0][0].timed ? Math.min(next.startMs,Math.max(prev.endMs,next.startMs-650)) : next.startMs;
+  }
   return out.length ? out : null;
 }
 function paintStudy(line){
