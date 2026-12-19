@@ -1009,6 +1009,42 @@ await test(24, "기록 루틴 — 경건생활 · QnA · 운동 · 지출 · 스
   await size(1280, 900);
 });
 
+await test(25, "한눈에 나무 보기(#work/tree) · 멈춘 프로젝트 칸 · 오늘 한 줄 알림", async () => {
+  await home("#work/tree");
+  await waitFor(`document.querySelector('.tree .tr-p')`, 6000, "나무 보기");
+  const t = await ev(`({ seg: [...document.querySelectorAll('.wseg button')].map(b => b.textContent + ":" + b.getAttribute('aria-pressed')),
+    stall: [...document.querySelectorAll('#work-stall .stl-a')].map(a => a.textContent + "|" + a.getAttribute('href')),
+    ps: [...document.querySelectorAll('.tree .tr-p .tr-n')].map(b => b.textContent), none: document.querySelectorAll('.tree .tr-none').length,
+    open: [...document.querySelectorAll('.tree .tr-p > .fold')].every(f => f.classList.contains('open')), misOpen: document.querySelectorAll('.tree .tr-mis.open').length,
+    deep: getComputedStyle(document.querySelectorAll('.tree .tr-p')[1]).marginLeft })`);
+  ok(t.seg.some(x => /한눈에:true/.test(x)), "보기 단추에 「한눈에」가 안 눌림: " + t.seg);
+  ok(JSON.stringify(t.ps) === JSON.stringify(["가 프로젝트 큰 방향", "나 프로젝트 하위", "다 프로젝트 따로"]), "프로젝트 차례: " + t.ps);
+  ok(t.deep === "14px", "하위 프로젝트 들여쓰기: " + t.deep);
+  ok(t.none === 3 && t.open && t.misOpen === 0, "처음 모양(프로젝트 펼침 · 미션 접힘 · 미션 아직 없음): " + JSON.stringify(t));
+  ok(t.stall.some(x => /나 프로젝트 하위/.test(x) && /진행 중인 일이 없어요 · 다음 1개 대기/.test(x) && x.endsWith("|#work/p/" + encodeURIComponent("나 프로젝트 하위"))), "멈춘 칸 — 하위: " + t.stall);
+  ok(t.stall.some(x => /가 프로젝트 큰 방향/.test(x) && /기한 지난 일 1개/.test(x)), "멈춘 칸 — 기한: " + t.stall);
+  await click('[data-act="fold"][data-k="tr:m:가 프로젝트 큰 방향:__all"]');
+  await waitFor(`document.querySelector('.tree .tr-mis.open .trt')`, 3000, "태스크 펼침");
+  const rows = await ev(`[...document.querySelectorAll('.tree .tr-mis.open .trt')].map(a => a.textContent + "|" + a.getAttribute('href'))`);
+  ok(rows.length === 4 && /^▶강의 실습 마치기 Part 3\|#work\/tasks\//.test(rows[0]) && rows.some(r => /^✓끝난 일 하나/.test(r)), "태스크 줄(진행 먼저 · 끝 포함): " + rows);
+  await shot("25-tree-pc");
+  await ev(`document.querySelector('.tree .tr-mis.open .trt').click(), true`);
+  await waitFor(`location.hash.startsWith("#work/tasks/")`, 3000, "태스크 상세로");
+  /* 오늘 탭 한 줄 알림 → #work/tree */
+  await home("#today");
+  await waitFor(`document.querySelector('.stall-note a')`, 6000, "오늘 알림");
+  ok(await ev(`/멈춘 프로젝트 3개/.test(document.querySelector('.stall-note a').textContent) && document.querySelector('.stall-note a').getAttribute('href') === "#work/tree"`), "오늘 알림 글 · 링크");
+  /* 폰 320 · 390 — 넘침 없음 · 누를 곳 44px */
+  for (const w of [320, 390]) {
+    await size(w, 800, true); await home("#work/tree", false);
+    await waitFor(`document.querySelector('.tree .tr-p')`, 6000, "폰 나무");
+    const m = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('.wseg button, #work-stall .stl-a, .tree .fhead, .tree .trt')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent.slice(0, 20)) })`);
+    ok(m.over <= 0 && !m.small.length, w + "px 넘침 · 작은 단추: " + JSON.stringify(m));
+    if (w === 390) await shot("25-tree-phone");
+  }
+  await size(1280, 900);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

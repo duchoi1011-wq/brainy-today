@@ -860,11 +860,12 @@
     var p = String(location.hash || "").replace(/^#/, "").split("/");
     if (p[0] !== "work") return { v: "map" };
     if (p[1] === "tasks") { var fk = ""; if (p[2]) { try { fk = decodeURIComponent(p.slice(2).join("/")); } catch (e) { fk = ""; } } return { v: "tasks", focus: fk }; }   /* #work/tasks/<태스크 이름> = 그 태스크 하나를 바로(작업실에서 오는 길) */
+    if (p[1] === "tree") return { v: "tree" };   /* 한눈에 나무 보기 (2026-12-19) */
     if (p[1] === "p" && p[2]) { try { return { v: "proj", name: decodeURIComponent(p.slice(2).join("/")) }; } catch (e) { return { v: "map" }; } }
     return { v: "map" };
   }
   function workSeg(v) {
-    return '<div class="seg wseg" role="tablist" aria-label="프로젝트 보기"><button type="button" data-act="wgo" data-v="#work" aria-pressed="' + (v === "map") + '">🗺 지도</button><button type="button" data-act="wgo" data-v="#work/tasks" aria-pressed="' + (v === "tasks") + '">☰ 모든 태스크</button></div>';
+    return '<div class="seg wseg" role="tablist" aria-label="프로젝트 보기"><button type="button" data-act="wgo" data-v="#work" aria-pressed="' + (v === "map") + '">🗺 지도</button><button type="button" data-act="wgo" data-v="#work/tree" aria-pressed="' + (v === "tree") + '">🌳 한눈에</button><button type="button" data-act="wgo" data-v="#work/tasks" aria-pressed="' + (v === "tasks") + '">☰ 모든 태스크</button></div>';
   }
   /* 맨 위 흐름 — 다음(할 일) → 진행 → 끝 (+ 보류). 누르면 모든 태스크에서 그 상태만 */
   function statusFlow(list) {
@@ -1035,6 +1036,54 @@
     else h += '<div class="card"><p class="small muted">' + (S.projLoaded ? "이 프로젝트에 걸린 태스크가 아직 없어요." : "태스크를 불러오는 중이에요…") + "</p></div>";
     return h + projDocs(P);
   }
+
+  /* ---------- 멈춘 프로젝트 · 한눈에 나무 보기 (#work/tree, 2026-12-19 동욱 「진행이 안 되는 부분 … 프로젝트 안에 미션 · 미션 안에 태스크를 한눈에」) ----------
+     멈춤 판정은 STALL.judge(src/home-stall.js) — 볼트 프로젝트 목록의 진짜 프로젝트만, 상태는 stLive. 칸은 지도 · 나무 보기 맨 위(id work-stall), 오늘 탭엔 한 줄 알림.
+     나무: 프로젝트(접기 tr:p:<이름>, 처음 펼침) → 🎯 미션(tr:m:<프로젝트>:<미션|__none>, 처음 접힘 · 끝/전체) → 태스크 줄(누르면 #work/tasks/<태스크>). 미션 없는 프로젝트는 「미션 아직 없음」 + 태스크 묶음 하나 */
+  function stallAll() {
+    if (typeof STALL === "undefined") return [];
+    var g = groupsOf(tasksAll());
+    return STALL.judge(projTree().map(function (x) { return { name: x.p.name, tasks: (g.by[x.p.name] || []).map(function (t) { return { st: stLive(t), due: t.due, doneAt: t.doneAt }; }) }; }), TODAY);
+  }
+  function stallCard() {
+    var L = stallAll(); if (!L.length) return "";
+    var body = '<p class="small muted">진행 중인 일 · 기한 · 최근 끝낸 날로 골랐어요. 누르면 그 프로젝트로 가요.</p><ul class="stl">' + L.map(function (x) {
+      return '<li><a class="stl-a" href="#work/p/' + esc(encodeURIComponent(x.name)) + '"><b>' + esc(x.name) + '</b><span class="small">' + esc(x.line) + "</span></a></li>";
+    }).join("") + "</ul>";
+    return '<section class="card fcard stallbox" id="work-stall">' + foldHtml("wStall", '⚠ 멈춘 프로젝트 <span class="pill warn">' + L.length + "</span>", body, { flat: true, open: true }) + "</section>";
+  }
+  function stallLine() {   /* 오늘 탭 한 줄 알림 */
+    var n = stallAll().length;
+    return n ? '<p class="stall-note small"><a href="#work/tree">⚠ 멈춘 프로젝트 ' + n + "개 — 이유 보기 →</a></p>" : "";
+  }
+  var TR_MARK = { doing: "▶", todo: "→", hold: "⏸", done: "✓" };
+  function trTask(t) {
+    var st = stLive(t);
+    return '<a class="trt trt-' + st + '" href="#work/tasks/' + esc(encodeURIComponent(t.key)) + '"><span class="trs" aria-label="' + ST_KO[st] + '">' + TR_MARK[st] + "</span><span>" + esc(t.key) + "</span></a>";
+  }
+  function viewTree() {
+    var g = groupsOf(tasksAll()), h = '<p class="small muted">프로젝트 → 🎯 미션 → 태스크. 미션을 펼치면 태스크, 태스크를 누르면 자세히</p><div class="tree">';
+    projTree().forEach(function (x) {
+      var n = x.p.name, ts = g.by[n] || [], o = bySt(ts), all = ts.length, ms = missionsOf(n);
+      var G = ms.length ? MISSION.group(ms, ts) : null, groups = G ? G.groups.filter(function (q) { return q.tasks.length; }) : [];
+      var pc = all ? Math.round(o.done.length / all * 100) : 0;
+      var head = '<span class="tr-n">' + esc(n) + '</span><span class="stc"><span class="pill">미션 ' + groups.length + "</span>" + stPills(o, true) + '</span><span class="meter tr-m" role="img" aria-label="끝낸 태스크 ' + o.done.length + " / " + all + '"><i style="width:' + pc + '%"></i></span>';
+      var body = "";
+      if (G) {
+        var gs = groups.concat(G.none.length ? [{ name: "", tasks: G.none, none: true }] : []);
+        body = gs.map(function (q) {
+          var qo = bySt(q.tasks);
+          return foldHtml("tr:m:" + n + ":" + (q.none ? "__none" : q.name), '<span class="tkm-n">' + (q.none ? "📎 " + NO_MIS : "🎯 " + esc(q.name)) + '</span><span class="stc"><span class="pill">' + qo.done.length + "/" + q.tasks.length + " 끝</span></span>",
+            '<div class="trl">' + misOrder(q.tasks).map(trTask).join("") + "</div>", { flat: true, open: false, cls: "tr-mis" });
+        }).join("");
+      } else {
+        body = '<p class="small muted tr-none">미션 아직 없음 — 볼트 프로젝트 허브에 「## 미션」을 적으면 여기 묶여요</p>' +
+          (all ? foldHtml("tr:m:" + n + ":__all", "태스크 " + all + "개", '<div class="trl">' + misOrder(ts).map(trTask).join("") + "</div>", { flat: true, open: false, cls: "tr-mis" }) : "");
+      }
+      h += '<div class="tr-p" style="margin-left:' + Math.min(x.d, 3) * 14 + 'px">' + foldHtml("tr:p:" + n, head, body, { open: true, cls: "pcard" }) + "</div>";
+    });
+    return h + "</div>";
+  }
   function viewWork() {
     var m = S.main, r = workRoute();
     S.projOpen = r.v === "proj" ? r.name : null;   /* Brainy 대화창이 이 프로젝트를 보고 답한다 */
@@ -1044,7 +1093,8 @@
     pwLoad();
     if (r.v === "proj") return viewProj2(r.name);
     h += workSeg(r.v);
-    h += r.v === "tasks" ? viewAllTasks(r.focus) : viewMap();
+    if (r.v !== "tasks") h += stallCard();
+    h += r.v === "tasks" ? viewAllTasks(r.focus) : r.v === "tree" ? viewTree() : viewMap();
     h += viewT3();
     var tt = viewTodayTasks();
     if (tt) h += '<section class="card fcard">' + foldHtml("wTodayTw", "🛠 오늘 할 태스크 — 로그 · 작업 칸", tt, { flat: true }) + "</section>";

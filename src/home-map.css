@@ -314,3 +314,21 @@ body[data-tab="work"] .app { max-width: 1080px; }
 /* 단독 태스크 — 프로젝트 없이 하는 정상 묶음(미분류 .tkx 와 달리 경고 톤이 아님) */
 .fold.pcard.tksolo { border-left-color: var(--accent, var(--line)); }
 .lane-solo .pcard2 { border-style: solid; }
+/* 멈춘 프로젝트 · 한눈에 나무 보기 (#work/tree, 2026-12-19) */
+.wseg { max-width: 480px; }
+.stallbox .stl { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.stl-a { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; min-height: 44px; padding: 8px 10px; border-radius: 10px; background: var(--sunk); text-decoration: none; color: inherit; box-sizing: border-box; }
+.stl-a b { font-weight: 600; }
+.stl-a span { color: var(--muted, inherit); }
+.stall-note { margin: 0 0 10px; }
+.stall-note a { display: inline-flex; align-items: center; min-height: 44px; }
+.tree { display: grid; gap: 8px; }
+.tr-p .fhead { flex-wrap: wrap; }
+.tr-n { font-weight: 600; margin-right: 6px; }
+.tr-m { display: inline-block; width: 80px; height: 6px; vertical-align: middle; margin-left: 4px; }
+.tr-none { margin: 4px 0 6px; }
+.trl { display: grid; gap: 2px; }
+.trt { display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 4px 8px; border-radius: 8px; text-decoration: none; color: inherit; overflow-wrap: anywhere; }
+.trt:hover, .trt:focus-visible { background: var(--sunk); }
+.trs { flex: none; width: 1.4em; text-align: center; }
+.trt-done span:last-child { opacity: .6; text-decoration: line-through; }

@@ -23,6 +23,7 @@
     h += daySection();
     if (!dayItems().length) h += stepCard(m);
     if (!m) return h + morningCard(canCmd, true) + repHtml + emptyMain();
+    h += stallLine();   /* 멈춘 프로젝트 한 줄 알림 → #work/tree (2026-12-19) */
     h += todayPrioSection();   /* A · B 태스크 — 지금 한 걸음 바로 아래 (2026-12-18) */
 
     h += morningCard(canCmd, true);
