@@ -125,7 +125,8 @@
     "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:14px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
     "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:8px}.bc-eng{display:inline-flex;margin-left:8px}#bc-top .bc-eng{margin-left:0}" +
     "#bc-fab[aria-expanded=true],#bc-fab2[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
-    "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
+    "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +
+    "@media (max-width:360px){#bc-fab .bc-lbl,#bc-fab2 .bc-lbl{display:none}#bc-fab,#bc-fab2{min-width:44px;justify-content:center}}" +   /* 320 대: ✦ 만(이름은 이름표 · 화면 읽기) — 동기화 글이 잘리지 않을 자리 (2026-12-19) */   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
     "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:calc(52px + env(safe-area-inset-top,0px));bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
     "#bc-fab:hover,#bc-fab2:hover{border-color:var(--bc-acc)}#bc-fab:focus-visible,#bc-fab2:focus-visible{outline:2px solid var(--bc-acc);outline-offset:2px}#bc-fab[hidden],#bc-fab2[hidden]{display:none}" +
     "#bc-fab .bc-star,#bc-fab2 .bc-star{font-size:14px;line-height:1;color:var(--bc-acc)}" +
@@ -186,7 +187,7 @@
   var LPICK = LOCAL && HOOK.modelPick !== false;   // 로컬 앱은 자기 모델 줄(lmRow)
   var fab = document.createElement("button");
   fab.id = "bc-fab"; fab.type = "button"; fab.hidden = true;
-  fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy';
+  fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span><span class="bc-lbl">Brainy</span>';
   fab.setAttribute("aria-label", "Brainy 대화 열기 — 묻거나 이 앱 고쳐 달라기"); fab.setAttribute("aria-expanded", "false");
   var box = document.createElement("section");
   box.id = "bc"; box.hidden = true; box.setAttribute("aria-label", "Brainy 대화");
@@ -306,7 +307,7 @@
     var st = g.s === "err" ? "막힘" : g.s === "run" && live ? (g.d || "하는 중") + (g.k ? " · 동작 " + g.k : "") : "✓ 끝";
     return "🤖 " + (g.n || "에이전트") + (g.w && g.w !== g.n ? " — " + g.w : "") + " · " + st;
   }
-  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); fab.setAttribute("aria-expanded", String(!box.hidden)); fab.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); syncTwin(); }   // aria-expanded: 창이 열리면 단추가 눌린 모양 — 다시 누르면 닫힌다
+  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span><span class="bc-lbl">Brainy</span>' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); fab.setAttribute("aria-expanded", String(!box.hidden)); fab.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); syncTwin(); }   // aria-expanded: 창이 열리면 단추가 눌린 모양 — 다시 누르면 닫힌다
   /* 오른쪽 위 자리 — 앱이 동기화 표시를 머리줄 칸(#bsync-slot 등)에 넣었으면 그 바로 뒤에, 아니면 동기화 표시와 함께 오른쪽 위 묶음(#bc-top)에 (2026-12-09) */
   var engineTop = document.createElement("span"); engineTop.className = "bc-eng";   /* 「이 앱의 AI」 — 앞 단추(✦ · 동기화)와 8px 띄움 (UI·UX 기준 §2 누를 곳끼리 8px · 2026-12-19) */
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineTop, "app");

@@ -33,9 +33,14 @@ html,body{max-width:100%;overflow-x:clip}
 #gate button[type=submit]{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-acc-ink)}
 #gate .gerr{color:var(--g-warn);font-size:13px;min-height:18px}
 /* 새로고침 버튼 (세 앱 공통, shim.js) — 오른쪽 위 작은 알약: 실시간 점 · ↻ · 마지막 동기화/반영 상태 */
-#bsync{position:fixed;z-index:11;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:6px;max-width:min(62vw,240px);height:30px;padding:0 11px 0 9px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#bsync{position:fixed;z-index:11;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:6px;max-width:min(62vw,240px);height:32px;padding:0 11px 0 9px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #bsync:hover{color:var(--g-fg)}#bsync:focus-visible{outline:2px solid var(--g-acc);outline-offset:2px}
 #bsync .bs-tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+/* 폰(700 이하)은 짧은 말(.bs-s), 컴퓨터는 긴 말(.bs-l) — 긴 말은 이름표 · 화면 읽기에 그대로 (shim.js bsPaint · 2026-12-19 「지난 화면 · 맞추는 …」 처럼 잘려 뜻이 안 보이던 것) */
+#bsync .bs-s{display:none}
+@media (max-width:700px){#bsync .bs-l{display:none}#bsync .bs-s{display:inline}}
+/* 터치 화면 44px (앱 규칙 「만들 때」 18) · 좁으면 줄임표 대신 두 줄 (「만들 때」 20) — 컴퓨터는 32px 한 줄 */
+@media (pointer:coarse){#bsync{height:auto;min-height:44px;padding-block:4px}#bsync .bs-tx{white-space:normal;overflow:visible;line-height:1.2;text-align:left;overflow-wrap:anywhere}#bsync-tip{top:calc(60px + env(safe-area-inset-top,0px))}}
 #bsync .bs-ic{font-size:14px;color:var(--g-acc)}
 #bsync.busy{color:var(--g-fg);border-color:var(--g-acc)}#bsync.busy .bs-ic{animation:bsspin 1s linear infinite}
 #bsync.macoff{border-style:dashed}
@@ -113,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b1d980e103"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat", "px.edit"], only: {"px.edit": {app: "shortcuts"}}};</script>
-<script src="../shim.js?v=b1d980e103"></script>
+<script>window.BRAINY_VERSION = "c3a75ec008"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat", "px.edit"], only: {"px.edit": {app: "shortcuts"}}};</script>
+<script src="../shim.js?v=c3a75ec008"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -163,7 +168,10 @@ header>.brand{padding-right:min(46vw,190px)}
     var title = scope === "global" ? "전체 AI" : scope === "app" ? "이 앱의 AI" : "답할 AI";
     function paint() {
       var value = state && (scope === "global" ? name(state.global) : label());
-      button.textContent = scope ? title + (value ? " · " + value : "") : label();
+      if (scope) {   // 「이 앱의 」·「전체 」는 320 대에서 숨김(.be-pre) — 이름표엔 전부 (2026-12-19)
+        var pre = document.createElement("span"); pre.className = "be-pre"; pre.textContent = title.replace(/AI$/, "");
+        button.textContent = ""; button.appendChild(pre); button.appendChild(document.createTextNode("AI" + (value ? " · " + value : "")));
+      } else button.textContent = label();
       button.setAttribute("aria-label", title + (value ? " · " + value : "") + ", 선택 변경");
     }
     button.onclick = function () { open(scope); };
@@ -208,7 +216,7 @@ header>.brand{padding-right:min(46vw,190px)}
     });
   }
   var style = document.createElement("style");
-  style.textContent = '.be-open{min-height:44px;min-width:54px;border:1px solid var(--bc-line,#d3d5d8);border-radius:10px;background:transparent;color:inherit;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}.be-top{white-space:nowrap;background:var(--g-bg,var(--bc-bg,Canvas));color:var(--g-fg,var(--bc-fg,CanvasText));border-radius:999px;font-weight:700}#brainy-engine-dialog label[hidden]{display:none}#brainy-engine-dialog{width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border:1px solid #d3d5d8;border-radius:18px;background:var(--g-card,#fff);color:var(--g-fg,#202124);font:15px/1.5 system-ui;z-index:100000}#brainy-engine-dialog::backdrop{background:#0005}#brainy-engine-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}#brainy-engine-dialog button,#brainy-engine-dialog select{min-height:44px;font:inherit;font-size:16px;border:1px solid #bbb;border-radius:8px;padding:7px;background:inherit;color:inherit}#brainy-engine-dialog label{display:grid;gap:6px;margin:16px 0}#brainy-engine-dialog p{font-size:13px;overflow-wrap:anywhere}';
+  style.textContent = '.be-open{min-height:44px;min-width:54px;border:1px solid var(--bc-line,#d3d5d8);border-radius:10px;background:transparent;color:inherit;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}.be-top{white-space:nowrap;background:var(--g-bg,var(--bc-bg,Canvas));color:var(--g-fg,var(--bc-fg,CanvasText));border-radius:999px;font-weight:700}#brainy-engine-dialog label[hidden]{display:none}#brainy-engine-dialog{width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border:1px solid #d3d5d8;border-radius:18px;background:var(--g-card,#fff);color:var(--g-fg,#202124);font:15px/1.5 system-ui;z-index:100000}#brainy-engine-dialog::backdrop{background:#0005}#brainy-engine-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}#brainy-engine-dialog button,#brainy-engine-dialog select{min-height:44px;font:inherit;font-size:16px;border:1px solid #bbb;border-radius:8px;padding:7px;background:inherit;color:inherit}#brainy-engine-dialog label{display:grid;gap:6px;margin:16px 0}#brainy-engine-dialog p{font-size:13px;overflow-wrap:anywhere}@media (max-width:360px){.be-top .be-pre{display:none}}';
   document.head.appendChild(style);
   window.BRAINY_ENGINE = { read: read, save: save, resolve: resolve, request: request, label: label, mount: mount, open: open };
 })();
@@ -290,7 +298,7 @@ header>.brand{padding-right:min(46vw,190px)}
   }
 
   /* ---------- 단추 ---------- */
-  var CSS = ".anav{display:inline-flex;align-items:center;gap:4px;flex:none}" +
+  var CSS = ".anav{display:inline-flex;align-items:center;gap:8px;flex:none}" +   /* 누를 곳 사이 8px (UI·UX 기준 §2 · 2026-12-19, 전엔 4px) */
     ".anav .anav-b{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid var(--g-line,#ccc);background:var(--g-card,#fff);color:var(--g-fg,#111);font:inherit;font-size:16px;line-height:1;text-decoration:none;cursor:pointer}" +
     ".anav .anav-b:hover{border-color:var(--g-acc,#1f5e52)}.anav .anav-b:focus-visible{outline:2px solid var(--g-acc,#1f5e52);outline-offset:2px}" +
     ".anav .anav-b[aria-disabled=true]{opacity:.45}" +
@@ -3271,7 +3279,8 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
     "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:14px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
     "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:8px}.bc-eng{display:inline-flex;margin-left:8px}#bc-top .bc-eng{margin-left:0}" +
     "#bc-fab[aria-expanded=true],#bc-fab2[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
-    "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
+    "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +
+    "@media (max-width:360px){#bc-fab .bc-lbl,#bc-fab2 .bc-lbl{display:none}#bc-fab,#bc-fab2{min-width:44px;justify-content:center}}" +   /* 320 대: ✦ 만(이름은 이름표 · 화면 읽기) — 동기화 글이 잘리지 않을 자리 (2026-12-19) */   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
     "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:calc(52px + env(safe-area-inset-top,0px));bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
     "#bc-fab:hover,#bc-fab2:hover{border-color:var(--bc-acc)}#bc-fab:focus-visible,#bc-fab2:focus-visible{outline:2px solid var(--bc-acc);outline-offset:2px}#bc-fab[hidden],#bc-fab2[hidden]{display:none}" +
     "#bc-fab .bc-star,#bc-fab2 .bc-star{font-size:14px;line-height:1;color:var(--bc-acc)}" +
@@ -3332,7 +3341,7 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
   var LPICK = LOCAL && HOOK.modelPick !== false;   // 로컬 앱은 자기 모델 줄(lmRow)
   var fab = document.createElement("button");
   fab.id = "bc-fab"; fab.type = "button"; fab.hidden = true;
-  fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy';
+  fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span><span class="bc-lbl">Brainy</span>';
   fab.setAttribute("aria-label", "Brainy 대화 열기 — 묻거나 이 앱 고쳐 달라기"); fab.setAttribute("aria-expanded", "false");
   var box = document.createElement("section");
   box.id = "bc"; box.hidden = true; box.setAttribute("aria-label", "Brainy 대화");
@@ -3452,7 +3461,7 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
     var st = g.s === "err" ? "막힘" : g.s === "run" && live ? (g.d || "하는 중") + (g.k ? " · 동작 " + g.k : "") : "✓ 끝";
     return "🤖 " + (g.n || "에이전트") + (g.w && g.w !== g.n ? " — " + g.w : "") + " · " + st;
   }
-  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); fab.setAttribute("aria-expanded", String(!box.hidden)); fab.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); syncTwin(); }   // aria-expanded: 창이 열리면 단추가 눌린 모양 — 다시 누르면 닫힌다
+  function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span><span class="bc-lbl">Brainy</span>' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); fab.setAttribute("aria-expanded", String(!box.hidden)); fab.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); syncTwin(); }   // aria-expanded: 창이 열리면 단추가 눌린 모양 — 다시 누르면 닫힌다
   /* 오른쪽 위 자리 — 앱이 동기화 표시를 머리줄 칸(#bsync-slot 등)에 넣었으면 그 바로 뒤에, 아니면 동기화 표시와 함께 오른쪽 위 묶음(#bc-top)에 (2026-12-09) */
   var engineTop = document.createElement("span"); engineTop.className = "bc-eng";   /* 「이 앱의 AI」 — 앞 단추(✦ · 동기화)와 8px 띄움 (UI·UX 기준 §2 누를 곳끼리 8px · 2026-12-19) */
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineTop, "app");

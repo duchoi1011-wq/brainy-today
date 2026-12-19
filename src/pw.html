@@ -70,7 +70,7 @@ section { display: grid; gap: 12px; }
 .top .brand > * { min-width: 0; }
 .top .sub { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .top .links { font-size: 12px; color: var(--muted); }
-.top .links a, .top .links .out { color: inherit; display: inline-flex; align-items: center; min-height: 44px; margin-block: -13px -5px; }   /* 44px 누를 곳은 위로 13px · 아래로 5px 만 넓힘(줄 밑 8px 띄움) — 아래로 13px 넓히면 밑 단추(동기화 · 브랜드)와 누르는 영역이 겹쳐 그 자리를 누르면 로그아웃이 눌렸다 (2026-12-19 Codex 재검수) */
+.top .links a, .top .links .out { color: inherit; display: inline-flex; align-items: center; min-height: 44px; margin-block: -13px 2px; }   /* 44px 누를 곳은 위로 13px · 아래로는 넓히지 않고 줄 밑 2px 더 띄움 — 밑 단추와 8px — 아래로 13px 넓히면 밑 단추(동기화 · 브랜드)와 누르는 영역이 겹쳐 그 자리를 누르면 로그아웃이 눌렸다 (2026-12-19 Codex 재검수) */
 .top .links .out { font: inherit; background: none; border: 0; padding: 0; text-decoration: underline; }
 .top .back { display: none; }
 body.work .top .back { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; font-weight: 600; text-decoration: none; }
@@ -89,7 +89,7 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
   .top-end, .top-end #bsync-slot { flex: 0 1 auto; min-width: 0; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
   #bsync-slot #bsync { min-width: 44px; max-width: 48vw; }
 }
-@media (max-width:360px){#bsync-slot #bsync{max-width:68px}.top-end #bsync-slot{row-gap:8px}.wrap{grid-template-columns:minmax(0,1fr)}}   /* 320 폭: 동기화 · ✦ · 이 앱의 AI 가 8px 씩 띄워도 화면 안에 — 동기화 글은 줄임표, 전부는 누르면 · 이름표 (2026-12-19 · 전엔 AI 단추가 오른쪽 30~44px 밖) · 칸 틀(.wrap)이 안 글 폭만큼 넓어져 머리말째 밀리던 것도 화면 폭에 맞춤 */
+@media (max-width:360px){#bsync-slot #bsync{max-width:120px}.top-end #bsync-slot{row-gap:8px}.wrap{grid-template-columns:minmax(0,1fr)}}   /* 320 폭: 동기화 · ✦ · 이 앱의 AI 가 8px 씩 띄워도 화면 안에 — 12-19 저녁: ✦ 만 · AI 앞말 숨김으로 동기화 120px · 넘치면 두 줄 (2026-12-19 · 전엔 AI 단추가 오른쪽 30~44px 밖) · 칸 틀(.wrap)이 안 글 폭만큼 넓어져 머리말째 밀리던 것도 화면 폭에 맞춤 */
 
 /* 오늘 — ✋ 내 차례 · ● 지금 하는 것 (광고 실습 adBoard 와 같은 꼴) */
 #pw-top { display: grid; gap: 12px; }
@@ -131,6 +131,7 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
 /* 첫 화면 두 칸 — 1100px 넘으면 오른쪽 340px 칸, 좁으면 한 줄로 차례대로 */
 .tmain, .tside { display: grid; gap: 20px; align-content: start; min-width: 0; }
 @media (min-width: 1100px) { #view-today { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
+@media (max-width: 1099px) { #view-today { grid-template-columns: minmax(0, 1fr); } .admine .ma .btn { white-space: normal; min-width: 0; max-width: 100%; text-align: left; } }   /* 320: 긴 「광고 실습에서 열기 — …」 단추가 한 줄로 버텨 오늘 화면이 334px 로 넓어지던 것 (2026-12-19) */
 @media (max-width: 1099px) { .tmain, .tside { display: contents; } #pw-top { order: 1; } #today-sec { order: 2; } #pw-doing { order: 3; } #pw-asks { order: 4; } #all-sec { order: 5; } #pw-doing .addoing.idle { display: none; } }   /* 폰은 오늘 할 태스크가 먼저 — 하는 것 없으면 칸을 숨김 (app-verifier 3번) */
 .tside .asks li { flex-wrap: wrap; gap: 4px 12px; } .tside .asks .when { width: 100%; } .tside .asks .ab { flex-basis: 100%; }
 .addoing.idle { border: 1px solid var(--line); }

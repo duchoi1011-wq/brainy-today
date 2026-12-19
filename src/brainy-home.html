@@ -345,7 +345,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .lgask { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; margin-top: 6px; }
 /* Brainy chat sheet */
 /* ✦ Brainy 단추 — 오른쪽 위, 맥 동기화 표시 옆 (2026-12-09 동욱 「밑에 … 차지하는데 그게 아니라 … 오른쪽 위에 동기화 버튼 옆에」). 묶음 #hm-top 은 아래 스크립트가 만든다 */
-#hm-top { position: fixed; z-index: 11; top: calc(8px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 6px; }
+#hm-top { position: fixed; z-index: 11; top: calc(8px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 8px; }   /* 누를 곳 사이 8px (2026-12-19, 전엔 6px) */
 #hm-top #bsync { position: static; }
 /* 📶 데이터 절약 스위치 — 동기화 표시 바로 뒤 (2026-12-14 동욱 「핫스팟 … 데이터가 너무 터지지 않게 … 브레이니에서 버튼」) */
 .fab.saver { color: var(--muted); padding: 0 11px 0 9px; }

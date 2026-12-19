@@ -46,7 +46,10 @@
     var title = scope === "global" ? "전체 AI" : scope === "app" ? "이 앱의 AI" : "답할 AI";
     function paint() {
       var value = state && (scope === "global" ? name(state.global) : label());
-      button.textContent = scope ? title + (value ? " · " + value : "") : label();
+      if (scope) {   // 「이 앱의 」·「전체 」는 320 대에서 숨김(.be-pre) — 이름표엔 전부 (2026-12-19)
+        var pre = document.createElement("span"); pre.className = "be-pre"; pre.textContent = title.replace(/AI$/, "");
+        button.textContent = ""; button.appendChild(pre); button.appendChild(document.createTextNode("AI" + (value ? " · " + value : "")));
+      } else button.textContent = label();
       button.setAttribute("aria-label", title + (value ? " · " + value : "") + ", 선택 변경");
     }
     button.onclick = function () { open(scope); };
@@ -91,7 +94,7 @@
     });
   }
   var style = document.createElement("style");
-  style.textContent = '.be-open{min-height:44px;min-width:54px;border:1px solid var(--bc-line,#d3d5d8);border-radius:10px;background:transparent;color:inherit;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}.be-top{white-space:nowrap;background:var(--g-bg,var(--bc-bg,Canvas));color:var(--g-fg,var(--bc-fg,CanvasText));border-radius:999px;font-weight:700}#brainy-engine-dialog label[hidden]{display:none}#brainy-engine-dialog{width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border:1px solid #d3d5d8;border-radius:18px;background:var(--g-card,#fff);color:var(--g-fg,#202124);font:15px/1.5 system-ui;z-index:100000}#brainy-engine-dialog::backdrop{background:#0005}#brainy-engine-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}#brainy-engine-dialog button,#brainy-engine-dialog select{min-height:44px;font:inherit;font-size:16px;border:1px solid #bbb;border-radius:8px;padding:7px;background:inherit;color:inherit}#brainy-engine-dialog label{display:grid;gap:6px;margin:16px 0}#brainy-engine-dialog p{font-size:13px;overflow-wrap:anywhere}';
+  style.textContent = '.be-open{min-height:44px;min-width:54px;border:1px solid var(--bc-line,#d3d5d8);border-radius:10px;background:transparent;color:inherit;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}.be-top{white-space:nowrap;background:var(--g-bg,var(--bc-bg,Canvas));color:var(--g-fg,var(--bc-fg,CanvasText));border-radius:999px;font-weight:700}#brainy-engine-dialog label[hidden]{display:none}#brainy-engine-dialog{width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border:1px solid #d3d5d8;border-radius:18px;background:var(--g-card,#fff);color:var(--g-fg,#202124);font:15px/1.5 system-ui;z-index:100000}#brainy-engine-dialog::backdrop{background:#0005}#brainy-engine-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}#brainy-engine-dialog button,#brainy-engine-dialog select{min-height:44px;font:inherit;font-size:16px;border:1px solid #bbb;border-radius:8px;padding:7px;background:inherit;color:inherit}#brainy-engine-dialog label{display:grid;gap:6px;margin:16px 0}#brainy-engine-dialog p{font-size:13px;overflow-wrap:anywhere}@media (max-width:360px){.be-top .be-pre{display:none}}';
   document.head.appendChild(style);
   window.BRAINY_ENGINE = { read: read, save: save, resolve: resolve, request: request, label: label, mount: mount, open: open };
 })();

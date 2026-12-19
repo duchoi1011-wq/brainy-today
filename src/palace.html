@@ -246,12 +246,13 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
   #pals{flex-wrap:nowrap;overflow:auto}
   #pals .chip{flex:none}
 }
+@media (pointer:coarse){.hd-links{display:block}.hd-links a,.hd-links button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;margin-block:-13px -2px}}   /* 터치 44px 누르는 곳 — 위로 13px 만 넓히고 밑 장소 칩과 8px (2026-12-19, 전엔 17~18px) */
 </style>
 
 <div class="wrap">
   <header>
     <div class="brand"><h1><img class="ln-logo" src="pl-icon-64.png" alt="" width="24" height="24">러닝 노트</h1><small id="sub">글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어</small>
-      <small class="muted" style="flex-basis:100%"><a href="../home/">← Brainy 홈</a> · <a href="../vocab/">체화 단어장</a> · <button type="button" data-brainy="out" style="font:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">로그아웃</button></small></div>
+      <small class="muted hd-links" style="flex-basis:100%"><a href="../home/">← Brainy 홈</a> · <a href="../vocab/">체화 단어장</a> · <button type="button" data-brainy="out" style="font:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer">로그아웃</button></small></div>
     <div class="chips" id="pals" style="margin-top:10px" role="group" aria-label="장소 고르기"></div>
   </header>
   <main id="view"></main>

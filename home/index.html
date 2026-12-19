@@ -32,9 +32,14 @@ html,body{max-width:100%;overflow-x:clip}
 #gate button[type=submit]{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-acc-ink)}
 #gate .gerr{color:var(--g-warn);font-size:13px;min-height:18px}
 /* 새로고침 버튼 (세 앱 공통, shim.js) — 오른쪽 위 작은 알약: 실시간 점 · ↻ · 마지막 동기화/반영 상태 */
-#bsync{position:fixed;z-index:11;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:6px;max-width:min(62vw,240px);height:30px;padding:0 11px 0 9px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#bsync{position:fixed;z-index:11;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:6px;max-width:min(62vw,240px);height:32px;padding:0 11px 0 9px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #bsync:hover{color:var(--g-fg)}#bsync:focus-visible{outline:2px solid var(--g-acc);outline-offset:2px}
 #bsync .bs-tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+/* 폰(700 이하)은 짧은 말(.bs-s), 컴퓨터는 긴 말(.bs-l) — 긴 말은 이름표 · 화면 읽기에 그대로 (shim.js bsPaint · 2026-12-19 「지난 화면 · 맞추는 …」 처럼 잘려 뜻이 안 보이던 것) */
+#bsync .bs-s{display:none}
+@media (max-width:700px){#bsync .bs-l{display:none}#bsync .bs-s{display:inline}}
+/* 터치 화면 44px (앱 규칙 「만들 때」 18) · 좁으면 줄임표 대신 두 줄 (「만들 때」 20) — 컴퓨터는 32px 한 줄 */
+@media (pointer:coarse){#bsync{height:auto;min-height:44px;padding-block:4px}#bsync .bs-tx{white-space:normal;overflow:visible;line-height:1.2;text-align:left;overflow-wrap:anywhere}#bsync-tip{top:calc(60px + env(safe-area-inset-top,0px))}}
 #bsync .bs-ic{font-size:14px;color:var(--g-acc)}
 #bsync.busy{color:var(--g-fg);border-color:var(--g-acc)}#bsync.busy .bs-ic{animation:bsspin 1s linear infinite}
 #bsync.macoff{border-style:dashed}
@@ -112,8 +117,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c851edcad9"; window.BRAINY_APP = {key: "home", name: "Brainy 홈", icon: "icon.svg", sub: "볼트와 바로 이어지는 내 하루", colls: ["cal", "chat", "icchat", "checks", "cmd", "config", "day", "dayend", "garmin", "garminup", "inbox", "insta", "ledger", "marks", "morning", "plan", "proj", "reports", "snapshot", "sync", "tasklog", "taskwork", "twchat", "vocab", "px.edit"], apps: [{"key": "hub", "name": "전체 현황", "sub": "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", "url": "../hub/", "icon": "../hub/hb-icon-192.png"}, {"key": "cw", "name": "콘텐츠 관제", "sub": "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", "url": "../cw/", "icon": "../cw/cw-icon-192.png"}, {"key": "vocab", "name": "복습 시험", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "url": "../vocab/", "icon": "../vocab/vo-icon-192.png"}, {"key": "palace", "name": "러닝 노트", "sub": "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", "url": "../palace/", "icon": "../palace/pl-icon-192.png"}, {"key": "shortcuts", "name": "맥 단축키", "sub": "볼트 위키와 같이 늘 최신인 단축키", "url": "../shortcuts/", "icon": "../shortcuts/sc-icon-192.png"}, {"key": "course", "name": "강의 실습", "sub": "강의 지도를 보며 Brainy와 한 칸씩 실습", "url": "../course/", "icon": "../course/cr-icon-192.png"}, {"key": "pw", "name": "프로젝트 작업실", "sub": "볼트 프로젝트·태스크를 Brainy와 같이 진척", "url": "../pw/", "icon": "../pw/pw-icon-192.png"}, {"key": "ad", "name": "광고 실습", "sub": "볼트 태스크와 같이 움직이는 광고 학습·집행판", "url": "../ad/", "icon": "../ad/ad-icon-192.png"}, {"key": "ads", "name": "광고 한눈에", "sub": "모든 브랜드의 광고 지표를 점검하고 바로 조율", "url": "../ads/", "icon": "../ads/ah-icon-192.png"}, {"key": "content", "name": "콘텐츠 기획", "sub": "키워드와 트렌드로 주제를 고르고 대본 초안까지", "url": "/content-plan/", "icon": "/content-plan/ct-icon-192.png"}, {"key": "bigrock", "name": "큰바위 훈련기", "sub": "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", "url": "../bigrock/", "icon": "../bigrock/br-icon-192.png"}, {"key": "pose", "name": "운동 자세", "sub": "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", "url": "../pose/", "icon": "../pose/ps-icon-192.png"}], only: {"px.edit": {app: "home"}}};</script>
-<script src="../shim.js?v=c851edcad9"></script>
+<script>window.BRAINY_VERSION = "c3624b55a3"; window.BRAINY_APP = {key: "home", name: "Brainy 홈", icon: "icon.svg", sub: "볼트와 바로 이어지는 내 하루", colls: ["cal", "chat", "icchat", "checks", "cmd", "config", "day", "dayend", "garmin", "garminup", "inbox", "insta", "ledger", "marks", "morning", "plan", "proj", "reports", "snapshot", "sync", "tasklog", "taskwork", "twchat", "vocab", "px.edit"], apps: [{"key": "hub", "name": "전체 현황", "sub": "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", "url": "../hub/", "icon": "../hub/hb-icon-192.png"}, {"key": "cw", "name": "콘텐츠 관제", "sub": "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", "url": "../cw/", "icon": "../cw/cw-icon-192.png"}, {"key": "vocab", "name": "복습 시험", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "url": "../vocab/", "icon": "../vocab/vo-icon-192.png"}, {"key": "palace", "name": "러닝 노트", "sub": "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", "url": "../palace/", "icon": "../palace/pl-icon-192.png"}, {"key": "shortcuts", "name": "맥 단축키", "sub": "볼트 위키와 같이 늘 최신인 단축키", "url": "../shortcuts/", "icon": "../shortcuts/sc-icon-192.png"}, {"key": "course", "name": "강의 실습", "sub": "강의 지도를 보며 Brainy와 한 칸씩 실습", "url": "../course/", "icon": "../course/cr-icon-192.png"}, {"key": "pw", "name": "프로젝트 작업실", "sub": "볼트 프로젝트·태스크를 Brainy와 같이 진척", "url": "../pw/", "icon": "../pw/pw-icon-192.png"}, {"key": "ad", "name": "광고 실습", "sub": "볼트 태스크와 같이 움직이는 광고 학습·집행판", "url": "../ad/", "icon": "../ad/ad-icon-192.png"}, {"key": "ads", "name": "광고 한눈에", "sub": "모든 브랜드의 광고 지표를 점검하고 바로 조율", "url": "../ads/", "icon": "../ads/ah-icon-192.png"}, {"key": "content", "name": "콘텐츠 기획", "sub": "키워드와 트렌드로 주제를 고르고 대본 초안까지", "url": "/content-plan/", "icon": "/content-plan/ct-icon-192.png"}, {"key": "bigrock", "name": "큰바위 훈련기", "sub": "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", "url": "../bigrock/", "icon": "../bigrock/br-icon-192.png"}, {"key": "pose", "name": "운동 자세", "sub": "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", "url": "../pose/", "icon": "../pose/ps-icon-192.png"}], only: {"px.edit": {app: "home"}}};</script>
+<script src="../shim.js?v=c3624b55a3"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -162,7 +167,10 @@ header>.brand{padding-right:min(46vw,190px)}
     var title = scope === "global" ? "전체 AI" : scope === "app" ? "이 앱의 AI" : "답할 AI";
     function paint() {
       var value = state && (scope === "global" ? name(state.global) : label());
-      button.textContent = scope ? title + (value ? " · " + value : "") : label();
+      if (scope) {   // 「이 앱의 」·「전체 」는 320 대에서 숨김(.be-pre) — 이름표엔 전부 (2026-12-19)
+        var pre = document.createElement("span"); pre.className = "be-pre"; pre.textContent = title.replace(/AI$/, "");
+        button.textContent = ""; button.appendChild(pre); button.appendChild(document.createTextNode("AI" + (value ? " · " + value : "")));
+      } else button.textContent = label();
       button.setAttribute("aria-label", title + (value ? " · " + value : "") + ", 선택 변경");
     }
     button.onclick = function () { open(scope); };
@@ -207,7 +215,7 @@ header>.brand{padding-right:min(46vw,190px)}
     });
   }
   var style = document.createElement("style");
-  style.textContent = '.be-open{min-height:44px;min-width:54px;border:1px solid var(--bc-line,#d3d5d8);border-radius:10px;background:transparent;color:inherit;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}.be-top{white-space:nowrap;background:var(--g-bg,var(--bc-bg,Canvas));color:var(--g-fg,var(--bc-fg,CanvasText));border-radius:999px;font-weight:700}#brainy-engine-dialog label[hidden]{display:none}#brainy-engine-dialog{width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border:1px solid #d3d5d8;border-radius:18px;background:var(--g-card,#fff);color:var(--g-fg,#202124);font:15px/1.5 system-ui;z-index:100000}#brainy-engine-dialog::backdrop{background:#0005}#brainy-engine-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}#brainy-engine-dialog button,#brainy-engine-dialog select{min-height:44px;font:inherit;font-size:16px;border:1px solid #bbb;border-radius:8px;padding:7px;background:inherit;color:inherit}#brainy-engine-dialog label{display:grid;gap:6px;margin:16px 0}#brainy-engine-dialog p{font-size:13px;overflow-wrap:anywhere}';
+  style.textContent = '.be-open{min-height:44px;min-width:54px;border:1px solid var(--bc-line,#d3d5d8);border-radius:10px;background:transparent;color:inherit;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}.be-top{white-space:nowrap;background:var(--g-bg,var(--bc-bg,Canvas));color:var(--g-fg,var(--bc-fg,CanvasText));border-radius:999px;font-weight:700}#brainy-engine-dialog label[hidden]{display:none}#brainy-engine-dialog{width:min(380px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border:1px solid #d3d5d8;border-radius:18px;background:var(--g-card,#fff);color:var(--g-fg,#202124);font:15px/1.5 system-ui;z-index:100000}#brainy-engine-dialog::backdrop{background:#0005}#brainy-engine-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}#brainy-engine-dialog button,#brainy-engine-dialog select{min-height:44px;font:inherit;font-size:16px;border:1px solid #bbb;border-radius:8px;padding:7px;background:inherit;color:inherit}#brainy-engine-dialog label{display:grid;gap:6px;margin:16px 0}#brainy-engine-dialog p{font-size:13px;overflow-wrap:anywhere}@media (max-width:360px){.be-top .be-pre{display:none}}';
   document.head.appendChild(style);
   window.BRAINY_ENGINE = { read: read, save: save, resolve: resolve, request: request, label: label, mount: mount, open: open };
 })();
@@ -289,7 +297,7 @@ header>.brand{padding-right:min(46vw,190px)}
   }
 
   /* ---------- 단추 ---------- */
-  var CSS = ".anav{display:inline-flex;align-items:center;gap:4px;flex:none}" +
+  var CSS = ".anav{display:inline-flex;align-items:center;gap:8px;flex:none}" +   /* 누를 곳 사이 8px (UI·UX 기준 §2 · 2026-12-19, 전엔 4px) */
     ".anav .anav-b{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid var(--g-line,#ccc);background:var(--g-card,#fff);color:var(--g-fg,#111);font:inherit;font-size:16px;line-height:1;text-decoration:none;cursor:pointer}" +
     ".anav .anav-b:hover{border-color:var(--g-acc,#1f5e52)}.anav .anav-b:focus-visible{outline:2px solid var(--g-acc,#1f5e52);outline-offset:2px}" +
     ".anav .anav-b[aria-disabled=true]{opacity:.45}" +
@@ -1379,7 +1387,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .lgask { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; margin-top: 6px; }
 /* Brainy chat sheet */
 /* ✦ Brainy 단추 — 오른쪽 위, 맥 동기화 표시 옆 (2026-12-09 동욱 「밑에 … 차지하는데 그게 아니라 … 오른쪽 위에 동기화 버튼 옆에」). 묶음 #hm-top 은 아래 스크립트가 만든다 */
-#hm-top { position: fixed; z-index: 11; top: calc(8px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 6px; }
+#hm-top { position: fixed; z-index: 11; top: calc(8px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 8px; }   /* 누를 곳 사이 8px (2026-12-19, 전엔 6px) */
 #hm-top #bsync { position: static; }
 /* 📶 데이터 절약 스위치 — 동기화 표시 바로 뒤 (2026-12-14 동욱 「핫스팟 … 데이터가 너무 터지지 않게 … 브레이니에서 버튼」) */
 .fab.saver { color: var(--muted); padding: 0 11px 0 9px; }
@@ -1622,7 +1630,7 @@ var NX = (function () {
      그게 같은 것끼리만 이 값으로 앞뒤를 정한다. A~D 를 아직 못 읽었으면(prio null) 모두 9 — 원래 순서 */
   function linkTier(prio, names) {
     var best = 9;
-    (names || []).forEach(function (n) { var t = tierOf({ st: "todo", prio: prioOf(prio, n), plan: -1, today: planDone(n) }, ""); if ((t === 3 || t === 4) && t < best) best = t; });
+    (Array.isArray(names) ? names : names ? [String(names)] : []).forEach(function (n) { var t = tierOf({ st: "todo", prio: prioOf(prio, n), plan: -1, today: planDone(n) }, ""); if ((t === 3 || t === 4) && t < best) best = t; });
     return best;
   }
   /* 광고 실습 과가 아직 안 열렸나(선행 조건) — 광고 실습 앱 adLocked 와 같은 규칙: 채널 트랙 과가 「할일」이고 공통 기반(채널이 아닌 첫 트랙)에 안 끝난 과가 남았으면 잠김.

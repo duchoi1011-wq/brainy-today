@@ -75,7 +75,7 @@
   }
 
   /* ---------- 단추 ---------- */
-  var CSS = ".anav{display:inline-flex;align-items:center;gap:4px;flex:none}" +
+  var CSS = ".anav{display:inline-flex;align-items:center;gap:8px;flex:none}" +   /* 누를 곳 사이 8px (UI·UX 기준 §2 · 2026-12-19, 전엔 4px) */
     ".anav .anav-b{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid var(--g-line,#ccc);background:var(--g-card,#fff);color:var(--g-fg,#111);font:inherit;font-size:16px;line-height:1;text-decoration:none;cursor:pointer}" +
     ".anav .anav-b:hover{border-color:var(--g-acc,#1f5e52)}.anav .anav-b:focus-visible{outline:2px solid var(--g-acc,#1f5e52);outline-offset:2px}" +
     ".anav .anav-b[aria-disabled=true]{opacity:.45}" +

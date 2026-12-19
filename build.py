@@ -107,9 +107,14 @@ html,body{{max-width:100%;overflow-x:clip}}
 #gate button[type=submit]{{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-acc-ink)}}
 #gate .gerr{{color:var(--g-warn);font-size:13px;min-height:18px}}
 /* 새로고침 버튼 (세 앱 공통, shim.js) — 오른쪽 위 작은 알약: 실시간 점 · ↻ · 마지막 동기화/반영 상태 */
-#bsync{{position:fixed;z-index:11;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:6px;max-width:min(62vw,240px);height:30px;padding:0 11px 0 9px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}}
+#bsync{{position:fixed;z-index:11;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:6px;max-width:min(62vw,240px);height:32px;padding:0 11px 0 9px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}}
 #bsync:hover{{color:var(--g-fg)}}#bsync:focus-visible{{outline:2px solid var(--g-acc);outline-offset:2px}}
 #bsync .bs-tx{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}}
+/* 폰(700 이하)은 짧은 말(.bs-s), 컴퓨터는 긴 말(.bs-l) — 긴 말은 이름표 · 화면 읽기에 그대로 (shim.js bsPaint · 2026-12-19 「지난 화면 · 맞추는 …」 처럼 잘려 뜻이 안 보이던 것) */
+#bsync .bs-s{{display:none}}
+@media (max-width:700px){{#bsync .bs-l{{display:none}}#bsync .bs-s{{display:inline}}}}
+/* 터치 화면 44px (앱 규칙 「만들 때」 18) · 좁으면 줄임표 대신 두 줄 (「만들 때」 20) — 컴퓨터는 32px 한 줄 */
+@media (pointer:coarse){{#bsync{{height:auto;min-height:44px;padding-block:4px}}#bsync .bs-tx{{white-space:normal;overflow:visible;line-height:1.2;text-align:left;overflow-wrap:anywhere}}#bsync-tip{{top:calc(60px + env(safe-area-inset-top,0px))}}}}
 #bsync .bs-ic{{font-size:14px;color:var(--g-acc)}}
 #bsync.busy{{color:var(--g-fg);border-color:var(--g-acc)}}#bsync.busy .bs-ic{{animation:bsspin 1s linear infinite}}
 #bsync.macoff{{border-style:dashed}}

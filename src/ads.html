@@ -42,7 +42,7 @@ h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em;line-height:1.3
 .brand #sub{font-family:var(--f-body);flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hmeta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;font-size:12px;color:var(--muted);margin-top:4px;position:relative;z-index:1}
 .hmeta .out{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
-.hmeta .links a,.hmeta .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px -5px;padding-inline:2px;color:inherit}   /* 44px 누를 곳은 위로 13px · 아래로 5px 만 넓힘(줄 밑 8px 띄움) — 아래로 13px 넓히면 밑 단추(동기화 · 브랜드)와 누르는 영역이 겹쳐 그 자리를 누르면 로그아웃이 눌렸다 (2026-12-19 Codex 재검수) */
+.hmeta .links a,.hmeta .links .out{display:inline-flex;align-items:center;min-height:44px;margin-block:-13px -3px;padding-inline:2px;color:inherit}   /* 44px 누를 곳은 위로 13px · 아래로 3px 만 넓힘 — 밑 브랜드 단추와 8px — 아래로 13px 넓히면 밑 단추(동기화 · 브랜드)와 누르는 영역이 겹쳐 그 자리를 누르면 로그아웃이 눌렸다 (2026-12-19 Codex 재검수) */
 /* 신선도 줄 — 네이버 숫자가 언제 것인지. 기준(정본 checks.staleMin, 없으면 90분)을 넘거나 못 받았으면 빨강 */
 #fresh{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-body)}
 #fresh i{width:8px;height:8px;border-radius:50%;background:var(--s-run);flex:none}

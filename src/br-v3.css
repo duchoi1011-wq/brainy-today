@@ -101,10 +101,9 @@ body.v3 header .mdl-t,body.v3 header .mic-t{display:none}
 }
 @media (max-width:359px){
   body.v3 header{padding-left:12px;padding-right:12px}
-  body.v3 header .anav{gap:2px}
   .v3 header .logo{margin-right:6px}
   /* 받침 묶음(공통, 약 322px)이 320 화면에서 왼쪽으로 12px 넘침 — 이 앱에서만 화면 안으로 줄인다(긴 글은 말줄임) */
-  body.v3 #bc-top{max-width:calc(100vw - 20px);gap:4px}
+  body.v3 #bc-top{max-width:calc(100vw - 20px);gap:8px}   /* 4px 는 자리 맞추기용이었음(근거 기록 없음) — ✦ · AI 가 320 에서 줄어 8px 로 (2026-12-19) */
   body.v3 #bc-top>*{min-width:0}
   body.v3 #bc-top #bsync{flex:0 1 auto;gap:4px;padding:0 8px 0 7px}
   body.v3 #bc-top #bc-fab{flex:none;padding:0 10px 0 8px}

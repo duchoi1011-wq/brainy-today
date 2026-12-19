@@ -483,22 +483,26 @@
   }
   function bsPaint() {
     bsMount(); if (!bs.el) return;
-    var c = bs.cmd, on = macOn(), last = bs.mac && bs.mac.seenAt ? hm(bs.mac.seenAt) : "", t, busy = false, sv = saverOn();
-    if (bs.busy) { t = "읽는 중…"; busy = true; }
-    else if (state.cached && !state.live) { if (state.offline) t = "지난 화면 · 연결 안 됨"; else { t = "지난 화면 · 맞추는 중…"; busy = true; } }   // 사본을 먼저 보여 준 동안 — 지금 보는 게 최신이 아님을 알린다 (2026-12-04)
+    var c = bs.cmd, on = macOn(), last = bs.mac && bs.mac.seenAt ? hm(bs.mac.seenAt) : "", t, s, busy = false, sv = saverOn();   // t 긴 말(컴퓨터 · 이름표) · s 폰 짧은 말 — 없으면 t 그대로 (2026-12-19)
+    if (bs.busy) { t = "읽는 중…"; s = "읽는 중"; busy = true; }
+    else if (state.cached && !state.live) { if (state.offline) { t = "지난 화면 · 연결 안 됨"; s = "연결 안 됨"; } else { t = "지난 화면 · 맞추는 중…"; s = "맞추는 중"; busy = true; } }   // 사본을 먼저 보여 준 동안 — 지금 보는 게 최신이 아님을 알린다 (2026-12-04)
     else if (bsOpen(c) && on) {
       var st = c.steps || {}; busy = true;
       t = st.total ? "반영 " + (st.n || 0) + "/" + st.total + (st.now ? " · " + st.now : "") : c.status === "보내는 중" ? "반영 대기" : "반영 중";
+      if (st.total) s = "반영 " + (st.n || 0) + "/" + st.total;
     }
-    else if (bsOpen(c)) t = "맥 꺼짐 · 켜지면 반영";
+    else if (bsOpen(c)) { t = "맥 꺼짐 · 켜지면 반영"; s = "맥 켜면 반영"; }
     else if (bsRecent(c, 10 * 60 * 1000) && c.status === "끝") t = "반영 끝 " + hm(c.doneAt);
     else if (bsRecent(c, 10 * 60 * 1000) && c.status === "멈춤") t = "반영 멈춤";
     else if (bs.err) t = bs.err;
-    else t = last ? "동기화 " + last + (on ? "" : " · 맥 꺼짐") : bs.read ? "맥 신호 없음" : "동기화";
-    bs.txt.textContent = (sv ? "📶 절약 · " : "") + t;
+    else { t = last ? "동기화 " + last + (on ? "" : " · 맥 꺼짐") : bs.read ? "맥 신호 없음" : "동기화"; if (last && !on) s = "맥 꺼짐 " + last; }
+    var L = document.createElement("span"), S = document.createElement("span");
+    L.className = "bs-l"; L.textContent = (sv ? "📶 절약 · " : "") + t;
+    S.className = "bs-s"; S.textContent = (sv ? "📶 " : "") + (s || t);
+    bs.txt.textContent = ""; bs.txt.appendChild(L); bs.txt.appendChild(S);
     bs.el.classList.toggle("busy", busy);
     bs.el.classList.toggle("macoff", !!bs.read && !on);
-    var full = "새로고침 — 다시 읽고 밀린 것 반영 · 마지막 동기화 " + (last || "모름") + " · 맥 " + (on ? "켜짐" : "꺼짐") + (sv ? " · 데이터 절약 켬(맥이 천천히 맞춤)" : "");
+    var full = t + " — 누르면 새로고침(다시 읽고 밀린 것 반영) · 마지막 동기화 " + (last || "모름") + " · 맥 " + (on ? "켜짐" : "꺼짐") + (sv ? " · 데이터 절약 켬(맥이 천천히 맞춤)" : "");
     bs.el.setAttribute("aria-label", full); bs.el.title = full;
   }
   function bsCmd(row) { return row ? Object.assign({ id: row.id }, row.data) : null; }
