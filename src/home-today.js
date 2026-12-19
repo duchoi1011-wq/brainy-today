@@ -105,7 +105,7 @@
     if (S.rtReady && m) { all = due.length; dn = due.filter(function (r) { return RTN.isDone(r, day.routine, items); }).length; }
     else { all = list.length; dn = list.filter(function (x) { return items[x.key]; }).length; }
     var p = all ? Math.round(dn / all * 100) : 0;
-    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted">오늘 반복할 일 · 체크하면 바로 저장돼요 · 요일 · 시간 · 프로젝트는 ⚙ 루틴 관리에서 · <a class="rt-skip" href="#today/day" data-act="rtskip">오늘 하루로 건너뛰기 ↓</a></p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
+    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted">오늘 반복할 일 · 체크하면 바로 저장돼요 · 줄 위 글자를 누르면 요일 · 시간 · 프로젝트를 고쳐요 · <a class="rt-skip" href="#today/day" data-act="rtskip">오늘 하루로 건너뛰기 ↓</a></p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
     if (!live) h += '<p class="notice warn" role="alert">날짜가 바뀌었어요 — 이 화면은 ' + esc(md(TODAY)) + ' 기준이라 체크를 막았어요. <button type="button" class="btn" data-act="rtreload">오늘로 새로고침</button></p>';
     if (live && S.db && !S.readOnly && !S.checksLive) h += '<p class="small muted" role="status">오늘 체크 기록을 서버에서 읽는 중이에요 — 읽은 뒤에 체크가 켜져요.</p>';
     if (!m) return h + '<p class="small muted" role="status">기본 기록 칸을 불러오는 중이에요…</p></section>';
@@ -122,8 +122,10 @@
   function rtMeta(r, w) {
     var known = !r.proj || projMain().some(function (p) { return p.name === r.proj; });
     var ok = w && S.rtReady && !S.rtBusy && !!S.main, on = !!(S.rtEd && S.rtEd.id === r.id && S.rtEd.inline);
-    return '<div class="rt-meta">' + (r.time ? '<span class="rt-time num">⏰ ' + esc(r.time) + "</span>" : "") + '<span class="rt-days-l muted">' + esc(RTN.daysLabel(r.days)) + "</span>" + (r.proj ? (known ? '<a class="rt-proj" href="#work/p/' + esc(encodeURIComponent(r.proj)) + '">📁 ' + esc(r.proj) + " →</a>" : '<span class="rt-proj muted" title="프로젝트 목록에 없어요 — 다시 골라 주세요">📁 ' + esc(r.proj) + " (없는 프로젝트)</span>") : "") +
-      '<button type="button" class="rt-set" data-act="rtedgo" data-id="' + esc(r.id) + '" aria-expanded="' + on + '" aria-label="' + esc(r.title) + ' 시간 · 요일 · 프로젝트 정하기"' + (ok ? "" : " disabled") + ">" + (on ? "닫기" : r.time ? "✏ 고치기" : "⏰ 시간 · 요일 정하기") + "</button></div>";
+    /* 줄 위 한 줄 전체가 단추 — 지금 값(시간 · 요일)을 보이고 누르면 그 자리에서 고침. 프로젝트 링크는 옆에 따로 */
+    return '<div class="rt-meta"><button type="button" class="rt-set" data-act="rtedgo" data-id="' + esc(r.id) + '" aria-expanded="' + on + '" aria-label="' + esc(r.title) + " · " + esc(RTN.daysLabel(r.days)) + (r.time ? " " + esc(r.time) : "") + ' · 시간 · 요일 · 프로젝트 고치기"' + (ok ? "" : " disabled") + ">" +
+      (r.time ? '<span class="rt-time num">⏰ ' + esc(r.time) + "</span>" : "") + '<span class="rt-days-l">' + esc(RTN.daysLabel(r.days)) + '</span><span class="rt-set-go">' + (on ? "닫기" : r.time ? "✏ 고치기" : "⏰ 시간 · 요일 정하기") + "</span></button>" +
+      (r.proj ? (known ? '<a class="rt-proj" href="#work/p/' + esc(encodeURIComponent(r.proj)) + '">📁 ' + esc(r.proj) + " →</a>" : '<span class="rt-proj muted" title="프로젝트 목록에 없어요 — 다시 골라 주세요">📁 ' + esc(r.proj) + " (없는 프로젝트)</span>") : "") + "</div>";
   }
   /* 고치기 칸 한 벌 — 오늘 루틴 줄 바로 아래(inline) · 루틴 관리 줄 둘 다 같은 칸(한 번에 하나만 열림 → id 겹침 없음) */
   function rtEditPanel(r, ok) {
