@@ -304,6 +304,7 @@ await test(7, "피드백 실패 → 다시 보내기 · 세 번에서 멈춤", a
   const T = await sing(sid, "m10-10", { cents: { 10: 60 } });
   await waitFor(`(TAKES[${JSON.stringify(T)}].fb || {}).state === "err"`, 8000, "실패 표시");
   ok(/다시 보내기 \(1\/3\)/.test(await text("#view")), "다시 보내기 단추");
+  ok(await ev(`!!document.querySelector("[data-local-tip] a")`), "AI 응답이 없을 때 측정값 안내와 마디 다시 부르기");
   await click('[data-act="fb-retry"]'); await waitFor(`TAKES[${JSON.stringify(T)}].fb.tries === 2 && TAKES[${JSON.stringify(T)}].fb.state === "err"`, 8000, "두 번째 실패");
   await click('[data-act="fb-retry"]'); await waitFor(`TAKES[${JSON.stringify(T)}].fb.tries === 3`, 8000, "세 번째 실패");
   ok(/세 번 실패해서 멈췄어요/.test(await text("#view")) && await ev(`!document.querySelector('[data-act="fb-retry"]')`), "멈춤 안내");

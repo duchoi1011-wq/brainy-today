@@ -181,8 +181,8 @@ textarea.ln-field { resize: vertical; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "39e44c0fb7"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
-<script src="../shim.js?v=39e44c0fb7"></script>
+<script>window.BRAINY_VERSION = "c58b043c4e"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
+<script src="../shim.js?v=c58b043c4e"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -4389,12 +4389,47 @@ window.VC_RESUME = () => {
 ACT["fb-retry"] = b => { const t = TAKES[b.dataset.tid]; if (t) askFeedback(t, null, true); };
 ACT["fb-stop"] = b => { const c = FB_RUN[b.dataset.tid]; if (c) c.abort(); };
 setInterval(() => { const e = document.querySelector("[data-fbclock]"); if (e) { const t = Date.parse(e.dataset.fbclock); e.textContent = Math.max(0, Math.round((Date.now() - t) / 1000)) + "초째"; } }, 1000);
+/* AI 응답 없이도 실제 측정값 하나에서 바로 다시 연습한다. AI 답변이나 기록으로 저장하지 않는다. */
+function measuredTip(s, t){
+  const h = habitFails(t).filter(x => x.pos?.length && VCH.PRE[x.id]).sort((a,b) =>
+    Number(b.w === "must") - Number(a.w === "must") || b.n - a.n)[0];
+  let pos, why, tip;
+  if (h) {
+    pos = h.pos[0];
+    why = hbName(h.id) + " · 구간에서 " + VCH.countSay(h);
+    tip = VCH.PRE[h.id].tip;
+  } else {
+    const m = (t.res?.measures || []).filter(x => !x.empty && x.st !== "ok").sort((a,b) => a.score - b.score)[0];
+    if (!m) return "";
+    pos = m.pos;
+    const ns = (m.notes || []).map(i => t.res.notes[i]).filter(Boolean);
+    const pitch = ns.filter(n => !n.missed && Number.isFinite(n.cents) && ["warn","bad"].includes(n.pSt)).sort((a,b) => Math.abs(b.cents)-Math.abs(a.cents))[0];
+    const beat = ns.find(n => !n.missed && Number.isFinite(n.onsetMs) && ["warn","bad"].includes(n.tSt));
+    const label = n => n.lyric ? "‘" + n.lyric + "’" : VCSONG.midiName(n.midi, s.key);
+    if (pitch) {
+      const high = pitch.cents > 0;
+      why = label(pitch) + " 음이 " + Math.round(Math.abs(pitch.cents)) + "센트 " + (high ? "높아요" : "낮아요") + ". 반음은 100센트예요.";
+      tip = "악보 음을 먼저 듣고 같은 모음으로 조금 " + (high ? "낮춰" : "높여") + " 불러 보세요.";
+    } else if (beat) {
+      const late = beat.onsetMs > 0;
+      why = label(beat) + " 시작이 " + (Math.abs(beat.onsetMs)/1000).toFixed(2) + "초 " + (late ? "늦어요." : "빨라요.");
+      tip = "앞마디 반주에 박을 세고 첫소리를 조금 " + (late ? "앞당겨" : "늦춰") + " 보세요.";
+    } else {
+      why = "이 마디에서 잰 점수는 " + m.score + "점이에요.";
+      tip = "악보 음과 내 녹음을 번갈아 듣고 소리가 시작하고 끝나는 곳을 맞춰 보세요.";
+    }
+  }
+  if (!Number.isInteger(pos) || pos < 1) return "";
+  return `<section class="card stack" data-local-tip><div class="sec-t">앱 측정값으로 연습하기</div>
+    <p class="small">${esc(why)}</p><div class="mark"><b>바꿀 한 가지</b><p>${esc(tip)}</p></div>
+    <a class="btn" href="#song/${esc(s.id)}/sing/m${pos}-${pos}">${IC.again} ${esc(posLabel(s,pos))}마디만 다시</a></section>`;
+}
 function fbCard(s, t){
   const f = t.fb || {}, tid = esc(t.id), gpt = `<button class="btn ghost" data-act="why" data-why="GPT 두 번째 의견은 다음 판(2단계)에 넣어요 — 지금은 Claude 한 명이 숫자를 봐요">GPT 의견 · 다음 판</button>`;
   const lim = `<p class="limit">AI는 소리를 직접 듣지 않았어요. 앱이 잰 숫자(음정 ¢ · 박자 ms · 음 길이 · 크기)로 판단해요.</p>`;
   if (f.state === "skip") return `<section class="card stack"><p class="lead">바꿀 곳이 없어요</p><p class="small">모든 마디가 ✓ 이고 포인트 · 내 기준도 맞았어요 — 맥을 부르지 않았어요. 다음 소절로 가거나 빠르기를 올려 봐요.</p></section>`;
-  if (f.state === "wait") return `<section class="card stack"><div class="row"><b>Claude 가 숫자를 보고 있어요</b><span class="sp"></span><span class="tiny muted num" data-fbclock="${esc(f.at)}"></span></div><div class="plan"><span>✓ 마디 판정 보냄</span><span class="on">● 바꿀 한 가지 고르는 중</span></div>${FB_RUN[t.id] ? `<button class="btn" data-act="fb-stop" data-tid="${tid}">그만</button>` : ""}${lim}</section>`;
-  if (f.state === "err" || f.state === "stop") return `<div class="errbox"><b>${f.state === "stop" ? "피드백을 멈췄어요" : "피드백을 못 받았어요"}</b><span>${esc(f.err || "")}</span>${(f.tries || 0) < FB_MAX ? `<button class="btn" data-act="fb-retry" data-tid="${tid}">다시 보내기 (${f.tries || 0}/${FB_MAX})</button>` : `<span class="small">세 번 실패해서 멈췄어요 — 맥이 켜져 있는지 봐 주세요.</span>`}</div>`;
+  if (f.state === "wait") return `${measuredTip(s,t)}<section class="card stack"><div class="row"><b>Claude 가 숫자를 보고 있어요</b><span class="sp"></span><span class="tiny muted num" data-fbclock="${esc(f.at)}"></span></div><div class="plan"><span>✓ 마디 판정 보냄</span><span class="on">● 바꿀 한 가지 고르는 중</span></div>${FB_RUN[t.id] ? `<button class="btn" data-act="fb-stop" data-tid="${tid}">그만</button>` : ""}${lim}</section>`;
+  if (f.state === "err" || f.state === "stop") return `${measuredTip(s,t)}<div class="errbox"><b>${f.state === "stop" ? "피드백을 멈췄어요" : "Claude 피드백을 못 받았어요"}</b><span>${esc(f.err || "")}</span>${(f.tries || 0) < FB_MAX ? `<button class="btn" data-act="fb-retry" data-tid="${tid}">다시 보내기 (${f.tries || 0}/${FB_MAX})</button>` : `<span class="small">세 번 실패해서 멈췄어요 — 맥이 켜져 있는지 봐 주세요.</span>`}</div>`;
   if (f.state !== "done" || !f.data) return needsFeedback(t) ? `<section class="card stack"><p class="small">아직 피드백을 안 받았어요.</p><button class="btn" data-act="fb-retry" data-tid="${tid}">Claude 피드백 받기</button></section>` : "";
   const d = f.data;
   return `<section class="card stack" data-learnpick data-learntitle="보컬 코치 · ${esc(s.title)}" data-learnsrc="보컬 코치 피드백">
