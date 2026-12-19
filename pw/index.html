@@ -118,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "8d6e5c4b89"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "px.edit"], only: {"px.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=8d6e5c4b89"></script>
+<script>window.BRAINY_VERSION = "a872fd3aab"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "px.edit"], only: {"px.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=a872fd3aab"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -737,7 +737,7 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
 /* 프로젝트 화면 */
 .phead { padding: 16px 18px; display: grid; gap: 8px; }
 .phead .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }   /* 320: 카드 최소 300 이 288 칸을 12px 넘던 것 (2026-12-19) */
 .pcard { padding: 14px 16px; display: grid; gap: 8px; text-decoration: none; color: var(--ink); align-content: start; }
 .pcard:hover { border-color: var(--accent); }
 .pcard .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }

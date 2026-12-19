@@ -198,7 +198,7 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
 /* 프로젝트 화면 */
 .phead { padding: 16px 18px; display: grid; gap: 8px; }
 .phead .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }   /* 320: 카드 최소 300 이 288 칸을 12px 넘던 것 (2026-12-19) */
 .pcard { padding: 14px 16px; display: grid; gap: 8px; text-decoration: none; color: var(--ink); align-content: start; }
 .pcard:hover { border-color: var(--accent); }
 .pcard .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
