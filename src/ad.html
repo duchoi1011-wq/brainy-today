@@ -399,6 +399,7 @@ body.work .lesson { gap: 10px; }
 body.work .lesson .lhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body.work .book { gap: 16px; }
 .top-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+@media (max-width:360px){#bsync-slot #bsync{max-width:76px}}   /* 320 폭: 동기화 · ✦ · 이 앱의 AI 가 8px 씩 띄워도 화면 안에 — 동기화 글은 줄임표, 전부는 누르면 · 이름표 (2026-12-19 · 전엔 AI 단추가 오른쪽 30~44px 밖) */
 @media (max-width: 760px) { body.work .top .links { display: none; } body.work #ad-toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   /* 폰 머리말 — grid 3칸(제목 · 맥 알약 · AI 단추)이 제목 칸을 한 글자 폭으로 눌렀다(작업 모드 171px · 크게 읽기 336px). 줄바꿈 되는 한 묶음으로 */
   .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
