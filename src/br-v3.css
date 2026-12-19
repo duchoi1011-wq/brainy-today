@@ -379,6 +379,7 @@ body.v3 .foot{z-index:6;background:var(--surface);border-top:1px solid var(--lin
 /* 바로 답하기 — 화면의 주 행동이라 옅은 강조 테 하나 */
 .v3 .direct{border:0;box-shadow:0 0 0 2px var(--accent-line)}
 .v3 .direct .sec-t{font-size:16px}
+.v3 .prac7>.row{gap:8px;margin:4px 4px 0}.v3 .prac7>.row .sec-t{margin:0;font-size:18px}.v3 .prac7-t{font-size:16px;line-height:1.4;margin:0 4px}.v3 .prac7>.btns .btn{background:var(--surface)}
 .v3 .me-line{background:var(--fill);border-radius:var(--r-md);padding:12px 14px}
 .v3 .opts{display:flex;flex-direction:column;gap:8px}
 .v3 .opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:52px;padding:12px 14px;border:0;border-radius:var(--r-md);background:var(--fill);color:var(--ink);cursor:pointer;font:inherit;font-size:15px;line-height:1.5}

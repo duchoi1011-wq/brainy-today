@@ -20,6 +20,7 @@
    62~66 7판 Codex 보완: 펼침(원리 · 교과서 장 · 해설) 기록 칸마다 복구 · 교과서 장 주소 · 모의 결과 미측정 · 건너뜀 · 오류 · 채점 중 구분과 고득점 실전 추천 · 누적 고른 출제 · 중복 없음 · 고유 문제 수 버튼 · 응용 · 교과서 장 → 기본 기술 · 다른 기술 목표 · 고유 시도 횟수
    68 7판 머리말 × 공통 이동(뒤 · 앞 · ⌂) × 받침 묶음 — 320~1280 · 터치 · 제목 · ← 뒤로 안 가림 · 단추 다 남음 · 넘침 없음 · 바디랭귀지 · 흐린 글 대비 4.5:1
    67 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… BR_REAL_BOOK=… — ns-l1/hm-rename 원리 재현 · 응용 20 · 교과서 장 · rm-compliment 버튼 · 고른 출제 · 목표
+   70 기술 화면 「지금 연습」(2026-12-19 「정보만 있고 연습할 칸이 없다」): 제목 바로 아래 · 첫 화면(390×844)에 상황과 답 칸 · 그 자리에서 답 → 채점 · 다른 상황 · 쓰던 글 · 다시 그려도 같은 상황
    31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -1199,8 +1200,8 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(54, "실제 �
   const miss = coverage5(RV, RS); ok(!miss.length, "기준 대조 빠짐: " + miss.join(" / "));
   await fresh({ seed: { "br.data/v3": RV, "br.data/sit": RS }, hash: "#a/dir/hm-rename" }); await waitFor(`V3D && SITD && document.querySelector('[data-v5m="learn"]')`, 8000, "실제 이름 붙이기");
   /* 7판 화면 — 이름 붙이기 방향: 핵심 정보 → 상세 위키 → 관련 상황(바로 답하기) · 방법 고르기는 「다른 연습 방법」 안(열면 그대로 고를 수 있음) */
-  const d7 = await ev(`(() => { const h = document.getElementById("view").innerHTML, m = document.querySelector('details[data-keep="dirm"]'); return { o: [h.indexOf("techc"), h.indexOf("상세 위키"), h.indexOf("sits7")], m: !!(m && m.querySelector('[data-v5m="learn"]') && m.querySelector('[data-v5m="check"]')), n: document.querySelectorAll("details.sits7 .sitc").length }; })()`);
-  ok(d7.o.every(i => i >= 0) && d7.o[0] < d7.o[1] && d7.o[1] < d7.o[2] && d7.m && d7.n > 0, "실제 이름 붙이기 7판 방향 화면: " + JSON.stringify(d7));
+  const d7 = await ev(`(() => { const h = document.getElementById("view").innerHTML, m = document.querySelector('details[data-keep="dirm"]'); return { o: [h.indexOf('id="v7-prac"'), h.indexOf("techc"), h.indexOf("상세 위키"), h.indexOf("sits7")], m: !!(m && m.querySelector('[data-v5m="learn"]') && m.querySelector('[data-v5m="check"]')), n: document.querySelectorAll("details.sits7 .sitc").length }; })()`);
+  ok(d7.o.every(i => i >= 0) && d7.o[0] < d7.o[1] && d7.o[1] < d7.o[2] && d7.o[2] < d7.o[3] && d7.m && d7.n > 0, "실제 이름 붙이기 7판 방향 화면: " + JSON.stringify(d7));
   const r = await ev(`(() => { const T = ${JSON.stringify(T5)}, out = {};
     T.forEach(k => { const L = sitAll().filter(x => sitHay(x).includes(nq(k))); out[k] = L.length; });
     const hum = areas().find(a => /유머/.test(a.name)).id, body = areas().find(a => /바디|몸짓/.test(a.name)).id;
@@ -1381,8 +1382,8 @@ await test(57, "7판 첫 화면 · 방향 · 상황 — 네 영역 목차(방향
   ok(await ev(`[...document.querySelectorAll(".tile.toc .m7.na")].length >= 4 && !/0%/.test(document.querySelector(".tiles.toc7").textContent)`), "기록 없는 영역이 미측정이 아니라 숫자");
   ok(await wide7(), "첫 화면 390px 가로 넘침");
   await ev(`location.hash = "#a/dir/so-a"; true`); await waitFor(`document.querySelector(".techc")`, 6000, "방향 화면");
-  const order = await ev(`(() => { const m = document.getElementById("main") || document.body, h = m.innerHTML; return [h.indexOf("techc"), h.indexOf("상세 위키"), h.indexOf("sits7")]; })()`);
-  ok(order.every(i => i >= 0) && order[0] < order[1] && order[1] < order[2], "방향 화면 순서가 핵심 정보 → 위키 → 상황 아님: " + order);
+  const order = await ev(`["#v7-prac", ".techc", 'a.btn[href="#a/wiki/so-a"]', "details.sits7"].map(s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; })`);   /* 화면 위치로 — 글자 찾기는 묶인 스타일 · 코드 속 같은 이름에 걸린다 */
+  ok(order.every(i => i >= 0) && order[0] < order[1] && order[1] < order[2] && order[2] < order[3], "방향 화면 순서가 지금 연습 → 핵심 정보 → 위키 → 상황 아님: " + order);
   ok(await ev(`!!document.querySelector('a[href="#a/wiki/so-a"]') && document.querySelectorAll("details.sits7 .sitc").length >= 1`), "위키 링크 · 관련 상황 없음");
   ok(await ev(`(() => { const d = document.querySelector('details[data-keep="dirm"]'); return d && !d.open && d.querySelector("[data-v5m]"); })()`), "방법 목록이 접혀 있지 않음");
   ok(await wide7(), "방향 화면 가로 넘침");
@@ -1812,6 +1813,34 @@ await test(69, "받아쓰기(2026-12-19) — 말하는 동안 글이 칸에 보�
   await ev(`window.webkitSpeechRecognition = undefined; window.SpeechRecognition = undefined; render(); true`); await sleep(100);
   ok(await ev(`!!document.querySelector("[data-v7dict]")`), "받아쓰기 없는 화면에서 단추가 사라짐");
   await click("[data-v7dict]"); ok(/키보드의 🎤/.test(await toastText()), "받아쓰기 없는 화면 안내 없음");
+  noErrors();
+});
+
+await test(70, "기술 화면 「지금 연습」 — 제목 바로 아래 상황 + 답 칸이 첫 화면에 · 눌러 들어가지 않고 답 → 채점 · 다른 상황 · 쓰던 글 유지", async () => {
+  await fresh6({ hash: "#a/dir/hm-r" }); await waitFor(`document.getElementById("v7-prac") && document.getElementById("v7-say")`, 8000, "기술 화면 지금 연습 칸");
+  const g = await ev(`(() => { const R = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; }, h = R(".whead"), p = R("#v7-prac"), s = R("#v7-say"), c = R(".techc"), b = document.querySelector("#v7-prac [data-v7ans]");
+    return { ih: innerHeight, head: h && h.bottom, prac: p && p.top, say: s && s.top, core: c && c.top, sit: b && b.dataset.v7ans, w: b && b.dataset.v7w, ctx: !!document.querySelector("#v7-prac .ctx .say4"), learn: !!document.querySelector('#v7-prac [data-v5m="learn"]'), more: document.querySelector("#v7-prac a.btn").getAttribute("href") }; })()`);
+  ok(g.head <= g.prac && g.prac < g.core, "지금 연습이 제목과 핵심 정보 사이가 아님: " + JSON.stringify(g));
+  ok(g.prac < g.ih * 0.75 && g.say < g.ih, "첫 화면(스크롤 전)에 연습 칸 · 답 쓰는 칸이 안 보임: " + JSON.stringify(g));
+  ok(g.ctx && g.w === "hm-r" && /^h[12]$/.test(g.sit) && g.more === "#a/sit/" + g.sit + "/hm-r", "상황 맥락 · 고른 기술 · 자세히 링크: " + JSON.stringify(g));
+  ok(await ev(`/지금 연습/.test(document.querySelector(".whead").textContent) && !/예시 보고 따라 하기.부터/.test(document.querySelector(".whead").textContent)`), "기록 없을 때 안내가 지금 연습을 가리키지 않음");
+  ok(await wide7(), "기술 화면 가로 넘침");
+  /* 다른 상황 → 바뀜 · 다시 그려도 그대로 · 처음 상황에 쓰던 글은 돌아오면 그대로 */
+  await ans7("#v7-say", "커피가 오늘 주인공이네요", "웃으며 컵을 들어 보임");
+  await click("[data-v7dnext]"); await sleep(120);
+  const s2 = await ev(`document.querySelector("#v7-prac [data-v7ans]").dataset.v7ans`);
+  ok(s2 && s2 !== g.sit && (await ev(`document.getElementById("v7-say").value`)) === "", "다른 상황으로 안 바뀜: " + g.sit + " → " + s2);
+  await ev(`render(); true`); await sleep(120); ok((await ev(`document.querySelector("#v7-prac [data-v7ans]").dataset.v7ans`)) === s2, "다시 그리니 상황이 바뀜");
+  await click("[data-v7dnext]"); await sleep(120);
+  ok((await ev(`document.querySelector("#v7-prac [data-v7ans]").dataset.v7ans`)) === g.sit && (await ev(`document.getElementById("v7-say").value`)) === "커피가 오늘 주인공이네요", "처음 상황으로 돌아오니 쓰던 글이 없음");
+  /* 그 자리에서 답 → 연습 화면 · 채점 · 기술 유지 */
+  await click("#v7-prac [data-v7ans]");
+  await waitFor(`Object.values(PLAYS).some(p => p.sit === "${g.sit}" && p.wsel === "hm-r" && !p.mock && (p.turns[0] || { tries: [] }).tries.some(t => t.sc))`, 8000, "기술 화면에서 답한 것 채점");
+  ok(/^#a\/p\//.test(await ev(`location.hash`)), "답한 뒤 연습(채점) 화면으로 안 감: " + await ev(`location.hash`));
+  ok((await ev(`Object.values(PLAYS).filter(p => p.sit === "${g.sit}").length`)) === 1, "한 번 답했는데 기록이 여러 개");
+  /* 돌아오면 — 푼 상황 대신 안 푼 상황이 먼저 */
+  await ev(`(() => { Object.values(PLAYS).forEach(p => { if (p.state === "scored") finishLocal(p); }); location.hash = "#a/dir/hm-r"; return true; })()`); await waitFor(`document.getElementById("v7-prac") && route().sub === "dir"`, 6000, "기술 화면으로");
+  await sleep(120); ok((await ev(`(document.querySelector("#v7-prac [data-v7ans]") || { dataset: {} }).dataset.v7ans`)) === s2, "푼 뒤에도 같은 상황이 먼저 나옴");
   noErrors();
 });
 

@@ -68,7 +68,7 @@ function quick7(v){
 
 /* ── 상황 바로 답하기 (#<v>/sit/<상황>/<기술> 맨 위) ── */
 const ansKey = (id, w) => "br.v7a." + id + "." + (w || "0");
-function sitDirect(v, x, sw){
+function sitDirect(v, x, sw, embed){   /* embed — 기술 화면 「지금 연습」 안: 그 칸 제목이 있으니 「바로 답하기」 제목 줄은 뺀다(답 칸이 첫 화면에 들어오게) */
   const chan = chanOf(x.category), R = sitRubric(x, chan, sw);
   if (sw && !sitFits(x, sw)) return "";
   if (!R.length) return `<p class="tiny muted">이 상황엔 이 채널에서 채점할 기준이 없어요 — 다른 상황을 골라요.</p>`;
@@ -76,14 +76,40 @@ function sitDirect(v, x, sw){
   if (L && L.state !== "turn" && L.state !== "scored") return `<section class="card stack tight direct"><h3 class="sec-t">바로 답하기</h3><p class="small">${L.state === "wait" ? "보낸 답을 채점하는 중이에요." : "하던 연습이 있어요."}</p><a class="btn pri" href="#${v}/p/${esc(L.id)}">그 화면 보기 ›</a></section>`;
   if (!x.opening) return `<section class="card stack tight direct"><h3 class="sec-t">바로 답하기</h3><p class="small">이 상황은 상대 첫 말이 정해져 있지 않아요 — 코치가 첫 말을 만들면 바로 답해요.</p><button type="button" class="btn pri" data-v4go="${esc(x.id)}" data-v4mode="write"${sw ? ` data-v4w="${esc(sw)}"` : ""}>▶ 첫 말 받고 답하기</button></section>`;
   const k = ansKey(x.id, sw), nb = rubBody(R, chan), nv = rubVoice(R, chan), chat = chan === "chat";
-  return `<section class="card stack tight direct" aria-labelledby="v7-dq"><h3 class="sec-t" id="v7-dq">바로 답하기 <span class="tiny muted">힌트 없이 내 말로 · 해설은 채점 뒤에</span></h3>
+  return `<section class="card stack tight direct" ${embed ? `aria-label="바로 답하기"` : `aria-labelledby="v7-dq"`}>${embed ? "" : `<h3 class="sec-t" id="v7-dq">바로 답하기 <span class="tiny muted">힌트 없이 내 말로 · 해설은 채점 뒤에</span></h3>`}
     <label class="lb" for="v7-say">${chat ? "보낼 답" : "내 말"}${!chat && chan !== "phone" ? ` <span class="tiny muted">· 말 없이 행동만 했다면 비워요</span>` : ""}</label>
     <textarea class="in" id="v7-say" data-draft="${esc(k)}" style="min-height:72px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
     ${dictBtn("data-v7dict")}
     ${chat ? "" : nv ? `<label class="lb" for="v7-body">내 목소리 · 쉼 <span class="pill me">채점해요</span></label><input class="in" id="v7-body" data-draft="${esc(k)}.b" placeholder="예: 평소 속도로 · 한 박자 쉬고">`
       : chan === "phone" ? "" : `<label class="lb" for="v7-body">내가 한 행동 · 몸짓 ${nb ? `<span class="pill me">채점해요</span>` : `<span class="tiny muted">선택</span>`}</label><input class="in" id="v7-body" data-draft="${esc(k)}.b" placeholder="예: 휴대폰을 내려놓고 몸을 상대 쪽으로 돌림">`}
     <button type="button" class="btn pri big" data-v7ans="${esc(x.id)}" data-v7w="${esc(sw || "")}">이걸로 답하기 · 채점</button>
-    <p class="tiny muted">쓰는 글은 이 기기에 바로 저장돼요 — 위키 · 교과서에 갔다 와도 그대로예요.</p></section>`;
+    <p class="tiny muted">${embed ? "힌트 없이 내 말로 · 해설은 채점 뒤에 · " : ""}쓰는 글은 이 기기에 바로 저장돼요 — 위키 · 교과서에 갔다 와도 그대로예요.</p></section>`;
+}
+/* ── 기술 화면 「지금 연습」 (#<v>/dir/<id> 제목 카드 바로 아래, 2026-12-19 「정보만 있고 연습할 칸이 없다」) ──
+   이 기술 상황 하나의 맥락 + 「바로 답하기」(sitDirect — 상황 화면과 같은 칸 · 같은 채점)를 눌러 들어가지 않고 그대로 편다.
+   고르는 순서는 무작위 없이(다시 그려도 같은 상황 · 쓰던 글 유지): 「다른 상황」으로 고른 것(그 뒤 새 기록이 없을 때만) → 안 푼 것 → 배우기 · 단계 없음 · 새 문제 · 상황극 차례(새 문제는 배운 뒤에 남게) → 연습이 적은 것. */
+const dpKey = wid => "br.v7dp." + wid;
+function dirSits(w){
+  const L = techPool(w.id), n = x => sitStats(x.id).n, st = { learn: 0, check: 2, play: 3 };
+  return L.map((x, i) => ({ x, i, k: [solved(x.id) ? 1 : 0, x.stage in st ? st[x.stage] : 1, n(x)] })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i).map(o => o.x);
+}
+function dirSit(w){
+  const L = dirSits(w), s = lsGet(dpKey(w.id), null), keep = s && L.find(x => x.id === s.id && sitStats(x.id).n === s.n);
+  return keep || L[0] || null;
+}
+function dirPractice(v, w){
+  const L = dirSits(w), x = dirSit(w);
+  if (!x) return `<section class="card stack tight prac7" id="v7-prac"><h3 class="sec-t">✍️ 지금 연습</h3><p class="small">이 기술엔 바로 답할 상황이 아직 없어요 — 코치가 장면을 만들면 바로 답해요.</p><button type="button" class="btn pri" data-v7dmore>코치가 만든 장면으로 연습 ›</button></section>`;
+  const canL = L.some(y => POOL5.learn(y, w)), g = sitGoal(x, w.id);   /* 목표 줄은 이 상황만의 목표일 때만 — 기술 목표는 바로 아래 핵심 정보에 있다 */
+  return `<section class="stack tight prac7" id="v7-prac" aria-labelledby="v7-prac-t"><div class="row"><h3 class="sec-t" id="v7-prac-t">✍️ 지금 연습</h3><span class="sp"></span>${L.length > 1 ? `<button type="button" class="btn sm" data-v7dnext="${esc(w.id)}">다른 상황 ↻</button>` : ""}</div>
+    <p class="prac7-t"><b>${esc(x.title)}</b> <span class="tiny muted">${catIcon(x.category)} ${esc(x.category)} · 상황 ${L.indexOf(x) + 1}/${L.length}</span></p>${sitCtx(x, g && g !== w.goal ? g : "")}${sitDirect(v, x, w.id, true)}
+    <div class="btns">${canL ? `<button type="button" class="btn sm" data-v5t="${esc(w.id)}" data-v5m="learn">👀 예시 보고 따라 하기</button>` : ""}<a class="btn sm" href="#${v}/sit/${encodeURIComponent(x.id)}/${encodeURIComponent(w.id)}">이 상황 자세히 ›</a></div></section>`;
+}
+function dirNext(wid){
+  const w = wikiOf(wid); if (!w) return;
+  const L = dirSits(w), cur = dirSit(w), n = L[(L.indexOf(cur) + 1) % L.length];
+  if (n) lsPut(dpKey(w.id), { id: n.id, n: sitStats(n.id).n });
+  render();
 }
 function directAnswer(v, id, wid){
   const x = sitOf(id); if (!x) { toast("이 상황을 못 찾았어요"); return; }
@@ -349,6 +375,8 @@ window.BR_V7_CLICK = function (e, t, r){
   const q = s => t.closest(s); let b;
   if ((b = q("[data-v7back]"))) { if ((history.state || {}).brPrev === b.getAttribute("href")) { e.preventDefault(); history.back(); } return true; }
   if ((b = q("[data-v7ans]"))) { directAnswer(r.v, b.dataset.v7ans, b.dataset.v7w || ""); return true; }
+  if ((b = q("[data-v7dnext]"))) { dirNext(b.dataset.v7dnext); return true; }
+  if (q("[data-v7dmore]")) { const d = document.querySelector('details[data-keep="dirm"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } return true; }
   if ((b = q("[data-v7real]"))) { realFrom7(b.dataset.v7real, b.dataset.v7w || "", b.dataset.v7p || ""); return true; }
   if ((b = q("[data-v7fgo]"))) { favGo7(r.v, b.dataset.v7fgo); return true; }
   if ((b = q("[data-v7mock]"))) { mockStart(r.v, +b.dataset.v7mock || 4); return true; }

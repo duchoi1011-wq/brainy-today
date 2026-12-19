@@ -81,17 +81,17 @@ function bookBlock(v, wid, open){
     <div class="btns" data-learnskip>${LNbtn(c, u)}<a class="btn sm" href="#${v}/book/${esc(u.id)}/${esc(c.id)}">교과서에서 이 장</a></div></details>`).join("")}</section>`;
 }
 const LNbtn = (c, u) => window.LN ? LN.btn({ t: c.title, flow: howSecs(c.md).map(s => s.h + " — " + mdPlain(s.md).slice(0, 120)).slice(0, 8), src: "큰바위 교과서 · " + u.title, full: c.md }, "📒 학습 노트로") : "";
-function dirView(v, id){   /* 7판 — 핵심 정보 · 교과서 · 상세 위키 → 관련 상황 예시(눌러서 바로 답하기). 방법 고르기 · 코치 새 장면 · 응용은 「다른 연습 방법」에 접는다 */
+function dirView(v, id){   /* 7판 — 제목 → 「지금 연습」(상황 하나 + 답 칸, br-v7.js dirPractice) → 핵심 정보 · 교과서 · 상세 위키 → 관련 상황 예시(눌러서 바로 답하기). 방법 고르기 · 코치 새 장면 · 응용은 「다른 연습 방법」에 접는다 */
   const d = dirOf(id); if (!d) return `<div class="center card stack tight"><p class="lead">이 훈련 방향을 못 찾았어요</p><a class="btn" href="#${v}">처음으로</a></div>`;
   const A = areaOf(d.area), it = (d.items || []).map(wikiOf).filter(Boolean);
   const w0 = wikiOf(d.id) || it[0], m = m7Dir(d.id);
-  const head = `<section class="card stack tight whead ${tone(d.area)}"><div class="row"><span class="pill">${areaIcon(A)} ${esc(A ? A.name : "")} · 기술</span><span class="sp"></span><a href="#${v}/score/${esc(d.id)}" aria-label="체득 근거 보기" style="text-decoration:none">${m7Chip(m)}</a></div><h2 class="lead">${esc(d.name)}</h2><p class="sub">${esc(d.one || "")}</p>${w0 && w0.goal ? `<p class="ctx-goal"><span class="ctx-k">연습 목표</span>${esc(w0.goal)}</p>` : ""}${w0 ? techStats(w0) : ""}
+  const head = `<section class="card stack tight whead ${tone(d.area)}"><div class="row"><span class="pill">${areaIcon(A)} ${esc(A ? A.name : "")} · 기술</span><span class="sp"></span><a href="#${v}/score/${esc(d.id)}" aria-label="체득 근거 보기" style="text-decoration:none">${m7Chip(m)}</a></div><h2 class="lead">${esc(d.name)}</h2><p class="sub">${esc(d.one || "")}</p>${w0 ? techStats(w0) : ""}
     <div class="btns">${favStar7("dir:" + d.id, d.name)}${w0 ? realBtn7("", w0.id) : ""}</div></section>`;
   const w = w0; if (!w) return head;
   const L = techPool(w.id);
   const sits = L.length ? `<details class="more sits7" data-keep="sits:${esc(w.id)}"${keepOpen("sits:" + w.id, true)}><summary>관련 상황 예시 ${L.length}개 — 눌러서 바로 답하기</summary><div class="sitlist">${L.slice(0, 8).map(x => sitCard(v, x, w.id)).join("")}</div>${L.length > 8 ? `<details class="more"><summary>나머지 ${L.length - 8}개</summary><div class="sitlist">${L.slice(8, 48).map(x => sitCard(v, x, w.id)).join("")}</div></details>` : ""}</details>`
-    : `<section class="card stack tight"><h3 class="sec-t">관련 상황 예시</h3><p class="small">이 기술에 바로 답할 상황이 아직 없어요 — 아래 「다른 연습 방법」에서 코치가 장면을 만들어요.</p></section>`;
-  return `<div class="two"><div class="stack">${head}${techCard(v, w, true, "core:" + w.id)}${bookBlock(v, w.id)}<a class="btn" href="#${v}/wiki/${esc(w.id)}">▤ 상세 위키 — 원리 · 근거 · 단서 ›</a>${sits}
+    : "";
+  return `<div class="two"><div class="stack">${head}${dirPractice(v, w)}${techCard(v, w, true, "core:" + w.id)}${bookBlock(v, w.id)}<a class="btn" href="#${v}/wiki/${esc(w.id)}">▤ 상세 위키 — 원리 · 근거 · 단서 ›</a>${sits}
     <details class="more" data-keep="dirm"${keepOpen("dirm", false)}><summary>다른 연습 방법 — 따라 하기 · 반복 · 새 문제 · 비교 · 상황극 · 코치 새 장면 · 응용</summary><div class="stack">${techModes(v, w)}
     <section class="stack tight"><h3 class="sec-t">코치가 새 장면 만들기 <span class="tiny muted">골라서 바로 상황극 · 3턴</span></h3>${sceneBtns(v, w)}</section>${applyList(v, w)}</div></details></div><aside class="side stack">${WIDE.matches ? rubricPeek(w) + WT.slot("dir-" + id, coachCfg()) : rubricPeek(w)}</aside></div>`;
 }
