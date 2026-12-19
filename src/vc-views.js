@@ -245,15 +245,39 @@ function cmpProgress(el, ms){
     singPaint(s, tl, sp, { songMs: ms, voice: [] });
   }
 }
+/* 동기화·화면 회전으로 단추가 교체돼도 같은 곡, 구간과 소리만 이어 준다. */
+function cmpMatch(old, key){
+  if (old.isConnected) return old;
+  return [...document.querySelectorAll(".cmp, #sg-foot")].find(e =>
+    e.id === old.id && e.classList.contains("dock") === old.classList.contains("dock") &&
+    ["sid", "from", "to"].every(k => e.dataset[k] === old.dataset[k]) &&
+    (e.id === "sg-foot" ? e.querySelector(key === "mr" ? "[data-act=preview-mr]" : "[data-act=orig-first]") :
+      [...e.querySelectorAll("[data-act=cmp]")].some(b => b.dataset.k === key)));
+}
+function restoreCursors(old){
+  for (const prev of old) {
+    const key = prev.dataset.k, el = cmpMatch(prev,key);
+    if (!el || !el.querySelector(".cmp-range")) continue;
+    el.dataset.ms = cmpCursor(prev); el.dataset.k = key;
+    if (CMP.el === prev) CMP.el = el;
+    cmpProgress(el, +el.dataset.ms);
+    el.querySelectorAll("[data-act=cmp]").forEach(b => {
+      b.classList.toggle("on", b.dataset.k === key);
+      b.setAttribute("aria-pressed", b.dataset.k === key);
+    });
+    if (CMP.el === el) cmpPaint();
+  }
+}
 async function cmpPlay(el, k, fromMs){
   const s = songOf(el.dataset.sid), to = +el.dataset.to, a = +el.dataset.a; if (!s) return;
   if (fromMs >= to) fromMs = +el.dataset.from;
   cmpOff();
-  const gen = CMP.gen, c = VA.ctx(), tl = tlOf(s);
+  const gen = CMP.gen, hash = location.hash, c = VA.ctx(), tl = tlOf(s);
   el.dataset.k = k; el.dataset.ms = fromMs;
   let clock, pos;
   if (c.state !== "running") await c.resume();
-  if (gen !== CMP.gen || !el.isConnected) return;
+  if (gen !== CMP.gen || location.hash !== hash) return;
+  el = cmpMatch(el,k); if (!el) return;
   if (k === "score") {
     const N = tl.notes.filter(x => x.sing && !x.tiedInto && x.startMs + x.durMs > fromMs && x.startMs < to).map(x => {
       const startMs = Math.max(x.startMs, fromMs);
@@ -262,7 +286,8 @@ async function cmpPlay(el, k, fromMs){
     await VA.playNotes(N, fromMs); if (gen !== CMP.gen) return; CMP.t0 = c.currentTime + 0.08;
   } else {
     const rec = k.startsWith("rec:"), t = rec && TAKES[k.slice(4)], buf = await VA.buffer(rec ? k : k + ":" + s.id);
-    if (gen !== CMP.gen || !el.isConnected) return;
+    if (gen !== CMP.gen || location.hash !== hash) return;
+    el = cmpMatch(el,k); if (!el) return;
     if (!buf || (rec && !t)) { toast(rec ? "이 녹음은 부른 기기에만 있어요" : "이 기기에 음원이 없어요"); return; }
     clock = rec ? null : VCSONG.sourceClock(s, tl, k, a);
     pos = rec ? t.rec.at + fromMs - t.rec.fromMs : clock.fileMs(fromMs);
@@ -275,6 +300,7 @@ async function cmpPlay(el, k, fromMs){
     await VA.playBuf(buf, pos / 1000, duration / 1000, k === "mr" ? prefOf().mrVol : 0.9, rec ? CMP.volume : null, t?.rec?.level);
     if (gen !== CMP.gen) return; CMP.t0 = c.currentTime + 0.05;
   }
+  el.dataset.k = k; el.dataset.ms = fromMs;
   Object.assign(CMP, { el, k, ms0: fromMs, to, on: true, hash: location.hash, clock, pos }); cmpPaint(); CMP.raf = requestAnimationFrame(cmpTick);
 }
 function cmpNow(){
@@ -290,11 +316,7 @@ function cmpTick(){
   if (location.hash !== CMP.hash || cmpNow() >= CMP.to) { cmpOff(); return; }
   /* 피드백 동기화로 같은 화면을 다시 그려도 재생 위치를 잃지 않는다. */
   if (!CMP.el.isConnected) {
-    const old = CMP.el;
-    const el = [...document.querySelectorAll(".cmp, #sg-foot")].find(e =>
-      e.id === old.id && e.classList.contains("dock") === old.classList.contains("dock") &&
-      ["sid", "from", "to"].every(k => e.dataset[k] === old.dataset[k]) &&
-      (e.id === "sg-foot" || [...e.querySelectorAll("[data-act=cmp]")].some(b => b.dataset.k === CMP.k)));
+    const el = cmpMatch(CMP.el, CMP.k);
     if (!el) { cmpOff(); return; }
     CMP.el = el; el.dataset.k = CMP.k; cmpPaint();
   } else cmpPaint(true);

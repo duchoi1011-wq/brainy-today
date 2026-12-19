@@ -143,6 +143,8 @@ let renderT = 0;
 const safeRender = () => { const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT") && document.getElementById("view").contains(a)) { clearTimeout(renderT); renderT = setTimeout(safeRender, 1500); return; } if (window.VA && VA.busy()) return; render(); };
 function render(){
   const r = route(), V = document.getElementById("view");
+  const cursors = V.dataset.route === location.hash ? document.querySelectorAll(".cmp[data-ms], #sg-foot[data-ms]") : [];
+  V.dataset.route = location.hash;
   const work = WORK.includes(r.v), hrow = document.querySelector("#hd .hd-row");
   document.body.classList.toggle("work", work);
   /* 일하는 화면은 탭 줄이 없으니 나가는 길(「← 곡 이름」 줄)을 폰에서 내려도 붙여 둔다 — 공통 phone-fit 의 [data-pf-keep]. 다른 화면은 머리말이 통째로 올라간다 */
@@ -158,6 +160,7 @@ function render(){
   if (paper && mediaSong && have("pdf:" + mediaSong.id)) showPaper(mediaSong, paper);
   document.getElementById("sheetwrap").innerHTML = SHEET[r.v] ? SHEET[r.v](r) : "";
   if (AFTER[r.v]) try { AFTER[r.v](r); } catch (e) { console.error(e); }
+  if (cursors.length) restoreCursors(cursors);
   WT.mount();
   if (window.LN && LN.scan) try { LN.scan(); } catch (e) {}
 }
