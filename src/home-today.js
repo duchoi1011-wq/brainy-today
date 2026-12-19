@@ -257,25 +257,62 @@
     rtSave(res, res.item ? "「" + res.item.title + "」 고쳤어요 · " + rtWhenMsg(res.item) : "").then(function (ok) { if (ok) { S.rtEd = null; render(); } });
   }
   /* 주소 #today/routine — 이 카드로(들어올 때 한 번). 「오늘 하루로 건너뛰기」는 #today/day 로 주소를 바꾸고 그 칸으로 */
-  /* ---------- 🔔 알림 · 예약 확인 (#today-alerts · 주소 #today/alerts, 2026-12-19 동욱 「예약 같은 후크와 그걸 컨펌하는 역할을 이 브레이닝 홈에서」).
+  /* ---------- ✅ 확인 · 컨펌 (#today-alerts · 주소 #today/alerts = #today/confirm, 2026-12-19 동욱 「예약 같은 후크와 그걸 컨펌하는 역할을 이 브레이닝 홈에서」
+       → 「브레이니 홈에서 결산과 예약 후크등을 전반적으로 확인하고 컴펌하는 칸을 만들도록 해 . 앱이나 t3로 바로가게 하고」).
+     한 칸에 셋: 🗳 결산(읽기 + 바로가기 — 여기서 저장 안 함, 정하는 곳은 기록 탭 #notes/led) · ⏰ 예약 작업 · 🪝 후크(✓ 확인 = marks/alerts).
+     줄마다 「↗ 앱」(go — ALERTS.safeGo 를 지난 것만) · 「🧵 T3로」(home-t3.js 의 같은 확인 칸 — 열쇠 al:<id> · 결산은 st:ledger).
      재료 sync/alerts(맥 alerts_app.py) · 확인 marks/alerts — 서버에서 한 번 읽은 뒤에만 쓰고(S.alReady) 실패하면 되돌림. 계산은 home-alerts.js ALERTS */
   function alWhen(iso) { return iso ? iso.slice(5, 10).replace("-", "/") + " " + iso.slice(11, 16) : "기록 없음"; }
   function alRow(x, fresh) {
     var ico = x.ok === "실패" ? "⛔" : x.ok === "기다림" ? "✋" : x.ok === "성공" ? "✓" : x.ok === "도는 중" ? "⏳" : "?";
-    var ok = S.alReady && !S.alBusy && !!S.db && !S.readOnly;
-    return '<li class="al-row' + (ALERTS.needs(x) ? " al-bad" : "") + '"><div class="al-main"><b>' + ico + " " + esc(x.title) + '</b><span class="small muted">' + esc(ALERTS.kindLabel(x.kind)) + " · " + esc(x.when || "") + " · 마지막 " + esc(alWhen(x.last)) + '</span><span class="small">' + esc(x.ok) + (x.note ? " — " + esc(x.note) : "") + "</span></div>" +
-      (fresh && x.last ? '<button class="btn al-btn" data-act="alsee" data-id="' + esc(x.id) + '"' + (ok ? "" : " disabled") + ' aria-label="' + esc(x.title) + ' 결과 확인">✓ 확인</button>' : "") + "</li>";
+    var ok = S.alReady && !S.alBusy && !!S.db && !S.readOnly, k = "al:" + x.id, open = S.t3Open === k, g = x.go;
+    var acts = (g ? '<a class="btn al-btn al-go" href="' + esc(g.href) + '"' + (g.where === "mac" ? ' target="_blank" rel="noopener noreferrer"' : "") + ' aria-label="' + esc(x.title) + " — " + esc(g.name) + ' 열기">↗ ' + esc(g.name) + (g.where === "mac" ? " (맥에서만)" : "") + "</a>" : "") +
+      '<button type="button" class="btn al-btn" data-act="t3open" data-k="' + esc(k) + '" aria-expanded="' + open + '" aria-label="' + esc(x.title) + ' T3로 넘기기">🧵 T3로</button>' +
+      (fresh && x.last ? '<button type="button" class="btn al-btn" data-act="alsee" data-id="' + esc(x.id) + '"' + (ok ? "" : " disabled") + ' aria-label="' + esc(x.title) + ' 결과 확인">✓ 확인</button>' : "");
+    var it = open ? t3ItemByKey(k) : null;
+    return '<li class="al-row' + (ALERTS.needs(x) ? " al-bad" : "") + '"><div class="al-main"><b>' + ico + " " + esc(x.title) + '</b><span class="small muted">' + esc(ALERTS.kindLabel(x.kind)) + (x.when ? " · " + esc(x.when) : "") + " · 마지막 " + esc(alWhen(x.last)) + '</span><span class="small">' + esc(x.ok) + (x.note ? " — " + esc(x.note) : "") + "</span>" + t3Sent(k) + "</div>" +
+      '<div class="al-acts">' + acts + "</div>" + (it ? '<div class="al-t3">' + t3Panel(it) + "</div>" : "") + "</li>";
+  }
+  /* 예약 · 후크 한 묶음 — 새 결과 위 · 「모두 확인」 · 「확인함 n개」 접기 */
+  function alGroup(id, title, gp, emptyTx) {
+    var h = '<div class="al-grp" id="' + id + '"><h3>' + title + (gp.fresh.length ? ' <span class="pill' + (gp.nBad ? " warn" : "") + '">새 결과 ' + gp.fresh.length + "</span>" : "") + "</h3>";
+    if (!gp.fresh.length && !gp.done.length && !gp.quiet.length) return h + '<p class="small muted">' + emptyTx + "</p></div>";
+    if (gp.fresh.length) h += '<ul class="al-list">' + gp.fresh.map(function (x) { return alRow(x, true); }).join("") + "</ul>" + (gp.fresh.some(function (x) { return x.last; }) ? '<button type="button" class="btn al-btn al-all" data-act="alall" data-g="' + (id === "al-hook" ? "hook" : "sched") + '"' + (S.alReady && !S.alBusy && S.db && !S.readOnly ? "" : " disabled") + ">모두 확인 (" + gp.fresh.length + ")</button>" : "");
+    else h += '<p class="small muted">새 결과가 없어요 — 다 확인했어요.</p>';
+    if (gp.quiet.length) h += foldHtml(id + "-quiet", "실행 목록 " + gp.quiet.length + "개", '<ul class="al-list">' + gp.quiet.map(function (x) { return alRow(x, false); }).join("") + "</ul>", { cls: "al-done al-quiet" });
+    if (gp.done.length) h += foldHtml(id + "-done", "확인함 " + gp.done.length + "개", '<ul class="al-list">' + gp.done.map(function (x) { return alRow(x, false); }).join("") + "</ul>", { cls: "al-done" });
+    return h + "</div>";
+  }
+  /* 🗳 결산 묶음 — 읽기 + 바로가기. 대상이 0개인 줄은 단추 대신 「정할 것 없음」(지금 칸으로 가는 헛단추 안 만듦) */
+  function alSettle(nl, nr) {
+    var lg = S.ledger, y = new Date(NOW); y.setDate(y.getDate() - 1);
+    var yd = ymd(y), de = S.dayend[yd], k = "st:ledger", open = S.t3Open === k;
+    var h = '<div class="al-grp" id="al-settle"><h3>🗳 결산</h3><ul class="al-list">';
+    h += '<li class="al-line"><span>' + (nl ? "결산 대기 <b>" + nl + "</b>개 — 내가 정할 것" : "결산 대기 0개") + "</span>" + (nl ? '<a class="btn al-btn" href="#notes/led" aria-label="결산 대기 ' + nl + '개 정하러 기록 탭으로">정하러 가기</a>' : '<span class="small muted">정할 것 없음</span>') + "</li>";
+    h += '<li class="al-line"><span>' + (nr ? "새 점검 결과 <b>" + nr + "</b>개" : "새 점검 결과 0개") + "</span>" + (nr ? '<a class="btn al-btn" href="#notes/sug" aria-label="새 점검 결과 ' + nr + '개 보러 기록 탭으로">보러 가기</a>' : '<span class="small muted">새 점검 없음</span>') + "</li></ul>";
+    var lgTx = !S.lgRead && !lg ? "읽는 중…" : lg && lg.updatedAt ? whenKo(lg.updatedAt) : "아직 없음",
+      deTx = !S.deLive && !de ? "읽는 중…" : de && de.doneAt ? whenKo(de.doneAt) : de ? "정리하는 중" : "아직 안 함";
+    h += '<p class="small muted">마지막 결산 — 결산 원장 ' + esc(lgTx) + " · 어제 클라우드 결산 " + esc(deTx) + "</p>";
+    if (lg && ALERTS.staleLedger(lg.updatedAt, Date.now())) h += '<p class="notice warn small" role="status">결산이 안 돌았을 수 있어요 — 결산 원장이 30시간 넘게 안 바뀌었어요(마지막 ' + esc(whenKo(lg.updatedAt)) + "). 아래 예약 작업에서 하루 결산 결과를 확인해 주세요.</p>";
+    if (nl || nr) {
+      h += '<div class="row al-t3row"><button type="button" class="btn al-btn" data-act="t3open" data-k="' + k + '" aria-expanded="' + open + '">🧵 T3에서 결산 같이 정리</button>' + t3Sent(k) + "</div>";
+      var it = open ? t3ItemByKey(k) : null; if (it) h += '<div class="al-t3">' + t3Panel(it) + "</div>";
+    }
+    return h + "</div>";
   }
   function alertsSection() {
-    var src = S.alDoc, sp = ALERTS.split(src, S.alMarks), h = '<section class="section al" id="today-alerts" aria-labelledby="al-h"><div class="progress-row"><div><h2 id="al-h">🔔 알림 · 예약 확인' +
-      (sp.nBad ? ' <span class="al-badge" aria-label="확인 안 한 실패 · 기다림 ' + sp.nBad + '개">' + sp.nBad + "</span>" : "") + '</h2><p class="small muted">맥에 걸어 둔 예약 작업이 언제 돌았고 어땠는지 · 실패 · 기다림만 ✓ 확인을 기다려요' + (src && src.updatedAt ? " · 맥이 본 시각 " + esc(alWhen(src.updatedAt)) : "") + "</p></div></div>";
-    if (!src || !(src.items || []).length) return h + '<p class="small muted" role="status">맥에서 아직 안 올라왔어요 — 맥이 켜져 있으면 몇 분 안에 떠요.</p></section>';
+    var src = S.alDoc, nl = ledgerOpen().length, nr = repFresh().length, gl = ALERTS.glance(src, S.alMarks, nl, nr), G = ALERTS.groups(src, S.alMarks);
+    var h = '<section class="section al" id="today-alerts" aria-labelledby="al-h"><div class="progress-row"><div><h2 id="al-h">✅ 확인 · 컨펌' +
+      (gl.badge ? ' <span class="al-badge" aria-label="확인할 것 ' + gl.badge + "개 — 확인 안 한 예약 · 후크 실패와 기다림 " + gl.nBad + "개 + 결산 대기 " + nl + '개">' + gl.badge + "</span>" : "") + '</h2><p class="small muted">결산 · 예약 작업 · 후크(자동으로 도는 검사)를 한 칸에서 보고 확인해요 · 줄마다 그 앱이나 T3로 바로</p></div></div>';
+    h += '<p class="al-glance" role="status">' + (gl.zero && src && S.lgRead ? "지금 확인할 것이 없어요" : "결산 대기 " + gl.ledger + " · 새 점검 " + gl.reports + " · 예약 확인할 것 " + gl.sched + " · 후크 오류 " + gl.hookErr) + "</p>";
+    if (src && src.updatedAt && ALERTS.staleMac(src.updatedAt, Date.now())) h += '<p class="notice warn small" role="status">맥에서 최신이 안 올라오고 있어요 · 마지막 ' + esc(alWhen(src.updatedAt)) + " — 맥이 꺼져 있거나 동기화가 멈췄을 수 있어요.</p>";
     if (S.alMsg) h += '<p class="small' + (S.alMsg.err ? " err" : "") + '" role="status">' + esc(S.alMsg.t) + "</p>";
+    h += alSettle(nl, nr);
+    if (!src || !(src.items || []).length) return h + '<p class="small muted" role="status">' + (S.alRead ? "예약 작업 · 후크는 맥에서 아직 안 올라왔어요 — 맥이 켜져 있으면 몇 분 안에 떠요." : "예약 작업 · 후크를 서버에서 읽는 중이에요…") + "</p></section>";
     if (!S.alReady) h += '<p class="small muted" role="status">확인 기록을 서버에서 읽는 중이에요…</p>';
-    if (sp.fresh.length) h += '<ul class="al-list">' + sp.fresh.map(function (x) { return alRow(x, true); }).join("") + '</ul><button class="btn al-btn al-all" data-act="alall"' + (S.alReady && !S.alBusy ? "" : " disabled") + ">모두 확인 (" + sp.fresh.length + ")</button>";
-    else h += '<p class="small muted">확인할 것이 없어요 — 실패하거나 답을 기다리는 예약이 없어요.</p>';
-    if (sp.quiet.length) h += '<details class="fold al-done al-quiet"><summary><span>✓ 잘 돈 것 ' + sp.quiet.length + '개 <span class="small muted">· 확인 안 해도 돼요</span></span></summary><ul class="al-list">' + sp.quiet.map(function (x) { return alRow(x, false); }).join("") + "</ul></details>";
-    if (sp.done.length) h += '<details class="fold al-done"><summary><span>확인함 ' + sp.done.length + "개</span></summary><ul class=\"al-list\">" + sp.done.map(function (x) { return alRow(x, false); }).join("") + "</ul></details>";
+    h += '<p class="small muted">맥이 본 시각 ' + esc(alWhen(src.updatedAt || "")) + "</p>";
+    h += alGroup("al-sched", "⏰ 예약 작업", G.sched, "예약 작업이 없어요.");
+    h += alGroup("al-hook", "🪝 후크 <span class=\"small muted\">자동으로 도는 검사</span>", G.hook, "맥에서 후크 목록이 아직 안 올라왔어요.");
     return h + "</section>";
   }
   function alSave(res, msg) {
@@ -286,13 +323,14 @@
   }
   function alAct(act, t) {
     if (act === "alsee") { alSave(ALERTS.see(S.alMarks, S.alDoc, [t.getAttribute("data-id")]), "확인했어요"); return true; }
-    if (act === "alall") { alSave(ALERTS.seeAll(S.alMarks, S.alDoc), "모두 확인했어요"); return true; }
+    if (act === "alall") { alSave(ALERTS.seeAll(S.alMarks, S.alDoc, t.getAttribute("data-g") || ""), "모두 확인했어요"); return true; }
     return false;
   }
+  var AL_HASH = ["#today/alerts", "#today/confirm"];
   function alHashJump() {
-    if (location.hash !== "#today/alerts" || S.tab !== "today") { S.alJumped = ""; return; }
-    if (S.alJumped) return; S.alJumped = "1";
-    var go = function () { if (location.hash !== "#today/alerts") return; dayStopRestore(); var el = document.getElementById("today-alerts"); if (el) el.scrollIntoView({ block: "start" }); };
+    if (AL_HASH.indexOf(location.hash) < 0 || S.tab !== "today") { S.alJumped = ""; return; }
+    if (S.alJumped === location.hash) return; S.alJumped = location.hash;
+    var go = function () { if (AL_HASH.indexOf(location.hash) < 0) return; dayStopRestore(); var el = document.getElementById("today-alerts"); if (el) el.scrollIntoView({ block: "start" }); };
     setTimeout(go, 0); setTimeout(go, 120);
   }
   function rtHashJump() {

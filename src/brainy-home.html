@@ -537,7 +537,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   /* 탭 주소 (2026-12-05 설계 1차 ④ · 앱 규칙 9) — #today · #notes · #work · #body · #wiki 로 그 탭이 바로 열린다. 주소가 있으면 지난번 탭보다 먼저 */
   var TAB_KEYS = ["today", "notes", "work", "body", "wiki"];
   function hashTab() { var k = String(location.hash || "").replace(/^#/, "").split("/")[0]; return TAB_KEYS.indexOf(k) >= 0 ? k : null; }
+  /* 기록 탭 보기 주소 (2026-12-19) — #notes/sug 제안·점검 · #notes/led 결산 · #notes/cal 지난 기록. 칩 · 「결산 정하러」 · 오늘 탭 확인 칸 링크 · 뒤로 · 앞으로가 모두 이 주소 한 길 */
+  var NV_KEYS = ["sug", "led", "cal"];
+  function hashNote() { var m = /^#notes\/([a-z]+)$/.exec(String(location.hash || "")); return m && NV_KEYS.indexOf(m[1]) >= 0 ? m[1] : null; }
+  function nvCur() { return NV_KEYS.indexOf(S.noteView) >= 0 ? S.noteView : "sug"; }
+  function nvSet(v) { S.noteView = v; try { localStorage.setItem("brainy-nview", v); } catch (e) {} }
   if (hashTab()) S.tab = hashTab();
+  if (hashNote()) S.noteView = hashNote();
   /* 펼친 칸 · 연 쓰기 칸 · 펼친 글 · 연 태스크 줄 — 다른 앱 · 탭에 갔다 와도 그대로 (이 창에서만, ANAV.state) */
   var KEEP = ["thOpen", "openRow", "expanded", "tkOpen"];   /* tkOpen: 프로젝트 탭에서 연 태스크 줄 */
   try { KEEP.forEach(function (k) { var v = window.ANAV && window.ANAV.state("home." + k); if (v && typeof v === "object") S[k] = v; }); } catch (e) {}
@@ -2423,10 +2429,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     h += ansBox(scope, (r.items || []).map(function (it) { var a = r.auto && r.auto[it.n]; return a ? Object.assign({}, it, { text: it.text + "  ✓ " + a }) : it; })) + "</div>";
     return foldHtml("rpf:" + r.id, ic + " " + esc(r.title || r.kind) + ' <span class="small muted">' + esc(r.date ? md(r.date) : "") + "</span>", h, { open: open, extra: r.status === "답함" ? '<span class="pill good">답함</span>' : '<span class="pill accent">새로</span>' });
   }
+  /* 새 점검 결과 — 종류마다 가장 최근 것 중 아직 답하지 않은 것(오늘 아침 제안은 오늘 탭에 따로 있어 뺌). 기록 탭 「📋 점검 결과 · 새로 n」과 오늘 탭 「✅ 확인 · 컨펌」이 같이 쓴다 */
+  function repList() { return (S.reports || []).filter(function (r) { return r.kind !== "morning" || r.date !== TODAY; }); }
+  function repFresh() { var kf = {}; return repList().filter(function (r) { if (kf[r.kind]) return false; kf[r.kind] = 1; return r.status !== "답함"; }); }
   function viewReports() {
-    var rs = (S.reports || []).filter(function (r) { return r.kind !== "morning" || r.date !== TODAY; });
+    var rs = repList();
     if (!rs.length) return '<section class="card"><h2>📋 점검 결과</h2><p class="muted small">아침 제안·하루 결산·주간·월간 점검이 끝나면 결과가 여기 자동으로 떠요. 항목마다 Brainy에게 바로 쓸 수 있어요.</p></section>';
-    var kf = {}, fresh = rs.filter(function (r) { if (kf[r.kind]) return false; kf[r.kind] = 1; return r.status !== "답함"; }).length;
+    var fresh = repFresh().length;
     return '<section class="section"><div class="progress-row"><h2>📋 점검 결과' + (fresh ? " · 새로 " + fresh : "") + '</h2><span class="small muted">예약이 끝날 때마다 자동으로</span></div>' + (function () { var kd = {}, cur = [], old = []; rs.slice(0, 12).forEach(function (r) { if (!kd[r.kind]) { kd[r.kind] = 1; cur.push(r); } else old.push(r); }); return cur.map(function (r, i) { return reportCard(r, i === 0 && r.status !== "답함"); }).join("") + (old.length ? foldHtml("rpold", "지난 점검 " + old.length + " — 새 점검이 나와 접어 둠", old.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) : ""); })() + "</section>";
   }
 
@@ -2703,7 +2712,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
   function viewNotes() {
     var h = headView("기록", "이번 주 흐름 · 제안·점검 · 결산 · 지난 기록") + statusNotice() + notesMap();
-    var nv = ["sug", "led", "cal"].indexOf(S.noteView) >= 0 ? S.noteView : "sug", nWait = ledgerOpen().length;
+    var nv = nvCur(), nWait = ledgerOpen().length;
     var nRep = (S.reports || []).filter(function (r) { return r.status !== "답함"; }).length;
     h += '<div class="chips" role="tablist" aria-label="기록 보기">' + [["sug", "☀️ 제안·점검" + (nRep ? " " + nRep : "")], ["led", "🗳 결산" + (nWait ? " " + nWait : "")], ["cal", "📅 지난 기록"]].map(function (x) { return '<button class="chip" data-act="nview" data-v="' + x[0] + '" aria-pressed="' + (nv === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
     if (nv === "write") return h + viewWrite();
@@ -2857,6 +2866,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       if (S.db) S.db.doc("ledger/main").update({ sent: sn, cmds: cm }).catch(function () {});
       act("🗳 " + it.n + "번 " + ans + " 보냄"); render(); return "보냈어요: " + it.n + "번 " + ans + ". 남은 열린 항목: " + ledgerOpen().map(function (x) { return x.n + "번 " + clip(x.text, 40); }).join(" / ");
     });
+  }
+  /* 기록 탭 보기로 — 주소 #notes/<보기> 를 한 칸 쌓아(뒤로 · 앞으로) 그 보기를 그린다. 칩은 자리 그대로, 다른 탭에서 오면 맨 위 */
+  function nvGo(v, top) {
+    if (NV_KEYS.indexOf(v) < 0) return;
+    var nh = "#notes/" + v;
+    if (location.hash !== nh) { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + nh); lastHash = location.hash; } catch (e) {} }
+    if (S.tab !== "notes") { S.tab = "notes"; try { localStorage.setItem("brainy-tab", "notes"); } catch (e) {} top = true; }
+    nvSet(v); render(); if (top) window.scrollTo(0, 0);
   }
   function ledgerOpen() {
     var lg = S.ledger, sent = (lg && lg.sent) || {};
@@ -3185,6 +3202,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     app.querySelectorAll("textarea.grow").forEach(grow);
     document.querySelectorAll(".tab").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === S.tab)); });
     if (hashTab() !== S.tab && TAB_KEYS.indexOf(S.tab) >= 0) { try { history.replaceState(null, "", location.pathname + location.search + "#" + S.tab); lastHash = location.hash; } catch (e) {} }   // 주소가 지금 탭을 따라간다 (#notes/… 처럼 뒤가 붙은 주소는 그대로)
+    if (S.tab === "notes" && location.hash !== "#notes/" + nvCur()) { try { history.replaceState(null, "", location.pathname + location.search + "#notes/" + nvCur()); lastHash = location.hash; } catch (e) {} }   /* 기록 탭은 보기까지 주소에 — #notes → #notes/<보기> */
     keepState();
     lastRenderSig = renderSig();   /* 위 replaceState 로 주소가 바뀐 뒤의 값 */
     if (S.flowJump && S.tab === "wiki") { var fl = document.getElementById("flow"); if (fl) { S.flowJump = false; fl.scrollIntoView({ block: "start" }); } }
@@ -3199,7 +3217,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   var lastHash = location.hash;
   window.addEventListener("hashchange", function () {
     var k = hashTab(); if (!k || location.hash === lastHash) return;
-    lastHash = location.hash; S.tab = k; S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Seen = {}; S.t3Tried = {}; S.t3Full = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
+    lastHash = location.hash; S.tab = k; if (k === "notes" && hashNote()) nvSet(hashNote()); S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Seen = {}; S.t3Tried = {}; S.t3Full = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
     try { localStorage.setItem("brainy-tab", k); } catch (e) {}
     S.tkFoldMsg = ""; S.tkDayMsg = null; S.dpkMsg = null;   /* 「오늘에 담았어요」 알림은 그 화면에서만 — 다른 화면으로 가면 지움 */
     render(); window.scrollTo(0, 0);
@@ -3271,8 +3289,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "saveans") { saveAnswer(); return; }
     if (act === "sayask") { speak("ask", S.ask.text); return; }
     if (act === "gonote") { S.tab = "notes"; try { localStorage.setItem("brainy-tab", S.tab); } catch (e) {} render(); window.scrollTo(0, 0); var ta = document.getElementById("note-input"); if (ta) ta.focus(); return; }
-    if (act === "nview") { S.noteView = t.getAttribute("data-v"); try { localStorage.setItem("brainy-nview", S.noteView); } catch (e) {} render(); return; }
-    if (act === "goops") { S.tab = "notes"; S.noteView = "led"; render(); window.scrollTo(0, 0); return; }
+    if (act === "nview") { nvGo(t.getAttribute("data-v"), false); return; }
+    if (act === "goops") { nvGo("led", true); return; }
     if (act === "dayend") { dayEndRun(t.getAttribute("data-v"), true); return; }
     if (act === "calday") { S.calDay = t.getAttribute("data-v"); render(); return; }
     if (act === "writerow" || act === "gowrite") { var wk = t.getAttribute("data-key"); if (S.tab !== "today") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today"); lastHash = location.hash; } catch (e) {} } S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} if (DETAIL[wk]) S.openRow[wk] = true; S.thOpen.rtOther = true; render(); var rowEl = document.getElementById("row-" + wk);   /* 오늘 루틴이 아닌 기록 칸은 「그 밖의 기록」 접기 안 — 펼쳐서 그 칸으로 */ if (rowEl) rowEl.scrollIntoView({ block: "start" }); return; }
@@ -3419,7 +3437,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.doc("marks/workout").onSnapshot(function (s) { S.woMarks = s.exists ? s.data() : {}; softRender(); }, fail);
     /* 🔁 내 루틴 목록 (2026-12-19) — 서버에서 한 번 읽어야 rtReady(그 전엔 체크 · 더하기 꺼짐). 쓰는 중엔 결과가 정하고, 실패한 값(rtBad)이 사본으로 다시 와도 안 보인다 */
     /* 🔔 알림 · 예약 확인 (2026-12-19) — 맥이 올린 예약 작업 결과(읽기만) + 확인 기록(서버에서 한 번 읽은 뒤에만 씀 · 쓰는 중엔 결과가 정함) */
-    db.doc("sync/alerts").onSnapshot(function (s) { S.alDoc = s.exists ? s.data() : null; softRender(); }, fail);
+    db.doc("sync/alerts").onSnapshot(function (s) { S.alDoc = s.exists ? s.data() : null; if (!(s.metadata && s.metadata.fromCache)) S.alRead = true; softRender(); }, fail);
     db.doc("marks/alerts").onSnapshot(function (s) { if (!(s.metadata && s.metadata.fromCache)) S.alReady = true; if (S.alBusy) return; S.alMarks = s.exists ? s.data() : {}; softRender(); }, fail);
     db.doc("marks/routines").onSnapshot(function (s) {
       var d = RTN.norm(s.exists ? s.data() : null), sig = JSON.stringify(d), live = !(s.metadata && s.metadata.fromCache);
@@ -3449,7 +3467,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.doc("vocab/main").onSnapshot(function (s) { S.vocab = s.exists ? s.data() : null; softRender(); }, fail);
     db.collection("proj").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var x = JSON.parse(JSON.stringify(d.data())); (x.tasks || []).forEach(function (t) { if (!/^\d{4}-\d{2}-\d{2}$/.test(t.due || "")) t.due = ""; }); o[d.id] = x; }); S.proj = o; S.projLoaded = true; softRender(); }, function (e) { S.projLoaded = true; fail(e); });
     db.doc("fin/" + BUDGET.ym(NOW)).onSnapshot(function (s) { S.fin = s.exists ? s.data() : null; S.finLoaded = true; softRender(); }, function () { S.finLoaded = true; });   // 💰 예산안 요약 (맥 budget_app.py)
-    db.doc("ledger/main").onSnapshot(function (s) { S.ledger = s.exists ? s.data() : null; softRender(); }, fail);
+    db.doc("ledger/main").onSnapshot(function (s) { S.ledger = s.exists ? s.data() : null; if (!(s.metadata && s.metadata.fromCache)) S.lgRead = true; softRender(); }, fail);
     db.doc("morning/main").onSnapshot(function (s) { S.morning = s.exists ? s.data() : null; softRender(); }, fail);
     db.collection("cal").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); S.cal = o; softRender(); }, fail);
     db.collection("insta").orderBy("createdAt", "desc").limit(10).onSnapshot(function (q) { S.insta = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); S.igSig = S.igSig || {}; S.insta.forEach(function (d) { var sig = JSON.stringify([d.slides, d.foot]); if (S.igSig[d.id] && S.igSig[d.id] !== sig) delete S.igThumb["d:" + d.id]; S.igSig[d.id] = sig; }); softRender(); }, function () {});

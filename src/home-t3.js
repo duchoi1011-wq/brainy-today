@@ -17,7 +17,10 @@
        화면을 떠났으면 「T3 쪽으로 넘어갔어요」, 아니면 안 열렸을 때 할 일을 보인다 — 안 열렸다고 단정하지 않는다(브라우저가 「앱 열기 허용?」을 묻는 동안엔 화면이 그대로다).
      · 넘긴 글: 홈에서 확인한 범위(그 일과 완료 기준) 안에서는 T3가 다시 묻지 않고 진행 · 검증, 발송 · 게시 · 결제 · 공개 배포 · 지우기만 따로 확인.
        끝나거나 멈추면 태스크 노트(status · 완료 기준 · 로그)와 메모리.md 에 상태 · 결과 · 다음 걸음 — 밤 점검 · 동기화로 홈 태스크 줄에 다시 보인다.
-     · 여러 개 한꺼번에(아래 「🧵 여러 일 한꺼번에 T3로」): 고르고 → 넘길 내용 보기 → 일마다 「✓ 확인 — 열기」 한 번씩(브라우저가 한 번에 앱 하나만 연다). ---------- */
+     · 여러 개 한꺼번에(아래 「🧵 여러 일 한꺼번에 T3로」): 고르고 → 넘길 내용 보기 → 일마다 「✓ 확인 — 열기」 한 번씩(브라우저가 한 번에 앱 하나만 연다).
+     · 넘길 일 종류(2026-12-19 넓힘 — 동욱 「결산과 예약 후크등을 … 컴펌하는 칸 … 앱이나 t3로 바로가게」): task(태스크 · 열쇠 = 태스크 key) · proj(프로젝트 · p:<이름>)
+       · alert(오늘 탭 ✅ 확인 · 컨펌의 예약 · 후크 한 줄 · al:<sync/alerts id>) · settle(그 칸의 결산 묶음 · st:ledger). 확인 칸 · 열기 · 복사 · 바뀐 내용 확인 · 누른 시각(marks/prio.sent — 문서 통째 JSON 이라 열쇠의 : · . 도 그대로 된다)은 모두 같은 길.
+       웹 보조 글에는 alert 는 id 의 SHA-1 앞 10자와 찾는 방법만, settle 은 고정 문장만(결산 글 · 예약 이름을 웹 주소에 싣지 않는다). ---------- */
   var T3_MAX = 7500;   /* T3 프롬프트 링크 한도 8,000자보다 조금 아래 */
   /* 단일 T3 프로젝트 「일진행」 — 공식 repo=owner/repo 방식. 앱 · 웹 링크 모두 같은 repo, 순서는 repo → prompt.
      일진행을 찾는 용도로만 쓰는 빈 저장소. 이 연결로 업무 파일을 올리지 않는다. */
@@ -46,6 +49,19 @@
   /* 넘길 일 — 태스크(지도 모델 t) 또는 프로젝트(snapshot 프로젝트 p) */
   function t3ItTask(t) { return { k: t.key, kind: "task", t: t, name: t.key }; }
   function t3ItProj(p) { return { k: "p:" + p.name, kind: "proj", p: p, name: p.name }; }
+  function t3ItAlert(x) { return { k: "al:" + x.id, kind: "alert", x: x, name: x.id }; }   /* name(=id)의 SHA-1 앞 10자가 웹 보조 글의 찾기 번호 */
+  function t3ItSettle() { return { k: "st:ledger", kind: "settle", name: "st:ledger" }; }
+  /* 결산 묶음 재료 — 열린 결산 대기(ledgerOpen) · 새 점검 결과(repFresh), 둘 다 brainy-home.html 의 같은 함수 */
+  function t3SettleData() { return { led: ledgerOpen(), rep: repFresh() }; }
+  /* 예약 · 후크 한 줄이 어디서 왔나 — 종류별로 볼 곳(경로는 맥 기준 · 이름표는 id 에서) */
+  function t3AlertRead(x) {
+    var tail = x.id.replace(/^[a-z0-9]+:/, "");
+    if (x.kind === "launchd") return ["맥 `~/Library/LaunchAgents/" + tail + ".plist` 와 그 plist 의 StandardOutPath · StandardErrorPath 로그 끝부분", "`launchctl list " + tail + "` 의 마지막 종료 코드"];
+    if (x.kind === "claude") return ["Claude 예약 작업 id 「" + tail + "」 — 볼트 `.claude/scripts/cw_app.py` 의 `_task_file()` 이 가리키는 예약 목록과 그 예약의 마지막 실행 세션"];
+    if (x.kind === "t3") return ["T3 Code 예약 작업 task_id 「" + tail + "」 — 맥 `~/.t3/userdata/statev2.sqlite` 의 scheduled_tasks(`sqlite3 -readonly` 로 읽기만) 마지막 실행 상태와 그 실행 스레드"];
+    if (x.kind === "hook") return ["`~/.claude/settings.json` 의 hooks 에서 이 장치(" + tail + ")가 걸린 자리와 그 스크립트(`~/.claude/tools/`)", "오류 기록 `~/.claude/usage/hook-errors.log` 의 이 장치 줄"];
+    return [];
+  }
   /* 지금 상태 · 설명 · 다음 걸음 — home-map.js 의 작업실 데이터(stLive · whatOf · nextOf · critCount · pwLast) 그대로 */
   function t3St(t) { return stLive(t); }
   function t3OpenTasks(p) { return tasksAll().filter(function (x) { return x.group === p.name && t3St(x) !== "done"; }); }
@@ -58,12 +74,18 @@
   function t3Last(t) { var l = pwLast(t); return l && l.tx ? (l.d ? l.d.slice(5).replace("-", "/") + " " : "") + clip(noT(l.tx), 140) : ""; }
   function t3State(t) { var st = t3St(t), c = t3Cnt(t); return (ST_KO[st] || t.status || "—") + (t.due ? " · 기한 " + t.due : "") + (c.N ? " · 완료 기준 " + c.n + "/" + c.N : "") + (prioOf(t) ? " · 중요도 " + prioOf(t) + " " + PRIO[prioOf(t)] : ""); }
   /* 진행 방식 — who: 맥 앱 글은 「동욱이」, 웹 주소에 싣는 짧은 글은 사람 이름 없이 「사용자가」 */
-  function t3Rule(who) {
-    return [who + " Brainy 홈에서 넘길 내용을 보고 「확인」을 눌러 이 초안을 열었어요. 확인한 범위(아래 일과 그 완료 기준) 안에서는 다시 묻지 말고 맥락을 읽은 뒤 바로 진행하고 스스로 검증해요.",
-      "따로 확인받을 것: 밖으로 나가는 것(발송 · 게시 · 공개 배포) · 결제 · 지우기처럼 되돌리기 어려운 일 — 그 직전에만 묻기.",
+  /* kind: task · proj 는 태스크 노트 기준, alert · settle 은 태스크 노트가 없어 그 종류에 맞는 마무리(메모리.md · 결산 원장) */
+  function t3Rule(who, kind) {
+    var R = [who + " Brainy 홈에서 넘길 내용을 보고 「확인」을 눌러 이 초안을 열었어요. 확인한 범위(" + (kind === "alert" ? "아래 예약 · 후크 한 줄의 원인 찾기 · 고치기 · 다시 돌려 확인" : kind === "settle" ? "아래 결산 대기 · 점검 결과 정리" : "아래 일과 그 완료 기준") + ") 안에서는 다시 묻지 말고 맥락을 읽은 뒤 바로 진행하고 스스로 검증해요.",
+      "따로 확인받을 것: 밖으로 나가는 것(발송 · 게시 · 공개 배포) · 결제 · 지우기처럼 되돌리기 어려운 일 — 그 직전에만 묻기."];
+    if (kind === "alert") return R.concat(["기존 예약을 다시 실행해서 발송 · 게시 · 데이터 변경이 일어날 수 있으면 먼저 확인받아요. 예약 작업을 새로 등록하거나 끄고 켜는 일, 설정 파일(settings.json · plist)을 바꾸는 일은 고칠 곳과 이유를 한 줄로 보여 주고 확인받은 뒤에만 해요.",
+      "끝나거나 멈추면: 원인 · 고친 것 · 다시 돌린 결과 · 다음 걸음을 에이전트 볼트 해당 프로젝트 `메모리.md` 에 적어요(어느 프로젝트인지는 INDEX.md 에서 찾고, 없으면 없다고 말해요). 다음 실행 결과는 Brainy 홈 「✅ 확인 · 컨펌」 칸에 다시 떠요."]);
+    if (kind === "settle") return R.concat(["결산 대기는 한 번에 한 항목씩 — 뜻 · 왜 올라왔는지 · 추천(응 / 고쳐서 / 나중에 / 빼)과 근거를 짧게 말하고, " + who + " 정한 것만 반영해요. 정하지 않은 항목은 그대로 둬요.",
+      "끝나거나 멈추면: 정한 것 · 남은 것을 결산 원장에 반영하고 에이전트 볼트 해당 프로젝트 `메모리.md` 에 한 줄 남겨요. 반영되면 Brainy 홈 「✅ 확인 · 컨펌」의 결산 대기 수가 줄어요."]);
+    return R.concat([
       "완료 기준 체크: 노트 원문 · 앱에서 체크해 반영 대기 중인 것 · 실제 결과를 대조해, 직접 확인한 기준만 체크해요. 결과가 불분명하면 체크하지 않아요. 체크하지 못한 항목 · 막힌 이유 · 다음 행동은 태스크 노트에 남겨요.",
       "기준이 전부 체크돼도 상태를 자동으로 완료 처리하지 않아요 — 결과와 최근 로그에 남은 일이 없는지 대조해 마무리를 확인한 뒤에만 끝내요.",
-      "끝나거나 멈추면: 볼트 태스크 노트(status · 완료 기준 체크 · 로그)와 그 프로젝트 `메모리.md` 에 상태 · 결과 · 다음 걸음을 적어, Brainy 홈 태스크 줄에서 다시 볼 수 있게 해요."];
+      "끝나거나 멈추면: 볼트 태스크 노트(status · 완료 기준 체크 · 로그)와 그 프로젝트 `메모리.md` 에 상태 · 결과 · 다음 걸음을 적어, Brainy 홈 태스크 줄에서 다시 볼 수 있게 해요."]);
   }
   /* 한도(T3_MAX)를 넘으면 가변 부분(완료 기준 · 열린 태스크 목록)만 줄인다 — 규칙 · 읽을 것 · 원문 위치(tail)는 늘 온전히. 한 글자(서로게이트 쌍)는 반으로 자르지 않는다 */
   function t3Clip(s, n) { if (s.length <= n) return s; var c = s.slice(0, Math.max(n - 1, 0)); if (/[\uD800-\uDBFF]$/.test(c)) c = c.slice(0, -1); return c + "…"; }
@@ -92,8 +114,29 @@
       items: rest.map(function (c) { return (c.sub ? "   · " : "- [ ] ") + noT(c.t); }) };
   }
   function t3Prompt(it) {
-    var L = ["Brainy 홈에서 넘긴 일이에요.", ""], V = { head: "", items: [] }, T = [];
-    if (it.kind === "task") {
+    var L = ["Brainy 홈에서 넘긴 일이에요.", ""], V = { head: "", items: [] }, T = [], omitTx = "태스크 노트 원문에서 확인해요";
+    if (it.kind === "alert") {
+      var x = it.x, bad = ALERTS.needs(x);
+      L.push("일(" + (x.kind === "hook" ? "후크 — 자동으로 도는 검사" : "예약 작업") + " 확인): " + x.title);
+      L.push("종류: " + ALERTS.kindLabel(x.kind) + (x.when ? " · 주기: " + x.when : ""));
+      L.push("마지막 실행: " + (x.last ? kstText(x.last) + " (한국 시각)" : "기록 없음") + " · 결과: " + x.ok);
+      if (x.note) L.push("메모: " + x.note);
+      L.push("할 일: " + (bad ? "기록에서 " + (x.ok === "기다림" ? "무엇을 기다리는지" : "실패한 원인") + "을 찾아 고치고, 다시 돌려 결과가 정상인지 확인해요."
+        : x.ok === "성공" ? "결과가 실제로 맞게 나왔는지(만든 파일 · 올린 문서 · 로그 끝)를 보고, 이상 없으면 그렇다고만 알려 줘요. 고칠 것이 없으면 아무것도 바꾸지 않아요."
+        : "지금 상태(" + x.ok + ")가 맞는지 기록으로 확인하고, 멈췄거나 결과를 못 읽은 이유가 있으면 찾아 알려 줘요."));
+      T.push("", "읽을 것", "1. 볼트 `.claude/scripts/alerts_app.py` 가 모은 항목 id 「" + x.id + "」 — 맥에서 `python3 alerts_app.py` 로 지금 상태를 다시 모아 봐요");
+      t3AlertRead(x).forEach(function (r, i) { T.push((i + 2) + ". " + r); });
+      T.push((t3AlertRead(x).length + 2) + ". 에이전트 볼트 `INDEX.md` 에서 이 일의 프로젝트를 찾아 `프로젝트/<이름>/PROJECT.md` → `메모리.md` 순서로 읽기 (없으면 없다고 말하고 위 기록만으로 진행)");
+    } else if (it.kind === "settle") {
+      var D = t3SettleData();
+      L.push("일: 결산 같이 정리 — 결산 대기 " + D.led.length + "개 · 새 점검 결과 " + D.rep.length + "개");
+      if (S.ledger && S.ledger.updatedAt) L.push("결산 원장 기준: " + kstText(S.ledger.updatedAt) + " (한국 시각)");
+      if (D.rep.length) { L.push("새 점검 결과:"); D.rep.forEach(function (r) { L.push("- " + (r.date ? r.date.slice(5).replace("-", "/") + " " : "") + clip(String(r.title || r.kind || ""), 80)); }); }
+      if (D.led.length) V = { head: "결산 대기 " + D.led.length + "개 (결산 원장 · 아직 답하지 않은 것):", items: D.led.map(function (x) { return "- " + x.n + "번 " + String(x.text || ""); }) };
+      omitTx = "결산 원장 원문에서 확인해요";
+      T.push("", "읽을 것", "1. 볼트 `3_Action/결산 원장.md` — 결산 대기 원문과 왜 올라왔는지", "2. 새 점검 결과는 볼트의 그 점검 노트(Brainy 홈 기록 탭 「제안·점검」에 같은 것이 떠요)",
+        "3. 에이전트 볼트 `INDEX.md` 에서 관련 프로젝트를 찾아 `PROJECT.md` → `메모리.md` (없으면 없다고 말하고 볼트 노트만으로 진행)");
+    } else if (it.kind === "task") {
       var t = it.t, hub = t.proj || t.raw;
       L.push("일(태스크): T-" + t.title);
       if (t3What(t)) L.push("무슨 일: " + t3What(t));
@@ -110,12 +153,12 @@
       if (open.length) V = { head: "열린 태스크 " + open.length + "개:", items: open.map(function (x) { return "- " + x.title + (prioOf(x) ? " (" + prioOf(x) + ")" : ""); }) };
       T.push("", "읽을 것", "1. 볼트 프로젝트 허브 `3_Action/31_프로젝트/" + p.name + ".md` 와 열린 태스크 노트");
     }
-    T.push((it.kind === "task" ? "3" : "2") + ". 에이전트 볼트 `INDEX.md` 에서 이 일의 프로젝트를 찾아 `프로젝트/<이름>/PROJECT.md` → `메모리.md` 순서로 읽기 (없으면 없다고 말하고 볼트 노트만으로 진행)");
+    if (it.kind === "task" || it.kind === "proj") T.push((it.kind === "task" ? "3" : "2") + ". 에이전트 볼트 `INDEX.md` 에서 이 일의 프로젝트를 찾아 `프로젝트/<이름>/PROJECT.md` → `메모리.md` 순서로 읽기 (없으면 없다고 말하고 볼트 노트만으로 진행)");
     T.push("", "진행 방식");
-    t3Rule("동욱이").forEach(function (r) { T.push("- " + r); });
+    t3Rule("동욱이", it.kind).forEach(function (r) { T.push("- " + r); });
     var head = L.join("\n"), tail = T.join("\n");
     if (V.head) {
-      var omit = function (n) { return "…외 " + n + "개는 길이 한도로 생략 — 태스크 노트 원문에서 확인해요"; };
+      var omit = function (n) { return "…외 " + n + "개는 길이 한도로 생략 — " + omitTx; };
       var base = head.length + 1 + V.head.length + 1 + tail.length + 1, items = V.items;
       /* 목록이 한도 안이면 그대로, 넘으면 남는 자리만큼만 넣고 생략 수를 알린다 */
       var room = T3_MAX - base;
@@ -124,12 +167,17 @@
     }
     var all = head + "\n" + tail;
     /* 마지막 안전판 — 가변 부분(앞쪽 본문)까지 줄여도 넘는 극단의 경우에도 tail(규칙 · 원문 위치)은 자르지 않는다 */
-    if (all.length > T3_MAX) { var cut = Math.max(T3_MAX - tail.length - 60, 0); all = t3Clip(head, cut) + "\n(앞쪽 내용이 길어 일부 생략 — 태스크 노트 원문에서 확인해요)\n" + tail; }
+    if (all.length > T3_MAX) { var cut = Math.max(T3_MAX - tail.length - 60, 0); all = t3Clip(head, cut) + "\n(앞쪽 내용이 길어 일부 생략 — " + omitTx + ")\n" + tail; }
     return all;
   }
   /* 웹 주소에 싣는 짧은 글 — 일 이름 · 사람 이름 · 명령 없이 찾기 번호와 찾는 방법만.
      태스크: 작업실 문서(pw_app.py build 가 만든 tasks)의 key(이름 sha1 앞 10자)가 같은 노트 하나. 프로젝트: projects 에는 key 칸이 없어 이름의 NFC sha1 앞 10자(보조)가 같은 허브 하나 */
   function t3Short(it, key) {
+    if (it.kind === "alert") return ["Brainy 홈에서 넘긴 예약 작업 · 후크 확인이에요 · 찾기 번호 " + key + " (웹 주소라 이름은 안 실었어요)",
+      "맥 볼트 .claude/scripts 에서 `python3 alerts_app.py --find " + key + "` 를 돌려 id 의 SHA-1 앞 10자가 「" + key + "」 인 항목 하나만 찾아요. 딱 하나일 때만 이어 가고, 없거나 여러 개면 멈추고 알려 주세요.",
+      "찾으면 그 항목의 결과가 실패 · 기다림이면 기록에서 원인을 찾아 고치고 다시 돌려 확인하고, 성공이면 결과가 맞는지만 봐요.", ""].concat(t3Rule("사용자가", "alert")).join("\n");
+    if (it.kind === "settle") return ["Brainy 홈에서 넘긴 결산 정리예요 (웹 주소라 내용은 안 실었어요).",
+      "맥 볼트 `3_Action/결산 원장.md` 의 아직 답하지 않은 결산 대기와 새 점검 결과를 읽어요.", ""].concat(t3Rule("사용자가", "settle")).join("\n");
     var task = it.kind === "task";
     var find = task ? "맥의 프로젝트 작업실 pw_app.py build 가 만든 tasks 중 key 가 「" + key + "」 인 노트 하나만 찾아요(노트는 3_Action/32_태스크)."
       : "맥의 프로젝트 작업실 pw_app.py build 가 만든 projects 에는 key 칸이 없어요. 3_Action/31_프로젝트 허브 중 이름(NFC)의 SHA-1 앞 10자가 「" + key + "」 인 것 하나만 찾아요.";
@@ -139,7 +187,7 @@
   }
   /* 어디 소속 — 단독 태스크는 안쪽 열쇠(미소속) 대신 보이는 이름. home-map.js 없이 단위시험할 때는 group 그대로 */
   function t3Where(t) { return typeof tgWhere === "function" ? tgWhere(t) : t.group; }
-  function t3Label(it) { return it.kind === "task" ? it.t.title : "프로젝트 · " + it.p.name; }
+  function t3Label(it) { return it.kind === "task" ? it.t.title : it.kind === "alert" ? (it.x.kind === "hook" ? "후크 · " : "예약 · ") + it.x.title : it.kind === "settle" ? "결산 정리" : "프로젝트 · " + it.p.name; }
 
   /* 상태 — S.t3Open = 열린 칸 k, S.t3Seen[k] = 보여 준(확인할) 그 글, S.t3Hash[k] = 열쇠, S.t3Tried[k] = { left } 링크를 누름 · 화면을 떠났나, S.t3Full[k] = 전체 글 펼침 */
   S.t3Seen = {}; S.t3Hash = {}; S.t3Tried = {}; S.t3Full = {};
@@ -178,7 +226,16 @@
   /* 넘길 내용 요약 — 사람이 읽는 몇 줄 (전체 글은 접어 둠) */
   function t3Sum(it) {
     var R = [];
-    if (it.kind === "task") {
+    if (it.kind === "alert") {
+      var x = it.x; R.push(["이름", x.title]); R.push(["종류", ALERTS.kindLabel(x.kind) + (x.when ? " · " + x.when : "")]);
+      R.push(["마지막 실행", x.last ? kstText(x.last) : "기록 없음"]); R.push(["결과", x.ok + (x.note ? " — " + clip(x.note, 70) : "")]);
+      R.push(["할 일", ALERTS.needs(x) ? "원인 찾아 고치고 다시 돌려 확인" : x.ok === "성공" ? "결과가 맞는지 확인만" : "지금 상태 확인"]);
+    } else if (it.kind === "settle") {
+      var D = t3SettleData();
+      R.push(["결산 대기", D.led.length ? D.led.length + "개 — " + clip(D.led.map(function (z) { return z.n + "번 " + z.text; }).join(" · "), 90) : "없음"]);
+      R.push(["새 점검", D.rep.length ? D.rep.length + "개 — " + clip(D.rep.map(function (r) { return r.title || r.kind; }).join(" · "), 90) : "없음"]);
+      R.push(["진행", "한 항목씩 뜻 · 추천 → 동욱이 정한 것만 반영"]);
+    } else if (it.kind === "task") {
       var t = it.t, hub = t.proj || t.raw;
       R.push(["일", t.title]); if (t3What(t)) R.push(["무슨 일", clip(t3What(t), 70)]); if (hub) R.push(["프로젝트", hub]); R.push(["상태", t3State(t)]);
       if (t3Next(t)) R.push(["다음 걸음", clip(t3Next(t), 70)]);   /* 최근 기록은 홈에 이미 있어 요약에서 뺀다(전체 글에는 그대로) */
@@ -209,7 +266,10 @@
   }
   function t3Status(it) {
     var tr = S.t3Tried[it.k]; if (!tr) return "";
-    var after = it.kind === "task" ? "결과 · 다음 걸음은 태스크 노트 로그에 남아 이 줄의 「📋 기록」에서 보여요." : "결과 · 다음 걸음은 볼트 노트에 남아 홈에서 다시 보여요.";
+    var after = it.kind === "task" ? "결과 · 다음 걸음은 태스크 노트 로그에 남아 이 줄의 「📋 기록」에서 보여요."
+      : it.kind === "alert" ? "고친 뒤 다음 실행 결과는 이 칸에 다시 떠요."
+      : it.kind === "settle" ? "정한 것이 결산 원장에 반영되면 이 칸의 결산 대기 수가 줄어요."
+      : "결과 · 다음 걸음은 볼트 노트에 남아 홈에서 다시 보여요.";
     if (tr.left) return '<p class="small t3st" role="status">T3 쪽으로 화면이 넘어간 것 같아요 — 아직 시작된 건 아니에요. 열린 T3 초안을 확인하고 보내기(Send)를 눌러야 시작돼요. ' + T3_PJ + " " + after + "</p>";
     return '<p class="small t3st" role="status">T3 초안 열기를 요청했어요(열렸다는 확인은 아니에요). 열렸으면 T3에서 보내기(Send)를 눌러 주세요. ' + T3_PJ + ' 안 열렸으면 「안 열리면」의 웹 길이나 「글 복사」 → T3 새 대화에 붙여 넣기.</p>';
   }
@@ -239,6 +299,8 @@
     setTimeout(function () { prioWrite(k, function (n) { n.sent[k] = new Date().toISOString(); }, "넘긴 시각"); }, 300);
   }
   function t3ItemByKey(k) {
+    if (k === "st:ledger") return t3ItSettle();
+    if (/^al:/.test(k)) { var id = k.slice(3), x = ALERTS.norm(S.alDoc).filter(function (z) { return z.id === id; })[0]; return x ? t3ItAlert(x) : null; }
     if (/^p:/.test(k)) { var p = projMain().filter(function (x) { return "p:" + x.name === k; })[0]; return p ? t3ItProj(p) : null; }
     var t = tasksAll().filter(function (x) { return x.key === k; })[0]; return t ? t3ItTask(t) : null;
   }

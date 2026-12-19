@@ -53,12 +53,22 @@ ul.rt-list, ul.rt-mng { list-style: none; margin: 0; padding: 0; display: grid; 
 @media (pointer: coarse), (max-width: 600px) { .rt-set { min-height: 44px; } }
 @media (pointer: coarse), (max-width: 600px) { .rt-mb .btn, .rt-add .btn, .rt-days .chip, .rt-recs .chip, .rt-when input, .rt-when select, .rt-edit input[type="text"] { min-height: 44px; } .rt-days .rt-dw { min-width: 44px; } .rt-proj { padding: 10px 0; } }
 
-/* 🔔 알림 · 예약 확인 (home-today.js alertsSection) */
+/* ✅ 확인 · 컨펌 (home-today.js alertsSection — 결산 · 예약 · 후크) */
 .al-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
-.al-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
+.al-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
 .al-row.al-bad { border-color: #d33; background: rgba(221, 51, 51, .06); }
 .al-main { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.al-row > .al-main { flex: 1 1 220px; }
+.al-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 100%; }
+.al-acts .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.al-t3 { flex: 1 1 100%; min-width: 0; }
+.al-grp { display: grid; gap: 6px; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--line, #ddd); min-width: 0; }
+.al-grp > h3 { margin: 0; font-size: 1rem; }
+.al-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 0; }
+.al-line > span:first-child { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.al-glance { margin: 4px 0; font-weight: 600; overflow-wrap: anywhere; }
+.al-t3row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .al-btn { min-height: 44px; min-width: 44px; flex: none; }
 .al-all { width: 100%; }
 .al-badge { display: inline-block; min-width: 1.6em; padding: 0 .4em; border-radius: 999px; background: #d33; color: #fff; font-size: .8em; text-align: center; }
-.al-done > summary { min-height: 44px; display: flex; align-items: center; }
+.al-done > .fhead { min-height: 44px; display: flex; align-items: center; }
