@@ -201,6 +201,7 @@ await test(3, "소절 부르기 — 앞 여유 틀린 음은 판정 밖 · +50¢
   SID = await withSample();
   /* 끝 소절 = 자리 10~11. 앞 여유(자리 8 · 9)는 +80¢ 로 틀리게, 자리 10 은 +50¢ */
   T1 = await sing(SID, "p3", { pre: 80, cents: { 10: 50 } });
+  ok(await ev(`!!document.querySelector('[data-act="cmp"][data-k="rec:${T1}"]')`), "판정 직후 내 녹음 다시 듣기");
   const t = await server_("vc.take/" + T1);
   ok(t && t.res && !t.res.silent, "판정 없음 " + JSON.stringify(t).slice(0, 600));
   ok(t.res.measures.map(m => m.pos).join(",") === "10,11", "판정 마디 " + t.res.measures.map(m => m.pos));

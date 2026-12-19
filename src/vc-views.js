@@ -483,7 +483,7 @@ ACT["sg-start"] = async b => {
     if (SING.again) { rep--; continue; }   /* ⟲ — 이번 회는 버리고 같은 회를 다시 */
     SING.st = "measure"; if (rec) { rec.className = "tiny muted"; rec.textContent = "재는 중…"; } singPaint(s, tl, sp, { songMs: out.stopMs, voice, done });
     await new Promise(r0 => setTimeout(r0, 30));
-    const t = measureTake(s, tl, sc, sp, out, det, { group, rep, reps, mode: SING.mode });
+    const t = await measureTake(s, tl, sc, sp, out, det, { group, rep, reps, mode: SING.mode });
     takes.push(t);
     if (t.res && !t.res.silent) (t.res.measures || []).forEach(m => { if (!m.empty) done[m.pos] = m.st; });
     if (out.stopped && !SING.again) break;
@@ -499,7 +499,7 @@ ACT["sg-stop"] = () => { SING.stopAsked = true; VA.stopNow(); };
 ACT["sg-again"] = () => { SING.again = true; VA.stopNow(); };
 
 /* 녹음 한 번 → 재기 → 저장 (숫자는 서버 · 소리는 이 기기) */
-function measureTake(s, tl, sc, sp, out, det, g){
+async function measureTake(s, tl, sc, sp, out, det, g){
   const T = VCA.track(out.samples, out.sr, det.batch), from = sc.kind === "all" ? sc.first : sc.from;
   const P = VCA.place(tl, from, sc.to, out.songToRec(sp.fromMs), sp.fromMs);
   const res = VCA.judge(T, P.notes, P.occ, pointsOf(s), { upto: out.songToRec(out.stopMs) });
@@ -507,8 +507,13 @@ function measureTake(s, tl, sc, sp, out, det, g){
   const id = "t" + uid(), t = { id, song: s.id, at: nowIso(), scope: sc.key, scopeLabel: sc.label, from, to: sc.to, group: g.group, rep: g.rep, reps: g.reps, mode: g.mode,
     latencyMs: prefOf().latencyMs, stopped: out.stopped, dev: DEV, rec: { at: out.songToRec(sp.fromMs), fromMs: sp.fromMs }, res: slim(res), fb: { state: "none" } };
   if (hb) t.habits = hb;
-  VDB.put("rec:" + id, VA.wav(T.down, T.sr)).then(() => HAVE.add("rec:" + id), () => {});
-  VDB.put("trk:" + id, VCA.compact(T)).then(() => HAVE.add("trk:" + id), () => {});
+  /* 판정 화면이 열릴 때 바꿔 듣기 버튼이 바로 활성화되도록 저장이 끝날 때까지 기다린다. */
+  const parts = [["rec:", VA.wav(T.down, T.sr)], ["trk:", VCA.compact(T)]];
+  await Promise.all(parts.map(async ([prefix, data]) => {
+    const key = prefix + id;
+    try { await VDB.put(key, data); HAVE.add(key); }
+    catch { if (prefix === "rec:") t.rec.saveFailed = true; }
+  }));
   saveTake(t);
   const s1 = songOf(s.id); if (s1) { s1.lastAt = t.at; saveSong(s1); }
   return t;
@@ -560,7 +565,7 @@ VIEWS.take = r => {
       ${grp.length > 1 ? `<div class="row small num"><span class="muted">같이 부른 ${grp.length}번</span>${grp.map(x => x.id === t.id ? `<b class="pt">${x.rep}번 ${x.res && !x.res.silent ? x.res.total : "소리 없음"}</b>` : `<a href="#song/${sid}/take/${esc(x.id)}">${x.rep}번 ${x.res && !x.res.silent ? x.res.total : "소리 없음"}</a>`).join(" · ")}</div>` : ""}
     </div><aside class="stack">
       ${ms.length ? cmpBar(s, { a: ms[0].pos, z: ms[ms.length - 1].pos, cls: "dock", title: `바꿔 듣기 · ${sc.label}`, k: CMP.pick || "rec:" + t.id,
-        opts: [["rec:" + t.id, "내 녹음", have("rec:" + t.id) ? "" : NO_REC], ["orig", "원곡"], ["score", "악보 음"]] }) : ""}
+        opts: [["rec:" + t.id, "내 녹음", have("rec:" + t.id) ? "" : t.rec?.saveFailed ? "이 기기에 녹음 파일을 저장하지 못했어요. 저장 공간을 확인해 주세요." : NO_REC], ["orig", "원곡"], ["score", "악보 음"]] }) : ""}
       ${fbCard(s, t)}
       <div class="btns"><a class="btn pri big" href="#song/${sid}/sing/${esc(t.scope)}">${IC.again} ${esc(sc.label)} 다시</a>${prev ? `<a class="btn big" href="#log/${sid}/vs/${esc(prev.id)}-${esc(t.id)}">${IC.vs} 지난번과 비교</a>` : `<a class="btn big" href="#log/${sid}">${IC.log} 기록</a>`}</div>
     </aside></div>`;
