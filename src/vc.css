@@ -378,3 +378,13 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .verdict .st{font-size:14px}
 @media(max-width:370px){.judge-card{padding:10px 7px}.judge-row,.judge-row .st{font-size:12px}.judge-row{gap:3px;grid-template-columns:26px 1fr 1.25fr 1fr auto}}
 @media(max-width:374px){#sg-btns .btn.big{padding-inline:8px;font-size:14px}}
+
+/* 한 번에 부를 범위와 채점 직후 동작 */
+.practice-choice,.practice-actions,.part-scores{display:flex;gap:8px;align-items:center}
+.practice-choice[hidden]{display:none}.practice-choice{width:100%;margin:auto;background:var(--surface);border-radius:12px}
+.practice-choice .btn{flex:1;white-space:nowrap;font-size:14px;border:0}
+.practice-actions .btn{flex:1 1 0;padding-inline:6px}
+.part-scores>div{display:flex;align-items:center;justify-content:space-between;flex:1;gap:4px;padding:9px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:14px}
+#sg-rest{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);border-radius:12px;background:var(--surface);color:var(--accent);font-size:clamp(16px,4vw,22px);font-weight:700;padding:10px 15px;white-space:nowrap;border:1px solid var(--line);font-variant-numeric:tabular-nums}
+#sg-foot button,.cmp button,.practice-actions>*,.practice-choice>*{touch-action:manipulation}
+@media(max-width:370px){.practice-choice .btn{padding-inline:5px;font-size:13px}.practice-actions .btn{font-size:14px}}

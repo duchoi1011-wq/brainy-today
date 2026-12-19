@@ -507,7 +507,7 @@ await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 1
   N.now = nowPx; N.next = nextPx;
   ok(nowPx >= 32 && nowPx <= 36 && nextPx >= 20 && nextPx <= 24, `가사 크기 ${nowPx}/${nextPx}`);
   const line = await text("#sg-kara .now"), nxt = await text("#sg-kara .next");
-  ok(line === "하늘에 톡톡별이 떠요 조용" && nxt === "밤하늘 똑똑달이 떠요 히가요", `가사 줄 「${line}」 / 「${nxt}」`);   /* 소절 한 줄 통째로 · 다음 줄 = 다음 소절 */
+  ok(line === "전주" && nxt === "하늘에 톡톡별이 떠요 조용", `가사 줄 「${line}」 / 「${nxt}」`);   /* 전주 표시와 첫 소절 예고 */
   ok(await ev(`(() => { const e = document.querySelector("#sg-kara .now"); return getComputedStyle(e).whiteSpace !== "nowrap" && e.scrollWidth <= e.clientWidth + 1; })()`), "가사 줄이 한 줄 묶음이거나 넘침");
   const lane = await box("#sg-lane"), foot = await box("#sg-foot"); N.lane = lane.h;
   ok(lane.h >= 260 && lane.h <= 320, "폰 음정 길 높이 " + lane.h);
@@ -530,7 +530,7 @@ await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 1
   const karaH0 = (await box("#sg-kara")).h, before = await ev(`Object.keys(TAKES).length`);
   await click('[data-act="sg-start"]');
   await waitFor(`SING.st === "run" && document.querySelectorAll("#sg-kara .now .done").length >= 2 && !!document.querySelector("#sg-kara .now .cur")`, 20000, "부른 음절 색");
-  ok((await text("#sg-kara .now")) === line, "부르는 중 가사 줄이 바뀜 " + await text("#sg-kara .now"));
+  ok((await text("#sg-kara .now")) === nxt, "부르는 중 가사 줄이 바뀜 " + await text("#sg-kara .now"));
   ok((await box("#sg-kara")).h === karaH0, `가사 칸 높이가 부르는 중에 바뀜 ${karaH0} → ${(await box("#sg-kara")).h}`);
   await waitFor(`!document.getElementById("sg-cue").hidden && /스타카토/.test(document.getElementById("sg-cue").textContent)`, 8000, "포인트 알림");
   ok(await ev(`document.querySelectorAll("#sg-strip i.past").length >= 1 || document.querySelectorAll("#sg-strip i.cur").length === 1`), "마디 진행 줄");

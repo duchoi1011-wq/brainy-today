@@ -100,8 +100,16 @@ const hasNotes = s => (s.measures || []).some(m => (m.notes || []).length);
 function scopeOf(s, key){
   const tl = tlOf(s), N = tl.occ.length, sung = tl.occ.filter(o => o.sing);
   if (!key || key === "all") return { key: "all", kind: "all", from: 1, to: N, label: "전체 한 번", first: sung.length ? sung[0].pos : 1 };
-  let m = /^p(\d+)$/.exec(key);
-  if (m) { const ph = (s.phrases || [])[+m[1] - 1]; if (ph) return { key, kind: "phrase", from: ph.from, to: ph.to, label: ph.name || "소절 " + m[1], idx: +m[1] }; }
+  let m = /^p(\d+)(?:-(\d+))?$/.exec(key);
+  if (m) {
+    const idx=+m[1], ph=s.phrases?.[idx-1];
+    if (!ph) return null;
+    if (m[2]) {
+      if (practiceKey(s,idx)!==key) return null;
+      return {key,kind:"phrase",from:ph.from,to:s.phrases[idx].to,idx,lastIdx:idx+1,label:idx+"–"+(idx+1)+"소절"};
+    }
+    return {key,kind:"phrase",from:ph.from,to:ph.to,idx,label:ph.name || "소절 "+idx};
+  }
   m = /^m(\d+)-(\d+)$/.exec(key);
   if (m) { const a = Math.max(1, Math.min(+m[1], +m[2])), b = Math.min(N, Math.max(+m[1], +m[2])); return { key, kind: "range", from: a, to: b, label: `${posLabel(s, a)}~${posLabel(s, b)}마디` }; }
   return null;
@@ -139,8 +147,19 @@ function head(o){
   document.title = (o.title && o.title !== "보컬 코치" ? o.title + " · " : "") + "보컬 코치";
 }
 
-let renderT = 0;
-const safeRender = () => { const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT") && document.getElementById("view").contains(a)) { clearTimeout(renderT); renderT = setTimeout(safeRender, 1500); return; } if (window.VA && VA.busy()) return; render(); };
+/* 서버 알림이 손을 떼기 직전의 단추를 교체해 탭이 사라지지 않게 한다. */
+let renderT = 0, holdUI = 0;
+document.addEventListener("pointerdown",e=>{
+  if (e.target.closest?.("#sg-foot,.cmp,.practice-actions,#sg-opts")) holdUI=Date.now()+5000;
+},true);
+for (const evt of ["pointerup","pointercancel"]) document.addEventListener(evt,()=>{
+  if (holdUI) holdUI=Date.now()+180;
+},true);
+const safeRender = () => {
+  if (SING.starting || CMP.pending || Date.now()<holdUI) {
+    clearTimeout(renderT); renderT=setTimeout(safeRender,250); return;
+  }
+  const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT") && document.getElementById("view").contains(a)) { clearTimeout(renderT); renderT = setTimeout(safeRender, 1500); return; } if (window.VA && VA.busy()) return; render(); };
 function render(){
   const r = route(), V = document.getElementById("view");
   const cursors = V.dataset.route === location.hash ? document.querySelectorAll(".cmp[data-ms], #sg-foot[data-ms]") : [];
@@ -161,6 +180,10 @@ function render(){
   document.getElementById("sheetwrap").innerHTML = SHEET[r.v] ? SHEET[r.v](r) : "";
   if (AFTER[r.v]) try { AFTER[r.v](r); } catch (e) { console.error(e); }
   if (cursors.length) restoreCursors(cursors);
+  if (r.v === "take" || r.v === "sing") {
+    const keys = ["orig:"+r.sid, r.v==="take" ? "rec:"+r.tid : "mr:"+r.sid];
+    keys.filter(have).forEach(k=>VA.warm(k).catch(()=>{}));
+  }
   WT.mount();
   if (window.LN && LN.scan) try { LN.scan(); } catch (e) {}
 }

@@ -168,7 +168,7 @@ function habitFocus(){
   return C[0] || null;
 }
 function habitFocusCard(F){
-  const s = F.s, sc = scopeOf(s, F.scope), p = HBP[F.id], reps = prefOf().reps;
+  const s = F.s, sc = scopeOf(s, F.scope), p = HBP[F.id], reps = sc.idx || sc.kind === "all" ? 1 : prefOf().reps;
   let mins = 0; try { const sp = VCSONG.span(tlOf(s), sc.from, sc.to, 0); mins = Math.max(1, Math.round(((sp.endMs - sp.startMs) * reps * 2 + 60000) / 60000)); } catch (e) {}
   const avg = F.fails ? Math.round(F.cnt / F.fails * 10) / 10 : 0;
   return `<section class="card hero stack" id="hb-focus"><p class="sub">오늘 한 가지 · 내 기준${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${esc(s.title)} · ${esc(sc.label)}</p>

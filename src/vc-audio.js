@@ -8,7 +8,7 @@ window.VA = (() => {
   const PITCHY = "https://cdn.jsdelivr.net/npm/pitchy@4.1.0/+esm";
   let C = null, MIC = null, RUN = null, WORKLET = null;
   const BUF = new Map();
-  const ctx = () => { if (!C) C = new (window.AudioContext || window.webkitAudioContext)(); if (C.state === "suspended") C.resume(); return C; };
+  const ctx = () => { if (!C || C.state === "closed") C = new (window.AudioContext || window.webkitAudioContext)(); if (C.state === "suspended" || C.state === "interrupted") C.resume().catch(()=>{}); return C; };
   const busy = () => !!(RUN && !RUN.done);
   let det = null;
   async function detector(){
@@ -21,12 +21,13 @@ window.VA = (() => {
   }
   function releaseMic(){
     if (MIC) MIC.getTracks().forEach(t => t.stop());
-    MIC = null;
+    MIC = null; audioMode("playback");
   }
   window.addEventListener("pagehide", () => stopAll());
   async function mic(){
     if (MIC && MIC.getAudioTracks().some(t => t.readyState === "live")) return MIC;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("이 브라우저는 마이크를 못 써요");
+    audioMode("auto");
     try { MIC = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); }
     catch (e) { throw new Error(e && e.name === "NotAllowedError" ? "마이크 허락이 꺼져 있어요 — 브라우저 주소창 왼쪽에서 마이크를 허락해 주세요" : "마이크를 못 열었어요 (" + (e && e.name || e) + ")"); }
     return MIC;
@@ -51,7 +52,7 @@ window.VA = (() => {
     const ab = await blob.arrayBuffer(), b = await ctx().decodeAudioData(ab);
     BUF.set(key, b); return b;
   }
-  const forget = key => BUF.delete(key);
+  const forget = key => { BUF.delete(key); files.delete(key); };
   /* 딸깍 · 악보 음 — 짧은 소리 하나 */
   function blip(at, hz, dur, vol, type, out){
     const c = ctx(), o = c.createOscillator(), g = c.createGain();
@@ -173,33 +174,90 @@ window.VA = (() => {
     return { db, quiet: db < -32, clipped: hits >= 3,
       gain: db < -54 ? 1 : Math.round(Math.min(12, Math.max(1, 10 ** ((-17 - db) / 20))) * 100) / 100 };
   }
-  /* 내 녹음에만 적용. 순간 큰 소리는 부드럽게 눌러서 0.95 아래로 제한한다.
-     WaveShaper의 입력 범위가 ±1이라 최대 증폭 배수로 미리 나누고 곡선 안에서 복원한다. */
-  const recLevels = new WeakMap(), ceiling = new Float32Array(32769), maxBoost = 24;
-  for (let i = 0; i < ceiling.length; i++) {
-    const x = (i / (ceiling.length - 1) * 2 - 1) * maxBoost;
-    ceiling[i] = Math.abs(x) <= .7 ? x : Math.sign(x) * (.7 + .25 * Math.tanh((Math.abs(x) - .7) / .25));
+  /* 파일 듣기는 녹음용 AudioContext와 분리한다. 마이크를 닫은 뒤에도
+     브라우저의 음악 플레이어로 출력하고 실제 재생 시각을 읽는다. */
+  const files = new Map();
+  let media = null, mediaUrl = "", clipTicket = 0;
+  function audioMode(type){
+    try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {}
   }
-  let voiceGain = null;
-  function recVolume(percent){
-    if (!voiceGain) return;
-    const { g, gain } = voiceGain;
-    g.gain.setTargetAtTime(gain * Math.min(2, Math.max(0, percent / 100)) / maxBoost, ctx().currentTime, .012);
+  function warm(key){
+    if (!files.has(key)) {
+      const job = VDB.get(key).then(async blob => {
+        if (!blob?.size) throw Error("이 브라우저에서 소리 파일을 찾지 못했어요.");
+        if (!key.startsWith("rec:")) {
+          const mime = blob.type === "application/octet-stream" ? "" : blob.type;
+          return {blob:mime ? blob : blob.slice(0,blob.size,"audio/mp4")};
+        }
+        /* 앱이 만든 모노 16비트 WAV만 임시 사본으로 보정한다. */
+        const data = await blob.arrayBuffer(), h = new DataView(data);
+        if (data.byteLength <= 44 || h.getUint32(0) !== 0x52494646 || h.getUint32(36) !== 0x64617461 ||
+            h.getUint16(22,true) !== 1 || h.getUint16(34,true) !== 16) return {blob};
+        const x = new Int16Array(data,44), sr = h.getUint32(24,true);
+        if (!sr) return {blob};
+        const samples = Float32Array.from(x,v=>v/32768);
+        return {blob,samples,sr,gain:level(samples,sr).gain};
+      });
+      files.set(key,job);
+      job.catch(()=>{ if (files.get(key)===job) files.delete(key); });
+      if (files.size > 4) files.delete(files.keys().next().value);
+    }
+    return files.get(key);
   }
-  /* 짧게 듣기 — 내 녹음 · 악보 음 · 원곡 · MR 의 한 구간. 하나만 소리 난다 */
+  function listeningCopy(file,percent){
+    if (!file.samples) return file.blob;
+    const amp = file.gain*Math.min(2,Math.max(0,percent/100));
+    if (amp===1) return file.blob;
+    const copy = file.samples.map(v=>{
+      const y=v*amp;
+      return Math.abs(y)<=.7 ? y : Math.sign(y)*(.7+.25*Math.tanh((Math.abs(y)-.7)/.25));
+    });
+    return wav(copy,file.sr);
+  }
   let CLIP = null;
-  function stopClip(){ voiceGain = null; if (CLIP) { CLIP.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} }); CLIP = null; } }
-  async function playBuf(b, fromSec, durSec, vol, recPercent, recordedLevel){
+  function stopClip(){
+    clipTicket++;
+    if (media) {
+      media.pause(); media.removeAttribute("src"); media.load();
+      URL.revokeObjectURL(mediaUrl); mediaUrl = ""; media = null;
+    }
+    if (CLIP) { CLIP.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} }); CLIP = null; }
+  }
+  async function playFile(key, start, end, volume, percent){
+    stopClip(); const ticket=clipTicket;
+    audioMode("playback");
+    const file=await warm(key);
+    if (ticket!==clipTicket) return null;
+    const a=media=new Audio();
+    const data=key.startsWith("rec:") ? listeningCopy(file,percent) : file.blob;
+    a.preload="auto"; a.playsInline=true; a.muted=false;
+    a.volume=Math.max(0,Math.min(1,volume));
+    a.src=mediaUrl=URL.createObjectURL(data);
+    const seek=()=>{ if (a===media && start>0) a.currentTime=start/1000; };
+    a.addEventListener("loadedmetadata",seek,{once:true});
+    const finish=()=>{ if (a===media && a.currentTime*1000>=end) a.pause(); };
+    a.addEventListener("timeupdate",finish);
+    let timeout;
+    try {
+      await Promise.race([a.play(), new Promise((_,reject)=>{
+        timeout=setTimeout(()=>reject(Error("소리 파일을 열지 못했어요. 다시 눌러 주세요.")),7000);
+      })]);
+      if (ticket!==clipTicket) return null;
+      if (start>=a.duration*1000) throw Error("이 위치에는 소리가 없어요. 앞쪽으로 옮겨 주세요.");
+      return a;
+    } catch (err) {
+      if (ticket!==clipTicket) return null;
+      stopClip();
+      if (err.name==="NotAllowedError") throw Error("재생을 허용하려면 듣기 버튼을 다시 눌러 주세요.");
+      if (err.name==="NotSupportedError") throw Error("이 브라우저가 소리 파일을 열지 못했어요.");
+      throw err;
+    } finally { clearTimeout(timeout); }
+  }
+  async function playBuf(b, fromSec, durSec, vol){
     stopClip(); const c = ctx(); if (c.state !== "running") await c.resume();
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.connect(g);
-    if (recPercent != null) {
-      if (Number.isFinite(recordedLevel?.gain) && recordedLevel.gain >= 1 && recordedLevel.gain <= 12) recLevels.set(b, recordedLevel);
-      if (!recLevels.has(b)) recLevels.set(b, level(b.getChannelData(0), b.sampleRate));
-      const { gain } = recLevels.get(b);
-      voiceGain = { g, gain };
-      g.gain.value = gain * Math.min(2, Math.max(0, recPercent / 100)) / maxBoost;
-      const limit = c.createWaveShaper(); limit.curve = ceiling; g.connect(limit); limit.connect(c.destination);
-    } else { g.gain.value = vol == null ? 1 : vol; g.connect(c.destination); }
+    g.gain.value = vol == null ? 1 : vol; g.connect(c.destination);
+
     const at = c.currentTime + 0.05; if (fromSec >= 0) s.start(at, fromSec, durSec); else if (durSec + fromSec > 0) s.start(at - fromSec, 0, durSec + fromSec);
     CLIP = [s]; return durSec;
   }
@@ -236,5 +294,5 @@ window.VA = (() => {
       for (let bpm = Math.round(bpmHint * 0.8); bpm <= Math.round(bpmHint * 1.2); bpm++) { const lag = 6000 / bpm; let s = 0; for (let j = a; j + lag * 2 < z; j++) s += on[j] * (on[Math.round(j + lag)] + on[Math.round(j + lag * 2)]); if (s > bs) { bs = s; best = bpm; } } }
     return { startMs: first * 10, bpm: best, skipMs: first - any > 50 ? any * 10 : null };
   }
-  return { ctx, busy, detector, level, recVolume, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
+  return { ctx, busy, detector, level, warm, playFile, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
 })();
