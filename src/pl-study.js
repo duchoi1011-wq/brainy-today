@@ -52,7 +52,7 @@ function studyForm(pr){
     <label>한 줄에 하나 · 뜻은 생략 가능<textarea class="pl-in" rows="5" data-study="raw" placeholder="How was your day? | 오늘 어땠어?&#10;明天见 | 내일 봐&#10;발표 첫 순서">${esc(d.raw)}</textarea></label>
     <p class="small muted">한 번에 100개까지 · 불러온 줄은 자유롭게 고쳐도 원본은 그대로예요.${pr?.src?" 저장하면 연결된 회화장에 추가돼요.":""}</p>
     ${pr?"":`<h2>2. 기반 선택</h2><label>만들어 둔 기반<select class="pl-in" data-study="base">${studyOpt("","장소를 선택하세요",d.base)}${pals().map(x=>studyOpt(x.name,x.name.slice(3)+(x.kind==="즉석"?" (즉석)":"")+" · 빈 면 "+studyFree(x,{}).length+"/"+slotsOf(x).length,d.base)).join("")}</select></label>
-    <a class="btn ghost" href="#place/new" data-study-action="create">＋ 고정·즉석 기반 만들고 돌아오기</a>`}
+    <a class="btn ghost" href="#place/new" data-back="#proj/new">＋ 고정·즉석 기반 만들고 돌아오기</a>`}
     ${p?`<label>${esc(p.name.slice(3))} · 배치 범위<select class="pl-in" data-study="start">${studyOpt("","전체 장",d.start)}${p.chapters.map(c=>studyOpt(String(c.n),c.n+"장 "+c.name+" · 빈 면 "+studyFree(p,{start:String(c.n)}).length,d.start)).join("")}</select></label>
     <p class="small muted">남은 자리 ${free.length}개 · 이미 쓰는 면은 건너뛰어요.</p>
     ${p.chapters.length<10 && p.chapters.every(c=>c.slots.length===10)?`<button class="btn ghost" data-study-action="extend" ${pjPend("base-extend",x=>x.base===p.name).length?"disabled":""}>이 기반을 10장으로 늘리기 · 총 100면</button>`:""}
@@ -123,7 +123,6 @@ document.addEventListener("click",e=>{
     if(confirm("기존 장소와 기록을 유지하고 10장까지 빈 장을 추가할까요?")) sendEdit({kind:"base-extend",base:d.base},"10장까지 늘려요");
     return;
   }
-  if (a==="create"){ baseDraft.back=true;return; }
   if (a==="import"){
     const lines=studySources(pr).get(d.source)?.rows || [];
     if (!lines.length) return warn("먼저 가져올 목록을 선택해 주세요.");
@@ -148,7 +147,10 @@ document.addEventListener("click",e=>{
   }
 });
 
-const baseDraft={name:"",count:10,chapters:[],faces:[],back:false,permanent:false};
+/* back = 기반을 만든 뒤 돌아갈 주소 — 「＋ 기반 만들기」 링크의 data-back(#proj/new · #learn/<주제>/3). 없으면 만든 기반의 장소 화면으로.
+   돌아가면 그 화면에서 새 기반이 골라져 있다(프로젝트 초안의 기반 · 체화 ③ 기반에 놓기의 기반 칩) */
+const baseDraft={name:"",count:10,chapters:[],faces:[],back:"",permanent:false};
+const baseBackName=b=>b.back==="#proj/new"?"프로젝트 초안":b.back?"체화 페이지":"장소";
 const studyRoutes={
   "책상":"의자 팔걸이 서랍 노트북 키보드 마우스 모니터 스피커 조명 컵",
   "몸":"발가락 발목 무릎 허리 배 가슴 어깨 목 코 정수리",
@@ -158,7 +160,7 @@ const studyRoutes={
 function baseNewHtml(){
   const b=baseDraft, busy=pjPend("base-new").length, err=pjErr(x=>x.kind==="base-new"&&x.name===b.name);
   return `<section class="card stack study-form">
-    <a href="${b.back?"#proj/new":"#place"}">‹ ${b.back?"프로젝트 초안":"장소"}</a><h3>기반 만들기</h3>
+    <a href="${esc(b.back||"#place")}">‹ ${baseBackName(b)}</a><h3>기반 만들기</h3>
     <p class="small muted">익숙한 길을 고르면 추천 순서가 채워져요. 실제로 걷는 순서에 맞춰 고쳐 보세요.</p>
     <div class="chips">${Object.keys(studyRoutes).map(k=>`<button class="chip" data-route-name="${k}">${k} · ${["집","회사"].includes(k)?"10장":"10면"}</button>`).join("")}</div>
     <label>기반 이름<input class="pl-in" data-base-field="name" maxlength="37" value="${esc(b.name)}" placeholder="예: 내 방"></label>
@@ -168,7 +170,7 @@ function baseNewHtml(){
     <input class="pl-in" data-chapter="${i}" maxlength="40" aria-label="${i+1}장 이름" placeholder="장 이름" value="${esc(b.chapters[i]||"")}">
     <div class="study-grid">${Array.from({length:Math.min(10,b.count-10*i)},(_,j)=>`<label>${j+1}면<input class="pl-in" maxlength="40" data-seat="${10*i+j}" value="${esc(b.faces[10*i+j]||"")}"></label>`).join("")}</div></details>`).join("")}
     ${err?`<p class="note">${esc(err)}</p>`:""}
-    <button class="btn primary" data-base-save ${!canWrite()||busy?"disabled":""}>${busy?"저장 중…":b.back?"이 기반으로 프로젝트 계속하기":"기반 저장"}</button></section>`;
+    <button class="btn primary" data-base-save ${!canWrite()||busy?"disabled":""}>${busy?"저장 중…":b.back==="#proj/new"?"이 기반으로 프로젝트 계속하기":b.back?"이 기반에 놓으러 돌아가기":"기반 저장"}</button></section>`;
 }
 document.addEventListener("input",e=>{
   const {baseField,chapter,seat}=e.target.dataset, b=baseDraft,v=e.target.value;
@@ -185,7 +187,7 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("click",e=>{
   const k=e.target.closest("[data-route-name]")?.dataset.routeName,b=baseDraft;
-  if(e.target.closest('a[href="#place/new"]:not([data-study-action])')) b.back=false;
+  const nb=e.target.closest('a[href="#place/new"]'); if(nb) b.back=nb.dataset.back||"";
   if(k){
     const permanent=["집","회사"].includes(k), route=studyRoutes[k].split(" ");
     const anchors="문턱 손잡이 스위치 왼쪽벽 왼쪽모서리 정면 중앙 오른쪽모서리 오른쪽벽 천장등".split(" ");
@@ -205,9 +207,13 @@ function studySync(){
   const b=baseDraft;
   if(b.waiting && pals().some(p=>p.name==="궁전-"+b.waiting)){
     const base="궁전-"+b.waiting,back=b.back;
-    if(back) Object.assign(studyDraft(),{base,start:"",plan:[]});
-    Object.assign(b,{waiting:"",dirty:false,back:false,name:"",count:10,permanent:false,chapters:[],faces:[]});
-    if(location.hash==="#place/new") location.hash=back?"proj/new":"place/"+encodeURIComponent(base);
+    if(back==="#proj/new") Object.assign(studyDraft(),{base,start:"",plan:[]});
+    else if(back.startsWith("#learn/")){   /* 체화 ③ — 돌아가면 새 기반 칩이 골라져 있고 「이 기반에 n줄 놓기」만 누르면 된다 */
+      const file=decodeURIComponent(back.split("/")[1]||""), pg=lnPages().find(x=>x.id===file);
+      if(pg) LE.base={file,name:base,from:lnFreeFrom(base,lnView(pg).flow.length,file)};
+    }
+    Object.assign(b,{waiting:"",dirty:false,back:"",name:"",count:10,permanent:false,chapters:[],faces:[]});
+    if(location.hash==="#place/new") location.hash=back?back.slice(1):"place/"+encodeURIComponent(base);
   }
   for(const pr of pjList()){
     if(studyDrafts.get(null)?.name===pr.name && PJ_MADE[pr.name]){

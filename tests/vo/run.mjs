@@ -310,6 +310,23 @@ await test(12, "맥이 미리 만든 예전 장면(v2 · by=batch · 비영상)�
   await waitFor(`!document.querySelector("#detail [data-old-scene]")`, 3000, "다시 만든 뒤 권하는 줄이 사라짐");
 });
 
+await test(13, "나라는 사람의 우선순위 — 같은 순위 · 같은 이유의 말은 홈에서 A 로 정한 일(tk)에 나오는 말이 먼저, 먼저 배울 말 · 복습 새 단어가 같은 순서", async () => {
+  await open("#list");
+  const add = (id, term, tk, hot) => ({ id, cat: "마케팅", dom: "학습 단어장", term, def: "꾸민 뜻 " + term, ep: "", pri: 1, pw: 1, why: "열린 일", hot, tk });
+  await ev(`(() => { const D = JSON.parse(localStorage.getItem("__fakedb")); const M = D["vo.data/main"].data;
+    M.terms = M.terms.concat(${JSON.stringify([add("fmk-901", "가 우선 말", ["T-가 일"], 9), add("fmk-902", "나 우선 말", ["T-나 일"], 1)])});
+    D["vo.data/main"] = { data: M, updated_at: new Date().toISOString() }; localStorage.setItem("__fakedb", JSON.stringify(D)); return true; })()`);
+  await P.send("Page.reload", {}); await sleep(300);
+  await waitFor(`typeof mode !== "undefined" && mode === "db" && ALL.some(t => t.id === "fmk-902")`, 12000, "단어 들어옴");
+  const head = () => ev(`firstList().slice(0, 2).map(t => t.term).join("|")`);
+  ok((await head()) === "가 우선 말|나 우선 말", "A~D 없을 때는 hot 순서: " + await head());
+  await ev(`(() => { const D = JSON.parse(localStorage.getItem("__fakedb")); D["marks/prio"] = { data: { p: { "나 일": "A" } }, updated_at: new Date().toISOString() }; localStorage.setItem("__fakedb", JSON.stringify(D)); return true; })()`);
+  await P.send("Page.reload", {}); await sleep(300);
+  await waitFor(`typeof mode !== "undefined" && mode === "db" && VPRIO && ALL.some(t => t.id === "fmk-902")`, 12000, "A~D 읽음");
+  ok((await head()) === "나 우선 말|가 우선 말", "A 일에 나오는 말이 먼저: " + await head());
+  ok(await ev(`[...TERMS].filter(t => t.pri === 1).sort(priFirst)[0].term === "나 우선 말"`), "복습 · 단계별이 쓰는 priFirst 도 같은 순서");
+});
+
 console.log(`\n${results.filter(r => r[2] === "통과").length}/${results.length} 통과`);
 chrome.close(); server.close();
 process.exit(results.every(r => r[2] === "통과") ? 0 : 1);

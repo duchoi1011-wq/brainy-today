@@ -270,6 +270,7 @@ h1 .ln-logo{width:24px;height:24px;border-radius:6px;vertical-align:-4px;margin-
 /*@include learn-note.js*/
 /*@include explain-rich.js*/
 /*@include brainy-parts.js*/
+/*@include next-one.js*/
 </script>
 <script>
 /* ───────── 러닝 노트 (옛 기억의 궁전 · 2026-12-05 이름 바꿈) — 정본은 볼트, 이 화면은 읽고 요청만 보낸다 ─────────
@@ -296,7 +297,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pal: S.pal
 
 const nowIso = () => new Date().toISOString();
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
-/* 주소: #today · #learn · #learn/<주제>[/<단계 1~4>] · #proj · #proj/new · #proj/<프로젝트> · #place(옛 #palace) · #place/<장소>/<장-면>[/<프로젝트>-<번호>] · #place/new(즉석 기반) · #walk(탭 아님 — 장소에서 연다) · #words */
+/* 주소: #today · #learn · #learn/<주제>[/<단계 1~4>] · #proj · #proj/new · #proj/<프로젝트>[/<번호> → 그 항목의 면] · #place(옛 #palace) · #place/<장소>/<장-면>[/<프로젝트>-<번호>] · #place/new(즉석 기반) · #walk(탭 아님 — 장소에서 연다) · #words */
 const view = () => { let v = decodeURIComponent((location.hash || "#today").slice(1)).split("/")[0]; if (v === "place") v = "palace"; return ["today", "learn", "proj", "palace", "walk", "words"].includes(v) ? v : "today"; };
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function ago(iso){ const m = Math.round((Date.now() - Date.parse(iso || "")) / 60000); return !isFinite(m) ? "" : m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
@@ -509,6 +510,7 @@ async function init(){
       if (Array.isArray(v.terms)) LEARN_WORDS = v.terms;
       render(); openLinkWord();
     } }, () => {});
+  NX.marks(d => { LN_PRIO = d; render(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js · 같은 순위 안 순서에만)
   db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages, logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
   db.doc("pl.data/mem").onSnapshot(s => { const v = s.exists ? s.data() : null; MEM = { projects: Array.isArray(v?.projects) ? v.projects : [], updatedAt: v?.updatedAt || "" }; render(); }, () => {});
   db.doc("pl.data/img").onSnapshot(s => {

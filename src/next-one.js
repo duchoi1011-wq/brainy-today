@@ -97,6 +97,14 @@ var NX = (function () {
     return M.d;
   }
   function planDone(title) { return !!M.pd[key(title)]; }
+  /* 학습 앱(러닝 노트 · 체화 단어장)이 같은 칸 안에서만 쓰는 맨 뒤 순서 (2026-12-19 동욱 「나라는 사람의 우선순위대로」) — 이어진 태스크 이름들 중
+     홈에서 A · B 로 정한 일이 있으면 그 칸(3 · 4), 없으면 9. 오늘 계획에서 이미 체크한 일은 뺀다. 복습 날짜 · 순위 · 직접 고른 것은 앱이 그대로 두고
+     그게 같은 것끼리만 이 값으로 앞뒤를 정한다. A~D 를 아직 못 읽었으면(prio null) 모두 9 — 원래 순서 */
+  function linkTier(prio, names) {
+    var best = 9;
+    (names || []).forEach(function (n) { var t = tierOf({ st: "todo", prio: prioOf(prio, n), plan: -1, today: planDone(n) }, ""); if ((t === 3 || t === 4) && t < best) best = t; });
+    return best;
+  }
   /* 광고 실습 과가 아직 안 열렸나(선행 조건) — 광고 실습 앱 adLocked 와 같은 규칙: 채널 트랙 과가 「할일」이고 공통 기반(채널이 아닌 첫 트랙)에 안 끝난 과가 남았으면 잠김.
      작업실 · 홈은 ad.data/main 을 늘 받지 않으므로 광고 과와 이어진 일이 추천 후보일 때만 BRAINY.fetch 로 읽는다(5분에 한 번까지 · 읽기만). 아직 못 읽었으면 null(모름) — 화면은 막지 않고, 읽히면 fn 으로 다시 그린다 */
   function adLockIn(d, id) {
@@ -117,6 +125,6 @@ var NX = (function () {
     return AD.d ? adLockIn(AD.d, id) : null;
   }
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && M.fns.length) { M.at = 0; marks(); } });
-  return { rank: rank, pick: pick, tierOf: tierOf, facts: facts, key: key, prioOf: prioOf, marks: marks, planDone: planDone, planDoneKeys: planDoneKeys, adLocked: adLocked, adLockIn: adLockIn, LAB: LAB };
+  return { rank: rank, pick: pick, tierOf: tierOf, facts: facts, key: key, prioOf: prioOf, marks: marks, planDone: planDone, linkTier: linkTier, planDoneKeys: planDoneKeys, adLocked: adLocked, adLockIn: adLockIn, LAB: LAB };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = NX;

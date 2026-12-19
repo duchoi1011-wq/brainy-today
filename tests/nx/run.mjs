@@ -71,6 +71,10 @@ await test(1, "규칙 — 순서 · 빼는 것 · 근거 없으면 원래 순서
   /* 광고 과 선행 조건 — 광고 실습 adLocked 와 같은 규칙(채널 과 · 할일 · 공통 기반에 안 끝난 과) */
   const ad = (b1, ch1) => ({ plan: { channels: { nv: {} }, order: { channels: ["nv"] }, tracks: [{ id: "base" }, { id: "nv" }] }, tasks: [{ id: "1-1", track: "base", status: b1 }, { id: "1-3", track: "nv", status: ch1 }] });
   ok(NX.adLockIn(ad("할일", "할일"), "1-3") && !NX.adLockIn(ad("완료", "할일"), "1-3") && !NX.adLockIn(ad("할일", "진행"), "1-3") && !NX.adLockIn(ad("할일", "할일"), "1-1") && !NX.adLockIn(ad("할일", "할일"), "없음"), "광고 잠김 규칙");
+  /* 학습 앱 같은 순위 안 순서(linkTier, 2026-12-19) — 이어진 태스크 중 A → 3 · B → 4, C · D · 없음 · A~D 못 읽음 → 9 */
+  const P = { p: { "앱 만들기": "A", "광고 점검": "B", "뒤로 둔 일": "D" } };
+  ok(NX.linkTier(P, ["T-광고 점검", "T-앱 만들기"]) === 3 && NX.linkTier(P, ["T-광고 점검"]) === 4, "linkTier A · B");
+  ok(NX.linkTier(P, ["T-뒤로 둔 일"]) === 9 && NX.linkTier(P, []) === 9 && NX.linkTier(P, undefined) === 9 && NX.linkTier(null, ["T-앱 만들기"]) === 9, "linkTier 근거 없음 → 9");
   /* 분야 이름으로 더 얹지 않음 — 프로젝트 이름만 다른 두 일은 원래 순서 그대로 */
   const r3 = NX.rank([{ key: "health", st: "todo", proj: "건강", next: "n", ord: 0 }, { key: "biz", st: "todo", proj: "사업 매출", next: "n", ord: 1 }], { today: TODAY });
   ok(keys(r3) === "health,biz", "이름 우대: " + keys(r3));

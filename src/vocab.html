@@ -276,6 +276,7 @@ details.mnbox[open]>summary{margin-bottom:10px}
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙 · 「고쳐요」 칸) */
 /*@include common.js*/
 /*@include brainy-parts.js*/
+/*@include next-one.js*/
 </script>
 <script>
 /* 용어(terms·pairs)와 외국어(foreign)는 볼트가 정본이다 — 위키 「영상 편집 용어 사전」 표와 외국어 암기 표 → 맥 동기화(app_data.py)
@@ -1025,6 +1026,7 @@ async function init(){
   c.use("sample").then(s => { sample = s; sampleChecked = true; render(); }).catch(() => { sampleChecked = true; render(); });
   db = await c.use("db").catch(() => null);
   if (!db) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; render(); return; }
+  NX.marks(d => { VPRIO = d; render(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js · 같은 순위 안 순서에만 · priFirst)
   db.doc("vo.data/main").onSnapshot(s => {
     const v = s.exists ? s.data() : null;
     if (!v || !Array.isArray(v.terms) || !v.terms.length) return;

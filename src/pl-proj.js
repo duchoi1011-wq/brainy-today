@@ -11,7 +11,8 @@ let MEM = null;
 const PJ_STEPS = [["bind", "장소와 결합"], ["meta", "메타반복"], ["mission", "미션"], ["review", "복습"]];
 const PJ_NEXT = { 0: 1, 1: 3, 2: 7, 3: 14, 4: 30 };   // 단계 → 다음 복습까지 날 (외국어 암기 안내 — 맥 mem_app.NEXT 와 같음)
 const pjList = () => MEM?.projects || [];
-const pjSub = () => { const h = decodeURIComponent((location.hash || "").slice(1)); return h.startsWith("proj/") ? h.slice(5) : ""; };
+const pjSub = () => { const h = decodeURIComponent((location.hash || "").slice(1)); return h.startsWith("proj/") ? h.slice(5).split("/")[0] : ""; };
+const pjSubN = () => { const h = decodeURIComponent((location.hash || "").slice(1)); return h.startsWith("proj/") ? h.slice(5).split("/")[1] || "" : ""; };   // #proj/<프로젝트>/<번호> — 그 항목이 놓인 면으로
 const pjFace = it => (String(it.face || "").match(/\d+-\d+/) || [""])[0];
 const pjStep = it => !it.bind ? "bind" : !it.meta ? "meta" : !it.mission ? "mission" : "review";
 const pjStepName = k => (PJ_STEPS.find(x => x[0] === k) || ["", ""])[1];
@@ -54,6 +55,12 @@ function renderProj(){
   const sub = pjSub();
   if (sub === "new") return studyForm();
   if (sub && !pjList().some(p=>p.id===sub) && pjErr(x=>x.kind==="mem-new" && x.name===sub)) return studyForm();
+  if (sub && pjSubN()) {   /* #proj/<프로젝트>/<번호> — 면에 놓인 항목이면 그 면 카드로 옮겨 가고, 아니면 프로젝트 화면에 이유 한 줄 */
+    const pr = pjList().find(x => x.id === sub), n = pjSubN(), it = pr && (pr.items || []).find(x => String(x.n) === n), f = it && pjFace(it);
+    if (f) { const to = pjPlaceHref(pr.base, f) + "/" + encodeURIComponent(pr.id + "-" + it.n); setTimeout(() => { if (pjSub() === sub && pjSubN() === n) location.replace(to); }, 0);
+      return `<section class="card"><p class="empty" role="status">${esc(n)}번 항목이 놓인 면을 여는 중이에요…</p></section>`; }
+    if (pr) return pjPageHtml(pr, it ? `${n}번 항목은 아직 면에 놓이지 않았어요 — 아래 목록에서 확인해요.` : `${n}번 항목이 이 프로젝트에 없어요.`);
+  }
   if (sub) { const pr = pjList().find(x => x.id === sub); return pr ? pjPageHtml(pr) : (pjPend("mem-new", x => x.name === sub).length || Date.now() - (PJ_MADE[sub] || 0) < 90000 ? `<section class="card"><a class="small" href="#proj">‹ 프로젝트</a><p class="empty">「${esc(sub)}」를 볼트에 만드는 중이에요 — 몇 초 뒤 여기 떠요.</p></section>` : `<section class="card stack"><a class="small" href="#proj">‹ 프로젝트</a><p class="empty">「${esc(sub)}」 프로젝트가 볼트에 없어요.</p></section>`); }
   const making = pjPend("mem-new").filter(x => !pjList().some(p => p.name === x.name));
   const err = pjErr(x => x.kind === "mem-new");
@@ -65,7 +72,7 @@ function renderProj(){
       making.map(x => `<section class="card"><p class="small muted" role="status">「${esc(x.name)}」 프로젝트를 볼트에 만드는 중이에요 — 몇 초 뒤 여기 떠요.</p></section>`).join("")
     : `<section class="card"><p class="empty">아직 프로젝트가 없어요.<br>「＋ 새 프로젝트」로 이름 · 기반 · 목표 수를 정하면 시작돼요.</p></section>`);
 }
-function pjPageHtml(pr){
+function pjPageHtml(pr, msg){
   const its = pr.items || [], cnt = k => its.filter(it => it.text && pjStep(it) === k).length;
   const adding = pjPend("mem-batch", x => x.project === pr.name).flatMap(x=>x.items||[]), err = pjErr(x => x.project === pr.name), t = pjToday(pr);
   const left = Math.max(0, (pr.goal || 0) - its.length - adding.length);
@@ -74,7 +81,7 @@ function pjPageHtml(pr){
     ${pjBar(pr)}<p class="small"><span class="mono">결합 ${its.filter(it => it.bind).length}/${pr.goal || "—"}</span> · 넣은 항목 ${its.length}${pr.src ? ` · 항목은 「${esc(pr.src)}」 표` : ""}</p>
     <div class="chips">${PJ_STEPS.map(([k, nm]) => `<span class="pill">${esc(nm)} 차례 <b class="mono">${cnt(k)}</b></span>`).join("")}<span class="pill${its.some(pjDue) ? " warn" : ""}">오늘 복습 <b class="mono">${its.filter(pjDue).length}</b></span></div>
     <p class="small"><b>오늘 할 일</b> · ${pjTaskLink(pr, t)}${t && pjFace(t.it) ? ` <a class="btn ghost sm" href="${pjPlaceHref(pr.base, pjFace(t.it))}/${encodeURIComponent(pr.id + "-" + t.it.n)}">그 면 열기 →</a>` : ""}</p>
-    ${err ? `<p class="note">${esc(err)}</p>` : ""}</section>
+    ${msg ? `<p class="note" role="status">${esc(msg)}</p>` : ""}${err ? `<p class="note">${esc(err)}</p>` : ""}</section>
   ${studyProgress(pr)}
   <details data-study-add ${!its.length||studyDraft(pr).open?"open":""}><summary class="btn ghost">외울 내용 추가 · 목록 가져오기</summary>${studyForm(pr)}</details>
   <section class="card stack"><h2>항목 ${its.length}${pr.goal ? " / " + pr.goal : ""}</h2>

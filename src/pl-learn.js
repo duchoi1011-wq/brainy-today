@@ -17,6 +17,11 @@ const lnLink = s => esc(String(s || "")).replace(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\
 const lnMd = iso => iso.slice(5);
 const lnAdd = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const lnDays = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
+/* 나라는 사람의 우선순위 (2026-12-19 동욱) — 「닿는 일」 중 홈에서 A · B 로 정한 일이 있는 페이지가 같은 날 · 같은 순위 안에서만 먼저.
+   규칙은 next-one.js NX.linkTier 한 곳. 복습 날짜 · 순위 · 외우기 시작(직접 고름)은 그대로 — A~D 를 못 읽으면 예전 순서 */
+let LN_PRIO = null;
+const lnTier = p => NX.linkTier(LN_PRIO, p?.tasks);
+const lnAB = p => ({ 3: "A", 4: "B" })[lnTier(p)] || "";
 
 /* 아직 맥이 넣지 않은 채점은 화면에 먼저 얹는다 (넣고 나면 pl.data/learn 이 같은 값을 준다) */
 function lnPend(src, file, key){ return EDITS.filter(x => x.kind === "review" && x.src === src && x.file === file && (src !== "log" || x.key === key)); }
@@ -35,7 +40,7 @@ function lnDue(){
   const today = kday(), out = [];
   lnPages().filter(p => p.state === "외우는 중").forEach(p => { const it = lnItemPage(p), n = lnNext(it); if (n && n.iso <= today) out.push({ it, slot: n }); });
   lnLogs().forEach(c => { const it = lnItemLog(c), n = lnNext(it); if (n && n.iso <= today) out.push({ it, slot: n }); });
-  return out.sort((a, b) => (a.it.src === b.it.src ? 0 : a.it.src === "learn" ? -1 : 1) || a.slot.iso.localeCompare(b.slot.iso));
+  return out.sort((a, b) => (a.it.src === b.it.src ? 0 : a.it.src === "learn" ? -1 : 1) || a.slot.iso.localeCompare(b.slot.iso) || lnTier(a.it.page) - lnTier(b.it.page));
 }
 /* 채점하면 다음 날짜가 어떻게 되나 — 맥 learn_app.grade 와 같은 셈 (단추 글에 미리 보여 준다) */
 function lnPreview(it, slot, mark){
@@ -81,10 +86,10 @@ function lnRecommendations(){
   const app = window.BRAINY_APP?.name || "러닝 노트";
   const sent = new Set(EDITS.filter(e => e.kind === "learn-in" && e.status !== "못 넣음" &&
     e.link?.includes("/vocab/")).map(e => e.chid));
-  const work = pages.filter(p => p.state === "대기" && p.tasks.length).slice(0, 3);
+  const work = lnWait().filter(p => p.tasks.length).slice(0, 3);
   const upcoming = LEARN_WORDS.filter(t => t.why !== "내가 씀" && t.def && !sent.has(t.id) && !titles.has(app + " " + t.term) &&
     !titles.has(t.term) && (t.soon || t.work || ["곧 나옴", "일하며 나옴", "열린 일"].includes(t.why)));
-  upcoming.sort((a, b) => Number(!!b.soon) - Number(!!a.soon) || (b.pw || 0) - (a.pw || 0));
+  upcoming.sort((a, b) => Number(!!b.soon) - Number(!!a.soon) || (b.pw || 0) - (a.pw || 0) || NX.linkTier(LN_PRIO, a.tk) - NX.linkTier(LN_PRIO, b.tk));
   const picked = [], seen = new Set();
   for (const term of upcoming) {
     const source = term.soon && term.ep ? term.ep : term.cat;
@@ -96,7 +101,7 @@ function lnRecommendations(){
   if (!work.length && !picked.length) return "";
   return `<section class="card stack"><h2>곧 필요한 학습</h2>
     ${work.length ? `<div class="list">${work.map(p => `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><div class="t">
-      <b>${esc(p.title)}</b><span>지금 하는 일과 연결 · ${p.tasks.length}건</span></div></a>`).join("")}</div>` : ""}
+      <b>${esc(p.title)}</b><span>지금 하는 일과 연결 · ${p.tasks.length}건${lnAB(p) ? ` · 홈에서 ${lnAB(p)}로 정한 일` : ""}</span></div></a>`).join("")}</div>` : ""}
     ${picked.map(t => {
       const reason = t.soon || t.why === "곧 나옴" ? "다음 실습" + (t.ep ? " · " + t.ep : "") : "일에 바로 쓸 개념";
       const preview = { t: t.term, chid: t.id, key: "recommended-vocab|" + t.id,
@@ -135,7 +140,7 @@ function lnTodayHtml(){
     <div class="btns">${it.page ? `<a class="btn ghost sm" href="#learn/${encodeURIComponent(it.page.id)}">페이지 열기 →</a>` : ""}</div>
   </section>` + (due.length > 1 ? `<section class="card stack"><h2>오늘 남은 것 ${due.length - 1}</h2><div class="list">${due.slice(1).map(x => `<div class="row" style="cursor:default"><span class="pill acc">${esc(x.it.kind)}</span><div class="t"><b>${esc(x.it.title)}</b><span>${esc(x.slot.md)} 차례</span></div></div>`).join("")}</div></section>` : "") + map;
 }
-const lnWait = () => lnPages().filter(p => p.state === "대기").sort((a, b) => a.rank - b.rank);
+const lnWait = () => lnPages().filter(p => p.state === "대기").sort((a, b) => a.rank - b.rank || lnTier(a) - lnTier(b));
 function lnMapLine(){
   const n = s => lnPages().filter(p => p.state === s).length;
   return `<p class="ln-map small"><span class="ln-st wait">○</span> 글로 본 것 <b class="mono">${n("대기")}</b> · <span class="ln-st on">◐</span> 외우는 중 <b class="mono">${n("외우는 중")}</b> · <span class="ln-st done">●</span> 내 지식 <b class="mono">${n("체화됨")}</b> · 학습 로그 칸 <b class="mono">${lnLogs().length}</b></p>`;
@@ -147,8 +152,8 @@ function renderLearn(){
   const id = lnSub();
   if (id) { const p = lnPages().find(x => x.id === id); return p ? lnPageHtml(p) : `<section class="card stack"><a class="small" href="#learn">‹ 체화</a><p class="empty">「${esc(id)}」 페이지가 볼트에 없어요. 이름이 바뀌었을 수 있어요.</p></section>`; }
   const row = p => { const it = lnItemPage(p), n = lnNext(it), st = LN_ST[p.state] || LN_ST["대기"], mk = lbCount(p);
-    return `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><span class="ln-st ${st.cls}" aria-label="${st.word}">${st.ic}</span><div class="t"><b>${esc(p.title)}</b><span>${p.state === "외우는 중" ? (n ? "다음 복습 " + esc(n.md) : "복습 다 했어요") : p.state === "대기" ? "순위 " + (p.rank < 99 ? p.rank : "—") : "체화됨"}${p.tasks.length ? " · 닿는 일 " + p.tasks.length : ""}${mk.fav ? " · ★ " + mk.fav : ""}${mk.known ? " · ✓ 앎 " + mk.known : ""}</span></div>${p.state === "외우는 중" ? lnDots(it) : ""}</a>`; };
-  const grp = (s, head, extra) => { const ps = lnPages().filter(p => p.state === s); return `<section class="card stack"><h2>${head} ${s === "외우는 중" ? ps.length + "/" + LN_MAX : ps.length}</h2>${ps.length ? `<div class="list">${ps.map(row).join("")}</div>` : ""}${extra || (ps.length ? "" : `<p class="small muted">아직 없어요.</p>`)}</section>`; };
+    return `<a class="row" href="#learn/${encodeURIComponent(p.id)}"><span class="ln-st ${st.cls}" aria-label="${st.word}">${st.ic}</span><div class="t"><b>${esc(p.title)}</b><span>${p.state === "외우는 중" ? (n ? "다음 복습 " + esc(n.md) : "복습 다 했어요") : p.state === "대기" ? "순위 " + (p.rank < 99 ? p.rank : "—") : "체화됨"}${p.tasks.length ? " · 닿는 일 " + p.tasks.length : ""}${p.state === "대기" && lnAB(p) ? " · 홈 " + lnAB(p) : ""}${mk.fav ? " · ★ " + mk.fav : ""}${mk.known ? " · ✓ 앎 " + mk.known : ""}</span></div>${p.state === "외우는 중" ? lnDots(it) : ""}</a>`; };
+  const grp = (s, head, extra) => { const ps = s === "대기" ? lnWait() : lnPages().filter(p => p.state === s); return `<section class="card stack"><h2>${head} ${s === "외우는 중" ? ps.length + "/" + LN_MAX : ps.length}</h2>${ps.length ? `<div class="list">${ps.map(row).join("")}</div>` : ""}${extra || (ps.length ? "" : `<p class="small muted">아직 없어요.</p>`)}</section>`; };
   const on = lnPages().filter(p => p.state === "외우는 중").length;
   const slots = on < LN_MAX ? `<p class="ln-empty small">빈자리 ${LN_MAX - on}개${lnWait()[0] ? ` — 다음 순위 「${esc(lnWait()[0].title)}」가 올라올 차례예요` : ""}</p>` : "";
   const logs = lnLogs().slice().sort((a, b) => b.day.localeCompare(a.day));
@@ -240,18 +245,18 @@ function lnPageHtml(p){
     const slot = no => (P ? slotsOf(P).map(s => slotView(P, s)) : []).find(s => s.no === no) || { no, name: "" };
     const changed = !v.base || v.base.name !== pal || v.base.from !== from;
     body = `<p class="small muted">흐름 줄을 기반의 면에 하나씩 놓아요 (전화 다이얼 순서). 기존 장소든, 몸 · 눈앞 물건 같은 즉석 기반이든 돼요.</p>
-      ${pals().length ? `<div class="chips" role="group" aria-label="기반 고르기">${pals().map(x => `<button class="chip${x.name === pal ? " on" : ""}" data-le="bsel" data-b="${esc(x.name)}" aria-pressed="${x.name === pal}">${esc(x.name.replace(/^궁전-/, ""))}<span>${x.kind === "즉석" ? "즉석" : "기존"}</span></button>`).join("")}<a class="chip" href="#place/new">＋ 즉석 기반</a></div>
+      ${pals().length ? `<div class="chips" role="group" aria-label="기반 고르기">${pals().map(x => `<button class="chip${x.name === pal ? " on" : ""}" data-le="bsel" data-b="${esc(x.name)}" aria-pressed="${x.name === pal}">${esc(x.name.replace(/^궁전-/, ""))}<span>${x.kind === "즉석" ? "즉석" : "기존"}</span></button>`).join("")}<a class="chip" href="#place/new" data-back="#learn/${esc(encodeURIComponent(p.id))}/3">＋ 즉석 기반</a></div>
         <label class="small muted">시작 면<select class="pl-in" id="leFrom">${(P ? slotsOf(P) : []).map(s => `<option value="${esc(s.no)}"${s.no === from ? " selected" : ""}>${esc(s.no)}${s.name ? " " + esc(s.name) : ""}${used.has(s.no) ? " · 쓰는 중" : ""}</option>`).join("")}</select></label>
         ${faces.some(f => used.has(f)) ? `<p class="note">고른 면 중에 이미 다른 것이 놓인 면이 있어요 — 시작 면을 바꾸거나 그대로 겹쳐 놓아도 돼요(한 면에 1~2개).</p>` : ""}
         ${faces.length < v.flow.length ? `<p class="note">면이 ${v.flow.length - faces.length}개 모자라요 — 장소 탭에서 장을 더하거나 앞쪽 면에서 시작해요.</p>` : ""}
         ${changed ? `<div class="btns"><button class="btn primary" data-le="bsave" data-b="${esc(pal)}" data-from="${esc(from)}">이 기반에 ${v.flow.length}줄 놓기</button></div>` : `<p class="small muted">「${esc(pal.replace(/^궁전-/, ""))}」 ${esc(from)}부터 놓았어요.</p>`}`
-      : `<p class="small muted">기반이 아직 없어요. <a href="#place/new">＋ 즉석 기반 만들기</a></p>`}
+      : `<p class="small muted">기반이 아직 없어요. <a href="#place/new" data-back="#learn/${esc(encodeURIComponent(p.id))}/3">＋ 즉석 기반 만들기</a></p>`}
       <div>${v.flow.map((f, k) => { const no = faces[k], s = no ? slot(no) : null, b = LE.bind[p.id + "#" + (k + 1)];
         return `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div>
           <p class="small">${no ? `→ <a href="${pjPlaceHref(pal, no)}">면 ${esc(no)}${s.name ? " · " + esc(s.name) : " · 이름 없음"}</a>` : `<span class="muted">→ 짝지을 면이 없어요</span>`}</p>
-          <label class="small muted">결합 — 이 면에서 벌어지는 장면 (줄의 핵심 말을 이미지로)<textarea class="pl-in" id="leBind${k + 1}" rows="2" maxlength="300">${esc(b?.r?.scene && !b.used ? b.r.scene : v.notes[k + 1]?.bind || "")}</textarea></label>
+          ${!no ? (v.notes[k + 1]?.bind ? `<p class="small muted">전에 넣은 결합: ${esc(v.notes[k + 1].bind)}</p>` : "") + `<p class="small muted">면이 생기면 결합을 넣을 수 있어요.</p></div>` : `<label class="small muted">결합 — 이 면에서 벌어지는 장면 (줄의 핵심 말을 이미지로)<textarea class="pl-in" id="leBind${k + 1}" rows="2" maxlength="300">${esc(b?.r?.scene && !b.used ? b.r.scene : v.notes[k + 1]?.bind || "")}</textarea></label>
           ${b?.busy ? `<p class="small muted" role="status">Brainy가 결합 장면을 만드는 중이에요…</p>` : b?.err ? `<p class="note">${esc(b.err)}</p>` : b?.r?.tip ? `<p class="small muted">${esc(b.r.tip)}</p>` : ""}
-          <div class="btns"><button class="btn ghost sm" data-le="bindsave" data-i="${k + 1}">결합 볼트에 넣기</button><button class="btn gold sm" data-le="bindask" data-i="${k + 1}" data-no="${esc(no || "")}" ${b?.busy || !no ? "disabled" : ""}>💡 이렇게 결합해서 외우세요</button></div></div>`; }).join("")}</div>`;
+          <div class="btns"><button class="btn ghost sm" data-le="bindsave" data-i="${k + 1}">결합 볼트에 넣기</button><button class="btn gold sm" data-le="bindask" data-i="${k + 1}" data-no="${esc(no)}" ${b?.busy ? "disabled" : ""}>💡 이렇게 결합해서 외우세요</button></div></div>`}`; }).join("")}</div>`;
   } else {
     const on = lnPages().filter(x => x.state === "외우는 중").length;
     body = v.state === "대기" ? `<p>아직 외우기 전이에요(○ 글로 본 것). 시작하면 내일부터 1 · 3 · 7 · 14일 뒤 오늘 탭에 떠올리기 카드로 와요.</p>
@@ -344,6 +349,12 @@ document.addEventListener("click", e => {
   if (a === "start") { sendEdit({ kind: "learn-state", file: p.id, state: "외우는 중", before: p.state }, "외우기 시작 — 볼트 상태와 복습 날짜를 넣어요"); return; }
 });
 
+/* 줄 고치기 칸에서 Esc — 저장하지 않고 닫고, 그 줄 「✎ 고치기」로 돌아간다 (한글 입력 조합 중 Esc 는 조합만 끝낸다) */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || e.isComposing || e.target?.id !== "leTx" || !LE.edit) return;
+  e.preventDefault(); const i = LE.edit; LE.edit = null; e.target.blur(); render();   // 입력 칸에 초점이 있으면 render 가 미루므로 먼저 뗀다 (lcancel 과 같음)
+  document.querySelector(`[data-le="ledit"][data-i="${i}"]`)?.focus();
+});
 document.addEventListener("click", e => {
   const g = e.target.closest("[data-lngrade]"); if (g) { lnGrade(g.dataset.id, g.dataset.lngrade); return; }
   const b = e.target.closest("[data-ln]"); if (!b) return;

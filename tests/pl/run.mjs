@@ -356,6 +356,73 @@ await test(19, "초안 뒤 ② 에서 앞줄을 지워도 초안은 제 줄로 �
   ok(e && e.i === 2 && e.line === FLOW_A[2] && e.why === "예산 줄 해설", "넣은 자리: " + JSON.stringify(e));
 });
 
+/* 2026-12-19 남은 낮음 고침 · 나라는 사람의 우선순위 — 꾸민 자료만 */
+const putDocs = o => ev(`(() => { const D = JSON.parse(localStorage.getItem("__fakedb")); Object.entries(${JSON.stringify(o)}).forEach(([p, v]) => { D[p] = { data: v, updated_at: new Date().toISOString() }; }); localStorage.setItem("__fakedb", JSON.stringify(D)); return true; })()`);
+const learnWith = (pages, extra = {}) => ({ "pl.data/learn": { ...SEED["pl.data/learn"], pages: SEED["pl.data/learn"].pages.concat(pages) }, ...extra });
+const waitPg = (o = {}) => ({ id: o.id, title: o.id, why: "", state: "대기", rank: 5, created: "2026-12-01", dueLine: "", due: [], tasks: [], flow: ["한 줄"], ask: [], look: [], from: [], log: [], notes: {}, base: null, full: [], ...o });
+
+await test(20, "나라는 사람의 우선순위 — 같은 순위의 대기 페이지는 홈에서 A 로 정한 일과 이어진 것이 먼저 · 못 읽으면 원래 순서", async () => {
+  await go("#learn", { fresh: true });
+  const pages = [waitPg({ id: "가 주제", tasks: ["T-가 일"] }), waitPg({ id: "나 주제", tasks: ["T-나 일"] })];
+  await putDocs(learnWith(pages)); await reload();
+  await waitFor(`document.body.textContent.includes("나 주제")`, 8000, "대기 페이지");
+  const order = () => ev(`[...document.querySelectorAll('.ln-st.wait')].map(x => x.closest('.row')?.querySelector('b')?.textContent).filter(Boolean).join("|")`);
+  ok((await order()).startsWith("판정 흐름 연습|가 주제|나 주제"), "A~D 없을 때 원래 순서: " + await order());
+  await putDocs({ "marks/prio": { p: { "나 일": "A", "가 일": "D" } } }); await reload();
+  await waitFor(`document.body.textContent.includes("홈 A")`, 8000, "홈 A 표시");
+  ok((await order()).startsWith("판정 흐름 연습|나 주제|가 주제"), "A 일과 이어진 페이지가 같은 순위 안에서 먼저(순위 1 은 그대로 앞): " + await order());
+  ok(await ev(`document.body.textContent.includes("홈에서 A로 정한 일")`), "곧 필요한 학습에 이유 한 줄");
+});
+
+await test(21, "② 줄 고치기 — Esc 로 저장 없이 닫고 그 줄 「✎ 고치기」로 돌아감", async () => {
+  await go(H(PAGE_A) + "/2", { fresh: true });
+  await waitFor(`document.querySelector('[data-le="ledit"][data-i="2"]')`, 8000, "② 화면");
+  await click('[data-le="ledit"][data-i="2"]');
+  await waitFor(`document.getElementById("leTx")`, 3000, "고치기 칸");
+  await ev(`(() => { const t = document.getElementById("leTx"); t.value = "바꾼 글"; t.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; })()`);
+  await waitFor(`!document.getElementById("leTx")`, 3000, "Esc 로 닫힘");
+  ok(await ev(`document.activeElement?.matches('[data-le="ledit"][data-i="2"]')`), "닫은 뒤 그 줄 고치기 단추에 초점");
+  ok(!(await docs("pl.edit/")).some(x => x.kind === "learn-line"), "Esc 인데 볼트로 보냄");
+});
+
+await test(22, "③ 기반에 놓기 — 짝지을 면이 없는 줄에는 결합 칸 · 단추가 없음", async () => {
+  await go("#learn", { fresh: true });
+  const small = { name: "궁전-작은", cat: "", for: "", goal: 2, chapters: [{ n: 1, name: "책상", slots: [{ no: "1-1", name: "의자", memo: "" }, { no: "1-2", name: "서랍", memo: "" }] }] };
+  await putDocs({ ...learnWith([waitPg({ id: "면 모자란 주제", rank: 1, flow: ["줄 하나", "줄 둘", "줄 셋"], base: { name: "궁전-작은", from: "1-1" } })]),
+    "vo.data/palace": { palaces: SEED["vo.data/palace"].palaces.concat([small]) } });
+  await go(H("면 모자란 주제") + "/3");
+  await waitFor(`document.getElementById("leBind1")`, 8000, "③ 화면");
+  const r = await ev(`({ b1: !!document.getElementById("leBind1"), b2: !!document.getElementById("leBind2"), b3: !!document.getElementById("leBind3"),
+    s3: !!document.querySelector('[data-le="bindsave"][data-i="3"]'), a3: !!document.querySelector('[data-le="bindask"][data-i="3"]'), note: document.body.textContent.includes("짝지을 면이 없어요") })`);
+  ok(r.b1 && r.b2 && !r.b3 && !r.s3 && !r.a3 && r.note, "짝 없는 줄: " + JSON.stringify(r));
+});
+
+await test(23, "#proj/<프로젝트>/<번호> — 면에 놓인 항목은 그 면으로, 아니면 프로젝트 화면에 이유 한 줄", async () => {
+  await go("#today", { fresh: true });
+  await putDocs({ "pl.data/mem": { projects: [{ id: "시험 프로젝트", name: "시험 프로젝트", base: "궁전-집", goal: 3, items: [{ n: 1, text: "하나", face: "1-2" }, { n: 2, text: "둘", face: "" }] }] } });
+  await go("#proj/" + encodeURIComponent("시험 프로젝트") + "/1");
+  await waitFor(`decodeURIComponent(location.hash) === "#place/궁전-집/1-2/시험 프로젝트-1"`, 8000, "그 면으로 옮김");
+  await waitFor(`document.querySelector('.mi.mi-on')`, 8000, "그 항목 카드가 펼쳐짐");
+  await go("#proj/" + encodeURIComponent("시험 프로젝트") + "/2");
+  await waitFor(`document.body.textContent.includes("2번 항목은 아직 면에 놓이지 않았어요")`, 8000, "면 없는 항목 안내");
+  await go("#proj/" + encodeURIComponent("시험 프로젝트") + "/9");
+  await waitFor(`document.body.textContent.includes("9번 항목이 이 프로젝트에 없어요")`, 8000, "없는 번호 안내");
+});
+
+await test(24, "③ 에서 「＋ 즉석 기반」 — 만든 뒤 그 체화 페이지 ③ 으로 돌아오고 새 기반이 골라져 있음", async () => {
+  await go(H(PAGE_A) + "/3", { fresh: true });
+  await waitFor(`document.querySelector('a[href="#place/new"][data-back]')`, 8000, "즉석 기반 칩");
+  await click('a[href="#place/new"][data-back]');
+  await waitFor(`document.querySelector('[data-base-save]')`, 8000, "기반 만들기 화면");
+  ok(await ev(`document.body.textContent.includes("체화 페이지") && document.querySelector('[data-base-save]').textContent.includes("이 기반에 놓으러 돌아가기")`), "돌아갈 곳 표시");
+  await ev(`(() => { const i = document.querySelector('[data-base-field="name"]'); i.value = "시험 즉석"; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await click('[data-base-save]'); await sleep(300);
+  ok((await docs("pl.edit/")).some(x => x.kind === "base-new" && x.name === "시험 즉석"), "base-new 안 보냄");
+  await ev(`(() => { const d = window.__fakeDocs()["vo.data/palace"].data; const P = JSON.parse(JSON.stringify(d)); P.palaces.push({ name: "궁전-시험 즉석", kind: "즉석", cat: "", for: "", goal: 10, chapters: [{ n: 1, name: "시험", slots: Array.from({ length: 10 }, (_, k) => ({ no: "1-" + (k + 1), name: "", memo: "" })) }] }); window.__fakeRemoteSet("vo.data/palace", P); return true; })()`);
+  await waitFor(`decodeURIComponent(location.hash) === "#learn/${PAGE_A}/3"`, 8000, "체화 ③ 으로 돌아옴");
+  await waitFor(`document.querySelector('[data-le="bsel"][data-b="궁전-시험 즉석"].on') && document.querySelector('[data-le="bsave"][data-b="궁전-시험 즉석"]')`, 8000, "새 기반이 골라짐");
+});
+
 await test(14, "모든 시험 동안 콘솔 오류 · 예외 없음", async () => {
   const bad = ALL.filter(x => !/Failed to load resource|ERR_BLOCKED_BY_CLIENT|fonts\.googleapis/.test(x));
   ok(!bad.length, bad.slice(0, 5).join(" / "));
