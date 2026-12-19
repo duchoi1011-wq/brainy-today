@@ -59,6 +59,27 @@ export async function run() {
   ok(S.midiName(70, -6) === "시♭(B♭4)" && S.midiName(71, -6) === "도♭(C♭5)" && S.midiName(70, 0) === "라♯(A♯4)" && S.midiName(66, 2) === "파♯(F♯4)", "♭ 조는 ♭ 이름 · ♭6 은 C♭", [S.midiName(70, -6), S.midiName(71, -6)]);
   ok(S.unfold(d1.song).map(u => u.n).join("") === "12324", "초안 도돌이 펼치기", S.unfold(d1.song).map(u => u.n));
 
+  /* 반주와 원곡의 빠르기가 다르고, 원곡 전주에는 한 마디가 빠진 경우 */
+  const mapped = { ...d1.song, map: { mr: [1000, 5100, 9100, 13300, 16900, 21100], original: [200, 200, 4200, 8200, 12600, 16800] },
+    mr: { offsetMs: 1000 }, original: { offsetMs: 200 }, measures: d1.song.measures.map(m => m.n === 2 ?
+      { ...m, notes2: [{ midi: 62, beat: 1, dur: 2, lyric: "두" }] } : m) };
+  const tm = S.timeline(mapped), orig = S.sourceClock(mapped, tm, "orig", 4), backing = S.sourceClock(mapped, tm, "mr", 4);
+  ok(tm.edges.join() === "0,4100,8100,12300,15900,20100" && tm.totalMs === 20100, "반주 첫 박부터 펼친 마디 경계", tm.edges);
+  const verse2 = tm.occ[3].notes[0];
+  ok(tm.occ[1].notes[0].lyric === "가" && verse2.lyric === "두" && verse2.startMs === 13200 && verse2.durMs === 1800,
+    "도돌이의 두 번째 리듬 · 실제 반주 빠르기", verse2);
+  ok(backing.fileMs(verse2.startMs) === 14200 && orig.fileMs(verse2.startMs) === 9300 && orig.songMs(9300) === verse2.startMs,
+    "같은 박을 원곡 → 반주로 바꿔 듣기");
+  ok(orig.fileMs(1000) === 200 && orig.songMs(200) === 4100 && orig.fileMs(15900) === 12600 && orig.songMs(12600) === 15900,
+    "원곡에 없는 마디는 넘기고 다음 첫 박으로");
+  ok(orig.fileMs(-300) === -100 && orig.songMs(17100) === tm.totalMs + 300, "곡 양쪽 여백은 늘리지 않음");
+  const shifted = S.sourceClock({ ...mapped, phrases: [{ id: "p", from: 4, to: 5 }], original: { offsetMs: 300, nudge: { p: -40 } } }, tm, "orig", 4);
+  ok(shifted.fileMs(13200) === 9360 && shifted.songMs(9360) === 13200, "첫 박과 소절 밀기를 한 번만 반영");
+  const badMap = S.timeline({ ...mapped, map: { mr: [1, 2, 3, 3, 4, 5], original: [0, 1] } });
+  ok(!badMap.mr && !badMap.original && badMap.totalMs === S.timeline(d1.song).totalMs, "무효 시간표는 악보 빠르기로");
+  const all = S.span(tm, 2, 5, "all");
+  ok(all.startMs === 0 && all.fromMs === 4100 && all.endMs >= tm.totalMs, "전체 녹음에 전주와 후주도 포함");
+
   /* ── 소리 꾸미기 ── */
   const SR = 16000;
   const P = A.place(tl, 1, 11, 1000);   /* 녹음 1초 뒤가 1마디 첫 박 */
@@ -155,6 +176,11 @@ export async function run() {
   const okP = j3(0), badP = j3(60);
   const r0 = okP.notes.find(r => r.lyric === "My"), r1 = badP.notes.find(r => r.lyric === "My");
   ok(r0 && !r0.missed && Math.abs(r0.cents) <= 10 && r1 && r1.cents > 40 && badP.measures[0].score < okP.measures[0].score, "못갖춘 음도 판정 · 틀리면 첫 마디 점수 내려감", [r0 && r0.cents, r1 && r1.cents, okP.measures[0].score, badP.measures[0].score]);
+
+  const tc = S.timeline({ ...s3, map: { mr: [500, 4900, 8900, 13700, 17700] } });
+  const sc = S.span(tc, 3, 3, "auto"), pc = A.place(tc, 3, 3, sc.fromMs - sc.startMs, sc.fromMs);
+  ok(sc.anchorMs === 7400 && sc.startMs === 0 && sc.endMs === 15600 && pc.notes.length === 3 && pc.notes[0].recMs === 7400 &&
+    pc.notes[0].pickup && pc.notes[1].recMs === 8400 && pc.notes[2].recMs === 10800, "반주에 맞춘 앞뒤 여유와 못갖춘 음 채점", sc);
 
   /* 9 기록용 작은 줄 */
   const cp = A.compact(A.track(synth(() => ({})), SR, detect));

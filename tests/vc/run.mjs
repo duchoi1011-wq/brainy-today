@@ -10,7 +10,9 @@
    10 내 피드백 기준: 처음 카드 → 설정(끊겨 들림 · 꼭/보통 · 직접 적기) → 끊어 부르기 → 「내 기준」 ✕ · 포인트 · Claude 요청 · 바꿀 한 가지 · 마디 창 · 오늘 연습
    11 소절 덮어쓰기(「일부러 끊어 불러요」) → 그 소절은 안 걸림 · 맥 안 부름 · 곡 전체 끄기
    저장 확인은 모두 가짜 서버에 실제로 들어간 뒤를 기다린다(잠깐 쉬고 읽지 않음 — 쉬는 시간보다 저장이 늦으면 가끔 실패했음).
-   VC_HABIT_SHOTS=폴더 → 10 이 내 기준 화면(처음 카드 · 설정 · 판정 · 마디 창 · 오늘 연습)을 390 밝게 찍는다. */
+   12 폰 화면 다듬기: 부르기 = 노래방 가사 한 줄(32px↑ · 음절 색) · 음정 길 300 안팎 · 「바꿀 한 가지」가 시작 단추 위 · 알림은 포인트가 올 때만 ·
+      일하는 화면 머리말 130px 안(뒤로 하나) · 판정 아래 「바꿔 듣기」 한 줄 80px 안 · 원곡 칸(없음 → 안내 → 넣기) · 곡 넣기 원곡 칸 열림 · 320 폭
+   VC_HABIT_SHOTS=폴더 → 10 이 내 기준 화면(처음 카드 · 설정 · 판정 · 마디 창 · 오늘 연습)을 390 밝게 찍는다. VC_FIX_SHOTS=폴더 → 12 가 부르기 · 판정 · 악보 확인 · 곡 넣기를 찍는다. */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -22,7 +24,7 @@ import { run as runAnalyze } from "./analyze.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
 const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
 const ONLY = process.argv[2] || "";
-const SHOTS = process.env.VC_SHOTS || "", HSHOTS = process.env.VC_HABIT_SHOTS || "";
+const SHOTS = process.env.VC_SHOTS || "", HSHOTS = process.env.VC_HABIT_SHOTS || "", FSHOTS = process.env.VC_FIX_SHOTS || "";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain", ".wav": "audio/wav" };
 
 /* ① 재기 */
@@ -144,6 +146,14 @@ async function modes(fn) {
   await P.send("Emulation.clearDeviceMetricsOverride"); await P.send("Emulation.setEmulatedMedia", { features: [] }); await P.send("Emulation.setTouchEmulationEnabled", { enabled: false });
 }
 const hshot = async name => { if (!HSHOTS) return; mkdirSync(HSHOTS, { recursive: true }); const r = await P.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); writeFileSync(join(HSHOTS, name + ".png"), Buffer.from(r.data, "base64")); };
+const fshot = async name => { if (!FSHOTS) return; mkdirSync(FSHOTS, { recursive: true }); const r = await P.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); writeFileSync(join(FSHOTS, name + ".png"), Buffer.from(r.data, "base64")); };
+/* 화면 크기 · 밝기 흉내 — 500 아래는 터치 폰 */
+async function emu(w, h, dark) {
+  await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
+  await P.send("Emulation.setTouchEmulationEnabled", { enabled: w < 500, maxTouchPoints: 5 });
+  await P.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "pointer", value: w < 500 ? "coarse" : "fine" }] });
+}
+const emuOff = async () => { await P.send("Emulation.clearDeviceMetricsOverride"); await P.send("Emulation.setEmulatedMedia", { features: [] }); await P.send("Emulation.setTouchEmulationEnabled", { enabled: false }); };
 const HB_ON = { setAt: "2026-12-19T00:00:00Z", on: { choppy: { w: "must", lv: "normal" } }, free: [] };
 async function sing(sid, scope, plan, { reps = 1, mode = "guide" } = {}) {
   await ev(`localStorage.setItem("__sing", ${JSON.stringify(JSON.stringify(plan || {}))}); true`);
@@ -215,7 +225,9 @@ await test(3, "소절 부르기 — 앞 여유 틀린 음은 판정 밖 · +50¢
   ok(/음정/.test(sh) && /¢/.test(sh) && /박자/.test(sh) && /고음/.test(sh) && /추정/.test(sh), "마디 창 근거 " + sh.slice(0, 200));
   ok(await ev(`!document.querySelector('.sheet [data-act="cmp"][data-k="orig"]')`), "원곡이 없는데 원곡 단추가 보임");
   ok(await ev(`!!document.querySelector('.sheet [data-act="cmp"][data-k^="rec:"]')`), "내 녹음 단추 없음");
-  ok(await ev(`!!document.querySelector('.sheet a.cmp-add[href$="/check/orig"]')`), "원곡이 없는데 「원곡 넣기」 줄 없음");
+  ok(await ev(`(() => { const b = document.querySelector('.sheet [data-act="cmp-miss"][data-k="orig"]'), h = document.querySelector(".sheet .cmp-hint"); return !!b && /넣기/.test(b.textContent) && !!h && h.hidden; })()`), "원곡이 없는데 원곡 칸이 「＋ 넣기」가 아님");
+  await click('.sheet [data-act="cmp-miss"][data-k="orig"]');
+  ok(await ev(`(() => { const h = document.querySelector(".sheet .cmp-hint"); return !h.hidden && /원곡이 아직 없어요/.test(h.textContent) && !!h.querySelector('a[href$="/check/orig"]'); })()`), "원곡 칸을 눌러도 안내 · 원곡 칸 링크가 안 뜸");
   /* 같은 자리 바꿔 듣기 — 듣는 중에 악보 음으로 바꾸면 처음이 아니라 지금 시각에서 이어 든다 */
   await click('.sheet [data-act="cmp"][data-k^="rec:"]'); await sleep(500);
   const on1 = await ev(`CMP.on && CMP.k.startsWith("rec:")`);
@@ -416,6 +428,153 @@ await test(11, "소절 덮어쓰기 — 「일부러 끊어 불러요」 → 그
   await click('[data-act="hb-song"][data-id="choppy"]');
   await serverHas("vc.song/" + sid, `d.habitOv && d.habitOv.choppy === "off"`, "곡 전체 끔");
   ok(await ev(`habitRules(songOf(${JSON.stringify(sid)})).length === 0`) && !(await ev(`!!document.querySelector('${chip}')`)), "곡 전체로 껐는데 남음");
+  noErrors();
+});
+
+await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 130px 안 · 「바꿔 듣기」 한 줄 80px 안 · 원곡 칸 · 320 폭", async () => {
+  const sid = await withSample();
+  const T = await sing(sid, "p3", { cents: { 10: 50 } });
+  await waitFor(`(TAKES[${JSON.stringify(T)}].fb || {}).state === "done"`, 8000, "피드백");
+  const box = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), h: Math.round(r.height), w: Math.round(r.width) }; })()`);
+  const noSide = async what => ok(await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1`), what + " — 가로 넘침");
+  /* 누를 곳이 가려지지 않았나 — 가운데를 찍어 자기(또는 자기 안)가 나오는지 */
+  const hit = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!x && (x === e || e.contains(x)); })()`);
+  const N = {};
+  await emu(390, 844, false);
+
+  /* ── 판정 · 원곡 없음: 아래 줄은 한 줄, 원곡 칸이 「＋ 넣기」 ── */
+  await nav(`#song/${sid}/take/${T}`); await sleep(300);
+  let d = await box(".cmp.dock"); N.dock = d.h;
+  ok(d.h <= 80, "바꿔 듣기 줄 높이 " + d.h);
+  ok(await ev(`!document.querySelector(".cmp.dock .cmp-h") && document.querySelectorAll(".cmp.dock .seg button").length === 3 && !!document.querySelector('.cmp.dock [data-act="cmp-go"]')`), "아래 줄이 고르기 3칸 + ▶ 한 줄이 아님");
+  ok(await ev(`[...document.querySelectorAll(".cmp.dock .seg button, .cmp.dock .iconbtn")].every(b => b.getBoundingClientRect().height >= 43.5)`), "아래 줄 누를 곳 44px 안 됨");
+  await fshot("390-take-no-original");
+  await click('.cmp.dock [data-act="cmp-miss"][data-k="orig"]');
+  ok(await ev(`(() => { const h = document.querySelector(".cmp.dock .cmp-hint"), a = h && h.querySelector('a[href$="/check/orig"]'); return !!a && !h.hidden && /원곡이 아직 없어요/.test(h.textContent) && a.getBoundingClientRect().height >= 43.5; })()`), "원곡 칸을 눌러도 안내 · 「원곡 넣기」가 안 뜸");
+  await fshot("390-take-no-original-hint");
+  await click('.cmp.dock [data-act="cmp-miss"][data-k="orig"]');
+  ok(await ev(`document.querySelector(".cmp.dock .cmp-hint").hidden`), "안내가 다시 눌러도 안 닫힘");
+
+  /* ── 곡 화면: 「원곡 없음」 + 그 줄에서 바로 넣기 ── */
+  await nav(`#song/${sid}`); await sleep(200);
+  ok(/원곡 없음/.test(await text("#orig-row")) && /원곡 넣기/.test(await text("#orig-row label")), "곡 화면 원곡 줄 " + await text("#orig-row"));
+  ok((await box("#orig-row label")).h >= 43.5, "원곡 넣기 단추 44px 안 됨");
+  { const doc = await P.send("DOM.getDocument", { depth: -1 }), n = await P.send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: "#orig-row input[type=file]" });
+    await P.send("DOM.setFileInputFiles", { nodeId: n.nodeId, files: [mrWav()] }); }
+  await serverHas("vc.song/" + sid, "d.original && d.original.durMs > 0", "원곡 저장");
+  await waitFor(`have("orig:${sid}") && !document.getElementById("orig-row")`, 5000, "원곡 줄 바뀜");
+  ok(/원곡/.test(await text(`a.songrow[href$="/check/orig"]`)) && /확인/.test(await text(`a.songrow[href$="/check/orig"]`)), "넣은 뒤 원곡 줄");
+
+  /* ── 판정 · 원곡 있음: 세 칸 다 듣기 · 듣는 동안 시각 · 끝까지 내려도 단추가 안 가림 (390 · 320) ── */
+  for (const [w, h] of [[390, 844], [320, 568]]) {
+    await emu(w, h, false);
+    await nav(`#song/${sid}/take/${T}`); await sleep(300);
+    d = await box(".cmp.dock");
+    ok(d.h <= 80 && await ev(`document.querySelectorAll('.cmp.dock [data-act="cmp"]').length === 3 && !document.querySelector(".cmp.dock .miss")`), `${w} 아래 줄 ${d.h}px · 세 칸`);
+    await noSide(w + " 판정");
+    const tab = await box("#tabbar"); ok(Math.abs(d.b - tab.t) <= 1, `${w} 아래 줄이 탭 줄 바로 위가 아님 ${d.b}/${tab.t}`);
+    if (w === 390) await fshot("390-take-dock-idle");
+    /* 맨 끝 — 마지막 단추 · 코치 글이 아래 줄 위에 보이고 눌린다 */
+    await ev(`window.scrollTo(0, document.documentElement.scrollHeight); true`); await sleep(200);
+    const last = await box(".takegrid aside .btns .btn:last-child"), dk = await box(".cmp.dock"), hdB = await ev(`Math.max(0, Math.round(document.getElementById("hd").getBoundingClientRect().bottom))`);
+    ok(last && last.b <= dk.t && await hit(".takegrid aside .btns .btn:last-child") && await hit(".takegrid aside .btns .btn:first-child"), `${w} 끝까지 내려도 마지막 단추가 가려짐 ${last && last.b}/${dk.t}`);
+    N["body" + w] = dk.t - hdB;
+    ok(dk.t - hdB >= (w === 390 ? 560 : 330), `${w} 본문 높이 ${dk.t - hdB}`);
+    if (w === 390) await fshot("390-take-end");
+    await ev(`window.scrollTo(0, 0); true`);
+  }
+  await emu(390, 844, false); await nav(`#song/${sid}/take/${T}`); await sleep(300);
+  /* 코치 칸(바꿀 한 가지)이 첫 화면에서 아래 줄에 안 가린다 */
+  { const mk = await box(".takegrid aside .mark"), dk = await box(".cmp.dock"); N.takeMark = mk ? mk.b : null; }
+  await click('.cmp.dock [data-act="cmp"][data-k="orig"]');
+  await waitFor(`CMP.on && CMP.k === "orig" && /\\d:\\d\\d \\/ \\d:\\d\\d/.test(document.querySelector('.cmp.dock [data-k="orig"] .cmp-t').textContent)`, 4000, "원곡 듣는 중 시각");
+  ok((await box(".cmp.dock")).h <= 80, "듣는 동안 아래 줄 높이 " + (await box(".cmp.dock")).h);
+  await waitFor(`!!document.querySelector("#view .mgrid .mt.now")`, 3000, "듣는 마디 테두리");   /* 구간 0.3초 앞에서 시작하니 첫 마디에 들어선 뒤 */
+  await fshot("390-take-playing");
+  await click('.cmp.dock [data-act="cmp-go"]'); ok(await ev(`!CMP.on && document.querySelector('.cmp.dock [data-k="orig"] .cmp-t').textContent === ""`), "멈춘 뒤에도 시각이 남음");
+
+  /* ── 부르기 · 시작 전 (390×844): 머리말 · 가사 · 음정 길 · 노란 칸 ── */
+  await nav(`#song/${sid}/sing/all`); await sleep(400);
+  let hd = await box("#hd"); N.singHd = hd.h;
+  ok(hd.h <= 130, "부르기 머리말 " + hd.h);
+  ok(await ev(`[...document.querySelectorAll('#hd [data-anav-go], #hd .back')].filter(e => e.getClientRects().length).length === 1 && !!document.querySelector("#hd .back").getClientRects().length`), "부르기 머리말에 뒤로가 하나가 아님");
+  ok(await ev(`(() => { const h1 = document.querySelector("#hd h1"), sb = document.getElementById("sub"); return h1.scrollWidth <= h1.clientWidth + 1 && sb.getBoundingClientRect().height <= 20; })()`), "머리말 제목이 잘리거나 아래 한 줄이 여러 줄");
+  const nowPx = await ev(`parseFloat(getComputedStyle(document.querySelector("#sg-kara .now")).fontSize)`), nextPx = await ev(`parseFloat(getComputedStyle(document.querySelector("#sg-kara .next")).fontSize)`);
+  N.now = nowPx; N.next = nextPx;
+  ok(nowPx >= 32 && nowPx <= 36 && nextPx >= 20 && nextPx <= 24, `가사 크기 ${nowPx}/${nextPx}`);
+  const line = await text("#sg-kara .now"), nxt = await text("#sg-kara .next");
+  ok(line === "하늘에 톡톡별이 떠요 조용" && nxt === "밤하늘 똑똑달이 떠요 히가요", `가사 줄 「${line}」 / 「${nxt}」`);   /* 소절 한 줄 통째로 · 다음 줄 = 다음 소절 */
+  ok(await ev(`(() => { const e = document.querySelector("#sg-kara .now"); return getComputedStyle(e).whiteSpace !== "nowrap" && e.scrollWidth <= e.clientWidth + 1; })()`), "가사 줄이 한 줄 묶음이거나 넘침");
+  const lane = await box("#sg-lane"), foot = await box("#sg-foot"); N.lane = lane.h;
+  ok(lane.h >= 260 && lane.h <= 320, "폰 음정 길 높이 " + lane.h);
+  ok(await ev(`document.getElementById("sg-cue").hidden === (document.getElementById("sg-cue").textContent === "") && !/1마디 앞에서 알려/.test(document.querySelector(".sing-main").textContent)`), "빈 알림 칸이 자리를 차지함");
+  await noSide("390 부르기");
+  await nav(`#song/${sid}/sing/p3`); await sleep(400);
+  const mk = await box("#sg-mark"), ft = await box("#sg-foot"); N.mark = mk && mk.b; N.foot = ft.t;
+  ok(mk && mk.b <= 844 && mk.b <= ft.t, `「바꿀 한 가지」가 첫 화면 밖 ${mk && mk.b} / 시작 줄 ${ft.t}`);
+  ok((await box("#hd")).h <= 130 && (await box("#sg-lane")).h >= 260, "끝 소절 머리말 · 음정 길");
+  await fshot("390-sing-ready");
+  await emu(390, 844, true); await nav(`#song/${sid}/sing/p3`); await sleep(400); await fshot("390-dark-sing-ready"); await emu(390, 844, false);
+  /* 포인트가 안 올 때는 알림이 없다 — 앞 여유 없이 5마디(자리 5 · 6 에 포인트 없음) */
+  await ev(`savePref({ preBars: 0 }).then(() => render()); true`); await nav(`#song/${sid}/sing/m5-5`); await sleep(400);
+  ok(await ev(`document.getElementById("sg-cue").hidden && !document.getElementById("sg-cue").getClientRects().length`), "포인트가 안 오는데 알림이 보임");
+  await ev(`savePref({ preBars: "auto" }).then(() => render()); true`);
+
+  /* ── 부르는 중: 줄은 그대로 · 부른 음절부터 색 · 다음 포인트 알림 · 아래 칸이 안 밀림 ── */
+  await ev(`localStorage.setItem("__sing", "{}"); true`);
+  await nav(`#song/${sid}/sing/p1`); await sleep(400);
+  const karaH0 = (await box("#sg-kara")).h, before = await ev(`Object.keys(TAKES).length`);
+  await click('[data-act="sg-start"]');
+  await waitFor(`SING.st === "run" && document.querySelectorAll("#sg-kara .now .done").length >= 2 && !!document.querySelector("#sg-kara .now .cur")`, 20000, "부른 음절 색");
+  ok((await text("#sg-kara .now")) === line, "부르는 중 가사 줄이 바뀜 " + await text("#sg-kara .now"));
+  ok((await box("#sg-kara")).h === karaH0, `가사 칸 높이가 부르는 중에 바뀜 ${karaH0} → ${(await box("#sg-kara")).h}`);
+  await waitFor(`!document.getElementById("sg-cue").hidden && /스타카토/.test(document.getElementById("sg-cue").textContent)`, 8000, "포인트 알림");
+  ok(await ev(`document.querySelectorAll("#sg-strip i.past").length >= 1 || document.querySelectorAll("#sg-strip i.cur").length === 1`), "마디 진행 줄");
+  await fshot("390-sing-running");
+  await waitFor(`Object.keys(TAKES).length > ${before} && location.hash.indexOf("/take/") > 0`, 40000, "판정 화면");
+
+  /* ── 악보 확인 (390 · 320): 머리말 ── */
+  await nav(`#song/${sid}/check`); await sleep(300);
+  hd = await box("#hd"); N.checkHd = hd.h;
+  ok(hd.h <= 130 && await ev(`[...document.querySelectorAll('#hd [data-anav-go], #hd .back')].filter(e => e.getClientRects().length).length === 1`), "악보 확인 머리말 " + hd.h);
+  await noSide("390 악보 확인"); await fshot("390-check");
+  /* 내려도 「← 곡 이름」 줄은 남는다(일하는 화면엔 탭 줄이 없다) */
+  await ev(`window.scrollTo(0, 600); true`); await sleep(300);
+  ok(await hit("#hd .back") && (await box("#hd .back")).t >= 0 && (await box("#hd .back")).b <= 130, "내린 뒤 「← 곡 이름」이 안 보이거나 안 눌림 " + JSON.stringify(await box("#hd .back")));
+  await ev(`window.scrollTo(0, 0); true`);
+
+  /* ── 곡 넣기: 원곡 칸이 처음부터 열려 있다 ── */
+  await nav("#add"); await sleep(200);
+  ok(await ev(`(() => { const e = document.getElementById("ad-o"); return !!e && e.getClientRects().length > 0 && !e.closest("details"); })()`), "곡 넣기 원곡 칸이 접혀 있음");
+  await ev(`document.getElementById("ad-o").scrollIntoView({ block: "center" }); true`); await sleep(150); await fshot("390-add-original-open");
+
+  /* ── 320 폭: 부르기 · 악보 확인 — 가로 넘침 · 머리말 · 누를 곳 ── */
+  await emu(320, 568, false);
+  for (const pg of [`#song/${sid}/sing/p1`, `#song/${sid}/check`, `#song/${sid}`, "#add"]) { await nav(pg); await sleep(300); await noSide("320 " + pg);
+    if (/sing|check/.test(pg)) ok((await box("#hd")).h <= 130, `320 ${pg} 머리말 ${(await box("#hd")).h}`);
+    ok(await ev(`[...document.querySelectorAll("#view .btn, #view .chip, .foot .btn, #view label.btn, #hd .back")].every(b => !b.getClientRects().length || b.closest("details:not([open])") || b.getBoundingClientRect().height >= 43.5)`), "320 " + pg + " 누를 곳 44px 안 됨"); }
+  await nav(`#song/${sid}/sing/p1`); await sleep(300);
+  ok(await ev(`(() => { const e = document.querySelector("#sg-kara .now"); return e.scrollWidth <= e.clientWidth + 1 && parseFloat(getComputedStyle(e).fontSize) >= 32; })()`), "320 가사 줄 넘침");
+
+  /* ── 1280: 가사 44 안팎 · 시작 전 「지난번 마디 판정」 → 부르는 동안 「지금까지 마디」 · 알림이 자리를 안 잡음 ── */
+  await emu(1280, 900, false);
+  await nav(`#song/${sid}/sing/p3`); await sleep(500);
+  const now2 = await ev(`parseFloat(getComputedStyle(document.querySelector("#sg-kara .now")).fontSize)`); N.now1280 = now2;
+  ok(now2 >= 40 && now2 <= 48, "1280 가사 크기 " + now2);
+  ok((await text("#sg-last-t")) === "지난번 마디 판정" && await ev(`!document.querySelector(".sing-side .cue") && !/1마디 앞에서 알려 줘요$/.test((document.querySelector(".sing-side").firstElementChild || {}).textContent || "")`), "1280 시작 전 오른쪽 칸 " + await text("#sg-last-t"));
+  ok((await box("#sg-lane")).h >= 320, "1280 음정 길 " + (await box("#sg-lane")).h);
+  await noSide("1280 부르기"); await fshot("1280-sing-ready");
+  const b2 = await ev(`Object.keys(TAKES).length`);
+  await click('[data-act="sg-start"]');
+  await waitFor(`SING.st === "run" && document.getElementById("sg-last-t").textContent === "지금까지 마디" && !!document.querySelector("#sg-grid .mt.sel")`, 20000, "지금까지 마디");
+  await waitFor(`!!document.querySelector("#sg-kara .now .done")`, 20000, "1280 부른 음절");
+  await fshot("1280-sing-running");
+  await waitFor(`Object.keys(TAKES).length > ${b2} && location.hash.indexOf("/take/") > 0`, 40000, "1280 판정 화면");
+  await sleep(300); await fshot("1280-take");
+  await nav(`#song/${sid}/check`); await sleep(300); await fshot("1280-check");
+  await nav("#add"); await sleep(200); await fshot("1280-add-original-open");
+  await emuOff();
+  console.log(`    머리말 부르기 ${N.singHd}px · 악보 확인 ${N.checkHd}px · 바꿔 듣기 줄 ${N.dock}px · 가사 ${N.now}/${N.next}px(1280: ${N.now1280}px) · 음정 길 ${N.lane}px · 「바꿀 한 가지」 아래 끝 ${N.mark} / 시작 줄 위 ${N.foot} · 판정 본문 높이 390: ${N.body390}px · 320: ${N.body320}px`);
   noErrors();
 });
 

@@ -31,7 +31,8 @@ VIEWS.add = () => {
       <input type="file" id="ad-s" accept="image/*,application/pdf" multiple class="in"></div>
     <div class="drop"><b>MR (반주) 파일</b><span class="sub">mp3 · m4a · wav. 이 기기에만 저장돼요(다른 기기에선 판정 숫자만 보여요).</span>
       <input type="file" id="ad-m" accept="audio/*" class="in"></div>
-    <details class="fold"><summary>원곡 파일 <span class="sum">— 넣으면 소절 · 마디마다 원곡과 바꿔 들어요 · 없어도 돼요</span></summary><div class="in"><input type="file" id="ad-o" accept="audio/*" class="in"></div></details>
+    <div class="drop"><b>원곡 파일</b><span class="sub">mp3 · m4a · wav. 넣으면 소절 · 마디마다 원곡과 바꿔 들어요. 없어도 곡은 넣을 수 있어요.</span>
+      <input type="file" id="ad-o" accept="audio/*" class="in"></div>
     <button class="btn pri big full" data-act="add-go">곡 넣기</button>
     <p class="limit">악보가 없으면 곡 이름만 넣고 「직접 적기」로 마디를 만들 수 있어요.</p>
   </section>
@@ -116,7 +117,7 @@ async function drawCrop(cv){
   const s = songOf(cv.dataset.sid); if (!s) return;
   const m = s.measures.find(x => x.n === +cv.dataset.n); if (!m || !m.box) { cv.replaceWith(Object.assign(document.createElement("span"), { className: "tiny muted", textContent: "사진 자리를 몰라요" })); return; }
   const key = `page:${s.id}:${m.box[0] || 1}`;
-  if (!PAGE_URL.has(key)) { const b = await VDB.get(key); if (!b) { cv.replaceWith(Object.assign(document.createElement("span"), { className: "tiny muted", textContent: "이 기기에 악보 사진이 없어요" })); return; } PAGE_URL.set(key, createImageBitmap(b)); }
+  if (!PAGE_URL.has(key)) { const b = await paperPage(s, m.box[0] || 1); if (!b) { cv.replaceWith(Object.assign(document.createElement("span"), { className: "tiny muted", textContent: "이 기기에 악보 사진이 없어요" })); return; } PAGE_URL.set(key, createImageBitmap(b)); }
   const im = await PAGE_URL.get(key), [, x0, y0, x1, y1] = m.box, pad = 0.02;
   const sx = Math.max(0, (x0 - pad) * im.width), sy = Math.max(0, (y0 - pad * 2) * im.height), sw = Math.min(im.width - sx, (x1 - x0 + pad * 2) * im.width), sh = Math.min(im.height - sy, (y1 - y0 + pad * 4) * im.height);
   cv.width = Math.max(1, Math.round(sw)); cv.height = Math.max(1, Math.round(sh)); const g = cv.getContext("2d"); g.drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
@@ -132,8 +133,9 @@ VIEWS.check = r => {
   const s = songOf(r.sid);
   if (!s) return notFound();
   if (r.sub === "mr" || r.sub === "orig") return alignView(s, r.sub);
+  if (/^page[1-5]$/.test(r.sub) && s.score?.pages) return paperView(s, +r.sub.slice(4));
   if (r.sub === "lyrics") return lyricsView(s);
-  if (/^\d+$/.test(r.sub)) return measureView(s, +r.sub);
+  if (/^\d+(?:-2)?$/.test(r.sub)) return measureView(s, parseInt(r.sub, 10));
   const sc = s.score || {}, U = (sc.unsure || []).filter(u => !(sc.done || []).includes(u.n + ":" + u.i)), R = READ[s.id], sid = esc(s.id);
   head({ title: "악보 확인", sub: `마디 ${s.measures.length}개${(sc.unsure || []).length ? ` · 확인할 곳 ${U.length}` : ""}`, back: ["#song/" + s.id, s.title] });
   let top = "";
@@ -179,10 +181,10 @@ function askCard(s, u, first, pri){
 function paintDraftStaff(){ document.querySelectorAll("canvas[data-dstaff]").forEach(cv => { const s = songOf(cv.dataset.sid); if (!s) return; const i = s.measures.findIndex(m => m.n === +cv.dataset.n); if (i < 0) return;
   const E = VCSONG.effective(s), ask = cv.dataset.i != null ? +cv.dataset.i : -1;
   drawStaff(cv, s.measures.slice(i, i + (cv.dataset.one ? 1 : 2)).map((m, k) => ({ label: String(m.n), beats: (E[i + k] || {}).beats || 4,
-    notes: (m.notes || []).map((x, j) => x && typeof x.midi === "number" ? { midi: x.midi, beat: x.beat || 0, dur: x.dur || 1, lyric: lyr(x.lyric).split("/")[0], marks: x.marks, ask: k === 0 && j === ask } : null).filter(Boolean) })), s.key); }); }
+    notes: (editMeasure(m).notes || []).map((x, j) => x && typeof x.midi === "number" ? { midi: x.midi, beat: x.beat || 0, dur: x.dur || 1, lyric: lyr(x.lyric).split("/")[0], marks: x.marks, ask: k === 0 && j === ask } : null).filter(Boolean) })), s.key); }); }
 ACT["u-ok"] = b => { const s = songOf(b.dataset.sid); s.score.done = (s.score.done || []).concat(b.dataset.n + ":" + b.dataset.i); saveSong(s); render(); };
 ACT["u-shift"] = b => { const s = songOf(b.dataset.sid), m = s.measures.find(x => x.n === +b.dataset.n), nt = m.notes[+b.dataset.i]; nt.midi += +b.dataset.d; nt.conf = 1; saveSong(s); playOne(nt, s); render(); };
-ACT["n-play"] = b => { const s = songOf(b.dataset.sid), m = s.measures.find(x => x.n === +b.dataset.n), nt = m && m.notes[+b.dataset.i]; if (nt) playOne(nt, s); };
+ACT["n-play"] = b => { const s = songOf(b.dataset.sid), m = editMeasure(s.measures.find(x => x.n === +b.dataset.n)), nt = m && m.notes[+b.dataset.i]; if (nt) playOne(nt, s); };
 const playOne = (nt, s) => VA.playNotes([{ midi: nt.midi, startMs: 0, durMs: Math.min(1500, nt.dur * 60000 / (s.bpm || 80)) }], 0);
 ACT["score-done"] = b => { const s = songOf(b.dataset.sid); s.score = Object.assign({}, s.score, { status: "checked", checkedAt: nowIso() }); saveSong(s); go("#song/" + s.id); };
 ACT["m-add"] = b => { const s = songOf(b.dataset.sid), n = s.measures.length ? Math.max(...s.measures.map(m => m.n)) + 1 : 1; s.measures.push({ n, notes: [] }); saveSong(s); go(`#song/${s.id}/check/${n}`); };
@@ -192,18 +194,21 @@ ACT.step = b => { const s = songOf(b.dataset.sid), d = +b.dataset.d;
   saveSong(s); render(); };
 
 /* 마디 하나 고치기 #song/<id>/check/<n> */
+function editMeasure(m){
+  return m?.notes2 && route().sub?.endsWith("-2") ? { ...m, notes:m.notes2 } : m;
+}
 function measureView(s, n){
-  const i = s.measures.findIndex(m => m.n === n), m = s.measures[i];
+  const i = s.measures.findIndex(m => m.n === n), m = editMeasure(s.measures[i]);
   head({ title: n + "마디 고치기", sub: s.title, back: ["#song/" + s.id + "/check", "악보 확인"] });
   if (!m) return `<div class="card stack"><p class="lead">${n}마디가 없어요</p><a class="btn" href="#song/${esc(s.id)}/check">악보 확인으로</a></div>`;
   const E = VCSONG.effective(s)[i], prev = s.measures[i - 1], next = s.measures[i + 1], sid = esc(s.id);
-  const nrow = (nt, k) => `<div class="nrow"><div class="stack tight"><div class="nh"><span class="nm">${esc(VCSONG.midiName(nt.midi, s.key))}</span><span class="tiny muted">${nt.beat + 1}박부터 · ${nt.dur}박${nt.tie ? " · 붙임줄" : ""}${(nt.marks || []).length ? " · " + nt.marks.map(x => ({ stacc: "스타카토", accent: "악센트", breath: "숨", fermata: "늘임" }[x])).join(" ") : ""}</span></div>
+  const nrow = (nt, k) => `<div class="nrow"><div class="stack tight"><div class="nh"><span class="nm">${esc(VCSONG.midiName(nt.midi, E.key))}</span><span class="tiny muted">${nt.beat + 1}박부터 · ${nt.dur}박${nt.tie ? " · 붙임줄" : ""}${(nt.marks || []).length ? " · " + nt.marks.map(x => ({ stacc: "스타카토", accent: "악센트", breath: "숨", fermata: "늘임" }[x])).join(" ") : ""}</span></div>
     <input class="in" data-change="n-lyr" data-sid="${sid}" data-n="${n}" data-i="${k}" value="${esc(lyr(nt.lyric))}" aria-label="${k + 1}번째 음 가사 (2절은 / 로 나눔)" placeholder="가사 (1절/2절)"></div>
     <div class="ctl"><button class="btn" data-act="n-ed" data-op="down" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반음 아래">↓ 반음</button><button class="btn" data-act="n-ed" data-op="up" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반음 위">↑ 반음</button>
       <button class="btn" data-act="n-ed" data-op="short" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반 박 짧게">짧게</button><button class="btn" data-act="n-ed" data-op="long" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반 박 길게">길게</button>
       <button class="btn" data-act="n-ed" data-op="stacc" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-pressed="${(nt.marks || []).includes("stacc")}">스타카토</button><button class="btn" data-act="n-ed" data-op="tie" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-pressed="${!!nt.tie}">붙임줄</button>
       <button class="btn" data-act="n-play" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="듣기">${IC.play}</button><button class="btn" data-act="n-ed" data-op="del" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="지우기">${IC.x}</button></div></div>`;
-  return `${cropHtml(s, n)}
+  return `${m.notes2 ? `<div class="chips"><a class="chip" aria-pressed="${m.notes !== m.notes2}" href="#song/${sid}/check/${n}">1절</a><a class="chip" aria-pressed="${m.notes === m.notes2}" href="#song/${sid}/check/${n}-2">2절</a></div>` : ""}${cropHtml(s, n)}
     ${m.notes.length ? `<div class="staff-box"><canvas class="staff" data-dstaff data-one="1" data-sid="${sid}" data-n="${n}" aria-label="${n}마디 초안 오선"></canvas></div>` : ""}
     <section class="card stack"><div class="row"><b>${n}마디</b><span class="tiny muted">${E.ts.join("/")} · ♩=${E.bpm} · ${E.beats}박 · ${keyName(E.key)}</span><span class="sp"></span><button class="btn" data-act="m-play" data-sid="${sid}" data-n="${n}">${IC.play} 이 마디 듣기</button></div>
       <div class="notes">${m.notes.length ? m.notes.map(nrow).join("") : `<p class="sub">음이 없어요 — 쉬는 마디거나 아직 안 적었어요.</p>`}</div>
@@ -221,7 +226,7 @@ function measureView(s, n){
       </div>${m.chords ? `<p class="tiny muted">코드: ${esc(m.chords)}</p>` : ""}</section>
     <div class="btns">${prev ? `<a class="btn" href="#song/${sid}/check/${prev.n}">← ${prev.n}마디</a>` : ""}${next ? `<a class="btn" href="#song/${sid}/check/${next.n}">${next.n}마디 →</a>` : `<button class="btn" data-act="m-add" data-sid="${sid}">+ 마디 더하기</button>`}</div>`;
 }
-const mOf = b => { const s = songOf(b.dataset.sid); return [s, s && s.measures.find(m => m.n === +b.dataset.n)]; };
+const mOf = b => { const s = songOf(b.dataset.sid); const m = s && s.measures.find(m => m.n === +b.dataset.n); return [s, b.dataset.act === "m-flag" ? m : editMeasure(m)]; };
 ACT["n-ed"] = b => { const [s, m] = mOf(b), k = +b.dataset.i, nt = m && m.notes[k]; if (!nt) return;
   const op = b.dataset.op;
   if (op === "up") nt.midi++; else if (op === "down") nt.midi--; else if (op === "long") nt.dur = Math.round((nt.dur + 0.5) * 1000) / 1000; else if (op === "short") nt.dur = Math.max(0.125, Math.round((nt.dur - 0.5) * 1000) / 1000);
@@ -242,7 +247,7 @@ ACT["m-flag"] = b => { const [s, m] = mOf(b); const f = b.dataset.f;
   else if (f === "ts44") m.ts = m.ts && m.ts.join("/") === "4/4" ? undefined : [4, 4];
   Object.keys(m).forEach(k => m[k] === undefined && delete m[k]);
   saveSong(s); render(); };
-ACT["m-play"] = b => { const s = songOf(b.dataset.sid), tl = tlOf(s), o = tl.occ.find(x => x.n === +b.dataset.n); if (!o) return; VA.playNotes(tl.notes.filter(x => x.pos === o.pos && !x.tiedInto), o.startMs); };
+ACT["m-play"] = b => { const s = songOf(b.dataset.sid), tl = tlOf(s), o = tl.occ.find(x => x.n === +b.dataset.n && (!route().sub?.endsWith("-2") || x.pass === 2)); if (!o) return; VA.playNotes(tl.notes.filter(x => x.pos === o.pos && !x.tiedInto), o.startMs); };
 AFTER.check = () => { paintCrops(); paintDraftStaff(); };
 
 /* 가사 붙이기 #song/<id>/check/lyrics */
@@ -287,11 +292,12 @@ const alignOf = (b) => { const s = songOf(b.dataset.sid), isMr = b.dataset.k ===
 ACT["al-file"] = async b => { const s = songOf(b.dataset.sid), f = b.files && b.files[0]; if (!f) return; const isMr = b.dataset.k === "mr", key = (isMr ? "mr:" : "orig:") + s.id;
   try { const a = await audioInfo(f); await VDB.put(key, f); VA.forget(key); const g = VA.guessStart(a.buf, s.bpm);
     const o = { name: f.name, durMs: a.durMs, source: { type: "file" }, offsetMs: g.startMs, auto: { startMs: g.startMs, bpm: g.bpm, skipMs: g.skipMs }, nudge: {}, set: false };
+    if (s.map) delete s.map[isMr ? "mr" : "original"];
     if (isMr) s.mr = o; else s.original = o; await saveSong(s); await refreshHave(); render(); } catch (e) { toast(e.message || String(e)); } };
 ACT["al-nudge"] = b => { const [s, A] = alignOf(b); A.offsetMs = Math.max(-5000, Math.round(A.offsetMs + +b.dataset.d)); saveSong(s); const o = document.getElementById("al-off"); if (o) o.textContent = (A.offsetMs / 1000).toFixed(2) + "초"; };
 ACT["al-pn"] = b => { const [s, A] = alignOf(b); A.nudge = A.nudge || {}; A.nudge[b.dataset.p] = (A.nudge[b.dataset.p] || 0) + +b.dataset.d; saveSong(s); render(); };
 ACT["al-done"] = b => { const [s, A] = alignOf(b); A.set = true; A.setAt = nowIso(); saveSong(s); go("#song/" + s.id); };
-ACT["al-del"] = async b => { const [s, , key] = alignOf(b); if (!confirm("이 소리 파일을 곡에서 뺄까요? (이 기기 저장소에서도 지워요)")) return; if (b.dataset.k === "mr") s.mr = null; else s.original = null; await VDB.del(key); VA.forget(key); await saveSong(s); await refreshHave(); render(); };
+ACT["al-del"] = async b => { const [s, , key] = alignOf(b); if (!confirm("이 소리 파일을 곡에서 뺄까요? (이 기기 저장소에서도 지워요)")) return; if (s.map) delete s.map[b.dataset.k === "mr" ? "mr" : "original"]; if (b.dataset.k === "mr") s.mr = null; else s.original = null; await VDB.del(key); VA.forget(key); await saveSong(s); await refreshHave(); render(); };
 ACT["al-stop"] = () => { VA.stopClip(); clearInterval(ALIGN.ti); };
 ACT["al-play"] = async b => { const [s, A, key] = alignOf(b), buf = await VA.buffer(key); if (!buf) { toast("이 기기에 파일이 없어요"); return; }
   const c = VA.ctx(), q = 60000 / s.bpm, from = A.offsetMs / 1000 - 1; await VA.playBuf(buf, from, 14, 0.9);

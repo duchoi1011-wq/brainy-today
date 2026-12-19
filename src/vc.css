@@ -1,7 +1,8 @@
 /* 보컬 코치 — 모양. 설계: 에이전트 볼트 프로젝트/보컬 코치/UI·UX 설계.md 시안 B 「노래방 · 음정 선」(2026-12-19 고름) + 판정의 「악보 위 판정 색」(시안 A, 접어서 2마디).
    색은 쓰임 이름 — --action 주 단추 · --voice 내 목소리 선 · --target 악보 음 막대 · --mark 「바꿀 한 가지」에만 · --ok/--warn/--bad 판정.
    밝기는 기기 설정을 따른다. 판정은 색 + 모양(✓ ! ✕) + 글을 같이 쓴다.
-   틀(2026-12-19 디자인 다듬기): 글 12 · 14 · 16 · 20 · 28 + 점수 40 · 간격 4 · 8 · 12 · 16 · 24 · 모서리 카드 14 / 단추 10 / 마디 칸 8 · 아이콘은 IC(vc-core.js) 선 2px 한 벌 · 숫자는 tabular. */
+   틀(2026-12-19 디자인 다듬기): 글 12 · 14 · 16 · 20 · 28 + 점수 40 · 간격 4 · 8 · 12 · 16 · 24 · 모서리 카드 14 / 단추 10 / 마디 칸 8 · 아이콘은 IC(vc-core.js) 선 2px 한 벌 · 숫자는 tabular.
+   부르는 화면의 노래방 가사만 더 크다 — 지금 줄 32(폰) · 44(넓은 화면), 다음 줄 20 · 24 (떨어져서 보는 글). */
 :root{
   --bg:#F6F5F2; --surface:#FFFFFF; --surface-2:#EEECE7; --ink:#1D1F22; --muted:#5B5F65; --line:#DEDBD4; --line-strong:#A9A69F;
   --accent:#2A55B0; --accent-ink:#FFFFFF; --action:var(--accent); --voice:var(--accent); --voice-old:#8E8A82;
@@ -38,10 +39,21 @@ a{color:var(--accent);text-underline-offset:3px}
 header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);min-height:56px;display:flex;align-items:center;gap:8px;padding:6px 350px 6px 16px}
 @media (max-width:899px){header{padding:58px 12px 6px;gap:6px}header .back{max-width:30vw}}
 header>.anav-row{flex:0 0 auto;width:auto;flex-basis:auto!important;margin:0;min-height:0}   /* 공통 .anav-row 의 width:100% 가 한 줄 머리말에서 제목 칸을 0 으로 눌렀다(1280: 제목 사라짐 · 부제 한 글자씩 세로) — 큰바위 br-v3.css 와 같은 고침. 폰도 이동 + 제목 한 줄(머리말 161px → 줄임) */
+header .hd-row{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}
 header .brand{flex:1 1 0;min-width:0;padding-right:0!important}
 header h1{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-header .back{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 8px 0 0;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;white-space:nowrap;max-width:45vw;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;font-size:12px;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+header .back{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 8px 0 0;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;white-space:nowrap;max-width:45vw;min-width:0}
+header .back span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 일하는 화면(부르기 · 악보 확인) — 탭 줄이 없으니 머리말은 나가는 길 하나(「← 곡 이름」) + 제목 + 한 줄(UI·UX 설계 §3 작업 모드).
+   폰: 공통 이동 줄(‹ › ⌂)은 숨긴다(뒤로가 둘이 되고 제목 칸이 눌려 머리말이 245px 까지 컸다) · 제목은 줄바꿈(안 자름) · 아래 한 줄은 길이가 거의 같은 곁말이라 넘치면 말줄임 */
+body.work header h1{white-space:normal;overflow:visible;word-break:keep-all}
+body.work header small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:899px){
+  body.work header>.anav-row{display:none}
+  body.work header .back{max-width:42%;white-space:normal}
+  body.work header .back span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.3;overflow-wrap:anywhere}
+}
 .iconbtn{flex:none;width:44px;height:44px;border-radius:var(--g-radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;transition-property:transform,background-color;transition-duration:150ms;transition-timing-function:ease-out}
 .iconbtn:active{transform:scale(.96)}
 /* 탭 — 폰은 아래 줄, 컴퓨터는 머리말 아래 가로 줄. 부르기 · 악보 확인은 일하는 화면(body.work) — 탭 숨김 */
@@ -134,6 +146,7 @@ label.lb{font-size:14px;font-weight:600;color:var(--muted);display:block;margin-
 .mt.ok .l,.mt.warn .l,.mt.bad .l{color:var(--ink)}
 .mt.sel{outline:2px solid var(--ink);outline-offset:1px}
 .mt.pick{background:var(--zone);border-color:var(--accent)}
+.mt.past{background:var(--surface-2);border-color:var(--line-strong)}
 .mt.add{border-style:dashed;background:transparent;color:var(--muted);justify-content:center;align-items:center;text-align:center}
 @media (hover:hover){a.mt:hover,button.mt:hover{border-color:var(--line-strong)}}
 div.mt{cursor:default}
@@ -146,18 +159,20 @@ canvas.lane,canvas.staff{display:block;width:100%}
 .legend i{display:inline-block;width:16px;height:8px;border-radius:2px;vertical-align:middle;margin-right:4px}
 .legend i.t{background:var(--target);border:1px solid var(--target-line)} .legend i.v{height:3px;background:var(--voice)} .legend i.o{height:0;border-top:2px dashed var(--voice-old)}
 .legend i.okc{background:var(--ink);height:8px;width:8px;border-radius:50%} .legend i.warnc{background:var(--warn);height:8px;width:8px;border-radius:50%} .legend i.badc{background:var(--bad);height:8px;width:8px;border-radius:50%}
-/* 부르기 — 음정 길이 주인공(높이는 화면에 맞춰 fitLane) · 가사 두 줄 · 위 마디 진행 줄 · 1마디 앞 알림 · 아래 녹음 줄 */
-.kara{display:flex;flex-direction:column;gap:2px;padding:4px 0;min-height:68px}
-.kara .now{font-size:22px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
+/* 부르기 — 노래방처럼: 음정 길(높이는 fitLane — 폰 300 안팎 · 넓은 화면은 차는 만큼) · 지금 부를 줄 통째로 크게 + 다음 줄 흐리게 · 위 마디 진행 줄 · 아래 녹음 줄.
+   가사는 마디 사이에서만 줄이 바뀐다(keep-all) — 한 마디가 한 줄보다 길 때만 글자에서. 칸 높이는 제일 긴 줄만큼 미리 잡는다(karaFit) */
+.kara{display:flex;flex-direction:column;gap:4px;padding:4px 0;min-height:76px}
+.kara .now{font-size:32px;font-weight:700;line-height:1.3;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
 .kara .now .done{color:var(--accent)}
-.kara .now .cur{color:var(--accent);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
-.kara .next{font-size:16px;color:var(--muted);overflow-wrap:anywhere;text-wrap:balance}
+.kara .now .cur{color:var(--accent);text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px}
+.kara .next{font-size:20px;line-height:1.4;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere;min-height:28px}
 .sg-top .row{margin-bottom:6px}
 .mstrip{display:flex;gap:2px}
 .mstrip i{flex:1 1 0;height:8px;border-radius:2px;background:var(--target);min-width:2px;transition:background-color 150ms ease-out}
-.mstrip i.ok{background:var(--ok)}.mstrip i.warn{background:var(--warn)}.mstrip i.bad{background:var(--bad)}.mstrip i.cur{background:var(--now)}.mstrip i.pre{background:var(--line)}
-.cue{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--accent);background:var(--surface);border-radius:var(--g-radius);padding:8px 12px;font-size:14px;font-weight:600;min-height:44px}
-.cue.empty{border-style:dashed;border-color:var(--line-strong);color:var(--muted);font-weight:400;background:transparent}
+.mstrip i.ok{background:var(--ok)}.mstrip i.warn{background:var(--warn)}.mstrip i.bad{background:var(--bad)}.mstrip i.cur{background:var(--now)}.mstrip i.past{background:var(--line-strong)}
+/* 1마디 앞 알림 — 포인트가 올 때만 음정 길 아래쪽에 뜬다(자리를 따로 잡지 않아 다른 칸이 안 밀린다). 그동안 박 세기 글은 그 위로 */
+.lane-box .cue{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap;border:1px solid var(--accent);background:var(--surface);border-radius:var(--g-radius);padding:6px 10px;font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;box-shadow:var(--shadow)}
+.lane-box:has(.cue:not([hidden])) .wait{bottom:60px}
 .countin{font-size:28px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .rec{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--bad);font-variant-numeric:tabular-nums}
 .rec::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--bad)}
@@ -171,9 +186,10 @@ canvas.lane,canvas.staff{display:block;width:100%}
   .singgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
   .sing-side{position:sticky;top:76px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px;gap:16px}
   .sing-side .sg-last{display:block}
-  .kara{text-align:center;align-items:center;min-height:96px;padding-top:8px}
-  .kara .now{font-size:28px}
-  .kara .next{font-size:20px}
+  .kara{text-align:center;align-items:center;min-height:108px;padding-top:8px}
+  .kara .now{font-size:44px;line-height:1.25}
+  .kara .next{font-size:24px;min-height:34px}
+  .lane-box .cue{left:50%;transform:translateX(-50%);bottom:12px;max-width:calc(100% - 32px);font-size:16px;padding:8px 14px}
   .foot .btns{justify-content:center}
   .foot .btns .btn,.foot .btns .btn.grow{flex:0 1 280px}
   .foot .btns .btn.full{width:auto;flex:0 1 420px}
@@ -187,6 +203,12 @@ canvas.lane,canvas.staff{display:block;width:100%}
 .songrow>.ic{color:var(--muted);width:20px;height:20px}
 .songrow>.ic.on{color:var(--ink)}
 .songrow>.ic.chev{width:18px;height:18px}
+.songrow.addrow{flex-wrap:wrap;gap:8px 12px}
+.songrow.addrow .t{flex:1 1 150px}
+.songrow.addrow label.btn{flex:none;cursor:pointer;position:relative}
+.songrow.addrow label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover){.songrow.addrow:hover{border-color:var(--line)}}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .listgap{display:flex;flex-direction:column;gap:8px}
 .group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;display:flex;flex-direction:column}
 .group>*{border:0;border-radius:0;border-top:1px solid var(--line)}
@@ -211,27 +233,35 @@ canvas.lane,canvas.staff{display:block;width:100%}
 .score .three b{font-size:20px;font-variant-numeric:tabular-nums}
 .takegrid{display:flex;flex-direction:column;gap:16px}
 @media (min-width:1024px){.takegrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}.takegrid>aside{position:sticky;top:124px}}
-/* 같은 자리 바꿔 듣기 — 내 녹음 · 원곡 · 악보 음. 폰은 탭 위 아래쪽에 붙고(엄지), 넓은 화면은 판정 옆 칸 맨 위 */
+/* 같은 자리 바꿔 듣기 — 내 녹음 · 원곡 · 악보 음. 폰 판정 화면은 탭 위에 한 줄로 붙고(.dock — 고르기 + ▶ 뿐, 61px · 전엔 제목 · 안내 줄까지 200px 라 코치 칸을 가렸다),
+   넓은 화면은 판정 옆 칸 맨 위. 칸 안 둘째 줄: 듣는 동안의 시각(.cmp-t) · 없는 칸의 「＋ 넣기 / 없음」(.cmp-tag — 누르면 안내 .cmp-hint) */
 .cmp{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface)}
 .cmp-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.cmp-h b{font-size:15px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.cmp-h b{font-size:16px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .cmp-now{font-variant-numeric:tabular-nums}
 .cmp-row{display:flex;gap:8px;align-items:stretch}
 .cmp-row .seg{flex:1 1 auto;min-width:0}
-.cmp-row .seg button{flex:1 1 0;padding:8px 6px}
+.cmp-row .seg button{flex:1 1 0;min-width:0;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25}
+.cmp-row .seg button+button{border-left:1px solid var(--line)}
+.cmp-t,.cmp-tag{font-size:12px;font-weight:400}
+.cmp-t:empty{display:none}
+.cmp-row .seg button.miss{font-weight:600}
+.cmp-tag{color:var(--accent);font-weight:600}
+.cmp-hint{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;margin:0;font-size:14px;line-height:1.45}
+.cmp-hint span{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.cmp-hint .btn{flex:none}
 .cmp .limit{margin:0}
 .iconbtn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent}
-.cmp-add{display:flex;align-items:center;gap:8px;min-height:44px;padding-top:6px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
-.cmp-add span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.cmp-add .ic{flex:none;width:18px;height:18px;color:var(--muted)}
 .cmp.inline{background:var(--surface-2);border-color:transparent}
 .mt.now{outline:2px solid var(--voice);outline-offset:1px}
 @media (max-width:1023px){
-  .cmp.dock{position:fixed;left:0;right:0;bottom:calc(61px + env(safe-area-inset-bottom,0px));z-index:8;border-radius:0;border-width:1px 0 0;box-shadow:var(--shadow);padding:10px 16px}
+  .cmp.dock{position:fixed;left:0;right:0;bottom:calc(61px + env(safe-area-inset-bottom,0px));z-index:8;border-radius:0;border-width:1px 0 0;box-shadow:var(--shadow);padding:8px 16px}
   .cmp.dock>*{max-width:760px;width:100%;margin-left:auto;margin-right:auto}
-  body:has(.cmp.dock) main{padding-bottom:calc(240px + env(safe-area-inset-bottom,0px))}
+  .cmp.dock .cmp-hint{order:-1}
+  /* 본문 아래 여백 = 탭 줄 61 + 이 줄 61 + 16 */
+  body:has(.cmp.dock) main{padding-bottom:calc(138px + env(safe-area-inset-bottom,0px))}
 }
-@media (min-width:900px) and (max-width:1023px){.cmp.dock{bottom:0}}
+@media (min-width:900px) and (max-width:1023px){.cmp.dock{bottom:0}body:has(.cmp.dock) main{padding-bottom:calc(77px + env(safe-area-inset-bottom,0px))}}
 /* 기록 */
 .heat{display:flex;flex-direction:column;gap:6px}
 .hrow{display:grid;grid-template-columns:88px minmax(0,1fr) 36px;gap:10px;align-items:center;min-height:48px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-cell);padding:6px 10px;color:var(--ink);text-align:left;text-decoration:none;transition:border-color 150ms ease-out}
@@ -291,6 +321,10 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .hb-free:first-child{border-top:0}
 .hb-free .t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.4}
 .hb-free .t b{display:block;font-size:14px}
+/* 제목 줄 → 첫 줄: 제목 줄(「기준 바꾸기」 누를 곳 32 · 폰 44)과 줄 안쪽 여백이 이미 띄우니 묶음 간격 · 제목 아래 여백은 뺀다(전엔 8 + 8 이 더 붙어 벌어졌다) */
+.hbk.stack{gap:0}
+.hbk .sec-t{margin:0}
+.hbk>p{margin-top:8px}
 .hbk .sec-t a{min-height:32px;display:inline-flex;align-items:center}
 .hbr{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;min-width:0}
 .hbk .sec-t+.hbr{border-top:0}

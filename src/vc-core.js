@@ -1,7 +1,7 @@
 /* ── 보컬 코치: 상태 · 저장 줄 · 기기 저장소 · 주소 ──
    서버 문서: vc.song/<id> 곡(악보 · 소절 · 포인트 · 반주 맞춤 · 내 기준 덮어쓰기 habitOv · habitOff) · vc.take/<id> 녹음 한 번의 판정 숫자 · 내 기준 판정(habits)과 피드백
      · vc.pref/main 지연 · 여유 · 내 피드백 기준(habits) · vc.talk 같이 하기.
-   소리(MR · 원곡 · 내 녹음) · 악보 사진은 이 기기 IndexedDB 에만 둔다 — shortcut: 2단계에서 Supabase Storage 로 옮기기 전까지 다른 기기에선 숫자 · 판정만 보이고 소리는 「이 기기에 없음」. */
+   녹음과 직접 고른 파일은 이 기기에, 맥 등록 곡은 비공개 저장소에서 받아 IndexedDB에 둔다. */
 let db = null, sampleApi = null;
 const LIVE = { song: false, take: false, pref: false };
 let SONGS = {}, TAKES = {}, PREF = null;
@@ -26,7 +26,7 @@ const IC = (() => { const s = (d, fill) => `<svg class="ic" viewBox="0 0 24 24" 
     log: s('<path d="M4 17l5-5 4 4 7-7"/><path d="M15 9h5v5"/>'), lyric: s('<path d="M5 7h14M5 12h10M5 17h7"/>') }; })();
 const icx = (n, c) => IC[n].replace('class="ic"', 'class="ic ' + c + '"');
 /* 가사 잇기 — 한글은 붙여(「크게 불러」), 영어는 띄워 */
-const lyJoin = L => { const a = L.filter(Boolean); return a.join(/[가-힣]/.test(a.join("")) ? "" : " "); };
+const lyJoin = L => { const a = L.filter(Boolean); return a.join(/[가-힣]/.test(a.join("")) ? "" : " ").replace(/- +/g, "").replace(/-$/, ""); };
 const prefOf = () => Object.assign({ latencyMs: null, preBars: "auto", reps: 3, mrVol: 0.9, guideVol: 0.35 }, PREF || {});
 
 function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3800); }
@@ -129,10 +129,11 @@ function route(){
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
 const WORK = ["sing", "check"];
 
-/* 머리말 — 뒤로 + 제목 + 한 줄. app-nav 단추 자리([data-anav])는 그대로 둔다 */
+/* 머리말 — 뒤로 + 제목 + 한 줄(.hd-row 한 줄). 공통 이동 단추 줄(.anav-row)은 app-nav 가 그 앞에 끼운다.
+   일하는 화면(부르기 · 악보 확인)의 폰 머리말은 「← 곡 이름」 하나 + 제목 + 한 줄 — 모양은 vc.css `body.work header`, 붙는 줄은 render() 의 [data-pf-keep] */
 function head(o){
   const hd = document.getElementById("hd");
-  let b = hd.querySelector(".back"); if (o.back) { if (!b) { b = document.createElement("a"); b.className = "back"; hd.querySelector(".brand").before(b); } b.href = o.back[0]; b.textContent = "← " + o.back[1]; } else if (b) b.remove();
+  let b = hd.querySelector(".back"); if (o.back) { if (!b) { b = document.createElement("a"); b.className = "back"; hd.querySelector(".brand").before(b); } b.href = o.back[0]; b.innerHTML = `<span>← ${esc(o.back[1])}</span>`; b.setAttribute("aria-label", o.back[1] + " — 돌아가기"); } else if (b) b.remove();
   hd.querySelector("h1").textContent = o.title || "보컬 코치";
   document.getElementById("sub").textContent = o.sub || "";
   document.title = (o.title && o.title !== "보컬 코치" ? o.title + " · " : "") + "보컬 코치";
@@ -142,12 +143,19 @@ let renderT = 0;
 const safeRender = () => { const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT") && document.getElementById("view").contains(a)) { clearTimeout(renderT); renderT = setTimeout(safeRender, 1500); return; } if (window.VA && VA.busy()) return; render(); };
 function render(){
   const r = route(), V = document.getElementById("view");
-  document.body.classList.toggle("work", WORK.includes(r.v));
+  const work = WORK.includes(r.v), hrow = document.querySelector("#hd .hd-row");
+  document.body.classList.toggle("work", work);
+  /* 일하는 화면은 탭 줄이 없으니 나가는 길(「← 곡 이름」 줄)을 폰에서 내려도 붙여 둔다 — 공통 phone-fit 의 [data-pf-keep]. 다른 화면은 머리말이 통째로 올라간다 */
+  if (hrow && hrow.hasAttribute("data-pf-keep") !== work) { hrow.toggleAttribute("data-pf-keep", work); if (window.PFIT) requestAnimationFrame(() => PFIT.fit()); }
   document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === ({ song: "songs", add: "songs", take: "songs", talk: "songs", settings: "today", habits: "today" }[r.v] || r.v); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const f = VIEWS[r.v] || VIEWS.today;
   let html = "";
   try { html = f(r); } catch (e) { console.error(e); html = `<div class="errbox"><b>이 화면을 그리다 멈췄어요</b><span>${esc(e.message || e)}</span><a class="btn" href="#today">오늘로</a></div>`; }
-  V.innerHTML = html;
+  const mediaSong = r.sid ? songOf(r.sid) : r.v === "today" ? songList()[0] : null;
+  V.innerHTML = mediaBanner(mediaSong) + html;
+  if (mediaPending(mediaSong)) loadMedia(mediaSong);
+  const paper = document.getElementById("vc-paper");
+  if (paper && mediaSong && have("pdf:" + mediaSong.id)) showPaper(mediaSong, paper);
   document.getElementById("sheetwrap").innerHTML = SHEET[r.v] ? SHEET[r.v](r) : "";
   if (AFTER[r.v]) try { AFTER[r.v](r); } catch (e) { console.error(e); }
   WT.mount();
@@ -169,7 +177,7 @@ document.addEventListener("change", e => { const b = e.target.closest && e.targe
 /* ── 시작 ── */
 WT.setup({ coll: "vc.talk", toast: m => toast(m) });
 async function init(){
-  render(); refreshHave();
+  render(); await refreshHave();
   const cl = window.claude; if (!cl || !cl.use) return;
   db = await cl.use("db").catch(() => null); if (!db) { render(); return; }
   WT.connect(db, null);

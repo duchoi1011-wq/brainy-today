@@ -1,6 +1,7 @@
 /* 보컬 코치 — 곡 모양(악보 JSON) 다루기. 화면 · 저장 · 소리 없이 숫자만 다룬다 → 브라우저(vocal.html 이 끼움)와 node 시험(tests/vc)이 같이 쓴다.
    곡 문서 vc.song/<id> 의 악보 칸:
      bpm(♩ 빠르기) · ts [박 수, 음표](기본 [4,4]) · key(조표 — ♯ 개수, ♭ 은 음수) · offsetMs(MR 에서 1마디 첫 박 자리)
+     map? {mr, original}: 각각 펼친 자리 시작과 마지막 끝의 파일 시각(ms). notes2? 가 있으면 두 번째엔 그 리듬과 음을 쓴다.
      measures: [{ n 마디 번호, ts?/key?/bpm? 여기서 바뀜(뒤로 이어짐), len? 이 마디만 박 수(못갖춘마디), sing? false = 부르지 않는 마디(전주 · 간주),
                   repeatStart? 도돌이 시작, repeatEnd? 도돌이 끝(되풀이 횟수 — 기본 2), volta? [1] · [2] 몇 번째에만 부르는 괄호,
                   chords? 코드 글(보관만), box? [쪽, x0, y0, x1, y1] 사진에서 이 마디 자리(0~1),
@@ -57,16 +58,44 @@
 
   const lyricOf = (note, pass) => { const l = note.lyric; if (Array.isArray(l)) return String(l[Math.min(pass, l.length) - 1] || l[0] || ""); return l == null ? "" : String(l); };
 
+  /* 파일마다 펼친 순서의 경계가 전부 있어야 쓴다. 일부만 있으면 뒷마디가 잘못 짝지어진다. */
+  function boundaries(values, count, allowSkip = false) {
+    return Array.isArray(values) && values.length === count + 1 && count > 0 &&
+      values[count] > values[0] && values.every((v, i) => Number.isFinite(v) &&
+        (i === 0 || values[i - 1] < v || (allowSkip && values[i - 1] === v))) ? values : null;
+  }
+  /* 같은 마디 안의 비율로 양쪽 시각을 바꾼다. 전주 앞과 마지막 뒤의 여백은 그대로 둔다. */
+  function convertMs(ms, src, dst) {
+    /* 원곡에 없는 전주·간주는 경계를 같은 값으로 둔다. 원곡에서 돌아올 때 그 뒤 첫 마디를 고른다. */
+    const j = src.findIndex(t => t > ms);
+    if (j <= 0) { const k = j === 0 ? 0 : src.length - 1; return dst[k] + (ms - src[k]); }
+    const i = j - 1;
+    return dst[i] + (ms - src[i]) * (dst[j] - dst[i]) / (src[j] - src[i]);
+  }
+  /* 녹음과 채점은 MR 첫 박을 0으로 센다. 원곡은 재생 속도와 음높이를 그대로 두고 시계만 변환한다.
+     수동으로 옮긴 첫 박과 소절 밀기는 파일 전체 시각 위에 한 번 더한다. */
+  function sourceClock(song, tl, kind, pos) {
+    const mr = kind === "mr", audio = (mr ? song.mr : song.original) || {};
+    const phrase = (song.phrases || []).find(p => pos >= p.from && pos <= p.to);
+    const marks = mr ? tl.mr : tl.original, first = marks ? marks[0] : 0;
+    const shift = num(audio.offsetMs, mr && !marks ? num(song.offsetMs, 0) : first) + num(phrase && audio.nudge && audio.nudge[phrase.id], 0);
+    if (mr || !marks) return { fileMs: ms => ms + shift, songMs: ms => ms - shift };
+    const d = shift - first;
+    return { fileMs: ms => convertMs(ms, tl.edges, marks) + d, songMs: ms => convertMs(ms - d, marks, tl.edges) };
+  }
+
   /* 시간표 — 자리마다 시작 ms(1마디 첫 박 = 0) · 길이, 음마다 시작 · 길이 ms. 붙임줄은 한 음으로 합친다 */
   function timeline(song) {
     const E = effective(song), U = unfold(song), occ = [], notes = [];
+    const mr = boundaries(song.map && song.map.mr, U.length), original = boundaries(song.map && song.map.original, U.length, true);
     let t = 0;
-    U.forEach(u => {
-      const m = song.measures[u.i], e = E[u.i], q = 60000 / e.bpm, lenMs = e.beats * q;
+    U.forEach((u, j) => {
+      const m = song.measures[u.i], e = E[u.i], lenMs = mr ? mr[j + 1] - mr[j] : e.beats * (60000 / e.bpm);
+      const q = lenMs / e.beats;
       const seen = occ.filter(x => x.i === u.i).length;
       const o = { pos: u.pos, n: m.n, i: u.i, pass: u.pass, label: String(m.n) + "′".repeat(seen),
-        startMs: t, lenMs, beats: e.beats, bpm: e.bpm, ts: e.ts, key: e.key, sing: m.sing !== false, notes: [] };
-      (m.notes || []).slice().sort((a, b) => num(a.beat, 0) - num(b.beat, 0)).forEach((nt, k) => {
+        startMs: t, lenMs, beats: e.beats, bpm: mr ? 60000 / q : e.bpm, ts: e.ts, key: e.key, sing: m.sing !== false, notes: [] };
+      (u.pass === 2 && Array.isArray(m.notes2) ? m.notes2 : m.notes || []).slice().sort((a, b) => num(a.beat, 0) - num(b.beat, 0)).forEach((nt, k) => {
         if (nt == null || typeof nt.midi !== "number" || !isFinite(nt.midi)) return;   /* 쉼표 */
         const x = { pos: u.pos, n: m.n, k, midi: nt.midi, startMs: t + num(nt.beat, 0) * q, durMs: Math.max(1, num(nt.dur, 1) * q), beat: num(nt.beat, 0), dur: num(nt.dur, 1),
           lyric: lyricOf(nt, u.pass), marks: Array.isArray(nt.marks) ? nt.marks.slice() : [], dyn: nt.dyn || "", tie: !!nt.tie, sing: m.sing !== false };
@@ -79,7 +108,7 @@
       let b = notes[j + 1];
       while (a.tie && b && b.midi === a.midi && !b.tiedInto) { a.durMs = b.startMs + b.durMs - a.startMs; b.tiedInto = true; if (!b.tie) break; a.tie = b.tie; b = notes[notes.indexOf(b) + 1]; }
     }
-    return { occ, notes, totalMs: t };
+    return { occ, notes, totalMs: t, mr, original, edges: occ.map(o => o.startMs).concat(t) };
   }
   /* 부를 음 — 부르지 않는 마디 · 붙임줄 뒤쪽 빼고. from~to 자리 안에서 */
   function sungNotes(tl, from, to) {
@@ -106,17 +135,18 @@
   }
 
   /* 소절 · 마디 연습의 녹음 범위 — 앞 여유(반주를 먼저 듣고 들어가게) · 고른 구간 · 뒤 여유(긴 음 끝 · 숨).
-     bars "auto"(기본) = 앞 마디를 1마디 이상, 4초 이상이 될 때까지 · 0 · 1 · 2. 못갖춘 음이 있으면 그 음 시작부터 앞으로 센다.
+     bars "all" = 전주부터 후주까지 · "auto"(기본) = 앞 마디를 1마디 이상, 4초 이상이 될 때까지 · 0 · 1 · 2. 못갖춘 음이 있으면 그 음 시작부터 앞으로 센다.
      → {startMs 녹음 · 반주 시작(곡 시각), anchorMs 첫 음(못갖춘 음 포함) 시각, fromMs 고른 구간 첫 박, endMs 녹음 끝, pickup, preBars} */
   function span(tl, from, to, bars) {
     const o = occAt(tl, from), last = occAt(tl, to) || o; if (!o) return null;
     const pk = pickupNotes(tl, from), anchor = pk.length ? pk[0].startMs : o.startMs, aPos = pk.length ? from - 1 : from;
-    let k = bars === 0 || bars === 1 || bars === 2 ? bars : -1;
+    let k = bars === "all" ? aPos - 1 : bars === 0 || bars === 1 || bars === 2 ? bars : -1;
     if (k < 0) { k = 1; while (aPos - k >= 1 && anchor - occAt(tl, aPos - k).startMs < 4000) k++; }
     let startMs = k === 0 ? Math.min(anchor, o.startMs) : aPos - k >= 1 ? occAt(tl, aPos - k).startMs : 0;
     if (pk.length && k > 0 && aPos - k < 1) startMs = 0;
     const sung = sungNotes(tl, from, to), endNote = sung.length ? Math.max(...sung.map(x => x.startMs + x.durMs)) : last.startMs + last.lenMs;
-    return { startMs, anchorMs: anchor, fromMs: o.startMs, endMs: endNote + last.lenMs / 2, pickup: pk, preBars: k, songEnd: tl.totalMs };
+    const endMs = Math.max(bars === "all" ? tl.totalMs : 0, endNote + last.lenMs / 2);
+    return { startMs, anchorMs: anchor, fromMs: o.startMs, endMs, pickup: pk, preBars: k, songEnd: tl.totalMs };
   }
 
   /* Claude 가 사진에서 읽은 초안 → 곡 악보 칸. 틀린 값은 고치거나 빼고, 무엇을 뺐는지 errors 에 적는다(화면에 보임) */
@@ -216,7 +246,7 @@
     return { used: k, total: syl.length };
   }
 
-  const api = { midiName, keyCheck, applyKeyFix, unfold, timeline, effective, sungNotes, occRange, occAt, pickupNotes, span, parseDraft, attachLyrics, syllables, beatsOf, MARKS, DYNS, POINT_KINDS };
+  const api = { midiName, keyCheck, applyKeyFix, unfold, timeline, sourceClock, effective, sungNotes, occRange, occAt, pickupNotes, span, parseDraft, attachLyrics, syllables, beatsOf, MARKS, DYNS, POINT_KINDS };
   G.VCSONG = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

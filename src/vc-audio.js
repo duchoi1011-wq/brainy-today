@@ -70,13 +70,21 @@ window.VA = (() => {
     const out = c.createGain(); out.gain.value = 1; out.connect(c.destination); nodes.push(out);
     if (mr) {
       const b = c.createBufferSource(), g = c.createGain(); b.buffer = mr; g.gain.value = prefOf().mrVol; b.connect(g); g.connect(out);
-      const p0 = (tl.occ.find(x => Math.abs(x.startMs - sp.fromMs) < 1) || {}).pos, ph = (s.phrases || []).find(p => p0 >= p.from && p0 <= p.to);
-      const off = ((s.mr && s.mr.offsetMs) || 0) + (ph && s.mr && s.mr.nudge ? s.mr.nudge[ph.id] || 0 : 0) + S0;   /* MR 안 시각 = 1마디 자리 + 그 소절 밀기 + 곡 시각 */
+      const p0 = (tl.occ.find(x => Math.abs(x.startMs - sp.fromMs) < 1) || {}).pos;
+      const off = VCSONG.sourceClock(s, tl, "mr", p0).fileMs(S0);
       if (off >= 0) b.start(T, off / 1000); else b.start(T - off / 1000, 0);
       b.stop(songToCtx(END) + 0.05); nodes.push(b);
     } else {
       /* 반주 없음 — 딸깍: 카운트인 + 앞 여유 동안 매 박 */
-      for (let t = S0 - countMs; t < sp.anchorMs - 1; t += q) { const k = Math.round((t - (S0 - countMs)) / q); nodes.push(blip(songToCtx(t), k % beats === 0 ? 1500 : 1000, 0.04, 0.25, "square", out)); }
+      const tick = (t, down) => nodes.push(blip(songToCtx(t), down ? 1500 : 1000, 0.04, 0.25, "square", out));
+      for (let k = 0; k < beats && countMs; k++) tick(S0 - countMs + k * q, k === 0);
+      for (const o of tl.occ) {
+        if (o.startMs >= sp.anchorMs) break;
+        for (let k = 0; k < o.beats; k++) {
+          const t = o.startMs + k * o.lenMs / o.beats;
+          if (t >= S0 && t < sp.anchorMs - 1) tick(t, k === 0);
+        }
+      }
     }
     const sung = tl.notes.filter(x => x.sing && !x.tiedInto && x.startMs + 5 >= S0 && x.startMs < END);
     if (o.mode === "guide" || o.guide) sung.forEach(x => nodes.push(blip(songToCtx(x.startMs), hz(x.midi), Math.min(x.durMs, 4000) / 1000 * 0.95, o.mode === "guide" ? 0.18 : prefOf().guideVol * 0.3, "triangle", out)));
