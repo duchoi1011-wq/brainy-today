@@ -75,11 +75,11 @@ function sitDirect(v, x, sw){
   const L = sitStats(x.id).live;
   if (L && L.state !== "turn" && L.state !== "scored") return `<section class="card stack tight direct"><h3 class="sec-t">바로 답하기</h3><p class="small">${L.state === "wait" ? "보낸 답을 채점하는 중이에요." : "하던 연습이 있어요."}</p><a class="btn pri" href="#${v}/p/${esc(L.id)}">그 화면 보기 ›</a></section>`;
   if (!x.opening) return `<section class="card stack tight direct"><h3 class="sec-t">바로 답하기</h3><p class="small">이 상황은 상대 첫 말이 정해져 있지 않아요 — 코치가 첫 말을 만들면 바로 답해요.</p><button type="button" class="btn pri" data-v4go="${esc(x.id)}" data-v4mode="write"${sw ? ` data-v4w="${esc(sw)}"` : ""}>▶ 첫 말 받고 답하기</button></section>`;
-  const k = ansKey(x.id, sw), nb = rubBody(R, chan), nv = rubVoice(R, chan), chat = chan === "chat", SR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const k = ansKey(x.id, sw), nb = rubBody(R, chan), nv = rubVoice(R, chan), chat = chan === "chat";
   return `<section class="card stack tight direct" aria-labelledby="v7-dq"><h3 class="sec-t" id="v7-dq">바로 답하기 <span class="tiny muted">힌트 없이 내 말로 · 해설은 채점 뒤에</span></h3>
     <label class="lb" for="v7-say">${chat ? "보낼 답" : "내 말"}${!chat && chan !== "phone" ? ` <span class="tiny muted">· 말 없이 행동만 했다면 비워요</span>` : ""}</label>
     <textarea class="in" id="v7-say" data-draft="${esc(k)}" style="min-height:72px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
-    ${SR ? `<button type="button" class="btn sm ghost" aria-pressed="false" data-v7dict>🎙 말로 하기 (받아쓰기)</button>` : ""}
+    ${dictBtn("data-v7dict")}
     ${chat ? "" : nv ? `<label class="lb" for="v7-body">내 목소리 · 쉼 <span class="pill me">채점해요</span></label><input class="in" id="v7-body" data-draft="${esc(k)}.b" placeholder="예: 평소 속도로 · 한 박자 쉬고">`
       : chan === "phone" ? "" : `<label class="lb" for="v7-body">내가 한 행동 · 몸짓 ${nb ? `<span class="pill me">채점해요</span>` : `<span class="tiny muted">선택</span>`}</label><input class="in" id="v7-body" data-draft="${esc(k)}.b" placeholder="예: 휴대폰을 내려놓고 몸을 상대 쪽으로 돌림">`}
     <button type="button" class="btn pri big" data-v7ans="${esc(x.id)}" data-v7w="${esc(sw || "")}">이걸로 답하기 · 채점</button>
@@ -271,7 +271,7 @@ function mockQ(v, m, q){
     <section class="card stack tight"><h2 class="lead">${esc(x.title)}</h2>${goal ? `<p class="ctx-goal"><span class="ctx-k">목표</span>${esc(goal)}</p>` : ""}<p class="tiny muted">연습 기술 · ${esc(short7(w))}${q.via && wikiOf(q.via) ? ` — 배운 응용 「${esc(short7(wikiOf(q.via)))}」의 기본 기술` : ""}</p></section>
     <section class="ctx" aria-label="상황 맥락"><div class="ctx-r"><span class="ctx-k">무슨 일</span><p>${esc(x.context)}</p></div>${pre}<div class="ctx-r"><span class="ctx-k">${chat ? "지금 온 메시지" : "상대가 지금 한 말"}</span><p class="say4">“${esc(x.opening)}”</p></div></section>
     <section class="card stack tight"><label class="lb" for="m7-say">${chat ? "보낼 답" : "내 말"} <span class="tiny muted">· 시험이에요 — 힌트 없이, 채점 · 해설은 다 푼 뒤에</span></label>
-      <textarea class="in" id="m7-say" data-draft="${esc(k)}" style="min-height:80px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
+      <textarea class="in" id="m7-say" data-draft="${esc(k)}" style="min-height:80px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>${dictBtn("data-m7dict")}
       ${chat ? "" : nv ? `<label class="lb" for="m7-body">내 목소리 · 쉼 <span class="pill me">채점해요</span></label><input class="in" id="m7-body" data-draft="${esc(k)}.b" placeholder="예: 평소 속도로 · 한 박자 쉬고">`
         : chan === "phone" ? "" : `<label class="lb" for="m7-body">내가 한 행동 · 몸짓 ${nb ? `<span class="pill me">채점해요</span>` : `<span class="tiny muted">선택</span>`}</label><input class="in" id="m7-body" data-draft="${esc(k)}.b" placeholder="예: 몸을 상대 쪽으로 돌리고 끄덕임">`}
       <div class="btns"><button type="button" class="btn pri big" data-v7mans>${q.i + 1 < m.qs.length ? "답하고 다음 문제 →" : "답하고 끝내기 · 결과 보기"}</button><button type="button" class="btn" data-v7mskip>건너뛰기</button></div>
@@ -356,5 +356,6 @@ window.BR_V7_CLICK = function (e, t, r){
   if (m && q("[data-v7mans]")) { mockAnswer(r.v, m, false); return true; }
   if (m && q("[data-v7mskip]")) { mockAnswer(r.v, m, true); return true; }
   if ((b = q("[data-v7dict]"))) { dictate(b, "v7-say"); return true; }
+  if ((b = q("[data-m7dict]"))) { dictate(b, "m7-say"); return true; }
   return false;
 };

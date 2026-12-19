@@ -96,14 +96,14 @@ function v3Scene(v, p, ti, ro){
 }
 function answerBox(v, p, tu){
   const dk = "br.draft.v3." + p.id, cur = lsGet(dk, ""), bsel = lsGet("br.v3body." + p.id, ""), n = tu.tries.length;
-  const SR = !!(window.SpeechRecognition || window.webkitSpeechRecognition), chat = p.chan === "chat", phone = p.chan === "phone", noHint = isLone(p), seen = chat || phone;
+  const chat = p.chan === "chat", phone = p.chan === "phone", noHint = isLone(p), seen = chat || phone;
   const chips = (tu.bodyOpts || []).length && !noHint && !examLock(p);   /* 고를 행동은 힌트 — 직접 · 반복 · 시험엔 없음. 적는 칸은 대면이면 늘 있다(내가 한 동작 그대로) */
   return `${n ? `<p class="mark">다시 해 보기 ${n + 1}번째 — 바꿀 한 가지: ${esc(((lastTry(tu) || {}).sc || {}).change || "")}</p>` : ""}
     ${noHint ? v5Box(p) : howChips(p)}<section class="stack tight" aria-labelledby="v3-q"><h2 class="sec-t" id="v3-q"${examLock(p) || noHint || !(tu.options || []).length ? " hidden" : ""}>${chat ? "뭐라고 보낼까요?" : "무슨 말로 받을까요?"}</h2>
     <div class="opts" role="radiogroup" aria-labelledby="v3-q">${(examLock(p) || noHint ? [] : tu.options || []).map((o, i) => `<button type="button" class="opt" role="radio" aria-checked="${cur === o}" data-v3opt="${esc(o)}"><span class="ol">${"ABC"[i]}</span><span>“${esc(o)}”</span></button>`).join("")}</div>
     <label class="lb" for="v3-say">${chat ? "보낼 답" : "내 말"} <span class="tiny muted">${examLock(p) ? "· 시험이에요 — 직접 말해 보고 그대로 적어요" : noHint ? "· 직접 써요" : "· 골라도 되고 직접 고쳐도 돼요(직접 쓰는 게 더 늘어요)"}${!seen ? " · 말 없이 행동만 했다면 비워 둬요" : ""}</span></label>
     <textarea class="in" id="v3-say" data-draft="${dk}" style="min-height:72px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
-    ${SR ? `<button type="button" class="btn sm ghost" data-v3dict aria-pressed="false">🎙 말로 하기 (받아쓰기)</button>` : ""}</section>
+    ${dictBtn("data-v3dict")}</section>
     ${chat ? "" : phone ? (p.voice ? `<section class="stack tight"><label class="lb" for="v3-body">내 목소리 · 쉼 <span class="pill me">채점해요</span> <span class="tiny muted">· 녹음이 없어요 — 어떻게 말했는지 적은 것만 봐요(안 적으면 그 항목은 관찰 불가)</span></label>
       <input class="in" id="v3-body" placeholder="예: 평소 속도로 · 말끝을 내려서 · 한 박자 쉬고" value="${esc(bsel)}"></section>` : "")
     : examLock(p) ? `<section class="stack tight"><label class="lb" for="v3-body">내 행동 · 몸짓 <span class="tiny muted">· 말과 같이 한 행동을 적어요(없으면 비워요)</span></label>

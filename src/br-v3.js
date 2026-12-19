@@ -586,14 +586,30 @@ function toggleFav(id){
   FAV = { ids }; put("br.fav/main", FAV); toast(ids[id] ? "★ 내 것에 넣었어요" : "★ 내 것에서 뺐어요"); render();
 }
 
-/* ── 말로 하기 (받아쓰기 — 브라우저가 되면) ── */
+/* ── 말로 하기 (받아쓰기) ──
+   2026-12-19 동욱 「말로 하고 받아쓰기 안 돼. 고쳐」 — 고친 것: 말하는 동안 글이 바로 보임(중간 결과) · 「■ 그만 듣기」로 바뀌어 듣는 중이 보임 ·
+   멈출 때까지 계속 들음 · 오류마다 이유를 다르게 · 받아쓰기가 없는 화면에서도 단추를 두고 키보드 🎤 안내 · 화면이 다시 그려져도 지금 칸에 씀.
+   바탕화면 앱 창은 Info.plist 의 음성 인식 허락 문구(NSSpeechRecognitionUsageDescription)가 있어야 맥이 받아쓰기를 연다(make_webapp.py). */
 let DICT = null;
+const DICT_LB = "🎙 말로 하기 (받아쓰기)";
+const dictBtn = attr => `<button type="button" class="btn sm ghost dict" aria-pressed="false" ${attr}>${DICT_LB}</button>`;
+const DICT_ERR = { "not-allowed": "마이크 · 음성 인식 권한이 막혀 있어요 — 허락한 뒤 다시 눌러 주세요(맥: 시스템 설정 › 개인정보 보호 및 보안 › 마이크 · 음성 인식)",
+  "service-not-allowed": "이 기기에서 음성 인식이 꺼져 있어요 — 받아쓰기(Siri · 음성 입력)를 켜거나 키보드 🎤로 말해 주세요",
+  "no-speech": "말소리가 안 들렸어요 — 다시 눌러 말해 주세요", "audio-capture": "마이크를 못 찾았어요 — 마이크 연결을 봐 주세요",
+  "network": "인터넷이 끊겨 받아쓰기를 못 했어요 — 연결 뒤 다시 눌러 주세요", "language-not-supported": "한국어 받아쓰기를 못 하는 브라우저예요 — 키보드 🎤로 말해 주세요" };
+function dictState(on){ document.querySelectorAll("button.dict").forEach(b => { const me = on && b.matches(DICT && DICT.__sel); b.setAttribute("aria-pressed", me ? "true" : "false"); b.textContent = me ? "■ 그만 듣기 · 듣는 중…" : DICT_LB; }); }
 function dictate(btn, id){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, ta = document.getElementById(id);
-  if (!SR || !ta) { toast("이 브라우저는 받아쓰기를 못 해요 — 직접 써 주세요"); return; }
-  if (DICT) { DICT.stop(); DICT = null; btn.setAttribute("aria-pressed", "false"); return; }
-  const r = new SR(); r.lang = "ko-KR"; r.interimResults = false; r.continuous = false; const base = ta.value;
-  r.onresult = e => { ta.value = (base ? base + " " : "") + Array.from(e.results).map(x => x[0].transcript).join(" "); ta.dispatchEvent(new Event("input", { bubbles: true })); };
-  r.onend = () => { DICT = null; btn.setAttribute("aria-pressed", "false"); }; r.onerror = () => { toast("받아쓰기가 멈췄어요 — 마이크 권한을 봐 주세요"); };
-  DICT = r; btn.setAttribute("aria-pressed", "true"); r.start();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, box = () => document.getElementById(id);
+  if (DICT) { DICT.__stop = true; try { DICT.stop(); } catch (e) {} DICT = null; dictState(false); return; }
+  if (!SR) { toast("이 화면은 받아쓰기를 못 해요 — 키보드의 🎤 받아쓰기로 말해 주세요"); const t = box(); if (t) t.focus(); return; }
+  if (!box()) { toast("받아 적을 칸을 못 찾았어요 — 화면을 다시 열어 주세요"); return; }
+  const r = new SR(), base = box().value.trim(), sel = [...btn.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}]`).join("") || "button.dict";
+  r.lang = "ko-KR"; r.interimResults = true; r.continuous = true; r.__sel = sel;
+  r.onresult = e => { const t = box(); if (!t) return; const heard = Array.from(e.results).map(x => x[0].transcript).join(" ").replace(/\s+/g, " ").trim();
+    t.value = (base ? base + " " : "") + heard; t.dispatchEvent(new Event("input", { bubbles: true })); };
+  r.onerror = e => { r.__err = true; const k = e && e.error; if (k === "aborted" && r.__stop) return; toast(DICT_ERR[k] || "받아쓰기가 멈췄어요" + (k ? ` (${k})` : "") + " — 다시 눌러 주세요 · 키보드 🎤도 돼요"); };
+  r.onend = () => { if (DICT === r) { DICT = null; dictState(false); } };
+  DICT = r;
+  try { r.start(); } catch (e) { DICT = null; dictState(false); toast("받아쓰기를 시작하지 못했어요 — 잠시 뒤 다시 눌러 주세요"); return; }
+  dictState(true);
 }

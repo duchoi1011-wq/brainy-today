@@ -1786,6 +1786,35 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT) await test(67, "실제 �
   noErrors();
 });
 
+await test(69, "받아쓰기(2026-12-19) — 말하는 동안 글이 칸에 보임 · ■ 그만 듣기 표시 · 쓰던 글 뒤에 붙음 · 멈추면 원래 단추 · 오류마다 다른 안내 · 받아쓰기 없는 화면도 단추+키보드 🎤 안내", async () => {
+  await fresh6({ hash: "#a/sit/h2/hm-r" }); await waitFor(`document.getElementById("v7-say") && document.querySelector("[data-v7dict]")`, 8000, "바로 답하기 받아쓰기 단추");
+  await ev(`(() => { window.__SR = []; window.SpeechRecognition = window.webkitSpeechRecognition = class { constructor(){ window.__SR.push(this); } start(){ this.started = true; } stop(){ this.stopped = true; setTimeout(() => this.onend && this.onend(), 0); } };
+    window.__say = (parts, fin) => { const r = window.__SR[window.__SR.length - 1]; const res = parts.map((t, i) => Object.assign([{ transcript: t }], { isFinal: fin || i < parts.length - 1 })); r.onresult({ results: res }); }; return true; })()`);
+  await ev(`document.getElementById("v7-say").value = "음"; true`);
+  await click("[data-v7dict]");
+  ok((await ev(`window.__SR.length`)) === 1, "받아쓰기가 안 시작됨: " + await toastText() + " / " + await ev(`typeof window.webkitSpeechRecognition + " " + typeof window.SpeechRecognition`));
+  const st = await ev(`({ p: document.querySelector("[data-v7dict]").getAttribute("aria-pressed"), t: document.querySelector("[data-v7dict]").textContent, ci: window.__SR[0].continuous, ii: window.__SR[0].interimResults, l: window.__SR[0].lang })`);
+  ok(st.p === "true" && /그만 듣기/.test(st.t) && st.ci === true && st.ii === true && st.l === "ko-KR", "듣는 중 표시 · 설정: " + JSON.stringify(st));
+  await ev(`__say(["커피가"]); true`); ok((await ev(`document.getElementById("v7-say").value`)) === "음 커피가", "중간 결과가 칸에 안 보임");
+  await ev(`__say(["커피가", "오늘 주인공이네요"], true); true`); ok((await ev(`document.getElementById("v7-say").value`)) === "음 커피가 오늘 주인공이네요", "이어 말한 글: " + await ev(`document.getElementById("v7-say").value`));
+  ok(/주인공/.test(await ev(`localStorage.getItem(document.getElementById("v7-say").dataset.draft) || ""`)), "받아쓴 글이 기기에 저장 안 됨");
+  await click("[data-v7dict]"); await sleep(50);
+  ok((await ev(`window.__SR[0].stopped && document.querySelector("[data-v7dict]").getAttribute("aria-pressed") === "false" && /말로 하기/.test(document.querySelector("[data-v7dict]").textContent)`)), "그만 듣기 뒤 단추가 안 돌아옴");
+  await click("[data-v7dict]"); await ev(`window.__SR[1].onerror({ error: "not-allowed" }); window.__SR[1].onend(); true`);
+  ok(/권한/.test(await toastText()) && (await ev(`document.querySelector("[data-v7dict]").getAttribute("aria-pressed")`)) === "false", "권한 오류 안내 · 단추 복구");
+  await click("[data-v7dict]"); await ev(`window.__SR[2].onerror({ error: "no-speech" }); window.__SR[2].onend(); true`);
+  ok(/말소리가 안 들렸/.test(await toastText()), "무음 오류가 권한 오류로 안내됨");
+  /* 화면이 다시 그려져도 지금 칸에 씀 */
+  await click("[data-v7dict]"); await ev(`render(); true`); await sleep(100); await ev(`__say(["다시 그려도"], true); true`);
+  ok(/다시 그려도/.test(await ev(`document.getElementById("v7-say").value`)), "다시 그린 뒤 받아쓴 글이 칸에 없음");
+  await ev(`window.__SR[3].onend(); true`);
+  /* 받아쓰기가 없는 화면 — 단추는 있고 누르면 키보드 🎤 안내 */
+  await ev(`window.webkitSpeechRecognition = undefined; window.SpeechRecognition = undefined; render(); true`); await sleep(100);
+  ok(await ev(`!!document.querySelector("[data-v7dict]")`), "받아쓰기 없는 화면에서 단추가 사라짐");
+  await click("[data-v7dict]"); ok(/키보드의 🎤/.test(await toastText()), "받아쓰기 없는 화면 안내 없음");
+  noErrors();
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);
