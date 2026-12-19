@@ -118,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c834d7333f"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "px.edit"], only: {"px.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=c834d7333f"></script>
+<script>window.BRAINY_VERSION = "9527f4f678"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "px.edit"], only: {"px.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=9527f4f678"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -551,7 +551,8 @@ textarea.ln-field { resize: vertical; }
 .ln-dest.on { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); font-weight: 600; }
 .ln-dest:focus-visible { outline: 2px solid var(--g-acc, #2e5a4c); outline-offset: 2px; }
 .ln-csheet label { display: grid; gap: 4px; }
-.ln-csheet label > span { font-size: 13px; color: var(--g-mut, #555); }
+.ln-csheet label > span { font-size: 14px; color: var(--g-mut, #555); }
+@media (max-width: 520px) { .ln-dests { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .ln-dest { padding: 0 8px; } }   /* 폰 — 탭 네 개가 잘리지 않게 2×2 (o.dests 를 쓰는 창만) */
 
 /* 프로젝트 작업실 — 볼트 3_Action 프로젝트·태스크를 보고, 태스크마다 본문 「같이 하기」 칸에서 맥의 Brainy와 일을 진척 (2026-12-09 동욱).
    틀은 광고 실습(ad.html) — 머리말 · 오늘(✋ 내 차례 · ● 지금 하는 것 · 오늘 할 태스크 · 맡긴 것 · 프로젝트별) · 프로젝트 · 태스크 작업실. */

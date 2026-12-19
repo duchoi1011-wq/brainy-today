@@ -58,4 +58,5 @@ textarea.ln-field { resize: vertical; }
 .ln-dest.on { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); font-weight: 600; }
 .ln-dest:focus-visible { outline: 2px solid var(--g-acc, #2e5a4c); outline-offset: 2px; }
 .ln-csheet label { display: grid; gap: 4px; }
-.ln-csheet label > span { font-size: 13px; color: var(--g-mut, #555); }
+.ln-csheet label > span { font-size: 14px; color: var(--g-mut, #555); }
+@media (max-width: 520px) { .ln-dests { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .ln-dest { padding: 0 8px; } }   /* 폰 — 탭 네 개가 잘리지 않게 2×2 (o.dests 를 쓰는 창만) */

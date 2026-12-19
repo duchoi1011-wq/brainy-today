@@ -118,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "8a69c2b431"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
-<script src="../shim.js?v=8a69c2b431"></script>
+<script>window.BRAINY_VERSION = "e4cb7faed7"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
+<script src="../shim.js?v=e4cb7faed7"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -551,7 +551,8 @@ textarea.ln-field { resize: vertical; }
 .ln-dest.on { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); font-weight: 600; }
 .ln-dest:focus-visible { outline: 2px solid var(--g-acc, #2e5a4c); outline-offset: 2px; }
 .ln-csheet label { display: grid; gap: 4px; }
-.ln-csheet label > span { font-size: 13px; color: var(--g-mut, #555); }
+.ln-csheet label > span { font-size: 14px; color: var(--g-mut, #555); }
+@media (max-width: 520px) { .ln-dests { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .ln-dest { padding: 0 8px; } }   /* 폰 — 탭 네 개가 잘리지 않게 2×2 (o.dests 를 쓰는 창만) */
 
 /* 틀은 마케팅 현황·전체 현황과 같다 — 고정 머리말 · 카드 · 아래 탭 막대(지금 · 채널 · 점검).
    누가 하나 색 4개(🤖 자동 · 🔍 검수 · ✋ 내 확인 · 📤 게시)와 점검 색 3개(바로 볼 것 · 살펴볼 것 · 알림)는 모든 화면이 같이 쓴다 — 여기 한 곳에서만 정한다 */

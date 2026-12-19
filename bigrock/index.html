@@ -118,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "458ef8f30e"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.talk", "bchat", "px.edit"], only: {"px.edit": {app: "bigrock"}}};</script>
-<script src="../shim.js?v=458ef8f30e"></script>
+<script>window.BRAINY_VERSION = "48f9ecca22"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.talk", "bchat", "px.edit"], only: {"px.edit": {app: "bigrock"}}};</script>
+<script src="../shim.js?v=48f9ecca22"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -898,7 +898,8 @@ textarea.ln-field { resize: vertical; }
 .ln-dest.on { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); font-weight: 600; }
 .ln-dest:focus-visible { outline: 2px solid var(--g-acc, #2e5a4c); outline-offset: 2px; }
 .ln-csheet label { display: grid; gap: 4px; }
-.ln-csheet label > span { font-size: 13px; color: var(--g-mut, #555); }
+.ln-csheet label > span { font-size: 14px; color: var(--g-mut, #555); }
+@media (max-width: 520px) { .ln-dests { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .ln-dest { padding: 0 8px; } }   /* 폰 — 탭 네 개가 잘리지 않게 2×2 (o.dests 를 쓰는 창만) */
 
 /* 큰바위 3판~7판 화면 — body.v3 일 때만(2판 화면은 bigrock.html 그대로). A(body.va) 밝은 화면 · B(body.vb) 어두운 극장.
    2026-12-18 디자인 개편 — 기능 · 주소 · 기록 · 마크업 이름은 그대로, 보이는 층만 한 벌로 다시 짰다.

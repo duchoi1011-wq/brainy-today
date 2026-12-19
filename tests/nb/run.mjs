@@ -139,6 +139,18 @@ await t("6 인제스트 키 — 요청 하나 · 막힘 · 결과 표시", async
   const R = await txt("#read"); ok(R.includes("페이지 2개 만들고 고침") && R.includes("시험 원문"), "결과 표시 없음");
   ok(!(await ev(`!!document.querySelector("#read [data-ingest]:not([disabled])")`)), "끝난 뒤 다시 누를 수 있음");
 });
+await t("8 주소로 바로 열기 — 본문 없는 글은 body 요청 · 목록에 없는 글은 안내 · 폰에서 그만 보기 · 첫 화면", async () => {
+  await fresh("#n/b1");
+  await waitFor(`Object.keys(window.__fakeDocs()).some(k => k.startsWith("nb.req/"))`, 5000, "body 요청");
+  ok((await reqs()).some(x => x.kind === "body" && x.id === "b1"), "body 요청 없음");
+  ok((await txt("#read")).includes("맥에서 본문을 가져오는 중"), "가져오는 중 안내 없음");
+  await fresh("#n/zzzz"); await sleep(500);
+  ok((await txt("#read")).includes("이 글이 목록에 없어요") && !(await reqs()).length, "없는 글 안내 · 요청 " + (await reqs()).length);
+  await fresh("#n/d0"); await waitFor(`document.querySelector("#read .body .turn, #read .body .loading")`, 4000, "읽기");
+  ok(await ev(`(() => { const b = [...document.querySelectorAll('#read [data-rv="stop"]')].find(x => x.offsetParent); return !!b; })()`), "390 에서 그만 보기 안 보임");
+  await fresh("", { "nb.state/main": Object.assign({}, STATE, { review: {} }) });
+  ok((await ev(`document.querySelector("#list .seg .on").textContent`)).startsWith("새로 들어옴"), "오늘 다시 0 인데 첫 화면이 새로 들어옴 아님");
+});
 await t("7 폭 넘침 없음 (320 · 390 · 1280)", async () => {
   await fresh("#n/a1"); await waitFor(`document.querySelector("#read .body .turn")`, 5000, "본문");
   for (const w of [320, 390, 1280]) { await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: 800, deviceScaleFactor: 1, mobile: w < 700 }); await sleep(200);

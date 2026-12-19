@@ -110,7 +110,8 @@ textarea.ln-field { resize: vertical; }
 .ln-dest.on { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); font-weight: 600; }
 .ln-dest:focus-visible { outline: 2px solid var(--g-acc, #2e5a4c); outline-offset: 2px; }
 .ln-csheet label { display: grid; gap: 4px; }
-.ln-csheet label > span { font-size: 13px; color: var(--g-mut, #555); }
+.ln-csheet label > span { font-size: 14px; color: var(--g-mut, #555); }
+@media (max-width: 520px) { .ln-dests { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .ln-dest { padding: 0 8px; } }   /* 폰 — 탭 네 개가 잘리지 않게 2×2 (o.dests 를 쓰는 창만) */
 
 /* ✨ 고른 글 바꿔 보기 — 모든 Brainy 웹앱 공통 (pick-rewrite.js 의 모양 · 2026-12-14 · 모든 앱 2026-12-19). 색은 받침 머리말의 --g-* 를 쓴다. */
 /* 단추 바탕 — .btn 모양이 없는 앱에서도 보이게. :where 라 앱의 .btn · .chip 규칙이 늘 이긴다 */
@@ -180,8 +181,8 @@ textarea.ln-field { resize: vertical; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "f617d134f8"; window.BRAINY_APP = {key: "notes", name: "내 노트함", icon: "nb-icon-192.png", sub: "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", colls: ["nb.data", "nb.state", "nb.req", "bchat", "px.edit"], only: {"px.edit": {app: "notes"}}};</script>
-<script src="../shim.js?v=f617d134f8"></script>
+<script>window.BRAINY_VERSION = "53bc48f0b3"; window.BRAINY_APP = {key: "notes", name: "내 노트함", icon: "nb-icon-192.png", sub: "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", colls: ["nb.data", "nb.state", "nb.req", "bchat", "px.edit"], only: {"px.edit": {app: "notes"}}};</script>
+<script src="../shim.js?v=53bc48f0b3"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -565,6 +566,9 @@ h1,h2,h3{text-wrap:balance;line-height:1.3}
 a{color:var(--accent)}
 .muted{color:var(--muted)} .tiny{font-size:12px} .small{font-size:14px} .num{font-variant-numeric:tabular-nums}
 .btn{min-height:44px}
+.seg button,.chip{min-height:44px}
+.went .w a,.empty a,.loading a{display:inline-flex;align-items:center;min-height:44px}
+.guide{margin:4px 0 10px}
 .btn.pri,.ln-sheet .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .ln-sheet .must{color:var(--warn)}
 .btn.ghost{background:transparent}
@@ -613,7 +617,9 @@ details.fold>.in{padding:0 6px 6px}
 .k.chatin{color:var(--to-learn);background:var(--mark-sent);border-color:transparent}
 .dot.ingest{background:var(--warn)}
 .tot a.ingest{border-left:4px solid var(--warn)}
-.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.keys{display:grid;gap:4px}
+.keyhint{margin:0 0 4px}
+.sendbtn.emph{background:var(--accent-bg);border-color:var(--to-learn)}
 .btn.key{min-height:52px;font-size:15px;justify-content:center}
 .btn.key.learn{border-color:var(--to-learn);color:var(--to-learn)}
 .btn.key.ingest{border-color:var(--warn);color:var(--warn)}
@@ -691,7 +697,6 @@ details.turn.auto>summary{min-height:44px;display:flex;align-items:center;cursor
   #rbar .btn{flex:1 1 0;flex-direction:column;gap:0;min-height:52px;font-size:14px;padding:4px 6px}
   #rbar .btn small{font-size:12px;font-weight:500;opacity:.85}
   .rd h1{font-size:22px}
-  .inl .act-review{display:none}
 }
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2200;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center;max-width:min(92vw,520px);box-shadow:var(--shadow)}
 #toast button{min-height:36px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:0 10px;font:inherit;font-weight:700;cursor:pointer}
@@ -760,7 +765,8 @@ textarea.ln-field { resize: vertical; }
 .ln-dest.on { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); font-weight: 600; }
 .ln-dest:focus-visible { outline: 2px solid var(--g-acc, #2e5a4c); outline-offset: 2px; }
 .ln-csheet label { display: grid; gap: 4px; }
-.ln-csheet label > span { font-size: 13px; color: var(--g-mut, #555); }
+.ln-csheet label > span { font-size: 14px; color: var(--g-mut, #555); }
+@media (max-width: 520px) { .ln-dests { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .ln-dest { padding: 0 8px; } }   /* 폰 — 탭 네 개가 잘리지 않게 2×2 (o.dests 를 쓰는 창만) */
 
 </style>
 </head>
@@ -802,7 +808,7 @@ function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
    다시 읽기 간격: 내일 → 3일 → 1주 → 한 달 → 석 달. 하루 7장. 「오늘 다시 읽을 것」에는 「다시 읽기에 넣기」를 누른 글만. 코드에 실제 대화 글은 넣지 않는다. */
 const LADDER = [1, 3, 7, 30, 90], LADDER_L = ["내일", "3일 뒤", "1주 뒤", "한 달 뒤", "석 달 뒤"], DAY_MAX = 7, IN_DAYS = 14;
 const KIND = { chatin: "채팅에서", claude: "Claude 대화", brainy: "Brainy 앱", wiki: "위키", raw: "원자료", auto: "자동 실행", other: "다른 AI" };
-const TO = { learn: { n: "러닝 노트", i: "📒", s: "외울 흐름으로 (체화)" }, vocab: { n: "단어장", i: "🔤", s: "모르는 말 · 뜻" }, proj: { n: "프로젝트·태스크", i: "📁", s: "태스크 재료 · 새 태스크" }, brain: { n: "내 노트", i: "🌱", s: "내 말로 한 줄 → 씨앗" }, ingest: { n: "인제스트", i: "📥", s: "위키에 흡수" } };
+const TO = { learn: { n: "러닝 노트", i: "📒", s: "외울 것으로 정리 → 러닝 노트" }, vocab: { n: "단어장", i: "🔤", s: "모르는 말 · 뜻" }, proj: { n: "프로젝트·태스크", i: "📁", s: "태스크 재료 · 새 태스크" }, brain: { n: "내 노트", i: "🌱", s: "내 말로 한 줄 → 씨앗" }, ingest: { n: "인제스트", i: "📥", s: "위키에 흡수" } };
 const SENDK = ["learn", "vocab", "proj", "brain"];
 let DATA = null, ST = null, REQ = {}, LIVE = false, db = null, BODY = {}, BODYREQ = {}, LAST_LIST = "#today", MORE = {}, Q = "", BOXF = "all";
 const pad = n => String(n).padStart(2, "0");
@@ -887,6 +893,7 @@ function route() {
   if (a === "box") return { v: "box" };
   if (a === "fav") return { v: "box", fav: true };
   if (a === "sent") return { v: "sent", to: TO[b] ? b : "" };
+  if (!location.hash && DATA && !dueList(view()).length) return { v: "in", seg: "new" };   // 첫 화면 — 오늘 다시가 없으면 새로 들어옴
   return { v: "in", seg: "today" };
 }
 
@@ -895,7 +902,7 @@ let RT = 0;
 function render() {
   if ((window.LN && LN.open && LN.open()) || (document.activeElement && document.activeElement.closest && document.activeElement.closest(".search"))) { clearTimeout(RT); RT = setTimeout(render, 1200); return; }
   const r = route(), v = view();
-  if (r.v !== "n") LAST_LIST = location.hash || "#today";
+  if (r.v !== "n") LAST_LIST = location.hash || (r.seg === "new" ? "#in" : "#today");
   const lr = r.v === "n" ? route0(LAST_LIST) : r;
   document.body.classList.toggle("reading", r.v === "n");
   document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === lr.v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -924,6 +931,7 @@ function itemRow(it, v, cur, extra) {
 }
 function renderList(r, v, due, inn, cur) {
   const L = $("#list"); let h = "";
+  if (!lsGet("nb.guide", 0)) h += '<div class="box guide"><h2>이 앱 쓰는 법</h2><p class="hint">① 받은 글에서 읽어요 ② 다시 볼 글만 「다시 읽기에 넣기」 ③ 필요한 줄은 「다른 곳으로 보내기」 — 간 곳은 「보낸 곳」에 남아요.</p><button type="button" class="btn ghost" data-guidex>알겠어요</button></div>';
   if (!DATA) { L.innerHTML = '<p class="empty">' + (LIVE ? "맥이 아직 목록을 안 올렸어요. 맥이 켜져 있으면 1분 안에 와요." : "불러오는 중…") + "</p>"; return; }
   if (r.v === "in") {
     const nNew = inn.filter(i => i.k !== "auto" && i.k !== "other").length;   // 채팅에서 넣은 글 포함
@@ -937,7 +945,7 @@ function renderList(r, v, due, inn, cur) {
       const g = k => inn.filter(i => i.k === k);
       const grp = (title, list, open) => list.length ? '<div class="grp">' + title + " · " + list.length + "</div>" + list.slice(0, MORE[title] ? 999 : 30).map(i => itemRow(i, v, cur)).join("") + (list.length > 30 && !MORE[title] ? '<button type="button" class="btn more wide" data-more="' + esc(title) + '">더 보기 (' + (list.length - 30) + ")</button>" : "") : "";
       const fold = (title, list, note) => list.length ? '<details class="fold"' + (list.some(i => i.id === cur) ? " open" : "") + "><summary>" + title + ' <span class="muted">' + list.length + '</span></summary><div class="in">' + (note ? '<p class="tiny muted" style="padding:0 6px">' + note + "</p>" : "") + list.slice(0, 60).map(i => itemRow(i, v, cur)).join("") + "</div></details>" : "";
-      h += grp("채팅에서 넣은 글", g("chatin")) + grp("내가 쓴 Claude 대화", g("claude")) + grp("Brainy 앱", g("brainy")) + grp("새 인제스트 · 위키", g("wiki")) + fold("원자료(raw)", g("raw"));
+      h += grp("채팅에서 넣은 글", g("chatin")) + grp("내가 쓴 Claude 대화", g("claude")) + grp("Brainy 앱", g("brainy")) + grp("새 인제스트 · 위키", g("wiki")) + fold("원자료", g("raw"));
       h += fold("자동 실행 대화", g("auto"), "예약 · 맡긴 일이 스스로 돈 대화예요. ★를 누르면 서랍에 남아요.") + fold("다른 AI 대화 (ChatGPT · Codex)", g("other"), "★를 누른 것만 서랍에 들어가요.");
       if (!nNew && !g("auto").length && !g("other").length) h += '<p class="empty">최근 ' + IN_DAYS + "일 새 글을 다 정리했어요.</p>";
     }
@@ -1006,11 +1014,12 @@ function repHtml(r) {
   return '<div class="rep"><b>✅ 이번에 한 일</b>' + (r.say ? "<div>" + esc(r.say) + "</div>" : "") + ((r.done || []).length ? "<ul>" + r.done.map(d => "<li>" + (d.part ? "<b style=display:inline>" + esc(d.part) + "</b> — " : "") + esc(d.what) + "</li>").join("") + "</ul>" : "") + (r.next ? '<div class="tiny muted" style="margin-top:6px">다음: ' + esc(r.next) + "</div>" : "") + "</div>";
 }
 function needBody(id) {
-  if (BODY[id] !== undefined || BODYREQ[id] || !window.BRAINY || !BRAINY.fetch) return;
+  if (BODY[id] !== undefined || BODYREQ[id] || !db || !window.BRAINY || !BRAINY.fetch) return;   // 저장소 준비 뒤에만 (init 이 준비되면 다시 그림)
   BODYREQ[id] = "get";
   BRAINY.fetch("nb.body/" + id).then(b => {
     if (b) { BODY[id] = b; BODYREQ[id] = 0; renderRead(route(), view()); return; }
-    BODYREQ[id] = req({ kind: "body", id }) || "x";   // 맥에 본문 올려 달라 — 「끝」이 오면 다시 받는다
+    if (DATA && !byId(id)) { BODY[id] = false; BODYREQ[id] = 0; renderRead(route(), view()); return; }   // 목록에도 없는 글 — 맥도 못 찾는다
+    BODYREQ[id] = req({ kind: "body", id }) || 0;   // 맥에 본문 올려 달라 — 「끝」이 오면 다시 받는다 (못 쓰면 다음 그리기 때 다시)
     renderRead(route(), view());
   }, () => { BODYREQ[id] = 0; BODY[id] = null; renderRead(route(), view()); });
 }
@@ -1039,6 +1048,7 @@ function renderRead(r, v) {
   const inl = '<div class="inl">' + acts + "</div>";
   let bodyH;
   if (b === undefined) bodyH = '<p class="loading">' + (BODYREQ[r.id] && BODYREQ[r.id] !== "get" ? "맥에서 본문을 가져오는 중… (맥이 켜져 있으면 10초 안에)" : "불러오는 중…") + "</p>";
+  else if (b === false) bodyH = '<p class="loading">이 글이 목록에 없어요 — 방금 넣은 글이면 맥이 목록을 새로 올린 뒤(5분 안) 보여요. <a href="#in">새로 들어옴으로</a></p>';
   else if (b === null) bodyH = '<p class="loading">본문을 못 받았어요 — 인터넷 연결을 보고 새로고침해 주세요.</p>';
   else bodyH = bodyHtml(b, it);
   if (bodyChanged || !R.querySelector(".body")) {
@@ -1052,8 +1062,7 @@ function renderRead(r, v) {
 }
 function keysHtml(id, it) {   // 글마다 바로 누르는 키 두 개 — 📒 러닝 노트로 · 📥 인제스트
   const g = ingestOf(id), can = it && it.k !== "wiki" && it.k !== "raw";
-  return '<button type="button" class="btn key learn" data-send="learn">📒 러닝 노트로</button>' +
-    (can ? '<button type="button" class="btn key ingest" data-ingest="' + id + '"' + (g && (g.status === "도는 중" || g.status === "됨") ? " disabled" : "") + ">" + (g && g.status === "도는 중" ? "📥 인제스트 하는 중…" : g && g.status === "됨" ? "📥 인제스트 됨" : g && g.status === "실패" ? "📥 인제스트 다시" : "📥 인제스트") + "</button>" : "");
+  return (can ? '<button type="button" class="btn key ingest" data-ingest="' + id + '"' + (g && (g.status === "도는 중" || g.status === "됨") ? " disabled" : "") + ">" + (g && g.status === "도는 중" ? "📥 인제스트 하는 중…" : g && g.status === "됨" ? "📥 인제스트 됨" : g && g.status === "실패" ? "📥 인제스트 다시" : "📥 인제스트") + '</button><p class="hint keyhint">위키에 정리해 넣기 — 맥의 Claude 가 몇 분 동안 해요</p>' : "");
 }
 function actHtml(id, it, v) {
   const e = v.review[id], t = dayKey(); let rv = "";
@@ -1064,11 +1073,11 @@ function actHtml(id, it, v) {
     rv = '<h2>다시 읽기 중</h2><p class="hint">다음 다시 읽기: <b class="num">' + md(e.due) + "</b> · " + (e.n || 0) + '번 읽음</p><button type="button" class="btn ghost wide" data-rv="stop" data-id="' + id + '">그만 보기</button><p class="stopnote">그만 보기는 다시 읽기에서만 빠지고, 글은 서랍에 남아요.</p>';
   } else {
     rv = '<h2>다시 볼 글인가요?</h2><button type="button" class="btn pri wide" data-rv="add" data-id="' + id + '">' + (v.stop[id] ? "다시 읽기에 다시 넣기" : "다시 읽기에 넣기") + '</button><p class="hint">내일 → 3일 → 1주 → 한 달 → 석 달 뒤에 「오늘 다시 읽을 것」에 나와요.</p>' +
-      (it && !v.out[id] && daysAgo(it.d) <= IN_DAYS ? '<button type="button" class="btn ghost wide" data-outin="' + id + '">들어옴에서 빼기</button><p class="stopnote">들어옴 목록에서만 빠지고 서랍에 남아요.</p>' : "");
+      (it && !v.out[id] && daysAgo(it.d) <= IN_DAYS ? '<button type="button" class="btn ghost wide" data-outin="' + id + '">새로 들어옴에서 빼기</button><p class="stopnote">새로 들어옴 목록에서만 빠지고 서랍에 남아요.</p>' : "");
   }
   const went = sentList().filter(s => s.id === id);
   return '<div class="box act-review">' + rv + "</div>" +
-    '<div class="box"><h2>글 전체 보내기 <span class="tiny muted">— 줄을 고르면 그 줄만</span></h2><div class="keys">' + keysHtml(id, it) + '</div><div class="sendgrid">' + SENDK.map(k => '<button type="button" class="sendbtn ' + k + '" data-send="' + k + '"><b>' + TO[k].i + " " + TO[k].n + "</b><span>" + TO[k].s + "</span></button>").join("") + "</div></div>" +
+    '<div class="box"><h2>글 전체 보내기 <span class="tiny muted">— 줄을 고르면 그 줄만</span></h2><div class="keys">' + keysHtml(id, it) + '</div><div class="sendgrid">' + SENDK.map(k => '<button type="button" class="sendbtn ' + k + (k === "learn" ? " emph" : "") + '" data-send="' + k + '"><b>' + TO[k].i + " " + TO[k].n + "</b><span>" + TO[k].s + "</span></button>").join("") + "</div></div>" +
     '<div class="box"><h2>이 글이 간 곳</h2>' + (went.length ? '<div class="went">' + went.map(s => wentRow(s, false)).join("") + "</div>" : '<p class="hint">아직 아무 데도 안 보냈어요.</p>') + "</div>";
 }
 function barHtml(id, it, v) {
@@ -1080,7 +1089,8 @@ function barHtml(id, it, v) {
 
 /* ── 보내기 창 (LN.sheet 하나 + 보낼 곳 탭) ── */
 let SEND = null;
-function pickText() { const r = route(); if (r.v !== "n") return ""; const b = BODY[r.id]; if (!b) return ""; if (b.md != null) return b.md.slice(0, 6000); return (b.turns || []).filter(t => t.who !== "auto").map(t => (t.who === "me" ? "나: " : "") + t.text).join("\n\n").slice(0, 6000); }
+function pickText() { const r = route(); if (r.v !== "n") return ""; const b = BODY[r.id]; if (!b) return ""; if (b.md != null) return plainMd(b.md).slice(0, 6000); return plainMd((b.turns || []).filter(t => t.who !== "auto").map(t => (t.who === "me" ? "나: " : "") + t.text).join("\n\n")).slice(0, 6000); }
+function plainMd(x) { return String(x || "").replace(/```[\s\S]*?```/g, "").replace(/^#{1,6}\s+/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => b || a).replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/^\s*>\s?/gm, "").replace(/^\s*[-*+]\s+/gm, "· ").replace(/\n{3,}/g, "\n\n").trim(); }
 function openSend(to, pick) {
   const r = route(); if (r.v !== "n") return;
   const it = byId(r.id) || { id: r.id, t: "글" };
@@ -1160,11 +1170,17 @@ document.addEventListener("click", e => {
   const t = e.target.closest ? e.target : null; if (!t) return;
   let b;
   if ((b = t.closest("[data-go]"))) { location.hash = b.dataset.go; return; }
+  if (t.closest("[data-guidex]")) { lsPut("nb.guide", 1); render(); return; }
   if ((b = t.closest("[data-more]"))) { MORE[b.dataset.more] = 1; render(); return; }
   if ((b = t.closest("[data-boxf]"))) { BOXF = b.dataset.boxf; if (location.hash === "#fav" || BOXF === "star") { location.hash = BOXF === "star" ? "#fav" : "#box"; } render(); return; }
-  if ((b = t.closest("[data-rv]"))) { reviewAct(b.dataset.id, b.dataset.rv); return; }
-  if ((b = t.closest("[data-outin]"))) { const id = b.dataset.outin; mark(id, { out: true }, "들어옴에서 뺐어요 — 서랍에는 남아요", { out: false }); return; }
-  if ((b = t.closest("[data-star]"))) { const id = b.dataset.star, on = !!view().star[id]; mark(id, { star: !on }, on ? "별표를 뺐어요" : "★ 서랍에 남겨 둘게요"); return; }
+  if ((b = t.closest("[data-rv]"))) {
+    const id = b.dataset.id, act = b.dataset.rv, next = (act === "done" || act === "again") && !wide() ? dueList(view()).map(x => x.it.id).filter(x => x !== id)[0] : null;
+    reviewAct(id, act);
+    if ((act === "done" || act === "again") && !wide()) location.hash = next ? "#n/" + next : "#today";   // 폰 — 다음 글로
+    return;
+  }
+  if ((b = t.closest("[data-outin]"))) { const id = b.dataset.outin; mark(id, { out: true }, "새로 들어옴에서 뺐어요 — 서랍에는 남아요", { out: false }); return; }
+  if ((b = t.closest("[data-star]"))) { const id = b.dataset.star, on = !!view().star[id]; mark(id, { star: !on }, on ? "★ 즐겨찾기를 뺐어요" : "★ 즐겨찾기에 넣었어요 — #fav 에서 언제든", { star: on }); return; }
   if ((b = t.closest("[data-send]"))) { openSend(b.dataset.send, null); return; }
   if ((b = t.closest("[data-ingest]"))) { const id = b.dataset.ingest, g = ingestOf(id); if (g && (g.status === "도는 중" || g.status === "됨")) return; if (!confirm("이 글을 위키(2_LLMWiki)에 흡수할까요? 맥의 Claude 가 몇 분 동안 해요.")) return; if (req({ kind: "ingest", id })) toast("인제스트를 맡겼어요 — 끝나면 「이 글이 간 곳」에 만든 페이지가 보여요"); return; }
   if (t.closest("[data-sendpick]")) { openSend("learn", null); return; }
@@ -1172,7 +1188,8 @@ document.addEventListener("click", e => {
   if ((b = t.closest("[data-nbarea]")) && SEND) { keepSend(); SEND.area = b.dataset.nbarea; document.querySelectorAll("[data-nbarea]").forEach(x => { const on = x === b; x.setAttribute("aria-checked", on); x.setAttribute("aria-pressed", on); }); return; }
 });
 document.addEventListener("input", e => { if (e.target.matches && e.target.matches("[data-q]")) { Q = e.target.value; clearTimeout(RT); RT = setTimeout(() => { const pos = e.target.selectionStart; document.activeElement.blur(); render(); const n = document.querySelector("[data-q]"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }, 250); } });
-window.addEventListener("hashchange", () => { renderList.seen = 0; render(); if (!wide() && route().v !== "n") window.scrollTo(0, 0); });
+let LAST_H = location.hash;
+window.addEventListener("hashchange", () => { renderList.seen = 0; if ((LAST_H === "#fav") !== (location.hash === "#fav")) Q = ""; LAST_H = location.hash; /* ★ 보기로 오가면 찾기 글 비움 */ render(); if (!wide() && route().v !== "n") window.scrollTo(0, 0); });
 
 /* ── 시작 ── */
 window.NB_APP = { data: () => DATA, state: () => ST, view, route, sent: sentList, body: id => BODY[id] };
@@ -1186,6 +1203,7 @@ async function init() {
   render();
   const cl = window.claude; if (!cl || !cl.use) return;
   db = await cl.use("db").catch(() => null); if (!db) return;
+  READ_SIG = ""; render();   // 주소로 바로 연 글 — 이제 본문을 받는다
   db.doc("nb.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.items)) { DATA = v; lsPut("nb.cache", v); } render(); }, () => {});
   db.doc("nb.state/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === "object") { ST = v; lsPut("nb.cacheS", v); } render(); }, () => {});
   db.collection("nb.req").onSnapshot(snap => {

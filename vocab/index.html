@@ -110,7 +110,8 @@ textarea.ln-field { resize: vertical; }
 .ln-dest.on { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); font-weight: 600; }
 .ln-dest:focus-visible { outline: 2px solid var(--g-acc, #2e5a4c); outline-offset: 2px; }
 .ln-csheet label { display: grid; gap: 4px; }
-.ln-csheet label > span { font-size: 13px; color: var(--g-mut, #555); }
+.ln-csheet label > span { font-size: 14px; color: var(--g-mut, #555); }
+@media (max-width: 520px) { .ln-dests { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .ln-dest { padding: 0 8px; } }   /* 폰 — 탭 네 개가 잘리지 않게 2×2 (o.dests 를 쓰는 창만) */
 
 /* ✨ 고른 글 바꿔 보기 — 모든 Brainy 웹앱 공통 (pick-rewrite.js 의 모양 · 2026-12-14 · 모든 앱 2026-12-19). 색은 받침 머리말의 --g-* 를 쓴다. */
 /* 단추 바탕 — .btn 모양이 없는 앱에서도 보이게. :where 라 앱의 .btn · .chip 규칙이 늘 이긴다 */
@@ -180,8 +181,8 @@ textarea.ln-field { resize: vertical; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "3fcabbdc17"; window.BRAINY_APP = {key: "vocab", name: "복습 시험", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "pl.edit", "bchat", "px.edit"], only: {"px.edit": {app: "vocab"}}};</script>
-<script src="../shim.js?v=3fcabbdc17"></script>
+<script>window.BRAINY_VERSION = "726d63f09b"; window.BRAINY_APP = {key: "vocab", name: "복습 시험", icon: "vo-icon-192.png", sub: "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", colls: ["vo.data", "vo.in", "vo.marks", "progress", "ctx", "pl.edit", "bchat", "px.edit"], only: {"px.edit": {app: "vocab"}}};</script>
+<script src="../shim.js?v=726d63f09b"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
