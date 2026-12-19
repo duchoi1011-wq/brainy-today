@@ -38,6 +38,7 @@ header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px so
 /* 로그인하면 오른쪽 위 묶음(#bc-top: 동기화 · Brainy · AI 고르기)이 330px 쯤 — 넓은 창은 그만큼 비우고, 좁은 창은 머리말 내용을 그 아래 줄로 (2026-12-14 라이브에서 ⋯ · 제목 가림) */
 header{padding-right:350px}
 @media (max-width:899px){header{padding:60px 16px 6px}}   /* 위 고정 묶음(8+44)과 이동 줄 사이 8px (2026-12-19, 전엔 6px) */
+@media (min-width:701px){body>#bc-top #bsync{max-width:128px;height:auto;min-height:32px;padding-block:3px}body>#bc-top #bsync .bs-l{display:none}body>#bc-top #bsync .bs-s{display:inline}body>#bc-top #bsync .bs-tx{white-space:normal;overflow:visible;line-height:1.2;text-align:left}}   /* 컴퓨터: 오른쪽 위 묶음 자리가 좁아(머리말 단추와 붙음) 동기화는 짧은 말 · 넘치면 두 줄 — 긴 글(약 223px)이 왼쪽으로 늘어 로그아웃 · 음성 단추를 덮던 것 (2026-12-19) · 긴 말은 이름표 */
 @media (max-width:899px){body:not(.v3) header#hd{flex-wrap:wrap}body:not(.v3) header#hd>.anav-row{flex:0 0 100%;width:100%;max-width:100%;min-width:0;margin:0}body:not(.v3) header#hd>*{min-width:0}body:not(.v3) header#hd .brand{flex:1 1 0;min-width:0}body:not(.v3) header#hd .back,body:not(.v3) header#hd .iconbtn{flex:none}}
 header .brand{flex:1 1 auto;min-width:0;padding-right:0!important}
 header h1{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
