@@ -224,7 +224,7 @@ details.sec[open] summary::after{content:"－"}
    공통 이동 줄이 머리말 맨 위에 따로 붙어 139px(터치 149) · 홈 두 개 · 맥 교과서 목차 가림 → 이동은 제목 앞 [data-anav] 한 줄로) */
 .wrap{--wrapw:880px}
 body[data-view="book"] .wrap{--wrapw:1120px}
-body:has(> #bc-top) .brand{padding-right:max(0px, 348px - max(16px, (100vw - var(--wrapw)) / 2))}
+body:has(> #bc-top) .brand{padding-right:max(0px, 362px - max(16px, (100vw - var(--wrapw)) / 2))}   /* 묶음(동기화 최대 128 · ✦ · AI) + 8px — 348 이면 두 줄 동기화가 로그아웃을 6px 덮음 (2026-12-19) */
 @media (min-width:1000px){html.bc-push body:has(> #bc-top) .brand{padding-right:0}}
 body:has(> #bc-top) .brand{flex-wrap:nowrap}
 @media (min-width:701px){body>#bc-top #bsync{max-width:128px;height:auto;min-height:32px;padding-block:3px}body>#bc-top #bsync .bs-l{display:none}body>#bc-top #bsync .bs-s{display:inline}body>#bc-top #bsync .bs-tx{white-space:normal;overflow:visible;line-height:1.2;text-align:left}}   /* 컴퓨터: 오른쪽 위 묶음 자리가 좁아(머리말 단추와 붙음) 동기화는 짧은 말 · 넘치면 두 줄 — 긴 글(약 223px)이 왼쪽으로 늘어 로그아웃 · 음성 단추를 덮던 것 (2026-12-19) · 긴 말은 이름표 */
