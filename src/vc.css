@@ -347,8 +347,11 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .cmp-volume{font:inherit;font-weight:700;color:var(--accent);background:var(--surface-2);border:0;border-radius:var(--r-cell);height:36px;padding:0 8px;cursor:pointer}
 .cmp-volume[aria-expanded=true]{background:var(--accent);color:var(--accent-ink)}
 .cmp-gain output{min-width:4ch;text-align:right}
-.sg-preview .cmp-seek{flex:1 1 0}
-.sg-preview .btn{flex:none;padding:0 8px;font-size:14px}
+#sg-btns .cmp-seek{flex:1 1 0;min-width:0}
+#sg-btns{align-items:center}
+.sg-preview .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.sg-preview .btn{flex:1 1 auto;padding:0 5px;font-size:14px;white-space:nowrap;min-height:44px;gap:4px}
+@media(max-width:369px){.sg-preview{gap:4px}.sg-preview .btn{font-size:13px;padding:0 3px}.sg-preview .btn .ic{width:14px}}
 .sg-preview[hidden],.cmp-gain[hidden],#sg-status[hidden]{display:none}
 @media(max-width:1023px){
   .cmp.dock{padding-block:2px 3px;gap:0}

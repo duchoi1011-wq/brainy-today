@@ -255,7 +255,7 @@ function cmpMatch(old, key){
   return [...document.querySelectorAll(".cmp, #sg-foot")].find(e =>
     e.id === old.id && e.classList.contains("dock") === old.classList.contains("dock") &&
     ["sid", "from", "to"].every(k => e.dataset[k] === old.dataset[k]) &&
-    (e.id === "sg-foot" ? e.querySelector(key === "mr" ? "[data-act=preview-mr]" : "[data-act=orig-first]") :
+    (e.id === "sg-foot" ? e.querySelector(`[data-preview="${key}"]`) :
       [...e.querySelectorAll("[data-act=cmp]")].some(b => b.dataset.k === key)));
 }
 function restoreCursors(old){
@@ -273,7 +273,8 @@ function restoreCursors(old){
   }
 }
 async function cmpPlay(el, k, fromMs){
-  const s = songOf(el.dataset.sid), to = +el.dataset.to, a = +el.dataset.a; if (!s) return;
+  const s = songOf(el.dataset.sid), a = +el.dataset.a; if (!s) return;
+  let to=+el.dataset.to;
   if (fromMs >= to) fromMs = +el.dataset.from;
   cmpOff();
   const gen = CMP.gen, hash = location.hash, tl = tlOf(s);
@@ -283,11 +284,19 @@ async function cmpPlay(el, k, fromMs){
     if (c.state !== "running") await c.resume();
     if (gen !== CMP.gen || location.hash !== hash) return;
     el = cmpMatch(el,k); if (!el) return;
-    const N = tl.notes.filter(x => x.sing && !x.tiedInto && x.startMs + x.durMs > fromMs && x.startMs < to).map(x => {
+    const preview=el.id==="sg-foot";
+    const source=preview ? visibleNotes(tl,SING.span,SING.scope,fromMs,to) : tl.notes.filter(x => x.sing && !x.tiedInto && x.startMs + x.durMs > fromMs && x.startMs < to);
+    if (preview) {
+      if (!source.length) { delete el.dataset.ms; cmpProgress(el,+el.dataset.from); toast("이 뒤에는 악보 음이 없어요. 처음으로 돌아왔어요."); return; }
+      // 처음 듣기는 긴 전주를 건너뛴다. 탐색·전환은 선택한 위치를 유지한다.
+      if (fromMs===+el.dataset.from) fromMs=Math.max(fromMs,source[0].startMs-150);
+      to=Math.min(to,Math.ceil(Math.max(...source.map(x=>x.startMs+x.durMs)))+150);
+    }
+    const N = source.map(x => {
       const startMs = Math.max(x.startMs, fromMs);
       return { ...x, startMs, durMs: Math.min(x.startMs + x.durMs, to) - startMs };
     });
-    await VA.playNotes(N, fromMs); if (gen !== CMP.gen) return; CMP.t0 = c.currentTime + 0.08;
+    const at=await VA.playNotes(N,fromMs); if (gen !== CMP.gen || at==null) return; CMP.t0=at;
   } else {
     const rec = k.startsWith("rec:"), t = rec && (reviewCache.get(k.slice(4)) || TAKES[k.slice(4)]);
     if (rec && !t?.rec) { toast(NO_REC); return; }
@@ -374,12 +383,11 @@ function cmpPaint(onlyNow){
   if (onlyNow) return;
   el.querySelectorAll("[data-act='cmp']").forEach(b => { const p = b.dataset.k === (on ? CMP.k : el.dataset.k); b.setAttribute("aria-pressed", p); b.classList.toggle("on", p); });
   const go = el.querySelector("[data-act='cmp-go']"); if (go) { go.innerHTML = on ? '<svg viewBox="0 0 24 24" class="ic" fill="currentColor" aria-hidden="true"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>' : IC.play; go.setAttribute("aria-label", on ? "일시 정지" : "듣기"); }
-  const wb = el.querySelector("[data-act='orig-first']"); if (wb) wb.innerHTML = on && CMP.k === "orig" ? `${IC.stop} 원곡 멈춤` : `${IC.play} 원곡 먼저 듣기`;
-  const mr = el.querySelector("[data-act='preview-mr']"); if (mr) {
-    const active = on && CMP.k === "mr";
-    mr.innerHTML = active ? `${IC.stop} 반주 멈춤` : `${IC.play} 반주 듣기`;
-    mr.setAttribute("aria-label", active ? "반주 일시 정지" : "반주 미리 듣기");
-  }
+  el.querySelectorAll("[data-preview]").forEach(b=>{
+    const active=on && CMP.k===b.dataset.preview;
+    b.setAttribute("aria-pressed",String(active));
+    b.innerHTML=(active?IC.stop:IC.play)+" "+b.dataset.title+(active?" 멈춤":" 듣기");
+  });
 }
 ACT.cmp = b => {
   const el = b.closest("[data-from]"), k = b.dataset.k;
@@ -477,8 +485,8 @@ function cmpBar(s, { a, z, opts, k, cls = "", title = "같은 자리 바꿔 듣�
     ${O.some(o => o.miss) ? `<p class="cmp-hint" role="status" hidden></p>` : ""}${note ? `<p class="limit">${note}</p>` : ""}</div>`;
 }
 const NO_REC = "이곳에는 점수만 있어요. 녹음했던 기기에서 같은 앱이나 브라우저로 열어 주세요.";
-ACT["orig-first"] = ACT["preview-mr"] = b => {
-  const el = document.getElementById("sg-foot"), k = b.dataset.act === "orig-first" ? "orig" : "mr";
+ACT["orig-first"] = ACT["preview-mr"] = ACT["preview-score"] = b => {
+  const el = document.getElementById("sg-foot"), k = b.dataset.preview;
   if (SING.starting || SING.st !== "ready") return;
   if (CMP.on && CMP.el === el && CMP.k === k) cmpOff(); else return cmpPlay(el, k, cmpCursor(el));
 };
@@ -546,10 +554,11 @@ SHEET.sing = r => { const s = songOf(r.sid), sc = s && scopeOf(s, r.scope); if (
   if (mediaPending(s) && (!mediaErrors.has(s.id) || (s.mr?.source?.type === "private" && !have("mr:" + s.id)))) return "";
   const tl = tlOf(s), sp = VCSONG.span(tl, sc.kind === "all" ? sc.first : sc.from, sc.to, sc.kind === "all" ? "all" : prefOf().preBars), hasOrig = s.original && have("orig:" + s.id) && originalRange(tl, sc.from, sc.to), ready = SING.st === "ready";
   const hasMr = s.mr && have("mr:" + s.id);
-  return `<div class="foot" id="sg-foot" data-sid="${esc(s.id)}" data-a="${sc.kind === "all" ? sc.first : sc.from}" data-from="${Math.round(sp.startMs)}" data-to="${Math.round(sp.endMs)}" data-k="${hasMr ? "mr" : "orig"}">
-    ${ready && (hasMr || hasOrig) ? `<div class="sg-preview">${hasMr ? `<button class="btn" data-act="preview-mr" aria-label="반주 미리 듣기">${IC.play} 반주 듣기</button>` : ""}${cmpSeekBar(sp.startMs, sp.endMs)}</div>` : ""}
+  const listen=(k,act,title)=>`<button class="btn" data-act="${act}" data-preview="${k}" data-title="${title}" aria-pressed="false">${IC.play} ${title} 듣기</button>`;
+  return `<div class="foot" id="sg-foot" data-sid="${esc(s.id)}" data-a="${sc.kind === "all" ? sc.first : sc.from}" data-from="${Math.round(sp.startMs)}" data-to="${Math.round(sp.endMs)}" data-k="${hasMr ? "mr" : hasOrig ? "orig" : "score"}">
+    ${ready ? `<div class="sg-preview" role="group" aria-label="녹음 전 미리 듣기">${hasOrig?listen("orig","orig-first","원곡"):""}${hasMr?listen("mr","preview-mr","반주"):""}${listen("score","preview-score","악보 음만")}</div>` : ""}
     <div class="row" id="sg-status"${ready && (hasMr || hasOrig) && (hasOrig || !originalRange(tl, sc.from, sc.to)) ? " hidden" : ""}><span id="sg-rec" class="tiny muted">${ready ? "시작하면 녹음해요" : ""}</span><span class="sp"></span>${ready && !hasOrig && originalRange(tl, sc.from, sc.to) ? `<a class="tiny" href="#song/${esc(s.id)}/check/orig">${s.original ? "원곡 다시 넣기" : "원곡 넣기"}</a>` : ""}<span id="sg-rep" class="tiny muted num"></span></div>
-    <div class="btns" id="sg-btns">${ready ? `${hasOrig ? `<button class="btn big" data-act="orig-first">${IC.play} 원곡 먼저 듣기</button>` : ""}<button class="btn pri big ${hasOrig ? "grow" : "full"}" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}">${IC.play} 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
+    <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}<button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}">${IC.play} 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
 /* 음정 길 높이 — 화면 높이에 맞춰 한 화면에. 넓은 화면은 가사까지 차도록 크게(320~620), 폰은 300 안팎(200~300)으로 두고
    그 아래 가사 두 줄 + 노란 「바꿀 한 가지」까지 시작 단추 위에 보이게 (전엔 폰 375px 에 거의 빈 칸 — 노란 칸이 화면 밖) */
 function fitLane(){ const cv = document.getElementById("sg-lane"); if (!cv) return; const wide = window.innerWidth >= 1024;

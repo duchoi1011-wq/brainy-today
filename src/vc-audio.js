@@ -338,8 +338,12 @@ window.VA = (() => {
     CLIP = [s]; return durSec;
   }
   async function playNotes(notes, fromMs){
-    stopClip(); const c = ctx(); if (c.state !== "running") await c.resume();
-    const at = c.currentTime + 0.08; CLIP = notes.map(x => blip(at + (x.startMs - fromMs) / 1000, hz(x.midi), Math.min(x.durMs, 3000) / 1000 * 0.95, 0.2, "triangle"));
+    stopClip(); audioMode("playback");
+    const ticket=clipTicket, c=ctx();
+    if (c.state!=="running") await c.resume();
+    if (ticket!==clipTicket) return null;
+    const at = c.currentTime + 0.08; CLIP = notes.map(x => blip(at + (x.startMs - fromMs) / 1000, hz(x.midi), x.durMs / 1000 * 0.98, 0.2, "triangle"));
+    return at;
   }
   async function recBuf(tid){ const k = "rec:" + tid; return buffer(k); }
 
