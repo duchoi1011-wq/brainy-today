@@ -113,8 +113,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1db0fa7a01"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "px.edit"], only: {"px.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=1db0fa7a01"></script>
+<script>window.BRAINY_VERSION = "099ad49790"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "px.edit"], only: {"px.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=099ad49790"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -948,7 +948,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
 #wt .wr-pk{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
 /* 예상 답안 버튼 (```choices · 2026-12-07 동욱 「타이핑 쓰기 너무 번거롭다 … 예상 답안을 넣고 내가 클릭하게」) — 마지막 답 아래, 누르면 바로 보냄. 44px 이상 */
 #wt .wt-cho{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:10px 0 4px;max-width:560px}
-#wt .wt-pick{min-height:44px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--g-acc) 45%,var(--g-line));border-radius:10px;background:var(--g-card);color:var(--g-fg);font:inherit;font-size:15px;line-height:1.4;text-align:left;cursor:pointer}
+#wt .wt-pick{min-height:44px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--g-acc) 45%,var(--g-line));border-radius:10px;background:var(--g-card);color:var(--g-fg);font:inherit;font-size:16px;line-height:1.4;text-align:left;cursor:pointer}
 #wt .wt-pick:hover{background:color-mix(in srgb,var(--g-acc) 8%,var(--g-card))}
 #wt .wt-pick:focus-visible{outline:2px solid var(--g-acc);outline-offset:2px}
 #wt .wt-pick:active{transform:translateY(1px)}
@@ -3604,7 +3604,7 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
     /* ✦ 자리 — 오른쪽 위, 맥 동기화 표시(#bsync) 옆 작은 단추. 열면 옆 칸(컴퓨터) · 아래에서 올라오는 창(폰). 아래 탭 줄 칸 · 오른쪽 아래 떠 있는 단추는 없앴다
        (2026-12-09 동욱 「브레인이 대화 창은 계속 밑에 나의 업무의 중요한 칸 중에 하나를 차지하는데 … 오른쪽 위에 동기화 버튼 옆에 … 서브 칸으로 내가 필요할 때마다」) */
     "#bc-top{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:6px}#bc-top #bsync{position:static}" +
-    "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:13px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
+    "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:14px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
     "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:6px}" +
     "#bc-fab[aria-expanded=true],#bc-fab2[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
     "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */

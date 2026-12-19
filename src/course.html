@@ -34,8 +34,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
 html{overflow-y:scroll}
 .wrap{max-width:640px;margin:0 auto}
-header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line)}   /* 높이 56 = 위아래 8 + 줄 40 */
-.hd{display:flex;align-items:center;gap:8px;height:40px;min-width:0}
+header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;min-height:56px}   /* 높이 56 = 위아래 8 + 줄 40 */
+/* 머리말 = 본 줄(.hd: 이동 · ⌂ · 강의 고르기 · ✦ 고치기) + 상태 칸(.hd-st: 맥 동기화 · 이 앱의 AI). 넓은 화면은 한 줄(.hd 를 풀어 상태 칸을 ✦ 앞에 끼움),
+   폰(560 이하)은 상태 칸을 윗줄로 — 이동 단추 · AI 단추가 붙은 뒤 390 폭에서 강의 고르기 · ✦ 고치기가 화면 밖으로 밀리던 것 (2026-12-19).
+   내리면 윗줄은 올라가고 본 줄만 붙는다(phone-fit.js [data-pf-keep]) */
+.hd{display:contents}
+.hd-st{order:1;display:inline-flex;align-items:center;gap:6px;min-width:0}
+header .hd-fix{order:2}
 .hd h1{white-space:nowrap}
 .hd-ic,.hd-fix{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:20px;text-decoration:none;cursor:pointer}
 .hd-ic:hover,.hd-fix:hover{background:var(--surface-2);color:var(--ink)}
@@ -61,7 +66,7 @@ h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
 #bsync-slot #bsync{position:static;max-width:200px}
 /* 떠 있는 ✦ Brainy 는 이 앱에서 숨기고 머리말 「✦ 고치기」가 같은 창을 연다 (공용 brainy-chat.js 는 그대로 — 다른 앱은 떠 있는 단추) */
 #bc-fab{display:none!important}
-@media (max-width:560px){.hd h1{display:none}.hd-fix b{display:none}.hd-fix{padding:0;min-width:40px}#bsync-slot #bsync{max-width:124px;padding:0 9px 0 8px}#cpick{padding:0 10px}}
+@media (max-width:560px){header{flex-direction:column;align-items:stretch;gap:4px}.hd{display:flex;align-items:center;gap:8px;min-height:40px;min-width:0}.hd-st{order:-1;justify-content:flex-end}.hd h1{display:none}.hd-fix b{display:none}.hd-fix{padding:0;min-width:40px}#bsync-slot #bsync{max-width:160px;padding:0 9px 0 8px}#cpick{padding:0 10px}}
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
 h2{font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
@@ -341,15 +346,15 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 <div class="wrap">
   <header>
     <!-- 머리말 56px 한 줄 (UI·UX 설계 2차 · 기준 §2 고정 머리말 56px): 홈 · 앱 이름 · 강의 고르기 ▾ · 맥 동기화 · ✦ 고치기. 숫자 타일은 지도 탭 맨 위로, 떠 있는 ✦ Brainy 단추는 이 「✦ 고치기」로 (카드 오른쪽 단추를 가리던 것 — 2026-12-05 검증 낮음) -->
-    <div class="hd">
+    <div class="hd" data-pf-keep>
       <a class="hd-ic" href="../home/" aria-label="Brainy 홈으로" title="Brainy 홈">⌂</a>
       <h1>강의 실습</h1>
       <div class="cpick" id="segwrap"><button type="button" id="cpick" aria-haspopup="true" aria-expanded="false" aria-controls="courses"></button>
         <div class="cmenu" id="cmenu" hidden><div id="courses" role="group" aria-label="강의 고르기"></div><p class="cm-full small muted" id="sub"></p><button type="button" class="cm-out" data-brainy="out">로그아웃</button></div></div>
       <span class="hd-sp"></span>
-      <span id="bsync-slot"></span>
       <button type="button" class="hd-fix" data-fix aria-label="Brainy 창 열기 — 이 앱이 이상하면 고쳐 달라기" title="앱이 이상하면 Brainy에게 (고치기 전용)"><span aria-hidden="true">✦</span><b>고치기</b></button>
     </div>
+    <div class="hd-st"><span id="bsync-slot"></span></div>
   </header>
   <main id="view"></main>
 </div>

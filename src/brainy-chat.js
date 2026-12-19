@@ -122,7 +122,7 @@
     /* ✦ 자리 — 오른쪽 위, 맥 동기화 표시(#bsync) 옆 작은 단추. 열면 옆 칸(컴퓨터) · 아래에서 올라오는 창(폰). 아래 탭 줄 칸 · 오른쪽 아래 떠 있는 단추는 없앴다
        (2026-12-09 동욱 「브레인이 대화 창은 계속 밑에 나의 업무의 중요한 칸 중에 하나를 차지하는데 … 오른쪽 위에 동기화 버튼 옆에 … 서브 칸으로 내가 필요할 때마다」) */
     "#bc-top{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:6px}#bc-top #bsync{position:static}" +
-    "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:13px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
+    "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:14px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
     "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:6px}" +
     "#bc-fab[aria-expanded=true],#bc-fab2[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
     "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */

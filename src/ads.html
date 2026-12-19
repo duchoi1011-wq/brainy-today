@@ -75,6 +75,7 @@ a{color:var(--accent)}
 .banner .bt{font-size:20px;font-weight:700;color:var(--s-bad);line-height:1.3;margin-bottom:4px;text-wrap:balance}
 .banner .why{font-size:14px}
 .banner .hint{font-size:12px;color:var(--muted);margin-top:8px}
+.banner .bwhy{margin-top:4px}.banner .bwhy>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:var(--muted)}.banner .bwhy>summary::after{content:" ▾";margin-left:4px}.banner .bwhy[open]>summary::after{content:" ▴"}
 .btn.danger{background:var(--s-bad);border-color:var(--s-bad);color:#fff}
 /* 지난 7일 숫자 칸 — 머리말에서 내려옴. 누르면 지표 탭 */
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
@@ -185,7 +186,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #tabbar a em{position:absolute;top:2px;right:calc(50% - 26px);font-style:normal;background:var(--s-bad);color:#fff;font-family:var(--f-mono);font-size:12px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
-@media (max-width:480px){.brand #sub,.hmeta .wide{display:none}}
+@media (max-width:480px){.brand #sub,.hmeta .wide{display:none}.legend{display:none}}   /* 색 뜻 줄은 줄마다 알약 글(문제 · 주의 …)과 같은 말 — 폰 첫 화면을 점검 줄에 (2026-12-19) */
 @media (max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:420px){.card{padding:16px}.chrow{grid-template-columns:52px 1fr}}
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
@@ -221,7 +222,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
    이 앱이 쓰는 것은 ah.req(조율 요청)뿐 — 한 줄 확인 뒤 남기고, 맥이 limits 안에서 네이버에 적용한다 (ads-req.js). 「Brainy와 조율」은 대화창을 채울 뿐.
    숫자·목록을 코드에 넣지 않는다. 기준 숫자는 데이터의 hub.rules · hub.checks · hub.limits 에서 읽는다. */
 let D = null, AD = null, loaded = false;
-const S = { bid: lsGet("ah.bid", "all"), cf: "need", kf: "act", grp: "", kwMore: false, ckOpen: false };
+const S = { bid: lsGet("ah.bid", "all"), cf: "need", kf: "act", grp: "", kwMore: false, ckOpen: false, bwOpen: false };
 
 const won = n => n == null || !isFinite(n) ? "—" : Math.round(n).toLocaleString("ko-KR");
 const wonK = n => n == null || !isFinite(n) ? "—" : n >= 100000 ? (n / 10000).toFixed(n >= 1000000 ? 0 : 1).replace(/\.0$/, "") + "만" : Math.round(n).toLocaleString("ko-KR");
@@ -314,7 +315,7 @@ document.addEventListener("click", e => {
   if (d.kwmore !== undefined) { S.kwMore = true; render(); return; }
 });
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
-document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("ckmore")) S.ckOpen = e.target.open; }, true);   // 점검표 접기 — 숫자가 새로 와 다시 그려도 펼친 채로
+document.addEventListener("toggle", e => { const c = e.target.classList; if (!c) return; if (c.contains("ckmore")) S.ckOpen = e.target.open; else if (c.contains("bwhy")) S.bwOpen = e.target.open; }, true);   // 점검표 · 막힘 띠 이유 접기 — 숫자가 새로 와 다시 그려도 펼친 채로
 
 /* 다른 앱(Brainy 연결)이 쓰는 창구 */
 window.ADS_APP = { data: () => D, tasks: () => AD, view, selBrands, checksOf, rules, judgeKw, campsOf, kwsOf, brandOf, chState, totalsOf, storeOrders, maxCpc, setBrand, goControl, requests: () => REQ };

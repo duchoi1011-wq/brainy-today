@@ -1,6 +1,7 @@
 /* ── 「점검」 탭 (build.py 가 ads.html 에 끼움) — 위에서부터 막힘 띠 → 점검표 → 지난 7일 숫자 → 브랜드 표 (UI·UX 설계 §5) ──
    줄은 ads-calc.js checksOf() 가 숫자에서 뽑는다: 빨강 문제 · 노랑 주의 · 회색 숫자 없음 · 초록 좋음 · 파랑 참고.
-   광고를 멈추게 한 문제(isBlock)는 점검표에서 빼고 맨 위 띠 한 장으로. 점검표는 3줄만 보이고 나머지는 접는다.
+   광고를 멈추게 한 문제(isBlock)는 점검표에서 빼고 맨 위 띠 한 장으로(긴 이유 · 안내는 띠 안 접기). 점검표는 3줄만 보이고 나머지는 접는다.
+   점검표 카드에는 제목을 따로 두지 않는다 — 고른 거르기 칩(「손볼 것 4」)이 제목 노릇(같은 말 두 번 · 2026-12-19).
    「✦ Brainy와 조율」은 대화창을 채우고, 「조율하러 가기」는 그 대상의 조작 화면(조율 탭)으로 간다. */
 const CF = [["need", "손볼 것"], ["all", "전체"], ["ok", "좋음"], ["info", "참고"]];
 const CK_SHOW = 3;   // 점검표에서 접지 않고 보이는 줄 수
@@ -23,10 +24,9 @@ function blockBanner(B){
   const b = first[0].b, link = (first.find(x => x.link) || {}).link, ask = (first.find(x => x.ask) || {}).ask, camp = first.find(x => x.camp);
   return `<section class="banner" role="alert"><p class="bt">⛔ ${esc(b.short || b.name)} ${esc(chName(first[0].ch))} 광고가 멈췄어요</p>
     <p>${first.map(x => `${esc(x.name)} <b>${esc(x.val)}</b>`).join(" · ")}</p>
-    ${first[0].why ? `<p class="why">${esc(first[0].why)}</p>` : ""}
     ${others.length ? `<p class="why">다른 곳도 멈췄어요: ${esc(others.join(" · "))}</p>` : ""}
     <div class="btns act">${link ? `<a class="btn danger sm" href="${esc(link.href)}" target="_blank" rel="noopener">${esc(link.label)}</a>` : camp ? `<button type="button" class="btn danger sm" data-goctl="${esc(b.id)}" data-gf="">조율하러 가기</button>` : ""}${ask ? askBtn(ask, "✦ Brainy와 조율", "sm") : ""}</div>
-    ${link ? `<p class="hint">충전은 직접 해요. 충전되면 다음 동기화(30분 안)에 이 띠가 사라져요.</p>` : ""}</section>`;
+    ${first[0].why || link ? `<details class="bwhy"${S.bwOpen ? " open" : ""}><summary>왜 멈췄고 어떻게 풀어요</summary>${first[0].why ? `<p class="why">${esc(first[0].why)}</p>` : ""}${link ? `<p class="hint">충전은 직접 해요. 충전되면 다음 동기화(30분 안)에 이 띠가 사라져요.</p>` : ""}</details>` : ""}</section>`;
 }
 
 /* 지난 7일 숫자 4칸 — 머리말에서 내려옴. 값이 비면 왜 비었는지 한 줄 (기준 §3 숫자) */
@@ -70,7 +70,7 @@ function renderNow(){
       <div class="legend" style="padding:0 4px">${["bad", "warn", "none", "ok", "info"].map(k => `<span><i class="${k}"></i>${LVN[k]}</span>`).join("")}</div></div>`;
     const L = T.filter(keepC), cfName = (CF.find(([f]) => f === S.cf) || CF[0])[1];
     const rest = L.slice(CK_SHOW);
-    h += `<section class="card"><h2>${esc(cfName)} · ${L.length}</h2>${L.length ? L.slice(0, CK_SHOW).map(x => checkRow(x, many)).join("") + (rest.length ? `<details class="fold ckmore"${S.ckOpen ? " open" : ""}><summary><span>나머지 ${rest.length}줄</span></summary>${rest.map(x => checkRow(x, many)).join("")}</details>` : "") : `<p class="empty">${S.cf === "need" ? (B.length ? "띠 말고는 손볼 지표가 없어요." : "손볼 지표가 없어요.") : "이 거르기에 맞는 줄이 없어요."}</p>`}</section>`;
+    h += `<section class="card" aria-label="${esc(cfName)} ${L.length}줄">${L.length ? L.slice(0, CK_SHOW).map(x => checkRow(x, many)).join("") + (rest.length ? `<details class="fold ckmore"${S.ckOpen ? " open" : ""}><summary><span>나머지 ${rest.length}줄</span></summary>${rest.map(x => checkRow(x, many)).join("")}</details>` : "") : `<p class="empty">${S.cf === "need" ? (B.length ? "띠 말고는 손볼 지표가 없어요." : "손볼 지표가 없어요.") : "이 거르기에 맞는 줄이 없어요."}</p>`}</section>`;
   }
   h += weekNums(list, B.length > 0);
   if (many) h += brandTable(list, B);
