@@ -16,9 +16,12 @@ const conceptFirst = (a, b) => isConcept(b) - isConcept(a);
    pri 1 지금 일(일하며 나온 말 · 열린 태스크에 나오는 말) · 2 요즘 대화(최근 2주 대화에 자주) · 3 나머지. 같은 순위면 일하며 나온 말 → hot(나온 횟수) 큰 것 먼저. */
 const priOf = t => (t && t.pri) || 3;
 /* 같은 순위 · 같은 이유 안에서는 홈에서 A · B 로 정한 일(tk — 맥이 이 말이 나오는 태스크 이름을 붙여 보냄)에 나오는 말 먼저 (2026-12-19 동욱 「나라는 사람의 우선순위대로」).
-   규칙은 next-one.js NX.linkTier 한 곳 — A~D 를 못 읽었거나 tk 가 없으면 예전 순서 그대로. 복습 날짜 · 고른 범위 · 수량은 건드리지 않는다 */
+   규칙은 next-one.js NX.linkTier 한 곳 — A~D 를 못 읽었거나 tk 가 없으면 예전 순서 그대로. 복습 날짜 · 고른 범위 · 수량은 건드리지 않는다.
+   날짜가 있는 복습(오늘 복습 · 밀린 복습)은 순위 · 이유 · 빈도 → 밀린 날짜 → 그다음에만 A · B (rvStart — 2026-12-19 검수 ②: 오래 밀린 복습이 A 일 말에 밀리지 않게) */
 let VPRIO = null;
-const priFirst = (a, b) => priOf(a) - priOf(b) || (b.pw || 0) - (a.pw || 0) || NX.linkTier(VPRIO, a.tk) - NX.linkTier(VPRIO, b.tk) || (b.hot || 0) - (a.hot || 0);   // 1순위 안: 물어봄 > 일하며 나옴 > 곧 나옴 > 열린 일 (맥 vocab_priority.py 의 pw)
+const linkFirst = (a, b) => NX.linkTier(VPRIO, a.tk) - NX.linkTier(VPRIO, b.tk);
+const priBase = (a, b) => priOf(a) - priOf(b) || (b.pw || 0) - (a.pw || 0) || (b.hot || 0) - (a.hot || 0);
+const priFirst = (a, b) => priOf(a) - priOf(b) || (b.pw || 0) - (a.pw || 0) || linkFirst(a, b) || (b.hot || 0) - (a.hot || 0);   // 1순위 안: 물어봄 > 일하며 나옴 > 곧 나옴 > 열린 일 (맥 vocab_priority.py 의 pw)
 /* 우선순위 이유 (2026-12-07 동욱 「내가 쓴 말은 중요하지 않아」 · 「우선순위 단어는 직관적으로 더 확인하기 좋게」) — 맥이 why 를 붙여 보낸다 */
 const WHY = { "물어봄": "내가 대화에서 「뭐야?」 하고 물어본 말", "일하며 나옴": "Brainy가 일하다 쉬운 말로 풀어 준 말", "곧 나옴": "실습 앱 다음 칸에 나올 말 — 미리 익혀 두기", "열린 일": "지금 열린 태스크에 나오는 말", "자주 들음": "최근 2주 Brainy 답에 자주 나오는데 나는 안 쓰는 말" };
 const WHY_ORDER = Object.keys(WHY);
@@ -72,7 +75,7 @@ function rvReset(queue = null){
 function rvStart(due, fresh){
   const pool = rvPool();
   const scheduled = pool.due
-    .sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || srsOf(a.id).due.localeCompare(srsOf(b.id).due) || srsOf(a.id).box - srsOf(b.id).box);
+    .sort((a, b) => priBase(a, b) || conceptFirst(a, b) || srsOf(a.id).due.localeCompare(srsOf(b.id).due) || linkFirst(a, b) || srsOf(a.id).box - srsOf(b.id).box);
   const ids = scheduled.slice(0, due).concat(pool.fresh.sort((a, b) => priFirst(a, b) || conceptFirst(a, b) || newerFirst(a, b) || isCore(b.id) - isCore(a.id)).slice(0, fresh)).map(t => t.id);
   if (ids.length) rvReset(ids);
   render();

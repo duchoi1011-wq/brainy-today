@@ -327,6 +327,25 @@ await test(13, "나라는 사람의 우선순위 — 같은 순위 · 같은 이
   ok(await ev(`[...TERMS].filter(t => t.pri === 1).sort(priFirst)[0].term === "나 우선 말"`), "복습 · 단계별이 쓰는 priFirst 도 같은 순서");
 });
 
+await test(14, "섞인 자료에서 실제 첫 대상 — 같은 순위 · 이유 · 빈도면 오래 밀린 복습이 오늘 A 일 말보다 먼저 · A 는 날짜까지 같을 때만 · tk 가 글자여도 안 깨짐", async () => {
+  await open("#list");
+  const add = (id, term, tk) => ({ id, cat: "마케팅", dom: "학습 단어장", term, def: "꾸민 뜻 " + term, ep: "", pri: 1, pw: 99, why: "물어봄", hot: 5, tk });
+  await ev(`(() => { const D = JSON.parse(localStorage.getItem("__fakedb")); const M = D["vo.data/main"].data;
+    M.terms = M.terms.concat(${JSON.stringify([add("fmk-911", "오늘 A 말", ["T-나 일"]), add("fmk-912", "오늘 연결 없는 말", "T-옛 글자 일"), add("fmk-913", "밀린 말", []), add("fmk-914", "오늘 A 말 둘", ["T-나 일"])])});
+    D["vo.data/main"] = { data: M, updated_at: new Date().toISOString() };
+    D["marks/prio"] = { data: { p: { "나 일": "A", "옛 글자 일": "D" } }, updated_at: new Date().toISOString() };
+    localStorage.setItem("__fakedb", JSON.stringify(D)); return true; })()`);
+  await P.send("Page.reload", {}); await sleep(300);
+  await waitFor(`typeof mode !== "undefined" && mode === "db" && VPRIO && ALL.some(t => t.id === "fmk-914")`, 12000, "단어 · A~D 들어옴");
+  const ids = await ev(`(() => { const today = kday(), old = new Date(Date.now() + 9 * 3600e3 - 5 * 864e5).toISOString().slice(0, 10);
+    const set = (id, due) => { prog[id] = { ...(prog[id] || {}), srs: { box: 1, due, last: new Date(0).toISOString(), pending: [] } }; };
+    set("fmk-911", today); set("fmk-912", today); set("fmk-913", old); set("fmk-914", today);
+    location.hash = "#review"; rvStart(999, 0); return (RV.queue || []).filter(id => /^fmk-91/.test(id)); })()`);
+  const q0 = await ev(`RV.queue[0]`);
+  ok(q0 === "fmk-913", "실제 첫 복습은 5일 밀린 말: " + q0 + " / " + ids.join(","));
+  ok(ids.join(",") === "fmk-913,fmk-911,fmk-914,fmk-912", "밀린 날짜 → 같은 날짜 안에서 홈 A: " + ids.join(","));
+});
+
 console.log(`\n${results.filter(r => r[2] === "통과").length}/${results.length} 통과`);
 chrome.close(); server.close();
 process.exit(results.every(r => r[2] === "통과") ? 0 : 1);

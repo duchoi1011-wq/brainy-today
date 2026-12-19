@@ -40,7 +40,8 @@ function lnDue(){
   const today = kday(), out = [];
   lnPages().filter(p => p.state === "외우는 중").forEach(p => { const it = lnItemPage(p), n = lnNext(it); if (n && n.iso <= today) out.push({ it, slot: n }); });
   lnLogs().forEach(c => { const it = lnItemLog(c), n = lnNext(it); if (n && n.iso <= today) out.push({ it, slot: n }); });
-  return out.sort((a, b) => (a.it.src === b.it.src ? 0 : a.it.src === "learn" ? -1 : 1) || a.slot.iso.localeCompare(b.slot.iso) || lnTier(a.it.page) - lnTier(b.it.page));
+  /* 날짜 → 순위 → (같은 순위일 때만) 홈 A · B (2026-12-19 검수 ①) */
+  return out.sort((a, b) => (a.it.src === b.it.src ? 0 : a.it.src === "learn" ? -1 : 1) || a.slot.iso.localeCompare(b.slot.iso) || (a.it.page?.rank ?? 99) - (b.it.page?.rank ?? 99) || lnTier(a.it.page) - lnTier(b.it.page));
 }
 /* 채점하면 다음 날짜가 어떻게 되나 — 맥 learn_app.grade 와 같은 셈 (단추 글에 미리 보여 준다) */
 function lnPreview(it, slot, mark){
@@ -290,7 +291,7 @@ function lnFull(L){
 async function lnAskBind(p, i, no){
   const sm = await Promise.resolve(window.claude?.use?.("sample")).catch(() => null);
   if (!sm?.json) { toast("Brainy에 연결된 뒤 추천받을 수 있어요"); return; }
-  const v = lnView(p), pal = v.base?.name || LE.base?.name || "", P = pals().find(x => x.name === pal), s = P ? slotsOf(P).map(x => slotView(P, x)).find(x => x.no === no) : null;
+  const v = lnView(p), pal = (LE.base?.file === p.id && LE.base.name) || v.base?.name || "", P = pals().find(x => x.name === pal), s = P ? slotsOf(P).map(x => slotView(P, x)).find(x => x.no === no) : null;
   const k = p.id + "#" + i, c = LE.bind[k] = { busy: true }; render();
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 180000);
   const prompt = `기억의 궁전 「${pal}」 ${no}면에 체화 지식 한 줄을 결합해 외우게 할 장면을 추천한다.

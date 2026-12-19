@@ -423,6 +423,48 @@ await test(24, "③ 에서 「＋ 즉석 기반」 — 만든 뒤 그 체화 페
   await waitFor(`document.querySelector('[data-le="bsel"][data-b="궁전-시험 즉석"].on') && document.querySelector('[data-le="bsave"][data-b="궁전-시험 즉석"]')`, 8000, "새 기반이 골라짐");
 });
 
+await test(25, "섞인 자료에서 실제 첫 대상 — 오늘 떠올리기는 날짜 → 순위 → (같은 순위일 때만) 홈 A · 옛 자료 tasks 가 글자여도 안 깨짐", async () => {
+  await go("#today", { fresh: true });
+  const kd = n => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+  const dd = n => [{ md: kd(n).slice(5), iso: kd(n), mark: "" }, { md: kd(n + 5).slice(5), iso: kd(n + 5), mark: "" }];
+  const on = o => waitPg({ state: "외우는 중", ask: [o.id + " 말해 봐"], ...o });
+  await putDocs({ ...learnWith([
+    on({ id: "오늘 낮은 순위 A", rank: 9, due: dd(0), tasks: ["T-에이 일"] }),
+    on({ id: "오늘 높은 순위", rank: 1, due: dd(0) }),
+    on({ id: "오늘 같은 순위 연결 없음", rank: 9, due: dd(0), tasks: "T-옛 글자 일" }),
+    on({ id: "오늘 같은 순위 A", rank: 9, due: dd(0), tasks: ["T-에이 일"] }),
+    on({ id: "밀린 낮은 순위", rank: 9, due: dd(-2) }),
+    waitPg({ id: "옛 자료 대기", tasks: null })]),
+    "marks/prio": { p: { "에이 일": "A", "옛 글자 일": "D" } } });
+  await reload();
+  await waitFor(`document.querySelector('.ln-card') && typeof lnDue === "function" && lnDue().length >= 6`, 8000, "오늘 떠올리기");
+  await waitFor(`LN_PRIO`, 8000, "홈 A~D 읽음");
+  const first = await ev(`document.querySelector('.ln-card > p.small.muted')?.textContent`);
+  ok(first === "밀린 낮은 순위", "첫 카드는 더 일찍 밀린 것(낮은 순위라도): " + first);
+  const order = await ev(`lnDue().filter(x => x.it.src === "learn").map(x => x.it.title).join("|")`);
+  ok(order === "밀린 낮은 순위|오늘 높은 순위|외우는 주제|오늘 낮은 순위 A|오늘 같은 순위 A|오늘 같은 순위 연결 없음", "날짜 → 순위 → 홈 A: " + order);
+  await go("#learn");
+  await waitFor(`document.body.textContent.includes("옛 자료 대기")`, 8000, "tasks 없는 옛 페이지도 목록에 뜸");
+  await go(H("오늘 같은 순위 연결 없음"));
+  await waitFor(`document.body.textContent.includes("T-옛 글자 일")`, 8000, "글자 tasks 가 칩 하나로 뜸");
+});
+
+await test(26, "③ 결합 추천 — 저장된 옛 기반이 있어도 화면에서 고른 새 기반 · 그 면 이름으로 AI 에 물음 (놓기 누르기 전)", async () => {
+  await go("#learn", { fresh: true });
+  const yard = { name: "궁전-마당", kind: "즉석", cat: "", for: "", goal: 3, chapters: [{ n: 1, name: "마당", slots: [{ no: "1-1", name: "새 자리 우물", memo: "" }, { no: "1-2", name: "새 자리 담장", memo: "" }, { no: "1-3", name: "새 자리 대문", memo: "" }] }] };
+  await putDocs({ ...learnWith([waitPg({ id: "결합 시험 주제", rank: 1, flow: ["줄 하나", "줄 둘"], base: { name: "궁전-집", from: "1-1" } })]),
+    "vo.data/palace": { palaces: SEED["vo.data/palace"].palaces.concat([yard]) } });
+  await go(H("결합 시험 주제") + "/3");
+  await waitFor(`document.querySelector('[data-le="bsel"][data-b="궁전-마당"]')`, 8000, "③ 기반 고르기");
+  await click('[data-le="bsel"][data-b="궁전-마당"]');
+  await waitFor(`document.querySelector('[data-le="bsel"][data-b="궁전-마당"].on') && document.querySelector('[data-le="bindask"][data-i="1"]')`, 8000, "새 기반 골라짐");
+  await ev(`(() => { window.__askP = ""; window.claude = { ...(window.claude || {}), use: () => ({ json: p => { window.__askP = p; return new Promise(() => {}); } }) }; return true; })()`);
+  await click('[data-le="bindask"][data-i="1"]');
+  await waitFor(`window.__askP`, 5000, "추천 물음");
+  const p = await ev(`window.__askP`);
+  ok(p.includes("「궁전-마당」") && p.includes("새 자리") && !p.includes("「궁전-집」") && !p.includes("자리1 "), "화면에서 고른 기반으로: " + p.split("\n").filter(l => /궁전|면 이름/.test(l)).join(" / "));
+});
+
 await test(14, "모든 시험 동안 콘솔 오류 · 예외 없음", async () => {
   const bad = ALL.filter(x => !/Failed to load resource|ERR_BLOCKED_BY_CLIENT|fonts\.googleapis/.test(x));
   ok(!bad.length, bad.slice(0, 5).join(" / "));

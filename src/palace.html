@@ -511,7 +511,7 @@ async function init(){
       render(); openLinkWord();
     } }, () => {});
   NX.marks(d => { LN_PRIO = d; render(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js · 같은 순위 안 순서에만)
-  db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages, logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
+  db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages.map(p => p && typeof p === "object" ? { ...p, tasks: Array.isArray(p.tasks) ? p.tasks : p.tasks ? [String(p.tasks)] : [] } : p).filter(p => p && typeof p === "object"), logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
   db.doc("pl.data/mem").onSnapshot(s => { const v = s.exists ? s.data() : null; MEM = { projects: Array.isArray(v?.projects) ? v.projects : [], updatedAt: v?.updatedAt || "" }; render(); }, () => {});
   db.doc("pl.data/img").onSnapshot(s => {
     const v = s.exists ? s.data() : null; IMG = v?.img || {};

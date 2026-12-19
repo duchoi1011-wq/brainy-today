@@ -102,7 +102,7 @@ var NX = (function () {
      그게 같은 것끼리만 이 값으로 앞뒤를 정한다. A~D 를 아직 못 읽었으면(prio null) 모두 9 — 원래 순서 */
   function linkTier(prio, names) {
     var best = 9;
-    (names || []).forEach(function (n) { var t = tierOf({ st: "todo", prio: prioOf(prio, n), plan: -1, today: planDone(n) }, ""); if ((t === 3 || t === 4) && t < best) best = t; });
+    (Array.isArray(names) ? names : names ? [String(names)] : []).forEach(function (n) { var t = tierOf({ st: "todo", prio: prioOf(prio, n), plan: -1, today: planDone(n) }, ""); if ((t === 3 || t === 4) && t < best) best = t; });
     return best;
   }
   /* 광고 실습 과가 아직 안 열렸나(선행 조건) — 광고 실습 앱 adLocked 와 같은 규칙: 채널 트랙 과가 「할일」이고 공통 기반(채널이 아닌 첫 트랙)에 안 끝난 과가 남았으면 잠김.

@@ -113,8 +113,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "f3cf39ccbf"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "pl.mark", "progress", "cmd", "bchat", "px.edit"], only: {"px.edit": {app: "palace"}, cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=f3cf39ccbf"></script>
+<script>window.BRAINY_VERSION = "a8477188d8"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "pl.mark", "progress", "cmd", "bchat", "px.edit"], only: {"px.edit": {app: "palace"}, cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=a8477188d8"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1816,7 +1816,7 @@ var NX = (function () {
      그게 같은 것끼리만 이 값으로 앞뒤를 정한다. A~D 를 아직 못 읽었으면(prio null) 모두 9 — 원래 순서 */
   function linkTier(prio, names) {
     var best = 9;
-    (names || []).forEach(function (n) { var t = tierOf({ st: "todo", prio: prioOf(prio, n), plan: -1, today: planDone(n) }, ""); if ((t === 3 || t === 4) && t < best) best = t; });
+    (Array.isArray(names) ? names : names ? [String(names)] : []).forEach(function (n) { var t = tierOf({ st: "todo", prio: prioOf(prio, n), plan: -1, today: planDone(n) }, ""); if ((t === 3 || t === 4) && t < best) best = t; });
     return best;
   }
   /* 광고 실습 과가 아직 안 열렸나(선행 조건) — 광고 실습 앱 adLocked 와 같은 규칙: 채널 트랙 과가 「할일」이고 공통 기반(채널이 아닌 첫 트랙)에 안 끝난 과가 남았으면 잠김.
@@ -2083,7 +2083,7 @@ async function init(){
       render(); openLinkWord();
     } }, () => {});
   NX.marks(d => { LN_PRIO = d; render(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js · 같은 순위 안 순서에만)
-  db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages, logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
+  db.doc("pl.data/learn").onSnapshot(s => { const v = s.exists ? s.data() : null; LEARN = v && Array.isArray(v.pages) ? { pages: v.pages.map(p => p && typeof p === "object" ? { ...p, tasks: Array.isArray(p.tasks) ? p.tasks : p.tasks ? [String(p.tasks)] : [] } : p).filter(p => p && typeof p === "object"), logs: v.logs || [], updatedAt: v.updatedAt, vault: v.vault || "" } : { pages: [], logs: [] }; render(); }, () => {});
   db.doc("pl.data/mem").onSnapshot(s => { const v = s.exists ? s.data() : null; MEM = { projects: Array.isArray(v?.projects) ? v.projects : [], updatedAt: v?.updatedAt || "" }; render(); }, () => {});
   db.doc("pl.data/img").onSnapshot(s => {
     const v = s.exists ? s.data() : null; IMG = v?.img || {};
@@ -2138,7 +2138,8 @@ function lnDue(){
   const today = kday(), out = [];
   lnPages().filter(p => p.state === "외우는 중").forEach(p => { const it = lnItemPage(p), n = lnNext(it); if (n && n.iso <= today) out.push({ it, slot: n }); });
   lnLogs().forEach(c => { const it = lnItemLog(c), n = lnNext(it); if (n && n.iso <= today) out.push({ it, slot: n }); });
-  return out.sort((a, b) => (a.it.src === b.it.src ? 0 : a.it.src === "learn" ? -1 : 1) || a.slot.iso.localeCompare(b.slot.iso) || lnTier(a.it.page) - lnTier(b.it.page));
+  /* 날짜 → 순위 → (같은 순위일 때만) 홈 A · B (2026-12-19 검수 ①) */
+  return out.sort((a, b) => (a.it.src === b.it.src ? 0 : a.it.src === "learn" ? -1 : 1) || a.slot.iso.localeCompare(b.slot.iso) || (a.it.page?.rank ?? 99) - (b.it.page?.rank ?? 99) || lnTier(a.it.page) - lnTier(b.it.page));
 }
 /* 채점하면 다음 날짜가 어떻게 되나 — 맥 learn_app.grade 와 같은 셈 (단추 글에 미리 보여 준다) */
 function lnPreview(it, slot, mark){
@@ -2388,7 +2389,7 @@ function lnFull(L){
 async function lnAskBind(p, i, no){
   const sm = await Promise.resolve(window.claude?.use?.("sample")).catch(() => null);
   if (!sm?.json) { toast("Brainy에 연결된 뒤 추천받을 수 있어요"); return; }
-  const v = lnView(p), pal = v.base?.name || LE.base?.name || "", P = pals().find(x => x.name === pal), s = P ? slotsOf(P).map(x => slotView(P, x)).find(x => x.no === no) : null;
+  const v = lnView(p), pal = (LE.base?.file === p.id && LE.base.name) || v.base?.name || "", P = pals().find(x => x.name === pal), s = P ? slotsOf(P).map(x => slotView(P, x)).find(x => x.no === no) : null;
   const k = p.id + "#" + i, c = LE.bind[k] = { busy: true }; render();
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 180000);
   const prompt = `기억의 궁전 「${pal}」 ${no}면에 체화 지식 한 줄을 결합해 외우게 할 장면을 추천한다.

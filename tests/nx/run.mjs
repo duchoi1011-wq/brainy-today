@@ -75,6 +75,7 @@ await test(1, "규칙 — 순서 · 빼는 것 · 근거 없으면 원래 순서
   const P = { p: { "앱 만들기": "A", "광고 점검": "B", "뒤로 둔 일": "D" } };
   ok(NX.linkTier(P, ["T-광고 점검", "T-앱 만들기"]) === 3 && NX.linkTier(P, ["T-광고 점검"]) === 4, "linkTier A · B");
   ok(NX.linkTier(P, ["T-뒤로 둔 일"]) === 9 && NX.linkTier(P, []) === 9 && NX.linkTier(P, undefined) === 9 && NX.linkTier(null, ["T-앱 만들기"]) === 9, "linkTier 근거 없음 → 9");
+  ok(NX.linkTier(P, "T-앱 만들기") === 3 && NX.linkTier(P, null) === 9 && NX.linkTier(P, { x: 1 }) === 9, "linkTier 옛 자료(글자 하나 · null · 다른 모양)도 안 깨짐");
   /* 분야 이름으로 더 얹지 않음 — 프로젝트 이름만 다른 두 일은 원래 순서 그대로 */
   const r3 = NX.rank([{ key: "health", st: "todo", proj: "건강", next: "n", ord: 0 }, { key: "biz", st: "todo", proj: "사업 매출", next: "n", ord: 1 }], { today: TODAY });
   ok(keys(r3) === "health,biz", "이름 우대: " + keys(r3));
