@@ -797,6 +797,7 @@ VIEWS.take = r => {
         <div class="three num"><span><span class="tiny muted">음정</span><b>${R.pitch ?? "—"}</b></span><span><span class="tiny muted">박자</span><b>${R.timing == null ? "—" : R.timing}</b></span>${t.original ? "" : `<span><span class="tiny muted">포인트</span><b>${ptsTxt(t)}</b></span>`}</div>
         <span class="sp"></span>${d != null ? `<span class="st ${d >= 0 ? "ok" : "warn"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"}${d===0?"지난번과 같음":Math.abs(d)+"점 · 지난번 대비"}</span>` : ""}</div>
       <div id="judge-basis">${basisTabs(s,t)}</div>
+      ${t.original?referenceInfo(R.notes):""}
       ${retryResult(s,t)}
       ${partScores(s,t,sc)}
       ${takeActions(s,t,sc)}
@@ -842,6 +843,7 @@ SHEET.take = r => {
     <div class="lane-box"><canvas class="lane" id="tk-lane" aria-label="${esc(m.label)}마디 ${t.original?"원곡 보컬":"악보 음"}과 내 목소리"></canvas></div>
     ${cmpBar(s, { a: m.pos, z: m.pos, cls: "inline", title: `${m.label}마디 바꿔 듣기`, k: CMP.pick || "rec:" + t.id,
       opts: [["rec:" + t.id, "내 녹음", hasRec ? "" : NO_REC], ["orig", "원곡"], ["score", "악보 음"]] })}
+    ${t.original?referenceInfo(N):""}
     ${pitchGuide(s,t,timingIssue(s,t),N)}
     ${verdictTable(s,t,N)}
     ${t.original ? "" : hbs}<div class="ev">${t.original ? "" : ev.join("")}</div>

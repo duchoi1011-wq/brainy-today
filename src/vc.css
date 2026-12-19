@@ -431,3 +431,7 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .retry-bar p{font-size:14px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
 .retry-bar small{text-align:center;color:var(--muted)}
 .sheet .lane-box,.sheet .cmp{flex:none}
+.ref-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.5}
+.ref-info b{color:var(--accent)}
+.ref-info small{flex-basis:100%;font-size:13px;color:var(--muted)}
+.sheet .ref-info{flex:none}

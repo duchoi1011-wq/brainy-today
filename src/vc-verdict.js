@@ -32,8 +32,9 @@ function compareTake(s,t,ref){
     return { ...n, cents, onsetMs, target: valid ? a[3] : null, offset: valid ? a[4] : null,
       actual: n.cents, attack: n.onsetMs, ...VCA.grade(cents,onsetMs) };
   });
-  const measures = R.measures.map(m => m.empty ? m : { ...m, ...VCA.summary(m.notes.map(i => notes[i])) });
-  const {pitch,timing,score} = VCA.summary(notes);
+  const summarize=ref ? VCA.referenceSummary : VCA.summary;
+  const measures = R.measures.map(m => m.empty ? m : { ...m, ...summarize(m.notes.map(i => notes[i])) });
+  const {pitch,timing,score} = summarize(notes);
   return {...t, original: !!ref, res: {...R, notes, measures, pitch, timing, total:score}};
 }
 function reviewTake(s,t){
@@ -137,6 +138,13 @@ function axisSummary(notes,key,title){
   const ok = count("ok"), fair = count("warn"), bad = count("bad"), missing = notes.length-ok-fair-bad;
   return `<div class="judge-row num"><b>${title}</b><span class="st ok">맞음 ${ok}</span><span class="st warn">괜찮음 ${fair}</span><span class="st bad">다시 ${bad}</span><span class="muted">제외 ${missing}</span></div>`;
 }
+function referenceInfo(notes){
+  const n=notes.length, count=k=>notes.filter(x=>Number.isFinite(x[k])).length;
+  const pitch=count("cents"), beat=count("onsetMs"), min=n>=3?2:1;
+  const why=pitch<min && beat<min?"비교할 음이 부족해 점수를 보류했어요.":pitch<min?"음정 비교가 부족해 박자만 반영했어요.":beat<min?"시작을 구분할 수 있는 음이 부족해 음정만 반영했어요.":"";
+  return `<div class="ref-info"><b>음정 비교 ${pitch}/${n}음</b><span>내 녹음 ${count("actual")}음 · 원곡 ${count("target")}음</span>
+    <span>박자 비교 ${beat}/${n}음</span>${why?`<small>${why}</small>`:""}</div>`;
+}
 function judgeInfo(s,t){
   const R = t.res, old = R.version !== 2, L = t.rec?.level, n = R.notes.length;
   const measured = R.notes.filter(x => x.pSt !== "none").length, low = measured < n/2;
@@ -148,7 +156,7 @@ function judgeInfo(s,t){
     ${L ? `<p class="small">${L.clipped ? "입력이 너무 커요. 마이크를 조금 멀리 두세요." : L.quiet ? "녹음이 작아요. 마이크를 조금 가까이 두세요." : "녹음 크기 적당해요."} ${L.gain>1 ? "다시 들을 때만 "+Number(L.gain).toFixed(1)+"배 보정해요." : ""}</p>` : ""}
     ${old ? `<p class="limit">이전 판정 ${TAKES[t.id].res.total}점 · 예전에 잡힌 음만 새 기준으로 계산한 참고 점수예요. ${have("rec:"+t.id) ? '<button class="btn" data-act="judge-again">녹음 다시 분석</button>' : "녹음한 기기에서 소리부터 다시 분석할 수 있어요."}</p>` : t.reanalyzed ? `<p class="limit">${t.aligned?"시작점을 조정해 ":""}이 기기에서 다시 분석했어요. 기존 기록은 그대로예요. <button class="btn" data-act="judge-reset">기존 점수 보기</button></p>` : ""}
     ${!old && !t.reanalyzed && !timingIssue(s,t) && have("rec:"+t.id) && !R.notes.some(n=>Number.isFinite(n.tailCents)) ? '<button class="btn" data-act="judge-again">녹음 다시 분석 · 음 끝 확인</button>' : ""}
-    <details class="small"><summary>어디까지 괜찮나요?</summary><p>음정은 ±${limits.pitchOk}센트까지 맞음, ±${limits.pitchWarn}센트까지 괜찮음이에요. 반음은 100센트예요. 박자는 ±${limits.timeOk}ms, ±${limits.timeWarn}ms까지예요. 100ms는 0.1초예요.</p><p>각 음의 가운데 높이와 소리가 시작된 때를 따로 재요. 이어 부른 음처럼 시작을 구별하기 어려우면 박자만 제외해요. 잰 음만 평균 내며 음정 55%, 박자 45%로 합쳐요. 한쪽만 측정되면 그 값만 써요.</p></details>
+    <details class="small"><summary>어디까지 괜찮나요?</summary><p>음정은 ±${limits.pitchOk}센트까지 맞음, ±${limits.pitchWarn}센트까지 괜찮음이에요. 반음은 100센트예요. 박자는 ±${limits.timeOk}ms, ±${limits.timeWarn}ms까지예요. 100ms는 0.1초예요.</p><p>각 음의 가운데 높이와 소리가 시작된 때를 따로 재요. 이어 부른 음처럼 시작을 구별하기 어려우면 박자만 제외해요. 잰 음만 평균 내며 음정 55%, 박자 45%로 합쳐요. 한쪽만 측정되면 그 값만 써요. 원곡과 비교할 때 3음 이상인 구간은 음정과 박자 각각 2음 이상 잡혀야 점수에 반영해요.</p></details>
   </div>`;
 }
 function verdictCell(n,pitch,uncertain=false){
@@ -156,7 +164,8 @@ function verdictCell(n,pitch,uncertain=false){
   const word = st === "ok" ? "맞음" : st === "warn" ? "괜찮음" : st === "none" ? "제외" : pitch ? (v>0?"↑ 높음(샵)":"↓ 낮음(플랫)") : (v>0?"늦음":"빠름");
   const tip=pitch && !uncertain && st==="bad" ? Math.abs(v)>200?"같은 박인지 확인":v>0?"조금 낮춰요":"조금 높여요" : "";
   const tail=pitch && !uncertain && pitchTail(n);
-  return `<div><b class="st ${st}">${word}</b><small class="num">${st === "none" ? "—" : sgn(v,pitch?"¢":"ms")}</small>${tip?`<small>${tip}</small>`:""}${tail?`<small>${tail}</small>`:""}</div>`;
+  const reason=st==="none" && pitch && "actual" in n ? !Number.isFinite(n.actual)?"내 음 미검출":n.target==null?"원곡 불명확":"—" : "—";
+  return `<div><b class="st ${st}">${word}</b><small class="num">${st === "none" ? reason : sgn(v,pitch?"¢":"ms")}</small>${tip?`<small>${tip}</small>`:""}${tail?`<small>${tail}</small>`:""}</div>`;
 }
 function verdictTable(s,t,notes){
   const uncertain=!!timingIssue(s,t);

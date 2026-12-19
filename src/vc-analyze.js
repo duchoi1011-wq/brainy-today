@@ -63,6 +63,15 @@
     const [tSt, tScore] = axis(onsetMs, LIM.timeOk, LIM.timeWarn, LIM.search);
     return { pSt, pScore, tSt, tScore };
   }
+  // 원곡은 각 항목을 별도로 검사한다. 여러 음 중 하나만 잡힌 항목은 개별 표에서만 보여 준다.
+  function referenceSummary(notes,expected=notes.length) {
+    if (expected<3) return summary(notes);
+    const enough=k=>notes.filter(n=>Number.isFinite(n[k])).length>=2;
+    const pitch=enough("pScore"), beat=enough("tScore");
+    const result=summary(notes.map(n=>({...n,
+      ...(!pitch?{pScore:null,pSt:"none"}:{}),...(!beat?{tScore:null,tSt:"none"}:{})})));
+    return result;
+  }
   function summary(notes) {
     const avg = k => {
       const a = notes.map(r => r[k]).filter(Number.isFinite);
@@ -296,7 +305,7 @@
   /* 기록용 작은 음 높이 줄 — 50ms 마다 (cent/10 정수, 무음 = null). 기기 저장소에만 (비교 그림) */
   function compact(T) { const k = Math.round(50 / T.hop), out = []; for (let j = 0; j < T.midi.length; j += k) { const v = T.midi[j]; out.push(isNaN(v) ? null : Math.round(v * 10)); } return { step: 50, t0: T.t0, v: out }; }
 
-  const api = { LIM, track, grade, summary, judge, place, compact, median, hz2midi };
+  const api = { LIM, track, grade, summary, referenceSummary, judge, place, compact, median, hz2midi };
   G.VCA = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
