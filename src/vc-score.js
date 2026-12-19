@@ -118,9 +118,12 @@ async function drawCrop(cv){
   if (!PAGE_URL.has(key)) { const b = await VDB.get(key); if (!b) { cv.replaceWith(Object.assign(document.createElement("span"), { className: "tiny muted", textContent: "이 기기에 악보 사진이 없어요" })); return; } PAGE_URL.set(key, createImageBitmap(b)); }
   const im = await PAGE_URL.get(key), [, x0, y0, x1, y1] = m.box, pad = 0.02;
   const sx = Math.max(0, (x0 - pad) * im.width), sy = Math.max(0, (y0 - pad * 2) * im.height), sw = Math.min(im.width - sx, (x1 - x0 + pad * 2) * im.width), sh = Math.min(im.height - sy, (y1 - y0 + pad * 4) * im.height);
-  cv.width = Math.max(1, Math.round(sw)); cv.height = Math.max(1, Math.round(sh)); cv.getContext("2d").drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  cv.width = Math.max(1, Math.round(sw)); cv.height = Math.max(1, Math.round(sh)); const g = cv.getContext("2d"); g.drawImage(im, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  if (cv.dataset.b0) { const beats = VCSONG.beatsOf((VCSONG.effective(s)[s.measures.indexOf(m)] || {}).ts), fx = f => ((x0 + (x1 - x0) * f) * im.width - sx);   /* 묻는 음 자리 — 박으로 짐작한 곳(점선) */
+    const a = fx(Math.max(0, +cv.dataset.b0 / beats - 0.04)), b = fx(Math.min(1, +cv.dataset.b1 / beats + 0.04)), lw = Math.max(2, cv.width / 300);
+    g.strokeStyle = cssv("--warn"); g.lineWidth = lw; g.setLineDash([lw * 3, lw * 2]); g.strokeRect(a, lw, Math.max(lw * 6, b - a), cv.height - lw * 2); }
 }
-const cropHtml = (s, n) => `<div class="crop"><canvas data-crop data-sid="${esc(s.id)}" data-n="${n}" aria-label="${n}마디 악보 사진"></canvas></div>`;
+const cropHtml = (s, n, nt) => `<div class="crop"><canvas data-crop data-sid="${esc(s.id)}" data-n="${n}"${nt ? ` data-b0="${nt.beat || 0}" data-b1="${(nt.beat || 0) + (nt.dur || 1)}"` : ""} aria-label="${n}마디 악보 사진${nt ? " — 점선이 묻는 음 자리(짐작)" : ""}"></canvas></div>`;
 const paintCrops = () => document.querySelectorAll("canvas[data-crop]").forEach(c => drawCrop(c).catch(() => {}));
 
 /* ── 악보 확인 · 고치기 화면 #song/<id>/check[/n|lyrics|mr|orig] ── */
@@ -130,39 +133,52 @@ VIEWS.check = r => {
   if (r.sub === "mr" || r.sub === "orig") return alignView(s, r.sub);
   if (r.sub === "lyrics") return lyricsView(s);
   if (/^\d+$/.test(r.sub)) return measureView(s, +r.sub);
-  head({ title: "악보 확인", sub: s.title, back: ["#song/" + s.id, s.title] });
-  const sc = s.score || {}, U = (sc.unsure || []).filter(u => !(sc.done || []).includes(u.n + ":" + u.i)), R = READ[s.id];
+  const sc = s.score || {}, U = (sc.unsure || []).filter(u => !(sc.done || []).includes(u.n + ":" + u.i)), R = READ[s.id], sid = esc(s.id);
+  head({ title: "악보 확인", sub: `마디 ${s.measures.length}개${(sc.unsure || []).length ? ` · 확인할 곳 ${U.length}` : ""}`, back: ["#song/" + s.id, s.title] });
   let top = "";
-  if (sc.status === "reading" || R) top = `<section class="card stack"><p class="lead">맥 Claude 가 악보를 읽는 중이에요</p><p class="sub">${sc.pages || ""}쪽 · ${R ? Math.round((Date.now() - R.t0) / 1000) + "초째" : ago(sc.at) + " 시작"} · 보통 1~3분</p>${R ? `<button class="btn" data-act="score-stop" data-sid="${esc(s.id)}">그만 읽기</button>` : `<p class="limit">다른 화면에서 보낸 요청이에요 — 끝나면 여기 저절로 떠요.</p>`}</section>`;
-  else if (sc.status === "err") top = `<div class="errbox"><b>악보를 못 읽었어요</b><span>${esc(sc.err || "")}</span><div class="btns"><button class="btn" data-act="score-read" data-sid="${esc(s.id)}">다시 읽기 (${(sc.tries || 0)}/3)</button><a class="btn" href="#song/${esc(s.id)}/check/1">직접 적기</a></div></div>`;
-  else if (sc.status === "wait") top = `<section class="card stack"><p class="lead">악보 사진 ${sc.pages}쪽이 있어요</p><button class="btn pri" data-act="score-read" data-sid="${esc(s.id)}">맥 Claude 에게 읽히기</button></section>`;
-  const errs = (sc.errors || []).length ? `<details class="fold"><summary>초안에서 고치거나 뺀 것 ${sc.errors.length}개</summary><div class="in"><ul class="small">${sc.errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul></div></details>` : "";
+  if (sc.status === "reading" || R) top = `<section class="card stack"><p class="lead">맥 Claude 가 악보를 읽는 중이에요</p><p class="sub">${sc.pages || ""}쪽 · ${R ? Math.round((Date.now() - R.t0) / 1000) + "초째" : ago(sc.at) + " 시작"} · 보통 1~3분</p>${R ? `<button class="btn" data-act="score-stop" data-sid="${sid}">그만 읽기</button>` : `<p class="limit">다른 화면에서 보낸 요청이에요 — 끝나면 여기 저절로 떠요.</p>`}</section>`;
+  else if (sc.status === "err") top = `<div class="errbox"><b>악보를 못 읽었어요</b><span>${esc(sc.err || "")}</span><div class="btns"><button class="btn" data-act="score-read" data-sid="${sid}">다시 읽기 (${(sc.tries || 0)}/3)</button><a class="btn" href="#song/${sid}/check/1">직접 적기</a></div></div>`;
+  else if (sc.status === "wait") top = `<section class="card stack"><p class="lead">악보 사진 ${sc.pages}쪽이 있어요</p><p class="sub">맥 Claude 가 음표 초안을 만들고, 자신 없는 음만 물어요.</p><button class="btn pri big" data-act="score-read" data-sid="${sid}">맥 Claude 에게 읽히기</button></section>`;
   const LT = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"], fixName = pc => s.key <= -6 && pc === 11 ? "C♭" : LT[pc];
   const kfix = sc.keyFix && sc.keyFix.length ? `<section class="card stack"><p class="lead">조표를 빠뜨린 것 같아요</p>
     <p class="sub">조표 ${esc(keyName(s.key))}대로면 ${sc.keyFix.map(f => `${LT[f.from]} → ${fixName(f.to)}`).join(", ")}인데, 초안에 ${sc.keyFix.map(f => `${LT[f.from]} 로 적힌 음이 ${f.n}개`).join(" · ")} 있어요. 사진에 제자리표(♮)가 없으면 조표대로 고쳐요.</p>
-    <div class="btns"><button class="btn pri" data-act="key-fix" data-sid="${esc(s.id)}">조표대로 고치기 (${sc.keyFix.reduce((a, f) => a + f.n, 0)}개)</button><button class="btn" data-act="key-keep" data-sid="${esc(s.id)}">그대로 둘래요</button></div></section>` : "";
-  const ask = U.length ? `<section class="stack"><div class="sec-t">헷갈린 음 ${U.length}개 — 사진과 맞는지 봐 주세요</div>${U.slice(0, 6).map(u => askCard(s, u)).join("")}${U.length > 6 ? `<p class="sub">나머지 ${U.length - 6}개는 위 것을 끝내면 이어서 나와요.</p>` : ""}</section>`
-    : sc.status === "draft" ? `<section class="card stack"><p class="lead">헷갈린 음을 다 봤어요</p><p class="sub">마디 칸을 눌러 더 고치거나, 다 됐으면 확인을 끝내요.</p><button class="btn pri" data-act="score-done" data-sid="${esc(s.id)}">악보 확인 끝</button></section>` : "";
+    <div class="btns"><button class="btn pri" data-act="key-fix" data-sid="${sid}">조표대로 고치기 (${sc.keyFix.reduce((a, f) => a + f.n, 0)}개)</button><button class="btn" data-act="key-keep" data-sid="${sid}">그대로 둘래요</button></div></section>` : "";
+  const total = (sc.unsure || []).length, doneN = total - U.length, pri = !top && !kfix;
+  const ask = U.length ? `<section class="stack"><div class="sec-t"><span>확인할 곳 ${doneN + 1} / ${total}</span><span class="tiny">헷갈린 음만 물어요 — 나머지는 초안대로</span></div>${U.slice(0, 6).map((u, k) => askCard(s, u, k === 0, pri && k === 0)).join("")}${U.length > 6 ? `<p class="sub">나머지 ${U.length - 6}개는 위 것을 끝내면 이어서 나와요.</p>` : ""}</section>`
+    : sc.status === "draft" ? `<section class="card stack"><p class="lead">헷갈린 음을 다 봤어요</p><p class="sub">마디 칸을 눌러 더 고치거나, 다 됐으면 확인을 끝내요.</p><button class="btn${pri ? " pri" : ""} big" data-act="score-done" data-sid="${sid}">악보 확인 끝</button></section>` : "";
   const tl = hasNotes(s) ? tlOf(s) : null;
-  const meta = `<details class="fold"><summary>빠르기 · 박자 · 조 <span class="sum">♩=${s.bpm} · ${(s.ts || [4, 4]).join("/")} · ${keyName(s.key)} · 마디 ${s.measures.length}개${tl ? " · 펼치면 " + tl.occ.length + "자리 · " + mmss(tl.totalMs) : ""}</span></summary><div class="in">
-    <div class="row"><span class="small">빠르기 ♩</span>${stepper("bpm", s.bpm, s.id)}</div>
-    <p class="limit">도돌이 · 1·2번 괄호 · 박자 바뀜 · 부르지 않는 마디는 마디 칸을 눌러 고쳐요.</p></div></details>`;
-  return `${top}${kfix}${ask}${errs}${meta}
-    <section class="stack"><div class="sec-t">마디 (악보 차례) <a class="btn ghost" href="#song/${esc(s.id)}/check/lyrics">가사 붙이기</a></div>
-      <div class="mgrid">${s.measures.map(m => `<a class="mt${m.sing === false ? " rest" : ""}" href="#song/${esc(s.id)}/check/${m.n}"><span class="n">${m.n}${m.repeatStart ? " 𝄆" : ""}${m.repeatEnd ? " 𝄇" : ""}${m.volta ? " [" + m.volta.join(",") + "]" : ""}<span class="s">${(m.notes || []).length}</span></span><span class="l">${m.sing === false ? "안 부름" : esc((m.notes || []).map(x => lyr(x.lyric)).join(""))}</span></a>`).join("")}
-      <button class="mt" data-act="m-add" data-sid="${esc(s.id)}"><span class="n">+ 마디</span><span class="l">끝에 더하기</span></button></div></section>`;
+  /* 곡 정보 묶음 — 접힌 빠르기 · 박자 · 조(지금 값 한 줄) · 가사 붙이기 · 초안에서 고친 것 */
+  const info = `<div class="group">
+    <details class="fold"><summary>빠르기 · 박자 · 조<span class="sum num">♩=${s.bpm} · ${(s.ts || [4, 4]).join("/")} · ${keyName(s.key)} · 마디 ${s.measures.length}개${tl ? " · 펼치면 " + tl.occ.length + "자리 · " + mmss(tl.totalMs) : ""}</span></summary><div class="in">
+      <div class="row"><span class="small">빠르기 ♩</span>${stepper("bpm", s.bpm, s.id)}</div>
+      <p class="limit">도돌이 · 1·2번 괄호 · 박자 바뀜 · 부르지 않는 마디는 마디 칸을 눌러 고쳐요.</p></div></details>
+    <a class="songrow" href="#song/${sid}/check/lyrics">${IC.lyric}<span class="t"><b>가사 붙이기</b><span class="tiny muted">${s.measures.some(m => (m.notes || []).some(x => lyr(x.lyric))) ? "붙은 가사가 있어요 — 다시 붙이면 덮어써요" : "아직 가사가 없어요 — 붙여 넣으면 음마다 한 글자씩"}</span></span>${icx("chev", "chev")}</a>
+    ${(sc.errors || []).length ? `<details class="fold"><summary>초안에서 고치거나 뺀 것<span class="sum">${sc.errors.length}개 — 맥 Claude 초안을 앱이 거른 기록</span></summary><div class="in"><ul class="small" style="margin:0;padding-left:20px">${sc.errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul></div></details>` : ""}</div>`;
+  return `${top}${kfix}${ask}
+    <section><div class="sec-t"><span>마디 (악보 차례)</span><span class="tiny">눌러서 음 · 가사 고치기</span></div>
+      <div class="mgrid">${s.measures.map(m => mtCell("a", m.sing === false ? "rest" : "", `href="#song/${sid}/check/${m.n}"`, `${m.n}${m.repeatStart ? " 𝄆" : ""}${m.repeatEnd ? " 𝄇" : ""}${m.volta ? " [" + m.volta.join(",") + "]" : ""}`, `${(m.notes || []).length}음`, (sc.unsure || []).some(u => u.n === m.n && !(sc.done || []).includes(u.n + ":" + u.i)) ? `<i class="bad">? 확인</i>` : "", m.sing === false ? "안 부름" : esc(lyJoin((m.notes || []).map(x => lyr(x.lyric)))))).join("")}
+      <button class="mt add" data-act="m-add" data-sid="${sid}"><span class="n">+ 마디</span><span class="l">끝에 더하기</span></button></div></section>
+    ${info}`;
 };
 const keyName = k => k ? (k > 0 ? "♯" + k : "♭" + -k) : "조표 없음";
 const lyr = l => Array.isArray(l) ? l.filter(Boolean).join("/") : l || "";
-function askCard(s, u){
+function askCard(s, u, first, pri){
   const m = s.measures.find(x => x.n === u.n), nt = m && m.notes[u.i]; if (!nt) return "";
-  return `<article class="card stack tight">${cropHtml(s, u.n)}
-    <p><b>${u.n}마디 ${u.i + 1}번째 음</b> — ${esc(VCSONG.midiName(nt.midi, s.key))}${nt.lyric ? " · ‘" + esc(lyr(nt.lyric)) + "’" : ""} <span class="tiny muted">${esc(u.why || "")}</span></p>
-    <div class="btns"><button class="btn pri" data-act="u-ok" data-sid="${esc(s.id)}" data-n="${u.n}" data-i="${u.i}">맞아요</button>
-      <button class="btn" data-act="u-shift" data-d="1" data-sid="${esc(s.id)}" data-n="${u.n}" data-i="${u.i}">반음 위</button>
-      <button class="btn" data-act="u-shift" data-d="-1" data-sid="${esc(s.id)}" data-n="${u.n}" data-i="${u.i}">반음 아래</button>
-      <button class="btn" data-act="n-play" data-sid="${esc(s.id)}" data-n="${u.n}" data-i="${u.i}">▶ 듣기</button></div></article>`;
+  const sid = esc(s.id), d = `data-sid="${sid}" data-n="${u.n}" data-i="${u.i}"`, ly = lyr(nt.lyric), nm = x => esc(VCSONG.midiName(x, s.key));
+  const q = `<div class="q"><span class="tiny muted">${u.n}마디 · ${u.i + 1}번째 음${ly ? " · ‘" + esc(ly) + "’" : ""}${u.why ? " · " + esc(u.why) : ""}</span><p class="lead">${nm(nt.midi)}로 읽었어요. 맞나요?</p></div>`;
+  const btns = `<div class="btns"><button class="btn${pri ? " pri" : ""}${first ? " big" : ""} full" data-act="u-ok" ${d}>맞아요</button></div>
+    <div class="btns eq"><button class="btn" data-act="u-shift" data-d="-1" ${d} aria-label="반음 아래 ${nm(nt.midi - 1)}">↓ ${nm(nt.midi - 1)}</button><button class="btn" data-act="u-shift" data-d="1" ${d} aria-label="반음 위 ${nm(nt.midi + 1)}">↑ ${nm(nt.midi + 1)}</button></div>
+    <div class="btns eq"><button class="btn" data-act="n-play" ${d}>${IC.play} 듣기</button><a class="btn" href="#song/${sid}/check/${u.n}">직접 고치기</a></div>`;
+  if (!first) return `<article class="card ask next stack">${q}${btns}</article>`;
+  return `<article class="card ask stack">${cropHtml(s, u.n, nt)}
+    <div class="staff-box"><canvas class="staff" data-dstaff data-sid="${sid}" data-n="${u.n}" data-i="${u.i}" aria-label="${u.n}마디 Claude 초안 — 점선 동그라미가 묻는 음"></canvas></div>
+    <div class="legend"><span>위 · 사진 조각(점선 = 묻는 음 자리 짐작)</span><span>아래 · Claude 초안</span></div>${q}${btns}</article>`;
 }
+/* 초안 오선 — 그 마디(+다음 마디) · 묻는 음에 점선 동그라미 */
+function paintDraftStaff(){ document.querySelectorAll("canvas[data-dstaff]").forEach(cv => { const s = songOf(cv.dataset.sid); if (!s) return; const i = s.measures.findIndex(m => m.n === +cv.dataset.n); if (i < 0) return;
+  const E = VCSONG.effective(s), ask = cv.dataset.i != null ? +cv.dataset.i : -1;
+  drawStaff(cv, s.measures.slice(i, i + (cv.dataset.one ? 1 : 2)).map((m, k) => ({ label: String(m.n), beats: (E[i + k] || {}).beats || 4,
+    notes: (m.notes || []).map((x, j) => x && typeof x.midi === "number" ? { midi: x.midi, beat: x.beat || 0, dur: x.dur || 1, lyric: lyr(x.lyric).split("/")[0], marks: x.marks, ask: k === 0 && j === ask } : null).filter(Boolean) })), s.key); }); }
 ACT["u-ok"] = b => { const s = songOf(b.dataset.sid); s.score.done = (s.score.done || []).concat(b.dataset.n + ":" + b.dataset.i); saveSong(s); render(); };
 ACT["u-shift"] = b => { const s = songOf(b.dataset.sid), m = s.measures.find(x => x.n === +b.dataset.n), nt = m.notes[+b.dataset.i]; nt.midi += +b.dataset.d; nt.conf = 1; saveSong(s); playOne(nt, s); render(); };
 ACT["n-play"] = b => { const s = songOf(b.dataset.sid), m = s.measures.find(x => x.n === +b.dataset.n), nt = m && m.notes[+b.dataset.i]; if (nt) playOne(nt, s); };
@@ -180,15 +196,17 @@ function measureView(s, n){
   head({ title: n + "마디 고치기", sub: s.title, back: ["#song/" + s.id + "/check", "악보 확인"] });
   if (!m) return `<div class="card stack"><p class="lead">${n}마디가 없어요</p><a class="btn" href="#song/${esc(s.id)}/check">악보 확인으로</a></div>`;
   const E = VCSONG.effective(s)[i], prev = s.measures[i - 1], next = s.measures[i + 1], sid = esc(s.id);
-  const nrow = (nt, k) => `<div class="nrow"><div><span class="nm">${esc(VCSONG.midiName(nt.midi, s.key))}</span> <span class="tiny muted">${nt.beat + 1}박부터 · ${nt.dur}박${nt.tie ? " · 붙임줄" : ""}${(nt.marks || []).length ? " · " + nt.marks.map(x => ({ stacc: "스타카토", accent: "악센트", breath: "숨", fermata: "늘임" }[x])).join(" ") : ""}</span><br><input class="in" data-change="n-lyr" data-sid="${sid}" data-n="${n}" data-i="${k}" value="${esc(lyr(nt.lyric))}" aria-label="${k + 1}번째 음 가사 (2절은 / 로 나눔)" placeholder="가사 (1절/2절)"></div>
-    <div class="ctl"><button class="btn" data-act="n-ed" data-op="up" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반음 위">▲</button><button class="btn" data-act="n-ed" data-op="down" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반음 아래">▼</button>
-      <button class="btn" data-act="n-ed" data-op="long" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반 박 길게">길게</button><button class="btn" data-act="n-ed" data-op="short" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반 박 짧게">짧게</button>
+  const nrow = (nt, k) => `<div class="nrow"><div class="stack tight"><div class="nh"><span class="nm">${esc(VCSONG.midiName(nt.midi, s.key))}</span><span class="tiny muted">${nt.beat + 1}박부터 · ${nt.dur}박${nt.tie ? " · 붙임줄" : ""}${(nt.marks || []).length ? " · " + nt.marks.map(x => ({ stacc: "스타카토", accent: "악센트", breath: "숨", fermata: "늘임" }[x])).join(" ") : ""}</span></div>
+    <input class="in" data-change="n-lyr" data-sid="${sid}" data-n="${n}" data-i="${k}" value="${esc(lyr(nt.lyric))}" aria-label="${k + 1}번째 음 가사 (2절은 / 로 나눔)" placeholder="가사 (1절/2절)"></div>
+    <div class="ctl"><button class="btn" data-act="n-ed" data-op="down" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반음 아래">↓ 반음</button><button class="btn" data-act="n-ed" data-op="up" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반음 위">↑ 반음</button>
+      <button class="btn" data-act="n-ed" data-op="short" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반 박 짧게">짧게</button><button class="btn" data-act="n-ed" data-op="long" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="반 박 길게">길게</button>
       <button class="btn" data-act="n-ed" data-op="stacc" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-pressed="${(nt.marks || []).includes("stacc")}">스타카토</button><button class="btn" data-act="n-ed" data-op="tie" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-pressed="${!!nt.tie}">붙임줄</button>
-      <button class="btn" data-act="n-play" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="듣기">▶</button><button class="btn" data-act="n-ed" data-op="del" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="지우기">✕</button></div></div>`;
+      <button class="btn" data-act="n-play" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="듣기">${IC.play}</button><button class="btn" data-act="n-ed" data-op="del" data-sid="${sid}" data-n="${n}" data-i="${k}" aria-label="지우기">${IC.x}</button></div></div>`;
   return `${cropHtml(s, n)}
-    <section class="card stack"><div class="row"><b>${n}마디</b><span class="tiny muted">${E.ts.join("/")} · ♩=${E.bpm} · ${E.beats}박 · ${keyName(E.key)}</span><span class="sp"></span><button class="btn" data-act="m-play" data-sid="${sid}" data-n="${n}">▶ 이 마디 듣기</button></div>
+    ${m.notes.length ? `<div class="staff-box"><canvas class="staff" data-dstaff data-one="1" data-sid="${sid}" data-n="${n}" aria-label="${n}마디 초안 오선"></canvas></div>` : ""}
+    <section class="card stack"><div class="row"><b>${n}마디</b><span class="tiny muted">${E.ts.join("/")} · ♩=${E.bpm} · ${E.beats}박 · ${keyName(E.key)}</span><span class="sp"></span><button class="btn" data-act="m-play" data-sid="${sid}" data-n="${n}">${IC.play} 이 마디 듣기</button></div>
       <div class="notes">${m.notes.length ? m.notes.map(nrow).join("") : `<p class="sub">음이 없어요 — 쉬는 마디거나 아직 안 적었어요.</p>`}</div>
-      <div class="row"><span class="small">음 더하기</span><input class="in" id="nn-midi" style="max-width:110px" inputmode="numeric" value="${m.notes.length ? m.notes[m.notes.length - 1].midi : 60}" aria-label="음 높이 (가온 도 60)"><input class="in" id="nn-beat" style="max-width:90px" inputmode="decimal" value="${m.notes.length ? Math.min(E.beats - 1, m.notes[m.notes.length - 1].beat + m.notes[m.notes.length - 1].dur) + 1 : 1}" aria-label="몇 박부터"><input class="in" id="nn-dur" style="max-width:90px" inputmode="decimal" value="1" aria-label="몇 박"><button class="btn" data-act="n-add" data-sid="${sid}" data-n="${n}">+ 음</button></div>
+      <div class="row"><span class="small">음 더하기</span><input class="in" id="nn-midi" style="max-width:110px" inputmode="numeric" value="${m.notes.length ? m.notes[m.notes.length - 1].midi : 60}" aria-label="음 높이 (가온 도 60)"><input class="in" id="nn-beat" style="max-width:90px" inputmode="decimal" value="${m.notes.length ? Math.min(E.beats - 1, m.notes[m.notes.length - 1].beat + m.notes[m.notes.length - 1].dur) + 1 : 1}" aria-label="몇 박부터"><input class="in" id="nn-dur" style="max-width:90px" inputmode="decimal" value="1" aria-label="몇 박"><button class="btn" data-act="n-add" data-sid="${sid}" data-n="${n}">${IC.plus} 음</button></div>
       <p class="limit">음 높이는 가온 도(C4) = 60, 반음마다 1. 박은 1박부터 세요(4분음표 = 1박).</p></section>
     <section class="card stack"><div class="sec-t">이 마디</div>
       <div class="chips">
@@ -224,7 +242,7 @@ ACT["m-flag"] = b => { const [s, m] = mOf(b); const f = b.dataset.f;
   Object.keys(m).forEach(k => m[k] === undefined && delete m[k]);
   saveSong(s); render(); };
 ACT["m-play"] = b => { const s = songOf(b.dataset.sid), tl = tlOf(s), o = tl.occ.find(x => x.n === +b.dataset.n); if (!o) return; VA.playNotes(tl.notes.filter(x => x.pos === o.pos && !x.tiedInto), o.startMs); };
-AFTER.check = () => paintCrops();
+AFTER.check = () => { paintCrops(); paintDraftStaff(); };
 
 /* 가사 붙이기 #song/<id>/check/lyrics */
 function lyricsView(s){
@@ -251,17 +269,17 @@ function alignView(s, kind){
   if (!A) return `<section class="card stack">${fileBox}<p class="limit">${isMr ? "MR 이 없으면 악보 음과 딸깍으로 불러요." : "원곡은 비교해 듣기에만 써요 — 판정에는 안 써요."}</p></section>`;
   const tl = hasNotes(s) ? tlOf(s) : null, ph = s.phrases || [];
   return `<section class="card stack">
-      <p class="sub">${nm}에서 <b>1마디 첫 박</b>이 몇 초인지 맞춰요. ${A.auto ? `자동 짐작: 음악 시작 ${(A.auto.startMs / 1000).toFixed(2)}초${A.auto.skipMs != null ? ` (그 앞 ${(A.auto.skipMs / 1000).toFixed(1)}초의 짧은 소리는 건너뜀)` : ""}${A.auto.bpm ? " · 빠르기 ♩≈" + A.auto.bpm : ""} — 전주가 바로 시작하면 음악 시작과 1마디가 같아요. 「▶ 1마디부터 딸깍과 같이 듣기」로 확인해요.` : ""}</p>
+      <p class="sub">${nm}에서 <b>1마디 첫 박</b>이 몇 초인지 맞춰요. ${A.auto ? `자동 짐작: 음악 시작 ${(A.auto.startMs / 1000).toFixed(2)}초${A.auto.skipMs != null ? ` (그 앞 ${(A.auto.skipMs / 1000).toFixed(1)}초의 짧은 소리는 건너뜀)` : ""}${A.auto.bpm ? " · 빠르기 ♩≈" + A.auto.bpm : ""} — 전주가 바로 시작하면 음악 시작과 1마디가 같아요. 「1마디부터 딸깍과 같이 듣기」로 확인해요.` : ""}</p>
       <div class="row"><span class="small">1마디 자리</span><b class="big-num num" id="al-off">${(A.offsetMs / 1000).toFixed(2)}초</b>${A.set ? `<span class="st ok">✓ 맞춤</span>` : `<span class="st none">아직 확인 안 함</span>`}</div>
       <div class="btns">${[-500, -50, -10, 10, 50, 500].map(d => `<button class="btn" data-act="al-nudge" data-d="${d}" data-sid="${sid}" data-k="${kind}">${d > 0 ? "+" : "−"}${Math.abs(d) >= 500 ? Math.abs(d) / 1000 + "초" : Math.abs(d) + "ms"}</button>`).join("")}</div>
       <div class="row"><span class="small">악보 빠르기 ♩</span>${stepper("bpm", s.bpm, s.id)}</div>
-      <div class="btns"><button class="btn pri" data-act="al-play" data-sid="${sid}" data-k="${kind}">▶ 1마디부터 딸깍과 같이 듣기</button><button class="btn" data-act="al-stop">■ 멈춤</button></div>
+      <div class="btns"><button class="btn pri" data-act="al-play" data-sid="${sid}" data-k="${kind}">${IC.play} 1마디부터 딸깍과 같이 듣기</button><button class="btn" data-act="al-stop">${IC.stop} 멈춤</button></div>
       <p class="limit">딸깍이 ${nm}의 박과 같이 들리면 맞은 거예요. 늦게 들리면 − , 빠르면 + 로 밀어요.</p></section>
     <section class="card stack"><div class="sec-t">탭으로 맞추기</div>
       <p class="sub">「탭 시작」을 누르면 1마디 2초 앞부터 ${nm}이 나와요. 박에 맞춰 아래 큰 단추를 8번 넘게 눌러요 — 1마디 자리와 빠르기를 계산해요.</p>
-      <div class="btns"><button class="btn" data-act="al-tapgo" data-sid="${sid}" data-k="${kind}">탭 시작</button><button class="btn pri big" data-act="al-tap" style="flex:2 1 auto">탭 · 박마다</button></div>
+      <div class="btns"><button class="btn" data-act="al-tapgo" data-sid="${sid}" data-k="${kind}">탭 시작</button><button class="btn big" data-act="al-tap" style="flex:2 1 auto;min-height:64px">탭 · 박마다</button></div>
       <p class="small num" id="al-tapout">${esc(ALIGN.msg || "")}</p></section>
-    ${tl && ph.length ? `<section class="card stack"><div class="sec-t">소절마다 밀기 <span class="tiny muted">${isMr ? "반주의 전주 · 간주 길이가 악보와 다를 때" : "원곡이 MR · 악보와 구성이 다를 때"}</span></div>${ph.map((p, k) => { const v = (A.nudge || {})[p.id] || 0; return `<div class="row"><span class="small" style="flex:1 1 140px">${esc(p.name || "소절 " + (k + 1))} · <b class="num">${v > 0 ? "+" : ""}${(v / 1000).toFixed(2)}초</b></span>${[-1000, -100, 100, 1000].map(d => `<button class="btn" data-act="al-pn" data-d="${d}" data-p="${esc(p.id)}" data-sid="${sid}" data-k="${kind}">${d > 0 ? "+" : "−"}${Math.abs(d) >= 1000 ? "1초" : "0.1초"}</button>`).join("")}<button class="btn" data-act="orig-phrase" data-sid="${sid}" data-k="${kind}" data-p="${k + 1}">▶ 듣기</button></div>`; }).join("")}</section>` : ""}
+    ${tl && ph.length ? `<section class="card stack"><div class="sec-t">소절마다 밀기 <span class="tiny muted">${isMr ? "반주의 전주 · 간주 길이가 악보와 다를 때" : "원곡이 MR · 악보와 구성이 다를 때"}</span></div>${ph.map((p, k) => { const v = (A.nudge || {})[p.id] || 0; return `<div class="row"><span class="small" style="flex:1 1 140px">${esc(p.name || "소절 " + (k + 1))} · <b class="num">${v > 0 ? "+" : ""}${(v / 1000).toFixed(2)}초</b></span>${[-1000, -100, 100, 1000].map(d => `<button class="btn" data-act="al-pn" data-d="${d}" data-p="${esc(p.id)}" data-sid="${sid}" data-k="${kind}">${d > 0 ? "+" : "−"}${Math.abs(d) >= 1000 ? "1초" : "0.1초"}</button>`).join("")}<button class="btn" data-act="orig-phrase" data-sid="${sid}" data-k="${kind}" data-p="${k + 1}">${IC.play} 듣기</button></div>`; }).join("")}</section>` : ""}
     <section class="card stack">${fileBox}<div class="btns"><button class="btn" data-act="al-done" data-sid="${sid}" data-k="${kind}">맞췄어요</button>${A ? `<button class="btn" data-act="al-del" data-sid="${sid}" data-k="${kind}">${nm} 빼기</button>` : ""}</div></section>`;
 }
 const alignOf = (b) => { const s = songOf(b.dataset.sid), isMr = b.dataset.k === "mr"; return [s, isMr ? s.mr : s.original, (isMr ? "mr:" : "orig:") + s.id]; };

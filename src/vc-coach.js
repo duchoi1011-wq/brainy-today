@@ -83,12 +83,12 @@ function fbCard(s, t){
   const d = f.data;
   return `<section class="card stack" data-learnpick data-learntitle="보컬 코치 · ${esc(s.title)}" data-learnsrc="보컬 코치 피드백">
     <div class="row"><b>코치 · Claude</b><span class="sp"></span>${gpt}</div>
-    ${d.headline ? `<p class="small"><b>${esc(d.headline)}</b></p>` : ""}
-    ${d.evidence.length ? `<div class="ev">${d.evidence.map(e => `<span class="k">${e.m ? esc(posLabel(s, e.m)) + "마디 · " : ""}${esc(e.what)}</span><span class="v">${esc(e.val)}</span><span class="st bad">근거</span>${e.goal ? `<span class="goal">목표 ${esc(e.goal)}</span>` : ""}`).join("")}</div>` : ""}
+    ${d.headline ? `<p class="lead" style="font-size:16px">${esc(d.headline)}</p>` : ""}
+    ${d.evidence.length ? `<div class="ev">${d.evidence.map(e => `<span class="k">${e.m ? esc(posLabel(s, e.m)) + "마디 · " : ""}${esc(e.what)}</span><span class="v">${esc(e.val)}</span><span class="st none">잰 값</span>${e.goal ? `<span class="goal">목표 ${esc(e.goal)}</span>` : ""}`).join("")}</div>` : ""}
     ${d.works ? `<p class="small"><span class="st ok">✓ 잘 된 것</span> ${esc(d.works)}</p>` : ""}
     <div class="mark"><b>바꿀 한 가지${d.change.m ? " · " + esc(posLabel(s, d.change.m)) + "마디" : ""}</b><p>${esc(d.change.text)}</p></div>
     ${d.hope ? `<div class="hope"><b>이렇게 되면 좋겠어요</b> — ${esc(d.hope)}</div>` : ""}
-    ${d.change.m ? `<a class="btn" href="#song/${esc(s.id)}/sing/m${Math.max(1, d.change.m)}-${d.change.m}">${esc(posLabel(s, d.change.m))}마디만 다시</a>` : ""}
+    ${d.change.m ? `<a class="btn" href="#song/${esc(s.id)}/sing/m${Math.max(1, d.change.m)}-${d.change.m}">${IC.again} ${esc(posLabel(s, d.change.m))}마디만 다시</a>` : ""}
     <p class="limit">${d.limit ? esc(d.limit) + " · " : ""}AI는 소리를 직접 듣지 않았어요. 앱이 잰 숫자로 판단해요.</p></section>`;
 }
 

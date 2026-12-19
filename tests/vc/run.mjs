@@ -191,8 +191,15 @@ await test(3, "소절 부르기 — 앞 여유 틀린 음은 판정 밖 · +50¢
   await waitFor(`document.querySelector(".sheet .ev")`, 3000, "마디 창");
   const sh = await text(".sheet");
   ok(/음정/.test(sh) && /¢/.test(sh) && /박자/.test(sh) && /고음/.test(sh) && /추정/.test(sh), "마디 창 근거 " + sh.slice(0, 200));
-  ok(await ev(`!document.querySelector('[data-act="tk-orig"]')`), "원곡이 없는데 원곡 단추가 보임");
-  ok(await ev(`!!document.querySelector('[data-act="tk-rec"]')`), "내 녹음 단추 없음");
+  ok(await ev(`!document.querySelector('.sheet [data-act="cmp"][data-k="orig"]')`), "원곡이 없는데 원곡 단추가 보임");
+  ok(await ev(`!!document.querySelector('.sheet [data-act="cmp"][data-k^="rec:"]')`), "내 녹음 단추 없음");
+  ok(await ev(`!!document.querySelector('.sheet a.cmp-add[href$="/check/orig"]')`), "원곡이 없는데 「원곡 넣기」 줄 없음");
+  /* 같은 자리 바꿔 듣기 — 듣는 중에 악보 음으로 바꾸면 처음이 아니라 지금 시각에서 이어 든다 */
+  await click('.sheet [data-act="cmp"][data-k^="rec:"]'); await sleep(500);
+  const on1 = await ev(`CMP.on && CMP.k.startsWith("rec:")`);
+  await click('.sheet [data-act="cmp"][data-k="score"]'); await sleep(150);
+  ok(on1 && await ev(`CMP.on && CMP.k === "score" && CMP.ms0 > +document.querySelector(".sheet .cmp").dataset.from + 200`), "바꿔 듣기 — 같은 시각에서 이어 듣지 않음");
+  await click('.sheet [data-act="cmp-go"]'); ok(await ev(`!CMP.on`), "멈춤 안 됨");
   await shot("390-take-sheet");
   noErrors();
 });
@@ -208,7 +215,7 @@ await test(4, "다시(맞게) → 바꿀 곳 없음 → 맥 안 부름 · 기록
   ok(/바꿀 곳이 없어요/.test(await text("#view")), "안내 없음");
   await nav(`#log/${SID}`); await sleep(300);
   ok(await ev(`document.querySelectorAll(".heat .hrow").length`) === 2, "기록 줄 2개 아님");
-  await click('a.songrow[href*="/vs/"]'); await sleep(400);
+  await click('a[href*="/vs/"]'); await sleep(400);
   const v = await text("#view"); ok(/좋아짐/.test(v), "비교에 좋아짐 없음");
   await shot("390-log-vs");
   await nav(`#log/${SID}`); await sleep(300); await shot("390-log");

@@ -14,6 +14,18 @@ const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.f
 const DEV = (() => { let d = lsGet("vc.dev", ""); if (!d) { d = "d" + uid(); lsPut("vc.dev", d); } return d; })();
 const ST_WORD = { ok: "✓ 됐어요", warn: "! 거의", bad: "✕ 안 됐어요", none: "— 못 잼" };
 const ST_ICON = { ok: "✓", warn: "!", bad: "✕", none: "—" };
+/* 아이콘 한 벌 — 선 2px · 둥근 끝(공통 app-nav 단추와 같은 결). 판정 표시 ✓ ! ✕ 는 글이라 그대로 둔다 */
+const IC = (() => { const s = (d, fill) => `<svg class="ic" viewBox="0 0 24 24" fill="${fill ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const star = '<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>';
+  return { play: s('<path d="M7.5 5.2v13.6L19 12z"/>', 1), stop: s('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>', 1), again: s('<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/>'),
+    vs: s('<path d="M4 8h14l-3.5-3.5"/><path d="M20 16H6l3.5 3.5"/>'), plus: s('<path d="M12 5v14M5 12h14"/>'), x: s('<path d="M6 6l12 12M18 6 6 18"/>'), chev: s('<path d="M9.5 6l6 6-6 6"/>'),
+    star: s(star, 1), starO: s(star), gear: s('<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'),
+    score: s('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M11 17.5V12l4-1"/><circle cx="9.3" cy="17.5" r="1.7"/>'),
+    mr: s('<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><path d="M20 18a2 2 0 0 1-2 2h-1v-6h3zM4 18a2 2 0 0 0 2 2h1v-6H4z"/>'), orig: s('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/>'),
+    log: s('<path d="M4 17l5-5 4 4 7-7"/><path d="M15 9h5v5"/>'), lyric: s('<path d="M5 7h14M5 12h10M5 17h7"/>') }; })();
+const icx = (n, c) => IC[n].replace('class="ic"', 'class="ic ' + c + '"');
+/* 가사 잇기 — 한글은 붙여(「크게 불러」), 영어는 띄워 */
+const lyJoin = L => { const a = L.filter(Boolean); return a.join(/[가-힣]/.test(a.join("")) ? "" : " "); };
 const prefOf = () => Object.assign({ latencyMs: null, preBars: "auto", reps: 3, mrVol: 0.9, guideVol: 0.35 }, PREF || {});
 
 function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3800); }
