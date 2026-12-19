@@ -80,17 +80,26 @@ console.log("마디 재시도 · 같은 위치의 공통 측정값만 비교 통
 // 악보만 미리 듣기. 녹음 및 파일 재생 없이 선택한 범위의 음만 예약한다.
 const play=c.vmPlay=vm.runInContext("("+views.slice(views.indexOf("async function cmpPlay("),views.indexOf("function previewClock(")).trim()+")",c);
 const foot={id:"sg-foot",dataset:{sid:"sample",a:2,from:0,to:1000}};
-const state={gen:1};
+const state={gen:1,rate:1};
 let scheduled;
 Object.assign(c,{CMP:state,location:{hash:"sing"},songOf:()=>({}),tlOf:()=>guide,
  SING:{span:{pickup:[]},scope:range},cmpOff:()=>state.gen++,cmpMatch:x=>x,
  cmpPaint(){},cmpTick(){},requestAnimationFrame(){},VA:{ctx:()=>({state:"running"}),
- playNotes:async(ns,start)=>{scheduled={ns,start};return 2.5;}}});
+ playNotes:async(ns,start,rate)=>{scheduled={ns,start,rate};return 2.5;}}});
 await play(foot,"score",0);
 assert.equal(scheduled.ns.map(n=>n.pos).join(),"2,3");
 assert.equal(scheduled.start,50);
 assert.equal(state.t0,2.5);
+assert.equal(scheduled.rate,1);
+state.rate=0.5;
 await play(foot,"score",275);
+assert.equal(scheduled.rate,0.5);
+c.VA.outputTime=()=>3;
+const nowAtRate=vm.runInContext("("+views.slice(views.indexOf("function cmpNow("),views.indexOf("\n}",views.indexOf("function cmpNow("))+2)+")",c);
+assert.equal(nowAtRate(),525);
+state.player={currentTime:0.25};
+state.pos=0;
+assert.equal(nowAtRate(),525);
 assert.equal(scheduled.start,275);
 assert.equal(scheduled.ns[0].durMs,25);
 console.log("녹음 전 악보 미리 듣기와 중간 탐색 통과");

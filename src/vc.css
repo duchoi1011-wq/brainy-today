@@ -439,3 +439,7 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .ref-info b{color:var(--accent)}
 .ref-info small{flex-basis:100%;font-size:13px;color:var(--muted)}
 .sheet .ref-info{flex:none}
+.cmp-rate{flex:none;width:74px;height:36px;font:inherit;font-size:16px;font-weight:600;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.cmp-seek{container-type:inline-size}
+@container (max-width:255px){.cmp-total{display:none}}
+@media(max-width:374px){#sg-btns .cmp-seek{gap:4px}}

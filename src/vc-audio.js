@@ -299,7 +299,7 @@ window.VA = (() => {
     }
     if (CLIP) { CLIP.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} }); CLIP = null; }
   }
-  async function playFile(key, start, end, volume, percent){
+  async function playFile(key, start, end, volume, percent, rate=1){
     stopClip(); const ticket=clipTicket;
     audioMode("playback");
     const file=await warm(key);
@@ -308,6 +308,10 @@ window.VA = (() => {
     const data=key.startsWith("rec:") ? listeningCopy(file,percent) : file.blob;
     a.preload="auto"; a.playsInline=true; a.muted=false;
     a.volume=Math.max(0,Math.min(1,volume));
+    a.preservesPitch=true;
+    if ("webkitPreservesPitch" in a) a.webkitPreservesPitch=true;
+    a.defaultPlaybackRate=rate;
+    a.playbackRate=rate;
     a.src=mediaUrl=URL.createObjectURL(data);
     const seek=()=>{ if (a===media && start>0) a.currentTime=start/1000; };
     a.addEventListener("loadedmetadata",seek,{once:true});
@@ -337,12 +341,12 @@ window.VA = (() => {
     const at = c.currentTime + 0.05; if (fromSec >= 0) s.start(at, fromSec, durSec); else if (durSec + fromSec > 0) s.start(at - fromSec, 0, durSec + fromSec);
     CLIP = [s]; return durSec;
   }
-  async function playNotes(notes, fromMs){
+  async function playNotes(notes, fromMs, rate=1){
     stopClip(); audioMode("playback");
     const ticket=clipTicket, c=ctx();
     if (c.state!=="running") await c.resume();
     if (ticket!==clipTicket) return null;
-    const at = c.currentTime + 0.08; CLIP = notes.map(x => blip(at + (x.startMs - fromMs) / 1000, hz(x.midi), x.durMs / 1000 * 0.98, 0.2, "triangle"));
+    const at = c.currentTime + 0.08; CLIP = notes.map(x => blip(at + (x.startMs - fromMs) / 1000 / rate, hz(x.midi), x.durMs / 1000 / rate * 0.98, 0.2, "triangle"));
     return at;
   }
   async function recBuf(tid){ const k = "rec:" + tid; return buffer(k); }

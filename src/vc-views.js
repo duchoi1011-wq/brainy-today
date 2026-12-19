@@ -219,7 +219,8 @@ async function playSrc(s, kind, a, z){
 }
 const playOrig = (s, a, z) => playSrc(s, "orig", a, z);
 /* ── 같은 자리 바꿔 듣기 — 내 녹음 · 원곡 · 악보 음(· 예전 녹음). 원곡 시각과 MR 시각은 같은 마디 같은 박으로 맞춘다. ── */
-const CMP = { volume: 100, el: null, k: "", ms0: 0, t0: 0, to: 0, on: false, raf: 0, gen: 0 };
+const LISTEN_RATES = [0.5, 0.65, 0.75, 0.9, 1];
+const CMP = { rate: 1, volume: 100, el: null, k: "", ms0: 0, t0: 0, to: 0, on: false, raf: 0, gen: 0 };
 function cmpRange(s, a, z){
   const tl = tlOf(s), sp = VCSONG.span(tl, a, z, 0), oz = VCSONG.occAt(tl, z) || VCSONG.occAt(tl, a);
   return sp ? [sp.anchorMs - 300, oz.startMs + oz.lenMs + 300] : null;
@@ -233,7 +234,8 @@ function cmpSeekBar(start, end, volume = false){
   const duration = Math.round(end) - Math.round(start);
   return `<div class="cmp-seek num"><span class="cmp-elapsed">0:00</span>
     <input type="range" class="cmp-range" min="0" max="${duration}" value="0" step="1" aria-label="재생 위치" aria-valuetext="0:00 / ${mmss(duration)}">
-    <span>${mmss(duration)}</span>${volume ? `<button class="cmp-volume" data-act="cmp-volume" aria-expanded="false" aria-label="내 녹음 재생 음량">내 음량</button>` : ""}</div>
+    <span class="cmp-total">${mmss(duration)}</span>
+    <select class="cmp-rate" aria-label="듣기 속도" title="음높이 유지 · 녹음은 1배속">${LISTEN_RATES.map(r=>`<option value="${r}"${CMP.rate===r?" selected":""}>${r}×</option>`).join("")}</select>${volume ? `<button class="cmp-volume" data-act="cmp-volume" aria-expanded="false" aria-label="내 녹음 재생 음량">내 음량</button>` : ""}</div>
     ${volume ? `<label class="cmp-gain num" hidden>녹음 음량<input type="range" class="cmp-level" min="0" max="200" step="5" value="${CMP.volume}" aria-label="내 녹음 보정 후 음량"><output>${CMP.volume}%</output></label>` : ""}`;
 }
 function cmpProgress(el, ms){
@@ -296,7 +298,7 @@ async function cmpPlay(el, k, fromMs){
       const startMs = Math.max(x.startMs, fromMs);
       return { ...x, startMs, durMs: Math.min(x.startMs + x.durMs, to) - startMs };
     });
-    const at=await VA.playNotes(N,fromMs); if (gen !== CMP.gen || at==null) return; CMP.t0=at;
+    const at=await VA.playNotes(N,fromMs,CMP.rate); if (gen !== CMP.gen || at==null) return; CMP.t0=at;
   } else {
     const rec = k.startsWith("rec:"), t = rec && (reviewCache.get(k.slice(4)) || TAKES[k.slice(4)]);
     if (rec && !t?.rec) { toast(NO_REC); return; }
@@ -321,7 +323,7 @@ async function cmpPlay(el, k, fromMs){
     const html=button?.dataset.idleHtml || button?.innerHTML;
     if (button) { button.dataset.job=gen; button.dataset.idleHtml=html; button.setAttribute("aria-busy","true"); button.textContent="…"; }
     try {
-      player = await VA.playFile(key,pos,end,k==="mr" ? prefOf().mrVol : 1,CMP.volume);
+      player = await VA.playFile(key,pos,end,k==="mr" ? prefOf().mrVol : 1,CMP.volume,CMP.rate);
     } finally {
       if (CMP.pending===gen) CMP.pending=0;
       if (button && button.dataset.job===String(gen)) {
@@ -329,10 +331,12 @@ async function cmpPlay(el, k, fromMs){
       }
     }
     if (!player || gen !== CMP.gen || location.hash!==hash) return;
+    // 파일을 불러오는 동안 선택이 바뀔 수 있다.
+    if (player.playbackRate!==CMP.rate) player.playbackRate=CMP.rate;
     el = cmpMatch(el,k); if (!el) { VA.stopClip(); return; }
   }
   el.dataset.k = k; el.dataset.ms = fromMs;
-  Object.assign(CMP, { el, k, player, ms0: fromMs, to, on: true, hash: location.hash, clock, pos }); cmpPaint(); CMP.raf = requestAnimationFrame(cmpTick);
+  Object.assign(CMP, { el, k, player, playRate:CMP.rate, ms0: fromMs, to, on: true, hash: location.hash, clock, pos }); cmpPaint(); CMP.raf = requestAnimationFrame(cmpTick);
 }
 function previewClock(clock,from,beat){
   const fileBeat=clock.fileMs(beat), lead=beat-from;
@@ -347,7 +351,7 @@ function cmpNow(){
     const ms = CMP.player.currentTime*1000;
     return Math.max(CMP.ms0,CMP.clock ? CMP.clock.songMs(ms) : CMP.ms0+ms-CMP.pos);
   }
-  const elapsed = Math.max(0, VA.outputTime(VA.ctx()) - CMP.t0) * 1000;
+  const elapsed = Math.max(0, VA.outputTime(VA.ctx()) - CMP.t0) * 1000 * CMP.playRate;
   return CMP.clock ? Math.max(CMP.ms0, CMP.clock.songMs(CMP.pos + elapsed)) : CMP.ms0 + elapsed;
 }
 function cmpOff(){
@@ -403,6 +407,16 @@ function updateRecVolume(){
   document.querySelectorAll(".cmp-gain").forEach(el => { el.querySelector("input").value = CMP.volume; el.querySelector("output").textContent = CMP.volume + "%"; });
 }
 document.addEventListener("change", e=>{
+  if (e.target.matches?.(".cmp-rate")) {
+    const rate=Number(e.target.value);
+    if (!LISTEN_RATES.includes(rate) || CMP.rate===rate) return;
+    CMP.rate=rate;
+    document.querySelectorAll(".cmp-rate").forEach(select=>select.value=String(rate));
+    if (!CMP.on) return;
+    if (CMP.player) CMP.player.playbackRate=rate;
+    else cmpPlay(CMP.el,CMP.k,cmpCursor(CMP.el)).catch(err=>toast(err.message));
+    return;
+  }
   if (e.target.matches?.(".cmp-level") && CMP.volume && CMP.on && CMP.k.startsWith("rec:"))
     cmpPlay(CMP.el,CMP.k,cmpCursor(CMP.el)).catch(err=>toast(err.message));
 });
