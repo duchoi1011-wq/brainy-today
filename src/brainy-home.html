@@ -490,6 +490,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-stall.js*/
 /*@include home-routine.js*/
 /*@include home-budget.js*/
+/*@include home-alerts.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include workout-log.js*/
@@ -3178,6 +3179,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     document.body.setAttribute("data-tab", S.tab);
     dayHashJump();
     rtHashJump();
+    alHashJump();
     noTDom(app);   // 접힌 칸 · 기록 본문 · 노트 원문까지 화면 글 전부 같은 길로 (T- 머리글 안 냄)
     if (!S.deTried && S.checksLive) setTimeout(dayEndAuto, 0);
     app.querySelectorAll("textarea.grow").forEach(grow);
@@ -3209,6 +3211,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (/^t3/.test(act) && t3Act(act, t, ev)) return;
     if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
     if (rtAct(act, t, ev)) return;
+    if (alAct(act, t)) return;
     if (dayAct(act, t)) return;
     if (mapAct(act, t)) return;
     if (act === "check") { var k = t.getAttribute("data-key"); if (!S.checksLive || (!EDIT_DAY && !rtLive())) { render(); return; }   /* 자정을 넘긴 화면 — 어제 날짜로 체크하지 않음(오늘 루틴 카드에 새로고침 안내) */
@@ -3415,6 +3418,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.doc("marks/wiki").onSnapshot(function (s) { S.marks = s.exists ? s.data() : {}; render(); }, fail);
     db.doc("marks/workout").onSnapshot(function (s) { S.woMarks = s.exists ? s.data() : {}; softRender(); }, fail);
     /* 🔁 내 루틴 목록 (2026-12-19) — 서버에서 한 번 읽어야 rtReady(그 전엔 체크 · 더하기 꺼짐). 쓰는 중엔 결과가 정하고, 실패한 값(rtBad)이 사본으로 다시 와도 안 보인다 */
+    /* 🔔 알림 · 예약 확인 (2026-12-19) — 맥이 올린 예약 작업 결과(읽기만) + 확인 기록(서버에서 한 번 읽은 뒤에만 씀 · 쓰는 중엔 결과가 정함) */
+    db.doc("sync/alerts").onSnapshot(function (s) { S.alDoc = s.exists ? s.data() : null; softRender(); }, fail);
+    db.doc("marks/alerts").onSnapshot(function (s) { if (!(s.metadata && s.metadata.fromCache)) S.alReady = true; if (S.alBusy) return; S.alMarks = s.exists ? s.data() : {}; softRender(); }, fail);
     db.doc("marks/routines").onSnapshot(function (s) {
       var d = RTN.norm(s.exists ? s.data() : null), sig = JSON.stringify(d), live = !(s.metadata && s.metadata.fromCache);
       if (live) { S.rtReady = true; S.rtErr = false; }

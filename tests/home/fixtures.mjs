@@ -43,6 +43,12 @@ export const SEED = {
   "snapshot/wiki": { pages: [{ t: "위키 페이지 하나", a: "영역1", d: 2, tl: "요약 글", u: TODAY, h: [] }] },
   "proj/p1": { id: "p1", name: "가 프로젝트 큰 방향", body: "# 허브\n" + long, tasks: [{ title: "T-강의 실습 마치기 Part 3", status: "진행", due: ago(2), body: "본문" }, { title: "T-광고 세트 만들기", status: "할일", due: "", body: "" }], done: [{ title: "T-끝난 일 하나", done: ago(3) }, { title: "T-끝난 일 둘", done: ago(5) }], cards: [], meetings: [], exportedAt: `${TODAY} 06:00` },
   "vocab/main": { terms: [{ t: "낱말1", d: "뜻1", c: "영역", lv: 1, core: true }, { t: "낱말2", d: "뜻2", c: "영역", lv: 2, core: true }, { t: "낱말3", d: "뜻3", c: "영역", lv: 3 }, { t: "낱말4", d: "뜻4", c: "영역", lv: 4 }] },
+  /* 🔔 알림 · 예약 확인 — 가상 예약 작업 이름만 */
+  "sync/alerts": { updatedAt: `${TODAY}T22:00:00+09:00`, items: [
+    { id: "launchd:a", kind: "launchd", title: "가 백업", when: "매일 23:30", last: `${TODAY}T01:30:00+09:00`, ok: "성공", note: "정상 끝남" },
+    { id: "launchd:c", kind: "launchd", title: "다 정산", when: "매일 05:40", last: `${TODAY}T17:41:00+09:00`, ok: "실패", note: "종료 코드 1" },
+    { id: "claude:b", kind: "claude", title: "나 아침 제안", when: "매일 06:18", last: `${TODAY}T06:30:00+09:00`, ok: "기다림", note: "답 기다림" }
+  ] },
   "marks/prio": { p: { "광고 세트 만들기": "C" }, app: {}, at: {} },
   /* 프로젝트 작업실(pw_app.py) 문서 — 이름으로 맞춘다. 광고 세트 만들기는 광고 실습 C1 과와 이어 둠 */
   "pw.data/main": { updatedAt: `${TODAY}T06:00:00+09:00`, projects: [], today: [], tasks: [

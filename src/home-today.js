@@ -21,6 +21,7 @@
     /* 🔁 오늘 루틴이 맨 위 첫 카드(2026-12-19 동욱 「삶에서 반복적으로 진행해야 될 게 루틴이고 브레이닝홈에서 첫 체크 돼야 되는 일」) — 기존 기록 칸 + 내 루틴, 그다음 🗓 오늘 하루 */
     h += routineSection(m);
     h += daySection();
+    h += alertsSection();
     if (!dayItems().length) h += stepCard(m);
     if (!m) return h + morningCard(canCmd, true) + repHtml + emptyMain();
     h += stallLine();   /* 멈춘 프로젝트 한 줄 알림 → #work/tree (2026-12-19) */
@@ -254,6 +255,43 @@
     rtSave(res, res.item ? "「" + res.item.title + "」 고쳤어요 · " + rtWhenMsg(res.item) : "").then(function (ok) { if (ok) { S.rtEd = null; render(); } });
   }
   /* 주소 #today/routine — 이 카드로(들어올 때 한 번). 「오늘 하루로 건너뛰기」는 #today/day 로 주소를 바꾸고 그 칸으로 */
+  /* ---------- 🔔 알림 · 예약 확인 (#today-alerts · 주소 #today/alerts, 2026-12-19 동욱 「예약 같은 후크와 그걸 컨펌하는 역할을 이 브레이닝 홈에서」).
+     재료 sync/alerts(맥 alerts_app.py) · 확인 marks/alerts — 서버에서 한 번 읽은 뒤에만 쓰고(S.alReady) 실패하면 되돌림. 계산은 home-alerts.js ALERTS */
+  function alWhen(iso) { return iso ? iso.slice(5, 10).replace("-", "/") + " " + iso.slice(11, 16) : "기록 없음"; }
+  function alRow(x, fresh) {
+    var ico = x.ok === "실패" ? "⛔" : x.ok === "기다림" ? "✋" : x.ok === "성공" ? "✓" : x.ok === "도는 중" ? "⏳" : "?";
+    var ok = S.alReady && !S.alBusy && !!S.db && !S.readOnly;
+    return '<li class="al-row' + (ALERTS.needs(x) ? " al-bad" : "") + '"><div class="al-main"><b>' + ico + " " + esc(x.title) + '</b><span class="small muted">' + esc(ALERTS.kindLabel(x.kind)) + " · " + esc(x.when || "") + " · 마지막 " + esc(alWhen(x.last)) + '</span><span class="small">' + esc(x.ok) + (x.note ? " — " + esc(x.note) : "") + "</span></div>" +
+      (fresh && x.last ? '<button class="btn al-btn" data-act="alsee" data-id="' + esc(x.id) + '"' + (ok ? "" : " disabled") + ' aria-label="' + esc(x.title) + ' 결과 확인">✓ 확인</button>' : "") + "</li>";
+  }
+  function alertsSection() {
+    var src = S.alDoc, sp = ALERTS.split(src, S.alMarks), h = '<section class="section al" id="today-alerts" aria-labelledby="al-h"><div class="progress-row"><div><h2 id="al-h">🔔 알림 · 예약 확인' +
+      (sp.nBad ? ' <span class="al-badge" aria-label="확인 안 한 실패 · 기다림 ' + sp.nBad + '개">' + sp.nBad + "</span>" : "") + '</h2><p class="small muted">맥에 걸어 둔 예약 작업이 언제 돌았고 어땠는지 · 보고 나면 ✓ 확인' + (src && src.updatedAt ? " · 맥이 본 시각 " + esc(alWhen(src.updatedAt)) : "") + "</p></div></div>";
+    if (!src || !(src.items || []).length) return h + '<p class="small muted" role="status">맥에서 아직 안 올라왔어요 — 맥이 켜져 있으면 몇 분 안에 떠요.</p></section>';
+    if (S.alMsg) h += '<p class="small' + (S.alMsg.err ? " err" : "") + '" role="status">' + esc(S.alMsg.t) + "</p>";
+    if (!S.alReady) h += '<p class="small muted" role="status">확인 기록을 서버에서 읽는 중이에요…</p>';
+    if (sp.fresh.length) h += '<ul class="al-list">' + sp.fresh.map(function (x) { return alRow(x, true); }).join("") + '</ul><button class="btn al-btn al-all" data-act="alall"' + (S.alReady && !S.alBusy ? "" : " disabled") + ">모두 확인 (" + sp.fresh.length + ")</button>";
+    else h += '<p class="small muted">새 결과가 없어요 — 다 확인했어요.</p>';
+    if (sp.done.length) h += '<details class="fold al-done"><summary><span>확인함 ' + sp.done.length + "개</span></summary><ul class=\"al-list\">" + sp.done.map(function (x) { return alRow(x, false); }).join("") + "</ul></details>";
+    return h + "</section>";
+  }
+  function alSave(res, msg) {
+    if (!res.changed || !S.db || S.readOnly || !S.alReady || S.alBusy) return;
+    var prev = S.alMarks; S.alMarks = res.doc; S.alBusy = true; S.alMsg = null; render();
+    S.db.doc("marks/alerts").set(res.doc).then(function () { S.alBusy = false; S.alMsg = { t: msg }; render(); },
+      function (e) { S.alBusy = false; S.alMarks = prev; S.alMsg = { t: "저장하지 못해 되돌렸어요 (" + ((e && e.code) || "연결 확인") + ") — 잠시 뒤 다시 해 주세요", err: true }; render(); });
+  }
+  function alAct(act, t) {
+    if (act === "alsee") { alSave(ALERTS.see(S.alMarks, S.alDoc, [t.getAttribute("data-id")]), "확인했어요"); return true; }
+    if (act === "alall") { alSave(ALERTS.seeAll(S.alMarks, S.alDoc), "모두 확인했어요"); return true; }
+    return false;
+  }
+  function alHashJump() {
+    if (location.hash !== "#today/alerts" || S.tab !== "today") { S.alJumped = ""; return; }
+    if (S.alJumped) return; S.alJumped = "1";
+    var go = function () { if (location.hash !== "#today/alerts") return; dayStopRestore(); var el = document.getElementById("today-alerts"); if (el) el.scrollIntoView({ block: "start" }); };
+    setTimeout(go, 0); setTimeout(go, 120);
+  }
   function rtHashJump() {
     if (location.hash !== "#today/routine" || S.tab !== "today") { S.rtJumped = ""; return; }
     if (S.rtJumped) return; S.rtJumped = "1";

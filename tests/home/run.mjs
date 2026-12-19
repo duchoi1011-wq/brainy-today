@@ -1055,6 +1055,30 @@ await test(25, "한눈에 나무 보기(#work/tree) · 멈춘 프로젝트 칸 �
   await size(1280, 900);
 });
 
+await test(26, "알림 · 예약 확인 — 실패가 위 · 배지 · ✓ 확인은 marks/alerts 에 그 실행 시각 · 모두 확인 · 확인함 접기 · #today/alerts · 폰 44px", async () => {
+  await size(1280, 900); await home("#today/alerts");
+  await waitFor(`document.querySelector('#today-alerts .al-row')`, 6000, "알림 카드");
+  const rows = () => ev(`[...document.querySelectorAll('#today-alerts > .al-list .al-row b')].map(b => b.textContent)`);
+  const r0 = await rows();
+  ok(/다 정산/.test(r0[0]) && /나 아침/.test(r0[1]) && r0.length === 3, "순서: " + r0);
+  ok((await ev(`(document.querySelector('#today-alerts .al-badge') || {}).textContent`)) === "2", "배지 2 아님");
+  await waitFor(`!document.querySelector('[data-act="alsee"][disabled]')`, 4000, "서버 읽은 뒤 단추 켜짐");
+  await click('[data-act="alsee"][data-id="launchd:c"]');
+  await waitFor(`(((window.__fakeDocs()["marks/alerts"] || {}).data || {}).seen || {})["launchd:c"] === "${TODAY}T17:41:00+09:00"`, 4000, "확인 저장");
+  await waitFor(`(document.querySelector('#today-alerts .al-badge') || {}).textContent === "1"`, 3000, "배지 1");
+  ok(/확인함 1개/.test(await ev(`document.querySelector('#today-alerts .al-done summary').textContent`)), "확인함 접기");
+  await click('[data-act="alall"]');
+  await waitFor(`Object.keys(((window.__fakeDocs()["marks/alerts"] || {}).data || {}).seen || {}).length === 3`, 4000, "모두 확인 저장");
+  await waitFor(`!document.querySelector('#today-alerts .al-badge') && /새 결과가 없어요/.test(document.getElementById('today-alerts').textContent)`, 3000, "모두 확인 뒤");
+  await size(390, 844, true); await home("#today/alerts", false);
+  await waitFor(`document.querySelector('#today-alerts .al-done')`, 6000, "폰 카드");
+  await ev(`document.querySelector('#today-alerts .al-done').open = true, true`);
+  const m = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#today-alerts .al-btn, #today-alerts summary')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent) })`);
+  ok(m.over <= 0 && !m.small.length, "폰 넘침 · 작은 단추: " + JSON.stringify(m));
+  await shot("26-alerts-phone");
+  await size(1280, 900);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);
