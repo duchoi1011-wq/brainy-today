@@ -608,7 +608,7 @@
   }
   function dayRecRow(r, w) {
     var on = !!(S.dayMore && S.dayMore[r.key]), t = r.t, ta = t && taskApp(t);
-    var h = '<li class="dq-r dq-rec" data-k="' + esc(r.key) + '"><span class="dq-ck dq-rk" aria-hidden="true">+</span><div class="dq-tx"><b>' + esc(r.text) + '</b><span class="dq-meta">' +
+    var h = '<li class="dq-r dq-rec" data-k="' + esc(r.key) + '"><button type="button" class="dq-ck dq-rk" data-act="dayadd" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 오늘에 담기" title="오늘에 담기">＋</button><div class="dq-tx"><b>' + esc(r.text) + '</b><span class="dq-meta">' +
       (r.why.length ? '<span class="dq-why">' + esc(r.why.join(" · ")) + "</span>" + (t ? ' <span class="small muted">' + esc(dayWhere(t)) + "</span>" : "") : '<span class="small muted">' + esc(t ? dayWhere(t) : "") + "</span>") + (r.next ? ' <span class="small muted">▶ ' + esc(clip(r.next, 60)) + "</span>" : "") + "</span></div>";
     h += '<div class="dq-rb"><button type="button" class="btn quiet" data-act="dayadd" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 오늘에 담기">오늘에 담기</button>' +
       '<button type="button" class="btn quiet" data-act="daypick" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 바로 시작">▶</button>' +

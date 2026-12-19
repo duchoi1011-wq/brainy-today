@@ -41,4 +41,11 @@ ul.rt-list, ul.rt-mng { list-style: none; margin: 0; padding: 0; display: grid; 
 .rt-del { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--warn-soft); }
 .rt-del p { margin: 0; }
 .rt-del .btn.danger { color: var(--warn); border-color: var(--warn); font-weight: 600; }
+.rt-days-l { font-size: 12px; }
+.rt-set { margin-left: auto; min-height: 32px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.rt-set:hover { border-color: var(--accent); }
+.rt-set:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rt-set[disabled] { color: var(--muted); cursor: default; }
+.rt-item > .rt-edit { margin: 2px 0 6px; }
+@media (pointer: coarse), (max-width: 600px) { .rt-set { min-height: 44px; padding: 8px 12px; } }
 @media (pointer: coarse), (max-width: 600px) { .rt-mb .btn, .rt-add .btn, .rt-days .chip, .rt-recs .chip, .rt-when input, .rt-when select, .rt-edit input[type="text"] { min-height: 44px; } .rt-days .rt-dw { min-width: 44px; } .rt-proj { padding: 10px 0; } }

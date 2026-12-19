@@ -949,6 +949,16 @@ await test(24, "기록 루틴 — 경건생활 · QnA · 운동 · 지출 · 스
   await click('#today-checks .rt-due #wchk-spend');
   await waitFor(`((window.__fakeDocs()["checks/${TODAY}"] || {}).data || { items: {} }).items.spend === true`, 4000, "지출 체크 저장(기록 칸 items 그대로)");
   await waitFor(`/2\\/4/.test(document.querySelector('#today-checks .ring').textContent)`, 3000, "고리 2/4");
+  /* 오늘 루틴 줄에서 바로 시간 · 요일 정하기(2026-12-19 동욱 「기존 루틴도 시간별 평일 등등 잘 지정할 수 있게」) — 관리 칸을 안 열어도 그 줄 아래에 고치기 칸 */
+  ok(await ev(`[...document.querySelectorAll('#today-checks .rt-due .rt-item')].every(d => d.querySelector('.rt-meta [data-act="rtedgo"]'))`), "루틴 줄마다 시간 · 요일 단추가 없음");
+  await click('#today-checks .rt-due [data-act="rtedgo"][data-id="rec-qna"]');
+  await waitFor(`document.querySelector('#today-checks .rt-due .rt-item > .rt-edit #rt-ed-time')`, 3000, "줄 아래 고치기 칸");
+  await setv("rt-ed-time", "21:40");
+  await click('#today-checks .rt-due .rt-edit [data-act="rteday"][data-days=""]');
+  await waitFor(`(() => { const e = document.getElementById('rt-ed-time'); return e && e.value === "21:40"; })()`, 3000, "요일 칩 누른 뒤에도 쓴 시간이 남음");
+  await click('#today-checks .rt-due .rt-edit [data-act="rtedsave"]');
+  await waitFor(`(() => { const r = ((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.id === "rec-qna"); return r && r.time === "21:40"; })()`, 4000, "줄에서 고친 시간 저장");
+  await waitFor(`!document.querySelector('#today-checks .rt-due .rt-edit')`, 3000, "저장 뒤 고치기 칸 닫힘");
   /* 관리 열기 → 지출 고치기: 이름 · 시간 · 프로젝트 */
   await click('[data-act="fold"][data-k="rtEdit"]');
   await waitFor(`document.querySelector('[data-act="rted"][data-id="rec-spend"]')`, 3000, "고치기 단추");
