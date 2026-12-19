@@ -70,7 +70,7 @@ section { display: grid; gap: 12px; }
 .top .brand > * { min-width: 0; }
 .top .sub { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .top .links { font-size: 12px; color: var(--muted); }
-.top .links a, .top .links .out { color: inherit; display: inline-flex; align-items: center; min-height: 44px; margin-block: -13px; }
+.top .links a, .top .links .out { color: inherit; display: inline-flex; align-items: center; min-height: 44px; margin-block: -13px -5px; }   /* 44px 누를 곳은 위로 13px · 아래로 5px 만 넓힘(줄 밑 8px 띄움) — 아래로 13px 넓히면 밑 단추(동기화 · 브랜드)와 누르는 영역이 겹쳐 그 자리를 누르면 로그아웃이 눌렸다 (2026-12-19 Codex 재검수) */
 .top .links .out { font: inherit; background: none; border: 0; padding: 0; text-decoration: underline; }
 .top .back { display: none; }
 body.work .top .back { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; font-weight: 600; text-decoration: none; }

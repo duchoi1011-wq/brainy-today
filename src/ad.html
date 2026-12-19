@@ -52,7 +52,7 @@ button:disabled { cursor: default; opacity: .55; }
 .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 20px; }
 .top .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .top .links { font-size: 12px; color: var(--muted); }
-.top .links a, .top .links .out { color: inherit; display: inline-flex; align-items: center; min-height: 44px; margin-block: -13px; }
+.top .links a, .top .links .out { color: inherit; display: inline-flex; align-items: center; min-height: 44px; margin-block: -13px -5px; }   /* 44px 누를 곳은 위로 13px · 아래로 5px 만 넓힘(줄 밑 8px 띄움) — 아래로 13px 넓히면 밑 단추(동기화 · 브랜드)와 누르는 영역이 겹쳐 그 자리를 누르면 로그아웃이 눌렸다 (2026-12-19 Codex 재검수) */
 .top .links .out { font: inherit; background: none; border: 0; padding: 0; text-decoration: underline; }
 .views { display: inline-flex; background: var(--sunk); border-radius: 999px; padding: 4px; gap: 2px; }
 .views a { text-decoration: none; color: var(--muted); padding: 8px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; }
@@ -399,12 +399,13 @@ body.work .lesson { gap: 10px; }
 body.work .lesson .lhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body.work .book { gap: 16px; }
 .top-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+@media (max-width:760px){#bsync-slot #bsync{max-width:140px}#bsync-slot{min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end;row-gap:8px}}   /* 폰: 「지난 화면 · 맞추는 중…」 같은 긴 글이어도 동기화 · ✦ · AI 가 한 줄 화면 안 — 넘치는 글은 줄임표 (2026-12-19 · 전엔 390 에서 오른쪽 6px 넘침) */
 @media (max-width:360px){#bsync-slot #bsync{max-width:76px}}   /* 320 폭: 동기화 · ✦ · 이 앱의 AI 가 8px 씩 띄워도 화면 안에 — 동기화 글은 줄임표, 전부는 누르면 · 이름표 (2026-12-19 · 전엔 AI 단추가 오른쪽 30~44px 밖) */
 @media (max-width: 760px) { body.work .top .links { display: none; } body.work #ad-toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   /* 폰 머리말 — grid 3칸(제목 · 맥 알약 · AI 단추)이 제목 칸을 한 글자 폭으로 눌렀다(작업 모드 171px · 크게 읽기 336px). 줄바꿈 되는 한 묶음으로 */
   .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
   .top .brand { flex: 1 1 180px; min-width: 0; }
-  .top-end { flex: none; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .top-end { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
   /* 작업 모드 폰 머리말 한 줄 — 「← 오늘」 · 맥 알약 · AI 단추. grid 3칸이 제목 칸을 한 글자 폭으로 눌러 171px 이 되던 것 (2026-12-18 390 검수) */
   body.work .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
   body.work .top .brand { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; gap: 8px; }
