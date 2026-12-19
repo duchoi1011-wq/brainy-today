@@ -14,7 +14,8 @@
    19 모든 태스크 · 프로젝트 상세 — 프로젝트 묶음 · 상태 칸(진행 · 다음 · 보류 · 끝) 개수, 처음엔 진행만, 전체 펼치기 · 접기, 거르면 걸린 칸 펼침
    20 태스크 한 줄 — 눌러 자세히 · 조작 열고 닫기, 저장 · 다시 그리기 · 지도 갔다 뒤로 · 다른 앱 다녀와도 그대로, 오늘 탭 줄은 예전처럼 다 보임, 폰 44px
    22 자동 A~D(근거 · 직접 바꾸기 · 자동으로) · 보류 확인함(바로가기 · 사유 · 유지 확인 · 사유 바뀌면 다시 · 되돌리기)
-   21 정본 프로젝트 순서 — 목록 순서를 바꾸고 손자 프로젝트를 더해도 지도 · 모든 태스크가 같은 순서, 지도 「지금 · 다음」 = 상세 칸 첫 줄(중요도 › 기한 › 이름) */
+   21 정본 프로젝트 순서 — 목록 순서를 바꾸고 손자 프로젝트를 더해도 지도 · 모든 태스크가 같은 순서, 지도 「지금 · 다음」 = 상세 칸 첫 줄(중요도 › 기한 › 이름)
+   24 기록 루틴(2026-12-19) — 기본 다섯이 루틴 · 나머지 기록은 접힘 · 시간 순 · 프로젝트 링크 · 고치기(이름 · 요일 · 시간 · 프로젝트) · 지우기(묻고 · 되살리기) · 새 루틴 · 기록 칸 더하기 · 폰 44px */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -930,6 +931,82 @@ await test(23, "단독 태스크 — project 가 빈 일은 오류가 아닌 정
   await go("/home/index.html#work/p/" + encodeURIComponent("미소속"), { fresh: false });
   await waitFor(`/미소속/.test(document.querySelector('#app .head').textContent)`, 5000, "실제 미소속 프로젝트 상세");
   ok(await ev(`!/어디에도 없는 일/.test(document.getElementById('app').textContent)`), "단독 태스크가 같은 이름의 실제 프로젝트에 섞여 들어감");
+});
+
+await test(24, "기록 루틴 — 경건생활 · QnA · 운동 · 지출 · 스킨케어가 루틴, 나머지 기록은 접어서 · 시간 · 프로젝트 · 고치기 · 지우기 · 되살리기 · 기록 칸 더하기", async () => {
+  await size(1280, 900); await home("#today");
+  const R = () => ev(`(window.__fakeDocs()["marks/routines"] || {}).data || null`);
+  const setv = (id, v) => ev(`(() => { const e = document.getElementById(${JSON.stringify(id)}); if (!e) return false; e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await waitFor(`document.querySelector('#today-checks .rt-due')`, 6000, "오늘 루틴 목록");
+  const due = () => ev(`[...document.querySelectorAll('#today-checks .rt-due .rt-item')].map(i => { const c = i.querySelector('.crow'); return c ? c.id : "ck:" + i.querySelector('.rt-t').textContent; })`);
+  const other = () => ev(`[...document.querySelectorAll('#today-checks .rt-other .crow')].map(r => r.id)`);
+  /* 처음 — 기본 다섯 중 기록 칸이 있는 넷(자료에 스킨케어 칸 없음)이 루틴, 저널 · 식단은 그 밖의 기록 */
+  ok(JSON.stringify(await due()) === JSON.stringify(["row-worship", "row-qna", "row-workout", "row-spend"]), "처음 오늘 루틴: " + await due());
+  ok(JSON.stringify(await other()) === JSON.stringify(["row-journal", "row-meal"]), "그 밖의 기록: " + await other());
+  ok(/1\/4/.test(await text('#today-checks .ring')), "진행 고리(자료에 경건생활 체크 하나): " + await text('#today-checks .ring'));
+  ok(await R() === null, "아무것도 안 했는데 루틴 목록을 저장함");
+  /* 기록 루틴 체크 = 그 기록 칸(items) 그대로 */
+  await click('#today-checks .rt-due #wchk-spend');
+  await waitFor(`((window.__fakeDocs()["checks/${TODAY}"] || {}).data || { items: {} }).items.spend === true`, 4000, "지출 체크 저장(기록 칸 items 그대로)");
+  await waitFor(`/2\\/4/.test(document.querySelector('#today-checks .ring').textContent)`, 3000, "고리 2/4");
+  /* 관리 열기 → 지출 고치기: 이름 · 시간 · 프로젝트 */
+  await click('[data-act="fold"][data-k="rtEdit"]');
+  await waitFor(`document.querySelector('[data-act="rted"][data-id="rec-spend"]')`, 3000, "고치기 단추");
+  const btns = await ev(`[...document.querySelectorAll('.rt-m')].map(li => [...li.querySelectorAll('.rt-mb .btn')].map(b => b.textContent).join("|"))`);
+  ok(btns.every(b => /고치기/.test(b) && /지우기/.test(b) && /쉬기|다시 켜기/.test(b)), "줄마다 고치기 · 쉬기 · 지우기: " + btns);
+  await click('[data-act="rted"][data-id="rec-spend"]');
+  await waitFor(`document.getElementById('rt-ed-title')`, 3000, "고치기 칸");
+  await setv("rt-ed-title", "지출 기록"); await setv("rt-ed-time", "06:30"); await setv("rt-ed-proj", "다 프로젝트 따로");
+  await click('[data-act="rteday"][data-id="rec-spend"][data-days="1,2,3,4,5"]');   /* 다시 그려도 쓴 값 남는지 */
+  ok(await ev(`document.getElementById('rt-ed-title').value === "지출 기록" && document.getElementById('rt-ed-time').value === "06:30"`), "요일 누르니 쓴 이름 · 시간이 사라짐");
+  await click('[data-act="rteday"][data-id="rec-spend"][data-days=""]');
+  await click('[data-act="rtedsave"][data-id="rec-spend"]');
+  await waitFor(`(() => { const d = (window.__fakeDocs()["marks/routines"] || {}).data; const r = d && d.list.find(x => x.id === "rec-spend"); return r && r.time === "06:30" && r.proj === "다 프로젝트 따로" && r.title === "지출 기록" && !r.days.length && d.recSeeded; })()`, 4000, "고친 값 저장");
+  ok((await R()).list.length === 5, "기본 다섯이 같이 저장 안 됨");
+  ok((await due())[0] === "row-spend", "시간 정한 지출이 맨 앞이 아님: " + await due());
+  const meta = await ev(`(() => { const i = document.querySelector('#today-checks .rt-due .rt-item'); const a = i.querySelector('.rt-meta a'); return { t: i.querySelector('.rt-meta').textContent, href: a && a.getAttribute('href'), lbl: i.querySelector('.lbl').textContent }; })()`);
+  ok(/06:30/.test(meta.t) && meta.href === "#work/p/" + encodeURIComponent("다 프로젝트 따로") && meta.lbl === "지출 기록", "시간 · 프로젝트 줄 · 이름: " + JSON.stringify(meta));
+  /* 지우기 — 한 번 더 묻고 · 기록 칸은 그 밖의 기록으로 · 되살리기 */
+  await click('[data-act="rtdel"][data-id="rec-qna"]');
+  await waitFor(`document.querySelector('.rt-del [data-act="rtdelyes"]')`, 3000, "지울까요");
+  ok(!!(await R()).list.find(x => x.id === "rec-qna"), "묻기만 했는데 지움");
+  await click('[data-act="rtdelno"]'); ok(await ev(`!document.querySelector('.rt-del')`), "취소가 안 닫힘");
+  await click('[data-act="rtdel"][data-id="rec-qna"]'); await click('.rt-del [data-act="rtdelyes"]');
+  await waitFor(`!(window.__fakeDocs()["marks/routines"].data.list.find(x => x.id === "rec-qna"))`, 4000, "지우기 저장");
+  ok(!(await due()).includes("row-qna") && (await other()).includes("row-qna"), "지운 QnA 가 그 밖의 기록으로 안 감: " + await due() + " / " + await other());
+  ok(await ev(`!!document.querySelector('[data-act="rtaddrec"][data-key="qna"]')`), "지운 기록 칸을 다시 루틴으로 더할 단추 없음");
+  await click('[data-act="rtundo"]');
+  await waitFor(`(window.__fakeDocs()["marks/routines"].data.list.findIndex(x => x.id === "rec-qna")) === 1`, 4000, "제자리로 되살리기");
+  ok((await due()).includes("row-qna"), "되살린 QnA 가 오늘 루틴에 없음");
+  /* 새 루틴 — 시간 · 프로젝트 같이 */
+  await setv("rt-new", "물 2L 마시기"); await setv("rt-new-time", "08:00"); await setv("rt-new-proj", "가 프로젝트 큰 방향");
+  await click('[data-act="rtadd"]');
+  await waitFor(`(window.__fakeDocs()["marks/routines"].data.list.some(x => x.title === "물 2L 마시기" && x.time === "08:00" && x.proj === "가 프로젝트 큰 방향" && !x.rec))`, 4000, "새 루틴 저장");
+  ok(JSON.stringify((await due()).slice(0, 2)) === JSON.stringify(["row-spend", "ck:물 2L 마시기"]), "시간 순(06:30 → 08:00): " + await due());
+  ok(await ev(`document.getElementById('rt-new').value === "" && document.getElementById('rt-new-time').value === ""`), "더한 뒤 칸이 안 비워짐");
+  /* 기록 칸을 루틴으로 — 저널 */
+  await click('[data-act="rtaddrec"][data-key="journal"]');
+  await waitFor(`(window.__fakeDocs()["marks/routines"].data.list.some(x => x.rec === "journal"))`, 4000, "저널 루틴 저장");
+  ok((await due()).includes("row-journal") && !(await other()).includes("row-journal"), "저널이 루틴으로 안 옮겨짐");
+  /* 쓰던 기록 칸 이름을 직접 써도 기록 루틴(같은 이름 거절 아님) */
+  await setv("rt-new", "식단"); await click('[data-act="rtadd"]');
+  await waitFor(`(window.__fakeDocs()["marks/routines"].data.list.some(x => x.rec === "meal"))`, 4000, "식단 이름으로 기록 루틴");
+  ok((await other()).length === 0 && !(await ev(`document.querySelector('#today-checks .rt-other')`)), "다 루틴인데 그 밖의 기록 칸이 남음");
+  await ev(`document.getElementById('today-checks').scrollIntoView(), true`); await shot("24-routine-pc");
+  /* 다시 열어도 그대로(서버 값) */
+  await home("#today", false);
+  await waitFor(`document.querySelector('#today-checks .rt-due')`, 6000, "다시 연 오늘 루틴");
+  ok((await due())[0] === "row-spend" && (await due()).includes("ck:물 2L 마시기"), "다시 열면 순서가 다름: " + await due());
+  /* 폰 390 — 넘침 없음 · 관리 단추 · 칸 44px */
+  await size(390, 844, true); await home("#today", false);
+  if (await ev(`document.querySelector('[data-act="fold"][data-k="rtEdit"]').getAttribute('aria-expanded') !== "true"`)) await click('[data-act="fold"][data-k="rtEdit"]');
+  await waitFor(`(() => { const b = document.querySelector('[data-act="rted"]'); return b && b.offsetParent; })()`, 3000, "폰 관리 펼침");
+  await click('[data-act="rted"][data-id="rec-spend"]'); await waitFor(`document.getElementById('rt-ed-time')`, 3000, "폰 고치기 칸");
+  const m = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, seen: [...document.querySelectorAll('#today-checks .rt-mb .btn, #today-checks .rt-when input, #today-checks .rt-when select, #rt-ed-title')].filter(b => b.offsetParent).length, small: [...document.querySelectorAll('#today-checks .rt-mb .btn, #today-checks .rt-when input, #today-checks .rt-when select, #rt-ed-title, #today-checks .rt-recs .chip')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.id || b.textContent) })`);
+  ok(m.seen >= 10, "폰에서 관리 단추 · 칸이 안 보임(접힘?): " + m.seen);
+  ok(m.over <= 0 && !m.small.length, "폰 넘침 · 작은 단추: " + JSON.stringify(m));
+  await ev(`document.getElementById('rt-ed-title').scrollIntoView({ block: "center" }), true`); await shot("24-routine-phone-edit");
+  await size(1280, 900);
 });
 
 P.close(); chrome.close(); server.close();

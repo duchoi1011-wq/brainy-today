@@ -519,7 +519,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     ledger: null, morning: null, cmds: [], cfg: {}, mcp: null, mcpOff: false,
     cal: {}, calDay: null, reports: [], ans: {}, ansBusy: {}, ansMsg: {}, lgSel: {}, ic: {}, icQ: {}, icBusy: {}, lgT: {}, lgQ: {}, lgAsk: {}, lgCmdLocal: {}, lgBusy: false, lgMsg: "", tw: {}, twRun: {}, twDraft: {}, noteView: null, tasklog: [], tlDraft: {}, tlBusy: {}, tlMsg: {},
     day: null, dayYd: null, dayReady: false, dayDraft: "", dayMsg: null, dayMore: {}, dayEdit: null, dayEdDraft: null, dayUndo: null, dayListen: false, dayPlan: null,
-    rt: [], rtReady: false, rtErr: false, rtBusy: false, rtBad: null, rtMsg: null, rtPend: {}, rtDraft: "", rtNewDays: [], rtEd: null,   /* 🔁 내 루틴 (home-today.js routineSection · RTN) */
+    rt: [], rtReady: false, rtErr: false, rtBusy: false, rtBad: null, rtMsg: null, rtPend: {}, rtDraft: "", rtNewDays: [], rtNewTime: "", rtNewProj: "", rtEd: null, rtDel: null, rtUndo: null,   /* 🔁 내 루틴 (home-today.js routineSection · RTN) */
     prio: {}, prioReady: false, prioSaving: {}, prioDone: {}, prioBad: {}, prioMsg: "", tkAppOpen: null, tkFilter: {}, tkOpen: {}, tkFoldMsg: "",
     triggers: null, trigState: "idle", trigMsg: "", trigAt: 0, cmdText: "", autoState: {}, nrDraft: {}, moBusy: false, moMsg: null, retrying: {}, thOpen: {}, exp: {}, dl: null, insta: [], igThumb: {}, igCap: {}, igBusy: {}, igMsg: {}, igOpen: {}, igFix: {}, cmdBusy: false, cmdMsg: "", midBusy: false, midMsg: null, fireAsk: null, fired: {}
   };
@@ -3247,7 +3247,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "goops") { S.tab = "notes"; S.noteView = "led"; render(); window.scrollTo(0, 0); return; }
     if (act === "dayend") { dayEndRun(t.getAttribute("data-v"), true); return; }
     if (act === "calday") { S.calDay = t.getAttribute("data-v"); render(); return; }
-    if (act === "writerow" || act === "gowrite") { var wk = t.getAttribute("data-key"); if (S.tab !== "today") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today"); lastHash = location.hash; } catch (e) {} } S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} if (DETAIL[wk]) S.openRow[wk] = true; render(); var rowEl = document.getElementById("row-" + wk); if (rowEl) rowEl.scrollIntoView({ block: "start" }); return; }
+    if (act === "writerow" || act === "gowrite") { var wk = t.getAttribute("data-key"); if (S.tab !== "today") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today"); lastHash = location.hash; } catch (e) {} } S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} if (DETAIL[wk]) S.openRow[wk] = true; S.thOpen.rtOther = true; render(); var rowEl = document.getElementById("row-" + wk);   /* 오늘 루틴이 아닌 기록 칸은 「그 밖의 기록」 접기 안 — 펼쳐서 그 칸으로 */ if (rowEl) rowEl.scrollIntoView({ block: "start" }); return; }
     if (act === "stepchk") { toggleStep(t.getAttribute("data-key"), t.getAttribute("data-v")); return; }
     if (act === "twstep") { var tt1 = t.getAttribute("data-title"), si = +t.getAttribute("data-i"), cur1 = twSteps(tt1)[si]; twSave(tt1, function (w) { w.steps = w.steps || {}; w.steps[si] = !(cur1 && cur1.done); w.log = (w.log || []).concat([{ at: new Date().toISOString(), text: (cur1 && cur1.done ? "☐ 해제 " : "☑ 완료 ") + (si + 1) + ". " + clip(cur1 ? cur1.text : "", 60) }]); }); return; }
     if (act === "twgo") { var tt2 = t.getAttribute("data-title"); var el2 = document.querySelector('textarea[data-tw="' + CSS.escape(tt2) + '"]'); if (el2) S.twDraft[tt2] = el2.value; if (!S.taskOpen && S.tab === "work") { S.taskOpen = tt2; } twSend(tt2, S.twDraft[tt2]); return; }
@@ -3307,7 +3307,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   document.addEventListener("input", function (ev) {
     var el = ev.target;
-    if (el.id === "rt-new") { S.rtDraft = el.value; return; }
+    if (el.getAttribute && el.getAttribute("data-rt")) { rtInput(el); return; }
     if (el.matches && el.matches("textarea[data-q]")) {
       S.drafts[el.getAttribute("data-q")] = el.value;
       var btn = el.parentNode.querySelector('[data-act="answer"]');

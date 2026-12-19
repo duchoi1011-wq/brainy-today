@@ -5,6 +5,8 @@
    3 더하기 — 빈 이름 · 같은 이름(띄어쓰기 · 대소문자) · 기본 기록 칸 이름 · 쉬는 루틴 이름 · 원래 목록 그대로 · 수 제한 없음(55개 · 다시 켜기)
    4 쉬기 · 다시 켜기 · 요일 바꾸기 — 없는 id
    5 그날 체크 칸(toggle) · 진행 수(progress) · 자정 넘김(sameDay)
+   7 기록 루틴 기본 다섯(경건생활 · QnA · 운동 · 지출 · 스킨케어) — 처음만 · 지우면 다시 안 생김 · 같은 기록 칸 하나
+   8 시간 · 프로젝트 · 고치기 · 지우기 · 되살리기 · 시간 순 · 기록 루틴 진행 수
    6 원본에 이어 붙인 자리(정적 확인) — 첫 카드 #today-checks · 건너뛰기 · #today/routine · 일반 진입 점프 막음 · 서버 읽은 뒤 쓰기 · 실패 되돌림
    돌리기: node tests/home/routine.cjs */
 "use strict";
@@ -20,7 +22,7 @@ const NOW = new Date(2026, 11, 19, 9, 0, 0);   /* 토요일 */
 const BASE = ["예배", "QnA", "저널 · 기도일기", "운동", "식단", "피부", "지출"];   /* 가상 기본 기록 칸 이름 */
 
 t("1 norm — 틀린 줄 버림 · 같은 id 처음 것 · 요일 정리 · 일곱 요일 = 매일 · 쉬는 날짜", () => {
-  const L = RTN.norm({ list: [
+  const L = RTN.norm({ recSeeded: true, list: [
     { id: "a", title: "  물   마시기 ", days: [3, 1, 1, 9, -1, 2.5, "5"] },
     { id: "a", title: "같은 id 둘째" },
     { id: "", title: "id 없음" },
@@ -35,12 +37,12 @@ t("1 norm — 틀린 줄 버림 · 같은 id 처음 것 · 요일 정리 · 일�
   eq(L[1].days, [], "일곱 요일 = 매일(빈 배열)");
   eq(L[1].paused, "2026-12-10", "쉬는 날짜");
   eq(L[2].paused, false, "날짜 아닌 쉬기 값은 켜진 것으로");
-  eq(RTN.norm(null), [], "문서 없음");
-  eq(RTN.norm({ list: "x" }), [], "목록 모양 틀림");
+  eq(RTN.norm({ recSeeded: true }), [], "문서는 있는데 목록 없음");
+  eq(RTN.norm({ recSeeded: true, list: "x" }), [], "목록 모양 틀림");
 });
 
 t("2 요일 반복 — 매일 · 평일 · 주말 · 고른 요일 · 쉬는 루틴 빠짐 · 이름표", () => {
-  const L = RTN.norm({ list: [
+  const L = RTN.norm({ recSeeded: true, list: [
     { id: "d", title: "매일", days: [] }, { id: "w", title: "평일", days: [1, 2, 3, 4, 5] },
     { id: "e", title: "주말", days: [0, 6] }, { id: "m", title: "월수금", days: [5, 1, 3] },
     { id: "p", title: "쉬는 것", days: [], paused: "2026-12-18" }
@@ -54,7 +56,7 @@ t("2 요일 반복 — 매일 · 평일 · 주말 · 고른 요일 · 쉬는 루
 });
 
 t("3 더하기 — 빈 이름 · 같은 이름 · 기본 기록 이름 · 쉬는 루틴 이름 · 원래 목록 그대로", () => {
-  const L0 = RTN.norm({ list: [{ id: "a", title: "물 마시기" }, { id: "p", title: "Morning Walk", paused: "2026-12-01" }] }), snap = JSON.stringify(L0);
+  const L0 = RTN.norm({ recSeeded: true, list: [{ id: "a", title: "물 마시기" }, { id: "p", title: "Morning Walk", paused: "2026-12-01" }] }), snap = JSON.stringify(L0);
   ok(RTN.add(L0, "   ", [], NOW, BASE).err, "빈 이름이 들어감");
   ok(/이미 있어요/.test(RTN.add(L0, "물마시기", [], NOW, BASE).err), "띄어쓰기만 다른 같은 이름");
   ok(/쉬는 중/.test(RTN.add(L0, "morning  walk", [], NOW, BASE).err), "쉬는 루틴과 같은 이름(대소문자) — 다시 켜기 안내");
@@ -84,16 +86,16 @@ t("3b 수 제한 없음 — 50개 넘게 더하기 · 쉬었다 다시 켜기 �
 });
 
 t("4 쉬기 · 다시 켜기 · 요일 바꾸기 — 없는 id · 원래 목록 그대로", () => {
-  const L = RTN.norm({ list: [{ id: "a", title: "물 마시기", days: [] }] }), snap = JSON.stringify(L);
+  const L = RTN.norm({ recSeeded: true, list: [{ id: "a", title: "물 마시기", days: [] }] }), snap = JSON.stringify(L);
   const p = RTN.pause(L, "a", "2026-12-19");
   eq(p.list[0].paused, "2026-12-19", "쉬기");
   ok(!RTN.isDue(p.list[0], "2026-12-19"), "쉬는데 오늘에 나옴");
   const r = RTN.resume(p.list, "a");
   eq(r.list[0].paused, false, "다시 켜기");
   ok(RTN.isDue(r.list[0], "2026-12-19"), "다시 켰는데 안 나옴");
-  eq(RTN.setDays(L, "a", [2, 4]).list[0].days, [2, 4], "요일 바꾸기");
-  eq(RTN.setDays(L, "a", [0, 1, 2, 3, 4, 5, 6]).list[0].days, [], "일곱 요일 = 매일");
-  ok(RTN.pause(L, "없음", "2026-12-19").err && RTN.resume(L, "없음").err && RTN.setDays(L, "없음", []).err, "없는 id 가 통과");
+  eq(RTN.update(L, "a", { days: [2, 4] }, BASE).list[0].days, [2, 4], "요일 바꾸기");
+  eq(RTN.update(L, "a", { days: [0, 1, 2, 3, 4, 5, 6] }, BASE).list[0].days, [], "일곱 요일 = 매일");
+  ok(RTN.pause(L, "없음", "2026-12-19").err && RTN.resume(L, "없음").err && RTN.update(L, "없음", { days: [] }, BASE).err, "없는 id 가 통과");
   ok(JSON.stringify(L) === snap, "원래 목록이 바뀜");
 });
 
@@ -104,7 +106,7 @@ t("5 그날 체크 · 진행 수 · 자정 넘김", () => {
   eq(Object.keys(m0), ["a"], "원래 칸이 바뀜");
   eq(Object.keys(RTN.toggle(m1, "a", "x")), ["b"], "끄기");
   eq(RTN.toggle(undefined, "a", "t"), { a: "t" }, "칸 없음");
-  const L = RTN.norm({ list: [{ id: "a", title: "가" }, { id: "b", title: "나", days: [1] }, { id: "c", title: "다", paused: "2026-12-01" }] });
+  const L = RTN.norm({ recSeeded: true, list: [{ id: "a", title: "가" }, { id: "b", title: "나", days: [1] }, { id: "c", title: "다", paused: "2026-12-01" }] });
   eq(RTN.progress(L, "2026-12-19", { a: "t", c: "t", b: "t" }), { total: 1, done: 1 }, "토요일 — 오늘 아닌 · 쉬는 루틴 체크는 안 셈");
   eq(RTN.progress(L, "2026-12-21", {}), { total: 2, done: 0 }, "월요일");
   ok(RTN.sameDay("2026-12-19", new Date(2026, 11, 19, 23, 59, 59)), "같은 날 23:59");
@@ -112,6 +114,48 @@ t("5 그날 체크 · 진행 수 · 자정 넘김", () => {
   const doc = RTN.toDoc(L, NOW);
   eq(RTN.norm(doc), L, "저장 모양 → 다시 읽기 그대로");
   ok(doc.updatedAt === NOW.toISOString() && doc.list !== L, "updatedAt · 깊은 복사");
+});
+
+t("7 기록 루틴 기본 다섯 — 처음만 · 지우면 다시 안 생김 · 같은 기록 칸 하나 · 이미 있는 내 루틴 뒤", () => {
+  const L0 = RTN.norm(null);
+  eq(L0.map((r) => r.rec), ["worship", "qna", "workout", "spend", "skin"], "처음 기본 다섯");
+  eq(L0.map((r) => r.title), ["경건생활", "QnA", "운동", "지출", "스킨케어"], "이름");
+  ok(L0.every((r) => !r.days.length && !r.paused && r.time === "" && r.proj === ""), "매일 · 켜짐 · 시간 · 프로젝트 없음");
+  const L1 = RTN.norm({ list: [{ id: "a", title: "물 마시기" }, { id: "x", title: "아침 경건", rec: "worship", time: "6:30" }] });
+  eq(L1.map((r) => r.id), ["rec-qna", "rec-workout", "rec-spend", "rec-skin", "a", "x"], "옛 목록 + 빠진 기본만 앞에(같은 기록 칸은 안 겹침)");
+  eq(L1[5].time, "06:30", "시간 정리");
+  const doc = RTN.toDoc(RTN.remove(L0, "rec-skin").list, NOW);
+  ok(doc.recSeeded === true, "저장하면 recSeeded");
+  eq(RTN.norm(doc).map((r) => r.rec), ["worship", "qna", "workout", "spend"], "지운 기본 루틴이 다시 생김");
+  eq(RTN.norm({ recSeeded: true, list: [{ id: "1", title: "가", rec: "qna" }, { id: "2", title: "나", rec: "qna" }, { id: "3", title: "다", rec: "Bad Key" }] }).map((r) => r.id + r.rec), ["1qna", "3"], "같은 기록 칸 두 번 · 틀린 키");
+  ok(/이미 루틴에 있어요/.test(RTN.add(L0, "QnA 다시", [], NOW, BASE, { rec: "qna" }).err), "같은 기록 칸 루틴 둘");
+  const j = RTN.add(L0, "저널 · 기도일기", [1], NOW, BASE, { rec: "journal", time: "21:00" });
+  ok(!j.err && j.item.rec === "journal" && j.item.time === "21:00", "기록 칸 이름이어도 기록 루틴으로는 더해짐: " + j.err);
+});
+
+t("8 시간 · 프로젝트 · 고치기 · 지우기 · 되살리기 · 시간 순 · 진행 수", () => {
+  const L0 = RTN.norm({ recSeeded: true, list: [{ id: "w", title: "경건생활", rec: "worship" }, { id: "a", title: "물 마시기" }, { id: "b", title: "산책", time: "18:00", proj: "가상 프로젝트" }] }), snap = JSON.stringify(L0);
+  eq(["7:05", "07:05", "24:00", "12:60", "아침", "", null].map(RTN.cleanTime), ["07:05", "07:05", "", "", "", "", ""], "시간 정리");
+  const r = RTN.add(L0, "스트레칭", [], NOW, BASE, { time: "06:00", proj: "  가상   프로젝트 " });
+  eq([r.item.time, r.item.proj, r.item.rec], ["06:00", "가상 프로젝트", ""], "새 루틴 시간 · 프로젝트");
+  eq(RTN.dueList(r.list, "2026-12-19").map((x) => x.id), [r.item.id, "b", "w", "a"], "시간 정한 것 먼저(시간 순) · 나머지는 목록 순");
+  const u = RTN.update(L0, "a", { title: "물 2L", days: [1, 2], time: "10:00", proj: "가상" }, BASE);
+  eq([u.item.title, u.item.days, u.item.time, u.item.proj], ["물 2L", [1, 2], "10:00", "가상"], "고치기 한 번에");
+  eq(RTN.update(L0, "a", { time: "" }, BASE).item.time, "", "시간 빼기");
+  eq(RTN.update(L0, "b", { days: [0] }, BASE).item.proj, "가상 프로젝트", "안 준 칸은 그대로");
+  ok(/이미 있어요/.test(RTN.update(L0, "a", { title: "산 책" }, BASE).err), "다른 루틴 이름으로 바꿈");
+  ok(/기본 기록/.test(RTN.update(L0, "a", { title: "식단" }, BASE).err), "기본 기록 칸 이름으로 바꿈");
+  ok(!RTN.update(L0, "w", { title: "경건 생활" }, BASE).err, "자기 이름 띄어쓰기만 바꾸기");
+  ok(RTN.update(L0, "a", { title: "  " }, BASE).err && RTN.update(L0, "없음", {}, BASE).err, "빈 이름 · 없는 id");
+  const d = RTN.remove(L0, "a");
+  eq([d.index, d.item.id, d.list.map((x) => x.id)], [1, "a", ["w", "b"]], "지우기");
+  ok(RTN.remove(L0, "없음").err, "없는 id 지우기");
+  eq(RTN.restore(d.list, d.item, d.index).list.map((x) => x.id), ["w", "a", "b"], "제자리로 되살리기");
+  ok(RTN.restore(L0, d.item, 1).err, "이미 있는데 되살리기");
+  ok(JSON.stringify(L0) === snap, "원래 목록이 바뀜");
+  eq(RTN.progress(L0, "2026-12-19", { a: "t", w: "t" }, { worship: true }), { total: 3, done: 2 }, "기록 루틴은 items 로 셈(routine 칸의 같은 id 는 안 셈)");
+  eq(RTN.progress(L0, "2026-12-19", {}, {}), { total: 3, done: 0 }, "아무것도 안 함");
+  eq(RTN.norm(RTN.toDoc(u.list, NOW)), u.list, "저장 → 다시 읽기 그대로(시간 · 프로젝트 · 기록 칸)");
 });
 
 t("6 원본에 이어 붙인 자리 (정적 확인)", () => {
