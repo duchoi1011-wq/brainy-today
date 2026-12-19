@@ -21,7 +21,7 @@ t("1 norm — 틀린 줄 · 같은 id 버림 · 모르는 결과는 모름", () 
   eq(L[4].ok, "모름", "모르는 결과"); eq(A.norm(null), [], "빈 문서");
 });
 t("2 split — 실패 · 기다림이 위 · 실행 기록 없는 줄은 확인함 · 배지 수", () => {
-  const s = A.split(DOC, {}); eq(s.fresh.map(x => x.id), ["launchd:c", "claude:b", "launchd:a"], "새 결과 순서"); eq(s.nBad, 2, "배지");
+  const s = A.split(DOC, {}); eq(s.fresh.map(x => x.id), ["launchd:c", "claude:b"], "새 결과 순서"); eq(s.quiet.map(x => x.id), ["launchd:a"], "잘 돈 것은 확인을 안 기다림"); eq(s.nBad, 2, "배지");
   eq(s.done.map(x => x.id).sort(), ["launchd:d", "x"], "확인할 것 없음");
 });
 t("3 see — 그 실행 건만 확인 · 원래 문서 그대로 · 다음 실행이 오면 다시 새 결과", () => {

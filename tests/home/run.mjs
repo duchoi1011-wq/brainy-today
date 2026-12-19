@@ -1060,16 +1060,17 @@ await test(26, "알림 · 예약 확인 — 실패가 위 · 배지 · ✓ 확�
   await waitFor(`document.querySelector('#today-alerts .al-row')`, 6000, "알림 카드");
   const rows = () => ev(`[...document.querySelectorAll('#today-alerts > .al-list .al-row b')].map(b => b.textContent)`);
   const r0 = await rows();
-  ok(/다 정산/.test(r0[0]) && /나 아침/.test(r0[1]) && r0.length === 3, "순서: " + r0);
+  ok(/다 정산/.test(r0[0]) && /나 아침/.test(r0[1]) && r0.length === 2, "순서: " + r0);   /* 잘 돈 것은 확인을 안 기다림 — 접힌 「잘 돈 것」 칸으로 */
+  ok(/잘 돈 것 1개/.test(await ev(`(document.querySelector('#today-alerts .al-quiet summary') || {}).textContent || ""`)) && !(await ev(`!!document.querySelector('#today-alerts .al-quiet [data-act="alsee"]:not([disabled])')`)), "잘 돈 것 접기(확인 단추 없음)");
   ok((await ev(`(document.querySelector('#today-alerts .al-badge') || {}).textContent`)) === "2", "배지 2 아님");
   await waitFor(`!document.querySelector('[data-act="alsee"][disabled]')`, 4000, "서버 읽은 뒤 단추 켜짐");
   await click('[data-act="alsee"][data-id="launchd:c"]');
   await waitFor(`(((window.__fakeDocs()["marks/alerts"] || {}).data || {}).seen || {})["launchd:c"] === "${TODAY}T17:41:00+09:00"`, 4000, "확인 저장");
   await waitFor(`(document.querySelector('#today-alerts .al-badge') || {}).textContent === "1"`, 3000, "배지 1");
-  ok(/확인함 1개/.test(await ev(`document.querySelector('#today-alerts .al-done summary').textContent`)), "확인함 접기");
+  ok(/확인함 1개/.test(await ev(`document.querySelector('#today-alerts .al-done:not(.al-quiet) summary').textContent`)), "확인함 접기");
   await click('[data-act="alall"]');
-  await waitFor(`Object.keys(((window.__fakeDocs()["marks/alerts"] || {}).data || {}).seen || {}).length === 3`, 4000, "모두 확인 저장");
-  await waitFor(`!document.querySelector('#today-alerts .al-badge') && /새 결과가 없어요/.test(document.getElementById('today-alerts').textContent)`, 3000, "모두 확인 뒤");
+  await waitFor(`Object.keys(((window.__fakeDocs()["marks/alerts"] || {}).data || {}).seen || {}).length === 2`, 4000, "모두 확인 저장");
+  await waitFor(`!document.querySelector('#today-alerts .al-badge') && /확인할 것이 없어요/.test(document.getElementById('today-alerts').textContent)`, 3000, "모두 확인 뒤");
   await size(390, 844, true); await home("#today/alerts", false);
   await waitFor(`document.querySelector('#today-alerts .al-done')`, 6000, "폰 카드");
   await ev(`document.querySelector('#today-alerts .al-done').open = true, true`);

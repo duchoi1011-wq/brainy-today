@@ -18,11 +18,12 @@ var ALERTS = (function () {
   function isSeen(x, seen) { return !x.last || seen[x.id] === x.last; }
   function needs(x) { return x.ok === "실패" || x.ok === "기다림"; }
   function split(doc, marks) {
-    var seen = seenOf(marks), fresh = [], done = [];
-    norm(doc).forEach(function (x) { (isSeen(x, seen) ? done : fresh).push(x); });
+    /* 잘 돈 것(성공 · 도는 중)은 확인을 기다리지 않는다 — 몇 분마다 도는 작업이 매번 「확인」을 달라고 하지 않게(quiet). 확인이 필요한 건 실패 · 기다림 · 모름 */
+    var seen = seenOf(marks), fresh = [], done = [], quiet = [];
+    norm(doc).forEach(function (x) { (isSeen(x, seen) ? done : (x.ok === "성공" || x.ok === "도는 중") ? quiet : fresh).push(x); });
     var by = function (a, b) { return (RANK[a.ok] - RANK[b.ok]) || (b.last < a.last ? -1 : b.last > a.last ? 1 : 0) || (a.title < b.title ? -1 : 1); };
-    fresh.sort(by); done.sort(by);
-    return { fresh: fresh, done: done, nBad: fresh.filter(needs).length };
+    fresh.sort(by); done.sort(by); quiet.sort(by);
+    return { fresh: fresh, done: done, quiet: quiet, nBad: fresh.filter(needs).length };
   }
   /* 확인 — 새 marks 문서(원래 것은 그대로) · 모르는 id 는 바꾸지 않음 */
   function see(marks, doc, ids) {

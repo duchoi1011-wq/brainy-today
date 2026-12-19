@@ -268,12 +268,13 @@
   }
   function alertsSection() {
     var src = S.alDoc, sp = ALERTS.split(src, S.alMarks), h = '<section class="section al" id="today-alerts" aria-labelledby="al-h"><div class="progress-row"><div><h2 id="al-h">🔔 알림 · 예약 확인' +
-      (sp.nBad ? ' <span class="al-badge" aria-label="확인 안 한 실패 · 기다림 ' + sp.nBad + '개">' + sp.nBad + "</span>" : "") + '</h2><p class="small muted">맥에 걸어 둔 예약 작업이 언제 돌았고 어땠는지 · 보고 나면 ✓ 확인' + (src && src.updatedAt ? " · 맥이 본 시각 " + esc(alWhen(src.updatedAt)) : "") + "</p></div></div>";
+      (sp.nBad ? ' <span class="al-badge" aria-label="확인 안 한 실패 · 기다림 ' + sp.nBad + '개">' + sp.nBad + "</span>" : "") + '</h2><p class="small muted">맥에 걸어 둔 예약 작업이 언제 돌았고 어땠는지 · 실패 · 기다림만 ✓ 확인을 기다려요' + (src && src.updatedAt ? " · 맥이 본 시각 " + esc(alWhen(src.updatedAt)) : "") + "</p></div></div>";
     if (!src || !(src.items || []).length) return h + '<p class="small muted" role="status">맥에서 아직 안 올라왔어요 — 맥이 켜져 있으면 몇 분 안에 떠요.</p></section>';
     if (S.alMsg) h += '<p class="small' + (S.alMsg.err ? " err" : "") + '" role="status">' + esc(S.alMsg.t) + "</p>";
     if (!S.alReady) h += '<p class="small muted" role="status">확인 기록을 서버에서 읽는 중이에요…</p>';
     if (sp.fresh.length) h += '<ul class="al-list">' + sp.fresh.map(function (x) { return alRow(x, true); }).join("") + '</ul><button class="btn al-btn al-all" data-act="alall"' + (S.alReady && !S.alBusy ? "" : " disabled") + ">모두 확인 (" + sp.fresh.length + ")</button>";
-    else h += '<p class="small muted">새 결과가 없어요 — 다 확인했어요.</p>';
+    else h += '<p class="small muted">확인할 것이 없어요 — 실패하거나 답을 기다리는 예약이 없어요.</p>';
+    if (sp.quiet.length) h += '<details class="fold al-done al-quiet"><summary><span>✓ 잘 돈 것 ' + sp.quiet.length + '개 <span class="small muted">· 확인 안 해도 돼요</span></span></summary><ul class="al-list">' + sp.quiet.map(function (x) { return alRow(x, false); }).join("") + "</ul></details>";
     if (sp.done.length) h += '<details class="fold al-done"><summary><span>확인함 ' + sp.done.length + "개</span></summary><ul class=\"al-list\">" + sp.done.map(function (x) { return alRow(x, false); }).join("") + "</ul></details>";
     return h + "</section>";
   }
