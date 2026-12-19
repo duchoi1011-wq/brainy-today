@@ -37,7 +37,8 @@ VIEWS.add = () => {
   </section>
   <section class="card stack"><div class="sec-t">처음이라면</div>
     <p class="small">꾸며 만든 짧은 곡 「연습곡 1」(8마디 · 도돌이 · 스타카토 · 고음)로 부르기 → 판정 → 피드백을 먼저 해 볼 수 있어요. 반주 파일 없이 악보 음과 딸깍으로 불러요.</p>
-    <button class="btn full" data-act="add-sample">예시 곡으로 해 보기</button></section>`;
+    <button class="btn full" data-act="add-sample">예시 곡으로 해 보기</button></section>
+  ${habitSetupCard()}`;
 };
 ACT["add-sample"] = () => {
   if (!LIVE.song && db) { toast("곡 목록을 아직 못 읽었어요 — 잠깐 뒤 다시 눌러 주세요"); return; }

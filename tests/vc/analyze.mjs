@@ -1,12 +1,14 @@
 /* 보컬 코치 — 재기(vc-analyze) · 곡 모양(vc-song) 시험. 브라우저 없이 node 로 꾸민 소리를 만들어 넣는다.
    곡은 꾸민 「연습곡 1」(src/vc-sample.js)뿐 — 실제 노래 자료는 쓰지 않는다.
    음 높이 찾기는 앱과 같은 pitchy 4.1.0(jsDelivr 고정판). 처음 한 번 받아 임시 폴더에 둔다(VC_PITCHY_DIR 로 바꿀 수 있음).
+   내 피드백 기준 시험(habits.mjs)도 여기서 같이 돈다.
    run.mjs 가 부른다 — 혼자: node tests/vc/analyze.mjs */
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { run as runHabits } from "./habits.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
 const require = createRequire(import.meta.url);
@@ -157,6 +159,10 @@ export async function run() {
   /* 9 기록용 작은 줄 */
   const cp = A.compact(A.track(synth(() => ({})), SR, detect));
   ok(cp.step === 50 && cp.v.some(v => v != null) && cp.v.length > 200, "작은 음 높이 줄", cp.v.length);
+
+  /* 11 내 피드백 기준(vc-habit.js) — 끊겨 들림 · 스타카토 빼기 · 소절 덮어쓰기 · 단계 · 다른 기준 · 직접 적기 (tests/vc/habits.mjs) */
+  const h = await runHabits(detect);
+  pass += h.pass; fail += h.fail; fails.push(...h.fails);
   return { pass, fail, fails };
 }
 

@@ -33,16 +33,19 @@
 /* 보컬 코치 — 곡을 넣고(악보 사진 → Claude 초안 → 확인) 소절 · 연습 포인트를 달고, MR 을 들으며 부르면(전체 · 소절 반복)
    브라우저 안에서 마디마다 음정 · 박자 · 포인트를 재고, 맥 Claude 가 잰 숫자로 「바꿀 한 가지」를 말해 준다 → 다시 → 기록에서 전후 비교.
    설계: 에이전트 볼트 프로젝트/보컬 코치/PROJECT.md · UI·UX 설계.md(시안 B). 분류: 훈련 앱(앱 기본값 §3).
-   나눠 둔 파일(역할별): vc-song.js 곡 모양(도돌이 펼치기 · 시간표 · 못갖춘 음 · 앞뒤 여유) · vc-analyze.js 재기(음정 · 박자 · 포인트) · vc-sample.js 예시 곡 「연습곡 1」(꾸민 곡)
+   나눠 둔 파일(역할별): vc-song.js 곡 모양(도돌이 펼치기 · 시간표 · 못갖춘 음 · 앞뒤 여유) · vc-analyze.js 재기(음정 · 박자 · 포인트) · vc-habits.json + vc-habit.js 「내 피드백 기준」 목록과 재기 · vc-sample.js 예시 곡 「연습곡 1」(꾸민 곡)
      vc-core.js 상태 · 저장 줄 · 기기 저장소(IndexedDB) · 주소 · vc-audio.js 소리(마이크 · MR · 딸깍 · 지연 맞추기 · 녹음)
-     vc-score.js 곡 넣기 · 악보 사진 읽기 · 확인 · 가사 · 반주 맞추기 · vc-views.js 화면(오늘 · 곡 · 부르기 · 판정 · 기록) · vc-coach.js Claude 피드백 · 같이 하기 칸
+     vc-score.js 곡 넣기 · 악보 사진 읽기 · 확인 · 가사 · 반주 맞추기 · vc-views.js 화면(오늘 · 곡 · 부르기 · 판정 · 기록) · vc-habit-views.js 내 피드백 기준 화면(설정 · 판정 「내 기준」 · 덮어쓰기 · 오늘 연습) · vc-coach.js Claude 피드백 · 같이 하기 칸
      vocal-brainy.js 옆 Brainy 창(고치기). 저장: vc.song · vc.take · vc.pref · vc.talk(서버) — 소리 · 악보 사진은 이 기기 IndexedDB 만(2단계 Storage 전까지). */
 /*@include vc-song.js*/
 /*@include vc-analyze.js*/
+window.VC_HABITS_DATA = /*@include vc-habits.json*/;
+/*@include vc-habit.js*/
 /*@include vc-sample.js*/
 /*@include vc-core.js*/
 /*@include vc-audio.js*/
 /*@include vc-score.js*/
 /*@include vc-views.js*/
+/*@include vc-habit-views.js*/
 /*@include vc-coach.js*/
 </script>

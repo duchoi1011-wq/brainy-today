@@ -5,6 +5,8 @@
         · 음정(cents): 소리 난 구간 가운데 20~80% 의 중앙값(시작 · 끝 미끄러짐 뺌) · 처음 끌어올림(scoop)
         · 길이 비율(ratio) = 소리 난 길이 ÷ 다음 음까지 간격 · 다음 음 전 쉼(gapMs) — 스타카토
         · 크기(dbRel) = 그 음 중앙값 − 이 녹음 목소리 중앙값(폰 마이크라 절대값은 안 씀)
+        · 내 피드백 기준(vc-habit.js)이 쓰는 값 — 짧은 창(20ms) 세기 edb 로: 첫머리 튐(headDb) · 끝 세기 변화(fadeDb) ·
+          음 끝 음정 처짐(tailCents) · 다음 음까지 이음 곡선(joinCurve — 두 음 가운데 세기 기준 dB, 10ms 마다)
       마디마다 점수(음정 55% · 박자 45%) · 연습 포인트 판정 · 「힘 들어감」 단서(추정 — 점수에 안 넣음).
    소리가 거의 없으면 점수를 만들지 않고 silent:true 만 돌려준다(「소리 없음」).
    기준 숫자는 참고 「기술 조사.md」 실용값 — 동욱 녹음으로 맞춰 갈 값이라 한 곳(LIM)에 둔다. */
@@ -28,7 +30,11 @@
     const f = Math.max(1, Math.round(sr / 16000)), sr2 = sr / f, n2 = Math.floor(samples.length / f), x = new Float32Array(n2);
     for (let i = 0; i < n2; i++) { let s = 0; for (let k = 0; k < f; k++) s += samples[i * f + k]; x[i] = s / f; }
     const hop = Math.round(sr2 * LIM.hopMs / 1000), W = LIM.win, N = Math.max(0, Math.floor((n2 - W) / hop) + 1);
-    const midi = new Float32Array(N).fill(NaN), clar = new Float32Array(N), db = new Float32Array(N), frame = new Float32Array(W);
+    const midi = new Float32Array(N).fill(NaN), clar = new Float32Array(N), db = new Float32Array(N), edb = new Float32Array(N), frame = new Float32Array(W);
+    /* 짧은 창(20ms) 세기 — 음 사이 끊김 · 첫머리 튐은 긴 창(64ms)으로는 뭉개진다. 창 가운데 시각은 긴 창과 같다 */
+    const cs = new Float64Array(n2 + 1); for (let i = 0; i < n2; i++) cs[i + 1] = cs[i] + x[i] * x[i];
+    const SW = Math.max(2, Math.round(sr2 * 0.02));
+    for (let j = 0; j < N; j++) { const c = j * hop + (W >> 1), a = Math.max(0, c - (SW >> 1)), b = Math.min(n2, a + SW); edb[j] = 10 * Math.log10((cs[b] - cs[a]) / Math.max(1, b - a) + 1e-12); }
     for (let j = 0; j < N; j++) {
       const o = j * hop; let e = 0;
       for (let k = 0; k < W; k++) { const v = x[o + k]; frame[k] = v; e += v * v; }
@@ -39,7 +45,7 @@
       if (c >= LIM.clarity && hz >= LIM.minHz && hz <= LIM.maxHz) midi[j] = hz2midi(hz);
     }
     /* 시각 = 창 가운데. 첫 줄 가운데 = W/2 샘플 */
-    return { hop: LIM.hopMs, t0: (W / 2) / sr2 * 1000, midi, clar, db, sr: sr2, down: x, durMs: n2 / sr2 * 1000 };
+    return { hop: LIM.hopMs, t0: (W / 2) / sr2 * 1000, midi, clar, db, edb, sr: sr2, down: x, durMs: n2 / sr2 * 1000 };
   }
   const tAt = (T, j) => T.t0 + j * T.hop;
   const jAt = (T, ms) => Math.round((ms - T.t0) / T.hop);
@@ -69,6 +75,8 @@
     const dev = (j, m) => (T.midi[j] - oct - m) * 100;   /* cents */
     /* 그 음 ±1반음 안 · 앞뒤 음 높이보다 이 음에 더 가까움(반음 이웃 음과 헷갈리지 않게) */
     let nb = [];
+    const E = T.edb || T.db, medE = (a, b) => { const v = []; for (let j = Math.max(0, a); j <= Math.min(N - 1, b); j++) v.push(E[j]); return median(v); };
+    const FR = [];   /* 음마다 소리 난 줄(on ~ e) — 이음 곡선에 쓴다 */
     const inR = (j, m) => { if (!voiced(j)) return false; const d = Math.abs(dev(j, m)); return d <= LIM.semitone && nb.every(o => o === m || d <= Math.abs(dev(j, o))); };
 
     const res = notes.map((x, i) => {
@@ -85,7 +93,8 @@
         const holds = inR(j + 1, x.midi) || inR(j + 2, x.midi);
         if (fresh && holds) { on = j; break; }
       }
-      const r = { pos: x.pos, n: x.n, k: x.k, midi: x.midi, lyric: x.lyric, marks: x.marks || [], dyn: x.dyn || "", recMs: x.recMs, spanMs: x.spanMs };
+      const r = { pos: x.pos, n: x.n, k: x.k, midi: x.midi, lyric: x.lyric, marks: x.marks || [], dyn: x.dyn || "", recMs: x.recMs, spanMs: x.spanMs, durMs: x.durMs };
+      if (x.pickup) r.pickup = true;
       if (on < 0 && !any) { r.missed = true; return r; }
       if (on < 0) { r.legato = true; on = ja; while (on > 0 && inR(on - 1, x.midi) && tAt(T, on - 1) > x.recMs - LIM.search) on--; }   /* 앞 음에서 이어 부름 — 시작은 못 잼 */
       if (!r.legato) r.onsetMs = Math.round(tAt(T, on) - x.recMs);
@@ -109,8 +118,24 @@
       let mx = -Infinity, mj = on; for (let j = on; j <= Math.min(e, on + 10); j++) if (T.db[j] > mx) { mx = T.db[j]; mj = j; }
       let rise = mj; for (let j = on; j <= mj; j++) if (T.db[j] >= mx - 3) { rise = j; break; }
       r.attackMs = (rise - on) * T.hop; r.peakRel = Math.round((mx - vMed) * 10) / 10;
+      /* 내 피드백 기준 값 — 짧은 창 세기 · 음 끝 음정 */
+      const r1 = v => Math.round(v * 10) / 10;
+      const sus = L >= 25 ? medE(on + Math.max(12, Math.floor(L * 0.3)), on + Math.floor(L * 0.85)) : NaN;
+      if (isFinite(sus)) { let pk = -Infinity; for (let j = Math.max(0, on - 2); j <= Math.min(N - 1, on + 8); j++) pk = Math.max(pk, E[j]); r.headDb = r1(pk - sus); }
+      if (L >= 50) r.fadeDb = r1(medE(on + Math.floor(L * 0.75), e) - medE(on + Math.floor(L * 0.25), on + Math.floor(L * 0.6)));
+      if (L >= 30) { const cm = [], ct = []; for (let j = on + Math.floor(L * 0.2); j < on + Math.floor(L * 0.6); j++) if (voiced(j)) cm.push(dev(j, x.midi));
+        for (let j = on + Math.floor(L * 0.65); j < on + Math.floor(L * 0.95); j++) if (voiced(j)) ct.push(dev(j, x.midi));
+        if (cm.length >= 3 && ct.length >= 3) r.tailCents = Math.round(median(ct) - median(cm)); }
+      FR[i] = { on, e, lv: medE(on + Math.floor(L * 0.2), on + Math.max(Math.floor(L * 0.2), Math.floor(L * 0.8))) };
       return r;
     });
+
+    /* 다음 음까지 이음 곡선 — 앞 음 가운데 ~ 다음 음 가운데의 세기를 두 음 중 작은 쪽 세기 기준 dB 로(10ms 마다).
+       끊김 판정(얼마나 · 얼마 동안 줄었나)은 기준 단계마다 다르니 vc-habit.js 가 이 곡선으로 한다 */
+    res.forEach((r, i) => { const a = FR[i], b = FR[i + 1]; if (!a || !b) return;
+      const ja = a.on + Math.floor((a.e - a.on + 1) * 0.5), jb = Math.min(b.on + Math.floor((b.e - b.on + 1) * 0.5), jAt(T, res[i + 1].recMs + 250));
+      if (jb <= ja) return; const ref = Math.min(a.lv, b.lv); if (!isFinite(ref)) return;
+      const c = []; for (let j = ja; j <= jb; j++) c.push(Math.round(E[j] - ref)); r.joinCurve = c; });
 
     /* 음 점수 */
     const pS = c => { c = Math.abs(c); return c <= LIM.pitchOk ? 100 : c <= LIM.pitchWarn ? 100 - (c - LIM.pitchOk) * 2 : Math.max(0, 60 - (c - LIM.pitchWarn) * 60 / 65); };
@@ -174,7 +199,7 @@
     });
     const judged = measures.filter(m => !m.empty), live = res.filter(r => !r.missed);
     const pAll = res.map(r => r.pScore), tAll = res.filter(r => r.tScore != null).map(r => r.tScore);
-    const out = { silent: false, voicedMs, octave: oct, notes: res, measures,
+    const out = { silent: false, voicedMs, octave: oct, notes: res, measures, hop: T.hop,
       pitch: Math.round(mean(pAll)), timing: tAll.length ? Math.round(mean(tAll)) : null };
     const w = judged.reduce((s, m) => s + m.notes.length, 0);
     out.total = w ? Math.round(judged.reduce((s, m) => s + m.score * m.notes.length, 0) / w) : 0;

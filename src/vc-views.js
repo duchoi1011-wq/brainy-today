@@ -1,4 +1,5 @@
-/* ── 보컬 코치: 화면 — 오늘 · 곡 · 곡 지도(소절 · 포인트) · 부르기 · 판정 · 기록 · 설정 ── */
+/* ── 보컬 코치: 화면 — 오늘 · 곡 · 곡 지도(소절 · 포인트) · 부르기 · 판정 · 기록 · 설정 ──
+   「내 피드백 기준」 조각(처음 카드 · 판정 「내 기준」 · 덮어쓰기 · 오늘 연습)은 vc-habit-views.js — 여기선 자리만 부른다. */
 const notFound = () => `<div class="card stack center"><p class="lead">이 곡을 못 찾았어요</p><p class="sub">${LIVE.song ? "지워졌거나 주소가 바뀌었어요." : "곡 목록을 불러오는 중이에요…"}</p><a class="btn" href="#songs">곡 목록</a></div>`;
 const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888";
 const stOf = s => s >= 85 ? "ok" : s >= 70 ? "warn" : "bad";
@@ -84,8 +85,9 @@ VIEWS.today = () => {
   head({ title: "보컬 코치", sub: QERR ? "! " + QERR : (db ? (LIVE.song ? "✓ 저장됨" : "기록 불러오는 중…") : "연결 전 — 이 기기에만 저장") });
   const S = songList(), T = Object.values(TAKES).filter(t => t && !t.gone && t.res && !t.res.silent).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const L = T.find(t => t.fb && t.fb.state === "done" && t.fb.data && t.fb.data.change) || T[0], ls = L && songOf(L.song);
-  let one;
-  if (!S.length) one = `<section class="card hero stack"><p class="sub">처음이에요</p><p class="lead">곡을 하나 넣어요</p><p class="small">악보 사진과 MR 을 넣으면 맥 Claude 가 음표 초안을 만들어요. 예시 곡으로 먼저 흐름을 해 봐도 돼요.</p>
+  let one; const F = S.length ? habitFocus() : null;
+  if (F) one = habitFocusCard(F);
+  else if (!S.length) one = `<section class="card hero stack"><p class="sub">처음이에요</p><p class="lead">곡을 하나 넣어요</p><p class="small">악보 사진과 MR 을 넣으면 맥 Claude 가 음표 초안을 만들어요. 예시 곡으로 먼저 흐름을 해 봐도 돼요.</p>
     <a class="btn pri big full" href="#add">${IC.plus} 곡 넣기</a><button class="btn full" data-act="add-sample">예시 곡으로 해 보기</button></section>`;
   else if (L && ls) { const sc = takeScope(ls, L), ch = L.fb && L.fb.data && L.fb.data.change, reps = L.scope === "all" ? 1 : prefOf().reps;
     const cm = ch && ch.m ? (L.res.measures || []).find(m => m.pos === +ch.m && !m.empty) : null;
@@ -100,6 +102,7 @@ VIEWS.today = () => {
   const lat = prefOf().latencyMs;
   const mine = S.filter(s => s.star).concat(S.filter(s => !s.star)).slice(0, 6);
   return `${one}
+    ${habitSetupCard()}
     ${S.length ? `<section><div class="sec-t"><span>${IC.star}내 곡</span><a class="btn ghost" href="#add">${IC.plus} 곡 넣기</a></div><div class="listgap">${mine.map(songRow).join("")}</div></section>` : ""}
     <section class="card flat stack tight"><div class="sec-t">이번 주</div><p class="small num">${wk.length ? `녹음 ${wk.length}번 · 소절 반복 ${wk.filter(t => t.scope !== "all").length}번 · 점수 ${wa[0].res.total}${wa.length > 1 ? ` → ${wa[wa.length - 1].res.total}` : ""}` : "아직 이번 주 녹음이 없어요"}</p></section>
     <a class="songrow" href="#settings">${IC.gear}<span class="t"><b>설정</b><span class="tiny muted">${lat == null ? "지연 아직 안 맞춤 — 한 번 맞추면 박자 판정이 정확해져요" : "지연 " + lat + "ms 맞춤"} · 앞 여유 ${preName(prefOf().preBars)}</span></span>${icx("chev", "chev")}</a>`;
@@ -153,7 +156,7 @@ VIEWS.song = r => {
     <section><div class="sec-t">마디 — 부르는 차례</div><div class="mgrid">${grid}</div><p class="limit" style="margin-top:8px">눌러서 고르면 소절 · 포인트를 달아요 · ′ 는 도돌이로 다시 부르는 마디 · 색은 마지막 판정</p></section>
     <div class="group">${stat.join("")}</div>
     ${WT.slot("song-" + s.id, talkCfg(s))}
-    <details class="fold"><summary>곡 관리<span class="sum">${s.star ? "★ 내 곡" : "☆ 내 곡 아님"} · 악보 확인 · 가사 · 지우기</span></summary><div class="in"><div class="btns">
+    <details class="fold"><summary>곡 관리<span class="sum">${s.star ? "★ 내 곡" : "☆ 내 곡 아님"}${habitSongSum(s) ? " · " + habitSongSum(s) : ""} · 악보 확인 · 가사 · 지우기</span></summary><div class="in">${habitSongRow(s)}<div class="btns">
       <button class="btn" data-act="song-star" data-sid="${sid}">${s.star ? "★ 내 곡에서 빼기" : "☆ 내 곡으로"}</button><a class="btn" href="#song/${sid}/check">악보 확인 · 고치기</a><a class="btn" href="#song/${sid}/check/lyrics">가사 붙이기</a><button class="btn" data-act="song-del" data-sid="${sid}">곡 지우기</button></div></div></details>`;
 };
 function selPanel(s, tl){
@@ -167,6 +170,7 @@ function selPanel(s, tl){
       <input class="in" style="margin-top:8px" data-change="pt-text" data-sid="${sid}" data-pos="${a}" value="${esc((P.find(p => p.k === "free") || P[0] || {}).text || "")}" placeholder="메모 (예: ‘딱’마다 짧게)" aria-label="포인트 메모"></div>
       <p class="limit">스타카토 · 강약 · 숨 · 고음은 앱이 재요. 「직접」은 들어 보고 판단하는 메모예요.</p>`
       : `<div class="row"><input class="in" id="ph-name" style="flex:1 1 160px" placeholder="소절 이름 (예: 후렴)" value="소절 ${(s.phrases || []).length + 1}"><button class="btn" data-act="ph-add" data-sid="${sid}" data-a="${a}" data-b="${b}">소절로 저장</button></div>`}
+    ${habitRangePanel(s, a, b)}
     ${(s.phrases || []).some(p => p.from === a && p.to === b) ? `<button class="btn" data-act="ph-del" data-sid="${sid}" data-a="${a}" data-b="${b}">이 소절 빼기</button>` : ""}</section>`;
 }
 ACT["m-sel"] = b => { const pos = +b.dataset.pos; if (!SEL.a || SEL.b) Object.assign(SEL, { a: pos, b: 0 }); else if (pos === SEL.a) SEL.b = pos; else SEL.b = pos; render(); };
@@ -265,6 +269,7 @@ VIEWS.sing = r => {
     </div><aside class="sing-side stack">
       <div class="cue empty" id="sg-cue">연습 포인트는 1마디 앞에서 알려 줘요</div>
       ${ch ? `<div class="mark sm"><b>이번에 바꿀 한 가지</b><p>${esc(ch.text || "")}</p></div>` : ""}
+      ${habitSingLine(s)}
       ${lastGrid}
       <div id="sg-opts" class="stack">
         <div><div class="sec-t">반주</div><div class="chips">
@@ -370,8 +375,10 @@ function measureTake(s, tl, sc, sp, out, det, g){
   const T = VCA.track(out.samples, out.sr, det.batch), from = sc.kind === "all" ? sc.first : sc.from;
   const P = VCA.place(tl, from, sc.to, out.songToRec(sp.fromMs), sp.fromMs);
   const res = VCA.judge(T, P.notes, P.occ, pointsOf(s), { upto: out.songToRec(out.stopMs) });
+  const hb = habitTake(s, res);   /* 내 기준 — 부를 때의 기준으로 (slim 전에: 이음 곡선이 필요) */
   const id = "t" + uid(), t = { id, song: s.id, at: nowIso(), scope: sc.key, scopeLabel: sc.label, from, to: sc.to, group: g.group, rep: g.rep, reps: g.reps, mode: g.mode,
     latencyMs: prefOf().latencyMs, stopped: out.stopped, dev: DEV, rec: { at: out.songToRec(sp.fromMs), fromMs: sp.fromMs }, res: slim(res), fb: { state: "none" } };
+  if (hb) t.habits = hb;
   VDB.put("rec:" + id, VA.wav(T.down, T.sr)).then(() => HAVE.add("rec:" + id), () => {});
   VDB.put("trk:" + id, VCA.compact(T)).then(() => HAVE.add("trk:" + id), () => {});
   saveTake(t);
@@ -403,7 +410,7 @@ VIEWS.take = r => {
   const phOf = pos => (s.phrases || []).findIndex(p => pos >= p.from && pos <= p.to);
   let grid = "", cur = -2;
   ms.forEach(m => { const k = phOf(m.pos); if (k !== cur && (s.phrases || []).length) { cur = k; grid += `<div class="part">${k >= 0 ? esc(s.phrases[k].name || "소절 " + (k + 1)) : "소절 밖"}</div>`; }
-    const pts = (m.points || []).map(p => `<i class="${p.ok === true ? "ok" : p.ok === false ? "bad" : ""}">${p.ok === true ? "✓" : p.ok === false ? "✕" : "·"}${esc(KIND[p.k] || p.k)}</i>`).join("");
+    const pts = (m.points || []).map(p => `<i class="${p.ok === true ? "ok" : p.ok === false ? "bad" : ""}">${p.ok === true ? "✓" : p.ok === false ? "✕" : "·"}${esc(KIND[p.k] || p.k)}</i>`).join("") + habitMarks(t, m.pos);
     grid += mtCell("a", `${m.st}${r.m === m.pos ? " sel" : ""}`, `href="#song/${sid}/take/${esc(t.id)}/m/${m.pos}" data-pos="${m.pos}" aria-label="${esc(m.label)}마디 ${m.score}점 ${ST_WORD[m.st]}"`, esc(m.label), `${ST_ICON[m.st]} ${m.score}`, pts, esc(noteLyrics(R, m))); });
   /* 악보로 보기 — 바꿀 한 가지가 가리킨 마디(없으면 제일 낮은 마디)부터 2마디 */
   if (STF.tid !== t.id) { const fb = t.fb && t.fb.data, cm = fb && fb.change && ms.findIndex(m => m.pos === +fb.change.m); const lo = ms.reduce((b0, m, i) => m.score < ms[b0].score ? i : b0, 0);
@@ -414,8 +421,9 @@ VIEWS.take = r => {
       <div class="row"><div class="legend"><span><i class="okc"></i>✓ 맞음</span><span><i class="warnc"></i>! 거의</span><span><i class="badc"></i>✕ 어긋남</span></div><span class="sp"></span>
         ${si > 0 ? `<button class="btn" data-act="stf-mv" data-d="-2" aria-label="앞 2마디">‹ 앞</button>` : ""}${si + 2 < ms.length ? `<button class="btn" data-act="stf-mv" data-d="2" aria-label="뒤 2마디">뒤 ›</button>` : ""}</div></div></details>` : "";
   return `<div class="takegrid"><div class="stack">
+      ${habitBlock(s, t)}
       <div class="score"><div class="tot"><span class="tiny muted">전체</span><b>${R.total}</b></div>
-        <div class="three num"><span><span class="tiny muted">음정</span><b>${R.pitch}</b></span><span><span class="tiny muted">박자</span><b>${R.timing == null ? "—" : R.timing}</b></span><span><span class="tiny muted">포인트</span><b>${R.pointsN ? R.pointsOk + "/" + R.pointsN : "—"}</b></span></div>
+        <div class="three num"><span><span class="tiny muted">음정</span><b>${R.pitch}</b></span><span><span class="tiny muted">박자</span><b>${R.timing == null ? "—" : R.timing}</b></span><span><span class="tiny muted">포인트</span><b>${ptsTxt(t)}</b></span></div>
         <span class="sp"></span>${d != null ? `<span class="st ${d >= 0 ? "ok" : "warn"}">${d >= 0 ? "▲" : "▼"}${Math.abs(d)} 지난번보다</span>` : ""}</div>
       ${R.octave ? `<p class="limit">한 옥타브 ${R.octave < 0 ? "아래" : "위"}로 불러서 옥타브는 맞춰 견줬어요.</p>` : ""}
       ${t.stopped ? `<p class="limit">중간에 멈춰서 멈춘 곳까지만 판정했어요.</p>` : ""}
@@ -452,15 +460,15 @@ SHEET.take = r => {
     if (n.sSt) ev.push(`<span class="k">음 길이 · ${nm}</span><span class="v">${Math.round(n.ratio * 100)}%</span><span class="st ${n.sSt}">${ST_ICON[n.sSt]}</span>`); });
   (m.points || []).forEach(p => ev.push(`<span class="k">${esc(KIND[p.k] || p.k)}</span><span class="v">${esc(p.val || "")}</span><span class="st ${p.ok === true ? "ok" : p.ok === false ? "bad" : "none"}">${p.ok === true ? "✓" : p.ok === false ? "✕" : "—"}</span>${p.goal ? `<span class="goal">목표 ${esc(p.goal)}</span>` : ""}`));
   (m.strain || []).forEach(x => ev.push(`<span class="k">힘 들어감 단서</span><span class="v">${esc(x)}</span><span class="st guess">추정</span>`));
-  const hasRec = have("rec:" + t.id);
+  const hasRec = have("rec:" + t.id), hbs = habitSheet(s, t, m);
   return `<div class="scrim" data-act="sheet-close" data-href="#song/${sid}/take/${esc(t.id)}"></div><div class="sheet" role="dialog" aria-label="${esc(m.label)}마디 근거">
     <div class="grab"></div>
     <div class="row"><span class="sh-t">${esc(m.label)}마디 · ${esc(noteLyrics(R, m))}</span><span class="st ${m.st}">${ST_WORD[m.st]} · ${m.score}</span><a class="iconbtn" href="#song/${sid}/take/${esc(t.id)}" aria-label="닫기">${IC.x}</a></div>
     <div class="lane-box"><canvas class="lane" id="tk-lane" aria-label="${esc(m.label)}마디 악보 음과 내 목소리"></canvas></div>
-    <div class="ev">${ev.join("")}</div>
+    ${hbs}${hbs ? `<div class="sec-t"><span>음정 · 박자 · 포인트</span></div>` : ""}<div class="ev">${ev.join("")}</div>
     ${cmpBar(s, { a: m.pos, z: m.pos, cls: "inline", title: `${m.label}마디 바꿔 듣기`, k: CMP.pick || "rec:" + t.id,
       opts: [...(hasRec ? [["rec:" + t.id, "내 녹음"]] : []), ["orig", "원곡"], ["score", "악보 음"]], note: hasRec ? "" : "내 녹음은 부른 기기에만 있어요(2단계에서 옮겨요)." })}
-    ${ch ? `<div class="mark"><b>바꿀 한 가지 · Claude</b><p data-learnpick data-learntitle="보컬 코치 피드백">${esc(ch.text)}</p></div>` : ""}
+    ${ch ? `<div class="mark"><b>바꿀 한 가지 · Claude${ch.habit && hbName(ch.habit) ? ` · 내 기준 「${esc(hbName(ch.habit))}」` : ""}</b><p data-learnpick data-learntitle="보컬 코치 피드백">${esc(ch.text)}</p></div>` : ""}
     <p class="limit">AI는 소리를 직접 듣지 않았어요. 앱이 잰 숫자로 판단해요. 「힘 들어감」은 소리 크기 · 높이 변화로 짐작한 거예요(점수에 안 넣음).</p></div>`;
 };
 AFTER.take = r => {
@@ -580,7 +588,8 @@ const CAL = { st: "", msg: "" };
 VIEWS.settings = () => {
   head({ title: "설정", back: ["#today", "오늘"] });
   const P = prefOf();
-  return `<section class="card stack"><div class="sec-t">지연 맞추기 — 한 번만</div>
+  return `${habitSettingsRow()}
+    <section class="card stack"><div class="sec-t">지연 맞추기 — 한 번만</div>
       <p class="small">폰 · 컴퓨터는 소리를 내고 마이크로 듣는 데 시간이 조금 걸려요. 이 값을 알아야 박자를 정확히 재요.</p>
       <p class="small"><b>스피커</b>면 조용한 곳에서 그냥 두면 마이크가 딸깍을 들어요. <b>헤드폰</b>이면 딸깍 8번에 맞춰 손뼉을 쳐요.</p>
       <div class="row"><span class="small">지금 값</span><b class="num">${P.latencyMs == null ? "아직 안 맞춤" : P.latencyMs + "ms"}</b>${P.latencyAt ? `<span class="tiny muted">${md(P.latencyAt)}</span>` : ""}</div>

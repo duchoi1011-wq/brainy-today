@@ -1,5 +1,6 @@
 /* ── 보컬 코치: 상태 · 저장 줄 · 기기 저장소 · 주소 ──
-   서버 문서: vc.song/<id> 곡(악보 · 소절 · 포인트 · 반주 맞춤) · vc.take/<id> 녹음 한 번의 판정 숫자와 피드백 · vc.pref/main 지연 · 여유 설정 · vc.talk 같이 하기.
+   서버 문서: vc.song/<id> 곡(악보 · 소절 · 포인트 · 반주 맞춤 · 내 기준 덮어쓰기 habitOv · habitOff) · vc.take/<id> 녹음 한 번의 판정 숫자 · 내 기준 판정(habits)과 피드백
+     · vc.pref/main 지연 · 여유 · 내 피드백 기준(habits) · vc.talk 같이 하기.
    소리(MR · 원곡 · 내 녹음) · 악보 사진은 이 기기 IndexedDB 에만 둔다 — shortcut: 2단계에서 Supabase Storage 로 옮기기 전까지 다른 기기에선 숫자 · 판정만 보이고 소리는 「이 기기에 없음」. */
 let db = null, sampleApi = null;
 const LIVE = { song: false, take: false, pref: false };
@@ -121,6 +122,7 @@ function route(){
     return { v: "song", sid: a[1], sel: a[2] === "m" ? a[3] || "" : "" };
   }
   if (v === "log") { const vs = a[2] === "vs" && /^(\w+)-(\w+)$/.exec(a[3] || ""); return { v: "log", sid: a[1] || "", vs: vs ? [vs[1], vs[2]] : null }; }
+  if (v === "settings" && a[1] === "habits") return { v: "habits" };
   if (["today", "songs", "add", "settings"].includes(v)) return { v };
   return { v: "today" };
 }
@@ -141,7 +143,7 @@ const safeRender = () => { const a = document.activeElement; if (a && (a.tagName
 function render(){
   const r = route(), V = document.getElementById("view");
   document.body.classList.toggle("work", WORK.includes(r.v));
-  document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === ({ song: "songs", add: "songs", take: "songs", talk: "songs", settings: "today" }[r.v] || r.v); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === ({ song: "songs", add: "songs", take: "songs", talk: "songs", settings: "today", habits: "today" }[r.v] || r.v); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const f = VIEWS[r.v] || VIEWS.today;
   let html = "";
   try { html = f(r); } catch (e) { console.error(e); html = `<div class="errbox"><b>이 화면을 그리다 멈췄어요</b><span>${esc(e.message || e)}</span><a class="btn" href="#today">오늘로</a></div>`; }

@@ -277,3 +277,31 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .drop b{font-size:16px}
 .kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 10px;font-size:14px}
 .kv dt{color:var(--muted);font-weight:600}.kv dd{margin:0;overflow-wrap:anywhere}
+/* 내 피드백 기준 — 설정 줄(켜기 + 접힌 기준) · 판정 「내 기준」 줄 · 마디 칸 표시(점선 밑줄) */
+.hb{display:flex;flex-direction:column;padding:0 14px;min-width:0}
+.hb-sw{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:60px;padding:12px 0;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.hb-sw .t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.hb-sw .t b{display:block;font-size:16px}
+.hb-sw .t .tiny{display:block;margin-top:2px}
+.hb-box{flex:none;width:24px;height:24px;margin-top:1px;border:2px solid var(--line-strong);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;line-height:1;color:var(--accent-ink);transition:background-color 150ms ease-out,border-color 150ms ease-out}
+.hb-sw[aria-pressed="true"] .hb-box{background:var(--accent);border-color:var(--accent)}
+.hb details.fold{border:0;border-top:1px dashed var(--line);border-radius:0;padding:0;background:transparent}
+.hb-ex{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.hb-free{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 0;border-top:1px solid var(--line)}
+.hb-free:first-child{border-top:0}
+.hb-free .t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.hb-free .t b{display:block;font-size:14px}
+.hbk .sec-t a{min-height:32px;display:inline-flex;align-items:center}
+.hbr{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;min-width:0}
+.hbk .sec-t+.hbr{border-top:0}
+.hbr .t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.hbr .t b{display:block;font-size:14px}
+.hbr .t .tiny{display:block}
+.hbr>.st{flex:none;min-width:28px;justify-content:center}
+.hbr>.ic.chev{color:var(--muted);width:18px;height:18px;flex:none}
+@media (hover:hover){a.hbr:hover b{text-decoration:underline;text-underline-offset:3px}}
+.pill.must{color:var(--accent);border-color:var(--accent)}
+.mt .p i.hbm{text-decoration:underline dotted;text-underline-offset:3px}
+.mt .p i.hbm.bad{color:var(--bad)} .mt .p i.hbm.warn{color:var(--warn)}
+.hb-sing{color:var(--muted);overflow-wrap:anywhere} .hb-sing b{color:var(--ink);margin-right:4px}
+@media (pointer:coarse){.hbk .sec-t a{min-height:44px}}

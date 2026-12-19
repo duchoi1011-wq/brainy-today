@@ -6,7 +6,11 @@
    돌리기: python3 build.py && node tests/vc/run.mjs        (화면 시험 하나만: node tests/vc/run.mjs 3 · 재기만: node tests/vc/analyze.mjs)
    1 예시 곡 넣기 · 서버 저장 · 마디 지도   2 지연 맞추기(손뼉) → vc.pref   3 소절 부르기: 앞 여유의 틀린 음은 판정 밖 · +50¢ 마디 ✕ · Claude 피드백(근거 · 바꿀 한 가지 · 한계)
    4 다시 부르기(맞게) → 바꿀 곳 없음 → 맥 안 부름(규칙 29) · 기록 비교   5 소리 없음 → 점수 안 만듦   6 악보 사진 → 초안 → 헷갈린 음 확인 · MR 올리기 · 1마디 자리 자동 짐작
-   7 피드백 실패 → 다시 보내기 · 한도   8 화면 390 · 1280 · 밝게 · 어둡게 — 가로 넘침 · 누를 곳 44px · 잘림 */
+   7 피드백 실패 → 다시 보내기 · 한도   8 화면 390 · 1280 · 밝게 · 어둡게 — 가로 넘침 · 누를 곳 44px · 잘림
+   10 내 피드백 기준: 처음 카드 → 설정(끊겨 들림 · 꼭/보통 · 직접 적기) → 끊어 부르기 → 「내 기준」 ✕ · 포인트 · Claude 요청 · 바꿀 한 가지 · 마디 창 · 오늘 연습
+   11 소절 덮어쓰기(「일부러 끊어 불러요」) → 그 소절은 안 걸림 · 맥 안 부름 · 곡 전체 끄기
+   저장 확인은 모두 가짜 서버에 실제로 들어간 뒤를 기다린다(잠깐 쉬고 읽지 않음 — 쉬는 시간보다 저장이 늦으면 가끔 실패했음).
+   VC_HABIT_SHOTS=폴더 → 10 이 내 기준 화면(처음 카드 · 설정 · 판정 · 마디 창 · 오늘 연습)을 390 밝게 찍는다. */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -18,7 +22,7 @@ import { run as runAnalyze } from "./analyze.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
 const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
 const ONLY = process.argv[2] || "";
-const SHOTS = process.env.VC_SHOTS || "";
+const SHOTS = process.env.VC_SHOTS || "", HSHOTS = process.env.VC_HABIT_SHOTS || "";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain", ".wav": "audio/wav" };
 
 /* ① 재기 */
@@ -77,6 +81,9 @@ await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED =
   window.__AI_REPLY = function (req) { window.__REQS.push(req); var inp = String(req.input || ""); var o = localStorage.getItem("__ai_out"); if (o != null) return o;
     if (/악보 읽기/.test(inp)) return ${JSON.stringify(JSON.stringify(SAMPLE_DRAFT))};
     var m = (inp.match(/- 자리 (\\d+) \\([^)]*\\) \\d+점 (warn|bad)/) || [])[1] || 0;
+    var hb = inp.match(/^- \\[(\\w+)\\] 「([^」]+)」 꼭 [^\\n]*(✕ 안 됨|! 거의)[^\\n]*/m);
+    if (hb) { var hp = +((hb[0].match(/자리 (\\d+)/) || [])[1] || m || 0);
+      return JSON.stringify({ headline: "내 기준 「" + hb[2] + "」이 안 됐어요", evidence: [{ m: hp, what: "음 사이", val: "끊김", goal: "이어서" }], works: "", change: { m: hp, text: "시험 피드백 — 음 사이를 이어 불러요", habit: hb[1] }, hope: "다음엔 끊김 0번", limit: "숫자만 봄" }); }
     return JSON.stringify({ headline: "한 마디가 높게 떴어요", evidence: [{ m: +m, what: "‘크’ 음정", val: "+50¢", goal: "±15¢ 안" }], works: "", change: { m: +m, text: "시험 피드백 — 높은 음 앞에서 턱을 내리기" }, hope: "다음엔 ±15¢ 안", limit: "숫자만 봄" }); };
   (function () {
     var md = navigator.mediaDevices || (navigator.mediaDevices = {});
@@ -85,7 +92,7 @@ await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED =
       [1, 0.5, 0.25, 0.12].forEach(function (a, h) { var o = c.createOscillator(), k = c.createGain(); o.frequency.value = f * (h + 1); k.gain.value = a; o.connect(k); k.connect(g); o.start(at); o.stop(at + dur + 0.05); }); }
     window.addEventListener("vc:schedule", function (e) { var plan = JSON.parse(localStorage.getItem("__sing") || "{}"), d = e.detail;
       d.notes.forEach(function (n) { if (plan.silent) return; var pre = (n.at - d.T) * 1000 < -1, isSt = (n.marks || []).indexOf("stacc") >= 0;
-        var cents = pre ? (plan.pre || 0) : ((plan.cents || {})[n.pos] || 0); var keep = isSt ? (plan.longStacc ? 0.9 : 0.4) : 0.85;
+        var cents = pre ? (plan.pre || 0) : ((plan.cents || {})[n.pos] || 0); var keep = isSt ? (plan.longStacc ? 0.9 : 0.4) : (plan.keep || 0.85);
         voice(n.at + ((plan.late || {})[n.pos] || 0) / 1000, n.dur * keep, n.midi, cents, pre ? 1 : (plan.gain || {})[n.pos] || 1); }); });
     window.addEventListener("vc:calib", function (e) { e.detail.clicks.forEach(function (at) { var c = window.VA.ctx(), b = c.createBuffer(1, 800, c.sampleRate), x = b.getChannelData(0); for (var i = 0; i < 800; i++) x[i] = (Math.random() * 2 - 1) * Math.exp(-i / 150); var s = c.createBufferSource(); s.buffer = b; s.connect(window.__MIC || (window.__MIC = c.createMediaStreamDestination())); s.start(at); }); });
   })();` });
@@ -118,12 +125,26 @@ async function test(no, name, fn) {
   catch (e) { results.push([no, name, "실패: " + e.message]); console.log(`✗ ${no} ${name}\n    ${e.message}` + (logs.length ? "\n    콘솔: " + logs.slice(0, 3).join(" / ").slice(0, 600) : "")); }
 }
 const sid_ = () => ev(`(songList()[0] || {}).id || ""`);
+/* 가짜 서버에 들어갈 때까지 — 잠깐 쉬고 읽으면 저장이 늦은 날 실패했다(시험 1 · 2) */
+const serverHas = (path, expr, what) => waitFor(`(d => !!d && (${expr}))((window.__fakeDocs()[${JSON.stringify(path)}] || {}).data)`, 8000, what || path);
 /* 예시 곡 + 지연 0 으로 시작(지연 맞추기는 시험 2가 따로 본다) */
-async function withSample(local) {
-  await fresh({ seed: { "vc.pref/main": { latencyMs: 0, preBars: "auto", reps: 1 } }, local });
+async function withSample(local, pref) {
+  await fresh({ seed: { "vc.pref/main": Object.assign({ latencyMs: 0, preBars: "auto", reps: 1 }, pref || {}) }, local });
   await click('[data-act="add-sample"]'); await waitFor(`songList().length === 1 && location.hash.indexOf("#song/") === 0`, 5000, "예시 곡 생김");
-  return sid_();
+  const sid = await sid_(); await serverHas("vc.song/" + sid, "d.title", "서버에 예시 곡"); return sid;
 }
+/* 화면 네 가지(390 · 1280 × 밝게 · 어둡게) — fn(이름표) */
+async function modes(fn) {
+  for (const [w, h] of [[390, 844]]) for (const dark of [false]) {   /* 390 밝게만 찍는다 — 1280 · 어둡게 넘침 · 잘림은 시험 8이 잰다 */
+    await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
+    await P.send("Emulation.setTouchEmulationEnabled", { enabled: w < 500, maxTouchPoints: 5 });
+    await P.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }, { name: "pointer", value: w < 500 ? "coarse" : "fine" }] });
+    await fn(`${w}${dark ? "-dark" : ""}`, w);
+  }
+  await P.send("Emulation.clearDeviceMetricsOverride"); await P.send("Emulation.setEmulatedMedia", { features: [] }); await P.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+}
+const hshot = async name => { if (!HSHOTS) return; mkdirSync(HSHOTS, { recursive: true }); const r = await P.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); writeFileSync(join(HSHOTS, name + ".png"), Buffer.from(r.data, "base64")); };
+const HB_ON = { setAt: "2026-12-19T00:00:00Z", on: { choppy: { w: "must", lv: "normal" } }, free: [] };
 async function sing(sid, scope, plan, { reps = 1, mode = "guide" } = {}) {
   await ev(`localStorage.setItem("__sing", ${JSON.stringify(JSON.stringify(plan || {}))}); true`);
   await nav(`#song/${sid}/sing/${scope}`);
@@ -140,7 +161,7 @@ await test(1, "예시 곡 넣기 → 서버 저장 · 펼친 마디 지도(′ �
   await fresh();
   ok(/곡을 하나 넣어요/.test(await text("#view")), "첫 화면 안내 없음");
   const sid = await withSample();
-  const s = await server_("vc.song/" + sid); ok(s && s.title === "연습곡 1" && s.measures.length === 8, "서버에 곡 없음");
+  await serverHas("vc.song/" + sid, `d.title === "연습곡 1" && d.measures.length === 8`, "서버에 곡");
   const labels = await ev(`[...document.querySelectorAll(".mgrid .mt .n")].map(e => e.firstChild.textContent.trim()).join(" ")`);
   ok(labels === "1 2 3 4 5 2′ 3′ 4′ 6 7 8", "펼친 지도 " + labels);
   ok(/안 부름/.test(await text(".mgrid .mt.rest")), "전주 안 부름 표시");
@@ -148,8 +169,8 @@ await test(1, "예시 곡 넣기 → 서버 저장 · 펼친 마디 지도(′ �
   /* 마디 고르기 → 소절 저장 */
   await click('.mgrid .mt[data-pos="6"]'); await click('.mgrid .mt[data-pos="8"]');
   ok(/6~4′|2′~4′/.test(await text("#view .card b")), "구간 고름 " + await text("#view .card b"));
-  await click('[data-act="ph-add"]'); await sleep(200);
-  ok((await server_("vc.song/" + sid)).phrases.length === 4, "소절 저장 안 됨");
+  await click('[data-act="ph-add"]');
+  await serverHas("vc.song/" + sid, "(d.phrases || []).length === 4", "소절 저장");
   noErrors();
   await shot("390-song");
 });
@@ -158,6 +179,7 @@ await test(2, "지연 맞추기 — 딸깍 8번에 손뼉 → 값 저장", async
   await fresh({ seed: { "vc.pref/main": { preBars: "auto", reps: 1 } } });
   await nav("#settings"); await click('[data-act="cal-go"]');
   await waitFor(`prefOf().latencyMs != null`, 15000, "지연 값");
+  await serverHas("vc.pref/main", "d.latencyMs != null", "서버에 지연 값");
   const p = await server_("vc.pref/main"), ms = p && p.latencyMs;
   ok(ms != null && ms >= 0 && ms < 120 && p.latencyHits >= 6, "지연 값 이상 " + JSON.stringify(p));
   console.log(`    지연(가짜 마이크 되돌림) ${ms}ms · ${p.latencyHits}/8`);
@@ -253,8 +275,8 @@ await test(6, "곡 넣기 — 악보 사진 → 맥 초안 → 헷갈린 음 확
   await click('[data-act="u-shift"][data-d="1"]'); await sleep(200);
   { const got = await ev(`[songList()[0].measures[1].notes[0].midi, JSON.stringify(songList()[0].score.unsure), document.querySelector('[data-act="u-shift"]').outerHTML]`); ok(got[0] === 61, "반음 위 안 됨 " + JSON.stringify(got)); }
   await click('[data-act="u-ok"]'); await sleep(150); await click('[data-act="u-ok"]'); await sleep(150);
-  await click('[data-act="score-done"]'); await sleep(200);
-  ok((await server_("vc.song/" + s.id)).score.status === "checked", "확인 끝 저장 안 됨");
+  await click('[data-act="score-done"]');
+  await serverHas("vc.song/" + s.id, `d.score.status === "checked"`, "확인 끝 저장");
   /* MR 맞추기 화면 · 링크 칸 없음(2단계) */
   await nav(`#song/${s.id}/check/mr`); await sleep(200);
   const v = await text("#view"); ok(/1마디 자리/.test(v) && /1.00초/.test(v), "맞추기 화면 " + v.slice(0, 80));
@@ -275,10 +297,11 @@ await test(7, "피드백 실패 → 다시 보내기 · 세 번에서 멈춤", a
 });
 
 await test(8, "화면 — 390 · 1280 · 밝게 · 어둡게: 가로 넘침 없음 · 누를 곳 44px · 판정 글 안 잘림", async () => {
-  const sid = await withSample();
+  const sid = await withSample({}, { habits: { setAt: HB_ON.setAt, on: { choppy: { w: "must", lv: "normal" }, high: { w: "normal", lv: "strict" } }, free: [{ id: "f1", text: "발음이 뭉개져요 — 특히 받침이 있는 긴 음에서 끝까지 또렷하게", map: null }] } });
   const T = await sing(sid, "p3", { cents: { 10: 50 } });
   await waitFor(`(TAKES[${JSON.stringify(T)}].fb || {}).state === "done"`, 8000, "피드백");
-  const pages = ["#today", "#songs", `#song/${sid}`, `#song/${sid}/sing/p3`, `#song/${sid}/take/${T}`, `#song/${sid}/take/${T}/m/10`, `#log/${sid}`, "#settings", "#add", `#song/${sid}/check`, `#song/${sid}/check/7`];
+  await ev(`SEL.sid = ${JSON.stringify(sid)}; SEL.a = 2; SEL.b = 5; true`);   /* 곡 화면에 고른 소절 칸(내 기준 덮어쓰기)까지 */
+  const pages = ["#today", "#songs", `#song/${sid}`, `#song/${sid}/sing/p3`, `#song/${sid}/take/${T}`, `#song/${sid}/take/${T}/m/10`, `#log/${sid}`, "#settings", "#settings/habits", "#add", `#song/${sid}/check`, `#song/${sid}/check/7`];
   const bad = [];
   for (const [w, h] of [[390, 844], [1280, 900]]) for (const dark of [false, true]) {
     await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 });
@@ -289,8 +312,8 @@ await test(8, "화면 — 390 · 1280 · 밝게 · 어둡게: 가로 넘침 없�
       const r = await ev(`(() => { const out = []; const W = document.documentElement.clientWidth;
         if (document.documentElement.scrollWidth > W + 1) out.push("가로 넘침 " + document.documentElement.scrollWidth);
         { const h1 = document.querySelector("header h1"), sb = document.getElementById("sub"), hd = document.getElementById("hd"); if (h1.getBoundingClientRect().width < 60) out.push("머리말 제목 눌림 " + Math.round(h1.getBoundingClientRect().width)); if (sb.textContent && sb.getBoundingClientRect().height > 40) out.push("부제 세로로 깨짐 " + Math.round(sb.getBoundingClientRect().height)); if (hd.getBoundingClientRect().height > 160) out.push("머리말 높이 " + Math.round(hd.getBoundingClientRect().height)); }
-        document.querySelectorAll("#view .btn, #view .chip, #view .mt, #view a.songrow, .sheet .btn, .foot .btn, #view .hrow, #view [data-act]").forEach(e => { const b = e.getBoundingClientRect(); if (!b.width || getComputedStyle(e).visibility === "hidden") return; if (${w < 500} && b.height < 43.5 && !e.closest("details:not([open])")) out.push("작음 " + Math.round(b.height) + " " + (e.textContent || "").trim().slice(0, 14)); if (b.right > W + 1) out.push("밖 " + (e.textContent || "").trim().slice(0, 14)); });
-        document.querySelectorAll(".ev .v, .st, .mark p").forEach(e => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).whiteSpace !== "nowrap") out.push("잘림 " + e.textContent.slice(0, 14)); });
+        document.querySelectorAll("#view .btn, #view .chip, #view .mt, #view a.songrow, .sheet .btn, .foot .btn, #view .hrow, #view [data-act], #view a.hbr, #view .seg button").forEach(e => { const b = e.getBoundingClientRect(); if (!b.width || getComputedStyle(e).visibility === "hidden") return; if (${w < 500} && b.height < 43.5 && !e.closest("details:not([open])")) out.push("작음 " + Math.round(b.height) + " " + (e.textContent || "").trim().slice(0, 14)); if (b.right > W + 1) out.push("밖 " + (e.textContent || "").trim().slice(0, 14)); });
+        document.querySelectorAll(".ev .v, .st, .mark p, .mark b, .hbr .t, .hb-sw .t, details.fold .sum").forEach(e => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).whiteSpace !== "nowrap") out.push("잘림 " + e.textContent.slice(0, 14)); });
         return out; })()`);
       r.forEach(x => bad.push(`${w}${dark ? " 어둡게" : ""} ${pg}: ${x}`));
       const nm = { "#today": "today", "#songs": "songs" }[pg] || pg.replace(/^#song\/[^/]+/, "song").replace(/\/t[a-z0-9]{8,}/, "/take").replace(/[#/]/g, "-").replace(/^-/, "");
@@ -307,10 +330,92 @@ await test(9, "조표 빠뜨림 — 「조표대로 고치기」 한 번에 C �
   await fresh({ seed: { "vc.pref/main": { latencyMs: 0, preBars: "auto", reps: 1 }, "vc.song/sk": { id: "sk", title: "조표 시험", bpm: 60, ts: [4, 4], key: -6, at: "2026-12-19T00:00:00Z",
     measures: [{ n: 1, notes }], score: { status: "draft", unsure: [], done: [], errors: ["조표와 안 맞는 음이 많아요 — C 3개"], keyFix: [{ from: 0, to: 11, n: 3 }] } } }, hash: "#song/sk/check" });
   const v = await text("#view"); ok(/조표를 빠뜨린 것 같아요/.test(v) && /C → C♭/.test(v) && /조표대로 고치기 \(3개\)/.test(v), "고치기 카드 " + v.slice(0, 120));
-  await click('[data-act="key-fix"]'); await sleep(200);
+  await click('[data-act="key-fix"]');
+  await serverHas("vc.song/sk", "!d.score.keyFix", "조표 고침 저장");
   ok((await ev(`songList()[0].measures[0].notes.map(n => n.midi).join(",")`)) === "70,77,78,71,71,73,75,71", "고친 음");
-  ok(!(await server_("vc.song/sk")).score.keyFix && !/조표를 빠뜨린/.test(await text("#view")), "카드가 남음");
+  ok(!/조표를 빠뜨린/.test(await text("#view")), "카드가 남음");
   await nav("#song/sk/check/1"); ok(/시♭\(B♭4\)/.test(await text("#view")) && /도♭\(C♭5\)/.test(await text("#view")), "♭ 이름 아님");
+  noErrors();
+});
+
+await test(10, "내 피드백 기준 — 처음 카드 → 설정(끊겨 들림 꼭) → 끊어 부르기 → 「내 기준」 ✕ · 포인트 · Claude 요청 · 바꿀 한 가지 · 오늘 연습", async () => {
+  const sid = await withSample();
+  await nav("#today");
+  ok(/내 피드백 기준 정하기/.test(await text("#hb-setup")), "처음 카드 없음");
+  await modes(async tag => { await nav("#today"); await sleep(150); await hshot(`${tag}-1-today-setup`); });
+  await click("#hb-setup a"); await waitFor(`location.hash === "#settings/habits"`, 3000, "설정 화면");
+  ok(/강약이 너무 세서 끊겨 들림/.test(await text("#view")), "기준 목록 없음");
+  await click('[data-act="hb-tog"][data-id="choppy"]');
+  await waitFor(`(prefOf().habits || {}).on && prefOf().habits.on.choppy`, 3000, "켬");
+  await click('[data-act="hb-w"][data-id="choppy"][data-v="normal"]');
+  ok(/^보통 · 보통 기준/.test(await text('details[data-hbopen="choppy"] .sum')), "접힌 줄 요약(보통) " + await text('details[data-hbopen="choppy"] .sum'));
+  await click('[data-act="hb-w"][data-id="choppy"][data-v="must"]');
+  ok(/^꼭 · 보통 기준 · 끊김 80ms 안 · 첫머리 \+6dB 안/.test(await text('details[data-hbopen="choppy"] .sum')), "접힌 줄 요약(꼭) " + await text('details[data-hbopen="choppy"] .sum'));
+  ok(/80ms/.test(await text('details[data-hbopen="choppy"] .hb-ex')), "기준 숫자 풀이 없음");
+  await serverHas("vc.pref/main", `d.habits && d.habits.on.choppy && d.habits.on.choppy.w === "must" && d.habits.on.choppy.lv === "normal" && d.habits.setAt`, "서버에 내 기준");
+  /* 직접 적기 — 못 재는 말 · 재는 기준과 비슷한 말 */
+  await ev(`document.getElementById("hb-free").value = "발음이 뭉개져요"; true`); await click('[data-act="hb-free-add"]');
+  await ev(`document.getElementById("hb-free").value = "강약이 세서 툭툭 끊겨요"; true`); await click('[data-act="hb-free-add"]');
+  await serverHas("vc.pref/main", "d.habits.free.length === 2", "직접 적기 저장");
+  const fv = await text("#view");
+  ok(/Claude 피드백에서만 봐요 — 숫자로는 못 재요/.test(fv) && /「강약이 너무 세서 끊겨 들림」 기준으로 잴 수 있어요/.test(fv), "직접 적기 안내 " + fv.slice(-300));
+  await modes(async tag => { await nav("#settings/habits"); await sleep(150); await hshot(`${tag}-2-settings`); });
+  await click('[data-act="hb-done"]'); await waitFor(`location.hash === "#today"`, 3000, "오늘로");
+  ok(!(await ev(`!!document.getElementById("hb-setup")`)), "정한 뒤에도 처음 카드");
+  /* 끊어 부르기(음 길이 70% — 이음마다 200ms 쉼) 두 번 */
+  const T = await sing(sid, "p1", { keep: 0.7 }, { reps: 2 });
+  const t = await server_("vc.take/" + T), h = ((t.habits || {}).res || []).find(x => x.id === "choppy");
+  ok(h && h.st === "bad" && h.kinds.gap >= 4 && !h.items.some(x => x.pos === 3), "서버 판정 내 기준 " + JSON.stringify(h && { st: h.st, kinds: h.kinds, pos: h.pos }));
+  ok(t.habits.free.join("|") === "발음이 뭉개져요|강약이 세서 툭툭 끊겨요", "직접 적은 것이 녹음에 안 남음");
+  const blk = await text(".hbk");
+  ok(/내 기준/.test(blk) && /✕/.test(blk) && /끊김 \d+번/.test(blk) && /마디/.test(blk) && /꼭/.test(blk), "「내 기준」 묶음 " + blk);
+  ok(await ev(`(() => { const a = document.querySelector(".hbk"), b = document.querySelector(".score"); return !!a && !!b && (a.compareDocumentPosition(b) & 4) > 0; })()`), "「내 기준」이 맨 위가 아님");
+  ok((await text(".score .three")).includes(`${t.res.pointsOk}/${t.res.pointsN + 1}`), "포인트에 「꼭」 기준이 안 들어감 " + await text(".score .three"));
+  ok(await ev(`!!document.querySelector(".mt .p i.hbm.bad")`), "마디 칸 내 기준 표시 없음");
+  await waitFor(`(TAKES[${JSON.stringify(T)}].fb || {}).state === "done"`, 8000, "피드백");
+  const req = await ev(`window.__REQS.filter(r => /보컬 코치 피드백/.test(r.input)).pop()`);
+  ok(req && /## 내 기준/.test(req.input) && /\[choppy\] 「강약이 너무 세서 끊겨 들림」 꼭 · 보통 기준 · ✕ 안 됨 · 끊김 \d+번/.test(req.input) && /사이 \d+ms 끊김/.test(req.input)
+    && /발음이 뭉개져요/.test(req.input) && req.input.indexOf("## 내 기준") < req.input.indexOf("## 마디") && /change\.habit/.test(req.input), "피드백 요청에 내 기준 " + (req && req.input.slice(0, 900)));
+  await sleep(200);
+  const mk = await text("#view .mark b");
+  ok(/바꿀 한 가지/.test(mk) && /내 기준 「강약이 너무 세서 끊겨 들림」/.test(mk), "바꿀 한 가지가 내 기준을 안 가리킴 " + mk);
+  await modes(async (tag, w) => { await nav(`#song/${sid}/take/${T}`); await sleep(250); await hshot(`${tag}-3-take`); });
+  /* 마디 창 — 내 기준 근거 먼저 */
+  const pos = h.pos[0];
+  await nav(`#song/${sid}/take/${T}/m/${pos}`); await waitFor(`document.querySelector(".sheet .hb-ev")`, 3000, "마디 창 내 기준");
+  const sh = await text(".sheet");
+  ok(/내 기준 먼저/.test(sh) && /끊겨 들림 · 끊김/.test(sh) && /ms 끊김/.test(sh) && /목표 끊김 80ms 안/.test(sh) && sh.indexOf("내 기준 먼저") < sh.indexOf("음정 · 박자 · 포인트"), "마디 창 근거 " + sh.slice(0, 300));
+  await modes(async tag => { await nav(`#song/${sid}/take/${T}/m/${pos}`); await sleep(250); await hshot(`${tag}-4-sheet`); });
+  /* 오늘 — 「꼭」 기준이 소절에서 두 번 안 됨 → 그 소절이 오늘 한 가지 */
+  await nav("#today");
+  const fc = await text("#hb-focus");
+  ok(/내 기준/.test(fc) && /강약이 너무 세서 끊겨 들림/.test(fc) && /첫 소절/.test(fc) && /2번 안 됨/.test(fc) && await ev(`!!document.querySelector('#hb-focus a[href$="/sing/p1"]')`), "오늘 연습 " + fc);
+  await hshot("390-5-today-focus");
+  noErrors();
+});
+
+await test(11, "소절 덮어쓰기 — 「일부러 끊어 불러요」 → 그 소절은 안 걸림 · 맥 안 부름 · 곡 전체 끄기", async () => {
+  const sid = await withSample({}, { habits: HB_ON });
+  await click('.mgrid .mt[data-pos="2"]'); await click('.mgrid .mt[data-pos="5"]');
+  ok(/내 기준 · 이 소절/.test(await text("#view .card")), "고른 소절에 내 기준 칸 없음");
+  const chip = '[data-act="hb-off"][data-id="choppy"]';
+  ok(await ev(`document.querySelector('${chip}').getAttribute("aria-pressed") === "true"`), "처음엔 켜져 있어야");
+  await click(chip);
+  await serverHas("vc.song/" + sid, `JSON.stringify(d.habitOff) === '[{"from":2,"to":5,"ids":["choppy"]}]'`, "소절 끔 저장");
+  ok(await ev(`document.querySelector('${chip}').getAttribute("aria-pressed") === "false"`) && /끊겨 들림 · 끔/.test(await text(chip)), "끈 표시");
+  const n0 = await ev(`window.__REQS.length`);
+  const T = await sing(sid, "p1", { keep: 0.7 });
+  const t = await server_("vc.take/" + T), h = t.habits.res.find(x => x.id === "choppy");
+  ok(h.st === "none" && h.n === 0 && h.offN > 0, "끈 소절이 걸림 " + JSON.stringify(h));
+  ok(/이 구간은 꺼 뒀어요/.test(await text(".hbk")), "끈 안내");
+  await waitFor(`(TAKES[${JSON.stringify(T)}].fb || {}).state === "skip"`, 3000, "건너뜀");
+  ok(await ev(`window.__REQS.length`) === n0, "잴 게 없는데 맥을 부름");
+  /* 다시 켜기 · 곡 전체로 끄기 */
+  await nav(`#song/${sid}`); await ev(`SEL.a = 2; SEL.b = 5; render(); true`); await click(chip);
+  await serverHas("vc.song/" + sid, "!d.habitOff", "소절 다시 켬");
+  await click('[data-act="hb-song"][data-id="choppy"]');
+  await serverHas("vc.song/" + sid, `d.habitOv && d.habitOv.choppy === "off"`, "곡 전체 끔");
+  ok(await ev(`habitRules(songOf(${JSON.stringify(sid)})).length === 0`) && !(await ev(`!!document.querySelector('${chip}')`)), "곡 전체로 껐는데 남음");
   noErrors();
 });
 
