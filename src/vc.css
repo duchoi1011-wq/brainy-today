@@ -413,8 +413,6 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 #sg-study summary b:after{content:" ＋"}#sg-study[open] summary b:after{content:" −"}
 #sg-study>div{padding:12px 14px 16px;border-top:1px solid var(--line)}
 #sg-study h4{margin:12px 0 2px;font-size:14px;color:var(--accent)}
-#sg-sync .btns{flex-wrap:wrap;gap:6px}
-#sg-sync .btn{font-size:13px;padding:0 8px}
 
 .practice-choice{flex-wrap:wrap}
 .practice-choice .seg{display:flex;flex:1;min-width:128px}

@@ -55,3 +55,14 @@ assert.equal(c.vocalClock(lyricTl,{})(1400),1400);
 let prev=0;
 for(let ms=1;ms<4000;ms++){assert.ok(adjust(ms)>=prev);prev=adjust(ms);}
 console.log("마디를 넘는 영어 단어·문장, 원곡 음절 시작 및 진행 방향 확인 통과");
+const out={currentTime:10,outputLatency:.15,getOutputTimestamp:()=>({contextTime:9.82,performanceTime:1000})};
+assert.equal(c.VA.outputTime(out,1030),9.85);
+assert.equal(c.VA.outputTime(out,1100),9.92);
+assert.equal(c.VA.outputTime(out,1500),9.85);
+assert.equal(c.VA.outputTime({currentTime:5,baseLatency:.03},100),4.97);
+assert.equal(c.VA.outputTime({currentTime:5,getOutputTimestamp(){throw Error();}},100),5);
+const guide={notes:[1,2,3,4].map(pos=>({pos,k:0,sing:true,startMs:pos*100,durMs:100}))};
+const range={from:2,to:3};
+assert.equal(c.visibleNotes(guide,{},range,0,500).map(n=>n.pos).join(),"2,3");
+assert.equal(c.visibleNotes(guide,{pickup:[guide.notes[0]]},range,0,500).map(n=>n.pos).join(),"1,2,3");
+console.log("기기 출력 시각, 오래된 시각·미지원 대체, 준비 구간 음표 확인 통과");

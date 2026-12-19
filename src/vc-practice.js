@@ -101,3 +101,9 @@ function paintRest(now){
   if (box.textContent!==label) box.textContent=label;
   return rest;
 }
+
+// 앞 마디는 반주만 들려준다. 못갖춘 음과 고른 범위의 음표만 가사와 같이 움직인다.
+function visibleNotes(tl,sp,sc,from,to){
+  return tl.notes.filter(x=>x.sing && !x.tiedInto && x.startMs+x.durMs>from && x.startMs<to &&
+    ((x.pos>=sc.from && x.pos<=sc.to) || sp.pickup?.some(p=>p.pos===x.pos && p.k===x.k)));
+}

@@ -338,7 +338,7 @@ function cmpNow(){
     const ms = CMP.player.currentTime*1000;
     return Math.max(CMP.ms0,CMP.clock ? CMP.clock.songMs(ms) : CMP.ms0+ms-CMP.pos);
   }
-  const elapsed = Math.max(0, VA.ctx().currentTime - CMP.t0) * 1000;
+  const elapsed = Math.max(0, VA.outputTime(VA.ctx()) - CMP.t0) * 1000;
   return CMP.clock ? Math.max(CMP.ms0, CMP.clock.songMs(CMP.pos + elapsed)) : CMP.ms0 + elapsed;
 }
 function cmpOff(){
@@ -491,13 +491,13 @@ const SING = { st: "ready", key: "", mode: "", guide: false, reps: 0 };
 VIEWS.sing = r => {
   const s = songOf(r.sid); if (!s) return notFound();
   const sc = scopeOf(s, r.scope); if (!sc || !hasNotes(s)) { head({ title: "부르기", back: ["#song/" + r.sid, s.title] }); return `<div class="card stack"><p class="lead">이 구간을 못 찾았어요</p><a class="btn" href="#song/${esc(s.id)}">곡으로</a></div>`; }
-  const P = prefOf(), lat = P.latencyMs, sid = esc(s.id), hasMr = !!s.mr && have("mr:" + s.id), hasOrig = s.original && have("orig:" + s.id);
+  const P = prefOf(), sid = esc(s.id), hasMr = !!s.mr && have("mr:" + s.id), hasOrig = s.original && have("orig:" + s.id);
   const key = s.id + "|" + sc.key;
   if (SING.key !== key) Object.assign(SING, { key, st: "ready", mode: hasMr ? "mr" : "guide", guide: false, manual: false, reps: sc.kind === "all" || sc.idx ? 1 : P.reps, rep: 0, log: [] });
   /* 링크로 바로 열면 파일 목록이 곡보다 늦게 온다. 직접 고른 반주 방식은 그대로 둔다. */
   if (SING.st === "ready" && !SING.manual) SING.mode = hasMr ? "mr" : "guide";
   if (!hasMr && SING.mode === "mr") { SING.mode = "guide"; SING.manual = false; }
-  head({ title: sc.label, sub: `${SING.mode === "mr" ? "MR" : SING.mode === "guide" ? "악보 음 반주" : "딸깍만"} · ${lat == null ? "지연 안 맞춤" : "지연 " + lat + "ms"} · ♩=${s.bpm}`, back: ["#song/" + s.id, s.title] });
+  head({ title: sc.label, sub: `${SING.mode === "mr" ? "MR" : SING.mode === "guide" ? "악보 음 반주" : "딸깍만"} · 화면 자동 동기화 · ♩=${s.bpm}`, back: ["#song/" + s.id, s.title] });
   const tl = tlOf(s), sp = VCSONG.span(tl, sc.kind === "all" ? sc.first : sc.from, sc.to, sc.kind === "all" ? "all" : P.preBars);
   if (!vocalRange(tl, sc.from, sc.to)) return `<section class="card stack"><b>이 구간에는 새로 부를 음이 없어요</b><p>노래가 있는 마디까지 골라 주세요.</p><a class="btn pri" href="#song/${sid}">마디 고르기</a></section>`;
   const L = lastTake(s.id, sc.key), ch = L && L.fb && L.fb.data && L.fb.data.change;
@@ -521,7 +521,6 @@ VIEWS.sing = r => {
       <div class="lane-box"><canvas class="lane" id="sg-lane" aria-label="음정 길 — 악보 음 막대와 내 목소리 선"></canvas><div id="sg-rest" hidden></div><p class="wait" id="sg-count" aria-live="polite"></p><div class="cue" id="sg-cue" hidden></div></div>
       <div class="kara" id="sg-kara" aria-live="off"><p class="now"></p><p class="next"></p></div>
       <details id="sg-study" hidden></details>
-      ${syncControls()}
     </div><aside class="sing-side stack">
       ${ch ? `<div class="mark sm" id="sg-mark"><b>이번에 바꿀 한 가지</b><p>${esc(ch.text || "")}</p></div>` : ""}
       ${habitSingLine(s)}
@@ -536,7 +535,6 @@ VIEWS.sing = r => {
           ${!s.mr ? `<p class="limit" style="margin-top:6px">MR 이 없어요 — <a href="#song/${sid}/check/mr">MR 넣기</a></p>` : !hasMr ? `<p class="limit" style="margin-top:6px">MR 은 넣은 기기에만 있어요(2단계에서 기기 사이 옮김).</p>` : !s.mr.set ? `<p class="limit" style="margin-top:6px">MR 1마디 자리를 아직 귀로 확인 안 했어요 — <a href="#song/${sid}/check/mr">맞추기</a></p>` : ""}</div>
         ${sc.kind !== "all" ? `<div><div class="sec-t">반복</div><div class="chips">${[1, 3, 5].map(n => `<button class="chip" data-act="sg-reps" data-v="${n}" aria-pressed="${SING.reps === n}">${n}번</button>`).join("")}</div></div>` : ""}
         ${pre}
-        ${lat == null ? `<p class="limit">지연을 아직 안 맞췄어요 — 박자 판정이 조금 늦게 나올 수 있어요. <a href="#settings">한 번 맞추기</a></p>` : ""}
         <div class="legend"><span><i class="t"></i>악보 음</span><span><i class="v"></i>내 목소리</span><span>파란 칸 = 연습 포인트 · 한 마디 앞에서 알려 줘요</span></div>
         <p class="limit">헤드폰을 쓰면 MR 이 녹음에 안 섞여 판정이 정확해요.</p>
       </div>
@@ -633,9 +631,9 @@ ACT["pre-set"] = b => { const v = b.dataset.v === "auto" ? "auto" : +b.dataset.v
 /* 부르는 중 화면 — 매 프레임 필요한 칸만 고친다 */
 function singPaint(s, tl, sp, st){
   const cv = document.getElementById("sg-lane"); if (!cv) return;
-  const now = Math.max(0,(st.displayMs ?? st.songMs) + screenOffset), occ = tl.occ.find(o => now >= o.startMs && now < o.startMs + o.lenMs) || tl.occ.find(o => o.startMs >= sp.startMs) || tl.occ[0];
+  const now = Math.max(sp.startMs,Math.min(sp.endMs,st.displayMs ?? st.songMs)), occ = tl.occ.find(o => now >= o.startMs && now < o.startMs + o.lenMs) || tl.occ.find(o => o.startMs >= sp.startMs) || tl.occ[0];
   const wide = window.innerWidth >= 1024, span = (occ ? occ.lenMs : 2000) * (wide ? 4 : 2), from = now - span * 0.3, to = from + span;
-  const N = tl.notes.filter(x => x.sing && !x.tiedInto && x.startMs + x.durMs > from && x.startMs < to);
+  const N = visibleNotes(tl,sp,SING.scope,from,to);
   const P = pointsOf(s), zones = tl.occ.filter(o => P[o.pos] && o.startMs < to && o.startMs + o.lenMs > from).map(o => ({ startMs: o.startMs, lenMs: o.lenMs, label: P[o.pos].map(p => KIND[p.k]).join(" · ") }));
   drawLane(cv, { notes: N, voice: st.voice, from, to, now, zones, bars: tl.occ.filter(o => o.startMs > from && o.startMs < to).map(o => o.startMs), h: SING.laneH || (wide ? 420 : 280) });
   const pre = now < sp.anchorMs, q = 60000 / (occ ? occ.bpm : s.bpm), left = Math.ceil((sp.anchorMs - now) / q);
@@ -686,7 +684,6 @@ async function recordGroup(b){
   const btns = document.getElementById("sg-btns"), rec = document.getElementById("sg-rec"), repEl = document.getElementById("sg-rep"), opts = document.getElementById("sg-opts");
   if (opts) opts.hidden = true;
   const choice=document.querySelector(".practice-choice"); if (choice) choice.hidden=true;
-  const sync=document.getElementById("sg-sync"); if (sync) sync.hidden=true;
   const study=document.getElementById("sg-study"); if (study) study.open=false;
   const preview = document.querySelector(".sg-preview"); if (preview) preview.hidden = true;
   const status = document.getElementById("sg-status"); if (status) { status.hidden = false; status.querySelector("a")?.remove(); }

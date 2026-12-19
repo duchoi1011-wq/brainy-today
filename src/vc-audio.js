@@ -71,6 +71,20 @@ window.VA = (() => {
 
   /* 한 번 부르기. o = {song, tl, span(VCSONG.span), mode "mr"|"guide"|"none", guide 악보 음 같이, latencyMs, onFrame(state), measure 딸깍 박 수}
      → {samples, sr, rec0, songToRec(ms), stopMs(곡 시각 — 끝까지면 span.endMs), stopped} */
+  // 출력 장치가 실제로 재생한 표본 시각을 이번 화면 시각까지 보간한다.
+  // 지원하지 않는 브라우저에선 출력 지연 추정값 또는 재생 시계를 쓴다.
+  function outputTime(c,now=performance.now()){
+    const current=c.currentTime;
+    let stamp;
+    try { stamp=c.getOutputTimestamp?.(); } catch {}
+    const age=now-stamp?.performanceTime;
+    if (stamp?.contextTime>0 && age>=-20 && age<250) {
+      const at=stamp.contextTime+age/1000;
+      if (at>=current-1 && at<=current+.02) return Math.min(current,at);
+    }
+    const delay=c.outputLatency>0 ? c.outputLatency : c.baseLatency;
+    return Math.max(0,current-(delay>0 && delay<1 ? delay : 0));
+  }
   const stalled=()=>Object.assign(Error("마이크나 반주가 멈췄어요. 다시 녹음해 주세요."),{stalled:true});
   async function bounded(job,ms){
     let timer;
@@ -147,7 +161,7 @@ window.VA = (() => {
     if (o.mode === "guide" || o.guide) sung.forEach(x => nodes.push(blip(songToCtx(x.startMs), hz(x.midi), Math.min(x.durMs, 4000) / 1000 * 0.95, o.mode === "guide" ? 0.18 : prefOf().guideVol * 0.3, "triangle", out)));
     window.dispatchEvent(new CustomEvent("vc:schedule", { detail: { T, S0, END, sr: c.sampleRate, notes: sung.map(x => ({ midi: x.midi, at: songToCtx(x.startMs), dur: x.durMs / 1000, marks: x.marks, pos: x.pos })) } }));
     const D = await detector().catch(() => null);
-    let loudUntil = 0, goodUntil = 0, quietSince = null, checkAt = 0, micHint = "";
+    let lastDisplay=S0-countMs, loudUntil = 0, goodUntil = 0, quietSince = null, checkAt = 0, micHint = "";
     return new Promise(res => {
       let lastCheck=c.currentTime, blocks=chunks.length, resumed=false, quietTicks=0;
       const watch=setInterval(()=>{
@@ -172,10 +186,8 @@ window.VA = (() => {
       R.to = setTimeout(() => finish(false), (songToCtx(END) - c.currentTime) * 1000 + 250);
       const frame = () => {
         if (R.done) return;
-        let stamp; try { stamp=c.getOutputTimestamp?.(); } catch {}
-        const delay=stamp?.contextTime>0 ? c.currentTime-stamp.contextTime : c.outputLatency;
-        const outputMs=delay>0 && delay<.8 ? delay*1000 : (o.latencyMs||0)/2;
-        const songMs = (c.currentTime - T) * 1000 + S0 - outputMs;
+        const songMs = Math.max(lastDisplay,(outputTime(c)-T)*1000+S0);
+        lastDisplay=songMs;
         let midi = null;
         if (D && lastN >= 2048) { const r = D.live(last, c.sampleRate); if (r[1] > 0.88 && r[0] > 60 && r[0] < 1400) midi = 69 + 12 * Math.log2(r[0] / 440); }
         if (lastN >= 2048 && c.currentTime >= checkAt) {
@@ -358,5 +370,5 @@ window.VA = (() => {
       for (let bpm = Math.round(bpmHint * 0.8); bpm <= Math.round(bpmHint * 1.2); bpm++) { const lag = 6000 / bpm; let s = 0; for (let j = a; j + lag * 2 < z; j++) s += on[j] * (on[Math.round(j + lag)] + on[Math.round(j + lag * 2)]); if (s > bs) { bs = s; best = bpm; } } }
     return { startMs: first * 10, bpm: best, skipMs: first - any > 50 ? any * 10 : null };
   }
-  return { ctx, busy, captureStart, detector, level, warm, playFile, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
+  return { ctx, busy, outputTime, captureStart, detector, level, warm, playFile, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
 })();

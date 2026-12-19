@@ -75,18 +75,3 @@ function vocalClock(tl,ref){
     return p && Math.abs(now-p.ms)<700 ? now+(p.t-p.ms)*(1-Math.abs(now-p.ms)/700) : now;
   };
 }
-let screenOffset=0;
-try { screenOffset=Math.max(-2000,Math.min(2000,Number(localStorage.getItem("vc.screenMs"))||0)); } catch {}
-const offsetLabel=()=>screenOffset ? (Math.abs(screenOffset)/1000).toFixed(1)+"초 "+(screenOffset>0?"앞으로":"뒤로") : "기본";
-ACT["screen-shift"]=b=>{
-  screenOffset=b.dataset.step==="0"?0:Math.max(-2000,Math.min(2000,screenOffset+Number(b.dataset.step)));
-  try { localStorage.setItem("vc.screenMs",screenOffset); } catch {}
-  document.getElementById("sg-offset").textContent=offsetLabel();
-  const el=document.getElementById("sg-foot");
-  if (el && SING.st==="ready") cmpProgress(el,cmpCursor(el));
-};
-function syncControls(){
-  return `<details class="fold" id="sg-sync"><summary>화면과 소리 맞추기<span class="sum" id="sg-offset">${offsetLabel()}</span></summary>
-    <div class="in"><p class="small">소리가 먼저 들리면 화면을 앞당기고, 가사가 먼저 지나가면 늦춰 보세요. 이 기기의 화면만 바뀌고 채점은 그대로예요.</p>
-    <div class="btns"><button class="btn" data-act="screen-shift" data-step="100">0.1초 앞당기기</button><button class="btn" data-act="screen-shift" data-step="-100">0.1초 늦추기</button><button class="btn" data-act="screen-shift" data-step="0">초기화</button></div></div></details>`;
-}

@@ -151,7 +151,7 @@ function head(o){
 /* 서버 알림이 손을 떼기 직전의 단추를 교체해 탭이 사라지지 않게 한다. */
 let renderT = 0, holdUI = 0;
 document.addEventListener("pointerdown",e=>{
-  if (e.target.closest?.("#sg-foot,.cmp,.practice-actions,.practice-choice,#sg-opts,#sg-study,#sg-sync,#judge-basis,.pitch-guide")) holdUI=Date.now()+5000;
+  if (e.target.closest?.("#sg-foot,.cmp,.practice-actions,.practice-choice,#sg-opts,#sg-study,#judge-basis,.pitch-guide")) holdUI=Date.now()+5000;
 },true);
 for (const evt of ["pointerup","pointercancel"]) document.addEventListener(evt,()=>{
   if (holdUI) holdUI=Date.now()+180;
@@ -160,7 +160,7 @@ const safeRender = () => {
   if (SING.starting || CMP.pending || Date.now()<holdUI) {
     clearTimeout(renderT); renderT=setTimeout(safeRender,250); return;
   }
-  if (document.querySelector(".range-pick[open],#sg-study[open],#sg-sync[open]")) return;
+  if (document.querySelector(".range-pick[open],#sg-study[open]")) return;
   const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT") && document.getElementById("view").contains(a)) { clearTimeout(renderT); renderT = setTimeout(safeRender, 1500); return; } if (window.VA && VA.busy()) return; render(); };
 function render(){
   const r = route(), V = document.getElementById("view");
