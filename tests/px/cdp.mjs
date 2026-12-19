@@ -7,10 +7,10 @@ import { join } from "node:path";
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-export async function launch({ port = 9300 + Math.floor(Math.random() * 500), width = 1280, height = 900 } = {}) {
+export async function launch({ port = 9300 + Math.floor(Math.random() * 500), width = 1280, height = 900, args = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "px-chrome-"));
   const proc = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--no-first-run", "--no-default-browser-check",
-    "--disable-extensions", "--disable-background-networking", "--disable-sync", `--window-size=${width},${height}`, "about:blank"], { stdio: "ignore" });
+    "--disable-extensions", "--disable-background-networking", "--disable-sync", `--window-size=${width},${height}`, ...args, "about:blank"], { stdio: "ignore" });
   let ver = null;
   for (let i = 0; i < 100 && !ver; i++) { await sleep(100); try { ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch (e) {} }
   if (!ver) throw new Error("Chrome 을 못 띄웠어요");

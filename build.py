@@ -13,6 +13,7 @@
   src/cw.html          → cw/index.html         (콘텐츠 관제)
   src/palace.html      → palace/index.html     (러닝 노트 — 옛 기억의 궁전, 주소는 palace/ 그대로)
   src/content.html     → content/index.html    (콘텐츠 기획)
+  src/vocal.html       → vocal/index.html      (보컬 코치)
 
 원본이 그대로 앱이다 — 여기선 머리말(로그인 화면·받침 shim.js·아이콘)을 붙이고 /*@include 파일*/ 자리에 src/ 의 파일을 끼울 뿐이다.
 patch() 덧대기는 0개가 기준 (2026-11-12 모두 원본에 합침). 모든 앱이 같은 주소(github.io) 아래라 한 번 로그인하면 다 열린다.
@@ -153,6 +154,7 @@ APPS = [
     {"key": "content", "name": "콘텐츠 기획", "icon": "ct-icon-192.png", "sub": "키워드와 트렌드로 주제를 고르고 대본 초안까지", "path": "/content-plan/"},
     {"key": "bigrock", "name": "큰바위 훈련기", "icon": "br-icon-192.png", "sub": "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", "path": "bigrock/"},
     {"key": "notes", "name": "내 노트함", "icon": "nb-icon-192.png", "sub": "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", "path": "notes/"},
+    {"key": "vocal", "name": "보컬 코치", "icon": "vc-icon-192.png", "sub": "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", "path": "vocal/"},
     {"key": "pose", "name": "운동 자세", "icon": "ps-icon-192.png", "sub": "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", "path": "pose/"},
     {"key": "home", "name": "Brainy 홈", "icon": "icon.svg", "sub": "볼트와 바로 이어지는 내 하루", "path": "home/"},
 ]
@@ -255,7 +257,8 @@ ADS_BRAINY = "\n" + (root / "src" / "ads-brainy.js").read_text(encoding="utf-8")
 HUB_BRAINY = "\n" + (root / "src" / "hub-brainy.js").read_text(encoding="utf-8")
 NB_BRAINY = "\n" + (root / "src" / "notes-brainy.js").read_text(encoding="utf-8")   # 내 노트함 — 옆 창은 고치기 · 다른 일 맡기기
 BR_BRAINY = "\n" + (root / "src" / "bigrock-brainy.js").read_text(encoding="utf-8")   # 큰바위 훈련기 — 옆 창은 고치기 · 연습 묻기는 화면의 코치에게 묻기
-PS_BRAINY = "\n" + (root / "src" / "pose-brainy.js").read_text(encoding="utf-8")   # 운동 자세 — 오늘 운동·최근 세트 판정을 같이 하기 칸에
+PS_BRAINY = "\n" + (root / "src" / "pose-brainy.js").read_text(encoding="utf-8")
+VC_BRAINY = "\n" + (root / "src" / "vocal-brainy.js").read_text(encoding="utf-8")   # 보컬 코치 — 옆 창은 고치기 전용, 연습 이야기는 곡 화면 같이 하기 칸   # 운동 자세 — 오늘 운동·최근 세트 판정을 같이 하기 칸에
 CW_BRAINY = "\n" + (root / "src" / "cw-brainy.js").read_text(encoding="utf-8")   # 콘텐츠 관제 — 지금 연 채널·편의 팀 폴더로 · 점검·예약을 Brainy 에게
 PL_BRAINY = "\n" + (root / "src" / "pl-brainy.js").read_text(encoding="utf-8")   # 기억의 궁전 — 지금 궁전·면·매개 단어를 Brainy 에게   # 전체 현황 — 받는 사람·엔진 단추와 모든 앱 현황을 Brainy 에게
 
@@ -393,6 +396,19 @@ emit("pose", "운동 자세", "운동 자세", ("#F5F2EE", "#14110F"),
      app_js("pose", 'colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat"]'),
      '{"id":"/brainy-today/pose/","name":"운동 자세","short_name":"운동 자세","start_url":"./","scope":"./","display":"standalone","background_color":"#F5F2EE","theme_color":"#F5F2EE","icons":[{"src":"ps-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ps-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", PS_BRAINY + BRAINY_CHAT)
+
+# ═════════════════════════ 보컬 코치 ═════════════════════════
+# 곡을 넣고(악보 사진 → 맥 Claude 초안 → 헷갈린 음만 확인) 소절 · 연습 포인트를 달고, MR 을 들으며 부르면(전체 · 소절 반복) 브라우저 안에서 마디마다
+# 음정 · 박자 · 포인트를 재고, 맥 Claude 가 잰 숫자로 「바꿀 한 가지」 → 다시 → 기록에서 전후 비교 (2026-12-19 1단계 — 프로젝트/보컬 코치).
+# 앱이 쓰는 건 vc.song(곡) · vc.take(녹음 판정 · 피드백) · vc.pref(지연 · 여유) · vc.talk(같이 하기). 소리 · 악보 사진은 그 기기 IndexedDB 만(2단계 Storage 전). 아이콘은 vocal/ 에 그대로 둔다.
+load("vocal.html")
+include()
+emit("vocal", "보컬 코치", "보컬 코치", ("#F6F5F2", "#151719"),
+     "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--bad);--g-ok:var(--ok)",
+     '<link rel="apple-touch-icon" href="vc-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="vc-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="vc-icon-64.png">',
+     app_js("vocal", 'colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat"]'),
+     '{"id":"/brainy-today/vocal/","name":"보컬 코치","short_name":"보컬 코치","start_url":"./","scope":"./","display":"standalone","background_color":"#F6F5F2","theme_color":"#F6F5F2","icons":[{"src":"vc-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"vc-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
+     "", VC_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 큰바위 훈련기 ═════════════════════════
 # 기술 하나를 예시로 배우고 → 내 말로 답하고 → 코치 피드백(7칸) → 한 가지 바꿔 다시 → 작은 실전 → 세 질문 복기 (2026-12-14 — 훈련 앱 분류의 틀).

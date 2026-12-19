@@ -1,0 +1,169 @@
+/* ── 보컬 코치: 상태 · 저장 줄 · 기기 저장소 · 주소 ──
+   서버 문서: vc.song/<id> 곡(악보 · 소절 · 포인트 · 반주 맞춤) · vc.take/<id> 녹음 한 번의 판정 숫자와 피드백 · vc.pref/main 지연 · 여유 설정 · vc.talk 같이 하기.
+   소리(MR · 원곡 · 내 녹음) · 악보 사진은 이 기기 IndexedDB 에만 둔다 — shortcut: 2단계에서 Supabase Storage 로 옮기기 전까지 다른 기기에선 숫자 · 판정만 보이고 소리는 「이 기기에 없음」. */
+let db = null, sampleApi = null;
+const LIVE = { song: false, take: false, pref: false };
+let SONGS = {}, TAKES = {}, PREF = null;
+const pad = n => String(n).padStart(2, "0");
+const nowIso = () => new Date().toISOString();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const hm = iso => { const t = new Date(iso); return isNaN(t) ? "" : pad(t.getHours()) + ":" + pad(t.getMinutes()); };
+const md = iso => { const t = new Date(iso); return isNaN(t) ? "" : pad(t.getMonth() + 1) + "-" + pad(t.getDate()); };
+const ago = iso => { if (!iso) return "—"; const t = new Date(iso); if (isNaN(t)) return "—"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + pad(s % 60); };
+const DEV = (() => { let d = lsGet("vc.dev", ""); if (!d) { d = "d" + uid(); lsPut("vc.dev", d); } return d; })();
+const ST_WORD = { ok: "✓ 됐어요", warn: "! 거의", bad: "✕ 안 됐어요", none: "— 못 잼" };
+const ST_ICON = { ok: "✓", warn: "!", bad: "✕", none: "—" };
+const prefOf = () => Object.assign({ latencyMs: null, preBars: "auto", reps: 3, mrVol: 0.9, guideVol: 0.35 }, PREF || {});
+
+function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3800); }
+
+/* ── 저장 — 먼저 이 기기 줄(vc.queue)에 쓰고 서버가 받은 뒤에만 뺀다(큰바위와 같은 방식 · 앱 규칙 19).
+   서버 목록을 한 번도 못 읽었으면(LIVE) 줄에만 두고, 읽히면 저절로 올린다. 한 경로는 한 번에 하나만(INFLIGHT). */
+const Q_KEY = "vc.queue";
+const Q_FAIL = "기록에 못 올렸어요 · 이 기기에는 있어요 · 연결되면 저절로 올려요", Q_WAIT = "아직 서버 기록을 못 읽어서 이 기기에만 저장했어요 — 읽히면 저절로 올려요";
+let QERR = "", FLUSHING = false;
+const INFLIGHT = {};
+const queue = () => lsGet(Q_KEY, {});
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const LIVE_OF = { "vc.song": "song", "vc.take": "take", "vc.pref": "pref" };
+const isLive = path => { const k = LIVE_OF[path.slice(0, path.indexOf("/"))]; return k ? LIVE[k] : true; };
+function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }
+function qDropIf(path, sent){ const q = queue(); if (path in q && sameJson(q[path], sent)) { delete q[path]; lsPut(Q_KEY, q); } }
+const pendingCount = () => Object.keys(queue()).length;
+function sendOne(path){
+  if (!db || INFLIGHT[path] || !isLive(path)) return Promise.resolve(false);
+  const q = queue(); if (!(path in q)) return Promise.resolve(true);
+  const data = q[path]; INFLIGHT[path] = true;
+  let p; try { p = data === null ? db.doc(path).delete() : db.doc(path).set(data); } catch (e) { p = Promise.reject(e); }
+  return Promise.resolve(p).then(() => {
+      delete INFLIGHT[path]; qDropIf(path, data);
+      if (path in queue()) return sendOne(path);
+      if (!pendingCount() && QERR) { QERR = ""; paintSaved(); }
+      return true; },
+    () => { delete INFLIGHT[path]; QERR = Q_FAIL; paintSaved(); return false; });
+}
+function put(path, data){
+  qSet(path, data);
+  if (!db) { QERR = Q_FAIL; paintSaved(); return Promise.resolve(false); }
+  if (!isLive(path)) { QERR = Q_WAIT; paintSaved(); return Promise.resolve(false); }
+  return sendOne(path);
+}
+function flush(){
+  if (!db || FLUSHING) return;
+  FLUSHING = true;
+  try { Object.keys(queue()).forEach(p => { if (!INFLIGHT[p] && isLive(p)) sendOne(p); }); } finally { FLUSHING = false; }
+}
+function paintSaved(){ const qb = document.getElementById("qbar"); if (qb) { qb.hidden = !QERR; qb.textContent = QERR ? "! " + QERR : ""; } }
+const saveSong = s => { s.updatedAt = nowIso(); SONGS[s.id] = s; TLC.delete(s.id); return put("vc.song/" + s.id, s); };
+const saveTake = t => { t.updatedAt = nowIso(); TAKES[t.id] = t; return put("vc.take/" + t.id, t); };
+const savePref = p => { if (!LIVE.pref) { toast("설정을 아직 못 읽었어요 — 잠깐 뒤 다시 해 주세요"); return Promise.resolve(false); } PREF = Object.assign(prefOf(), p, { updatedAt: nowIso() }); return put("vc.pref/main", PREF); };
+setInterval(flush, 20000);
+
+/* ── 이 기기 저장소(IndexedDB) — 소리 · 사진. 열쇠: mr:<곡> · orig:<곡> · page:<곡>:<쪽> · rec:<녹음> · trk:<녹음>(작은 음 높이 줄) ── */
+const VDB = (() => {
+  let P = null;
+  const open = () => P || (P = new Promise((res, rej) => { const r = indexedDB.open("vocal-coach", 1); r.onupgradeneeded = () => r.result.createObjectStore("blob"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = (mode, f) => open().then(d => new Promise((res, rej) => { const t = d.transaction("blob", mode), s = t.objectStore("blob"); let out; const q = f(s); if (q) q.onsuccess = () => { out = q.result; }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }));
+  return {
+    put: (k, v) => tx("readwrite", s => s.put(v, k)),
+    get: k => tx("readonly", s => s.get(k)),
+    del: k => tx("readwrite", s => s.delete(k)),
+    keys: () => tx("readonly", s => s.getAllKeys())
+  };
+})();
+let HAVE = new Set();   /* 이 기기에 있는 소리 · 사진 열쇠 — 화면이 「있음 · 없음」을 바로 그리게 */
+const refreshHave = () => VDB.keys().then(k => { HAVE = new Set(k); safeRender(); }, () => {});
+const have = k => HAVE.has(k);
+
+/* ── 곡 ── */
+const songList = () => Object.values(SONGS).filter(s => s && s.id && !s.gone).sort((a, b) => (!!b.star - !!a.star) || String(b.lastAt || b.updatedAt || "").localeCompare(String(a.lastAt || a.updatedAt || "")));
+const songOf = id => SONGS[id] && !SONGS[id].gone ? SONGS[id] : null;
+const takeList = sid => Object.values(TAKES).filter(t => t && t.id && t.song === sid && !t.gone).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+const TLC = new Map();
+function tlOf(s){ const k = s.id + "|" + (s.updatedAt || ""); const c = TLC.get(s.id); if (c && c.k === k) return c.tl; const tl = VCSONG.timeline(s); TLC.set(s.id, { k, tl }); return tl; }
+const hasNotes = s => (s.measures || []).some(m => (m.notes || []).length);
+/* 연습 범위 주소 — all · p<소절 번호> · m<자리>-<자리> */
+function scopeOf(s, key){
+  const tl = tlOf(s), N = tl.occ.length, sung = tl.occ.filter(o => o.sing);
+  if (!key || key === "all") return { key: "all", kind: "all", from: 1, to: N, label: "전체 한 번", first: sung.length ? sung[0].pos : 1 };
+  let m = /^p(\d+)$/.exec(key);
+  if (m) { const ph = (s.phrases || [])[+m[1] - 1]; if (ph) return { key, kind: "phrase", from: ph.from, to: ph.to, label: ph.name || "소절 " + m[1], idx: +m[1] }; }
+  m = /^m(\d+)-(\d+)$/.exec(key);
+  if (m) { const a = Math.max(1, Math.min(+m[1], +m[2])), b = Math.min(N, Math.max(+m[1], +m[2])); return { key, kind: "range", from: a, to: b, label: `${posLabel(s, a)}~${posLabel(s, b)}마디` }; }
+  return null;
+}
+const posLabel = (s, pos) => { const o = tlOf(s).occ.find(x => x.pos === pos); return o ? o.label : String(pos); };
+const pointsOf = s => s.points || {};
+const KIND = VCSONG.POINT_KINDS;
+
+/* ── 주소 — 자리마다 #… (앱 규칙 9) ── */
+function route(){
+  const a = decodeURIComponent((location.hash || "").slice(1)).split("/");
+  const v = a[0] || "today";
+  if (v === "song" && a[1]) {
+    if (a[2] === "sing") return { v: "sing", sid: a[1], scope: a[3] || "all" };
+    if (a[2] === "take") return { v: "take", sid: a[1], tid: a[3] || "", m: a[4] === "m" ? +a[5] || 0 : 0 };
+    if (a[2] === "check") return { v: "check", sid: a[1], sub: a[3] || "" };
+    if (a[2] === "talk") return { v: "talk", sid: a[1] };
+    return { v: "song", sid: a[1], sel: a[2] === "m" ? a[3] || "" : "" };
+  }
+  if (v === "log") { const vs = a[2] === "vs" && /^(\w+)-(\w+)$/.exec(a[3] || ""); return { v: "log", sid: a[1] || "", vs: vs ? [vs[1], vs[2]] : null }; }
+  if (["today", "songs", "add", "settings"].includes(v)) return { v };
+  return { v: "today" };
+}
+const go = h => { if (location.hash === h) render(); else location.hash = h; };
+const WORK = ["sing", "check"];
+
+/* 머리말 — 뒤로 + 제목 + 한 줄. app-nav 단추 자리([data-anav])는 그대로 둔다 */
+function head(o){
+  const hd = document.getElementById("hd");
+  let b = hd.querySelector(".back"); if (o.back) { if (!b) { b = document.createElement("a"); b.className = "back"; hd.querySelector(".brand").before(b); } b.href = o.back[0]; b.textContent = "← " + o.back[1]; } else if (b) b.remove();
+  hd.querySelector("h1").textContent = o.title || "보컬 코치";
+  document.getElementById("sub").textContent = o.sub || "";
+  document.title = (o.title && o.title !== "보컬 코치" ? o.title + " · " : "") + "보컬 코치";
+}
+
+let renderT = 0;
+const safeRender = () => { const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT") && document.getElementById("view").contains(a)) { clearTimeout(renderT); renderT = setTimeout(safeRender, 1500); return; } if (window.VA && VA.busy()) return; render(); };
+function render(){
+  const r = route(), V = document.getElementById("view");
+  document.body.classList.toggle("work", WORK.includes(r.v));
+  document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === ({ song: "songs", add: "songs", take: "songs", talk: "songs", settings: "today" }[r.v] || r.v); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  const f = VIEWS[r.v] || VIEWS.today;
+  let html = "";
+  try { html = f(r); } catch (e) { console.error(e); html = `<div class="errbox"><b>이 화면을 그리다 멈췄어요</b><span>${esc(e.message || e)}</span><a class="btn" href="#today">오늘로</a></div>`; }
+  V.innerHTML = html;
+  document.getElementById("sheetwrap").innerHTML = SHEET[r.v] ? SHEET[r.v](r) : "";
+  if (AFTER[r.v]) try { AFTER[r.v](r); } catch (e) { console.error(e); }
+  WT.mount();
+  if (window.LN && LN.scan) try { LN.scan(); } catch (e) {}
+}
+const VIEWS = {}, SHEET = {}, AFTER = {};
+window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; if (window.VA) VA.stopAll("주소가 바뀌어 멈췄어요"); window.scrollTo(0, 0); render(); });
+
+/* 누르기 — data-act="이름" (+ data-*) 를 ACT 에서 찾는다. 열 곳 없는 단추는 만들지 않는다(앱 규칙 27) */
+const ACT = {};
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-act]"); if (!b || b.closest("#wt")) return;
+  const f = ACT[b.dataset.act]; if (!f) return;
+  e.preventDefault();
+  Promise.resolve().then(() => f(b, e)).catch(err => { console.error(err); toast("멈췄어요 — " + (err && err.message || err)); });
+});
+document.addEventListener("change", e => { const b = e.target.closest && e.target.closest("[data-change]"); if (b && ACT[b.dataset.change]) Promise.resolve().then(() => ACT[b.dataset.change](b, e)).catch(err => toast("멈췄어요 — " + (err && err.message || err))); });
+
+/* ── 시작 ── */
+WT.setup({ coll: "vc.talk", toast: m => toast(m) });
+async function init(){
+  render(); refreshHave();
+  const cl = window.claude; if (!cl || !cl.use) return;
+  db = await cl.use("db").catch(() => null); if (!db) { render(); return; }
+  WT.connect(db, null);
+  cl.use("sample").then(s => { sampleApi = s; WT.connect(db, s); if (window.VC_RESUME) VC_RESUME(); }, () => {});
+  const coll = (name, set, live, after) => db.collection(name).onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
+    const q = queue(), pre = name + "/"; Object.keys(q).forEach(p => { if (p.indexOf(pre) === 0) { if (q[p] === null) delete m[p.slice(pre.length)]; else m[p.slice(pre.length)] = q[p]; } });
+    set(m); if (!snap.metadata.fromCache) { LIVE[live] = true; flush(); } safeRender(); if (after) after(); }, () => {});
+  coll("vc.song", m => { SONGS = m; TLC.clear(); }, "song");
+  coll("vc.take", m => { TAKES = m; }, "take", () => { if (window.VC_RESUME) VC_RESUME(); });
+  db.doc("vc.pref/main").onSnapshot(s => { const q = queue()["vc.pref/main"]; PREF = q || (s.exists ? s.data() : null) || null; if (!s.metadata || !s.metadata.fromCache) { LIVE.pref = true; flush(); } safeRender(); }, () => {});
+}

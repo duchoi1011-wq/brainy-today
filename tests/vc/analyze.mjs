@@ -1,0 +1,168 @@
+/* 보컬 코치 — 재기(vc-analyze) · 곡 모양(vc-song) 시험. 브라우저 없이 node 로 꾸민 소리를 만들어 넣는다.
+   곡은 꾸민 「연습곡 1」(src/vc-sample.js)뿐 — 실제 노래 자료는 쓰지 않는다.
+   음 높이 찾기는 앱과 같은 pitchy 4.1.0(jsDelivr 고정판). 처음 한 번 받아 임시 폴더에 둔다(VC_PITCHY_DIR 로 바꿀 수 있음).
+   run.mjs 가 부른다 — 혼자: node tests/vc/analyze.mjs */
+import { createRequire } from "node:module";
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
+const require = createRequire(import.meta.url);
+const S = require(join(ROOT, "src", "vc-song.js")), A = require(join(ROOT, "src", "vc-analyze.js")), SAMPLE = require(join(ROOT, "src", "vc-sample.js"));
+
+async function pitchy() {
+  const dir = process.env.VC_PITCHY_DIR || join(tmpdir(), "vc-pitchy-4.1.0"), f = join(dir, "pitchy.mjs");
+  if (!existsSync(f)) {
+    mkdirSync(dir, { recursive: true });
+    const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return r.text(); };
+    writeFileSync(join(dir, "fft.mjs"), await get("https://cdn.jsdelivr.net/npm/fft.js@4.0.4/+esm"));
+    writeFileSync(f, (await get("https://cdn.jsdelivr.net/npm/pitchy@4.1.0/+esm")).replace(/from\s*"\/npm\/fft\.js@4\.0\.4\/\+esm"/, 'from"./fft.mjs"'));
+  }
+  return import(pathToFileURL(f).href);
+}
+
+let pass = 0, fail = 0; const fails = [];
+const ok = (c, name, info) => { if (c) pass++; else { fail++; fails.push(name + (info != null ? " — " + JSON.stringify(info) : "")); } };
+
+export async function run() {
+  const { PitchDetector } = await pitchy();
+  const det = PitchDetector.forFloat32Array(A.LIM.win); det.minVolumeDecibels = -60;
+  const detect = (fr, sr) => det.findPitch(fr, sr);
+
+  /* ── 곡 모양 ── */
+  const song = SAMPLE.song, tl = S.timeline(song);
+  ok(tl.occ.map(o => o.label).join(" ") === "1 2 3 4 5 2′ 3′ 4′ 6 7 8", "펼친 차례", tl.occ.map(o => o.label));
+  ok(tl.occ.filter(o => !o.sing).length === 1, "전주 한 마디 안 부름");
+  const sung = S.sungNotes(tl, 1, 99);
+  ok(sung.filter(x => x.pos === 2).map(x => x.lyric).join("") === "하늘에" && sung.filter(x => x.pos === 6).map(x => x.lyric).join("") === "밤하늘", "두 번째 지날 때 2절 가사", sung.filter(x => x.pos === 6).map(x => x.lyric));
+  const tie = sung.find(x => x.pos === 4 && x.midi === 69);
+  ok(tie && Math.abs(tie.durMs - 3 * 60000 / 90) < 1, "붙임줄 한 음으로", tie && tie.durMs);
+  ok(Math.abs(tl.totalMs - 11 * 4 * 60000 / 90) < 1, "곡 길이", tl.totalMs);
+  /* 박자 · 조 바뀜 · 못갖춘마디 */
+  const s2 = { bpm: 60, ts: [4, 4], measures: [{ n: 1, len: 1, notes: [{ midi: 60, beat: 0, dur: 1 }] }, { n: 2, ts: [2, 4], key: 1, notes: [{ midi: 62, beat: 0, dur: 2 }] }, { n: 3, notes: [] }, { n: 4, ts: [3, 4], bpm: 120, notes: [] }] };
+  const t2 = S.timeline(s2);
+  ok(t2.occ.map(o => o.startMs).join(",") === "0,1000,3000,5000" && t2.occ[2].ts.join("/") === "2/4" && t2.occ[2].key === 1 && t2.occ[3].lenMs === 1500, "박자 · 조 · 빠르기 바뀜 이어 받기", t2.occ.map(o => [o.startMs, o.lenMs]));
+  /* 악보 초안 읽기 */
+  const d1 = S.parseDraft({ bpm: 54, ts: [4, 4], key: -6, measures: [{ n: 1, sing: false, notes: [] }, { n: 2, repeatStart: true, notes: [{ midi: 66, beat: 0, dur: 1, lyric: ["가", "나"], conf: 0.4 }, { midi: 999, beat: 0, dur: 1 }] }, { n: 3, volta: [1], repeatEnd: 2, notes: [] }, { n: 4, volta: [2], notes: [] }], unsure: [{ n: 2, i: 0, why: "흐림" }] });
+  ok(d1.song && d1.song.key === -6 && d1.song.measures[1].notes.length === 1 && d1.errors.length >= 1 && d1.song.unsure && d1.song.unsure.length >= 1, "초안 거르기 · 모르는 음", d1);
+  ok(S.parseDraft("엉망").song === null, "깨진 초안 → 없음");
+  /* 조표 빠뜨림(G♭장조 ♭6 에서 C♭ 을 C 로) — 실제 악보 시험에서 나온 틀림을 꾸민 음으로 */
+  const kd = S.parseDraft({ bpm: 54, key: -6, measures: [{ n: 1, notes: [70, 77, 78, 72, 72, 73, 75, 72, 70].map((m, i) => ({ midi: m, beat: i * 0.25, dur: 0.25 })) }] });
+  ok(kd.song.keyFix && kd.song.keyFix.length === 1 && kd.song.keyFix[0].from === 0 && kd.song.keyFix[0].to === 11 && kd.song.keyFix[0].n === 3 && kd.errors.some(e => /조표/.test(e)), "조표 빠뜨림 찾기", kd.song.keyFix);
+  ok(S.applyKeyFix(kd.song, kd.song.keyFix) === 3 && kd.song.measures[0].notes.map(n => n.midi).join(",") === "70,77,78,71,71,73,75,71,70", "조표대로 고치기 → C♭ = 71");
+  ok(!S.parseDraft({ key: -6, measures: [{ n: 1, notes: [71, 71, 72, 72].map((m, i) => ({ midi: m, beat: i, dur: 1 })) }] }).song.keyFix, "C♭ 도 있으면(제자리표 C 일 수 있음) 안 묻기");
+  ok(!S.parseDraft({ key: 0, measures: [{ n: 1, notes: [72, 72, 72, 72].map((m, i) => ({ midi: m, beat: i, dur: 1 })) }] }).song.keyFix, "조표 없으면 안 봄");
+  ok(S.midiName(70, -6) === "시♭(B♭4)" && S.midiName(71, -6) === "도♭(C♭5)" && S.midiName(70, 0) === "라♯(A♯4)" && S.midiName(66, 2) === "파♯(F♯4)", "♭ 조는 ♭ 이름 · ♭6 은 C♭", [S.midiName(70, -6), S.midiName(71, -6)]);
+  ok(S.unfold(d1.song).map(u => u.n).join("") === "12324", "초안 도돌이 펼치기", S.unfold(d1.song).map(u => u.n));
+
+  /* ── 소리 꾸미기 ── */
+  const SR = 16000;
+  const P = A.place(tl, 1, 11, 1000);   /* 녹음 1초 뒤가 1마디 첫 박 */
+  ok(P.occ.length === 10 && P.notes.length === sung.length, "녹음 안 자리 옮기기", [P.occ.length, P.notes.length]);
+  function synth(mod, PP, totMs) {
+    PP = PP || P; const len = Math.ceil((1000 + (totMs || tl.totalMs) + 1500) / 1000 * SR), x = new Float32Array(len);
+    let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff - 0.5);
+    for (let i = 0; i < len; i++) x[i] = rnd() * 0.002;   /* 바닥 잡음 */
+    PP.notes.forEach((nt, i) => {
+      const m = mod(nt, i) || {}; if (m.skip) return;
+      const on = nt.recMs + (m.late || 0), keep = (m.keep || 0.85) * nt.spanMs, f0 = 440 * Math.pow(2, (nt.midi - 69 + (m.oct || 0) + (m.cents || 0) / 100) / 12), amp = 0.25 * (m.gain || 1);
+      const a = Math.floor(on / 1000 * SR), b = Math.floor((on + keep) / 1000 * SR); let ph = 0;
+      for (let k = a; k < b && k < len; k++) {
+        const t = (k - a) / SR, env = Math.min(1, t / 0.02) * Math.min(1, (b - k) / SR / 0.02);
+        ph += 2 * Math.PI * f0 / SR;
+        x[k] += amp * env * (Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.25 * Math.sin(3 * ph) + 0.12 * Math.sin(4 * ph));
+      }
+    });
+    return x;
+  }
+  const judge = (mod, opt) => A.judge(A.track(synth(mod), SR, detect), P.notes, P.occ, SAMPLE.points, opt);
+  const stacc = nt => (nt.marks || []).includes("stacc");
+
+  /* 1 음정 · 박자 맞게 (스타카토는 짧게) */
+  const good = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85 }));
+  ok(!good.silent && good.total >= 90, "맞게 부름 → 높은 점수", { total: good.total, pitch: good.pitch, timing: good.timing });
+  ok(good.measures.every(m => m.st === "ok"), "맞게 부름 → 모든 마디 ok", good.measures.filter(m => m.st !== "ok").map(m => [m.label, m.score]));
+  const st3 = good.measures.find(m => m.pos === 3).points.find(p => p.k === "stacc");
+  ok(st3 && st3.ok === true, "짧은 스타카토 통과", st3);
+  ok(good.notes.every(r => !r.missed && Math.abs(r.cents) <= 10), "맞게 부름 → 음마다 ±10¢", good.notes.filter(r => r.missed || Math.abs(r.cents) > 10).map(r => [r.pos, r.midi, r.cents]));
+  ok(good.notes.filter(r => r.onsetMs != null).every(r => Math.abs(r.onsetMs) <= 40), "맞게 부름 → 시작 ±40ms", good.notes.filter(r => Math.abs(r.onsetMs) > 40).map(r => [r.pos, r.onsetMs]));
+
+  /* 2 ±50¢ 어긋남 — 부호까지 */
+  const det50 = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, cents: nt.pos === 2 ? -50 : nt.pos === 10 ? 50 : 0 }));
+  const lo = det50.notes.filter(r => r.pos === 2), hi = det50.notes.filter(r => r.pos === 10);
+  ok(lo.every(r => r.cents <= -38 && r.cents >= -62 && r.pSt === "bad"), "−50¢ → 낮게(−) bad", lo.map(r => r.cents));
+  ok(hi.every(r => r.cents >= 38 && r.cents <= 62 && r.pSt === "bad"), "+50¢ → 높게(+) bad", hi.map(r => r.cents));
+  ok(det50.measures.find(m => m.pos === 2).st !== "ok" && det50.measures.find(m => m.pos === 3).st === "ok", "어긋난 마디만 표시", det50.measures.map(m => [m.label, m.st]));
+  ok(det50.measures.find(m => m.pos === 10).strain.some(s => s.includes("고음")), "높은 음 뜸 → 힘 단서(추정)", det50.measures.find(m => m.pos === 10).strain);
+
+  /* 3 +120ms 늦게 */
+  const late = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.8, late: nt.pos === 9 ? 120 : 0 }));
+  const L9 = late.notes.filter(r => r.pos === 9);
+  ok(L9.every(r => r.onsetMs >= 100 && r.onsetMs <= 140 && r.tSt === "bad"), "+120ms → 늦음 bad", L9.map(r => r.onsetMs));
+  ok(late.measures.find(m => m.pos === 9).st !== "ok" && late.measures.find(m => m.pos === 8).st === "ok", "늦은 마디만 표시", late.measures.map(m => [m.label, m.st, m.timing]));
+
+  /* 4 스타카토를 길게 끌면 걸림 */
+  const longS = judge(nt => ({ keep: 0.9 }));
+  const sp = longS.measures.find(m => m.pos === 3).points.find(p => p.k === "stacc"), sp7 = longS.measures.find(m => m.pos === 7).points.find(p => p.k === "stacc");
+  ok(sp && sp.ok === false && sp7 && sp7.ok === false, "끈 스타카토 걸림", [sp, sp7]);
+
+  /* 5 소리 없음 */
+  const quiet = judge(() => ({ skip: true }));
+  ok(quiet.silent === true && quiet.total === undefined, "소리 없음 → 점수 안 만듦", quiet);
+  /* 5-2 앞 두 마디만 부르고 멈춤 → 멈춘 뒤 음은 판정 안 함 */
+  const stop = judge(nt => ({ skip: nt.pos > 3, keep: stacc(nt) ? 0.4 : 0.85 }), { upto: P.occ.find(o => o.pos === 4).recMs });
+  ok(!stop.silent && stop.measures.length === 2 && stop.notes.every(r => r.pos <= 3), "멈춘 뒤는 빼기", stop.measures.map(m => m.label));
+
+  /* 6 한 옥타브 아래로 불러도(남자 키) 음정은 맞음 */
+  const oct = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, oct: -12 }));
+  ok(oct.octave === -12 && oct.total >= 88, "옥타브 아래 → 맞게", { octave: oct.octave, total: oct.total });
+
+  /* 7 한 음 빠뜨림 */
+  const miss = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, skip: nt.pos === 11 && nt.midi === 72 }));
+  ok(miss.notes.some(r => r.pos === 11 && r.missed) && miss.measures.find(m => m.pos === 11).st === "bad", "빠뜨린 음 → bad", miss.measures.find(m => m.pos === 11));
+
+  /* 8 셈여림 — 7마디(자리 10) f 를 세게 · 아니면 걸림 */
+  const loud = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, gain: nt.pos === 10 ? 2.2 : 1 }));
+  const soft = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, gain: nt.pos === 10 ? 0.6 : 1 }));
+  const dl = loud.measures.find(m => m.pos === 10).points.find(p => p.k === "dyn"), ds = soft.measures.find(m => m.pos === 10).points.find(p => p.k === "dyn");
+  ok(dl && dl.ok === true && ds && ds.ok === false, "f 세게 통과 · 여리면 걸림", [dl, ds]);
+
+  /* 10 앞 여유 · 못갖춘 음 (2026-12-19 동욱 「그전 한두 마디 … 충분히 전에 녹음 시작」) */
+  const sp6 = S.span(tl, 6, 9, "auto");
+  ok(sp6 && sp6.startMs === tl.occ[3].startMs && sp6.preBars === 2 && sp6.pickup.length === 0, "앞 여유 자동 — ♩=90 은 2마디(4초 이상)", sp6);
+  ok(S.span(tl, 6, 9, 1).startMs === tl.occ[4].startMs && S.span(tl, 6, 9, 0).startMs === tl.occ[5].startMs, "앞 여유 1 · 0마디", [S.span(tl, 6, 9, 1).startMs, S.span(tl, 6, 9, 0).startMs]);
+  ok(Math.abs(sp6.endMs - (tl.occ[8].startMs + tl.occ[8].lenMs + tl.occ[8].lenMs / 2)) < 1, "뒤 여유 반 마디", sp6.endMs);
+  /* 앞 여유(자리 4 · 5)에서 틀리게 불러도 고른 구간(6~9) 점수는 그대로 */
+  const recAt6 = 1000 + (tl.occ[5].startMs - sp6.startMs);
+  const P6 = A.place(tl, 6, 9, recAt6), Ppre = A.place(tl, 4, 5, 1000);
+  const both = { notes: Ppre.notes.concat(P6.notes) };
+  const pre = A.judge(A.track(synth((nt, i) => ({ keep: stacc(nt) ? 0.4 : 0.85, cents: i < Ppre.notes.length ? 80 : 0 }), both, sp6.endMs - sp6.startMs), SR, detect), P6.notes, P6.occ, SAMPLE.points);
+  ok(!pre.silent && pre.total >= 90 && pre.measures.map(m => m.pos).join(",") === "6,7,8,9", "앞 여유의 틀린 음은 점수에 안 들어감", { total: pre.total, ms: pre.measures.map(m => [m.label, m.score]) });
+  /* 못갖춘 음 — 11마디 끝 박 「My」 같은 음은 다음 소절 첫 마디 판정에 들어간다 */
+  const s3 = { bpm: 54, ts: [4, 4], measures: [{ n: 1, sing: false, notes: [] }, { n: 2, notes: [{ midi: 66, beat: 3, dur: 1, lyric: "My" }] }, { n: 3, notes: [{ midi: 68, beat: 0, dur: 2, lyric: "a" }, { midi: 70, beat: 2, dur: 2, lyric: "b" }] }, { n: 4, notes: [{ midi: 71, beat: 0, dur: 4, lyric: "c" }] }] };
+  const t3 = S.timeline(s3), sp3 = S.span(t3, 3, 4, "auto"), q54 = 60000 / 54;
+  ok(sp3.pickup.length === 1 && sp3.pickup[0].lyric === "My" && Math.abs(sp3.anchorMs - 7 * q54) < 1 && sp3.startMs === 0, "못갖춘 음 찾기 · 그 음 앞에서 여유", sp3);
+  ok(S.pickupNotes(t3, 4).length === 0, "이어 부르는 선율은 못갖춘 음 아님");
+  const t4 = S.timeline(Object.assign({}, s3, { bpm: 120 })), sp4 = S.span(t4, 4, 4, "auto");
+  ok(sp4.preBars === 2 && sp4.startMs === t4.occ[1].startMs, "빠른 곡은 앞 여유 2마디", sp4);
+  const P3 = A.place(t3, 3, 4, 1000 + sp3.fromMs);
+  ok(P3.notes.length === 4 && P3.notes[0].pickup && P3.notes[0].pos === 3, "못갖춘 음은 첫 마디(자리 3)에 붙음", P3.notes.map(x => [x.pos, x.lyric]));
+  const j3 = c => A.judge(A.track(synth(nt => ({ keep: 0.85, cents: nt.pickup ? c : 0 }), P3, t3.totalMs), SR, detect), P3.notes, P3.occ, {});
+  const okP = j3(0), badP = j3(60);
+  const r0 = okP.notes.find(r => r.lyric === "My"), r1 = badP.notes.find(r => r.lyric === "My");
+  ok(r0 && !r0.missed && Math.abs(r0.cents) <= 10 && r1 && r1.cents > 40 && badP.measures[0].score < okP.measures[0].score, "못갖춘 음도 판정 · 틀리면 첫 마디 점수 내려감", [r0 && r0.cents, r1 && r1.cents, okP.measures[0].score, badP.measures[0].score]);
+
+  /* 9 기록용 작은 줄 */
+  const cp = A.compact(A.track(synth(() => ({})), SR, detect));
+  ok(cp.step === 50 && cp.v.some(v => v != null) && cp.v.length > 200, "작은 음 높이 줄", cp.v.length);
+  return { pass, fail, fails };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const r = await run();
+  r.fails.forEach(f => console.log("✗ " + f));
+  console.log(`재기 · 곡 모양: ${r.pass} 통과 · ${r.fail} 실패`);
+  process.exit(r.fail ? 1 : 0);
+}
