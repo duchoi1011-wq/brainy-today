@@ -426,3 +426,8 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .range-pick button{grid-column:1/-1}
 .part-scores .st{white-space:normal;padding:4px}
 #view button,#view summary{scroll-margin-block:120px 220px}
+
+.sheet .retry-bar{position:sticky;top:-8px;z-index:2;display:grid;gap:5px;padding:8px 0;background:var(--surface);flex:none}
+.retry-bar p{font-size:14px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+.retry-bar small{text-align:center;color:var(--muted)}
+.sheet .lane-box,.sheet .cmp{flex:none}

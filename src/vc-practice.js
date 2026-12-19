@@ -54,16 +54,22 @@ function takeActions(s,t,sc){
 }
 ACT["try-again"] = b=>{
   const t=TAKES[b.dataset.tid], s=t && songOf(t.song);
-  if (!s || SING.starting || !scopeOf(s,t.scope)) return;
+  const pos=Number(b.dataset.pos), key=pos?"m"+pos+"-"+pos:t?.scope;
+  if (!s || SING.starting || !scopeOf(s,key)) return;
+  if (pos && !t.res.measures.some(m=>m.pos===pos && !m.empty)) return;
+  const original=reviewId===t.id && reviewBasis==="orig";
   cmpOff(); VA.stopAll();
-  history.pushState(null,"","#song/"+s.id+"/sing/"+t.scope);
+  history.pushState(null,"","#song/"+s.id+"/sing/"+key);
   window.scrollTo(0,0); render();
   const start=document.querySelector("#sg-btns [data-act=sg-start]");
   if (!start || (t.mode==="mr" && !have("mr:"+s.id))) { toast("반주를 준비한 뒤 녹음 시작을 눌러 주세요."); return; }
   SING.reps=1;
   if (["mr","guide","none"].includes(t.mode)) { SING.mode=t.mode; SING.manual=true; }
   render();
-  return ACT["sg-start"](document.querySelector("#sg-btns [data-act=sg-start]"));
+  const button=document.querySelector("#sg-btns [data-act=sg-start]");
+  if (pos || (t.retryOf && t.from===t.to)) button.dataset.retryOf=t.id;
+  if (original) button.dataset.original="1";
+  return ACT["sg-start"](button);
 };
 function partScores(s,t,sc){
   if (!sc.lastIdx || !t.res.notes) return "";
@@ -106,4 +112,47 @@ function paintRest(now){
 function visibleNotes(tl,sp,sc,from,to){
   return tl.notes.filter(x=>x.sing && !x.tiedInto && x.startMs+x.durMs>from && x.startMs<to &&
     ((x.pos>=sc.from && x.pos<=sc.to) || sp.pickup?.some(p=>p.pos===x.pos && p.k===x.k)));
+}
+function retryFlags(notes){
+  return notes.filter(n=>!n.missed && (n.pSt==="bad" || n.tSt==="bad" || n.sSt==="bad"));
+}
+function retryBar(s,t,m,notes){
+  const flags=retryFlags(notes);
+  const detail=flags.slice(0,3).map(n=>{
+    const why=[n.pSt==="bad"?(n.cents>0?"높음":"낮음"):"",n.tSt==="bad"?(n.onsetMs>0?"늦음":"빠름"):"",n.sSt==="bad"?"길이":""].filter(Boolean);
+    return esc(n.lyric||VCSONG.midiName(n.midi,s.key))+" "+why.join("·");
+  });
+  const hint=timingIssue(s,t) ? "이전 녹음의 시작점 확인 필요" : detail.join(" / ")+(flags.length>3?" 외 "+(flags.length-3)+"개":"");
+  return `<div class="retry-bar">${hint?`<p>다시 확인 · ${hint}</p>`:""}
+    <button class="btn big pri full" data-act="try-again" data-tid="${esc(t.id)}" data-pos="${m.pos}">${IC.again} 이 마디 다시 녹음</button>
+    <small>${prefOf().preBars!==0 && m.pos>1 ? "앞 구간부터 시작해 " : ""}${esc(m.label)}마디만 채점해요</small></div>`;
+}
+// 전곡과 한 마디의 서로 다른 범위를 섞지 않고, 양쪽에서 측정된 음과 박만 비교한다.
+function matchedRetry(before,after){
+  const prev=[],now=[];
+  for (const n of after) {
+    const a=before.find(x=>x.k===n.k && x.pos===n.pos && !!x.pickup===!!n.pickup && x.midi===n.midi);
+    if (!a || a.missed || n.missed) continue;
+    const pitch=Number.isFinite(a.cents)&&Number.isFinite(n.cents);
+    const beat=Number.isFinite(a.onsetMs)&&Number.isFinite(n.onsetMs);
+    if (!pitch && !beat) continue;
+    const grade=x=>VCA.grade(pitch?x.cents:null,beat?x.onsetMs:null);
+    prev.push(grade(a)); now.push(grade(n));
+  }
+  return {before:VCA.summary(prev).score,after:VCA.summary(now).score,count:now.length,
+    fixed:prev.filter((x,i)=>retryFlags([x]).length && !retryFlags([now[i]]).length).length};
+}
+function retryResult(s,t){
+  const source=TAKES[t.retryOf];
+  if (!source || source.song!==s.id || source.res?.silent) return "";
+  const base=reviewCache.get(source.id)||source;
+  const ref=t.original?vocalRefs.get(refKey(s)):null;
+  const old=ref || base.res.version!==2 ? compareTake(s,base,ref) : base;
+  const pos=t.from, m=old.res.measures.find(x=>x.pos===pos);
+  if (!m) return "";
+  const r=matchedRetry(m.notes.map(i=>old.res.notes[i]),t.res.notes.filter(n=>n.pos===pos));
+  const ok=r.count && !timingIssue(s,old) && !timingIssue(s,t);
+  return `<div class="judge-card"><b>${esc(m.label)}마디 · 다시 부른 결과</b>
+    ${ok?`<p>이전 ${r.before}점 → 이번 ${r.after}점 · ${r.count}음 비교</p><small>두 번 모두 측정된 음정·박자 기준 · ${r.fixed}음이 허용 범위로 들어왔어요.</small>`:"<p>같은 위치에서 비교할 수 있는 측정값이 부족해요.</p>"}
+    <a href="#song/${esc(s.id)}/take/${esc(source.id)}/m/${pos}">이전 녹음의 이 마디 보기</a></div>`;
 }

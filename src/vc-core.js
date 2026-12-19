@@ -112,7 +112,7 @@ function scopeOf(s, key){
     return {key,kind:"phrase",from:ph.from,to:ph.to,idx,label:ph.name || "소절 "+idx};
   }
   m = /^m(\d+)-(\d+)$/.exec(key);
-  if (m) { const a = Math.max(1, Math.min(+m[1], +m[2])), b = Math.min(N, Math.max(+m[1], +m[2])); return { key, kind: "range", from: a, to: b, label: `${posLabel(s, a)}~${posLabel(s, b)}마디` }; }
+  if (m) { const a = Math.max(1, Math.min(+m[1], +m[2])), b = Math.min(N, Math.max(+m[1], +m[2])); return { key, kind: "range", from: a, to: b, label: a===b ? posLabel(s,a)+"마디" : `${posLabel(s, a)}~${posLabel(s, b)}마디` }; }
   return null;
 }
 const posLabel = (s, pos) => { const o = tlOf(s).occ.find(x => x.pos === pos); return o ? o.label : String(pos); };
@@ -151,7 +151,7 @@ function head(o){
 /* 서버 알림이 손을 떼기 직전의 단추를 교체해 탭이 사라지지 않게 한다. */
 let renderT = 0, holdUI = 0;
 document.addEventListener("pointerdown",e=>{
-  if (e.target.closest?.("#sg-foot,.cmp,.practice-actions,.practice-choice,#sg-opts,#sg-study,#judge-basis,.pitch-guide")) holdUI=Date.now()+5000;
+  if (e.target.closest?.("#sg-foot,.cmp,.practice-actions,.retry-bar,.practice-choice,#sg-opts,#sg-study,#judge-basis,.pitch-guide")) holdUI=Date.now()+5000;
 },true);
 for (const evt of ["pointerup","pointercancel"]) document.addEventListener(evt,()=>{
   if (holdUI) holdUI=Date.now()+180;

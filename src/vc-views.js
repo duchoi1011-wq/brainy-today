@@ -707,7 +707,7 @@ async function recordGroup(b){
     if (out.interrupted) toast("마이크 연결이 끊겨 녹음된 부분까지만 채점해요.");
     SING.st = "measure"; if (btns) btns.innerHTML=""; if (rec) { rec.className = "tiny muted"; rec.textContent = "재는 중…"; } singPaint(s, tl, sp, { songMs: out.stopMs, voice, done });
     await new Promise(r0 => setTimeout(r0, 30));
-    const t = await measureTake(s, tl, sc, sp, out, det, { group, rep, reps, mode: SING.mode });
+    const t = await measureTake(s, tl, sc, sp, out, det, { group, rep, reps, mode: SING.mode, retryOf:b.dataset.retryOf });
     takes.push(t);
     if (location.hash!==startHash) { SING.st="ready"; SING.key=""; return; }
     if (rep<reps && !out.stopped && repEl) {
@@ -724,6 +724,7 @@ async function recordGroup(b){
   SING.st = "ready"; SING.key = "";
   const last = takes[takes.length - 1];
   if (!last) { render(); return; }
+  if (b.dataset.original) { reviewId=last.id; reviewBasis="orig"; }
   askFeedback(last, takes);
   go(`#song/${s.id}/take/${last.id}`);
 };
@@ -746,6 +747,7 @@ async function measureTake(s, tl, sc, sp, out, det, g){
     try { await VDB.put(key, data); HAVE.add(key); }
     catch { if (prefix === "rec:") t.rec.saveFailed = true; }
   }));
+  if (g.retryOf) t.retryOf=g.retryOf;
   saveTake(t);
   const s1 = songOf(s.id); if (s1) { s1.lastAt = t.at; saveSong(s1); }
   return t;
@@ -772,7 +774,7 @@ VIEWS.take = r => {
     ${have("rec:"+t.id) && t.rec?.endMs > 0 ? cmpBar(s,{a:t.from,z:t.to,from:t.rec.fromMs-t.rec.at,to:t.rec.endMs,k:"rec:"+t.id,title:"녹음 확인",opts:[["rec:"+t.id,"내 녹음"]]}) : ""}
     <ul class="small" style="margin:0;padding-left:20px"><li>마이크 허락 · 맞는 마이크인지</li><li>마이크와 입 사이 거리</li><li>MR 소리가 너무 크지 않은지</li></ul><a class="btn pri" href="#song/${sid}/sing/${esc(t.scope)}">다시 부르기</a></section>`;
   const issue = timingIssue(s,t);
-  const prev = takeList(s.id).find(x => x.scope === t.scope && x.at < t.at && x.res?.version === 2 && !x.res.silent && x.res.notes?.length===R.notes?.length), d = prev && !issue && !t.original && !t.reanalyzed && R.version === 2 ? R.total - prev.res.total : null;
+  const prev = takeList(s.id).find(x => x.scope === t.scope && x.at < t.at && x.res?.version === 2 && !x.res.silent && x.res.notes?.length===R.notes?.length), d = prev && !t.retryOf && !issue && !t.original && !t.reanalyzed && R.version === 2 ? R.total - prev.res.total : null;
   const grp = t.group ? takeList(s.id).filter(x => x.group === t.group).sort((a, b) => a.rep - b.rep) : [];
   const ms = (R.measures || []).filter(m => !m.empty);
   /* 마디 칸 — 소절 이름으로 묶어 악보 한 줄처럼 */
@@ -795,6 +797,7 @@ VIEWS.take = r => {
         <div class="three num"><span><span class="tiny muted">음정</span><b>${R.pitch ?? "—"}</b></span><span><span class="tiny muted">박자</span><b>${R.timing == null ? "—" : R.timing}</b></span>${t.original ? "" : `<span><span class="tiny muted">포인트</span><b>${ptsTxt(t)}</b></span>`}</div>
         <span class="sp"></span>${d != null ? `<span class="st ${d >= 0 ? "ok" : "warn"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"}${d===0?"지난번과 같음":Math.abs(d)+"점 · 지난번 대비"}</span>` : ""}</div>
       <div id="judge-basis">${basisTabs(s,t)}</div>
+      ${retryResult(s,t)}
       ${partScores(s,t,sc)}
       ${takeActions(s,t,sc)}
       ${pitchGuide(s,t,issue)}
@@ -835,6 +838,7 @@ SHEET.take = r => {
   return `<div class="scrim" data-act="sheet-close" data-href="#song/${sid}/take/${esc(t.id)}"></div><div class="sheet" role="dialog" aria-label="${esc(m.label)}마디 근거">
     <div class="grab"></div>
     <div class="row"><span class="sh-t">${esc(m.label)}마디 · ${esc(noteLyrics(R, m))}</span><span class="st ${m.st}">${ST_WORD[m.st]} · ${m.score ?? "—"} / 100</span><a class="iconbtn" href="#song/${sid}/take/${esc(t.id)}" aria-label="닫기">${IC.x}</a></div>
+    ${retryBar(s,t,m,N)}
     <div class="lane-box"><canvas class="lane" id="tk-lane" aria-label="${esc(m.label)}마디 ${t.original?"원곡 보컬":"악보 음"}과 내 목소리"></canvas></div>
     ${cmpBar(s, { a: m.pos, z: m.pos, cls: "inline", title: `${m.label}마디 바꿔 듣기`, k: CMP.pick || "rec:" + t.id,
       opts: [["rec:" + t.id, "내 녹음", hasRec ? "" : NO_REC], ["orig", "원곡"], ["score", "악보 음"]] })}
