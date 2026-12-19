@@ -240,9 +240,7 @@ function lnPageHtml(p){
         : `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lbStar(p, k + 1)}${lnLink(f)}${lbParts(p, v)[k]?.m.known ? ` <span class="pill ok">✓ 이미 앎</span>` : ""}</span></div><div class="btns" style="flex-wrap:nowrap"><button class="btn ghost sm" data-le="ledit" data-i="${k + 1}" aria-label="${k + 1}번째 줄 고치기">✎ 고치기</button><button class="btn ghost sm" data-le="ldel" data-i="${k + 1}" aria-label="${k + 1}번째 줄 지우기">지우기</button></div></div>`).join("")}</div>`}
       ${p.ask.length ? `<div class="stack ln-sec"><h2>떠올리기</h2><ul class="ln-ul">${p.ask.map(x => `<li>${lnLink(x)}</li>`).join("")}</ul></div>` : ""}`;
   } else if (step === 3) {
-    const sel = LE.base?.file === p.id ? LE.base : null, pal = sel?.name || v.base?.name || pals()[0]?.name || "";
-    const from = sel?.from || (v.base && v.base.name === pal ? v.base.from : "") || lnFreeFrom(pal, v.flow.length, p.id);
-    const faces = pal ? lnFaces(pal, from, v.flow.length) : [], P = pals().find(x => x.name === pal), used = pal ? lnUsed(pal, p.id) : new Set();
+    const { pal, from, faces, P } = lnBindSel(p, v), used = pal ? lnUsed(pal, p.id) : new Set();
     const slot = no => (P ? slotsOf(P).map(s => slotView(P, s)) : []).find(s => s.no === no) || { no, name: "" };
     const changed = !v.base || v.base.name !== pal || v.base.from !== from;
     body = `<p class="small muted">흐름 줄을 기반의 면에 하나씩 놓아요 (전화 다이얼 순서). 기존 장소든, 몸 · 눈앞 물건 같은 즉석 기반이든 돼요.</p>
@@ -252,11 +250,11 @@ function lnPageHtml(p){
         ${faces.length < v.flow.length ? `<p class="note">면이 ${v.flow.length - faces.length}개 모자라요 — 장소 탭에서 장을 더하거나 앞쪽 면에서 시작해요.</p>` : ""}
         ${changed ? `<div class="btns"><button class="btn primary" data-le="bsave" data-b="${esc(pal)}" data-from="${esc(from)}">이 기반에 ${v.flow.length}줄 놓기</button></div>` : `<p class="small muted">「${esc(pal.replace(/^궁전-/, ""))}」 ${esc(from)}부터 놓았어요.</p>`}`
       : `<p class="small muted">기반이 아직 없어요. <a href="#place/new" data-back="#learn/${esc(encodeURIComponent(p.id))}/3">＋ 즉석 기반 만들기</a></p>`}
-      <div>${v.flow.map((f, k) => { const no = faces[k], s = no ? slot(no) : null, b = LE.bind[p.id + "#" + (k + 1)];
+      <div>${v.flow.map((f, k) => { const no = faces[k], s = no ? slot(no) : null, b0 = LE.bind[p.id + "#" + (k + 1)], b = lnBindFor(b0, pal, no), stale = b0?.r?.scene && !b0.used && !b;
         return `<div class="ln-line"><div class="ln-lh"><span class="n">${k + 1}</span><span class="x">${lnLink(f)}</span></div>
           <p class="small">${no ? `→ <a href="${pjPlaceHref(pal, no)}">면 ${esc(no)}${s.name ? " · " + esc(s.name) : " · 이름 없음"}</a>` : `<span class="muted">→ 짝지을 면이 없어요</span>`}</p>
           ${!no ? (v.notes[k + 1]?.bind ? `<p class="small muted">전에 넣은 결합: ${esc(v.notes[k + 1].bind)}</p>` : "") + `<p class="small muted">면이 생기면 결합을 넣을 수 있어요.</p></div>` : `<label class="small muted">결합 — 이 면에서 벌어지는 장면 (줄의 핵심 말을 이미지로)<textarea class="pl-in" id="leBind${k + 1}" rows="2" maxlength="300">${esc(b?.r?.scene && !b.used ? b.r.scene : v.notes[k + 1]?.bind || "")}</textarea></label>
-          ${b?.busy ? `<p class="small muted" role="status">Brainy가 결합 장면을 만드는 중이에요…</p>` : b?.err ? `<p class="note">${esc(b.err)}</p>` : b?.r?.tip ? `<p class="small muted">${esc(b.r.tip)}</p>` : ""}
+          ${stale ? `<p class="note">다른 면 추천이라 다시 받아야 해요 — 💡 를 다시 눌러 주세요.</p>` : ""}${b?.busy ? `<p class="small muted" role="status">Brainy가 결합 장면을 만드는 중이에요…</p>` : b?.err ? `<p class="note">${esc(b.err)}</p>` : b?.r?.tip ? `<p class="small muted">${esc(b.r.tip)}</p>` : ""}
           <div class="btns"><button class="btn ghost sm" data-le="bindsave" data-i="${k + 1}">결합 볼트에 넣기</button><button class="btn gold sm" data-le="bindask" data-i="${k + 1}" data-no="${esc(no)}" ${b?.busy ? "disabled" : ""}>💡 이렇게 결합해서 외우세요</button></div></div>`}`; }).join("")}</div>`;
   } else {
     const on = lnPages().filter(x => x.state === "외우는 중").length;
@@ -287,12 +285,22 @@ function lnFull(L){
   if (!Array.isArray(L) || !L.length) return "";
   return `<details class="mt ln-full"><summary class="small"><b>📝 설명 그대로</b> <span class="muted">원문 · 외울 흐름과 따로 · ① 교과서 맨 끝에도 있어요</span></summary><div class="stack" data-learnpick data-learntitle="설명 그대로">${lbEr(L.join("\n"))}</div></details>`;
 }
+/* ③ 화면에 보이는 기반 · 시작 면 · 줄마다 면 — 화면 그리기와 결합 추천이 같은 값 하나를 읽는다
+   (직접 고른 것 → 저장된 기반 → 첫 기반 자동 선택 · 2026-12-19 Codex 재검수 ①) */
+function lnBindSel(p, v = lnView(p)){
+  const sel = LE.base?.file === p.id ? LE.base : null, pal = sel?.name || v.base?.name || pals()[0]?.name || "";
+  const from = sel?.from || (v.base && v.base.name === pal ? v.base.from : "") || lnFreeFrom(pal, v.flow.length, p.id);
+  return { pal, from, faces: pal ? lnFaces(pal, from, v.flow.length) : [], P: pals().find(x => x.name === pal) };
+}
+/* 받은 추천은 그 기반 · 그 면 것만 — 기반 · 면이 바뀌면 옛 장면을 칸에 넣지 않는다 (2026-12-19 Codex 재검수 ②) */
+const lnBindFor = (b, pal, no) => b && (b.pal === pal && b.no === no) ? b : null;
 /* 체화 줄 결합 추천 — 볼트 궁전 결합 규칙(mtRules)대로 */
-async function lnAskBind(p, i, no){
+async function lnAskBind(p, i){
   const sm = await Promise.resolve(window.claude?.use?.("sample")).catch(() => null);
   if (!sm?.json) { toast("Brainy에 연결된 뒤 추천받을 수 있어요"); return; }
-  const v = lnView(p), pal = (LE.base?.file === p.id && LE.base.name) || v.base?.name || "", P = pals().find(x => x.name === pal), s = P ? slotsOf(P).map(x => slotView(P, x)).find(x => x.no === no) : null;
-  const k = p.id + "#" + i, c = LE.bind[k] = { busy: true }; render();
+  const v = lnView(p), { pal, faces, P } = lnBindSel(p, v), no = faces[i - 1], s = P && no ? slotsOf(P).map(x => slotView(P, x)).find(x => x.no === no) : null;
+  if (!pal || !no) { toast("짝지을 면이 없어요 — 기반을 먼저 골라 주세요"); return; }
+  const k = p.id + "#" + i, c = LE.bind[k] = { busy: true, pal, no }; render();
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 180000);
   const prompt = `기억의 궁전 「${pal}」 ${no}면에 체화 지식 한 줄을 결합해 외우게 할 장면을 추천한다.
 볼트 노트(${MT_NOTES.join(" · ")})를 읽을 수 있으면 그 방식을 따르고, 못 읽으면 아래 줄임본을 따른다.
@@ -340,9 +348,11 @@ document.addEventListener("click", e => {
     if (sendEdit({ kind: "learn-base", file: p.id, base: b.dataset.b, from: b.dataset.from, before: cur }, `「${b.dataset.b.replace(/^궁전-/, "")}」 ${b.dataset.from}부터 놓아요`)) LE.base = null;
     render(); return;
   }
-  if (a === "bindask") { lnAskBind(p, i, b.dataset.no); return; }
+  if (a === "bindask") { lnAskBind(p, i); return; }
   if (a === "bindsave") {
     const t = (document.getElementById("leBind" + i)?.value || "").trim(); document.activeElement?.blur?.();
+    const sl = lnBindSel(p, v), old = LE.bind[key];
+    if (old?.r?.scene && t === old.r.scene.trim() && !lnBindFor(old, sl.pal, sl.faces[i - 1])) { toast("다른 면 추천이라 다시 받아야 해요"); render(); return; }
     if (t === (raw.bind || "")) { toast("바뀐 게 없어요"); return; }
     if (sendEdit({ kind: "learn-note", file: p.id, i, line: p.flow[i - 1], before: { bind: raw.bind || "" }, bind: t }, `흐름 ${i} 결합을 볼트 「## 해설」에 넣어요`) && LE.bind[key]) LE.bind[key].used = true;
     render(); return;

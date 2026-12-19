@@ -465,6 +465,47 @@ await test(26, "③ 결합 추천 — 저장된 옛 기반이 있어도 화면�
   ok(p.includes("「궁전-마당」") && p.includes("새 자리") && !p.includes("「궁전-집」") && !p.includes("자리1 "), "화면에서 고른 기반으로: " + p.split("\n").filter(l => /궁전|면 이름/.test(l)).join(" / "));
 });
 
+const yardPal = () => ({ name: "궁전-마당", kind: "즉석", cat: "", for: "", goal: 3, chapters: [{ n: 1, name: "마당", slots: [{ no: "1-1", name: "우물", memo: "" }, { no: "1-2", name: "담장", memo: "" }, { no: "1-3", name: "대문", memo: "" }] }] });
+const fakeAI = scene => ev(`(() => { window.__askP = ""; window.__askN = 0; window.claude = { ...(window.claude || {}), use: () => ({ json: p => { window.__askP = p; window.__askN++; return Promise.resolve({ scene: ${JSON.stringify(scene)}, tip: "떠올려요" }); } }) }; return true; })()`);
+
+await test(27, "③ 결합 추천 — 저장된 기반이 없고 자동으로 골라진 첫 기반 그대로 눌러도 화면에 보이는 기반 · 면 이름으로 물음", async () => {
+  await go("#learn", { fresh: true });
+  await putDocs({ ...learnWith([waitPg({ id: "기반 없는 주제", rank: 1, flow: ["줄 하나", "줄 둘"], base: null })]),
+    "vo.data/palace": { palaces: [yardPal()].concat(SEED["vo.data/palace"].palaces) } });
+  await go(H("기반 없는 주제") + "/3");
+  await waitFor(`document.querySelector('[data-le="bsel"].on') && document.querySelector('[data-le="bindask"][data-i="1"]')`, 8000, "③ 자동 선택");
+  const scr = await ev(`({ pal: document.querySelector('[data-le="bsel"].on').dataset.b, face: document.querySelector('.ln-line p.small a')?.textContent })`);
+  await fakeAI("꾸민 장면");
+  await click('[data-le="bindask"][data-i="1"]');
+  await waitFor(`window.__askP`, 5000, "추천 물음");
+  const p = await ev(`window.__askP`), faceName = (scr.face || "").split(" · ")[1] || "";
+  ok(p.includes("「" + scr.pal + "」") && faceName && p.includes("면 이름: " + faceName) && !p.includes("「」") && !p.includes("(빈칸)"),
+    "화면 " + JSON.stringify(scr) + " / 물음 " + p.split("\n").filter(l => /궁전|면 이름/.test(l)).join(" / "));
+});
+
+await test(28, "③ 우물에서 추천 받은 뒤 다른 기반(집)으로 바꾸면 우물 장면이 식탁 칸에 남지 않고 저장도 안 됨", async () => {
+  await go("#learn", { fresh: true });
+  await putDocs({ ...learnWith([waitPg({ id: "바꾸는 주제", rank: 1, flow: ["줄 하나", "줄 둘"], base: null })]),
+    "vo.data/palace": { palaces: [yardPal()].concat(SEED["vo.data/palace"].palaces) } });
+  await go(H("바꾸는 주제") + "/3");
+  await waitFor(`document.querySelector('[data-le="bsel"][data-b="궁전-마당"]')`, 8000, "③ 화면");
+  await click('[data-le="bsel"][data-b="궁전-마당"]');
+  await waitFor(`document.querySelector('[data-le="bsel"][data-b="궁전-마당"].on') && document.querySelector('[data-le="bindask"][data-i="1"]')`, 8000, "마당 골라짐");
+  await fakeAI("우물에 빠진 장면");
+  await click('[data-le="bindask"][data-i="1"]');
+  await waitFor(`document.getElementById("leBind1")?.value === "우물에 빠진 장면"`, 5000, "우물 추천이 칸에 들어옴");
+  await click('[data-le="bsel"][data-b="궁전-집"]');
+  await waitFor(`document.querySelector('[data-le="bsel"][data-b="궁전-집"].on')`, 8000, "집으로 바뀜");
+  const r = await ev(`({ v: document.getElementById("leBind1")?.value, note: [...document.querySelectorAll(".ln-line .note")].some(x => x.textContent.includes("다른 면 추천이라 다시 받아야 해요")) })`);
+  ok(r.v !== "우물에 빠진 장면" && r.note, "집 칸에 우물 장면이 남음: " + JSON.stringify(r));
+  await ev(`(() => { const t = document.getElementById("leBind1"); t.value = "우물에 빠진 장면"; return true; })()`);
+  await click('[data-le="bindsave"][data-i="1"]'); await sleep(300);
+  ok(!(await docs("pl.edit/")).some(x => x.kind === "learn-note" && x.bind === "우물에 빠진 장면"), "다른 면 추천을 볼트로 보냄");
+  await click('[data-le="bindask"][data-i="1"]');
+  await waitFor(`window.__askN === 2 && document.getElementById("leBind1")?.value === "우물에 빠진 장면" && ![...document.querySelectorAll(".ln-line .note")].some(x => x.textContent.includes("다른 면 추천이라"))`, 5000, "집에서 다시 받으면 그 면 추천으로 칸에 들어옴");
+  ok((await ev(`window.__askP`)).includes("「궁전-집」"), "다시 받은 물음은 집 기반");
+});
+
 await test(14, "모든 시험 동안 콘솔 오류 · 예외 없음", async () => {
   const bad = ALL.filter(x => !/Failed to load resource|ERR_BLOCKED_BY_CLIENT|fonts\.googleapis/.test(x));
   ok(!bad.length, bad.slice(0, 5).join(" / "));
