@@ -339,3 +339,42 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .mt .p i.hbm.bad{color:var(--bad)} .mt .p i.hbm.warn{color:var(--warn)}
 .hb-sing{color:var(--muted);overflow-wrap:anywhere} .hb-sing b{color:var(--ink);margin-right:4px}
 @media (pointer:coarse){.hbk .sec-t a{min-height:44px}}
+
+/* 같은 자리 탐색 · 내 녹음 재생 음량 */
+.cmp-seek,.cmp-gain,.sg-preview{display:flex;align-items:center;gap:8px;min-width:0}
+.cmp-seek,.cmp-gain{font-size:12px;color:var(--muted);white-space:nowrap}
+.cmp-range,.cmp-level{min-width:0;flex:1 1 0;display:block;width:100%;margin:0;accent-color:var(--accent);cursor:pointer;touch-action:pan-y;height:36px}
+.cmp-volume{font:inherit;font-weight:700;color:var(--accent);background:var(--surface-2);border:0;border-radius:var(--r-cell);height:36px;padding:0 8px;cursor:pointer}
+.cmp-volume[aria-expanded=true]{background:var(--accent);color:var(--accent-ink)}
+.cmp-gain output{min-width:4ch;text-align:right}
+.sg-preview .cmp-seek{flex:1 1 0}
+.sg-preview .btn{flex:none;padding:0 8px;font-size:14px}
+.sg-preview[hidden],.cmp-gain[hidden],#sg-status[hidden]{display:none}
+@media(max-width:1023px){
+  .cmp.dock{padding-block:2px 3px;gap:0}
+  .cmp.dock .cmp-range,.cmp.dock .cmp-volume{height:28px}
+  .cmp.dock .cmp-row .seg button{min-height:44px}
+  .cmp.dock .cmp-gain{padding:4px 0}
+  body:has(.cmp.dock) main{padding-bottom:calc(164px + env(safe-area-inset-bottom,0px))}
+  body:has(.cmp.dock .cmp-gain:not([hidden])) main{padding-bottom:calc(212px + env(safe-area-inset-bottom,0px))}
+}
+
+/* 음정과 박자는 같은 행에서 따로 읽는다. 숫자는 판정 아래에 둔다. */
+.judge-tabs,.judge-card,.verdict{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+#judge-basis{display:grid;gap:8px}.judge-tabs{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;gap:8px;font-size:14px}
+.judge-tabs .seg{max-width:270px;flex:1}
+.judge-tabs button{flex:1}
+.judge-card{display:grid;padding:12px;gap:10px}
+.judge-card summary{font-weight:600;color:var(--accent);cursor:pointer}
+.judge-card details p{color:var(--muted);margin-top:8px}
+.judge-row{display:grid;grid-template-columns:32px repeat(3,1fr) auto;align-items:center;gap:6px;text-align:center;font-size:13px}
+.judge-row .st{font-size:13px;display:block;padding:5px 2px}
+.verdict{display:grid;grid-template-columns:1.2fr 1fr 1fr;text-align:center;align-items:stretch;overflow:hidden;font-size:14px}
+.verdict>*{padding:8px 4px}
+.verdict>div{border-top:1px solid var(--line);align-content:center;overflow-wrap:anywhere}
+.verdict>b{background:var(--surface-2)}
+.verdict>:nth-child(3n+1){text-align:left;padding-left:12px}
+.verdict small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.verdict .st{font-size:14px}
+@media(max-width:370px){.judge-card{padding:10px 7px}.judge-row,.judge-row .st{font-size:12px}.judge-row{gap:3px;grid-template-columns:26px 1fr 1.25fr 1fr auto}}
+@media(max-width:374px){#sg-btns .btn.big{padding-inline:8px;font-size:14px}}

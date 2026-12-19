@@ -115,15 +115,31 @@ export async function run() {
   /* 2 ±50¢ 어긋남 — 부호까지 */
   const det50 = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, cents: nt.pos === 2 ? -50 : nt.pos === 10 ? 50 : 0 }));
   const lo = det50.notes.filter(r => r.pos === 2), hi = det50.notes.filter(r => r.pos === 10);
-  ok(lo.every(r => r.cents <= -38 && r.cents >= -62 && r.pSt === "bad"), "−50¢ → 낮게(−) bad", lo.map(r => r.cents));
-  ok(hi.every(r => r.cents >= 38 && r.cents <= 62 && r.pSt === "bad"), "+50¢ → 높게(+) bad", hi.map(r => r.cents));
+  ok(lo.every(r => r.cents <= -38 && r.cents >= -62 && r.pSt === "warn"), "−50¢ → 낮게(−) 괜찮음", lo.map(r => r.cents));
+  ok(hi.every(r => r.cents >= 38 && r.cents <= 62 && r.pSt === "warn"), "+50¢ → 높게(+) 괜찮음", hi.map(r => r.cents));
   ok(det50.measures.find(m => m.pos === 2).st !== "ok" && det50.measures.find(m => m.pos === 3).st === "ok", "어긋난 마디만 표시", det50.measures.map(m => [m.label, m.st]));
-  ok(det50.measures.find(m => m.pos === 10).strain.some(s => s.includes("고음")), "높은 음 뜸 → 힘 단서(추정)", det50.measures.find(m => m.pos === 10).strain);
+  ok(!det50.measures.find(m => m.pos === 10).strain.some(s => s.includes("고음")), "허용 범위의 고음은 힘 단서에 넣지 않음");
+  const det200 = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, cents: nt.pos === 10 ? 200 : 0 }));
+  ok(det200.measures.find(m => m.pos === 10).strain.some(s => s.includes("고음")), "높은 음 뜸 → 힘 단서(추정)");
+  const wrong = det200.notes.filter(n => n.pos === 10);
+  ok(wrong.every(n => n.pSt === "bad" && n.cents >= 190 && n.tSt === "ok" && !n.missed),
+    "제 박에 두 반음 높게 → 음정만 어긋남", wrong.map(n => [n.cents, n.onsetMs, n.pSt, n.tSt]));
+  for (const d of [1, -1]) {
+    for (const [c, t, st] of [[30, 80, "ok"], [31, 81, "warn"], [50, 150, "warn"], [51, 151, "bad"]]) {
+      const g = A.grade(d*c, d*t);
+      const valid = x => st === "ok" ? x === 100 : st === "warn" ? x >= 70 && x < 100 : x >= 0 && x < 70;
+      ok(g.pSt === st && g.tSt === st && valid(g.pScore) && valid(g.tScore), "판정과 점수 범위 " + [d*c, d*t], g);
+    }
+  }
+  const oneAxis = A.summary([A.grade(undefined, 90), A.grade(10, null), A.grade(NaN, NaN)]);
+  ok(oneAxis.pitch === 100 && oneAxis.timing === A.grade(null, 90).tScore, "축마다 따로 합산하고 측정 보류 제외", oneAxis);
+  const blank = A.summary([A.grade(null, null)]);
+  ok(blank.score === null && blank.st === "none" && blank.pitch === null && blank.timing === null, "못 잰 마디는 점수 없음", blank);
 
   /* 3 +120ms 늦게 */
   const late = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.8, late: nt.pos === 9 ? 120 : 0 }));
   const L9 = late.notes.filter(r => r.pos === 9);
-  ok(L9.every(r => r.onsetMs >= 100 && r.onsetMs <= 140 && r.tSt === "bad"), "+120ms → 늦음 bad", L9.map(r => r.onsetMs));
+  ok(L9.every(r => r.onsetMs >= 100 && r.onsetMs <= 140 && r.tSt === "warn"), "+120ms → 조금 늦음 괜찮음", L9.map(r => r.onsetMs));
   ok(late.measures.find(m => m.pos === 9).st !== "ok" && late.measures.find(m => m.pos === 8).st === "ok", "늦은 마디만 표시", late.measures.map(m => [m.label, m.st, m.timing]));
 
   /* 4 스타카토를 길게 끌면 걸림 */
@@ -144,7 +160,40 @@ export async function run() {
 
   /* 7 한 음 빠뜨림 */
   const miss = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, skip: nt.pos === 11 && nt.midi === 72 }));
-  ok(miss.notes.some(r => r.pos === 11 && r.missed) && miss.measures.find(m => m.pos === 11).st === "bad", "빠뜨린 음 → bad", miss.measures.find(m => m.pos === 11));
+  const skipped = miss.notes.find(r => r.pos === 11 && r.missed);
+  ok(skipped && skipped.pSt === "none" && skipped.tSt === "none" && skipped.pScore === null && skipped.tScore === null &&
+      miss.measures.find(m => m.pos === 11).score === 100, "못 잰 음 → 측정 보류, 나머지로만 계산", skipped);
+
+  /* 실제 파형 시험 위에 소리 시작·음정 선만 따로 만든 경계 시험 */
+  function frames(target, add) {
+    const midi = new Float32Array(320).fill(NaN), db = new Float32Array(320).fill(-85);
+    const tone = (a, b, value, vol = -20) => {
+      for (let j = a; j < b; j++) { midi[j] = typeof value === "function" ? value(j) : value; db[j] = vol; }
+    };
+    add(tone);
+    const notes = target.map((midi, i) => ({ midi, recMs: 500 + i*500, spanMs: 500, pos: i+1 }));
+    return A.judge({ hop: 10, t0: 0, midi, db }, notes, notes.map(n => ({...n, lenMs: 500})), {});
+  }
+  const slide = frames([60, 62], tone => {
+    tone(40, 42, 65); tone(50, 66, j => 57 + (j-50)*3/16); tone(66, 92, 60); tone(118, 147, 62);
+  });
+  ok(slide.notes[0].onsetMs === 0 && slide.notes[0].pSt === "ok" && slide.notes[0].scoop > 200,
+    "20ms 잡음 무시 · 끌어올리기 시작은 제 박이고 중심음 맞음", slide.notes[0]);
+  ok(slide.notes[1].onsetMs === 180 && slide.notes[1].tSt === "bad" && slide.notes[1].pSt === "ok",
+    "180ms 늦게 제 음 → 박자만 어긋남", slide.notes[1]);
+  const rep = frames([60, 60, 60, 61], tone => {
+    tone(50, 200, 60); tone(98, 100, 60, -34); tone(200, 250, 61);
+  });
+  ok(rep.notes[1].tSt === "ok" && rep.notes[1].onsetMs === 0, "같은 음을 다시 낸 곳", rep.notes[1]);
+  ok(rep.notes[2].pSt === "ok" && rep.notes[2].tSt === "none" && rep.notes[2].legato, "계속 끈 음은 박자 보류", rep.notes[2]);
+  ok(rep.notes[3].tSt === "ok" && rep.notes[3].pSt === "ok", "끊김 없는 반음 진행", rep.notes[3]);
+  const missingBar = frames([60, 62, 64], tone => { tone(50, 90, 60); tone(101, 103, 62); tone(150, 194, 64); });
+  ok(missingBar.measures[1].st === "none" && missingBar.measures[1].score === null && missingBar.total === 100 && missingBar.missed === 1,
+    "짧은 소리만 잡힌 마디는 감점 없이 보류", missingBar.measures[1]);
+  ok(frames([60], tone => tone(0, 20, 60)).silent, "앞 여유에서만 부르면 점수 없음");
+  const vib = frames([60, 60], tone => tone(50, 150, j => 60 + 0.35 * Math.sin(j * 0.35)));
+  ok(vib.notes[1].pSt === "ok" && vib.notes[1].tSt === "none", "비브라토를 새 박으로 보지 않음");
+  ok(frames([60], tone => tone(50, 100, j => j%2 ? 54 : 66)).silent, "음 높이가 튀어 섞이면 가상의 가운데 음으로 채점하지 않음");
 
   /* 8 셈여림 — 7마디(자리 10) f 를 세게 · 아니면 걸림 */
   const loud = judge(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, gain: nt.pos === 10 ? 2.2 : 1 }));

@@ -7,21 +7,22 @@
    요청 번호(rid)를 녹음 문서에 두어 화면을 닫았다 열어도 sample.watch 로 다시 붙는다. */
 const FB_RUN = {};
 const FB_MAX = 3;
-function needsFeedback(t){ const R = t.res; if (!R || R.silent) return false; return habitFails(t).length > 0 || (R.measures || []).some(m => !m.empty && (m.st !== "ok" || (m.points || []).some(p => p.ok === false))); }
+function needsFeedback(t){ const R = t.res; if (!R || R.silent) return false; return habitFails(t).length > 0 || (R.measures || []).some(m => !m.empty && m.score != null && (m.st !== "ok" || (m.points || []).some(p => p.ok === false))); }
 function fbPrompt(s, t, group){
   const R = t.res, sc = takeScope(s, t), lines = [];
   lines.push(`[보컬 코치 피드백 — 훈련 앱] 곡 「${s.title}」 · ${sc.label} · ${md(t.at)} ${hm(t.at)} · ♩=${s.bpm}${t.mode === "mr" ? " · MR 반주" : " · 악보 음 반주"}`);
+  lines.push("악보 기준. 미측정은 오답이 아니다. 맞음과 괜찮음은 연습 허용 범위이고 다시 연습할 때는 범위 밖인 음을 우선한다. " + (t.latencyMs == null ? "기기 지연을 보정하지 않아 박자에 오차가 있을 수 있다." : ""));
   lines.push(`전체 ${R.total}점 · 음정 ${R.pitch} · 박자 ${R.timing == null ? "—" : R.timing} · 포인트(연습 포인트 + 「꼭」 기준) ${ptsOfTake(t).n ? ptsTxt(t) : "없음"}${R.octave ? ` · 한 옥타브 ${R.octave < 0 ? "아래" : "위"}로 부름(옥타브는 맞춰 견줌)` : ""}`);
   if (group.length > 1) lines.push(`이번 반복 ${group.length}번 점수: ${group.map(x => x.res && !x.res.silent ? x.res.total : "소리 없음").join(" → ")} (아래 숫자는 마지막 회)`);
-  const prev = takeList(s.id).find(x => x.scope === t.scope && x.at < t.at && x.group !== t.group && x.res && !x.res.silent);
+  const prev = takeList(s.id).find(x => x.scope === t.scope && x.at < t.at && x.group !== t.group && x.res && x.res.version === t.res.version && !x.res.silent);
   if (prev) { lines.push(`지난번(${md(prev.at)}) ${prev.res.total}점.${prev.fb && prev.fb.data && prev.fb.data.change ? ` 지난번 바꿀 한 가지: 「${prev.fb.data.change.text}」` : ""}`); }
   habitPromptLines(t).forEach(x => lines.push(x));
   lines.push("## 마디 (자리 · 마디 번호(′ = 도돌이 두 번째) · 점수 · 판정)");
   (R.measures || []).filter(m => !m.empty).forEach(m => {
     const N = (m.notes || []).map(i => R.notes[i]).filter(Boolean);
-    const bad = N.filter(n => n.missed || n.pSt !== "ok" || (n.tSt && n.tSt !== "ok" && n.tSt !== "none") || (n.sSt && n.sSt !== "ok"));
-    let L = `- 자리 ${m.pos} (${m.label}마디) ${m.score}점 ${m.st}`;
-    if (bad.length) L += " · " + bad.map(n => `‘${n.lyric || VCSONG.midiName(n.midi, s.key)}’ ${n.missed ? "소리 없음" : `음정 ${sgn(Math.round(n.cents), "¢")}${n.onsetMs != null ? ` 시작 ${sgn(Math.round(n.onsetMs), "ms")}` : ""}${n.sSt ? ` 길이 ${Math.round(n.ratio * 100)}%` : ""}${n.scoop > 40 ? ` 끌어올림 ${n.scoop}¢` : ""}`}`).join(" / ");
+    const bad = N.filter(n => n.missed || n.pSt === "bad" || n.tSt === "bad" || (n.sSt && n.sSt !== "ok"));
+    let L = `- 자리 ${m.pos} (${m.label}마디) ${m.score ?? "—"}점 ${m.st}`;
+    if (bad.length) L += " · " + bad.map(n => `‘${n.lyric || VCSONG.midiName(n.midi, s.key)}’ ${n.missed ? "측정 제외" : `음정 ${sgn(Math.round(n.cents), "¢")}${n.onsetMs != null ? ` 시작 ${sgn(Math.round(n.onsetMs), "ms")}` : ""}${n.sSt ? ` 길이 ${Math.round(n.ratio * 100)}%` : ""}${n.scoop > 40 ? ` 끌어올림 ${n.scoop}¢` : ""}`}`).join(" / ");
     if ((m.points || []).length) L += " · 포인트: " + m.points.map(p => `${KIND[p.k] || p.k} ${p.ok === true ? "✓" : p.ok === false ? "✕" : "못 잼"} ${p.val || ""}${p.goal ? " (목표 " + p.goal + ")" : ""}`).join(" / ");
     if ((m.strain || []).length) L += " · 힘 들어감 단서(추정 — 소리 크기 · 높이 변화로 짐작, 점수 밖): " + m.strain.join(" / ");
     lines.push(L);
@@ -78,7 +79,7 @@ ACT["fb-stop"] = b => { const c = FB_RUN[b.dataset.tid]; if (c) c.abort(); };
 setInterval(() => { const e = document.querySelector("[data-fbclock]"); if (e) { const t = Date.parse(e.dataset.fbclock); e.textContent = Math.max(0, Math.round((Date.now() - t) / 1000)) + "초째"; } }, 1000);
 /* AI 응답 없이도 실제 측정값 하나에서 바로 다시 연습한다. AI 답변이나 기록으로 저장하지 않는다. */
 function measuredTip(s, t){
-  const h = habitFails(t).filter(x => x.pos?.length && VCH.PRE[x.id]).sort((a,b) =>
+  const h = !t.original && habitFails(t).filter(x => x.pos?.length && VCH.PRE[x.id]).sort((a,b) =>
     Number(b.w === "must") - Number(a.w === "must") || b.n - a.n)[0];
   let pos, why, tip;
   if (h) {
@@ -86,24 +87,24 @@ function measuredTip(s, t){
     why = hbName(h.id) + " · 구간에서 " + VCH.countSay(h);
     tip = VCH.PRE[h.id].tip;
   } else {
-    const m = (t.res?.measures || []).filter(x => !x.empty && x.st !== "ok").sort((a,b) => a.score - b.score)[0];
+    const m = (t.res?.measures || []).filter(x => !x.empty && x.score != null && x.st !== "ok").sort((a,b) => a.score - b.score)[0];
     if (!m) return "";
     pos = m.pos;
     const ns = (m.notes || []).map(i => t.res.notes[i]).filter(Boolean);
-    const pitch = ns.filter(n => !n.missed && Number.isFinite(n.cents) && ["warn","bad"].includes(n.pSt)).sort((a,b) => Math.abs(b.cents)-Math.abs(a.cents))[0];
-    const beat = ns.find(n => !n.missed && Number.isFinite(n.onsetMs) && ["warn","bad"].includes(n.tSt));
+    const pitch = ns.filter(n => !n.missed && Number.isFinite(n.cents) && n.pSt === "bad").sort((a,b) => Math.abs(b.cents)-Math.abs(a.cents))[0];
+    const beat = ns.find(n => !n.missed && Number.isFinite(n.onsetMs) && n.tSt === "bad");
     const label = n => n.lyric ? "‘" + n.lyric + "’" : VCSONG.midiName(n.midi, s.key);
     if (pitch) {
       const high = pitch.cents > 0;
       why = label(pitch) + " 음이 " + Math.round(Math.abs(pitch.cents)) + "센트 " + (high ? "높아요" : "낮아요") + ". 반음은 100센트예요.";
-      tip = "악보 음을 먼저 듣고 같은 모음으로 조금 " + (high ? "낮춰" : "높여") + " 불러 보세요.";
+      tip = (t.original ? "원곡을" : "악보 음을") + " 먼저 듣고 같은 모음으로 조금 " + (high ? "낮춰" : "높여") + " 불러 보세요.";
     } else if (beat) {
       const late = beat.onsetMs > 0;
       why = label(beat) + " 시작이 " + (Math.abs(beat.onsetMs)/1000).toFixed(2) + "초 " + (late ? "늦어요." : "빨라요.");
       tip = "앞마디 반주에 박을 세고 첫소리를 조금 " + (late ? "앞당겨" : "늦춰") + " 보세요.";
     } else {
       why = "이 마디에서 잰 점수는 " + m.score + "점이에요.";
-      tip = "악보 음과 내 녹음을 번갈아 듣고 소리가 시작하고 끝나는 곳을 맞춰 보세요.";
+      tip = (t.original ? "원곡과" : "악보 음과") + " 내 녹음을 번갈아 듣고 소리가 시작하고 끝나는 곳을 맞춰 보세요.";
     }
   }
   if (!Number.isInteger(pos) || pos < 1) return "";
@@ -114,6 +115,7 @@ function measuredTip(s, t){
 function fbCard(s, t){
   const f = t.fb || {}, tid = esc(t.id), gpt = `<button class="btn ghost" data-act="why" data-why="GPT 두 번째 의견은 다음 판(2단계)에 넣어요 — 지금은 Claude 한 명이 숫자를 봐요">GPT 의견 · 다음 판</button>`;
   const lim = `<p class="limit">AI는 소리를 직접 듣지 않았어요. 앱이 잰 숫자(음정 ¢ · 박자 ms · 음 길이 · 크기)로 판단해요.</p>`;
+  if (f.state === "skip" && t.res.missed) return measuredTip(s,t) || '<p class="limit">판정한 음은 허용 범위 안이에요. 제외된 음은 다시 녹음해 확인하세요.</p>';
   if (f.state === "skip") return `<section class="card stack"><p class="lead">바꿀 곳이 없어요</p><p class="small">모든 마디가 ✓ 이고 포인트 · 내 기준도 맞았어요 — 맥을 부르지 않았어요. 다음 소절로 가거나 빠르기를 올려 봐요.</p></section>`;
   if (f.state === "wait") return `${measuredTip(s,t)}<section class="card stack"><div class="row"><b>Claude 가 숫자를 보고 있어요</b><span class="sp"></span><span class="tiny muted num" data-fbclock="${esc(f.at)}"></span></div><div class="plan"><span>✓ 마디 판정 보냄</span><span class="on">● 바꿀 한 가지 고르는 중</span></div>${FB_RUN[t.id] ? `<button class="btn" data-act="fb-stop" data-tid="${tid}">그만</button>` : ""}${lim}</section>`;
   if (f.state === "err" || f.state === "stop") return `${measuredTip(s,t)}<div class="errbox"><b>${f.state === "stop" ? "피드백을 멈췄어요" : "Claude 피드백을 못 받았어요"}</b><span>${esc(f.err || "")}</span>${(f.tries || 0) < FB_MAX ? `<button class="btn" data-act="fb-retry" data-tid="${tid}">다시 보내기 (${f.tries || 0}/${FB_MAX})</button>` : `<span class="small">세 번 실패해서 멈췄어요 — 맥이 켜져 있는지 봐 주세요.</span>`}</div>`;

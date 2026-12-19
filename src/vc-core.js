@@ -13,7 +13,7 @@ const md = iso => { const t = new Date(iso); return isNaN(t) ? "" : pad(t.getMon
 const ago = iso => { if (!iso) return "—"; const t = new Date(iso); if (isNaN(t)) return "—"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + pad(s % 60); };
 const DEV = (() => { let d = lsGet("vc.dev", ""); if (!d) { d = "d" + uid(); lsPut("vc.dev", d); } return d; })();
-const ST_WORD = { ok: "✓ 됐어요", warn: "! 거의", bad: "✕ 안 됐어요", none: "— 못 잼" };
+const ST_WORD = { ok: "✓ 됐어요", warn: "괜찮음", bad: "다시 연습", none: "판정 제외" };
 const ST_ICON = { ok: "✓", warn: "!", bad: "✕", none: "—" };
 /* 아이콘 한 벌 — 선 2px · 둥근 끝(공통 app-nav 단추와 같은 결). 판정 표시 ✓ ! ✕ 는 글이라 그대로 둔다 */
 const IC = (() => { const s = (d, fill) => `<svg class="ic" viewBox="0 0 24 24" fill="${fill ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

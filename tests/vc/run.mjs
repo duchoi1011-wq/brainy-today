@@ -4,7 +4,7 @@
    getUserMedia 대신 주고, 앱이 내는 「vc:schedule」(부를 음의 시계 시각)에 맞춰 꾸민 목소리(배음 있는 소리)를 부른다. 「vc:calib」엔 손뼉.
    곡은 꾸민 「연습곡 1」(src/vc-sample.js)뿐 — 실제 노래 자료는 쓰지 않는다. 바깥 연결 없음(pitchy · pdf.js 는 처음 한 번 받아 임시 폴더에 두고 거기서 준다).
    돌리기: python3 build.py && node tests/vc/run.mjs        (화면 시험 하나만: node tests/vc/run.mjs 3 · 재기만: node tests/vc/analyze.mjs)
-   1 예시 곡 넣기 · 서버 저장 · 마디 지도   2 지연 맞추기(손뼉) → vc.pref   3 소절 부르기: 앞 여유의 틀린 음은 판정 밖 · +50¢ 마디 ✕ · Claude 피드백(근거 · 바꿀 한 가지 · 한계)
+   1 예시 곡 넣기 · 서버 저장 · 마디 지도   2 지연 맞추기(손뼉) → vc.pref   3 소절 부르기: 앞 여유의 틀린 음은 판정 밖 · +85¢ 음정 벗어남 · Claude 피드백(근거 · 바꿀 한 가지 · 한계)
    4 다시 부르기(맞게) → 바꿀 곳 없음 → 맥 안 부름(규칙 29) · 기록 비교   5 소리 없음 → 점수 안 만듦   6 악보 사진 → 초안 → 헷갈린 음 확인 · MR 올리기 · 1마디 자리 자동 짐작
    7 피드백 실패 → 다시 보내기 · 한도   8 화면 390 · 1280 · 밝게 · 어둡게 — 가로 넘침 · 누를 곳 44px · 잘림
    10 내 피드백 기준: 처음 카드 → 설정(끊겨 들림 · 꼭/보통 · 직접 적기) → 끊어 부르기 → 「내 기준」 ✕ · 포인트 · Claude 요청 · 바꿀 한 가지 · 마디 창 · 오늘 연습
@@ -86,7 +86,7 @@ await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED =
     var hb = inp.match(/^- \\[(\\w+)\\] 「([^」]+)」 꼭 [^\\n]*(✕ 안 됨|! 거의)[^\\n]*/m);
     if (hb) { var hp = +((hb[0].match(/자리 (\\d+)/) || [])[1] || m || 0);
       return JSON.stringify({ headline: "내 기준 「" + hb[2] + "」이 안 됐어요", evidence: [{ m: hp, what: "음 사이", val: "끊김", goal: "이어서" }], works: "", change: { m: hp, text: "시험 피드백 — 음 사이를 이어 불러요", habit: hb[1] }, hope: "다음엔 끊김 0번", limit: "숫자만 봄" }); }
-    return JSON.stringify({ headline: "한 마디가 높게 떴어요", evidence: [{ m: +m, what: "‘크’ 음정", val: "+50¢", goal: "±15¢ 안" }], works: "", change: { m: +m, text: "시험 피드백 — 높은 음 앞에서 턱을 내리기" }, hope: "다음엔 ±15¢ 안", limit: "숫자만 봄" }); };
+    return JSON.stringify({ headline: "한 마디가 높게 떴어요", evidence: [{ m: +m, what: "‘크’ 음정", val: "+85¢", goal: "±30¢ 안" }], works: "", change: { m: +m, text: "시험 피드백 — 높은 음 앞에서 턱을 내리기" }, hope: "다음엔 ±30¢ 안", limit: "숫자만 봄" }); };
   (function () {
     var md = navigator.mediaDevices || (navigator.mediaDevices = {});
     md.getUserMedia = function () { var c = window.VA.ctx(); if (!window.__MIC || !window.__MIC.stream.active) window.__MIC = c.createMediaStreamDestination(); return Promise.resolve(window.__MIC.stream); };
@@ -197,10 +197,10 @@ await test(2, "지연 맞추기 — 딸깍 8번에 손뼉 → 값 저장", async
 });
 
 let SID = "", T1 = "";
-await test(3, "소절 부르기 — 앞 여유 틀린 음은 판정 밖 · +50¢ 마디 ✕ · Claude 피드백(근거 · 바꿀 한 가지 · 소리 안 들음)", async () => {
+await test(3, "소절 부르기 — 앞 여유 틀린 음은 판정 밖 · +85¢ 음정 벗어남 · Claude 피드백(근거 · 바꿀 한 가지 · 소리 안 들음)", async () => {
   SID = await withSample();
-  /* 끝 소절 = 자리 10~11. 앞 여유(자리 8 · 9)는 +80¢ 로 틀리게, 자리 10 은 +50¢ */
-  T1 = await sing(SID, "p3", { pre: 80, cents: { 10: 50 } });
+  /* 끝 소절 = 자리 10~11. 앞 여유(자리 8 · 9)는 +80¢ 로 틀리게, 자리 10 은 +85¢ */
+  T1 = await sing(SID, "p3", { pre: 80, cents: { 10: 85 } });
   ok(await ev(`!!document.querySelector('[data-act="cmp"][data-k="rec:${T1}"]')`), "판정 직후 내 녹음 다시 듣기");
   ok(await ev(`!window.__MIC.stream.active`), "녹음이 끝나면 마이크 해제");
   const t = await server_("vc.take/" + T1);
@@ -208,7 +208,7 @@ await test(3, "소절 부르기 — 앞 여유 틀린 음은 판정 밖 · +50¢
   ok(t.res.measures.map(m => m.pos).join(",") === "10,11", "판정 마디 " + t.res.measures.map(m => m.pos));
   const m10 = t.res.measures.find(m => m.pos === 10), m11 = t.res.measures.find(m => m.pos === 11);
   ok(m10.st !== "ok" && m11.st === "ok", `마디 판정 10:${m10.st}(${m10.score}) 11:${m11.st}(${m11.score})`);
-  const hi = t.res.notes.filter(n => n.pos === 10); ok(hi.every(n => n.cents > 35 && n.cents < 65), "+50¢ 잼 " + hi.map(n => n.cents));
+  const hi = t.res.notes.filter(n => n.pos === 10); ok(hi.every(n => n.cents > 70 && n.cents < 100), "+85¢ 잼 " + hi.map(n => n.cents));
   ok(t.res.notes.every(n => n.pos >= 10), "앞 여유 음이 판정에 들어감");
   console.log(`    소절 3: 전체 ${t.res.total} · 10마디 ${m10.score} · 11마디 ${m11.score} · 음정 ${hi.map(n => n.cents).join("/")}¢ · 박자 ${t.res.notes.map(n => n.onsetMs).join("/")}ms`);
   await waitFor(`(TAKES[${JSON.stringify(T1)}].fb || {}).state === "done"`, 8000, "피드백 옴");
@@ -258,13 +258,13 @@ await test(4, "다시(맞게) → 바꿀 곳 없음 → 맥 안 부름 · 기록
   noErrors();
 });
 
-await test(5, "소리 없음 → 「소리가 거의 안 들렸어요」 · 점수 안 만듦 · 맥 안 부름", async () => {
+await test(5, "소리 없음 → 「판정할 목소리가 부족해요」 · 점수 안 만듦 · 맥 안 부름", async () => {
   if (!SID) throw new Error("3 먼저");
   const n0 = await ev(`window.__REQS.length`);
   const T3 = await sing(SID, "m11-11", { silent: true });
   const t = await server_("vc.take/" + T3);
   ok(t.res.silent === true && t.res.total == null, "소리 없음인데 점수 " + JSON.stringify(t.res).slice(0, 120));
-  ok(/소리가 거의 안 들렸어요/.test(await text("#view")), "안내 없음");
+  ok(/판정할 목소리가 부족해요/.test(await text("#view")), "안내 없음");
   ok(await ev(`window.__REQS.length`) === n0, "맥을 부름");
   noErrors();
 });
@@ -313,7 +313,7 @@ await test(7, "피드백 실패 → 다시 보내기 · 세 번에서 멈춤", a
 
 await test(8, "화면 — 390 · 1280 · 밝게 · 어둡게: 가로 넘침 없음 · 누를 곳 44px · 판정 글 안 잘림", async () => {
   const sid = await withSample({}, { habits: { setAt: HB_ON.setAt, on: { choppy: { w: "must", lv: "normal" }, high: { w: "normal", lv: "strict" } }, free: [{ id: "f1", text: "발음이 뭉개져요 — 특히 받침이 있는 긴 음에서 끝까지 또렷하게", map: null }] } });
-  const T = await sing(sid, "p3", { cents: { 10: 50 } });
+  const T = await sing(sid, "p3", { cents: { 10: 85 } });
   await waitFor(`(TAKES[${JSON.stringify(T)}].fb || {}).state === "done"`, 8000, "피드백");
   await ev(`SEL.sid = ${JSON.stringify(sid)}; SEL.a = 2; SEL.b = 5; true`);   /* 곡 화면에 고른 소절 칸(내 기준 덮어쓰기)까지 */
   const pages = ["#today", "#songs", `#song/${sid}`, `#song/${sid}/sing/p3`, `#song/${sid}/take/${T}`, `#song/${sid}/take/${T}/m/10`, `#log/${sid}`, "#settings", "#settings/habits", "#add", `#song/${sid}/check`, `#song/${sid}/check/7`];
@@ -436,7 +436,7 @@ await test(11, "소절 덮어쓰기 — 「일부러 끊어 불러요」 → 그
 
 await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 130px 안 · 「바꿔 듣기」 한 줄 80px 안 · 원곡 칸 · 320 폭", async () => {
   const sid = await withSample();
-  const T = await sing(sid, "p3", { cents: { 10: 50 } });
+  const T = await sing(sid, "p3", { cents: { 10: 85 } });
   await waitFor(`(TAKES[${JSON.stringify(T)}].fb || {}).state === "done"`, 8000, "피드백");
   const box = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), h: Math.round(r.height), w: Math.round(r.width) }; })()`);
   const noSide = async what => ok(await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1`), what + " — 가로 넘침");
@@ -445,10 +445,11 @@ await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 1
   const N = {};
   await emu(390, 844, false);
 
-  /* ── 판정 · 원곡 없음: 아래 줄은 한 줄, 원곡 칸이 「＋ 넣기」 ── */
+  /* ── 판정 · 원곡 없음: 아래 줄에 탐색 막대와 재생 단추, 원곡 칸이 「＋ 넣기」 ── */
   await nav(`#song/${sid}/take/${T}`); await sleep(300);
   let d = await box(".cmp.dock"); N.dock = d.h;
-  ok(d.h <= 80, "바꿔 듣기 줄 높이 " + d.h);
+  ok(await ev(`!!document.querySelector(".cmp.dock .cmp-range") && !!document.querySelector(".cmp-volume")`), "탐색 막대와 내 음량");
+  ok(d.h <= 115, "바꿔 듣기 줄 높이 " + d.h);
   ok(await ev(`!document.querySelector(".cmp.dock .cmp-h") && document.querySelectorAll(".cmp.dock .seg button").length === 3 && !!document.querySelector('.cmp.dock [data-act="cmp-go"]')`), "아래 줄이 고르기 3칸 + ▶ 한 줄이 아님");
   ok(await ev(`[...document.querySelectorAll(".cmp.dock .seg button, .cmp.dock .iconbtn")].every(b => b.getBoundingClientRect().height >= 43.5)`), "아래 줄 누를 곳 44px 안 됨");
   await fshot("390-take-no-original");
@@ -473,7 +474,7 @@ await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 1
     await emu(w, h, false);
     await nav(`#song/${sid}/take/${T}`); await sleep(300);
     d = await box(".cmp.dock");
-    ok(d.h <= 80 && await ev(`document.querySelectorAll('.cmp.dock [data-act="cmp"]').length === 3 && !document.querySelector(".cmp.dock .miss")`), `${w} 아래 줄 ${d.h}px · 세 칸`);
+    ok(d.h <= 115 && await ev(`document.querySelectorAll('.cmp.dock [data-act="cmp"]').length === 3 && !document.querySelector(".cmp.dock .miss")`), `${w} 아래 줄 ${d.h}px · 세 칸`);
     await noSide(w + " 판정");
     const tab = await box("#tabbar"); ok(Math.abs(d.b - tab.t) <= 1, `${w} 아래 줄이 탭 줄 바로 위가 아님 ${d.b}/${tab.t}`);
     if (w === 390) await fshot("390-take-dock-idle");
@@ -491,7 +492,7 @@ await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 1
   { const mk = await box(".takegrid aside .mark"), dk = await box(".cmp.dock"); N.takeMark = mk ? mk.b : null; }
   await click('.cmp.dock [data-act="cmp"][data-k="orig"]');
   await waitFor(`CMP.on && CMP.k === "orig" && /\\d:\\d\\d \\/ \\d:\\d\\d/.test(document.querySelector('.cmp.dock [data-k="orig"] .cmp-t').textContent)`, 4000, "원곡 듣는 중 시각");
-  ok((await box(".cmp.dock")).h <= 80, "듣는 동안 아래 줄 높이 " + (await box(".cmp.dock")).h);
+  ok((await box(".cmp.dock")).h <= 115, "듣는 동안 아래 줄 높이 " + (await box(".cmp.dock")).h);
   await waitFor(`!!document.querySelector("#view .mgrid .mt.now")`, 3000, "듣는 마디 테두리");   /* 구간 0.3초 앞에서 시작하니 첫 마디에 들어선 뒤 */
   await fshot("390-take-playing");
   await click('.cmp.dock [data-act="cmp-go"]'); ok(await ev(`!CMP.on && document.querySelector('.cmp.dock [data-k="orig"] .cmp-t').textContent === ""`), "멈춘 뒤에도 시각이 남음");

@@ -1,7 +1,7 @@
 /* 보컬 코치 — 녹음 재기(브라우저 안). 화면 없이 숫자만 → 브라우저(vocal.html)와 node 시험(tests/vc)이 같이 쓴다.
    1) track(): 녹음 원음을 약 16kHz 로 줄여 10ms 마다 음 높이(pitchy — 앱이 detect 로 넘김) · 또렷함 · 소리 크기(dB)
    2) judge(): 악보 시간표(vc-song timeline, 녹음 안 시각으로 옮긴 것)와 견줘 음마다
-        · 소리 시작(onset): 악보 시각 ±250ms(앞뒤 음 중간까지) 안에서 그 음 ±1반음에 처음 들어온 곳(모음 시작) — 같은 음이 이어지면 소리가 다시 커진 곳
+        · 소리 시작(onset): 악보 시각 ±250ms(앞뒤 음 중간까지) 안에서 목소리가 시작되거나 세기가 다시 커진 곳 · 이어 부르면 실제 음 높이가 변한 곳. 목표 높이는 보지 않는다
         · 음정(cents): 소리 난 구간 가운데 20~80% 의 중앙값(시작 · 끝 미끄러짐 뺌) · 처음 끌어올림(scoop)
         · 길이 비율(ratio) = 소리 난 길이 ÷ 다음 음까지 간격 · 다음 음 전 쉼(gapMs) — 스타카토
         · 크기(dbRel) = 그 음 중앙값 − 이 녹음 목소리 중앙값(폰 마이크라 절대값은 안 씀)
@@ -14,10 +14,10 @@
   "use strict";
   const LIM = {
     hopMs: 10, win: 1024, clarity: 0.86, minHz: 60, maxHz: 1400,
-    search: 250, semitone: 100,
-    pitchOk: 15, pitchWarn: 35, timeOk: 50, timeWarn: 100,
+    search: 250,
+    pitchOk: 30, pitchWarn: 50, timeOk: 80, timeWarn: 150,
     staccOk: 0.6, staccWarn: 0.7, breathGap: 150, highCents: 35, highScoop: 80,
-    dynStep: 3, sharpHigh: 20, spikeDb: 10, hardMs: 15,
+    dynStep: 3, sharpHigh: 50, spikeDb: 10, hardMs: 15,
     silentMs: 400, silentFrac: 0.12
   };
   const median = a => { if (!a.length) return NaN; const b = Float64Array.from(a).sort(); const h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
@@ -50,6 +50,86 @@
   const tAt = (T, j) => T.t0 + j * T.hop;
   const jAt = (T, ms) => Math.round((ms - T.t0) / T.hop);
 
+  /* 악보와 원곡 비교에 같은 경계·점수를 쓴다. 못 잰 값을 0점이나 오차 0으로 바꾸지 않는다. */
+  function grade(cents, onsetMs) {
+    function axis(v, ok, warn, zero) {
+      if (!Number.isFinite(v)) return ["none", null];
+      const d = Math.abs(v);
+      if (d <= ok) return ["ok", 100];
+      if (d <= warn) return ["warn", Math.min(99, Math.round(100 - 30 * (d - ok) / (warn - ok)))];
+      return ["bad", Math.max(0, Math.min(69, Math.round(70 * (zero - d) / (zero - warn))))];
+    }
+    const [pSt, pScore] = axis(cents, LIM.pitchOk, LIM.pitchWarn, 120);
+    const [tSt, tScore] = axis(onsetMs, LIM.timeOk, LIM.timeWarn, LIM.search);
+    return { pSt, pScore, tSt, tScore };
+  }
+  function summary(notes) {
+    const avg = k => {
+      const a = notes.map(r => r[k]).filter(Number.isFinite);
+      return a.length ? Math.round(mean(a)) : null;
+    };
+    const pitch = avg("pScore"), timing = avg("tScore");
+    const score = pitch == null ? timing : timing == null ? pitch : Math.round(0.55 * pitch + 0.45 * timing);
+    let st = score == null ? "none" : score >= 85 ? "ok" : score >= 70 ? "warn" : "bad";
+    /* 한 축이 계속 어긋나도 다른 축의 높은 점수에 묻히지 않도록 한다. */
+    if (st === "ok" && (notes.some(r => r.pSt === "bad" || r.tSt === "bad") ||
+        ["pSt", "tSt"].some(k => notes.some(r => r[k] === "warn") && !notes.some(r => r[k] === "ok")))) st = "warn";
+    return { pitch, timing, score, st };
+  }
+
+  /* 음별 시간 구간을 먼저 정한다. 같은 소리 시작이 앞뒤 두 음에 잡히지 않게
+     이웃한 두 박의 중간에서 나누고, 음의 목표 높이는 여기서 전혀 쓰지 않는다. */
+  function attacks(T, notes, voiced) {
+    const E = T.edb || T.db;
+    const side = (j, dir) => {
+      const a = [];
+      for (let k = 0; k < 6; k++, j += dir) if (voiced(j)) a.push(T.midi[j]);
+      return a.length >= 4 ? median(a) : NaN;
+    };
+    return notes.map((x, i) => {
+      const ms = x.recMs, prev = notes[i - 1], next = notes[i + 1];
+      const lo = Math.max(ms - LIM.search, prev ? (prev.recMs + ms) / 2 : -Infinity);
+      const hi = Math.min(ms + LIM.search, next ? (ms + next.recMs) / 2 : Infinity);
+      const a = Math.max(0, Math.ceil((lo - T.t0) / T.hop)), b = Math.min(T.midi.length, Math.floor((hi - T.t0) / T.hop) + 1);
+      let on = -1, cost = Infinity;
+      for (let j = a; j < b; j++) {
+        if (!voiced(j) || (next && tAt(T, j) >= (ms + next.recMs) / 2)) continue;
+        /* 최소 40ms는 소리가 이어져야 한다. 분석 창이 한두 번 끊어져도 같은 음으로 본다. */
+        let count = 0;
+        for (let k = j; k < j + 5; k++) if (voiced(k)) count++;
+        if (count < 4) continue;
+        const fresh = !voiced(j - 1) && !voiced(j - 2) && !voiced(j - 3);
+        /* 같은 음을 다시 낼 때는 앞서 작아졌다가 커지는 지점만 잡는다. */
+        const rise = !fresh && voiced(j - 4) && E[j] - E[j - 1] >= 3 &&
+          Math.min(E[j - 4], E[j], E[j + 1]) - Math.min(E[j - 2], E[j - 1]) >= 6;
+        let penalty = 0;
+        if (!fresh && !rise) {
+          /* 이어 부른 두 음은 앞뒤가 구별되는 계단일 때만 잰다. 계속 같은 음을
+             끌거나 음을 서서히 밀어 올리면 박자 근거가 없으므로 판정을 보류한다. */
+          const before = side(j - 2, -1), after = side(j + 2, 1);
+          const middle = (before + after) / 2, dir = Math.sign(after - before);
+          const step = voiced(j - 1) ? (T.midi[j] - T.midi[j - 1]) * dir : null;
+          if (!(Math.abs(after - before) >= 0.7) || (step != null && step < 0.15)) continue;
+          if ((T.midi[j] - middle) * dir < 0 || (voiced(j - 1) && (T.midi[j - 1] - middle) * dir >= 0)) continue;
+          const left = voiced(j - 2) ? j - 2 : j - 3;
+          if (!voiced(left) || !voiced(j + 2) ||
+              Math.abs(T.midi[left] - before) > 0.4 || Math.abs(T.midi[j + 2] - after) > 0.4) continue;
+          penalty = 70;
+        }
+        /* 긴 분석 창은 실제 소리보다 일찍 반응한다. 짧은 창의 세기가
+           올라오기 전이라면 그 안에서만 시작을 보정한다. */
+        let at = j;
+        if (fresh) {
+          const target = Math.max(E[j], E[j + 1], E[j + 2], E[j + 3]) - 12;
+          while (at < j + 3 && E[at] < target && tAt(T, at + 1) <= hi) at++;
+        }
+        const c = Math.abs(tAt(T, at) - ms) + penalty;
+        if (c < cost) { on = at; cost = c; }
+      }
+      return on;
+    });
+  }
+
   /* notes: [{midi, recMs, spanMs(다음 음까지 · 마지막은 길이), marks, dyn, pos, n, label, lyric}] (녹음 안 시각 · 지연 보정 끝)
      occ: [{pos, n, label, recMs, lenMs}] · points: {자리: [{k, text}]} · upto: 이 시각(녹음 ms) 뒤 음은 빼기(멈춘 뒤) */
   function judge(T, notes, occ, points, opt) {
@@ -59,50 +139,46 @@
     occ = occ.filter(o => notes.some(x => x.pos === o.pos) || o.recMs + o.lenMs <= upto);
     /* 목소리 프레임 · 바닥 소리 */
     const vdb = [], alldb = [];
-    for (let j = 0; j < N; j++) { alldb.push(T.db[j]); if (!isNaN(T.midi[j])) vdb.push(T.db[j]); }
-    const floor = alldb.length ? Float64Array.from(alldb).sort()[Math.floor(alldb.length * 0.1)] : -90;
-    const voiced = j => j >= 0 && j < N && !isNaN(T.midi[j]) && T.db[j] > floor + 8;
+    for (let j = 0; j < N; j++) { alldb.push(T.db[j]); if (Number.isFinite(T.midi[j])) vdb.push(T.db[j]); }
+    /* 여백이 거의 없는 긴 소리라면 하위 10%도 목소리일 수 있다. */
+    const vMed = median(vdb);
+    let floor = alldb.length ? Float64Array.from(alldb).sort()[Math.floor(alldb.length * 0.1)] : -90;
+    if (vdb.length > N * 0.9) floor = Math.min(vMed - 12, floor);
+    const voiced = j => j >= 0 && j < N && Number.isFinite(T.midi[j]) && T.db[j] > floor + 8;
     let vN = 0; for (let j = 0; j < N; j++) if (voiced(j)) vN++;
     const expected = notes.reduce((s, x) => s + Math.min(x.spanMs, 1500), 0);
     const voicedMs = vN * T.hop;
-    if (!notes.length || voicedMs < LIM.silentMs || voicedMs < expected * LIM.silentFrac) return { silent: true, voicedMs, notes: [], measures: [] };
-    const vMed = median(vdb);
+    const minMs = Math.max(Math.min(LIM.silentMs, expected * 0.35), expected * LIM.silentFrac);
+    if (!notes.length || voicedMs < minMs) return { silent: true, voicedMs, notes: [], measures: [] };
 
     /* 옥타브 — 남자가 한 옥타브 낮게 부르는 등. 음마다 창 안 목소리 − 목표의 중앙값 */
     const diffs = [];
     notes.forEach(x => { const a = jAt(T, x.recMs - 100), b = jAt(T, x.recMs + Math.min(x.spanMs, 800)); for (let j = Math.max(0, a); j < Math.min(N, b); j++) if (voiced(j)) diffs.push(T.midi[j] - x.midi); });
     const dm = median(diffs), oct = Math.abs(dm) >= 9 ? Math.round(dm / 12) * 12 : 0;
     const dev = (j, m) => (T.midi[j] - oct - m) * 100;   /* cents */
-    /* 그 음 ±1반음 안 · 앞뒤 음 높이보다 이 음에 더 가까움(반음 이웃 음과 헷갈리지 않게) */
-    let nb = [];
     const E = T.edb || T.db, medE = (a, b) => { const v = []; for (let j = Math.max(0, a); j <= Math.min(N - 1, b); j++) v.push(E[j]); return median(v); };
     const FR = [];   /* 음마다 소리 난 줄(on ~ e) — 이음 곡선에 쓴다 */
-    const inR = (j, m) => { if (!voiced(j)) return false; const d = Math.abs(dev(j, m)); return d <= LIM.semitone && nb.every(o => o === m || d <= Math.abs(dev(j, o))); };
-
+    const starts = attacks(T, notes, voiced);
     const res = notes.map((x, i) => {
-      const prev = notes[i - 1], next = notes[i + 1];
-      nb = [prev && prev.midi, next && next.midi].filter(v => v != null);
-      let lo = x.recMs - LIM.search, hi = x.recMs + LIM.search;
-      if (prev) lo = Math.max(lo, (prev.recMs + x.recMs) / 2);
-      if (next) hi = Math.min(hi, (x.recMs + next.recMs) / 2);
-      const ja = Math.max(0, jAt(T, lo)), jb = Math.min(N - 1, jAt(T, hi));
-      let on = -1, any = false;
-      for (let j = ja; j <= jb; j++) {
-        if (!inR(j, x.midi)) continue; any = true;
-        const fresh = !inR(j - 1, x.midi) || (T.db[j] - Math.min(T.db[j - 1], T.db[j - 2] ?? Infinity, T.db[j - 3] ?? Infinity) >= 6);
-        const holds = inR(j + 1, x.midi) || inR(j + 2, x.midi);
-        if (fresh && holds) { on = j; break; }
-      }
+      const next = notes[i + 1];
       const r = { pos: x.pos, n: x.n, k: x.k, midi: x.midi, lyric: x.lyric, marks: x.marks || [], dyn: x.dyn || "", recMs: x.recMs, spanMs: x.spanMs, durMs: x.durMs };
       if (x.pickup) r.pickup = true;
-      if (on < 0 && !any) { r.missed = true; return r; }
-      if (on < 0) { r.legato = true; on = ja; while (on > 0 && inR(on - 1, x.midi) && tAt(T, on - 1) > x.recMs - LIM.search) on--; }   /* 앞 음에서 이어 부름 — 시작은 못 잼 */
-      if (!r.legato) r.onsetMs = Math.round(tAt(T, on) - x.recMs);
-      /* 소리 난 길이 — 그 음 ±1반음에 머문 동안(2줄 끊김은 이어 봄) */
-      const endLim = Math.min(N - 1, jAt(T, x.recMs + x.spanMs + 120));
-      let e = on, gap = 0;
-      for (let j = on + 1; j <= endLim; j++) { if (inR(j, x.midi)) { e = j; gap = 0; } else if (++gap > 2) break; }
-      if (next) { const nj = jAt(T, next.recMs - 60); if (next.midi === x.midi && e > nj) { /* 같은 음이 이어짐 — 다음 음 다시 내기 전까지 */ for (let j = on + 1; j <= e; j++) if (T.db[j] - Math.min(T.db[j - 1], T.db[j - 2] ?? Infinity) >= 6 && tAt(T, j) > x.recMs + 60) { e = j - 1; break; } } }
+      let on = starts[i];
+      if (on < 0) {
+        /* 시작이 안 보이면 박자는 유보하되, 박을 가로지르는 지속음은 음정만 잰다. */
+        on = Math.max(0, jAt(T, x.recMs));
+        if (!voiced(on) && !voiced(on + 1) && !voiced(on + 2)) { r.missed = true; return r; }
+        r.legato = true;
+      }
+      const nextOn = next ? (starts[i + 1] >= 0 ? starts[i + 1] : jAt(T, next.recMs)) : N;
+      const endLim = Math.min(nextOn - 1, N - 1, jAt(T, x.recMs + x.spanMs + 120));
+      let e = on, gap = 0, liveFrames = 0;
+      for (let j = on; j <= endLim; j++) {
+        if (voiced(j)) { e = j; gap = 0; liveFrames++; }
+        else if (++gap > 2) break;
+      }
+      /* 한두 줄 잡음, 앞 음의 짧은 꼬리 제외. */
+      if (liveFrames < 4 || (r.legato && liveFrames * T.hop < Math.min(150, x.spanMs * 0.35))) { r.missed = true; return r; }
       const soundMs = (e - on + 1) * T.hop;
       r.ratio = Math.round(soundMs / x.spanMs * 100) / 100;
       /* 다음 음 전 쉼 */
@@ -110,7 +186,11 @@
       const L = e - on + 1, ca = on + Math.floor(L * 0.2), cb = on + Math.max(Math.floor(L * 0.2) + 1, Math.ceil(L * 0.8));
       const cs = []; for (let j = ca; j < cb; j++) if (voiced(j)) cs.push(dev(j, x.midi));
       if (!cs.length) for (let j = on; j <= e; j++) if (voiced(j)) cs.push(dev(j, x.midi));
-      r.cents = Math.round(median(cs));
+      /* 두 높이가 섞이거나 흔들려 실제로 내지 않은 중간값이 나왔다면 유보한다. */
+      const center = median(cs);
+      if (cs.filter(c => Math.abs(c - center) <= 100).length <= cs.length / 2) { r.missed = true; return r; }
+      if (!r.legato) r.onsetMs = Math.round(tAt(T, on) - x.recMs);
+      r.cents = Math.round(center);
       const head = []; for (let j = on; j < on + 3 && j <= e; j++) if (voiced(j)) head.push(dev(j, x.midi));
       r.scoop = head.length ? Math.round(r.cents - median(head)) : 0;   /* + 면 아래에서 끌어올림 */
       const ds = []; for (let j = on; j <= e; j++) ds.push(T.db[j]);
@@ -126,7 +206,7 @@
       if (L >= 30) { const cm = [], ct = []; for (let j = on + Math.floor(L * 0.2); j < on + Math.floor(L * 0.6); j++) if (voiced(j)) cm.push(dev(j, x.midi));
         for (let j = on + Math.floor(L * 0.65); j < on + Math.floor(L * 0.95); j++) if (voiced(j)) ct.push(dev(j, x.midi));
         if (cm.length >= 3 && ct.length >= 3) r.tailCents = Math.round(median(ct) - median(cm)); }
-      FR[i] = { on, e, lv: medE(on + Math.floor(L * 0.2), on + Math.max(Math.floor(L * 0.2), Math.floor(L * 0.8))) };
+      FR[i] = { on, e, liveFrames, lv: medE(on + Math.floor(L * 0.2), on + Math.max(Math.floor(L * 0.2), Math.floor(L * 0.8))) };
       return r;
     });
 
@@ -138,13 +218,9 @@
       const c = []; for (let j = ja; j <= jb; j++) c.push(Math.round(E[j] - ref)); r.joinCurve = c; });
 
     /* 음 점수 */
-    const pS = c => { c = Math.abs(c); return c <= LIM.pitchOk ? 100 : c <= LIM.pitchWarn ? 100 - (c - LIM.pitchOk) * 2 : Math.max(0, 60 - (c - LIM.pitchWarn) * 60 / 65); };
-    const tS = o => { o = Math.abs(o); return o <= 40 ? 100 : o <= 100 ? 100 - (o - 40) * 40 / 60 : Math.max(0, 60 - (o - 100) * 60 / 150); };
-    const st3 = (v, ok, warn) => Math.abs(v) <= ok ? "ok" : Math.abs(v) <= warn ? "warn" : "bad";
     res.forEach(r => {
-      if (r.missed) { r.pScore = 0; r.tScore = 0; r.pSt = "bad"; r.tSt = "bad"; return; }
-      r.pScore = Math.round(pS(r.cents)); r.pSt = st3(r.cents, LIM.pitchOk, LIM.pitchWarn);
-      if (r.legato) { r.tSt = "none"; } else { r.tScore = Math.round(tS(r.onsetMs)); r.tSt = st3(r.onsetMs, LIM.timeOk, LIM.timeWarn); }
+      Object.assign(r, grade(r.cents, r.onsetMs));
+      if (r.missed) return;
       if (r.marks.includes("stacc")) r.sSt = r.ratio <= LIM.staccOk ? "ok" : r.ratio <= LIM.staccWarn ? "warn" : "bad";
     });
     const top = Math.max(...notes.map(x => x.midi));
@@ -154,11 +230,8 @@
       const R = res.filter(r => r.pos === o.pos), P = (points && points[o.pos]) || [];
       const m = { pos: o.pos, n: o.n, label: o.label || String(o.n), notes: R.map(r => res.indexOf(r)), points: [], strain: [] };
       if (!R.length) { m.empty = true; return m; }
-      const ps = R.map(r => r.pScore), ts = R.filter(r => r.tScore != null).map(r => r.tScore);
-      m.pitch = Math.round(mean(ps)); m.timing = ts.length ? Math.round(mean(ts)) : null;
-      m.score = Math.round(m.timing == null ? m.pitch : 0.55 * m.pitch + 0.45 * m.timing);
-      m.st = m.score >= 85 ? "ok" : m.score >= 70 ? "warn" : "bad";
-      if (m.st === "ok" && R.some(r => r.pSt === "bad" || r.tSt === "bad")) m.st = "warn";   /* 크게 틀린 음이 하나라도 있으면 ok 아님 */
+      Object.assign(m, summary(R));
+      if (m.score == null) return m;
       const live = R.filter(r => !r.missed);
       m.dbRel = live.length ? Math.round(median(live.map(r => r.dbRel)) * 10) / 10 : null;
       /* 연습 포인트 — 표시한 것 + 악보의 스타카토 점 */
@@ -183,8 +256,8 @@
           const g = pr && pr.gapMs != null ? pr.gapMs : null;
           m.points.push({ k, ok: g == null ? null : g >= LIM.breathGap, val: g == null ? "앞 음 없음" : `앞에서 쉰 ${g}ms`, goal: `${LIM.breathGap}ms 넘게` });
         } else if (k === "high") {
-          const h = live.slice().sort((a, b) => b.midi - a.midi)[0];
-          if (!h) { m.points.push({ k, ok: false, val: "고음을 못 냄" }); return; }
+          const highest = Math.max(...R.map(x => x.midi)), h = live.find(r => r.midi === highest);
+          if (!h) { m.points.push({ k, ok: null, val: "고음 측정 보류" }); return; }
           m.points.push({ k, ok: Math.abs(h.cents) <= LIM.highCents && h.scoop <= LIM.highScoop, val: `${h.lyric ? "‘" + h.lyric + "’ " : ""}${h.cents > 0 ? "+" : ""}${h.cents}¢ · 끌어올림 ${Math.max(0, h.scoop)}¢`, goal: `±${LIM.highCents}¢ 안 · 끌어올림 ${LIM.highScoop}¢ 아래` });
         } else m.points.push({ k, ok: null, val: text || "직접 확인", goal: "앱이 못 재요 — 들어 보고 판단" });
       });
@@ -197,12 +270,11 @@
       if (hard.length >= 2) m.strain.push(`급한 소리 시작 ${hard.length}번`);
       return m;
     });
-    const judged = measures.filter(m => !m.empty), live = res.filter(r => !r.missed);
-    const pAll = res.map(r => r.pScore), tAll = res.filter(r => r.tScore != null).map(r => r.tScore);
-    const out = { silent: false, voicedMs, octave: oct, notes: res, measures, hop: T.hop,
-      pitch: Math.round(mean(pAll)), timing: tAll.length ? Math.round(mean(tAll)) : null };
-    const w = judged.reduce((s, m) => s + m.notes.length, 0);
-    out.total = w ? Math.round(judged.reduce((s, m) => s + m.score * m.notes.length, 0) / w) : 0;
+    const live = res.filter(r => !r.missed);
+    const matchedMs = FR.reduce((sum, f) => sum + f.liveFrames * T.hop, 0);
+    if (!live.length || matchedMs < minMs) return { silent: true, voicedMs: matchedMs, notes: [], measures: [] };
+    const { pitch, timing, score } = summary(res);
+    const out = { silent: false, voicedMs: matchedMs, octave: oct, notes: res, measures, hop: T.hop, pitch, timing, total: score };
     const pts = measures.flatMap(m => m.points).filter(p => p.ok != null);
     out.pointsOk = pts.filter(p => p.ok).length; out.pointsN = pts.length;
     out.missed = res.length - live.length;
@@ -224,7 +296,7 @@
   /* 기록용 작은 음 높이 줄 — 50ms 마다 (cent/10 정수, 무음 = null). 기기 저장소에만 (비교 그림) */
   function compact(T) { const k = Math.round(50 / T.hop), out = []; for (let j = 0; j < T.midi.length; j += k) { const v = T.midi[j]; out.push(isNaN(v) ? null : Math.round(v * 10)); } return { step: 50, t0: T.t0, v: out }; }
 
-  const api = { LIM, track, judge, place, compact, median, hz2midi };
+  const api = { LIM, track, grade, summary, judge, place, compact, median, hz2midi };
   G.VCA = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

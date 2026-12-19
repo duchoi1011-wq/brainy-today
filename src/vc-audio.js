@@ -97,6 +97,7 @@ window.VA = (() => {
     const stopRec = await recorder(src, (t, d) => { if (R.done) return; if (rec0 == null) rec0 = t; chunks.push({ t, d }); const n = d.length; if (n >= 2048) last = d.slice(n - 2048); else { last.copyWithin(0, n); last.set(d, 2048 - n); } lastN += n; });
     window.dispatchEvent(new CustomEvent("vc:schedule", { detail: { T, S0, END, sr: c.sampleRate, notes: sung.map(x => ({ midi: x.midi, at: songToCtx(x.startMs), dur: x.durMs / 1000, marks: x.marks, pos: x.pos })) } }));
     const D = await detector().catch(() => null);
+    let loudUntil = 0, goodUntil = 0, quietSince = null, checkAt = 0, micHint = "";
     return new Promise(res => {
       const finish = stopped => {
         if (R.done) return; R.done = true; cancelAnimationFrame(R.raf); clearTimeout(R.to);
@@ -113,7 +114,18 @@ window.VA = (() => {
         const songMs = (c.currentTime - T) * 1000 + S0 - (o.latencyMs || 0) / 2;
         let midi = null;
         if (D && lastN >= 2048) { const r = D.live(last, c.sampleRate); if (r[1] > 0.88 && r[0] > 60 && r[0] < 1400) midi = 69 + 12 * Math.log2(r[0] / 440); }
-        if (o.onFrame) try { o.onFrame({ songMs, midi, T, now: c.currentTime }); } catch (e) { console.error(e); }
+        if (lastN >= 2048 && c.currentTime >= checkAt) {
+          checkAt = c.currentTime + .04;
+          const l = level(last, c.sampleRate);
+          const target = sung.some(n => n.startMs >= sp.anchorMs - 5 && songMs >= n.startMs && songMs < n.startMs + n.durMs);
+          if (l.clipped) loudUntil = c.currentTime + 1.3;
+          if (!l.quiet) goodUntil = c.currentTime + .45;
+          if (!target || c.currentTime < goodUntil) quietSince = null;
+          else if (quietSince == null) quietSince = c.currentTime;
+          micHint = c.currentTime < loudUntil ? "입력 과다 · 조금 멀리" :
+            quietSince != null && c.currentTime - quietSince > .45 ? "입력 작음 · 조금 가까이" : "";
+        }
+        if (o.onFrame) try { o.onFrame({ songMs, midi, micHint, T, now: c.currentTime }); } catch (e) { console.error(e); }
         R.raf = requestAnimationFrame(frame);
       };
       R.raf = requestAnimationFrame(frame);
@@ -145,13 +157,50 @@ window.VA = (() => {
     return { ms, hits: ds.length, spread };
   }
 
+  /* 무음 여백에 끌려가지 않게 50ms 단위로 잰 크기 중 위쪽 15% 지점을 쓴다.
+     입력은 그대로 보관하고 듣기에서만 약 -17dBFS로 올린다. 무음이나 바닥 잡음은 키우지 않는다. */
+  function level(samples, sr = 16000){
+    const hop = Math.max(1, Math.round(sr / 20)), levels = [];
+    let hits = 0;
+    for (let a = 0; a < samples.length; a += hop) {
+      let e = 0; const end = Math.min(a + hop, samples.length);
+      for (let i = a; i < end; i++) { const v = samples[i]; e += v * v; if (Math.abs(v) >= 0.995) hits++; }
+      const db = 10 * Math.log10(e / (end - a) + 1e-12);
+      if (db > -60) levels.push(db);
+    }
+    levels.sort((a, b) => a - b);
+    const db = Math.round(levels[Math.floor(levels.length * .85)] ?? -120);
+    return { db, quiet: db < -32, clipped: hits >= 3,
+      gain: db < -54 ? 1 : Math.round(Math.min(12, Math.max(1, 10 ** ((-17 - db) / 20))) * 100) / 100 };
+  }
+  /* 내 녹음에만 적용. 순간 큰 소리는 부드럽게 눌러서 0.95 아래로 제한한다.
+     WaveShaper의 입력 범위가 ±1이라 최대 증폭 배수로 미리 나누고 곡선 안에서 복원한다. */
+  const recLevels = new WeakMap(), ceiling = new Float32Array(32769), maxBoost = 24;
+  for (let i = 0; i < ceiling.length; i++) {
+    const x = (i / (ceiling.length - 1) * 2 - 1) * maxBoost;
+    ceiling[i] = Math.abs(x) <= .7 ? x : Math.sign(x) * (.7 + .25 * Math.tanh((Math.abs(x) - .7) / .25));
+  }
+  let voiceGain = null;
+  function recVolume(percent){
+    if (!voiceGain) return;
+    const { g, gain } = voiceGain;
+    g.gain.setTargetAtTime(gain * Math.min(2, Math.max(0, percent / 100)) / maxBoost, ctx().currentTime, .012);
+  }
   /* 짧게 듣기 — 내 녹음 · 악보 음 · 원곡 · MR 의 한 구간. 하나만 소리 난다 */
   let CLIP = null;
-  function stopClip(){ if (CLIP) { CLIP.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} }); CLIP = null; } }
-  async function playBuf(b, fromSec, durSec, vol){
+  function stopClip(){ voiceGain = null; if (CLIP) { CLIP.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} }); CLIP = null; } }
+  async function playBuf(b, fromSec, durSec, vol, recPercent, recordedLevel){
     stopClip(); const c = ctx(); if (c.state !== "running") await c.resume();
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol == null ? 1 : vol; s.connect(g); g.connect(c.destination);
-    const at = c.currentTime + 0.05; if (fromSec >= 0) s.start(at, fromSec, durSec); else s.start(at - fromSec, 0, durSec + fromSec);
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.connect(g);
+    if (recPercent != null) {
+      if (Number.isFinite(recordedLevel?.gain) && recordedLevel.gain >= 1 && recordedLevel.gain <= 12) recLevels.set(b, recordedLevel);
+      if (!recLevels.has(b)) recLevels.set(b, level(b.getChannelData(0), b.sampleRate));
+      const { gain } = recLevels.get(b);
+      voiceGain = { g, gain };
+      g.gain.value = gain * Math.min(2, Math.max(0, recPercent / 100)) / maxBoost;
+      const limit = c.createWaveShaper(); limit.curve = ceiling; g.connect(limit); limit.connect(c.destination);
+    } else { g.gain.value = vol == null ? 1 : vol; g.connect(c.destination); }
+    const at = c.currentTime + 0.05; if (fromSec >= 0) s.start(at, fromSec, durSec); else if (durSec + fromSec > 0) s.start(at - fromSec, 0, durSec + fromSec);
     CLIP = [s]; return durSec;
   }
   async function playNotes(notes, fromMs){
@@ -187,5 +236,5 @@ window.VA = (() => {
       for (let bpm = Math.round(bpmHint * 0.8); bpm <= Math.round(bpmHint * 1.2); bpm++) { const lag = 6000 / bpm; let s = 0; for (let j = a; j + lag * 2 < z; j++) s += on[j] * (on[Math.round(j + lag)] + on[Math.round(j + lag * 2)]); if (s > bs) { bs = s; best = bpm; } } }
     return { startMs: first * 10, bpm: best, skipMs: first - any > 50 ? any * 10 : null };
   }
-  return { ctx, busy, detector, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
+  return { ctx, busy, detector, level, recVolume, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
 })();
