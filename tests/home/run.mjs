@@ -1167,6 +1167,47 @@ await test(27, "✅ 확인 · 컨펌 — 결산 · 예약 · 후크 세 묶음 �
   await shot("27-confirm-pc");
 });
 
+await test(28, "루틴 상황(식사 전/후 · 직접 입력) + 카운팅(+1/+5/직접 입력/완료 자동 체크) + 운동 앱 링크", async () => {
+  await size(1280, 900); await home("#today");
+  const setv = (id, v) => ev(`(() => { const e = document.getElementById(${JSON.stringify(id)}); if (!e) return false; e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await waitFor(`document.querySelector('#today-checks .rt-due')`, 6000, "오늘 루틴 목록");
+  /* 기존 기록 루틴 줄에서 바로 상황 칩("식사 전") 지정 */
+  await click('#today-checks .rt-due [data-act="rtedgo"][data-id="rec-worship"]');
+  await waitFor(`document.getElementById('rt-ed-when')`, 3000, "상황 입력 칸");
+  await click('#today-checks .rt-due .rt-edit [data-act="rtedwhen"][data-v="식사 전"]');
+  ok(await ev(`document.getElementById('rt-ed-when').value === "식사 전"`), "식사 전 칩 입력");
+  await click('#today-checks .rt-due .rt-edit [data-act="rtedsave"]');
+  await waitFor(`(() => { const r = ((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.id === "rec-worship"); return r && r.when === "식사 전"; })()`, 4000, "식사 전 저장");
+  ok(await ev(`/📌 식사 전/.test(document.querySelector('#today-checks .rt-due .rt-item').textContent)`), "카드에 📌 식사 전 표시");
+  /* 루틴 관리 열기 → 상황 직접 기록("점심 식사 후") + 목표 30회 + 운동 앱 연결("스쿼트") 새 루틴 */
+  await click('[data-act="fold"][data-k="rtEdit"]');
+  await waitFor(`document.getElementById('rt-new-when')`, 3000, "새 루틴 상황 칸");
+  await setv("rt-new", "스쿼트 습관"); await setv("rt-new-when", "점심 식사 후"); await setv("rt-new-goal", "30"); await setv("rt-new-unit", "회"); await setv("rt-new-pose", "스쿼트");
+  await click('[data-act="rtadd"]');
+  await waitFor(`(() => { const r = ((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.title === "스쿼트 습관"); return r && r.when === "점심 식사 후" && r.goal === 30 && r.unit === "회" && r.poseEx === "스쿼트"; })()`, 4000, "카운팅 루틴 저장");
+  const rid = await ev(`((window.__fakeDocs()["marks/routines"] || {}).data || { list: [] }).list.find(x => x.title === "스쿼트 습관").id`);
+  ok(await ev(`!!document.querySelector('a[href="../pose/#cam/rt/${rid}"]')`), "운동 앱 카메라 링크");
+  /* +5, +10, 직접 +15 → 30/30 자동 완료 체크 */
+  await click(`[data-act="rtcnt"][data-id="${rid}"][data-d="5"]`);
+  await waitFor(`((window.__fakeDocs()["checks/${TODAY}"] || {}).data || { routineCount: {} }).routineCount["${rid}"] === 5`, 4000, "+5 저장");
+  await click(`[data-act="rtcnt"][data-id="${rid}"][data-d="10"]`);
+  await waitFor(`((window.__fakeDocs()["checks/${TODAY}"] || {}).data || { routineCount: {} }).routineCount["${rid}"] === 15`, 4000, "+10 저장 (15)");
+  await click(`[data-act="rtnum"][data-id="${rid}"]`);
+  await waitFor(`document.getElementById('rt-num-val')`, 3000, "직접 숫자 입력 칸");
+  await setv("rt-num-val", "15");
+  await click(`[data-act="rtnumadd"][data-id="${rid}"]`);
+  await waitFor(`(() => { const c = (window.__fakeDocs()["checks/${TODAY}"] || {}).data || {}; return c.routineCount && c.routineCount["${rid}"] === 30 && c.routine && !!c.routine["${rid}"]; })()`, 4000, "30/30 도달 시 자동 완료 체크");
+  /* -1 누르면 29/30으로 미완료 전환 */
+  await click(`[data-act="rtcnt"][data-id="${rid}"][data-d="-1"]`);
+  await waitFor(`(() => { const c = (window.__fakeDocs()["checks/${TODAY}"] || {}).data || {}; return c.routineCount && c.routineCount["${rid}"] === 29 && !(c.routine && c.routine["${rid}"]); })()`, 4000, "-1 → 29/30 미완료");
+  /* 폰 390 — 카운팅 버튼 44px 이상 · 가로 넘침 0 */
+  await size(390, 844, true); await home("#today", false);
+  await waitFor(`document.querySelector('[data-act="rtcnt"][data-id="${rid}"]')`, 5000, "폰 카운팅 버튼");
+  const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#today-checks .rt-cb')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent) })`);
+  ok(pm.over <= 0 && !pm.small.length, "폰 카운팅 넘침 · 작은 단추: " + JSON.stringify(pm));
+  await size(1280, 900);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

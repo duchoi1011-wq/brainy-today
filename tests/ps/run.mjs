@@ -209,6 +209,44 @@ await test(9, "머리말 × 공통 이동(뒤 · 앞 · ⌂, [data-anav]) × 오
   })()`), "묶음 없는데 머리말 위를 비움");
 });
 await size(390, 844);
+await test(10, "습관 루틴 지정 · 직접 카운팅 · 카메라 카운팅 → Brainy 홈 동기화", async () => {
+  await go("#today", { fresh: true });
+  await waitFor(`document.getElementById('pose-rt') && !document.querySelector('[data-rtform="new"][disabled]')`, 6000, "습관 루틴 카드 준비");
+  /* 1. 운동 앱에서 새 운동 습관 루틴 만들기 (식사 후 스쿼트 10회 · 연결 운동 스쿼트) */
+  await ev(`document.querySelector('[data-rtform="new"]').click(), true`);
+  await waitFor(`document.getElementById('rtf-title')`, 3000, "새 루틴 폼");
+  await ev(`(() => {
+    document.getElementById('rtf-title').value = "식사 후 스쿼트";
+    document.getElementById('rtf-pose').value = "스쿼트";
+    document.getElementById('rtf-goal').value = "10";
+    document.getElementById('rtf-unit').value = "회";
+    document.querySelector('[data-rtcue="식사 후"]').click();
+    return true;
+  })()`);
+  await waitFor(`document.getElementById('rtf-when').value === "식사 후"`, 2000, "식사 후 칩");
+  await ev(`document.querySelector('[data-rtsave="1"]').click(), true`);
+  await waitFor(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}")["marks/routines"]; return d && d.data.list.some(x => x.title === "식사 후 스쿼트" && x.poseEx === "스쿼트" && x.when === "식사 후" && x.goal === 10); })()`, 4000, "marks/routines 저장");
+  const rid = await ev(`JSON.parse(localStorage.getItem("__fakedb") || "{}")["marks/routines"].data.list.find(x => x.title === "식사 후 스쿼트").id`);
+  /* 2. 운동 앱에서 카메라 없이 직접 +5 카운팅 → checks/<오늘>.routineCount 반영 */
+  await waitFor(`document.querySelector('[data-rtcnt="${rid}|5"]')`, 3000, "+5 단추");
+  await ev(`document.querySelector('[data-rtcnt="${rid}|5"]').click(), true`);
+  await waitFor(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}"); const k = Object.keys(d).find(p => p.startsWith("checks/")); return k && d[k].data.routineCount && d[k].data.routineCount["${rid}"] === 5; })()`, 4000, "직접 +5 checks 반영");
+  /* 3. 카메라 화면(#cam/rt/<id>)으로 진입 → 카메라 반복 5회(CAM._rep) → 세트 끝 저장 → checks/<오늘> 운동 기록 + 습관 루틴 10/10 완료 체크 */
+  await go("#cam/rt/" + encodeURIComponent(rid));
+  await waitFor(`document.getElementById('crt') && document.getElementById('crt').value === "${rid}"`, 5000, "카메라 화면 습관 루틴 자동 연결");
+  await ev(`(() => { for (let i = 0; i < 5; i++) CAM._rep({ fk: 85, rk: 85, kn: 85, tr: 18, el: 170 }); return CAM._state().reps.length; })()`);
+  await waitFor(`/10\\/10회/.test((document.getElementById('crt-stat') || {}).textContent || "")`, 3000, "저장 미리보기 10/10회");
+  await ev(`document.getElementById('csave').click(), true`);
+  await waitFor(`(() => {
+    const d = JSON.parse(localStorage.getItem("__fakedb") || "{}");
+    const k = Object.keys(d).find(p => p.startsWith("checks/"));
+    if (!k) return false;
+    const b = d[k].data;
+    return b.items && b.items.workout === true && b.notes && b.notes.workout && /스쿼트 5/.test(b.notes.workout.sets)
+      && b.routineCount && b.routineCount["${rid}"] === 10 && b.routine && !!b.routine["${rid}"];
+  })()`, 5000, "카메라 세트 → 운동 기록 + 습관 루틴 10/10 완료 동기화");
+  ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), "카메라 화면 가로 넘침");
+});
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");
   const L = logs.filter(x => !/Failed to load resource|net::ERR_BLOCKED|fonts\.g|BlockedByClient/.test(x));

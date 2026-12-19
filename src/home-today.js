@@ -102,10 +102,10 @@
     var list = m ? todayList() : [], day = curDay(TODAY), items = day.items || {}, live = rtLive(), w = !!(S.db && !S.readOnly && S.checksLive) && live;   /* 기록 문서를 서버에서 읽기 전엔 기본 기록 · 내 루틴 체크 모두 꺼 둠(덮어쓰기 방지) */
     var rows = rtRows(list), due = S.rtReady && m ? RTN.dueList(S.rt, TODAY).filter(function (r) { return !r.rec || rows[r.rec]; }) : [];   /* 기록 루틴인데 그 기록 칸이 아직 없으면(브리핑 전) 안 보임 */
     var all, dn;
-    if (S.rtReady && m) { all = due.length; dn = due.filter(function (r) { return RTN.isDone(r, day.routine, items); }).length; }
+    if (S.rtReady && m) { all = due.length; dn = due.filter(function (r) { return RTN.isDone(r, day.routine, items, day.routineCount); }).length; }
     else { all = list.length; dn = list.filter(function (x) { return items[x.key]; }).length; }
     var p = all ? Math.round(dn / all * 100) : 0;
-    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted">오늘 반복할 일 · 체크하면 바로 저장돼요 · 줄 위 글자를 누르면 요일 · 시간 · 프로젝트를 고쳐요 · <a class="rt-skip" href="#today/day" data-act="rtskip">오늘 하루로 건너뛰기 ↓</a></p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
+    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted">오늘 반복할 일 · 체크하면 바로 저장돼요 · 줄 위 글자를 누르면 요일 · 시간 · 상황 · 목표를 고쳐요 · <a class="rt-skip" href="#today/day" data-act="rtskip">오늘 하루로 건너뛰기 ↓</a></p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
     if (!live) h += '<p class="notice warn" role="alert">날짜가 바뀌었어요 — 이 화면은 ' + esc(md(TODAY)) + ' 기준이라 체크를 막았어요. <button type="button" class="btn" data-act="rtreload">오늘로 새로고침</button></p>';
     if (live && S.db && !S.readOnly && !S.checksLive) h += '<p class="small muted" role="status">오늘 체크 기록을 서버에서 읽는 중이에요 — 읽은 뒤에 체크가 켜져요.</p>';
     if (!m) return h + '<p class="small muted" role="status">기본 기록 칸을 불러오는 중이에요…</p></section>';
@@ -118,28 +118,44 @@
     if (other.length) h += '<div class="rt-other">' + foldHtml("rtOther", "📝 그 밖의 기록 <span class=\"pill\">" + other.map(function (x) { return esc(x.label); }).join(" · ") + "</span>", "<div class='checks'>" + checkRows(other, day, w, true) + "</div>", { flat: true }) + "</div>";
     return h + rtMine(list, w) + "</section>";
   }
-  /* 루틴 한 줄 위 작은 줄 — 시간 · 프로젝트(누르면 그 프로젝트로). 둘 다 없으면 없음 */
+  /* 루틴 한 줄 위 작은 줄 — 시간 · 상황 · 요일 · 프로젝트 · 운동 앱 연결 */
   function rtMeta(r, w) {
     var known = !r.proj || projMain().some(function (p) { return p.name === r.proj; });
     var ok = w && S.rtReady && !S.rtBusy && !!S.main, on = !!(S.rtEd && S.rtEd.id === r.id && S.rtEd.inline);
-    /* 줄 위 한 줄 전체가 단추 — 지금 값(시간 · 요일)을 보이고 누르면 그 자리에서 고침. 프로젝트 링크는 옆에 따로 */
-    return '<div class="rt-meta"><button type="button" class="rt-set" data-act="rtedgo" data-id="' + esc(r.id) + '" aria-expanded="' + on + '" aria-label="' + esc(r.title) + " · " + esc(RTN.daysLabel(r.days)) + (r.time ? " " + esc(r.time) : "") + ' · 시간 · 요일 · 프로젝트 고치기"' + (ok ? "" : " disabled") + ">" +
-      (r.time ? '<span class="rt-time num">⏰ ' + esc(r.time) + "</span>" : "") + '<span class="rt-days-l">' + esc(RTN.daysLabel(r.days)) + '</span><span class="rt-set-go">' + (on ? "닫기" : r.time ? "✏ 고치기" : "⏰ 시간 · 요일 정하기") + "</span></button>" +
-      (r.proj ? (known ? '<a class="rt-proj" href="#work/p/' + esc(encodeURIComponent(r.proj)) + '">📁 ' + esc(r.proj) + " →</a>" : '<span class="rt-proj muted" title="프로젝트 목록에 없어요 — 다시 골라 주세요">📁 ' + esc(r.proj) + " (없는 프로젝트)</span>") : "") + "</div>";
+    var hasSet = !!(r.time || r.when || r.goal || r.poseEx);
+    /* 줄 위 한 줄 전체가 단추 — 지금 값(시간 · 상황 · 요일)을 보이고 누르면 그 자리에서 고침. 프로젝트 · 운동 링크는 옆에 따로 */
+    return '<div class="rt-meta"><button type="button" class="rt-set" data-act="rtedgo" data-id="' + esc(r.id) + '" aria-expanded="' + on + '" aria-label="' + esc(r.title) + " · " + esc(RTN.daysLabel(r.days)) + (RTN.whenLabel(r) ? " " + esc(RTN.whenLabel(r)) : "") + ' · 시간 · 상황 · 요일 · 목표 고치기"' + (ok ? "" : " disabled") + ">" +
+      (r.time ? '<span class="rt-time num">⏰ ' + esc(r.time) + "</span>" : "") + (r.when ? '<span class="rt-cue">📌 ' + esc(r.when) + "</span>" : "") + '<span class="rt-days-l">' + esc(RTN.daysLabel(r.days)) + '</span><span class="rt-set-go">' + (on ? "닫기" : hasSet ? "✏ 고치기" : "⏰ 시간 · 상황 정하기") + "</span></button>" +
+      (r.proj ? (known ? '<a class="rt-proj" href="#work/p/' + esc(encodeURIComponent(r.proj)) + '">📁 ' + esc(r.proj) + " →</a>" : '<span class="rt-proj muted" title="프로젝트 목록에 없어요 — 다시 골라 주세요">📁 ' + esc(r.proj) + " (없는 프로젝트)</span>") : "") +
+      (r.poseEx ? '<a class="rt-pose" href="../pose/#cam/rt/' + esc(encodeURIComponent(r.id)) + '">🏋️ ' + esc(r.poseEx) + " →</a>" : "") + "</div>";
   }
   /* 고치기 칸 한 벌 — 오늘 루틴 줄 바로 아래(inline) · 루틴 관리 줄 둘 다 같은 칸(한 번에 하나만 열림 → id 겹침 없음) */
   function rtEditPanel(r, ok) {
     var e = S.rtEd, dis = ok ? "" : " disabled", id = esc(r.id);
-    return '<div class="rt-edit"><label class="small" for="rt-ed-title">이름</label><input id="rt-ed-title" data-rt="1" type="text" maxlength="60" autocomplete="off" value="' + esc(e.title) + '"' + dis + ">" + rtDayChips(e.days, "rteday", r.id, ok) + rtWhenFields("rt-ed", e.time, e.proj, ok) + '<div class="row rt-mb"><button type="button" class="btn primary" data-act="rtedsave" data-id="' + id + '"' + dis + '>저장</button><button type="button" class="btn" data-act="rted" data-id="' + id + '">취소</button></div></div>';
+    return '<div class="rt-edit"><label class="small" for="rt-ed-title">이름</label><input id="rt-ed-title" data-rt="1" type="text" maxlength="60" autocomplete="off" value="' + esc(e.title) + '"' + dis + ">" + rtDayChips(e.days, "rteday", r.id, ok) + rtWhenFields("rt-ed", e.time, e.when, e.proj, ok, { rec: r.rec, goal: e.goal, unit: e.unit, poseEx: e.poseEx, id: r.id }) + '<div class="row rt-mb"><button type="button" class="btn primary" data-act="rtedsave" data-id="' + id + '"' + dis + '>저장</button><button type="button" class="btn" data-act="rted" data-id="' + id + '">취소</button></div></div>';
   }
   function rtDueHtml(due, rows, day, w) {
     if (!due.length) return '<p class="small muted">' + (S.rt.length ? "오늘 요일에 할 루틴은 없어요." : "아직 루틴이 없어요 — 아래 「루틴 관리」에서 반복할 일을 더해 보세요.") + "</p>";
-    var map = day.routine || {};
+    var map = day.routine || {}, counts = day.routineCount || {};
     return "<div class='checks rt-due'>" + due.map(function (r) {
       var edIn = S.rtEd && S.rtEd.id === r.id && S.rtEd.inline ? rtEditPanel(r, w && S.rtReady && !S.rtBusy && !!S.main) : "";
       if (r.rec) return '<div class="rt-item">' + rtMeta(r, w) + edIn + checkRows([Object.assign({}, rows[r.rec], { label: r.title })], day, w, true) + "</div>";   /* 기록 루틴 = 그 기록 칸 그대로(체크 · 쓰기 칸 · 볼트 반영) */
-      var on = !!map[r.id], pend = !!S.rtPend[r.id];
-      return '<div class="rt-item">' + rtMeta(r, w) + edIn + '<button type="button" class="rt-ck' + (on ? " on" : "") + '" data-act="rtcheck" data-id="' + esc(r.id) + '" aria-pressed="' + on + '"' + (w && !pend ? "" : " disabled") + '><span class="box">' + CHECK_SVG + '</span><span class="rt-t">' + esc(r.title) + '</span>' + (pend ? '<span class="pill">저장 중…</span>' : "") + "</button></div>";
+      var cnt = RTN.countOf(counts, r.id), on = RTN.isDone(r, map, day.items, counts), pend = !!S.rtPend[r.id], dis = w && !pend ? "" : " disabled", id = esc(r.id);
+      var badge = pend ? '<span class="pill">저장 중…</span>' : r.goal > 0 ? '<span class="pill num rt-cbadge">' + cnt + "/" + r.goal + esc(r.unit || "회") + "</span>" : cnt > 0 ? '<span class="pill num rt-cbadge">' + cnt + esc(r.unit || "회") + "</span>" : "";
+      var bar = r.goal > 0 ? '<div class="rt-bar" aria-hidden="true"><i style="width:' + Math.min(100, Math.round(cnt / r.goal * 100)) + '%"></i></div>' : "";
+      var cntCtl = "";
+      if (r.goal > 0) {
+        var isSet = r.unit === "세트", numOpen = S.rtNumId === r.id;
+        cntCtl = '<div class="rt-cnt" role="group" aria-label="' + esc(r.title) + ' 카운팅">' +
+          '<button type="button" class="btn rt-cb" data-act="rtcnt" data-id="' + id + '" data-d="-1"' + (w && !pend && cnt > 0 ? "" : " disabled") + ' aria-label="1 빼기">−1</button>' +
+          '<button type="button" class="btn rt-cb primary" data-act="rtcnt" data-id="' + id + '" data-d="1"' + dis + '>＋1' + (isSet ? "세트" : "") + "</button>" +
+          (!isSet && r.goal >= 10 ? '<button type="button" class="btn rt-cb" data-act="rtcnt" data-id="' + id + '" data-d="5"' + dis + '>＋5</button>' : "") +
+          (!isSet && r.goal >= 20 ? '<button type="button" class="btn rt-cb" data-act="rtcnt" data-id="' + id + '" data-d="10"' + dis + '>＋10</button>' : "") +
+          '<button type="button" class="btn rt-cb" data-act="rtnum" data-id="' + id + '" aria-expanded="' + numOpen + '"' + dis + '>✎ 직접</button>' +
+          (r.poseEx ? '<a class="btn rt-cb" href="../pose/#cam/rt/' + esc(encodeURIComponent(r.id)) + '">◉ 카메라</a>' : "") + "</div>" +
+          (numOpen ? '<div class="rt-numbox"><input id="rt-num-val" data-rt="1" type="number" inputmode="numeric" min="0" max="9999" placeholder="횟수" value="' + esc(S.rtNumVal) + '"' + dis + '><button type="button" class="btn primary rt-cb" data-act="rtnumadd" data-id="' + id + '"' + dis + '>＋ 더하기</button><button type="button" class="btn rt-cb" data-act="rtnumset" data-id="' + id + '"' + dis + '>이 값으로</button></div>' : "");
+      }
+      return '<div class="rt-item">' + rtMeta(r, w) + edIn + '<button type="button" class="rt-ck' + (on ? " on" : "") + '" data-act="rtcheck" data-id="' + id + '" aria-pressed="' + on + '"' + dis + '><span class="box">' + CHECK_SVG + '</span><span class="rt-t">' + esc(r.title) + "</span>" + badge + "</button>" + bar + cntCtl + "</div>";
     }).join("") + "</div>";
   }
   function rtMine(list, w) {
@@ -160,15 +176,17 @@
     var k = base.indexOf(i); if (k >= 0) base.splice(k, 1); else base.push(i);
     return base.length ? RTN.cleanDays(base) : null;
   }
-  /* 시간 · 프로젝트 칸 — 새 루틴(pre "rt-new") · 고치기(pre "rt-ed")가 같은 부품을 쓴다 */
-  function rtWhenFields(pre, time, proj, ok) {
-    var dis = ok ? "" : " disabled", ps = projMain().map(function (p) { return p.name; });
+  /* 상황 · 시간 · 프로젝트 · 목표(카운팅) 칸 — 새 루틴(pre "rt-new") · 고치기(pre "rt-ed")가 같은 부품을 쓴다 */
+  function rtWhenFields(pre, time, when, proj, ok, opt) {
+    var dis = ok ? "" : " disabled", ps = projMain().map(function (p) { return p.name; }), o = opt || {}, act = pre === "rt-new" ? "rtnewwhen" : "rtedwhen", aid = esc(o.id || "");
     if (proj && ps.indexOf(proj) < 0) ps.push(proj);   /* 지금 목록에 없는 프로젝트도 고른 값은 남김 */
-    return '<div class="rt-when"><label class="small">할 시간<input type="time" id="' + pre + '-time" data-rt="1" value="' + esc(time || "") + '"' + dis + '></label><label class="small">프로젝트<select id="' + pre + '-proj" data-rt="1"' + dis + '><option value="">프로젝트 없음</option>' + ps.map(function (n) { return '<option value="' + esc(n) + '"' + (n === proj ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></label></div>";
+    var chips = '<div class="rt-cues" role="group" aria-label="언제 할지 빠른 선택">' + RTN.WHEN_PRESETS.map(function (p) { var on = when === p; return '<button type="button" class="chip' + (on ? " on" : "") + '" aria-pressed="' + on + '" data-act="' + act + '" data-id="' + aid + '" data-v="' + esc(p) + '"' + dis + ">" + esc(p) + "</button>"; }).join("") + "</div>";
+    var extra = o.rec ? "" : '<label class="small">목표 수 (카운팅)<input type="number" inputmode="numeric" min="0" max="9999" id="' + pre + '-goal" data-rt="1" placeholder="비우면 단순 체크" value="' + (o.goal > 0 ? esc(o.goal) : "") + '"' + dis + '></label><label class="small">단위<input type="text" id="' + pre + '-unit" data-rt="1" maxlength="10" autocomplete="off" placeholder="회 · 세트 · 잔" value="' + esc(o.unit || "") + '"' + dis + '></label><label class="small">운동 앱 연결 (선택)<input type="text" id="' + pre + '-pose" data-rt="1" maxlength="60" autocomplete="off" placeholder="예: 스쿼트, 턱걸이" value="' + esc(o.poseEx || "") + '"' + dis + "></label>";
+    return chips + '<div class="rt-when"><label class="small">언제 · 상황 (직접 쓰기)<input type="text" id="' + pre + '-when" data-rt="1" maxlength="40" autocomplete="off" placeholder="예: 식사 후, 식사 전, 샤워 후" value="' + esc(when || "") + '"' + dis + '></label><label class="small">할 시간 (선택)<input type="time" id="' + pre + '-time" data-rt="1" value="' + esc(time || "") + '"' + dis + '></label><label class="small">프로젝트<select id="' + pre + '-proj" data-rt="1"' + dis + '><option value="">프로젝트 없음</option>' + ps.map(function (n) { return '<option value="' + esc(n) + '"' + (n === proj ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></label>" + extra + "</div>";
   }
   function rtManage(list, w) {
     var ok = w && S.rtReady && !S.rtBusy && !!S.main, h = "";
-    h += '<div class="rt-add"><label class="small" for="rt-new">새 루틴 · 반복 요일 · 시간 · 프로젝트</label><div class="rt-addrow"><input id="rt-new" data-rt="1" type="text" maxlength="60" autocomplete="off" placeholder="예: 물 2L 마시기" value="' + esc(S.rtDraft) + '"' + (ok ? "" : " disabled") + '><button type="button" class="btn primary" data-act="rtadd"' + (ok ? "" : " disabled") + ">＋ 더하기</button></div>" + rtDayChips(S.rtNewDays, "rtnewday", "", ok) + rtWhenFields("rt-new", S.rtNewTime, S.rtNewProj, ok) + "</div>";
+    h += '<div class="rt-add"><label class="small" for="rt-new">새 루틴 · 반복 요일 · 상황 · 시간 · 목표</label><div class="rt-addrow"><input id="rt-new" data-rt="1" type="text" maxlength="60" autocomplete="off" placeholder="예: 식사 후 스쿼트" value="' + esc(S.rtDraft) + '"' + (ok ? "" : " disabled") + '><button type="button" class="btn primary" data-act="rtadd"' + (ok ? "" : " disabled") + ">＋ 더하기</button></div>" + rtDayChips(S.rtNewDays, "rtnewday", "", ok) + rtWhenFields("rt-new", S.rtNewTime, S.rtNewWhen, S.rtNewProj, ok, { goal: S.rtNewGoal, unit: S.rtNewUnit, poseEx: S.rtNewPose }) + "</div>";
     if (!S.main) h += '<p class="small muted">기본 기록 칸을 읽은 뒤에 더할 수 있어요 — 같은 이름을 막으려고요.</p>';
     /* 아직 루틴이 아닌 기록 칸 — 눌러서 루틴으로(지운 기본 기록 루틴도 여기서 다시) */
     var has = {}; S.rt.forEach(function (r) { if (r.rec) has[r.rec] = 1; });
@@ -180,10 +198,10 @@
     if (S.rtBusy) h += '<p class="small muted" role="status">저장 중…</p>';
     return h;
   }
-  /* 관리 한 줄 — ✏ 고치기(이름 · 요일 · 시간 · 프로젝트) · 쉬기/다시 켜기 · 🗑 지우기(한 번 더 묻고, 지운 뒤 되돌리기 한 번) */
+  /* 관리 한 줄 — ✏ 고치기(이름 · 요일 · 시간 · 상황 · 프로젝트 · 목표) · 쉬기/다시 켜기 · 🗑 지우기(한 번 더 묻고, 지운 뒤 되돌리기 한 번) */
   function rtMngRow(r, ok) {
     var ed = !!(S.rtEd && S.rtEd.id === r.id && !S.rtEd.inline), del = S.rtDel === r.id, dis = ok ? "" : " disabled", id = esc(r.id);
-    var h = '<li class="rt-m' + (r.paused ? " off" : "") + '"><div class="rt-mh"><span class="rt-t">' + esc(r.title) + '</span><span class="pill">' + esc(r.paused ? "쉬는 중 · " + md(r.paused) + "부터" : RTN.daysLabel(r.days)) + "</span>" + (r.time ? '<span class="pill num">⏰ ' + esc(r.time) + "</span>" : "") + (r.proj ? '<span class="pill">📁 ' + esc(r.proj) + "</span>" : "") + (r.rec ? '<span class="pill">기록 칸</span>' : "") + "</div>";
+    var h = '<li class="rt-m' + (r.paused ? " off" : "") + '"><div class="rt-mh"><span class="rt-t">' + esc(r.title) + '</span><span class="pill">' + esc(r.paused ? "쉬는 중 · " + md(r.paused) + "부터" : RTN.daysLabel(r.days)) + "</span>" + (r.time ? '<span class="pill num">⏰ ' + esc(r.time) + "</span>" : "") + (r.when ? '<span class="pill">📌 ' + esc(r.when) + "</span>" : "") + (r.goal > 0 ? '<span class="pill num">🎯 ' + r.goal + esc(r.unit || "회") + "</span>" : "") + (r.poseEx ? '<span class="pill">🏋️ ' + esc(r.poseEx) + "</span>" : "") + (r.proj ? '<span class="pill">📁 ' + esc(r.proj) + "</span>" : "") + (r.rec ? '<span class="pill">기록 칸</span>' : "") + "</div>";
     if (ed) {
       h += rtEditPanel(r, ok);
     } else if (del) {
@@ -209,11 +227,12 @@
     });
   }
   function rtFind(id) { return S.rt.filter(function (r) { return r.id === id; })[0]; }
-  /* 그날 체크 — 오늘 문서(checks/<오늘>)의 routine 칸만. 실패하면 그 칸을 원래대로(updatedAt 을 올려 늦게 온 실패 사본에 덮이지 않게) */
+  /* 그날 체크 — 오늘 문서(checks/<오늘>)의 routine / routineCount 칸만. 실패하면 원래대로(updatedAt 을 올려 늦게 온 실패 사본에 덮이지 않게) */
   function rtCheck(id) {
     var r = rtFind(id);
     if (!rtLive()) { S.rtMsg = { t: "날짜가 바뀌었어요 — 새로고침한 뒤 오늘 루틴을 체크해 주세요", err: true }; render(); return; }
     if (!r || !RTN.isDue(r, TODAY) || !S.rtReady || !S.checksLive || S.rtPend[id]) return;
+    if (r.goal > 0) { var cur = RTN.countOf((curDay(TODAY).routineCount || {}), id); rtCount(id, cur >= r.goal ? 0 : r.goal, true); return; }
     var had = (curDay(TODAY).routine || {})[id] || null, at = new Date().toISOString();
     S.rtPend[id] = true; S.rtMsg = null;
     var p = saveDay(function (b) { b.routine = RTN.toggle(b.routine, id, at); }, false, TODAY);
@@ -225,35 +244,67 @@
       S.rtMsg = { t: "「" + r.title + "」 체크를 저장하지 못해 되돌렸어요 — 잠시 뒤 다시 눌러 주세요", err: true }; render();
     });
   }
+  function rtCount(id, val, exact) {
+    var r = rtFind(id);
+    if (!rtLive()) { S.rtMsg = { t: "날짜가 바뀌었어요 — 새로고침한 뒤 오늘 루틴을 기록해 주세요", err: true }; render(); return; }
+    if (!r || r.rec || !RTN.isDue(r, TODAY) || !S.rtReady || !S.checksLive || S.rtPend[id]) return;
+    var d0 = curDay(TODAY), had = (d0.routine || {})[id] || null, hadC = (d0.routineCount || {})[id], at = new Date().toISOString();
+    S.rtPend[id] = true; S.rtMsg = null;
+    var p = saveDay(function (b) {
+      var res = exact ? RTN.setCount(b, r, val, at) : RTN.addCount(b, r, val, at);
+      b.routine = res.routine; b.routineCount = res.routineCount;
+    }, false, TODAY);
+    if (!p) { delete S.rtPend[id]; render(); return; }
+    p.then(function () { delete S.rtPend[id]; softRender(); }, function () {
+      delete S.rtPend[id];
+      var c = S.checks[TODAY];
+      if (c) {
+        c.routine = Object.assign({}, c.routine || {}); if (had) c.routine[id] = had; else delete c.routine[id];
+        c.routineCount = Object.assign({}, c.routineCount || {}); if (hadC != null) c.routineCount[id] = hadC; else delete c.routineCount[id];
+        c.updatedAt = new Date().toISOString();
+      }
+      S.rtMsg = { t: "「" + r.title + "」 카운트를 저장하지 못해 되돌렸어요 — 잠시 뒤 다시 눌러 주세요", err: true }; render();
+    });
+  }
+  function rtNumApply(id, exact) {
+    var el = document.getElementById("rt-num-val"), raw = el ? el.value : S.rtNumVal, n = parseInt(raw, 10);
+    if (isNaN(n) || n < 0 || (!exact && n === 0)) { S.rtMsg = { t: "0보다 큰 숫자를 써 주세요", err: true }; render(); return; }
+    S.rtNumId = ""; S.rtNumVal = ""; rtCount(id, n, exact);
+  }
   /* 쓰는 칸 값 → 상태(다시 그려도 남게). 새 루틴 칸 · 고치기 칸 */
   function rtInput(el) {
     var v = el.value;
-    if (el.id === "rt-new") S.rtDraft = v; else if (el.id === "rt-new-time") S.rtNewTime = v; else if (el.id === "rt-new-proj") S.rtNewProj = v;
-    else if (S.rtEd) { if (el.id === "rt-ed-title") S.rtEd.title = v; else if (el.id === "rt-ed-time") S.rtEd.time = v; else if (el.id === "rt-ed-proj") S.rtEd.proj = v; }
+    if (el.id === "rt-new") S.rtDraft = v; else if (el.id === "rt-new-time") S.rtNewTime = v; else if (el.id === "rt-new-when") S.rtNewWhen = v; else if (el.id === "rt-new-proj") S.rtNewProj = v;
+    else if (el.id === "rt-new-goal") S.rtNewGoal = v; else if (el.id === "rt-new-unit") S.rtNewUnit = v; else if (el.id === "rt-new-pose") S.rtNewPose = v;
+    else if (el.id === "rt-num-val") S.rtNumVal = v;
+    else if (S.rtEd) {
+      if (el.id === "rt-ed-title") S.rtEd.title = v; else if (el.id === "rt-ed-time") S.rtEd.time = v; else if (el.id === "rt-ed-when") S.rtEd.when = v; else if (el.id === "rt-ed-proj") S.rtEd.proj = v;
+      else if (el.id === "rt-ed-goal") S.rtEd.goal = v; else if (el.id === "rt-ed-unit") S.rtEd.unit = v; else if (el.id === "rt-ed-pose") S.rtEd.poseEx = v;
+    }
   }
-  function rtSyncInputs() { ["rt-new", "rt-new-time", "rt-new-proj", "rt-ed-title", "rt-ed-time", "rt-ed-proj"].forEach(function (k) { var el = document.getElementById(k); if (el) rtInput(el); }); }
+  function rtSyncInputs() { ["rt-new", "rt-new-time", "rt-new-when", "rt-new-proj", "rt-new-goal", "rt-new-unit", "rt-new-pose", "rt-ed-title", "rt-ed-time", "rt-ed-when", "rt-ed-proj", "rt-ed-goal", "rt-ed-unit", "rt-ed-pose"].forEach(function (k) { var el = document.getElementById(k); if (el) rtInput(el); }); }
   function rtLabels() { return todayList().map(function (x) { return x.label; }); }
-  function rtWhenMsg(r) { return RTN.daysLabel(r.days) + (r.time ? " · " + r.time : "") + (r.proj ? " · " + r.proj : ""); }
+  function rtWhenMsg(r) { return [RTN.daysLabel(r.days), r.time, r.when, r.goal > 0 ? r.goal + (r.unit || "회") : "", r.poseEx ? "🏋️ " + r.poseEx : "", r.proj].filter(Boolean).join(" · "); }
   function rtAdd() {
     if (!S.main) return;
     rtSyncInputs();
     /* 기록 칸 이름을 쓰면(아직 루틴이 아닌 칸) 그 기록 칸을 루틴으로 */
     var k = S.rtDraft.replace(/\s/g, "").toLowerCase(), row = todayList().filter(function (x) { return x.label.replace(/\s/g, "").toLowerCase() === k; })[0];
     var rec = row && !S.rt.some(function (r) { return r.rec === row.key; }) ? row.key : "";
-    var res = RTN.add(S.rt, S.rtDraft, S.rtNewDays, new Date(), rtLabels(), { time: S.rtNewTime, proj: S.rtNewProj, rec: rec });
-    rtSave(res, res.item ? "「" + res.item.title + "」 루틴을 더했어요 · " + rtWhenMsg(res.item) : "").then(function (ok) { if (ok) { S.rtDraft = ""; S.rtNewDays = []; S.rtNewTime = ""; S.rtNewProj = ""; render(); } });
+    var res = RTN.add(S.rt, S.rtDraft, S.rtNewDays, new Date(), rtLabels(), { time: S.rtNewTime, when: S.rtNewWhen, proj: S.rtNewProj, rec: rec, goal: S.rtNewGoal, unit: S.rtNewUnit, poseEx: S.rtNewPose });
+    rtSave(res, res.item ? "「" + res.item.title + "」 루틴을 더했어요 · " + rtWhenMsg(res.item) : "").then(function (ok) { if (ok) { S.rtDraft = ""; S.rtNewDays = []; S.rtNewTime = ""; S.rtNewWhen = ""; S.rtNewProj = ""; S.rtNewGoal = ""; S.rtNewUnit = ""; S.rtNewPose = ""; render(); } });
   }
   function rtAddRec(key) {
     var row = todayList().filter(function (x) { return x.key === key; })[0]; if (!row) return;
     rtSyncInputs();
-    var res = RTN.add(S.rt, row.label, S.rtNewDays, new Date(), [], { time: S.rtNewTime, proj: S.rtNewProj, rec: key });
-    rtSave(res, res.item ? "「" + res.item.title + "」 기록 칸을 루틴으로 · " + rtWhenMsg(res.item) : "").then(function (ok) { if (ok) { S.rtNewDays = []; S.rtNewTime = ""; S.rtNewProj = ""; render(); } });
+    var res = RTN.add(S.rt, row.label, S.rtNewDays, new Date(), [], { time: S.rtNewTime, when: S.rtNewWhen, proj: S.rtNewProj, rec: key });
+    rtSave(res, res.item ? "「" + res.item.title + "」 기록 칸을 루틴으로 · " + rtWhenMsg(res.item) : "").then(function (ok) { if (ok) { S.rtNewDays = []; S.rtNewTime = ""; S.rtNewWhen = ""; S.rtNewProj = ""; render(); } });
   }
   function rtEdSave(id) {
     if (!S.rtEd || S.rtEd.id !== id) return;
     rtSyncInputs();
     var r = rtFind(id), e = S.rtEd, own = r && r.rec ? (todayList().filter(function (x) { return x.key === r.rec; })[0] || {}).label : null;
-    var res = RTN.update(S.rt, id, { title: e.title, days: e.days, time: e.time, proj: e.proj }, rtLabels().filter(function (l) { return l !== own; }));   /* 기록 루틴은 제 기록 칸 이름으로 돌아가도 됨 */
+    var res = RTN.update(S.rt, id, { title: e.title, days: e.days, time: e.time, when: e.when, proj: e.proj, goal: e.goal, unit: e.unit, poseEx: e.poseEx }, rtLabels().filter(function (l) { return l !== own; }));   /* 기록 루틴은 제 기록 칸 이름으로 돌아가도 됨 */
     rtSave(res, res.item ? "「" + res.item.title + "」 고쳤어요 · " + rtWhenMsg(res.item) : "").then(function (ok) { if (ok) { S.rtEd = null; render(); } });
   }
   /* 주소 #today/routine — 이 카드로(들어올 때 한 번). 「오늘 하루로 건너뛰기」는 #today/day 로 주소를 바꾸고 그 칸으로 */
@@ -352,17 +403,23 @@
     if (act === "rtskip") { if (ev) ev.preventDefault(); rtSkip(); return true; }
     if (act === "rtreload") { location.reload(); return true; }
     if (act === "rtcheck") { rtCheck(id); return true; }
+    if (act === "rtcnt") { rtCount(id, +t.getAttribute("data-d") || 0, false); return true; }
+    if (act === "rtnum") { S.rtNumId = S.rtNumId === id ? "" : id; S.rtNumVal = ""; render(); if (S.rtNumId) setTimeout(function () { var el = document.getElementById("rt-num-val"); if (el) el.focus(); }, 0); return true; }
+    if (act === "rtnumadd") { rtNumApply(id, false); return true; }
+    if (act === "rtnumset") { rtNumApply(id, true); return true; }
     if (act === "rtadd") { rtAdd(); return true; }
     if (act === "rtaddrec") { rtAddRec(t.getAttribute("data-key")); return true; }
     if (act === "rtnewday") { rtSyncInputs(); var nd = rtChipDays(t, S.rtNewDays); if (nd) { S.rtNewDays = nd; render(); } return true; }
-    if (act === "rtedgo") {   /* 오늘 루틴 줄에서 바로 — 그 줄 아래에 고치기 칸(요일 · 시간 · 프로젝트) */
+    if (act === "rtnewwhen") { rtSyncInputs(); var wv = t.getAttribute("data-v") || ""; S.rtNewWhen = S.rtNewWhen === wv ? "" : wv; render(); return true; }
+    if (act === "rtedgo") {   /* 오늘 루틴 줄에서 바로 — 그 줄 아래에 고치기 칸(요일 · 시간 · 상황 · 프로젝트 · 목표) */
       var rg = rtFind(id), was = S.rtEd && S.rtEd.id === id && S.rtEd.inline; S.rtDel = null;
-      S.rtEd = was || !rg ? null : { id: id, title: rg.title, days: rg.days.slice(), time: rg.time || "", proj: rg.proj || "", inline: true };
-      render(); if (S.rtEd) setTimeout(function () { var el = document.getElementById("rt-ed-time"); if (el) { try { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); } catch (e) {} } }, 0);
+      S.rtEd = was || !rg ? null : { id: id, title: rg.title, days: rg.days.slice(), time: rg.time || "", when: rg.when || "", proj: rg.proj || "", goal: rg.goal || "", unit: rg.unit || "", poseEx: rg.poseEx || "", inline: true };
+      render(); if (S.rtEd) setTimeout(function () { var el = document.getElementById("rt-ed-when") || document.getElementById("rt-ed-time"); if (el) { try { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); } catch (e) {} } }, 0);
       return true;
     }
-    if (act === "rted") { var r0 = rtFind(id); S.rtDel = null; S.rtEd = S.rtEd && S.rtEd.id === id ? null : (r0 ? { id: id, title: r0.title, days: r0.days.slice(), time: r0.time || "", proj: r0.proj || "" } : null); render(); return true; }
+    if (act === "rted") { var r0 = rtFind(id); S.rtDel = null; S.rtEd = S.rtEd && S.rtEd.id === id ? null : (r0 ? { id: id, title: r0.title, days: r0.days.slice(), time: r0.time || "", when: r0.when || "", proj: r0.proj || "", goal: r0.goal || "", unit: r0.unit || "", poseEx: r0.poseEx || "" } : null); render(); return true; }
     if (act === "rteday") { if (S.rtEd && S.rtEd.id === id) { rtSyncInputs(); var ed = rtChipDays(t, S.rtEd.days); if (ed) { S.rtEd.days = ed; render(); } } return true; }
+    if (act === "rtedwhen") { if (S.rtEd && S.rtEd.id === id) { rtSyncInputs(); var ev2 = t.getAttribute("data-v") || ""; S.rtEd.when = S.rtEd.when === ev2 ? "" : ev2; render(); } return true; }
     if (act === "rtedsave") { rtEdSave(id); return true; }
     if (act === "rtdel") { S.rtEd = null; S.rtDel = id; render(); return true; }
     if (act === "rtdelno") { S.rtDel = null; render(); return true; }

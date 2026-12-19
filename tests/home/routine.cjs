@@ -187,5 +187,34 @@ t("6 원본에 이어 붙인 자리 (정적 확인)", () => {
   ok(/"marks"/.test(colls) && /"checks"/.test(colls), "홈이 받는 컬렉션에 marks · checks 없음(새 권한 필요)");
 });
 
+t("9 상황(when) · 카운팅(goal/unit) · 운동 앱 연결(poseEx) · addCount/setCount/poseDelta/matchPose", () => {
+  ok(RTN.WHEN_PRESETS.includes("식사 전") && RTN.WHEN_PRESETS.includes("식사 후"), "식사 전/후 프리셋");
+  const r1 = RTN.add([], "스쿼트", [], NOW, BASE, { when: "  식사   후 ", goal: 30, unit: "회", poseEx: "스쿼트" });
+  ok(!r1.err, "추가: " + r1.err);
+  eq([r1.item.when, r1.item.goal, r1.item.unit, r1.item.poseEx], ["식사 후", 30, "회", "스쿼트"], "상황 · 목표 · 단위 · 운동 연결");
+  eq(RTN.whenLabel(r1.item), "식사 후", "whenLabel 상황만");
+  const u1 = RTN.update(r1.list, r1.item.id, { time: "12:30", when: "점심 식사 후" }, BASE);
+  eq(RTN.whenLabel(u1.item), "12:30 · 점심 식사 후", "whenLabel 시간 + 상황");
+  /* 카운팅 진행 · 목표 도달 자동 체크 · 목표 미달 해제 */
+  let day = { items: {}, routine: {}, routineCount: {} };
+  const s1 = RTN.addCount(day, u1.item, 15, NOW.toISOString());
+  eq([s1.count, s1.done, !!s1.routine[u1.item.id]], [15, false, false], "15/30 미완료");
+  day.routine = s1.routine; day.routineCount = s1.routineCount;
+  eq(RTN.progress(u1.list, "2026-12-19", day.routine, day.items, day.routineCount), { total: 1, done: 0 }, "진행 0/1");
+  const s2 = RTN.addCount(day, u1.item, 15, NOW.toISOString());
+  eq([s2.count, s2.done, !!s2.routine[u1.item.id]], [30, true, true], "30/30 자동 완료");
+  day.routine = s2.routine; day.routineCount = s2.routineCount;
+  eq(RTN.progress(u1.list, "2026-12-19", day.routine, day.items, day.routineCount), { total: 1, done: 1 }, "진행 1/1");
+  const s3 = RTN.addCount(day, u1.item, -1, NOW.toISOString());
+  eq([s3.count, s3.done, !!s3.routine[u1.item.id]], [29, false, false], "29/30 완료 해제");
+  /* 단위별 운동 앱 증분 + 매칭 */
+  const r2 = RTN.add(u1.list, "턱걸이", [], NOW, BASE, { when: "식사 전", goal: 3, unit: "세트", poseEx: "턱걸이" });
+  eq(RTN.poseDelta(u1.item, 12), 12, "회 단위는 반복 수 그대로");
+  eq(RTN.poseDelta(r2.item, 12), 1, "세트 단위는 1세트");
+  eq(RTN.matchPose(r2.list, "스쿼트").map((x) => x.title), ["스쿼트"], "운동 매칭");
+  eq(RTN.matchPose(r2.list, "턱 걸 이").map((x) => x.title), ["턱걸이"], "띄어쓰기 무시 매칭");
+  eq(RTN.norm(RTN.toDoc(r2.list, NOW)), r2.list, "저장 → 다시 읽기 그대로");
+});
+
 console.log(`\n${pass} 통과 · ${fail} 실패`);
 process.exit(fail ? 1 : 0);
