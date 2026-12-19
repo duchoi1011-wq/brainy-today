@@ -51,8 +51,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a91a3dc982"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=a91a3dc982"></script>
+<script>window.BRAINY_VERSION = "18e0b6df84"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=18e0b6df84"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -569,9 +569,9 @@ header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:va
    폰(560 이하)은 상태 칸을 윗줄로 — 이동 단추 · AI 단추가 붙은 뒤 390 폭에서 강의 고르기 · ✦ 고치기가 화면 밖으로 밀리던 것 (2026-12-19).
    내리면 윗줄은 올라가고 본 줄만 붙는다(phone-fit.js [data-pf-keep]) */
 .hd{display:contents}
-.hd-st{order:1;display:inline-flex;align-items:center;gap:6px;min-width:0}
+.hd-st{order:1;display:inline-flex;align-items:center;gap:6px;flex:none}
 header .hd-fix{order:2}
-.hd h1{white-space:nowrap}
+.hd h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* 앱 이름은 화면 읽기용만 — 머리말 한 줄(이동 · ⌂ · 강의 고르기 · 동기화 · AI · ✦ 고치기)이 640 안에 들게 (2026-12-19 · 1280 에서 ✦ 고치기가 AI 단추를 23px 덮던 것) */
 .hd-ic,.hd-fix{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;border-radius:10px;border:1px solid transparent;background:none;color:var(--muted);font:inherit;font-size:20px;text-decoration:none;cursor:pointer}
 .hd-ic:hover,.hd-fix:hover{background:var(--surface-2);color:var(--ink)}
 .hd-fix{gap:4px;padding:0 10px;border-color:var(--line);background:var(--surface);color:var(--accent);font-size:14px;font-weight:600}
@@ -592,11 +592,11 @@ header .hd-fix{order:2}
 .cmenu .cm-out{border-top:1px solid var(--line);border-radius:0 0 8px 8px;color:var(--muted);margin-top:4px}
 h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
 /* 맥 동기화 알약(받침 #bsync)을 떠 있는 자리 대신 머리말 안으로 (광고 실습 UI·UX 2차와 같이, 2026-12-05) */
-#bsync-slot{display:inline-flex;flex:none;align-self:center;min-width:0}
+#bsync-slot{display:inline-flex;align-items:center;flex:none;align-self:center;min-width:0}
 #bsync-slot #bsync{position:static;max-width:200px}
 /* 떠 있는 ✦ Brainy 는 이 앱에서 숨기고 머리말 「✦ 고치기」가 같은 창을 연다 (공용 brainy-chat.js 는 그대로 — 다른 앱은 떠 있는 단추) */
 #bc-fab{display:none!important}
-@media (max-width:560px){header{flex-direction:column;align-items:stretch;gap:4px}.hd{display:flex;align-items:center;gap:8px;min-height:40px;min-width:0}.hd-st{order:-1;justify-content:flex-end}.hd h1{display:none}.hd-fix b{display:none}.hd-fix{padding:0;min-width:40px}#bsync-slot #bsync{max-width:160px;padding:0 9px 0 8px}#cpick{padding:0 10px}}
+@media (max-width:560px){header{flex-direction:column;align-items:stretch;gap:4px}.hd{display:flex;align-items:center;gap:8px;min-height:40px;min-width:0}.hd-st{order:-1;justify-content:flex-end}.hd-fix b{display:none}.hd-fix{padding:0;min-width:40px}#bsync-slot #bsync{max-width:160px;padding:0 9px 0 8px}#cpick{padding:0 10px}}
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
 h2{font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
