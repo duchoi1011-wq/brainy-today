@@ -110,6 +110,10 @@ a.btn { text-decoration: none; }
 .reply.wait { border-left-color: var(--muted); }
 .reply.stuck { border-left-color: var(--warn); }
 .pill.warn { background: var(--warn-soft); color: var(--warn); }
+.fin-box { margin: 8px 0; } .fin-box > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; }
+.fin-book { margin: 6px 0; } .fin-bar { position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; margin: 3px 0; background: var(--sunk); border-radius: 6px; font-size: 13px; overflow: hidden; }
+.fin-bar > span { position: relative; z-index: 1; } .fin-bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--good-soft, rgba(80,160,100,.18)); }
+.fin-bar.over > i { background: var(--warn-soft); } .fin-bar.over { color: var(--warn); }
 .pill.good { background: var(--accent-soft); color: var(--good); }
 .pill.accent { background: var(--accent-soft); color: var(--accent); }
 /* questions */
@@ -485,6 +489,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-mission.js*/
 /*@include home-stall.js*/
 /*@include home-routine.js*/
+/*@include home-budget.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include workout-log.js*/
@@ -1064,10 +1069,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     },
     spend: function (d, w) {
       var h = '<div class="entries">', tot = {};
-      d.spend.forEach(function (s) { tot[s.book] = (tot[s.book] || 0) + (+s.amount || 0); h += '<div class="entry"><span class="tag">' + esc(s.book) + " · " + esc(s.pay) + "</span><span>" + esc(s.item) + '</span><span class="amt">' + (+s.amount || 0).toLocaleString() + '원</span><button class="x" data-act="spenddel" data-id="' + esc(s.id) + '"' + (w ? "" : " disabled") + ' aria-label="지우기">✕</button></div>'; });
-      h += "</div>";
+      d.spend.forEach(function (s) { tot[s.book] = (tot[s.book] || 0) + (+s.amount || 0); h += '<div class="entry"><span class="tag">' + esc(s.book) + " · " + esc(s.pay) + (s.cat ? " · " + esc(BUDGET.catLabel(s.cat)) : "") + "</span><span>" + esc(s.item) + '</span><span class="amt">' + (+s.amount || 0).toLocaleString() + '원</span><button class="x" data-act="spenddel" data-id="' + esc(s.id) + '"' + (w ? "" : " disabled") + ' aria-label="지출 지우기">✕</button></div>'; });
+      h += "</div>" + finBox();
       if (d.spend.length) h += '<div class="totals">' + Object.keys(tot).map(function (b) { return '<span class="pill">' + esc(b) + " " + tot[b].toLocaleString() + "원</span>"; }).join("") + "</div>";
-      h += '<div class="fields">' + inp("f-p-item", "내용 (예: 점심 해장국)", "", "text", w) + '<div class="two">' + inp("f-p-amt", "금액 (원)", "", "number", w) + sel("f-p-book", ["가계", "기업"], "가계", w) + "</div>" + sel("f-p-pay", ["카드", "현금·이체"], "카드", w) + '</div><div class="row end"><button class="btn primary" data-act="spendadd"' + (w ? "" : " disabled") + ">지출 추가</button></div>";
+      h += '<div class="fields">' + inp("f-p-item", "내용 (예: 점심 해장국)", "", "text", w) + '<div class="two">' + inp("f-p-amt", "금액 (원)", "", "number", w) + sel("f-p-book", ["가계", "기업"], "가계", w) + "</div>" + sel("f-p-pay", ["카드", "현금·이체"], "카드", w) + finCatSel(w) + '</div><div class="row end"><button class="btn primary" data-act="spendadd"' + (w ? "" : " disabled") + ">지출 추가</button></div>";
       return h + dest("믿음의 예산안 (가계·기업) 이번 달 노트 · 그날 재정 노트 — 분류 애매한 건 확인 ❓로");
     }
   };
@@ -1086,7 +1091,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     }
     if (key === "journal" && n.journal && n.journal.text) return first(n.journal.text) + len(n.journal.text);
     if (key === "meal" && d.meals.length) return d.meals.length + "건" + (d.meals.some(function (m) { return m.pic; }) ? " · 📷 " + d.meals.filter(function (m) { return m.pic; }).length : "") + (d.est ? " · 약 " + d.est.kcal.toLocaleString() + "kcal · 단백질 " + d.est.protein + "g" : " · " + d.meals.map(function (m) { return m.when; }).join("·"));
-    if (key === "spend" && d.spend.length) { var s = 0; d.spend.forEach(function (x) { s += +x.amount || 0; }); return d.spend.length + "건 · " + s.toLocaleString() + "원"; }
+    if (key === "spend") { var s = 0, fl = BUDGET.line(S.fin); d.spend.forEach(function (x) { s += +x.amount || 0; }); return [d.spend.length ? d.spend.length + "건 · " + s.toLocaleString() + "원" : "", fl].filter(Boolean).join(" · "); }
     return "";
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -1187,13 +1192,32 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     S.openRow[key] = false; render();
   }
   /*@include home-meal.js*/
+  /* 💰 믿음의 예산안 요약 칸 (BUDGET · fin/<달>) — 한 줄 + 접으면 항목별 막대 */
+  function finBox() {
+    if (!S.fin) return S.finLoaded ? '<p class="small fin-none">💰 이번 달 예산안 요약이 맥에서 아직 안 올라왔어요</p>' : "";
+    var h = '<details class="fin-box"><summary>' + esc(BUDGET.line(S.fin)) + "</summary>";
+    BUDGET.BOOKS.forEach(function (b) {
+      var bs = BUDGET.bars(S.fin, b); if (!S.fin.books || !S.fin.books[b]) return;
+      h += '<div class="fin-book"><b>' + esc(b) + "</b>" + (S.fin.books[b].q ? ' <span class="small">확인 ❓ ' + S.fin.books[b].q + "줄</span>" : "");
+      if (!bs.length) h += '<p class="small">아직 쓴 항목이 없어요</p>';
+      bs.forEach(function (x) { h += '<div class="fin-bar' + (x.over ? " over" : "") + '"><span>' + esc(x.label) + '</span><span class="amt">' + BUDGET.won(x.spent) + (x.budget != null ? " / " + BUDGET.won(x.budget) : " · 예산 미정") + '</span><i style="width:' + (x.pct == null ? 0 : x.pct) + '%"></i></div>'; });
+      h += "</div>";
+    });
+    return h + '<p class="small">예산 금액은 예산안 노트에서 정해요 · ' + esc(String(S.fin.updatedAt || "").slice(0, 16).replace("T", " ")) + " 기준</p></details>";
+  }
+  function finCatSel(w) {
+    var bk = fv("f-p-book", "가계"), cs = BUDGET.cats(S.fin, bk); if (!cs.length) return "";
+    var v = fv("f-p-cat", "");
+    return '<select id="f-p-cat" data-fd="1" aria-label="예산 항목"' + (w ? "" : " disabled") + '><option value="">예산 항목 (안 고르면 맥이 분류)</option>' + cs.map(function (c) { return '<option value="' + esc(c) + '"' + (c === v ? " selected" : "") + ">" + esc(BUDGET.catLabel(c)) + "</option>"; }).join("") + "</select>";
+  }
   function addSpend() {
     var g = function (id) { return ((document.getElementById(id) || {}).value || "").trim(); };
     var item = g("f-p-item"), amt = parseInt(g("f-p-amt").replace(/[^0-9]/g, ""), 10);
     if (!item || !amt) { S.estMsg = ""; return; }
-    var s = { id: uid(), item: item, amount: amt, book: g("f-p-book") || "가계", pay: g("f-p-pay") || "카드" };
+    var s = { id: uid(), item: item, amount: amt, book: g("f-p-book") || "가계", pay: g("f-p-pay") || "카드" }, ct = g("f-p-cat");
+    if (ct && BUDGET.cats(S.fin, s.book).indexOf(ct) >= 0) s.cat = ct;   // 예산 항목 — 맥 finance_mail.py --app 이 그 항목 줄에 넣음
     saveDay(function (b) { b.spend.push(s); b.items.spend = true; });
-    clearFd(["f-p-item", "f-p-amt"]); render(); var el = document.getElementById("f-p-item"); if (el) el.focus();
+    clearFd(["f-p-item", "f-p-amt", "f-p-cat"]); render(); var el = document.getElementById("f-p-item"); if (el) el.focus();
   }
   function removeEntry(field, id) { saveDay(function (b) { b[field] = b[field].filter(function (x) { return x.id !== id; }); if (field === "meals") { delete b.est; if (!b.meals.length) delete b.items.meal; } if (field === "spend" && !b.spend.length) delete b.items.spend; }); }
   function estimateMeals() {
@@ -3229,7 +3253,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "mealdel") { mealDrop(t.getAttribute("data-id"), true); return; }   /* 사진 원본은 체크 저장 성공 뒤에만 정리 */
     if (act === "mealest") { estimateMeals(); return; }
     if (act === "spendadd") { addSpend(); return; }
-    if (act === "spenddel") { removeEntry("spend", t.getAttribute("data-id")); return; }
+    if (act === "spenddel") { if (!window.confirm("이 지출 줄을 지울까요?")) return; removeEntry("spend", t.getAttribute("data-id")); return; }   // 한 번 더 묻기 (2026-12-19)
     if (act === "optimize") { runOptimize(); return; }
     if (act === "savenote") { saveNote(false); return; }
     if (act === "saveai") { saveNote(true); return; }
@@ -3418,6 +3442,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.collection("garminup").onSnapshot(function (q) { S.gups = q.docs.map(function (d) { return d.data(); }); softRender(); }, fail);
     db.doc("vocab/main").onSnapshot(function (s) { S.vocab = s.exists ? s.data() : null; softRender(); }, fail);
     db.collection("proj").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var x = JSON.parse(JSON.stringify(d.data())); (x.tasks || []).forEach(function (t) { if (!/^\d{4}-\d{2}-\d{2}$/.test(t.due || "")) t.due = ""; }); o[d.id] = x; }); S.proj = o; S.projLoaded = true; softRender(); }, function (e) { S.projLoaded = true; fail(e); });
+    db.doc("fin/" + BUDGET.ym(NOW)).onSnapshot(function (s) { S.fin = s.exists ? s.data() : null; S.finLoaded = true; softRender(); }, function () { S.finLoaded = true; });   // 💰 예산안 요약 (맥 budget_app.py)
     db.doc("ledger/main").onSnapshot(function (s) { S.ledger = s.exists ? s.data() : null; softRender(); }, fail);
     db.doc("morning/main").onSnapshot(function (s) { S.morning = s.exists ? s.data() : null; softRender(); }, fail);
     db.collection("cal").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); S.cal = o; softRender(); }, fail);
