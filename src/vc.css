@@ -349,6 +349,7 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .cmp-gain output{min-width:4ch;text-align:right}
 #sg-btns .cmp-seek{flex:1 1 0;min-width:0}
 #sg-btns{align-items:center}
+#sg-btns [data-act="sg-start"]{flex:0 0 auto}
 .sg-preview .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .sg-preview .btn{flex:1 1 auto;padding:0 5px;font-size:14px;white-space:nowrap;min-height:44px;gap:4px}
 @media(max-width:369px){.sg-preview{gap:4px}.sg-preview .btn{font-size:13px;padding:0 3px}.sg-preview .btn .ic{width:14px}}
