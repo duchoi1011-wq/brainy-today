@@ -152,6 +152,7 @@ APPS = [
     {"key": "ads", "name": "광고 한눈에", "icon": "ah-icon-192.png", "sub": "모든 브랜드의 광고 지표를 점검하고 바로 조율", "path": "ads/"},
     {"key": "content", "name": "콘텐츠 기획", "icon": "ct-icon-192.png", "sub": "키워드와 트렌드로 주제를 고르고 대본 초안까지", "path": "/content-plan/"},
     {"key": "bigrock", "name": "큰바위 훈련기", "icon": "br-icon-192.png", "sub": "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", "path": "bigrock/"},
+    {"key": "notes", "name": "내 노트함", "icon": "nb-icon-192.png", "sub": "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", "path": "notes/"},
     {"key": "pose", "name": "운동 자세", "icon": "ps-icon-192.png", "sub": "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", "path": "pose/"},
     {"key": "home", "name": "Brainy 홈", "icon": "icon.svg", "sub": "볼트와 바로 이어지는 내 하루", "path": "home/"},
 ]
@@ -252,6 +253,7 @@ AD_BRAINY = "\n" + (root / "src" / "ad-brainy.js").read_text(encoding="utf-8")
 PW_BRAINY = "\n" + (root / "src" / "pw-brainy.js").read_text(encoding="utf-8")   # 프로젝트 작업실 — 지금 태스크를 같이 하기 칸에 · 옆 창은 고치기 전용
 ADS_BRAINY = "\n" + (root / "src" / "ads-brainy.js").read_text(encoding="utf-8")   # 광고 한눈에 — 지금 브랜드·조율할 일을 Brainy 에게   # 광고 실습 — 교과서 과를 Brainy 에게 묻기
 HUB_BRAINY = "\n" + (root / "src" / "hub-brainy.js").read_text(encoding="utf-8")
+NB_BRAINY = "\n" + (root / "src" / "notes-brainy.js").read_text(encoding="utf-8")   # 내 노트함 — 옆 창은 고치기 · 다른 일 맡기기
 BR_BRAINY = "\n" + (root / "src" / "bigrock-brainy.js").read_text(encoding="utf-8")   # 큰바위 훈련기 — 옆 창은 고치기 · 연습 묻기는 화면의 코치에게 묻기
 PS_BRAINY = "\n" + (root / "src" / "pose-brainy.js").read_text(encoding="utf-8")   # 운동 자세 — 오늘 운동·최근 세트 판정을 같이 하기 칸에
 CW_BRAINY = "\n" + (root / "src" / "cw-brainy.js").read_text(encoding="utf-8")   # 콘텐츠 관제 — 지금 연 채널·편의 팀 폴더로 · 점검·예약을 Brainy 에게
@@ -403,6 +405,18 @@ emit("bigrock", "큰바위 훈련기", "큰바위", ("#FAF6EE", "#1B1916"),
      app_js("bigrock", 'colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.talk", "bchat"]'),
      '{"id":"/brainy-today/bigrock/","name":"큰바위 훈련기","short_name":"큰바위","start_url":"./","scope":"./","display":"standalone","background_color":"#FAF6EE","theme_color":"#FAF6EE","icons":[{"src":"br-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"br-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", BR_BRAINY + BRAINY_CHAT)
+
+# ═════════════════════════ 내 노트함 ═════════════════════════
+# 오늘 읽은 대화 · 들어온 글을 한 곳에서 읽고, 다시 읽을 것만 간격 맞춰 다시 보고, 필요한 줄을 네 곳으로 보낸다 (2026-12-19 · 시안 B 「목록과 읽기 두 칸」).
+# 데이터 nb.data/main · nb.state/main · nb.body/<id> 는 맥 동기화(볼트 .claude/scripts/notes_app.py)가 올린다. 앱이 쓰는 건 nb.req 하나. 아이콘은 notes/ 에 그대로 둔다.
+load("notes.html")
+include()
+emit("notes", "내 노트함", "내 노트함", ("#F4F2ED", "#171614"),
+     "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--warn);--g-ok:var(--ok)",
+     '<link rel="apple-touch-icon" href="nb-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="nb-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="nb-icon-64.png">',
+     app_js("notes", 'colls: ["nb.data", "nb.state", "nb.req", "bchat"]'),
+     '{"id":"/brainy-today/notes/","name":"내 노트함","short_name":"내 노트함","start_url":"./","scope":"./","display":"standalone","background_color":"#F4F2ED","theme_color":"#F4F2ED","icons":[{"src":"nb-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"nb-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
+     "", NB_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 콘텐츠 기획 ═════════════════════════
 # 브랜드 → 키워드 → 콘텐츠 → 대본 (편집 믹서 바로 앞 단계). 조종판 — 실행은 맥의 Claude(콘텐츠 스킬 셋).

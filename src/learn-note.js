@@ -120,7 +120,18 @@ var LN = window.LN && window.LN.addPick ? window.LN : (function () {
     SHEET = { o: o, t: o.t || "", rows: rowsInit(flow, Array.isArray(o.flow)), ask: ask || (o.t ? "「" + o.t + "」" + eul(o.t) + " 내 말로 설명해 봐" : ""), full: full, fullOn: !!full };
     var w = document.querySelector(".ln-sheet"); if (w) w.remove();
     w = document.createElement("div"); w.className = "ln-sheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "학습 노트로 보내기");
-    w.innerHTML = '<div class="ln-bd" data-lnshx></div><div class="ln-in"><b>📒 학습 노트(러닝 노트 「체화」)로 — 고친 뒤 보내요</b>' +
+    // 보낼 곳 탭 (2026-12-19 내 노트함): o.dests [{key,label}] · o.cur · o.onDest(key) — 같은 창 안에서 탭만 바꾼다.
+    //   o.body(html) 를 주면 흐름 칸 대신 앱이 준 칸을 그리고, o.send(값, 창) 이 보내기를 맡는다(o.extra 는 흐름 칸 아래 더 넣을 칸).
+    var tabs = o.dests ? '<div class="ln-dests" role="tablist" aria-label="보낼 곳">' + o.dests.map(function (d) { return '<button type="button" role="tab" class="ln-dest' + (d.key === o.cur ? " on" : "") + '" aria-selected="' + (d.key === o.cur) + '" data-lndest="' + h(d.key) + '">' + h(d.label) + "</button>"; }).join("") + "</div>" : "";
+    if (o.body != null) {
+      w = document.createElement("div"); w.className = "ln-sheet ln-csheet"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", o.label || "보내기");
+      w.innerHTML = '<div class="ln-bd" data-lnshx></div><div class="ln-in">' + tabs + "<b>" + h(o.head || "") + "</b>" + o.body +
+        '<div class="ln-acts"><button type="button" class="btn primary" data-lnshok>' + h(o.okLabel || "보내기") + '</button><button type="button" class="btn" data-lnshx>닫기</button></div></div>';
+      document.body.appendChild(w); pickBar().hidden = true;
+      setTimeout(function () { var t = w.querySelector("[data-lnfocus]") || w.querySelector(".ln-dest.on"); if (t) t.focus(); }, 30);
+      return;
+    }
+    w.innerHTML = '<div class="ln-bd" data-lnshx></div><div class="ln-in">' + tabs + '<b>📒 학습 노트(러닝 노트 「체화」)로 — 고친 뒤 보내요</b>' +
       (o.src ? '<p class="ln-hint">가져온 곳: ' + h((ai.cname ? ai.cname + " · " : "") + o.src) + "</p>" : "") +
       '<label><span>제목</span><input class="ln-field" data-lnsh="t" value="' + h(SHEET.t) + '"></label>' +
       '<div class="ln-flow"><div class="ln-flow-h"><b>외울 흐름</b> <span data-lnshn></span></div>' +
@@ -130,7 +141,7 @@ var LN = window.LN && window.LN.addPick ? window.LN : (function () {
       '<div class="ln-full"><div class="ln-full-h"><label class="ln-chk"><input type="checkbox" data-lnfullon' + (SHEET.fullOn ? " checked" : "") + ' aria-label="설명 그대로 같이 넣기"></label>' +
       '<div><b>📝 설명 그대로</b> <span class="ln-hint" data-lnfulln></span><p class="ln-hint">체크하면 이 글이 원문째 학습 노트 「설명 그대로」 칸에 같이 들어가요. 외울 흐름과 따로예요.</p></div></div>' +
       '<textarea class="ln-field" data-lnsh="full" rows="6" aria-label="설명 그대로">' + h(SHEET.full) + "</textarea></div>" +
-      '<p class="ln-hint">같은 제목으로 다시 보내면 흐름만 바뀌어요. 외울지는 러닝 노트에서 정해요.</p>' +
+      (o.extra || "") + '<p class="ln-hint">같은 제목으로 다시 보내면 흐름만 바뀌어요. 외울지는 러닝 노트에서 정해요.</p>' +
       '<div class="ln-acts"><button type="button" class="btn primary" data-lnshok>보내기</button><button type="button" class="btn" data-lnshx>닫기</button></div></div>';
     document.body.appendChild(w); pickBar().hidden = true; rowsPaint();
     setTimeout(function () { var t = w.querySelector('[data-lnsh="t"]'); if (t) t.focus(); }, 30);
@@ -161,11 +172,13 @@ var LN = window.LN && window.LN.addPick ? window.LN : (function () {
   function sheetClose() { var w = document.querySelector(".ln-sheet"); if (w) w.remove(); SHEET = null; }
   function sheetSend() {
     var S = SHEET; if (!S) return;
+    if (S.o.body != null) { var cw = document.querySelector(".ln-sheet"); if (S.o.send(null, cw) !== false) sheetClose(); return; }   // 앱이 준 칸 — 앱이 보낸다 (false = 창 그대로)
     var flow = rowsOn(), ask = S.ask.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), ai = appInfo();
     if (!S.t.trim() || !flow.length) { toast("제목과 외울 흐름 한 줄은 있어야 해요."); return; }
     if (flow.length > MAX_FLOW) { toast("외울 흐름은 " + MAX_FLOW + "줄까지예요. 지금 " + flow.length + "줄 체크 — 체크를 줄여 주세요."); return; }
     if (!db) { toast("기록 저장소에 연결된 뒤 보낼 수 있어요. 새로고침해 주세요."); return; }
     var full = S.fullOn ? S.full.trim() : "";
+    if (S.o.send) { if (S.o.send({ t: S.t.trim(), flow: flow, ask: ask, full: full }, document.querySelector(".ln-sheet")) !== false) sheetClose(); return; }
     learnIn({ chid: S.o.chid || (location.hash || "") + "|pick|" + hid(flow.join("\n")), t: S.t, flow: flow, ask: ask, why: S.o.why, src: S.o.src, link: S.o.link, full: full,
       key: S.o.key || ai.cid + "|pick|" + S.t.trim() }).then(function (ed) {
       sheetClose(); toast("러닝 노트 「체화」 탭에 보냈어요 — 흐름 " + flow.length + "줄" + (full ? " · 설명 그대로 " + Math.min(full.length, MAX_FULL).toLocaleString() + "자" : "") + " (맥이 볼트에 넣으면 보여요)");
@@ -266,6 +279,7 @@ var LN = window.LN && window.LN.addPick ? window.LN : (function () {
     if (!e.target.closest) return;
     var lb = e.target.closest("[data-learn]");
     if (lb) { e.preventDefault(); e.stopPropagation(); var o = {}; try { o = JSON.parse(lb.dataset.learn) || {}; } catch (x) {} if (!o.t && !(o.flow && o.flow.length)) { toast("보낼 글이 없어요."); return; } sheet(o); return; }
+    if (e.target.closest("[data-lnpick],[data-lnpickv]") && PICK && API.route) { var pr = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} pickBar().hidden = true; API.route(e.target.closest("[data-lnpickv]") ? "vocab" : "learn", pr); return; }   // 앱이 보내는 길을 맡음 (LN.route · 내 노트함 2026-12-19)
     if (e.target.closest("[data-lnpick]") && PICK) { var p = PICK; try { window.getSelection().removeAllRanges(); } catch (x) {} sheet({ t: p.title || shortT(linesOf(p.txt)[0] || ""), flow: p.txt, src: p.src || p.title || "고른 글" }); return; }
     var xb = e.target.closest("[data-lnext]");
     if (xb && PICK) { var px = PICK, ext = EXT.filter(function (x) { return x.key === xb.dataset.lnext; })[0]; e.preventDefault(); e.stopPropagation(); pickBar().hidden = true; if (ext) ext.run(px); return; }
@@ -292,6 +306,7 @@ var LN = window.LN && window.LN.addPick ? window.LN : (function () {
     if (e.target.closest("[data-lnvall]") && VS) { var va = VS.rows.every(function (r) { return r.on; }); VS.rows.forEach(function (r) { r.on = !va; }); return vPaint(); }
     if (e.target.closest("[data-lnpickx]")) { try { window.getSelection().removeAllRanges(); } catch (x) {} pickBar().hidden = true; return; }
     if (e.target.closest("[data-lnshok]")) return sheetSend();
+    var dt = SHEET && e.target.closest("[data-lndest]"); if (dt) { if (SHEET.o.onDest && dt.dataset.lndest !== SHEET.o.cur) SHEET.o.onDest(dt.dataset.lndest); return; }
     if (e.target.closest("[data-lnadd]") && SHEET) { SHEET.rows.push({ t: "", on: false }); /* 빈 줄은 안 감 — 글을 쓰면(8줄 안일 때) 저절로 체크 */ return rowsPaint(SHEET.rows.length - 1); }
     if (e.target.closest("[data-lnall]") && SHEET) { var all = SHEET.rows.every(function (r) { return r.on; }); SHEET.rows.forEach(function (r) { r.on = !all; }); return rowsPaint(); }
     if (e.target.closest("[data-lnshx]")) return sheetClose();
@@ -319,5 +334,6 @@ var LN = window.LN && window.LN.addPick ? window.LN : (function () {
   function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "ln-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
   function open() { return !!(SHEET || VS) || BUSY.some(function (f) { try { return !!f(); } catch (x) { return false; } }); }   // 창이 열려 있으면 앱이 본문을 다시 그리지 않게 (한글 조합 보호)
 
-  return { learnIn: learnIn, sheet: sheet, btn: btn, open: open, HINT: HINT, MAX_FLOW: MAX_FLOW, LEARN: LEARN, vsheet: vsheet, vbtn: vbtn, gloss: gloss, cardOf: cardOf, VOCAB: VOCAB, addPick: addPick, addBusy: addBusy, PICK_IN: PICK_IN, PICK_SKIP: PICK_SKIP, plain: plain, toast: toast };
+  var API = { learnIn: learnIn, sheet: sheet, btn: btn, open: open, HINT: HINT, MAX_FLOW: MAX_FLOW, LEARN: LEARN, vsheet: vsheet, vbtn: vbtn, gloss: gloss, cardOf: cardOf, VOCAB: VOCAB, addPick: addPick, addBusy: addBusy, PICK_IN: PICK_IN, PICK_SKIP: PICK_SKIP, plain: plain, toast: toast, route: null };   // route(kind "learn"|"vocab", pick) — 앱이 주면 고른 글 📒 · 🧠 단추가 그 앱의 보내기 창을 연다
+  return API;
 })();

@@ -1,0 +1,600 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>내 노트함</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/*@include theme.css*/
+/* 내 노트함 — 읽기 앱. 설계: 에이전트 볼트 프로젝트/내 노트함/UI·UX 설계.md 시안 B 「목록과 읽기 두 칸」(2026-12-19 고름).
+   1280: 목록 380 | 읽기(68ch) | 오른쪽 칸 320 (다 읽었으면 · 글 전체 보내기 · 이 글이 간 곳). 1100 아래는 오른쪽 칸이 읽기 안으로, 760 아래는 한 칸.
+   보낼 곳 색은 네 개(러닝 노트 · 단어장 · 프로젝트 · 내 노트)에만 쓴다. 글 크기 12 · 14 · 16 · 20 · 28. */
+:root{
+  --bg:#F4F2ED; --surface:#FFFFFF; --surface-2:#F9F8F4; --ink:#1C1B18; --muted:#5E5950; --line:#DFDAD0; --line-strong:#B4AC9E;
+  --accent:#2F6B5A; --accent-ink:#FFFFFF; --accent-bg:#E3EEE9; --mark:#FBEDB8; --mark-sent:#E7E4F7; --sel:#CFE3DA;
+  --ok:#2A7651; --ok-bg:#E2F1E8; --warn:#9A520F; --warn-bg:#FAEBD5; --info:#2D5A97; --info-bg:#E4ECF7; --bad:#B3261E;
+  --to-learn:#4B46B8; --to-vocab:#B4431A; --to-proj:#2D5A97; --to-brain:#2F6B5A;
+  --f-body:var(--g-font); --f-mono:var(--g-mono); --shadow:0 1px 2px rgba(28,27,24,.05),0 6px 18px rgba(28,27,24,.06);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#171614; --surface:#211F1C; --surface-2:#1C1B18; --ink:#F0ECE4; --muted:#B0A99C; --line:#37332D; --line-strong:#5A544A;
+  --accent:#7CC2AA; --accent-ink:#0E1F19; --accent-bg:#1F2F29; --mark:#4D4214; --mark-sent:#2C2A45; --sel:#24433A;
+  --ok:#74C99B; --ok-bg:#1D3326; --warn:#E7B26A; --warn-bg:#3A2C17; --info:#93B8EA; --info-bg:#1D2836; --bad:#F08A80;
+  --to-learn:#A9A5F4; --to-vocab:#F09A75; --to-proj:#93B8EA; --to-brain:#7CC2AA; --shadow:none;
+}}
+*{box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+::selection{background:var(--sel)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance;line-height:1.3}
+a{color:var(--accent)}
+.muted{color:var(--muted)} .tiny{font-size:12px} .small{font-size:14px} .num{font-variant-numeric:tabular-nums}
+.btn{min-height:44px}
+.btn.pri,.ln-sheet .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ln-sheet .must{color:var(--warn)}
+.btn.ghost{background:transparent}
+.btn.wide{width:100%;justify-content:center}
+.pill{white-space:nowrap}
+/* 머리말 — 왼쪽 [data-anav] 에 공통 뒤로 · 앞으로 · 홈, 오른쪽 위는 받침 묶음(#bc-top: 동기화 · Brainy · AI) 자리라 비운다 (큰바위와 같은 값) */
+header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);min-height:56px;display:flex;align-items:center;gap:10px;padding:6px 350px 6px 16px}
+@media (max-width:899px){header{padding:60px 16px 6px}}
+header .brand{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+header h1{font-size:20px;white-space:nowrap}
+header .brand{flex-wrap:wrap}
+header #mac{font-size:12px}
+[data-anav]{display:flex;gap:6px;flex:none}
+/* 세 칸 */
+#wrap{display:grid;grid-template-columns:380px minmax(0,1fr) 320px;min-height:calc(100vh - 57px)}
+#listcol{border-right:1px solid var(--line);background:var(--surface-2);display:flex;flex-direction:column;min-width:0}
+#list{flex:1;overflow:auto;padding:8px 10px 24px}
+#read{min-width:0;padding:24px 32px 64px;background:var(--surface)}
+#rail{border-left:1px solid var(--line);background:var(--surface-2);padding:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:761px){#listcol,#rail{position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto}#listcol{overflow:hidden}}
+@media (max-width:1099px){#wrap{grid-template-columns:340px minmax(0,1fr)}#rail{display:none}}
+@media (min-width:1100px){.inl{display:none!important}}
+/* 탭 — 넓은 창은 목록 칸 위, 폰은 아래 고정 */
+#tabbar{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+#tabbar a{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:var(--g-radius);font-size:14px;font-weight:700;color:var(--muted);text-decoration:none}
+#tabbar a.on{color:var(--accent);background:var(--accent-bg)}
+#tabbar a .n{font-size:12px;font-weight:600}
+/* 목록 */
+.seg{margin:4px 0 10px}
+.grp{margin:14px 2px 6px;font-size:12px;font-weight:700;color:var(--muted);display:flex;gap:6px;align-items:center}
+details.fold{margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+details.fold>summary{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;font-size:14px;font-weight:600;list-style:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"▸";color:var(--muted)} details.fold[open]>summary::before{content:"▾"}
+details.fold>.in{padding:0 6px 6px}
+.it{display:block;position:relative;padding:10px 12px;margin:4px 0;border-radius:12px;border:1px solid transparent;color:inherit;text-decoration:none;background:transparent}
+.it:hover{background:var(--surface)}
+.it.on{background:var(--surface);border-color:var(--accent);box-shadow:var(--shadow)}
+.it .t{font-size:14px;font-weight:700;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.it .g{font-size:12px;color:var(--muted);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.it .m{font-size:12px;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.it{display:flex;align-items:flex-start;gap:2px;padding:0}
+.it .lk{flex:1;min-width:0;display:block;padding:10px 12px 10px 4px;color:inherit;text-decoration:none}
+.it .sb{flex:none;width:44px;min-height:44px;border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;border-radius:10px}
+.it .sb[aria-pressed="true"]{color:#B8860B}
+.k.chatin{color:var(--to-learn);background:var(--mark-sent);border-color:transparent}
+.dot.ingest{background:var(--warn)}
+.tot a.ingest{border-left:4px solid var(--warn)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn.key{min-height:52px;font-size:15px;justify-content:center}
+.btn.key.learn{border-color:var(--to-learn);color:var(--to-learn)}
+.btn.key.ingest{border-color:var(--warn);color:var(--warn)}
+.btn.key:disabled{opacity:.7}
+.k{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.k.claude{color:var(--info);background:var(--info-bg);border-color:transparent}
+.k.brainy{color:var(--ok);background:var(--ok-bg);border-color:transparent}
+.k.wiki,.k.raw{color:var(--warn);background:var(--warn-bg);border-color:transparent}
+.due{font-size:12px;font-weight:700;color:var(--accent)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.dot.learn{background:var(--to-learn)}.dot.vocab{background:var(--to-vocab)}.dot.proj{background:var(--to-proj)}.dot.brain{background:var(--to-brain)}
+.empty{padding:28px 12px;text-align:center;color:var(--muted);font-size:14px}
+.more{margin:8px 2px}
+.search{display:flex;gap:6px;margin:6px 0 8px}
+.search input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:var(--g-radius);padding:0 12px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+/* 읽기 */
+.rd{max-width:68ch;margin:0 auto}
+.rd .top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--muted)}
+.rd h1{font-size:28px;margin:10px 0 6px}
+.rd .tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
+.body{font-size:16px;line-height:1.75}
+.body p,.body ul,.body ol,.body pre,.body blockquote,.body table{margin:0 0 12px}
+.body h2{font-size:20px;margin:22px 0 8px} .body h3{font-size:16px;margin:18px 0 6px}
+.body pre{white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px;font-family:var(--f-mono);font-size:13px}
+.body code{font-family:var(--f-mono);font-size:.9em;background:var(--surface-2);padding:0 4px;border-radius:4px}
+.body blockquote{border-left:3px solid var(--line-strong);padding-left:12px;color:var(--muted)}
+.body table{border-collapse:collapse;display:block;overflow-x:auto;font-size:14px}
+.body td,.body th{border:1px solid var(--line);padding:4px 8px;text-align:left}
+.turn{margin:0 0 18px}
+.turn .who{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;display:flex;gap:6px}
+.turn.me .tx{background:var(--accent-bg);border-radius:14px;padding:10px 14px}
+.turn.me .who{color:var(--accent)}
+details.turn.auto{border:1px dashed var(--line-strong);border-radius:12px;padding:0 12px}
+details.turn.auto>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;color:var(--muted)}
+.rep{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:12px 14px;margin:0 0 18px;background:var(--surface-2)}
+.rep b{display:block;font-size:14px;margin-bottom:4px}
+.rep ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.trunc{font-size:14px;color:var(--warn);background:var(--warn-bg);border-radius:10px;padding:8px 12px;margin:0 0 14px}
+.loading{color:var(--muted);font-size:14px;padding:24px 0}
+/* 오른쪽 칸 · 읽기 안 칸 */
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.box h2{font-size:14px;font-weight:700}
+.box .hint{font-size:12px;color:var(--muted);line-height:1.5}
+.sendgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sendbtn{min-height:64px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.sendbtn b{font-size:14px} .sendbtn span{font-size:12px;color:var(--muted)}
+.sendbtn.learn{border-left:4px solid var(--to-learn)}.sendbtn.vocab{border-left:4px solid var(--to-vocab)}.sendbtn.proj{border-left:4px solid var(--to-proj)}.sendbtn.brain{border-left:4px solid var(--to-brain)}
+.sendbtn:hover{border-color:var(--line-strong)}
+.went{display:flex;flex-direction:column;gap:8px}
+.went .w{border-radius:10px;padding:8px 10px;background:var(--surface-2);font-size:14px;display:grid;gap:2px}
+.went .w .h{display:flex;gap:6px;align-items:center;font-weight:700;flex-wrap:wrap}
+.went .w.bad{background:var(--warn-bg)} .went .w.wait{opacity:.8}
+.went .w a{font-size:14px}
+.stopnote{font-size:12px;color:var(--muted)}
+.inl{margin:28px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+.inl .box{margin-bottom:10px}
+/* 보낸 곳 */
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.tot a{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.tot a b{font-size:20px} .tot a span{font-size:12px;color:var(--muted)}
+.tot a.on{border-color:var(--accent);box-shadow:var(--shadow)}
+.tot a.learn{border-left:4px solid var(--to-learn)}.tot a.vocab{border-left:4px solid var(--to-vocab)}.tot a.proj{border-left:4px solid var(--to-proj)}.tot a.brain{border-left:4px solid var(--to-brain)}
+/* 폰 */
+#rbar{display:none}
+@media (max-width:760px){
+  #wrap{display:block}
+  #listcol{border-right:0;background:var(--bg)}
+  #list{padding:8px 12px calc(84px + env(safe-area-inset-bottom,0px))}
+  #tabbar{position:fixed;left:0;right:0;bottom:0;z-index:7;border-top:1px solid var(--line);border-bottom:0;background:var(--surface);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+  #read{padding:16px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+  body.reading #listcol,body.reading #tabbar{display:none}
+  body:not(.reading) #read{display:none}
+  body.reading #rbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:7;gap:6px;background:var(--surface);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+  #rbar .btn{flex:1 1 0;flex-direction:column;gap:0;min-height:52px;font-size:14px;padding:4px 6px}
+  #rbar .btn small{font-size:12px;font-weight:500;opacity:.85}
+  .rd h1{font-size:22px}
+  .inl .act-review{display:none}
+}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2200;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center;max-width:min(92vw,520px);box-shadow:var(--shadow)}
+#toast button{min-height:36px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:0 10px;font:inherit;font-weight:700;cursor:pointer}
+.ln-sheet textarea,.ln-sheet input,.ln-sheet select{font:inherit;font-size:16px}
+.ln-sheet .row2{display:grid;grid-template-columns:1fr 1.6fr;gap:6px}
+.ln-sheet .areas{display:flex;flex-wrap:wrap;gap:6px}
+.ln-sheet .areas .chip{min-height:44px}
+.ln-sheet .must{color:var(--warn);font-weight:700}
+/*@include learn-note.css*/
+</style>
+</head>
+<body>
+<header id="hd">
+  <span data-anav></span>
+  <div class="brand"><h1>내 노트함</h1><span id="mac" class="pill" role="status">맥 확인 중…</span></div>
+</header>
+<div id="wrap">
+  <section id="listcol" aria-label="글 목록">
+    <nav id="tabbar" aria-label="화면">
+      <a href="#today" data-v="in">받은 글 <span class="n" data-n="in"></span></a>
+      <a href="#box" data-v="box">서랍 <span class="n" data-n="box"></span></a>
+      <a href="#sent" data-v="sent">보낸 곳 <span class="n" data-n="sent"></span></a>
+    </nav>
+    <div id="list"></div>
+  </section>
+  <main id="read" tabindex="-1" aria-label="읽기"></main>
+  <aside id="rail" aria-label="이 글로 할 일"></aside>
+</div>
+<div id="rbar" role="toolbar" aria-label="이 글로 할 일"></div>
+<div id="toast" role="status" hidden></div>
+
+<script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/*@include common.js*/
+</script>
+<script>
+/* 내 노트함 — 오늘 읽은 대화 · 들어온 글을 한 곳에서 읽고, 다시 읽을 것만 간격 맞춰 다시 보고, 필요한 줄을 네 곳(러닝 노트 · 단어장 · 프로젝트·태스크 · 내 노트)으로 보낸다.
+   정본: 볼트. 앱은 읽기 + 요청 쓰기만 — nb.data/main(목록) · nb.state/main(★ · 다시 읽기 · 보낸 기록 사본) · nb.body/<id>(본문, BRAINY.fetch) 은 맥 notes_app.py 가 올린다.
+   앱이 쓰는 것은 nb.req/<id> 하나 — {kind: mark(★ · 다시 읽기 · 그만 보기 · 들어옴에서 빼기) | body(본문 올려 줘) | send(보내기), status "올림"}. 맥이 볼트 「4_Outputs/내 노트함 앱/상태.json」에 넣고 「끝」/「실패」.
+   화면은 맥 상태 + 아직 안 끝난 요청을 겹쳐 그린다(누르면 바로 보임). 상태 문서를 앱이 덮어쓰지 않는다 (앱 규칙 「만들 때」 19).
+   다시 읽기 간격: 내일 → 3일 → 1주 → 한 달 → 석 달. 하루 7장. 「오늘 다시 읽을 것」에는 「다시 읽기에 넣기」를 누른 글만. 코드에 실제 대화 글은 넣지 않는다. */
+const LADDER = [1, 3, 7, 30, 90], LADDER_L = ["내일", "3일 뒤", "1주 뒤", "한 달 뒤", "석 달 뒤"], DAY_MAX = 7, IN_DAYS = 14;
+const KIND = { chatin: "채팅에서", claude: "Claude 대화", brainy: "Brainy 앱", wiki: "위키", raw: "원자료", auto: "자동 실행", other: "다른 AI" };
+const TO = { learn: { n: "러닝 노트", i: "📒", s: "외울 흐름으로 (체화)" }, vocab: { n: "단어장", i: "🔤", s: "모르는 말 · 뜻" }, proj: { n: "프로젝트·태스크", i: "📁", s: "태스크 재료 · 새 태스크" }, brain: { n: "내 노트", i: "🌱", s: "내 말로 한 줄 → 씨앗" }, ingest: { n: "인제스트", i: "📥", s: "위키에 흡수" } };
+const SENDK = ["learn", "vocab", "proj", "brain"];
+let DATA = null, ST = null, REQ = {}, LIVE = false, db = null, BODY = {}, BODYREQ = {}, LAST_LIST = "#today", MORE = {}, Q = "", BOXF = "all";
+const pad = n => String(n).padStart(2, "0");
+const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
+const addDays = (k, n) => { const t = new Date(k + "T12:00:00"); t.setDate(t.getDate() + n); return dayKey(t); };
+const daysAgo = k => Math.round((new Date(dayKey() + "T12:00:00") - new Date(String(k).slice(0, 10) + "T12:00:00")) / 864e5);
+const md = k => { const m = String(k || "").match(/^\d{4}-(\d\d)-(\d\d)/); return m ? +m[1] + "/" + +m[2] : ""; };
+const nowIso = () => new Date().toISOString();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const ago = iso => { if (!iso) return ""; const m = Math.round((Date.now() - new Date(iso)) / 6e4); return isNaN(m) ? "" : m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
+const $ = s => document.querySelector(s);
+const wide = () => matchMedia("(min-width:761px)").matches;
+
+function toast(m, undo) {
+  const t = $("#toast"); t.innerHTML = "<span></span>"; t.firstChild.textContent = m;
+  if (undo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "되돌리기"; b.onclick = () => { t.hidden = true; undo(); }; t.appendChild(b); }
+  t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, undo ? 5000 : 3800);
+}
+
+/* ── 상태 = 맥 사본 + 아직 안 끝난 요청 ── */
+function view() {
+  const s = ST || {}, v = { star: Object.assign({}, s.star), review: Object.assign({}, s.review), stop: Object.assign({}, s.stop), out: Object.assign({}, s.out) };
+  Object.values(REQ).filter(r => r.kind === "mark" && r.status === "올림").sort((a, b) => (a.at > b.at ? 1 : -1)).forEach(r => {
+    ["star", "stop", "out"].forEach(k => { if (k in r) { if (r[k]) v[k][r.id] = 1; else delete v[k][r.id]; } });
+    if ("review" in r) { if (r.review) v.review[r.id] = r.review; else delete v.review[r.id]; }
+  });
+  return v;
+}
+function sentList() {   // 맥 기록 + 요청(넣는 중 · 막 끝남) — rid 로 겹침 없앰
+  const have = {}, out = [];
+  ((ST && ST.sent) || []).forEach(s => { have[s.rid] = 1; out.push(s); });
+  Object.entries(REQ).forEach(([rid, r]) => {
+    if ((r.kind !== "send" && r.kind !== "ingest") || have[rid]) return;
+    const res = r.result || {};
+    out.push({ rid, id: r.id, to: r.kind === "ingest" ? "ingest" : r.to, pages: res.pages, at: r.doneAt || r.at, title: r.title, pick: (r.text || "").slice(0, 120), file: res.file || "", link: res.link || "", ok: r.status === "끝" ? !!res.ok : r.status === "실패" ? false : null, msg: r.status === "올림" ? (r.kind === "ingest" ? "맥이 받기를 기다리는 중…" : "맥이 넣는 중…") : r.status === "도는 중" ? "위키에 흡수하는 중… (몇 분 걸려요)" : res.msg || "" });
+  });
+  return out.sort((a, b) => (a.at < b.at ? 1 : -1));
+}
+function items() { return (DATA && DATA.items) || []; }
+function byId(id) { return items().find(x => x.id === id) || null; }
+function inBox(it, v) { return v.star[it.id] || v.review[it.id] || v.stop[it.id] || ["chatin", "claude", "brainy", "wiki", "raw"].includes(it.k); }
+function dueList(v) {
+  const t = dayKey();
+  return Object.entries(v.review).filter(([id, e]) => e && e.due <= t && !v.stop[id]).sort((a, b) => (a[1].due > b[1].due ? 1 : a[1].due < b[1].due ? -1 : 0)).map(([id, e]) => ({ it: byId(id) || { id, t: "(목록 밖으로 나간 글)", g: "", k: "other", d: "" }, e }));
+}
+function inList(v) { return items().filter(it => daysAgo(it.d) <= IN_DAYS && !v.out[it.id] && (it.k === "chatin" || (!v.review[it.id] && !v.stop[it.id]))); }   // 채팅에서 넣은 글은 다시 읽기에 들어 있어도 받은 글 맨 위에
+function ingestOf(id) {   // 인제스트 상태 — 맥 사본 + 안 끝난 요청
+  const p = Object.entries(REQ).filter(([, r]) => r.kind === "ingest" && r.id === id && (r.status === "올림" || r.status === "도는 중"))[0];
+  if (p) return { status: "도는 중" };
+  const m = ((ST && ST.ingest) || {})[id];
+  if (m) return m;
+  const f = Object.values(REQ).filter(r => r.kind === "ingest" && r.id === id).sort((a, b) => (a.at < b.at ? 1 : -1))[0];   // 맥 사본이 오기 전 — 요청 결과로
+  return f ? { status: f.status === "끝" && f.result && f.result.ok ? "됨" : "실패" } : null;
+}
+
+/* ── 요청 쓰기 ── */
+function req(o) {
+  if (!db) { toast("저장소에 연결된 뒤 할 수 있어요 — 새로고침해 주세요."); return null; }
+  const rid = uid(), d = Object.assign({ status: "올림", at: nowIso() }, o);
+  REQ[rid] = d; render();
+  db.doc("nb.req/" + rid).set(d).catch(() => { delete REQ[rid]; render(); toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); });
+  return rid;
+}
+function mark(id, patch, msg, undoPatch) {
+  if (!req(Object.assign({ kind: "mark", id }, patch))) return;
+  if (msg) toast(msg, undoPatch ? () => req(Object.assign({ kind: "mark", id }, undoPatch)) : null);
+}
+function reviewAct(id, act) {
+  const v = view(), e = v.review[id] || null, t = dayKey();
+  if (act === "add") return mark(id, { review: { lv: 0, due: addDays(t, 1), n: 0, last: t }, stop: false }, "다시 읽기에 넣었어요 — 내일 「오늘 다시 읽을 것」에 나와요", { review: null });
+  if (!e) return;
+  if (act === "done") { const lv = Math.min(e.lv + 1, LADDER.length - 1); return mark(id, { review: { lv, due: addDays(t, LADDER[lv]), n: (e.n || 0) + 1, last: t } }, "다 읽었어요 — 다음은 " + LADDER_L[lv], { review: e }); }
+  if (act === "again") return mark(id, { review: { lv: 0, due: addDays(t, 1), n: (e.n || 0) + 1, last: t } }, "내일 다시 볼게요", { review: e });
+  if (act === "stop") return mark(id, { review: null, stop: true }, "다시 읽기에서 뺐어요 — 서랍에는 그대로 있어요", { review: e, stop: false });
+}
+
+/* ── 주소 ── */
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1) || "today"), [a, b] = h.split("/");
+  if (a === "n" && b) return { v: "n", id: b };
+  if (a === "in") return { v: "in", seg: "new" };
+  if (a === "box") return { v: "box" };
+  if (a === "fav") return { v: "box", fav: true };
+  if (a === "sent") return { v: "sent", to: TO[b] ? b : "" };
+  return { v: "in", seg: "today" };
+}
+
+/* ── 그리기 ── */
+let RT = 0;
+function render() {
+  if ((window.LN && LN.open && LN.open()) || (document.activeElement && document.activeElement.closest && document.activeElement.closest(".search"))) { clearTimeout(RT); RT = setTimeout(render, 1200); return; }
+  const r = route(), v = view();
+  if (r.v !== "n") LAST_LIST = location.hash || "#today";
+  const lr = r.v === "n" ? route0(LAST_LIST) : r;
+  document.body.classList.toggle("reading", r.v === "n");
+  document.querySelectorAll("#tabbar a").forEach(a => { const on = a.dataset.v === lr.v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  const due = dueList(v), inn = inList(v);
+  $('[data-n="in"]').textContent = due.length + inn.filter(i => i.k !== "auto" && i.k !== "other").length || "";
+  $('[data-n="box"]').textContent = "";
+  $('[data-n="sent"]').textContent = "";
+  renderMac();
+  renderList(lr, v, due, inn, r.id);
+  renderRead(r, v);
+}
+function route0(h) { const s = location.hash; history.replaceState(history.state, "", h); const r = route(); history.replaceState(history.state, "", s); return r; }
+function renderMac() {
+  const el = $("#mac"), at = (ST && ST.okAt) || (DATA && DATA.okAt), m = at ? (Date.now() - new Date(at)) / 6e4 : Infinity, fail = (ST && ST.fail) || 0;
+  el.textContent = !at ? (LIVE ? "맥이 아직 목록을 안 올렸어요" : "맥 확인 중…") : m > 30 ? "맥이 " + ago(at).replace(" 전", "") + "째 조용해요 — 보낸 건 맥이 켜지면 들어가요" : "맥 " + ago(at) + (fail ? " · 실패 " + fail : "");
+  el.style.color = at && m <= 30 && !fail ? "" : "var(--warn)";
+}
+function itemRow(it, v, cur, extra) {
+  const sent = sentList().filter(s => s.id === it.id && s.ok), dots = [...new Set(sent.map(s => s.to))].map(t => '<span class="dot ' + t + '" title="' + esc(TO[t].n) + '로 보냄"></span>').join("");
+  const e = v.review[it.id];
+  return '<div class="it' + (it.id === cur ? " on" : "") + '"><button type="button" class="sb" data-star="' + it.id + '" aria-pressed="' + !!v.star[it.id] + '" aria-label="' + (v.star[it.id] ? "즐겨찾기 빼기" : "즐겨찾기") + '">' + (v.star[it.id] ? "★" : "☆") + '</button><a class="lk" href="#n/' + it.id + '"' + (it.id === cur ? ' aria-current="true"' : "") + ">" +
+    '<div class="t">' + esc(it.t) + "</div>" +
+    (it.g ? '<div class="g">' + esc(it.g) + "</div>" : "") +
+    '<div class="m"><span class="k ' + it.k + '">' + esc(it.k === "other" || it.k === "auto" ? it.tool || KIND[it.k] : KIND[it.k]) + "</span><span class=num>" + md(it.d) + (it.tm ? " " + esc(it.tm) : "") + "</span>" + (it.n ? "<span>" + it.n + "턴</span>" : "") +
+    (e && !extra ? '<span class="due">다시 ' + md(e.due) + "</span>" : "") + (extra || "") + dots + "</div></a></div>";
+}
+function renderList(r, v, due, inn, cur) {
+  const L = $("#list"); let h = "";
+  if (!DATA) { L.innerHTML = '<p class="empty">' + (LIVE ? "맥이 아직 목록을 안 올렸어요. 맥이 켜져 있으면 1분 안에 와요." : "불러오는 중…") + "</p>"; return; }
+  if (r.v === "in") {
+    const nNew = inn.filter(i => i.k !== "auto" && i.k !== "other").length;   // 채팅에서 넣은 글 포함
+    h += '<div class="seg" role="tablist" aria-label="받은 글"><button type="button" role="tab" aria-selected="' + (r.seg === "today") + '" class="' + (r.seg === "today" ? "on" : "") + '" data-go="#today">오늘 다시 ' + due.length + '</button><button type="button" role="tab" aria-selected="' + (r.seg === "new") + '" class="' + (r.seg === "new" ? "on" : "") + '" data-go="#in">새로 들어옴 ' + nNew + "</button></div>";
+    if (r.seg === "today") {
+      if (!due.length) h += '<p class="empty">오늘 다시 읽을 글이 없어요.<br>읽다가 「다시 읽기에 넣기」를 누른 글만 여기 와요 — 내일 → 3일 → 1주 → 한 달 → 석 달.</p>';
+      const show = MORE.today ? due : due.slice(0, DAY_MAX);
+      h += show.map(x => itemRow(x.it, v, cur, '<span class="due">' + (x.e.n ? x.e.n + "번 읽음" : "처음 다시") + "</span>")).join("");
+      if (due.length > DAY_MAX && !MORE.today) h += '<button type="button" class="btn more wide" data-more="today">하루 ' + DAY_MAX + "장 다 했어요 · 더 읽기 (" + (due.length - DAY_MAX) + ")</button>";
+    } else {
+      const g = k => inn.filter(i => i.k === k);
+      const grp = (title, list, open) => list.length ? '<div class="grp">' + title + " · " + list.length + "</div>" + list.slice(0, MORE[title] ? 999 : 30).map(i => itemRow(i, v, cur)).join("") + (list.length > 30 && !MORE[title] ? '<button type="button" class="btn more wide" data-more="' + esc(title) + '">더 보기 (' + (list.length - 30) + ")</button>" : "") : "";
+      const fold = (title, list, note) => list.length ? '<details class="fold"' + (list.some(i => i.id === cur) ? " open" : "") + "><summary>" + title + ' <span class="muted">' + list.length + '</span></summary><div class="in">' + (note ? '<p class="tiny muted" style="padding:0 6px">' + note + "</p>" : "") + list.slice(0, 60).map(i => itemRow(i, v, cur)).join("") + "</div></details>" : "";
+      h += grp("채팅에서 넣은 글", g("chatin")) + grp("내가 쓴 Claude 대화", g("claude")) + grp("Brainy 앱", g("brainy")) + grp("새 인제스트 · 위키", g("wiki")) + fold("원자료(raw)", g("raw"));
+      h += fold("자동 실행 대화", g("auto"), "예약 · 맡긴 일이 스스로 돈 대화예요. ★를 누르면 서랍에 남아요.") + fold("다른 AI 대화 (ChatGPT · Codex)", g("other"), "★를 누른 것만 서랍에 들어가요.");
+      if (!nNew && !g("auto").length && !g("other").length) h += '<p class="empty">최근 ' + IN_DAYS + "일 새 글을 다 정리했어요.</p>";
+    }
+  } else if (r.v === "box") {
+    const F = { all: "전체", star: "★", chatin: "채팅에서", review: "다시 읽기 중", claude: "Claude", brainy: "Brainy", ingest: "인제스트", other: "다른 AI" };
+    let list = items().filter(it => inBox(it, v));
+    const f = r.fav ? "star" : BOXF, base = list, cntF = k => k === "star" ? base.filter(i => v.star[i.id]).length : k === "chatin" ? base.filter(i => i.k === "chatin").length : 0;
+    if (f === "star") list = list.filter(i => v.star[i.id]); else if (f === "review") list = list.filter(i => v.review[i.id]);
+    else if (f === "ingest") list = list.filter(i => i.k === "wiki" || i.k === "raw"); else if (f !== "all") list = list.filter(i => i.k === f);
+    if (Q) { const q = Q.toLowerCase(); list = list.filter(i => (i.t + " " + i.g).toLowerCase().includes(q)); }
+    h += '<div class="search"><input type="search" placeholder="서랍에서 찾기" aria-label="서랍에서 찾기" value="' + esc(Q) + '" data-q></div>';
+    h += '<div class="chips" role="group" aria-label="서랍 거르기">' + Object.entries(F).map(([k, n]) => '<button type="button" class="chip" aria-pressed="' + (f === k) + '" data-boxf="' + k + '">' + n + (k === "star" || k === "chatin" ? " " + cntF(k) : "") + "</button>").join("") + "</div>";
+    h += '<p class="tiny muted">' + (f === "star" ? "★ 즐겨찾기 — 주소 #fav 로 언제든 · " : "채팅에서 넣은 글 · Claude · Brainy 대화 · 새 인제스트는 저절로, ChatGPT 등은 ★한 것만 · ") + list.length + "개</p>";
+    h += list.slice(0, MORE.box ? 2000 : 80).map(i => itemRow(i, v, cur)).join("") || '<p class="empty">맞는 글이 없어요.</p>';
+    if (list.length > 80 && !MORE.box) h += '<button type="button" class="btn more wide" data-more="box">더 보기 (' + (list.length - 80) + ")</button>";
+  } else if (r.v === "sent") {
+    const all = sentList(), cnt = t => all.filter(s => s.to === t && s.ok).length;
+    h += '<div class="tot">' + Object.keys(TO).map(t => '<a class="' + t + (r.to === t ? " on" : "") + '" href="#sent' + (r.to === t ? "" : "/" + t) + '"><b class=num>' + cnt(t) + "</b><span>" + TO[t].i + " " + TO[t].n + "</span></a>").join("") + "</div>";
+    const list = all.filter(s => !r.to || s.to === r.to);
+    h += list.length ? '<div class="went">' + list.slice(0, 200).map(s => wentRow(s, true)).join("") + "</div>" : '<p class="empty">아직 보낸 글이 없어요. 읽다가 「다른 곳으로 보내기」를 눌러 보세요.</p>';
+  }
+  L.innerHTML = h;
+  const on = L.querySelector(".it.on"); if (on && wide() && !renderList.seen) { on.scrollIntoView({ block: "nearest" }); renderList.seen = 1; }
+}
+function wentRow(s, withTitle) {
+  const st = s.ok === null ? "wait" : s.ok ? "" : "bad";
+  return '<div class="w ' + st + '"><div class="h"><span class="dot ' + s.to + '"></span>' + TO[s.to].i + " " + esc(TO[s.to].n) + ' <span class="muted tiny num">' + md(s.at) + " " + (s.at ? new Date(s.at).toTimeString().slice(0, 5) : "") + "</span>" + (s.ok === false ? ' <span class="pill" style="color:var(--warn)">안 됨</span>' : s.ok === null ? ' <span class="pill">넣는 중</span>' : "") + "</div>" +
+    (withTitle && s.id ? '<a href="#n/' + esc(s.id) + '">' + esc(s.title || "원래 글") + "</a>" : "") +
+    (s.msg ? '<span class="tiny muted">' + esc(s.msg) + "</span>" : "") + ((s.pages || []).length > 1 ? '<span class="tiny muted">' + s.pages.slice(0, 6).map(p => esc(p.split("/").pop().replace(/\.md$/, ""))).join(" · ") + (s.pages.length > 6 ? " 외 " + (s.pages.length - 6) : "") + "</span>" : "") + (s.link ? '<a href="' + esc(s.link) + '">볼트에서 열기 ›</a>' : "") + "</div>";
+}
+
+/* ── 읽기 ── */
+function mdHtml(src) {   // 작은 마크다운 → HTML (모든 글은 먼저 esc)
+  const lines = String(src || "").replace(/\r/g, "").split("\n"), out = []; let list = null, code = null, para = [];
+  const inline = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => "<u>" + (b || a) + "</u>").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const flush = () => { if (para.length) { out.push("<p>" + para.map(inline).join("<br>") + "</p>"); para = []; } if (list) { out.push("</" + list + ">"); list = null; } };
+  for (const l of lines) {
+    if (code !== null) { if (/^```/.test(l)) { out.push("<pre>" + esc(code) + "</pre>"); code = null; } else code += (code ? "\n" : "") + l; continue; }
+    if (/^```/.test(l)) { flush(); code = ""; continue; }
+    let m;
+    if ((m = l.match(/^(#{1,6})\s+(.*)$/))) { flush(); const n = Math.min(3, Math.max(2, m[1].length)); out.push("<h" + n + ">" + inline(m[2]) + "</h" + n + ">"); continue; }
+    if ((m = l.match(/^\s*(?:[-*+]|(\d+)[.)])\s+(.*)$/))) { if (para.length) { out.push("<p>" + para.map(inline).join("<br>") + "</p>"); para = []; } const t = m[1] ? "ol" : "ul"; if (list !== t) { if (list) out.push("</" + list + ">"); out.push("<" + t + ">"); list = t; } out.push("<li>" + inline(m[2]) + "</li>"); continue; }
+    if ((m = l.match(/^>\s?(.*)$/))) { flush(); out.push("<blockquote>" + inline(m[1]) + "</blockquote>"); continue; }
+    if (/^\|.*\|\s*$/.test(l)) { flush(); if (/^\|[\s:|-]+\|\s*$/.test(l)) continue; const cells = l.trim().slice(1, -1).split("|"); const last = out[out.length - 1]; const row = "<tr>" + cells.map(c => "<td>" + inline(c.trim()) + "</td>").join("") + "</tr>"; if (last && last.endsWith("</table>")) out[out.length - 1] = last.slice(0, -8) + row + "</table>"; else out.push("<table>" + row + "</table>"); continue; }
+    if (!l.trim() || /^---+$/.test(l)) { flush(); continue; }
+    if (list) { out.push("</" + list + ">"); list = null; }
+    para.push(l);
+  }
+  if (code !== null) out.push("<pre>" + esc(code) + "</pre>");
+  flush(); return out.join("");
+}
+function bodyHtml(b, it) {
+  if (!b) return "";
+  let h = b.trunc ? '<p class="trunc">글이 길어 앞부분만 가져왔어요 — 끝까지는 「볼트에서 열기」로.</p>' : "";
+  if (b.md != null) return h + mdHtml(b.md);
+  const reps = (b.reports || []).slice();
+  (b.turns || []).forEach((t, i) => {
+    const who = t.who === "me" ? "나" : t.who === "auto" ? "자동 전달" : it && it.k === "brainy" ? "Brainy" : (it && it.tool) || "AI";
+    if (t.who === "auto") { h += '<details class="turn auto"><summary>자동 전달 · ' + esc(t.at || "") + " — 펼쳐 보기</summary>" + mdHtml(t.text) + "</details>"; return; }
+    h += '<div class="turn ' + t.who + '"><div class="who">' + esc(who) + ' <span class="num">' + esc(t.at || "") + '</span></div><div class="tx">' + mdHtml(t.text) + "</div></div>";
+    if (t.who === "ai") { const nx = (b.turns[i + 1] || {}).at; while (reps.length && reps[0].at === t.at && (!nx || nx !== t.at || true)) { const r = reps.shift(); h += repHtml(r); break; } }
+  });
+  return h + reps.map(repHtml).join("");
+}
+function repHtml(r) {
+  return '<div class="rep"><b>✅ 이번에 한 일</b>' + (r.say ? "<div>" + esc(r.say) + "</div>" : "") + ((r.done || []).length ? "<ul>" + r.done.map(d => "<li>" + (d.part ? "<b style=display:inline>" + esc(d.part) + "</b> — " : "") + esc(d.what) + "</li>").join("") + "</ul>" : "") + (r.next ? '<div class="tiny muted" style="margin-top:6px">다음: ' + esc(r.next) + "</div>" : "") + "</div>";
+}
+function needBody(id) {
+  if (BODY[id] !== undefined || BODYREQ[id] || !window.BRAINY || !BRAINY.fetch) return;
+  BODYREQ[id] = "get";
+  BRAINY.fetch("nb.body/" + id).then(b => {
+    if (b) { BODY[id] = b; BODYREQ[id] = 0; renderRead(route(), view()); return; }
+    BODYREQ[id] = req({ kind: "body", id }) || "x";   // 맥에 본문 올려 달라 — 「끝」이 오면 다시 받는다
+    renderRead(route(), view());
+  }, () => { BODYREQ[id] = 0; BODY[id] = null; renderRead(route(), view()); });
+}
+let READ_SIG = "";
+function renderRead(r, v) {
+  const R = $("#read"), rail = $("#rail");
+  if (r.v !== "n") {
+    READ_SIG = "";
+    R.innerHTML = '<div class="rd"><p class="empty" style="padding-top:20vh">왼쪽에서 글을 고르면 여기서 읽어요.<br><span class="tiny">읽다가 줄을 고르면(드래그 · 폰은 길게 누르기) 그 줄만 다른 곳으로 보낼 수 있어요.</span></p></div>';
+    rail.innerHTML = '<div class="box"><h2>이 앱 쓰는 법</h2><p class="hint">① 받은 글에서 읽고 ② 다시 볼 글만 「다시 읽기에 넣기」 ③ 필요한 줄은 「다른 곳으로 보내기」. 보낸 곳은 「보낸 곳」 탭과 글마다 「이 글이 간 곳」에 남아요.</p></div>';
+    $("#rbar").innerHTML = ""; return;
+  }
+  const it = byId(r.id), b = BODY[r.id];
+  if (b === undefined) needBody(r.id);
+  const went = sentList().filter(s => s.id === r.id), e = v.review[r.id];
+  const sig = JSON.stringify([r.id, !!it, b && b.at, BODYREQ[r.id] || 0, went.map(s => s.rid + s.ok + s.msg), e, v.star[r.id], v.stop[r.id], v.out[r.id], ingestOf(r.id)]);
+  const acts = actHtml(r.id, it, v);
+  rail.innerHTML = acts; $("#rbar").innerHTML = barHtml(r.id, it, v);
+  if (sig === READ_SIG) return;
+  const bodyChanged = !READ_SIG || JSON.parse(READ_SIG)[0] !== r.id || JSON.parse(READ_SIG)[2] !== (b && b.at);
+  READ_SIG = sig;
+  const head = '<div class="top"><span class="k ' + (it ? it.k : "") + '">' + esc(it ? (it.k === "other" || it.k === "auto" ? it.tool || KIND[it.k] : KIND[it.k]) : "글") + "</span>" + (it ? '<span class="num">' + md(it.d) + (it.tm ? " " + esc(it.tm) : "") + "</span>" + (it.n ? "<span>" + it.n + "턴</span>" : "") : "") + (e ? '<span class="due">다시 읽기 ' + md(e.due) + "</span>" : "") + "</div>" +
+    "<h1>" + esc(it ? it.t : "글") + "</h1>" +
+    '<div class="tools"><button type="button" class="btn" data-star="' + r.id + '" aria-pressed="' + !!v.star[r.id] + '">' + (v.star[r.id] ? "★ 별표 뺌" : "☆ 별표") + "</button>" +
+    (b && b.p ? '<a class="btn ghost" href="' + esc("obsidian://open?vault=" + encodeURIComponent("최동욱 볼트") + "&file=" + encodeURIComponent(b.p)) + '">볼트에서 열기 ›</a>' : "") + "</div>";
+  const inl = '<div class="inl">' + acts + "</div>";
+  let bodyH;
+  if (b === undefined) bodyH = '<p class="loading">' + (BODYREQ[r.id] && BODYREQ[r.id] !== "get" ? "맥에서 본문을 가져오는 중… (맥이 켜져 있으면 10초 안에)" : "불러오는 중…") + "</p>";
+  else if (b === null) bodyH = '<p class="loading">본문을 못 받았어요 — 인터넷 연결을 보고 새로고침해 주세요.</p>';
+  else bodyH = bodyHtml(b, it);
+  if (bodyChanged || !R.querySelector(".body")) {
+    R.innerHTML = '<article class="rd">' + head + '<div class="body" data-learnpick data-pxscope="n:' + esc(r.id) + '">' + bodyH + '</div><div class="inlwrap">' + inl + "</div></article>";
+    if (!wide()) window.scrollTo(0, 0); else R.scrollTop = 0;
+  } else {
+    R.querySelector(".top").outerHTML = head.slice(0, head.indexOf("<h1>"));
+    R.querySelector(".tools").outerHTML = head.slice(head.indexOf('<div class="tools">'));
+    R.querySelector(".inlwrap").innerHTML = inl;
+  }
+}
+function keysHtml(id, it) {   // 글마다 바로 누르는 키 두 개 — 📒 러닝 노트로 · 📥 인제스트
+  const g = ingestOf(id), can = it && it.k !== "wiki" && it.k !== "raw";
+  return '<button type="button" class="btn key learn" data-send="learn">📒 러닝 노트로</button>' +
+    (can ? '<button type="button" class="btn key ingest" data-ingest="' + id + '"' + (g && (g.status === "도는 중" || g.status === "됨") ? " disabled" : "") + ">" + (g && g.status === "도는 중" ? "📥 인제스트 하는 중…" : g && g.status === "됨" ? "📥 인제스트 됨" : g && g.status === "실패" ? "📥 인제스트 다시" : "📥 인제스트") + "</button>" : "");
+}
+function actHtml(id, it, v) {
+  const e = v.review[id], t = dayKey(); let rv = "";
+  if (e && e.due <= t) {
+    const nl = Math.min(e.lv + 1, LADDER.length - 1);
+    rv = '<h2>다 읽었으면</h2><button type="button" class="btn pri wide" data-rv="done" data-id="' + id + '">다 읽음 · ' + LADDER_L[nl] + '</button><button type="button" class="btn wide" data-rv="again" data-id="' + id + '">다시 · 내일</button><button type="button" class="btn ghost wide" data-rv="stop" data-id="' + id + '">그만 보기</button><p class="stopnote">그만 보기는 다시 읽기에서만 빠지고, 글은 서랍에 남아요.</p>';
+  } else if (e) {
+    rv = '<h2>다시 읽기 중</h2><p class="hint">다음 다시 읽기: <b class="num">' + md(e.due) + "</b> · " + (e.n || 0) + '번 읽음</p><button type="button" class="btn ghost wide" data-rv="stop" data-id="' + id + '">그만 보기</button><p class="stopnote">그만 보기는 다시 읽기에서만 빠지고, 글은 서랍에 남아요.</p>';
+  } else {
+    rv = '<h2>다시 볼 글인가요?</h2><button type="button" class="btn pri wide" data-rv="add" data-id="' + id + '">' + (v.stop[id] ? "다시 읽기에 다시 넣기" : "다시 읽기에 넣기") + '</button><p class="hint">내일 → 3일 → 1주 → 한 달 → 석 달 뒤에 「오늘 다시 읽을 것」에 나와요.</p>' +
+      (it && !v.out[id] && daysAgo(it.d) <= IN_DAYS ? '<button type="button" class="btn ghost wide" data-outin="' + id + '">들어옴에서 빼기</button><p class="stopnote">들어옴 목록에서만 빠지고 서랍에 남아요.</p>' : "");
+  }
+  const went = sentList().filter(s => s.id === id);
+  return '<div class="box act-review">' + rv + "</div>" +
+    '<div class="box"><h2>글 전체 보내기 <span class="tiny muted">— 줄을 고르면 그 줄만</span></h2><div class="keys">' + keysHtml(id, it) + '</div><div class="sendgrid">' + SENDK.map(k => '<button type="button" class="sendbtn ' + k + '" data-send="' + k + '"><b>' + TO[k].i + " " + TO[k].n + "</b><span>" + TO[k].s + "</span></button>").join("") + "</div></div>" +
+    '<div class="box"><h2>이 글이 간 곳</h2>' + (went.length ? '<div class="went">' + went.map(s => wentRow(s, false)).join("") + "</div>" : '<p class="hint">아직 아무 데도 안 보냈어요.</p>') + "</div>";
+}
+function barHtml(id, it, v) {
+  const e = v.review[id], t = dayKey(), send = '<button type="button" class="btn" data-sendpick>보내기<small>4곳</small></button>';
+  if (e && e.due <= t) { const nl = Math.min(e.lv + 1, LADDER.length - 1); return '<button type="button" class="btn" data-rv="again" data-id="' + id + '">다시<small>내일</small></button><button type="button" class="btn pri" data-rv="done" data-id="' + id + '">다 읽음<small>' + LADDER_L[nl] + "</small></button>" + send; }
+  if (e) return '<button type="button" class="btn" disabled>다시 읽기<small>' + md(e.due) + "</small></button>" + send;
+  return '<button type="button" class="btn pri" data-rv="add" data-id="' + id + '">다시 읽기에 넣기<small>내일부터</small></button>' + send;
+}
+
+/* ── 보내기 창 (LN.sheet 하나 + 보낼 곳 탭) ── */
+let SEND = null;
+function pickText() { const r = route(); if (r.v !== "n") return ""; const b = BODY[r.id]; if (!b) return ""; if (b.md != null) return b.md.slice(0, 6000); return (b.turns || []).filter(t => t.who !== "auto").map(t => (t.who === "me" ? "나: " : "") + t.text).join("\n\n").slice(0, 6000); }
+function openSend(to, pick) {
+  const r = route(); if (r.v !== "n") return;
+  const it = byId(r.id) || { id: r.id, t: "글" };
+  SEND = { to, id: r.id, title: it.t, text: (pick && pick.txt) || pickText(), whole: !(pick && pick.txt) };
+  paintSend();
+}
+function paintSend() {
+  const S = SEND, dests = SENDK.map(k => ({ key: k, label: TO[k].i + " " + TO[k].n }));
+  const common = { dests, cur: S.to, onDest: k => { keepSend(); S.to = k; paintSend(); } };
+  const scope = '<p class="ln-hint">' + (S.whole ? "글 전체" : "고른 줄") + " · 「" + esc(S.title) + "」에서</p>";
+  const tasks = (DATA && DATA.tasks) || [];
+  const taskSel = (attr, cur) => '<select class="ln-field" ' + attr + '><option value="">— 태스크 고르기 —</option>' + tasks.map(t => '<option value="' + esc(t.n) + '"' + (t.n === cur ? " selected" : "") + ">" + esc(t.n) + (t.p ? " · " + esc(t.p) : "") + (t.st && t.st !== "할일" ? " (" + esc(t.st) + ")" : "") + "</option>").join("") + "</select>";
+  if (S.to === "learn") {
+    LN.sheet(Object.assign(common, { t: S.title, flow: S.text, src: S.title, extra: '<label><span>닿는 태스크 <span class="must">꼭</span> — 러닝 노트는 쓸 곳(태스크)이 있어야 들어가요</span>' + taskSel("data-nbtask", S.task) + "</label>",
+      send: val => {
+        const task = (document.querySelector("[data-nbtask]") || {}).value || "";
+        if (!task) { toast("닿는 태스크를 골라 주세요 — 쓸 곳 없는 지식은 쌓지 않아요."); return false; }
+        if (val.flow.length < 2 || val.flow.length > 6) { toast("외울 흐름은 2~6줄이에요. 지금 " + val.flow.length + "줄."); return false; }
+        return done(req({ kind: "send", to: "learn", id: S.id, title: S.title, text: S.text.slice(0, 4000), topic: val.t, flow: val.flow, ask: val.ask.slice(0, 2), task }));
+      } }));
+  } else if (S.to === "vocab") {
+    const c = (LN.cardOf && LN.cardOf((S.text || "").split("\n")[0])) || { t: "", d: "" };
+    const rows = [0, 1, 2].map(i => '<div class="row2"><input class="ln-field" data-nbw="t' + i + '" placeholder="말" aria-label="' + (i + 1) + '번째 말" value="' + esc(i === 0 && !S.whole ? c.t : "") + '"' + (i === 0 ? " data-lnfocus" : "") + '><input class="ln-field" data-nbw="d' + i + '" placeholder="쉬운 뜻" aria-label="' + (i + 1) + '번째 뜻" value="' + esc(i === 0 && !S.whole ? c.d : "") + '"></div>').join("");
+    LN.sheet(Object.assign(common, { head: "🔤 단어장으로 — 한 번에 3개까지", label: "단어장으로 보내기", okLabel: "단어장에 넣기", body: scope + rows +
+      '<label><span>분야 (맞는 단어장이 없으면 「업무 대화」)</span><input class="ln-field" data-nbfield placeholder="예: 마케팅" value="' + esc(S.field || "") + '"></label><p class="ln-hint">이미 있는 말은 맥이 빼고 넣어요.</p>',
+      send: () => {
+        const f = (document.querySelector("[data-nbfield]") || {}).value || "";
+        const words = [0, 1, 2].map(i => ({ term: (document.querySelector('[data-nbw="t' + i + '"]') || {}).value.trim(), meaning: (document.querySelector('[data-nbw="d' + i + '"]') || {}).value.trim(), field: f.trim() })).filter(w => w.term || w.meaning);
+        if (!words.length) { toast("넣을 말을 하나 이상 적어 주세요."); return false; }
+        if (words.some(w => !w.term || !w.meaning)) { toast("말과 뜻을 둘 다 적어 주세요."); return false; }
+        return done(req({ kind: "send", to: "vocab", id: S.id, title: S.title, text: S.text.slice(0, 1000), words }));
+      } }));
+  } else if (S.to === "proj") {
+    const mode = S.mode || "old";
+    LN.sheet(Object.assign(common, { head: "📁 프로젝트·태스크로", label: "프로젝트·태스크로 보내기", body: scope +
+      '<div class="seg" role="radiogroup" aria-label="어디에"><button type="button" role="radio" aria-checked="' + (mode === "old") + '" class="' + (mode === "old" ? "on" : "") + '" data-nbmode="old">있는 태스크에 더하기</button><button type="button" role="radio" aria-checked="' + (mode === "new") + '" class="' + (mode === "new" ? "on" : "") + '" data-nbmode="new">새 태스크 초안</button></div>' +
+      (mode === "old" ? "<label><span>태스크</span>" + taskSel("data-nbptask data-lnfocus", S.task) + "</label><p class=\"ln-hint\">그 태스크의 「재료」에 한 줄 + 로그에 남아요.</p>"
+        : '<label><span>새 태스크 이름 <span class="must">꼭</span> — 20자 안, 동사로 끝나게 (예: 광고 문구 고르기)</span><input class="ln-field" data-nbnew maxlength="20" data-lnfocus value="' + esc(S.newTask || "") + '"></label><label><span>왜 이게 다음 한 걸음인가 (선택)</span><input class="ln-field" data-nbwhy value="' + esc(S.why || "") + '"></label><label><span>완료 기준 (선택)</span><input class="ln-field" data-nbdone value="' + esc(S.doneT || "") + '"></label><p class="ln-hint">할일 상태 · 소속 없이 만들어요. 프로젝트에 붙이는 건 볼트에서.</p>') +
+      '<label><span>보낼 글</span><textarea class="ln-field" rows="5" data-nbtext>' + esc(S.text.slice(0, 600)) + '</textarea></label><label><span>내 말 한 줄 (선택)</span><input class="ln-field" data-nbnote value="' + esc(S.note || "") + '"></label>',
+      send: () => {
+        keepSend(); const text = (S.text || "").trim();
+        if (!text) { toast("보낼 글이 비었어요."); return false; }
+        if (mode === "old" && !S.task) { toast("더할 태스크를 골라 주세요."); return false; }
+        if (mode === "new" && !(S.newTask || "").trim()) { toast("새 태스크 이름을 적어 주세요."); return false; }
+        return done(req(Object.assign({ kind: "send", to: "proj", id: S.id, title: S.title, text: text.slice(0, 600), note: S.note || "" }, mode === "old" ? { task: S.task } : { newTask: S.newTask.trim(), why: S.why || "", done: S.doneT || "" })));
+      } }));
+  } else {
+    const areas = (DATA && DATA.areas) || ["신앙", "기업", "신체", "자기경영", "관계"];
+    LN.sheet(Object.assign(common, { head: "🌱 내 노트로 — 씨앗 하나", label: "내 노트로 보내기", body: scope +
+      '<label><span>내 말로 한 줄 <span class="must">꼭</span> — 노트 이름이 돼요</span><input class="ln-field" data-nbmine maxlength="80" data-lnfocus placeholder="이 글에서 내가 가져갈 한 문장" value="' + esc(S.mine || "") + '"></label>' +
+      '<div><span class="ln-hint">영역 <span class="must">꼭</span></span><div class="areas" role="radiogroup" aria-label="영역">' + areas.map(a => '<button type="button" class="chip" role="radio" aria-checked="' + (S.area === a) + '" aria-pressed="' + (S.area === a) + '" data-nbarea="' + esc(a) + '">' + esc(a) + "</button>").join("") + "</div></div>" +
+      '<label><span>울린 글 (공명에 인용으로)</span><textarea class="ln-field" rows="4" data-nbtext>' + esc(S.text.slice(0, 800)) + '</textarea></label><label><span>왜 남기나 (선택)</span><input class="ln-field" data-nbwhy value="' + esc(S.why || "") + '"></label>',
+      send: () => {
+        keepSend();
+        if (!(S.mine || "").trim()) { toast("「내 말로 한 줄」을 적어 주세요 — 씨앗의 이름이 돼요."); const m = document.querySelector("[data-nbmine]"); if (m) m.focus(); return false; }
+        if (!S.area) { toast("영역을 하나 골라 주세요."); return false; }
+        return done(req({ kind: "send", to: "brain", id: S.id, title: S.title, text: (S.text || "").slice(0, 800), mine: S.mine.trim(), area: S.area, why: S.why || "" }));
+      } }));
+  }
+}
+function keepSend() {   // 탭을 바꿔도 적던 글이 남게
+  const S = SEND; if (!S) return; const q = s => document.querySelector(s);
+  if (q("[data-nbtext]")) S.text = q("[data-nbtext]").value;
+  if (q("[data-nbmine]")) S.mine = q("[data-nbmine]").value;
+  if (q("[data-nbwhy]")) S.why = q("[data-nbwhy]").value;
+  if (q("[data-nbnote]")) S.note = q("[data-nbnote]").value;
+  if (q("[data-nbnew]")) S.newTask = q("[data-nbnew]").value;
+  if (q("[data-nbdone]")) S.doneT = q("[data-nbdone]").value;
+  if (q("[data-nbptask]")) S.task = q("[data-nbptask]").value;
+  if (q("[data-nbtask]")) S.task = q("[data-nbtask]").value;
+  if (q("[data-nbfield]")) S.field = q("[data-nbfield]").value;
+}
+function done(rid) { if (!rid) return false; toast("보냈어요 — 맥이 넣으면 「이 글이 간 곳」에 보여요"); SEND = null; return true; }
+
+/* ── 누르기 ── */
+document.addEventListener("click", e => {
+  const t = e.target.closest ? e.target : null; if (!t) return;
+  let b;
+  if ((b = t.closest("[data-go]"))) { location.hash = b.dataset.go; return; }
+  if ((b = t.closest("[data-more]"))) { MORE[b.dataset.more] = 1; render(); return; }
+  if ((b = t.closest("[data-boxf]"))) { BOXF = b.dataset.boxf; if (location.hash === "#fav" || BOXF === "star") { location.hash = BOXF === "star" ? "#fav" : "#box"; } render(); return; }
+  if ((b = t.closest("[data-rv]"))) { reviewAct(b.dataset.id, b.dataset.rv); return; }
+  if ((b = t.closest("[data-outin]"))) { const id = b.dataset.outin; mark(id, { out: true }, "들어옴에서 뺐어요 — 서랍에는 남아요", { out: false }); return; }
+  if ((b = t.closest("[data-star]"))) { const id = b.dataset.star, on = !!view().star[id]; mark(id, { star: !on }, on ? "별표를 뺐어요" : "★ 서랍에 남겨 둘게요"); return; }
+  if ((b = t.closest("[data-send]"))) { openSend(b.dataset.send, null); return; }
+  if ((b = t.closest("[data-ingest]"))) { const id = b.dataset.ingest, g = ingestOf(id); if (g && (g.status === "도는 중" || g.status === "됨")) return; if (!confirm("이 글을 위키(2_LLMWiki)에 흡수할까요? 맥의 Claude 가 몇 분 동안 해요.")) return; if (req({ kind: "ingest", id })) toast("인제스트를 맡겼어요 — 끝나면 「이 글이 간 곳」에 만든 페이지가 보여요"); return; }
+  if (t.closest("[data-sendpick]")) { openSend("learn", null); return; }
+  if ((b = t.closest("[data-nbmode]")) && SEND) { keepSend(); SEND.mode = b.dataset.nbmode; paintSend(); return; }
+  if ((b = t.closest("[data-nbarea]")) && SEND) { keepSend(); SEND.area = b.dataset.nbarea; document.querySelectorAll("[data-nbarea]").forEach(x => { const on = x === b; x.setAttribute("aria-checked", on); x.setAttribute("aria-pressed", on); }); return; }
+});
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches("[data-q]")) { Q = e.target.value; clearTimeout(RT); RT = setTimeout(() => { const pos = e.target.selectionStart; document.activeElement.blur(); render(); const n = document.querySelector("[data-q]"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }, 250); } });
+window.addEventListener("hashchange", () => { renderList.seen = 0; render(); if (!wide() && route().v !== "n") window.scrollTo(0, 0); });
+
+/* ── 시작 ── */
+window.NB_APP = { data: () => DATA, state: () => ST, view, route, sent: sentList, body: id => BODY[id] };
+window.PX_PAGE = () => { const r = route(); return r.v === "n" ? "n:" + r.id : null; };
+async function init() {
+  DATA = lsGet("nb.cache", null); ST = lsGet("nb.cacheS", null);
+  if (window.LN) {
+    LN.route = (kind, pick) => openSend(kind, pick);
+    if (LN.addPick) LN.addPick({ key: "nb-send", label: "📤 다른 곳으로", title: "고른 줄을 프로젝트·태스크 · 내 노트로", run: p => openSend("proj", p) });
+  }
+  render();
+  const cl = window.claude; if (!cl || !cl.use) return;
+  db = await cl.use("db").catch(() => null); if (!db) return;
+  db.doc("nb.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.items)) { DATA = v; lsPut("nb.cache", v); } render(); }, () => {});
+  db.doc("nb.state/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === "object") { ST = v; lsPut("nb.cacheS", v); } render(); }, () => {});
+  db.collection("nb.req").onSnapshot(snap => {
+    const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
+    Object.entries(m).forEach(([rid, r]) => { if (r.kind === "body" && r.status !== "올림" && Object.values(BODYREQ).includes(rid)) { const id = r.id; delete BODY[id]; BODYREQ[id] = 0; if (r.status === "실패") BODY[id] = null; } });
+    Object.entries(REQ).forEach(([rid, r]) => { if (!m[rid] && r.status === "올림" && Date.now() - new Date(r.at) < 15000) m[rid] = r; });   // 막 쓴 요청이 아직 안 돌아왔으면 그대로
+    REQ = m; if (!snap.metadata.fromCache) LIVE = true; READ_SIG = ""; render();
+  }, () => {});
+  setInterval(renderMac, 60000);
+}
+init();
+</script>
+</body>
+</html>

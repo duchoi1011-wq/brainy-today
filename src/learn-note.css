@@ -52,3 +52,10 @@ textarea.ln-field { resize: vertical; }
 .ln-gloss .ln-vbtn { justify-self: start; min-height: 44px; }
 @media (max-width: 420px) { .ln-gl > div { grid-template-columns: 1fr; gap: 2px; } }
 @media (max-width: 520px) { .ln-pickbar { flex-wrap: wrap; justify-content: center; } }
+/* 보낼 곳 탭 (LN.sheet o.dests · 2026-12-19 내 노트함) — 같은 창 안에서 탭만 바꾼다 */
+.ln-dests { display: flex; gap: 6px; overflow-x: auto; margin: -4px 0 2px; padding-bottom: 2px; }
+.ln-dest { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--g-line, #ddd); background: var(--g-card, #fff); color: var(--g-fg, #111); font: inherit; font-size: 14px; cursor: pointer; }
+.ln-dest.on { background: var(--g-acc, #2e5a4c); border-color: var(--g-acc, #2e5a4c); color: var(--g-acc-ink, #fff); font-weight: 600; }
+.ln-dest:focus-visible { outline: 2px solid var(--g-acc, #2e5a4c); outline-offset: 2px; }
+.ln-csheet label { display: grid; gap: 4px; }
+.ln-csheet label > span { font-size: 13px; color: var(--g-mut, #555); }
