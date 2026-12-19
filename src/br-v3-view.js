@@ -27,7 +27,7 @@ function v3Head(r){
   const pk = aiPick(), short = pk.key === "app" ? "앱 설정" : pk.name.replace(/ · .*\((\w+)\)/, " · $1").replace("Claude ", "");
   H.innerHTML = left + `<div class="vsw seg" role="group" aria-label="화면 고르기 (기록은 같아요)"><button type="button" data-v3var="a" aria-pressed="${v === "a"}" title="${VNAME.a}">A</button><button type="button" data-v3var="b" aria-pressed="${v === "b"}" title="${VNAME.b}">B</button></div>
     <button type="button" class="mdl" data-v3sheet="model" aria-label="대화 모델 고르기 — 지금 ${esc(pk.name)}"><span aria-hidden="true">⚙</span><span class="mdl-t">${esc(short)}</span></button>
-    <button type="button" class="mic" data-v3sheet="voice" aria-label="음성 훈련문 만들기 (ChatGPT로)"><span aria-hidden="true">🎙</span><span class="mic-t">음성</span></button>
+    <button type="button" class="mic" data-v3sheet="voice" aria-label="음성 훈련문 만들기 (ChatGPT · Claude)"><span aria-hidden="true">🎙</span><span class="mic-t">음성</span></button>
     <a class="iconbtn" href="#settings" aria-label="설정 · 내보내기" title="설정 · 내보내기" style="text-decoration:none">⋯</a>`;
 }
 function v3Tabs(r){
@@ -99,7 +99,7 @@ function answerBox(v, p, tu){
   const chat = p.chan === "chat", phone = p.chan === "phone", noHint = isLone(p), seen = chat || phone;
   const chips = (tu.bodyOpts || []).length && !noHint && !examLock(p);   /* 고를 행동은 힌트 — 직접 · 반복 · 시험엔 없음. 적는 칸은 대면이면 늘 있다(내가 한 동작 그대로) */
   return `${n ? `<p class="mark">다시 해 보기 ${n + 1}번째 — 바꿀 한 가지: ${esc(((lastTry(tu) || {}).sc || {}).change || "")}</p>` : ""}
-    ${noHint ? v5Box(p) : howChips(p)}<section class="stack tight" aria-labelledby="v3-q"><h2 class="sec-t" id="v3-q"${examLock(p) || noHint || !(tu.options || []).length ? " hidden" : ""}>${chat ? "뭐라고 보낼까요?" : "무슨 말로 받을까요?"}</h2>
+    ${noHint ? v5Box(p) : howChips(p)}${examLock(p) ? "" : peekBox(v, { p, wid: techOf(p).id })}<section class="stack tight" aria-labelledby="v3-q"><h2 class="sec-t" id="v3-q"${examLock(p) || noHint || !(tu.options || []).length ? " hidden" : ""}>${chat ? "뭐라고 보낼까요?" : "무슨 말로 받을까요?"}</h2>
     <div class="opts" role="radiogroup" aria-labelledby="v3-q">${(examLock(p) || noHint ? [] : tu.options || []).map((o, i) => `<button type="button" class="opt" role="radio" aria-checked="${cur === o}" data-v3opt="${esc(o)}"><span class="ol">${"ABC"[i]}</span><span>“${esc(o)}”</span></button>`).join("")}</div>
     <label class="lb" for="v3-say">${chat ? "보낼 답" : "내 말"} <span class="tiny muted">${examLock(p) ? "· 시험이에요 — 직접 말해 보고 그대로 적어요" : noHint ? "· 직접 써요" : "· 골라도 되고 직접 고쳐도 돼요(직접 쓰는 게 더 늘어요)"}${!seen ? " · 말 없이 행동만 했다면 비워 둬요" : ""}</span></label>
     <textarea class="in" id="v3-say" data-draft="${dk}" style="min-height:72px" placeholder="${chat ? "보낼 메시지를 그대로 써요" : "소리 내어 말해 보고 그대로 적어요"}"></textarea>
@@ -111,7 +111,7 @@ function answerBox(v, p, tu){
     : `<section class="stack tight" aria-labelledby="v3-b"><h2 class="sec-t" id="v3-b">${chips ? "몸짓은요?" : (p.rubric || []).some(r => actOf(r.label, wikiOf(r.wid)) === "voice") ? "내가 한 행동 · 목소리" : "내가 한 행동 · 몸짓"}${p.body ? ` <span class="pill me">채점해요</span>` : ` <span class="tiny muted">선택</span>`}</h2>
       ${chips ? `<div class="chips" role="radiogroup" aria-labelledby="v3-b">${tu.bodyOpts.map(o => `<button type="button" class="chip${bsel === o ? " on" : ""}" role="radio" aria-checked="${bsel === o}" data-v3body="${esc(o)}">${esc(o)}</button>`).join("")}</div>` : `<p class="tiny muted">${p.body ? "이 장면은 행동도 채점해요 — 실제로 해 보고, 한 동작을 그대로 적어요." : "말과 같이 한 행동이 있으면 적어요."}</p>`}
       <input class="in" id="v3-body" placeholder="${chips ? "직접 적기 — " : ""}예: 휴대폰을 내려놓고 몸을 상대 쪽으로 돌림" value="${esc(chips && tu.bodyOpts.includes(bsel) ? "" : bsel)}" aria-label="내 행동 직접 적기"></section>`}
-    ${foot(`<button type="button" class="btn pri big" data-v3submit>${examLock(p) ? "이걸로 대답" : chat ? "보내기 · 채점 받기" : "이걸로 대답 · 채점 받기"}</button>`)}`;
+    ${foot(`<button type="button" class="btn pri big" data-v3submit>${examLock(p) ? "이걸로 대답" : chat ? "보내기 · 채점 받기" : "이걸로 대답 · 채점 받기"}</button>`)}${p.sit && sitOf(p.sit) && !examLock(p) && !p.mock ? chatBar(v, sitOf(p.sit), p.wsel || "") : !examLock(p) && !p.sit ? `<button type="button" class="btn" data-v3sheet="voice">💬 ChatGPT · Claude로 이어가기</button><button type="button" class="btn" data-v7paste>결산 붙여넣기 → 바로 채점</button>` : ""}`;
 }
 function itemRows(v, p, items, prev){
   return `<div class="items">${(items || []).map(i => { const r = (p.rubric || []).find(x => x.k === i.k) || {}, w = wikiOf(r.wid), pv = prev && prev.find(x => x.k === i.k);
@@ -266,13 +266,13 @@ function v3Sheet(){
     else if (VPREP) body = voicePrep(VPREP);
     else { const tg = voiceTarget(r), s = curStory(), exam = s && s.chapters.find(c => c.exam), exPrac = exam && (exam.status === "lock" ? "잠긴 장" : chapterTaken(exam) ? "이미 끝낸 장" : "");
       const tgC = tg && tg.sid && STORIES[tg.sid] && STORIES[tg.sid].chapters.find(c => c.n === tg.ch), tgPrac = tgC && (tgC.status === "lock" ? "잠긴 장" : chapterTaken(tgC) ? "이미 끝낸 장" : "");
-      body = `<p class="small">지금 배운 내용으로 음성 대화용 훈련문(Markdown)을 만들어요. ChatGPT에 붙여 넣고 <b>음성 버튼은 직접</b> 눌러 대화해요. 끝나면 「결산」이라고 말하고, 나온 글을 여기로 가져오면 이 앱 모델이 다시 채점해요.</p>
+      body = `<p class="small">지금 배운 내용으로 음성 대화용 훈련문(Markdown)을 만들어요. ChatGPT나 Claude에 붙여 넣고 <b>음성 버튼은 직접</b> 눌러 대화해요. 끝나면 「결산」이라고 말하고, 나온 글을 여기로 가져오면 이 앱 모델이 다시 채점해요.</p>
         <div class="stack tight">${tg ? `<button type="button" class="btn pickrow" data-v3mkvoice="now"><span><b>지금 것</b> — ${esc(tg.sid ? "이야기 " + tg.ch + "장" + (tgC && tgC.exam ? " · 종합시험" : "") : ((wikiOf((tg.focus || [])[0]) || {}).name || "훈련"))}${tgPrac ? " · 따로 연습" : ""}<br><span class="tiny muted">${tgPrac ? tgPrac + "이라 결산을 가져와도 이야기 장은 안 바뀌어요" : tg.sid ? "앞 장 요약을 넣을지 다음 화면에서 골라요" : tg.pid ? "하던 장면 · 대화를 넣을지 다음 화면에서 골라요" : "이 기술 · 몸짓 단서 · 내 약한 행동"}</span></span></button>` : ""}
         ${s && exam && !(tg && tg.sid === s.id && tg.ch === exam.n) ? `<button type="button" class="btn pickrow" data-v3mkvoice="exam"><span><b>썸 · 연애 종합시험${exPrac ? " · 따로 연습" : ""}</b> — ${esc(s.title || "")} ${exam.n}장<br><span class="tiny muted">${exPrac ? exPrac + "이라 이야기 장은 끝나거나 열리지 않아요 — 연습 기록으로만 남아요" : "네 영역에서 하나씩 · 도중 힌트 없음. 결산을 가져오면 이 장이 끝나요"}</span></span></button>` : ""}</div>
         <p class="tiny muted">운전 중엔 시작하지 마세요. 훈련문에 무엇이 들어가는지는 다음 화면 미리 보기에서 확인해요.</p>
         ${voiceList().length ? `<a class="small" href="#${r.v || "a"}/voice">지난 훈련문 · 결산 가져오기 →</a>` : ""}`; }
   }
-  el.innerHTML = `<div class="v3scrim" data-v3close></div><div class="sheet v3s" role="dialog" aria-modal="true" aria-labelledby="v3s-t"><div class="grab"><b id="v3s-t">${isHow ? "📘 " + esc((wikiOf(V3SHEET.slice(4)) || {}).name || "") + " 쓰는 법" : V3SHEET === "model" ? "대화 모델" : "🎙 음성 훈련 (ChatGPT로)"}</b><button type="button" class="iconbtn" data-v3close aria-label="닫기">✕</button></div><div class="body sc">${body}</div></div>`;
+  el.innerHTML = `<div class="v3scrim" data-v3close></div><div class="sheet v3s" role="dialog" aria-modal="true" aria-labelledby="v3s-t"><div class="grab"><b id="v3s-t">${isHow ? "📘 " + esc((wikiOf(V3SHEET.slice(4)) || {}).name || "") + " 쓰는 법" : V3SHEET === "model" ? "대화 모델" : "🎙 음성 훈련 (ChatGPT · Claude)"}</b><button type="button" class="iconbtn" data-v3close aria-label="닫기">✕</button></div><div class="body sc">${body}</div></div>`;
 }
 /* 만들기 전 — 넣을 맥락을 고르고(체크) 미리 보며 고친다. 전화번호 · 메일 · 주소 꼴은 이미 지운 글. 이름은 사람이 본다 */
 function voicePrep(o){
@@ -280,25 +280,26 @@ function voicePrep(o){
   return `<div class="stack tight"><p class="small"><b>훈련문에 들어가는 것</b> — 기술 이름 · 만든 인물 · 결산 모양${o.use && has ? " · 아래 맥락" : ""}. 실제 기록 원문은 내가 고른 것만 들어가요.</p>
     ${has ? `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-v3ctxuse ${o.use ? "checked" : ""}> <span class="small">${lbl}</span></label>
       ${o.use ? `<textarea class="in" id="v3-ctx" style="min-height:140px" aria-label="넣을 맥락 고치기">${esc(o.ctx)}</textarea>
-      <p class="tiny muted">전화번호 · 메일 · 주소(URL) · 계정 꼴은 미리 지웠어요. 사람 이름 · 회사 · 학교처럼 알아볼 수 있는 말은 자동으로 못 걸러요 — 여기서 지우거나 바꿔 주세요.</p>` : `<p class="tiny muted">넣지 않아요 — ChatGPT가 장면을 새로 만들어요.</p>`}`
-      : `<p class="tiny muted">넣을 장면 · 대화 기록이 없어요 — ChatGPT가 장면을 새로 만들어요.</p>`}
+      <p class="tiny muted">전화번호 · 메일 · 주소(URL) · 계정 꼴은 미리 지웠어요. 사람 이름 · 회사 · 학교처럼 알아볼 수 있는 말은 자동으로 못 걸러요 — 여기서 지우거나 바꿔 주세요.</p>` : `<p class="tiny muted">넣지 않아요 — 대화 상대가 장면을 새로 만들어요.</p>`}`
+      : `<p class="tiny muted">넣을 장면 · 대화 기록이 없어요 — 대화 상대가 장면을 새로 만들어요.</p>`}
     <div class="btns"><button type="button" class="btn ghost" data-v3prepback>뒤로</button><button type="button" class="btn pri" data-v3mkgo>이걸로 훈련문 만들기</button></div></div>`;
 }
 function voiceSend(x, v){
   return `<div class="stack tight"><p class="tiny muted">${esc(x.title)}</p><p class="vcode num" aria-label="식별번호">${esc(x.code)}</p>
-    <div class="btns col"><button type="button" class="btn pri big" data-v3vgo="${esc(x.id)}">① 복사하고 ChatGPT 열기</button>
+    <div class="btns col"><button type="button" class="btn pri big" data-v3vgo="${esc(x.id)}">① 복사하고 ChatGPT 열기</button><button type="button" class="btn" data-v3vgo="${esc(x.id)}" data-chat="claude">복사하고 Claude 열기</button>
     <button type="button" class="btn" data-v3vshare="${esc(x.id)}">공유 (다른 앱으로)</button><button type="button" class="btn" data-v3vsave="${esc(x.id)}">.md 파일로 저장</button><button type="button" class="btn ghost" data-v3vcopy="${esc(x.id)}">복사만</button></div>
-    <ol class="small steps2"><li>ChatGPT 새 대화에 붙여 넣고 보내요.</li><li><b>음성 버튼은 직접</b> 눌러 대화해요(이 앱이 대신 시작하지 않아요).</li><li>끝나면 「결산」이라고 말해요 → 나온 글을 복사.</li><li><a href="#${v}/voice/${esc(x.id)}" data-v3close>여기서 결산 가져오기</a> → 미리 보고 고친 뒤 이 앱 모델로 채점.</li></ol>
+    <ol class="small steps2"><li>새 대화에 붙여 넣고 보내요.</li><li><b>음성 버튼은 직접</b> 눌러 대화해요(이 앱이 대신 시작하지 않아요).</li><li>끝나면 「결산」이라고 말해요 → 나온 글을 복사.</li><li><a href="#${v}/voice/${esc(x.id)}" data-v3close>여기서 결산 가져오기</a> → 미리 보고 고친 뒤 이 앱 모델로 채점.</li></ol>
     ${x.practice ? `<p class="tiny">따로 연습(${esc(x.practice)}) — 결산을 가져와도 이야기 장은 그대로예요.</p>` : ""}<details class="more"><summary>훈련문 미리 보기 — 보내기 전에 한 번 봐요</summary><pre class="mdv" id="v3-mdv">${esc(x.md)}</pre></details></div>`;
 }
 function copyText(t){
   try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => true, () => false); } catch (e) {}
   return Promise.resolve(false);
 }
-function voiceGo(x){   /* 누른 그 순간에 복사를 시작하고 바로 새 탭을 연다(팝업 막힘 방지). 주소에 개인 내용을 붙이지 않는다.
+function voiceGo(x, T){   /* T — [앱 이름, 주소] (7판 「대화로 연습」에서 Claude 로도). 누른 그 순간에 복사를 시작하고 바로 새 탭을 연다(팝업 막힘 방지). 주소에 개인 내용을 붙이지 않는다.
      "noopener" 를 넘기면 브라우저가 늘 null 을 돌려줘 막힘을 못 가린다 — 그냥 열고 opener 를 끊는다 */
-  const cp = copyText(x.md); let w = null; try { w = window.open("https://chatgpt.com/", "_blank"); if (w) w.opener = null; } catch (e) { w = null; }
-  cp.then(ok => toast((ok ? "복사했어요 — ChatGPT 새 대화에 붙여 넣고, 음성 버튼은 직접 눌러요" : "복사가 막혔어요 — 「훈련문 미리 보기」를 길게 눌러 복사해요") + (w ? "" : " · 새 탭이 안 열렸어요 — chatgpt.com 을 직접 열어요")));
+  T = T || ["ChatGPT", "https://chatgpt.com/"];
+  const cp = copyText(x.md); let w = null; try { w = window.open(T[1], "_blank"); if (w) w.opener = null; } catch (e) { w = null; }
+  cp.then(ok => toast((ok ? `복사했어요 — ${T[0]} 새 대화에 붙여 넣고 보내요(음성은 그 앱에서 직접) · 끝나면 「결산」` : "복사가 막혔어요 — 🎙 음성 → 지난 훈련문에서 「훈련문 미리 보기」를 길게 눌러 복사해요") + (w ? "" : ` · 새 탭이 안 열렸어요 — ${T[1].replace(/^https:\/\/|\/.*$/g, "")} 을 직접 열어요`)));
   x.sentAt = nowIso(); v3Save("voice", x);
 }
 function voiceShare(x){
@@ -312,7 +313,7 @@ function voiceSave(x){ window.claude.use("downloads").then(d => d.save({ filenam
 
 function voicePage(v, id){
   if (!id) { const L = voiceList();
-    return `<div class="center stack"><h2 class="lead">음성 훈련 · 결산 가져오기</h2><button type="button" class="btn pri" data-v3sheet="voice">🎙 새 훈련문 만들기</button>
+    return `<div class="center stack"><h2 class="lead">음성 훈련 · 결산 가져오기</h2><div class="btns"><button type="button" class="btn pri" data-v7paste>📋 결산 붙여넣기 → 바로 채점</button><button type="button" class="btn" data-v3sheet="voice">🎙 새 훈련문 만들기</button></div>
       ${L.length ? `<section class="card"><div class="list">${L.map(x => `<a class="li" href="#${v}/voice/${esc(x.id)}"><div class="tx"><b>${esc(x.title)}</b><span>${esc(x.code)} · ${esc(md(x.createdAt))} · ${(x.imports || []).length ? "채점함 " + x.imports.length + "번" : "결산 기다림"}</span></div><span class="go" aria-hidden="true">›</span></a>`).join("")}</div></section>` : `<p class="sub">아직 만든 훈련문이 없어요.</p>`}</div>`; }
   const x = VOICES[id]; if (!x) return `<div class="center card stack tight"><p class="lead">이 훈련문을 못 찾았어요</p><a class="btn" href="#${v}/voice">목록</a></div>`;
   const pd = x.pend, dr = VDRAFT[id] || lsGet("br.v3vd." + id, null);
@@ -320,21 +321,22 @@ function voicePage(v, id){
   if (pd && pd.err) mid = errV3(pd, "voice", x.id, "다시 채점을 못 받았어요");
   else if (pd) mid = waitV3(x, "가져온 대화를 이 앱 모델로 다시 채점하는 중", V3RUN["voice/" + x.id]);
   else if (dr && dr.turns) mid = `<section class="card stack tight"><h3 class="sec-t">② 미리 보기 · 고치기 — ${dr.turns.length}턴</h3>${dr.warn ? `<p class="mark">${esc(dr.warn)}</p>` : ""}
-      <p class="tiny muted">옮겨 적기가 틀린 곳만 고쳐요. 점수는 ChatGPT 것이 아니라 이 앱이 다시 매겨요.</p>
+      <p class="tiny muted">옮겨 적기가 틀린 곳만 고쳐요. 점수는 이 앱이 다시 매겨요.</p>
       ${dr.turns.map((t, i) => `<fieldset class="vturn"><legend>턴 ${i + 1} <button type="button" class="btn sm ghost" data-v3vdel="${i}" aria-label="턴 ${i + 1} 빼기">빼기</button></legend>
         <label class="tiny">상대</label><textarea class="in sm" data-v3vf="${i}.them">${esc(t.them)}</textarea>
         <label class="tiny">나 (내가 한 말)</label><textarea class="in sm" data-v3vf="${i}.me">${esc(t.me)}</textarea>
         <label class="tiny">내 행동 (말로 설명한 것 · 없으면 비움 = 관찰 불가)</label><input class="in" data-v3vf="${i}.act" value="${esc(t.act)}">${t.help ? `<p class="tiny muted">도움: ${esc(t.help)}</p>` : ""}</fieldset>`).join("")}
       <div class="btns"><button type="button" class="btn" data-v3vcancel>버리기</button>${dr.other && VOICES[dr.other] ? `<a class="btn" href="#${v}/voice/${esc(dr.other)}">그 훈련문으로</a>` : ""}<button type="button" class="btn pri big" data-v3vscore ${dr.block ? "disabled" : ""}>③ 이 앱 모델로 채점 받기</button></div></section>`;
-  else mid = `<section class="card stack tight"><h3 class="sec-t">① 결산 가져오기</h3><p class="small">ChatGPT에서 「결산」 뒤 나온 글을 붙여 넣거나 파일(.md · .txt)을 골라요.</p>
+  else mid = `<section class="card stack tight"><h3 class="sec-t">① 결산 가져오기</h3><p class="small">대화(ChatGPT · Claude)에서 「결산」 뒤 나온 글을 붙여 넣거나 파일(.md · .txt)을 골라요.</p>
       <textarea class="in" id="v3-vin" data-draft="br.v3vin.${esc(id)}" style="min-height:160px" placeholder="=== 큰바위 결산 ${esc(x.code)} === …"></textarea>
-      <div class="btns"><label class="btn" for="v3-vfile">파일 고르기</label><input type="file" id="v3-vfile" accept=".md,.txt,text/plain,text/markdown" hidden><button type="button" class="btn pri" data-v3vparse>읽어 보기</button></div></section>`;
+      <div class="btns"><label class="btn" for="v3-vfile">파일 고르기</label><input type="file" id="v3-vfile" accept=".md,.txt,text/plain,text/markdown" hidden><button type="button" class="btn pri" data-v3vparse>읽어 보기</button><button type="button" class="btn" data-v7paste="${esc(id)}">칸의 결산 또는 복사한 결산 바로 채점</button></div></section>`;
   const R = (x.imports || []).slice().reverse();
   return `<div class="center stack"><section class="card stack tight"><span class="tiny muted">${esc(x.title)} · ${esc(md(x.createdAt))}</span><p class="vcode num">${esc(x.code)}</p>
-      <div class="btns"><button type="button" class="btn" data-v3vgo="${esc(x.id)}">복사하고 ChatGPT 열기</button><button type="button" class="btn ghost" data-v3vsave="${esc(x.id)}">.md 저장</button></div></section>
-    ${mid}
+      <div class="btns"><button type="button" class="btn" data-v3vgo="${esc(x.id)}">복사하고 ChatGPT 열기</button><button type="button" class="btn" data-v3vgo="${esc(x.id)}" data-chat="claude">복사하고 Claude 열기</button><button type="button" class="btn ghost" data-v3vsave="${esc(x.id)}">.md 저장</button></div></section>
+    <details class="more"><summary>훈련문 미리 보기 · 직접 복사</summary><pre class="mdv">${esc(x.md)}</pre></details>
+    ${R.length && !pd && !dr ? `<details class="more"><summary>같은 훈련문으로 결산 더 가져오기</summary>${mid}</details>` : mid}
     ${R.map((im, k) => `<section class="card stack tight"><div class="row">${(s => ring(s.total, s.max))(imScore(x, im))}<div><span class="tiny muted">가져온 결산 ${R.length - k} · ${esc(md(im.at))} ${esc(hm(im.at))} · 이 앱이 다시 채점</span><h3 class="lead" style="font-size:16px">${esc(im.sc.headline || "")}</h3></div></div>
-      ${im.practice ? `<p class="tiny">따로 연습(${esc(im.practice)}) — 이야기 장 점수엔 안 들어갔어요.</p>` : ""}${itemRows(v, { rubric: x.rubric }, imItems(x, im))}${(im.sc.unobs || []).length ? `<p class="small"><b>관찰 불가</b> · ${im.sc.unobs.map(esc).join(" · ")}</p>` : ""}
+      ${voiceHelped(im) ? `<span class="pill dash">도움 받은 연습</span>` : ""}${im.practice ? `<p class="tiny">따로 연습(${esc(im.practice)}) — 이야기 장 점수엔 안 들어갔어요.</p>` : ""}${itemRows(v, { rubric: x.rubric }, imItems(x, im))}${(im.sc.unobs || []).length ? `<p class="small"><b>관찰 불가</b> · ${im.sc.unobs.map(esc).join(" · ")}</p>` : ""}
       ${im.sc.change ? `<p class="mark">바꿀 한 가지 — ${esc(im.sc.change)}</p>` : ""}${im.sc.next ? `<p class="small"><b>다음</b> · ${esc(im.sc.next)}</p>` : ""}
       <details class="more"><summary>가져온 대화 ${im.turns.length}턴</summary>${im.turns.map(t => `<p class="small"><b>상대</b> ${esc(t.them)}<br><b>나</b> ${esc(t.me)}${t.act ? ` <span class="tiny muted">(${esc(t.act)})</span>` : ""}</p>`).join("")}</details></section>`).join("")}
     ${x.sid ? `<a class="btn" href="#${v === "a" ? "a/sum" : "b"}">이야기로</a>` : ""}</div>`;
@@ -342,12 +344,28 @@ function voicePage(v, id){
 function voiceParse(id){
   const x = VOICES[id], ta = document.getElementById("v3-vin"), P = parseVoice(ta ? ta.value : "");
   if (P.err) { toast(P.err); return; }
+  const d = voiceDraftOf(x, P); VDRAFT[id] = d; lsPut("br.v3vd." + id, d); render();
+}
+function voiceQuick(v, text, id, scope = {}, fromField = false){   /* 7판 「결산 붙여넣기 → 바로 채점」 — 글의 식별번호로 훈련문을 찾는다. 번호가 맞고 끝 줄이 있으면 미리 보기 없이 채점, 아니면 미리 보기에서 멈춘다 */
+  const P = parseVoice(text); if (P.err) { toast(P.err); return false; }
+  const x = voiceList().find(y => y.code === P.code); if (!x) { toast(`이 결산 번호(${P.code})의 훈련문이 이 앱에 없어요 — 넘길 때 만든 훈련문의 결산인지 봐 주세요`); return false; }
+  if ((id && x.id !== id) || (scope.sit && (x.sit !== scope.sit || (x.wsel || "") !== scope.wid))) { toast("다른 훈련문의 결산이에요 — 번호를 확인하고 음성 훈련 목록에서 가져오세요"); return false; }
+  if (VDRAFT[x.id] || lsGet("br.v3vd." + x.id, null) || (!fromField && String(lsGet("br.v3vin." + x.id, "")).trim())) { location.hash = "#" + v + "/voice/" + x.id; toast("고치던 결산이 있어요 — 먼저 확인해 주세요"); return false; }
+  location.hash = "#" + v + "/voice/" + x.id;   /* 주소 먼저 — 저장이 같은 호출 안에서 다시 그려도 그 화면에서 */
+  if (x.pend) { toast(x.pend.err ? "지난 채점에 오류가 있어요 — 다시 보내기를 눌러요" : "이 훈련문은 지금 채점 중이에요"); return true; }
+  const d = voiceDraftOf(x, P);
+  if ((x.imports || []).some(im => im.hash === vhash(d.turns))) { toast("이미 가져와 채점한 결산이에요"); return false; }
+  VDRAFT[x.id] = d; lsPut("br.v3vd." + x.id, d);
+  if (d.warn || d.block || (x.sid && !id)) { toast("확인할 게 있어 미리 보기에서 멈췄어요"); render(); } else voiceScore(x.id);
+  return true;
+}
+function voiceDraftOf(x, P){
   const turns = P.turns.map(t => ({ n: t.n, them: t.them + (t.themAct ? " (" + t.themAct + ")" : ""), me: t.me, act: t.act, help: t.help }));
   const d = { turns, code: P.code };
   if (P.code !== x.code) { const o = voiceList().find(y => y.code === P.code); d.block = true;   /* 번호가 다르면 늘 막는다 — 다른 장 · 다른 훈련의 대화가 이 훈련문(이야기 장)에 들어가지 않게 */
     d.warn = o ? `이 결산은 다른 훈련문(${P.code} · ${o.title})이에요 — 그 화면에서 가져와요.` : `식별번호가 달라요(${P.code}) — 이 훈련문은 ${x.code}예요. 맞는 훈련문에서 가져오거나, 결산 첫 줄 번호를 확인해 주세요.`; d.other = o ? o.id : ""; }
   if (!P.closed) d.warn = (d.warn ? d.warn + " · " : "") + "「=== 끝 ===」 줄이 없어요 — 대화가 다 들어왔는지 봐 주세요.";
-  VDRAFT[id] = d; lsPut("br.v3vd." + id, d); render();
+  return d;
 }
 function voiceScore(id){
   const x = VOICES[id], d = VDRAFT[id] || lsGet("br.v3vd." + id, null); if (!x || !d) return;
@@ -355,7 +373,7 @@ function voiceScore(id){
   if (d.block || (d.code && d.code !== x.code)) { toast("식별번호가 이 훈련문과 달라요 — 넣지 않았어요"); return; }
   const hash = vhash(turns);
   if ((x.imports || []).some(im => im.hash === hash)) { toast("이미 가져와 채점한 결산이에요 — 같은 기록을 두 번 넣지 않아요"); return; }
-  x.draft = { turns, hash, code: d.code || x.code }; delete VDRAFT[id]; try { localStorage.removeItem("br.v3vd." + id); localStorage.removeItem("br.v3vin." + id); } catch (e) {}
+  x.draft = { turns, hash, code: d.code || x.code, sawAnswer: !!x.sawAnswer || !!(x.sit && currentPeek(x.sit)) }; delete VDRAFT[id]; try { localStorage.removeItem("br.v3vd." + id); localStorage.removeItem("br.v3vin." + id); } catch (e) {}
   v3Ask("voice", x, "vscore");
 }
 
@@ -413,7 +431,7 @@ window.BR_V3_CLICK = function (e, t){
   if (q("[data-v3prepback]")) { VPREP = null; v3Sheet(); return true; }
   if (q("[data-v3mkgo]") && VPREP) { const ta = document.getElementById("v3-ctx"); if (ta) VPREP.ctx = ta.value;
     const x = makeVoice(VPREP.tg, { ctx: VPREP.use ? VPREP.ctx : "" }); if (!x) { toast("훈련문을 못 만들었어요 — 훈련 내용을 아직 못 받았을 수 있어요"); return true; } VPREP = null; VOICE_NOW = x.id; v3Sheet(); return true; }
-  if ((b = q("[data-v3vgo]"))) { const x = VOICES[b.dataset.v3vgo]; if (x) voiceGo(x); return true; }
+  if ((b = q("[data-v3vgo]"))) { const x = VOICES[b.dataset.v3vgo]; if (x) voiceGo(x, CHAT7[b.dataset.chat]); return true; }
   if ((b = q("[data-v3vshare]"))) { const x = VOICES[b.dataset.v3vshare]; if (x) voiceShare(x); return true; }
   if ((b = q("[data-v3vsave]"))) { const x = VOICES[b.dataset.v3vsave]; if (x) voiceSave(x); return true; }
   if ((b = q("[data-v3vcopy]"))) { const x = VOICES[b.dataset.v3vcopy]; if (x) copyText(x.md).then(ok => toast(ok ? "복사했어요" : "복사가 막혔어요 — 미리 보기를 길게 눌러 복사해요")); return true; }

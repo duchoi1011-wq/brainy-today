@@ -380,6 +380,8 @@ body.v3 .foot{z-index:6;background:var(--surface);border-top:1px solid var(--lin
 .v3 .direct{border:0;box-shadow:0 0 0 2px var(--accent-line)}
 .v3 .direct .sec-t{font-size:16px}
 .v3 .prac7>.row{gap:8px;margin:4px 4px 0}.v3 .prac7>.row .sec-t{margin:0;font-size:18px}.v3 .prac7-t{font-size:16px;line-height:1.4;margin:0 4px}.v3 .prac7>.btns .btn{background:var(--surface)}
+.v3 details.peek7{background:var(--surface);border-radius:var(--r-lg);padding:4px 20px}.v3 details.peek7[open]{padding-bottom:20px}.v3 .card details.peek7{background:var(--fill)}.v3 .peek7-h{font-size:14px;font-weight:700;margin:8px 0 0;color:var(--accent)}
+.v3 .chat7 .sec-t{font-size:16px}.v3 .chat7 .btn.pri{width:100%}
 .v3 .me-line{background:var(--fill);border-radius:var(--r-md);padding:12px 14px}
 .v3 .opts{display:flex;flex-direction:column;gap:8px}
 .v3 .opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:52px;padding:12px 14px;border:0;border-radius:var(--r-md);background:var(--fill);color:var(--ink);cursor:pointer;font:inherit;font-size:15px;line-height:1.5}
@@ -501,3 +503,7 @@ body.vb header,body.vb #tabbar{background:var(--bg)}
 
 /* ── 12. 움직임 줄이기 ── */
 @media (prefers-reduced-motion:reduce){.v3 *,.v3 *::before,.v3 *::after{transition:none!important;animation:none!important}}
+
+.v3 .mdv{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text}
+.v3 details.peek7>summary{color:var(--accent);font-weight:700}
+.v3 .chat7>.btns>.btn{flex:1 1 130px}

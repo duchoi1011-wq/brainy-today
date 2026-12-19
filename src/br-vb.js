@@ -42,7 +42,7 @@ function bPrep(sid, n){
       <button type="button" class="pickcard" data-v3ch="${c.n}" data-v3sid="${esc(s.id)}"><span class="n" aria-hidden="true">▶</span><span class="tx"><b>바로 ${c.n}장으로</b><span>준비 없이 해 보고 채점에서 배우기 · ${c.turns || 4}턴</span></span><span class="go">›</span></button></div>
     <details class="more"><summary>${esc((s.partner || {}).name || "상대")} 다시 보기</summary><p class="small">${esc((s.partner || {}).about || "첫 장에서 정해져요.")}</p>${s.chapters.filter(x => x.status === "done" && x.carry).map(x => `<p class="small"><b>${x.n}장</b> ${esc(x.carry)}</p>`).join("")}</details>
     ${prev && prev.pid ? `<a class="small" href="#b/p/${esc(prev.pid)}">${prev.n}장 복기 보기 →</a>` : ""}
-    <button type="button" class="btn" data-v3sheet="voice">🎙 이 장을 음성으로 (ChatGPT)</button></div><aside class="side">${WIDE.matches ? WT.slot("prep-" + sid + "-" + n, coachCfg()) : ""}</aside></div>`;
+    <button type="button" class="btn" data-v3sheet="voice">🎙 이 장을 음성으로 (ChatGPT · Claude)</button></div><aside class="side">${WIDE.matches ? WT.slot("prep-" + sid + "-" + n, coachCfg()) : ""}</aside></div>`;
 }
 function bGym(){
   const s = curStory(), nx = s && s.chapters.find(c => c.status === "open"), need = nx ? (nx.skills || []) : [];

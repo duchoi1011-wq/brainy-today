@@ -119,7 +119,7 @@ function newPlay(o){
     sit: o.sit || "", mode: o.mode || "", chan: o.chan || "face", ref: o.ref || null, setId: o.setId || "", rep: o.rep || 0, review: !!o.review, voice: !!o.voice, ...(o.help && o.help.length ? { help: o.help } : {}), ...(o.ex ? { ex: o.ex } : {}), ...(o.hint ? { hint: o.hint } : {}), ...(o.variant ? { variant: o.variant } : {}), ...(o.quick ? { quick: true } : {}), ...(o.wsel ? { wsel: o.wsel } : {}), ...(o.mock ? { mock: o.mock } : {}) };   /* 6판 — wsel: 기술 화면에서 고른 기술(상황에 붙은 기술 중 첫째가 아니어도 그 기술로) */   /* 5판 — 도움(예시 · 힌트) · 따라 할 예시 · 이번 기법 · 즉흥 연속 / 4판 — 상황 · 학습 방법 · 채널 · 전화 목소리 항목 (br-v4.js) */
   PLAYS[p.id] = p;
   if (!o.stay) location.hash = "#" + o.v + "/p/" + p.id;   /* 7판 — 모의고사(stay)는 문제 화면에 머문다. 주소 먼저 — 저장이 같은 호출 안에서 다시 그려도 또 안 생기게 (2판 연습 시작과 같은 까닭) */
-  if (o.local) { p.turns = [o.local]; p.state = "turn"; v3Save("play", p); safeRender(); return p; }   /* 첫 말이 정해진 상황(직접 · 반복 · 판단)은 맥을 안 부르고 바로 */
+  if (o.local) { if ((p.help || []).includes(PEEK)) o.local.sawAnswer = true; p.turns = [o.local]; p.state = "turn"; v3Save("play", p); safeRender(); return p; }   /* 첫 말이 정해진 상황(직접 · 반복 · 판단)은 맥을 안 부르고 바로 */
   v3Ask("play", p, "open");
   return p;
 }
@@ -291,7 +291,7 @@ V3APPLY.open = (p, v) => {
   else p.scene = Object.assign({}, p.scene, { rel: p.scene.rel || v.scene.rel, before: (p.scene.before || []).length ? p.scene.before : v.scene.before, goal: p.scene.goal || v.scene.goal });
   const cs = chanStrip(p, v.them, v.body); v.them = cs.them; v.body = cs.body;
   if (p.story && STORIES[p.story] && !(STORIES[p.story].partner || {}).name && v.scene.partner.name) { const s = STORIES[p.story]; s.partner = v.scene.partner; v3Save("story", s); }
-  p.turns = [{ them: v.them, options: examLock(p) ? [] : v.options, bodyOpts: examLock(p) ? [] : v.body, tries: [] }]; p.state = "turn";
+  p.turns = [{ ...((p.help || []).includes(PEEK) ? { sawAnswer: true } : {}), them: v.them, options: examLock(p) ? [] : v.options, bodyOpts: examLock(p) ? [] : v.body, tries: [] }]; p.state = "turn";
 };
 V3CANCEL.open = p => { p.state = "turn"; };
 
@@ -471,7 +471,7 @@ function scrubPII(t){
 function voiceCtx(tg){
   if (!tg) return "";
   const L = [], s = tg.sid && STORIES[tg.sid], p = tg.pid && PLAYS[tg.pid], x = !p && tg.sit && sitOf(tg.sit);
-  if (x) { L.push(`상황(${x.category}): ${x.context}`); (x.before || []).forEach(b => L.push(`${b.who === "나" ? "나" : "상대"}: ${b.text}`)); if (x.opening) L.push(`상대 첫 말(이대로 시작): ${x.opening}`); if (x.goal) L.push(`연습 목표: ${x.goal}`); }
+  if (x) { L.push(`상황(${x.category}): ${x.context}`); (x.before || []).forEach(b => L.push(`${b.who === "나" ? "나" : "상대"}: ${b.text}`)); if (x.opening) L.push(`상대 첫 말(이대로 시작): ${x.opening}`); const goal = sitGoal(x, tg.wsel); if (goal) L.push(`연습 목표: ${goal}`); }
   if (s) (s.chapters || []).filter(y => y.n < tg.ch && y.status === "done" && (y.summary || y.voiceSum)).forEach(y => L.push(`${y.n}장 ${y.title}: ${y.summary || y.voiceSum}${y.carry ? " (상대가 기억하는 것: " + y.carry + ")" : ""}`));
   if (p) { const sc = p.scene || {}, name = playPartner(p).name || "상대";
     if (!s && (sc.situation || sc.title)) L.push(`장면: ${[sc.title, sc.place].filter(Boolean).join(" · ")}${sc.situation ? " — " + sc.situation : ""}`);
@@ -497,11 +497,13 @@ function makeVoice(tg, o){
   const ctx = o.ctx ? scrubPII(String(o.ctx)).slice(0, 3000) : "";
   const x = { id: uid(), code: VCODE(), kind: tg.kind, sid: tg.sid || "", ch: tg.ch || 0, area: tg.area || "", focus, rubric, title, createdAt: nowIso(), status: "made", imports: [], exam: tg.kind === "exam", practice, ctx: !!ctx,
     sit: tg.sit || "", chan: tg.sit && sitOf(tg.sit) ? chanOf(sitOf(tg.sit).category) : "", ...(tg.wsel ? { wsel: tg.wsel } : {}) };
+  if (o.quickChat) x.quickChat = true;
+  if (o.sawAnswer || (x.sit && peekSet()["s:" + x.sit])) x.sawAnswer = true;
   x.md = voiceMd(x, ctx); v3Save("voice", x); return x;
 }
 function voiceMd(x, ctx){
   const s = x.sid && STORIES[x.sid], c = s && s.chapters.find(y => y.n === x.ch), V = v3().voice || {}, exam = !!(x.exam || (c && c.exam));
-  const F = (x.focus || []).map(wikiOf).filter(Boolean), weak = exam ? [] : weakLabels(3);
+  const F = (x.focus || []).map(wikiOf).filter(Boolean), weak = exam || x.quickChat ? [] : weakLabels(3);
   const partner = s ? s.partner || {} : {}, how = exam ? [] : F.map(w => { const h = typeof howText === "function" ? howText(w.id, 500) : ""; return h ? `- ${w.name}: ${h}` : ""; }).filter(Boolean);
   const L = [`# 큰바위 음성 훈련 — ${x.title}`, "", `식별번호: **${x.code}** — 결산할 때 이 번호를 그대로 적어 줘.`, "",
     "## 시작 전에 (사람에게)", ...arr(V.before, 8).map(t => "- " + t),
@@ -534,8 +536,10 @@ function parseVoice(text){
   text = String(text || "").replace(/\r/g, "");
   if (!text.trim()) return { err: "붙여 넣은 글이 비어 있어요" };
   if (text.length > VMAX) return { err: `글이 너무 길어요(${Math.round(text.length / 1000)}천 자) — 결산 부분만 붙여 주세요` };
+  if (/내가 한 말 그대로\)|상대 역할이 한 말\)|^# 큰바위 음성 훈련/m.test(text)) return { err: "훈련문 양식이에요 — 대화가 끝난 뒤 받은 결산을 복사해 주세요" };
+  if ((text.match(/===\s*큰바위 결산\s+BR-/g) || []).length > 1) return { err: "결산이 여러 개예요 — 한 번에 하나만 복사해 주세요" };
   const m = text.match(/===\s*큰바위 결산\s+(BR-[A-Z0-9]{4,8})\s*===([\s\S]*?)(===\s*끝\s*===|$)/);
-  if (!m) return { err: "「=== 큰바위 결산 BR-… ===」 줄을 못 찾았어요 — ChatGPT에 「결산」이라고 말한 뒤 나온 글 전체를 붙여 주세요" };
+  if (!m) return { err: "「=== 큰바위 결산 BR-… ===」 줄을 못 찾았어요 — 대화(ChatGPT · Claude)에서 「결산」이라고 한 뒤 나온 글 전체를 복사해 주세요" };
   const body = m[2], parts = body.split(/^\s*\**\s*턴\s*(\d+)\s*\**\s*:?\s*$/m), turns = [];
   for (let i = 1; i < parts.length; i += 2) {
     const t = { n: +parts[i], them: "", themAct: "", me: "", act: "", help: "" }; let cur = null;
@@ -571,7 +575,7 @@ V3APPLY.vscore = (x, v, m) => {
   /* 이야기 장에 넣을지 — 열린 장이고, 따로 연습이 아니고, 아직 아무 쪽으로도 안 끝낸 장일 때만. 아니면 따로 연습으로 남긴다 */
   const s = x.sid && STORIES[x.sid], c = s && s.chapters.find(y => y.n === x.ch);
   const why = !s || !c ? "" : x.practice ? x.practice : c.status === "lock" ? "잠긴 장" : chapterTaken(c) ? (c.via === "voice" ? "이미 음성으로 끝낸 장" : "이미 웹에서 끝낸 장") : "";
-  const rec = { hash: im.hash, at: nowIso(), turns: im.turns, practice: why, sc: { items, total: sc.total, max: sc.max, unobs, headline: v.headline, change: v.change, next: v.next, summary: v.summary, used: m.used || "" } };
+  const rec = { hash: im.hash, ...(im.sawAnswer ? { sawAnswer: true } : {}), at: nowIso(), turns: im.turns, practice: why, sc: { items, total: sc.total, max: sc.max, unobs, headline: v.headline, change: v.change, next: v.next, summary: v.summary, used: m.used || "" } };
   x.imports = (x.imports || []).concat([rec]); x.draft = null; x.status = "scored";
   if (c && !why) { Object.assign(c, { status: "done", via: "voice", vid: x.id, total: sc.total, max: sc.max, voiceSum: v.summary, summary: v.summary, carry: v.carry || "", vsc: { items, rubric: x.rubric }, at: nowIso() });
     const nx = s.chapters.find(y => y.n === x.ch + 1); if (nx && nx.status === "lock") nx.status = "open"; v3Save("story", s); }

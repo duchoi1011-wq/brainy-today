@@ -7,7 +7,7 @@
    - 채널(play.chan): chat 카톡 — 말풍선 · 보낼 답, 표정 · 몸짓 입력 · 채점 없음 / phone 전화 — 보이는 단서 없음 / face 대면.
    상황 · 방법 · 자료의 방법과 기준은 장면 열기 · 채점 · 결산 요청에 그대로 들어간다(v4Lines).
    5판(2026-12-14 — 이름 붙이기 등 원기획 · 2판 기술이 빠졌다는 정정) — 원기획 · 2판에서 빠졌던 기술을 되살리고 기술마다 따로 연습:
-   - 방법 learn 예시 보고 따라 하기(예시 · 힌트 = 도움 받음, p.help 에 남김) · check 새 문제로 확인(힌트 · 예시 · 답 없음 — 해설은 채점 뒤).
+   - 방법 learn 예시 보고 따라 하기(예시 · 힌트 = 도움 받음, p.help 에 남김) · check 새 문제로 확인(예문은 직접 펼칠 때만 보임).
    - 상황 stage(learn · check · play) · example · hint · variants(한 문장 변형) · legacy(2판 같은 id) — 볼트 「기술 보완 5판.json」 → 맥 → br.data/sit.
    - 기술 fmt — rename · timing(답 앞에 언제) · variants(반복마다 기법 지정) · quick(즉흥 — 반복마다 새 문제, 시간은 재도 채점 안 함). repeat = 기술마다 반복 규칙.
    - 영역 거르기는 상황에 붙은 모든 기술의 영역으로(중복 한 번) · 색과 점수는 첫 기술 영역 그대로. 찾기는 찾는 말(aka) · 띄어쓰기 · 붙히기 오타까지. */
@@ -24,7 +24,7 @@ const MODE4 = {
   rep: ["한마디 반복 세트", "같은 첫 말에 3번 — 매번 피드백 받고 바꿔 말해요", "3회 · 6분"],
   play: ["연속 상황극", "고를 말과 함께 3턴 이어 가요", "3턴 · 6분"],
   learn: ["예시 보고 따라 하기", "원리 · 예시를 보고 같은 방법을 이 장면에 맞게 — 힌트는 필요할 때만", "3분"],
-  check: ["새 문제로 확인", "처음 보는 문제를 힌트 · 예시 없이 — 해설은 채점 뒤에", "2분"] };
+  check: ["새 문제로 확인", "먼저 혼자 풀고 필요하면 답과 교과서를 펼쳐 봐요", "2분"] };
 const MODE_RULE = { write: "힌트 · 고를 말 없이 동욱이 직접 쓴 한 마디만 채점한다. 한 턴으로 끝난다(end true). options · body 는 빈 배열.",
   rep: "같은 첫 말에 한 마디씩 3번 반복하는 세트다. 한 턴만 채점하고 바꿀 한 가지를 준다(end true). options · body 는 빈 배열.",
   play: "같은 상황에서 이어지는 상황극(여러 턴).", judge: "두 답 비교 — 앱이 해설한다.",
@@ -242,7 +242,10 @@ function startSit(v, id, mode, o){
   const sw = sitWid(x, o.wid), first = (x.skills || []).find(wikiOf), other = !!sw && sw !== first;   /* 6판 — 고른 기술(sw) · 상황의 첫 기술이 아니면 other */
   if (mode === "judge" && other) { toast("두 답 비교는 이 상황의 첫 기술 기준이에요 — 이 기술은 「직접」이나 「새 문제」로 해요"); return null; }
   if (mode === "judge" && x.stage === "check" && !solved(x.id)) { toast("새 문제는 먼저 직접 풀어 봐요 — 두 답은 확인한 뒤에 열려요"); return null; }
-  const st = sitStats(id); if (!o.mock && st.live && st.live.mode === mode && !o.setId && (st.live.wsel || "") === sw) { location.hash = "#" + v + "/p/" + st.live.id; return st.live; }
+  const st = sitStats(id); if (!o.mock && st.live && st.live.mode === mode && !o.setId && (st.live.wsel || "") === sw) {
+    const tu = st.live.turns[st.live.turns.length - 1];
+    if (st.live.state === "turn" && tu && !tu.tries.length && peekTake("s:" + id)) markPeek(st.live, tu);
+    location.hash = "#" + v + "/p/" + st.live.id; return st.live; }
   const chan = chanOf(x.category), focus = sitFocus(x, sw), w = wikiOf(focus[0]), tw = w || {};
   const scene = { title: x.title, place: x.category, situation: x.context, before: (x.before || []).slice(), goal: sitGoal(x, sw), opening: x.opening || "", fixed: true, sit: true, partner: { name: "", about: "" } };
   const rubric = mode === "judge" ? [{ k: "r1", label: "상황 판단 — 더 맞는 말 고르기", wid: w.id, area: w.area, na: "", act: "" }] : sitRubric(x, chan, sw);
@@ -260,7 +263,7 @@ function startSit(v, id, mode, o){
   const local = mode !== "play" && x.opening ? { them: { who: "", say: x.opening, action: "", cues: [] }, options: mode === "judge" ? shuffle([x.good, x.bad]) : [], bodyOpts: [], tries: [] } : null;
   const p = newPlay({ v, area: w.area, focus, body: mode !== "judge" && rubBody(rubric, chan), turnsMax: mode === "play" ? 3 : 1, level: mode === "play" ? "learn" : "check", scene, rubric, sit: x.id, mode, chan, ref,
     setId: mode === "rep" ? (o.setId || uid()) : "", rep: mode === "rep" ? (o.rep || 1) : 0, review: !!o.review, local, voice: mode !== "judge" && rubVoice(rubric, chan),
-    help: mode === "learn" ? ["예시"] : [], ex, hint: mode === "learn" ? (other ? steps : x.hint || "") : "", variant, quick: !!o.quick, wsel: sw, mock: o.mock || "", stay: !!o.stay });
+    help: (mode === "learn" ? ["예시"] : []).concat(peekTake("s:" + x.id) ? [PEEK] : []), ex, hint: mode === "learn" ? (other ? steps : x.hint || "") : "", variant, quick: !!o.quick, wsel: sw, mock: o.mock || "", stay: !!o.stay });
   if (p && o.t0) p.t0 = o.t0;
   return p;
 }
@@ -276,7 +279,7 @@ function judgeSubmit(p){
   if (!pick) { toast("더 맞는 말을 하나 골라 주세요"); return; }
   const ok = pick === (p.ref || {}).good;
   tu.tries.push({ say: pick, why, at: nowIso(), sc: { items: [{ k: "r1", pts: ok ? 2 : 0, why: ok ? "더 맞는 말을 골랐어요" : "아쉬운 말을 골랐어요", ev: pick }], headline: ok ? "맞게 골랐어요" : "다른 쪽이 더 맞아요", change: (p.ref || {}).why || "" } });
-  try { localStorage.removeItem("br.v4pick." + p.id); } catch (e) {}
+  try { localStorage.removeItem("br.v4pick." + p.id); localStorage.removeItem("br.v4why." + p.id); } catch (e) {}
   finishLocal(p); render();
 }
 
@@ -340,17 +343,17 @@ function sitView(v, id, swq){
       <div class="btns"><a class="btn sm" href="#${v}/wiki/${esc(w.id)}">▤ 위키</a>${B.length ? `<a class="btn sm" href="#${v}/book/${esc(B[0].u.id)}/${esc(B[0].c.id)}">📘 교과서 · ${esc(B[0].c.title)}</a>` : ""}<button type="button" class="btn sm" data-v3how="${esc(w.id)}">쓰는 법</button></div></div>`; }).join("");
   const shut = shutOf(x), lockJ = x.stage === "check" && !solved(x.id);   /* 새 문제 자리 — 직접 풀기 전엔 두 답 · 해설 · 예시를 숨긴다(확인 문제는 비교도 잠금) */
   const exm = !shut && !other && x.example && x.example.say ? `<div class="prev"><small>예시 — 같은 방법을 이 장면에 맞게</small>${x.example.situ ? `<span class="tiny muted">${esc(x.example.situ)}</span><br>` : ""}“${esc(x.example.say)}”${x.example.why ? `<br><span class="small">${esc(x.example.why)}</span>` : ""}</div>` : "";
-  const ex = shut ? `<p class="tiny muted">${x.stage === "check" ? "새 문제예요" : "아직 안 푼 문제예요"} — 두 답과 해설은 직접 풀고 채점받은 뒤에 열려요.</p>` : x.good || x.bad ? `<details class="more"><summary>예문과 해설 — 먼저 직접 해 보고 보면 더 늘어요</summary>${x.good ? `<p class="exg">✓ ${esc(x.good)}</p>` : ""}${x.bad ? `<p class="exb">✕ ${esc(x.bad)}</p>` : ""}${x.why ? `<p class="small">${esc(x.why)}</p>` : ""}${x.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(x.next)}</p>` : ""}</details>` : "";
+  const ex = shut ? `<p class="tiny muted">${x.stage === "check" ? "새 문제예요" : "아직 안 푼 문제예요"} — 두 답 비교는 직접 풀고 채점받은 뒤에 열려요. 예문은 위 「💡 최적의 답 · 교과서 바로 보기」에서 봐요.</p>` : x.good || x.bad ? `<details class="more"><summary>예문과 해설 — 먼저 직접 해 보고 보면 더 늘어요</summary>${x.good ? `<p class="exg">✓ ${esc(x.good)}</p>` : ""}${x.bad ? `<p class="exb">✕ ${esc(x.bad)}</p>` : ""}${x.why ? `<p class="small">${esc(x.why)}</p>` : ""}${x.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(x.next)}</p>` : ""}</details>` : "";
   return `<div class="two"><div class="stack">
     <section class="card stack tight"><div class="row"><span class="pill">${catIcon(x.category)} ${esc(x.category)}</span>${dots(x.level)}${x.der ? ` <span class="pill dash">기본 장면</span>` : ""}${x.stage ? ` <span class="pill dash">${STAGE5[x.stage]}</span>` : ""}${x.legacy ? ` <span class="pill dash">${esc(x.legacy)}</span>` : ""}</div><h2 class="lead">${esc(x.title)}</h2>${sitGoal(x, sw) ? `<p class="ctx-goal"><span class="ctx-k">목표</span>${esc(sitGoal(x, sw))}${other ? ` <span class="tiny muted">· 「${esc(tw.name.split(" — ")[0])}」 기준</span>` : ""}</p>` : ""}<div class="btns">${favStar7("sit:" + x.id + "/" + (sw || (F0[0] || {}).id || ""), x.title)}${realBtn7(x.id, sw || (F0[0] || {}).id || "")}</div></section>
     ${sitCtx(x)}
-    ${pickW}${unfit}${sitDirect(v, x, sw)}
+    ${pickW}${unfit}${sitDirect(v, x, sw)}${sw && !sitFits(x, sw) ? "" : peekBox(v, { x, wid: sw || (F0[0] || {}).id || "" }) + chatBar(v, x, sw)}
     <details class="more" data-keep="sitm"${keepOpen("sitm", false)}><summary>다른 연습 방법 — 따라 하기 · 비교 · 반복 · 상황극 · 음성</summary><div class="stack tight">${(() => { const canL = !!(!other && x.example && x.example.say) || !!exOf(tw), M = {
         learn: mode("learn", canL && x.opening ? "" : "따라 할 예시나 첫 말이 아직 없어요"), check: mode("check", x.opening ? "" : "첫 말이 정해진 상황에서만 돼요"),
         judge: mode("judge", !(x.good && x.bad) ? "이 상황엔 비교할 두 답이 아직 없어요" : other ? "두 답은 이 상황의 첫 기술 기준이에요 — 이 기술은 직접 써 봐요" : lockJ ? "새 문제는 먼저 직접 풀어 봐요 — 두 답은 확인한 뒤에 열려요" : ""), write: mode("write", ""), rep: mode("rep", ""), play: mode("play", "") };
         const ord = x.stage === "check" ? ["check", "write", "rep", "judge", "play"] : x.stage === "learn" ? ["learn", "judge", "write", "rep", "check", "play"] : x.stage === "play" ? ["play", "write", "judge", "rep"] : shut ? ["write", "judge", "rep", "play", "learn"] : ["judge", "write", "rep", "play", "learn"];
         return ord.map(k => M[k]).join(""); })()}
-      <button type="button" class="pickcard modec" data-v3sheet="voice"><span class="n" aria-hidden="true">🎙</span><span class="tx"><b>음성으로 (ChatGPT)</b><span>이 상황 · 앞 대화 · 첫 말을 넣은 음성 훈련문 — 결산을 가져와 채점</span></span><span class="go" aria-hidden="true">›</span></button></div></details>
+      <button type="button" class="pickcard modec" data-v3sheet="voice"><span class="n" aria-hidden="true">🎙</span><span class="tx"><b>음성으로 (ChatGPT · Claude)</b><span>이 상황 · 앞 대화 · 첫 말을 넣은 음성 훈련문 — 결산을 가져와 채점</span></span><span class="go" aria-hidden="true">›</span></button></div></details>
     <section class="card stack tight"><h3 class="sec-t">자료 속 기술</h3>${skills}${other ? ((tw.steps || []).length ? `<div class="prev"><small>「${esc(tw.name.split(" — ")[0])}」 쓰는 순서</small>${esc(tw.steps.join(" → "))}</div>` : "") : !shut && x.method ? `<div class="prev"><small>${x.stage === "learn" ? "원리" : "이 상황에서 쓰는 법"}</small>${esc(x.method)}</div>` : ""}${exm}${ex}${x.origin ? `<p class="tiny muted">${esc(x.origin)}</p>` : ""}
       ${(x.sources || []).length ? `<h4 class="sec-t">출처 — 눌러서 그 대목 (영상은 그 시점부터)</h4>${srcV3(sitLinks(x))}<p class="tiny muted">자료 대목을 본 뒤 위 방법으로 바로 해 봐요 — 해설에서도 같은 링크가 열려요.</p>` : ""}</section>
     <section class="card stack tight"><h3 class="sec-t">내 기록 ${H.length}</h3>${H.length ? `<div class="list">${H.slice(0, 12).map(p => { const s = playScore(p);
@@ -364,8 +367,8 @@ function judgeView(v, p){
     return done ? `<div class="opt4 ${g ? "good" : "bad"}${me ? " me" : ""}"><span class="ol">${g ? "✓" : "✕"}</span><span>“${esc(o)}”${me ? ` <span class="pill">내가 고름</span>` : ""}</span></div>`
       : `<button type="button" class="opt" role="radio" aria-checked="${me}" data-v4pick="${esc(o)}"><span class="ol">${"AB"[i]}</span><span>“${esc(o)}”</span></button>`; }).join("");
   const top = (p.chan === "chat" ? ctxTop(p, 0, true) + chatThread(p, 0) : ctxTop(p, 0) + `<section class="scene"><p class="say">“${esc((tu.them || {}).say || "")}”</p></section>`) + ctxGoal(p);
-  if (!done) return top + `<section class="stack tight"><h2 class="sec-t" id="v4-jq">어느 쪽이 더 맞을까요?</h2><div class="opts" role="radiogroup" aria-labelledby="v4-jq">${opts}</div>
-    <label class="lb" for="v4-why">왜 그렇게 생각해요? <span class="tiny muted">· 한 줄이면 돼요(선택)</span></label><input class="in" id="v4-why" placeholder="예: 상대 고민을 먼저 받아서">${foot(`<button type="button" class="btn pri big" data-v4judge>판단하기 · 해설 보기</button>`)}</section>`;
+  if (!done) return top + peekBox(v, { p, wid: techOf(p).id }) + `<section class="stack tight"><h2 class="sec-t" id="v4-jq">어느 쪽이 더 맞을까요?</h2><div class="opts" role="radiogroup" aria-labelledby="v4-jq">${opts}</div>
+    <label class="lb" for="v4-why">왜 그렇게 생각해요? <span class="tiny muted">· 한 줄이면 돼요(선택)</span></label><input class="in" id="v4-why" data-draft="br.v4why.${esc(p.id)}" placeholder="예: 상대 고민을 먼저 받아서">${foot(`<button type="button" class="btn pri big" data-v4judge>판단하기 · 해설 보기</button>`)}</section>${sitOf(p.sit) ? chatBar(v, sitOf(p.sit), p.wsel || "") : ""}`;
   return top + `<section class="card stack tight"><span class="pill ${tr && tr.say === R.good ? "ok" : "dash"}">${tr && tr.say === R.good ? "맞게 골랐어요" : "다른 쪽이 더 맞아요"}</span><div class="opts">${opts}</div>${tr && tr.why ? `<p class="small">내 이유 · ${esc(tr.why)}</p>` : ""}
     ${R.why ? `<div class="prev"><small>해설 — 차이와 이유</small>${esc(R.why)}</div>` : ""}${R.method ? `<p class="small"><b>쓰는 법</b> · ${esc(R.method)}</p>` : ""}${R.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(R.next)}</p>` : ""}${refLinks(p).length ? `<p class="tiny muted">근거 — 그 대목</p>${srcV3(refLinks(p))}` : ""}</section>
     <div class="btns"><button type="button" class="btn pri big" data-v4go="${esc(p.sit)}" data-v4mode="write"${p.wsel ? ` data-v4w="${esc(p.wsel)}"` : ""}>이제 힌트 없이 직접 써 보기</button><button type="button" class="btn" data-v4go="${esc(p.sit)}" data-v4mode="rep"${p.wsel ? ` data-v4w="${esc(p.wsel)}"` : ""}>반복 세트</button><a class="btn" href="#${v}/sit/${encodeURIComponent(p.sit)}">상황으로</a></div>`;
@@ -395,7 +398,7 @@ function techPool(wid){   /* 6판 — 이 기술이 붙었고 이 채널에서 �
   return sitAll().filter(x => !x.der && x.opening && (x.skills || []).includes(wid) && sitFits(x, wid)).sort((a, b) => (a.skills[0] === wid ? 0 : 1) - (b.skills[0] === wid ? 0 : 1));
 }
 /* 답을 본 상황 — 따라 하기(예시) · 두 답 비교(해설)를 한 상황은 「새 문제」가 아니다 */
-const seenAns = id => playList().some(p => p.sit === id && (p.mode === "learn" || p.mode === "judge"));
+const seenAns = id => playList().some(p => p.sit === id && (p.mode === "learn" || p.mode === "judge" || (p.help || []).includes(PEEK)));   /* 「최적의 답」을 펼쳐 보고 푼 상황도 */
 const solved = id => playList().some(p => p.sit === id && p.state === "done" && p.mode !== "judge");
 /* 새 문제 자리(확인 · 자료에 단계 없는 상황) — 직접 풀기 전엔 두 답 · 해설 · 예시를 숨긴다 */
 const shutOf = x => !!x && !x.der && (x.stage === "check" || !x.stage) && !solved(x.id);
@@ -425,7 +428,7 @@ function techModes(v, w){
   const ms = ["learn", "write", "rep"].concat(w.fmt === "quick" ? ["quick"] : [], ["check", "judge", "play"]);
   return `<section class="stack tight" aria-label="연습 방법"><h3 class="sec-t">연습 방법 고르기 <span class="tiny muted">방법마다 고르는 문제와 반복이 달라요</span></h3>${ms.map(m => { const c = n(m);
     return `<button type="button" class="pickcard modec${c ? "" : " off"}" ${c ? `data-v5t="${esc(w.id)}" data-v5m="${m}"` : `data-v4off="이 기술엔 이 방법에 맞는 상황이 아직 없어요 — 아래 「코치가 새 장면」으로 해 봐요" aria-disabled="true"`}><span class="n" aria-hidden="true">${TM5[m][0]}</span><span class="tx"><b>${esc(m === "check" && !fresh && c ? "새 문제 다시 풀기" : TM5[m][1])} <span class="tiny muted">${c}개</span></b><span>${esc(sub[m])}</span></span><span class="go" aria-hidden="true">›</span></button>`; }).join("")}
-    <button type="button" class="pickcard modec" data-v3sheet="voice"><span class="n" aria-hidden="true">🎙</span><span class="tx"><b>음성으로 (ChatGPT)</b><span>이 기술 음성 훈련문 — 결산을 가져와 채점</span></span><span class="go" aria-hidden="true">›</span></button></section>`;
+    <button type="button" class="pickcard modec" data-v3sheet="voice"><span class="n" aria-hidden="true">🎙</span><span class="tx"><b>음성으로 (ChatGPT · Claude)</b><span>이 기술 음성 훈련문 — 결산을 가져와 채점</span></span><span class="go" aria-hidden="true">›</span></button></section>`;
 }
 function techStart(v, wid, m){   /* 6판 — 고른 기술(wid)을 상황 · 채점표 · 반복 · 새 문제 내내 넘긴다 */
   if (m === "quick") { const x = techPick(wid, "quick"); if (!x) { toast("즉흥 문제가 아직 없어요"); return; } startSit(v, x.id, "rep", { quick: true, rep: 1, wid }); return; }
@@ -466,8 +469,8 @@ function v5Box(p){
       ${e.say ? `<div class="prev"><small>예시${e.situ ? " — " + esc(e.situ) : ""}</small>“${esc(e.say)}”${e.why ? `<br><span class="small">${esc(e.why)}</span>` : ""}</div>` : ""}
       ${p.hint ? ((p.help || []).includes("힌트") ? `<p class="mark">힌트 — ${esc(p.hint)}</p>` : `<button type="button" class="btn sm" data-v5hint>💡 힌트 보기 (기록에 남아요)</button>`) : ""}
       <p class="tiny muted">예시 문장을 그대로 옮기지 말고, 같은 방법을 이 장면에 맞게 새로 써요.</p></section>`); }
-  else if (p.mode === "check") L.push(`<p class="tiny muted">새 문제 — 힌트 · 예시 없이 혼자 풀어요. 해설은 채점 뒤에 열려요.</p>`);
-  else L.push(`<p class="tiny muted">힌트 없이 — 해설은 채점 뒤에 열려요.</p>`);
+  else if (p.mode === "check") L.push(`<p class="tiny muted">새 문제 — 힌트 · 예시 없이 혼자 풀어요. 답과 교과서는 아래에서 바로 볼 수 있어요.</p>`);
+  else L.push(`<p class="tiny muted">힌트 없이 — 답과 교과서는 아래에서 바로 볼 수 있어요.</p>`);
   if (p.mode === "rep" && !p.variant && tw.repeat && !p.quick) L.push(`<p class="mark">이번 반복 ${p.rep || 1}/3 — ${esc(tw.repeat)}</p>`);
   if (p.variant) L.push(`<p class="mark">이번 반복 ${p.rep || 1}/3 — 「${esc(p.variant)}」로만 바꿔 써요. 원래 사실은 그대로.</p>`);
   if (tw.fmt === "timing") L.push(`<div class="chips" role="group" aria-label="언제 할까요 — 고르면 답 앞에 붙어요"><span class="tiny muted">언제?</span>${WHEN5.map(t => `<button type="button" class="chip sm" data-v5when="${t}">${t}</button>`).join("")}</div>`);

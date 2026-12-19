@@ -21,6 +21,7 @@
    68 7판 머리말 × 공통 이동(뒤 · 앞 · ⌂) × 받침 묶음 — 320~1280 · 터치 · 제목 · ← 뒤로 안 가림 · 단추 다 남음 · 넘침 없음 · 바디랭귀지 · 흐린 글 대비 4.5:1
    67 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… BR_REAL_BOOK=… — ns-l1/hm-rename 원리 재현 · 응용 20 · 교과서 장 · rm-compliment 버튼 · 고른 출제 · 목표
    70 기술 화면 「지금 연습」(2026-12-19 「정보만 있고 연습할 칸이 없다」): 제목 바로 아래 · 첫 화면(390×844)에 상황과 답 칸 · 그 자리에서 답 → 채점 · 다른 상황 · 쓰던 글 · 다시 그려도 같은 상황
+   71 어느 문제에서나 답 · 교과서 바로 보기 + 대화로 넘기기(2026-12-19 「모든 문제에서 최적의 답과 교과서를 바로 … 챗으로 넘기고 결산 받은 걸 바로 채점」): 기술 화면 · 상황 · 연습 · 모의 문제 · 답 봄 = 도움 · ChatGPT/Claude · 같은 훈련문 · 붙여넣기 → 바로 채점 · 번호/끝 줄/빈 글/막힘
    31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -1841,6 +1842,133 @@ await test(70, "기술 화면 「지금 연습」 — 제목 바로 아래 상�
   /* 돌아오면 — 푼 상황 대신 안 푼 상황이 먼저 */
   await ev(`(() => { Object.values(PLAYS).forEach(p => { if (p.state === "scored") finishLocal(p); }); location.hash = "#a/dir/hm-r"; return true; })()`); await waitFor(`document.getElementById("v7-prac") && route().sub === "dir"`, 6000, "기술 화면으로");
   await sleep(120); ok((await ev(`(document.querySelector("#v7-prac [data-v7ans]") || { dataset: {} }).dataset.v7ans`)) === s2, "푼 뒤에도 같은 상황이 먼저 나옴");
+  noErrors();
+});
+
+const openPeek = async () => { await ev(`(() => { const d = document.querySelector("details.peek7"); d.open = true; return true; })()`); await sleep(150); };
+const clip7 = (inText) => ev(`(() => { window.__CP = ""; window.__CPIN = ${JSON.stringify(inText == null ? "" : inText)}; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: t => { window.__CP = t; return Promise.resolve(); }, readText: () => window.__CPIN === "__deny" ? Promise.reject(new Error("no")) : Promise.resolve(window.__CPIN) } }); return true; })()`);
+const settle7 = (code, end = true) => `수고했어요!\n=== 큰바위 결산 ${code} ===\n턴 1\n상대: m1 첫 말\n상대 몸짓: 없음\n나: 오 그거 어디서 봤어요?\n내 행동: 관찰 불가\n도움: 없음\n점수: 100점\n${end ? "=== 끝 ===" : ""}`;
+
+await test(71, "어느 문제에서나 「최적의 답 · 교과서 바로 보기」(기술 화면 · 상황 · 연습 · 모의고사) — 펼쳐 보고 낸 답은 도움(답 봄) · 종합시험엔 없음 / 「대화로 연습」 — ChatGPT · Claude 로 넘기기(같은 훈련문 다시 · 내가 쓴 답은 안 넣음) · 결산 붙여넣기 → 미리 보기 없이 바로 채점 · 번호 없음 · 끝 줄 없음 · 빈 글 · 막힘", async () => {
+  /* ① 기술 화면 — 지금 연습 칸 아래 */
+  await fresh6({ hash: "#a/dir/hm-r" }); await waitFor(`document.getElementById("v7-prac") && document.querySelector("#v7-prac details.peek7") && LIVE.voice`, 8000, "기술 화면 답 보기 칸");
+  const d0 = await ev(`(() => { const d = document.querySelector("#v7-prac details.peek7"), R = e => e.getBoundingClientRect(); return { open: d.open, k: d.dataset.v7peek, sit: document.querySelector("#v7-prac [data-v7ans]").dataset.v7ans, t: d.textContent, below: R(d).top >= R(document.getElementById("v7-say")).bottom, chat: document.querySelectorAll("#v7-prac .chat7 [data-v7chat]").length, paste: !!document.querySelector("#v7-prac .chat7 [data-v7paste]") }; })()`);
+  ok(!d0.open && d0.k === "s:" + d0.sit && d0.below && !/hm-r 예시 말/.test(d0.t), "기술 화면 답 보기 칸(접힘 · 답 칸 아래 · 기술의 좋은 예): " + JSON.stringify(d0).slice(0, 300));
+  ok(d0.chat === 2 && d0.paste, "기술 화면 대화로 넘기기 단추: " + d0.chat);
+  ok(await wide7(), "기술 화면 가로 넘침");
+  await openPeek();
+  ok(await ev(`/hm-r 예시 말/.test(document.querySelector("details.peek7").textContent)`), "기술의 예문 누락");
+  await ev(`document.querySelector("details.peek7").open = false; true`); await sleep(100);
+  await ev(`render(); true`); await sleep(100);
+  ok(await ev(`!document.querySelector("details.peek7").open`), "접은 답이 다시 열림");
+  /* ② 상황(새 문제 — 예전엔 풀기 전에 잠김) — 펼치면 이 상황의 답 · 해설, 그 뒤 낸 답은 도움(답 봄) */
+  await ev(`location.hash = "#a/sit/p2/bl-p"; true`); await waitFor(`route().sit === "p2" && document.querySelector("details.peek7")`, 6000, "상황 답 보기 칸");
+  ok(await ev(`!document.querySelector("details.peek7").open && !peekSet()["s:p2"]`), "안 눌렀는데 펼쳐짐");
+  await openPeek();
+  const t2 = await ev(`document.querySelector("details.peek7").textContent`);
+  ok(/자세 좋은 답 둘/.test(t2) && /자세 해설 둘/.test(t2) && /자세 아쉬운 답 둘/.test(t2), "상황의 최적의 답 · 해설이 안 보임: " + t2.slice(0, 200));
+  ok((await ev(`lsGet("br.v7peek", {})["s:p2"]`)) === 1, "펼친 기록이 안 남음");
+  await ev(`render(); true`); await sleep(120); ok(await ev(`document.querySelector("details.peek7").open`), "다시 그리니 닫힘");
+  await ans7("#v7-say", "반가워요, 편하게 앉으세요", "어깨를 내리고 몸을 상대 쪽으로"); await click("[data-v7ans]");
+  await waitFor(`Object.values(PLAYS).some(p => p.sit === "p2" && (p.turns[0] || { tries: [] }).tries.some(t => t.sc))`, 8000, "p2 채점");
+  const h2 = await ev(`(() => { const p = Object.values(PLAYS).find(p => p.sit === "p2"); return { help: p.help, helped: helped(p), seen: seenAns("p2"), left: lsGet("br.v7peek", {})["s:p2"] || 0 }; })()`);
+  ok(h2.help.includes("답 봄") && h2.helped && h2.seen && !h2.left, "답을 보고 낸 답이 도움으로 안 남음: " + JSON.stringify(h2));
+  ok((await server_("br.play/" + await ev(`Object.values(PLAYS).find(p => p.sit === "p2").id`))).help.includes("답 봄"), "서버 기록에 답 봄 없음");
+  /* 안 펼치고 낸 답은 혼자 */
+  await direct7("p3", "bl-p", "오늘 날씨 좋죠", "어깨 힘을 풀고 상대 쪽으로");
+  ok(await ev(`(() => { const p = Object.values(PLAYS).find(p => p.sit === "p3"); return !helped(p) && !(p.help || []).length; })()`), "안 봤는데 도움으로 남음");
+  /* ③ 연습 화면 — 답 내기 전에 펼치면 그 연습에 답 봄 · 대화 칸도 */
+  const pid = await ev(`(() => { Object.values(PLAYS).forEach(p => { if (p.state === "scored") finishLocal(p); }); const p = startSit("a", "m1", "check", { wid: "so-a" }); location.hash = "#a/p/" + p.id; return p.id; })()`);
+  await waitFor(`route().pid === "${pid}" && document.getElementById("v3-say") && document.querySelector("details.peek7")`, 6000, "연습 화면 답 보기 칸");
+  ok(await ev(`!(PLAYS["${pid}"].help || []).length && !!document.querySelector(".chat7 [data-v7chat]")`), "연습 화면 — 열기 전 도움 · 대화 칸");
+  await openPeek(); await waitFor(`(PLAYS["${pid}"].help || []).includes("답 봄")`, 3000, "연습 화면 답 봄 기록");
+  ok(/첫기술 좋은 답/.test(await ev(`document.querySelector("details.peek7").textContent`)), "연습 화면 최적의 답 없음");
+  ok((await server_("br.play/" + pid)).help.join() === "답 봄", "연습 답 봄이 서버에 안 남음");
+  /* ④ 모의고사 문제 — 답 보기는 있고(본 문제는 도움) 대화로 따로 연습할 수 있다 */
+  await ev(`location.hash = "#a/mock"; true`); await waitFor(`document.querySelector("[data-v7mock]")`, 6000, "모의고사 버튼");
+  await click("[data-v7mock]"); await waitFor(`route().sub === "mock" && route().id7 && document.getElementById("m7-say")`, 6000, "모의 첫 문제");
+  const mq = await ev(`(() => { const m = MOCKS[route().id7]; return { id: m.id, sit: m.qs[0].sit, n: m.qs.length, peek: !!document.querySelector("details.peek7"), chat: !!document.querySelector(".chat7"), k: (document.querySelector("details.peek7") || { dataset: {} }).dataset.v7peek }; })()`);
+  ok(mq.peek && mq.chat && mq.k === "s:" + mq.sit, "모의 문제 답 보기 칸: " + JSON.stringify(mq));
+  await openPeek(); await ans7("#m7-say", "그거 완전 영화 소품이네", "영화 소품 보듯 몸을 상대 쪽으로"); await click("[data-v7mans]");
+  await waitFor(`MOCKS["${mq.id}"].qs[0].pid && PLAYS[MOCKS["${mq.id}"].qs[0].pid].state === "done"`, 8000, "모의 1번 끝");
+  ok(await ev(`(PLAYS[MOCKS["${mq.id}"].qs[0].pid].help || []).includes("답 봄")`), "모의고사에서 답 보고 낸 답이 도움으로 안 남음");
+  if (mq.n > 1) { await waitFor(`document.getElementById("m7-say") && !document.querySelector("details.peek7[open]")`, 6000, "모의 2번(닫힘)");
+    await ans7("#m7-say", "그거 완전 영화 소품이네", "영화 소품 보듯 몸을 상대 쪽으로"); await click("[data-v7mans]");
+    await waitFor(`MOCKS["${mq.id}"].qs[1].pid && PLAYS[MOCKS["${mq.id}"].qs[1].pid].state === "done"`, 8000, "모의 2번 끝");
+    ok(await ev(`!(PLAYS[MOCKS["${mq.id}"].qs[1].pid].help || []).length`), "모의 2번은 안 봤는데 도움"); }
+  /* ⑤ 대화로 넘기기 — Claude · ChatGPT, 같은 훈련문, 내가 쓰던 답은 안 넣음 */
+  await ev(`location.hash = "#a/sit/m2/so-a"; true`); await waitFor(`route().sit === "m2" && document.querySelector(".chat7 [data-v7chat='claude']")`, 6000, "상황 대화 칸");
+  await openPeek(); await clip7(); await ans7("#v7-say", "쓰다 만 내 답 문장");
+  const go = k => ev(`(() => { let u = ""; const o = window.open; window.open = a => { u = a; return { opener: 1 }; }; document.querySelector('.chat7 [data-v7chat="${k}"]').click(); window.open = o; return u; })()`);
+  ok((await go("claude")) === "https://claude.ai/new", "Claude 주소"); await waitFor(`voiceList().length === 1`, 3000, "훈련문 생김"); await sleep(200);
+  const vx = (await ev(`voiceList()`))[0];
+  ok(vx.sit === "m2" && vx.wsel === "so-a" && vx.md.includes("m2 맥락") && vx.md.includes("m2 첫 말") && vx.md.includes("=== 큰바위 결산 " + vx.code + " ===") && vx.md.includes("카톡 대화처럼"), "훈련문에 이 상황이 없음");
+  ok(!vx.md.includes("쓰다 만 내 답") && (await ev(`window.__CP`)) === vx.md && /Claude 새 대화/.test(await toastText()), "복사한 글 · 안내: " + await toastText());
+  ok((await ev(`document.getElementById("v7-say").value`)) === "쓰다 만 내 답 문장" && (await ev(`location.hash`)) === "#a/sit/m2/so-a", "넘기니 쓰던 글 · 화면이 바뀜");
+  ok(await ev(`document.querySelector(".chat7").textContent.includes(${JSON.stringify(vx.code)})`), "보낸 훈련문 번호 안내 없음");
+  ok((await go("gpt")) === "https://chatgpt.com/" && (await ev(`voiceList().length`)) === 1, "ChatGPT 로 다시 넘기니 훈련문이 늘거나 주소가 다름");
+  /* ⑥ 결산 붙여넣기 → 바로 채점 */
+  await clip7(vx.md); await click(".chat7 [data-v7paste]"); await sleep(200);
+  ok(/양식/.test(await toastText()) && !(await reqs(`/음성 결산 다시 채점/`)).length, "훈련문을 결산으로 채점");
+  ok(await ev(`!!parseVoice(${JSON.stringify(settle7(vx.code) + "\n" + settle7(vx.code))}).err`), "여러 결산을 구분 못함");
+  await clip7(settle7("BR-ZZZZ9")); await click(".chat7 [data-v7paste]"); await sleep(250);
+  ok(/훈련문이 이 앱에 없어요/.test(await toastText()) && !(await ev(`VOICES["${vx.id}"].imports.length`)), "모르는 번호 결산을 받음: " + await toastText());
+  await clip7(""); await click(".chat7 [data-v7paste]"); await sleep(250);
+  ok(/복사한 글이 없어요/.test(await toastText()) && (await ev(`location.hash`)) === "#a/voice/" + vx.id, "빈 클립보드 안내 · 직접 붙여 넣는 화면: " + await ev(`location.hash`));
+  await ev(`location.hash = "#a/sit/m2/so-a"; true`); await waitFor(`document.querySelector(".chat7 [data-v7paste]")`, 4000, "상황으로");
+  await clip7("__deny"); await click(".chat7 [data-v7paste]"); await sleep(250); ok(/붙여넣기가 막혔어요/.test(await toastText()), "막힌 붙여넣기 안내");
+  await ev(`location.hash = "#a/sit/m2/so-a"; true`); await waitFor(`document.querySelector(".chat7 [data-v7paste]")`, 4000, "상황으로");
+  await clip7(settle7(vx.code)); await click(".chat7 [data-v7paste]");
+  await waitFor(`(VOICES["${vx.id}"].imports || []).length === 1`, 8000, "바로 채점");
+  const im = await ev(`VOICES["${vx.id}"].imports[0]`);
+  ok(im.sc && im.sc.max > 0 && im.turns[0].me === "오 그거 어디서 봤어요?" && (await ev(`location.hash`)) === "#a/voice/" + vx.id, "바로 채점 결과 · 화면: " + JSON.stringify(im.sc).slice(0, 120));
+  ok(im.sawAnswer && await ev(`voiceHelped(VOICES["${vx.id}"].imports[0]) && voiceHelped({turns:[{help:"코치"}]})`), "대화 도움 표시 누락");
+  ok(await ev(`(() => { const a = {}, b = {sawAnswer:true}, p = {turns:[a,b],help:[PEEK]}; return !turnHelped(p,a) && turnHelped(p,b); })()`), "두 번째 턴에서 본 답이 앞 점수에 섞임");
+  const rq = (await reqs(`/음성 결산 다시 채점/`)).slice(-1)[0]; ok(rq && !rq.includes("100점"), "바깥 글의 점수가 채점에 들어감");
+  /* 같은 결산 또 → 막음 */
+  await click("[data-v7paste]"); await sleep(300);
+  ok((await ev(`VOICES["${vx.id}"].imports.length`)) === 1, "같은 결산을 두 번 받음");
+  /* 끝 줄 없는 결산 → 미리 보기에서 멈춤 (새 훈련문 — 이미 받은 것과 다른 번호) */
+  await ev(`location.hash = "#a/sit/m2/so-a"; true`); await waitFor(`document.querySelector(".chat7 [data-v7chat='gpt']")`, 4000, "상황으로");
+  await clip7(); await go("gpt"); await waitFor(`voiceList().length === 2`, 3000, "새 훈련문(받은 것은 다시 안 씀)");
+  const vy = await ev(`voiceList().find(y => !(y.imports || []).length)`);
+  ok(vy.code !== vx.code, "새 훈련문 번호가 같음");
+  await clip7(settle7(vy.code, false)); await click(".chat7 [data-v7paste]"); await waitFor(`document.querySelector("[data-v3vscore]")`, 4000, "미리 보기");
+  ok(!(await ev(`VOICES["${vy.id}"].imports.length`)) && !(await ev(`!!VOICES["${vy.id}"].pend`)) && /끝 ===」 줄이 없어요/.test(await ev(`document.getElementById("view").textContent`)), "끝 줄 없는 결산을 바로 채점함");
+  await click("[data-v3vcancel]"); await waitFor('document.getElementById("v3-vin")', 4000, "직접 고치기");
+  await setVal("#v3-vin", settle7(vy.code).replace("오 그거 어디서 봤어요?", "직접 수정한 말"));
+  await clip7(settle7(vy.code).replace("오 그거 어디서 봤어요?", "보내지 않을 원문"));
+  await click("[data-v7paste]"); await waitFor(`VOICES["${vy.id}"].imports.length === 1`, 8000, "편집본 채점");
+  ok(await ev(`VOICES["${vy.id}"].imports[0].turns[0].me === "직접 수정한 말"`), "고친 글 대신 원문을 보냄");
+  /* ⑦ 종합시험(이야기) 화면엔 답 보기 · 대화 칸이 없다 — 코드로 확인 */
+  ok(await ev(`(() => { const p = { ...PLAYS["${pid}"], state: "turn", exam: true }; return !/data-v7peek|data-v7chat|data-v7paste/.test(answerBox("b", p, p.turns[0])); })()`), "종합시험에 답이나 대화 노출");
+  noErrors();
+});
+
+if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT && process.env.BR_REAL_BOOK) await test(72, "실제 자료 — 상황별 답 · 기술별 교과서 · 대화 버튼 · 모의고사 320px", async () => {
+  const seed = {};
+  for (const key of ["V3", "SIT", "BOOK"]) seed["br.data/" + key.toLowerCase()] = JSON.parse(readFileSync(process.env["BR_REAL_" + key], "utf8"));
+  await fresh({ seed, hash: "#a/sit/ns-l1/hm-rename" });
+  await waitFor('SITD && BOOK && document.querySelector(".peek7")', 8000, "실제 문제");
+  const coverage = await ev(`(() => {
+    const L = sitAll().filter(x => !x.der), missing = []; let pairs = 0;
+    for (const x of L) for (const wid of x.skills) {
+      const html = peekContents("a", x, null, wid);
+      if (!x.good || !html.includes(esc(x.good)) || !html.includes('href="#a/book/')) missing.push([x.id, wid]);
+      pairs++;
+    }
+    return { count: L.length, pairs, missing };
+  })()`);
+  console.log("    답과 교과서", coverage.count, coverage.pairs, "누락", coverage.missing.length);
+  ok(coverage.count && !coverage.missing.length, "상황·기술 " + JSON.stringify(coverage.missing.slice(0, 5)));
+  for (const width of [320, 390, 1280]) {
+    await P.send("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 1, mobile: width < 700 });
+    await ev(`(() => { const x = sitOf("ns-l1"); document.getElementById("view").innerHTML = mockQ("a", {id:"test",qs:[{}]}, {i:0, sit:x.id, wid:x.skills[0], area:sitArea(x)}); })()`);
+    await click(".peek7 summary");
+    await waitFor('document.querySelector(".peek7 .exg")', 3000, "실제 답 열기");
+    ok(await ev(`document.querySelector(".peek7 a[href^='#a/book/']") && document.querySelectorAll(".chat7 [data-v7chat]").length === 2 && !!document.querySelector(".chat7 [data-v7paste]")`), "교과서 · 대화 단추");
+    ok(await wide7(), "펼친 뒤 가로 넘침 " + width);
+  }
   noErrors();
 });
 
