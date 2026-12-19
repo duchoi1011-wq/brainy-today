@@ -63,6 +63,7 @@ header .hd-fix{order:2}
 h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
 /* 맥 동기화 알약(받침 #bsync)을 떠 있는 자리 대신 머리말 안으로 (광고 실습 UI·UX 2차와 같이, 2026-12-05) */
 #bsync-slot{display:inline-flex;align-items:center;flex:none;align-self:center;min-width:0}
+@media (pointer:coarse){.hd-ic,.hd-fix,#cpick{min-height:44px;min-width:44px}}   /* 터치 화면 44px (앱 규칙 「만들 때」 18 · 2026-12-19) */
 #bsync-slot #bsync{position:static;max-width:200px}
 /* 떠 있는 ✦ Brainy 는 이 앱에서 숨기고 머리말 「✦ 고치기」가 같은 창을 연다 (공용 brainy-chat.js 는 그대로 — 다른 앱은 떠 있는 단추) */
 #bc-fab{display:none!important}
@@ -128,7 +129,7 @@ details.fold[open]>summary{margin-bottom:8px}
 /* 지금 탭 */
 .nowcell h3{margin:4px 0 8px}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
-.remain{border-left:3px solid var(--s-sim);background:var(--surface-2);border-radius:0 10px 10px 0;padding:9px 12px;font-size:14px;margin:10px 0 12px}
+.remain{border-left:3px solid var(--s-sim);background:var(--surface-2);border-radius:0 10px 10px 0;padding:9px 12px;font-size:14px;margin:10px 0 12px;min-width:0;overflow-wrap:anywhere}   /* 「A·B·C」처럼 띄어쓰기 없는 긴 영어도 칸 안에서 줄바꿈 (2026-12-19 390 넘침) */
 .remain .lbl,.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
 .crit{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
 .crit:first-of-type{border-top:0}

@@ -121,9 +121,9 @@
     "#bc-fab,#bc-fab2,#bc{" + V + "font-family:var(--g-font,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif)}" +
     /* ✦ 자리 — 오른쪽 위, 맥 동기화 표시(#bsync) 옆 작은 단추. 열면 옆 칸(컴퓨터) · 아래에서 올라오는 창(폰). 아래 탭 줄 칸 · 오른쪽 아래 떠 있는 단추는 없앴다
        (2026-12-09 동욱 「브레인이 대화 창은 계속 밑에 나의 업무의 중요한 칸 중에 하나를 차지하는데 … 오른쪽 위에 동기화 버튼 옆에 … 서브 칸으로 내가 필요할 때마다」) */
-    "#bc-top{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:6px}#bc-top #bsync{position:static}" +
+    "#bc-top{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px}#bc-top #bsync{position:static}" +
     "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:14px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
-    "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:6px}" +
+    "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:8px}.bc-eng{display:inline-flex;margin-left:8px}#bc-top .bc-eng{margin-left:0}" +
     "#bc-fab[aria-expanded=true],#bc-fab2[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
     "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
     "@media (min-width:1000px){html.bc-push body{margin-right:432px!important}html.bc-push #bc{top:calc(52px + env(safe-area-inset-top,0px));bottom:calc(var(--bc-lift,0px) + 16px);height:auto}}" +   /* 넓은 화면: 앱을 왼쪽으로 비켜 세우고 창은 오른쪽 옆 칸(위아래 꽉)으로 */
@@ -308,7 +308,7 @@
   }
   function paintFab() { fab.innerHTML = '<span class="bc-star" aria-hidden="true">✦</span>Brainy' + (unread ? '<span class="bc-dot" aria-label="새 답"></span>' : ""); fab.setAttribute("aria-expanded", String(!box.hidden)); fab.setAttribute("aria-label", "Brainy 대화 " + (box.hidden ? "열기" : "닫기") + (unread ? " — 새 답" : "")); syncTwin(); }   // aria-expanded: 창이 열리면 단추가 눌린 모양 — 다시 누르면 닫힌다
   /* 오른쪽 위 자리 — 앱이 동기화 표시를 머리줄 칸(#bsync-slot 등)에 넣었으면 그 바로 뒤에, 아니면 동기화 표시와 함께 오른쪽 위 묶음(#bc-top)에 (2026-12-09) */
-  var engineTop = document.createElement("span");
+  var engineTop = document.createElement("span"); engineTop.className = "bc-eng";   /* 「이 앱의 AI」 — 앞 단추(✦ · 동기화)와 8px 띄움 (UI·UX 기준 §2 누를 곳끼리 8px · 2026-12-19) */
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineTop, "app");
   function topSync() {
     var bs = document.getElementById("bsync"), w = document.getElementById("bc-top");
