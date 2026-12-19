@@ -4,19 +4,52 @@ function practiceKey(s,first){
   if (!a) return "";
   return b && b.from===a.to+1 ? "p"+first+"-"+(first+1) : "p"+first;
 }
+/* 직접 고른 시작~끝은 사이의 간주도 포함한다. 기본 두 소절은 긴 간주 앞에서 나눈다. */
+function rangeKey(first,last){return "p"+first+(last>first?"-"+last:"");}
+function rangePicker(s,sc){
+  if (!s.phrases?.length) return "";
+  const start=sc?.idx||1, end=sc?.lastIdx||sc?.idx||Math.min(2,s.phrases.length);
+  const options=sel=>s.phrases.map((p,j)=>`<option value="${j+1}" ${j+1===sel?"selected":""}>${j+1}소절 · ${esc(p.name || posLabel(s,p.from)+"마디")}</option>`).join("");
+  return `<details class="range-pick"><summary>여러 소절 선택</summary><div>
+    <label>시작<select data-side="start">${options(start)}</select></label>
+    <label>끝<select data-side="end">${options(end)}</select></label>
+    <button class="btn pri" data-act="range-apply" data-sid="${esc(s.id)}">${start}–${end}소절 연습</button></div></details>`;
+}
+function chosenRange(el,side){
+  const start=el.querySelector('[data-side=start]'), end=el.querySelector('[data-side=end]');
+  if (+start.value>+end.value) {
+    if (side==="end") start.value=end.value; else end.value=start.value;
+  }
+  const a=+start.value,b=+end.value;
+  el.querySelector("button").textContent=(a===b?a:a+"–"+b)+"소절 연습";
+  return rangeKey(a,b);
+}
+document.addEventListener("change",e=>{
+  if (e.target.matches?.(".range-pick select")) chosenRange(e.target.closest(".range-pick"),e.target.dataset.side);
+});
+ACT["range-apply"]=b=>{
+  if (SING.starting) return;
+  const el=b.closest(".range-pick"), key=chosenRange(el);
+  el.open=false;
+  cmpOff();
+  go("#song/"+b.dataset.sid+"/sing/"+key);
+};
 function phraseChoices(s,sc){
-  if (!sc.idx) return "";
-  const pair=practiceKey(s,sc.idx);
-  if (!pair.includes("-")) return "";
-  return `<div class="seg practice-choice" role="group" aria-label="한 번에 부를 범위">${[["p"+sc.idx,"한 소절"],[pair,"두 소절 이어 부르기"]].map(([key,text])=>
-    `<a class="btn ${key===sc.key?"pri":""}" aria-current="${key===sc.key}" href="#song/${esc(s.id)}/sing/${key}">${text}</a>`).join("")}</div>`;
+  if (!s.phrases?.length) return "";
+  const i=sc.idx||1, pair=practiceKey(s,i);
+  const choices=[["p"+i,"한 소절"]];
+  if (pair.includes("-")) choices.push([pair,"두 소절"]);
+  return `<div class="practice-choice"><div class="seg" role="group" aria-label="한 번에 부를 범위">${choices.map(([key,text])=>
+    `<a class="btn ${key===sc.key?"pri":""}" aria-current="${key===sc.key}" href="#song/${esc(s.id)}/sing/${key}">${text}</a>`).join("")}</div>${rangePicker(s,sc)}</div>`;
 }
 function takeActions(s,t,sc){
   const nextIdx=(sc.lastIdx||sc.idx||0)+1;
-  const next=sc.idx && practiceKey(s,nextIdx);
+  const count=sc.lastIdx ? sc.lastIdx-sc.idx+1 : 1;
+  const next=sc.idx && nextIdx<=s.phrases.length && (count===2 ? practiceKey(s,nextIdx) : rangeKey(nextIdx,Math.min(s.phrases.length,nextIdx+count-1)));
+  const nextText=next && next.includes("-") ? "다음 "+next.slice(1).replace("-","–")+"소절" : "다음 소절";
   const sid=esc(s.id);
   return `<div class="practice-actions"><button class="btn big pri" data-act="try-again" data-tid="${esc(t.id)}">${IC.again} 다시 녹음</button>${next ?
-    `<a class="btn big" href="#song/${sid}/sing/${next}">${next.includes("-")?"다음 두 소절":"다음 소절"} ${IC.chev}</a>` :
+    `<a class="btn big" href="#song/${sid}/sing/${next}">${nextText} ${IC.chev}</a>` :
     `<a class="btn big" href="#song/${sid}">구간 고르기</a>`}</div>`;
 }
 ACT["try-again"] = b=>{
@@ -34,11 +67,11 @@ ACT["try-again"] = b=>{
 };
 function partScores(s,t,sc){
   if (!sc.lastIdx || !t.res.notes) return "";
-  return `<div class="part-scores">${[sc.idx,sc.lastIdx].map(i=>{
+  return `<div class="part-scores">${Array.from({length:sc.lastIdx-sc.idx+1},(_,j)=>sc.idx+j).map(i=>{
     const p=s.phrases[i-1];
     const notes=t.res.notes.filter(n=>n.pos>=p.from && n.pos<=p.to);
     const result=VCA.summary(notes.map(n=>VCA.grade(n.cents,n.onsetMs)));
-    return `<div><span>${i}소절</span><b class="st ${result.st}">${result.score==null?"판정 제외":result.score+"점"}</b></div>`;
+    return `<div><span>${i}소절</span><b class="st ${result.st}">${result.score==null?"판정 제외":result.score+" / 100"}</b></div>`;
   }).join("")}</div>`;
 }
 /* 악보에서 실제로 노래하는 음 사이의 긴 쉼. 한 소절 앞의 여유는 채점 구간과 구분한다. */

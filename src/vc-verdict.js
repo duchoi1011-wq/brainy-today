@@ -10,6 +10,7 @@ async function loadVocalRef(s){
     const ref = await BRAINY.fetch("vc.ref/" + s.id);
     vocalRefs.set(key, ref?.rev === s.mediaRev && ref.notes ? ref.notes : false);
   } catch { vocalRefs.set(key,"error"); }
+  if (route().v==="sing" && route().sid===s.id && SING.scope) SING.vocalClock=vocalClock(tlOf(s),vocalRefs.get(key));
   if (route().v === "take" && route().sid === s.id && vocalRefs.has(key)) {
     const panel = document.getElementById("judge-basis"), t = TAKES[route().tid];
     if (panel && t && songOf(s.id)?.mediaRev === s.mediaRev) panel.innerHTML = basisTabs(s,reviewTake(s,t));
@@ -50,7 +51,7 @@ function basisTabs(s,t){
   return `<div class="judge-tabs"><b>판정 기준</b><div class="seg" role="group" aria-label="판정 기준">
     <button data-act="judge-basis" data-v="score" class="${orig?"":"on"}" aria-pressed="${!orig}">악보</button>
     <button data-act="judge-basis" data-v="orig" class="${orig?"on":""}" aria-pressed="${orig}" ${ref && ref !== "error"?"":"disabled"}>원곡 보컬</button></div></div>
-    ${orig ? '<p class="limit">분리한 원곡 보컬의 음 높이와 시작을 같은 박에 맞춰 비교해요. 구분이 어려운 음과 박은 제외해요.</p>' :
+    ${orig ? '<p class="limit">내가 부른 음의 높이와 시작을 같은 구간의 원곡 보컬과 비교해요.</p>' :
       ref && ref !== "error" ? "" : `<p class="limit">${!has || ref === false ? "분리한 보컬 자료가 없어 악보 기준으로만 판정해요." : ref === null ? "원곡 기준을 불러오고 있어요…" : '원곡 기준을 못 받았어요. <button class="btn" data-act="judge-retry">다시 받기</button>'}</p>`}`;
 }
 ACT["judge-retry"] = () => { const s = songOf(route().sid); vocalRefs.delete(refKey(s)); render(); };
@@ -65,6 +66,72 @@ ACT["judge-basis"] = b => {
     else { CMP.el = next; cmpPaint(); }
   }
 };
+/* 이전 MR 녹음의 출발 시각 검사. 성적이나 노래 소리로 정렬하지 않는다.
+   준비 400ms + 선택 가능한 앞 마디 + 당시 기기 지연을 확인한다. */
+function timingIssue(s,t){
+  if (t.mode!=="mr" || !Number.isFinite(t.rec?.at) || t.reanalyzed) return null;
+  const tl=tlOf(s);
+  if (Math.abs(tl.occ[t.from-1]?.startMs-t.rec.fromMs)>3 || !tl.occ[t.to-1]) return null;
+  const choices=(t.scope==="all"?["all"]:[0,1,2]).map(b=>VCSONG.span(tl,t.from,t.to,b));
+  const anchors=choices.map(sp=>sp.fromMs-sp.startMs+400+(t.latencyMs||0));
+  const at=anchors.reduce((a,b)=>Math.abs(a-t.rec.at)<Math.abs(b-t.rec.at)?a:b);
+  const delta=t.rec.at-at;
+  return Math.abs(delta)>350 ? {at,delta} : null;
+}
+function alignedStart(t,issue,durationMs){
+  if (!issue) return t.rec.at;
+  // 자동 종료는 곡 끝 뒤 250ms, 수동 정지는 그 자리에서 끝난다.
+  const duration=issue.at-(t.latencyMs||0)+t.rec.endMs-t.rec.fromMs+(t.stopped?0:250);
+  return Number.isFinite(durationMs) && Math.abs(durationMs-duration)<180 ? issue.at : null;
+}
+function pitchDistance(c){
+  const d=Math.abs(c);
+  return d>=100 ? (d===100?"반음":(d/100).toFixed(1)+"반음") : d+"센트";
+}
+function pitchTail(n){
+  // 한 음 안의 움직임은 기준 대비 높이와 별개다. 큰 도약은 옆 음일 수 있다.
+  const d=n.tailCents;
+  if (!Number.isFinite(n.cents) || !Number.isFinite(d) || Math.abs(d)<=VCA.LIM.pitchWarn || Math.abs(d)>200) return "";
+  return d<0?"끝에서 내려가요":"끝에서 올라가요";
+}
+function pitchCounts(notes){
+  const live=notes.filter(n=>Number.isFinite(n.cents));
+  const high=live.filter(n=>n.cents>VCA.LIM.pitchWarn), low=live.filter(n=>n.cents< -VCA.LIM.pitchWarn);
+  const ok=live.length-high.length-low.length;
+  const title=!live.length?"비교할 음이 없어요":ok===live.length?"측정한 음이 모두 허용 범위 안이에요":
+    ok>=live.length*.8?"대부분 잘 맞았어요":
+    high.length && low.length && Math.max(high.length,low.length)<(high.length+low.length)*.7?"높게 뜬 음과 낮게 처진 음이 섞여 있어요":
+    high.length>low.length?"높게 뜬 음을 확인해 보세요":"낮게 처진 음을 확인해 보세요";
+  return {live,high,low,ok,title};
+}
+function pitchGuide(s,t,issue,part){
+  const notes=part||t.res.notes, {live,high,low,ok,title}=pitchCounts(notes);
+  const label=n=>n.lyric || VCSONG.midiName(n.midi,s.key);
+  const loc=n=>{
+    const m=t.res.measures.find(m=>m.pos===n.pos), text=esc((m?.label||n.pos)+"마디 ‘"+label(n)+"’");
+    return part?text:`<a href="#song/${esc(s.id)}/take/${esc(t.id)}/m/${n.pos}">${text}</a>`;
+  };
+  const tips=[];
+  if (issue) {
+    tips.push(`채점 시작이 예상보다 약 ${(Math.abs(issue.delta)/1000).toFixed(1)}초 ${issue.delta>0?"늦게":"일찍"} 기록됐어요. 서로 다른 음을 비교했을 수 있어요.`);
+    if (!part) tips.push(have("rec:"+t.id)?'<button class="btn" data-act="judge-again">시작점 확인 후 다시 채점</button>':"녹음한 기기에서 이 기록을 열어 시작점을 확인해 주세요.");
+  } else if (live.length) {
+    const tail=live.find(pitchTail);
+    if (tail) tips.push(`${loc(tail)}에서 음이 ${pitchTail(tail)}. 같은 높이로 끝까지 이어 보세요.`);
+    for (const list of [high,low]) {
+      const n=list.find(n=>Math.abs(n.cents)<=200);
+      if (!n || tips.length>=2) continue;
+      tips.push(`${loc(n)}에서 ${t.original?"원곡":"악보"}보다 ${pitchDistance(n.cents)} ${n.cents>0?"높아요. 조금 낮춰":"낮아요. 조금 높여"} 불러 보세요.`);
+    }
+    if (!tips.length && high.length+low.length) tips.push("음 차이가 커요. 같은 가사가 같은 박에 들리는지 먼저 비교해 보세요.");
+  }
+  return `<section class="pitch-guide">
+    <b>${issue?"채점 시작점을 먼저 확인해 주세요":title}</b>
+    ${live.length?`<div class="pitch-counts num"><span>↑ 높음(샵) <b>${high.length}</b></span><span>↓ 낮음(플랫) <b>${low.length}</b></span><span>범위 안 <b>${ok}</b></span></div>`:""}
+    ${tips.map(x=>`<p>${x}</p>`).join("")}
+    ${part?"":`<small>음정 ${live.length}/${notes.length}음 · 박자 ${notes.filter(n=>Number.isFinite(n.onsetMs)).length}/${notes.length}음 비교</small>`}
+  </section>`;
+}
 function axisSummary(notes,key,title){
   const count = st => notes.filter(n => n[key] === st).length;
   const ok = count("ok"), fair = count("warn"), bad = count("bad"), missing = notes.length-ok-fair-bad;
@@ -79,37 +146,46 @@ function judgeInfo(s,t){
     ${!measured && t.original ? '<p class="small">이 구간은 비교할 원곡 보컬이나 녹음 측정값이 부족해요. 악보 기준으로 확인해 보세요.</p>' : low ? '<p class="small"><b>비교할 수 있는 음이 절반 미만이에요.</b> 점수는 확인된 부분만 참고하세요.</p>' : ""}
     ${t.latencyMs == null ? '<p class="limit">기기 지연을 보정하지 않아 박자가 늦게 보일 수 있어요. <a href="#settings">다음 녹음 전 맞추기</a></p>' : ""}
     ${L ? `<p class="small">${L.clipped ? "입력이 너무 커요. 마이크를 조금 멀리 두세요." : L.quiet ? "녹음이 작아요. 마이크를 조금 가까이 두세요." : "녹음 크기 적당해요."} ${L.gain>1 ? "다시 들을 때만 "+Number(L.gain).toFixed(1)+"배 보정해요." : ""}</p>` : ""}
-    ${old ? `<p class="limit">이전 판정 ${TAKES[t.id].res.total}점 · 예전에 잡힌 음만 새 기준으로 계산한 참고 점수예요. ${have("rec:"+t.id) ? '<button class="btn" data-act="judge-again">녹음 다시 분석</button>' : "녹음한 기기에서 소리부터 다시 분석할 수 있어요."}</p>` : t.reanalyzed ? '<p class="limit">이 기기에서 다시 분석했어요. 기존 기록은 그대로예요.</p>' : ""}
+    ${old ? `<p class="limit">이전 판정 ${TAKES[t.id].res.total}점 · 예전에 잡힌 음만 새 기준으로 계산한 참고 점수예요. ${have("rec:"+t.id) ? '<button class="btn" data-act="judge-again">녹음 다시 분석</button>' : "녹음한 기기에서 소리부터 다시 분석할 수 있어요."}</p>` : t.reanalyzed ? `<p class="limit">${t.aligned?"시작점을 조정해 ":""}이 기기에서 다시 분석했어요. 기존 기록은 그대로예요. <button class="btn" data-act="judge-reset">기존 점수 보기</button></p>` : ""}
+    ${!old && !t.reanalyzed && !timingIssue(s,t) && have("rec:"+t.id) && !R.notes.some(n=>Number.isFinite(n.tailCents)) ? '<button class="btn" data-act="judge-again">녹음 다시 분석 · 음 끝 확인</button>' : ""}
     <details class="small"><summary>어디까지 괜찮나요?</summary><p>음정은 ±${limits.pitchOk}센트까지 맞음, ±${limits.pitchWarn}센트까지 괜찮음이에요. 반음은 100센트예요. 박자는 ±${limits.timeOk}ms, ±${limits.timeWarn}ms까지예요. 100ms는 0.1초예요.</p><p>각 음의 가운데 높이와 소리가 시작된 때를 따로 재요. 이어 부른 음처럼 시작을 구별하기 어려우면 박자만 제외해요. 잰 음만 평균 내며 음정 55%, 박자 45%로 합쳐요. 한쪽만 측정되면 그 값만 써요.</p></details>
   </div>`;
 }
-function verdictCell(n,pitch){
+function verdictCell(n,pitch,uncertain=false){
   const st = pitch ? n.pSt : n.tSt, v = pitch ? n.cents : n.onsetMs;
-  const word = st === "ok" ? "맞음" : st === "warn" ? "괜찮음" : st === "none" ? "제외" : pitch ? (v>0?"높음":"낮음") : (v>0?"늦음":"빠름");
-  return `<div><b class="st ${st}">${word}</b><small class="num">${st === "none" ? "—" : sgn(v,pitch?"¢":"ms")}</small></div>`;
+  const word = st === "ok" ? "맞음" : st === "warn" ? "괜찮음" : st === "none" ? "제외" : pitch ? (v>0?"↑ 높음(샵)":"↓ 낮음(플랫)") : (v>0?"늦음":"빠름");
+  const tip=pitch && !uncertain && st==="bad" ? Math.abs(v)>200?"같은 박인지 확인":v>0?"조금 낮춰요":"조금 높여요" : "";
+  const tail=pitch && !uncertain && pitchTail(n);
+  return `<div><b class="st ${st}">${word}</b><small class="num">${st === "none" ? "—" : sgn(v,pitch?"¢":"ms")}</small>${tip?`<small>${tip}</small>`:""}${tail?`<small>${tail}</small>`:""}</div>`;
 }
 function verdictTable(s,t,notes){
+  const uncertain=!!timingIssue(s,t);
   return `<div class="verdict"><b>${t.original ? "원곡 보컬" : "악보"}</b><b>음정</b><b>박자</b>${notes.map(n=>{
     const label = VCSONG.midiName(n.midi,s.key);
     const target = t.original ? n.target == null ? "기준 불명확" : label+" "+sgn(n.target,"¢") : label;
-    return `<div>${esc(n.lyric || label)}<small>${esc(target)}${n.pickup?" · 앞 음":""}</small></div>${verdictCell(n,true)}${verdictCell(n,false)}`;
+    return `<div>${esc(n.lyric || label)}<small>${esc(target)}${n.pickup?" · 앞 음":""}</small></div>${verdictCell(n,true,uncertain)}${verdictCell(n,false)}`;
   }).join("")}</div>`;
 }
 /* 예전 녹음을 읽어 현재 판정으로 다시 표시. 녹음·서버 문서·당시 지연 설정은 변경하지 않는다. */
+ACT["judge-reset"] = () => { reviewCache.delete(route().tid); cmpOff(); render(); };
 ACT["judge-again"] = async b => {
   const r = route(), s = songOf(r.sid), t = TAKES[r.tid];
   if (!s || t?.song !== s.id || b.disabled) return;
+  const caption=b.textContent;
   b.disabled = true; b.textContent = "분석 중…";
   try {
     const [buf,det] = await Promise.all([VA.recBuf(t.id),VA.detector()]);
+    const issue=timingIssue(s,t), at=alignedStart(t,issue,buf.duration*1000);
+    if (at==null) { toast("파일 길이로 시작점을 확인하지 못했어요. 같은 구간을 다시 녹음해 주세요."); return; }
     const samples = buf.getChannelData(0), T = VCA.track(samples,buf.sampleRate,det.batch);
     const P = VCA.place(tlOf(s),t.from,t.to,t.rec.at,t.rec.fromMs);
     if (t.res.notes.some((n,i) => {const x=P.notes[i];return !x || x.midi!==n.midi || x.pos!==n.pos || Math.abs(x.recMs-n.recMs)>3;})) throw Error();
+    if (issue) for (const x of [...P.notes,...P.occ]) x.recMs+=at-t.rec.at;
     const notes = P.notes.slice(0,t.res.notes.length), end = notes[notes.length-1]?.recMs;
     const res = VCA.judge(T,notes,P.occ.filter(o=>o.recMs<=end || notes.some(x=>x.pos===o.pos)),pointsOf(s));
     if (res.silent) { toast("목소리를 충분히 구분하지 못했어요. 이전 결과를 유지해요."); return; }
-    reviewCache.set(t.id,{...t,reanalyzed:true,res:slim(res),habits:habitTake(s,res),rec:{...t.rec,level:VA.level(samples,buf.sampleRate)}});
+    reviewCache.set(t.id,{...t,reanalyzed:true,aligned:!!issue,res:slim(res),habits:habitTake(s,res),rec:{...t.rec,at,level:VA.level(samples,buf.sampleRate)}});
     if (route().tid === t.id) { cmpOff(); render(); }
   } catch { toast("녹음과 악보 위치를 다시 확인하지 못했어요. 이전 결과를 유지해요."); }
-  finally { b.disabled=false; b.textContent="녹음 다시 분석"; }
+  finally { b.disabled=false; b.textContent=caption; }
 };

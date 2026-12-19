@@ -29,6 +29,7 @@ function fbPrompt(s, t, group){
   });
   lines.push(`## 쓸 말
 - 동욱이 바로 따라 할 수 있는 쉬운 말. 짧게. 마크다운 기호 없이.
+- 점수는 내 녹음의 악보 기준 100점 만점. 양의 음정 차이는 높게(샵), 음의 차이는 낮게(플랫) 부른 것. 음을 낮추거나 높여 볼 가사를 함께 말한다. 음의 높이 차이만 보고 음 끝이 처졌다고 말하지 않는다.
 - 숫자에 있는 것만 말한다. 소리를 들은 척하지 않는다(음색 · 발성 · 감정은 모른다). 「힘 들어감」 단서는 짐작이라고 말한다.
 - 「내 기준」이 있으면 headline · evidence 를 그것부터 쓴다(동욱이 정한 순서). 「보통」 기준은 짚기만 해도 된다.
 - 바꿀 것은 딱 하나 — 안 된 「꼭」 기준이 있으면 그중 가장 많이 걸린 것에서 고르고 change.habit 에 그 [이름표]를 적는다. 없으면 가장 점수를 많이 깎은 마디의 한 가지(change.habit 은 빈 글). 몸으로 할 수 있는 동작으로(예: 「‘톡’마다 음 길이를 반으로」). 지난번 바꿀 한 가지가 있으면 됐는지 먼저 숫자로 본다.
@@ -96,8 +97,8 @@ function measuredTip(s, t){
     const label = n => n.lyric ? "‘" + n.lyric + "’" : VCSONG.midiName(n.midi, s.key);
     if (pitch) {
       const high = pitch.cents > 0;
-      why = label(pitch) + " 음이 " + Math.round(Math.abs(pitch.cents)) + "센트 " + (high ? "높아요" : "낮아요") + ". 반음은 100센트예요.";
-      tip = (t.original ? "원곡을" : "악보 음을") + " 먼저 듣고 같은 모음으로 조금 " + (high ? "낮춰" : "높여") + " 불러 보세요.";
+      why = label(pitch) + " 음이 " + (t.original ? "원곡보다 " : "악보보다 ") + (high ? "높게(샵)" : "낮게(플랫)") + " 잡혔어요. " + pitchDistance(pitch.cents) + " 차이예요.";
+      tip = Math.abs(pitch.cents)>200 ? "음 차이가 커요. 먼저 같은 가사가 같은 박에 들리는지 번갈아 들어 보세요." : (t.original ? "원곡을" : "악보 음을") + " 먼저 듣고 같은 모음으로 조금 " + (high ? "낮춰" : "높여") + " 불러 보세요.";
     } else if (beat) {
       const late = beat.onsetMs > 0;
       why = label(beat) + " 시작이 " + (Math.abs(beat.onsetMs)/1000).toFixed(2) + "초 " + (late ? "늦어요." : "빨라요.");

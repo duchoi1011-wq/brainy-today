@@ -23,7 +23,8 @@ function drawLane(cv, o){
   (o.bars || []).forEach(t => { g.strokeStyle = cssv("--line"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(t) + .5, 0); g.lineTo(X(t) + .5, H); g.stroke(); });
   const stc = { none: cssv("--muted"), ok: cssv("--ok"), warn: cssv("--warn"), bad: cssv("--bad") }, bh = Math.max(10, Math.min(18, (H - 28) / (hi - lo) * 0.7));   /* 막대 두께는 칸 높이를 따라 */
   N.forEach(x => { const x0 = X(x.startMs), x1 = X(x.startMs + x.durMs), y = Y(x.midi); if (x1 < 0 || x0 > W) return;
-    g.fillStyle = x.st ? stc[x.st] + "33" : cssv("--target"); g.strokeStyle = x.st ? stc[x.st] : cssv("--target-line"); g.lineWidth = 1;
+    const active=o.now!=null && x.startMs<=o.now && o.now<x.startMs+x.durMs;
+    g.fillStyle = active ? cssv("--accent") : x.st ? stc[x.st] + "33" : cssv("--target"); g.strokeStyle = x.st ? stc[x.st] : cssv("--target-line"); g.lineWidth = 1;
     g.beginPath(); g.roundRect ? g.roundRect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh, 3) : g.rect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh); g.fill(); g.stroke();
     if (x.lyric && x1 - x0 > 14) { g.fillStyle = cssv("--muted"); g.font = "12px " + cssv("--g-font"); g.fillText(String(x.lyric).slice(0, 6), x0 + 2, y + bh / 2 + 14 > H ? y - bh / 2 - 4 : y + bh / 2 + 14); } });
   const line = (P, col, dash, w) => { if (!P || !P.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); let on = false, pt = null;
@@ -163,6 +164,7 @@ VIEWS.song = r => {
       esc(o.label), m ? `${ST_ICON[m.st]} ${m.score ?? "—"}` : "", esc(pts.join(" · ")), !o.sing ? "안 부름" : esc(ly));
   });
   return `<div class="btns"><a class="btn${SEL.a ? "" : " pri"} big" href="#song/${sid}/sing/all">${IC.play} 전체 한 번 부르기</a>${(s.phrases || []).length ? `<a class="btn big" href="#song/${sid}/sing/${practiceKey(s,1)}">${practiceKey(s,1).includes("-")?"두 소절씩 연습":"한 소절 연습"}</a>` : ""}</div>
+    ${rangePicker(s)}
     ${s.mediaRev ? `<div class="btns"><a class="btn" href="#song/${sid}/check/page1">${IC.score} 원본 악보</a><a class="btn" href="#song/${sid}/check">음표 확인</a><a class="btn" href="#settings/habits">내 피드백 기준</a></div>` : ""}
     ${selPanel(s, tl)}
     <section><div class="sec-t">마디 — 부르는 차례</div><div class="mgrid">${grid}</div><p class="limit" style="margin-top:8px">눌러서 고르면 소절 · 포인트를 달아요 · ′ 는 도돌이로 다시 부르는 마디 · 색은 마지막 판정</p></section>
@@ -242,7 +244,9 @@ function cmpProgress(el, ms){
   if (label.textContent !== t) { label.textContent = t; range.setAttribute("aria-valuetext", t + " / " + mmss(+range.max)); }
   if (el.id === "sg-foot" && SING.st === "ready") {
     const s = songOf(el.dataset.sid), tl = tlOf(s), sp = { startMs: +el.dataset.from, endMs: +el.dataset.to, anchorMs: +el.dataset.from };
-    singPaint(s, tl, SING.span || sp, { songMs: ms, voice: [] });
+    const orig=(CMP.on && CMP.el===el ? CMP.k : el.dataset.k)==="orig";
+    const clock=orig && SING.vocalClock;
+    singPaint(s, tl, SING.span || sp, { songMs: ms, displayMs: clock ? clock(ms) : ms, voice: [] });
   }
 }
 /* 동기화·화면 회전으로 단추가 교체돼도 같은 곡, 구간과 소리만 이어 준다. */
@@ -285,7 +289,7 @@ async function cmpPlay(el, k, fromMs){
     });
     await VA.playNotes(N, fromMs); if (gen !== CMP.gen) return; CMP.t0 = c.currentTime + 0.08;
   } else {
-    const rec = k.startsWith("rec:"), t = rec && TAKES[k.slice(4)];
+    const rec = k.startsWith("rec:"), t = rec && (reviewCache.get(k.slice(4)) || TAKES[k.slice(4)]);
     if (rec && !t?.rec) { toast(NO_REC); return; }
     if (rec && CMP.volume === 0) { toast("내 음량이 0%예요. 내 음량을 올려 주세요."); return; }
     /* 전체 녹음을 처음 열면 긴 전주 무음 대신 첫 보컬 직전부터. 직접 고른 위치는 유지한다. */
@@ -499,6 +503,8 @@ VIEWS.sing = r => {
   const L = lastTake(s.id, sc.key), ch = L && L.fb && L.fb.data && L.fb.data.change;
   const occ = tl.occ.filter(o => o.pos >= sc.from && o.pos <= sc.to), LM = {}; ((L && L.res && L.res.measures) || []).forEach(m => { if (!m.empty) LM[m.pos] = m; });
   const P2 = pointsOf(s);
+  loadStudy(s); loadVocalRef(s);
+  SING.vocalClock=vocalClock(tl,vocalRefs.get(refKey(s)));
   SING.rests=practiceRests(tl,sc,sp); SING.span=sp; SING.scope=sc; SING.lines = singLines(s, tl, sp, sc); KARA.i = -2;
   /* 넓은 화면 오른쪽 — 시작 전: 지난번 이 구간 마디 판정. 부르는 동안: 「지금까지 마디」(지나간 마디가 칠해지고, 판정 색은 한 번 끝날 때마다 — singPaint) */
   const lastGrid = `<div class="sg-last"><div class="sec-t"><span id="sg-last-t">${L ? "지난번 마디 판정" : "이 구간 마디"}</span><span class="tiny num" id="sg-last-d">${L && L.res && !L.res.silent ? `${md(L.at)} ${hm(L.at)} · ${L.res.total}점` : ""}</span></div>
@@ -514,6 +520,8 @@ VIEWS.sing = r => {
         <div class="mstrip" id="sg-strip" aria-label="마디 진행">${occ.map(o => `<i data-pos="${o.pos}"></i>`).join("")}</div></div>
       <div class="lane-box"><canvas class="lane" id="sg-lane" aria-label="음정 길 — 악보 음 막대와 내 목소리 선"></canvas><div id="sg-rest" hidden></div><p class="wait" id="sg-count" aria-live="polite"></p><div class="cue" id="sg-cue" hidden></div></div>
       <div class="kara" id="sg-kara" aria-live="off"><p class="now"></p><p class="next"></p></div>
+      <details id="sg-study" hidden></details>
+      ${syncControls()}
     </div><aside class="sing-side stack">
       ${ch ? `<div class="mark sm" id="sg-mark"><b>이번에 바꿀 한 가지</b><p>${esc(ch.text || "")}</p></div>` : ""}
       ${habitSingLine(s)}
@@ -547,7 +555,7 @@ SHEET.sing = r => { const s = songOf(r.sid), sc = s && scopeOf(s, r.scope); if (
 /* 음정 길 높이 — 화면 높이에 맞춰 한 화면에. 넓은 화면은 가사까지 차도록 크게(320~620), 폰은 300 안팎(200~300)으로 두고
    그 아래 가사 두 줄 + 노란 「바꿀 한 가지」까지 시작 단추 위에 보이게 (전엔 폰 375px 에 거의 빈 칸 — 노란 칸이 화면 밖) */
 function fitLane(){ const cv = document.getElementById("sg-lane"); if (!cv) return; const wide = window.innerWidth >= 1024;
-  const foot = document.getElementById("sg-foot"), end = wide ? document.getElementById("sg-kara") : document.getElementById("sg-mark") || document.getElementById("sg-kara");
+  const foot = document.getElementById("sg-foot"), end = document.querySelector("#sg-study:not([hidden])") || (!wide && document.getElementById("sg-mark")) || document.getElementById("sg-kara");
   const top = cv.getBoundingClientRect().top + window.scrollY, below = end ? end.getBoundingClientRect().bottom - cv.getBoundingClientRect().bottom : 120;
   const h = window.innerHeight - top - (foot ? foot.offsetHeight : 0) - below - (wide ? 20 : 12);
   SING.laneH = Math.round(Math.max(wide ? 320 : 200, Math.min(wide ? 620 : window.innerWidth >= 700 ? 420 : 300, h))); }
@@ -575,6 +583,11 @@ function karaLines(s, tl){
 /* 이번에 부를 구간의 줄만 — 못갖춘 음은 첫 줄 앞에 붙인다 */
 function singLines(s, tl, sp, sc){
   const oz = tl.occ.find(o => o.pos === sc.to), end = oz ? oz.startMs + oz.lenMs : sp.endMs;
+  const lessonsForSong=lessons.get(refKey(s));
+  if (lessonsForSong?.length) {
+    const lines=studyLines(tl,lessonsForSong,sp,sc,window.innerWidth<700?40:68);
+    if (lines) return lines;
+  }
   const L = karaLines(s, tl).filter(l => l.endMs > sp.fromMs && l.startMs < end)
     .map(l => ({ ...l, words: l.words.filter(w => w[0].startMs >= sp.fromMs && w[0].startMs < end) })).filter(l => l.words.length);
   if (L.length && sp.pickup && sp.pickup.some(x => x.lyric)) L[0] = Object.assign({}, L[0], { words: [sp.pickup.filter(x => x.lyric)].concat(L[0].words) });
@@ -590,6 +603,7 @@ function karaPaint(now,rest){
   const k = document.getElementById("sg-kara"), L = SING.lines || []; if (!k) return;
   let i = L.findIndex(l => now < l.endMs); if (i < 0) i = L.length - 1;
   const el = k.querySelector(".now");
+  paintStudy(rest ? (rest.label==="후주" || rest.label==="마무리" ? null : L.find(l=>l.words.flat().some(n=>n.startMs>=rest.to-1))) : L[i]);
   if (rest) {
     if (KARA.i!==rest) {
       KARA.i=rest;
@@ -619,7 +633,7 @@ ACT["pre-set"] = b => { const v = b.dataset.v === "auto" ? "auto" : +b.dataset.v
 /* 부르는 중 화면 — 매 프레임 필요한 칸만 고친다 */
 function singPaint(s, tl, sp, st){
   const cv = document.getElementById("sg-lane"); if (!cv) return;
-  const now = st.songMs, occ = tl.occ.find(o => now >= o.startMs && now < o.startMs + o.lenMs) || tl.occ.find(o => o.startMs >= sp.startMs) || tl.occ[0];
+  const now = Math.max(0,(st.displayMs ?? st.songMs) + screenOffset), occ = tl.occ.find(o => now >= o.startMs && now < o.startMs + o.lenMs) || tl.occ.find(o => o.startMs >= sp.startMs) || tl.occ[0];
   const wide = window.innerWidth >= 1024, span = (occ ? occ.lenMs : 2000) * (wide ? 4 : 2), from = now - span * 0.3, to = from + span;
   const N = tl.notes.filter(x => x.sing && !x.tiedInto && x.startMs + x.durMs > from && x.startMs < to);
   const P = pointsOf(s), zones = tl.occ.filter(o => P[o.pos] && o.startMs < to && o.startMs + o.lenMs > from).map(o => ({ startMs: o.startMs, lenMs: o.lenMs, label: P[o.pos].map(p => KIND[p.k]).join(" · ") }));
@@ -644,10 +658,11 @@ function singPaint(s, tl, sp, st){
       if (d && !e.classList.contains(d)) { e.classList.remove("ok", "warn", "bad"); e.classList.add(d); const sc = e.querySelector(".n .s"); if (sc) sc.textContent = ST_ICON[d]; } }); }
   const ps = document.getElementById("sg-pos"); if (ps) {
     const sc=SING.scope;
-    const line=rest ? rest.label+" · "+occ.label+"마디" : sc?.lastIdx ? ((occ.pos<=s.phrases[sc.idx-1].to?sc.idx:sc.lastIdx)+"소절 · "+occ.label+"마디") : `${Math.max(1,ci+1)} / ${strip.length}마디 · 지금 ${occ.label}마디`;
+    const idx=sc?.idx && s.phrases.findIndex(p=>p.from<=occ.pos && occ.pos<=p.to)+1;
+    const line=rest ? rest.label+" · "+occ.label+"마디" : sc?.idx ? ((idx?idx+"소절 · ":"")+occ.label+"마디") : `${Math.max(1,ci+1)} / ${strip.length}마디 · 지금 ${occ.label}마디`;
     if (ps.textContent!==line) ps.textContent=line;
   }
-  const tm = document.getElementById("sg-time"); if (tm) tm.textContent = `${mmss(Math.max(0, now - sp.startMs))} / ${mmss(sp.endMs - sp.startMs)}`;
+  const tm = document.getElementById("sg-time"); if (tm) tm.textContent = `${mmss(Math.max(0, st.songMs - sp.startMs))} / ${mmss(sp.endMs - sp.startMs)}`;
 }
 
 ACT["sg-start"] = async b => {
@@ -667,11 +682,12 @@ async function recordGroup(b){
   let det;
   cmpOff();
   const startHash = location.hash;
-  try { VA.ctx(); await VA.mic(); det = await VA.detector(); if (location.hash !== startHash) return; }
-  catch (e) { toast(e.message || String(e)); return; }
+  VA.ctx(); await VA.mic(); det = await VA.detector(); if (location.hash !== startHash) return;
   const btns = document.getElementById("sg-btns"), rec = document.getElementById("sg-rec"), repEl = document.getElementById("sg-rep"), opts = document.getElementById("sg-opts");
   if (opts) opts.hidden = true;
   const choice=document.querySelector(".practice-choice"); if (choice) choice.hidden=true;
+  const sync=document.getElementById("sg-sync"); if (sync) sync.hidden=true;
+  const study=document.getElementById("sg-study"); if (study) study.open=false;
   const preview = document.querySelector(".sg-preview"); if (preview) preview.hidden = true;
   const status = document.getElementById("sg-status"); if (status) { status.hidden = false; status.querySelector("a")?.remove(); }
   SING.st = "run"; SING.stopAsked = false;
@@ -679,15 +695,19 @@ async function recordGroup(b){
     if (btns) btns.innerHTML = `<button class="btn big" data-act="sg-again">${IC.again} 처음부터 다시</button><button class="btn pri big grow" data-act="sg-stop">${IC.stop} 멈추고 판정</button>`;
     if (repEl) repEl.textContent = reps > 1 ? `${rep} / ${reps}번째` : "";
     const voice = [], done = {};
-    if (rec) { rec.className = "rec num"; rec.textContent = "녹음 중"; }
+    singPaint(s, tl, sp, {songMs:sp.startMs,voice,done});
+    if (rec) { rec.className = "rec num"; rec.textContent = "마이크 연결 중…"; }
     SING.again = false;
     const out = await VA.run({ song: s, tl, span: sp, mode: SING.mode, guide: SING.guide, latencyMs: P.latencyMs || 0,
+      onRetry: ()=>{ if (rec) rec.textContent="마이크 다시 연결 중…"; },
       onFrame: f => {
         const msg = f.micHint ? "녹음 중 · " + f.micHint : "녹음 중";
         if (rec && rec.textContent !== msg) rec.textContent = msg;
         if (f.midi != null || voice.length && voice[voice.length - 1].midi != null) voice.push({ t: f.songMs, midi: f.midi }); if (voice.length > 4000) voice.splice(0, 1000); singPaint(s, tl, sp, { songMs: f.songMs, voice, done }); } });
     if (location.hash !== startHash) { SING.st = "ready"; SING.key = ""; return; }
     if (SING.again) { rep--; continue; }   /* ⟲ — 이번 회는 버리고 같은 회를 다시 */
+    if (!out.samples.length || out.stopMs<=sp.startMs) { SING.st="ready"; render(); return; }
+    if (out.interrupted) toast("마이크 연결이 끊겨 녹음된 부분까지만 채점해요.");
     SING.st = "measure"; if (btns) btns.innerHTML=""; if (rec) { rec.className = "tiny muted"; rec.textContent = "재는 중…"; } singPaint(s, tl, sp, { songMs: out.stopMs, voice, done });
     await new Promise(r0 => setTimeout(r0, 30));
     const t = await measureTake(s, tl, sc, sp, out, det, { group, rep, reps, mode: SING.mode });
@@ -736,7 +756,7 @@ async function measureTake(s, tl, sc, sp, out, det, g){
 /* 서버엔 필요한 숫자만 — 음마다 · 마디마다 */
 function slim(r){
   if (r.silent) return { silent: true, voicedMs: r.voicedMs };
-  const keep = ["pos", "k", "midi", "lyric", "cents", "onsetMs", "ratio", "gapMs", "dbRel", "scoop", "missed", "legato", "pSt", "tSt", "sSt", "pickup", "recMs", "spanMs"];
+  const keep = ["pos", "k", "midi", "lyric", "cents", "onsetMs", "ratio", "gapMs", "dbRel", "scoop", "tailCents", "missed", "legato", "pSt", "tSt", "sSt", "pickup", "recMs", "spanMs"];
   return { silent: false, version: 2, total: r.total, pitch: r.pitch, timing: r.timing, pointsOk: r.pointsOk, pointsN: r.pointsN, missed: r.missed, octave: r.octave,
     notes: r.notes.map(n => { const o = {}; keep.forEach(k => { if (n[k] != null && n[k] !== false) o[k] = typeof n[k] === "number" ? Math.round(n[k] * 100) / 100 : n[k]; }); return o; }),
     measures: r.measures.map(m => ({ pos: m.pos, n: m.n, label: m.label, empty: m.empty || undefined, score: m.score, st: m.st, pitch: m.pitch, timing: m.timing, dbRel: m.dbRel, points: m.points, strain: m.strain, notes: m.notes })) };
@@ -754,7 +774,8 @@ VIEWS.take = r => {
     ${t.rec?.level?.clipped ? '<p class="small">입력이 너무 커요. 마이크를 조금 더 멀리 두세요.</p>' : t.rec?.level?.quiet ? '<p class="small">녹음 소리가 작아요. 마이크에 조금 더 가까이 불러 보세요.</p>' : ""}
     ${have("rec:"+t.id) && t.rec?.endMs > 0 ? cmpBar(s,{a:t.from,z:t.to,from:t.rec.fromMs-t.rec.at,to:t.rec.endMs,k:"rec:"+t.id,title:"녹음 확인",opts:[["rec:"+t.id,"내 녹음"]]}) : ""}
     <ul class="small" style="margin:0;padding-left:20px"><li>마이크 허락 · 맞는 마이크인지</li><li>마이크와 입 사이 거리</li><li>MR 소리가 너무 크지 않은지</li></ul><a class="btn pri" href="#song/${sid}/sing/${esc(t.scope)}">다시 부르기</a></section>`;
-  const prev = takeList(s.id).find(x => x.scope === t.scope && x.at < t.at && x.res?.version === 2 && !x.res.silent && x.res.notes?.length===R.notes?.length), d = prev && !t.original && !t.reanalyzed && R.version === 2 ? R.total - prev.res.total : null;
+  const issue = timingIssue(s,t);
+  const prev = takeList(s.id).find(x => x.scope === t.scope && x.at < t.at && x.res?.version === 2 && !x.res.silent && x.res.notes?.length===R.notes?.length), d = prev && !issue && !t.original && !t.reanalyzed && R.version === 2 ? R.total - prev.res.total : null;
   const grp = t.group ? takeList(s.id).filter(x => x.group === t.group).sort((a, b) => a.rep - b.rep) : [];
   const ms = (R.measures || []).filter(m => !m.empty);
   /* 마디 칸 — 소절 이름으로 묶어 악보 한 줄처럼 */
@@ -772,12 +793,14 @@ VIEWS.take = r => {
       <div class="row"><div class="legend"><span><i class="okc"></i>✓ 맞음</span><span><i class="warnc"></i>괜찮음</span><span><i class="badc"></i>✕ 어긋남</span></div><span class="sp"></span>
         ${si > 0 ? `<button class="btn" data-act="stf-mv" data-d="-2" aria-label="앞 2마디">‹ 앞</button>` : ""}${si + 2 < ms.length ? `<button class="btn" data-act="stf-mv" data-d="2" aria-label="뒤 2마디">뒤 ›</button>` : ""}</div></div></details>` : "";
   return `<div class="takegrid"><div class="stack">
-      <div class="score" aria-live="polite"><div class="tot"><span class="tiny muted">전체</span><b>${R.total ?? "—"}</b></div>
+      <div class="score" aria-live="polite"><div class="score-label"><strong>내 녹음 · ${t.original?"원곡 보컬":"악보"} 기준</strong><span>${issue || R.notes.filter(n=>Number.isFinite(n.cents)).length<R.notes.length/2?"참고 점수 · ":""}100점 만점</span></div>
+        <div class="tot"><span class="tiny muted">종합</span><b>${R.total ?? "—"}<small> / 100</small></b></div>
         <div class="three num"><span><span class="tiny muted">음정</span><b>${R.pitch ?? "—"}</b></span><span><span class="tiny muted">박자</span><b>${R.timing == null ? "—" : R.timing}</b></span>${t.original ? "" : `<span><span class="tiny muted">포인트</span><b>${ptsTxt(t)}</b></span>`}</div>
         <span class="sp"></span>${d != null ? `<span class="st ${d >= 0 ? "ok" : "warn"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"}${d===0?"지난번과 같음":Math.abs(d)+"점 · 지난번 대비"}</span>` : ""}</div>
       <div id="judge-basis">${basisTabs(s,t)}</div>
       ${partScores(s,t,sc)}
       ${takeActions(s,t,sc)}
+      ${pitchGuide(s,t,issue)}
       ${judgeInfo(s,t)}
       ${R.octave ? `<p class="limit">한 옥타브 ${R.octave < 0 ? "아래" : "위"}로 불러서 옥타브는 맞춰 견줬어요.</p>` : ""}
       ${t.stopped ? `<p class="limit">중간에 멈춰서 멈춘 곳까지만 판정했어요.</p>` : ""}
@@ -788,7 +811,7 @@ VIEWS.take = r => {
     </div><aside class="stack">
       ${ms.length ? cmpBar(s, { a: ms[0].pos, z: ms[ms.length - 1].pos, cls: "dock", title: `바꿔 듣기 · ${sc.label}`, k: CMP.pick || "rec:" + t.id,
         opts: [["rec:" + t.id, "내 녹음", have("rec:" + t.id) ? "" : t.rec?.saveFailed ? "이 기기에 녹음 파일을 저장하지 못했어요. 저장 공간을 확인해 주세요." : NO_REC], ["orig", "원곡"], ["score", "악보 음"]] }) : ""}
-      ${t.original || t.reanalyzed || R.version !== 2 ? measuredTip(s,t) : fbCard(s,t)}
+      ${issue ? "" : t.original || t.reanalyzed || R.version !== 2 ? measuredTip(s,t) : fbCard(s,t)}
       <div class="btns"><a class="btn pri big" href="#song/${sid}/sing/${esc(t.scope)}">연습 범위 설정</a>${prev ? `<a class="btn big" href="#log/${sid}/vs/${esc(prev.id)}-${esc(t.id)}">${IC.vs} 지난번과 비교</a>` : `<a class="btn big" href="#log/${sid}">${IC.log} 기록</a>`}</div>
     </aside></div>`;
 };
@@ -805,7 +828,7 @@ const noteLyrics = (R, m) => lyJoin((m.notes || []).map(i => R.notes[i] && R.not
 SHEET.take = r => {
   const s = songOf(r.sid), t = reviewTake(s,TAKES[r.tid]); if (!s || !t || !r.m || !t.res || t.res.silent) return "";
   const m = (t.res.measures || []).find(x => x.pos === r.m); if (!m) return "";
-  const R = t.res, N = (m.notes || []).map(i => R.notes[i]).filter(Boolean), sid = esc(s.id), fb = !t.original && !t.reanalyzed && R.version === 2 && t.fb && t.fb.data, ch = fb && fb.change && +fb.change.m === m.pos ? fb.change : null;
+  const R = t.res, N = (m.notes || []).map(i => R.notes[i]).filter(Boolean), sid = esc(s.id), fb = !t.original && !t.reanalyzed && !timingIssue(s,t) && R.version === 2 && t.fb && t.fb.data, ch = fb && fb.change && +fb.change.m === m.pos ? fb.change : null;
   const ev = [];
   N.forEach(n => { const nm = `${n.lyric ? "‘" + esc(n.lyric) + "’ " : ""}${esc(VCSONG.midiName(n.midi, s.key))}${n.pickup ? " (못갖춘 음)" : ""}`;
     if (n.sSt) ev.push(`<span class="k">음 길이 · ${nm}</span><span class="v">${Math.round(n.ratio * 100)}%</span><span class="st ${n.sSt}">${ST_ICON[n.sSt]}</span>`); });
@@ -814,10 +837,11 @@ SHEET.take = r => {
   const hasRec = have("rec:" + t.id), hbs = habitSheet(s, t, m);
   return `<div class="scrim" data-act="sheet-close" data-href="#song/${sid}/take/${esc(t.id)}"></div><div class="sheet" role="dialog" aria-label="${esc(m.label)}마디 근거">
     <div class="grab"></div>
-    <div class="row"><span class="sh-t">${esc(m.label)}마디 · ${esc(noteLyrics(R, m))}</span><span class="st ${m.st}">${ST_WORD[m.st]} · ${m.score ?? "—"}</span><a class="iconbtn" href="#song/${sid}/take/${esc(t.id)}" aria-label="닫기">${IC.x}</a></div>
+    <div class="row"><span class="sh-t">${esc(m.label)}마디 · ${esc(noteLyrics(R, m))}</span><span class="st ${m.st}">${ST_WORD[m.st]} · ${m.score ?? "—"} / 100</span><a class="iconbtn" href="#song/${sid}/take/${esc(t.id)}" aria-label="닫기">${IC.x}</a></div>
     <div class="lane-box"><canvas class="lane" id="tk-lane" aria-label="${esc(m.label)}마디 ${t.original?"원곡 보컬":"악보 음"}과 내 목소리"></canvas></div>
     ${cmpBar(s, { a: m.pos, z: m.pos, cls: "inline", title: `${m.label}마디 바꿔 듣기`, k: CMP.pick || "rec:" + t.id,
       opts: [["rec:" + t.id, "내 녹음", hasRec ? "" : NO_REC], ["orig", "원곡"], ["score", "악보 음"]] })}
+    ${pitchGuide(s,t,timingIssue(s,t),N)}
     ${verdictTable(s,t,N)}
     ${t.original ? "" : hbs}<div class="ev">${t.original ? "" : ev.join("")}</div>
     ${ch ? `<div class="mark"><b>바꿀 한 가지 · Claude${ch.habit && hbName(ch.habit) ? ` · 내 기준 「${esc(hbName(ch.habit))}」` : ""}</b><p data-learnpick data-learntitle="보컬 코치 피드백">${esc(ch.text)}</p></div>` : ""}

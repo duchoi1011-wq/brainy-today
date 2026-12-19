@@ -33,11 +33,19 @@ window.VA = (() => {
     return MIC;
   }
   /* 녹음기 — 덩어리마다 {t 시계 시각, d 샘플} */
-  async function recorder(src, onChunk){
+  // 일부 기기의 첫 블록 시각이 녹음기를 연결하기 전으로 튄다.
+  // 반주와 같은 시계에 있는 블록은 보존하고 불가능한 시각만 배달 시각으로 추정한다.
+  function captureStart(stamp, earliest, now, block){
+    if (Number.isFinite(stamp) && stamp >= earliest - .015 && stamp <= now + .1) return stamp;
+    return Math.max(earliest, now - block);
+  }
+  async function recorder(src, onChunk, fallback=false){
     const c = ctx();
-    if (c.audioWorklet && window.AudioWorkletNode) {
+    if (!fallback && c.audioWorklet && window.AudioWorkletNode) {
       if (!WORKLET) WORKLET = c.audioWorklet.addModule(URL.createObjectURL(new Blob(["class VcRec extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage({t:currentTime,d:c.slice(0)});return true}}registerProcessor('vc-rec',VcRec)"], { type: "text/javascript" })));
-      try { await WORKLET; const n = new AudioWorkletNode(c, "vc-rec"); n.port.onmessage = e => onChunk(e.data.t, e.data.d); src.connect(n); return () => { try { src.disconnect(n); n.port.onmessage = null; } catch (e) {} }; }
+      try { await bounded(WORKLET,1800); const n = new AudioWorkletNode(c, "vc-rec"); n.port.onmessage = e => onChunk(e.data.t, e.data.d); const z=c.createGain(); z.gain.value=0;
+        src.connect(n); n.connect(z); z.connect(c.destination);
+        return () => { try { src.disconnect(n); n.disconnect(); z.disconnect(); n.port.onmessage = null; } catch (e) {} }; }
       catch (e) { WORKLET = null; }
     }
     const n = c.createScriptProcessor(2048, 1, 1), z = c.createGain(); z.gain.value = 0;
@@ -63,16 +71,59 @@ window.VA = (() => {
 
   /* 한 번 부르기. o = {song, tl, span(VCSONG.span), mode "mr"|"guide"|"none", guide 악보 음 같이, latencyMs, onFrame(state), measure 딸깍 박 수}
      → {samples, sr, rec0, songToRec(ms), stopMs(곡 시각 — 끝까지면 span.endMs), stopped} */
+  const stalled=()=>Object.assign(Error("마이크나 반주가 멈췄어요. 다시 녹음해 주세요."),{stalled:true});
+  async function bounded(job,ms){
+    let timer;
+    try { return await Promise.race([job,new Promise((_,reject)=>{timer=setTimeout(()=>reject(stalled()),ms);})]); }
+    finally { clearTimeout(timer); }
+  }
   async function run(o){
-    const c = ctx(); if (c.state !== "running") await c.resume();
-    const stream = await mic(), src = c.createMediaStreamSource(stream);
+    const hash=location.hash;
+    for (let attempt=0;attempt<2;attempt++){
+      const run=RUN={done:false};
+      const cancel=()=>{ run.cancelled=true;run.done=true; };
+      run.stop=run.kill=cancel;
+      try {
+        const out=await runAttempt(o,run,attempt);
+        if (!out.interrupted || out.stopMs>o.span.anchorMs+200) return out;
+        throw stalled();
+      } catch (err) {
+        run.done=true;
+        if (run.cancelled || location.hash!==hash) return {samples:[],stopped:true,stopMs:o.span.startMs};
+        if (!err.stalled || attempt) throw err;
+        // iOS에서 마이크 허용 직후 구형 시계가 멎으면 같은 스트림을 새 시계에 한 번만 연결한다.
+        o.onRetry?.();
+        const prev=C; C=null; WORKLET=null;
+        prev?.close().catch(()=>{});
+      }
+    }
+  }
+  async function runAttempt(o,R,attempt){
+    const c=ctx();
+    if (c.state!=="running") await bounded(c.resume(),2200);
+    const stream=await mic(), src=c.createMediaStreamSource(stream);
     const s = o.song, tl = o.tl, sp = o.span, S0 = sp.startMs, END = sp.endMs;
     const occ0 = tl.occ.find(x => x.startMs <= S0 && S0 < x.startMs + x.lenMs) || tl.occ[0];
     const q = 60000 / (occ0 ? occ0.bpm : s.bpm || 80), beats = occ0 ? Math.round(occ0.beats) : 4;
-    const mr = o.mode === "mr" ? await buffer("mr:" + s.id) : null;
+    const mr = o.mode === "mr" ? await bounded(buffer("mr:" + s.id),12000) : null;
+    if (R.done) throw stalled();
     const countMs = mr ? 0 : (sp.anchorMs - S0 >= q * beats - 1 ? 0 : beats * q);   /* 반주 없을 때만 — 앞 여유가 1마디 넘으면 그 박이 딸깍 */
+    // 마이크가 실제로 첫 블록을 보낸 다음 반주와 표시를 같은 시계로 예약한다.
+    const nodes = [], chunks = [];
+    let started;
+    const ready=new Promise(resolve=>{ started=resolve; });
+    R.kill=R.stop=()=>{R.cancelled=true;R.done=true;started(false);};
+    let rec0 = null, last = new Float32Array(2048), lastN = 0;
+    const earliest = c.currentTime;
+    const stopRec = await recorder(src, (t, d) => { if (R.done) return; if (rec0 == null) rec0 = captureStart(t, earliest, c.currentTime, d.length / c.sampleRate); chunks.push({ t, d }); if (chunks.length>=2 && c.currentTime>earliest) started(true); const n = d.length; if (n >= 2048) last = d.slice(n - 2048); else { last.copyWithin(0, n); last.set(d, 2048 - n); } lastN += n; },attempt>0);
+    const timer=setTimeout(()=>started(false),3000);
+    const received=await ready;
+    clearTimeout(timer);
+    if (!received || R.done) {
+      R.done=true; stopRec(); src.disconnect();
+      throw stalled();
+    }
     const T = c.currentTime + 0.4 + countMs / 1000, songToCtx = ms => T + (ms - S0) / 1000;
-    const nodes = [], chunks = [], R = RUN = { done: false, stopped: false };
     const out = c.createGain(); out.gain.value = 1; out.connect(c.destination); nodes.push(out);
     if (mr) {
       const b = c.createBufferSource(), g = c.createGain(); b.buffer = mr; g.gain.value = prefOf().mrVol; b.connect(g); g.connect(out);
@@ -94,25 +145,37 @@ window.VA = (() => {
     }
     const sung = tl.notes.filter(x => x.sing && !x.tiedInto && x.startMs + 5 >= S0 && x.startMs < END);
     if (o.mode === "guide" || o.guide) sung.forEach(x => nodes.push(blip(songToCtx(x.startMs), hz(x.midi), Math.min(x.durMs, 4000) / 1000 * 0.95, o.mode === "guide" ? 0.18 : prefOf().guideVol * 0.3, "triangle", out)));
-    let rec0 = null, last = new Float32Array(2048), lastN = 0;
-    const stopRec = await recorder(src, (t, d) => { if (R.done) return; if (rec0 == null) rec0 = t; chunks.push({ t, d }); const n = d.length; if (n >= 2048) last = d.slice(n - 2048); else { last.copyWithin(0, n); last.set(d, 2048 - n); } lastN += n; });
     window.dispatchEvent(new CustomEvent("vc:schedule", { detail: { T, S0, END, sr: c.sampleRate, notes: sung.map(x => ({ midi: x.midi, at: songToCtx(x.startMs), dur: x.durMs / 1000, marks: x.marks, pos: x.pos })) } }));
     const D = await detector().catch(() => null);
     let loudUntil = 0, goodUntil = 0, quietSince = null, checkAt = 0, micHint = "";
     return new Promise(res => {
-      const finish = stopped => {
-        if (R.done) return; R.done = true; cancelAnimationFrame(R.raf); clearTimeout(R.to);
+      let lastCheck=c.currentTime, blocks=chunks.length, resumed=false, quietTicks=0;
+      const watch=setInterval(()=>{
+        if (R.done) return;
+        const advancing=c.currentTime>lastCheck && chunks.length>blocks;
+        if (!advancing) {
+          if (!resumed) { c.resume().catch(()=>{}); resumed=true; }
+          if (++quietTicks>=3) finish(true,true);
+        } else { resumed=false;quietTicks=0; }
+        lastCheck=c.currentTime; blocks=chunks.length;
+      },500);
+      const finish = (stopped,interrupted=false) => {
+        if (R.done) return; R.done = true; cancelAnimationFrame(R.raf); clearTimeout(R.to); clearInterval(watch);
         nodes.forEach(n => { try { if (n.stop) n.stop(); n.disconnect(); } catch (e) {} });
         stopRec(); try { src.disconnect(); } catch (e) {}
-        const stopMs = stopped ? Math.min(END, (c.currentTime - T) * 1000 + S0) : END;
+        const recordedEnd=rec0+lastN/c.sampleRate;
+        const stopMs = stopped ? Math.min(END, ((interrupted?Math.min(recordedEnd,c.currentTime):c.currentTime) - T) * 1000 + S0) : END;
         const L = o.latencyMs || 0;
-        res({ samples: join(chunks), sr: c.sampleRate, rec0, stopped: !!stopped, stopMs, songToRec: ms => ((songToCtx(ms) - (rec0 == null ? T : rec0)) * 1000) + L });
+        res({ samples: join(chunks), sr: c.sampleRate, rec0, interrupted, stopped: !!stopped, stopMs, songToRec: ms => ((songToCtx(ms) - (rec0 == null ? T : rec0)) * 1000) + L });
       };
       R.stop = () => finish(true); R.kill = () => finish(true);
       R.to = setTimeout(() => finish(false), (songToCtx(END) - c.currentTime) * 1000 + 250);
       const frame = () => {
         if (R.done) return;
-        const songMs = (c.currentTime - T) * 1000 + S0 - (o.latencyMs || 0) / 2;
+        let stamp; try { stamp=c.getOutputTimestamp?.(); } catch {}
+        const delay=stamp?.contextTime>0 ? c.currentTime-stamp.contextTime : c.outputLatency;
+        const outputMs=delay>0 && delay<.8 ? delay*1000 : (o.latencyMs||0)/2;
+        const songMs = (c.currentTime - T) * 1000 + S0 - outputMs;
         let midi = null;
         if (D && lastN >= 2048) { const r = D.live(last, c.sampleRate); if (r[1] > 0.88 && r[0] > 60 && r[0] < 1400) midi = 69 + 12 * Math.log2(r[0] / 440); }
         if (lastN >= 2048 && c.currentTime >= checkAt) {
@@ -140,7 +203,8 @@ window.VA = (() => {
     const c = ctx(); if (c.state !== "running") await c.resume();
     const stream = await mic(), src = c.createMediaStreamSource(stream), chunks = [];
     let rec0 = null; const R = RUN = { done: false };
-    const stopRec = await recorder(src, (t, d) => { if (R.done) return; if (rec0 == null) rec0 = t; chunks.push({ t, d }); });
+    const earliest = c.currentTime;
+    const stopRec = await recorder(src, (t, d) => { if (R.done) return; if (rec0 == null) rec0 = captureStart(t, earliest, c.currentTime, d.length / c.sampleRate); chunks.push({ t, d }); });
     const t0 = c.currentTime + 0.8, gap = 0.6, clicks = [];
     for (let i = 0; i < 8; i++) { const at = t0 + i * gap; clicks.push(at); blip(at, 1500, 0.03, 0.5, "square"); }
     window.dispatchEvent(new CustomEvent("vc:calib", { detail: { clicks } }));
@@ -294,5 +358,5 @@ window.VA = (() => {
       for (let bpm = Math.round(bpmHint * 0.8); bpm <= Math.round(bpmHint * 1.2); bpm++) { const lag = 6000 / bpm; let s = 0; for (let j = a; j + lag * 2 < z; j++) s += on[j] * (on[Math.round(j + lag)] + on[Math.round(j + lag * 2)]); if (s > bs) { bs = s; best = bpm; } } }
     return { startMs: first * 10, bpm: best, skipMs: first - any > 50 ? any * 10 : null };
   }
-  return { ctx, busy, detector, level, warm, playFile, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
+  return { ctx, busy, captureStart, detector, level, warm, playFile, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
 })();
