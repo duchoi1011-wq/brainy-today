@@ -118,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "2eb926f3a9"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.talk", "bchat", "px.edit"], only: {"px.edit": {app: "bigrock"}}};</script>
-<script src="../shim.js?v=2eb926f3a9"></script>
+<script>window.BRAINY_VERSION = "b108a031bc"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.talk", "bchat", "px.edit"], only: {"px.edit": {app: "bigrock"}}};</script>
+<script src="../shim.js?v=b108a031bc"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -378,7 +378,7 @@ header>.brand{padding-right:min(46vw,190px)}
     if (g.classList.contains("anav-line")) {
       // 홈의 이동 줄은 스크롤 중에도 같은 높이에 붙는다. 겹치는 고정 버튼만 피한다.
       var rect = g.getBoundingClientRect(), top = 0;
-      band.forEach(function (b) { if (b.left < rect.right && b.right > rect.left) top = Math.max(top, Math.ceil(b.bottom + 6)); });
+      band.forEach(function (b) { if (b.left < rect.right && b.right > rect.left) top = Math.max(top, Math.ceil(b.bottom + 8)); });
       g.style.setProperty("--nav-top", "max(calc(8px + env(safe-area-inset-top, 0px)), " + top + "px)");
       return;
     }
@@ -389,8 +389,8 @@ header>.brand{padding-right:min(46vw,190px)}
     var y = window.scrollY || 0, hi = fixed ? r.top : r.top + y, st = fixed ? null : stickTop(g);
     /* 가장 높이 올라가는 자리 — 폰에서 접히는 머리말(phone-fit.js)은 이 줄이 위 띠 밑으로 숨어 올라가니 처음 자리만 본다 */
     if (st != null && !(window.PFIT && window.PFIT.state())) hi = Math.min(hi, st);
-    var need = 0;
-    band.forEach(function (b) { if (b.left < r.right && b.right > r.left && hi < b.bottom && hi + r.height > b.top) need = Math.max(need, b.bottom + 6 - hi); });
+    var need = 0;   /* 위 고정 묶음과 8px (누를 곳 사이 8px · 2026-12-19, 전엔 6px) */
+    band.forEach(function (b) { if (b.left < r.right && b.right > r.left && hi < b.bottom && hi + r.height > b.top) need = Math.max(need, b.bottom + 8 - hi); });
     if (need <= 0) return;
     if (fixed) row.style.top = (r.top + need) + "px"; else row.style.marginTop = Math.ceil(need) + "px";
   }
@@ -1000,7 +1000,7 @@ body.v3 header .mdl-t,body.v3 header .mic-t{display:none}
   body.v3 #bc-top{max-width:calc(100vw - 20px);gap:8px}   /* 4px 는 자리 맞추기용이었음(근거 기록 없음) — ✦ · AI 가 320 에서 줄어 8px 로 (2026-12-19) */
   body.v3 #bc-top>*{min-width:0}
   body.v3 #bc-top #bsync{flex:0 1 auto;gap:4px;padding:0 8px 0 7px}
-  body.v3 #bc-top #bc-fab{flex:none;padding:0 10px 0 8px}
+  body.v3 #bc-top #bc-fab{flex:none;padding:0 10px 0 8px;min-width:44px;justify-content:center}
   body.v3 #bc-top>span{display:flex;flex:0 1 auto}
   body.v3 #bc-top .be-top{min-width:0;max-width:100%;padding:4px 8px;overflow:hidden;text-overflow:ellipsis}
 }

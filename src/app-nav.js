@@ -155,7 +155,7 @@
     if (g.classList.contains("anav-line")) {
       // 홈의 이동 줄은 스크롤 중에도 같은 높이에 붙는다. 겹치는 고정 버튼만 피한다.
       var rect = g.getBoundingClientRect(), top = 0;
-      band.forEach(function (b) { if (b.left < rect.right && b.right > rect.left) top = Math.max(top, Math.ceil(b.bottom + 6)); });
+      band.forEach(function (b) { if (b.left < rect.right && b.right > rect.left) top = Math.max(top, Math.ceil(b.bottom + 8)); });
       g.style.setProperty("--nav-top", "max(calc(8px + env(safe-area-inset-top, 0px)), " + top + "px)");
       return;
     }
@@ -166,8 +166,8 @@
     var y = window.scrollY || 0, hi = fixed ? r.top : r.top + y, st = fixed ? null : stickTop(g);
     /* 가장 높이 올라가는 자리 — 폰에서 접히는 머리말(phone-fit.js)은 이 줄이 위 띠 밑으로 숨어 올라가니 처음 자리만 본다 */
     if (st != null && !(window.PFIT && window.PFIT.state())) hi = Math.min(hi, st);
-    var need = 0;
-    band.forEach(function (b) { if (b.left < r.right && b.right > r.left && hi < b.bottom && hi + r.height > b.top) need = Math.max(need, b.bottom + 6 - hi); });
+    var need = 0;   /* 위 고정 묶음과 8px (누를 곳 사이 8px · 2026-12-19, 전엔 6px) */
+    band.forEach(function (b) { if (b.left < r.right && b.right > r.left && hi < b.bottom && hi + r.height > b.top) need = Math.max(need, b.bottom + 8 - hi); });
     if (need <= 0) return;
     if (fixed) row.style.top = (r.top + need) + "px"; else row.style.marginTop = Math.ceil(need) + "px";
   }

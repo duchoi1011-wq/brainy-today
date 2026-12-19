@@ -118,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c3a75ec008"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat", "px.edit"], only: {"px.edit": {app: "shortcuts"}}};</script>
-<script src="../shim.js?v=c3a75ec008"></script>
+<script>window.BRAINY_VERSION = "69fd3070fc"; window.BRAINY_APP = {key: "shortcuts", name: "맥 단축키", icon: "sc-icon-192.png", sub: "볼트 위키와 같이 늘 최신인 단축키", colls: ["sc.data", "sc.marks", "additions", "requests", "sc.creq", "bchat", "px.edit"], only: {"px.edit": {app: "shortcuts"}}};</script>
+<script src="../shim.js?v=69fd3070fc"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -378,7 +378,7 @@ header>.brand{padding-right:min(46vw,190px)}
     if (g.classList.contains("anav-line")) {
       // 홈의 이동 줄은 스크롤 중에도 같은 높이에 붙는다. 겹치는 고정 버튼만 피한다.
       var rect = g.getBoundingClientRect(), top = 0;
-      band.forEach(function (b) { if (b.left < rect.right && b.right > rect.left) top = Math.max(top, Math.ceil(b.bottom + 6)); });
+      band.forEach(function (b) { if (b.left < rect.right && b.right > rect.left) top = Math.max(top, Math.ceil(b.bottom + 8)); });
       g.style.setProperty("--nav-top", "max(calc(8px + env(safe-area-inset-top, 0px)), " + top + "px)");
       return;
     }
@@ -389,8 +389,8 @@ header>.brand{padding-right:min(46vw,190px)}
     var y = window.scrollY || 0, hi = fixed ? r.top : r.top + y, st = fixed ? null : stickTop(g);
     /* 가장 높이 올라가는 자리 — 폰에서 접히는 머리말(phone-fit.js)은 이 줄이 위 띠 밑으로 숨어 올라가니 처음 자리만 본다 */
     if (st != null && !(window.PFIT && window.PFIT.state())) hi = Math.min(hi, st);
-    var need = 0;
-    band.forEach(function (b) { if (b.left < r.right && b.right > r.left && hi < b.bottom && hi + r.height > b.top) need = Math.max(need, b.bottom + 6 - hi); });
+    var need = 0;   /* 위 고정 묶음과 8px (누를 곳 사이 8px · 2026-12-19, 전엔 6px) */
+    band.forEach(function (b) { if (b.left < r.right && b.right > r.left && hi < b.bottom && hi + r.height > b.top) need = Math.max(need, b.bottom + 8 - hi); });
     if (need <= 0) return;
     if (fixed) row.style.top = (r.top + need) + "px"; else row.style.marginTop = Math.ceil(need) + "px";
   }
