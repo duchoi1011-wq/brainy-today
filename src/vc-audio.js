@@ -341,12 +341,12 @@ window.VA = (() => {
     const at = c.currentTime + 0.05; if (fromSec >= 0) s.start(at, fromSec, durSec); else if (durSec + fromSec > 0) s.start(at - fromSec, 0, durSec + fromSec);
     CLIP = [s]; return durSec;
   }
-  async function playNotes(notes, fromMs, rate=1){
+  async function playNotes(notes, fromMs, rate=1, lead=.08){
     stopClip(); audioMode("playback");
     const ticket=clipTicket, c=ctx();
     if (c.state!=="running") await c.resume();
     if (ticket!==clipTicket) return null;
-    const at = c.currentTime + 0.08; CLIP = notes.map(x => blip(at + (x.startMs - fromMs) / 1000 / rate, hz(x.midi), x.durMs / 1000 / rate * 0.98, 0.2, "triangle"));
+    const at = c.currentTime + lead; CLIP = notes.map(x => blip(at + (x.startMs - fromMs) / 1000 / rate, hz(x.midi), x.durMs / 1000 / rate * 0.98, 0.2, "triangle"));
     return at;
   }
   async function recBuf(tid){ const k = "rec:" + tid; return buffer(k); }
