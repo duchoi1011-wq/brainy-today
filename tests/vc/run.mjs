@@ -89,7 +89,7 @@ await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED =
     return JSON.stringify({ headline: "한 마디가 높게 떴어요", evidence: [{ m: +m, what: "‘크’ 음정", val: "+50¢", goal: "±15¢ 안" }], works: "", change: { m: +m, text: "시험 피드백 — 높은 음 앞에서 턱을 내리기" }, hope: "다음엔 ±15¢ 안", limit: "숫자만 봄" }); };
   (function () {
     var md = navigator.mediaDevices || (navigator.mediaDevices = {});
-    md.getUserMedia = function () { var c = window.VA.ctx(); if (!window.__MIC) window.__MIC = c.createMediaStreamDestination(); return Promise.resolve(window.__MIC.stream); };
+    md.getUserMedia = function () { var c = window.VA.ctx(); if (!window.__MIC || !window.__MIC.stream.active) window.__MIC = c.createMediaStreamDestination(); return Promise.resolve(window.__MIC.stream); };
     function voice(at, dur, midi, cents, gain) { var c = window.VA.ctx(), f = 440 * Math.pow(2, (midi - 69 + cents / 100) / 12), g = c.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.22 * gain, at + 0.02); g.gain.setValueAtTime(0.22 * gain, at + Math.max(0.03, dur - 0.03)); g.gain.linearRampToValueAtTime(0, at + dur); g.connect(window.__MIC);
       [1, 0.5, 0.25, 0.12].forEach(function (a, h) { var o = c.createOscillator(), k = c.createGain(); o.frequency.value = f * (h + 1); k.gain.value = a; o.connect(k); k.connect(g); o.start(at); o.stop(at + dur + 0.05); }); }
     window.addEventListener("vc:schedule", function (e) { var plan = JSON.parse(localStorage.getItem("__sing") || "{}"), d = e.detail;
@@ -202,6 +202,7 @@ await test(3, "소절 부르기 — 앞 여유 틀린 음은 판정 밖 · +50¢
   /* 끝 소절 = 자리 10~11. 앞 여유(자리 8 · 9)는 +80¢ 로 틀리게, 자리 10 은 +50¢ */
   T1 = await sing(SID, "p3", { pre: 80, cents: { 10: 50 } });
   ok(await ev(`!!document.querySelector('[data-act="cmp"][data-k="rec:${T1}"]')`), "판정 직후 내 녹음 다시 듣기");
+  ok(await ev(`!window.__MIC.stream.active`), "녹음이 끝나면 마이크 해제");
   const t = await server_("vc.take/" + T1);
   ok(t && t.res && !t.res.silent, "판정 없음 " + JSON.stringify(t).slice(0, 600));
   ok(t.res.measures.map(m => m.pos).join(",") === "10,11", "판정 마디 " + t.res.measures.map(m => m.pos));

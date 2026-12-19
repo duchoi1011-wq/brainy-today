@@ -19,6 +19,11 @@ window.VA = (() => {
     det = { batch: (f, sr) => D.findPitch(f, sr), live: (f, sr) => L.findPitch(f, sr) };
     return det;
   }
+  function releaseMic(){
+    if (MIC) MIC.getTracks().forEach(t => t.stop());
+    MIC = null;
+  }
+  window.addEventListener("pagehide", () => stopAll());
   async function mic(){
     if (MIC && MIC.getAudioTracks().some(t => t.readyState === "live")) return MIC;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("이 브라우저는 마이크를 못 써요");
@@ -114,7 +119,7 @@ window.VA = (() => {
       R.raf = requestAnimationFrame(frame);
     });
   }
-  function stopAll(msg){ if (RUN && !RUN.done) { RUN.kill(); if (msg) toast(msg); } stopClip(); }
+  function stopAll(msg){ if (RUN && !RUN.done) { RUN.kill?.(); if (msg) toast(msg); } releaseMic(); stopClip(); }
   const stopNow = () => { if (RUN && !RUN.done) RUN.stop(); };
 
   /* 지연 맞추기 — 딸깍 8번을 내고 마이크로 들은 시각과 견준다. 스피커면 마이크가 딸깍을 바로 듣고, 헤드폰이면 딸깍에 맞춰 손뼉. 중앙값 ms */
@@ -182,5 +187,5 @@ window.VA = (() => {
       for (let bpm = Math.round(bpmHint * 0.8); bpm <= Math.round(bpmHint * 1.2); bpm++) { const lag = 6000 / bpm; let s = 0; for (let j = a; j + lag * 2 < z; j++) s += on[j] * (on[Math.round(j + lag)] + on[Math.round(j + lag * 2)]); if (s > bs) { bs = s; best = bpm; } } }
     return { startMs: first * 10, bpm: best, skipMs: first - any > 50 ? any * 10 : null };
   }
-  return { ctx, busy, detector, mic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
+  return { ctx, busy, detector, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
 })();
