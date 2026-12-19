@@ -9,7 +9,8 @@
    (2026-12-18 검수 보완) 14 이름 한 줄만 컨셉 — 저장 · cmd 에 실림 · 빈 칸 막음 · 15 이름 없는 옛 컨셉은 방향 첫 마디로 · 16 고치는 중 칩 켜고 꺼도 쓰던 글 남음
    17 추천 기준 대조(reqAt · conceptKey · 레퍼런스 · 맞추는 정도) · 18 모두 끄면 concepts: [] · 「브랜드 정보로」 단추 · 19 한눈에 ★ 쉬운 제목 · 제외 빼고 셈 · 받는 중 안내 = 다음 단계 · 성과 근거 기준
    20 설명 모드 — 같은 칩 줄은 「이 줄의 칩 n개 모두」 · 21 🗺 카드 맨 위 추천받기 · 결과 자리 · 「키워드 찾기」 · 22 기준단어와 씨앗단어 · 23 자동 선택과 해제
-   (2026-12-19) 24 칸 주소 ?b=<브랜드>#<칸> — 바로 열림 · 누르면 # 따라감 · 뒤로 · 앞으로 · 브랜드 바꿔도 # 유지 */
+   (2026-12-19) 24 칸 주소 ?b=<브랜드>#<칸> — 바로 열림 · 누르면 # 따라감 · 뒤로 · 앞으로 · 브랜드 바꿔도 # 유지
+   25 브랜드 둘 × 칸 둘 교차 이동 뒤 뒤로 · 앞으로 — 주소 · 브랜드 칩 · 저장 대상(cur)이 매번 같음 (Codex 검수) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -400,6 +401,7 @@ await test(23, "자동 선택한 씨앗단어 — 직접 해제한 뒤에는 다
 await test(24, "칸 주소 — ?b=<브랜드>#<칸> 으로 바로 열림 · 누르면 # 가 따라감 · 뒤로 · 앞으로 · 브랜드를 바꿔도 # 그대로", async () => {
   const IDS = ["sum", "brand", "newbrand", "kw", "kwall", "ref", "cmt", "rec", "build", "refpage", "script"];
   await fresh({ tab: "rec", seed: { "ct.data/t2": Object.assign({}, BRAND, { id: "t2", name: "둘째 브랜드", order: 2 }) } });
+  await P.send("Page.resetNavigationHistory");   /* 앞 시험들이 한 탭에 쌓은 기록이 Chrome 상한 50 에 닿으면 뒤로가 건너뛴다 — 시험 환경 탓 */
   ok(await ev(`location.hash`) === "#rec", "# 없이 열면 저장한 칸이 주소에 붙음 " + await ev(`location.href`));
   for (const id of IDS) {
     await P.send("Page.navigate", { url: BASE + "/content-plan/version.txt" }); await sleep(100);
@@ -425,6 +427,25 @@ await test(24, "칸 주소 — ?b=<브랜드>#<칸> 으로 바로 열림 · 누�
   await click('[data-brand="t2"]'); await sleep(50);
   const bb = await ev(`({ b: new URLSearchParams(location.search).get("b"), hash: location.hash, tab })`);
   ok(bb.b === "t2" && bb.hash === "#kwall" && bb.tab === "kwall", "브랜드를 바꿔도 칸 주소는 그대로 " + JSON.stringify(bb));
+  noErrors();
+});
+
+await test(25, "브랜드 둘 × 칸 둘 교차 이동 뒤 뒤로 · 앞으로 — 주소 · 브랜드 칩 · 저장 대상(cur) · 칸이 매번 같음", async () => {
+  await fresh({ tab: "script", seed: { "ct.data/t2": Object.assign({}, BRAND, { id: "t2", name: "둘째 브랜드", order: 2 }) } });
+  await P.send("Page.resetNavigationHistory");   /* 24 와 같은 이유 */
+  const ST = `(() => { const on = document.querySelector("#brands button.on"), sub = document.querySelector(".subnav button.on[data-tab]"); return { b: new URLSearchParams(location.search).get("b"), hash: location.hash, chip: on ? on.dataset.brand : "", cur, tab, sub: sub ? sub.dataset.tab : "" }; })()`;
+  const same = async (b, t, what) => { await waitFor(`cur === ${JSON.stringify(b)} && tab === ${JSON.stringify(t)}`, 3000, what);
+    const r = await ev(ST); ok(r.b === b && r.chip === b && r.cur === b && r.hash === "#" + t && r.tab === t && r.sub === t, what + " — 주소 · 칩 · cur · 칸이 달라짐 " + JSON.stringify(r)); };
+  await same("t1", "script", "처음");
+  await click('.subnav [data-tab="build"]'); await same("t1", "build", "구축 칸");
+  await click('[data-brand="t2"]'); await same("t2", "build", "둘째 브랜드");
+  await click('.subnav [data-tab="script"]'); await same("t2", "script", "둘째 대본");
+  await click('[data-brand="t1"]'); await same("t1", "script", "첫 브랜드로");
+  const back = [["t2", "script"], ["t2", "build"], ["t1", "build"], ["t1", "script"]];
+  for (const [b, t] of back) { await ev(`history.back(), 1`); await same(b, t, "뒤로 → " + b + "#" + t); }
+  for (const [b, t] of [["t1", "build"], ["t2", "build"], ["t2", "script"]]) { await ev(`history.forward(), 1`); await same(b, t, "앞으로 → " + b + "#" + t); }
+  await ev(`history.back(), 1`); await same("t2", "build", "다시 뒤로");
+  await ev(`history.back(), 1`); await same("t1", "build", "다시 뒤로 (브랜드 바뀜)");
   noErrors();
 });
 
