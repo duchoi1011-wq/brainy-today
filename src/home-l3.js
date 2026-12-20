@@ -102,6 +102,29 @@ var L3 = (function () {
     if (!add.length) return ps;
     return ps.concat(add.map(function (n) { var h = hb(n); return { name: n, short: "", parent: "", deliverable: String(h.goal || ""), note: "", metrics: [], milestones: [], fromHub: true }; }));
   }
-  return { OUT: OUT, data: data, keys: keys, info: info, hub: hub, of: of, slot: slot, merge: merge, pick: pick, stamp: stamp };
+  /* L1 · L2 — 단계별 보기 맨 위 맥락 (2026-12-20 동욱 「L2 L1까지도 어느 정도 볼 수 있게」). 재료는 같은 snapshot/main.l3 의 l1(한 문장) · l2([{ no, name, def }]).
+     roles(역할 글) — L3 표 「어느 역할(L2)에서?」 칸의 번호(① · ② … 또는 맨 앞 숫자)를 차례대로. 첫 번호가 그 L3 이 서는 L2, 뒤(+ …)는 돕는 L2.
+     번호가 없으면 [] — 화면은 「L2 미정」에 둔다(이름으로 짐작해 잇지 않는다).
+     l2s(d) — L2 칸 차례: 정본 L2 표(l2) 차례 그대로, 없으면 L3 역할 글에 나온 번호 차례로 이름만(정의 없음). */
+  function l1(d) { return d && typeof d.l1 === "string" ? d.l1.trim() : ""; }
+  function roles(t) {
+    var s = String(t || ""), out = [], m, re = /[\u2460-\u2473]/g;
+    while ((m = re.exec(s))) { var n = m[0].charCodeAt(0) - 0x245f; if (out.indexOf(n) < 0) out.push(n); }
+    if (!out.length) { var q = /^\s*(\d{1,2})(?!\d)/.exec(s); if (q) out.push(+q[1]); }
+    return out;
+  }
+  function roleName(t, n) {   /* 역할 글에서 그 번호 뒤 이름 — 「③ 사업가·비즈니스 빌더 (+ ④ 미디어 크리에이터)」 → 3 이면 「사업가·비즈니스 빌더」 */
+    var c = String.fromCharCode(0x245f + n), s = String(t || ""), i = s.indexOf(c); if (i < 0) return "";
+    return s.slice(i + 1).replace(/[(（+][\s\S]*$/, "").replace(/[\u2460-\u2473][\s\S]*$/, "").replace(/[)）\s]+$/, "").trim();
+  }
+  function l2s(d) {
+    if (!d) return [];
+    if (Array.isArray(d.l2) && d.l2.length) return d.l2.filter(function (x) { return x && +x.no > 0; }).map(function (x) { return { no: +x.no, name: String(x.name || ""), def: String(x.def || "") }; });
+    var seen = {}, out = [];
+    d.list.forEach(function (x) { roles(x && x.role).forEach(function (n) { if (!seen[n]) { seen[n] = 1; out.push({ no: n, name: roleName(x.role, n), def: "" }); } }); });
+    return out.sort(function (a, b) { return a.no - b.no; });
+  }
+  function l2Of(d, k) { var x = info(d, k); return x ? roles(x.role) : []; }
+  return { OUT: OUT, data: data, keys: keys, info: info, hub: hub, of: of, slot: slot, merge: merge, pick: pick, stamp: stamp, l1: l1, l2s: l2s, l2Of: l2Of, roles: roles };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = L3;

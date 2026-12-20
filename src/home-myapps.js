@@ -1,12 +1,12 @@
   /* ---------- ⭐ 내 바로가기 (2026-12-20 동욱 「그 영역들을 내 앱이나 오늘 할 일로 바로 추가할 수 있게 버튼도 만들고」) ----------
-     단계별 보기의 L3 · 프로젝트 · 미션 칸과 태스크 줄에 「☆ 내 앱에 추가」 — 앱 모음(모든 탭 맨 아래) 맨 위 「⭐ 내 바로가기」에 그 자리로 다시 들어가는 줄이 생긴다.
+     단계별 보기의 L3 프로젝트 · 미션 칸과 태스크 줄(허브는 허브 자세히 #work/p/<허브>)에 「☆ 내 앱에 추가」 — 앱 모음(모든 탭 맨 아래) 맨 위 「⭐ 내 바로가기」에 그 자리로 다시 들어가는 줄이 생긴다.
      · 문서 marks/myapps { items:[{ id, kind:"l3"|"p"|"m"|"t", a, b, name, label, sub, at }], updatedAt } — 이 앱만 쓰고 맥은 안 건드린다.
        서버에서 한 번 읽은 뒤에만 쓴다(앱 규칙 19 · S.myReady). 실패하면 되돌리고, 실패한 값이 사본으로 다시 와도 안 보이게 S.myBad 로 거른다(루틴과 같은 길).
      · 주소: L3 #work/l3/<L3> · 프로젝트 #work/p/<이름> · 미션 #work/m/<프로젝트>/<미션|__none> · 태스크 #work/tasks/<key>.
      · 이름 고치기(✏) · 빼기(🗑 → 한 번 더 확인 → 되돌리기). 자리를 못 찾으면(이름이 바뀜) 「지금 목록에 없어요」만 — 지우지는 않는다.
      · 줄에 붙는 「열면 앱으로」(태스크가 정한 앱을 바로 여는 단추)는 그대로 — 이건 Brainy 홈 안의 그 자리로 가는 바로가기. ---------- */
   var MY_ICON = { l3: "🧭", p: "📁", m: "🎯", t: "✅" };
-  var MY_KIND = { l3: "L3", p: "프로젝트", m: "미션", t: "태스크" };
+  var MY_KIND = { l3: "L3 프로젝트", p: "허브", m: "미션", t: "태스크" };   /* 2026-12-20 정정 — 프로젝트 = 정의문 L3 표의 줄, 볼트 31_프로젝트 노트 = 허브 */
   function myId(kind, a, b) { return kind + ":" + a + (kind === "m" ? ":" + (b || "") : ""); }
   function myScope(sc) { return { kind: sc.kind, a: sc.kind === "l3" ? sc.l3 : sc.p, b: sc.kind === "m" ? sc.m || "" : "" }; }
   function myHref(x) {
@@ -63,7 +63,7 @@
     var L = myItems(), w = myOk();
     if (!S.myReady && !L.length) return "";
     var h = '<div class="my-apps"><h3 class="my-h">⭐ 내 바로가기' + (L.length ? ' <span class="pill">' + L.length + "</span>" : "") + "</h3>";
-    if (!L.length) h += '<p class="small muted">프로젝트 탭 단계별 보기에서 「☆ 내 앱에 추가」를 누르면 그 L3 · 프로젝트 · 미션 · 태스크로 바로 가는 줄이 여기 생겨요.</p>';
+    if (!L.length) h += '<p class="small muted">프로젝트 탭 단계별 보기에서 「☆ 내 앱에 추가」를 누르면 그 L3 프로젝트 · 미션 · 태스크(허브 자세히에서는 허브)로 바로 가는 줄이 여기 생겨요.</p>';
     else h += '<ul class="my-list">' + L.map(function (x) {
       var nm = x.name || x.label || x.a, ok = myAlive(x), ed = S.myEd && S.myEd.id === x.id, del = S.myDel === x.id;
       var line = ed ? '<span class="my-edw"><label class="sr" for="my-ed">바로가기 이름</label><input id="my-ed" class="my-in" type="text" maxlength="60" value="' + esc(S.myEd.v) + '" placeholder="' + esc(x.label || x.a) + '" data-my="' + esc(x.id) + '"></span>'
