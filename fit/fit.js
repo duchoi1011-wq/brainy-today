@@ -187,7 +187,7 @@
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     } catch (e) {
-      if (st) st.innerHTML = `<div><p style="font-weight:700">카메라를 열지 못했어요</p><p class="small" style="opacity:.85;margin-top:6px">${e && e.name === "NotAllowedError" ? "카메라 사용을 허용해 주세요." : "다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요."}</p><div class="btns" style="justify-content:center"><button type="button" class="btn primary" id="cgo2">다시</button></div></div>`;
+      if (st) st.innerHTML = `<div><p style="font-weight:700">카메라를 열지 못했어요</p><p class="small" style="opacity:.85;margin-top:6px">${e && e.name === "NotAllowedError" ? "카메라 사용을 허용해 주세요." : e && (e.name === "NotFoundError" || e.name === "OverconstrainedError") ? "이 기기에서 카메라를 찾지 못했어요. 카메라가 있는 폰에서 열어 주세요." : "다른 앱이 카메라를 쓰고 있지 않은지 확인해 주세요."}</p><div class="btns" style="justify-content:center"><button type="button" class="btn primary" id="cgo2">다시</button></div></div>`;
       const b = $("cgo2"); if (b) b.onclick = startCam;
       return;
     }
