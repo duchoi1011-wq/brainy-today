@@ -137,6 +137,25 @@
     }, function (e) { throw err("unavailable", e && e.message); });
   }
   var db = { doc: ref, collection: function (c) { return query(c); }, send: send };
+  // 서버 먼저 · 버전 맞춰 쓰기 (2026-12-20 단어장 단계 올리기 · 홈 빠른 복습 — 저장 실패에 화면이 먼저 바뀌거나 다른 기기 값을 덮던 일).
+  //   read(path) → {data, at} (at = 서버 updated_at · 없으면 null). put(path, data, at) 은 서버의 updated_at 이 그대로일 때만 쓰고(없던 문서면 새로 넣기),
+  //   그 사이 다른 곳이 바꿨으면 code "conflict" 로 실패한다. 서버에 들어간 뒤에만 이 화면 사본을 바꾸고 알린다 — 실패하면 화면은 그대로.
+  function readAt(path) {
+    return sb.from("docs").select("data,updated_at").eq("path", path).maybeSingle().then(function (r) {
+      if (r.error) throw err("unavailable", r.error.message);
+      return r.data ? { data: r.data.data, at: r.data.updated_at } : { data: null, at: null };
+    }, function (e) { throw err("unavailable", e && e.message); });
+  }
+  function putAt(path, data, at) {
+    var c = collOf(path), q = at ? sb.from("docs").update({ data: data }).eq("path", path).eq("updated_at", at)
+      : sb.from("docs").insert({ path: path, coll: c, id: idOf(path), data: data });
+    return q.select("updated_at").then(function (r) {
+      if (r.error) throw err(r.error.code === "23505" ? "conflict" : /row-level security|permission|JWT/i.test(r.error.message) ? "permission_denied" : "unavailable", r.error.message);
+      if (!r.data || !r.data.length) throw err("conflict", "다른 곳에서 먼저 바뀜");
+      if (mine(c) && keep(c, data)) { docs[path] = clone(data); notify(path); saveCache(); }
+      return r.data[0].updated_at;
+    }, function (e) { throw err("unavailable", e && e.message); });
+  }
 
   // 통째로 받기는 처음과 10분에 한 번(지워진 문서까지 맞추려고). 그 사이 다시 볼 때는 바뀐 것만 받는다.
   var lastAt = "", lastFull = 0, FULL_EVERY = 30 * 60 * 1000;   // 10분 → 30분 (2026-12-11 Supabase 전송량 초과 — 통째로 받기를 줄인다)
@@ -625,6 +644,7 @@
   };
   window.BRAINY = { signOut: function () { return sb.auth.signOut(); },
     fetch: function (path) { return sb.from("docs").select("data").eq("path", path).maybeSingle().then(function (r) { if (r.error) throw r.error; return r.data ? r.data.data : null; }); },   // 앱이 늘 받지 않는 문서 하나만 (콘텐츠 기획 🕘 돌린 기록 본문)
+    read: readAt, put: putAt,   // 서버 먼저 · 버전 맞춰 쓰기 (위 putAt)
     oldApp: OLD_APP, reload: loadAll, delta: loadDelta, refresh: bsPress,
     saver: { state: saverState, set: saverSet, onChange: function (f) { saverFns.push(f); f(saverState()); } } };
 })();

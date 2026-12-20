@@ -660,7 +660,7 @@ await test(22, "빠른 복습 ▲ 올리기 — 시험 없이 한 단계 · 이�
   ok((await doc(`progress/${a}`)).history.length === 2, "이력 두 줄");
   /* ④ 는 단추 없음 · 더 못 올림 */
   await ev(`save("fmk-005", { level: 4 }, "시험"); S.qCat = "all"; render(); true`);
-  ok(await ev(`voUp("fmk-005", 4) === 0 && lv("fmk-005") === 4`), "④ 위로 올라감");
+  ok(await ev(`voUp("fmk-005", 4).then(n => n === 0 && lv("fmk-005") === 4)`), "④ 위로 올라감");
   /* 390 · 44px · 넘침 */
   const chk = await ev(`(() => { const b = document.querySelector('#vo-quick [data-act="qup"]').getBoundingClientRect(); return { h: b.height, over: document.documentElement.scrollWidth - innerWidth }; })()`);
   ok(chk.h >= 44 && chk.over <= 0, "390 치수: " + JSON.stringify(chk));
@@ -708,6 +708,50 @@ await test(24, "명령 시험(③ → ④) — 줄마다 「시험 없이 바로
   ok(/시험 없이 바로 올렸어요/.test(await ev(`document.body.innerText`)) && !(await ev(`document.querySelector('[data-bup="shoot-01"]')`)), "줄 표시 · 단추 사라짐");
   const p = await doc("progress/shoot-01");
   ok(/명령 시험/.test(p.history.at(-1).how) && !p.cmd, "이력 · 명령 칸 비움: " + JSON.stringify(p));
+});
+
+/* 25 저장 실패 · 다시 누름 · 다른 곳에서 바뀜 · 채점과 겹침 (2026-12-20 검수 — 실패에도 진도가 오르거나, 다시 누르면 두 단계 건너뛰거나, 채점이 옛 사본으로 덮던 일) */
+await test(25, "▲ 저장 실패면 단계 · 카드 그대로 → 다시 누르면 한 단계만 · 다른 곳에서 먼저 바뀌면 안 올림 · 올리는 동안 같은 단어 채점 막음", async () => {
+  await open("#home");
+  await waitFor(`document.querySelector('#vo-quick [data-act="qup"]')`, 4000, "올리기 단추");
+  const J = JSON.stringify, qup = `document.querySelector('#vo-quick [data-act="qup"]')`;
+  const a = await ev(`${qup}.dataset.id`), L = await ev(`lv(${J(a)})`);
+  const h0 = ((await doc(`progress/${a}`)) || {}).history?.length || 0;
+  /* ① 서버 저장 실패 — 알림만, 단계 · 카드 · 서버 그대로, 단추는 다시 눌림 */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ update: "progress/", insert: "progress/" })), true`);
+  await ev(`${qup}.click(), true`);
+  await waitFor(`/못 올렸어요/.test(document.querySelector("#toast")?.textContent || "")`, 4000, "실패 알림");
+  ok(await ev(`lv(${J(a)}) === ${L} && ${qup}.dataset.id === ${J(a)} && !${qup}.disabled && voUpBusy.size === 0`), "실패했는데 단계 · 카드가 바뀌거나 단추가 잠김");
+  ok((((await doc(`progress/${a}`)) || { level: 1 }).level || 1) === L, "실패했는데 서버 단계가 바뀜");
+  /* 다시 — 연달아 두 번 눌러도 한 단계 · 이력 한 줄 */
+  await ev(`localStorage.removeItem("__fail"), true`); await sleep(650);
+  await ev(`(() => { ${qup}.click(); ${qup}.click(); return true; })()`);
+  await waitFor(`(window.__fakeDocs()["progress/${a}"] || {}).data?.level === ${L + 1}`, 4000, "다시 눌러 저장");
+  await sleep(800);
+  const pa = await doc(`progress/${a}`);
+  ok(pa.level === L + 1 && (pa.history || []).length === h0 + 1, "두 단계 건너뜀 · 이력 여러 줄: " + J(pa));
+  /* ② 다른 곳(기기)에서 먼저 올림 — 이 화면은 아직 모름 → 서버 값 위에 또 올리지 않음 */
+  const b = await ev(`${qup}.dataset.id`), Lb = await ev(`lv(${J(b)})`);
+  ok(b !== a, "다음 카드로 안 넘어감");
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb")), p = "progress/${b}"; d[p] = { data: { ...(d[p]?.data || {}), level: ${Lb + 1} }, updated_at: new Date().toISOString() }; localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
+  await sleep(650);
+  await ev(`${qup}.click(), true`);
+  await waitFor(`/다른 곳에서 이미/.test(document.querySelector("#toast")?.textContent || "")`, 4000, "다른 곳에서 바뀜 알림");
+  ok((await doc(`progress/${b}`)).level === Lb + 1, "다른 곳에서 올린 단계 위에 또 올림");
+  /* ③ 올리는 동안(서버 느림) 같은 단어 채점 — 막고 알림, 채점 수 · 복습 간격 안 바뀜 */
+  await open("#review");
+  await ev(`document.querySelector('[data-rv="quick"]').click(), true`);
+  await waitFor(`document.querySelector('[data-rvup]')`, 4000, "복습 카드의 바로 올리기");
+  const c = await ev(`RV.queue[RV.i]`), Lc = await ev(`lv(${J(c)})`);
+  await ev(`localStorage.setItem("__latp", JSON.stringify({ "progress/": 1500 })), true`);
+  await ev(`document.querySelector('[data-rvup]').click(), true`);
+  await waitFor(`voUpBusy.has(${J(c)})`, 2000, "올리는 중");
+  await ev(`RV.flipped = true; rvGrade("ok"); true`);
+  ok(await ev(`RV.queue[RV.i] === ${J(c)} && RV.stats.ok === 0 && /올리는 중/.test(document.querySelector("#toast")?.textContent || "")`), "올리는 동안 채점이 넘어감");
+  await waitFor(`(window.__fakeDocs()["progress/${c}"] || {}).data?.level === ${Lc + 1}`, 6000, "올림 저장");
+  await ev(`localStorage.removeItem("__latp"), true`); await sleep(400);
+  const pc = await doc(`progress/${c}`);
+  ok(pc.level === Lc + 1 && !pc.srs, "채점이 옛 사본으로 덮거나 복습 간격을 씀: " + J(pc));
 });
 
 console.log(`\n${results.filter(r => r[2] === "통과").length}/${results.length} 통과`);

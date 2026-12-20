@@ -195,6 +195,8 @@ textarea { min-height: 44px; resize: vertical; }
 .vq-box .btn.danger { color: var(--warn); border-color: var(--warn); font-weight: 600; }
 .vq-in { width: 100%; min-height: 44px; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); resize: vertical; }
 .vq-msg .btn { min-height: 36px; padding: 2px 10px; margin-left: 4px; }
+.vq-feed { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.vq-feed.err { color: var(--warn); }
 @media (pointer: coarse) { .vq-msg .btn { min-height: 44px; } }
 .vq-empty { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .wo { display: grid; gap: 8px; }
@@ -3677,7 +3679,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.doc("garmin/main").onSnapshot(function (s) { S.garmin = s.exists ? s.data() : { metrics: [], activities: [], sleepDays: [] }; softRender(); }, fail);
     db.collection("garminup").onSnapshot(function (q) { S.gups = q.docs.map(function (d) { return d.data(); }); softRender(); }, fail);
     db.doc("vocab/main").onSnapshot(function (s) { S.vocab = s.exists ? s.data() : null; softRender(); }, fail);
-    db.doc("vo.marks/add").onSnapshot(function (s) { S.vAdd = s.exists ? s.data() : null; vqMineLoad(); softRender(); }, function () {});   /* 내가 올린 단어 — 빠른 복습 카드에 같이 (home-vocab.js) */
+    db.doc("vo.marks/add").onSnapshot(function (s) { S.vAdd = s.exists ? s.data() : null; softRender(); }, function () {});   /* 내가 올린 단어 · 옮긴 단어 — 빠른 복습 카드에 같이 (home-vocab.js) */
+    db.collection("progress").onSnapshot(function (q) { var m = {}; q.docs.forEach(function (d) { var x = d.data(); if (x) m[d.id] = Math.min(4, Math.max(1, +x.level || 1)); }); S.vLv = m; softRender(); }, function () {});   /* 단어 단계 — 단어장과 같은 값(다른 기기에서 올려도 바로) */
+    db.collection("pl.edit").onSnapshot(function (q) { var m = {}; q.docs.forEach(function (d) { var x = d.data(); if (x && x.kind === "vocab-table") m[d.id] = x; }); S.vEdits = m; softRender(); }, function () {});   /* 강의 단어 고치기 요청의 맥 반영 상태(대기 · 끝 · 못 넣음) */
     db.collection("proj").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var x = JSON.parse(JSON.stringify(d.data())); (x.tasks || []).forEach(function (t) { if (!/^\d{4}-\d{2}-\d{2}$/.test(t.due || "")) t.due = ""; }); o[d.id] = x; }); S.proj = o; S.projLoaded = true; softRender(); }, function (e) { S.projLoaded = true; fail(e); });
     db.doc("fin/" + BUDGET.ym(NOW)).onSnapshot(function (s) { S.fin = s.exists ? s.data() : null; S.finLoaded = true; softRender(); }, function () { S.finLoaded = true; });   // 💰 예산안 요약 (맥 budget_app.py)
     db.doc("ledger/main").onSnapshot(function (s) { S.ledger = s.exists ? ledgerView(s.data()) : null; if (!(s.metadata && s.metadata.fromCache)) S.lgRead = true; softRender(); }, fail);

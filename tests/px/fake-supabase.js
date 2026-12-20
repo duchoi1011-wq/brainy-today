@@ -3,13 +3,16 @@
    · 실패 넣기: localStorage "__fail" = {"upsert":"px.edit/","delete":"px.edit/"} — 그 글로 시작하는 path 쓰기가 실패.
    · 늦추기: localStorage "__lat"(모든 요청 ms) · "__latp" = {"meal.pic/": 1500}(그 글로 시작하는 path 만).
    · 맥 AI 흉내: ai/<id> 요청이 오면 __AI_DELAY ms 뒤 ai_out/<id> {status:"끝", text} 를 쓰고 실시간 알림. 답은 window.__AI_REPLY(req) 또는 기본 JSON.
-   · 다른 기기 흉내: window.__fakeRemoteDelete(path) · window.__fakeRemoteSet(path, data). 돈 드는 호출 · 바깥 연결 없음. */
+   · 다른 기기 흉내: window.__fakeRemoteDelete(path) · window.__fakeRemoteSet(path, data). 돈 드는 호출 · 바깥 연결 없음.
+   · 실서버처럼 거른다(2026-12-20): 받침 scoped() 의 filter(coll in) · not(coll in) · or(coll.in · and(coll.eq, data->>k.eq)) · gt(updated_at) 와
+     실시간 filter "coll=in.(…)"(넣기 · 고치기만 — 지우기는 다 옴). 전엔 걸러지지 않아 앱 colls 에 빠진 컬렉션을 읽는 코드가 시험만 통과했다.
+     updated_at 은 늘 커지는 값 · update().eq("updated_at", v) 는 맞을 때만(버전 맞춰 쓰기) · insert 는 있으면 23505. */
 (function () {
   var KEY = "__fakedb";
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
   function save(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
   var DB = load();
-  if (!DB) { DB = {}; Object.keys(window.__SEED || {}).forEach(function (p) { DB[p] = { data: window.__SEED[p], updated_at: new Date().toISOString() }; }); save(DB); }
+  if (!DB) { DB = {}; Object.keys(window.__SEED || {}).forEach(function (p) { DB[p] = { data: window.__SEED[p], updated_at: ts() }; }); save(DB); }
   function fail(op, path) { var f = {}; try { f = JSON.parse(localStorage.getItem("__fail") || "{}"); } catch (e) {} return f[op] && String(path || "").indexOf(f[op]) === 0; }
   var LOG = window.__FAKELOG = [];
   var subs = [];
@@ -21,6 +24,15 @@
     return ms;
   }
   function coll(p) { return p.slice(0, p.lastIndexOf("/")); }
+  function ts() { var n = Math.max(Date.now() * 1000, (ts.last || 0) + 1); ts.last = n; return new Date(Math.floor(n / 1000)).toISOString().replace("Z", String(n % 1000).padStart(3, "0") + "Z"); }   /* 마이크로초까지 — 같은 ms 의 두 쓰기도 다른 값 */
+  function list(v) { return String(v).replace(/^\(|\)$/g, "").split(",").map(function (x) { return x.trim().replace(/^"(.*)"$/, "$1"); }); }
+  function field(p, k) { var row = DB[p], m = /^data->>(.+)$/.exec(k); if (k === "path") return p; if (k === "coll") return coll(p); if (k === "updated_at") return row && row.updated_at; if (m) return row && row.data && row.data[m[1]] != null ? String(row.data[m[1]]) : null; return undefined; }
+  function splitTop(str) { var out = [], d = 0, q = false, cur = ""; for (var i = 0; i < str.length; i++) { var c = str[i]; if (c === '"') q = !q; if (!q && c === "(") d++; if (!q && c === ")") d--; if (!q && !d && c === ",") { out.push(cur); cur = ""; } else cur += c; } if (cur) out.push(cur); return out; }
+  function orTerm(p, t) {   /* coll.in.("a","b") · coll.eq."cmd" · data->>from.eq."vocab" · and(…) */
+    var m = /^and\((.*)\)$/.exec(t); if (m) return splitTop(m[1]).every(function (x) { return orTerm(p, x); });
+    m = /^(.+?)\.(in|eq)\.(.*)$/.exec(t); if (!m) return true;
+    var v = field(p, m[1]); return m[2] === "in" ? list(m[3]).indexOf(v) >= 0 : v === list(m[3])[0];
+  }
   function aiAnswer(id, req) {
     var delay = +(localStorage.getItem("__ai_delay") || 300);
     setTimeout(function () {
@@ -35,8 +47,15 @@
     }, delay);
   }
   function Q(table) { this.t = table; this.f = []; this.op = "select"; }
-  Q.prototype.select = function () { if (this.op === "update" || this.op === "upsert") this.ret = true; return this; };
-  ["gt", "not", "filter", "or", "in", "order", "limit", "neq"].forEach(function (k) { Q.prototype[k] = function () { return this; }; });
+  Q.prototype.select = function () { if (this.op === "update" || this.op === "upsert" || this.op === "insert") this.ret = true; return this; };
+  ["order", "limit"].forEach(function (k) { Q.prototype[k] = function () { return this; }; });
+  Q.prototype.filter = function (k, op, v) { this.w = (this.w || []).concat([function (p) { return op === "in" ? list(v).indexOf(field(p, k)) >= 0 : op === "eq" ? field(p, k) === String(v) : true; }]); return this; };
+  Q.prototype.not = function (k, op, v) { this.w = (this.w || []).concat([function (p) { return op === "in" ? list(v).indexOf(field(p, k)) < 0 : true; }]); return this; };
+  Q.prototype.in = function (k, arr) { this.w = (this.w || []).concat([function (p) { return arr.map(String).indexOf(field(p, k)) >= 0; }]); return this; };
+  Q.prototype.neq = function (k, v) { this.w = (this.w || []).concat([function (p) { return field(p, k) !== String(v); }]); return this; };
+  Q.prototype.gt = function (k, v) { this.w = (this.w || []).concat([function (p) { var x = field(p, k); return x != null && x > v; }]); return this; };
+  Q.prototype.or = function (str) { var parts = splitTop(str); this.w = (this.w || []).concat([function (p) { return parts.some(function (t) { return orTerm(p, t); }); }]); return this; };
+  Q.prototype.insert = function (row) { this.op = "insert"; this.row = row; return this; };
   Q.prototype.eq = function (k, v) { this.f.push([k, v]); return this; };
   Q.prototype.range = function (a, b) { this.rng = [a, b]; return this; };
   Q.prototype.maybeSingle = function () { this.single = true; return this; };
@@ -47,7 +66,7 @@
   Q.prototype.exec = function () {
     if (this.t === "owners") return { data: { user_id: "u1" }, error: null };
     DB = load();
-    var f = this.f, match = function (p) { return f.every(function (x) { var k = x[0], v = x[1], row = DB[p]; if (k === "path") return p === v; if (k === "coll") return coll(p) === v; var m = /^data->>(.+)$/.exec(k); if (m) return row && row.data && String(row.data[m[1]]) === String(v); return true; }); };
+    var f = this.f, w = this.w || [], match = function (p) { return f.every(function (x) { var v = field(p, x[0]); return v === undefined || v === String(x[1]); }) && w.every(function (fn) { return fn(p); }); };
     if (this.op === "select") {
       var pf = f.filter(function (x) { return x[0] === "path"; })[0]; if (pf) LOG.push(["get", pf[1]]);
       var rows = Object.keys(DB).sort().filter(match).map(function (p) { return { path: p, data: DB[p].data, updated_at: DB[p].updated_at, id: p.slice(p.lastIndexOf("/") + 1) }; });
@@ -58,9 +77,16 @@
     if (this.op === "upsert") {
       var r = this.row; LOG.push(["upsert", r.path]);
       if (fail("upsert", r.path)) return { data: null, error: { message: "fake network down" } };
-      DB[r.path] = { data: r.data, updated_at: new Date().toISOString() }; save(DB);
+      DB[r.path] = { data: r.data, updated_at: ts() }; save(DB);
       if (r.coll === "ai" && r.data && r.data.status === "요청") aiAnswer(r.id, r.data);
       return { data: null, error: null };
+    }
+    if (this.op === "insert") {
+      var ir = this.row; LOG.push(["insert", ir.path]);
+      if (fail("upsert", ir.path) || fail("insert", ir.path)) return { data: null, error: { message: "fake network down" } };
+      if (DB[ir.path]) return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } };
+      DB[ir.path] = { data: ir.data, updated_at: ts() }; save(DB);
+      return { data: this.ret ? [{ path: ir.path, updated_at: DB[ir.path].updated_at }] : null, error: null };
     }
     if (this.op === "delete") {
       var ps = Object.keys(DB).filter(match); LOG.push(["delete", ps.join(",")]);
@@ -68,18 +94,28 @@
       ps.forEach(function (p) { delete DB[p]; }); save(DB); return { data: null, error: null };
     }
     if (this.op === "update") {
-      var us = Object.keys(DB).filter(match), patch = this.patch;
-      us.forEach(function (p) { DB[p].data = patch.data; DB[p].updated_at = new Date().toISOString(); }); save(DB);
-      return { data: us.map(function (p) { return { path: p }; }), error: null };
+      var us = Object.keys(DB).filter(match), patch = this.patch; LOG.push(["update", us.join(",")]);
+      if (us.some(function (p) { return fail("upsert", p) || fail("update", p); })) return { data: null, error: { message: "fake network down" } };
+      us.forEach(function (p) { DB[p].data = patch.data; DB[p].updated_at = ts(); }); save(DB);
+      return { data: us.map(function (p) { return { path: p, updated_at: DB[p].updated_at }; }), error: null };
     }
     return { data: null, error: null };
   };
   function channel() {
-    var ch = { on: function (kind, spec, cb) { if (kind === "postgres_changes") subs.push(cb); return ch; }, subscribe: function (cb) { if (cb) setTimeout(function () { cb("SUBSCRIBED"); }, 0); return ch; } };
+    var ch = { on: function (kind, spec, cb) {
+      if (kind !== "postgres_changes") return ch;
+      var m = spec && spec.filter && /^coll=in\.\((.*)\)$/.exec(spec.filter), allow = m ? m[1].split(",") : null, ev = spec && spec.event || "*";
+      subs.push(function (p) {   /* 실서버처럼 — 이 구독의 event · filter 에 맞는 것만. 거르기는 넣기 · 고치기에만 걸린다 */
+        if (ev !== "*" && ev !== p.eventType) return;
+        /* ai_out 은 예외 — 실서버에선 맥 ai_runner 가 방송 통로 "ai-<id>"({poll:1})로 알리는데, 이 가짜는 방송을 흉내 내지 않고 이 알림으로 대신한다 */
+        if (allow && p.eventType !== "DELETE") { var path = p.new && p.new.path; if (!path || (allow.indexOf(coll(path)) < 0 && path.indexOf("ai_out/") !== 0)) return; }
+        cb(p);
+      });
+      return ch; }, subscribe: function (cb) { if (cb) setTimeout(function () { cb("SUBSCRIBED"); }, 0); return ch; } };
     return ch;
   }
   window.__fakeRemoteDelete = function (path) { DB = load(); delete DB[path]; save(DB); emit({ eventType: "DELETE", old: { path: path } }); };
-  window.__fakeRemoteSet = function (path, data) { DB = load(); DB[path] = { data: data, updated_at: new Date().toISOString() }; save(DB); emit({ eventType: "UPDATE", new: { path: path, data: data, updated_at: DB[path].updated_at } }); };
+  window.__fakeRemoteSet = function (path, data) { DB = load(); DB[path] = { data: data, updated_at: ts() }; save(DB); emit({ eventType: "UPDATE", new: { path: path, data: data, updated_at: DB[path].updated_at } }); };
   window.__fakeDocs = function () { return load(); };
   window.supabase = {
     createClient: function () {

@@ -287,17 +287,39 @@ function rvDir(t){
 function rvNext(box){ return RV_GAP[Math.min(5, Math.max(0, box))]; }
 /* 시험 없이 한 단계 올리기 (2026-12-20 동욱 「복습에서도 굳이 시험 … 시험이나 복습에서도 단어의 단계 그냥 올리게」) — 빠른 복습 · 복습·단계 시험 카드 · 명령 시험이 같이 쓴다.
    저장은 save() 그대로(④ 상한 · 단계 이력 · 승급 수). 복습 간격(srs)과 채점 수(알았음·몰랐음)는 건드리지 않는다.
-   누른 단추가 본 단계(seen)와 지금 단계가 다르면(이미 올라감) 아무것도 안 하고, 올린 뒤 0.6초는 다음 카드의 같은 자리 단추를 막는다 — 두 번 눌러 다음 단어까지 올리지 않게 */
+   누른 단추가 본 단계(seen)와 지금 단계가 다르면(이미 올라감) 아무것도 안 하고, 올린 뒤 0.6초는 다음 카드의 같은 자리 단추를 막는다 — 두 번 눌러 다음 단어까지 올리지 않게.
+   서버 먼저 · 버전 맞춰 쓰기(BRAINY.read → put, 2026-12-20 검수): 서버 단계가 본 단계와 같을 때만 그 서버 값(복습 간격 · 이력 · 다른 기기 고침)에 한 단계만 얹고,
+   서버에 들어간 뒤에만 「올렸어요」 · 승급 수 · 다음 카드로 간다. 실패 · 다른 곳에서 바뀜이면 단계 그대로(다시 눌러도 두 단계 건너뛰지 않음). 기다리는 동안 그 단어 단추는 잠근다.
+   돌려주는 값: Promise<올린 단계 | 0> */
 let voUpAt = 0;
-function voUp(id, seen, how){
+const voUpBusy = new Set();
+async function voUp(id, seen, how){
   const t = BYID[id], L = lv(id);
-  if (!t || L >= 4 || (seen !== undefined && seen !== "" && +seen !== L) || Date.now() - voUpAt < 600) return 0;
+  if (!t || L >= 4 || (seen !== undefined && seen !== "" && +seen !== L) || voUpBusy.size || Date.now() - voUpAt < 600) return 0;
   voUpAt = Date.now();
-  save(id, { level: L + 1, fuzzy: false }, "바로 올림 (시험 없이)" + (how ? " · " + how : ""));
-  toast(`「${t.term}」 ${L + 1} ${ro(LV[L + 1])} 올렸어요 — 시험 없이`);
-  return L + 1;
+  const tag = "바로 올림 (시험 없이)" + (how ? " · " + how : "");
+  if (!(mode === "db" && db && window.BRAINY?.read && window.BRAINY?.put)) {   /* 이 기기에만 저장하는 때(로그인 없음) — 예전처럼 */
+    if (mode === "db") { toast("지금은 저장할 수 없어요 — 연결을 확인하고 다시 눌러 주세요"); return 0; }
+    save(id, { level: L + 1, fuzzy: false }, tag); toast(`「${t.term}」 ${L + 1} ${ro(LV[L + 1])} 올렸어요 — 시험 없이`); return L + 1;
+  }
+  voUpBusy.add(id); render();
+  try {
+    await (chains[id] || Promise.resolve()).catch(() => {});   /* 이 화면이 막 보낸 채점 저장이 먼저 들어가게 */
+    const { data, at } = await window.BRAINY.read("progress/" + id), cur = data || {}, sv = Math.min(4, Math.max(1, +cur.level || 1));
+    if (sv !== L) { toast(`「${t.term}」은 다른 곳에서 이미 ${sv} ${LV[sv]} 단계예요 — 이번엔 올리지 않았어요`); return 0; }
+    const now = nowIso(), next = { ...cur, level: L + 1, fuzzy: false, term: t.term, cat: t.cat, updatedAt: now,
+      history: [ ...(Array.isArray(cur.history) ? cur.history : []), { at: now, level: L + 1, how: tag } ].slice(-10) };
+    await window.BRAINY.put("progress/" + id, next, at);
+    prog = { ...prog, [id]: next };
+    toast(`「${t.term}」 ${L + 1} ${ro(LV[L + 1])} 올렸어요 — 시험 없이`);
+    return L + 1;
+  } catch (e) {
+    toast(e?.code === "conflict" ? `「${t.term}」 단계가 다른 곳에서 방금 바뀌어 올리지 않았어요 — 지금 단계를 보고 다시 눌러 주세요`
+      : `「${t.term}」 단계를 못 올렸어요 (${e?.code || "연결 확인"}) — 단계는 그대로예요. 잠시 뒤 다시 눌러 주세요`);
+    return 0;
+  } finally { voUpBusy.delete(id); render(); }
 }
-const voUpBtn = (t, attr, label) => lv(t.id) < 4 ? `<button type="button" class="btn vo-up" ${attr}="${esc(t.id)}" data-seen="${lv(t.id)}" aria-label="「${esc(t.term)}」 시험 없이 ${lv(t.id) + 1} ${esc(LV[lv(t.id) + 1])} 단계로 올리기">▲ ${label || `${lv(t.id) + 1} ${LV[lv(t.id) + 1]} 올리기`}</button>` : "";
+const voUpBtn = (t, attr, label) => lv(t.id) < 4 ? `<button type="button" class="btn vo-up" ${attr}="${esc(t.id)}" data-seen="${lv(t.id)}" aria-label="「${esc(t.term)}」 시험 없이 ${lv(t.id) + 1} ${esc(LV[lv(t.id) + 1])} 단계로 올리기"${voUpBusy.size ? " disabled" : ""}>▲ ${voUpBusy.has(t.id) ? "올리는 중…" : label || `${lv(t.id) + 1} ${LV[lv(t.id) + 1]} 올리기`}</button>` : "";
 function rvPreview(t){
   const s = srsOf(t.id) || { box: -1 };
   const ok = Math.min(5, (s.box ?? -1) + 1), mid = Math.max(0, s.box ?? 0);
@@ -305,6 +327,7 @@ function rvPreview(t){
 }
 function rvGrade(r, viaOverride = ""){
   const id = RV.queue[RV.i], t = BYID[id]; if (!t) return;
+  if (voUpBusy.has(id)) { toast(`「${t.term}」 단계를 올리는 중이에요 — 끝난 뒤 다시 채점해 주세요`); return; }   /* 바로 올리기와 채점이 같은 단어를 동시에 저장하지 않게 */
   const now = nowIso(), today = kday();
   const s0 = srsOf(id) || { box: -1 }, wasNew = !srsOf(id);
   const s = { n: 0, lapses: 0, log: [], pending: [], ...(prog[id]?.srs || {}), box: s0.box ?? -1, due: s0.due };
@@ -735,8 +758,12 @@ function rvCard(){
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-rvup]"); if (!el || view() !== "review") return;
   e.stopPropagation();
-  const id = el.dataset.rvup;
-  if (RV.queue?.[RV.i] !== id || !voUp(id, el.dataset.seen, RV.mode === "stage" ? "단계 시험" : "복습")) return;
+  const id = el.dataset.rvup, run = RV;
+  if (RV.queue?.[RV.i] !== id) return;
+  voUp(id, el.dataset.seen, RV.mode === "stage" ? "단계 시험" : "복습").then(n => { if (n && RV === run && RV.queue?.[RV.i] === id) rvUpNext(id); });
+}, true);
+/* 서버에 들어간 뒤에만 — 승급 수 · 본 단어 · 다음 카드(기다리는 사이 다른 카드로 옮겼으면 그대로) */
+function rvUpNext(id){
   RV.up = (RV.up || 0) + 1; RV.direct = (RV.direct || 0) + 1;
   if (RV.stageRun && RV.stageSeenKey) {
     if (!rvSeen.has(RV.stageSeenKey)) rvSeen.set(RV.stageSeenKey, new Set());
@@ -749,7 +776,7 @@ document.addEventListener("click", e => {
   RV.i++; RV.flipped = false; RV.res = null; RV.err = "";
   render();
   (document.getElementById("rv-progress") || document.querySelector("[data-rv=quick]"))?.focus({ preventScroll: true });
-}, true);
+}
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-rv]"); if (!el || view() !== "review") return;
   if (e.target.closest("details,summary,a,[data-go],[data-rv=toexec],[data-rv=toflip]") && el.dataset.rv === "flip") return;
@@ -939,7 +966,7 @@ function stageStart(ids, from){
 const PICK_MAX = 30;
 function pickRow(t, noCat){
   return `<div class="pick${S.detail === t.id ? " open" : ""}"><input type="checkbox" data-pickid="${t.id}" ${S.pick.has(t.id) ? "checked" : ""} aria-label="${esc(t.term)} 고르기">
-    <button class="t" data-detail="${t.id}"><b>${esc(t.term)}</b><span>${noCat ? "" : esc(t.cat) + " · "}${esc(t.def)}</span></button>${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isFix(t.id) ? `<span class="pill" style="color:var(--accent);border-color:var(--accent)"${reqOf(t.id) ? ` title="${esc(reqOf(t.id))}"` : ""}>고칠</span>` : ""}${pill(lv(t.id))}${lv(t.id) < 4 ? `<button class="upbtn" data-up="${t.id}" title="시험 없이 바로 ${LV[lv(t.id) + 1]}로" aria-label="${esc(t.term)} 바로 다음 단계로">▲</button>` : ""}</div>${S.detail === t.id ? detailHtml(t) : ""}`;
+    <button class="t" data-detail="${t.id}"><b>${esc(t.term)}</b><span>${noCat ? "" : esc(t.cat) + " · "}${esc(t.def)}</span></button>${priTag(t)}${isFresh(t) ? `<span class="pill p3">새로</span>` : ""}${isFix(t.id) ? `<span class="pill" style="color:var(--accent);border-color:var(--accent)"${reqOf(t.id) ? ` title="${esc(reqOf(t.id))}"` : ""}>고칠</span>` : ""}${pill(lv(t.id))}${lv(t.id) < 4 ? `<button class="upbtn" data-up="${t.id}" title="시험 없이 바로 ${LV[lv(t.id) + 1]}로" aria-label="${esc(t.term)} 바로 다음 단계로"${voUpBusy.size ? " disabled" : ""}>▲</button>` : ""}</div>${S.detail === t.id ? detailHtml(t) : ""}`;
 }
 function pickList(list, max = 80, noCat = false){
   if (!list.length) return "";
@@ -1009,6 +1036,7 @@ JSON 하나만 답하라. results 는 위 순서 그대로, 한국어 존댓말�
 }
 function batchPass(id, by){
   const B = S.batch, now = nowIso();
+  if (voUpBusy.has(id)) return;   /* 바로 올리는 중인 단어는 그 저장이 끝난 뒤에 */
   save(id, { level: 4, fuzzy: false, cmd: { text: (B.drafts[id] || "").trim(), at: now, by } }, "명령 시험 통과 (" + by + ")");
 }
 async function batchCheck(){
@@ -1037,8 +1065,8 @@ document.addEventListener("click", e => {
   if (b.dataset.rv === "stagego") return;
   const d = b.dataset;
   if (d.up) { voUp(d.up, d.seen); return; }
-  if (d.bup) { const B = S.batch; if (B && !B.res[d.bup]?.pass && voUp(d.bup, d.seen, "명령 시험")) { B.res[d.bup] = { pass: true, self: true, direct: true }; render(); } return; }
-  if (d.pickup) { const ids = [...S.pick].filter(id => BYID[id] && lv(id) < 4); S.pick = new Set(); ids.forEach(id => save(id, { level: lv(id) + 1, fuzzy: false }, "바로 올림 (시험 없이)")); render(); return; }
+  if (d.bup) { const B = S.batch; if (B && !B.res[d.bup]?.pass) voUp(d.bup, d.seen, "명령 시험").then(n => { if (n && S.batch === B && !B.res[d.bup]?.pass) { B.res[d.bup] = { pass: true, self: true, direct: true }; render(); } }); return; }
+  if (d.pickup) { const ids = [...S.pick].filter(id => BYID[id] && lv(id) < 4 && !voUpBusy.has(id)); S.pick = new Set(); ids.forEach(id => save(id, { level: lv(id) + 1, fuzzy: false }, "바로 올림 (시험 없이)")); render(); return; }
   if (d.stage) { S.stage = +d.stage; S.batch = null; render(); return; }
   if (d.stagetest) { const L = +d.stagetest; stageStart(stagePool(L).slice(0, STAGE_MAX).map(t => t.id), L); return; }
   if (d.pickall) { d.pickall.split(",").filter(Boolean).forEach(id => { if (S.pick.size < PICK_MAX) S.pick.add(id); }); if (d.thentest) { pickTest(); return; } render(); return; }
