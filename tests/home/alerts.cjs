@@ -35,14 +35,17 @@ t("3 see — 그 실행 건만 확인 · 원래 문서 그대로 · 다음 실�
   ok(!A.see({}, DOC, ["모르는"]).changed, "모르는 id");
 });
 t("4 seeAll — 새 결과 전부 확인 → 새 결과 0", () => { const r = A.seeAll({}, DOC); eq(A.split(DOC, r.doc).fresh.length, 0, "남은 새 결과"); });
-t("5 원본에 이어 붙인 자리(정적) — 카드 · 주소 · 읽은 뒤 쓰기 · 되돌림 · include", () => {
-  const td = src("home-today.js"), bh = src("brainy-home.html");
-  ok(/id="today-alerts"/.test(td) && /#today\/alerts/.test(td) && /#today\/confirm/.test(td), "카드 · 주소");
-  ok(/!S\.alReady/.test(td) && /S\.alMarks = prev/.test(td), "서버 읽기 전 쓰기 막음 · 실패 되돌림");
-  ok(/marks\/alerts/.test(td) && /sync\/alerts/.test(bh) && /@include home-alerts\.js/.test(bh), "저장 · 받기 · include");
-  ok(/맥에서 아직 안 올라왔어요/.test(td), "빈 안내");
+t("5 확인 탭(정적) — 탭 · 주소 · 옛 주소 · 읽은 뒤 쓰기 · 되돌림 · 요청 새 문서 · include", () => {
+  const cf = src("home-confirm.js"), td = src("home-today.js"), bh = src("brainy-home.html");
+  ok(/id="tab-confirm"/.test(bh) && /"confirm"/.test(bh) && /cfLegacyHash\(\)/.test(bh), "탭 · 키 · 옛 주소 처리");
+  ok(/#today\/alerts/.test(cf) && /#today\/confirm/.test(cf) && /#confirm/.test(cf), "옛 주소 → #confirm");
+  ok(/!S\.alReady/.test(cf) && /S\.alMarks = prev/.test(cf), "서버 읽기 전 쓰기 막음 · 실패 되돌림");
+  ok(/marks\/alerts/.test(cf) && /sync\/alerts"/.test(bh) && /sync\/alerts-info/.test(bh) && /collection\("al\.req"\)/.test(bh), "저장 · 받기");
+  ok(/@include home-alerts\.js/.test(bh) && /@include home-confirm\.js/.test(bh) && /@include home-confirm\.css/.test(bh), "include");
+  ok(/collection\("al\.req"\)\.doc\("r"/.test(cf) && !/al\.req[^\n]*\.update\(/.test(cf), "요청은 새 문서만");
+  ok(/confirmLine/.test(td) && !/id="today-alerts"/.test(td), "오늘 탭은 한 줄만");
+  ok(/맥에서 아직 안 올라왔어요/.test(cf), "빈 안내");
 });
-
 /* ---------- ✅ 확인 · 컨펌으로 넓힘(2026-12-19) — 바로가기 검사 · 묶음 · 한눈에 · T3 새 종류 글 ---------- */
 t("6 safeGo — 홈 안 # · 같은 뿌리 / · 맥 로컬 127.0.0.1:포트만, 그 밖은 버림", () => {
   const g = (url, name) => A.safeGo({ name: name || "앱", url });
@@ -114,5 +117,52 @@ t("11 T3 settle — 결산 대기 목록 · 새 점검 · 원장 · 한 항목�
   /* 아주 긴 결산 대기 — 한도 안으로 줄이고 생략 수 · 규칙은 온전히 */
   C.S.ledger.items = Array.from({ length: 400 }, (_, i) => ({ n: i + 1, text: "가상 긴 결산 항목 " + "가".repeat(40) }));
   const Q = C.t3Prompt(it); ok(Q.length <= 7500 && /외 \d+개는 길이 한도로 생략 — 결산 원장 원문에서 확인해요/.test(Q) && Q.includes("동욱이 정한 것만"), "긴 목록 " + Q.length);
+});
+/* ---------- ✅ 확인 탭(2026-12-20) — 자세히 글 · 단추 요청 ---------- */
+const INFO = { items: { "launchd:c": { what: "  가상 정산을 정리해요  ", fix: "로그를 봐요", src: "가상.log", does: "한 번 돌려요", why: "" }, "launchd:a": { what: 3 } },
+  settle: { what: "결산 대기", when: "매일 밤", fix: "원장을 봐요", src: "결산 원장.md" } };
+t("12 infoOf · settleInfo — 글자만 · 다듬기 · 돌리기 설명은 run 줄만 · 없으면 빈 칸", () => {
+  const c = A.infoOf({ id: "launchd:c", run: true }, INFO); eq([c.what, c.fix, c.src, c.does], ["가상 정산을 정리해요", "로그를 봐요", "가상.log", "한 번 돌려요"], "글");
+  eq(A.infoOf({ id: "launchd:c", run: false }, INFO).does, "", "run 아니면 does 없음");
+  eq(A.infoOf({ id: "launchd:a" }, INFO).what, "", "글자 아닌 값 버림"); eq(A.infoOf({ id: "없음" }, null).what, "", "info 없음");
+  ok(A.infoOf({ id: "launchd:c" }, { items: { "launchd:c": { what: "가".repeat(900) } } }).what.length === 400, "길이 한도");
+  eq(A.settleInfo(INFO).src, "결산 원장.md", "결산"); eq(A.settleInfo({ settle: "x" }).what, "", "모양 틀림");
+});
+const NOW = Date.parse("2026-12-20T10:00:00Z"), ago = m => new Date(NOW - m * 60000).toISOString();
+t("13 reqNorm — 두 가지 action 만 · 모르는 상태는 대기 · 최근 순", () => {
+  const R = A.reqNorm([{ id: "r1", action: "run", item: "launchd:c", at: ago(5), status: "끝" }, { id: "r2", action: "refresh", at: ago(1), status: "이상" }, { id: "r3", action: "rm -rf", at: ago(0) }, null, { action: "run" }]);
+  eq(R.map(r => r.id), ["r2", "r1"], "거름 · 순서"); eq(R[0].status, "대기", "모르는 상태"); eq(A.reqNorm("x"), [], "배열 아님");
+});
+t("14 canRefresh · canRun — 대기 중 겹침 막음 · 허락 안 된 줄 · 도는 중 · 10분 안 다시 돌림 막음", () => {
+  ok(A.canRefresh([], NOW).ok, "요청 없음");
+  ok(!A.canRefresh(A.reqNorm([{ id: "a", action: "refresh", at: ago(0.5), status: "대기" }]), NOW).ok, "1분 안 대기");
+  ok(A.canRefresh(A.reqNorm([{ id: "a", action: "refresh", at: ago(2), status: "대기" }]), NOW).ok, "1분 넘으면 다시");
+  const x = { id: "launchd:c", run: true, ok: "실패" };
+  ok(!A.canRun({ id: "launchd:a" }, [], NOW).ok && /바로 돌리지 않는/.test(A.canRun({ id: "launchd:a" }, [], NOW).why), "run 아님");
+  ok(!A.canRun(Object.assign({}, x, { ok: "도는 중" }), [], NOW).ok, "도는 중");
+  ok(A.canRun(x, [], NOW).ok, "돌릴 수 있음");
+  ok(!A.canRun(x, A.reqNorm([{ id: "a", action: "run", item: "launchd:c", at: ago(3), status: "대기" }]), NOW).ok, "대기 중");
+  ok(A.canRun(x, A.reqNorm([{ id: "a", action: "run", item: "launchd:c", at: ago(20), status: "대기" }]), NOW).ok, "15분 지난 대기는 맥이 버림 → 다시");
+  ok(!A.canRun(x, A.reqNorm([{ id: "a", action: "run", item: "launchd:c", at: ago(5), status: "시작함" }]), NOW).ok, "10분 안 시작함");
+  ok(A.canRun(x, A.reqNorm([{ id: "a", action: "run", item: "launchd:x", at: ago(1), status: "대기" }]), NOW).ok, "다른 줄 요청은 상관없음");
+});
+t("15 newReq · reqLine — 새 문서 모양 · 사람 말 · 3분 넘게 대기면 경고", () => {
+  eq(A.newReq("run", "launchd:c", NOW), { action: "run", item: "launchd:c", at: new Date(NOW).toISOString(), status: "대기", from: "home" }, "run");
+  eq(A.newReq("refresh", "무시", NOW).item, "", "refresh 는 item 없음"); ok(A.newReq("shell", "x", NOW) === null, "모르는 action");
+  eq(A.reqLine({ action: "refresh", status: "대기", at: ago(1) }, NOW).tone, "wait", "방금");
+  const late = A.reqLine({ action: "run", status: "대기", at: ago(4) }, NOW); ok(late.tone === "bad" && /아직 안 받았어요/.test(late.t), "늦음");
+  const b = A.reqLine({ action: "run", status: "막힘", result: "허락 안 된 작업" }, NOW); ok(b.tone === "bad" && /안 했어요: 허락 안 된 작업/.test(b.t), "막힘");
+  ok(/시작했어요/.test(A.reqLine({ action: "run", status: "시작함", result: "x" }, NOW).t), "시작함");
+});
+t("16 counts — 예약 · 후크 전체 수와 새 결과 수", () => { eq(A.counts(DOC2, {}), { sched: 5, hook: 2, schedFresh: 2, hookFresh: 1 }, "수"); eq(A.counts(null, null), { sched: 0, hook: 0, schedFresh: 0, hookFresh: 0 }, "빈"); });
+t("17 T3 ask — 질문 · 그 줄 맥락은 앱 글에만 · 답만 하고 고치지 않음 · 웹 글엔 질문 없음 · 빈 질문은 안 엶", () => {
+  const C = t3Box(); C.S.cfQ = { "hook:edit": "가상 질문 왜 실패했어?" };
+  const it = C.t3ItemByKey("aq:hook:edit"); ok(it && it.kind === "ask", "열쇠");
+  const P = C.t3Prompt(it); ["가상 질문 왜 실패했어?", "가 고친 파일 검사", "오류 한 줄"].forEach(w => ok(P.includes(w), "앱 글에 없음: " + w));
+  ok(/질문에 답만 해요/.test(P) && /고치기 · 다시 돌리기 · 설정 바꾸기[^\n]*하지 않아요/.test(P), "답만 규칙");
+  ok(/고치기 · 다시 돌리기[^\n]*하지 않아요/.test(C.t3Short(it, "0123456789")), "웹 글도 답만 규칙");
+  const W = C.t3Short(it, "0123456789"); ["가상 질문", "가 고친 파일 검사", "동욱"].forEach(w => ok(!W.includes(w), "웹 글에 실림: " + w));
+  const all = C.t3ItemByKey("aq:all"); C.S.cfQ.all = "가상 전체 질문"; ok(all && C.t3Prompt(all).includes("가상 전체 질문") && C.t3Prompt(all).includes("다 정산"), "전체 묻기 맥락");
+  const st = C.t3ItemByKey("aq:settle"); C.S.cfQ.settle = "가상 결산 질문"; ok(st && C.t3Prompt(st).includes("가상 결산 항목 셋"), "결산 묻기 맥락");
 });
 console.log(`\n${pass}/${pass + fail} 통과`); process.exit(fail ? 1 : 0);

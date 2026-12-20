@@ -11,6 +11,7 @@
 /*@include home-map.css*/
 /*@include home-day.css*/
 /*@include home-routine.css*/
+/*@include home-confirm.css*/
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
 :root {
   --bg: #eef0ec;
@@ -220,7 +221,7 @@ textarea { min-height: 44px; resize: vertical; }
 /* bottom tabs */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.tabs .in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+.tabs .in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); }
 .tab { font: inherit; font-size: 12px; font-weight: 600; background: none; border: 0; color: var(--muted); padding: 10px 4px 12px; display: grid; justify-items: center; gap: 3px; cursor: pointer; }
 .tab svg { width: 22px; height: 22px; }
 .tab[aria-selected="true"] { color: var(--accent); }
@@ -465,6 +466,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>몸</button>
     <button class="tab" role="tab" id="tab-wiki" data-tab="wiki" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg>학습</button>
+    <button class="tab" role="tab" id="tab-confirm" data-tab="confirm" aria-selected="false">
+      <span class="tb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg><span class="tb-n" id="tab-confirm-n" hidden></span></span>확인</button>
   </div>
 </nav>
 
@@ -536,13 +539,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   var KIND_DEST = { "씨앗": "지식영역 BRAIN Note 씨앗", "할일": "3_Action 태스크 후보", "운동": "건강 일일 · 운동", "식단": "건강 일일 · 식단", "지출": "재정 · 믿음의 예산안", "일정": "캘린더 후보", "회고": "데일리 노트 · 오늘 한 일", "질문": "위키 /query" };
   try { var t = localStorage.getItem("brainy-tab"); if (t) S.tab = t; var nv0 = localStorage.getItem("brainy-nview"); if (nv0) S.noteView = nv0; } catch (e) {}
   /* 탭 주소 (2026-12-05 설계 1차 ④ · 앱 규칙 9) — #today · #notes · #work · #body · #wiki 로 그 탭이 바로 열린다. 주소가 있으면 지난번 탭보다 먼저 */
-  var TAB_KEYS = ["today", "notes", "work", "body", "wiki"];
+  var TAB_KEYS = ["today", "notes", "work", "body", "wiki", "confirm"];   /* confirm = ✅ 확인 탭(결산 · 예약 · 후크, home-confirm.js · 2026-12-20) */
   function hashTab() { var k = String(location.hash || "").replace(/^#/, "").split("/")[0]; return TAB_KEYS.indexOf(k) >= 0 ? k : null; }
   /* 기록 탭 보기 주소 (2026-12-19) — #notes/sug 제안·점검 · #notes/led 결산 · #notes/cal 지난 기록. 칩 · 「결산 정하러」 · 오늘 탭 확인 칸 링크 · 뒤로 · 앞으로가 모두 이 주소 한 길 */
   var NV_KEYS = ["sug", "led", "cal"];
   function hashNote() { var m = /^#notes\/([a-z]+)$/.exec(String(location.hash || "")); return m && NV_KEYS.indexOf(m[1]) >= 0 ? m[1] : null; }
   function nvCur() { return NV_KEYS.indexOf(S.noteView) >= 0 ? S.noteView : "sug"; }
   function nvSet(v) { S.noteView = v; try { localStorage.setItem("brainy-nview", v); } catch (e) {} }
+  cfLegacyHash();   /* 옛 #today/alerts · #today/confirm → #confirm */
   if (hashTab()) S.tab = hashTab();
   if (hashNote()) S.noteView = hashNote();
   /* 펼친 칸 · 연 쓰기 칸 · 펼친 글 · 연 태스크 줄 — 다른 앱 · 탭에 갔다 와도 그대로 (이 창에서만, ANAV.state) */
@@ -681,6 +685,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
 
 /*@include home-today.js*/
+/*@include home-confirm.js*/
   function checkRows(list, day, w, writing) {
     var items = day.items || {}, h = "";
     list.forEach(function (x) {
@@ -3189,7 +3194,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var a = document.activeElement, fid = a && a.id, s0 = a && a.selectionStart, s1 = a && a.selectionEnd;
     var ed = S.tab === "notes" && S.noteView === "cal" ? calCur() : null;
     if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; S.autoErr = {}; EDIT_DAY = ed; fid = null; if (S.mealPic && S.mealPic.dk !== dayKey()) S.mealPic = null; }
-    var v = S.tab === "notes" ? viewNotes() : S.tab === "work" ? viewWork() : S.tab === "body" ? viewBody() : S.tab === "wiki" ? viewWiki() : viewToday();
+    cfFromHash();
+    var v = S.tab === "notes" ? viewNotes() : S.tab === "work" ? viewWork() : S.tab === "body" ? viewBody() : S.tab === "wiki" ? viewWiki() : S.tab === "confirm" ? viewConfirm() : viewToday();
     var foot = appsHtml() + '<p class="foot">' + (S.main ? "옵시디언 " + md(S.main.date) + " " + S.main.generatedAt.slice(11, 16) + " 기준 · 쓴 건 몇 초 안에 볼트로 들어가요" : "Brainy 홈") + ' · <button class="more" data-brainy="out" style="display:inline">로그아웃</button></p>';
     app.innerHTML = '<div class="anav-line" data-anav></div>' + v + foot + mealView();   /* 공통 뒤로 · 앞으로 · 홈 — 화면 맨 위 줄(오른쪽 위 알약과 안 겹치게 흐름 안에) */
     if (keepFolds) foldKeys(app).forEach(function (f) { if (keepFolds[f.key]) f.el.open = true; });
@@ -3197,7 +3203,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     document.body.setAttribute("data-tab", S.tab);
     dayHashJump();
     rtHashJump();
-    alHashJump();
+    cfHashJump();
+    cfTabBadge();
     noTDom(app);   // 접힌 칸 · 기록 본문 · 노트 원문까지 화면 글 전부 같은 길로 (T- 머리글 안 냄)
     if (!S.deTried && S.checksLive) setTimeout(dayEndAuto, 0);
     app.querySelectorAll("textarea.grow").forEach(grow);
@@ -3217,6 +3224,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   /* 탭 · 칸 주소(#work · #work/tasks · #work/p/<이름> …)가 바뀌면 다시 그린다 — 뒤로 · 앞으로도 같은 길. 스크롤은 맨 위로 두고, 전에 본 주소면 ANAV 가 그 자리로 되돌린다 */
   var lastHash = location.hash;
   window.addEventListener("hashchange", function () {
+    cfLegacyHash();
     var k = hashTab(); if (!k || location.hash === lastHash) return;
     lastHash = location.hash; S.tab = k; if (k === "notes" && hashNote()) nvSet(hashNote()); S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Seen = {}; S.t3Tried = {}; S.t3Full = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
     try { localStorage.setItem("brainy-tab", k); } catch (e) {}
@@ -3230,7 +3238,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (/^t3/.test(act) && t3Act(act, t, ev)) return;
     if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
     if (rtAct(act, t, ev)) return;
-    if (alAct(act, t)) return;
+    if (cfAct(act, t, ev)) return;
     if (dayAct(act, t)) return;
     if (mapAct(act, t)) return;
     if (act === "check") { var k = t.getAttribute("data-key"); if (!S.checksLive || (!EDIT_DAY && !rtLive())) { render(); return; }   /* 자정을 넘긴 화면 — 어제 날짜로 체크하지 않음(오늘 루틴 카드에 새로고침 안내) */
@@ -3355,6 +3363,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   document.addEventListener("input", function (ev) {
     var el = ev.target;
     if (el.getAttribute && el.getAttribute("data-rt")) { rtInput(el); return; }
+    if (el.getAttribute && el.getAttribute("data-cfq")) { cfInput(el); return; }
     if (el.matches && el.matches("textarea[data-q]")) {
       S.drafts[el.getAttribute("data-q")] = el.value;
       var btn = el.parentNode.querySelector('[data-act="answer"]');
@@ -3399,7 +3408,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
-  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt")))); }
+  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq")))); }
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
   document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
@@ -3443,6 +3452,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     /* 🔔 알림 · 예약 확인 (2026-12-19) — 맥이 올린 예약 작업 결과(읽기만) + 확인 기록(서버에서 한 번 읽은 뒤에만 씀 · 쓰는 중엔 결과가 정함) */
     db.doc("sync/alerts").onSnapshot(function (s) { S.alDoc = s.exists ? s.data() : null; if (!(s.metadata && s.metadata.fromCache)) S.alRead = true; softRender(); }, fail);
     db.doc("marks/alerts").onSnapshot(function (s) { if (!(s.metadata && s.metadata.fromCache)) S.alReady = true; if (S.alBusy) return; S.alMarks = s.exists ? s.data() : {}; softRender(); }, fail);
+    /* ✅ 확인 탭 (2026-12-20) — 「자세히」 글(맥이 바뀌었을 때만 올림) · 단추 요청과 맥이 적은 결과(al.req — 새 문서만 쓰고 맥이 결과를 적음) */
+    db.doc("sync/alerts-info").onSnapshot(function (s) { S.alInfo = s.exists ? s.data() : null; softRender(); }, fail);
+    db.collection("al.req").orderBy("at", "desc").limit(40).onSnapshot(function (q) { S.alReqs = ALERTS.reqNorm(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); if (!(q.metadata && q.metadata.fromCache)) S.alReqRead = true; softRender(); }, fail);
     db.doc("marks/routines").onSnapshot(function (s) {
       var d = RTN.norm(s.exists ? s.data() : null), sig = JSON.stringify(d), live = !(s.metadata && s.metadata.fromCache);
       if (live) { S.rtReady = true; S.rtErr = false; }

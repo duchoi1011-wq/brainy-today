@@ -20,7 +20,9 @@
      · 여러 개 한꺼번에(아래 「🧵 여러 일 한꺼번에 T3로」): 고르고 → 넘길 내용 보기 → 일마다 「✓ 확인 — 열기」 한 번씩(브라우저가 한 번에 앱 하나만 연다).
      · 넘길 일 종류(2026-12-19 넓힘 — 동욱 「결산과 예약 후크등을 … 컴펌하는 칸 … 앱이나 t3로 바로가게」): task(태스크 · 열쇠 = 태스크 key) · proj(프로젝트 · p:<이름>)
        · alert(오늘 탭 ✅ 확인 · 컨펌의 예약 · 후크 한 줄 · al:<sync/alerts id>) · settle(그 칸의 결산 묶음 · st:ledger). 확인 칸 · 열기 · 복사 · 바뀐 내용 확인 · 누른 시각(marks/prio.sent — 문서 통째 JSON 이라 열쇠의 : · . 도 그대로 된다)은 모두 같은 길.
-       웹 보조 글에는 alert 는 id 의 SHA-1 앞 10자와 찾는 방법만, settle 은 고정 문장만(결산 글 · 예약 이름을 웹 주소에 싣지 않는다). ---------- */
+       웹 보조 글에는 alert 는 id 의 SHA-1 앞 10자와 찾는 방법만, settle 은 고정 문장만(결산 글 · 예약 이름을 웹 주소에 싣지 않는다).
+     · ask(2026-12-20 동욱 「내가 직접 상황을 물어보게」 — 「확인」 탭 💬 묻기 · 열쇠 aq:<sync/alerts id | settle | all>): 내가 쓴 질문 + 그 줄 맥락(결과 · 근거 · 설명).
+       답만 하는 초안 — 읽고 확인까지, 고치기 · 다시 돌리기 · 설정 바꾸기는 제안으로만. 질문 글은 웹 주소에 싣지 않는다(웹 길은 찾기 번호만, 질문은 초안에 직접). ---------- */
   var T3_MAX = 7500;   /* T3 프롬프트 링크 한도 8,000자보다 조금 아래 */
   /* 단일 T3 프로젝트 「일진행」 — 공식 repo=owner/repo 방식. 앱 · 웹 링크 모두 같은 repo, 순서는 repo → prompt.
      일진행을 찾는 용도로만 쓰는 빈 저장소. 이 연결로 업무 파일을 올리지 않는다. */
@@ -51,6 +53,14 @@
   function t3ItProj(p) { return { k: "p:" + p.name, kind: "proj", p: p, name: p.name }; }
   function t3ItAlert(x) { return { k: "al:" + x.id, kind: "alert", x: x, name: x.id }; }   /* name(=id)의 SHA-1 앞 10자가 웹 보조 글의 찾기 번호 */
   function t3ItSettle() { return { k: "st:ledger", kind: "settle", name: "st:ledger" }; }
+  /* 질문 — id: 예약 · 후크 줄 id · settle(결산) · all(전체 상황). 질문 글은 S.cfQ[id] (home-confirm.js 의 묻기 칸) */
+  function t3ItAsk(id) {
+    var x = id === "settle" || id === "all" ? null : ALERTS.norm(S.alDoc).filter(function (z) { return z.id === id; })[0];
+    if (id !== "settle" && id !== "all" && !x) return null;
+    return { k: "aq:" + id, kind: "ask", id: id, x: x || null, name: x ? x.id : "aq:" + id };
+  }
+  function t3AskQ(it) { return String((S.cfQ || {})[it.id] || "").trim().slice(0, 1000); }
+  function t3AskWhat(it) { return it.x ? (it.x.kind === "hook" ? "후크 · " : "예약 · ") + it.x.title : it.id === "settle" ? "결산" : "전체 상황(결산 · 예약 · 후크)"; }
   /* 결산 묶음 재료 — 열린 결산 대기(ledgerOpen) · 새 점검 결과(repFresh), 둘 다 brainy-home.html 의 같은 함수 */
   function t3SettleData() { return { led: ledgerOpen(), rep: repFresh() }; }
   /* 예약 · 후크 한 줄이 어디서 왔나 — 종류별로 볼 곳(경로는 맥 기준 · 이름표는 id 에서) */
@@ -76,6 +86,9 @@
   /* 진행 방식 — who: 맥 앱 글은 「동욱이」, 웹 주소에 싣는 짧은 글은 사람 이름 없이 「사용자가」 */
   /* kind: task · proj 는 태스크 노트 기준, alert · settle 은 태스크 노트가 없어 그 종류에 맞는 마무리(메모리.md · 결산 원장) */
   function t3Rule(who, kind) {
+    if (kind === "ask") return [who + " Brainy 홈 「확인」 탭에서 질문을 쓰고 「확인」을 눌러 이 초안을 열었어요. 질문에 답만 해요 — 기록 · 설정 · 로그를 읽어 확인하는 것까지만 하고 다시 묻지 않아요.",
+      "고치기 · 다시 돌리기 · 설정 바꾸기 · 예약 켜고 끄기 · 밖으로 보내기는 하지 않아요. 고칠 것이 보이면 답 끝에 「고칠 것 제안」으로만 적고, " + who + " 정하면 그때 진행해요.",
+      "답은 짧게: 한 줄 결론 → 확인한 근거(어느 기록 · 몇 시) → 확인 못 한 것 → (있으면) 고칠 것 제안."];
     var R = [who + " Brainy 홈에서 넘길 내용을 보고 「확인」을 눌러 이 초안을 열었어요. 확인한 범위(" + (kind === "alert" ? "아래 예약 · 후크 한 줄의 원인 찾기 · 고치기 · 다시 돌려 확인" : kind === "settle" ? "아래 결산 대기 · 점검 결과 정리" : "아래 일과 그 완료 기준") + ") 안에서는 다시 묻지 말고 맥락을 읽은 뒤 바로 진행하고 스스로 검증해요.",
       "따로 확인받을 것: 밖으로 나가는 것(발송 · 게시 · 공개 배포) · 결제 · 지우기처럼 되돌리기 어려운 일 — 그 직전에만 묻기."];
     if (kind === "alert") return R.concat(["기존 예약을 다시 실행해서 발송 · 게시 · 데이터 변경이 일어날 수 있으면 먼저 확인받아요. 예약 작업을 새로 등록하거나 끄고 켜는 일, 설정 파일(settings.json · plist)을 바꾸는 일은 고칠 곳과 이유를 한 줄로 보여 주고 확인받은 뒤에만 해요.",
@@ -115,7 +128,30 @@
   }
   function t3Prompt(it) {
     var L = ["Brainy 홈에서 넘긴 일이에요.", ""], V = { head: "", items: [] }, T = [], omitTx = "태스크 노트 원문에서 확인해요";
-    if (it.kind === "alert") {
+    if (it.kind === "ask") {
+      var aq = t3AskQ(it), ax = it.x, inf = ax ? ALERTS.infoOf(ax, S.alInfo) : null;
+      L = ["Brainy 홈 「확인」 탭에서 넘긴 질문이에요.", "", "질문: " + (aq || "(비어 있음)"), "", "맥락(홈에 보이던 것):", "- 대상: " + t3AskWhat(it)];
+      if (ax) {
+        L.push("- 종류: " + ALERTS.kindLabel(ax.kind) + (ax.when ? " · 언제: " + ax.when : ""));
+        L.push("- 마지막 실행: " + (ax.last ? kstText(ax.last) + " (한국 시각)" : "기록 없음") + " · 결과: " + ax.ok + (ax.note ? " — " + ax.note : ""));
+        if (inf.what) L.push("- 하는 일: " + inf.what);
+        if (inf.src) L.push("- 홈이 읽은 근거: " + inf.src);
+        T.push("", "읽을 것", "1. 볼트 `.claude/scripts/alerts_app.py` 가 모은 항목 id 「" + ax.id + "」 — 맥에서 `python3 alerts_app.py` 로 지금 상태를 다시 모아 봐요(읽기만)");
+        t3AlertRead(ax).forEach(function (r, i) { T.push((i + 2) + ". " + r); });
+      } else if (it.id === "settle") {
+        var SD = t3SettleData();
+        L.push("- 결산 대기 " + SD.led.length + "개 · 새 점검 결과 " + SD.rep.length + "개" + (S.ledger && S.ledger.updatedAt ? " · 결산 원장 " + kstText(S.ledger.updatedAt) + " 기준" : ""));
+        V = { head: "결산 대기 목록:", items: SD.led.map(function (z) { return "- " + z.n + "번 " + String(z.text || ""); }) };
+        omitTx = "결산 원장 원문에서 확인해요";
+        T.push("", "읽을 것", "1. 볼트 `3_Action/결산 원장.md` — 결산 대기 원문과 왜 올라왔는지(읽기만)", "2. 볼트 `.claude/scripts/alerts_app.py` 로 하루 결산 · 결산 되살리기 예약의 마지막 결과(읽기만)");
+      } else {
+        var GA = ALERTS.groups(S.alDoc, S.alMarks), all = GA.sched.fresh.concat(GA.hook.fresh, GA.sched.done, GA.hook.done, GA.sched.quiet, GA.hook.quiet), SD2 = t3SettleData();
+        L.push("- 결산 대기 " + SD2.led.length + "개 · 새 점검 결과 " + SD2.rep.length + "개 · 예약 · 후크 " + all.length + "줄(새 결과 " + (GA.sched.fresh.length + GA.hook.fresh.length) + ")" + (S.alDoc && S.alDoc.updatedAt ? " · 맥이 본 시각 " + kstText(S.alDoc.updatedAt) : ""));
+        V = { head: "예약 · 후크 목록(확인할 것 먼저):", items: all.map(function (z) { return "- [" + z.ok + "] " + ALERTS.kindLabel(z.kind) + " · " + z.title + (z.last ? " · 마지막 " + kstText(z.last) : "") + (z.note ? " — " + z.note : ""); }) };
+        omitTx = "맥에서 `python3 alerts_app.py` 로 전체를 봐요";
+        T.push("", "읽을 것", "1. 맥에서 볼트 `.claude/scripts/alerts_app.py` 를 돌려 지금 상태 전체(읽기만)", "2. 결산은 볼트 `3_Action/결산 원장.md`(읽기만)");
+      }
+    } else if (it.kind === "alert") {
       var x = it.x, bad = ALERTS.needs(x);
       L.push("일(" + (x.kind === "hook" ? "후크 — 자동으로 도는 검사" : "예약 작업") + " 확인): " + x.title);
       L.push("종류: " + ALERTS.kindLabel(x.kind) + (x.when ? " · 주기: " + x.when : ""));
@@ -153,6 +189,7 @@
       if (open.length) V = { head: "열린 태스크 " + open.length + "개:", items: open.map(function (x) { return "- " + x.title + (prioOf(x) ? " (" + prioOf(x) + ")" : ""); }) };
       T.push("", "읽을 것", "1. 볼트 프로젝트 허브 `3_Action/31_프로젝트/" + p.name + ".md` 와 열린 태스크 노트");
     }
+    if (it.kind === "ask") T.push((T.length - 1) + ". 에이전트 볼트 `INDEX.md` 에서 관련 프로젝트를 찾아 `PROJECT.md` → `메모리.md` (없으면 없다고 말하고 위 기록만으로)");
     if (it.kind === "task" || it.kind === "proj") T.push((it.kind === "task" ? "3" : "2") + ". 에이전트 볼트 `INDEX.md` 에서 이 일의 프로젝트를 찾아 `프로젝트/<이름>/PROJECT.md` → `메모리.md` 순서로 읽기 (없으면 없다고 말하고 볼트 노트만으로 진행)");
     T.push("", "진행 방식");
     t3Rule("동욱이", it.kind).forEach(function (r) { T.push("- " + r); });
@@ -173,6 +210,9 @@
   /* 웹 주소에 싣는 짧은 글 — 일 이름 · 사람 이름 · 명령 없이 찾기 번호와 찾는 방법만.
      태스크: 작업실 문서(pw_app.py build 가 만든 tasks)의 key(이름 sha1 앞 10자)가 같은 노트 하나. 프로젝트: projects 에는 key 칸이 없어 이름의 NFC sha1 앞 10자(보조)가 같은 허브 하나 */
   function t3Short(it, key) {
+    if (it.kind === "ask") return ["Brainy 홈 「확인」 탭에서 넘긴 질문이에요 — 질문 글과 이름은 웹 주소라 싣지 않았어요. 아래에 궁금한 것을 직접 써 주세요.",
+      it.x ? "대상: 맥 볼트 .claude/scripts 에서 `python3 alerts_app.py --find " + key + "` 로 id 의 SHA-1 앞 10자가 「" + key + "」 인 항목 하나(딱 하나일 때만)." : it.id === "settle" ? "대상: 결산(맥 볼트 `3_Action/결산 원장.md`)." : "대상: 결산 · 예약 · 후크 전체(맥에서 `python3 alerts_app.py`).",
+      "", "질문:", ""].concat(t3Rule("사용자가", "ask")).join("\n");
     if (it.kind === "alert") return ["Brainy 홈에서 넘긴 예약 작업 · 후크 확인이에요 · 찾기 번호 " + key + " (웹 주소라 이름은 안 실었어요)",
       "맥 볼트 .claude/scripts 에서 `python3 alerts_app.py --find " + key + "` 를 돌려 id 의 SHA-1 앞 10자가 「" + key + "」 인 항목 하나만 찾아요. 딱 하나일 때만 이어 가고, 없거나 여러 개면 멈추고 알려 주세요.",
       "찾으면 그 항목의 결과가 실패 · 기다림이면 기록에서 원인을 찾아 고치고 다시 돌려 확인하고, 성공이면 결과가 맞는지만 봐요.", ""].concat(t3Rule("사용자가", "alert")).join("\n");
@@ -187,7 +227,7 @@
   }
   /* 어디 소속 — 단독 태스크는 안쪽 열쇠(미소속) 대신 보이는 이름. home-map.js 없이 단위시험할 때는 group 그대로 */
   function t3Where(t) { return typeof tgWhere === "function" ? tgWhere(t) : t.group; }
-  function t3Label(it) { return it.kind === "task" ? it.t.title : it.kind === "alert" ? (it.x.kind === "hook" ? "후크 · " : "예약 · ") + it.x.title : it.kind === "settle" ? "결산 정리" : "프로젝트 · " + it.p.name; }
+  function t3Label(it) { return it.kind === "ask" ? "질문 · " + t3AskWhat(it) : it.kind === "task" ? it.t.title : it.kind === "alert" ? (it.x.kind === "hook" ? "후크 · " : "예약 · ") + it.x.title : it.kind === "settle" ? "결산 정리" : "프로젝트 · " + it.p.name; }
 
   /* 상태 — S.t3Open = 열린 칸 k, S.t3Seen[k] = 보여 준(확인할) 그 글, S.t3Hash[k] = 열쇠, S.t3Tried[k] = { left } 링크를 누름 · 화면을 떠났나, S.t3Full[k] = 전체 글 펼침 */
   S.t3Seen = {}; S.t3Hash = {}; S.t3Tried = {}; S.t3Full = {};
@@ -226,7 +266,11 @@
   /* 넘길 내용 요약 — 사람이 읽는 몇 줄 (전체 글은 접어 둠) */
   function t3Sum(it) {
     var R = [];
-    if (it.kind === "alert") {
+    if (it.kind === "ask") {
+      R.push(["질문", t3AskQ(it) || "(비어 있음 — 위 칸에 써 주세요)"]); R.push(["대상", t3AskWhat(it)]);
+      if (it.x) R.push(["지금 결과", it.x.ok + (it.x.last ? " · 마지막 " + kstText(it.x.last) : "") + (it.x.note ? " — " + clip(it.x.note, 60) : "")]);
+      R.push(["T3가 할 일", "기록을 읽고 답만 — 고치기 · 다시 돌리기 · 설정 바꾸기는 안 하고 제안만"]);
+    } else if (it.kind === "alert") {
       var x = it.x; R.push(["이름", x.title]); R.push(["종류", ALERTS.kindLabel(x.kind) + (x.when ? " · " + x.when : "")]);
       R.push(["마지막 실행", x.last ? kstText(x.last) : "기록 없음"]); R.push(["결과", x.ok + (x.note ? " — " + clip(x.note, 70) : "")]);
       R.push(["할 일", ALERTS.needs(x) ? "원인 찾아 고치고 다시 돌려 확인" : x.ok === "성공" ? "결과가 맞는지 확인만" : "지금 상태 확인"]);
@@ -267,6 +311,7 @@
   function t3Status(it) {
     var tr = S.t3Tried[it.k]; if (!tr) return "";
     var after = it.kind === "task" ? "결과 · 다음 걸음은 태스크 노트 로그에 남아 이 줄의 「📋 기록」에서 보여요."
+      : it.kind === "ask" ? "답은 T3 대화에 와요. 고칠 것 제안이 있으면 「🧵 T3로 고치기 맡기기」로 따로 넘겨요."
       : it.kind === "alert" ? "고친 뒤 다음 실행 결과는 이 칸에 다시 떠요."
       : it.kind === "settle" ? "정한 것이 결산 원장에 반영되면 이 칸의 결산 대기 수가 줄어요."
       : "결과 · 다음 걸음은 볼트 노트에 남아 홈에서 다시 보여요.";
@@ -275,6 +320,7 @@
   }
   /* 확인 칸 아래쪽 — 보여 준 글 그대로면 열기 단추, 바뀌었으면 다시 확인, 아직 안 보여 줬으면 보기 */
   function t3Go(it, lead) {
+    if (it.kind === "ask" && !t3AskQ(it)) return '<p class="notice" role="status">위 칸에 질문을 먼저 써 주세요 — 쓰면 여기서 초안을 열 수 있어요.</p>';
     if (t3IsOk(it)) return t3Btns(it, lead) + t3Status(it);
     var k = esc(it.k);
     if (t3Stale(it)) return '<p class="notice warn" role="status">넘길 내용이 바뀌었어요 — 위 내용을 다시 보고 확인해 주세요.</p><div class="row end"><button class="btn primary" data-act="t3ok" data-k="' + k + '">바뀐 내용 확인</button></div>';
@@ -300,6 +346,7 @@
   }
   function t3ItemByKey(k) {
     if (k === "st:ledger") return t3ItSettle();
+    if (/^aq:/.test(k)) return t3ItAsk(k.slice(3));
     if (/^al:/.test(k)) { var id = k.slice(3), x = ALERTS.norm(S.alDoc).filter(function (z) { return z.id === id; })[0]; return x ? t3ItAlert(x) : null; }
     if (/^p:/.test(k)) { var p = projMain().filter(function (x) { return "p:" + x.name === k; })[0]; return p ? t3ItProj(p) : null; }
     var t = tasksAll().filter(function (x) { return x.key === k; })[0]; return t ? t3ItTask(t) : null;

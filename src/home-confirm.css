@@ -1,0 +1,48 @@
+/* ✅ 확인 탭 (home-confirm.js — 결산 · 예약 · 후크 · 2026-12-20). 글꼴 · 기본 단추 · 칩 · 알약은 theme.css */
+.tab .tb-ico { position: relative; display: inline-grid; }
+.tab .tb-n { position: absolute; top: -5px; right: -10px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--warn); color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
+.tab .tb-n[hidden] { display: none; }
+.cf-line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; min-height: 44px; color: var(--ink); text-decoration: none; }
+.cf-line > span:first-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.cf-go { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.al-glance { margin: 4px 0; font-weight: 600; overflow-wrap: anywhere; }
+.cf-sec h2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cf-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+li.cf-line { padding: 4px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+li.cf-line > span:first-child { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.cf-row { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.cf-row.cf-bad { border-color: var(--warn); }
+.cf-row.open { box-shadow: 0 0 0 1px var(--accent) inset; }
+.cf-head { display: flex; gap: 10px; align-items: flex-start; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+.cf-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cf-ico { flex: none; width: 1.4em; text-align: center; }
+.cf-tt { flex: 1 1 auto; display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.cf-st { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.cf-fx { font-size: 12px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+.cf-detail { display: grid; gap: 10px; padding: 0 12px 12px; min-width: 0; }
+#cf-d-all { padding: 8px 0 0; }
+.cf-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--sunk); font-size: 14px; }
+.cf-dl dt { color: var(--muted); font-weight: 600; }
+.cf-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.cf-blk { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.cf-blk h4 { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.cf-now { border-left: 3px solid var(--accent); }
+.cf-draft { border-left: 3px dashed var(--muted); }
+.cf-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cf-acts .btn, .cf-btn, .cf-askbox .btn { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.cf-why { flex: 1 1 160px; }
+.cf-all { width: 100%; margin-top: 8px; }
+.cf-runask { flex: 1 1 100%; display: grid; gap: 4px; padding: 10px 12px; border: 2px solid var(--accent); border-radius: 10px; }
+.cf-runask p { margin: 0; }
+.cf-reqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.cf-req { padding: 6px 8px; border-radius: 8px; background: var(--sunk); overflow-wrap: anywhere; }
+.cf-req.cf-bad { color: var(--warn); }
+.cf-req.cf-ok { color: var(--good); }
+.cf-askbox { display: grid; gap: 6px; min-width: 0; }
+.cf-askbox textarea { width: 100%; min-height: 64px; box-sizing: border-box; }
+.cf-askbox .chips { flex-wrap: wrap; overflow-x: visible; }
+.al-t3 { min-width: 0; }
+p.err { color: var(--warn); }
+@media (max-width: 480px) { .cf-dl { grid-template-columns: 1fr; gap: 2px; } .cf-dl dd { margin-bottom: 6px; } .cf-st { flex-direction: column; } }
+@media (pointer: coarse), (max-width: 600px) { .cf-askbox .chip { min-height: 44px; } }
+.cf-row, .cf-detail { scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }

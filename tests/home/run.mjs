@@ -16,7 +16,8 @@
    22 자동 A~D(근거 · 직접 바꾸기 · 자동으로) · 보류 확인함(바로가기 · 사유 · 유지 확인 · 사유 바뀌면 다시 · 되돌리기)
    21 정본 프로젝트 순서 — 목록 순서를 바꾸고 손자 프로젝트를 더해도 지도 · 모든 태스크가 같은 순서, 지도 「지금 · 다음」 = 상세 칸 첫 줄(중요도 › 기한 › 이름)
    24 기록 루틴(2026-12-19) — 기본 다섯이 루틴 · 나머지 기록은 접힘 · 시간 순 · 프로젝트 링크 · 고치기(이름 · 요일 · 시간 · 프로젝트) · 지우기(묻고 · 되살리기) · 새 루틴 · 기록 칸 더하기 · 폰 44px
-   26 예약 줄 확인(✓ · 모두 확인 · 확인함 접기) 27 ✅ 확인 · 컨펌 — 세 묶음 · 한눈에 · 결산 → #notes/led(뒤로 · #notes/sug · cal 주소) · 줄 T3 칸(「✓ 확인」 뒤에만 t3code://, 웹 글엔 이름 없음) · 나쁜 go 는 링크 안 됨 · 오래됨 경고 · 0개면 헛단추 없음 · 320/390 */
+   26 ✅ 확인 탭(2026-12-20) — 옛 주소 · 순서 · 배지 · 자세히 · ✓ 확인 · 모두 확인 27 세 묶음 · 한눈에 · 자세히 글 · 결산 → #notes/led(뒤로 → #confirm) · 줄 T3 칸(「✓ 확인」 뒤에만 t3code://, 웹 글엔 이름 없음) · 나쁜 go · 오래됨 · 0개 · 320/390
+   30 확인 탭 단추 — 상태 다시 받기 · 돌리기(run 줄만 · 한 번 더 묻기 · 대기 중 막음) · 직접 묻기(앱 글에만 질문) · 전체 묻기 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -1056,115 +1057,200 @@ await test(25, "한눈에 나무 보기(#work/tree) · 멈춘 프로젝트 칸 �
   await size(1280, 900);
 });
 
-await test(26, "알림 · 예약 확인 — 실패가 위 · 배지 · ✓ 확인은 marks/alerts 에 그 실행 시각 · 모두 확인 · 확인함 접기 · #today/alerts · 폰 44px", async () => {
+const cfDet = (id) => `document.getElementById(${JSON.stringify("cf-d-" + id)})`;
+const cfReqs = (action) => ev(`Object.entries(window.__fakeDocs()).filter(([k, v]) => k.startsWith("al.req/") && v.data && v.data.action === ${JSON.stringify(action)}).map(([k, v]) => Object.assign({ path: k }, v.data))`);
+const cfOpen = async (id) => { await click(`[data-act="cfopen"][data-id="${id}"][aria-expanded="false"]`); await waitFor(cfDet(id), 3000, "자세히 " + id); };
+const cfType = (id, v) => ev(`(() => { const e = document.querySelector('textarea[data-cfq="${id}"]'); if (!e) return false; e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+const cfSmall = (root) => `[...document.querySelectorAll('${root} .btn, ${root} .cf-head, ${root} a, ${root} .chip, #tab-confirm')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent.slice(0, 20))`;
+
+await test(26, "✅ 확인 탭 — 옛 주소 → #confirm · 실패가 위 · 탭 배지 · 자세히 다섯 줄 · ✓ 확인은 marks/alerts 에 그 실행 시각 · 묶음 모두 확인 · 오늘 탭 한 줄 · 폰 44px", async () => {
   await size(1280, 900); await home("#today/alerts");
-  await waitFor(`document.querySelector('#today-alerts .al-row')`, 6000, "알림 카드");
-  const rows = () => ev(`[...document.querySelectorAll('#al-sched > .al-list .al-row b')].map(b => b.textContent)`);
-  const r0 = await rows();
-  ok(/다 정산/.test(r0[0]) && /나 아침/.test(r0[1]) && r0.length === 2, "순서: " + r0);   /* 잘 돈 것은 확인을 안 기다림 — 접힌 「잘 돈 것」 칸으로 */
-  ok(/실행 목록 1개/.test(await ev(`(document.querySelector('#today-alerts .al-quiet .ft') || {}).textContent || ""`)) && !(await ev(`!!document.querySelector('#today-alerts .al-quiet [data-act="alsee"]:not([disabled])')`)), "잘 돈 것 접기(확인 단추 없음)");
-  ok((await ev(`(document.querySelector('#today-alerts .al-badge') || {}).textContent`)) === "2", "배지 2 아님");
+  await waitFor(`location.hash === "#confirm" && document.querySelector('#cf-sched .cf-row')`, 6000, "옛 주소 → 확인 탭");
+  ok(await ev(`document.getElementById('tab-confirm').getAttribute('aria-current') === 'page' || document.getElementById('tab-confirm').classList.contains('on') || document.getElementById('tab-confirm').getAttribute('aria-selected') === 'true'`), "탭 켜짐");
+  const rows = await ev(`[...document.querySelectorAll('#cf-sched .cf-row .cf-tt b')].map(b => b.textContent)`);
+  ok(/다 정산/.test(rows[0]) && /나 아침/.test(rows[1]) && /가 백업/.test(rows[2]) && rows.length === 3, "순서: " + rows);
+  ok(await ev(`!!(document.getElementById('cf-settle') && document.getElementById('cf-sched') && document.getElementById('cf-hook'))`), "세 묶음");
+  ok((await text("#tab-confirm-n")) === "2", "탭 배지 2 아님: " + await text("#tab-confirm-n"));
+  ok(await ev(`!document.querySelector('.cf-detail')`), "처음엔 자세히 닫힘");
+  await click('[data-act="cfopen"][data-id="launchd:c"]');
+  await waitFor(`${cfDet("launchd:c")} && location.hash === "#confirm/launchd%3Ac"`, 3000, "자세히 · 주소");
+  const dts = await ev(`[...${cfDet("launchd:c")}.querySelectorAll('dt')].map(d => d.textContent)`);
+  ok(JSON.stringify(dts) === JSON.stringify(["무엇을 하나", "언제 도나", "최근 결과", "근거", "오류가 나면"]), "자세히 줄: " + dts);
+  ok(await ev(`!!${cfDet("launchd:c")}.querySelector('.cf-now') && !!${cfDet("launchd:c")}.querySelector('.cf-draft')`), "바로 하기 · 초안 칸 나눔");
   await waitFor(`!document.querySelector('[data-act="alsee"][disabled]')`, 4000, "서버 읽은 뒤 단추 켜짐");
   await click('[data-act="alsee"][data-id="launchd:c"]');
   await waitFor(`(((window.__fakeDocs()["marks/alerts"] || {}).data || {}).seen || {})["launchd:c"] === "${TODAY}T17:41:00+09:00"`, 4000, "확인 저장");
-  await waitFor(`(document.querySelector('#today-alerts .al-badge') || {}).textContent === "1"`, 3000, "배지 1");
-  ok(/확인함 1개/.test(await ev(`document.querySelector('#today-alerts .al-done:not(.al-quiet) .ft').textContent`)), "확인함 접기");
-  await click('[data-act="alall"]');
+  await waitFor(`document.getElementById('tab-confirm-n').textContent === "1"`, 3000, "배지 1");
+  await click('[data-act="alall"][data-g="sched"]');
   await waitFor(`Object.keys(((window.__fakeDocs()["marks/alerts"] || {}).data || {}).seen || {}).length === 2`, 4000, "모두 확인 저장");
-  await waitFor(`!document.querySelector('#today-alerts .al-badge') && /새 결과가 없어요/.test(document.getElementById('al-sched').textContent)`, 3000, "모두 확인 뒤");
-  await size(390, 844, true); await home("#today/alerts", false);
-  await waitFor(`document.querySelector('#today-alerts .al-done')`, 6000, "폰 카드");
-  await click("#today-alerts .al-done .fhead");
-  const m = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#today-alerts .al-btn, #today-alerts .fhead')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent) })`);
+  await waitFor(`document.getElementById('tab-confirm-n').hidden && !document.querySelector('[data-act="alall"]')`, 3000, "모두 확인 뒤 배지 없음");
+  await home("#today/confirm", false); await waitFor(`location.hash === "#confirm"`, 4000, "옛 주소 2");
+  await home("#today", false);
+  ok(await ev(`!document.querySelector('#app a.cf-line[href="#confirm"]')`), "확인할 것 0인데 오늘 탭 줄");
+  await size(390, 844, true); await home("#confirm/claude%3Ab", false);
+  await waitFor(`${cfDet("claude:b")}`, 6000, "주소로 바로 그 줄 자세히");
+  const m = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: ${cfSmall("#app")} })`);
   ok(m.over <= 0 && !m.small.length, "폰 넘침 · 작은 단추: " + JSON.stringify(m));
-  await shot("26-alerts-phone");
+  await shot("26-confirm-phone");
   await size(1280, 900);
 });
 
-await test(27, "✅ 확인 · 컨펌 — 결산 · 예약 · 후크 세 묶음 · 한눈에 · 결산 → #notes/led · 줄 T3 칸 · 나쁜 go · 오래됨 · 0개 · 320/390", async () => {
+await test(27, "✅ 확인 탭 — 결산 · 예약 · 후크 · 한눈에 · 자세히 글(sync/alerts-info) · 결산 → #notes/led(뒤로 → #confirm) · 줄 T3 칸(「✓ 확인」 뒤에만 t3code://, 웹 글엔 이름 없음) · 나쁜 go · 오래됨 · 0개 · 320/390", async () => {
   const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
   const AL = { updatedAt: ago(1), items: [
-    { id: "launchd:c", kind: "launchd", title: "다 정산 되살리기", when: "매일 05:40", last: `${TODAY}T05:41:00+09:00`, ok: "실패", note: "종료 코드 1", go: { name: "Brainy 홈 결산", url: "#notes/led" } },
+    { id: "launchd:c", kind: "launchd", title: "다 정산 되살리기", when: "매일 05:40", last: `${TODAY}T05:41:00+09:00`, ok: "실패", note: "종료 코드 1", run: true, go: { name: "Brainy 홈 결산", url: "#notes/led" } },
     { id: "claude:b", kind: "claude", title: "나 아침 제안", when: "매일 06:18", last: `${TODAY}T06:30:00+09:00`, ok: "기다림", note: "답 기다림", go: { name: "Brainy 홈 점검", url: "#notes/sug" } },
     { id: "claude:e", kind: "claude", title: "라 조사 시트", when: "매주 월·수·금 07:00", last: `${TODAY}T07:09:00+09:00`, ok: "성공", note: "가".repeat(220), go: { name: "콘텐츠 기획", url: "/content-plan/?b=xx#kw" } },
     { id: "t3:f", kind: "t3", title: "마 대화창 정리 아주아주아주아주아주아주아주아주아주아주긴이름", when: "매일 23:20", last: `${TODAY}T00:20:00+09:00`, ok: "성공", note: "", go: { name: "나쁜", url: "javascript:alert(1)" } },
     { id: "hook:edit", kind: "hook", title: "바 고친 파일 검사", when: "파일을 고칠 때마다", last: `${TODAY}T12:00:00+09:00`, ok: "실패", note: "오류 한 줄", go: { name: "다른 곳", url: "https://evil.example/" } },
     { id: "hook:cost", kind: "hook", title: "사 토큰 세기", when: "답을 끝낼 때마다", last: "", ok: "성공", note: "기록된 오류 없음" }
   ] };
+  const INFO = { items: { "launchd:c": { what: "가상 설명 — 결산이 빠졌으면 다시 돌려요", fix: "가상 대처 — 로그를 봐요", src: "가상 근거.log", does: "가상 하는 일" }, "claude:b": { what: "가상 아침 설명", why: "가상 이유 — AI 를 불러 돈이 들어요" } }, settle: { what: "가상 결산 설명", when: "매일 밤 가상 시각", src: "가상 결산 원장", fix: "가상 결산 대처" } };
   const LG = { updatedAt: ago(40 * 60), items: [{ n: 1, text: "가상 결산 항목 하나" }, { n: 2, text: "가상 결산 항목 둘" }], sent: {} };
   const REP = { kind: "daily", title: "가상 하루 결산 점검", date: TODAY, status: "새로", createdAt: ago(30) };
-  await size(1280, 900); await home("#today/confirm");
-  await ev(`window.__fakeRemoteSet("sync/alerts", ${JSON.stringify(AL)}), window.__fakeRemoteSet("ledger/main", ${JSON.stringify(LG)}), window.__fakeRemoteSet("reports/r27", ${JSON.stringify(REP)}), true`);
-  await waitFor(`document.querySelector('#al-hook .al-row') && /결산 대기 2 · 새 점검 1/.test(document.querySelector('#today-alerts .al-glance').textContent)`, 6000, "세 묶음 · 한눈에");
-  ok(/✅ 확인 · 컨펌/.test(await text("#al-h")), "제목");
-  ok(await ev(`!!(document.getElementById('al-settle') && document.getElementById('al-sched') && document.getElementById('al-hook'))`), "세 묶음");
-  ok(/예약 확인할 것 2 · 후크 오류 1/.test(await text("#today-alerts .al-glance")), "한눈에 수: " + await text("#today-alerts .al-glance"));
-  ok((await text("#today-alerts .al-badge")) === "5" && /결산 대기 2개/.test(await ev(`document.querySelector('#today-alerts .al-badge').getAttribute('aria-label')`)), "배지 = 실패 · 기다림 3 + 결산 2");
-  ok(await ev(`[...document.querySelectorAll('#al-hook .al-row b')].map(b => b.textContent).join("|").includes("바 고친 파일") && !document.querySelector('#al-sched [data-id="hook:edit"]')`), "후크는 후크 묶음에");
-  ok(/결산이 안 돌았을 수 있어요/.test(await text("#al-settle")), "원장 30시간 경고");
+  await size(1280, 900); await home("#confirm");
+  await ev(`window.__fakeRemoteSet("sync/alerts", ${JSON.stringify(AL)}), window.__fakeRemoteSet("sync/alerts-info", ${JSON.stringify(INFO)}), window.__fakeRemoteSet("ledger/main", ${JSON.stringify(LG)}), window.__fakeRemoteSet("reports/r27", ${JSON.stringify(REP)}), true`);
+  await waitFor(`document.querySelector('#cf-hook .cf-row') && /결산 대기 2 · 새 점검 1/.test(document.querySelector('.cf-top .al-glance').textContent)`, 6000, "세 묶음 · 한눈에");
+  ok(/예약 확인할 것 2 · 후크 오류 1/.test(await text(".cf-top .al-glance")), "한눈에 수: " + await text(".cf-top .al-glance"));
+  ok((await text("#tab-confirm-n")) === "5" && /확인할 것 5개/.test(await ev(`document.getElementById('tab-confirm').getAttribute('aria-label')`)), "배지 = 실패 · 기다림 3 + 결산 2");
+  ok(/예약 4개 · 후크 2개/.test(await text(".cf-top")), "수");
+  ok(await ev(`[...document.querySelectorAll('#cf-hook .cf-row b')].map(b => b.textContent).join("|").includes("바 고친 파일") && !document.querySelector('#cf-sched [data-id="hook:edit"]')`), "후크는 후크 묶음에");
+  ok(/결산이 안 돌았을 수 있어요/.test(await text("#cf-settle")), "원장 30시간 경고");
+  /* 오늘 탭 한 줄 → 확인 탭 */
+  await home("#today", false);
+  await waitFor(`document.querySelector('#app a.cf-line[href="#confirm"]')`, 4000, "오늘 탭 한 줄");
+  ok(/결산 대기 2 · 새 점검 1 · 예약 2 · 후크 오류 1/.test(await text('#app a.cf-line')), "오늘 탭 줄 글: " + await text('#app a.cf-line'));
+  await click('#app a.cf-line'); await waitFor(`location.hash === "#confirm" && document.getElementById('cf-sched')`, 3000, "줄 → 확인 탭");
+  /* 자세히 글 — 맥이 올린 설명 · 근거 · 대처 */
+  for (const id of ["launchd:c", "claude:b", "hook:edit", "t3:f", "claude:e"]) await cfOpen(id);
+  ok(await ev(`!!${cfDet("claude:e")} && !${cfDet("launchd:c")}`), "한 번에 한 줄만 열림");
+  await cfOpen("launchd:c");
+  const dt = await ev(`${cfDet("launchd:c")}.textContent`);
+  ok(dt.includes("가상 설명 — 결산이 빠졌으면") && dt.includes("가상 근거.log") && dt.includes("가상 대처 — 로그를 봐요") && dt.includes("맥 예약 · 매일 05:40") && dt.includes("실패 — 종료 코드 1"), "자세히 글");
   /* 바로가기 — 좋은 것만 링크 */
-  const goes = await ev(`[...document.querySelectorAll('#today-alerts .al-go')].map(a => a.getAttribute('href'))`);
-  ok(goes.includes("#notes/led") && goes.includes("#notes/sug") && goes.includes("https://duchoi1011-wq.github.io/content-plan/?b=xx#kw") && goes.length === 3, "go 링크: " + JSON.stringify(goes));
-  ok(await ev(`!document.querySelector('#today-alerts a[href^="javascript"], #today-alerts a[href*="evil"]')`), "나쁜 go 가 링크로");
-  /* 결산 → #notes/led → 뒤로 → #today/confirm · 주소로 직접 #notes/sug · #notes/cal */
-  ok(await ev(`!document.querySelector('#today-alerts a[href^="t3code://"]')`), "T3 칸 열기 전 링크가 있음");
-  await click('#al-settle a[href="#notes/led"]');
-  await waitFor(`location.hash === "#notes/led" && document.querySelector('[data-act="nview"][data-v="led"][aria-pressed="true"]') && /🗳 결산 대기/.test(document.getElementById('app').textContent)`, 4000, "결산 보기");
-  await click('[data-act="nview"][data-v="cal"]');
-  await waitFor(`location.hash === "#notes/cal" && document.querySelector('[data-act="nview"][data-v="cal"][aria-pressed="true"]')`, 3000, "칩 → #notes/cal");
-  await ev(`history.back(), true`);
-  await waitFor(`location.hash === "#notes/led" && document.querySelector('[data-act="nview"][data-v="led"][aria-pressed="true"]')`, 3000, "뒤로 → 결산 보기");
-  await ev(`history.back(), true`);
-  await waitFor(`location.hash === "#today/confirm" && document.getElementById('today-alerts')`, 3000, "뒤로 → 확인 칸");
-  for (const v of ["sug", "cal", "led"]) {
-    await home("#notes/" + v, false);
-    await waitFor(`document.querySelector('[data-act="nview"][data-v="${v}"][aria-pressed="true"]') && location.hash === "#notes/${v}"`, 4000, "주소로 직접 " + v);
+  const goes = [];
+  for (const id of ["launchd:c", "claude:b", "claude:e", "t3:f", "hook:edit"]) {
+    await cfOpen(id);
+    goes.push(...await ev(`[...${cfDet(id)}.querySelectorAll('a.cf-btn')].map(a => a.getAttribute('href'))`));
+    ok(await ev(`!document.querySelector('#app a[href^="javascript"], #app a[href*="evil"]')`), "나쁜 go 가 링크로: " + id);
   }
-  await home("#notes", false); await waitFor(`["#notes/sug", "#notes/led", "#notes/cal"].includes(location.hash)`, 3000, "#notes → 보기 주소");
-  /* 줄 T3 칸 — 열면 「✓ 확인 — 열기」 링크(앱 글엔 이름), 웹 글엔 이름 · id 없이 SHA-1 앞 10자 */
-  await home("#today/confirm", false);
-  await waitFor(`document.querySelector('#al-hook [data-act="t3open"][data-k="al:hook:edit"]')`, 6000, "후크 줄 T3 단추");
+  ok(JSON.stringify(goes) === JSON.stringify(["#notes/led", "#notes/sug", "https://duchoi1011-wq.github.io/content-plan/?b=xx#kw"]), "go 링크: " + JSON.stringify(goes));
+  ok(await ev(`!document.querySelector('#app a[href^="t3code://"]')`), "T3 칸 열기 전 링크가 있음");
+  /* 결산 → #notes/led → 뒤로 → #confirm */
+  await click('#cf-settle a[href="#notes/led"]');
+  await waitFor(`location.hash === "#notes/led" && document.querySelector('[data-act="nview"][data-v="led"][aria-pressed="true"]')`, 4000, "결산 보기");
+  await ev(`history.back(), true`);
+  await waitFor(`location.hash.indexOf("#confirm") === 0 && document.getElementById('cf-settle')`, 3000, "뒤로 → 확인 탭");
+  /* 결산 자세히 — 맥 설명 · 묻기 칸 */
+  await cfOpen("settle");
+  const sd = await ev(`${cfDet("settle")}.textContent`);
+  ok(sd.includes("가상 결산 설명") && sd.includes("매일 밤 가상 시각") && sd.includes("가상 결산 대처") && !!(await ev(`!!${cfDet("settle")}.querySelector('textarea[data-cfq="settle"]')`)), "결산 자세히 글");
+  /* 결산 T3 — 웹 글엔 결산 글 없음 */
+  await click('[data-act="t3open"][data-k="st:ledger"]');
+  await waitFor(`document.querySelector('#cf-settle .al-t3 a[href^="https://app.t3.codes/"]')`, 4000, "결산 T3 칸");
+  const sApp = await ev(`new URL(document.querySelector('#cf-settle .al-t3 a[href^="t3code://"]').href.replace("t3code://", "https://x/")).searchParams.get("prompt")`);
+  const sWeb = await ev(`new URL(document.querySelector('#cf-settle .al-t3 a[href^="https://app.t3.codes/"]').href).searchParams.get("prompt")`);
+  ok(sApp.includes("1번 가상 결산 항목 하나") && sApp.includes("가상 하루 결산 점검"), "결산 앱 글");
+  ok(!/가상 결산|가상 하루/.test(sWeb), "결산 웹 글에 내용이 실림");
+  /* 줄 T3 고치기 칸 — 열면 「✓ 확인 — 열기」 링크(앱 글엔 이름), 웹 글엔 이름 · id 없이 SHA-1 앞 10자 */
+  await cfOpen("hook:edit");
+  ok(await ev(`!document.querySelector('#app a[href^="t3code://"]')`), "줄 바꾸면 T3 칸이 닫혀야 함");
   await click('[data-act="t3open"][data-k="al:hook:edit"]');
-  await waitFor(`document.querySelector('#al-hook .al-t3 .t3conf a[href^="t3code://"]') && document.querySelector('#al-hook .al-t3 a[href^="https://app.t3.codes/"]')`, 4000, "T3 칸 · 링크");
-  ok(/✓ 확인/.test(await text('#al-hook .al-t3 a[href^="t3code://"]')), "앱 링크 이름");
-  const appP = await ev(`new URL(document.querySelector('#al-hook .al-t3 a[href^="t3code://"]').href.replace("t3code://", "https://x/")).searchParams.get("prompt")`);
-  const webP = await ev(`new URL(document.querySelector('#al-hook .al-t3 a[href^="https://app.t3.codes/"]').href).searchParams.get("prompt")`);
+  await waitFor(`document.querySelector('#cf-hook .al-t3 .t3conf a[href^="t3code://"]') && document.querySelector('#cf-hook .al-t3 a[href^="https://app.t3.codes/"]')`, 4000, "T3 칸 · 링크");
+  ok(/✓ 확인/.test(await text('#cf-hook .al-t3 a[href^="t3code://"]')), "앱 링크 이름");
+  const appP = await ev(`new URL(document.querySelector('#cf-hook .al-t3 a[href^="t3code://"]').href.replace("t3code://", "https://x/")).searchParams.get("prompt")`);
+  const webP = await ev(`new URL(document.querySelector('#cf-hook .al-t3 a[href^="https://app.t3.codes/"]').href).searchParams.get("prompt")`);
   const key = createHash("sha1").update("hook:edit").digest("hex").slice(0, 10);
   ok(appP.includes("바 고친 파일 검사") && appP.includes("hook-errors.log"), "앱 글");
   ok(webP.includes(key) && !webP.includes("바 고친 파일") && !webP.includes("hook:edit") && !webP.includes("오류 한 줄"), "웹 글에 이름이 실림");
   await click('[data-act="t3open"][data-k="al:hook:edit"]');
-  await waitFor(`!document.querySelector('#today-alerts .t3conf')`, 3000, "T3 칸 닫힘");
-  /* 결산 T3 — 웹 글엔 결산 글 없음 */
-  await click('[data-act="t3open"][data-k="st:ledger"]');
-  await waitFor(`document.querySelector('#al-settle .al-t3 a[href^="https://app.t3.codes/"]')`, 4000, "결산 T3 칸");
-  const sApp = await ev(`new URL(document.querySelector('#al-settle .al-t3 a[href^="t3code://"]').href.replace("t3code://", "https://x/")).searchParams.get("prompt")`);
-  const sWeb = await ev(`new URL(document.querySelector('#al-settle .al-t3 a[href^="https://app.t3.codes/"]').href).searchParams.get("prompt")`);
-  ok(sApp.includes("1번 가상 결산 항목 하나") && sApp.includes("가상 하루 결산 점검"), "결산 앱 글");
-  ok(!/가상 결산|가상 하루/.test(sWeb), "결산 웹 글에 내용이 실림");
-  await click('[data-act="t3close"][data-k="st:ledger"]');
+  await waitFor(`!document.querySelector('#cf-hook .t3conf')`, 3000, "T3 칸 닫힘");
   /* 맥이 본 시각이 오래됨 */
   await ev(`window.__fakeRemoteSet("sync/alerts", ${JSON.stringify(Object.assign({}, AL, { updatedAt: ago(120) }))}), true`);
-  await waitFor(`/맥에서 최신이 안 올라오고 있어요/.test(document.getElementById('today-alerts').textContent)`, 4000, "맥 오래됨 경고");
-  /* 폰 320 · 390 — 넘침 없음 · 누를 곳 44px (긴 이름 · 긴 메모, T3 칸 연 채로) */
+  await waitFor(`/맥에서 최신이 안 올라오고 있어요/.test(document.querySelector('.cf-top').textContent)`, 4000, "맥 오래됨 경고");
+  /* 폰 320 · 390 — 넘침 없음 · 누를 곳 44px (긴 이름 · 긴 메모 · 자세히 · T3 칸 연 채로) */
   for (const w of [320, 390]) {
-    await size(w, 800, true); await home("#today/confirm", false);
-    await waitFor(`document.querySelector('#al-sched .al-row')`, 6000, "폰 카드");
-    await click('#al-sched .al-quiet .fhead[aria-expanded="false"]');
+    await size(w, 800, true); await home("#confirm/claude%3Ae", false);
+    await waitFor(cfDet("claude:e"), 6000, "폰 자세히");
     await click('[data-act="t3open"][data-k="al:claude:e"][aria-expanded="false"]');
-    await waitFor(`document.querySelector('#al-sched .al-t3 .t3conf')`, 3000, "폰 T3 칸");
-
-    const m = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll('#today-alerts *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className + ":" + e.textContent.slice(0, 15)).slice(0, 5), small: [...document.querySelectorAll('#today-alerts .btn, #today-alerts .fhead, #today-alerts a')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent.slice(0, 20)) })`);
+    await waitFor(`document.querySelector('#cf-sched .al-t3 .t3conf')`, 3000, "폰 T3 칸");
+    const m = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll('#app *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className + ":" + e.textContent.slice(0, 15)).slice(0, 5), small: ${cfSmall("#app")} })`);
     ok(m.over <= 0 && !m.wide.length && !m.small.length, w + "px 넘침 · 작은 단추: " + JSON.stringify(m));
     if (w === 390) await shot("27-confirm-phone");
   }
-  /* 다 확인 · 결산 0 · 새 점검 0 → 「지금 확인할 것이 없어요」 · 결산 단추 대신 「정할 것 없음」 */
-  await size(1280, 900); await home("#today/confirm", false);
-  await ev(`window.__fakeRemoteSet("ledger/main", ${JSON.stringify({ updatedAt: ago(10), items: [] })}), window.__fakeRemoteSet("reports/r27", ${JSON.stringify(Object.assign({}, REP, { status: "답함" }))}), true`);
+  /* 다 확인 · 결산 0 · 새 점검 0 → 「지금 확인할 것이 없어요」 · 결산 단추 대신 「정할 것 없음」 · 오늘 탭 줄 없음 */
+  await size(1280, 900); await home("#confirm", false);
+  await ev(`window.__fakeRemoteSet("sync/alerts", ${JSON.stringify(AL)}), window.__fakeRemoteSet("ledger/main", ${JSON.stringify({ updatedAt: ago(10), items: [] })}), window.__fakeRemoteSet("reports/r27", ${JSON.stringify(Object.assign({}, REP, { status: "답함" }))}), true`);
   await waitFor(`!document.querySelector('[data-act="alall"][disabled]') && document.querySelector('[data-act="alall"]')`, 4000, "모두 확인 켜짐");
-  for (let i = 0; i < 2 && await ev(`!!document.querySelector('[data-act="alall"]')`); i++) { await click('[data-act="alall"]'); await sleep(600); }
-  await waitFor(`/지금 확인할 것이 없어요/.test(document.querySelector('#today-alerts .al-glance').textContent)`, 4000, "0개 안내");
-  ok(await ev(`!document.querySelector('#al-settle a[href="#notes/led"], #al-settle a[href="#notes/sug"], [data-k="st:ledger"]') && /정할 것 없음/.test(document.getElementById('al-settle').textContent)`), "0개인데 단추");
+  for (let i = 0; i < 3 && await ev(`!!document.querySelector('[data-act="alall"]')`); i++) { await click('[data-act="alall"]'); await sleep(600); }
+  await waitFor(`/지금 확인할 것이 없어요/.test(document.querySelector('.cf-top .al-glance').textContent)`, 4000, "0개 안내");
+  ok(await ev(`!document.querySelector('#cf-settle a[href="#notes/led"], #cf-settle a[href="#notes/sug"]') && /정할 것 없음/.test(document.getElementById('cf-settle').textContent) && document.getElementById('tab-confirm-n').hidden`), "0개인데 단추 · 배지");
   await shot("27-confirm-pc");
+});
+
+await test(30, "✅ 확인 탭 단추 — 🔄 상태 다시 받기는 al.req 새 문서 · 맥 결과 그대로 · ▶ 돌리기는 run 줄만 한 번 더 묻고 · 대기 중 다시 못 누름 · 못 돌리는 줄은 이유 · 💬 묻기는 빈 칸이면 안 열리고 「✓ 확인」 뒤에만 앱 링크(질문은 앱 글에만) · #confirm/all", async () => {
+  const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
+  const AL = { updatedAt: ago(1), items: [
+    { id: "launchd:c", kind: "launchd", title: "다 정산 되살리기", when: "매일 05:40", last: `${TODAY}T05:41:00+09:00`, ok: "실패", note: "종료 코드 1", run: true },
+    { id: "claude:b", kind: "claude", title: "나 아침 제안", when: "매일 06:18", last: `${TODAY}T06:30:00+09:00`, ok: "기다림", note: "답 기다림" },
+    { id: "hook:edit", kind: "hook", title: "바 고친 파일 검사", when: "파일을 고칠 때마다", last: `${TODAY}T12:00:00+09:00`, ok: "실패", note: "오류 한 줄" }
+  ] };
+  const INFO = { items: { "launchd:c": { what: "가상 설명", does: "가상 하는 일 한 줄" }, "claude:b": { what: "가상 아침", why: "가상 이유 — AI 를 불러요" } } };
+  await size(1280, 900); await home("#confirm");
+  await ev(`window.__fakeRemoteSet("sync/alerts", ${JSON.stringify(AL)}), window.__fakeRemoteSet("sync/alerts-info", ${JSON.stringify(INFO)}), true`);
+  await waitFor(`document.querySelector('#cf-hook .cf-row') && !document.querySelector('[data-act="cfrefresh"][data-w="top"][disabled]')`, 6000, "확인 탭 · 새로 받기 단추 켜짐");
+  ok((await cfReqs("refresh")).length === 0 && (await cfReqs("run")).length === 0, "처음부터 요청이 있음");
+  /* 🔄 상태 다시 받기 */
+  await click('[data-act="cfrefresh"][data-w="top"]');
+  await waitFor(`Object.keys(window.__fakeDocs()).some(k => k.startsWith("al.req/"))`, 4000, "요청 문서");
+  const r1 = (await cfReqs("refresh"))[0];
+  ok(r1 && r1.item === "" && r1.status === "대기" && r1.from === "home" && /^al\.req\/r[0-9a-z]+$/.test(r1.path), "refresh 문서 모양: " + JSON.stringify(r1));
+  await waitFor(`/맥에 보냈어요/.test(document.querySelector('.cf-top').textContent) && document.querySelector('[data-act="cfrefresh"][data-w="top"][disabled]')`, 3000, "보냄 · 1분 안 다시 못 누름");
+  await ev(`window.__fakeRemoteSet(${JSON.stringify(r1.path)}, ${JSON.stringify(Object.assign({}, r1, { path: undefined, status: "끝", result: "가상 — 새로 받았어요 (예약 3 · 후크 1)", doneAt: ago(0), by: "mac" }))}), true`);
+  await waitFor(`/가상 — 새로 받았어요/.test(document.querySelector('.cf-top').textContent)`, 4000, "맥 결과 보임");
+  /* ▶ 돌리기 — 허락 안 된 줄은 단추 없이 이유 */
+  await cfOpen("claude:b");
+  ok(await ev(`!${cfDet("claude:b")}.querySelector('[data-act="cfrunask"]') && /바로 돌리기 없음 — 가상 이유/.test(${cfDet("claude:b")}.textContent)`), "run 아닌 줄");
+  await cfOpen("launchd:c");
+  await click('[data-act="cfrunask"][data-id="launchd:c"]');
+  await waitFor(`document.querySelector('.cf-runask') && /가상 하는 일 한 줄/.test(document.querySelector('.cf-runask').textContent)`, 3000, "한 번 더 묻기");
+  ok((await cfReqs("run")).length === 0, "묻기만 했는데 보냄");
+  await click('[data-act="cfrunno"]'); await waitFor(`!document.querySelector('.cf-runask')`, 3000, "취소");
+  ok((await cfReqs("run")).length === 0, "취소했는데 보냄");
+  await click('[data-act="cfrunask"][data-id="launchd:c"]'); await waitFor(`document.querySelector('[data-act="cfrunyes"]:not([disabled])')`, 3000);
+  await click('[data-act="cfrunyes"]');
+  await waitFor(`Object.entries(window.__fakeDocs()).some(([k, v]) => k.startsWith("al.req/") && v.data && v.data.action === "run")`, 4000, "run 문서");
+  const r2 = (await cfReqs("run"))[0];
+  ok(r2.item === "launchd:c" && r2.status === "대기" && (await cfReqs("run")).length === 1, "run 문서 모양: " + JSON.stringify(r2));
+  await waitFor(`document.querySelector('[data-act="cfrunask"][data-id="launchd:c"][disabled]') && /처리하는 중/.test(${cfDet("launchd:c")}.textContent)`, 3000, "대기 중 다시 못 누름");
+  await ev(`window.__fakeRemoteSet(${JSON.stringify(r2.path)}, ${JSON.stringify(Object.assign({}, r2, { path: undefined, status: "시작함", result: "가상 — 맥에서 시작했어요", doneAt: ago(0), by: "mac" }))}), true`);
+  await waitFor(`/시작했어요: 가상 — 맥에서 시작했어요/.test(${cfDet("launchd:c")}.textContent) && /10분 안에 이미 돌렸어요/.test(${cfDet("launchd:c")}.textContent)`, 4000, "맥 결과 · 10분 막음");
+  /* 💬 묻기 — 빈 칸이면 못 엶 · 칩 · 앱 글에만 질문 */
+  await cfOpen("hook:edit");
+  ok(await ev(`!!document.querySelector('[data-cfask="hook:edit"][disabled]')`), "빈 질문인데 초안 단추 켜짐");
+  await cfType("hook:edit", "가상 질문 — 왜 실패했는지 알려 줘");
+  await waitFor(`document.querySelector('[data-cfask="hook:edit"]:not([disabled])')`, 2000, "쓰면 켜짐");
+  ok(await ev(`!document.querySelector('#app a[href^="t3code://"]')`), "열기 전 링크");
+  await click('[data-cfask="hook:edit"]');
+  await waitFor(`document.querySelector('#cf-hook .cf-askbox .al-t3 a[href^="t3code://"]')`, 4000, "질문 초안 칸");
+  const qApp = await ev(`new URL(document.querySelector('#cf-hook .cf-askbox .al-t3 a[href^="t3code://"]').href.replace("t3code://", "https://x/")).searchParams.get("prompt")`);
+  const qWeb = await ev(`new URL(document.querySelector('#cf-hook .cf-askbox .al-t3 a[href^="https://app.t3.codes/"]').href).searchParams.get("prompt")`);
+  ok(qApp.includes("가상 질문 — 왜 실패했는지") && qApp.includes("바 고친 파일 검사") && /질문에 답만 해요/.test(qApp), "질문 앱 글");
+  ok(!qWeb.includes("가상 질문") && !qWeb.includes("바 고친 파일") && /고치기 · 다시 돌리기/.test(qWeb), "질문 웹 글");
+  ok(await ev(`document.querySelector('textarea[data-cfq="hook:edit"]').value`) === "가상 질문 — 왜 실패했는지 알려 줘", "칸 글 그대로");
+  /* 칩으로 채우기 · 전체 묻기 */
+  await click('[data-act="cfqfill"][data-id="hook:edit"]');
+  ok(/왜 실패했어\?/.test(await ev(`document.querySelector('textarea[data-cfq="hook:edit"]').value`)), "칩 채움");
+  await click('.cf-top [data-act="cfopen"][data-id="all"]');
+  await waitFor(`location.hash === "#confirm/all" && document.querySelector('#cf-d-all textarea[data-cfq="all"]')`, 3000, "전체 묻기");
+  await cfType("all", "가상 전체 질문");
+  await click('[data-cfask="all"]');
+  await waitFor(`document.querySelector('#cf-d-all .al-t3 a[href^="t3code://"]')`, 4000, "전체 질문 초안");
+  const aApp = await ev(`new URL(document.querySelector('#cf-d-all .al-t3 a[href^="t3code://"]').href.replace("t3code://", "https://x/")).searchParams.get("prompt")`);
+  ok(aApp.includes("가상 전체 질문") && aApp.includes("다 정산 되살리기") && aApp.includes("바 고친 파일 검사"), "전체 질문 맥락");
+  /* 누른 만큼만 보냄 — 묻기 · 칩 · 전체 묻기는 요청을 만들지 않음 */
+  ok((await cfReqs("refresh")).length === 1 && (await cfReqs("run")).length === 1, "요청 수가 늘어남(자동 전송?)");
+  await shot("30-confirm-buttons");
 });
 
 await test(28, "루틴 여러 시간대 · 여러 상황(식사 전/후 · 직접) · 정확히 할 일(what) + 슬롯별 체크 + 카운팅 + 운동 앱 링크", async () => {

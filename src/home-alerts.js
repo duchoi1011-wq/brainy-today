@@ -1,9 +1,14 @@
-/* ---------- ✅ 확인 · 컨펌 — 계산만 (ALERTS, 2026-12-19 동욱 「내가 한 알림들, 그러니까 예약 같은 후크와 그걸 컨펌하는 역할을 이 브레이닝 홈에서」
-     → 같은 날 「브레이니 홈에서 결산과 예약 후크등을 전반적으로 확인하고 컴펌하는 칸을 만들도록 해 . 앱이나 t3로 바로가게 하고」).
-   재료 sync/alerts = { items: [{ id, kind: launchd|claude|t3|hook, title, when, last, ok: 성공|실패|기다림|도는 중|모름, note, go?: { name, url } }], updatedAt } — 맥 alerts_app.py 가 올림(읽기만).
+/* ---------- ✅ 확인 — 계산만 (ALERTS, 2026-12-19 동욱 「내가 한 알림들, 그러니까 예약 같은 후크와 그걸 컨펌하는 역할을 이 브레이닝 홈에서」
+     → 같은 날 「브레이니 홈에서 결산과 예약 후크등을 전반적으로 확인하고 컴펌하는 칸을 만들도록 해 . 앱이나 t3로 바로가게 하고」
+     → 2026-12-20 「브레이니홈이 내 후크와 예약과 결산이 다 같이 보이게 탭을 다시 만들어 그리고 상황만 보는게 버튼을 직접 누를 수 있고 내가 직접 상황을 물어보게 세팅하고 말야.
+        그리고 자세히 보기로 내 훅과 예약등의 설명이 잘 정리되게」 — 오늘 탭 카드에서 「확인」 탭(#confirm)으로 옮김).
+   재료 sync/alerts = { items: [{ id, kind: launchd|claude|t3|hook, title, when, last, ok: 성공|실패|기다림|도는 중|모름, note, run?: true, go?: { name, url } }], updatedAt } — 맥 alerts_app.py 가 올림(읽기만).
+   자세히 sync/alerts-info = { items: { <id>: { what, fix, src, does | why } }, settle: { what, when, fix } } — 볼트 .claude/scripts/alerts_info.json(쉬운 말 정본)에서 맥이 올림(읽기만).
    확인 저장 marks/alerts = { seen: { <id>: <확인한 last 시각> } } — 그 실행 건을 확인함. 다음 실행(last 가 바뀜)이 오면 다시 「새 결과」.
+   단추 요청 al.req/<id> = { action: refresh|run, item, at, status: 대기 → 끝|시작함|막힘, result, doneAt } — 홈은 새 문서만 쓰고(덮어쓰기 없음), 맥이 처리해 결과를 적는다.
+     run 은 맥이 run: true 로 올린 줄만 · 도는 중 아님 · 같은 줄 대기 · 10분 안 요청 없음. 맥도 같은 것을 다시 본다(이름 대조 · 15분 넘은 요청 안 돌림 · 임의 명령 없음).
    묶음: 예약(launchd · claude · t3) · 후크(hook). go.url 은 홈 안(#…) · 같은 뿌리(/…) · 맥 로컬(http://127.0.0.1:포트)만 링크로 — 그 밖은 버림(safeGo).
-   화면은 home-today.js alertsSection 이 그린다. node 에서도 돈다(tests/home/alerts.cjs). */
+   화면은 home-confirm.js 가 그린다. node 에서도 돈다(tests/home/alerts.cjs). */
 var ALERTS = (function () {
   var RANK = { "실패": 0, "기다림": 1, "모름": 2, "도는 중": 3, "성공": 4 };
   var ROOT = "https://duchoi1011-wq.github.io";
@@ -22,7 +27,7 @@ var ALERTS = (function () {
     var seen = {}, out = [];
     items.forEach(function (x) {
       if (seen[x.id]) return; seen[x.id] = 1;
-      out.push({ id: x.id, kind: String(x.kind || ""), title: String(x.title || x.id), when: String(x.when || ""), last: String(x.last || ""), ok: RANK.hasOwnProperty(x.ok) ? x.ok : "모름", note: String(x.note || ""), go: safeGo(x.go) });
+      out.push({ id: x.id, kind: String(x.kind || ""), title: String(x.title || x.id), when: String(x.when || ""), last: String(x.last || ""), ok: RANK.hasOwnProperty(x.ok) ? x.ok : "모름", note: String(x.note || ""), go: safeGo(x.go), run: x.run === true });
     });
     return out;
   }
@@ -69,8 +74,62 @@ var ALERTS = (function () {
     var g = groups(doc, marks), fr = group ? (g[group] || { fresh: [] }).fresh : g.sched.fresh.concat(g.hook.fresh);
     return see(marks, doc, fr.map(function (x) { return x.id; }));
   }
+  /* ---------- 자세히 — 맥이 올린 설명(sync/alerts-info). 없으면 빈칸(화면이 「설명이 아직 없어요」) · 글은 문자열만 */
+  function txt(v, n) { return typeof v === "string" ? v.trim().slice(0, n || 400) : ""; }
+  function infoOf(x, info) {
+    var d = info && info.items && typeof info.items === "object" ? info.items[x.id] : null; d = d && typeof d === "object" ? d : {};
+    return { what: txt(d.what), fix: txt(d.fix), src: txt(d.src, 200), does: x.run ? txt(d.does, 200) : "", why: txt(d.why, 200) };
+  }
+  function settleInfo(info) { var d = info && info.settle && typeof info.settle === "object" ? info.settle : {}; return { what: txt(d.what), when: txt(d.when, 200), fix: txt(d.fix), src: txt(d.src, 200) }; }
+  /* ---------- 단추 요청 (al.req) ---------- */
+  var ACTS = { refresh: 1, run: 1 }, FRESH_MIN = 15, RUN_GAP_MIN = 10, REFRESH_GAP_MIN = 1;
+  function reqNorm(list) {
+    return (Array.isArray(list) ? list : []).filter(function (r) { return r && typeof r.id === "string" && r.id && ACTS[r.action]; }).map(function (r) {
+      return { id: r.id, action: r.action, item: String(r.item || ""), at: String(r.at || ""), status: ["대기", "끝", "시작함", "막힘"].indexOf(r.status) >= 0 ? r.status : "대기", result: txt(r.result, 200), doneAt: String(r.doneAt || "") };
+    }).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+  }
+  /* 그 줄(또는 상태 다시 받기 전체 "")의 요청 — 최근 것부터 */
+  function reqsOf(reqs, action, item) { return reqs.filter(function (r) { return r.action === action && (action === "refresh" || r.item === item); }); }
+  function waiting(r) { return r.status === "대기"; }
+  /* 요청 간격은 반올림 없이 잰다(ageMin 은 화면 글용으로 분 반올림) */
+  function ageX(iso, now) { var t = Date.parse(iso || ""); return t ? ((now == null ? Date.now() : now) - t) / 60000 : null; }
+  /* 상태 다시 받기 — 맥이 아직 안 받은 요청이 1분 안에 있으면 또 보내지 않음 */
+  function canRefresh(reqs, now) {
+    var r = reqsOf(reqs, "refresh", "")[0], a = r ? ageX(r.at, now) : null;
+    if (r && waiting(r) && a != null && a < REFRESH_GAP_MIN) return { ok: false, why: "방금 보낸 요청을 맥이 받는 중이에요" };
+    return { ok: true, why: "" };
+  }
+  /* 지금 한 번 돌리기 — 맥이 허락한 줄(run) · 도는 중 아님 · 이 줄 요청이 대기 중 아님 · 10분 안에 보낸 것 없음 */
+  function canRun(x, reqs, now) {
+    if (!x || !x.run) return { ok: false, why: "홈에서 바로 돌리지 않는 작업이에요" };
+    if (x.ok === "도는 중") return { ok: false, why: "지금 도는 중이라 겹쳐 돌리지 않아요" };
+    var r = reqsOf(reqs, "run", x.id)[0], a = r ? ageX(r.at, now) : null;
+    if (r && waiting(r) && a != null && a < FRESH_MIN) return { ok: false, why: "보낸 요청을 맥이 처리하는 중이에요" };
+    if (r && r.status === "시작함" && a != null && a < RUN_GAP_MIN) return { ok: false, why: "10분 안에 이미 돌렸어요 — 결과를 기다려 주세요" };
+    return { ok: true, why: "" };
+  }
+  /* 새 요청 문서 — action 은 두 가지만, run 은 canRun 을 지난 줄만(화면이 먼저 본다) */
+  function newReq(action, item, now) {
+    if (!ACTS[action]) return null;
+    return { action: action, item: action === "run" ? String(item || "") : "", at: new Date(now == null ? Date.now() : now).toISOString(), status: "대기", from: "home" };
+  }
+  /* 요청 한 줄을 사람 말로 — { t, tone: wait|ok|bad } */
+  function reqLine(r, now) {
+    var what = r.action === "run" ? "▶ 돌리기" : "🔄 상태 다시 받기", a = ageMin(r.at, now);
+    if (waiting(r)) {
+      if (a != null && a >= 3) return { t: what + " — 맥이 아직 안 받았어요" + (r.action === "run" ? " · 15분이 지나면 돌리지 않아요(다시 눌러 주세요)" : " · 맥이 켜지면 처리돼요"), tone: "bad" };
+      return { t: what + " — 맥에 보냈어요 · 보통 30초 안에 처리돼요", tone: "wait" };
+    }
+    return { t: what + " — " + (r.status === "막힘" ? "안 했어요: " : r.status === "시작함" ? "시작했어요: " : "") + (r.result || r.status), tone: r.status === "막힘" ? "bad" : "ok" };
+  }
+  /* 묶음마다 수 — 전체 · 확인할 것(새 결과) · 실패 */
+  function counts(doc, marks) {
+    var g = groups(doc, marks), n = function (gp) { return gp.fresh.length + gp.done.length + gp.quiet.length; };
+    return { sched: n(g.sched), hook: n(g.hook), schedFresh: g.sched.fresh.length, hookFresh: g.hook.fresh.length };
+  }
   var KIND = { launchd: "맥 예약", claude: "Claude 예약", t3: "T3 예약", hook: "후크" };
   function kindLabel(k) { return KIND[k] || "예약"; }
-  return { norm: norm, split: split, groups: groups, groupOf: groupOf, glance: glance, safeGo: safeGo, ageMin: ageMin, staleMac: staleMac, staleLedger: staleLedger, see: see, seeAll: seeAll, isSeen: isSeen, needs: needs, kindLabel: kindLabel };
+  return { norm: norm, split: split, groups: groups, groupOf: groupOf, glance: glance, safeGo: safeGo, ageMin: ageMin, staleMac: staleMac, staleLedger: staleLedger, see: see, seeAll: seeAll, isSeen: isSeen, needs: needs, kindLabel: kindLabel,
+    infoOf: infoOf, settleInfo: settleInfo, reqNorm: reqNorm, reqsOf: reqsOf, canRefresh: canRefresh, canRun: canRun, newReq: newReq, reqLine: reqLine, counts: counts };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = ALERTS;
