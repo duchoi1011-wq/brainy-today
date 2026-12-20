@@ -1,5 +1,5 @@
   function viewToday() {
-    var m = S.main, d = NOW;
+    var m = S.main, d = NOW, tv = tdCur();
     var title = (d.getMonth() + 1) + "월 " + d.getDate() + "일 <span class='muted' style='font-weight:500'>" + DOW[d.getDay()] + "</span>";
     var wk = "W" + isoWeek(d);
     var sub = wk + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : "");
@@ -7,16 +7,11 @@
     var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic" aria-pressed="' + !!S.dayListen + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : "🎤 오늘 할 일 말하기") + "</button>" +
       ((m && canSpeak) ? '<button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button>" : "") + "</div>";
     var h = headView(title, sub, topActs) + statusNotice();
-    /* 순서 (2026-12-05 UI·UX 설계 1차 — 프로젝트/Brainy 홈/UI·UX 설계.md §5·§7): (2026-12-19부터 🔁 오늘 루틴(기본 기록 + 내 루틴) → 🗓 오늘 하루 →) 지금 한 걸음 → 오늘 계획 → 점검·브리핑·오늘 기록(접힘) → 앱 모음(맨 아래 공통) */
+    /* 상단 오늘 · 브리핑 · 결산 탭 (2026-12-20 동욱: 아침 · 하루 결산 · 주간 결산 · 월간 결산 내용이 오늘 탭 위에 탭으로 나눠 보이게) */
+    h += tdTabsBar();
     var canCmd = S.db && !S.readOnly && S.mcp && cmdTriggerId();
-    var fresh = (S.reports || []).filter(function (r) { return r.status !== "답함" && r.kind !== "morning" && r.date >= ymd(new Date(NOW.getTime() - 3 * 86400000)); });
-    var repCmd = function (r) { return lastCmd(function (t) { return t.indexOf("reports/" + r.id + ")") >= 0; }); };
-    fresh = fresh.filter(function (r) { var c = repCmd(r); return !(c && c.status === "끝"); });
-    var repHtml = fresh.slice(0, 1).map(function (r) {
-      var c = repCmd(r);
-      if (c && /처리 중|보내는 중/.test(c.status || "")) return '<div class="card brief"><p class="line">' + (REPORT_ICON[r.kind] || "📋") + " " + esc(r.title || "") + ' — 답을 보냈어요</p><p class="small muted">Brainy가 처리하는 중 · 끝나면 이 줄은 사라지고 결과는 기록 탭에 남아요</p></div>';
-      return reportCard(r, false);
-    }).join("");
+    if (tv !== "today") return h + tdSettlePanel(tv, canCmd, m);
+    /* 순서 (2026-12-05 UI·UX 설계 1차 — 프로젝트/Brainy 홈/UI·UX 설계.md §5·§7): (2026-12-19부터 🔁 오늘 루틴(기본 기록 + 내 루틴) → 🗓 오늘 하루 →) 지금 한 걸음 → A·B 태스크 → 오늘 기록(접힘) → 앱 모음(맨 아래 공통) */
     /* 🗓 오늘 하루(home-day.js)가 맨 위 — 오늘 목록을 만든 뒤에는 그 칸의 「지금 할 일」이 지금 한 걸음을 대신한다(같은 자리 두 장 안 띄움).
        완료·미룬 일을 다시 추천하지 않고, 처음 비었을 때만 예전 「지금 한 걸음」 그대로 */
     /* 🔁 오늘 루틴이 맨 위 첫 카드(2026-12-19 동욱 「삶에서 반복적으로 진행해야 될 게 루틴이고 브레이닝홈에서 첫 체크 돼야 되는 일」) — 기존 기록 칸 + 내 루틴, 그다음 🗓 오늘 하루 */
@@ -24,15 +19,67 @@
     h += daySection();
     h += confirmLine();   /* ✅ 확인할 것이 있을 때만 한 줄 → 확인 탭 (2026-12-20 탭으로 옮김 · home-confirm.js) */
     if (!dayItems().length) h += stepCard(m);
-    if (!m) return h + morningCard(canCmd, true) + repHtml + emptyMain();
+    if (!m) return h + emptyMain();
     h += stallLine();   /* 멈춘 프로젝트 한 줄 알림 → #work/tree (2026-12-19) */
     h += todayPrioSection();   /* A · B 태스크 — 지금 한 걸음 바로 아래 (2026-12-18) */
-
-    h += morningCard(canCmd, true);
-    var b = m.brainy;
-    var rest = repHtml + '<section class="card fcard">' + foldHtml("tdBrief", "🌙 어젯밤 브리핑 · 잘한 것 · 직면할 것", '<div class="md"><p>' + esc(b.line) + '</p><dl class="kv"><dt>오늘 한 걸음</dt><dd>' + esc(b.next) + "</dd><dt>잘한 것</dt><dd>" + esc(b.good) + "</dd><dt>직면할 것</dt><dd>" + esc(b.confront) + "</dd></dl></div>", { flat: true, extra: '<span class="small muted">' + esc(md(m.date)) + "</span>" }) + "</section>";
-    h += rest + dayNoteFold();
+    h += dayNoteFold();
     return h;
+  }
+
+  /* ---------- 오늘 상단 브리핑 · 결산 탭 (오늘 · 아침 · 하루 결산 · 주간 결산 · 월간 결산) ---------- */
+  function tdCur() { return BRIEF.KEYS.indexOf(S.todayView) >= 0 ? S.todayView : "today"; }
+  function tdGo(v, top) {
+    if (BRIEF.KEYS.indexOf(v) < 0) v = "today";
+    var nh = BRIEF.hashFor(v);
+    if (location.hash !== nh) { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + nh); lastHash = location.hash; } catch (e) {} }
+    if (S.tab !== "today") { S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} top = true; }
+    S.todayView = v;
+    render();
+    if (top) window.scrollTo(0, 0);
+  }
+  function tdTabsBar() {
+    var cur = tdCur(), st = BRIEF.tabState(S.reports, S.morning, TODAY);
+    return '<div class="chips td-tabs" id="today-tabs" role="tablist" aria-label="오늘 · 결산 보기">' + BRIEF.TABS.map(function (x) {
+      var on = cur === x.id, info = st[x.id] || {};
+      var badge = info.badge ? '<span class="td-st' + (info.tone ? " " + info.tone : "") + '">' + esc(info.badge) + "</span>" : "";
+      var aria = x.full + (info.aria ? " · " + info.aria : "");
+      return '<button type="button" class="chip td-tab" role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(aria) + '">' + (x.icon ? x.icon + " " : "") + esc(x.label) + badge + "</button>";
+    }).join("") + "</div>";
+  }
+  function tdSettlePanel(v, canCmd, m) {
+    var g = BRIEF.byTab(S.reports, v, TODAY), h = '<div class="td-panel" id="today-settle" role="tabpanel" data-tv="' + esc(v) + '">';
+    if (v === "morning") {
+      h += morningCard(canCmd, false);
+      if (g.past.length) h += '<section class="card fcard">' + foldHtml("tdMoPast", "지난 아침 제안 " + g.past.length, g.past.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) + "</section>";
+      return h + "</div>";
+    }
+    if (v === "daily") {
+      if (g.latest) h += reportCard(g.latest, true);
+      else h += '<section class="card td-empty"><h2>🧭 하루 결산</h2><p class="small muted">아직 올라온 하루 결산이 없어요. 하루 결산 예약이 끝나면 여기 자동으로 떠요.</p></section>';
+      if (m && m.brainy) {
+        var b = m.brainy;
+        h += '<section class="card fcard">' + foldHtml("tdBrief", "🌙 어젯밤 브리핑 · 잘한 것 · 직면할 것", '<div class="md"><p>' + esc(b.line) + '</p><dl class="kv"><dt>오늘 한 걸음</dt><dd>' + esc(b.next) + "</dd><dt>잘한 것</dt><dd>" + esc(b.good) + "</dd><dt>직면할 것</dt><dd>" + esc(b.confront) + "</dd></dl></div>", { flat: true, open: !g.latest, extra: '<span class="small muted">' + esc(md(m.date)) + "</span>" }) + "</section>";
+      }
+      var deDays = Object.keys(S.dayend || {}).sort().reverse().slice(0, 3);
+      if (!g.latest) h += dayEndCard();
+      else if (deDays.length) h += foldHtml("tdDe", "☁️ 클라우드 하루 결산 · 최근 " + deDays.length + "일", '<div style="padding:0 14px 14px">' + deDays.map(function (dk) { return dayEndHtml(S.dayend[dk]); }).join("") + "</div>", { open: false });
+      if (g.past.length) h += '<section class="card fcard">' + foldHtml("tdDayPast", "지난 하루 결산 " + g.past.length, g.past.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) + "</section>";
+      return h + "</div>";
+    }
+    if (v === "weekly") {
+      if (g.latest) h += reportCard(g.latest, true);
+      else h += '<section class="card td-empty"><h2>📅 주간 결산</h2><p class="small muted">아직 올라온 주간 결산이 없어요. 매주 일요일 예약이 끝나면 여기 자동으로 떠요.</p></section>';
+      if (g.extra) h += reportCard(g.extra, g.extra.status === "새로");
+      if (g.past.length) h += '<section class="card fcard">' + foldHtml("tdWkPast", "지난 주간 결산 " + g.past.length, g.past.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) + "</section>";
+      return h + "</div>";
+    }
+    if (v === "monthly") {
+      if (g.latest) h += reportCard(g.latest, true);
+      else h += '<section class="card td-empty"><h2>🗓 월간 결산</h2><p class="small muted">아직 올라온 월간 결산이 없어요. 매월 1일 예약이 끝나면 여기 자동으로 떠요.</p></section>';
+      if (g.past.length) h += '<section class="card fcard">' + foldHtml("tdMo2Past", "지난 월간 결산 " + g.past.length, g.past.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) + "</section>";
+      return h + "</div>";
+    }
+    return h + "</div>";
   }
 
   /* ---------- 지금 한 걸음 (오늘 탭 맨 위 한 장) — 오늘 계획에서 아직 안 끝낸 첫 줄 · 없으면 어젯밤 브리핑의 「오늘 한 걸음」.

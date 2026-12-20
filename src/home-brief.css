@@ -1,0 +1,15 @@
+/* 오늘 탭 상단 브리핑 · 결산 탭 (src/home-brief.js · home-today.js) */
+.td-tabs { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: visible; padding: 2px 0; }
+.td-tab { gap: 5px; }
+.td-st { font-size: 11px; font-weight: 700; line-height: 1.2; padding: 1px 6px; border-radius: 999px; background: var(--sunk); color: var(--muted); }
+.td-st.accent { background: var(--accent-soft); color: var(--accent); }
+.td-st.good { background: var(--accent-soft); color: var(--good); }
+.td-tab[aria-selected="true"] .td-st { background: var(--surface); color: var(--ink); }
+.td-tab[aria-selected="true"] .td-st.accent { background: var(--accent); color: var(--accent-ink); }
+.td-panel { display: grid; gap: 12px; min-width: 0; }
+.td-panel .card > .progress-row h2, .td-panel > .progress-row h2 { font-size: 16px; color: var(--ink); letter-spacing: -0.01em; }
+.td-empty { display: grid; gap: 8px; }
+.td-empty h2 { font-size: 16px; color: var(--ink); letter-spacing: -0.01em; }
+@media (pointer: coarse), (max-width: 600px) {
+  .td-tab { min-height: 44px; padding: 8px 11px; font-size: 13.5px; }
+}

@@ -1021,6 +1021,7 @@
   }
   function dayQuickMic() {
     dayStopRestore();
+    if (typeof tdCur === "function" && tdCur() !== "today") tdGo("today", false);
     var sec = document.getElementById("today-day");
     if (sec) sec.scrollIntoView({ block: "start" });
     dayMicGo();

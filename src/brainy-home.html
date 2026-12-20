@@ -12,6 +12,7 @@
 /*@include home-day.css*/
 /*@include home-routine.css*/
 /*@include home-confirm.css*/
+/*@include home-brief.css*/
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
 :root {
   --bg: #eef0ec;
@@ -493,6 +494,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-l3.js*/
 /*@include home-stall.js*/
 /*@include home-routine.js*/
+/*@include home-brief.js*/
 /*@include home-budget.js*/
 /*@include home-alerts.js*/
 /*@include word-help.js*/
@@ -528,7 +530,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     note: "", opt: { state: "idle", data: null, msg: "" }, confirmDel: null,
     ask: { state: "idle", q: "", text: "", msg: "", ctl: null },
     ledger: null, morning: null, cmds: [], cfg: {}, mcp: null, mcpOff: false,
-    cal: {}, calDay: null, reports: [], ans: {}, ansBusy: {}, ansMsg: {}, lgSel: {}, ic: {}, icQ: {}, icBusy: {}, lgT: {}, lgQ: {}, lgAsk: {}, lgCmdLocal: {}, lgBusy: false, lgMsg: "", tw: {}, twRun: {}, twDraft: {}, noteView: null, tasklog: [], tlDraft: {}, tlBusy: {}, tlMsg: {},
+    cal: {}, calDay: null, reports: [], ans: {}, ansBusy: {}, ansMsg: {}, lgSel: {}, ic: {}, icQ: {}, icBusy: {}, lgT: {}, lgQ: {}, lgAsk: {}, lgCmdLocal: {}, lgBusy: false, lgMsg: "", tw: {}, twRun: {}, twDraft: {}, noteView: null, todayView: "today", tasklog: [], tlDraft: {}, tlBusy: {}, tlMsg: {},
     day: null, dayYd: null, dayReady: false, dayDraft: "", dayMsg: null, dayMore: {}, dayEdit: null, dayEdDraft: null, dayUndo: null, dayListen: false, dayPlan: null,
     rt: [], rtReady: false, rtErr: false, rtBusy: false, rtBad: null, rtMsg: null, rtPend: {}, rtDraft: "", rtNewWhat: "", rtNewDays: [], rtNewTime: "", rtNewTimes: [], rtNewWhen: "", rtNewWhens: [], rtNewProj: "", rtNewGoal: "", rtNewUnit: "", rtNewPose: "", rtEd: null, rtDel: null, rtUndo: null, rtNumId: "", rtNumVal: "",   /* 🔁 내 루틴 (home-today.js routineSection · RTN) */
     prio: {}, prioReady: false, prioSaving: {}, prioDone: {}, prioBad: {}, prioMsg: "", tkAppOpen: null, tkFilter: {}, tkOpen: {}, tkFoldMsg: "",
@@ -549,6 +551,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   cfLegacyHash();   /* 옛 #today/alerts · #today/confirm → #confirm */
   if (hashTab()) S.tab = hashTab();
   if (hashNote()) S.noteView = hashNote();
+  if (S.tab === "today") S.todayView = BRIEF.fromHash(location.hash);
   /* 펼친 칸 · 연 쓰기 칸 · 펼친 글 · 연 태스크 줄 — 다른 앱 · 탭에 갔다 와도 그대로 (이 창에서만, ANAV.state) */
   var KEEP = ["thOpen", "openRow", "expanded", "tkOpen", "l3sel"];   /* tkOpen: 프로젝트 탭에서 연 태스크 줄 · l3sel: 프로젝트 탭 L3 거르기 { v } */
   try { KEEP.forEach(function (k) { var v = window.ANAV && window.ANAV.state("home." + k); if (v && typeof v === "object") S[k] = v; }); } catch (e) {}
@@ -2382,7 +2385,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var b = "";
     if (mo.coach) b += '<p class="line">' + esc(mo.coach) + "</p>";
     var rows = mo.rows || [];
-    if (rows.length) b += (fold ? "<h2>아침 제안</h2>" : "") + '<div class="tablewrap"><table class="days"><tbody>' + rows.map(function (r) { return "<tr><td class='n' style='text-align:left;width:64px'>" + esc(r.time || "") + "</td><td>" + esc(noT(r.what)) + (r.task ? " " + taskMark(r.task) + '<br><span class="small muted">태스크 · ' + esc(noT(r.task)) + "</span>" : "") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    if (rows.length) b += (fold ? "<h2>아침 제안</h2>" : "") + moRowsHtml(rows);
     if (mo.skipped && mo.skipped.length) b += foldHtml("moskip", "오늘 안 들어간 것 " + mo.skipped.length, '<div class="md"><ul>' + mo.skipped.map(function (x) { return "<li>" + esc(noT(x.what)) + (x.why ? " — " + esc(x.why) : "") + (x.when ? " · 미룬 날 " + esc(x.when) : "") + "</li>"; }).join("") + "</ul></div>");
     b += threadHtml(cmdsWhere(function (t) { return /^아침 계획/.test(t) || t.indexOf(MO_FOLLOW) === 0; }), function (t) { return t.replace(MO_FOLLOW, "").replace(/^아침 계획 고침:\s*/, "").replace(/^아침 계획 응$/, "응 — 이대로 진행"); }, "mo");
     b += '<textarea id="mo-input" class="grow" data-mo="1" rows="2" placeholder="' + (up ? "✍ Brainy에게 이어서 쓰기 — 예: 운동도 넣어줘, 브랜드 정의는 내일로" : "✍ Brainy에게 바로 쓰기 — 예: EP3는 오후 2시로 옮기고, 운동은 푸시로") + '">' + esc(S.moDraft || "") + "</textarea>";
@@ -2398,7 +2401,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
 
   /* ---------- 점검 결과 (예약이 올림) + Brainy에게 쓰기 ---------- */
-  var REPORT_ICON = { morning: "☀️", daily: "🧭", weekly: "📅", monthly: "🗓", cmd: "⚙️" };
+  var REPORT_ICON = { morning: "☀️", daily: "🧭", weekly: "📅", friction: "🔍", monthly: "🗓", cmd: "⚙️" };
   function ansState(scope) { return S.ans[scope] = S.ans[scope] || { sel: {}, all: "" }; }
   function ansPicked(scope) { var st = ansState(scope); return Object.keys(st.sel).filter(function (k) { return st.sel[k].v || String(st.sel[k].note || "").trim(); }); }
   function ansCanSend(scope) { var st = ansState(scope); return (ansPicked(scope).length || String(st.all || "").trim()) && !S.ansBusy[scope] && S.mcp && cmdTriggerId(); }
@@ -2433,16 +2436,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (r.body) h += '<div class="md">' + mdHtml(r.body) + "</div>";
     h += threadHtml(cmdsWhere(function (t) { return t.indexOf("reports/" + r.id + ")") >= 0; }), function (t) { return t.split("\n").slice(1).join("\n").replace(/^전체:\s*/m, ""); }, "rp:" + r.id);
     h += ansBox(scope, (r.items || []).map(function (it) { var a = r.auto && r.auto[it.n]; return a ? Object.assign({}, it, { text: it.text + "  ✓ " + a }) : it; })) + "</div>";
-    return foldHtml("rpf:" + r.id, ic + " " + esc(r.title || r.kind) + ' <span class="small muted">' + esc(r.date ? md(r.date) : "") + "</span>", h, { open: open, extra: r.status === "답함" ? '<span class="pill good">답함</span>' : '<span class="pill accent">새로</span>' });
+    return foldHtml("rpf:" + r.id, ic + " " + esc(r.title || r.kind) + ' <span class="small muted">' + esc(r.date ? md(r.date) : "") + "</span>", h, { open: open, extra: r.status === "답함" ? '<span class="pill good">답함</span>' : r.status === "복구" ? '<span class="pill">복구</span>' : '<span class="pill accent">새로</span>' });
   }
   /* 새 점검 결과 — 종류마다 가장 최근 것 중 아직 답하지 않은 것(오늘 아침 제안은 오늘 탭에 따로 있어 뺌). 기록 탭 「📋 점검 결과 · 새로 n」과 오늘 탭 「✅ 확인 · 컨펌」이 같이 쓴다 */
-  function repList() { return (S.reports || []).filter(function (r) { return r.kind !== "morning" || r.date !== TODAY; }); }
+  function repList() { return BRIEF.sortReports(S.reports).filter(function (r) { return r.kind !== "morning" || r.date !== TODAY; }); }
   function repFresh() { var kf = {}; return repList().filter(function (r) { if (kf[r.kind]) return false; kf[r.kind] = 1; return r.status !== "답함"; }); }
   function viewReports() {
     var rs = repList();
     if (!rs.length) return '<section class="card"><h2>📋 점검 결과</h2><p class="muted small">아침 제안·하루 결산·주간·월간 점검이 끝나면 결과가 여기 자동으로 떠요. 항목마다 Brainy에게 바로 쓸 수 있어요.</p></section>';
     var fresh = repFresh().length;
-    return '<section class="section"><div class="progress-row"><h2>📋 점검 결과' + (fresh ? " · 새로 " + fresh : "") + '</h2><span class="small muted">예약이 끝날 때마다 자동으로</span></div>' + (function () { var kd = {}, cur = [], old = []; rs.slice(0, 12).forEach(function (r) { if (!kd[r.kind]) { kd[r.kind] = 1; cur.push(r); } else old.push(r); }); return cur.map(function (r, i) { return reportCard(r, i === 0 && r.status !== "답함"); }).join("") + (old.length ? foldHtml("rpold", "지난 점검 " + old.length + " — 새 점검이 나와 접어 둠", old.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) : ""); })() + "</section>";
+    return '<section class="section"><div class="progress-row"><h2>📋 점검 결과' + (fresh ? " · 새로 " + fresh : "") + '</h2><span class="small muted">예약이 끝날 때마다 자동으로</span></div>' + (function () { var kd = {}, cur = [], old = []; rs.forEach(function (r) { if (!kd[r.kind]) { kd[r.kind] = 1; cur.push(r); } else if (old.length < 20) old.push(r); }); return cur.map(function (r, i) { return reportCard(r, i === 0 && r.status !== "답함"); }).join("") + (old.length ? foldHtml("rpold", "지난 점검 " + old.length + " — 새 점검이 나와 접어 둠", old.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) : ""); })() + "</section>";
   }
 
   /* ---------- 예약 · 결산 대기 · 명령 ---------- */
@@ -2719,7 +2722,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function viewNotes() {
     var h = headView("기록", "이번 주 흐름 · 제안·점검 · 결산 · 지난 기록") + statusNotice() + notesMap();
     var nv = nvCur(), nWait = ledgerOpen().length;
-    var nRep = (S.reports || []).filter(function (r) { return r.status !== "답함"; }).length;
+    var nRep = repFresh().length;
     h += '<div class="chips" role="tablist" aria-label="기록 보기">' + [["sug", "☀️ 제안·점검" + (nRep ? " " + nRep : "")], ["led", "🗳 결산" + (nWait ? " " + nWait : "")], ["cal", "📅 지난 기록"]].map(function (x) { return '<button class="chip" data-act="nview" data-v="' + x[0] + '" aria-pressed="' + (nv === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
     if (nv === "write") return h + viewWrite();
     if (nv === "cal") return h + viewCal();
@@ -3226,7 +3229,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   window.addEventListener("hashchange", function () {
     cfLegacyHash();
     var k = hashTab(); if (!k || location.hash === lastHash) return;
-    lastHash = location.hash; S.tab = k; if (k === "notes" && hashNote()) nvSet(hashNote()); S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Seen = {}; S.t3Tried = {}; S.t3Full = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
+    lastHash = location.hash; S.tab = k; if (k === "notes" && hashNote()) nvSet(hashNote()); if (k === "today") S.todayView = BRIEF.fromHash(location.hash); S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Seen = {}; S.t3Tried = {}; S.t3Full = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
     try { localStorage.setItem("brainy-tab", k); } catch (e) {}
     S.tkFoldMsg = ""; S.tkDayMsg = null; S.dpkMsg = null;   /* 「오늘에 담았어요」 알림은 그 화면에서만 — 다른 화면으로 가면 지움 */
     render(); window.scrollTo(0, 0);
@@ -3298,11 +3301,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "saveans") { saveAnswer(); return; }
     if (act === "sayask") { speak("ask", S.ask.text); return; }
     if (act === "gonote") { S.tab = "notes"; try { localStorage.setItem("brainy-tab", S.tab); } catch (e) {} render(); window.scrollTo(0, 0); var ta = document.getElementById("note-input"); if (ta) ta.focus(); return; }
+    if (act === "tdtab") { tdGo(t.getAttribute("data-v"), false); return; }
     if (act === "nview") { nvGo(t.getAttribute("data-v"), false); return; }
     if (act === "goops") { nvGo("led", true); return; }
     if (act === "dayend") { dayEndRun(t.getAttribute("data-v"), true); return; }
     if (act === "calday") { S.calDay = t.getAttribute("data-v"); render(); return; }
-    if (act === "writerow" || act === "gowrite") { var wk = t.getAttribute("data-key"); if (S.tab !== "today") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today"); lastHash = location.hash; } catch (e) {} } S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} if (DETAIL[wk]) S.openRow[wk] = true; S.thOpen.rtOther = true; render(); var rowEl = document.getElementById("row-" + wk);   /* 오늘 루틴이 아닌 기록 칸은 「그 밖의 기록」 접기 안 — 펼쳐서 그 칸으로 */ if (rowEl) rowEl.scrollIntoView({ block: "start" }); return; }
+    if (act === "writerow" || act === "gowrite") { var wk = t.getAttribute("data-key"); if (S.tab !== "today" || S.todayView !== "today") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today"); lastHash = location.hash; } catch (e) {} } S.tab = "today"; S.todayView = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} if (DETAIL[wk]) S.openRow[wk] = true; S.thOpen.rtOther = true; render(); var rowEl = document.getElementById("row-" + wk);   /* 오늘 루틴이 아닌 기록 칸은 「그 밖의 기록」 접기 안 — 펼쳐서 그 칸으로 */ if (rowEl) rowEl.scrollIntoView({ block: "start" }); return; }
     if (act === "stepchk") { toggleStep(t.getAttribute("data-key"), t.getAttribute("data-v")); return; }
     if (act === "twstep") { var tt1 = t.getAttribute("data-title"), si = +t.getAttribute("data-i"), cur1 = twSteps(tt1)[si]; twSave(tt1, function (w) { w.steps = w.steps || {}; w.steps[si] = !(cur1 && cur1.done); w.log = (w.log || []).concat([{ at: new Date().toISOString(), text: (cur1 && cur1.done ? "☐ 해제 " : "☑ 완료 ") + (si + 1) + ". " + clip(cur1 ? cur1.text : "", 60) }]); }); return; }
     if (act === "twgo") { var tt2 = t.getAttribute("data-title"); var el2 = document.querySelector('textarea[data-tw="' + CSS.escape(tt2) + '"]'); if (el2) S.twDraft[tt2] = el2.value; if (!S.taskOpen && S.tab === "work") { S.taskOpen = tt2; } twSend(tt2, S.twDraft[tt2]); return; }
@@ -3496,7 +3500,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.collection("twchat").onSnapshot(function (q) { q.docs.forEach(function (d) { var x = d.data(), r = S.twRun[x.task]; if (!x.task || (r && (r.busy || (r.at || "") >= (x.updatedAt || "")))) return; S.twRun[x.task] = { turns: x.turns || [], at: x.updatedAt }; }); softRender(); }, fail);
     db.collection("taskwork").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); Object.keys(S.tw).forEach(function (k) { if (o[k] && (o[k].updatedAt || "") < (S.tw[k].updatedAt || "")) o[k] = S.tw[k]; }); S.tw = o; softRender(); }, fail);
     db.collection("tasklog").orderBy("createdAt", "desc").limit(60).onSnapshot(function (q) { S.tasklog = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); softRender(); }, fail);
-    db.collection("reports").orderBy("createdAt", "desc").limit(12).onSnapshot(function (q) { S.reports = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); softRender(); }, fail);
+    db.collection("reports").orderBy("createdAt", "desc").onSnapshot(function (q) { S.reports = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); softRender(); }, fail);
     // 답할 Claude 모델 — 대화창 위 버튼 줄은 공통 부품(brainy-parts.js)이 config/ai 의 model 을 읽고 쓴다 (모든 앱이 공유)
     db.doc("config/main").onSnapshot(function (s) { S.cfg = s.exists ? s.data() : {}; softRender(); }, fail);
     db.doc("sync/" + TODAY).onSnapshot(function (s) { S.vsync = s.exists ? s.data() : null; softRender(); }, fail);

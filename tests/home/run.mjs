@@ -1519,6 +1519,62 @@ await test(32, "재검수 — 보관 허브 띄어쓰기 · 줄임 이름 · 구
   await putDoc("proj/p1", p1); await putDoc("snapshot/main", base);
 });
 
+await test(33, "오늘 상단 브리핑·결산 탭 — 아침 · 하루 결산 · 주간 결산 · 월간 결산 전환 · 12건 초과 리포트 · 390/320 폰 44px", async () => {
+  const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
+  const shift = (n) => { const d = new Date(Date.now() - n * 86400000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  await home("#today");
+  /* 아침 제안 + 16일치 일간/아침(30건 넘음) + 주간 + 마찰 + 월간 리포트 투입 — 예전 limit(12) 면 주간·월간이 잘렸음 */
+  await putDoc("morning/main", { date: TODAY, status: "대기", coach: "가상 오늘 아침 코치 한 줄이에요.", rows: [{ time: "", what: "가상 아침 할 일 1", task: "" }], skipped: [{ what: "가상 미룬 일", why: "내일" }], calN: 0, updatedAt: TODAY + "T06:30:00+09:00" });
+  for (let i = 1; i <= 15; i++) {
+    const ds = shift(i);
+    await putDoc("reports/" + ds + "-daily", { kind: "daily", date: ds, createdAt: ds + "T22:00:00Z", title: i === 1 ? "가상 최신 하루 결산" : "가상 지난 하루 결산 " + i, status: i === 1 ? "새로" : "답함", lines: ["하루 결산 요약 " + i], items: [] });
+    await putDoc("reports/" + ds + "-morning", { kind: "morning", date: ds, createdAt: ds + "T06:30:00Z", title: "가상 지난 아침 제안 " + i, status: "답함", lines: ["아침 요약 " + i], items: [] });
+  }
+  await putDoc("reports/" + shift(7) + "-weekly", { kind: "weekly", date: shift(7), createdAt: shift(7) + "T11:00:00Z", title: "가상 주간 점검", status: "새로", lines: ["주간 핵심 요약입니다"], items: [] });
+  await putDoc("reports/" + shift(6) + "-friction", { kind: "friction", date: shift(6), createdAt: shift(6) + "T17:00:00Z", title: "가상 주간 마찰 점검", status: "새로", lines: ["마찰 요약"], items: [] });
+  await putDoc("reports/" + shift(20) + "-monthly", { kind: "monthly", date: shift(20), createdAt: shift(20) + "T01:00:00Z", title: "가상 월간 점검", status: "새로", lines: ["월간 핵심 요약입니다"], items: [] });
+
+  await waitFor(`document.querySelectorAll('#today-tabs [data-act="tdtab"]').length === 5 && /대기/.test(document.querySelector('#today-tabs [data-v="morning"]').textContent)`, 5000, "상단 5개 탭 · 아침 대기 배지");
+  const badges = await ev(`Object.fromEntries([...document.querySelectorAll('#today-tabs [data-act="tdtab"]')].map(b => [b.getAttribute('data-v'), b.textContent.trim()]))`);
+  ok(/새로/.test(badges.daily) && /새로/.test(badges.weekly) && /새로/.test(badges.monthly), "하루·주간·월간 배지: " + JSON.stringify(badges));
+
+  /* 아침 탭 */
+  await click('#today-tabs [data-v="morning"]');
+  await waitFor(`location.hash === "#today/morning" && /가상 오늘 아침 코치 한 줄/.test(document.getElementById("today-settle").textContent)`, 4000, "아침 제안 본문");
+  ok(await ev(`/오늘 안 들어간 것 1/.test(document.getElementById("today-settle").textContent) && /지난 아침 제안 14/.test(document.getElementById("today-settle").textContent)`), "안 들어간 것 · 지난 아침 제안");
+  await shot("33-today-morning");
+
+  /* 하루 결산 탭 */
+  await click('#today-tabs [data-v="daily"]');
+  await waitFor(`location.hash === "#today/daily" && /하루 결산 요약 1/.test(document.getElementById("today-settle").textContent)`, 4000, "최신 하루 결산 펼침");
+  ok(await ev(`/지난 하루 결산 14/.test(document.getElementById("today-settle").textContent) && /어젯밤 브리핑/.test(document.getElementById("today-settle").textContent)`), "지난 하루 결산 · 어젯밤 브리핑");
+
+  /* 주간 결산 탭 — 12건 초과 리포트에서도 주간 + 마찰이 뜬다 */
+  await click('#today-tabs [data-v="weekly"]');
+  await waitFor(`location.hash === "#today/weekly" && /주간 핵심 요약입니다/.test(document.getElementById("today-settle").textContent)`, 4000, "주간 결산 본문");
+  ok(await ev(`/가상 주간 마찰 점검/.test(document.getElementById("today-settle").textContent)`), "주간 마찰 점검 함께 표시");
+
+  /* 월간 결산 탭 — 12건 초과 리포트에서도 월간이 뜬다 */
+  await click('#today-tabs [data-v="monthly"]');
+  await waitFor(`location.hash === "#today/monthly" && /월간 핵심 요약입니다/.test(document.getElementById("today-settle").textContent)`, 4000, "월간 결산 본문");
+
+  /* 오늘 탭으로 복귀 */
+  await click('#today-tabs [data-v="today"]');
+  await waitFor(`location.hash === "#today" && !!document.getElementById("today-checks") && !!document.getElementById("today-day")`, 4000, "오늘 본 화면 복귀");
+
+  /* 모바일 390 & 320 — 가로 넘침 0 · 모든 상단 탭 44px 이상 */
+  for (const w of [390, 320]) {
+    await size(w, 844, true);
+    await home("#today/morning", false);
+    await waitFor(`!!document.getElementById("today-settle")`, 4000, "폰 아침 해시 진입 " + w);
+    const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#today-tabs .td-tab')].filter(b => b.getBoundingClientRect().height < 44).map(b => b.textContent.trim()) })`);
+    ok(pm.over <= 0 && !pm.small.length, w + "px 폰 확인: " + JSON.stringify(pm));
+    if (w === 390) await shot("33-today-morning-390");
+  }
+  await size(1280, 900);
+  await putDoc("morning/main", { date: "", live: null });
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);
