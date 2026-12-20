@@ -236,6 +236,40 @@ textarea { min-height: 44px; resize: vertical; }
 .wo-ed { display: grid; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .wo-gn:focus-visible, .wo-s:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wo-b:focus-visible, .wo-pm:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 📋 운동 루틴 먼저 정하기 (home-woplan.js, 2026-12-21) — 운동 칸 맨 위 한 덩이, 폰에서 누를 곳 44px 이상 */
+.wpl { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--accent-soft); min-width: 0; }
+.wpl-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.wpl-h b { font-size: 16px; }
+.wpl-acts { display: flex; flex-wrap: wrap; gap: 8px; } .wpl-acts.end { justify-content: flex-end; }
+.wpl-acts .btn { min-height: 44px; }
+.btn.danger { color: var(--warn); border-color: var(--warn); }
+.wpl-saved { display: grid; gap: 6px; }
+.wpl-sr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch; }
+.wpl-use { font: inherit; color: var(--ink); text-align: left; display: grid; gap: 2px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.wpl-pen { min-width: 44px; min-height: 44px; }
+.wpl-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; padding: 6px 10px; border-radius: 10px; background: var(--surface); }
+.wpl-note .btn { min-height: 44px; }
+.wpl-msg.bad { color: var(--warn); font-weight: 600; }
+.wpl-ed, .wpl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wpl-er { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.wpl-en { flex: 1 1 100%; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.wpl-st, .wpl-mv { display: inline-flex; align-items: center; gap: 6px; }
+.wpl-mv { margin-left: auto; }
+.wpl-st output { min-width: 48px; text-align: center; font-weight: 700; }
+.wpl .wo-pm { height: 44px; min-width: 44px; font-size: 18px; border-radius: 12px; padding: 0 8px; }
+.wpl .wo-pm:disabled { opacity: .35; cursor: default; }
+.wpl-m { display: grid; gap: 4px; }
+.wpl-row { font: inherit; color: var(--ink); width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.wpl-row.next { border: 2px solid var(--accent); }
+.wpl-row.full { opacity: .7; }
+.wpl-row.full .wpl-i { background: var(--accent); color: var(--accent-ink); }
+.wpl-i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--sunk); }
+.wpl-n { font-weight: 700; overflow-wrap: anywhere; } .wpl-n small { font-size: 12px; color: var(--accent); font-weight: 700; }
+.wpl-c { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.wpl-go { width: 100%; min-height: 56px; }
+.wpl-fin { font-weight: 700; color: var(--good); margin: 0; }
+.wpl-use:focus-visible, .wpl-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 420px) { .wpl { padding: 10px; } .wpl-er { padding: 8px; gap: 6px; } .wpl-st, .wpl-mv { gap: 4px; } .wpl-st output { min-width: 40px; } }
 .wp { display: grid; gap: 8px; }
 .wp .wt { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
 .dep { flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--ink); }
@@ -526,6 +560,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include workout-log.js*/
+/*@include workout-plan.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -787,6 +822,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   /* 운동 고르기 — 운동·중량·세트를 눌러서 넣으면 sets 칸에 한 줄씩 (예: 「불가리안 스쿼트 15 20 25」 · 「중량 풀업 15kg 2·2」).
      더한 운동·마지막 중량·더할 때 고른 분할은 marks/workout(ex · kg · tab), 최근 순서는 지난 기록에서 읽는다.
      3분할(풀 +이두 · 푸시 +삼두 · 하체·코어) 탭마다 그 운동만, 「매일」 줄은 어느 탭에서나 — 고친 목록은 marks/workout.daily.
+     중량 −/＋ 는 1kg씩(2026-12-21 동욱 「kg홀수는 안되는데」 — 새 세트 · 구간 · 고치기 모두. 구간 더하기 단추만 ±2kg 그대로).
      횟수는 운동마다 최근 쓴 횟수 기준 묶음 + −/＋ 1·5 + 바로 쳐 넣기, 「같은 세트 반복」은 앞 세트(없으면 지난 기록)를 한 세트 더.
      「세트 추가」·「같은 세트 반복」은 누르는 순간 그 시각과 함께 바로 기록되고, 오늘 한 운동은 운동마다 한 묶음으로 보이며 세트·이름을 눌러 고친다 (아래 woEntries) */
   var WO_SPLIT = {
@@ -871,11 +907,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var hist = woHist(); o.ex = ex; o.kg = woKgOf(ex);
     o.rep = hist.rep[ex] || (woDaily().indexOf(ex) >= 0 ? 20 : 10);
   }
-  /* 구간 세트 칸 — 구간마다 무게(±2kg) · 횟수, 합계. pre: "wor"(새 세트) · "woer"(고치기), idp: 입력칸 id 머리 */
+  /* 구간 세트 칸 — 구간마다 무게(±1kg) · 횟수, 합계. pre: "wor"(새 세트) · "woer"(고치기), idp: 입력칸 id 머리 */
   function runRows(run, pre, idp, dis) {
     return '<div class="wo-run">' + run.map(function (x, s) {
       return '<div class="wo-runr"><span class="wo-runn small muted">' + (s + 1) + '구간</span>' +
-        '<span class="wo-step"><button class="wo-pm" data-act="' + pre + 'kg" data-s="' + s + '" data-v="-2"' + dis + ' aria-label="' + (s + 1) + '구간 2kg 빼기">−</button><output class="wo-val">' + (+x.kg > 0 ? kgStr(+x.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="' + pre + 'kg" data-s="' + s + '" data-v="2"' + dis + ' aria-label="' + (s + 1) + '구간 2kg 더하기">＋</button></span>' +
+        '<span class="wo-step"><button class="wo-pm" data-act="' + pre + 'kg" data-s="' + s + '" data-v="-1"' + dis + ' aria-label="' + (s + 1) + '구간 1kg 빼기">−</button><output class="wo-val">' + (+x.kg > 0 ? kgStr(+x.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="' + pre + 'kg" data-s="' + s + '" data-v="1"' + dis + ' aria-label="' + (s + 1) + '구간 1kg 더하기">＋</button></span>' +
         '<span class="wo-step wo-rep"><button class="wo-pm" data-act="' + pre + 'rep" data-s="' + s + '" data-v="-1"' + dis + ' aria-label="' + (s + 1) + '구간 1회 빼기">−</button><input id="' + idp + s + '" class="wo-val wo-in" data-fd="1" data-run="' + pre + '" data-s="' + s + '" type="number" inputmode="numeric" min="1" max="999" aria-label="' + (s + 1) + '구간 횟수" value="' + x.rep + '"' + dis + '><button class="wo-pm" data-act="' + pre + 'rep" data-s="' + s + '" data-v="1"' + dis + ' aria-label="' + (s + 1) + '구간 1회 더하기">＋</button></span>' +
         (run.length > 2 ? '<button class="x" data-act="' + pre + 'del" data-s="' + s + '"' + dis + ' aria-label="' + (s + 1) + '구간 빼기">✕</button>' : '<span></span>') + "</div>";
     }).join("") + '<div class="wo-runf"><button class="wo-b" data-act="' + pre + 'add" data-v="2"' + dis + '>＋ 구간 (+2kg)</button><button class="wo-b" data-act="' + pre + 'add" data-v="-2"' + dis + '>＋ 구간 (−2kg 내림)</button><span class="wo-runt">합계 <b class="num" id="' + idp + 'sum">' + WOLOG.runTotal(run) + "</b>회</span></div></div>";
@@ -923,7 +959,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       } else if (ed && !ed.name && g.idx.indexOf(ed.i) >= 0) {
         var e = es[ed.i];
         h += '<div class="wo-ed"><p class="small muted">' + (g.idx.indexOf(ed.i) + 1) + "세트 고치기" + (e.at ? " · " + esc(e.at) + "에 기록" : " · 기록 시각 없음") + "</p>" +
-          '<div class="wo-step"><button class="wo-pm" data-act="woekg" data-v="-2"' + dis + ' aria-label="2kg 빼기">−</button><output class="wo-val">' + (+e.kg > 0 ? kgStr(+e.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="woekg" data-v="2"' + dis + ' aria-label="2kg 더하기">＋</button></div>' +
+          '<div class="wo-step"><button class="wo-pm" data-act="woekg" data-v="-1"' + dis + ' aria-label="1kg 빼기">−</button><output class="wo-val">' + (+e.kg > 0 ? kgStr(+e.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="woekg" data-v="1"' + dis + ' aria-label="1kg 더하기">＋</button></div>' +
           '<div class="wo-step wo-rep"><button class="wo-pm" data-act="woerep" data-v="-5"' + dis + ' aria-label="5회 빼기">−5</button><button class="wo-pm" data-act="woerep" data-v="-1"' + dis + ' aria-label="1회 빼기">−</button>' +
           '<input id="f-wo-erep" class="wo-val wo-in" data-fd="1" type="number" inputmode="numeric" min="1" max="999" aria-label="횟수" value="' + e.rep + '"' + dis + ">" +
           '<button class="wo-pm" data-act="woerep" data-v="1"' + dis + ' aria-label="1회 더하기">＋</button><button class="wo-pm" data-act="woerep" data-v="5"' + dis + ' aria-label="5회 더하기">+5</button></div>' +
@@ -948,16 +984,18 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     }).join("") + '<button class="wo-b add" data-act="wodailyadd"' + dis + ">" + (o.dailyEdit ? "닫기" : "＋ 추가") + "</button></div>";
     if (o.dailyEdit) h += '<div class="two" style="grid-template-columns:1fr auto">' + inp("f-wo-dnew", "매일 할 운동 이름 (다음 날에도 남아요)", "", "text", w) + '<button class="btn primary" data-act="wodailyok"' + dis + ">추가</button></div><p class=\"small muted\">✕ 를 누르면 매일 줄에서 빠져요 (지난 기록은 그대로).</p>";
     if (!o.ex) return h + "</div>";
+    /* 📋 오늘 계획에 든 운동이면 목표 세트를 같이 보인다 (계획은 home-woplan.js — 여기선 읽기만) */
+    var wplP = WOPLAN.plan(curDay().woPlan, woName), wplIt = wplP && wplP.items.filter(function (x) { return x.ex === o.ex; })[0], wplHint = wplIt ? " · 계획 " + mine.length + "/" + wplIt.sets + "세트" : "";
     h += '<div class="seg wo-mode" role="group" aria-label="세트 방식"><button type="button" data-act="womode" data-v="" aria-pressed="' + (o.mode !== "run") + '"' + dis + '>일반 세트</button><button type="button" data-act="womode" data-v="run" aria-pressed="' + (o.mode === "run") + '"' + dis + ">구간 세트 (무게 바꿔 이어서)</button></div>";
     if (o.mode === "run") {
       var run = runDraft(o);
-      h += '<p class="wo-lbl">' + esc(o.ex) + " · 구간마다 무게 · 횟수 — " + (mine.length + 1) + "세트째</p>" + runRows(run, "wor", "f-wo-rr", dis);
+      h += '<p class="wo-lbl" id="wo-cur">' + esc(o.ex) + " · 구간마다 무게 · 횟수 — " + (mine.length + 1) + "세트째" + wplHint + "</p>" + runRows(run, "wor", "f-wo-rr", dis);
       h += '<div class="wo-grid wo-go"><button class="wo-b go" data-act="worunset"' + dis + ">구간 세트 추가 (<span id=\"wo-run-n\">" + WOLOG.runTotal(run) + "</span>회)</button>" + (mine.length ? '<button class="wo-b" data-act="wopop"' + dis + ">마지막 세트 빼기</button>" : "") + "</div>";
       h += '<p class="small">' + (mine.length ? "→ " + esc(woText(mine).replace(/\n/g, " / ")) : "예: 2→6→8kg 15·12·10 — 내림(8→6→4kg)도 돼요. 추가하면 위 묶음에 한 세트로 들어가요") + "</p>";
       h += '<div class="row end"><button class="btn primary wo-save" data-act="wosave"' + dis + ">" + (mine.length ? "이 운동 끝 ✓" : "닫기") + "</button></div>";
       return h + "</div>";
     }
-    h += '<p class="wo-lbl">' + esc(o.ex) + ' · 중량</p><div class="wo-step"><button class="wo-pm" data-act="wokg" data-v="-2"' + dis + ' aria-label="2kg 빼기">−</button><output class="wo-val">' + (o.kg > 0 ? kgStr(o.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="wokg" data-v="2"' + dis + ' aria-label="2kg 더하기">＋</button></div>';
+    h += '<p class="wo-lbl" id="wo-cur">' + esc(o.ex) + ' · 중량' + wplHint + '</p><div class="wo-step"><button class="wo-pm" data-act="wokg" data-v="-1"' + dis + ' aria-label="1kg 빼기">−</button><output class="wo-val">' + (o.kg > 0 ? kgStr(o.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="wokg" data-v="1"' + dis + ' aria-label="1kg 더하기">＋</button></div>';
     h += '<div class="wo-grid">' + WO_KG.map(function (k) { return '<button class="wo-b kg" data-act="wokgset" data-v="' + k + '" aria-pressed="' + (o.kg === k) + '"' + dis + ">" + (k ? k + "kg" : "맨몸") + "</button>"; }).join("") + "</div>";
     h += '<p class="wo-lbl">횟수 — ' + (mine.length + 1) + '세트째 (숫자를 눌러 바로 쳐도 돼요)</p><div class="wo-step wo-rep">' +
       '<button class="wo-pm" data-act="worep" data-v="-5"' + dis + ' aria-label="5회 빼기">−5</button><button class="wo-pm" data-act="worep" data-v="-1"' + dis + ' aria-label="1회 빼기">−</button>' +
@@ -971,7 +1009,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     return h + "</div>";
   }
   function woMarksSave(mut) {
-    if (!S.db || S.readOnly) return;
+    if (!S.db || S.readOnly || !S.woMarksLive) return;   /* 서버에서 한 번 읽기 전엔 쓰지 않는다 — 빈 사본으로 목록 · 무게 · 매일 줄을 덮지 않게 (2026-12-21) */
     var m = JSON.parse(JSON.stringify(S.woMarks || {})); m.ex = m.ex || []; m.kg = m.kg || {}; mut(m); m.updatedAt = new Date().toISOString(); S.woMarks = m;
     S.db.doc("marks/workout").set(m).catch(function (e) { S.writeError = (e && e.code) || "unavailable"; render(); });
   }
@@ -1059,6 +1097,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     e.rep = Math.min(999, r); woPut(es, true);
     var b = document.querySelector('[data-act="woedit"][data-i="' + ed.i + '"]'); if (b) b.textContent = e.rep;
   }
+  /*@include home-woplan.js*/
   var DETAIL = {
     worship: function (d, w) {
       var n = d.notes.worship || {}, c = Object.assign({}, n.chk || {});
@@ -1095,7 +1134,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     },
     workout: function (d, w) {
       var n = d.notes.workout || {}, cur = fv("f-wo-type", n.type || ""), dis = w ? "" : " disabled";
-      return '<div class="wo-tabs" role="group" aria-label="오늘 분할">' + WSPLIT.map(function (t) { return '<button class="wo-tab" data-act="wtype" data-v="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '"' + dis + ">" + t[0] + (t[1] ? "<small>" + t[1] + "</small>" : "") + "</button>"; }).join("") + "</div>" +
+      return wplCard(d, w) + '<div class="wo-tabs" role="group" aria-label="오늘 분할">' + WSPLIT.map(function (t) { return '<button class="wo-tab" data-act="wtype" data-v="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '"' + dis + ">" + t[0] + (t[1] ? "<small>" + t[1] + "</small>" : "") + "</button>"; }).join("") + "</div>" +
         '<div class="chips" role="group" aria-label="다른 운동 종류">' + WTYPES_ETC.map(function (t) { return '<button class="chip" data-act="wtype" data-v="' + t + '" aria-pressed="' + (cur === t) + '"' + dis + ">" + t + "</button>"; }).join("") + "</div>" + woPicker(n, w, WO_SPLIT[cur] ? cur : "") +'<div class="fields"><button class="btn quiet" data-act="woraw" style="justify-self:start">' + (S.woRaw ? "직접 쓰기 접기 ▴" : "직접 쓰기 ▾") + '</button><div' + (S.woRaw ? "" : ' hidden') + ">" + ta("workout", "sets", "종목·세트·무게·느낌을 순서대로\n예: 데드행 2×30초 / 맥길 싱글 10 / 맨몸 10 9 7 / 네거티브 3×3", n.sets, w, true) + "</div>" + li("workout", "min", "운동 시간 (분)", n.min, "number", w) + "</div>" + doneBar("workout", w, d) + dest("그날 건강 노트 · 운동 / R-생활 관리 로그 · 턱걸이 최고 기록은 확인 후 허브로");
     },
     content: function (d, w) { var n = d.notes.content || {}; return ta("content", "text", "무엇을 만들었는지, 어디까지 했는지, 다음은 무엇인지", n.text, w, true) + doneBar("content", w, d) + dest("데일리 노트 · 오늘 한 일 / 이벤트랩 태스크 로그"); },
@@ -3427,6 +3466,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "autoretry") { var rk = t.getAttribute("data-key"), rdk = dayKey(); document.querySelectorAll('[data-k="' + rk + '"]' + (rk === "qna" ? ', [data-k="sentence"]' : "")).forEach(function (el) { if (el.getAttribute("data-f")) autoSave(el.id, el.getAttribute("data-k"), el.getAttribute("data-f"), el.value, rdk); }); return; }
     if (act === "wtype") { var tv = t.getAttribute("data-v"); S.fd["f-wo-type"] = tv; if (S.wo && !woCount(S.wo.ex) && woDaily().indexOf(S.wo.ex) < 0) S.wo.ex = ""; saveDay(function (b) { b.notes.workout = Object.assign({}, b.notes.workout || {}, { type: tv }); }, true); render(); return; }
     if (/^wo(ex|add|addok|dailyadd|dailyok|dailydel|kg|kgset|rep|repset|set|copy|pop|cancel|del|save|edit|name|eclose|ekg|erep|edel|ren|mode|runset|rkg|rrep|radd|rdel|erkg|errep|eradd|erdel)$/.test(act)) { woAct(act, t); return; }
+    if (/^wpl[a-z]+$/.test(act)) { wplAct(act, t); return; }
     if (act === "woraw") { S.woRaw = !S.woRaw; render(); return; }
     if (/^meal(cam|pick|pic)/.test(act) && mealPicAct(act, t)) return;
     if (act === "mealadd") { addMealWithPic(); return; }
@@ -3599,7 +3639,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       S.checks = c; draftsResume(); softRender();
     }, fail);
     db.doc("marks/wiki").onSnapshot(function (s) { S.marks = s.exists ? s.data() : {}; render(); }, fail);
-    db.doc("marks/workout").onSnapshot(function (s) { S.woMarks = s.exists ? s.data() : {}; softRender(); }, fail);
+    db.doc("marks/workout").onSnapshot(function (s) { S.woMarks = s.exists ? s.data() : {}; if (!(s.metadata && s.metadata.fromCache)) S.woMarksLive = true; softRender(); }, fail);
+    /* 📋 저장한 운동 루틴 (home-woplan.js) — 서버에서 한 번 읽은 뒤에만 쓴다(S.wplReady) */
+    db.doc("marks/woplans").onSnapshot(wplSnap, function (e) { S.wplErr = true; fail(e); });
     /* 🔁 내 루틴 목록 (2026-12-19) — 서버에서 한 번 읽어야 rtReady(그 전엔 체크 · 더하기 꺼짐). 쓰는 중엔 결과가 정하고, 실패한 값(rtBad)이 사본으로 다시 와도 안 보인다 */
     /* 🔔 알림 · 예약 확인 (2026-12-19) — 맥이 올린 예약 작업 결과(읽기만) + 확인 기록(서버에서 한 번 읽은 뒤에만 씀 · 쓰는 중엔 결과가 정함) */
     db.doc("sync/alerts").onSnapshot(function (s) { S.alDoc = s.exists ? s.data() : null; if (!(s.metadata && s.metadata.fromCache)) S.alRead = true; softRender(); }, fail);
