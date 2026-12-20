@@ -1,0 +1,22 @@
+/* 🧹 밀린 결산 AI 정리 (home-backlog-view.js · 2026-12-20). 글꼴 · 기본 단추 · 칩 · 알약은 theme.css, 줄 묶음 .cf-acts · .cf-why 는 home-confirm.css */
+.blg { display: grid; gap: 8px; min-width: 0; }
+.blg h2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.blg p { margin: 0; overflow-wrap: anywhere; }
+.blg-btn { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.blg-list summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; color: var(--muted); }
+.blg-list ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.blg-res { display: grid; gap: 8px; min-width: 0; }
+.blg-sum { font-weight: 600; }
+.blg-g { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-left-width: 3px; border-radius: 12px; background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
+.blg-g.p1, .blg-g.blg-miss { border-left-color: var(--warn); }
+.blg-g.p2 { border-left-color: var(--accent); }
+.blg-gh { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.blg-g ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14px; }
+.blg-sub { display: grid; gap: 2px; }
+.blg-sub h4 { margin: 0; font-size: 13px; color: var(--muted); }
+.blg-srcs { display: flex; flex-wrap: wrap; gap: 6px; }
+a.chip.blg-src { text-decoration: none; color: var(--accent); white-space: normal; text-align: left; max-width: 100%; }
+@media (pointer: coarse) { a.chip.blg-src { min-height: 44px; } }
+.blg-empty { display: flex; align-items: center; flex-wrap: wrap; }
+.blg-close { justify-self: end; }
+.blg > .cf-acts { margin: 0; }

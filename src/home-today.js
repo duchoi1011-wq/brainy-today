@@ -95,6 +95,7 @@
   }
   function tdSettlePanel(v, canCmd, m) {
     var g = BRIEF.byTab(S.reports, v, TODAY), h = '<div class="td-panel" id="today-settle" role="tabpanel" data-tv="' + esc(v) + '">';
+    h += blgCard("brief");   /* 🧹 밀린 결산 AI 정리 — 아침 · 하루 · 주간 · 월간 어느 칸이든 맨 위 한 장 (home-backlog-view.js) */
     if (v === "morning") {
       h += morningCard(canCmd, false);
       if (g.past.length) h += '<section class="card fcard">' + foldHtml("tdMoPast", "지난 아침 제안 " + g.past.length, g.past.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) + "</section>";

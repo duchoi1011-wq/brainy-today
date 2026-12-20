@@ -207,3 +207,22 @@ ul.dpk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; 
   body[data-tab="today"][data-tdv="today"] #today-checks .rt-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; align-items: start; }
   body[data-tab="today"][data-tdv="today"] #today-checks .rt-due .rt-item + .rt-item { margin-top: 0; }
 }
+/* ☀️ 아침 제안에서 바로 고르기 (home-day.js moPk*, 2026-12-20 동욱 「여기서 바로 태스크 바로선택하게도해」) — 줄 · 고르기 칸 · 담기 막대는 📅 오늘 고르기(.dpk-*) 모양 그대로 */
+ul.mopk-list { margin: 8px 0; }
+.mopk-r { display: grid; gap: 4px; min-width: 0; }
+.mopk-see { justify-self: end; min-height: 44px; }
+.mopk-was { overflow-wrap: anywhere; }
+.mopk-foot { margin: 8px 0 0; }
+.mopk-foot:not(.on) { position: static; box-shadow: none; }   /* 고른 게 없으면 제자리 안내 한 줄 — 화면 아래에 붙지 않음 */
+.mopk-go { margin-left: auto; }
+.mopk-msg { margin: 6px 0 0; }
+.mopk-msg .btn { min-height: 44px; }
+/* 선택한 뒤에는 한 줄로 줄여 다음 태스크를 가리지 않는다. */
+.mopk-foot.on .mopk-n { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mopk-foot.on .mopk-go { flex: 1 1 auto; }
+.mopk-r { scroll-margin-block: 116px; }
+/* 긴 목록에서도 담은 직후에는 진행·되돌리기를 같은 자리에 둔다. */
+.mopk-result { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; position: sticky; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 2; background: var(--surface); padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.mopk-result span { flex: 1 0 100%; }
+.mopk-result a { margin-left: auto; }
+.brief [data-act="moyes"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; min-height: 44px; }

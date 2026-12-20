@@ -159,6 +159,7 @@
     if (S.cfOpen === "all") h += '<div class="cf-detail" id="cf-d-all">' + cfDraftBlk(cfAskBox("all", CF_CHIPS.all)) + '<div class="row end"><button type="button" class="btn quiet cf-btn" data-act="cfopen" data-id="all">닫기</button></div></div>';
     h += "</section>";
     h += cfSettle(nl, nr);
+    h += blgCard("confirm");   /* 🧹 밀린 결산 AI 정리 (home-backlog-view.js) */
     h += cfGroup("cf-sched", "⏰ 예약 작업", "정해진 시각에 저절로 도는 일 — 맥 · Claude · T3", G.sched, src ? "예약 작업이 없어요." : "맥에서 아직 안 올라왔어요.", "sched");
     h += cfGroup("cf-hook", "🪝 후크", "Claude가 일할 때 저절로 도는 검사 · 기록 장치", G.hook, src ? "후크 목록이 없어요." : "맥에서 아직 안 올라왔어요.", "hook");
     return h + "</div>";
