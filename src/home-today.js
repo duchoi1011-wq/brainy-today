@@ -103,7 +103,8 @@
     if (v === "daily") {
       if (g.latest) h += reportCard(g.latest, true);
       else h += '<section class="card td-empty"><h2>🧭 하루 결산</h2><p class="small muted">아직 올라온 하루 결산이 없어요. 하루 결산 예약이 끝나면 여기 자동으로 떠요.</p></section>';
-      if (m && m.brainy) {
+      var yesterday = new Date(NOW); yesterday.setDate(yesterday.getDate() - 1);
+      if (m && m.brainy && !(S.deArch || {})[ymd(yesterday)]) {
         var b = m.brainy;
         h += '<section class="card fcard">' + foldHtml("tdBrief", "🌙 어젯밤 브리핑 · 잘한 것 · 직면할 것", '<div class="md"><p>' + esc(b.line) + '</p><dl class="kv"><dt>오늘 한 걸음</dt><dd>' + esc(b.next) + "</dd><dt>잘한 것</dt><dd>" + esc(b.good) + "</dd><dt>직면할 것</dt><dd>" + esc(b.confront) + "</dd></dl></div>", { flat: true, open: !g.latest, extra: '<span class="small muted">' + esc(md(m.date)) + "</span>" }) + "</section>";
       }

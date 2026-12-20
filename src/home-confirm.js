@@ -131,7 +131,7 @@
   function cfSettle(nl, nr) {
     var lg = S.ledger, y = new Date(NOW); y.setDate(y.getDate() - 1);
     var de = S.dayend[ymd(y)], open = S.cfOpen === "settle", si = ALERTS.settleInfo(S.alInfo), k = "st:ledger", t3o = S.t3Open === k;
-    var lgTx = !S.lgRead && !lg ? "읽는 중…" : lg && lg.updatedAt ? whenKo(lg.updatedAt) : "아직 없음", deTx = !S.deLive && !de ? "읽는 중…" : de && de.doneAt ? whenKo(de.doneAt) : de ? "정리하는 중" : "아직 안 함";
+    var lgTx = !S.lgRead && !lg ? "읽는 중…" : lg && lg.updatedAt ? whenKo(lg.updatedAt) : "아직 없음", deTx = (S.deArch || {})[ymd(y)] ? "보관됨" : !S.deLive && !de ? "읽는 중…" : de && de.doneAt ? whenKo(de.doneAt) : de ? "정리하는 중" : "아직 안 함";
     var h = '<section class="card cf-sec" id="cf-settle" aria-labelledby="cf-settle-h"><h2 id="cf-settle-h">🗳 결산' + (nl ? ' <span class="pill warn">정할 것 ' + nl + "</span>" : "") + "</h2>";
     h += '<ul class="cf-list"><li class="cf-line"><span>' + (nl ? "결산 대기 <b>" + nl + "</b>개 — 내가 정할 것" : "결산 대기 0개") + "</span>" + (nl ? '<a class="btn cf-btn" href="#notes/led" aria-label="결산 대기 ' + nl + '개 정하러 기록 탭으로">정하러 가기</a>' : '<span class="small muted">정할 것 없음</span>') + "</li>";
     h += '<li class="cf-line"><span>' + (nr ? "새 점검 결과 <b>" + nr + "</b>개" : "새 점검 결과 0개") + "</span>" + (nr ? '<a class="btn cf-btn" href="#notes/sug" aria-label="새 점검 결과 ' + nr + '개 보러 기록 탭으로">보러 가기</a>' : '<span class="small muted">새 점검 없음</span>') + "</li></ul>";
