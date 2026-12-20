@@ -1831,7 +1831,8 @@ await test(37, "검수 ① 거르기로 숨은 바로가기 — L3 · 미션 칸
   ok(await hitFocus("ol:l3:을목표"), "을목표 펼침 · 표시 · 초점: " + JSON.stringify(await olSt()));
   const n1 = await ev(`(document.querySelector('.ol-atnote') || {}).textContent || ""`);
   ok(/을목표/.test(n1) && /중요도 C 풂/.test(n1), "무엇을 풀었는지 안내: " + n1);
-  ok(await ev(`!!document.querySelector('.ol-atnote').closest('.ol-main') && document.querySelector('.ol-atnote').getAttribute('role') === "status"`), "안내 자리 · 읽기");
+  const np = await ev(`(() => { const e = document.querySelector('.ol-atnote'), r = e.getBoundingClientRect(); return { inNode: e.closest('.ol-n') === ${olN("ol:l3:을목표")}, role: e.getAttribute('role'), top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, n: document.querySelectorAll('.ol-atnote').length }; })()`);
+  ok(np.inNode && np.role === "status" && np.n === 1 && np.top >= 0 && np.bottom <= np.vh, "안내가 그 칸 안 · 화면 안에 하나: " + JSON.stringify(np));
   /* 미션 — 중요도 C + 분류 「미션 안」: 첫 미션엔 C 가 없으니 중요도만 풀고 분류는 그대로 */
   await click('.ol-side [data-g="pr"][data-v="all"]'); await sleep(150);   /* 을목표엔 태스크가 없어 처음 값으로 풀림 — 칩을 눌러 거르기를 바꿈 */
   ok(!(await ev(`!!document.querySelector('.ol-atnote')`)), "거르기를 바꾸면 안내가 사라짐");

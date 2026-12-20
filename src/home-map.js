@@ -1137,8 +1137,11 @@
   }
   function olPicking(sc) { return !!(S.dpk && S.dpk.proj === dpkKey(sc)); }
   /* 칸 하나 — 접기(.fold) 머리 단추 + 펴면 속. 머리는 단추라 안에 다른 단추를 넣지 않는다(할 일 단추는 속 맨 위 한 줄) */
+  var OL_NOTE = null;   /* 바로가기 안내 — 그리는 동안만: 그 칸이 그려지면 칸 속 맨 위에(스크롤해도 보이게), 못 그리면 화면 맨 위에 */
+  function olNoteHtml(t) { return '<p class="notice small ol-atnote" role="status">' + esc(t) + ' <button type="button" class="linkish" data-act="olatnoteok">알겠어요</button></p>'; }
   function olNode(key, head, body, o) {
     var on = foldOpen(key, o.open), id = olId(key);
+    if (OL_NOTE && !OL_NOTE.used && OL_NOTE.k === key) { OL_NOTE.used = true; body = olNoteHtml(OL_NOTE.t) + body; }
     return '<div class="fold ol-n ol-' + o.lv + (o.cls ? " " + o.cls : "") + (on ? " open" : "") + '" id="' + id + '"' + (o.indent ? ' style="margin-left:' + o.indent + 'px"' : "") + '><button type="button" class="fhead" data-act="fold" data-k="' + esc(key) + '" aria-expanded="' + on + '" aria-controls="' + id + '-b"><span class="ft">' + head + '</span><span class="fx">' + (on ? "접기 ▴" : "펼치기 ▾") + '</span></button><div class="fbody" id="' + id + '-b"><div class="fin">' + body + "</div></div></div>";
   }
   function olTasks(ts) { return '<div class="tklist">' + misOrder(ts).map(function (t) { return taskRow(t, { noProj: true, st: true }); }).join("") + "</div>"; }
@@ -1168,6 +1171,7 @@
     var at = r.at ? olAt(r.at, list) : (S.olAtSeen = "", null);
     if (at) { f = olF(); cur = l3Cur(); }   /* 바로 가는 주소가 거르기 · L3 를 풀었으면 다시 읽음 */
     wide = olWide(f);
+    OL_NOTE = S.olAtNote && S.olAtNote.sig === location.hash ? { k: S.olAtNote.k, t: S.olAtNote.t, used: false } : null;
     var shown = list.filter(function (t) { return olOk(t, f); }), g = groupsOf(shown), gA = groupsOf(list), tree = projTree(), stl = {};
     stallAll().forEach(function (x) { stl[x.name] = x.line; });
     var pNode = function (n, x, arch) {
@@ -1211,7 +1215,7 @@
       if (ah) body += olNode("ol:arch", '<span class="ol-hd"><b class="ol-name">🗄 보관한 프로젝트</b><span class="pill">' + arch.length + "</span>" + (aOpen ? '<span class="pill warn">열린 일 ' + aOpen + "</span>" : "") + "</span>", '<p class="small muted">' + ARCH_NOTE + "</p>" + ah, { lv: "arch", open: f.kd === "arch" });
     }
     var main = (at && at.miss ? '<p class="notice small" role="status">' + esc(at.miss) + "</p>" : "") +
-      (S.olAtNote && S.olAtNote.sig === location.hash ? '<p class="notice small ol-atnote" role="status">' + esc(S.olAtNote.t) + ' <button type="button" class="linkish" data-act="olatnoteok">알겠어요</button></p>' : "") +
+      (OL_NOTE && !OL_NOTE.used ? olNoteHtml(OL_NOTE.t) : "") +
       foldAllBar('<span class="small muted ol-how">펴면 맨 위에 📅 오늘에 추가 · ☆ 내 앱에 추가</span>');
     if (!shown.length) main += '<div class="card"><p class="small muted">이 조건에 맞는 태스크가 없어요 — 옆 칩에서 「전부」 · 「열린 것」으로 바꾸거나 <button type="button" class="linkish" data-act="olfclear">거르기 풀기</button>를 눌러 보세요.</p></div>';
     return '<div class="ol-grid">' + olSide(list, f) + '<div class="ol-main" aria-label="L3 → 프로젝트 → 미션 → 태스크">' + main + '<div class="ol-tree">' + body + "</div></div></div>";
@@ -1275,7 +1279,7 @@
       S.olF = nf;
     }
     var kept = olFDesc(olF(), l3Cur());
-    S.olAtNote = chg.length ? { sig: sig, t: "바로가기 「" + lbl + "」 자리가 보이도록 가리던 거르기만 풀었어요 — " + chg.join(", ") + (kept.length ? " · 그대로 둔 거르기: " + kept.join(", ") : "") } : null;
+    S.olAtNote = chg.length ? { sig: sig, k: keys[keys.length - 1], t: "바로가기 「" + lbl + "」 자리가 보이도록 가리던 거르기만 풀었어요 — " + chg.join(", ") + (kept.length ? " · 그대로 둔 거르기: " + kept.join(", ") : "") } : null;
     setTimeout(function () {
       if (location.hash !== sig) return;
       dayStopRestore();
