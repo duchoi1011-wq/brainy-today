@@ -138,13 +138,21 @@ window.VA = (() => {
       throw stalled();
     }
     const T = c.currentTime + 0.4 + countMs / 1000, songToCtx = ms => T + (ms - S0) / 1000;
-    const out = c.createGain(); out.gain.value = 1; out.connect(c.destination); nodes.push(out);
+    const out = c.createGain(); out.gain.value = 1; nodes.push(out);
+    /* 반주 음량을 100% 넘게 키워도 소리가 찢어지지 않게 부드러운 리미터를 거친다 */
+    if (c.createDynamicsCompressor) {
+      const lim = c.createDynamicsCompressor();
+      lim.threshold.value = -3; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.1;
+      out.connect(lim); lim.connect(c.destination); nodes.push(lim);
+    } else out.connect(c.destination);
+    const mix = typeof prefOf === "function" ? prefOf() : { mrVol: 1.5, guideVol: 1 };
     if (mr) {
-      const b = c.createBufferSource(), g = c.createGain(); b.buffer = mr; g.gain.value = prefOf().mrVol; b.connect(g); g.connect(out);
+      const b = c.createBufferSource(), g = c.createGain(); b.buffer = mr; g.gain.value = mix.mrVol; b.connect(g); g.connect(out);
+      R.mrGain = g;
       const p0 = (tl.occ.find(x => Math.abs(x.startMs - sp.fromMs) < 1) || {}).pos;
       const off = VCSONG.sourceClock(s, tl, "mr", p0).fileMs(S0);
       if (off >= 0) b.start(T, off / 1000); else b.start(T - off / 1000, 0);
-      b.stop(songToCtx(END) + 0.05); nodes.push(b);
+      b.stop(songToCtx(END) + 0.05); nodes.push(b, g);
     } else {
       /* 반주 없음 — 딸깍: 카운트인 + 앞 여유 동안 매 박 */
       const tick = (t, down) => nodes.push(blip(songToCtx(t), down ? 1500 : 1000, 0.04, 0.25, "square", out));
@@ -158,7 +166,12 @@ window.VA = (() => {
       }
     }
     const sung = tl.notes.filter(x => x.sing && !x.tiedInto && x.startMs + 5 >= S0 && x.startMs < END);
-    if (o.mode === "guide" || o.guide) sung.forEach(x => nodes.push(blip(songToCtx(x.startMs), hz(x.midi), Math.min(x.durMs, 4000) / 1000 * 0.95, o.mode === "guide" ? 0.18 : prefOf().guideVol * 0.3, "triangle", out)));
+    if (o.mode === "guide" || o.guide) {
+      const guideBase = o.mode === "guide" ? 0.24 : 0.14, gg = c.createGain();
+      gg.gain.value = guideBase * mix.guideVol; gg.connect(out); nodes.push(gg);
+      R.guideGain = gg; R.guideBase = guideBase;
+      sung.forEach(x => nodes.push(blip(songToCtx(x.startMs), hz(x.midi), Math.min(x.durMs, 4000) / 1000 * 0.95, 1, "triangle", gg)));
+    }
     window.dispatchEvent(new CustomEvent("vc:schedule", { detail: { T, S0, END, sr: c.sampleRate, notes: sung.map(x => ({ midi: x.midi, at: songToCtx(x.startMs), dur: x.durMs / 1000, marks: x.marks, pos: x.pos })) } }));
     const D = await detector().catch(() => null);
     let lastDisplay=S0-countMs, loudUntil = 0, goodUntil = 0, quietSince = null, checkAt = 0, micHint = "";
@@ -206,6 +219,21 @@ window.VA = (() => {
       };
       R.raf = requestAnimationFrame(frame);
     });
+  }
+  /* 녹음 · 미리 듣기 중에도 반주 · 악보 음 음량을 바로 바꾼다 */
+  function setMix(o = {}){
+    const c = C;
+    if (RUN && !RUN.done && c) {
+      const now = c.currentTime;
+      if (o.mrVol != null && RUN.mrGain) RUN.mrGain.gain.setTargetAtTime(Math.max(0, Math.min(3, o.mrVol)), now, 0.015);
+      if (o.guideVol != null && RUN.guideGain) RUN.guideGain.gain.setTargetAtTime(Math.max(0, Math.min(2, o.guideVol)) * (RUN.guideBase || 0.2), now, 0.015);
+    }
+    if (CLIP && CLIP.guideGain && o.guideVol != null && c) {
+      CLIP.guideGain.gain.setTargetAtTime(0.2 * Math.max(0, Math.min(2, o.guideVol)), c.currentTime, 0.015);
+    }
+    if (media && o.mrVol != null && typeof CMP !== "undefined" && CMP.on && CMP.k === "mr") {
+      media.volume = Math.max(0, Math.min(1, o.mrVol));
+    }
   }
   function stopAll(msg){ if (RUN && !RUN.done) { RUN.kill?.(); if (msg) toast(msg); } releaseMic(); stopClip(); }
   const stopNow = () => { if (RUN && !RUN.done) RUN.stop(); };
@@ -346,7 +374,10 @@ window.VA = (() => {
     const ticket=clipTicket, c=ctx();
     if (c.state!=="running") await c.resume();
     if (ticket!==clipTicket) return null;
-    const at = c.currentTime + lead; CLIP = notes.map(x => blip(at + (x.startMs - fromMs) / 1000 / rate, hz(x.midi), x.durMs / 1000 / rate * 0.98, 0.2, "triangle"));
+    const at = c.currentTime + lead, g = c.createGain(), gv = typeof prefOf === "function" ? prefOf().guideVol : 1;
+    g.gain.value = 0.2 * Math.max(0, Math.min(2, gv)); g.connect(c.destination);
+    CLIP = notes.map(x => blip(at + (x.startMs - fromMs) / 1000 / rate, hz(x.midi), x.durMs / 1000 / rate * 0.98, 1, "triangle", g));
+    CLIP.push(g); CLIP.guideGain = g;
     return at;
   }
   async function recBuf(tid){ const k = "rec:" + tid; return buffer(k); }
@@ -378,5 +409,5 @@ window.VA = (() => {
       for (let bpm = Math.round(bpmHint * 0.8); bpm <= Math.round(bpmHint * 1.2); bpm++) { const lag = 6000 / bpm; let s = 0; for (let j = a; j + lag * 2 < z; j++) s += on[j] * (on[Math.round(j + lag)] + on[Math.round(j + lag * 2)]); if (s > bs) { bs = s; best = bpm; } } }
     return { startMs: first * 10, bpm: best, skipMs: first - any > 50 ? any * 10 : null };
   }
-  return { ctx, busy, outputTime, captureStart, detector, level, warm, playFile, mic, releaseMic, run, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
+  return { ctx, busy, outputTime, captureStart, detector, level, warm, playFile, mic, releaseMic, run, setMix, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
 })();

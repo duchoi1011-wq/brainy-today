@@ -582,6 +582,48 @@ await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 1
   noErrors();
 });
 
+await test(13, "녹음 반주 · 악보 음량 조절 — 기본 150%/100%(옛 자동저장 0.9 보정) · 0~300% 조절 · 녹음 중 실시간 변경 · 설정/오늘 동기화 · 320/390 넘침 없음", async () => {
+  const sid = await withSample({}, { mrVol: 0.9, guideVol: 0.35 });
+  /* 옛 판에서 음량 UI 없이 자동 저장된 0.9/0.35(volSet 없음)는 새 기본값 150%/100%로 시작한다 */
+  ok(await ev(`prefOf().mrVol === 1.5 && prefOf().guideVol === 1`), "기본 음량 150%/100% 아님: " + await ev(`JSON.stringify(volOf())`));
+  await nav("#today"); await sleep(150);
+  ok(/반주 150%/.test(await text("#view")), "오늘 설정 줄에 반주 150% 없음");
+  await nav(`#song/${sid}/sing/p1`); await sleep(300);
+  ok(await ev(`document.getElementById("sg-vol-panel").hidden`), "처음엔 아래 음량 칸이 접혀 있어야");
+  await click('[data-act="sg-vol"]');
+  ok(await ev(`!document.getElementById("sg-vol-panel").hidden`), "음량 단추로 안 열림");
+  /* 390 · 320에서 음량 칸을 연 상태에서도 넘침 없음 · 44px */
+  for (const w of [390, 320]) {
+    await emu(w, 844, false); await sleep(150);
+    const bad = await ev(`(() => { const W = document.documentElement.clientWidth, o = [];
+      if (document.documentElement.scrollWidth > W + 1) o.push("넘침 " + document.documentElement.scrollWidth);
+      document.querySelectorAll("#sg-foot .btn, #sg-foot .iconbtn, #sg-vol-panel .chip").forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.height < 43.5) o.push("작음 " + Math.round(r.height) + " " + e.textContent); if (r.right > W + 1) o.push("밖 " + e.textContent); });
+      return o; })()`);
+    ok(!bad.length, w + "px 음량 칸: " + bad.join(", "));
+  }
+  await emuOff();
+  /* 빠른 선택 250% → 서버 저장 + 모든 슬라이더 동기화 */
+  await click('#sg-vol-panel [data-act="vol-preset"][data-v="250"]');
+  await serverHas("vc.pref/main", "d.volSet === true && d.mrVol === 2.5", "서버에 반주 250% 저장");
+  ok(await ev(`document.querySelector('#sg-opts input[data-vol="mrVol"]').value === "250" && document.querySelector('#sg-opts output[data-vol-out="mrVol"]').textContent === "250%"`), "옵션 슬라이더 동기화");
+  /* 녹음 중 실시간 조절 (300% / 140%) */
+  await ev(`localStorage.setItem("__sing", "{}"); true`);
+  const before = await ev(`Object.keys(TAKES).length`);
+  await click('[data-act="sg-start"]');
+  await waitFor(`SING.st === "run" && !!document.querySelector('#sg-btns [data-act="sg-vol"]')`, 15000, "녹음 중 음량 단추");
+  await ev(`(() => {
+    const r1 = document.querySelector('#sg-vol-panel input[data-vol="mrVol"]'); r1.value = "300"; r1.dispatchEvent(new Event("input", { bubbles: true })); r1.dispatchEvent(new Event("change", { bubbles: true }));
+    const r2 = document.querySelector('#sg-vol-panel input[data-vol="guideVol"]'); r2.value = "140"; r2.dispatchEvent(new Event("input", { bubbles: true })); r2.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  })()`);
+  await serverHas("vc.pref/main", "d.mrVol === 3 && d.guideVol === 1.4", "녹음 중 변경 저장");
+  await waitFor(`Object.keys(TAKES).length > ${before} && location.hash.indexOf("/take/") > 0`, 40000, "녹음 끝");
+  /* 설정 화면에서도 같은 값 유지 */
+  await nav("#settings"); await sleep(200);
+  ok(await ev(`document.querySelector('#view input[data-vol="mrVol"]').value === "300" && document.querySelector('#view input[data-vol="guideVol"]').value === "140"`), "설정 화면 동기화");
+  noErrors();
+});
+
 chrome.close(); server.close();
 const fails = results.filter(r => r[2] !== "통과");
 console.log(`\n보컬 코치 화면: ${results.length - fails.length} 통과 · ${fails.length} 실패`);

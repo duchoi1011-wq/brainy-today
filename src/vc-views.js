@@ -139,7 +139,7 @@ VIEWS.today = () => {
     ${habitSetupCard()}
     ${S.length ? `<section><div class="sec-t"><span>${IC.star}내 곡</span><a class="btn ghost" href="#add">${IC.plus} 곡 넣기</a></div><div class="listgap">${mine.map(songRow).join("")}</div></section>` : ""}
     <section class="card flat stack tight"><div class="sec-t">이번 주</div><p class="small num">${wk.length ? `녹음 ${wk.length}번 · 소절 반복 ${wk.filter(t => t.scope !== "all").length}번 · 점수 ${wa[0].res.total}${wa.length > 1 ? ` → ${wa[wa.length - 1].res.total}` : ""}` : "아직 이번 주 녹음이 없어요"}</p></section>
-    <a class="songrow" href="#settings">${IC.gear}<span class="t"><b>설정</b><span class="tiny muted">${lat == null ? "지연 아직 안 맞춤 — 한 번 맞추면 박자 판정이 정확해져요" : "지연 " + lat + "ms 맞춤"} · 앞 여유 ${preName(prefOf().preBars)}</span></span>${icx("chev", "chev")}</a>`;
+    <a class="songrow" href="#settings">${IC.gear}<span class="t"><b>설정</b><span class="tiny muted">${lat == null ? "지연 아직 안 맞춤 — 한 번 맞추면 박자 판정이 정확해져요" : "지연 " + lat + "ms 맞춤"} · 앞 여유 ${preName(prefOf().preBars)} · 반주 ${Math.round(prefOf().mrVol * 100)}%</span></span>${icx("chev", "chev")}</a>`;
 };
 const preName = v => v === 0 ? "없음" : v === 1 || v === 2 ? v + "마디" : "자동";
 function coverArt(s){
@@ -451,7 +451,34 @@ ACT["cmp-volume"] = b => {
 function updateRecVolume(){
   document.querySelectorAll(".cmp-gain").forEach(el => { el.querySelector("input").value = CMP.volume; el.querySelector("output").textContent = CMP.volume + "%"; });
 }
+const MR_PRESETS = [100, 150, 200, 250];
+function volControls(o = {}){
+  const P = prefOf(), mr = Math.round(P.mrVol * 100), gd = Math.round(P.guideVol * 100);
+  return `<div class="vol-box${o.compact ? " compact" : ""}">
+    <label class="vol-row num"><span>반주(MR)</span><input type="range" class="vol-range" data-vol="mrVol" min="0" max="300" step="10" value="${mr}" aria-label="녹음 반주 음량"><output data-vol-out="mrVol">${mr}%</output></label>
+    <div class="chips vol-presets" role="group" aria-label="반주 음량 빠른 선택">${MR_PRESETS.map(v => `<button type="button" class="chip" data-act="vol-preset" data-v="${v}" aria-pressed="${mr === v}">${v}%</button>`).join("")}</div>
+    <label class="vol-row num"><span>악보 음</span><input type="range" class="vol-range" data-vol="guideVol" min="0" max="200" step="10" value="${gd}" aria-label="악보 음 음량"><output data-vol-out="guideVol">${gd}%</output></label>
+    ${o.note ? `<p class="limit">${esc(o.note)}</p>` : ""}</div>`;
+}
+function syncVolUI(){
+  const P = prefOf(), mr = Math.round(P.mrVol * 100), gd = Math.round(P.guideVol * 100);
+  document.querySelectorAll('input[data-vol="mrVol"]').forEach(el => { el.value = mr; });
+  document.querySelectorAll('output[data-vol-out="mrVol"]').forEach(el => { el.textContent = mr + "%"; });
+  document.querySelectorAll('input[data-vol="guideVol"]').forEach(el => { el.value = gd; });
+  document.querySelectorAll('output[data-vol-out="guideVol"]').forEach(el => { el.textContent = gd + "%"; });
+  document.querySelectorAll('[data-act="vol-preset"]').forEach(b => { b.setAttribute("aria-pressed", String(+b.dataset.v === mr)); });
+  document.querySelectorAll('[data-act="sg-vol"]').forEach(b => { b.setAttribute("aria-label", `반주 음량 ${mr}% · 악보 음 ${gd}% 조절`); });
+}
+ACT["vol-preset"] = b => { setVol({ mrVol: +b.dataset.v / 100 }, true); syncVolUI(); };
+ACT["sg-vol"] = b => {
+  const p = document.getElementById("sg-vol-panel"); if (!p) return;
+  p.hidden = !p.hidden; b.setAttribute("aria-expanded", String(!p.hidden));
+  b.classList.toggle("on", !p.hidden);
+};
 document.addEventListener("change", e=>{
+  if (e.target.matches?.(".vol-range")) {
+    setVol({ [e.target.dataset.vol]: +e.target.value / 100 }, true); syncVolUI(); return;
+  }
   if (e.target.matches?.(".cmp-rate")) {
     const rate=Number(e.target.value);
     if (!LISTEN_RATES.includes(rate) || CMP.rate===rate) return;
@@ -482,7 +509,9 @@ function cmpDrop(range){
 }
 document.addEventListener("input", e => {
   const r = e.target;
-  if (r.matches?.(".cmp-level")) {
+  if (r.matches?.(".vol-range")) {
+    setVol({ [r.dataset.vol]: +r.value / 100 }, false); syncVolUI();
+  } else if (r.matches?.(".cmp-level")) {
     CMP.volume = +r.value; updateRecVolume();
     if (CMP.player && CMP.k.startsWith("rec:")) CMP.player.muted = CMP.volume === 0;
   } else if (r.matches?.(".cmp-range")) {
@@ -611,6 +640,7 @@ VIEWS.sing = r => {
           <button class="chip" data-act="sg-mode" data-v="none" aria-pressed="${SING.mode === "none"}">딸깍만</button>
           ${hasMr ? `<button class="chip" data-act="sg-guide" aria-pressed="${SING.guide}">+ 악보 음 작게</button>` : ""}</div>
           ${!s.mr ? `<p class="limit" style="margin-top:6px">MR 이 없어요 — <a href="#song/${sid}/check/mr">MR 넣기</a></p>` : !hasMr ? `<p class="limit" style="margin-top:6px">MR 은 넣은 기기에만 있어요(2단계에서 기기 사이 옮김).</p>` : !s.mr.set ? `<p class="limit" style="margin-top:6px">MR 1마디 자리를 아직 귀로 확인 안 했어요 — <a href="#song/${sid}/check/mr">맞추기</a></p>` : ""}</div>
+        <div><div class="sec-t">반주 · 음량</div>${volControls({ note: "녹음할 때 반주가 작으면 150~250%로 올려 보세요. 녹음 중에도 아래 🔊 단추로 바로 조절돼요." })}</div>
         ${sc.kind !== "all" ? `<div><div class="sec-t">반복</div><div class="chips">${[1, 3, 5].map(n => `<button class="chip" data-act="sg-reps" data-v="${n}" aria-pressed="${SING.reps === n}">${n}번</button>`).join("")}</div></div>` : ""}
         ${pre}
         <div class="legend"><span><i class="t"></i>악보 음</span><span><i class="v"></i>내 목소리</span><span>파란 칸 = 연습 포인트 · 한 마디 앞에서 알려 줘요</span></div>
@@ -627,8 +657,9 @@ SHEET.sing = r => { const s = songOf(r.sid), sc = s && scopeOf(s, r.scope); if (
   const listen=(k,act,title)=>`<button class="btn" data-act="${act}" data-preview="${k}" data-title="${title}" aria-pressed="false">${IC.play} ${title} 듣기</button>`;
   return `<div class="foot" id="sg-foot" data-sid="${esc(s.id)}" data-a="${sc.kind === "all" ? sc.first : sc.from}" data-from="${Math.round(sp.startMs)}" data-to="${Math.round(sp.endMs)}" data-k="${hasMr ? "mr" : hasOrig ? "orig" : "score"}">
     ${ready ? `<div class="sg-preview" role="group" aria-label="녹음 전 미리 듣기">${hasOrig?listen("orig","orig-first","원곡"):""}${hasMr?listen("mr","preview-mr","반주"):""}${listen("score","preview-score","악보 음만")}</div>` : ""}
+    <div class="sg-vol-panel" id="sg-vol-panel" hidden>${volControls({ compact: true, note: "녹음 중에도 바로 조절돼요 · 100% 넘겨도 찢어짐 방지" })}</div>
     <div class="row" id="sg-status"${ready && (hasMr || hasOrig) && (hasOrig || !originalRange(tl, sc.from, sc.to)) ? " hidden" : ""}><span id="sg-rec" class="tiny muted">${ready ? "시작하면 녹음해요" : ""}</span><span class="sp"></span>${ready && !hasOrig && originalRange(tl, sc.from, sc.to) ? `<a class="tiny" href="#song/${esc(s.id)}/check/orig">${s.original ? "원곡 다시 넣기" : "원곡 넣기"}</a>` : ""}<span id="sg-rep" class="tiny muted num"></span></div>
-    <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}<button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}"><span class="rec-dot" aria-hidden="true"></span> 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
+    <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}<button type="button" class="iconbtn sg-vol-btn" data-act="sg-vol" aria-expanded="false" aria-label="반주 음량 ${Math.round(prefOf().mrVol * 100)}% · 악보 음 ${Math.round(prefOf().guideVol * 100)}% 조절">${IC.vol}</button><button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}"><span class="rec-dot" aria-hidden="true"></span> 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
 /* 음정 길 높이 — 화면 높이에 맞춰 한 화면에. 넓은 화면은 가사까지 차도록 크게(320~620), 폰은 300 안팎(200~300)으로 두고
    그 아래 가사 두 줄 + 노란 「바꿀 한 가지」까지 시작 단추 위에 보이게 (전엔 폰 375px 에 거의 빈 칸 — 노란 칸이 화면 밖) */
 function fitLane(){ const cv = document.getElementById("sg-lane"); if (!cv) return; const wide = window.innerWidth >= 1024;
@@ -852,7 +883,8 @@ async function recordGroup(b){
   const status = document.getElementById("sg-status"); if (status) { status.hidden = false; status.querySelector("a")?.remove(); }
   SING.st = "run"; SING.stopAsked = false;
   for (let rep = 1; rep <= reps && !SING.stopAsked; rep++) {
-    if (btns) btns.innerHTML = `<button class="btn big" data-act="sg-again">${IC.again} 처음부터 다시</button><button class="btn pri big grow" data-act="sg-stop">${IC.stop} 멈추고 판정</button>`;
+    const volOpen = document.getElementById("sg-vol-panel") && !document.getElementById("sg-vol-panel").hidden;
+    if (btns) btns.innerHTML = `<button type="button" class="iconbtn sg-vol-btn${volOpen ? " on" : ""}" data-act="sg-vol" aria-expanded="${volOpen}" aria-label="반주 음량 ${Math.round(prefOf().mrVol * 100)}% · 악보 음 ${Math.round(prefOf().guideVol * 100)}% 조절">${IC.vol}</button><button class="btn big" data-act="sg-again">${IC.again} 처음부터 다시</button><button class="btn pri big grow" data-act="sg-stop">${IC.stop} 멈추고 판정</button>`;
     if (repEl) repEl.textContent = reps > 1 ? `${rep} / ${reps}번째` : "";
     const voice = [], done = {};
     singPaint(s, tl, sp, {songMs:sp.startMs,voice,done});
@@ -868,7 +900,7 @@ async function recordGroup(b){
     if (SING.again) { rep--; continue; }   /* ⟲ — 이번 회는 버리고 같은 회를 다시 */
     if (!out.samples.length || out.stopMs<=sp.startMs) { SING.st="ready"; render(); return; }
     if (out.interrupted) toast("마이크 연결이 끊겨 녹음된 부분까지만 채점해요.");
-    SING.st = "measure"; if (btns) btns.innerHTML=""; if (rec) { rec.className = "tiny muted"; rec.textContent = "재는 중…"; } singPaint(s, tl, sp, { songMs: out.stopMs, voice, done });
+    SING.st = "measure"; if (btns) btns.innerHTML=""; const vp = document.getElementById("sg-vol-panel"); if (vp) vp.hidden = true; if (rec) { rec.className = "tiny muted"; rec.textContent = "재는 중…"; } singPaint(s, tl, sp, { songMs: out.stopMs, voice, done });
     await new Promise(r0 => setTimeout(r0, 30));
     const t = await measureTake(s, tl, sc, sp, out, det, { group, rep, reps, mode: SING.mode, retryOf:b.dataset.retryOf });
     takes.push(t);
@@ -1147,6 +1179,8 @@ VIEWS.settings = () => {
       <div class="row"><span class="small">지금 값</span><b class="num">${P.latencyMs == null ? "아직 안 맞춤" : P.latencyMs + "ms"}</b>${P.latencyAt ? `<span class="tiny muted">${md(P.latencyAt)}</span>` : ""}</div>
       <button class="btn pri" data-act="cal-go" ${CAL.st === "run" ? "disabled" : ""}>${CAL.st === "run" ? "듣는 중…" : IC.play + " 딸깍 8번으로 맞추기"}</button>
       <p class="small num" id="cal-msg" aria-live="polite">${esc(CAL.msg)}</p></section>
+    <section class="card stack"><div class="sec-t">소리 · 음량</div>
+      ${volControls({ note: "녹음할 때 반주가 작게 들리면 150~250%로 올려 보세요. 100%를 넘겨도 소리가 찢어지지 않게 자동 조절해요." })}</section>
     <section class="card stack"><div class="sec-t">소절 · 마디 연습</div>
       <div><span class="small">앞 여유</span><div class="chips">${["auto", 0, 1, 2].map(v => `<button class="chip" data-act="pre-set" data-v="${v}" aria-pressed="${P.preBars === v}">${preName(v)}</button>`).join("")}</div></div>
       <div><span class="small">마디 연습 반복 기본</span><div class="chips">${[1, 3, 5].map(n => `<button class="chip" data-act="reps-set" data-v="${n}" aria-pressed="${P.reps === n}">${n}번</button>`).join("")}</div></div>

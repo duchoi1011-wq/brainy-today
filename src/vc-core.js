@@ -23,11 +23,34 @@ const IC = (() => { const s = (d, fill) => `<svg class="ic" viewBox="0 0 24 24" 
     star: s(star, 1), starO: s(star), gear: s('<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'),
     score: s('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M11 17.5V12l4-1"/><circle cx="9.3" cy="17.5" r="1.7"/>'),
     mr: s('<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><path d="M20 18a2 2 0 0 1-2 2h-1v-6h3zM4 18a2 2 0 0 0 2 2h1v-6H4z"/>'), orig: s('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/>'),
-    log: s('<path d="M4 17l5-5 4 4 7-7"/><path d="M15 9h5v5"/>'), lyric: s('<path d="M5 7h14M5 12h10M5 17h7"/>') }; })();
+    log: s('<path d="M4 17l5-5 4 4 7-7"/><path d="M15 9h5v5"/>'), lyric: s('<path d="M5 7h14M5 12h10M5 17h7"/>'),
+    vol: s('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>') }; })();
 const icx = (n, c) => IC[n].replace('class="ic"', 'class="ic ' + c + '"');
 /* 가사 잇기 — 한글은 붙여(「크게 불러」), 영어는 띄워 */
 const lyJoin = L => { const a = L.filter(Boolean); return a.join(/[가-힣]/.test(a.join("")) ? "" : " ").replace(/- +/g, "").replace(/-$/, ""); };
-const prefOf = () => Object.assign({ latencyMs: null, preBars: "auto", reps: 3, mrVol: 0.9, guideVol: 0.35 }, PREF || {});
+/* 녹음 반주(MR) 음량은 마이크가 켜질 때 기기 출력이 줄어드는 점을 고려해 기본 150%(1.5), 0~300%(0~3.0)까지 조절한다.
+   예전 판에서 음량 UI 없이 자동 저장된 mrVol(0.9) · guideVol(0.35)은 volSet 표시가 없으므로 새 기본값을 쓴다. */
+const VOL_DEF = { mrVol: 1.5, guideVol: 1 };
+const clampVol = (v, max, def) => { const n = Number(v); return Number.isFinite(n) ? Math.round(Math.max(0, Math.min(max, n)) * 100) / 100 : def; };
+function volOf(){
+  const src = PREF && PREF.volSet ? PREF : lsGet("vc.vol", null);
+  if (!src || !src.volSet) return Object.assign({}, VOL_DEF);
+  return { mrVol: clampVol(src.mrVol, 3, VOL_DEF.mrVol), guideVol: clampVol(src.guideVol, 2, VOL_DEF.guideVol) };
+}
+const prefOf = () => Object.assign({ latencyMs: null, preBars: "auto", reps: 3 }, PREF || {}, volOf());
+function setVol(patch, persist){
+  const cur = volOf();
+  const next = {
+    mrVol: "mrVol" in patch ? clampVol(patch.mrVol, 3, cur.mrVol) : cur.mrVol,
+    guideVol: "guideVol" in patch ? clampVol(patch.guideVol, 2, cur.guideVol) : cur.guideVol,
+    volSet: true
+  };
+  lsPut("vc.vol", next);
+  PREF = Object.assign(prefOf(), next);
+  if (window.VA && VA.setMix) VA.setMix(next);
+  if (persist && LIVE.pref) return savePref(next);
+  return Promise.resolve(true);
+}
 
 function toast(m){ const t = document.getElementById("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3800); }
 

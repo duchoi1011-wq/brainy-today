@@ -531,4 +531,14 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .sg-preview .btn{background:transparent;border-color:transparent;min-width:0}
 #sg-foot .sg-preview .btn[aria-pressed=true]{background:var(--surface);color:var(--accent);border-color:var(--line);box-shadow:0 1px 4px #28234112}
 .rec-dot{width:13px;height:13px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px #ffffff38;margin-inline:3px}
-@media(max-width:359px){#sg-foot .sg-preview .btn{font-size:12px;padding:0 2px}#sg-foot .sg-preview .btn .ic{display:none}#sg-clip button{font-size:12px}}
+.vol-box{display:flex;flex-direction:column;gap:8px;min-width:0}
+.vol-box.compact{gap:6px}
+.vol-row{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);min-width:0}
+.vol-row>span{flex:0 0 64px;font-weight:600;color:var(--muted)}
+.vol-range{flex:1 1 0;min-width:0;width:100%;margin:0;height:36px;accent-color:var(--accent);cursor:pointer;touch-action:pan-y}
+.vol-row output{flex:0 0 4.5ch;text-align:right;font-weight:700;color:var(--ink)}
+.vol-presets .chip{flex:1 1 0;min-width:0;padding:0 6px;justify-content:center}
+.sg-vol-panel{padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.sg-vol-panel[hidden]{display:none}
+.sg-vol-btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+@media(max-width:359px){#sg-foot .sg-preview .btn{font-size:12px;padding:0 2px}#sg-foot .sg-preview .btn .ic{display:none}#sg-clip button{font-size:12px}#sg-btns{gap:5px}.cmp-rate{width:62px;font-size:14px}}
