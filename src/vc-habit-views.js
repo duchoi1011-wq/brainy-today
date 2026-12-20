@@ -171,7 +171,7 @@ function habitFocusCard(F){
   const s = F.s, sc = scopeOf(s, F.scope), p = HBP[F.id], reps = sc.idx || sc.kind === "all" ? 1 : prefOf().reps;
   let mins = 0; try { const sp = VCSONG.span(tlOf(s), sc.from, sc.to, 0); mins = Math.max(1, Math.round(((sp.endMs - sp.startMs) * reps * 2 + 60000) / 60000)); } catch (e) {}
   const avg = F.fails ? Math.round(F.cnt / F.fails * 10) / 10 : 0;
-  return `<section class="card hero stack" id="hb-focus"><p class="sub">오늘의 연습${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${esc(s.title)}<span class="focus-part">${esc(sc.label)}</span></p>
+  return `<section class="card hero stack" id="hb-focus"><p class="sub">오늘의 연습${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${coverArt(s)}${esc(s.title)}<span class="focus-part">${esc(sc.label)}</span></p>
     <div class="mark sm"><b>${esc(p.name)}</b><p>${esc(p.tip)}</p></div>
     <p class="small num">최근 ${F.tries}번 중 <b>${F.fails}번</b> 감지 · 감지된 녹음당 평균 ${avg}회</p>
     <a class="btn pri big full" href="#song/${esc(s.id)}/sing/${esc(F.scope)}">${IC.play} 연습 시작${reps > 1 ? ` · ${reps}번 반복` : ""}</a>

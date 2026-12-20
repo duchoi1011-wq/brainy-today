@@ -11,7 +11,7 @@ const weekAgo = () => new Date(Date.now() - 7 * 86400000).toISOString();
 /* ── 음정 길 그리기 (canvas) — 악보 음 막대 + 내 목소리 선(+ 지난번 점선) · 지금 줄 · 포인트 구역 ── */
 function drawLane(cv, o){
   const studio=cv.id==="sg-lane";
-  const colors={"--accent":"#77f5d9","--target":"#b2a2ff","--target-line":"#ccbeff","--muted":"#dcd9fc","--line":"#484369","--now":"#f8f7ff","--zone":"#322d5e","--voice":"#5df4cc"};
+  const colors={"--accent":"#ff9279","--target":"#aeb9c8","--target-line":"#cbd3dd","--muted":"#e0e2e6","--line":"#414549","--now":"#f8f8f7","--zone":"#30353a","--voice":"#ff876c"};
   const tone=k=>(studio && colors[k])||cssv(k);
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || cv.parentNode.clientWidth || 360, H = o.h || 200;
   cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -32,7 +32,7 @@ function drawLane(cv, o){
   const stc = { none: tone("--muted"), ok: tone("--ok"), warn: tone("--warn"), bad: tone("--bad") }, bh = Math.max(10, Math.min(18, (H - 28) / (hi - lo) * 0.7));   /* 막대 두께는 칸 높이를 따라 */
   N.forEach(x => { const x0 = X(x.startMs), x1 = X(x.startMs + x.durMs), y = Y(x.midi); if (x1 < 0 || x0 > W) return;
     const active=o.now!=null && x.startMs<=o.now && o.now<x.startMs+x.durMs;
-    g.fillStyle = active ? (studio ? "#faf7ff" : tone("--accent")) : x.st ? stc[x.st] + "33" : tone("--target"); g.strokeStyle = x.st ? stc[x.st] : tone("--target-line"); g.lineWidth = 1;
+    g.fillStyle = active ? (studio ? "#fffefa" : tone("--accent")) : x.st ? stc[x.st] + "33" : tone("--target"); g.strokeStyle = x.st ? stc[x.st] : tone("--target-line"); g.lineWidth = 1;
     g.beginPath(); g.roundRect ? g.roundRect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh, 3) : g.rect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh); g.fill(); g.stroke();
     if (!o.cues && x.lyric && x1 - x0 > 14) { g.fillStyle = tone("--muted"); g.font = "12px " + tone("--g-font"); g.fillText(String(x.lyric).slice(0, 6), x0 + 2, y + bh / 2 + 14 > H ? y - bh / 2 - 4 : y + bh / 2 + 14); } });
   if (o.cues) {
@@ -53,7 +53,7 @@ function drawLane(cv, o){
   if (o.dots) o.dots.forEach(d => { g.fillStyle = stc[d.st] || tone("--voice"); g.beginPath(); g.arc(X(d.t), Y(d.midi), 4, 0, 7); g.fill(); });
   if (studio) {
     g.shadowColor="#87ffec";g.shadowBlur=7;
-    const x=X(o.now);g.fillStyle="#f8f7ff";g.beginPath();g.arc(x,6,3.5,0,Math.PI*2);g.fill();
+    const x=X(o.now);g.fillStyle="#f8f8f7";g.beginPath();g.arc(x,6,3.5,0,Math.PI*2);g.fill();
   }
   if (o.now != null) { g.strokeStyle = tone("--now"); g.lineWidth = 2; g.beginPath(); g.moveTo(X(o.now), 0); g.lineTo(X(o.now), H); g.stroke(); }
 }
@@ -119,7 +119,7 @@ VIEWS.today = () => {
   else if (L && ls) { const sc = takeScope(ls, L), ch = L.fb && L.fb.data && L.fb.data.change, reps = L.scope === "all" || sc.idx ? 1 : prefOf().reps;
     const cm = ch && ch.m ? (L.res.measures || []).find(m => m.pos === +ch.m && !m.empty) : null;
     let mins = 0; try { const tl = tlOf(ls), sp = VCSONG.span(tl, sc.kind === "all" ? sc.first : sc.from, sc.to, sc.kind === "all" ? "all" : 0); mins = Math.max(1, Math.round(((sp.endMs - sp.startMs) * reps * 2 + 60000) / 60000)); } catch (e) {}
-    one = `<section class="card hero stack"><p class="sub">오늘 한 가지${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${esc(ls.title)} · ${esc(sc.label)}</p>
+    one = `<section class="card hero stack"><p class="sub">오늘 한 가지${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${coverArt(ls)}${esc(ls.title)} · ${esc(sc.label)}</p>
       ${ch ? `<div class="mark sm"><b>지난번 바꿀 한 가지</b><p>${esc(ch.text || "")}</p></div>` : ""}
       <p class="small num">${cm ? `<span class="muted">지난번</span> <b>${esc(cm.label)}마디 ${cm.score ?? "—"}점</b> <span class="muted">→ 목표 85점 이상</span>` : `<span class="muted">지난번 ${md(L.at)}</span> <b>${L.res.total}점</b> <span class="muted">· 음정 ${L.res.pitch} · 박자 ${L.res.timing == null ? "—" : L.res.timing}</span>`}</p>
       <a class="btn pri big full" href="#song/${esc(ls.id)}/sing/${esc(L.scope)}">${esc(sc.label)} 부르기${reps > 1 ? ` · ${reps}번 반복` : ""}</a>
@@ -142,9 +142,12 @@ VIEWS.today = () => {
     <a class="songrow" href="#settings">${IC.gear}<span class="t"><b>설정</b><span class="tiny muted">${lat == null ? "지연 아직 안 맞춤 — 한 번 맞추면 박자 판정이 정확해져요" : "지연 " + lat + "ms 맞춤"} · 앞 여유 ${preName(prefOf().preBars)}</span></span>${icx("chev", "chev")}</a>`;
 };
 const preName = v => v === 0 ? "없음" : v === 1 || v === 2 ? v + "마디" : "자동";
+function coverArt(s){
+  return /^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(s.cover || "") ?
+    `<img class="cover" alt="" src="${s.cover}">` : "";
+}
 function songRow(s){
-  const hue=[...s.id].reduce((acc,x)=>(acc*31+x.charCodeAt(0))%360,0);
-  const cover=`<span class="cover" style="--hue:${hue}deg" aria-hidden="true">${s.star ? IC.star : IC.starO}</span>`;
+  const cover=coverArt(s) || `<span class="cover" aria-hidden="true">${IC.song || IC.starO}</span>`;
   const T = takeList(s.id).filter(t => t.res && !t.res.silent), l = T[0], p = T.find(t=>t!==l && t.scope===l.scope && t.res.version===l.res.version), sc = s.score || {}, wk = l && weakOf(s, l);
   const st = sc.status === "reading" ? `<span class="st none">● 읽는 중</span>` : sc.status === "draft" ? `<span class="st none">악보 확인 ${((sc.unsure || []).length - (sc.done || []).length) || ""}</span>` : sc.status === "err" ? `<span class="st bad">✕ 못 읽음</span>`
     : wk ? `<span class="st ${wk.st}">${ST_ICON[wk.st]} ${esc(wk.name)}</span>` : l ? `<span class="st ok">✓ ${l.res.total}</span>` : "";

@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-title" content="보컬 코치">
 <meta name="application-name" content="보컬 코치">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F6F6FC" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111121" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="vc-icon-180.png?v=voice2">
-<link rel="icon" type="image/png" sizes="192x192" href="vc-icon-192.png?v=voice2">
-<link rel="icon" type="image/png" sizes="64x64" href="vc-icon-64.png?v=voice2">
+<meta name="theme-color" content="#F6F6F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111213" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="vc-icon-180.png?v=voice3">
+<link rel="icon" type="image/png" sizes="192x192" href="vc-icon-192.png?v=voice3">
+<link rel="icon" type="image/png" sizes="64x64" href="vc-icon-64.png?v=voice3">
 <link rel="manifest" href="manifest.webmanifest">
 <title>보컬 코치</title>
 <style>
@@ -181,8 +181,8 @@ textarea.ln-field { resize: vertical; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "e85e1b5c7a"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
-<script src="../shim.js?v=e85e1b5c7a"></script>
+<script>window.BRAINY_VERSION = "5d2a9c8c20"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
+<script src="../shim.js?v=5d2a9c8c20"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -994,39 +994,41 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 #sg-clip [data-act=clip-clear]{flex:0 0 40px;font-size:21px}
 #sg-clip :disabled{color:var(--muted);opacity:.65}
 
-/* 보컬 코치 · 악보는 라벤더, 내 목소리는 민트, 판정은 기존 신호색을 쓴다. */
+/* 원곡 커버와 흑연색 바탕, 목소리와 녹음은 코랄 */
 :root{
- --bg:#f6f6fc;--surface:#fff;--surface-2:#eeeefa;--ink:#1c1934;--muted:#64617b;
- --line:#e2e1ef;--line-strong:#aaa7c2;--accent:#623aca;--accent-ink:#fff;
- --voice:#007c6d;--voice-old:#908aa7;--target:#dcd6fd;--target-line:#8679bd;--zone:#eeeaff;--now:#372674;
- --mark:#eae6ff;--mark-ink:#38247f;--r-card:19px;--r-cell:12px;
- --shadow:0 6px 24px #27214c0a;--sheet-shadow:0 -8px 32px #2520520c;
+ --bg:#f6f6f5;--surface:#fff;--surface-2:#efefed;--ink:#191a1d;--muted:#646568;
+ --line:#e5e5e3;--line-strong:#a7a8aa;--accent:#202124;--accent-ink:#fff;
+ --voice:#ba3820;--voice-old:#898989;--target:#dcdfe3;--target-line:#888e98;--zone:#e9e9e7;--now:#1c1d1f;
+ --mark:#f8e9df;--mark-ink:#813c24;--r-card:19px;--r-cell:12px;
+ --shadow:0 4px 16px #16181908;--sheet-shadow:0 -8px 32px #1818180a;
 }
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
- --bg:#111121;--surface:#1c1b31;--surface-2:#292742;--ink:#faf9ff;--muted:#b1aec8;--line:#34324e;--line-strong:#625d86;
- --accent:#bcaaff;--accent-ink:#211349;--voice:#5df4cc;--target:#534875;--target-line:#b2a2ff;--zone:#2e284c;--now:#fff;--mark:#33295a;--mark-ink:#e9e1ff;
+ --bg:#111213;--surface:#1c1d1e;--surface-2:#292a2c;--ink:#fafaf9;--muted:#b6b6b5;--line:#343537;--line-strong:#636569;
+ --accent:#fafaf8;--accent-ink:#161719;--voice:#ff9479;--target:#434b54;--target-line:#aeb9c8;--zone:#303336;--now:#fff;--mark:#462c25;--mark-ink:#ffd9ca;
 }}
 #hd .hd-row:not(:has(.back)) .brand{position:relative;padding-left:45px}
-#hd .hd-row:not(:has(.back)) .brand:before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:11px;background:center/cover url(vc-icon-64.png?v=voice2)}
+#hd .hd-row:not(:has(.back)) .brand:before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:11px;background:center/cover url(vc-icon-64.png?v=voice3)}
 .btn,.chip,.cmp-rate,#sg-clip button{border-radius:13px}
-.btn.pri{box-shadow:0 3px 9px #4625aa1a}
+.btn.pri{box-shadow:0 3px 9px #11111112}
 #tabbar a.on{background:var(--zone);border-radius:16px}
 #tabbar a.on .ic{stroke-width:2.4}
 .card:not(.flat),.songrow{box-shadow:var(--shadow)}
 .card.hero{
- background:radial-gradient(ellipse 80% 60% at 105% 0%,#8c5af2 0%,transparent 85%),linear-gradient(130deg,#211742,#352166 62%,#231945);color:white;
- isolation:isolate;position:relative;overflow:hidden;border:none;border-radius:24px;padding:22px;gap:13px;box-shadow:0 10px 25px #391e831c
+ background:linear-gradient(120deg,#17181a,#2e3033);color:white;
+ isolation:isolate;position:relative;overflow:hidden;border:none;border-radius:24px;padding:22px;gap:13px;box-shadow:0 10px 25px #14141318
 }
-.hero:before{content:"";position:absolute;z-index:-1;pointer-events:none;right:-66px;top:-112px;width:260px;height:250px;border-radius:43%;transform:rotate(33deg) skew(-10deg);background:repeating-radial-gradient(ellipse 50% 44%,transparent 0 6px,#dddcff38 6.5px 7.6px,transparent 8px 9px);mask-image:linear-gradient(90deg,transparent,#000)}
-.hero .sub,.hero .muted,.hero .small{color:#ddd8fa}
-.hero .sub{font-weight:600;color:#8af9df}
+.cover{object-fit:cover;object-position:57% center;background:#28292c}
+.hero .lead .cover{float:left;width:62px;height:62px;border-radius:12px;margin-right:14px;box-shadow:0 3px 12px #0004}
+@media(max-width:360px){.hero .lead .cover{width:48px;height:48px;margin-right:9px}.hero .lead:has(img){font-size:21px}}
+.hero .sub,.hero .muted,.hero .small{color:#d7d7d6}
+.hero .sub{font-weight:600;color:#dddedc}
 .hero .lead{font-size:clamp(24px,4vw,32px);letter-spacing:-.035em;max-width:94%}
-.hero .focus-part{display:block;font-size:16px;color:#e2d9ff;margin-top:4px;letter-spacing:0}
+.hero .focus-part{display:block;font-size:16px;color:#d7d7d7;margin-top:4px;letter-spacing:0}
 .hero .mark{background:#ffffff12;border:1px solid #ffffff26;color:#fff;border-radius:15px;padding:13px 15px}
-.hero .mark b{color:#99f5e3;display:block;margin-bottom:4px}
-.hero .mark p{color:#faf9ff;line-height:1.55}
+.hero .mark b{color:#f4f4f2;display:block;margin-bottom:4px}
+.hero .mark p{color:#fafafa;line-height:1.55}
 .hero .btn{background:#ffffff0d;border-color:#ffffff47;color:white;box-shadow:none}
-.hero .btn.pri{background:#77f5d9;border-color:transparent;color:#172043}
+.hero .btn.pri{background:#ffffff;border-color:transparent;color:#18191a}
 .hero .btn:not(.pri):hover{background:#ffffff26}
 #hb-focus{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px 8px}
 #hb-focus>:not(a),#hb-focus>a:only-of-type{grid-column:1/-1}
@@ -1040,15 +1042,15 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 }
 .song-track{display:grid;grid-template-columns:50px minmax(0,1fr);gap:5px 13px;padding:13px 14px}
 .song-track .cover{grid-column:1;grid-row:1/3;display:grid;place-items:center;width:50px;height:50px;border-radius:14px;overflow:hidden;color:white;
- background:repeating-radial-gradient(ellipse 68% 55% at 15% 120%,transparent 0 3px,#ffffff47 3.5px 4.5px),radial-gradient(at 90% 10%,#85ffe2,transparent 60%),linear-gradient(145deg,#986eff,#301374);filter:hue-rotate(var(--hue))}
+ background:#262729}
 .song-track .t{grid-column:2;grid-row:1}
 .song-track>.st{grid-column:2;justify-self:start;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:left}
 .song-track .t:only-child,.song-track .t:last-child{grid-row:1/3}
 .group .songrow{box-shadow:none}
-.sing-main .lane-box{isolation:isolate;background:linear-gradient(140deg,#1c1839,#18172c 65%,#242045);border:0;box-shadow:0 6px 18px #21194417}
-.sing-main .lane-box .cue,#sg-rest{background:#25203cef;color:#fff;border:1px solid #ffffff38;box-shadow:0 2px 12px #06041626}
-.sing-main .lane-box .cue .pt{background:#493c78;color:#e6e1ff}
-.sing-main .lane-box .wait{color:#8cf9df}
+.sing-main .lane-box{isolation:isolate;background:linear-gradient(140deg,#222528,#191a1c 65%,#232528);border:0;box-shadow:0 6px 18px #17181717}
+.sing-main .lane-box .cue,#sg-rest{background:#28292bef;color:#fff;border:1px solid #ffffff38;box-shadow:0 2px 12px #06041626}
+.sing-main .lane-box .cue .pt{background:#45474a;color:#f1f1ef}
+.sing-main .lane-box .wait{color:#ffac97}
 .mstrip i.cur{background:var(--accent)}
 #sg-clip button{background:var(--surface);border-color:var(--line);font-size:14px}
 #sg-clip [aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
@@ -4325,7 +4327,7 @@ const weekAgo = () => new Date(Date.now() - 7 * 86400000).toISOString();
 /* ── 음정 길 그리기 (canvas) — 악보 음 막대 + 내 목소리 선(+ 지난번 점선) · 지금 줄 · 포인트 구역 ── */
 function drawLane(cv, o){
   const studio=cv.id==="sg-lane";
-  const colors={"--accent":"#77f5d9","--target":"#b2a2ff","--target-line":"#ccbeff","--muted":"#dcd9fc","--line":"#484369","--now":"#f8f7ff","--zone":"#322d5e","--voice":"#5df4cc"};
+  const colors={"--accent":"#ff9279","--target":"#aeb9c8","--target-line":"#cbd3dd","--muted":"#e0e2e6","--line":"#414549","--now":"#f8f8f7","--zone":"#30353a","--voice":"#ff876c"};
   const tone=k=>(studio && colors[k])||cssv(k);
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || cv.parentNode.clientWidth || 360, H = o.h || 200;
   cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -4346,7 +4348,7 @@ function drawLane(cv, o){
   const stc = { none: tone("--muted"), ok: tone("--ok"), warn: tone("--warn"), bad: tone("--bad") }, bh = Math.max(10, Math.min(18, (H - 28) / (hi - lo) * 0.7));   /* 막대 두께는 칸 높이를 따라 */
   N.forEach(x => { const x0 = X(x.startMs), x1 = X(x.startMs + x.durMs), y = Y(x.midi); if (x1 < 0 || x0 > W) return;
     const active=o.now!=null && x.startMs<=o.now && o.now<x.startMs+x.durMs;
-    g.fillStyle = active ? (studio ? "#faf7ff" : tone("--accent")) : x.st ? stc[x.st] + "33" : tone("--target"); g.strokeStyle = x.st ? stc[x.st] : tone("--target-line"); g.lineWidth = 1;
+    g.fillStyle = active ? (studio ? "#fffefa" : tone("--accent")) : x.st ? stc[x.st] + "33" : tone("--target"); g.strokeStyle = x.st ? stc[x.st] : tone("--target-line"); g.lineWidth = 1;
     g.beginPath(); g.roundRect ? g.roundRect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh, 3) : g.rect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh); g.fill(); g.stroke();
     if (!o.cues && x.lyric && x1 - x0 > 14) { g.fillStyle = tone("--muted"); g.font = "12px " + tone("--g-font"); g.fillText(String(x.lyric).slice(0, 6), x0 + 2, y + bh / 2 + 14 > H ? y - bh / 2 - 4 : y + bh / 2 + 14); } });
   if (o.cues) {
@@ -4367,7 +4369,7 @@ function drawLane(cv, o){
   if (o.dots) o.dots.forEach(d => { g.fillStyle = stc[d.st] || tone("--voice"); g.beginPath(); g.arc(X(d.t), Y(d.midi), 4, 0, 7); g.fill(); });
   if (studio) {
     g.shadowColor="#87ffec";g.shadowBlur=7;
-    const x=X(o.now);g.fillStyle="#f8f7ff";g.beginPath();g.arc(x,6,3.5,0,Math.PI*2);g.fill();
+    const x=X(o.now);g.fillStyle="#f8f8f7";g.beginPath();g.arc(x,6,3.5,0,Math.PI*2);g.fill();
   }
   if (o.now != null) { g.strokeStyle = tone("--now"); g.lineWidth = 2; g.beginPath(); g.moveTo(X(o.now), 0); g.lineTo(X(o.now), H); g.stroke(); }
 }
@@ -4433,7 +4435,7 @@ VIEWS.today = () => {
   else if (L && ls) { const sc = takeScope(ls, L), ch = L.fb && L.fb.data && L.fb.data.change, reps = L.scope === "all" || sc.idx ? 1 : prefOf().reps;
     const cm = ch && ch.m ? (L.res.measures || []).find(m => m.pos === +ch.m && !m.empty) : null;
     let mins = 0; try { const tl = tlOf(ls), sp = VCSONG.span(tl, sc.kind === "all" ? sc.first : sc.from, sc.to, sc.kind === "all" ? "all" : 0); mins = Math.max(1, Math.round(((sp.endMs - sp.startMs) * reps * 2 + 60000) / 60000)); } catch (e) {}
-    one = `<section class="card hero stack"><p class="sub">오늘 한 가지${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${esc(ls.title)} · ${esc(sc.label)}</p>
+    one = `<section class="card hero stack"><p class="sub">오늘 한 가지${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${coverArt(ls)}${esc(ls.title)} · ${esc(sc.label)}</p>
       ${ch ? `<div class="mark sm"><b>지난번 바꿀 한 가지</b><p>${esc(ch.text || "")}</p></div>` : ""}
       <p class="small num">${cm ? `<span class="muted">지난번</span> <b>${esc(cm.label)}마디 ${cm.score ?? "—"}점</b> <span class="muted">→ 목표 85점 이상</span>` : `<span class="muted">지난번 ${md(L.at)}</span> <b>${L.res.total}점</b> <span class="muted">· 음정 ${L.res.pitch} · 박자 ${L.res.timing == null ? "—" : L.res.timing}</span>`}</p>
       <a class="btn pri big full" href="#song/${esc(ls.id)}/sing/${esc(L.scope)}">${esc(sc.label)} 부르기${reps > 1 ? ` · ${reps}번 반복` : ""}</a>
@@ -4456,9 +4458,12 @@ VIEWS.today = () => {
     <a class="songrow" href="#settings">${IC.gear}<span class="t"><b>설정</b><span class="tiny muted">${lat == null ? "지연 아직 안 맞춤 — 한 번 맞추면 박자 판정이 정확해져요" : "지연 " + lat + "ms 맞춤"} · 앞 여유 ${preName(prefOf().preBars)}</span></span>${icx("chev", "chev")}</a>`;
 };
 const preName = v => v === 0 ? "없음" : v === 1 || v === 2 ? v + "마디" : "자동";
+function coverArt(s){
+  return /^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(s.cover || "") ?
+    `<img class="cover" alt="" src="${s.cover}">` : "";
+}
 function songRow(s){
-  const hue=[...s.id].reduce((acc,x)=>(acc*31+x.charCodeAt(0))%360,0);
-  const cover=`<span class="cover" style="--hue:${hue}deg" aria-hidden="true">${s.star ? IC.star : IC.starO}</span>`;
+  const cover=coverArt(s) || `<span class="cover" aria-hidden="true">${IC.song || IC.starO}</span>`;
   const T = takeList(s.id).filter(t => t.res && !t.res.silent), l = T[0], p = T.find(t=>t!==l && t.scope===l.scope && t.res.version===l.res.version), sc = s.score || {}, wk = l && weakOf(s, l);
   const st = sc.status === "reading" ? `<span class="st none">● 읽는 중</span>` : sc.status === "draft" ? `<span class="st none">악보 확인 ${((sc.unsure || []).length - (sc.done || []).length) || ""}</span>` : sc.status === "err" ? `<span class="st bad">✕ 못 읽음</span>`
     : wk ? `<span class="st ${wk.st}">${ST_ICON[wk.st]} ${esc(wk.name)}</span>` : l ? `<span class="st ok">✓ ${l.res.total}</span>` : "";
@@ -5649,7 +5654,7 @@ function habitFocusCard(F){
   const s = F.s, sc = scopeOf(s, F.scope), p = HBP[F.id], reps = sc.idx || sc.kind === "all" ? 1 : prefOf().reps;
   let mins = 0; try { const sp = VCSONG.span(tlOf(s), sc.from, sc.to, 0); mins = Math.max(1, Math.round(((sp.endMs - sp.startMs) * reps * 2 + 60000) / 60000)); } catch (e) {}
   const avg = F.fails ? Math.round(F.cnt / F.fails * 10) / 10 : 0;
-  return `<section class="card hero stack" id="hb-focus"><p class="sub">오늘의 연습${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${esc(s.title)}<span class="focus-part">${esc(sc.label)}</span></p>
+  return `<section class="card hero stack" id="hb-focus"><p class="sub">오늘의 연습${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${coverArt(s)}${esc(s.title)}<span class="focus-part">${esc(sc.label)}</span></p>
     <div class="mark sm"><b>${esc(p.name)}</b><p>${esc(p.tip)}</p></div>
     <p class="small num">최근 ${F.tries}번 중 <b>${F.fails}번</b> 감지 · 감지된 녹음당 평균 ${avg}회</p>
     <a class="btn pri big full" href="#song/${esc(s.id)}/sing/${esc(F.scope)}">${IC.play} 연습 시작${reps > 1 ? ` · ${reps}번 반복` : ""}</a>
