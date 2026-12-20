@@ -105,7 +105,7 @@
     var list = typeof projMain === "function" ? projMain() : [];
     return list.filter(function (p) {
       if (!p || !p.name) return false;
-      var h = d && typeof L3 !== "undefined" ? L3.hub(d, p.name) : null;
+      var h = d && typeof L3 !== "undefined" ? L3.hub(d, p.name, list) : null;   /* 띄어쓰기 · 줄임 이름만 다른 보관 허브도 빼기(홈 archOf 와 한 규칙) */
       return !(h && h.arch);
     }).map(function (p) {
       var ms = [], l3 = "";

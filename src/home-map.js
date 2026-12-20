@@ -26,12 +26,15 @@
     pmMemo = { a: base, b: d, k: k, r: L3.merge(base, d, raws) };
     return pmMemo.r;
   }
-  /* 원래 이름 → 프로젝트. 규칙은 L3.pick 한 곳(합치기가 보관 허브를 붙일지 볼 때와 같은 셈) */
-  function projOf(raw) { return L3.pick(projMain(), raw); }
-  var tasksMemo = { sig: "", list: [] };
+  /* 원래 이름 → 프로젝트. 규칙은 L3.pick 한 곳(합치기가 보관 허브를 붙일지 볼 때와 같은 셈 · 부분 일치는 더 길게 맞은 것 › 보관 아닌 것) */
+  function projOf(raw) { return L3.pick(projMain(), raw, l3D()); }
+  /* 허브 찾기 — 정본 이름과 허브 이름이 띄어쓰기 · 줄임 이름만 달라도 같은 허브(L3.merge 와 한 규칙) */
+  function hubOf(name) { return L3.hub(l3D(), name, projMain()); }
+  /* 기억은 재료 자체로 — 개수만 보면 같은 수에서 이름이 바뀐 프로젝트 · 태스크를 놓친다(2026-12-20 재검수). 스냅숏이 오면 S.main · S.proj 가 새 것으로 바뀐다 */
+  var tasksMemo = { refs: null, list: [] };
   function tasksAll() {
-    var sig = (S.main ? S.main.generatedAt + "|" + (S.main.tasksUpdatedAt || "") + "|" + (S.main.tasks || []).length + "|" + ((S.main.l3 && S.main.l3.at) || "") + "|" + projMain().length : "") + "|" + soloKey() + "|" + Object.keys(S.proj).map(function (k) { return k + ":" + (S.proj[k].exportedAt || "") + ":" + (S.proj[k].tasks || []).length + ":" + (S.proj[k].done || []).length; }).join(",");
-    if (sig === tasksMemo.sig) return tasksMemo.list;
+    var refs = [S.main, S.proj, projMain(), l3D(), soloKey()];
+    if (tasksMemo.refs && refs.every(function (x, i) { return x === tasksMemo.refs[i]; })) return tasksMemo.list;
     var by = {}, order = [];
     function put(o) {
       var k = tkey(o.title); if (!k) return;
@@ -45,7 +48,7 @@
     var mainAt = S.main ? (Date.parse(S.main.tasksUpdatedAt || S.main.generatedAt || "") || 0) : 0;
     ((S.main && S.main.tasks) || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", at: mainAt, due: t.due || "", done: +t.done || 0, total: +t.total || 0, next: t.next || "", raw: t.project || "" }); });
     Object.keys(S.proj).forEach(function (id) {
-      var P = S.proj[id] || {}, pAt = Date.parse(P.exportedAt || "") || 0;
+      var P = S.proj[id] || {}, pAt = L3.stamp(P.exportedAt, Date.now());   /* 맥은 「12/20 13:45」 — Date.parse 는 2001년으로 읽는다 */
       (P.tasks || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", at: pAt, due: t.due || "", raw: P.name || "", est: t.estimate || "", worker: t.worker || "" }); });
       (P.done || []).forEach(function (d) { put({ title: d.title, st: "done", status: "끝", at: pAt, doneAt: d.done || "", raw: P.name || "" }); });
     });
@@ -54,7 +57,7 @@
       t.proj = p ? p.name : ""; t.group = p ? p.name : t.raw ? "미분류 · " + t.raw : soloKey(); t.solo = !p && !t.raw;
       t.id = tid(k); return t;
     });
-    tasksMemo = { sig: sig, list: list };
+    tasksMemo = { refs: refs, list: list };
     return list;
   }
   /* ---------- 자동 중요 · 급함 (2026-12-18 동욱 「ABCD 판단은 더 자율적으로 내가 프로젝트에 중요성에 둔 걸 바탕으로 … 보류인 것들은 내가 컨펌 할 수 있게 한구석에 따로」) ----------
@@ -141,7 +144,7 @@
      지도 방향 줄 · 모든 태스크 묶음 · 프로젝트 밖 묶음이 이 한 순서를 쓴다 (2026-12-18 동욱 「지도와 목록에서 정본 프로젝트 순서 유지」) */
   /* 보관(볼트 39_보관 · l3.hubs.arch) 프로젝트는 같은 줄 맨 뒤로 — 보관 갈래는 모든 갈래 뒤, 보관 하위는 형제 뒤. 그 밖 차례는 정본 그대로.
      줄마다 a = 보관. 화면(지도 · 모든 태스크 · 나무)은 보관을 맨 뒤 접힌 칸에 따로 모은다 — 열린 일은 빼지 않는다 */
-  function archOf(name) { var h = L3.hub(l3D(), name); return !!(h && h.arch); }
+  function archOf(name) { var h = hubOf(name); return !!(h && h.arch); }
   function projTree() {
     var ps = projMain(), has = {}, kids = {}, seen = {}, out = [];
     var back = function (arr) { return arr.filter(function (p) { return !archOf(p.name); }).concat(arr.filter(function (p) { return archOf(p.name); })); };
@@ -185,7 +188,7 @@
   /* how: "big" = L3 가 없으면 「L3 없음」도 · "row" = 태스크 줄 — L3 칩 하나만 */
   function l3Tag(name, how) {
     var d = l3D(); if (!d) return "";
-    var k = l3Name(name), h = L3.hub(d, name), inf = k && L3.info(d, k), out = "";
+    var k = l3Name(name), h = hubOf(name), inf = k && L3.info(d, k), out = "";
     if (k) out += '<span class="pill l3t' + (inf ? "" : " old") + '" title="' + esc(inf ? "L3 " + k + (inf.goal ? " — " + inf.goal : "") : "지금 L3 목록에 없는 앵커 「" + k + "」 — 볼트 허브 l3: 를 확인해요") + '">🧭 ' + esc(k) + (inf ? "" : " · 옛 L3") + "</span>";
     else if (how === "big" && isRealProj(name)) out += '<span class="pill l3t old" title="볼트 허브에 l3: 가 없어요">🧭 L3 없음</span>';
     if (how === "row") return out;
@@ -1014,7 +1017,7 @@
      접기 열쇠 tkm:<프로젝트>:<미션>(미지정은 __none). 미션이 없는 프로젝트 · 「상태별」 보기는 예전 상태 칸 그대로 */
   var misMemo = {};
   function missionsOf(name) {
-    var P = projByExact(name), hb = L3.hub(l3D(), name), b = (P && P.body) || (hb && hb.mis) || "", c = misMemo[name];   /* 프로젝트 문서가 없는 새 허브는 맥이 올린 미션 절(l3.hubs.mis) */
+    var P = projByExact(name), hb = hubOf(name), b = (P && P.body) || (hb && hb.mis) || "", c = misMemo[name];   /* 프로젝트 문서가 없는 새 허브는 맥이 올린 미션 절(l3.hubs.mis) */
     if (c && c.b === b) return c.m;
     var m = typeof MISSION !== "undefined" && b ? MISSION.parse(b, tkey) : [];
     misMemo[name] = { b: b, m: m }; return m;
@@ -1131,8 +1134,8 @@
   function stallAll() {
     if (typeof STALL === "undefined") return [];
     var g = groupsOf(tasksAll());
-    var d = l3D();   /* 볼트에서 보관한 프로젝트는 멈춤이 아니라 일부러 쉰 것 — 빼고 판정 */
-    return STALL.judge(projTree().filter(function (x) { var h = L3.hub(d, x.p.name); return !(h && h.arch); }).map(function (x) { return { name: x.p.name, tasks: (g.by[x.p.name] || []).map(function (t) { return { st: stLive(t), due: t.due, doneAt: t.doneAt }; }) }; }), TODAY);
+    /* 볼트에서 보관한 프로젝트는 멈춤이 아니라 일부러 쉰 것 — 빼고 판정 */
+    return STALL.judge(projTree().filter(function (x) { return !x.a; }).map(function (x) { return { name: x.p.name, tasks: (g.by[x.p.name] || []).map(function (t) { return { st: stLive(t), due: t.due, doneAt: t.doneAt }; }) }; }), TODAY);
   }
   function stallCard() {
     var L = stallAll(); if (!L.length) return "";

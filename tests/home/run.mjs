@@ -18,6 +18,7 @@
    24 기록 루틴(2026-12-19) — 기본 다섯이 루틴 · 나머지 기록은 접힘 · 시간 순 · 프로젝트 링크 · 고치기(이름 · 요일 · 시간 · 프로젝트) · 지우기(묻고 · 되살리기) · 새 루틴 · 기록 칸 더하기 · 폰 44px
    26 ✅ 확인 탭(2026-12-20) — 옛 주소 · 순서 · 배지 · 자세히 · ✓ 확인 · 모두 확인 27 세 묶음 · 한눈에 · 자세히 글 · 결산 → #notes/led(뒤로 → #confirm) · 줄 T3 칸(「✓ 확인」 뒤에만 t3code://, 웹 글엔 이름 없음) · 나쁜 go · 오래됨 · 0개 · 320/390
    31 보관 · 차례 미정 자동 순위 · 줄임 이름 보관 허브 · 같은 문서 수 갱신 · 보관 맨 뒤 접힘 · 거르기 · 폰
+   32 재검수(2026-12-20) — 보관 허브 이름이 띄어쓰기 · 줄임 이름만 달라도 보관(순위 밖 · 맨 뒤) · 구체적으로 맞은 진행 허브가 보관 줄임 이름에 안 밀림 · 같은 개수 이름 바꿈 반영 · 「월/일 시:분」 프로젝트 문서 상태가 더 새것이면 이김
    30 확인 탭 단추 — 상태 다시 받기 · 돌리기(run 줄만 · 한 번 더 묻기 · 대기 중 막음) · 직접 묻기(앱 글에만 질문) · 전체 묻기 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -1471,6 +1472,51 @@ await test(31, "보관 · 차례 미정 자동 순위(2026-12-20 검수) — 보
   ok(pm.over <= 0 && pm.h >= 44, "폰: " + JSON.stringify(pm));
   await shot("31-arch-phone"); await size(1280, 900);
   await putDoc("snapshot/main", base); await putDoc("marks/prio", SEED["marks/prio"]);
+});
+
+await test(32, "재검수 — 보관 허브 띄어쓰기 · 줄임 이름 · 구체적 진행 허브 · 같은 개수 이름 바꿈 · 연도 없는 exportedAt", async () => {
+  const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
+  const base = SEED["snapshot/main"], A1 = "보관 갑 사업", A2 = "보관 을 사업", LIVE = "보관을 이어 새 판", REN = "다 프로젝트 새 이름";
+  const hub = (more) => ({ l3: "갑목표", st: "진행", arch: "", due: "", goal: "", mis: "", ...(more || {}) });
+  const pj = (name, short) => ({ name, short, parent: "", deliverable: "", note: "", metrics: [], milestones: [] });
+  /* 허브 열쇠가 정본 이름과 다름 — A1 은 띄어쓰기만(「보관갑 사업」), A2 는 줄임 이름(「보관을」) */
+  const mk = (daName) => ({ ...base, generatedAt: TODAY + "T11:00:00+09:00",
+    projects: [pj(A1, "보관갑"), pj(A2, "보관을")].concat(base.projects.map(p => p.name === P_DA ? { ...p, name: daName } : p)),
+    l3: { period: "가상 분기", at: TODAY + "T11:00:00+09:00", list: [{ key: "갑목표", goal: "", role: "" }],
+      hubs: { "보관갑 사업": hub({ arch: "2026-01-03" }), "보관을": hub({ arch: "보관" }), [P_GA]: hub(), [daName]: hub(), [LIVE]: hub() } },
+    tasks: base.tasks.concat([
+      { title: "T-띄어쓰기 보관 일", project: "보관갑", status: "할일", due: "", done: 0, total: 0, next: "" },
+      { title: "T-줄임 보관 일", project: "보관을", status: "할일", due: "", done: 0, total: 0, next: "" },
+      { title: "T-새 판 준비 일", project: "보관을 이어 새 판 준비", status: "할일", due: "", done: 0, total: 0, next: "" }]) });
+  await home("#work/tasks");
+  await putDoc("snapshot/main", mk(P_DA));
+  await waitFor(`/보관 갑 사업/.test(document.getElementById("app").textContent) && document.querySelector('.tk-h[data-k="새 판 준비 일"]')`, 6000, "재검수 자료");
+  const why = async (k) => { await ev(`(() => { const h = document.querySelector('.tk-h[data-k=${JSON.stringify(k)}]'); if (h && h.getAttribute('aria-expanded') !== 'true') h.click(); })()`); await sleep(200);
+    return ev(`(() => { const b = document.querySelector('.pq-b[data-k=${JSON.stringify(k)}]'); if (!b) return null; const q = b.closest('.pq'); return { why: q.querySelector('.pq-why').textContent, on: [...q.querySelectorAll('.pq-b')].filter(x => x.getAttribute('aria-pressed') === 'true' || /pq-auto/.test(x.className)).map(x => x.getAttribute('data-v')).join("") }; })()`); };
+  const grpOf = (k) => ev(`(() => { const h = document.querySelector('.tk-h[data-k=${JSON.stringify(k)}]'); const g = h && h.closest('.tkgrp'); return g ? g.querySelector('.fhead .pn').textContent : ""; })()`);
+  /* 띄어쓰기 · 줄임 이름만 다른 보관 허브 — 순위 밖(D · 보관 근거) · 1순위는 정본의 보관 아닌 첫 갈래 */
+  let w = await why("하위 일 하나"); ok(w && /상위 사업 1순위 「가 프로젝트 큰 방향」/.test(w.why), "보관(띄어쓰기) 갈래가 1순위를 차지: " + JSON.stringify(w));
+  w = await why("띄어쓰기 보관 일"); ok(w && /보관한 프로젝트/.test(w.why) && w.on === "D", "띄어쓰기만 다른 보관 허브가 보관으로 안 보임: " + JSON.stringify(w));
+  w = await why("줄임 보관 일"); ok(w && /보관한 프로젝트/.test(w.why) && w.on === "D", "줄임 이름 보관 허브가 보관으로 안 보임: " + JSON.stringify(w));
+  /* 구체적으로 맞은 진행 허브 — 앞의 보관 프로젝트 줄임 이름(보관을)보다 「보관을 이어 새 판」 */
+  ok(await grpOf("새 판 준비 일") === LIVE, "구체적 진행 허브가 보관 줄임 이름에 밀림: " + await grpOf("새 판 준비 일"));
+  let gs = await grpState();
+  ok(gs.map(x => x.n).join("|") === [P_GA, P_NA, P_DA, LIVE, "미분류 · 없는프로젝트", "단독 태스크", A1, A2].join("|"), "묶음 차례: " + gs.map(x => x.n).join("|"));
+  ok(gs.filter(x => [A1, A2].includes(x.n)).every(x => !x.open), "보관 묶음이 펼쳐짐");
+  /* 같은 개수 · 같은 시각에서 프로젝트 이름만 바뀜 — 태스크 묶음도 새 이름으로 */
+  await putDoc("snapshot/main", mk(REN));
+  await waitFor(`[...document.querySelectorAll('.tkgrp .pn')].some(p => p.textContent === ${JSON.stringify(REN)})`, 5000, "이름 바꿈");
+  await sleep(200);
+  ok(await grpOf("따로 콘텐츠 대본 쓰기") === REN, "같은 개수 이름 바꿈이 태스크에 안 따라감: " + await grpOf("따로 콘텐츠 대본 쓰기"));
+  ok(!(await grpState()).some(x => x.n === P_DA), "옛 이름 묶음이 남음");
+  /* 연도 없는 exportedAt(맥 dash_sync 꼴 「12/20 23:59」) — 아침 목록(할일)보다 새 프로젝트 문서의 보류가 이김 */
+  const p1 = SEED["proj/p1"], [, mo, da] = TODAY.split("-").map(Number);
+  await click('[data-act="tkfilter"][data-st="hold"]'); await sleep(250);
+  ok(!(await ev(`!!document.querySelector('.tk-h[data-k="광고 세트 만들기"]')`)), "바꾸기 전부터 보류로 보임");
+  await putDoc("proj/p1", { ...p1, exportedAt: mo + "/" + da + " 23:59", tasks: p1.tasks.map(t => t.title === "T-광고 세트 만들기" ? { ...t, status: "보류" } : t) });
+  await waitFor(`!!document.querySelector('.tk-h[data-k="광고 세트 만들기"]')`, 5000, "「월/일 시:분」 문서의 새 보류 상태 반영");
+  await click('[data-act="tkfilter"][data-st="open"]'); await sleep(200);
+  await putDoc("proj/p1", p1); await putDoc("snapshot/main", base);
 });
 
 P.close(); chrome.close(); server.close();
