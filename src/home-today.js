@@ -4,8 +4,9 @@
     var wk = "W" + isoWeek(d);
     var sub = wk + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : "");
     // 「기록하러 가기」는 뺌 (2026-12-05 설계 1차 — 오늘 체크가 바로 아래로 올라와 같은 자리로 가는 단추가 됨)
-    var listen = (m && canSpeak) ? '<div class="row"><button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button></div>" : "";
-    var h = headView(title, sub, listen) + statusNotice();
+    var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic" aria-pressed="' + !!S.dayListen + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : "🎤 오늘 할 일 말하기") + "</button>" +
+      ((m && canSpeak) ? '<button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button>" : "") + "</div>";
+    var h = headView(title, sub, topActs) + statusNotice();
     /* 순서 (2026-12-05 UI·UX 설계 1차 — 프로젝트/Brainy 홈/UI·UX 설계.md §5·§7): (2026-12-19부터 🔁 오늘 루틴(기본 기록 + 내 루틴) → 🗓 오늘 하루 →) 지금 한 걸음 → 오늘 계획 → 점검·브리핑·오늘 기록(접힘) → 앱 모음(맨 아래 공통) */
     var canCmd = S.db && !S.readOnly && S.mcp && cmdTriggerId();
     var fresh = (S.reports || []).filter(function (r) { return r.status !== "답함" && r.kind !== "morning" && r.date >= ymd(new Date(NOW.getTime() - 3 * 86400000)); });

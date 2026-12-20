@@ -397,7 +397,7 @@ await test(9, "끊어진 진입 없음 — 오늘 탭 링크가 모두 열림", 
   const bad = [];
   for (const h of hrefs) {
     if (/^https?:|^t3code:|^mailto:|^javascript:/.test(h)) continue;
-    if (h.startsWith("#")) { if (!/^#(today|notes|work|body|wiki)(\/|$)/.test(h)) bad.push(h); continue; }
+    if (h.startsWith("#")) { if (!/^#(today|confirm|notes|work|body|wiki)(\/|$)/.test(h)) bad.push(h); continue; }
     const u = new URL(h, BASE + "/home/index.html"); const path = u.pathname.endsWith("/") ? u.pathname + "index.html" : u.pathname;
     const st = await ev(`fetch(${JSON.stringify(path)}, { cache: "no-store" }).then(r => r.status).catch(() => 0)`);
     if (st !== 200 && !path.startsWith("/content-plan/")) bad.push(h + " → " + st);
@@ -538,6 +538,69 @@ await test(12, "저장된 말만 있는 폰 첫 화면에서 실행 전 제안 �
   await click('.dq-msg [data-act=dayundo]'); await sleep(350);
   ok((await dayDoc()).items.some(x=>x.id===linked.id && x.part===edited.part), "삭제한 단계 복원 실패");
   await size(1280,900);
+});
+
+await test(13, "상단 🎤 오늘 할 일 말하기 · 말 끝 즉시 정리 · 프로젝트/미션 새 태스크 분류 · 한 번에 컨펌", async () => {
+  await home("#today");
+  /* 1. 상단 첫 화면에 주요 🎤 오늘 할 일 말하기 단추 */
+  const topBtn = await ev(`(() => { const b = document.querySelector('[data-act="dayquickmic"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), top: r.top, h: r.height }; })()`);
+  ok(topBtn && /오늘 할 일 말하기/.test(topBtn.t) && topBtn.top < 260 && topBtn.h >= 44, "상단 주요 음성 단추 없음/위치/크기: " + JSON.stringify(topBtn));
+
+  /* 2. continuous 음성 녹음 흉내 — 듣는 중 배너 + 「✓ 말 끝 · 정리하기」 누르면 즉시 정리(취소는 정리 안 함) */
+  await ev(`(() => {
+    window.__recInst = null;
+    window.SpeechRecognition = window.webkitSpeechRecognition = function () {
+      var r = this; window.__recInst = r;
+      r.start = function () {
+        setTimeout(function () {
+          if (r.__stopped) return;
+          r.onresult && r.onresult({ results: [[{ transcript: window.__sayNext || "저녁 장보기" }]] });
+        }, 40);
+      };
+      r.stop = function () { r.__stopped = true; r.onend && r.onend(); };
+    };
+    window.__sayNext = "취소할 메모";
+  })()`);
+  await click('[data-act="dayquickmic"]'); await sleep(120);
+  ok(await ev(`!!document.querySelector('.dq-live') && !!document.querySelector('[data-act="daymic-cancel"]')`), "듣는 중 안내 · 취소 단추 없음");
+  await click('[data-act="daymic-cancel"]'); await sleep(150);
+  ok(!(await ev(`!!document.querySelector('#day-plan')`)), "취소했는데 계획 검토가 열림");
+  await ev(`(() => { const el = document.getElementById("day-input"); el.value = ""; el.dispatchEvent(new Event("input", { bubbles: true })); window.__sayNext = "가 프로젝트 큰 방향 브로슈어 초안 만들기, 저녁 장보기"; })()`);
+  await click('[data-act="daymic"]'); await sleep(120);
+  ok(/큰 방향/.test(await ev(`document.getElementById("day-input").value`)), "받아쓰기 글이 칸에 없음");
+  /* 듣는 중에 「✓ 말 끝 · 정리하기」(daymic) 클릭 → 즉시 계획 검토로 이동! */
+  await click('[data-act="daymic"]');
+  await waitFor(PREADY, 6000, "「✓ 말 끝 · 정리하기」 클릭 뒤 계획 검토가 안 열림");
+  const pr = await planRows();
+  ok(pr.length === 2, "2줄 정리: " + JSON.stringify(pr.map(x => x.t)));
+  /* 프로젝트 매칭(가 프로젝트 큰 방향) + 일상 새 일(저녁 장보기) 확인 */
+  const projRow = pr.find(x => /큰 방향/.test(x.t));
+  ok(projRow, "큰 방향 줄 없음");
+  const projPicked = await ev(`(() => { const s = document.querySelector('#day-plan li.dqp-r[data-row="${projRow.i}"] [data-dp="proj"]'); return s ? s.value : ""; })()`);
+  ok(projPicked === "가 프로젝트 큰 방향", "프로젝트 자동 분류 안 됨: " + projPicked);
+  /* 3. 한 번에 전부 컨펌 단추로 오늘 할 일에 저장 */
+  ok(await ev(`!!document.querySelector('#day-plan [data-act="dayp-allgo"]')`), "한 번에 컨펌 단추(dayp-allgo) 없음");
+  await click('#day-plan [data-act="dayp-allgo"]');
+  await waitFor(`!document.querySelector('${PLAN}')`, 4000, "전부 컨펌 뒤 검토 닫힘");
+  const d = await dayDoc();
+  const savedP = d.items.find(x => /큰 방향/.test(x.text));
+  const savedD = d.items.find(x => /장보기/.test(x.text));
+  ok(savedP && savedP.proj === projPicked && savedP.kind === "project", "프로젝트 새 태스크 저장 안 됨: " + JSON.stringify(savedP));
+  ok(savedD && !savedD.proj && savedD.kind === "daily", "일상 새 일 저장 안 됨: " + JSON.stringify(savedD));
+  const metaTxt = await ev(`document.querySelector('#today-day li[data-id="${savedP.id}"] .dq-meta').textContent`);
+  ok(metaTxt.includes(projPicked), "오늘 목록에 프로젝트 배지 없음: " + metaTxt);
+  /* 4. 폰 390px 상단 음성 버튼 · 검토 드롭다운 넘침 0 · 44px */
+  await size(390, 844, true); await home("#today", false);
+  await plan("가 프로젝트 큰 방향 안내문 초안 만들기");
+  const ph = await ev(`(() => {
+    const top = document.querySelector('[data-act="dayquickmic"]').getBoundingClientRect();
+    const sel = document.querySelector('#day-plan [data-dp="proj"]');
+    const allgo = document.querySelector('#day-plan [data-act="dayp-allgo"]');
+    return { w: document.documentElement.scrollWidth, topH: top.height, selH: sel ? sel.getBoundingClientRect().height : 0, allgoH: allgo ? allgo.getBoundingClientRect().height : 0 };
+  })()`);
+  ok(ph.w <= 390 && ph.topH >= 43.5 && ph.selH >= 43.5 && ph.allgoH >= 43.5, "폰 390 레이아웃/44px 미달: " + JSON.stringify(ph));
+  await click('#day-plan [data-act="dayp-cancel"]');
+  await size(1280, 900);
 });
 
 P.close(); chrome.close(); server.close();

@@ -10,7 +10,11 @@
 .dq-in { display: grid; gap: 6px; }
 .dq-in textarea { width: 100%; min-height: 56px; font-size: 16px; resize: vertical; }   /* 16px — 폰에서 눌러도 화면이 커지지 않게 */
 .dq-inb { justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
-.dq-mic[aria-pressed="true"] { color: var(--warn); border-color: var(--warn); }
+.dq-topacts { gap: 8px; flex-wrap: wrap; }
+.dq-topmic { min-height: 44px; font-weight: 700; }
+.dq-topmic[aria-pressed="true"], .dq-mic.listening { background: var(--warn); border-color: var(--warn); color: #fff; }
+.dq-live { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); overflow-wrap: anywhere; }
+.dq-mic[aria-pressed="true"] { border-color: var(--warn); }
 .dq-msg { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--sunk); overflow-wrap: anywhere; }
 .dq-msg.err { color: var(--warn); background: var(--warn-soft); }
 .dq-carry, .dq-back, .dq-rh { margin: 0; overflow-wrap: anywhere; }
@@ -71,9 +75,16 @@ ol.dqp { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .dqp-r.ok { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .dqp-r.skip { opacity: .6; }
 .dqp-r.skip .dqp-title { text-decoration: line-through; }
-.dqp-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; min-width: 0; }
+.dqp-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; min-width: 0; }
 .dqp-title { font-weight: 600; min-width: 0; }
 .dqp-title[readonly] { background: transparent; border-color: transparent; padding-left: 2px; }
+.dqp-pm { display: grid; gap: 4px; padding: 8px; border-radius: 8px; background: var(--sunk); border: 1px solid var(--line); min-width: 0; }
+.dqp-pm select { width: 100%; min-width: 0; font-size: 16px; }
+.dqp-allgo { width: 100%; justify-content: center; font-weight: 700; min-height: 44px; }
+@media (max-width: 420px) {
+  .dqp-top { grid-template-columns: auto minmax(0, 1fr); }
+  .dqp-top .dqp-tag { grid-column: 1 / -1; justify-self: start; }
+}
 .dqp-q { color: var(--accent); }
 .dqp-need { color: var(--warn); }
 .dqp-link { display: grid; gap: 6px; min-width: 0; }

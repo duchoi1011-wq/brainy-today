@@ -200,6 +200,28 @@ function shape(out, tag) {
   ] }).rows[0];
   ok(!unnamed.candidates.length, "검증 중 컷 언급을 편집 과제로 오인함");
   ok(!unnamed.app && /촬영실/.test(unnamed.question) && /촬영실/.test(unnamed.how), "등록되지 않은 앱은 확인만 요청");
+
+  /* 3분류: 기존 태스크 · 프로젝트·미션 새 태스크 · 일상 새 일 (2026-12-20, 가상 시험 문장) */
+  const CTX3 = Object.assign({}, CTX2, {
+    projects: [
+      { name: "채널 광고 실습", l3: "마케팅운영", goal: "검색·소셜 광고 성과 측정과 집행", missions: ["측정 기반 갖추기", "캠페인 소재 집행"] },
+      { name: "야외 공연 준비", l3: "취미활동", goal: "올해 안에 야외 공연 1회", missions: ["첫 공연 세트리스트 마치기"] }
+    ]
+  });
+  ok(/projects:/.test(DI.prompt("공연 곡 정하기", CTX3)) && /야외 공연 준비/.test(DI.prompt("공연 곡 정하기", CTX3)), "프롬프트에 프로젝트·미션 목록 포함");
+  const loc3 = DI.local("야외 공연 세트리스트 3곡 정하고, 저녁 식사, 장보기", CTX3).rows;
+  ok(loc3.length === 3, "3개 줄 분리: " + JSON.stringify(loc3.map(r => r.text)));
+  ok(loc3[0].kind === "project" && loc3[0].project === "야외 공연 준비" && loc3[0].mission === "첫 공연 세트리스트 마치기" && loc3[0].projWhy, "규칙: 프로젝트·미션 새 태스크 자동 분류: " + JSON.stringify(loc3[0]));
+  ok(loc3[1].kind === "daily" && !loc3[1].project && loc3[2].kind === "daily" && !loc3[2].project, "규칙: 일상 일은 프로젝트에 억지로 붙이지 않음: " + JSON.stringify(loc3.slice(1)));
+  const ai3 = await DI.propose("캠페인 소재 카피 3개 새로 쓰고, 존재하지 않는 가짜 프로젝트 일, 저녁 장보기", CTX3, { sample: fake({ rows: [
+    { text: "캠페인 소재 카피 3개 쓰기", raw: "캠페인 소재 카피 3개 새로 쓰고", project: "채널 광고 실습", mission: "캠페인 소재 집행", projWhy: "캠페인 소재 집행 미션과 직접 연관", candidates: [] },
+    { text: "없는 프로젝트 일 하기", raw: "존재하지 않는 가짜 프로젝트 일", project: "없는 가짜 프로젝트", mission: "없는 미션", projWhy: "가짜", candidates: [] },
+    { text: "저녁 장보기", raw: "저녁 장보기", project: "", mission: "", candidates: [] }
+  ] }) });
+  ok(ai3.rows[0].kind === "project" && ai3.rows[0].project === "채널 광고 실습" && ai3.rows[0].mission === "캠페인 소재 집행", "AI: 유효한 프로젝트·미션 유지: " + JSON.stringify(ai3.rows[0]));
+  ok(!ai3.rows[1].project && !ai3.rows[1].mission && ai3.rows[1].kind === "daily", "AI: 목록에 없는 가짜 프로젝트·미션 제거: " + JSON.stringify(ai3.rows[1]));
+  ok(ai3.rows[2].kind === "daily" && !ai3.rows[2].project, "AI: 일상 일은 daily 유지");
+
   console.log(bad ? `✗ ${bad}/${n} 실패` : `✓ ${n}개 통과`);
   process.exit(bad ? 1 : 0);
 })();
