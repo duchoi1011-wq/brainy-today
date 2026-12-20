@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>운동 자세</title>
+<meta name="description" content="폰 카메라로 옆모습을 비추면 횟수를 세고, 가장 깊이 내려간 순간의 자세를 알려 줘요.">
+<meta name="theme-color" content="#F5F2EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ps-icon-64.png">
+<link rel="apple-touch-icon" href="ps-icon-180.png">
+<!-- 운동 자세 · 테스터용 판 (플레이 스토어 비공개 테스트). 원래 앱(../pose/)과 따로 선다 — 로그인 · 서버 없음, 기록은 이 기기에만. -->
+<style>
+:root{
+  --bg:#F5F2EE; --surface:#FFFFFF; --surface-2:#F8F5F1; --ink:#1B1714; --muted:#6A615A; --line:#E2DBD3;
+  --accent:#C9461F; --accent-ink:#FFFFFF; --ok:#1C8A5E; --near:#A87300; --bad:#C23B2C;
+  --font:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#14110F; --surface:#1D1916; --surface-2:#24201C; --ink:#EFE9E3; --muted:#A89F97; --line:#352F2A;
+  --accent:#FF8A5C; --accent-ink:#2A1006; --ok:#3CC48C; --near:#F0B52A; --bad:#F07A6A; color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;
+  padding:env(safe-area-inset-top,0px) max(14px,env(safe-area-inset-right,0px)) calc(84px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.wrap{max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--line)}
+header img{width:32px;height:32px;border-radius:8px}
+h1{font-size:20px;margin:0;letter-spacing:-.01em}
+header small{color:var(--muted);font-size:12px}
+main{display:flex;flex-direction:column;gap:14px;padding-top:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.card.note{border-color:var(--accent)}
+h2{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+h3{font-size:16px;margin:0;line-height:1.4}
+p{margin:0}
+a{color:var(--accent)}
+.small{font-size:14px}.muted{color:var(--muted)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.empty{padding:20px 4px;text-align:center;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.chip{min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{flex:1}
+.list{display:flex;flex-direction:column;gap:12px}
+.item{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0;padding-bottom:0}
+.how{margin:12px 0 0;padding-left:22px}.how li{margin:4px 0}
+.care{margin-top:12px;color:var(--near)}
+.sum,.logs{margin:0;padding-left:18px}.sum li,.logs li{margin:3px 0}
+.cam{position:relative;width:100%;margin:0 auto;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cam .mir{transform:scaleX(-1)}
+.hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.hud .box{background:rgba(0,0,0,.55);color:#fff;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.4}
+.hud .big{font-size:30px;font-weight:700;margin-right:2px}
+.say{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:8px 12px;font-weight:700;text-align:center}
+.say.ok{background:rgba(28,138,94,.85)}.say.near{background:rgba(168,115,0,.85)}.say.bad{background:rgba(194,59,44,.88)}
+.start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#fff;background:rgba(0,0,0,.55)}
+.reps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.reps span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+.reps .ok{color:var(--ok);border-color:var(--ok)}.reps .near{color:var(--near);border-color:var(--near)}.reps .bad{color:var(--bad);border-color:var(--bad)}
+.ok-t{color:var(--ok)}.near-t{color:var(--near)}.bad-t{color:var(--bad)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav.tabs a{flex:1;max-width:180px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:600}
+nav.tabs a[aria-current="page"]{color:var(--accent);background:var(--surface-2)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;max-width:calc(100% - 32px);font-size:14px;z-index:20}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="ps-icon-64.png" alt=""><div><h1>운동 자세</h1><small>카메라로 횟수와 자세를 바로 확인</small></div></header>
+  <main id="main"><p class="empty">불러오는 중이에요…</p></main>
+</div>
+<nav class="tabs" aria-label="화면">
+  <a href="#home" data-tab="home">운동</a>
+  <a href="#log" data-tab="log">기록</a>
+  <a href="#about" data-tab="about">안내</a>
+</nav>
+<div id="toast" role="status" hidden></div>
+<script src="fit.js"></script>
+</body>
+</html>
