@@ -1107,7 +1107,7 @@ await test(27, "✅ 확인 탭 — 결산 · 예약 · 후크 · 한눈에 · �
     { id: "hook:edit", kind: "hook", title: "바 고친 파일 검사", when: "파일을 고칠 때마다", last: `${TODAY}T12:00:00+09:00`, ok: "실패", note: "오류 한 줄", go: { name: "다른 곳", url: "https://evil.example/" } },
     { id: "hook:cost", kind: "hook", title: "사 토큰 세기", when: "답을 끝낼 때마다", last: "", ok: "성공", note: "기록된 오류 없음" }
   ] };
-  const INFO = { items: { "launchd:c": { what: "가상 설명 — 결산이 빠졌으면 다시 돌려요", fix: "가상 대처 — 로그를 봐요", src: "가상 근거.log", does: "가상 하는 일" }, "claude:b": { what: "가상 아침 설명", why: "가상 이유 — AI 를 불러 돈이 들어요" } }, settle: { what: "가상 결산 설명", when: "매일 밤 가상 시각", src: "가상 결산 원장", fix: "가상 결산 대처" } };
+  const INFO = { items: { "launchd:c": { what: "가상 설명 — 결산이 빠졌으면 다시 돌려요", reason: "가상 이유 — 빠진 날 기록이 비지 않게 해요", fix: "가상 대처 — 로그를 봐요", src: "가상 근거.log", does: "가상 하는 일" }, "claude:b": { what: "가상 아침 설명", reason: "가상 아침 이유 — 하루 시작을 돕기 위해", why: "가상 이유 — AI 를 불러 돈이 들어요" } }, settle: { what: "가상 결산 설명", reason: "가상 결산 이유 — 하루를 놓치지 않기 위해", when: "매일 밤 가상 시각", src: "가상 결산 원장", fix: "가상 결산 대처" } };
   const LG = { updatedAt: ago(40 * 60), items: [{ n: 1, text: "가상 결산 항목 하나" }, { n: 2, text: "가상 결산 항목 둘" }], sent: {} };
   const REP = { kind: "daily", title: "가상 하루 결산 점검", date: TODAY, status: "새로", createdAt: ago(30) };
   await size(1280, 900); await home("#confirm");
@@ -1128,7 +1128,7 @@ await test(27, "✅ 확인 탭 — 결산 · 예약 · 후크 · 한눈에 · �
   ok(await ev(`!!${cfDet("claude:e")} && !${cfDet("launchd:c")}`), "한 번에 한 줄만 열림");
   await cfOpen("launchd:c");
   const dt = await ev(`${cfDet("launchd:c")}.textContent`);
-  ok(dt.includes("가상 설명 — 결산이 빠졌으면") && dt.includes("가상 근거.log") && dt.includes("가상 대처 — 로그를 봐요") && dt.includes("맥 예약 · 매일 05:40") && dt.includes("실패 — 종료 코드 1"), "자세히 글");
+  ok(dt.includes("가상 설명 — 결산이 빠졌으면") && dt.includes("왜 하나") && dt.includes("가상 이유 — 빠진 날 기록이 비지 않게 해요") && dt.includes("가상 근거.log") && dt.includes("가상 대처 — 로그를 봐요") && dt.includes("맥 예약 · 매일 05:40") && dt.includes("실패 — 종료 코드 1"), "자세히 글");
   /* 바로가기 — 좋은 것만 링크 */
   const goes = [];
   for (const id of ["launchd:c", "claude:b", "claude:e", "t3:f", "hook:edit"]) {
@@ -1146,7 +1146,7 @@ await test(27, "✅ 확인 탭 — 결산 · 예약 · 후크 · 한눈에 · �
   /* 결산 자세히 — 맥 설명 · 묻기 칸 */
   await cfOpen("settle");
   const sd = await ev(`${cfDet("settle")}.textContent`);
-  ok(sd.includes("가상 결산 설명") && sd.includes("매일 밤 가상 시각") && sd.includes("가상 결산 대처") && !!(await ev(`!!${cfDet("settle")}.querySelector('textarea[data-cfq="settle"]')`)), "결산 자세히 글");
+  ok(sd.includes("가상 결산 설명") && sd.includes("왜 하나") && sd.includes("가상 결산 이유 — 하루를 놓치지 않기 위해") && sd.includes("매일 밤 가상 시각") && sd.includes("가상 결산 대처") && !!(await ev(`!!${cfDet("settle")}.querySelector('textarea[data-cfq="settle"]')`)), "결산 자세히 글");
   /* 결산 T3 — 웹 글엔 결산 글 없음 */
   await click('[data-act="t3open"][data-k="st:ledger"]');
   await waitFor(`document.querySelector('#cf-settle .al-t3 a[href^="https://app.t3.codes/"]')`, 4000, "결산 T3 칸");

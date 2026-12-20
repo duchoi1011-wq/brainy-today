@@ -135,6 +135,7 @@
         L.push("- 종류: " + ALERTS.kindLabel(ax.kind) + (ax.when ? " · 언제: " + ax.when : ""));
         L.push("- " + ALERTS.lastLabel(ax) + ": " + (ax.last ? kstText(ax.last) + " (한국 시각)" + (ALERTS.lastIsLog(ax) ? " — 로그 파일이 바뀐 시각이라 실제 실행 시각과 다를 수 있어요" : "") : "기록 없음") + " · 결과: " + ax.ok + (ax.note ? " — " + ax.note : ""));
         if (inf.what) L.push("- 하는 일: " + inf.what);
+        if (inf.reason) L.push("- 왜 하는지: " + inf.reason);
         if (inf.src) L.push("- 홈이 읽은 근거: " + inf.src);
         T.push("", "읽을 것", "1. 볼트 `.claude/scripts/alerts_app.py` 가 모은 항목 id 「" + ax.id + "」 — 맥에서 `python3 alerts_app.py` 로 지금 상태를 다시 모아 봐요(읽기만)");
         t3AlertRead(ax).forEach(function (r, i) { T.push((i + 2) + ". " + r); });

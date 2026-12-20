@@ -1,7 +1,7 @@
   /* ---------- ✅ 확인 탭 (#confirm) — 2026-12-20 동욱 「브레이니홈이 내 후크와 예약과 결산이 다 같이 보이게 탭을 다시 만들어 그리고 상황만 보는게 버튼을 직접 누를 수 있고
        내가 직접 상황을 물어보게 세팅하고 말야. 그리고 자세히 보기로 내 훅과 예약등의 설명이 잘 정리되게」 (12-19 오늘 탭 「✅ 확인 · 컨펌」 카드를 탭으로 옮김)
      · 한 탭에 🗳 결산 · ⏰ 예약 작업 · 🪝 후크 전부 — 접지 않고, 확인할 것(새 결과)이 각 묶음 위.
-     · 줄을 누르면 자세히: 무엇을 하나 · 언제 도나 · 최근 결과 · 근거 · 오류가 나면 — 글은 맥이 올린 sync/alerts-info(정본 볼트 alerts_info.json).
+     · 줄을 누르면 자세히: 무엇을 하나 · 왜 하나 · 언제 도나 · 최근 결과 · 근거 · 오류가 나면 — 글은 맥이 올린 sync/alerts-info(정본 볼트 alerts_info.json).
      · 할 수 있는 것은 두 칸으로 나눈다(초안과 실행을 섞지 않는다):
          ⚡ 바로 하기 — 누르면 맥에서 바로: 🔄 상태 다시 받기(읽기만) · ▶ 지금 한 번 돌리기(맥이 run 으로 허락한 줄만 · 한 번 더 묻기) · ✓ 결과 확인(marks/alerts)
          📝 초안 — T3에 초안만(보내기를 눌러야 시작): 🧵 고치기 맡기기(al:<id>) · 💬 묻기(aq:<id> — 답만, home-t3.js ask)
@@ -83,6 +83,7 @@
     var inf = ALERTS.infoOf(x, S.alInfo), now = Date.now(), cr = ALERTS.canRun(x, S.alReqs, now), k3 = "al:" + x.id, t3o = S.t3Open === k3, can = cfCanWrite();
     var h = cfDl([
       ["무엇을 하나", inf.what || (S.alInfo ? "이 줄의 설명은 아직 없어요 — 맥 설명 파일에 더하면 여기 떠요." : "설명을 맥에서 아직 못 받았어요 — 맥이 켜지면 몇 분 안에 떠요.")],
+      inf.reason ? ["왜 하나", inf.reason] : null,
       ["언제 도나", ALERTS.kindLabel(x.kind) + (x.when ? " · " + x.when : "")],
       ["최근 결과", x.ok + (x.note ? " — " + x.note : "") + " · " + ALERTS.lastLabel(x) + " " + alWhen(x.last) + (ALERTS.lastIsLog(x) && x.last ? " (실행 시각이 아니에요 — 맥은 실행 시각을 따로 남기지 않아 로그 파일이 바뀐 때를 보여요)" : "") + (fresh ? " · 아직 확인 안 함" : x.last ? " · 확인함" : "")],
       ["근거", (inf.src || "맥이 모은 목록") + " · 맥이 본 시각 " + alWhen((S.alDoc && S.alDoc.updatedAt) || "")],
@@ -132,7 +133,7 @@
     if (lg && ALERTS.staleLedger(lg.updatedAt, Date.now())) h += '<p class="notice warn small" role="status">결산이 안 돌았을 수 있어요 — 결산 원장이 30시간 넘게 안 바뀌었어요(마지막 ' + esc(whenKo(lg.updatedAt)) + "). 아래 예약에서 「하루 결산」 · 「결산 되살리기」 결과를 봐 주세요.</p>";
     h += '<ul class="cf-list"><li class="cf-row' + (open ? " open" : "") + '" id="cf-i-settle"><button type="button" class="cf-head" data-act="cfopen" data-id="settle" aria-expanded="' + open + '"><span class="cf-ico" aria-hidden="true">🗳</span><span class="cf-tt"><b>결산은 무엇이고 언제 도나</b><span class="small muted">설명 · 같이 정리 · 묻기</span></span><span class="cf-st"><span class="cf-fx">' + (open ? "접기 ▴" : "자세히 ▾") + "</span></span></button>";
     if (open) {
-      var d = cfDl([["무엇을 하나", si.what || "설명을 맥에서 아직 못 받았어요."], si.when ? ["언제 도나", si.when] : null, ["근거", (si.src || "결산 원장 · 클라우드 결산") + " — 원장 " + lgTx + " · 어제 " + deTx], si.fix ? ["안 돌았으면", si.fix] : null]);
+      var d = cfDl([["무엇을 하나", si.what || "설명을 맥에서 아직 못 받았어요."], si.reason ? ["왜 하나", si.reason] : null, si.when ? ["언제 도나", si.when] : null, ["근거", (si.src || "결산 원장 · 클라우드 결산") + " — 원장 " + lgTx + " · 어제 " + deTx], si.fix ? ["안 돌았으면", si.fix] : null]);
       d += cfNowBlk('<div class="cf-acts">' + (nl ? '<a class="btn cf-btn" href="#notes/led">결산 대기 정하러 가기</a>' : "") + cfRefreshBtn("settle") + '</div><p class="small muted">결산 대기 하나하나는 기록 탭에서 정해요(이 탭에서는 저장하지 않아요).</p>');
       d += cfDraftBlk((nl || nr ? '<div class="cf-acts"><button type="button" class="btn cf-btn" data-act="t3open" data-k="' + k + '" aria-expanded="' + t3o + '">🧵 T3에서 결산 같이 정리</button>' + t3Sent(k) + "</div>" + (t3o ? '<div class="al-t3">' + t3Panel(t3ItemByKey(k)) + "</div>" : "") : "") + cfAskBox("settle", CF_CHIPS.settle));
       h += '<div class="cf-detail" id="cf-d-settle">' + d + "</div>";

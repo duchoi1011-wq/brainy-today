@@ -119,14 +119,14 @@ t("11 T3 settle — 결산 대기 목록 · 새 점검 · 원장 · 한 항목�
   const Q = C.t3Prompt(it); ok(Q.length <= 7500 && /외 \d+개는 길이 한도로 생략 — 결산 원장 원문에서 확인해요/.test(Q) && Q.includes("동욱이 정한 것만"), "긴 목록 " + Q.length);
 });
 /* ---------- ✅ 확인 탭(2026-12-20) — 자세히 글 · 단추 요청 ---------- */
-const INFO = { items: { "launchd:c": { what: "  가상 정산을 정리해요  ", fix: "로그를 봐요", src: "가상.log", does: "한 번 돌려요", why: "" }, "launchd:a": { what: 3 } },
-  settle: { what: "결산 대기", when: "매일 밤", fix: "원장을 봐요", src: "결산 원장.md" } };
+const INFO = { items: { "launchd:c": { what: "  가상 정산을 정리해요  ", reason: "  빠진 기록을 막으려고 해요  ", fix: "로그를 봐요", src: "가상.log", does: "한 번 돌려요", why: "" }, "launchd:a": { what: 3 } },
+  settle: { what: "결산 대기", reason: "하루를 정리하려고 해요", when: "매일 밤", fix: "원장을 봐요", src: "결산 원장.md" } };
 t("12 infoOf · settleInfo — 글자만 · 다듬기 · 돌리기 설명은 run 줄만 · 없으면 빈 칸", () => {
-  const c = A.infoOf({ id: "launchd:c", run: true }, INFO); eq([c.what, c.fix, c.src, c.does], ["가상 정산을 정리해요", "로그를 봐요", "가상.log", "한 번 돌려요"], "글");
+  const c = A.infoOf({ id: "launchd:c", run: true }, INFO); eq([c.what, c.reason, c.fix, c.src, c.does], ["가상 정산을 정리해요", "빠진 기록을 막으려고 해요", "로그를 봐요", "가상.log", "한 번 돌려요"], "글");
   eq(A.infoOf({ id: "launchd:c", run: false }, INFO).does, "", "run 아니면 does 없음");
   eq(A.infoOf({ id: "launchd:a" }, INFO).what, "", "글자 아닌 값 버림"); eq(A.infoOf({ id: "없음" }, null).what, "", "info 없음");
   ok(A.infoOf({ id: "launchd:c" }, { items: { "launchd:c": { what: "가".repeat(900) } } }).what.length === 400, "길이 한도");
-  eq(A.settleInfo(INFO).src, "결산 원장.md", "결산"); eq(A.settleInfo({ settle: "x" }).what, "", "모양 틀림");
+  eq(A.settleInfo(INFO).src, "결산 원장.md", "결산"); eq(A.settleInfo(INFO).reason, "하루를 정리하려고 해요", "결산 왜 하나"); eq(A.settleInfo({ settle: "x" }).what, "", "모양 틀림");
 });
 const NOW = Date.parse("2026-12-20T10:00:00Z"), ago = m => new Date(NOW - m * 60000).toISOString();
 t("13 reqNorm — 두 가지 action 만 · 모르는 상태는 대기 · 최근 순", () => {
@@ -156,9 +156,10 @@ t("15 newReq · reqLine — 새 문서 모양 · 사람 말 · 3분 넘게 대�
 });
 t("16 counts — 예약 · 후크 전체 수와 새 결과 수", () => { eq(A.counts(DOC2, {}), { sched: 5, hook: 2, schedFresh: 2, hookFresh: 1 }, "수"); eq(A.counts(null, null), { sched: 0, hook: 0, schedFresh: 0, hookFresh: 0 }, "빈"); });
 t("17 T3 ask — 질문 · 그 줄 맥락은 앱 글에만 · 답만 하고 고치지 않음 · 웹 글엔 질문 없음 · 빈 질문은 안 엶", () => {
-  const C = t3Box(); C.S.cfQ = { "hook:edit": "가상 질문 왜 실패했어?" };
+  const C = t3Box(); C.S.alInfo = INFO; C.S.cfQ = { "hook:edit": "가상 질문 왜 실패했어?", "launchd:c": "가상 질문 왜 있어야 돼?" };
   const it = C.t3ItemByKey("aq:hook:edit"); ok(it && it.kind === "ask", "열쇠");
   const P = C.t3Prompt(it); ["가상 질문 왜 실패했어?", "가 고친 파일 검사", "오류 한 줄"].forEach(w => ok(P.includes(w), "앱 글에 없음: " + w));
+  const P2 = C.t3Prompt(C.t3ItemByKey("aq:launchd:c")); ok(P2.includes("- 왜 하는지: 빠진 기록을 막으려고 해요"), "질문 맥락에 왜 하는지 포함");
   ok(/질문에 답만 해요/.test(P) && /고치기 · 다시 돌리기 · 설정 바꾸기[^\n]*하지 않아요/.test(P), "답만 규칙");
   ok(/고치기 · 다시 돌리기[^\n]*하지 않아요/.test(C.t3Short(it, "0123456789")), "웹 글도 답만 규칙");
   const W = C.t3Short(it, "0123456789"); ["가상 질문", "가 고친 파일 검사", "동욱"].forEach(w => ok(!W.includes(w), "웹 글에 실림: " + w));

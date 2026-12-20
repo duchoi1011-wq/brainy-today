@@ -3,7 +3,7 @@
      → 2026-12-20 「브레이니홈이 내 후크와 예약과 결산이 다 같이 보이게 탭을 다시 만들어 그리고 상황만 보는게 버튼을 직접 누를 수 있고 내가 직접 상황을 물어보게 세팅하고 말야.
         그리고 자세히 보기로 내 훅과 예약등의 설명이 잘 정리되게」 — 오늘 탭 카드에서 「확인」 탭(#confirm)으로 옮김).
    재료 sync/alerts = { items: [{ id, kind: launchd|claude|t3|hook, title, when, last(launchd 는 로그 바뀐 시각 · lastSrc "log"), ok: 성공|실패|기다림|도는 중|모름, note, run?: true, go?: { name, url } }], updatedAt } — 맥 alerts_app.py 가 올림(읽기만).
-   자세히 sync/alerts-info = { items: { <id>: { what, fix, src, does | why } }, settle: { what, when, fix } } — 볼트 .claude/scripts/alerts_info.json(쉬운 말 정본)에서 맥이 올림(읽기만).
+   자세히 sync/alerts-info = { items: { <id>: { what, reason, fix, src, does | why } }, settle: { what, reason, when, fix } } — 볼트 .claude/scripts/alerts_info.json(쉬운 말 정본)에서 맥이 올림(읽기만).
    확인 저장 marks/alerts = { seen: { <id>: <확인한 last 시각> } } — 그 실행 건을 확인함. 다음 실행(last 가 바뀜)이 오면 다시 「새 결과」.
    단추 요청 al.req/<id> = { action: refresh|run, item, at, status: 대기 → 끝|시작함|막힘, result, doneAt } — 홈은 새 문서만 쓰고(덮어쓰기 없음), 맥이 처리해 결과를 적는다.
      run 은 맥이 run: true 로 올린 줄만 · 도는 중 아님 · 같은 줄 대기 · 10분 안 요청 없음. 맥도 같은 것을 다시 본다(이름 대조 · 15분 넘은 요청 안 돌림 · 임의 명령 없음).
@@ -82,9 +82,9 @@ var ALERTS = (function () {
   function txt(v, n) { return typeof v === "string" ? v.trim().slice(0, n || 400) : ""; }
   function infoOf(x, info) {
     var d = info && info.items && typeof info.items === "object" ? info.items[x.id] : null; d = d && typeof d === "object" ? d : {};
-    return { what: txt(d.what), fix: txt(d.fix), src: txt(d.src, 200), does: x.run ? txt(d.does, 200) : "", why: txt(d.why, 200) };
+    return { what: txt(d.what), reason: txt(d.reason), fix: txt(d.fix), src: txt(d.src, 200), does: x.run ? txt(d.does, 200) : "", why: txt(d.why, 200) };
   }
-  function settleInfo(info) { var d = info && info.settle && typeof info.settle === "object" ? info.settle : {}; return { what: txt(d.what), when: txt(d.when, 200), fix: txt(d.fix), src: txt(d.src, 200) }; }
+  function settleInfo(info) { var d = info && info.settle && typeof info.settle === "object" ? info.settle : {}; return { what: txt(d.what), reason: txt(d.reason), when: txt(d.when, 200), fix: txt(d.fix), src: txt(d.src, 200) }; }
   /* ---------- 단추 요청 (al.req) ---------- */
   var ACTS = { refresh: 1, run: 1 }, FRESH_MIN = 15, RUN_GAP_MIN = 10, REFRESH_GAP_MIN = 1;
   function reqNorm(list) {
