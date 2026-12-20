@@ -186,7 +186,7 @@ t("19 시각 이름 — 맥 예약은 「로그 바뀐 시각」(옛 판 lastSrc
 });
 t("20 질문 바뀜 — 확인한 글과 다르면 링크 · 글 복사 없음(t3Go 가 다시 확인만), 같은 글로 되돌려도 「바뀜」 표시면 다시 확인", () => {
   const C = t3Box(); C.S.cfQ = { "hook:edit": "가상 질문 하나" };
-  const it = C.t3ItemByKey("aq:hook:edit"); C.S.t3Hash[it.k] = "0123456789"; C.t3Show(it); C.S.t3Hash[it.k] = "0123456789";
+  const it = C.t3ItemByKey("aq:hook:edit"); C.S.t3Hash[it.k] = "a1b2c3d4e5"; C.t3Show(it); C.S.t3Hash[it.k] = "a1b2c3d4e5";
   ok(C.t3IsOk(it) && /t3code:/.test(C.t3Go(it)), "확인 뒤 링크");
   C.S.cfQ["hook:edit"] = "가상 질문 둘";
   const g = C.t3Go(it); ok(!C.t3IsOk(it) && !/href=/.test(g) && !/t3copyone/.test(g) && /바뀐 내용 확인/.test(g), "바뀐 뒤: " + g);
