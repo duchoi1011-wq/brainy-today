@@ -241,6 +241,8 @@ await test(8, "남은 칸 전체 · 본문 번호로 저장과 해제 · 마무�
   t.next = t.crit[4].t;
   pw.updatedAt = new Date().toISOString();
   await putDoc("pw.data/main", pw);
+  // 같은 주소로 다시 이동하면 본문의 새 완료 기준을 읽지 않고 앞 화면이 남는다.
+  await go("/__blank");
   await home("#work/tasks",false);
   await openRow(KEY_A); await ready();
   ok(await ev(`${R}.querySelectorAll('.tb-ck[aria-checked=false]').length===5 && ${R}.querySelector('.tb-next .tb-ck').dataset.b==="9"`), "같은 앞부분 때문에 다른 칸이 다음 행동으로 표시됨");
