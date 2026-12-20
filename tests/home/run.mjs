@@ -1224,6 +1224,69 @@ await test(28, "루틴 여러 시간대 · 여러 상황(식사 전/후 · 직�
   await size(1280, 900);
 });
 
+/* 29 L3 태그 · 거르기 · L3별 칸 (2026-12-20 동욱 「L3별 어디 포함되는지 태그처럼 … 프로젝트 칸은 내가 놓은 중요도 별로도 보면서 프로젝트 미션 태스크가 진행되도록」) — 꾸민 L3 이름만 */
+await test(29, "L3 태그 · 거르기(차례 그대로 · 전체로 원래대로) · L3별 다음 태스크 · 목록 밖 허브(차례 미정 · 허브 미션) · 보관 허브 빠짐 · 단독 · 미분류는 L3 밖 · 오늘 줄 태그 · 폰 44px", async () => {
+  const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
+  const base = SEED["snapshot/main"], NEW = "마 새 허브", OLD = "바 보관 허브";
+  const hub = (l3, more) => ({ l3, st: "진행", arch: "", due: "", goal: "", mis: "", ...(more || {}) });
+  const snap = { ...base, generatedAt: TODAY + "T10:00:00+09:00",
+    l3: { period: "가상 분기", at: TODAY + "T10:00:00+09:00", list: [{ key: "갑목표", goal: "갑 목표 글", role: "" }, { key: "을목표", goal: "을 목표 글", role: "" }, { key: "병목표", goal: "", role: "" }],
+      hubs: { [P_GA]: hub("갑목표"), [P_DA]: hub("을목표"), [NEW]: hub("을목표", { goal: "새 허브 결과", mis: "## 미션\n### 새 미션 하나\n- [[T-새 허브 일]]" }), [OLD]: hub("갑목표", { arch: "2026-01-01" }) } },
+    tasks: base.tasks.concat([{ title: "T-새 허브 일", project: NEW, status: "할일", due: "", done: 0, total: 0, next: "" }]) };
+  await home("#work/tasks");
+  const before = (await grpState()).map(x => x.n);   /* L3 재료 전 — 예전 화면엔 L3 줄이 없다 */
+  ok(!(await ev(`!!document.querySelector('.l3bar')`)), "L3 재료 없는데 L3 줄이 보임");
+  await putDoc("snapshot/main", snap);
+  await waitFor(`document.querySelector('.l3bar')`, 5000, "L3 줄");
+  const all = (await grpState()).map(x => x.n);
+  ok(all.join("|") === [P_GA, P_NA, P_DA, NEW, "미분류 · 없는프로젝트", "단독 태스크"].join("|"), "새 허브는 정본 차례 뒤 · 미분류 앞: " + all.join("|") + " / 전: " + before.join("|"));
+  await home("#work", false);
+  await waitFor(`document.querySelectorAll('.l3c').length >= 3`, 5000, "L3별 칸");
+  const m = await ev(`({ chips: [...document.querySelectorAll('.l3bar .chip')].map(b => b.textContent.replace(/\\s+/g, " ").trim()),
+    cards: [...document.querySelectorAll('.l3c')].map(c => c.getAttribute('aria-label')),
+    nxGap: (document.querySelector('.l3c[aria-label="L3 갑목표"] .l3c-t') || {}).textContent || "",
+    emptyByung: /걸린 프로젝트가 없어요/.test((document.querySelector('.l3c[aria-label="L3 병목표"]') || {}).textContent || ""),
+    lanes: [...document.querySelectorAll('.lane[aria-label]:not(.lane-solo)')].map(l => l.getAttribute('aria-label')),
+    tags: Object.fromEntries([...document.querySelectorAll('.pcard2')].map(c => [c.querySelector('.pc-tt > b').textContent, [...c.querySelectorAll('.l3tags .pill')].map(p => p.textContent).join(",")])),
+    old: document.getElementById("app").textContent.includes(${JSON.stringify(OLD)}) })`);
+  ok(m.chips.join("|") === "전체 8|갑목표 4|을목표 2|병목표 0|L3 밖 2", "L3 칩 · 열린 수: " + m.chips.join("|"));
+  ok(m.cards.join("|") === "L3 갑목표|L3 을목표|L3 병목표|L3 밖", "L3별 칸: " + m.cards.join("|"));
+  ok(/▶ 지금/.test(m.nxGap) && /강의 실습 마치기 Part 3/.test(m.nxGap), "갑목표 지금 한 태스크: " + m.nxGap);
+  ok(m.emptyByung, "빈 L3 칸 안내 없음");
+  ok(m.lanes.join("|") === [P_GA, P_DA, NEW].join("|"), "지도 갈래(정본 차례 › 새 허브): " + m.lanes.join("|"));
+  ok(m.tags[P_GA] === "🧭 갑목표" && m.tags[P_NA] === "🧭 갑목표" && m.tags[P_DA] === "🧭 을목표" && /🧭 을목표,차례 미정/.test(m.tags[NEW]), "태그(하위는 위를 따름 · 새 허브 차례 미정): " + JSON.stringify(m.tags));
+  ok(!m.old, "가리키는 태스크 없는 보관 허브가 보임");
+  /* 을목표만 — 다른 갈래 · 단독 · 미분류는 빠지고 칸 하나 */
+  await click('.l3bar .chip[data-v="을목표"]'); await sleep(250);
+  const f = await ev(`({ lanes: [...document.querySelectorAll('.lane[aria-label]')].map(l => l.getAttribute('aria-label')), cards: document.querySelectorAll('.l3c').length, pressed: document.querySelector('.l3bar .chip[data-v="을목표"]').getAttribute('aria-pressed') })`);
+  ok(f.lanes.join("|") === [P_DA, NEW].join("|") && f.cards === 1 && f.pressed === "true", "을목표 거르기: " + JSON.stringify(f));
+  /* 모든 태스크에도 같은 거르기 — 차례는 전체의 부분 그대로, 다른 거르기 수와 같이 셈 */
+  await click('.wseg [data-v="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 1 && location.hash === "#work/tasks"`, 4000, "모든 태스크");
+  const fg = (await grpState()).map(x => x.n);
+  ok(fg.join("|") === all.filter(n => n === P_DA || n === NEW).join("|"), "거른 묶음 차례: " + fg.join("|"));
+  ok(await ev(`/L3 「을목표」만/.test(document.getElementById("app").textContent)`), "보임 줄에 L3 거르기 안내 없음");
+  await click(`.tk-h[data-k="새 허브 일"]`); await sleep(200);
+  await home("#work/p/" + encodeURIComponent(NEW), false);
+  ok(await ev(`/🎯 새 미션 하나/.test(document.querySelector('.tksum').textContent) && /🧭 을목표/.test(document.querySelector('.l3line').textContent)`), "새 허브 상세 — 허브 미션 · L3 줄");
+  /* L3 밖 — 단독 · 미분류만 */
+  await home("#work/tasks", false);
+  await click('.l3bar .chip[data-v="__none"]'); await sleep(250);
+  const out = (await grpState()).map(x => x.n);
+  ok(out.join("|") === ["미분류 · 없는프로젝트", "단독 태스크"].join("|"), "L3 밖: " + out.join("|"));
+  /* 전체 — 원래 차례 그대로 */
+  await click('.l3bar .chip[data-v=""]'); await sleep(250);
+  ok((await grpState()).map(x => x.n).join("|") === all.join("|"), "전체로 돌린 뒤 차례가 다름");
+  /* 오늘 탭 줄에도 L3 태그 */
+  await home("#today", false);
+  ok(await ev(`[...document.querySelectorAll('#today-prio .tk-c')].some(r => /강의 실습 마치기/.test(r.textContent) && /갑목표/.test((r.querySelector('.l3t') || {}).textContent || ""))`), "오늘 줄에 L3 태그 없음");
+  /* 폰 390 — 넘침 0 · L3 칩 · 프로젝트 칩 · 오늘 고르기 44px */
+  await size(390, 844, true); await home("#work", false);
+  const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('.l3bar .chip, .l3c-p, .l3c-nx .btn, .l3c-n, .l3c-t')].filter(${VIS}).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.className + ":" + Math.round(b.getBoundingClientRect().height)) })`);
+  ok(pm.over <= 0 && !pm.small.length, "폰: " + JSON.stringify(pm));
+  await shot("29-l3-phone"); await size(1280, 900);
+  await putDoc("snapshot/main", base);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

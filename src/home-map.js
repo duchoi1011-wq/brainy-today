@@ -16,7 +16,14 @@
   function tid(key) { var h = 5381; for (var i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0; return "tk" + h.toString(36); }
   function stNorm(s) { s = String(s || "").trim(); return /끝|완료|done/i.test(s) ? "done" : /진행/.test(s) ? "doing" : /보류|멈춤|대기/.test(s) ? "hold" : "todo"; }
   var ST_KO = { doing: "진행", todo: "다음", hold: "보류", done: "끝" };   /* 「다음」 = 볼트 상태 할일 — 프로젝트 탭 칸 이름(진행 · 다음 · 보류 · 끝)과 같은 말 */
-  function projMain() { return (S.main && S.main.projects) || []; }
+  /* 프로젝트 목록 — 정본(snapshot projects, 동욱이 놓은 차례) 그대로 + 맥이 올린 L3 허브 중 목록에 없는 것을 뒤에(L3.merge). L3 재료가 없으면 예전 목록 그대로 */
+  var pmMemo = { a: null, b: null, c: null, n: -1, r: [] };
+  function projMain() {
+    var base = (S.main && S.main.projects) || [], d = L3.data(S.main), tk = S.main && S.main.tasks, n = Object.keys(S.proj || {}).length;
+    if (pmMemo.a === base && pmMemo.b === d && pmMemo.c === tk && pmMemo.n === n) return pmMemo.r;
+    pmMemo = { a: base, b: d, c: tk, n: n, r: L3.merge(base, d, (tk || []).map(function (t) { return t.project; }).concat(Object.keys(S.proj || {}).map(function (id) { return (S.proj[id] || {}).name; }))) };
+    return pmMemo.r;
+  }
   function projOf(raw) {
     var v = String(raw || "").trim(); if (!v) return null;
     var ps = projMain(), n = v.replace(/\s+/g, "");
@@ -26,7 +33,7 @@
   }
   var tasksMemo = { sig: "", list: [] };
   function tasksAll() {
-    var sig = (S.main ? S.main.generatedAt + "|" + (S.main.tasksUpdatedAt || "") + "|" + (S.main.tasks || []).length : "") + "|" + soloKey() + "|" + Object.keys(S.proj).map(function (k) { return k + ":" + (S.proj[k].exportedAt || "") + ":" + (S.proj[k].tasks || []).length + ":" + (S.proj[k].done || []).length; }).join(",");
+    var sig = (S.main ? S.main.generatedAt + "|" + (S.main.tasksUpdatedAt || "") + "|" + (S.main.tasks || []).length + "|" + ((S.main.l3 && S.main.l3.at) || "") + "|" + projMain().length : "") + "|" + soloKey() + "|" + Object.keys(S.proj).map(function (k) { return k + ":" + (S.proj[k].exportedAt || "") + ":" + (S.proj[k].tasks || []).length + ":" + (S.proj[k].done || []).length; }).join(",");
     if (sig === tasksMemo.sig) return tasksMemo.list;
     var by = {}, order = [];
     function put(o) {
@@ -155,6 +162,58 @@
     projTree().forEach(function (x) { gs[x.p.name] = []; names.push(x.p.name); });
     list.forEach(function (t) { if (!gs[t.group]) { gs[t.group] = []; extra.push(t.group); } gs[t.group].push(t); });
     return { by: gs, names: names.concat(extra.sort(extraSort)) };
+  }
+
+  /* ---------- L3 태그 · 거르기 (2026-12-20 동욱 「L3별 어디 포함되는지 태그처럼 · 프로젝트 칸은 내가 놓은 중요도 별로도 보면서 프로젝트 미션 태스크가 진행되도록」) ----------
+     재료는 src/home-l3.js(L3) — 맥이 올린 snapshot/main.l3. 없으면 L3 칸 · 태그를 하나도 그리지 않는다(예전 화면 그대로).
+     거르기는 빼기만 한다 — 차례(정본 프로젝트 차례 · 중요도 A~D · tSort)는 그대로라 「전체」로 돌리면 원래 순서. 단독 · 미분류 · L3 없는 프로젝트는 「L3 밖」 칸.
+     고른 칸은 S.l3sel { v } (이 창 ANAV.state — 다른 앱에 갔다 와도 그대로) */
+  function l3D() { return L3.data(S.main); }
+  function l3Name(name) { return isRealProj(name) ? L3.of(l3D(), name, projMain()) : ""; }
+  function l3SlotG(name) { return L3.slot(l3D(), l3Name(name)); }
+  function l3Cur() { var d = l3D(), v = (S.l3sel && S.l3sel.v) || ""; return d && v && (v === L3.OUT || L3.keys(d).indexOf(v) >= 0) ? v : ""; }
+  function l3OkG(name) { var f = l3Cur(); return !f || l3SlotG(name) === f; }
+  /* how: "big" = L3 가 없으면 「L3 없음」도 · "row" = 태스크 줄 — L3 칩 하나만 */
+  function l3Tag(name, how) {
+    var d = l3D(); if (!d) return "";
+    var k = l3Name(name), h = L3.hub(d, name), inf = k && L3.info(d, k), out = "";
+    if (k) out += '<span class="pill l3t' + (inf ? "" : " old") + '" title="' + esc(inf ? "L3 " + k + (inf.goal ? " — " + inf.goal : "") : "지금 L3 목록에 없는 앵커 「" + k + "」 — 볼트 허브 l3: 를 확인해요") + '">🧭 ' + esc(k) + (inf ? "" : " · 옛 L3") + "</span>";
+    else if (how === "big" && isRealProj(name)) out += '<span class="pill l3t old" title="볼트 허브에 l3: 가 없어요">🧭 L3 없음</span>';
+    if (how === "row") return out;
+    if (h && h.arch) out += '<span class="pill" title="볼트 39_보관">보관' + (/^\d{4}-\d\d-\d\d$/.test(h.arch) ? " " + esc(md(h.arch)) : "") + "</span>";
+    var p = projMain().filter(function (x) { return x.name === name; })[0];
+    if (p && p.fromHub) out += '<span class="pill" title="정본 프로젝트 목록(중요도 차례)에 아직 없는 허브 — 목록 맨 뒤에 둬요">차례 미정</span>';
+    return out;
+  }
+  function l3Bar(countOf) {
+    var d = l3D(); if (!d) return "";
+    var f = l3Cur(), ks = L3.keys(d), out = countOf(L3.OUT);
+    var chip = function (v, lbl, n) { return '<button type="button" class="chip" data-act="l3f" data-v="' + esc(v) + '" aria-pressed="' + (f === v) + '">' + lbl + ' <span class="num">' + n + "</span></button>"; };
+    return '<div class="l3bar"><p class="small muted l3-h">🧭 L3' + (d.period ? " · " + esc(d.period) : "") + ' — 열린 태스크 수 · 고르면 그 L3만, 차례는 그대로</p><div class="chips" role="group" aria-label="L3로 거르기">' +
+      chip("", "전체", countOf("")) + ks.map(function (k) { return chip(k, esc(k), countOf(k)); }).join("") + (out || f === L3.OUT ? chip(L3.OUT, "L3 밖", out) : "") + "</div></div>";
+  }
+  function l3Empty() { return '<div class="card"><p class="small muted">이 L3에 걸린 ' + (l3Cur() === L3.OUT ? "L3 밖 일이" : "프로젝트가") + ' 아직 없어요 — 위에서 「전체」를 누르면 다 보여요. 볼트 프로젝트 허브의 l3: 로 이어요.</p></div>'; }
+  /* L3 한 칸 — 목표 · 걸린 프로젝트(열린 수) · 지금/다음 한 태스크(🎯 미션 · 프로젝트) · 오늘 고르기. 다음 한 태스크는 프로젝트 카드와 같은 flowOf(중요도 › 기한 차례, C·D 빼고) */
+  function l3Card(k, g) {
+    var d = l3D(), inf = k === L3.OUT ? null : L3.info(d, k), ns = g.names.filter(function (n) { return l3SlotG(n) === k; });
+    var ts = []; ns.forEach(function (n) { ts = ts.concat(g.by[n] || []); });
+    var f = flowOf(ts), nx = f.now || f.next, w = S.db && !S.readOnly;
+    var h = '<div class="l3c-h"><button type="button" class="linkish l3c-n" data-act="l3f" data-v="' + esc(k) + '" aria-label="' + esc(k === L3.OUT ? "L3 밖" : k) + ' 만 보기"><b>' + (k === L3.OUT ? "🗂 L3 밖" : "🧭 " + esc(k)) + "</b></button>" + stPills(bySt(ts)) + "</div>" +
+      '<p class="small muted l3c-g">' + esc(inf ? inf.goal || "" : "L3 가 없는 프로젝트 · 단독 태스크 · 이름이 안 맞는 일") + "</p>";
+    if (ns.length) h += '<div class="l3c-ps">' + ns.map(function (n) { var o = (g.by[n] || []).filter(function (t) { return stLive(t) !== "done"; }).length; return '<a class="l3c-p small" href="#work/p/' + esc(encodeURIComponent(n)) + '">' + esc(grpLabel(n)) + ' <span class="num muted">' + o + "</span></a>"; }).join("") + "</div>";
+    else h += '<p class="small muted">아직 이 L3에 걸린 프로젝트가 없어요 — 볼트 프로젝트 허브 l3: 로 이어요.</p>';
+    if (nx) {
+      var mi = missionOf(nx);
+      h += '<div class="l3c-nx"><a class="l3c-t" href="#work/tasks/' + esc(encodeURIComponent(nx.key)) + '"><b class="small">' + (nx === f.now ? "▶ 지금" : "→ 다음") + (prioOf(nx) ? " " + prioOf(nx) : "") + "</b> " + esc(nx.title) +
+        '<span class="small muted">' + esc((mi ? "🎯 " + mi + " · " : "") + grpLabel(nx.group)) + "</span></a>" +
+        '<button type="button" class="btn quiet" data-act="daypkopen" data-v="' + esc(nx.group) + '" data-go="1" aria-label="' + esc(grpLabel(nx.group)) + ' 에서 오늘 할 일 고르기"' + (w ? "" : " disabled") + ">📅 오늘 고르기</button></div>";
+    } else if (ts.length) h += '<p class="small muted">' + (f.back ? "C · D 로 뒤로 둔 일 " + f.back + "개만 남았어요" : f.hold.length ? "열린 일은 보류만 남았어요" : "열린 다음 일이 없어요") + "</p>";
+    return '<section class="card l3c" aria-label="' + esc(k === L3.OUT ? "L3 밖" : "L3 " + k) + '">' + h + "</section>";
+  }
+  function l3Cards(g) {
+    var d = l3D(); if (!d) return "";
+    var f = l3Cur(), ks = f ? [f] : L3.keys(d).concat(g.names.some(function (n) { return l3SlotG(n) === L3.OUT && (g.by[n] || []).length; }) ? [L3.OUT] : []);
+    return '<section class="card fcard l3box">' + foldHtml("wL3", "🧭 L3별 — 프로젝트 → 미션 → 다음 태스크", '<div class="l3cs">' + ks.map(function (k) { return l3Card(k, g); }).join("") + "</div>", { flat: true, open: true }) + "</section>";
   }
 
   /* ---------- 프로젝트 작업실 기록 (pw.data/main 한 문서만 — 2026-12-18 검수) ----------
@@ -782,7 +841,7 @@
         dayTkMsg(t) + brief + (info ? pwInfo(t) : "") + acts + "</div>";
     }
     var on = tkOpenOf(t.key), p = prioOf(t);
-    var bits = (o.st ? '<span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" : "") + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (o.noProj ? "" : '<span class="small muted">' + esc(t.group) + "</span>") +
+    var bits = (o.st ? '<span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" : "") + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (o.noProj ? "" : '<span class="small muted">' + esc(t.group) + "</span>" + (t.proj && l3D() ? l3Tag(t.proj, "row") : "")) +
       (cc.N ? '<span class="small num tk-cr' + (st !== "done" && cc.left > 0 ? " left" : " muted") + '">기준 ' + cc.n + "/" + cc.N + (st === "done" ? "" : cc.left > 0 ? " · " + cc.left + "개 남음" : " · 다 채움 ✓ 마무리 확인") + (cc.pend ? " · 반영 대기" : "") + "</span>" : "");   /* 접어도 몇 개 남았는지 */
     var head = '<div class="tk-hr"><button type="button" class="tk-h" data-act="tkrow" data-k="' + esc(t.key) + '" aria-expanded="' + on + '" aria-controls="' + t.id + '-d"><span class="tk-dot" aria-hidden="true"></span><span class="tk-tx"><b class="tk-t">' + esc(t.title) + "</b>" +
       (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + dayTkMsg(t);
@@ -879,7 +938,7 @@
     if (metric) { var r = pct(metric.start, metric.now, metric.goal); mh = '<div class="pc-met"><span class="small muted">' + esc(metric.label) + '</span><span class="num small">' + fmt(metric.now, metric.unit) + ' <span class="muted">/ ' + fmt(metric.goal, metric.unit) + '</span></span><div class="meter"><i style="width:' + r + '%"></i></div></div>'; }
     var over = list.filter(function (t) { return stLive(t) !== "done" && /^\d{4}-\d\d-\d\d$/.test(t.due || "") && t.due < TODAY; }).length;
     return '<a class="pcard2' + (child ? " child" + (child > 1 ? " deep" : "") : "") + '" href="' + esc(href) + '">' +
-      '<div class="pc-h">' + ringHtml(f.pct, f.all ? f.pct + "%" : "–", f.all ? f.done.length + "/" + f.all : "", (label || p.name) + " 끝낸 태스크 " + f.done.length + " / " + f.all) + '<div class="pc-tt"><b>' + esc(label || p.name) + '</b><span class="small muted pc-d">' + esc(p.deliverable || p.note || "") + "</span>" +
+      '<div class="pc-h">' + ringHtml(f.pct, f.all ? f.pct + "%" : "–", f.all ? f.done.length + "/" + f.all : "", (label || p.name) + " 끝낸 태스크 " + f.done.length + " / " + f.all) + '<div class="pc-tt"><b>' + esc(label || p.name) + '</b>' + (l3D() ? '<span class="l3tags">' + l3Tag(p.name) + "</span>" : "") + '<span class="small muted pc-d">' + esc(p.deliverable || p.note || "") + "</span>" +
       '<span class="pc-cnt small">' + (f.doing.length ? '<span class="pill accent">진행 ' + f.doing.length + "</span>" : "") + (f.todo.length ? '<span class="pill">다음 ' + f.todo.length + "</span>" : "") + (f.hold.length ? '<span class="pill">보류 ' + f.hold.length + "</span>" : "") + (over ? '<span class="pill warn">기한 지남 ' + over + "</span>" : "") + "</span></div></div>" +
       dotsHtml(f) + mh +
       '<div class="pc-flow small">' + (now ? '<span class="pf now"><b>▶ 지금</b> ' + esc(now.title) + "</span>" : "") + (nx ? '<span class="pf next"><b>→ 다음' + (prioOf(nx) ? " " + prioOf(nx) : "") + "</b> " + esc(nx.title) + "</span>" : "") + (!now && !nx ? '<span class="pf muted">' + (f.back ? "C · D 로 뒤로 둔 일 " + f.back + "개만 남았어요" : f.all ? "열린 다음 일이 없어요" : "아직 태스크가 없어요") + "</span>" : "") + "</div></a>";
@@ -891,16 +950,21 @@
     return '<div class="pcw' + (child > 1 ? " deep" : "") + '">' + projCard(p, list, child, label) + '<button type="button" class="btn quiet pc-pick" data-act="daypkopen" data-v="' + esc(p.name) + '" data-go="1" aria-label="' + esc(label || p.name) + ' 에서 오늘 할 일 고르기"' + (w ? "" : " disabled") + ">📅 오늘 고르기</button></div>";
   }
   function viewMap() {
-    var list = tasksAll(), g = groupsOf(list), h = statusFlow(list), tree = projTree();
+    var list = tasksAll(), g = groupsOf(list), h = statusFlow(list), tree = projTree(), shownN = 0;
+    h += l3Bar(function (k) { return list.filter(function (t) { return stLive(t) !== "done" && (!k || l3SlotG(t.group) === k); }).length; }) + l3Cards(g);
     h += '<div class="lanes">';
     tree.forEach(function (x) {
       if (x.d) return;
-      var kids = tree.filter(function (y) { return y.d && y.root === x.p.name; });
-      h += '<section class="lane" aria-label="' + esc(x.p.name) + '"><p class="lane-h small muted">🧭 방향</p>' + projCardW(x.p, g.by[x.p.name] || []);
+      var kids = tree.filter(function (y) { return y.d && y.root === x.p.name && l3OkG(y.p.name); }), me = l3OkG(x.p.name);
+      if (!me && !kids.length) return;   /* L3 로 거를 때 — 그 L3 가 아닌 갈래는 빼고, 하위만 맞으면 하위만(위 이름은 한 줄로) */
+      shownN++;
+      h += '<section class="lane" aria-label="' + esc(x.p.name) + '"><p class="lane-h small muted">🧭 방향' + (me ? "" : " · " + esc(x.p.name) + " 아래") + "</p>" + (me ? projCardW(x.p, g.by[x.p.name] || []) : "");
       if (kids.length) h += '<div class="kids">' + kids.map(function (y) { return projCardW(y.p, g.by[y.p.name] || [], y.d); }).join("") + "</div>";
       h += "</section>";
     });
-    var extra = g.names.filter(function (n) { return !isRealProj(n); }), solo = extra.filter(isSoloG), misc = extra.filter(function (n) { return !isSoloG(n); });
+    var extra = g.names.filter(function (n) { return !isRealProj(n) && l3OkG(n); }), solo = extra.filter(isSoloG), misc = extra.filter(function (n) { return !isSoloG(n); });
+    shownN += solo.length + misc.length;
+    if (!shownN) return h + "</div>" + l3Empty();
     var openN = function (ns) { return ns.reduce(function (a, n) { return a + g.by[n].filter(function (t) { return stLive(t) !== "done"; }).length; }, 0); };
     if (solo.length) {   /* 단독 태스크 — 오류가 아닌 정상 묶음. 오늘 고르기도 프로젝트와 같다 */
       h += '<section class="lane lane-solo" aria-label="단독 태스크"><p class="lane-h small muted">📌 프로젝트 없이</p>' +
@@ -933,7 +997,7 @@
      접기 열쇠 tkm:<프로젝트>:<미션>(미지정은 __none). 미션이 없는 프로젝트 · 「상태별」 보기는 예전 상태 칸 그대로 */
   var misMemo = {};
   function missionsOf(name) {
-    var P = projByExact(name), b = (P && P.body) || "", c = misMemo[name];
+    var P = projByExact(name), hb = L3.hub(l3D(), name), b = (P && P.body) || (hb && hb.mis) || "", c = misMemo[name];   /* 프로젝트 문서가 없는 새 허브는 맥이 올린 미션 절(l3.hubs.mis) */
     if (c && c.b === b) return c.m;
     var m = typeof MISSION !== "undefined" && b ? MISSION.parse(b, tkey) : [];
     misMemo[name] = { b: b, m: m }; return m;
@@ -991,17 +1055,19 @@
     /* 완료 기준으로 거르기 — 열린 일(끝 아님) 중에서만. 상태 · 중요도 거르기와 겹쳐 쓴다(세 칸 모두 맞는 것) */
     var ckd = Object.create(null), crOf = function (t) { return t.key in ckd ? ckd[t.key] : (ckd[t.key] = stLive(t) === "done" ? "" : critKind(t)); };
     var crOk = function (t, k) { k = k || cr; return k === "all" || crOf(t) === k; };
-    var shown = list.filter(function (t) { return stOk(t) && prOk(t) && crOk(t); });
+    var l3Ok = function (t, k) { k = k == null ? l3Cur() : k; return !k || l3SlotG(t.group) === k; };   /* L3 — 빼기만, 차례는 그대로 */
+    var shown = list.filter(function (t) { return stOk(t) && prOk(t) && crOk(t) && l3Ok(t); });
     var h = (focus ? dayOneCard(focus, ft) : "") + statusFlow(list) + prioLegend() + prioNotice();
-    var stc = function (k) { return list.filter(function (t) { var s2 = stLive(t); return (k === "all" || (k === "open" ? s2 !== "done" : s2 === k)) && prOk(t) && crOk(t); }).length; };
-    var prc = function (k) { return list.filter(function (t) { return stOk(t) && crOk(t) && (k === "all" || (prioOf(t) || "none") === k); }).length; };
-    var crc = function (k) { return list.filter(function (t) { return stOk(t) && prOk(t) && crOk(t, k); }).length; };
+    var stc = function (k) { return list.filter(function (t) { var s2 = stLive(t); return (k === "all" || (k === "open" ? s2 !== "done" : s2 === k)) && prOk(t) && crOk(t) && l3Ok(t); }).length; };
+    var prc = function (k) { return list.filter(function (t) { return stOk(t) && crOk(t) && l3Ok(t) && (k === "all" || (prioOf(t) || "none") === k); }).length; };
+    var crc = function (k) { return list.filter(function (t) { return stOk(t) && prOk(t) && l3Ok(t) && crOk(t, k); }).length; };
+    h += l3Bar(function (k) { return list.filter(function (t) { return stOk(t) && prOk(t) && crOk(t) && l3Ok(t, k); }).length; }).replace("열린 태스크 수", "아래 거르기에 맞는 태스크 수");
     h += '<div class="chips" role="group" aria-label="상태로 거르기">' + [["open", "열린 것"], ["doing", "진행"], ["todo", "다음"], ["hold", "보류"], ["done", "끝"], ["all", "전부"]].map(function (x) { return '<button class="chip" data-act="tkfilter" data-st="' + x[0] + '" aria-pressed="' + (st === x[0]) + '">' + x[1] + " " + stc(x[0]) + "</button>"; }).join("") + "</div>";
     h += '<div class="chips" role="group" aria-label="중요·급함으로 거르기">' + [["all", "A~D 전부"], ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["none", "안 정함"]].map(function (x) { return '<button class="chip" data-act="tkfilter" data-pr="' + x[0] + '" aria-pressed="' + (pr === x[0]) + '">' + x[1] + " " + prc(x[0]) + "</button>"; }).join("") + "</div>";
     h += '<div class="chips crchips" role="group" aria-label="완료 기준으로 거르기 — 열린 일만">' + CR_F.map(function (x) { return '<button class="chip" data-act="tkfilter" data-cr="' + x[0] + '" aria-pressed="' + (cr === x[0]) + '">' + x[1] + " " + crc(x[0]) + "</button>"; }).join("") + "</div>";
-    var crNote = cr === "all" ? "" : " · 완료 기준 「" + CR_F.filter(function (x) { return x[0] === cr; })[0][1] + "」(열린 일만" + (cr === "full" ? " — 다 채워도 자동으로 끝내지 않아요, 작업실에서 상태를 바꿔요" : "") + ")" + (!S.pw && !S.pwErr ? " · 작업실 기록을 읽는 중이라 수가 바뀔 수 있어요" : "");
+    var l3c = l3Cur(), crNote = (l3c ? " · L3 「" + (l3c === L3.OUT ? "L3 밖" : l3c) + "」만" : "") + (cr === "all" ? "" : " · 완료 기준 「" + CR_F.filter(function (x) { return x[0] === cr; })[0][1] + "」(열린 일만" + (cr === "full" ? " — 다 채워도 자동으로 끝내지 않아요, 작업실에서 상태를 바꿔요" : "") + ")" + (!S.pw && !S.pwErr ? " · 작업실 기록을 읽는 중이라 수가 바뀔 수 있어요" : ""));
     h += '<p class="small muted">' + shown.length + "개 보임 · 전체 " + list.length + "개 (끝난 것은 프로젝트 문서에 남은 것) · 프로젝트는 지도와 같은 순서, 줄을 누르면 자세히" + esc(crNote) + "</p>";
-    if (!shown.length) return h + '<div class="card"><p class="small muted">이 조건에 맞는 태스크가 없어요 — 위 칩에서 「열린 것」 · 「A~D 전부」' + (cr !== "all" ? " · 「기준 전부」" : "") + "로 바꿔 보세요.</p></div>";
+    if (!shown.length) return h + '<div class="card"><p class="small muted">이 조건에 맞는 태스크가 없어요 — 위 칩에서 「열린 것」 · 「A~D 전부」' + (cr !== "all" ? " · 「기준 전부」" : "") + (l3Cur() ? " · L3 「전체」" : "") + "로 바꿔 보세요.</p></div>";
     var wide = !(st === "open" || st === "all") || pr !== "all" || cr !== "all", g = groupsOf(shown), depth = {};
     projTree().forEach(function (x) { depth[x.p.name] = x; });
     var hasM = g.names.some(function (n) { return depth[n] && missionsOf(n).length; });
@@ -1009,7 +1075,7 @@
     g.names.forEach(function (n) {
       var ts = g.by[n] || []; if (!ts.length) return;
       var o = bySt(ts), real = !!depth[n], solo = isSoloG(n), lead = o.doing[0] ? "▶ " + o.doing[0].title : o.todo[0] ? "→ " + o.todo[0].title : "";
-      var head = (real && depth[n].d ? '<span class="small muted">↳ ' + esc(depth[n].p.parent) + " 아래</span>" : "") + '<span class="pn">' + esc(grpLabel(n)) + "</span>" + stPills(o) + (lead ? '<span class="small muted tkg-lead">' + esc(clip(noT(lead), 70)) + "</span>" : "");
+      var head = (real && depth[n].d ? '<span class="small muted">↳ ' + esc(depth[n].p.parent) + " 아래</span>" : "") + '<span class="pn">' + esc(grpLabel(n)) + "</span>" + (real && l3D() ? '<span class="l3tags">' + l3Tag(n) + "</span>" : "") + stPills(o) + (lead ? '<span class="small muted tkg-lead">' + esc(clip(noT(lead), 70)) + "</span>" : "");
       var body = (real ? '<p class="small"><a href="#work/p/' + esc(encodeURIComponent(n)) + '">이 프로젝트 지도 · 자세히 →</a></p>' : solo ? '<p class="small muted">' + SOLO_NOTE + '</p><p class="small"><a href="#work/p/' + esc(encodeURIComponent(n)) + '">단독 태스크 자세히 · 오늘 고르기 →</a></p>' : '<p class="small muted">' + MISC_NOTE + "</p>") + (real && misView() && missionsOf(n).length ? misSecs(n, ts, wide, { noProj: true }) : stSecs(n, o, wide, { noProj: true }));
       h += foldHtml("tkg:" + n, head, body, { open: wide || o.doing.length > 0, cls: "pcard tkgrp" + (real ? "" : solo ? " tksolo" : " tkx") });
     });
@@ -1024,6 +1090,8 @@
       h += '<div class="row pj-go"><button class="btn primary" data-act="t3open" data-k="' + esc(pk) + '" aria-expanded="' + (S.t3Open === pk) + '">🧵 T3 Code와 함께하기</button><a class="btn" href="../pw/">프로젝트 작업실에서 진행 →</a>' + t3Sent(pk) + "</div>";
       if (S.t3Open === pk) h += t3Panel(t3ItProj(sp));
     }
+    var l3k = real ? l3Name(name) : "", l3i = l3k && L3.info(l3D(), l3k);
+    if (real && l3D()) h += '<p class="small l3line"><span class="l3tags">' + l3Tag(name, "big") + "</span>" + (l3i ? ' <span class="muted">' + esc((l3D().period ? l3D().period + " · " : "") + (l3i.goal || "")) + "</span>" : "") + "</p>";
     h += '<section class="card pdet"><div class="pc-h">' + ringHtml(f.pct, f.all ? f.pct + "%" : "–", f.all ? f.done.length + "/" + f.all + " 끝" : "", "끝낸 태스크 " + f.done.length + " / " + f.all) + '<div class="pc-tt">' + (sp.parent ? '<span class="small muted">🧭 ' + esc(sp.parent) + " 아래</span>" : "") +
       (sp.metrics || []).map(function (x) { var r = pct(x.start, x.now, x.goal); return '<div class="pc-met"><span class="small muted">' + esc(x.label) + '</span><span class="num small">' + fmt(x.now, x.unit) + ' <span class="muted">/ ' + fmt(x.goal, x.unit) + "</span></span><div class=\"meter\"><i style=\"width:" + r + '%"></i></div></div>'; }).join("") + "</div></div>" + dotsHtml(f);
     if (sp.milestones && sp.milestones.length) h += '<ol class="msflow" aria-label="마일스톤">' + sp.milestones.map(function (s, i) { return '<li class="' + (s.done ? "ms-done" : s.doing ? "ms-doing" : "") + '"><span class="ms-dot" aria-hidden="true"></span><span class="small">M' + (i + 1) + " " + esc(s.label) + (s.done ? " ✓" : s.doing ? " · 진행" : "") + "</span></li>"; }).join("") + "</ol>";
@@ -1062,12 +1130,14 @@
     return '<a class="trt trt-' + st + '" href="#work/tasks/' + esc(encodeURIComponent(t.key)) + '"><span class="trs" aria-label="' + ST_KO[st] + '">' + TR_MARK[st] + "</span><span>" + esc(t.key) + "</span></a>";
   }
   function viewTree() {
-    var g = groupsOf(tasksAll()), h = '<p class="small muted">프로젝트 → 🎯 미션 → 태스크. 미션을 펼치면 태스크, 태스크를 누르면 자세히</p><div class="tree">';
+    var list = tasksAll(), g = groupsOf(list), shownN = 0, h = l3Bar(function (k) { return list.filter(function (t) { return stLive(t) !== "done" && isRealProj(t.group) && (!k || l3SlotG(t.group) === k); }).length; }) + '<p class="small muted">프로젝트 → 🎯 미션 → 태스크. 미션을 펼치면 태스크, 태스크를 누르면 자세히</p><div class="tree">';
     projTree().forEach(function (x) {
-      var n = x.p.name, ts = g.by[n] || [], o = bySt(ts), all = ts.length, ms = missionsOf(n);
+      var n = x.p.name; if (!l3OkG(n)) return;
+      shownN++;
+      var ts = g.by[n] || [], o = bySt(ts), all = ts.length, ms = missionsOf(n);
       var G = ms.length ? MISSION.group(ms, ts) : null, groups = G ? G.groups.filter(function (q) { return q.tasks.length; }) : [];
       var pc = all ? Math.round(o.done.length / all * 100) : 0;
-      var head = '<span class="tr-n">' + esc(n) + '</span><span class="stc"><span class="pill">미션 ' + groups.length + "</span>" + stPills(o, true) + '</span><span class="meter tr-m" role="img" aria-label="끝낸 태스크 ' + o.done.length + " / " + all + '"><i style="width:' + pc + '%"></i></span>';
+      var head = '<span class="tr-n">' + esc(n) + "</span>" + (l3D() ? '<span class="l3tags">' + l3Tag(n) + "</span>" : "") + '<span class="stc"><span class="pill">미션 ' + groups.length + "</span>" + stPills(o, true) + '</span><span class="meter tr-m" role="img" aria-label="끝낸 태스크 ' + o.done.length + " / " + all + '"><i style="width:' + pc + '%"></i></span>';
       var body = "";
       if (G) {
         var gs = groups.concat(G.none.length ? [{ name: "", tasks: G.none, none: true }] : []);
@@ -1082,7 +1152,7 @@
       }
       h += '<div class="tr-p" style="margin-left:' + Math.min(x.d, 3) * 14 + 'px">' + foldHtml("tr:p:" + n, head, body, { open: true, cls: "pcard" }) + "</div>";
     });
-    return h + "</div>";
+    return h + "</div>" + (shownN ? "" : l3Empty());
   }
   function viewWork() {
     var m = S.main, r = workRoute();
@@ -1136,6 +1206,10 @@
       S.tkFoldMsg = "";
       if (workRoute().v !== "tasks") { location.hash = "#work/tasks"; return true; }
       render(); return true;
+    }
+    if (act === "l3f") {   /* L3 칸 — 같은 칸을 다시 누르면 전체로. 접기 열쇠는 그대로(거르기는 빼기만) */
+      var lv = t.getAttribute("data-v") || "", cur = l3Cur();
+      S.l3sel = { v: lv && lv === cur ? "" : lv }; S.tkFoldMsg = ""; keepState(); render(); return true;
     }
     if (act === "tkview") { S.tkView = t.getAttribute("data-v") === "status" ? "status" : "mission"; S.tkFoldMsg = ""; keepState(); render(); return true; }
     if (act === "wgo") { var v = t.getAttribute("data-v"); if (location.hash !== v) location.hash = v; return true; }
