@@ -588,6 +588,46 @@ await test(20, "단어 고치기 인라인 대화 — 옆 Brainy 창을 열지 �
   }
 });
 
+await test(21, "홈 빠른 복습 — 분류 칩으로 바로 전환 · 뒤집기 · 이전/다음 · 320/390/1280px 넘침 0 · 44px", async () => {
+  await phone();
+  await open("#home");
+  await waitFor(`document.getElementById("vo-quick") && document.querySelector('#vo-quick [data-qcat="촬영"]')`, 4000, "홈 빠른 복습 카드 및 분류 칩");
+  // 처음엔 전체 기준
+  const initMeta = await ev(`document.querySelector('#vo-quick .meta').textContent`);
+  ok(/빠른 복습 1\/\d+/.test(initMeta), "초기 빠른 복습 카운트: " + initMeta);
+  // 분류 칩 「촬영」 누르면 바로 촬영 단어로 전환(1/1)
+  await ev(`document.querySelector('#vo-quick [data-qcat="촬영"]').click(), true`);
+  await waitFor(`document.querySelector('#vo-quick .vq-term')?.textContent === "예시 용어 A" && /1\\/1/.test(document.querySelector('#vo-quick .meta').textContent)`, 4000, "촬영 분류 즉시 전환");
+  // 카드 눌러서 뒤집기 -> 뜻 노출
+  await ev(`document.querySelector('#vo-quick [data-act="qflip"]').click(), true`);
+  await waitFor(`/꾸민 뜻 — 단어장 쪽 뜻/.test(document.querySelector('#vo-quick .vq-card').textContent)`, 4000, "뒤집기 뜻 표시");
+  // 분류 칩 「마케팅」 누르면 바로 마케팅 첫 카드로 전환(앞면으로 리셋) + 다음/이전 동작
+  await ev(`document.querySelector('#vo-quick [data-qcat="마케팅"]').click(), true`);
+  await waitFor(`document.querySelector('#vo-quick [data-qcat="마케팅"]').classList.contains("on") && /눌러서 뜻 보기/.test(document.querySelector('#vo-quick .vq-card').textContent)`, 4000, "마케팅 분류 즉시 전환 및 앞면 리셋");
+  const firstTerm = await ev(`document.querySelector('#vo-quick .vq-term').textContent`);
+  await ev(`document.querySelector('#vo-quick [data-act="qnext"]').click(), true`);
+  await waitFor(`document.querySelector('#vo-quick .vq-term').textContent !== ${JSON.stringify(firstTerm)} && /2\\//.test(document.querySelector('#vo-quick .meta').textContent)`, 4000, "다음 단어 진행");
+  await ev(`document.querySelector('#vo-quick [data-act="qprev"]').click(), true`);
+  await waitFor(`document.querySelector('#vo-quick .vq-term').textContent === ${JSON.stringify(firstTerm)} && /1\\//.test(document.querySelector('#vo-quick .meta').textContent)`, 4000, "이전 단어 복귀");
+  // 390px · 320px · 1280px 넘침 및 터치 44px 확인
+  for (const w of [390, 320, 1280]) {
+    await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: 844, deviceScaleFactor: 2, mobile: w < 700 });
+    await P.send("Emulation.setEmitTouchEventsForMouse", { enabled: w < 700 });
+    await sleep(120);
+    const chk = await ev(`(() => {
+      const small = [...document.querySelectorAll('#vo-quick .btn, #vo-quick .chip')].filter(b => b.getBoundingClientRect().height < (innerWidth < 700 ? 44 : 36)).map(b => b.textContent.trim() + ":" + Math.round(b.getBoundingClientRect().height));
+      return { over: document.documentElement.scrollWidth - innerWidth, small };
+    })()`);
+    ok(chk.over <= 0 && !chk.small.length, `${w}px 홈 빠른 복습 레이아웃: ` + JSON.stringify(chk));
+    if (process.env.SHOT && (w === 390 || w === 1280)) {
+      mkdirSync(process.env.SHOT, { recursive: true });
+      await ev(`window.scrollTo(0, 0); true`); await sleep(120);
+      writeFileSync(join(process.env.SHOT, `vocab-home-quick-${w}.png`), Buffer.from((await P.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    }
+  }
+  await desk();
+});
+
 console.log(`\n${results.filter(r => r[2] === "통과").length}/${results.length} 통과`);
 chrome.close(); server.close();
 process.exit(results.every(r => r[2] === "통과") ? 0 : 1);

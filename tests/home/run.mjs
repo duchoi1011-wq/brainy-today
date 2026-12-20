@@ -1581,6 +1581,58 @@ await test(33, "오늘 상단 브리핑·결산 탭 — 아침 · 하루 결산 
   await putDoc("morning/main", { date: "", live: null });
 });
 
+await test(34, "학습 탭 빠른 복습 — 분류 표대로 누르면 바로 진행 · 단어장 전체 연동 · 320/390/1280px 44px", async () => {
+  const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
+  const sampleVocab = {
+    copiedAt: "12/20 14:20",
+    terms: [
+      { id: "e1", t: "중간 파일", d: "작업 중간 단계의 파일", c: "편집·구성", dom: "학습 단어장", lv: 1, core: true },
+      { id: "a1", t: "노멀라이즈", d: "오디오 음량을 기준에 맞추는 작업", c: "오디오", dom: "학습 단어장", lv: 1, core: false },
+      { id: "a2", t: "크로스페이드", d: "소리를 부드럽게 겹쳐 잇는 기법", c: "오디오", dom: "학습 단어장", lv: 2, core: false },
+      { id: "a3", t: "디에싱", d: "치찰음을 줄이는 처리", c: "오디오", dom: "학습 단어장", lv: 3, core: false },
+      { id: "m1", t: "전환율", d: "방문자 중 행동으로 이어진 비율", c: "마케팅", dom: "학습 단어장", lv: 1, core: false },
+      { id: "w1", t: "복리 효과", d: "작은 습관이 쌓여 크게 커지는 현상", c: "자기경영", dom: "위키 개념", lv: 1, core: false },
+      { id: "s1", t: "app-check", d: "앱 검증을 수행하는 스킬", c: "스킬", dom: "스킬", lv: 1, core: false },
+      { id: "f1", t: "deadline", d: "마감 기한", c: "영어 단어", dom: "외국어 단어장", lv: 1, core: false }
+    ]
+  };
+  await home("#wiki");
+  await putDoc("vocab/main", sampleVocab);
+  await waitFor(`!!document.getElementById("home-vquick") && !!document.querySelector('#home-vquick [data-act="vcat"][data-v="오디오"]')`, 5000, "학습 탭 빠른 복습 분류 칩");
+  /* 위키 개념 · 스킬 등 모든 단어장 도메인 표시 확인 */
+  ok(await ev(`!!document.querySelector('#home-vquick [data-act="vdom"][data-v="위키 개념"]') && !!document.querySelector('#home-vquick [data-act="vdom"][data-v="스킬"]')`), "위키 개념 · 스킬 도메인 칩 표시");
+  /* 오디오 분류 누르면 바로 오디오(낯섦·만남 2/3개)로 전환 */
+  await click('#home-vquick [data-act="vcat"][data-v="오디오"]');
+  await waitFor(`/빠른 복습 1\\/2/.test(document.getElementById("home-vquick").textContent) && /오디오/.test(document.querySelector('#home-vquick .pill').textContent)`, 4000, "오디오 분류 즉시 전환");
+  const t1 = await ev(`document.querySelector('#home-vquick .vq-term').textContent`);
+  ok(t1 === "노멀라이즈" || t1 === "크로스페이드", "오디오 단어만 나와야 함: " + t1);
+  /* 뒤집기 -> 뜻 표시 -> 다음 단어 -> 2/2 앞면 리셋 */
+  await click('#home-vquick [data-act="vflip"]');
+  await waitFor(`!!document.querySelector('#home-vquick .vq-def')`, 3000, "뒤집기 뜻 표시");
+  await click('#home-vquick [data-act="vnext"]');
+  await waitFor(`/빠른 복습 2\\/2/.test(document.getElementById("home-vquick").textContent) && !document.querySelector('#home-vquick .vq-def')`, 3000, "다음 단어 2/2");
+  /* 단어장 전체 보기로 이동해도 오디오 분류 유지 + 목록도 오디오 3개 */
+  await click('#home-vquick [data-act="wview"][data-v="vocab"]');
+  await waitFor(`document.querySelector('#home-vquick [data-act="vcat"][data-v="오디오"]')?.getAttribute("aria-pressed") === "true" && document.querySelectorAll('.entries .entry').length === 3`, 4000, "단어장 전체 보기 오디오 연동");
+  /* 모바일 390 · 320 · 데스크톱 1280 넘침 0 · 44px 확인 및 캡처 */
+  for (const w of [390, 320, 1280]) {
+    await size(w, 844, w < 700);
+    await sleep(120);
+    const pm = await ev(`(() => {
+      const small = [...document.querySelectorAll('#home-vquick .btn, #home-vquick .chip')].filter(b => b.getBoundingClientRect().height < (innerWidth < 700 ? 44 : 36)).map(b => b.textContent.trim() + ":" + Math.round(b.getBoundingClientRect().height));
+      return { over: document.documentElement.scrollWidth - innerWidth, small };
+    })()`);
+    ok(pm.over <= 0 && !pm.small.length, w + "px 단어장 전체 빠른 복습: " + JSON.stringify(pm));
+    if (w === 390) await shot("34-home-vocab-all-390");
+    if (w === 1280) await shot("34-home-vocab-all-1280");
+  }
+  await size(390, 844, true);
+  await click('[data-act="wview"][data-v="pages"]');
+  await waitFor(`!!document.querySelector('.lvflow') && !!document.getElementById("home-vquick")`, 4000, "위키+단어장 복귀");
+  await shot("34-home-wiki-card-390");
+  await size(1280, 900);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);
