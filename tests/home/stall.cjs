@@ -37,11 +37,11 @@ t("2 days 바꾸기 · 오늘 없음도 안 깨짐", () => {
   ok(!STALL.judge([P[4]], TODAY, { days: 60 })[0].reasons.some(r => /끝낸 일이 없어요/.test(r)), "60일이면 안 걸려야");
   eq(STALL.judge(P, "").length, 4, "오늘 없으면 기한 · 오래 판정만 빠짐"); eq(STALL.judge(null, TODAY), [], "빈 입력");
 });
-t("3 조립한 홈에 나무 보기 · 멈춘 칸", () => {
+t("3 조립한 홈에 멈춘 칸 · 옛 #work/tree 는 단계별 보기(멈춘 칸 펼침)", () => {
   const f = path.join(ROOT, "home", "index.html");
   ok(fs.existsSync(f), "home/index.html 없음 — python3 build.py 먼저");
   const h = fs.readFileSync(f, "utf8");
-  ok(h.includes("var STALL = (function") && h.includes('"#work/tree"') && h.includes("work-stall") && h.includes("function viewTree"), "조립본에 STALL · #work/tree · work-stall · viewTree 가 없음");
+  ok(h.includes("var STALL = (function") && h.includes('"#work/tree"') && h.includes("work-stall") && h.includes("function olView(") && h.includes("stallCard(!!r.tree)") && !h.includes("function viewTree"), "조립본에 STALL · #work/tree · work-stall · 단계별 보기가 없거나 옛 나무 보기가 남음");
 });
 console.log(`\n${pass}/${pass + fail} 통과`);
 process.exit(fail ? 1 : 0);

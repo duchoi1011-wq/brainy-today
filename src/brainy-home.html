@@ -544,7 +544,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     ledger: null, morning: null, cmds: [], cfg: {}, mcp: null, mcpOff: false,
     cal: {}, calDay: null, reports: [], ans: {}, ansBusy: {}, ansMsg: {}, lgSel: {}, ic: {}, icQ: {}, icBusy: {}, lgT: {}, lgQ: {}, lgAsk: {}, lgCmdLocal: {}, lgBusy: false, lgMsg: "", tw: {}, twRun: {}, twDraft: {}, noteView: null, todayView: "today", tasklog: [], tlDraft: {}, tlBusy: {}, tlMsg: {},
     day: null, dayYd: null, dayReady: false, dayDraft: "", dayMsg: null, dayMore: {}, dayEdit: null, dayEdDraft: null, dayUndo: null, dayListen: false, dayPlan: null,
-    rt: [], rtReady: false, rtErr: false, rtBusy: false, rtBad: null, rtMsg: null, rtPend: {}, rtDraft: "", rtNewWhat: "", rtNewDays: [], rtNewTime: "", rtNewTimes: [], rtNewWhen: "", rtNewWhens: [], rtNewProj: "", rtNewGoal: "", rtNewUnit: "", rtNewPose: "", rtEd: null, rtDel: null, rtUndo: null, rtNumId: "", rtNumVal: "",   /* 🔁 내 루틴 (home-today.js routineSection · RTN) */
+    rt: [], rtReady: false, rtErr: false, rtBusy: false, rtBad: null, rtMsg: null, rtPend: {}, rtDraft: "", rtNewWhat: "", rtNewDays: [], rtNewTime: "", rtNewTimes: [], rtNewWhen: "", rtNewWhens: [], rtNewProj: "", rtNewGoal: "", rtNewUnit: "", rtNewPose: "", rtEd: null, rtDel: null, rtUndo: null, rtNumId: "", rtNumVal: "", my: [], myReady: false, myErr: false, myBusy: false, myBad: null, myMsg: null, myUndo: null, myEd: null, myDel: null, olF: {},   /* ⭐ 내 바로가기 (home-myapps.js) · olF 단계별 보기 거르기 · 🔁 내 루틴 (home-today.js routineSection · RTN) */
     prio: {}, prioReady: false, prioSaving: {}, prioDone: {}, prioBad: {}, prioMsg: "", tkAppOpen: null, tkFilter: {}, tkOpen: {}, tkFoldMsg: "",
     triggers: null, trigState: "idle", trigMsg: "", trigAt: 0, cmdText: "", autoState: {}, nrDraft: {}, moBusy: false, moMsg: null, retrying: {}, thOpen: {}, exp: {}, dl: null, insta: [], igThumb: {}, igCap: {}, igBusy: {}, igMsg: {}, igOpen: {}, igFix: {}, cmdBusy: false, cmdMsg: "", midBusy: false, midMsg: null, fireAsk: null, fired: {}
   };
@@ -565,7 +565,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   if (hashNote()) S.noteView = hashNote();
   if (S.tab === "today" && location.hash) S.todayView = BRIEF.fromHash(location.hash);
   /* 펼친 칸 · 연 쓰기 칸 · 펼친 글 · 연 태스크 줄 — 다른 앱 · 탭에 갔다 와도 그대로 (이 창에서만, ANAV.state) */
-  var KEEP = ["thOpen", "openRow", "expanded", "tkOpen", "l3sel"];   /* tkOpen: 프로젝트 탭에서 연 태스크 줄 · l3sel: 프로젝트 탭 L3 거르기 { v } */
+  var KEEP = ["thOpen", "openRow", "expanded", "tkOpen", "l3sel", "olF"];   /* tkOpen: 프로젝트 탭에서 연 태스크 줄 · l3sel: 프로젝트 탭 L3 거르기 { v } · olF: 단계별 보기 거르기 { pr, st, kd } */
   try { KEEP.forEach(function (k) { var v = window.ANAV && window.ANAV.state("home." + k); if (v && typeof v === "object") S[k] = v; }); } catch (e) {}
   function keepState() { try { if (window.ANAV) KEEP.forEach(function (k) { window.ANAV.state("home." + k, S[k]); }); } catch (e) {} }
   window.addEventListener("pagehide", function () { keepState(); flushAuto(); });
@@ -1367,6 +1367,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
   /*@include home-map.js*/
   /*@include home-day.js*/
+  /*@include home-myapps.js*/
 
   // 한 카드가 데이터 모양 때문에 깨져도 몸 탭 전체가 비지 않게 카드마다 따로 그린다
   function safeCard(name, fn) {
@@ -3255,11 +3256,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
   /* ---------- 앱 모음 (2026-12-03 동욱 「다른 앱들도 앱 모음 칸으로 모아 줘」) — 모든 탭 맨 아래. 목록은 build.py 앱 표가 BRAINY_APP.apps 로 싣는다 ---------- */
   function appsHtml() {
-    var apps = (window.BRAINY_APP && window.BRAINY_APP.apps) || [];
-    if (!apps.length) return "";
-    return '<section class="card"><h2>앱 모음</h2><div class="appgrid">' + apps.map(function (a) {
+    var apps = (window.BRAINY_APP && window.BRAINY_APP.apps) || [], mine = myAppsHtml();   /* ⭐ 내 바로가기(home-myapps.js)가 맨 위 */
+    if (!apps.length && !mine) return "";
+    return '<section class="card" id="my-apps" tabindex="-1"><h2>앱 모음</h2>' + mine + (apps.length ? '<div class="appgrid">' + apps.map(function (a) {
       return '<a class="appi" href="' + esc(a.url) + '"><img src="' + esc(a.icon) + '" alt="" loading="lazy"><div><b>' + esc(a.name) + "</b><span>" + esc(a.sub) + "</span></div></a>";
-    }).join("") + "</div></section>";
+    }).join("") + "</div>" : "") + "</section>";
   }
 
   /* ---------- render ---------- */
@@ -3548,6 +3549,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     /* ✅ 확인 탭 (2026-12-20) — 「자세히」 글(맥이 바뀌었을 때만 올림) · 단추 요청과 맥이 적은 결과(al.req — 새 문서만 쓰고 맥이 결과를 적음) */
     db.doc("sync/alerts-info").onSnapshot(function (s) { S.alInfo = s.exists ? s.data() : null; softRender(); }, fail);
     db.collection("al.req").orderBy("at", "desc").limit(40).onSnapshot(function (q) { S.alReqs = ALERTS.reqNorm(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); if (!(q.metadata && q.metadata.fromCache)) S.alReqRead = true; softRender(); }, fail);
+    /* ⭐ 내 바로가기 (home-myapps.js) — 서버에서 한 번 읽은 뒤에만 쓴다(S.myReady) */
+    db.doc("marks/myapps").onSnapshot(myOnSnap, function (e) { S.myErr = true; fail(e); });
     db.doc("marks/routines").onSnapshot(function (s) {
       var d = RTN.norm(s.exists ? s.data() : null), sig = JSON.stringify(d), live = !(s.metadata && s.metadata.fromCache);
       if (live) { S.rtReady = true; S.rtErr = false; }

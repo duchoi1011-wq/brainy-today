@@ -1164,29 +1164,60 @@
   function dayPkBulk(arr, inM) {   /* 미션 일괄선택 대상 — 고를 수 있고(보류 · 끝 · 이미 오늘 아님) 앞 과 먼저도 아닌 것만. 그 밖은 수동 개별 선택 그대로 */
     return arr.filter(function (t) { var s = stLive(t); return (s === "doing" || s === "todo") && !dayPkWhy(t, inM) && !adBlock(t); });
   }
-  function dayPkMis(name) {   /* 지금 화면 기준 그 미션의 줄들(누르는 순간 다시 계산 — 그사이 바뀐 것 반영). name "" = 미션 없이 하는 일 */
-    var ms = missionsOf(S.dpk.proj); if (!ms.length) return [];
-    var cand = dayPkList(S.dpk.proj).filter(function (t) { var s = stLive(t); return s === "doing" || s === "todo"; }), G = MISSION.group(ms, cand), out = [];
-    if (name === "") return misOrder(G.none);
-    G.groups.forEach(function (g) { if (g.name === name) out = misOrder(g.tasks); });
+  function dayPkMis(id) {   /* 지금 화면 기준 그 묶음(미션 · L3 의 프로젝트 › 미션)의 줄들 — 누르는 순간 다시 계산(그사이 바뀐 것 반영) */
+    var K = S.dpk, out = [];
+    dayPkGroups(K, dayPkCand(dayPkList(dayPkScope(K)))).forEach(function (g) { if (g.id === id) out = g.tasks; });
     return out;
   }
-  function dayPkList(name) { return tasksAll().filter(function (t) { return t.group === name; }); }
+  /* 고르는 범위(2026-12-20 단계별 보기) — 프로젝트(옛 그대로 · 열쇠 = 이름) · 미션 · L3. 열쇠는 S.dpk.proj 에 — 한 번에 한 칸만 열린다 */
+  function dpkKey(sc) { return sc.kind === "m" ? "\u241Fm\u241F" + sc.p + "\u241F" + sc.m : sc.kind === "l3" ? "\u241Fl3\u241F" + sc.l3 : sc.p; }
+  function dayPkScope(K) { return (K && K.sc) || { kind: "p", p: K ? K.proj : "" }; }
+  function dayPkIs(sc, t) {   /* 이 태스크가 그 범위 안인가 — 보관 프로젝트는 L3 범위에서 뺀다(단계별 보기와 같은 셈) */
+    if (sc.kind === "m") return t.group === sc.p && (missionOf(t) || "") === sc.m;
+    if (sc.kind === "l3") return !archOf(t.group) && l3SlotG(t.group) === sc.l3;
+    return t.group === sc.p;
+  }
+  function dayPkList(sc) { if (typeof sc === "string") sc = { kind: "p", p: sc }; return tasksAll().filter(function (t) { return dayPkIs(sc, t); }); }
+  function dayPkCand(list) { return list.filter(function (t) { var s = stLive(t); return s === "doing" || s === "todo"; }); }
+  /* 고르기 칸의 묶음 [{ id, head, tasks }] — 프로젝트: 미션별 · 미션: 한 묶음 · L3: 프로젝트(› 미션)별, 단계별 보기 차례 그대로. 미션 없는 프로젝트는 묶음 하나 */
+  function dayPkGroups(K, cand) {
+    var sc = dayPkScope(K);
+    var byMis = function (p, ts, pre) {
+      var ms = missionsOf(p), out = [];
+      if (!ms.length) return ts.length ? [{ id: p + "\u241F", head: pre ? pre : "", tasks: misOrder(ts) }] : [];
+      var G = MISSION.group(ms, ts);
+      G.groups.concat(G.none.length ? [{ name: "", tasks: G.none, none: true }] : []).forEach(function (g) {
+        if (!g.tasks.length) return;
+        out.push({ id: p + "\u241F" + g.name, head: (pre ? pre + " › " : "") + (g.none ? "📎 " + NO_MIS : "🎯 " + g.name), tasks: misOrder(g.tasks) });
+      });
+      return out;
+    };
+    if (sc.kind === "m") return cand.length ? [{ id: sc.p + "\u241F" + sc.m, head: "", tasks: misOrder(cand) }] : [];
+    if (sc.kind === "p") return byMis(sc.p, cand, "");
+    var by = {}, order = [];
+    cand.forEach(function (t) { if (!by[t.group]) { by[t.group] = []; } by[t.group].push(t); });
+    projTree().forEach(function (x) { if (by[x.p.name]) order.push(x.p.name); });
+    Object.keys(by).forEach(function (n) { if (order.indexOf(n) < 0) order.push(n); });
+    var gs = [];
+    order.forEach(function (n) { gs = gs.concat(byMis(n, by[n], (isSoloG(n) ? "📌 " : isRealProj(n) ? "📁 " : "🗂 ") + grpLabel(n))); });
+    return gs;
+  }
   function dayPkBar(name, list) {   /* 접혀 있어도 보이는 입구 — 고르기 단추 + 오늘에 담긴 수 · 오늘 보기 */
     var inM = dayPkIn(), n = list.filter(function (t) { return inM[t.key]; }).length, w = S.db && !S.readOnly;
     var M = S.dpkMsg && S.dpkMsg.proj === name ? S.dpkMsg : null, h = "";
-    h += '<div class="dpk-bar"><button type="button" class="btn primary dpk-go" data-act="daypkopen" data-v="' + esc(name) + '" aria-expanded="false"' + (w ? "" : " disabled") + ">📅 오늘 할 일 고르기</button>" +
+    h += '<div class="dpk-bar"><button type="button" class="btn primary dpk-go" data-act="daypkopen" data-key="' + esc(name) + '" data-v="' + esc(name) + '" aria-expanded="false"' + (w ? "" : " disabled") + ">📅 오늘 할 일 고르기</button>" +
       '<a class="btn quiet dpk-see" href="#today/day">' + (n ? "오늘에 담긴 것 " + n + " · " : "") + "오늘 보기 →</a></div>";
     if (M) h += '<p class="dq-msg dpk-msg' + (M.err ? " err" : "") + '" role="status">' + esc(M.t) + (M.undo && S.dayUndo === M.undo ? ' <button type="button" class="btn quiet" data-act="daypkundo">되돌리기</button>' : "") + (!M.err ? ' <a href="#today/day">오늘 보기 →</a>' : "") + "</p>";
     return h;
   }
-  function dayPkHtml(name, list) {
-    var K = S.dpk, inM = dayPkIn(), w = S.db && !S.readOnly;
-    var cand = list.filter(function (t) { var s = stLive(t); return s === "doing" || s === "todo"; }).sort(function (a, b) { return (stLive(a) === "doing" ? 0 : 1) - (stLive(b) === "doing" ? 0 : 1) || tSort(a, b); });
+  function dayPkHtml(K) {
+    var sc = dayPkScope(K), list = dayPkList(sc), inM = dayPkIn(), w = S.db && !S.readOnly;
+    var cand = dayPkCand(list).sort(function (a, b) { return (stLive(a) === "doing" ? 0 : 1) - (stLive(b) === "doing" ? 0 : 1) || tSort(a, b); });
     var free = cand.filter(function (t) { return !dayPkWhy(t, inM); });
     if (!K.busy) Object.keys(K.sel).forEach(function (k) { if (!free.some(function (t) { return t.key === k; })) delete K.sel[k]; });   /* 그사이 담겼거나 보류 · 끝이 된 것은 고른 것에서 뺀다 — 담는 중(저장 전 미리 그린 값)엔 건드리지 않음 */
     var nSel = Object.keys(K.sel).length, held = list.filter(function (t) { return stLive(t) === "hold"; }).length, done = list.filter(function (t) { return stLive(t) === "done"; }).length;
-    var h = '<div class="dpk" id="dpk" role="group" aria-label="오늘에 담을 태스크 고르기"><div class="dpk-h"><b>📅 오늘 할 일 고르기</b><span class="small muted">진행 · 다음 중에서 누르면 골라지고, 다시 누르면 풀려요</span></div>';
+    var where = sc.kind === "p" ? "" : K.lbl || (sc.kind === "m" ? sc.m || NO_MIS : sc.l3);
+    var h = '<div class="dpk" id="dpk" role="group" aria-label="' + esc((where ? where + " — " : "") + "오늘에 담을 태스크 고르기") + '"><div class="dpk-h"><b>📅 오늘 할 일 고르기' + (where ? " · " + esc(where) : "") + '</b><span class="small muted">진행 · 다음 중에서 누르면 골라지고, 다시 누르면 풀려요</span></div>';
     if (!cand.length) h += '<p class="small muted">고를 수 있는 진행 · 다음 태스크가 없어요.</p>';
     else {
       h += '<div class="row dpk-all"><button type="button" class="btn quiet" data-act="daypkall" data-v="on"' + (free.length && nSel < free.length && !K.busy ? "" : " disabled") + ">고를 수 있는 것 모두 (" + free.length + ")</button><button type=\"button\" class=\"btn quiet\" data-act=\"daypkall\" data-v=\"off\"" + (nSel && !K.busy ? "" : " disabled") + ">고른 것 풀기</button></div>";
@@ -1197,19 +1228,16 @@
           '<span class="dpk-tx"><b>' + esc(noT(t.title)) + '</b><span class="dpk-m small">' + '<span class="pill' + (st === "doing" ? " accent" : "") + '">' + (st === "doing" ? "진행" : "다음") + "</span>" + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '">' + p + "</span>" : "") + dueChip(t) +
           (dayAdCode(t) ? '<span class="pill">광고 ' + esc(dayAdCode(t)) + "</span>" : "") + (why ? '<span class="pill good dpk-in">' + esc(why) + "</span>" : "") + (!why && adBlock(t) ? '<span class="pill warn">앞 과 먼저</span>' : "") + (why ? "" : nx ? '<span class="muted">▶ ' + esc(clip(nx, 60)) + "</span>" : "") + "</span></span></button></li>";
       };
-      var ms = missionsOf(K.proj);
-      if (!ms.length) h += '<ul class="dpk-list">' + cand.map(one).join("") + "</ul>";
-      else {   /* 미션별 — 미션 차례 그대로, 고를 것이 있는 미션만. 미지정은 맨 뒤 */
-        var G = MISSION.group(ms, cand);
-        G.groups.concat(G.none.length ? [{ name: "", tasks: G.none, none: true }] : []).forEach(function (g) {
-          if (!g.tasks.length) return;
-          var arr = misOrder(g.tasks), nf = arr.filter(function (t) { return !dayPkWhy(t, inM); }).length, ns = arr.filter(function (t) { return K.sel[t.key]; }).length;
-          var bk = dayPkBulk(arr, inM), allOn = bk.length && bk.every(function (t) { return K.sel[t.key]; }), mn = g.none ? "미션 없이 하는 일" : g.name;
-          h += '<div class="dpk-m-h"><b>' + (g.none ? "📎 미션 없이 하는 일" : "🎯 " + esc(g.name)) + '</b><span class="small muted">' + (ns ? ns + "개 고름 · " : "") + (nf > bk.length ? "지금 가능 " + bk.length + "개 · 앞 과 먼저 " + (nf - bk.length) + "개" : "지금 가능 " + nf + "개") + "</span>" +
-            (bk.length > 1 ? '<button type="button" class="btn quiet dpk-mis" data-act="daypkmis" data-v="' + esc(g.none ? "" : g.name) + '" aria-label="' + esc(mn) + (allOn ? " 고른 것 풀기" : " 고를 수 있는 " + bk.length + "개 고르기") + '"' + (K.busy ? " disabled" : "") + ">" + (allOn ? "이 미션 풀기" : "이 미션 고르기 (" + bk.length + ")") + "</button>" : "") + "</div>" +
-            '<ul class="dpk-list">' + arr.map(one).join("") + "</ul>";
-        });
-      }
+      var gs = dayPkGroups(K, cand);
+      if (gs.length === 1 && !gs[0].head) h += '<ul class="dpk-list">' + gs[0].tasks.map(one).join("") + "</ul>";
+      else gs.forEach(function (g) {
+        var gw = sc.kind === "l3" ? "이 묶음" : "이 미션";   /* 묶음별 — 단계별 보기 차례 그대로, 고를 것이 있는 묶음만. 미션 없는 일은 그 프로젝트 맨 뒤 */
+        var arr = g.tasks, nf = arr.filter(function (t) { return !dayPkWhy(t, inM); }).length, ns = arr.filter(function (t) { return K.sel[t.key]; }).length;
+        var bk = dayPkBulk(arr, inM), allOn = bk.length && bk.every(function (t) { return K.sel[t.key]; }), mn = g.head.replace(/^\S+ /, "");
+        h += '<div class="dpk-m-h"><b>' + esc(g.head) + '</b><span class="small muted">' + (ns ? ns + "개 고름 · " : "") + (nf > bk.length ? "지금 가능 " + bk.length + "개 · 앞 과 먼저 " + (nf - bk.length) + "개" : "지금 가능 " + nf + "개") + "</span>" +
+          (bk.length > 1 ? '<button type="button" class="btn quiet dpk-mis" data-act="daypkmis" data-v="' + esc(g.id) + '" aria-label="' + esc(mn) + (allOn ? " 고른 것 풀기" : " 고를 수 있는 " + bk.length + "개 고르기") + '"' + (K.busy ? " disabled" : "") + ">" + (allOn ? gw + " 풀기" : gw + " 고르기 (" + bk.length + ")") + "</button>" : "") + "</div>" +
+          '<ul class="dpk-list">' + arr.map(one).join("") + "</ul>";
+      });
     }
     if (held || done) h += '<p class="small muted dpk-skip">' + [held ? "보류 " + held : "", done ? "끝 " + done : ""].filter(Boolean).join(" · ") + "개는 고를 수 없어요 — 보류는 작업실에서 다시 열어요</p>";
     if (K.err) h += '<p class="dq-msg err" role="alert">' + esc(K.err) + "</p>";
@@ -1221,15 +1249,15 @@
   }
   function dayPkSection(name, list) {
     if (S.dpk && S.dpk.proj !== name) S.dpk = null;   /* 다른 프로젝트로 오면 고르던 것은 버림 */
-    return S.dpk ? dayPkHtml(name, list) : dayPkBar(name, list);
+    return S.dpk ? dayPkHtml(S.dpk) : dayPkBar(name, list);
   }
   function dayPkGo() {
     var K = S.dpk; if (!K || K.busy) return;
     if (ymd(new Date()) !== TODAY) { K.err = "날짜가 바뀌었어요 — 새로 고침한 뒤 다시 골라 주세요 (어제 날짜로 담지 않았어요)"; render(); return; }
-    var name = K.proj, inM = dayPkIn(), bad = 0, picks = [];
+    var name = K.proj, sc = dayPkScope(K), inM = dayPkIn(), bad = 0, picks = [];
     Object.keys(K.sel).forEach(function (k) {
       var t = tasksAll().filter(function (x) { return x.key === k; })[0], s = t && stLive(t);
-      if (!t || t.group !== name || (s !== "doing" && s !== "todo") || dayPkWhy(t, inM)) { bad++; return; }
+      if (!t || !dayPkIs(sc, t) || (s !== "doing" && s !== "todo") || dayPkWhy(t, inM)) { bad++; return; }
       picks.push(t);
     });
     if (!picks.length) { K.sel = {}; K.err = "고른 일이 그사이 바뀌어 담을 게 없어요 — 다시 골라 주세요"; render(); return; }
@@ -1240,7 +1268,7 @@
       var Ha = dayHeldMap(); added = 0; dup = 0;
       picks.forEach(function (t) {
         if (next.items.some(function (x) { return x.task === t.key && !Ha[x.id]; })) { dup++; return; }   /* 다른 기기 · 두 번 누름 — 한 번만 */
-        next.items.push(dayNew({ text: noT(t.title) }, t, "프로젝트")); added++;
+        next.items.push(dayNew({ text: noT(t.title) }, t, sc.kind === "p" ? "프로젝트" : sc.kind === "m" ? "미션" : "L3")); added++;
       });
       if (!added) return false;
     }, { undo: true, ok: function () {
@@ -1255,15 +1283,17 @@
       render();
     }
   }
+  function dayPkFocusOpen(key) {   /* 닫은 뒤 초점은 그 칸을 연 단추로 */
+    var g = null; document.querySelectorAll('[data-act="daypkopen"]').forEach(function (b) { if (!g && b.getAttribute("data-key") === key) g = b; });
+    g = g || document.querySelector('[data-act="daypkopen"]'); if (g) try { g.focus({ preventScroll: true }); } catch (e) {}
+  }
   function dayReadyOk() { return !!(S.db && !S.readOnly && S.dayReady); }
   function dayPkAct(act, t) {
     if (act === "daypkopen") {
-      var pn = t.getAttribute("data-v"); S.dpk = { proj: pn, sel: {}, busy: false, err: "" }; S.dpkMsg = null;
-      if (t.getAttribute("data-go")) {   /* 지도 카드에서 — 그 프로젝트 상세로 가서 고르기 칸을 연 채로 */
-        var hs = "#work/p/" + encodeURIComponent(pn); if (location.hash !== hs) location.hash = hs; else render();
-        setTimeout(function () { if (!S.dpk) return; dayStopRestore(); var bx = document.getElementById("dpk"); if (bx) { bx.scrollIntoView({ block: "start" }); var f0 = bx.querySelector(".dpk-i:not([disabled])"); if (f0) try { f0.focus({ preventScroll: true }); } catch (e) {} } }, 80);
-        return true;
-      }
+      var sk = t.getAttribute("data-sc"), pv = t.getAttribute("data-v") || "", nsc = !sk || sk === "p" ? { kind: "p", p: pv } : sk === "m" ? { kind: "m", p: pv, m: t.getAttribute("data-m") || "" } : { kind: "l3", l3: t.getAttribute("data-l3") || "" };
+      var nk = dpkKey(nsc);
+      if (sk && S.dpk && S.dpk.proj === nk) { if (!S.dpk.busy) S.dpk = null; render(); dayPkFocusOpen(nk); return true; }   /* 단계별 보기 — 같은 단추를 다시 누르면 닫기 */
+      S.dpk = { proj: nk, sc: nsc.kind === "p" ? null : nsc, lbl: t.getAttribute("data-lbl") || "", sel: {}, busy: false, err: "" }; S.dpkMsg = null;
       render(); var f = document.querySelector("#dpk .dpk-i:not([disabled])") || document.querySelector('#dpk [data-act="daypkno"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} var b = document.getElementById("dpk"); if (b) b.scrollIntoView({ block: "nearest" }); return true; }
     var K = S.dpk;
     if (act === "daypkundo") { S.dpkMsg = null; S.tkDayMsg = null; if (S.dayUndo) dayAct("dayundo", t); else render(); return true; }
@@ -1276,8 +1306,8 @@
       K.err = ""; render();
       var b3 = document.querySelector('#dpk [data-act="daypkmis"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(mv) : mv.replace(/"/g, '\\"')) + '"]'); if (b3) try { b3.focus({ preventScroll: true }); } catch (e) {} return true;
     }
-    if (act === "daypkall") { if (K.busy) return true; var inM = dayPkIn(); K.sel = {}; if (t.getAttribute("data-v") === "on") dayPkList(K.proj).forEach(function (x) { var s = stLive(x); if ((s === "doing" || s === "todo") && !dayPkWhy(x, inM)) K.sel[x.key] = true; }); K.err = ""; render(); return true; }
-    if (act === "daypkno") { if (K.busy) return true; S.dpk = null; render(); var g = document.querySelector('[data-act="daypkopen"]'); if (g) try { g.focus({ preventScroll: true }); } catch (e) {} return true; }
+    if (act === "daypkall") { if (K.busy) return true; var inM = dayPkIn(); K.sel = {}; if (t.getAttribute("data-v") === "on") dayPkList(dayPkScope(K)).forEach(function (x) { var s = stLive(x); if ((s === "doing" || s === "todo") && !dayPkWhy(x, inM)) K.sel[x.key] = true; }); K.err = ""; render(); return true; }
+    if (act === "daypkno") { if (K.busy) return true; var ok0 = K.proj; S.dpk = null; render(); dayPkFocusOpen(ok0); return true; }
     if (act === "daypkgo") { dayPkGo(); return true; }
     return false;
   }

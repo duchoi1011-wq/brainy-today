@@ -75,11 +75,11 @@ t("4 조립한 홈 — 미션 · 고르기 · 단건 담기 · 단독 주소 (�
   const H = fs.readFileSync(path.join(ROOT, "home", "index.html"), "utf8");
   ["var MISSION = (function", "function misSecs(", "function tkReveal(", "function dayPkHtml(", "function dayAddTask(", "function dayOneCard(", 'data-act="daypkopen"', 'data-act="daytk"', "#work/tasks/<"].forEach(s => ok(H.includes(s), "조립본에 없음: " + s));
   const map = fs.readFileSync(path.join(ROOT, "src", "home-map.js"), "utf8"), day = fs.readFileSync(path.join(ROOT, "src", "home-day.js"), "utf8");
-  /* 지도 카드: 단추는 </a> 뒤 형제 */
-  const pw = map.slice(map.indexOf("function projCardW("), map.indexOf("function viewMap("));
-  ok(/projCard\(p, list, child(?:, label)?\) \+ '<button[^']*pc-pick/.test(pw), "지도 카드 단추가 링크 밖 형제가 아님");
-  const pcBody = map.slice(map.indexOf("function projCard("), map.indexOf("function projCardW("));
-  ok(/<\/a>";\s*\n?\s*\}\s*$/.test(pcBody.trimEnd()) || /<\/div><\/a>";/.test(pcBody), "지도 카드(projCard)가 </a>로 끝나지 않음");
+  /* 단계별 보기(2026-12-20): 칸 머리는 접기 단추 — 오늘에 추가 · 내 앱 단추는 머리 밖 칸 속 맨 위(단추 안 단추 없음) */
+  const pw = map.slice(map.indexOf("function olActs("), map.indexOf("function olAt("));
+  ok(!map.includes("function projCard(") && !map.includes("function viewMap("), "옛 지도 카드가 남음");
+  ok(/var body = olActs\(sc/.test(pw) && /var nb = olActs\(sc/.test(pw) && /var body = olActs\(sc, \{ label: lbl/.test(pw), "L3 · 프로젝트 · 미션 칸의 할 일 단추가 칸 속 맨 위가 아님");
+  ok((pw.match(/var head = [^;]*;/g) || []).length >= 3 && (pw.match(/var head = [^;]*;/g) || []).every(x => !/<button|<a /.test(x)), "칸 머리(접기 단추) 안에 단추 · 링크가 들어감");
   /* 단독 주소는 그리기만 — 저장(dayWrite)은 단추(daytk)에서만 */
   const one = day.slice(day.indexOf("function dayOneCard("), day.indexOf("function dayOneJump("));
   ok(!/dayWrite|dayAddTask\(/.test(one), "단독 카드가 저장을 부름");
@@ -89,13 +89,12 @@ t("4 조립한 홈 — 미션 · 고르기 · 단건 담기 · 단독 주소 (�
   const add = day.slice(day.indexOf("function dayAddTask("), day.indexOf("function dayOneCard("));
   ok(/st === "done" \|\| st === "hold"/.test(add) && /ymd\(new Date\(\)\) !== TODAY/.test(add) && /x\.task === k && !Ha\[x\.id\]/.test(add) && /dayWrite\(/.test(add), "단건 담기 막음 · 중복 · 날짜 확인");
   const go = day.slice(day.indexOf("function dayPkGo("), day.indexOf("function dayReadyOk("));
-  ok(/K\.busy/.test(go) && /t\.group !== name/.test(go) && /ymd\(new Date\(\)\) !== TODAY/.test(go) && /x\.task === t\.key && !Ha\[x\.id\]/.test(go) && /fail:/.test(go), "여러 개 담기 — 두 번 누름 · 프로젝트 · 날짜 · 중복 · 실패");
+  ok(/K\.busy/.test(go) && /!dayPkIs\(sc, t\)/.test(go) && /ymd\(new Date\(\)\) !== TODAY/.test(go) && /x\.task === t\.key && !Ha\[x\.id\]/.test(go) && /fail:/.test(go), "여러 개 담기 — 두 번 누름 · 프로젝트 · 날짜 · 중복 · 실패");
   const ph = day.slice(day.indexOf("function dayPkHtml("), day.indexOf("function dayPkSection("));
   ok(/if \(!K\.busy\) Object\.keys\(K\.sel\)/.test(ph) && /K\.sel = sel0/.test(go), "저장 실패 때 고른 것이 사라짐(담는 중 미리 그린 값으로 지움 · 실패 복원 없음)");
   ok(!/adBlock/.test(day.slice(day.indexOf("function dayPkWhy("), day.indexOf("function dayPkBulk("))), "안 열린 광고 과를 고르기에서 막음(계획 담기는 허용)");
   ok(/adBlock/.test(day.slice(day.indexOf("function dayPkBulk("), day.indexOf("function dayPkMis("))), "일괄선택은 앞 과 먼저(adBlock)인 것을 자동 선택에서 제외");
   ok(/!\/\^tk\[gsm\]:\//.test(map) || /\/\^tk\[gsm\]:\//.test(map), "전체 접기 · 거르기가 미션 칸(tkm:)을 모름");
-  ok(!/pc-pick[\s\S]{0,40}<\/a>/.test(pw), "링크 안 단추");
 });
 
 console.log(`\n${pass}/${pass + fail} 통과`);
