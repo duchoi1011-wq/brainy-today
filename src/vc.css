@@ -347,7 +347,7 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .cmp-volume{font:inherit;font-weight:700;color:var(--accent);background:var(--surface-2);border:0;border-radius:var(--r-cell);height:36px;padding:0 8px;cursor:pointer}
 .cmp-volume[aria-expanded=true]{background:var(--accent);color:var(--accent-ink)}
 .cmp-gain output{min-width:4ch;text-align:right}
-#sg-btns .cmp-seek{flex:1 1 0;min-width:0}
+#sg-btns .cmp-seek{flex:1 1 300px;min-width:0}
 #sg-btns{align-items:center}
 #sg-btns [data-act="sg-start"]{flex:0 0 auto}
 .sg-preview .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -540,5 +540,10 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .vol-presets .chip{flex:1 1 0;min-width:0;padding:0 6px;justify-content:center}
 .sg-vol-panel{padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
 .sg-vol-panel[hidden]{display:none}
-.sg-vol-btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.sg-vol-btn.on,.sg-metro-btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* 메트로놈 — 보이는 이름 · 44px 누를 곳. 탐색줄은 좁은 화면에서 한 줄을 따로 써서 범위 막대가 줄어 사라지지 않게(390 에서 13px · 320 에서 0px 이던 것) */
+#sg-btns .sg-metro-btn{flex:none;min-height:44px;min-width:44px;padding:0 10px;font-size:14px;gap:4px;white-space:nowrap}
+body:has(#sg-foot) main{padding-bottom:calc(var(--sg-foot-h,150px) + 12px + env(safe-area-inset-bottom,0px))}
+@media(max-width:1023px){#sg-btns .cmp-seek{flex-basis:100%}#sg-btns [data-act="sg-start"]{flex:1 1 auto}}
+@media(max-width:479px){#sg-btns .sg-metro-btn{padding:0 8px;font-size:13px}#sg-btns .sg-metro-btn .ic{display:none}}
 @media(max-width:359px){#sg-foot .sg-preview .btn{font-size:12px;padding:0 2px}#sg-foot .sg-preview .btn .ic{display:none}#sg-clip button{font-size:12px}#sg-btns{gap:5px}.cmp-rate{width:62px;font-size:14px}}

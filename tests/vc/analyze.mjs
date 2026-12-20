@@ -9,6 +9,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { run as runHabits } from "./habits.mjs";
+import { run as runMetro } from "./metro.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
 const require = createRequire(import.meta.url);
@@ -283,6 +284,9 @@ export async function run() {
   /* 11 내 피드백 기준(vc-habit.js) — 끊겨 들림 · 스타카토 빼기 · 소절 덮어쓰기 · 단계 · 다른 기준 · 직접 적기 (tests/vc/habits.mjs) */
   const h = await runHabits(detect);
   pass += h.pass; fail += h.fail; fails.push(...h.fails);
+  /* 12 메트로놈 — 박 자리 · 예약기 · 미리듣기 따라가기 (tests/vc/metro.mjs) */
+  const mt = await runMetro();
+  pass += mt.pass; fail += mt.fail; fails.push(...mt.fails);
   return { pass, fail, fails };
 }
 

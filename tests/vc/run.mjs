@@ -12,6 +12,7 @@
    저장 확인은 모두 가짜 서버에 실제로 들어간 뒤를 기다린다(잠깐 쉬고 읽지 않음 — 쉬는 시간보다 저장이 늦으면 가끔 실패했음).
    12 폰 화면 다듬기: 부르기 = 노래방 가사 한 줄(32px↑ · 음절 색) · 음정 길 300 안팎 · 「바꿀 한 가지」가 시작 단추 위 · 알림은 포인트가 올 때만 ·
       일하는 화면 머리말 130px 안(뒤로 하나) · 판정 아래 「바꿔 듣기」 한 줄 80px 안 · 원곡 칸(없음 → 안내 → 넣기) · 곡 넣기 원곡 칸 열림 · 320 폭
+   15 메트로놈: 기본 꺼짐 · 켜기 기억 · 악보 음 미리듣기 박(첫 박 강조) · 0.5배 · 중간 탐색 · 정지 뒤 잔여 없음 · 녹음 박(카운트인 · 앞 여유 안 겹침) · 녹음 중 끄기/켜기 · 320 넘침
    VC_HABIT_SHOTS=폴더 → 10 이 내 기준 화면(처음 카드 · 설정 · 판정 · 마디 창 · 오늘 연습)을 390 밝게 찍는다. VC_FIX_SHOTS=폴더 → 12 가 부르기 · 판정 · 악보 확인 · 곡 넣기를 찍는다. */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from "node:fs";
@@ -642,6 +643,134 @@ await test(14, "측정 부족(silent) 녹음 화면의 「녹음 다시 분석�
   await waitFor(`!!document.querySelector('.score .tot b')`, 15000, "재분석 후 점수 복구");
   ok(/이 기기에서 다시 분석했어요/.test(await text("#view")), "재분석 안내 표시");
   ok(await ev(`TAKES[${JSON.stringify(tid)}].res.silent === true`), "서버 원본 기록은 보존");
+  noErrors();
+});
+
+await test(15, "메트로놈 — 기본 꺼짐 · 켜기 기억 · 미리듣기 박(첫 박 · 배속 · 탐색 · 정지) · 녹음 박(카운트인 안 겹침) · 녹음 중 끄기/켜기 · 320/390 탐색줄 100px", async () => {
+  const sid = await withSample({});
+  await ev(`window.__MET = []; window.__SCH = null;
+    window.addEventListener("vc:metro", e => window.__MET.push(Object.assign({ now: VA.ctx().currentTime }, e.detail)));
+    window.addEventListener("vc:schedule", e => { window.__SCH = e.detail; }); true`);
+  await nav(`#song/${sid}/sing/p1`); await sleep(300);
+  const btn = `#sg-btns [data-act="sg-metro"]`;
+  ok(await ev(`document.querySelector('${btn}')?.getAttribute("aria-pressed") === "false"`), "처음엔 꺼짐이어야");
+  await shot("15-metro-off");
+  /* 꺼진 채 악보 음 듣기 → 박 없음 */
+  await click('[data-act="preview-score"]'); await sleep(900);
+  ok(await ev(`CMP.on && __MET.length === 0`), "꺼짐인데 박 소리: " + await ev(`__MET.length`));
+  await click('[data-act="preview-score"]'); await sleep(100);
+  /* 켜기 → 표시 · 이 기기에 기억 */
+  await click(`[data-act="sg-metro"]`);
+  ok(await ev(`localStorage.getItem("vc.metro") === "true" && document.querySelector('${btn}').getAttribute("aria-pressed") === "true"`), "켜짐 표시 · 기억");
+  await shot("15-metro-on");
+  /* 악보 음 1배 — 박 간격 = ♩(90 → 667ms) · 첫 박은 마디 시작에서만 · 들리는 시각 = 악보 음 예약 시계 */
+  const check = `(rate => { const tl = tlOf(songOf(${JSON.stringify(sid)})), E = __MET.filter(e => !e.run), bad = [];
+    E.forEach((e, i) => { const o = tl.occ.find(o => e.ms >= o.startMs - 1 && e.ms < o.startMs + o.lenMs - 1); if (!o || e.down !== Math.abs(e.ms - o.startMs) < 1) bad.push("첫박 " + e.ms);
+      if (i && Math.abs((e.ms - E[i - 1].ms) - 666.67) > 1) bad.push("간격 " + (e.ms - E[i - 1].ms));
+      if (i && Math.abs((e.at - E[i - 1].at) - 0.66667 / rate) > 0.03) bad.push("시각 " + (e.at - E[i - 1].at).toFixed(3)); });
+    if (!E.length) bad.push("박 없음"); return bad; })`;
+  await ev(`__MET.length = 0; true`);
+  await click('[data-act="preview-score"]');
+  await waitFor(`__MET.length >= 5`, 8000, "1배 박 5개");
+  let bad = await ev(`${check}(1)`);
+  ok(!bad.length, "1배 박: " + bad.join(", "));
+  ok(await ev(`__MET.some(e => e.down) && __MET.every(e => Math.abs(e.at - (CMP.t0 + (e.ms - CMP.ms0) / 1000 / CMP.playRate)) < 0.01 || e.at >= e.now - 0.001)`), "박 시각이 악보 음 시계와 다름");
+  /* 0.5배 — 같은 위치에서 다시 예약, 간격 두 배 */
+  await ev(`__MET.length = 0; (r => { r.value = "0.5"; r.dispatchEvent(new Event("change", { bubbles: true })); })(document.querySelector("#sg-foot .cmp-rate")); true`);
+  await waitFor(`__MET.length >= 3`, 8000, "0.5배 박 3개");
+  bad = await ev(`${check}(0.5)`);
+  ok(!bad.length, "0.5배 박: " + bad.join(", "));
+  await ev(`(r => { r.value = "1"; r.dispatchEvent(new Event("change", { bubbles: true })); })(document.querySelector("#sg-foot .cmp-rate")); true`);
+  /* 정지 → 더 안 남, 예약도 비움 */
+  await click('[data-act="preview-score"]'); await sleep(80);
+  const n0 = await ev(`__MET.length`);
+  await sleep(1200);
+  ok(await ev(`!CMP.on && __MET.length === ${n0} && VA.metroInfo() === null`), "정지 뒤 박이 남음: " + await ev(`JSON.stringify(VA.metroInfo())`));
+  /* 중간 탐색 — 4자리 첫 박으로 옮겨 듣기 → 그 박부터, 첫 박 강조 */
+  const seek = await ev(`(() => { const el = document.getElementById("sg-foot"), o = tlOf(songOf(${JSON.stringify(sid)})).occ.find(o => o.pos === 4), r = el.querySelector(".cmp-range");
+    r.value = String(Math.round(o.startMs - +el.dataset.from)); r.dispatchEvent(new Event("input", { bubbles: true })); r.dispatchEvent(new Event("change", { bubbles: true })); return +el.dataset.from + +r.value; })()`);
+  await ev(`__MET.length = 0; true`);
+  await click('[data-act="preview-score"]');
+  await waitFor(`__MET.length >= 2`, 8000, "탐색 뒤 박");
+  ok(await ev(`__MET[0].ms >= ${seek} - 1 && __MET[0].ms < ${seek} + 700 && __MET.some(e => e.down)`), "탐색 위치부터 아님: " + await ev(`JSON.stringify(__MET.slice(0, 2))`));
+  await click('[data-act="preview-score"]'); await sleep(100);
+  /* 녹음(반주 없음 · 악보 음) — 박은 첫 음 자리부터 끝 전까지, 카운트인 · 앞 여유 딸깍과 안 겹침, 같은 시계 */
+  await ev(`__MET.length = 0; localStorage.setItem("__sing", "{}"); true`);
+  const before = await ev(`Object.keys(TAKES).length`);
+  await click('[data-act="sg-start"]');
+  await waitFor(`SING.st === "run" && __SCH && __MET.some(e => e.run)`, 15000, "녹음 박 예약");
+  ok(await ev(`!!document.querySelector('#sg-btns [data-act="sg-metro"][aria-pressed="true"]')`), "녹음 중에도 켜짐 단추");
+  await shot("15-metro-rec");
+  bad = await ev(`(() => { const d = __SCH, sp = SING.span, tl = tlOf(songOf(${JSON.stringify(sid)})), E = __MET.filter(e => e.run), bad = [];
+    const want = VCSONG.beatGrid(songOf(${JSON.stringify(sid)}), tl, Math.max(sp.startMs, sp.anchorMs - 1), sp.endMs);
+    if (E.length !== want.length) bad.push("개수 " + E.length + "/" + want.length);
+    E.forEach(e => { if (e.ms < sp.anchorMs - 1) bad.push("앞 여유 겹침 " + e.ms); if (e.ms >= d.END) bad.push("끝 뒤 " + e.ms);
+      if (Math.abs(e.at - (d.T + (e.ms - d.S0) / 1000)) > 0.002) bad.push("시계 " + e.ms); });
+    if (!E.some(e => e.down)) bad.push("첫 박 없음"); return bad; })()`);
+  ok(!bad.length, "녹음 박: " + bad.join(", "));
+  await waitFor(`Object.keys(TAKES).length > ${before} && location.hash.indexOf("/take/") > 0`, 40000, "녹음 끝");
+  ok(await ev(`VA.metroInfo() === null`), "녹음 끝난 뒤 박이 남음");
+  ok(await ev(`(t => t && t.res && !t.res.silent && t.res.pitch >= 80)(Object.values(TAKES).sort((a, b) => a.at < b.at ? 1 : -1)[0])`), "메트로놈 켠 녹음의 채점이 깨짐: " + await ev(`JSON.stringify((Object.values(TAKES).sort((a, b) => a.at < b.at ? 1 : -1)[0] || {}).res?.pitch)`));
+  /* 녹음 중 끄기 → 남은 박 지움 · 다시 켜기 → 지금부터 다시 예약 */
+  await nav(`#song/${sid}/sing/p1`); await sleep(300);
+  await click('[data-act="sg-start"]');
+  await waitFor(`SING.st === "run" && VA.metroInfo() && VA.metroInfo().pending > 3`, 15000, "녹음 박 예약 2");
+  await click(`#sg-btns [data-act="sg-metro"]`);
+  ok(await ev(`VA.metroInfo() === null && localStorage.getItem("vc.metro") === "false" && document.querySelector('#sg-btns [data-act="sg-metro"]').getAttribute("aria-pressed") === "false"`), "녹음 중 끄기: " + await ev(`JSON.stringify(VA.metroInfo())`));
+  await click(`#sg-btns [data-act="sg-metro"]`);
+  ok(await ev(`(i => i && i.run && i.pending > 0)(VA.metroInfo()) && __MET.filter(e => e.run).slice(-1)[0].at > VA.ctx().currentTime - 0.07`), "녹음 중 다시 켜기");
+  /* 320 — 녹음 중 단추 줄 넘침 없음 · 44px */
+  await emu(320, 700, false); await sleep(150);
+  bad = await ev(`(() => { const W = document.documentElement.clientWidth, o = []; if (document.documentElement.scrollWidth > W + 1) o.push("넘침");
+    document.querySelectorAll("#sg-btns > *").forEach(e => { const r = e.getBoundingClientRect(); if (r.right > W + 1) o.push("밖 " + e.textContent.trim()); if (e.matches(".btn,.iconbtn") && r.height < 43.5) o.push("작음 " + e.textContent.trim()); }); return o; })()`);
+  ok(!bad.length, "320 녹음 중: " + bad.join(", "));
+  await click('[data-act="sg-stop"]');
+  await waitFor(`SING.st === "ready" && !VA.busy()`, 40000, "멈춤");   /* 시작 직후 멈추면 판정 없이 준비로 돌아온다 */
+  ok(await ev(`VA.metroInfo() === null`), "멈춘 뒤 박이 남음");
+  await nav(`#song/${sid}/sing/p1`); await sleep(300);
+  bad = await ev(`(() => { const W = document.documentElement.clientWidth, o = []; if (document.documentElement.scrollWidth > W + 1) o.push("넘침");
+    document.querySelectorAll("#sg-btns > *").forEach(e => { const r = e.getBoundingClientRect(); if (r.right > W + 1) o.push("밖 " + e.className); if (e.matches(".btn,.iconbtn") && r.height < 43.5) o.push("작음 " + e.className); }); return o; })()`);
+  ok(!bad.length, "320 녹음 전: " + bad.join(", "));
+  /* 좁은 화면 — 탐색줄(범위 막대)이 줄어 사라지지 않음(실측 390 에서 13px · 320 에서 0px 이던 것) · 메트로놈 이름이 보임 · 가사 칸 화면 안 */
+  const narrow = `(() => { const o = [], r = document.querySelector("#sg-btns .cmp-range"), m = document.querySelector('#sg-btns [data-act="sg-metro"]'), k = document.getElementById("sg-kara");
+    const w = r ? r.getBoundingClientRect().width : 0; if (w < 100) o.push("범위 막대 " + Math.round(w) + "px");
+    if (!m || !/메트로놈/.test(m.innerText) || m.getBoundingClientRect().height < 43.5) o.push("메트로놈 단추 " + (m && m.innerText));
+    if (k && k.getBoundingClientRect().height > 0 && k.getBoundingClientRect().top >= document.getElementById("sg-foot").getBoundingClientRect().top) o.push("가사가 바닥 단추에 가림");
+    return o; })()`;
+  bad = await ev(narrow);
+  ok(!bad.length, "320 탐색줄: " + bad.join(", "));
+  await emu(390, 844, false); await nav(`#song/${sid}/sing/p1`); await sleep(300);
+  bad = await ev(narrow);
+  ok(!bad.length, "390 탐색줄: " + bad.join(", "));
+  await emuOff();
+  /* 이탈 — 듣는 중 다른 화면으로 가면 박도 끝 */
+  await click('[data-act="preview-score"]'); await waitFor(`VA.metroInfo() !== null`, 5000, "듣기 박");
+  await nav(`#song/${sid}`); await sleep(400);
+  ok(await ev(`VA.metroInfo() === null`), "화면 이탈 뒤 박이 남음");
+  /* 원곡(파일 재생) 미리듣기 — 실제 재생 위치를 따라감 · 재생 중 0.75배로 바꾸면 남은 박 다시 예약 · 일시정지 → 잔여 없음 */
+  await nav(`#song/${sid}`); await sleep(300);
+  { const doc = await P.send("DOM.getDocument", { depth: -1 }), n = await P.send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: "#orig-row input[type=file]" });
+    await P.send("DOM.setFileInputFiles", { nodeId: n.nodeId, files: [mrWav()] }); }
+  await waitFor(`have("orig:${sid}")`, 8000, "원곡 들어감");
+  await nav(`#song/${sid}/sing/p1`); await sleep(400);
+  await ev(`__MET.length = 0; true`);
+  await click('[data-act="orig-first"]');
+  await waitFor(`CMP.on && CMP.k === "orig" && __MET.length >= 4`, 10000, "원곡 박 4개");
+  const fileCheck = rate => ev(`(() => { const E = __MET.filter(e => !e.run), tl = tlOf(songOf(${JSON.stringify(sid)})), bad = [];
+    E.forEach((e, i) => { const o = tl.occ.find(o => e.ms >= o.startMs - 1 && e.ms < o.startMs + o.lenMs - 1); if (!o || e.down !== Math.abs(e.ms - o.startMs) < 1) bad.push("첫박 " + e.ms);
+      if (i && Math.abs((e.ms - E[i - 1].ms) - 666.67) > 1) bad.push("간격 " + Math.round(e.ms - E[i - 1].ms));
+      if (i && Math.abs((e.at - E[i - 1].at) - 0.66667 / ${rate}) > 0.06) bad.push("시각 " + (e.at - E[i - 1].at).toFixed(3)); });
+    const p = CMP.player, now = CMP.clock.songMs(p.currentTime * 1000), next = E.filter(e => e.at > VA.ctx().currentTime);
+    return { bad, n: E.length, lag: next.length ? Math.round(((next[0].at - VA.outputTime(VA.ctx())) * ${rate} * 1000) - (next[0].ms - now)) : null }; })()`);
+  let fc = await fileCheck(1);
+  ok(!fc.bad.length, "원곡 1배 박: " + fc.bad.join(", "));
+  await ev(`__MET.length = 0; (r => { r.value = "0.75"; r.dispatchEvent(new Event("change", { bubbles: true })); })(document.querySelector("#sg-foot .cmp-rate")); true`);
+  await waitFor(`CMP.on && CMP.player.playbackRate === 0.75 && __MET.length >= 3`, 10000, "원곡 0.75배 박");
+  fc = await fileCheck(0.75);
+  ok(!fc.bad.length, "원곡 0.75배 박: " + fc.bad.join(", "));
+  await ev(`(r => { r.value = "1"; r.dispatchEvent(new Event("change", { bubbles: true })); })(document.querySelector("#sg-foot .cmp-rate")); true`);
+  await click('[data-act="orig-first"]'); await sleep(100);
+  ok(await ev(`!CMP.on && VA.metroInfo() === null`), "원곡 일시정지 뒤 박이 남음");
   noErrors();
 });
 

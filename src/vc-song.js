@@ -114,6 +114,34 @@
   function sungNotes(tl, from, to) {
     return tl.notes.filter(x => x.sing && !x.tiedInto && x.pos >= from && x.pos <= to);
   }
+  /* 메트로놈 박 — 곡 시각 [fromMs, toMs) 안의 박 {ms, down 첫 박, pos}. 박 단위는 화면의 ♩(x/8 중 3의 배수 박자는 점4분, 그 밖의 x/8 은 8분).
+     부분 마디(len)는 악보에 쓰인 박 자리를 이어 받는다: 같은 번호로 나뉜 뒤쪽은 앞쪽 길이만큼 밀리고,
+     홀로 짧은 마디(맨 앞 · 「소절 시작」 · 번호 없는 못갖춘마디)는 마디 끝 박들로 센다. 그래서 나눈 마디 뒤쪽에선 첫 박을 다시 강조하지 않는다. */
+  function beatGrid(song, tl, fromMs, toMs) {
+    const M = song.measures || [], E = effective(song), off = [];
+    const offsetOf = i => {
+      if (off[i] != null) return off[i];
+      const e = E[i], full = beatsOf(e.ts), m = M[i];
+      let v = 0;
+      if (e.beats < full - 1e-6) {
+        if (i > 0 && M[i - 1].n === m.n) v = offsetOf(i - 1) + E[i - 1].beats;
+        else if (i + 1 < M.length && M[i + 1].n === m.n) v = 0;
+        else if (i === 0 || m.phraseStart || !isFinite(Number(m.n))) v = full - e.beats;
+      }
+      return (off[i] = Math.max(0, v));
+    };
+    const out = [];
+    for (const o of tl.occ) {
+      if (o.startMs + o.lenMs <= fromMs || o.startMs >= toMs || !(o.beats > 0)) continue;
+      const ts = o.ts || [4, 4], unit = ts[1] === 8 ? (ts[0] % 3 === 0 ? 1.5 : 0.5) : 1;
+      const w0 = offsetOf(o.i), q = o.lenMs / o.beats;
+      for (let w = Math.ceil(w0 / unit - 1e-6) * unit; w < w0 + o.beats - 1e-6; w += unit) {
+        const ms = o.startMs + (w - w0) * q;
+        if (ms >= fromMs - 0.5 && ms < toMs) out.push({ ms, down: Math.abs(w) < 1e-6, pos: o.pos });
+      }
+    }
+    return out;
+  }
   function occRange(tl, from, to) { return tl.occ.filter(o => o.pos >= from && o.pos <= to); }
   const occAt = (tl, pos) => tl.occ.find(o => o.pos === pos);
 
@@ -246,7 +274,7 @@
     return { used: k, total: syl.length };
   }
 
-  const api = { midiName, keyCheck, applyKeyFix, unfold, timeline, sourceClock, effective, sungNotes, occRange, occAt, pickupNotes, span, parseDraft, attachLyrics, syllables, beatsOf, MARKS, DYNS, POINT_KINDS };
+  const api = { midiName, keyCheck, applyKeyFix, unfold, timeline, sourceClock, effective, sungNotes, beatGrid, occRange, occAt, pickupNotes, span, parseDraft, attachLyrics, syllables, beatsOf, MARKS, DYNS, POINT_KINDS };
   G.VCSONG = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

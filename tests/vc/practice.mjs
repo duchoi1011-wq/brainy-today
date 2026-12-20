@@ -84,7 +84,7 @@ const state={gen:1,rate:1};
 let scheduled;
 Object.assign(c,{CMP:state,location:{hash:"sing"},songOf:()=>({}),tlOf:()=>guide,
  SING:{span:{pickup:[]},scope:range},cmpOff:()=>state.gen++,cmpMatch:x=>x,
- cmpPaint(){},cmpTick(){},requestAnimationFrame(){},VA:{ctx:()=>({state:"running"}),
+ cmpPaint(){},cmpTick(){},metroSync(){},requestAnimationFrame(){},VA:{ctx:()=>({state:"running"}),
  playNotes:async(ns,start,rate)=>{scheduled={ns,start,rate};return 2.5;}}});
 await play(foot,"score",0);
 assert.equal(scheduled.ns.map(n=>n.pos).join(),"2,3");

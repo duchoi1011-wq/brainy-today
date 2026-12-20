@@ -87,6 +87,65 @@ window.VA = (() => {
   }
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 
+  /* 메트로놈 — 곡 시각 박 목록을 이 시계에 예약해 스피커로만 낸다(녹음기 · 마이크 길과 연결하지 않음).
+     박 소리는 음 높이 찾기 범위(최대 1400Hz) 위의 짧은 사인파 — 첫 박 2200Hz · 나머지 1700Hz.
+     o = {beats:[{ms, down}], map() → null(끝) | {songMs 지금 곡 시각, rate, end 이 시각부터는 안 냄, toCtx(ms) 그 박이 들릴 시계 시각}, ahead 초(Infinity = 한 번에 모두), run 녹음 차례}
+     곡 시각이 뒤로 가거나(반복 · 탐색) 배속이 바뀌면 아직 안 난 박을 지우고 지금 자리부터 다시 예약한다.
+     map() 이 {sync 곡 시각, syncId} 를 주면 syncId 가 바뀐 첫 틱에 그 시각(재생 시작 · 반복 A)에서 다시 맞춘다 — 틱이 늦게 와 곡 시각이 이미 지나 있어도
+     그 자리 박은 SYNC_LATE 초까지 늦게라도 내고, 그 앞 박(박 중간에서 시작)은 내지 않는다. o.syncId = 처음부터 맞춰져 있는 번호(켜기 · 끄기 — 다시 맞추지 않음). */
+  let METRO = null;
+  const SYNC_LATE = 0.15;
+  function metroClick(at, down, out){
+    const c = ctx(), o = c.createOscillator(), g = c.createGain(), v = down ? 0.5 : 0.28;
+    o.type = "sine"; o.frequency.value = down ? 2200 : 1700;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + 0.002); g.gain.exponentialRampToValueAtTime(0.001, at + 0.045);
+    o.connect(g); g.connect(out); o.start(at); o.stop(at + 0.05); o.at = at; return o;
+  }
+  function metroOff(run){
+    const M = METRO; if (!M || (run !== undefined && M.run !== run)) return;
+    METRO = null; clearInterval(M.timer);
+    M.nodes.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} });
+    try { M.g.disconnect(); } catch (e) {}
+  }
+  /* 지금 예약된 박(시험 · 점검용) — 없으면 null */
+  const metroInfo = () => METRO ? { run: !!METRO.run, pending: METRO.nodes.filter(n => n.at > ctx().currentTime).length } : null;
+  function metroFollow(o){
+    metroOff();
+    const c = ctx(), g = c.createGain(); g.gain.value = 1; g.connect(o.out || c.destination);
+    const M = METRO = { g, nodes: [], i: 0, last: -Infinity, rate: NaN, timer: 0, run: o.run || null, syncId: o.syncId, grace: -1 };
+    const reset = (w, from) => {
+      const now = c.currentTime, at = from != null ? from : w.songMs;
+      M.nodes = M.nodes.filter(n => { if (n.at > now + 0.003) { try { n.stop(); n.disconnect(); } catch (e) {} return false; } return true; });
+      M.i = o.beats.findIndex(b => b.ms >= at - 2); if (M.i < 0) M.i = o.beats.length;
+      M.grace = from != null ? M.i : -1;
+    };
+    const tick = () => {
+      if (METRO !== M) return;
+      const w = o.map(); if (!w) { metroOff(); return; }
+      const running = c.state === "running";
+      /* 시계가 멈춘 동안(iOS 잠금 · 끊김)엔 예약하지 않는다 — 다시 돌 때 박이 몰려 나지 않게 */
+      if (running && w.syncId !== undefined && w.syncId !== M.syncId && w.sync != null) { M.syncId = w.syncId; reset(w, w.sync); }
+      else if (!running || w.songMs < M.last - 30 || w.rate !== M.rate) reset(w);
+      M.rate = w.rate; M.last = w.songMs;
+      if (!running) return;
+      const now = c.currentTime, horizon = now + (o.ahead || 0.2);
+      while (M.i < o.beats.length) {
+        const b = o.beats[M.i]; if (b.ms >= w.end) break;
+        const at = w.toCtx(b.ms); if (at > horizon) break;
+        const late = M.i === M.grace ? SYNC_LATE : 0.06;
+        M.i++;
+        if (at < now - late) continue;   /* 이미 지나간 박은 건너뛴다(조금 늦은 박 · 맞춘 자리 박은 바로 낸다) */
+        M.nodes.push(metroClick(Math.max(at, now), b.down, g));
+        window.dispatchEvent(new CustomEvent("vc:metro", { detail: { at: Math.max(at, now), ms: b.ms, down: b.down, run: !!M.run } }));
+      }
+      M.nodes = M.nodes.filter(n => n.at + 0.06 > now);
+    };
+    M.tick = tick; tick();
+    if (METRO === M && o.ahead !== Infinity) M.timer = setInterval(tick, 25);
+  }
+  /* 재생 위치를 옮긴 바로 그 자리에서 한 번 더 맞춘다(25ms 틱을 기다리지 않게) */
+  const metroTick = () => { if (METRO && METRO.tick) METRO.tick(); };
+
   /* 한 번 부르기. o = {song, tl, span(VCSONG.span), mode "mr"|"guide"|"none", guide 악보 음 같이, latencyMs, onFrame(state), measure 딸깍 박 수}
      → {samples, sr, rec0, songToRec(ms), stopMs(곡 시각 — 끝까지면 span.endMs), stopped} */
   // 출력 장치가 실제로 재생한 표본 시각을 이번 화면 시각까지 보간한다.
@@ -111,8 +170,9 @@ window.VA = (() => {
   }
   async function run(o){
     const hash=location.hash;
+    let want=!!o.metro;   /* 준비 중(마이크 연결 · 반주 불러오기)에 켜고 끈 것도 이어 받는다 */
     for (let attempt=0;attempt<2;attempt++){
-      const run=RUN={done:false};
+      const run=RUN={done:false,metroWant:want};
       const cancel=()=>{ run.cancelled=true;run.done=true; };
       run.stop=run.kill=cancel;
       try {
@@ -120,7 +180,7 @@ window.VA = (() => {
         if (!out.interrupted || out.stopMs>o.span.anchorMs+200) return out;
         throw stalled();
       } catch (err) {
-        run.done=true;
+        run.done=true; metroOff(run); want=run.metroWant;
         if (run.cancelled || location.hash!==hash) return {samples:[],stopped:true,stopMs:o.span.startMs};
         if (!err.stalled || attempt) throw err;
         // iOS에서 마이크 허용 직후 구형 시계가 멎으면 같은 스트림을 새 시계에 한 번만 연결한다.
@@ -190,6 +250,11 @@ window.VA = (() => {
       R.guideGain = gg; R.guideBase = guideBase;
       sung.forEach(x => nodes.push(blip(songToCtx(x.startMs), hz(x.midi), Math.min(x.durMs, 4000) / 1000 * 0.95, 1, "triangle", gg)));
     }
+    /* 메트로놈 — 녹음의 반주 시간표 박을 처음에 모두 예약한다. 반주가 없을 때 카운트인 · 앞 여유는 위 딸깍이 맡으므로 첫 음 자리부터. */
+    const metroBeats = VCSONG.beatGrid(s, tl, mr ? S0 : Math.max(S0, sp.anchorMs - 1), END);
+    R.metro = on => on ? metroFollow({ beats: metroBeats, run: R, ahead: Infinity,
+      map: () => R.done ? null : { songMs: (c.currentTime - T) * 1000 + S0, rate: 1, end: END, toCtx: songToCtx } }) : metroOff(R);
+    if (R.metroWant) R.metro(true);
     window.dispatchEvent(new CustomEvent("vc:schedule", { detail: { T, S0, END, sr: c.sampleRate, notes: sung.map(x => ({ midi: x.midi, at: songToCtx(x.startMs), dur: x.durMs / 1000, marks: x.marks, pos: x.pos })) } }));
     const D = await detector().catch(() => null);
     let lastDisplay=S0-countMs, loudUntil = 0, goodUntil = 0, quietSince = null, checkAt = 0, micHint = "";
@@ -205,7 +270,7 @@ window.VA = (() => {
         lastCheck=c.currentTime; blocks=chunks.length;
       },500);
       const finish = (stopped,interrupted=false) => {
-        if (R.done) return; R.done = true; cancelAnimationFrame(R.raf); clearTimeout(R.to); clearInterval(watch);
+        if (R.done) return; R.done = true; cancelAnimationFrame(R.raf); clearTimeout(R.to); clearInterval(watch); metroOff(R);
         nodes.forEach(n => { try { if (n.stop) n.stop(); n.disconnect(); } catch (e) {} });
         stopRec(); try { src.disconnect(); } catch (e) {}
         const samples = join(chunks, c.sampleRate);
@@ -253,6 +318,11 @@ window.VA = (() => {
     if (media && o.mrVol != null && typeof CMP !== "undefined" && CMP.on && CMP.k === "mr") {
       media.volume = Math.max(0, Math.min(1, o.mrVol));
     }
+  }
+  /* 녹음 중 켜고 끄기 — 이번 녹음의 남은 박만 더하거나 지운다 */
+  function setMetro(on){
+    if (RUN && !RUN.done) { RUN.metroWant = !!on; if (RUN.metro) RUN.metro(!!on); else if (!on) metroOff(); }
+    else if (!on) metroOff();
   }
   function stopAll(msg){ if (RUN && !RUN.done) { RUN.kill?.(); if (msg) toast(msg); } releaseMic(); stopClip(); }
   const stopNow = () => { if (RUN && !RUN.done) RUN.stop(); };
@@ -345,6 +415,7 @@ window.VA = (() => {
       URL.revokeObjectURL(mediaUrl); mediaUrl = ""; media = null;
     }
     if (CLIP) { CLIP.forEach(n => { try { n.stop(); n.disconnect(); } catch (e) {} }); CLIP = null; }
+    if (METRO && !METRO.run) metroOff();
   }
   async function playFile(key, start, end, volume, percent, rate=1){
     stopClip(); const ticket=clipTicket;
@@ -428,5 +499,5 @@ window.VA = (() => {
       for (let bpm = Math.round(bpmHint * 0.8); bpm <= Math.round(bpmHint * 1.2); bpm++) { const lag = 6000 / bpm; let s = 0; for (let j = a; j + lag * 2 < z; j++) s += on[j] * (on[Math.round(j + lag)] + on[Math.round(j + lag * 2)]); if (s > bs) { bs = s; best = bpm; } } }
     return { startMs: first * 10, bpm: best, skipMs: first - any > 50 ? any * 10 : null };
   }
-  return { ctx, busy, outputTime, captureStart, detector, level, warm, playFile, mic, releaseMic, run, setMix, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
+  return { ctx, busy, outputTime, captureStart, detector, level, warm, playFile, mic, releaseMic, run, setMix, setMetro, metroFollow, metroOff, metroInfo, metroTick, stopAll, stopNow, calibrate, buffer, forget, playBuf, playNotes, stopClip, recBuf, wav, guessStart, hz };
 })();

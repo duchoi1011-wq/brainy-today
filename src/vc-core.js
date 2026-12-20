@@ -24,7 +24,8 @@ const IC = (() => { const s = (d, fill) => `<svg class="ic" viewBox="0 0 24 24" 
     score: s('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M11 17.5V12l4-1"/><circle cx="9.3" cy="17.5" r="1.7"/>'),
     mr: s('<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><path d="M20 18a2 2 0 0 1-2 2h-1v-6h3zM4 18a2 2 0 0 0 2 2h1v-6H4z"/>'), orig: s('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/>'),
     log: s('<path d="M4 17l5-5 4 4 7-7"/><path d="M15 9h5v5"/>'), lyric: s('<path d="M5 7h14M5 12h10M5 17h7"/>'),
-    vol: s('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>') }; })();
+    vol: s('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'),
+    metro: s('<path d="M9.5 3h5l4 18h-13z"/><path d="M12 15l5-8"/><path d="M7.5 15h9"/>') }; })();
 const icx = (n, c) => IC[n].replace('class="ic"', 'class="ic ' + c + '"');
 /* 가사 잇기 — 한글은 붙여(「크게 불러」), 영어는 띄워 */
 const lyJoin = L => { const a = L.filter(Boolean); return a.join(/[가-힣]/.test(a.join("")) ? "" : " ").replace(/- +/g, "").replace(/-$/, ""); };

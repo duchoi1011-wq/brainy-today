@@ -373,7 +373,8 @@ async function cmpPlay(el, k, fromMs){
     el = cmpMatch(el,k); if (!el) { VA.stopClip(); return; }
   }
   el.dataset.k = k; el.dataset.ms = fromMs;
-  Object.assign(CMP, { el, k, player, playRate:CMP.rate, ms0: fromMs, to, on: true, hash: location.hash, clock, pos }); cmpPaint(); CMP.raf = requestAnimationFrame(cmpTick);
+  Object.assign(CMP, { el, k, player, playRate:CMP.rate, ms0: fromMs, to, on: true, hash: location.hash, clock, pos, sync: (CMP.sync || 0) + 1 }); cmpPaint(); CMP.raf = requestAnimationFrame(cmpTick);
+  metroSync(true);
 }
 function previewClock(clock,from,beat){
   const fileBeat=clock.fileMs(beat), lead=beat-from;
@@ -403,7 +404,8 @@ function cmpTick(){
     if (el.id==="sg-foot" && SING.clip.on && SING.st==="ready" && el.isConnected){
       const a=SING.clip.a, player=CMP.player;
       if (player && !player.paused && !player.ended){
-        CMP.ms0=a; player.currentTime=CMP.clock.fileMs(a)/1000;
+        CMP.ms0=a; CMP.sync=(CMP.sync||0)+1; player.currentTime=CMP.clock.fileMs(a)/1000;
+        VA.metroTick?.();   /* 메트로놈을 A 에서 바로 다시 맞춘다 — 다음 25ms 틱이 늦어도 A 의 첫 박을 버리지 않게 */
         cmpProgress(el,a); CMP.raf=requestAnimationFrame(cmpTick);
       } else cmpPlay(el,CMP.k,a).catch(err=>toast(err.message));
       return;
@@ -438,6 +440,42 @@ function cmpPaint(onlyNow){
     b.innerHTML=(active?IC.stop:IC.play)+" "+b.dataset.title+(active?" 멈춤":" 듣기");
   });
 }
+/* ── 메트로놈 — 부르기 화면에서 켜고 끈다(기본 꺼짐 · 이 기기에 기억). 미리듣기는 지금 듣는 소리(원곡 · 반주 · 악보 음)의 실제 재생 위치와 배속을 따라가고,
+   녹음은 반주 시간표대로 VA.run 이 예약한다. 박 자리는 VCSONG.beatGrid(부분 마디 · 박자 바뀜 포함), 첫 박은 높은 소리.
+   fresh = 재생을 막 시작함 — 시작 자리(CMP.ms0)에서 맞춘다. 반복 A 로 돌아갈 때마다 CMP.sync 가 올라 그 자리에서 다시 맞춘다.
+   재생 중 켜면(fresh 아님) 지금 자리 다음 박부터. ── */
+const metroOn = () => lsGet("vc.metro", false) === true;
+function metroSync(fresh){
+  const el = CMP.el;
+  if (!metroOn() || !CMP.on || el?.id !== "sg-foot" || CMP.k.startsWith("rec:")) { if (!VA.busy()) VA.metroOff(); return; }
+  const s = songOf(el.dataset.sid); if (!s) return;
+  const tl = tlOf(s), gen = CMP.gen, hash = CMP.hash, c = VA.ctx(), clock = CMP.clock;
+  /* 원곡에 없는 마디(전주 · 간주 생략)는 파일 시각 길이가 0 — 그 박은 내지 않는다 */
+  const beats = VCSONG.beatGrid(s, tl, +el.dataset.from, +el.dataset.to).filter(b => {
+    if (!clock) return true;
+    const o = VCSONG.occAt(tl, b.pos);
+    return !o || clock.fileMs(o.startMs + o.lenMs) - clock.fileMs(o.startMs) > 1;
+  });
+  VA.metroFollow({ beats, syncId: fresh ? undefined : CMP.sync, map: () => {
+    if (!CMP.on || CMP.gen !== gen || location.hash !== hash) return null;
+    const p = CMP.player, sync = CMP.ms0, syncId = CMP.sync;
+    if (!p) return { songMs: cmpNow(), rate: CMP.playRate, end: CMP.to, sync, syncId, toCtx: ms => CMP.t0 + (ms - CMP.ms0) / 1000 / CMP.playRate };
+    if (p.paused) return null;
+    const rate = p.playbackRate || 1, fileNow = p.currentTime * 1000, base = VA.outputTime(c);
+    const file = ms => clock ? clock.fileMs(ms) : CMP.pos + ms - CMP.ms0;
+    return { songMs: clock ? clock.songMs(fileNow) : CMP.ms0 + fileNow - CMP.pos, rate, end: CMP.to, sync, syncId, toCtx: ms => base + (file(ms) - fileNow) / 1000 / rate };
+  } });
+}
+const metroBtn = () => { const on = metroOn();
+  return `<button type="button" class="btn sg-metro-btn${on ? " on" : ""}" data-act="sg-metro" aria-pressed="${on}" title="메트로놈 ${on ? "켜짐" : "꺼짐"} · 첫 박은 높은 소리">${IC.metro}<span>메트로놈</span></button>`; };
+ACT["sg-metro"] = () => {
+  const on = !metroOn(); lsPut("vc.metro", on);
+  if (on) VA.ctx();   /* 누른 순간 소리 시계를 깨운다(iOS는 누름 안에서만 열림) */
+  document.querySelectorAll("[data-act=sg-metro]").forEach(b => { b.outerHTML = metroBtn(); });
+  if (VA.busy()) VA.setMetro(on);
+  else if (on) metroSync(); else VA.metroOff();
+  toast(on ? "메트로놈 켬 — 첫 박은 높은 소리예요" : "메트로놈 끔");
+};
 ACT.cmp = b => {
   const el = b.closest("[data-from]"), k = b.dataset.k;
   CMP.pick = k.startsWith("rec:") ? "" : k; cmpHint(el, null);
@@ -576,7 +614,7 @@ const NO_REC = "이곳에는 점수만 있어요. 녹음했던 기기에서 같�
 ACT["orig-first"] = ACT["preview-mr"] = ACT["preview-score"] = b => {
   const el = document.getElementById("sg-foot"), k = b.dataset.preview;
   if (SING.starting || SING.st !== "ready") return;
-  if (CMP.on && CMP.el === el && CMP.k === k) cmpOff(); else return cmpPlay(el, k, cmpCursor(el));
+  if (CMP.on && CMP.el === el && CMP.k === k) cmpOff(); else { if (metroOn()) VA.ctx(); return cmpPlay(el, k, cmpCursor(el)); }
 };
 ACT["mr-range"] = b => playSrc(songOf(b.dataset.sid), "mr", +b.dataset.a, +b.dataset.b);
 ACT["orig-range"] = b => playOrig(songOf(b.dataset.sid), +b.dataset.a, +b.dataset.b);
@@ -659,13 +697,15 @@ SHEET.sing = r => { const s = songOf(r.sid), sc = s && scopeOf(s, r.scope); if (
     ${ready ? `<div class="sg-preview" role="group" aria-label="녹음 전 미리 듣기">${hasOrig?listen("orig","orig-first","원곡"):""}${hasMr?listen("mr","preview-mr","반주"):""}${listen("score","preview-score","악보 음만")}</div>` : ""}
     <div class="sg-vol-panel" id="sg-vol-panel" hidden>${volControls({ compact: true, note: "녹음 중에도 바로 조절돼요 · 100% 넘겨도 찢어짐 방지" })}</div>
     <div class="row" id="sg-status"${ready && (hasMr || hasOrig) && (hasOrig || !originalRange(tl, sc.from, sc.to)) ? " hidden" : ""}><span id="sg-rec" class="tiny muted">${ready ? "시작하면 녹음해요" : ""}</span><span class="sp"></span>${ready && !hasOrig && originalRange(tl, sc.from, sc.to) ? `<a class="tiny" href="#song/${esc(s.id)}/check/orig">${s.original ? "원곡 다시 넣기" : "원곡 넣기"}</a>` : ""}<span id="sg-rep" class="tiny muted num"></span></div>
-    <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}<button type="button" class="iconbtn sg-vol-btn" data-act="sg-vol" aria-expanded="false" aria-label="반주 음량 ${Math.round(prefOf().mrVol * 100)}% · 악보 음 ${Math.round(prefOf().guideVol * 100)}% 조절">${IC.vol}</button><button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}"><span class="rec-dot" aria-hidden="true"></span> 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
+    <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}${metroBtn()}<button type="button" class="iconbtn sg-vol-btn" data-act="sg-vol" aria-expanded="false" aria-label="반주 음량 ${Math.round(prefOf().mrVol * 100)}% · 악보 음 ${Math.round(prefOf().guideVol * 100)}% 조절">${IC.vol}</button><button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}"><span class="rec-dot" aria-hidden="true"></span> 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
 /* 음정 길 높이 — 화면 높이에 맞춰 한 화면에. 넓은 화면은 가사까지 차도록 크게(320~620), 폰은 300 안팎(200~300)으로 두고
    그 아래 가사 두 줄 + 노란 「바꿀 한 가지」까지 시작 단추 위에 보이게 (전엔 폰 375px 에 거의 빈 칸 — 노란 칸이 화면 밖) */
 function fitLane(){ const cv = document.getElementById("sg-lane"); if (!cv) return; const wide = window.innerWidth >= 1024;
   const foot = document.getElementById("sg-foot"), end = document.querySelector("#sg-study:not([hidden])") || (!wide && document.getElementById("sg-mark")) || document.getElementById("sg-kara");
   const top = cv.getBoundingClientRect().top + window.scrollY, below = end ? end.getBoundingClientRect().bottom - cv.getBoundingClientRect().bottom : 120;
   const h = window.innerHeight - top - (foot ? foot.offsetHeight : 0) - below - (wide ? 20 : 12);
+  /* 좁은 화면에선 탐색줄이 한 줄을 따로 차지한다 — 아래 여백도 바닥 단추 높이만큼 두어 가사가 가려지지 않게 */
+  if (foot) document.documentElement.style.setProperty("--sg-foot-h", foot.offsetHeight + "px");
   SING.laneH = Math.round(Math.max(wide ? 320 : 200, Math.min(wide ? 620 : window.innerWidth >= 700 ? 420 : 300, h))); }
 AFTER.sing = r => { const s = songOf(r.sid), sc = s && scopeOf(s, r.scope); if (!sc || !hasNotes(s)) return; const tl = tlOf(s), sp = VCSONG.span(tl, sc.kind === "all" ? sc.first : sc.from, sc.to, sc.kind === "all" ? "all" : prefOf().preBars);
   karaFit(); singPaint(s, tl, sp, { songMs: sp.startMs, voice: [] }); fitLane(); singPaint(s, tl, sp, { songMs: sp.startMs, voice: [] }); };
@@ -884,13 +924,13 @@ async function recordGroup(b){
   SING.st = "run"; SING.stopAsked = false;
   for (let rep = 1; rep <= reps && !SING.stopAsked; rep++) {
     const volOpen = document.getElementById("sg-vol-panel") && !document.getElementById("sg-vol-panel").hidden;
-    if (btns) btns.innerHTML = `<button type="button" class="iconbtn sg-vol-btn${volOpen ? " on" : ""}" data-act="sg-vol" aria-expanded="${volOpen}" aria-label="반주 음량 ${Math.round(prefOf().mrVol * 100)}% · 악보 음 ${Math.round(prefOf().guideVol * 100)}% 조절">${IC.vol}</button><button class="btn big" data-act="sg-again">${IC.again} 처음부터 다시</button><button class="btn pri big grow" data-act="sg-stop">${IC.stop} 멈추고 판정</button>`;
+    if (btns) btns.innerHTML = `${metroBtn()}<button type="button" class="iconbtn sg-vol-btn${volOpen ? " on" : ""}" data-act="sg-vol" aria-expanded="${volOpen}" aria-label="반주 음량 ${Math.round(prefOf().mrVol * 100)}% · 악보 음 ${Math.round(prefOf().guideVol * 100)}% 조절">${IC.vol}</button><button class="btn big" data-act="sg-again">${IC.again} 처음부터 다시</button><button class="btn pri big grow" data-act="sg-stop">${IC.stop} 멈추고 판정</button>`;
     if (repEl) repEl.textContent = reps > 1 ? `${rep} / ${reps}번째` : "";
     const voice = [], done = {};
     singPaint(s, tl, sp, {songMs:sp.startMs,voice,done});
     if (rec) { rec.className = "rec num"; rec.textContent = "마이크 연결 중…"; }
     SING.again = false;
-    const out = await VA.run({ song: s, tl, span: sp, mode: SING.mode, guide: SING.guide, latencyMs: P.latencyMs || 0,
+    const out = await VA.run({ song: s, tl, span: sp, mode: SING.mode, guide: SING.guide, metro: metroOn(), latencyMs: P.latencyMs || 0,
       onRetry: ()=>{ if (rec) rec.textContent="마이크 다시 연결 중…"; },
       onFrame: f => {
         const msg = f.micHint ? "녹음 중 · " + f.micHint : "녹음 중";
