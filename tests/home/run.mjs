@@ -1256,6 +1256,11 @@ await test(29, "L3 태그 · 거르기(차례 그대로 · 전체로 원래대�
   ok(m.lanes.join("|") === [P_GA, P_DA, NEW].join("|"), "지도 갈래(정본 차례 › 새 허브): " + m.lanes.join("|"));
   ok(m.tags[P_GA] === "🧭 갑목표" && m.tags[P_NA] === "🧭 갑목표" && m.tags[P_DA] === "🧭 을목표" && /🧭 을목표,차례 미정/.test(m.tags[NEW]), "태그(하위는 위를 따름 · 새 허브 차례 미정): " + JSON.stringify(m.tags));
   ok(!m.old, "가리키는 태스크 없는 보관 허브가 보임");
+  /* 정본 목록 안 보관 허브(태그 「보관」)는 멈춘 프로젝트에 안 걸림 */
+  await putDoc("snapshot/main", { ...snap, l3: { ...snap.l3, hubs: { ...snap.l3.hubs, [P_DA]: hub("을목표", { arch: "2026-01-02" }) } } });
+  await waitFor(`/보관/.test([...document.querySelectorAll('.pcard2')].find(c => c.querySelector('.pc-tt > b').textContent === ${JSON.stringify(P_DA)})?.querySelector('.l3tags')?.textContent || "")`, 5000, "보관 태그");
+  ok(!(await ev(`[...document.querySelectorAll('#work-stall .stl-a b')].some(b => b.textContent === ${JSON.stringify(P_DA)})`)), "보관 허브가 멈춘 프로젝트에 걸림");
+  await putDoc("snapshot/main", snap); await sleep(300);
   /* 을목표만 — 다른 갈래 · 단독 · 미분류는 빠지고 칸 하나 */
   await click('.l3bar .chip[data-v="을목표"]'); await sleep(250);
   const f = await ev(`({ lanes: [...document.querySelectorAll('.lane[aria-label]')].map(l => l.getAttribute('aria-label')), cards: document.querySelectorAll('.l3c').length, pressed: document.querySelector('.l3bar .chip[data-v="을목표"]').getAttribute('aria-pressed') })`);

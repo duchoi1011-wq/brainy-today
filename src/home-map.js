@@ -21,7 +21,7 @@
   function projMain() {
     var base = (S.main && S.main.projects) || [], d = L3.data(S.main), tk = S.main && S.main.tasks, n = Object.keys(S.proj || {}).length;
     if (pmMemo.a === base && pmMemo.b === d && pmMemo.c === tk && pmMemo.n === n) return pmMemo.r;
-    pmMemo = { a: base, b: d, c: tk, n: n, r: L3.merge(base, d, (tk || []).map(function (t) { return t.project; }).concat(Object.keys(S.proj || {}).map(function (id) { return (S.proj[id] || {}).name; }))) };
+    pmMemo = { a: base, b: d, c: tk, n: n, r: L3.merge(base, d, (tk || []).map(function (t) { return t.project; }).concat(Object.keys(S.proj || {}).map(function (id) { var P = S.proj[id] || {}; return (P.tasks || []).length || (P.done || []).length ? P.name : ""; }))) };
     return pmMemo.r;
   }
   function projOf(raw) {
@@ -1111,7 +1111,8 @@
   function stallAll() {
     if (typeof STALL === "undefined") return [];
     var g = groupsOf(tasksAll());
-    return STALL.judge(projTree().map(function (x) { return { name: x.p.name, tasks: (g.by[x.p.name] || []).map(function (t) { return { st: stLive(t), due: t.due, doneAt: t.doneAt }; }) }; }), TODAY);
+    var d = l3D();   /* 볼트에서 보관한 프로젝트는 멈춤이 아니라 일부러 쉰 것 — 빼고 판정 */
+    return STALL.judge(projTree().filter(function (x) { var h = L3.hub(d, x.p.name); return !(h && h.arch); }).map(function (x) { return { name: x.p.name, tasks: (g.by[x.p.name] || []).map(function (t) { return { st: stLive(t), due: t.due, doneAt: t.doneAt }; }) }; }), TODAY);
   }
   function stallCard() {
     var L = stallAll(); if (!L.length) return "";
