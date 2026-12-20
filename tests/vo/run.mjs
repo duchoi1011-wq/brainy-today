@@ -61,7 +61,11 @@ P.on("Fetch.requestPaused", e => {
 await P.send("Page.enable"); await P.send("Runtime.enable");
 await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
 /* 가짜 맥 AI — 설명 요청(how)엔 몇 번째 설명인지, 장면 요청엔 새 장면 */
-const REPLY = `window.__AI_N = 0; window.__AI_REPLY = function (req) { window.__AI_N++; var i = String(req.input || "");
+const REPLY = `window.__AI_N = 0; window.__AI_REPLY = function (req) { window.__AI_N++; var arr = Array.isArray(req.input) ? req.input : null; var last = arr ? String((arr[arr.length - 1] || {}).content || "") : String(req.input || ""); var i = arr ? JSON.stringify(req.input) : last;
+  if (i.indexOf("[이 자리에서 단어 고치기") >= 0) {
+    if (last.indexOf("이대로 고쳐 줘") >= 0) return "볼트 정본 뜻을 고치고 표시를 풀었어요. 몇 초 안에 단어장에도 반영돼요.";
+    return "볼트 정본에서 현재 뜻을 확인했어요.\\n수정 제안: ‘예시 용어 A’ → 더 쉽고 정확한 한 줄 뜻으로 정리할까요?\\n\`\`\`choices\\n[\\"이대로 고쳐 줘\\", \\"다른 방향으로 고칠게\\"]\\n\`\`\`";
+  }
   if (i.indexOf('"sim"') >= 0) return JSON.stringify({ pass: true, sim: "요청하신 대로 예시 용어 A 를 적용해 1차 시안을 정리했어요. 결과 확인 후 바로 반영할 수 있어요.", good: "용어를 맥락에 맞게 구체적으로 요청했어요.", fix: "", example: "예시 용어 A 를 써서 이번 영상 도입부 10초를 정리해 줘" });
   if (i.indexOf('"how"') >= 0) return JSON.stringify(i.indexOf("자세히:") >= 0 ? { how: "자세히", text: "① 무엇\\n② 왜\\n③ 어떻게\\n④ 차이" } : { how: "구체적인 예", text: "새 다른 설명 " + window.__AI_N });
   return JSON.stringify({ scene: "새 장면 " + window.__AI_N + (i.indexOf("이미 만든 장면") >= 0 ? " (앞 장면과 다르게)" : ""), easy: "새 쉬움", why: "새 왜", ask: "새 요청" }); };`;
@@ -543,6 +547,45 @@ await test(19, "복습 집중 모드 — 스크롤 없이 뒤집기 · 몰랐음
     }
   }
   await desk();
+});
+
+await test(20, "단어 고치기 인라인 대화 — 옆 Brainy 창을 열지 않고 그 자리에서 제안·컨펌·반영 및 대화 저장", async () => {
+  await phone();
+  await open("#list");
+  await openDetail("shoot-01");
+  // 「💬 이 자리에서 단어 고치기」 클릭 -> 카드 안에 .vf-box 열림, 옆 Brainy 창(#bc-box)은 닫힘 유지
+  await ev(`document.querySelector('#detail [data-act="rqedit"]').click(), true`);
+  await waitFor(`document.querySelector('#detail .vf-box')`, 4000, "인라인 고치기 창");
+  ok(await ev(`!document.getElementById("bc-box") || document.getElementById("bc-box").hidden === true`), "옆 Brainy 창이 열려 버림");
+  // 빠른 칩으로 수정 요청 -> AI 제안 + 1탭 컨펌 버튼 표시 (choices 코드블록은 숨김)
+  await ev(`document.querySelector('#detail [data-vf-chip]').click(), true`);
+  await waitFor(`document.querySelector('#detail .vf-choices [data-vf-pick="이대로 고쳐 줘"]')`, 6000, "1탭 컨펌 버튼");
+  ok(await ev(`!/choices/.test(document.querySelector('#detail .vf-msgs').innerText)`), "원문 choices 블록이 노출됨");
+  ok(await ev(`!document.getElementById("bc-box") || document.getElementById("bc-box").hidden === true`), "요청 후 옆 Brainy 창이 열림");
+  ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), "390px 인라인 고치기 가로 넘침");
+  if (process.env.SHOT) {
+    mkdirSync(process.env.SHOT, { recursive: true });
+    await ev(`document.querySelector('#detail .vf-box').scrollIntoView({ block: 'center' }); true`); await sleep(150);
+    writeFileSync(join(process.env.SHOT, "inline-fix-390.png"), Buffer.from((await P.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+  }
+  // 컨펌 버튼 1탭 -> 같은 자리에서 이어서 반영 + vo.marks/fixchat 저장
+  await ev(`document.querySelector('#detail [data-vf-pick="이대로 고쳐 줘"]').click(), true`);
+  await waitFor(`/볼트 정본 뜻을 고치고/.test(document.querySelector('#detail .vf-msgs')?.innerText || "")`, 6000, "컨펌 반영 답");
+  const fc = await doc("vo.marks/fixchat");
+  ok(fc && fc.threads?.["shoot-01"]?.turns?.length === 4, "고치기 대화 서버 저장 확인: " + JSON.stringify(fc));
+  // 메모만 저장 -> 목록 「오류·삭제 요청」에서 「💬 고칠 단어 1건 이 자리에서 처리」도 옆 창 없이 인라인 실행
+  await ev(`(() => { const ta = document.querySelector('#detail [data-vf-in="shoot-01"]'); ta.value = "뜻 보완 필요"; ta.dispatchEvent(new Event("input", { bubbles: true })); document.querySelector('#detail [data-vf-memo="shoot-01"]').click(); return true; })()`);
+  await waitFor(`window.__fakeDocs()["progress/shoot-01"]?.data?.fix === true`, 4000, "메모 저장");
+  await ev(`document.querySelector('[data-listcat="fix"]').click(), true`);
+  await waitFor(`document.querySelector('[data-act="fixask"]')`, 4000, "일괄 처리 버튼");
+  await ev(`document.querySelector('[data-act="fixask"]').click(), true`);
+  await waitFor(`document.querySelector('[data-vf-box="__batch__"] .vf-msgs')`, 6000, "일괄 인라인 대화");
+  ok(await ev(`!document.getElementById("bc-box") || document.getElementById("bc-box").hidden === true`), "일괄 처리 시 옆 Brainy 창이 열림");
+  await desk();
+  if (process.env.SHOT) {
+    await ev(`document.querySelector('[data-vf-box="__batch__"]')?.scrollIntoView({ block: 'start' }); true`); await sleep(150);
+    writeFileSync(join(process.env.SHOT, "inline-fix-1280.png"), Buffer.from((await P.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+  }
 });
 
 console.log(`\n${results.filter(r => r[2] === "통과").length}/${results.length} 통과`);

@@ -179,6 +179,23 @@ body.rv-focus #bc-fab2{top:calc(10px + env(safe-area-inset-top, 0px))!important}
 .rv-exec-btns .btn{min-height:44px;padding:6px 6px;font-size:13px;white-space:normal;line-height:1.2}
 .rv-exec-alt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .rv-exec-alt .btn{min-height:36px;padding:4px 10px;font-size:13px}
+.vf-box{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.vf-head-btns{display:flex;gap:6px;flex:none}
+.vf-head-btns .btn{min-height:36px;padding:4px 10px;font-size:13px}
+.vf-memo{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+.vf-msgs{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;padding-right:2px}
+.vf-turn{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+.vf-turn.me{background:var(--bg)}
+.vf-turn.err{background:var(--warn-bg)}
+.vf-who{font-size:12px;font-weight:700;color:var(--muted)}
+.vf-tx{font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.vf-steps{display:flex;gap:4px;flex-wrap:wrap}
+.vf-choices{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.vf-choices .btn{min-height:44px;flex:1 1 130px;white-space:normal;word-break:keep-all;line-height:1.25}
+.vf-chips .chip{min-height:36px;font-size:13px}
+.vf-in{min-height:64px;font-size:16px}
+.vf-form .btn{min-height:44px}
+@media (pointer:coarse){.vf-chips .chip{min-height:44px}}
 @media (max-width:380px){.rv-amounts{grid-template-columns:1fr}.rv-stage-grid{grid-template-columns:1fr}.rv-exec-btns{grid-template-columns:1fr}}
 .flash > .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .flash > .btns .btn{min-height:44px;padding-inline:4px}
@@ -474,24 +491,30 @@ function priorityCards(stage = 0, compact = false){
 }
 const firstList = () => TERMS.filter(t => priOf(t) < 3 && lv(t.id) < goalOf(t.id)).sort(priFirst);   // 먼저 배울 말 — 우선순위 1·2 중 목표 단계 전 (2026-12-06)
 const fixPill = `<span class="pill" style="color:var(--accent);border-color:var(--accent)">고칠 단어</span>`;
-/* 칸의 생김새·글은 공통 부품(BRAINY_PARTS.fixHtml) — 맥 단축키의 「이 단축키는 고쳐요」와 같다 */
 function fixHtml(t, reviewing = false){
   const p = prog[t.id] || {};
-  const fix = BRAINY_PARTS.fixHtml({ id: t.id, what: "단어", label: t.term, on: isFix(t.id), text: S.reqDelete === t.id && !reqOf(t.id).startsWith("삭제 요청") ? "삭제 요청. 이유: " + reqOf(t.id) : reqOf(t.id), at: p.reqAt || p.fixAt, editing: S.reqEdit === t.id, done: p.fixDone,
-    placeholder: "예: 뜻이 틀림 / 다른 단어와 중복 / 위키 페이지가 없음 / 설명이 너무 기본적임", attr: (a, id) => `data-act="rq${a}" data-id="${esc(id)}"` });
-  if (reviewing && S.reqEdit !== t.id && !isFix(t.id)) {
+  if (typeof VF !== "undefined" && VF.openId === t.id) return vfHtml(t.id, t);
+  if (reviewing && !isFix(t.id)) {
     return p.fixDone?.note ? `<p class="small muted">지난번 수정 · ${esc(p.fixDone.note)}</p>` : "";
   }
-  return fix + (isFix(t.id) && S.reqEdit !== t.id ? `<button class="btn" data-act="fixaskone" data-id="${esc(t.id)}">이 요청 처리하기</button>` : "");
+  const doneLine = p.fixDone?.note ? `<p class="small muted">지난번 수정 · ${esc(p.fixDone.note)}</p>` : "";
+  if (isFix(t.id)) {
+    return `<div class="vf-memo"><span class="small"><b>고칠 단어</b>${reqOf(t.id) ? " · " + esc(reqOf(t.id)) : ""}</span><span class="btns" style="gap:6px;flex:none"><button type="button" class="btn primary" data-act="fixaskone" data-id="${esc(t.id)}" style="min-height:40px;padding:6px 12px">💬 이 자리에서 처리</button><button type="button" class="btn ghost" data-act="rqedit" data-id="${esc(t.id)}" style="min-height:40px;padding:6px 10px">대화 열기</button><button type="button" class="btn ghost" data-act="rqdel" data-id="${esc(t.id)}" style="min-height:40px;padding:6px 10px">표시 풀기</button></span></div>${doneLine}`;
+  }
+  return `${doneLine}<button type="button" class="btn" data-act="rqedit" data-id="${esc(t.id)}">💬 이 자리에서 단어 고치기</button>`;
 }
 function wordRemoveButton(t){
   const action = isMine(t.id) ? "mydel" : ADD.move?.[t.id] ? "candout" : "rqremove";
   const label = action === "mydel" ? "삭제" : action === "candout" ? "원래 단어장으로 보내기" : "삭제 요청";
   return `<button type="button" class="btn ghost" data-act="${action}" data-id="${esc(t.id)}">${label}</button>`;
 }
-/* 고칠 단어를 Brainy 에게 맡긴다 — 뜻 고치기 + 위키 페이지 새로 만들기·고치기 (Brainy 의 노트 쓰기 도구) */
+/* 고칠 단어를 이 자리에서 바로 처리한다 — 옆 Brainy 창을 꺼내지 않고 인라인 대화로 수정·컨펌 */
 const FIX_ASK = n => `고칠 단어 ${n}개를 처리해 줘. 적어 둔 글대로 뜻을 고치고, 위키 페이지가 없으면 새로 만들고, 틀린 페이지는 고쳐 줘. 중복이면 하나로 합쳐 줘. 다 고친 단어는 표시를 풀어 줘.`;
-const fixAskBtn = () => BRAINY_PARTS.fixAsk({ n: fixList().length, sub: "뜻 · 위키 페이지 만들기·고치기", attr: 'data-act="fixask"' });
+const fixAskBtn = () => {
+  const n = fixList().length;
+  if (!n) return "";
+  return `<button type="button" class="btn primary" data-act="fixask">💬 고칠 단어 ${n}건 이 자리에서 처리</button>`;
+};
 
 /* 브랜드·상품 · 스킬 · MCP 단어장 (2026-11-24 동욱) — 다른 단어장에서 맞는 단어를 후보로 미리 보여 주고(넣으면 그 단어장으로 옮김),
    「이름 — 설명」 줄을 붙여 넣어 한꺼번에 올린다. 둘 다 vo.marks/add 에 두고, 볼트에 넣는 것은 Brainy·맥 동기화가 한다 */
@@ -859,7 +882,7 @@ function renderList(){
     const n = priorityTerms(key).length;
     return n || S.listCat === key ? `<button class="chip ${S.listCat === key ? "on" : ""}" data-listcat="${key}">${label} ${n}</button>` : "";
   }).join("")}${nfirst || S.listCat === "first" ? `<button class="chip ${S.listCat==="first"?"on":""}" data-listcat="first">먼저 배울 말 <span>${nfirst}</span></button>` : ""}${["all", ...CATS].map(c => `<button class="chip ${S.listCat===c?"on":""}" data-listcat="${esc(c)}">${c==="all"?"전체":esc(c)}</button>`).join("")}<button class="chip ${S.listCat==="fix"?"on":""}" data-listcat="fix" style="${S.listCat==="fix"?"":"color:var(--accent);border-color:var(--accent)"}">오류·삭제 요청 <span>${nf}</span></button></div>
-  ${S.listCat === "fix" ? `<p class="small muted">모든 단어장에서 「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어예요. 펼쳐서 글을 고치거나 표시를 풀 수 있어요. Brainy에게 맡기면 뜻을 고치고 위키 페이지도 새로 만들거나 고쳐요.</p>${fixAskBtn()}` : ""}${S.listCat === "first" ? `<p class="small muted">이유별로 묶었어요. 위 묶음부터 익혀요. 내가 대화에서 직접 쓰는 말은 아는 말로 보고 빼요. 목표 단계까지 간 말도 빠져요.</p>` : ""}`;
+  ${S.listCat === "fix" ? `<p class="small muted">모든 단어장에서 오류·삭제 요청을 남긴 단어예요. 옆 Brainy 창을 꺼내지 않고 이 자리에서 바로 대화하며 고치거나 컨펌할 수 있어요.</p>${fixAskBtn()}${typeof VF !== "undefined" && VF.openId === "__batch__" ? vfHtml("__batch__") : ""}` : ""}${S.listCat === "first" ? `<p class="small muted">이유별로 묶었어요. 위 묶음부터 익혀요. 내가 대화에서 직접 쓰는 말은 아는 말로 보고 빼요. 목표 단계까지 간 말도 빠져요.</p>` : ""}`;
   return `<input type="search" id="listQ" placeholder="단어나 뜻으로 찾기" value="${esc(S.listQ)}" aria-label="단어 찾기">
   ${chips}
   ${S.detail && BYID[S.detail] && !listItems().slice(0, 300).some(t => t.id === S.detail) ? detailHtml(BYID[S.detail]) : ""}
@@ -916,7 +939,7 @@ function rememberFolds(){
 function render(){
   rememberFolds();
   const ae = document.activeElement;
-  if (ae && (ae.id === "rvTxt" || ae.classList?.contains("bt-in") || ae.classList?.contains("rq-in") || ae.classList?.contains("mn-in"))) { pendingRender = true; return; }
+  if (ae && (ae.id === "rvTxt" || ae.classList?.contains("bt-in") || ae.classList?.contains("rq-in") || ae.classList?.contains("mn-in") || ae.classList?.contains("vf-in"))) { pendingRender = true; return; }
   pendingRender = false;
   const v = view();
   document.querySelectorAll("#nav a, #tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
@@ -1004,10 +1027,11 @@ document.addEventListener("click", e => {
   if (d.act === "regen") { ensureCtx(d.id, true, subjOf(d)); render(); return; }
   if (d.act === "rqedit" || d.act === "rqremove") {
     if (!BYID[d.id]) return;
-    VOEDIT = null;
-    S.reqDelete = d.act === "rqremove" ? d.id : null;
-    S.reqEdit = d.id; document.activeElement?.blur?.(); render(); document.getElementById("rq-" + d.id)?.focus(); return; }
-  if (d.act === "rqcancel") { S.reqEdit = S.reqDelete = null; document.activeElement?.blur?.(); render(); return; }
+    const prefill = d.act === "rqremove" ? "이 단어를 삭제할지 검토해 줘. 지울 원본 위치와 영향을 먼저 보여 주고 내가 컨펌하면 진행해 줘." : "";
+    vfOpen(d.id, prefill, false);
+    return;
+  }
+  if (d.act === "rqcancel") { S.reqEdit = S.reqDelete = null; if (VF.openId === d.id) VF.openId = null; document.activeElement?.blur?.(); render(); return; }
   if (d.act === "rqsave") {   // 저장 = 고칠 단어 표시 + 적은 글을 함께 남김 (글 없이도 표시만 할 수 있다)
     const id = d.id, txt = (document.getElementById("rq-" + id)?.value || "").trim().slice(0, 300);
     S.reqEdit = S.reqDelete = null; document.activeElement?.blur?.();
@@ -1017,16 +1041,17 @@ document.addEventListener("click", e => {
   if (d.act === "rqdel") { S.reqEdit = S.reqDelete = null; document.activeElement?.blur?.(); save(d.id, { fix: false, fixAt: null, req: null, reqAt: null }, "고칠 단어 풀기"); return; }
   if (d.act === "fixask" || d.act === "fixaskone") {
     const t = d.act === "fixaskone" ? BYID[d.id] : null;
-    const chat = window.BRAINY_CHAT;
-    const confirmDelete = " 삭제 요청은 지울 원본과 영향을 먼저 보여 주고 확인을 받아.";
-    if (mode !== "db") note = "오류 요청을 처리하려면 동기화 연결이 필요해요.";
-    else if (!chat) note = "Brainy 대화창을 아직 못 불러왔어요. 잠시 뒤 다시 눌러 주세요.";
-    else if (chat.busy()) note = "Brainy가 답하는 중이에요. 답이 온 뒤 다시 눌러 주세요.";
-    else if (t && isFix(t.id)) {
-      chat.ask("복습 시험 단어 ‘" + t.term + "’ (" + t.dom + " · " + t.cat + ")의 오류 요청 한 건을 확인해 줘. 요청: " + (reqOf(t.id) || "뜻과 근거를 확인해 줘.") + ". 오류는 정본에서 고친 뒤 반영 여부를 확인하고 표시를 풀어 줘." + confirmDelete);
+    const confirmDelete = " 삭제나 애매한 항목은 먼저 전·후 내용과 영향을 보여 주고 내 컨펌을 받아 줘.";
+    if (t) {
+      const q = reqOf(t.id) ? "저장된 요청을 확인하고 처리해 줘: " + reqOf(t.id) + confirmDelete : "이 단어의 뜻과 위키 페이지를 확인하고 고칠 점이 있으면 바로 고치거나 제안을 보여 줘." + confirmDelete;
+      vfOpen(t.id, q, true);
       return;
-    } else if (!d.id && fixList().length) { chat.ask(FIX_ASK(fixList().length) + confirmDelete); return; }
-    else note = "지금 처리할 요청이 없어요.";
+    }
+    if (!d.id && fixList().length) {
+      vfOpen("__batch__", FIX_ASK(fixList().length) + confirmDelete, true);
+      return;
+    }
+    note = "지금 처리할 요청이 없어요.";
     render();
     return;
   }
@@ -1087,10 +1112,11 @@ async function init(){
   render();
   const c = window.claude;
   if (typeof loadRvPrefLocal === "function") loadRvPrefLocal();
-  if (!c?.use) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; sampleChecked = true; render(); return; }
+  if (typeof loadVfLocal === "function") loadVfLocal();
+  if (!c?.use) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; vfReady = true; sampleChecked = true; render(); return; }
   c.use("sample").then(s => { sample = s; sampleChecked = true; render(); }).catch(() => { sampleChecked = true; render(); });
   db = await c.use("db").catch(() => null);
-  if (!db) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; render(); return; }
+  if (!db) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; vfReady = true; render(); return; }
   NX.marks(d => { VPRIO = d; render(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js · 같은 순위 안 순서에만 · priFirst)
   db.doc("vo.marks/rvset").onSnapshot(s => {
     if (!s.metadata?.fromCache) rvPrefReady = true;
@@ -1098,6 +1124,12 @@ async function init(){
     if (v && typeof applyRvPref === "function") applyRvPref(v);
     if (view() === "review" || view() === "home") render();
   }, () => { rvPrefReady = true; });
+  db.doc("vo.marks/fixchat").onSnapshot(s => {
+    if (!s.metadata?.fromCache) vfReady = true;
+    const v = s.exists ? s.data() : null;
+    if (v && typeof applyVfRemote === "function") applyVfRemote(v);
+    if (VF.openId) render();
+  }, () => { vfReady = true; });
   db.doc("vo.data/main").onSnapshot(s => {
     const v = s.exists ? s.data() : null;
     if (!v || !Array.isArray(v.terms) || !v.terms.length) return;
@@ -1146,6 +1178,7 @@ async function init(){
 /*@include vocab-mnem.js*/
 /*@include word-help.js*/
 /*@include vocab-edit.js*/
+/*@include vocab-fix.js*/
 /*@include vocab-review.js*/
 /*@include vocab-lec.js*/
 init();

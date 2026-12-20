@@ -40,6 +40,7 @@ document.addEventListener("click", e => {
     ? terms.map((term, i) => term + " — " + defs[i]).join("\n") : t.term + " — " + t.def;
   VOEDIT = { id: t.id, text, term: t.term, def: t.def };
   S.reqEdit = S.reqDelete = null;
+  if (typeof VF !== "undefined") VF.openId = null;
   render();
   document.getElementById("vo-edit-text")?.focus();
 });

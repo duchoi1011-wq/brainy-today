@@ -682,7 +682,7 @@ function rvCard(){
         <button class="btn primary" data-rv="ok">${execMode ? "통과" : "알았음"}<br><span class="small" style="opacity:.8">${pv.ok}</span></button></div>`
     : execMode ? `<div class="btns"><button class="btn primary" data-rv="check" ${RV.busy ? "disabled" : ""}>${RV.busy ? "가상 실행 중…" : sample ? (fg ? "AI에게 확인받기" : "▶ 가상으로 실행해 보기") : "예시와 비교하기"}</button></div>`
     : `<div class="btns"><button class="btn primary" data-rv="flip">뒤집기</button></div>`;
-  const mgmtOpen = !!(S.reqEdit === t.id || VOEDIT?.id === t.id || isFix(t.id));
+  const mgmtOpen = !!(VF.openId === t.id || S.reqEdit === t.id || VOEDIT?.id === t.id || isFix(t.id));
   return `
   <div class="rv-focus-bar rv-top">
     ${RV.mode === "stage"
@@ -704,15 +704,15 @@ function rvCard(){
   </section>
   <div class="rv-dock" role="region" aria-label="복습 조작">${dockBtns}</div>
   <details class="card rv-fold rv-mgmt-fold rv-management"${mgmtOpen ? " open" : ""}>
-    <summary>단어 관리 · 오류 수정 · 고치기 · 삭제</summary>
+    <summary>단어 관리 · 이 자리에서 고치기 · 삭제</summary>
     <div class="stack">
       <div class="btns">
-        <button class="btn ghost" data-act="rqedit" data-id="${esc(t.id)}">오류 수정</button>
+        <button class="btn ghost" data-act="rqedit" data-id="${esc(t.id)}">💬 이 자리에서 고치기</button>
         ${voEditButton(t)}
         ${wordRemoveButton(t)}
       </div>
       ${voEditor(t)}
-      ${S.reqEdit === t.id || isFix(t.id) || prog[t.id]?.fixDone ? fixHtml(t, true) : ""}
+      ${VF.openId === t.id || S.reqEdit === t.id || isFix(t.id) || prog[t.id]?.fixDone ? fixHtml(t, true) : ""}
     </div>
   </details>`;
 }
