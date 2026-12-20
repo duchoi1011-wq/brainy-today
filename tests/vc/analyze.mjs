@@ -235,6 +235,51 @@ export async function run() {
   const cp = A.compact(A.track(synth(() => ({})), SR, detect));
   ok(cp.step === 50 && cp.v.some(v => v != null) && cp.v.length > 200, "작은 음 높이 줄", cp.v.length);
 
+  /* 12 긴 지속음의 짧은 또렷함 흔들림(40ms)은 끊지 않고, 실제 무음은 그대로 끊는다 */
+  const sustain = frames([60], tone => {
+    tone(50, 200, 60, -24);
+    for (let j = 90; j < 94; j++) { /* 40ms 동안 소리는 유지되지만 음정만 잠깐 빠진 상황 */
+      tone(j, j + 1, NaN, -24);
+    }
+  });
+  ok(!sustain.silent && sustain.notes[0].ratio >= 1.2, "긴 지속음의 40ms 흔들림은 이어서 잰다", sustain.notes[0]);
+
+  /* 13 MR 섞임 상쇄 — 스피커 반주가 목소리와 같은 크기로 섞여도 복구, 무성 반주만 있으면 silent, 헤드폰 깨끗한 목소리는 건드리지 않음 */
+  {
+    const clean = synth(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, gain: 0.25 }));
+    const mrLen = clean.length + SR * 2, mr = new Float32Array(mrLen);
+    /* 여러 화음 + 리듬이 섞인 가상 반주(실제 노래 자료 아님) */
+    let s1 = 19; const r1 = () => ((s1 = (s1 * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff - 0.5);
+    for (let i = 0; i < mrLen; i++) {
+      const t = i / SR, bar = Math.floor(t / 2) % 4, root = [130.8, 146.8, 164.8, 174.6][bar];
+      const beat = Math.exp(-((t % 0.5) * 9));
+      mr[i] = 0.22 * (Math.sin(2 * Math.PI * root * t) + 0.7 * Math.sin(2 * Math.PI * root * 1.25 * t) + 0.6 * Math.sin(2 * Math.PI * root * 1.5 * t) + 0.4 * Math.sin(2 * Math.PI * root * 2.5 * t) + 0.3 * beat * r1());
+    }
+    const offMs = 500, offS = Math.round(offMs / 1000 * SR), lagS = Math.round(0.032 * SR);
+    const mixWithMr = (base, mrScale) => {
+      const out = new Float32Array(clean.length);
+      for (let i = 0; i < clean.length; i++) {
+        let v = base[i];
+        const m1 = i + offS - lagS, m2 = m1 - Math.round(0.012 * SR);
+        if (m1 >= 0 && m1 < mrLen) v += mr[m1] * mrScale * 0.8;
+        if (m2 >= 0 && m2 < mrLen) v += mr[m2] * mrScale * 0.35;
+        out[i] = v;
+      }
+      return out;
+    };
+    const bleedMix = mixWithMr(clean, 0.35), bleedBefore = bleedMix.slice();
+    const Tclean = A.track(clean, SR, detect, { mr: { samples: mr, sr: SR, offsetMs: offMs } });
+    ok(Tclean.mrCancel && Tclean.mrCancel.applied === false, "헤드폰 깨끗한 녹음은 MR 상쇄 건너뜀", Tclean.mrCancel);
+    const Tbleed = A.track(bleedMix, SR, detect, { mr: { samples: mr, sr: SR, offsetMs: offMs } });
+    const Jbleed = A.judge(Tbleed, P.notes, P.occ, SAMPLE.points);
+    ok(Tbleed.mrCancel && Tbleed.mrCancel.applied === true && !Jbleed.silent && Jbleed.total >= 80, "스피커 MR 섞임 상쇄 후 정상 판정", { cancel: Tbleed.mrCancel, silent: Jbleed.silent, total: Jbleed.total, missed: Jbleed.missed });
+    ok(Tbleed.down.length === bleedBefore.length && Math.abs(Tbleed.down[1000] - bleedBefore[1000]) < 1e-6, "MR 상쇄는 저장용 원음(T.down)을 바꾸지 않음");
+    const mrOnly = mixWithMr(new Float32Array(clean.length), 0.35);
+    const TmrOnly = A.track(mrOnly, SR, detect, { mr: { samples: mr, sr: SR, offsetMs: offMs } });
+    const JmrOnly = A.judge(TmrOnly, P.notes, P.occ, SAMPLE.points);
+    ok(JmrOnly.silent === true, "목소리 없이 MR만 섞인 녹음은 silent 유지", { cancel: TmrOnly.mrCancel, voicedMs: JmrOnly.voicedMs });
+  }
+
   /* 11 내 피드백 기준(vc-habit.js) — 끊겨 들림 · 스타카토 빼기 · 소절 덮어쓰기 · 단계 · 다른 기준 · 직접 적기 (tests/vc/habits.mjs) */
   const h = await runHabits(detect);
   pass += h.pass; fail += h.fail; fails.push(...h.fails);

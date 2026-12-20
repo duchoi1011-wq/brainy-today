@@ -24,20 +24,193 @@
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
   const hz2midi = hz => 69 + 12 * Math.log2(hz / 440);
 
+  /* 2차 버터워스 고역통과(70Hz) — 마이크 저역 웅웅거림·MR 베이스만 걷어 내 pitchy 또렷함을 지킨다. 저장 WAV(T.down)는 건드리지 않는다 */
+  function highpass(x, sr, fc) {
+    const w0 = 2 * Math.PI * fc / sr, c = Math.cos(w0), s = Math.sin(w0), alpha = s / Math.SQRT2;
+    const a0 = 1 + alpha, nb0 = (1 + c) / 2 / a0, nb1 = -(1 + c) / a0, nb2 = nb0, na1 = -2 * c / a0, na2 = (1 - alpha) / a0;
+    const y = new Float32Array(x.length);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < x.length; i++) {
+      const x0 = x[i], y0 = nb0 * x0 + nb1 * x1 + nb2 * x2 - na1 * y1 - na2 * y2;
+      x2 = x1; x1 = x0; y2 = y1; y1 = y0; y[i] = y0;
+    }
+    return y;
+  }
+
+  /* 제자리 2진 FFT (MR 섞임 상쇄용) */
+  function makeFft(M) {
+    const rev = new Uint32Array(M), bits = Math.round(Math.log2(M));
+    for (let i = 0; i < M; i++) { let r = 0; for (let b = 0; b < bits; b++) r = (r << 1) | ((i >> b) & 1); rev[i] = r; }
+    const cos = new Float32Array(M >> 1), sin = new Float32Array(M >> 1);
+    for (let i = 0; i < (M >> 1); i++) { const a = -2 * Math.PI * i / M; cos[i] = Math.cos(a); sin[i] = Math.sin(a); }
+    return (re, im, inv) => {
+      for (let i = 0; i < M; i++) { const j = rev[i]; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+      const sign = inv ? -1 : 1;
+      for (let len = 2; len <= M; len <<= 1) {
+        const half = len >> 1, step = M / len;
+        for (let i = 0; i < M; i += len) {
+          for (let k = 0, tw = 0; k < half; k++, tw += step) {
+            const wr = cos[tw], wi = sign * sin[tw], u = i + k, v = u + half;
+            const tr = wr * re[v] - wi * im[v], ti = wr * im[v] + wi * re[v];
+            re[v] = re[u] - tr; im[v] = im[u] - ti; re[u] += tr; im[u] += ti;
+          }
+        }
+      }
+      if (inv) { const invM = 1 / M; for (let i = 0; i < M; i++) { re[i] *= invM; im[i] *= invM; } }
+    };
+  }
+
+  /* 스피커로 나온 MR 이 마이크에 섞였을 때만 반주 성분을 줄인다(헤드폰 녹음은 상관도가 낮아 건드리지 않는다).
+     mrOpt = { samples: Float32Array, sr: number, offsetMs: number(녹음 0ms 때 MR 파일 시각) } */
+  function cancelMr(rec, sr, mrOpt) {
+    const N = rec.length;
+    if (!mrOpt || !mrOpt.samples || !mrOpt.samples.length || !mrOpt.sr || N < Math.round(sr * 0.8)) {
+      return { y: rec, applied: false, corr: 0, snr: 0, lagMs: 0 };
+    }
+    const mr = mrOpt.samples, mrSr = mrOpt.sr, mLen = mr.length;
+    const ratio = mrSr / sr, baseOff = (mrOpt.offsetMs || 0) / 1000 * mrSr;
+    const refAt = i => {
+      const p = i * ratio + baseOff;
+      if (p < 0 || p >= mLen - 1) return 0;
+      const k = p | 0, f = p - k;
+      return mr[k] + (mr[k + 1] - mr[k]) * f;
+    };
+    /* 1) MR 소리가 가장 잘 살아 있는 구간(최대 4초)을 골라 4kHz 고역 차분 교차상관으로 음향 지연 찾기 */
+    const ds = 4, srD = sr / ds;
+    const scanLen = Math.min(Math.floor(4 * sr), N), scanStep = Math.max(1, Math.floor(2 * sr));
+    let bestE = 0, winStart = Math.min(Math.floor(0.4 * sr), Math.max(0, N - scanLen));
+    for (let pos = Math.min(Math.floor(0.4 * sr), Math.max(0, N - scanLen)); pos + scanLen <= N; pos += scanStep) {
+      let e = 0;
+      for (let i = 0; i < scanLen; i += 16) { const v = refAt(pos + i); e += v * v; }
+      if (e > bestE) { bestE = e; winStart = pos; if (pos > 45 * sr) break; }
+    }
+    if (bestE < 1e-8) return { y: rec, applied: false, corr: 0, snr: 0, lagMs: 0 };
+    const Mc = 16384, fftC = makeFft(Mc);
+    const aR = new Float32Array(Mc), aI = new Float32Array(Mc), bR = new Float32Array(Mc), bI = new Float32Array(Mc);
+    const segD = Math.min(Mc >> 1, Math.floor((N - winStart) / ds));
+    if (segD < 256) return { y: rec, applied: false, corr: 0, snr: 0, lagMs: 0 };
+    let pRec = 1e-12, pRef = 1e-12, prevA = 0, prevB = 0;
+    for (let i = 0; i < segD; i++) {
+      const idx = winStart + i * ds;
+      let s1 = 0, s2 = 0;
+      for (let k = 0; k < ds; k++) { s1 += rec[idx + k] || 0; s2 += refAt(idx + k); }
+      const va = s1 / ds, vb = s2 / ds;
+      const da = i ? va - prevA : 0, db0 = i ? vb - prevB : 0;
+      prevA = va; prevB = vb;
+      aR[i] = da; bR[i] = db0;
+      pRec += da * da; pRef += db0 * db0;
+    }
+    fftC(aR, aI, false); fftC(bR, bI, false);
+    for (let i = 0; i < Mc; i++) {
+      const ar = aR[i], ai = aI[i], br = bR[i], bi = bI[i];
+      aR[i] = ar * br + ai * bi; aI[i] = ai * br - ar * bi;
+    }
+    fftC(aR, aI, true);
+    const minLagD = -Math.floor(0.08 * srD), maxLagD = Math.floor(0.5 * srD);
+    const denom = Math.sqrt(pRec * pRef);
+    let bestLagD = 0, bestCorr = 0;
+    for (let lag = minLagD; lag <= maxLagD; lag++) {
+      const v = Math.abs(aR[(lag + Mc) & (Mc - 1)]) / denom;
+      if (v > bestCorr) { bestCorr = v; bestLagD = lag; }
+    }
+    /* 잔향 반사(±50ms)를 제외한 배경 상관 바닥 대비 봉우리 비율로 헤드폰 녹음 오작동을 막는다 */
+    let sumSq = 0, lagCnt = 0;
+    const excl = Math.ceil(0.05 * srD);
+    for (let lag = minLagD; lag <= maxLagD; lag++) {
+      if (Math.abs(lag - bestLagD) <= excl) continue;
+      const v = Math.abs(aR[(lag + Mc) & (Mc - 1)]) / denom;
+      sumSq += v * v; lagCnt++;
+    }
+    const rmsC = Math.sqrt(sumSq / Math.max(1, lagCnt) + 1e-12), snr = bestCorr / rmsC;
+    const lagMs = Math.round(bestLagD / srD * 1000 * 10) / 10;
+    /* 헤드폰 녹음처럼 뚜렷한 MR 상관 봉우리가 없으면 원본을 그대로 돌려준다 */
+    if (!((bestCorr >= 0.3 && snr >= 3.5) || (bestCorr >= 0.16 && snr >= 4.8))) {
+      return { y: rec, applied: false, corr: Math.round(bestCorr * 1000) / 1000, snr: Math.round(snr * 10) / 10, lagMs };
+    }
+
+    /* 2) Overlap-Save 주파수 영역 적응 필터(M=2048 · 64ms 잔향) + 동시 발성(목소리) 보호 */
+    const M = 2048, B = 1024, pre = 96, baseLag = bestLagD * ds - pre;
+    const refBuf = new Float32Array(N + M);
+    for (let i = 0; i < refBuf.length; i++) refBuf[i] = refAt(i - B - baseLag);
+    const fft = makeFft(M);
+    const Wr = new Float32Array(M), Wi = new Float32Array(M);
+    const Xr = new Float32Array(M), Xi = new Float32Array(M);
+    const Yr = new Float32Array(M), Yi = new Float32Array(M);
+    const Er = new Float32Array(M), Ei = new Float32Array(M);
+    const Gr = new Float32Array(M), Gi = new Float32Array(M);
+    const Pwr = new Float32Array(M).fill(1e-4);
+    const y = new Float32Array(N);
+    const smooth = 0.85, eps = 1e-6, totalBlocks = Math.ceil(N / B);
+    const runBlocks = (startBlk, endBlk, writeOut, muBase) => {
+      for (let blk = startBlk; blk < endBlk; blk++) {
+        const start = blk * B;
+        let refBlkE = 0;
+        for (let i = 0; i < M; i++) {
+          const rv = start + i < refBuf.length ? refBuf[start + i] : 0;
+          Xr[i] = rv; Xi[i] = 0;
+          if (i >= B) refBlkE += rv * rv;
+        }
+        fft(Xr, Xi, false);
+        for (let k = 0; k < M; k++) { Yr[k] = Wr[k] * Xr[k] - Wi[k] * Xi[k]; Yi[k] = Wr[k] * Xi[k] + Wi[k] * Xr[k]; }
+        fft(Yr, Yi, true);
+        Er.fill(0); Ei.fill(0);
+        let errBlkE = 0, predBlkE = 0;
+        for (let i = 0; i < B; i++) {
+          const idx = start + i, d = idx < N ? rec[idx] : 0, p = Yr[B + i], e = d - p;
+          if (writeOut && idx < N) y[idx] = e;
+          Er[B + i] = e; predBlkE += p * p; errBlkE += e * e;
+        }
+        if (refBlkE < 1e-9) continue;
+        fft(Er, Ei, false);
+        let mu = muBase;
+        if (predBlkE > 1e-9 && errBlkE > predBlkE * 1.6) mu = muBase * 0.12;
+        else if (predBlkE > 1e-9 && errBlkE > predBlkE * 0.8) mu = muBase * 0.35;
+        let sumPwr = 0;
+        for (let k = 0; k < M; k++) {
+          const pk = Xr[k] * Xr[k] + Xi[k] * Xi[k];
+          Pwr[k] = smooth * Pwr[k] + (1 - smooth) * pk;
+          sumPwr += Pwr[k];
+        }
+        /* 빈 주파수 칸에서 필터 계수가 튀지 않도록 평균 전력 비례 정규화를 건다 */
+        const reg = Math.max(eps, (sumPwr / M) * 0.08);
+        for (let k = 0; k < M; k++) {
+          const step = mu / (Pwr[k] + reg);
+          Gr[k] = (Xr[k] * Er[k] + Xi[k] * Ei[k]) * step;
+          Gi[k] = (Xr[k] * Ei[k] - Xi[k] * Er[k]) * step;
+        }
+        fft(Gr, Gi, true);
+        for (let i = B; i < M; i++) { Gr[i] = 0; Gi[i] = 0; }
+        fft(Gr, Gi, false);
+        for (let k = 0; k < M; k++) { Wr[k] += Gr[k]; Wi[k] += Gi[k]; }
+      }
+    };
+    const preStart = Math.floor(winStart / B), preEnd = Math.min(totalBlocks, preStart + Math.ceil(10 * sr / B));
+    runBlocks(preStart, preEnd, false, 0.35);
+    runBlocks(0, totalBlocks, true, 0.18);
+    let inPow = 0, outPow = 0;
+    for (let i = 0; i < N; i += 8) { inPow += rec[i] * rec[i]; outPow += y[i] * y[i]; }
+    if (!Number.isFinite(outPow) || outPow > inPow * 1.15) {
+      return { y: rec, applied: false, corr: Math.round(bestCorr * 1000) / 1000, snr: Math.round(snr * 10) / 10, lagMs };
+    }
+    return { y, applied: true, corr: Math.round(bestCorr * 1000) / 1000, snr: Math.round(snr * 10) / 10, lagMs };
+  }
+
   /* 원음 → 10ms 줄. detect(frame Float32Array, sr) → [hz, clarity] */
   function track(samples, sr, detect, opt) {
     opt = opt || {};
     const f = Math.max(1, Math.round(sr / 16000)), sr2 = sr / f, n2 = Math.floor(samples.length / f), x = new Float32Array(n2);
     for (let i = 0; i < n2; i++) { let s = 0; for (let k = 0; k < f; k++) s += samples[i * f + k]; x[i] = s / f; }
+    const cancel = opt.mr ? cancelMr(x, sr2, opt.mr) : null;
+    const ana = highpass(cancel && cancel.applied ? cancel.y : x, sr2, 70);
     const hop = Math.round(sr2 * LIM.hopMs / 1000), W = LIM.win, N = Math.max(0, Math.floor((n2 - W) / hop) + 1);
     const midi = new Float32Array(N).fill(NaN), clar = new Float32Array(N), db = new Float32Array(N), edb = new Float32Array(N), frame = new Float32Array(W);
     /* 짧은 창(20ms) 세기 — 음 사이 끊김 · 첫머리 튐은 긴 창(64ms)으로는 뭉개진다. 창 가운데 시각은 긴 창과 같다 */
-    const cs = new Float64Array(n2 + 1); for (let i = 0; i < n2; i++) cs[i + 1] = cs[i] + x[i] * x[i];
+    const cs = new Float64Array(n2 + 1); for (let i = 0; i < n2; i++) cs[i + 1] = cs[i] + ana[i] * ana[i];
     const SW = Math.max(2, Math.round(sr2 * 0.02));
     for (let j = 0; j < N; j++) { const c = j * hop + (W >> 1), a = Math.max(0, c - (SW >> 1)), b = Math.min(n2, a + SW); edb[j] = 10 * Math.log10((cs[b] - cs[a]) / Math.max(1, b - a) + 1e-12); }
     for (let j = 0; j < N; j++) {
       const o = j * hop; let e = 0;
-      for (let k = 0; k < W; k++) { const v = x[o + k]; frame[k] = v; e += v * v; }
+      for (let k = 0; k < W; k++) { const v = ana[o + k]; frame[k] = v; e += v * v; }
       db[j] = 10 * Math.log10(e / W + 1e-12);
       if (db[j] < -70) continue;
       const r = detect(frame, sr2), hz = r[0], c = r[1];
@@ -45,7 +218,9 @@
       if (c >= LIM.clarity && hz >= LIM.minHz && hz <= LIM.maxHz) midi[j] = hz2midi(hz);
     }
     /* 시각 = 창 가운데. 첫 줄 가운데 = W/2 샘플 */
-    return { hop: LIM.hopMs, t0: (W / 2) / sr2 * 1000, midi, clar, db, edb, sr: sr2, down: x, durMs: n2 / sr2 * 1000 };
+    const out = { hop: LIM.hopMs, t0: (W / 2) / sr2 * 1000, midi, clar, db, edb, sr: sr2, down: x, durMs: n2 / sr2 * 1000 };
+    if (cancel) out.mrCancel = { applied: cancel.applied, corr: cancel.corr, snr: cancel.snr, lagMs: cancel.lagMs };
+    return out;
   }
   const tAt = (T, j) => T.t0 + j * T.hop;
   const jAt = (T, ms) => Math.round((ms - T.t0) / T.hop);
@@ -149,16 +324,20 @@
     /* 목소리 프레임 · 바닥 소리 */
     const vdb = [], alldb = [];
     for (let j = 0; j < N; j++) { alldb.push(T.db[j]); if (Number.isFinite(T.midi[j])) vdb.push(T.db[j]); }
-    /* 여백이 거의 없는 긴 소리라면 하위 10%도 목소리일 수 있다. */
+    /* 긴 녹음(전곡)은 무음 비율이 작아 하위 5%를 바닥으로 본다. 여백이 거의 없으면 목소리 중앙값 기준으로 보정한다. */
     const vMed = median(vdb);
-    let floor = alldb.length ? Float64Array.from(alldb).sort()[Math.floor(alldb.length * 0.1)] : -90;
+    const sortedDb = alldb.length ? Float64Array.from(alldb).sort() : null;
+    let floor = sortedDb ? sortedDb[Math.floor(sortedDb.length * (N > 2000 ? 0.05 : 0.1))] : -90;
     if (vdb.length > N * 0.9) floor = Math.min(vMed - 12, floor);
-    const voiced = j => j >= 0 && j < N && Number.isFinite(T.midi[j]) && T.db[j] > floor + 8;
+    const gate = Number.isFinite(vMed)
+      ? Math.max(-60, Math.min(floor + 6, Math.max(floor + 3, vMed - 5)))
+      : Math.max(-60, floor + 6);
+    const voiced = j => j >= 0 && j < N && Number.isFinite(T.midi[j]) && T.db[j] > gate;
     let vN = 0; for (let j = 0; j < N; j++) if (voiced(j)) vN++;
     const expected = notes.reduce((s, x) => s + Math.min(x.spanMs, 1500), 0);
     const voicedMs = vN * T.hop;
-    const minMs = Math.max(Math.min(LIM.silentMs, expected * 0.35), expected * LIM.silentFrac);
-    if (!notes.length || voicedMs < minMs) return { silent: true, voicedMs, notes: [], measures: [] };
+    const minMs = Math.max(Math.min(LIM.silentMs, expected * 0.35), Math.min(8000, expected * LIM.silentFrac));
+    if (!notes.length || voicedMs < minMs) return { silent: true, voicedMs, totalVoicedMs: voicedMs, notes: [], measures: [] };
 
     /* 옥타브 — 남자가 한 옥타브 낮게 부르는 등. 음마다 창 안 목소리 − 목표의 중앙값 */
     const diffs = [];
@@ -172,18 +351,24 @@
       const next = notes[i + 1];
       const r = { pos: x.pos, n: x.n, k: x.k, midi: x.midi, lyric: x.lyric, marks: x.marks || [], dyn: x.dyn || "", recMs: x.recMs, spanMs: x.spanMs, durMs: x.durMs };
       if (x.pickup) r.pickup = true;
-      let on = starts[i];
-      if (on < 0) {
-        /* 시작이 안 보이면 박자는 유보하되, 박을 가로지르는 지속음은 음정만 잰다. */
-        on = Math.max(0, jAt(T, x.recMs));
-        if (!voiced(on) && !voiced(on + 1) && !voiced(on + 2)) { r.missed = true; return r; }
-        r.legato = true;
-      }
       const nextOn = next ? (starts[i + 1] >= 0 ? starts[i + 1] : jAt(T, next.recMs)) : N;
       const endLim = Math.min(nextOn - 1, N - 1, jAt(T, x.recMs + x.spanMs + 120));
-      let e = on, gap = 0, liveFrames = 0;
+      let on = starts[i];
+      if (on < 0) {
+        /* 시작이 안 보이면 박자는 유보하되, 음 구간 안에서 안정된 지속음이 잡히면 음정만 잰다. */
+        const start0 = Math.max(0, jAt(T, x.recMs));
+        const scanHi = Math.min(endLim, start0 + Math.max(2, Math.floor(Math.min(x.spanMs * 0.35, 180) / T.hop)));
+        let found = -1;
+        for (let j = start0; j <= scanHi; j++) { if (voiced(j)) { found = j; break; } }
+        if (found < 0) { r.missed = true; return r; }
+        on = found;
+        r.legato = true;
+      }
+      let e = on, gap = 0, dip = 0, liveFrames = 0;
       for (let j = on; j <= endLim; j++) {
-        if (voiced(j)) { e = j; gap = 0; liveFrames++; }
+        if (voiced(j)) { e = j; gap = 0; dip = 0; liveFrames++; }
+        /* 소리가 계속 나는데 비브라토·숨소리·반주로 또렷함만 잠깐 흔들린 경우는 60ms까지 이어 본다. 실제 무음은 20ms에서 끊어 스타카토 길이를 지킨다. */
+        else if (T.db[j] > gate && ++dip <= 6) { gap = 0; }
         else if (++gap > 2) break;
       }
       /* 한두 줄 잡음, 앞 음의 짧은 꼬리 제외. */
@@ -281,7 +466,7 @@
     });
     const live = res.filter(r => !r.missed);
     const matchedMs = FR.reduce((sum, f) => sum + f.liveFrames * T.hop, 0);
-    if (!live.length || matchedMs < minMs) return { silent: true, voicedMs: matchedMs, notes: [], measures: [] };
+    if (!live.length || matchedMs < minMs) return { silent: true, voicedMs: matchedMs, totalVoicedMs: voicedMs, notes: [], measures: [] };
     const { pitch, timing, score } = summary(res);
     const out = { silent: false, voicedMs: matchedMs, octave: oct, notes: res, measures, hop: T.hop, pitch, timing, total: score };
     const pts = measures.flatMap(m => m.points).filter(p => p.ok != null);
@@ -305,7 +490,7 @@
   /* 기록용 작은 음 높이 줄 — 50ms 마다 (cent/10 정수, 무음 = null). 기기 저장소에만 (비교 그림) */
   function compact(T) { const k = Math.round(50 / T.hop), out = []; for (let j = 0; j < T.midi.length; j += k) { const v = T.midi[j]; out.push(isNaN(v) ? null : Math.round(v * 10)); } return { step: 50, t0: T.t0, v: out }; }
 
-  const api = { LIM, track, grade, summary, referenceSummary, judge, place, compact, median, hz2midi };
+  const api = { LIM, track, cancelMr, grade, summary, referenceSummary, judge, place, compact, median, hz2midi };
   G.VCA = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

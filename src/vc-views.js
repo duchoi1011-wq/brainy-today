@@ -928,12 +928,24 @@ ACT["sg-again"] = () => { SING.again = true; VA.stopNow(); };
 
 /* 녹음 한 번 → 재기 → 저장 (숫자는 서버 · 소리는 이 기기) */
 async function measureTake(s, tl, sc, sp, out, det, g){
-  const T = VCA.track(out.samples, out.sr, det.batch), from = sc.kind === "all" ? sc.first : sc.from;
+  const from = sc.kind === "all" ? sc.first : sc.from;
+  let mrOpt = null;
+  if (g.mode === "mr" && s.mr && have("mr:" + s.id)) {
+    try {
+      const mrBuf = await VA.buffer("mr:" + s.id);
+      if (mrBuf) {
+        const recOfFrom = out.songToRec(sp.fromMs) - (prefOf().latencyMs || 0);
+        const mrFrom = VCSONG.sourceClock(s, tl, "mr", from).fileMs(sp.fromMs);
+        mrOpt = { samples: mrBuf.getChannelData(0), sr: mrBuf.sampleRate, offsetMs: mrFrom - recOfFrom };
+      }
+    } catch {}
+  }
+  const T = VCA.track(out.samples, out.sr, det.batch, mrOpt ? { mr: mrOpt } : undefined);
   const P = VCA.place(tl, from, sc.to, out.songToRec(sp.fromMs), sp.fromMs);
   const res = VCA.judge(T, P.notes, P.occ, pointsOf(s), { upto: out.songToRec(out.stopMs) });
   const hb = habitTake(s, res);   /* 내 기준 — 부를 때의 기준으로 (slim 전에: 이음 곡선이 필요) */
   const id = "t" + uid(), t = { id, song: s.id, at: nowIso(), scope: sc.key, scopeLabel: sc.label, from, to: sc.to, group: g.group, rep: g.rep, reps: g.reps, mode: g.mode,
-    latencyMs: prefOf().latencyMs, stopped: out.stopped, dev: DEV, rec: { at: out.songToRec(sp.fromMs), fromMs: sp.fromMs, endMs: out.stopMs, level: VA.level(out.samples,out.sr) }, res: slim(res), fb: { state: "none" } };
+    latencyMs: prefOf().latencyMs, stopped: out.stopped, dev: DEV, rec: { at: out.songToRec(sp.fromMs), fromMs: sp.fromMs, endMs: out.stopMs, durMs: Math.round(T.durMs), level: VA.level(out.samples,out.sr), ...(T.mrCancel?.applied ? { mrCancel: T.mrCancel } : {}) }, res: slim(res), fb: { state: "none" } };
   if (hb) t.habits = hb;
   /* 판정 화면이 열릴 때 바꿔 듣기 버튼이 바로 활성화되도록 저장이 끝날 때까지 기다린다. */
   const parts = [["rec:", VA.wav(T.down, T.sr)], ["trk:", VCA.compact(T)]];
@@ -949,7 +961,7 @@ async function measureTake(s, tl, sc, sp, out, det, g){
 }
 /* 서버엔 필요한 숫자만 — 음마다 · 마디마다 */
 function slim(r){
-  if (r.silent) return { silent: true, voicedMs: r.voicedMs };
+  if (r.silent) return { silent: true, voicedMs: r.voicedMs, ...(r.totalVoicedMs != null ? { totalVoicedMs: r.totalVoicedMs } : {}) };
   const keep = ["pos", "k", "midi", "lyric", "cents", "onsetMs", "ratio", "gapMs", "dbRel", "scoop", "tailCents", "missed", "legato", "pSt", "tSt", "sSt", "pickup", "recMs", "spanMs"];
   return { silent: false, version: 2, total: r.total, pitch: r.pitch, timing: r.timing, pointsOk: r.pointsOk, pointsN: r.pointsN, missed: r.missed, octave: r.octave,
     notes: r.notes.map(n => { const o = {}; keep.forEach(k => { if (n[k] != null && n[k] !== false) o[k] = typeof n[k] === "number" ? Math.round(n[k] * 100) / 100 : n[k]; }); return o; }),
@@ -964,10 +976,16 @@ VIEWS.take = r => {
   loadVocalRef(s);
   const sc = takeScope(s, t), sid = esc(s.id), R = t.res || {};
   head({ title: "녹음 판정", sub: `${md(t.at)} ${hm(t.at)} · ${sc.label}${t.reps > 1 ? ` · ${t.rep}/${t.reps}번째` : ""}`, back: ["#song/" + s.id, s.title] });
-  if (R.silent) return `<section class="card stack"><p class="lead">판정할 목소리가 부족해요</p><p class="small">목소리로 구분한 소리가 ${((R.voicedMs || 0) / 1000).toFixed(1)}초밖에 안 잡혀서 점수를 만들지 않았어요.</p>
+  if (R.silent) {
+    const mismatch = R.totalVoicedMs && R.totalVoicedMs >= 4000 && R.totalVoicedMs > (R.voicedMs || 0) * 1.5;
+    return `<section class="card stack"><p class="lead">판정할 목소리가 부족해요</p><p class="small">${mismatch
+      ? `목소리 자체는 ${(R.totalVoicedMs / 1000).toFixed(1)}초 들렸지만 악보 박자와 맞춘 구간이 ${((R.voicedMs || 0) / 1000).toFixed(1)}초밖에 안 잡혀서 점수를 만들지 않았어요.`
+      : `목소리로 구분한 소리가 ${((R.voicedMs || 0) / 1000).toFixed(1)}초밖에 안 잡혀서 점수를 만들지 않았어요.`}</p>
     ${t.rec?.level?.clipped ? '<p class="small">입력이 너무 커요. 마이크를 조금 더 멀리 두세요.</p>' : t.rec?.level?.quiet ? '<p class="small">녹음 소리가 작아요. 마이크에 조금 더 가까이 불러 보세요.</p>' : ""}
     ${have("rec:"+t.id) && t.rec?.endMs > 0 ? cmpBar(s,{a:t.from,z:t.to,from:t.rec.fromMs-t.rec.at,to:t.rec.endMs,k:"rec:"+t.id,title:"녹음 확인",opts:[["rec:"+t.id,"내 녹음"]]}) : ""}
-    <ul class="small" style="margin:0;padding-left:20px"><li>마이크 허락 · 맞는 마이크인지</li><li>마이크와 입 사이 거리</li><li>MR 소리가 너무 크지 않은지</li></ul><a class="btn pri" href="#song/${sid}/sing/${esc(t.scope)}">다시 부르기</a></section>`;
+    <ul class="small" style="margin:0;padding-left:20px"><li>마이크 허락 · 맞는 마이크인지</li><li>마이크와 입 사이 거리</li><li>MR 소리가 너무 크지 않은지(헤드폰 권장)</li></ul>
+    <div class="btns">${have("rec:"+t.id) ? '<button class="btn" data-act="judge-again">녹음 다시 분석</button>' : ""}<a class="btn pri" href="#song/${sid}/sing/${esc(t.scope)}">다시 부르기</a></div></section>`;
+  }
   const issue = timingIssue(s,t);
   const prev = takeList(s.id).find(x => x.scope === t.scope && x.at < t.at && x.res?.version === 2 && !x.res.silent && x.res.notes?.length===R.notes?.length), d = prev && !t.retryOf && !issue && !t.original && !t.reanalyzed && R.version === 2 ? R.total - prev.res.total : null;
   const grp = t.group ? takeList(s.id).filter(x => x.group === t.group).sort((a, b) => a.rep - b.rep) : [];

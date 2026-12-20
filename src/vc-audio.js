@@ -15,7 +15,7 @@ window.VA = (() => {
     if (det) return det;
     const m = await import(PITCHY);
     const D = m.PitchDetector.forFloat32Array(VCA.LIM.win); D.minVolumeDecibels = -60;
-    const L = m.PitchDetector.forFloat32Array(2048); L.minVolumeDecibels = -55;
+    const L = m.PitchDetector.forFloat32Array(2048); L.minVolumeDecibels = -58;
     det = { batch: (f, sr) => D.findPitch(f, sr), live: (f, sr) => L.findPitch(f, sr) };
     return det;
   }
@@ -53,7 +53,25 @@ window.VA = (() => {
     src.connect(n); n.connect(z); z.connect(c.destination);
     return () => { try { src.disconnect(n); n.disconnect(); } catch (e) {} };
   }
-  const join = chunks => { const n = chunks.reduce((s, c) => s + c.d.length, 0), x = new Float32Array(n); let o = 0; chunks.forEach(c => { x.set(c.d, o); o += c.d.length; }); return x; };
+  /* 긴 녹음에서 오디오 블록이 잠깐 빠져도 블록 시각(c.t)이 정상 진행 중이면 20ms 넘게 빈 틈을 0으로 채워 악보 시각 밀림을 막는다. */
+  const join = (chunks, sr) => {
+    if (!chunks.length) return new Float32Array(0);
+    const gaps = new Array(chunks.length).fill(0);
+    let total = chunks[0].d.length, prevEnd = sr && Number.isFinite(chunks[0].t) ? chunks[0].t + chunks[0].d.length / sr : NaN;
+    for (let i = 1; i < chunks.length; i++) {
+      const ch = chunks[i];
+      if (sr && Number.isFinite(prevEnd) && Number.isFinite(ch.t)) {
+        const dt = ch.t - prevEnd;
+        if (dt > 0.02 && dt < 10) gaps[i] = Math.round(dt * sr);
+        prevEnd = ch.t >= prevEnd - 0.02 ? ch.t + ch.d.length / sr : NaN;
+      }
+      total += gaps[i] + ch.d.length;
+    }
+    const x = new Float32Array(total);
+    let o = 0;
+    for (let i = 0; i < chunks.length; i++) { o += gaps[i]; x.set(chunks[i].d, o); o += chunks[i].d.length; }
+    return x;
+  };
   async function buffer(key){
     if (BUF.has(key)) return BUF.get(key);
     const blob = await VDB.get(key); if (!blob) return null;
@@ -190,10 +208,11 @@ window.VA = (() => {
         if (R.done) return; R.done = true; cancelAnimationFrame(R.raf); clearTimeout(R.to); clearInterval(watch);
         nodes.forEach(n => { try { if (n.stop) n.stop(); n.disconnect(); } catch (e) {} });
         stopRec(); try { src.disconnect(); } catch (e) {}
-        const recordedEnd=rec0+lastN/c.sampleRate;
+        const samples = join(chunks, c.sampleRate);
+        const recordedEnd=rec0+samples.length/c.sampleRate;
         const stopMs = stopped ? Math.min(END, ((interrupted?Math.min(recordedEnd,c.currentTime):c.currentTime) - T) * 1000 + S0) : END;
         const L = o.latencyMs || 0;
-        res({ samples: join(chunks), sr: c.sampleRate, rec0, interrupted, stopped: !!stopped, stopMs, songToRec: ms => ((songToCtx(ms) - (rec0 == null ? T : rec0)) * 1000) + L });
+        res({ samples, sr: c.sampleRate, rec0, interrupted, stopped: !!stopped, stopMs, songToRec: ms => ((songToCtx(ms) - (rec0 == null ? T : rec0)) * 1000) + L });
       };
       R.stop = () => finish(true); R.kill = () => finish(true);
       R.to = setTimeout(() => finish(false), (songToCtx(END) - c.currentTime) * 1000 + 250);
@@ -202,7 +221,7 @@ window.VA = (() => {
         const songMs = Math.max(lastDisplay,(outputTime(c)-T)*1000+S0);
         lastDisplay=songMs;
         let midi = null;
-        if (D && lastN >= 2048) { const r = D.live(last, c.sampleRate); if (r[1] > 0.88 && r[0] > 60 && r[0] < 1400) midi = 69 + 12 * Math.log2(r[0] / 440); }
+        if (D && lastN >= 2048) { const r = D.live(last, c.sampleRate); if (r[1] > 0.80 && r[0] > 60 && r[0] < 1400) midi = 69 + 12 * Math.log2(r[0] / 440); }
         if (lastN >= 2048 && c.currentTime >= checkAt) {
           checkAt = c.currentTime + .04;
           const l = level(last, c.sampleRate);

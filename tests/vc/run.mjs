@@ -624,6 +624,27 @@ await test(13, "녹음 반주 · 악보 음량 조절 — 기본 150%/100%(옛 �
   noErrors();
 });
 
+await test(14, "측정 부족(silent) 녹음 화면의 「녹음 다시 분석」으로 기기 원음 재분석 복구", async () => {
+  const sid = await withSample();
+  /* 1회 정상 녹음으로 기기에 원음(rec:<id>)을 저장한 뒤, 서버 기록을 옛 silent 상태로 바꿔 재분석 흐름을 검증 */
+  await nav(`#song/${sid}/sing/p1`); await sleep(300);
+  await ev(`localStorage.setItem("__sing", "{}"); true`);
+  const before = await ev(`Object.keys(TAKES).length`);
+  await click('[data-act="sg-start"]');
+  await waitFor(`Object.keys(TAKES).length > ${before} && location.hash.indexOf("/take/") > 0`, 40000, "원음 저장");
+  const tid = await ev(`route().tid`);
+  await ev(`(() => { const t = TAKES[${JSON.stringify(tid)}]; t.res = { silent: true, voicedMs: 1200, totalVoicedMs: 6500 }; reviewCache.delete(t.id); render(); return true; })()`);
+  await sleep(150);
+  ok(/판정할 목소리가 부족해요/.test(await text("#view")), "silent 안내 표시");
+  ok(/목소리 자체는 6\.5초/.test(await text("#view")), "전체 목소리 vs 맞춘 구간 구분 안내");
+  ok(await ev(`!!document.querySelector('[data-act="judge-again"]')`), "silent 화면에 녹음 다시 분석 버튼 있음");
+  await click('[data-act="judge-again"]');
+  await waitFor(`!!document.querySelector('.score .tot b')`, 15000, "재분석 후 점수 복구");
+  ok(/이 기기에서 다시 분석했어요/.test(await text("#view")), "재분석 안내 표시");
+  ok(await ev(`TAKES[${JSON.stringify(tid)}].res.silent === true`), "서버 원본 기록은 보존");
+  noErrors();
+});
+
 chrome.close(); server.close();
 const fails = results.filter(r => r[2] !== "통과");
 console.log(`\n보컬 코치 화면: ${results.length - fails.length} 통과 · ${fails.length} 실패`);
