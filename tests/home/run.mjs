@@ -1209,10 +1209,13 @@ await test(30, "✅ 확인 탭 단추 — 🔄 상태 다시 받기는 al.req �
   await waitFor(`/맥에 보냈어요/.test(document.querySelector('.cf-top').textContent) && document.querySelector('[data-act="cfrefresh"][data-w="top"][disabled]')`, 3000, "보냄 · 1분 안 다시 못 누름");
   await ev(`window.__fakeRemoteSet(${JSON.stringify(r1.path)}, ${JSON.stringify(Object.assign({}, r1, { path: undefined, status: "끝", result: "가상 — 새로 받았어요 (예약 3 · 후크 1)", doneAt: ago(0), by: "mac" }))}), true`);
   await waitFor(`/가상 — 새로 받았어요/.test(document.querySelector('.cf-top').textContent)`, 4000, "맥 결과 보임");
+  ok(await ev(`!!document.querySelector('[data-act="cfrefresh"][data-w="top"][disabled]') && /1분에 한 번/.test(document.querySelector('.cf-top').textContent)`), "맥이 끝낸 뒤에도 1분 안엔 다시 못 누름(연타 막기)");
   /* ▶ 돌리기 — 허락 안 된 줄은 단추 없이 이유 */
   await cfOpen("claude:b");
   ok(await ev(`!${cfDet("claude:b")}.querySelector('[data-act="cfrunask"]') && /바로 돌리기 없음 — 가상 이유/.test(${cfDet("claude:b")}.textContent)`), "run 아닌 줄");
   await cfOpen("launchd:c");
+  ok(await ev(`/로그 바뀐 시각 /.test(document.querySelector('[id="cf-i-launchd:c"] .cf-tt').textContent) && /로그 바뀐 시각 .*실행 시각이 아니에요/.test(${cfDet("launchd:c")}.textContent) && !/마지막 실행 /.test(${cfDet("launchd:c")}.textContent)`), "맥 예약은 목록 · 자세히 모두 「로그 바뀐 시각」");
+  ok(/마지막 실행 /.test(await text('[id="cf-i-claude:b"] .cf-tt')), "Claude 예약은 마지막 실행");
   await click('[data-act="cfrunask"][data-id="launchd:c"]');
   await waitFor(`document.querySelector('.cf-runask') && /가상 하는 일 한 줄/.test(document.querySelector('.cf-runask').textContent)`, 3000, "한 번 더 묻기");
   ok((await cfReqs("run")).length === 0, "묻기만 했는데 보냄");
@@ -1239,9 +1242,36 @@ await test(30, "✅ 확인 탭 단추 — 🔄 상태 다시 받기는 al.req �
   ok(qApp.includes("가상 질문 — 왜 실패했는지") && qApp.includes("바 고친 파일 검사") && /질문에 답만 해요/.test(qApp), "질문 앱 글");
   ok(!qWeb.includes("가상 질문") && !qWeb.includes("바 고친 파일") && /고치기 · 다시 돌리기/.test(qWeb), "질문 웹 글");
   ok(await ev(`document.querySelector('textarea[data-cfq="hook:edit"]').value`) === "가상 질문 — 왜 실패했는지 알려 줘", "칸 글 그대로");
+  ok(/마지막 오류/.test(qApp) && !/마지막 실행:/.test(qApp), "후크 질문 글은 「마지막 오류」");
+  /* 초안이 열린 채로 질문을 바꾸면(2026-12-20 검수 탈락 후속) — 옛 링크 · 글 복사가 그 자리에서 사라지고 다시 확인 전엔 못 넘김. 쓰는 칸 포커스 · 커서 · 한글 조합은 그대로 */
+  const PN = `document.querySelector('#cf-hook [data-cfpanel="aq:hook:edit"]')`;
+  const st1 = await ev(`(() => {
+    const ta = document.querySelector('textarea[data-cfq="hook:edit"]'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "" }));
+    ta.value += " ㄷ"; ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true, data: "ㄷ", inputType: "insertCompositionText" }));
+    const p = ${PN};
+    return { same: document.activeElement === ta, caret: ta.selectionStart === ta.value.length, val: ta.value, link: !!p.querySelector('a[href^="t3code://"], a[href^="https://app.t3.codes/"]'), copy: !!p.querySelector('[data-act="t3copyone"]'), warn: /넘길 내용이 바뀌었어요/.test(p.textContent), again: !!p.querySelector('[data-act="t3ok"]') };
+  })()`);
+  ok(st1.same && st1.caret && st1.val.endsWith(" ㄷ") && !st1.link && !st1.copy && st1.warn && st1.again, "바꾸자마자 옛 링크 무효 · 포커스 그대로: " + JSON.stringify(st1));
+  const st2 = await ev(`(() => {
+    const ta = document.querySelector('textarea[data-cfq="hook:edit"]');
+    ta.value = ta.value.replace(/ ㄷ$/, " 다"); ta.setSelectionRange(ta.value.length, ta.value.length); ta.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true, data: "다", inputType: "insertCompositionText" }));
+    ta.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "다" }));
+    return { same: document.activeElement === ta, val: ta.value, link: !!${PN}.querySelector('a[href^="t3code://"]') };
+  })()`);
+  ok(st2.same && st2.val.endsWith(" 다") && !st2.link, "한글 조합 끝까지 글 · 포커스 유지: " + JSON.stringify(st2));
+  await cfType("hook:edit", "가상 질문 — 왜 실패했는지 알려 줘");
+  ok(await ev(`!${PN}.querySelector('a[href^="t3code://"]') && !!${PN}.querySelector('[data-act="t3ok"]')`), "원래 글로 되돌려도 다시 확인 전엔 링크 없음");
+  await cfType("hook:edit", "가상 질문 셋 — 새 글");
+  await click('#cf-hook [data-cfpanel="aq:hook:edit"] [data-act="t3ok"]');
+  await waitFor(`document.querySelector('#cf-hook [data-cfpanel="aq:hook:edit"] a[href^="t3code://"]')`, 3000, "다시 확인 뒤 링크");
+  const q3 = await ev(`new URL(document.querySelector('#cf-hook [data-cfpanel="aq:hook:edit"] a[href^="t3code://"]').href.replace("t3code://", "https://x/")).searchParams.get("prompt")`);
+  ok(q3.includes("가상 질문 셋 — 새 글") && !q3.includes("왜 실패했는지"), "새 글로만 링크");
   /* 칩으로 채우기 · 전체 묻기 */
   await click('[data-act="cfqfill"][data-id="hook:edit"]');
   ok(/왜 실패했어\?/.test(await ev(`document.querySelector('textarea[data-cfq="hook:edit"]').value`)), "칩 채움");
+  ok(await ev(`!${PN}.querySelector('a[href^="t3code://"]') && !!${PN}.querySelector('[data-act="t3ok"]')`), "열린 초안에서 칩으로 바꿔도 옛 링크 없음");
   await click('.cf-top [data-act="cfopen"][data-id="all"]');
   await waitFor(`location.hash === "#confirm/all" && document.querySelector('#cf-d-all textarea[data-cfq="all"]')`, 3000, "전체 묻기");
   await cfType("all", "가상 전체 질문");

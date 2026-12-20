@@ -133,7 +133,7 @@
       L = ["Brainy 홈 「확인」 탭에서 넘긴 질문이에요.", "", "질문: " + (aq || "(비어 있음)"), "", "맥락(홈에 보이던 것):", "- 대상: " + t3AskWhat(it)];
       if (ax) {
         L.push("- 종류: " + ALERTS.kindLabel(ax.kind) + (ax.when ? " · 언제: " + ax.when : ""));
-        L.push("- 마지막 실행: " + (ax.last ? kstText(ax.last) + " (한국 시각)" : "기록 없음") + " · 결과: " + ax.ok + (ax.note ? " — " + ax.note : ""));
+        L.push("- " + ALERTS.lastLabel(ax) + ": " + (ax.last ? kstText(ax.last) + " (한국 시각)" + (ALERTS.lastIsLog(ax) ? " — 로그 파일이 바뀐 시각이라 실제 실행 시각과 다를 수 있어요" : "") : "기록 없음") + " · 결과: " + ax.ok + (ax.note ? " — " + ax.note : ""));
         if (inf.what) L.push("- 하는 일: " + inf.what);
         if (inf.src) L.push("- 홈이 읽은 근거: " + inf.src);
         T.push("", "읽을 것", "1. 볼트 `.claude/scripts/alerts_app.py` 가 모은 항목 id 「" + ax.id + "」 — 맥에서 `python3 alerts_app.py` 로 지금 상태를 다시 모아 봐요(읽기만)");
@@ -147,7 +147,7 @@
       } else {
         var GA = ALERTS.groups(S.alDoc, S.alMarks), all = GA.sched.fresh.concat(GA.hook.fresh, GA.sched.done, GA.hook.done, GA.sched.quiet, GA.hook.quiet), SD2 = t3SettleData();
         L.push("- 결산 대기 " + SD2.led.length + "개 · 새 점검 결과 " + SD2.rep.length + "개 · 예약 · 후크 " + all.length + "줄(새 결과 " + (GA.sched.fresh.length + GA.hook.fresh.length) + ")" + (S.alDoc && S.alDoc.updatedAt ? " · 맥이 본 시각 " + kstText(S.alDoc.updatedAt) : ""));
-        V = { head: "예약 · 후크 목록(확인할 것 먼저):", items: all.map(function (z) { return "- [" + z.ok + "] " + ALERTS.kindLabel(z.kind) + " · " + z.title + (z.last ? " · 마지막 " + kstText(z.last) : "") + (z.note ? " — " + z.note : ""); }) };
+        V = { head: "예약 · 후크 목록(확인할 것 먼저):", items: all.map(function (z) { return "- [" + z.ok + "] " + ALERTS.kindLabel(z.kind) + " · " + z.title + (z.last ? " · " + ALERTS.lastLabel(z) + " " + kstText(z.last) : "") + (z.note ? " — " + z.note : ""); }) };
         omitTx = "맥에서 `python3 alerts_app.py` 로 전체를 봐요";
         T.push("", "읽을 것", "1. 맥에서 볼트 `.claude/scripts/alerts_app.py` 를 돌려 지금 상태 전체(읽기만)", "2. 결산은 볼트 `3_Action/결산 원장.md`(읽기만)");
       }
@@ -155,7 +155,7 @@
       var x = it.x, bad = ALERTS.needs(x);
       L.push("일(" + (x.kind === "hook" ? "후크 — 자동으로 도는 검사" : "예약 작업") + " 확인): " + x.title);
       L.push("종류: " + ALERTS.kindLabel(x.kind) + (x.when ? " · 주기: " + x.when : ""));
-      L.push("마지막 실행: " + (x.last ? kstText(x.last) + " (한국 시각)" : "기록 없음") + " · 결과: " + x.ok);
+      L.push(ALERTS.lastLabel(x) + ": " + (x.last ? kstText(x.last) + " (한국 시각)" + (ALERTS.lastIsLog(x) ? " — 로그 파일이 바뀐 시각이라 실제 실행 시각과 다를 수 있어요" : "") : "기록 없음") + " · 결과: " + x.ok);
       if (x.note) L.push("메모: " + x.note);
       L.push("할 일: " + (bad ? "기록에서 " + (x.ok === "기다림" ? "무엇을 기다리는지" : "실패한 원인") + "을 찾아 고치고, 다시 돌려 결과가 정상인지 확인해요."
         : x.ok === "성공" ? "결과가 실제로 맞게 나왔는지(만든 파일 · 올린 문서 · 로그 끝)를 보고, 이상 없으면 그렇다고만 알려 줘요. 고칠 것이 없으면 아무것도 바꾸지 않아요."
@@ -268,11 +268,11 @@
     var R = [];
     if (it.kind === "ask") {
       R.push(["질문", t3AskQ(it) || "(비어 있음 — 위 칸에 써 주세요)"]); R.push(["대상", t3AskWhat(it)]);
-      if (it.x) R.push(["지금 결과", it.x.ok + (it.x.last ? " · 마지막 " + kstText(it.x.last) : "") + (it.x.note ? " — " + clip(it.x.note, 60) : "")]);
+      if (it.x) R.push(["지금 결과", it.x.ok + (it.x.last ? " · " + ALERTS.lastLabel(it.x) + " " + kstText(it.x.last) : "") + (it.x.note ? " — " + clip(it.x.note, 60) : "")]);
       R.push(["T3가 할 일", "기록을 읽고 답만 — 고치기 · 다시 돌리기 · 설정 바꾸기는 안 하고 제안만"]);
     } else if (it.kind === "alert") {
       var x = it.x; R.push(["이름", x.title]); R.push(["종류", ALERTS.kindLabel(x.kind) + (x.when ? " · " + x.when : "")]);
-      R.push(["마지막 실행", x.last ? kstText(x.last) : "기록 없음"]); R.push(["결과", x.ok + (x.note ? " — " + clip(x.note, 70) : "")]);
+      R.push([ALERTS.lastLabel(x), x.last ? kstText(x.last) : "기록 없음"]); R.push(["결과", x.ok + (x.note ? " — " + clip(x.note, 70) : "")]);
       R.push(["할 일", ALERTS.needs(x) ? "원인 찾아 고치고 다시 돌려 확인" : x.ok === "성공" ? "결과가 맞는지 확인만" : "지금 상태 확인"]);
     } else if (it.kind === "settle") {
       var D = t3SettleData();
@@ -407,7 +407,7 @@
       if (!it || !t3IsOk(it) || t.getAttribute("href") !== t3Href(it, t.getAttribute("data-way"))) { if (ev) ev.preventDefault(); render(); return true; }   /* 보여 준 글과 다르면 열지 않는다 */
       t3Went(k); return true;
     }
-    if (act === "t3copyone") { it = t3ItemByKey(k); if (it) t3Copy(t, t3Prompt(it)); return true; }
+    if (act === "t3copyone") { it = t3ItemByKey(k); if (it && t3IsOk(it)) t3Copy(t, t3Prompt(it)); else render(); return true; }   /* 확인한 글 그대로일 때만 복사 — 바뀌었으면 다시 확인부터 */
     if (act === "t3copyall") { if (S.t3q) t3Copy(t, S.t3q.map(t3ItemByKey).filter(Boolean).map(function (z, i) { return "### " + (i + 1) + ". " + t3Label(z) + "\n" + t3Prompt(z); }).join("\n\n---\n\n")); return true; }
     return false;
   }

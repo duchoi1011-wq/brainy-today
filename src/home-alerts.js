@@ -2,7 +2,7 @@
      → 같은 날 「브레이니 홈에서 결산과 예약 후크등을 전반적으로 확인하고 컴펌하는 칸을 만들도록 해 . 앱이나 t3로 바로가게 하고」
      → 2026-12-20 「브레이니홈이 내 후크와 예약과 결산이 다 같이 보이게 탭을 다시 만들어 그리고 상황만 보는게 버튼을 직접 누를 수 있고 내가 직접 상황을 물어보게 세팅하고 말야.
         그리고 자세히 보기로 내 훅과 예약등의 설명이 잘 정리되게」 — 오늘 탭 카드에서 「확인」 탭(#confirm)으로 옮김).
-   재료 sync/alerts = { items: [{ id, kind: launchd|claude|t3|hook, title, when, last, ok: 성공|실패|기다림|도는 중|모름, note, run?: true, go?: { name, url } }], updatedAt } — 맥 alerts_app.py 가 올림(읽기만).
+   재료 sync/alerts = { items: [{ id, kind: launchd|claude|t3|hook, title, when, last(launchd 는 로그 바뀐 시각 · lastSrc "log"), ok: 성공|실패|기다림|도는 중|모름, note, run?: true, go?: { name, url } }], updatedAt } — 맥 alerts_app.py 가 올림(읽기만).
    자세히 sync/alerts-info = { items: { <id>: { what, fix, src, does | why } }, settle: { what, when, fix } } — 볼트 .claude/scripts/alerts_info.json(쉬운 말 정본)에서 맥이 올림(읽기만).
    확인 저장 marks/alerts = { seen: { <id>: <확인한 last 시각> } } — 그 실행 건을 확인함. 다음 실행(last 가 바뀜)이 오면 다시 「새 결과」.
    단추 요청 al.req/<id> = { action: refresh|run, item, at, status: 대기 → 끝|시작함|막힘, result, doneAt } — 홈은 새 문서만 쓰고(덮어쓰기 없음), 맥이 처리해 결과를 적는다.
@@ -27,10 +27,14 @@ var ALERTS = (function () {
     var seen = {}, out = [];
     items.forEach(function (x) {
       if (seen[x.id]) return; seen[x.id] = 1;
-      out.push({ id: x.id, kind: String(x.kind || ""), title: String(x.title || x.id), when: String(x.when || ""), last: String(x.last || ""), ok: RANK.hasOwnProperty(x.ok) ? x.ok : "모름", note: String(x.note || ""), go: safeGo(x.go), run: x.run === true });
+      out.push({ id: x.id, kind: String(x.kind || ""), title: String(x.title || x.id), when: String(x.when || ""), last: String(x.last || ""), lastSrc: x.lastSrc === "log" ? "log" : "", ok: RANK.hasOwnProperty(x.ok) ? x.ok : "모름", note: String(x.note || ""), go: safeGo(x.go), run: x.run === true });
     });
     return out;
   }
+  /* last 가 무슨 시각인가 — 맥 예약(launchd)은 로그 파일이 바뀐 시각(맥이 실행 시각을 주지 않음 · lastSrc "log", 옛 맥 판도 launchd 는 같음) · 후크는 마지막 오류 · 그 밖은 마지막 실행.
+     목록 · 자세히 · 질문 글이 모두 이 이름을 쓴다(2026-12-20 검수 — 로그 바뀐 시각을 「마지막 실행」이라 부르지 않게) */
+  function lastLabel(x) { return x && (x.lastSrc === "log" || x.kind === "launchd") ? "로그 바뀐 시각" : x && x.kind === "hook" ? "마지막 오류" : "마지막 실행"; }
+  function lastIsLog(x) { return lastLabel(x) === "로그 바뀐 시각"; }
   function seenOf(marks) { var s = marks && marks.seen; return s && typeof s === "object" && !Array.isArray(s) ? s : {}; }
   /* 확인함 = 그 줄의 마지막 실행 시각까지 확인 · 실행 기록이 없으면(last "") 확인할 것 없음으로 봄 */
   function isSeen(x, seen) { return !x.last || seen[x.id] === x.last; }
@@ -93,10 +97,11 @@ var ALERTS = (function () {
   function waiting(r) { return r.status === "대기"; }
   /* 요청 간격은 반올림 없이 잰다(ageMin 은 화면 글용으로 분 반올림) */
   function ageX(iso, now) { var t = Date.parse(iso || ""); return t ? ((now == null ? Date.now() : now) - t) / 60000 : null; }
-  /* 상태 다시 받기 — 맥이 아직 안 받은 요청이 1분 안에 있으면 또 보내지 않음 */
+  /* 상태 다시 받기 — 1분에 한 번(연타 · 여러 기기 막기). 맥이 아직 안 받았든 이미 끝냈든 1분 안에 보낸 요청이 있으면 또 보내지 않는다.
+     until = 다시 누를 수 있는 시각(화면이 그때 단추를 다시 켠다). 맥도 1분 안 다시 모으기는 하지 않는다(alerts_app.py REFRESH_GAP) */
   function canRefresh(reqs, now) {
     var r = reqsOf(reqs, "refresh", "")[0], a = r ? ageX(r.at, now) : null;
-    if (r && waiting(r) && a != null && a < REFRESH_GAP_MIN) return { ok: false, why: "방금 보낸 요청을 맥이 받는 중이에요" };
+    if (r && a != null && a >= 0 && a < REFRESH_GAP_MIN) return { ok: false, why: waiting(r) ? "방금 보낸 요청을 맥이 받는 중이에요" : "방금 다시 받았어요 — 1분에 한 번만 받아요", until: Date.parse(r.at) + REFRESH_GAP_MIN * 60000 };
     return { ok: true, why: "" };
   }
   /* 지금 한 번 돌리기 — 맥이 허락한 줄(run) · 도는 중 아님 · 이 줄 요청이 대기 중 아님 · 10분 안에 보낸 것 없음 */
@@ -129,7 +134,7 @@ var ALERTS = (function () {
   }
   var KIND = { launchd: "맥 예약", claude: "Claude 예약", t3: "T3 예약", hook: "후크" };
   function kindLabel(k) { return KIND[k] || "예약"; }
-  return { norm: norm, split: split, groups: groups, groupOf: groupOf, glance: glance, safeGo: safeGo, ageMin: ageMin, staleMac: staleMac, staleLedger: staleLedger, see: see, seeAll: seeAll, isSeen: isSeen, needs: needs, kindLabel: kindLabel,
+  return { norm: norm, split: split, groups: groups, groupOf: groupOf, glance: glance, safeGo: safeGo, ageMin: ageMin, staleMac: staleMac, staleLedger: staleLedger, see: see, seeAll: seeAll, isSeen: isSeen, needs: needs, kindLabel: kindLabel, lastLabel: lastLabel, lastIsLog: lastIsLog,
     infoOf: infoOf, settleInfo: settleInfo, reqNorm: reqNorm, reqsOf: reqsOf, canRefresh: canRefresh, canRun: canRun, newReq: newReq, reqLine: reqLine, counts: counts };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = ALERTS;

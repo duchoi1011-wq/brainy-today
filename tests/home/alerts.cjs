@@ -165,4 +165,33 @@ t("17 T3 ask — 질문 · 그 줄 맥락은 앱 글에만 · 답만 하고 고�
   const all = C.t3ItemByKey("aq:all"); C.S.cfQ.all = "가상 전체 질문"; ok(all && C.t3Prompt(all).includes("가상 전체 질문") && C.t3Prompt(all).includes("다 정산"), "전체 묻기 맥락");
   const st = C.t3ItemByKey("aq:settle"); C.S.cfQ.settle = "가상 결산 질문"; ok(st && C.t3Prompt(st).includes("가상 결산 항목 셋"), "결산 묻기 맥락");
 });
+t("18 상태 다시 받기 1분에 한 번 — 맥이 끝낸 요청도 1분 안이면 막고, 다시 누를 때(until)를 준다", () => {
+  const done = A.canRefresh(A.reqNorm([{ id: "a", action: "refresh", at: ago(0.4), status: "끝", doneAt: ago(0.3) }]), NOW);
+  ok(!done.ok && /1분에 한 번/.test(done.why) && done.until === NOW - 0.4 * 60000 + 60000, "끝난 뒤 1분 안: " + JSON.stringify(done));
+  ok(!A.canRefresh(A.reqNorm([{ id: "a", action: "refresh", at: ago(0.2), status: "막힘" }]), NOW).ok, "맥이 막은 것도 1분 안이면 막음");
+  ok(A.canRefresh(A.reqNorm([{ id: "a", action: "refresh", at: ago(1.1), status: "끝" }]), NOW).ok, "1분 지나면 다시");
+  ok(A.canRefresh(A.reqNorm([{ id: "a", action: "refresh", at: new Date(NOW + 120000).toISOString(), status: "끝" }]), NOW).ok, "시계가 앞선 요청에 영영 막히지 않음");
+});
+t("19 시각 이름 — 맥 예약은 「로그 바뀐 시각」(옛 판 lastSrc 없어도) · 후크는 「마지막 오류」 · 그 밖은 「마지막 실행」 · 목록 · 자세히 · 질문 글 모두", () => {
+  const L = A.norm({ items: [{ id: "launchd:a", kind: "launchd", last: "2026-12-19T23:30:00+09:00", lastSrc: "log" }, { id: "launchd:b", kind: "launchd", last: "2026-12-19T23:30:00+09:00" }, { id: "hook:h", kind: "hook" }, { id: "claude:c", kind: "claude" }, { id: "t3:d", kind: "t3", lastSrc: "이상" }] });
+  eq(L.map(A.lastLabel), ["로그 바뀐 시각", "로그 바뀐 시각", "마지막 오류", "마지막 실행", "마지막 실행"], "이름");
+  eq(L[0].lastSrc, "log", "lastSrc 유지"); eq(L[4].lastSrc, "", "모르는 값 버림");
+  const C = t3Box(), it = C.t3ItemByKey("al:launchd:c"), P = C.t3Prompt(it);
+  ok(/로그 바뀐 시각: 12\/19 17:41 \(한국 시각\) — 로그 파일이 바뀐 시각이라 실제 실행 시각과 다를 수 있어요/.test(P) && !/마지막 실행:/.test(P), "고치기 글: " + P.split("\n").filter(l => /시각|실행/.test(l)).join(" / "));
+  C.S.cfQ = { "launchd:c": "가상 질문", all: "가상 전체" };
+  const Q = C.t3Prompt(C.t3ItemByKey("aq:launchd:c")); ok(/- 로그 바뀐 시각: 12\/19 17:41/.test(Q) && !/마지막 실행/.test(Q), "질문 글");
+  const W = C.t3Prompt(C.t3ItemByKey("aq:all")); ok(/다 정산 · 로그 바뀐 시각 12\/19 17:41/.test(W) && /나 아침 · 마지막 실행 12\/19 06:30/.test(W), "전체 질문 목록");
+  const H = C.t3Prompt(C.t3ItemByKey("al:hook:edit")); ok(/마지막 오류: /.test(H) && !/마지막 실행:/.test(H), "후크는 마지막 오류");
+  ok(/로그 바뀐 시각/.test(C.t3Sum(it)) && !/마지막 실행/.test(C.t3Sum(it)), "요약 칸");
+});
+t("20 질문 바뀜 — 확인한 글과 다르면 링크 · 글 복사 없음(t3Go 가 다시 확인만), 같은 글로 되돌려도 「바뀜」 표시면 다시 확인", () => {
+  const C = t3Box(); C.S.cfQ = { "hook:edit": "가상 질문 하나" };
+  const it = C.t3ItemByKey("aq:hook:edit"); C.S.t3Hash[it.k] = "0123456789"; C.t3Show(it); C.S.t3Hash[it.k] = "0123456789";
+  ok(C.t3IsOk(it) && /t3code:/.test(C.t3Go(it)), "확인 뒤 링크");
+  C.S.cfQ["hook:edit"] = "가상 질문 둘";
+  const g = C.t3Go(it); ok(!C.t3IsOk(it) && !/href=/.test(g) && !/t3copyone/.test(g) && /바뀐 내용 확인/.test(g), "바뀐 뒤: " + g);
+  C.S.t3Seen[it.k] = "\u0000질문이 바뀜"; C.S.cfQ["hook:edit"] = "가상 질문 하나";
+  ok(!C.t3IsOk(it) && /바뀐 내용 확인/.test(C.t3Go(it)), "원래 글로 되돌려도 다시 확인 전엔 못 넘김");
+  C.t3Show(it); ok(C.t3IsOk(it) && /t3code:/.test(C.t3Go(it)), "다시 확인하면 새 글로 링크");
+});
 console.log(`\n${pass}/${pass + fail} 통과`); process.exit(fail ? 1 : 0);

@@ -52,9 +52,17 @@
     });
   }
   function cfMsgHtml(key) { var m = S.cfMsg[key]; return m ? '<p class="small' + (m.err ? " err" : "") + '" role="status">' + esc(m.t) + "</p>" : ""; }
+  /* 상태 다시 받기는 1분에 한 번 — 막혀 있으면 이유를 보이고, 다시 누를 수 있는 때(until)에 화면을 한 번 다시 그려 단추를 켠다(타이머 하나만) */
+  function cfWake(t) {
+    if (!t || S.cfWakeAt === t) return;
+    clearTimeout(S.cfWakeT); S.cfWakeAt = t;
+    S.cfWakeT = setTimeout(function () { S.cfWakeAt = 0; if (S.tab === "confirm") softRender(); }, Math.max(t - Date.now() + 300, 300));
+  }
   function cfRefreshBtn(where) {
     var cr = ALERTS.canRefresh(S.alReqs, Date.now()), busy = S.cfBusy["refresh:"];
-    return '<button type="button" class="btn cf-btn" data-act="cfrefresh" data-w="' + where + '"' + (cfCanWrite() && cr.ok && !busy ? "" : " disabled") + ">" + (busy ? "보내는 중…" : "🔄 지금 상태 다시 받기") + "</button>";
+    if (!cr.ok) cfWake(cr.until);
+    return '<button type="button" class="btn cf-btn" data-act="cfrefresh" data-w="' + where + '"' + (cfCanWrite() && cr.ok && !busy ? "" : " disabled") + (cr.ok ? "" : ' title="' + esc(cr.why) + '"') + ">" + (busy ? "보내는 중…" : "🔄 지금 상태 다시 받기") + "</button>" +
+      (!cr.ok && !busy && where === "top" ? '<span class="small muted cf-why">' + esc(cr.why) + "</span>" : "");
   }
 
   /* ---------- 자세히 ---------- */
@@ -67,7 +75,7 @@
       '<div class="chips">' + chips.map(function (c) { return '<button type="button" class="chip" data-act="cfqfill" data-id="' + esc(id) + '" data-v="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
       '<textarea id="' + esc(fid) + '" class="grow" rows="2" data-cfq="' + esc(id) + '" placeholder="궁금한 것을 써 주세요 — 예: ' + esc(chips[0]) + '"' + (S.db ? "" : " disabled") + ">" + esc(q) + "</textarea>" +
       '<div class="row end">' + t3Sent(k) + '<button type="button" class="btn" data-act="t3open" data-k="' + esc(k) + '" data-cfask="' + esc(id) + '" aria-expanded="' + open + '"' + (q.trim() || open ? "" : " disabled") + ">" + (open ? "질문 초안 닫기" : "📝 질문 초안 보기") + "</button></div>" +
-      (it ? '<div class="al-t3">' + t3Panel(it) + "</div>" : "") + "</div>";
+      (it ? '<div class="al-t3" data-cfpanel="' + esc(k) + '">' + t3Panel(it) + "</div>" : "") + "</div>";
   }
   function cfDraftBlk(inner) { return '<div class="cf-blk cf-draft"><h4>📝 초안 <span class="small muted">T3에 초안만 열려요 — T3에서 보내기를 눌러야 시작해요</span></h4>' + inner + "</div>"; }
   function cfNowBlk(inner) { return '<div class="cf-blk cf-now"><h4>⚡ 바로 하기 <span class="small muted">누르면 맥에서 바로 돌아요 (초안 아님)</span></h4>' + inner + "</div>"; }
@@ -76,7 +84,7 @@
     var h = cfDl([
       ["무엇을 하나", inf.what || (S.alInfo ? "이 줄의 설명은 아직 없어요 — 맥 설명 파일에 더하면 여기 떠요." : "설명을 맥에서 아직 못 받았어요 — 맥이 켜지면 몇 분 안에 떠요.")],
       ["언제 도나", ALERTS.kindLabel(x.kind) + (x.when ? " · " + x.when : "")],
-      ["최근 결과", x.ok + (x.note ? " — " + x.note : "") + " · " + (x.kind === "hook" ? "마지막 오류 " : "마지막 실행 ") + alWhen(x.last) + (fresh ? " · 아직 확인 안 함" : x.last ? " · 확인함" : "")],
+      ["최근 결과", x.ok + (x.note ? " — " + x.note : "") + " · " + ALERTS.lastLabel(x) + " " + alWhen(x.last) + (ALERTS.lastIsLog(x) && x.last ? " (실행 시각이 아니에요 — 맥은 실행 시각을 따로 남기지 않아 로그 파일이 바뀐 때를 보여요)" : "") + (fresh ? " · 아직 확인 안 함" : x.last ? " · 확인함" : "")],
       ["근거", (inf.src || "맥이 모은 목록") + " · 맥이 본 시각 " + alWhen((S.alDoc && S.alDoc.updatedAt) || "")],
       ["오류가 나면", inf.fix || "「🧵 T3로 고치기 맡기기」를 누르면 T3가 기록을 읽고 원인을 찾아요."]
     ]);
@@ -96,7 +104,7 @@
     return '<div class="cf-detail" id="cf-d-' + esc(x.id) + '">' + h + "</div>";
   }
   function cfRow(x, seen) {
-    var open = S.cfOpen === x.id, fresh = !!x.last && !ALERTS.isSeen(x, seen), sub = [ALERTS.kindLabel(x.kind), x.when, (x.kind === "hook" ? "마지막 오류 " : "마지막 ") + alWhen(x.last)].filter(Boolean).join(" · ");
+    var open = S.cfOpen === x.id, fresh = !!x.last && !ALERTS.isSeen(x, seen), sub = [ALERTS.kindLabel(x.kind), x.when, ALERTS.lastLabel(x) + " " + alWhen(x.last)].filter(Boolean).join(" · ");
     return '<li class="cf-row' + (ALERTS.needs(x) ? " cf-bad" : "") + (open ? " open" : "") + '" id="cf-i-' + esc(x.id) + '">' +
       '<button type="button" class="cf-head" data-act="cfopen" data-id="' + esc(x.id) + '" aria-expanded="' + open + '">' +
       '<span class="cf-ico" aria-hidden="true">' + cfIco(x.ok) + '</span><span class="cf-tt"><b>' + esc(x.title) + '</b><span class="small muted">' + esc(sub) + "</span>" + (x.note ? '<span class="small">' + esc(x.note) + "</span>" : "") + "</span>" +
@@ -192,7 +200,7 @@
     if (act === "cfrunno") { S.cfRunAsk = ""; render(); return true; }
     if (act === "cfrunyes") { if (S.cfRunAsk === id) cfSend("run", id); return true; }
     if (act === "cfqfill") {
-      S.cfQ[id] = t.getAttribute("data-v") || ""; render();
+      S.cfQ[id] = t.getAttribute("data-v") || ""; cfAskMark("aq:" + id); render();
       var ta = document.querySelector('textarea[data-cfq="' + CSS.escape(id) + '"]'); if (ta) { ta.focus({ preventScroll: true }); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }
       return true;
     }
@@ -200,8 +208,21 @@
     if (act === "alall") { alSave(ALERTS.seeAll(S.alMarks, S.alDoc, t.getAttribute("data-g") || ""), "모두 확인했어요"); return true; }
     return false;
   }
-  /* 묻기 칸 글 — 다시 그리지 않고(쓰는 중 커서 그대로) 상태와 「질문 초안 보기」 단추만 */
+  /* 질문 초안이 열린 뒤 질문이 바뀌면(2026-12-20 검수 탈락 후속) — 옛 글로 만든 T3 링크 · 글 복사는 바로 못 쓰게 한다.
+     확인한 글(S.t3Seen)을 「바뀜」 표시로 바꿔 두면 글을 원래대로 되돌려도 「바뀐 내용 확인」을 다시 눌러야 넘어간다(t3Go → t3Stale · t3go/t3copyone 도 t3IsOk 로 막음) */
+  var CF_CHANGED = "\u0000질문이 바뀜";
+  function cfAskMark(k) {
+    if (S.t3Open !== k || S.t3Seen[k] == null || S.t3Seen[k] === CF_CHANGED) return;
+    var it = t3ItemByKey(k); if (it && S.t3Seen[k] !== t3Prompt(it)) { S.t3Seen[k] = CF_CHANGED; delete S.t3Tried[k]; }
+  }
+  /* 묻기 칸 글 — 화면 전체를 다시 그리지 않는다(쓰는 중 커서 · 한글 조합 그대로). 초안 칸이 열려 있으면 그 칸만 새로 그려 옛 링크를 그 자리에서 없앤다 */
   function cfInput(el) {
-    var id = el.getAttribute("data-cfq"); S.cfQ[id] = el.value; if (el.classList.contains("grow")) grow(el);
-    var b = document.querySelector('[data-cfask="' + CSS.escape(id) + '"]'); if (b && S.t3Open !== "aq:" + id) b.disabled = !el.value.trim();
+    var id = el.getAttribute("data-cfq"), k = "aq:" + id; S.cfQ[id] = el.value; if (el.classList.contains("grow")) grow(el);
+    if (S.t3Open === k) {
+      cfAskMark(k);
+      var it = t3ItemByKey(k), box = document.querySelector('[data-cfpanel="' + CSS.escape(k) + '"]');
+      if (it && box) box.innerHTML = t3Panel(it);
+      return;
+    }
+    var b = document.querySelector('[data-cfask="' + CSS.escape(id) + '"]'); if (b) b.disabled = !el.value.trim();
   }
