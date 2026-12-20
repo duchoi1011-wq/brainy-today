@@ -206,6 +206,8 @@ body.rv-focus #bc-fab2{top:calc(10px + env(safe-area-inset-top, 0px))!important}
 .vq-acts .btn{min-height:44px;flex:1 1 88px}
 .vq-foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .vq-foot .btn{min-height:44px;flex:1 1 130px}
+.vo-up{min-height:36px;padding:4px 12px;font-size:13px;border-color:var(--accent);color:var(--accent)}
+@media (pointer:coarse),(max-width:700px){.vo-up{min-height:44px}}
 @media (pointer:coarse),(max-width:700px){.vf-chips .chip,.vq-chips .chip{min-height:44px}}
 @media (max-width:380px){.rv-amounts{grid-template-columns:1fr}.rv-stage-grid{grid-template-columns:1fr}.rv-exec-btns{grid-template-columns:1fr}}
 .flash > .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -518,6 +520,7 @@ function renderQuickReview(){
       <button type="button" class="btn primary" data-act="qnext">다음 단어</button>
     </div>
     <div class="vq-foot">
+      ${lv(ft.id) < 4 ? `<button type="button" class="btn vo-up" data-act="qup" data-id="${esc(ft.id)}" data-seen="${lv(ft.id)}" aria-label="「${esc(ft.term)}」 시험 없이 ${lv(ft.id) + 1} ${esc(LV[lv(ft.id) + 1])} 단계로 올리기">▲ ${lv(ft.id) + 1} ${LV[lv(ft.id) + 1]} 올리기</button>` : `<span class="small muted">④ 실행 — 마지막 단계예요</span>`}
       <button type="button" class="btn ghost" data-detail="${esc(ft.id)}">자세히 보기</button>
       <a class="btn ghost" href="${rvLink({ field: st.cat === "all" ? "" : st.cat, early: true })}">${st.cat === "all" ? "전체 복습 시험 →" : "이 분야 복습 시험 →"}</a>
     </div>
@@ -1100,6 +1103,15 @@ document.addEventListener("click", e => {
   const d = el.dataset;
   if (d.act === "qflip") { S.qFlip = !S.qFlip; render(); return; }
   if (d.act === "qprev") { S.qIdx = (S.qIdx || 0) - 1; S.qFlip = false; voSpeakStop(); render(); return; }
+  if (d.act === "qup") {   /* 시험 없이 한 단계 — 올린 단어가 걸러져 빠져도(③ 이상) 남아도 다음 단어로 이어 간다 */
+    const before = voQuickState(), ids = before.pool.map(t => t.id), i = ids.indexOf(d.id);
+    if (before.ft?.id !== d.id || !voUp(d.id, d.seen, "빠른 복습")) return;
+    const after = voQuickState(), now = after.pool.map(t => t.id);
+    const nextId = ids.slice(i + 1).concat(ids.slice(0, i)).find(x => now.includes(x));
+    S.qIdx = nextId ? now.indexOf(nextId) : 0; S.qFlip = false; voSpeakStop(); render();
+    document.querySelector('#vo-quick [data-act="qflip"]')?.focus({ preventScroll: true });
+    return;
+  }
   if (d.act === "qnext") { S.qIdx = (S.qIdx || 0) + 1; S.qFlip = false; voSpeakStop(); render(); return; }
   if (d.act === "qsay") { const st = voQuickState(); if (st.ft) voSpeak(S.qFlip ? st.ft.term + ". " + String(st.ft.def || "").replace(/`/g, "") : st.ft.term); return; }
   if (d.act === "regen") { ensureCtx(d.id, true, subjOf(d)); render(); return; }

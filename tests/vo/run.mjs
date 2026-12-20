@@ -7,6 +7,7 @@
         7 넓은 화면 · 8 강의 용어(단어장과 이어진 것) — 한 문서만, 강의 뜻 그대로 · 9 독립 강의 카드 — 장면·설명 쌓이고 새로고침 뒤에도
         10 붙여 넣기·직접 고치기·강의로 가짜 단어 안 들어옴 · 11 장면이 있는 카드의 다시 만들기 실패 · 저장 실패가 보임
         12 맥이 미리 만든 예전 v2 장면(by=batch, 비영상)도 보이고 「다시 만들기」 권함 → 다시 만들면 v3 · 앞 장면 · 설명 보존
+        22~24 시험 없이 한 단계 올리기 — 빠른 복습 · 복습/단계 시험 카드(앞 · 뒷면) · 명령 시험, 두 번 누름 · ④ 상한 · 이력 · 복습 간격 그대로
    단어·장면은 모두 꾸민 예시다 — 실제 단어장 단어나 대화 내용을 넣지 않는다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -626,6 +627,87 @@ await test(21, "홈 빠른 복습 — 분류 칩으로 바로 전환 · 뒤집�
     }
   }
   await desk();
+});
+
+/* 22~24 시험 없이 한 단계 올리기 (2026-12-20 동욱 「복습에서도 굳이 시험 … 시험이나 복습에서도 단어의 단계 그냥 올리게」) */
+const lvOf = (id) => ev(`(window.__fakeDocs()["progress/${id}"] || {}).data?.level || 1`);
+await test(22, "빠른 복습 ▲ 올리기 — 시험 없이 한 단계 · 이력 · 다음 단어로 · 걸러져 빠져도 이어 감 · 두 번 눌러도 한 단어만 · ④ 는 단추 없음 · 390 44px", async () => {
+  await phone();
+  await open("#home");
+  await ev(`document.querySelector('#vo-quick [data-qcat="마케팅"]').click(), true`);
+  await waitFor(`document.querySelector('#vo-quick [data-act="qup"]')`, 4000, "올리기 단추");
+  const a = await ev(`document.querySelector('#vo-quick [data-act="qup"]').dataset.id`);
+  const n0 = await ev(`document.querySelector('#vo-quick .meta').textContent.match(/1\\/(\\d+)/)[1]`);
+  ok(/▲ 2 만남 올리기/.test(await ev(`document.querySelector('#vo-quick [data-act="qup"]').textContent`)), "단추 글");
+  /* 두 번 빠르게 — 한 단어만 */
+  await ev(`(() => { const b = document.querySelector('#vo-quick [data-act="qup"]'); b.click(); document.querySelector('#vo-quick [data-act="qup"]').click(); return true; })()`);
+  await waitFor(`(window.__fakeDocs()["progress/${a}"] || {}).data?.level === 2`, 4000, "저장 level 2");
+  const p = await doc(`progress/${a}`);
+  ok(p.history?.length === 1 && /바로 올림 \(시험 없이\) · 빠른 복습/.test(p.history[0].how) && p.history[0].level === 2 && !p.srs, "이력 · 복습 간격 그대로: " + JSON.stringify(p));
+  const ups = await ev(`Object.entries(window.__fakeDocs()).filter(([k, v]) => k.startsWith("progress/fmk-") && v.data.level === 2).map(([k]) => k)`);
+  ok(ups.length === 1, "두 번 눌러 두 단어가 올라감: " + JSON.stringify(ups));
+  const b = await ev(`document.querySelector('#vo-quick [data-act="qup"]').dataset.id`);
+  ok(b !== a, "다음 단어로 안 넘어감");
+  ok(/2 만남/.test(await ev(`document.querySelector("#toast").textContent`)), "알림");
+  /* ② 단어를 한 번 더 → ③ 소화(낯섦·만남만 도는 빠른 복습에서 빠짐) — 남은 단어로 이어 가고 수가 줄어든다 */
+  await ev(`S.qIdx = voQuickState().pool.findIndex(t => t.id === ${JSON.stringify(a)}); render(); true`);
+  await waitFor(`document.querySelector('#vo-quick [data-act="qup"]')?.dataset.id === ${JSON.stringify(a)} && /▲ 3 소화/.test(document.querySelector('#vo-quick [data-act="qup"]').textContent)`, 3000, "② 단어로 돌아옴");
+  await sleep(650);
+  await ev(`document.querySelector('#vo-quick [data-act="qup"]').click(), true`);
+  await waitFor(`(window.__fakeDocs()["progress/${a}"] || {}).data?.level === 3`, 4000, "level 3");
+  const n1 = await ev(`document.querySelector('#vo-quick .meta').textContent.match(/\\/(\\d+)/)[1]`);
+  ok(+n1 === +n0 - 1 && await ev(`document.querySelector('#vo-quick [data-act="qup"]').dataset.id`) !== a, `걸러진 수 ${n0} → ${n1}`);
+  ok((await doc(`progress/${a}`)).history.length === 2, "이력 두 줄");
+  /* ④ 는 단추 없음 · 더 못 올림 */
+  await ev(`save("fmk-005", { level: 4 }, "시험"); S.qCat = "all"; render(); true`);
+  ok(await ev(`voUp("fmk-005", 4) === 0 && lv("fmk-005") === 4`), "④ 위로 올라감");
+  /* 390 · 44px · 넘침 */
+  const chk = await ev(`(() => { const b = document.querySelector('#vo-quick [data-act="qup"]').getBoundingClientRect(); return { h: b.height, over: document.documentElement.scrollWidth - innerWidth }; })()`);
+  ok(chk.h >= 44 && chk.over <= 0, "390 치수: " + JSON.stringify(chk));
+  await desk();
+});
+
+await test(23, "복습 · 단계 시험 카드 ▲ 바로 올리기 — 앞면 · 뒷면 어디서나, 채점 · 복습 간격 그대로, 다음 카드로 · 끝 요약에 「바로 올림」", async () => {
+  await open("#review");
+  await ev(`document.querySelector('[data-rv="quick"]').click(), true`);
+  await waitFor(`document.querySelector('[data-rvup]')`, 4000, "카드의 바로 올리기");
+  const a = await ev(`RV.queue[RV.i]`), L = await lvOf(a);
+  await ev(`document.querySelector('[data-rvup]').click(), true`);   /* 앞면 */
+  await waitFor(`(window.__fakeDocs()["progress/${a}"] || {}).data?.level === ${L + 1}`, 4000, "앞면에서 올림");
+  ok(await ev(`RV.queue[RV.i] !== ${JSON.stringify(a)} && RV.stats.ok + RV.stats.mid + RV.stats.bad === 0 && RV.direct === 1`), "다음 카드 · 채점 수 그대로");
+  ok(!(await doc(`progress/${a}`)).srs, "복습 간격을 건드림");
+  await sleep(650);
+  await ev(`(() => { while (RV.i < RV.queue.length && rvIsExec(RV.queue[RV.i])) RV.i++; render(); return true; })()`);   /* 실행 카드(③)는 뒤집기가 없다 — 뜻 카드로 */
+  await ev(`document.querySelector('.rv-dock [data-rv="flip"]').click(), true`);   /* 뒷면 */
+  await waitFor(`document.querySelector('.rv-dock [data-rv="ok"]') && document.querySelector('[data-rvup]')`, 4000, "뒷면의 바로 올리기");
+  const b = await ev(`RV.queue[RV.i]`), Lb = await lvOf(b);
+  await ev(`document.querySelector('[data-rvup]').click(), true`);
+  await waitFor(`(window.__fakeDocs()["progress/${b}"] || {}).data?.level === ${Lb + 1}`, 4000, "뒷면에서 올림");
+  ok(await ev(`!RV.flipped && RV.direct === 2`), "다음 카드 앞면으로");
+  /* 단계 시험(① → ②) — 같은 단추, 끝 요약 */
+  await ev(`location.hash = "stage", true`); await sleep(200);
+  await ev(`S.stage = 1; render(); stageStart(stagePool(1).slice(0, 2).map(t => t.id), 1); true`);
+  await waitFor(`RV.mode === "stage" && document.querySelector('[data-rvup]')`, 4000, "단계 시험 카드");
+  const c = await ev(`RV.queue[0]`), d = await ev(`RV.queue[1]`);
+  await sleep(650);   /* 앞 올리기의 두 번 누름 막기(0.6초)가 지난 뒤 */
+  await ev(`document.querySelector('[data-rvup]').click(), true`); await sleep(650);
+  await ev(`document.querySelector('[data-rvup]').click(), true`);
+  await waitFor(`/시험 없이 바로 올림 2개/.test(document.body.innerText)`, 4000, "단계 시험 끝 요약");
+  await waitFor(`[${JSON.stringify(c)}, ${JSON.stringify(d)}].every(id => (window.__fakeDocs()["progress/" + id] || {}).data?.level === 2)`, 4000, "단계 시험 바로 올림 저장");
+  ok(/2개 중 2개가 다음 단계로/.test(await ev(`document.body.innerText`)), "승급 수");
+});
+
+await test(24, "명령 시험(③ → ④) — 줄마다 「시험 없이 바로 ④ 실행」, 채점 없이 올라가고 다시 안 올라감", async () => {
+  await open("#stage");
+  await ev(`S.stage = 3; render(); true`);
+  await waitFor(`document.querySelector('[data-thentest]')`, 4000, "명령 시험 단추");
+  await ev(`document.querySelector('[data-thentest]').click(), true`);
+  await waitFor(`document.querySelector('[data-bup="shoot-01"]')`, 4000, "줄의 바로 올리기");
+  await ev(`document.querySelector('[data-bup="shoot-01"]').click(), true`);
+  await waitFor(`(window.__fakeDocs()["progress/shoot-01"] || {}).data?.level === 4`, 4000, "④ 저장");
+  ok(/시험 없이 바로 올렸어요/.test(await ev(`document.body.innerText`)) && !(await ev(`document.querySelector('[data-bup="shoot-01"]')`)), "줄 표시 · 단추 사라짐");
+  const p = await doc("progress/shoot-01");
+  ok(/명령 시험/.test(p.history.at(-1).how) && !p.cmd, "이력 · 명령 칸 비움: " + JSON.stringify(p));
 });
 
 console.log(`\n${results.filter(r => r[2] === "통과").length}/${results.length} 통과`);

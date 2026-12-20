@@ -183,6 +183,18 @@ textarea { min-height: 44px; resize: vertical; }
 .vq-def { font-size: 16px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
 .vq-acts { flex-wrap: wrap; gap: 8px; }
 .vq-acts .btn { min-height: 44px; }
+.vq-tools { flex-wrap: wrap; gap: 8px; }
+.vq-tools .btn { min-height: 44px; flex: 1 1 96px; }
+.vq-tools .vq-up { flex: 2 1 160px; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vq-tools .vq-top { align-self: center; flex: 2 1 160px; }
+.vq-box { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); min-width: 0; }
+.vq-box p { margin: 0; overflow-wrap: anywhere; }
+.vq-box .row { flex-wrap: wrap; gap: 8px; }
+.vq-box .btn { min-height: 44px; }
+.vq-box .btn.danger { color: var(--warn); border-color: var(--warn); font-weight: 600; }
+.vq-in { width: 100%; min-height: 44px; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); resize: vertical; }
+.vq-msg .btn { min-height: 36px; padding: 2px 10px; margin-left: 4px; }
+@media (pointer: coarse) { .vq-msg .btn { min-height: 44px; } }
 .vq-empty { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .wo { display: grid; gap: 8px; }
 .wo-lbl { font-size: 13px; font-weight: 700; color: var(--muted); margin: 4px 0 0; }
@@ -1368,6 +1380,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   /*@include home-map.js*/
   /*@include home-day.js*/
   /*@include home-myapps.js*/
+  /*@include home-vocab.js*/
 
   // 한 카드가 데이터 모양 때문에 깨져도 몸 탭 전체가 비지 않게 카드마다 따로 그린다
   function safeCard(name, fn) {
@@ -1597,7 +1610,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
   function vocabDoms(v) {
     var seen = {}, out = [];
-    (v.terms || []).forEach(function (t) { var d = t.dom || "학습 단어장"; seen[d] = (seen[d] || 0) + 1; });
+    vTerms(v).forEach(function (t) { var d = t.dom || "학습 단어장"; seen[d] = (seen[d] || 0) + 1; });
     VDOM_ORDER.forEach(function (d) { if (seen[d]) out.push({ name: d, n: seen[d] }); });
     Object.keys(seen).forEach(function (d) { if (VDOM_ORDER.indexOf(d) < 0) out.push({ name: d, n: seen[d] }); });
     return out;
@@ -1605,7 +1618,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function vocabState(v) {
     var doms = vocabDoms(v);
     var dom = S.vDom && doms.some(function (x) { return x.name === S.vDom; }) ? S.vDom : (doms[0] ? doms[0].name : "학습 단어장");
-    var terms = (v.terms || []).filter(function (t) { return (t.dom || "학습 단어장") === dom; });
+    var terms = vTerms(v).filter(function (t) { return (t.dom || "학습 단어장") === dom; });
     var cats = [], catCounts = {};
     terms.forEach(function (t) {
       var c = t.c || "기타";
@@ -1643,7 +1656,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var card = ft ? '<button type="button" class="chk vq-card" data-act="vflip"><span class="vq-term">' + esc(ft.t) + "</span>" +
       (S.vFlip ? '<span class="vq-def">' + esc(ft.d) + "</span>" + (ft.ep ? '<span class="small muted">강의 ' + esc(ft.ep) + "</span>" : "")
         : '<span class="small muted">눌러서 뜻 보기 — 먼저 장면을 떠올려 보세요</span>') + "</button>"
-      : '<p class="small muted">복습할 단어가 없어요.</p>';
+      : '<p class="small muted">복습할 단어가 없어요. 아래 「＋ 단어 기록」으로 넣을 수 있어요.</p>';
     var vLink = "../vocab/?dom=" + encodeURIComponent(st.dom) + (st.cat !== "all" ? "#review?field=" + encodeURIComponent(st.cat) + "&early=1" : "#review");
     var acts = '<div class="row end vq-acts">' +
       (st.pool.length > 1 ? '<button type="button" class="btn quiet" data-act="vprev">이전</button>' : "") +
@@ -1655,8 +1668,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var head = '<div class="progress-row"><' + tag + ">빠른 복습 " + (ft ? '<span class="num">' + (st.fi + 1) + "/" + st.pool.length + "</span>" : "0") + "</" + tag + ">" +
       (ft ? '<span class="pill">' + esc(ft.c) + " · " + (ft.lv || 1) + " " + esc(VLV[ft.lv || 1] || "") + "</span>" : "") + "</div>" +
       (scopeNote ? '<p class="small muted vq-note">' + esc(scopeNote) + "</p>" : "");
-    if (embedded) return '<div class="vq-embed" id="home-vquick">' + head + domBar + catBar + card + acts + "</div>";
-    return '<section class="card vq-sec" id="home-vquick">' + head + catBar + card + acts + "</section>";
+    var tools = vqToolsHtml(st);
+    if (embedded) return '<div class="vq-embed" id="home-vquick">' + head + domBar + catBar + card + acts + tools + "</div>";
+    return '<section class="card vq-sec" id="home-vquick">' + head + catBar + card + acts + tools + "</section>";
   }
   function vqScrollCenter() {
     app.querySelectorAll(".vq-chips").forEach(function (bar) {
@@ -1673,7 +1687,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var h = '<div class="chips vq-chips" role="group" aria-label="단어장">' + st.doms.map(function (d) {
       return '<button type="button" class="chip" data-act="vdom" data-v="' + esc(d.name) + '" aria-pressed="' + (st.dom === d.name) + '">' + esc(d.name) + ' <span class="num">' + d.n + "</span></button>";
     }).join("") + "</div>";
-    h += '<section class="card"><div class="progress-row"><h2>단어 이해도 · ' + esc(st.dom) + '</h2><a class="btn primary" href="../vocab/?dom=' + encodeURIComponent(st.dom) + '">단어장에서 학습하기 →</a></div><div class="dbar" style="height:12px">' + [1, 2, 3, 4].map(function (L) { return c[L] && terms.length ? '<i style="width:' + (c[L] / terms.length * 100) + "%;background:var(--d" + (L + 1) + ')"></i>' : ""; }).join("") + '</div><div class="legend">' + [1, 2, 3, 4].map(function (L) { return '<span><i style="background:var(--d' + (L + 1) + ')"></i>' + L + " " + VLV[L] + " " + c[L] + "</span>"; }).join("") + '</div><p class="small muted">설명하기·실행하기로 단계를 올리는 건 체화 단어장에서 해요. 여기 숫자는 ' + esc(v.copiedAt) + " 기준이에요.</p></section>";
+    h += '<section class="card"><div class="progress-row"><h2>단어 이해도 · ' + esc(st.dom) + '</h2><a class="btn primary" href="../vocab/?dom=' + encodeURIComponent(st.dom) + '">단어장에서 학습하기 →</a></div><div class="dbar" style="height:12px">' + [1, 2, 3, 4].map(function (L) { return c[L] && terms.length ? '<i style="width:' + (c[L] / terms.length * 100) + "%;background:var(--d" + (L + 1) + ')"></i>' : ""; }).join("") + '</div><div class="legend">' + [1, 2, 3, 4].map(function (L) { return '<span><i style="background:var(--d' + (L + 1) + ')"></i>' + L + " " + VLV[L] + " " + c[L] + "</span>"; }).join("") + '</div><p class="small muted">빠른 복습의 ▲ 로 시험 없이 한 단계씩 올릴 수 있어요. 설명하기·실행하기 시험은 체화 단어장에서 해요. 여기 숫자는 ' + esc(v.copiedAt) + " 기준 + 여기서 올린 단계예요.</p></section>";
     h += vocabQuickHtml(st, { embedded: false, showDom: false });
     h += '<input type="search" id="vocab-search" placeholder="단어·뜻에서 찾기" value="' + esc(S.vQ || "") + '" aria-label="단어 검색">';
     var q = (S.vQ || "").trim().toLowerCase();
@@ -1687,10 +1701,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
   function vocabCard() {
     var v = S.vocab; if (!v) return "";
-    var c = { 1: 0, 2: 0, 3: 0, 4: 0 }; v.terms.forEach(function (t) { c[t.lv || 1]++; });
-    var core = v.terms.filter(function (t) { return t.core; }).length;
+    var all = vTerms(v), c = { 1: 0, 2: 0, 3: 0, 4: 0 }; all.forEach(function (t) { c[t.lv || 1]++; });
+    var core = all.filter(function (t) { return t.core; }).length;
     var st = vocabState(v);
-    var h = '<section class="card"><div class="progress-row"><div><h2>체화 단어장</h2><p class="small muted">' + v.terms.length + "개 · 체화할 단어 " + core + "개 · 소화 이상 " + (c[3] + c[4]) + '개</p></div><a class="btn primary" href="../vocab/">학습하기 →</a></div>';
+    var h = '<section class="card"><div class="progress-row"><div><h2>체화 단어장</h2><p class="small muted">' + all.length + "개 · 체화할 단어 " + core + "개 · 소화 이상 " + (c[3] + c[4]) + '개</p></div><a class="btn primary" href="../vocab/">학습하기 →</a></div>';
     h += vocabFlow(v);
     h += vocabQuickHtml(st, { embedded: true, showDom: true });
     h += "</section>";
@@ -3334,6 +3348,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (cfAct(act, t, ev)) return;
     if (dayAct(act, t)) return;
     if (mapAct(act, t)) return;
+    if (vqAct(act, t)) return;
     if (act === "check") { var k = t.getAttribute("data-key"); if (!S.checksLive || (!EDIT_DAY && !rtLive())) { render(); return; }   /* 자정을 넘긴 화면 — 어제 날짜로 체크하지 않음(오늘 루틴 카드에 새로고침 안내) */
       saveDay(function (b) { if (b.items[k]) delete b.items[k]; else b.items[k] = true; }); return; }
     if (act === "answer") { var q = t.getAttribute("data-q"); var txt = (S.drafts[q] || "").trim(); if (!txt) return; saveDay(function (b) { b.answers[q] = txt; }); S.drafts[q] = txt; answerNow(q, txt); return; }
@@ -3505,7 +3520,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
-  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq")))); }
+  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-vq")))); }
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
   document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
@@ -3580,6 +3595,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.doc("garmin/main").onSnapshot(function (s) { S.garmin = s.exists ? s.data() : { metrics: [], activities: [], sleepDays: [] }; softRender(); }, fail);
     db.collection("garminup").onSnapshot(function (q) { S.gups = q.docs.map(function (d) { return d.data(); }); softRender(); }, fail);
     db.doc("vocab/main").onSnapshot(function (s) { S.vocab = s.exists ? s.data() : null; softRender(); }, fail);
+    db.doc("vo.marks/add").onSnapshot(function (s) { S.vAdd = s.exists ? s.data() : null; vqMineLoad(); softRender(); }, function () {});   /* 내가 올린 단어 — 빠른 복습 카드에 같이 (home-vocab.js) */
     db.collection("proj").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var x = JSON.parse(JSON.stringify(d.data())); (x.tasks || []).forEach(function (t) { if (!/^\d{4}-\d{2}-\d{2}$/.test(t.due || "")) t.due = ""; }); o[d.id] = x; }); S.proj = o; S.projLoaded = true; softRender(); }, function (e) { S.projLoaded = true; fail(e); });
     db.doc("fin/" + BUDGET.ym(NOW)).onSnapshot(function (s) { S.fin = s.exists ? s.data() : null; S.finLoaded = true; softRender(); }, function () { S.finLoaded = true; });   // 💰 예산안 요약 (맥 budget_app.py)
     db.doc("ledger/main").onSnapshot(function (s) { S.ledger = s.exists ? s.data() : null; if (!(s.metadata && s.metadata.fromCache)) S.lgRead = true; softRender(); }, fail);
