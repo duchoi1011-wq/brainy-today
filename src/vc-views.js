@@ -148,7 +148,7 @@ function songRow(s){
   const T = takeList(s.id).filter(t => t.res && !t.res.silent), l = T[0], p = T.find(t=>t!==l && t.scope===l.scope && t.res.version===l.res.version), sc = s.score || {}, wk = l && weakOf(s, l);
   const st = sc.status === "reading" ? `<span class="st none">● 읽는 중</span>` : sc.status === "draft" ? `<span class="st none">악보 확인 ${((sc.unsure || []).length - (sc.done || []).length) || ""}</span>` : sc.status === "err" ? `<span class="st bad">✕ 못 읽음</span>`
     : wk ? `<span class="st ${wk.st}">${ST_ICON[wk.st]} ${esc(wk.name)}</span>` : l ? `<span class="st ok">✓ ${l.res.total}</span>` : "";
-  return `<a class="songrow song-track" href="#song/${esc(s.id)}">${cover}<span class="t"><b>${esc(s.title)}</b>${s.sample ? ` <span class="pill">예시</span>` : ""}<span class="tiny muted num">${T.length ? `녹음 ${T.length} · ${md(l.at)} · 판정 ${l.res.total}${p ? (l.res.total >= p.res.total ? " ▲" : " ▼") + Math.abs(l.res.total - p.res.total) : ""}` : sc.status === "reading" ? "악보 읽는 중 · 맥 Claude" : hasNotes(s) ? "아직 안 불렀어요" : "악보 없음"}</span></span>${st}</a>`;
+  return `<a class="songrow song-track" href="#song/${esc(s.id)}">${cover}<span class="t"><b>${esc(s.title)}</b>${s.sample ? ` <span class="pill">예시</span>` : ""}<span class="tiny muted num">${T.length ? `녹음 ${T.length} · ${md(l.at)} · 판정 ${l.res.total}${p ? (l.res.total >= p.res.total ? " ▲" : " ▼") + Math.abs(l.res.total - p.res.total) : ""}` : sc.status === "reading" ? "악보 읽는 중 · 맥 Claude" : previousTakes(s).length ? `이전 녹음 ${previousTakes(s).length}개 · 새 악보로 연습` : hasNotes(s) ? "아직 안 불렀어요" : "악보 없음"}</span></span>${st}</a>`;
 }
 
 /* ── 곡 목록 ── */
@@ -1039,7 +1039,10 @@ VIEWS.log = r => {
       : `<div class="card stack center"><p class="lead">아직 녹음이 없어요</p><p class="sub">곡에서 한 번 부르면 여기에 점수 흐름과 마디 막대가 쌓여요.</p><a class="btn pri" href="#songs">곡에서 부르기</a></div>`; }
   const s = songOf(r.sid); if (!s) return notFound();
   const T = takeList(s.id).filter(t => t.res && !t.res.silent), sid = esc(s.id);
-  head({ title: "기록 · " + s.title, sub: `녹음 ${T.length}번${T.length ? " · " + md(T[T.length - 1].at) + "부터" : ""}`, back: ["#song/" + s.id, s.title] });
+  const main = primarySong(s.id), oldCount = previousTakes(s).length;
+  head({ title: (main.id === s.id ? "기록 · " : "이전 녹음 · ") + main.title,
+    sub: oldCount ? `전체 ${T.length + oldCount}개 · 새 악보 ${T.length}개` : `녹음 ${T.length}번${T.length ? " · " + md(T[T.length - 1].at) + "부터" : ""}`,
+    back: ["#song/" + main.id, main.title] });
   if (r.vs) return vsView(s, r.vs);
   const archive = previousTakes(s).length ? previousRow(s) : "";
   if (!T.length && archive) return archive;
