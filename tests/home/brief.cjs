@@ -19,17 +19,23 @@ function t(name, fn) {
 const src = f => fs.readFileSync(path.join(ROOT, "src", f), "utf8");
 
 t("1 해시 ↔ 탭 키 변환", () => {
-  eq(BRIEF.KEYS, ["today", "morning", "daily", "weekly", "monthly"]);
+  eq(BRIEF.KEYS, ["today", "confirm", "morning", "daily", "weekly", "monthly"]);
   eq(BRIEF.fromHash(""), "today");
   eq(BRIEF.fromHash("#today"), "today");
   eq(BRIEF.fromHash("#today/routine"), "today");
   eq(BRIEF.fromHash("#today/day"), "today");
   eq(BRIEF.fromHash("#today/unknown"), "today");
+  eq(BRIEF.fromHash("#today/confirm"), "confirm");
+  eq(BRIEF.fromHash("#today/confirm/launchd%3Ac"), "confirm");
+  eq(BRIEF.fromHash("#confirm"), "confirm");
+  eq(BRIEF.fromHash("#confirm/all"), "confirm");
+  eq(BRIEF.fromHash("#today/alerts"), "confirm");
   eq(BRIEF.fromHash("#today/morning"), "morning");
   eq(BRIEF.fromHash("#today/daily"), "daily");
   eq(BRIEF.fromHash("#today/weekly"), "weekly");
   eq(BRIEF.fromHash("#today/monthly"), "monthly");
   eq(BRIEF.hashFor("today"), "#today");
+  eq(BRIEF.hashFor("confirm"), "#today/confirm");
   eq(BRIEF.hashFor("morning"), "#today/morning");
   eq(BRIEF.hashFor("daily"), "#today/daily");
   eq(BRIEF.hashFor("weekly"), "#today/weekly");
@@ -67,23 +73,28 @@ t("2 날짜·생성시각 역순 정렬과 12건 초과 리포트에서 주간·
   eq(mn.past, []);
 });
 
-t("3 탭 상태 배지 (아침 대기/올림 · 결산 새로/복구/답함)", () => {
+t("3 탭 상태 배지 (확인 수 · 아침 대기/올림 · 결산 새로/복구/답함)", () => {
   const reps = [
     { id: "2026-12-19-daily", kind: "daily", date: "2026-12-19", status: "복구" },
     { id: "2026-12-13-weekly", kind: "weekly", date: "2026-12-13", status: "새로" },
     { id: "2026-12-01-monthly", kind: "monthly", date: "2026-12-01", status: "답함" }
   ];
-  const st1 = BRIEF.tabState(reps, { date: "2026-12-20", status: "대기" }, "2026-12-20");
+  const st1 = BRIEF.tabState(reps, { date: "2026-12-20", status: "대기" }, "2026-12-20", 5);
+  eq(st1.confirm.badge, "5");
+  eq(st1.confirm.tone, "warn");
   eq(st1.morning.badge, "대기");
   eq(st1.daily.badge, "", "복구 상태는 새로 배지 안 붙임");
   eq(st1.weekly.badge, "새로");
   eq(st1.monthly.badge, "✓");
 
-  const st2 = BRIEF.tabState([], { date: "2026-12-20", status: "올림" }, "2026-12-20");
+  const st2 = BRIEF.tabState([], { date: "2026-12-20", status: "올림" }, "2026-12-20", 0);
+  eq(st2.confirm.badge, "");
   eq(st2.morning.badge, "✓");
   eq(st2.daily.badge, "");
   eq(st2.weekly.badge, "");
   eq(st2.monthly.badge, "");
+
+  eq(BRIEF.tabState([], null, "2026-12-20", 120).confirm.badge, "99+");
 });
 
 t("4 원본 연결 정적 확인", () => {

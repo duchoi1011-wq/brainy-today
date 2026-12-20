@@ -1,24 +1,28 @@
-/* 오늘 탭 상단 브리핑 · 결산 탭 (2026-12-20 동욱: 아침 · 하루 결산 · 주간 결산 · 월간 결산 내용이 오늘 탭 위에 탭으로 나눠 보이게)
+/* 오늘 탭 상단 탭 바 (2026-12-20 동욱: 오늘 · 확인(예약·후크·결산)과 아침 · 하루 결산 · 주간 결산 · 월간 결산을 오늘 탭 위에 구분·통합)
    순수 계산 — 브라우저(window.BRIEF)와 Node 단위 시험 둘 다에서 돈다. */
 (function (root) {
   "use strict";
   var TABS = [
-    { id: "today", icon: "", label: "오늘", full: "오늘" },
-    { id: "morning", icon: "☀️", label: "아침", full: "아침 제안" },
-    { id: "daily", icon: "🧭", label: "하루 결산", full: "하루 결산" },
-    { id: "weekly", icon: "📅", label: "주간 결산", full: "주간 결산" },
-    { id: "monthly", icon: "🗓", label: "월간 결산", full: "월간 결산" }
+    { id: "today", icon: "", label: "오늘", full: "오늘", group: "main" },
+    { id: "confirm", icon: "✅", label: "확인", full: "확인", group: "main" },
+    { id: "morning", icon: "☀️", label: "아침", full: "아침 제안", group: "settle" },
+    { id: "daily", icon: "🧭", label: "하루", full: "하루 결산", group: "settle" },
+    { id: "weekly", icon: "📅", label: "주간", full: "주간 결산", group: "settle" },
+    { id: "monthly", icon: "🗓", label: "월간", full: "월간 결산", group: "settle" }
   ];
   var KEYS = TABS.map(function (x) { return x.id; });
+  var SUB_KEYS = ["confirm", "morning", "daily", "weekly", "monthly"];
   var SETTLE_KEYS = ["morning", "daily", "weekly", "monthly"];
 
   function fromHash(hash) {
-    var m = /^#today\/([a-z]+)$/.exec(String(hash || ""));
+    var s = String(hash || "");
+    if (/^#today\/confirm(\/|$)/.test(s) || /^#confirm(\/|$)/.test(s) || s === "#today/alerts") return "confirm";
+    var m = /^#today\/([a-z]+)$/.exec(s);
     return m && SETTLE_KEYS.indexOf(m[1]) >= 0 ? m[1] : "today";
   }
 
   function hashFor(v) {
-    return SETTLE_KEYS.indexOf(v) >= 0 ? "#today/" + v : "#today";
+    return SUB_KEYS.indexOf(v) >= 0 ? "#today/" + v : "#today";
   }
 
   function sortReports(reports) {
@@ -63,8 +67,12 @@
     return { latest: null, extra: null, past: [] };
   }
 
-  function tabState(reports, morning, today) {
-    var out = { today: { badge: "", tone: "", aria: "" } };
+  function tabState(reports, morning, today, confirmN) {
+    var cn = confirmN > 0 ? +confirmN : 0;
+    var out = {
+      today: { badge: "", tone: "", aria: "" },
+      confirm: cn ? { badge: cn > 99 ? "99+" : String(cn), tone: "warn", aria: "확인할 것 " + cn + "개" } : { badge: "", tone: "", aria: "" }
+    };
     if (morning && today && morning.date === today) {
       out.morning = morning.status === "올림"
         ? { badge: "✓", tone: "good", aria: "올림" }
@@ -87,6 +95,7 @@
   var api = {
     TABS: TABS,
     KEYS: KEYS,
+    SUB_KEYS: SUB_KEYS,
     SETTLE_KEYS: SETTLE_KEYS,
     fromHash: fromHash,
     hashFor: hashFor,

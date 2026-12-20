@@ -7,9 +7,10 @@
     var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic" aria-pressed="' + !!S.dayListen + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : "🎤 오늘 할 일 말하기") + "</button>" +
       ((m && canSpeak) ? '<button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button>" : "") + "</div>";
     var h = headView(title, sub, topActs) + statusNotice();
-    /* 상단 오늘 · 브리핑 · 결산 탭 (2026-12-20 동욱: 아침 · 하루 결산 · 주간 결산 · 월간 결산 내용이 오늘 탭 위에 탭으로 나눠 보이게) */
+    /* 상단 오늘 · 확인 | 브리핑 · 결산 탭 (2026-12-20 동욱: 확인과 아침·하루·주간·월간 결산을 오늘 탭 위에 구분·통합) */
     h += tdTabsBar();
     var canCmd = S.db && !S.readOnly && S.mcp && cmdTriggerId();
+    if (tv === "confirm") return h + viewConfirm();
     if (tv !== "today") return h + tdSettlePanel(tv, canCmd, m);
     /* 순서 (2026-12-05 UI·UX 설계 1차 — 프로젝트/Brainy 홈/UI·UX 설계.md §5·§7): (2026-12-19부터 🔁 오늘 루틴(기본 기록 + 내 루틴) → 🗓 오늘 하루 →) 지금 한 걸음 → A·B 태스크 → 오늘 기록(접힘) → 앱 모음(맨 아래 공통) */
     /* 🗓 오늘 하루(home-day.js)가 맨 위 — 오늘 목록을 만든 뒤에는 그 칸의 「지금 할 일」이 지금 한 걸음을 대신한다(같은 자리 두 장 안 띄움).
@@ -38,12 +39,18 @@
     if (top) window.scrollTo(0, 0);
   }
   function tdTabsBar() {
-    var cur = tdCur(), st = BRIEF.tabState(S.reports, S.morning, TODAY);
-    return '<div class="chips td-tabs" id="today-tabs" role="tablist" aria-label="오늘 · 결산 보기">' + BRIEF.TABS.map(function (x) {
+    var cur = tdCur(), glN = typeof cfGlance === "function" ? cfGlance().badge : 0;
+    var st = BRIEF.tabState(S.reports, S.morning, TODAY, glN), prevGrp = "";
+    return '<div class="chips td-tabs" id="today-tabs" role="tablist" aria-label="오늘 · 확인 · 결산 보기">' + BRIEF.TABS.map(function (x) {
+      var sep = prevGrp && prevGrp !== x.group ? '<span class="td-sep" aria-hidden="true"></span>' : "";
+      prevGrp = x.group;
       var on = cur === x.id, info = st[x.id] || {};
-      var badge = info.badge ? '<span class="td-st' + (info.tone ? " " + info.tone : "") + '">' + esc(info.badge) + "</span>" : "";
-      var aria = x.full + (info.aria ? " · " + info.aria : "");
-      return '<button type="button" class="chip td-tab" role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(aria) + '">' + (x.icon ? x.icon + " " : "") + esc(x.label) + badge + "</button>";
+      var badge = x.id === "confirm"
+        ? '<span class="td-st warn" id="tab-confirm-n"' + (info.badge ? "" : " hidden") + ">" + esc(info.badge || "") + "</span>"
+        : (info.badge ? '<span class="td-st' + (info.tone ? " " + info.tone : "") + '">' + esc(info.badge) + "</span>" : "");
+      var aria = x.full + (info.aria ? " — " + info.aria : "");
+      var idAttr = x.id === "confirm" ? ' id="tab-confirm"' : "";
+      return sep + '<button type="button" class="chip td-tab"' + idAttr + ' role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(aria) + '">' + (x.icon ? x.icon + " " : "") + esc(x.label) + badge + "</button>";
     }).join("") + "</div>";
   }
   function tdSettlePanel(v, canCmd, m) {

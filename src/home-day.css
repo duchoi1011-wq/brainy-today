@@ -11,6 +11,7 @@
 .dq-in textarea { width: 100%; min-height: 56px; font-size: 16px; resize: vertical; }   /* 16px — 폰에서 눌러도 화면이 커지지 않게 */
 .dq-inb { justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 .dq-topacts { gap: 8px; flex-wrap: wrap; }
+.dq-topacts .btn { min-height: 44px; }
 .dq-topmic { min-height: 44px; font-weight: 700; }
 .dq-topmic[aria-pressed="true"], .dq-mic.listening { background: var(--warn); border-color: var(--warn); color: #fff; }
 .dq-live { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); overflow-wrap: anywhere; }
