@@ -572,14 +572,21 @@
     var planOf = {}; ((lv && lv.plan) || []).forEach(function (p, i) { if (p.task) planOf[tkey(p.task)] = { i: i, done: !!p.done }; });
     /* ☀️ 아침 추천(morning-plan 이 올린 오늘 제안 — 올렸으면 final, 아니면 rows)을 실제 추천 순서에 쓴다 (2026-12-20 동욱 「아침에 테스크 너가 우선순위로 넣어준 칸」).
        태스크와 이어진 줄은 그 태스크 점수를 맨 위로(제안 순서대로), 태스크 없는 줄은 「아침 추천」 줄로. 끝 · 보류 · C·D 는 다른 추천처럼 뺀다 */
+    /* 완료한 태스크는 열린 목록에서 빠져도 제안 설명만 따로 새 일로 추천하지 않는다. */
+    var liveTasks = (lv && lv.tasks) || {};
+    function closedToday(k) {
+      var st = liveTasks[k] && liveTasks[k].status;
+      return st === "완료" || st === "보류";
+    }
     var mo = dayMoRows(), moOf = {}, moFree = [];
     mo.rows.forEach(function (r, i) {
+      if (!r || closedToday(tkey(r.task || r.what))) return;
       var t0 = taskByName(r.task || r.what), why0 = String((r && (r.why || r.reason)) || "").trim();
       if (t0) { if (!moOf[t0.key]) moOf[t0.key] = { i: i, time: r.time || "", why: why0 }; }
       else if (r && String(r.what || "").trim()) moFree.push({ i: i, r: r, why: why0 });
     });
     dayOpenTasks().forEach(function (t) {
-      if (inT[t.key] || inX[DAYP.norm(t.title)]) return;
+      if (closedToday(t.key) || inT[t.key] || inX[DAYP.norm(t.title)]) return;
       if (nxSkip(t, pd)) {
         back++;
         var sw = [], sp = prioOf(t);

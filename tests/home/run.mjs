@@ -1581,7 +1581,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 브리핑·결산 �
   const shift = (n) => { const d = new Date(Date.now() - n * 86400000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   await home("#today");
   /* 아침 제안 + 16일치 일간/아침(30건 넘음) + 주간 + 마찰 + 월간 리포트 투입 — 예전 limit(12) 면 주간·월간이 잘렸음 */
-  await putDoc("morning/main", { date: TODAY, status: "대기", coach: "가상 오늘 아침 코치 한 줄이에요.", rows: [{ time: "", what: "가상 아침 할 일 1", task: "" }], skipped: [{ what: "가상 미룬 일", why: "내일" }], calN: 0, updatedAt: TODAY + "T06:30:00+09:00" });
+  await putDoc("morning/main", { date: TODAY, status: "대기", coach: "가상 오늘 아침 코치 한 줄이에요.", rows: [{ time: "", what: "가상 아침 할 일 1", task: "" }, { what: "끝난 제안 설명과 시간", task: "T-이미 마친 작업" }], live: { date: TODAY, tasks: { "이미 마친 작업": { status: "완료" } }, plan: [] }, skipped: [{ what: "가상 미룬 일", why: "내일" }], calN: 0, updatedAt: TODAY + "T06:30:00+09:00" });
   for (let i = 1; i <= 15; i++) {
     const ds = shift(i);
     await putDoc("reports/" + ds + "-daily", { kind: "daily", date: ds, createdAt: ds + "T22:00:00Z", title: i === 1 ? "가상 최신 하루 결산" : "가상 지난 하루 결산 " + i, status: i === 1 ? "새로" : "답함", lines: ["하루 결산 요약 " + i], items: [] });
@@ -1600,6 +1600,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 브리핑·결산 �
   await waitFor(`/가상 아침 할 일 1/.test((document.querySelector('#today-pick ol.dq-recs > li') || {}).textContent || "") && /아침 추천 1순위/.test(document.querySelector('#today-pick ol.dq-recs > li').textContent)`, 4000, "아침 제안 줄이 추천 맨 위 · 이유");
   ok(/가상 오늘 아침 코치 한 줄/.test(await text('#today-pick')) && /내 답 기다림/.test(await text('#today-pick .dz-src')), "추천 칸 아침 제안 상태 · 코치 한 줄");
   ok(await ev(`!document.querySelector('#today-run .stepnow, #today-run .dq-now') && !/가상 아침 할 일 1|가상 오늘 아침 코치/.test(document.querySelector('#today-run').textContent)`), "아직 안 담은 추천이 진행에도 보임");
+  ok(await ev(`!document.querySelector("#today-pick").textContent.includes("끝난 제안 설명과 시간")`), "완료한 제안이 연결 없는 새 일로 다시 추천됨");
   await click('#today-pick ol.dq-recs > li.dq-mo [data-act="dayadd"].btn');
   await waitFor(`/가상 아침 할 일 1/.test((document.querySelector('#today-run ol.dq-list') || {}).textContent || "") && !/가상 아침 할 일 1/.test(document.querySelector('#today-pick').textContent)`, 4000, "아침 추천 → 오늘에 담기 → 진행 칸");
   ok(await ev(`document.querySelectorAll('#today-run .dq-list .dq-now').length === 1 && document.querySelectorAll('#today-run .dq-tx').length === 1`), "담은 일 한 건이 진행에 중복됨");
