@@ -87,7 +87,7 @@ p{margin:0}
 .seg button+button{border-left:1px solid var(--line)}
 #dom{overflow-x:auto;scrollbar-width:none}#dom.more-r{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}#dom.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}#dom.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}#dom::-webkit-scrollbar{display:none}#dom button{flex:1 0 auto;white-space:nowrap;padding:8px 10px}
 .seg button span{font-family:var(--f-mono);font-weight:500;font-size:12px;margin-left:4px;opacity:.8}
-.flash{min-height:300px;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.flash{min-height:180px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .tc{font-family:var(--f-mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
 .def{font-size:17px;line-height:1.65}
@@ -121,7 +121,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 .rv-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:var(--surface-2)}
 .rv-stage-sec{gap:10px}
 .rv-stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.rv-stage-go{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:92px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer;text-align:left;word-break:keep-all;transition:border-color .15s ease-out,background-color .15s ease-out}
+.rv-stage-go{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:78px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer;text-align:left;word-break:keep-all;transition:border-color .15s ease-out,background-color .15s ease-out}
 .rv-stage-go:hover:not(:disabled){border-color:var(--accent)}
 .rv-stage-go:disabled{opacity:.5;cursor:default}
 .rv-stage-go .rv-st-top{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
@@ -155,14 +155,31 @@ a.btn,.priority-card a.row{text-decoration:none}
 #rv-plan-note:empty{display:none}
 .rv-schedule summary{cursor:pointer;font-weight:700;padding-block:8px}
 .rv-top p{margin:0}
+body.rv-focus header{display:none!important}
+body.rv-focus main{padding-top:10px;gap:10px}
+.rv-focus-bar{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding-right:100px}
+.rv-focus-bar .btn{min-height:40px;padding:6px 12px;flex:none}
+body.rv-focus #bc-fab2{top:calc(10px + env(safe-area-inset-top, 0px))!important}
+.rv-dock{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom, 0px));z-index:5;background:var(--bg);padding:8px 0 4px}
+.rv-dock .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rv-dock .btns .btn{min-height:48px;padding-inline:6px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.rv-dock .btns .btn:only-child{grid-column:1 / -1}
+@media (max-width:700px){.rv-dock{bottom:calc(52px + env(safe-area-inset-bottom, 0px))}.rv-focus-bar .btn{min-height:44px}}
+.rv-fold{border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--surface-2)}
+.rv-fold>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;color:var(--muted)}
+.rv-fold>summary::-webkit-details-marker{display:none}
+.rv-fold>summary::after{content:"펼치기 ▾";font-size:12px;color:var(--accent);flex:none}
+.rv-fold[open]>summary::after{content:"접기 ▴"}
+.rv-fold[open]>.stack{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.rv-mgmt-fold{background:var(--surface);padding:6px 14px}
 .rv-sim{border-radius:12px;padding:14px;background:var(--surface-2);border:1px solid var(--l4);display:flex;flex-direction:column;gap:6px}
 .rv-sim .lbl{font-size:12px;font-weight:700;color:var(--l4);letter-spacing:.03em}
-.rv-exec-tools{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
-.rv-exec-btns{display:flex;gap:8px;flex-wrap:wrap}
-.rv-exec-btns .btn{flex:1 1 130px;white-space:normal;line-height:1.25}
+.rv-exec-tools{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.rv-exec-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rv-exec-btns .btn{min-height:44px;padding:6px 6px;font-size:13px;white-space:normal;line-height:1.2}
 .rv-exec-alt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .rv-exec-alt .btn{min-height:36px;padding:4px 10px;font-size:13px}
-@media (max-width:380px){.rv-amounts{grid-template-columns:1fr}.rv-stage-grid{grid-template-columns:1fr}}
+@media (max-width:380px){.rv-amounts{grid-template-columns:1fr}.rv-stage-grid{grid-template-columns:1fr}.rv-exec-btns{grid-template-columns:1fr}}
 .flash > .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .flash > .btns .btn{min-height:44px;padding-inline:4px}
 .flash > .btns .btn:only-child{grid-column:1 / -1}
@@ -908,16 +925,29 @@ function render(){
   const reviewInput = v === "review" && ae?.matches("#rv-plan input");
   const scheduleOpen = v === "review" && main.querySelector(".rv-schedule")?.open;
   const settingsOpen = v === "review" && main.querySelector(".rv-settings")?.open;
+  const extraOpen = v === "review" && main.querySelector(".rv-extra-fold")?.open;
+  const aiFoldId = v === "review" ? main.querySelector(".rv-ai-fold")?.dataset?.cardid : "";
+  const aiFoldOpen = v === "review" && main.querySelector(".rv-ai-fold")?.open;
   if (v === "list" && searchFocused) { document.getElementById("listOut").innerHTML = listRows(); return; }
   main.innerHTML = v === "stage" ? renderStage() : v === "new" ? renderNew() : v === "lec" ? (S.domain === "학습 단어장" ? renderLec() : `<section class="card"><p class="empty">강의 용어는 학습 단어장에만 있어요.<br>${esc(S.domain)}에는 아직 강의가 없어요.</p></section>`) : v === "field" ? (S.domain === "학습 단어장" && S.fieldMode === "lec" ? `<div class="fseg"><button class="chip" data-fmode="">단어장 분야</button><button class="chip on">강의 용어 분야</button></div>` + renderField() : renderDomField()) : v === "review" ? renderReview() : v === "list" ? renderList() : renderHome();
+  const rvActive = v === "review" && !!(RV.queue && RV.i < RV.queue.length);
+  document.body.classList.toggle("rv-focus", rvActive);
   if (reviewInput) document.getElementById(ae.id)?.focus({ preventScroll: true });
   if (settingsOpen) {
     const settings = main.querySelector(".rv-settings");
     if (settings) settings.open = true;
   }
+  if (extraOpen) {
+    const extra = main.querySelector(".rv-extra-fold");
+    if (extra) extra.open = true;
+  }
   if (scheduleOpen) {
     const schedule = main.querySelector(".rv-schedule");
     if (schedule) schedule.open = true;
+  }
+  if (aiFoldOpen && aiFoldId) {
+    const af = main.querySelector(".rv-ai-fold");
+    if (af && af.dataset.cardid === aiFoldId) af.open = true;
   }
   const domEl = document.getElementById("dom");
   const foreign = S.domain === "외국어 단어장";

@@ -233,7 +233,8 @@ function rvStart(due, fresh, scope = rvScope(), silent = false){
   }
   if (!silent) {
     render();
-    if (ids.length) document.getElementById("rv-progress")?.focus();
+    window.scrollTo(0, 0);
+    if (ids.length) document.getElementById("rv-progress")?.focus({ preventScroll: true });
   }
   return ids.length;
 }
@@ -271,7 +272,8 @@ function rvStageQuickStart(stage, silent = false){
   RV.route = location.hash;
   if (!silent) {
     render();
-    document.getElementById("rv-progress")?.focus();
+    window.scrollTo(0, 0);
+    document.getElementById("rv-progress")?.focus({ preventScroll: true });
   }
   return ids.length;
 }
@@ -368,13 +370,12 @@ function rvExecToolsHtml(t){
   const appHref = ready ? rvT3Href(t, txt, "app") : "";
   const webHref = ready ? rvT3Href(t, txt, "web") : "";
   return `<div class="rv-exec-tools" role="group" aria-label="실제 도구로 프롬프트 던져 보기">
-    <div class="meta"><span class="small" style="font-weight:700">실제 프롬프트로 바로 던져 보기</span><span class="small muted">초안이 열리면 확인 후 보내세요</span></div>
     <div class="rv-exec-btns">
       <a id="rv-t3-app" class="btn" data-rv="t3" ${appHref ? `href="${esc(appHref)}"` : 'data-empty="1"'}>🧵 T3로 던지기</a>
-      <button type="button" class="btn" data-rv="cc">✦ 클로드 코드로 던지기</button>
+      <button type="button" class="btn" data-rv="cc">✦ 클로드 코드</button>
       <button type="button" class="btn ghost" data-rv="copy">📋 복사</button>
     </div>
-    ${launched ? `<p class="small" role="status">${launched.via === "T3" ? "T3 초안을 열도록 요청했어요. T3에서 보내기(Send)로 실행한 뒤 아래 「실제 실행 완료」를 눌러 주세요." : launched.via === "클로드 코드" ? "클로드 코드(Brainy) 대화창에 프롬프트를 채웠어요. 보내기로 실행한 뒤 「실제 실행 완료」를 눌러 주세요." : "프롬프트를 복사했어요. 터미널이나 AI에 붙여 넣어 실행한 뒤 「실제 실행 완료」를 눌러 주세요."}</p>` : ""}
+    ${launched ? `<p class="small" role="status">${launched.via === "T3" ? "T3 초안을 열도록 요청했어요. 보내기로 실행한 뒤 아래 완료를 눌러 주세요." : launched.via === "클로드 코드" ? "클로드 코드 대화창에 프롬프트를 채웠어요. 보내기 뒤 완료를 눌러 주세요." : "프롬프트를 복사했어요. 실행한 뒤 아래 완료를 눌러 주세요."}</p>` : ""}
     <div class="rv-exec-alt">
       ${launched?.via === "T3" ? `<a id="rv-t3-web" class="btn ghost" data-rv="t3web" target="_blank" rel="noopener noreferrer" ${webHref ? `href="${esc(webHref)}"` : 'data-empty="1"'}>🌐 안 열리면 웹 T3</a>` : ""}
       ${!RV.flipped ? `<button type="button" class="btn ${launched ? "primary" : "ghost"}" data-rv="execdone">${launched ? "✓ 실제 실행 완료 (통과)" : "직접 실행했어요 (바로 통과)"}</button>` : ""}
@@ -441,7 +442,7 @@ function rvFront(t, dir, step){
     <p class="small">${fg ? "이 단어를 넣어 내가 실제로 할 말을 영어 한 문장으로 써 보세요." : isVideo(t) ? "이 용어를 넣어 AI에게 시킬 편집 프롬프트를 한 문장으로 써 보세요." : "이 단어를 넣어 AI에게 시킬 프롬프트나 실행 명령을 한 문장으로 써 보세요."}</p>
     ${!RV.flipped ? `<details class="small"><summary class="muted">뜻 · 프롬프트 힌트 보기</summary><div class="stack" style="margin-top:8px"><p class="small">${rich(t.def)}</p>${c?.ask ? `<div class="ly say" style="margin-top:0"><span class="lbl">예시 프롬프트</span>${esc(c.ask)}</div><button type="button" class="btn ghost" data-rv="usehint" style="align-self:flex-start;min-height:36px">이 예시로 채워 다듬기</button>` : ""}</div></details>` : ""}
     ${RV.flipped ? `<p class="small muted">내가 쓴 ${fg ? "문장" : "프롬프트"} · ${esc(RV.drafts[t.id] || "")}</p>`
-      : `<textarea id="rvTxt" data-id="${t.id}" style="min-height:88px" placeholder="${fg ? "예: 이 단어를 넣은 짧은 영어 문장" : "예: 이 용어를 넣어 무엇을 어떻게 해 달라는 프롬프트"}">${esc(RV.drafts[t.id] || "")}</textarea>
+      : `<textarea id="rvTxt" data-id="${t.id}" style="min-height:76px" placeholder="${fg ? "예: 이 단어를 넣은 짧은 영어 문장" : "예: 이 용어를 넣어 무엇을 어떻게 해 달라는 프롬프트"}">${esc(RV.drafts[t.id] || "")}</textarea>
       ${RV.err ? `<p class="note" role="status">${esc(RV.err)}</p>` : ""}`}`;
   if (dir === "recall") return `<div class="scene"><span class="lbl">${fg ? "이 순간, 영어로" : "이 장면"}</span>${esc(c.scene)}</div>
     ${fg ? `<p class="small muted">뜻 · ${esc(t.def)}</p>` : ""}
@@ -457,12 +458,19 @@ function rvBack(t, dir, step){
       ${r.good ? `<p><span class="muted small">잘한 점</span><br>${esc(r.good)}</p>` : ""}
       ${r.fix ? `<p><span class="muted small">${r.pass ? "더하면 좋은 점" : "고칠 점"}</span><br>${esc(r.fix)}</p>` : ""}
       ${r.example ? `<p><span class="muted small">추천 프롬프트</span><br>${esc(r.example)}</p>${!fg ? `<button type="button" class="btn ghost" data-rv="useex" style="align-self:flex-start;min-height:36px">이 추천 프롬프트로 채우기</button>` : ""}` : ""}</div>`;
-  return `${sim}${res}${dir === "recall" || step === 1 || step === 2 ? `<h3 style="font-size:24px">${esc(t.term)}</h3>` : ""}
+  const moreN = Array.isArray(c.more) ? c.more.filter(m => m && m.text).length : 0;
+  const aiActive = !!(moreBusy[t.id] || genBusy.has(t.id) || moreErr[t.id] || genErr[t.id] || [...MORE_OPEN].some(k => k.startsWith(t.id + "|")));
+  return `${sim}${res}${dir === "recall" || step === 1 || step === 2 ? `<h3 style="font-size:22px">${esc(t.term)}</h3>` : ""}
     <div class="def">${rich(t.def)}</div>
-    ${mnemView(t, true)}
-    ${c.ask ? `<div class="ly say"><span class="lbl">${fg ? "이렇게 말해요" : "Claude에게 이렇게"}</span>${esc(c.ask)}</div>` : ""}
-    ${aiHelpHtml(t)}
-    <details class="small"><summary class="muted">더 보기 — 장면·쉽게·헷갈리는 짝·강의 원문</summary><div class="stack" style="margin-top:10px">${sceneHtml(t)}${ctxLayers(t)}${stageHtml(t)}</div></details>`;
+    ${c.ask ? `<div class="ly say" style="margin-top:0"><span class="lbl">${fg ? "이렇게 말해요" : "Claude에게 이렇게"}</span>${esc(c.ask)}</div>` : ""}
+    <details class="rv-fold rv-ai-fold" data-cardid="${esc(t.id)}"${aiActive ? " open" : ""}>
+      <summary>✨ AI 설명 · 장면 · 더 보기${moreN ? ` (${moreN})` : ""}</summary>
+      <div class="stack">
+        ${aiHelpHtml(t)}
+        ${mnemView(t, true)}
+        ${sceneHtml(t)}${ctxLayers(t)}${stageHtml(t)}
+      </div>
+    </details>`;
 }
 
 const RV_STAGE_META = {
@@ -612,9 +620,14 @@ function renderReview(){
         </form>
       </div>
     </details>
-    ${!scope.priority ? priorityCards(scope.stage, true) : ""}
-    <a class="btn ghost rv-requests" href="#list" data-listcat="fix">오류·삭제 요청 ${fixList().length}건 보기</a>
-    ${rvSchedule(scope)}`;
+    <details class="card rv-fold rv-extra-fold">
+      <summary>더 보기 · 우선순위 묶음 · 7일 일정 · 오류 요청 ${fixList().length}건</summary>
+      <div class="stack">
+        ${!scope.priority ? priorityCards(scope.stage, true) : ""}
+        ${rvScheduleBody(scope)}
+        <a class="btn ghost rv-requests" href="#list" data-listcat="fix">오류·삭제 요청 ${fixList().length}건 보기</a>
+      </div>
+    </details>`;
 }
 
 function rvSelect(key, label, options, value){
@@ -633,17 +646,21 @@ function rvAmount(key, label, available, value, capVal){
   </div>`;
 }
 /* 복습 주기 — 다음 7일 동안 차례가 오는 단어 수, 간격 단계(상자)별 단어 수 */
-function rvSchedule(scope){
+function rvScheduleBody(scope){
   const days = [...Array(7)].map((_, k) => kday(k)), by = days.map(() => 0), box = [0, 0, 0, 0, 0, 0];
   rvPool({ ...scope, early: true }, false).due.forEach(t => {
     const x = srsOf(t.id); box[Math.max(0, Math.min(5, x.box || 0))]++;
     const k = x.due <= days[0] ? 0 : days.indexOf(x.due); if (k >= 0) by[k]++;
   });
   const mx = Math.max(1, ...by), wd = ["일", "월", "화", "수", "목", "금", "토"];
-  return `<details class="card rv-schedule"><summary>앞으로 7일 복습 일정</summary><div class="stack">
+  return `<div class="stack">
+    <p class="small" style="font-weight:700">앞으로 7일 복습 일정</p>
     <div class="sched">${days.map((d, k) => `<div><b>${by[k]}</b><i style="height:${Math.round(by[k] / mx * 56) + 3}px;${k ? "" : "background:var(--accent)"}"></i>${k ? wd[new Date(d).getUTCDay()] : "오늘"}</div>`).join("")}</div>
     <div class="rule">${RV_GAP.map((g, b) => `<span class="mono">상자 ${b}</span><span>${g}일 뒤 다시 · <b class="mono">${box[b]}</b>개</span>`).join("")}</div>
-    <p class="small muted">알았음이면 다음 상자로(간격이 길어짐), 헷갈림이면 그대로, 몰랐음이면 상자 0으로 돌아가 내일 다시 봐요.</p></div></details>`;
+    <p class="small muted">알았음이면 다음 상자로(간격이 길어짐), 헷갈림이면 그대로, 몰랐음이면 상자 0으로 돌아가 내일 다시 봐요.</p></div>`;
+}
+function rvSchedule(scope){
+  return `<details class="card rv-schedule"><summary>앞으로 7일 복습 일정</summary>${rvScheduleBody(scope)}</details>`;
 }
 
 function rvCard(){
@@ -654,10 +671,24 @@ function rvCard(){
   const fg = t.dom === "외국어 단어장";
   const STEPN = { 1: "뜻 보고 맞히기 → ② 만남", 2: "장면 보고 맞히기 → ③ 소화", 3: "프롬프트 실행 → ④ 실행" };
   const headLabel = step ? `단계 ${step}/3 · ${STEPN[step]}` : execMode ? "④ 실행 · 실전 프롬프트 복습" : "④ 실행 · 유지 복습";
+  const dockBtns = RV.flipped
+    ? failExec ? `<div class="btns">
+        <button class="btn" data-rv="bad">몰랐음<br><span class="small muted">${pv.bad}</span></button>
+        <button class="btn" data-rv="mid">헷갈림<br><span class="small muted">${pv.mid}</span></button>
+        <button class="btn primary" data-rv="retry">다시 써 보기</button></div>`
+      : `<div class="btns">
+        <button class="btn" data-rv="bad">몰랐음<br><span class="small muted">${pv.bad}</span></button>
+        <button class="btn" data-rv="mid">헷갈림<br><span class="small muted">${pv.mid}</span></button>
+        <button class="btn primary" data-rv="ok">${execMode ? "통과" : "알았음"}<br><span class="small" style="opacity:.8">${pv.ok}</span></button></div>`
+    : execMode ? `<div class="btns"><button class="btn primary" data-rv="check" ${RV.busy ? "disabled" : ""}>${RV.busy ? "가상 실행 중…" : sample ? (fg ? "AI에게 확인받기" : "▶ 가상으로 실행해 보기") : "예시와 비교하기"}</button></div>`
+    : `<div class="btns"><button class="btn primary" data-rv="flip">뒤집기</button></div>`;
+  const mgmtOpen = !!(S.reqEdit === t.id || VOEDIT?.id === t.id || isFix(t.id));
   return `
-  <div class="rv-top meta">
+  <div class="rv-focus-bar rv-top">
+    ${RV.mode === "stage"
+      ? '<button class="btn ghost" data-rv="stageend">← 단계별</button>'
+      : '<button class="btn ghost" data-rv="end">← 목록</button>'}
     <p id="rv-progress" tabindex="-1" class="small muted" aria-live="polite">카드 <b>${RV.i + 1}</b> / ${RV.queue.length}장${RV.stageRun ? ` · ${LV[RV.stageRun]} 단계` : ""}</p>
-    ${RV.mode === "stage" ? "" : '<button class="btn ghost" data-rv="end">복습 목록으로</button>'}
   </div>
   <div class="prog" aria-hidden="true"><span style="width:${RV.i / RV.queue.length * 100}%"></span></div>
   <section class="card flash" ${execMode ? "" : `data-rv="flip"`} style="cursor:${RV.flipped || execMode ? "default" : "pointer"}">
@@ -669,28 +700,21 @@ function rvCard(){
         : `<button type="button" class="btn ghost" data-rv="toexec" style="min-height:36px;padding:4px 10px;font-size:13px">⚡ 프롬프트 실행 연습</button>`) : ""}
     </div>
     <div class="stack">${rvFront(t, dir, step)}${!RV.flipped && !execMode ? mnHint(t) : ""}${RV.flipped ? `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">` + rvBack(t, dir, step) : ""}</div>
-    ${RV.flipped
-      ? failExec ? `<div class="btns">
-          <button class="btn" data-rv="bad">몰랐음<br><span class="small muted">${pv.bad}</span></button>
-          <button class="btn" data-rv="mid">헷갈림<br><span class="small muted">${pv.mid}</span></button>
-          <button class="btn primary" data-rv="retry">다시 써 보기</button></div>`
-      : `<div class="btns">
-          <button class="btn" data-rv="bad">몰랐음<br><span class="small muted">${pv.bad}</span></button>
-          <button class="btn" data-rv="mid">헷갈림<br><span class="small muted">${pv.mid}</span></button>
-          <button class="btn primary" data-rv="ok">${execMode ? "통과" : "알았음"}<br><span class="small" style="opacity:.8">${pv.ok}</span></button></div>`
-      : execMode ? `<div class="btns"><button class="btn primary" data-rv="check" ${RV.busy ? "disabled" : ""}>${RV.busy ? "가상 실행 중…" : sample ? (fg ? "AI에게 확인받기" : "▶ 가상으로 실행해 보기") : "예시와 비교하기"}</button></div>`
-      : `<div class="btns"><button class="btn primary" data-rv="flip">뒤집기</button></div>`}
     ${execMode ? rvExecToolsHtml(t) : ""}
   </section>
-  <section class="card stack rv-management" aria-label="단어 관리">
-    <div class="btns">
-      <button class="btn ghost" data-act="rqedit" data-id="${esc(t.id)}">오류 수정</button>
-      ${voEditButton(t)}
-      ${wordRemoveButton(t)}
+  <div class="rv-dock" role="region" aria-label="복습 조작">${dockBtns}</div>
+  <details class="card rv-fold rv-mgmt-fold rv-management"${mgmtOpen ? " open" : ""}>
+    <summary>단어 관리 · 오류 수정 · 고치기 · 삭제</summary>
+    <div class="stack">
+      <div class="btns">
+        <button class="btn ghost" data-act="rqedit" data-id="${esc(t.id)}">오류 수정</button>
+        ${voEditButton(t)}
+        ${wordRemoveButton(t)}
+      </div>
+      ${voEditor(t)}
+      ${S.reqEdit === t.id || isFix(t.id) || prog[t.id]?.fixDone ? fixHtml(t, true) : ""}
     </div>
-    ${voEditor(t)}
-    ${S.reqEdit === t.id || isFix(t.id) || prog[t.id]?.fixDone ? fixHtml(t, true) : ""}
-  </section>`;
+  </details>`;
 }
 
 document.addEventListener("click", e => {
@@ -776,7 +800,7 @@ document.addEventListener("click", e => {
     rvGrade("ok", launched ? launched.via + " 실행" : "직접 실행");
     return;
   }
-  if (a === "flip") { if (!RV.flipped && !execMode) { RV.flipped = true; render(); document.querySelector(".flash button[data-rv=bad]")?.focus({ preventScroll: true }); } return; }
+  if (a === "flip") { if (!RV.flipped && !execMode) { RV.flipped = true; render(); document.querySelector(".rv-dock button[data-rv=bad]")?.focus({ preventScroll: true }); } return; }
   if (a === "stageend") { RV.mode = null; rvReset(); RV.up = 0; location.hash = "stage"; return; }
   if (a === "check") { document.activeElement?.blur?.(); rvCheck(); return; }
   if (a === "retry") { RV.flipped = false; RV.res = null; render(); document.getElementById("rvTxt")?.focus(); return; }

@@ -477,6 +477,74 @@ await test(18, "복습 화면 반응형 치수(320 · 390 · 1280) — 가로 �
   await desk();
 });
 
+await test(19, "복습 집중 모드 — 스크롤 없이 뒤집기 · 몰랐음/헷갈림/알았음 · 실행 버튼이 첫 화면에 바로 보이고 덜 쓰는 칸은 접힘", async () => {
+  const sizes = [[390, 844, true], [1280, 900, false]];
+  for (const [w, h, mob] of sizes) {
+    await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: mob ? 2 : 1, mobile: mob });
+    await open("#review");
+    ok(await ev(`!document.body.classList.contains("rv-focus")`), `${w}px 목록에서 집중 모드 꺼짐`);
+    ok(await ev(`!document.querySelector(".rv-extra-fold")?.open`), `${w}px 덜 쓰는 더 보기 칸 기본 접힘`);
+    // 1탭 시작 -> 앞면 뒤집기 버튼이 스크롤 없이 바로 보임
+    await ev(`document.querySelector('[data-rv="quick"]').click(), true`);
+    await waitFor(`document.querySelector('.rv-dock [data-rv="flip"]')`, 4000, `${w}px 앞면 뒤집기`);
+    const front = await ev(`(() => {
+      const hdr = getComputedStyle(document.querySelector("header")).display;
+      const flip = document.querySelector('.rv-dock [data-rv="flip"]').getBoundingClientRect();
+      const tab = document.getElementById("tabbar").getBoundingClientRect();
+      const mgmt = document.querySelector(".rv-mgmt-fold")?.open;
+      return { hdr, flipTop: flip.top, flipBottom: flip.bottom, flipH: flip.height, tabTop: tab.top, scrollY: window.scrollY, mgmt, sw: document.documentElement.scrollWidth, vw: innerWidth };
+    })()`);
+    ok(front.hdr === "none", `${w}px 복습 중 머리말이 숨겨지지 않음`);
+    ok(front.scrollY === 0 && front.flipTop >= 0 && front.flipBottom <= front.tabTop + 1, `${w}px 뒤집기가 스크롤 없이 안 보임: ` + JSON.stringify(front));
+    ok(front.flipH >= 44 && front.mgmt === false && front.sw <= front.vw, `${w}px 앞면 조건: ` + JSON.stringify(front));
+    if (process.env.SHOT) {
+      mkdirSync(process.env.SHOT, { recursive: true });
+      writeFileSync(join(process.env.SHOT, `focus-front-${w}.png`), Buffer.from((await P.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    }
+    // 뒤집기 -> 몰랐음/헷갈림/알았음 버튼이 스크롤 없이 바로 보이고 AI·더보기는 기본 접힘
+    await ev(`document.querySelector('.rv-dock [data-rv="flip"]').click(), true`);
+    await waitFor(`document.querySelector('.rv-dock [data-rv="ok"]')`, 4000, `${w}px 뒷면 채점 버튼`);
+    const back = await ev(`(() => {
+      const okB = document.querySelector('.rv-dock [data-rv="ok"]').getBoundingClientRect();
+      const badB = document.querySelector('.rv-dock [data-rv="bad"]').getBoundingClientRect();
+      const tab = document.getElementById("tabbar").getBoundingClientRect();
+      const aiOpen = document.querySelector(".rv-ai-fold")?.open;
+      return { okTop: okB.top, okBottom: okB.bottom, okH: okB.height, badBottom: badB.bottom, tabTop: tab.top, scrollY: window.scrollY, aiOpen, sw: document.documentElement.scrollWidth, vw: innerWidth };
+    })()`);
+    ok(back.scrollY === 0 && back.okTop >= 0 && back.okBottom <= back.tabTop + 1 && back.badBottom <= back.tabTop + 1, `${w}px 알았음/몰랐음이 스크롤 없이 안 보임: ` + JSON.stringify(back));
+    ok(back.okH >= 44 && back.aiOpen === false && back.sw <= back.vw, `${w}px 뒷면 조건: ` + JSON.stringify(back));
+    if (process.env.SHOT) {
+      writeFileSync(join(process.env.SHOT, `focus-back-${w}.png`), Buffer.from((await P.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    }
+    // AI 더보기를 펼쳐 카드가 길어져도 sticky dock 으로 알았음 버튼이 여전히 화면 안에 보임
+    await ev(`document.querySelector(".rv-ai-fold").open = true, true`); await sleep(100);
+    const backLong = await ev(`(() => {
+      const okB = document.querySelector('.rv-dock [data-rv="ok"]').getBoundingClientRect();
+      const tab = document.getElementById("tabbar").getBoundingClientRect();
+      return { okBottom: okB.bottom, tabTop: tab.top };
+    })()`);
+    ok(backLong.okBottom <= backLong.tabTop + 1, `${w}px AI 펼친 뒤에도 알았음이 화면 안에 있어야 함: ` + JSON.stringify(backLong));
+    // ← 목록으로 복귀 -> 머리말 복원
+    await ev(`document.querySelector('[data-rv="end"]').click(), true`);
+    await waitFor(`!document.body.classList.contains("rv-focus") && getComputedStyle(document.querySelector("header")).display !== "none"`, 4000, `${w}px 머리말 복원`);
+    // 3단계 실행 카드도 입력칸 + T3/클로드 코드 + 가상 실행 버튼이 스크롤 없이 바로 보임
+    await ev(`document.querySelector('[data-rv="stagego"][data-stage="3"]').click(), true`);
+    await waitFor(`document.querySelector('.rv-dock [data-rv="check"]')`, 4000, `${w}px 실행 카드`);
+    const ex = await ev(`(() => {
+      const tx = document.getElementById("rvTxt").getBoundingClientRect();
+      const chk = document.querySelector('.rv-dock [data-rv="check"]').getBoundingClientRect();
+      const t3 = document.getElementById("rv-t3-app").getBoundingClientRect();
+      const tab = document.getElementById("tabbar").getBoundingClientRect();
+      return { txBottom: tx.bottom, t3Bottom: t3.bottom, chkTop: chk.top, chkBottom: chk.bottom, tabTop: tab.top, sw: document.documentElement.scrollWidth, vw: innerWidth };
+    })()`);
+    ok(ex.txBottom <= ex.tabTop + 1 && ex.chkBottom <= ex.tabTop + 1 && ex.sw <= ex.vw, `${w}px 실행 카드 첫 화면 확인: ` + JSON.stringify(ex));
+    if (process.env.SHOT) {
+      writeFileSync(join(process.env.SHOT, `focus-exec-${w}.png`), Buffer.from((await P.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    }
+  }
+  await desk();
+});
+
 console.log(`\n${results.filter(r => r[2] === "통과").length}/${results.length} 통과`);
 chrome.close(); server.close();
 process.exit(results.every(r => r[2] === "통과") ? 0 : 1);
