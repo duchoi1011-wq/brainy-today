@@ -1749,7 +1749,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var core = all.filter(function (t) { return t.core; }).length;
     var st = vocabState(v);
     var h = '<section class="card"><div class="progress-row"><div><h2>체화 단어장</h2><p class="small muted">' + all.length + "개 · 체화할 단어 " + core + "개 · 소화 이상 " + (c[3] + c[4]) + '개</p></div><a class="btn primary" href="../vocab/">학습하기 →</a></div>';
-    h += vocabFlow(v);
+    h += vocabFlow(all);
     h += vocabQuickHtml(st, { embedded: true, showDom: true });
     h += "</section>";
     return h;
@@ -2988,7 +2988,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (S.garmin && S.garmin.days) { L.push("## 가민 (" + (S.garmin.source || "") + ") 현재: " + JSON.stringify(S.garmin.now)); L.push("## 가민 일별 최근 14일 (d·total 총소모·active 활동kcal·rhr·im 강도분·sleep 점수·sleepMin·hrv·hrvW·eat 섭취·protein): " + JSON.stringify(S.garmin.days.slice(-14))); L.push("## 가민 활동 최근 20개: " + JSON.stringify(S.garmin.activities.slice(0, 20).map(function (a) { return [a.date, a.time, a.type, a.km, a.min, a.hr, a.kcal, a.te, a.load, a.sets]; }))); }
     L.push("## 가민 (마지막 데이터 " + (gm.last || "없음") + "): " + gm.metrics.map(function (x) { return x.label + " " + x.value + (x.unit || "") + (x.status ? "(" + x.status + ")" : "") + " " + (x.date || ""); }).join(" / "));
     L.push("## 최근 활동: " + gm.activities.slice(0, 12).map(function (a) { return a.date + " " + a.type + " " + (a.km || "") + "km " + (a.time || "") + (a.hr ? " 심박" + a.hr : "") + " [" + (a.source || "") + "]"; }).join(" / "));
-    if (S.vocab) { var vc = { 1: 0, 2: 0, 3: 0, 4: 0 }; S.vocab.terms.forEach(function (t) { vc[t.lv || 1]++; }); L.push("## 체화 단어장: " + S.vocab.terms.length + "개 · 낯섦 " + vc[1] + " · 만남 " + vc[2] + " · 소화 " + vc[3] + " · 실행 " + vc[4] + " · 소화 이상 단어: " + S.vocab.terms.filter(function (t) { return t.lv >= 3; }).map(function (t) { return t.t; }).join(", ")); }
+    if (S.vocab) { var vall = vTerms(S.vocab), vc = { 1: 0, 2: 0, 3: 0, 4: 0 }; vall.forEach(function (t) { vc[t.lv || 1]++; }); L.push("## 체화 단어장: " + vall.length + "개 · 낯섦 " + vc[1] + " · 만남 " + vc[2] + " · 소화 " + vc[3] + " · 실행 " + vc[4] + " · 소화 이상 단어: " + vall.filter(function (t) { return t.lv >= 3; }).map(function (t) { return t.t; }).join(", ")); }
     if (S.chat.task) { var th = findTask(S.chat.task); L.push("\n## 지금 보고 있는 태스크: " + S.chat.task + "\n" + (th ? clip(th.task.body, 12000) : "(노트 없음)")); }
     if (S.chat.project) L.push("\n## 지금 보고 있는 프로젝트 전체\n" + projectText(projByExact(S.chat.project) || projByName(S.chat.project), 60000));
     if (!S.toolsOK) Object.keys(S.proj).forEach(function (id) { if (S.proj[id].name !== S.chat.project) L.push("\n" + projectText(S.proj[id], 12000)); });

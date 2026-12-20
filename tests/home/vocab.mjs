@@ -10,6 +10,7 @@
    6 320 · 390 · 1280 — 넘침 0 · 터치 44px · 단어장 전체 보기에도 같은 도구 (화면 사진: SHOT=폴더)
    7 다시 열어도(받침이 colls 로 걸러 받기) 기록한 말 · 단계가 남고, 다른 기기에서 바꾼 단계 · 내 단어가 바로 보임
    8 넘겨받은 체화 단어장 — 그 단어를 펼치고 대화 칸에 글만 채움(보내기 · 볼트 반영 없음)
+   10 61개 이상 — 4단계 개수 · aria-label · 다음에 체화할 것이 요약과 같은 목록 · 기록 · 승급 직후 · 다시 열어도
    9 다른 곳에서 바뀐 줄은 덮거나 지우지 않음(고치기 · 삭제 · 되돌리기) · 넘길 글을 못 받으면 단어장이 알림 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -395,6 +396,50 @@ await test(9, "다른 곳에서 바뀐 줄은 덮거나 지우지 않음(고치�
   await waitFor(`document.querySelector('[data-vf-in="wk-001"]')`, 12000, "그 단어 대화 칸");
   await waitFor(`/받지 못했어요/.test(document.body.innerText)`, 4000, "대화 칸의 못 받음 안내");
   ok(!(await ev(`document.querySelector('[data-vf-in="wk-001"]').value`)), "못 받았는데 대화 칸에 글");
+});
+
+await test(10, "61개 이상 — 4단계 개수 · aria-label · 다음에 체화할 것이 요약과 같은 목록(내가 올린 말 포함) · 기록 · 승급 직후 · 다시 열어도", async () => {
+  await home("#wiki");
+  /* 맥에서 온 단어는 ① 둘(체화할 단어) 뿐, 내가 올린 말 70개는 모두 ③ — 실제 재현 */
+  await srv("vocab/main", { copiedAt: "12/21 09:00", pairs: [], url: "vocab/", terms: [
+    { ...W("shoot-01", "예시 강의 말 가", "꾸민 뜻 가", "촬영", "학습 단어장", 1, "01-01-01"), core: true },
+    { ...W("shoot-02", "예시 강의 말 나", "꾸민 뜻 나", "촬영", "학습 단어장", 1, "01-01-02"), core: true }] });
+  const items = Array.from({ length: 70 }, (_, i) => ({ id: "u-bulk" + i, term: "직접 올린 말 " + i, def: "꾸민", cat: "촬영", dom: "학습 단어장", mine: true }));
+  await srv("vo.marks/add", { items, move: {}, cat: {} });
+  for (let i = 0; i < 70; i++) await srv("progress/u-bulk" + i, { level: 3, term: "직접 올린 말 " + i, cat: "촬영" });
+  const flow = () => ev(`(() => { const f = document.querySelector('.lvflow'); return f ? { n: [...f.querySelectorAll('.lv .num')].map(e => +e.textContent), a: f.getAttribute("aria-label"), nx: (document.querySelector('.vnext') || {}).textContent || "", sum: f.closest('section').querySelector('.progress-row .small').textContent } : null; })()`);
+  const same = (f, n, why) => {
+    ok(f && JSON.stringify(f.n) === JSON.stringify(n), why + " 표시 " + JSON.stringify(f && f.n) + " ≠ " + JSON.stringify(n));
+    ok(/^낯섦 \d+개, 만남 \d+개, 소화 \d+개, 실행 \d+개$/.test(f.a) && f.a.match(/\d+/g).join() === n.join(), why + " aria-label: " + f.a);
+    const tot = n.reduce((a, b) => a + b, 0), hi = n[2] + n[3];
+    ok(f.sum.includes(tot + "개") && f.sum.includes("소화 이상 " + hi + "개"), why + " 요약 글 " + f.sum);
+  };
+  await waitFor(`document.querySelector('.lvflow .num') && document.querySelector('.progress-row .small').textContent.includes("72개")`, 8000, "72개 요약");
+  let f = await flow(); same(f, [1, 1, 70, 0], "처음");
+  ok(f.nx.includes("예시 강의 말 가") && f.nx.includes("예시 강의 말 나"), "다음에 체화할 것: " + f.nx);
+  /* ＋ 기록 — ① 하나 더 */
+  await click('[data-act="vqadd"]'); await waitFor(`document.getElementById("vq-term")`, 3000, "기록 칸");
+  await type("vq-term", "예순한 번째 이후 말"); await click('[data-act="vqsave"]');
+  await waitFor(`document.querySelector('.progress-row .small').textContent.includes("73개")`, 4000, "기록 뒤 73개");
+  same(await flow(), [2, 1, 70, 0], "기록 직후");
+  /* ▲ 바로 올리기 — 예시 강의 말 가 ① → ② → ③ */
+  await show("예시 강의 말 가");
+  await click('[data-act="vqup"]');
+  await waitFor(`document.querySelectorAll('.lvflow .num')[1].textContent === "2"`, 4000, "② 승급 반영");
+  same(await flow(), [1, 2, 70, 0], "승급 직후");
+  await sleep(700);
+  await show("예시 강의 말 가");
+  await click('[data-act="vqup"]');
+  await waitFor(`document.querySelectorAll('.lvflow .num')[2].textContent === "71"`, 4000, "③ 승급 반영");
+  f = await flow(); same(f, [1, 1, 71, 0], "③ 승급 직후");
+  ok(!f.nx.includes("예시 강의 말 가") && f.nx.includes("예시 강의 말 나"), "③ 이 된 말이 다음에 체화할 것에 남음: " + f.nx);
+  /* 다시 열어도(서버에서만 받음) 같은 개수 */
+  await P.send("Page.navigate", { url: BASE + "/__blank" }); await sleep(150);
+  await ev(`sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), true`); await sleep(100);
+  await P.send("Page.navigate", { url: BASE + "/home/index.html#wiki" });
+  await waitFor(`document.querySelector('#home-vquick [data-act="vqadd"]') && document.querySelectorAll('.lvflow .num')[2]?.textContent === "71"`, 12000, "다시 연 학습 탭 개수");
+  f = await flow(); same(f, [1, 1, 71, 0], "다시 열기");
+  ok(f.nx.includes("예시 강의 말 나") && !f.nx.includes("예시 강의 말 가"), "다시 열기 뒤 다음에 체화할 것: " + f.nx);
 });
 
 P.close(); chrome.close(); server.close();

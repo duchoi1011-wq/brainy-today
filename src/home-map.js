@@ -1565,9 +1565,9 @@
     return h + "</div></section>";
   }
   var LEARN_APPS = ["vocab", "palace", "course", "ad", "bigrock"];
-  function vocabFlow(v) {
-    var c = { 1: 0, 2: 0, 3: 0, 4: 0 }; v.terms.forEach(function (t) { c[t.lv || 1]++; });
-    var coreLow = v.terms.filter(function (t) { return t.core && (t.lv || 1) < 3; });
+  function vocabFlow(all) {
+    var c = { 1: 0, 2: 0, 3: 0, 4: 0 }; all.forEach(function (t) { c[t.lv || 1]++; });
+    var coreLow = all.filter(function (t) { return t.core && (t.lv || 1) < 3; });
     return '<div class="lvflow" role="img" aria-label="' + [1, 2, 3, 4].map(function (L) { return VLV[L] + " " + c[L] + "개"; }).join(", ") + '">' + [1, 2, 3, 4].map(function (L) { return '<span class="lv"><b class="num">' + c[L] + '</b><small>' + L + " " + VLV[L] + '</small><i style="background:var(--d' + (L + 1) + ')"></i></span>' + (L < 4 ? '<span class="lv-ar" aria-hidden="true">→</span>' : ""); }).join("") + "</div>" +
       (coreLow.length ? '<p class="small vnext"><b>다음에 체화할 것</b> ' + coreLow.slice(0, 6).map(function (t) { return '<span class="pill accent">' + esc(t.t) + "</span>"; }).join(" ") + (coreLow.length > 6 ? ' <span class="muted">외 ' + (coreLow.length - 6) + "개</span>" : "") + "</p>" : "");
   }
