@@ -51,7 +51,7 @@ nav a:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-vis
 main{display:flex;flex-direction:column;gap:16px;padding-top:16px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
 h2{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
-h3{font-size:22px;font-weight:700;margin:0;text-wrap:balance;line-height:1.35}
+h3{font-size:22px;font-weight:700;margin:0;text-wrap:balance;word-break:keep-all;overflow-wrap:break-word;line-height:1.35}
 p{margin:0}
 .muted{color:var(--muted)}
 .small{font-size:13px}
@@ -110,31 +110,59 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
 #tabbar a span{font-size:18px;line-height:1.1}
 #tabbar a.on{color:var(--accent);background:var(--surface-2)}
 #bank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-#bank button,.rv-filters select,.rv-early,.rv-management .btn,.rv-requests,.priority-card .btn{min-height:44px}
+#bank button,.rv-filters select,.rv-early,.rv-management .btn,.rv-requests,.priority-card .btn,.rv-quick-chips .chip,.rv-exec-btns .btn,.rv-settings summary,.rv-mode-row .chip{min-height:44px}
 #dom[hidden],#nav a[hidden]{display:none}
-.rv-stages{margin:0;padding:0;border:0;min-width:0}
-.rv-stages input{accent-color:var(--accent);margin:0}
-.rv-all-stages,.rv-stage span{display:flex;align-items:center;gap:6px}
-.rv-all-stages{min-height:44px;width:fit-content;cursor:pointer}
-.rv-stage:has(:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.rv-stage strong{font-size:20px}
+.rv-hero{gap:12px}
+.rv-hero-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rv-hero-head h2{margin:0;font-size:16px;color:var(--ink);letter-spacing:-.01em}
+.rv-start-btn{width:100%;min-height:48px;font-size:15px;white-space:normal;word-break:keep-all}
+.rv-quick-chips{display:flex;gap:8px;flex-wrap:wrap}
+.rv-quick-chips .chip{flex:1 1 92px;white-space:normal;text-align:center}
+.rv-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:var(--surface-2)}
+.rv-stage-sec{gap:10px}
+.rv-stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rv-stage-go{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:92px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer;text-align:left;word-break:keep-all;transition:border-color .15s ease-out,background-color .15s ease-out}
+.rv-stage-go:hover:not(:disabled){border-color:var(--accent)}
+.rv-stage-go:disabled{opacity:.5;cursor:default}
+.rv-stage-go .rv-st-top{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
+.rv-stage-go strong{font-size:18px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;line-height:1.1}
+.rv-stage-go .rv-st-how{font-size:13px;font-weight:600;line-height:1.35}
+.rv-stage-go .rv-st-sub{font-size:12px;color:var(--muted);line-height:1.3}
+.rv-stage-go.is-exec{border-color:var(--l4)}
+.rv-settings summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:4px;padding-block:4px}
+.rv-settings summary::-webkit-details-marker{display:none}
+.rv-settings .rv-set-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
+.rv-settings .rv-set-top::after{content:"펼치기 ▾";font-size:12px;font-weight:600;color:var(--accent);flex:none}
+.rv-settings[open] .rv-set-top::after{content:"접기 ▴"}
+.rv-settings .rv-sumline{font-size:13px;color:var(--muted);word-break:keep-all;overflow-wrap:break-word}
+.rv-settings[open] > .stack{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.rv-pace-box{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:var(--surface-2)}
+.rv-mode-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .rv-filters label{display:grid;align-content:start;gap:4px;font-weight:600;min-width:0}
-.rv-filters select{min-width:0;padding:4px 8px}
+.rv-filters select{min-width:0;padding:4px 8px;font-size:15px}
 .rv-early{display:flex;gap:8px;align-items:center;cursor:pointer}
 .rv-early input{width:20px;height:20px;accent-color:var(--accent)}
 .rv-requests{display:inline-flex;align-items:center;text-decoration:none}
 .rv-management input{width:100%;padding:10px;font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
 a.btn,.priority-card a.row{text-decoration:none}
-.rv-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.rv-amount{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px}
-.rv-amount label{font-weight:700}
-.rv-count{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;margin-top:4px}
-.rv-count input{min-width:0;width:100%;padding:4px 8px;font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
-.rv-count .btn,.rv-top .btn{padding:4px 8px}
+.rv-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rv-amount{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.rv-amount label{font-weight:700;font-size:14px}
+.rv-count{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:4px}
+.rv-count input{min-width:0;width:100%;padding:6px 8px;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
+.rv-count .btn,.rv-top .btn{padding:6px 10px}
 #rv-plan .btn,.rv-top .btn,.rv-count input,.rv-schedule summary{min-height:44px}
 #rv-plan-note:empty{display:none}
 .rv-schedule summary{cursor:pointer;font-weight:700;padding-block:8px}
 .rv-top p{margin:0}
+.rv-sim{border-radius:12px;padding:14px;background:var(--surface-2);border:1px solid var(--l4);display:flex;flex-direction:column;gap:6px}
+.rv-sim .lbl{font-size:12px;font-weight:700;color:var(--l4);letter-spacing:.03em}
+.rv-exec-tools{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.rv-exec-btns{display:flex;gap:8px;flex-wrap:wrap}
+.rv-exec-btns .btn{flex:1 1 130px;white-space:normal;line-height:1.25}
+.rv-exec-alt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rv-exec-alt .btn{min-height:36px;padding:4px 10px;font-size:13px}
+@media (max-width:380px){.rv-amounts{grid-template-columns:1fr}.rv-stage-grid{grid-template-columns:1fr}}
 .flash > .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .flash > .btns .btn{min-height:44px;padding-inline:4px}
 .flash > .btns .btn:only-child{grid-column:1 / -1}
@@ -557,6 +585,7 @@ function renderHome(){
   const all = counts(TERMS.map(t => t.id)), d = kday();
   const due = TERMS.filter(t => { const x = srsOf(t.id); return x && x.due <= d; }).length;
   const fresh = TERMS.filter(t => isFresh(t) && lv(t.id) < 4).length;
+  const rec = typeof rvTodayPlan === "function" ? rvTodayPlan() : { total: due, due, fresh: 0 };
   return `
   ${statusNote()}
   ${S.domain === "외국어 단어장" ? `<p class="note">볼트 「영어 단어장」의 단어를 가져와요. 지금은 ${TERMS.length}개예요. /memory-check로 단어를 넣으면 몇 초 안에 여기에도 들어와요 (맥이 켜져 있을 때). 발음매개·암기 사진·회화 문장의 장소(면·장소 사진·장면 그림)는 <a href="../palace/">러닝 노트</a> 앱에서 해요.</p>` : ""}
@@ -567,8 +596,8 @@ function renderHome(){
   <section class="card stack">
     <h2>오늘 할 일</h2>
     <div class="list">
-      <a class="row" href="#review" style="text-decoration:none"><div class="t"><b>오늘 복습 시험 ${due}개</b><span>간격 반복 — 오늘 차례가 온 단어</span></div><span class="why">복습 →</span></a>
-      ${[1, 2, 3].map(L => `<a class="row" href="#stage" data-stage="${L}" style="text-decoration:none"><div class="t"><b>${LV[L]} → ${LV[L + 1]} ${all[L]}개</b><span>${STAGE_TEST[L]}</span></div><span class="why">단계별 →</span></a>`).join("")}
+      <a class="row" href="${rec.total ? "#review?go=today" : "#review"}" style="text-decoration:none"><div class="t"><b>오늘의 복습 바로 시작 ${rec.total ? rec.total + "장" : ""}</b><span>${rec.total ? `추천 복습 ${rec.due} · 새 단어 ${rec.fresh} (오늘 차례 ${due}개)` : "오늘 차례 완료 — 단계별 복습 바로 열기"}</span></div><span class="why">바로 시작 →</span></a>
+      ${[1, 2, 3].map(L => `<a class="row" href="#review?go=stage&stage=${L}" style="text-decoration:none"><div class="t"><b>${LV[L]} → ${LV[L + 1]} ${all[L]}개</b><span>${STAGE_TEST[L]}</span></div><span class="why">바로 복습 →</span></a>`).join("")}
       <a class="row" href="#new" style="text-decoration:none"><div class="t"><b>새 개념 ${fresh}개</b><span>최근 2주 안에 위키에 새로 정리된 개념·새로 들어온 단어</span></div><span class="why">새 개념 →</span></a>
       ${fixList().length ? `<a class="row" href="#list" data-listcat="fix" style="text-decoration:none"><div class="t"><b>고칠 단어 ${fixList().length}개</b><span>「이 단어는 고쳐요」로 표시하고 오류·중복을 적어 둔 단어 — 모든 단어장</span></div><span class="why">모아 보기 →</span></a>` : ""}
     </div>
@@ -878,9 +907,14 @@ function render(){
   const searchFocused = ae && ae.id === "listQ";
   const reviewInput = v === "review" && ae?.matches("#rv-plan input");
   const scheduleOpen = v === "review" && main.querySelector(".rv-schedule")?.open;
+  const settingsOpen = v === "review" && main.querySelector(".rv-settings")?.open;
   if (v === "list" && searchFocused) { document.getElementById("listOut").innerHTML = listRows(); return; }
   main.innerHTML = v === "stage" ? renderStage() : v === "new" ? renderNew() : v === "lec" ? (S.domain === "학습 단어장" ? renderLec() : `<section class="card"><p class="empty">강의 용어는 학습 단어장에만 있어요.<br>${esc(S.domain)}에는 아직 강의가 없어요.</p></section>`) : v === "field" ? (S.domain === "학습 단어장" && S.fieldMode === "lec" ? `<div class="fseg"><button class="chip" data-fmode="">단어장 분야</button><button class="chip on">강의 용어 분야</button></div>` + renderField() : renderDomField()) : v === "review" ? renderReview() : v === "list" ? renderList() : renderHome();
   if (reviewInput) document.getElementById(ae.id)?.focus({ preventScroll: true });
+  if (settingsOpen) {
+    const settings = main.querySelector(".rv-settings");
+    if (settings) settings.open = true;
+  }
   if (scheduleOpen) {
     const schedule = main.querySelector(".rv-schedule");
     if (schedule) schedule.open = true;
@@ -1022,11 +1056,18 @@ async function init(){
   if (qs.has("word") && view() === "list") S.listQ = qs.get("word");
   render();
   const c = window.claude;
-  if (!c?.use) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; sampleChecked = true; render(); return; }
+  if (typeof loadRvPrefLocal === "function") loadRvPrefLocal();
+  if (!c?.use) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; sampleChecked = true; render(); return; }
   c.use("sample").then(s => { sample = s; sampleChecked = true; render(); }).catch(() => { sampleChecked = true; render(); });
   db = await c.use("db").catch(() => null);
-  if (!db) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; render(); return; }
+  if (!db) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; render(); return; }
   NX.marks(d => { VPRIO = d; render(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js · 같은 순위 안 순서에만 · priFirst)
+  db.doc("vo.marks/rvset").onSnapshot(s => {
+    if (!s.metadata?.fromCache) rvPrefReady = true;
+    const v = s.exists ? s.data() : null;
+    if (v && typeof applyRvPref === "function") applyRvPref(v);
+    if (view() === "review" || view() === "home") render();
+  }, () => { rvPrefReady = true; });
   db.doc("vo.data/main").onSnapshot(s => {
     const v = s.exists ? s.data() : null;
     if (!v || !Array.isArray(v.terms) || !v.terms.length) return;

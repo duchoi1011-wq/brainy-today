@@ -62,6 +62,7 @@ await P.send("Page.enable"); await P.send("Runtime.enable");
 await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
 /* 가짜 맥 AI — 설명 요청(how)엔 몇 번째 설명인지, 장면 요청엔 새 장면 */
 const REPLY = `window.__AI_N = 0; window.__AI_REPLY = function (req) { window.__AI_N++; var i = String(req.input || "");
+  if (i.indexOf('"sim"') >= 0) return JSON.stringify({ pass: true, sim: "요청하신 대로 예시 용어 A 를 적용해 1차 시안을 정리했어요. 결과 확인 후 바로 반영할 수 있어요.", good: "용어를 맥락에 맞게 구체적으로 요청했어요.", fix: "", example: "예시 용어 A 를 써서 이번 영상 도입부 10초를 정리해 줘" });
   if (i.indexOf('"how"') >= 0) return JSON.stringify(i.indexOf("자세히:") >= 0 ? { how: "자세히", text: "① 무엇\\n② 왜\\n③ 어떻게\\n④ 차이" } : { how: "구체적인 예", text: "새 다른 설명 " + window.__AI_N });
   return JSON.stringify({ scene: "새 장면 " + window.__AI_N + (i.indexOf("이미 만든 장면") >= 0 ? " (앞 장면과 다르게)" : ""), easy: "새 쉬움", why: "새 왜", ask: "새 요청" }); };`;
 await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = ${JSON.stringify(SEED)}; window.confirm = function () { return true; }; ${REPLY}` });
@@ -344,6 +345,136 @@ await test(14, "섞인 자료에서 실제 첫 대상 — 같은 순위 · 이�
   const q0 = await ev(`RV.queue[0]`);
   ok(q0 === "fmk-913", "실제 첫 복습은 5일 밀린 말: " + q0 + " / " + ids.join(","));
   ok(ids.join(",") === "fmk-913,fmk-911,fmk-914,fmk-912", "밀린 날짜 → 같은 날짜 안에서 홈 A: " + ids.join(","));
+});
+
+await test(15, "복습 첫 화면 — 1탭 오늘의 복습 · 4단계 바로 복습 · 접힌 설정 · 홈에서 바로 시작", async () => {
+  await open("#review");
+  ok(await ev(`!!document.querySelector('[data-rv="quick"]')`), "오늘의 복습 바로 시작 버튼 없음");
+  ok(await ev(`document.querySelectorAll('[data-rv="stagego"]').length === 4`), "4단계 바로 복습 카드 없음");
+  ok(await ev(`!document.querySelector('.rv-settings')?.open`), "세부 설정이 기본으로 접혀 있지 않음");
+  ok(/자동 맞춤/.test(await ev(`document.querySelector('.rv-settings summary').innerText`)), "접힌 설정 요약 한 줄 없음");
+  // 1탭으로 오늘의 복습 바로 시작
+  await ev(`document.querySelector('[data-rv="quick"]').click(), true`);
+  await waitFor(`document.getElementById("rv-progress")`, 4000, "1탭 복습 진입");
+  ok(/카드 1 \/ 3장/.test(await ev(`document.getElementById("rv-progress").innerText`)), "기본 자동 추천 3장 시작 확인");
+  // 복습 목록으로 돌아와 단계 1 바로 시작
+  await ev(`document.querySelector('[data-rv="end"]').click(), true`);
+  await waitFor(`document.querySelector('[data-rv="stagego"][data-stage="1"]')`, 4000, "목록 복귀");
+  await ev(`document.querySelector('[data-rv="stagego"][data-stage="1"]').click(), true`);
+  await waitFor(`document.getElementById("rv-progress")`, 4000, "1단계 바로 시작");
+  ok(/단계 1\/3/.test(await ev(`document.querySelector(".flash").innerText`)), "1단계 시험 카드가 아님");
+  // 홈에서 오늘의 복습 바로 시작 링크(#review?go=today)로 1탭 진입
+  await ev(`location.hash = "home", true`); await sleep(150);
+  await ev(`document.querySelector('a[href="#review?go=today"]').click(), true`);
+  await waitFor(`document.getElementById("rv-progress")`, 4000, "홈에서 바로 복습 시작");
+  ok(await ev(`location.hash === "#review"`), "go=today 진입 뒤 주소 정리 안 됨: " + await ev(`location.hash`));
+});
+
+await test(16, "최근 학습량 기반 자동 복습 양 추천 + 설정 조율(vo.marks/rvset 저장·복원) + 전체 선택", async () => {
+  await open("#review");
+  const basePace = await ev(`rvPace()`);
+  ok(basePace.activeDays === 0 && basePace.dueCap === 8 && basePace.freshCap === 3 && basePace.stageCap === 6 && basePace.execCap === 3, "기본 자동량: " + JSON.stringify(basePace));
+  // 최근 5일간 하루 14장씩 복습한 기록을 넣으면 자동 추천량이 올라간다
+  await ev(`(() => { const D = JSON.parse(localStorage.getItem("__fakedb"));
+    for (let d = 0; d < 5; d++) {
+      const iso = new Date(Date.now() - d * 864e5).toISOString();
+      const day = new Date(Date.now() + 9 * 3600e3 - d * 864e5).toISOString().slice(0, 10);
+      for (let j = 0; j < 14; j++) {
+        const id = "fmk-" + String(j + 2).padStart(3, "0");
+        const cur = (D["progress/" + id]?.data) || { level: 2, srs: { box: 1, due: day, first: day, log: [] } };
+        cur.srs = { ...(cur.srs || {}), box: 1, due: kday(), first: cur.srs?.first || day, log: [...(cur.srs?.log || []), { at: iso, r: "ok" }] };
+        cur.lastSeen = iso;
+        D["progress/" + id] = { data: cur, updated_at: iso };
+      }
+    }
+    localStorage.setItem("__fakedb", JSON.stringify(D)); return true; })()`);
+  await P.send("Page.reload", {}); await sleep(300);
+  await waitFor(`typeof mode !== "undefined" && mode === "db" && rvPrefReady && rvPace().activeDays >= 5`, 12000, "학습량 반영");
+  const pace2 = await ev(`rvPace()`);
+  ok(pace2.avgRev === 14 && pace2.dueCap === 15 && pace2.stageCap === 10 && pace2.execCap === 5, "학습량 맞춤 자동량: " + JSON.stringify(pace2));
+  // 설정 펼쳐서 직접 조율 -> vo.marks/rvset 저장 -> 새로고침 유지 -> 자동 복원
+  await ev(`document.querySelector(".rv-settings").open = true, true`);
+  await ev(`(() => { const el = document.getElementById("rv-execcap"); el.value = "4"; el.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await waitFor(`window.__fakeDocs()["vo.marks/rvset"]?.data?.execCap === 4`, 4000, "설정 서버 저장");
+  const saved = await doc("vo.marks/rvset");
+  ok(saved.auto === false && saved.execCap === 4, "저장된 설정: " + JSON.stringify(saved));
+  await open("#review", false);
+  ok(await ev(`rvCaps().auto === false && rvCaps().execCap === 4`), "새로고침 뒤 설정 유지 안 됨");
+  await ev(`document.querySelector(".rv-settings").open = true, document.querySelector('[data-rv="prefauto"]').click(), true`);
+  await waitFor(`window.__fakeDocs()["vo.marks/rvset"]?.data?.auto === true`, 4000, "자동 맞춤 복원");
+  // 설정에서 전체 선택으로 상한 초과 시작 가능
+  await ev(`document.querySelector(".rv-settings").open = true, document.querySelector('[data-rv="all"][data-count="fresh"]').click(), true`);
+  await ev(`document.querySelector('#rv-plan button[type="submit"]').click(), true`);
+  await waitFor(`document.getElementById("rv-progress")`, 4000, "전체 선택 시작");
+  ok(await ev(`RV.queue.length >= 20`), "상한 초과 분량 시작 확인: " + await ev(`RV.queue.length`));
+});
+
+await test(17, "실행 영역 (③ 소화 → ④ 실행 & ④ 실행 복습) — 가상 실행 · T3 링크 · 클로드 코드 · 직접 실행 통과", async () => {
+  await open("#review");
+  // 3단계 카드(shoot-01) 바로 시작
+  await ev(`document.querySelector('[data-rv="stagego"][data-stage="3"]').click(), true`);
+  await waitFor(`document.getElementById("rvTxt")`, 4000, "3단계 실행 카드");
+  ok(/프롬프트 실행 → ④ 실행/.test(await ev(`document.querySelector(".flash").innerText`)), "3단계 안내 문구");
+  // 빈 칸에서 T3 누르면 막히고 안내 표시
+  await ev(`document.querySelector('[data-rv="t3"]').click(), true`);
+  await waitFor(`/프롬프트를 한 문장 적어 주세요/.test(document.querySelector(".flash").innerText)`, 3000, "빈 프롬프트 안내");
+  // 프롬프트 입력 -> T3 링크 href 즉시 반영
+  await ev(`(() => { const el = document.getElementById("rvTxt"); el.value = "예시 용어 A 를 적용해서 부스 영상 첫 10초 컷 정리해 줘"; el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  const t3Href = await ev(`document.getElementById("rv-t3-app").getAttribute("href")`);
+  ok(/^t3code:\/\/new\?repo=duchoi1011-wq%2Fbrainy-handoff&prompt=/.test(t3Href) && decodeURIComponent(t3Href).includes("예시 용어 A"), "T3 링크: " + t3Href);
+  // 가상 실행
+  await ev(`document.querySelector('[data-rv="check"]').click(), true`);
+  await waitFor(`document.querySelector(".rv-sim") && document.querySelector(".result.pass")`, 6000, "가상 실행 결과 + 통과");
+  ok(/가상 실행 결과/.test(await ev(`document.querySelector(".rv-sim").innerText`)), "가상 실행 결과 박스 없음");
+  // 통과 -> ④ 실행 승급
+  await ev(`document.querySelector('[data-rv="ok"]').click(), true`);
+  await waitFor(`window.__fakeDocs()["progress/shoot-01"]?.data?.level === 4`, 4000, "4단계 승급 저장");
+  const p4 = await doc("progress/shoot-01");
+  ok(p4.cmd && p4.cmd.by === "가상 실행", "실행 기록: " + JSON.stringify(p4.cmd));
+  // 이제 ④ 실행 단계 카드 바로 시작 -> 실전 프롬프트 복습 모드!
+  await waitFor(`document.querySelector('[data-rv="stagego"][data-stage="4"]:not(:disabled)')`, 4000, "4단계 카드 활성화");
+  await ev(`document.querySelector('[data-rv="stagego"][data-stage="4"]').click(), true`);
+  await waitFor(`document.getElementById("rvTxt")`, 4000, "4단계 실행 복습 카드");
+  ok(/④ 실행 · 실전 프롬프트 복습/.test(await ev(`document.querySelector(".flash").innerText`)), "4단계 실행 복습 헤더");
+  // 빠른 카드로 보기 ↔ 프롬프트 실행 연습 전환 확인
+  await ev(`document.querySelector('[data-rv="toflip"]').click(), true`);
+  await waitFor(`document.querySelector('[data-rv="toexec"]')`, 3000, "빠른 카드 전환");
+  await ev(`document.querySelector('[data-rv="toexec"]').click(), true`);
+  await waitFor(`document.getElementById("rvTxt")`, 3000, "실행 연습 복귀");
+  // 클로드 코드(Brainy)로 던지기 -> 실제 실행 완료(통과)
+  await ev(`(() => { const el = document.getElementById("rvTxt"); el.value = "예시 용어 A 기준으로 오늘 편집본 점검해 줘"; el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await ev(`document.querySelector('[data-rv="cc"]').click(), true`);
+  await waitFor(`document.querySelector('[data-rv="execdone"]') && /실제 실행 완료/.test(document.querySelector('[data-rv="execdone"]').innerText)`, 4000, "실제 실행 완료 버튼");
+  await ev(`document.querySelector('[data-rv="execdone"]').click(), true`);
+  await waitFor(`/오늘 편집본 점검해 줘/.test(window.__fakeDocs()["progress/shoot-01"]?.data?.cmd?.text || "")`, 4000, "4단계 실행 복습 저장");
+});
+
+await test(18, "복습 화면 반응형 치수(320 · 390 · 1280) — 가로 넘침 0 · 44px 터치 영역 · 화면 캡처", async () => {
+  const sizes = [[320, 568, true], [390, 844, true], [1280, 900, false]];
+  for (const [w, h, mob] of sizes) {
+    await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: mob ? 2 : 1, mobile: mob });
+    await open("#review");
+    const m = await ev(`(() => {
+      const q = document.querySelector('[data-rv="quick"]').getBoundingClientRect();
+      const stages = [...document.querySelectorAll('[data-rv="stagego"]')].map(b => b.getBoundingClientRect());
+      const sum = document.querySelector('.rv-settings summary').getBoundingClientRect();
+      return { vw: innerWidth, sw: document.documentElement.scrollWidth, qH: q.height, qTop: q.top, stMinH: Math.min(...stages.map(r => r.height)), sumH: sum.height };
+    })()`);
+    ok(m.sw <= m.vw, `${w}px 첫 화면 가로 넘침: ${m.sw} > ${m.vw}`);
+    ok(m.qH >= 44 && m.stMinH >= 44 && m.sumH >= 44, `${w}px 터치 높이 부족: ` + JSON.stringify(m));
+    if (process.env.SHOT && (w === 390 || w === 1280)) {
+      mkdirSync(process.env.SHOT, { recursive: true });
+      writeFileSync(join(process.env.SHOT, `review-home-${w}.png`), Buffer.from((await P.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+      await ev(`const el = document.querySelector('.rv-settings'); el.open = true; el.scrollIntoView({ block: 'start' }); true`); await sleep(150);
+      writeFileSync(join(process.env.SHOT, `review-settings-${w}.png`), Buffer.from((await P.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+      await ev(`window.scrollTo(0, 0); document.querySelector('[data-rv="stagego"][data-stage="3"]').click(); true`);
+      await waitFor(`document.getElementById("rvTxt")`, 4000, "실행 카드 캡처");
+      const em = await ev(`({ vw: innerWidth, sw: document.documentElement.scrollWidth })`);
+      ok(em.sw <= em.vw, `${w}px 실행 카드 가로 넘침: ${em.sw} > ${em.vw}`);
+      writeFileSync(join(process.env.SHOT, `review-exec-${w}.png`), Buffer.from((await P.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    }
+  }
+  await desk();
 });
 
 console.log(`\n${results.filter(r => r[2] === "통과").length}/${results.length} 통과`);
