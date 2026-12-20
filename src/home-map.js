@@ -168,6 +168,7 @@
   var SOLO_NOTE = "프로젝트 없이 따로 관리하는 일";
   var MISC_NOTE = "프로젝트 이름이 목록과 안 맞아요 — 볼트 태스크 노트의 프로젝트 칸을 목록의 이름으로 고치면 제자리로 가요.";
   var NO_MIS = "미션 없이 하는 일";
+  var AMIS_NOTE = "허브에서 보관한 미션 — 미션 수에는 안 세요. 태스크 소속은 이 허브 그대로예요";
   /* 묶음 차례 — 보관 아닌 프로젝트(정본 차례) › 단독 · 미분류 › 보관 프로젝트 맨 뒤 */
   function groupsOf(list) {
     var gs = {}, names = [], arch = [], extra = [];
@@ -960,21 +961,49 @@
     for (var i = 0; i < ms.length; i++) if (ms[i].keys.indexOf(t.key) >= 0) return ms[i].name;
     return "";
   }
+  /* 보관한 미션(허브 「## 보관한 미션」, 2026-12-20 동욱 「AI 도구 갖추기 미션 보관」) — 미션 수 밖 · 태스크 소속은 허브 그대로.
+     「미션 없이 하는 일」(어느 미션에도 안 적힌 일)과 섞지 않고 보관 미션 이름으로 따로 묶는다. 재료 차례는 missionsOf 와 같다(프로젝트 문서 본문 › 맥이 올린 l3.hubs.amis) */
+  var amisMemo = {}, ARCH_M = "__arch:";
+  function archMissionsOf(name) {
+    var P = projByExact(name), hb = hubOf(name), b = (P && P.body) || (hb && hb.amis) || "", c = amisMemo[name];
+    if (c && c.b === b) return c.m;
+    var m = typeof MISSION !== "undefined" && MISSION.parseArch && b ? MISSION.parseArch(b, tkey) : [];
+    amisMemo[name] = { b: b, m: m }; return m;
+  }
+  /* 태스크의 미션 자리 — 미션 이름 · 보관 미션이면 ARCH_M + 이름 · 진짜 미션 없음은 "" (오늘에 추가 범위 · 바로가기 · 펼치기가 같은 셈) */
+  function misSlot(t) {
+    var m = missionOf(t); if (m || !t || !t.proj) return m;
+    var am = archMissionsOf(t.group);
+    for (var i = 0; i < am.length; i++) if (am[i].keys.indexOf(t.key) >= 0) return ARCH_M + am[i].name;
+    return "";
+  }
+  /* 미션에 안 든 태스크 → { groups: 보관 미션별(태스크 있는 것만, 허브 차례), none: 진짜 미션 없이 } */
+  function archSplit(name, ts) {
+    var am = archMissionsOf(name); if (!am.length) return { groups: [], none: ts };
+    var G = MISSION.group(am, ts);
+    return { groups: G.groups.filter(function (g) { return g.tasks.length; }), none: G.none };
+  }
+  /* 목록에 태스크가 없는 미션의 링크 — 맥이 센 닫힌 태스크(l3.hubs.mc { 미션: { d: 완료, a: 볼트 39_보관 기록 } }), 나머지는 확증이 없으니 미확인 */
+  function misShut(name, mis, links) {
+    var h = hubOf(name), c = (h && h.mc && h.mc[mis]) || {}, d = Math.max(0, +c.d || 0), a = Math.max(0, +c.a || 0);
+    return { d: d, a: a, u: Math.max(0, links - d - a) };
+  }
   function misCount(name, ts) { var ms = missionsOf(name); return ms.length ? MISSION.group(ms, ts).groups.filter(function (g) { return g.tasks.length; }).length : 0; }   /* 보이는 태스크가 있는 미션 수 */
   function misView() { return S.tkView !== "status"; }
   function misOrder(arr) { var o = bySt(arr); return o.doing.concat(o.todo, o.hold, o.done); }
   function misSecs(name, ts, wide, rowOpt) {
     var ms = missionsOf(name); if (!ms.length) return "";
-    var G = MISSION.group(ms, ts), all = G.groups.concat(G.none.length ? [{ name: "", tasks: G.none, missing: [], none: true }] : []);
+    var G = MISSION.group(ms, ts), A = archSplit(name, G.none);
+    var all = G.groups.concat(A.groups.map(function (g) { return { name: g.name, tasks: g.tasks, missing: [], am: true }; }), A.none.length ? [{ name: "", tasks: A.none, missing: [], none: true }] : []);
     var hasDoing = all.some(function (g) { return g.tasks.some(function (t) { return stLive(t) === "doing"; }); }), firstOpen = -1;
     all.forEach(function (g, i) { if (firstOpen < 0 && g.tasks.some(function (t) { var s2 = stLive(t); return s2 === "doing" || s2 === "todo"; })) firstOpen = i; });
     var ro = Object.assign({ st: true }, rowOpt || {});
     return '<div class="tkms">' + all.map(function (g, i) {
       if (!g.tasks.length) return "";   /* 빈 미션은 숨김 — 거르기로 빠졌거나 보관된 지난 일만 걸린 미션 */
       var o = bySt(g.tasks), n = g.tasks.length, def = wide || o.doing.length > 0 || (!hasDoing && i === firstOpen);
-      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : "🎯 " + esc(g.name)) + "</span>" + '<span class="stc"><span class="pill">' + (n ? o.done.length + "/" + n + " 끝" : "0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + "</span>";
+      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + esc(g.name) : "🎯 " + esc(g.name)) + "</span>" + '<span class="stc"><span class="pill">' + (n ? o.done.length + "/" + n + " 끝" : "0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + "</span>";
       var body = '<div class="tklist">' + misOrder(g.tasks).map(function (t) { return taskRow(t, ro); }).join("") + "</div>";
-      return foldHtml("tkm:" + name + ":" + (g.none ? "__none" : g.name), head, body, { flat: true, open: def, cls: "tkm" + (g.none ? " tkm-none" : "") });
+      return foldHtml("tkm:" + name + ":" + (g.none ? "__none" : g.am ? ARCH_M + g.name : g.name), head, body, { flat: true, open: def, cls: "tkm" + (g.none ? " tkm-none" : g.am ? " tkm-arch" : "") });
     }).join("") + "</div>";
   }
   function viewSeg(has) {
@@ -985,7 +1014,7 @@
   /* 딥링크 · 자세히로 갈 때 그 태스크가 실제로 보이게 — 프로젝트 묶음 · 상태 칸 · 미션 칸 · 그 줄을 함께 연다 */
   function tkReveal(t) {
     S.thOpen["tkg:" + t.group] = true; S.thOpen["tks:" + t.group + ":" + stLive(t)] = true;
-    if (missionsOf(t.group).length) S.thOpen["tkm:" + t.group + ":" + (missionOf(t) || "__none")] = true;
+    if (missionsOf(t.group).length) S.thOpen["tkm:" + t.group + ":" + (misSlot(t) || "__none")] = true;
     S.tkOpen = S.tkOpen || {}; S.tkOpen[t.key] = true;
   }
   function foldAllBar(pre) {
@@ -1142,7 +1171,7 @@
     var key = dpkKey(sc), w = S.db && !S.readOnly, pick = !!(S.dpk && S.dpk.proj === key), M = S.dpkMsg && S.dpkMsg.proj === key ? S.dpkMsg : null, myk = myScope(sc);
     var h = '<div class="row ol-acts">' + (o.go ? '<a class="btn quiet" href="' + esc(o.go) + '">' + o.goTx + "</a>" : "") +
       (o.cand ? '<button type="button" class="btn ol-day" data-act="daypkopen" data-key="' + esc(key) + '" data-sc="' + sc.kind + '" data-v="' + esc(sc.p || "") + '" data-l3="' + esc(sc.l3 || "") + '" data-m="' + esc(sc.m || "") + '" data-lbl="' + esc(o.label) + '" aria-expanded="' + pick + '"' + (w ? "" : " disabled") + ">📅 오늘에 추가</button>" : '<span class="small muted ol-none">오늘에 담을 진행 · 다음 일이 없어요</span>') +
-      myBtn(myk.kind, myk.a, myk.b, o.label, o.sub) + "</div>" + myMsgAt(myId(myk.kind, myk.a, myk.b));
+      (o.noMy ? "" : myBtn(myk.kind, myk.a, myk.b, o.label, o.sub)) + "</div>" + (o.noMy ? "" : myMsgAt(myId(myk.kind, myk.a, myk.b)));   /* noMy — 보관 미션 칸(내 바로가기 자리 주소가 없음) */
     if (M) h += '<p class="dq-msg dpk-msg' + (M.err ? " err" : "") + '" role="status">' + esc(M.t) + (M.undo && S.dayUndo === M.undo ? ' <button type="button" class="btn quiet" data-act="daypkundo">되돌리기</button>' : "") + (!M.err ? ' <a href="#today/day">오늘 보기 →</a>' : "") + "</p>";
     return h + (pick ? dayPkHtml(S.dpk) : "");
   }
@@ -1188,7 +1217,8 @@
   function olMisL(n, x, c) {   /* 허브(또는 단독 · 미분류 묶음) 하나 → 미션 층 칸들. { h, idle(열린 일 없는 허브), gone(다 끝낸 미션 수), n(미션 수 — 「미션 없이」 · 단독 · 미분류 빼고) } */
     var ts = c.g.by[n] || [], all = c.gA.by[n] || [], real = isRealProj(n), solo = isSoloG(n), ms = real ? missionsOf(n) : [], out = { h: "", idle: null, gone: 0, n: 0 };
     var G = ms.length ? MISSION.group(ms, ts) : null, GA = ms.length ? MISSION.group(ms, all) : null;
-    /* 볼트 「## 미션」에 적혔지만 태스크가 하나도 없는 미션 — 기본 계층(거르기 없음 · 보관 아님)에서만 제목 + 「태스크 없음」 한 줄(2026-12-20 정정 「확정된 빈 미션도 보여 줘」) */
+    /* 볼트 「## 미션」에 적혔지만 이 목록에 태스크가 하나도 없는 미션 — 기본 계층(거르기 없음 · 보관 아님)에서만 한 줄(.ol-mrow, 2026-12-20 정정 「확정된 빈 미션도 보여 줘」).
+       링크가 아예 없으면 「태스크 없음」(.ol-mempty), 링크가 있으면 맥이 센 완료 · 보관 기록(misShut) · 나머지는 「미확인」 — 링크가 있는데 「태스크 없음」으로 보이지 않게(2026-12-20 라이브 검수) */
     var showEmpty = !c.wide && !c.arch;
     var hasEmpty = showEmpty && !!GA && GA.groups.some(function (z) { return !z.tasks.length; });
     if (!ts.length && !hasEmpty) { if (real && !c.wide) out.idle = { n: n, fa: flowOf(all) }; return out; }
@@ -1200,25 +1230,36 @@
       GA.groups.forEach(function (z, i) {   /* 허브에 적힌 미션 차례 그대로 */
         var q = G.groups[i];
         if (q.tasks.length) gs.push({ name: q.name, tasks: q.tasks, all: z.tasks });
-        else if (!z.tasks.length) { if (showEmpty) gs.push({ name: z.name, empty: true, miss: z.missing.length }); }
+        else if (!z.tasks.length) { if (showEmpty) gs.push({ name: z.name, empty: true, links: z.missing.length }); }
         else if (c.f.st === "open" && !c.wide) out.gone++;
       });
-      if (G.none.length) gs.push({ name: "", none: true, tasks: G.none, all: GA.none });
-    } else gs = [{ name: "", none: true, tasks: ts, all: all }];
-    out.n = real ? gs.filter(function (q) { return !q.none; }).length : 0;
+    }
+    var noneTs = G ? G.none : ts, noneAll = GA ? GA.none : all, am = real ? archMissionsOf(n) : [];
+    if (am.length) {   /* 보관한 미션 — 「미션 없이」와 따로, 허브 차례 · 미션 수 밖 */
+      var AG = MISSION.group(am, noneTs), AGA = MISSION.group(am, noneAll);
+      AGA.groups.forEach(function (z, i) { var q = AG.groups[i]; if (q.tasks.length) gs.push({ name: q.name, am: true, tasks: q.tasks, all: z.tasks }); });
+      noneTs = AG.none; noneAll = AGA.none;
+    }
+    if (noneTs.length) gs.push({ name: "", none: true, tasks: noneTs, all: noneAll });
+    out.n = real ? gs.filter(function (q) { return !q.none && !q.am; }).length : 0;
     out.h = gs.map(function (q) {
-      var key = olKey("m", n, q.none ? "__none" : q.name);
-      if (q.empty) return '<div class="ol-m ol-mempty" id="' + olId(key) + '" tabindex="-1"><span class="ol-hd"><span class="ol-lv">미션</span><b class="ol-name">🎯 ' + esc(q.name) + '</b><span class="pill">태스크 없음</span></span>' +
-        (tag ? '<span class="ol-tags">' + tag + "</span>" : "") + (q.miss ? '<span class="small muted">허브에 적힌 태스크 ' + q.miss + "개는 이 허브 태스크 목록에 없어요</span>" : "") +
-        '<a class="ol-ego small" href="#work/p/' + esc(encodeURIComponent(n)) + '">허브 자세히 →</a></div>';
-      var mo = bySt(q.tasks), ma = bySt(q.all), sc = { kind: "m", p: n, m: q.none ? "" : q.name };
-      var nm = solo ? "📌 " + esc(grpLabel(n)) : !real ? "🗂 " + esc(n) : q.none ? "📎 " + NO_MIS : "🎯 " + esc(q.name);
-      var lbl = !real ? grpLabel(n) : q.none ? NO_MIS : q.name;
-      var head = '<span class="ol-hd">' + (real && !q.none ? '<span class="ol-lv">미션</span>' : "") + '<b class="ol-name">' + nm + '</b><span class="pill">' + ma.done.length + "/" + q.all.length + " 끝</span>" + stPills(mo) + "</span>" +
+      var key = olKey("m", n, q.none ? "__none" : q.am ? ARCH_M + q.name : q.name);
+      if (q.empty) {
+        var sh = misShut(n, q.name, q.links), pl = !q.links ? '<span class="pill">태스크 없음</span>' :
+          (sh.d ? '<span class="pill">완료 ' + sh.d + "개</span>" : "") + (sh.a ? '<span class="pill">보관 기록' + (sh.d || sh.u ? " " : "만 ") + sh.a + "개</span>" : "") + (sh.u ? '<span class="pill warn">미확인 ' + sh.u + "개</span>" : "");
+        return '<div class="ol-m ol-mrow ' + (!q.links ? "ol-mempty" : sh.u ? "ol-munk" : "ol-mshut") + '" id="' + olId(key) + '" tabindex="-1"><span class="ol-hd"><span class="ol-lv">미션</span><b class="ol-name">🎯 ' + esc(q.name) + "</b>" + pl + "</span>" +
+          (tag ? '<span class="ol-tags">' + tag + "</span>" : "") +
+          (q.links ? '<span class="small muted">' + (sh.u ? "허브에 적힌 태스크 " + sh.u + "개를 지금 목록과 맥 기록에서 확인하지 못했어요 — 볼트 원문에서 확인해요" : "열린 일 없음") + "</span>" : "") +
+          '<a class="ol-ego small" href="#work/p/' + esc(encodeURIComponent(n)) + '">허브 자세히 →</a></div>';
+      }
+      var mo = bySt(q.tasks), ma = bySt(q.all), sc = { kind: "m", p: n, m: q.none ? "" : q.am ? ARCH_M + q.name : q.name };
+      var nm = solo ? "📌 " + esc(grpLabel(n)) : !real ? "🗂 " + esc(n) : q.none ? "📎 " + NO_MIS : q.am ? "🗄 " + esc(q.name) : "🎯 " + esc(q.name);
+      var lbl = !real ? grpLabel(n) : q.none ? NO_MIS : q.am ? "보관한 미션 · " + q.name : q.name;
+      var head = '<span class="ol-hd">' + (real && !q.none ? '<span class="ol-lv">' + (q.am ? "보관한 미션" : "미션") + "</span>" : "") + '<b class="ol-name">' + nm + '</b><span class="pill">' + ma.done.length + "/" + q.all.length + " 끝</span>" + stPills(mo) + "</span>" +
         (tag ? '<span class="ol-tags">' + tag + "</span>" : "") + olPick(flowOf(q.tasks));
-      var body = olActs(sc, { label: lbl, sub: real ? "📁 " + n : solo ? SOLO_NOTE : "프로젝트 밖", go: "#work/p/" + encodeURIComponent(n), goTx: real ? "허브 자세히 →" : solo ? "단독 태스크 자세히 →" : "미분류 자세히 →", cand: olOpenable(q.all) });
-      if (!olPicking(sc)) body += (real ? "" : '<p class="small muted ol-note">' + (solo ? SOLO_NOTE : MISC_NOTE) + "</p>") + olTasks(q.tasks);
-      return olNode(key, head, body, { lv: "m", open: c.wide || olOpenable(q.tasks) > 0, cls: (q.none ? "ol-mnone" : "") + (solo ? " ol-solo" : !real ? " ol-misc" : "") + (c.arch ? " ol-archp" : "") });
+      var body = olActs(sc, { label: lbl, sub: real ? "📁 " + n : solo ? SOLO_NOTE : "프로젝트 밖", go: "#work/p/" + encodeURIComponent(n), goTx: real ? "허브 자세히 →" : solo ? "단독 태스크 자세히 →" : "미분류 자세히 →", cand: olOpenable(q.all), noMy: q.am });
+      if (!olPicking(sc)) body += (real ? q.am ? '<p class="small muted ol-note">' + AMIS_NOTE + "</p>" : "" : '<p class="small muted ol-note">' + (solo ? SOLO_NOTE : MISC_NOTE) + "</p>") + olTasks(q.tasks);
+      return olNode(key, head, body, { lv: "m", open: c.wide || olOpenable(q.tasks) > 0, cls: (q.none ? "ol-mnone" : q.am ? "ol-amis" : "") + (solo ? " ol-solo" : !real ? " ol-misc" : "") + (c.arch ? " ol-archp" : "") });
     }).join("");
     return out;
   }
@@ -1366,9 +1407,9 @@
     var slot = at.l3 != null ? at.l3 : !isRealProj(at.p) ? L3.OUT : l3SlotG(at.p), cur0 = l3Cur(), f0 = olF(), chg = [];
     if (cur0 && cur0 !== slot) { S.l3sel = { v: "" }; chg.push("L3 " + (cur0 === L3.OUT ? "L3 밖" : cur0) + " 풂"); }   /* 다른 L3 만 보던 중이면 풀기 */
     var T = at.l3 != null ? list.filter(function (t) { return dayPkIs({ kind: "l3", l3: at.l3 }, t); })
-      : list.filter(function (t) { return t.group === at.p && (missionOf(t) || "") === at.m; });
+      : list.filter(function (t) { return t.group === at.p && misSlot(t) === at.m; });
     var pass = function (f) { return T.some(function (t) { return olOk(t, f, "l3"); }); };
-    /* L3 칸은 넓게 거를 때만 걸린 태스크가 있어야 그려지고, 미션 칸은 늘 걸린 태스크가 있어야 그려진다 — 태스크 없는 미션은 기본 계층에만 「태스크 없음」 줄(.ol-mempty)로 그려지므로 처음 값으로(olRelax), 못 그리면 위 칸으로 */
+    /* L3 칸은 넓게 거를 때만 걸린 태스크가 있어야 그려지고, 미션 칸은 늘 걸린 태스크가 있어야 그려진다 — 태스크 없는 미션은 기본 계층에만 한 줄(.ol-mrow — 태스크 없음 · 완료 · 보관 기록 · 미확인)로 그려지므로 처음 값으로(olRelax), 못 그리면 위 칸으로 */
     var need = at.l3 != null ? olWide(f0) && !pass(f0) : T.length ? !pass(f0) : olWide(f0);
     if (need) {
       var nf = olRelax(T, f0);
@@ -1383,7 +1424,7 @@
       var el = null; for (var i = keys.length - 1; i >= 0 && !el; i--) el = document.getElementById(olId(keys[i]));   /* 빈 미션이면 그 위 칸으로 */
       if (!el) return;
       el.scrollIntoView({ block: "start" }); el.classList.add("ol-hit"); setTimeout(function () { el.classList.remove("ol-hit"); }, 2400);
-      var hb = el.querySelector(".fhead") || (el.classList.contains("ol-mempty") ? el : null); if (hb) try { hb.focus({ preventScroll: true }); } catch (e) {}
+      var hb = el.querySelector(".fhead") || (el.classList.contains("ol-mrow") ? el : null); if (hb) try { hb.focus({ preventScroll: true }); } catch (e) {}
     }, 60);
     return { jump: keys[keys.length - 1] };
   }

@@ -10,15 +10,18 @@
    parse(본문, tkey) → [{ name, keys: [태스크 열쇠…] }]  — 미션 차례 · 태스크 차례 그대로, 같은 미션 안 같은 열쇠는 한 번
    group(미션들, 태스크들(.key)) → { groups: [{ name, tasks, missing: [열쇠] }], none: [미지정 태스크] }
      태스크는 처음 나온 미션 하나에만(두 미션에 적혀도 중복 없음), 어느 미션에도 없으면 미지정 — 빠지는 태스크 없음.
-     missing = 미션에 적혔지만 이 태스크 목록에 없는 열쇠(다른 프로젝트 소속이거나 이름이 다름). ---------- */
+     missing = 미션에 적혔지만 이 태스크 목록에 없는 열쇠(다른 프로젝트 소속이거나 이름이 다름).
+   parseArch(본문, tkey) — 「## 보관한 미션」 절(2026-12-20 동욱 「AI 도구 갖추기 미션 보관」 · 태스크 소속은 허브 그대로)을 같은 모양으로.
+     제목 끝 「 — 2026-12-20 보관」은 이름에서 뺀다. 미션 수에는 넣지 않는다(홈이 「미션 없이 하는 일」과 따로 보관 미션 이름으로만 묶음). ---------- */
 var MISSION = (function () {
   function defKey(s) { return String(s || "").replace(/^T-/, "").replace(/\s+/g, " ").trim(); }
-  function parse(body, tkey) {
-    tkey = tkey || defKey;
+  var SEC = /^미션(\s|$|[:：·(（])/, SEC_ARCH = /^보관한\s*미션(\s|$|[:：·(（])/;
+  function parse(body, tkey, sec) {
+    tkey = tkey || defKey; sec = sec || SEC;
     var out = [], cur = null, inSec = false, seen = null;
     String(body || "").split(/\r?\n/).forEach(function (ln) {
       var h2 = /^\s{0,3}##(?!#)\s*(.*?)\s*#*\s*$/.exec(ln);
-      if (h2) { inSec = /^미션(\s|$|[:：·(（])/.test(h2[1]); cur = null; return; }
+      if (h2) { inSec = sec.test(h2[1]); cur = null; return; }
       if (!inSec) return;
       var h3 = /^\s{0,3}###(?!#)\s*(.*?)\s*#*\s*$/.exec(ln);
       if (h3) { var nm = h3[1].trim(); if (!nm) { cur = null; return; } cur = { name: nm, keys: [] }; seen = {}; out.push(cur); return; }
@@ -46,6 +49,9 @@ var MISSION = (function () {
     (tasks || []).forEach(function (t) { if (t && t.key && !used[t.key] && !seen[t.key]) { seen[t.key] = 1; none.push(t); } });
     return { groups: groups, none: none };
   }
-  return { parse: parse, group: group };
+  function parseArch(body, tkey) {
+    return parse(body, tkey, SEC_ARCH).map(function (m) { return { name: m.name.replace(/\s*[—–-]+\s*(\d{4}-\d\d-\d\d\s*)?보관\s*$/, "").trim() || m.name, keys: m.keys }; });
+  }
+  return { parse: parse, parseArch: parseArch, group: group };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = MISSION;

@@ -25,7 +25,8 @@
    34 ⭐ 내 바로가기 — 칸 · 태스크 줄 ☆ → marks/myapps · 앱 모음 맨 위 · 이름 고치기 · 빼기(확인 · 되돌리기) · 저장 실패 되돌림 · 그 자리로 다시 들어가기(#work/l3 · #work/m) · 못 찾음 안내 (허브 ☆ · 📅 는 허브 자세히 #work/p/<허브>)
    37 거르기로 숨은 바로가기(L3 · 미션) — 가리는 거르기만 풀고 안내 38 접은 뒤 오늘 탭 다녀오기 · 같은 주소 재클릭 · 뒤로/앞으로 · 태스크 주소도 매번 다시 펼침, 평소 다시 그리기는 접은 그대로
    39 단계별 보기 오늘에 추가 — 옆 거르기에 맞는 일만 · 모두 고르기 수 · 숨긴 수 · 거르기 밖도 보기 · 빈 상태 · 폰 390
-   40 L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크 한 열(2026-12-20 정정) — L1 카드 · L2 차례 · L2 미정 · 돕는 역할 · 허브 층 없음 · 열린 일 없는 허브 링크 · 태스크 없는 미션 줄 · 「미션 없이」는 미션 수 밖 · 폰 첫 화면에 L3 · 바로 가기가 위 고정 단추에 안 가림 · 거르기 · 멈춘 칸은 뒤 · PC 거르기 왼쪽 */
+   40 L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크 한 열(2026-12-20 정정) — L1 카드 · L2 차례 · L2 미정 · 돕는 역할 · 허브 층 없음 · 열린 일 없는 허브 링크 · 태스크 없는 미션 줄 · 「미션 없이」는 미션 수 밖 · 폰 첫 화면에 L3 · 바로 가기가 위 고정 단추에 안 가림 · 거르기 · 멈춘 칸은 뒤 · PC 거르기 왼쪽
+   41 라이브 검수(2026-12-20) — 목록에 없는 링크 미션: 맥 수(l3.hubs.mc)로 「완료 n개」 · 「보관 기록만 n개」, 확증 없으면 「미확인 n개」(「태스크 없음」은 링크가 아예 없는 미션만) · 보관한 미션(amis · 프로젝트 문서 본문)은 「미션 없이」와 따로 이름과 함께 · 미션 수 밖 · 오늘에 추가 범위 · 허브 자세히도 같은 묶음 · 폰 390 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -2034,7 +2035,7 @@ await test(40, "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크 �
   /* 태스크 없는 확정 미션 — 기본 계층에 제목 + 「태스크 없음」(허브 미션 차례) · 「미션 없이」 칸은 「미션」 이름표 · 미션 수에서 빠짐(2026-12-20 정정) */
   const e = await ev(`(() => {
     const L = ${olN("ol:l3:을목표")}, G = ${olN("ol:l3:갑목표")}, cnt = (n) => +((n.querySelector(':scope > .fhead .pill') || {}).textContent || "x").replace(/\\D/g, "");
-    const named = (n) => [...n.querySelectorAll('.ol-m > .fhead')].filter(b => !b.dataset.k.endsWith(":__none")).length + n.querySelectorAll('.ol-mempty').length;
+    const named = (n) => [...n.querySelectorAll('.ol-m:not(.ol-amis) > .fhead')].filter(b => !b.dataset.k.endsWith(":__none")).length + n.querySelectorAll('.ol-mrow').length;
     const none = document.querySelector('.ol-tree .ol-mnone:not(.ol-solo):not(.ol-misc)');
     return { empty: [...L.querySelectorAll('.ol-mempty')].map(x => x.textContent + "|" + x.querySelector('a').getAttribute('href')), idle: [...L.querySelectorAll('.ol-ilink')].map(a => a.textContent),
       lCnt: cnt(L), lNamed: named(L), gCnt: cnt(G), gNamed: named(G), none: none ? none.querySelector(':scope > .fhead').textContent : null, noneLv: none ? !!none.querySelector(':scope > .fhead .ol-lv') : null };
@@ -2044,7 +2045,7 @@ await test(40, "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크 �
   ok(e.lCnt === e.lNamed && e.lNamed >= 2 && e.gCnt === e.gNamed, "L3 머리 미션 수 = 이름 있는 미션(빈 미션 포함 · 미션 없이 칸 빼고): " + JSON.stringify(e));
   ok(e.none && /미션 없이/.test(e.none) && !e.noneLv, "「미션 없이」 칸에 「미션」 층 이름표가 없어야 함: " + JSON.stringify(e));
   await ev(`(document.querySelector('.ol-chips [data-g="st"][data-v="all"]').click(), true)`); await sleep(250);
-  ok(await ev(`!document.querySelector('.ol-mempty')`), "거르기를 걸면 빈 미션 줄은 숨어야 함");
+  ok(await ev(`!document.querySelector('.ol-mrow')`), "거르기를 걸면 빈 미션 줄은 숨어야 함");
   await ev(`(document.querySelector('[data-act="olfclear"]').click(), true)`); await sleep(250);
   await home("#work/m/" + encodeURIComponent("미션만 허브") + "/" + encodeURIComponent("빈 미션 둘"), false);
   await sleep(300);
@@ -2070,6 +2071,69 @@ await test(40, "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크 �
   await size(1280, 900); await home("#work", false);
   ok(await ev(`document.querySelector('.ol-side').getBoundingClientRect().left < document.querySelector('.ol-tree').getBoundingClientRect().left`), "PC 에선 거르기가 왼쪽 그대로");
   await shot("40-l1-l3-pc");
+  await ev(`(window.__fakeRemoteSet("snapshot/main", ${JSON.stringify(SEED["snapshot/main"])}), window.__fakeRemoteSet("proj/p1", ${JSON.stringify(SEED["proj/p1"])}), true)`);
+});
+
+await test(41, "라이브 검수 — 목록에 없는 링크 미션은 완료 · 보관 기록 · 미확인으로(빈 미션 아님) · 보관한 미션은 「미션 없이」와 따로 이름과 함께 · 미션 수 밖 · 오늘에 추가 범위 · 허브 자세히 · 폰", async () => {
+  const H = "라 허브", base = olSnap();
+  const mis = "## 미션\n### 닫힌 미션\n- [[T-닫힌 일]]\n### 보관 기록 미션\n- [[T-옛 일 하나]]\n- [[T-옛 일 둘]]\n### 모르는 미션\n- [[T-어디에도 없는 일]]\n### 빈 미션 넷\n### 열린 미션\n- [[T-열린 미션 일]]";
+  const amis = "## 보관한 미션\n### 옛 도구 미션 — 2026-12-20 보관\n- [[T-보관미션 일]] — 보류\n- [[T-보관미션 할일]]";
+  const hubR = (more) => ({ l3: "을목표", st: "진행", arch: "", due: "", goal: "", mis, amis, mc: { "닫힌 미션": { d: 1 }, "보관 기록 미션": { a: 2 } }, ...(more || {}) });
+  const tk = (title, status) => ({ title: "T-" + title, project: H, status, due: "", done: 0, total: 0, next: "" });
+  const snapOf = (hub) => ({ ...base, tasks: [...base.tasks, tk("열린 미션 일", "할일"), tk("보관미션 일", "보류"), tk("보관미션 할일", "할일"), tk("그냥 일", "할일")], l3: { ...base.l3, hubs: { ...base.l3.hubs, [H]: hub } } });
+  const p1 = { ...olP1(), body: olP1().body + "## 보관한 미션\n### 가 옛 미션 — 2026-12-20 보관\n- [[T-끝난 일 둘]]\n" };
+  await home("#work");
+  await ev(`(window.__fakeRemoteSet("snapshot/main", ${JSON.stringify(snapOf(hubR()))}), window.__fakeRemoteSet("proj/p1", ${JSON.stringify(p1)}), true)`);
+  await waitFor(`${olN("ol:m:" + H + ":열린 미션")}`, 6000, "라 허브 미션 칸");
+  const rows = () => ev(`[...${olN("ol:l3:을목표")}.querySelectorAll('.ol-mrow')].map(x => ({ cls: x.className.replace(/\\s+/g, " "), t: x.textContent }))`);
+  const r = await rows(), by = (n) => r.find(x => x.t.includes("🎯 " + n));
+  ok(r.length === 4, "링크만 있거나 빈 미션 줄 넷: " + JSON.stringify(r));
+  ok(/ol-mshut/.test(by("닫힌 미션").cls) && /완료 1개/.test(by("닫힌 미션").t) && /열린 일 없음/.test(by("닫힌 미션").t) && !/태스크 없음/.test(by("닫힌 미션").t), "완료만 있는 미션은 빈 미션이 아님: " + JSON.stringify(by("닫힌 미션")));
+  ok(/ol-mshut/.test(by("보관 기록 미션").cls) && /보관 기록만 2개/.test(by("보관 기록 미션").t) && !/태스크 없음/.test(by("보관 기록 미션").t), "보관 기록만: " + JSON.stringify(by("보관 기록 미션")));
+  ok(/ol-munk/.test(by("모르는 미션").cls) && /미확인 1개/.test(by("모르는 미션").t) && !/태스크 없음/.test(by("모르는 미션").t), "확증 없는 링크는 미확인: " + JSON.stringify(by("모르는 미션")));
+  ok(/ol-mempty/.test(by("빈 미션 넷").cls) && /태스크 없음/.test(by("빈 미션 넷").t), "링크가 아예 없는 미션만 태스크 없음: " + JSON.stringify(by("빈 미션 넷")));
+  const g = await ev(`(() => {
+    const L = ${olN("ol:l3:을목표")}, am = ${olN("ol:m:" + H + ":__arch:옛 도구 미션")}, none = ${olN("ol:m:" + H + ":__none")};
+    const rowsOf = (n) => n ? [...n.querySelectorAll('.tk-t')].map(x => x.textContent) : null;
+    const named = [...L.querySelectorAll('.ol-m:not(.ol-amis) > .fhead')].filter(b => !b.dataset.k.endsWith(":__none")).length + L.querySelectorAll('.ol-mrow').length;
+    const order = [...L.querySelectorAll('.ol-m')].filter(n => n.querySelector('.ol-hub, .ol-tags') && n.textContent.includes("📁 ${H}")).map(n => (n.querySelector(':scope > .fhead .ol-name') || n.querySelector('.ol-name')).textContent);
+    return { am: am ? { cls: am.className, head: am.querySelector(':scope > .fhead').textContent, rows: rowsOf(am), my: !!am.querySelector(':scope > .fbody .ol-acts .my-b'), note: (am.querySelector('.ol-note') || {}).textContent || "" } : null,
+      none: none ? { head: none.querySelector(':scope > .fhead').textContent, rows: rowsOf(none) } : null, cnt: +(L.querySelector(':scope > .fhead .pill').textContent.replace(/\\D/g, "")), named, order };
+  })()`);
+  ok(g.am && /ol-amis/.test(g.am.cls) && /보관한 미션/.test(g.am.head) && /🗄 옛 도구 미션/.test(g.am.head) && !/2026-12-20 보관/.test(g.am.head) && g.am.rows.join("|") === "보관미션 할일|보관미션 일" && !g.am.my && /미션 수에는 안 세요/.test(g.am.note), "보관한 미션 칸(이름 · 태스크 · 내 바로가기 없음): " + JSON.stringify(g.am));
+  ok(g.none && /미션 없이/.test(g.none.head) && g.none.rows.join("|") === "그냥 일", "「미션 없이」엔 진짜 미지정만: " + JSON.stringify(g.none));
+  ok(g.cnt === 5 && g.named === 5, "L3 머리 미션 수 = 다섯(보관한 미션 · 미션 없이 빼고 · 링크만 있는 미션 넣고): " + JSON.stringify([g.cnt, g.named]));
+  ok(g.order.join("|") === "🎯 닫힌 미션|🎯 보관 기록 미션|🎯 모르는 미션|🎯 빈 미션 넷|🎯 열린 미션|🗄 옛 도구 미션|📎 미션 없이 하는 일", "차례 — 미션(허브 차례) › 보관한 미션 › 미션 없이: " + g.order.join("|"));
+  /* 오늘에 추가 — 「미션 없이」 범위엔 보관 미션 일이 안 섞이고, 보관 미션 칸은 그 칸 일만 */
+  ok(await olAct("ol:m:" + H + ":__none", "daypkopen"), "미션 없이 칸 오늘에 추가");
+  await waitFor(`document.querySelector('#dpk .dpk-i')`, 3000, "고르기");
+  ok((await dpkItems()).join("|") === "그냥 일", "미션 없이 고르기 범위: " + (await dpkItems()).join("|"));
+  await click('#dpk [data-act="daypkno"]'); await sleep(150);
+  ok(await olAct("ol:m:" + H + ":__arch:옛 도구 미션", "daypkopen"), "보관 미션 칸 오늘에 추가");
+  await waitFor(`document.querySelector('#dpk .dpk-i')`, 3000, "보관 미션 고르기");
+  ok((await dpkItems()).join("|") === "보관미션 할일", "보관 미션 고르기 범위(보류 빼고): " + (await dpkItems()).join("|"));
+  await click('#dpk [data-act="daypkno"]'); await sleep(150);
+  /* 허브 자세히(미션별 보기)도 같은 묶음 — 프로젝트 문서 본문의 보관한 미션도(가 허브: 끝난 일 둘) */
+  await home("#work/p/" + encodeURIComponent(H), false);
+  await waitFor(`document.querySelector('.tkm')`, 4000, "허브 자세히 미션 칸");
+  const d = await ev(`[...document.querySelectorAll('.tkm')].map(f => f.querySelector('.fhead').dataset.k + "=" + [...f.querySelectorAll('.tk-t')].map(x => x.textContent).join(","))`);
+  ok(d.includes("tkm:" + H + ":__arch:옛 도구 미션=보관미션 할일,보관미션 일") && d.includes("tkm:" + H + ":__none=그냥 일"), "허브 자세히 보관 미션 · 미션 없이: " + JSON.stringify(d));
+  ok(await ev(`/🗄 보관한 미션 · 옛 도구 미션/.test(document.getElementById('app').textContent)`), "허브 자세히 보관 미션 이름");
+  await home("#work/p/" + encodeURIComponent(P_GA), false);
+  await waitFor(`document.querySelector('.tkm')`, 4000, "가 허브 미션 칸");
+  ok(await ev(`!![...document.querySelectorAll('.tkm > .fhead')].find(b => b.dataset.k === ${JSON.stringify("tkm:" + P_GA + ":__arch:가 옛 미션")})`), "프로젝트 문서 본문의 「## 보관한 미션」도 따로 묶임");
+  /* 맥 수(mc)가 아직 없으면(옛 동기화) — 링크가 있는 미션은 「태스크 없음」이 아니라 「미확인」 */
+  await home("#work", false);
+  await ev(`(window.__fakeRemoteSet("snapshot/main", ${JSON.stringify(snapOf(hubR({ mc: undefined })))}), true)`);
+  await waitFor(`!/완료 1개/.test(${olN("ol:l3:을목표")}.textContent)`, 5000, "mc 없는 자료");
+  const r2 = await rows();
+  ok(r2.filter(x => /ol-munk/.test(x.cls)).length === 3 && r2.filter(x => /태스크 없음/.test(x.t)).length === 1 && /미확인 2개/.test(r2.find(x => x.t.includes("보관 기록 미션")).t), "맥 수 없으면 미확인: " + JSON.stringify(r2));
+  /* 폰 390 — 줄 넘침 · 가림 없음 */
+  await size(390, 844, true); await home("#work", false); await waitFor(`${olN("ol:m:" + H + ":열린 미션")}`, 5000, "폰");
+  const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll('.ol-mrow')].filter(x => x.getBoundingClientRect().right > innerWidth + 0.5).length })`);
+  ok(pm.over <= 0 && !pm.wide, "폰 390 넘침: " + JSON.stringify(pm));
+  await shot("41-mission-rows-390");
+  await size(1280, 900);
   await ev(`(window.__fakeRemoteSet("snapshot/main", ${JSON.stringify(SEED["snapshot/main"])}), window.__fakeRemoteSet("proj/p1", ${JSON.stringify(SEED["proj/p1"])}), true)`);
 });
 

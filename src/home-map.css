@@ -403,7 +403,7 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .ol-sh { margin: 0; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 @media (pointer: coarse), (max-width: 520px) { .ol-ilink, .ol-fnow .linkish { min-height: 44px; } }
 /* 태스크 없는 미션(볼트 「## 미션」에 제목만) — 접기 칸 모양의 한 줄, 펼칠 속 없음(2026-12-20) */
-.ol-mempty { display: grid; gap: 4px; padding: 10px 14px; border: 1px solid var(--line); border-left: 2px dashed var(--line); border-radius: 12px; background: var(--bg); min-width: 0; }
-.ol-mempty .ol-name { font-weight: 600; }
+.ol-mrow { display: grid; gap: 4px; padding: 10px 14px; border: 1px solid var(--line); border-left: 2px dashed var(--line); border-radius: 12px; background: var(--bg); min-width: 0; }
+.ol-mrow .ol-name { font-weight: 600; }
 .ol-ego { justify-self: start; display: inline-flex; align-items: center; min-height: 36px; color: var(--accent); font-weight: 600; text-decoration: none; }
 @media (pointer: coarse), (max-width: 520px) { .ol-ego { min-height: 44px; } }

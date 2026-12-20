@@ -1245,7 +1245,7 @@
   function dpkKey(sc) { return sc.kind === "m" ? "\u241Fm\u241F" + sc.p + "\u241F" + sc.m : sc.kind === "l3" ? "\u241Fl3\u241F" + sc.l3 : sc.p; }
   function dayPkScope(K) { return (K && K.sc) || { kind: "p", p: K ? K.proj : "" }; }
   function dayPkIs(sc, t) {   /* 이 태스크가 그 범위 안인가 — 보관 프로젝트는 L3 범위에서 뺀다(단계별 보기와 같은 셈) */
-    if (sc.kind === "m") return t.group === sc.p && (missionOf(t) || "") === sc.m;
+    if (sc.kind === "m") return t.group === sc.p && misSlot(t) === sc.m;   /* 보관 미션 칸은 ARCH_M + 이름 · 「미션 없이」(빈 값)는 보관 미션 태스크를 빼고 */
     if (sc.kind === "l3") return !archOf(t.group) && l3SlotG(t.group) === sc.l3;
     return t.group === sc.p;
   }
@@ -1257,10 +1257,10 @@
     var byMis = function (p, ts, pre) {
       var ms = missionsOf(p), out = [];
       if (!ms.length) return ts.length ? [{ id: p + "\u241F", head: pre ? pre : "", tasks: misOrder(ts) }] : [];
-      var G = MISSION.group(ms, ts);
-      G.groups.concat(G.none.length ? [{ name: "", tasks: G.none, none: true }] : []).forEach(function (g) {
+      var G = MISSION.group(ms, ts), A = archSplit(p, G.none);
+      G.groups.concat(A.groups.map(function (g) { return { name: ARCH_M + g.name, am: g.name, tasks: g.tasks }; }), A.none.length ? [{ name: "", tasks: A.none, none: true }] : []).forEach(function (g) {
         if (!g.tasks.length) return;
-        out.push({ id: p + "\u241F" + g.name, head: (pre ? pre + " › " : "") + (g.none ? "📎 " + NO_MIS : "🎯 " + g.name), tasks: misOrder(g.tasks) });
+        out.push({ id: p + "\u241F" + g.name, head: (pre ? pre + " › " : "") + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + g.am : "🎯 " + g.name), tasks: misOrder(g.tasks) });
       });
       return out;
     };
