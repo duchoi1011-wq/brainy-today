@@ -1,7 +1,16 @@
 /* 오늘 탭 상단 탭 바 (2026-12-20 동욱: 오늘 · 확인(예약·후크·결산)과 아침 · 하루 결산 · 주간 결산 · 월간 결산을 오늘 탭 위에 구분·통합)
+   2026-12-20 재정리 (동욱 「주간 일간 아침은 한 탭 안을 볼 수 있게 … 따로 귀찮게」): 위 줄은 목적 3개(▶ 오늘 실행 · 🗂 브리핑·결산 · ✅ 확인)만,
+   아침 · 하루 · 주간 · 월간은 「브리핑·결산」 안의 두 번째 줄에서 고른다. 주소(#today/morning|daily|weekly|monthly · #today/confirm)와 배지는 그대로.
    순수 계산 — 브라우저(window.BRIEF)와 Node 단위 시험 둘 다에서 돈다. */
 (function (root) {
   "use strict";
+  /* 위 줄 — 목적별 3개 */
+  var TOP = [
+    { id: "today", icon: "🎯", label: "오늘 실행", full: "오늘 실행 — 루틴 · 바로 기록 · 추천 · 진행" },
+    { id: "brief", icon: "🗂", label: "브리핑·결산", full: "브리핑 · 결산 — 아침 · 하루 · 주간 · 월간" },
+    { id: "confirm", icon: "✅", label: "확인", full: "확인 — 결산 대기 · 예약 · 후크" }
+  ];
+  /* 브리핑·결산 안 두 번째 줄 */
   var TABS = [
     { id: "today", icon: "", label: "오늘", full: "오늘", group: "main" },
     { id: "confirm", icon: "✅", label: "확인", full: "확인", group: "main" },
@@ -10,9 +19,13 @@
     { id: "weekly", icon: "📅", label: "주간", full: "주간 결산", group: "settle" },
     { id: "monthly", icon: "🗓", label: "월간", full: "월간 결산", group: "settle" }
   ];
+  var SUBS = TABS.filter(function (x) { return x.group === "settle"; });
   var KEYS = TABS.map(function (x) { return x.id; });
   var SUB_KEYS = ["confirm", "morning", "daily", "weekly", "monthly"];
   var SETTLE_KEYS = ["morning", "daily", "weekly", "monthly"];
+
+  /* 지금 보기(today · confirm · morning …) → 위 줄 칸(today · brief · confirm) */
+  function topOf(v) { return SETTLE_KEYS.indexOf(v) >= 0 ? "brief" : v === "confirm" ? "confirm" : "today"; }
 
   function fromHash(hash) {
     var s = String(hash || "");
@@ -92,7 +105,24 @@
     return out;
   }
 
+  /* 「브리핑·결산」 위 줄 배지 — 안쪽에서 답을 기다리거나(아침 대기) 새로 올라온 결산 수 */
+  function briefState(st) {
+    var n = SETTLE_KEYS.filter(function (k) { return st && st[k] && st[k].tone === "accent"; });
+    if (!n.length) return { badge: "", tone: "", aria: "" };
+    return { badge: String(n.length), tone: "accent", aria: "새로 볼 것 " + n.length + "개 (" + n.map(function (k) { return SUBS.filter(function (x) { return x.id === k; })[0].full; }).join(" · ") + ")" };
+  }
+  /* 「브리핑·결산」을 누르면 열 칸 — 답을 기다리는 아침 → 새로 올라온 하루 · 주간 · 월간 → 마지막에 본 칸 → 아침 */
+  function pickSub(st, last) {
+    for (var i = 0; i < SETTLE_KEYS.length; i++) { var k = SETTLE_KEYS[i]; if (st && st[k] && st[k].tone === "accent") return k; }
+    return SETTLE_KEYS.indexOf(last) >= 0 ? last : "morning";
+  }
+
   var api = {
+    TOP: TOP,
+    SUBS: SUBS,
+    topOf: topOf,
+    briefState: briefState,
+    pickSub: pickSub,
     TABS: TABS,
     KEYS: KEYS,
     SUB_KEYS: SUB_KEYS,

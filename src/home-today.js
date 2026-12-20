@@ -7,30 +7,34 @@
     var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic" aria-pressed="' + !!S.dayListen + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : "🎤 오늘 할 일 말하기") + "</button>" +
       ((m && canSpeak) ? '<button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button>" : "") + "</div>";
     var h = headView(title, sub, topActs) + statusNotice();
-    /* 상단 오늘 · 확인 | 브리핑 · 결산 탭 (2026-12-20 동욱: 확인과 아침·하루·주간·월간 결산을 오늘 탭 위에 구분·통합) */
+    /* 상단 목적별 탭 — ▶ 오늘 실행 · 🗂 브리핑·결산(안에서 아침 · 하루 · 주간 · 월간) · ✅ 확인 (2026-12-20 재정리) */
     h += tdTabsBar();
     var canCmd = S.db && !S.readOnly && S.mcp && cmdTriggerId();
     if (tv === "confirm") return h + viewConfirm();
     if (tv !== "today") return h + tdSettlePanel(tv, canCmd, m);
-    /* 순서 (2026-12-05 UI·UX 설계 1차 — 프로젝트/Brainy 홈/UI·UX 설계.md §5·§7): (2026-12-19부터 🔁 오늘 루틴(기본 기록 + 내 루틴) → 🗓 오늘 하루 →) 지금 한 걸음 → A·B 태스크 → 오늘 기록(접힘) → 앱 모음(맨 아래 공통) */
-    /* 🗓 오늘 하루(home-day.js)가 맨 위 — 오늘 목록을 만든 뒤에는 그 칸의 「지금 할 일」이 지금 한 걸음을 대신한다(같은 자리 두 장 안 띄움).
-       완료·미룬 일을 다시 추천하지 않고, 처음 비었을 때만 예전 「지금 한 걸음」 그대로 */
-    /* 🔁 오늘 루틴이 맨 위 첫 카드(2026-12-19 동욱 「삶에서 반복적으로 진행해야 될 게 루틴이고 브레이닝홈에서 첫 체크 돼야 되는 일」) — 기존 기록 칸 + 내 루틴, 그다음 🗓 오늘 하루 */
+    /* 오늘 실행 순서 (2026-12-20 동욱 「바로 기록하는 칸 · 아침에 우선순위로 넣어준 칸 · 진행하는 칸 분류별로」 — 프로젝트/Brainy 홈/UI·UX 설계.md §5):
+       바로가기 줄(루틴 · 기록 · 추천 · 진행 수) → 🔁 오늘 루틴(첫 체크 그대로) → 🗓 오늘 하루(#today-day = ✍ 바로 기록 · ☀️ 아침 추천 · ▶ 진행 세 칸)
+       → 더 보기(확인 한 줄 · 멈춘 프로젝트 · A·B 태스크 · 오늘 기록). 담기 전 제안은 추천 칸에만 둔다. */
+    h += tdJump(m);
     h += routineSection(m);
     h += daySection();
-    h += confirmLine();   /* ✅ 확인할 것이 있을 때만 한 줄 → 확인 탭 (2026-12-20 탭으로 옮김 · home-confirm.js) */
-    if (!dayItems().length) h += stepCard(m);
-    if (!m) return h + emptyMain();
+    if (!m) return h + confirmLine() + emptyMain();
+    h += '<h2 class="td-more-h" id="today-more">📚 더 보기 <span class="small muted">확인 · 멈춘 프로젝트 · 중요 태스크 · 오늘 기록</span></h2>';
+    h += confirmLine();   /* ✅ 확인할 것이 있을 때만 한 줄 → 확인 탭 (위 탭 배지와 같은 수 · 무엇이 남았는지 글로) */
     h += stallLine();   /* 멈춘 프로젝트 한 줄 알림 → #work/tree (2026-12-19) */
-    h += todayPrioSection();   /* A · B 태스크 — 지금 한 걸음 바로 아래 (2026-12-18) */
+    h += todayPrioSection();   /* A · B 태스크 (2026-12-18) */
     h += dayNoteFold();
     return h;
   }
 
-  /* ---------- 오늘 상단 브리핑 · 결산 탭 (오늘 · 아침 · 하루 결산 · 주간 결산 · 월간 결산) ---------- */
+  /* ---------- 오늘 상단 목적별 탭 (▶ 오늘 실행 · 🗂 브리핑·결산 · ✅ 확인) + 브리핑·결산 안 두 번째 줄(아침 · 하루 · 주간 · 월간) ---------- */
   function tdCur() { return BRIEF.KEYS.indexOf(S.todayView) >= 0 ? S.todayView : "today"; }
+  function tdLastSub() { try { var v = localStorage.getItem("brainy-tdsub"); return BRIEF.SETTLE_KEYS.indexOf(v) >= 0 ? v : ""; } catch (e) { return ""; } }
   function tdGo(v, top) {
+    if (v === "brief" && BRIEF.topOf(tdCur()) === "brief") return;
+    if (v === "brief") { var glN = typeof cfGlance === "function" ? cfGlance().badge : 0; v = BRIEF.pickSub(BRIEF.tabState(S.reports, S.morning, TODAY, glN), tdLastSub()); }
     if (BRIEF.KEYS.indexOf(v) < 0) v = "today";
+    if (BRIEF.SETTLE_KEYS.indexOf(v) >= 0) { try { localStorage.setItem("brainy-tdsub", v); } catch (e) {} }
     var nh = BRIEF.hashFor(v);
     if (location.hash !== nh) { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + nh); lastHash = location.hash; } catch (e) {} }
     if (S.tab !== "today") { S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} top = true; }
@@ -38,20 +42,56 @@
     render();
     if (top) window.scrollTo(0, 0);
   }
+  function tdBadge(info, idAttr, cls) {
+    return '<span class="td-st' + (info.tone ? " " + info.tone : "") + (cls ? " " + cls : "") + '"' + (idAttr || "") + (info.badge ? "" : " hidden") + ">" + esc(info.badge || "") + "</span>";
+  }
   function tdTabsBar() {
-    var cur = tdCur(), glN = typeof cfGlance === "function" ? cfGlance().badge : 0;
-    var st = BRIEF.tabState(S.reports, S.morning, TODAY, glN), prevGrp = "";
-    return '<div class="chips td-tabs" id="today-tabs" role="tablist" aria-label="오늘 · 확인 · 결산 보기">' + BRIEF.TABS.map(function (x) {
-      var sep = prevGrp && prevGrp !== x.group ? '<span class="td-sep" aria-hidden="true"></span>' : "";
-      prevGrp = x.group;
-      var on = cur === x.id, info = st[x.id] || {};
-      var badge = x.id === "confirm"
-        ? '<span class="td-st warn" id="tab-confirm-n"' + (info.badge ? "" : " hidden") + ">" + esc(info.badge || "") + "</span>"
-        : (info.badge ? '<span class="td-st' + (info.tone ? " " + info.tone : "") + '">' + esc(info.badge) + "</span>" : "");
-      var aria = x.full + (info.aria ? " — " + info.aria : "");
+    var cur = tdCur(), top = BRIEF.topOf(cur), glN = typeof cfGlance === "function" ? cfGlance().badge : 0;
+    var st = BRIEF.tabState(S.reports, S.morning, TODAY, glN), bs = BRIEF.briefState(st);
+    var h = '<div class="td-tabs seg" id="today-tabs" role="tablist" aria-label="오늘 보기 — 실행 · 브리핑·결산 · 확인">' + BRIEF.TOP.map(function (x) {
+      var on = top === x.id, info = x.id === "confirm" ? st.confirm : x.id === "brief" ? bs : {};
+      var badge = x.id === "confirm" ? tdBadge({ badge: info.badge, tone: "warn" }, ' id="tab-confirm-n"') : x.id === "brief" ? tdBadge(info) : "";
       var idAttr = x.id === "confirm" ? ' id="tab-confirm"' : "";
-      return sep + '<button type="button" class="chip td-tab"' + idAttr + ' role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(aria) + '">' + (x.icon ? x.icon + " " : "") + esc(x.label) + badge + "</button>";
+      return '<button type="button" class="td-tab td-top"' + idAttr + ' role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-label="' + esc(x.full + (info.aria ? " — " + info.aria : "")) + '"><span class="td-i" aria-hidden="true">' + x.icon + '</span><span class="td-l">' + esc(x.label) + "</span>" + badge + "</button>";
     }).join("") + "</div>";
+    if (top !== "brief") return h;
+    /* 두 번째 줄 — 아침 · 하루 · 주간 · 월간 (같은 주소 · 칸마다 배지) */
+    return h + '<div class="chips td-sub" id="today-sub" role="tablist" aria-label="브리핑 · 결산 고르기">' + BRIEF.SUBS.map(function (x) {
+      var on = cur === x.id, info = st[x.id] || {};
+      return '<button type="button" class="chip td-tab td-subtab" role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(x.full + (info.aria ? " — " + info.aria : "")) + '">' + '<span class="td-i" aria-hidden="true">' + x.icon + '</span>' + esc(x.label) + (info.badge ? tdBadge(info) : "") + "</button>";
+    }).join("") + "</div>";
+  }
+  /* 오늘 실행 바로가기 줄 — 루틴 · 바로 기록 · 아침 추천 · 진행을 한 번에 (폰에서 긴 루틴 아래로 내려가지 않게). 주소 #today/routine · day · pick · run */
+  var TD_JUMP = { "#today/routine": "today-checks", "#today/day": "today-day", "#today/pick": "today-pick", "#today/run": "today-run" };
+  function tdJump(m) {
+    var rc = m ? rtTally(m) : { dn: 0, all: 0 }, R = S.main ? dayRecs() : { list: [] }, H = dayHeldMap();
+    var items = dayItems().filter(function (x) { return !H[x.id] && x.state !== "later"; }), dn = items.filter(function (x) { return x.state === "done"; }).length;
+    var doing = items.filter(function (x) { return x.state === "doing"; })[0];
+    var cell = function (hash, icon, label, full, n) { return '<a class="tj" href="' + hash + '" data-act="tdjump" aria-label="' + esc(full + (n ? " " + n : "")) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + icon + '</span><span class="tj-l">' + label + '</span></span><span class="tj-n num" aria-hidden="true">' + esc(n || "") + "</span></a>"; };
+    return '<nav class="td-jump" aria-label="오늘 칸 바로가기">' +
+      cell("#today/routine", "🔁", "루틴", "오늘 루틴으로", rc.all ? rc.dn + "/" + rc.all : "") +
+      cell("#today/day", "✍", "기록", "바로 기록으로 — 할 일 말하기 · 기록 칸 쓰기", "말·글") +
+      cell("#today/pick", "☀️", "추천", "아침 추천 · 우선순위로", R.list.length ? R.list.length + "개" : "없음") +
+      cell("#today/run", "▶", "진행", "진행으로", doing ? "하는 중" : items.length ? dn + "/" + items.length : "비었음") + "</nav>";
+  }
+  function tdJumpTo(hash, ev) {
+    var id = TD_JUMP[hash]; if (!id) return false;
+    if (ev) ev.preventDefault();
+    if (location.hash !== hash) { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + hash); lastHash = location.hash; } catch (e) {} }
+    if (hash === "#today/day") { rtSkip(); return true; }
+    if (hash === "#today/routine") S.rtJumped = "1";
+    S.tdJumped = hash;
+    dayStopRestore();
+    var el = document.getElementById(id); if (el) el.scrollIntoView({ block: "start" });
+    return true;
+  }
+  /* 주소로 바로 들어올 때(#today/pick · #today/run) — 루틴 · 하루 계획은 rtHashJump · dayHashJump 가 맡음 */
+  function tdHashJump() {
+    var hs = location.hash;
+    if (S.tab !== "today" || (hs !== "#today/pick" && hs !== "#today/run")) { S.tdJumped = ""; return; }
+    if (S.tdJumped === hs) return; S.tdJumped = hs;
+    var go = function () { if (location.hash !== hs) return; dayStopRestore(); var el = document.getElementById(TD_JUMP[hs]); if (el) el.scrollIntoView({ block: "start" }); };
+    setTimeout(go, 0); setTimeout(go, 120);
   }
   function tdSettlePanel(v, canCmd, m) {
     var g = BRIEF.byTab(S.reports, v, TODAY), h = '<div class="td-panel" id="today-settle" role="tabpanel" data-tv="' + esc(v) + '">';
@@ -116,9 +156,8 @@
   function stepCard(m) {
     var s = stepNow(m); if (!s || !s.text) return "";
     if (s.nx) return nxCard(s);
-    var mo = S.morning && S.morning.date === TODAY ? S.morning : null;
     var cut = s.text.indexOf(" — "), title = cut > 0 ? s.text.slice(0, cut) : s.text, more = cut > 0 ? s.text.slice(cut + 3) : "";
-    var why = more ? "" : mo && mo.coach ? mo.coach : (m && m.brainy ? m.brainy.line : "");   // 아침 제안의 코치 한 줄은 「오늘 계획」 카드 맨 위에
+    var why = !more && s.from === "어젯밤 브리핑" && m && m.brainy ? m.brainy.line : "";
     var apps = (window.BRAINY_APP && window.BRAINY_APP.apps) || [], app = apps.filter(function (a) { return a.name && s.text.indexOf(a.name) >= 0; })[0];
     /* 줄이 태스크와 이어져 있으면 그 앱의 그 자리(작업실 #t · 강의 실습 #task · 광고 실습 그 과) — 앱 첫 화면이 아니라 (2026-12-18 검수 ① 실제 대상 링크) */
     var tk = s.task && !s.all ? taskByName(s.task) : null, ta = tk && taskApp(tk);
@@ -153,14 +192,18 @@
   function rtLive() { return RTN.sameDay(TODAY, new Date()); }
   /* 기록 칸 키 → 그 칸(todayList 한 줄) */
   function rtRows(list) { var o = {}; list.forEach(function (x) { o[x.key] = x; }); return o; }
+  /* 오늘 루틴 수 — 루틴 카드 고리와 위 바로가기 줄이 같은 셈 */
+  function rtTally(m) {
+    var list = m ? todayList() : [], day = curDay(TODAY), items = day.items || {}, rows = rtRows(list);
+    var due = S.rtReady && m ? RTN.dueList(S.rt, TODAY).filter(function (r) { return !r.rec || rows[r.rec]; }) : [];   /* 기록 루틴인데 그 기록 칸이 아직 없으면(브리핑 전) 안 보임 */
+    if (S.rtReady && m) return { due: due, all: due.length, dn: due.filter(function (r) { return RTN.isDone(r, day.routine, items, day.routineCount, day.routineSlots); }).length };
+    return { due: due, all: list.length, dn: list.filter(function (x) { return items[x.key]; }).length };
+  }
   function routineSection(m) {
     var list = m ? todayList() : [], day = curDay(TODAY), items = day.items || {}, live = rtLive(), w = !!(S.db && !S.readOnly && S.checksLive) && live;   /* 기록 문서를 서버에서 읽기 전엔 기본 기록 · 내 루틴 체크 모두 꺼 둠(덮어쓰기 방지) */
-    var rows = rtRows(list), due = S.rtReady && m ? RTN.dueList(S.rt, TODAY).filter(function (r) { return !r.rec || rows[r.rec]; }) : [];   /* 기록 루틴인데 그 기록 칸이 아직 없으면(브리핑 전) 안 보임 */
-    var all, dn;
-    if (S.rtReady && m) { all = due.length; dn = due.filter(function (r) { return RTN.isDone(r, day.routine, items, day.routineCount, day.routineSlots); }).length; }
-    else { all = list.length; dn = list.filter(function (x) { return items[x.key]; }).length; }
+    var rows = rtRows(list), c = rtTally(m), due = c.due, all = c.all, dn = c.dn;
     var p = all ? Math.round(dn / all * 100) : 0;
-    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted">오늘 반복할 일 · 체크하면 바로 저장돼요 · 줄 위 글자를 누르면 요일 · 시간 · 상황 · 목표를 고쳐요 · <a class="rt-skip" href="#today/day" data-act="rtskip">오늘 하루로 건너뛰기 ↓</a></p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
+    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted">체크하면 바로 저장돼요 · 줄 위 ⏰ 글자로 시간 · 요일을 고쳐요 · <a class="rt-skip" href="#today/day" data-act="rtskip">✍ 바로 기록으로 ↓</a></p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
     if (!live) h += '<p class="notice warn" role="alert">날짜가 바뀌었어요 — 이 화면은 ' + esc(md(TODAY)) + ' 기준이라 체크를 막았어요. <button type="button" class="btn" data-act="rtreload">오늘로 새로고침</button></p>';
     if (live && S.db && !S.readOnly && !S.checksLive) h += '<p class="small muted" role="status">오늘 체크 기록을 서버에서 읽는 중이에요 — 읽은 뒤에 체크가 켜져요.</p>';
     if (!m) return h + '<p class="small muted" role="status">기본 기록 칸을 불러오는 중이에요…</p></section>';
@@ -199,7 +242,8 @@
     return "<div class='checks rt-due'>" + due.map(function (r) {
       var edIn = S.rtEd && S.rtEd.id === r.id && S.rtEd.inline ? rtEditPanel(r, w && S.rtReady && !S.rtBusy && !!S.main) : "";
       var whatHtml = r.what ? '<p class="rt-what">' + esc(r.what) + "</p>" : "";
-      if (r.rec) return '<div class="rt-item">' + rtMeta(r, w) + edIn + whatHtml + checkRows([Object.assign({}, rows[r.rec], { label: r.title })], day, w, true) + "</div>";   /* 기록 루틴 = 그 기록 칸 그대로(체크 · 쓰기 칸 · 볼트 반영) */
+      var dn0 = RTN.isDone(r, day.routine || {}, day.items, day.routineCount || {}, day.routineSlots || {}), cls = "rt-item" + (dn0 ? " rt-done" : "");   /* 끝낸 줄은 할 일 설명을 접어 짧게 (2026-12-20 긴 목록 정돈) */
+      if (r.rec) return '<div class="' + cls + '">' + rtMeta(r, w) + edIn + whatHtml + checkRows([Object.assign({}, rows[r.rec], { label: r.title })], day, w, true) + "</div>";   /* 기록 루틴 = 그 기록 칸 그대로(체크 · 쓰기 칸 · 볼트 반영) */
       var cnt = RTN.countOf(counts, r.id), slots = RTN.slotsOf(r), multiSlot = !(r.goal > 0) && slots.length >= 2, st = multiSlot ? RTN.slotState(r, slotsMap) : null;
       var on = RTN.isDone(r, map, day.items, counts, slotsMap), pend = !!S.rtPend[r.id], dis = w && !pend ? "" : " disabled", id = esc(r.id);
       var badge = pend ? '<span class="pill">저장 중…</span>' : r.goal > 0 ? '<span class="pill num rt-cbadge">' + cnt + "/" + r.goal + esc(r.unit || "회") + "</span>" : multiSlot ? '<span class="pill num rt-cbadge">' + st.doneN + "/" + st.total + "</span>" : cnt > 0 ? '<span class="pill num rt-cbadge">' + cnt + esc(r.unit || "회") + "</span>" : "";
@@ -221,7 +265,7 @@
           (r.poseEx ? '<a class="btn rt-cb" href="../pose/#cam/rt/' + esc(encodeURIComponent(r.id)) + '">◉ 카메라</a>' : "") + "</div>" +
           (numOpen ? '<div class="rt-numbox"><input id="rt-num-val" data-rt="1" type="number" inputmode="numeric" min="0" max="9999" placeholder="횟수" value="' + esc(S.rtNumVal) + '"' + dis + '><button type="button" class="btn primary rt-cb" data-act="rtnumadd" data-id="' + id + '"' + dis + '>＋ 더하기</button><button type="button" class="btn rt-cb" data-act="rtnumset" data-id="' + id + '"' + dis + '>이 값으로</button></div>' : "");
       }
-      return '<div class="rt-item">' + rtMeta(r, w) + edIn + '<button type="button" class="rt-ck' + (on ? " on" : "") + '" data-act="rtcheck" data-id="' + id + '" aria-pressed="' + on + '"' + dis + '><span class="box">' + CHECK_SVG + '</span><span class="rt-t">' + esc(r.title) + "</span>" + badge + "</button>" + whatHtml + bar + slotCtl + cntCtl + "</div>";
+      return '<div class="' + cls + '">' + rtMeta(r, w) + edIn + '<button type="button" class="rt-ck' + (on ? " on" : "") + '" data-act="rtcheck" data-id="' + id + '" aria-pressed="' + on + '"' + dis + '><span class="box">' + CHECK_SVG + '</span><span class="rt-t">' + esc(r.title) + "</span>" + badge + "</button>" + whatHtml + bar + slotCtl + cntCtl + "</div>";
     }).join("") + "</div>";
   }
   function rtMine(list, w) {

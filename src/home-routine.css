@@ -68,3 +68,6 @@ ul.rt-list, ul.rt-mng { list-style: none; margin: 0; padding: 0; display: grid; 
 .rt-item > .rt-edit { margin: 2px 0 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 @media (pointer: coarse), (max-width: 600px) { .rt-set { min-height: 44px; } }
 @media (pointer: coarse), (max-width: 600px) { .rt-mb .btn, .rt-add .btn, .rt-addbtn, .rt-days .chip, .rt-cues .chip, .rt-picked .chip, .rt-slots .chip, .rt-recs .chip, .rt-when input, .rt-when select, .rt-edit input[type="text"], .rt-cb, .rt-numbox input { min-height: 44px; } .rt-days .rt-dw { min-width: 44px; } .rt-proj, .rt-pose { padding: 10px 0; } }
+/* 끝낸 루틴 줄은 짧게 — 할 일 설명 · 진행 막대를 접고 흐리게 (2026-12-20 「긴 목록 정돈」, 체크 · 숫자 단추는 그대로 남아 되돌릴 수 있음) */
+.rt-item.rt-done > .rt-what, .rt-item.rt-done > .rt-bar { display: none; }
+.rt-item.rt-done .rt-meta { opacity: 0.7; }

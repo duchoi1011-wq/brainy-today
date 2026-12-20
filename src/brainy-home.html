@@ -3293,6 +3293,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     document.body.setAttribute("data-tab", S.tab);
     dayHashJump();
     rtHashJump();
+    tdHashJump();
+    document.body.setAttribute("data-tdv", S.tab === "today" ? tdCur() : "");   /* 오늘 실행 보기만 컴퓨터에서 넓게 (home-day.css) */
     cfHashJump();
     cfTabBadge();
     noTDom(app);   // 접힌 칸 · 기록 본문 · 노트 원문까지 화면 글 전부 같은 길로 (T- 머리글 안 냄)
@@ -3392,6 +3394,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "sayask") { speak("ask", S.ask.text); return; }
     if (act === "gonote") { S.tab = "notes"; try { localStorage.setItem("brainy-tab", S.tab); } catch (e) {} render(); window.scrollTo(0, 0); var ta = document.getElementById("note-input"); if (ta) ta.focus(); return; }
     if (act === "tdtab") { tdGo(t.getAttribute("data-v"), false); return; }
+    if (act === "tdjump") { tdJumpTo(t.getAttribute("href"), ev); return; }
     if (act === "nview") { nvGo(t.getAttribute("data-v"), false); return; }
     if (act === "goops") { nvGo("led", true); return; }
     if (act === "dayend") { dayEndRun(t.getAttribute("data-v"), true); return; }

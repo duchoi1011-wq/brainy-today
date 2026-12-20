@@ -131,7 +131,7 @@ async function home(hash, fresh = true) { await go("/home/index.html" + hash, { 
 const click = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.scrollIntoView({ block: "center" }); e.click(); return true; })()`);
 async function shot(name) { if (!SHOTS) return; mkdirSync(SHOTS, { recursive: true }); const r = await P.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); writeFileSync(join(SHOTS, name + ".png"), Buffer.from(r.data, "base64")); }
 const dayDoc = () => ev(`(window.__fakeDocs()["day/${TODAY}"] || {}).data || null`);
-const rows = () => ev(`[...document.querySelectorAll('#today-day > ol.dq:not(.dq-recs) > li')].map(li => ({ id: li.getAttribute('data-id'), t: li.querySelector('.dq-tx b').textContent, m: li.querySelector('.dq-meta').textContent, cur: li.classList.contains('cur'), st: li.className }))`);
+const rows = () => ev(`[...document.querySelectorAll('#today-run ol.dq-list > li')].map(li => ({ id: li.getAttribute('data-id'), t: li.querySelector('.dq-tx b').textContent, m: li.querySelector('.dq-meta').textContent, cur: li.classList.contains('cur'), st: li.className }))`);
 const recs = () => ev(`[...document.querySelectorAll('#today-day ol.dq-recs > li')].map(li => ({ k: li.getAttribute('data-k'), t: li.querySelector('.dq-tx b').textContent, why: li.querySelector('.dq-meta').textContent }))`);
 async function say(s) {
   await ev(`(() => { const t = document.getElementById("day-input"); t.focus(); t.value = ${JSON.stringify(s)}; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
@@ -268,7 +268,7 @@ await test(4, "중간에 고치기 — 먼저 · 빼 · 옮기기 · 되돌리�
   await click('#today-day .dq-now [data-act="daydone"]'); await sleep(300);
   d = await dayDoc(); ok(d.items.find(x => x.id === r[0].id).state === "done", "완료 저장");
   ok(/끝낸 것 1/.test(await ev(`document.getElementById('today-day').textContent`)), "끝낸 것 접기");
-  ok(/✓ 1\//.test(await ev(`document.querySelector('#today-day .progress-row .pill').textContent`)), "진행 수");
+  ok(/✓ 1\//.test(await ev(`document.querySelector('#today-run .progress-row .pill').textContent`)), "진행 수");
   /* 다음 → */
   const before = (await ev(`document.querySelector('#today-day .dq-now .stept').textContent`));
   await click('#today-day .dq-now [data-act="daynext"]'); await sleep(300);
@@ -376,7 +376,7 @@ await test(8, "말로 넣기 · 폰 390 넘침 없음 · 누를 곳 44px · 어�
   for (const dark of [false, true]) {
     await P.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
     await size(390, 844, true); await home("#today", false);
-    await click('#today-day > ol.dq:not(.dq-recs) > li [data-act="daymore"]'); await sleep(200);
+    await click('#today-run ol.dq-list > li [data-act="daymore"]'); await sleep(200);
     const ph = await ev(`(() => { const V = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
       const bs = [...document.querySelectorAll('#today-day button.btn, #today-day .dq-ck, #today-day a.btn')].filter(V);
       return { w: document.documentElement.scrollWidth, small: bs.filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim()).slice(0, 5),

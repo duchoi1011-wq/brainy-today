@@ -162,11 +162,11 @@ t("6 원본에 이어 붙인 자리 (정적 확인)", () => {
   const home = src("brainy-home.html"), today = src("home-today.js"), day = src("home-day.js"), css = src("home-routine.css");
   ok(/\/\*@include home-routine\.js\*\//.test(home) && /\/\*@include home-routine\.css\*\//.test(home), "include 없음");
   ok(home.indexOf("/*@include home-routine.js*/") < home.indexOf("/*@include home-today.js*/"), "RTN 이 오늘 탭보다 늦게 읽힘");
-  const vi = today.indexOf("h += routineSection(m);"), di = today.indexOf("h += daySection();");
+  const vi = today.indexOf("h += routineSection(m);"), di = today.indexOf("h += daySection(");
   ok(vi > 0 && di > vi, "오늘 루틴이 오늘 하루보다 먼저가 아님");
   ok(/^  function viewToday\(\) \{/.test(today) && /오늘 탭은 보기, 기록 탭은 쓰기 ---------- \*\/$/.test(today) && /\n\/\*@include home-today\.js\*\/\n/.test(home), "home-today.js 가 viewToday 부터 시작 · 주석 끝까지 · include 줄 단독");
   ok(/#today-checks\.rt h2 \{ font-size: 18px;[^}]*color: var\(--ink\)/.test(css) && /\.rt-skip \{[^}]*color: var\(--accent\)/.test(css), "루틴 제목 18px 본문색 · 건너뛰기 링크 녹색");
-  ok(/오늘 반복할 일 · 체크하면 바로 저장돼요/.test(today) && !/RTN\.MAX|activeN/.test(today + src("home-routine.js")), "안내 문구 · 수 제한 흔적");
+  ok(/체크하면 바로 저장돼요 · 줄 위 ⏰ 글자로 시간 · 요일을 고쳐요/.test(today) && !/RTN\.MAX|activeN/.test(today + src("home-routine.js")), "안내 문구 · 수 제한 흔적");
   ok(/id="today-checks"/.test(today) && !/<h2>오늘 체크<\/h2>/.test(today), "첫 카드 id · 이름");
   ok(/checkRows\(list, day, w, true\)/.test(today), "기본 기록 칸(checkRows) 그대로가 아님");
   ok(/href="#today\/day" data-act="rtskip"/.test(today), "오늘 하루 건너뛰기 링크");
