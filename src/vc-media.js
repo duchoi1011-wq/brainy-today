@@ -45,13 +45,13 @@ async function paperPage(s, page){
   const key = "page:" + s.id + ":" + page;
   const cached = await VDB.get(key);
   if (cached || !s.mediaRev) return cached;
-  if (!paperJobs.has(s.id)) paperJobs.set(s.id, (async () => {
+  if (!paperJobs.has(key)) paperJobs.set(key, (async () => {
     const pdf = await VDB.get("pdf:" + s.id);
     if (!pdf) throw Error("악보 준비 중");
-    const { pages } = await pdfPages(pdf, 5);
-    for (const [i, b] of pages.entries()) await VDB.put("page:" + s.id + ":" + (i+1), b);
-  })().finally(() => paperJobs.delete(s.id)));
-  await paperJobs.get(s.id);
+    const { pages } = await pdfPages(pdf, 1, Number(page));
+    if (pages[0]) await VDB.put(key, pages[0]);
+  })().finally(() => paperJobs.delete(key)));
+  await paperJobs.get(key);
   return VDB.get(key);
 }
 function paperView(s, page){

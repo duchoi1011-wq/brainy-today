@@ -759,7 +759,7 @@ function bindLane(cv){
 function singPaint(s, tl, sp, st){
   const cv = document.getElementById("sg-lane"); if (!cv) return;
   const now = Math.max(sp.startMs,Math.min(sp.endMs,st.displayMs ?? st.songMs)), occ = tl.occ.find(o => now >= o.startMs && now < o.startMs + o.lenMs) || tl.occ.find(o => o.startMs >= sp.startMs) || tl.occ[0];
-  const wide = window.innerWidth >= 1024, span = (occ ? occ.lenMs : 2000) * (wide ? 4 : 2), from = now - span * 0.3, to = from + span;
+  const wide = window.innerWidth >= 1024, span = (s.score?.laneMs || (occ ? occ.lenMs : 2000)) * (wide ? 4 : 2), from = now - span * 0.3, to = from + span;
   const N = visibleNotes(tl,sp,SING.scope,from,to);
   const P = pointsOf(s), zones = tl.occ.filter(o => P[o.pos] && o.startMs < to && o.startMs + o.lenMs > from).map(o => ({ startMs: o.startMs, lenMs: o.lenMs, label: P[o.pos].map(p => KIND[p.k]).join(" · ") }));
   drawLane(cv, { notes: N, cues:SING.cues, voice: st.voice, from, to, now, zones, bars: tl.occ.filter(o => o.startMs > from && o.startMs < to).map(o => o.startMs), h: SING.laneH || (wide ? 420 : 280) });

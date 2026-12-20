@@ -94,7 +94,7 @@
       const q = lenMs / e.beats;
       const seen = occ.filter(x => x.i === u.i).length;
       const o = { pos: u.pos, n: m.n, i: u.i, pass: u.pass, label: String(m.n) + "′".repeat(seen),
-        startMs: t, lenMs, beats: e.beats, bpm: mr ? 60000 / q : e.bpm, ts: e.ts, key: e.key, sing: m.sing !== false, notes: [] };
+        startMs: t, lenMs, phraseStart: !!m.phraseStart, beats: e.beats, bpm: mr ? 60000 / q : e.bpm, ts: e.ts, key: e.key, sing: m.sing !== false, notes: [] };
       (u.pass === 2 && Array.isArray(m.notes2) ? m.notes2 : m.notes || []).slice().sort((a, b) => num(a.beat, 0) - num(b.beat, 0)).forEach((nt, k) => {
         if (nt == null || typeof nt.midi !== "number" || !isFinite(nt.midi)) return;   /* 쉼표 */
         const x = { pos: u.pos, n: m.n, k, midi: nt.midi, startMs: t + num(nt.beat, 0) * q, durMs: Math.max(1, num(nt.dur, 1) * q), beat: num(nt.beat, 0), dur: num(nt.dur, 1),
@@ -120,7 +120,7 @@
   /* 못갖춘 음 — from 자리 바로 앞 마디 끝에서 그 소절로 들어가는 음(가사 「My」 처럼 앞 마디 끝 박에서 시작).
      앞 마디 마지막 음부터 거꾸로, 사이가 반 박 안으로 붙은 음만 · 2박 안 · 그 마디 첫 박까지 이어지면(그냥 이어 부르는 선율) 못갖춘 음이 아니다 */
   function pickupNotes(tl, from) {
-    const o = occAt(tl, from), pv = occAt(tl, from - 1); if (!o || !pv) return [];
+    const o = occAt(tl, from), pv = occAt(tl, from - 1); if (!o || !pv || o.phraseStart) return [];
     const P = tl.notes.filter(x => x.pos === from - 1 && x.sing && !x.tiedInto); if (!P.length) return [];
     const q = 60000 / pv.bpm, firstIn = tl.notes.find(x => x.pos === from && x.sing && !x.tiedInto);
     let anchor = firstIn ? Math.min(firstIn.startMs, o.startMs + o.lenMs) : o.startMs;

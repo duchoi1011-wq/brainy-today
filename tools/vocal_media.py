@@ -71,7 +71,7 @@ def publish(folder, docs, store, stage):
     now = datetime.now(timezone.utc).isoformat()
     song.update(mediaRev=rev, createdAt=now, updatedAt=now, star=True)
     score = song.setdefault("score", {})
-    score.update(pages=3, status="draft" if score.get("unsure") else "checked")
+    score.update(pages=int(score.get("pages", 3)), status="draft" if score.get("unsure") else "checked")
     private(store)
     links(store, docs, sid, rev)
     path = "vc.song/" + sid

@@ -123,3 +123,9 @@ assert.equal(combined[0].startMs,1100);
 assert.equal(c.timedLyrics(combined,[["I",1000,1400],cues[1]]),combined);
 assert.equal(c.timedLyrics(combined,[["We",1000,1300],cues[1]]),combined);
 console.log("가사 단어 분리·긴 음·채점 시각 보존·변경 가사 대체 통과");
+// 소절 경계에서 앞 마디에 속한 끝음을 다시 가져오지 않는다.
+const splitBar=c.VCSONG.timeline({bpm:100,measures:[
+ {n:1,notes:[{beat:3,dur:1,midi:62}]},{n:1,phraseStart:true,notes:[{beat:0,dur:1,midi:64}]}]});
+assert.equal(c.VCSONG.pickupNotes(splitBar,2).length,0);
+splitBar.occ[1].phraseStart=false;
+assert.equal(c.VCSONG.pickupNotes(splitBar,2).length,1);

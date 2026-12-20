@@ -7,17 +7,19 @@
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs", PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 const READ = {};   /* 곡마다 읽는 중 {ctl, t0, rid} */
 
-async function pdfPages(file, max){
+async function pdfPages(file, max, first=1){
   const lib = await import(PDFJS); lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
   const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise, out = [];
-  for (let p = 1; p <= Math.min(max, doc.numPages); p++) {
-    const pg = await doc.getPage(p), v0 = pg.getViewport({ scale: 1 }), sc = Math.min(3, 1568 / Math.max(v0.width, v0.height) * 1.0);
-    const v = pg.getViewport({ scale: sc }), cv = document.createElement("canvas"); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
-    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
-    await pg.render({ canvasContext: g, viewport: v }).promise;
-    out.push(await new Promise(r => cv.toBlob(r, "image/jpeg", 0.88)));
-  }
-  return { pages: out, total: doc.numPages };
+  try {
+    for (let p = first; p <= Math.min(first+max-1, doc.numPages); p++) {
+      const pg = await doc.getPage(p), v0 = pg.getViewport({ scale: 1 }), sc = Math.min(3, 1568 / Math.max(v0.width, v0.height) * 1.0);
+      const v = pg.getViewport({ scale: sc }), cv = document.createElement("canvas"); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+      const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({ canvasContext: g, viewport: v }).promise;
+      out.push(await new Promise(r => cv.toBlob(r, "image/jpeg", 0.88)));
+    }
+    return { pages: out, total: doc.numPages };
+  } finally { await doc.destroy(); }
 }
 async function audioInfo(file){ try { const b = await VA.ctx().decodeAudioData(await file.arrayBuffer()); return { durMs: Math.round(b.duration * 1000), buf: b }; } catch (e) { throw new Error("이 소리 파일을 못 열었어요 — mp3 · m4a · wav 를 써 주세요"); } }
 
@@ -133,7 +135,7 @@ VIEWS.check = r => {
   const s = songOf(r.sid);
   if (!s) return notFound();
   if (r.sub === "mr" || r.sub === "orig") return alignView(s, r.sub);
-  if (/^page[1-5]$/.test(r.sub) && s.score?.pages) return paperView(s, +r.sub.slice(4));
+  if (/^page[1-9][0-9]*$/.test(r.sub) && s.score?.pages) return paperView(s, +r.sub.slice(4));
   if (r.sub === "lyrics") return lyricsView(s);
   if (/^\d+(?:-2)?$/.test(r.sub)) return measureView(s, parseInt(r.sub, 10));
   const sc = s.score || {}, U = (sc.unsure || []).filter(u => !(sc.done || []).includes(u.n + ":" + u.i)), R = READ[s.id], sid = esc(s.id);
