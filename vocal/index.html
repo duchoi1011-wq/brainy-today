@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-title" content="보컬 코치">
 <meta name="application-name" content="보컬 코치">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F6F5F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#151719" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="vc-icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="vc-icon-192.png">
-<link rel="icon" type="image/png" sizes="64x64" href="vc-icon-64.png">
+<meta name="theme-color" content="#F6F6FC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111121" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="vc-icon-180.png?v=voice2">
+<link rel="icon" type="image/png" sizes="192x192" href="vc-icon-192.png?v=voice2">
+<link rel="icon" type="image/png" sizes="64x64" href="vc-icon-64.png?v=voice2">
 <link rel="manifest" href="manifest.webmanifest">
 <title>보컬 코치</title>
 <style>
@@ -181,8 +181,8 @@ textarea.ln-field { resize: vertical; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "f37884e356"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
-<script src="../shim.js?v=f37884e356"></script>
+<script>window.BRAINY_VERSION = "e9880c6f91"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
+<script src="../shim.js?v=e9880c6f91"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -993,6 +993,85 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 #sg-clip [aria-pressed=true]{background:var(--accent);color:white}
 #sg-clip [data-act=clip-clear]{flex:0 0 40px;font-size:21px}
 #sg-clip :disabled{color:var(--muted);opacity:.65}
+
+/* 보컬 코치 · 악보는 라벤더, 내 목소리는 민트, 판정은 기존 신호색을 쓴다. */
+:root{
+ --bg:#f6f6fc;--surface:#fff;--surface-2:#eeeefa;--ink:#1c1934;--muted:#64617b;
+ --line:#e2e1ef;--line-strong:#aaa7c2;--accent:#623aca;--accent-ink:#fff;
+ --voice:#007c6d;--voice-old:#908aa7;--target:#dcd6fd;--target-line:#8679bd;--zone:#eeeaff;--now:#372674;
+ --mark:#eae6ff;--mark-ink:#38247f;--r-card:19px;--r-cell:12px;
+ --shadow:0 6px 24px #27214c0a;--sheet-shadow:0 -8px 32px #2520520c;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+ --bg:#111121;--surface:#1c1b31;--surface-2:#292742;--ink:#faf9ff;--muted:#b1aec8;--line:#34324e;--line-strong:#625d86;
+ --accent:#bcaaff;--accent-ink:#211349;--voice:#5df4cc;--target:#534875;--target-line:#b2a2ff;--zone:#2e284c;--now:#fff;--mark:#33295a;--mark-ink:#e9e1ff;
+}}
+#hd .hd-row:not(:has(.back)) .brand{position:relative;padding-left:45px}
+#hd .hd-row:not(:has(.back)) .brand:before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:11px;background:center/cover url(vc-icon-64.png?v=voice2)}
+.btn,.chip,.cmp-rate,#sg-clip button{border-radius:13px}
+.btn.pri{box-shadow:0 3px 9px #4625aa1a}
+#tabbar a.on{background:var(--zone);border-radius:16px}
+#tabbar a.on .ic{stroke-width:2.4}
+.card:not(.flat),.songrow{box-shadow:var(--shadow)}
+.card.hero{
+ background:radial-gradient(ellipse 80% 60% at 105% 0%,#8c5af2 0%,transparent 85%),linear-gradient(130deg,#211742,#352166 62%,#231945);color:white;
+ isolation:isolate;position:relative;overflow:hidden;border:none;border-radius:24px;padding:22px;gap:13px;box-shadow:0 10px 25px #391e831c
+}
+.hero:before{content:"";position:absolute;z-index:-1;pointer-events:none;right:-66px;top:-112px;width:260px;height:250px;border-radius:43%;transform:rotate(33deg) skew(-10deg);background:repeating-radial-gradient(ellipse 50% 44%,transparent 0 6px,#dddcff38 6.5px 7.6px,transparent 8px 9px);mask-image:linear-gradient(90deg,transparent,#000)}
+.hero .sub,.hero .muted,.hero .small{color:#ddd8fa}
+.hero .sub{font-weight:600;color:#8af9df}
+.hero .lead{font-size:clamp(24px,4vw,32px);letter-spacing:-.035em;max-width:94%}
+.hero .focus-part{display:block;font-size:16px;color:#e2d9ff;margin-top:4px;letter-spacing:0}
+.hero .mark{background:#ffffff12;border:1px solid #ffffff26;color:#fff;border-radius:15px;padding:13px 15px}
+.hero .mark b{color:#99f5e3;display:block;margin-bottom:4px}
+.hero .mark p{color:#faf9ff;line-height:1.55}
+.hero .btn{background:#ffffff0d;border-color:#ffffff47;color:white;box-shadow:none}
+.hero .btn.pri{background:#77f5d9;border-color:transparent;color:#172043}
+.hero .btn:not(.pri):hover{background:#ffffff26}
+#hb-focus{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px 8px}
+#hb-focus>:not(a),#hb-focus>a:only-of-type{grid-column:1/-1}
+#hb-focus>a{padding-inline:6px;font-size:14px;white-space:normal;text-align:center}
+@media(min-width:900px){
+ #hb-focus{grid-template-columns:1fr 1fr minmax(280px,1.6fr);gap:14px 20px;padding:32px}
+ #hb-focus>.sub,#hb-focus>.lead,#hb-focus>.small{grid-column:1/3}
+ #hb-focus>.mark{grid-area:1/3/5/4;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:24px}
+ #hb-focus>a:only-of-type{grid-column:1/3}
+ .listgap:has(.song-track){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+.song-track{display:grid;grid-template-columns:50px minmax(0,1fr);gap:5px 13px;padding:13px 14px}
+.song-track .cover{grid-column:1;grid-row:1/3;display:grid;place-items:center;width:50px;height:50px;border-radius:14px;overflow:hidden;color:white;
+ background:repeating-radial-gradient(ellipse 68% 55% at 15% 120%,transparent 0 3px,#ffffff47 3.5px 4.5px),radial-gradient(at 90% 10%,#85ffe2,transparent 60%),linear-gradient(145deg,#986eff,#301374);filter:hue-rotate(var(--hue))}
+.song-track .t{grid-column:2;grid-row:1}
+.song-track>.st{grid-column:2;justify-self:start;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:left}
+.song-track .t:only-child,.song-track .t:last-child{grid-row:1/3}
+.group .songrow{box-shadow:none}
+.sing-main .lane-box{isolation:isolate;background:linear-gradient(140deg,#1c1839,#18172c 65%,#242045);border:0;box-shadow:0 6px 18px #21194417}
+.sing-main .lane-box .cue,#sg-rest{background:#25203cef;color:#fff;border:1px solid #ffffff38;box-shadow:0 2px 12px #06041626}
+.sing-main .lane-box .cue .pt{background:#493c78;color:#e6e1ff}
+.sing-main .lane-box .wait{color:#8cf9df}
+.mstrip i.cur{background:var(--accent)}
+#sg-clip button{background:var(--surface);border-color:var(--line);font-size:14px}
+#sg-clip [aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.sg-clips .tiny{text-align:center}
+.kara .now{letter-spacing:-.025em;line-height:1.34}
+.kara .now .cur{background:var(--zone);border-radius:6px;text-underline-offset:5px;text-decoration-thickness:3px}
+.kara .now .done{color:var(--muted)}
+#sg-study{border-radius:16px}
+#sg-study summary{padding:14px 16px}
+#sg-study[open]{background:var(--surface);border:1px solid var(--line)}
+#sg-study[open] summary{background:var(--zone);border-radius:15px 15px 0 0}
+#sg-study h4{margin:17px 0 7px;font-size:14px}
+#sg-study>div>strong{font-size:19px;line-height:1.45}
+.grammar-parts{display:flex;gap:6px;flex-wrap:wrap}
+.grammar-parts>div{display:flex;flex-direction:column;border-radius:11px;background:var(--surface-2);padding:7px 10px;max-width:100%}
+.grammar-parts small{color:var(--muted);font-weight:600}
+.grammar-parts b{font-size:16px}
+.foot,.cmp.dock{box-shadow:var(--sheet-shadow)}
+#sg-foot .sg-preview{padding:4px;gap:2px;background:var(--surface-2);border-radius:16px}
+.sg-preview .btn{background:transparent;border-color:transparent;min-width:0}
+#sg-foot .sg-preview .btn[aria-pressed=true]{background:var(--surface);color:var(--accent);border-color:var(--line);box-shadow:0 1px 4px #28234112}
+.rec-dot{width:13px;height:13px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px #ffffff38;margin-inline:3px}
+@media(max-width:359px){#sg-foot .sg-preview .btn{font-size:12px;padding:0 2px}#sg-foot .sg-preview .btn .ic{display:none}#sg-clip button{font-size:12px}}
 
 /* 글 크기는 12 · 14 · 16 · 20 네 단계만 (개발팀 UI·UX 기준 §2 · U2 — 2026-12-05 강의 실습 설계 2차에서 맞춤) */
 /* 일하는 앱 공통 — 만든 자료 미리보기(.strip · #lb) + 같이 하기 대화 칸(#wt). work-media.js · work-talk.js 와 짝.
@@ -2859,7 +2938,10 @@ const refreshHave = () => VDB.keys().then(k => { HAVE = new Set(k); safeRender()
 const have = k => HAVE.has(k);
 
 /* ── 곡 ── */
-const songList = () => Object.values(SONGS).filter(s => s && s.id && !s.gone).sort((a, b) => (!!b.star - !!a.star) || String(b.lastAt || b.updatedAt || "").localeCompare(String(a.lastAt || a.updatedAt || "")));
+// Keep historical takes on their original measure grid.
+const primarySong = id => Object.values(SONGS).find(s => s && !s.gone && s.previousSongId === id) || songOf(id);
+const previousTakes = s => s.previousSongId && songOf(s.previousSongId) ? takeList(s.previousSongId).filter(t => t.res && !t.res.silent) : [];
+const songList = () => Object.values(SONGS).filter(s => s && s.id && !s.gone && primarySong(s.id) === s).sort((a, b) => (!!b.star - !!a.star) || String(b.lastAt || b.updatedAt || "").localeCompare(String(a.lastAt || a.updatedAt || "")));
 const songOf = id => SONGS[id] && !SONGS[id].gone ? SONGS[id] : null;
 const takeList = sid => Object.values(TAKES).filter(t => t && t.id && t.song === sid && !t.gone).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
 const TLC = new Map();
@@ -2933,6 +3015,13 @@ const safeRender = () => {
   const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT") && document.getElementById("view").contains(a)) { clearTimeout(renderT); renderT = setTimeout(safeRender, 1500); return; } if (window.VA && VA.busy()) return; render(); };
 function render(){
   const r = route(), V = document.getElementById("view");
+  if ((r.v === "song" && !r.sel) || (r.v === "sing" && /^(all|p[0-9-]+)$/.test(r.scope))) {
+    const main = primarySong(r.sid);
+    if (main && main.id !== r.sid) {
+      location.replace("#song/" + encodeURIComponent(main.id) + (r.v === "sing" ? "/sing/" + r.scope : ""));
+      return;
+    }
+  }
   const cursors = V.dataset.route === location.hash ? document.querySelectorAll(".cmp[data-ms], #sg-foot[data-ms]") : [];
   V.dataset.route = location.hash;
   const work = WORK.includes(r.v), hrow = document.querySelector("#hd .hd-row");
@@ -4190,12 +4279,14 @@ function paintStudy(line){
   el.hidden=!study;
   if (!study || el._study===study) return;
   el._study=study;
-  const [,,ko,words,en,kr]=study.row;
+  const [,,ko,words,en,analysis]=study.row;
+  const parts=Array.isArray(analysis?.parts) ? analysis.parts : [];
   el.open=false;
-  el.innerHTML=`<summary><span>${esc(ko)}</span><b>해석 더보기</b></summary>
+  el.innerHTML=`<summary><span>${esc(ko)}</span><b>영어 분석</b></summary>
     <div><strong lang="en">${esc(study.en)}</strong>
-    <h4>단어와 표현</h4>${words.split(" · ").map(w=>`<p>${esc(w)}</p>`).join("")}
-    <h4>영어 문법</h4><p>${esc(en)}</p><h4>국어 문법 · 우리말 어순</h4><p>${esc(kr)}</p></div>`;
+    ${parts.length ? `<h4>문장 구조</h4><div class="grammar-parts">${parts.map(([role,text])=>`<div><small>${esc(role)}</small><b>${esc(text)}</b></div>`).join("")}</div>` : ""}
+    <h4>영문법 포인트</h4><p>${esc(en)}</p>
+    <h4>단어와 표현</h4>${words.split(" · ").map(w=>`<p>${esc(w)}</p>`).join("")}</div>`;
   el.ontoggle=()=>{ if (el.open && CMP.on && CMP.el?.id==="sg-foot") cmpOff(); };
 }
 /* 원곡을 들을 때만 측정한 보컬 시작과 악보 사이를 보간한다.
@@ -4233,6 +4324,9 @@ const weekAgo = () => new Date(Date.now() - 7 * 86400000).toISOString();
 
 /* ── 음정 길 그리기 (canvas) — 악보 음 막대 + 내 목소리 선(+ 지난번 점선) · 지금 줄 · 포인트 구역 ── */
 function drawLane(cv, o){
+  const studio=cv.id==="sg-lane";
+  const colors={"--accent":"#77f5d9","--target":"#b2a2ff","--target-line":"#ccbeff","--muted":"#dcd9fc","--line":"#484369","--now":"#f8f7ff","--zone":"#322d5e","--voice":"#5df4cc"};
+  const tone=k=>(studio && colors[k])||cssv(k);
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || cv.parentNode.clientWidth || 360, H = o.h || 200;
   cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
@@ -4242,32 +4336,40 @@ function drawLane(cv, o){
   const plotH = cue && !cue.hidden ? Math.max(100, H - cue.offsetHeight - 12) : H;
   const noteH=plotH-(o.cues?20:0);
   const X = t => (t - o.from) / (o.to - o.from) * W, Y = m => noteH - 14 - (m - lo) / (hi - lo) * (noteH - 28);
-  (o.zones || []).forEach(z => { const za = X(z.startMs), zb = X(z.startMs + z.lenMs); g.fillStyle = cssv("--zone"); g.fillRect(za, 0, zb - za, H); g.fillStyle = cssv("--accent"); g.font = "600 12px " + cssv("--g-font");
+  (o.zones || []).forEach(z => { const za = X(z.startMs), zb = X(z.startMs + z.lenMs); g.fillStyle = tone("--zone"); g.fillRect(za, 0, zb - za, H); g.fillStyle = tone("--accent"); g.font = "600 12px " + tone("--g-font");
     const lx = Math.max(6, za + 6); if (zb - lx > 40) g.fillText(z.label, lx, 16); });   /* 구역이 왼쪽 밖에서 시작해도 이름은 안쪽에 */
-  (o.bars || []).forEach(t => { g.strokeStyle = cssv("--line"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(t) + .5, 0); g.lineTo(X(t) + .5, H); g.stroke(); });
-  const stc = { none: cssv("--muted"), ok: cssv("--ok"), warn: cssv("--warn"), bad: cssv("--bad") }, bh = Math.max(10, Math.min(18, (H - 28) / (hi - lo) * 0.7));   /* 막대 두께는 칸 높이를 따라 */
+  if (studio) {
+    g.fillStyle="rgba(218,216,255,.065)";
+    for(let m=Math.ceil(lo);m<=hi;m+=2)g.fillRect(0,Math.round(Y(m)),W,1);
+  }
+  (o.bars || []).forEach(t => { g.strokeStyle = tone("--line"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(t) + .5, 0); g.lineTo(X(t) + .5, H); g.stroke(); });
+  const stc = { none: tone("--muted"), ok: tone("--ok"), warn: tone("--warn"), bad: tone("--bad") }, bh = Math.max(10, Math.min(18, (H - 28) / (hi - lo) * 0.7));   /* 막대 두께는 칸 높이를 따라 */
   N.forEach(x => { const x0 = X(x.startMs), x1 = X(x.startMs + x.durMs), y = Y(x.midi); if (x1 < 0 || x0 > W) return;
     const active=o.now!=null && x.startMs<=o.now && o.now<x.startMs+x.durMs;
-    g.fillStyle = active ? cssv("--accent") : x.st ? stc[x.st] + "33" : cssv("--target"); g.strokeStyle = x.st ? stc[x.st] : cssv("--target-line"); g.lineWidth = 1;
+    g.fillStyle = active ? (studio ? "#faf7ff" : tone("--accent")) : x.st ? stc[x.st] + "33" : tone("--target"); g.strokeStyle = x.st ? stc[x.st] : tone("--target-line"); g.lineWidth = 1;
     g.beginPath(); g.roundRect ? g.roundRect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh, 3) : g.rect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh); g.fill(); g.stroke();
-    if (!o.cues && x.lyric && x1 - x0 > 14) { g.fillStyle = cssv("--muted"); g.font = "12px " + cssv("--g-font"); g.fillText(String(x.lyric).slice(0, 6), x0 + 2, y + bh / 2 + 14 > H ? y - bh / 2 - 4 : y + bh / 2 + 14); } });
+    if (!o.cues && x.lyric && x1 - x0 > 14) { g.fillStyle = tone("--muted"); g.font = "12px " + tone("--g-font"); g.fillText(String(x.lyric).slice(0, 6), x0 + 2, y + bh / 2 + 14 > H ? y - bh / 2 - 4 : y + bh / 2 + 14); } });
   if (o.cues) {
-    g.font="600 12px "+cssv("--g-font");
+    g.font="600 12px "+tone("--g-font");
     let right=-Infinity;
     for (const n of o.cues) {
       if (n.startMs>o.to || n.startMs+n.durMs<o.from) continue;
       const x=X(n.startMs), active=n.startMs<=o.now && o.now<n.startMs+n.durMs;
       if (x<right && !active) continue;
-      g.fillStyle=cssv(active?"--accent":"--muted");
+      g.fillStyle=tone(active?"--accent":"--muted");
       g.fillText(n.lyric,x,plotH-5);right=x+g.measureText(n.lyric).width+5;
     }
   }
   const line = (P, col, dash, w) => { if (!P || !P.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); let on = false, pt = null;
     P.forEach(p => { if (p.midi == null || p.t < o.from - 200 || p.t > o.to + 200 || (pt != null && p.t - pt > 120)) { on = false; } if (p.midi == null) { pt = null; return; } const x = X(p.t), y = Y(Math.max(lo - 1, Math.min(hi + 1, p.midi))); if (on) g.lineTo(x, y); else g.moveTo(x, y); on = true; pt = p.t; }); g.stroke(); g.setLineDash([]); };
-  line(o.old, cssv("--voice-old"), [5, 4], 2);
-  line(o.voice, cssv("--voice"), null, 3);
-  if (o.dots) o.dots.forEach(d => { g.fillStyle = stc[d.st] || cssv("--voice"); g.beginPath(); g.arc(X(d.t), Y(d.midi), 4, 0, 7); g.fill(); });
-  if (o.now != null) { g.strokeStyle = cssv("--now"); g.lineWidth = 2; g.beginPath(); g.moveTo(X(o.now), 0); g.lineTo(X(o.now), H); g.stroke(); }
+  line(o.old, tone("--voice-old"), [5, 4], 2);
+  line(o.voice, tone("--voice"), null, 3);
+  if (o.dots) o.dots.forEach(d => { g.fillStyle = stc[d.st] || tone("--voice"); g.beginPath(); g.arc(X(d.t), Y(d.midi), 4, 0, 7); g.fill(); });
+  if (studio) {
+    g.shadowColor="#87ffec";g.shadowBlur=7;
+    const x=X(o.now);g.fillStyle="#f8f7ff";g.beginPath();g.arc(x,6,3.5,0,Math.PI*2);g.fill();
+  }
+  if (o.now != null) { g.strokeStyle = tone("--now"); g.lineWidth = 2; g.beginPath(); g.moveTo(X(o.now), 0); g.lineTo(X(o.now), H); g.stroke(); }
 }
 
 /* ── 오선 2마디 (canvas) — 판정 색을 악보 위에(시안 A) · 악보 확인 초안. M = [{ label, beats, st, score, pts, notes: [{ midi, beat, dur, lyric, marks, st, ask }] }] ── */
@@ -4322,7 +4424,8 @@ function weakOf(s, t){ const ms = ((t && t.res && t.res.measures) || []).filter(
 VIEWS.today = () => {
   head({ title: "보컬 코치", sub: QERR ? "! " + QERR : (db ? (LIVE.song ? "✓ 저장됨" : "기록 불러오는 중…") : "연결 전 — 이 기기에만 저장") });
   const S = songList(), T = Object.values(TAKES).filter(t => t && !t.gone && t.res && !t.res.silent).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  const L = T.find(t => t.fb && t.fb.state === "done" && t.fb.data && t.fb.data.change) || T[0], ls = L && songOf(L.song);
+  const current = T.filter(t => primarySong(t.song)?.id === t.song);
+  const L = current.find(t => t.fb && t.fb.state === "done" && t.fb.data && t.fb.data.change) || current[0], ls = L && songOf(L.song);
   let one; const F = S.length ? habitFocus() : null;
   if (F) one = habitFocusCard(F);
   else if (!S.length) one = `<section class="card hero stack"><p class="sub">처음이에요</p><p class="lead">곡을 하나 넣어요</p><p class="small">악보 사진과 MR 을 넣으면 맥 Claude 가 음표 초안을 만들어요. 예시 곡으로 먼저 흐름을 해 봐도 돼요.</p>
@@ -4354,10 +4457,12 @@ VIEWS.today = () => {
 };
 const preName = v => v === 0 ? "없음" : v === 1 || v === 2 ? v + "마디" : "자동";
 function songRow(s){
+  const hue=[...s.id].reduce((acc,x)=>(acc*31+x.charCodeAt(0))%360,0);
+  const cover=`<span class="cover" style="--hue:${hue}deg" aria-hidden="true">${s.star ? IC.star : IC.starO}</span>`;
   const T = takeList(s.id).filter(t => t.res && !t.res.silent), l = T[0], p = T.find(t=>t!==l && t.scope===l.scope && t.res.version===l.res.version), sc = s.score || {}, wk = l && weakOf(s, l);
   const st = sc.status === "reading" ? `<span class="st none">● 읽는 중</span>` : sc.status === "draft" ? `<span class="st none">악보 확인 ${((sc.unsure || []).length - (sc.done || []).length) || ""}</span>` : sc.status === "err" ? `<span class="st bad">✕ 못 읽음</span>`
     : wk ? `<span class="st ${wk.st}">${ST_ICON[wk.st]} ${esc(wk.name)}</span>` : l ? `<span class="st ok">✓ ${l.res.total}</span>` : "";
-  return `<a class="songrow" href="#song/${esc(s.id)}">${s.star ? icx("star", "on") : IC.starO}<span class="t"><b>${esc(s.title)}</b>${s.sample ? ` <span class="pill">예시</span>` : ""}<span class="tiny muted num">${T.length ? `녹음 ${T.length} · ${md(l.at)} · 판정 ${l.res.total}${p ? (l.res.total >= p.res.total ? " ▲" : " ▼") + Math.abs(l.res.total - p.res.total) : ""}` : sc.status === "reading" ? "악보 읽는 중 · 맥 Claude" : hasNotes(s) ? "아직 안 불렀어요" : "악보 없음"}</span></span>${st}</a>`;
+  return `<a class="songrow song-track" href="#song/${esc(s.id)}">${cover}<span class="t"><b>${esc(s.title)}</b>${s.sample ? ` <span class="pill">예시</span>` : ""}<span class="tiny muted num">${T.length ? `녹음 ${T.length} · ${md(l.at)} · 판정 ${l.res.total}${p ? (l.res.total >= p.res.total ? " ▲" : " ▼") + Math.abs(l.res.total - p.res.total) : ""}` : sc.status === "reading" ? "악보 읽는 중 · 맥 Claude" : hasNotes(s) ? "아직 안 불렀어요" : "악보 없음"}</span></span>${st}</a>`;
 }
 
 /* ── 곡 목록 ── */
@@ -4375,7 +4480,7 @@ VIEWS.song = r => {
   head({ title: s.title, sub: [s.artist, `♩=${s.bpm}`, (s.ts || [4, 4]).join("/")].filter(Boolean).join(" · "), back: ["#songs", "곡"] });
   if (SEL.sid !== s.id) Object.assign(SEL, { sid: s.id, a: 0, b: 0 });
   const sid = esc(s.id), sc = s.score || {}, tl = hasNotes(s) ? tlOf(s) : null, P = pointsOf(s), last = takeList(s.id).filter(t => t.res && !t.res.silent);
-  const row = (ic, href, t, sub, end) => `<a class="songrow" href="${href}">${IC[ic]}<span class="t"><b>${t}</b><span class="tiny muted">${sub}</span></span>${end || icx("chev", "chev")}</a>`;
+  const row = songLink;
   const stat = [];
   if (sc.status && sc.status !== "checked") stat.push(row("score", `#song/${sid}/check`, "악보 확인", { wait: "사진 있음 — 읽히기 전", reading: "맥 Claude 가 읽는 중", draft: "초안 — 헷갈린 음 확인하기", err: "못 읽음 — 다시 읽기 · 직접 적기", none: "악보 없음 — 직접 적기" }[sc.status] || "", sc.status === "draft" ? `<span class="st warn">! 확인</span>` : ""));
   const mrLine = !s.mr ? "없음 — 악보 음과 딸깍으로 불러요" : !have("mr:" + s.id) ? "이 기기에 파일 없음 — 다른 기기에서 넣었어요" : s.mr.set ? `1마디 ${(s.mr.offsetMs / 1000).toFixed(2)}초 · 맞춤` : `1마디 ${(s.mr.offsetMs / 1000).toFixed(2)}초(자동 짐작) — 귀로 확인해요`;
@@ -4383,6 +4488,7 @@ VIEWS.song = r => {
   /* 원곡 — 없으면 「원곡 없음」이라고 그대로 말하고 그 줄에서 바로 파일을 고른다(한 번 누름). 넣은 뒤엔 MR 줄처럼 맞추기로 */
   stat.push(!s.original ? `<div class="songrow addrow" id="orig-row">${IC.orig}<span class="t"><b>원곡 없음</b><span class="tiny muted">넣으면 소절 · 마디마다 원곡과 바꿔 들어요</span></span><label class="btn">${IC.plus} 원곡 넣기<input type="file" accept="audio/*" class="vh" aria-label="원곡 파일 고르기" data-change="al-file" data-sid="${sid}" data-k="orig"></label></div>`
     : row("orig", `#song/${sid}/check/orig`, "원곡", !have("orig:" + s.id) ? "이 기기에 파일 없음 — 다른 기기에서 넣었어요" : `1마디 ${(s.original.offsetMs / 1000).toFixed(2)}초${s.original.set ? " · 맞춤" : "(자동 짐작) — 귀로 확인해요"}`, have("orig:" + s.id) && !s.original.set ? `<span class="st warn">! 확인</span>` : ""));
+  if (previousTakes(s).length) stat.push(previousRow(s));
   if (last.length) stat.push(row("log", `#log/${sid}`, "기록 · 변화", `녹음 ${last.length}번 · 마지막 ${md(last[0].at)} ${last[0].res.total}점`));
   if (!tl) return `<div class="card stack"><p class="lead">아직 음표가 없어요</p><p class="sub">악보 사진을 맥 Claude 에게 읽히거나 마디를 직접 적어요.</p><a class="btn pri" href="#song/${sid}/check">악보 확인 · 직접 적기</a></div><div class="group">${stat.join("")}</div>`;
   /* 마디마다 마지막 판정 */
@@ -4801,7 +4907,7 @@ VIEWS.sing = r => {
       <div class="sg-top"><div class="row tiny muted num"><span id="sg-pos">${esc(posLabel(s, sc.from))}~${esc(posLabel(s, sc.to))}마디 · ${occ.length}마디</span><span class="sp"></span><span id="sg-time">0:00 / ${mmss(sp.endMs - sp.startMs)}</span></div>
         <div class="mstrip" id="sg-strip" aria-label="마디 진행">${occ.map(o => `<i data-pos="${o.pos}"></i>`).join("")}</div></div>
       <div class="lane-box"><canvas class="lane" id="sg-lane" aria-label="음정 길 — 악보 음 막대와 내 목소리 선"></canvas><div id="sg-rest" hidden></div><p class="wait" id="sg-count" aria-live="polite"></p><div class="cue" id="sg-cue" hidden></div></div>
-      <div class="sg-clips" ${SING.st==="ready"?"":"hidden"}><div id="sg-clip" role="group" aria-label="반복 클립">${clipControls()}</div><div class="tiny muted">음표를 밀거나 눌러 이동 · 시작과 끝을 찍으면 구간 반복</div></div>
+      <div class="sg-clips" ${SING.st==="ready"?"":"hidden"}><div id="sg-clip" role="group" aria-label="반복 클립">${clipControls()}</div><div class="tiny muted">음표를 밀어 이동하고 A와 B를 찍어 반복하세요</div></div>
       <div class="kara" id="sg-kara" aria-live="off"><p class="now"></p><p class="next"></p></div>
       <details id="sg-study" hidden></details>
     </div><aside class="sing-side stack">
@@ -4833,7 +4939,7 @@ SHEET.sing = r => { const s = songOf(r.sid), sc = s && scopeOf(s, r.scope); if (
   return `<div class="foot" id="sg-foot" data-sid="${esc(s.id)}" data-a="${sc.kind === "all" ? sc.first : sc.from}" data-from="${Math.round(sp.startMs)}" data-to="${Math.round(sp.endMs)}" data-k="${hasMr ? "mr" : hasOrig ? "orig" : "score"}">
     ${ready ? `<div class="sg-preview" role="group" aria-label="녹음 전 미리 듣기">${hasOrig?listen("orig","orig-first","원곡"):""}${hasMr?listen("mr","preview-mr","반주"):""}${listen("score","preview-score","악보 음만")}</div>` : ""}
     <div class="row" id="sg-status"${ready && (hasMr || hasOrig) && (hasOrig || !originalRange(tl, sc.from, sc.to)) ? " hidden" : ""}><span id="sg-rec" class="tiny muted">${ready ? "시작하면 녹음해요" : ""}</span><span class="sp"></span>${ready && !hasOrig && originalRange(tl, sc.from, sc.to) ? `<a class="tiny" href="#song/${esc(s.id)}/check/orig">${s.original ? "원곡 다시 넣기" : "원곡 넣기"}</a>` : ""}<span id="sg-rep" class="tiny muted num"></span></div>
-    <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}<button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}">${IC.play} 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
+    <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}<button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}"><span class="rec-dot" aria-hidden="true"></span> 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
 /* 음정 길 높이 — 화면 높이에 맞춰 한 화면에. 넓은 화면은 가사까지 차도록 크게(320~620), 폰은 300 안팎(200~300)으로 두고
    그 아래 가사 두 줄 + 노란 「바꿀 한 가지」까지 시작 단추 위에 보이게 (전엔 폰 375px 에 거의 빈 칸 — 노란 칸이 화면 밖) */
 function fitLane(){ const cv = document.getElementById("sg-lane"); if (!cv) return; const wide = window.innerWidth >= 1024;
@@ -5235,16 +5341,22 @@ ACT.why = b => toast(b.dataset.why);
 /* ── 기록 #log · #log/<곡> · #log/<곡>/vs/<a>-<b> — 흐름 선 · 녹음마다 마디 막대 줄 · 나란히 듣기 ── */
 const LOGV = { metric: "total" };
 const whenOf = (t, o) => md(t.at) === md(o.at) ? hm(t.at) : md(t.at);   /* 같은 날 둘이면 시각으로 가른다 */
+const songLink = (ic, href, t, sub, end) => `<a class="songrow" href="${href}">${IC[ic]}<span class="t"><b>${t}</b><span class="tiny muted">${sub}</span></span>${end || icx("chev", "chev")}</a>`;
+function previousRow(s){
+  return songLink("log", "#log/" + esc(s.previousSongId), "이전 녹음 " + previousTakes(s).length + "개", "마디가 달라 녹음 당시 기준으로 표시해요");
+}
 VIEWS.log = r => {
   if (!r.sid) { head({ title: "기록", sub: `녹음 ${Object.values(TAKES).filter(t => t && t.res && !t.res.silent).length}번` });
-    const S = songList().filter(s => takeList(s.id).length);
+    const S = songList().filter(s => takeList(s.id).length || previousTakes(s).length);
     return S.length ? `<div class="listgap">${S.map(s => { const T = takeList(s.id).filter(t => t.res && !t.res.silent), d = T.length > 1 && T[0].res.version === T[T.length-1].res.version && T[0].scope === T[T.length-1].scope ? T[0].res.total - T[T.length - 1].res.total : null;
-        return `<a class="songrow" href="#log/${esc(s.id)}">${IC.log}<span class="t"><b>${esc(s.title)}</b><span class="tiny muted num">녹음 ${T.length}번 · ${T.length ? T.slice().reverse().map(t => t.res.total).slice(-8).join(" → ") : "—"}</span></span>${d != null ? `<span class="st ${d >= 0 ? "ok" : "warn"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>` : ""}${icx("chev", "chev")}</a>`; }).join("")}</div>`
+        return `<a class="songrow" href="#log/${esc(s.id)}">${IC.log}<span class="t"><b>${esc(s.title)}</b><span class="tiny muted num">녹음 ${T.length + previousTakes(s).length}번 · ${T.length ? T.slice().reverse().map(t => t.res.total).slice(-8).join(" → ") : "—"}</span></span>${d != null ? `<span class="st ${d >= 0 ? "ok" : "warn"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>` : ""}${icx("chev", "chev")}</a>`; }).join("")}</div>`
       : `<div class="card stack center"><p class="lead">아직 녹음이 없어요</p><p class="sub">곡에서 한 번 부르면 여기에 점수 흐름과 마디 막대가 쌓여요.</p><a class="btn pri" href="#songs">곡에서 부르기</a></div>`; }
   const s = songOf(r.sid); if (!s) return notFound();
   const T = takeList(s.id).filter(t => t.res && !t.res.silent), sid = esc(s.id);
   head({ title: "기록 · " + s.title, sub: `녹음 ${T.length}번${T.length ? " · " + md(T[T.length - 1].at) + "부터" : ""}`, back: ["#song/" + s.id, s.title] });
   if (r.vs) return vsView(s, r.vs);
+  const archive = previousTakes(s).length ? previousRow(s) : "";
+  if (!T.length && archive) return archive;
   if (!T.length) return `<div class="card stack center"><p class="lead">아직 판정한 녹음이 없어요</p><a class="btn pri" href="#song/${sid}/sing/all">전체 한 번 부르기</a></div>`;
   const asc = T.filter(t=>t.res.version === T[0].res.version).reverse(), vals = asc.map(t => LOGV.metric === "pitch" ? t.res.pitch : LOGV.metric === "timing" ? t.res.timing : t.res.total), oneDay = md(asc[0].at) === md(asc[asc.length - 1].at), labs = asc.map(t => oneDay ? hm(t.at) : md(t.at));
   const tl = tlOf(s), POS = tl.occ.filter(o => o.sing).map(o => o.pos);
@@ -5261,7 +5373,7 @@ VIEWS.log = r => {
         ${best ? `<span class="k">${esc(posLabel(s, best))}마디</span><span class="v">${MA[best].score} → ${MB[best].score}점</span><span class="st ${MB[best].score >= MA[best].score ? "ok" : "warn"}">${MB[best].score >= MA[best].score ? "✓" : "!"}</span>` : ""}</div>
       ${best ? cmpBar(s, { a: best, z: best, cls: "inline", title: `${posLabel(s, best)}마디 바꿔 듣기`, k: CMP.pick || "rec:" + pb.id, opts: vsOpts(pa, pb) }) : ""}
       <a class="btn full" href="#log/${sid}/vs/${esc(pa.id)}-${esc(pb.id)}">${IC.vs} 다른 마디도 바꿔 듣기</a></section>`; }
-  return `<div class="seg" role="group" aria-label="볼 숫자">${[["total", "전체 점수"], ["pitch", "음정"], ["timing", "박자"]].map(([k, n]) => `<button data-act="log-m" data-v="${k}" aria-pressed="${LOGV.metric === k}" class="${LOGV.metric === k ? "on" : ""}">${n}</button>`).join("")}</div>
+  return `${archive}<div class="seg" role="group" aria-label="볼 숫자">${[["total", "전체 점수"], ["pitch", "음정"], ["timing", "박자"]].map(([k, n]) => `<button data-act="log-m" data-v="${k}" aria-pressed="${LOGV.metric === k}" class="${LOGV.metric === k ? "on" : ""}">${n}</button>`).join("")}</div>
     <div class="lane-box" id="lg-trend" data-v="${esc(JSON.stringify(vals))}" data-l="${esc(JSON.stringify(labs))}">${trendSvg(vals, labs, W0)}</div>
     <section><div class="sec-t"><span>녹음마다 마디</span><span class="tiny">높은 막대 ✓ · 중간 ! · 낮은 ✕</span></div>
       <div class="heat">${T.map(t => { const M = {}; (t.res.measures || []).forEach(m => { if (!m.empty) M[m.pos] = m.st; }); return `<a class="hrow" href="#song/${sid}/take/${esc(t.id)}" aria-label="${md(t.at)} ${hm(t.at)} ${esc(t.scopeLabel || "")} ${t.res.total}점 판정 열기"><span class="hd8 num">${md(t.at)} ${hm(t.at)}<br><span class="muted">${esc(t.scopeLabel || "")}${t.res.version === 2 ? "" : " · 이전"}</span></span><span class="cells">${POS.map(p => `<i class="${M[p] || "na"}"></i>`).join("")}</span><span class="hs num">${t.res.total}</span></a>`; }).join("")}</div>
@@ -5516,7 +5628,7 @@ function habitSingLine(s){ const R = habitRules(s); if (!R.length) return "";
 function habitFocus(){
   const must = new Set(VCH.rules(habitsOf(), null).filter(r => r.w === "must").map(r => r.id)); if (!must.size) return null;
   const since = new Date(Date.now() - 14 * 86400000).toISOString(), K = {};
-  Object.values(TAKES).filter(t => t && !t.gone && t.at >= since && t.habits && t.res && !t.res.silent && songOf(t.song)).sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach(t => {
+  Object.values(TAKES).filter(t => t && !t.gone && t.at >= since && t.habits && t.res && !t.res.silent && primarySong(t.song)?.id === t.song).sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach(t => {
     const s = songOf(t.song), P = s.phrases || [], phOf = pos => P.findIndex(p => pos >= p.from && pos <= p.to);
     (t.habits.res || []).forEach(h => {
       if (!must.has(h.id) || h.st === "none") return;
@@ -5534,10 +5646,10 @@ function habitFocusCard(F){
   const s = F.s, sc = scopeOf(s, F.scope), p = HBP[F.id], reps = sc.idx || sc.kind === "all" ? 1 : prefOf().reps;
   let mins = 0; try { const sp = VCSONG.span(tlOf(s), sc.from, sc.to, 0); mins = Math.max(1, Math.round(((sp.endMs - sp.startMs) * reps * 2 + 60000) / 60000)); } catch (e) {}
   const avg = F.fails ? Math.round(F.cnt / F.fails * 10) / 10 : 0;
-  return `<section class="card hero stack" id="hb-focus"><p class="sub">오늘 한 가지 · 내 기준${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${esc(s.title)} · ${esc(sc.label)}</p>
-    <div class="mark sm"><b>바꿀 한 가지 · 「${esc(p.name)}」</b><p>${esc(p.tip)}</p></div>
-    <p class="small num"><span class="muted">최근 ${F.tries}번 중</span> <b>${F.fails}번 안 됨</b> <span class="muted">· 한 번에 평균 ${avg}번 걸림 → 목표 0번</span></p>
-    <a class="btn pri big full" href="#song/${esc(s.id)}/sing/${esc(F.scope)}">${esc(sc.label)} 부르기${reps > 1 ? ` · ${reps}번 반복` : ""}</a>
+  return `<section class="card hero stack" id="hb-focus"><p class="sub">오늘의 연습${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${esc(s.title)}<span class="focus-part">${esc(sc.label)}</span></p>
+    <div class="mark sm"><b>${esc(p.name)}</b><p>${esc(p.tip)}</p></div>
+    <p class="small num">최근 ${F.tries}번 중 <b>${F.fails}번</b> 감지 · 감지된 녹음당 평균 ${avg}회</p>
+    <a class="btn pri big full" href="#song/${esc(s.id)}/sing/${esc(F.scope)}">${IC.play} 연습 시작${reps > 1 ? ` · ${reps}번 반복` : ""}</a>
     ${F.tid ? `<a class="btn full" href="#song/${esc(s.id)}/take/${esc(F.tid)}">지난 판정 보기</a>` : ""}</section>`;
 }
 

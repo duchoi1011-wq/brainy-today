@@ -60,12 +60,14 @@ function paintStudy(line){
   el.hidden=!study;
   if (!study || el._study===study) return;
   el._study=study;
-  const [,,ko,words,en,kr]=study.row;
+  const [,,ko,words,en,analysis]=study.row;
+  const parts=Array.isArray(analysis?.parts) ? analysis.parts : [];
   el.open=false;
-  el.innerHTML=`<summary><span>${esc(ko)}</span><b>해석 더보기</b></summary>
+  el.innerHTML=`<summary><span>${esc(ko)}</span><b>영어 분석</b></summary>
     <div><strong lang="en">${esc(study.en)}</strong>
-    <h4>단어와 표현</h4>${words.split(" · ").map(w=>`<p>${esc(w)}</p>`).join("")}
-    <h4>영어 문법</h4><p>${esc(en)}</p><h4>국어 문법 · 우리말 어순</h4><p>${esc(kr)}</p></div>`;
+    ${parts.length ? `<h4>문장 구조</h4><div class="grammar-parts">${parts.map(([role,text])=>`<div><small>${esc(role)}</small><b>${esc(text)}</b></div>`).join("")}</div>` : ""}
+    <h4>영문법 포인트</h4><p>${esc(en)}</p>
+    <h4>단어와 표현</h4>${words.split(" · ").map(w=>`<p>${esc(w)}</p>`).join("")}</div>`;
   el.ontoggle=()=>{ if (el.open && CMP.on && CMP.el?.id==="sg-foot") cmpOff(); };
 }
 /* 원곡을 들을 때만 측정한 보컬 시작과 악보 사이를 보간한다.

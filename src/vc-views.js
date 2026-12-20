@@ -10,6 +10,9 @@ const weekAgo = () => new Date(Date.now() - 7 * 86400000).toISOString();
 
 /* ── 음정 길 그리기 (canvas) — 악보 음 막대 + 내 목소리 선(+ 지난번 점선) · 지금 줄 · 포인트 구역 ── */
 function drawLane(cv, o){
+  const studio=cv.id==="sg-lane";
+  const colors={"--accent":"#77f5d9","--target":"#b2a2ff","--target-line":"#ccbeff","--muted":"#dcd9fc","--line":"#484369","--now":"#f8f7ff","--zone":"#322d5e","--voice":"#5df4cc"};
+  const tone=k=>(studio && colors[k])||cssv(k);
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || cv.parentNode.clientWidth || 360, H = o.h || 200;
   cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
@@ -19,32 +22,40 @@ function drawLane(cv, o){
   const plotH = cue && !cue.hidden ? Math.max(100, H - cue.offsetHeight - 12) : H;
   const noteH=plotH-(o.cues?20:0);
   const X = t => (t - o.from) / (o.to - o.from) * W, Y = m => noteH - 14 - (m - lo) / (hi - lo) * (noteH - 28);
-  (o.zones || []).forEach(z => { const za = X(z.startMs), zb = X(z.startMs + z.lenMs); g.fillStyle = cssv("--zone"); g.fillRect(za, 0, zb - za, H); g.fillStyle = cssv("--accent"); g.font = "600 12px " + cssv("--g-font");
+  (o.zones || []).forEach(z => { const za = X(z.startMs), zb = X(z.startMs + z.lenMs); g.fillStyle = tone("--zone"); g.fillRect(za, 0, zb - za, H); g.fillStyle = tone("--accent"); g.font = "600 12px " + tone("--g-font");
     const lx = Math.max(6, za + 6); if (zb - lx > 40) g.fillText(z.label, lx, 16); });   /* 구역이 왼쪽 밖에서 시작해도 이름은 안쪽에 */
-  (o.bars || []).forEach(t => { g.strokeStyle = cssv("--line"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(t) + .5, 0); g.lineTo(X(t) + .5, H); g.stroke(); });
-  const stc = { none: cssv("--muted"), ok: cssv("--ok"), warn: cssv("--warn"), bad: cssv("--bad") }, bh = Math.max(10, Math.min(18, (H - 28) / (hi - lo) * 0.7));   /* 막대 두께는 칸 높이를 따라 */
+  if (studio) {
+    g.fillStyle="rgba(218,216,255,.065)";
+    for(let m=Math.ceil(lo);m<=hi;m+=2)g.fillRect(0,Math.round(Y(m)),W,1);
+  }
+  (o.bars || []).forEach(t => { g.strokeStyle = tone("--line"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(t) + .5, 0); g.lineTo(X(t) + .5, H); g.stroke(); });
+  const stc = { none: tone("--muted"), ok: tone("--ok"), warn: tone("--warn"), bad: tone("--bad") }, bh = Math.max(10, Math.min(18, (H - 28) / (hi - lo) * 0.7));   /* 막대 두께는 칸 높이를 따라 */
   N.forEach(x => { const x0 = X(x.startMs), x1 = X(x.startMs + x.durMs), y = Y(x.midi); if (x1 < 0 || x0 > W) return;
     const active=o.now!=null && x.startMs<=o.now && o.now<x.startMs+x.durMs;
-    g.fillStyle = active ? cssv("--accent") : x.st ? stc[x.st] + "33" : cssv("--target"); g.strokeStyle = x.st ? stc[x.st] : cssv("--target-line"); g.lineWidth = 1;
+    g.fillStyle = active ? (studio ? "#faf7ff" : tone("--accent")) : x.st ? stc[x.st] + "33" : tone("--target"); g.strokeStyle = x.st ? stc[x.st] : tone("--target-line"); g.lineWidth = 1;
     g.beginPath(); g.roundRect ? g.roundRect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh, 3) : g.rect(x0, y - bh / 2, Math.max(3, x1 - x0 - 2), bh); g.fill(); g.stroke();
-    if (!o.cues && x.lyric && x1 - x0 > 14) { g.fillStyle = cssv("--muted"); g.font = "12px " + cssv("--g-font"); g.fillText(String(x.lyric).slice(0, 6), x0 + 2, y + bh / 2 + 14 > H ? y - bh / 2 - 4 : y + bh / 2 + 14); } });
+    if (!o.cues && x.lyric && x1 - x0 > 14) { g.fillStyle = tone("--muted"); g.font = "12px " + tone("--g-font"); g.fillText(String(x.lyric).slice(0, 6), x0 + 2, y + bh / 2 + 14 > H ? y - bh / 2 - 4 : y + bh / 2 + 14); } });
   if (o.cues) {
-    g.font="600 12px "+cssv("--g-font");
+    g.font="600 12px "+tone("--g-font");
     let right=-Infinity;
     for (const n of o.cues) {
       if (n.startMs>o.to || n.startMs+n.durMs<o.from) continue;
       const x=X(n.startMs), active=n.startMs<=o.now && o.now<n.startMs+n.durMs;
       if (x<right && !active) continue;
-      g.fillStyle=cssv(active?"--accent":"--muted");
+      g.fillStyle=tone(active?"--accent":"--muted");
       g.fillText(n.lyric,x,plotH-5);right=x+g.measureText(n.lyric).width+5;
     }
   }
   const line = (P, col, dash, w) => { if (!P || !P.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); let on = false, pt = null;
     P.forEach(p => { if (p.midi == null || p.t < o.from - 200 || p.t > o.to + 200 || (pt != null && p.t - pt > 120)) { on = false; } if (p.midi == null) { pt = null; return; } const x = X(p.t), y = Y(Math.max(lo - 1, Math.min(hi + 1, p.midi))); if (on) g.lineTo(x, y); else g.moveTo(x, y); on = true; pt = p.t; }); g.stroke(); g.setLineDash([]); };
-  line(o.old, cssv("--voice-old"), [5, 4], 2);
-  line(o.voice, cssv("--voice"), null, 3);
-  if (o.dots) o.dots.forEach(d => { g.fillStyle = stc[d.st] || cssv("--voice"); g.beginPath(); g.arc(X(d.t), Y(d.midi), 4, 0, 7); g.fill(); });
-  if (o.now != null) { g.strokeStyle = cssv("--now"); g.lineWidth = 2; g.beginPath(); g.moveTo(X(o.now), 0); g.lineTo(X(o.now), H); g.stroke(); }
+  line(o.old, tone("--voice-old"), [5, 4], 2);
+  line(o.voice, tone("--voice"), null, 3);
+  if (o.dots) o.dots.forEach(d => { g.fillStyle = stc[d.st] || tone("--voice"); g.beginPath(); g.arc(X(d.t), Y(d.midi), 4, 0, 7); g.fill(); });
+  if (studio) {
+    g.shadowColor="#87ffec";g.shadowBlur=7;
+    const x=X(o.now);g.fillStyle="#f8f7ff";g.beginPath();g.arc(x,6,3.5,0,Math.PI*2);g.fill();
+  }
+  if (o.now != null) { g.strokeStyle = tone("--now"); g.lineWidth = 2; g.beginPath(); g.moveTo(X(o.now), 0); g.lineTo(X(o.now), H); g.stroke(); }
 }
 
 /* ── 오선 2마디 (canvas) — 판정 색을 악보 위에(시안 A) · 악보 확인 초안. M = [{ label, beats, st, score, pts, notes: [{ midi, beat, dur, lyric, marks, st, ask }] }] ── */
@@ -99,7 +110,8 @@ function weakOf(s, t){ const ms = ((t && t.res && t.res.measures) || []).filter(
 VIEWS.today = () => {
   head({ title: "보컬 코치", sub: QERR ? "! " + QERR : (db ? (LIVE.song ? "✓ 저장됨" : "기록 불러오는 중…") : "연결 전 — 이 기기에만 저장") });
   const S = songList(), T = Object.values(TAKES).filter(t => t && !t.gone && t.res && !t.res.silent).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  const L = T.find(t => t.fb && t.fb.state === "done" && t.fb.data && t.fb.data.change) || T[0], ls = L && songOf(L.song);
+  const current = T.filter(t => primarySong(t.song)?.id === t.song);
+  const L = current.find(t => t.fb && t.fb.state === "done" && t.fb.data && t.fb.data.change) || current[0], ls = L && songOf(L.song);
   let one; const F = S.length ? habitFocus() : null;
   if (F) one = habitFocusCard(F);
   else if (!S.length) one = `<section class="card hero stack"><p class="sub">처음이에요</p><p class="lead">곡을 하나 넣어요</p><p class="small">악보 사진과 MR 을 넣으면 맥 Claude 가 음표 초안을 만들어요. 예시 곡으로 먼저 흐름을 해 봐도 돼요.</p>
@@ -131,10 +143,12 @@ VIEWS.today = () => {
 };
 const preName = v => v === 0 ? "없음" : v === 1 || v === 2 ? v + "마디" : "자동";
 function songRow(s){
+  const hue=[...s.id].reduce((acc,x)=>(acc*31+x.charCodeAt(0))%360,0);
+  const cover=`<span class="cover" style="--hue:${hue}deg" aria-hidden="true">${s.star ? IC.star : IC.starO}</span>`;
   const T = takeList(s.id).filter(t => t.res && !t.res.silent), l = T[0], p = T.find(t=>t!==l && t.scope===l.scope && t.res.version===l.res.version), sc = s.score || {}, wk = l && weakOf(s, l);
   const st = sc.status === "reading" ? `<span class="st none">● 읽는 중</span>` : sc.status === "draft" ? `<span class="st none">악보 확인 ${((sc.unsure || []).length - (sc.done || []).length) || ""}</span>` : sc.status === "err" ? `<span class="st bad">✕ 못 읽음</span>`
     : wk ? `<span class="st ${wk.st}">${ST_ICON[wk.st]} ${esc(wk.name)}</span>` : l ? `<span class="st ok">✓ ${l.res.total}</span>` : "";
-  return `<a class="songrow" href="#song/${esc(s.id)}">${s.star ? icx("star", "on") : IC.starO}<span class="t"><b>${esc(s.title)}</b>${s.sample ? ` <span class="pill">예시</span>` : ""}<span class="tiny muted num">${T.length ? `녹음 ${T.length} · ${md(l.at)} · 판정 ${l.res.total}${p ? (l.res.total >= p.res.total ? " ▲" : " ▼") + Math.abs(l.res.total - p.res.total) : ""}` : sc.status === "reading" ? "악보 읽는 중 · 맥 Claude" : hasNotes(s) ? "아직 안 불렀어요" : "악보 없음"}</span></span>${st}</a>`;
+  return `<a class="songrow song-track" href="#song/${esc(s.id)}">${cover}<span class="t"><b>${esc(s.title)}</b>${s.sample ? ` <span class="pill">예시</span>` : ""}<span class="tiny muted num">${T.length ? `녹음 ${T.length} · ${md(l.at)} · 판정 ${l.res.total}${p ? (l.res.total >= p.res.total ? " ▲" : " ▼") + Math.abs(l.res.total - p.res.total) : ""}` : sc.status === "reading" ? "악보 읽는 중 · 맥 Claude" : hasNotes(s) ? "아직 안 불렀어요" : "악보 없음"}</span></span>${st}</a>`;
 }
 
 /* ── 곡 목록 ── */
@@ -152,7 +166,7 @@ VIEWS.song = r => {
   head({ title: s.title, sub: [s.artist, `♩=${s.bpm}`, (s.ts || [4, 4]).join("/")].filter(Boolean).join(" · "), back: ["#songs", "곡"] });
   if (SEL.sid !== s.id) Object.assign(SEL, { sid: s.id, a: 0, b: 0 });
   const sid = esc(s.id), sc = s.score || {}, tl = hasNotes(s) ? tlOf(s) : null, P = pointsOf(s), last = takeList(s.id).filter(t => t.res && !t.res.silent);
-  const row = (ic, href, t, sub, end) => `<a class="songrow" href="${href}">${IC[ic]}<span class="t"><b>${t}</b><span class="tiny muted">${sub}</span></span>${end || icx("chev", "chev")}</a>`;
+  const row = songLink;
   const stat = [];
   if (sc.status && sc.status !== "checked") stat.push(row("score", `#song/${sid}/check`, "악보 확인", { wait: "사진 있음 — 읽히기 전", reading: "맥 Claude 가 읽는 중", draft: "초안 — 헷갈린 음 확인하기", err: "못 읽음 — 다시 읽기 · 직접 적기", none: "악보 없음 — 직접 적기" }[sc.status] || "", sc.status === "draft" ? `<span class="st warn">! 확인</span>` : ""));
   const mrLine = !s.mr ? "없음 — 악보 음과 딸깍으로 불러요" : !have("mr:" + s.id) ? "이 기기에 파일 없음 — 다른 기기에서 넣었어요" : s.mr.set ? `1마디 ${(s.mr.offsetMs / 1000).toFixed(2)}초 · 맞춤` : `1마디 ${(s.mr.offsetMs / 1000).toFixed(2)}초(자동 짐작) — 귀로 확인해요`;
@@ -160,6 +174,7 @@ VIEWS.song = r => {
   /* 원곡 — 없으면 「원곡 없음」이라고 그대로 말하고 그 줄에서 바로 파일을 고른다(한 번 누름). 넣은 뒤엔 MR 줄처럼 맞추기로 */
   stat.push(!s.original ? `<div class="songrow addrow" id="orig-row">${IC.orig}<span class="t"><b>원곡 없음</b><span class="tiny muted">넣으면 소절 · 마디마다 원곡과 바꿔 들어요</span></span><label class="btn">${IC.plus} 원곡 넣기<input type="file" accept="audio/*" class="vh" aria-label="원곡 파일 고르기" data-change="al-file" data-sid="${sid}" data-k="orig"></label></div>`
     : row("orig", `#song/${sid}/check/orig`, "원곡", !have("orig:" + s.id) ? "이 기기에 파일 없음 — 다른 기기에서 넣었어요" : `1마디 ${(s.original.offsetMs / 1000).toFixed(2)}초${s.original.set ? " · 맞춤" : "(자동 짐작) — 귀로 확인해요"}`, have("orig:" + s.id) && !s.original.set ? `<span class="st warn">! 확인</span>` : ""));
+  if (previousTakes(s).length) stat.push(previousRow(s));
   if (last.length) stat.push(row("log", `#log/${sid}`, "기록 · 변화", `녹음 ${last.length}번 · 마지막 ${md(last[0].at)} ${last[0].res.total}점`));
   if (!tl) return `<div class="card stack"><p class="lead">아직 음표가 없어요</p><p class="sub">악보 사진을 맥 Claude 에게 읽히거나 마디를 직접 적어요.</p><a class="btn pri" href="#song/${sid}/check">악보 확인 · 직접 적기</a></div><div class="group">${stat.join("")}</div>`;
   /* 마디마다 마지막 판정 */
@@ -578,7 +593,7 @@ VIEWS.sing = r => {
       <div class="sg-top"><div class="row tiny muted num"><span id="sg-pos">${esc(posLabel(s, sc.from))}~${esc(posLabel(s, sc.to))}마디 · ${occ.length}마디</span><span class="sp"></span><span id="sg-time">0:00 / ${mmss(sp.endMs - sp.startMs)}</span></div>
         <div class="mstrip" id="sg-strip" aria-label="마디 진행">${occ.map(o => `<i data-pos="${o.pos}"></i>`).join("")}</div></div>
       <div class="lane-box"><canvas class="lane" id="sg-lane" aria-label="음정 길 — 악보 음 막대와 내 목소리 선"></canvas><div id="sg-rest" hidden></div><p class="wait" id="sg-count" aria-live="polite"></p><div class="cue" id="sg-cue" hidden></div></div>
-      <div class="sg-clips" ${SING.st==="ready"?"":"hidden"}><div id="sg-clip" role="group" aria-label="반복 클립">${clipControls()}</div><div class="tiny muted">음표를 밀거나 눌러 이동 · 시작과 끝을 찍으면 구간 반복</div></div>
+      <div class="sg-clips" ${SING.st==="ready"?"":"hidden"}><div id="sg-clip" role="group" aria-label="반복 클립">${clipControls()}</div><div class="tiny muted">음표를 밀어 이동하고 A와 B를 찍어 반복하세요</div></div>
       <div class="kara" id="sg-kara" aria-live="off"><p class="now"></p><p class="next"></p></div>
       <details id="sg-study" hidden></details>
     </div><aside class="sing-side stack">
@@ -610,7 +625,7 @@ SHEET.sing = r => { const s = songOf(r.sid), sc = s && scopeOf(s, r.scope); if (
   return `<div class="foot" id="sg-foot" data-sid="${esc(s.id)}" data-a="${sc.kind === "all" ? sc.first : sc.from}" data-from="${Math.round(sp.startMs)}" data-to="${Math.round(sp.endMs)}" data-k="${hasMr ? "mr" : hasOrig ? "orig" : "score"}">
     ${ready ? `<div class="sg-preview" role="group" aria-label="녹음 전 미리 듣기">${hasOrig?listen("orig","orig-first","원곡"):""}${hasMr?listen("mr","preview-mr","반주"):""}${listen("score","preview-score","악보 음만")}</div>` : ""}
     <div class="row" id="sg-status"${ready && (hasMr || hasOrig) && (hasOrig || !originalRange(tl, sc.from, sc.to)) ? " hidden" : ""}><span id="sg-rec" class="tiny muted">${ready ? "시작하면 녹음해요" : ""}</span><span class="sp"></span>${ready && !hasOrig && originalRange(tl, sc.from, sc.to) ? `<a class="tiny" href="#song/${esc(s.id)}/check/orig">${s.original ? "원곡 다시 넣기" : "원곡 넣기"}</a>` : ""}<span id="sg-rep" class="tiny muted num"></span></div>
-    <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}<button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}">${IC.play} 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
+    <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}<button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}"><span class="rec-dot" aria-hidden="true"></span> 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
 /* 음정 길 높이 — 화면 높이에 맞춰 한 화면에. 넓은 화면은 가사까지 차도록 크게(320~620), 폰은 300 안팎(200~300)으로 두고
    그 아래 가사 두 줄 + 노란 「바꿀 한 가지」까지 시작 단추 위에 보이게 (전엔 폰 375px 에 거의 빈 칸 — 노란 칸이 화면 밖) */
 function fitLane(){ const cv = document.getElementById("sg-lane"); if (!cv) return; const wide = window.innerWidth >= 1024;
@@ -1012,16 +1027,22 @@ ACT.why = b => toast(b.dataset.why);
 /* ── 기록 #log · #log/<곡> · #log/<곡>/vs/<a>-<b> — 흐름 선 · 녹음마다 마디 막대 줄 · 나란히 듣기 ── */
 const LOGV = { metric: "total" };
 const whenOf = (t, o) => md(t.at) === md(o.at) ? hm(t.at) : md(t.at);   /* 같은 날 둘이면 시각으로 가른다 */
+const songLink = (ic, href, t, sub, end) => `<a class="songrow" href="${href}">${IC[ic]}<span class="t"><b>${t}</b><span class="tiny muted">${sub}</span></span>${end || icx("chev", "chev")}</a>`;
+function previousRow(s){
+  return songLink("log", "#log/" + esc(s.previousSongId), "이전 녹음 " + previousTakes(s).length + "개", "마디가 달라 녹음 당시 기준으로 표시해요");
+}
 VIEWS.log = r => {
   if (!r.sid) { head({ title: "기록", sub: `녹음 ${Object.values(TAKES).filter(t => t && t.res && !t.res.silent).length}번` });
-    const S = songList().filter(s => takeList(s.id).length);
+    const S = songList().filter(s => takeList(s.id).length || previousTakes(s).length);
     return S.length ? `<div class="listgap">${S.map(s => { const T = takeList(s.id).filter(t => t.res && !t.res.silent), d = T.length > 1 && T[0].res.version === T[T.length-1].res.version && T[0].scope === T[T.length-1].scope ? T[0].res.total - T[T.length - 1].res.total : null;
-        return `<a class="songrow" href="#log/${esc(s.id)}">${IC.log}<span class="t"><b>${esc(s.title)}</b><span class="tiny muted num">녹음 ${T.length}번 · ${T.length ? T.slice().reverse().map(t => t.res.total).slice(-8).join(" → ") : "—"}</span></span>${d != null ? `<span class="st ${d >= 0 ? "ok" : "warn"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>` : ""}${icx("chev", "chev")}</a>`; }).join("")}</div>`
+        return `<a class="songrow" href="#log/${esc(s.id)}">${IC.log}<span class="t"><b>${esc(s.title)}</b><span class="tiny muted num">녹음 ${T.length + previousTakes(s).length}번 · ${T.length ? T.slice().reverse().map(t => t.res.total).slice(-8).join(" → ") : "—"}</span></span>${d != null ? `<span class="st ${d >= 0 ? "ok" : "warn"}">${d === 0 ? "＝" : d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>` : ""}${icx("chev", "chev")}</a>`; }).join("")}</div>`
       : `<div class="card stack center"><p class="lead">아직 녹음이 없어요</p><p class="sub">곡에서 한 번 부르면 여기에 점수 흐름과 마디 막대가 쌓여요.</p><a class="btn pri" href="#songs">곡에서 부르기</a></div>`; }
   const s = songOf(r.sid); if (!s) return notFound();
   const T = takeList(s.id).filter(t => t.res && !t.res.silent), sid = esc(s.id);
   head({ title: "기록 · " + s.title, sub: `녹음 ${T.length}번${T.length ? " · " + md(T[T.length - 1].at) + "부터" : ""}`, back: ["#song/" + s.id, s.title] });
   if (r.vs) return vsView(s, r.vs);
+  const archive = previousTakes(s).length ? previousRow(s) : "";
+  if (!T.length && archive) return archive;
   if (!T.length) return `<div class="card stack center"><p class="lead">아직 판정한 녹음이 없어요</p><a class="btn pri" href="#song/${sid}/sing/all">전체 한 번 부르기</a></div>`;
   const asc = T.filter(t=>t.res.version === T[0].res.version).reverse(), vals = asc.map(t => LOGV.metric === "pitch" ? t.res.pitch : LOGV.metric === "timing" ? t.res.timing : t.res.total), oneDay = md(asc[0].at) === md(asc[asc.length - 1].at), labs = asc.map(t => oneDay ? hm(t.at) : md(t.at));
   const tl = tlOf(s), POS = tl.occ.filter(o => o.sing).map(o => o.pos);
@@ -1038,7 +1059,7 @@ VIEWS.log = r => {
         ${best ? `<span class="k">${esc(posLabel(s, best))}마디</span><span class="v">${MA[best].score} → ${MB[best].score}점</span><span class="st ${MB[best].score >= MA[best].score ? "ok" : "warn"}">${MB[best].score >= MA[best].score ? "✓" : "!"}</span>` : ""}</div>
       ${best ? cmpBar(s, { a: best, z: best, cls: "inline", title: `${posLabel(s, best)}마디 바꿔 듣기`, k: CMP.pick || "rec:" + pb.id, opts: vsOpts(pa, pb) }) : ""}
       <a class="btn full" href="#log/${sid}/vs/${esc(pa.id)}-${esc(pb.id)}">${IC.vs} 다른 마디도 바꿔 듣기</a></section>`; }
-  return `<div class="seg" role="group" aria-label="볼 숫자">${[["total", "전체 점수"], ["pitch", "음정"], ["timing", "박자"]].map(([k, n]) => `<button data-act="log-m" data-v="${k}" aria-pressed="${LOGV.metric === k}" class="${LOGV.metric === k ? "on" : ""}">${n}</button>`).join("")}</div>
+  return `${archive}<div class="seg" role="group" aria-label="볼 숫자">${[["total", "전체 점수"], ["pitch", "음정"], ["timing", "박자"]].map(([k, n]) => `<button data-act="log-m" data-v="${k}" aria-pressed="${LOGV.metric === k}" class="${LOGV.metric === k ? "on" : ""}">${n}</button>`).join("")}</div>
     <div class="lane-box" id="lg-trend" data-v="${esc(JSON.stringify(vals))}" data-l="${esc(JSON.stringify(labs))}">${trendSvg(vals, labs, W0)}</div>
     <section><div class="sec-t"><span>녹음마다 마디</span><span class="tiny">높은 막대 ✓ · 중간 ! · 낮은 ✕</span></div>
       <div class="heat">${T.map(t => { const M = {}; (t.res.measures || []).forEach(m => { if (!m.empty) M[m.pos] = m.st; }); return `<a class="hrow" href="#song/${sid}/take/${esc(t.id)}" aria-label="${md(t.at)} ${hm(t.at)} ${esc(t.scopeLabel || "")} ${t.res.total}점 판정 열기"><span class="hd8 num">${md(t.at)} ${hm(t.at)}<br><span class="muted">${esc(t.scopeLabel || "")}${t.res.version === 2 ? "" : " · 이전"}</span></span><span class="cells">${POS.map(p => `<i class="${M[p] || "na"}"></i>`).join("")}</span><span class="hs num">${t.res.total}</span></a>`; }).join("")}</div>

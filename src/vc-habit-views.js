@@ -153,7 +153,7 @@ function habitSingLine(s){ const R = habitRules(s); if (!R.length) return "";
 function habitFocus(){
   const must = new Set(VCH.rules(habitsOf(), null).filter(r => r.w === "must").map(r => r.id)); if (!must.size) return null;
   const since = new Date(Date.now() - 14 * 86400000).toISOString(), K = {};
-  Object.values(TAKES).filter(t => t && !t.gone && t.at >= since && t.habits && t.res && !t.res.silent && songOf(t.song)).sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach(t => {
+  Object.values(TAKES).filter(t => t && !t.gone && t.at >= since && t.habits && t.res && !t.res.silent && primarySong(t.song)?.id === t.song).sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach(t => {
     const s = songOf(t.song), P = s.phrases || [], phOf = pos => P.findIndex(p => pos >= p.from && pos <= p.to);
     (t.habits.res || []).forEach(h => {
       if (!must.has(h.id) || h.st === "none") return;
@@ -171,10 +171,10 @@ function habitFocusCard(F){
   const s = F.s, sc = scopeOf(s, F.scope), p = HBP[F.id], reps = sc.idx || sc.kind === "all" ? 1 : prefOf().reps;
   let mins = 0; try { const sp = VCSONG.span(tlOf(s), sc.from, sc.to, 0); mins = Math.max(1, Math.round(((sp.endMs - sp.startMs) * reps * 2 + 60000) / 60000)); } catch (e) {}
   const avg = F.fails ? Math.round(F.cnt / F.fails * 10) / 10 : 0;
-  return `<section class="card hero stack" id="hb-focus"><p class="sub">오늘 한 가지 · 내 기준${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${esc(s.title)} · ${esc(sc.label)}</p>
-    <div class="mark sm"><b>바꿀 한 가지 · 「${esc(p.name)}」</b><p>${esc(p.tip)}</p></div>
-    <p class="small num"><span class="muted">최근 ${F.tries}번 중</span> <b>${F.fails}번 안 됨</b> <span class="muted">· 한 번에 평균 ${avg}번 걸림 → 목표 0번</span></p>
-    <a class="btn pri big full" href="#song/${esc(s.id)}/sing/${esc(F.scope)}">${esc(sc.label)} 부르기${reps > 1 ? ` · ${reps}번 반복` : ""}</a>
+  return `<section class="card hero stack" id="hb-focus"><p class="sub">오늘의 연습${mins ? ` · 약 ${mins}분` : ""}</p><p class="lead">${esc(s.title)}<span class="focus-part">${esc(sc.label)}</span></p>
+    <div class="mark sm"><b>${esc(p.name)}</b><p>${esc(p.tip)}</p></div>
+    <p class="small num">최근 ${F.tries}번 중 <b>${F.fails}번</b> 감지 · 감지된 녹음당 평균 ${avg}회</p>
+    <a class="btn pri big full" href="#song/${esc(s.id)}/sing/${esc(F.scope)}">${IC.play} 연습 시작${reps > 1 ? ` · ${reps}번 반복` : ""}</a>
     ${F.tid ? `<a class="btn full" href="#song/${esc(s.id)}/take/${esc(F.tid)}">지난 판정 보기</a>` : ""}</section>`;
 }
 

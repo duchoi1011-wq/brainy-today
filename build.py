@@ -403,11 +403,11 @@ emit("pose", "운동 자세", "운동 자세", ("#F5F2EE", "#14110F"),
 # 앱이 쓰는 건 vc.song(곡) · vc.take(녹음 판정 · 피드백) · vc.pref(지연 · 여유) · vc.talk(같이 하기). 소리 · 악보 사진은 그 기기 IndexedDB 만(2단계 Storage 전). 아이콘은 vocal/ 에 그대로 둔다.
 load("vocal.html")
 include()
-emit("vocal", "보컬 코치", "보컬 코치", ("#F6F5F2", "#151719"),
+emit("vocal", "보컬 코치", "보컬 코치", ("#F6F6FC", "#111121"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--bad);--g-ok:var(--ok)",
-     '<link rel="apple-touch-icon" href="vc-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="vc-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="vc-icon-64.png">',
+     '<link rel="apple-touch-icon" href="vc-icon-180.png?v=voice2">\n<link rel="icon" type="image/png" sizes="192x192" href="vc-icon-192.png?v=voice2">\n<link rel="icon" type="image/png" sizes="64x64" href="vc-icon-64.png?v=voice2">',
      app_js("vocal", 'colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat"]'),
-     '{"id":"/brainy-today/vocal/","name":"보컬 코치","short_name":"보컬 코치","start_url":"./","scope":"./","display":"standalone","background_color":"#F6F5F2","theme_color":"#F6F5F2","icons":[{"src":"vc-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"vc-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
+     '{"id":"/brainy-today/vocal/","name":"보컬 코치","short_name":"보컬 코치","start_url":"./","scope":"./","display":"standalone","background_color":"#F6F6FC","theme_color":"#F6F6FC","icons":[{"src":"vc-icon-192.png?v=voice2","sizes":"192x192","type":"image/png"},{"src":"vc-icon-512.png?v=voice2","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", VC_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 큰바위 훈련기 ═════════════════════════

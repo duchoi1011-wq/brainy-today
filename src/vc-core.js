@@ -90,7 +90,10 @@ const refreshHave = () => VDB.keys().then(k => { HAVE = new Set(k); safeRender()
 const have = k => HAVE.has(k);
 
 /* ── 곡 ── */
-const songList = () => Object.values(SONGS).filter(s => s && s.id && !s.gone).sort((a, b) => (!!b.star - !!a.star) || String(b.lastAt || b.updatedAt || "").localeCompare(String(a.lastAt || a.updatedAt || "")));
+// Keep historical takes on their original measure grid.
+const primarySong = id => Object.values(SONGS).find(s => s && !s.gone && s.previousSongId === id) || songOf(id);
+const previousTakes = s => s.previousSongId && songOf(s.previousSongId) ? takeList(s.previousSongId).filter(t => t.res && !t.res.silent) : [];
+const songList = () => Object.values(SONGS).filter(s => s && s.id && !s.gone && primarySong(s.id) === s).sort((a, b) => (!!b.star - !!a.star) || String(b.lastAt || b.updatedAt || "").localeCompare(String(a.lastAt || a.updatedAt || "")));
 const songOf = id => SONGS[id] && !SONGS[id].gone ? SONGS[id] : null;
 const takeList = sid => Object.values(TAKES).filter(t => t && t.id && t.song === sid && !t.gone).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
 const TLC = new Map();
@@ -164,6 +167,13 @@ const safeRender = () => {
   const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT" || a.tagName === "SELECT") && document.getElementById("view").contains(a)) { clearTimeout(renderT); renderT = setTimeout(safeRender, 1500); return; } if (window.VA && VA.busy()) return; render(); };
 function render(){
   const r = route(), V = document.getElementById("view");
+  if ((r.v === "song" && !r.sel) || (r.v === "sing" && /^(all|p[0-9-]+)$/.test(r.scope))) {
+    const main = primarySong(r.sid);
+    if (main && main.id !== r.sid) {
+      location.replace("#song/" + encodeURIComponent(main.id) + (r.v === "sing" ? "/sing/" + r.scope : ""));
+      return;
+    }
+  }
   const cursors = V.dataset.route === location.hash ? document.querySelectorAll(".cmp[data-ms], #sg-foot[data-ms]") : [];
   V.dataset.route = location.hash;
   const work = WORK.includes(r.v), hrow = document.querySelector("#hd .hd-row");
