@@ -13,7 +13,7 @@ const ctx = { S: { dpk: { proj: "P", sel: {}, busy: false, err: "" } }, DPK_IN: 
   MISSION: { group: (ms, cand) => ({ groups: ms.map((n) => ({ name: n, tasks: cand.filter((t) => mis[t.key] === n) })), none: cand.filter((t) => !mis[t.key]) }) },
   render: () => { rendered++; }, window: {}, document: { querySelector: () => null } };
 vm.createContext(ctx);
-vm.runInContext(["dayPkWhy", "dayPkScope", "dayPkIs", "dayPkList", "dayPkCand", "dayPkGroups", "dayPkBulk", "dayPkMis", "dayPkAct"].map(grab).join("\n"), ctx);
+vm.runInContext(["dayPkWhy", "dayPkFOn", "dayPkShown", "dayPkScope", "dayPkIs", "dayPkList", "dayPkCand", "dayPkGroups", "dayPkBulk", "dayPkMis", "dayPkAct"].map(grab).join("\n"), ctx);
 /* 2026-12-20 단계별 보기: 묶음 열쇠는 「프로젝트␟미션」(미션 미지정은 「프로젝트␟」) */
 const M = (m) => "P\u241F" + m;
 const btn = (v) => ({ getAttribute: () => v, disabled: false });

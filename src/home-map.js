@@ -997,7 +997,7 @@
     if (!focus) S.tkFocusSeen = "";
     else if (S.tkFocusSeen !== focus + "|" + !!ft) {   /* 처음 한 번만 — 그 태스크가 걸러지지 않게 거르기를 풀고, 묶음 · 칸 · 줄을 연다(저장은 안 함) */
       S.tkFocusSeen = focus + "|" + !!ft;
-      if (ft) { S.tkFilter = { st: stLive(ft) === "done" ? "all" : "open", pr: "all", cr: "all" }; tkReveal(ft); }
+      if (ft) { S.tkFilter = { st: stLive(ft) === "done" ? "all" : "open", pr: "all", cr: "all" }; if (l3Cur() && l3SlotG(ft.group) !== l3Cur()) S.l3sel = { v: "" }; tkReveal(ft); }   /* 다른 L3 만 보던 중이면 그것도 풀기 */
       dayOneJump();
     }
     var list = tasksAll(), f = S.tkFilter || {}, st = f.st || "open", pr = f.pr || "all", cr = f.cr || "all";
@@ -1211,12 +1211,39 @@
       if (ah) body += olNode("ol:arch", '<span class="ol-hd"><b class="ol-name">🗄 보관한 프로젝트</b><span class="pill">' + arch.length + "</span>" + (aOpen ? '<span class="pill warn">열린 일 ' + aOpen + "</span>" : "") + "</span>", '<p class="small muted">' + ARCH_NOTE + "</p>" + ah, { lv: "arch", open: f.kd === "arch" });
     }
     var main = (at && at.miss ? '<p class="notice small" role="status">' + esc(at.miss) + "</p>" : "") +
+      (S.olAtNote && S.olAtNote.sig === location.hash ? '<p class="notice small ol-atnote" role="status">' + esc(S.olAtNote.t) + ' <button type="button" class="linkish" data-act="olatnoteok">알겠어요</button></p>' : "") +
       foldAllBar('<span class="small muted ol-how">펴면 맨 위에 📅 오늘에 추가 · ☆ 내 앱에 추가</span>');
     if (!shown.length) main += '<div class="card"><p class="small muted">이 조건에 맞는 태스크가 없어요 — 옆 칩에서 「전부」 · 「열린 것」으로 바꾸거나 <button type="button" class="linkish" data-act="olfclear">거르기 풀기</button>를 눌러 보세요.</p></div>';
     return '<div class="ol-grid">' + olSide(list, f) + '<div class="ol-main" aria-label="L3 → 프로젝트 → 미션 → 태스크">' + main + '<div class="ol-tree">' + body + "</div></div></div>";
   }
-  /* 바로 가는 주소(#work/l3/… · #work/m/…) — 처음 한 번: 그 칸까지 펴고(가리는 거르기는 풀고) 그 자리로 · 머리에 초점. 저장은 안 함.
+  /* 바로 가는 주소(#work/l3/… · #work/m/…) — 들어올 때마다 한 번(주소가 바뀌거나 같은 바로가기를 다시 누르면 S.olAtSeen 을 비움 — home-myapps.js):
+     그 칸까지 다 펴고(사용자가 접어 둔 칸도) 그 자리로 · 머리에 초점. 평소 다시 그리기는 사용자가 접은 그대로. 저장은 안 함.
+     거르기가 그 칸을 가리면 가리는 칸만 풀고(olRelax — 나머지 거르기는 그대로) 맨 위에 무엇을 풀었는지 한 줄(S.olAtNote).
      못 찾으면(이름이 바뀜 · 아직 불러오는 중) 한 줄 알림 — 불러오는 중이면 다 받은 뒤 다시 본다 */
+  function olFName(k, v) { var arr = k === "pr" ? OL_PR : k === "st" ? OL_ST : OL_KD, x = arr.filter(function (z) { return z[0] === v; })[0]; return (k === "pr" ? "중요도 " : k === "st" ? "상태 " : "분류 ") + (x ? x[1] : v).replace(/^[^\s가-힣A-Za-z0-9]+\s/, ""); }
+  function olFDesc(f, cur) {   /* 지금 걸린 거르기 이름들 — 처음 값이 아닌 것만 */
+    var out = [];
+    ["pr", "st", "kd"].forEach(function (k) { if (f[k] !== OL_DEF[k]) out.push(olFName(k, f[k])); });
+    if (cur) out.push("L3 " + (cur === L3.OUT ? "L3 밖" : cur));
+    return out;
+  }
+  /* T(그 칸의 태스크) 중 하나라도 보이게 하는 가장 작은 거르기 풀기 — 적게 바꾼 것 먼저(분류 › 중요도 › 상태 차례), 상태는 「열린 것」을 「전부」보다 먼저.
+     T 가 비었으면 처음 값(넓게 거르지 않아야 빈 칸도 그려진다) */
+  function olRelax(T, f) {
+    var ok = function (nf) { return T.some(function (t) { return olOk(t, nf, "l3"); }); };
+    if (!T.length) return { pr: OL_DEF.pr, st: OL_DEF.st, kd: OL_DEF.kd };
+    if (ok(f)) return f;
+    var opts = [["kd", ["all"]], ["pr", ["all"]], ["st", f.st === "open" ? ["all"] : ["open", "all"]]].filter(function (o) { return f[o[0]] !== "all"; });
+    var bits = function (m) { var c = 0; while (m) { c += m & 1; m >>= 1; } return c; }, masks = [];
+    for (var m = 1; m < (1 << opts.length); m++) masks.push(m);
+    masks.sort(function (a, b) { return bits(a) - bits(b) || a - b; });
+    for (var i = 0; i < masks.length; i++) {
+      var combos = [Object.assign({}, f)];
+      opts.forEach(function (o, j) { if (!(masks[i] & (1 << j))) return; var nx = []; combos.forEach(function (c) { o[1].forEach(function (v) { var z = Object.assign({}, c); z[o[0]] = v; nx.push(z); }); }); combos = nx; });
+      for (var c = 0; c < combos.length; c++) if (ok(combos[c])) return combos[c];
+    }
+    return { pr: "all", st: "all", kd: "all" };
+  }
   function olAt(at, list) {
     var keys = [], ok = false, sig = location.hash, lbl = "";
     if (at.l3 != null) {
@@ -1235,18 +1262,29 @@
     if (S.olAtSeen === sig) return null;
     S.olAtSeen = sig;
     keys.forEach(function (k) { S.thOpen[k] = true; });
-    var slot = at.l3 != null ? at.l3 : !isRealProj(at.p) ? L3.OUT : l3SlotG(at.p), mine = function (t) { return t.group === at.p && (missionOf(t) || "") === at.m; };
-    if (l3Cur() && l3Cur() !== slot) S.l3sel = { v: "" };   /* 다른 L3 만 보던 중이면 풀기 */
-    if (at.l3 == null && !list.some(function (t) { return mine(t) && olOk(t, olF()); })) S.olF = list.some(function (t) { return mine(t) && olStOk(t, "open"); }) ? {} : { st: "all" };   /* 거르기가 그 칸을 숨기면 풀기(다 끝낸 미션이면 「전부」) */
-    var last = keys[keys.length - 1];
+    var slot = at.l3 != null ? at.l3 : !isRealProj(at.p) ? L3.OUT : l3SlotG(at.p), cur0 = l3Cur(), f0 = olF(), chg = [];
+    if (cur0 && cur0 !== slot) { S.l3sel = { v: "" }; chg.push("L3 " + (cur0 === L3.OUT ? "L3 밖" : cur0) + " 풂"); }   /* 다른 L3 만 보던 중이면 풀기 */
+    var T = at.l3 != null ? list.filter(function (t) { return dayPkIs({ kind: "l3", l3: at.l3 }, t); })
+      : list.filter(function (t) { return t.group === at.p && (missionOf(t) || "") === at.m; });
+    var pass = function (f) { return T.some(function (t) { return olOk(t, f, "l3"); }); };
+    /* L3 칸은 넓게 거를 때만 걸린 태스크가 있어야 그려지고, 미션 칸은 늘 걸린 태스크가 있어야 그려진다(빈 미션이면 프로젝트 칸까지) */
+    var need = at.l3 != null ? olWide(f0) && !pass(f0) : T.length ? !pass(f0) : olWide(f0);
+    if (need) {
+      var nf = olRelax(T, f0);
+      ["pr", "st", "kd"].forEach(function (k) { if (f0[k] !== nf[k]) chg.push(nf[k] === OL_DEF[k] ? olFName(k, f0[k]) + " 풂" : olFName(k, f0[k]) + " → " + olFName(k, nf[k]).replace(/^\S+ /, "")); });
+      S.olF = nf;
+    }
+    var kept = olFDesc(olF(), l3Cur());
+    S.olAtNote = chg.length ? { sig: sig, t: "바로가기 「" + lbl + "」 자리가 보이도록 가리던 거르기만 풀었어요 — " + chg.join(", ") + (kept.length ? " · 그대로 둔 거르기: " + kept.join(", ") : "") } : null;
     setTimeout(function () {
       if (location.hash !== sig) return;
       dayStopRestore();
-      var el = document.getElementById(olId(last)); if (!el) return;
+      var el = null; for (var i = keys.length - 1; i >= 0 && !el; i--) el = document.getElementById(olId(keys[i]));   /* 빈 미션이면 그 위 칸으로 */
+      if (!el) return;
       el.scrollIntoView({ block: "start" }); el.classList.add("ol-hit"); setTimeout(function () { el.classList.remove("ol-hit"); }, 2400);
       var hb = el.querySelector(".fhead"); if (hb) try { hb.focus({ preventScroll: true }); } catch (e) {}
     }, 60);
-    return { jump: last };
+    return { jump: keys[keys.length - 1] };
   }
   function viewWork() {
     var m = S.main, r = workRoute();
@@ -1303,7 +1341,7 @@
     }
     if (act === "l3f") {   /* L3 칸 — 같은 칸을 다시 누르면 전체로. 접기 열쇠는 그대로(거르기는 빼기만) */
       var lv = t.getAttribute("data-v") || "", cur = l3Cur();
-      S.l3sel = { v: lv && lv === cur ? "" : lv }; S.tkFoldMsg = ""; keepState(); render(); return true;
+      S.l3sel = { v: lv && lv === cur ? "" : lv }; S.tkFoldMsg = ""; S.olAtNote = null; keepState(); render(); return true;
     }
     if (act === "tkview") { S.tkView = t.getAttribute("data-v") === "status" ? "status" : "mission"; S.tkFoldMsg = ""; keepState(); render(); return true; }
     if (act === "wgo") { var v = t.getAttribute("data-v"); if (location.hash !== v) location.hash = v; return true; }
@@ -1311,8 +1349,9 @@
       if (act === "olfclear") { S.olF = {}; S.l3sel = { v: "" }; }
       else { var g = t.getAttribute("data-g"), fv = t.getAttribute("data-v"), nf = olF(); nf[g] = nf[g] === fv ? OL_DEF[g] : fv; S.olF = nf; }
       Object.keys(S.thOpen).forEach(function (k) { if (/^ol:/.test(k)) delete S.thOpen[k]; });
-      S.tkFoldMsg = ""; keepState(); render(); return true;
+      S.tkFoldMsg = ""; S.olAtNote = null; keepState(); render(); return true;
     }
+    if (act === "olatnoteok") { S.olAtNote = null; render(); var tr = document.querySelector(".ol-hit .fhead, .ol-tree .fhead"); if (tr) try { tr.focus({ preventScroll: true }); } catch (e) {} return true; }
     return myAct(act, t);
   }
   document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.getAttribute) return; if (el.getAttribute("data-tkapp") != null) setApp(el.getAttribute("data-tkapp"), el.value); if (el.getAttribute("data-tkhow") != null) setHow(el.getAttribute("data-tkhow"), el.value); });

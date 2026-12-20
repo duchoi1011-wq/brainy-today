@@ -22,7 +22,9 @@
    32 재검수(2026-12-20) — 보관 허브 이름이 띄어쓰기 · 줄임 이름만 달라도 보관(순위 밖 · 맨 뒤) · 구체적으로 맞은 진행 허브가 보관 줄임 이름에 안 밀림 · 같은 개수 이름 바꿈 반영 · 「월/일 시:분」 프로젝트 문서 상태가 더 새것이면 이김
    30 확인 탭 단추 — 상태 다시 받기 · 돌리기(run 줄만 · 한 번 더 묻기 · 대기 중 막음) · 직접 묻기(앱 글에만 질문) · 전체 묻기
    33 단계별 보기 「📅 오늘에 추가」 — L3 · 미션 · 프로젝트에서 하위 태스크 골라 담기 · 중복 막기 · 되돌리기 · 다시 누르면 닫힘 · 초점
-   34 ⭐ 내 바로가기 — 칸 · 태스크 줄 ☆ → marks/myapps · 앱 모음 맨 위 · 이름 고치기 · 빼기(확인 · 되돌리기) · 저장 실패 되돌림 · 그 자리로 다시 들어가기(#work/l3 · #work/m) · 못 찾음 안내 */
+   34 ⭐ 내 바로가기 — 칸 · 태스크 줄 ☆ → marks/myapps · 앱 모음 맨 위 · 이름 고치기 · 빼기(확인 · 되돌리기) · 저장 실패 되돌림 · 그 자리로 다시 들어가기(#work/l3 · #work/m) · 못 찾음 안내
+   37 거르기로 숨은 바로가기(L3 · 미션) — 가리는 거르기만 풀고 안내 38 접은 뒤 오늘 탭 다녀오기 · 같은 주소 재클릭 · 뒤로/앞으로 · 태스크 주소도 매번 다시 펼침, 평소 다시 그리기는 접은 그대로
+   39 단계별 보기 오늘에 추가 — 옆 거르기에 맞는 일만 · 모두 고르기 수 · 숨긴 수 · 거르기 밖도 보기 · 빈 상태 · 폰 390 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -1803,6 +1805,152 @@ await test(36, "⭐ 내 바로가기 — 칸 · 태스크 줄 ☆ → marks/myap
   ok(pm.over <= 0 && !pm.small.length, "폰 390 내 바로가기: " + JSON.stringify(pm));
   await shot("36-myapps-390"); await size(1280, 900);
   await ev(`(window.__fakeRemoteSet("snapshot/main", ${JSON.stringify(SEED["snapshot/main"])}), window.__fakeRemoteDelete("marks/myapps"), true)`);
+});
+
+/* 37 · 38 · 39 — 2026-12-20 독립 검수 실패 2건 + 오늘에 추가 범위. 내 바로가기는 가짜 서버 문서로만 넣는다(실제 저장 없음) */
+const myLinks = (xs) => ({ items: xs.map((x, i) => ({ id: x.kind + ":" + x.a + (x.kind === "m" ? ":" + (x.b || "") : ""), kind: x.kind, a: x.a, b: x.b || "", name: "", label: x.a, sub: "", at: TODAY + "T0" + i + ":00:00+09:00" })), updatedAt: TODAY + "T09:00:00+09:00" });
+const MYS = [{ kind: "l3", a: "을목표" }, { kind: "l3", a: "갑목표" }, { kind: "m", a: P_GA, b: "첫 미션" }, { kind: "t", a: KEY_A }];
+const hrefM = "#work/m/" + encodeURIComponent(P_GA) + "/" + encodeURIComponent("첫 미션"), hrefL = (k) => "#work/l3/" + encodeURIComponent(k), hrefT = "#work/tasks/" + encodeURIComponent(KEY_A);
+async function myClick(href) { const r = await ev(`(() => { const a = [...document.querySelectorAll('#my-apps a.my-a')].find(a => a.getAttribute('href') === ${JSON.stringify(href)}); if (!a) return false; a.scrollIntoView({ block: "center" }); a.click(); return true; })()`); ok(r, "바로가기 줄 없음: " + href); await sleep(350); }
+const olSt = () => ev(`({ hash: location.hash, olF: JSON.stringify(Object.fromEntries([...document.querySelectorAll('.ol-side [data-act="olf"][aria-pressed="true"]')].map(b => [b.dataset.g, b.dataset.v]))), nodes: [...document.querySelectorAll('.ol-tree .ol-n > .fhead')].map(b => b.dataset.k + (b.getAttribute('aria-expanded') === 'true' ? '+' : '-')).join(", "), focus: document.activeElement && (document.activeElement.dataset.k || document.activeElement.className) })`);
+const olFNow = async () => JSON.parse((await olSt()).olF);
+const olIsOpen = (k) => ev(`!!(${olN(k)} && ${olN(k)}.classList.contains('open'))`);
+const olFold = async (k) => { await ev(`(() => { const n = ${olN(k)}; if (n && n.classList.contains('open')) n.querySelector(':scope > .fhead').click(); return true; })()`); await sleep(150); };
+const hitFocus = (k) => ev(`(() => { const n = ${olN(k)}; return !!n && n.classList.contains('open') && n.classList.contains('ol-hit') && document.activeElement === n.querySelector(':scope > .fhead'); })()`);
+async function mySetup() { await olSetup(); await ev(`(window.__fakeRemoteSet("marks/myapps", ${JSON.stringify(myLinks(MYS))}), true)`); await waitFor(`document.querySelectorAll('#my-apps a.my-a').length === ${MYS.length}`, 5000, "내 바로가기 목록"); }
+async function myTeardown() { await size(1280, 900); await ev(`(window.__fakeRemoteSet("snapshot/main", ${JSON.stringify(SEED["snapshot/main"])}), window.__fakeRemoteSet("proj/p1", ${JSON.stringify(SEED["proj/p1"])}), window.__fakeRemoteDelete("marks/myapps"), true)`); }
+
+await test(37, "검수 ① 거르기로 숨은 바로가기 — L3 · 미션 칸이 가려도 그 칸만 풀어 펼침 · 표시 · 초점, 다른 거르기는 그대로 · 무엇을 풀었는지 안내", async () => {
+  await mySetup();
+  /* 중요도 C — 을목표 L3 에는 C 가 없어 칸이 안 그려진다(넓게 거르기) */
+  await click(`.ol-side [data-g="pr"][data-v="C"]`); await sleep(250);
+  ok(!(await ev(`!!${olN("ol:l3:을목표")}`)), "C 로 거르면 을목표 칸이 숨어야 시험이 맞음");
+  await myClick(hrefL("을목표"));
+  await waitFor(`location.hash === ${JSON.stringify(hrefL("을목표"))} && ${olN("ol:l3:을목표")}?.classList.contains('ol-hit')`, 4000, "을목표 L3 칸으로");
+  await sleep(150);
+  ok(await hitFocus("ol:l3:을목표"), "을목표 펼침 · 표시 · 초점: " + JSON.stringify(await olSt()));
+  const n1 = await ev(`(document.querySelector('.ol-atnote') || {}).textContent || ""`);
+  ok(/을목표/.test(n1) && /중요도 C 풂/.test(n1), "무엇을 풀었는지 안내: " + n1);
+  ok(await ev(`!!document.querySelector('.ol-atnote').closest('.ol-main') && document.querySelector('.ol-atnote').getAttribute('role') === "status"`), "안내 자리 · 읽기");
+  /* 미션 — 중요도 C + 분류 「미션 안」: 첫 미션엔 C 가 없으니 중요도만 풀고 분류는 그대로 */
+  await click('.ol-side [data-g="pr"][data-v="all"]'); await sleep(150);   /* 을목표엔 태스크가 없어 처음 값으로 풀림 — 칩을 눌러 거르기를 바꿈 */
+  ok(!(await ev(`!!document.querySelector('.ol-atnote')`)), "거르기를 바꾸면 안내가 사라짐");
+  await click(`.ol-side [data-g="pr"][data-v="C"]`); await sleep(150); await click(`.ol-side [data-g="kd"][data-v="mis"]`); await sleep(200);
+  ok(!(await ev(`!!${olN("ol:m:" + P_GA + ":첫 미션")}`)), "C · 미션 안 으로 거르면 첫 미션 칸이 숨어야 시험이 맞음");
+  await myClick(hrefM);
+  await waitFor(`location.hash === ${JSON.stringify(hrefM)} && ${olN("ol:m:" + P_GA + ":첫 미션")}?.classList.contains('ol-hit')`, 4000, "첫 미션 칸으로");
+  await sleep(150);
+  ok(await hitFocus("ol:m:" + P_GA + ":첫 미션") && await olIsOpen("ol:p:" + P_GA) && await olIsOpen("ol:l3:갑목표"), "미션 · 프로젝트 · L3 펼침 · 초점");
+  const f2 = (await olFNow()), n2 = await ev(`document.querySelector('.ol-atnote').textContent`);
+  ok(f2.pr === "all" && f2.kd === "mis" && f2.st === "open", "필요한 칸만 풂: " + JSON.stringify(f2));
+  ok(/중요도 C 풂/.test(n2) && /그대로 둔 거르기: 분류 미션 안/.test(n2), "안내(푼 것 · 그대로 둔 것): " + n2);
+  ok(await ev(`document.querySelector('.ol-side [data-g="kd"][data-v="mis"]').getAttribute('aria-pressed') === "true" && document.querySelector('.ol-side [data-g="pr"][data-v="all"]').getAttribute('aria-pressed') === "true"`), "옆 거르기 칩이 바뀐 값과 같음");
+  /* 상태 「보류」로 거른 경우 — 첫 미션엔 보류가 없어 상태만 처음 값(열린 것)으로 */
+  await click('.ol-side [data-act="olfclear"]'); await sleep(150); await click(`.ol-side [data-g="st"][data-v="hold"]`); await sleep(150);
+  await ev(`location.hash = "#work", true`); await sleep(300);
+  await myClick(hrefM); await sleep(150);
+  const f3 = (await olFNow());
+  ok(f3.st === "open" && await hitFocus("ol:m:" + P_GA + ":첫 미션"), "상태 보류 → 열린 것(처음 값): " + JSON.stringify(f3));
+  const n3 = await ev(`(document.querySelector(".ol-atnote") || {}).textContent || ""`); ok(/상태 보류 풂/.test(n3), "상태 푼 안내: " + n3);
+  /* 안내 「알겠어요」 — 닫고 초점은 나무 안 */
+  await click('.ol-atnote [data-act="olatnoteok"]'); await sleep(150);
+  ok(await ev(`!document.querySelector('.ol-atnote') && !!document.activeElement.closest('.ol-tree')`), "안내 닫기 · 초점");
+  /* 가리지 않을 땐 거르기 그대로 · 안내 없음 */
+  await click('.ol-side [data-act="olfclear"]'); await sleep(150); await click(`.ol-side [data-g="pr"][data-v="C"]`); await sleep(150);
+  await myClick(hrefL("갑목표"));
+  ok((await olFNow()).pr === "C" && !(await ev(`!!document.querySelector('.ol-atnote')`)) && await hitFocus("ol:l3:갑목표"), "안 가리면 거르기 그대로");
+  await myTeardown();
+});
+
+await test(38, "검수 ② 다시 들어가기 — 접은 뒤 오늘 탭 다녀와 같은 바로가기 · 같은 주소에서 다시 눌러도 매번 전 단계 펼쳐 이동, 평소 다시 그리기는 접은 그대로", async () => {
+  await mySetup();
+  await myClick(hrefM);
+  await waitFor(`${olN("ol:m:" + P_GA + ":첫 미션")}?.classList.contains('ol-hit')`, 4000, "첫 진입");
+  /* 사용자가 접음 → 평소 다시 그리기(다른 기기 저장)엔 접은 그대로 */
+  await olFold("ol:m:" + P_GA + ":첫 미션"); await olFold("ol:p:" + P_GA); await olFold("ol:l3:갑목표");
+  await ev(`(window.__fakeRemoteSet("marks/myapps", ${JSON.stringify(myLinks(MYS.slice().reverse()))}), true)`); await sleep(500);
+  ok(!(await olIsOpen("ol:l3:갑목표")), "평소 다시 그리기 뒤에도 L3 접힘 그대로: " + JSON.stringify(await olSt()));
+  /* 오늘 탭으로 갔다가 같은 바로가기 */
+  await click('.tab[data-tab="today"]'); await waitFor(`location.hash.startsWith("#today")`, 3000, "오늘 탭"); await sleep(250);
+  await myClick(hrefM);
+  await waitFor(`location.hash === ${JSON.stringify(hrefM)} && ${olN("ol:m:" + P_GA + ":첫 미션")}?.classList.contains('ol-hit')`, 4000, "오늘 탭 다녀온 뒤 다시");
+  await sleep(150);
+  ok(await hitFocus("ol:m:" + P_GA + ":첫 미션") && await olIsOpen("ol:p:" + P_GA) && await olIsOpen("ol:l3:갑목표"), "전 단계 펼침 · 초점(오늘 탭 뒤)");
+  const y1 = await ev(`Math.round(${olN("ol:m:" + P_GA + ":첫 미션")}.getBoundingClientRect().top)`);
+  ok(y1 >= -2 && y1 < 400, "그 칸이 화면 위쪽에: " + y1);
+  /* 같은 주소에서 다시 누름 — 접고 아래로 내린 뒤 */
+  await olFold("ol:m:" + P_GA + ":첫 미션"); await olFold("ol:p:" + P_GA);
+  await ev(`window.scrollTo(0, 0), true`); await sleep(150);
+  await myClick(hrefM); await sleep(150);
+  ok(await hitFocus("ol:m:" + P_GA + ":첫 미션") && await olIsOpen("ol:p:" + P_GA), "같은 주소 재클릭 — 다시 펼침 · 초점");
+  /* L3 도 같은 길 — 접고 같은 주소 재클릭 */
+  await myClick(hrefL("갑목표")); await sleep(100);
+  await olFold("ol:l3:갑목표");
+  await myClick(hrefL("갑목표")); await sleep(150);
+  ok(await hitFocus("ol:l3:갑목표"), "L3 같은 주소 재클릭");
+  /* 뒤로 갔다 앞으로(다시 들어옴)도 펼침 */
+  await olFold("ol:l3:갑목표");
+  await ev(`history.back(), true`); await waitFor(`location.hash === ${JSON.stringify(hrefM)}`, 3000, "뒤로");
+  await ev(`history.forward(), true`); await waitFor(`location.hash === ${JSON.stringify(hrefL("갑목표"))}`, 3000, "앞으로"); await sleep(300);
+  ok(await olIsOpen("ol:l3:갑목표"), "앞으로 다시 들어오면 펼침");
+  /* 태스크 바로가기 — 줄 닫고 오늘 탭 다녀오기 · 같은 주소 재클릭 */
+  await myClick(hrefT);
+  await waitFor(`document.querySelector('.tk.tk-c.open[data-k=${JSON.stringify(KEY_A)}]')`, 4000, "태스크 줄 열림");
+  await ev(`(() => { const h = document.querySelector('.tk.tk-c.open[data-k=${JSON.stringify(KEY_A)}] .tk-h'); if (h) h.click(); return !!h; })()`); await sleep(150);
+  ok(!(await ev(`!!document.querySelector('.tk.tk-c.open[data-k=${JSON.stringify(KEY_A)}]')`)), "줄 닫힘");
+  await myClick(hrefT); await sleep(150);
+  ok(await ev(`!!document.querySelector('.tk.tk-c.open[data-k=${JSON.stringify(KEY_A)}]')`), "태스크 같은 주소 재클릭 — 다시 열림");
+  await ev(`(() => { const h = document.querySelector('.tk.tk-c.open[data-k=${JSON.stringify(KEY_A)}] .tk-h'); if (h) h.click(); return !!h; })()`); await sleep(150);
+  await click('.tab[data-tab="today"]'); await waitFor(`location.hash.startsWith("#today")`, 3000, "오늘 탭"); await sleep(200);
+  await myClick(hrefT); await sleep(200);
+  ok(await ev(`!!document.querySelector('.tk.tk-c.open[data-k=${JSON.stringify(KEY_A)}]')`), "태스크 오늘 탭 다녀온 뒤 — 다시 열림");
+  await myTeardown();
+});
+
+await test(39, "단계별 보기 「📅 오늘에 추가」 거르기 범위 — 중요도 C 로 거르면 C 만 · 모두 고르기 수 · 숨긴 수 · 거르기 밖도 보기 · 빈 상태 · 담기도 그 범위", async () => {
+  await olSetup();
+  ok((await dayItems()).length === 0, "시작할 때 오늘 계획이 비어 있지 않음");
+  await click(`.ol-side [data-g="pr"][data-v="C"]`); await sleep(250);
+  ok(await olAct("ol:l3:갑목표", "daypkopen"), "C 로 거른 L3 칸에 오늘에 추가 없음");
+  await waitFor(`document.querySelector('#dpk .dpk-i')`, 4000, "L3 고르기 칸");
+  ok((await dpkItems()).join("|") === "광고 세트 만들기", "C 만 보임: " + (await dpkItems()).join("|"));
+  const t1 = await ev(`({ all: document.querySelector('#dpk [data-act="daypkall"][data-v="on"]').textContent, flt: (document.querySelector('#dpk .dpk-flt') || {}).textContent || "", grp: [...document.querySelectorAll('#dpk .dpk-m-h')].map(b => b.textContent) })`);
+  ok(/모두 \(1\)/.test(t1.all) && /중요도 C/.test(t1.flt) && /2개는 숨김/.test(t1.flt), "모두 고르기 수 · 숨긴 수: " + JSON.stringify(t1));
+  await click('#dpk [data-act="daypkall"][data-v="on"]');
+  ok((await dpkItems()).join("|") === "광고 세트 만들기✓" && /1개 오늘에 담기/.test(await text('#dpk [data-act="daypkgo"]')) && /1개/.test(await text('#dpk .dpk-n')), "모두 = C 하나: " + (await text('#dpk .dpk-n')));
+  /* 거르기 밖도 보기 — 고른 것 그대로, 다시 좁히면 밖에서 고른 것은 빠짐 */
+  await click('#dpk [data-act="daypkwide"][data-v="on"]');
+  ok((await dpkItems()).join("|") === "강의 실습 마치기 Part 3|광고 세트 만들기✓|하위 일 하나" && /밖의 일 2개도 보여요/.test(await text('#dpk .dpk-flt')) && await ev(`document.activeElement.getAttribute('data-act') === "daypkwide"`), "넓혀 보기: " + (await dpkItems()).join("|"));
+  await click(`#dpk [data-act="daypksel"][data-k="하위 일 하나"]`);
+  ok(/2개 오늘에 담기/.test(await text('#dpk [data-act="daypkgo"]')), "밖에서도 고를 수 있음");
+  await click('#dpk [data-act="daypkwide"][data-v="off"]');
+  ok((await dpkItems()).join("|") === "광고 세트 만들기✓" && /1개 오늘에 담기/.test(await text('#dpk [data-act="daypkgo"]')), "다시 좁히면 밖에서 고른 것은 빠짐");
+  await click('#dpk [data-act="daypkgo"]');
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"] || { data: { items: [] } }).data.items.length === 1`, 5000, "오늘에 하나");
+  ok((await dayItems())[0].task === KEY_C, "담긴 것이 C 하나: " + JSON.stringify((await dayItems()).map(x => x.task)));
+  /* 빈 상태 — 상태 「끝」으로 거른 미션: 끝 일만 보여 고를 진행 · 다음이 없음 */
+  await click('.ol-side [data-act="olfclear"]'); await sleep(150); await click(`.ol-side [data-g="st"][data-v="done"]`); await sleep(250);
+  await olOpen("ol:p:" + P_GA); await olOpen("ol:m:" + P_GA + ":첫 미션");
+  ok(await olAct("ol:m:" + P_GA + ":첫 미션", "daypkopen"), "끝으로 거른 미션 칸에 오늘에 추가 없음");
+  await waitFor(`document.getElementById('dpk')`, 3000, "미션 고르기");
+  const e1 = await ev(`({ items: document.querySelectorAll('#dpk .dpk-i').length, flt: (document.querySelector('#dpk .dpk-flt') || {}).textContent || "", all: !!document.querySelector('#dpk [data-act="daypkall"]'), go: document.querySelector('#dpk [data-act="daypkgo"]').disabled, skip: (document.querySelector('#dpk .dpk-skip') || {}).textContent || "" })`);
+  ok(e1.items === 0 && /상태 끝/.test(e1.flt) && /맞는 진행 · 다음 태스크가 없어요/.test(e1.flt) && /밖에 1개/.test(e1.flt) && !e1.all && e1.go && /끝 1/.test(e1.skip), "빈 상태: " + JSON.stringify(e1));
+  await click('#dpk [data-act="daypkwide"][data-v="on"]');
+  ok((await dpkItems()).join("|") === "강의 실습 마치기 Part 3", "빈 상태에서 넓혀 보기: " + (await dpkItems()).join("|"));
+  await click('#dpk [data-act="daypkno"]'); await sleep(150);
+  /* 거르기 없이 열면 예전 그대로(숨김 줄 없음) */
+  await click('.ol-side [data-act="olfclear"]'); await sleep(200);
+  await olAct("ol:l3:갑목표", "daypkopen"); await waitFor(`document.querySelector('#dpk .dpk-i')`, 3000, "거르기 없음");
+  ok(!(await ev(`!!document.querySelector('#dpk .dpk-flt')`)) && (await dpkItems()).length === 3, "거르기 없을 땐 숨김 없음: " + (await dpkItems()).join("|"));
+  /* 폰 390 — 숨김 줄 · 단추 44px · 넘침 없음 */
+  await click('#dpk [data-act="daypkno"]'); await sleep(100);
+  await size(390, 844, true); await home("#work", false); await click(`.ol-side [data-g="pr"][data-v="C"]`); await sleep(200);
+  await olAct("ol:l3:갑목표", "daypkopen"); await waitFor(`document.querySelector('#dpk .dpk-flt')`, 3000, "폰 고르기");
+  const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#dpk button')].filter(${VIS}).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.slice(0, 16)) })`);
+  ok(pm.over <= 0 && !pm.small.length, "폰 390: " + JSON.stringify(pm));
+  await shot("39-pick-filter-390");
+  await click('#dpk [data-act="daypkno"]'); await click('.ol-side [data-act="olfclear"]');
+  await myTeardown();
 });
 
 P.close(); chrome.close(); server.close();

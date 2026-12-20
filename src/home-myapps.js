@@ -119,3 +119,16 @@
     else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); myAct("mycancel", el); }
   });
   document.addEventListener("input", function (ev) { var el = ev.target; if (el && el.id === "my-ed" && S.myEd) S.myEd.v = el.value; });
+  /* 바로가기 다시 들어가기(2026-12-20 검수) — 주소가 바뀌면(다른 탭 다녀옴 · 뒤로 · 다른 바로가기) 다음 그리기에서 그 자리를 다시 다 펴고 이동.
+     같은 주소의 링크를 다시 누르면 hashchange 가 안 나므로 여기서 같은 일. 평소 다시 그리기(저장 · 다른 기기)는 이 값을 안 건드려 사용자가 접은 그대로.
+     이 듣개는 탭 바꾸는 hashchange(brainy-home.html 아래쪽)보다 먼저 붙어 먼저 돈다 */
+  window.addEventListener("hashchange", function () { S.olAtSeen = ""; S.tkFocusSeen = ""; S.olAtNote = null; });
+  document.addEventListener("click", function (ev) {
+    if (ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    var a = ev.target && ev.target.closest && ev.target.closest('a[href^="#work/"]'); if (!a) return;
+    var dec = function (h) { try { return decodeURIComponent(h || ""); } catch (e) { return h || ""; } };
+    if (dec(a.getAttribute("href")) !== dec(location.hash)) return;   /* 다른 주소면 hashchange 가 맡는다 */
+    ev.preventDefault();
+    S.olAtSeen = ""; S.tkFocusSeen = ""; S.olAtNote = null; S.taskOpen = null;
+    render(); if (workRoute().v === "proj") window.scrollTo(0, 0);
+  });

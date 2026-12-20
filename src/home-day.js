@@ -1164,9 +1164,13 @@
   function dayPkBulk(arr, inM) {   /* 미션 일괄선택 대상 — 고를 수 있고(보류 · 끝 · 이미 오늘 아님) 앞 과 먼저도 아닌 것만. 그 밖은 수동 개별 선택 그대로 */
     return arr.filter(function (t) { var s = stLive(t); return (s === "doing" || s === "todo") && !dayPkWhy(t, inM) && !adBlock(t); });
   }
+  /* 단계별 보기에서 연 고르기(K.ol)는 그 화면 옆 거르기(olOk — 중요도 · 상태 · 분류 · L3)에 맞는 일만 보이고 고른다(2026-12-20 검수: A 로 거른 채 「모두」가 C 까지 고름).
+     「거르기 밖도 보기」(K.all)로 넓힐 수 있다. 프로젝트 상세(#work/p)에서 연 고르기는 거르기가 없어 그대로 */
+  function dayPkFOn(K) { return !!(K && K.ol && !K.all); }
+  function dayPkShown(K, list) { return dayPkFOn(K) ? list.filter(function (t) { return olOk(t, olF()); }) : list; }
   function dayPkMis(id) {   /* 지금 화면 기준 그 묶음(미션 · L3 의 프로젝트 › 미션)의 줄들 — 누르는 순간 다시 계산(그사이 바뀐 것 반영) */
     var K = S.dpk, out = [];
-    dayPkGroups(K, dayPkCand(dayPkList(dayPkScope(K)))).forEach(function (g) { if (g.id === id) out = g.tasks; });
+    dayPkGroups(K, dayPkCand(dayPkShown(K, dayPkList(dayPkScope(K))))).forEach(function (g) { if (g.id === id) out = g.tasks; });
     return out;
   }
   /* 고르는 범위(2026-12-20 단계별 보기) — 프로젝트(옛 그대로 · 열쇠 = 이름) · 미션 · L3. 열쇠는 S.dpk.proj 에 — 한 번에 한 칸만 열린다 */
@@ -1211,14 +1215,19 @@
     return h;
   }
   function dayPkHtml(K) {
-    var sc = dayPkScope(K), list = dayPkList(sc), inM = dayPkIn(), w = S.db && !S.readOnly;
-    var cand = dayPkCand(list).sort(function (a, b) { return (stLive(a) === "doing" ? 0 : 1) - (stLive(b) === "doing" ? 0 : 1) || tSort(a, b); });
+    var sc = dayPkScope(K), list0 = dayPkList(sc), list = dayPkShown(K, list0), inM = dayPkIn(), w = S.db && !S.readOnly;
+    var fOn = dayPkFOn(K), outN = K.ol ? dayPkCand(list0).filter(function (t) { return !olOk(t, olF()); }).length : 0, fd = K.ol ? olFDesc(olF(), l3Cur()).join(" · ") : "";
+    if (fOn) list = list0.filter(function (t) { return olOk(t, olF(), "st"); });   /* 보류 · 끝 수도 같은 거르기로(상태 칸만 빼고) — 고를 후보는 아래 cand 에서 다시 거름 */
+    var cand = dayPkCand(list).filter(function (t) { return !fOn || olOk(t, olF()); }).sort(function (a, b) { return (stLive(a) === "doing" ? 0 : 1) - (stLive(b) === "doing" ? 0 : 1) || tSort(a, b); });
     var free = cand.filter(function (t) { return !dayPkWhy(t, inM); });
     if (!K.busy) Object.keys(K.sel).forEach(function (k) { if (!free.some(function (t) { return t.key === k; })) delete K.sel[k]; });   /* 그사이 담겼거나 보류 · 끝이 된 것은 고른 것에서 뺀다 — 담는 중(저장 전 미리 그린 값)엔 건드리지 않음 */
     var nSel = Object.keys(K.sel).length, held = list.filter(function (t) { return stLive(t) === "hold"; }).length, done = list.filter(function (t) { return stLive(t) === "done"; }).length;
     var where = sc.kind === "p" ? "" : K.lbl || (sc.kind === "m" ? sc.m || NO_MIS : sc.l3);
     var h = '<div class="dpk" id="dpk" role="group" aria-label="' + esc((where ? where + " — " : "") + "오늘에 담을 태스크 고르기") + '"><div class="dpk-h"><b>📅 오늘 할 일 고르기' + (where ? " · " + esc(where) : "") + '</b><span class="small muted">진행 · 다음 중에서 누르면 골라지고, 다시 누르면 풀려요</span></div>';
-    if (!cand.length) h += '<p class="small muted">고를 수 있는 진행 · 다음 태스크가 없어요.</p>';
+    var wideBtn = function (on, tx) { return ' <button type="button" class="linkish" data-act="daypkwide" data-v="' + (on ? "on" : "off") + '"' + (K.busy ? " disabled" : "") + ">" + tx + "</button>"; };
+    if (fOn && outN) h += '<p class="small muted dpk-flt" role="status">' + (cand.length ? "거르기(" + esc(fd) + ")에 맞는 일만 보여요 · 밖의 진행 · 다음 " + outN + "개는 숨김" : "지금 거르기(" + esc(fd) + ")에 맞는 진행 · 다음 태스크가 없어요 · 밖에 " + outN + "개") + wideBtn(true, "거르기 밖도 보기") + "</p>";
+    else if (K.ol && K.all && outN) h += '<p class="small muted dpk-flt" role="status">거르기(' + esc(fd) + ") 밖의 일 " + outN + "개도 보여요" + wideBtn(false, "거르기에 맞는 것만") + "</p>";
+    if (!cand.length) h += fOn && outN ? "" : '<p class="small muted dpk-empty">고를 수 있는 진행 · 다음 태스크가 없어요.</p>';
     else {
       h += '<div class="row dpk-all"><button type="button" class="btn quiet" data-act="daypkall" data-v="on"' + (free.length && nSel < free.length && !K.busy ? "" : " disabled") + ">고를 수 있는 것 모두 (" + free.length + ")</button><button type=\"button\" class=\"btn quiet\" data-act=\"daypkall\" data-v=\"off\"" + (nSel && !K.busy ? "" : " disabled") + ">고른 것 풀기</button></div>";
       var one = function (t) {
@@ -1257,7 +1266,7 @@
     var name = K.proj, sc = dayPkScope(K), inM = dayPkIn(), bad = 0, picks = [];
     Object.keys(K.sel).forEach(function (k) {
       var t = tasksAll().filter(function (x) { return x.key === k; })[0], s = t && stLive(t);
-      if (!t || !dayPkIs(sc, t) || (s !== "doing" && s !== "todo") || dayPkWhy(t, inM)) { bad++; return; }
+      if (!t || !dayPkIs(sc, t) || (s !== "doing" && s !== "todo") || dayPkWhy(t, inM) || (dayPkFOn(K) && !olOk(t, olF()))) { bad++; return; }
       picks.push(t);
     });
     if (!picks.length) { K.sel = {}; K.err = "고른 일이 그사이 바뀌어 담을 게 없어요 — 다시 골라 주세요"; render(); return; }
@@ -1293,7 +1302,7 @@
       var sk = t.getAttribute("data-sc"), pv = t.getAttribute("data-v") || "", nsc = !sk || sk === "p" ? { kind: "p", p: pv } : sk === "m" ? { kind: "m", p: pv, m: t.getAttribute("data-m") || "" } : { kind: "l3", l3: t.getAttribute("data-l3") || "" };
       var nk = dpkKey(nsc);
       if (sk && S.dpk && S.dpk.proj === nk) { if (!S.dpk.busy) S.dpk = null; render(); dayPkFocusOpen(nk); return true; }   /* 단계별 보기 — 같은 단추를 다시 누르면 닫기 */
-      S.dpk = { proj: nk, sc: nsc.kind === "p" ? null : nsc, lbl: t.getAttribute("data-lbl") || "", sel: {}, busy: false, err: "" }; S.dpkMsg = null;
+      S.dpk = { proj: nk, sc: nsc.kind === "p" ? null : nsc, lbl: t.getAttribute("data-lbl") || "", sel: {}, busy: false, err: "", ol: !!sk }; S.dpkMsg = null;   /* ol — 단계별 보기에서 엶(옆 거르기를 따름) */
       render(); var f = document.querySelector("#dpk .dpk-i:not([disabled])") || document.querySelector('#dpk [data-act="daypkno"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} var b = document.getElementById("dpk"); if (b) b.scrollIntoView({ block: "nearest" }); return true; }
     var K = S.dpk;
     if (act === "daypkundo") { S.dpkMsg = null; S.tkDayMsg = null; if (S.dayUndo) dayAct("dayundo", t); else render(); return true; }
@@ -1306,7 +1315,8 @@
       K.err = ""; render();
       var b3 = document.querySelector('#dpk [data-act="daypkmis"][data-v="' + (window.CSS && CSS.escape ? CSS.escape(mv) : mv.replace(/"/g, '\\"')) + '"]'); if (b3) try { b3.focus({ preventScroll: true }); } catch (e) {} return true;
     }
-    if (act === "daypkall") { if (K.busy) return true; var inM = dayPkIn(); K.sel = {}; if (t.getAttribute("data-v") === "on") dayPkList(dayPkScope(K)).forEach(function (x) { var s = stLive(x); if ((s === "doing" || s === "todo") && !dayPkWhy(x, inM)) K.sel[x.key] = true; }); K.err = ""; render(); return true; }
+    if (act === "daypkwide") { if (K.busy) return true; K.all = t.getAttribute("data-v") === "on"; K.err = ""; render(); var bw = document.querySelector('#dpk [data-act="daypkwide"]') || document.querySelector("#dpk .dpk-i:not([disabled])"); if (bw) try { bw.focus({ preventScroll: true }); } catch (e) {} return true; }
+    if (act === "daypkall") { if (K.busy) return true; var inM = dayPkIn(); K.sel = {}; if (t.getAttribute("data-v") === "on") dayPkShown(K, dayPkList(dayPkScope(K))).forEach(function (x) { var s = stLive(x); if ((s === "doing" || s === "todo") && !dayPkWhy(x, inM)) K.sel[x.key] = true; }); K.err = ""; render(); return true; }
     if (act === "daypkno") { if (K.busy) return true; var ok0 = K.proj; S.dpk = null; render(); dayPkFocusOpen(ok0); return true; }
     if (act === "daypkgo") { dayPkGo(); return true; }
     return false;
