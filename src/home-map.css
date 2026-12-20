@@ -351,3 +351,8 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .l3c-nx .btn { justify-self: start; }
 .l3line { margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 @media (pointer: coarse) { .l3c-n, .l3c-p, .l3c-nx .btn, .l3bar .chip { min-height: 44px; } }
+/* 보관한 프로젝트 — 맨 뒤 접힌 칸(2026-12-20 검수). 글자 대비는 그대로(흐리게 하지 않음), 테두리만 점선 */
+.lane-arch .pcard2, .tkgrp.tkarch { border-style: dashed; }
+.tk-arch-h { margin: 14px 2px 4px; }
+.l3c-p.arch { color: var(--muted); }
+.tr-arch .tr-p { margin-top: 8px; }

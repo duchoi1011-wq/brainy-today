@@ -17,6 +17,7 @@
    21 정본 프로젝트 순서 — 목록 순서를 바꾸고 손자 프로젝트를 더해도 지도 · 모든 태스크가 같은 순서, 지도 「지금 · 다음」 = 상세 칸 첫 줄(중요도 › 기한 › 이름)
    24 기록 루틴(2026-12-19) — 기본 다섯이 루틴 · 나머지 기록은 접힘 · 시간 순 · 프로젝트 링크 · 고치기(이름 · 요일 · 시간 · 프로젝트) · 지우기(묻고 · 되살리기) · 새 루틴 · 기록 칸 더하기 · 폰 44px
    26 ✅ 확인 탭(2026-12-20) — 옛 주소 · 순서 · 배지 · 자세히 · ✓ 확인 · 모두 확인 27 세 묶음 · 한눈에 · 자세히 글 · 결산 → #notes/led(뒤로 → #confirm) · 줄 T3 칸(「✓ 확인」 뒤에만 t3code://, 웹 글엔 이름 없음) · 나쁜 go · 오래됨 · 0개 · 320/390
+   31 보관 · 차례 미정 자동 순위 · 줄임 이름 보관 허브 · 같은 문서 수 갱신 · 보관 맨 뒤 접힘 · 거르기 · 폰
    30 확인 탭 단추 — 상태 다시 받기 · 돌리기(run 줄만 · 한 번 더 묻기 · 대기 중 막음) · 직접 묻기(앱 글에만 질문) · 전체 묻기 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -1376,6 +1377,70 @@ await test(29, "L3 태그 · 거르기(차례 그대로 · 전체로 원래대�
   ok(pm.over <= 0 && !pm.small.length, "폰: " + JSON.stringify(pm));
   await shot("29-l3-phone"); await size(1280, 900);
   await putDoc("snapshot/main", base);
+});
+
+await test(31, "보관 · 차례 미정 자동 순위(2026-12-20 검수) — 보관 갈래가 상위 두 칸을 차지하지 않음 · 직접 값 보존 · 차례 미정은 상위 승격 없음 · 줄임 이름으로 가리킨 보관 허브 · 같은 문서 수에서 바뀐 프로젝트 문서 · 보관은 맨 뒤 접힘(열린 일 그대로) · 거르기 · 폰", async () => {
+  const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
+  const base = SEED["snapshot/main"], A1 = "보관 갑 사업", A2 = "보관 을 사업", NEWH = "마 진행 허브", AH = "바 보관 허브 이름", LATE = "사 늦은 보관 허브";
+  const hub = (more) => ({ l3: "갑목표", st: "진행", arch: "", due: "", goal: "", mis: "", ...(more || {}) });
+  const snap = { ...base, generatedAt: TODAY + "T11:00:00+09:00",
+    projects: [{ name: A1, short: "보관갑", parent: "", deliverable: "", note: "", metrics: [], milestones: [] }, { name: A2, short: "보관을", parent: "", deliverable: "", note: "", metrics: [], milestones: [] }].concat(base.projects),
+    l3: { period: "가상 분기", at: TODAY + "T11:00:00+09:00", list: [{ key: "갑목표", goal: "", role: "" }],
+      hubs: { [A1]: hub({ arch: "2026-01-03", st: "보류" }), [A2]: hub({ arch: "보관" }), [P_GA]: hub(), [P_DA]: hub(), [NEWH]: hub(), [AH]: hub({ arch: "2026-01-04" }), [LATE]: hub({ arch: "2026-01-05" }), "아 구상 허브": hub({ st: "구상" }) } },
+    tasks: base.tasks.concat([
+      { title: "T-보관 갑 남은 일", project: "보관갑", status: "할일", due: "", done: 0, total: 0, next: "" },
+      { title: "T-보관 을 진행 일", project: A2, status: "진행", due: "", done: 0, total: 0, next: "" },
+      { title: "T-새 허브 진행 일", project: NEWH, status: "할일", due: "", done: 0, total: 0, next: "" },
+      { title: "T-줄임 이름 보관 일", project: "바 보관", status: "할일", due: "", done: 0, total: 0, next: "" }]) };
+  await home("#work/tasks");
+  await putDoc("marks/prio", { p: { "광고 세트 만들기": "C", "보관 을 진행 일": "A" }, app: {}, at: {} });
+  await putDoc("proj/p9", { id: "p9", name: LATE, body: "", tasks: [], done: [] });
+  await putDoc("snapshot/main", snap);
+  await waitFor(`document.querySelector('.l3bar') && /보관 갑 사업/.test(document.getElementById("app").textContent)`, 6000, "보관 자료");
+  const why = async (k) => { await ev(`(() => { const h = document.querySelector('.tk-h[data-k=${JSON.stringify(k)}]'); if (h && h.getAttribute('aria-expanded') !== 'true') h.click(); })()`); await sleep(200);
+    return ev(`(() => { const b = document.querySelector('.pq-b[data-k=${JSON.stringify(k)}]'); if (!b) return null; const q = b.closest('.pq'); return { why: q.querySelector('.pq-why').textContent, on: [...q.querySelectorAll('.pq-b')].filter(x => x.getAttribute('aria-pressed') === 'true' || /pq-auto/.test(x.className)).map(x => x.getAttribute('data-v')).join("") }; })()`); };
+  /* 자동 순위 — 보관 둘은 순위 밖, 정본의 보관 아닌 첫 두 갈래가 1 · 2순위 */
+  let w = await why("하위 일 하나"); ok(w && /상위 사업 1순위 「가 프로젝트 큰 방향」/.test(w.why), "가 갈래 하위가 1순위가 아님: " + JSON.stringify(w));
+  w = await why("따로 콘텐츠 대본 쓰기"); ok(w && /상위 사업 2순위 「다 프로젝트 따로」/.test(w.why) && w.on === "B", "다 갈래가 2순위 B 가 아님: " + JSON.stringify(w));
+  w = await why("보관 갑 남은 일"); ok(w && /보관한 프로젝트/.test(w.why) && w.on === "D" && !/순위/.test(w.why.replace("자동 순위", "")), "보관 할일이 D(보관 근거)가 아님: " + JSON.stringify(w));
+  w = await why("보관 을 진행 일"); ok(w && /직접 정함/.test(w.why) && w.on === "A", "보관 프로젝트의 직접 A 가 안 지켜짐: " + JSON.stringify(w));
+  w = await why("광고 세트 만들기"); ok(w && /직접 정함/.test(w.why) && w.on === "C", "직접 C 가 안 지켜짐: " + JSON.stringify(w));
+  w = await why("새 허브 진행 일"); ok(w && !/상위 사업/.test(w.why) && /차례 미정/.test(w.why), "차례 미정 허브가 상위로 올라감: " + JSON.stringify(w));
+  /* 모든 태스크 — 보관은 맨 뒤 · 접힘(진행이 있어도) · 열린 일 빠짐 없음 · 줄임 이름 보관 허브는 미분류가 아님 */
+  let gs = await grpState();
+  const order = gs.map(x => x.n);
+  ok(order.join("|") === [P_GA, P_NA, P_DA, NEWH, "미분류 · 없는프로젝트", "단독 태스크", A1, A2, AH].join("|"), "묶음 차례: " + order.join("|"));
+  ok(gs.filter(x => [A1, A2, AH].includes(x.n)).every(x => !x.open), "보관 묶음이 펼쳐짐");
+  ok(await ev(`/🗄 보관한 프로젝트 3개 · 열린 일 3/.test(document.querySelector('.tk-arch-h')?.textContent || "")`), "보관 안내 줄");
+  ok(await ev(`["보관 갑 남은 일", "보관 을 진행 일", "줄임 이름 보관 일"].every(k => document.querySelector('.tk-h[data-k="' + k + '"]'))`), "보관 열린 일이 빠짐");
+  /* 같은 문서 수 — 프로젝트 문서에 태스크가 생기면 보관 허브가 붙음(문서 수만 보던 기억이 놓치던 것) */
+  await putDoc("proj/p9", { id: "p9", name: LATE, body: "", tasks: [{ title: "T-늦은 보관 일", status: "할일", due: "", body: "" }], done: [] });
+  await waitFor(`[...document.querySelectorAll('.tkgrp .pn')].some(p => p.textContent === ${JSON.stringify(LATE)})`, 5000, "같은 수 문서 갱신");
+  ok(!(await ev(`[...document.querySelectorAll('.tkgrp .pn')].some(p => /미분류 · 사 늦은/.test(p.textContent))`)), "늦게 생긴 보관 허브 일이 미분류로 감");
+  ok((await grpState()).map(x => x.n).slice(-1)[0] === LATE, "늦은 보관 허브가 맨 뒤가 아님");
+  /* 거르기 — 진행만 보면 보관 묶음도 펼쳐 보임, 전체로 돌리면 다시 접힘 */
+  await click('[data-act="tkfilter"][data-st="doing"]'); await sleep(250);
+  gs = await grpState(); ok(gs.some(x => x.n === A2 && x.open), "진행 거르기에서 보관 진행 일이 안 보임: " + JSON.stringify(gs.map(x => [x.n, x.open])));
+  await click('[data-act="tkfilter"][data-st="open"]'); await sleep(250);
+  ok((await grpState()).filter(x => [A1, A2].includes(x.n)).every(x => !x.open), "열린 것으로 돌린 뒤 보관이 펼쳐짐");
+  await click('.l3bar .chip[data-v="갑목표"]'); await sleep(250);
+  ok((await grpState()).map(x => x.n).slice(-4).join("|") === [A1, A2, AH, LATE].join("|"), "L3 거르기에서도 보관이 맨 뒤");
+  await click('.l3bar .chip[data-v=""]'); await sleep(200);
+  /* 지도 — 갈래는 보관 아닌 것만(정본 차례 › 진행 허브 › 구상 허브), 보관은 맨 뒤 접힌 칸 · 머리에 열린 수 */
+  await home("#work", false);
+  const m = await ev(`({ lanes: [...document.querySelectorAll('.lane[aria-label]:not(.lane-solo)')].map(l => l.getAttribute('aria-label')),
+    arch: (() => { const f = document.querySelector('.lane-arch .fold'); return f && { open: f.classList.contains('open'), head: f.querySelector('.fhead').textContent, cards: [...f.querySelectorAll('.pcard2 .pc-tt > b')].map(b => b.textContent) }; })() })`);
+  ok(m.lanes.join("|") === [P_GA, P_DA, NEWH, "아 구상 허브"].join("|"), "지도 갈래: " + m.lanes.join("|"));
+  ok(m.arch && !m.arch.open && /보관한 프로젝트\s*4/.test(m.arch.head) && /열린 일 4/.test(m.arch.head) && [A1, A2, AH, LATE].every(n => m.arch.cards.includes(n)), "지도 보관 칸: " + JSON.stringify(m.arch));
+  /* 나무 보기 — 보관은 맨 뒤 접힌 칸 */
+  await home("#work/tree", false);
+  ok(await ev(`(() => { const f = document.querySelector('.tr-arch > .fold'); return !!f && !f.classList.contains('open') && /보관 갑 사업/.test(f.textContent) && ![...document.querySelectorAll('.tree > .tr-p .tr-n')].some(n => n.textContent === ${JSON.stringify(A1)}); })()`), "나무 보기 보관 칸");
+  /* 폰 390 — 넘침 0 · 보관 칸 머리 44px */
+  await size(390, 844, true); await home("#work", false);
+  const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, h: Math.round(document.querySelector('.lane-arch .fhead').getBoundingClientRect().height) })`);
+  ok(pm.over <= 0 && pm.h >= 44, "폰: " + JSON.stringify(pm));
+  await shot("31-arch-phone"); await size(1280, 900);
+  await putDoc("snapshot/main", base); await putDoc("marks/prio", SEED["marks/prio"]);
 });
 
 P.close(); chrome.close(); server.close();
