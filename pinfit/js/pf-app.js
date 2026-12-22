@@ -22,7 +22,21 @@
   const confPill = (c) => `<span class="pill ${c === 'high' ? 'good' : c === 'medium' ? 'warn' : 'bad'}">${PF.fit.confLabel[c]}</span>`;
   const won = (n) => (PF.num(n) ? `${Math.round(PF.num(n)).toLocaleString('ko-KR')}원` : '');
   const catOptions = (sel) => Object.entries(C.categories).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${e(v.label)}</option>`).join('');
-  const backLink = (href, txt) => `<a class="iconbtn" style="align-self:flex-start;margin-left:-12px" href="${href}">← ${e(txt)}</a>`;
+  /* 돌아가기 단추 — 이 기록 칸을 열 때 보던 화면이 그 주소면 브라우저 뒤로가기(보던 자리까지), 아니면 지금 칸을 그 주소로 갈아 끼운다(onClick data-back → NAV.back) */
+  const backLink = (href, txt) => `<a class="iconbtn" style="align-self:flex-start;margin-left:-12px" href="${href}" data-back>← ${e(txt)}</a>`;
+  /* 길 기록 — 기록 칸마다 「열 때 보던 화면」을 history.state 에 적는다(js/pf-nav.js). 개인 링크(#r= · #in= · #body=)는 적지 않는다 (2026-12-22 「뒤로가기가 이상하고 없거나」) */
+  const PRIVATE = /^#(r|in|body)=/;
+  const NAV = PF.nav.create(window, { home: '#home', safe: (h) => !PRIVATE.test(h) });
+  const SCREEN = { home: '홈', closet: '옷장', repair: '수선', style: '내 스타일 추천', me: '내 치수', malls: '쇼핑몰', settings: '설정' };
+  /* 위쪽 「쇼핑몰」·「설정」처럼 어디서든 여는 화면 — 바로 앞 화면으로 돌아가고, 앞이 없으면 기본 화면으로 */
+  function backPrev(defHref, defTxt) {
+    const p = NAV.prev();
+    const prev = p ? p.h : '';
+    if (!prev || PRIVATE.test(prev)) return backLink(defHref, defTxt);
+    const [pv, pid] = prev.slice(1).split('/');
+    const txt = pv === 'closet' && pid ? '옷 정보' : pv === 'repair' && pid ? '수선 의뢰' : pv === 'item' || pv === 'feed' ? '상품' : pv === 'me' ? '내 치수' : SCREEN[pv];
+    return txt ? backLink(prev, txt) : backLink(defHref, defTxt);
+  }
   const imgSrc = (u) => { const x = PF.safeUrl(u); return /^https:\/\//.test(x) ? x : ''; };
   /* 사진: 몰 서버의 원본 주소. 못 불러오면 치수로 그린 옷 모양으로 */
   const photo = (item, values) => {
@@ -100,6 +114,7 @@
   let lastKey = null; /* 마지막으로 그린 화면(종류/번호) — 바뀌면 맨 위, 같으면 스크롤 유지 */
   function render() {
     const keepY = window.scrollY;
+    const nv = NAV.sync(); /* 새로 연 칸 · 뒤로·앞으로 온 칸 · 같은 칸 다시 그리기를 가린다 */
     LIVE = {};
     ctx = {};
     const parts = (location.hash || '#home').slice(1).split('/').map(decodeURIComponent);
@@ -107,6 +122,10 @@
     if (v === 'fit') { v = id === 'body' ? 'me' : 'home'; id = ''; }
     if (v === 'pick') { v = id && id !== 'new' ? 'item' : id === 'new' ? 'item' : 'home'; }
     if (v === 'shop') { v = 'home'; id = ''; }
+    if (v === 'item' || v === 'feed') { /* 어디서 연 상세인지 — 새로 열면 그 칸에 적고, 뒤로·앞으로 오면 그 칸에 적힌 대로 */
+      if (nv.kind === 'push' || nv.kind === 'replace') NAV.put({ from: mem.back || null });
+      else if ('from' in NAV.data()) mem.back = NAV.data().from;
+    }
     const fromStyle = mem.back === 'style';
     const TABS = { home: 'home', malls: '', closet: 'closet', repair: 'repair', me: 'me', settings: 'me', item: fromStyle ? 'style' : 'home', feed: fromStyle ? 'style' : 'home', style: 'style' };
     const tab = v in TABS ? TABS[v] : 'home'; /* 쇼핑몰은 주 메뉴가 아니라 위쪽 「쇼핑몰」 링크가 켜진다 */
@@ -132,7 +151,8 @@
     refreshLive();
     navDots();
     const key = (v || 'home') + '/' + (id || '');
-    window.scrollTo(0, key === lastKey ? keepY : 0);
+    /* 같은 칸 다시 그리기는 그 자리 · 뒤로·앞으로 온 칸은 떠날 때 자리 · 새로 연 화면은 맨 위 */
+    window.scrollTo(0, nv.kind === 'same' ? keepY : nv.scroll != null ? nv.scroll : key === lastKey ? keepY : 0);
     if (v === 'me' && id === 'fit' && key !== lastKey) { const f = $('#fitpref'); if (f) { f.scrollIntoView({ block: 'start' }); const hb = f.querySelector('button'); if (hb) hb.focus({ preventScroll: true }); } }
     lastKey = key;
     if (PF.easy && PF.easy.apply) PF.easy.apply(); /* 쉬운 말로 바꾼 곳을 제자리에 */
@@ -597,7 +617,7 @@
 
   /* ════════ 가져오기 (핀핏 담기 · 붙여넣기) ════════ */
   function takeImport(b64) {
-    history.replaceState(null, '', location.pathname + location.search + '#home');
+    NAV.replaceHash(location.pathname + location.search + '#home');
     render();
     let pack;
     try { pack = PF.imp.decode(b64); } catch (err) { sheet(`<header><h2>가져오지 못했어요</h2><button class="iconbtn" data-act="sheet-close" aria-label="닫기">✕</button></header><p class="fine">${e(err.message)}</p><p class="tiny">몰 화면에서 「핀핏 담기」를 다시 누르거나, 상품 링크를 복사해 홈에 붙여 넣어 주세요.</p>`); return; }
@@ -666,7 +686,7 @@
       }).join('');
     };
     const hidden = malls().filter((m) => (S.malls.hidden || []).includes(m.id));
-    return `<div><h1>쇼핑몰</h1><p class="fine">몰은 이 브라우저 새 탭에서 열려요. <b>로그인은 그 몰에서 직접</b> 해요 — 로그인한 상태의 추천·좋아요 목록이 그대로 보이고, 핀핏은 로그인 여부나 계정 정보를 알지도 받지도 않아요.</p></div>
+    return `${backPrev('#home', '홈')}<div><h1>쇼핑몰</h1><p class="fine">몰은 이 브라우저 새 탭에서 열려요. <b>로그인은 그 몰에서 직접</b> 해요 — 로그인한 상태의 추천·좋아요 목록이 그대로 보이고, 핀핏은 로그인 여부나 계정 정보를 알지도 받지도 않아요.</p></div>
       <section class="card quiet"><h2>핀핏 쓰는 순서</h2><div class="steps-mini"><span><b>1 고르기</b>몰에서 로그인한 채 추천·상세</span><span><b>2 담기</b>사진·가격·사이즈표가 넘어와요</span><span><b>3 맞추기</b>내 치수로 사이즈·수선 판단</span><span><b>4 맡기기</b>수선사에게 링크·QR</span></div></section>
       <section class="card accent"><h2>핀핏 담기 — 보던 상품을 한 번에 넘기기</h2>
         <p class="fine">몰의 <b>추천 목록·검색 결과·상품 상세</b>에서 누르면, 그 화면에 보이는 상품의 <b>이름·링크·사진·가격·펼쳐 둔 사이즈표</b>만 읽어 핀핏 새 탭으로 넘겨요. 목록에선 여러 개를 골라 한 번에. 로그인 정보·쿠키·주문 내역은 읽지 않아요.</p>
@@ -955,7 +975,7 @@
   const bodyHead = (t) => `<header><h2>${t}</h2><button class="iconbtn" data-act="sheet-close" aria-label="닫기">✕</button></header>`;
   async function takeBody(text) {
     /* 열자마자 주소에서 꾸러미·열쇠를 지운다(새로고침·공유·기록에 안 남게). 읽은 내용은 이 화면 메모리에만 */
-    history.replaceState(null, '', location.pathname + location.search + '#me');
+    NAV.replaceHash(location.pathname + location.search + '#me');
     mem.bodyIn = null;
     render();
     let r;
@@ -1021,7 +1041,7 @@
   }
 
   async function takeReply(hash) {
-    history.replaceState(null, '', '#repair');
+    NAV.replaceHash('#repair');
     render();
     const r = await PF.store.applyReply(S, hash);
     if (r.ok) commit(true);
@@ -1036,7 +1056,7 @@
   /* ════════ 설정 ════════ */
   function viewSettings() {
     const counts = `옷 ${S.closet.length} · 담은 상품 ${S.candidates.length} · 의뢰 ${S.orders.length} · 치수 기록 ${(S.me.bodyLog || []).length}`;
-    return `${backLink('#me', '내 치수')}<div><h1>설정 · 기기 옮기기</h1></div>
+    return `${backPrev('#me', '내 치수')}<div><h1>설정 · 기기 옮기기</h1></div>
       <section class="card"><label class="field"><span>수선사에게 보일 내 이름</span><input type="text" data-me="nick" value="${e(S.me.nick)}" maxlength="20" placeholder="비우면 「의뢰인」"></label><p class="tiny">별명도 돼요. 의뢰서에만 들어가요.</p></section>
       <section class="card"><h2>다른 기기로 옮기기 · 백업</h2><p class="fine">기록은 이 브라우저에만 있어요(${e(counts)}). 폰과 맥에서 같이 쓰려면 백업 파일을 내보내 다른 기기에서 불러오세요. 파일에는 몸 치수와 수선 링크 열쇠도 들어 있어요 — <b>암호를 걸기를 권해요.</b></p>
         <label class="field"><span>백업 암호 (선택)</span><input type="password" id="bk-pass" autocomplete="new-password" placeholder="비우면 암호 없이"></label>
@@ -1148,6 +1168,14 @@
   async function onClick(ev) {
     const from = ev.target.closest('a[data-from]');
     if (from) mem.back = from.dataset.from;
+    const plain = !(ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button > 0); /* 새 탭으로 열기는 브라우저에 맡긴다 */
+    const bk = ev.target.closest('a[data-back]');
+    if (bk && plain) { ev.preventDefault(); NAV.back(bk.getAttribute('href')); return; }
+    /* 본문 바로가기가 바로 앞 화면을 가리키면 뒤로가기로 — 내 치수 ⇄ 내 스타일처럼 오가도 기록이 쌓이며 돌지 않게 */
+    const sc = ev.target.closest('#view a[href^="#"]:not([data-act]):not([target])');
+    if (sc && plain && NAV.shortcut(sc.getAttribute('href'))) { ev.preventDefault(); return; }
+    const nv = ev.target.closest('.nav a, .brand');
+    if (nv && nv.getAttribute('href') === (location.hash || '#home')) { ev.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; } /* 지금 탭을 다시 누르면 맨 위로 */
     const b = ev.target.closest('[data-act]');
     if (!b) return;
     const a = b.dataset.act;
@@ -1371,6 +1399,7 @@
     if (!ok && sv) { sv.className = 'saved bad'; sv.textContent = '이 브라우저는 저장을 막아요 — 닫으면 사라져요'; }
     else if (sv && S.updatedAt) sv.innerHTML = `<span class="sv-w">저장됨 </span>${e(PF.date(S.updatedAt).split(' ').pop())}`;
     if (PF.easy && PF.easy.mount) PF.easy.mount(view);
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; /* 뒤로·앞으로 때 브라우저가 먼저 스크롤을 옮기면 떠나는 화면의 자리를 못 잰다 — 자리는 render 가 되찾는다 */
     window.addEventListener('hashchange', route);
     document.addEventListener('click', onClick);
     document.addEventListener('change', onChange);
