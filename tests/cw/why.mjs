@@ -15,7 +15,7 @@ const iso = (ms = 0) => new Date(Date.now() + ms).toISOString();
 const W = "W20261221-";
 const S = (n, extra) => Object.assign({ id: W + n, key: W + n, title: "꾸민 월요일 초안 " + n, status: "컨펌 대기", state: "컨펌 대기", concept: "관찰 다큐", week: "2026-12-21", conf: "", at: iso(-3600000) }, extra);
 const OLD = { id: "o1", key: "옛 자기소개", title: "옛 자기소개", status: "컨펌 대기", state: "컨펌 대기", concept: "", week: "", conf: "2026-12-03T00:00:00Z", at: iso(-86400000 * 19) };
-const BR = { id: "t1", name: "시험 채널", team: { id: "t1", name: "시험", state: "쉼" }, works: [], channels: [], plan: { at: iso(-60000), scripts: [S(1), S(2), S(3), OLD], weekly: { week: "2026-12-21", n: 3, at: iso(-3600000) } } };
+const BR = { id: "t1", name: "시험 채널", team: { id: "t1", name: "시험", state: "쉼" }, works: [], channels: [], plan: { at: iso(-60000), scripts: [S(1), S(2), S(3), OLD, S(4, { work: "linked" })], weekly: { week: "2026-12-21", n: 3, at: iso(-3600000) } } };
 const CW = { at: iso(-5000), brands: [BR], checks: [] };
 const CTB = { id: "t1", name: "시험 채널", order: 1, one: "꾸민 한 줄", target: "꾸민 타깃", concepts: [{ id: "c1", title: "관찰 다큐", on: true }] };
 const long = "꾸민 대본 줄입니다. ".repeat(60);
@@ -29,7 +29,7 @@ const WHY = { v: 1, mode: "live", at: "2026-12-23T08:00:00+09:00", by: "월요�
   borrow: [{ from: "꾸민 영상 A", what: "첫 장면 질문", to: "0:00 도입 「누가 먼저 올까?」", k: "made" }],
   ideas: [{ t: "다음 편 아이디어", k: "made" }], open: [{ t: "아직 모름 — 자료 없음", k: "none" }] };
 const SCR = { updatedAt: iso(-3600000), weekly: { week: "2026-12-21", n: 3, at: iso(-3600000) },
-  items: [1, 2, 3].map(n => Object.assign({ id: W + n, rec: W + n, week: "2026-12-21", concept: "관찰 다큐", title: "꾸민 월요일 초안 " + n, status: "컨펌 대기", meta: "형식: 꾸밈", summary: "- **한 줄:** " + long, shoot: "- [ ] 꾸민 장면", script: "| 시간 | 화면 | 말 |\n|---|---|---|\n| 0:00 | 꾸민 | " + long + " |", todo: "- [ ] 꾸민 할 일" }, n === 1 ? { why: WHY } : {}))
+  items: [1, 2, 3, 4].map(n => Object.assign({ id: W + n, rec: W + n, week: "2026-12-21", concept: "관찰 다큐", title: "꾸민 월요일 초안 " + n, status: "컨펌 대기", meta: "형식: 꾸밈", summary: "- **한 줄:** " + long, shoot: "- [ ] 꾸민 장면", script: "| 시간 | 화면 | 말 |\n|---|---|---|\n| 0:00 | 꾸민 | " + long + " |", todo: "- [ ] 꾸민 할 일" }, n === 1 || n === 4 ? { why: WHY } : {}))
     .concat([{ id: "o1", title: "옛 자기소개", status: "컨펌 대기", summary: long, script: long }]) };
 const SET = { confirm: { "옛 자기소개": { at: "2026-12-03T00:00:00Z", title: "옛 자기소개" } }, pin: { "꾸민 단어": 1 }, seeds: [{ word: "꾸민 씨앗" }], updatedAt: iso(-3600000) };
 const SEED = { "cw.data/main": CW, "cw.data/alive": { at: iso(-5000) }, "ct.data/t1": CTB, "ct.data/t1.script": SCR, "ct.set/t1": SET };
@@ -105,6 +105,9 @@ for (const w of [1280, 390]) {
     ok(r.imgs === 0 && !r.xss && /<img src=x/.test(r.body), "이스케이프 안 됨");
     ok(r.links.length === 2 && r.links.every(l => /^https:\/\//.test(l[0]) && l[1] === "_blank" && /noopener/.test(l[2])), "링크: " + JSON.stringify(r.links));
     ok(/나쁜 링크 영상/.test(r.body), "나쁜 링크 제목이 사라짐");
+    const linked = await ev(READ(ROW(4)));
+    ok(linked && !linked.open && linked.sum === r.sum, "제작 편에 연결된 대본 근거가 없음");
+    ok(!await ev(`document.querySelector('[data-scf$="|${W}4"]') !== null`), "제작 편에 컨펌 버튼이 다시 생김");
     if (w === 1280) cwBody = r.body;
     await ev(`window.dispatchEvent(new HashChangeEvent("hashchange")); true`); await sleep(300);   // 다시 그려도 펼친 채
     ok((await ev(READ(ROW(1)))).open, "다시 그리니 접힘");

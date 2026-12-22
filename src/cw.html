@@ -872,6 +872,7 @@ function renderBrand(id){
   if (!b.team) h += `<section class="card"><p><b>이 채널은 아직 마케팅 팀이 없어요.</b></p><p class="small muted" style="margin-top:4px">기획 앱 대본 후보까지만 와 있어요. 팀을 만들면 편이 단계마다 여기에 이어져요.</p></section>`;
   else if (T.length || needN(b)) h += `<section class="card"><p><b>✋ 내가 확인할 것 ${needN(b)}개</b> <a class="rl" href="#now/${encodeURIComponent(b.id)}">내 차례 탭에서 보기 →</a></p></section>`;
   if (ws.length) h += `<section class="card"><h2>편마다 어디쯤인지</h2>${stageTable(b, ws)}<p class="small muted" style="margin-top:8px">편 이름을 누르면 그 편 화면이 열려요.</p></section>`;
+  h += linkedScripts(b);
   h += chCard(b);
   if (scr.length) h += scriptBox(b, false);   // 기다리는 것 · 컨펌한 것(접힘)을 나눠서
   const p = b.plan || {};
@@ -1295,6 +1296,7 @@ function renderWork(bid, key, n){
     <p class="small" style="margin-top:8px"><b>${esc(line)}</b></p>
     <div class="btns">${readBtn(b, w)}${appLinks(b, w)}${w.open ? `<a class="btn" href="${esc(w.open)}">옵시디언에서 열기 ↗</a>` : ""}</div>
     ${(w.matrix || []).some(x => x.url) ? "" : `<p class="small muted" style="margin-top:6px">${hereOf(w) === 2 ? "지금은 「" + esc(stageName(3)) + "」 단계 — 촬영은 촬영 앱에서 해요 (맥에서 열려요)." : ""}</p>`}</section>`;
+  h += linkedScripts(b, w);
   if ((w.waits || []).length && !w.finished && !w.paused) h += waitCard(b, w, true);
   h += T.filter(x => ["fix", "rerun"].includes(x.k) || (x.k === "stalled" && !(w.waits || []).length)).map(x => turnCard(x, true, 1, true)).join("");   // 고칠 곳 · 멈춘 진행 · 멈춘 편 — 컨펌 말고 내가 정할 것
   h += board(b, w, n);   // 컨펌 · 게시 맡기기는 컨펌 판 맨 아래에서
@@ -1433,6 +1435,14 @@ const scrSplit = b => { const L = ((b.plan || {}).scripts || []).filter(s => s.k
 const scrWaitN = b => scrSplit(b).wait.filter(s => s.state === "컨펌 대기").length;   // 「내 차례」의 📝 컨펌 기다리는 대본 수
 /* 대본 읽기 — 기획 앱 대본 칸의 그 대본 카드로 바로 (?sc=<열쇠> · content-plan.js scJump) */
 const scrHref = (b, s) => PLAN + encodeURIComponent(b.id) + "&sc=" + encodeURIComponent(s.key) + "#script";
+/* 제작에 들어가도 기획 근거는 읽을 수 있다. 컨펌 대기에는 다시 넣지 않는다. */
+function linkedScripts(b, work){
+  const rows = ((b.plan || {}).scripts || []).filter(s => s.key && s.work && (!work || s.work === work.key));
+  if (!rows.length) return "";
+  return `<section class="card"><h2>편에 연결된 대본 · ${rows.length}</h2>${rows.map(s =>
+    `<div class="orow"><b style="min-width:0;overflow-wrap:anywhere">${esc(s.title)}</b><div class="btns"><a class="btn" href="${esc(scrHref(b, s))}" target="_blank" rel="noopener">대본 읽기 ↗</a></div></div>${scrWhy(b, s)}`
+  ).join("")}</section>`;
+}
 function scrRow(b, s, onlyWait){
   const c = sConf(b, s), k = b.id + "|" + s.key, busy = SPEND[k] ? " · 저장 중…" : "";
   return `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${s.concept ? `🧭 ${esc(s.concept)} · ` : ""}${c ? `✅ 컨펌 ${esc(String(c).slice(5, 10).replace("-", "/"))}` : esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}${busy}</span></div><div class="btns" style="margin-top:0;flex:none">${c ? `<button type="button" class="btn" data-scf="${esc(b.id + "|0|" + s.key)}">컨펌 취소</button>` : `<button type="button" class="btn primary" data-scf="${esc(b.id + "|1|" + s.key)}">✅ 컨펌</button>`}<a class="btn" href="${esc(scrHref(b, s))}" target="_blank" rel="noopener" title="기획 앱에서 이 대본 카드로 바로 열어요">대본 읽기 ↗</a>${!onlyWait && b.team ? askBtn("start", b, null, s) : ""}${!onlyWait ? askBtn("discard", b, null, s) : ""}</div></div>${scrWhy(b, s)}`;
