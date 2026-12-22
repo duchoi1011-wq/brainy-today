@@ -118,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "2461cd03bd"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
-<script src="../shim.js?v=2461cd03bd"></script>
+<script>window.BRAINY_VERSION = "9e0f677db4"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
+<script src="../shim.js?v=9e0f677db4"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2096,9 +2096,9 @@ function fresh(){
 /* 「방금 저장」으로 볼 시간(분) — 팀이 하는 중(doingRows)이 쓴다. 맥이 1초마다 보고 올리니 저장 뒤 1~2초면 뜬다 */
 const LIVE_MIN = 10;
 function brandLine(b){
-  const ws = b.works || [], waitS = ((b.plan || {}).scripts || []).filter(s => !s.work).length;
+  const ws = b.works || [], { wait, done } = scrSplit(b), waitS = wait.length, doneS = done.length;
   const fin = ws.filter(w => w.finished && !blockedOf(w).length).length, blk = ws.filter(w => w.finished && blockedOf(w).length).length, act = ws.filter(w => !w.finished && !w.paused).length, pa = ws.filter(w => w.paused).length;
-  return [fin ? `게시 끝 ${fin}편` : "", blk ? `일부 올림 ${blk}편` : "", act ? `진행 ${act}편` : "", pa ? `보류 ${pa}편` : "", waitS ? `기다리는 대본 ${waitS}개` : ""].filter(Boolean).join(" · ") || "아직 편이 없어요";
+  return [fin ? `게시 끝 ${fin}편` : "", blk ? `일부 올림 ${blk}편` : "", act ? `진행 ${act}편` : "", pa ? `보류 ${pa}편` : "", waitS ? `기다리는 대본 ${waitS}개` : "", doneS ? `컨펌한 대본 ${doneS}개` : ""].filter(Boolean).join(" · ") || "아직 편이 없어요";
 }
 /* 채널마다 — 올릴 것 · 주소 · 게시 연결 · 마지막 게시 (옛 마케팅 현황 「채널」 탭을 합침 2026-12-18). 마지막 게시는 편마다 게시 줄(matrix)에서 주소가 남은 가장 늦은 것 */
 function chCard(b, o){   // o = { id, title } — 전체 팀 「채널과 게시」에서 여러 채널을 한 화면에 그릴 때 id 가 겹치지 않게
@@ -2121,12 +2121,12 @@ function renderBrand(id){
   else if (T.length || needN(b)) h += `<section class="card"><p><b>✋ 내가 확인할 것 ${needN(b)}개</b> <a class="rl" href="#now/${encodeURIComponent(b.id)}">내 차례 탭에서 보기 →</a></p></section>`;
   if (ws.length) h += `<section class="card"><h2>편마다 어디쯤인지</h2>${stageTable(b, ws)}<p class="small muted" style="margin-top:8px">편 이름을 누르면 그 편 화면이 열려요.</p></section>`;
   h += chCard(b);
-  if (scr.length) h += scriptBox(b, false);
+  if (scr.length) h += scriptBox(b, false);   // 기다리는 것 · 컨펌한 것(접힘)을 나눠서
   const p = b.plan || {};
   let more = `<dl class="kv"><dt>마케팅 팀</dt><dd>${b.team ? esc(b.team.name + " 팀 · " + (b.team.state || "")) : b.teamWant ? "정본에 적힌 팀 폴더(" + esc(b.teamWant) + ")가 이 맥에 없어요" : "아직 없음"}</dd>
     <dt>기획 앱 마지막 변화</dt><dd>${esc(at(p.at))} (${esc(ago(p.at))})</dd>${p.rec && p.rec.rounds ? `<dt>추천</dt><dd>${esc(p.rec.date)} · ${p.rec.n}편 (회차 ${p.rec.rounds})</dd>` : ""}</dl>`;
   const allScr = p.scripts || [];
-  if (allScr.length) more += `<h2 style="margin-top:16px">${esc(who("auto"))} 기획 앱 — 대본 후보 · ${allScr.length}</h2><div class="scroll"><table class="tbl"><thead><tr><th>제목</th><th>상태</th><th>편</th></tr></thead><tbody>${allScr.map(s => `<tr><td>${esc(s.title)}</td><td>${esc(s.status || "—")}</td><td>${s.work ? `<a href="${wHash(b.id, s.work)}">열기</a>` : `<span class="muted">아직</span>`}</td></tr>`).join("")}</tbody></table></div>`;
+  if (allScr.length) more += `<h2 style="margin-top:16px">${esc(who("auto"))} 기획 앱 — 대본 후보 · ${allScr.length}</h2><div class="scroll"><table class="tbl"><thead><tr><th>제목</th><th>상태</th><th>편</th></tr></thead><tbody>${allScr.map(s => `<tr><td>${esc(s.title)}</td><td>${esc(sConf(b, s) ? "✅ 컨펌함" : s.status || "—")}</td><td>${s.work ? `<a href="${wHash(b.id, s.work)}">열기</a>` : `<span class="muted">아직</span>`}</td></tr>`).join("")}</tbody></table></div>`;
   if (p.auto) more += `<h2 style="margin-top:16px">${esc(who("auto"))} 기획 앱 자동 진행 — ${esc(p.auto.status)}</h2><p class="small muted">${esc(at(p.auto.startedAt))} 시작${p.auto.doneAt ? " · " + esc(at(p.auto.doneAt)) + " 끝" : ""} · ${esc(p.auto.upto)}까지</p>${(p.auto.stages || []).map(s => `<div class="run"><span class="t">${esc(at(s.at))}</span><div class="ct"><b>${esc(s.name)}</b> <span class="pill ${s.status === "끝" ? "ok" : s.status === "멈춤" ? "bad" : "run"}">${esc(s.status)}</span><br><span class="small muted">${esc(s.note)}</span></div></div>`).join("")}`;
   if ((p.runs || []).length) more += `<h2 style="margin-top:16px">기획 앱에서 돌린 기록</h2>${p.runs.map(r => `<div class="run"><span class="t">${esc(at(r.at))}</span><div class="ct">${esc(r.label)} <span class="muted">· ${esc(r.sum)}</span></div></div>`).join("")}`;
   h += `<section class="card"><details class="more" data-k="bm${esc(b.id)}"${OPEN.has("bm" + b.id) ? " open" : ""}><summary>자세히 — 기획 앱 기록 · 대본 후보 전부</summary><div class="in">${more}</div></details></section>`;
@@ -2673,27 +2673,49 @@ const clip1 = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); retur
 /* 📝 컨펌 기다리는 대본 — 기획 앱 대본 탭과 같은 컨펌 (2026-12-22 동욱 「컨펌은 관제앱과 기획앱 등에서 할수 있고」).
    둘 다 ct.set/<브랜드>.confirm {열쇠: {at, title}} 한 자리에 적는다 — 열쇠는 rec(없으면 제목) · 기획 앱 viewScript sid() 와 같다.
    맥이 그 값을 설정.json 으로 내려 cw_app 이 s.conf 로 다시 올린다. 그 사이(15초 안팎)는 SCONF 로 먼저 보인다 */
-const SCONF = {};
+const SCONF = {}, SOWN = {}, SPEND = {}, SQ = {};   // SCONF 먼저 보이는 값 · SOWN 그 값을 건 저장 번호 · SPEND 저장 중 수 · SQ 브랜드마다 저장 줄
+let SOP = 0;
 const sConf = (b, s) => { const l = SCONF[b.id + "|" + s.key]; return l !== undefined ? l : s.conf || ""; };
-function scriptBox(b, onlyWait){
-  const L = ((b.plan || {}).scripts || []).filter(s => s.key && !s.work && (!onlyWait || (s.state === "컨펌 대기" && !sConf(b, s))));
-  if (!L.length) return "";
-  const wk = (b.plan || {}).weekly, plan = PLAN + encodeURIComponent(b.id) + "#script";
-  return `<section class="card"><h2>📝 ${onlyWait ? "컨펌 기다리는 대본" : "기다리는 대본"} · ${L.length}</h2>${wk && wk.n ? `<p class="small muted">월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요. 기획 앱에서 눌러도 같은 컨펌이에요.</p>` : ""}${L.map(s => { const c = sConf(b, s);
-    return `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${s.concept ? `🧭 ${esc(s.concept)} · ` : ""}${c ? `✅ 컨펌 ${esc(String(c).slice(5, 10).replace("-", "/"))}` : esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}</span></div><div class="btns" style="margin-top:0;flex:none">${c ? `<button type="button" class="btn" data-scf="${esc(b.id + "|0|" + s.key)}">컨펌 취소</button>` : `<button type="button" class="btn primary" data-scf="${esc(b.id + "|1|" + s.key)}">✅ 컨펌</button>`}<a class="btn" href="${esc(plan)}" target="_blank" rel="noopener">대본 읽기 ↗</a>${!onlyWait && b.team ? askBtn("start", b, null, s) : ""}${!onlyWait ? askBtn("discard", b, null, s) : ""}</div></div>`; }).join("")}</section>`;
+/* 대본 후보 나누기 — 컨펌한 것은 「기다리는」 수와 줄에서 빼고 따로(취소는 거기서) (2026-12-22 Codex 검수: #b/mosol 컨펌한 자기소개까지 「기다리는 대본 4」) */
+const scrSplit = b => { const L = ((b.plan || {}).scripts || []).filter(s => s.key && !s.work); return { wait: L.filter(s => !sConf(b, s)), done: L.filter(s => sConf(b, s)) }; };
+const scrWaitN = b => scrSplit(b).wait.filter(s => s.state === "컨펌 대기").length;   // 「내 차례」의 📝 컨펌 기다리는 대본 수
+/* 대본 읽기 — 기획 앱 대본 칸의 그 대본 카드로 바로 (?sc=<열쇠> · content-plan.js scJump) */
+const scrHref = (b, s) => PLAN + encodeURIComponent(b.id) + "&sc=" + encodeURIComponent(s.key) + "#script";
+function scrRow(b, s, onlyWait){
+  const c = sConf(b, s), k = b.id + "|" + s.key, busy = SPEND[k] ? " · 저장 중…" : "";
+  return `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${s.concept ? `🧭 ${esc(s.concept)} · ` : ""}${c ? `✅ 컨펌 ${esc(String(c).slice(5, 10).replace("-", "/"))}` : esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}${busy}</span></div><div class="btns" style="margin-top:0;flex:none">${c ? `<button type="button" class="btn" data-scf="${esc(b.id + "|0|" + s.key)}">컨펌 취소</button>` : `<button type="button" class="btn primary" data-scf="${esc(b.id + "|1|" + s.key)}">✅ 컨펌</button>`}<a class="btn" href="${esc(scrHref(b, s))}" target="_blank" rel="noopener" title="기획 앱에서 이 대본 카드로 바로 열어요">대본 읽기 ↗</a>${!onlyWait && b.team ? askBtn("start", b, null, s) : ""}${!onlyWait ? askBtn("discard", b, null, s) : ""}</div></div>`;
 }
+function scriptBox(b, onlyWait){
+  const { wait, done } = scrSplit(b), W = onlyWait ? wait.filter(s => s.state === "컨펌 대기") : wait;
+  if (!W.length && (onlyWait || !done.length)) return "";
+  const wk = (b.plan || {}).weekly;
+  const note = onlyWait ? `<p class="small muted">팀이 묻는 「내가 확인할 것」과 따로 세요 — 기획 앱 대본이라 위 숫자에 안 들어가요.${wk && wk.n ? " 월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요." : ""} 기획 앱에서 눌러도 같은 컨펌이에요.</p>`
+    : wk && wk.n ? `<p class="small muted">월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요. 기획 앱에서 눌러도 같은 컨펌이에요.</p>` : "";
+  const doneH = !onlyWait && done.length ? `<details class="more" data-k="scdone-${esc(b.id)}"${OPEN.has("scdone-" + b.id) ? " open" : ""}><summary><b>✅ 컨펌한 대본 · ${done.length}</b>&nbsp;<span class="small muted">기다리는 수에 안 들어가요 · 취소는 여기서</span></summary><div class="in">${done.map(s => scrRow(b, s, false)).join("")}</div></details>` : "";
+  return `<section class="card"><h2>📝 ${onlyWait ? "컨펌 기다리는 대본" : "기다리는 대본"} · ${W.length}</h2>${W.length ? note + W.map(s => scrRow(b, s, onlyWait)).join("") : `<p class="small muted">컨펌을 기다리는 대본은 없어요.</p>`}${doneH}</section>`;
+}
+/* 컨펌 저장 — 브랜드마다 한 줄로 세워 앞 저장이 끝난 뒤 서버 값을 다시 읽고 confirm 한 칸만 바꿔 쓴다 (앱 규칙 19 · 26).
+   (2026-12-22 Codex 검수: 연달아 누르면 각자 같은 옛 설정을 읽고 동시에 통째로 써서 앞 컨펌이 사라질 수 있었음) 하나가 실패해도 줄은 이어지고, 그 대본만 되돌린다 */
 async function scriptConfirm(bid, on, key){
   const b = brandOf(bid), s = b && ((b.plan || {}).scripts || []).find(x => x.key === key);
   if (!s) return toast("그 대본을 못 찾았어요.");
   if (!reqDb || !window.BRAINY || !BRAINY.fetch) return toast("로그인하지 않아 저장할 수 없어요.");
   if (!on && !window.confirm(`「${s.title}」 컨펌을 취소할까요? 촬영실 목록에서 빠져요.`)) return;
-  let cur;
-  try { cur = await BRAINY.fetch("ct.set/" + bid); } catch (e) { return toast("기획 앱 설정을 못 읽어서 저장하지 않았어요. 연결을 확인해 주세요."); }
-  if (!cur) return toast("기획 앱 설정을 못 읽어서 저장하지 않았어요 — 기획 앱을 한 번 열어 주세요.");   /* 앱 규칙 19 · 26: 서버 값을 읽은 뒤 confirm 한 칸만 바꿔 쓴다 */
-  const cf = Object.assign({}, cur.confirm || {}), at = new Date().toISOString();
-  if (on) cf[key] = { at, title: s.title }; else delete cf[key];
-  SCONF[bid + "|" + key] = on ? at : ""; safeRender();
-  reqDb.doc("ct.set/" + bid).set(Object.assign({}, cur, { confirm: cf, updatedAt: at })).then(() => toast(on ? "컨펌했어요 — 기획 앱 · 촬영실에도 같은 컨펌으로 떠요" : "컨펌을 취소했어요"), () => { delete SCONF[bid + "|" + key]; safeRender(); toast("저장하지 못했어요. 연결을 확인해 주세요."); });
+  const k = bid + "|" + key, op = ++SOP, at = new Date().toISOString(), title = s.title;
+  SCONF[k] = on ? at : ""; SOWN[k] = op; SPEND[k] = (SPEND[k] || 0) + 1; safeRender();
+  const job = async () => {
+    let cur;
+    try { cur = await BRAINY.fetch("ct.set/" + bid); } catch (e) { throw Object.assign(new Error("read"), { why: "기획 앱 설정을 못 읽어서 저장하지 않았어요. 연결을 확인해 주세요." }); }
+    if (!cur) throw Object.assign(new Error("none"), { why: "기획 앱 설정을 못 읽어서 저장하지 않았어요 — 기획 앱을 한 번 열어 주세요." });
+    const cf = Object.assign({}, cur.confirm || {});
+    if (on) cf[key] = { at, title }; else delete cf[key];
+    await reqDb.doc("ct.set/" + bid).set(Object.assign({}, cur, { confirm: cf, updatedAt: new Date().toISOString() }));
+  };
+  const run = (SQ[bid] || Promise.resolve()).then(job);
+  SQ[bid] = run.catch(() => {});   // 실패해도 다음 저장은 이어서
+  try { await run; toast(on ? "컨펌했어요 — 기획 앱 · 촬영실에도 같은 컨펌으로 떠요" : "컨펌을 취소했어요"); }
+  catch (e) { if (SOWN[k] === op) { delete SCONF[k]; delete SOWN[k]; } toast((e && e.why) || "저장하지 못했어요. 연결을 확인해 주세요 — 다시 누르면 그 대본만 다시 저장해요."); }
+  finally { if (!--SPEND[k]) delete SPEND[k]; safeRender(); }
 }
 function asksBox(b){
   const L = myAsks(b);
@@ -2735,9 +2757,10 @@ function renderNow(id){
   if (!b.team) m += `<section class="card"><p><b>이 채널은 아직 마케팅 팀이 없어요.</b></p><p class="small muted" style="margin-top:4px">기획 앱 대본 후보까지만 와 있어요. <a class="rl" href="#b/${encodeURIComponent(b.id)}">편 목록 탭</a>에서 대본 후보를 볼 수 있어요.</p></section>`;
   else {
     const n = T.length + Wd.length;
-    m += `<div class="bh"><h2>내가 확인할 것 · ${n}</h2><small>${n ? "팀이 나를 기다려요" : "지금은 없어요"}</small></div>`;
+    const sw = scrWaitN(b);   // 대본 컨펌은 팀이 묻는 것과 따로 센다 — 「0개」 옆에 대본이 있으면 따로 있다고 말한다
+    m += `<div class="bh"><h2>내가 확인할 것 · ${n}</h2><small>${n ? "팀이 나를 기다려요" : "팀이 묻는 것은 지금 없어요"}${sw ? ` · 대본 컨펌 ${sw}편은 아래 📝 따로` : ""}</small></div>`;
     m += Wd.map(w => waitCard(b, w)).join("") + T.map((x, i) => turnCard(x, !Wd.length && i === 0, T.length)).join("");
-    if (!n) m += `<section class="card"><p class="small muted">팀을 기다리는 것만 있어요. 팀이 나에게 물으면 여기에 떠요.</p></section>`;
+    if (!n) m += `<section class="card"><p class="small muted">팀을 기다리는 것만 있어요. 팀이 나에게 물으면 여기에 떠요.${sw ? ` 기획 앱 대본 ${sw}편은 바로 아래 「📝 컨펌 기다리는 대본」에서 따로 컨펌해요.` : ""}</p></section>`;
   }
   m += scriptBox(b, true) + doingBox(b) + asksBox(b);
   if (ws.length) m += `<section class="card"><h2>편마다 어디쯤인지</h2>${stageTable(b, ws)}<p class="small muted" style="margin-top:8px">편 이름을 누르면 그 편 화면이 열려요. 대본 후보·채널 주소는 <a class="rl" href="#b/${encodeURIComponent(b.id)}">편 목록 탭</a>에.</p></section>`;

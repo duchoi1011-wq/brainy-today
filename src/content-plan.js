@@ -152,10 +152,29 @@ function weeklyHtml(sc){
   var w = sc && sc.weekly; if(!w || !w.week) return "";
   var age = (Date.now() - Date.parse(w.week + "T00:00:00+09:00")) / 864e5, md = function(s){ return String(s || "").slice(5, 10).replace("-", "/") };
   var head = "🗓 매주 월요일 아침, 켜진 촬영 콘셉트로 대본 초안 3편이 와요";
-  var body = w.skipped ? "이번 주(" + md(w.week) + " 주)는 못 만들었어요 — " + esc(w.skipped)
-    : md(w.week) + " 주 " + (w.n || 0) + "편 · " + esc(String(w.at || "").slice(5, 16).replace("-", "/").replace("T", " ")) + " 만듦 · 컨펌은 아래 카드에서";
+  var body = w.skipped ? "이번 주(" + md(w.week) + " 주)는 " + (w.n ? "3편 중 " + w.n + "편만 있어요" : "못 만들었어요") + " — " + esc(w.skipped)
+    : md(w.week) + " 주 " + (w.n || 0) + "편 · " + esc(String(w.at || "").slice(5, 16).replace("-", "/").replace("T", " ")) + " 만듦 · 컨펌은 아래 카드에서" +
+      ((w.n || 0) < 3 ? " · 3편 중 " + (w.n || 0) + "편 — 빈 번호는 다시 돌리면 그 번호만 채워요(있는 초안 · 컨펌은 그대로)" : (w.filled || []).length ? " · " + w.filled.join("·") + "번은 빈 자리라 나중에 보충함" : "");
   if(age >= 14) body = "⚠ 마지막 초안이 " + md(w.week) + " 주예요 — 월요일 예약이 2주 넘게 안 돌았어요. 맥과 T3 예약을 확인해 주세요.";
   return "<section class=\"card\"><p class=\"lead\" style=\"margin:0\"><b>" + head + "</b><br>" + body + "</p></section>";
+}
+/* 관제 「대본 읽기 ↗」 — ?b=<브랜드>&sc=<열쇠>#script 로 열면 그 대본 카드로 한 번 내려간다 (2026-12-22 Codex 검수: 늘 대본 칸 맨 위로만 열림).
+   열쇠는 viewScript sid()(rec, 없으면 제목) = 관제 scripts.key. 자료가 아직 안 왔으면 다음 그리기에서 · 찾든 못 찾든 한 번만 하고 주소에서 sc 를 뺀다. sc 없는 옛 주소는 그대로 */
+var SC_JUMP = (function(){ try{ return new URLSearchParams(location.search).get("sc") || "" }catch(e){ return "" } })();
+function scJump(){
+  if(!SC_JUMP || tab !== "script") return;
+  var want = ""; try{ want = new URLSearchParams(location.search).get("b") || "" }catch(e){}
+  if(want && want !== cur) return;   // 그 브랜드로 바뀌기 전
+  var sc = part("script"); if(!sc || !sc.items) return;   // 대본 자료가 아직 안 옴
+  var key = SC_JUMP, el = null; SC_JUMP = "";
+  document.querySelectorAll("#view [data-sk]").forEach(function(x){ if(!el && x.getAttribute("data-sk") === key) el = x });
+  try{ var u = new URL(location.href); u.searchParams.delete("sc"); history.replaceState(history.state, "", u.pathname + u.search + u.hash) }catch(e){}
+  if(!el){ toast("그 대본을 이 브랜드 대본 칸에서 못 찾았어요 — 지웠거나 제목이 바뀌었을 수 있어요."); return }
+  var old = window.BRAINY_OWN_RESTORE; window.BRAINY_OWN_RESTORE = true; try{ if(window.ANAV) ANAV.restore() }finally{ window.BRAINY_OWN_RESTORE = old }   // 공통 자리 되돌리기(app-nav)를 멈춘다
+  var hd = document.querySelector("header"), top = el.getBoundingClientRect().top + window.scrollY - ((hd && hd.offsetHeight) || 0) - 12;
+  window.scrollTo(0, Math.max(0, top)); el.classList.add("scjump"); setTimeout(function(){ el.classList.remove("scjump") }, 2600);
+  /* 폰은 내리면 머리말이 접혀(phone-fit) 높이가 바뀐다 — 내린 뒤 실제로 덮는 머리말 아래로 한 번 더 맞춘다 */
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ var hb = hd ? hd.getBoundingClientRect().bottom : 0, t = el.getBoundingClientRect().top; if(Math.abs(t - hb - 12) > 4) window.scrollBy(0, t - hb - 12) }) });
 }
 function viewScript(){
   var b = B(), sc = part("script"); if(!b) return "<p class=\"empty\">브랜드를 먼저 고르세요.</p>";
@@ -169,7 +188,7 @@ function viewScript(){
   if(!live.length) h += "<p class=\"empty\">대본을 모두 지웠어요. 아래 「지운 것」에서 되돌릴 수 있어요.</p>";
   sc.items.forEach(function(x, i){
     if(isGone("script", sid(x))) return;
-    h += "<section class=\"card\"><div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
+    h += "<section class=\"card\" data-sk=\"" + esc(sid(x)) + "\"><div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
       (x.concept ? "<p class=\"lead\" style=\"margin:0 0 4px\"><span class=\"tag i\">🧭 " + esc(x.concept) + "</span></p>" : "") +   /* 월요일 초안은 어느 촬영 콘셉트로 썼는지 */
       (x.meta ? "<p class=\"lead\">" + md(x.meta) + "</p>" : "") +
       (x.summary ? "<h4>스크립트 요약</h4>" + summaryFmt(x.summary) : "") +   // 제목·밑줄·번호로 (content-scriptfmt.js)
