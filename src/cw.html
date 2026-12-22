@@ -549,6 +549,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include brainy-parts.js*/
+/*@include script-why.js*/
 </script>
 <script>
 /* 콘텐츠 관제 — 채널(이벤트랩 · 흑염소 · 모솔 …)마다 콘텐츠가 주제 → 대본·글 → 완성 → 게시 준비 → 게시까지 어디 있는지 보고,
@@ -1434,7 +1435,22 @@ const scrWaitN = b => scrSplit(b).wait.filter(s => s.state === "컨펌 대기").
 const scrHref = (b, s) => PLAN + encodeURIComponent(b.id) + "&sc=" + encodeURIComponent(s.key) + "#script";
 function scrRow(b, s, onlyWait){
   const c = sConf(b, s), k = b.id + "|" + s.key, busy = SPEND[k] ? " · 저장 중…" : "";
-  return `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${s.concept ? `🧭 ${esc(s.concept)} · ` : ""}${c ? `✅ 컨펌 ${esc(String(c).slice(5, 10).replace("-", "/"))}` : esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}${busy}</span></div><div class="btns" style="margin-top:0;flex:none">${c ? `<button type="button" class="btn" data-scf="${esc(b.id + "|0|" + s.key)}">컨펌 취소</button>` : `<button type="button" class="btn primary" data-scf="${esc(b.id + "|1|" + s.key)}">✅ 컨펌</button>`}<a class="btn" href="${esc(scrHref(b, s))}" target="_blank" rel="noopener" title="기획 앱에서 이 대본 카드로 바로 열어요">대본 읽기 ↗</a>${!onlyWait && b.team ? askBtn("start", b, null, s) : ""}${!onlyWait ? askBtn("discard", b, null, s) : ""}</div></div>`;
+  return `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${s.concept ? `🧭 ${esc(s.concept)} · ` : ""}${c ? `✅ 컨펌 ${esc(String(c).slice(5, 10).replace("-", "/"))}` : esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}${busy}</span></div><div class="btns" style="margin-top:0;flex:none">${c ? `<button type="button" class="btn" data-scf="${esc(b.id + "|0|" + s.key)}">컨펌 취소</button>` : `<button type="button" class="btn primary" data-scf="${esc(b.id + "|1|" + s.key)}">✅ 컨펌</button>`}<a class="btn" href="${esc(scrHref(b, s))}" target="_blank" rel="noopener" title="기획 앱에서 이 대본 카드로 바로 열어요">대본 읽기 ↗</a>${!onlyWait && b.team ? askBtn("start", b, null, s) : ""}${!onlyWait ? askBtn("discard", b, null, s) : ""}</div></div>${scrWhy(b, s)}`;
+}
+/* 🔎 이 대본이 나온 길 — 기획 앱 대본 자료(ct.data/<브랜드>.script)의 why 를 브랜드마다 한 번만 읽어 둔다 (관제 main 에는 안 싣는다 — 크기).
+   대본 파일이 바뀌면(plan.at · 대본 at) 다시 읽는다. 보여 주는 모양은 기획 앱과 같은 부품 script-why.js */
+const SWHY = {};
+function scrWhy(b, s){
+  if (!window.SCRIPT_WHY) return "";
+  const id = b.id + "|" + s.key, at = [(b.plan || {}).at || ""].concat(((b.plan || {}).scripts || []).map(x => x.at || "")).join(","), c = SWHY[b.id];
+  if (!c || c.at !== at) {
+    if (!window.BRAINY || !BRAINY.fetch) return SCRIPT_WHY.html(null, id, "load");
+    SWHY[b.id] = { at, st: "load" };
+    const mine = r => SWHY[b.id] && SWHY[b.id].at === at && (SWHY[b.id] = r, safeRender());
+    BRAINY.fetch("ct.data/" + b.id + ".script").then(d => { const m = {}; ((d && d.items) || []).forEach(x => { m[x.rec || x.title || ""] = x.why || null; }); mine({ at, st: "ok", m }); }, () => mine({ at, st: "err" }));
+  }
+  const w = SWHY[b.id];
+  return w.st === "ok" ? SCRIPT_WHY.html(w.m[s.key], id) : SCRIPT_WHY.html(null, id, w.st);
 }
 function scriptBox(b, onlyWait){
   const { wait, done } = scrSplit(b), W = onlyWait ? wait.filter(s => s.state === "컨펌 대기") : wait;

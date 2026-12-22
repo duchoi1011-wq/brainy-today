@@ -201,6 +201,7 @@ function viewScript(){
     h += "<section class=\"card" + (SC_HOLD && SC_HOLD.key === sid(x) && Date.now() < SC_HOLD.until - 1400 ? " scjump" : "") + "\" data-sk=\"" + esc(sid(x)) + "\"><div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
       (x.concept ? "<p class=\"lead\" style=\"margin:0 0 4px\"><span class=\"tag i\">🧭 " + esc(x.concept) + "</span></p>" : "") +   /* 월요일 초안은 어느 촬영 콘셉트로 썼는지 */
       (x.meta ? "<p class=\"lead\">" + md(x.meta) + "</p>" : "") +
+      (window.SCRIPT_WHY ? SCRIPT_WHY.html(x.why, cur + "|" + sid(x)) : "") +   /* 🔎 이 대본이 나온 길 — 키워드 · 참고 콘텐츠 · 고른 이유 · 가져온 점 (script-why.js · 관제 앱과 같은 부품) */
       (x.summary ? "<h4>스크립트 요약</h4>" + summaryFmt(x.summary) : "") +   // 제목·밑줄·번호로 (content-scriptfmt.js)
       (x.shoot ? "<details><summary>촬영 요약</summary><div style=\"margin-top:6px\">" + scriptFmt(x.shoot) + "</div></details>" : "") +
       (x.script ? "<details open><summary>대본 뼈대</summary><div id=\"sc-" + i + "\" style=\"margin-top:6px\">" + scriptFmt(x.script) + "</div></details>" : "") +

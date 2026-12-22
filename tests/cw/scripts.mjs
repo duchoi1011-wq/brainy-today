@@ -82,7 +82,7 @@ for (const w of [1280, 390]) {
   await test(`${w} 1 #b — 컨펌한 대본은 기다리는 수에서 빠지고 따로 취소`, async () => {
     await open("/brainy-today/cw/index.html#b/t1", w);
     await waitFor(card, 10000, "기다리는 대본 칸");
-    const r = await ev(`(() => { const c = ${card}, h = c.querySelector("h2").textContent, rows = [...c.querySelectorAll(":scope > .orow")].map(x => x.querySelector("b").textContent), d = c.querySelector("details");
+    const r = await ev(`(() => { const c = ${card}, h = c.querySelector("h2").textContent, rows = [...c.querySelectorAll(":scope > .orow")].map(x => x.querySelector("b").textContent), d = c.querySelector("details.more");
       return { h, rows, dsum: d && d.querySelector("summary").textContent, dbtn: d && [...d.querySelectorAll("[data-scf]")].map(b => b.textContent + "|" + b.dataset.scf), line: document.querySelector(".bh small")?.textContent, sw: document.documentElement.scrollWidth, W: document.documentElement.clientWidth }; })()`);
     ok(/기다리는 대본 · 3/.test(r.h), "머리 수: " + r.h);
     ok(r.rows.length === 3 && !r.rows.includes("옛 자기소개"), "기다리는 줄: " + r.rows.join(" / "));
