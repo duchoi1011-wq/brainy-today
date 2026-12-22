@@ -2,7 +2,7 @@
 /* 콘텐츠 관제 📝 대본 컨펌 + 기획 앱 「대본 읽기」 바로 가기 — 조립한 cw/ 와 옆 저장소 content-plan 을 머리 없는 Chrome 으로 (2026-12-22 Codex 검수 ②③).
    서버는 가짜(tests/px/fake-supabase.js) · 바깥 연결 막음 · 자료는 꾸민 글만.   돌리기: python3 build.py && node tests/cw/scripts.mjs
    1 #b/<브랜드> — 컨펌한 대본은 「기다리는 대본」 수 · 줄에서 빠지고 「✅ 컨펌한 대본」 칸에서 취소  2 #now — 「내가 확인할 것 0」과 대본 컨펌 n편을 따로 말함
-   3 연달아 세 번 ✅ 컨펌 → ct.set 에 셋 다 · 다른 설정 그대로  4 저장 실패 → 그 대본만 되돌림 · 다시 누르면 저장  5 「대본 읽기」 주소 → 기획 앱 그 카드로 내려감 · 옛 주소(sc 없음)는 맨 위 */
+   3 연달아 세 번 ✅ 컨펌 → ct.set 에 셋 다 · 다른 설정 그대로  4 저장 실패 → 그 대본만 되돌림 · 다시 누르면 저장  5 「대본 읽기」 주소 → 기획 앱 그 카드로 내려감(위 칸이 늦게 와 밀려도 다시 맞춤) · 옛 주소(sc 없음)는 맨 위 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -143,11 +143,13 @@ for (const w of [1280, 390]) {
   await test(`${w} 5 대본 읽기 → 기획 앱 그 카드로 · 옛 주소는 맨 위`, async () => {
     await open(`/content-plan/index.html?b=t1&sc=${encodeURIComponent(W + "3")}#script`, w);
     await waitFor(`document.querySelector('#view [data-sk="${W}3"]')`, 10000, "대본 카드 W3");
+    await sleep(300);
+    await ev(`(() => { const d = document.createElement("div"); d.style.height = "320px"; d.id = "__late"; document.getElementById("view").before(d); return 1; })()`);   // 위 칸이 늦게 와 밀리는 것 흉내
     await sleep(900);
     const r = await ev(`(() => { const el = document.querySelector('#view [data-sk="${W}3"]'), hd = document.querySelector("header"), t = el.getBoundingClientRect().top;
       return { y: scrollY, t: Math.round(t), hb: Math.round(hd.getBoundingClientRect().bottom), H: innerHeight, url: location.search + location.hash, hl: el.classList.contains("scjump") }; })()`);
     ok(r.y > 200, "내려가지 않음 y=" + r.y);
-    ok(r.t >= r.hb - 2 && r.t < r.H * 0.6, `카드가 화면 위쪽에 안 보임 top=${r.t} header=${r.hb}`);
+    ok(Math.abs(r.t - r.hb - 12) <= 8, `카드 머리가 머리말 바로 아래가 아님 top=${r.t} header=${r.hb}`);
     ok(r.url === "?b=t1#script", "주소에서 sc 가 안 빠짐: " + r.url);
     await sleep(2500);
     const again = await ev(`(render(), scrollY)`);

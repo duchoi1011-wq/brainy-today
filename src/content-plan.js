@@ -160,8 +160,16 @@ function weeklyHtml(sc){
 }
 /* 관제 「대본 읽기 ↗」 — ?b=<브랜드>&sc=<열쇠>#script 로 열면 그 대본 카드로 한 번 내려간다 (2026-12-22 Codex 검수: 늘 대본 칸 맨 위로만 열림).
    열쇠는 viewScript sid()(rec, 없으면 제목) = 관제 scripts.key. 자료가 아직 안 왔으면 다음 그리기에서 · 찾든 못 찾든 한 번만 하고 주소에서 sc 를 뺀다. sc 없는 옛 주소는 그대로 */
-var SC_JUMP = (function(){ try{ return new URLSearchParams(location.search).get("sc") || "" }catch(e){ return "" } })();
+var SC_JUMP = (function(){ try{ return new URLSearchParams(location.search).get("sc") || "" }catch(e){ return "" } })(), SC_HOLD = null;
+function scAlign(){   /* 덮는 머리말(폰은 내리면 접힘 · phone-fit) 바로 아래 12px 에 그 카드 머리를 */
+  if(!SC_HOLD) return;
+  var el = null; document.querySelectorAll("#view [data-sk]").forEach(function(x){ if(!el && x.getAttribute("data-sk") === SC_HOLD.key) el = x });
+  if(!el) return;
+  var hd = document.querySelector("header"), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0, d = el.getBoundingClientRect().top - hb - 12;
+  if(Math.abs(d) > 4) window.scrollBy(0, d);
+}
 function scJump(){
+  if(SC_HOLD){ scAlign(); return }   // 맞추는 동안 다시 그려도 그 카드에
   if(!SC_JUMP || tab !== "script") return;
   var want = ""; try{ want = new URLSearchParams(location.search).get("b") || "" }catch(e){}
   if(want && want !== cur) return;   // 그 브랜드로 바뀌기 전
@@ -171,10 +179,12 @@ function scJump(){
   try{ var u = new URL(location.href); u.searchParams.delete("sc"); history.replaceState(history.state, "", u.pathname + u.search + u.hash) }catch(e){}
   if(!el){ toast("그 대본을 이 브랜드 대본 칸에서 못 찾았어요 — 지웠거나 제목이 바뀌었을 수 있어요."); return }
   var old = window.BRAINY_OWN_RESTORE; window.BRAINY_OWN_RESTORE = true; try{ if(window.ANAV) ANAV.restore() }finally{ window.BRAINY_OWN_RESTORE = old }   // 공통 자리 되돌리기(app-nav)를 멈춘다
-  var hd = document.querySelector("header"), top = el.getBoundingClientRect().top + window.scrollY - ((hd && hd.offsetHeight) || 0) - 12;
-  window.scrollTo(0, Math.max(0, top)); el.classList.add("scjump"); setTimeout(function(){ el.classList.remove("scjump") }, 2600);
-  /* 폰은 내리면 머리말이 접혀(phone-fit) 높이가 바뀐다 — 내린 뒤 실제로 덮는 머리말 아래로 한 번 더 맞춘다 */
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ var hb = hd ? hd.getBoundingClientRect().bottom : 0, t = el.getBoundingClientRect().top; if(Math.abs(t - hb - 12) > 4) window.scrollBy(0, t - hb - 12) }) });
+  el.classList.add("scjump"); setTimeout(function(){ document.querySelectorAll("#view .scjump").forEach(function(x){ x.classList.remove("scjump") }) }, 2600);
+  /* 위 칸(다른 자료 · 알림 줄)이 늦게 와 카드가 밀리므로 4초 동안 다시 맞춘다 — 손으로 스크롤 · 누르면 바로 멈춤 (2026-12-22 실제 화면: 맞춘 뒤 320px 밀림) */
+  SC_HOLD = { key: key, until: Date.now() + 4000 };
+  var stop = function(){ SC_HOLD = null; ["wheel", "touchstart", "keydown", "mousedown"].forEach(function(t){ window.removeEventListener(t, stop, true) }) };
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(function(t){ window.addEventListener(t, stop, { passive: true, capture: true }) });
+  (function tick(){ if(!SC_HOLD) return; scAlign(); if(Date.now() > SC_HOLD.until) return stop(); setTimeout(tick, 120) })();
 }
 function viewScript(){
   var b = B(), sc = part("script"); if(!b) return "<p class=\"empty\">브랜드를 먼저 고르세요.</p>";
@@ -188,7 +198,7 @@ function viewScript(){
   if(!live.length) h += "<p class=\"empty\">대본을 모두 지웠어요. 아래 「지운 것」에서 되돌릴 수 있어요.</p>";
   sc.items.forEach(function(x, i){
     if(isGone("script", sid(x))) return;
-    h += "<section class=\"card\" data-sk=\"" + esc(sid(x)) + "\"><div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
+    h += "<section class=\"card" + (SC_HOLD && SC_HOLD.key === sid(x) && Date.now() < SC_HOLD.until - 1400 ? " scjump" : "") + "\" data-sk=\"" + esc(sid(x)) + "\"><div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
       (x.concept ? "<p class=\"lead\" style=\"margin:0 0 4px\"><span class=\"tag i\">🧭 " + esc(x.concept) + "</span></p>" : "") +   /* 월요일 초안은 어느 촬영 콘셉트로 썼는지 */
       (x.meta ? "<p class=\"lead\">" + md(x.meta) + "</p>" : "") +
       (x.summary ? "<h4>스크립트 요약</h4>" + summaryFmt(x.summary) : "") +   // 제목·밑줄·번호로 (content-scriptfmt.js)
