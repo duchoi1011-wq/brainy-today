@@ -147,18 +147,30 @@ function sourceHtml(id){
     ((x.suggest || []).length ? "<p class=\"small\"><b>카드 보강 후보</b> " + x.suggest.map(esc).join(" / ") + "</p>" : "") +
     "<div class=\"acts\">" + btn + "</div></details>";
 }
+/* 🗓 월요일 대본 초안 — 맥 예약(매주 월 08:00)이 켜진 촬영 콘셉트마다 3편을 대본.json 에 「컨펌 대기」로 (볼트 .claude/scripts/weekly_scripts.py · weekly {week, at, n, skipped}) */
+function weeklyHtml(sc){
+  var w = sc && sc.weekly; if(!w || !w.week) return "";
+  var age = (Date.now() - Date.parse(w.week + "T00:00:00+09:00")) / 864e5, md = function(s){ return String(s || "").slice(5, 10).replace("-", "/") };
+  var head = "🗓 매주 월요일 아침, 켜진 촬영 콘셉트로 대본 초안 3편이 와요";
+  var body = w.skipped ? "이번 주(" + md(w.week) + " 주)는 못 만들었어요 — " + esc(w.skipped)
+    : md(w.week) + " 주 " + (w.n || 0) + "편 · " + esc(String(w.at || "").slice(5, 16).replace("-", "/").replace("T", " ")) + " 만듦 · 컨펌은 아래 카드에서";
+  if(age >= 14) body = "⚠ 마지막 초안이 " + md(w.week) + " 주예요 — 월요일 예약이 2주 넘게 안 돌았어요. 맥과 T3 예약을 확인해 주세요.";
+  return "<section class=\"card\"><p class=\"lead\" style=\"margin:0\"><b>" + head + "</b><br>" + body + "</p></section>";
+}
 function viewScript(){
   var b = B(), sc = part("script"); if(!b) return "<p class=\"empty\">브랜드를 먼저 고르세요.</p>";
   var h = "";
-  if(!sc || !sc.items || !sc.items.length) return "<p class=\"empty\">아직 대본 초안이 없어요. 콘텐츠 탭 「추천」 칸에서 ＋로 고른 뒤 「대본 초안 만들기」를 누르세요.</p>";
-  h += "<p class=\"lead\">여기까지가 촬영 바로 앞 단계예요. 찍을 대본에 「✅ 컨펌」을 누르면 편집 믹서 촬영실에 떠요(컨펌한 것만 보여요).</p>";
+  h += weeklyHtml(sc);
+  if(!sc || !sc.items || !sc.items.length) return h + "<p class=\"empty\">아직 대본 초안이 없어요. 콘텐츠 탭 「추천」 칸에서 ＋로 고른 뒤 「대본 초안 만들기」를 누르세요.</p>";
+  h += "<p class=\"lead\">여기까지가 촬영 바로 앞 단계예요. 찍을 대본에 「✅ 컨펌」을 누르면 편집 믹서 촬영실에 떠요(컨펌한 것만 보여요). 콘텐츠 관제 앱에서 눌러도 같은 컨펌이에요.</p>";
   function sid(x){ return x.rec || x.title }   // 지우기 열쇠 — 추천 번호(없으면 제목)
   var conf = (SETS[cur] || {}).confirm || {};   // ✅ 컨펌한 대본 {열쇠: {at, title}} — 편집 믹서 촬영실은 이것만 보여 준다 (맥 동기화가 설정.json 으로 내려 줌)
   var live = sc.items.filter(function(x){ return !isGone("script", sid(x)) });
   if(!live.length) h += "<p class=\"empty\">대본을 모두 지웠어요. 아래 「지운 것」에서 되돌릴 수 있어요.</p>";
   sc.items.forEach(function(x, i){
     if(isGone("script", sid(x))) return;
-    h += "<section class=\"card\"><div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
+    h += "<section class=\"card\"><div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
+      (x.concept ? "<p class=\"lead\" style=\"margin:0 0 4px\"><span class=\"tag i\">🧭 " + esc(x.concept) + "</span></p>" : "") +   /* 월요일 초안은 어느 촬영 콘셉트로 썼는지 */
       (x.meta ? "<p class=\"lead\">" + md(x.meta) + "</p>" : "") +
       (x.summary ? "<h4>스크립트 요약</h4>" + summaryFmt(x.summary) : "") +   // 제목·밑줄·번호로 (content-scriptfmt.js)
       (x.shoot ? "<details><summary>촬영 요약</summary><div style=\"margin-top:6px\">" + scriptFmt(x.shoot) + "</div></details>" : "") +
@@ -169,7 +181,7 @@ function viewScript(){
       (x.todo ? "<details><summary>아직 정해야 할 것</summary><div style=\"margin-top:6px\">" + scriptFmt(x.todo) + "</div></details>" : "") +
       "<div class=\"acts\">" + (conf[sid(x)] ? "<span class=\"tag ok\">✅ 컨펌 " + esc(String(conf[sid(x)].at || "").slice(5, 10).replace("-", "/")) + " — 촬영실에 떠요</span><button class=\"btn sm\" data-act=\"unconfirm\" data-key=\"" + esc(sid(x)) + "\">컨펌 취소</button>"
         : "<button class=\"btn sm primary\" data-act=\"confirm\" data-key=\"" + esc(sid(x)) + "\" data-label=\"" + esc(x.title) + "\" title=\"이 대본으로 찍어요 — 편집 믹서 촬영실에 뜹니다\">✅ 컨펌 — 촬영실로</button>") +
-      (x.script ? "<button class=\"btn sm\" data-copy=\"sc-" + i + "\">대본 복사</button>" : "") + delBtn("script", sid(x), x.title, "btn sm") + "<span class=\"lead\" style=\"margin:0\">카드 · " + esc(String(x.card || "").split("/").pop().replace(/\.md$/, "")) + "</span></div></section>";
+      (x.script ? "<button class=\"btn sm\" data-copy=\"sc-" + i + "\">대본 복사</button>" : "") + delBtn("script", sid(x), x.title, "btn sm") + (x.card ? "<span class=\"lead\" style=\"margin:0\">카드 · " + esc(String(x.card).split("/").pop().replace(/\.md$/, "")) + "</span>" : "") + "</div></section>";
   });
   var goneSc = goneListHtml("script", sc.items, sid, function(x){ return x.title });   // 🗑 로 지운 대본 — 되돌리기
   if(goneSc) h += "<section class=\"card\">" + goneSc + "</section>";

@@ -118,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "27b9695bf4"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
-<script src="../shim.js?v=27b9695bf4"></script>
+<script>window.BRAINY_VERSION = "2461cd03bd"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
+<script src="../shim.js?v=2461cd03bd"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2121,7 +2121,7 @@ function renderBrand(id){
   else if (T.length || needN(b)) h += `<section class="card"><p><b>✋ 내가 확인할 것 ${needN(b)}개</b> <a class="rl" href="#now/${encodeURIComponent(b.id)}">내 차례 탭에서 보기 →</a></p></section>`;
   if (ws.length) h += `<section class="card"><h2>편마다 어디쯤인지</h2>${stageTable(b, ws)}<p class="small muted" style="margin-top:8px">편 이름을 누르면 그 편 화면이 열려요.</p></section>`;
   h += chCard(b);
-  if (scr.length) h += `<section class="card"><h2>기다리는 대본 · ${scr.length}</h2>${scr.map(s => `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}</span></div><div class="btns" style="margin-top:0;flex:none">${b.team ? askBtn("start", b, null, s) : ""}${askBtn("discard", b, null, s)}</div></div>`).join("")}</section>`;
+  if (scr.length) h += scriptBox(b, false);
   const p = b.plan || {};
   let more = `<dl class="kv"><dt>마케팅 팀</dt><dd>${b.team ? esc(b.team.name + " 팀 · " + (b.team.state || "")) : b.teamWant ? "정본에 적힌 팀 폴더(" + esc(b.teamWant) + ")가 이 맥에 없어요" : "아직 없음"}</dd>
     <dt>기획 앱 마지막 변화</dt><dd>${esc(at(p.at))} (${esc(ago(p.at))})</dd>${p.rec && p.rec.rounds ? `<dt>추천</dt><dd>${esc(p.rec.date)} · ${p.rec.n}편 (회차 ${p.rec.rounds})</dd>` : ""}</dl>`;
@@ -2670,6 +2670,31 @@ function myAsks(b){
 }
 const ASK_ST = { run: ["run", "● 하는 중"], ok: ["ok", "✓ 끝"], bad: ["bad", "⛔ 못 함"], me: ["me", "✋ 내 결정 기다림"] };
 const clip1 = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+/* 📝 컨펌 기다리는 대본 — 기획 앱 대본 탭과 같은 컨펌 (2026-12-22 동욱 「컨펌은 관제앱과 기획앱 등에서 할수 있고」).
+   둘 다 ct.set/<브랜드>.confirm {열쇠: {at, title}} 한 자리에 적는다 — 열쇠는 rec(없으면 제목) · 기획 앱 viewScript sid() 와 같다.
+   맥이 그 값을 설정.json 으로 내려 cw_app 이 s.conf 로 다시 올린다. 그 사이(15초 안팎)는 SCONF 로 먼저 보인다 */
+const SCONF = {};
+const sConf = (b, s) => { const l = SCONF[b.id + "|" + s.key]; return l !== undefined ? l : s.conf || ""; };
+function scriptBox(b, onlyWait){
+  const L = ((b.plan || {}).scripts || []).filter(s => s.key && !s.work && (!onlyWait || (s.state === "컨펌 대기" && !sConf(b, s))));
+  if (!L.length) return "";
+  const wk = (b.plan || {}).weekly, plan = PLAN + encodeURIComponent(b.id) + "#script";
+  return `<section class="card"><h2>📝 ${onlyWait ? "컨펌 기다리는 대본" : "기다리는 대본"} · ${L.length}</h2>${wk && wk.n ? `<p class="small muted">월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요. 기획 앱에서 눌러도 같은 컨펌이에요.</p>` : ""}${L.map(s => { const c = sConf(b, s);
+    return `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${s.concept ? `🧭 ${esc(s.concept)} · ` : ""}${c ? `✅ 컨펌 ${esc(String(c).slice(5, 10).replace("-", "/"))}` : esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}</span></div><div class="btns" style="margin-top:0;flex:none">${c ? `<button type="button" class="btn" data-scf="${esc(b.id + "|0|" + s.key)}">컨펌 취소</button>` : `<button type="button" class="btn primary" data-scf="${esc(b.id + "|1|" + s.key)}">✅ 컨펌</button>`}<a class="btn" href="${esc(plan)}" target="_blank" rel="noopener">대본 읽기 ↗</a>${!onlyWait && b.team ? askBtn("start", b, null, s) : ""}${!onlyWait ? askBtn("discard", b, null, s) : ""}</div></div>`; }).join("")}</section>`;
+}
+async function scriptConfirm(bid, on, key){
+  const b = brandOf(bid), s = b && ((b.plan || {}).scripts || []).find(x => x.key === key);
+  if (!s) return toast("그 대본을 못 찾았어요.");
+  if (!reqDb || !window.BRAINY || !BRAINY.fetch) return toast("로그인하지 않아 저장할 수 없어요.");
+  if (!on && !window.confirm(`「${s.title}」 컨펌을 취소할까요? 촬영실 목록에서 빠져요.`)) return;
+  let cur;
+  try { cur = await BRAINY.fetch("ct.set/" + bid); } catch (e) { return toast("기획 앱 설정을 못 읽어서 저장하지 않았어요. 연결을 확인해 주세요."); }
+  if (!cur) return toast("기획 앱 설정을 못 읽어서 저장하지 않았어요 — 기획 앱을 한 번 열어 주세요.");   /* 앱 규칙 19 · 26: 서버 값을 읽은 뒤 confirm 한 칸만 바꿔 쓴다 */
+  const cf = Object.assign({}, cur.confirm || {}), at = new Date().toISOString();
+  if (on) cf[key] = { at, title: s.title }; else delete cf[key];
+  SCONF[bid + "|" + key] = on ? at : ""; safeRender();
+  reqDb.doc("ct.set/" + bid).set(Object.assign({}, cur, { confirm: cf, updatedAt: at })).then(() => toast(on ? "컨펌했어요 — 기획 앱 · 촬영실에도 같은 컨펌으로 떠요" : "컨펌을 취소했어요"), () => { delete SCONF[bid + "|" + key]; safeRender(); toast("저장하지 못했어요. 연결을 확인해 주세요."); });
+}
 function asksBox(b){
   const L = myAsks(b);
   return `<section class="card"><h2>내가 맡긴 것 · 최근 7일 ${L.length}</h2>${L.length ? L.slice(0, 8).map(x => { const s = ASK_ST[x.st];
@@ -2714,7 +2739,7 @@ function renderNow(id){
     m += Wd.map(w => waitCard(b, w)).join("") + T.map((x, i) => turnCard(x, !Wd.length && i === 0, T.length)).join("");
     if (!n) m += `<section class="card"><p class="small muted">팀을 기다리는 것만 있어요. 팀이 나에게 물으면 여기에 떠요.</p></section>`;
   }
-  m += doingBox(b) + asksBox(b);
+  m += scriptBox(b, true) + doingBox(b) + asksBox(b);
   if (ws.length) m += `<section class="card"><h2>편마다 어디쯤인지</h2>${stageTable(b, ws)}<p class="small muted" style="margin-top:8px">편 이름을 누르면 그 편 화면이 열려요. 대본 후보·채널 주소는 <a class="rl" href="#b/${encodeURIComponent(b.id)}">편 목록 탭</a>에.</p></section>`;
   return `<div class="cols"><div class="mainc">${m}${foot()}</div><aside class="side">${talkSlot(b.id, "")}</aside></div>`;
 }
@@ -2789,6 +2814,8 @@ function safeRender(){ if (typing()) { safeRender.later = true; return; } const 
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.later && !typing()) { safeRender.later = false; safeRender(); } }, 0));
 
 document.addEventListener("click", e => {
+  const sc = e.target.closest("[data-scf]");
+  if (sc) { const [bid, on, ...k] = sc.dataset.scf.split("|"); return scriptConfirm(bid, on === "1", k.join("|")); }
   const t = e.target.closest("[data-chv],[data-tplmk],[data-tplnew],[data-howset],[data-stg],[data-goto],[data-unc],[data-say],[data-lbed],[data-fixask],[data-ans],[data-go],[data-open],[data-brand],[data-lv],[data-fb],[data-cf],[data-rr],[data-ask],[data-ch],[data-lb],[data-film]");
   if (!t) return;
   const d = t.dataset;
@@ -3449,6 +3476,7 @@ async function init(){
   if (TALK && !TALK.unsub) talkOpen(TALK.bid, TALK.key, TALK.id);
   db.doc("cw.data/main").onSnapshot(s => {
     loaded = true; const v = s.exists ? s.data() : null; if (v && Array.isArray(v.brands)) D = v;
+    if (D) D.brands.forEach(b => ((b.plan || {}).scripts || []).forEach(x => { const k = b.id + "|" + x.key; if (k in SCONF && !!SCONF[k] === !!x.conf) delete SCONF[k]; }));   /* 맥이 같은 컨펌을 올리면 먼저 보이던 값은 내려놓는다 */
     const first = !render.done;
     if (first) { render(); render.done = true; jump(); } else safeRender();
   }, () => { loaded = true; render(); });

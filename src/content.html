@@ -442,7 +442,7 @@ function plainWords(t){ return String(t).replace(/\b([PK]\d{1,2})\b/g, function(
   .replace(/(→\s*)?[^\s·()「」]+\.(json|md)\b/g, "").replace(/(\s*·\s*){2,}/g, " · ") }
 function txt(s){ return plainWords(esc(s)) }
 function roleKo(n){ return { "풀링": "사람 모으는 영상", "키": "상품 파는 영상" }[n] || n }
-function recNo(id){ var m = /^([PK])(\d+)$/.exec(String(id || "")); return m ? (m[1] === "P" ? "모으기 " : "팔기 ") + m[2] : String(id || "") }
+function recNo(id){ var m = /^([PK])(\d+)$/.exec(String(id || "")), w = /^W\d{4}(\d\d)(\d\d)-(\d)$/.exec(String(id || "")); return m ? (m[1] === "P" ? "모으기 " : "팔기 ") + m[2] : w ? "월요일 초안 " + (+w[1]) + "/" + (+w[2]) + "주 " + w[3] : String(id || "") }   /* W20261221-1 = 그 주 월요일 자동 초안 1편 (weekly_scripts.py) */
 var VT_KO = { Great: "아주 좋음", Good: "좋음", Normal: "보통", Bad: "나쁨", Worst: "아주 나쁨" };
 function stageTag(x){ return x && x.stage ? "<span class=\"tag\">" + esc(x.stage) + "</span>" : "" }
 /* 사다리 — items 를 단계 칸에 나눠 위(마지막 단계)부터 그린다. cell(x) 는 칸 안 한 개의 HTML */
