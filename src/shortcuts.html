@@ -301,7 +301,9 @@ function listCard(title, list, o){
 /* ── 탭 ── */
 var TABS = [["reco","추천"], ["now","지금"], ["field","분야"], ["course","강의"], ["all","전체"], ["fav","★ 즐겨찾기"], ["pass","✓ 외웠어"], ["no","✕ 필요없어"]];
 var VIEWS = {}; TABS.forEach(function(t){ VIEWS[t[0]] = 1 });
-var current = load("sc.tab", "reco"); if(!VIEWS[current]) current = "reco";
+/* 탭마다 주소 #<탭> — 탭을 누르면 기록을 하나 쌓아 공통 「뒤로」 · 휴대폰 뒤로가 앞 탭으로 (2026-12-22 동욱 「뒤로가기 버튼등이 이상하고 없거나해」 — 탭이 주소에 없어 뒤로가 앱을 떠났다) */
+function tabFromHash(){ var h = ""; try{ h = decodeURIComponent((location.hash || "").slice(1)).split("?")[0] }catch(e){} return VIEWS[h] ? h : "" }
+var current = tabFromHash() || load("sc.tab", "reco"); if(!VIEWS[current]) current = "reco";
 var area = load("sc.area", "맥 공통"), st = "todo", query = "", ctxText = "", pickedMode = null;
 function counts(){
   var c = { fav:0, pass:0, no:0 };
@@ -321,6 +323,7 @@ function renderNav(){
 }
 function show(name){
   if(!VIEWS[name]) name = "reco";
+  if(tabFromHash() !== name){ try{ if(window.ANAV) ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#" + name) }catch(e){} }   /* 그리기는 바로(찾기 칸에 곧장 글쇠가 가게) — 기록만 쌓는다 */
   current = name; save("sc.tab", name);
   render();
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -663,5 +666,7 @@ function askFor(q){
   });
 }
 
+window.addEventListener("hashchange", function(){ var h = tabFromHash(); if(!h || h === current) return; current = h; save("sc.tab", h); render(); window.scrollTo({ top: 0, behavior: "instant" }) });   /* 뒤로 · 앞으로 · 주소 직접 입력 — 그 탭 자리는 공통 이동(app-nav.js)이 되돌린다 */
+if(tabFromHash() !== current){ try{ history.replaceState(null, "", location.pathname + location.search + "#" + current) }catch(e){} }   /* 처음 열 때는 바꿔 적기만 — 기록을 늘리지 않는다 */
 render();
 </script>

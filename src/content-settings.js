@@ -11,8 +11,17 @@ var SETTINGS = [
 ];
 var SET_VIEW = { design: function(){ return viewDesign() }, tpl: function(){ return viewTpl() }, claude: function(){ return viewClaude() }, hist: function(){ return viewHist() }, imp: function(){ return viewImp() }, help: function(){ return viewHelpSet() } };   // 💡 설명 모드 (content-help.js)
 function isSet(id){ return !!SET_VIEW[id] }
-function setOpen(id){ ui.set = isSet(id) ? id : "design"; save("ct.set.last", ui.set); render() }
-function setClose(){ ui.set = null; render() }
+/* 설정 창도 기록 하나 — 휴대폰 뒤로 · 공통 「뒤로」가 창만 닫고(칸 · 앱을 떠나지 않음), ✕ · Esc 는 그 기록을 거둔다 (2026-12-22 동욱 「뒤로가기 버튼등이 이상하고 없거나해」).
+   기록의 state.ctSet = 열린 칸. 뒤로 · 앞으로는 content.html fromUrl() 이 state 를 보고 창을 열고 닫는다 */
+function setHist(id){   // 기록의 state 를 복사해 ctSet 만 바꾼다(다른 필드 보존) — id 가 없으면 ctSet 만 뺀다
+  var s = history.state, o = {}; if(s && typeof s === "object") for(var k in s) o[k] = s[k];
+  if(id) o.ctSet = id; else delete o.ctSet;
+  return o }
+function setOpen(id){ ui.set = isSet(id) ? id : "design"; save("ct.set.last", ui.set);
+  try{ if(history.state && history.state.ctSet) history.replaceState(setHist(ui.set), "", location.href); else history.pushState(setHist(ui.set), "", location.href) }catch(e){}   // 이미 열린 기록이면 칸만 바꾸고(쌓지 않음), 아니면 새 기록
+  render() }
+function setClose(){ if(ui.set && history.state && history.state.ctSet){ try{ history.back(); return }catch(e){} } ui.set = null; render() }
+try{ if(history.state && history.state.ctSet) history.replaceState(setHist(null), "", location.href) }catch(e){}   // 새로고침 직후엔 창이 닫혀 있으니 남은 ctSet 을 거둔다
 function settingsHtml(){
   if(!ui.set) return "";
   var q = String(ui.setQ || "").trim(), raw = String(ui.setQ || ""), cur0 = ui.set;   // 칸에는 친 그대로(빈칸 포함) — 다듬은 값을 넣으면 띄어쓰기가 사라졌다 (2026-11-18 검증)

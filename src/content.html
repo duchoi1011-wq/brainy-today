@@ -374,14 +374,14 @@ function syncHash(){ var h = hashTab(); if(h === tab || !isTab(tab)) return;
 /* 뒤로 · 앞으로 · 주소 직접 입력 — 주소의 ?b= 브랜드와 #칸을 함께 되살린다. 주소 · 브랜드 칩 · 저장 대상(cur)이 늘 같아야 한다
    (2026-12-19 Codex 검수: 이벤트랩 #script → 구축 → 로컬핏 → 뒤로 하면 주소는 이벤트랩 대본인데 화면 · cur 는 로컬핏 구축에 남아 다른 브랜드에 쓸 위험) */
 function fromUrl(){
-  var b = new URLSearchParams(location.search).get("b") || "", h = hashTab(), ch = false;
+  var b = new URLSearchParams(location.search).get("b") || "", h = hashTab(), ch = false, st = history.state && history.state.ctSet, want = st && isSet(st) ? st : null;
   if(b && b !== cur){
     if(!brands().length || (RAW[b] && RAW[b].name)){ cur = b; WANT = b; save("ct.brand", cur); ui.refView = ""; ch = true }
     else { try{ history.replaceState(null, "", location.pathname + "?b=" + encodeURIComponent(cur) + location.hash) }catch(e){} }   /* 없는 브랜드 주소면 주소를 지금 브랜드로 고쳐 적는다 */
   }
   if(h && h !== tab){ tab = h; save("ct.tab", tab); ch = true }
-  if(!ch) return;
-  ui.set = null; window.scrollTo(0, 0); render();   /* 그 칸에서 보던 자리는 공통 이동(app-nav.js)이 되돌린다 */
+  if(!ch && want === (ui.set || null)) return;
+  ui.set = want; if(ch) window.scrollTo(0, 0); render();   /* 그 칸에서 보던 자리는 공통 이동(app-nav.js)이 되돌린다 · ⚙ 설정 창은 기록의 state.ctSet 대로 열고 닫음(content-settings.js) */
 }
 window.addEventListener("popstate", fromUrl);
 window.addEventListener("hashchange", fromUrl);
@@ -655,7 +655,7 @@ document.addEventListener("click", function(e){
   if(!t) return;
   var d = t.dataset;
   if(d.setclose){ setClose(); return }   // ⚙ 설정 창 닫기 (✕ · 바깥)
-  if(d.setgo){ ui.set = d.setgo; save("ct.set.last", ui.set); render(); var sc0 = document.getElementById("setm-c"); if(sc0) sc0.scrollTop = 0; return }   // 설정 창 왼쪽 목록
+  if(d.setgo){ setOpen(d.setgo); var sc0 = document.getElementById("setm-c"); if(sc0) sc0.scrollTop = 0; return }   // 설정 창 왼쪽 목록
   if(d.go){ var gp = d.go.split("|"); if(gp[1]){ var gk = gp[1].split("="); ui[gk[0]] = gk[1] }
     if(isSet(gp[0])){ setOpen(gp[0]); var sc = document.getElementById("setm-c"), dz = gp[0] === "design" && ui.dsOpen && document.getElementById("ds-" + ui.dsOpen); if(sc){ sc.scrollTop = dz ? dz.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12 : 0 } return }   // 「설계에서 바꾸기 →」는 설정 창의 그 단계 칸으로
     ui.set = null; tab = gp[0]; save("ct.tab", tab); window.scrollTo(0, 0); render();
