@@ -61,7 +61,7 @@ const server = http.createServer((q, s) => {
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${server.address().port}`;
-const chrome = await launch({ width: 390, height: 844, args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream"] });
+const chrome = await launch({ width: 390, height: 844, args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--mute-audio"] });
 const P = await openPage(chrome.port);
 let logs = [];
 P.on("Runtime.consoleAPICalled", e => { if (e.type === "error") logs.push(e.args.map(a => a.value || a.description || "").join(" ")); });
