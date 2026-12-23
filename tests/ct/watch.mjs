@@ -141,7 +141,7 @@ const click = sel => ev(`(() => { const el = ${sel}; if (!el) return false; el.c
 const byText = (sel, re) => `[...document.querySelectorAll(${JSON.stringify(sel)})].find(x => ${re}.test(x.textContent))`;
 async function shot(name) { if (!process.env.SHOT) return; writeFileSync(join(process.env.SHOT, name + ".png"), Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64")); }
 const layout = `(() => { const W = document.documentElement.clientWidth, sw = document.documentElement.scrollWidth;
-  const small = [...document.querySelectorAll("#view .wt-m, #view .wt-th, #view .wt-src, #view .wt-orig, #view [data-act^=watch], #wt-dock button, #wt-dock a")].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.className + ":" + Math.round(b.getBoundingClientRect().height) + ":" + b.textContent.slice(0, 20));
+  const small = [...document.querySelectorAll("#view .wt-m, #view .wt-th, #view .wt-src, #view .wt-orig, #view [data-act^=watch], #view .wt-seg button, #wt-dock button, #wt-dock a")].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.className + ":" + Math.round(b.getBoundingClientRect().height) + ":" + b.textContent.slice(0, 20));
   return { sw, W, small }; })()`;
 
 for (const w of [390, 1280]) {
@@ -239,8 +239,9 @@ await test("1280 5 📋 자료 한눈에 — 대본 장면별 · 채널 주제�
   t = await txt();
   ok(/꾸민 관찰 콘셉트/.test(t) && /선물 전에 확인할 것/.test(t) && /꾸민 상품 바/.test(t) && /한 포 100mL/.test(t), "주제 · 판매 자료: " + t.slice(0, 500));
   ok(!(await ev(`!!document.getElementById("wt-dock")`)), "모드 바꾸면 재생 창 닫힘");
-  const L = await ev(layout); ok(L.sw <= L.W, "넘침");
+  let L = await ev(layout); ok(L.sw <= L.W, "넘침");
   await shot("watch-mat-1280");
+  await size(390); await sleep(200); L = await ev(layout); ok(L.sw <= L.W && !L.small.length, "390 자료: " + JSON.stringify(L));
   noErrors();
 });
 
