@@ -10,12 +10,12 @@
     chips: ["이 화면 숫자가 볼트와 달라요 — 봐 줘", "미확인으로 나온 이유를 짚어 줘", "이 앱에서 ○○ 고쳐 줘"],
     editNote: "이 창은 관제 앱 오류를 고치는 곳이에요. 태스크를 진행하는 일은 프로젝트 작업실의 같이 하기 칸에서 해요.",
     rules: function () {
-      return ["[L3 관제 — 이 창은 오류 · 고치기 전용이다 (2026-12-05 동욱 「채팅은 모든일들의 오류등 수정할대 하는거야」)]",
+      return ["[L3 관제 — 이 창은 오류 · 고치기 전용이다 — 앱 규칙 「만들 때」 10]",
         "- 앱 원본: ~/Downloads/brainy-today/src/l3.html · l3-desk.js · l3-brainy.js (규칙은 home-l3.js · home-mission.js 를 홈과 같이 씀). 프로젝트: 에이전트 볼트 프로젝트/L3 관제 · 사업 운영.",
         "- 재료는 snapshot/main(맥 dash_sync.py 가 볼트 Purpose L3 표 · 허브 미션 절 · 열린 태스크에서 올림). 앱은 읽기만 한다. 목표 글 · 미션 · 태스크는 볼트에서 고친다.",
-        "- 사업 운영 정본 JSON(4_Outputs/사업 운영 앱/사업 운영.json)은 동욱이 /log 로 확인한 뒤에만 만든다 — 묻지 않고 만들지 않는다.",
+        "- 사업 운영 정본 JSON(4_Outputs/사업 운영 앱/사업 운영.json)은 /log 로 확인받은 뒤에만 만든다 — 묻지 않고 만들지 않는다.",
         "- 근거가 없는 목표 수는 숫자로 지어내지 않는다(「미확인」 + 이유).",
-        "- 고치기는 앱 규칙(에이전트 볼트 부서/개발팀/앱 규칙.md)대로 — 고친 뒤 검증, 배포 전에 동욱 확인.",
+        "- 고치기는 앱 규칙(에이전트 볼트 부서/개발팀/앱 규칙.md)대로 — 고친 뒤 검증, 배포 전에 사용자 확인.",
         "- 말은 짧게: 결론 한 줄 → 목록 → 다음 한 걸음."].join("\n");
     },
     ctx: function () {
@@ -30,6 +30,7 @@
       m.next.forEach(function (t) { L.push("- 다음: " + t.title + (t.next ? " — " + t.next : "") + " (" + t.proj + (t.mission ? " › " + t.mission : "") + ")"); });
       m.yes.forEach(function (x) { L.push("- 근거: " + x.t + " (" + x.src + ")"); });
       m.no.forEach(function (x) { L.push("- 미확인: " + x.t + " — " + x.why); });
+      (m.note || []).forEach(function (x) { L.push("- 참고: " + x.t + " — " + x.why); });
       return L.join("\n");
     },
     tools: [

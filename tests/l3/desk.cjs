@@ -4,7 +4,8 @@
    2 허브 고르기 — 그 L3 허브(위 프로젝트로 이어진 것 포함)만, 보관은 따로 · 진행 허브 먼저
    3 미션 묶기 — 열린 태스크는 처음 미션 하나에, 목록에 없는 링크는 완료(mc.d) · 보관(mc.a) · 나머지 미확인
    4 다음 행동 — 진행 › 할일, 기한 빠른 것, 보류는 빼고 3개까지, 미션 이름을 같이
-   5 근거 · 미확인 — 목표 수(관제 자리의 measure)는 늘 미확인, 끝낸 태스크 · 체크 · 값 있는 지표만 근거, 빈 지표 · 미션 없는 진행 허브는 미확인
+   5 근거 · 미확인 — 목표 수(관제 자리의 measure)는 늘 미확인, 끝낸 태스크 · 체크 · 값 있는 지표만 근거, 빈 지표는 미확인, 미션 없는 진행 허브는 참고(단정 안 함)
+   8 지표 근거 — 지금 값이 실제 숫자(0 포함)이고 날짜가 달력 날짜일 때만. 「미확인」 · 「-」 · 빈칸 · 틀린 날짜는 날짜가 있어도 미확인
    6 한눈에 — L3 차례 그대로, 기존 관제가 있는 L3 는 그 앱 주소, 이 앱 자리는 #id, 나머지는 #l3/<이름>
    돌리기: node tests/l3/desk.cjs */
 "use strict";
@@ -63,7 +64,9 @@ t("5 근거 · 미확인", () => {
   ok(m.yes.some(x => /가상 지표 3 \/ 10 곳/.test(x.t)), "값 있는 지표 근거");
   ok(m.yes.some(x => /가 할 일.*1\/3/.test(x.t)) && !m.yes.some(x => /나 할 일/.test(x.t)), "체크 1개 이상만 근거");
   ok(m.no.some(x => x.t === "빈 지표"), "빈 지표 미확인");
-  ok(m.no.some(x => /빈 진행 허브/.test(x.t)) && !m.no.some(x => /「나 허브」 미션/.test(x.t)), "미션 없는 진행 허브만");
+  ok(m.note.some(x => /빈 진행 허브/.test(x.t)) && !m.note.some(x => /「나 허브」 미션/.test(x.t)), "미션 없는 진행 허브만 참고");
+  ok(!m.no.some(x => /빈 진행 허브/.test(x.t)), "미션 없는 허브는 미확인으로 세지 않음");
+  ok(m.note.every(x => !/정해지지 않았/.test(x.why)), "비워 둔 허브를 단정하지 않음");
   ok(m.no.some(x => /첫 미션.*1개 상태/.test(x.t)), "상태 모르는 링크");
   ok(!m.yes.some(x => /거래처/.test(x.t)), "목표 수를 근거로 지어내지 않음");
 });
@@ -80,6 +83,28 @@ t("7 L3 목표 미션(focus) — 허브 안 맨 앞 · 다음 행동도 그 태�
   const m = DESK.model(M2, "학습");
   eq(m.hubs[0].missions.map(x => [x.name, x.focus]), [["첫 워크숍 열기", true], ["강의 마치기", false]], "미션 차례");
   eq(m.next.map(x => [x.title, x.focus]), [["모임 준비", true], ["강의 듣기", false]], "다음 행동");
+});
+t("8 지표 근거 — 실제 숫자 0 은 근거 · 미확인/대시/빈칸/틀린 날짜는 날짜가 있어도 미확인", () => {
+  const M3 = JSON.parse(JSON.stringify(MAIN));
+  M3.projects[0].metrics = [
+    { label: "영 지표", now: 0, goal: 5, unit: "곳", asOf: "2026-01-01" },
+    { label: "영 글 지표", now: "0", goal: 5, asOf: "2026-01-01T08:00:00+09:00" },
+    { label: "미확인 지표", now: "미확인", goal: 5, asOf: "2026-01-01" },
+    { label: "대시 지표", now: "-", goal: 5, asOf: "2026-01-01" },
+    { label: "긴 대시 지표", now: "—", goal: 5, asOf: "2026-01-01" },
+    { label: "공백 지표", now: "   ", goal: 5, asOf: "2026-01-01" },
+    { label: "날짜 틀림", now: 4, goal: 5, asOf: "2026-02-30" },
+    { label: "날짜 글", now: 4, goal: 5, asOf: "미확인" },
+    { label: "날짜 공백", now: 4, goal: 5, asOf: "  " }
+  ];
+  const m = DESK.model(M3, "사업운영");
+  const yes = m.yes.filter(x => /^프로젝트 지표/.test(x.src)).map(x => x.t), no = m.no.map(x => x.t);
+  eq(yes, ["영 지표 0 / 5 곳", "영 글 지표 0 / 5"], "근거는 0 두 개만");
+  ["미확인 지표", "대시 지표", "긴 대시 지표", "공백 지표", "날짜 틀림", "날짜 글", "날짜 공백"].forEach(k => ok(no.includes(k), k + " 미확인에 없음"));
+  ok(m.no.find(x => x.t === "날짜 틀림").why.includes("날짜"), "날짜 이유");
+  ok(m.no.find(x => x.t === "대시 지표").why.includes("지금 값"), "값 이유");
+  eq([0, "0", "12곳", "1,200"].map(v => DESK.metricHas({ now: v, asOf: "2026-01-01" })), [true, true, true, true], "숫자 꼴");
+  eq([null, undefined, "", "미확인", "-", "—", "  ", NaN, "3?"].map(v => DESK.metricHas({ now: v, asOf: "2026-01-01" })), Array(9).fill(false), "숫자 아님");
 });
 console.log(`\n${pass} 통과 · ${fail} 실패`);
 process.exit(fail ? 1 : 0);

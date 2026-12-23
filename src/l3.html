@@ -71,6 +71,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .ev li{display:flex;gap:10px;align-items:flex-start}
 .mark{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;border:1.5px solid var(--s-ok);color:var(--s-ok);white-space:nowrap;margin-top:2px}
 .mark.no{border-style:dashed;border-color:var(--s-warn);color:var(--s-warn)}
+.mark.info{border-style:dotted;border-color:var(--line);color:var(--muted)}   /* 참고 — 판단하지 않는 안내(미션을 적지 않은 허브) */
 .ev .tx{min-width:0;flex:1}
 .ev .tx b{display:block;font-weight:600;line-height:1.45;font-size:15px}
 .ev .tx span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
@@ -140,7 +141,7 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 /*@include brainy-parts.js*/
 </script>
 <script>
-/* L3 관제 — L3(분기 목표)마다 미션 · 태스크 · 다음 행동 · 목표 근거와 미확인을 한 화면에 (2026-12-23 동욱 「프로젝트별로 관제앱 … 기존에 있는거는 제외하고 없는 거는 새로」).
+/* L3 관제 — L3(분기 목표)마다 미션 · 태스크 · 다음 행동 · 목표 근거와 미확인을 한 화면에 (2026-12-23 — 기존 관제 앱이 있는 L3 는 빼고 없는 L3 만 새로).
    기존 관제가 있는 L3(채널운영 → 콘텐츠 관제 · 광고운영 → 광고 한눈에)는 한눈에서 그 앱으로 보내기만 한다. 이 앱이 맡는 자리: 사업 운영 #biz · 학습 #learn · 관계 #rel.
    재료는 맥이 올린 snapshot/main 하나(l3 · tasks · projects) — 이 앱은 아무것도 쓰지 않는다(읽기 전용). 일은 프로젝트 작업실(../pw/#t/<태스크>)에서,
    오늘에 담기는 홈(../home/#work/tasks/<태스크>)에서 확인 뒤 — 링크를 누른 것만으로는 아무것도 기록하지 않는다.
@@ -192,11 +193,12 @@ function nextCard(m) {
   return `<section class="card" id="next"><h2>지금 할 것 · 다음 행동</h2>${body}</section>`;
 }
 function evCard(m) {
-  const li = (x, yes) => `<li class="${x.goal ? "goal" : ""}"><span class="mark${yes ? "" : " no"}">${yes ? "✓ 근거" : "? 미확인"}</span><span class="tx"><b>${esc(x.t)}</b>`
+  const li = (x, yes, info) => `<li class="${x.goal ? "goal" : ""}"><span class="mark${yes ? "" : info ? " info" : " no"}">${yes ? "✓ 근거" : info ? "· 참고" : "? 미확인"}</span><span class="tx"><b>${esc(x.t)}</b>`
     + `<span>${yes ? esc(x.src) + (x.hub ? " · " + esc(x.hub) : "") : esc(x.why) + (x.href ? ` <a href="${esc(x.href)}">${esc(x.app)} 열기 →</a>` : "")}</span></span></li>`;
   return `<section class="card" id="ev"><h2>목표 근거와 미확인</h2>`
     + `<p class="evh">확인된 근거 ${m.yes.length}</p>` + (m.yes.length ? `<ul class="ev">${m.yes.map(x => li(x, true)).join("")}</ul>` : `<p class="muted">볼트에 확인된 근거가 아직 없어요.</p>`)
     + `<p class="evh">미확인 ${m.no.length}</p><ul class="ev">${m.no.map(x => li(x, false)).join("")}</ul>`
+    + (m.note.length ? `<p class="evh">참고 ${m.note.length}</p><ul class="ev">${m.note.map(x => li(x, false, true)).join("")}</ul>` : "")
     + `<p class="small muted" style="margin-top:12px">근거는 볼트 기록(태스크 완료 · 체크 · 지표 값)만 세요. 목표 수는 근거가 오기 전까지 숫자로 그리지 않아요(0으로도).</p></section>`;
 }
 function hubBlock(h, open) {

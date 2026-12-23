@@ -197,7 +197,7 @@ def app_list():
     return json.dumps(out, ensure_ascii=False)
 
 
-def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", tail="", up="../"):
+def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", tail="", up="../", post=None):
     """head 를 붙여 out_dir/index.html 을 쓴다. 판 번호(version.txt)는 화면·받침 코드가 바뀌면 달라진다 —
     앱은 볼 때마다 version.txt 와 견주어 새 판이면 스스로 새로 고친다. out_dir 은 저장소 안 폴더 이름이나 다른 저장소의 Path."""
     global body
@@ -207,6 +207,8 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
                        gate_vars=gate_vars, css=px_css(body) + css, app=app, up=up)
     b = body  # 공개 저장소에 올라가는 코드 — 실명은 원본에도 넣지 않는다
     page = page + b + px_inject(out_dir, b) + tail + "\n" + PFIT + "\n</body>\n</html>\n"
+    if post:   # 앱 하나만의 마지막 손질(지금은 L3 관제 public_scrub) — 없으면 그대로
+        page = post(page)
     ver = hashlib.sha1((page + SHIM).encode("utf-8")).hexdigest()[:10]
     (d / "index.html").write_text(page.replace("__VERSION__", ver), encoding="utf-8")
     (d / "version.txt").write_text(ver + "\n", encoding="utf-8")
@@ -362,9 +364,22 @@ emit("hub", "전체 현황", "전체 현황", ("#F2F2F5", "#101116"),
      "", HUB_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ L3 관제 ═════════════════════════
-# 2026-12-23 동욱 「사업운영 보완하고 프로젝트별로 관제앱 만들도록 하자. 기존에 있는거는 제외하고 없는 거는 새로만들어보자.」
+# 2026-12-23 — 기존 관제 앱이 있는 L3 는 빼고, 없는 L3 만 새 관제 자리로.
 # 채널운영 · 광고운영은 기존 관제(콘텐츠 관제 · 광고 한눈에)를 그대로 쓰고, 이 앱은 사업 운영(#biz) · 학습(#learn) · 관계 성장(#rel)을 맡는다.
 # 재료는 snapshot/main(맥 dash_sync.py — 볼트 L3 · 허브 미션 · 열린 태스크) 하나, 읽기 전용. 규칙은 홈과 같은 home-l3.js · home-mission.js.
+# 공개 대비 — 조립 결과에서 실명 · 사용자 말 인용을 뺀다. 공통 파일(브라우저 공통 · Brainy 대화창 · home-l3/mission 등)은 그대로 두고
+# 이 앱의 조립 결과에만 적용한다. 다른 앱 출력은 바뀌지 않는다. 시험: tests/l3/run.mjs 「공개 대비」.
+_PUB_NAME = "\uB3D9\uC6B1"   # 실명 — 원본에 글자로 두지 않는다
+def public_scrub(page):
+    n = _PUB_NAME
+    page = re.sub(r"[ \t]*" + n + r"\s*「[^」\n]*」(?:\s*→\s*「[^」\n]*」)*", "", page)   # 이름 + 그 말 인용(→ 로 이어진 것까지)
+    page = re.sub(r"(\d{4}-\d{2}-\d{2})\s+" + n + r"(?=[:)\s])", r"\1", page)               # (날짜 이름) → (날짜)
+    page = re.sub(r"[ \t]*·[ \t]*\)", ")", page.replace("( ", "("))                             # 지우고 남은 「 ·)」
+    for a, b in ((n + " 님, ", ""), (n + "에게", "사용자에게"), (n + "이 ", "사용자가 "), (n + "은 ", "사용자는 "), (n + "과 ", "사용자와 "),
+                 (n + "을 ", "사용자를 "), (n + "의 ", "사용자의 "), (n, "사용자")):
+        page = page.replace(a, b)
+    return page
+
 load("l3.html")
 include()
 emit("l3", "L3 관제", "L3 관제", ("#F3F2EE", "#121412"),
@@ -372,7 +387,7 @@ emit("l3", "L3 관제", "L3 관제", ("#F3F2EE", "#121412"),
      '<link rel="apple-touch-icon" href="l3-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="l3-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="l3-icon-64.png">',
      app_js("desk", 'colls: ["snapshot", "bchat"]'),
      '{"id":"/brainy-today/l3/","name":"L3 관제","short_name":"L3 관제","start_url":"./","scope":"./","display":"standalone","background_color":"#F3F2EE","theme_color":"#F3F2EE","icons":[{"src":"l3-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"l3-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
-     "", L3_BRAINY + BRAINY_CHAT)
+     "", L3_BRAINY + BRAINY_CHAT, post=public_scrub)
 
 # ═════════════════════════ 마케팅 현황 → 콘텐츠 관제 ═════════════════════════
 # 2026-12-18 동욱 「마케팅 관제와 마케팅 형황앱은 사실 한앱인거같아 통합시켜」 — 전체 팀 요약 · 채널마다 · 편 화면 표를 콘텐츠 관제에 합쳤다.

@@ -118,7 +118,7 @@ for (const w of [390, 320, 1280]) {
     ok(/가상 팜플렛 만들기[\s\S]*다음: 가상 다음 걸음/.test(s), "다음 행동 + 다음 걸음");
     ok(s.includes("직접 사고파는 거래처 확정 수") && /\? 미확인/.test(s), "목표 수 미확인");
     ok(/「방문 준비 마치기」 끝낸 태스크 1개/.test(s) && s.includes("완료 기준 1/3"), "근거 두 가지");
-    ok(s.includes("「가상 관제 허브」 미션") && s.includes("가상 지표"), "미션 없는 허브 · 빈 지표 미확인");
+    ok(s.includes("「가상 관제 허브」 미션") && s.includes("가상 지표"), "미션 없는 허브(참고) · 빈 지표(미확인)");
     ok(!/거래처[^\n]*\d+\s*곳/.test(s.replace("가상 지표", "")), "거래처 수를 지어내지 않음");
     const pw = await ev(`document.querySelector('#next a[href^="../pw/#t/"]').getAttribute("href")`);
     ok(pw === "../pw/#t/" + encodeURIComponent("가상 팜플렛 만들기"), "작업실 주소 " + pw);
@@ -126,7 +126,7 @@ for (const w of [390, 320, 1280]) {
     await layoutOk("사업"); ok(!logs.length, logs.join(" | ")); await shot(`biz-${w}`);
   });
 }
-await t("학습 · 관계 자리 — 각각 주소로 열림 · 미션 없는 허브는 미확인 · 이어지는 앱 링크", async () => {
+await t("학습 · 관계 자리 — 각각 주소로 열림 · 미션 없는 허브는 참고(단정 안 함) · 이어지는 앱 링크", async () => {
   await open(390, "#learn", SEED);
   let s = await text();
   ok(s.includes("가상 모임 목표") && s.includes("이번 달 오프라인 워크숍을 연 횟수") && /가상 초대 대상 세 명 적기/.test(s), "학습");
@@ -135,6 +135,8 @@ await t("학습 · 관계 자리 — 각각 주소로 열림 · 미션 없는 �
   await open(390, "#rel", SEED);
   s = await text();
   ok(s.includes("「가상 관계 허브」 미션") && s.includes("「가상 공연」 미션") && s.includes("가상 곡 두 개 들어 보기"), "관계");
+  ok(/참고 2/.test(s) && /· 참고/.test(s) && !/정해지지 않았/.test(s), "미션 없는 허브는 참고 — 단정하지 않음");
+  ok(await ev(`[...document.querySelectorAll("#ev .mark.info")].length === 2 && ![...document.querySelectorAll("#ev .mark.no")].some(e => /가상 관계 허브|가상 공연/.test(e.parentElement.textContent))`), "참고 표시는 미확인과 따로");
   ok(await ev(`!!document.querySelector('.apps a[href="../bigrock/"]')`), "큰바위 훈련기 링크");
   await layoutOk("관계"); ok(!logs.length, logs.join(" | ")); await shot("rel-390");
 });
@@ -152,6 +154,12 @@ await t("읽기 전용 — 열고 탭을 옮겨도 서버에 쓰지 않음", asy
   for (const h of ["#biz", "#learn", "#rel", "#now"]) { await ev(`location.hash = "${h}"`); await sleep(250); }
   const n = await ev(`(window.__FAKELOG || []).filter(x => /upsert|insert|update|delete/i.test(JSON.stringify(x)) && /snapshot|l3|desk/.test(JSON.stringify(x))).length`);
   ok(n === 0, "쓰기 " + n);
+});
+await t("공개 대비 — 조립 결과에 실명 · 실명 뒤 말 인용이 없음", async () => {
+  const html = readFileSync(join(REPO, "l3", "index.html"), "utf8"), NM = "\uB3D9\uC6B1";
+  ok(!html.includes(NM), "실명 " + (html.split(NM).length - 1) + "곳");
+  ok(!/님, 무엇을 도와드릴까요/.test(html), "인사에 이름 자리");
+  for (const f of ["l3.html", "l3-desk.js", "l3-brainy.js"]) ok(!readFileSync(join(REPO, "src", f), "utf8").includes(NM), "원본 " + f);
 });
 P.close(); chrome.close(); server.close();
 console.log(`\n${pass} 통과 · ${fail} 실패`);

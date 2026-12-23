@@ -1,5 +1,5 @@
-/* ---------- L3 관제 — L3(분기 목표)마다 「미션 · 태스크 · 다음 행동 · 목표 근거와 미확인」을 묶는다 (DESK, 2026-12-23 동욱
-   「사업운영 보완하고 프로젝트별로 관제앱 만들도록 하자. 기존에 있는거는 제외하고 없는 거는 새로만들어보자.」).
+/* ---------- L3 관제 — L3(분기 목표)마다 「미션 · 태스크 · 다음 행동 · 목표 근거와 미확인」을 묶는다 (DESK, 2026-12-23 —
+   기존 관제 앱이 있는 L3 는 빼고, 없는 L3 만 새 관제 자리로).
    화면은 그리지 않는다 — src/l3.html 이 쓴다. node 에서도 돈다(tests/l3/desk.cjs). 재료는 맥이 올린 snapshot/main 하나(읽기만):
      l3  { period, list[{ key, goal, role }], hubs{ 허브: { l3, st, arch, due, goal, mis, amis, mc } }, at }   ← dash_sync.py _export_l3
      tasks [{ title, project, status, due, done, total, next }] (열린 태스크만)                                 ← dash_sync.py _export_tasks
@@ -12,6 +12,8 @@
    focus = 그 L3 목표를 바로 겨냥한 미션 이름(예: 학습 L3 의 워크숍 — 한 허브에 다른 학습 미션이 섞여 있음). 맞는 미션을 허브 안 맨 앞에 두고
    「L3 목표 미션」으로 표시, 다음 행동도 그 미션 태스크부터. 없으면 차례 그대로.
    ELSEWHERE = 이미 관제 앱이 있는 L3 — 그 앱을 그대로 쓴다(이 앱은 링크만, 화면을 다시 만들지 않는다).
+   지표 근거(metricHas) = 지금 값이 실제 숫자(0 포함)이고 asOf 가 실제 날짜(YYYY-MM-DD)일 때만. 「미확인」 · 「-」 · 빈칸 · 틀린 날짜는 미확인 쪽.
+   미션 없는 허브 = 일부러 비워 둔 허브일 수 있다 — 「정해지지 않았다」고 단정하지 않고, 이 앱이 셀 미션이 없다는 것만 말한다.
    shortcut: 자리 · 이어지는 앱 표가 코드에 있다 — 사업 운영 정본 JSON 이 /log 확인으로 생기면 그쪽으로 옮길지 정한다. ---------- */
 var DESK = (function () {
   var L3m = typeof L3 !== "undefined" ? L3 : (typeof require === "function" ? require("./home-l3.js") : null);
@@ -19,7 +21,7 @@ var DESK = (function () {
   var PAGES = [
     { id: "biz", l3: "사업운영", name: "사업 운영", tab: "사업", icon: "🤝",
       measure: "직접 사고파는 거래처 확정 수",
-      why: "거래처 장부(사업 운영 정본)가 아직 없어요 — 동욱이 /log 로 확인한 뒤에 생겨요. 그전에는 몇 곳인지 세지 않고, 후보와 확정도 나누지 않아요.",
+      why: "거래처 장부(사업 운영 정본)가 아직 없어요 — /log 로 확인한 뒤에 생겨요. 그전에는 몇 곳인지 세지 않고, 후보와 확정도 나누지 않아요.",
       more: [{ t: "사업체별 이번 달 매출", why: "이 앱은 매출을 읽지 않아요 — 연결 상태와 숫자는 광고 한눈에서 봐요.", href: "../ads/", app: "광고 한눈에" }],
       apps: [{ name: "프로젝트 작업실", href: "../pw/", does: "태스크를 Brainy와 같이 진행 · 완료 기준 체크" },
         { name: "광고 한눈에", href: "../ads/", does: "브랜드별 매출 · 광고 지표" }] },
@@ -48,6 +50,19 @@ var DESK = (function () {
   function hubRank(h) { var s = String((h && h.st) || ""); return /진행/.test(s) ? 0 : /구상|할일/.test(s) ? 1 : /보류/.test(s) ? 2 : 3; }
   function page(id) { return PAGES.filter(function (p) { return p.id === id; })[0] || null; }
   function pageOfL3(k) { return PAGES.filter(function (p) { return p.l3 === k; })[0] || null; }
+  /* 지표 지금 값 — 실제 숫자만(0 · "0" · "3곳" 은 됨, 「미확인」 · 「-」 · 「—」 · 빈칸 · null · "3?" 은 안 됨) */
+  function realNow(v) {
+    if (typeof v === "number") return isFinite(v);
+    if (typeof v !== "string") return false;
+    return /^[+-]?\d[\d,]*(\.\d+)?(\s*[^\d\s?？~]{0,6})?$/.test(v.trim());
+  }
+  /* 지표 날짜 — 달력에 있는 YYYY-MM-DD(뒤에 시각이 붙어도 됨)만 */
+  function realDay(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(String(v == null ? "" : v).trim()); if (!m) return false;
+    var y = +m[1], mo = +m[2], d = +m[3], t = new Date(Date.UTC(y, mo - 1, d));
+    return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+  }
+  function metricHas(m) { return !!m && realNow(m.now) && realDay(m.asOf); }
 
   /* 모든 열린 태스크 → { key, title, status, due, done, total, next, proj(고른 프로젝트 이름), l3 } */
   function tasksOf(main, d, ps) {
@@ -88,25 +103,24 @@ var DESK = (function () {
     var open = [].concat.apply([], live.map(function (h) { return h.missions.reduce(function (a, m) { return a.concat(m.tasks); }, []).concat(h.none); }));
     var next = open.filter(function (t) { return rank(t.status) <= 1; }).sort(function (a, b) { return (aim[b.key] ? 1 : 0) - (aim[a.key] ? 1 : 0) || byNext(a, b); }).slice(0, 3)
       .map(function (t) { return Object.assign({ mission: where[t.key] || "", focus: !!aim[t.key] }, t); });
-    var yes = [], no = [];
+    var yes = [], no = [], note = [];   // note = 참고(판단하지 않음) — 미션을 적지 않은 진행 허브
     if (pg) no.push({ t: pg.measure, why: pg.why, goal: true });
     live.forEach(function (h) {
       h.missions.forEach(function (m) {
         if (m.closed) yes.push({ t: "「" + m.name + "」 끝낸 태스크 " + m.closed + "개", src: "볼트 태스크 완료 기록", hub: h.name });
         if (m.unknown) no.push({ t: "「" + m.name + "」 태스크 " + m.unknown + "개 상태", why: "미션에 적혔지만 열린 목록 · 완료 · 보관 어디에도 없어요(이름이 다르거나 다른 프로젝트 소속).", hub: h.name });
       });
-      if (!h.missions.length && /진행/.test(h.st)) no.push({ t: "「" + h.name + "」 미션", why: "허브에 미션이 아직 없어요 — 무엇을 끝내면 되는지 정해지지 않았어요.", hub: h.name });
+      if (!h.missions.length && /진행/.test(h.st)) note.push({ t: "「" + h.name + "」 미션", why: "허브에 「## 미션」 절이 없어 이 앱이 세는 미션은 없어요. 일부러 비워 둔 허브면 그대로 둬도 돼요.", hub: h.name });
       h.metrics.forEach(function (m) {
-        var has = m.now != null && m.now !== "" && m.asOf;
-        if (has) yes.push({ t: m.label + " " + m.now + (m.goal != null ? " / " + m.goal : "") + (m.unit ? " " + m.unit : ""), src: "프로젝트 지표 · " + m.asOf, hub: h.name });
-        else no.push({ t: m.label, why: "지표 칸에 지금 값 · 날짜가 없어요.", hub: h.name });
+        if (metricHas(m)) yes.push({ t: m.label + " " + String(m.now).trim() + (m.goal != null && m.goal !== "" ? " / " + m.goal : "") + (m.unit ? " " + m.unit : ""), src: "프로젝트 지표 · " + String(m.asOf).trim(), hub: h.name });
+        else no.push({ t: m.label, why: !realNow(m.now) ? "지표 칸에 지금 값(숫자)이 없어요." : "지표 칸의 날짜가 없거나 날짜 모양이 아니에요.", hub: h.name });
       });
     });
     open.forEach(function (t) { if (t.total && t.done) yes.push({ t: "「" + t.title + "」 완료 기준 " + t.done + "/" + t.total, src: "태스크 노트 체크", hub: t.proj }); });
     if (pg) pg.more.forEach(function (x) { no.push({ t: x.t, why: x.why, href: x.href, app: x.app }); });
     var nMis = live.reduce(function (a, h) { return a + h.missions.length; }, 0);
     return { key: key, goal: String(info.goal || ""), role: String(info.role || ""), period: String(d.period || ""), at: String(d.at || ""), tasksAt: String((main && main.tasksUpdatedAt) || ""),
-      hubs: live, archived: arch, next: next, yes: yes, no: no,
+      hubs: live, archived: arch, next: next, yes: yes, no: no, note: note,
       stats: { hubs: live.length, missions: nMis, open: open.length, doing: open.filter(function (t) { return rank(t.status) === 0; }).length } };
   }
 
@@ -119,6 +133,6 @@ var DESK = (function () {
         stats: m.stats, next: m.next[0] || null, unconfirmed: m.no.length };
     });
   }
-  return { PAGES: PAGES, ELSEWHERE: ELSEWHERE, page: page, pageOfL3: pageOfL3, model: model, overview: overview, tkey: tkey };
+  return { PAGES: PAGES, ELSEWHERE: ELSEWHERE, page: page, pageOfL3: pageOfL3, model: model, overview: overview, tkey: tkey, metricHas: metricHas };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = DESK;
