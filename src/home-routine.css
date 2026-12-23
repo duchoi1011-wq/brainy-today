@@ -71,3 +71,5 @@ ul.rt-list, ul.rt-mng { list-style: none; margin: 0; padding: 0; display: grid; 
 /* 끝낸 루틴 줄은 짧게 — 할 일 설명 · 진행 막대를 접고 흐리게 (2026-12-20 「긴 목록 정돈」, 체크 · 숫자 단추는 그대로 남아 되돌릴 수 있음) */
 .rt-item.rt-done > .rt-what, .rt-item.rt-done > .rt-bar { display: none; }
 .rt-item.rt-done .rt-meta { opacity: 0.7; }
+/* 작은 폰: 체크(기록 루틴 .crow · 일반 .rt-ck)를 긴 설명 위로 — 고정 탭에 가리지 않게 (메타 · 편집 칸 → 체크 → 설명 · 진행 · 단추) */
+@media (max-width: 600px) { .rt-item > .rt-meta, .rt-item > .rt-edit { order: -2; } .rt-item > .crow, .rt-item > .rt-ck { order: -1; } }
