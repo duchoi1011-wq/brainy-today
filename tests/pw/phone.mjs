@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+/* 프로젝트 작업실 — 폰 태스크 작업실 회귀 시험 (2026-12-23 동욱 「대화창이 너무 좁아」 · 「할일프로젝트에서 이거 왜 챗도 없고 해왔던 테스트의 맥락도 없고 이상해」)
+   조립한 pw/ 를 머리 없는 Chrome 으로 연다. 서버(Supabase)는 가짜(tests/px/fake-supabase.js) · 바깥 연결 막음 · 자료는 꾸민 글만(실제 태스크 · 대화 없음).
+   돌리기: python3 build.py && node tests/pw/phone.mjs   (한 가지만: node tests/pw/phone.mjs 3)
+   1 390×844 터치 — 대화 목록(#wt-msgs) 380px 이상 · 입력칸이 첫 화면 안 · 빠른 말 한 줄 · 위 중복 머리 숨김 · 「오늘에 담기」는 대화 칸 아래 · 가로 넘침 없음 (320 · 1280 도 넘침 · 입력칸)
+   2 지난 대화만 남은 태스크 — 빈 안내 대신 이어 보기 카드(때 · 내 말 · 답 · 남은 결정 · 최근 결과) · 「이어서 하기」는 입력칸에 채우기만(보내지 않음 · 서버 대화 그대로)
+     · 「원문 보기」 펼침이 다른 자료가 와서 다시 그려져도 유지 · 내가 보내면 확인한 문장만 전송하고 지난 대화는 그대로 남음
+   3 같은 태스크의 새 자료(소속 · 상태 · 완료 기준) — 쓰던 글 · 초점 · 칸 요소 그대로 두고 머리 · 「←」 · 위 정보가 새 값으로 (옛 자료 → 새 자료 순서 재현) · 고른 탭(노트) 유지
+   4 쓰는 중 다른 태스크로 — 칸이 그 태스크로 바뀌고 보낸 말은 그 태스크 대화에만(앞 태스크로 잘못 가지 않음) · 앞 태스크로 돌아오면 쓰던 글 그대로
+   5 화상 키보드 · 긴 글 — 쓰는 중 빠른 말 줄 접힘 · 키보드 위에 보내기 단추 표시 · 긴 글 20줄에도 보내기 단추가 칸 안
+   6 아래 보조 이동 묶음(#anav-mini) — 맨 위에선 안 뜨고, 조금 · 많이 내려도 입력줄과 겹치지 않음 */
+import http from "node:http";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { launch, openPage, sleep } from "../px/cdp.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..", "..");
+const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
+const ONLY = process.argv[2] || "";
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
+const iso = (ms = 0) => new Date(Date.now() + ms).toISOString();
+const ymd = ms => { const d = new Date(Date.now() + ms), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+const DAY = 864e5;
+
+/* ---------- 꾸민 자료 ---------- */
+const N1 = "가상 태스크 하나", N2 = "가상 태스크 둘";
+const PROJ = [{ name: "가상 프로젝트 가", tier: "핵심", about: "꾸민 소개 가" }, { name: "가상 프로젝트 나", tier: "보조", about: "꾸민 소개 나" }];
+const task1 = (o = {}) => Object.assign({ key: "k1", name: N1, project: "가상 프로젝트 가", status: "진행", due: ymd(2 * DAY), estimate: "1시간",
+  crit: [{ box: 1, t: "꾸민 첫 기준", done: true }, { box: 2, t: "꾸민 둘째 기준", done: false }], log: ["12/19 · 꾸민 로그 한 줄"], why: "꾸민 이유", next: "꾸민 다음" }, o);
+const task2 = { key: "k2", name: N2, project: "가상 프로젝트 가", status: "할일", crit: [{ box: 1, t: "꾸민 하나", done: false }], log: [], why: "" };
+const main = (t1 = task1()) => ({ updatedAt: iso(), projects: PROJ, tasks: [t1, task2], today: { date: ymd(0), plan: [] } });
+const PAST_Q = "꾸민 질문 — 채널 기준을 정리해 줘";
+const PAST_A = "정리했어요. " + "검토 내용 ".repeat(350) + "마지막 문장입니다.\n```report\n" + JSON.stringify({ say: "꾸민 기준 3개를 정리했어요", done: [{ part: "정리", what: "꾸민 기준", files: ["1 꾸민 초안.md"] }], review: [], next: "꾸민 다음 걸음", decide: [{ q: "꾸민 결정 하나", pick: ["가", "나"] }] }) + "\n```";
+const PAST = { at: iso(-1 * 3600e3), title: PAST_Q.slice(0, 40), turns: [{ role: "user", content: PAST_Q, at: iso(-4 * DAY) }, { role: "assistant", content: PAST_A, at: iso(-4 * DAY + 60e3), done: iso(-4 * DAY + 90e3), secs: 30 }] };
+const MEDIA = { works: { [N1]: [
+  { p: `4_Outputs/프로젝트 작업실/결과/${N1}/1 꾸민 초안.md`, n: "1 꾸민 초안", k: "md", at: iso(-4 * DAY + 80e3), t: "꾸민 글 몇 줄" },
+  { p: `4_Outputs/프로젝트 작업실/결과/${N1}/진행.md`, n: "진행", k: "md", at: iso(-4 * DAY + 85e3), x: "- 12/19 18:30 · 꾸민 단계 · 1 꾸민 초안.md · 꾸민 다음 단계" }] } };
+const SEED = (talk1 = { at: iso(-3600e3), title: "", turns: [], past: [PAST] }) => ({ "pw.data/main": main(), "pw.data/media": MEDIA, "pw.talk/k1": talk1 });
+
+/* ---------- 서버 · Chrome ---------- */
+const server = http.createServer((q, s) => {
+  let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  const f = join(ROOT, p);
+  if (!f.startsWith(ROOT) || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
+  s.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" }); s.end(readFileSync(f));
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+const chrome = await launch({ width: 390, height: 844 });
+const P = await openPage(chrome.port);
+let logs = [];
+P.on("Runtime.exceptionThrown", e => logs.push("예외: " + (e.exceptionDetails.exception && e.exceptionDetails.exception.description || e.exceptionDetails.text)));
+P.on("Page.javascriptDialogOpening", () => P.send("Page.handleJavaScriptDialog", { accept: true }).catch(() => {}));
+P.on("Fetch.requestPaused", e => {
+  const u = e.request.url;
+  if (/supabase(\.min)?\.js/.test(u)) P.send("Fetch.fulfillRequest", { requestId: e.requestId, responseCode: 200, responseHeaders: [{ name: "content-type", value: "text/javascript" }], body: Buffer.from(FAKE).toString("base64") }).catch(() => {});
+  else if (u.startsWith(BASE)) P.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
+  else P.send("Fetch.failRequest", { requestId: e.requestId, errorReason: "BlockedByClient" }).catch(() => {});
+});
+await P.send("Page.enable"); await P.send("Runtime.enable");
+await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+await P.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});   // 머리 없는 Chrome 도 :focus 가 실제 화면처럼
+await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = JSON.parse(localStorage.getItem("__seed") || "{}"); window.confirm = function () { return true; };` });
+const ev = x => Promise.race([P.evaluate(x), sleep(15000).then(() => { throw new Error("페이지가 15초 넘게 멈춤"); })]);
+async function waitFor(expr, ms = 10000, what = expr) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { try { if (await ev(`!!(${expr})`)) return; } catch (e) {} await sleep(100); }
+  throw new Error("기다려도 안 됨: " + what);
+}
+async function size(w, h = w < 700 ? 844 : 900) {
+  await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 });
+  await P.send("Emulation.setTouchEmulationEnabled", { enabled: w < 700, maxTouchPoints: w < 700 ? 5 : 1 });
+}
+const hashOf = n => "#t/" + encodeURIComponent(n);
+async function open(w, seed = SEED(), name = N1) {
+  await size(w);
+  await P.send("Page.navigate", { url: BASE + "/brainy-today/pw/version.txt" }); await sleep(120);
+  await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem("__seed", ${JSON.stringify(JSON.stringify(seed))}); true`);
+  logs = [];
+  await P.send("Page.navigate", { url: BASE + "/brainy-today/pw/index.html" + hashOf(name) });
+  await waitFor(`document.readyState === "complete" && document.querySelector("#wt #wt-msgs") && document.querySelector("#wt .wt-head .wt-t")`, 12000, "작업실 열림");
+  await waitFor(`!/불러오는 중/.test(document.getElementById("wt-msgs").textContent)`, 8000, "대화 불러옴");
+  await sleep(700);
+}
+const db = path => ev(`(JSON.parse(localStorage.getItem("__fakedb") || "{}")[${JSON.stringify(path)}] || {}).data || null`);
+const remoteSet = (path, data) => ev(`window.__fakeRemoteSet(${JSON.stringify(path)}, ${JSON.stringify(data)}), 1`);
+const results = [];
+const ok = (c, m) => { if (!c) throw new Error(m); };
+async function test(no, name, fn) {
+  if (ONLY && ONLY !== String(no)) return;
+  try { await fn(); results.push([no, "통과"]); console.log(`✓ ${no}. ${name}`); }
+  catch (e) { results.push([no, "실패"]); console.log(`✗ ${no}. ${name}\n    ${e.message}`); }
+}
+const noErrors = what => { const bad = logs.filter(l => !/favicon|BlockedByClient|net::ERR|Failed to load/.test(l)); ok(!bad.length, what + " 콘솔 예외: " + bad.slice(0, 2).join(" / ").slice(0, 400)); };
+/* 글 쓰기 — 실제 손가락처럼 초점 → 값 → input 사건 */
+const type = (text) => ev(`(() => { const ta = document.getElementById("wt-in"); ta.focus(); ta.value = ${JSON.stringify(text)}; ta.dispatchEvent(new Event("input", { bubbles: true })); return document.activeElement === ta; })()`);
+const LAYOUT = `(() => {
+  const r = s => { const e = typeof s === "string" ? document.querySelector(s) : s; if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right), h: Math.round(b.height), w: Math.round(b.width) }; };
+  const chips = [...document.querySelectorAll("#wt-chips .chip")].filter(c => c.getClientRects().length).map(c => Math.round(c.getBoundingClientRect().top));
+  return { W: innerWidth, H: innerHeight, sw: document.documentElement.scrollWidth, msgs: document.getElementById("wt-msgs").clientHeight,
+    wt: r("#wt"), form: r("#wt-form"), go: r("#wt-go"), chat: r("#wt .wt-chat"), lhead: r("#tbox > .lhead"), tday: r("#tday-slot .tdaybox"), foot: r("#wt-foot"),
+    chipRows: new Set(chips).size, nChips: chips.length, chipsBox: r("#wt-chips"), name: (document.querySelector("#wt .wt-head .wt-t") || {}).textContent };
+})()`;
+
+await test(1, "390×844 — 대화 목록 380px 이상 · 입력칸 첫 화면 안 · 빠른 말 한 줄 · 위 중복 숨김 · 오늘에 담기는 아래 · 넘침 없음", async () => {
+  await open(390, SEED({ at: iso(), turns: [], past: [] }));
+  await ev(`window.scrollTo(0, 0), 1`); await sleep(200);
+  const m = await ev(LAYOUT);
+  console.log(`    390×844 대화 목록 ${m.msgs}px · 입력칸 아래 ${m.form.bottom}/${m.H} · 빠른 말 ${m.nChips}개 ${m.chipRows}줄`);
+  ok(m.msgs >= 380, `대화 목록 높이 ${m.msgs}px — 380 이상이어야 (전엔 약 100px) ${JSON.stringify(m)}`);
+  ok(m.form && m.form.bottom <= m.H, `입력칸이 첫 화면 밖 ${JSON.stringify(m.form)} H=${m.H}`);
+  ok(m.go && m.go.bottom <= m.H && m.go.h >= 44, `보내기 단추가 화면 밖이거나 44px 미만 ${JSON.stringify(m.go)}`);
+  ok(m.nChips >= 6 && m.chipRows === 1, `빠른 말 ${m.nChips}개가 ${m.chipRows}줄 — 한 줄이어야`);
+  ok(m.chipsBox && m.chipsBox.h <= 56, `빠른 말 줄 높이 ${m.chipsBox && m.chipsBox.h}px`);
+  ok(!m.lhead, "폰에서 위 소속 줄(.lhead)이 대화 칸 머리와 겹쳐 보임");
+  ok(!m.foot, "폰에서 아랫줄 안내(#wt-foot)가 보임 — 대화 자리를 먹음");
+  ok(m.tday && m.tday.top >= m.wt.bottom, `「오늘에 담기」가 대화 칸 위에 있음 ${JSON.stringify({ tday: m.tday, wt: m.wt })}`);
+  ok(m.sw <= m.W + 1, `가로 넘침 ${m.sw} > ${m.W}`);
+  ok(await ev(`!!document.querySelector("#wt .wt-head .wt-due")`) && /D-2/.test(await ev(`document.querySelector("#wt .wt-head").textContent`)), "대화 칸 머리에 기한(D-2)이 없음 — 숨긴 위 줄의 기한을 옮겨야");
+  noErrors("390");
+  for (const w of [320, 1280]) {
+    await open(w, SEED({ at: iso(), turns: [], past: [] }));
+    const n = await ev(LAYOUT);
+    ok(n.sw <= n.W + 1, `${w} 가로 넘침 ${n.sw} > ${n.W}`);
+    ok(n.form && n.form.bottom <= n.H + 1, `${w} 입력칸이 첫 화면 밖 ${JSON.stringify(n.form)}`);
+    if (w === 1280) ok(n.lhead && !(await ev(`getComputedStyle(document.querySelector("#wt .wt-head .wt-due")).display !== "none"`)), "1280 — 위 소속 줄은 그대로 · 대화 머리 기한은 숨김(중복 없음)");
+    else ok(n.msgs >= 300, `320 대화 목록 ${n.msgs}px`);
+    noErrors(String(w));
+  }
+});
+
+await test(2, "지난 대화만 — 이어 보기 카드 · 이어서 하기는 채우기만 · 원문 보기 유지 · 보이는 요약만 전달", async () => {
+  await open(390);
+  await waitFor(`document.querySelector("#wt-msgs .pw-prev")`, 6000, "이어 보기 카드");
+  const tx = await ev(`document.querySelector("#wt-msgs .pw-prev").textContent`);
+  for (const want of ["지난 대화", "꾸민 질문", "꾸민 기준 3개를 정리했어요", "꾸민 결정 하나", "꾸민 다음 걸음", "꾸민 단계", "보관"]) ok(tx.includes(want), `카드에 「${want}」 없음: ${tx.slice(0, 300)}`);
+  ok(!(await ev(`!!document.querySelector("#wt-msgs .hello")`)), "빈 첫 안내가 같이 보임");
+  ok(await ev(`!!document.querySelector("#wt-msgs .pw-prev .fcard")`), "최근 결과 파일 카드 없음");
+  /* 이어서 하기 — 채우기만 */
+  const before = await db("pw.talk/k1");
+  await ev(`document.querySelector('#wt-msgs .pw-prev [data-wt-fill]').click(), 1`); await sleep(500);
+  const v = await ev(`document.getElementById("wt-in").value`);
+  ok(/이어서 해 줘/.test(v) && v.includes("꾸민 결정 하나"), "입력칸에 이어 말이 안 채워짐: " + v);
+  const after = await db("pw.talk/k1");
+  ok((after.turns || []).length === 0 && JSON.stringify(after.past) === JSON.stringify(before.past), "「이어서 하기」가 보내거나 지난 대화를 바꿈 " + JSON.stringify(after).slice(0, 300));
+  ok(!(await ev(`Object.keys(JSON.parse(localStorage.getItem("__fakedb") || "{}")).some(k => k.indexOf("ai/") === 0)`)), "맥 요청(ai/)이 저절로 나감");
+  await type(v + " 기존 초안");
+  await ev(`document.querySelector('#wt-msgs .pw-prev [data-wt-fill]').click(), 1`);
+  ok((await ev(`document.getElementById("wt-in").value`)) === v + " 기존 초안", "이어서 하기가 초안을 덮어쓰거나 중복됨");
+  /* 원문 보기 — 다른 자료가 와서 다시 그려도 펼친 채 */
+  await ev(`(() => { const d = document.querySelector("#wt-msgs .pw-prev details.pp-raw"); d.open = true; d.dispatchEvent(new Event("toggle")); return 1; })()`); await sleep(100);
+  ok((await ev(`document.querySelector("#wt-msgs .pw-prev details.pp-raw").textContent`)).includes(PAST_Q), "원문에 내 말 전체가 없음");
+  ok(await ev(`document.querySelector(".pp-raw").textContent.includes("마지막 문장입니다.")`), "긴 원문이 잘림");
+  const media2 = JSON.parse(JSON.stringify(MEDIA)); media2.works[N1].push({ p: `4_Outputs/프로젝트 작업실/결과/${N1}/2 꾸민 표.md`, n: "2 꾸민 표", k: "md", at: iso(), t: "표" });
+  await remoteSet("pw.data/media", media2); await sleep(700);
+  ok(await ev(`!!document.querySelector("#wt-msgs .pw-prev details.pp-raw[open]")`), "새 자료가 와서 다시 그린 뒤 원문 보기가 접힘");
+  /* 내가 보내면 — 입력칸의 요약만 가고, 지난 대화는 그대로 */
+  await ev(`document.getElementById("wt-form").requestSubmit(), 1`);
+  await waitFor(`Object.keys(JSON.parse(localStorage.getItem("__fakedb") || "{}")).some(k => k.indexOf("ai/") === 0)`, 6000, "보낸 요청");
+  const req = await ev(`(() => { const D = JSON.parse(localStorage.getItem("__fakedb") || "{}"); const k = Object.keys(D).filter(k => k.indexOf("ai/") === 0)[0]; return JSON.stringify(D[k].data); })()`);
+  ok(!req.includes("검토 내용") && !req.includes("지난 대화 — 참고만") && req.includes("꾸민 질문") && req.includes("꾸민 결정 하나"), "확인한 요약과 요청이 다름: " + req.slice(0, 300));
+  await sleep(600);
+  const t1 = await db("pw.talk/k1");
+  ok((t1.past || []).length === 1 && t1.past[0].turns.length === 2, "보낸 뒤 지난 대화가 바뀌거나 지워짐");
+  ok((t1.turns || []).some(x => x.role === "user" && /이어서 해 줘/.test(x.content)), "보낸 말이 이 태스크 대화에 없음");
+  ok(!(await ev(`!!document.querySelector("#wt-msgs .pw-prev")`)), "새 대화가 생겼는데 이어 보기 카드가 남음");
+  noErrors("지난 대화");
+});
+
+await test(3, "같은 태스크 새 자료 — 쓰던 글 · 초점 · 칸 그대로, 머리 · ← · 위 정보 새 값 · 고른 탭 유지", async () => {
+  await open(390, SEED({ at: iso(), turns: [], past: [] }));
+  await ev(`document.getElementById("wt").__mark = 7, 1`);
+  ok(await type("쓰던 글 — 아직 안 보냄"), "입력칸 초점 못 줌");
+  await ev(`window.scrollTo(0, 40), 1`); await sleep(150);
+  const y0 = await ev(`Math.round(scrollY)`);
+  /* 옛 자료 다음에 새 소속 · 상태 · 기준 (메모리 12/23 11:04 재현) */
+  await remoteSet("pw.data/main", main(task1({ project: "가상 프로젝트 나", status: "할일", crit: [{ box: 1, t: "꾸민 첫 기준", done: true }, { box: 2, t: "꾸민 둘째 기준", done: true }], due: "" })));
+  await sleep(800);
+  const s = await ev(`(() => ({ mark: document.getElementById("wt").__mark, focus: document.activeElement && document.activeElement.id, val: document.getElementById("wt-in").value,
+    head: document.querySelector("#wt .wt-head").textContent, back: document.getElementById("back").textContent, meta: (document.getElementById("t-meta") || {}).textContent || "", y: Math.round(scrollY) }))()`);
+  ok(s.mark === 7, "새 자료에 대화 칸을 통째로 다시 만듦(쓰던 것 · 스크롤을 잃음)");
+  ok(s.focus === "wt-in" && s.val === "쓰던 글 — 아직 안 보냄", `쓰던 글 · 초점을 잃음 ${JSON.stringify(s)}`);
+  ok(/가상 프로젝트 나/.test(s.head) && !/가상 프로젝트 가/.test(s.head), "대화 칸 머리 소속이 옛 값: " + s.head);
+  ok(/할일/.test(s.head) && /완료 기준 2\/2/.test(s.head), "대화 칸 머리 상태 · 완료 기준이 옛 값: " + s.head);
+  ok(/가상 프로젝트 나/.test(s.back), "위 「←」가 옛 프로젝트: " + s.back);
+  ok(/가상 프로젝트 나/.test(s.meta), "위 정보 줄이 옛 프로젝트: " + s.meta);
+  ok(Math.abs(s.y - y0) <= 2, `스크롤이 움직임 ${y0} → ${s.y}`);
+  /* 진행 탭의 완료 기준도 새 값 */
+  ok(/완료 기준 2\/2/.test(await ev(`document.getElementById("wt-side").textContent`)), "「진행」 탭 완료 기준이 옛 값");
+  /* 고른 탭(노트) 유지 */
+  await ev(`document.activeElement.blur(), document.querySelector('#wt [data-wt-tab="book"]').click(), 1`); await sleep(150);
+  await remoteSet("pw.data/main", main(task1({ project: "가상 프로젝트 가", status: "진행" }))); await sleep(800);
+  ok(await ev(`document.getElementById("wt").dataset.tab`) === "book", "새 자료 뒤 고른 「노트」 탭이 풀림");
+  ok(/가상 프로젝트 가/.test(await ev(`document.querySelector("#wt .wt-head").textContent`)), "두 번째 자료가 머리에 안 들어감");
+  noErrors("새 자료");
+});
+
+await test(4, "쓰는 중 다른 태스크로 — 칸이 바뀌고 그 태스크에만 보냄 · 돌아오면 쓰던 글 그대로", async () => {
+  await open(390, SEED({ at: iso(), turns: [], past: [] }));
+  ok(await type("하나에 쓰던 글"), "입력칸 초점 못 줌");
+  await ev(`location.hash = ${JSON.stringify(hashOf(N2))}, 1`);   // 입력 중(초점 그대로)에 주소만 바뀜 — 아래 이동 · 뒤로 단추 · 다른 앱 링크
+  await sleep(700);
+  const s = await ev(`({ cur: WT.cur(), name: document.querySelector("#wt .wt-head .wt-t").textContent, val: document.getElementById("wt-in").value })`);
+  ok(s.cur === "k2" && s.name === N2, `주소는 「${N2}」인데 칸은 앞 태스크 ${JSON.stringify(s)}`);
+  ok(s.val === "", "다른 태스크 칸에 앞 태스크의 쓰던 글이 따라옴: " + s.val);
+  await type("둘에게 보내는 말");
+  await ev(`document.getElementById("wt-form").requestSubmit(), 1`); await sleep(900);
+  const k1 = await db("pw.talk/k1"), k2 = await db("pw.talk/k2");
+  ok(((k2 || {}).turns || []).some(x => x.role === "user" && x.content === "둘에게 보내는 말"), "보낸 말이 둘째 태스크 대화에 없음 " + JSON.stringify(k2).slice(0, 200));
+  ok(!((k1 || {}).turns || []).some(x => /둘에게/.test(x.content || "")), "보낸 말이 앞 태스크(하나)로 잘못 감");
+  await ev(`location.hash = ${JSON.stringify(hashOf(N1))}, 1`); await sleep(700);
+  ok(await ev(`WT.cur()`) === "k1" && await ev(`document.getElementById("wt-in").value`) === "하나에 쓰던 글", "앞 태스크로 돌아왔는데 쓰던 글이 없음");
+  noErrors("태스크 바꿈");
+});
+
+await test(5, "화상 키보드 · 긴 글 — 쓰는 중 빠른 말 접힘 · 키보드 위에 전송 표시 · 20줄에도 보내기 단추가 칸 안", async () => {
+  await open(390, SEED({ at: iso(), turns: [], past: [] }));
+  const fit0 = await ev(`getComputedStyle(document.documentElement).getPropertyValue("--wt-fit").trim()`);
+  ok(fit0, "--wt-fit 이 안 정해짐");
+  await type("짧은 글");
+  ok(await ev(`getComputedStyle(document.getElementById("wt-chips")).display === "none"`), "쓰는 중에도 빠른 말 줄이 대화 자리를 먹음");
+  await size(390, 500); await ev(`window.dispatchEvent(new Event("resize")), 1`); await sleep(300);   // 화상 키보드가 창을 줄이는 폰 흉내
+  const fit1 = await ev(`getComputedStyle(document.documentElement).getPropertyValue("--wt-fit").trim()`);
+  const reduced = await ev(LAYOUT);
+  ok(reduced.go.bottom <= 500 && reduced.msgs >= 100, `키보드에 가림: ${fit0} → ${fit1} / ${JSON.stringify(reduced)}`);
+  await size(390); await sleep(200);
+  await type(Array.from({ length: 20 }, (_, i) => "긴 글 " + (i + 1) + "줄").join("\n"));
+  await sleep(200);
+  const m = await ev(LAYOUT), ta = await ev(`Math.round(document.getElementById("wt-in").getBoundingClientRect().height)`);
+  ok(ta <= 122, `긴 글 입력칸이 ${ta}px — 120 안에서 안쪽 스크롤이어야`);
+  ok(m.go.bottom <= m.chat.bottom && m.form.top >= m.chat.top, `긴 글에 보내기 단추 · 입력줄이 대화 칸 밖 ${JSON.stringify({ go: m.go, form: m.form, chat: m.chat })}`);
+  ok(m.msgs >= 200, `긴 글일 때 대화 목록 ${m.msgs}px`);
+  await ev(`document.activeElement.blur(), 1`); await sleep(150);
+  ok(await ev(`getComputedStyle(document.getElementById("wt-chips")).display !== "none"`), "쓰기를 멈췄는데 빠른 말 줄이 안 돌아옴");
+  noErrors("키보드");
+});
+
+await test(6, "아래 보조 이동 묶음 — 맨 위에선 안 뜨고, 내려도 입력줄과 안 겹침", async () => {
+  await open(390, SEED({ at: iso(), turns: [], past: [] }));
+  const over = `(() => { const m = document.getElementById("anav-mini"), f = document.getElementById("wt-form"); if (!m || !m.classList.contains("on")) return { on: false };
+    const a = m.getBoundingClientRect(), b = f.getBoundingClientRect(); return { on: true, hit: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, a: [Math.round(a.top), Math.round(a.bottom)], b: [Math.round(b.top), Math.round(b.bottom)], y: Math.round(scrollY) }; })()`;
+  await ev(`window.scrollTo(0, 0), 1`); await sleep(500);
+  ok(!(await ev(over)).on, "맨 위인데 보조 이동 묶음이 뜸(원래 단추와 두 번)");
+  const maxY = await ev(`document.documentElement.scrollHeight - innerHeight`);
+  for (const y of [30, 45, 60, 120, 400].filter(y => y <= maxY + 1).concat([maxY])) {
+    await ev(`window.scrollTo(0, ${y}), 1`); await sleep(450);
+    const r = await ev(over);
+    ok(!r.on || !r.hit, `${y}px 내렸을 때 보조 이동 묶음이 입력줄을 덮음 ${JSON.stringify(r)}`);
+  }
+  noErrors("이동 묶음");
+});
+
+console.log(`\n${results.filter(r => r[1] === "통과").length}/${results.length} 통과`);
+chrome.close(); server.close();
+process.exit(results.every(r => r[1] === "통과") ? 0 : 1);

@@ -118,8 +118,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "6a48b4c04d"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "px.edit"], only: {"px.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=6a48b4c04d"></script>
+<script>window.BRAINY_VERSION = "bd67ac6435"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "px.edit"], only: {"px.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=bd67ac6435"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -972,6 +972,49 @@ code { font-family: var(--font-num); font-size: 14px; background: var(--sunk); b
   .note { font-size: 16px; padding: 10px; }
 }
 body.work #tabbar { display: none; }
+/* 폰 작업실 — 대화와 입력이 첫 화면의 주인 (2026-12-23 동욱 「대화창이 너무 좁아」 · 390×844 에서 대화 목록 약 100px → 400px 안팎).
+   위 머리(소속 · 기한)는 대화 칸 머리 한 줄에 합치고, 「오늘에 담기」는 대화 칸 아래 한 줄로, 빠른 말 6개는 옆으로 넘기는 한 줄, 쓰는 중엔 빠른 말을 접는다. */
+#wt .wt-head .wt-due { display: none; }
+@media (max-width: 760px) {
+  body.work #tbox { gap: 10px !important; }
+  body.work #tbox > .lhead { display: none; }
+  body.work #tbox > #tday-slot { order: 1; }
+  body.work #tbox > .lnav { order: 2; }
+  body.work .top .back, body.work #sync[data-calm="1"] { display: none; }   /* 「← 프로젝트」는 대화 칸 머리의 프로젝트 이름 · 아래 「태스크 모두」와 같은 곳 — 위 이동(뒤 · 앞 · ⌂)과 겹쳐 두 줄을 먹었다 */
+  body.work .tdaybox { padding: 2px 10px; }
+  body.work .tdaybox p { display: none; }
+  body.work #wt .wt-top { padding: 6px 12px 0; gap: 8px; }
+  body.work #wt .wt-head { gap: 2px 8px; font-size: 12px; }
+  body.work #wt .wt-head .wt-t { order: -1; flex-basis: 100%; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+  body.work #wt .wt-head .wt-k, body.work #wt .wt-head .wt-n, body.work #wt .wt-head .wt-due { display: inline; flex-basis: auto; font-size: 12px; color: var(--g-mut); }
+  body.work #wt .wt-head .wt-due { color: var(--doing); font-weight: 600; }
+  body.work #wt .wt-head a.wt-k { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; color: var(--g-mut); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  body.work #wt .wt-tabs { gap: 8px; padding: 6px 10px 0; }
+  body.work #wt .wt-msgs { padding: 10px 12px; gap: 12px; }
+  body.work #wt .wt-compose { padding: 6px 10px 8px; }
+  body.work #wt .wt-chips { gap: 8px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 -10px 6px; padding: 0 10px; scroll-padding-inline: 10px; }
+  body.work #wt .wt-chips::-webkit-scrollbar { display: none; }
+  body.work #wt .wt-chips .chip { flex: none; white-space: nowrap; }
+  body.work #wt .wt-compose:has(#wt-in:focus) .wt-chips { display: none; }   /* 쓰는 중(화상 키보드)엔 빠른 말 줄을 접어 대화가 보이게 */
+  body.work #wt textarea { max-height: 120px; }
+  body.work #wt .wt-foot { display: none; }   /* 같은 안내는 첫 안내(hello)에 — 폰에서 두 줄을 대화에 돌려준다 */
+  body.work #wt .hello { padding: 10px 12px; }
+}
+/* 지난 대화만 남았을 때 — 빈 안내 대신 이어 보기 (pw-talk.js pwPrev) */
+/* 기록 카드는 처음부터 읽는다. 채팅의 새 답 자동 스크롤과 분리한다. */
+#wt .pw-prev { min-height: 0; overflow-y: auto; overscroll-behavior: contain; grid-auto-rows: max-content; border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: 6px; background: var(--surface); }
+#wt .pw-prev p { margin: 0; }
+#wt .pw-prev .pp-h { font-size: 14px; }
+#wt .pw-prev .pp-r { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+#wt .pw-prev .pp-k { font-size: 12px; font-weight: 700; color: var(--muted); padding-top: 2px; }
+#wt .pw-prev .pp-dec span:last-child { font-weight: 600; }
+#wt .pw-prev .pp-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+#wt .pw-prev .pp-b .btn { min-height: 44px; }
+#wt .pw-prev .pp-s { font-size: 12px; color: var(--muted); }
+#wt .pw-prev details.pp-raw { border: 0; margin: 0; }
+#wt .pw-prev details.pp-raw > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); }
+#wt .pw-prev .pp-t { border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
+#wt .pw-prev .pp-t .tx { font-size: 14px; }
 body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .pgroup > summary .chev { transition: none; } }
 /* 글 크기는 12 · 14 · 16 · 20 네 단계만 (개발팀 UI·UX 기준 §2 · U2 — 2026-12-05 강의 실습 설계 2차에서 맞춤) */
@@ -2334,7 +2377,7 @@ window.WT = (() => {
     Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) { var on = a.getAttribute("data-v") === v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.body.classList.toggle("work", v === "t");   // 작업 모드 — 탭 줄을 숨기고 작업실이 화면 높이를 다 쓴다
     if (v === "t" && D) { var ta = tByName(r.arg); if (ta && ta.ad) { location.replace(tHref(ta)); return; } }
-    if (v === "t") { var t = tByName(r.arg); $("back").setAttribute("href", t && t.project ? "#p/" + enc(t.project) : "#today"); $("back").textContent = t && t.project ? "← " + t.project : "← 오늘"; }
+    if (v === "t") backTo(tByName(r.arg));
     setTimeout(fit, 0);
   }
   window.addEventListener("hashchange", function () { route(); if (D) { render(); window.scrollTo(0, 0); } });
@@ -2438,27 +2481,30 @@ window.WT = (() => {
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   }
 
-  /* ---------- 태스크 작업실 — #t/<이름> ---------- */
+  /* ---------- 태스크 작업실 — #t/<이름> ----------
+     대화 칸(#wt)은 태스크가 바뀔 때만 새로 붙인다. 같은 태스크의 새 자료(소속 · 상태 · 기한 · 완료 기준)는 머리 · 오늘에 담기 · 아래 이동 · 대화 칸 머리를
+     제자리에서 고친다 — 쓰던 글 · 초점 · 고른 탭 · 스크롤이 그대로 (2026-12-23: 전엔 key · 기준 글만 비교해 소속 · 상태가 바뀌어도 옛 것이 남았고,
+     입력 중이면 다른 태스크로 옮겨도 칸이 앞 태스크 것으로 남아 그 태스크에 보낼 수 있었다) ---------- */
   var tSig = "";
   function curTask() { return view() === "t" ? tByName(parse().arg) : null; }
+  function put(id, h) { var e = $(id); if (e && e._h !== h) { e.innerHTML = h; e._h = h; } }
   function renderTask() {
     var t = curTask(), el = $("tbox");
     if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; return; }
-    var sig = t.key + "|" + (t.crit || []).map(function (k) { return k.box + k.t; }).join(",");
-    var typing = document.activeElement && (document.activeElement.id === "wt-in" || document.activeElement.classList.contains("note"));
-    if (sig !== tSig && !typing) {
-      tSig = sig;
-      var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = L[i + 1];
-      el.innerHTML = '<header class="lhead"><div class="meta">' + projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : "") + "</div></header>" +
-        '<div id="tday-slot"></div>' + WT.slot(t.key, pwCfg(t)) +
-        '<nav class="lnav" aria-label="이 프로젝트 다른 태스크"><a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>") + "</nav>";
+    if (t.key !== tSig || !el.querySelector("#wt, .wt-slot")) {
+      tSig = t.key;   // 다른 태스크 — 쓰던 글은 WT 가 칸마다 따로 둔다(DRAFT). 앞 태스크 칸은 떼고 이 태스크 칸으로
+      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(t.key, pwCfg(t)) + '<nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
       WT.mount();
     }
-    var ds = $("tday-slot"), dh = canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t, true) + '<a class="hl" href="../home/#today/day" data-tdayg="1">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "";
-    if (ds && ds._h !== dh) { ds.innerHTML = dh; ds._h = dh; }   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
+    put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));
+    var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = i >= 0 ? L[i + 1] : L[0];
+    put("t-nav", '<a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx && nx !== t ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>"));
+    put("tday-slot", canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t, true) + '<a class="hl" href="../home/#today/day" data-tdayg="1">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "");   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
+    backTo(t);
     WT.paint();
     fit();
   }
+  function backTo(t) { var b = $("back"), h = t && t.project ? "#p/" + enc(t.project) : "#today", x = t && t.project ? "← " + t.project : "← 오늘"; if (b.getAttribute("href") !== h) b.setAttribute("href", h); if (b.textContent !== x) b.textContent = x; }   // 소속이 바뀐 자료가 오면 위 「←」도 새 프로젝트로
 
   function render() { if (!D) return; var v = view(); if (v === "today") { renderToday(); pwBoard(); renderGroups(); } else if (v === "p") renderProj(); else renderTask(); syncLine(); }
 
@@ -2481,7 +2527,8 @@ window.WT = (() => {
   /* 일을 그 태스크로 — 작업실을 열고 그 칸에 말을 넣어 보낸다 */
   function pwGo(t, text) {
     askKey = t.key;
-    if (view() === "t" && curTask() === t) { WT.fill(t.key, text, { send: true }); return; }
+    var ct = view() === "t" ? curTask() : null;   // 같은 태스크인지는 key 로 — 자료가 새로 오면 객체가 바뀌어 === 가 틀린다 (2026-12-23)
+    if (ct && ct.key === t.key) { WT.fill(t.key, text, { send: true }); return; }
     location.hash = "#t/" + enc(t.name);   // 칸을 먼저 보이게 한 뒤 채운다 — 숨은 화면에서 보내면 칸으로 내려가지 못한다
     setTimeout(function () { WT.fill(t.key, text, { send: true }); WT.mount(); }, 60);
   }
@@ -2502,29 +2549,100 @@ window.WT = (() => {
       "  · files·file 은 이 태스크 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다.",
       H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
   }
-  function pwCfg(t) {
-    return { cls: "panel", title: t.name, who: function () { return "Brainy"; }, rules: function () { askKey = t.key; return pwRules(t); },
+  /* 대화 칸 설정 — 태스크는 늘 key 로 최신 자료를 읽는다 (2026-12-23 동욱 폰 문의: 옛 자료 뒤 같은 태스크의 새 소속 · 상태가 들어와도
+     설정이 처음 받은 옛 객체를 붙들고 있어 옛 소속 · 진행으로 보였다 — 머리 · 칩 · 진행 · 노트 · 보낼 규칙 모두 지금 자료로) */
+  function pwCfg(t0) {
+    var key = t0.key, T = function () { return tByKey(key) || t0; };
+    return { cls: "panel", title: t0.name, who: function () { return "Brainy"; }, rules: function () { var t = T(); askKey = t.key; return pwRules(t); },
       head: function () {
-        var c = crit(t), st = stateOf(t);
-        return '<span class="wt-k">' + esc(t.project || "프로젝트 없음") + '</span><b class="wt-t">' + esc(t.name) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");
+        var t = T(), c = crit(t), st = stateOf(t), dc = pwDueShort(t);
+        return (t.project ? '<a class="wt-k" href="#p/' + enc(t.project) + '">' + esc(t.project) + "</a>" : '<span class="wt-k">프로젝트 없음</span>') + '<b class="wt-t">' + esc(t.name) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t) ? " · 넣는 중" : "") + "</span>" +
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "");
       },
-      deco: pwDeco, wait: pwWait, expect: function () { return pwExpect(t); },
-      prog: function () { return pwTodo(t); },
-      book: function () { return pwNote(t); }, bookName: "노트", sideName: "진행",
-      folder: pwPath(t) + "/", reportHint: "태스크를 끝내면 여기 생겨요 — 「보고서 써 줘」",
+      deco: pwDeco, wait: pwWait, expect: function () { return pwExpect(T()); },
+      prog: function () { return pwTodo(T()); },
+      book: function () { return pwNote(T()); }, bookName: "노트", sideName: "진행",
+      get folder() { return pwPath(T()) + "/"; }, reportHint: "태스크를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
-        var done = stateOf(t) === "완료";
+        var t = T(), done = stateOf(t) === "완료";
         return (done ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
           ["지금 어디까지?", "이 태스크 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", true],
           ["30분 한 걸음", "이 태스크에서 오늘 30분 안에 끝낼 한 걸음을 하나만 골라 줘 — 왜 그것인지 한 줄.", "", true],
           ["막힌 곳 같이 보기", "이 태스크가 왜 멈춰 있는지 노트·로그를 보고 막힌 지점을 짚어 줘. 고칠 길 2개를 골라 볼 수 있게.", "", true],
           ["보고서 써 줘", "지금까지 한 것으로 「" + t.name + "」 보고서를 결과 폴더에 써 줘.", "", !!done]]);
       },
-      made: function () { return pwMedia(t); },
-      hello: "<p><b>이 태스크를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 완료 기준을 한 단계씩 직접 하고, 만든 초안·표는 오른쪽 「결과」와 답 아래에 바로 떠요. 완료 기준 체크·상태는 오른쪽 「진행」, 왜 하는지·최근 로그는 「노트」. 밖으로 나가는 일(보내기·게시·결제)은 노란 승인 카드에서 「승인」을 누른 것만 해요.</p>",
-      foot: "체크·상태는 오른쪽 「진행」, 왜·로그는 「노트」(폰은 위 탭). 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
+      made: function () { return pwMedia(T()); },
+      extra: function () { return pwPrev(T()); },   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
+      hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 한 단계씩 하고, 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p>",
+      foot: "체크·상태·로그는 「진행」, 배경은 「노트」. 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
+  function pwDueShort(t) {
+    if (!t.due || !isOpen(t)) return "";
+    var n = days(t.due, today());
+    return n < 0 ? "기한 " + (-n) + "일 지남" : n === 0 ? "오늘까지" : n <= 3 ? "D-" + n : String(t.due).slice(5).replace("-", "/") + "까지";
+  }
+
+  /* ---------- 지난 대화만 남았을 때 (2026-12-23 동욱 「챗도 없고 해왔던 테스트의 맥락도 없고 이상해」) ----------
+     「새 대화」 · /new 로 지난 대화에 넣으면 지금 칸은 비고, 빈 안내만 보였다. 지금 대화가 비었고 지난 대화가 있으면 그 자리에
+     그 대화의 때 · 내 말 · Brainy 답 · 남은 결정 · 최근 결과를 보이고 「원문 보기」 · 「이어서 하기」(입력칸에 채우기만 — 보내기는 내가).
+     지난 대화 문서는 읽기만 한다(지우거나 옮기지 않음). 승인 카드가 있던 대화여도 여기서는 누를 단추를 만들지 않는다. */
+  var PREV_OPEN = {};
+  function pwPastOf(t) { var v = TALKS[t.key]; return v && Array.isArray(v.past) ? v.past.filter(function (p) { return p && Array.isArray(p.turns) && p.turns.length; }) : []; }
+  function pwNowTurns(t) { return WT.cur() === t.key ? WT.turns() : ((TALKS[t.key] || {}).turns || []); }
+  function pwPrevSum(p) {
+    var L = p.turns, me = L.filter(function (x) { return x.role === "user"; }), ais = L.filter(function (x) { return x.role === "assistant"; }), ai = ais[ais.length - 1];
+    var s = WT.state({ turns: L }, pwWait), rep = ai && !ai.wait && !ai.err ? WT.report(ai.content) : null;
+    var say = rep ? (rep.r && rep.r.say) || rep.say.replace(APV, "").trim() : "";
+    return { from: (L[0] || {}).at || p.at, to: (L[L.length - 1] || {}).at || p.at, kept: p.at, me: me[me.length - 1], ai: ai, say: say,
+      dec: s.dec || [], ap: !!s.ap, next: (s.r && s.r.next) || "", stop: s.k === "stop" ? s.why || "멈춤" : "", n: L.length };
+  }
+  function pwPrev(t) {
+    if (pwNowTurns(t).length) return "";
+    var P = pwPastOf(t); if (!P.length) return "";
+    var p = P[0], s = pwPrevSum(p), key = t.key;
+    var files = pwMedia(t).filter(function (m) { return !WM.isLog(m); }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    var st = WM.steps(pwMedia(t)), lt = st[st.length - 1];
+    var row = function (k, v, cls) { return v ? '<p class="pp-r' + (cls ? " " + cls : "") + '"><span class="pp-k">' + k + "</span><span>" + v + "</span></p>" : ""; };
+    var cont = "지난 대화(" + WM.at(s.from) + (s.me ? " 「" + clip(s.me.content, 40) + "」" : "") + ")에서 이어서 해 줘." + (s.say ? " 그때 답: 「" + clip(s.say, 120) + "」" : "") +
+      (s.dec.length ? " 남은 결정: " + s.dec.map(function (d) { return d.q; }).join(" / ") : "") + (s.ap ? " 승인을 기다리던 일은 다시 표로 보여 주고 내 승인을 받아." : "");
+    var raw = p.turns.map(function (x) {
+      var tx = x.role === "user" ? String(x.content || "") : x.wait ? "(답을 받기 전에 멈춤)" : WT.report(x.content).say;
+      return '<div class="pp-t"><b>' + (x.role === "user" ? "나" : "✦ Brainy") + "</b> <span class=\"muted\">" + esc(WM.at(x.at)) + '</span><div class="tx">' + esc(String(tx || "")) + "</div></div>";
+    }).join("");
+    return '<section class="pw-prev" aria-label="지난 대화 이어 보기">' +
+      '<p class="pp-h"><b>지난 대화</b> <span class="muted">· ' + esc(WM.at(s.from)) + (s.to && WM.at(s.to) !== WM.at(s.from) ? " ~ " + esc(WM.at(s.to)) : "") + " · " + s.n + "마디 · " + esc(WM.at(s.kept)) + " 보관</span></p>" +
+      row("내 말", s.me ? "「" + esc(clip(s.me.content, 90)) + "」" : "") +
+      row("Brainy 답", s.say ? esc(clip(s.say, 160)) : s.stop ? "■ " + esc(s.stop) : "") +
+      row("✋ 남은 결정", s.ap ? "승인을 기다리던 일이 있어요 — 여기서는 승인하지 않아요" + (s.dec.length ? " · " : "") + esc(s.dec.map(function (d) { return d.q; }).join(" · ")) : esc(s.dec.map(function (d) { return d.q; }).join(" · ")), "pp-dec") +
+      row("다음", esc(clip(s.next, 120))) +
+      row("최근 결과", lt ? esc(clip([lt.time, lt.step].filter(Boolean).join(" · "), 90)) + (lt.next ? ' <span class="muted">· 다음 ' + esc(clip(lt.next, 60)) + "</span>" : "") : "") +
+      (files.length ? '<div class="pp-f">' + WM.cards(files, "pwprev|" + key, 2, files) + (files.length > 2 ? '<p class="small muted">+' + (files.length - 2) + "개 — 「진행」 탭</p>" : "") + "</div>" : "") +
+      '<div class="pp-b"><button type="button" class="btn primary" data-wt-fill="' + esc(cont) + '">이어서 하기</button></div>' +
+      '<p class="pp-s">요약을 입력칸에 넣어요. 확인하고 보내세요.' + (P.length > 1 ? " 더 앞 대화 " + (P.length - 1) + "개는 아래 「지난 대화」." : "") + "</p>" +
+      '<details class="pp-raw" data-pwraw="' + esc(key) + '"' + (PREV_OPEN[key] ? " open" : "") + "><summary>원문 보기 · " + s.n + "마디</summary>" + raw + "</details></section>";
+  }
+  // 초안이 있으면 덮어쓰지 않고 앞에 이어 보기 요약만 한 번 붙인다.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".pw-prev [data-wt-fill]"), a = $("wt-in");
+    if (!b || !a || !a.value.trim()) return;
+    e.stopPropagation();
+    var intro = b.dataset.wtFill;
+    if (!a.value.startsWith(intro)) WT.fill(WT.cur(), intro + "\n" + a.value);
+    else a.focus();
+  }, true);
+  document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.matches && d.matches("details.pp-raw")) { var k = d.getAttribute("data-pwraw"); if (d.open) PREV_OPEN[k] = 1; else delete PREV_OPEN[k]; } }, true);
+
+  /* 「진행」 탭의 기록 한 줄 — 칸이 다시 그려져도(동기화) 쓰던 글 · 초점을 되살린다 */
+  var NOTE = {}, NOTE_F = "";
+  document.addEventListener("input", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-note"); if (k) NOTE[k] = e.target.value; });
+  document.addEventListener("focusin", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-note"); NOTE_F = k || ""; });
+  document.addEventListener("focusout", function (e) { var el = e.target; if (!(el.getAttribute && el.getAttribute("data-note"))) return; setTimeout(function () { if (el.isConnected) NOTE_F = ""; }, 0); });   // 내가 떠난 것만 — 다시 그려져 떨어진 것은 되살린다
+  if (window.MutationObserver) new MutationObserver(function () {
+    var n = document.querySelector("#tbox .note[data-note]"); if (!n || n._pw) return;
+    n._pw = 1; var k = n.getAttribute("data-note");
+    if (NOTE[k] && !n.value) n.value = NOTE[k];
+    if (NOTE_F === k && document.activeElement !== n && (!document.activeElement || document.activeElement === document.body)) { try { n.focus({ preventScroll: true }); } catch (x) {} }
+  }).observe(document.getElementById("tbox") || document.body, { childList: true, subtree: true });
   /* 오른쪽 「진행」 — 완료 기준(✓ 끝 · 굵게 = 다음 · 누르면 볼트 노트에 체크) + 상태 + 기록 한 줄 */
   function stateSeg(t) {
     var st = stateOf(t), off = canWrite(t) ? "" : " disabled";
@@ -2702,7 +2820,7 @@ window.WT = (() => {
     if (q.busy) { q.again = true; return; }
     q.busy = true; q.again = false;
     DB.collection("taskwork").doc(id).set(JSON.parse(JSON.stringify(TW[id]))).then(function () { delete unsent[id]; }, function () {
-      unsent[id] = true; $("sync").textContent = "인터넷이 끊겨 아직 못 보냈어요 — 다시 연결되면 저절로 보내요.";
+      unsent[id] = true; syncSay("인터넷이 끊겨 아직 못 보냈어요 — 다시 연결되면 저절로 보내요.");
     }).then(function () { q.busy = false; if (q.again) save(id); });
   }
   window.addEventListener("online", function () { Object.keys(unsent).forEach(save); });
@@ -2710,14 +2828,16 @@ window.WT = (() => {
   function addLog(key) {
     var t = tByKey(key), inp = document.querySelector('.note[data-note="' + key + '"]'); if (!t || !inp) return;
     var tx = inp.value.trim().slice(0, 300); if (!tx) { inp.focus(); return; }
-    inp.value = "";
+    inp.value = ""; delete NOTE[key];
     twChange(t, function (cur) { cur.log = cur.log.concat([{ at: new Date().toISOString(), text: tx }]).slice(-20); });
   }
   function syncLine() {
     var n = TASKS.filter(pending).length, at = DATA_AT ? new Date(DATA_AT) : null, p2 = function (x) { return (x < 10 ? "0" : "") + x; };
     var when = at && !isNaN(at) ? (at.toDateString() === new Date().toDateString() ? "" : (at.getMonth() + 1) + "/" + at.getDate() + " ") + p2(at.getHours()) + ":" + p2(at.getMinutes()) : "";
     $("sync").textContent = n ? "볼트에 넣는 중 " + n + "개 — 맥 동기화가 켜져 있으면 몇 초 안에 들어가요" : "● 태스크 목록 " + (when ? when + " 기준" : "받음");
+    $("sync").setAttribute("data-calm", n ? "" : "1");   // 평소 줄 — 폰 작업실에선 숨겨 대화 자리로 (오류 · 넣는 중은 보인다)
   }
+  function syncSay(m) { var e = $("sync"); e.textContent = m; e.removeAttribute("data-calm"); }
   function toast(m) {
     var e = $("pw-toast");
     if (!e) { e = document.createElement("div"); e.id = "pw-toast"; e.setAttribute("role", "status"); document.body.appendChild(e); }
@@ -2747,11 +2867,27 @@ window.WT = (() => {
     var W = document.getElementById("wt"), R = document.documentElement.style;
     if (!W || !W.isConnected || !document.body.classList.contains("work")) { R.removeProperty("--wt-fit"); return; }
     var b = W.querySelector(".wt-body"); if (!b) return;
-    var top = b.getBoundingClientRect().top - W.getBoundingClientRect().top, room = innerHeight - (W.getBoundingClientRect().top + scrollY) - top - 12;
-    R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(900, room))) + "px");
+    var phone = matchMedia("(max-width: 760px)").matches;
+    var writing = phone && document.activeElement === $("wt-in");
+    var height = writing && window.visualViewport ? window.visualViewport.height : innerHeight;
+    var room = height - (b.getBoundingClientRect().top + scrollY) - 12;
+    var min = writing ? Math.min(220, height * 0.75) : phone ? 280 : 340;
+    var fitHeight = Math.round(Math.max(min, Math.min(900, room))) + "px";
+    if (R.getPropertyValue("--wt-fit") !== fitHeight) R.setProperty("--wt-fit", fitHeight);
   }
-  window.addEventListener("resize", fit);
-  if (window.ResizeObserver) new ResizeObserver(function () { fit(); }).observe(document.body);
+  function fitKeyboard() {
+    fit();
+    var a = $("wt-in"), vv = window.visualViewport;
+    if (!a || document.activeElement !== a || !matchMedia("(max-width: 760px)").matches) return;
+    var end = vv ? vv.height + vv.offsetTop : innerHeight;
+    var delta = $("wt-go").getBoundingClientRect().bottom + 10 - end;
+    if (delta > 0) window.scrollBy(0, Math.ceil(delta));
+  }
+  window.addEventListener("resize", fitKeyboard);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", fitKeyboard);
+  document.addEventListener("focusin", function (e) { if (e.target.id === "wt-in") requestAnimationFrame(fitKeyboard); });
+  document.addEventListener("focusout", function (e) { if (e.target.id === "wt-in") requestAnimationFrame(fit); });
+  if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(document.body);
   (function () {   // 맥 동기화 알약을 머리말 안으로
     /* 옮긴 뒤 곧바로 resize 를 한 번 — Brainy 대화(brainy-chat.js lift → topSync)가 ✦ Brainy · 엔진 단추도 바로 머리말로 데려온다.
        안 그러면 최대 1.5초 오른쪽 위 고정 묶음(#bc-top)에 남아, 그사이 스크롤하면 머리말의 동기화 알약을 덮었다(2026-12-18 tests/home 16 · 390 스크롤) */
@@ -2766,23 +2902,23 @@ window.WT = (() => {
     if (first && view() === "t") route();   // 첫 자료가 오면 광고 실습 과 주소를 그쪽으로 넘긴다
     render(); return true;
   }
-  var timer = setTimeout(function () { if (!D) $("sync").textContent = "볼트 태스크를 아직 못 받았어요. 맥 동기화가 꺼져 있을 수 있어요 — ↻ 를 눌러 다시 받아 보세요."; }, 10000);
+  var timer = setTimeout(function () { if (!D) syncSay("볼트 태스크를 아직 못 받았어요. 맥 동기화가 꺼져 있을 수 있어요 — ↻ 를 눌러 다시 받아 보세요."); }, 10000);
   if (window.claude && window.claude.use) {
     window.claude.use("db").then(function (db) {
-      if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
+      if (!db) { clearTimeout(timer); syncSay("로그인하지 않아 볼트 태스크를 읽을 수 없어요."); return; }
       DB = db;
       NX.marks(function (d) { PRIO = d; if (D && view() === "today") renderToday(); });
       WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});
       db.collection("pw.talk").onSnapshot(function (q) {   // 모든 태스크의 대화 — 첫 화면 「내 차례 · 지금 하는 것 · 맡긴 것」
         var o = {}, sn = {};
         q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else o[d.id] = d.data() || {}; });
-        TALKS = o; SEENS = sn; if (D && view() === "today") { renderToday(); pwBoard(); renderGroups(); }
+        TALKS = o; SEENS = sn; if (D && view() === "today") { renderToday(); pwBoard(); renderGroups(); } else if (D && view() === "t") WT.paint();   // 지난 대화 이어 보기는 이 목록을 읽는다
       }, function () {});
       db.doc("pw.data/media").onSnapshot(function (s) { PWM = (s.exists && (s.data() || {}).works) || {}; WT.paint(); }, function () {});
       db.doc("pw.data/main").onSnapshot(function (s) {
         if (apply(s.exists ? s.data() : null)) clearTimeout(timer);
         else if (!D) { $("view-today").hidden = false; $("todays").innerHTML = '<p class="panel empty">볼트에서 프로젝트·태스크를 아직 못 받았어요. 맥 동기화가 켜지면 몇 초 안에 채워져요.</p>'; }
-      }, function (err) { clearTimeout(timer); $("sync").textContent = "볼트 태스크를 읽지 못했어요 (" + ((err && err.code) || "오류") + ")"; });
+      }, function (err) { clearTimeout(timer); syncSay("볼트 태스크를 읽지 못했어요 (" + ((err && err.code) || "오류") + ")"); });
       db.collection("taskwork").onSnapshot(function (q) {
         var o = {};
         q.docs.forEach(function (d) { if (d.id.indexOf("pw-") === 0) o[d.id] = d.data(); });
@@ -2790,7 +2926,7 @@ window.WT = (() => {
         TW = o; render();
       }, function () {});
     });
-  } else { clearTimeout(timer); $("sync").textContent = "로그인 받침을 못 불러왔어요. 새로고침해 주세요."; }
+  } else { clearTimeout(timer); syncSay("로그인 받침을 못 불러왔어요. 새로고침해 주세요."); }
 })();
 </script>
 <script>

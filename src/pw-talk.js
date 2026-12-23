@@ -12,7 +12,8 @@
   /* 일을 그 태스크로 — 작업실을 열고 그 칸에 말을 넣어 보낸다 */
   function pwGo(t, text) {
     askKey = t.key;
-    if (view() === "t" && curTask() === t) { WT.fill(t.key, text, { send: true }); return; }
+    var ct = view() === "t" ? curTask() : null;   // 같은 태스크인지는 key 로 — 자료가 새로 오면 객체가 바뀌어 === 가 틀린다 (2026-12-23)
+    if (ct && ct.key === t.key) { WT.fill(t.key, text, { send: true }); return; }
     location.hash = "#t/" + enc(t.name);   // 칸을 먼저 보이게 한 뒤 채운다 — 숨은 화면에서 보내면 칸으로 내려가지 못한다
     setTimeout(function () { WT.fill(t.key, text, { send: true }); WT.mount(); }, 60);
   }
@@ -33,29 +34,100 @@
       "  · files·file 은 이 태스크 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다.",
       H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
   }
-  function pwCfg(t) {
-    return { cls: "panel", title: t.name, who: function () { return "Brainy"; }, rules: function () { askKey = t.key; return pwRules(t); },
+  /* 대화 칸 설정 — 태스크는 늘 key 로 최신 자료를 읽는다 (2026-12-23 동욱 폰 문의: 옛 자료 뒤 같은 태스크의 새 소속 · 상태가 들어와도
+     설정이 처음 받은 옛 객체를 붙들고 있어 옛 소속 · 진행으로 보였다 — 머리 · 칩 · 진행 · 노트 · 보낼 규칙 모두 지금 자료로) */
+  function pwCfg(t0) {
+    var key = t0.key, T = function () { return tByKey(key) || t0; };
+    return { cls: "panel", title: t0.name, who: function () { return "Brainy"; }, rules: function () { var t = T(); askKey = t.key; return pwRules(t); },
       head: function () {
-        var c = crit(t), st = stateOf(t);
-        return '<span class="wt-k">' + esc(t.project || "프로젝트 없음") + '</span><b class="wt-t">' + esc(t.name) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");
+        var t = T(), c = crit(t), st = stateOf(t), dc = pwDueShort(t);
+        return (t.project ? '<a class="wt-k" href="#p/' + enc(t.project) + '">' + esc(t.project) + "</a>" : '<span class="wt-k">프로젝트 없음</span>') + '<b class="wt-t">' + esc(t.name) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t) ? " · 넣는 중" : "") + "</span>" +
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "");
       },
-      deco: pwDeco, wait: pwWait, expect: function () { return pwExpect(t); },
-      prog: function () { return pwTodo(t); },
-      book: function () { return pwNote(t); }, bookName: "노트", sideName: "진행",
-      folder: pwPath(t) + "/", reportHint: "태스크를 끝내면 여기 생겨요 — 「보고서 써 줘」",
+      deco: pwDeco, wait: pwWait, expect: function () { return pwExpect(T()); },
+      prog: function () { return pwTodo(T()); },
+      book: function () { return pwNote(T()); }, bookName: "노트", sideName: "진행",
+      get folder() { return pwPath(T()) + "/"; }, reportHint: "태스크를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
-        var done = stateOf(t) === "완료";
+        var t = T(), done = stateOf(t) === "완료";
         return (done ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
           ["지금 어디까지?", "이 태스크 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", true],
           ["30분 한 걸음", "이 태스크에서 오늘 30분 안에 끝낼 한 걸음을 하나만 골라 줘 — 왜 그것인지 한 줄.", "", true],
           ["막힌 곳 같이 보기", "이 태스크가 왜 멈춰 있는지 노트·로그를 보고 막힌 지점을 짚어 줘. 고칠 길 2개를 골라 볼 수 있게.", "", true],
           ["보고서 써 줘", "지금까지 한 것으로 「" + t.name + "」 보고서를 결과 폴더에 써 줘.", "", !!done]]);
       },
-      made: function () { return pwMedia(t); },
-      hello: "<p><b>이 태스크를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 완료 기준을 한 단계씩 직접 하고, 만든 초안·표는 오른쪽 「결과」와 답 아래에 바로 떠요. 완료 기준 체크·상태는 오른쪽 「진행」, 왜 하는지·최근 로그는 「노트」. 밖으로 나가는 일(보내기·게시·결제)은 노란 승인 카드에서 「승인」을 누른 것만 해요.</p>",
-      foot: "체크·상태는 오른쪽 「진행」, 왜·로그는 「노트」(폰은 위 탭). 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
+      made: function () { return pwMedia(T()); },
+      extra: function () { return pwPrev(T()); },   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
+      hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 한 단계씩 하고, 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p>",
+      foot: "체크·상태·로그는 「진행」, 배경은 「노트」. 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
+  function pwDueShort(t) {
+    if (!t.due || !isOpen(t)) return "";
+    var n = days(t.due, today());
+    return n < 0 ? "기한 " + (-n) + "일 지남" : n === 0 ? "오늘까지" : n <= 3 ? "D-" + n : String(t.due).slice(5).replace("-", "/") + "까지";
+  }
+
+  /* ---------- 지난 대화만 남았을 때 (2026-12-23 동욱 「챗도 없고 해왔던 테스트의 맥락도 없고 이상해」) ----------
+     「새 대화」 · /new 로 지난 대화에 넣으면 지금 칸은 비고, 빈 안내만 보였다. 지금 대화가 비었고 지난 대화가 있으면 그 자리에
+     그 대화의 때 · 내 말 · Brainy 답 · 남은 결정 · 최근 결과를 보이고 「원문 보기」 · 「이어서 하기」(입력칸에 채우기만 — 보내기는 내가).
+     지난 대화 문서는 읽기만 한다(지우거나 옮기지 않음). 승인 카드가 있던 대화여도 여기서는 누를 단추를 만들지 않는다. */
+  var PREV_OPEN = {};
+  function pwPastOf(t) { var v = TALKS[t.key]; return v && Array.isArray(v.past) ? v.past.filter(function (p) { return p && Array.isArray(p.turns) && p.turns.length; }) : []; }
+  function pwNowTurns(t) { return WT.cur() === t.key ? WT.turns() : ((TALKS[t.key] || {}).turns || []); }
+  function pwPrevSum(p) {
+    var L = p.turns, me = L.filter(function (x) { return x.role === "user"; }), ais = L.filter(function (x) { return x.role === "assistant"; }), ai = ais[ais.length - 1];
+    var s = WT.state({ turns: L }, pwWait), rep = ai && !ai.wait && !ai.err ? WT.report(ai.content) : null;
+    var say = rep ? (rep.r && rep.r.say) || rep.say.replace(APV, "").trim() : "";
+    return { from: (L[0] || {}).at || p.at, to: (L[L.length - 1] || {}).at || p.at, kept: p.at, me: me[me.length - 1], ai: ai, say: say,
+      dec: s.dec || [], ap: !!s.ap, next: (s.r && s.r.next) || "", stop: s.k === "stop" ? s.why || "멈춤" : "", n: L.length };
+  }
+  function pwPrev(t) {
+    if (pwNowTurns(t).length) return "";
+    var P = pwPastOf(t); if (!P.length) return "";
+    var p = P[0], s = pwPrevSum(p), key = t.key;
+    var files = pwMedia(t).filter(function (m) { return !WM.isLog(m); }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    var st = WM.steps(pwMedia(t)), lt = st[st.length - 1];
+    var row = function (k, v, cls) { return v ? '<p class="pp-r' + (cls ? " " + cls : "") + '"><span class="pp-k">' + k + "</span><span>" + v + "</span></p>" : ""; };
+    var cont = "지난 대화(" + WM.at(s.from) + (s.me ? " 「" + clip(s.me.content, 40) + "」" : "") + ")에서 이어서 해 줘." + (s.say ? " 그때 답: 「" + clip(s.say, 120) + "」" : "") +
+      (s.dec.length ? " 남은 결정: " + s.dec.map(function (d) { return d.q; }).join(" / ") : "") + (s.ap ? " 승인을 기다리던 일은 다시 표로 보여 주고 내 승인을 받아." : "");
+    var raw = p.turns.map(function (x) {
+      var tx = x.role === "user" ? String(x.content || "") : x.wait ? "(답을 받기 전에 멈춤)" : WT.report(x.content).say;
+      return '<div class="pp-t"><b>' + (x.role === "user" ? "나" : "✦ Brainy") + "</b> <span class=\"muted\">" + esc(WM.at(x.at)) + '</span><div class="tx">' + esc(String(tx || "")) + "</div></div>";
+    }).join("");
+    return '<section class="pw-prev" aria-label="지난 대화 이어 보기">' +
+      '<p class="pp-h"><b>지난 대화</b> <span class="muted">· ' + esc(WM.at(s.from)) + (s.to && WM.at(s.to) !== WM.at(s.from) ? " ~ " + esc(WM.at(s.to)) : "") + " · " + s.n + "마디 · " + esc(WM.at(s.kept)) + " 보관</span></p>" +
+      row("내 말", s.me ? "「" + esc(clip(s.me.content, 90)) + "」" : "") +
+      row("Brainy 답", s.say ? esc(clip(s.say, 160)) : s.stop ? "■ " + esc(s.stop) : "") +
+      row("✋ 남은 결정", s.ap ? "승인을 기다리던 일이 있어요 — 여기서는 승인하지 않아요" + (s.dec.length ? " · " : "") + esc(s.dec.map(function (d) { return d.q; }).join(" · ")) : esc(s.dec.map(function (d) { return d.q; }).join(" · ")), "pp-dec") +
+      row("다음", esc(clip(s.next, 120))) +
+      row("최근 결과", lt ? esc(clip([lt.time, lt.step].filter(Boolean).join(" · "), 90)) + (lt.next ? ' <span class="muted">· 다음 ' + esc(clip(lt.next, 60)) + "</span>" : "") : "") +
+      (files.length ? '<div class="pp-f">' + WM.cards(files, "pwprev|" + key, 2, files) + (files.length > 2 ? '<p class="small muted">+' + (files.length - 2) + "개 — 「진행」 탭</p>" : "") + "</div>" : "") +
+      '<div class="pp-b"><button type="button" class="btn primary" data-wt-fill="' + esc(cont) + '">이어서 하기</button></div>' +
+      '<p class="pp-s">요약을 입력칸에 넣어요. 확인하고 보내세요.' + (P.length > 1 ? " 더 앞 대화 " + (P.length - 1) + "개는 아래 「지난 대화」." : "") + "</p>" +
+      '<details class="pp-raw" data-pwraw="' + esc(key) + '"' + (PREV_OPEN[key] ? " open" : "") + "><summary>원문 보기 · " + s.n + "마디</summary>" + raw + "</details></section>";
+  }
+  // 초안이 있으면 덮어쓰지 않고 앞에 이어 보기 요약만 한 번 붙인다.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".pw-prev [data-wt-fill]"), a = $("wt-in");
+    if (!b || !a || !a.value.trim()) return;
+    e.stopPropagation();
+    var intro = b.dataset.wtFill;
+    if (!a.value.startsWith(intro)) WT.fill(WT.cur(), intro + "\n" + a.value);
+    else a.focus();
+  }, true);
+  document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.matches && d.matches("details.pp-raw")) { var k = d.getAttribute("data-pwraw"); if (d.open) PREV_OPEN[k] = 1; else delete PREV_OPEN[k]; } }, true);
+
+  /* 「진행」 탭의 기록 한 줄 — 칸이 다시 그려져도(동기화) 쓰던 글 · 초점을 되살린다 */
+  var NOTE = {}, NOTE_F = "";
+  document.addEventListener("input", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-note"); if (k) NOTE[k] = e.target.value; });
+  document.addEventListener("focusin", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-note"); NOTE_F = k || ""; });
+  document.addEventListener("focusout", function (e) { var el = e.target; if (!(el.getAttribute && el.getAttribute("data-note"))) return; setTimeout(function () { if (el.isConnected) NOTE_F = ""; }, 0); });   // 내가 떠난 것만 — 다시 그려져 떨어진 것은 되살린다
+  if (window.MutationObserver) new MutationObserver(function () {
+    var n = document.querySelector("#tbox .note[data-note]"); if (!n || n._pw) return;
+    n._pw = 1; var k = n.getAttribute("data-note");
+    if (NOTE[k] && !n.value) n.value = NOTE[k];
+    if (NOTE_F === k && document.activeElement !== n && (!document.activeElement || document.activeElement === document.body)) { try { n.focus({ preventScroll: true }); } catch (x) {} }
+  }).observe(document.getElementById("tbox") || document.body, { childList: true, subtree: true });
   /* 오른쪽 「진행」 — 완료 기준(✓ 끝 · 굵게 = 다음 · 누르면 볼트 노트에 체크) + 상태 + 기록 한 줄 */
   function stateSeg(t) {
     var st = stateOf(t), off = canWrite(t) ? "" : " disabled";
