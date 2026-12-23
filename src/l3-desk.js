@@ -12,8 +12,9 @@
    focus = 그 L3 목표를 바로 겨냥한 미션 이름(예: 학습 L3 의 워크숍 — 한 허브에 다른 학습 미션이 섞여 있음). 맞는 미션을 허브 안 맨 앞에 두고
    「L3 목표 미션」으로 표시, 다음 행동도 그 미션 태스크부터. 없으면 차례 그대로.
    ELSEWHERE = 이미 관제 앱이 있는 L3 — 그 앱을 그대로 쓴다(이 앱은 링크만, 화면을 다시 만들지 않는다).
-   지표 근거(metricHas) = 지금 값이 실제 숫자(0 포함)이고 asOf 가 실제 날짜(YYYY-MM-DD)일 때만. 「미확인」 · 「-」 · 빈칸 · 틀린 날짜는 미확인 쪽.
-   미션 없는 허브 = 일부러 비워 둔 허브일 수 있다 — 「정해지지 않았다」고 단정하지 않고, 이 앱이 셀 미션이 없다는 것만 말한다.
+   지표 근거(metricHas) = 지금 값 전체가 숫자 꼴(정수 · 세 자리 쉼표 · 소수, 0 포함) + 정해 둔 단위(UNITS)이고 asOf 가 달력 날짜(또는 바른 ISO 시각)일 때만.
+     「미확인」 · 「-」 · 빈칸 · 「3곳(추정)」 같은 꼬리말 · 틀린 쉼표 · 틀린 날짜는 미확인 쪽.
+   미션 없는 허브 = 「## 미션」 절을 일부러 비워 둔 허브일 수 있다 — 절이 없다거나 정해지지 않았다고 단정하지 않고 「현재 연결된 미션이 없어요」만 말한다.
    shortcut: 자리 · 이어지는 앱 표가 코드에 있다 — 사업 운영 정본 JSON 이 /log 확인으로 생기면 그쪽으로 옮길지 정한다. ---------- */
 var DESK = (function () {
   var L3m = typeof L3 !== "undefined" ? L3 : (typeof require === "function" ? require("./home-l3.js") : null);
@@ -50,17 +51,23 @@ var DESK = (function () {
   function hubRank(h) { var s = String((h && h.st) || ""); return /진행/.test(s) ? 0 : /구상|할일/.test(s) ? 1 : /보류/.test(s) ? 2 : 3; }
   function page(id) { return PAGES.filter(function (p) { return p.id === id; })[0] || null; }
   function pageOfL3(k) { return PAGES.filter(function (p) { return p.l3 === k; })[0] || null; }
-  /* 지표 지금 값 — 실제 숫자만(0 · "0" · "3곳" 은 됨, 「미확인」 · 「-」 · 「—」 · 빈칸 · null · "3?" 은 안 됨) */
+  /* 지표 지금 값 — 숫자 전체가 바른 꼴일 때만: 정수 · 세 자리 쉼표(1,200) · 소수(2.5) + (띄어도 되는) 단위 하나(UNITS 목록 그대로).
+     「3곳(추정)」 · 「3미확인」 · 「3 추정」 · 「1,,2」 · 「1,20」 · 「3?」 같은 꼬리말 · 틀린 쉼표는 미확인 쪽. 0 · "0" · "0곳" 은 근거. */
+  var UNITS = ["곳", "명", "원", "천원", "만원", "억원", "회", "번", "개", "건", "편", "권", "점", "일", "주", "개월", "분", "시간", "kg", "g", "cm", "km", "%"];
+  var NUM = new RegExp("^[+-]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?(?:\\s?(?:" + UNITS.join("|") + "))?$");
   function realNow(v) {
     if (typeof v === "number") return isFinite(v);
-    if (typeof v !== "string") return false;
-    return /^[+-]?\d[\d,]*(\.\d+)?(\s*[^\d\s?？~]{0,6})?$/.test(v.trim());
+    return typeof v === "string" && NUM.test(v.trim());
   }
-  /* 지표 날짜 — 달력에 있는 YYYY-MM-DD(뒤에 시각이 붙어도 됨)만 */
+  /* 지표 날짜 — 달력에 있는 YYYY-MM-DD, 또는 그 뒤에 바른 ISO 시각(T시:분[:초[.소수]] + Z 나 ±시:분)만. 「2026-01-01 쯤」 · 「2026-01-01T25:00」 은 안 됨 */
+  var DAY = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(?:Z|[+-](\d{2}):?(\d{2}))?)?$/;
   function realDay(v) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(String(v == null ? "" : v).trim()); if (!m) return false;
+    if (typeof v !== "string") return false;
+    var m = DAY.exec(v.trim()); if (!m) return false;
     var y = +m[1], mo = +m[2], d = +m[3], t = new Date(Date.UTC(y, mo - 1, d));
-    return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return false;
+    if (m[4] != null && (+m[4] > 23 || +m[5] > 59 || (m[6] != null && +m[6] > 59))) return false;
+    return m[7] == null || (+m[7] <= 14 && +m[8] <= 59);
   }
   function metricHas(m) { return !!m && realNow(m.now) && realDay(m.asOf); }
 
@@ -110,10 +117,12 @@ var DESK = (function () {
         if (m.closed) yes.push({ t: "「" + m.name + "」 끝낸 태스크 " + m.closed + "개", src: "볼트 태스크 완료 기록", hub: h.name });
         if (m.unknown) no.push({ t: "「" + m.name + "」 태스크 " + m.unknown + "개 상태", why: "미션에 적혔지만 열린 목록 · 완료 · 보관 어디에도 없어요(이름이 다르거나 다른 프로젝트 소속).", hub: h.name });
       });
-      if (!h.missions.length && /진행/.test(h.st)) note.push({ t: "「" + h.name + "」 미션", why: "허브에 「## 미션」 절이 없어 이 앱이 세는 미션은 없어요. 일부러 비워 둔 허브면 그대로 둬도 돼요.", hub: h.name });
+      if (!h.missions.length && /진행/.test(h.st)) note.push({ t: "「" + h.name + "」 미션", why: "현재 연결된 미션이 없어요. 일부러 비워 둔 거라면 그대로 둬도 돼요.", hub: h.name });
       h.metrics.forEach(function (m) {
         if (metricHas(m)) yes.push({ t: m.label + " " + String(m.now).trim() + (m.goal != null && m.goal !== "" ? " / " + m.goal : "") + (m.unit ? " " + m.unit : ""), src: "프로젝트 지표 · " + String(m.asOf).trim(), hub: h.name });
-        else no.push({ t: m.label, why: !realNow(m.now) ? "지표 칸에 지금 값(숫자)이 없어요." : "지표 칸의 날짜가 없거나 날짜 모양이 아니에요.", hub: h.name });
+        else no.push({ t: m.label, why: realNow(m.now) ? "지표 칸의 날짜가 없거나 날짜 모양이 아니에요."
+          : m.now == null || String(m.now).trim() === "" ? "지표 칸에 지금 값(숫자)이 없어요."
+          : "지금 값이 확정된 숫자 꼴이 아니에요 — 「추정」 같은 꼬리말 · 틀린 쉼표 · 정해 두지 않은 단위는 근거로 안 봐요.", hub: h.name });
       });
     });
     open.forEach(function (t) { if (t.total && t.done) yes.push({ t: "「" + t.title + "」 완료 기준 " + t.done + "/" + t.total, src: "태스크 노트 체크", hub: t.proj }); });
@@ -133,6 +142,6 @@ var DESK = (function () {
         stats: m.stats, next: m.next[0] || null, unconfirmed: m.no.length };
     });
   }
-  return { PAGES: PAGES, ELSEWHERE: ELSEWHERE, page: page, pageOfL3: pageOfL3, model: model, overview: overview, tkey: tkey, metricHas: metricHas };
+  return { PAGES: PAGES, ELSEWHERE: ELSEWHERE, UNITS: UNITS, page: page, pageOfL3: pageOfL3, model: model, overview: overview, tkey: tkey, metricHas: metricHas };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = DESK;

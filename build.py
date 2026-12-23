@@ -369,14 +369,23 @@ emit("hub", "전체 현황", "전체 현황", ("#F2F2F5", "#101116"),
 # 재료는 snapshot/main(맥 dash_sync.py — 볼트 L3 · 허브 미션 · 열린 태스크) 하나, 읽기 전용. 규칙은 홈과 같은 home-l3.js · home-mission.js.
 # 공개 대비 — 조립 결과에서 실명 · 사용자 말 인용을 뺀다. 공통 파일(브라우저 공통 · Brainy 대화창 · home-l3/mission 등)은 그대로 두고
 # 이 앱의 조립 결과에만 적용한다. 다른 앱 출력은 바뀌지 않는다. 시험: tests/l3/run.mjs 「공개 대비」.
-_PUB_NAME = "\uB3D9\uC6B1"   # 실명 — 원본에 글자로 두지 않는다
+# 이름은 원본에 따로 적지 않고, 이름이 조립 결과로 들어오는 공통 대화창(src/brainy-chat.js)의 인사 「<이름> 님, 무엇을 도와드릴까요?」에서 읽는다.
+# 지우고 남은 괄호 · 「·」 정리는 지운 자리에서만 한다 — 페이지 전체의 공백 · 기호는 건드리지 않는다.
+_PUB = re.search(r'"([^"\s]+) 님, 무엇을 도와드릴까요', BRAINY_CHAT)
+_PUB_NAME = _PUB.group(1) if _PUB else ""
+if not _PUB_NAME:
+    print("⚠ L3 관제 public_scrub: brainy-chat.js 인사에서 이름을 못 찾음 — 조립 결과를 손질하지 않음 (tests/l3/run.mjs 「공개 대비」가 잡는다)")
 def public_scrub(page):
-    n = _PUB_NAME
-    page = re.sub(r"[ \t]*" + n + r"\s*「[^」\n]*」(?:\s*→\s*「[^」\n]*」)*", "", page)   # 이름 + 그 말 인용(→ 로 이어진 것까지)
-    page = re.sub(r"(\d{4}-\d{2}-\d{2})\s+" + n + r"(?=[:)\s])", r"\1", page)               # (날짜 이름) → (날짜)
-    page = re.sub(r"[ \t]*·[ \t]*\)", ")", page.replace("( ", "("))                             # 지우고 남은 「 ·)」
-    for a, b in ((n + " 님, ", ""), (n + "에게", "사용자에게"), (n + "이 ", "사용자가 "), (n + "은 ", "사용자는 "), (n + "과 ", "사용자와 "),
-                 (n + "을 ", "사용자를 "), (n + "의 ", "사용자의 "), (n, "사용자")):
+    if not _PUB_NAME:
+        return page
+    n, q = re.escape(_PUB_NAME), r"「[^」\n]*」(?:\s*→\s*「[^」\n]*」)*"   # q = 그 말 인용(→ 로 이어진 것까지)
+    page = re.sub(r"\([ \t]*" + n + r"\s*" + q + r"[ \t]*(?:·[ \t]*)?", "(", page)   # (이름 「말」 · 나머지) → (나머지)
+    page = re.sub(r"[ \t]*·[ \t]*" + n + r"\s*" + q + r"(?=[ \t]*\))", "", page)     # (… · 이름 「말」) → (…)
+    page = re.sub(r"[ \t]*" + n + r"\s*" + q, "", page)                                 # 그 밖의 이름 + 말 인용
+    page = re.sub(r"(\d{4}-\d{2}-\d{2})\s+" + n + r"(?=[:)\s])", r"\1", page)          # (날짜 이름) → (날짜)
+    m = _PUB_NAME
+    for a, b in ((m + " 님, ", ""), (m + "에게", "사용자에게"), (m + "이 ", "사용자가 "), (m + "은 ", "사용자는 "), (m + "과 ", "사용자와 "),
+                 (m + "을 ", "사용자를 "), (m + "의 ", "사용자의 "), (m, "사용자")):
         page = page.replace(a, b)
     return page
 

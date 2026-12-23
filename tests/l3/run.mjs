@@ -18,7 +18,7 @@ const iso = (ms = 0) => new Date(Date.now() + ms).toISOString();
 const MIS = (...xs) => "## 미션\n" + xs.join("\n");
 const MAIN = {
   tasksUpdatedAt: iso(-600000),
-  projects: [{ name: "가상 도매", short: "도매", metrics: [{ label: "가상 지표", now: null, goal: 10, unit: "곳", asOf: "" }] }],
+  projects: [{ name: "가상 도매", short: "도매", metrics: [{ label: "가상 지표", now: null, goal: 10, unit: "곳", asOf: "" }, { label: "가상 추정 지표", now: "3곳(추정)", goal: 10, asOf: "2026-12-23" }] }],
   l3: { period: "가상 분기", at: iso(-120000),
     list: [{ key: "채널운영", goal: "가상 채널 목표" }, { key: "광고운영", goal: "가상 광고 목표" }, { key: "사업운영", goal: "가상 거래처 목표 — 꾸민 글", role: "③ 가상 역할" },
       { key: "학습", goal: "가상 모임 목표" }, { key: "여자친구 사귀기", goal: "가상 관계 목표 — 아주 긴 문장으로 줄바꿈이 잘 되는지 보려고 일부러 길게 적은 꾸민 목표 글" }],
@@ -26,7 +26,7 @@ const MAIN = {
       "가상 도매": { l3: "사업운영", st: "진행", mis: MIS("### 방문 준비 마치기", "- [[T-가상 팜플렛 만들기]]", "- [[T-가상 끝난 일]]", "### 시험 주문까지", "- [[T-가상 식당 고르기]]"), mc: { "방문 준비 마치기": { d: 1 } } },
       "가상 관제 허브": { l3: "사업운영", st: "진행", mis: "" },
       "가상 배움": { l3: "학습", st: "진행", mis: MIS("### 첫 모임 열기", "- [[T-가상 모임 초대 문구]]") },
-      "가상 관계 허브": { l3: "여자친구 사귀기", st: "진행", mis: "" },
+      "가상 관계 허브": { l3: "여자친구 사귀기", st: "진행", mis: MIS() },   // 실제 관계 허브처럼 「## 미션」 절은 있고 일부러 비어 있음
       "가상 공연": { l3: "여자친구 사귀기", st: "진행", due: "2026-12-31", mis: "" },
       "가상 채널": { l3: "채널운영", st: "진행" }
     } },
@@ -120,6 +120,7 @@ for (const w of [390, 320, 1280]) {
     ok(/「방문 준비 마치기」 끝낸 태스크 1개/.test(s) && s.includes("완료 기준 1/3"), "근거 두 가지");
     ok(s.includes("「가상 관제 허브」 미션") && s.includes("가상 지표"), "미션 없는 허브(참고) · 빈 지표(미확인)");
     ok(!/거래처[^\n]*\d+\s*곳/.test(s.replace("가상 지표", "")), "거래처 수를 지어내지 않음");
+    ok(await ev(`[...document.querySelectorAll("#ev li")].filter(li => li.textContent.includes("가상 추정 지표")).every(li => li.querySelector(".mark.no")) && !document.querySelector("#ev").textContent.includes("3곳(추정)")`), "「3곳(추정)」 은 근거가 아니라 미확인");
     const pw = await ev(`document.querySelector('#next a[href^="../pw/#t/"]').getAttribute("href")`);
     ok(pw === "../pw/#t/" + encodeURIComponent("가상 팜플렛 만들기"), "작업실 주소 " + pw);
     ok(await ev(`document.querySelector('#tabbar a.on').dataset.v === "biz" && document.querySelector("#title").textContent === "사업 운영"`), "탭 · 제목");
@@ -135,7 +136,8 @@ await t("학습 · 관계 자리 — 각각 주소로 열림 · 미션 없는 �
   await open(390, "#rel", SEED);
   s = await text();
   ok(s.includes("「가상 관계 허브」 미션") && s.includes("「가상 공연」 미션") && s.includes("가상 곡 두 개 들어 보기"), "관계");
-  ok(/참고 2/.test(s) && /· 참고/.test(s) && !/정해지지 않았/.test(s), "미션 없는 허브는 참고 — 단정하지 않음");
+  ok(/참고 2/.test(s) && /· 참고/.test(s) && !/정해지지 않았|절이 없/.test(s), "미션 없는 허브는 참고 — 단정하지 않음");
+  ok((s.match(/현재 연결된 미션이 없어요\./g) || []).length === 2, "안내는 「현재 연결된 미션이 없어요.」");
   ok(await ev(`[...document.querySelectorAll("#ev .mark.info")].length === 2 && ![...document.querySelectorAll("#ev .mark.no")].some(e => /가상 관계 허브|가상 공연/.test(e.parentElement.textContent))`), "참고 표시는 미확인과 따로");
   ok(await ev(`!!document.querySelector('.apps a[href="../bigrock/"]')`), "큰바위 훈련기 링크");
   await layoutOk("관계"); ok(!logs.length, logs.join(" | ")); await shot("rel-390");
@@ -155,11 +157,16 @@ await t("읽기 전용 — 열고 탭을 옮겨도 서버에 쓰지 않음", asy
   const n = await ev(`(window.__FAKELOG || []).filter(x => /upsert|insert|update|delete/i.test(JSON.stringify(x)) && /snapshot|l3|desk/.test(JSON.stringify(x))).length`);
   ok(n === 0, "쓰기 " + n);
 });
-await t("공개 대비 — 조립 결과에 실명 · 실명 뒤 말 인용이 없음", async () => {
-  const html = readFileSync(join(REPO, "l3", "index.html"), "utf8"), NM = "\uB3D9\uC6B1";
+await t("공개 대비 — 조립 결과에 실명 · 실명 뒤 말 인용이 없음 · 지운 자리 밖은 그대로", async () => {
+  // 이름은 build.py 와 같은 공통 출처(공통 대화창 인사 「<이름> 님, 무엇을 도와드릴까요?」)에서 읽는다 — 시험에도 따로 적지 않는다
+  const chat = readFileSync(join(REPO, "src", "brainy-chat.js"), "utf8"), mm = /"([^"\s]+) 님, 무엇을 도와드릴까요/.exec(chat);
+  ok(mm, "공통 대화창 인사에서 이름을 못 찾음 — build.py public_scrub 도 손질을 못 함");
+  const html = readFileSync(join(REPO, "l3", "index.html"), "utf8"), NM = mm[1];
   ok(!html.includes(NM), "실명 " + (html.split(NM).length - 1) + "곳");
   ok(!/님, 무엇을 도와드릴까요/.test(html), "인사에 이름 자리");
   for (const f of ["l3.html", "l3-desk.js", "l3-brainy.js"]) ok(!readFileSync(join(REPO, "src", f), "utf8").includes(NM), "원본 " + f);
+  // 이름이 없는 원본은 조립 결과에 글자 하나 안 바뀌고 들어감 — 페이지 전체 공백 · 기호 치환이 없다는 것
+  for (const f of ["l3-desk.js", "l3-brainy.js"]) ok(html.includes(readFileSync(join(REPO, "src", f), "utf8").trim()), "원본 그대로 " + f);
 });
 P.close(); chrome.close(); server.close();
 console.log(`\n${pass} 통과 · ${fail} 실패`);
