@@ -49,7 +49,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .two>.col{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media (min-width:1000px){.two{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
 /* 폰 · 좁은 화면: 한 줄로 — 머리 → 다음 행동 → 근거/미확인 → 미션과 태스크 → 이어지는 앱 (근거가 미션 목록 밑에 묻히지 않게) */
-@media (max-width:999px){.two>.col{display:contents}.two>.col>#hubs{order:4}.two>.col>.apps-card{order:5}.two>.col>.head{order:1}.two>.col>#next{order:2}.two>.col>#ev{order:3}}
+@media (max-width:999px){.two>.col{display:contents}.two>.col>#hubs{order:4}.two>.col>.apps-card{order:5}.two>.col>.head{order:1}.two>.col>#next{order:2}.two>.col>#ev{order:3}.two>.col>#wo{order:3}}
 /* 머리 카드 — 주제 · 목표 · 기간 · 숫자 */
 .head h2{margin-bottom:4px}
 .head .goal{font-size:20px;font-weight:700;line-height:1.35}
@@ -99,6 +99,22 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 .tk .tx a{font-weight:600;display:inline-flex;align-items:center;min-height:32px;line-height:1.35;overflow-wrap:anywhere}
 .tk .tx span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
 .pill.doing{color:var(--accent);border-color:var(--accent)}.pill.hold{border-style:dashed}
+/* 운동 실제 수행 (관계 성장) — 오늘 실행 · 계획 · 루틴 카운트 · 최근 7일 · 턱걸이 */
+.wo-sec{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.wo-sec:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.wo-sec h3{font-size:16px;margin:0 0 8px}
+.wo-row{display:flex;gap:10px;align-items:flex-start;padding:6px 0;min-width:0}
+.wo-row .tx{flex:1;min-width:0}
+.wo-row .tx b{display:block;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.wo-row .tx>span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.wo-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:4px 0 8px}
+.wo-day{background:var(--surface-2);border-radius:10px;padding:6px 2px;text-align:center;min-width:0;border:1.5px solid transparent}
+.wo-day b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.wo-day span{display:block;font-size:14px;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.wo-day.on{border-color:var(--s-ok)}.wo-day.on span{color:var(--s-ok);font-weight:700}
+.wo-day.chk{border-color:var(--s-warn);border-style:dashed}
+.wo-day.unk{border-color:var(--line);border-style:dotted}
+.wo-big{font-size:20px;font-weight:700;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 /* 한눈에 L3 카드 */
 .l3c{display:flex;flex-direction:column;gap:6px}
 .l3c .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
@@ -122,7 +138,7 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 #tabbar a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media (max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}#bsync-slot #bsync{max-width:132px}.hubin{padding-left:8px}}
 @media (max-width:360px){#bsync-slot #bsync{max-width:120px}}
-@media (pointer:coarse){.nx .acts a,.tk .tx a,#view .btn{min-height:44px}.ev .tx a{display:flex;align-items:center;width:fit-content;min-height:44px}.foot a{display:inline-flex;align-items:center;min-height:44px}}   /* 터치 누를 곳 44px (앱 규칙 「만들 때」 18) */
+@media (pointer:coarse){#wo .btn,.nx .acts a,.tk .tx a,#view .btn{min-height:44px}.ev .tx a{display:flex;align-items:center;width:fit-content;min-height:44px}.foot a{display:inline-flex;align-items:center;min-height:44px}}   /* 터치 누를 곳 44px (앱 규칙 「만들 때」 18) */
 </style>
 
 <div class="wrap">
@@ -149,7 +165,26 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 /*@include home-l3.js*/
 /*@include home-mission.js*/
 /*@include l3-desk.js*/
+/*@include workout-log.js*/
+/*@include workout-plan.js*/
+/*@include home-routine.js*/
+/*@include l3-workout.js*/
 let MAIN = null, loaded = false;
+/* 운동 실제 수행 — 관계 성장 자리를 열 때만 문서 9개(checks 7일 · ps.plan 오늘 · marks/routines)를 하나씩 읽는다. 쓰지 않는다.
+   WO.st: "" 아직 · "loading" · "ok"(읽음 — 못 읽은 날은 날마다 ?) · "nologin"(로그인 안 함) · "off"(하나도 못 읽음) */
+let HAVE_DB = false, WO = { st: "", at: 0, docs: null };
+async function loadWorkout(force) {
+  const pg = DESK.page(route().v);
+  if (!pg || !pg.workout || WO.st === "loading") return;
+  if (!force && WO.at && Date.now() - WO.at < 60000) return;   /* 1분 안에 다시 열면 그대로 — 되풀이 한도 (앱 규칙 「만들 때」 31) */
+  if (!HAVE_DB || !(window.BRAINY && BRAINY.fetch)) { WO = { st: "nologin", at: Date.now(), docs: null }; render(); return; }
+  WO = { st: "loading", at: WO.at, docs: WO.docs }; render();
+  const now = new Date(), ps = WODESK.paths(now), docs = {};
+  await Promise.all(ps.map(p => BRAINY.fetch(p).then(d => { docs[p] = { ok: true, doc: d }; }, () => { docs[p] = { ok: false }; })));
+  WO = { st: "ok", at: Date.now(), docs, now };
+  render();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadWorkout(false); });
 const $ = id => document.getElementById(id);
 const enc = s => encodeURIComponent(s);
 const TABS = [{ v: "now", icon: "◎", name: "한눈에" }].concat(DESK.PAGES.map(p => ({ v: p.id, icon: p.icon, name: p.tab })));
@@ -201,6 +236,61 @@ function evCard(m) {
     + (m.note.length ? `<p class="evh">참고 ${m.note.length}</p><ul class="ev">${m.note.map(x => li(x, false, true)).join("")}</ul>` : "")
     + `<p class="small muted" style="margin-top:12px">근거는 볼트 기록(태스크 완료 · 체크 · 지표 값)만 세요. 목표 수는 근거가 오기 전까지 숫자로 그리지 않아요(0으로도).</p></section>`;
 }
+function woCard() {
+  const head = `<section class="card" id="wo"><h2>💪 운동 실제 수행 — 운동 자세 · 홈 운동 기록</h2>`;
+  const links = `<div class="btns"><a class="btn primary" href="../pose/#today">운동 자세 열기 →</a><a class="btn" href="../pose/#log">세트 기록 보기 →</a>${WO.st === "ok" || WO.st === "off" ? `<button type="button" class="btn" id="wo-re">↻ 다시 읽기</button>` : ""}</div>`;
+  const tail = `<p class="small muted" style="margin-top:12px">읽기만 해요 — 기록은 운동 자세 앱 · 홈에서 해요. 세트 기록과 루틴 카운트는 출처가 달라(카메라 세트는 둘 다에 들어가요) 더하지 않아요.</p>`;
+  if (WO.st === "nologin") return head + `<div class="wo-row"><span class="mark no">? 미연결</span><span class="tx"><b>운동 기록을 읽지 못했어요</b><span>로그인하지 않아 기록을 볼 수 없어요. 로그인하면 오늘 세트 · 최근 7일 · 턱걸이 실적이 여기 보여요(기록이 없다는 뜻이 아니에요).</span></span></div>` + links + `</section>`;
+  if (WO.st !== "ok" || !WO.docs) return head + `<p class="muted">운동 기록을 불러오는 중이에요…</p>` + links + `</section>`;
+  const m = WODESK.model({ now: WO.now, docs: WO.docs, main: MAIN, has: DESK.metricHas });
+  if (!m || m.state === "off") return head + `<div class="wo-row"><span class="mark no">? 미연결</span><span class="tx"><b>운동 기록을 읽지 못했어요</b><span>서버 연결이 안 돼 기록이 있는지 모르는 상태예요(기록 없음과 달라요). 연결을 확인하고 다시 읽어요.</span></span></div>` + links + `</section>`;
+  const md = d => { const p = d.split("-"); return +p[1] + "/" + +p[2]; };
+  const wd = d => { const p = d.split("-"); return "일월화수목금토"[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
+  const kgTx = x => { const k = x.kgs.filter(v => v > 0); return k.length ? k.map(v => WOLOG.kgStr(v)).join("·") + "kg" : "맨몸"; };
+  const exRow = x => `<div class="wo-row"><span class="mark">✓ 실행</span><span class="tx"><b>${esc(x.ex)} · ${x.sets}세트 · ${x.reps}회</b><span>세트별 ${esc(x.list.join(" · "))}회 · ${esc(kgTx(x))}</span></span></div>`;
+  const T = m.today;
+  /* ① 오늘 — 실행(세트 기록) / 계획 / 루틴 카운트 */
+  let today = `<div class="wo-sec"><h3>오늘 ${md(T.date)} (${wd(T.date)})${T.ok && T.sets ? ` · <span class="num">${T.sets}세트 ${T.reps}회</span>` : ""}</h3>`;
+  if (!T.ok) today += `<div class="wo-row"><span class="mark no">? 미확인</span><span class="tx"><b>오늘 기록을 읽지 못했어요</b><span>다시 읽기를 눌러요 — 기록 없음과 달라요.</span></span></div>`;
+  else {
+    const P = m.plan, rows = P ? P.rows : [];
+    if (rows.length) today += `<p class="evh">계획 ${rows.length}${P.name ? " · " + esc(P.name) : ""}${P.started ? " · 시작함" : ""}</p>` + rows.map(r => {
+      const st = r.doneSets ? `실행 ${r.doneSets}세트 · ${r.doneReps}회 (${r.list.join(" · ")})` : "아직 세트 기록 없음";
+      return `<div class="wo-row"><span class="mark${r.doneSets ? "" : " info"}">${r.doneSets ? "✓ 실행" : "· 계획"}</span><span class="tx"><b>${esc(r.ex)}</b><span>계획 ${esc(r.aims.map(a => a.aim + "(" + a.src + ")").join(" · "))}</span><span>${esc(st)}</span></span></div>`; }).join("");
+    else today += `<p class="small muted">오늘 계획이 없어요 — 홈 「운동 루틴 먼저 정하기」나 운동 자세 「오늘」에 넣으면 계획과 실행을 나눠 보여요.${m.planOk ? "" : " (운동 자세 오늘 계획은 읽지 못했어요)"}</p>`;
+    const extra = P ? P.extra : T.ex;
+    if (extra.length) today += `<p class="evh">${rows.length ? "계획 밖 실행" : "실행"} ${extra.length}</p>` + extra.map(exRow).join("");
+    if (!T.ex.length) today += `<div class="wo-row"><span class="mark info">· 기록 없음</span><span class="tx"><b>오늘 세트 기록이 아직 없어요</b><span>${T.checkOnly ? "홈 「운동」 체크만 있어요 — 종목 · 세트 · 횟수는 안 적혔어요." : "운동 자세 앱 「세트 끝」이나 홈 운동 칸에 적으면 여기 보여요."}</span></span></div>`;
+    if (T.raw) today += `<p class="small muted">읽지 못한 줄 ${T.raw}개 — 홈 운동 칸 글 모양이 달라 세트로 못 셌어요.</p>`;
+    const R = m.routines;
+    if (R && R.length) today += `<p class="evh">루틴 카운트 ${R.length} — 세트 기록과 따로 셈</p>` + R.map(r => `<div class="wo-row"><span class="mark${r.done ? "" : " info"}">${r.done ? "✓ 목표" : "· 카운트"}</span><span class="tx"><b>${esc(r.title)} · ${r.count}${r.goal ? " / " + r.goal : ""}${esc(r.unit)}</b><span>${r.poseEx ? "운동 자세 「" + esc(r.poseEx) + "」 연결 — 그 세트는 위 실행에도 있어요" : "직접 센 수"}</span></span></div>`).join("");
+    else if (!m.routinesOk) today += `<p class="small muted">루틴 목록을 읽지 못해 루틴 카운트는 빼고 보여요.</p>`;
+  }
+  today += `</div>`;
+  /* ② 최근 7일 */
+  const W = m.week, days = W.days.slice().reverse();
+  const week = `<div class="wo-sec"><h3>최근 7일 · 운동한 날 <span class="num">${W.worked}/${W.read}</span>일${W.missing ? ` <span class="small muted">(못 읽은 날 ${W.missing})</span>` : ""}</h3>`
+    + `<div class="wo-week" role="list" aria-label="최근 7일 날마다 세트 수">${days.map(d => `<div role="listitem" class="wo-day ${!d.ok ? "unk" : d.worked ? "on" : d.checkOnly ? "chk" : ""}" title="${d.ok ? d.worked ? d.sets + "세트 " + d.reps + "회" : d.checkOnly ? "체크만 — 세트 기록 없음" : "기록 없음" : "못 읽음"}"><b>${wd(d.date)} ${md(d.date)}</b><span>${!d.ok ? "?" : d.worked ? d.sets + d.raw : d.checkOnly ? "✓" : "–"}</span></div>`).join("")}</div>`
+    + `<p class="small muted">숫자 = 그날 세트 수 · ✓ = 홈 체크만(세트 기록 없음, 운동한 날로 안 셈) · – = 기록 없음 · ? = 못 읽음</p>`
+    + (W.days.some(d => d.ok && d.worked) ? `<p class="small" style="margin-top:6px">${esc(days.filter(d => d.ok && d.worked).map(d => md(d.date) + " " + d.ex.map(x => x.ex).join("·")).join(" / "))}</p>` : "") + `</div>`;
+  /* ③ 턱걸이 — 실적(세트 기록) · 목표 근거(프로젝트 지표) */
+  const P = m.pull;
+  let pull = `<div class="wo-sec"><h3>턱걸이 — 최근 7일 실적과 목표 근거</h3>`;
+  if (P.sets) {
+    pull += `<div class="wo-row"><span class="mark">✓ 실적</span><span class="tx"><b><span class="wo-big">${P.best.rep}</span>회 · 1세트 최대</b><span>${md(P.best.date)} ${esc(P.best.ex)}${P.best.kg ? " · " + WOLOG.kgStr(P.best.kg) + "kg" : ""} · 7일 동안 ${P.days.length}일 · ${P.sets}세트 · 합 ${P.reps}회</span>`
+      + `<span>종류별 ${esc(P.kinds.map(k => k.ex + " " + k.sets + "세트 " + k.reps + "회").join(" · "))}</span>`
+      + `<span>날마다 ${esc(P.days.slice().reverse().map(d => md(d.date) + " " + d.reps + "회").join(" · "))}</span></span></div>`;
+  } else pull += `<div class="wo-row"><span class="mark info">· 기록 없음</span><span class="tx"><b>최근 7일 턱걸이 세트 기록이 없어요</b><span>${W.missing ? "못 읽은 날 " + W.missing + "일은 빼고 본 거예요. " : ""}풀업 · 친업 이름으로 적은 세트를 세요.</span></span></div>`;
+  P.metrics.forEach(x => {
+    pull += x.has
+      ? `<div class="wo-row"><span class="mark">✓ 목표 근거</span><span class="tx"><b>${esc(x.label)} ${esc(String(x.now).trim())}${x.goal != null && x.goal !== "" ? " / " + esc(String(x.goal)) : ""}${x.unit ? " " + esc(x.unit) : ""}</b><span>프로젝트 지표 · ${esc(String(x.asOf).trim())} · ${esc(x.proj)} — 세트 기록과 출처가 달라 따로 봐요</span></span></div>`
+      : `<div class="wo-row"><span class="mark no">? 미확인</span><span class="tx"><b>${esc(x.label)}${x.goal != null && x.goal !== "" ? " · 목표 " + esc(String(x.goal)) + (x.unit ? " " + esc(x.unit) : "") : ""}</b><span>프로젝트 지표에 확정된 지금 값이나 날짜가 없어 근거로 안 봐요 · ${esc(x.proj)}</span></span></div>`;
+  });
+  P.routines.forEach(r => { pull += `<div class="wo-row"><span class="mark${r.goal ? "" : " info"}">${r.goal ? "✓ 루틴 목표" : "· 루틴"}</span><span class="tx"><b>${esc(r.title)} · 오늘 ${r.count}${r.goal ? " / " + r.goal : ""}${esc(r.unit)}</b><span>습관 루틴 하루 목표 — 위 실적과 더하지 않아요</span></span></div>`; });
+  if (!P.metrics.length && !P.routines.length) pull += `<div class="wo-row"><span class="mark no">? 미확인</span><span class="tx"><b>턱걸이 목표 수</b><span>프로젝트 지표 · 습관 루틴 어디에도 턱걸이 목표가 없어요. 목표 근거는 볼트 프로젝트 지표에 적으면 여기 보여요.</span></span></div>`;
+  pull += `</div>`;
+  return head + today + week + pull + links + tail + `</section>`;
+}
 function hubBlock(h, open) {
   const misRow = x => `<div class="mis"><h4>🎯 ${esc(x.name)}${x.focus ? ' <span class="pill doing">L3 목표 미션</span>' : ""}</h4><p class="cnt">열린 ${x.tasks.length} · 끝냄 ${x.closed}${x.arch ? " · 보관 " + x.arch : ""}${x.unknown ? " · 상태 모름 " + x.unknown : ""}</p>`
     + (x.tasks.length ? x.tasks.map(taskRow).join("") : `<p class="small muted">열린 태스크 없음</p>`) + `</div>`;
@@ -230,7 +320,7 @@ function renderDesk(r) {
   const apps = pg && pg.apps.length ? `<section class="card apps-card"><h2>이어지는 앱 — 여기서 다시 만들지 않아요</h2><div class="apps">${pg.apps.map(a => `<a href="${esc(a.href)}"><b>${esc(a.name)} →</b><span>${esc(a.does)}</span></a>`).join("")}</div></section>` : "";
   $("title").textContent = name;
   document.title = name + " · L3 관제";
-  return `<div class="two"><div class="col">${head}${nextCard(m)}${hubs}</div><div class="col">${evCard(m)}${apps}</div></div>`;
+  return `<div class="two"><div class="col">${head}${nextCard(m)}${pg && pg.workout ? woCard() : ""}${hubs}</div><div class="col">${evCard(m)}${apps}</div></div>`;
 }
 function renderNow() {
   const o = DESK.overview(MAIN);
@@ -255,23 +345,26 @@ function render() {
   tabs(); renderFresh();
   const r = route();
   $("view").innerHTML = (!MAIN ? emptyCard() : r.v === "now" ? renderNow() : renderDesk(r)) + foot;
+  const re = $("wo-re"); if (re) re.onclick = () => loadWorkout(true);
   if (r.hub) { const el = document.querySelector(`details.hub[data-hub="${CSS.escape(r.hub)}"]`); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } }
 }
 let lastV = route().v;
-window.addEventListener("hashchange", () => { const v = route().v; if (v !== lastV) window.scrollTo(0, 0); lastV = v; render(); });
+window.addEventListener("hashchange", () => { const v = route().v; if (v !== lastV) window.scrollTo(0, 0); lastV = v; render(); loadWorkout(false); });
 setInterval(renderFresh, 30000);
 (function () {
   const put = () => { const b = $("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); };
   put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
 })();
 /* 다른 부분(Brainy 연결 l3-brainy.js)이 쓰는 창구 */
-window.L3_APP = { main: () => MAIN, route, model: k => DESK.model(MAIN, k), overview: () => DESK.overview(MAIN) };
+window.L3_APP = { main: () => MAIN, route, model: k => DESK.model(MAIN, k), overview: () => DESK.overview(MAIN),
+  workout: () => WO.st === "ok" && WO.docs ? WODESK.model({ now: WO.now, docs: WO.docs, main: MAIN, has: DESK.metricHas }) : { state: WO.st || "loading" } };
 async function init() {
   render();
   const cl = window.claude;
-  if (!cl || !cl.use) { loaded = true; render(); return; }
+  if (!cl || !cl.use) { loaded = true; render(); loadWorkout(true); return; }
   const db = await cl.use("db").catch(() => null);
-  if (!db) { loaded = true; render(); return; }
+  if (!db) { loaded = true; render(); loadWorkout(true); return; }
+  HAVE_DB = true; loadWorkout(true);
   db.doc("snapshot/main").onSnapshot(s => { loaded = true; MAIN = s.exists ? s.data() : null; render(); }, () => { loaded = true; render(); });
 }
 init();

@@ -119,8 +119,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a8bf4fa245"; window.BRAINY_APP = {key: "desk", name: "L3 관제", icon: "l3-icon-192.png", sub: "사업 운영 · 학습 워크숍 · 관계 성장 — 미션과 다음 행동, 근거와 미확인", colls: ["snapshot", "bchat", "px.edit"], only: {"px.edit": {app: "desk"}}};</script>
-<script src="../shim.js?v=a8bf4fa245"></script>
+<script>window.BRAINY_VERSION = "29bdc5d82a"; window.BRAINY_APP = {key: "desk", name: "L3 관제", icon: "l3-icon-192.png", sub: "사업 운영 · 학습 워크숍 · 관계 성장 — 미션과 다음 행동, 근거와 미확인", colls: ["snapshot", "bchat", "px.edit"], only: {"px.edit": {app: "desk"}}};</script>
+<script src="../shim.js?v=29bdc5d82a"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -759,7 +759,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .two>.col{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media (min-width:1000px){.two{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
 /* 폰 · 좁은 화면: 한 줄로 — 머리 → 다음 행동 → 근거/미확인 → 미션과 태스크 → 이어지는 앱 (근거가 미션 목록 밑에 묻히지 않게) */
-@media (max-width:999px){.two>.col{display:contents}.two>.col>#hubs{order:4}.two>.col>.apps-card{order:5}.two>.col>.head{order:1}.two>.col>#next{order:2}.two>.col>#ev{order:3}}
+@media (max-width:999px){.two>.col{display:contents}.two>.col>#hubs{order:4}.two>.col>.apps-card{order:5}.two>.col>.head{order:1}.two>.col>#next{order:2}.two>.col>#ev{order:3}.two>.col>#wo{order:3}}
 /* 머리 카드 — 주제 · 목표 · 기간 · 숫자 */
 .head h2{margin-bottom:4px}
 .head .goal{font-size:20px;font-weight:700;line-height:1.35}
@@ -809,6 +809,22 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 .tk .tx a{font-weight:600;display:inline-flex;align-items:center;min-height:32px;line-height:1.35;overflow-wrap:anywhere}
 .tk .tx span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
 .pill.doing{color:var(--accent);border-color:var(--accent)}.pill.hold{border-style:dashed}
+/* 운동 실제 수행 (관계 성장) — 오늘 실행 · 계획 · 루틴 카운트 · 최근 7일 · 턱걸이 */
+.wo-sec{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.wo-sec:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.wo-sec h3{font-size:16px;margin:0 0 8px}
+.wo-row{display:flex;gap:10px;align-items:flex-start;padding:6px 0;min-width:0}
+.wo-row .tx{flex:1;min-width:0}
+.wo-row .tx b{display:block;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.wo-row .tx>span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.wo-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:4px 0 8px}
+.wo-day{background:var(--surface-2);border-radius:10px;padding:6px 2px;text-align:center;min-width:0;border:1.5px solid transparent}
+.wo-day b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.wo-day span{display:block;font-size:14px;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.wo-day.on{border-color:var(--s-ok)}.wo-day.on span{color:var(--s-ok);font-weight:700}
+.wo-day.chk{border-color:var(--s-warn);border-style:dashed}
+.wo-day.unk{border-color:var(--line);border-style:dotted}
+.wo-big{font-size:20px;font-weight:700;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 /* 한눈에 L3 카드 */
 .l3c{display:flex;flex-direction:column;gap:6px}
 .l3c .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
@@ -832,7 +848,7 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 #tabbar a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media (max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}#bsync-slot #bsync{max-width:132px}.hubin{padding-left:8px}}
 @media (max-width:360px){#bsync-slot #bsync{max-width:120px}}
-@media (pointer:coarse){.nx .acts a,.tk .tx a,#view .btn{min-height:44px}.ev .tx a{display:flex;align-items:center;width:fit-content;min-height:44px}.foot a{display:inline-flex;align-items:center;min-height:44px}}   /* 터치 누를 곳 44px (앱 규칙 「만들 때」 18) */
+@media (pointer:coarse){#wo .btn,.nx .acts a,.tk .tx a,#view .btn{min-height:44px}.ev .tx a{display:flex;align-items:center;width:fit-content;min-height:44px}.foot a{display:inline-flex;align-items:center;min-height:44px}}   /* 터치 누를 곳 44px (앱 규칙 「만들 때」 18) */
 </style>
 
 <div class="wrap">
@@ -1621,7 +1637,7 @@ var DESK = (function () {
         { name: "강의 실습", href: "../course/", does: "강의 차시를 실습으로" },
         { name: "광고 실습", href: "../ad/", does: "광고 학습 · 집행판" },
         { name: "러닝 노트", href: "../palace/", does: "배운 것 체화" }] },
-    { id: "rel", l3: "여자친구 사귀기", name: "관계 성장", tab: "관계", icon: "🌱",
+    { id: "rel", l3: "여자친구 사귀기", name: "관계 성장", tab: "관계", icon: "🌱", workout: true,   /* 운동 실제 수행 칸(l3-workout.js) — 몸 목표 근거 */
       measure: "만남 · 관계 진행 기록",
       why: "실제 만남 · 대화 기록을 읽는 곳이 아직 없어요 — 연습과 실전 복기는 큰바위 훈련기에 있어요. 몸 목표는 프로젝트 지표에 날짜와 값이 있을 때만 근거로 봐요.",
       more: [],
@@ -1733,7 +1749,542 @@ var DESK = (function () {
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = DESK;
 
+/* 운동 세트 기록 — Brainy 홈 「운동」 칸과 운동 자세 앱이 같이 쓴다 (2026-12-11).
+   하루 기록 checks/<날짜>.notes.workout = { sets: 운동별 글(밤 결산이 읽음), log: 세트마다 {ex · kg · rep · at(시:분)} (읽지 못한 줄은 {raw · at}) }.
+   두 앱이 같은 모양으로 쓰도록 읽기(entries)·쓰기(text)를 여기 한 곳에 둔다. */
+var WOLOG = (function () {
+  var WO_ALIAS = { "맨몸 풀업": "풀업" };
+  function kgStr(k) { return String(Math.round(k * 10) / 10); }
+  function woLine(ex, kg, sets) { return kg > 0 ? ex + " " + kgStr(kg) + "kg " + sets.join("·") : ex + " " + sets.join(" "); }
+  function woName(x) { return WO_ALIAS[x] || x; }
+  /* 구간 세트 (2026-12-18) — 한 세트 안에서 무게를 바꿔 이어 한 것.
+     세트 하나 = {ex · kg(첫 구간) · rep(구간 합계) · run: [{kg, rep}, …] · at}. 글은 한 세트 한 줄: 「사레레 2→6→8kg 15·12·10 (총 37회)」 */
+  function runTotal(run) { return run.reduce(function (a, x) { return a + (+x.rep || 0); }, 0); }
+  function runLine(ex, run) { return ex + " " + run.map(function (x) { return kgStr(+x.kg || 0); }).join("→") + "kg " + run.map(function (x) { return +x.rep; }).join("·") + " (총 " + runTotal(run) + "회)"; }
+  function runOf(e) { return Array.isArray(e.run) && e.run.length > 1 ? e.run : null; }
+  function runEntry(ex, run, at) { run = run.map(function (x) { return { kg: Math.max(0, Math.round((+x.kg || 0) * 10) / 10), rep: Math.max(1, Math.round(+x.rep || 0)) }; }); return { ex: ex, kg: run[0].kg, rep: runTotal(run), run: run, at: at || "" }; }
+  var WO_RX_RUN = /^(.+?)\s+(\d+(?:\.\d+)?(?:\s*(?:→|->)\s*\d+(?:\.\d+)?)+)\s*kg\s+(\d+(?:\s*[·,]\s*\d+)+)(?:\s*\(\s*총\s*\d+\s*회\s*\))?$/i;
+  /* 세트 기록 — notes.workout.log = 세트마다 {ex · kg · rep · at(시:분)} (읽지 못한 줄은 {raw · at}), 기록한 순서대로.
+     sets 글은 log 를 운동별로 묶어 만든 것 (무게가 다르면 그 운동 줄이 무게마다 한 줄 — 「워킹런지 8kg 20·20」 「워킹런지 28kg 20·20·20」) — 밤 결산은 지금처럼 sets 글을 읽는다.
+     sets 글이 log 로 만든 것과 다르면(예전 기록 · 직접 쓰기 · Brainy가 고침) 글을 다시 읽어 세트로 나누고, 같은 운동·무게·횟수의 시각은 log 에서 이어 받는다 */
+  var WO_REPS = "\\d+(?:(?:\\s*[·,]\\s*|\\s+)\\d+)*";
+  var WO_RX = new RegExp("^(.+?)\\s+(?:(\\d+(?:\\.\\d+)?)\\s*kg\\s*)?(" + WO_REPS + ")$", "i");
+  var WO_RX_KG = new RegExp("^(\\d+(?:\\.\\d+)?)\\s*kg\\s*(" + WO_REPS + ")$", "i");
+  function woParse(text) {
+    var out = [];
+    String(text || "").split("\n").forEach(function (line) {
+      var prev = "";
+      line.split(/\s\/\s/).forEach(function (seg) {
+        seg = seg.trim(); if (!seg) return;
+        var mr = seg.match(WO_RX_RUN);
+        if (mr) {
+          var ks = mr[2].split(/\s*(?:→|->)\s*/), rs = mr[3].split(/\s*[·,]\s*/);
+          if (ks.length === rs.length && rs.every(function (r) { return +r > 0; })) { prev = woName(mr[1].trim()); out.push(runEntry(prev, ks.map(function (k, i) { return { kg: +k, rep: +rs[i] }; }), "")); return; }
+        }
+        if (/\d\s*(?:→|->)\s*\d/.test(seg)) { out.push({ raw: seg, at: "" }); return; }   /* 구간 수와 횟수 수가 안 맞는 줄은 그대로 둔다 */
+        var mk = seg.match(WO_RX_KG), m = mk ? null : seg.match(WO_RX), ex = mk ? prev : m ? woName(m[1].trim()) : "";
+        if (!ex || (m && /^\d+(\.\d+)?\s*kg$/i.test(m[1].trim()))) { out.push({ raw: seg, at: "" }); return; }
+        prev = ex;
+        var kg = mk ? +mk[1] : m[2] ? +m[2] : 0;
+        (mk ? mk[2] : m[3]).split(/[\s·,]+/).forEach(function (r) { if (+r > 0) out.push({ ex: ex, kg: kg, rep: +r, at: "" }); });
+      });
+    });
+    return out;
+  }
+  /* 운동별 묶음 — 기록 순서가 섞여도 같은 운동은 처음 나온 자리에 한 묶음 (읽지 못한 줄은 제자리에 하나씩) */
+  function woGroups(es) {
+    var keys = [], g = {};
+    es.forEach(function (e, i) { var k = e.raw != null ? "\u0001" + i : "\u0002" + e.ex; if (!g[k]) { g[k] = { ex: e.ex, raw: e.raw, idx: [] }; keys.push(k); } g[k].idx.push(i); });
+    return keys.map(function (k) { return g[k]; });
+  }
+  /* 한 묶음을 무게별로 — [{kg, idx:[...]}] (처음 나온 무게 순서) */
+  function woByKg(es, idx) {
+    var a = [], by = {};
+    idx.forEach(function (i) { if (runOf(es[i])) { a.push({ kg: +es[i].kg || 0, run: true, idx: [i] }); return; } var q = String(+es[i].kg || 0); if (!by[q]) { by[q] = { kg: +q, idx: [] }; a.push(by[q]); } by[q].idx.push(i); });
+    return a;
+  }
+  function woText(es) {
+    return woGroups(es).map(function (g) {
+      if (g.raw != null) return g.raw;
+      return woByKg(es, g.idx).map(function (k) { return k.run ? runLine(g.ex, es[k.idx[0]].run) : woLine(g.ex, k.kg, k.idx.map(function (i) { return es[i].rep; })); }).join("\n");
+    }).join("\n");
+  }
+  function woEntries(n, text) {
+    text = String(text != null ? text : (n || {}).sets || "").trim(); var log = Array.isArray((n || {}).log) ? n.log.filter(function (e) { return e && (e.raw != null || (e.ex && +e.rep > 0)); }) : [];
+    if (log.length && woText(log) === text) return log.map(function (e) { var c = Object.assign({}, e); if (runOf(e)) c.run = e.run.map(function (x) { return { kg: +x.kg || 0, rep: +x.rep }; }); return c; });
+    var es = woParse(text), used = [];
+    es.forEach(function (e) {
+      var key = function (x) { return runOf(x) ? JSON.stringify(x.run.map(function (y) { return [+y.kg || 0, +y.rep]; })) : ""; };
+      for (var i = 0; i < log.length; i++) if (!used[i] && (e.raw != null ? log[i].raw === e.raw : log[i].ex === e.ex && +log[i].kg === e.kg && +log[i].rep === e.rep && key(log[i]) === key(e))) { used[i] = 1; e.at = log[i].at || ""; break; }
+    });
+    return es;
+  }
+  /* 세트 하나 더하기 — 그날 기록(notes.workout)에 붙이고 sets 글도 다시 만든 새 workout 을 돌려준다 */
+  function woAppend(n, e) {
+    var es = woEntries(n); es.push(e);
+    var log = woLog(es);
+    return Object.assign({}, n || {}, { sets: woText(log), log: log });
+  }
+  /* 저장 모양 — 일반 세트 {ex · kg · rep · at}, 구간 세트는 run 을 더한다, 읽지 못한 줄 {raw · at} */
+  function woLog(es) { return es.map(function (x) { if (x.raw != null) return { raw: x.raw, at: x.at || "" }; if (runOf(x)) return runEntry(x.ex, x.run, x.at); return { ex: x.ex, kg: +x.kg || 0, rep: +x.rep, at: x.at || "" }; }); }
+  return { ALIAS: WO_ALIAS, kgStr: kgStr, line: woLine, name: woName, parse: woParse, groups: woGroups, byKg: woByKg, text: woText, entries: woEntries, append: woAppend, log: woLog, runLine: runLine, runEntry: runEntry, runOf: runOf, runTotal: runTotal };
+})();
+
+/* 📋 운동 루틴 먼저 정하기 — 계산만 (2026-12-21). 화면 · 저장은 home-woplan.js.
+   · 그날 계획  checks/<날짜>.woPlan = { items: [{ ex, sets(목표 세트) }], name, src(저장한 루틴 id), startedAt(시작 누른 ISO 시각 · 없으면 ""), at }
+   · 저장한 루틴 marks/woplans = { list: [{ id, name, items, at }], updatedAt }
+   계획은 실적과 따로다 — 세트는 지금처럼 notes.workout(log · sets)에만 쌓이고, 진행은 그날 기록한 세트 수를 운동 이름으로 세어 보여 줄 뿐이다.
+   시작을 눌러도 세트 · 완료(items.workout)는 생기지 않는다. 운동 처방은 하지 않는다 — 운동 · 순서 · 세트 수는 사람이 정한다. */
+var WOPLAN = (function () {
+  var MAX_ITEMS = 20, MAX_SETS = 20, DEF_SETS = 3, MAX_LIST = 50;
+  function clean(s) { return String(s == null ? "" : s).trim().replace(/\s+/g, " ").slice(0, 40); }
+  function setsOf(v) { var n = Math.round(+v); return n >= 1 ? Math.min(MAX_SETS, n) : DEF_SETS; }
+  /* 운동 줄 — 이름 없는 줄 버림 · 같은 운동은 처음 것 · 세트 1~20 */
+  function items(a, nameFn) {
+    var out = [], seen = {};
+    (Array.isArray(a) ? a : []).forEach(function (x) {
+      if (!x || typeof x !== "object" || out.length >= MAX_ITEMS) return;
+      var ex = clean(x.ex); if (nameFn) ex = clean(nameFn(ex)); if (!ex || seen[ex]) return;
+      seen[ex] = 1; out.push({ ex: ex, sets: setsOf(x.sets) });
+    });
+    return out;
+  }
+  /* 그날 계획 — 운동이 하나도 없으면 계획 없음(null) */
+  function plan(p, nameFn) {
+    if (!p || typeof p !== "object") return null;
+    var it = items(p.items, nameFn); if (!it.length) return null;
+    return { items: it, name: clean(p.name), src: String(p.src || ""), startedAt: typeof p.startedAt === "string" ? p.startedAt : "", at: typeof p.at === "string" ? p.at : "" };
+  }
+  /* 저장한 루틴 목록 — 틀린 줄 · 같은 id 버림, 이름 없으면 「루틴 n」 */
+  function list(doc, nameFn) {
+    var out = [], ids = {};
+    ((doc && Array.isArray(doc.list)) ? doc.list : []).forEach(function (r) {
+      if (!r || typeof r !== "object" || out.length >= MAX_LIST) return;
+      var id = String(r.id || ""), it = items(r.items, nameFn); if (!id || ids[id] || !it.length) return;
+      ids[id] = 1; out.push({ id: id, name: clean(r.name) || "루틴 " + (out.length + 1), items: it, at: typeof r.at === "string" ? r.at : "" });
+    });
+    return out;
+  }
+  function toDoc(l, now) { return { list: l.map(function (r) { return { id: r.id, name: r.name, items: r.items.map(function (x) { return { ex: x.ex, sets: x.sets }; }), at: r.at || "" }; }), updatedAt: now || new Date().toISOString() }; }
+  /* 같은 이름 루틴(띄어쓰기 · 대소문자 무시) — 고치는 루틴 자신은 뺀다 */
+  function key(s) { return clean(s).replace(/\s/g, "").toLowerCase(); }
+  function nameTaken(l, name, exceptId) { var k = key(name); return !!k && l.some(function (r) { return r.id !== exceptId && key(r.name) === k; }); }
+  function newId(l) { var id; do { id = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); } while (l.some(function (r) { return r.id === id; })); return id; }
+  /* 줄 옮기기 · 빼기 · 세트 바꾸기 · 운동 넣고 빼기 — 늘 새 배열 */
+  function move(it, i, d) { var a = it.slice(), j = i + d; if (i < 0 || i >= a.length || j < 0 || j >= a.length) return a; var x = a[i]; a[i] = a[j]; a[j] = x; return a; }
+  function drop(it, i) { return it.filter(function (_, k) { return k !== i; }); }
+  function setSets(it, i, d) { return it.map(function (x, k) { return k === i ? { ex: x.ex, sets: Math.min(MAX_SETS, Math.max(1, x.sets + d)) } : x; }); }
+  function toggle(it, ex, sets) { ex = clean(ex); if (!ex) return it.slice(); var has = it.some(function (x) { return x.ex === ex; }); if (has) return it.filter(function (x) { return x.ex !== ex; }); if (it.length >= MAX_ITEMS) return it.slice(); return it.concat([{ ex: ex, sets: setsOf(sets) }]); }
+  function same(a, b) { return JSON.stringify(items(a)) === JSON.stringify(items(b)); }
+  /* 진행 — es = 그날 세트(WOLOG.entries). 운동마다 한 세트 = 기록 한 줄(구간 세트도 한 세트). 읽지 못한 줄은 세지 않는다.
+     next = 목표를 다 못 채운 첫 운동(계획 차례), 다 했으면 -1. extra = 계획 밖에서 한 운동 */
+  function progress(p, es) {
+    var cnt = {}, order = [];
+    (es || []).forEach(function (e) { if (!e || e.raw != null || !e.ex) return; if (!cnt[e.ex]) { cnt[e.ex] = 0; order.push(e.ex); } cnt[e.ex]++; });
+    var rows = (p ? p.items : []).map(function (x) { var n = cnt[x.ex] || 0; return { ex: x.ex, sets: x.sets, done: n, full: n >= x.sets }; });
+    var next = -1; for (var i = 0; i < rows.length; i++) if (!rows[i].full) { next = i; break; }
+    var inPlan = {}; rows.forEach(function (r) { inPlan[r.ex] = 1; });
+    return {
+      rows: rows, next: next,
+      doneSets: rows.reduce(function (a, r) { return a + Math.min(r.done, r.sets); }, 0),
+      totalSets: rows.reduce(function (a, r) { return a + r.sets; }, 0),
+      doneEx: rows.filter(function (r) { return r.full; }).length,
+      extra: order.filter(function (x) { return !inPlan[x]; }).map(function (x) { return { ex: x, n: cnt[x] }; })
+    };
+  }
+  /* 시작 시각 「21:05」 — ISO 가 아니면 "" */
+  function hm(iso) { var d = iso ? new Date(iso) : null; if (!d || isNaN(d)) return ""; var p = function (n) { return (n < 10 ? "0" : "") + n; }; return p(d.getHours()) + ":" + p(d.getMinutes()); }
+  return { MAX_ITEMS: MAX_ITEMS, MAX_SETS: MAX_SETS, DEF_SETS: DEF_SETS, clean: clean, items: items, plan: plan, list: list, toDoc: toDoc, nameTaken: nameTaken, newId: newId,
+    move: move, drop: drop, setSets: setSets, toggle: toggle, same: same, progress: progress, hm: hm };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = WOPLAN;
+
+/* ---------- 🔁 오늘 루틴 — 내 생활 루틴의 계산만 (RTN, 2026-12-19 · 「그냥 온라인으로 하면 안 돼?」).
+   화면은 그리지 않는다 — 홈 오늘 탭 첫 카드(home-today.js routineSection)가 쓴다. node 에서도 돈다(tests/home/routine.cjs).
+
+   저장 모양(맥 없이 웹에서 읽고 씀 — 새 서버 · 새 권한 · 새 로그인 없음, 이미 받는 컬렉션 marks · checks):
+     marks/routines = { list: [{ id, title, days: [0~6 · 빈 배열 = 매일], paused: false | "YYYY-MM-DD", createdAt, time: "HH:MM" | "", times: ["HH:MM", …], when: 상황·타이밍 | "", whens: [상황, …], proj: 프로젝트 이름 | "", rec: 기록 칸 키 | "", goal: 목표 숫자(0 = 단순 체크), unit: 단위("회"|"세트"|…), poseEx: 운동 앱 운동 이름 | "" }], recSeeded, updatedAt }
+     checks/<날짜>.routine = { <루틴 id>: "체크한 시각 ISO" }   ← 기존 기록(items · notes)과 같은 날짜 문서, 다른 칸
+     checks/<날짜>.routineCount = { <루틴 id>: 오늘 센 수 }       ← 카운팅 루틴 · 운동 자세 앱(직접 · 카메라)이 함께 읽고 쓴다(앱 규칙 26)
+     checks/<날짜>.routineSlots = { <루틴 id>: { <"t:HH:MM"|"w:상황">: 시각 ISO } } ← 시간대 · 상황이 2개 이상인 루틴의 개별 체크
+   요일은 Date.getDay() 그대로(0 일 … 6 토). 쉬는 루틴은 오늘 목록에서 빠지고 「쉬는 루틴」에서 다시 켠다.
+   기록 루틴(rec, 2026-12-19):
+     기본 기록 칸 하나를 루틴으로 — 체크 · 쓰기 칸은 그 기록 칸 그대로(checks/<날짜>.items[rec] · 볼트 반영 길 같음), 루틴은 요일 · 시간 · 상황 · 프로젝트 · 이름만 가진다.
+     처음엔 REC_DEFAULT 다섯이 목록 앞에 들어 있고(recSeeded 없을 때만 — 한 번 저장하면 지운 것은 다시 안 생김), 지우면 기록 칸은 「그 밖의 기록」에 남는다. ---------- */
+var RTN = (function () {
+  var DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  var MAX_T = 60;   /* 이름 길이만 — 루틴 수 제한은 두지 않는다 (2026-12-19) */
+  var MAX_SLOTS = 12;
+  var REC_DEFAULT = [["worship", "경건생활"], ["qna", "QnA"], ["workout", "운동"], ["spend", "지출"], ["skin", "스킨케어"]];
+  var WHEN_PRESETS = ["기상 후", "식사 전", "식사 후", "외출 전", "귀가 후", "취침 전"];
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function dowOf(date) { var p = String(date).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
+  function cleanTitle(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, MAX_T); }
+  function cleanDays(a) {
+    var o = {}; (Array.isArray(a) ? a : []).forEach(function (x) { var n = +x; if (n >= 0 && n <= 6 && n === Math.floor(n)) o[n] = 1; });
+    var d = Object.keys(o).map(Number).sort(function (a, b) { return a - b; });
+    return d.length === 7 ? [] : d;   /* 일곱 요일 다 = 매일 */
+  }
+  /* 시간 "7:5" · "07:05" → "07:05", 아니면 "" (시간 안 정함) */
+  function cleanTime(s) {
+    var m = /^(\d{1,2}):(\d{1,2})$/.exec(String(s == null ? "" : s).trim());
+    return m && +m[1] < 24 && +m[2] < 60 ? pad(+m[1]) + ":" + pad(+m[2]) : "";
+  }
+  /* 여러 시간대 — 배열 · 단일 문자열 모두 받아 중복 제거 후 시간 순 정렬 (2026-12-20) */
+  function cleanTimes(a, single) {
+    var raw = (Array.isArray(a) ? a : []).concat(single ? [single] : []), seen = {}, out = [];
+    raw.forEach(function (x) { var t = cleanTime(x); if (t && !seen[t]) { seen[t] = 1; out.push(t); } });
+    return out.sort().slice(0, MAX_SLOTS);
+  }
+  /* 상황 · 타이밍 ("식사 후" · "식사 전" 등 직접 기록, 2026-12-20) */
+  function cleanWhen(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 40); }
+  /* 여러 상황 — 배열 · 쉼표/가운뎃점 구분 문자열 모두 받아 순서 유지 · 중복 제거 */
+  function cleanWhens(a, single) {
+    var raw = [], pushParts = function (x) {
+      String(x == null ? "" : x).split(/[,·]/).forEach(function (p) { var w = cleanWhen(p); if (w) raw.push(w); });
+    };
+    (Array.isArray(a) ? a : []).forEach(pushParts);
+    if (single) pushParts(single);
+    var seen = {}, out = [];
+    raw.forEach(function (w) { var k = w.replace(/\s/g, "").toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(w); } });
+    return out.slice(0, MAX_SLOTS);
+  }
+  function cleanProj(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 80); }
+  function cleanRec(s) { s = String(s == null ? "" : s).trim(); return /^[a-z][a-z0-9_]{0,30}$/.test(s) ? s : ""; }
+  function cleanGoal(v) { var n = Math.floor(+v || 0); return n > 0 && isFinite(n) ? Math.min(9999, n) : 0; }
+  function cleanUnit(s, goal) { var u = String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 10); return goal > 0 ? (u || "회") : u; }
+  function cleanPoseEx(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 60); }
+  /* 정확히 뭘 할지 — 줄바꿈은 살리고 앞뒤 공백만 정리 (2026-12-20) */
+  function cleanWhat(s) { return String(s == null ? "" : s).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 300); }
+  function item(id, title, days, paused, createdAt, time, proj, rec, when, goal, unit, poseEx, times, whens, what) {
+    var g = rec ? 0 : cleanGoal(goal);
+    var ts = Array.isArray(times) ? cleanTimes(times, time) : cleanTimes([], time);
+    var ws = Array.isArray(whens) ? cleanWhens(whens, when) : cleanWhens([], when);
+    return { id: id, title: title, what: cleanWhat(what), days: days, paused: paused, createdAt: createdAt, time: ts[0] || "", times: ts, when: ws.join(" · "), whens: ws, proj: proj, rec: rec, goal: g, unit: rec ? "" : cleanUnit(unit, g), poseEx: rec ? "" : cleanPoseEx(poseEx) };
+  }
+  /* 서버 문서 → 깨끗한 목록 (모양이 틀린 줄은 버리고, 같은 id · 같은 기록 칸은 처음 것 하나). recSeeded 가 없으면 기본 기록 루틴을 앞에 */
+  function norm(doc) {
+    var seen = {}, seenRec = {}, out = [];
+    ((doc && Array.isArray(doc.list)) ? doc.list : []).forEach(function (r) {
+      if (!r || typeof r !== "object") return;
+      var id = String(r.id || "").trim(), t = cleanTitle(r.title), rec = cleanRec(r.rec);
+      if (!id || !t || seen[id] || (rec && seenRec[rec])) return; seen[id] = 1; if (rec) seenRec[rec] = 1;
+      var ts = Array.isArray(r.times) ? cleanTimes(r.times) : cleanTimes([], r.time);
+      var ws = Array.isArray(r.whens) ? cleanWhens(r.whens) : cleanWhens([], r.when);
+      out.push(item(id, t, cleanDays(r.days), typeof r.paused === "string" && r.paused ? r.paused : false, String(r.createdAt || ""), "", cleanProj(r.proj), rec, "", r.goal, r.unit, r.poseEx, ts, ws, r.what));
+    });
+    if (!(doc && doc.recSeeded)) out = REC_DEFAULT.filter(function (x) { return !seenRec[x[0]] && !seen["rec-" + x[0]]; }).map(function (x) { return item("rec-" + x[0], x[1], [], false, "", "", "", x[0], "", 0, "", "", [], [], ""); }).concat(out);
+    return out;
+  }
+  function isDue(r, date) { return !!r && !r.paused && (!r.days.length || r.days.indexOf(dowOf(date)) >= 0); }
+  /* 오늘 할 루틴 — 시간 정한 것이 가장 이른 시간 순으로 먼저, 안 정한 것은 목록 순서대로 뒤에 */
+  function dueList(list, date) {
+    return (list || []).map(function (r, i) { return { r: r, i: i }; }).filter(function (x) { return isDue(x.r, date); })
+      .sort(function (a, b) { var ta = a.r.time || "99", tb = b.r.time || "99"; return ta < tb ? -1 : ta > tb ? 1 : a.i - b.i; }).map(function (x) { return x.r; });
+  }
+  function daysLabel(days) {
+    var d = cleanDays(days), s = d.join(",");
+    if (!d.length) return "매일";
+    if (s === "1,2,3,4,5") return "평일";
+    if (s === "0,6") return "주말";
+    return d.slice().sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7); }).map(function (i) { return DOW[i]; }).join("·");   /* 월요일부터 */
+  }
+  function whenLabel(r) {
+    var ts = r && Array.isArray(r.times) && r.times.length ? r.times.join(" · ") : (r && r.time) || "";
+    var ws = r && Array.isArray(r.whens) && r.whens.length ? r.whens.join(" · ") : (r && r.when) || "";
+    return [ts, ws].filter(Boolean).join(" · ");
+  }
+  /* 루틴의 시간 · 상황 슬롯 목록 — 2개 이상이면 하루에 슬롯마다 따로 체크할 수 있다 */
+  function slotsOf(r) {
+    if (!r) return [];
+    var ts = Array.isArray(r.times) ? r.times : (r.time ? [r.time] : []);
+    var ws = Array.isArray(r.whens) ? r.whens : (r.when ? [r.when] : []);
+    return ts.map(function (t) { return { k: "t:" + t, kind: "time", v: t, label: "⏰ " + t }; })
+      .concat(ws.map(function (w) { return { k: "w:" + w, kind: "when", v: w, label: "📌 " + w }; }));
+  }
+  function slotState(r, slotsMap) {
+    var slots = slotsOf(r), raw = (slotsMap && slotsMap[r.id]) || {};
+    var doneN = slots.filter(function (s) { return !!raw[s.k]; }).length;
+    return { slots: slots, doneN: doneN, total: slots.length, allDone: slots.length > 0 && doneN >= slots.length, map: raw };
+  }
+  function toggleSlot(day, r, slotKey, at) {
+    var slots = slotsOf(r), all = Object.assign({}, (day && day.routineSlots) || {});
+    var cur = Object.assign({}, all[r.id] || {});
+    if (cur[slotKey]) delete cur[slotKey]; else cur[slotKey] = at;
+    var valid = {}; slots.forEach(function (s) { if (cur[s.k]) valid[s.k] = cur[s.k]; });
+    if (Object.keys(valid).length) all[r.id] = valid; else delete all[r.id];
+    var doneN = slots.filter(function (s) { return !!valid[s.k]; }).length, done = slots.length > 0 && doneN >= slots.length;
+    var map = Object.assign({}, (day && day.routine) || {});
+    if (done) map[r.id] = map[r.id] || at; else delete map[r.id];
+    return { routine: map, routineSlots: all, doneN: doneN, total: slots.length, done: done };
+  }
+  function toggleAllSlots(day, r, at) {
+    var st = slotState(r, day && day.routineSlots), all = Object.assign({}, (day && day.routineSlots) || {}), map = Object.assign({}, (day && day.routine) || {});
+    if (st.allDone) { delete all[r.id]; delete map[r.id]; return { routine: map, routineSlots: all, doneN: 0, total: st.total, done: false }; }
+    var next = {}; st.slots.forEach(function (s) { next[s.k] = st.map[s.k] || at; });
+    all[r.id] = next; map[r.id] = map[r.id] || at;
+    return { routine: map, routineSlots: all, doneN: st.total, total: st.total, done: true };
+  }
+  function newId(now) { return "r" + now.getTime().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+  /* 바꾸기 — 모두 새 목록을 돌려주고(원래 목록은 그대로) 안 되면 { err } */
+  function key(s) { return cleanTitle(s).replace(/\s/g, "").toLowerCase(); }
+  /* reserved = 기본 기록 칸 이름들(예배 · QnA …) — 같은 이름의 루틴을 또 만들지 않게 */
+  function clash(list, t, reserved) {
+    var k = key(t);
+    if ((reserved || []).some(function (x) { return key(x) === k; })) return "「" + t + "」은 위 기본 기록에 이미 있어요";
+    var same = (list || []).filter(function (r) { return key(r.title) === k; })[0];
+    if (same) return same.paused ? "「" + same.title + "」은 쉬는 중이에요 — 쉬는 루틴에서 다시 켜 주세요" : "「" + same.title + "」은 이미 있어요";
+    return "";
+  }
+  /* opt = { time, times, when, whens, proj, rec, goal, unit, poseEx } — rec 이 있으면 그 기록 칸을 루틴으로(기본 기록 이름 막기는 건너뜀, 같은 기록 칸 루틴은 하나만) */
+  function add(list, title, days, now, reserved, opt) {
+    var t = cleanTitle(title), o = opt || {}, rec = cleanRec(o.rec); list = list || [];
+    if (!t) return { err: "루틴 이름을 써 주세요" };
+    var same = rec && list.filter(function (r) { return r.rec === rec; })[0];
+    if (same) return { err: "「" + same.title + "」은 이미 루틴에 있어요" + (same.paused ? " — 쉬는 루틴에서 다시 켜 주세요" : "") };
+    var c = clash(list, t, rec ? [] : reserved); if (c) return { err: c };
+    now = now || new Date();
+    var id = newId(now), base = id, n = 0, used = {};
+    list.forEach(function (x) { used[x.id] = 1; });
+    while (used[id]) id = base + "-" + (++n);   /* 같은 밀리초 · 같은 난수로 겹치면 목록에 없는 id 가 될 때까지 접미사 */
+    var r = item(id, t, cleanDays(days), false, now.toISOString(), o.time, cleanProj(o.proj), rec, o.when, o.goal, o.unit, o.poseEx, o.times, o.whens, o.what);
+    return { list: list.concat([r]), item: r };
+  }
+  /* 고치기 — 이름 · 할 일(what) · 요일 · 시간(들) · 상황(들) · 프로젝트 · 목표 · 단위 · 연결 운동 한 번에(f 에 없는 칸은 그대로). 이름이 다른 루틴 · reserved 와 겹치면 거절 */
+  function update(list, id, f, reserved) {
+    var cur = (list || []).filter(function (r) { return r.id === id; })[0];
+    if (!cur) return { err: "그 루틴을 찾지 못했어요 — 다른 기기에서 바뀌었을 수 있어요" };
+    var t = f.title != null ? cleanTitle(f.title) : cur.title;
+    if (!t) return { err: "루틴 이름을 써 주세요" };
+    if (key(t) !== key(cur.title)) { var c = clash(list.filter(function (r) { return r.id !== id; }), t, reserved); if (c) return { err: c }; }
+    var res = patch(list, id, function (r) {
+      r.title = t;
+      if (f.what != null) r.what = cleanWhat(f.what);
+      if (f.days != null) r.days = cleanDays(f.days);
+      if (f.times != null || f.time != null) { r.times = cleanTimes(f.times != null ? f.times : [], f.time); r.time = r.times[0] || ""; }
+      if (f.whens != null || f.when != null) { r.whens = cleanWhens(f.whens != null ? f.whens : [], f.when); r.when = r.whens.join(" · "); }
+      if (f.proj != null) r.proj = cleanProj(f.proj);
+      if (!r.rec) {
+        if (f.goal != null) r.goal = cleanGoal(f.goal);
+        if (f.unit != null || f.goal != null) r.unit = cleanUnit(f.unit != null ? f.unit : r.unit, r.goal);
+        if (f.poseEx != null) r.poseEx = cleanPoseEx(f.poseEx);
+      }
+    });
+    if (res.list) res.item = res.list.filter(function (r) { return r.id === id; })[0];
+    return res;
+  }
+  /* 지우기 — 지운 줄과 자리를 돌려줘 되돌리기(restore)에 쓴다. 그날 체크 기록(checks)은 건드리지 않는다 */
+  function remove(list, id) {
+    var i = -1; (list || []).forEach(function (r, j) { if (r.id === id) i = j; });
+    if (i < 0) return { err: "그 루틴을 찾지 못했어요 — 다른 기기에서 바뀌었을 수 있어요" };
+    var out = list.slice(); var gone = out.splice(i, 1)[0];
+    return { list: out, item: gone, index: i };
+  }
+  function restore(list, it, index) {
+    list = list || [];
+    if (!it || list.some(function (r) { return r.id === it.id || (it.rec && r.rec === it.rec); })) return { err: "이미 다시 들어 있어요" };
+    var out = list.slice(); out.splice(Math.max(0, Math.min(index == null ? out.length : index, out.length)), 0, it);
+    return { list: out, item: it };
+  }
+  function patch(list, id, fn) {
+    var hit = false, out = (list || []).map(function (r) { if (r.id !== id) return r; hit = true; var c = JSON.parse(JSON.stringify(r)); fn(c); return c; });
+    return hit ? { list: out } : { err: "그 루틴을 찾지 못했어요 — 다른 기기에서 바뀌었을 수 있어요" };
+  }
+  function pause(list, id, date) { return patch(list, id, function (r) { r.paused = date; }); }
+  function resume(list, id) { return patch(list, id, function (r) { r.paused = false; }); }
+  /* 그날 체크 칸 { id: 시각 } — 켜고 끄기. 원래 칸은 그대로 */
+  function toggle(map, id, at) { var m = Object.assign({}, map || {}); if (m[id]) delete m[id]; else m[id] = at; return m; }
+  /* 오늘 센 수(checks/<날짜>.routineCount) 읽기 · 바꾸기 · 더하기 — 목표가 있으면 목표 이상일 때 routine 체크도 같이 켜고, 모자라면 푼다 */
+  function countOf(counts, id) { var n = counts && counts[id]; return typeof n === "number" && isFinite(n) && n > 0 ? Math.floor(n) : 0; }
+  function setCount(day, r, val, at) {
+    var n = Math.max(0, Math.min(9999, Math.floor(+val || 0)));
+    var counts = Object.assign({}, (day && day.routineCount) || {});
+    var map = Object.assign({}, (day && day.routine) || {});
+    if (n > 0) counts[r.id] = n; else delete counts[r.id];
+    if (r.goal > 0) { if (n >= r.goal) map[r.id] = map[r.id] || at; else delete map[r.id]; }
+    else if (n > 0) map[r.id] = map[r.id] || at;
+    return { routine: map, routineCount: counts, count: n, done: isDone(r, map, day && day.items, counts) };
+  }
+  function addCount(day, r, delta, at) { return setCount(day, r, countOf(day && day.routineCount, r.id) + Math.floor(+delta || 0), at); }
+  /* 운동 자세 앱에서 한 세트를 끝냈을 때 루틴에 더할 수 — 단위가 「세트」면 1, 나머지는 센 횟수 */
+  function poseDelta(r, reps) { return r && r.unit === "세트" ? 1 : Math.max(1, Math.floor(+reps || 0)); }
+  function matchPose(list, exName) {
+    var k = key(exName); if (!k) return [];
+    return (list || []).filter(function (r) { return !r.rec && !r.paused && r.poseEx && key(r.poseEx) === k; });
+  }
+  /* 한 날짜에 화면을 연 채 자정을 넘기면 그 날짜에는 더 쓰지 않는다 — 열어 둔 날(openDay)이 지금 날짜와 같을 때만 */
+  function sameDay(openDay, now) { return openDay === ymd(now || new Date()); }
+  /* 진행 수 — 내 루틴은 목표가 있으면 count >= goal, 슬롯 2개 이상이면 슬롯 전체 완료, 아니면 그날 routine 칸, 기록 루틴은 items[rec] */
+  function isDone(r, map, items, counts, slotsMap) {
+    if (r.rec) return !!(items || {})[r.rec];
+    if (r.goal > 0) return countOf(counts, r.id) >= r.goal;
+    if (slotsMap && slotsOf(r).length >= 2) return slotState(r, slotsMap).allDone;
+    return !!(map || {})[r.id];
+  }
+  function progress(list, date, map, items, counts, slotsMap) {
+    var due = dueList(list, date);
+    return { total: due.length, done: due.filter(function (r) { return isDone(r, map, items, counts, slotsMap); }).length };
+  }
+  function toDoc(list, now) { return { list: JSON.parse(JSON.stringify(list || [])), recSeeded: true, updatedAt: (now || new Date()).toISOString() }; }
+  return { DOW: DOW, REC_DEFAULT: REC_DEFAULT, WHEN_PRESETS: WHEN_PRESETS, ymd: ymd, dowOf: dowOf, norm: norm, isDue: isDue, dueList: dueList, daysLabel: daysLabel, whenLabel: whenLabel,
+    slotsOf: slotsOf, slotState: slotState, toggleSlot: toggleSlot, toggleAllSlots: toggleAllSlots,
+    cleanDays: cleanDays, cleanTime: cleanTime, cleanTimes: cleanTimes, cleanWhen: cleanWhen, cleanWhens: cleanWhens, cleanWhat: cleanWhat, cleanGoal: cleanGoal, cleanUnit: cleanUnit, cleanPoseEx: cleanPoseEx,
+    add: add, update: update, remove: remove, restore: restore, pause: pause, resume: resume, toggle: toggle, countOf: countOf, setCount: setCount, addCount: addCount, poseDelta: poseDelta, matchPose: matchPose,
+    sameDay: sameDay, isDone: isDone, progress: progress, toDoc: toDoc };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = RTN;
+
+/* ---------- L3 관제 · 관계 성장 — 운동 실제 수행 (WODESK, 2026-12-24 — 「운동앱있잖아 그것까지 파악가능한거라고」).
+   화면은 그리지 않는다 — src/l3.html 이 서버에서 읽어 와 넘긴다. node 에서도 돈다(tests/l3/workout.cjs). 읽기만 한다.
+   재료(문서 하나씩 BRAINY.fetch — 이 앱이 늘 받는 컬렉션은 늘리지 않는다):
+     checks/<날짜> 최근 7일   .notes.workout = 실행(세트 기록 — 운동 자세 앱 카메라 · 「카메라 없이 세트 끝」 · 홈 운동 칸이 같은 모양으로 씀, WOLOG)
+                              .woPlan        = 홈 「운동 루틴 먼저 정하기」 그날 계획(WOPLAN)
+                              .routineCount  = 습관 루틴 카운트(RTN) · .items.workout = 홈 「운동」 체크
+     ps.plan/<오늘>           .items[{ ex, form, sets, reps }] = 운동 자세 앱 「오늘」에 넣은 계획 — 홈 계획과 같은 운동이면 한 줄로 합친다(실행은 한 번만 셈)
+     marks/routines           루틴 이름 · 목표 · 단위(RTN.norm)
+   셈 규칙:
+     · 실행 = 세트 기록만. 계획(ps.plan)은 할 생각, 루틴 카운트는 따로 보인다 — 카메라 세트는 세트 기록과 연결 루틴 카운트에 함께 들어가므로 둘을 더하지 않는다.
+     · 운동한 날 = 그날 세트 기록이 하나라도 있는 날. 홈 「운동」 체크만 있고 세트가 없는 날은 「체크만」으로 따로(운동한 날로 세지 않음).
+     · 못 읽은 날(서버 오류)은 「?」 — 기록 없음(0)과 섞지 않는다. 모두 못 읽으면 미연결.
+     · 턱걸이 = 운동 이름이 PULL 에 맞는 세트(풀업 · 뉴트럴 그립 풀업 · 친업 …). 종류별로 나눠 보여 잘못 묶인 것을 알아보게 한다.
+     · 턱걸이 목표 근거 = 프로젝트 지표 중 이름이 PULL 에 맞는 것 — 지금 값 · 날짜 판정은 DESK.metricHas 하나. 세트 기록 최대와 지표는 출처가 달라 섞지 않는다. ---------- */
+var WODESK = (function () {
+  var WL = typeof WOLOG !== "undefined" ? WOLOG : (typeof require === "function" ? require("./workout-log.js") : null);
+  var WP = typeof WOPLAN !== "undefined" ? WOPLAN : (typeof require === "function" ? require("./workout-plan.js") : null);
+  var RT = typeof RTN !== "undefined" ? RTN : (typeof require === "function" ? require("./home-routine.js") : null);
+  var PULL = /턱걸이|풀\s*업|친\s*업|pull[\s-]*up|chin[\s-]*up/i;
+  var DAYS = 7;
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  /* 오늘부터 거꾸로 7일(오늘 맨 앞) — 이 기기 시간 기준(운동 자세 앱 dayKey 와 같은 셈) */
+  function lastDays(now) {
+    var out = [], t = now || new Date();
+    for (var i = 0; i < DAYS; i++) out.push(ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() - i)));
+    return out;
+  }
+  function nz(s) { return String(s || "").replace(/\s+/g, ""); }
+  function isPull(ex) { return PULL.test(String(ex || "")); }
+  /* 그날 세트 — WOLOG 가 sets 글과 log 를 맞춰 읽은 것. 읽지 못한 줄은 raw 로 따로 */
+  function setsOf(doc) {
+    var w = doc && doc.notes && doc.notes.workout;
+    if (!w || (typeof w === "string" ? !w.trim() : (!w.sets && !(Array.isArray(w.log) && w.log.length)))) return { sets: [], raw: [] };
+    var es = WL.entries(typeof w === "string" ? { sets: w } : w);
+    return { sets: es.filter(function (e) { return e.raw == null; }), raw: es.filter(function (e) { return e.raw != null; }).map(function (e) { return e.raw; }) };
+  }
+  /* 운동별 묶음 — 처음 나온 차례, 세트마다 횟수 · 무게 */
+  function byEx(sets) {
+    var keys = [], g = {};
+    sets.forEach(function (e) {
+      var k = nz(e.ex); if (!g[k]) { g[k] = { ex: e.ex, sets: 0, reps: 0, list: [], kgs: [] }; keys.push(k); }
+      var x = g[k], rep = +e.rep || 0, run = WL.runOf(e);
+      x.sets++; x.reps += rep; x.list.push(run ? run.map(function (r) { return +r.rep; }).join("→") : String(rep));
+      (run ? run.map(function (r) { return +r.kg || 0; }) : [+e.kg || 0]).forEach(function (k) { if (x.kgs.indexOf(k) < 0) x.kgs.push(k); });
+    });
+    return keys.map(function (k) { return g[k]; });
+  }
+  /* 계획 줄 ↔ 오늘 실행 — 홈 계획(woPlan) · 운동 자세 「오늘」(ps.plan) 을 운동 이름(띄어쓰기 · 별칭 무시)으로 한 줄씩 합치고,
+     그 운동의 오늘 세트를 한 번만 센다. 계획에 없는 실행은 따로. 계획이 둘 다 없으면 rows 빈 배열 */
+  function planVsDone(home, pose, done) {
+    var keys = [], row = {};
+    function put(ex, src, aim) {
+      ex = String(ex || "").trim(); if (!ex) return;
+      var k = nz(WL.name(ex)); if (!row[k]) { row[k] = { ex: ex, aims: [] }; keys.push(k); }
+      row[k].aims.push({ src: src, aim: aim });
+    }
+    ((home && home.items) || []).forEach(function (it) { put(it.ex, "홈 운동 계획", it.sets + "세트"); });
+    ((pose && Array.isArray(pose.items)) ? pose.items : []).forEach(function (it) {
+      if (!it || !it.ex) return;
+      var st = Math.max(0, Math.floor(+it.sets || 0)), rp = Math.max(0, Math.floor(+it.reps || 0));
+      put(it.ex, "운동 자세 오늘", (st ? st + "세트" : "") + (st && rp ? " × " : "") + (rp ? rp + "회" : "") + (it.form ? " · " + String(it.form) : ""));
+    });
+    var rows = keys.map(function (k) {
+      var d = done.filter(function (x) { return nz(x.ex) === k; })[0] || null;
+      return { ex: row[k].ex, aims: row[k].aims, doneSets: d ? d.sets : 0, doneReps: d ? d.reps : 0, list: d ? d.list : [] };
+    });
+    return { rows: rows, extra: done.filter(function (x) { return !row[nz(x.ex)]; }), name: (home && home.name) || "", started: !!(home && home.startedAt) };
+  }
+  /* 오늘 할 카운팅 루틴(목표 있거나 운동 이름이 연결된 것) — 오늘 센 수. 기록 루틴(rec)은 체크 칸이라 뺀다 */
+  function routinesOf(rdoc, day, date) {
+    if (!rdoc) return [];
+    var counts = (day && day.routineCount) || {};
+    return RT.dueList(RT.norm(rdoc), date).filter(function (r) { return !r.rec && (r.goal > 0 || r.poseEx); }).map(function (r) {
+      var n = RT.countOf(counts, r.id);
+      return { title: r.title, count: n, goal: r.goal, unit: r.unit || "회", poseEx: r.poseEx, done: r.goal > 0 ? n >= r.goal : n > 0, pull: isPull(r.title) || isPull(r.poseEx) };
+    });
+  }
+  /* 턱걸이 목표 지표 — snapshot 프로젝트 지표 중 이름이 맞는 것 (판정은 DESK.metricHas) */
+  function pullMetrics(main, has) {
+    var out = [];
+    ((main && main.projects) || []).forEach(function (p) {
+      ((p && Array.isArray(p.metrics)) ? p.metrics : []).forEach(function (m) {
+        if (m && m.label && isPull(m.label)) out.push({ label: String(m.label), now: m.now, goal: m.goal, unit: m.unit || "", asOf: m.asOf || "", proj: String(p.name || ""), has: !!(has && has(m)) });
+      });
+    });
+    return out;
+  }
+
+  /* in = { now: Date, docs: { "checks/<날짜>": { ok, doc }, "ps.plan/<오늘>": { ok, doc }, "marks/routines": { ok, doc } }, main(snapshot), has(지표 판정) }
+     out = null(재료 없음) | { state: "off" | "ok", today, plan, routines, week, pull } */
+  function model(inp) {
+    if (!inp || !inp.docs) return null;
+    var dates = lastDays(inp.now), D = inp.docs, today = dates[0];
+    var got = dates.map(function (d) { return D["checks/" + d] || { ok: false }; });
+    if (!got.some(function (x) { return x.ok; })) return { state: "off", dates: dates };
+    var week = dates.map(function (d, i) {
+      var g = got[i]; if (!g.ok) return { date: d, ok: false };
+      var s = setsOf(g.doc), pull = s.sets.filter(function (e) { return isPull(e.ex); });
+      return { date: d, ok: true, sets: s.sets.length, reps: s.sets.reduce(function (a, e) { return a + (+e.rep || 0); }, 0), raw: s.raw.length,
+        worked: s.sets.length + s.raw.length > 0, checkOnly: !(s.sets.length + s.raw.length) && !!(g.doc && g.doc.items && g.doc.items.workout),
+        ex: byEx(s.sets), pull: pull, routineCount: (g.doc && g.doc.routineCount) || {} };
+    });
+    var t0 = week[0], done = t0.ok ? t0.ex : [];
+    var pg = D["ps.plan/" + today] || { ok: false }, rg = D["marks/routines"] || { ok: false };
+    var home = t0.ok && WP ? WP.plan(got[0].doc && got[0].doc.woPlan, WL.name) : null;
+    var plan = t0.ok ? planVsDone(home, pg.ok ? pg.doc : null, done) : null;
+    var routines = rg.ok && t0.ok ? routinesOf(rg.doc, got[0].doc, today) : null;
+    /* 턱걸이 — 7일 세트 · 횟수 합, 1세트 최대(날짜 · 종류), 종류별, 날마다 */
+    var P = { sets: 0, reps: 0, best: null, kinds: [], days: [] }, kind = {};
+    week.forEach(function (w) {
+      if (!w.ok || !w.pull.length) return;
+      var dr = 0;
+      w.pull.forEach(function (e) {
+        var r = +e.rep || 0; P.sets++; P.reps += r; dr += r;
+        if (!P.best || r > P.best.rep) P.best = { rep: r, date: w.date, ex: e.ex, kg: +e.kg || 0 };
+        var k = nz(e.ex); if (!kind[k]) { kind[k] = { ex: e.ex, sets: 0, reps: 0 }; P.kinds.push(kind[k]); } kind[k].sets++; kind[k].reps += r;
+      });
+      P.days.push({ date: w.date, sets: w.pull.length, reps: dr });
+    });
+    P.metrics = pullMetrics(inp.main, inp.has);
+    P.routines = (routines || []).filter(function (r) { return r.pull; });
+    var okDays = week.filter(function (w) { return w.ok; });
+    return { state: "ok", dates: dates, today: { date: today, ok: t0.ok, ex: done, sets: t0.ok ? t0.sets : 0, reps: t0.ok ? t0.reps : 0, raw: t0.ok ? t0.raw : 0, checkOnly: !!t0.checkOnly },
+      plan: plan, planOk: pg.ok, routines: routines, routinesOk: rg.ok,
+      week: { days: week, worked: okDays.filter(function (w) { return w.worked; }).length, checkOnly: okDays.filter(function (w) { return w.checkOnly; }).length, read: okDays.length, missing: DAYS - okDays.length },
+      pull: P };
+  }
+  /* 서버에서 읽을 문서 이름 — 이것만 읽는다 */
+  function paths(now) { var ds = lastDays(now); return ds.map(function (d) { return "checks/" + d; }).concat(["ps.plan/" + ds[0], "marks/routines"]); }
+  return { PULL: PULL, DAYS: DAYS, lastDays: lastDays, paths: paths, isPull: isPull, setsOf: setsOf, model: model };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = WODESK;
+
 let MAIN = null, loaded = false;
+/* 운동 실제 수행 — 관계 성장 자리를 열 때만 문서 9개(checks 7일 · ps.plan 오늘 · marks/routines)를 하나씩 읽는다. 쓰지 않는다.
+   WO.st: "" 아직 · "loading" · "ok"(읽음 — 못 읽은 날은 날마다 ?) · "nologin"(로그인 안 함) · "off"(하나도 못 읽음) */
+let HAVE_DB = false, WO = { st: "", at: 0, docs: null };
+async function loadWorkout(force) {
+  const pg = DESK.page(route().v);
+  if (!pg || !pg.workout || WO.st === "loading") return;
+  if (!force && WO.at && Date.now() - WO.at < 60000) return;   /* 1분 안에 다시 열면 그대로 — 되풀이 한도 (앱 규칙 「만들 때」 31) */
+  if (!HAVE_DB || !(window.BRAINY && BRAINY.fetch)) { WO = { st: "nologin", at: Date.now(), docs: null }; render(); return; }
+  WO = { st: "loading", at: WO.at, docs: WO.docs }; render();
+  const now = new Date(), ps = WODESK.paths(now), docs = {};
+  await Promise.all(ps.map(p => BRAINY.fetch(p).then(d => { docs[p] = { ok: true, doc: d }; }, () => { docs[p] = { ok: false }; })));
+  WO = { st: "ok", at: Date.now(), docs, now };
+  render();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadWorkout(false); });
 const $ = id => document.getElementById(id);
 const enc = s => encodeURIComponent(s);
 const TABS = [{ v: "now", icon: "◎", name: "한눈에" }].concat(DESK.PAGES.map(p => ({ v: p.id, icon: p.icon, name: p.tab })));
@@ -1785,6 +2336,61 @@ function evCard(m) {
     + (m.note.length ? `<p class="evh">참고 ${m.note.length}</p><ul class="ev">${m.note.map(x => li(x, false, true)).join("")}</ul>` : "")
     + `<p class="small muted" style="margin-top:12px">근거는 볼트 기록(태스크 완료 · 체크 · 지표 값)만 세요. 목표 수는 근거가 오기 전까지 숫자로 그리지 않아요(0으로도).</p></section>`;
 }
+function woCard() {
+  const head = `<section class="card" id="wo"><h2>💪 운동 실제 수행 — 운동 자세 · 홈 운동 기록</h2>`;
+  const links = `<div class="btns"><a class="btn primary" href="../pose/#today">운동 자세 열기 →</a><a class="btn" href="../pose/#log">세트 기록 보기 →</a>${WO.st === "ok" || WO.st === "off" ? `<button type="button" class="btn" id="wo-re">↻ 다시 읽기</button>` : ""}</div>`;
+  const tail = `<p class="small muted" style="margin-top:12px">읽기만 해요 — 기록은 운동 자세 앱 · 홈에서 해요. 세트 기록과 루틴 카운트는 출처가 달라(카메라 세트는 둘 다에 들어가요) 더하지 않아요.</p>`;
+  if (WO.st === "nologin") return head + `<div class="wo-row"><span class="mark no">? 미연결</span><span class="tx"><b>운동 기록을 읽지 못했어요</b><span>로그인하지 않아 기록을 볼 수 없어요. 로그인하면 오늘 세트 · 최근 7일 · 턱걸이 실적이 여기 보여요(기록이 없다는 뜻이 아니에요).</span></span></div>` + links + `</section>`;
+  if (WO.st !== "ok" || !WO.docs) return head + `<p class="muted">운동 기록을 불러오는 중이에요…</p>` + links + `</section>`;
+  const m = WODESK.model({ now: WO.now, docs: WO.docs, main: MAIN, has: DESK.metricHas });
+  if (!m || m.state === "off") return head + `<div class="wo-row"><span class="mark no">? 미연결</span><span class="tx"><b>운동 기록을 읽지 못했어요</b><span>서버 연결이 안 돼 기록이 있는지 모르는 상태예요(기록 없음과 달라요). 연결을 확인하고 다시 읽어요.</span></span></div>` + links + `</section>`;
+  const md = d => { const p = d.split("-"); return +p[1] + "/" + +p[2]; };
+  const wd = d => { const p = d.split("-"); return "일월화수목금토"[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
+  const kgTx = x => { const k = x.kgs.filter(v => v > 0); return k.length ? k.map(v => WOLOG.kgStr(v)).join("·") + "kg" : "맨몸"; };
+  const exRow = x => `<div class="wo-row"><span class="mark">✓ 실행</span><span class="tx"><b>${esc(x.ex)} · ${x.sets}세트 · ${x.reps}회</b><span>세트별 ${esc(x.list.join(" · "))}회 · ${esc(kgTx(x))}</span></span></div>`;
+  const T = m.today;
+  /* ① 오늘 — 실행(세트 기록) / 계획 / 루틴 카운트 */
+  let today = `<div class="wo-sec"><h3>오늘 ${md(T.date)} (${wd(T.date)})${T.ok && T.sets ? ` · <span class="num">${T.sets}세트 ${T.reps}회</span>` : ""}</h3>`;
+  if (!T.ok) today += `<div class="wo-row"><span class="mark no">? 미확인</span><span class="tx"><b>오늘 기록을 읽지 못했어요</b><span>다시 읽기를 눌러요 — 기록 없음과 달라요.</span></span></div>`;
+  else {
+    const P = m.plan, rows = P ? P.rows : [];
+    if (rows.length) today += `<p class="evh">계획 ${rows.length}${P.name ? " · " + esc(P.name) : ""}${P.started ? " · 시작함" : ""}</p>` + rows.map(r => {
+      const st = r.doneSets ? `실행 ${r.doneSets}세트 · ${r.doneReps}회 (${r.list.join(" · ")})` : "아직 세트 기록 없음";
+      return `<div class="wo-row"><span class="mark${r.doneSets ? "" : " info"}">${r.doneSets ? "✓ 실행" : "· 계획"}</span><span class="tx"><b>${esc(r.ex)}</b><span>계획 ${esc(r.aims.map(a => a.aim + "(" + a.src + ")").join(" · "))}</span><span>${esc(st)}</span></span></div>`; }).join("");
+    else today += `<p class="small muted">오늘 계획이 없어요 — 홈 「운동 루틴 먼저 정하기」나 운동 자세 「오늘」에 넣으면 계획과 실행을 나눠 보여요.${m.planOk ? "" : " (운동 자세 오늘 계획은 읽지 못했어요)"}</p>`;
+    const extra = P ? P.extra : T.ex;
+    if (extra.length) today += `<p class="evh">${rows.length ? "계획 밖 실행" : "실행"} ${extra.length}</p>` + extra.map(exRow).join("");
+    if (!T.ex.length) today += `<div class="wo-row"><span class="mark info">· 기록 없음</span><span class="tx"><b>오늘 세트 기록이 아직 없어요</b><span>${T.checkOnly ? "홈 「운동」 체크만 있어요 — 종목 · 세트 · 횟수는 안 적혔어요." : "운동 자세 앱 「세트 끝」이나 홈 운동 칸에 적으면 여기 보여요."}</span></span></div>`;
+    if (T.raw) today += `<p class="small muted">읽지 못한 줄 ${T.raw}개 — 홈 운동 칸 글 모양이 달라 세트로 못 셌어요.</p>`;
+    const R = m.routines;
+    if (R && R.length) today += `<p class="evh">루틴 카운트 ${R.length} — 세트 기록과 따로 셈</p>` + R.map(r => `<div class="wo-row"><span class="mark${r.done ? "" : " info"}">${r.done ? "✓ 목표" : "· 카운트"}</span><span class="tx"><b>${esc(r.title)} · ${r.count}${r.goal ? " / " + r.goal : ""}${esc(r.unit)}</b><span>${r.poseEx ? "운동 자세 「" + esc(r.poseEx) + "」 연결 — 그 세트는 위 실행에도 있어요" : "직접 센 수"}</span></span></div>`).join("");
+    else if (!m.routinesOk) today += `<p class="small muted">루틴 목록을 읽지 못해 루틴 카운트는 빼고 보여요.</p>`;
+  }
+  today += `</div>`;
+  /* ② 최근 7일 */
+  const W = m.week, days = W.days.slice().reverse();
+  const week = `<div class="wo-sec"><h3>최근 7일 · 운동한 날 <span class="num">${W.worked}/${W.read}</span>일${W.missing ? ` <span class="small muted">(못 읽은 날 ${W.missing})</span>` : ""}</h3>`
+    + `<div class="wo-week" role="list" aria-label="최근 7일 날마다 세트 수">${days.map(d => `<div role="listitem" class="wo-day ${!d.ok ? "unk" : d.worked ? "on" : d.checkOnly ? "chk" : ""}" title="${d.ok ? d.worked ? d.sets + "세트 " + d.reps + "회" : d.checkOnly ? "체크만 — 세트 기록 없음" : "기록 없음" : "못 읽음"}"><b>${wd(d.date)} ${md(d.date)}</b><span>${!d.ok ? "?" : d.worked ? d.sets + d.raw : d.checkOnly ? "✓" : "–"}</span></div>`).join("")}</div>`
+    + `<p class="small muted">숫자 = 그날 세트 수 · ✓ = 홈 체크만(세트 기록 없음, 운동한 날로 안 셈) · – = 기록 없음 · ? = 못 읽음</p>`
+    + (W.days.some(d => d.ok && d.worked) ? `<p class="small" style="margin-top:6px">${esc(days.filter(d => d.ok && d.worked).map(d => md(d.date) + " " + d.ex.map(x => x.ex).join("·")).join(" / "))}</p>` : "") + `</div>`;
+  /* ③ 턱걸이 — 실적(세트 기록) · 목표 근거(프로젝트 지표) */
+  const P = m.pull;
+  let pull = `<div class="wo-sec"><h3>턱걸이 — 최근 7일 실적과 목표 근거</h3>`;
+  if (P.sets) {
+    pull += `<div class="wo-row"><span class="mark">✓ 실적</span><span class="tx"><b><span class="wo-big">${P.best.rep}</span>회 · 1세트 최대</b><span>${md(P.best.date)} ${esc(P.best.ex)}${P.best.kg ? " · " + WOLOG.kgStr(P.best.kg) + "kg" : ""} · 7일 동안 ${P.days.length}일 · ${P.sets}세트 · 합 ${P.reps}회</span>`
+      + `<span>종류별 ${esc(P.kinds.map(k => k.ex + " " + k.sets + "세트 " + k.reps + "회").join(" · "))}</span>`
+      + `<span>날마다 ${esc(P.days.slice().reverse().map(d => md(d.date) + " " + d.reps + "회").join(" · "))}</span></span></div>`;
+  } else pull += `<div class="wo-row"><span class="mark info">· 기록 없음</span><span class="tx"><b>최근 7일 턱걸이 세트 기록이 없어요</b><span>${W.missing ? "못 읽은 날 " + W.missing + "일은 빼고 본 거예요. " : ""}풀업 · 친업 이름으로 적은 세트를 세요.</span></span></div>`;
+  P.metrics.forEach(x => {
+    pull += x.has
+      ? `<div class="wo-row"><span class="mark">✓ 목표 근거</span><span class="tx"><b>${esc(x.label)} ${esc(String(x.now).trim())}${x.goal != null && x.goal !== "" ? " / " + esc(String(x.goal)) : ""}${x.unit ? " " + esc(x.unit) : ""}</b><span>프로젝트 지표 · ${esc(String(x.asOf).trim())} · ${esc(x.proj)} — 세트 기록과 출처가 달라 따로 봐요</span></span></div>`
+      : `<div class="wo-row"><span class="mark no">? 미확인</span><span class="tx"><b>${esc(x.label)}${x.goal != null && x.goal !== "" ? " · 목표 " + esc(String(x.goal)) + (x.unit ? " " + esc(x.unit) : "") : ""}</b><span>프로젝트 지표에 확정된 지금 값이나 날짜가 없어 근거로 안 봐요 · ${esc(x.proj)}</span></span></div>`;
+  });
+  P.routines.forEach(r => { pull += `<div class="wo-row"><span class="mark${r.goal ? "" : " info"}">${r.goal ? "✓ 루틴 목표" : "· 루틴"}</span><span class="tx"><b>${esc(r.title)} · 오늘 ${r.count}${r.goal ? " / " + r.goal : ""}${esc(r.unit)}</b><span>습관 루틴 하루 목표 — 위 실적과 더하지 않아요</span></span></div>`; });
+  if (!P.metrics.length && !P.routines.length) pull += `<div class="wo-row"><span class="mark no">? 미확인</span><span class="tx"><b>턱걸이 목표 수</b><span>프로젝트 지표 · 습관 루틴 어디에도 턱걸이 목표가 없어요. 목표 근거는 볼트 프로젝트 지표에 적으면 여기 보여요.</span></span></div>`;
+  pull += `</div>`;
+  return head + today + week + pull + links + tail + `</section>`;
+}
 function hubBlock(h, open) {
   const misRow = x => `<div class="mis"><h4>🎯 ${esc(x.name)}${x.focus ? ' <span class="pill doing">L3 목표 미션</span>' : ""}</h4><p class="cnt">열린 ${x.tasks.length} · 끝냄 ${x.closed}${x.arch ? " · 보관 " + x.arch : ""}${x.unknown ? " · 상태 모름 " + x.unknown : ""}</p>`
     + (x.tasks.length ? x.tasks.map(taskRow).join("") : `<p class="small muted">열린 태스크 없음</p>`) + `</div>`;
@@ -1814,7 +2420,7 @@ function renderDesk(r) {
   const apps = pg && pg.apps.length ? `<section class="card apps-card"><h2>이어지는 앱 — 여기서 다시 만들지 않아요</h2><div class="apps">${pg.apps.map(a => `<a href="${esc(a.href)}"><b>${esc(a.name)} →</b><span>${esc(a.does)}</span></a>`).join("")}</div></section>` : "";
   $("title").textContent = name;
   document.title = name + " · L3 관제";
-  return `<div class="two"><div class="col">${head}${nextCard(m)}${hubs}</div><div class="col">${evCard(m)}${apps}</div></div>`;
+  return `<div class="two"><div class="col">${head}${nextCard(m)}${pg && pg.workout ? woCard() : ""}${hubs}</div><div class="col">${evCard(m)}${apps}</div></div>`;
 }
 function renderNow() {
   const o = DESK.overview(MAIN);
@@ -1839,23 +2445,26 @@ function render() {
   tabs(); renderFresh();
   const r = route();
   $("view").innerHTML = (!MAIN ? emptyCard() : r.v === "now" ? renderNow() : renderDesk(r)) + foot;
+  const re = $("wo-re"); if (re) re.onclick = () => loadWorkout(true);
   if (r.hub) { const el = document.querySelector(`details.hub[data-hub="${CSS.escape(r.hub)}"]`); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } }
 }
 let lastV = route().v;
-window.addEventListener("hashchange", () => { const v = route().v; if (v !== lastV) window.scrollTo(0, 0); lastV = v; render(); });
+window.addEventListener("hashchange", () => { const v = route().v; if (v !== lastV) window.scrollTo(0, 0); lastV = v; render(); loadWorkout(false); });
 setInterval(renderFresh, 30000);
 (function () {
   const put = () => { const b = $("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); };
   put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
 })();
 /* 다른 부분(Brainy 연결 l3-brainy.js)이 쓰는 창구 */
-window.L3_APP = { main: () => MAIN, route, model: k => DESK.model(MAIN, k), overview: () => DESK.overview(MAIN) };
+window.L3_APP = { main: () => MAIN, route, model: k => DESK.model(MAIN, k), overview: () => DESK.overview(MAIN),
+  workout: () => WO.st === "ok" && WO.docs ? WODESK.model({ now: WO.now, docs: WO.docs, main: MAIN, has: DESK.metricHas }) : { state: WO.st || "loading" } };
 async function init() {
   render();
   const cl = window.claude;
-  if (!cl || !cl.use) { loaded = true; render(); return; }
+  if (!cl || !cl.use) { loaded = true; render(); loadWorkout(true); return; }
   const db = await cl.use("db").catch(() => null);
-  if (!db) { loaded = true; render(); return; }
+  if (!db) { loaded = true; render(); loadWorkout(true); return; }
+  HAVE_DB = true; loadWorkout(true);
   db.doc("snapshot/main").onSnapshot(s => { loaded = true; MAIN = s.exists ? s.data() : null; render(); }, () => { loaded = true; render(); });
 }
 init();
@@ -2698,7 +3307,7 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
     editNote: "이 창은 관제 앱 오류를 고치는 곳이에요. 태스크를 진행하는 일은 프로젝트 작업실의 같이 하기 칸에서 해요.",
     rules: function () {
       return ["[L3 관제 — 이 창은 오류 · 고치기 전용이다 — 앱 규칙 「만들 때」 10]",
-        "- 앱 원본: ~/Downloads/brainy-today/src/l3.html · l3-desk.js · l3-brainy.js (규칙은 home-l3.js · home-mission.js 를 홈과 같이 씀). 프로젝트: 에이전트 볼트 프로젝트/L3 관제 · 사업 운영.",
+        "- 앱 원본: ~/Downloads/brainy-today/src/l3.html · l3-desk.js · l3-workout.js(운동 실제 수행) · l3-brainy.js (규칙은 home-l3.js · home-mission.js 를 홈과 같이 씀). 프로젝트: 에이전트 볼트 프로젝트/L3 관제 · 사업 운영.",
         "- 재료는 snapshot/main(맥 dash_sync.py 가 볼트 Purpose L3 표 · 허브 미션 절 · 열린 태스크에서 올림). 앱은 읽기만 한다. 목표 글 · 미션 · 태스크는 볼트에서 고친다.",
         "- 사업 운영 정본 JSON(4_Outputs/사업 운영 앱/사업 운영.json)은 /log 로 확인받은 뒤에만 만든다 — 묻지 않고 만들지 않는다.",
         "- 근거가 없는 목표 수는 숫자로 지어내지 않는다(「미확인」 + 이유).",
@@ -2718,6 +3327,11 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
       m.yes.forEach(function (x) { L.push("- 근거: " + x.t + " (" + x.src + ")"); });
       m.no.forEach(function (x) { L.push("- 미확인: " + x.t + " — " + x.why); });
       (m.note || []).forEach(function (x) { L.push("- 참고: " + x.t + " — " + x.why); });
+      var w = a.workout && a.workout();   /* 관계 성장 — 운동 실제 수행(읽기만) */
+      if (w && w.state === "ok") {
+        L.push("- 운동 오늘: " + (w.today.ex.length ? w.today.ex.map(function (x) { return x.ex + " " + x.sets + "세트 " + x.reps + "회"; }).join(" · ") : "세트 기록 없음") + " · 최근 7일 운동한 날 " + w.week.worked + "/" + w.week.read);
+        L.push("- 턱걸이 7일: " + (w.pull.sets ? w.pull.sets + "세트 합 " + w.pull.reps + "회 · 1세트 최대 " + w.pull.best.rep + "회" : "세트 기록 없음") + (w.pull.metrics.length ? " · 지표 " + w.pull.metrics.map(function (x) { return x.label + (x.has ? " " + x.now + (x.goal != null && x.goal !== "" ? "/" + x.goal : "") : " 미확인"); }).join(" · ") : " · 목표 지표 없음"));
+      } else if (w && w.state && w.state !== "loading") L.push("- 운동 기록: 미연결(" + w.state + ")");
       return L.join("\n");
     },
     tools: [

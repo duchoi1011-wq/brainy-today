@@ -34,7 +34,7 @@ var DESK = (function () {
         { name: "강의 실습", href: "../course/", does: "강의 차시를 실습으로" },
         { name: "광고 실습", href: "../ad/", does: "광고 학습 · 집행판" },
         { name: "러닝 노트", href: "../palace/", does: "배운 것 체화" }] },
-    { id: "rel", l3: "여자친구 사귀기", name: "관계 성장", tab: "관계", icon: "🌱",
+    { id: "rel", l3: "여자친구 사귀기", name: "관계 성장", tab: "관계", icon: "🌱", workout: true,   /* 운동 실제 수행 칸(l3-workout.js) — 몸 목표 근거 */
       measure: "만남 · 관계 진행 기록",
       why: "실제 만남 · 대화 기록을 읽는 곳이 아직 없어요 — 연습과 실전 복기는 큰바위 훈련기에 있어요. 몸 목표는 프로젝트 지표에 날짜와 값이 있을 때만 근거로 봐요.",
       more: [],

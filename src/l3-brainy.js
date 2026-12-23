@@ -11,7 +11,7 @@
     editNote: "이 창은 관제 앱 오류를 고치는 곳이에요. 태스크를 진행하는 일은 프로젝트 작업실의 같이 하기 칸에서 해요.",
     rules: function () {
       return ["[L3 관제 — 이 창은 오류 · 고치기 전용이다 — 앱 규칙 「만들 때」 10]",
-        "- 앱 원본: ~/Downloads/brainy-today/src/l3.html · l3-desk.js · l3-brainy.js (규칙은 home-l3.js · home-mission.js 를 홈과 같이 씀). 프로젝트: 에이전트 볼트 프로젝트/L3 관제 · 사업 운영.",
+        "- 앱 원본: ~/Downloads/brainy-today/src/l3.html · l3-desk.js · l3-workout.js(운동 실제 수행) · l3-brainy.js (규칙은 home-l3.js · home-mission.js 를 홈과 같이 씀). 프로젝트: 에이전트 볼트 프로젝트/L3 관제 · 사업 운영.",
         "- 재료는 snapshot/main(맥 dash_sync.py 가 볼트 Purpose L3 표 · 허브 미션 절 · 열린 태스크에서 올림). 앱은 읽기만 한다. 목표 글 · 미션 · 태스크는 볼트에서 고친다.",
         "- 사업 운영 정본 JSON(4_Outputs/사업 운영 앱/사업 운영.json)은 /log 로 확인받은 뒤에만 만든다 — 묻지 않고 만들지 않는다.",
         "- 근거가 없는 목표 수는 숫자로 지어내지 않는다(「미확인」 + 이유).",
@@ -31,6 +31,11 @@
       m.yes.forEach(function (x) { L.push("- 근거: " + x.t + " (" + x.src + ")"); });
       m.no.forEach(function (x) { L.push("- 미확인: " + x.t + " — " + x.why); });
       (m.note || []).forEach(function (x) { L.push("- 참고: " + x.t + " — " + x.why); });
+      var w = a.workout && a.workout();   /* 관계 성장 — 운동 실제 수행(읽기만) */
+      if (w && w.state === "ok") {
+        L.push("- 운동 오늘: " + (w.today.ex.length ? w.today.ex.map(function (x) { return x.ex + " " + x.sets + "세트 " + x.reps + "회"; }).join(" · ") : "세트 기록 없음") + " · 최근 7일 운동한 날 " + w.week.worked + "/" + w.week.read);
+        L.push("- 턱걸이 7일: " + (w.pull.sets ? w.pull.sets + "세트 합 " + w.pull.reps + "회 · 1세트 최대 " + w.pull.best.rep + "회" : "세트 기록 없음") + (w.pull.metrics.length ? " · 지표 " + w.pull.metrics.map(function (x) { return x.label + (x.has ? " " + x.now + (x.goal != null && x.goal !== "" ? "/" + x.goal : "") : " 미확인"); }).join(" · ") : " · 목표 지표 없음"));
+      } else if (w && w.state && w.state !== "loading") L.push("- 운동 기록: 미연결(" + w.state + ")");
       return L.join("\n");
     },
     tools: [
