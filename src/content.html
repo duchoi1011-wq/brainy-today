@@ -143,6 +143,9 @@ p{margin:0}a{color:inherit}
 #brands button{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:7px 13px 7px 9px;border-radius:999px;font:inherit;font-size:13.5px;font-weight:650;cursor:pointer;white-space:nowrap}
 #brands button i{width:14px;height:14px;border-radius:50%;flex:none}
 #brands button.on{color:var(--ink);border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg)}
+#brands button.off{border-style:dashed}#brands button.off i{opacity:.35}#brands button em{font-style:normal;font-size:12px;font-weight:600;color:var(--muted)}
+.buse .it{align-items:center}.buse .btn{flex:none}
+@media (max-width:700px),(pointer:coarse){.buse .btn,.boff .btn{min-height:44px}}
 .sw{display:inline-block;width:18px;height:18px;border-radius:6px;vertical-align:-4px;margin-right:4px;border:1px solid var(--line)}
 .bars{display:flex;gap:6px;align-items:flex-end;height:74px;margin-top:8px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;font-size:12px;color:var(--muted)}.bars i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--accent);min-height:2px}
 input[type=date]{font:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
@@ -403,7 +406,7 @@ function syncHash(){ var h = hashTab(); if(h === tab || !isTab(tab)) return;
 function fromUrl(){
   var b = new URLSearchParams(location.search).get("b") || "", h = hashTab(), ch = false, st = history.state && history.state.ctSet, want = st && isSet(st) ? st : null;
   if(b && b !== cur){
-    if(!brands().length || (RAW[b] && RAW[b].name)){ cur = b; WANT = b; save("ct.brand", cur); ui.refView = ""; ch = true }
+    if(!brands().length || (RAW[b] && RAW[b].name)){ cur = b; WANT = b; AUTO_B = false; save("ct.brand", cur); ui.refView = ""; ch = true }
     else { try{ history.replaceState(null, "", location.pathname + "?b=" + encodeURIComponent(cur) + location.hash) }catch(e){} }   /* 없는 브랜드 주소면 주소를 지금 브랜드로 고쳐 적는다 */
   }
   if(h && h !== tab){ tab = h; save("ct.tab", tab); ch = true }
@@ -423,8 +426,56 @@ function day(iso){ return String(iso || "").slice(0, 10) }
 
 /* ── 데이터 꺼내기 ── */
 function brands(){ return Object.keys(RAW).filter(function(id){ return id.indexOf(".") < 0 && RAW[id].name }).map(function(id){ return RAW[id] }).sort(function(a, b){ return (a.order || 9) - (b.order || 9) }) }
+/* 브랜드 비활성(쉬기) — ct.set/<브랜드> 의 inactive 가 true 면 비활성, false · 없음은 활성 (2026-12-23 동욱 「애영할매는 비활성화 버튼만들어서 비활성화 해도되」).
+   비활성 브랜드: 주소에 ?b= 없이 열 때 기본 브랜드로 고르지 않고 🚀 자동 진행을 막는다. 원고 · 참고 자료 · 컨펌 · 다른 설정은 그대로, 브랜드 줄 · 주소로 열어 본다.
+   맥 월요일 초안 · 콘텐츠 관제 알림도 같은 값을 본다. 저장은 서버 값을 읽어 이 칸 하나만 바꿔 쓴다(setBrandOff) */
+function isOff(id){ return !!(SETS[id] && SETS[id].inactive === true) }
+var OFF_AUTO = "이 브랜드는 비활성이라 🚀 자동 진행을 막았어요 — 브랜드 칸 맨 아래 「브랜드 고르기 · 활성/비활성」에서 다시 활성화할 수 있어요";
+var AUTO_B = !new URLSearchParams(location.search).get("b");   // 주소에 ?b= 없이 열었나 — 그때만 비활성 브랜드를 건너뛴다(주소 · 브랜드 줄로 고른 것은 그대로 연다)
+function skipOff(){
+  if(!AUTO_B || !SETS_LIVE || !brands().length) return;
+  AUTO_B = false;
+  if(cur && RAW[cur] && RAW[cur].name && !isOff(cur)) return;
+  var on = brands().filter(function(x){ return !isOff(x.id) }), first = on.filter(function(x){ return RAW[x.id + ".kw"] })[0] || on[0];
+  if(!first || first.id === cur) return;
+  cur = first.id; WANT = cur; save("ct.brand", cur); ui.refView = "";
+  try{ history.replaceState(history.state, "", location.pathname + "?b=" + encodeURIComponent(cur) + location.hash) }catch(e){}
+}
+var USE_BUSY = {};
+function setBrandOff(id, off, isUndo){
+  if(!DB || USE_BUSY[id]) return;
+  var R = window.BRAINY;
+  if(!R || !R.read || !R.put){ toast("지금은 저장할 수 없어요 — 앱을 새로 열어 주세요 (바뀐 것 없음)"); return }
+  var name = (RAW[id] || {}).name || id, tries = 0;
+  USE_BUSY[id] = 1; render();
+  (function go(){
+    R.read("ct.set/" + id).then(function(r){   /* 서버 값 위에 inactive 한 칸만 — 컨펌 · 다른 설정은 서버에 있는 그대로 (앱 규칙 19 · 26) */
+      var next = Object.assign({}, r.data || {}, { inactive: !!off, updatedAt: new Date().toISOString() });
+      return R.put("ct.set/" + id, next, r.at).then(function(){ return next });
+    }).then(function(next){
+      delete USE_BUSY[id]; SETS[id] = next;
+      if((SAVING[id] || {}).busy) saveSet(id);   /* 앞서 보내던 저장이 옛 사본이면 끝난 뒤 이 값으로 한 번 더 */
+      render();
+      toast(name + (off ? " 비활성 — 기본 브랜드 · 🚀 자동 진행 · 월요일 초안 · 관제 알림에서 빠져요. 자료는 그대로예요" : " 다시 활성 — 원래대로 돌아왔어요"), isUndo ? null : { label: "되돌리기", run: function(){ setBrandOff(id, !off, true) } });
+    }, function(e){
+      if(e && e.code === "conflict" && ++tries < 3) return go();   /* 그 사이 다른 곳이 바꿨으면 다시 읽어 얹는다 */
+      delete USE_BUSY[id]; render();
+      toast("저장하지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요 (바뀐 것 없음)");
+    });
+  })();
+}
+function brandUseHtml(){
+  var L = brands(); if(!L.length || !SETS_LIVE) return "";
+  return "<div class=\"buse\" id=\"brand-use\"><h4>활성 · 비활성</h4>" +
+    "<p class=\"it-d\"><b>비활성화</b>하면 앱을 열 때 기본 브랜드로 고르지 않고, 🚀 자동 진행을 막고, 맥이 월요일 대본 초안을 만들지 않아요. 콘텐츠 관제의 「내 차례」 컨펌 알림 · 월요일 초안 경고에서도 빠져요. " +
+    "원고 · 참고 자료 · 컨펌 · 설정은 지우지 않아요 — 위 브랜드 줄에서 눌러 그대로 열어 보고 손으로 일을 보낼 수 있어요. <b>다시 활성화</b>하면 바로 원래대로예요.</p>" +
+    "<div class=\"list\">" + L.map(function(x){ var off = isOff(x.id), busy = USE_BUSY[x.id];
+      return "<div class=\"it\"><div class=\"it-m\"><div><b>" + esc(x.name) + "</b> <span class=\"tag" + (off ? "" : " i") + "\">" + (off ? "비활성" : "활성") + "</span>" + (x.id === cur ? " <span class=\"it-d\">· 지금 보는 브랜드</span>" : "") + "</div></div>" +
+        "<button class=\"btn sm" + (off ? " primary" : "") + "\" data-act=\"brandoff\" data-id=\"" + esc(x.id) + "\" data-v=\"" + (off ? "0" : "1") + "\"" + (busy ? " disabled" : "") + " aria-label=\"" + esc(x.name) + (off ? " 다시 활성화" : " 비활성화") + "\">" + (busy ? "저장 중…" : off ? "다시 활성화" : "비활성화") + "</button></div>" }).join("") + "</div></div>";
+}
 function pickBrand(id){
   var moved = id !== cur;
+  AUTO_B = false;
   cur = id; WANT = id; save("ct.brand", cur);
   ui.refView = "";   // 콘텐츠 첫 칸은 브랜드마다 다시 고른다 (레퍼런스가 있으면 레퍼런스 영상, 없으면 공감 댓글)
   try{ history[moved ? "pushState" : "replaceState"](null, "", location.pathname + "?b=" + encodeURIComponent(cur) + location.hash) }catch(e){}   /* 브랜드 바꾸기도 기록에 남겨 뒤로가 그 브랜드로 (12-19 검수) */
@@ -601,10 +652,13 @@ function runHtml(kinds){
    🧭 컨셉 → 🗺 내 축 · 기준단어(+ ✨ 켜진 컨셉으로 기준단어 추천) → 판매 상품과 상품 기준단어 → 채널 정체성 → 기본 정보 → 기준단어 후보 찾기 → 역할 · 단계 → 즐겨찾기 → 기록 → 브랜드 고르기 */
 function viewBrand(){
   var b = B(), h = "";
-  var pick = "<section class=\"card\"><div class=\"card-h\"><h3>브랜드 고르기</h3><span class=\"n\">" + brands().length + "개</span></div>" +
+  var nOff = brands().filter(function(x){ return isOff(x.id) }).length;
+  var pick = "<section class=\"card\"><div class=\"card-h\"><h3>브랜드 고르기 · 활성/비활성</h3><span class=\"n\">" + brands().length + "개" + (nOff ? " · 비활성 " + nOff : "") + "</span></div>" +
     "<p class=\"lead\">맨 위에서 브랜드를 고르면 그 브랜드의 자료·색으로 열려요. 주소 끝에 <span class=\"mono\">?b=" + esc(cur) + "</span> 가 붙어 있어서, 이 주소를 즐겨찾기나 바로가기로 두면 이 브랜드로 바로 열려요.</p>" +
-    "<div class=\"chips\"><button class=\"chip dash\" data-go=\"newbrand\">＋ 새 브랜드 — 질문에 답하며 만들기</button></div></section>";
+    "<div class=\"chips\"><button class=\"chip dash\" data-go=\"newbrand\">＋ 새 브랜드 — 질문에 답하며 만들기</button></div>" + brandUseHtml() + "</section>";
   if(!b) return pick + "<p class=\"empty\">아직 브랜드 데이터가 없어요. 맥 동기화가 볼트의 「콘텐츠 기획 앱」 폴더를 올리면 여기에 떠요.</p>";
+  if(isOff(cur)) h += "<section class=\"card boff\"><p class=\"lead\" style=\"margin:0\"><b>⏸ " + esc(b.name) + " — 비활성 브랜드</b><br>기본 브랜드 · 🚀 자동 진행 · 월요일 초안 · 관제 알림에서 빠져 있어요. 자료는 그대로라 여기서 보고 고칠 수 있어요.</p>" +
+    "<div class=\"acts\"><button class=\"btn primary\" data-act=\"brandoff\" data-id=\"" + esc(cur) + "\" data-v=\"0\"" + (USE_BUSY[cur] ? " disabled" : "") + ">" + (USE_BUSY[cur] ? "저장 중…" : "다시 활성화") + "</button></div></section>";   /* 비활성 브랜드를 열면 맨 위에 한 줄 (2026-12-23) */
   h += conceptHtml() + wordMapHtml();   // 🧭 컨셉 (content-profile.js) · 🗺 내 축 · 기준단어 + ✨ 추천 (content-wordmap.js)
   h += "<section class=\"card\"><div class=\"card-h\"><h3><span class=\"tag p\">상품</span> 판매 상품과 상품 기준단어</h3><span class=\"n\">" + (b.products || []).length + "개</span></div>" +
     "<p class=\"lead\">상품 자체도 ✎로 고치고 ✕로 빼고 아래에서 더해요. 상품마다 상품용 기준단어(사려는 사람이 찾을 말)를 넣고 빼세요 (상품마다 " + SEED_MAX + "개까지) — 이 말로 찾은 씨앗단어 후보가 상품 파는 영상의 재료가 돼요. 사는 사람의 욕구는 기준단어가 아니라 「구매자 욕구」에 따로 적어요.</p>" +
@@ -657,7 +711,7 @@ function render(){
   autoPinApply();   // ⚡ 한 번에 — 맥이 고른 최고 키워드를 처음 볼 때 한 번 ★
   applyKit();
   document.title = (b ? b.name + " · " : "") + "콘텐츠 기획";
-  document.getElementById("brands").innerHTML = brands().map(function(x){ return "<button role=\"tab\" class=\"" + (x.id === cur ? "on" : "") + "\" data-brand=\"" + esc(x.id) + "\"><i style=\"background:" + ((x.kit || {}).accent ? "linear-gradient(135deg," + esc(x.kit.accent) + "," + esc(x.kit.accent2 || x.kit.accent) + ")" : "var(--muted)") + "\"></i>" + esc(x.name) + "</button>" }).join("");
+  document.getElementById("brands").innerHTML = brands().map(function(x){ return "<button role=\"tab\" class=\"" + (x.id === cur ? "on" : "") + (isOff(x.id) ? " off" : "") + "\" data-brand=\"" + esc(x.id) + "\"" + (isOff(x.id) ? " title=\"비활성 브랜드 — 눌러서 열어 볼 수 있어요\"" : "") + "><i style=\"background:" + ((x.kit || {}).accent ? "linear-gradient(135deg," + esc(x.kit.accent) + "," + esc(x.kit.accent2 || x.kit.accent) + ")" : "var(--muted)") + "\"></i>" + esc(x.name) + (isOff(x.id) ? " <em>비활성</em>" : "") + "</button>" }).join("");
   syncHash();   /* 주소 # 를 지금 칸으로 */
   var grp = tabGroup(tab), last = load("ct.sub", {}); last[grp.name] = tab; save("ct.sub", last);
   document.getElementById("nav").innerHTML = TABS.map(function(g, i){ var to = last[g.name] && g.subs.some(function(x){ return x[0] === last[g.name] }) ? last[g.name] : g.subs[0][0];
@@ -871,6 +925,7 @@ function act(name, el){
     send("script", "대본 초안 — 구축 문서 " + bd.id + " " + bd.title, { ids: [bd.id], build: bd.id }); return }
   if(name === "cmtreq"){ setS({ cmtReq: { at: new Date().toISOString() } }); return }
   if(name === "likedreq"){ setS({ cmtReq: { at: new Date().toISOString(), what: "search" } }); return }   // 💬 공감 댓글 — 키워드로 찾은 영상들 댓글 받기   // 추천 근거 영상 댓글 — 좋아요 순 5개
+  if(name === "brandoff"){ setBrandOff(el.dataset.id, el.dataset.v === "1"); return }   // 브랜드 활성/비활성 (브랜드 칸 맨 아래)
   if(name === "autostart"){ autoStart(); return }   // 🚀 자동 진행 — 키워드 → 추천 → 구축 → 대본 → 보고
   if(name === "autoopt"){ var ao5 = autoOpt(); ao5[el.dataset.k] = el.dataset.k === "n" ? autoN(el.dataset.v) : el.dataset.v; setS({ autoOpt: ao5 }); return }
   if(name === "script"){ var ids = pickedIds(s).filter(function(id){ return !scriptOf(id) }); if(!ids.length) return;
@@ -889,6 +944,7 @@ function act(name, el){
       RAW = {}; q.docs.forEach(function(x){ RAW[x.id] = x.data() });
       if(WANT && RAW[WANT] && RAW[WANT].name) cur = WANT;
       else if(!RAW[cur] || !RAW[cur].name){ var first = brands().filter(function(x){ return RAW[x.id + ".kw"] })[0] || brands()[0]; cur = first ? first.id : ""; }
+      skipOff();   /* ?b= 없이 열었으면 비활성 브랜드는 건너뛴다 (설정을 받은 뒤에) */
       if(cur && cur === WANT && new URLSearchParams(location.search).get("b") !== cur){ try{ history.replaceState(null, "", location.pathname + "?b=" + encodeURIComponent(cur) + location.hash) }catch(e){} }   // 주소가 늘 지금 브랜드를 가리키게 (없는 브랜드로 열었을 때도)
       renderSoft();
     }, function(){});
@@ -898,7 +954,7 @@ function act(name, el){
         if(!first && ((SAVING[x.id] || {}).busy || (l && l.updatedAt && d.updatedAt && d.updatedAt < l.updatedAt))) return;   // 내가 저장 중이거나 더 옛 값이면 화면 값을 지킨다
         SETS[x.id] = d });
       if(first){ SETS_LIVE = true; Object.keys(SET_Q).forEach(function(id){ SETS[id] = Object.assign({}, SETS[id] || {}, SET_Q[id], { updatedAt: new Date().toISOString() }); saveSet(id) }); SET_Q = {} }
-      renderSoft() }, function(){});
+      skipOff(); renderSoft() }, function(){});
     DB.collection("cmd").onSnapshot(function(q){
       CMDS = q.docs.map(function(x){ return Object.assign({ id: x.id }, x.data()) }).filter(function(c){ return c.from === "content" })
         .sort(function(a, b){ return String(b.createdAt).localeCompare(String(a.createdAt)) });

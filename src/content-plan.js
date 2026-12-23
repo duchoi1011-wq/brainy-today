@@ -155,7 +155,8 @@ function weeklyHtml(sc){
   var body = w.skipped ? "이번 주(" + md(w.week) + " 주)는 " + (w.n ? "3편 중 " + w.n + "편만 있어요" : "못 만들었어요") + " — " + esc(w.skipped)
     : md(w.week) + " 주 " + (w.n || 0) + "편 · " + esc(String(w.at || "").slice(5, 16).replace("-", "/").replace("T", " ")) + " 만듦 · 컨펌은 아래 카드에서" +
       ((w.n || 0) < 3 ? " · 3편 중 " + (w.n || 0) + "편 — 빈 번호는 다시 돌리면 그 번호만 채워요(있는 초안 · 컨펌은 그대로)" : (w.filled || []).length ? " · " + w.filled.join("·") + "번은 빈 자리라 나중에 보충함" : "");
-  if(age >= 14) body = "⚠ 마지막 초안이 " + md(w.week) + " 주예요 — 월요일 예약이 2주 넘게 안 돌았어요. 맥과 T3 예약을 확인해 주세요.";
+  if(isOff(cur)) body = "⏸ 비활성 브랜드라 월요일 초안을 만들지 않아요 — 마지막은 " + md(w.week) + " 주 " + (w.n || 0) + "편이고, 있던 초안 · 컨펌은 그대로예요. 다시 활성화하면 다음 월요일부터 와요.";   /* 비활성이면 「안 돌았어요」 경고 대신 (2026-12-23) */
+  else if(age >= 14) body = "⚠ 마지막 초안이 " + md(w.week) + " 주예요 — 월요일 예약이 2주 넘게 안 돌았어요. 맥과 T3 예약을 확인해 주세요.";
   return "<section class=\"card\"><p class=\"lead\" style=\"margin:0\"><b>" + head + "</b><br>" + body + "</p></section>";
 }
 /* 관제 「대본 읽기 ↗」 — ?b=<브랜드>&sc=<열쇠>#script 로 열면 그 대본 카드로 한 번 내려간다 (2026-12-22 Codex 검수: 늘 대본 칸 맨 위로만 열림).

@@ -18,6 +18,7 @@ function autoState(){
 /* upto 를 주면 그 단계까지 (다음 단계 줄 「🤖 Claude가 골라서 찾기」 = "search" — 묻지 않고 바로, 2026-12-10 동욱 「클로드가 자동으로 그냥 지정해서 찾아보기를 눌러야」) */
 function autoStart(upto){
   var a = autoState(), o = autoOpt(); if(a.running || !seedsOf().length) return;
+  if(isOff(cur)){ toast(OFF_AUTO); return }   // 비활성 브랜드는 🚀 자동 진행을 막는다 (2026-12-23 · content.html isOff)
   if(pastOn()){ toast(PAST_BLOCK); return }   // 확인창보다 먼저
   upto = upto || o.upto;
   var label = AUTO_UPTO.filter(function(x){ return x[0] === upto })[0][1], many = upto === "build" || upto === "script";
@@ -41,7 +42,8 @@ function autoPilotHtml(where){
       "<input type=\"number\" id=\"auto-n\" class=\"nbox\" min=\"1\" max=\"" + AUTO_N_MAX + "\" inputmode=\"numeric\" value=\"" + o.n + "\" aria-label=\"편 수\"" + (a.running ? " disabled" : "") + ">" +
       "<button data-act=\"autoopt\" data-k=\"n\" data-v=\"" + (o.n + 1) + "\" aria-label=\"한 편 늘리기\"" + (a.running || o.n >= AUTO_N_MAX ? " disabled" : "") + ">+</button></span>" : "") + "</div>" +
     ((o.upto === "build" || o.upto === "script") ? "<p class=\"lead\" style=\"margin:6px 0 0\">" + autoSplitText(o.n) + "</p>" : "") +
-    "<div class=\"acts\"><button class=\"btn primary\" data-act=\"autostart\"" + (a.running ? " disabled" : "") + ">" + (a.waiting ? "맥이 시작하는 중…" : a.running ? "맥이 진행하는 중…" : "🚀 시작") + "</button></div>";
+    (isOff(cur) ? "<p class=\"note\" style=\"margin-top:8px\">⏸ 비활성 브랜드라 🚀 자동 진행을 막아 두었어요 — 브랜드 칸 맨 아래 「브랜드 고르기 · 활성/비활성」에서 다시 활성화하면 돼요. 손으로 보내는 일(추천 · 대본 …)은 그대로 돼요.</p>" : "") +
+    "<div class=\"acts\"><button class=\"btn primary\" data-act=\"autostart\"" + (a.running || isOff(cur) ? " disabled" : "") + ">" + (a.waiting ? "맥이 시작하는 중…" : a.running ? "맥이 진행하는 중…" : isOff(cur) ? "🚀 비활성 브랜드라 막힘" : "🚀 시작") + "</button></div>";
   if(st && (st.stages || []).length && (a.running || Date.now() - Date.parse(st.doneAt || st.startedAt) < 3 * 86400000)){
     h += autoStepsHtml(st);
     var stop = (st.status === "보류" || st.status === "멈춤") && (st.stages || []).filter(function(x){ return x.status === "보류" || x.status === "실패" })[0];   /* 왜 멈췄나 — 이유를 접지 않고 한 줄로 (2026-12-23) */

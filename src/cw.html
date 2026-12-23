@@ -457,6 +457,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .bchips:empty{display:none}
 .bchips .bc{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap}
 .bchips .bc.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.bchips .bc.off{border-style:dashed;color:var(--muted)}.bchips .bc.off.on{color:var(--surface)}.bchips .bc small{font-size:12px;font-weight:500;opacity:.8}
 .bchips .bc em{font-style:normal;font-family:var(--f-mono);font-size:12px;min-width:20px;height:20px;border-radius:10px;display:inline-grid;place-items:center;padding:0 6px;background:var(--w-me);color:#fff}
 @media (max-width:640px){.bchips .bc{min-height:44px}}
 .cols{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -575,7 +576,26 @@ const brandOf = id => brands().find(b => b.id === id) || (id ? brands().find(b =
 const workOf = (bid, key) => { const b = brandOf(bid); return b && (b.works || []).find(w => w.key === key); };
 const bname = b => b ? b.name + (b.alias ? ` (${b.alias})` : "") : "";
 const wHash = (bid, key, n) => "#w/" + encodeURIComponent(bid) + "/" + encodeURIComponent(key) + (n ? "/" + n : "");
-const homeId = () => (D && D.home && brandOf(D.home)) ? D.home : ((brands()[0] || {}).id || "");
+/* 비활성 채널 — 기획 앱 「브랜드 고르기 · 활성/비활성」에서 비활성으로 바꾼 브랜드 (2026-12-23 동욱 「애영할매는 비활성화 버튼만들어서 비활성화 해도되」).
+   기획 앱 ct.set/<브랜드>.inactive(정본, true 만 비활성)를 먼저 보고, 아직 못 읽었으면 맥이 올린 b.plan.inactive 를 본다.
+   ct.set 은 이 앱이 늘 받지 않는 문서라 채널마다 한 번만 읽고, plan.inactive 가 바뀌거나 5분 넘게 지나 화면에 돌아올 때 다시 읽는다(앱 규칙 30 전송량).
+   비활성 채널은 내 차례 숫자 · 컨펌 알림 · 월요일 초안 경고에서 빠진다. 편 · 대본 · 컨펌 자료는 그대로 두고 그 채널 화면에서 열어 본다 */
+const OFFS = {}, OFFP = {};
+let offAt = 0;
+const bOff = b => !!b && (typeof OFFS[b.id] === "boolean" ? OFFS[b.id] : !!(b.plan && b.plan.inactive === true));
+function offLoad(force){
+  if (!window.BRAINY || !BRAINY.fetch) return;
+  offAt = Date.now();
+  brands().forEach(b => {
+    const pv = !!(b.plan && b.plan.inactive === true);
+    if (!force && b.id in OFFP && OFFP[b.id] === pv) return;
+    OFFP[b.id] = pv;
+    BRAINY.fetch("ct.set/" + b.id).then(d => { const was = bOff(b); if (d && typeof d === "object") OFFS[b.id] = d.inactive === true; else delete OFFS[b.id]; if (was !== bOff(b) && render.done) safeRender(); }, () => {});   /* 설정 문서가 없거나 못 읽으면 plan.inactive 그대로 */
+  });
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && D && Date.now() - offAt > 5 * 60000) offLoad(true); });
+const offNote = b => `<section class="card"><p><b>⏸ ${esc(bname(b))} — 비활성 채널</b></p><p class="small muted" style="margin-top:4px">기획 앱에서 비활성으로 바꾼 채널이라 「내 차례」 숫자 · 컨펌 알림 · 월요일 초안 경고에서 빠져 있어요. 편 · 대본 · 컨펌은 지우지 않았고 여기서 그대로 보고 컨펌할 수 있어요. <a class="rl" href="${esc(PLAN + encodeURIComponent(b.id) + "#brand")}" target="_blank" rel="noopener">기획 앱에서 다시 활성화 ↗</a></p></section>`;
+const homeId = () => { const h = D && D.home && brandOf(D.home), on = brands().find(b => !bOff(b)); return h && !bOff(h) ? h.id : on ? on.id : h ? h.id : ((brands()[0] || {}).id || ""); };   /* 기본 채널은 비활성을 건너뛴다 */
 
 const toDate = iso => { if (!iso) return null; const t = new Date(String(iso).replace(" ", "T")); return isNaN(t) || t.getFullYear() < 2020 ? null : t; };
 const ago = iso => { const t = toDate(iso); if (!t) return "—"; const s = Math.round((Date.now() - t) / 1000);
@@ -825,7 +845,7 @@ function renderHead(){
   const base = r.v === "team" ? "team/" : r.v === "brand" ? "b/" : "now/";
   const on = id => !r.all && id === cb;   // 전체 팀을 보는 동안은 채널 칩이 아무것도 켜지지 않는다 (고른 채널은 기억)
   const allChip = r.v === "brand" && brands().length > 1 ? (r.all ? `<a href="#b/${encodeURIComponent(cb)}" class="bc all on" aria-current="true" title="누르면 전체 팀을 풀고 고른 채널만 봐요">전체 팀 <span aria-hidden="true">✕</span><span class="sr">해제</span></a>` : `<a href="#works" class="bc all" title="모든 팀의 편 목록">전체 팀</a>`) : "";
-  document.getElementById("bchips").innerHTML = r.v === "more" || r.v === "tpl" ? "" : allChip + brands().map(b => { const k = needN(b); return `<a href="#${base}${encodeURIComponent(b.id)}" class="bc${on(b.id) ? " on" : ""}"${on(b.id) ? ' aria-current="true"' : ""}>${esc(b.name)}${k ? ` <em aria-label="내가 확인할 것 ${k}개">${k}</em>` : ""}</a>`; }).join("");
+  document.getElementById("bchips").innerHTML = r.v === "more" || r.v === "tpl" ? "" : allChip + brands().map(b => { const k = needN(b); return `<a href="#${base}${encodeURIComponent(b.id)}" class="bc${on(b.id) ? " on" : ""}${bOff(b) ? " off" : ""}"${on(b.id) ? ' aria-current="true"' : ""}${bOff(b) ? ' title="비활성 채널 — 내 차례 숫자 · 알림에서 빠짐"' : ""}>${esc(b.name)}${bOff(b) ? " <small>비활성</small>" : ""}${k ? ` <em aria-label="내가 확인할 것 ${k}개">${k}</em>` : ""}</a>`; }).join("");
   document.querySelector('#tabbar a[data-v="now"]').innerHTML = `<span aria-hidden="true">✋</span>내 차례${n ? `<em aria-label="내 차례 ${n}개">${n}</em>` : ""}`;
   document.querySelector('#tabbar a[data-v="more"]').innerHTML = `<span aria-hidden="true">⚙</span>팀·점검${bad ? `<em aria-label="바로 볼 점검 ${bad}개">${bad}</em>` : ""}`;
   fresh();
@@ -870,7 +890,8 @@ function renderBrand(id){
   let h = `<div class="bh"><h2>${esc(bname(b))} · 편 ${ws.length}</h2><small>${esc(brandLine(b))}</small></div>`;
   if (brands().length > 1) h += `<div class="rls" style="margin:0 4px"><a class="rl" href="#works">전체 팀 편 목록 →</a><a class="rl" href="#ch">전체 팀 채널과 게시 →</a></div>`;
   if (!b.team) h += `<section class="card"><p><b>이 채널은 아직 마케팅 팀이 없어요.</b></p><p class="small muted" style="margin-top:4px">기획 앱 대본 후보까지만 와 있어요. 팀을 만들면 편이 단계마다 여기에 이어져요.</p></section>`;
-  else if (T.length || needN(b)) h += `<section class="card"><p><b>✋ 내가 확인할 것 ${needN(b)}개</b> <a class="rl" href="#now/${encodeURIComponent(b.id)}">내 차례 탭에서 보기 →</a></p></section>`;
+  if (bOff(b)) h += offNote(b);
+  else if (b.team && (T.length || needN(b))) h += `<section class="card"><p><b>✋ 내가 확인할 것 ${needN(b)}개</b> <a class="rl" href="#now/${encodeURIComponent(b.id)}">내 차례 탭에서 보기 →</a></p></section>`;
   if (ws.length) h += `<section class="card"><h2>편마다 어디쯤인지</h2>${stageTable(b, ws)}<p class="small muted" style="margin-top:8px">편 이름을 누르면 그 편 화면이 열려요.</p></section>`;
   h += linkedScripts(b);
   h += chCard(b);
@@ -900,7 +921,7 @@ function renderAll(kind){
       const card = chCard(b, { id: "all-ch-" + i, title: `${bname(b)} · 채널 ${(b.channels || []).length}` });
       h += card ? card.replace(/<\/section>$/, `<div class="rls">${one}</div></section>`) : `<section class="card jmp" id="all-ch-${i}"><h2>${esc(bname(b))}</h2><p class="small muted">${b.team ? "팀 채널 정보가 아직 없어요." : "아직 마케팅 팀이 없어 게시 채널이 없어요."}</p><div class="rls">${one}</div></section>`;
     } else {
-      h += `<section class="card jmp" id="all-w-${i}"><div class="h2r"><h2>${esc(bname(b))} · 편 ${ws.length}</h2><span class="small muted">${esc(brandLine(b))}</span></div>
+      h += `<section class="card jmp" id="all-w-${i}"><div class="h2r"><h2>${esc(bname(b))} · 편 ${ws.length}${bOff(b) ? " · ⏸ 비활성" : ""}</h2><span class="small muted">${esc(brandLine(b))}</span></div>
         ${ws.length ? stageTable(b, ws) : `<p class="small muted">${b.team ? "아직 편이 없어요. 팀이 새 편을 시작하면 여기에 떠요." : "아직 마케팅 팀이 없어요 — 기획 앱 대본 후보까지만 와 있어요."}</p>`}
         ${needN(b) ? `<p class="small" style="margin-top:6px"><b>✋ 내가 확인할 것 ${needN(b)}개</b> <a class="rl" href="#now/${encodeURIComponent(b.id)}">내 차례 탭에서 보기 →</a></p>` : ""}<div class="rls">${one}</div></section>`;
     }
@@ -1363,7 +1384,8 @@ function replyAfter(b, w, at){
 function answerText(b, w){
   return `「${w.title}」 — 물어본 것에 답해요.\n` + (w.waits || []).map((x, i) => `${i + 1}) ${human(x.text).replace(/\s+/g, " ")}\n   → 내 답: `).join("\n");
 }
-function needs(b){   // 이 채널에서 내가 할 것 — 결정 카드 먼저(팀이 멈춰 있음), 그다음 관문 카드
+function needs(b){ return bOff(b) ? { T: [], Wd: [] } : needsAll(b); }   // 비활성 채널은 숫자 · 알림에서 뺀다 (bOff)
+function needsAll(b){   // 이 채널에서 내가 할 것 — 결정 카드 먼저(팀이 멈춰 있음), 그다음 관문 카드
   const T = turns(b);
   const Wd = (b.works || []).filter(w => !w.finished && !w.paused && (w.waits || []).length);
   return { T: T.filter(x => !(x.k === "stalled" && Wd.includes(x.w))), Wd };
@@ -1465,7 +1487,7 @@ function scrWhy(b, s){
 function scriptBox(b, onlyWait){
   const { wait, done } = scrSplit(b), W = onlyWait ? wait.filter(s => s.state === "컨펌 대기") : wait;
   const wk = (b.plan || {}).weekly;
-  const skip = wk && wk.skipped ? `<p class="small">⚠ ${esc(String(wk.week || "").slice(5).replace("-", "/"))} 주 월요일 초안 ${wk.n ? "3편 중 " + wk.n + "편만" : "못 만듦"} — ${esc(wk.skipped)}</p>` : "";   /* 왜 못 만들었나 (weekly.skipped · 2026-12-23) */
+  const skip = wk && wk.skipped && !bOff(b) ? `<p class="small">⚠ ${esc(String(wk.week || "").slice(5).replace("-", "/"))} 주 월요일 초안 ${wk.n ? "3편 중 " + wk.n + "편만" : "못 만듦"} — ${esc(wk.skipped)}</p>` : "";   /* 왜 못 만들었나 (weekly.skipped · 2026-12-23) */
   if (!W.length && (onlyWait || !done.length) && !skip) return "";
   const note = skip + (onlyWait ? `<p class="small muted">팀이 묻는 「내가 확인할 것」과 따로 세요 — 기획 앱 대본이라 위 숫자에 안 들어가요.${wk && wk.n ? " 월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요." : ""} 기획 앱에서 눌러도 같은 컨펌이에요.</p>`
     : wk && wk.n ? `<p class="small muted">월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요. 기획 앱에서 눌러도 같은 컨펌이에요.</p>` : "");
@@ -1530,8 +1552,8 @@ function allOthers(O, row){
 function renderNow(id){
   const b = brandOf(id);
   if (!b) return `<section class="card"><p class="empty">그 채널을 못 찾았어요.</p></section>`;
-  const { T, Wd } = needs(b), ws = b.works || [];
-  let m = allBox(b.id);
+  const { T, Wd } = needsAll(b), ws = b.works || [];   // 비활성 채널도 그 채널 화면에서는 자료를 그대로 보여 준다(숫자 · 알림에서만 뺌)
+  let m = allBox(b.id) + (bOff(b) ? offNote(b) : "");
   if (!b.team) m += `<section class="card"><p><b>이 채널은 아직 마케팅 팀이 없어요.</b></p><p class="small muted" style="margin-top:4px">기획 앱 대본 후보까지만 와 있어요. <a class="rl" href="#b/${encodeURIComponent(b.id)}">편 목록 탭</a>에서 대본 후보를 볼 수 있어요.</p></section>`;
   else {
     const n = T.length + Wd.length;
@@ -1593,7 +1615,7 @@ const route = () => { const h = (location.hash || "#now").slice(1);
   if (h === "auto" || h === "more/auto") return { v: "more", at: "m-auto" };
   return { v: "now" }; };
 let CUR = (() => { try { return localStorage.getItem("cw.cur") || ""; } catch (e) { return ""; } })();   // 머리말 채널 칩에서 고른 채널 — 지금 · 편 · 팀이 같이 쓴다
-const curBrand = () => { const r = route(); const id = r.b || (CUR && brandOf(CUR) ? CUR : homeId()), b = brandOf(id); return b ? b.id : id; };
+const curBrand = () => { const r = route(); const id = r.b || (CUR && brandOf(CUR) && !bOff(brandOf(CUR)) ? CUR : homeId()), b = brandOf(id); return b ? b.id : id; };   /* 주소에 채널이 없으면 비활성 채널은 기본으로 열지 않는다 (bOff) */
 const setCur = id => { if (!id || id === CUR) return; CUR = id; try { localStorage.setItem("cw.cur", id); } catch (e) {} };
 function render(){
   const r = route();
@@ -1675,6 +1697,7 @@ async function init(){
   db.doc("cw.data/main").onSnapshot(s => {
     loaded = true; const v = s.exists ? s.data() : null; if (v && Array.isArray(v.brands)) D = v;
     if (D) D.brands.forEach(b => ((b.plan || {}).scripts || []).forEach(x => { const k = b.id + "|" + x.key; if (k in SCONF && !!SCONF[k] === !!x.conf) delete SCONF[k]; }));   /* 맥이 같은 컨펌을 올리면 먼저 보이던 값은 내려놓는다 */
+    if (D) offLoad(false);   /* 비활성 채널 — 기획 앱 ct.set 을 채널마다 한 번 (bOff) */
     const first = !render.done;
     if (first) { render(); render.done = true; jump(); } else safeRender();
   }, () => { loaded = true; render(); });

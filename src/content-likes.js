@@ -103,7 +103,7 @@ function likedToScriptHtml(){
     "<div class=\"acts\"><button class=\"btn primary\" data-act=\"lkplan\"" + (busyB ? " disabled" : "") + ">📋 고른 " + pk.length + "개로 콘텐츠 기획</button><button class=\"btn\" data-act=\"lkscript\"" + (busyS ? " disabled" : "") + ">✍️ 대본 초안</button><button class=\"btn\" data-act=\"lkideas\"" + (busyI ? " disabled" : "") + ">💡 아이디어만</button><button class=\"btn sm\" data-act=\"lkclear\">고르기 풀기</button></div>";
   else h += "<p class=\"lead\">댓글 줄의 ＋로 고르면 그 댓글로 <b>콘텐츠 기획</b>(대본 탭 「구축」 문서) · 대본 초안 · 💡 아이디어를 만들어요. 고르기 귀찮으면 🚀 — 맥이 「내 채널에 맞음」 댓글부터 골라 대본까지 만들고 보고해요.</p>";
   if(mine) h += "<p class=\"note\">🚀 공감 댓글 자동 진행 · " + esc(st.status || "") + "</p>" + autoStepsHtml(st) + (st.report ? "<div class=\"pre\">" + txt(st.report) + "</div>" : "");
-  return h + nextBar("공감 댓글에서 바로 대본으로", [1, 2, 3].map(function(n){ return ["🚀 공감 상위에서 " + n + "편 자동", "data-act=\"lkauto\" data-n=\"" + n + "\"", a.running] })) + "</section>";
+  return h + nextBar("공감 댓글에서 바로 대본으로", [1, 2, 3].map(function(n){ return ["🚀 공감 상위에서 " + n + "편 자동", "data-act=\"lkauto\" data-n=\"" + n + "\"", a.running || isOff(cur)] })) + "</section>";
 }
 function lkFind(k){ return likedRows().filter(function(x){ return lkKey(x) === k })[0] || lkPickList().filter(function(x){ return lkKey(x) === k })[0] }
 function lkWithCtx(r){ var x = cmtxOf(r); return { text: String(r.text).slice(0, 600), likes: r.likes, vid: r.vid, title: r.title, kw: r.kw, ctx: x.ctx || "", head: (x.ann || {}).head || "", mean: (x.ann || {}).mean || "", angle: (x.ann || {}).angle || "" } }   // 맥에 보낼 때 풀이도 같이
@@ -119,7 +119,7 @@ function likedAct(name, el){
     var kind = { lkplan: "build", lkscript: "script", lkideas: "ideas" }[name], what = { lkplan: "콘텐츠 기획", lkscript: "대본 초안", lkideas: "아이디어 뽑기" }[name];
     send(kind, "공감 댓글로 " + what + " — 댓글 " + cs.length + "개", { comments: cs });
     setS({ lkPick: {} }); toast("맥에 보냈어요 — " + { lkplan: "기획은 대본 탭 「구축」에", lkscript: "대본은 대본 탭에", lkideas: "아이디어는 콘텐츠 「💡 아이디어」에" }[name] + " 생겨요"); return true }
-  if(name === "lkauto"){ var n = +el.dataset.n || 1; if(autoState().running) return true; if(pastOn()){ toast(PAST_BLOCK); return true }
+  if(name === "lkauto"){ var n = +el.dataset.n || 1; if(autoState().running) return true; if(isOff(cur)){ toast(OFF_AUTO); return true } if(pastOn()){ toast(PAST_BLOCK); return true }
     if(!confirm("🚀 공감 댓글 자동 진행 — 맥이 공감 순위(키워드와 맞는 영상의 댓글, 「내 채널에 맞음」 먼저)에서 이 브랜드에 맞는 댓글 " + n + "개를 골라 아이디어 → 대본 초안까지 만들고 보고해요. 시작할까요?")) return true;
     setS({ autoReq: { at: new Date().toISOString(), route: "liked", upto: "script", n: n, params: baseParams() } }); return true }
   return false;
