@@ -76,11 +76,33 @@
   function pwNowTurns(t) { return WT.cur() === t.key ? WT.turns() : ((TALKS[t.key] || {}).turns || []); }
   function pwPrevSum(p) {
     var L = p.turns, me = L.filter(function (x) { return x.role === "user"; }), ais = L.filter(function (x) { return x.role === "assistant"; }), ai = ais[ais.length - 1];
-    var s = WT.state({ turns: L }, pwWait), rep = ai && !ai.wait && !ai.err ? WT.report(ai.content) : null;
+    var s = WT.state({ turns: L }, pwWait), rep = ai && ai.content ? WT.report(ai.content) : null;
+    // 보관 시점에 대기 표시가 남아도 저장된 답과 보고서는 읽는다. 완료·승인 상태는 바꾸지 않는다.
+    if (rep && rep.r && (ai.wait || ai.err)) {
+      s.r = rep.r;
+      s.dec = Array.isArray(s.r.decide) ? s.r.decide.filter(function (d) { return d && d.q; }) : [];
+      s.ap = pwWait(ai.content);
+    }
     var say = rep ? (rep.r && rep.r.say) || rep.say.replace(APV, "").trim() : "";
     return { from: (L[0] || {}).at || p.at, to: (L[L.length - 1] || {}).at || p.at, kept: p.at, me: me[me.length - 1], ai: ai, say: say,
       dec: s.dec || [], ap: !!s.ap, next: (s.r && s.r.next) || "", stop: s.k === "stop" ? s.why || "멈춤" : "", n: L.length };
   }
+  function pwRaw(p) {
+    return p.turns.map(function (x) {
+      var tx = x.role === "user" ? String(x.content || "") : WT.report(x.content).say || (x.wait ? "(답을 받기 전에 멈춤)" : "");
+      return '<div class="pp-t"><b>' + (x.role === "user" ? "나" : "✦ Brainy") + "</b> <span class=\"muted\">" + esc(WM.at(x.at)) + (x.wait || x.err ? " · 중단 시점까지 저장된 내용" : "") + '</span><div class="tx">' + esc(String(tx || "")) + "</div></div>";
+    }).join("");
+  }
+  // 대화가 이미 진행 중일 때도 아래 「지난 대화」에서 글을 끝까지 읽을 수 있다.
+  document.addEventListener("toggle", function (e) {
+    var d = e.target;
+    if (!d.open || !d.matches("#wt-past .in > details")) return;
+    var t = curTask(), v = t && TALKS[t.key];
+    var p = v && v.past && v.past[Array.prototype.indexOf.call(d.parentNode.children, d)];
+    if (!p || !Array.isArray(p.turns) || WT.cur() !== t.key) return;
+    d.querySelectorAll("p.small").forEach(function (el) { el.remove(); });
+    if (!d.querySelector(".pp-t")) d.insertAdjacentHTML("beforeend", pwRaw(p));
+  }, true);
   function pwPrev(t) {
     if (pwNowTurns(t).length) return "";
     var P = pwPastOf(t); if (!P.length) return "";
@@ -90,21 +112,17 @@
     var row = function (k, v, cls) { return v ? '<p class="pp-r' + (cls ? " " + cls : "") + '"><span class="pp-k">' + k + "</span><span>" + v + "</span></p>" : ""; };
     var cont = "지난 대화(" + WM.at(s.from) + (s.me ? " 「" + clip(s.me.content, 40) + "」" : "") + ")에서 이어서 해 줘." + (s.say ? " 그때 답: 「" + clip(s.say, 120) + "」" : "") +
       (s.dec.length ? " 남은 결정: " + s.dec.map(function (d) { return d.q; }).join(" / ") : "") + (s.ap ? " 승인을 기다리던 일은 다시 표로 보여 주고 내 승인을 받아." : "");
-    var raw = p.turns.map(function (x) {
-      var tx = x.role === "user" ? String(x.content || "") : x.wait ? "(답을 받기 전에 멈춤)" : WT.report(x.content).say;
-      return '<div class="pp-t"><b>' + (x.role === "user" ? "나" : "✦ Brainy") + "</b> <span class=\"muted\">" + esc(WM.at(x.at)) + '</span><div class="tx">' + esc(String(tx || "")) + "</div></div>";
-    }).join("");
     return '<section class="pw-prev" aria-label="지난 대화 이어 보기">' +
       '<p class="pp-h"><b>지난 대화</b> <span class="muted">· ' + esc(WM.at(s.from)) + (s.to && WM.at(s.to) !== WM.at(s.from) ? " ~ " + esc(WM.at(s.to)) : "") + " · " + s.n + "마디 · " + esc(WM.at(s.kept)) + " 보관</span></p>" +
       row("내 말", s.me ? "「" + esc(clip(s.me.content, 90)) + "」" : "") +
-      row("Brainy 답", s.say ? esc(clip(s.say, 160)) : s.stop ? "■ " + esc(s.stop) : "") +
+      row(s.stop ? "저장된 답" : "Brainy 답", s.say ? esc(clip(s.say, 160)) : s.stop ? "■ " + esc(s.stop) : "") +
       row("✋ 남은 결정", s.ap ? "승인을 기다리던 일이 있어요 — 여기서는 승인하지 않아요" + (s.dec.length ? " · " : "") + esc(s.dec.map(function (d) { return d.q; }).join(" · ")) : esc(s.dec.map(function (d) { return d.q; }).join(" · ")), "pp-dec") +
       row("다음", esc(clip(s.next, 120))) +
       row("최근 결과", lt ? esc(clip([lt.time, lt.step].filter(Boolean).join(" · "), 90)) + (lt.next ? ' <span class="muted">· 다음 ' + esc(clip(lt.next, 60)) + "</span>" : "") : "") +
       (files.length ? '<div class="pp-f">' + WM.cards(files, "pwprev|" + key, 2, files) + (files.length > 2 ? '<p class="small muted">+' + (files.length - 2) + "개 — 「진행」 탭</p>" : "") + "</div>" : "") +
       '<div class="pp-b"><button type="button" class="btn primary" data-wt-fill="' + esc(cont) + '">이어서 하기</button></div>' +
       '<p class="pp-s">요약을 입력칸에 넣어요. 확인하고 보내세요.' + (P.length > 1 ? " 더 앞 대화 " + (P.length - 1) + "개는 아래 「지난 대화」." : "") + "</p>" +
-      '<details class="pp-raw" data-pwraw="' + esc(key) + '"' + (PREV_OPEN[key] ? " open" : "") + "><summary>원문 보기 · " + s.n + "마디</summary>" + raw + "</details></section>";
+      '<details class="pp-raw" data-pwraw="' + esc(key) + '"' + (PREV_OPEN[key] ? " open" : "") + "><summary>원문 보기 · " + s.n + "마디</summary>" + pwRaw(p) + "</details></section>";
   }
   // 초안이 있으면 덮어쓰지 않고 앞에 이어 보기 요약만 한 번 붙인다.
   document.addEventListener("click", function (e) {

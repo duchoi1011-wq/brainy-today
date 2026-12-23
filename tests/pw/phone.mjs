@@ -32,7 +32,7 @@ const task2 = { key: "k2", name: N2, project: "가상 프로젝트 가", status:
 const main = (t1 = task1()) => ({ updatedAt: iso(), projects: PROJ, tasks: [t1, task2], today: { date: ymd(0), plan: [] } });
 const PAST_Q = "꾸민 질문 — 채널 기준을 정리해 줘";
 const PAST_A = "정리했어요. " + "검토 내용 ".repeat(350) + "마지막 문장입니다.\n```report\n" + JSON.stringify({ say: "꾸민 기준 3개를 정리했어요", done: [{ part: "정리", what: "꾸민 기준", files: ["1 꾸민 초안.md"] }], review: [], next: "꾸민 다음 걸음", decide: [{ q: "꾸민 결정 하나", pick: ["가", "나"] }] }) + "\n```";
-const PAST = { at: iso(-1 * 3600e3), title: PAST_Q.slice(0, 40), turns: [{ role: "user", content: PAST_Q, at: iso(-4 * DAY) }, { role: "assistant", content: PAST_A, at: iso(-4 * DAY + 60e3), done: iso(-4 * DAY + 90e3), secs: 30 }] };
+const PAST = { at: iso(-1 * 3600e3), title: PAST_Q.slice(0, 40), turns: [{ role: "user", content: PAST_Q, at: iso(-4 * DAY) }, { role: "assistant", wait: true, content: PAST_A, at: iso(-4 * DAY + 60e3), done: iso(-4 * DAY + 90e3), secs: 30 }] };
 const MEDIA = { works: { [N1]: [
   { p: `4_Outputs/프로젝트 작업실/결과/${N1}/1 꾸민 초안.md`, n: "1 꾸민 초안", k: "md", at: iso(-4 * DAY + 80e3), t: "꾸민 글 몇 줄" },
   { p: `4_Outputs/프로젝트 작업실/결과/${N1}/진행.md`, n: "진행", k: "md", at: iso(-4 * DAY + 85e3), x: "- 12/19 18:30 · 꾸민 단계 · 1 꾸민 초안.md · 꾸민 다음 단계" }] } };
@@ -165,6 +165,8 @@ await test(2, "지난 대화만 — 이어 보기 카드 · 이어서 하기는 
   ok((t1.past || []).length === 1 && t1.past[0].turns.length === 2, "보낸 뒤 지난 대화가 바뀌거나 지워짐");
   ok((t1.turns || []).some(x => x.role === "user" && /이어서 해 줘/.test(x.content)), "보낸 말이 이 태스크 대화에 없음");
   ok(!(await ev(`!!document.querySelector("#wt-msgs .pw-prev")`)), "새 대화가 생겼는데 이어 보기 카드가 남음");
+  await ev(`document.querySelector("#wt-past").open = true, document.querySelector("#wt-past .in > details").open = true, 1`);
+  await waitFor(`document.querySelector("#wt-past .in").textContent.includes("마지막 문장입니다.")`, 3000, "새 대화를 시작한 뒤에도 지난 답 전체 표시");
   noErrors("지난 대화");
 });
 
