@@ -255,6 +255,63 @@ await test(10, "습관 루틴 지정 · 직접 카운팅 · 카메라 카운팅 
   })()`, 5000, "카메라 세트 → 운동 기록 + 습관 루틴 10/10 완료 동기화");
   ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), "카메라 화면 가로 넘침");
 });
+await test(11, "오늘 운동 루틴 — ★ · 운동 넣기 → 홈 루틴(woPlan) · 중량/횟수 세트 체크 → 홈 운동 기록 · 빼기 · 되돌리기", async () => {
+  await go("#today", { fresh: true });
+  /* 홈에서 먼저 정한 루틴(벤치프레스 — 이 앱 위키에 없는 운동)과 다른 칸(저널)이 있는 날 — 덮지 않고 같이 보여야 한다 */
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}"), k = "checks/" + PS_APP.dayKey();
+    d[k] = { data: { date: PS_APP.dayKey(), items: {}, notes: { journal: { text: "홈에서 쓴 글" } }, woPlan: { items: [{ ex: "벤치프레스", sets: 2 }], name: "", src: "", startedAt: "", at: "" } }, updated_at: new Date().toISOString() };
+    localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
+  await go("#today");
+  const day = () => ev(`(JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data || {}`);
+  await waitFor(`document.querySelector('[data-todayall]') && !document.querySelector('[data-todayall][disabled]')`, 6000, "★ 모두 오늘 루틴으로 단추");
+  ok(await ev(`/벤치프레스/.test(document.getElementById('wo-today').textContent)`), "홈 루틴(벤치프레스)이 오늘 칸에 안 보임");
+  /* 1. ★ 모두 오늘 루틴으로 → 홈 woPlan 에 스쿼트 3세트 (벤치프레스 그대로) · ps.plan 에 기준 자세 */
+  await ev(`document.querySelector('[data-todayall]').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.woPlan && b.woPlan.items.some(x => x.ex === "스쿼트" && x.sets === 3); })()`, 4000, "★ → 홈 woPlan");
+  let b = await day();
+  ok(JSON.stringify(b.woPlan.items.map(x => x.ex)) === '["벤치프레스","스쿼트"]', "루틴 차례 " + JSON.stringify(b.woPlan.items));
+  ok(b.notes.journal && b.notes.journal.text === "홈에서 쓴 글", "홈 다른 칸이 지워짐");
+  await waitFor(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}"), k = Object.keys(d).find(p => p.startsWith("ps.plan/")); return k && d[k].data.home === 1 && d[k].data.items.some(x => x.ex === "스쿼트" && x.form === "풀 스쿼트"); })()`, 3000, "ps.plan 기준 자세");
+  /* 2. 운동 넣기 → 덤벨 컬 2세트 */
+  await waitFor(`document.querySelector('#addf button[type=submit]') && !document.querySelector('#addf button[type=submit][disabled]')`, 3000, "운동 넣기 단추");
+  await ev(`(() => { const s = document.getElementById('a-ex'); s.value = "덤벨 컬"; s.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('a-sets').value = "2"; document.getElementById('a-reps').value = "10"; document.querySelector('#addf button[type=submit]').click(); return true; })()`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.woPlan.items.some(x => x.ex === "덤벨 컬" && x.sets === 2); })()`, 4000, "운동 넣기 → 홈 woPlan");
+  /* 3. 스쿼트 세트 체크 — 중량 ＋ 단추(1kg) 뒤 직접 20 · 횟수 12 → notes.workout */
+  const Q = `[data-woin="kg|스쿼트"]`;
+  await waitFor(`document.querySelector('${Q}') && !document.querySelector('[data-wocheck="스쿼트"][disabled]')`, 3000, "스쿼트 세트 칸");
+  await ev(`document.querySelector('[data-wostep="kg|1|스쿼트"]').click(), true`);
+  ok(await ev(`document.querySelector('${Q}').value`) === "1", "＋1kg");
+  await ev(`(() => { const k = document.querySelector('${Q}'), r = document.querySelector('[data-woin="rep|스쿼트"]'); k.value = "20"; k.dispatchEvent(new Event('input', { bubbles: true })); r.value = "12"; r.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-wocheck="스쿼트"]').click(); return true; })()`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.notes.workout && /스쿼트 20kg 12/.test(b.notes.workout.sets) && b.items.workout === true; })()`, 4000, "세트 체크 → 홈 운동 기록");
+  await waitFor(`!document.querySelector('[data-wocheck="스쿼트"][disabled]')`, 3000, "두 번째 체크 준비");
+  await ev(`document.querySelector('[data-wocheck="스쿼트"]').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && /스쿼트 20kg 12·12/.test(b.notes.workout.sets); })()`, 4000, "두 번째 세트 (같은 중량 · 횟수 기본값)");
+  await waitFor(`document.getElementById('wo-today').textContent.includes('2/3 세트') && document.getElementById('wo-today').textContent.includes('20kg × 12회')`, 3000, "오늘 칸 2/3 세트 · 기록 칩");
+  /* 4. 벤치프레스(홈 운동) 세트도 체크 — 카메라 주소 없이 */
+  await ev(`(() => { const k = document.querySelector('[data-woin="kg|벤치프레스"]'); k.value = "40"; k.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-wocheck="벤치프레스"]').click(); return true; })()`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && /벤치프레스 40kg 10/.test(b.notes.workout.sets); })()`, 4000, "홈 운동 세트 체크");
+  /* 5. 마지막 세트 빼기 · 목표 ＋1세트 · 루틴에서 빼기(덤벨 컬) → 되돌리기 */
+  await waitFor(`!document.querySelector('[data-woundo="스쿼트"][disabled]')`, 3000, "세트 빼기 단추");
+  await ev(`document.querySelector('[data-woundo="스쿼트"]').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && /스쿼트 20kg 12$/m.test(b.notes.workout.sets) && !/12·12/.test(b.notes.workout.sets) && /벤치프레스 40kg 10/.test(b.notes.workout.sets); })()`, 4000, "마지막 세트 빼기");
+  await waitFor(`!document.querySelector('[data-woset="1|스쿼트"][disabled]')`, 3000, "목표 세트 단추");
+  await ev(`document.querySelector('[data-woset="1|스쿼트"]').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.woPlan.items.some(x => x.ex === "스쿼트" && x.sets === 4); })()`, 4000, "목표 ＋1세트");
+  await waitFor(`!document.querySelector('[data-wodel="덤벨 컬"][disabled]')`, 3000, "루틴에서 빼기 단추");
+  await ev(`document.querySelector('[data-wodel="덤벨 컬"]').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && !b.woPlan.items.some(x => x.ex === "덤벨 컬"); })()`, 4000, "루틴에서 빼기");
+  await waitFor(`document.querySelector('#toast:not([hidden]) button')`, 2000, "되돌리기 단추");
+  await ev(`document.querySelector('#toast button').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && JSON.stringify(b.woPlan.items.map(x => x.ex)) === '["벤치프레스","스쿼트","덤벨 컬"]'; })()`, 4000, "빼기 되돌리기 (제자리)");
+  b = await day();
+  ok(b.notes.journal && b.notes.journal.text === "홈에서 쓴 글", "끝에 홈 다른 칸이 지워짐");
+  /* 6. 폰 폭 가로 넘침 · 세트 단추 44px · 카메라 고르기에 오늘 루틴 */
+  const m = await ev(`(() => { const c = document.querySelector('[data-wocheck="스쿼트"]').getBoundingClientRect(), s = document.querySelector('[data-wostep="kg|1|스쿼트"]').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, iw: innerWidth, ch: c.height, sh: s.height, sw2: s.width }; })()`);
+  ok(m.sw <= m.iw, `가로 넘침 ${m.sw}>${m.iw}`);
+  ok(m.ch >= 44 && m.sh >= 44 && m.sw2 >= 44, "단추 크기 " + JSON.stringify(m));
+  await go("#today");
+  ok(await ev(`document.getElementById('wo-today').textContent.includes('1/4 세트')`), "다시 열어도 스쿼트 1/4 세트");
+});
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");
   const L = logs.filter(x => !/Failed to load resource|net::ERR_BLOCKED|fonts\.g|BlockedByClient/.test(x));

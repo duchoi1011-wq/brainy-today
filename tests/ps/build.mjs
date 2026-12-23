@@ -6,7 +6,7 @@ import { mkdtempSync, copyFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const PS_FILES = ["src/pose.html", "src/pose-cam.js", "src/pose-brainy.js", "src/workout-log.js", "src/home-routine.js"];
+export const PS_FILES = ["src/pose.html", "src/pose-cam.js", "src/pose-brainy.js", "src/workout-log.js", "src/workout-plan.js", "src/home-routine.js"];
 
 export function buildTemp(root, { keep = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "ps-build-"));

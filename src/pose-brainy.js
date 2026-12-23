@@ -23,11 +23,13 @@
       a.vexs().forEach(function (e) {
         L.push("- " + e.name + ": " + (e.forms || []).map(function (f) { var K = Object.keys(f).filter(function (k) { return typeof f[k] === "number"; }); return f["이름"] + (K.length ? "(" + K.map(function (k) { return k + " " + f[k]; }).join(" · ") + ")" : "(글 기준)"); }).join(", ") + (a.isFav(e.name) ? " ★내 자세: " + (e.forms || []).filter(function (f) { return a.isFF(e.name, f["이름"]); }).map(function (f) { return f["이름"]; }).join(", ") : ""));
       });
-      L.push("## 오늘 (" + (P ? P.date : "") + ")");
-      ((P && P.items) || []).forEach(function (it) {
-        L.push("- " + it.ex + (it.form ? " · " + it.form : "") + " " + it.sets + "×" + it.reps + " — 끝낸 세트 " + (it.done || []).map(function (d) { return d.n + "회" + (d.okN != null ? "(통과 " + d.okN + ")" : ""); }).join(", "));
+      L.push("## 오늘 운동 루틴 (" + a.dayKey() + " · Brainy 홈 checks/<날짜>.woPlan 과 같은 루틴 · 세트는 notes.workout 기록)");
+      var R = a.todayRows();
+      R.forEach(function (r) {
+        var it = ((P && P.items) || []).filter(function (x) { return x.ex === r.ex; })[0];
+        L.push("- " + r.ex + (it && it.form ? " · " + it.form : "") + " 목표 " + r.sets + "세트" + (it && it.reps ? "×" + it.reps + "회" : "") + " — 기록 " + r.done + "세트" + (r.done ? ": " + a.todaySets(r.ex).join(", ") : ""));
       });
-      if (!P || !(P.items || []).length) L.push("- 아직 넣은 운동 없음");
+      if (!R.length) L.push("- 아직 정한 운동 없음");
       var logs = Object.keys(a.logs()).map(function (k) { return a.logs()[k]; }).sort(function (x, y) { return String(y.at).localeCompare(String(x.at)); }).slice(0, 8);
       if (logs.length) {
         L.push("## 최근 카메라 세트 (반복마다 가장 굽힌 순간의 각도 · 판정)");
@@ -35,7 +37,7 @@
           L.push("- " + String(x.at).slice(0, 16) + " " + x.ex + " · " + (x.form || "기준 없음") + " " + x.okN + "/" + x.n + ": " + (x.reps || []).map(function (q) { return (q.a ? Object.keys(q.a).map(function (k) { return k + q.a[k]; }).join("/") : q.fk + "/" + q.rk + "/" + q.tr) + " " + (q.why || q.lv); }).join(", "));
         });
       }
-      L.push("- 앱 저장소: ps.data/main (맥 동기화가 올림 — 직접 쓰지 않는다) · ps.plan/<날짜> · ps.pref/main (★ 내 자세 ffav = 운동|자세 목록 · 숨기기 hidden) · ps.log (세트 기록 → 볼트 4_Outputs/운동 자세 앱/자세 기록.md)");
+      L.push("- 앱 저장소: ps.data/main (맥 동기화가 올림 — 직접 쓰지 않는다) · checks/<날짜>.woPlan · notes.workout (Brainy 홈과 같은 오늘 루틴 · 세트 기록) · ps.plan/<날짜>(운동별 기준 자세 · 목표 횟수) · ps.pref/main (★ 내 자세 ffav = 운동|자세 목록 · 숨기기 hidden) · ps.log (세트 기록 → 볼트 4_Outputs/운동 자세 앱/자세 기록.md)");
       return L.join("\n");
     },
     tools: [

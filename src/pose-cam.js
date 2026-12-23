@@ -2,7 +2,8 @@
    · 브라우저 안 MediaPipe Pose(@mediapipe/tasks-vision)로 뼈대를 잡는다 — 영상은 기기 밖으로 나가지 않는다.
    · 옆모습 기준: 앞무릎(위에 있는 무릎) · 뒷무릎 · 무릎(더 굽은 쪽) · 몸통(어깨 가운데→엉덩이 가운데 선이 수직에서 숙인 각도) · 팔꿈치(더 굽은 쪽)를 매 장면 잰다.
    · 반복 세기: 그 자세 기준에 무릎이 있으면 무릎, 팔꿈치만 있으면 팔꿈치(PS_APP.driver). 굽었다(135° 밑) 다시 펴지면(155° 위) 한 번 — 그사이 가장 굽은 장면을 위키 기준(PS_APP.judge)과 견줘 색·소리·말로 알린다.
-   · 세트 끝 → Brainy 홈 오늘 운동 기록(checks/<날짜>.notes.workout, 아래 toBrainy) 한 세트 + ps.log/<id> {at, ex, form, item, n, okN, kg, reps:[{a:{관절: 각도}, fk, rk, tr, lv, why}], status "올림"} (맥이 볼트에 적는다) + 오늘 칸의 세트 체크. */
+   · 세트 끝 → Brainy 홈 오늘 운동 기록(checks/<날짜>.notes.workout, 아래 toBrainy) 한 세트 + ps.log/<id> {at, ex, form, item, n, okN, kg, reps:[{a:{관절: 각도}, fk, rk, tr, lv, why}], status "올림"} (맥이 볼트에 적는다).
+     오늘 루틴의 몇 세트째인지는 그 기록을 세어 본다(PS_APP.todayRow — 홈 checks/<날짜>.woPlan 과 같은 루틴). */
 window.CAM = (() => {
   const CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
   const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
@@ -25,8 +26,8 @@ window.CAM = (() => {
 
   /* 고르기 화면 (#cam 만) — 오늘 운동 · 위키 자세 */
   function pick(){
-    const I = (A().plan() && A().plan().items) || [], E = A().vexs();
-    return `<section class="card"><h2>무엇을 찍을까요</h2>${I.length ? `<p class="small muted" style="margin-bottom:8px">오늘 넣은 운동</p><div class="btns" style="margin-top:0">${I.map(it => `<a class="btn ${(it.done || []).length < it.sets ? "primary" : ""}" href="#cam/${it.id}">${esc(it.ex)}${it.form ? " · " + esc(it.form) : ""} <span class="num">${(it.done || []).length}/${it.sets}</span></a>`).join("")}</div>` : `<p class="small muted">오늘 넣은 운동이 없어요 — <a href="#today">오늘</a>에서 넣거나 아래 자세를 바로 골라요.</p>`}
+    const I = A().todayRows().filter(r => r.href), E = A().vexs();
+    return `<section class="card"><h2>무엇을 찍을까요</h2>${I.length ? `<p class="small muted" style="margin-bottom:8px">오늘 운동 루틴</p><div class="btns" style="margin-top:0">${I.map(r => `<a class="btn ${r.full ? "" : "primary"}" href="${esc(r.href)}">${esc(r.ex)} <span class="num">${r.done}/${r.sets}</span></a>`).join("")}</div>` : `<p class="small muted">오늘 넣은 운동이 없어요 — <a href="#today">오늘</a>에서 넣거나 아래 자세를 바로 골라요.</p>`}
       ${E.map(e => `<p class="small muted" style="margin:14px 0 6px">${esc(e.name)} · ${esc(A().partLab(e))}</p><div class="btns" style="margin-top:0">${A().vforms(e).map(f => `<a class="btn sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}">${A().isFF(e.name, f["이름"]) ? "★ " : ""}${esc(f["이름"])}</a>`).join("")}</div>`).join("")}</section>`;
   }
 
@@ -71,9 +72,9 @@ window.CAM = (() => {
     $("cvoice").onclick = () => { voice = !voice; lsPut("ps.voice", voice); $("cvoice").setAttribute("aria-pressed", voice); $("cvoice").textContent = "말 " + (voice ? "켬" : "끔"); };
   }
   function defaultHash(){
-    const P = A().plan(), E = A().vexs();   // 즐겨찾기가 앞에 온다 · 숨긴 운동은 빠진다
-    const it = ((P && P.items) || []).find(x => (x.done || []).length < x.sets);
-    if (it) return "#cam/" + it.id;
+    const E = A().vexs();   // 즐겨찾기가 앞에 온다 · 숨긴 운동은 빠진다
+    const row = A().todayRows().find(r => r.href && !r.full);   // 오늘 루틴에서 세트가 남은 첫 운동
+    if (row) return row.href;
     const L = lsGet("ps.lastcam", null), e = L && A().exOf(L[0]);
     if (e) return "#cam/x/" + encodeURIComponent(e.name) + "/" + encodeURIComponent(L[1] || "");
     const e0 = E[0]; if (!e0) return "";
@@ -105,9 +106,9 @@ window.CAM = (() => {
 
   function head(){
     const r = A().route(), t = target(r), el = $("camhead"); if (!el || !t.e) return;
-    const f = A().formOf(t.e, S.form), it = t.it, n = it ? (it.done || []).length + 1 : 0;
+    const f = A().formOf(t.e, S.form), it = t.it, row = A().todayRow(t.e.name), n = row ? row.done + 1 : 0;
     const last = S.reps[S.reps.length - 1];
-    el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${it || t.rt ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${it || t.rt ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${it ? `<span class="small muted num">${n > it.sets ? "세트 다 끝 · 더 하기" : n + "/" + it.sets + " 세트"} · 목표 ${it.reps}회</span>` : t.rt ? `<span class="small muted">🔁 ${esc(t.rt.title)}${t.rt.goal > 0 ? ` · ${A().rtCountOf(t.rt.id)}/${t.rt.goal}${esc(t.rt.unit || "회")}` : ""}</span>` : ""}</div>
+    el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${it || t.rt || row ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${it || t.rt || row ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${row ? `<span class="small muted num">${n > row.sets ? "세트 다 끝 · 더 하기" : n + "/" + row.sets + " 세트"}${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>` : t.rt ? `<span class="small muted">🔁 ${esc(t.rt.title)}${t.rt.goal > 0 ? ` · ${A().rtCountOf(t.rt.id)}/${t.rt.goal}${esc(t.rt.unit || "회")}` : ""}</span>` : ""}</div>
       <div class="row" style="margin-top:6px"><select id="cex" aria-label="운동" style="font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${A().exOptions(t.e.name, t.e)}</select>
         <select id="cform" aria-label="기준 자세" style="font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${(t.e.forms || []).filter(x => x["이름"] === S.form || A().vforms(t.e).includes(x)).map(x => `<option ${x["이름"] === S.form ? "selected" : ""}>${esc(x["이름"])}</option>`).join("")}<option value="" ${!S.form ? "selected" : ""}>기준 없이 횟수만</option></select></div>
       ${f ? A().tgtHtml(f, last ? last.m : null) : `<p class="small muted" style="margin-top:8px">기준 자세를 고르면 가장 굽힌 순간을 견줘요. 지금은 횟수만 세요.</p>`}
@@ -308,12 +309,11 @@ window.CAM = (() => {
     const rtId = ($("crt") && $("crt").value) || S.rtId || "";
     doc.kg = kg;
     db.doc("ps.log/" + id).set(doc).then(() => {
-      if (t.it) A().setDone(t.it, doc.n, okN, id);
       kgPut(t.e.name, kg);
       toBrainy(db, t.e.name, kg, doc.n, rtId).then(res => {
         const rtMsg = res && res.rtTitle ? ` · 습관 루틴 「${res.rtTitle}」 ${res.count}${res.goal ? "/" + res.goal : ""}${res.unit}${res.done ? " ✓" : ""}` : "";
         toast(`${t.e.name} 세트 저장 — ${doc.n}회 · 통과 ${okN}${res && res.ok ? " · Brainy 운동 기록 반영" + rtMsg : " · Brainy 기록엔 못 넣었어요(다시 누르지 말고 홈에서 확인)"}`);
-        paintRt();
+        paintRt(); head();
       });
       speak("저장했어요");
       S.reps = []; S.st = "up"; S.bottom = null; paintReps(); head();
