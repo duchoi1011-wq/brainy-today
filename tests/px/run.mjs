@@ -355,6 +355,95 @@ await test(7, "광고 실습 교과서 칸 안에서도 일부만 다시 쉽게(
   ok(a.status === "저장" && a.undo && a.undo.text === WHOLE && a.app === "ad", "광고 칸 상태: " + a.status);
 });
 
+/* ── 8. 바꾼 칸이 기존 틀(용어/설명 줄 · 표 · 목록)을 깨지 않음 — 2026-12-24 동욱 「기존 문서의 형식을 유지하도록」 ── */
+const TERMS = [["비즈니스 포트폴리오", "메타에서 사업 자산을 묶어 두는 자리"], ["광고 계정", "광고비를 쓰고 관리하는 자리"], ["캠페인", "광고 한 묶음"], ["픽셀", "페이지 안 행동을 알리는 코드"]];
+const STRUCT = () => `<div id="st-wrap"><section class="ln-gloss"><dl class="ln-gl">${TERMS.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("")}</dl></section>` +
+  `<table id="st-tb"><thead><tr><th>용어</th><th>뜻</th></tr></thead><tbody>${TERMS.map(([t, d]) => `<tr><td>${t}</td><td>${d}</td></tr>`).join("")}</tbody></table>` +
+  `<ul id="st-ul"><li>첫째 항목 글입니다</li><li>둘째 항목 글입니다</li><li>셋째 항목 글입니다</li></ul></div>`;
+const injectStruct = () => ev(`(() => { const old = document.getElementById("st-wrap"); if (old) old.remove(); const d = document.querySelector(".tb-doc"); d.insertAdjacentHTML("beforeend", ${JSON.stringify(STRUCT())}); return true; })()`);
+async function pickBetween(a, b) {   // a 칸의 첫 글자부터 b 칸의 끝 글자까지 고르고 「쉬운 말로」
+  const r = await ev(`(() => {
+    const A = document.querySelector(${JSON.stringify(a)}), B = document.querySelector(${JSON.stringify(b)}); if (!A || !B) return "no-el";
+    const first = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); return w.nextNode(); }, last = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, l; while ((n = w.nextNode())) l = n; return l; };
+    const f = first(A), l = last(B), r = document.createRange(); r.setStart(f, 0); r.setEnd(l, l.nodeValue.length);
+    A.scrollIntoView({ block: "center" }); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return "ok";
+  })()`);
+  if (r !== "ok") throw new Error("고르기 실패 " + r);
+  await waitFor(`document.querySelector('.ln-pickbar') && !document.querySelector('.ln-pickbar').hidden && document.querySelector('[data-lnext="px-easy"]')`, 3000, "고른 글 줄");
+  await ev(`document.querySelector('[data-lnext="px-easy"]').click(), true`);
+  await waitFor(`document.querySelector('dialog.px-dlg [data-pxgo]')`, 3000, "만들기 창");
+  await ev(`document.querySelector('dialog.px-dlg [data-pxgo]').click(), true`);
+  await waitFor(`document.querySelector('.px-new [data-pxsave]')`, 6000, "초안");
+  await ev(`document.querySelector('.px-new [data-pxsave]').click(), true`);
+  await waitFor(`!document.querySelector('.px-new [data-pxsave]')`, 3000, "저장");
+}
+const rectOf = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), w: Math.round(r.width), t: Math.round(r.top) }; })()`);
+await test(8, "용어/설명 줄 · 표 · 목록을 바꿔도 그 틀 그대로(한 줄은 같은 줄 모양, 원문으로·원문 보기, 저장된 것도 자동)", async () => {
+  await openCourseBook("#book/0");
+  await setReply();
+  await sleep(600); await injectStruct(); await sleep(300);
+  ok(await ev(`!!document.getElementById("st-wrap")`), "넣은 본문이 바로 사라짐(앱이 다시 그림)");
+  const base = await ev(`document.getElementById("st-wrap").innerHTML`);
+  const dtL = (await rectOf(".ln-gl > div:nth-child(2) > dt")).l, ddL = (await rectOf(".ln-gl > div:nth-child(2) > dd")).l;
+  // A. 용어 풀이 첫 줄 한 줄(왼쪽 용어 + 오른쪽 설명)을 통째로
+  await pickBetween(".ln-gl > div:nth-child(1) > dt", ".ln-gl > div:nth-child(1) > dd");
+  await waitFor(`document.querySelector('dl.ln-gl > .px-new.px-row')`, 4000, "용어 줄이 줄 모양으로 안 그려짐: " + (await ev(`document.querySelector('.ln-gl').outerHTML.slice(0, 600)`)));
+  const row = await ev(`(() => { const b = document.querySelector('dl.ln-gl > .px-new'); return { tag: b.tagName, term: b.querySelector(':scope > dt.px-term') && b.querySelector(':scope > dt.px-term').textContent, def: !!b.querySelector(':scope > dd.px-def .px-bar') && !!b.querySelector(':scope > dd.px-def .px-body'), grid: getComputedStyle(b).display, cols: getComputedStyle(b).gridTemplateColumns.split(" ").length, rows: [...document.querySelectorAll('.ln-gl > div')].filter(x => x.offsetParent).length }; })()`);
+  ok(row.tag === "DIV" && row.term === TERMS[0][0] && row.def && row.grid === "grid" && row.cols === 2, "한 줄 모양이 아님: " + JSON.stringify(row));
+  ok(row.rows === TERMS.length, "보이는 줄 수가 다름(원문 줄이 안 숨었거나 두 번 보임): " + row.rows);
+  const bt = (await rectOf(".ln-gl > .px-new > dt")).l, bd = (await rectOf(".ln-gl > .px-new > dd")).l;
+  ok(bt === dtL && bd === ddL, `칸 위치가 다른 줄과 다름 dt ${bt}/${dtL} dd ${bd}/${ddL}`);
+  // 원문 보기 · 바꾼 글 보기 · 단추 보존
+  ok((await ev(`['pxview','pxedit','pxdel'].every(k => document.querySelector('.ln-gl > .px-new [data-' + k + ']'))`)), "원문 보기·고치기·원문으로 단추가 없음");
+  await ev(`document.querySelector('.ln-gl > .px-new [data-pxview]').click(), true`); await sleep(300);
+  ok((await ev(`document.querySelector('.ln-gl > .px-orig, .ln-gl .px-orig') && getComputedStyle(document.querySelector('.ln-gl > div:not(.px-new)')).display !== "none"`)), "원문 보기에서 원문 줄이 안 보임");
+  const vis = (sel, t) => ev(`[...document.querySelectorAll(${JSON.stringify(sel)})].filter(x => x.offsetParent && x.textContent.trim() === ${JSON.stringify(t)}).length`);
+  ok((await vis(".ln-gl dt, .ln-gl .px-term", TERMS[0][0])) === 1, "원문 보기에서 용어가 두 번 보임");
+  ok((await ev(`document.querySelectorAll('.ln-gl > .px-new.px-row').length`)) === 0 && (await ev(`document.querySelectorAll('.ln-gl > div').length`)) === TERMS.length + 1 && (await ev(`!!document.querySelector('.ln-gl > .px-new [data-pxview]')`)), "원문 보기에서 전체폭 조작부가 아님");
+  await ev(`document.querySelector('.ln-gl > .px-new [data-pxview]').click(), true`); await sleep(300);
+  // 이미 저장된 바꾼 곳이 다시 그려진 본문에도 자동으로 같은 줄 모양으로
+  await injectStruct();
+  await waitFor(`document.querySelector('dl.ln-gl > .px-new.px-row')`, 4000, "다시 그린 뒤 줄 모양");
+  ok((await ev(`document.querySelectorAll('.ln-gl .px-new').length`)) === 1, "다시 그린 뒤 바꾼 칸이 둘 이상");
+  // B. 표 — 한 줄(두 칸) → 같은 줄 모양
+  await pickBetween("#st-tb tbody tr:nth-child(1) td:nth-child(1)", "#st-tb tbody tr:nth-child(1) td:nth-child(2)");
+  await waitFor(`document.querySelector('#st-tb tr.px-new.px-row')`, 4000, "표 한 줄이 줄 모양으로 안 그려짐: " + (await ev(`document.getElementById('st-tb').outerHTML.slice(0, 700)`)));
+  const tr = await ev(`(() => { const b = document.querySelector('#st-tb tr.px-new'); return { par: b.parentElement.tagName, cells: b.children.length, first: b.children[0].textContent, bar: !!b.children[1].querySelector('.px-bar'), span: b.children[1].colSpan }; })()`);
+  ok(tr.par === "TBODY" && tr.cells === 2 && tr.first === TERMS[0][0] && tr.bar && tr.span === 1, "표 줄 모양이 아님: " + JSON.stringify(tr));
+  const c0 = (await rectOf("#st-tb tbody tr:nth-child(3) td:nth-child(1)")).l, c1 = (await rectOf("#st-tb tbody tr:nth-child(3) td:nth-child(2)")).l;
+  ok((await rectOf("#st-tb tr.px-new > :nth-child(1)")).l === c0 && (await rectOf("#st-tb tr.px-new > :nth-child(2)")).l === c1, "표 칸 위치가 다른 줄과 다름");
+  await ev(`document.querySelector('#st-tb tr.px-new [data-pxview]').click(), true`); await sleep(300);
+  ok((await vis("#st-tb td, #st-tb th", TERMS[0][0])) === 1 && (await ev(`document.querySelectorAll('#st-tb tr.px-new.px-row').length`)) === 0, "표 원문 보기에서 용어가 두 번 보임");
+  await ev(`document.querySelector('#st-tb tr.px-new [data-pxview]').click(), true`); await sleep(300);
+  // 표 여러 줄(2~3줄) → 표 안에서 한 칸을 넓게(표 밖으로 안 나감)
+  await pickBetween("#st-tb tbody tr:nth-child(3) td:nth-child(1)", "#st-tb tbody tr:nth-child(4) td:nth-child(2)");
+  await waitFor(`document.querySelectorAll('#st-tb tr.px-new').length === 2`, 4000, "표 여러 줄 칸");
+  const multi = await ev(`(() => { const b = [...document.querySelectorAll('#st-tb tr.px-new')][1]; return { par: b.parentElement.tagName, cells: b.children.length, span: b.children[0].colSpan, row: b.classList.contains('px-row'), inTable: !!b.closest('table') && !document.querySelector('#st-wrap > .px-new') }; })()`);
+  ok(multi.par === "TBODY" && multi.cells === 1 && multi.span === 2 && !multi.row && multi.inTable, "표 여러 줄이 표 틀을 깸: " + JSON.stringify(multi));
+  // C. 목록 항목 하나 → 목록 안 항목으로
+  await pickBetween("#st-ul li:nth-child(2)", "#st-ul li:nth-child(2)");
+  await waitFor(`document.querySelector('#st-ul > li.px-new')`, 4000, "목록 항목 칸");
+  ok((await ev(`document.querySelectorAll('#st-ul > div').length === 0 && document.querySelectorAll('#st-ul > li').length === 4`)), "목록 안에 항목이 아닌 칸이 생김");
+  // D. 용어 풀이 여러 줄 → 같은 목록 안에서 줄 전체 폭(두 칸 나누기에 안 끼임)
+  await pickBetween(".ln-gl > div:nth-child(4) > dt", ".ln-gl > div:nth-child(5) > dd");
+  await waitFor(`document.querySelectorAll('.ln-gl .px-new').length === 2`, 4000, "여러 줄 용어 칸");
+  const wide = await ev(`(() => { const b = [...document.querySelectorAll('.ln-gl > .px-new')].find(x => !x.classList.contains('px-row')); if (!b) return null; const r = b.getBoundingClientRect(), p = document.querySelector('.ln-gl').getBoundingClientRect(); return { display: getComputedStyle(b).display, full: Math.abs(r.width - p.width) < 3 }; })()`);
+  ok(wide && wide.display === "block" && wide.full, "여러 줄 칸이 전체 폭이 아님: " + JSON.stringify(wide));
+  // E. 설명(dd)만 통째로 → 원래 용어(dt)는 제자리, 새 설명은 같은 줄 안 dd 로
+  const outer0 = await ev(`document.querySelectorAll('.ln-gl > .px-new').length`);
+  await pickBetween(".ln-gl > div:nth-child(3) > dd", ".ln-gl > div:nth-child(3) > dd");
+  await waitFor(`document.querySelector('.ln-gl > div:nth-child(3) > dd.px-new')`, 4000, "설명만 고른 칸");
+  const only = await ev(`(() => { const d = document.querySelector('.ln-gl > div:nth-child(3)'), dt = d.querySelector(':scope > dt'); return { dtShown: !!dt.offsetParent && dt.textContent === ${JSON.stringify(TERMS[1][0])}, news: d.querySelectorAll(':scope > dd.px-new').length, bar: !!d.querySelector(':scope > dd.px-new .px-bar'), outside: document.querySelectorAll('.ln-gl > .px-new').length, dds: [...d.querySelectorAll(':scope > dd')].filter(x => x.offsetParent).length }; })()`);
+  ok(only.dtShown && only.news === 1 && only.bar && only.outside === outer0 && only.dds === 1, "설명만 고른 칸이 같은 줄 dd 안이 아님: " + JSON.stringify(only));
+  // 전부 「🗑 원문으로」 → 본문이 처음 그대로
+  await ev(`document.querySelectorAll('#st-wrap .px-new [data-pxdel]').forEach(b => b.click()), true`);
+  await waitFor(`!document.querySelector('#st-wrap .px-new')`, 4000, "원문으로");
+  ok(!(await ev(`!!document.querySelector('#st-wrap .px-new, #st-wrap .px-orig, #st-wrap .px-gone')`)), "원문으로 뒤에도 바꾼 칸이 남음");
+  ok(await ev(`!!document.getElementById("st-wrap")`), "원문으로 뒤에 본문(넣은 틀)이 사라짐");
+  const after = await ev(`document.getElementById("st-wrap").innerHTML`);
+  ok(after === base, "원문으로 돌린 뒤 본문이 처음과 다름: " + (() => { let i = 0; while (i < base.length && base[i] === after[i]) i++; return `…${base.slice(Math.max(0, i - 40), i + 60)} ≠ ${after.slice(Math.max(0, i - 40), i + 60)}`; })());
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

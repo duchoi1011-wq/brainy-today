@@ -175,6 +175,27 @@ textarea.ln-field { resize: vertical; }
 .px-subwait .btn { min-height: 36px; padding: 6px 11px; font-size: 13px; }
 @media (pointer: coarse) { .px-subwait .btn { min-height: 44px; } }
 @media (prefers-reduced-motion: no-preference) { .px-subwait .px-dot { animation: px-pulse 1.2s ease-in-out infinite; } }
+/* 바꾼 칸이 앱의 기존 틀(용어/설명 줄 · 표 · 목록) 안에서도 그 틀을 깨지 않게 (2026-12-24 동욱 「기존 문서의 형식을 유지하도록」)
+   — 어떤 칸 나누기(grid · table)에 들어가도 한 줄을 통째로 쓰고, 한 줄만 바꾼 곳은 원래 줄 모양(왼쪽 용어 · 오른쪽 설명)으로 그린다. */
+.px-new { grid-column: 1 / -1; }
+.ln-gl > .px-new:not(.px-row) { display: block; grid-template-columns: none; gap: 0; margin: 10px 0; padding: 10px 12px 12px; border: 1px solid var(--g-line, #ddd); border-left: 3px solid var(--g-acc, #2e5a4c); font-size: inherit; line-height: inherit; }
+.ln-gl > .px-new.px-row { margin: 0; padding: 7px 0; border: 0; border-bottom: 1px solid var(--g-line, #eee); border-radius: 0; background: transparent; box-shadow: -8px 0 0 -5px var(--g-acc, #2e5a4c); }   /* 칸 자리는 다른 줄과 똑같이 — 바꾼 표시는 바깥 왼쪽 막대 */
+.ln-gl > .px-new.px-row.px-draft { box-shadow: -8px 0 0 -5px var(--g-line, #bbb); }
+.ln-gl > .px-new.px-row:last-child { border-bottom: 0; }
+.px-new.px-row > dt, .px-new.px-row > dd { min-width: 0; margin: 0; }
+.px-new.px-row .px-bar { margin-bottom: 6px; }
+.px-new.px-row .px-body { font-size: inherit; }
+tr.px-new { display: table-row; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+tr.px-new:not(.px-row) > td { padding: 10px 12px 12px; border: 1px solid var(--g-line, #ddd); border-left: 3px solid var(--g-acc, #2e5a4c); background: var(--g-card, #fff); font-weight: 400; text-align: left; }
+tr.px-new.px-row > :first-child { box-shadow: inset 3px 0 0 var(--g-acc, #2e5a4c); }
+tr.px-new.px-row.px-draft > :first-child { box-shadow: inset 3px 0 0 var(--g-line, #ddd); }
+tr.px-new.px-row > .px-def { font-weight: 400; text-align: left; }
+li.px-new { list-style: none; margin-left: -1.3em; }
+/* 용어/설명 줄에서 설명(dd)만 바꾼 경우 — .px-new 의 전체 폭(1 / -1)을 물려받아 왼쪽 끝으로 빠지지 않게, 다른 dd와 같은 설명 열에서 시작한다.
+   원문보기로 뒤에 다시 붙는 원래 dd도 같은 설명 열(420px 넘으면 2열째, 이하는 1열)에 둔다. (2026-12-24 검수) */
+.ln-gl > div > dd.px-new { grid-column: 2; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.ln-gl > div > dd.px-new ~ dd { grid-column: 2; min-width: 0; }
+@media (max-width: 420px) { .ln-gl > div > dd.px-new, .ln-gl > div > dd.px-new ~ dd { grid-column: 1; } }
 
 
 </style>
@@ -182,8 +203,8 @@ textarea.ln-field { resize: vertical; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "d64e0e4c26"; window.BRAINY_APP = {key: "notes", name: "내 노트함", icon: "nb-icon-192.png", sub: "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", colls: ["nb.data", "nb.state", "nb.req", "bchat", "px.edit"], only: {"px.edit": {app: "notes"}}};</script>
-<script src="../shim.js?v=d64e0e4c26"></script>
+<script>window.BRAINY_VERSION = "4f3984670b"; window.BRAINY_APP = {key: "notes", name: "내 노트함", icon: "nb-icon-192.png", sub: "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", colls: ["nb.data", "nb.state", "nb.req", "bchat", "px.edit"], only: {"px.edit": {app: "notes"}}};</script>
+<script src="../shim.js?v=4f3984670b"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1809,6 +1830,8 @@ var LN = window.LN && window.LN.addPick ? window.LN : (function () {
      새 문서(v 2)는 앞뒤 글이 몇 글자라도 맞아야 끼운다 — 같은 주소에 다른 자료가 떠서 같은 문장이 우연히 있어도 붙지 않게. 옛 문서(v 없음)는 예전 그대로.
      읽던 위치 기억은 그 앱이 켤 때만(BRAINY_APP.px.pos — 강의 · 광고 실습) — 다른 앱은 공통 app-nav 자리 기억 · 앱 자체 복원을 건드리지 않는다.
      저장한 바꾼 곳이 없으면 본문이 바뀌어도 아무것도 하지 않는다(성능).
+   · 기존 틀 유지 (2026-12-24 동욱 「기존 문서의 형식을 유지하도록」): 바꾼 칸은 끼우는 자리의 틀에 맞는 태그(표 줄 tr · 목록 항목 li · 그 밖 div)로 만들고, 용어 풀이(dl.ln-gl) 한 줄 · 표 한 줄을 통째로 바꾸면
+     같은 줄 모양(왼쪽 원래 용어 칸 · 오른쪽 바꾼 설명 + 단추)으로, 여러 줄 · 일부 칸이면 그 틀 안에서 한 줄 전체 폭으로 그린다. 저장된 옛 바꾼 곳도 그릴 때 본문 모양을 보고 정하므로 자동이다.
    · 내용(설명 · 표 · 그림)은 코드에 넣지 않는다 — 고른 글과 AI 답에서만 나온다. */
 var PX = window.PX && window.PX.apply ? window.PX : (function () {
   var APP = (window.BRAINY_APP || {}).key || "", OPT = (window.BRAINY_APP || {}).px || {}, POS_ON = !!OPT.pos;
@@ -1940,17 +1963,34 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
     while (at.parentElement && /^(B|STRONG|EM|I|MARK|CODE|A|SPAN|SMALL|U)$/.test(at.parentElement.tagName) && !at.parentElement.classList.contains("px-orig") && at.parentElement.firstChild === at) at = at.parentElement;
     var root = topRoot(first);
     while (at.parentElement && at.parentElement !== root && root && root.contains(at.parentElement) && !liveText(at.parentElement)) at = at.parentElement;   // 통째로 고른 줄 · 목록이면 그 바깥에(목록 점 안에 안 들어가게)
-    var blk = document.createElement("div"); blk.className = "px-new"; blk.dataset.px = e.id;
-    at.parentNode.insertBefore(blk, at);
+    /* 용어/설명 · 표 칸이 통째로 골라졌으면 칸이 아니라 그 줄 단위로 끼운다 — 줄 틀(왼쪽 용어 · 오른쪽 설명, 표 칸)이 깨지지 않게 (2026-12-24) */
+    if (at.parentElement && /^(DT|DD)$/.test(at.tagName) && at.parentElement.tagName === "DIV" && !liveText(at.parentElement)) at = at.parentElement;   // 설명(dd)만 골랐으면 용어(dt)는 제자리 — 줄 전체일 때만 줄 단위
+    else if (at.parentElement && /^(TD|TH)$/.test(at.tagName) && at.parentElement.tagName === "TR") at = at.parentElement;
+    var par = at.parentNode, tn = par.tagName, tag = /^(TBODY|THEAD|TFOOT|TABLE)$/.test(tn) ? "tr" : /^(UL|OL)$/.test(tn) ? "li" : at.tagName === "DD" && /^(DIV|DL)$/.test(tn) ? "dd" : "div";   // 끼우는 자리의 틀에 맞는 태그(표 줄 · 목록 항목 · 그 밖)
+    var blk = document.createElement(tag); blk.className = "px-new"; blk.dataset.px = e.id;
+    par.insertBefore(blk, at);
     if (root) Array.prototype.slice.call(root.querySelectorAll(BLK)).reverse().forEach(function (el) {
       if (!el.querySelector('.px-orig[data-px="' + e.id + '"]') || el.contains(blk) || liveText(el)) return;
       el.classList.add("px-gone"); el.dataset.pxg = e.id;
     });
+    /* 한 줄(용어 + 설명 · 표 한 줄)만 통째로 바꿨으면 같은 줄 틀로 그린다 — 왼쪽은 원래 용어 칸, 오른쪽이 바꾼 설명(단추 포함) */
+    var gone = Array.prototype.filter.call(par.children, function (c) { return c.dataset && c.dataset.pxg === e.id; });
+    if (gone.length === 1 && gone[0] === at) {
+      var lead = tn === "DL" && at.tagName === "DIV" ? at.querySelector(":scope > dt") : tag === "tr" && at.tagName === "TR" && at.cells.length >= 2 ? at.cells[0] : null;
+      if (lead && /\S/.test(lead.textContent)) {
+        blk.dataset.pxterm = lead.textContent.replace(/\s+/g, " ").trim();
+        if (tag === "tr") { blk.dataset.pxcell = lead.tagName.toLowerCase(); blk.dataset.pxcols = String(at.cells.length); }
+      }
+    } else if (tag === "tr") {   // 여러 줄 · 일부 — 그 표의 가장 넓은 줄만큼 한 칸으로
+      var tb = par.closest("table"), w = 1;
+      if (tb) Array.prototype.forEach.call(tb.rows, function (r) { w = Math.max(w, r.cells.length); });
+      blk.dataset.pxcols = String(w);
+    }
     return blk;
   }
   function unwrap(id) {
     document.querySelectorAll('.px-orig[data-px="' + id + '"]').forEach(function (sp) { var p = sp.parentNode; while (sp.firstChild) p.insertBefore(sp.firstChild, sp); p.removeChild(sp); p.normalize(); });
-    document.querySelectorAll('[data-pxg="' + id + '"]').forEach(function (el) { el.classList.remove("px-gone", "px-on"); delete el.dataset.pxg; });
+    document.querySelectorAll('[data-pxg="' + id + '"]').forEach(function (el) { el.classList.remove("px-gone", "px-on", "px-mark"); delete el.dataset.pxg; if (!el.getAttribute("class")) el.removeAttribute("class"); });   // 원래 모양 그대로(빈 class 도 남기지 않음)
     document.querySelectorAll('.px-new[data-px="' + id + '"]').forEach(function (x) { x.remove(); });
   }
   function hideOrig(id, on) { document.querySelectorAll('.px-orig[data-px="' + id + '"], [data-pxg="' + id + '"]').forEach(function (el) { el.classList.toggle("px-on", on); el.classList.toggle("px-mark", !on); }); }
@@ -2082,9 +2122,13 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
       view ? '<p class="px-hint">원문을 보는 중이에요 — 아래 밑줄 친 부분이 고른 원문이에요.</p>' :
       (SUB[e.id] ? '<p class="px-wait px-subwait" role="status"><span class="px-dot" aria-hidden="true"></span>고른 부분만 다시 쉽게 바꾸는 중이에요 · 노란 표시 밖은 그대로예요. <button type="button" class="btn" data-pxsubstop="' + esc(e.id) + '">멈추기</button></p>' : "") +
       (e.status === "오류" ? '<p class="px-err">다시 만들기는 못 했어요 — ' + esc(e.err || "") + ". 전에 만든 것을 보여 줘요.</p>" : "") + '<div class="px-body" data-learnsrc="' + esc(K.name + "로 바꾼 글") + '">' + body(e) + "</div>";
-    blk.className = "px-new px-k-" + (e.kind || "easy") + (busy ? " px-busy" : "") + (e.status === "초안" ? " px-draft" : "");
-    blk.setAttribute("role", "group"); blk.setAttribute("aria-label", K.name + "로 바꾼 곳");
-    blk.innerHTML = '<div class="px-bar" data-learnskip><span class="px-tag">' + esc(tag) + (e.say ? ' <small>· ' + esc(e.say.length > 40 ? e.say.slice(0, 39) + "…" : e.say) + "</small>" : "") + '</span><span class="px-acts">' + acts + "</span></div>" + inner;
+    var term = (busy || view || !has) ? null : blk.dataset.pxterm, isTr = blk.tagName === "TR";
+    blk.className = "px-new px-k-" + (e.kind || "easy") + (busy ? " px-busy" : "") + (e.status === "초안" ? " px-draft" : "") + (term != null ? " px-row" : "");
+    if (!isTr) { blk.setAttribute("role", "group"); blk.setAttribute("aria-label", K.name + "로 바꾼 곳"); }
+    var card = '<div class="px-bar" data-learnskip><span class="px-tag">' + esc(tag) + (e.say ? ' <small>· ' + esc(e.say.length > 40 ? e.say.slice(0, 39) + "…" : e.say) + "</small>" : "") + '</span><span class="px-acts">' + acts + "</span></div>" + inner;
+    if (term == null) { if (isTr) blk.innerHTML = '<td colspan="' + (+blk.dataset.pxcols || 1) + '"></td>'; (isTr ? blk.firstElementChild : blk).innerHTML = card; }
+    else if (isTr) { var lc = blk.dataset.pxcell === "th" ? "th" : "td", cols = Math.max(1, (+blk.dataset.pxcols || 2) - 1); blk.innerHTML = "<" + lc + ' class="px-term">' + esc(term) + "</" + lc + '><td class="px-def" colspan="' + cols + '">' + card + "</td>"; }
+    else blk.innerHTML = '<dt class="px-term">' + esc(term) + '</dt><dd class="px-def">' + card + "</dd>";
     if (SUB[e.id] && e.kind === "easy" && !view && has) markSub(blk, SUB[e.id].sp);
     blk.dataset.sig = sig(e);
   }

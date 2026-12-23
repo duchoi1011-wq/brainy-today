@@ -59,3 +59,24 @@
 .px-subwait .btn { min-height: 36px; padding: 6px 11px; font-size: 13px; }
 @media (pointer: coarse) { .px-subwait .btn { min-height: 44px; } }
 @media (prefers-reduced-motion: no-preference) { .px-subwait .px-dot { animation: px-pulse 1.2s ease-in-out infinite; } }
+/* 바꾼 칸이 앱의 기존 틀(용어/설명 줄 · 표 · 목록) 안에서도 그 틀을 깨지 않게 (2026-12-24 동욱 「기존 문서의 형식을 유지하도록」)
+   — 어떤 칸 나누기(grid · table)에 들어가도 한 줄을 통째로 쓰고, 한 줄만 바꾼 곳은 원래 줄 모양(왼쪽 용어 · 오른쪽 설명)으로 그린다. */
+.px-new { grid-column: 1 / -1; }
+.ln-gl > .px-new:not(.px-row) { display: block; grid-template-columns: none; gap: 0; margin: 10px 0; padding: 10px 12px 12px; border: 1px solid var(--g-line, #ddd); border-left: 3px solid var(--g-acc, #2e5a4c); font-size: inherit; line-height: inherit; }
+.ln-gl > .px-new.px-row { margin: 0; padding: 7px 0; border: 0; border-bottom: 1px solid var(--g-line, #eee); border-radius: 0; background: transparent; box-shadow: -8px 0 0 -5px var(--g-acc, #2e5a4c); }   /* 칸 자리는 다른 줄과 똑같이 — 바꾼 표시는 바깥 왼쪽 막대 */
+.ln-gl > .px-new.px-row.px-draft { box-shadow: -8px 0 0 -5px var(--g-line, #bbb); }
+.ln-gl > .px-new.px-row:last-child { border-bottom: 0; }
+.px-new.px-row > dt, .px-new.px-row > dd { min-width: 0; margin: 0; }
+.px-new.px-row .px-bar { margin-bottom: 6px; }
+.px-new.px-row .px-body { font-size: inherit; }
+tr.px-new { display: table-row; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+tr.px-new:not(.px-row) > td { padding: 10px 12px 12px; border: 1px solid var(--g-line, #ddd); border-left: 3px solid var(--g-acc, #2e5a4c); background: var(--g-card, #fff); font-weight: 400; text-align: left; }
+tr.px-new.px-row > :first-child { box-shadow: inset 3px 0 0 var(--g-acc, #2e5a4c); }
+tr.px-new.px-row.px-draft > :first-child { box-shadow: inset 3px 0 0 var(--g-line, #ddd); }
+tr.px-new.px-row > .px-def { font-weight: 400; text-align: left; }
+li.px-new { list-style: none; margin-left: -1.3em; }
+/* 용어/설명 줄에서 설명(dd)만 바꾼 경우 — .px-new 의 전체 폭(1 / -1)을 물려받아 왼쪽 끝으로 빠지지 않게, 다른 dd와 같은 설명 열에서 시작한다.
+   원문보기로 뒤에 다시 붙는 원래 dd도 같은 설명 열(420px 넘으면 2열째, 이하는 1열)에 둔다. (2026-12-24 검수) */
+.ln-gl > div > dd.px-new { grid-column: 2; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.ln-gl > div > dd.px-new ~ dd { grid-column: 2; min-width: 0; }
+@media (max-width: 420px) { .ln-gl > div > dd.px-new, .ln-gl > div > dd.px-new ~ dd { grid-column: 1; } }
