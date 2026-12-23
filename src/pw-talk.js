@@ -8,7 +8,7 @@
   function pwPath(t) { return "4_Outputs/프로젝트 작업실/결과/" + pwDir(t); }
   function pwMedia(t) { return PWM[pwDir(t)] || []; }
   WT.setup({ coll: "pw.talk", toast: function (m) { toast(m); } });
-  function sayRun(t) { var k = firstOpenCrit(t); return "「" + t.name + "」 진행해 줘 — " + (k ? "완료 기준 「" + String(k.t).replace(/\*\*/g, "") + "」부터 한 단계씩" : "완료 기준이 다 찼으면 남은 것과 보고서부터"); }
+  function sayRun(t) { var k = firstOpenCrit(t); return "「" + t.name + "」 진행해 줘 — " + (k ? "완료 기준 「" + String(k.t).replace(/\*\*/g, "") + "」부터 이어서 끝까지 — 승인·로그인·내가 정할 것이 나올 때만 멈춰 줘" : "완료 기준이 다 찼으면 남은 것과 보고서부터"); }
   /* 일을 그 태스크로 — 작업실을 열고 그 칸에 말을 넣어 보낸다 */
   function pwGo(t, text) {
     askKey = t.key;
@@ -58,7 +58,7 @@
       },
       made: function () { return pwMedia(T()); },
       extra: function () { return pwPrev(T()); },   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
-      hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 한 단계씩 하고, 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p>",
+      hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 이어서 끝까지 하고(승인 · 로그인 · 내가 정할 것에서만 멈춰요), 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p>",
       foot: "체크·상태·로그는 「진행」, 배경은 「노트」. 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
   function pwDueShort(t) {
