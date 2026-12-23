@@ -49,6 +49,7 @@ html,body{max-width:100%;overflow-x:clip}
 #rtdot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--g-line)}
 #rtdot.on{background:var(--g-ok)}#rtdot.off{background:var(--g-warn)}
 #bsync-tip{position:fixed;z-index:11;top:calc(44px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));max-width:min(86vw,340px);padding:8px 12px;border-radius:12px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#bsync-tip.saver-note{top:auto;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:65;pointer-events:none;box-sizing:border-box}
 header>.brand{padding-right:min(46vw,190px)}
 /* ✨ 고른 글 바꿔 보기 — 모든 Brainy 웹앱 공통 (pick-rewrite.js 의 모양 · 2026-12-14 · 모든 앱 2026-12-19). 색은 받침 머리말의 --g-* 를 쓴다. */
 /* 단추 바탕 — .btn 모양이 없는 앱에서도 보이게. :where 라 앱의 .btn · .chip 규칙이 늘 이긴다 */
@@ -118,8 +119,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "feeb16a0b8"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "pl.mark", "progress", "cmd", "bchat", "px.edit"], only: {"px.edit": {app: "palace"}, cmd: {from: "palace"}}};</script>
-<script src="../shim.js?v=feeb16a0b8"></script>
+<script>window.BRAINY_VERSION = "3e8ca3a931"; window.BRAINY_APP = {key: "palace", name: "러닝 노트", icon: "pl-icon-192.png", sub: "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", colls: ["vo.data", "pl.data", "pl.edit", "pl.gen", "pl.mark", "progress", "cmd", "bchat", "px.edit"], only: {"px.edit": {app: "palace"}, cmd: {from: "palace"}}};</script>
+<script src="../shim.js?v=3e8ca3a931"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -5327,6 +5328,9 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
     "#bc-top{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px}#bc-top #bsync{position:static}" +
     "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:14px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
     "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:8px}.bc-eng{display:inline-flex;margin-left:8px}#bc-top .bc-eng{margin-left:0}" +
+    ".bc-eng:has(#bc-saver){align-items:center;gap:8px}#bc-saver[hidden]{display:none}#bc-saver{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:5px;height:32px;min-width:44px;padding:0 10px;border-radius:999px;border:1px solid var(--g-line,#ccc);background:var(--g-card,Canvas);color:var(--g-fg,CanvasText);font:700 12px/1.2 system-ui;white-space:nowrap;cursor:pointer}" +
+    "#bc-saver .sv-short{display:none}#bc-saver .sv-light{border:1px solid currentColor;width:8px;height:8px;box-sizing:border-box;border-radius:50%}#bc-saver[aria-pressed=true]{background:var(--g-acc,#136956);color:var(--g-bg,white);border-color:transparent}#bc-saver[aria-pressed=true] .sv-light{background:currentColor}#bc-saver[aria-disabled=true]{opacity:.6}#bc-saver.wait .sv-light,#bc-saver.fail .sv-light{border:0;background:none}#bc-saver.wait .sv-light:after{content:'…'}#bc-saver.fail .sv-light:after{content:'!'}#bc-saver:focus-visible{outline:2px solid var(--g-acc,#136956);outline-offset:2px}" +
+    "@media(pointer:coarse){#bc-saver{height:44px}}@media(max-width:760px){#bc-saver{padding:0 5px;gap:3px}#bc-saver .sv-tx,#bc-fab .bc-lbl,.bc-eng .be-pre{display:none}#bc-saver .sv-short{display:inline}#bc-fab{min-width:44px;justify-content:center}#bsync-slot #bsync{max-width:min(120px,calc(100vw - 234px));min-width:44px}#bsync-slot #bsync .bs-tx,#bc-top #bsync .bs-tx{white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.2}#bsync-slot #bsync,#bc-top #bsync{gap:4px;padding-inline:6px}}" +
     "#bc-fab[aria-expanded=true],#bc-fab2[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
     "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +
     "@media (max-width:360px){#bc-fab .bc-lbl,#bc-fab2 .bc-lbl{display:none}#bc-fab,#bc-fab2{min-width:44px;justify-content:center}}" +   /* 320 대: ✦ 만(이름은 이름표 · 화면 읽기) — 동기화 글이 잘리지 않을 자리 (2026-12-19) */   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
@@ -5514,6 +5518,13 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
   /* 오른쪽 위 자리 — 앱이 동기화 표시를 머리줄 칸(#bsync-slot 등)에 넣었으면 그 바로 뒤에, 아니면 동기화 표시와 함께 오른쪽 위 묶음(#bc-top)에 (2026-12-09) */
   var engineTop = document.createElement("span"); engineTop.className = "bc-eng";   /* 「이 앱의 AI」 — 앞 단추(✦ · 동기화)와 8px 띄움 (UI·UX 기준 §2 누를 곳끼리 8px · 2026-12-19) */
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineTop, "app");
+  if (!LOCAL && window.BRAINY && BRAINY.saver && BRAINY.saver.mount) {
+    var saver = document.createElement("button");
+    saver.type = "button"; saver.id = "bc-saver";
+    saver.innerHTML = '<span class="sv-tx">데이터 절약</span><span class="sv-short">절약</span><span class="sv-light" aria-hidden="true"></span>';
+    engineTop.insertBefore(saver, engineTop.firstChild);
+    BRAINY.saver.mount(saver);
+  }
   function topSync() {
     var bs = document.getElementById("bsync"), w = document.getElementById("bc-top");
     if (bs && bs.parentNode && bs.parentNode !== document.body && bs.parentNode !== w) {

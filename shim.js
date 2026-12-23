@@ -227,7 +227,7 @@
     if (want) chan = chan.on("postgres_changes", { event: "DELETE", schema: "public", table: "docs" }, onChange);
     chan = chan.subscribe(function (st) {
       setDot(st === "SUBSCRIBED" ? "on" : (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") ? "off" : "");
-      if (st === "SUBSCRIBED") { if (!first) loadDelta().catch(function () {}); first = false; }
+      if (st === "SUBSCRIBED") { if (!first) { loadDelta().catch(function () {}); bsRead(); } first = false; }
     });
   }
 
@@ -277,7 +277,7 @@
     var o = { status: m.status, doing: m.doing != null ? m.doing : (w.doingNow || ""), text: w.text, steps: w.steps || [], nsteps: w.nsteps || 0, agents: w.agents || [] };
     if (m.full) { o.text = m.text || ""; o.steps = m.steps || []; o.nsteps = m.nsteps || 0; o.agents = m.agents || []; }
     else {
-      if (m.add != null) { if (m.at !== w.text.length) return; o.text = w.text + m.add; }   // 조각이 빠졌으면 버리고 다음 전체 맞추기를 기다린다
+      if (m.add != null) { if (m.at !== w.text.length && (m.unit === "utf16" || m.at !== Array.from(w.text).length)) return; o.text = w.text + m.add; }   // 조각이 빠졌으면 버리고 다음 전체 맞추기를 기다린다
       if (m.text != null) o.text = m.text;
       if (m.newSteps) { o.steps = o.steps.concat(m.newSteps).slice(-60); o.nsteps = m.nsteps; }
       if (m.agents) o.agents = m.agents;
@@ -347,6 +347,7 @@
           tools: (opts.tools || []).filter(function (t) { return !READ_TOOL.test(t.name); }).map(function (t) { return { name: t.name, description: t.description || "", inputSchema: t.inputSchema || {} }; }),
           images: list.filter(Boolean)
         };
+        if (opts.explainOnly && APP.key === "ad") req.explainOnly = true;
         if (choice.profile !== "auto") req.tier = choice.profile;
         else if (opts.model) req.model = opts.model;
         req.modelProfile = choice.profile;
@@ -460,8 +461,42 @@
      「마지막 동기화」= 맥 동기화가 마지막으로 돈 시각 (mac/main.seenAt, 맥이 30초마다 적음). 90초 넘게 없으면 맥 꺼짐.
      scope 는 지금 "밀린 것" — 나중에 "전체"(중간 결산 전체)로 넓힐 자리. 맥에서만 되는 일이 안 되면 따로 표시하지 않는다. */
   var MAC_PATH = "mac/main", MAC_FRESH = 90 * 1000, BS_SCOPE = "밀린 것";
-  /* 데이터 절약(핫스팟) 스위치 — mac/datasaver {on}. 맥(볼트 datasaver.py)이 1분 안에 읽고, 따른 값을 mac/main.saver 로 돌려준다.
-     켜고 끄는 단추는 Brainy 홈(BRAINY.saver.set) · 다른 앱은 동기화 알약에 「📶 절약」만 보인다 (2026-12-14 동욱 「핫스팟 … 데이터가 너무 터지지 않게 … 브레이니에서 버튼」) */
+  // 모든 앱이 설정 하나를 공유한다. 저장된 상태와 맥이 반영한 상태는 다를 수 있다.
+  function mountSaver(b) {
+    if (!b || b.dataset.saverMounted) return;
+    b.dataset.saverMounted = "1";
+    var tx = b.querySelector(".sv-tx"), busy = false, since = 0;
+    function notice(message) { bsSay(message, 4200); if (bs.tip) bs.tip.classList.add("saver-note"); }
+    function paint(s) {
+      var wait = s.read && s.mac && !s.applied;
+      since = wait ? since || Date.now() : 0;
+      var fail = !!s.err || (wait && Date.now() - since > 150000);
+      var why = !s.read ? "설정 확인 중" : busy ? "저장 중" : !s.mac ? "맥이 연결되면 반영돼요"
+        : fail ? "맥에 반영되지 않았어요" : wait ? "맥에 반영 중" : "맥에 반영됨";
+      b.hidden = !uid;
+      b.setAttribute("aria-pressed", String(s.on));
+      b.setAttribute("aria-disabled", String(!s.read || busy));
+      b.classList.toggle("wait", !!(busy || (wait && !fail)));
+      b.classList.toggle("fail", fail);
+      tx.textContent = fail ? "반영 안 됨" : s.on ? "절약 중" : "데이터 절약";
+      b.title = "전체 앱 데이터 절약 " + (s.on ? "켬" : "끔") + " · " + why + ". 켜면 드라이브 동기화와 미리보기 업로드를 쉬어요.";
+      b.setAttribute("aria-label", b.title);
+    }
+    b.addEventListener("click", function () {
+      if (busy || !uid) return;
+      if (!bs.saverRead) { notice("절약 설정을 확인하고 있어요."); bsRead(); return; }
+      var next = !saverOn(), owner = uid;
+      busy = true; paint(saverState());
+      saverSet(next).then(function (s) {
+        if (uid === owner) notice((next ? "전체 앱 데이터 절약 켬 · 드라이브 동기화와 미리보기 업로드를 쉬어요." : "전체 앱 데이터 절약 끔 · 쉬던 동기화를 재개해요.") +
+          (s.applied ? "" : s.mac ? " 맥에 반영 중이에요." : " 맥이 연결되면 반영돼요."));
+      }, function () {
+        if (uid === owner) { notice("절약 설정을 저장하지 못했어요. 연결을 확인해 주세요."); bsRead(); }
+      }).finally(function () { busy = false; paint(saverState()); });
+    });
+    saverFns.push(paint);
+    paint(saverState());
+  }
   var SAVER_PATH = "mac/datasaver", saverFns = [];
   var bs = { mac: null, cmd: null, saver: null, saverRead: false, busy: false, err: "", el: null, txt: null, tip: null, tipT: 0, read: false };
   function saverOn() { return !!(bs.saver && bs.saver.on); }
@@ -470,9 +505,9 @@
   function saverSet(on) {
     if (!sb || !uid) return Promise.reject(new Error("로그인 전이에요"));
     if (!bs.saverRead) return Promise.reject(new Error("아직 지금 값을 못 읽었어요 — 잠시 뒤 다시"));   // 앱 규칙 19 — 못 읽은 채로 덮지 않는다
-    var data = { on: !!on, at: new Date().toISOString(), from: APP.key };
+    var owner = uid, data = { on: !!on, at: new Date().toISOString(), from: APP.key };
     return sb.from("docs").upsert({ path: SAVER_PATH, coll: "mac", id: "datasaver", data: data }).then(function (r) {
-      if (r.error) throw r.error; bs.saver = data; bsPaint(); saverTell(); return saverState();
+      if (r.error) throw r.error; if (uid !== owner) return saverState(); ++bsGeneration; bs.saver = data; bsPaint(); saverTell(); return saverState();
     });
   }
   function p2(n) { return (n < 10 ? "0" : "") + n; }
@@ -497,7 +532,7 @@
   function bsShow(on) { bsMount(); if (bs.el) bs.el.hidden = !on; if (!on && bs.tip) bs.tip.hidden = true; }
   function bsSay(msg, ms) {
     bsMount(); if (!bs.tip) return;
-    clearTimeout(bs.tipT); bs.tip.textContent = msg; bs.tip.hidden = !msg;
+    clearTimeout(bs.tipT); bs.tip.classList.remove("saver-note"); bs.tip.textContent = msg; bs.tip.hidden = !msg;
     if (msg) bs.tipT = setTimeout(function () { bs.tip.hidden = true; }, ms || 7000);
   }
   function bsPaint() {
@@ -517,7 +552,7 @@
     else { t = last ? "동기화 " + last + (on ? "" : " · 맥 꺼짐") : bs.read ? "맥 신호 없음" : "동기화"; if (last && !on) s = "맥 꺼짐 " + last; }
     var L = document.createElement("span"), S = document.createElement("span");
     L.className = "bs-l"; L.textContent = (sv ? "📶 절약 · " : "") + t;
-    S.className = "bs-s"; S.textContent = (sv ? "📶 " : "") + (s || t);
+    S.className = "bs-s"; S.textContent = (sv && APP.key === "home" ? "📶 " : "") + (s || t);
     bs.txt.textContent = ""; bs.txt.appendChild(L); bs.txt.appendChild(S);
     bs.el.classList.toggle("busy", busy);
     bs.el.classList.toggle("macoff", !!bs.read && !on);
@@ -525,22 +560,25 @@
     bs.el.setAttribute("aria-label", full); bs.el.title = full;
   }
   function bsCmd(row) { return row ? Object.assign({ id: row.id }, row.data) : null; }
+  var bsGeneration = 0;
   function bsRead() {
+    var owner = uid, gen = ++bsGeneration;
     if (!sb || !uid) return Promise.resolve();
     return Promise.all([
       sb.from("docs").select("data").eq("path", MAC_PATH).maybeSingle(),
       sb.from("docs").select("id,data").eq("coll", "cmd").eq("data->>from", "refresh").order("updated_at", { ascending: false }).limit(1),
       sb.from("docs").select("data").eq("path", SAVER_PATH).maybeSingle()
     ]).then(function (r) {
+      if (uid !== owner) return;
       if (!r[0].error) bs.mac = r[0].data ? r[0].data.data : null;
       if (!r[1].error) bs.cmd = bsCmd(r[1].data && r[1].data[0]);
-      if (!r[2].error) { bs.saver = r[2].data ? r[2].data.data : null; bs.saverRead = true; }
+      if (bsGeneration === gen && !r[2].error) { bs.saver = r[2].data ? r[2].data.data : null; bs.saverRead = true; }
       bs.read = true; bsPaint(); saverTell();
     }, function () {});
   }
   function bsEvent(path, p) {
     var d = p.new && p.new.data;
-    if (path === SAVER_PATH) { if (!d && p.eventType !== "DELETE") { bsRead(); return; } bs.saver = d || null; bsPaint(); saverTell(); return; }
+    if (path === SAVER_PATH) { if (!d && p.eventType !== "DELETE") { bsRead(); return; } ++bsGeneration; bs.saverRead = true; bs.saver = d || null; bsPaint(); saverTell(); return; }
     if (path === MAC_PATH) { if (d) { bs.mac = d; bsPaint(); saverTell(); } else if (p.eventType !== "DELETE") bsRead(); return; }
     if (!d) { if (bs.cmd && path === "cmd/" + bs.cmd.id && p.eventType !== "DELETE") bsRead(); return; }
     if (d.from !== "refresh") return;
@@ -579,7 +617,7 @@
   var uid;
   function start(ses) {
     var id = ses ? ses.user.id : null;
-    if (id === uid) return; uid = id; bs.saver = null; bs.saverRead = false;   // 다른 계정의 절약 값을 쓰지 않게
+    if (id === uid) return; uid = id; bs.saver = null; bs.saverRead = false; saverTell();   // 다른 계정의 절약 값을 쓰지 않게
     if (!ses) {
       state.live = false; docs = {}; cacheDrop();
       if (chan) { sb.removeChannel(chan); chan = null; }
@@ -646,5 +684,5 @@
     fetch: function (path) { return sb.from("docs").select("data").eq("path", path).maybeSingle().then(function (r) { if (r.error) throw r.error; return r.data ? r.data.data : null; }); },   // 앱이 늘 받지 않는 문서 하나만 (콘텐츠 기획 🕘 돌린 기록 본문)
     read: readAt, put: putAt,   // 서버 먼저 · 버전 맞춰 쓰기 (위 putAt)
     oldApp: OLD_APP, reload: loadAll, delta: loadDelta, refresh: bsPress,
-    saver: { state: saverState, set: saverSet, onChange: function (f) { saverFns.push(f); f(saverState()); } } };
+    saver: { mount: mountSaver, state: saverState, set: saverSet, onChange: function (f) { saverFns.push(f); f(saverState()); } } };
 })();

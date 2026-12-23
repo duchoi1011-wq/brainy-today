@@ -26,7 +26,7 @@
   }
   function exItemHtml(id, x, last) {
     var k = id + "|" + x.at, body;
-    if (EX_RUN[x.at]) body = '<p class="ex-wait" role="status"><span class="dot" aria-hidden="true"></span> 맥 Brainy가 설명을 쓰는 중이에요 · 보통 10~40초</p>';
+    if (EX_RUN[x.at]) body = '<p class="ex-wait" role="status"><span class="dot" aria-hidden="true"></span> 설명을 쓰고 있어요</p><div class="ex-part" style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(EX_RUN[x.at].text) + '</div>';
     else if (exLost(x)) body = '<p class="ex-err">⚠ 답을 받지 못했어요 — 묻는 사이 화면이 닫혔거나 맥이 꺼져 있었어요.</p>' + (last ? '<button type="button" class="btn" data-exagain="' + esc(id) + '">↻ 같은 것 다시 묻기</button>' : "");
     else if (x.wait) body = '<p class="ex-wait"><span class="dot" aria-hidden="true"></span> 다른 화면에서 묻는 중이에요. 끝나면 여기에 떠요.</p>';
     else if (x.err) body = '<p class="ex-err">⚠ ' + esc(x.err) + "</p>" + (last ? '<button type="button" class="btn" data-exagain="' + esc(id) + '">↻ 같은 것 다시 묻기</button>' : "");
@@ -61,7 +61,7 @@
     if (!t || !q) { adToast("무엇을 설명할지 한 줄 써 주세요."); return; }
     if (!DB || !EX_SM) { adToast("아직 연결 중이에요 — 몇 초 뒤 다시 눌러 주세요."); return; }
     var at = new Date().toISOString(), x = { q: q, at: at, wait: true };
-    EX[id] = { items: exItems(id).concat([x]) }; EX_RUN[at] = 1; EX_SAY[id] = "";
+    EX[id] = { items: exItems(id).concat([x]) }; EX_RUN[at] = { text: "" }; EX_SAY[id] = "";
     var a = document.activeElement; if (a && a.closest && a.closest(".adex")) a.blur();
     exPaint(id); exSave(id).catch(function () {});
     var b = t.book || {}, ctx = [b.glance || "", (b.memo || []).join("\n")].join("\n").slice(0, 1500);
@@ -78,7 +78,14 @@
     var msgs = [{ role: "user", content: rules }];
     past.forEach(function (y) { msgs.push({ role: "user", content: y.q }, { role: "assistant", content: exSplit(y.a).body.slice(0, 1200) }); });
     msgs.push({ role: "user", content: q });
-    EX_SM(msgs, { engine: "claude", cache: false, tools: [] }).then(function (r) {
+    EX_SM(msgs, { engine: "claude", cache: false, tools: [], explainOnly: true,
+      onText: function (u) {
+        if (!EX_RUN[at] || !u.text || u.text.indexOf("⋯ ") === 0) return;
+        var part = EX_RUN[at].text = exSplit(u.text).body;
+        var box = document.getElementById("adex-" + id), el = box && box.querySelector(".ex-part");
+        if (el) el.textContent = part;
+      }
+    }).then(function (r) {
       x.a = String((r && r.text) || "").trim() || "(빈 답)";
     }, function (e) {
       x.err = (e && e.code === "unavailable") ? "맥이 꺼져 있거나 바빠서 답하지 못했어요. 맥이 켜져 있는지 보고 다시 물어봐 주세요." : "답을 받지 못했어요" + (e && e.message ? " — " + e.message : "");

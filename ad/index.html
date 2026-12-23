@@ -49,6 +49,7 @@ html,body{max-width:100%;overflow-x:clip}
 #rtdot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--g-line)}
 #rtdot.on{background:var(--g-ok)}#rtdot.off{background:var(--g-warn)}
 #bsync-tip{position:fixed;z-index:11;top:calc(44px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));max-width:min(86vw,340px);padding:8px 12px;border-radius:12px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#bsync-tip.saver-note{top:auto;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:65;pointer-events:none;box-sizing:border-box}
 header>.brand{padding-right:min(46vw,190px)}
 
 </style>
@@ -56,8 +57,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "f752c48131"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=f752c48131"></script>
+<script>window.BRAINY_VERSION = "f6a2b4c8e2"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=f6a2b4c8e2"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -5527,7 +5528,7 @@ var TB = (function () {
   }
   function exItemHtml(id, x, last) {
     var k = id + "|" + x.at, body;
-    if (EX_RUN[x.at]) body = '<p class="ex-wait" role="status"><span class="dot" aria-hidden="true"></span> 맥 Brainy가 설명을 쓰는 중이에요 · 보통 10~40초</p>';
+    if (EX_RUN[x.at]) body = '<p class="ex-wait" role="status"><span class="dot" aria-hidden="true"></span> 설명을 쓰고 있어요</p><div class="ex-part" style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(EX_RUN[x.at].text) + '</div>';
     else if (exLost(x)) body = '<p class="ex-err">⚠ 답을 받지 못했어요 — 묻는 사이 화면이 닫혔거나 맥이 꺼져 있었어요.</p>' + (last ? '<button type="button" class="btn" data-exagain="' + esc(id) + '">↻ 같은 것 다시 묻기</button>' : "");
     else if (x.wait) body = '<p class="ex-wait"><span class="dot" aria-hidden="true"></span> 다른 화면에서 묻는 중이에요. 끝나면 여기에 떠요.</p>';
     else if (x.err) body = '<p class="ex-err">⚠ ' + esc(x.err) + "</p>" + (last ? '<button type="button" class="btn" data-exagain="' + esc(id) + '">↻ 같은 것 다시 묻기</button>' : "");
@@ -5562,7 +5563,7 @@ var TB = (function () {
     if (!t || !q) { adToast("무엇을 설명할지 한 줄 써 주세요."); return; }
     if (!DB || !EX_SM) { adToast("아직 연결 중이에요 — 몇 초 뒤 다시 눌러 주세요."); return; }
     var at = new Date().toISOString(), x = { q: q, at: at, wait: true };
-    EX[id] = { items: exItems(id).concat([x]) }; EX_RUN[at] = 1; EX_SAY[id] = "";
+    EX[id] = { items: exItems(id).concat([x]) }; EX_RUN[at] = { text: "" }; EX_SAY[id] = "";
     var a = document.activeElement; if (a && a.closest && a.closest(".adex")) a.blur();
     exPaint(id); exSave(id).catch(function () {});
     var b = t.book || {}, ctx = [b.glance || "", (b.memo || []).join("\n")].join("\n").slice(0, 1500);
@@ -5579,7 +5580,14 @@ var TB = (function () {
     var msgs = [{ role: "user", content: rules }];
     past.forEach(function (y) { msgs.push({ role: "user", content: y.q }, { role: "assistant", content: exSplit(y.a).body.slice(0, 1200) }); });
     msgs.push({ role: "user", content: q });
-    EX_SM(msgs, { engine: "claude", cache: false, tools: [] }).then(function (r) {
+    EX_SM(msgs, { engine: "claude", cache: false, tools: [], explainOnly: true,
+      onText: function (u) {
+        if (!EX_RUN[at] || !u.text || u.text.indexOf("⋯ ") === 0) return;
+        var part = EX_RUN[at].text = exSplit(u.text).body;
+        var box = document.getElementById("adex-" + id), el = box && box.querySelector(".ex-part");
+        if (el) el.textContent = part;
+      }
+    }).then(function (r) {
       x.a = String((r && r.text) || "").trim() || "(빈 답)";
     }, function (e) {
       x.err = (e && e.code === "unavailable") ? "맥이 꺼져 있거나 바빠서 답하지 못했어요. 맥이 켜져 있는지 보고 다시 물어봐 주세요." : "답을 받지 못했어요" + (e && e.message ? " — " + e.message : "");
@@ -6286,6 +6294,9 @@ var TB = (function () {
     "#bc-top{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px}#bc-top #bsync{position:static}" +
     "#bc-fab,#bc-fab2{position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px 0 10px;border:1px solid var(--bc-line);border-radius:999px;background:var(--bc-bg);color:var(--bc-fg);font-size:14px;font-weight:700;cursor:pointer;flex:none;white-space:nowrap}" +
     "#bc-top #bc-fab,#bc-fab.bc-inline{position:relative;top:auto;right:auto}#bc-fab.bc-inline{margin-left:8px}.bc-eng{display:inline-flex;margin-left:8px}#bc-top .bc-eng{margin-left:0}" +
+    ".bc-eng:has(#bc-saver){align-items:center;gap:8px}#bc-saver[hidden]{display:none}#bc-saver{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:5px;height:32px;min-width:44px;padding:0 10px;border-radius:999px;border:1px solid var(--g-line,#ccc);background:var(--g-card,Canvas);color:var(--g-fg,CanvasText);font:700 12px/1.2 system-ui;white-space:nowrap;cursor:pointer}" +
+    "#bc-saver .sv-short{display:none}#bc-saver .sv-light{border:1px solid currentColor;width:8px;height:8px;box-sizing:border-box;border-radius:50%}#bc-saver[aria-pressed=true]{background:var(--g-acc,#136956);color:var(--g-bg,white);border-color:transparent}#bc-saver[aria-pressed=true] .sv-light{background:currentColor}#bc-saver[aria-disabled=true]{opacity:.6}#bc-saver.wait .sv-light,#bc-saver.fail .sv-light{border:0;background:none}#bc-saver.wait .sv-light:after{content:'…'}#bc-saver.fail .sv-light:after{content:'!'}#bc-saver:focus-visible{outline:2px solid var(--g-acc,#136956);outline-offset:2px}" +
+    "@media(pointer:coarse){#bc-saver{height:44px}}@media(max-width:760px){#bc-saver{padding:0 5px;gap:3px}#bc-saver .sv-tx,#bc-fab .bc-lbl,.bc-eng .be-pre{display:none}#bc-saver .sv-short{display:inline}#bc-fab{min-width:44px;justify-content:center}#bsync-slot #bsync{max-width:min(120px,calc(100vw - 234px));min-width:44px}#bsync-slot #bsync .bs-tx,#bc-top #bsync .bs-tx{white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.2}#bsync-slot #bsync,#bc-top #bsync{gap:4px;padding-inline:6px}}" +
     "#bc-fab[aria-expanded=true],#bc-fab2[aria-expanded=true]{border-color:var(--bc-acc);background:color-mix(in srgb,var(--bc-acc) 12%,var(--bc-bg))}" +
     "@media (pointer:coarse){#bc-fab,#bc-fab2{min-height:44px;height:auto}}" +
     "@media (max-width:360px){#bc-fab .bc-lbl,#bc-fab2 .bc-lbl{display:none}#bc-fab,#bc-fab2{min-width:44px;justify-content:center}}" +   /* 320 대: ✦ 만(이름은 이름표 · 화면 읽기) — 동기화 글이 잘리지 않을 자리 (2026-12-19) */   /* 터치 화면 44px (앱 규칙 「만들 때」 18) */
@@ -6473,6 +6484,13 @@ var TB = (function () {
   /* 오른쪽 위 자리 — 앱이 동기화 표시를 머리줄 칸(#bsync-slot 등)에 넣었으면 그 바로 뒤에, 아니면 동기화 표시와 함께 오른쪽 위 묶음(#bc-top)에 (2026-12-09) */
   var engineTop = document.createElement("span"); engineTop.className = "bc-eng";   /* 「이 앱의 AI」 — 앞 단추(✦ · 동기화)와 8px 띄움 (UI·UX 기준 §2 누를 곳끼리 8px · 2026-12-19) */
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineTop, "app");
+  if (!LOCAL && window.BRAINY && BRAINY.saver && BRAINY.saver.mount) {
+    var saver = document.createElement("button");
+    saver.type = "button"; saver.id = "bc-saver";
+    saver.innerHTML = '<span class="sv-tx">데이터 절약</span><span class="sv-short">절약</span><span class="sv-light" aria-hidden="true"></span>';
+    engineTop.insertBefore(saver, engineTop.firstChild);
+    BRAINY.saver.mount(saver);
+  }
   function topSync() {
     var bs = document.getElementById("bsync"), w = document.getElementById("bc-top");
     if (bs && bs.parentNode && bs.parentNode !== document.body && bs.parentNode !== w) {

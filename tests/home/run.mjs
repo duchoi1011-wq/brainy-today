@@ -8,7 +8,7 @@
    13 T3 Code와 함께하기 — 추천 · 칸 열기 전 링크 없음 · 내용 요약 보고 한 번에 열기(맥 · 폰 모두 앱 직접 열기 먼저, 웹은 보조) · 안 열리면 다른 길 · 글 복사 · 폰·웹 글은 이름 없이 찾기 번호(셸 명령 없이 번호 · 주소 모양만 검증) · 초안 열기 요청 시각(한국) · 바뀌면 다시 확인 · 바꾼 주소 막기 · 여러 개 한꺼번에
       · 앱 · 웹 링크 모두 t3code://new?repo=…&prompt=… 순서의 단일 repo(일진행) — URLSearchParams 로 해석 · 프로젝트 고르기 요구 없음(「일진행에서 열어요」)
    14 QnA 자동 저장(빠른 다 썼어요 · 실패 · 앱 전환 보존 · AI 체크 막기) 15 학습 탭(러닝 노트 장소 · 위키 접음) · 작업실 기록 · C·D 추천 빠짐
-   16 공통 이동 단추 가림 없음 — 14개 앱(옆 ../content-plan 포함) · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후, 단추 한가운데를 elementFromPoint 로
+   16 공통 이동 단추 가림 없음 — 15개 앱(옆 ../content-plan 포함) · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후, 단추 한가운데를 elementFromPoint 로
    17 지금 한 걸음 = 지금 할 한 가지(next-one.js) — 진행 프로젝트의 다음 일 · A 가 먼저 · C·D 빼면 예전 순서(브리핑) · 오늘 계획이 먼저 · 다 끝내면 이어서
    18 검수 재현 ① — 오늘 계획에 남은 보류 A · B 할일 · D 진행 → B · A·B 칸에서 보류 내림 · 오늘 체크한 일 다시 안 뜸 · 새로 올라온 상태 · 계획 줄 실제 대상 링크
    19 모든 태스크 · 프로젝트 상세 — 프로젝트 묶음 · 상태 칸(진행 · 다음 · 보류 · 끝) 개수, 처음엔 진행만, 전체 펼치기 · 접기, 거르면 걸린 칸 펼침
@@ -630,7 +630,7 @@ await test(15, "학습 탭 · 작업실 기록 · C·D 는 지금/다음 추천�
 
 /* 16 공통 이동 단추가 실제로 눌리는지 — 개수가 아니라 단추 한가운데를 document.elementFromPoint 가 그 단추로 받는지.
    폰 390 터치 · PC 1280, 맥 켜짐 + 데이터 절약 켬(동기화 알약이 가장 길 때) · 맨 위와 스크롤 뒤. 오른쪽 위 동기화 · Brainy · 엔진 단추도 서로 안 가리는지 */
-const NAV_APPS = ["home", "shortcuts", "vocab", "course", "ad", "ads", "hub", "cw", "pose", "bigrock", "palace", "pw"];
+const NAV_APPS = ["home", "shortcuts", "vocab", "course", "ad", "ads", "hub", "cw", "pose", "bigrock", "palace", "pw", "notes", "vocal"];
 if (existsSync(join(ROOT, "..", "content-plan", "index.html"))) NAV_APPS.push("content-plan");
 await test(16, `공통 이동 단추 가림 없음 — ${NAV_APPS.length}개 앱 · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후 (elementFromPoint)`, async () => {
   await home("#today");
@@ -652,9 +652,10 @@ await test(16, `공통 이동 단추 가림 없음 — ${NAV_APPS.length}개 앱
           const out = [], hit = (el) => { const b = el.getBoundingClientRect(); if (b.width < 1 || b.bottom <= 0 || b.top >= innerHeight) return null; const x = b.left + b.width / 2, y = b.top + b.height / 2; if (y < 0 || y >= innerHeight) return null; const t = document.elementFromPoint(x, y); return { ok: !!t && (t === el || el.contains(t)), at: Math.round(x) + "," + Math.round(y), by: t ? (t.id ? "#" + t.id : t.className ? "." + String(t.className).split(" ")[0] : t.tagName) : "없음" }; };
           const capB = document.documentElement.classList.contains("pf-cap") ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pf-cap")) || 0 : 0;   /* 폰 접힘 머리말(phone-fit.js) — 위 띠 밑으로 올라간 단추는 스크롤로 사라진 것 */
           document.querySelectorAll('.anav .anav-b').forEach(b => { if (!b.offsetParent && getComputedStyle(b).position !== "fixed") return; const bb = b.getBoundingClientRect(); if (capB && bb.top + bb.height / 2 < capB) return; const z = hit(b); if (z && !z.ok) out.push("이동 " + b.getAttribute("data-anav-go") + " @" + z.at + " ← " + z.by); });
-          ["#bsync", "#bc-fab", "#bc-fab2", "#bc-top .eng-b, #bc-top button:not(#bsync):not(#bc-fab)"].forEach(q => document.querySelectorAll(q).forEach(b => { if (b.hidden) return; const z = hit(b); if (z && !z.ok) out.push("위 " + q + " @" + z.at + " ← " + z.by); }));
+          ["#bsync", "[data-saver-mounted]", "#bc-fab", "#bc-fab2", "#bc-top .eng-b, #bc-top button:not(#bsync):not(#bc-fab)"].forEach(q => document.querySelectorAll(q).forEach(b => { if (b.hidden) return; const z = hit(b); if (z && !z.ok) out.push("위 " + q + " @" + z.at + " ← " + z.by); }));
           document.querySelectorAll('#bc-top > *, #hm-top > *').forEach(k => { if (k.hidden || !k.getBoundingClientRect().width) return; const b = k.getBoundingClientRect(); if (b.left < -0.5 || b.right > innerWidth + 0.5) out.push("위 단추 잘림 " + (k.id || k.className || k.tagName) + " " + Math.round(b.left) + "~" + Math.round(b.right)); });
           if (${JSON.stringify(a)} !== "home" && document.querySelector('.anav [data-anav-go="home"]')) document.querySelectorAll('header a[href="../home/"], header a[href="/brainy-today/home/"]').forEach(x => { if (!x.closest('.anav') && x.offsetParent) out.push("⌂ 와 겹치는 홈 링크가 보임: " + x.textContent.trim()); });
+          if (document.querySelectorAll('[data-saver-mounted][aria-pressed="true"]').length !== 1) out.push("절약 버튼 개수 또는 상태");
           const nav = document.querySelectorAll('.anav .anav-b').length, over = document.documentElement.scrollWidth - innerWidth;
           if (nav < 2) out.push("이동 단추 " + nav + "개"); if (over > 1) out.push("가로 넘침 " + over);
           return out; })()`);

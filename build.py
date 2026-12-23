@@ -124,6 +124,7 @@ html,body{{max-width:100%;overflow-x:clip}}
 #rtdot{{flex:none;width:7px;height:7px;border-radius:50%;background:var(--g-line)}}
 #rtdot.on{{background:var(--g-ok)}}#rtdot.off{{background:var(--g-warn)}}
 #bsync-tip{{position:fixed;z-index:11;top:calc(44px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));max-width:min(86vw,340px);padding:8px 12px;border-radius:12px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font-size:13px;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.12)}}
+#bsync-tip.saver-note{{top:auto;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:65;pointer-events:none;box-sizing:border-box}}
 header>.brand{{padding-right:min(46vw,190px)}}
 {css}
 </style>
