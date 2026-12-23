@@ -182,8 +182,8 @@ textarea.ln-field { resize: vertical; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "12760d9a9c"; window.BRAINY_APP = {key: "notes", name: "내 노트함", icon: "nb-icon-192.png", sub: "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", colls: ["nb.data", "nb.state", "nb.req", "bchat", "px.edit"], only: {"px.edit": {app: "notes"}}};</script>
-<script src="../shim.js?v=12760d9a9c"></script>
+<script>window.BRAINY_VERSION = "19193541ec"; window.BRAINY_APP = {key: "notes", name: "내 노트함", icon: "nb-icon-192.png", sub: "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", colls: ["nb.data", "nb.state", "nb.req", "bchat", "px.edit"], only: {"px.edit": {app: "notes"}}};</script>
+<script src="../shim.js?v=19193541ec"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -838,6 +838,10 @@ details.turn.auto>summary{min-height:44px;display:flex;align-items:center;cursor
 .went .w.bad{background:var(--warn-bg)} .went .w.wait{opacity:.8}
 .went .w a{font-size:14px}
 .stopnote{font-size:12px;color:var(--muted)}
+.chatgo .btn{margin-top:6px;text-decoration:none}
+.chatgo .btn.key.t3old{border-color:var(--accent);color:var(--accent);justify-content:center}
+.chatgo .btn.t3new{justify-content:center}
+.tools .btn[data-sidefill]{text-decoration:none}
 .inl{margin:28px 0 0;padding-top:20px;border-top:1px solid var(--line)}
 .inl .box{margin-bottom:10px}
 /* 보낸 곳 */
@@ -973,6 +977,61 @@ const LADDER = [1, 3, 7, 30, 90], LADDER_L = ["내일", "3일 뒤", "1주 뒤", 
 const KIND = { chatin: "채팅에서", claude: "Claude 대화", brainy: "Brainy 앱", wiki: "위키", raw: "원자료", auto: "자동 실행", other: "다른 AI" };
 const TO = { learn: { n: "러닝 노트", i: "📒", s: "외울 것으로 정리 → 러닝 노트" }, vocab: { n: "단어장", i: "🔤", s: "모르는 말 · 뜻" }, proj: { n: "프로젝트·태스크", i: "📁", s: "태스크 재료 · 새 태스크" }, brain: { n: "내 노트", i: "🌱", s: "내 말로 한 줄 → 씨앗" }, ingest: { n: "인제스트", i: "📥", s: "위키에 흡수" } };
 const SENDK = ["learn", "vocab", "proj", "brain"];
+/* ── 대화로 이어가기 (2026-12-23 요청 「내 노트함에서 바로 T3 대화나 자체창 대화로 넘어가면」) ──
+   ① 🧵 T3 원래 대화 이어 열기 — 맥 notes_app.py 가 노트 머리말 session ↔ T3 대화의 원래 세션 번호를 맞춰 글마다 t3(T3 대화 번호) · 목록에 t3env(이 맥 T3 환경 번호)를 올린다.
+      둘 다 있을 때만 t3code://threads/<환경>/<대화> (T3 앱 공식 주소 — 그 대화를 그대로 연다. 새 글은 안 보냄). 번호가 없으면 단추를 보이지 않고 이유만.
+   ② 🧵 새 T3 대화 초안 — 원래 대화가 아니라 이 글을 재료로 새로 시작. home-t3.js · vocab-review.js 와 같은 공통 연결(t3code://new?repo=&prompt=) — 글은 이 기기 안에서만 가고 자동 전송 없음(T3에서 보내기를 눌러야 시작).
+      글 본문은 싣지 않는다 — 제목 · 날짜 · 볼트 파일 위치만, 원문은 T3가 맥에서 읽는다.
+   ③ 💬 Brainy 옆 창에 채우기 — BRAINY_CHAT.fill 은 입력칸만 채운다(보내기 전엔 아무것도 안 감). Brainy 앱 대화 글은 그 앱 열기 링크도 — 옆 창 대화는 기기마다 저장돼 대화 하나를 직접 열 수는 없다. */
+const T3_REPO = "duchoi1011-wq/brainy-handoff", T3_MAX = 7500, ID_OK = /^[\w-]{8,80}$/;
+const BRAINY_PATH = { "Brainy 홈": "home/", "전체 현황": "hub/", "콘텐츠 관제": "cw/", "강의 실습": "course/", "프로젝트 작업실": "pw/", "광고 실습": "ad/", "광고 한눈에": "ads/", "콘텐츠 기획": "/content-plan/", "큰바위 훈련기": "bigrock/", "내 노트함": "notes/", "보컬 코치": "vocal/", "운동 자세": "pose/", "복습 시험": "vocab/", "러닝 노트": "palace/", "맥 단축키": "shortcuts/" };
+const CHAT_K = ["claude", "auto", "other", "brainy"];
+const t3Touch = () => (navigator.maxTouchPoints > 1 && !/Windows/.test(navigator.userAgent)) || matchMedia("(pointer:coarse)").matches;
+function t3Clip(x, n) { x = String(x || ""); if (x.length <= n) return x; let c = x.slice(0, n - 1); if (/[\uD800-\uDBFF]$/.test(c)) c = c.slice(0, -1); return c + "…"; }
+function t3Thread(it) {   // 원래 대화 주소 — 번호 둘이 모두 있고 모양이 맞을 때만
+  const env = DATA && DATA.t3env;
+  return it && it.t3 && env && ID_OK.test(it.t3) && ID_OK.test(env) ? "t3code://threads/" + encodeURIComponent(env) + "/" + encodeURIComponent(it.t3) : "";
+}
+function chatWhere(id, it) { const b = BODY[id]; return b && b.p ? b.p : ""; }
+function chatInfo(id, it) { return "「" + t3Clip(it.t, 120) + "」 (" + (KIND[it.k] === "자동 실행" ? (it.tool || "AI") : (it.k === "other" ? it.tool || KIND[it.k] : KIND[it.k])) + " · " + md(it.d) + (it.tm ? " " + it.tm : "") + ")"; }
+function t3NewHref(id, it) {   // 새 대화 초안 — 본문 없이 제목 · 위치만
+  const p = chatWhere(id, it);
+  const txt = t3Clip(["내 노트함에서 넘긴 새 대화예요. (원래 대화를 이어 여는 게 아니라 이 글을 재료로 새로 시작해요.)", "",
+    "글: " + chatInfo(id, it), p ? "볼트 파일: `" + p + "` (내 볼트 안 경로)" : "볼트에서 위 제목으로 찾아요 (AI 대화 `0_Calendar/AI대화/` · Brainy 대화 `4_Outputs/Brainy 대화/`).", "",
+    "원문은 위 파일을 읽기만 하고 고치지 않아요. 읽은 뒤 이 글에서 이어서 할 일을 짧게 되물어 주세요. 이 초안은 보내기를 눌러야 시작돼요."].join("\n"), T3_MAX);
+  return "t3code://new?repo=" + encodeURIComponent(T3_REPO) + "&prompt=" + encodeURIComponent(txt);
+}
+function sideText(id, it) {
+  const p = chatWhere(id, it);
+  return "내 노트함의 글 " + chatInfo(id, it) + "에서 이어서 이야기하고 싶어요." + (p ? " 볼트 파일: " + p : "") + "\n";
+}
+function sideFill(id, it) {   // 옆 창 입력칸 채우기 — 쓰던 글이 있으면 지우지 않고 그 아래에 덧붙인다 (같은 글이 이미 있으면 그대로)
+  const ta = document.getElementById("bc-text"), old = ta ? ta.value : "", add = sideText(id, it);
+  if (!old.trim()) { BRAINY_CHAT.fill(add); return "new"; }
+  if (old.includes(add.trim())) { BRAINY_CHAT.fill(old); return "same"; }
+  BRAINY_CHAT.fill(old.replace(/\s+$/, "") + "\n\n" + add); return "append";
+}
+function brainyApp(it) {
+  const m = it && it.k === "brainy" && /^(.+) · Brainy 대화$/.exec(it.t || ""), a = m && m[1], pth = a && BRAINY_PATH[a];
+  return pth ? { name: a, href: pth.startsWith("/") ? pth : "../" + pth } : (m ? { name: a, href: "" } : null);
+}
+function chatQuick(id, it) {   // 제목 바로 아래 한 줄 — 같은 두 길을 바로 누르게 (자세한 설명은 오른쪽 「대화로 이어가기」)
+  if (!it || !CHAT_K.includes(it.k)) return "";
+  const th = t3Thread(it);
+  return (th && !t3Touch() ? '<a class="btn t3old" data-t3open href="' + esc(th) + '">🧵 원래 T3 대화</a>' : "") + '<a class="btn ghost t3new" data-t3new href="' + esc(t3NewHref(id, it)) + '">🧵 새 T3 대화</a>' +
+    (window.BRAINY_CHAT && window.BRAINY_CHAT.fill ? '<button type="button" class="btn ghost" data-sidefill="' + esc(id) + '">💬 옆 창 대화</button>' : "");
+}
+function chatGoHtml(id, it) {   // 「대화로 이어가기」 칸 — 세 길을 서로 다른 이름으로
+  if (!it || !CHAT_K.includes(it.k)) return "";
+  const th = t3Thread(it), touch = t3Touch(), app = brainyApp(it);
+  let h = '<div class="box chatgo"><h2>대화로 이어가기 <span class="tiny muted">— 보내기 전엔 아무것도 안 가요</span></h2>';
+  if (th && !touch) h += '<a class="btn key t3old" data-t3open href="' + esc(th) + '">🧵 T3 원래 대화 이어 열기</a><p class="hint keyhint">맥 T3 앱에서 이 글의 그 대화가 그대로 열려요 · 새 글은 안 보내요</p>';
+  else h += '<p class="hint keyhint">' + (th ? "원래 대화 열기는 맥 T3 앱에서만 돼요 — 맥에서 이 글을 열어 주세요." : it.k === "brainy" ? "Brainy 앱 대화는 T3 대화가 아니라 그 앱의 옆 창 대화예요." : "이 글에는 이어 열 T3 대화가 없어요(T3 밖에서 한 대화이거나 맥이 아직 못 맞췄어요) — 아래 새 대화로 이어가요.") + "</p>";
+  h += '<a class="btn wide t3new" data-t3new href="' + esc(t3NewHref(id, it)) + '">🧵 새 T3 대화로 이 글 이어가기</a><p class="hint keyhint">원래 대화가 아니라 <b>새 대화 초안</b>이 열려요 · T3에서 보내기를 눌러야 시작</p>';
+  if (app && app.href) h += '<a class="btn wide ghost" href="' + esc(app.href) + '">💬 ' + esc(app.name) + ' 앱 열기 ›</a><p class="hint keyhint">그 앱의 Brainy 옆 창에서 이어요 — 옆 창 대화는 기기마다 따로 저장돼 이 글의 대화를 직접 열 수는 없어요</p>';
+  if (window.BRAINY_CHAT && window.BRAINY_CHAT.fill) h += '<button type="button" class="btn wide ghost" data-sidefill="' + esc(id) + '">💬 이 앱의 Brainy 옆 창 입력칸에 채우기</button><p class="hint keyhint">입력칸만 채워요 · 보내기를 눌러야 시작</p>';
+  return h + "</div>";
+}
 let DATA = null, ST = null, REQ = {}, LIVE = false, db = null, BODY = {}, BODYREQ = {}, LAST_LIST = "#today", MORE = {}, Q = "", BOXF = "all";
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
@@ -1207,7 +1266,7 @@ function renderRead(r, v) {
   const head = '<div class="top"><span class="k ' + (it ? it.k : "") + '">' + esc(it ? (it.k === "other" || it.k === "auto" ? it.tool || KIND[it.k] : KIND[it.k]) : "글") + "</span>" + (it ? '<span class="num">' + md(it.d) + (it.tm ? " " + esc(it.tm) : "") + "</span>" + (it.n ? "<span>" + it.n + "턴</span>" : "") : "") + (e ? '<span class="due">다시 읽기 ' + md(e.due) + "</span>" : "") + "</div>" +
     "<h1>" + esc(it ? it.t : "글") + "</h1>" +
     '<div class="tools"><button type="button" class="btn" data-star="' + r.id + '" aria-pressed="' + !!v.star[r.id] + '">' + (v.star[r.id] ? "★ 별표 뺌" : "☆ 별표") + "</button>" +
-    (b && b.p ? '<a class="btn ghost" href="' + esc("obsidian://open?vault=" + encodeURIComponent("최동욱 볼트") + "&file=" + encodeURIComponent(b.p)) + '">볼트에서 열기 ›</a>' : "") + "</div>";
+    (b && b.p ? '<a class="btn ghost" href="' + esc("obsidian://open?vault=" + encodeURIComponent("최동욱 볼트") + "&file=" + encodeURIComponent(b.p)) + '">볼트에서 열기 ›</a>' : "") + chatQuick(r.id, it) + "</div>";
   const inl = '<div class="inl">' + acts + "</div>";
   let bodyH;
   if (b === undefined) bodyH = '<p class="loading">' + (BODYREQ[r.id] && BODYREQ[r.id] !== "get" ? "맥에서 본문을 가져오는 중… (맥이 켜져 있으면 10초 안에)" : "불러오는 중…") + "</p>";
@@ -1241,6 +1300,7 @@ function actHtml(id, it, v) {
   const went = sentList().filter(s => s.id === id);
   return '<div class="box act-review">' + rv + "</div>" +
     '<div class="box"><h2>글 전체 보내기 <span class="tiny muted">— 줄을 고르면 그 줄만</span></h2><div class="keys">' + keysHtml(id, it) + '</div><div class="sendgrid">' + SENDK.map(k => '<button type="button" class="sendbtn ' + k + (k === "learn" ? " emph" : "") + '" data-send="' + k + '"><b>' + TO[k].i + " " + TO[k].n + "</b><span>" + TO[k].s + "</span></button>").join("") + "</div></div>" +
+    chatGoHtml(id, it) +
     '<div class="box"><h2>이 글이 간 곳</h2>' + (went.length ? '<div class="went">' + went.map(s => wentRow(s, false)).join("") + "</div>" : '<p class="hint">아직 아무 데도 안 보냈어요.</p>') + "</div>";
 }
 function barHtml(id, it, v) {
@@ -1345,6 +1405,8 @@ document.addEventListener("click", e => {
   if ((b = t.closest("[data-outin]"))) { const id = b.dataset.outin; mark(id, { out: true }, "새로 들어옴에서 뺐어요 — 서랍에는 남아요", { out: false }); return; }
   if ((b = t.closest("[data-star]"))) { const id = b.dataset.star, on = !!view().star[id]; mark(id, { star: !on }, on ? "★ 즐겨찾기를 뺐어요" : "★ 즐겨찾기에 넣었어요 — #fav 에서 언제든", { star: on }); return; }
   if ((b = t.closest("[data-send]"))) { openSend(b.dataset.send, null); return; }
+  if ((b = t.closest("[data-t3open],[data-t3new]"))) { toast(b.hasAttribute("data-t3open") ? "T3 앱에서 그 대화를 열어요 — 안 열리면 T3 앱이 켜져 있는지 확인해 주세요" : "T3 새 대화 초안을 열어요 — 보내기를 눌러야 시작돼요"); return; }   // 링크 자체가 앱을 연다 (preventDefault 안 함)
+  if ((b = t.closest("[data-sidefill]"))) { const it = byId(b.dataset.sidefill); if (it && window.BRAINY_CHAT && BRAINY_CHAT.fill) { const r = sideFill(it.id, it); toast(r === "append" ? "쓰던 글은 그대로 두고 아래에 덧붙였어요 — 보내기를 눌러야 시작돼요" : r === "same" ? "이미 입력칸에 있어요 — 보내기를 눌러야 시작돼요" : "옆 창 입력칸에 채웠어요 — 고친 뒤 보내기를 눌러야 시작돼요"); } return; }
   if ((b = t.closest("[data-ingest]"))) { const id = b.dataset.ingest, g = ingestOf(id); if (g && (g.status === "도는 중" || g.status === "됨")) return; if (!confirm("이 글을 위키(2_LLMWiki)에 흡수할까요? 맥의 Claude 가 몇 분 동안 해요.")) return; if (req({ kind: "ingest", id })) toast("인제스트를 맡겼어요 — 끝나면 「이 글이 간 곳」에 만든 페이지가 보여요"); return; }
   if (t.closest("[data-sendpick]")) { openSend("learn", null); return; }
   if ((b = t.closest("[data-nbmode]")) && SEND) { keepSend(); SEND.mode = b.dataset.nbmode; paintSend(); return; }

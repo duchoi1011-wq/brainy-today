@@ -156,6 +156,55 @@ await t("7 폭 넘침 없음 (320 · 390 · 1280)", async () => {
   for (const w of [320, 390, 1280]) { await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: 800, deviceScaleFactor: 1, mobile: w < 700 }); await sleep(200);
     const o = await ev(`document.documentElement.scrollWidth`); ok(o <= w, w + "px 에서 가로 넘침 " + o); }
 });
+await t("9 대화로 이어가기 — T3 원래 대화(번호 있을 때만) · 새 대화 초안(본문 없음) · 옆 창 채우기(보내지 않음)", async () => {
+  const ENV = "00000000-aaaa-4bbb-8ccc-000000000001", TH = "00000000-aaaa-4bbb-8ccc-000000000002";
+  const items = ITEMS.map(x => x.id === "a1" ? Object.assign({}, x, { t3: TH }) : x.id === "a2" ? Object.assign({}, x, { t3: "../나쁜 번호!" }) : x);
+  await fresh("#n/a1", { "nb.data/main": Object.assign({}, DATA, { items, t3env: ENV }) });
+  await waitFor(`document.querySelector('#rail [data-t3new]')`, 5000, "새 대화 단추");
+  await waitFor(`document.querySelector("#read .body .turn.me")`, 5000, "본문");
+  let h = await ev(`document.querySelector("#rail [data-t3open]") && document.querySelector("#rail [data-t3open]").getAttribute("href")`);
+  ok(h === "t3code://threads/" + ENV + "/" + TH, "원래 대화 주소 " + h);
+  ok((await txt("#rail [data-t3open]")).includes("원래 대화"), "이름에 원래 대화 없음");
+  const nh = await ev(`document.querySelector("#rail [data-t3new]").getAttribute("href")`), q = new URL(nh.replace("t3code://new", "http://x/new")).searchParams;
+  ok(nh.startsWith("t3code://new?repo=duchoi1011-wq%2Fbrainy-handoff&prompt="), "새 대화 주소 모양 " + nh.slice(0, 80));
+  const pr = q.get("prompt");
+  ok(pr.includes("시험 대화 하나") && pr.includes("0_Calendar/AI대화/시험/시험.md") && pr.includes("새 대화"), "초안에 제목 · 위치 · 새 대화 안내 없음");
+  ok(!pr.includes("시험 질문이에요") && !pr.includes("시험 답이에요") && pr.length <= 7500, "초안에 본문이 실림 · 길이 " + pr.length);
+  ok((await txt("#rail [data-t3new]")).includes("새 T3 대화") && !(await txt("#rail [data-t3new]")).includes("원래 대화 이어"), "새 대화 이름이 원래 대화와 안 구별됨");
+  ok(await ev(`!document.querySelector("#rail [data-t3new]").hasAttribute("target")`), "새 탭으로 열림");
+  ok(!(await reqs()).length, "단추를 안 눌렀는데 요청이 생김");
+  // 옆 창 채우기 — 입력칸만, 보내지 않음
+  ok(await click('#rail [data-sidefill="a1"]'), "옆 창 채우기 단추 없음");
+  const v = await ev(`(document.querySelector("#bc textarea") || {}).value || ""`);
+  ok(v.includes("시험 대화 하나") && !v.includes("시험 질문이에요"), "옆 창 입력칸 " + v.slice(0, 60));
+  ok(!(await ev(`Object.keys(window.__fakeDocs()).some(p => p.startsWith("bchat/") && JSON.stringify(window.__fakeDocs()[p]).includes("시험 대화 하나"))`)), "옆 창에 글이 바로 보내져 저장됨");
+  // 제목 바로 아래(.tools)에도 옆 창 단추 — 쓰던 초안은 지우지 않고 덧붙임
+  ok(await ev(`!!document.querySelector("#read .tools [data-sidefill]")`), "제목 아래 옆 창 단추 없음");
+  await ev(`(function(){var ta=document.getElementById("bc-text"); ta.value="쓰던 초안 하나"; ta.dispatchEvent(new Event("input"));})()`);
+  ok(await click('#read .tools [data-sidefill="a1"]'), "제목 아래 옆 창 단추를 못 누름");
+  const v2 = await ev(`document.getElementById("bc-text").value`);
+  ok(v2.startsWith("쓰던 초안 하나") && v2.includes("시험 대화 하나"), "쓰던 초안이 사라짐 " + v2.slice(0, 60));
+  await click('#read .tools [data-sidefill="a1"]');
+  const v3 = await ev(`document.getElementById("bc-text").value`);
+  ok(v3 === v2, "같은 글을 또 덧붙임");
+  for (const w of [320, 390, 1280]) { await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: 800, deviceScaleFactor: 1, mobile: w < 700 }); await sleep(200);
+    const o = await ev(`document.documentElement.scrollWidth`); ok(o <= w, "읽기 화면 " + w + "px 에서 가로 넘침 " + o); }
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  // 번호가 나쁘거나 없으면 원래 대화 단추 없음 — 새 대화만
+  await ev(`location.hash = "#n/a2"`); await sleep(400);
+  ok(await ev(`!document.querySelector("#rail [data-t3open]") && !!document.querySelector("#rail [data-t3new]")`), "나쁜 번호인데 원래 대화 단추가 보임");
+  ok((await txt("#rail .chatgo")).includes("이어 열 T3 대화가 없어요"), "없을 때 이유 안내 없음");
+  await ev(`location.hash = "#n/b1"`); await sleep(400);
+  ok(await ev(`!document.querySelector("#rail [data-t3open]")`), "Brainy 앱 대화에 원래 T3 단추");
+  ok((await txt("#rail .chatgo")).includes("옆 창 대화"), "Brainy 앱 대화 안내 없음");
+  await ev(`location.hash = "#n/w1"`); await sleep(300);
+  ok(await ev(`!document.querySelector("#rail .chatgo")`), "위키 글에 대화 칸이 보임");
+  // 환경 번호가 없으면(맥이 못 맞춤) 번호가 있어도 원래 대화 단추 없음
+  await fresh("#n/a1", { "nb.data/main": Object.assign({}, DATA, { items }) });
+  await waitFor(`document.querySelector('#rail [data-t3new]')`, 5000, "새 대화 단추");
+  ok(await ev(`!document.querySelector("#rail [data-t3open]")`), "환경 번호 없는데 원래 대화 단추");
+});
+
 if (SHOT) {
   await fresh("#today"); await shot("nb-390-today.png", 390, 844);
   await ev(`location.hash = "#in"`); await shot("nb-390-in.png", 390, 844);
