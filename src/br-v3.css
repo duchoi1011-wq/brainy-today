@@ -380,7 +380,8 @@ body.v3 .foot{z-index:6;background:var(--surface);border-top:1px solid var(--lin
 .v3 .direct{border:0;box-shadow:0 0 0 2px var(--accent-line)}
 .v3 .direct .sec-t{font-size:16px}
 .v3 .prac7>.row{gap:8px;margin:4px 4px 0}.v3 .prac7>.row .sec-t{margin:0;font-size:18px}.v3 .prac7-t{font-size:16px;line-height:1.4;margin:0 4px}.v3 .prac7>.btns .btn{background:var(--surface)}
-.v3 details.peek7{background:var(--surface);border-radius:var(--r-lg);padding:4px 20px}.v3 details.peek7[open]{padding-bottom:20px}.v3 .card details.peek7{background:var(--fill)}.v3 .peek7-h{font-size:14px;font-weight:700;margin:8px 0 0;color:var(--accent)}
+/* 2026-12-23 최적의 답 — 문제 바로 아래 눈에 띄는 한 번 누르기 · 다른 답 · 교과서는 따로 접힘 */
+.v3 .peek7w{display:flex;flex-direction:column;gap:8px;min-width:0}.v3 details.peek7{background:var(--accent-weak);border:1.5px solid var(--accent-line);border-radius:var(--r-lg);padding:0 16px;min-width:0}.v3 details.peek7[open]{padding-bottom:16px}.v3 details.peek7>summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:44px;padding:6px 0;cursor:pointer;list-style:none}.v3 details.peek7>summary::-webkit-details-marker{display:none}.v3 .peek7-s{font-size:15px;font-weight:700;color:var(--accent)}.v3 .peek7-o{color:var(--ink-2)}.v3 details.peek7[open] .peek7-o{display:none}.v3 .peek7-x,.v3 details.peek7[open] .peek7-c{display:none}.v3 details.peek7[open] .peek7-x{display:inline}.v3 .peek7-in{border-top:1px solid var(--accent-line);padding-top:10px;min-width:0;overflow-wrap:anywhere}.v3 .peek7-tabs{flex-wrap:wrap}.v3 .peek7-alt{margin-top:4px}.v3 details.peek7b{background:var(--surface);border-radius:var(--r-lg);padding:0 16px}.v3 details.peek7b[open]{padding-bottom:16px}.v3 .card details.peek7b{background:var(--fill)}.v3 .peek7-h{font-size:14px;font-weight:700;margin:8px 0 0;color:var(--accent)}
 .v3 .chat7 .sec-t{font-size:16px}.v3 .chat7 .btn.pri{width:100%}
 .v3 .me-line{background:var(--fill);border-radius:var(--r-md);padding:12px 14px}
 .v3 .opts{display:flex;flex-direction:column;gap:8px}
@@ -505,5 +506,5 @@ body.vb header,body.vb #tabbar{background:var(--bg)}
 @media (prefers-reduced-motion:reduce){.v3 *,.v3 *::before,.v3 *::after{transition:none!important;animation:none!important}}
 
 .v3 .mdv{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text}
-.v3 details.peek7>summary{color:var(--accent);font-weight:700}
+
 .v3 .chat7>.btns>.btn{flex:1 1 130px}

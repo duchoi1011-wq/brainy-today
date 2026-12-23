@@ -22,6 +22,7 @@
    67 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… BR_REAL_BOOK=… — ns-l1/hm-rename 원리 재현 · 응용 20 · 교과서 장 · rm-compliment 버튼 · 고른 출제 · 목표
    70 기술 화면 「지금 연습」(2026-12-19 「정보만 있고 연습할 칸이 없다」): 제목 바로 아래 · 첫 화면(390×844)에 상황과 답 칸 · 그 자리에서 답 → 채점 · 다른 상황 · 쓰던 글 · 다시 그려도 같은 상황
    71 어느 문제에서나 답 · 교과서 바로 보기 + 대화로 넘기기(2026-12-19 「모든 문제에서 최적의 답과 교과서를 바로 … 챗으로 넘기고 결산 받은 걸 바로 채점」): 기술 화면 · 상황 · 연습 · 모의 문제 · 답 봄 = 도움 · ChatGPT/Claude · 같은 훈련문 · 붙여넣기 → 바로 채점 · 번호/끝 줄/빈 글/막힘
+   73 최적의 답 한 번 누르기 + 다른 답(2026-12-23 「맘에 안 드니깐 다른 걸로 바꾸는 버튼 · 그 페이지 내에서 바로」): 맥 요청 내용 · 다시 보기 · 문제/턴 분리 · 겹침 · 늦은 답 · 실패 · 쓰던 글 · 교과서 따로 · 320px
    31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -76,6 +77,7 @@ await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED =
   window.__AI_REPLY = function (req) { window.__REQS.push(req); var inp = String(req.input || "");
     if (/상황극 상대 역할/.test(inp)) { var n = (inp.match(/\\n동욱: /g) || []).length; return localStorage.getItem("__sim_say") || JSON.stringify({ say: "상대 답 " + n, action: "", end: false }); }
     var i3 = inp.indexOf("[큰바위 3판 — "); if (i3 >= 0) { var k3 = inp.slice(i3 + 9, inp.indexOf("]", i3)), ks = (inp.match(/[{]"k":"r[0-9]"/g) || []).map(function (x) { return x.slice(6, 8); });
+      if (/다른답/.test(k3)) return localStorage.getItem("__alt") || "{}";
       var v3o = localStorage.getItem("__v3_" + k3.split(" ")[0]); if (v3o != null) return v3o;
       if (/장면 열기/.test(k3)) return JSON.stringify({ scene: { title: "시험 장면", place: "곳", situation: "AI 상황", partner: { name: "민지", about: "만든 인물" } }, them: { say: "첫 말", action: "웃음", cues: [{ cue: "팔짱", reads: ["추움", "방어"], hint: "거리 두기" }] }, options: ["말 하나", "말 둘", "말 셋"], body: ["끄덕", "웃기", "물러서기", "시선"] });
       var said = (inp.match(/동욱\\(이번 턴\\): ([^\\n]*)/) || [])[1] || "", vsaid = (inp.match(/\\n동욱: ([^\\n]*)/) || [])[1] || "", ovr = localStorage.getItem("__v3items");
@@ -1852,7 +1854,7 @@ const settle7 = (code, end = true) => `수고했어요!\n=== 큰바위 결산 ${
 await test(71, "어느 문제에서나 「최적의 답 · 교과서 바로 보기」(기술 화면 · 상황 · 연습 · 모의고사) — 펼쳐 보고 낸 답은 도움(답 봄) · 종합시험엔 없음 / 「대화로 연습」 — ChatGPT · Claude 로 넘기기(같은 훈련문 다시 · 내가 쓴 답은 안 넣음) · 결산 붙여넣기 → 미리 보기 없이 바로 채점 · 번호 없음 · 끝 줄 없음 · 빈 글 · 막힘", async () => {
   /* ① 기술 화면 — 지금 연습 칸 아래 */
   await fresh6({ hash: "#a/dir/hm-r" }); await waitFor(`document.getElementById("v7-prac") && document.querySelector("#v7-prac details.peek7") && LIVE.voice`, 8000, "기술 화면 답 보기 칸");
-  const d0 = await ev(`(() => { const d = document.querySelector("#v7-prac details.peek7"), R = e => e.getBoundingClientRect(); return { open: d.open, k: d.dataset.v7peek, sit: document.querySelector("#v7-prac [data-v7ans]").dataset.v7ans, t: d.textContent, below: R(d).top >= R(document.getElementById("v7-say")).bottom, chat: document.querySelectorAll("#v7-prac .chat7 [data-v7chat]").length, paste: !!document.querySelector("#v7-prac .chat7 [data-v7paste]") }; })()`);
+  const d0 = await ev(`(() => { const d = document.querySelector("#v7-prac details.peek7"), R = e => e.getBoundingClientRect(); return { open: d.open, k: d.dataset.v7peek, sit: document.querySelector("#v7-prac [data-v7ans]").dataset.v7ans, t: d.textContent, below: R(d).bottom <= R(document.getElementById("v7-say")).top && R(d).top >= R(document.querySelector("#v7-prac .say4")).bottom, chat: document.querySelectorAll("#v7-prac .chat7 [data-v7chat]").length, paste: !!document.querySelector("#v7-prac .chat7 [data-v7paste]") }; })()`);
   ok(!d0.open && d0.k === "s:" + d0.sit && d0.below && !/hm-r 예시 말/.test(d0.t), "기술 화면 답 보기 칸(접힘 · 답 칸 아래 · 기술의 좋은 예): " + JSON.stringify(d0).slice(0, 300));
   ok(d0.chat === 2 && d0.paste, "기술 화면 대화로 넘기기 단추: " + d0.chat);
   ok(await wide7(), "기술 화면 가로 넘침");
@@ -1945,6 +1947,75 @@ await test(71, "어느 문제에서나 「최적의 답 · 교과서 바로 보�
   noErrors();
 });
 
+await test(73, "「💡 최적의 답 보기」 문제 바로 아래 한 번 누르기 · 「🔄 다른 답」(맥 · 상황 · 기술 · 지금 턴 · 이미 본 답) · 원래/다른 답 다시 보기 · 문제/턴끼리 안 섞임 · 겹침 · 늦은 답 · 실패 · 쓰던 글 · 교과서 따로 · 320px", async () => {
+  const alt = (o, ms = 300) => ev(`(() => { localStorage.setItem("__ai_delay", "${ms}"); ${o == null ? `localStorage.removeItem("__alt")` : `localStorage.setItem("__alt", ${JSON.stringify(typeof o === "string" ? o : JSON.stringify(o))})`}; return true; })()`);
+  const box = () => ev(`(() => { const b = document.querySelector("details.peek7 [data-v7altbox]"); return b ? { t: b.textContent, tabs: [...b.querySelectorAll("[data-v7altgo]")].map(x => x.textContent + (x.classList.contains("on") ? "*" : "")), busy: !!b.querySelector('[data-v7alt][aria-disabled="true"]') } : null; })()`);
+  await fresh6({ hash: "#a/sit/p2/bl-p" }); await waitFor(`document.querySelector("details.peek7") && document.getElementById("v7-say")`, 8000, "상황 화면");
+  /* 문제 바로 아래 · 눈에 띄는 한 번 누르기 · 교과서는 따로 */
+  const L = await ev(`(() => { const d = document.querySelector("details.peek7"), s = d.querySelector("summary"), R = e => e.getBoundingClientRect(); return { open: d.open, txt: s.textContent, h: R(s).height, near: R(document.getElementById("v7-say")).top - R(d).bottom, top: R(s).bottom - R(document.getElementById("tabbar")).top, say4: R(d).top - R(document.querySelector(".say4")).bottom, book: !!document.querySelector(".peek7w details.peek7b"), bookIn: !!d.querySelector(".peek7b,.bk-doc") }; })()`);
+  ok(!L.open && /최적의 답 보기/.test(L.txt) && !/접기/.test(await ev(`document.querySelector("details.peek7 summary").innerText`)) && L.h >= 44 && L.near >= 0 && L.say4 >= 0 && L.top <= 0 && L.book && !L.bookIn, "답 보기 단추 자리 · 크기 · 교과서 분리: " + JSON.stringify(L));
+  await click("details.peek7b summary"); await sleep(150);
+  ok(await ev(`!!document.querySelector("details.peek7b[open] .bk-doc, details.peek7b[open] ol") && !peekSet()["s:p2"]`), "교과서를 펼쳤더니 내용이 없거나 답 봄으로 셈");
+  await click("details.peek7 summary"); await waitFor(`document.querySelector("details.peek7[open] [data-v7altbox]")`, 3000, "한 번 눌러 답");
+  ok(/자세 좋은 답 둘/.test((await box()).t) && (await ev(`peekSet()["s:p2"]`)) === 1, "누르자마자 원래 답 · 답 봄");
+  /* 다른 답 — 기다리는 동안 쓰던 글 · 두 번 눌러도 한 번 */
+  await ans7("#v7-say", "쓰던 내 답"); await alt({ good: "다른 답 가", why: "이유 가" }, 700);
+  await click("details.peek7 [data-v7alt]"); await sleep(80); await click("details.peek7 [data-v7alt]");
+  ok((await box()).busy && /만드는 중/.test((await box()).t), "만드는 중 표시");
+  await ev(`(() => { const t = document.getElementById("v7-say"); t.focus(); t.value += " 계속"; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await waitFor(`/다른 답 가/.test(document.querySelector("details.peek7 [data-v7altbox]").textContent)`, 6000, "다른 답 받음");
+  ok((await reqs(`/다른답/`)).length === 1, "두 번 눌러 두 번 요청: " + (await reqs(`/다른답/`)).length);
+  const pr = (await reqs(`/다른답/`))[0];
+  ok(/p2 맥락/.test(pr) || /무슨 일: \S/.test(pr), "요청에 상황 없음"); ok(/자세 — 힘 빼고/.test(pr) && /\[이미 본 답[^\]]*\]\n- 자세 좋은 답 둘/.test(pr) && /\[지금 턴\]\n상대: \S/.test(pr), "요청에 기술 · 이미 본 답 · 지금 턴: " + pr.slice(0, 600));
+  ok((await ev(`document.getElementById("v7-say").value`)) === "쓰던 내 답 계속" && (await ev(`document.activeElement.id`)) === "v7-say", "답을 받으며 쓰던 글 · 커서가 바뀜");
+  await ev(`document.querySelector("details.peek7 [data-v7alt]").focus(); true`); await alt({ good: "다른 답 가", why: "이유 가" }, 300); await click("details.peek7 [data-v7alt]"); await sleep(60);
+  ok(await ev(`document.activeElement.matches("[data-v7alt]")`), "만드는 중에 단추 포커스가 사라짐");
+  ok(JSON.stringify((await box()).tabs) === JSON.stringify(["원래 답", "다른 답 1*"]), "다시 보기 칩: " + JSON.stringify((await box()).tabs));
+  /* 겹친 답 · 형식 틀림 → 안 늘고 안내 */
+  await click("details.peek7 [data-v7alt]"); await waitFor(`!document.querySelector('details.peek7 [data-v7alt][aria-disabled="true"]')`, 4000, "겹친 답");
+  ok(/이미 본 답과 같은/.test((await box()).t) && (await box()).tabs.length === 2, "같은 답을 또 넣음");
+  await alt("{}"); await click("details.peek7 [data-v7alt]"); await waitFor(`!document.querySelector('details.peek7 [data-v7alt][aria-disabled="true"]')`, 4000, "형식 틀림");
+  ok(/형식이 아니에요/.test((await box()).t) && (await box()).tabs.length === 2, "형식 틀린 답 안내");
+  await alt({ good: "다른 답 나", why: "이유 나" }); await click("details.peek7 [data-v7alt]"); await waitFor(`/다른 답 나/.test(document.querySelector("details.peek7 [data-v7altbox]").textContent)`, 4000, "둘째 다른 답");
+  ok(/- 다른 답 가/.test((await reqs(`/다른답/`)).slice(-1)[0]), "이미 받은 다른 답을 요청에 안 알림");
+  /* 원래 답으로 돌아가기 · 다시 그려도 그대로 */
+  await ev(`document.querySelector('details.peek7 [data-v7altgo="-1"]').focus(); true`); await click('details.peek7 [data-v7altgo="-1"]'); await sleep(80);
+  ok(await ev(`document.activeElement.dataset.v7altgo === "-1" && document.activeElement.getAttribute("aria-pressed") === "true"`), "원래 답 다시 고른 뒤 키보드 포커스가 사라짐");
+  ok(/자세 좋은 답 둘/.test((await box()).t) && !/다른 답 나/.test((await box()).t), "원래 답으로 못 돌아감");
+  await ev(`render(); true`); await sleep(150);
+  ok(await ev(`document.querySelector("details.peek7").open`) && (await box()).tabs.join() === "원래 답*,다른 답 1,다른 답 2", "다시 그리니 닫히거나 받은 답이 사라짐: " + (await box()).tabs);
+  await click('details.peek7 [data-v7altgo="0"]'); await sleep(80); ok(/다른 답 가/.test((await box()).t), "다른 답 1 다시 보기");
+  /* 다른 문제 — 안 섞임 · 늦게 온 답은 제 문제로 */
+  await ev(`location.hash = "#a/sit/p3/bl-p"; true`); await waitFor(`route().sit === "p3" && document.querySelector("details.peek7")`, 6000, "p3");
+  await click("details.peek7 summary"); await waitFor(`document.querySelector("details.peek7[open] [data-v7altbox]")`, 3000, "p3 답");
+  ok(!(await box()).tabs.length && /자세 좋은 답 셋/.test((await box()).t) && !/다른 답 가/.test((await box()).t), "다른 문제 답이 섞임");
+  await alt({ good: "셋 다른 답", why: "w" }, 900); await click("details.peek7 [data-v7alt]"); await sleep(60);
+  await ev(`location.hash = "#a/sit/p2/bl-p"; true`); await waitFor(`route().sit === "p2" && document.querySelector("details.peek7")`, 6000, "p2 로 돌아옴");
+  await click("details.peek7 summary"); await waitFor(`document.querySelector("details.peek7[open] [data-v7altbox]")`, 3000, "p2 다시 펼침");
+  await sleep(1300);
+  ok(!/셋 다른 답/.test((await box()).t) && (await box()).tabs.length === 3, "늦게 온 p3 답이 p2 에 섞임");
+  const st = await ev(`lsGet("br.v7alt", {})`);
+  ok((st["s:p3|bl-p|0"] || { list: [] }).list.map(z => z.good).join() === "셋 다른 답" && st["s:p2|bl-p|0"].list.length === 2, "제 문제에 안 남음: " + JSON.stringify(st).slice(0, 300));
+  ok(await wide7(), "가로 넘침");
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 1, mobile: true }); await sleep(150);
+  ok(await wide7(), "320px 가로 넘침");
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  /* 연습 화면 — 턴마다 따로 · 지금 턴이 요청에 · 답 전에 누르면 답 봄 */
+  const pid = await ev(`(() => { const p = startSit("a", "m1", "check", { wid: "so-a" }); location.hash = "#a/p/" + p.id; return p.id; })()`);
+  await waitFor(`route().pid === "${pid}" && document.getElementById("v3-say") && document.querySelector("details.peek7")`, 6000, "연습 화면");
+  await click("details.peek7 summary"); await waitFor(`document.querySelector("details.peek7[open] [data-v7altbox]")`, 3000, "연습 답");
+  await alt({ good: "연습 다른 답", why: "w" }); await click("details.peek7 [data-v7alt]"); await waitFor(`/연습 다른 답/.test(document.querySelector("details.peek7 [data-v7altbox]").textContent)`, 4000, "연습 다른 답");
+  ok(await ev(`(PLAYS["${pid}"].help || []).includes("답 봄") && !!lsGet("br.v7alt", {})["p:${pid}|so-a|1"]`), "연습 — 답 봄 · 턴 칸");
+  { const rq = (await reqs(`/다른답/`)).slice(-1)[0], say = await ev(`(PLAYS["${pid}"].turns[0].them || {}).say || ""`);
+    ok(say && rq.includes("[지금 턴]\n상대: " + say), "연습 지금 턴 상대 말이 요청에 없음: " + say + " / " + rq.slice(0, 500)); }
+  ok(await ev(`(() => { const p = { id: "zz", sit: "m1", turns: [{ them: { say: "상대 하나", action: "웃음" }, tries: [{ say: "내 말 하나", body: "끄덕" }] }, { them: { say: "상대 둘" }, tries: [] }], scene: { rel: "친구" } };
+    const r = altPrompt({ x: sitOf("m1"), p, wid: "so-a", n: 2 }, "p:zz|so-a|2"); return r.includes("동욱: 내 말 하나 (행동: 끄덕)") && r.includes("상대: 상대 하나 (웃음)") && r.includes("[지금 턴]\\n상대: 상대 둘") && r.includes("관계: 친구") && !/undefined/.test(r); })()`), "이어지는 턴 — 앞 턴 내 말 · 행동 · 지금 턴이 요청에 없음");
+  /* 종합시험엔 다른 답도 없음 */
+  ok(await ev(`(() => { const p = { ...PLAYS["${pid}"], state: "turn", exam: true }; return !/data-v7alt|data-v7peek|peek7b/.test(answerBox("b", p, p.turns[0])); })()`), "종합시험에 답 · 다른 답 노출");
+  await alt(null);
+  noErrors();
+});
+
 if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT && process.env.BR_REAL_BOOK) await test(72, "실제 자료 — 상황별 답 · 기술별 교과서 · 대화 버튼 · 모의고사 320px", async () => {
   const seed = {};
   for (const key of ["V3", "SIT", "BOOK"]) seed["br.data/" + key.toLowerCase()] = JSON.parse(readFileSync(process.env["BR_REAL_" + key], "utf8"));
@@ -1954,19 +2025,44 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT && process.env.BR_REAL_BOO
     const L = sitAll().filter(x => !x.der), missing = []; let pairs = 0;
     for (const x of L) for (const wid of x.skills) {
       const html = peekContents("a", x, null, wid);
-      if (!x.good || !html.includes(esc(x.good)) || !html.includes('href="#a/book/')) missing.push([x.id, wid]);
+      const T = teachBody("a", wid);
+      if (!x.good || !html.includes(esc(x.good)) || !T || !T.html.includes('href="#a/book/')) missing.push([x.id, wid]);
       pairs++;
     }
     return { count: L.length, pairs, missing };
   })()`);
   console.log("    답과 교과서", coverage.count, coverage.pairs, "누락", coverage.missing.length);
   ok(coverage.count && !coverage.missing.length, "상황·기술 " + JSON.stringify(coverage.missing.slice(0, 5)));
+  /* 첫 화면(390×844)에서 답 단추가 상대 말 바로 다음 · 입력 칸 위 — 도서관 문제 포함 */
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  const lib = await ev(`(() => { const x = sitAll().find(y => !y.der && y.opening && /도서관/.test((y.title || "") + (y.context || ""))) || sitOf("ns-l1"); return [x.id, x.skills.find(wikiOf)]; })()`);
+  for (const h of [`#a/sit/${lib[0]}/${lib[1]}`, `#a/dir/${lib[1]}`]) {
+    await ev(`location.hash = ${JSON.stringify(h)}; true`); await waitFor(`document.querySelector("details.peek7") && document.getElementById("v7-say")`, 6000, "실제 " + h); await ev(`window.scrollTo(0, 0); true`); await sleep(150);
+    const pos = await ev(`(() => { const s = document.querySelector("details.peek7 > summary").getBoundingClientRect(), t = document.getElementById("v7-say").getBoundingClientRect(); return { s: Math.round(s.bottom), t: Math.round(t.top), tab: Math.round(document.getElementById("tabbar").getBoundingClientRect().top) }; })()`);
+    console.log("    첫 화면", h, JSON.stringify(pos));
+    if (h.includes("/sit/")) ok(pos.s <= Math.min(844, pos.tab) && pos.s <= pos.t, "답 단추가 첫 화면 밖이거나 입력 칸 아래: " + h + " " + JSON.stringify(pos));
+    else ok(pos.s <= pos.t, "기술 화면 답 단추가 입력 칸 아래: " + JSON.stringify(pos));
+  }
+  /* 맨 위(scrollY 0)에서 아래쪽 답 단추를 진짜 눌러 열기 — 답 · 다른 답 단추가 하단 메뉴 위에 보임 · 접으면 위치 그대로 */
+  for (const h of [`#a/sit/${lib[0]}/${lib[1]}`, `#a/dir/${lib[1]}`]) {
+    await ev(`location.hash = ${JSON.stringify(h)}; true`); await waitFor(`document.querySelector("details.peek7") && document.getElementById("v7-say")`, 6000, "직접 열기 " + h); await ev(`window.scrollTo(0, 0); document.querySelector("details.peek7").open = false; true`); await sleep(200);
+    const c0 = await ev(`(() => { const r = document.querySelector("details.peek7 > summary").getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; })()`);
+    if (c0[1] > 0 && c0[1] < 844) for (const type of ["mousePressed", "mouseReleased"]) await P.send("Input.dispatchMouseEvent", { type, x: c0[0], y: c0[1], button: "left", clickCount: 1 });
+    else await click("details.peek7 > summary");
+    await waitFor(`document.querySelector("details.peek7[open] .exg")`, 3000, "직접 연 답"); await sleep(250);
+    const v = await ev(`(() => { const R = e => e.getBoundingClientRect(), t = document.getElementById("tabbar"), hd = document.querySelector("header"), tr = R(t), floor = tr.top > 400 ? tr.top : innerHeight, ceil = hd && getComputedStyle(hd).position !== "static" && R(hd).top <= 1 ? R(hd).bottom : 0, s = R(document.querySelector("details.peek7 > summary")), b = R(document.querySelector("details.peek7 [data-v7alt]")), e = R(document.querySelector("details.peek7 .exg")); return { y: scrollY, ex: Math.round(e.bottom), b: Math.round(b.bottom), floor: Math.round(floor), st: Math.round(s.top), ceil: Math.round(ceil), txt: document.querySelector("details.peek7 > summary").innerText }; })()`);
+    console.log("    직접 열기", h, JSON.stringify(v));
+    ok(v.b <= v.floor && v.ex <= v.floor && v.st >= v.ceil && /최적의 답 접기/.test(v.txt) && !/보기|· 접기/.test(v.txt), "직접 열었더니 답 · 다른 답 단추가 가려짐: " + h + " " + JSON.stringify(v));
+    await ev(`window.scrollTo(0, 0); true`); await ev(`render(); true`); await sleep(250);
+    ok(await ev(`scrollY === 0 && document.querySelector("details.peek7").open`), "다시 그리기에서 위치가 움직임: " + h);
+  }
   for (const width of [320, 390, 1280]) {
     await P.send("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 1, mobile: width < 700 });
     await ev(`(() => { const x = sitOf("ns-l1"); document.getElementById("view").innerHTML = mockQ("a", {id:"test",qs:[{}]}, {i:0, sit:x.id, wid:x.skills[0], area:sitArea(x)}); })()`);
     await click(".peek7 summary");
     await waitFor('document.querySelector(".peek7 .exg")', 3000, "실제 답 열기");
-    ok(await ev(`document.querySelector(".peek7 a[href^='#a/book/']") && document.querySelectorAll(".chat7 [data-v7chat]").length === 2 && !!document.querySelector(".chat7 [data-v7paste]")`), "교과서 · 대화 단추");
+    await click(".peek7b summary"); await waitFor(`document.querySelector(".peek7b a[href^='#a/book/']")`, 3000, "교과서 따로 열기");
+    ok(await ev(`!!document.querySelector(".peek7 [data-v7alt]") && document.querySelectorAll(".chat7 [data-v7chat]").length === 2 && !!document.querySelector(".chat7 [data-v7paste]")`), "교과서 · 대화 단추");
     ok(await wide7(), "펼친 뒤 가로 넘침 " + width);
   }
   noErrors();
