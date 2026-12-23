@@ -508,3 +508,5 @@ body.vb header,body.vb #tabbar{background:var(--bg)}
 .v3 .mdv{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;user-select:text;-webkit-user-select:text}
 
 .v3 .chat7>.btns>.btn{flex:1 1 130px}
+/* 7판 좋은 답 ★ — 답 옆 ☆ · ★ 내 것 「좋은 답」 (2026-12-23) */
+.v3 .good7row{display:flex;align-items:flex-start;gap:4px;min-width:0}.v3 .good7row>.exg{flex:1 1 auto;min-width:0;margin:0;align-self:center;overflow-wrap:anywhere}.v3 .good7row>.star{flex:0 0 auto}.v3 .li.good7li{align-items:flex-start}.v3 .li.good7li .tx b.exg{font-size:15px;font-weight:600;color:var(--ok);overflow-wrap:anywhere}.v3 .li.good7li .tx>span{overflow-wrap:anywhere}

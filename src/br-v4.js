@@ -376,7 +376,9 @@ function judgeView(v, p){
 /* 직접 · 반복 — 채점 뒤 해설(자료의 예문 · 이유)과 다음 반복 */
 function refBox(p){
   const R = p.ref || {}, L = refLinks(p); if (!(R.good || R.why || R.next || L.length)) return "";
-  return `<details class="more refbox"><summary>해설 — 이렇게도 말해요${L.length ? " · 자료 대목" : ""}</summary>${R.of && (R.good || R.why) ? `<p class="tiny muted">아래 두 답은 이 상황의 「${esc(R.of)}」 기준 예문이에요 — 이번 채점은 고른 기술 기준.</p>` : ""}${R.good ? `<p class="exg">✓ ${esc(R.good)}</p>` : ""}${R.bad ? `<p class="exb">✕ ${esc(R.bad)}</p>` : ""}${R.why ? `<p class="small">${esc(R.why)}</p>` : ""}${R.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(R.next)}</p>` : ""}
+  /* 좋은 답 ☆ — 문제 화면 「최적의 답」과 같은 항목(그 장면 첫 턴 · 고른 기술 · 같은 글). 종합시험 잠금이면 별 없음 (br-v7 좋은 답 ★) */
+  const st = R.good && !examLock(p) ? goodStar7(goodCtx(sitOf(p.sit), p, techOf(p).id, 1), R.good, "r:" + p.id) : "";
+  return `<details class="more refbox" data-keep="ref:${esc(p.id || "")}"><summary>해설 — 이렇게도 말해요${L.length ? " · 자료 대목" : ""}</summary>${R.of && (R.good || R.why) ? `<p class="tiny muted">아래 두 답은 이 상황의 「${esc(R.of)}」 기준 예문이에요 — 이번 채점은 고른 기술 기준.</p>` : ""}${R.good ? st ? `<div class="good7row"><p class="exg">✓ ${esc(R.good)}</p>${st}</div>` : `<p class="exg">✓ ${esc(R.good)}</p>` : ""}${R.bad ? `<p class="exb">✕ ${esc(R.bad)}</p>` : ""}${R.why ? `<p class="small">${esc(R.why)}</p>` : ""}${R.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(R.next)}</p>` : ""}
     ${L.length ? `<p class="tiny muted">이 상황의 근거 — 눌러서 그 대목(영상은 그 시점)</p>${srcV3(L)}` : ""}</details>`;
 }
 function loneFoot(p){

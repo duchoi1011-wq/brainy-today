@@ -2,7 +2,7 @@
    동선: 첫 화면 네 영역 → 방향(#<v>/dir/<id> — 핵심 · 교과서 · 상세 위키) → 관련 상황(#<v>/sit/<상황>/<기술>) → 그 화면 맨 위 「바로 답하기」.
    방법 고르기(따라 하기 · 비교 · 반복 · 상황극 · 음성)는 지우지 않고 「다른 연습 방법」에 접는다(6판 기록 · 채점 그대로).
    기록: br.mock/<id> 모의고사 한 번 = 문제 목록(상황 · 기술 · 영역)과 답한 연습 id. 답과 채점은 br.play(mode write, mock 표시)에 그대로 쌓여 체득 · 추천에도 들어간다.
-   ★ br.fav/main ids — 위키 id(그대로) · "dir:<방향>" · "sit:<상황>/<기술>" · "bk:<교과서 장>".
+   ★ br.fav/main ids — 위키 id(그대로) · "dir:<방향>" · "sit:<상황>/<기술>" · "bk:<교과서 장>". 좋은 답 ★ 은 답마다 br.fav/g_<키>(따로 · 답 글 그대로 — 아래 「좋은 답 ★」).
    체득 점수 — 혼자(예시 · 힌트를 보지 않고 · 고를 말을 그대로 고르지 않은) 첫 시도의 행동 채점만, 방향마다 최근 5번. 근거 없으면 「미측정」. */
 let MOCKS = {};
 const M7N = 5;
@@ -62,10 +62,10 @@ function areaToc(v, a, open){
     <a class="small" href="#${v}/plan/${esc(a.id)}">코치와 상의해서 고르기 ›</a></details></section>`;
 }
 function quick7(v){
-  const T = m7All(), live = mockList().find(m => m.qs.some(q => !q.pid && !q.skip)), nf = Object.keys((FAV && FAV.ids) || {}).length;
+  const T = m7All(), live = mockList().find(m => m.qs.some(q => !q.pid && !q.skip)), ng = goodList().length, nf = Object.keys((FAV && FAV.ids) || {}).length + ng;
   return `<div class="quick7"><a class="q7" href="#${v}/score"><span class="tiny muted">체득 점수</span><b>${T.pct == null ? "미측정" : T.pct + "%"}</b><span class="tiny muted">${T.pct == null ? "혼자 답하면 생겨요" : `영역 ${T.k}/${T.N} · ${T.n}번`}</span></a>
     <a class="q7" href="#${v}/mock${live ? "/" + esc(live.id) : ""}"><span class="tiny muted">모의고사</span><b>${live ? "이어서" : "📝 풀기"}</b><span class="tiny muted">${live ? `${live.qs.filter(q => q.pid || q.skip).length}/${live.qs.length}` : "배운 영역 고르게"}</span></a>
-    <a class="q7" href="#${v}/fav"><span class="tiny muted">★ 내 것</span><b>${nf}개</b><span class="tiny muted">정보 · 방향 · 상황</span></a></div>`;
+    <a class="q7" href="#${v}/fav"><span class="tiny muted">★ 내 것</span><b>${nf}개</b><span class="tiny muted">${ng ? `좋은 답 ${ng} · ` : ""}정보 · 방향 · 상황</span></a></div>`;
 }
 
 /* ── 상황 바로 답하기 (#<v>/sit/<상황>/<기술> 맨 위) ── */
@@ -175,7 +175,14 @@ function favView(v){
     else if (wikiOf(k)) info.push({ k, w: wikiOf(k) }); });
   const rm = (k, n) => `<button type="button" class="star" data-v3fav="${esc(k)}" aria-pressed="true" aria-label="${esc(n)} ★ 빼기">★</button>`;
   const sec = (t, n, h, empty) => `<section class="card stack tight"><h3 class="sec-t">${t} <span class="tiny muted">${n}</span></h3>${n ? `<div class="list">${h}</div>` : `<p class="sub">${empty}</p>`}</section>`;
-  return `<div class="center stack"><h2 class="lead">★ 내 것</h2><p class="sub">필요한 정보 · 훈련 방향 · 상황을 모아 두고 바로 연습해요. ☆ 은 방향 · 상황 · 위키 · 교과서 화면 위쪽에 있어요.</p>
+  const GL = goodList(), reopen = g => sitOf(g.sit) ? `#${v}/sit/${encodeURIComponent(g.sit)}${g.wid ? "/" + encodeURIComponent(g.wid) : ""}` : g.pid && PLAYS[g.pid] ? `#${v}/p/${encodeURIComponent(g.pid)}` : "";
+  const goodSec = sec("좋은 답", GL.length, GL.map(g => { const x = sitOf(g.sit), h = reopen(g), w = wikiOf(g.wid), pl = g.turn > 1 && g.pid && PLAYS[g.pid] && sitOf(g.sit);
+    return `<div class="li fav7 good7li"><div class="tx"><b class="exg">✓ ${esc(g.text)}</b>
+      <span>${x ? catIcon(x.category) + " " : ""}${esc((x && x.title) || g.title || "상황")}${g.turn > 1 ? ` · ${g.turn}번째 턴` : ""} · ${esc((w && short7(w)) || g.tech || "기술")} · ${esc(GOODSRC[g.src] || "답")}</span>
+      ${g.them ? `<span>상대: 「${esc(g.them)}」</span>` : ""}${g.why ? `<span class="tiny">왜 좋은지 · ${esc(g.why)}</span>` : ""}${pl ? `<a class="tiny" href="#${v}/p/${encodeURIComponent(g.pid)}">그 연습 보기 ›</a>` : ""}</div>
+      ${h ? `<a class="btn sm pri" href="${h}">▶ 문제 다시 열기</a>` : `<span class="tiny muted">문제를 못 찾았어요 — 답은 그대로 남아요</span>`}<button type="button" class="star" data-v7goodrm="${esc(g.key)}" aria-pressed="true" aria-label="${esc(g.text.slice(0, 30))} ★ 좋은 답에서 빼기">★</button></div>`; }).join(""), "문제의 「💡 최적의 답 보기」에서 마음에 드는 답 옆 ☆ 을 누르면 여기 모여요.");
+  return `<div class="center stack"><h2 class="lead">★ 내 것</h2><p class="sub">좋은 답 · 필요한 정보 · 훈련 방향 · 상황을 모아 두고 바로 연습해요. ☆ 은 답 옆 · 방향 · 상황 · 위키 · 교과서 화면 위쪽에 있어요.</p>
+    ${goodSec}
     ${sec("훈련 방향", dirs.length, dirs.map(({ k, d }) => { const m = m7Dir(d.id), w0 = wikiOf(d.id) || wikiOf((d.items || [])[0]);
       return `<div class="li fav7"><a class="tx" href="#${v}/dir/${esc(d.id)}"><b>${esc(d.name.split(" — ")[0])}</b><span>${esc((areaOf(d.area) || {}).name || "")} · ${m.pct == null ? "미측정" : "체득 " + m.pct + "%"}</span></a>${w0 ? `<button type="button" class="btn sm pri" data-v7fgo="${esc(w0.id)}">▶ 바로 연습</button>` : ""}${rm(k, d.name)}</div>`; }).join(""), "방향 화면의 ☆ 을 누르면 여기 모여요.")}
     ${sec("상황", sits.length, sits.map(({ k, x, w }) => `<div class="li fav7"><a class="tx" href="#${v}/sit/${encodeURIComponent(x.id)}${w ? "/" + encodeURIComponent(w) : ""}"><b>${catIcon(x.category)} ${esc(x.title)}</b><span>${esc(x.category)}${wikiOf(w) ? " · " + esc(short7(wikiOf(w))) : ""} · ${sitStats(x.id).n ? "기록 " + sitStats(x.id).n + "번" : "처음"}</span></a><a class="btn sm pri" href="#${v}/sit/${encodeURIComponent(x.id)}${w ? "/" + encodeURIComponent(w) : ""}">▶ 바로 답하기</a>${rm(k, x.title)}</div>`).join(""), "상황 화면의 ☆ 을 누르면 여기 모여요.")}
@@ -334,15 +341,17 @@ function peekBox(v, { x, p, wid, part }){
 }
 /* 바로 답 칸이 답 단추를 이미 품었으면 아래엔 교과서만 */
 const peekRest = (v, html, o) => (html.includes("data-v7peek=") ? peekBox(v, Object.assign({}, o, { part: "book" })) : peekBox(v, o));
-/* 이 문제 · 기술 · 턴의 원래 답(html) — 없으면 "" */
-function peekOrig(x, p, wid){
-  const w = wikiOf(wid) || {};
+/* 이 문제 · 기술 · 턴의 원래 답(html) — 없으면 "" · goods = ☆ 을 따로 다는 답 하나하나(원래 예문 하나 또는 기술 예문 여럿) */
+function peekOrig(x, p, wid, n){
+  const w = wikiOf(wid) || {}, gc = goodCtx(x, p, wid, n);
   const first = x && (x.skills || []).find(wikiOf), other = !!(x && w.id && first && w.id !== first);
   const R = p && p.turns.length > 1 ? {} : p && p.ref && p.ref.good ? p.ref : x ? { good: x.good || "", bad: x.bad || "", why: x.why || "", next: x.next || "", of: other ? short7(wikiOf(first)) : "" } : {};
-  const G = (w.good || []).slice(0, 2).map(g => { const i = g.indexOf(" — "); return `<p class="exg">✓ “${esc(i > 0 ? g.slice(0, i) : g)}”${i > 0 ? `<br><span class="small">${esc(g.slice(i + 3))}</span>` : ""}</p>`; }).join("");
-  const html = R.good ? `${R.of ? `<p class="tiny muted">이 답은 이 상황의 「${esc(R.of)}」 기준 예문이에요 — 채점은 고른 기술 기준.</p>` : ""}<p class="exg">✓ ${esc(R.good)}</p>${R.why ? `<p class="small">${esc(R.why)}</p>` : ""}${R.bad ? `<p class="exb">✕ ${esc(R.bad)}</p>` : ""}${R.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(R.next)}</p>` : ""}`
+  const EX = (w.good || []).slice(0, 2).map(g => { const i = g.indexOf(" — "); return { text: i > 0 ? g.slice(0, i) : g, why: i > 0 ? g.slice(i + 3) : "", src: "ex" }; });
+  const goods = R.good ? [{ text: R.good, why: R.why || "", src: "orig" }] : EX;
+  const G = EX.map((g, i) => `<div class="good7row"><p class="exg">✓ “${esc(g.text)}”${g.why ? `<br><span class="small">${esc(g.why)}</span>` : ""}</p>${goodStar7(gc, g.text, "o" + i)}</div>`).join("");
+  const html = R.good ? `${R.of ? `<p class="tiny muted">이 답은 이 상황의 「${esc(R.of)}」 기준 예문이에요 — 채점은 고른 기술 기준.</p>` : ""}<div class="good7row"><p class="exg">✓ ${esc(R.good)}</p>${goodStar7(gc, R.good, "o0")}</div>${R.why ? `<p class="small">${esc(R.why)}</p>` : ""}${R.bad ? `<p class="exb">✕ ${esc(R.bad)}</p>` : ""}${R.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(R.next)}</p>` : ""}`
     : G ? `<p class="tiny muted">「${esc(short7(w))}」 예시를 지금 대화에 맞게 바꿔 써요.</p>${G}` : "";
-  return { html, good: R.good || "", ex: (w.good || []).slice(0, 2).map(g => g.split(" — ")[0]) };
+  return { html, goods, good: R.good || "", ex: EX.map(g => g.text) };
 }
 /* 다른 답 — 이 기기 br.v7alt[문제|기술|턴] = { list: [{good, why, at}], cur: -1(원래) | i } · 만드는 중 · 실패는 메모리에만 */
 const ALT7 = { busy: {}, err: {} }, ALTMAX = 10;
@@ -356,13 +365,13 @@ function peekContents(v, x, p, wid, n){
   const ak = altKey(p ? "p:" + p.id : "s:" + ((x || {}).id || ""), wid, n != null ? n : p ? p.turns.length : 0);
   return `<div class="stack tight peek7-in">
     <p class="tiny muted">먼저 혼자 답해 보면 더 늘어요 — 펼쳐 보고 낸 답은 「도움 받은 답」으로 따로 세요.</p>
-    <div class="stack tight" data-v7altbox="${esc(ak)}">${altBody(ak, peekOrig(x, p, wid).html)}</div></div>`;
+    <div class="stack tight" data-v7altbox="${esc(ak)}">${altBody(ak, peekOrig(x, p, wid, n).html, goodCtx(x, p, wid, n))}</div></div>`;
 }
-function altBody(ak, ans){
+function altBody(ak, ans, gc){
   const o = altOf(ak), L = o.list, busy = !!ALT7.busy[ak], err = ALT7.err[ak] || "";
   const cur = L.length && o.cur >= 0 && o.cur < L.length ? o.cur : ans || !L.length ? -1 : L.length - 1, a = L[cur];
-  const tabs = L.length ? `<div class="chips peek7-tabs" role="group" aria-label="받은 답 다시 보기">${ans ? `<button type="button" class="chip sm${cur < 0 ? " on" : ""}" aria-pressed="${cur < 0}" data-v7altgo="-1">원래 답</button>` : ""}${L.map((z, i) => `<button type="button" class="chip sm${cur === i ? " on" : ""}" aria-pressed="${cur === i}" data-v7altgo="${i}">다른 답 ${i + 1}</button>`).join("")}</div>` : "";
-  const body = a ? `<p class="tiny muted">맥이 이 상황 · 기술 · 지금 턴에 맞춰 새로 만든 답이에요</p><p class="exg">✓ ${esc(a.good)}</p>${a.why ? `<p class="small">${esc(a.why)}</p>` : ""}`
+  const tabs = L.length ? `<div class="chips peek7-tabs" role="group" aria-label="받은 답 다시 보기">${ans ? `<button type="button" class="chip sm${cur < 0 ? " on" : ""}" aria-pressed="${cur < 0}" data-v7altgo="-1">원래 답</button>` : ""}${L.map((z, i) => `<button type="button" class="chip sm${cur === i ? " on" : ""}" aria-pressed="${cur === i}" data-v7altgo="${i}">다른 답 ${i + 1}${gc && isGood(gc, z.good) ? " ★" : ""}</button>`).join("")}</div>` : "";
+  const body = a ? `<p class="tiny muted">맥이 이 상황 · 기술 · 지금 턴에 맞춰 새로 만든 답이에요</p><div class="good7row"><p class="exg">✓ ${esc(a.good)}</p>${gc ? goodStar7(gc, a.good, "a" + cur) : ""}</div>${a.why ? `<p class="small">${esc(a.why)}</p>` : ""}`
     : ans || `<p class="small muted">이 턴에 맞는 예문이 아직 없어요 — 「다른 답」으로 지금 대화에 맞는 답을 받아 보세요.</p>`;
   const full = L.length >= ALTMAX;
   return `${tabs}<h4 class="peek7-h">${a ? "다른 답 " + (cur + 1) : "최적의 답"}</h4>${body}
@@ -372,10 +381,10 @@ function altBody(ak, ans){
 /* 받은 답 · 상태가 바뀌면 그 칸만 다시 그린다(화면 전체를 다시 그리지 않아 쓰던 글 · 커서 · 위치가 그대로) */
 function altPaint(ak, focus){ document.querySelectorAll("details.peek7 [data-v7altbox]").forEach(b => { if (b.dataset.v7altbox !== ak) return;
   const a = document.activeElement, had = a && b.contains(a) ? (a.dataset.v7altgo != null ? `[data-v7altgo="${a.dataset.v7altgo}"]` : a.matches("[data-v7alt]") ? "[data-v7alt]" : "") : "";
-  const c = peekCtx(b.closest("details.peek7")); b.innerHTML = altBody(ak, peekOrig(c.x, c.p, c.wid).html);
+  const c = peekCtx(b.closest("details.peek7")); b.innerHTML = altBody(ak, peekOrig(c.x, c.p, c.wid, c.n).html, goodCtx(c.x, c.p, c.wid, c.n));
   const f = focus || had; if (f) { const e = b.querySelector(f); if (e) e.focus({ preventScroll: true }); } }); }
 function altPrompt(c, ak){
-  const { x, p, wid, n } = c, w = wikiOf(wid) || {}, O = peekOrig(x, p, wid), L = altOf(ak).list, chat = x && chanOf(x.category) === "chat";
+  const { x, p, wid, n } = c, w = wikiOf(wid) || {}, O = peekOrig(x, p, wid, n), L = altOf(ak).list, chat = x && chanOf(x.category) === "chat";
   const tu = p ? p.turns[n - 1] || p.turns[p.turns.length - 1] || {} : null, sc = (p && p.scene) || {};
   const said = t => { const b = pickTry(t) || {}; return [b.say, b.body ? `(행동: ${b.body})` : ""].filter(Boolean).join(" ") || "(답 없음)"; };
   const hist = p ? p.turns.slice(0, Math.max(0, n - 1)).map(t => [`상대: ${(t.them || {}).say || ""}${(t.them || {}).action ? ` (${t.them.action})` : ""}`, `동욱: ${said(t)}`]).flat() : [];
@@ -400,12 +409,62 @@ function altAsk(d){
   sampleApi.json(altPrompt(c, ak), Object.assign({ model: "sonnet", onMeta: m => { if (m && m.used && typeof rememberUsed === "function") rememberUsed(m); } }, pinOpts())).then(v => {
     v = parseJson(v); const good = str(v.good).slice(0, 400), why = str(v.why).slice(0, 300);
     if (!good) { const e = new Error("형식"); e.code = "invalid_json"; throw e; }
-    const o = altOf(ak), O = peekOrig(c.x, c.p, c.wid), seen = [O.good].concat(O.ex, o.list.map(z => z.good)).filter(Boolean).map(norm7);
+    const o = altOf(ak), O = peekOrig(c.x, c.p, c.wid, c.n), seen = [O.good].concat(O.ex, o.list.map(z => z.good)).filter(Boolean).map(norm7);
     if (seen.includes(norm7(good))) throw new Error("이미 본 답과 같은 답이 왔어요");
     o.list = o.list.concat({ good, why, at: new Date().toISOString() }).slice(0, ALTMAX); o.cur = o.list.length - 1; altPut(ak, o);
   }).catch(e => { if (ALT7.busy[ak] === tok) ALT7.err[ak] = e && e.code === "invalid_json" ? "맥 답이 정해진 형식이 아니에요" : errMsg(e).replace("피드백을", "다른 답을"); })
     .finally(() => { if (ALT7.busy[ak] === tok) { delete ALT7.busy[ak]; altPaint(ak); } });
 }
+/* ── 좋은 답 ★ (2026-12-23 동욱 「좋은 답을 즐겨찾기 시스템 만들어줘」) ──
+   최적의 답 · 다른 답에서 마음에 드는 답마다 ☆ → ★ 내 것 맨 위 「좋은 답」에 모인다.
+   답 하나 = 문서 하나 br.fav/g_<키> = { text, why, src(orig 원래 예문 · ex 기술 예문 · alt 다른 답), sit, wid, turn, them(상대 말), title, cat, tech, pid, at } · 뺀 답 = { off: true, at }(본문 없는 표시).
+   — 답마다 따로라 두 기기 · 오프라인 다시 보내기에도 다른 답 ★ 이나 br.fav/main(ids)을 덮지 않는다. 답 글 · 상황 · 상대 말을 그대로 넣어 이 기기 br.v7alt 가 지워져도 남는다.
+   키 = 상황 · 기술 · 턴 · 상대 말 · 답 글(띄어쓰기 · 문장부호 무시) — 같은 자리 같은 답은 하나, 다른 상황의 같은 글은 따로.
+   br.fav 모음을 서버에서 한 번 읽기 전(LIVE.good)엔 안 쓴다 · 쓰기는 br.queue 로(실패해도 이 기기에 남고 연결되면 다시 올림) · 빨리 여러 번 눌러도 마지막 값만 서버에. */
+let GOOD = null;
+const GOODSRC = { orig: "원래 예문", ex: "기술 예문", alt: "AI 다른 답" };
+const goodItems = () => { const o = {}; Object.entries(GOOD || {}).forEach(([k, g]) => { if (g && !g.off && g.text) o[k] = g; }); return o; };
+const goodList = () => Object.entries(goodItems()).map(([key, g]) => Object.assign({ key }, g)).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+function h32(s, h){ for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
+function goodCtx(x, p, wid, n){
+  const t = Math.max(1, n != null && n > 0 ? n : p ? p.turns.length : 1), tu = p ? p.turns[t - 1] || {} : null, ts = tu && tu.them ? String(tu.them.say || "") : "";
+  const them = (t <= 1 && x && x.opening) || ts || (x && x.opening) || "", w = wikiOf(wid);
+  return { sit: (x && x.id) || (p && p.sit) || "", pid: p ? p.id : "", wid: wid || "", turn: t, them: them.slice(0, 300), title: String((x && x.title) || (p && p.scene && p.scene.title) || "").slice(0, 120), cat: (x && x.category) || "", tech: w ? short7(w) : "" };
+}
+const goodKey = (gc, text) => { const s = [gc.sit || "p:" + gc.pid, gc.wid, gc.turn, norm7(gc.them), norm7(text)].join("|"); return h32(s, 2166136261) + h32(s, 0x9747b28c); };
+const isGood = (gc, text) => !!goodItems()[goodKey(gc, text)];
+function goodStar7(gc, text, i){ const on = isGood(gc, text); return `<button type="button" class="star good7" data-v7good="${esc(i)}" aria-pressed="${on}" aria-label="이 답 ★ 좋은 답${on ? "에서 빼기" : "에 넣기"}" title="${on ? "좋은 답에서 빼기" : "좋은 답에 넣기"}">${on ? "★" : "☆"}</button>`; }
+/* 누른 단추(o0 · o1 = 원래/기술 예문 · a3 = 다른 답 4)가 가리키는 답 — 그 자리 문제 · 턴 그대로 */
+function goodOf(d, i){
+  const c = peekCtx(d); if ((!c.x && !c.p) || (c.p && examLock(c.p))) return null;
+  const gc = goodCtx(c.x, c.p, c.wid, c.n), k = +i.slice(1);
+  const a = i[0] === "a" ? altOf(altKey(c.k, c.wid, c.n)).list[k] : peekOrig(c.x, c.p, c.wid, c.n).goods[k];
+  if (!a) return null;
+  const text = str(a.good != null ? a.good : a.text).slice(0, 400); if (!text) return null;
+  return { key: goodKey(gc, text), ak: altKey(c.k, c.wid, c.n), e: Object.assign({}, gc, { text, why: str(a.why).slice(0, 300), src: i[0] === "a" ? "alt" : a.src }) };
+}
+function goodSet(key, e){
+  if (!LIVE.good) { toast("좋은 답 목록을 아직 못 읽었어요 — 잠깐 뒤 다시 눌러 주세요"); return null; }
+  const on = !goodItems()[key]; if (on && !e) return null;
+  const doc = on ? Object.assign({}, e, { at: nowIso() }) : { off: true, at: nowIso() };
+  GOOD = Object.assign({}, GOOD, { [key]: doc }); put("br.fav/g_" + key, doc);
+  toast(on ? "★ 좋은 답에 넣었어요 — ★ 내 것 맨 위에서 모아 봐요" : "좋은 답에서 뺐어요"); return on;
+}
+function goodToggle(b){
+  const i = b.dataset.v7good;
+  if (i.startsWith("r:")) {   /* 채점 뒤 「해설 — 이렇게도 말해요」의 원래 예문 — 그 장면 첫 턴 */
+    const p = PLAYS[i.slice(2)], R = (p && p.ref) || {}, text = str(R.good).slice(0, 400);
+    if (!p || !text || examLock(p)) { toast("저장할 답을 못 찾았어요"); return; }
+    const gc = goodCtx(sitOf(p.sit), p, techOf(p).id, 1);
+    if (goodSet(goodKey(gc, text), Object.assign({}, gc, { text, why: str(R.why).slice(0, 300), src: "orig" })) == null) return;
+    render(); const f = document.querySelector(`[data-v7good="${CSS.escape(i)}"]`); if (f) f.focus({ preventScroll: true }); return;
+  }
+  const d = b.closest("details.peek7"), box = b.closest("[data-v7altbox]"); if (!d || !box) return;
+  const g = goodOf(d, i); if (!g) { toast("저장할 답을 못 찾았어요"); return; }
+  if (goodSet(g.key, g.e) == null) return;
+  altPaint(box.dataset.v7altbox, `[data-v7good="${i}"]`);
+}
+
 /* 펼침 = 답 봄(도움). 상황 문제는 이 기기에 두었다가 새 연습의 help 로, 연습 화면은 첫 답 전이면 바로 */
 function peekMark(d){
   const k = d.dataset.v7peek, p = k.startsWith("p:") ? PLAYS[k.slice(2)] : null;
@@ -545,6 +604,8 @@ window.BR_V7_CLICK = function (e, t, r){
   if ((b = q("[data-v7ans]"))) { directAnswer(r.v, b.dataset.v7ans, b.dataset.v7w || ""); return true; }
   if ((b = q("[data-v7dnext]"))) { dirNext(b.dataset.v7dnext); return true; }
   if ((b = q("[data-v7chat]"))) { chatGo(b.dataset.v7chat, b.dataset.v7cs, b.dataset.v7cw || ""); return true; }
+  if ((b = q("[data-v7good]"))) { goodToggle(b); return true; }
+  if ((b = q("[data-v7goodrm]"))) { if (goodSet(b.dataset.v7goodrm) === false) render(); return true; }
   if ((b = q("[data-v7alt]"))) { const d = b.closest("details.peek7"); if (d) altAsk(d); return true; }
   if ((b = q("[data-v7altgo]"))) { const box = b.closest("[data-v7altbox]"); if (box) { const ak = box.dataset.v7altbox, o = altOf(ak); o.cur = +b.dataset.v7altgo; altPut(ak, o); altPaint(ak, `[data-v7altgo="${b.dataset.v7altgo}"]`); } return true; }
   if ((b = q("[data-v7paste]"))) { chatPaste(r.v, b.dataset.v7paste, b.dataset); return true; }

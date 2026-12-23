@@ -9,6 +9,7 @@
    10 지우기 실패 · 11 안 올라간 기록 있으면 지우기 막음 · 12 주소로 연습 시작 — 하나만 생김(실제 받침 동기 알림 되풀이, 2026-12-14 라이브에서 543개)
    13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장
    19~24 3판 · 25 종합시험 공통 채점표 · 시험 중 도움 없음 · 26 점수 범위 · 근거 · 27 음성 잠금 · 이중 합산 · 번호 막기 · 28 음성 맥락 · 개인정보 · 새 탭 · 29 교과서 ### · 30 주간 근거
+   74 7판 좋은 답 ★ (br.fav/g_<키> · main 안 덮음 · 해설 별 · 시험 잠금)
    32~37 4판: 예전 장면 맥락 · 이어지는 턴 내 답 · 상황 라이브러리 거르기 · 카톡 직접 · 방법별 동작(판단 · 반복 · 전화 · 복습) · 음성 상황 맥락
    38~40 4판 고침: 대면 몸짓 채점(직접 · 반복 · 연속 · 행동만) · 카톡/전화 항목 · 빈 채점표 · 기본 장면 AI 맥락 보존 · 자료 필터 전부 · 시점 링크
    41 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… — 모든 상황 · 기본 장면 채점표
@@ -2065,6 +2066,86 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT && process.env.BR_REAL_BOO
     ok(await ev(`!!document.querySelector(".peek7 [data-v7alt]") && document.querySelectorAll(".chat7 [data-v7chat]").length === 2 && !!document.querySelector(".chat7 [data-v7paste]")`), "교과서 · 대화 단추");
     ok(await wide7(), "펼친 뒤 가로 넘침 " + width);
   }
+  noErrors();
+});
+
+await test(74, "좋은 답 ★ — 원래 예문 · 기술 예문 여럿 · 다른 답 하나하나 · 해제 · ★ 내 것 맨 위 모아 보기(상대 말 · 기술 · 이유 · 다시 열기) · 답마다 br.fav/g_<키> · main 안 덮음 · 읽기 전 안 씀 · 중복 · 상황별 · 연속 클릭 · 실패 뒤 다시 올림 · 해설 별 · 시험 잠금 · 초안 유지 · 320px", async () => {
+  const goods = () => ev(`Object.entries(window.__fakeDocs()).filter(([k, d]) => k.startsWith("br.fav/g_") && d.data && !d.data.off).map(([k, d]) => d.data)`);
+  const star = i => `details.peek7 [data-v7good="${i}"]`, pressed = i => ev(`(document.querySelector(${JSON.stringify(star(i))}) || {}).getAttribute?.("aria-pressed")`);
+  const drained = () => waitFor(`!Object.keys(JSON.parse(localStorage.getItem("br.queue") || "{}")).some(k => k.startsWith("br.fav/"))`, 9000, "★ 서버에 올라감");
+  const MAIN = { ids: { "dir:bl-p": "2026-12-01T00:00:00Z", "sit:p2/bl-p": "2026-12-02T00:00:00Z" } };
+  await fresh6({ hash: "#a/sit/p2/bl-p", seed: { "br.fav/main": MAIN } });
+  await waitFor(`document.querySelector("details.peek7") && document.getElementById("v7-say") && LIVE.fav && LIVE.good`, 8000, "상황 화면");
+  await ans7("#v7-say", "쓰던 초안");
+  await click("details.peek7 summary"); await waitFor(`document.querySelector(${JSON.stringify(star("o0"))})`, 3000, "원래 답 별");
+  /* 서버를 읽기 전엔 안 씀 */
+  await ev(`LIVE.good = false; true`); await click(star("o0")); await sleep(150);
+  ok(!(await goods()).length && /아직 못 읽었/.test(await toastText()) && (await pressed("o0")) === "false", "읽기 전에 저장함");
+  await ev(`LIVE.good = true; true`);
+  /* 원래 예문 ★ — 별 · 초안 · 펼침 유지, 본문 그대로 */
+  await click(star("o0")); await drained();
+  let G = await goods();
+  ok(G.length === 1 && G[0].text === "자세 좋은 답 둘" && G[0].sit === "p2" && G[0].wid === "bl-p" && G[0].turn === 1 && G[0].them === "p2 첫 말" && G[0].src === "orig" && G[0].why === "자세 해설 둘" && G[0].title === "p2 제목", "원래 예문 저장 내용: " + JSON.stringify(G));
+  ok((await pressed("o0")) === "true" && (await ev(`document.getElementById("v7-say").value`)) === "쓰던 초안" && (await ev(`document.querySelector("details.peek7").open`)), "별 누른 뒤 별 · 초안 · 펼침이 사라짐");
+  ok(JSON.stringify((await server_("br.fav/main")).ids) === JSON.stringify(MAIN.ids), "기존 ★ (br.fav/main)이 바뀜");
+  await ev(`render(); true`); await sleep(150);
+  ok((await pressed("o0")) === "true" && (await ev(`document.getElementById("v7-say").value`)) === "쓰던 초안", "다시 그린 뒤 별 · 초안이 사라짐");
+  /* 다른 답 두 개 — 하나하나 따로 · 칩에 ★ */
+  for (const [g, w] of [["다른 답 가", "이유 가"], ["다른 답 나", "이유 나"]]) {
+    await ev(`localStorage.setItem("__ai_delay", "100"); localStorage.setItem("__alt", ${JSON.stringify(JSON.stringify({ good: g, why: w }))}); true`);
+    await click("details.peek7 [data-v7alt]"); await waitFor(`document.querySelector("details.peek7 [data-v7altbox]").textContent.includes(${JSON.stringify(g)})`, 4000, g);
+  }
+  ok((await pressed("a1")) === "false", "새 다른 답이 이미 ★");
+  await click(star("a1")); await click('details.peek7 [data-v7altgo="0"]'); await sleep(60); await click(star("a0")); await drained();
+  G = await goods();
+  ok(G.length === 3 && G.filter(g => g.src === "alt").map(g => g.text).sort().join() === "다른 답 가,다른 답 나" && G.find(g => g.text === "다른 답 나").why === "이유 나", "다른 답 각각 저장: " + JSON.stringify(G.map(g => g.text)));
+  ok(JSON.stringify(await ev(`[...document.querySelectorAll("details.peek7 [data-v7altgo]")].map(b => b.textContent)`)) === JSON.stringify(["원래 답", "다른 답 1 ★", "다른 답 2 ★"]), "칩에 ★ 표시");
+  /* 연속 클릭 — 마지막 상태만 서버에 */
+  await ev(`localStorage.setItem("__lat", "250"); true`);
+  for (let i = 0; i < 3; i++) await click(star("a0"));
+  await ev(`localStorage.removeItem("__lat"); true`); await drained();
+  ok((await pressed("a0")) === "false" && !(await goods()).some(g => g.text === "다른 답 가") && (await server_(`br.fav/g_${await ev(`goodKey(goodCtx(sitOf("p2"), null, "bl-p", 0), "다른 답 가")`)}`)).off === true, "세 번 눌렀는데 빠지지 않음 · 빼면 본문 없는 표시");
+  await click(star("a0")); await drained();
+  /* 쓰기 실패 — 이 기기 줄에 남고 다시 올림 */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "br.fav/g_" })); true`); await click(star("a0")); await sleep(300);
+  ok(Object.keys(await queue_()).some(k => k.startsWith("br.fav/g_")) && (await pressed("a0")) === "false" && (await goods()).some(g => g.text === "다른 답 가"), "실패한 해제가 줄에 없음");
+  await ev(`localStorage.removeItem("__fail"); flush(); true`); await drained();
+  ok(!(await goods()).some(g => g.text === "다른 답 가"), "실패 뒤 다시 올리지 않음");
+  await click(star("a0")); await drained();
+  /* br.v7alt 가 지워져도 · 다른 기기(서버만) 로도 남음 — ★ 내 것 맨 위 */
+  await ev(`localStorage.removeItem("br.v7alt"); true`);
+  await fresh6({ hash: "#a/fav", seed: Object.assign({ "br.fav/main": MAIN }, Object.fromEntries(Object.entries(await ev(`Object.fromEntries(Object.entries(window.__fakeDocs()).filter(([k]) => k.startsWith("br.fav/g_")).map(([k, d]) => [k, d.data]))`)))) });
+  await waitFor(`LIVE.good && document.querySelector(".good7li")`, 8000, "좋은 답 모아 보기");
+  const F = await ev(`(() => { const s = [...document.querySelectorAll("#view section.card")]; return { first: s[0].querySelector("h3").textContent, rows: [...s[0].querySelectorAll(".good7li")].map(r => ({ t: r.textContent, h: (r.querySelector("a.btn") || {}).getAttribute?.("href") })), dirs: s[1].querySelectorAll(".li").length, sits: s[2].querySelectorAll(".li").length }; })()`);
+  ok(/좋은 답/.test(F.first) && F.rows.length === 3 && F.rows.every(r => r.h === "#a/sit/p2/bl-p" && /p2 제목/.test(r.t) && /p2 첫 말/.test(r.t) && /자세/.test(r.t)) && F.rows.some(r => /AI 다른 답/.test(r.t) && /이유 가/.test(r.t)) && F.rows.some(r => /원래 예문/.test(r.t)) && F.dirs === 1 && F.sits === 1, "모아 보기: " + JSON.stringify(F));
+  await ev(`location.hash = "#a"; true`); await waitFor(`document.querySelector('.q7[href="#a/fav"]')`, 4000, "첫 화면");
+  ok(/5개/.test(await ev(`document.querySelector('.q7[href="#a/fav"]').textContent`)) && /좋은 답 3/.test(await ev(`document.querySelector('.q7[href="#a/fav"]').textContent`)), "★ 내 것 개수 합산");
+  /* 모아 보기에서 해제 · 다시 열기 */
+  await ev(`location.hash = "#a/fav"; true`); await waitFor(`document.querySelector("[data-v7goodrm]")`, 4000, "해제 단추");
+  await click("[data-v7goodrm]"); await drained(); await sleep(150);
+  ok((await goods()).length === 2 && (await ev(`document.querySelectorAll(".good7li").length`)) === 2 && JSON.stringify((await server_("br.fav/main")).ids) === JSON.stringify(MAIN.ids), "모아 보기에서 해제 · main 그대로");
+  await click(".good7li a.btn"); await waitFor(`route().sit === "p2" && document.querySelector("details.peek7")`, 5000, "문제 다시 열기");
+  /* 같은 자리 같은 답은 하나 — 연습 화면 첫 턴 · 해설에서도 같은 항목 · 다른 상황은 따로 */
+  ok(await ev(`goodKey(goodCtx(sitOf("p2"), null, "bl-p", 0), "자세 좋은 답 둘!") === goodKey(goodCtx(sitOf("p2"), null, "bl-p", 0), "자세  좋은 답 둘") && goodKey(goodCtx(sitOf("p3"), null, "bl-p", 0), "자세 좋은 답 둘") !== goodKey(goodCtx(sitOf("p2"), null, "bl-p", 0), "자세 좋은 답 둘") && goodKey(goodCtx(sitOf("p2"), null, "so-a", 0), "자세 좋은 답 둘") !== goodKey(goodCtx(sitOf("p2"), null, "bl-p", 0), "자세 좋은 답 둘")`), "중복 · 상황별 키");
+  const pid = await ev(`(() => { const p = startSit("a", "p2", "check", { wid: "bl-p" }); location.hash = "#a/p/" + p.id; return p.id; })()`);
+  await waitFor(`route().pid === "${pid}" && document.querySelector("details.peek7")`, 6000, "연습 화면");
+  await click("details.peek7 summary"); await waitFor(`document.querySelector(${JSON.stringify(star("o0"))})`, 3000, "연습 답 별");
+  const had = (await goods()).some(g => g.text === "자세 좋은 답 둘");
+  ok((await pressed("o0")) === String(had), "연습 화면 첫 턴이 문제 화면 ★ 과 다름");
+  ok(await ev(`(() => { const p = Object.assign({}, PLAYS["${pid}"], { ref: { good: "자세 좋은 답 둘", why: "w" } }); PLAYS[p.id] = p; document.getElementById("view").innerHTML = refBox(p); return document.querySelector('.refbox [data-v7good="r:${pid}"]').getAttribute("aria-pressed") === "${had}"; })()`), "해설 별이 문제 화면 ★ 과 다른 항목");
+  const n0 = (await goods()).length;
+  await ev(`document.querySelector(".refbox").open = true; true`); await click(`.refbox [data-v7good="r:${pid}"]`); await drained();
+  ok((await goods()).length === n0 + (had ? -1 : 1), "해설 별 누르기");
+  ok(await ev(`(() => { const p = Object.assign({}, PLAYS["${pid}"], { exam: true, state: "turn", ref: { good: "자세 좋은 답 둘" } }); return !/data-v7good/.test(refBox(p)) && !/data-v7good|data-v7peek/.test(answerBox("b", p, p.turns[0])); })()`), "종합시험에 별 노출");
+  /* 기술 예문 여럿 — 이어지는 턴(원래 예문 없음)에서 각각 */
+  ok(await ev(`(() => { const p = { id: "zz7", sit: "m1", state: "turn", focus: ["so-a"], turns: [{ them: { say: "상대 하나" }, tries: [{ say: "내 말" }] }, { them: { say: "상대 둘" }, tries: [] }] }; const g = peekOrig(sitOf("m1"), p, "so-a", 2).goods; const w = wikiOf("so-a").good || []; return g.length === Math.min(2, w.length) && g.every(x => x.src === "ex") && goodCtx(sitOf("m1"), p, "so-a", 2).them === "상대 둘"; })()`), "기술 예문 · 둘째 턴 상대 말");
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 1, mobile: true });
+  await ev(`location.hash = "#a/fav"; true`); await waitFor(`document.querySelector(".good7li")`, 4000, "320 모아 보기"); await sleep(150);
+  ok(await wide7(), "320px 가로 넘침");
+  await ev(`location.hash = "#a/sit/p2/bl-p"; true`); await waitFor(`document.querySelector("details.peek7")`, 4000, "320 상황"); await ev(`document.querySelector("details.peek7").open = true; true`); await sleep(150);
+  ok(await wide7(), "320px 답 칸 가로 넘침");
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await ev(`localStorage.removeItem("__alt"); true`);
   noErrors();
 });
 
