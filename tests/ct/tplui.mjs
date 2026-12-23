@@ -3,7 +3,10 @@
    서버는 가짜(tests/px/fake-supabase.js) · 바깥 연결 막음 · 자료는 꾸민 글만.   돌리기: python3 build.py && node tests/ct/tplui.mjs
    1 구간 몫만 있는 템플릿 자세히 보기 열림 · ✕ · Esc  2 추천 구간 📌 저장 → ✏️ 대상 · 방향 고쳐 저장 → 해제 (서버 tplApply.R1.parts)
    3 조합 적용 → 층 끄기 · 방향 → 저장(서버 layers · combo) → 해제  4 고르기 창 ☆ · 🏷 새 분류 · 탭 · ＋ 바로 넣기 · ✏️ 이름(Enter) — 서버 ct.set/_tplLib
-   5 적용 창 위 자세히 보기 → 닫으면 적용 창  6 390 폭 가로 넘침 없음 · 단추 44px  · 모든 칸 콘솔 예외 없음 */
+   5 적용 창 위 자세히 보기 → 닫으면 적용 창  6 390 폭 가로 넘침 없음 · 단추 44px  · 모든 칸 콘솔 예외 없음
+   7 🎬 연출 유형 자세히 보기 — 유형 카드 · 대표 그림 · 분류 탭 · ⭐ · ✏️ 이름(서버 _tplLib 「템플릿~유형」) · 시간순은 접힌 근거 · directions 없는 자료는 장면으로 폴백
+   8 ✂️ 구간 창에서 유형 고르기 → ③ 빌릴 것 · ④ 방향 첫 줄에 연출 방법(내가 쓴 줄 그대로) → 바꾸기 → 저장(parts[].dir) → 다시 열어 빼기
+   9 구간 「🔄 템플릿 바꾸기」 → 자세히 보기 「＋ 이 구간에 이 연출」 → 구간 창에 채워짐 → 저장 (2026-12-23 동욱 「다르게 보이는 연출 방식을 나눠서 그걸 탬플릿화」) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -27,12 +30,23 @@ const OPT = (id, name, has, layers, extra) => Object.assign({ id, name, has, lay
 const TPL = { updatedAt: iso(-60000), brands: ["t1"],
   options: [OPT("o1", "채널가 · 질문으로 여는 대본 (훅 + 정리)", "대본", { script: { say: "말 흐름" } }, { script: { flow: "질문 → 답", tone: "~해요" } }),
     OPT("o2", "채널나 · 자막 많은 연출", "연출", { scene: { say: "장면", subs: ["angle", "camera"] }, caption: { say: "자막" }, look: { say: "룩" } }),
-    OPT("o3", "채널다 · 다른 대본 흐름", "대본", { script: { say: "흐름 둘" } })],
+    OPT("o3", "채널다 · 다른 대본 흐름", "대본", { script: { say: "흐름 둘" } }),
+    OPT("o4", "채널마 · 비교로 보여 주는 연출", "연출", { scene: { say: "장면" } }, { story: { id: "s4", name: "비교 연출", typeName: "비교", beats: [
+      { role: "hook", roleName: "훅", purpose: "질문 던지기", sec: 5, frame: "", cols: { mode: "현장 기록" } },
+      { role: "body", roleName: "본론", purpose: "보여 주기", sec: 10, frame: "", cols: { mode: "현장 기록" } },
+      { role: "body", roleName: "본론", purpose: "숫자로 못 박기", sec: 8, frame: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", cols: { graphic: "숫자 움직임" } }],
+      directions: [{ key: "d0000000001", name: "현장 기록 · 미디엄", cat: "scene", use: "현장 분위기 보여 주기", n: 2, rep: 0, at: [0, 5], how: "방식 현장 기록 · 샷 크기 미디엄" },
+        { key: "d0000000002", name: "숫자 움직임", cat: "data", use: "숫자·비교로 설득하기", n: 1, rep: 2, at: [15], how: "인포그래픽 큰 숫자 · 모션그래픽 숫자 움직임" }] } }),
+    OPT("o5", "채널바 · 옛 자료 연출", "연출", { scene: { say: "장면" } }, { story: { id: "s5", name: "옛 연출", beats: [   /* 맥이 directions 를 아직 안 올린 자료 */
+      { roleName: "훅", purpose: "말로 열기", sec: 4, cols: { mode: "얼굴 보며 말하기", caption: "「첫 질문」" } },
+      { roleName: "본론", purpose: "말로 잇기", sec: 6, cols: { mode: "얼굴 보며 말하기", caption: "「둘째 말 12개」" } },
+      { roleName: "정리", purpose: "그림으로 정리", sec: 5, cols: { graphic: "하나씩 나타남" } }] } })],
   borrows: [{ tid: "b9", name: "채널라 · 라벨 테이프 자막", kind: "자막", part: "자막", what: "라벨 테이프 자막", how: "핵심 단어만", frame: "", src: "https://youtu.be/xyz", role: [], stage: [] }],
   recs: { "t1/R1": { picks: [{ id: "o1", why: ["길이 비슷"] }], parts: [{ part: "훅", id: "o1", what: "질문으로 여는 시작", how: "손실을 묻는다" }, { part: "자막", id: "b9", what: "라벨 테이프 자막", how: "핵심 단어만" }],
     combos: [{ script: "o1", story: "o2", why: "대본 + 연출" }] } },
   words: { planTitle: "🎯 이 대본에 맞는 템플릿", planHelp: "꾸민 도움말", detail: "자세히 보기", close: "닫기", combo: "🧩 이렇게 조합해 보세요", comboScript: "대본", comboStory: "연출", parts: "✂️ 구간마다 이 부분은 이 템플릿",
-    origin: { made: "✍️ 직접 만든 틀", none: "원본 기록이 없어요", video: "▶ 원본 영상" }, layers: LAYERS,
+    origin: { made: "✍️ 직접 만든 틀", none: "원본 기록이 없어요", video: "▶ 원본 영상" }, layers: LAYERS, dScenes: "장면 {n}개",
+    dirCats: [{ id: "data", name: "📊 숫자·도표", use: "" }, { id: "scene", name: "🎥 현장·장면", use: "" }, { id: "etc", name: "그 밖", use: "" }],
     apply: { title: "📌 이 대본에 적용할 템플릿", none: "아직 없음", open: "이 대본에 적용…", edit: "✏️ 고치기", clear: "적용 전부 풀기", clearAsk: "풀까요?", cleared: "풀었어요", layerOff: "이 층 빼기", layerOffDone: "「{layer}」 뺌",
       pickOther: "＋ 다른 템플릿 직접 고르기", pickTitle: "템플릿 직접 고르기", pickSearch: "찾기", pickCount: "{m} / {n}개", pickNone: "없음", pickUse: "이걸로",
       modes: [{ id: "all", name: "🧩 전체" }, { id: "script", name: "📝 대본만" }, { id: "story", name: "🎬 연출 전체" }, { id: "detail", name: "🔧 세부" }, { id: "mix", name: "✍️ 섞기" }],
@@ -197,6 +211,83 @@ await test("1280 5 적용 창 위 자세히 보기 → 닫으면 적용 창 · �
   ok(/data-act="tr-save"/.test(await ev(`document.getElementById("tpm").innerHTML`)), "닫으면 적용 창으로 돌아감");
   await click('#tpm .setm-x'); ok(!(await dlg()), "다 닫힘");
   ok(await ev(`tplAct("tplsave", { dataset: {} }) === false && tplAct("tplapply", { dataset: { v: "x" } }) === false`), "설정 템플릿 단추를 가로챔");
+  noErrors();
+});
+
+const DET = `document.querySelector("#tpm .tpm")`;
+await test("1280 7 🎬 연출 유형 자세히 보기 · 분류 탭 · ⭐ · ✏️ 이름 · 접힌 근거 · 폴백", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 1280 });
+  await waitFor(`typeof RAW !== "undefined" && RAW.tpl && SETS_LIVE && ${box}`, 10000, "템플릿 칸");
+  await ev(`tplAct("tr-open", { dataset: { id: "o4" } }); true`);
+  let d = await dlg(); ok(d && /연출 유형 2가지/.test(d.text), "유형 제목: " + (d && d.text.slice(0, 300)));
+  ok(await ev(`[...${DET}.querySelectorAll(".tr-dir b")].map(b => b.textContent).join("|") === "현장 기록 · 미디엄|숫자 움직임"`), "유형 카드 두 장");
+  ok(await ev(`!!${DET}.querySelector('.tr-dir img[src^="data:image/gif"]')`), "대표 장면 그림(beats[rep].frame)");
+  ok(/원본에서 2번 · 0:00 · 0:05/.test(d.text) && /쓰임: 현장 분위기/.test(d.text) && /어떻게: 방식 현장 기록/.test(d.text), "근거 시간 · 쓰임 · 어떻게");
+  ok(await ev(`(() => { const e = ${DET}.querySelector("details.tr-evid"); return !!e && !e.open && /장면 3개/.test(e.querySelector("summary").textContent) && e.querySelectorAll(".tr-scene").length === 3; })()`), "시간순 장면은 접힌 근거");
+  ok(await click('#tpm [data-act="tr-dirtab"][data-t="k:data"]'), "📊 분류 탭 없음");
+  ok(await ev(`${DET}.querySelectorAll(".tr-dir").length === 1 && ${DET}.textContent.includes("1 / 2가지")`), "분류 탭 거르기 · 개수");
+  await click('#tpm .tr-dir [data-act="tr-fav"][data-id="o4~d0000000002"]');
+  await waitFor(`((window.__fakeDocs()["ct.set/_tplLib"] || {}).data || {}).fav?.["o4~d0000000002"]`, 6000, "유형 ⭐ 서버");
+  await click('#tpm .tr-dir [data-act="tr-rn"][data-id="o4~d0000000002"]');
+  await ev(`(() => { const t = document.getElementById("tpl-rn"); t.focus(); t.value = "숫자 쾅"; t.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await P.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await waitFor(`((window.__fakeDocs()["ct.set/_tplLib"] || {}).data || {}).names?.["o4~d0000000002"] === "숫자 쾅"`, 6000, "유형 이름 서버");
+  ok(await click('#tpm [data-act="tr-dirtab"][data-t="fav"]'), "⭐ 탭 없음");
+  ok(await ev(`[...${DET}.querySelectorAll(".tr-dir b")].map(b => b.textContent).join("|") === "숫자 쾅" && /원래: 숫자 움직임/.test(${DET}.textContent)`), "⭐ 탭 · 내 이름 · 원래 이름");
+  if (process.env.SHOT) writeFileSync(`${process.env.SHOT}/dirs-1280.png`, Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64"));
+  await click('#tpm .setm-x');
+  await ev(`tplAct("tr-open", { dataset: { id: "o5" } }); true`);
+  await click('#tpm [data-act="tr-dirtab"][data-t="all"]');
+  d = await dlg();
+  ok(/연출 유형을 올리지 않아/.test(d.text) && await ev(`${DET}.querySelectorAll(".tr-dir").length === 2 && !${DET}.querySelector('.tr-dir [data-act="tr-fav"]')`), "폴백: 같은 방식 장면 묶음 2장 · ⭐ 없음 — " + d.text.slice(0, 200));
+  ok(/원본에서 2번/.test(d.text) && /얼굴 보며 말하기/.test(d.text), "폴백 묶음 내용");
+  await click('#tpm .setm-x'); ok(!(await dlg()), "닫힘");
+  noErrors();
+});
+
+await test("390 8 ✂️ 구간 창 유형 고르기 → 빌릴 것 · 방향에 연출 방법 · 내 줄 그대로 → 저장 → 빼기", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 390 });
+  await waitFor(`typeof RAW !== "undefined" && RAW.tpl && SETS_LIVE && ${box}`, 10000, "템플릿 칸");
+  ok(await click(`#view section.card[data-sk="R1"] .tr-box [data-act="tr-partedit"]:not([data-i]):not([data-j])`), "＋ 구간 추가 없음");
+  await click('#tpm [data-act="tr-partset"][data-v="본론"]');
+  ok(await click('#tpm [data-act="tr-partpick"]'), "템플릿 고르기");
+  await click('#tpm [data-act="tr-tab"][data-t="all"]');
+  ok(await click('#tpm [data-act="tr-pickuse"][data-id="o4"]'), "o4 넣기");
+  ok(/구간 템플릿 정하기/.test((await dlg() || {}).label || "") && await ev(`${DET}.querySelectorAll('[data-act="tr-dirpick"]').length === 2`), "구간 창에 연출 유형 고르기");
+  await ev(`(() => { const t = document.getElementById("tpp-how"); t.focus(); t.value = "내 말투로"; t.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await click('#tpm [data-act="tr-dirpick"][data-k="d0000000002"]');
+  let v = await ev(`({ what: document.getElementById("tpp-what").value, how: document.getElementById("tpp-how").value, prev: document.getElementById("tpp-prev").textContent })`);
+  ok(v.what === "🎬 숫자 움직임 — 숫자·비교로 설득하기" && /^🎬 연출 방법 — 「숫자 움직임」 인포그래픽 큰 숫자/.test(v.how) && /\n내 말투로$/.test(v.how) && /🎬 숫자 움직임/.test(v.prev), "채움: " + JSON.stringify(v));
+  await click('#tpm [data-act="tr-dirpick"][data-k="d0000000001"]');
+  v = await ev(`({ what: document.getElementById("tpp-what").value, how: document.getElementById("tpp-how").value })`);
+  ok(v.what === "🎬 현장 기록 · 미디엄 — 현장 분위기 보여 주기" && v.how.split("\n").length === 2 && /「현장 기록 · 미디엄」 방식 현장 기록/.test(v.how) && /내 말투로/.test(v.how), "바꾸기: " + JSON.stringify(v));
+  const wd = await wide(); ok(wd.sw <= wd.W, `가로 넘침 ${wd.sw}>${wd.W}`); ok(!wd.small.length, "44px 아래 단추: " + wd.small.join(" / "));
+  if (process.env.SHOT) writeFileSync(`${process.env.SHOT}/part-dir-390.png`, Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64"));
+  await click('#tpm [data-act="tr-partsave"]');
+  await waitFor(`(((window.__fakeDocs()["ct.set/t1"] || {}).data.tplApply || {}).R1 || {}).parts?.[0]?.dir`, 6000, "구간 저장");
+  let r = await R1(); ok(r.parts[0].part === "본론" && r.parts[0].id === "o4" && r.parts[0].dir.key === "d0000000001" && /🎬 연출 방법/.test(r.parts[0].how) && /내 말투로/.test(r.parts[0].how), "저장 값: " + JSON.stringify(r.parts));
+  ok(/🎬 현장 기록 · 미디엄/.test(await ev(`${box}.querySelector(".tr-part.saved").textContent`)), "구간 줄에 고른 연출");
+  await click('#view .tr-part.saved [data-act="tr-partedit"]');
+  ok(await ev(`${DET}.querySelector('[data-act="tr-dirpick"][data-k="d0000000001"]').getAttribute("aria-pressed") === "true"`), "다시 열면 고른 유형 표시");
+  await click('#tpm [data-act="tr-dirpick"][data-k="d0000000001"]');
+  v = await ev(`({ what: document.getElementById("tpp-what").value, how: document.getElementById("tpp-how").value })`);
+  ok(v.what === "" && v.how === "내 말투로", "빼기: 자동 글만 빠짐 " + JSON.stringify(v));
+  await click('#tpm [data-act="tr-close"]');
+  noErrors();
+});
+
+await test("1280 9 구간 🔄 → 자세히 보기 「＋ 이 구간에 이 연출」 → 구간 창 채움 → 저장", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 1280 });
+  await waitFor(`typeof RAW !== "undefined" && RAW.tpl && SETS_LIVE && ${box}`, 10000, "템플릿 칸");
+  ok(await click('#view .tr-part [data-act="tr-partswap"][data-j="0"]'), "🔄 템플릿 바꾸기 없음");
+  await click('#tpm [data-act="tr-tab"][data-t="all"]');
+  ok(await click('#tpm .tr-pk [data-act="tr-open"][data-id="o4"]'), "o4 자세히 보기");
+  ok(await click('#tpm [data-act="tr-diruse"][data-k="d0000000002"]'), "＋ 이 구간에 이 연출 없음");
+  const v = await ev(`({ label: ${DET}.getAttribute("aria-label"), what: document.getElementById("tpp-what").value, how: document.getElementById("tpp-how").value })`);
+  ok(/구간 템플릿 정하기/.test(v.label) && v.what === "🎬 숫자 움직임 — 숫자·비교로 설득하기" && /^🎬 연출 방법 — 「숫자 움직임」/.test(v.how) && /손실을 묻는다/.test(v.how), "채운 구간 창: " + JSON.stringify(v));
+  await click('#tpm [data-act="tr-partsave"]');
+  await waitFor(`(((window.__fakeDocs()["ct.set/t1"] || {}).data.tplApply || {}).R1 || {}).parts?.[0]?.dir`, 6000, "구간 저장");
+  const r = await R1(); ok(r.parts[0].part === "훅" && r.parts[0].id === "o4" && r.parts[0].dir.key === "d0000000002", "저장: " + JSON.stringify(r.parts));
   noErrors();
 });
 
