@@ -336,10 +336,10 @@
     if (P === R && fresh) { R.shut = false; S.dayShowOrig = false; dayRevJump(); }
     if (P === R && (R.status === "wait" ? R.seq == null || !dayPlanCtl : R.status === "ready" && R.local && !dayPlanTouched(R) && R.ctxSig !== dayCtxSig())) dayPropose(true, "", true);
   }
-  /* 처음 들어올 때 — 지난 스크롤 위치 복원보다 이 칸이 먼저, 위 고정 단추 아래(scroll-margin)에.
-     2026-12-19 오늘 루틴이 첫 카드 — 그냥 들어올 때(#today)는 루틴을 뛰어넘지 않는다. 주소로 이 칸을 부를 때(#today/day)만 내려간다 */
+  /* 처음 들어올 때 — 지난 스크롤 위치 복원보다 이 칸이 먼저. 그냥 들어올 때(#today = ▶ 진행 칸)는 진행 칸에 「말 입력 정리 대기」 한 줄로 알리고,
+     ✍ 기록 칸(#today/day)일 때만 탭 줄이 보이게 맞춘다 (2026-12-23 오늘 실행 안쪽 탭) */
   function dayRevJump() {
-    var go = function () { if (S.tab !== "today" || !S.dayRev || S.dayRev.shut || location.hash !== "#today/day") return; dayStopRestore(); var el = document.getElementById("today-day"); if (el) el.scrollIntoView({ block: "start" }); };
+    var go = function () { if (S.tab !== "today" || !S.dayRev || S.dayRev.shut || location.hash !== "#today/day") return; dayStopRestore(); tdPaneTop(); };
     setTimeout(go, 0); setTimeout(go, 150);
   }
   function dayRevOpen() {
@@ -661,18 +661,20 @@
     var g = dayGo(cur), t = dayTask(cur), n = t && !cur.part && nextOf(t);
     var h = '<div class="dq-now dq-tx" aria-label="지금 할 일"><p class="small muted">' + (cur.state === "doing" ? "▶ 지금 하는 중" + (cur.startedAt ? " · " + esc(whenKo(cur.startedAt)) + " 시작" : "") : "☀️ 지금 할 일") + "</p>";
     h += '<b class="stept">' + esc(noT(cur.text)) + "</b>";
-    var m = dayMeta(Object.assign({}, cur, { part: "" })); h += '<p class="dq-meta">' + m + "</p>";
-    if (cur.part) h += '<p class="small stepd"><b>▶ 오늘 할 부분</b> ' + esc(cur.part) + "</p>";
-    else if (n && n.tx && !n.all) h += '<p class="small stepd"><b>▶ 다음</b> ' + esc(noT(n.tx)) + "</p>";
+    /* 시작 · 완료 단추를 제목 바로 아래 — 설명(어디 · 오늘 할 부분 · 다음)이 길어도 첫 화면에서 바로 누른다 (2026-12-23 진행 칸 맨 위) */
+    var m = dayMeta(Object.assign({}, cur, { part: "" })), desc = '<p class="dq-meta">' + m + "</p>";
+    if (cur.part) desc += '<p class="small stepd"><b>▶ 오늘 할 부분</b> ' + esc(cur.part) + "</p>";
+    else if (n && n.tx && !n.all) desc += '<p class="small stepd"><b>▶ 다음</b> ' + esc(noT(n.tx)) + "</p>";
     h += '<div class="row dq-acts">';
+    /* ▶ 시작 · ✓ 완료를 먼저 나란히 — 앱 링크 이름이 길어도 두 단추는 첫 줄 (2026-12-23 320×640 검수) */
     if (cur.state !== "doing") h += '<button type="button" class="btn primary" data-act="daystart" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">▶ 시작</button>";
+    h += '<button type="button" class="btn" data-act="daydone" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">✓ 완료</button>";
     if (t && !g) h += goBtn(taskApp(t), t, "", "에서 진행 →");
     if (g) h += '<a class="btn' + (cur.state === "doing" ? " primary" : "") + '" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>";
-    h += '<button type="button" class="btn" data-act="daydone" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">✓ 완료</button>";
     h += '<button type="button" class="btn quiet" data-act="daylater" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">⏭ 미루기</button>";
     h += '<button type="button" class="btn quiet" data-act="daynext" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">다음 →</button>";
     h += '<button type="button" class="btn quiet" data-act="daymore" data-id="' + esc(cur.id) + '" aria-expanded="' + !!(S.dayMore && S.dayMore[cur.id]) + '" aria-label="' + esc(cur.text) + ' 더 보기">⋯</button>';
-    return h + "</div></div>";
+    return h + "</div>" + desc + "</div>";
   }
   function dayRow(x, i, w, curId) {
     var on = !!(S.dayMore && S.dayMore[x.id]), ed = S.dayEdit === x.id, g = dayGo(x), t = dayTask(x), st = x.state || "todo";
@@ -939,66 +941,85 @@
       '<button type="button" class="btn quiet" data-act="dayp-cancel"' + (busy ? " disabled" : "") + ">" + (rev ? "접기" : "닫기") + "</button></div></div>";
     return h + "</div>";
   }
-  /* 🗓 오늘 하루(#today-day) — 세 칸으로 나눈다 (2026-12-20 동욱 「내가 바로 기록하는 칸 · 아침에 우선순위로 넣어준 칸 · 진행하는 칸 분류별로」)
-     ✍ 바로 기록(#today-write: 할 일 말하기 · 적기 → 검토 → 확인한 것만 · 기록 칸 바로 쓰기) · ☀️ 아침 추천(#today-pick: 아침 제안 + 우선순위 추천, 이유와 「오늘에 담기」)
-     · ▶ 진행(#today-run: 지금 할 일 · 오늘 담은 일 시작 · 완료 · 미루기). 폰은 이 순서로 한 줄, 컴퓨터(넓은 화면)는 왼쪽 기록 · 추천 / 오른쪽 진행.
-     빈 진행 칸에서도 추천은 추천 칸에만 표시 */
-  function daySection() {
-    dayAuto();
+  /* 🗓 오늘 하루(#today-day) — 세 칸 (2026-12-20 동욱 「내가 바로 기록하는 칸 · 아침에 우선순위로 넣어준 칸 · 진행하는 칸 분류별로」)
+     2026-12-23 동욱 「탭을 누르면 바로 전환 · 스크롤해서 확인하는 UX/UI 지양」 — 세 칸을 한 화면에 쌓지 않고 오늘 실행 안쪽 탭이 고른 칸 하나만 그린다(home-today.js tdPane).
+     pane = "run"(▶ 진행 #today-run: 지금 할 일 · 오늘 담은 일 · 어제 못 한 일) · "day"(✍ 바로 기록 #today-write: 할 일 말하기 · 적기 → 검토 → 확인한 것만 · 기록 칸 바로 쓰기)
+     · "pick"(☀️ 아침 추천 #today-pick: 아침 제안 + 우선순위 추천, 이유와 「오늘에 담기」). 담기 전 추천은 추천 칸에만 */
+  function dayPaneLink(p, label) { return '<a href="' + (p === "run" ? "#today/run" : "#today/" + p) + '" data-act="tdpane" data-p="' + p + '">' + label + "</a>"; }
+  function dayMsgHtml(pane) {
+    if (!S.dayMsg || !S.dayMsg.t) return "";
+    if (!S.dayMsg.pane) S.dayMsg.pane = pane;   /* 알림은 처음 보인 칸에만 — 기록 칸의 받아쓰기 알림이 ▶ 진행 맨 위를 밀어내지 않게 */
+    if (S.dayMsg.pane !== pane) return "";
+    return '<p class="small dq-msg' + (S.dayMsg.err ? " err" : "") + '" role="status">' + esc(S.dayMsg.t) + (S.dayMsg.undo && S.dayUndo ? ' <button type="button" class="more" data-act="dayundo">되돌리기</button>' : "") +
+      (pane === "pick" && !S.dayMsg.err ? " · " + dayPaneLink("run", "▶ 진행 보기 →") : "") + "</p>";
+  }
+  function daySection(pane) {
+    pane = pane || "run";
     var H = dayHeldMap(), RV = S.dayRev;
     var w = S.db && !S.readOnly, items = dayItems().filter(function (x) { return !H[x.id]; }), pend = items.filter(dayPend), done = items.filter(function (x) { return x.state === "done"; }), later = items.filter(function (x) { return x.state === "later"; });
-    var cur = dayCur(), R = S.main ? dayRecs() : { list: [], back: 0, skipped: [] }, yd = dayY(), d = dayOf(), P = S.dayPlan;
-    var h = '<section class="dayp dayz" id="today-day" aria-label="오늘 하루 — 바로 기록 · 아침 추천 · 진행"><div class="dz-grid"><div class="dz-col">';
-    /* ✍ 바로 기록 */
-    h += '<div class="card dz dz-write" id="today-write" role="region" aria-labelledby="dzw-h"><div class="dz-h"><h2 id="dzw-h"><span aria-hidden="true">✍</span> 바로 기록</h2>' +
-      '<p class="small muted">' + (RV ? "전에 말로 넣은 줄을 정리한 제안이에요 — 확인한 것만 오늘에 남아요" : "할 일을 말하거나 적으면 계획으로 정리해 보여 줘요 — 확인한 것만 저장돼요") + "</p></div>";
-    /* 예전 말 입력 정리는 이 칸 맨 위 — 열려 있으면 검토, 닫았으면 제안 요약 */
-    if (RV) h += P === RV && !RV.shut ? dayPlanHtml(w) : dayRevSum(w);
-    h += '<div class="dq-in"><label class="sr" for="day-input">오늘 할 일 말하기</label>' +
-      (S.dayListen ? '<p class="small dq-live" role="status">🎤 듣고 있어요 — 다 말씀하시면 <b>「✓ 말 끝 · 정리하기」</b>를 누르세요</p>' : "") +
-      '<textarea id="day-input" class="grow" data-day="1" rows="2" enterkeyhint="done" placeholder="' + (items.length ? "✍ 음성이나 글로 더 넣거나 고치기 — 예: 5시에 장보기, 광고 메타 소재 만들기, 운동은 빼" : "✍ 음성으로 말하거나 적기 — 예: 오늘은 광고 3채널 소재 만들고, AI 실습 하나 끝내고, 저녁에 장보기") + '">' + esc(S.dayDraft || "") + "</textarea>" +
-      '<div class="row dq-inb">' + dayMic() + '<button type="button" class="btn' + (S.dayListen ? " quiet" : " primary") + '" data-act="daysay"' + (P && (P.status === "wait" || P.status === "applying") && !(P === RV && RV.shut) ? " disabled" : "") + ">" + (P && P !== RV ? "새로 정리" : "계획 정리") + "</button></div></div>";
-    if (S.dayMsg && S.dayMsg.t) h += '<p class="small dq-msg' + (S.dayMsg.err ? " err" : "") + '" role="status">' + esc(S.dayMsg.t) + (S.dayMsg.undo && S.dayUndo ? ' <button type="button" class="more" data-act="dayundo">되돌리기</button>' : "") + "</p>";
-    if (P && P !== RV) h += dayPlanHtml(w);
-    var rl = P || RV ? [] : dayRedoList();
-    if (rl.length) h += '<p class="small dq-redo">말로 넣은 줄 ' + rl.length + "개(아직 시작 전) — 잘못 나뉘었으면 원문으로 다시 검토할 수 있어요 <button type=\"button\" class=\"btn quiet\" data-act=\"dayredo\">🔁 다시 정리</button></p>";
-    h += dayWriteRows();
-    h += "</div>";
-    /* ☀️ 아침 추천 · 우선순위 */
-    var recs = R.list, nTop = pend.length ? 3 : DAY_REC_N, top = recs.slice(0, nTop), rest = recs.slice(nTop), MO = dayMoRows(), moN = recs.filter(function (r) { return r.mo; }).length;
-    h += '<div class="card dz dz-pick" id="today-pick" role="region" aria-labelledby="dzp-h"><div class="dz-h"><div class="progress-row"><h2 id="dzp-h"><span aria-hidden="true">☀️</span> 아침 추천 · 우선순위</h2>' + (recs.length ? '<span class="pill accent dz-n">' + recs.length + "</span>" : "") + "</div>" +
-      '<p class="small muted dz-src">' + (MO.mo ? "아침 제안 " + esc(MO.up ? "올림 ✓" : "내 답 기다림") + (moN ? " · 아직 안 담은 " + moN + "개 맨 위" : " · 더 담을 제안 없음") + " · " : "아침 제안 아직 없음 · ") + "중요도·진행 상태·기한을 반영했어요. " + '<a href="#today/morning">아침 제안 전체 →</a></p>' +
-      (MO.mo && MO.mo.coach ? '<p class="small dz-coach">' + esc(MO.mo.coach) + "</p>" : "") + "</div>";
-    if (recs.length) {
-      h += '<ol class="dq dq-recs">' + top.map(function (r) { return dayRecRow(r, w); }).join("") + "</ol>";
-      if (rest.length) h += foldHtml("dayRest", "추천 더 보기 <span class=\"pill\">" + rest.length + "</span>", '<ol class="dq dq-recs">' + rest.map(function (r) { return dayRecRow(r, w); }).join("") + "</ol>", { flat: true });
-    } else if (S.main) h += '<p class="small muted dz-empty">' + (R.back ? "지금 추천할 일이 없어요 — 추천에서 뺀 일 " + R.back + "개는 아래에서 열 수 있어요." : pend.length ? "추천할 일을 다 담았어요 — ▶ 진행에서 이어 가세요." : "열린 태스크가 없어요 — ✍ 바로 기록에 오늘 할 일을 말해 주세요.") + "</p>";
-    else h += '<p class="small muted dz-empty" role="status">태스크를 불러오는 중이에요…</p>';
-    if (!dayItems().length && !moN && S.main) {
-      var step = stepCard(S.main);
-      if (step) h += recs.length ? foldHtml("dayStep", "추천 근거와 앱 바로가기", step, { flat: true }) : step;
+    var cur = dayCur(), yd = dayY(), d = dayOf(), P = S.dayPlan;
+    var h = '<section class="dayp dayz" id="today-day" data-pane="' + pane + '" aria-label="' + (pane === "day" ? "바로 기록" : pane === "pick" ? "아침 추천 · 우선순위" : "진행 — 오늘 담은 일") + '">';
+    if (pane === "day") {
+      /* ✍ 바로 기록 */
+      h += '<div class="card dz dz-write" id="today-write" role="region" aria-labelledby="dzw-h"><div class="dz-h"><h2 id="dzw-h"><span aria-hidden="true">✍</span> 바로 기록</h2>' +
+        '<p class="small muted">' + (RV ? "전에 말로 넣은 줄을 정리한 제안이에요 — 확인한 것만 오늘에 남아요" : "할 일을 말하거나 적으면 계획으로 정리해 보여 줘요 — 확인한 것만 저장돼요") + "</p></div>";
+      /* 예전 말 입력 정리는 이 칸 맨 위 — 열려 있으면 검토, 닫았으면 제안 요약 */
+      if (RV) h += P === RV && !RV.shut ? dayPlanHtml(w) : dayRevSum(w);
+      h += '<div class="dq-in"><label class="sr" for="day-input">오늘 할 일 말하기</label>' +
+        (S.dayListen ? '<p class="small dq-live" role="status">🎤 듣고 있어요 — 다 말씀하시면 <b>「✓ 말 끝 · 정리하기」</b>를 누르세요</p>' : "") +
+        '<textarea id="day-input" class="grow" data-day="1" rows="2" enterkeyhint="done" placeholder="' + (items.length ? "✍ 음성이나 글로 더 넣거나 고치기 — 예: 5시에 장보기, 광고 메타 소재 만들기, 운동은 빼" : "✍ 음성으로 말하거나 적기 — 예: 오늘은 광고 3채널 소재 만들고, AI 실습 하나 끝내고, 저녁에 장보기") + '">' + esc(S.dayDraft || "") + "</textarea>" +
+        '<div class="row dq-inb">' + dayMic() + '<button type="button" class="btn' + (S.dayListen ? " quiet" : " primary") + '" data-act="daysay"' + (P && (P.status === "wait" || P.status === "applying") && !(P === RV && RV.shut) ? " disabled" : "") + ">" + (P && P !== RV ? "새로 정리" : "계획 정리") + "</button></div></div>";
+      h += dayMsgHtml(pane);
+      if (P && P !== RV) h += dayPlanHtml(w);
+      var rl = P || RV ? [] : dayRedoList();
+      if (rl.length) h += '<p class="small dq-redo">말로 넣은 줄 ' + rl.length + "개(아직 시작 전) — 잘못 나뉘었으면 원문으로 다시 검토할 수 있어요 <button type=\"button\" class=\"btn quiet\" data-act=\"dayredo\">🔁 다시 정리</button></p>";
+      h += dayWriteRows();
+      return h + "</div></section>";
     }
-    if (R.back) h += '<div class="small muted dq-back">' + foldHtml("daySkip", "추천에서 뺀 일 " + R.back + "개", '<ul class="dq dq-skip">' + (R.skipped || []).map(function (r) {
-      var tk = taskByName(r.key);
-      return '<li class="dq-sk"><button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(r.key) + '"><b>' + esc(r.text) + '</b> <span class="small muted">· ' + esc(r.why) + "</span></button>" + (tk ? dayTkBtn(tk) : "") + "</li>";
-    }).join("") + "</ul>", { flat: true }) + ' <a href="#work/tasks">모든 태스크 →</a></div>';
-    h += "</div></div>";
-    /* ▶ 진행 */
+    if (pane === "pick") {
+      /* ☀️ 아침 추천 · 우선순위 */
+      var R = S.main ? dayRecs() : { list: [], back: 0, skipped: [] };
+      var recs = R.list, nTop = pend.length ? 3 : DAY_REC_N, top = recs.slice(0, nTop), rest = recs.slice(nTop), MO = dayMoRows(), moN = recs.filter(function (r) { return r.mo; }).length;
+      h += '<div class="card dz dz-pick" id="today-pick" role="region" aria-labelledby="dzp-h"><div class="dz-h"><div class="progress-row"><h2 id="dzp-h"><span aria-hidden="true">☀️</span> 아침 추천 · 우선순위</h2>' + (recs.length ? '<span class="pill accent dz-n">' + recs.length + "</span>" : "") + "</div>" +
+        '<p class="small muted dz-src">' + (MO.mo ? "아침 제안 " + esc(MO.up ? "올림 ✓" : "내 답 기다림") + (moN ? " · 아직 안 담은 " + moN + "개 맨 위" : " · 더 담을 제안 없음") + " · " : "아침 제안 아직 없음 · ") + "중요도·진행 상태·기한을 반영했어요. " + '<a href="#today/morning">아침 제안 전체 →</a></p>' +
+        (MO.mo && MO.mo.coach ? '<p class="small dz-coach">' + esc(MO.mo.coach) + "</p>" : "") + "</div>";
+      h += dayMsgHtml(pane);
+      if (recs.length) {
+        h += '<ol class="dq dq-recs">' + top.map(function (r) { return dayRecRow(r, w); }).join("") + "</ol>";
+        if (rest.length) h += foldHtml("dayRest", "추천 더 보기 <span class=\"pill\">" + rest.length + "</span>", '<ol class="dq dq-recs">' + rest.map(function (r) { return dayRecRow(r, w); }).join("") + "</ol>", { flat: true });
+      } else if (S.main) h += '<p class="small muted dz-empty">' + (R.back ? "지금 추천할 일이 없어요 — 추천에서 뺀 일 " + R.back + "개는 아래에서 열 수 있어요." : pend.length ? "추천할 일을 다 담았어요 — " + dayPaneLink("run", "▶ 진행") + "에서 이어 가세요." : "열린 태스크가 없어요 — " + dayPaneLink("day", "✍ 기록") + "에 오늘 할 일을 말해 주세요.") + "</p>";
+      else h += '<p class="small muted dz-empty" role="status">태스크를 불러오는 중이에요…</p>';
+      if (!dayItems().length && !moN && S.main) {
+        var step = stepCard(S.main);
+        if (step) h += recs.length ? foldHtml("dayStep", "추천 근거와 앱 바로가기", step, { flat: true }) : step;
+      }
+      if (R.back) h += '<div class="small muted dq-back">' + foldHtml("daySkip", "추천에서 뺀 일 " + R.back + "개", '<ul class="dq dq-skip">' + (R.skipped || []).map(function (r) {
+        var tk = taskByName(r.key);
+        return '<li class="dq-sk"><button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(r.key) + '"><b>' + esc(r.text) + '</b> <span class="small muted">· ' + esc(r.why) + "</span></button>" + (tk ? dayTkBtn(tk) : "") + "</li>";
+      }).join("") + "</ul>", { flat: true }) + ' <a href="#work/tasks">모든 태스크 →</a></div>';
+      return h + "</div></section>";
+    }
+    /* ▶ 진행 — 맨 위가 지금 할 일 카드(시작 · 완료 · 앱에서 진행), 그 아래 오늘 담은 일, 어제 못 한 일은 목록 뒤 */
     var allN = items.length - later.length;
-    h += '<div class="dz-col dz-side"><div class="card dz dz-run" id="today-run" role="region" aria-labelledby="dzr-h"><div class="dz-h"><div class="progress-row"><h2 id="dzr-h"><span aria-hidden="true">▶</span> 진행</h2>' +
+    h += '<div class="card dz dz-run" id="today-run" role="region" aria-labelledby="dzr-h"><div class="dz-h' + (pend.length ? " dz-has" : "") + '"><div class="progress-row"><h2 id="dzr-h"><span aria-hidden="true">▶</span> 진행</h2>' +
       (items.length ? '<span class="pill' + (done.length === allN && done.length ? " good" : " accent") + '">✓ ' + done.length + "/" + allN + "</span>" : "") + "</div>" +
-      '<p class="small muted">오늘 담은 일 — ▶ 시작 · ✓ 완료 · ⏭ 미루기</p></div>';
+      (pend.length ? "" : '<p class="small muted">오늘 담은 일 — ▶ 시작 · ✓ 완료 · ⏭ 미루기</p>') + "</div>";
+    if (RV && !RV.shut && RV.targets && RV.targets.length) h += '<p class="small dq-held" role="status">🎤 말로 넣은 줄 ' + RV.targets.length + "개가 확인을 기다려요 — 확인 전엔 진행에 안 넣어요 · " + dayPaneLink("day", "✍ 기록에서 확인 →") + "</p>";
+    /* 지금 할 일(하는 중 › 고른 것 › 첫 줄)을 저장 순서와 상관없이 맨 위 — 번호 · ↑↓ · 「다음 →」은 저장 순서 그대로 */
+    var curRow = cur ? pend.filter(function (x) { return x.id === cur.id; })[0] : null, pendV = curRow ? [curRow].concat(pend.filter(function (x) { return x !== curRow; })) : pend;
+    if (pend.length) h += '<ol class="dq dq-list">' + pendV.map(function (x) { return dayRow(x, pend.indexOf(x), w, cur && cur.id); }).join("") + "</ol>";
+    else {
+      var nR = S.main ? dayRecs().list.length : 0;
+      h += '<p class="small muted dz-empty">' + (done.length ? "오늘 담은 일을 다 끝냈어요 — 더 할 일은 " + dayPaneLink("pick", "☀️ 추천" + (nR ? " " + nR + "개" : "")) + "에서 담아요." : "아직 오늘 담은 일이 없어요 — " + dayPaneLink("pick", "☀️ 추천" + (nR ? " " + nR + "개" : "")) + "에서 「오늘에 담기」를 누르거나 " + dayPaneLink("day", "✍ 기록") + "에 말하면 여기서 시작해요.") + "</p>";
+    }
+    h += dayMsgHtml(pane);   /* 알림(완료 · 미루기 · 되돌리기)은 목록 바로 아래 — 지금 할 일 카드를 밀어내지 않게 */
     if (yd && !(d && d.carried)) {
       var left = (yd.items || []).filter(function (x) { return x.state !== "done"; }).filter(function (x) { return !DAYP.best(x.text, items, function (y) { return y.text; }, 0.82); });
       if (left.length) h += '<p class="small dq-carry">어제 못 한 일 ' + left.length + "개 — " + esc(left.slice(0, 3).map(function (x) { return noT(x.text); }).join(", ")) + (left.length > 3 ? " 외" : "") + ' <button type="button" class="btn quiet" data-act="daycarry"' + (w ? "" : " disabled") + ">오늘로 가져오기</button></p>";
     }
-    if (pend.length) h += '<ol class="dq dq-list">' + pend.map(function (x, i) { return dayRow(x, i, w, cur && cur.id); }).join("") + "</ol>";
-    else {
-      h += '<p class="small muted dz-empty">' + (done.length ? "오늘 담은 일을 다 끝냈어요 — 더 할 일은 ☀️ 추천에서 담아요." : "아직 오늘 담은 일이 없어요 — ☀️ 추천에서 「오늘에 담기」를 누르거나 ✍ 바로 기록에 말하면 여기서 시작해요.") + "</p>";
-    }
     if (done.length || later.length) h += foldHtml("dayDone", (done.length ? "끝낸 것 " + done.length : "") + (done.length && later.length ? " · " : "") + (later.length ? "미룬 것 " + later.length : ""), '<ol class="dq">' + later.concat(done).map(function (x, i) { return dayRow(x, i, w, ""); }).join("") + "</ol>", { flat: true });
     if (S.db && !S.dayReady && S.dbState === "ok") h += '<p class="small muted">오늘 하루를 서버에서 읽는 중 — 읽기 전엔 저장하지 않아요</p>';
-    return h + "</div></div></div></section>";
+    return h + "</div></section>";
   }
   /* ✍ 바로 기록 칸 아래 — 쓰는 기록 칸(QnA · 저널 · 식단 …)으로 바로 가기. 칸은 오늘 루틴 카드 안 그 자리(writerow — 「그 밖의 기록」 접기면 펼침) */
   function dayWriteRows() {
@@ -1015,15 +1036,15 @@
   function dayById(next, id) { return (next.items || []).filter(function (x) { return x.id === id; })[0] || null; }
   function dayRecByKey(k) { return dayRecs().list.filter(function (r) { return r.key === k; })[0] || null; }
   function dayAddRec(k, start) {
-    var r = dayRecByKey(k); if (!r) return;
-    dayWrite(function (next) {
+    var r = dayRecByKey(k); if (!r) return false;
+    return dayWrite(function (next) {
       var Ha = dayHeldMap();
       if (r.t && next.items.some(function (x) { return x.task === r.t.key && x.state !== "done" && !Ha[x.id]; })) { S.dayMsg = { t: "이미 오늘에 있어요: " + r.text }; return false; }   /* 다른 기기에서 먼저 넣음 */
       var x = dayNew({ text: r.text, time: r.time || "" }, r.t || null, "추천");
       var pend = next.items.filter(dayPend);
       next.items.splice(start ? (pend.length ? next.items.indexOf(pend[0]) : next.items.length) : next.items.length, 0, x);
       if (start) dayStartIn(next, x);
-    }, { undo: true, msg: { t: (start ? "시작: " : "넣음: ") + r.text, undo: true } }) || render();
+    }, { undo: true, msg: { t: (start ? "시작: " : "넣음: ") + r.text, undo: true } }) || (render(), false);
   }
   var dayRec0 = null;
   function dayMicGo() {
@@ -1086,11 +1107,8 @@
     S.dayMsg = { t: "음성 입력을 취소했어요 — 글은 입력 칸에 남아 있어요" };
     render();
   }
-  function dayQuickMic() {
-    dayStopRestore();
-    if (typeof tdCur === "function" && tdCur() !== "today") tdGo("today", false);
-    var sec = document.getElementById("today-day");
-    if (sec) sec.scrollIntoView({ block: "start" });
+  function dayQuickMic() {   /* 위 「🎤 오늘 할 일 말하기」 — 어느 칸에서든 ✍ 기록 칸으로 바꾼 뒤 듣기(듣는 중이면 그 자리에서 끝내기) */
+    if (!(S.tab === "today" && tdCur() === "today" && tdPane() === "day")) tdPaneGo("day", null, { noFocus: true });
     dayMicGo();
   }
   function dayMicSay(txt) {
@@ -1110,7 +1128,7 @@
     if (act === "daytk") { dayAddTask(k); return true; }
     if (act === "dayredo") { dayRedo(); return true; }
     if (act === "daysay") { var el = document.getElementById("day-input"); daySay(el ? el.value : S.dayDraft); return true; }
-    if (act === "dayinput") { var input = document.getElementById("day-input"); if (input) { input.focus({ preventScroll: true }); input.scrollIntoView({block:"center"}); } return true; }
+    if (act === "dayinput") { var input = document.getElementById("day-input"); if (!input) { tdPaneGo("day", null); return true; } if (input) { input.focus({ preventScroll: true }); input.scrollIntoView({block:"center"}); } return true; }
     if (act === "daymic") { dayMicGo(); return true; }
     if (act === "daymic-cancel") { dayMicCancel(); return true; }
     if (act === "dayquickmic") { dayQuickMic(); return true; }
@@ -1121,7 +1139,8 @@
     if (act === "dayed") { S.dayEdit = id; S.dayEdDraft = null; S.dayEdF = null; render(); var ei = document.getElementById("day-ed-" + id); if (ei) { ei.focus(); ei.select(); } return true; }
     if (act === "dayedno") { S.dayEdit = null; S.dayEdDraft = null; S.dayEdF = null; render(); return true; }
     if (act === "dayedsave") { dayEdSave(id); return true; }
-    if (act === "dayadd" || act === "daypick") { dayAddRec(k, act === "daypick"); return true; }
+    if (act === "dayadd") { dayAddRec(k, false); return true; }
+    if (act === "daypick") { if (dayAddRec(k, true) && S.tab === "today" && tdPane() === "pick") tdPaneGo("run"); return true; }   /* ▶ 바로 시작 — 시작한 일이 맨 위인 ▶ 진행 칸으로 */
     if (act === "daydetail") {
       var tk = taskByName(k);
       if (!tk) { S.dayMsg = { t: "이 일이 목록에서 바뀌었어요. 모든 태스크에서 다시 찾아 주세요.", err: true }; render(); return true; }
@@ -1196,19 +1215,8 @@
     window.BRAINY_OWN_RESTORE = true;
     try { window.ANAV.restore(); } finally { window.BRAINY_OWN_RESTORE = old; }
   }
-  function dayHashJump() {
-    if (S.tab !== "today") S.dayRevSeen = false;   /* 다시 들어오면 예전 말 정리를 다시 펼친다 */
-    if (location.hash !== "#today/day" || S.tab !== "today") { S.dayJumped = ""; return; }
-    /* 2026-12-19 — 말 검토가 열려 있어도 주소를 #today/day 로 바꾸면 이 칸으로 (예전엔 열린 검토면 그냥 돌아가 맨 위 루틴에 머묾). 열린 검토일 땐 입력에 초점은 안 줌 */
-    var key = location.hash + "|" + S.dayReady; if (S.dayJumped === key) return; S.dayJumped = key;
-    var go = function () {
-      if (location.hash !== "#today/day") return;
-      dayStopRestore();
-      var sec = document.getElementById("today-day"); if (!sec) return; sec.scrollIntoView({ block: "start" });
-      if (S.dayRev && !S.dayRev.shut) return;
-      var el = document.getElementById("day-input"); if (el && document.activeElement !== el && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) el.focus({ preventScroll: true });
-    };
-    setTimeout(go, 0); setTimeout(go, 120);
+  function dayHashJump() {   /* 주소 #today/day 로 들어올 때 칸 맞춤 · 초점은 tdHashJump(home-today.js)가 맡는다 — 여기선 다시 들어올 때 예전 말 정리를 다시 펼칠 표시만 */
+    if (S.tab !== "today") S.dayRevSeen = false;
   }
 
   /* ---------- 📅 프로젝트에서 오늘로 고르기 (#work/p/<이름>, 2026-12-18 동욱 「태스크를 여기서도 선별해서 오늘거로 넣을 수 있도록」) ----------
@@ -1278,8 +1286,8 @@
     var inM = dayPkIn(), n = list.filter(function (t) { return inM[t.key]; }).length, w = S.db && !S.readOnly;
     var M = S.dpkMsg && S.dpkMsg.proj === name ? S.dpkMsg : null, h = "";
     h += '<div class="dpk-bar"><button type="button" class="btn primary dpk-go" data-act="daypkopen" data-key="' + esc(name) + '" data-v="' + esc(name) + '" aria-expanded="false"' + (w ? "" : " disabled") + ">📅 오늘 할 일 고르기</button>" +
-      '<a class="btn quiet dpk-see" href="#today/day">' + (n ? "오늘에 담긴 것 " + n + " · " : "") + "오늘 보기 →</a></div>";
-    if (M) h += '<p class="dq-msg dpk-msg' + (M.err ? " err" : "") + '" role="status">' + esc(M.t) + (M.undo && S.dayUndo === M.undo ? ' <button type="button" class="btn quiet" data-act="daypkundo">되돌리기</button>' : "") + (!M.err ? ' <a href="#today/day">오늘 보기 →</a>' : "") + "</p>";
+      '<a class="btn quiet dpk-see" href="#today/run">' + (n ? "오늘에 담긴 것 " + n + " · " : "") + "오늘 보기 →</a></div>";
+    if (M) h += '<p class="dq-msg dpk-msg' + (M.err ? " err" : "") + '" role="status">' + esc(M.t) + (M.undo && S.dayUndo === M.undo ? ' <button type="button" class="btn quiet" data-act="daypkundo">되돌리기</button>' : "") + (!M.err ? ' <a href="#today/run">오늘 보기 →</a>' : "") + "</p>";
     return h;
   }
   function dayPkHtml(K) {
@@ -1397,15 +1405,15 @@
   function dayTkBtn(t, o) {
     o = o || {}; if (!t) return "";
     var st = stLive(t), x = dayPkIn()[t.key], nm = noT(t.title);
-    if (x) return o.big ? '<p class="small tkday-in"><span class="pill good">📅 ' + esc(DPK_IN[x.state] || "오늘에 있음") + '</span> <a href="#today/day">오늘 보기 →</a></p>'
-      : '<a class="tkday on" href="#today/day" aria-label="' + esc(nm) + " " + esc(DPK_IN[x.state] || "오늘에 있음") + ' · 오늘 보기">📅 오늘</a>';
+    if (x) return o.big ? '<p class="small tkday-in"><span class="pill good">📅 ' + esc(DPK_IN[x.state] || "오늘에 있음") + '</span> <a href="#today/run">오늘 보기 →</a></p>'
+      : '<a class="tkday on" href="#today/run" aria-label="' + esc(nm) + " " + esc(DPK_IN[x.state] || "오늘에 있음") + ' · 오늘 보기">📅 오늘</a>';
     if (st === "done" || st === "hold") return "";   /* 안 열린 광고 과는 담을 수 있음 — 계획만, 「앞 과 먼저」 안내 */
     var w = S.db && !S.readOnly, busy = !!(S.dayAdding && S.dayAdding[t.key]), lk = adBlock(t);
     return (o.big && lk ? '<p class="small muted tkday-lk"><span class="pill warn">앞 과 먼저</span> 담으면 오늘 계획에만 올라가요 — 과는 앞 과를 끝내야 열려요</p>' : "") + '<button type="button" class="' + (o.big ? "btn tkday-big" : "tkday") + '" data-act="daytk" data-k="' + esc(t.key) + '" aria-label="' + esc(nm) + ' 오늘에 담기"' + (w && !busy ? "" : " disabled") + ">" + (busy ? "담는 중…" : o.big ? "📅 오늘에 담기" : "＋ 오늘") + "</button>";
   }
   function dayTkMsg(t) {
     var M = S.tkDayMsg; if (!M || !t || M.k !== t.key) return "";
-    return '<p class="dq-msg tkday-msg' + (M.err ? " err" : "") + '" role="status">' + esc(M.t) + (M.undo && S.dayUndo === M.undo ? ' <button type="button" class="btn quiet" data-act="daypkundo">되돌리기</button>' : "") + (!M.err ? ' <a href="#today/day">오늘 보기 →</a>' : "") + "</p>";
+    return '<p class="dq-msg tkday-msg' + (M.err ? " err" : "") + '" role="status">' + esc(M.t) + (M.undo && S.dayUndo === M.undo ? ' <button type="button" class="btn quiet" data-act="daypkundo">되돌리기</button>' : "") + (!M.err ? ' <a href="#today/run">오늘 보기 →</a>' : "") + "</p>";
   }
   function dayAddTask(k) {
     var t = k ? tasksAll().filter(function (x) { return x.key === k; })[0] : null;   /* 열쇠 그대로 — 이름 비슷한 것으로 바꾸지 않는다 */

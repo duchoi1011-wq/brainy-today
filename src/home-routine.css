@@ -1,8 +1,8 @@
 /* ---------- 🔁 오늘 루틴 (home-today.js routineSection · RTN, 2026-12-19) — 오늘 탭 첫 카드: 오늘 루틴(기록 루틴 + 내 루틴, 시간 순) · 그 밖의 기록(접힘) · 루틴 관리 ---------- */
 #today-checks { scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }   /* 주소 #today/routine 으로 올 때 위 고정 단추 아래에 */
+#today-checks.rt, #today-checks .rt-due { grid-template-columns: minmax(0, 1fr); }   /* .section 은 grid — 안쪽 긴 줄(관리 칸 · 요일 칩)이 칸을 화면보다 넓혀 320 에서 고리 · 체크가 잘렸음 */
+#today-checks .progress-row > div:first-child { flex: 1 1 auto; min-width: 0; }   /* 글이 길어도 고리(n/m)가 화면 밖으로 안 밀리게 */
 #today-checks.rt h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); margin: 0; }   /* 공통 h2(13px 회색)보다 또렷하게 — 첫 카드 제목 */
-.rt-skip { white-space: nowrap; display: inline-block; color: var(--accent); font-weight: 600; }
-@media (pointer: coarse) { .rt-skip { padding: 12px 0; } }   /* 폰에서 누를 곳 44px 가까이 */
 .rt-mine { display: grid; gap: 8px; margin-top: 12px; min-width: 0; }
 .rt-mine h3 { margin: 0; font-size: 15px; }
 .rt-mine p { margin: 0; }

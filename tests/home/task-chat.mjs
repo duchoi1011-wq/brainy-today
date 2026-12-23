@@ -208,8 +208,8 @@ await test(1, "폰 390 — 업무 순서 · 대화 단추는 긴 기준 위 · �
     if (prev) { prev.innerHTML = ph + ph + ph; hs.push(Math.round(d.getBoundingClientRect().height)); prev.innerHTML = ph; }
     fin.innerHTML = keep; return hs; })()`);
   ok(same.every(h => h === o.dn), "속 글 · 앞 내용에 따라 접힌 높이가 바뀜: " + same.join(",") + " / " + o.dn);
-  /* 오늘 탭 — 접기 하나만 담은 카드(C·D · 보류)는 머리줄 + 얇은 여백, 접기 머리는 44px */
-  await home("#today");
+  /* 오늘 탭 — 접기 하나만 담은 카드(C·D · 보류)는 머리줄 + 얇은 여백, 접기 머리는 44px · A·B 태스크는 ☀️ 추천 탭(2026-12-23 안쪽 탭) */
+  await home("#today/pick");
   const td = await ev(`(() => ({ cards: [...document.querySelectorAll('.card.fcard')].filter(c => c.querySelector(':scope > .fold:not(.open)')).map(c => [Math.round(c.getBoundingClientRect().height), Math.round(c.querySelector(':scope > .fold > .fhead').getBoundingClientRect().height)]),
     heads: [...document.querySelectorAll('.fold.flat > .fhead')].filter(x => x.offsetParent).map(x => Math.round(x.getBoundingClientRect().height)), doc: document.documentElement.scrollWidth }))()`);
   ok(td.cards.length >= 1 && td.cards.every(([c, h]) => h >= 44 && c >= 46 && c <= 52), "오늘 접힌 카드 겉 높이(46~52): " + JSON.stringify(td.cards));

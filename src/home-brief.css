@@ -22,8 +22,12 @@
 .td-panel .card > .progress-row h2, .td-panel > .progress-row h2 { font-size: 16px; color: var(--ink); letter-spacing: -0.01em; }
 .td-empty { display: grid; gap: 8px; }
 .td-empty h2 { font-size: 16px; color: var(--ink); letter-spacing: -0.01em; }
-/* 오늘 실행 바로가기 줄 — 루틴 · 기록 · 추천 · 진행 (주소 #today/routine · day · pick · run) */
+/* 오늘 실행 안쪽 탭 — 진행 · 루틴 · 기록 · 추천 (주소 #today · #today/routine · day · pick, 2026-12-23 실제 탭: 누르면 아래 칸 내용이 제자리에서 바뀜) */
 .td-jump { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.tj[aria-selected="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.tj[aria-selected="true"] .tj-n { color: inherit; opacity: .85; }
+.td-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }   /* minmax(0) — 긴 줄이 칸을 화면보다 넓히지 않게(320 에서 루틴 고리가 잘렸음) */
+.td-pane > * { margin-top: 0; margin-bottom: 0; }
 .tj { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; text-align: center; }
 .tj:hover { border-color: var(--accent); }
 .tj:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -34,6 +38,12 @@
 .td-more-h { margin: 10px 0 -4px; font-size: 15px; color: var(--ink); letter-spacing: -0.01em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .td-more-h .small { font-weight: 500; }
 @media (pointer: coarse), (max-width: 600px) {
+  /* 폰 첫 화면 — 고른 칸의 첫 단추(지금 할 일 시작 · 완료 · 첫 루틴 체크)가 아래 고정 탭 위에 오게 위쪽을 줄인다 (2026-12-23 320×640) */
+  .td-jump .tj { min-height: 46px; padding: 4px 2px; gap: 0; }
+  .td-pane .dz-run > .dz-h.dz-has { display: none; }
+  .td-pane .dz-run.card { padding: 10px; }
+  .td-pane .dq-list .cur .dq-now { padding: 10px; }   /* 진행 칸 머리 = 위 탭(진행 n/m)과 같은 말 — 할 일이 있으면 숨김 */
+  .td-pane #today-checks .rt-sub { display: none; }
   .td-tab { min-height: 44px; font-size: 14px; }
   .td-sub .td-i { display: none; }
   .td-sub .td-tab { gap: 3px; }

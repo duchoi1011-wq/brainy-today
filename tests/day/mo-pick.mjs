@@ -222,8 +222,9 @@ await test(7, "진행 보기 → #today/run 에 담은 줄 · 전체 승인은 �
   await sleep(300);
   const t = await ev(`[...document.querySelectorAll('#today-run ol.dq-list > li')].map(li => li.textContent).join(" | ")`);
   ok(/강의 실습 마치기 Part 3/.test(t) && /가상 강의 Part 3 CH2까지/.test(t), "진행 칸에 담은 줄(오늘 할 부분)이 없음: " + t);
-  const top = await ev(`document.getElementById('today-run').getBoundingClientRect().top`);
-  ok(top > -5 && top < 300, "진행 칸으로 안 감: " + top);
+  /* 2026-12-23 — #today/run = 오늘 실행 ▶ 진행 탭(제자리 교체 · 스크롤 없이 첫 화면) */
+  const top = await ev(`({ t: Math.round(document.getElementById('today-run').getBoundingClientRect().top), h: innerHeight, p: document.getElementById('today-pane')?.getAttribute('data-pane'), sel: document.querySelector('#today-panes [data-p="run"]')?.getAttribute('aria-selected') })`);
+  ok(top.p === "run" && top.sel === "true" && top.t > -5 && top.t < top.h - 200, "진행 칸으로 안 감: " + JSON.stringify(top));
   ok((await cmdDocs()) === c0, "담기가 맥 명령을 보냄");
 });
 

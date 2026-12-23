@@ -200,10 +200,11 @@ ul.dpk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; 
 .dz-wr > .small { width: 100%; }
 .dz-wrb.on { color: var(--bg); }
 @media (pointer: coarse), (max-width: 600px) { .dz-wrb { min-height: 44px; } }
-/* 넓은 화면(컴퓨터) — 오늘 실행 보기만 넓혀 두 칸: 왼쪽 ✍ 기록 · ☀️ 추천 / 오른쪽 ▶ 진행, 오늘 루틴 줄은 두 줄씩 */
+.dq-held { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); overflow-wrap: anywhere; }
+.dq-held a, .dz-empty a { color: var(--accent); font-weight: 600; }
+/* 넓은 화면(컴퓨터) — 오늘 실행 보기만 넓힘(칸은 탭 하나씩 · 2026-12-23 두 칸 나란히는 뺌), 오늘 루틴 줄은 두 줄씩 */
 @media (min-width: 1100px) {
   body[data-tab="today"][data-tdv="today"] .app { max-width: 1120px; }
-  body[data-tab="today"][data-tdv="today"] .dz-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
   body[data-tab="today"][data-tdv="today"] #today-checks .rt-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; align-items: start; }
   body[data-tab="today"][data-tdv="today"] #today-checks .rt-due .rt-item + .rt-item { margin-top: 0; }
 }

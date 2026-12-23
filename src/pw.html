@@ -334,7 +334,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
       <div id="pw-top"></div>
       <section id="today-sec" aria-labelledby="today-h">
         <div class="sec-head"><h2 id="today-h">오늘 할 태스크</h2><span class="small muted" id="today-sum"></span></div>
-        <p class="tday-note"><b>작업실 추천</b>이에요. 직접 고른 일은 <a href="../home/#today/day">홈에서 오늘 하루 보기 →</a></p>
+        <p class="tday-note"><b>작업실 추천</b>이에요. 직접 고른 일은 <a href="../home/#today/run">홈에서 오늘 하루 보기 →</a></p>
         <div class="todays" id="todays"><p class="panel empty">볼트 태스크 읽는 중…</p></div>
       </section>
       <section id="all-sec" aria-labelledby="all-h">
@@ -549,7 +549,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
     put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));
     var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = i >= 0 ? L[i + 1] : L[0];
     put("t-nav", '<a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx && nx !== t ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>"));
-    put("tday-slot", canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t, true) + '<a class="hl" href="../home/#today/day" data-tdayg="1">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "");   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
+    put("tday-slot", canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t, true) + '<a class="hl" href="../home/#today/run" data-tdayg="1">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "");   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
     backTo(t);
     WT.paint();
     fit();

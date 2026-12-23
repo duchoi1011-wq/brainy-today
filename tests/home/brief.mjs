@@ -126,8 +126,8 @@ await test(2, "「왜」 없으면 목적 비움(목표 한 줄만) · 광고 �
   ok(/바로 할 일\s*C1 과 실습 칸 열기 \(태스크 노트 「다음 한 걸음」\)/.test(b), "노트 다음 한 걸음: " + b);
   ok(await ev(`!${row(KEY_C)}.querySelector('.tb-next .tb-ck') && ${row(KEY_C)}.querySelectorAll('.tb-crit .tb-ck[aria-label="세트 하나 만들기"]').length === 1`), "내용이 다른 바로 할 일에 체크 칸 · 기준 원문이 남은 기준에 없음");
   ok(/열 곳: 광고 실습 C1 과 — 작업실이 이 태스크와 이어 둔 과/.test(b), "광고 과 근거: " + b);
-  /* 오늘 탭 — 「아직 A~D 안 정한 일」 줄(다 펼친 모양)도 한눈에 */
-  await home("#today", false);
+  /* 오늘 탭 — 「아직 A~D 안 정한 일」 줄(다 펼친 모양)도 한눈에 · A·B 태스크는 ☀️ 추천 탭(2026-12-23 안쪽 탭) */
+  await home("#today/pick", false);
   await waitFor(`document.querySelector('#today-prio .tk-brief')`, 5000, "오늘 탭 한눈에");
   ok(await ev(`!!document.querySelector('#today-prio .tk-brief [data-act="taskchat"]')`), "오늘 탭 줄에 이 일 AI와 대화 단추");
 });

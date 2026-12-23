@@ -3386,7 +3386,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (window.ANAV) window.ANAV.mount();
     document.body.setAttribute("data-tab", S.tab);
     dayHashJump();
-    rtHashJump();
     tdHashJump();
     document.body.setAttribute("data-tdv", S.tab === "today" ? tdCur() : "");   /* 오늘 실행 보기만 컴퓨터에서 넓게 (home-day.css) */
     cfHashJump();
@@ -3491,12 +3490,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "sayask") { speak("ask", S.ask.text); return; }
     if (act === "gonote") { S.tab = "notes"; try { localStorage.setItem("brainy-tab", S.tab); } catch (e) {} render(); window.scrollTo(0, 0); var ta = document.getElementById("note-input"); if (ta) ta.focus(); return; }
     if (act === "tdtab") { tdGo(t.getAttribute("data-v"), false); return; }
-    if (act === "tdjump") { tdJumpTo(t.getAttribute("href"), ev); return; }
+    if (act === "tdpane") { tdPaneGo(t.getAttribute("data-p"), ev); return; }
     if (act === "nview") { nvGo(t.getAttribute("data-v"), false); return; }
     if (act === "goops") { nvGo("led", true); return; }
     if (act === "dayend") { dayEndRun(t.getAttribute("data-v"), true); return; }
     if (act === "calday") { S.calDay = t.getAttribute("data-v"); render(); return; }
-    if (act === "writerow" || act === "gowrite") { var wk = t.getAttribute("data-key"); if (S.tab !== "today" || S.todayView !== "today") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today"); lastHash = location.hash; } catch (e) {} } S.tab = "today"; S.todayView = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} if (DETAIL[wk]) S.openRow[wk] = true; S.thOpen.rtOther = true; render(); var rowEl = document.getElementById("row-" + wk);   /* 오늘 루틴이 아닌 기록 칸은 「그 밖의 기록」 접기 안 — 펼쳐서 그 칸으로 */ if (rowEl) rowEl.scrollIntoView({ block: "start" }); return; }
+    if (act === "writerow" || act === "gowrite") { var wk = t.getAttribute("data-key"); if (location.hash !== "#today/routine") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today/routine"); lastHash = location.hash; } catch (e) {} } S.tab = "today"; S.todayView = "today"; S.tdJumped = location.hash; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} if (DETAIL[wk]) S.openRow[wk] = true; S.thOpen.rtOther = true; render(); dayStopRestore(); var rowEl = document.getElementById("row-" + wk);   /* 기록 칸은 🔁 루틴 탭 안(오늘 루틴이 아닌 칸은 「그 밖의 기록」 접기 — 펼쳐서 그 칸으로) */ if (rowEl) rowEl.scrollIntoView({ block: "start" }); return; }
     if (act === "stepchk") { toggleStep(t.getAttribute("data-key"), t.getAttribute("data-v")); return; }
     if (act === "twstep") { var tt1 = t.getAttribute("data-title"), si = +t.getAttribute("data-i"), cur1 = twSteps(tt1)[si]; twSave(tt1, function (w) { w.steps = w.steps || {}; w.steps[si] = !(cur1 && cur1.done); w.log = (w.log || []).concat([{ at: new Date().toISOString(), text: (cur1 && cur1.done ? "☐ 해제 " : "☑ 완료 ") + (si + 1) + ". " + clip(cur1 ? cur1.text : "", 60) }]); }); return; }
     if (act === "twgo") { var tt2 = t.getAttribute("data-title"); var el2 = document.querySelector('textarea[data-tw="' + CSS.escape(tt2) + '"]'); if (el2) S.twDraft[tt2] = el2.value; if (!S.taskOpen && S.tab === "work") { S.taskOpen = tt2; } twSend(tt2, S.twDraft[tt2]); return; }

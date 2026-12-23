@@ -1172,7 +1172,7 @@
     var h = '<div class="row ol-acts">' + (o.go ? '<a class="btn quiet" href="' + esc(o.go) + '">' + o.goTx + "</a>" : "") +
       (o.cand ? '<button type="button" class="btn ol-day" data-act="daypkopen" data-key="' + esc(key) + '" data-sc="' + sc.kind + '" data-v="' + esc(sc.p || "") + '" data-l3="' + esc(sc.l3 || "") + '" data-m="' + esc(sc.m || "") + '" data-lbl="' + esc(o.label) + '" aria-expanded="' + pick + '"' + (w ? "" : " disabled") + ">📅 오늘에 추가</button>" : '<span class="small muted ol-none">오늘에 담을 진행 · 다음 일이 없어요</span>') +
       (o.noMy ? "" : myBtn(myk.kind, myk.a, myk.b, o.label, o.sub)) + "</div>" + (o.noMy ? "" : myMsgAt(myId(myk.kind, myk.a, myk.b)));   /* noMy — 보관 미션 칸(내 바로가기 자리 주소가 없음) */
-    if (M) h += '<p class="dq-msg dpk-msg' + (M.err ? " err" : "") + '" role="status">' + esc(M.t) + (M.undo && S.dayUndo === M.undo ? ' <button type="button" class="btn quiet" data-act="daypkundo">되돌리기</button>' : "") + (!M.err ? ' <a href="#today/day">오늘 보기 →</a>' : "") + "</p>";
+    if (M) h += '<p class="dq-msg dpk-msg' + (M.err ? " err" : "") + '" role="status">' + esc(M.t) + (M.undo && S.dayUndo === M.undo ? ' <button type="button" class="btn quiet" data-act="daypkundo">되돌리기</button>' : "") + (!M.err ? ' <a href="#today/run">오늘 보기 →</a>' : "") + "</p>";
     return h + (pick ? dayPkHtml(S.dpk) : "");
   }
   function olPicking(sc) { return !!(S.dpk && S.dpk.proj === dpkKey(sc)); }

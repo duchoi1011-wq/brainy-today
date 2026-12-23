@@ -12,19 +12,18 @@
     var canCmd = S.db && !S.readOnly && S.mcp && cmdTriggerId();
     if (tv === "confirm") return h + viewConfirm();
     if (tv !== "today") return h + tdSettlePanel(tv, canCmd, m);
-    /* 오늘 실행 순서 (2026-12-20 동욱 「바로 기록하는 칸 · 아침에 우선순위로 넣어준 칸 · 진행하는 칸 분류별로」 — 프로젝트/Brainy 홈/UI·UX 설계.md §5):
-       바로가기 줄(루틴 · 기록 · 추천 · 진행 수) → 🔁 오늘 루틴(첫 체크 그대로) → 🗓 오늘 하루(#today-day = ✍ 바로 기록 · ☀️ 아침 추천 · ▶ 진행 세 칸)
-       → 더 보기(확인 한 줄 · 멈춘 프로젝트 · A·B 태스크 · 오늘 기록). 담기 전 제안은 추천 칸에만 둔다. */
-    h += tdJump(m);
-    h += routineSection(m);
-    h += daySection();
-    if (!m) return h + confirmLine() + emptyMain();
-    h += '<h2 class="td-more-h" id="today-more">📚 더 보기 <span class="small muted">확인 · 멈춘 프로젝트 · 중요 태스크 · 오늘 기록</span></h2>';
-    h += confirmLine();   /* ✅ 확인할 것이 있을 때만 한 줄 → 확인 탭 (위 탭 배지와 같은 수 · 무엇이 남았는지 글로) */
-    h += stallLine();   /* 멈춘 프로젝트 한 줄 알림 → #work/tree (2026-12-19) */
-    h += todayPrioSection();   /* A · B 태스크 (2026-12-18) */
-    h += dayNoteFold();
-    return h;
+    /* 오늘 실행 = 안쪽 탭 넷 (2026-12-23 동욱 「브레이홈에 내가 진행하기로 한 태스크가 상단에 떠서 바로 할 수 있게 · 루틴도 그렇고 · 탭을 누르면 바로 전환되게 · 스크롤해서 확인하는 UX/UI 는 지양」)
+       ▶ 진행(#today · #today/run, 기본) · 🔁 루틴(#today/routine) · ✍ 기록(#today/day) · ☀️ 추천(#today/pick). 누르면 그 칸 내용으로 제자리에서 바뀐다 — 고르지 않은 긴 목록을 아래로 내려 찾지 않는다.
+       진행 칸 맨 위 = 지금 할 일(시작 · 완료 · 앱에서 진행) → 오늘 담은 일 → 어제 못 한 일 → 확인 · 멈춘 프로젝트 한 줄. 추천 칸 아래 A·B 태스크, 기록 칸 아래 오늘 기록(데일리 노트). */
+    var pane = tdPane();
+    dayAuto();   /* 말 입력 정리 검토 — 어느 칸이든 먼저 맞춰 둔다(진행 칸 안내 · 기록 칸 검토) */
+    h += tdPaneBar(m, pane);
+    h += '<div class="td-pane" id="today-pane" role="tabpanel" data-pane="' + pane + '" aria-labelledby="tdp-' + pane + '">';
+    if (pane === "routine") h += routineSection(m);
+    else if (pane === "day") h += daySection("day") + dayNoteFold();
+    else if (pane === "pick") h += daySection("pick") + (m ? todayPrioSection() : "");
+    else h += daySection("run") + confirmLine() + (m ? stallLine() : emptyMain());
+    return h + "</div>";
   }
 
   /* ---------- 오늘 상단 목적별 탭 (▶ 오늘 실행 · 🗂 브리핑·결산 · ✅ 확인) + 브리핑·결산 안 두 번째 줄(아침 · 하루 · 주간 · 월간) ---------- */
@@ -61,36 +60,57 @@
       return '<button type="button" class="chip td-tab td-subtab" role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(x.full + (info.aria ? " — " + info.aria : "")) + '">' + '<span class="td-i" aria-hidden="true">' + x.icon + '</span>' + esc(x.label) + (info.badge ? tdBadge(info) : "") + "</button>";
     }).join("") + "</div>";
   }
-  /* 오늘 실행 바로가기 줄 — 루틴 · 바로 기록 · 아침 추천 · 진행을 한 번에 (폰에서 긴 루틴 아래로 내려가지 않게). 주소 #today/routine · day · pick · run */
-  var TD_JUMP = { "#today/routine": "today-checks", "#today/day": "today-day", "#today/pick": "today-pick", "#today/run": "today-run" };
-  function tdJump(m) {
+  /* 오늘 실행 안쪽 탭 — 진행 · 루틴 · 기록 · 추천. 주소 #today(=진행) · #today/run · #today/routine · #today/day · #today/pick. 칸은 주소가 정한다(다시 그려도 · 뒤로 · 새로 열어도 같은 칸) */
+  var TD_PANES = [
+    { id: "run", hash: "#today", icon: "▶", label: "진행", full: "진행 — 지금 할 일 · 오늘 담은 일" },
+    { id: "routine", hash: "#today/routine", icon: "🔁", label: "루틴", full: "오늘 루틴" },
+    { id: "day", hash: "#today/day", icon: "✍", label: "기록", full: "바로 기록 — 할 일 말하기 · 기록 칸 쓰기" },
+    { id: "pick", hash: "#today/pick", icon: "☀️", label: "추천", full: "아침 추천 · 우선순위" }
+  ];
+  var TD_PANE_OF = { "#today/run": "run", "#today/routine": "routine", "#today/day": "day", "#today/pick": "pick" };
+  function tdPane() { return TD_PANE_OF[location.hash] || "run"; }
+  function tdPaneHash(p) { for (var i = 0; i < TD_PANES.length; i++) if (TD_PANES[i].id === p) return TD_PANES[i].hash; return "#today"; }
+  function tdPaneBar(m, pane) {
     var rc = m ? rtTally(m) : { dn: 0, all: 0 }, R = S.main ? dayRecs() : { list: [] }, H = dayHeldMap();
     var items = dayItems().filter(function (x) { return !H[x.id] && x.state !== "later"; }), dn = items.filter(function (x) { return x.state === "done"; }).length;
     var doing = items.filter(function (x) { return x.state === "doing"; })[0];
-    var cell = function (hash, icon, label, full, n) { return '<a class="tj" href="' + hash + '" data-act="tdjump" aria-label="' + esc(full + (n ? " " + n : "")) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + icon + '</span><span class="tj-l">' + label + '</span></span><span class="tj-n num" aria-hidden="true">' + esc(n || "") + "</span></a>"; };
-    return '<nav class="td-jump" aria-label="오늘 칸 바로가기">' +
-      cell("#today/routine", "🔁", "루틴", "오늘 루틴으로", rc.all ? rc.dn + "/" + rc.all : "") +
-      cell("#today/day", "✍", "기록", "바로 기록으로 — 할 일 말하기 · 기록 칸 쓰기", "말·글") +
-      cell("#today/pick", "☀️", "추천", "아침 추천 · 우선순위로", R.list.length ? R.list.length + "개" : "없음") +
-      cell("#today/run", "▶", "진행", "진행으로", doing ? "하는 중" : items.length ? dn + "/" + items.length : "비었음") + "</nav>";
+    var n = { run: doing ? "하는 중" : items.length ? dn + "/" + items.length : "비었음", routine: rc.all ? rc.dn + "/" + rc.all : "", day: "말·글", pick: R.list.length ? R.list.length + "개" : "없음" };
+    return '<nav class="td-jump td-panes" id="today-panes" role="tablist" aria-label="오늘 실행 — 진행 · 루틴 · 기록 · 추천">' + TD_PANES.map(function (x) {
+      var on = pane === x.id;
+      return '<a class="tj" id="tdp-' + x.id + '" role="tab" href="' + x.hash + '" data-act="tdpane" data-p="' + x.id + '" aria-selected="' + on + '" aria-controls="today-pane" aria-label="' + esc(x.full + (n[x.id] ? " " + n[x.id] : "")) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + x.icon + '</span><span class="tj-l">' + x.label + '</span></span><span class="tj-n num" aria-hidden="true">' + esc(n[x.id] || "") + "</span></a>";
+    }).join("") + "</nav>";
   }
-  function tdJumpTo(hash, ev) {
-    var id = TD_JUMP[hash]; if (!id) return false;
+  /* 칸 머리(탭 줄)가 화면 위로 지나갔으면 탭 줄을 위로 — 이미 보이면 그대로(제자리에서 내용만 바뀜) */
+  function tdPaneTop() {
+    var bar = document.getElementById("today-panes"); if (!bar) return;
+    var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (bar.getBoundingClientRect().top < pad) bar.scrollIntoView({ block: "start" });
+  }
+  function tdPaneFocus() {   /* ✍ 기록 칸 — 컴퓨터에선 입력에 바로 초점(말 정리 검토가 열려 있으면 안 줌 · 폰은 키보드가 튀어나오지 않게 안 줌) */
+    if (S.dayRev && !S.dayRev.shut) return;
+    var el = document.getElementById("day-input"); if (el && document.activeElement !== el && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) el.focus({ preventScroll: true });
+  }
+  /* 탭 누름 — 주소 한 칸(뒤로로 돌아옴) · 오늘 실행이 아니었으면 그리로. o.noFocus = 바로 말하기처럼 초점을 다른 데서 줄 때 */
+  function tdPaneGo(p, ev, o) {
+    o = o || {};
     if (ev) ev.preventDefault();
-    if (location.hash !== hash) { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + hash); lastHash = location.hash; } catch (e) {} }
-    if (hash === "#today/day") { rtSkip(); return true; }
-    if (hash === "#today/routine") S.rtJumped = "1";
-    S.tdJumped = hash;
+    var nh = tdPaneHash(p);
+    if (location.hash !== nh) { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + nh); lastHash = location.hash; } catch (e) {} }
+    if (S.tab !== "today") { S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} }
+    S.todayView = "today";
+    S.tdJumped = location.hash;   /* 이번 그리기에서 주소 들어옴 처리를 또 하지 않게 */
+    render();
     dayStopRestore();
-    var el = document.getElementById(id); if (el) el.scrollIntoView({ block: "start" });
+    tdPaneTop();
+    if (p === "day" && !o.noFocus) tdPaneFocus();
     return true;
   }
-  /* 주소로 바로 들어올 때(#today/pick · #today/run) — 루틴 · 하루 계획은 rtHashJump · dayHashJump 가 맡음 */
+  /* 주소로 바로 들어올 때(#today/routine · day · pick · run) — 지난 스크롤 위치 복원보다 이 칸이 먼저, 탭 줄이 보이게 */
   function tdHashJump() {
     var hs = location.hash;
-    if (S.tab !== "today" || (hs !== "#today/pick" && hs !== "#today/run")) { S.tdJumped = ""; return; }
+    if (S.tab !== "today" || !TD_PANE_OF[hs]) { S.tdJumped = ""; return; }
     if (S.tdJumped === hs) return; S.tdJumped = hs;
-    var go = function () { if (location.hash !== hs) return; dayStopRestore(); var el = document.getElementById(TD_JUMP[hs]); if (el) el.scrollIntoView({ block: "start" }); };
+    var go = function () { if (location.hash !== hs) return; dayStopRestore(); tdPaneTop(); if (hs === "#today/day") tdPaneFocus(); };
     setTimeout(go, 0); setTimeout(go, 120);
   }
   function tdSettlePanel(v, canCmd, m) {
@@ -205,7 +225,7 @@
     var list = m ? todayList() : [], day = curDay(TODAY), items = day.items || {}, live = rtLive(), w = !!(S.db && !S.readOnly && S.checksLive) && live;   /* 기록 문서를 서버에서 읽기 전엔 기본 기록 · 내 루틴 체크 모두 꺼 둠(덮어쓰기 방지) */
     var rows = rtRows(list), c = rtTally(m), due = c.due, all = c.all, dn = c.dn;
     var p = all ? Math.round(dn / all * 100) : 0;
-    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted">체크하면 바로 저장돼요 · 줄 위 ⏰ 글자로 시간 · 요일을 고쳐요 · <a class="rt-skip" href="#today/day" data-act="rtskip">✍ 바로 기록으로 ↓</a></p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
+    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted rt-sub">체크하면 바로 저장돼요 · 줄 위 ⏰ 글자로 시간 · 요일을 고쳐요</p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
     if (!live) h += '<p class="notice warn" role="alert">날짜가 바뀌었어요 — 이 화면은 ' + esc(md(TODAY)) + ' 기준이라 체크를 막았어요. <button type="button" class="btn" data-act="rtreload">오늘로 새로고침</button></p>';
     if (live && S.db && !S.readOnly && !S.checksLive) h += '<p class="small muted" role="status">오늘 체크 기록을 서버에서 읽는 중이에요 — 읽은 뒤에 체크가 켜져요.</p>';
     if (!m) return h + '<p class="small muted" role="status">기본 기록 칸을 불러오는 중이에요…</p></section>';
@@ -454,24 +474,12 @@
     var res = RTN.update(S.rt, id, { title: e.title, what: e.what, days: e.days, time: e.time, times: e.times, when: e.when, whens: e.whens, proj: e.proj, goal: e.goal, unit: e.unit, poseEx: e.poseEx }, rtLabels().filter(function (l) { return l !== own; }));   /* 기록 루틴은 제 기록 칸 이름으로 돌아가도 됨 */
     rtSave(res, res.item ? "「" + res.item.title + "」 고쳤어요 · " + rtWhenMsg(res.item) : "").then(function (ok) { if (ok) { S.rtEd = null; render(); } });
   }
-  /* 주소 #today/routine — 이 카드로(들어올 때 한 번). 「오늘 하루로 건너뛰기」는 #today/day 로 주소를 바꾸고 그 칸으로 */
-  function rtHashJump() {
-    if (location.hash !== "#today/routine" || S.tab !== "today") { S.rtJumped = ""; return; }
-    if (S.rtJumped) return; S.rtJumped = "1";
-    var go = function () { if (location.hash !== "#today/routine") return; dayStopRestore(); var el = document.getElementById("today-checks"); if (el) el.scrollIntoView({ block: "start" }); };
-    setTimeout(go, 0); setTimeout(go, 120);
-  }
-  function rtSkip() {
-    if (location.hash !== "#today/day") { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + "#today/day"); lastHash = location.hash; } catch (e) {} }
-    S.dayJumped = location.hash + "|" + S.dayReady;   /* 다음 그리기에서 한 번 더 내려가지 않게 */
-    dayStopRestore();
-    var sec = document.getElementById("today-day"); if (sec) sec.scrollIntoView({ block: "start" });
-    var inp = document.getElementById("day-input"); if (inp && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) inp.focus({ preventScroll: true });
-  }
+  /* 루틴 칸 머리의 「✍ 바로 기록」 — 옛 건너뛰기(rtskip)도 이제 ✍ 기록 탭으로 바꾸기 */
+  function rtSkip(ev) { return tdPaneGo("day", ev); }
   function rtAct(act, t, ev) {
     if (!/^rt/.test(act || "")) return false;
     var id = t.getAttribute("data-id");
-    if (act === "rtskip") { if (ev) ev.preventDefault(); rtSkip(); return true; }
+    if (act === "rtskip") { rtSkip(ev); return true; }
     if (act === "rtreload") { location.reload(); return true; }
     if (act === "rtcheck") { rtCheck(id); return true; }
     if (act === "rtslot") { rtSlot(id, t.getAttribute("data-slot") || ""); return true; }

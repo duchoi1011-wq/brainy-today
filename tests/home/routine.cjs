@@ -162,18 +162,18 @@ t("6 원본에 이어 붙인 자리 (정적 확인)", () => {
   const home = src("brainy-home.html"), today = src("home-today.js"), day = src("home-day.js"), css = src("home-routine.css");
   ok(/\/\*@include home-routine\.js\*\//.test(home) && /\/\*@include home-routine\.css\*\//.test(home), "include 없음");
   ok(home.indexOf("/*@include home-routine.js*/") < home.indexOf("/*@include home-today.js*/"), "RTN 이 오늘 탭보다 늦게 읽힘");
-  const vi = today.indexOf("h += routineSection(m);"), di = today.indexOf("h += daySection(");
-  ok(vi > 0 && di > vi, "오늘 루틴이 오늘 하루보다 먼저가 아님");
+  /* 2026-12-23 오늘 실행 안쪽 탭 — 루틴은 🔁 루틴 탭(#today/routine) 하나에만, 기본(#today)은 ▶ 진행 */
+  ok(/if \(pane === "routine"\) h \+= routineSection\(m\);/.test(today) && /else h \+= daySection\("run"\)/.test(today) && /function tdPane\(\) \{ return TD_PANE_OF\[location\.hash\] \|\| "run"; \}/.test(today), "오늘 루틴이 🔁 루틴 탭 칸 · 기본 진행 칸이 아님");
   ok(/^  function viewToday\(\) \{/.test(today) && /오늘 탭은 보기, 기록 탭은 쓰기 ---------- \*\/$/.test(today) && /\n\/\*@include home-today\.js\*\/\n/.test(home), "home-today.js 가 viewToday 부터 시작 · 주석 끝까지 · include 줄 단독");
-  ok(/#today-checks\.rt h2 \{ font-size: 18px;[^}]*color: var\(--ink\)/.test(css) && /\.rt-skip \{[^}]*color: var\(--accent\)/.test(css), "루틴 제목 18px 본문색 · 건너뛰기 링크 녹색");
+  ok(/#today-checks\.rt h2 \{ font-size: 18px;[^}]*color: var\(--ink\)/.test(css) && !/\.rt-skip/.test(css + today), "루틴 제목 18px 본문색 · 옛 건너뛰기 링크 없음(탭으로 바꿈)");
   ok(/체크하면 바로 저장돼요 · 줄 위 ⏰ 글자로 시간 · 요일을 고쳐요/.test(today) && !/RTN\.MAX|activeN/.test(today + src("home-routine.js")), "안내 문구 · 수 제한 흔적");
   ok(/id="today-checks"/.test(today) && !/<h2>오늘 체크<\/h2>/.test(today), "첫 카드 id · 이름");
   ok(/checkRows\(list, day, w, true\)/.test(today), "기본 기록 칸(checkRows) 그대로가 아님");
-  ok(/href="#today\/day" data-act="rtskip"/.test(today), "오늘 하루 건너뛰기 링크");
-  ok(/location\.hash !== "#today\/routine"/.test(today) && /rtHashJump\(\);/.test(home), "#today/routine 주소");
-  ok(/S\.dayRev\.shut \|\| location\.hash !== "#today\/day"\) return;/.test(day), "dayRevJump 가 일반 진입에서도 루틴을 뛰어넘음");
-  const hj = day.slice(day.indexOf("function dayHashJump()"), day.indexOf("function dayHashJump()") + 1200);
-  ok(hj && !/if \(S\.dayRev && !S\.dayRev\.shut\) return;\n    var key/.test(hj) && /scrollIntoView\(\{ block: "start" \}\);\n      if \(S\.dayRev && !S\.dayRev\.shut\) return;/.test(hj), "열린 말 검토에서 #today/day 로 바꿔도 그 칸으로 안 감");
+  ok(/function rtSkip\(ev\) \{ return tdPaneGo\("day", ev\); \}/.test(today), "옛 rtskip 이 ✍ 기록 탭으로 안 바뀜");
+  ok(/"#today\/routine": "routine"/.test(today) && /tdHashJump\(\);/.test(home) && !/rtHashJump/.test(home + today), "#today/routine 주소 → 루틴 탭");
+  ok(/S\.dayRev\.shut \|\| location\.hash !== "#today\/day"\) return;/.test(day), "dayRevJump 가 일반 진입에서도 기록 칸을 맞춤");
+  const tj = today.slice(today.indexOf("function tdHashJump()"), today.indexOf("function tdHashJump()") + 600), tf = today.slice(today.indexOf("function tdPaneFocus()"), today.indexOf("function tdPaneFocus()") + 400);
+  ok(tj && /if \(hs === "#today\/day"\) tdPaneFocus\(\);/.test(tj) && /if \(S\.dayRev && !S\.dayRev\.shut\) return;/.test(tf), "#today/day 로 들어와도 입력 초점 · 열린 말 검토면 초점 안 줌");
   ok(/if \(!S\.db \|\| S\.readOnly \|\| !S\.checksLive\) return;/.test(home) && /w = !!\(S\.db && !S\.readOnly && S\.checksLive\) && live/.test(today), "기록 문서를 읽기 전에 기본 체크가 써짐(덮어쓰기)");
   ok(/db\.doc\("marks\/routines"\)\.onSnapshot/.test(home) && /if \(live\) \{ S\.rtReady = true;/.test(home), "marks/routines 읽기 · 서버 읽은 뒤 rtReady");
   ok(/S\.db\.doc\("marks\/routines"\)\.set\(RTN\.toDoc\(next\)\)/.test(today) && /S\.rt = prev;/.test(today), "목록 저장 · 실패 되돌림");

@@ -104,7 +104,7 @@ t("4 원본 연결 정적 확인", () => {
   ok(/db\.collection\("reports"\)\.orderBy\("createdAt", "desc"\)\.onSnapshot/.test(home), "reports limit(12) 제거 확인");
   ok(/id="today-tabs"/.test(today) && /data-act="tdtab"/.test(today), "상단 탭 바 마크업");
   ok(/if \(act === "tdtab"\)/.test(home), "tdtab 클릭 처리");
-  ok(/tdCur\(\) !== "today"/.test(day), "음성 버튼이 결산 탭에서도 오늘로 복귀");
+  ok(/tdCur\(\) === "today" && tdPane\(\) === "day"\)\) tdPaneGo\("day", null, \{ noFocus: true \}\)/.test(day), "음성 버튼이 결산 탭 · 다른 안쪽 탭에서도 오늘 실행 ✍ 기록으로 복귀");
   ok(/min-height: 44px/.test(css), "모바일 44px 터치 영역");
 });
 
