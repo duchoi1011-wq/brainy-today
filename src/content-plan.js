@@ -167,6 +167,7 @@ function weeklySuggestHtml(w, s, md){
   if(qs.length) h += "<p class=\"small\" style=\"margin:10px 0 4px\"><b>💬 물어본 것</b></p><ol class=\"wk-q\">" + qs.map(function(q){ return "<li>" + txt(q) + "</li>" }).join("") + "</ol>";
   if(ans) h += "<p class=\"small\" style=\"margin:8px 0 0\"><b>받은 답</b>" + (s.answer.at ? " <span class=\"muted\">" + at(s.answer.at) + "</span>" : "") + "<br>" + txt(ans) + "</p>";
   if((w.held || []).length && w.skipped) h += "<p class=\"small\" style=\"margin:8px 0 0\">⏸ " + esc(w.skipped) + "</p>";
+  h += "<div class=\"acts\"><button class=\"btn sm\" data-act=\"watchgo\" data-mode=\"c\">🎬 답하기 전에 레퍼런스 영상 보기</button></div>";   /* 앱 안 재생 · 장면 시각 (content-watch.js) */
   return h + "</section>";
 }
 function weeklyHtml(sc){
@@ -241,6 +242,7 @@ function viewScript(){
       "<div class=\"acts\">" + (conf[sid(x)] ? "<span class=\"tag ok\">✅ 컨펌 " + esc(String(conf[sid(x)].at || "").slice(5, 10).replace("-", "/")) + (unlinked ? " — 촬영실 채널 연결 없음" : " — 촬영실에 떠요") + "</span><button class=\"btn sm\" data-act=\"unconfirm\" data-key=\"" + esc(sid(x)) + "\">컨펌 취소</button>"
         : "<button class=\"btn sm primary\" data-act=\"confirm\" data-key=\"" + esc(sid(x)) + "\" data-label=\"" + esc(x.title) + "\" title=\"" + (unlinked ? "이 브랜드는 촬영실 채널과 이어져 있지 않아 컨펌해도 촬영실로 자동으로 가지 않아요" : "이 대본으로 찍어요 — 편집 믹서 촬영실에 뜹니다") + "\">" + (unlinked ? "✅ 컨펌" : "✅ 컨펌 — 촬영실로") + "</button>") +
       (x.script ? "<button class=\"btn sm\" data-copy=\"sc-" + i + "\">대본 복사</button>" : "") +
+      "<button class=\"btn sm\" data-act=\"watchgo\" data-mode=\"s\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 맞는 레퍼런스 영상 · 장면별 자료\">🎬 레퍼런스 영상 보기</button>" +   /* 🎬 (content-watch.js) */
       (window.SCRIPT_WHY && (function(pg){ return pg.topic.length || pg.mix.length })(SCRIPT_WHY.pagesOf(x.why)) ? "<button class=\"btn sm\" data-act=\"scgo\" data-to=\"refpage\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 쓴 주제 레퍼런스와 내 촬영방식을 합친 장면\">📌 참고 페이지에서 보기</button>" : "") + delBtn("script", sid(x), x.title, "btn sm") + (x.card ? "<span class=\"lead\" style=\"margin:0\">카드 · " + esc(String(x.card).split("/").pop().replace(/\.md$/, "")) + "</span>" : "") + "</div></section>";
   });
   var goneSc = goneListHtml("script", sc.items, sid, function(x){ return x.title });   // 🗑 로 지운 대본 — 되돌리기

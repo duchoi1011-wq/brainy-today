@@ -316,6 +316,31 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 @container (max-width:460px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.flow>.stepbox:last-child:nth-child(odd){grid-column:1/-1}}
 .stepbox b,.stepbox .it-d{word-break:keep-all;overflow-wrap:anywhere}
 /* 구축 PDF — 인쇄할 때는 가운데 문서만 */
+/* 🎬 레퍼런스 보기 (content-watch.js, 2026-12-24) — 썸네일 · 관찰 시각 칩 · 촬영법 · 자료 묶음 · 재생 창(#wt-dock, #view 밖) */
+.wt-top .wt-seg{margin-top:10px}.wt-pick{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:13px;color:var(--muted)}.wt-pick select{min-height:44px;font:inherit;font-size:15px;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);max-width:100%}
+.wt-c{margin-top:12px}.wt-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}.wt-h h3{margin:0;font-size:17px;overflow-wrap:anywhere}
+.wt-tags{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px}.wt-lesson,.wt-why{margin:8px 0 0;font-size:14px;line-height:1.55}.wt-why{color:var(--muted)}
+.tag.wt-weak{border-color:color-mix(in srgb,#d97706 55%,var(--line));color:#b45309}
+.wt-v{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:10px 12px;margin-top:10px;align-items:start}
+.wt-th{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--ink) 10%,var(--surface));cursor:pointer}
+.wt-th img{width:100%;height:100%;object-fit:cover;display:block}.wt-pl{position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.wt-lb{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.66);color:#fff;font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px}
+.wt-vm{min-width:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.wt-ms{display:flex;flex-wrap:wrap;gap:6px}.wt-m{min-height:44px;white-space:normal;text-align:left;max-width:100%;overflow-wrap:anywhere}.wt-m b{font-variant-numeric:tabular-nums;margin-right:2px}
+.wt-orig{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600}.wt-none{margin:0;font-size:13px;color:var(--muted)}
+.wt-how{margin:10px 0 0;display:flex;flex-direction:column;gap:8px}.wt-row{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px}.wt-row dt{font-size:13px;font-weight:700;color:var(--muted)}.wt-row dd{margin:0;font-size:14px;line-height:1.55}.wt-row dd p{margin:0 0 3px}
+.wt-rec{margin-top:8px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 7%,var(--surface))}.wt-rk{margin:0;display:flex;gap:6px;align-items:center}.wt-rec .wt-how{margin-top:6px}
+.wt-g{margin:20px 2px 0;font-size:15px}.wt-also{margin:6px 2px 0;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.wt-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:8px}.wt-fi{display:flex;flex-direction:column;gap:4px;min-width:0}.wt-fi b{font-size:14px}.wt-fi span{font-size:13px;color:var(--muted);line-height:1.45}.wt-fi .btn{align-self:flex-start;min-height:44px}
+.wt-mat{margin-top:12px}.wt-mat h4{margin:12px 0 4px;font-size:14px}.wt-mat ul{margin:0;padding-left:18px}.wt-mat li{font-size:14px;line-height:1.55;margin:2px 0}.wt-from{font-size:12px;font-weight:700;color:var(--muted)}
+.wt-srcs{display:flex;flex-wrap:wrap;gap:6px}.wt-src{min-height:44px;white-space:normal;text-align:left;text-decoration:none}.wt-intro,.wt-foot{margin:12px 2px 0}.wt-lack{margin-top:12px}
+.wt-dock{position:fixed;z-index:40;left:0;right:0;bottom:0;background:var(--surface);box-shadow:0 -6px 24px rgba(0,0,0,.18);border-radius:16px 16px 0 0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+.wt-dh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px}.wt-dh b{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}.wt-dh .btn{min-height:44px}
+.wt-df{margin-top:6px;aspect-ratio:16/9;max-height:42vh;background:#000;border-radius:10px;overflow:hidden}.wt-df iframe{width:100%;height:100%;border:0;display:block}
+.wt-dc{margin-top:6px;max-height:104px;overflow-y:auto}.wt-dc .wt-ms{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wt-dc .wt-m{flex:none;max-width:78vw}
+html.wt-open main{padding-bottom:calc(var(--wtd,0px) + 12px)}
+@media (min-width:900px){.wt-dock{left:auto;right:16px;bottom:16px;width:440px;border-radius:16px}.wt-df{max-height:none}}
+@media (max-width:560px){.wt-v{grid-template-columns:minmax(0,1fr)}.wt-row{grid-template-columns:minmax(0,1fr);gap:2px}.wt-strip{grid-template-columns:minmax(0,1fr)}}
+@media print{.wt-dock{display:none!important}}
 @media print{body{background:#fff;padding:0}header,.bd-bar,.bd-left,.bd-right,.run,.base-bar,.undo-toast,[data-brainy],#brainy-dock{display:none!important}.bd{display:block}.wrap{max-width:none}.card{box-shadow:none;break-inside:avoid}.orig{overflow:visible}.bd-kv dt.bd-group{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* 원문 칸 표 — 조사 시트 [조사] 콘텐츠 열과 같은 순서. 폰에서는 표만 옆으로 밀린다 */
 .orig{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}
@@ -412,13 +437,13 @@ var TABS = [
   { name: "브랜드", subs: [["sum", "한눈에"], ["brand", "브랜드"], ["newbrand", "＋ 새 브랜드"]] },   // 새 브랜드 질문지 (content-newbrand.js)
   { name: "키워드", subs: [["kw", "기준단어별 후보"], ["kwall", "전체 키워드"]] },
   { name: "콘텐츠", subs: [["ref", "콘텐츠"], ["cmt", "💬 댓글"], ["rec", "추천"]] },   // 콘텐츠(영상) · 댓글(공감 순 · 맥락·뜻 · 내 채널 추천, content-likes.js) 를 칸으로 나눔 (2026-11-28 동욱 "콘텐츠 내에서 / 콘텐츠와 댓글 이렇게 칸을 나눠서")
-  { name: "대본", subs: [["build", "구축"], ["refpage", "참고 페이지"], ["script", "대본"]] }
+  { name: "대본", subs: [["build", "구축"], ["refpage", "참고 페이지"], ["script", "대본"], ["watch", "🎬 레퍼런스 보기"]] }   // 🎬 찍기 전에 볼 영상 · 자료 (content-watch.js, 2026-12-24)
 ];
 function tabGroup(id){ return TABS.filter(function(g){ return g.subs.some(function(x){ return x[0] === id }) })[0] || TABS[0] }
 /* 칸마다 주소 — ?b=<브랜드>#<칸 id> (예: #script 「4 대본」의 대본 칸) 로 바로 열고, 칸을 바꾸면 주소 # 도 따라 바뀐다 (2026-12-19 앱 규칙 「만들 때」 9 · 기준 콘텐츠 관제 route()).
    칸을 누르면 기록을 하나 쌓아(pushState) 뒤로 · 앞으로가 칸 사이를 오가고, 뒤로 · 앞으로 · 주소 직접 입력은 hashchange 로 그 칸을 그린다 */
 function isTab(id){ return TABS.some(function(g){ return g.subs.some(function(x){ return x[0] === id }) }) }
-function hashTab(){ var h = ""; try{ h = decodeURIComponent((location.hash || "").slice(1)) }catch(e){} return isTab(h) ? h : "" }
+function hashTab(){ var h = ""; try{ h = decodeURIComponent((location.hash || "").slice(1)) }catch(e){} h = h.split("/")[0]; return isTab(h) ? h : "" }   /* #watch/s/<대본> 처럼 칸 뒤에 붙는 자리는 그 칸이 읽는다(content-watch.js) */
 if(hashTab()){ tab = hashTab(); save("ct.tab", tab) }
 function syncHash(){ var h = hashTab(); if(h === tab || !isTab(tab)) return;
   try{ history[h ? "pushState" : "replaceState"](null, "", location.pathname + location.search + "#" + encodeURIComponent(tab)) }catch(e){} }   /* 처음 열 때(# 없음 · 모르는 #)는 기록을 쌓지 않고 바꿔 적기만 */
@@ -431,6 +456,7 @@ function fromUrl(){
     else { try{ history.replaceState(null, "", location.pathname + "?b=" + encodeURIComponent(cur) + location.hash) }catch(e){} }   /* 없는 브랜드 주소면 주소를 지금 브랜드로 고쳐 적는다 */
   }
   if(h && h !== tab){ tab = h; save("ct.tab", tab); ch = true }
+  if(tab === "watch" && typeof watchFromUrl === "function" && watchFromUrl()) ch = true;   /* 🎬 채널 기본 ↔ 대본별 · 자료 보기도 뒤로 · 앞으로 */
   if(!ch && want === (ui.set || null)) return;
   ui.set = want; if(ch) window.scrollTo(0, 0); render();   /* 그 칸에서 보던 자리는 공통 이동(app-nav.js)이 되돌린다 · ⚙ 설정 창은 기록의 state.ctSet 대로 열고 닫음(content-settings.js) */
 }
@@ -673,6 +699,7 @@ function runHtml(kinds){
 /*@include content-basekw.js*/
 /*@include content-wordmap.js*/
 /*@include content-help.js*/
+/*@include content-watch.js*/
 
 /* ── 브랜드 탭 ── 위에서 아래로 「무엇을 · 어떤 단어로 · 무엇을 파나 · 채널이 누구인가」 순서 (2026-12-18 동욱 「한눈에와 브랜드 상세를 직관적으로 정리」)
    🧭 컨셉 → 🧭 조사 과정 기록(스위치) → 🗺 내 축 · 기준단어(+ ✨ 켜진 컨셉으로 기준단어 추천) → 판매 상품과 상품 기준단어 → 채널 정체성 → 기본 정보 → 기준단어 후보 찾기 → 역할 · 단계 → 즐겨찾기 → 기록 → 브랜드 고르기 */
@@ -743,12 +770,12 @@ function render(){
   document.getElementById("nav").innerHTML = TABS.map(function(g, i){ var to = last[g.name] && g.subs.some(function(x){ return x[0] === last[g.name] }) ? last[g.name] : g.subs[0][0];
     return "<button role=\"tab\" class=\"" + (g === grp ? "on" : "") + "\" data-tab=\"" + to + "\"><span>" + (i + 1) + "</span>" + g.name + "</button>" }).join("");
   var sub = grp.subs.length > 1 ? "<div class=\"subnav\" role=\"tablist\">" + grp.subs.map(function(x){ return "<button role=\"tab\" class=\"" + (tab === x[0] ? "on" : "") + "\" data-tab=\"" + x[0] + "\">" + x[1] + "</button>" }).join("") + histPickHtml() + "</div>" : histPickHtml() ? "<div class=\"subnav\">" + histPickHtml() + "</div>" : "";
-  var v0 = { sum: viewSum, brand: viewBrand, kw: viewKw, kwall: viewKw, ref: viewRef, rec: viewRec, build: viewBuild, refpage: viewRefPage, script: viewScript, newbrand: viewNewBrand, cmt: viewCmt }[tab] || viewSum;
+  var v0 = { sum: viewSum, brand: viewBrand, kw: viewKw, kwall: viewKw, ref: viewRef, rec: viewRec, build: viewBuild, refpage: viewRefPage, script: viewScript, newbrand: viewNewBrand, cmt: viewCmt, watch: viewWatch }[tab] || viewSum;
   ui.later = false;
   /* 초점 돌려주기는 앱 화면(#view) 안 칸만 — 구석 Brainy 대화창(#bc-text)에 쓰는 중에 맥 자료가 와서 다시 그리면, 그 칸의 커서를 다시 놓다가 한글 조합이 끊겨 글이 깨졌다 (2026-11-18 동욱: "대화창을 쓰면 글이 깨진다") */
   var act0 = document.activeElement, sm0 = document.getElementById("setm"); if(act0 && !document.getElementById("view").contains(act0) && !(sm0 && sm0.contains(act0))) act0 = null;   // ⚙ 설정 창 안 입력칸도
   var key = act0 && (act0.tagName === "SUMMARY" && act0.parentNode.dataset && act0.parentNode.dataset.wbox ? "[data-wbox=\"" + CSS.escape(act0.parentNode.dataset.wbox) + "\"]>summary" : act0.tagName === "SUMMARY" && act0.parentNode.dataset && act0.parentNode.dataset.why ? "[data-why=\"" + CSS.escape(act0.parentNode.dataset.why) + "\"]>summary" : act0.dataset.addseed != null ? "[data-addseed=\"" + CSS.escape(act0.dataset.addseed) + "\"]" : act0.dataset.pfin != null ? "[data-pfin=\"" + CSS.escape(act0.dataset.pfin) + "\"]" : act0.id ? "#" + act0.id : act0.tagName === "BUTTON" && act0.dataset.act ? ["act", "v", "k", "word", "id"].map(function(a){ return act0.dataset[a] != null ? "[data-" + a + "=\"" + CSS.escape(act0.dataset[a]) + "\"]" : "" }).join("") : "");   // 단추(칩)도 — 키보드로 누른 뒤 다시 그려도 초점이 그 단추에 (2026-12-11 검증: 🎬 찍는 방식 칩)
-  var v = function(){ return ({ build: 1, refpage: 1, script: 1 }[tab] && B() ? baseBarHtml() : "") + (TRACE_STAGE[tab] ? traceHtml(tab) : "") + v0() + undoToastHtml() + (tab !== "newbrand" && B() && String(ui.pedit || "").indexOf("cx:") ? nextHtml() : "") };   // 대본 탭 세 칸 맨 위에 기준 키워드 · 영상 주제   // 모든 칸 화면 아래에 「다음 단계」 줄 (2026-12-10)
+  var v = function(){ return ({ build: 1, refpage: 1, script: 1 }[tab] && B() ? baseBarHtml() : "") + (TRACE_STAGE[tab] ? traceHtml(tab) : "") + v0() + undoToastHtml() + (tab !== "newbrand" && tab !== "watch" && B() && String(ui.pedit || "").indexOf("cx:") ? nextHtml() : "") };   /* 🎬 레퍼런스 보기는 보는 칸이라 다음 단계 줄 없음 — 아래는 재생 창 자리 */   // 대본 탭 세 칸 맨 위에 기준 키워드 · 영상 주제   // 모든 칸 화면 아래에 「다음 단계」 줄 (2026-12-10)
   var selA = null, selB = null; try{ if(act0 && /^(INPUT|TEXTAREA)$/.test(act0.tagName)){ selA = act0.selectionStart; selB = act0.selectionEnd } }catch(e){}   // 커서 위치도 지킨다 (2026-11-18 검증: 다시 그리면 커서가 맨 앞으로 가서 이어 쓴 글이 앞에 붙음)
   document.getElementById("view").setAttribute("data-pxscope", "cp:" + (cur || "") + ":" + (tab || ""));   // 고른 글 범위 — 브랜드·탭마다 따로 (같은 주소에서 바뀌어도 반복문구 수정이 다른 곳에 안 끼게)
   document.getElementById("view").innerHTML = sub + helpBarHtml() + pastBarHtml() + runHtml(Object.keys(KIND)) + promptBarHtml() + v();   // ✍️ 탭마다 내 말로 끼어들기
@@ -761,6 +788,7 @@ function render(){
   nbarH();   // 알림·되돌리기가 다음 단계 줄을 가리지 않게
   if(key){ var back = document.querySelector(key); if(back){ back.focus({ preventScroll: true }); try{ if(selA != null && back.setSelectionRange) back.setSelectionRange(selA, selB) }catch(e){} } }   // 다시 그려도 쓰던 슬라이더·입력칸에 초점을 돌려준다 (키보드로 이어서 움직이게)
   scJump();   // 관제 「대본 읽기」로 왔으면 그 대본 카드로 한 번 (content-plan.js)
+  watchAfter();   // 🎬 레퍼런스 보기 주소 · 재생 창 (content-watch.js)
 }
 
 document.addEventListener("click", function(e){
@@ -860,7 +888,8 @@ function act(name, el){
     if(name === "confirm") cf[el.dataset.key] = { at: new Date().toISOString(), title: el.dataset.label || "" };
     else { if(!confirm("컨펌을 취소할까요? 촬영실 목록에서 빠져요 (찍은 것은 그대로 남아요).")) return; delete cf[el.dataset.key] }
     setS({ confirm: cf }); toast(name === "confirm" ? "컨펌했어요 — 촬영실에 떠요" : "컨펌을 취소했어요"); return }
-  if(name === "scgo"){ scGo(el.dataset.key, el.dataset.to); return }   // 참고 페이지 ↔ 대본 카드 (content-plan.js)
+  if(name === "scgo"){ scGo(el.dataset.key, el.dataset.to); return }
+  if(watchAct(name, el)) return;   // 🎬 레퍼런스 보기 (content-watch.js)   // 참고 페이지 ↔ 대본 카드 (content-plan.js)
   if(baseAct(name, el)) return;   // 기준 키워드 · 영상 주제 · 지우기/되돌리기 · 찾는 나라 (content-basekw.js)
   var s = S();
   if(name === "buildpdf"){ window.print(); return }   // 구축 문서 PDF — 인쇄 창에서 「PDF로 저장」 (인쇄할 땐 가운데 문서만 남는다)

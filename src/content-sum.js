@@ -62,7 +62,7 @@ function viewSum(){
     box(3, "고른 것", pins.length + " · " + picks.length, "★ 씨앗단어 · 고른 주제", "rec") +
     box(4, "레퍼런스", chs.length, "채널" + (nNew ? " · 새 영상 " + nNew : "") + " · 조사 영상 " + refs.length, "ref|refView=chans") +
     box(5, "대본", scripts.length, scripts.length ? scripts.map(function(x){ return x.status || "초안" }).filter(function(v, i, a){ return a.indexOf(v) === i }).join(" · ") : "아직", "script") +
-    "</div></section>";
+    "</div>" + (chs.length ? "<div class=\"acts\"><button class=\"btn\" data-act=\"watchgo\" data-mode=\"c\">🎬 찍기 전에 볼 레퍼런스 영상 · 자료</button></div>" : "") + "</section>";   /* content-watch.js */
   /* ① 기준단어 → 씨앗단어 후보 */
   h += "<section class=\"card\"><div class=\"card-h\"><h3>① 기준단어와 씨앗단어 후보</h3>" + goBtn("키워드 탭", "kw") + "</div>" +
     meanHtml("<b>기준단어</b>는 나를 분명히 나타내는 말이에요. 이 말로 찾은 연관 검색어가 <b>씨앗단어 후보</b>예요. 검색량과 내 채널의 결을 보고 ★로 고른 말이 <b>씨앗단어</b>예요.",
