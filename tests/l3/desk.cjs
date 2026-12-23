@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+/* L3 관제 모델(src/l3-desk.js DESK) 회귀 — 꾸민 자료만(가상 이름 · 가상 숫자), 브라우저 · 바깥 연결 없음.
+   1 재료가 없으면 null — 화면은 「아직 못 받음」
+   2 허브 고르기 — 그 L3 허브(위 프로젝트로 이어진 것 포함)만, 보관은 따로 · 진행 허브 먼저
+   3 미션 묶기 — 열린 태스크는 처음 미션 하나에, 목록에 없는 링크는 완료(mc.d) · 보관(mc.a) · 나머지 미확인
+   4 다음 행동 — 진행 › 할일, 기한 빠른 것, 보류는 빼고 3개까지, 미션 이름을 같이
+   5 근거 · 미확인 — 목표 수(관제 자리의 measure)는 늘 미확인, 끝낸 태스크 · 체크 · 값 있는 지표만 근거, 빈 지표 · 미션 없는 진행 허브는 미확인
+   6 한눈에 — L3 차례 그대로, 기존 관제가 있는 L3 는 그 앱 주소, 이 앱 자리는 #id, 나머지는 #l3/<이름>
+   돌리기: node tests/l3/desk.cjs */
+"use strict";
+const path = require("path");
+const DESK = require(path.join(__dirname, "..", "..", "src", "l3-desk.js"));
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); pass++; console.log("✓ " + name); } catch (e) { fail++; console.log("✗ " + name + "\n   " + e.message); } }
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + " — " + JSON.stringify(a) + " ≠ " + JSON.stringify(b));
+
+const MAIN = {
+  tasksUpdatedAt: "2026-01-02T09:00:00+09:00",
+  l3: { period: "가상 분기", at: "2026-01-02T09:00:00+09:00",
+    list: [{ key: "채널운영", goal: "가상 구독 목표" }, { key: "사업운영", goal: "가상 거래처 목표", role: "③ 가상 역할" }, { key: "학습", goal: "가상 모임 목표" }, { key: "새목표", goal: "" }],
+    hubs: {
+      "가 허브": { l3: "사업운영", st: "진행", mis: "## 미션\n### 첫 미션\n- [[T-가 할 일]]\n- [[T-나 할 일]]\n- [[T-끝난 일]]\n- [[T-모르는 일]]\n### 둘째 미션\n- [[T-가 할 일]]\n- [[T-다 할 일]]", mc: { "첫 미션": { d: 1 } } },
+      "나 허브": { l3: "사업운영", st: "구상", mis: "" },
+      "빈 진행 허브": { l3: "사업운영", st: "진행", mis: "" },
+      "옛 허브": { l3: "사업운영", st: "보류", arch: "2026-01-01" },
+      "배움 허브": { l3: "학습", st: "진행", mis: "## 미션\n### 모임 열기\n- [[T-모임 준비]]" },
+      "채널 허브": { l3: "채널운영", st: "진행" }
+    } },
+  projects: [{ name: "가 허브", short: "가", metrics: [{ label: "가상 지표", now: 3, goal: 10, unit: "곳", asOf: "2026-01-01" }, { label: "빈 지표", now: null, goal: 5, unit: "원", asOf: "" }] },
+    { name: "작은 일", parent: "나 허브" }],
+  tasks: [
+    { title: "가 할 일", project: "가", status: "할일", due: "2026-01-05", done: 1, total: 3, next: "가 다음" },
+    { title: "나 할 일", project: "가 허브", status: "진행", due: "", done: 0, total: 2, next: "나 다음" },
+    { title: "다 할 일", project: "가 허브", status: "보류", due: "", next: "다 다음" },
+    { title: "미션 밖 일", project: "가 허브", status: "할일", due: "2026-01-09", next: "밖 다음" },
+    { title: "작은 일 태스크", project: "작은 일", status: "할일", due: "", next: "작은 다음" },
+    { title: "모임 준비", project: "배움 허브", status: "진행", next: "모임 다음" }
+  ]
+};
+
+t("1 재료 없음 → null", () => { eq([DESK.model(null, "사업운영"), DESK.model({}, "사업운영"), DESK.overview({ l3: { list: [] } })], [null, null, null], "null"); });
+t("2 허브 — 그 L3 만 · 보관 따로 · 진행 먼저 · 위 프로젝트로 이어진 것", () => {
+  const m = DESK.model(MAIN, "사업운영");
+  eq(m.hubs.map(h => h.name), ["가 허브", "빈 진행 허브", "나 허브", "작은 일"], "살아 있는 허브 차례");
+  eq(m.archived.map(h => h.name), ["옛 허브"], "보관");
+  eq(m.hubs.find(h => h.name === "작은 일").none.map(x => x.title), ["작은 일 태스크"], "위 프로젝트 L3 로");
+});
+t("3 미션 — 처음 미션 하나에 · 완료 · 미확인", () => {
+  const h = DESK.model(MAIN, "사업운영").hubs[0];
+  eq(h.missions.map(x => [x.name, x.tasks.map(y => y.title), x.closed, x.unknown]), [["첫 미션", ["나 할 일", "가 할 일"], 1, 1], ["둘째 미션", ["다 할 일"], 0, 0]], "미션");
+  eq(h.none.map(x => x.title), ["미션 밖 일"], "미션 밖");
+});
+t("4 다음 행동 — 진행 › 할일 · 기한 · 보류 빼기 · 3개", () => {
+  const m = DESK.model(MAIN, "사업운영");
+  eq(m.next.map(x => [x.title, x.mission]), [["나 할 일", "첫 미션"], ["가 할 일", "첫 미션"], ["미션 밖 일", ""]], "다음");
+  eq(m.stats, { hubs: 4, missions: 2, open: 5, doing: 1 }, "숫자");
+});
+t("5 근거 · 미확인", () => {
+  const m = DESK.model(MAIN, "사업운영");
+  ok(m.no[0].goal && m.no[0].t === DESK.page("biz").measure, "목표 수는 맨 앞 미확인");
+  ok(m.yes.some(x => /첫 미션.*1개/.test(x.t)), "끝낸 태스크 근거");
+  ok(m.yes.some(x => /가상 지표 3 \/ 10 곳/.test(x.t)), "값 있는 지표 근거");
+  ok(m.yes.some(x => /가 할 일.*1\/3/.test(x.t)) && !m.yes.some(x => /나 할 일/.test(x.t)), "체크 1개 이상만 근거");
+  ok(m.no.some(x => x.t === "빈 지표"), "빈 지표 미확인");
+  ok(m.no.some(x => /빈 진행 허브/.test(x.t)) && !m.no.some(x => /「나 허브」 미션/.test(x.t)), "미션 없는 진행 허브만");
+  ok(m.no.some(x => /첫 미션.*1개 상태/.test(x.t)), "상태 모르는 링크");
+  ok(!m.yes.some(x => /거래처/.test(x.t)), "목표 수를 근거로 지어내지 않음");
+});
+t("6 한눈에 — 차례 · 주소", () => {
+  const o = DESK.overview(MAIN);
+  eq(o.map(x => [x.key, x.href]), [["채널운영", "../cw/"], ["사업운영", "#biz"], ["학습", "#learn"], ["새목표", "#l3/" + encodeURIComponent("새목표")]], "주소");
+  eq(o[2].next && o[2].next.title, "모임 준비", "학습 다음 행동");
+});
+t("7 L3 목표 미션(focus) — 허브 안 맨 앞 · 다음 행동도 그 태스크부터", () => {
+  const M2 = JSON.parse(JSON.stringify(MAIN));
+  M2.l3.hubs["배움 허브"].mis = "## 미션\n### 강의 마치기\n- [[T-강의 듣기]]\n### 첫 워크숍 열기\n- [[T-모임 준비]]";
+  M2.tasks.push({ title: "강의 듣기", project: "배움 허브", status: "진행", next: "강의 다음" });
+  M2.tasks.find(x => x.title === "모임 준비").status = "할일";
+  const m = DESK.model(M2, "학습");
+  eq(m.hubs[0].missions.map(x => [x.name, x.focus]), [["첫 워크숍 열기", true], ["강의 마치기", false]], "미션 차례");
+  eq(m.next.map(x => [x.title, x.focus]), [["모임 준비", true], ["강의 듣기", false]], "다음 행동");
+});
+console.log(`\n${pass} 통과 · ${fail} 실패`);
+process.exit(fail ? 1 : 0);

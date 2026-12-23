@@ -9,6 +9,7 @@
   src/pw.html          → pw/index.html         (프로젝트 작업실)
   src/ads.html         → ads/index.html        (광고 한눈에)
   src/hub.html         → hub/index.html        (전체 현황)
+  src/l3.html          → l3/index.html         (L3 관제 — 사업 운영 · 학습 · 관계 성장)
   (mk/ 는 콘텐츠 관제로 넘기기만 — 2026-12-18 마케팅 현황을 콘텐츠 관제에 합침)
   src/cw.html          → cw/index.html         (콘텐츠 관제)
   src/palace.html      → palace/index.html     (러닝 노트 — 옛 기억의 궁전, 주소는 palace/ 그대로)
@@ -145,6 +146,7 @@ header>.brand{{padding-right:min(46vw,190px)}}
 APPS = [
     {"key": "hub", "name": "전체 현황", "icon": "hb-icon-192.png", "sub": "내가 쓰는 비즈니스·학습 앱과 에이전트를 한 화면에서", "path": "hub/"},
     {"key": "cw", "name": "콘텐츠 관제", "icon": "cw-icon-192.png", "sub": "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", "path": "cw/"},
+    {"key": "desk", "name": "L3 관제", "icon": "l3-icon-192.png", "sub": "사업 운영 · 학습 워크숍 · 관계 성장 — 미션과 다음 행동, 근거와 미확인", "path": "l3/"},
     {"key": "vocab", "name": "복습 시험", "icon": "vo-icon-192.png", "sub": "위키와 단어장 표가 바뀌면 바로 따라오는 단어장", "path": "vocab/"},
     {"key": "palace", "name": "러닝 노트", "icon": "pl-icon-192.png", "sub": "글로 본 것을 내 지식으로 — 체화 · 프로젝트 · 장소 · 단어", "path": "palace/"},
     {"key": "shortcuts", "name": "맥 단축키", "icon": "sc-icon-192.png", "sub": "볼트 위키와 같이 늘 최신인 단축키", "path": "shortcuts/"},
@@ -257,6 +259,7 @@ AD_BRAINY = "\n" + (root / "src" / "ad-brainy.js").read_text(encoding="utf-8")
 PW_BRAINY = "\n" + (root / "src" / "pw-brainy.js").read_text(encoding="utf-8")   # 프로젝트 작업실 — 지금 태스크를 같이 하기 칸에 · 옆 창은 고치기 전용
 ADS_BRAINY = "\n" + (root / "src" / "ads-brainy.js").read_text(encoding="utf-8")   # 광고 한눈에 — 지금 브랜드·조율할 일을 Brainy 에게   # 광고 실습 — 교과서 과를 Brainy 에게 묻기
 HUB_BRAINY = "\n" + (root / "src" / "hub-brainy.js").read_text(encoding="utf-8")
+L3_BRAINY = "\n" + (root / "src" / "l3-brainy.js").read_text(encoding="utf-8")   # L3 관제 — 옆 창은 고치기 전용 · 태스크 진행은 작업실
 NB_BRAINY = "\n" + (root / "src" / "notes-brainy.js").read_text(encoding="utf-8")   # 내 노트함 — 옆 창은 고치기 · 다른 일 맡기기
 BR_BRAINY = "\n" + (root / "src" / "bigrock-brainy.js").read_text(encoding="utf-8")   # 큰바위 훈련기 — 옆 창은 고치기 · 연습 묻기는 화면의 코치에게 묻기
 PS_BRAINY = "\n" + (root / "src" / "pose-brainy.js").read_text(encoding="utf-8")
@@ -357,6 +360,19 @@ emit("hub", "전체 현황", "전체 현황", ("#F2F2F5", "#101116"),
      app_js("hub", 'colls: ["hub.data", "bchat"]'),
      '{"id":"/brainy-today/hub/","name":"전체 현황","short_name":"전체 현황","start_url":"./","scope":"./","display":"standalone","background_color":"#F2F2F5","theme_color":"#F2F2F5","icons":[{"src":"hb-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"hb-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", HUB_BRAINY + BRAINY_CHAT)
+
+# ═════════════════════════ L3 관제 ═════════════════════════
+# 2026-12-23 동욱 「사업운영 보완하고 프로젝트별로 관제앱 만들도록 하자. 기존에 있는거는 제외하고 없는 거는 새로만들어보자.」
+# 채널운영 · 광고운영은 기존 관제(콘텐츠 관제 · 광고 한눈에)를 그대로 쓰고, 이 앱은 사업 운영(#biz) · 학습(#learn) · 관계 성장(#rel)을 맡는다.
+# 재료는 snapshot/main(맥 dash_sync.py — 볼트 L3 · 허브 미션 · 열린 태스크) 하나, 읽기 전용. 규칙은 홈과 같은 home-l3.js · home-mission.js.
+load("l3.html")
+include()
+emit("l3", "L3 관제", "L3 관제", ("#F3F2EE", "#121412"),
+     "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--s-bad);--g-ok:var(--s-ok)",
+     '<link rel="apple-touch-icon" href="l3-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="l3-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="l3-icon-64.png">',
+     app_js("desk", 'colls: ["snapshot", "bchat"]'),
+     '{"id":"/brainy-today/l3/","name":"L3 관제","short_name":"L3 관제","start_url":"./","scope":"./","display":"standalone","background_color":"#F3F2EE","theme_color":"#F3F2EE","icons":[{"src":"l3-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"l3-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
+     "", L3_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 마케팅 현황 → 콘텐츠 관제 ═════════════════════════
 # 2026-12-18 동욱 「마케팅 관제와 마케팅 형황앱은 사실 한앱인거같아 통합시켜」 — 전체 팀 요약 · 채널마다 · 편 화면 표를 콘텐츠 관제에 합쳤다.

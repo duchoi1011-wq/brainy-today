@@ -1,0 +1,276 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>L3 관제</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/*@include theme.css*/
+/*@include word-help.css*/
+/*@include learn-note.css*/
+/* L3 관제 — 틀은 전체 현황과 같다(고정 머리말 · 카드 · 폰 아래 탭 줄 · 컴퓨터 두 칸). 글 크기 12 · 14 · 16 · 20 네 단계.
+   확인 상태 표시 한 벌: ✓ 근거(실선) · ? 미확인(점선) — 색만으로 말하지 않고 글이 같이 있다(사업 운영 UI·UX 설계 §5 출처 알약). */
+:root{
+  --bg:#F3F2EE; --surface:#FFFFFF; --surface-2:#F6F5F1; --ink:#18181A; --muted:#5E5E66; --line:#DCDAD3;
+  --accent:#2F6B4F; --accent-ink:#FFFFFF;
+  --s-ok:#1C8A5C; --s-warn:#A87300; --s-bad:#BF3A2B; --s-off:#A3A3AA;
+  --f-body:var(--g-font); --f-mono:var(--g-mono);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121412; --surface:#1A1D1A; --surface-2:#202420; --ink:#E8E9E4; --muted:#A0A39B; --line:#2E332E;
+  --accent:#7CCBA2; --accent-ink:#0F1F17; --s-ok:#4FC28B; --s-warn:#E7B53C; --s-bad:#F0806F; --s-off:#5F625C; color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 calc(84px + env(safe-area-inset-bottom, 0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
+html{overflow-y:scroll}
+.wrap{max-width:1080px;margin:0 auto}
+header{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:12px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:32px}
+.wrap header>.brand{padding-right:0}
+h1{font-size:20px;line-height:1.25;font-weight:700;margin:0}
+.fresh{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);line-height:1.4}
+.fresh i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--s-off)}
+.fresh.ok i{background:var(--s-ok)}
+#bsync-slot{display:inline-flex;flex:none;margin-left:auto}
+#bsync-slot #bsync{position:static;max-width:240px}
+main{display:flex;flex-direction:column;gap:16px;padding-top:16px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+h2{font-size:14px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin:0 0 12px}
+h3{font-size:16px;line-height:1.35;margin:0}
+p{margin:0}
+a{color:var(--accent)}
+.muted{color:var(--muted)}.small{font-size:12px}.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.empty{padding:22px 4px;text-align:center;color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.two{display:grid;gap:16px;min-width:0}
+.two>.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:1000px){.two{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
+/* 폰 · 좁은 화면: 한 줄로 — 머리 → 다음 행동 → 근거/미확인 → 미션과 태스크 → 이어지는 앱 (근거가 미션 목록 밑에 묻히지 않게) */
+@media (max-width:999px){.two>.col{display:contents}.two>.col>#hubs{order:4}.two>.col>.apps-card{order:5}.two>.col>.head{order:1}.two>.col>#next{order:2}.two>.col>#ev{order:3}}
+/* 머리 카드 — 주제 · 목표 · 기간 · 숫자 */
+.head h2{margin-bottom:4px}
+.head .goal{font-size:20px;font-weight:700;line-height:1.35}
+.head .sub{font-size:14px;color:var(--muted);margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.stat{background:var(--surface-2);border-radius:10px;padding:6px 10px;min-width:0}
+.stat .k{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.stat .v{display:block;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:16px}
+/* 다음 행동 줄 */
+.nx{display:flex;flex-direction:column;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
+.nx:first-of-type{border-top:0;padding-top:0}
+.nx .what{font-weight:600;line-height:1.45}
+.nx .step{font-size:14px}
+.nx .where{font-size:12px;color:var(--muted)}
+.nx .acts{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:14px}
+.nx .acts a{display:inline-flex;align-items:center;min-height:32px}
+/* 근거 · 미확인 */
+.ev{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ev li{display:flex;gap:10px;align-items:flex-start}
+.mark{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;border:1.5px solid var(--s-ok);color:var(--s-ok);white-space:nowrap;margin-top:2px}
+.mark.no{border-style:dashed;border-color:var(--s-warn);color:var(--s-warn)}
+.ev .tx{min-width:0;flex:1}
+.ev .tx b{display:block;font-weight:600;line-height:1.45;font-size:15px}
+.ev .tx span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.ev li.goal .tx b{font-size:16px}
+.evh{font-size:14px;font-weight:700;margin:14px 0 8px}
+.evh:first-child{margin-top:0}
+/* 허브 · 미션 · 태스크 */
+details.hub{border-top:1px solid var(--line)}
+details.hub:first-of-type{border-top:0}
+details.hub.more>summary .nm b{font-size:15px}
+details.hub>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:flex-start;padding:12px 0;min-height:44px}
+details.hub>summary::-webkit-details-marker{display:none}
+details.hub>summary::before{content:"▸";flex:none;color:var(--muted);transition:transform .15s}
+details.hub[open]>summary::before{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){details.hub>summary::before{transition:none}}
+details.hub>summary .nm{flex:1;min-width:0}
+details.hub>summary .nm b{display:block;font-size:16px;line-height:1.4}
+details.hub>summary .nm span{display:block;font-size:14px;color:var(--muted)}
+details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.hubin{padding:0 0 14px 20px;display:flex;flex-direction:column;gap:12px}
+.mis h4{margin:0 0 6px;font-size:15px;line-height:1.4}
+.mis .cnt{font-size:12px;color:var(--muted);margin:-2px 0 6px}
+.tk{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--surface-2);margin-top:6px;min-width:0}
+.tk .tx{flex:1;min-width:0}
+.tk .tx a{font-weight:600;display:inline-flex;align-items:center;min-height:32px;line-height:1.35;overflow-wrap:anywhere}
+.tk .tx span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.pill.doing{color:var(--accent);border-color:var(--accent)}.pill.hold{border-style:dashed}
+/* 한눈에 L3 카드 */
+.l3c{display:flex;flex-direction:column;gap:6px}
+.l3c .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.l3c .top h3{font-size:16px}
+.l3c .goal{font-size:15px}
+.l3c .line{font-size:14px;color:var(--muted)}
+.l3c .nxl{font-size:14px}
+.grid2{display:grid;gap:16px}
+@media (min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
+.apps{display:flex;flex-direction:column}
+.apps a{display:flex;flex-direction:column;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);min-height:44px}
+.apps a:first-child{border-top:0;padding-top:0}
+.apps a b{color:var(--accent)}
+.apps a span{font-size:14px;color:var(--muted)}
+.foot{font-size:12px;color:var(--muted);text-align:center;padding:0 8px}
+/* 아래 탭 줄 — 폰 · 컴퓨터 같은 손길(전체 현황과 같은 틀) */
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))}
+#tabbar a{flex:0 1 140px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;min-height:44px}
+#tabbar a span{font-size:20px;line-height:1}
+#tabbar a.on{color:var(--accent);background:var(--surface-2)}
+#tabbar a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media (max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}#bsync-slot #bsync{max-width:132px}.hubin{padding-left:8px}}
+@media (max-width:360px){#bsync-slot #bsync{max-width:120px}}
+@media (pointer:coarse){.nx .acts a,.tk .tx a,#view .btn{min-height:44px}.ev .tx a{display:flex;align-items:center;width:fit-content;min-height:44px}.foot a{display:inline-flex;align-items:center;min-height:44px}}   /* 터치 누를 곳 44px (앱 규칙 「만들 때」 18) */
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><h1 id="title">L3 관제</h1><span class="fresh" id="fresh" role="status"><i aria-hidden="true"></i><span>불러오는 중</span></span><span id="bsync-slot"></span></div>
+  </header>
+  <main id="view"></main>
+</div>
+<!-- 아래 탭: 한눈에 = L3 다섯 개가 어디서 관제되는지 · 사업 · 학습 · 관계 = 이 앱이 맡은 L3 자리(주소 #biz · #learn · #rel) -->
+<nav id="tabbar" aria-label="화면"></nav>
+
+<script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
+/*@include common.js*/
+/*@include word-help.js*/
+/*@include learn-note.js*/
+/*@include brainy-parts.js*/
+</script>
+<script>
+/* L3 관제 — L3(분기 목표)마다 미션 · 태스크 · 다음 행동 · 목표 근거와 미확인을 한 화면에 (2026-12-23 동욱 「프로젝트별로 관제앱 … 기존에 있는거는 제외하고 없는 거는 새로」).
+   기존 관제가 있는 L3(채널운영 → 콘텐츠 관제 · 광고운영 → 광고 한눈에)는 한눈에서 그 앱으로 보내기만 한다. 이 앱이 맡는 자리: 사업 운영 #biz · 학습 #learn · 관계 #rel.
+   재료는 맥이 올린 snapshot/main 하나(l3 · tasks · projects) — 이 앱은 아무것도 쓰지 않는다(읽기 전용). 일은 프로젝트 작업실(../pw/#t/<태스크>)에서,
+   오늘에 담기는 홈(../home/#work/tasks/<태스크>)에서 확인 뒤 — 링크를 누른 것만으로는 아무것도 기록하지 않는다.
+   목록 · 문구 · 숫자를 코드에 넣지 않는다 — 관제 자리 표만 l3-desk.js(DESK.PAGES)에 있다. */
+/*@include home-l3.js*/
+/*@include home-mission.js*/
+/*@include l3-desk.js*/
+let MAIN = null, loaded = false;
+const $ = id => document.getElementById(id);
+const enc = s => encodeURIComponent(s);
+const TABS = [{ v: "now", icon: "◎", name: "한눈에" }].concat(DESK.PAGES.map(p => ({ v: p.id, icon: p.icon, name: p.tab })));
+function route() {
+  const h = decodeURIComponent(location.hash.replace(/^#/, ""));
+  const [v, ...rest] = h.split("/"), arg = rest.join("/");
+  if (v === "l3" && arg) return { v: "l3", key: arg, hub: "" };
+  const pg = DESK.page(v);
+  return pg ? { v: pg.id, key: pg.l3, hub: arg } : { v: "now", key: "", hub: "" };
+}
+function ago(iso) {
+  const t = Date.parse(iso); if (!t) return "";
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전";
+}
+function stamp(iso) { const t = Date.parse(iso); if (!t) return ""; const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+function renderFresh() {
+  const f = $("fresh"), at = MAIN && MAIN.l3 && MAIN.l3.at;
+  f.classList.toggle("ok", !!at);
+  f.querySelector("span").textContent = !loaded ? "불러오는 중" : at ? "볼트 L3 · " + ago(at) : "L3 자료 없음";
+  f.title = at ? "맥이 볼트에서 L3 · 미션을 마지막으로 올린 때 " + stamp(at) + (MAIN.tasksUpdatedAt ? " · 태스크 " + stamp(MAIN.tasksUpdatedAt) : "") : "";
+}
+function tabs() {
+  const r = route();
+  $("tabbar").innerHTML = TABS.map(t => `<a href="#${t.v}" data-v="${t.v}"${r.v === t.v ? ' class="on" aria-current="page"' : ""}><span aria-hidden="true">${t.icon}</span>${esc(t.name)}</a>`).join("");
+}
+const stPill = st => { const s = String(st || "").trim(); return `<span class="pill ${s === "진행" ? "doing" : s === "보류" ? "hold" : ""}">${esc(s || "상태 모름")}</span>`; };
+const pwHref = t => "../pw/#t/" + enc(t.title);
+const dayHref = t => "../home/#work/tasks/" + enc(t.title);
+function taskRow(t) {
+  const meta = [t.total ? "완료 기준 " + t.done + "/" + t.total : "", t.due ? "기한 " + t.due : ""].filter(Boolean).join(" · ");
+  return `<div class="tk">${stPill(t.status)}<div class="tx"><a href="${esc(pwHref(t))}" title="프로젝트 작업실에서 이 태스크 열기">${esc(t.title)}</a>`
+    + (t.next ? `<span>다음: ${esc(t.next)}</span>` : `<span>다음 걸음이 태스크에 안 적혔어요</span>`) + (meta ? `<span class="small">${esc(meta)}</span>` : "") + `</div></div>`;
+}
+function nextCard(m) {
+  const body = m.next.length ? m.next.map(t => `<div class="nx"><span class="what">${esc(t.title)}</span>`
+      + (t.next ? `<span class="step">다음: ${esc(t.next)}</span>` : `<span class="step muted">다음 걸음이 태스크에 안 적혔어요 — 작업실에서 정해요</span>`)
+      + `<span class="where">${t.focus ? "L3 목표 미션 · " : ""}${esc(t.proj)}${t.mission ? " › " + esc(t.mission) : " · 미션 밖"} · ${esc(t.status)}${t.due ? " · 기한 " + esc(t.due) : ""}</span>`
+      + `<span class="acts"><a href="${esc(pwHref(t))}">작업실에서 하기 →</a><a href="${esc(dayHref(t))}" title="홈에서 이름을 확인한 뒤 한 번 눌러 담아요(이 링크만으로는 저장되지 않아요)">오늘에 담기 →</a></span></div>`).join("")
+    : `<p class="muted">진행 · 할일 태스크가 없어요. 미션에 태스크를 더하는 일은 프로젝트 작업실 대화 칸에서 부탁해요(이 앱은 읽기만 해요).</p><div class="btns"><a class="btn" href="../pw/">프로젝트 작업실 열기</a></div>`;
+  return `<section class="card" id="next"><h2>지금 할 것 · 다음 행동</h2>${body}</section>`;
+}
+function evCard(m) {
+  const li = (x, yes) => `<li class="${x.goal ? "goal" : ""}"><span class="mark${yes ? "" : " no"}">${yes ? "✓ 근거" : "? 미확인"}</span><span class="tx"><b>${esc(x.t)}</b>`
+    + `<span>${yes ? esc(x.src) + (x.hub ? " · " + esc(x.hub) : "") : esc(x.why) + (x.href ? ` <a href="${esc(x.href)}">${esc(x.app)} 열기 →</a>` : "")}</span></span></li>`;
+  return `<section class="card" id="ev"><h2>목표 근거와 미확인</h2>`
+    + `<p class="evh">확인된 근거 ${m.yes.length}</p>` + (m.yes.length ? `<ul class="ev">${m.yes.map(x => li(x, true)).join("")}</ul>` : `<p class="muted">볼트에 확인된 근거가 아직 없어요.</p>`)
+    + `<p class="evh">미확인 ${m.no.length}</p><ul class="ev">${m.no.map(x => li(x, false)).join("")}</ul>`
+    + `<p class="small muted" style="margin-top:12px">근거는 볼트 기록(태스크 완료 · 체크 · 지표 값)만 세요. 목표 수는 근거가 오기 전까지 숫자로 그리지 않아요(0으로도).</p></section>`;
+}
+function hubBlock(h, open) {
+  const misRow = x => `<div class="mis"><h4>🎯 ${esc(x.name)}${x.focus ? ' <span class="pill doing">L3 목표 미션</span>' : ""}</h4><p class="cnt">열린 ${x.tasks.length} · 끝냄 ${x.closed}${x.arch ? " · 보관 " + x.arch : ""}${x.unknown ? " · 상태 모름 " + x.unknown : ""}</p>`
+    + (x.tasks.length ? x.tasks.map(taskRow).join("") : `<p class="small muted">열린 태스크 없음</p>`) + `</div>`;
+  /* L3 목표 미션(focus)이 있는 허브는 그 미션만 펼쳐 두고 다른 미션 · 미션 밖 태스크는 한 줄로 접는다 — 한 허브에 다른 목표 미션이 섞여 길어지지 않게 */
+  const aim = h.missions.filter(x => x.focus), rest = h.missions.filter(x => !x.focus);
+  const noneHtml = h.none.length ? `<div class="mis"><h4>📎 미션 밖 태스크</h4>${h.none.map(taskRow).join("")}</div>` : "";
+  const restN = rest.reduce((a, x) => a + x.tasks.length, 0) + h.none.length;
+  const mis = aim.length ? aim.map(misRow).join("") : rest.map(misRow).join("");
+  const none = aim.length ? (rest.length || h.none.length ? `<details class="hub more"><summary><span class="nm"><b>이 허브의 다른 미션 ${rest.length} · 미션 밖 ${h.none.length}</b><span>L3 목표와 다른 일 · 열린 태스크 ${restN}</span></span></summary><div class="hubin">${rest.map(misRow).join("")}${noneHtml}</div></details>` : "") : noneHtml;
+  const empty = !h.missions.length && !h.none.length ? `<p class="small muted">미션 · 열린 태스크가 아직 없어요.</p>` : "";
+  const line = [h.st || "상태 모름", h.missions.length ? "미션 " + h.missions.length : "미션 없음", "열린 태스크 " + h.open, h.due ? "기한 " + h.due : ""].filter(Boolean).join(" · ");
+  return `<details class="hub" data-hub="${esc(h.name)}"${open ? " open" : ""}><summary><span class="nm"><b>${esc(h.name)}</b><span>${esc(line)}</span>${h.goal ? `<span>결과: ${esc(h.goal)}</span>` : ""}</span></summary>`
+    + `<div class="hubin">${mis}${none}${empty}</div></details>`;
+}
+function renderDesk(r) {
+  const m = DESK.model(MAIN, r.key), pg = DESK.pageOfL3(r.key);
+  if (!m) return emptyCard();
+  const name = pg ? pg.name : r.key;
+  const head = `<section class="card head"><h2>L3 · ${esc(r.key)}${m.period ? " · " + esc(m.period) : ""}</h2>`
+    + `<p class="goal">${m.goal ? esc(m.goal) : "목표 글이 비어 있어요(Purpose 노트 L3 표)"}</p>${m.role ? `<p class="sub">역할 ${esc(m.role)}</p>` : ""}`
+    + `<div class="stats"><div class="stat"><span class="k">진행 중 허브</span><span class="v">${m.stats.hubs}</span></div><div class="stat"><span class="k">미션</span><span class="v">${m.stats.missions}</span></div>`
+    + `<div class="stat"><span class="k">열린 태스크</span><span class="v">${m.stats.open}</span></div><div class="stat"><span class="k">하는 중</span><span class="v">${m.stats.doing}</span></div></div></section>`;
+  const want = r.hub, anyDoing = m.hubs.findIndex(h => h.missions.some(x => x.tasks.some(t => t.status === "진행")) || h.none.some(t => t.status === "진행"));
+  const hubs = `<section class="card" id="hubs"><h2>미션과 태스크 — 허브 ${m.hubs.length}</h2>`
+    + (m.hubs.length ? m.hubs.map((h, i) => hubBlock(h, want ? h.name === want : i === (anyDoing < 0 ? 0 : anyDoing))).join("") : `<p class="muted">이 L3 에 묶인 진행 허브가 없어요.</p>`)
+    + (m.archived.length ? `<p class="small muted" style="margin-top:10px">보관한 허브 ${m.archived.length} — ${esc(m.archived.map(h => h.name).join(" · "))}</p>` : "") + `</section>`;
+  const apps = pg && pg.apps.length ? `<section class="card apps-card"><h2>이어지는 앱 — 여기서 다시 만들지 않아요</h2><div class="apps">${pg.apps.map(a => `<a href="${esc(a.href)}"><b>${esc(a.name)} →</b><span>${esc(a.does)}</span></a>`).join("")}</div></section>` : "";
+  $("title").textContent = name;
+  document.title = name + " · L3 관제";
+  return `<div class="two"><div class="col">${head}${nextCard(m)}${hubs}</div><div class="col">${evCard(m)}${apps}</div></div>`;
+}
+function renderNow() {
+  const o = DESK.overview(MAIN);
+  if (!o) return emptyCard();
+  $("title").textContent = "L3 관제"; document.title = "L3 관제";
+  const d = MAIN.l3;
+  const cards = o.map(x => {
+    const where = x.page ? `${x.page.icon} ${esc(x.page.name)} 관제` : x.elsewhere ? `${esc(x.elsewhere.name)}에서 관제` : "일반 관제";
+    const line = `진행 허브 ${x.stats.hubs} · 미션 ${x.stats.missions} · 열린 태스크 ${x.stats.open}${x.unconfirmed ? " · 미확인 " + x.unconfirmed : ""}`;
+    const nx = x.next ? `<p class="nxl"><b>다음:</b> ${esc(x.next.title)}${x.next.next ? " — " + esc(x.next.next) : ""}</p>` : `<p class="nxl muted">다음 행동이 될 진행 · 할일 태스크가 없어요</p>`;
+    return `<section class="card l3c"><div class="top"><h3>${esc(x.key)}</h3><span class="pill">${where}</span></div>`
+      + `<p class="goal">${x.goal ? esc(x.goal) : '<span class="muted">목표 글 없음</span>'}</p><p class="line">${esc(line)}</p>${nx}`
+      + `<div class="btns"><a class="btn${x.page ? " primary" : ""}" href="${esc(x.href)}">${x.page ? esc(x.page.name) + " 관제 열기" : x.elsewhere ? esc(x.elsewhere.name) + " 열기" : "열기"} →</a></div></section>`;
+  }).join("");
+  return `<section class="card head"><h2>L3 · ${esc(d.period || "")}</h2><p class="sub" style="margin-top:0">L3 마다 관제 자리가 하나씩이에요. 채널 · 광고는 기존 관제 앱을 그대로 쓰고, 사업 · 학습 · 관계는 이 앱에서 봐요. 이 앱은 볼트를 읽기만 해요.</p></section><div class="grid2">${cards}</div>`;
+}
+function emptyCard() {
+  return `<section class="card"><p class="empty">${loaded ? "L3 자료가 아직 없어요.<br>맥 동기화가 볼트 L3 · 미션을 올리면 여기에 보여요." : "불러오는 중이에요…"}</p></section>`;
+}
+const foot = `<p class="foot">읽기 전용 · 재료: 맥이 올린 볼트 L3 · 허브 미션 · 열린 태스크 · <a href="../home/#work">홈 단계별 보기</a></p>`;
+function render() {
+  tabs(); renderFresh();
+  const r = route();
+  $("view").innerHTML = (!MAIN ? emptyCard() : r.v === "now" ? renderNow() : renderDesk(r)) + foot;
+  if (r.hub) { const el = document.querySelector(`details.hub[data-hub="${CSS.escape(r.hub)}"]`); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } }
+}
+let lastV = route().v;
+window.addEventListener("hashchange", () => { const v = route().v; if (v !== lastV) window.scrollTo(0, 0); lastV = v; render(); });
+setInterval(renderFresh, 30000);
+(function () {
+  const put = () => { const b = $("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); };
+  put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
+})();
+/* 다른 부분(Brainy 연결 l3-brainy.js)이 쓰는 창구 */
+window.L3_APP = { main: () => MAIN, route, model: k => DESK.model(MAIN, k), overview: () => DESK.overview(MAIN) };
+async function init() {
+  render();
+  const cl = window.claude;
+  if (!cl || !cl.use) { loaded = true; render(); return; }
+  const db = await cl.use("db").catch(() => null);
+  if (!db) { loaded = true; render(); return; }
+  db.doc("snapshot/main").onSnapshot(s => { loaded = true; MAIN = s.exists ? s.data() : null; render(); }, () => { loaded = true; render(); });
+}
+init();
+</script>
