@@ -27,7 +27,7 @@ function autoStart(upto){
   if(upto === "search") toast("Claude가 기준단어마다 씨앗단어를 골라 ★하고 콘텐츠를 찾아요 — 몇 분 걸려요");
 }
 function autoStepsHtml(st){
-  var ic = { "끝": "✓", "하는 중": "⏳", "실패": "⚠", "대기": "·" };
+  var ic = { "끝": "✓", "하는 중": "⏳", "실패": "⚠", "보류": "⏸", "대기": "·" };   // 보류 = 근거(실제 댓글 · 비교 영상)가 모자라 지어내지 않고 멈춤 — 이유는 note (볼트 content_app.py auto_step)
   return "<ol class=\"auto-steps\">" + (st.stages || []).map(function(x){
     return "<li class=\"s-" + txt(x.status) + "\"><b>" + (ic[x.status] || "·") + " " + esc(x.name) + "</b>" + (x.note ? " <span class=\"it-d\">" + txt(x.note) + "</span>" : "") + "</li>" }).join("") + "</ol>";
 }
@@ -44,6 +44,9 @@ function autoPilotHtml(where){
     "<div class=\"acts\"><button class=\"btn primary\" data-act=\"autostart\"" + (a.running ? " disabled" : "") + ">" + (a.waiting ? "맥이 시작하는 중…" : a.running ? "맥이 진행하는 중…" : "🚀 시작") + "</button></div>";
   if(st && (st.stages || []).length && (a.running || Date.now() - Date.parse(st.doneAt || st.startedAt) < 3 * 86400000)){
     h += autoStepsHtml(st);
+    var stop = (st.status === "보류" || st.status === "멈춤") && (st.stages || []).filter(function(x){ return x.status === "보류" || x.status === "실패" })[0];   /* 왜 멈췄나 — 이유를 접지 않고 한 줄로 (2026-12-23) */
+    if(stop) h += "<div class=\"note\" style=\"margin-top:8px\"><b>" + (stop.status === "보류" ? "⏸ 보류 — " : "⚠ 멈춤 — ") + esc(stop.name || "") + "</b><br>" + (stop.note ? txt(stop.note) : "이유가 안 적혔어요 — 맥 기록을 확인해 주세요.") +
+      "<br><span class=\"it-d\">" + (stop.status === "보류" ? "지어내지 않고 멈췄어요. 다른 씨앗 · 키워드로 🚀 다시 시작할 수 있어요." : "🚀 다시 시작할 수 있어요.") + "</span></div>";
     if(st.report) h += "<div class=\"note\" style=\"margin-top:8px;white-space:pre-wrap\"><b>보고</b>\n" + esc(st.report) + "</div>" +
       "<div class=\"acts\">" + (st.upto === "search" ? "<button class=\"btn sm\" data-go=\"ref|refView=search\">찾은 콘텐츠 보기</button>" : "<button class=\"btn sm\" data-tab=\"rec\">추천 보기</button>") + ((st.upto === "build" || st.upto === "script") ? "<button class=\"btn sm\" data-tab=\"build\">구축 보기</button>" : "") + (st.upto === "script" ? "<button class=\"btn sm\" data-tab=\"script\">대본 보기</button>" : "") + "</div>";
   }

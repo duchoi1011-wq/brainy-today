@@ -1464,12 +1464,13 @@ function scrWhy(b, s){
 }
 function scriptBox(b, onlyWait){
   const { wait, done } = scrSplit(b), W = onlyWait ? wait.filter(s => s.state === "컨펌 대기") : wait;
-  if (!W.length && (onlyWait || !done.length)) return "";
   const wk = (b.plan || {}).weekly;
-  const note = onlyWait ? `<p class="small muted">팀이 묻는 「내가 확인할 것」과 따로 세요 — 기획 앱 대본이라 위 숫자에 안 들어가요.${wk && wk.n ? " 월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요." : ""} 기획 앱에서 눌러도 같은 컨펌이에요.</p>`
-    : wk && wk.n ? `<p class="small muted">월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요. 기획 앱에서 눌러도 같은 컨펌이에요.</p>` : "";
+  const skip = wk && wk.skipped ? `<p class="small">⚠ ${esc(String(wk.week || "").slice(5).replace("-", "/"))} 주 월요일 초안 ${wk.n ? "3편 중 " + wk.n + "편만" : "못 만듦"} — ${esc(wk.skipped)}</p>` : "";   /* 왜 못 만들었나 (weekly.skipped · 2026-12-23) */
+  if (!W.length && (onlyWait || !done.length) && !skip) return "";
+  const note = skip + (onlyWait ? `<p class="small muted">팀이 묻는 「내가 확인할 것」과 따로 세요 — 기획 앱 대본이라 위 숫자에 안 들어가요.${wk && wk.n ? " 월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요." : ""} 기획 앱에서 눌러도 같은 컨펌이에요.</p>`
+    : wk && wk.n ? `<p class="small muted">월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요. 기획 앱에서 눌러도 같은 컨펌이에요.</p>` : "");
   const doneH = !onlyWait && done.length ? `<details class="more" data-k="scdone-${esc(b.id)}"${OPEN.has("scdone-" + b.id) ? " open" : ""}><summary><b>✅ 컨펌한 대본 · ${done.length}</b>&nbsp;<span class="small muted">기다리는 수에 안 들어가요 · 취소는 여기서</span></summary><div class="in">${done.map(s => scrRow(b, s, false)).join("")}</div></details>` : "";
-  return `<section class="card"><h2>📝 ${onlyWait ? "컨펌 기다리는 대본" : "기다리는 대본"} · ${W.length}</h2>${W.length ? note + W.map(s => scrRow(b, s, onlyWait)).join("") : `<p class="small muted">컨펌을 기다리는 대본은 없어요.</p>`}${doneH}</section>`;
+  return `<section class="card"><h2>📝 ${onlyWait ? "컨펌 기다리는 대본" : "기다리는 대본"} · ${W.length}</h2>${W.length ? note + W.map(s => scrRow(b, s, onlyWait)).join("") : skip + `<p class="small muted">컨펌을 기다리는 대본은 없어요.</p>`}${doneH}</section>`;
 }
 /* 컨펌 저장 — 브랜드마다 한 줄로 세워 앞 저장이 끝난 뒤 서버 값을 다시 읽고 confirm 한 칸만 바꿔 쓴다 (앱 규칙 19 · 26).
    (2026-12-22 Codex 검수: 연달아 누르면 각자 같은 옛 설정을 읽고 동시에 통째로 써서 앞 컨펌이 사라질 수 있었음) 하나가 실패해도 줄은 이어지고, 그 대본만 되돌린다 */

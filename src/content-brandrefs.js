@@ -116,5 +116,5 @@ function viewRefPage(){
   });
   var picks = pickedIds(S()).filter(function(id){ return !scriptOf(id) });   // 다음 단계 — 넣은 참고 페이지로 대본
   h += "<section class=\"card\">" + nextBar("이 참고 페이지로 대본 쓰기", [picks.length ? ["고른 추천 " + picks.length + "개 대본 초안", "data-act=\"script\"", !!openCmd("script")] : ["추천에서 찍을 것 고르기", "data-go=\"rec\""], ["대본 보기", "data-go=\"script\""]]) + "</section>";
-  return h + brandRefsHtml(b);
+  return refMixHtml(b) + h + brandRefsHtml(b);   // 맨 위 🎬 내 촬영방식 · 📌 주제별 레퍼런스 (content-refmix.js)
 }

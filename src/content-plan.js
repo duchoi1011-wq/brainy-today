@@ -160,7 +160,10 @@ function weeklyHtml(sc){
 }
 /* 관제 「대본 읽기 ↗」 — ?b=<브랜드>&sc=<열쇠>#script 로 열면 그 대본 카드로 한 번 내려간다 (2026-12-22 Codex 검수: 늘 대본 칸 맨 위로만 열림).
    열쇠는 viewScript sid()(rec, 없으면 제목) = 관제 scripts.key. 자료가 아직 안 왔으면 다음 그리기에서 · 찾든 못 찾든 한 번만 하고 주소에서 sc 를 뺀다. sc 없는 옛 주소는 그대로 */
-var SC_JUMP = (function(){ try{ return new URLSearchParams(location.search).get("sc") || "" }catch(e){ return "" } })(), SC_HOLD = null;
+var SC_JUMP = (function(){ try{ return new URLSearchParams(location.search).get("sc") || "" }catch(e){ return "" } })(), SC_TAB = "script", SC_HOLD = null;
+function scKey(x){ return x.rec || x.title }   // 대본 열쇠 — 추천 번호(없으면 제목) = 컨펌 · 지우기 · 관제 scripts.key
+/* 참고 페이지 「📝 이 대본 보기」 ↔ 대본 카드 「📌 참고 페이지에서 보기」 — 그 칸으로 옮겨 같은 열쇠(data-sk)의 자리로 한 번 내려간다 (2026-12-23) */
+function scGo(key, to){ if(!key || (to !== "script" && to !== "refpage")) return; SC_JUMP = key; SC_TAB = to; SC_HOLD = null; ui.set = null; tab = to; save("ct.tab", tab); window.scrollTo(0, 0); render() }
 function scAlign(){   /* 덮는 머리말(폰은 내리면 접힘 · phone-fit) 바로 아래 12px 에 그 카드 머리를 */
   if(!SC_HOLD) return;
   var el = null; document.querySelectorAll("#view [data-sk]").forEach(function(x){ if(!el && x.getAttribute("data-sk") === SC_HOLD.key) el = x });
@@ -170,14 +173,14 @@ function scAlign(){   /* 덮는 머리말(폰은 내리면 접힘 · phone-fit) 
 }
 function scJump(){
   if(SC_HOLD){ scAlign(); return }   // 맞추는 동안 다시 그려도 그 카드에
-  if(!SC_JUMP || tab !== "script") return;
+  if(!SC_JUMP || tab !== SC_TAB) return;
   var want = ""; try{ want = new URLSearchParams(location.search).get("b") || "" }catch(e){}
   if(want && want !== cur) return;   // 그 브랜드로 바뀌기 전
   var sc = part("script"); if(!sc || !sc.items) return;   // 대본 자료가 아직 안 옴
   var key = SC_JUMP, el = null; SC_JUMP = "";
   document.querySelectorAll("#view [data-sk]").forEach(function(x){ if(!el && x.getAttribute("data-sk") === key) el = x });
   try{ var u = new URL(location.href); u.searchParams.delete("sc"); history.replaceState(history.state, "", u.pathname + u.search + u.hash) }catch(e){}
-  if(!el){ toast("그 대본을 이 브랜드 대본 칸에서 못 찾았어요 — 지웠거나 제목이 바뀌었을 수 있어요."); return }
+  if(!el){ toast(SC_TAB === "refpage" ? "이 대본의 주제 레퍼런스를 참고 페이지에서 못 찾았어요 — 아직 안 적혔을 수 있어요." : "그 대본을 이 브랜드 대본 칸에서 못 찾았어요 — 지웠거나 제목이 바뀌었을 수 있어요."); return }
   var old = window.BRAINY_OWN_RESTORE; window.BRAINY_OWN_RESTORE = true; try{ if(window.ANAV) ANAV.restore() }finally{ window.BRAINY_OWN_RESTORE = old }   // 공통 자리 되돌리기(app-nav)를 멈춘다
   el.classList.add("scjump"); setTimeout(function(){ document.querySelectorAll("#view .scjump").forEach(function(x){ x.classList.remove("scjump") }) }, 2600);
   /* 위 칸(다른 자료 · 알림 줄)이 늦게 와 카드가 밀리므로 4초 동안 다시 맞춘다 — 손으로 스크롤 · 누르면 바로 멈춤 (2026-12-22 실제 화면: 맞춘 뒤 320px 밀림) */
@@ -192,7 +195,7 @@ function viewScript(){
   h += weeklyHtml(sc);
   if(!sc || !sc.items || !sc.items.length) return h + "<p class=\"empty\">아직 대본 초안이 없어요. 콘텐츠 탭 「추천」 칸에서 ＋로 고른 뒤 「대본 초안 만들기」를 누르세요.</p>";
   h += "<p class=\"lead\">여기까지가 촬영 바로 앞 단계예요. 찍을 대본에 「✅ 컨펌」을 누르면 편집 믹서 촬영실에 떠요(컨펌한 것만 보여요). 콘텐츠 관제 앱에서 눌러도 같은 컨펌이에요.</p>";
-  function sid(x){ return x.rec || x.title }   // 지우기 열쇠 — 추천 번호(없으면 제목)
+  var sid = scKey;   // 지우기 열쇠 — 추천 번호(없으면 제목)
   var conf = (SETS[cur] || {}).confirm || {};   // ✅ 컨펌한 대본 {열쇠: {at, title}} — 편집 믹서 촬영실은 이것만 보여 준다 (맥 동기화가 설정.json 으로 내려 줌)
   var live = sc.items.filter(function(x){ return !isGone("script", sid(x)) });
   if(!live.length) h += "<p class=\"empty\">대본을 모두 지웠어요. 아래 「지운 것」에서 되돌릴 수 있어요.</p>";
@@ -211,7 +214,8 @@ function viewScript(){
       (x.todo ? "<details><summary>아직 정해야 할 것</summary><div style=\"margin-top:6px\">" + scriptFmt(x.todo) + "</div></details>" : "") +
       "<div class=\"acts\">" + (conf[sid(x)] ? "<span class=\"tag ok\">✅ 컨펌 " + esc(String(conf[sid(x)].at || "").slice(5, 10).replace("-", "/")) + " — 촬영실에 떠요</span><button class=\"btn sm\" data-act=\"unconfirm\" data-key=\"" + esc(sid(x)) + "\">컨펌 취소</button>"
         : "<button class=\"btn sm primary\" data-act=\"confirm\" data-key=\"" + esc(sid(x)) + "\" data-label=\"" + esc(x.title) + "\" title=\"이 대본으로 찍어요 — 편집 믹서 촬영실에 뜹니다\">✅ 컨펌 — 촬영실로</button>") +
-      (x.script ? "<button class=\"btn sm\" data-copy=\"sc-" + i + "\">대본 복사</button>" : "") + delBtn("script", sid(x), x.title, "btn sm") + (x.card ? "<span class=\"lead\" style=\"margin:0\">카드 · " + esc(String(x.card).split("/").pop().replace(/\.md$/, "")) + "</span>" : "") + "</div></section>";
+      (x.script ? "<button class=\"btn sm\" data-copy=\"sc-" + i + "\">대본 복사</button>" : "") +
+      (window.SCRIPT_WHY && (function(pg){ return pg.topic.length || pg.mix.length })(SCRIPT_WHY.pagesOf(x.why)) ? "<button class=\"btn sm\" data-act=\"scgo\" data-to=\"refpage\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 쓴 주제 레퍼런스와 내 촬영방식을 합친 장면\">📌 참고 페이지에서 보기</button>" : "") + delBtn("script", sid(x), x.title, "btn sm") + (x.card ? "<span class=\"lead\" style=\"margin:0\">카드 · " + esc(String(x.card).split("/").pop().replace(/\.md$/, "")) + "</span>" : "") + "</div></section>";
   });
   var goneSc = goneListHtml("script", sc.items, sid, function(x){ return x.title });   // 🗑 로 지운 대본 — 되돌리기
   if(goneSc) h += "<section class=\"card\">" + goneSc + "</section>";
