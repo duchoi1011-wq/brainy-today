@@ -57,8 +57,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "ba3f4bd515"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=ba3f4bd515"></script>
+<script>window.BRAINY_VERSION = "215a33aad0"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=215a33aad0"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -551,6 +551,173 @@ header>.brand{padding-right:min(46vw,190px)}
   else { boot(); watch(); }
   window.ANAV = { save: save, restore: restore, state: state, mount: function () { var r = mountAll(); paint(); guard(); guardSoon(); return r; }, guard: guard, mini: function () { miniCheck(); return miniOn; } };
 })();
+</script>
+<script>/* 다음 말 미리 보기 — 모든 앱 대화 입력칸 공통 (2026-12-24).
+   · 입력칸이 비어 있으면 직전 대화 · 지금 화면에 맞는 다음 말 한 줄을 칸 안에 흐리게(안내 글 자리) 바로 보인다. AI 를 따로 부르지 않는다 — 이미 받은 답과 화면 글로만 고른다.
+   · Tab · → (컴퓨터) 또는 칸 오른쪽 「채우기」(폰)를 누르면 그 글이 칸에 들어가고 커서가 끝에 간다 — 고쳐 쓸 수 있고(되돌리기 ⌘Z 로 뺄 수 있음), 보내기는 직접(↑ · Enter). 저절로 보내지 않는다.
+   · 지키는 것: 쓰던 글(초안)이 있으면 안 보이고 덮지 않음 · 한글 조합 중엔 키를 가로채지 않음 · /명령은 제안하지 않음 ·
+     승인 · 되돌리기 어려운 문을 여는 말(적용 · 승인 · 진행해 · 발송 · 삭제 · 결제 …)은 제안하지 않고 승인 카드가 기다리면 비움 (앱 규칙 「만들 때」 36) ·
+     확인 문제(보고 블록 quiz 포함)엔 예상 답안 · 다음 무엇도 미리 채우지 않음 · 화면 · 대화가 바뀌었으면 옛 제안을 넣지 않고 새로 고른다 ·
+     칸 높이를 잴 때도 입력칸 글(value)은 건드리지 않는다(보이지 않는 복제 칸으로 잰다 — 되돌리기 기록 · 한글 조합을 깨지 않게).
+   쓰는 곳: 옆 대화창(brainy-chat.js) · 같이 하기 칸(work-talk.js — 강의 실습 · 광고 실습 · 프로젝트 작업실 …) · Brainy 홈 대화(brainy-home.html).
+   build.py 머리말이 모든 앱에 먼저 싣는다(window.BRAINY_GHOST). 고르는 규칙(suggest)은 순수 함수라 node 시험(tests/gs/run.mjs 0)이 그대로 읽는다.
+   쓰는 법: BRAINY_GHOST.attach(textarea, { get: () => ({ key: 화면·대화 표시, text: BRAINY_GHOST.suggest({...}) }) }) → 앱이 다시 그린 뒤 .refresh() */
+(function (root) {
+  "use strict";
+  if (root.BRAINY_GHOST) return;
+  var MAX = 48;   // 한 줄 — 폰 입력칸에서 안 잘릴 길이
+  /* 미리 채우지 않는 말 — 앱 대화의 「적용」 · 「바로 고쳐 올리기」 문을 여는 말, 되돌리기 어려운 일, 비밀값 */
+  var GATE = /적용|승인|진행\s*해|진행하|그렇게\s*해|ㄱㄱ|고고|올려|배포|푸시|머지|결제|구매|충전|발송|게시|보내|전송|삭제|지워|지우|없애|버려|로그인|비밀\s*번호|비번|API\s*키|토큰|예산|입찰/i;
+  var QUIZ = /확인\s*문제|복습\s*문제|퀴즈|정답|맞는\s*(것|답|걸)|맞혀|떠올려/;
+  var APPROVE = /```approve/;
+  function plain(s) {   // 답 글에서 블록(```report · choices · approve …)과 꾸밈 기호를 뺀 보이는 말
+    return String(s == null ? "" : s).replace(/```[\s\S]*?(```|$)/g, " ").replace(/[*#>`_]+/g, "").replace(/[ \t]+/g, " ").trim();
+  }
+  function safe(s) {
+    s = String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+    if (!s || s.length > MAX || s.charAt(0) === "/" || /○○|[`<>{}]/.test(s) || GATE.test(s)) return "";
+    return s;
+  }
+  function firstSafe(list) { list = list || []; for (var i = 0; i < list.length; i++) { var x = safe(list[i]); if (x) return x; } return ""; }
+  function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).trim() + "…" : s; }
+  function lastLine(s) { var L = String(s || "").split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean); return L.length ? L[L.length - 1] : ""; }
+  /* 다음 말 한 줄 — o: { turns [{role, content, err, pending}], busy 답하는 중, wait 승인 카드 등 동욱을 기다림, quiz 마지막 답이 확인 문제(보고 블록 quiz 등 — 앱이 판정),
+     choices 예상 답안, next 보고 블록의 다음, screen 빈 대화일 때 화면 말, first 화면 말이 없거나 다 걸러졌을 때 이 대화에 맞는 첫 질문(여럿이면 앞에서부터) } */
+  function suggest(o) {
+    o = o || {};
+    if (o.busy || o.wait) return "";
+    var L = (o.turns || []).filter(function (t) { return t && (t.role === "user" || t.role === "assistant"); });
+    var last = L[L.length - 1];
+    if (!last) return firstSafe(o.screen) || firstSafe([].concat(o.first || []));
+    if (last.role !== "assistant" || last.pending) return "";   // 내 말에 아직 답이 없음
+    var raw = String(last.content || "");
+    if (!raw.trim()) return "";
+    if (APPROVE.test(raw)) return "";   // 승인은 카드 단추로만
+    if (last.err) return "어디서 멈췄는지 알려 줘";
+    if (o.quiz) return "";   // 확인 문제(본문에 그 말이 없어도) — 보기 · 다음 무엇도 미리 채우지 않는다
+    var say = plain(raw);
+    if (QUIZ.test(say)) return "";   // 확인 문제 — 동욱이 스스로 답한다
+    var c = firstSafe(o.choices); if (c) return c;
+    if (o.next) { var n = safe("「" + clip(plain(o.next), 24) + "」 어떻게 하면 돼?"); if (n) return n; }
+    if (/[?？]$/.test(lastLine(say))) return "";   // 나에게 묻는 답 — 내 말로 답하게 비워 둔다
+    if (say.length > 600) return "핵심만 세 줄로 정리해 줘";
+    return "다음엔 뭘 하면 돼?";
+  }
+
+  var CSS = "textarea.bg-on{padding-right:66px!important}" +
+    ".bg-take{position:absolute;z-index:2;display:none;align-items:center;justify-content:center;height:28px;min-width:44px;padding:0 10px;margin:0;border-radius:999px;border:1px solid var(--g-line,rgba(0,0,0,.15));background:var(--g-card,#fff);color:var(--g-mut,#6b7280);font:600 12px/1 var(--g-font,system-ui,sans-serif);cursor:pointer;white-space:nowrap;box-sizing:border-box}" +
+    ".bg-take.on{display:inline-flex}.bg-take:hover{color:var(--g-fg,#16181d);border-color:var(--g-acc,#2f6f5e)}" +
+    "@media (pointer:coarse){.bg-take{height:44px;min-width:58px;padding:0 8px;font-size:13px}textarea.bg-on{padding-right:72px!important}}";
+  function injectCss() {
+    if (!root.document || document.getElementById("bg-css")) return;
+    var st = document.createElement("style"); st.id = "bg-css"; st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
+  }
+  function fine() { return !!(root.matchMedia && root.matchMedia("(pointer: fine)").matches); }
+
+  function attach(ta, opt) {
+    if (!ta) return null;
+    if (ta.__bg) return ta.__bg;
+    injectCss();
+    var host = ta.parentNode;
+    if (host && getComputedStyle(host).position === "static") host.style.position = "relative";
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "bg-take"; btn.tabIndex = -1;   // 키보드는 칸 안 Tab · → 로 — 탭 순서에 칸을 하나 더 넣지 않는다
+    btn.title = "다음 말을 칸에 채워요 (Tab · →) — 보내기는 직접";
+    if (host) host.insertBefore(btn, ta.nextSibling);
+    var cur = null, basePh = ta.placeholder, ourPh = null, composing = false, h0 = null;
+    function compute() {
+      var g = null; try { g = opt.get(); } catch (e) { g = null; }
+      var t = g && safe(g.text);
+      return t ? { key: String(g.key == null ? "" : g.key), text: t } : null;
+    }
+    function place() {
+      if (!cur) return;
+      var h = btn.offsetHeight || 28;
+      btn.style.left = Math.max(0, ta.offsetLeft + ta.offsetWidth - btn.offsetWidth - 6) + "px";
+      btn.style.top = (ta.offsetTop + Math.max(0, (ta.offsetHeight - h) / 2)) + "px";
+    }
+    /* 좁은 폰에서 제안이 한 줄에 안 들어가면 빈 칸을 그 글만큼(3줄까지) 늘려 다 보이게 하고, 제안이 사라지면 앱이 정한 높이로 되돌린다.
+       글이 있을 때는 건드리지 않는다 — 그때 높이는 앱의 자동 늘이기 몫.
+       잴 때 입력칸 글(value)은 한순간도 바꾸지 않는다 — 같은 자리에 보이지 않는 복제 칸을 두고 거기에 제안 글을 넣어 잰다(되돌리기 기록 · 한글 조합 · input 듣개 보호) */
+    var probe = null;
+    function measure(text) {
+      if (!probe) {
+        probe = ta.cloneNode(false);
+        ["id", "name", "placeholder", "autofocus", "required", "form", "aria-label", "aria-labelledby", "aria-describedby"].forEach(function (a) { probe.removeAttribute(a); });
+        probe.setAttribute("aria-hidden", "true"); probe.tabIndex = -1; probe.readOnly = true; probe.__bgProbe = true;
+      }
+      probe.className = ta.className;
+      probe.style.cssText = ta.style.cssText;
+      probe.style.position = "absolute"; probe.style.visibility = "hidden"; probe.style.pointerEvents = "none";
+      probe.style.left = "-10000px"; probe.style.top = "0"; probe.style.boxSizing = "border-box";   // 바깥 폭(offsetWidth)을 그대로 — 안쪽 글 폭이 입력칸과 같다
+      probe.style.width = ta.offsetWidth + "px"; probe.style.minHeight = "0"; probe.style.maxHeight = "none"; probe.style.height = "auto"; probe.style.overflow = "hidden";
+      probe.value = text;
+      if (probe.parentNode !== host) host.insertBefore(probe, btn.nextSibling);
+      var need = probe.scrollHeight + (ta.offsetHeight - ta.clientHeight);
+      probe.value = ""; if (probe.parentNode) probe.parentNode.removeChild(probe);
+      return need;
+    }
+    function fit(on) {
+      if (ta.value) { h0 = null; return; }
+      if (!on) { if (h0 !== null) { ta.style.height = h0; h0 = null; } return; }
+      if (h0 === null) h0 = ta.style.height;
+      ta.style.height = h0;
+      if (!host) return;
+      var base = ta.offsetHeight, need = measure(cur.text);
+      if (need > base + 2) ta.style.height = Math.min(need, base * 3) + "px";
+    }
+    function refresh() {
+      if (ta.placeholder !== ourPh) basePh = ta.placeholder;   // 앱이 안내 글을 바꿨으면(답하는 중 등) 그것이 새 바탕
+      var g = !ta.value && !composing && !ta.disabled && !ta.readOnly && ta.isConnected !== false ? compute() : null;
+      cur = g;
+      ourPh = g ? g.text : basePh;
+      if (ta.placeholder !== ourPh) ta.placeholder = ourPh;
+      ta.classList.toggle("bg-on", !!g);
+      btn.classList.toggle("on", !!g);
+      if (g) {
+        btn.textContent = fine() ? "Tab ⇥" : "채우기";
+        btn.setAttribute("aria-label", "다음 말 채우기 — " + g.text);
+      }
+      fit(!!g);
+      place();
+      return g ? g.text : "";
+    }
+    /* 채우기 — 비어 있을 때만 · 지금 고른 것과 같을 때만(그사이 화면 · 대화가 바뀌었으면 넣지 않고 새로 고른다). 보내지 않는다 */
+    function take() {
+      if (ta.value || composing || ta.disabled || ta.readOnly) return false;
+      var g = compute();
+      if (!g || !cur || g.key !== cur.key || g.text !== cur.text) { refresh(); return false; }
+      /* 되돌리기(⌘Z)로 뺄 수 있게 입력처럼 넣는다(insertText 가 input 도 낸다). 안 되는 브라우저면 값으로 넣고 input 을 알린다 */
+      var done = false;
+      try { ta.focus(); done = !!(document.execCommand && document.execCommand("insertText", false, g.text)) && ta.value === g.text; } catch (e) { done = false; }
+      if (!done) { ta.value = g.text; ta.dispatchEvent(new Event("input", { bubbles: true })); }
+      try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
+      refresh();
+      return true;
+    }
+    btn.addEventListener("mousedown", function (e) { e.preventDefault(); });   // 칸의 초점을 뺏지 않게
+    btn.addEventListener("click", function (e) { e.preventDefault(); take(); });
+    ta.addEventListener("keydown", function (e) {
+      if (e.isComposing || e.keyCode === 229 || composing) return;   // 한글 조합 중 — 가로채지 않는다
+      if ((e.key === "Tab" || e.key === "ArrowRight") && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !ta.value && cur) { if (take()) e.preventDefault(); }
+    });
+    ta.addEventListener("input", refresh);
+    ta.addEventListener("focus", refresh);
+    ta.addEventListener("compositionstart", function () { composing = true; refresh(); });
+    ta.addEventListener("compositionend", function () { composing = false; setTimeout(refresh, 0); });
+    root.addEventListener("hashchange", refresh);
+    root.addEventListener("popstate", refresh);
+    root.addEventListener("resize", function () { if (cur || h0 !== null) refresh(); });   // 폭이 바뀌면 다시 재서 늘이기 · 단추 자리
+    var api = { refresh: refresh, take: take, text: function () { return cur ? cur.text : ""; } };
+    ta.__bg = api;
+    refresh();
+    return api;
+  }
+
+  var G = { suggest: suggest, safe: safe, plain: plain, attach: attach };
+  root.BRAINY_GHOST = G;
+  if (typeof module !== "undefined" && module.exports) module.exports = G;
+})(typeof window !== "undefined" ? window : this);
 </script>
 <script>document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); });</script>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3531,6 +3698,7 @@ window.WT = (() => {
     /* 폰에서는 입력줄이 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (콘텐츠 관제 12-05 검증 높음 · work.css html.wt-on) */
     if ("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(x => document.documentElement.classList.toggle("wt-on", x.isIntersecting))).observe(e.querySelector("#wt-form"));
     ta.addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && window.matchMedia("(pointer: fine)").matches) { ev.preventDefault(); send(ta.value); } });   // 컴퓨터: Enter 보내기 · Shift+Enter 줄바꿈 · 폰: 줄바꿈
+    if (window.BRAINY_GHOST) E._gh = BRAINY_GHOST.attach(ta, { get: ghostNow });   // 다음 말 미리 보기 — 빈 칸에 흐리게, Tab · → · 「채우기」로 넣기만 (ghost-suggest.js)
     e.querySelector("#wt-form").addEventListener("submit", ev => { ev.preventDefault(); if (T && T.busy) stop(); else send(ta.value); });
     e.addEventListener("click", ev => {
       const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
@@ -3541,6 +3709,28 @@ window.WT = (() => {
       if (ev.target.closest("[data-wt-switch]") && T) { T.to = T.to ? "" : (cfg().switchTo || [""])[0]; paint(); }
     });
     return e;
+  }
+
+  /* 다음 말 미리 보기 — 지금 칸(T)의 마지막 답에서: 예상 답안(choices) · 정할 것의 첫 후보 · 보고 블록의 다음 · 빈 대화면 이 칸의 빠른 말.
+     승인 카드를 기다리면(cfg.wait) · 답하는 중이면 비운다. 확인 문제(보고 블록 quiz · decide kind quiz)면 본문에 그 말이 없어도 아무것도 미리 채우지 않는다.
+     빈 대화에 빠른 말이 없거나 다 걸러지면(○○ 틀 · 문을 여는 말) 이 칸에 맞는 첫 질문 — cfg.ghostFirst(있으면) › 「칸 이름」 뭐부터 › 일반.
+     key 가 칸 · 대화 길이 · 받는 이라 다른 칸 · 새 답이 오면 옛 제안을 넣지 않는다 */
+  const isQuiz = r => !!(r && ((r.quiz && (typeof r.quiz !== "object" || r.quiz.q || (Array.isArray(r.quiz) && r.quiz.length)))
+    || (Array.isArray(r.decide) && r.decide.some(d => d && d.kind === "quiz"))));
+  function ghostNow(){
+    const t = T, c = cfg(); if (!t || !CFG[t.id] || (!t.loaded && db)) return null;
+    const L = t.turns.map(x => ({ role: x.role, content: x.content, err: x.err || unsent(x), pending: !!x.wait && !unsent(x) }));
+    const last = t.turns[t.turns.length - 1], txt = last && last.role === "assistant" ? String(last.content || "") : "";
+    const r = txt ? report(txt).r : null, dec = r && Array.isArray(r.decide) ? r.decide.filter(d => d && Array.isArray(d.pick)) : [];
+    const chips = c.chips ? c.chips() : [];
+    const title = typeof c.title === "string" ? c.title.replace(/\s+/g, " ").trim() : "";
+    const first = [].concat(c.ghostFirst ? (typeof c.ghostFirst === "function" ? c.ghostFirst() : c.ghostFirst) : [],
+      title && title.length <= 20 && title !== "같이 하기" ? "「" + title + "」 뭐부터 하면 돼?" : [], "이 칸에서 뭐부터 하면 돼?");
+    return { key: t.id + "|" + t.turns.length + "|" + (t.to || ""), text: BRAINY_GHOST.suggest({
+      turns: L, busy: t.busy, wait: !!(txt && c.wait && c.wait(txt)), quiz: isQuiz(r),
+      choices: (txt ? choices(txt) : []).concat(dec.length ? dec[0].pick : []),
+      next: r && typeof r.next === "string" ? r.next : "",
+      screen: chips.map(x => x[1]).concat(chips.map(x => x[0]).filter(l => /(줘|요|까|\?)$/.test(String(l || "")))), first }) };
   }
 
   /* 화면을 다시 그린 뒤 부른다 — 자리가 있으면 칸을 거기로 옮기고, 보는 자리가 바뀌었으면 그 대화로 바꾼다 */
@@ -3882,6 +4072,7 @@ window.WT = (() => {
     const go = e.querySelector("#wt-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
     const ta = e.querySelector("#wt-in"); ta.placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : `${who}에게 말로 맡겨요 · /help 명령`; ta.disabled = t.busy;
     e.querySelector("[data-wt-new]").hidden = t.busy || !t.turns.length;
+    if (e._gh) e._gh.refresh();
     const ft = esc(c.foot || "앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요.") + sw, F = e.querySelector("#wt-foot");
     if (F._h !== ft) { F.innerHTML = ft; F._h = ft; }
     const P = e.querySelector("#wt-past");
@@ -6104,6 +6295,15 @@ new ResizeObserver(wtFit).observe(document.body);
   paintSub();
 
   var CHIPS = HOOK.chips || ["이 앱에서 ○○ 고쳐 줘"];   // 「맡긴 앱 고치기 어떻게 됐어?」 칩은 뺐다 — 고치라고 하면 검사 통과 뒤 바로 올라가서 따로 물을 일이 없다 (2026-12-24 동욱 「적용해줘 하지말고 그냥 바로 진행」)
+  /* 다음 말 미리 보기 — 빈 입력칸에 직전 답 · 이 앱 예시에 맞는 다음 말 한 줄을 흐리게. Tab · → · 「채우기」로 칸에 넣기만, 보내기는 직접 (공통 부품 ghost-suggest.js).
+     지난 대화를 보는 중엔 비운다. key 가 앱 · 주소 · 대화 길이라 화면 · 대화가 바뀌면 옛 제안을 넣지 않는다. 로컬 앱 서버가 부품을 안 주면 그냥 없음.
+     예시 말이 없거나 ○○ 틀 · 문을 여는 말뿐이면 이 창(앱 고치기 · 묻기)에 맞는 첫 질문 — HOOK.ghostFirst(있으면) › 「이 화면이 이상해요 — 봐 줘」 */
+  var GH_FIRST = [].concat(HOOK.ghostFirst || [], "이 화면이 이상해요 — 봐 줘", "이 화면 어떻게 쓰는 거야?");
+  var GH = window.BRAINY_GHOST ? window.BRAINY_GHOST.attach(text, { get: function () {
+    if (showHist || viewPast >= 0) return null;
+    return { key: (APP.key || "") + "|" + location.hash + "|" + turns.length, text: window.BRAINY_GHOST.suggest({ turns: turns, busy: busy, screen: CHIPS, first: GH_FIRST }) };
+  } }) : null;
+  function ghost() { if (GH) GH.refresh(); }
   function render() {
     var h = "";
     if (showHist) {   // 지난 대화 목록 · 한 대화 보기
@@ -6115,7 +6315,7 @@ new ResizeObserver(wtFit).observe(document.body);
         h += '<div class="bc-hello"><b>지난 대화 ' + past.length + '개</b><p>' + (past.length ? "누르면 그 대화를 보고, 이어갈 수 있어요." : "아직 없어요. ↺ 새 대화를 누르면 지금 대화가 여기로 와요.") + '</p><div class="bc-chips"><button type="button" class="bc-chip" data-bc="hist">지금 대화로</button></div></div>';
         past.forEach(function (p, i) { if (sig(p.turns) === sig(turns)) return; h += '<button type="button" class="bc-more" data-bc-past="' + i + '">' + esc(day(p.at)) + " · " + esc(p.title) + " (" + p.turns.length + ")</button>"; });
       }
-      msgs.innerHTML = h; msgs.scrollTop = 0; paintFab(); return;
+      msgs.innerHTML = h; msgs.scrollTop = 0; paintFab(); ghost(); return;
     }
     if (!turns.length) {
       /* 첫 안내 — 글은 공통 부품(노트 쓰기 도구 · 앱 고치기 · 사진). 대화가 비었을 때 한 번만 */
@@ -6136,7 +6336,7 @@ new ResizeObserver(wtFit).observe(document.body);
     if (busy) h += '<div class="bc-steps"><span id="bc-time">' + waitText() + "</span></div>";
     msgs.innerHTML = h; msgs.scrollTop = msgs.scrollHeight;
     send.textContent = busy ? "■" : "↑"; send.classList.toggle("stop", busy); send.setAttribute("aria-label", busy ? "멈추기" : "보내기");
-    paintFab();
+    paintFab(); ghost();
   }
   /* 맡긴 에이전트 한 줄 — 맥 ai_runner 가 보내는 {n 이름, w 맡은 일, s run·done·err, k 동작 수, d 지금 동작} (2026-12-09 동욱 「내 모든 에이전트들을 다 활용」 — 쓰는 게 보이게) */
   function agentLine(g, live) {

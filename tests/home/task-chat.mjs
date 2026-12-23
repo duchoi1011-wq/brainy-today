@@ -229,7 +229,7 @@ await test(2, "이 일 AI와 대화 — 그 일로 열림 · 안 보냄 · 맥�
   ok(s.ctx.includes(KEY_A) && s.ctx.includes(P_GA), "대화창 맥락 줄: " + s.ctx);
   ok(/프로젝트 목표\s*「가 프로젝트 큰 방향」 큰 방향 산출물/.test(s.msgs) && /목적\s*꾸민 이유/.test(s.msgs) && /바로 할 일\s*CH2 실습 칸 열기/.test(s.msgs) && /진척\s*완료 기준 4\/6 · 남은 2개/.test(s.msgs), "연결된 맥락: " + s.msgs);
   ok(s.top === 0, "빈 일 대화가 맨 위부터 안 보임: " + s.top);
-  ok(/이 일에 대해/.test(s.ph), "입력 칸 안내: " + s.ph);
+  ok(/이 일에 대해/.test(s.ph) || s.ph === "바로 할 일, 지금 어떻게 시작하면 돼?", "입력 칸 안내(또는 이 일의 다음 말 미리 보기 — 12-24 ghost-suggest.js): " + s.ph);
   ok((await aiReqs()).length === 0, "열기만 했는데 보냄");
   ok(/GPT|Claude/.test(s.eng), "답할 AI 줄이 없음: " + s.eng);
   await ev(`document.querySelector('#msgs [data-act="chatfill"]').click(), true`); await sleep(200);

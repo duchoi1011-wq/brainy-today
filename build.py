@@ -29,6 +29,8 @@ root = pathlib.Path(__file__).parent
 ENGINE = (root / "src/ai-engine.js").read_text(encoding="utf-8")
 # 공통 뒤로 · 앞으로 · 홈 + 자리 기억 — 모든 앱 머리말에 (2026-12-18 동욱). 앱의 hashchange 듣개보다 먼저 붙어 떠나는 자리를 먼저 남긴다
 ANAV = (root / "src/app-nav.js").read_text(encoding="utf-8")
+# 다음 말 미리 보기 — 모든 앱 대화 입력칸(옆 대화창 · 같이 하기 · 홈 대화)이 같이 쓴다 (2026-12-24). 대화 코드보다 먼저 있어야 해서 머리말에
+GHOST = (root / "src/ghost-suggest.js").read_text(encoding="utf-8")
 # 폰 화면 맞춤 — 붙어 다니는 머리말 접기 · 양옆 여백 (2026-12-18 동욱 「앱으로 볼 때 내용이 너무 좁게 보여」). 앱 원본 <style> · 코드 뒤(</body> 앞)에 끼워 같은 무게의 앱 규칙을 이긴다
 PFIT = ("<style>" + (root / "src/phone-fit.css").read_text(encoding="utf-8") + "</style>\n<script>"
         + (root / "src/phone-fit.js").read_text(encoding="utf-8") + "</script>")
@@ -137,6 +139,7 @@ header>.brand{{padding-right:min(46vw,190px)}}
 <script src="{up}shim.js?v=__VERSION__"></script>
 <script>{engine}</script>
 <script>{anav}</script>
+<script>{ghost}</script>
 <script>document.addEventListener("click", function (e) {{ var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); }});</script>
 '''
 
@@ -203,7 +206,7 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     global body
     d = out_dir if isinstance(out_dir, pathlib.Path) else root / out_dir
     d.mkdir(exist_ok=True)
-    page = HEAD.format(engine=ENGINE, anav=ANAV, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
+    page = HEAD.format(engine=ENGINE, anav=ANAV, ghost=GHOST, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
                        gate_vars=gate_vars, css=px_css(body) + css, app=app, up=up)
     b = body  # 공개 저장소에 올라가는 코드 — 실명은 원본에도 넣지 않는다
     page = page + b + px_inject(out_dir, b) + tail + "\n" + PFIT + "\n</body>\n</html>\n"

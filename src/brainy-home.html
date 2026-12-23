@@ -3246,16 +3246,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (!S.chat.turns.length && S.chat.task) {
       /* 이 일 대화 — 연결된 맥락을 먼저 보여 주고, 칩은 입력 칸에 넣기만(보내기는 동욱) */
       h += taskChatHello(S.chat.task) || '<p class="small muted">이 일을 지금 태스크 목록에서 못 찾았어요 — 볼트 노트를 보고 답해요.</p>';
-      var tq = ["바로 할 일, 지금 어떻게 시작하면 돼?", "남은 기준 중 막힐 만한 데가 어디야?", "이 일 오늘 끝내려면 순서를 짜 줘"];
+      var tq = chatStarters();
       h += '<p class="small muted">눌러서 입력 칸에 넣고, 고쳐서 보내세요</p><div class="chips" style="flex-wrap:wrap">' + tq.map(function (p) { return '<button class="chip" data-act="chatfill" data-q="' + esc(p) + '">' + esc(p) + "</button>"; }).join("") + "</div>";
       if (!S.toolsOK && S.sample) h += '<p class="small muted">이 기기에서는 Brainy가 앱에 직접 적는 기능이 꺼져 있어요. 묻고 답하기만 돼요.</p>';
       h += pastThreads(false);
     } else if (!S.chat.turns.length) {
       /* 첫 안내 — 공통 부품 글(노트 쓰기 도구 · 앱 고치기 · 사진). 대화가 비었을 때 한 번만 */
       h += BRAINY_PARTS.helloHtml({ what: S.chat.project ? "「" + S.chat.project + "」와 볼트 전체를 보고 답해요. 진행·다음 한 걸음·막힌 데를 물어보세요." : "볼트 전체를 보고 답하고, 기록·체크·메모를 부탁하면 앱에 바로 적어요.", pics: !!S.canImages });
-      var pre = S.chat.project
-        ? ["이 프로젝트 지금 어디까지 왔어?", "다음 한 걸음 뭐야?", "막힌 데가 어디야?", "카드 자료 요약해줘"]
-        : ["오늘 뭐부터 해야 돼?", "이번 주 전체적으로 어때?", "점심에 해장국 먹었어, 기록해줘", "키워서보내다 매출 올리려면 이번 주에 뭘 해?"];
+      var pre = chatStarters();
       h += '<p class="small muted">이렇게 물어보세요</p><div class="chips" style="flex-wrap:wrap">' + pre.map(function (p) { return '<button class="chip" data-act="chatq" data-q="' + esc(p) + '">' + esc(p) + "</button>"; }).join("") + "</div>";
       if (!S.toolsOK && S.sample) h += '<p class="small muted">이 기기에서는 Brainy가 앱에 직접 적는 기능이 꺼져 있어요. 묻고 답하기만 돼요.</p>';
       h += pastThreads(true);
@@ -3279,8 +3277,21 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     noTDom(msgsIn);
     renderPics();
     var btn = document.getElementById("chat-send"); btn.textContent = S.chat.busy ? "멈추기" : "보내기"; btn.setAttribute("data-act", S.chat.busy ? "chatstop" : "chatsend");
+    if (chatGhost) chatGhost.refresh();
     var box = document.getElementById("msgs"); box.scrollTop = keep ? top0 : !S.chat.turns.length && S.chat.task ? 0 : box.scrollHeight;   /* 빈 일 대화는 맥락(목표 · 목적 · 이름)부터 보이게 맨 위 */
   }
+  /* 빈 대화의 예시 말 — 이 일 · 프로젝트 · 볼트 대화마다. 칩과 다음 말 미리 보기가 같이 쓴다 */
+  function chatStarters() {
+    return S.chat.task ? ["바로 할 일, 지금 어떻게 시작하면 돼?", "남은 기준 중 막힐 만한 데가 어디야?", "이 일 오늘 끝내려면 순서를 짜 줘"]
+      : S.chat.project ? ["이 프로젝트 지금 어디까지 왔어?", "다음 한 걸음 뭐야?", "막힌 데가 어디야?", "카드 자료 요약해줘"]
+      : ["오늘 뭐부터 해야 돼?", "이번 주 전체적으로 어때?", "점심에 해장국 먹었어, 기록해줘", "키워서보내다 매출 올리려면 이번 주에 뭘 해?"];
+  }
+  /* 다음 말 미리 보기 — 빈 입력칸에 직전 답 · 이 대화(일 · 프로젝트 · 볼트)에 맞는 다음 말 한 줄을 흐리게. Tab · → · 「채우기」로 넣기만, 보내기는 직접 (ghost-suggest.js).
+     key 가 대화 · 길이라 다른 일 대화로 바뀌면 옛 제안을 넣지 않는다. Brainy 를 못 부르는 동안은 비운다 */
+  var chatGhost = window.BRAINY_GHOST ? BRAINY_GHOST.attach(chatInput, { get: function () {
+    if (!S.sample || S.sampleOff) return null;
+    return { key: chatKeyOf(S.chat) + "|" + S.chat.turns.length, text: BRAINY_GHOST.suggest({ turns: S.chat.turns, busy: S.chat.busy, screen: chatStarters() }) };
+  } }) : null;
   function renderPics() {
     var on = !!(S.sample && !S.sampleOff && S.canImages), full = S.chatPics.length >= (S.maxImages || 5);
     var at = document.getElementById("chat-attach"), box = document.getElementById("chat-pics"), f = document.getElementById("chat-file");

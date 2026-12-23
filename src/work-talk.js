@@ -125,6 +125,7 @@ window.WT = (() => {
     /* 폰에서는 입력줄이 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (콘텐츠 관제 12-05 검증 높음 · work.css html.wt-on) */
     if ("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(x => document.documentElement.classList.toggle("wt-on", x.isIntersecting))).observe(e.querySelector("#wt-form"));
     ta.addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && window.matchMedia("(pointer: fine)").matches) { ev.preventDefault(); send(ta.value); } });   // 컴퓨터: Enter 보내기 · Shift+Enter 줄바꿈 · 폰: 줄바꿈
+    if (window.BRAINY_GHOST) E._gh = BRAINY_GHOST.attach(ta, { get: ghostNow });   // 다음 말 미리 보기 — 빈 칸에 흐리게, Tab · → · 「채우기」로 넣기만 (ghost-suggest.js)
     e.querySelector("#wt-form").addEventListener("submit", ev => { ev.preventDefault(); if (T && T.busy) stop(); else send(ta.value); });
     e.addEventListener("click", ev => {
       const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
@@ -135,6 +136,28 @@ window.WT = (() => {
       if (ev.target.closest("[data-wt-switch]") && T) { T.to = T.to ? "" : (cfg().switchTo || [""])[0]; paint(); }
     });
     return e;
+  }
+
+  /* 다음 말 미리 보기 — 지금 칸(T)의 마지막 답에서: 예상 답안(choices) · 정할 것의 첫 후보 · 보고 블록의 다음 · 빈 대화면 이 칸의 빠른 말.
+     승인 카드를 기다리면(cfg.wait) · 답하는 중이면 비운다. 확인 문제(보고 블록 quiz · decide kind quiz)면 본문에 그 말이 없어도 아무것도 미리 채우지 않는다.
+     빈 대화에 빠른 말이 없거나 다 걸러지면(○○ 틀 · 문을 여는 말) 이 칸에 맞는 첫 질문 — cfg.ghostFirst(있으면) › 「칸 이름」 뭐부터 › 일반.
+     key 가 칸 · 대화 길이 · 받는 이라 다른 칸 · 새 답이 오면 옛 제안을 넣지 않는다 */
+  const isQuiz = r => !!(r && ((r.quiz && (typeof r.quiz !== "object" || r.quiz.q || (Array.isArray(r.quiz) && r.quiz.length)))
+    || (Array.isArray(r.decide) && r.decide.some(d => d && d.kind === "quiz"))));
+  function ghostNow(){
+    const t = T, c = cfg(); if (!t || !CFG[t.id] || (!t.loaded && db)) return null;
+    const L = t.turns.map(x => ({ role: x.role, content: x.content, err: x.err || unsent(x), pending: !!x.wait && !unsent(x) }));
+    const last = t.turns[t.turns.length - 1], txt = last && last.role === "assistant" ? String(last.content || "") : "";
+    const r = txt ? report(txt).r : null, dec = r && Array.isArray(r.decide) ? r.decide.filter(d => d && Array.isArray(d.pick)) : [];
+    const chips = c.chips ? c.chips() : [];
+    const title = typeof c.title === "string" ? c.title.replace(/\s+/g, " ").trim() : "";
+    const first = [].concat(c.ghostFirst ? (typeof c.ghostFirst === "function" ? c.ghostFirst() : c.ghostFirst) : [],
+      title && title.length <= 20 && title !== "같이 하기" ? "「" + title + "」 뭐부터 하면 돼?" : [], "이 칸에서 뭐부터 하면 돼?");
+    return { key: t.id + "|" + t.turns.length + "|" + (t.to || ""), text: BRAINY_GHOST.suggest({
+      turns: L, busy: t.busy, wait: !!(txt && c.wait && c.wait(txt)), quiz: isQuiz(r),
+      choices: (txt ? choices(txt) : []).concat(dec.length ? dec[0].pick : []),
+      next: r && typeof r.next === "string" ? r.next : "",
+      screen: chips.map(x => x[1]).concat(chips.map(x => x[0]).filter(l => /(줘|요|까|\?)$/.test(String(l || "")))), first }) };
   }
 
   /* 화면을 다시 그린 뒤 부른다 — 자리가 있으면 칸을 거기로 옮기고, 보는 자리가 바뀌었으면 그 대화로 바꾼다 */
@@ -476,6 +499,7 @@ window.WT = (() => {
     const go = e.querySelector("#wt-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
     const ta = e.querySelector("#wt-in"); ta.placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : `${who}에게 말로 맡겨요 · /help 명령`; ta.disabled = t.busy;
     e.querySelector("[data-wt-new]").hidden = t.busy || !t.turns.length;
+    if (e._gh) e._gh.refresh();
     const ft = esc(c.foot || "앱이 이상하면 오른쪽 아래 Brainy 창(고치기 전용)에 말해요.") + sw, F = e.querySelector("#wt-foot");
     if (F._h !== ft) { F.innerHTML = ft; F._h = ft; }
     const P = e.querySelector("#wt-past");

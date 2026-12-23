@@ -271,6 +271,15 @@
   paintSub();
 
   var CHIPS = HOOK.chips || ["이 앱에서 ○○ 고쳐 줘"];   // 「맡긴 앱 고치기 어떻게 됐어?」 칩은 뺐다 — 고치라고 하면 검사 통과 뒤 바로 올라가서 따로 물을 일이 없다 (2026-12-24 동욱 「적용해줘 하지말고 그냥 바로 진행」)
+  /* 다음 말 미리 보기 — 빈 입력칸에 직전 답 · 이 앱 예시에 맞는 다음 말 한 줄을 흐리게. Tab · → · 「채우기」로 칸에 넣기만, 보내기는 직접 (공통 부품 ghost-suggest.js).
+     지난 대화를 보는 중엔 비운다. key 가 앱 · 주소 · 대화 길이라 화면 · 대화가 바뀌면 옛 제안을 넣지 않는다. 로컬 앱 서버가 부품을 안 주면 그냥 없음.
+     예시 말이 없거나 ○○ 틀 · 문을 여는 말뿐이면 이 창(앱 고치기 · 묻기)에 맞는 첫 질문 — HOOK.ghostFirst(있으면) › 「이 화면이 이상해요 — 봐 줘」 */
+  var GH_FIRST = [].concat(HOOK.ghostFirst || [], "이 화면이 이상해요 — 봐 줘", "이 화면 어떻게 쓰는 거야?");
+  var GH = window.BRAINY_GHOST ? window.BRAINY_GHOST.attach(text, { get: function () {
+    if (showHist || viewPast >= 0) return null;
+    return { key: (APP.key || "") + "|" + location.hash + "|" + turns.length, text: window.BRAINY_GHOST.suggest({ turns: turns, busy: busy, screen: CHIPS, first: GH_FIRST }) };
+  } }) : null;
+  function ghost() { if (GH) GH.refresh(); }
   function render() {
     var h = "";
     if (showHist) {   // 지난 대화 목록 · 한 대화 보기
@@ -282,7 +291,7 @@
         h += '<div class="bc-hello"><b>지난 대화 ' + past.length + '개</b><p>' + (past.length ? "누르면 그 대화를 보고, 이어갈 수 있어요." : "아직 없어요. ↺ 새 대화를 누르면 지금 대화가 여기로 와요.") + '</p><div class="bc-chips"><button type="button" class="bc-chip" data-bc="hist">지금 대화로</button></div></div>';
         past.forEach(function (p, i) { if (sig(p.turns) === sig(turns)) return; h += '<button type="button" class="bc-more" data-bc-past="' + i + '">' + esc(day(p.at)) + " · " + esc(p.title) + " (" + p.turns.length + ")</button>"; });
       }
-      msgs.innerHTML = h; msgs.scrollTop = 0; paintFab(); return;
+      msgs.innerHTML = h; msgs.scrollTop = 0; paintFab(); ghost(); return;
     }
     if (!turns.length) {
       /* 첫 안내 — 글은 공통 부품(노트 쓰기 도구 · 앱 고치기 · 사진). 대화가 비었을 때 한 번만 */
@@ -303,7 +312,7 @@
     if (busy) h += '<div class="bc-steps"><span id="bc-time">' + waitText() + "</span></div>";
     msgs.innerHTML = h; msgs.scrollTop = msgs.scrollHeight;
     send.textContent = busy ? "■" : "↑"; send.classList.toggle("stop", busy); send.setAttribute("aria-label", busy ? "멈추기" : "보내기");
-    paintFab();
+    paintFab(); ghost();
   }
   /* 맡긴 에이전트 한 줄 — 맥 ai_runner 가 보내는 {n 이름, w 맡은 일, s run·done·err, k 동작 수, d 지금 동작} (2026-12-09 동욱 「내 모든 에이전트들을 다 활용」 — 쓰는 게 보이게) */
   function agentLine(g, live) {
