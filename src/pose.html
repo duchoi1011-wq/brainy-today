@@ -259,6 +259,7 @@ details.sec[open] summary::after{content:"－"}
 .wrap{--wrapw:880px}
 body[data-view="book"] .wrap{--wrapw:1120px}
 body:has(> #bc-top) .brand{padding-right:max(0px, 362px - max(16px, (100vw - var(--wrapw)) / 2))}   /* 묶음(동기화 최대 128 · ✦ · AI) + 8px — 348 이면 두 줄 동기화가 로그아웃을 6px 덮음 (2026-12-19) */
+body:has(> #bc-top) .brand{padding-right:var(--bcpad, max(0px, 362px - max(16px, (100vw - var(--wrapw)) / 2)))}   /* 실제 묶음 너비로 (아래 bcPad) — 넓은 창(약 1000px 위)에선 공용 묶음이 「Brainy · 엔진 · 절약 · 이 앱의 AI」 긴 글로 약 426px 이라 362 로는 1024 에서 로그아웃을 덮었다 (2026-12-24, tests/ps 9). 재기 전 · 스크립트 없을 땐 위 값 */
 @media (min-width:1000px){html.bc-push body:has(> #bc-top) .brand{padding-right:0}}
 body:has(> #bc-top) .brand{flex-wrap:nowrap}
 @media (min-width:701px){body>#bc-top #bsync{max-width:128px;height:auto;min-height:32px;padding-block:3px}body>#bc-top #bsync .bs-l{display:none}body>#bc-top #bsync .bs-s{display:inline}body>#bc-top #bsync .bs-tx{white-space:normal;overflow:visible;line-height:1.2;text-align:left}}   /* 컴퓨터: 오른쪽 위 묶음 자리가 좁아(머리말 단추와 붙음) 동기화는 짧은 말 · 넘치면 두 줄 — 긴 글(약 223px)이 왼쪽으로 늘어 로그아웃 · 음성 단추를 덮던 것 (2026-12-19) · 긴 말은 이름표 */
@@ -677,6 +678,8 @@ const tgtHtml = (f, m) => { const j = m ? judge(f, m) : null, K = camKeys(f), of
    · 세트 기록(중량 · 횟수) = checks/<오늘>.notes.workout — 홈 운동 기록과 같은 칸 (src/workout-log.js WOLOG · 쓰기는 pose-cam.js toBrainy) → 맥 dash_sync 가 볼트 건강 노트 🏋 줄로
    · 몇 세트 했나는 그날 기록을 운동 이름으로 센다(WOPLAN.progress) — 홈에서 넣은 세트 · 카메라 세트도 같이 센다
    · ps.plan/<날짜> 는 이 앱만 쓰는 덧붙임: 운동마다 기준 자세(form) · 한 세트 목표 횟수(reps) · 카메라 주소(id). home=1 이면 홈 루틴에 옮긴 뒤.
+   · 루틴 · 세트 이름 = 자세를 고르면 「운동 · 자세」(rowKey), 안 고르면 운동 이름 — 같은 운동의 두 자세가 루틴 · 세트 · 카메라에서 따로 서고, 홈 · 건강 노트에도 자세가 보인다
+     (2026-12-24 Codex 검수 「★ · 넣기가 같은 운동의 다른 자세를 버리고 홈에서 자세가 사라짐」). 홈에서 정한 운동 이름만 있는 줄(예전 · 홈 루틴)은 그 이름 그대로 센다.
    앱 규칙 26: 홈 문서는 쓸 때마다 서버에서 바로 읽고(freshDoc) 그 칸만 고쳐 쓴다. 쓰기는 한 줄로 세워(WO_Q) 빨리 눌러도 서로 덮지 않는다. ── */
 function savePlan(){
   if (!db) { const r = Promise.reject(new Error("no db")); r.catch(() => {}); return r; }
@@ -688,14 +691,30 @@ const woN = ex => WOLOG.name(WOPLAN.clean(ex));
 const woPlanNow = () => RT_DAY_KEY === dayKey() ? WOPLAN.plan(RT_DAY && RT_DAY.woPlan, woN) : null;
 const woEntriesNow = () => RT_DAY_KEY === dayKey() ? WOLOG.entries(((RT_DAY && RT_DAY.notes) || {}).workout) : [];
 const woSetsOf = ex => woEntriesNow().filter(e => e.raw == null && e.ex === ex);
-const extraOf = ex => items().find(x => woN(x.ex) === ex) || null;                         // ex = 홈에 쓰는 이름
-const poseExOf = ex => { const it = extraOf(ex); return (it && exOf(it.ex)) || exOf(ex) || exs().find(e => woN(e.name) === ex) || null; };
-const inToday = name => !!woPlanNow() && woPlanNow().items.some(x => x.ex === woN(name));
+const ROW_SEP = " · ";
+const rowKey = (ex, form) => form ? woN(ex + ROW_SEP + form) : woN(ex);                    // 홈 루틴 · 세트 기록에 쓰는 이름 — 자세를 고르면 「운동 · 자세」
+const extraOf = ex => items().find(x => rowKey(x.ex, x.form) === ex) || null;              // ex = 홈에 쓰는 이름(rowKey)
+/* 홈 이름 → 이 앱 운동 · 자세: ps.plan 줄 → 운동 이름 그대로(홈 단독 · 예전) → 「운동 · 자세」 풀기 → 별명 */
+function rowOf(ex){
+  const it = extraOf(ex); if (it && exOf(it.ex)) return { e: exOf(it.ex), form: it.form || "", it };
+  const e0 = exOf(ex) || exs().find(e => woN(e.name) === ex); if (e0) return { e: e0, form: "", it };
+  for (let i = ex.indexOf(ROW_SEP); i > 0; i = ex.indexOf(ROW_SEP, i + 1)) {
+    const e = exOf(ex.slice(0, i)), f = e && formOf(e, ex.slice(i + ROW_SEP.length)); if (f) return { e, form: f["이름"], it };
+  }
+  return { e: null, form: "", it };
+}
+const poseExOf = ex => rowOf(ex).e;
+const inToday = key => !!woPlanNow() && woPlanNow().items.some(x => x.ex === key);
+/* 카메라 · 세트 저장 이름 — 그 자세 줄이 오늘 루틴에 있으면 그 줄, 없고 운동 이름만 있는 줄(홈 단독 · 예전)이 있으면 그 줄, 아니면 고른 자세로 「운동 · 자세」 */
+function camRowName(exName, form){
+  const plain = woN(exName), k2 = form ? rowKey(exName, form) : plain;
+  return inToday(k2) ? k2 : inToday(plain) ? plain : k2;
+}
 const woReady = () => !!db && RT_READY && !RT_ERR && RT_DAY_KEY === dayKey();
 const setLab = e => WOLOG.runOf(e) ? e.run.map(x => WOLOG.kgStr(+x.kg || 0)).join("→") + "kg " + e.rep + "회" : (+e.kg > 0 ? WOLOG.kgStr(+e.kg) + "kg × " : "") + e.rep + "회";
 function camHref(ex){
-  const pe = poseExOf(ex), it = extraOf(ex); if (!pe) return "";
-  return it && exOf(it.ex) === pe ? "#cam/" + it.id : `#cam/x/${encodeURIComponent(pe.name)}/${encodeURIComponent((camForm(pe) || {})["이름"] || "")}`;
+  const R = rowOf(ex), pe = R.e; if (!pe) return "";
+  return R.it && exOf(R.it.ex) === pe ? "#cam/" + R.it.id : `#cam/x/${encodeURIComponent(pe.name)}/${encodeURIComponent(R.form || (camForm(pe) || {})["이름"] || "")}`;
 }
 function woRows(){
   const p = woPlanNow(); if (!p) return [];
@@ -705,8 +724,8 @@ function woRows(){
 function woIn(ex){
   if (WO_IN[ex]) return WO_IN[ex];
   const es = woSetsOf(ex), last = es[es.length - 1], lr = last && WOLOG.runOf(last) ? last.run[last.run.length - 1] : last;
-  const pe = poseExOf(ex), name = pe ? pe.name : ex, it = extraOf(ex), hk = (WO_MARK && WO_MARK.kg) || {};
-  const kg = lr ? +lr.kg || 0 : +(lsGet("ps.kg", {})[name]) || +hk[name] || +hk[ex] || 0;
+  const pe = poseExOf(ex), name = pe ? pe.name : ex, it = extraOf(ex), hk = (WO_MARK && WO_MARK.kg) || {}, lk = lsGet("ps.kg", {});
+  const kg = lr ? +lr.kg || 0 : +lk[ex] || +hk[ex] || +lk[name] || +hk[name] || 0;   // 그 자세 줄 무게 먼저, 없으면 운동 무게
   const rep = lr ? +lr.rep : it ? +it.reps : 10;
   return { kg: kg ? WOLOG.kgStr(kg) : "", rep: String(rep > 0 ? rep : 10) };
 }
@@ -736,19 +755,21 @@ function wpSet(b, at, fn){
   return true;
 }
 const woWhy = () => !db ? "로그인해야 Brainy 홈 오늘 루틴과 이어져요." : "Brainy 홈 오늘 기록을 아직 못 읽어서 저장하지 않았어요 — 잠시 뒤 다시 눌러 주세요.";
-/* 루틴에 넣기 — L = [{ex(이 앱 운동 이름), form, sets, reps}] */
+/* 루틴에 넣기 — L = [{ex(이 앱 운동 이름), form, sets, reps}] · 홈 줄 이름은 rowKey(자세가 있으면 「운동 · 자세」) */
+const addRows = (it, L) => { let a = it; L.forEach(x => { if (!a.some(y => y.ex === x.key)) a = WOPLAN.toggle(a, x.key, x.sets); }); return a.length === it.length ? null : a; };
 async function addToday(L){
   if (!woReady()) { toast(woWhy()); return; }
-  L = L.filter(x => x.ex && !inToday(x.ex));
+  L = L.filter(x => x.ex).map(x => Object.assign({}, x, { form: x.form || "", key: rowKey(x.ex, x.form) }))
+    .filter((x, i, a) => !inToday(x.key) && a.findIndex(y => y.key === x.key) === i);
   if (!L.length) { toast("이미 오늘 루틴에 있어요."); return; }
   ensurePlan(); const back = JSON.stringify(PLAN.items);
-  L.forEach(x => { const old = PLAN.items.find(y => woN(y.ex) === woN(x.ex));
-    if (old) { if (x.form) old.form = x.form; old.reps = x.reps; } else PLAN.items.push({ id: uid(), ex: x.ex, form: x.form || "", sets: x.sets, reps: x.reps }); });
+  L.forEach(x => { const old = PLAN.items.find(y => rowKey(y.ex, y.form) === x.key);
+    if (old) old.reps = x.reps; else PLAN.items.push({ id: uid(), ex: x.ex, form: x.form, sets: x.sets, reps: x.reps }); });
   PLAN.home = 1;
   try {
-    await homeDay((b, at) => wpSet(b, at, it => { let a = it; L.forEach(x => { if (!a.some(y => y.ex === woN(x.ex))) a = WOPLAN.toggle(a, woN(x.ex), x.sets); }); return a.length === it.length ? null : a; }));
+    await homeDay((b, at) => wpSet(b, at, it => addRows(it, L)));
     savePlan().catch(() => {});
-    toast(L.length > 1 ? `오늘 루틴에 ${L.length}개 넣었어요 — Brainy 홈 운동에도 떠요` : `오늘 루틴에 넣었어요 — ${L[0].ex} ${L[0].sets}세트 · Brainy 홈 운동에도 떠요`);
+    toast(L.length > 1 ? `오늘 루틴에 ${L.length}개 넣었어요 — Brainy 홈 운동에도 떠요` : `오늘 루틴에 넣었어요 — ${L[0].key} ${L[0].sets}세트 · Brainy 홈 운동에도 떠요`);
   } catch (e) { PLAN.items = JSON.parse(back); safeRender(); toast("Brainy 홈 오늘 루틴에 넣지 못했어요. 연결을 확인해 주세요."); }
 }
 function addItem(ex, form, sets, reps){ addToday([{ ex, form, sets: Math.min(WOPLAN.MAX_SETS, Math.max(1, +sets || WOPLAN.DEF_SETS)), reps: Math.min(100, Math.max(1, +reps || 10)) }]); }
@@ -756,8 +777,8 @@ function addItem(ex, form, sets, reps){ addToday([{ ex, form, sets: Math.min(WOP
 function woMigrate(){
   const dk = dayKey();
   if (!PLAN || PLAN.date !== dk || PLAN.home || !items().length || !woReady() || woMigrate.k === dk) return;
-  woMigrate.k = dk; const L = items().map(x => ({ ex: x.ex, sets: Math.min(WOPLAN.MAX_SETS, Math.max(1, +x.sets || WOPLAN.DEF_SETS)) }));
-  homeDay((b, at) => wpSet(b, at, it => { let a = it; L.forEach(x => { if (!a.some(y => y.ex === woN(x.ex))) a = WOPLAN.toggle(a, woN(x.ex), x.sets); }); return a.length === it.length ? null : a; }))
+  woMigrate.k = dk; const L = items().map(x => ({ key: rowKey(x.ex, x.form), sets: Math.min(WOPLAN.MAX_SETS, Math.max(1, +x.sets || WOPLAN.DEF_SETS)) }));
+  homeDay((b, at) => wpSet(b, at, it => addRows(it, L)))
     .then(() => { PLAN.home = 1; return savePlan(); }).catch(() => { woMigrate.k = ""; });
 }
 async function setsToday(ex, d){
@@ -770,7 +791,7 @@ async function removeToday(ex){
   const at0 = woPlanNow().items.findIndex(x => x.ex === ex), back = JSON.stringify(items());
   try {
     await homeDay((b, at) => wpSet(b, at, it => it.some(x => x.ex === ex) ? it.filter(x => x.ex !== ex) : null));
-    ensurePlan(); PLAN.items = items().filter(x => woN(x.ex) !== ex); savePlan().catch(() => {}); safeRender();
+    ensurePlan(); PLAN.items = items().filter(x => rowKey(x.ex, x.form) !== ex); savePlan().catch(() => {}); safeRender();
     toast(`「${ex}」를 오늘 루틴에서 뺐어요`, () => {
       homeDay((b, at) => wpSet(b, at, it => { if (it.some(x => x.ex === ex)) return null; const a = it.slice(); a.splice(Math.min(at0, a.length), 0, { ex, sets: r.sets }); return a; }))
         .then(() => { PLAN.items = JSON.parse(back); savePlan().catch(() => {}); toast("되돌렸어요"); }, () => toast("되돌리지 못했어요"));
@@ -783,38 +804,48 @@ async function checkSet(ex){
   if (!(rep >= 1 && rep <= 999)) { toast("횟수를 1 이상으로 써 주세요."); return; }
   if (!(kg <= 500)) { toast("중량은 500kg 까지 써요."); return; }
   if (!woReady()) { toast(woWhy()); return; }
-  const pe = poseExOf(ex), name = pe ? pe.name : ex, rt = RTN.matchPose(RT_LIST, name)[0], n = woSetsOf(ex).length + 1;
-  const res = await woQueue(() => CAM.toBrainy(db, name, kg, rep, rt ? rt.id : ""));
+  const pe = poseExOf(ex), rt = RTN.matchPose(RT_LIST, pe ? pe.name : ex)[0], n = woSetsOf(ex).length + 1;   // 습관 루틴은 운동으로 맞추고, 세트는 그 줄 이름(「운동 · 자세」)으로
+  const res = await woQueue(() => CAM.toBrainy(db, ex, kg, rep, rt ? rt.id : ""));
   if (!res || !res.ok) { toast("세트를 Brainy 홈에 넣지 못했어요 — 연결을 확인하고 다시 눌러 주세요."); return; }
-  const m = lsGet("ps.kg", {}); m[name] = kg; lsPut("ps.kg", m);
+  const m = lsGet("ps.kg", {}); m[ex] = kg; lsPut("ps.kg", m);
   WO_IN[ex] = { kg: kg ? WOLOG.kgStr(kg) : "", rep: String(rep) }; safeRender();
   toast(`${ex} ${n}세트 체크 — ${kg ? WOLOG.kgStr(kg) + "kg × " : ""}${rep}회 · Brainy 홈 운동 기록에 넣었어요${res.rtTitle ? ` · 습관 루틴 「${res.rtTitle}」 ${res.count}${res.goal ? "/" + res.goal : ""}${res.unit}` : ""}`);
 }
+/* 세트 빼기 — 그 세트로 이 앱(체크 · 카메라, toBrainy)이 올린 습관 루틴 카운트(psRt 표)가 있으면 같이 내린다. 홈에서 넣은 세트는 카운트를 올리지 않았으니 그대로 */
 async function undoSet(ex){
   const es = woSetsOf(ex), e = es[es.length - 1]; if (!e) return;
   if (!confirm(`${ex} 마지막 세트(${setLab(e)})를 기록에서 뺄까요? Brainy 홈 운동 기록에서도 빠져요.`)) return;
+  let rtMsg = "";
   try {
-    const ok = await homeDay(b => {
+    const ok = await homeDay((b, at) => {
       const L = WOLOG.entries(b.notes.workout); let j = -1;
       for (let k = L.length - 1; k >= 0; k--) if (L[k].raw == null && L[k].ex === ex) { j = k; break; }
       if (j < 0) return false;
-      L.splice(j, 1); const log = WOLOG.log(L); b.notes.workout = Object.assign({}, b.notes.workout, { sets: WOLOG.text(log), log });
+      const x = L.splice(j, 1)[0], log = WOLOG.log(L); b.notes.workout = Object.assign({}, b.notes.workout, { sets: WOLOG.text(log), log });
+      const M = Array.isArray(b.psRt) ? b.psRt.slice() : [];
+      for (let k = M.length - 1; k >= 0; k--) { const q = M[k] || {};
+        if (q.ex !== x.ex || +q.kg !== +x.kg || +q.rep !== +x.rep || (x.at && q.at && q.at !== x.at)) continue;
+        M.splice(k, 1); const r = RT_LIST.find(y => y.id === q.rt);
+        if (r && !r.rec && +q.d > 0) { const c = RTN.addCount(b, r, -Math.floor(+q.d), at); b.routine = c.routine; b.routineCount = c.routineCount; rtMsg = ` · 습관 루틴 「${r.title}」 ${c.count}${r.goal ? "/" + r.goal : ""}${r.unit || "회"}`; }
+        break; }
+      if (M.length) b.psRt = M; else delete b.psRt;
     });
     delete WO_IN[ex]; safeRender();
-    toast(ok ? `${ex} 마지막 세트를 뺐어요${RTN.matchPose(RT_LIST, (poseExOf(ex) || {}).name || ex).length ? " (습관 루틴 카운트는 그대로 — 루틴 칸에서 −1)" : ""}` : "뺄 세트가 없어요");
+    toast(ok ? `${ex} 마지막 세트를 뺐어요${rtMsg}` : "뺄 세트가 없어요");
   } catch (err) { toast(db ? "세트를 못 뺐어요. 연결을 확인해 주세요." : woWhy()); }
 }
 function woRowHtml(r, i, next){
-  const ex = r.ex, k = esc(ex), pe = poseExOf(ex), it = extraOf(ex), es = woSetsOf(ex), v = woIn(ex), dis = WO_BUSY || !woReady() ? " disabled" : "";
+  const ex = r.ex, k = esc(ex), R = rowOf(ex), pe = R.e, it = R.it, es = woSetsOf(ex), v = woIn(ex), dis = WO_BUSY || !woReady() ? " disabled" : "";
+  const fo = pe && R.form && formOf(pe, R.form), see = pe ? (fo ? formHref(pe, fo) : "#ex/" + encodeURIComponent(pe.name)) : "";
   const chips = Array.from({ length: Math.max(r.sets, es.length) }, (_, j) => es[j] ? `<span class="wo-set d">${j + 1} · ${esc(setLab(es[j]))}</span>` : `<span class="wo-set">${j + 1}세트</span>`).join("");
   return `<div class="item wo-row${i === next ? " next" : ""}">
-    <h3>${esc(ex)} ${it && it.form ? `<span class="pill">${esc(it.form)}</span>` : ""}<span class="muted small num">${r.done}/${r.sets} 세트${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>${r.full ? ' <span class="pill" style="color:var(--ok);border-color:var(--ok)">끝</span>' : ""}</h3>
+    <h3>${esc(ex)} <span class="muted small num">${r.done}/${r.sets} 세트${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>${r.full ? ' <span class="pill" style="color:var(--ok);border-color:var(--ok)">끝</span>' : ""}</h3>
     <div class="wo-sets" aria-label="${k} 기록한 세트 ${es.length}개 · 목표 ${r.sets}세트">${chips}</div>
     <div class="wo-in">
       <div class="wo-num"><button type="button" class="btn sm" data-wostep="kg|-1|${k}"${dis} aria-label="${k} 중량 1kg 빼기">−</button><label><input type="number" inputmode="decimal" min="0" max="500" step="0.5" data-woin="kg|${k}" value="${esc(v.kg)}" placeholder="맨몸" aria-label="${k} 중량 kg (맨몸이면 비움)">kg</label><button type="button" class="btn sm" data-wostep="kg|1|${k}"${dis} aria-label="${k} 중량 1kg 더하기">＋</button></div>
       <div class="wo-num"><button type="button" class="btn sm" data-wostep="rep|-1|${k}"${dis} aria-label="${k} 횟수 1 빼기">−</button><label><input type="number" inputmode="numeric" min="1" max="999" data-woin="rep|${k}" value="${esc(v.rep)}" aria-label="${k} 횟수">회</label><button type="button" class="btn sm" data-wostep="rep|1|${k}"${dis} aria-label="${k} 횟수 1 더하기">＋</button></div>
       <button type="button" class="btn wo-go ${r.full ? "" : "primary"}" data-wocheck="${k}"${dis}>✓ ${es.length + 1}세트 체크</button></div>
-    <div class="btns" style="margin-top:8px">${r.href ? `<a class="btn sm" href="${esc(r.href)}">◉ 카메라로 세기</a>` : ""}${pe ? `<a class="btn sm" href="#ex/${encodeURIComponent(pe.name)}">자세 보기</a>` : ""}</div>
+    <div class="btns" style="margin-top:8px">${r.href ? `<a class="btn sm" href="${esc(r.href)}">◉ 카메라로 세기</a>` : ""}${see ? `<a class="btn sm" href="${esc(see)}">자세 보기</a>` : ""}</div>
     <details class="wo-more" data-woex="${k}"${WO_MORE[ex] ? " open" : ""}><summary>⋯ 목표 세트 · 세트 빼기 · 루틴에서 빼기</summary>
       <div class="btns" style="margin-top:4px"><button type="button" class="btn sm" data-woset="-1|${k}"${WO_BUSY || r.sets <= 1 ? " disabled" : dis}>목표 −1세트</button><button type="button" class="btn sm" data-woset="1|${k}"${WO_BUSY || r.sets >= WOPLAN.MAX_SETS ? " disabled" : dis}>목표 ＋1세트</button>
         ${es.length ? `<button type="button" class="btn sm" data-woundo="${k}"${dis}>↶ 마지막 세트 빼기</button>` : ""}
@@ -996,12 +1027,12 @@ const recLine = R => R ? `${ago(R.at)} · ${R.sets}세트 ${R.reps}회${R.pass !
 const formHref = (e, f) => `#ex/${encodeURIComponent(e.name)}/f/${encodeURIComponent(f["이름"])}`;
 function favCard(){
   const F = favForms().map(x => Object.assign(x, { R: recOf(x.e.name, x.f["이름"]) })).sort((a, b) => String((b.R || {}).at || "").localeCompare(String((a.R || {}).at || "")));
-  const notIn = F.filter((x, i) => !inToday(x.e.name) && F.findIndex(y => y.e.name === x.e.name) === i);
+  const notIn = F.filter(x => !inToday(rowKey(x.e.name, x.f["이름"])));   // ★ 자세마다 따로 — 같은 운동의 두 자세도 두 줄
   return `<section class="card"><div class="row"><h2 style="margin:0">★ 내 자세${F.length ? " · " + F.length : ""}</h2><span class="sp"></span>${F.length ? `<a class="small" href="#ex">자세 카드로 보기 ›</a>` : ""}</div>
     ${notIn.length ? `<div class="btns" style="margin-top:8px"><button type="button" class="btn primary sm" data-todayall="1"${WO_BUSY || !woReady() ? " disabled" : ""}>★ 모두 오늘 루틴으로 · ${notIn.length}개</button></div>` : ""}${F.length ? F.map(({ e, f, R }) => { const im = imgOf(f["사진"]);
       return `<div class="frow"><a class="go" href="${formHref(e, f)}">${im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<span><b>${esc(f["이름"])}</b><p class="small muted">${esc(e.name)} · ${esc(partLab(e))}</p><p class="small ${R ? "" : "muted"}">${esc(recLine(R))}</p></span></a>
         <a class="btn sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}" aria-label="${esc(f["이름"])} 카메라로">◉ 찍기</a>
-        ${inToday(e.name) ? `<a class="btn sm" href="#wo-today" data-gowo="1" aria-label="${esc(e.name)} 오늘 루틴에 들어 있음" style="color:var(--ok)">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>`; }).join("")
+        ${inToday(rowKey(e.name, f["이름"])) ? `<a class="btn sm" href="#wo-today" data-gowo="1" aria-label="${esc(e.name + ROW_SEP + f["이름"])} 오늘 루틴에 들어 있음" style="color:var(--ok)">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>`; }).join("")
     : `<p class="small muted" style="margin-top:8px">운동 사전의 자세 카드에서 ☆ 를 누르면 그 자세가 여기 모여요 — 자세 설명 · 지난 기록 · 카메라 · 오늘에 넣기를 한 줄에서.</p><div class="btns"><a class="btn sm" href="#ex">📖 운동 사전 열기</a></div>`}</section>`;
 }
 
@@ -1231,7 +1262,7 @@ function bookPage(P, i){
   const { e, f, p, sb } = P[i], prev = P[i - 1], next = P[i + 1], n = f["이름"], ff = isFF(e.name, n), R = recOf(e.name, n);
   const im = imgOf(f["사진"]), many = scenesOf(f).length > 1, at = tAt(e, f, f["시점"]), s0 = (e.srcs || []).find(s => s.raw === f.src);
   const L = infos().filter(x => (x.ex || []).includes(e.name)).sort((a, b) => (isIF(b.id) - isIF(a.id)) || (isVidInfo(a) - isVidInfo(b))).slice(0, 3);
-  const today = inToday(e.name);
+  const today = inToday(rowKey(e.name, n));
   const media = many ? scenesHtml(e, f) + sceneText(e, f) : im ? `<img class="bk-img" src="${esc(im)}" alt="${esc(n)} 시범 장면" data-zoom>` : `<p class="small muted noph">아직 사진이 없어요 — ${f["시점"] && at ? "아래 글과 더 보기의 시범 영상으로 봐요" : "아래 글로 읽어요"}.</p>`;
   const link = (h, t, s, ext) => `<a class="lk" href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ""}><span>${t}${s ? `<br><small>${s}</small>` : ""}</span></a>`;
   const side = (x, cls, lab) => x ? `<a class="${cls}" href="${bookHref(x.e, x.f)}"><small>${lab}</small><b>${esc(x.f["이름"])}</b>${x.e !== P[i].e ? `<small>${esc(x.e.name)}</small>` : ""}</a>` : "<span></span>";
@@ -1375,7 +1406,7 @@ document.addEventListener("click", ev => {
   const td = t.closest && t.closest("[data-today]");
   if (td) { const [ex, form] = td.dataset.today.split("|"); addItem(ex, form, 3, 12); return; }
   const tda = t.closest && t.closest("[data-todayall]");
-  if (tda) { const L = []; favForms().forEach(({ e, f }) => { if (!L.some(x => x.ex === e.name)) L.push({ ex: e.name, form: f["이름"], sets: WOPLAN.DEF_SETS, reps: 12 }); }); addToday(L); return; }
+  if (tda) { addToday(favForms().map(({ e, f }) => ({ ex: e.name, form: f["이름"], sets: WOPLAN.DEF_SETS, reps: 12 }))); return; }
   const gw = t.closest && t.closest("[data-gowo]");
   if (gw) { ev.preventDefault(); const w = document.getElementById("wo-today"); if (w) w.scrollIntoView({ block: "start", behavior: "smooth" }); else location.hash = "today"; return; }
   const wst = t.closest && t.closest("[data-wostep]");
@@ -1434,9 +1465,27 @@ document.addEventListener("click", ev => {
     rtApplyCount(id, n, mode === "set"); return; }
 });
 
+/* 머리말 오른쪽 비우기 = 오른쪽 위 받침 묶음(#bc-top, 공용 brainy-chat.js)의 실제 왼쪽 끝 + 8px 틈 — 묶음 글 길이가 창 너비 · 엔진 이름 · 동기화 글마다 달라 고정값으론 못 맞춘다.
+   묶음이 없으면(로그인 전) 안 비운다. 700px 이하는 CSS 가 머리말을 묶음 아래 줄로 내리므로 이 값은 쓰이지 않는다 (2026-12-24) */
+(function bcPad(){
+  let ro = null, seen = null;
+  const set = () => {
+    const b = document.querySelector("body > #bc-top"), br = document.querySelector("header .brand"), R = document.documentElement;
+    if (b !== seen) { if (ro) ro.disconnect(); seen = b; if (b && br && window.ResizeObserver) { ro = new ResizeObserver(set); ro.observe(b); ro.observe(br, { box: "border-box" }); } }   // 묶음 글이 바뀌거나 머리말 폭이 바뀌면(스크롤 막대 등) 다시
+    if (!b || !br) { R.style.removeProperty("--bcpad"); return; }
+    const x = b.getBoundingClientRect(), y = br.getBoundingClientRect();
+    if (!x.width) { R.style.removeProperty("--bcpad"); return; }
+    R.style.setProperty("--bcpad", Math.max(0, Math.ceil(y.right - x.left + 8)) + "px");
+  };
+  new MutationObserver(set).observe(document.body, { childList: true });
+  window.addEventListener("resize", set);
+  set();
+})();
+
 /* 다른 부분(카메라 pose-cam.js · Brainy 연결 pose-brainy.js)이 쓰는 창구 */
 window.PS_APP = { dayKey, data: () => D, plan: () => PLAN, logs: () => LOGS, route, exOf, formOf, itemOf, judge, tgtHtml, render, db: () => db, uid, imgOf,
-  todayRows: woRows, todayRow: name => woRows().find(r => r.ex === woN(name)) || null, todaySets: ex => woSetsOf(woN(ex)).map(setLab),
+  todayRows: woRows, todayRow: (name, form) => woRows().find(r => r.ex === camRowName(name, form)) || null, todaySets: ex => woSetsOf(ex).map(setLab),
+  rowKey, camRowName, todayItem: ex => extraOf(ex),
   pref: () => PREF, exOptions, partOf, partLab, byPart, vexs, vforms, camForm, isFav, isFF, favForms, descHtml, camKeys, driver, CAMK, PRAISE, angWord,
   rtList: () => RT_LIST, rtCustom, rtOf, rtCountOf, rtDay: () => RT_DAY, rtReady: () => RT_READY, setRtDay: b => { RT_DAY = b; RT_DAY_KEY = dayKey(); }, loadRoutines };
 </script>

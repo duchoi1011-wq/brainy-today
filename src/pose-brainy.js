@@ -23,11 +23,11 @@
       a.vexs().forEach(function (e) {
         L.push("- " + e.name + ": " + (e.forms || []).map(function (f) { var K = Object.keys(f).filter(function (k) { return typeof f[k] === "number"; }); return f["이름"] + (K.length ? "(" + K.map(function (k) { return k + " " + f[k]; }).join(" · ") + ")" : "(글 기준)"); }).join(", ") + (a.isFav(e.name) ? " ★내 자세: " + (e.forms || []).filter(function (f) { return a.isFF(e.name, f["이름"]); }).map(function (f) { return f["이름"]; }).join(", ") : ""));
       });
-      L.push("## 오늘 운동 루틴 (" + a.dayKey() + " · Brainy 홈 checks/<날짜>.woPlan 과 같은 루틴 · 세트는 notes.workout 기록)");
+      L.push("## 오늘 운동 루틴 (" + a.dayKey() + " · Brainy 홈 checks/<날짜>.woPlan 과 같은 루틴 · 세트는 notes.workout 기록 · 자세를 고른 줄 이름은 「운동 · 자세」)");
       var R = a.todayRows();
       R.forEach(function (r) {
-        var it = ((P && P.items) || []).filter(function (x) { return x.ex === r.ex; })[0];
-        L.push("- " + r.ex + (it && it.form ? " · " + it.form : "") + " 목표 " + r.sets + "세트" + (it && it.reps ? "×" + it.reps + "회" : "") + " — 기록 " + r.done + "세트" + (r.done ? ": " + a.todaySets(r.ex).join(", ") : ""));
+        var it = a.todayItem(r.ex);   // r.ex = 홈 줄 이름 (자세를 고른 줄은 「운동 · 자세」)
+        L.push("- " + r.ex + " 목표 " + r.sets + "세트" + (it && it.reps ? "×" + it.reps + "회" : "") + " — 기록 " + r.done + "세트" + (r.done ? ": " + a.todaySets(r.ex).join(", ") : ""));
       });
       if (!R.length) L.push("- 아직 정한 운동 없음");
       var logs = Object.keys(a.logs()).map(function (k) { return a.logs()[k]; }).sort(function (x, y) { return String(y.at).localeCompare(String(x.at)); }).slice(0, 8);

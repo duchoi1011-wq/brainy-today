@@ -2,7 +2,8 @@
    · 브라우저 안 MediaPipe Pose(@mediapipe/tasks-vision)로 뼈대를 잡는다 — 영상은 기기 밖으로 나가지 않는다.
    · 옆모습 기준: 앞무릎(위에 있는 무릎) · 뒷무릎 · 무릎(더 굽은 쪽) · 몸통(어깨 가운데→엉덩이 가운데 선이 수직에서 숙인 각도) · 팔꿈치(더 굽은 쪽)를 매 장면 잰다.
    · 반복 세기: 그 자세 기준에 무릎이 있으면 무릎, 팔꿈치만 있으면 팔꿈치(PS_APP.driver). 굽었다(135° 밑) 다시 펴지면(155° 위) 한 번 — 그사이 가장 굽은 장면을 위키 기준(PS_APP.judge)과 견줘 색·소리·말로 알린다.
-   · 세트 끝 → Brainy 홈 오늘 운동 기록(checks/<날짜>.notes.workout, 아래 toBrainy) 한 세트 + ps.log/<id> {at, ex, form, item, n, okN, kg, reps:[{a:{관절: 각도}, fk, rk, tr, lv, why}], status "올림"} (맥이 볼트에 적는다).
+   · 세트 끝 → Brainy 홈 오늘 운동 기록(checks/<날짜>.notes.workout, 아래 toBrainy) 한 세트 + ps.log/<id> {at, ex, form, item, row, n, okN, kg, reps:[{a:{관절: 각도}, fk, rk, tr, lv, why}], status "올림"} (맥이 볼트에 적는다).
+     홈 기록 이름(row)은 자세를 고르면 「운동 · 자세」 — 같은 운동의 다른 자세가 따로 세지고 홈 · 건강 노트에도 자세가 보인다 (운동 이름만 있는 루틴 줄이면 그 줄).
      오늘 루틴의 몇 세트째인지는 그 기록을 세어 본다(PS_APP.todayRow — 홈 checks/<날짜>.woPlan 과 같은 루틴). */
 window.CAM = (() => {
   const CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -22,6 +23,8 @@ window.CAM = (() => {
     const defForm = e && rt ? ((A().camForm(e) || {})["이름"] || "") : it ? it.form : r.form;
     return { it, rt, ex: e ? e.name : ex, e, form: (S && S.key === keyOf(r) && S.form != null) ? S.form : defForm };
   }
+  /* 세트를 넣을 홈 이름 — 자세를 고르면 「운동 · 자세」(오늘 루틴의 그 줄), 운동 이름만 있는 루틴 줄(홈 단독 · 예전)이면 그 줄 (PS_APP.camRowName) */
+  const rowName = t => A().camRowName(t.e.name, (S && S.form) || (t.it ? t.it.form : "") || "");
   const keyOf = r => r.rt ? "rt/" + r.rt : r.item ? "i/" + r.item : r.ex ? "x/" + r.ex + "/" + r.form : "";
 
   /* 고르기 화면 (#cam 만) — 오늘 운동 · 위키 자세 */
@@ -56,7 +59,7 @@ window.CAM = (() => {
       <section class="card" id="camctl"><div class="row"><button type="button" class="btn primary" id="csave" disabled>세트 끝 · 저장</button><button type="button" class="btn" id="cplus">＋1 직접</button><button type="button" class="btn" id="creset">처음부터</button><span class="sp"></span>
           <button type="button" class="chip" id="cface">↺ ${face === "user" ? "앞 카메라" : "뒤 카메라"}</button><button type="button" class="chip" id="csnd" aria-pressed="${snd}">소리 ${snd ? "켬" : "끔"}</button><button type="button" class="chip" id="cvoice" aria-pressed="${voice}">말 ${voice ? "켬" : "끔"}</button></div>
         <div class="row" style="margin-top:10px;align-items:center;gap:8px"><label for="ckg" class="small">무게</label>
-          <input id="ckg" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="${kgOf(t.e.name) || ""}" placeholder="맨몸" aria-label="무게 kg (맨몸이면 비워 둠)" style="font:inherit;font-size:16px;width:88px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)"><span class="small">kg</span>
+          <input id="ckg" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="${kgOf(rowName(t)) || kgOf(t.e.name) || ""}" placeholder="맨몸" aria-label="무게 kg (맨몸이면 비워 둠)" style="font:inherit;font-size:16px;width:88px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)"><span class="small">kg</span>
           <span class="small muted" style="flex:1 1 180px">「세트 끝」을 누르면 센 횟수가 Brainy 홈 오늘 운동 기록과 아래 습관 루틴에 바로 들어가요</span></div>
         <div class="row" id="camrt" style="margin-top:10px;align-items:center;gap:8px"></div>
         <div class="reps" id="creps"></div>
@@ -106,9 +109,9 @@ window.CAM = (() => {
 
   function head(){
     const r = A().route(), t = target(r), el = $("camhead"); if (!el || !t.e) return;
-    const f = A().formOf(t.e, S.form), it = t.it, row = A().todayRow(t.e.name), n = row ? row.done + 1 : 0;
+    const f = A().formOf(t.e, S.form), it = t.it, nm = rowName(t), row = A().todayRow(t.e.name, (S && S.form) || (it ? it.form : "")), n = row ? row.done + 1 : 0;
     const last = S.reps[S.reps.length - 1];
-    el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${it || t.rt || row ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${it || t.rt || row ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${row ? `<span class="small muted num">${n > row.sets ? "세트 다 끝 · 더 하기" : n + "/" + row.sets + " 세트"}${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>` : t.rt ? `<span class="small muted">🔁 ${esc(t.rt.title)}${t.rt.goal > 0 ? ` · ${A().rtCountOf(t.rt.id)}/${t.rt.goal}${esc(t.rt.unit || "회")}` : ""}</span>` : ""}</div>
+    el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${it || t.rt || row ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${it || t.rt || row ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${row ? `<span class="small muted num" title="${esc(nm)}">${n > row.sets ? "세트 다 끝 · 더 하기" : n + "/" + row.sets + " 세트"}${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>` : t.rt ? `<span class="small muted">🔁 ${esc(t.rt.title)}${t.rt.goal > 0 ? ` · ${A().rtCountOf(t.rt.id)}/${t.rt.goal}${esc(t.rt.unit || "회")}` : ""}</span>` : ""}</div>
       <div class="row" style="margin-top:6px"><select id="cex" aria-label="운동" style="font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${A().exOptions(t.e.name, t.e)}</select>
         <select id="cform" aria-label="기준 자세" style="font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${(t.e.forms || []).filter(x => x["이름"] === S.form || A().vforms(t.e).includes(x)).map(x => `<option ${x["이름"] === S.form ? "selected" : ""}>${esc(x["이름"])}</option>`).join("")}<option value="" ${!S.form ? "selected" : ""}>기준 없이 횟수만</option></select></div>
       ${f ? A().tgtHtml(f, last ? last.m : null) : `<p class="small muted" style="margin-top:8px">기준 자세를 고르면 가장 굽힌 순간을 견줘요. 지금은 횟수만 세요.</p>`}
@@ -283,6 +286,8 @@ window.CAM = (() => {
           const delta = RTN.poseDelta(r, rep), cRes = RTN.addCount(b, r, delta, now.toISOString());
           b.routine = cRes.routine; b.routineCount = cRes.routineCount;
           rtRes = { rtTitle: r.title, count: cRes.count, goal: r.goal, unit: r.unit || "회", done: cRes.done };
+          /* 이 세트로 올린 카운트 표 — 「세트 빼기」가 같은 세트를 찾아 카운트를 같이 내린다 (오래된 것부터 버림, 최대 100) */
+          b.psRt = (Array.isArray(b.psRt) ? b.psRt : []).concat([{ ex: WOLOG.name(ex), kg: +kg || 0, rep: +rep, at, rt: r.id, d: delta }]).slice(-100);
         }
       }
       b.updatedAt = now.toISOString();
@@ -307,12 +312,13 @@ window.CAM = (() => {
       target: f ? Object.fromEntries(A().camKeys(f).map(k => [k, f[k]])) : null, status: "올림" };
     const kg = Math.max(0, Math.round((+(($("ckg") || {}).value) || 0) * 10) / 10);
     const rtId = ($("crt") && $("crt").value) || S.rtId || "";
-    doc.kg = kg;
+    const nm = rowName(t);   // 홈 운동 기록 이름 (「운동 · 자세」 또는 운동)
+    doc.kg = kg; doc.row = nm;
     db.doc("ps.log/" + id).set(doc).then(() => {
-      kgPut(t.e.name, kg);
-      toBrainy(db, t.e.name, kg, doc.n, rtId).then(res => {
+      kgPut(nm, kg);
+      toBrainy(db, nm, kg, doc.n, rtId).then(res => {
         const rtMsg = res && res.rtTitle ? ` · 습관 루틴 「${res.rtTitle}」 ${res.count}${res.goal ? "/" + res.goal : ""}${res.unit}${res.done ? " ✓" : ""}` : "";
-        toast(`${t.e.name} 세트 저장 — ${doc.n}회 · 통과 ${okN}${res && res.ok ? " · Brainy 운동 기록 반영" + rtMsg : " · Brainy 기록엔 못 넣었어요(다시 누르지 말고 홈에서 확인)"}`);
+        toast(`${nm} 세트 저장 — ${doc.n}회 · 통과 ${okN}${res && res.ok ? " · Brainy 운동 기록 반영" + rtMsg : " · Brainy 기록엔 못 넣었어요(다시 누르지 말고 홈에서 확인)"}`);
         paintRt(); head();
       });
       speak("저장했어요");

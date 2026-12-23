@@ -3,7 +3,8 @@
    서버(Supabase)만 가짜(tests/px/fake-supabase.js), 바깥 연결 막음, 카메라는 열지 않는다 — getUserMedia 를 부르면 실패로 센다.
    돌리기: node tests/ps/run.mjs        (한 가지만: node tests/ps/run.mjs 3)
    1 첫 화면 = 교과서(폰 390) · 2 앞뒤 쪽 · 읽던 쪽 이어 읽기 · 3 이 자세로 운동 → 카메라 화면(카메라 안 켬) · 4 ＋오늘 · ★ 저장
-   5 기존 탭(오늘 · 운동 · 정보 정리 · 기록 · 운동 화면) 그대로 · 6 맥 1280 두 칸 · 7 없는 쪽 · 사진 없는 쪽 · 9 머리말 × 공통 이동(뒤 · 앞 · ⌂) × 받침 묶음 — 320~1280 · 터치 · 홈 하나 · 맥 목차 · 8 콘솔 오류 0 */
+   5 기존 탭(오늘 · 운동 · 정보 정리 · 기록 · 운동 화면) 그대로 · 6 맥 1280 두 칸 · 7 없는 쪽 · 사진 없는 쪽 · 9 머리말 × 공통 이동(뒤 · 앞 · ⌂) × 받침 묶음 — 320~1280 · 터치 · 홈 하나 · 맥 목차
+   10 습관 루틴 · 11 오늘 운동 루틴(홈 woPlan · 세트 체크) · 12 같은 운동 두 자세 따로(루틴 · 세트 · 다시 열기 · 카메라 · 홈 단독 줄 · 세트 빼기 습관 카운트) · 8 콘솔 오류 0 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -262,55 +263,138 @@ await test(11, "오늘 운동 루틴 — ★ · 운동 넣기 → 홈 루틴(woP
     d[k] = { data: { date: PS_APP.dayKey(), items: {}, notes: { journal: { text: "홈에서 쓴 글" } }, woPlan: { items: [{ ex: "벤치프레스", sets: 2 }], name: "", src: "", startedAt: "", at: "" } }, updated_at: new Date().toISOString() };
     localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
   await go("#today");
+  const SQ = "스쿼트 · 풀 스쿼트", CU = "덤벨 컬 · 스탠딩 컬";   /* 자세를 고른 줄은 「운동 · 자세」 이름 — 홈 루틴 · 세트 기록 · 건강 노트에 자세가 보인다 */
   const day = () => ev(`(JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data || {}`);
   await waitFor(`document.querySelector('[data-todayall]') && !document.querySelector('[data-todayall][disabled]')`, 6000, "★ 모두 오늘 루틴으로 단추");
   ok(await ev(`/벤치프레스/.test(document.getElementById('wo-today').textContent)`), "홈 루틴(벤치프레스)이 오늘 칸에 안 보임");
-  /* 1. ★ 모두 오늘 루틴으로 → 홈 woPlan 에 스쿼트 3세트 (벤치프레스 그대로) · ps.plan 에 기준 자세 */
+  /* 1. ★ 모두 오늘 루틴으로 → 홈 woPlan 에 「스쿼트 · 풀 스쿼트」 3세트 (벤치프레스 그대로) · ps.plan 에 기준 자세 */
   await ev(`document.querySelector('[data-todayall]').click(), true`);
-  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.woPlan && b.woPlan.items.some(x => x.ex === "스쿼트" && x.sets === 3); })()`, 4000, "★ → 홈 woPlan");
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.woPlan && b.woPlan.items.some(x => x.ex === "${SQ}" && x.sets === 3); })()`, 4000, "★ → 홈 woPlan");
   let b = await day();
-  ok(JSON.stringify(b.woPlan.items.map(x => x.ex)) === '["벤치프레스","스쿼트"]', "루틴 차례 " + JSON.stringify(b.woPlan.items));
+  ok(JSON.stringify(b.woPlan.items.map(x => x.ex)) === JSON.stringify(["벤치프레스", SQ]), "루틴 차례 " + JSON.stringify(b.woPlan.items));
   ok(b.notes.journal && b.notes.journal.text === "홈에서 쓴 글", "홈 다른 칸이 지워짐");
   await waitFor(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}"), k = Object.keys(d).find(p => p.startsWith("ps.plan/")); return k && d[k].data.home === 1 && d[k].data.items.some(x => x.ex === "스쿼트" && x.form === "풀 스쿼트"); })()`, 3000, "ps.plan 기준 자세");
   /* 2. 운동 넣기 → 덤벨 컬 2세트 */
   await waitFor(`document.querySelector('#addf button[type=submit]') && !document.querySelector('#addf button[type=submit][disabled]')`, 3000, "운동 넣기 단추");
   await ev(`(() => { const s = document.getElementById('a-ex'); s.value = "덤벨 컬"; s.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('a-sets').value = "2"; document.getElementById('a-reps').value = "10"; document.querySelector('#addf button[type=submit]').click(); return true; })()`);
-  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.woPlan.items.some(x => x.ex === "덤벨 컬" && x.sets === 2); })()`, 4000, "운동 넣기 → 홈 woPlan");
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.woPlan.items.some(x => x.ex === "${CU}" && x.sets === 2); })()`, 4000, "운동 넣기 → 홈 woPlan");
   /* 3. 스쿼트 세트 체크 — 중량 ＋ 단추(1kg) 뒤 직접 20 · 횟수 12 → notes.workout */
-  const Q = `[data-woin="kg|스쿼트"]`;
-  await waitFor(`document.querySelector('${Q}') && !document.querySelector('[data-wocheck="스쿼트"][disabled]')`, 3000, "스쿼트 세트 칸");
-  await ev(`document.querySelector('[data-wostep="kg|1|스쿼트"]').click(), true`);
+  const Q = `[data-woin="kg|${SQ}"]`;
+  await waitFor(`document.querySelector('${Q}') && !document.querySelector('[data-wocheck="${SQ}"][disabled]')`, 3000, "스쿼트 세트 칸");
+  await ev(`document.querySelector('[data-wostep="kg|1|${SQ}"]').click(), true`);
   ok(await ev(`document.querySelector('${Q}').value`) === "1", "＋1kg");
-  await ev(`(() => { const k = document.querySelector('${Q}'), r = document.querySelector('[data-woin="rep|스쿼트"]'); k.value = "20"; k.dispatchEvent(new Event('input', { bubbles: true })); r.value = "12"; r.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-wocheck="스쿼트"]').click(); return true; })()`);
-  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.notes.workout && /스쿼트 20kg 12/.test(b.notes.workout.sets) && b.items.workout === true; })()`, 4000, "세트 체크 → 홈 운동 기록");
-  await waitFor(`!document.querySelector('[data-wocheck="스쿼트"][disabled]')`, 3000, "두 번째 체크 준비");
-  await ev(`document.querySelector('[data-wocheck="스쿼트"]').click(), true`);
-  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && /스쿼트 20kg 12·12/.test(b.notes.workout.sets); })()`, 4000, "두 번째 세트 (같은 중량 · 횟수 기본값)");
+  await ev(`(() => { const k = document.querySelector('${Q}'), r = document.querySelector('[data-woin="rep|${SQ}"]'); k.value = "20"; k.dispatchEvent(new Event('input', { bubbles: true })); r.value = "12"; r.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-wocheck="${SQ}"]').click(); return true; })()`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.notes.workout && /^스쿼트 · 풀 스쿼트 20kg 12$/m.test(b.notes.workout.sets) && b.items.workout === true; })()`, 4000, "세트 체크 → 홈 운동 기록");
+  await waitFor(`!document.querySelector('[data-wocheck="${SQ}"][disabled]')`, 3000, "두 번째 체크 준비");
+  await ev(`document.querySelector('[data-wocheck="${SQ}"]').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && /^스쿼트 · 풀 스쿼트 20kg 12·12$/m.test(b.notes.workout.sets); })()`, 4000, "두 번째 세트 (같은 중량 · 횟수 기본값)");
   await waitFor(`document.getElementById('wo-today').textContent.includes('2/3 세트') && document.getElementById('wo-today').textContent.includes('20kg × 12회')`, 3000, "오늘 칸 2/3 세트 · 기록 칩");
   /* 4. 벤치프레스(홈 운동) 세트도 체크 — 카메라 주소 없이 */
   await ev(`(() => { const k = document.querySelector('[data-woin="kg|벤치프레스"]'); k.value = "40"; k.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-wocheck="벤치프레스"]').click(); return true; })()`);
   await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && /벤치프레스 40kg 10/.test(b.notes.workout.sets); })()`, 4000, "홈 운동 세트 체크");
   /* 5. 마지막 세트 빼기 · 목표 ＋1세트 · 루틴에서 빼기(덤벨 컬) → 되돌리기 */
-  await waitFor(`!document.querySelector('[data-woundo="스쿼트"][disabled]')`, 3000, "세트 빼기 단추");
-  await ev(`document.querySelector('[data-woundo="스쿼트"]').click(), true`);
-  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && /스쿼트 20kg 12$/m.test(b.notes.workout.sets) && !/12·12/.test(b.notes.workout.sets) && /벤치프레스 40kg 10/.test(b.notes.workout.sets); })()`, 4000, "마지막 세트 빼기");
-  await waitFor(`!document.querySelector('[data-woset="1|스쿼트"][disabled]')`, 3000, "목표 세트 단추");
-  await ev(`document.querySelector('[data-woset="1|스쿼트"]').click(), true`);
-  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.woPlan.items.some(x => x.ex === "스쿼트" && x.sets === 4); })()`, 4000, "목표 ＋1세트");
-  await waitFor(`!document.querySelector('[data-wodel="덤벨 컬"][disabled]')`, 3000, "루틴에서 빼기 단추");
-  await ev(`document.querySelector('[data-wodel="덤벨 컬"]').click(), true`);
-  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && !b.woPlan.items.some(x => x.ex === "덤벨 컬"); })()`, 4000, "루틴에서 빼기");
+  await waitFor(`!document.querySelector('[data-woundo="${SQ}"][disabled]')`, 3000, "세트 빼기 단추");
+  await ev(`document.querySelector('[data-woundo="${SQ}"]').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && /^스쿼트 · 풀 스쿼트 20kg 12$/m.test(b.notes.workout.sets) && !/12·12/.test(b.notes.workout.sets) && /벤치프레스 40kg 10/.test(b.notes.workout.sets); })()`, 4000, "마지막 세트 빼기");
+  await waitFor(`!document.querySelector('[data-woset="1|${SQ}"][disabled]')`, 3000, "목표 세트 단추");
+  await ev(`document.querySelector('[data-woset="1|${SQ}"]').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && b.woPlan.items.some(x => x.ex === "${SQ}" && x.sets === 4); })()`, 4000, "목표 ＋1세트");
+  await waitFor(`!document.querySelector('[data-wodel="${CU}"][disabled]')`, 3000, "루틴에서 빼기 단추");
+  await ev(`document.querySelector('[data-wodel="${CU}"]').click(), true`);
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && !b.woPlan.items.some(x => x.ex === "${CU}"); })()`, 4000, "루틴에서 빼기");
   await waitFor(`document.querySelector('#toast:not([hidden]) button')`, 2000, "되돌리기 단추");
   await ev(`document.querySelector('#toast button').click(), true`);
-  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && JSON.stringify(b.woPlan.items.map(x => x.ex)) === '["벤치프레스","스쿼트","덤벨 컬"]'; })()`, 4000, "빼기 되돌리기 (제자리)");
+  await waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return b && JSON.stringify(b.woPlan.items.map(x => x.ex)) === '${JSON.stringify(["벤치프레스", SQ, CU])}'; })()`, 4000, "빼기 되돌리기 (제자리)");
   b = await day();
   ok(b.notes.journal && b.notes.journal.text === "홈에서 쓴 글", "끝에 홈 다른 칸이 지워짐");
   /* 6. 폰 폭 가로 넘침 · 세트 단추 44px · 카메라 고르기에 오늘 루틴 */
-  const m = await ev(`(() => { const c = document.querySelector('[data-wocheck="스쿼트"]').getBoundingClientRect(), s = document.querySelector('[data-wostep="kg|1|스쿼트"]').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, iw: innerWidth, ch: c.height, sh: s.height, sw2: s.width }; })()`);
+  const m = await ev(`(() => { const c = document.querySelector('[data-wocheck="${SQ}"]').getBoundingClientRect(), s = document.querySelector('[data-wostep="kg|1|${SQ}"]').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, iw: innerWidth, ch: c.height, sh: s.height, sw2: s.width }; })()`);
   ok(m.sw <= m.iw, `가로 넘침 ${m.sw}>${m.iw}`);
   ok(m.ch >= 44 && m.sh >= 44 && m.sw2 >= 44, "단추 크기 " + JSON.stringify(m));
   await go("#today");
   ok(await ev(`document.getElementById('wo-today').textContent.includes('1/4 세트')`), "다시 열어도 스쿼트 1/4 세트");
+});
+await test(12, "같은 운동 두 자세 — 따로 루틴 · 세트(다른 kg · 횟수) · 다시 열기 · 카메라 · 홈 단독 줄 호환 · 세트 빼기에 습관 카운트 내림", async () => {
+  await size(390, 844);
+  await go("#today", { fresh: true });
+  const A = "런지 · 맨 아래 자세", B = "런지 · 백 런지";
+  /* 홈에서 운동 이름만으로 정한 줄(런지 2세트 — 예전 · 홈 단독) · 런지 습관 루틴(목표 100회) · ★ 런지 두 자세 */
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}"), k = "checks/" + PS_APP.dayKey(), now = new Date().toISOString();
+    d[k] = { data: { date: PS_APP.dayKey(), items: {}, notes: {}, woPlan: { items: [{ ex: "런지", sets: 2 }], name: "", src: "", startedAt: "", at: "" } }, updated_at: now };
+    d["marks/routines"] = { data: { list: [{ id: "r-lunge", title: "런지 습관", days: [], goal: 100, unit: "회", poseEx: "런지" }], recSeeded: true }, updated_at: now };
+    d["ps.pref/main"] = { data: { ffav: ["런지|맨 아래 자세", "런지|백 런지", "스쿼트|풀 스쿼트"], hidden: [] }, updated_at: now };
+    localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
+  await go("#today");
+  const day = () => ev(`(JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data || {}`);
+  const until = (cond, what) => waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return !!b && (${cond}); })()`, 4000, what);
+  await waitFor(`document.querySelector('[data-todayall]') && !document.querySelector('[data-todayall][disabled]')`, 6000, "★ 모두 단추");
+  ok(await ev(`/· 3개/.test(document.querySelector('[data-todayall]').textContent)`), "★ 세 자세가 따로 세지지 않음 " + await ev(`document.querySelector('[data-todayall]').textContent`));
+  /* 1. ★ 모두 → 런지 두 자세가 각각 한 줄 (홈 단독 「런지」 줄은 그대로) */
+  await ev(`document.querySelector('[data-todayall]').click(), true`);
+  await until(`b.woPlan && b.woPlan.items.length === 4`, "★ 모두 → 홈 루틴 4줄");
+  let b = await day();
+  ok(JSON.stringify(b.woPlan.items.map(x => x.ex)) === JSON.stringify(["런지", "스쿼트 · 풀 스쿼트", B, A]), "루틴 줄(★ 나중에 누른 것 먼저) " + JSON.stringify(b.woPlan.items));
+  await waitFor(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}"), k = Object.keys(d).find(p => p.startsWith("ps.plan/")); const I = k ? d[k].data.items.filter(x => x.ex === "런지") : []; return I.length === 2 && I.some(x => x.form === "맨 아래 자세") && I.some(x => x.form === "백 런지"); })()`, 3000, "ps.plan 런지 두 자세");
+  await waitFor(`!document.querySelector('[data-todayall]') && document.querySelectorAll('.frow [data-gowo]').length === 3`, 3000, "★ 세 자세 모두 ✓ 오늘");
+  /* 2. 두 자세에 서로 다른 중량 · 횟수로 한 세트씩 → 홈 운동 기록에 자세 이름째 따로 · 습관 카운트 8 + 15 */
+  const put = (ex, kg, rep) => ev(`(() => { const k = document.querySelector('[data-woin="kg|${ex}"]'), r = document.querySelector('[data-woin="rep|${ex}"]');
+    k.value = "${kg}"; k.dispatchEvent(new Event('input', { bubbles: true })); r.value = "${rep}"; r.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-wocheck="${ex}"]').click(); return true; })()`);
+  await waitFor(`document.querySelector('[data-wocheck="${A}"]') && !document.querySelector('[data-wocheck="${A}"][disabled]')`, 3000, "자세 A 세트 칸");
+  await put(A, 12, 8);
+  await until(`/^런지 · 맨 아래 자세 12kg 8$/m.test((b.notes.workout || {}).sets || "")`, "자세 A 세트");
+  await waitFor(`!document.querySelector('[data-wocheck="${B}"][disabled]')`, 3000, "자세 B 세트 칸");
+  await put(B, 6, 15);
+  await until(`/^런지 · 백 런지 6kg 15$/m.test((b.notes.workout || {}).sets || "")`, "자세 B 세트");
+  b = await day();
+  ok(JSON.stringify(b.notes.workout.log.map(x => [x.ex, x.kg, x.rep])) === JSON.stringify([[A, 12, 8], [B, 6, 15]]), "세트 기록 " + JSON.stringify(b.notes.workout.log));
+  ok(b.routineCount && b.routineCount["r-lunge"] === 23, "습관 카운트 8+15 " + JSON.stringify(b.routineCount));
+  ok(Array.isArray(b.psRt) && b.psRt.length === 2, "카운트 표 " + JSON.stringify(b.psRt));
+  /* 3. 다시 열기 — 자세마다 제 중량 · 횟수 · 기록 칩 · 진행, 홈 단독 줄은 0/2 */
+  await go("#today");
+  await waitFor(`document.querySelector('[data-woin="kg|${B}"]')`, 6000, "다시 연 오늘 칸");
+  const v = await ev(`(() => { const val = s => (document.querySelector(s) || {}).value;
+    return { ak: val('[data-woin="kg|${A}"]'), ar: val('[data-woin="rep|${A}"]'), bk: val('[data-woin="kg|${B}"]'), br: val('[data-woin="rep|${B}"]'),
+      at: document.querySelector('[data-wocheck="${A}"]').closest('.wo-row').textContent, bt: document.querySelector('[data-wocheck="${B}"]').closest('.wo-row').textContent,
+      lt: document.querySelector('[data-wocheck="런지"]').closest('.wo-row').textContent }; })()`);
+  ok(v.ak === "12" && v.ar === "8" && v.bk === "6" && v.br === "15", "다시 연 뒤 자세별 중량 · 횟수 " + JSON.stringify(v));
+  ok(/12kg × 8회/.test(v.at) && !/6kg/.test(v.at) && /1\/3 세트/.test(v.at), "자세 A 줄 " + v.at);
+  ok(/6kg × 15회/.test(v.bt) && !/12kg/.test(v.bt) && /1\/3 세트/.test(v.bt), "자세 B 줄 " + v.bt);
+  ok(/0\/2 세트/.test(v.lt), "홈 단독 런지 줄 " + v.lt);
+  /* 4. 카메라 이름 — 루틴에 있는 자세는 그 줄, 루틴에 없는 자세는 홈 단독 「런지」 줄로(호환) */
+  const nm = await ev(`[PS_APP.camRowName("런지", "백 런지"), PS_APP.camRowName("런지", "걷는 런지"), PS_APP.camRowName("런지", ""), PS_APP.camRowName("덤벨 컬", "스탠딩 컬"), PS_APP.camRowName("덤벨 컬", "")]`);
+  ok(JSON.stringify(nm) === JSON.stringify([B, "런지", "런지", "덤벨 컬 · 스탠딩 컬", "덤벨 컬"]), "카메라 이름 " + JSON.stringify(nm));
+  ok(await ev(`document.querySelector('[data-wocheck="${B}"]').closest('.wo-row').querySelector('a[href^="#cam/"]').getAttribute('href')`) !== await ev(`document.querySelector('[data-wocheck="${A}"]').closest('.wo-row').querySelector('a[href^="#cam/"]').getAttribute('href')`), "두 자세 카메라 주소가 같음");
+  await go("#cam/x/" + encodeURIComponent("런지") + "/" + encodeURIComponent("백 런지"));
+  await waitFor(`document.getElementById('csave') && document.getElementById('crt') && document.getElementById('crt').value === "r-lunge"`, 5000, "카메라 화면 · 습관 루틴 연결");
+  ok(await ev(`document.getElementById('ckg').value`) === "6", "카메라 무게 = 자세 B 마지막 무게");
+  ok(await ev(`document.getElementById('camhead').textContent.includes('2/3 세트')`), "카메라 머리 자세 B 2/3 세트 " + await ev(`document.getElementById('camhead').textContent`));
+  await ev(`(() => { for (let i = 0; i < 3; i++) CAM._rep({ fk: 95, rk: 100, kn: 95, tr: 15, el: 170 }); return true; })()`);
+  await ev(`document.getElementById('csave').click(), true`);
+  await until(`/^런지 · 백 런지 6kg 15·3$/m.test((b.notes.workout || {}).sets || "") && b.routineCount["r-lunge"] === 26`, "카메라 세트 → 자세 B 줄 · 습관 26");
+  /* 5. 홈 단독 줄도 체크 → 「런지」 이름 그대로 */
+  await go("#today");
+  await waitFor(`document.querySelector('[data-wocheck="런지"]') && !document.querySelector('[data-wocheck="런지"][disabled]')`, 6000, "런지 줄");
+  await put("런지", 0, 10);
+  await until(`/^런지 10$/m.test((b.notes.workout || {}).sets || "") && b.routineCount["r-lunge"] === 36`, "홈 단독 줄 세트 · 습관 36");
+  /* 6. 세트 빼기 — 그 세트로 올린 습관 카운트도 내림 (카메라 세트 3 → 33, 단독 줄 10 → 23) · 다른 자세 기록은 그대로 */
+  await waitFor(`!document.querySelector('[data-woundo="${B}"][disabled]')`, 3000, "자세 B 세트 빼기");
+  await ev(`document.querySelector('[data-woundo="${B}"]').click(), true`);
+  await until(`/^런지 · 백 런지 6kg 15$/m.test(b.notes.workout.sets) && b.routineCount["r-lunge"] === 33`, "자세 B 마지막 세트 빼기 → 습관 33");
+  await waitFor(`!document.querySelector('[data-woundo="런지"][disabled]')`, 3000, "런지 세트 빼기");
+  await ev(`document.querySelector('[data-woundo="런지"]').click(), true`);
+  await until(`!/^런지 10$/m.test(b.notes.workout.sets) && b.routineCount["r-lunge"] === 23`, "단독 줄 세트 빼기 → 습관 23");
+  b = await day();
+  ok(/^런지 · 맨 아래 자세 12kg 8$/m.test(b.notes.workout.sets) && /^런지 · 백 런지 6kg 15$/m.test(b.notes.workout.sets), "남은 자세 기록 " + b.notes.workout.sets);
+  ok(b.psRt.length === 2, "카운트 표 " + JSON.stringify(b.psRt));
+  ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), "390 가로 넘침");
+  /* 7. 홈이 넣은 세트(카운트 표 없음)를 빼도 습관 카운트는 그대로 */
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}"), k = "checks/" + PS_APP.dayKey(), x = d[k].data, L = WOLOG.entries(x.notes.workout);
+    L.push({ ex: "${A}", kg: 12, rep: 9, at: "23:59" }); const log = WOLOG.log(L); x.notes.workout = { sets: WOLOG.text(log), log }; d[k].updated_at = new Date().toISOString();
+    localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
+  await go("#today");
+  await waitFor(`document.querySelector('[data-woundo="${A}"]') && !document.querySelector('[data-woundo="${A}"][disabled]')`, 6000, "자세 A 세트 빼기");
+  await ev(`document.querySelector('[data-woundo="${A}"]').click(), true`);
+  await until(`/^런지 · 맨 아래 자세 12kg 8$/m.test(b.notes.workout.sets) && b.routineCount["r-lunge"] === 23`, "홈 세트 빼기 → 습관 그대로 23");
 });
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");
