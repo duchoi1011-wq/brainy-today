@@ -384,7 +384,8 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
   var ui = { filt: lsGet("pw.filt") || "open", open: {} };
   try { ui.open = JSON.parse(lsGet("pw.open") || "{}") || {}; } catch (e) { ui.open = {}; }
   function $(id) { return document.getElementById(id); }
-  function md(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }
+  function mdt(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }   // 누르는 단추 · 잘라 보인 글 안 — 링크 없이
+  function md(s) { return WT.links(s, mdt); }   // 노트 · 로그 속 주소는 누르면 새 창
   function enc(s) { return encodeURIComponent(s); }
   function tHref(t) { return t.ad ? "../ad/#book/" + encodeURIComponent(t.ad) : "#t/" + enc(t.name); }   // 광고 실습 과는 광고 실습 작업실에서 (2026-12-09 동욱 ①)
   function tByName(n) { var hit = tByName1(n); if (!hit && /\/(note|prog|made)$/.test(String(n || ""))) hit = tByName1(String(n).replace(/\/(note|prog|made)$/, "")); return hit; }   // 설계 주소 #t/<이름>/note 도 받는다
@@ -413,7 +414,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
   function projChip(n) { var p = proj(n); return n ? '<a class="pill ' + (p && p.tier === "핵심" ? "core" : "sub") + '" href="#p/' + enc(n) + '" style="text-decoration:none">' + esc(n) + "</a>" : '<span class="pill plain">프로젝트 없음</span>'; }
   /* 오늘에 담기 → 홈 #work/tasks/<이름> (홈이 이름을 확인해 보여 주고, 거기서 한 번 눌러야 담긴다 — 이 링크만으론 아무것도 저장하지 않음). 진행 · 할일만, 보류 · 끝 제외 */
   function canToday(t) { var s = stateOf(t); return isOpen(t) && (s === "진행" || s === "할일"); }
-  function tdayLink(t, guard) { return canToday(t) ? '<a class="tday" href="../home/#work/tasks/' + enc(t.name) + '"' + (guard ? ' data-tdayg="1"' : "") + ' title="홈에서 이 태스크를 확인한 뒤 한 번 눌러 담아요 (이 링크만으로는 저장되지 않아요)" aria-label="' + esc(t.name) + ' 오늘에 담기 — 홈에서 확인한 뒤 담아요">오늘에 담기 →</a>' : ""; }
+  function tdayLink(t) { return canToday(t) ? '<a class="tday" href="../home/#work/tasks/' + enc(t.name) + '" title="홈에서 이 태스크를 확인한 뒤 한 번 눌러 담아요 (이 링크만으로는 저장되지 않아요)" aria-label="' + esc(t.name) + ' 오늘에 담기 — 홈에서 확인한 뒤 담아요">오늘에 담기 →</a>' : ""; }
   function meterHtml(c) { return c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : ""; }
 
   /* ---------- 화면 전환 ---------- */
@@ -477,7 +478,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
         '<div class="acts">' + act(p, t, true) + '<a class="btn" href="' + tHref(t) + '">노트 보기</a>' + tdayLink(t) + '</div></article>';
       var rest = P.slice(1).map(function (p) {
         var t = p.t, k = firstOpenCrit(t), nx = k ? k.t : t.next;
-        return '<div class="r2"><div class="rl"><span class="rk">' + KLAB[p.k] + '</span><a href="' + tHref(t) + '">' + esc(t.name) + '</a><div class="meta">' + meta(t) + "</div>" + (nx ? "<p>다음: " + md(clip(nx, 80)) + "</p>" : "") + tdayLink(t) + "</div>" + act(p, t, false) + "</div>";
+        return '<div class="r2"><div class="rl"><span class="rk">' + KLAB[p.k] + '</span><a href="' + tHref(t) + '">' + esc(t.name) + '</a><div class="meta">' + meta(t) + "</div>" + (nx ? "<p>다음: " + mdt(clip(nx, 80)) + "</p>" : "") + tdayLink(t) + "</div>" + act(p, t, false) + "</div>";
       }).join("");
       return big + (rest ? '<div class="panel trest">' + rest + "</div>" : "");
     })() : '<p class="panel empty">오늘 할 태스크가 없어요 — 데일리 노트 「오늘의 계획」에 태스크를 넣거나, 아래 프로젝트에서 하나를 열어요.</p>';
@@ -549,7 +550,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
     put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));
     var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = i >= 0 ? L[i + 1] : L[0];
     put("t-nav", '<a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx && nx !== t ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>"));
-    put("tday-slot", canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t, true) + '<a class="hl" href="../home/#today/run" data-tdayg="1">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "");   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
+    put("tday-slot", canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t) + '<a class="hl" href="../home/#today/run">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "");   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
     backTo(t);
     WT.paint();
     fit();
@@ -605,8 +606,6 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
   }
 
   document.addEventListener("click", function (e) {
-    var tg = e.target.closest("a[data-tdayg]");   // 작업실 대화에 쓰다 만 글이 있으면 홈으로 가기 전에 한 번 묻는다
-    if (tg) { var dr = document.querySelector("#wt-in, #wt textarea, .note"); if (dr && dr.value && dr.value.trim() && !confirm("쓰던 글이 아직 안 보내졌어요. 그래도 홈으로 갈까요?")) e.preventDefault(); return; }
     var f = e.target.closest("[data-filt]"); if (f) { ui.filt = f.getAttribute("data-filt"); lsPut("pw.filt", ui.filt); renderGroups(); return; }
     var sb = e.target.closest(".stateseg button"); if (sb) { var t = tByKey(sb.parentNode.getAttribute("data-task")), v = sb.getAttribute("data-v"); if (t) twChange(t, function (cur) { cur.status = v; }); return; }
     var cb = e.target.closest("[data-crit]");
@@ -614,8 +613,24 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
       var k = (ct.crit || []).filter(function (x) { return x.box === box; })[0]; if (!k) return;
       var want = !critDone(ct, k); twChange(ct, function (cur) { cur.steps[box] = want; }); return; }
     var lb = e.target.closest("[data-addlog]"); if (lb) { addLog(lb.getAttribute("data-addlog")); return; }
-    var rb = e.target.closest("[data-run]"); if (rb) { var rt = tByKey(rb.getAttribute("data-run")); if (rt && rt.ad) location.href = tHref(rt); else if (rt) pwGo(rt, sayRun(rt)); }
+    var rb = e.target.closest("[data-run]"); if (rb) { var rt = tByKey(rb.getAttribute("data-run")); if (rt && rt.ad) window.open(tHref(rt), "_blank", "noopener"); else if (rt) pwGo(rt, sayRun(rt)); }
   });
+  /* 다른 앱 · 바깥 사이트는 새 창으로 — 작업실은 그 자리에 남는다 (2026-12-23 동욱 「앱에서 앱으로 전환안되나? 왜 내가 만든 웹앱안에서만 움직이지?
+     새창에서 폰으로는 그 앱으로 움직여서 일하고 싶은데」). 이 작업실 안(# 이동 · 같은 /pw/)은 그대로 이 창에서.
+     컴퓨터 브라우저는 새 탭 · 맥 앱 창은 그 앱 창(BrainyWindow) · 폰은 브라우저로 나가 그 주소를 맡는 앱(유튜브 · 카카오 등)이 있으면 OS 가 그 앱으로 넘긴다.
+     위 공통 이동 단추(← → ⌂)는 같은 창 이동이라 뺀다. tel: · mailto: 같은 앱 주소는 OS 가 바로 그 앱으로. 전엔 「오늘에 담기 · 홈에서 오늘 하루 보기」가
+     같은 창을 홈으로 바꿔 쓰던 글을 잃을까 묻는 확인이 있었다 — 새 창이라 쓰던 글이 남아 뺐다. */
+  function leaves(a) {
+    if (!a || a.hasAttribute("download") || a.closest("[data-anav-go], .anav")) return false;
+    var u; try { u = new URL(a.getAttribute("href"), location.href); } catch (x) { return false; }
+    if (!/^https?:$/.test(u.protocol)) return false;
+    var dir = function (p) { return p.replace(/[^/]*$/, ""); };
+    return u.origin !== location.origin || dir(u.pathname) !== dir(location.pathname);
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (leaves(a)) { a.target = "_blank"; a.rel = "noopener"; }
+  }, true);
   document.addEventListener("toggle", function (e) {   // 펼친 프로젝트를 기억 — 다시 그려도 그대로
     var d = e.target; if (!d.matches || !d.matches(".pgroup")) return;
     var n = d.getAttribute("data-pg"); if (d.open) ui.open[n] = 1; else delete ui.open[n]; lsPut("pw.open", JSON.stringify(ui.open));

@@ -253,6 +253,114 @@ await test(6, "아래 보조 이동 묶음 — 맨 위에선 안 뜨고, 내려�
   noErrors("이동 묶음");
 });
 
+/* 7 진행 갱신 중 읽는 자리 (2026-12-23 동욱 「프로젝트 작업실에서 계속 진행될때마다 스크롤이 바뀐다」) —
+   Brainy 가 도는 동안 동작 · 대화 문서 저장(5초) · 결과 자료 · 태스크 자료가 계속 들어와도
+   위를 읽는 대화 목록 · 펼친 칸 · 화면 스크롤 · 「진행」 탭 스크롤이 그대로, 맨 아래를 보던 때만 새 진행을 따라감 */
+const LONG = i => "꾸민 긴 답 " + i + " — " + "읽을 내용 ".repeat(60) + "\n```report\n" + JSON.stringify({ say: "꾸민 답 " + i, done: [], review: [], next: "", decide: [] }) + "\n```";
+const HIST = () => { const L = []; for (let i = 1; i <= 6; i++) { L.push({ role: "user", content: "꾸민 질문 " + i, at: iso(-3 * 3600e3 + i * 60e3) }); L.push({ role: "assistant", content: LONG(i), at: iso(-3 * 3600e3 + i * 60e3 + 30e3), done: iso(-3 * 3600e3 + i * 60e3 + 40e3), secs: 10, steps: [{ k: "읽기", w: "꾸민 노트.md", at: iso(-3 * 3600e3) }, { k: "쓰기", w: "꾸민 초안.md", at: iso(-3 * 3600e3) }], nsteps: 2 }); } return L; };
+const POS = `(() => { const m = document.getElementById("wt-msgs"), s = document.getElementById("wt-side"); return { m: Math.round(m.scrollTop), mmax: m.scrollHeight - m.clientHeight, s: Math.round(s.scrollTop), y: Math.round(scrollY),
+  open: [...m.querySelectorAll("details[open]")].length, down: !document.getElementById("wt-down").hidden, live: !!document.getElementById("wt-live") }; })()`;
+await test(7, "진행 갱신 중 — 위를 읽는 대화 · 펼친 칸 · 화면 · 「진행」 탭 스크롤 그대로, 맨 아래면 따라감", async () => {
+  await open(390, SEED({ at: iso(-3600e3), turns: HIST(), past: [] }));
+  await ev(`localStorage.setItem("__ai_delay", "600000"), 1`);
+  await ev(`(() => { const st = document.createElement("style"); st.textContent = "*{overflow-anchor:none!important}"; document.head.appendChild(st); return 1; })()`);   /* 아이폰 Safari 처럼 — 크롬의 스크롤 고정 없이 */
+  await type("꾸민 일 진행해 줘");
+  await ev(`document.getElementById("wt-form").requestSubmit(), 1`);
+  await waitFor(`document.getElementById("wt-live")`, 5000, "작업 중 칸");
+  await waitFor(`Object.keys(JSON.parse(localStorage.getItem("__fakedb") || "{}")).some(k => k.indexOf("ai/") === 0)`, 6000, "보낸 요청");
+  const rid = await ev(`Object.keys(JSON.parse(localStorage.getItem("__fakedb") || "{}")).filter(k => k.indexOf("ai/") === 0)[0].slice(3)`);
+  let n = 0;
+  const step = () => { n++; return { k: n % 2 ? "읽기" : "쓰기", w: "꾸민 파일 " + n + ".md", at: iso() }; };
+  const steps = [];
+  const tick = async () => {   /* 맥이 보내는 진행 · 대화 문서 저장 · 결과 자료 · 태스크 자료 — 실제로 도는 동안 들어오는 것 */
+    steps.push(step());
+    await remoteSet("ai_out/" + rid, { status: "쓰는 중", steps: steps.slice(), nsteps: steps.length, text: "", updatedAt: iso() });
+    const cur = await db("pw.talk/k1"); await remoteSet("pw.talk/k1", Object.assign({}, cur, { at: iso() }));
+    const m2 = JSON.parse(JSON.stringify(MEDIA)); m2.works[N1].push({ p: `4_Outputs/프로젝트 작업실/결과/${N1}/진행 ${n}.md`, n: "꾸민 결과 " + n, k: "md", at: iso(), t: "꾸민 " + n });
+    await remoteSet("pw.data/media", m2);
+    await remoteSet("pw.data/main", main(task1({ log: Array.from({ length: n }, (_, i) => "12/23 · 꾸민 진행 로그 " + (i + 1)) })));   /* 「진행」 탭 위쪽(최근 로그)이 늘어난다 */
+    await sleep(1300);   /* 1초 시계도 한 번 돈다 */
+  };
+  for (let i = 0; i < 3; i++) await tick();   /* 진행 동작이 몇 개 쌓인 뒤 */
+  /* ① 위를 읽는 중 — 앞 답의 「전체 글」을 펼치고 가운데쯤 */
+  await ev(`(() => { const d = document.querySelectorAll("#wt-msgs details.wr-full")[2]; d.open = true; const m = document.getElementById("wt-msgs"); m.scrollTop = d.offsetTop - m.offsetTop - 20; return 1; })()`);
+  await ev(`window.scrollTo(0, 30), 1`); await sleep(400);
+  const a = await ev(POS);
+  ok(a.open === 1 && a.m > 0 && a.m < a.mmax - 200, "준비 실패 " + JSON.stringify(a));
+  for (let i = 0; i < 4; i++) await tick();
+  const b = await ev(POS);
+  console.log(`    위를 읽는 중: 대화 ${a.m} → ${b.m} · 화면 ${a.y} → ${b.y} · 펼친 칸 ${a.open} → ${b.open}`);
+  ok(b.live, "작업 중 칸이 사라짐");
+  ok(Math.abs(b.m - a.m) <= 2, `진행이 올 때마다 읽던 대화 자리가 움직임 ${a.m} → ${b.m}`);
+  ok(b.open === 1, "진행이 오자 펼친 「전체 글」이 접힘");
+  ok(Math.abs(b.y - a.y) <= 2, `화면 스크롤이 움직임 ${a.y} → ${b.y}`);
+  ok(b.down, "위를 읽는 중 새 진행이 왔는데 「↓ 새 답」이 안 뜸");
+  /* ② 맨 아래를 보던 중이면 새 진행을 따라감 */
+  await ev(`(() => { const m = document.getElementById("wt-msgs"); m.scrollTop = m.scrollHeight; return 1; })()`); await sleep(200);
+  for (let i = 0; i < 2; i++) await tick();
+  const c = await ev(POS);
+  ok(c.mmax - c.m <= 4, `맨 아래를 보던 중인데 새 진행을 안 따라감 ${JSON.stringify(c)}`);
+  /* ③ 「진행」 탭 — 폰은 탭 글이 화면째 스크롤된다. 읽던 칸(보고서)의 화면 위치 그대로 */
+  await ev(`document.querySelector('#wt [data-wt-tab="side"]').click(), 1`); await sleep(200);
+  const READ = `(() => { const h = [...document.querySelectorAll("#wt-side h3")].find(x => x.textContent.indexOf("보고서") >= 0); return { top: Math.round(h.getBoundingClientRect().top), y: Math.round(scrollY) }; })()`;
+  await ev(`(() => { const h = [...document.querySelectorAll("#wt-side h3")].find(x => x.textContent.indexOf("보고서") >= 0); window.scrollTo(0, scrollY + h.getBoundingClientRect().top - 200); return 1; })()`); await sleep(300);
+  const d = await ev(READ);
+  ok(d.y > 50, "「진행」 탭을 내릴 만큼 길지 않음 " + JSON.stringify(d));
+  for (let i = 0; i < 3; i++) await tick();
+  const e = await ev(READ);
+  console.log(`    「진행」 탭 읽던 칸 화면 위치: ${d.top} → ${e.top} (화면 ${d.y} → ${e.y})`);
+  ok(Math.abs(e.top - d.top) <= 2, `진행이 올 때마다 「진행」 탭에서 읽던 칸이 밀림 ${d.top} → ${e.top}`);
+  await ev(`localStorage.removeItem("__ai_delay"), 1`);
+  noErrors("진행 갱신");
+});
+
+/* 8 다른 앱 · 바깥 주소는 새 창 (2026-12-23 동욱 「앱에서 앱으로 전환안되나? 왜 내가 만든 웹앱안에서만 움직이지? 새창에서 폰으로는 그 앱으로 움직여서 일하고 싶은데」) —
+   답 · 노트 속 주소는 누르는 링크(새 창) · 홈 등 다른 앱 링크는 새 창 · 작업실 안(#) 이동과 위 공통 이동 단추는 같은 창 · 쓰던 글은 그대로 · 완료 기준 단추 안엔 링크를 넣지 않음 */
+await test(8, "다른 앱 · 바깥 주소는 새 창 — 작업실 안 이동은 그대로 · 쓰던 글 유지", async () => {
+  for (const w of [390, 1280]) {
+    const U = "https://example.com/guide?a=1&b=2";
+    const t1 = task1({ next: "꾸민 다음 — 안내 " + U + " 를 본다.", crit: [{ box: 1, t: "꾸민 기준 " + U, done: false }] });
+    const seed = SEED({ at: iso(), turns: [{ role: "user", content: "주소 알려 줘", at: iso(-60e3) }, { role: "assistant", content: "여기예요 " + U + ". 그리고 http://example.org/x)", at: iso(-30e3), done: iso(-20e3) }], past: [] });
+    seed["pw.data/main"] = Object.assign(main(t1), { tasks: [t1, task2, { key: "k3", name: "가상 광고 과", project: "가상 프로젝트 가", status: "할일", ad: "w1-1", crit: [] }] });
+    await open(w, seed);
+    const L = await ev(`[...document.querySelectorAll("#wt-msgs .tx a")].map(x => ({ href: x.getAttribute("href"), t: x.target, rel: x.rel }))`);
+    ok(L.length === 2 && L[0].href === U && L[0].t === "_blank" && /noopener/.test(L[0].rel), `${w} 답 속 주소가 새 창 링크가 아님 ${JSON.stringify(L)}`);
+    ok(L[1].href === "http://example.org/x", `${w} 주소 끝 괄호 · 문장부호가 링크에 붙음 ${L[1].href}`);
+    ok(await ev(`!document.querySelector("#wt [data-crit] a")`), `${w} 완료 기준 단추 안에 링크가 들어감(누르면 체크도 같이 바뀜)`);
+    ok(await ev(`(() => { const a = [...document.querySelectorAll("#wt-book .pw-note a")].find(x => x.getAttribute("href") === ${JSON.stringify(U)}); return !!a && a.target === "_blank"; })()`), `${w} 노트 「다음 한 걸음」 속 주소가 새 창 링크가 아님`);
+    /* 누를 때 정해진 창 — 실제로 열지 않고 그 순간의 target 만 본다 */
+    await ev(`(() => { window.__clicks = []; window.__confirms = 0; window.confirm = () => (window.__confirms++, true);
+      document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[href]"); if (a) { window.__clicks.push({ href: a.getAttribute("href"), t: a.target, nav: !!a.closest("[data-anav-go], .anav") }); e.preventDefault(); } }); return 1; })()`);
+    await type("쓰던 글 — 홈 가기 전");
+    await ev(`document.querySelector('#tday-slot a.hl').click(), 1`);
+    await ev(`document.querySelector('#tday-slot a.tday').click(), 1`);
+    await ev(`document.querySelector('#wt-msgs .tx a').click(), 1`);
+    await ev(`document.querySelector('.links a[href="../home/"]').click(), 1`);
+    const home = await ev(`(() => { const b = document.querySelector('[data-anav-go="home"]'); if (!b) return "없음"; b.click(); return "눌림"; })()`);
+    await ev(`document.querySelector('#wt .wt-head a.wt-k').click(), 1`);   /* 작업실 안 — 프로젝트 화면(#p/…) */
+    const C = await ev(`window.__clicks`);
+    const by = h => C.filter(c => c.href === h && !c.nav)[0] || {};
+    ok(by("../home/#today/run").t === "_blank", `${w} 「홈에서 오늘 하루 보기」가 같은 창 ${JSON.stringify(C)}`);
+    ok((C.find(c => c.href.indexOf("../home/#work/tasks/") === 0) || {}).t === "_blank", `${w} 「오늘에 담기」가 같은 창`);
+    ok(by(U).t === "_blank", `${w} 답 속 바깥 주소가 같은 창`);
+    ok(by("../home/").t === "_blank", `${w} 위 「← Brainy 홈」이 같은 창`);
+    ok(home === "눌림" && C.some(c => c.nav) && C.filter(c => c.nav).every(c => c.t !== "_blank"), `${w} 위 공통 이동 ⌂ 가 없거나 새 창이 됨 ${home} ${JSON.stringify(C)}`);
+    const inner = C.find(c => c.href.indexOf("#p/") === 0);
+    ok(inner && inner.t !== "_blank", `${w} 작업실 안 이동(#p/…)이 새 창이 됨 ${JSON.stringify(inner)}`);
+    ok(await ev(`window.__confirms`) === 0, `${w} 새 창인데 「쓰던 글」 확인 창이 뜸`);
+    ok(await ev(`document.getElementById("wt-in").value`) === "쓰던 글 — 홈 가기 전" && (await ev(`location.hash`)).indexOf("#t/") === 0, `${w} 다른 앱 링크를 누른 뒤 작업실 · 쓰던 글이 바뀜`);
+    /* 광고 실습 과 — 프로젝트 목록의 「광고 실습 →」도 새 창 */
+    if (w === 1280) {
+      await ev(`location.hash = "#today", 1`); await sleep(500);
+      await ev(`(() => { document.querySelectorAll("details.pgroup").forEach(d => d.open = true); return 1; })()`); await sleep(200);
+      const got = await ev(`(() => { const a = [...document.querySelectorAll("a.run-btn")].find(x => x.getAttribute("href").indexOf("../ad/#book/w1-1") === 0); if (!a) return "없음"; a.click(); return window.__clicks[window.__clicks.length - 1]; })()`);
+      ok(got && got.t === "_blank", "광고 실습 과 링크가 새 창이 아님 " + JSON.stringify(got));
+      ok((await ev(`location.hash`)) === "#today", "광고 실습 과를 누른 뒤 작업실 주소가 바뀜");
+    }
+    noErrors("새 창 " + w);
+  }
+});
+
 console.log(`\n${results.filter(r => r[1] === "통과").length}/${results.length} 통과`);
 chrome.close(); server.close();
 process.exit(results.every(r => r[1] === "통과") ? 0 : 1);
