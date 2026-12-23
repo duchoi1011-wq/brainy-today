@@ -195,7 +195,9 @@ function viewScript(){
   h += weeklyHtml(sc);
   if(!sc || !sc.items || !sc.items.length) return h + "<p class=\"empty\">아직 대본 초안이 없어요. 콘텐츠 탭 「추천」 칸에서 ＋로 고른 뒤 「대본 초안 만들기」를 누르세요.</p>";
   h += "<p class=\"lead\">여기까지가 촬영 바로 앞 단계예요. 찍을 대본에 「✅ 컨펌」을 누르면 편집 믹서 촬영실에 떠요(컨펌한 것만 보여요). 콘텐츠 관제 앱에서 눌러도 같은 컨펌이에요.</p>";
+  if(typeof tplUnlinkedHtml === "function") h += tplUnlinkedHtml();   // 촬영실 채널과 안 이어진 브랜드면 위 말이 맞지 않다는 것을 바로 아래에
   var sid = scKey;   // 지우기 열쇠 — 추천 번호(없으면 제목)
+  var unlinked = typeof tplLinked === "function" && tplLinked(cur) === false;   // 촬영실 채널과 안 이어진 브랜드 — 컨펌해도 촬영실로 안 감 (content-tplrec.js · 모르면 예전 글)
   var conf = (SETS[cur] || {}).confirm || {};   // ✅ 컨펌한 대본 {열쇠: {at, title}} — 편집 믹서 촬영실은 이것만 보여 준다 (맥 동기화가 설정.json 으로 내려 줌)
   var live = sc.items.filter(function(x){ return !isGone("script", sid(x)) });
   if(!live.length) h += "<p class=\"empty\">대본을 모두 지웠어요. 아래 「지운 것」에서 되돌릴 수 있어요.</p>";
@@ -212,8 +214,8 @@ function viewScript(){
       tplRecHtml(x) +   // 🎯 이 대본에 맞는 템플릿 (content-tplrec.js)
       "<details class=\"prbar\"" + (prDraft("script:" + x.rec) ? " open" : "") + "><summary>✍️ 이 대본 고치기 · 첨삭</summary>" + promptBoxHtml("script:" + x.rec, "무엇을 고칠까요?", "예: 도입 3초를 시청자에게 던지는 질문으로 바꾸고, 두 번째 소주제를 실제 사례로 바꿔 줘", "scriptedit") + "</details>" +
       (x.todo ? "<details><summary>아직 정해야 할 것</summary><div style=\"margin-top:6px\">" + scriptFmt(x.todo) + "</div></details>" : "") +
-      "<div class=\"acts\">" + (conf[sid(x)] ? "<span class=\"tag ok\">✅ 컨펌 " + esc(String(conf[sid(x)].at || "").slice(5, 10).replace("-", "/")) + " — 촬영실에 떠요</span><button class=\"btn sm\" data-act=\"unconfirm\" data-key=\"" + esc(sid(x)) + "\">컨펌 취소</button>"
-        : "<button class=\"btn sm primary\" data-act=\"confirm\" data-key=\"" + esc(sid(x)) + "\" data-label=\"" + esc(x.title) + "\" title=\"이 대본으로 찍어요 — 편집 믹서 촬영실에 뜹니다\">✅ 컨펌 — 촬영실로</button>") +
+      "<div class=\"acts\">" + (conf[sid(x)] ? "<span class=\"tag ok\">✅ 컨펌 " + esc(String(conf[sid(x)].at || "").slice(5, 10).replace("-", "/")) + (unlinked ? " — 촬영실 채널 연결 없음" : " — 촬영실에 떠요") + "</span><button class=\"btn sm\" data-act=\"unconfirm\" data-key=\"" + esc(sid(x)) + "\">컨펌 취소</button>"
+        : "<button class=\"btn sm primary\" data-act=\"confirm\" data-key=\"" + esc(sid(x)) + "\" data-label=\"" + esc(x.title) + "\" title=\"" + (unlinked ? "이 브랜드는 촬영실 채널과 이어져 있지 않아 컨펌해도 촬영실로 자동으로 가지 않아요" : "이 대본으로 찍어요 — 편집 믹서 촬영실에 뜹니다") + "\">" + (unlinked ? "✅ 컨펌" : "✅ 컨펌 — 촬영실로") + "</button>") +
       (x.script ? "<button class=\"btn sm\" data-copy=\"sc-" + i + "\">대본 복사</button>" : "") +
       (window.SCRIPT_WHY && (function(pg){ return pg.topic.length || pg.mix.length })(SCRIPT_WHY.pagesOf(x.why)) ? "<button class=\"btn sm\" data-act=\"scgo\" data-to=\"refpage\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 쓴 주제 레퍼런스와 내 촬영방식을 합친 장면\">📌 참고 페이지에서 보기</button>" : "") + delBtn("script", sid(x), x.title, "btn sm") + (x.card ? "<span class=\"lead\" style=\"margin:0\">카드 · " + esc(String(x.card).split("/").pop().replace(/\.md$/, "")) + "</span>" : "") + "</div></section>";
   });

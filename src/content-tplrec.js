@@ -11,7 +11,11 @@
      저장 전에 적용 대상 · 바뀔 내용(층마다 새로/무엇 대신) · 그대로 두는 것 · 쓰는 순서를 보여 준다.
    - 저장은 ct.set tplApply {대본 열쇠: {layers:{층:{id,name,subs}}, prompt, at, title}} 한 칸 — 고른 층만 바뀌고 다른 층·대본 글·✅ 컨펌은 그대로.
      맥 동기화가 설정.json 으로 → 믹서 plan_link.pick_of → 촬영실 🧩 조합 3순위(장면(판)마다 직접 지정 > 작품 조합 > 여기 > 채널 기본) · 「촬영 준비 만들기」 지시.
-   - 추천이 없는 대본도 「＋ 다른 템플릿 직접 고르기」(ui.tplPick)로 창고 전체에서 고른다. */
+   - 추천이 없는 대본도 「＋ 다른 템플릿 직접 고르기」(ui.tplPick)로 창고 전체에서 고른다.
+   - 2026-12-23 검수 보완: 섞는 말은 쓰는 즉시 미리보기에 · 다시 그려도 쓰던 글·커서 그대로(tplMixInput · tplRender) · 적용 칸에서 섞는 말만 지우기(tplpromptoff, 되돌리기) ·
+     같은 템플릿의 층을 끄고 저장하면 빠지는 층 · 세부만 바뀌는 층까지 미리보기(tplChanges — 저장 tplApplySave 와 같은 계산) ·
+     촬영실(편집 믹서 data/channels.json brand)에 연결 안 된 브랜드는 「컨펌해도 촬영실로 자동으로 안 감」(tplLinked — ct.data/tpl recs 는 연결된 브랜드 대본에만 생김).
+     새 말은 tplT(열쇠, 기본 글) — 맥 tpl_media 가 새 words 를 올리기 전(절약 모드)에도 돈다. 정본 말은 믹서 data/shoot.json recommend.apply. */
 function tplDoc(){ return RAW["tpl"] || null }
 function tplW(){ return (tplDoc() || {}).words || {} }
 function tplA(){ return tplW().apply || {} }
@@ -21,6 +25,15 @@ function tplLayers(){ return tplW().layers || [] }
 function tplLayer(id){ return tplLayers().filter(function(l){ return l.id === id })[0] || { id: id, name: id } }
 function tplApplied(key){ return (((SETS[cur] || {}).tplApply || {})[key]) || null }
 function tplHttp(u){ return /^https?:\/\//.test(String(u || "")) }
+function tplT(k, def){ var v = tplA()[k]; return v == null || v === "" ? def : v }   // 새로 더한 말 — ct.data/tpl words 에 아직 없으면 기본 글
+/* 이 브랜드가 촬영실 채널과 이어져 있나 — true · false · null(모름: 자료 전). ct.data/tpl 이 brands(연결된 브랜드 id)를 주면 그걸, 아니면 recs 열쇠(연결된 브랜드 대본마다 생김)로 */
+function tplLinked(b){
+  var d = tplDoc(); if(!d) return null;
+  if(Array.isArray(d.brands)) return d.brands.indexOf(b) >= 0;
+  var ks = Object.keys(d.recs || {}); if(!ks.length) return null;
+  return ks.some(function(k){ return k.indexOf(b + "/") === 0 });
+}
+function tplUnlinkedHtml(){ return tplLinked(cur) === false ? "<p class=\"warn tr-unlinked\">" + esc(tplT("unlinked", "이 브랜드는 아직 촬영실 채널과 이어져 있지 않아요 — ✅ 컨펌해도 촬영실로 자동으로 가지 않고, 여기서 고른 템플릿은 기획 앱에만 남아요. (채널 연결은 편집 믹서 채널 설정에서)")) + "</p>" : "" }
 function tplReady(){ return !!(tplA().open && tplLayers().length) }   // 맥 tpl_media 가 새 추천 자료(원본 종류·층·적용 말)를 올리기 전(절약 모드 등)엔 예전 화면 그대로 — 빈 단추를 보이지 않게
 function tplThumb(o, cls){
   var f = (o.frames || [])[0];
@@ -50,7 +63,8 @@ function tplAppliedHtml(key, title){
         (subs.length ? "<small>" + esc((a.subsLabel || "") + ": " + subs.join(" · ")) + "</small>" : "") + (!o ? "<small class=\"warn\">" + esc(a.gone || "") + "</small>" : "") + "</span>" +
         (o ? "<button class=\"btn sm\" data-act=\"tplapply\" data-id=\"" + esc(o.id) + "\" data-key=\"" + esc(key) + "\" data-label=\"" + esc(title) + "\">" + esc(a.edit || "") + "</button>" : "") +
         "<button class=\"btn sm\" data-act=\"tpllayeroff\" data-key=\"" + esc(key) + "\" data-l=\"" + esc(lid) + "\" aria-label=\"" + esc((L.name || lid) + " " + (a.layerOff || "")) + "\" title=\"" + esc(a.layerOff || "") + "\">✕</button></li>" }).join("") + "</ul>" +
-    (got.prompt ? "<p class=\"tr-mix\"><small>" + esc(a.mixSaved || "") + "</small> " + esc(got.prompt) + "</p>" : "") +
+    (got.prompt ? "<p class=\"tr-mix\"><small>" + esc(a.mixSaved || "") + "</small> " + esc(got.prompt) +
+      " <button class=\"btn sm\" data-act=\"tplpromptoff\" data-key=\"" + esc(key) + "\" title=\"" + esc(tplT("promptOffHelp", "고른 템플릿은 두고 섞는 말만 지워요")) + "\">" + esc(tplT("promptOff", "✕ 섞는 말만 지우기")) + "</button></p>" : "") +
     "<p class=\"lead tr-order\">" + esc(a.order || "") + "</p>" +
     "<div class=\"acts\"><button class=\"btn sm\" data-act=\"tplpick\" data-key=\"" + esc(key) + "\" data-label=\"" + esc(title) + "\">" + esc(a.pickOther || "") + "</button><button class=\"btn sm\" data-act=\"tplclear\" data-key=\"" + esc(key) + "\">" + esc(a.clear || "") + "</button></div></div>";
 }
@@ -95,6 +109,18 @@ function tplPicked(o, st){   // 방법에 따라 고른 층 {층: subs[]}
   else ls.forEach(function(l){ if(st.on[l]) out[l] = (st.subs[l] || []).slice() });
   return out;
 }
+/* 저장하면 바뀌는 것 — tplApplySave 와 같은 계산 한 곳. layers = 저장 뒤 층 · rows = 미리보기 줄 [{l, kind: new|swap|subs|same|drop, old, subs}] */
+function tplChanges(o, st, got){
+  var picked = tplPicked(o, st), layers = Object.assign({}, (got || {}).layers || {}), rows = [];
+  if(st.mode === "detail" || st.mode === "mix") Object.keys(layers).forEach(function(l){ if((layers[l] || {}).id === o.id && !picked.hasOwnProperty(l)){ rows.push({ l: l, kind: "drop", old: layers[l] }); delete layers[l] } });   // 이 템플릿에서 끈 층은 뺀다
+  Object.keys(picked).forEach(function(l){
+    var avail = ((o.layers || {})[l] || {}).subs || [], s = picked[l].filter(function(x){ return avail.indexOf(x) >= 0 }), old = layers[l];
+    var nu = { id: o.id, name: o.name }; if(s.length && s.length < avail.length) nu.subs = s;   // 세부를 다 고르거나 안 고르면 = 세부 전부 (subs 없음)
+    var kind = !old || !old.id ? "new" : old.id !== o.id ? "swap" : (old.subs || []).join("|") !== (nu.subs || []).join("|") ? "subs" : "same";
+    rows.push({ l: l, kind: kind, old: old, subs: nu.subs || [] }); layers[l] = nu });
+  return { picked: picked, layers: layers, rows: rows };
+}
+function tplSubNames(l, ids){ var L = tplLayer(l); return (ids || []).map(function(s){ return ((L.subs || []).filter(function(x){ return x.id === s })[0] || {}).name || s }) }
 function tplApplyStart(id, key, title){
   var o = tplOpt(id); if(!o || !tplReady()) return;
   var got = tplApplied(key) || {}, on = {}, subs = {}, ls = Object.keys(o.layers || {});
@@ -119,19 +145,23 @@ function tplApplyHtml(){
         "<small class=\"muted\">" + esc(!(st.subs[l.id] || []).length ? a.subsAll || "" : "") + "</small></span>" : "";
     return "<li class=\"tr-lrow" + (on ? " on" : "") + "\">" + (pickable ? "<button class=\"chip" + (on ? " on" : "") + "\" aria-pressed=\"" + on + "\" data-act=\"tpllayer\" data-l=\"" + esc(l.id) + "\">" + esc(l.name) + "</button>" : "<span class=\"tr-ptag\">" + (on ? "✓ " : "") + esc(l.name) + "</span>") +
       "<span class=\"tr-say\">" + esc(say) + "</span>" + subs + "</li>" }).join("");
-  var ch = Object.keys(picked).map(function(l){
-    var old = (got.layers || {})[l], L = tplLayer(l), sn = (picked[l] || []).map(function(s){ return ((L.subs || []).filter(function(x){ return x.id === s })[0] || {}).name || s });
-    var how = old && old.id && old.id !== o.id ? tplFill(a.changeSwap, { old: old.name || old.id }) : (old && old.id === o.id ? "" : a.changeNew || "");
-    return "<li><b>" + esc(L.name || l) + "</b> " + (how ? "<small class=\"tr-how\">" + esc(how) + "</small> " : "") + "→ " + esc(o.name) + (sn.length ? " <small>(" + esc(sn.join(" · ")) + ")</small>" : "") + "</li>" }).join("");
+  var chg = tplChanges(o, st, got), allSubs = tplT("subsAll", "세부 전부");
+  var ch = chg.rows.map(function(r){
+    var L = tplLayer(r.l), sn = tplSubNames(r.l, r.subs);
+    if(r.kind === "drop") return "<li class=\"tr-drop\"><b>" + esc(L.name || r.l) + "</b> <small class=\"tr-how warn\">" + esc(tplT("changeDrop", "빠짐 — 저장하면 이 대본 적용에서 빠져요")) + "</small> " + esc((r.old || {}).name || o.name) + "</li>";
+    var how = r.kind === "swap" ? tplFill(a.changeSwap, { old: (r.old || {}).name || (r.old || {}).id }) : r.kind === "new" ? a.changeNew || ""
+      : r.kind === "subs" ? tplFill(tplT("changeSubs", "세부만 바뀜 (전: {old})"), { old: tplSubNames(r.l, (r.old || {}).subs).join(" · ") || allSubs }) : tplT("changeSame", "그대로 (바뀜 없음)");
+    return "<li><b>" + esc(L.name || r.l) + "</b> " + (how ? "<small class=\"tr-how\">" + esc(how) + "</small> " : "") + "→ " + esc(o.name) + (sn.length ? " <small>(" + esc(sn.join(" · ")) + ")</small>" : r.l === "scene" && r.kind === "subs" ? " <small>(" + esc(allSubs) + ")</small>" : "") + "</li>" }).join("");
   return "<div class=\"setm-bg\" data-act=\"tplclose\"></div><div class=\"tpm\" role=\"dialog\" aria-modal=\"true\" aria-label=\"" + esc(a.open + " " + o.name) + "\">" +
     "<div class=\"tpm-h\"><b>" + esc(o.name) + "</b><span class=\"tr-tag\">" + esc(o.has || "") + "</span><button class=\"setm-x\" data-act=\"tplclose\" aria-label=\"" + esc(w.close || "") + "\">✕</button></div><div class=\"tpm-c\" id=\"tpm-c\">" +
     "<div class=\"tr-ahead\">" + tplThumb(o, " sm") + "<span>" + tplOriginHtml(o, true) + "<button class=\"btn sm\" data-act=\"tplopen\" data-id=\"" + esc(o.id) + "\" data-key=\"" + esc(st.key) + "\" data-label=\"" + esc(st.title) + "\">" + esc(w.detail || "") + "</button></span></div>" +
     "<h4>" + esc(a.modesTitle || "") + "</h4><div class=\"tr-modes\">" + modes + "</div>" +
     "<ul class=\"tr-lrows\">" + rows + "</ul>" +
-    (st.mode === "mix" ? "<label class=\"tr-mixl\"><b>" + esc(a.mixLabel || "") + "</b><textarea id=\"tpa-prompt\" rows=\"3\" maxlength=\"2000\" placeholder=\"" + esc(a.mixPh || "") + "\">" + esc(st.prompt || "") + "</textarea></label>" : "") +
-    "<div class=\"tr-prev\"><h4>" + esc(a.target || "") + "</h4><p>" + esc(tplFill(a.targetText, { title: st.title, conf: conf ? a.confYes : a.confNo })) + "</p>" +
+    (st.mode === "mix" ? "<label class=\"tr-mixl\"><b>" + esc(a.mixLabel || "") + "</b><textarea id=\"tpa-prompt\" rows=\"3\" maxlength=\"2000\" oninput=\"tplMixInput(this.value)\" placeholder=\"" + esc(a.mixPh || "") + "\">" + esc(st.prompt || "") + "</textarea></label>" : "") +
+    "<div class=\"tr-prev\"><h4>" + esc(a.target || "") + "</h4><p>" + esc(tplFill(a.targetText, { title: st.title, conf: tplLinked(cur) === false ? tplT("confUnlinked", "이 브랜드는 촬영실 채널과 이어져 있지 않아 ✅ 컨펌해도 촬영실로 자동으로 가지 않아요 — 여기 저장만 돼요.") : conf ? a.confYes : a.confNo })) + "</p>" +
     "<h4>" + esc(a.change || "") + "</h4>" + (ch ? "<ul>" + ch + "</ul>" : "<p class=\"muted\">" + esc(a.needLayer || "") + "</p>") +
-    (st.mode === "mix" ? "<p><small>" + esc(a.mixSaved || "") + "</small> " + esc(st.prompt || "—") + "</p>" : "") +
+    (st.mode === "mix" ? "<p><small>" + esc(a.mixSaved || "") + "</small> <span id=\"tpa-mixprev\">" + esc(String(st.prompt || "").trim() || "—") + "</span></p>"
+      : got.prompt ? "<p><small>" + esc(tplT("mixKeep", "✍️ 섞는 말 (그대로 둠)")) + "</small> " + esc(got.prompt) + "</p>" : "") +
     "<h4>" + esc(a.keep || "") + "</h4><ul>" + (a.keepList || []).map(function(k){ return "<li>" + esc(k) + "</li>" }).join("") + "</ul>" +
     "<p class=\"lead\">" + esc(a.order || "") + "</p></div>" +
     "<div class=\"acts tr-afoot\"><button class=\"btn\" data-act=\"tplclose\">" + esc(a.cancel || "") + "</button><button class=\"btn primary\" data-act=\"tplsave\">" + esc(a.save || "") + "</button></div></div></div>";
@@ -139,16 +169,19 @@ function tplApplyHtml(){
 function tplApplySave(){
   var st = ui.tplApply, o = st && tplOpt(st.id), a = tplA(); if(!o) return;
   if(!SETS_LIVE){ toast(a.notReady || ""); return }   // 서버 값을 읽기 전엔 통째 저장하지 않는다 (앱 규칙 만들 때 19)
+  var pi = document.getElementById("tpa-prompt"); if(pi) st.prompt = pi.value;
   var picked = tplPicked(o, st), prompt = st.mode === "mix" ? String(st.prompt || "").trim().slice(0, 2000) : null;
   if(!Object.keys(picked).length && !(st.mode === "mix" && prompt)){ toast(a.needLayer || ""); return }
   if(st.mode === "mix" && !prompt){ toast(a.needPrompt || ""); return }
-  var all = Object.assign({}, (SETS[cur] || {}).tplApply || {}), cur0 = all[st.key] || {}, layers = Object.assign({}, cur0.layers || {});
-  if(st.mode === "detail" || st.mode === "mix") Object.keys(layers).forEach(function(l){ if((layers[l] || {}).id === o.id && !picked.hasOwnProperty(l)) delete layers[l] });   // 이 템플릿에서 끈 층은 뺀다
-  Object.keys(picked).forEach(function(l){ var avail = ((o.layers || {})[l] || {}).subs || [], s = picked[l].filter(function(x){ return avail.indexOf(x) >= 0 });
-    layers[l] = { id: o.id, name: o.name }; if(s.length && s.length < avail.length) layers[l].subs = s });
+  var all = Object.assign({}, (SETS[cur] || {}).tplApply || {}), cur0 = all[st.key] || {}, layers = tplChanges(o, st, cur0).layers;   // 미리보기와 같은 계산
   all[st.key] = { layers: layers, prompt: prompt != null ? prompt : (cur0.prompt || ""), at: new Date().toISOString(), title: st.title };
   ui.tplApply = null; tplRender();
   setS({ tplApply: all }); toast(tplFill(a.saved, { title: st.title }));
+}
+function tplMixInput(v){   // 섞는 말 — 쓰는 즉시 미리보기에 · 상태에도 (다시 그려도 안 잃게)
+  if(!ui.tplApply) return;
+  ui.tplApply.prompt = String(v || "");
+  var p = document.getElementById("tpa-mixprev"); if(p) p.textContent = ui.tplApply.prompt.trim() || "—";
 }
 /* ── 직접 고르기 창 — 창고 전체(추천이 없는 대본도) ── */
 function tplPickHtml(){
@@ -208,7 +241,10 @@ function tplRender(){
   var id = ui.tplApply ? "a:" + ui.tplApply.id : ui.tplOpen ? "o:" + ui.tplOpen : ui.tplPick ? "p:" + ui.tplPick.key : "";
   var keep = (document.getElementById("tpm-c") || {}).scrollTop || 0, same = el.dataset.id === id;
   var q = (document.getElementById("tpk-q") || {}).value || "";
+  var mi = document.getElementById("tpa-prompt"), mf = mi && document.activeElement === mi ? [mi.selectionStart, mi.selectionEnd] : null;
+  if(mi && ui.tplApply && same) ui.tplApply.prompt = mi.value;   // 맥 자료가 와서 다시 그려도 쓰던 섞는 말 그대로
   el.innerHTML = tplDlgHtml(); el.dataset.id = id;
+  var mi2 = document.getElementById("tpa-prompt"); if(mi2 && mf && same){ mi2.focus(); try { mi2.setSelectionRange(mf[0], mf[1]) } catch(e){} }
   var c = document.getElementById("tpm-c"); if(c && same) c.scrollTop = keep;   // 맥 자료가 와서 다시 그려도 보던 자리 그대로
   var qi = document.getElementById("tpk-q"); if(qi && same && q){ qi.value = q; tplFilter(q) }
   document.documentElement.classList.toggle("setm-open", !!(ui.set || tplOpenNow()));
@@ -230,6 +266,15 @@ function tplAct(name, el){
   if(name === "tplsub" && ui.tplApply){ var sl = el.dataset.l, s = el.dataset.s, arr = (ui.tplApply.subs[sl] || []).slice(), i = arr.indexOf(s);
     if(i >= 0) arr.splice(i, 1); else arr.push(s); ui.tplApply.subs[sl] = arr; tplRender(); return true }
   if(name === "tplsave"){ tplApplySave(); return true }
+  if(name === "tplpromptoff"){   // 섞는 말만 지우기 — 고른 층은 그대로 · 되돌리기
+    if(!SETS_LIVE){ toast(a.notReady || ""); return true }
+    var allP = Object.assign({}, (SETS[cur] || {}).tplApply || {}), kp = el.dataset.key, oneP = Object.assign({}, allP[kp] || {}), was = oneP.prompt;
+    if(!was) return true;
+    oneP.prompt = ""; oneP.at = new Date().toISOString();
+    if(!Object.keys(oneP.layers || {}).length) delete allP[kp]; else allP[kp] = oneP;
+    setS({ tplApply: allP });
+    toast(tplT("promptOffDone", "섞는 말을 지웠어요 — 고른 템플릿은 그대로예요"), { label: "되돌리기", run: function(){ var b = Object.assign({}, (SETS[cur] || {}).tplApply || {}), o3 = Object.assign({ layers: {}, title: kp }, b[kp] || {}); o3.prompt = was; b[kp] = o3; setS({ tplApply: b }) } });
+    return true }
   if(name === "tpllayeroff" || name === "tplclear"){
     if(!SETS_LIVE){ toast(a.notReady || ""); return true }
     var all = Object.assign({}, (SETS[cur] || {}).tplApply || {}), k = el.dataset.key;
