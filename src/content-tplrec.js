@@ -359,7 +359,11 @@ function tplPartHtml(){
     "<div class=\"acts tr-afoot\"><button class=\"btn\" data-act=\"tr-close\">" + esc(tplT("cancel", "취소")) + "</button>" + (st.i >= 0 ? tplBtn("tr-partoff", tplT("partOff", "✕ 해제"), { key: st.key, label: st.title, i: st.i }).replace("btn sm", "btn") : "") +
     "<button class=\"btn primary\" data-act=\"tr-partsave\">" + esc(tplT("save", "저장")) + "</button></div></div></div>";
 }
-function tplPartsPut(key, title, fn, msg){ return tplEntrySave(key, title, function(one){ one.parts = fn((one.parts || []).slice()).filter(Boolean); if(!one.parts.length) delete one.parts; return one }, msg) }
+var TPL_MAX_PARTS = 12;   // 촬영실이 받는 구간 수 — 넘으면 저장하지 않고 알린다
+function tplPartsPut(key, title, fn, msg){
+  var now = ((tplApplied(key) || {}).parts || []).length, nxt = fn(((tplApplied(key) || {}).parts || []).slice()).filter(Boolean).length;
+  if(nxt > TPL_MAX_PARTS && nxt > now){ toast(tplFill(tplT("partsMax", "촬영실은 구간을 {max}곳까지만 받아요 — 저장하면 {n}곳이 돼서 막았어요. 안 쓰는 구간을 ✕ 해제한 뒤 다시 저장해 주세요"), { max: TPL_MAX_PARTS, n: nxt })); return false }
+  return tplEntrySave(key, title, function(one){ one.parts = fn((one.parts || []).slice()).filter(Boolean); if(!one.parts.length) delete one.parts; return one }, msg) }
 function tplPartClean(p){ var o = tplInfo(p.id); return { part: String(p.part || "").trim().slice(0, 20), id: o ? o.id : "", name: o ? o.name : "", what: String(p.what || "").trim().slice(0, 120), how: String(p.how || "").trim().slice(0, 600) } }
 function tplPartSave(){
   var st = ui.tplPart; if(!st) return;
@@ -374,6 +378,14 @@ function tplComboOn(st){   // 템플릿을 바꾸면 그 템플릿에 담긴 층
   if(a && (a.layers || {}).script) on.script = true;
   if(b) Object.keys(b.layers || {}).forEach(function(l){ if(l !== "script") on[l] = true });
   return on;
+}
+function tplComboSet(st, which, id){   // 바꾼 쪽만 그 템플릿의 층을 다 켠다 — 다른 쪽 켜고 끈 것은 그대로 · 같은 것을 다시 고르면 토글 그대로
+  id = id || "";
+  if((st[which] || "") === id) return;
+  var isS = which === "script";
+  Object.keys(st.on).forEach(function(l){ if((l === "script") === isS) delete st.on[l] });
+  st[which] = id;
+  var o = tplOpt(id); if(o) Object.keys(o.layers || {}).forEach(function(l){ if((l === "script") === isS) st.on[l] = true });
 }
 function tplComboStart(d){
   var key = d.key, title = d.label || key, sv = (tplApplied(key) || {}).combo, rc = d.c != null && d.c !== "" ? ((((tplDoc() || {}).recs || {})[cur + "/" + key]) || {}).combos : null, c = rc ? rc[+d.c] : null;
@@ -434,9 +446,10 @@ function tplPickList(st){
 function tplPickTab(list){   // 이번에 누른 탭 > 기억한 탭(비어 있지 않으면) > ⭐(있으면) > 전체
   var tabs = tplTabs(list), has = function(t){ return tabs.filter(function(x){ return x.id === t })[0] };
   if(ui.tplTab && has(ui.tplTab)) return ui.tplTab;
-  var m = load("ct.tplTab", ""), h = has(m); if(h && h.n) return m;
-  return tabs[0].n ? "fav" : "all";
+  var m = load("ct.tplTab", ""), h = has(m), t = h && h.n ? m : tabs[0].n ? "fav" : "all";
+  ui.tplTab = t; return t;   // 처음 정한 탭을 붙들어 둔다 — 전체에서 첫 ☆ 을 눌러도 갑자기 ⭐ 탭으로 안 바뀐다 (창을 새로 열면 다시 정함)
 }
+function tplPickQClear(){ if(ui.tplPick){ ui.tplPick.q = ""; ui.tplPick.sc = 0 } var qe = document.getElementById("tpk-q"); if(qe) qe.value = "" }   // 탭을 직접 바꾸면 찾기 비우고 맨 위 — 바로 보이게
 function tplPickHtml(){
   var st = ui.tplPick; if(!st) return "";
   var w = tplW(), a = tplA(), list = tplPickList(st), tab = tplPickTab(list), tabs = tplTabs(list), rows = list.filter(function(o){ return tplInTab(o, tab) });
@@ -463,6 +476,7 @@ function tplPickHtml(){
     "<p class=\"lead\" id=\"tpk-n\">" + esc(tplFill(a.pickCount || "{m} / {n}개", { n: rows.length, m: rows.length })) + "</p><p class=\"lead\" id=\"tpk-none\"" + (rows.length ? " hidden" : "") + ">" + esc(empty) + "</p><ul class=\"tr-pks\">" + items + "</ul></div></div>";
 }
 function tplFilter(v){   // 다시 그리지 않고 숨기기만 — 글칸 초점 유지
+  if(ui.tplPick) ui.tplPick.q = String(v || "");   // 자세히 보기를 닫고 돌아와도 찾던 말 그대로
   var q = String(v || "").trim().toLowerCase(), els = document.querySelectorAll("#tpm .tr-pk"), m = 0;
   els.forEach(function(el){ var hit = !q || el.dataset.q.indexOf(q) >= 0; el.hidden = !hit; if(hit) m++ });
   var n = document.getElementById("tpk-n"); if(n) n.textContent = tplFill(tplA().pickCount || "{m} / {n}개", { n: els.length, m: m });
@@ -471,7 +485,7 @@ function tplFilter(v){   // 다시 그리지 않고 숨기기만 — 글칸 초�
 function tplPickUse(id){
   var st = ui.tplPick, o = tplInfo(id); if(!st || !o) return;
   if(st.kind === "apply"){ tplQuickApply(o, st.key, st.title); return }
-  if(/^combo-/.test(st.kind) && ui.tplCombo){ var wch = st.kind.slice(6); ui.tplCombo[wch] = o.id; ui.tplCombo.on = tplComboOn(ui.tplCombo); ui.tplPick = null; ui.tplOpen = null; tplRender(); return }
+  if(/^combo-/.test(st.kind) && ui.tplCombo){ var wch = st.kind.slice(6); tplComboSet(ui.tplCombo, wch, o.id); ui.tplPick = null; ui.tplOpen = null; tplRender(); return }
   if(st.kind !== "part") return;
   var b = tplBorrowOf(o.id, st.part);
   if(ui.tplPart){ var pp = ui.tplPart; pp.id = o.id; if(b.what && (!pp.what || pp.auto)){ pp.what = b.what; pp.how = pp.how || b.how || "" } if(!pp.part && b.part) pp.part = b.part; ui.tplPick = null; ui.tplOpen = null; tplRender(); return }
@@ -528,6 +542,7 @@ function tplRender(){
   var id = ui.tplOpen && tplInfo(ui.tplOpen) ? "o:" + ui.tplOpen : ui.tplPick ? "p:" + ui.tplPick.kind + ":" + ui.tplPick.key : ui.tplApply ? "a:" + ui.tplApply.id : ui.tplPart ? "pt:" + ui.tplPart.key : ui.tplCombo ? "c:" + ui.tplCombo.key : "";
   var keep = (document.getElementById("tpm-c") || {}).scrollTop || 0, same = el.dataset.id === id;
   var q = (document.getElementById("tpk-q") || {}).value || "";
+  if(ui.tplPick && /^p:/.test(el.dataset.id || "")){ var qe0 = document.getElementById("tpk-q"), ce0 = document.getElementById("tpm-c"); if(qe0) ui.tplPick.q = qe0.value; if(ce0) ui.tplPick.sc = ce0.scrollTop }   // 고르기 창 위에 자세히 보기를 열기 전에 찾던 말 · 보던 자리를 적어 둔다
   var mi = document.getElementById("tpa-prompt");
   if(mi && ui.tplApply && same) ui.tplApply.prompt = mi.value;   // 맥 자료가 와서 다시 그려도 쓰던 섞는 말 그대로
   var ae = document.activeElement, fid = ae && ae.id && el.contains && el.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName) ? ae.id : "", fs = null;
@@ -536,8 +551,9 @@ function tplRender(){
   if(!(same && el._h === h)){ el.innerHTML = h; el._h = h }   // 바뀐 게 없으면 다시 그리지 않는다 (한글 조합 · 초점 지키기)
   el.dataset.id = id;
   var f2 = fid && same && document.getElementById(fid); if(f2 && document.activeElement !== f2){ f2.focus(); try { if(fs) f2.setSelectionRange(fs[0], fs[1]) } catch(e){} }   // 다시 그려도 쓰던 칸 · 커서 그대로
-  var c = document.getElementById("tpm-c"); if(c && same) c.scrollTop = keep;   // 맥 자료가 와서 다시 그려도 보던 자리 그대로
-  var qi = document.getElementById("tpk-q"); if(qi && same && q){ qi.value = q; tplFilter(q) }
+  var qi = document.getElementById("tpk-q"), pk = /^p:/.test(id) && ui.tplPick, qq = same ? q : pk ? pk.q || "" : "";
+  if(qi && qq){ qi.value = qq; tplFilter(qq) }
+  var c = document.getElementById("tpm-c"); if(c){ if(same) c.scrollTop = keep; else if(pk && pk.sc) c.scrollTop = pk.sc }   // 맥 자료가 와서 다시 그려도 · 자세히 보기를 닫고 돌아와도 보던 자리 그대로
   document.documentElement.classList.toggle("setm-open", !!(ui.set || tplOpenNow()));
 }
 function tplAct(name, el){
@@ -554,7 +570,7 @@ function tplAct(name, el){
   if(name === "tr-apply"){ tplApplyStart(d.id, d.key, d.label); return true }
   if(name === "tr-pick"){ ui.tplTab = null; ui.tplPick = { kind: "apply", key: d.key, title: d.label || d.key }; ui.tplOpen = null; ui.tplApply = null; ui.tplPart = null; ui.tplCombo = null; tplRender(); setTimeout(function(){ var q = document.getElementById("tpk-q"); if(q) q.focus() }, 0); return true }
   if(name === "tr-pickuse"){ tplPickUse(d.id); return true }
-  if(name === "tr-tab"){ ui.tplTab = d.t; save("ct.tplTab", d.t); ui.tplRn = null; ui.tplCatFor = null; tplRender(); var c0 = document.getElementById("tpm-c"); if(c0) c0.scrollTop = 0; return true }
+  if(name === "tr-tab"){ ui.tplTab = d.t; save("ct.tplTab", d.t); tplPickQClear(); ui.tplRn = null; ui.tplCatFor = null; tplRender(); var c0 = document.getElementById("tpm-c"); if(c0) c0.scrollTop = 0; return true }
   if(name === "tr-fav"){ var fv = Object.assign({}, tplLib().fav || {}); if(fv[d.id]) delete fv[d.id]; else fv[d.id] = 1; tplLibSave({ fav: fv }); return true }
   if(name === "tr-rn"){ ui.tplRn = ui.tplRn === d.id ? null : d.id; ui.tplRnDraft = null; ui.tplCatFor = null; tplRender(); setTimeout(function(){ var r = document.getElementById("tpl-rn"); if(r) r.focus() }, 0); return true }
   if(name === "tr-rncancel"){ ui.tplRn = null; ui.tplRnDraft = null; tplRender(); return true }
@@ -568,7 +584,7 @@ function tplAct(name, el){
   if(name === "tr-catadd"){ var ci = document.getElementById("tpl-catname"), cn = String((ci && ci.value) || ui.tplCatDraft || "").trim().slice(0, 20); if(!cn){ toast(tplT("catNeedName", "분류 이름을 적어 주세요")); return true }
     var cs = tplCats().slice(), same0 = cs.filter(function(c){ return c.name === cn })[0], cid = same0 ? same0.id : "c" + Date.now().toString(36);
     if(!same0) cs.push({ id: cid, name: cn });
-    if(tplLibSave({ cats: cs })){ ui.tplCatNew = false; ui.tplCatDraft = ""; ui.tplTab = "c:" + cid; save("ct.tplTab", ui.tplTab); tplRender() } return true }
+    if(tplLibSave({ cats: cs })){ ui.tplCatNew = false; ui.tplCatDraft = ""; ui.tplTab = "c:" + cid; save("ct.tplTab", ui.tplTab); tplPickQClear(); tplRender() } return true }
   if(name === "tr-catrename"){ var cs2 = tplCats().slice(), c2 = cs2.filter(function(c){ return c.id === d.c })[0]; if(!c2) return true;
     var nn = window.prompt(tplT("catRenameAsk", "분류의 새 이름"), c2.name); if(nn == null || !String(nn).trim()) return true;
     tplLibSave({ cats: cs2.map(function(c){ return c.id === d.c ? { id: c.id, name: String(nn).trim().slice(0, 20) } : c }) }); return true }
@@ -576,7 +592,7 @@ function tplAct(name, el){
     if(!confirm(tplFill(tplT("catDelAsk", "「{name}」 분류를 지울까요? 템플릿은 그대로예요."), { name: c3.name }))) return true;
     var co2 = {}; Object.keys(lib.catOf || {}).forEach(function(k){ var x = (lib.catOf[k] || []).filter(function(c){ return c !== d.c }); if(x.length) co2[k] = x });
     var bc = lib.cats, bo = lib.catOf;
-    if(tplLibSave({ cats: tplCats().filter(function(c){ return c.id !== d.c }), catOf: co2 })){ ui.tplTab = "all"; save("ct.tplTab", "all"); tplRender();
+    if(tplLibSave({ cats: tplCats().filter(function(c){ return c.id !== d.c }), catOf: co2 })){ ui.tplTab = "all"; save("ct.tplTab", "all"); tplPickQClear(); tplRender();
       toast(tplT("catDelDone", "분류를 지웠어요"), { label: "되돌리기", run: function(){ tplLibSave({ cats: bc, catOf: bo }) } }) } return true }
   if(name === "tr-mode" && ui.tplApply){ var st = ui.tplApply, o = tplOpt(st.id);
     if(st.mode !== "detail" && st.mode !== "mix" && o){ var p0 = tplPicked(o, st); st.on = {}; Object.keys(p0).forEach(function(l){ st.on[l] = true }) }   // 방법을 바꾸면 지금 고른 층에서 시작
@@ -603,7 +619,7 @@ function tplAct(name, el){
   /* 조합 */
   if(name === "tr-comboedit"){ if(tplReady()) tplComboStart(d); return true }
   if(name === "tr-combopick" && ui.tplCombo){ ui.tplTab = null; ui.tplPick = { kind: "combo-" + d.w, key: ui.tplCombo.key, title: ui.tplCombo.title }; tplRender(); return true }
-  if(name === "tr-combonone" && ui.tplCombo){ ui.tplCombo[d.w] = ""; ui.tplCombo.on = tplComboOn(ui.tplCombo); tplRender(); return true }
+  if(name === "tr-combonone" && ui.tplCombo){ tplComboSet(ui.tplCombo, d.w, ""); tplRender(); return true }
   if(name === "tr-combolayer" && ui.tplCombo){ ui.tplCombo.on[d.l] = !ui.tplCombo.on[d.l]; tplRender(); return true }
   if(name === "tr-combosave"){ tplComboSave(); return true }
   if(name === "tr-combooff"){ var k0 = d.key || (ui.tplCombo || {}).key, t0 = d.label || (ui.tplCombo || {}).title;

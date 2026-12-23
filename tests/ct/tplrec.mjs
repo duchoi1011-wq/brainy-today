@@ -7,6 +7,7 @@
    5 새 말이 ct.data/tpl words 에 없어도(절약 모드) 기본 글로 돈다 · 추천 없는 대본도 직접 고르기 단추
    6 자세히 보기 — 구간 몫만 있는 템플릿도 · 창 쌓기  7 구간 저장·고치기·바로 바꾸기·해제  8 조합 적용·고치기·해제
    9 용도 이름 · 내 이름  10 ⭐ · 🏷 분류 탭 · 바로 넣기  11 설정 「템플릿」 단추와 안 겹침 · Esc 순서 (2026-12-23 동욱 「구간마다 … 수정이 안되는데?」)
+   12 조합 층 한쪽만 초기화 · 고르기 창 찾기·자리·탭 유지 · 구간 12곳 제한
    돌리기: node tests/ct/tplrec.mjs */
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -302,5 +303,57 @@ const TPLX = () => ({ options: [T1, T2, T3], borrows: BOR, recs: { "aa/R1": RECX
   ctx.tplAct("tr-close"); assert.ok(ctx.ui.tplOpen, "Esc 한 번 = 이름 칸만 닫기");
   ctx.tplAct("tr-close"); assert.equal(ctx.tplOpenNow(), false);
 }
-console.log("✓ tplrec 11묶음 통과");
+// 12 조합 층 — 한쪽만 바꿔도 다른 쪽 끈 것 유지 · 고르기 창 찾기·자리 유지 · 구간 12곳 넘으면 저장 막기 (2026-12-23 검수 보완)
+{
+  const sets = { tplApply: { R1: { layers: {}, prompt: "", title: "대본 하나" } } };
+  const { ctx, doc, writes, toasts } = load({ tpl: TPLX(), sets });
+  ctx.tplAct("tr-comboedit", { dataset: { key: "R1", label: "대본 하나", c: "0" } });
+  const st = ctx.ui.tplCombo;
+  ctx.tplAct("tr-combolayer", { dataset: { l: "script" } }); ctx.tplAct("tr-combolayer", { dataset: { l: "caption" } });   // 자막 · 대본 끔
+  assert.deepEqual(Object.keys(st.on).filter((l) => st.on[l]), ["scene"]);
+  ctx.tplAct("tr-combonone", { dataset: { w: "script" } });   // 대본 템플릿만 빼기
+  assert.equal(st.on.caption, false, "대본 쪽만 바꿔서 연출의 자막 끔은 그대로"); assert.ok(st.on.scene);
+  ctx.tplAct("tr-combopick", { dataset: { w: "script" } }); ctx.tplAct("tr-pickuse", { dataset: { id: "t2" } });   // 대본 템플릿 다시 고름
+  assert.equal(st.on.script, true, "바꾼 쪽은 켜고 시작"); assert.equal(st.on.caption, false, "자막 끔 유지");
+  ctx.tplAct("tr-combolayer", { dataset: { l: "script" } });   // 대본 끔 → 같은 템플릿 다시 고르기
+  ctx.tplAct("tr-combopick", { dataset: { w: "script" } }); ctx.tplAct("tr-pickuse", { dataset: { id: "t2" } });
+  assert.equal(st.on.script, false, "같은 것을 다시 고르면 원래 토글 그대로");
+  ctx.tplAct("tr-combopick", { dataset: { w: "story" } }); ctx.tplAct("tr-pickuse", { dataset: { id: "t3" } });   // 같은 연출도 그대로
+  assert.equal(st.on.caption, false);
 
+  // 고르기 창 — 찾기 · 보던 자리 · 탭 붙들기
+  const mk = (o) => Object.assign({ dataset: {}, set innerHTML(v) { this._h = v; }, get innerHTML() { return this._h; } }, o);
+  doc.by.tpm = mk({}); doc.by["tpk-q"] = { value: "" }; doc.by["tpm-c"] = { scrollTop: 0 };
+  ctx.tplAct("tr-pick", { dataset: { key: "R1", label: "대본 하나" } });
+  assert.equal(ctx.ui.tplTab, "all", "처음엔 전체 탭을 붙든다");
+  ctx.tplAct("tr-fav", { dataset: { id: "t3" } });
+  ctx.tplRender();
+  assert.match(doc.by.tpm.innerHTML, /aria-pressed="true" data-act="tr-tab" data-t="all"/, "전체에서 첫 즐겨찾기를 눌러도 ⭐ 로 안 바뀐다");
+  doc.by["tpk-q"].value = "QJC"; doc.by["tpm-c"].scrollTop = 240;
+  ctx.tplAct("tr-open", { dataset: { id: "t2" } });
+  assert.match(doc.by.tpm.innerHTML, /aria-label="담백한 대본 흐름"/, "자세히 보기가 위에");
+  doc.by["tpk-q"] = { value: "" }; doc.by["tpm-c"] = { scrollTop: 0 };   // 자세히 보기엔 고르기 칸이 없다
+  ctx.tplAct("tr-close");
+  assert.equal(doc.by["tpk-q"].value, "QJC", "닫고 돌아오면 찾던 말 그대로"); assert.equal(doc.by["tpm-c"].scrollTop, 240, "보던 자리 그대로"); assert.equal(ctx.ui.tplTab, "all", "보던 분류 그대로");
+  ctx.tplAct("tr-tab", { dataset: { t: "fav" } });
+  assert.equal(doc.by["tpk-q"].value, "", "탭을 직접 바꾸면 찾기 비움"); assert.equal(ctx.ui.tplPick.q, "");
+
+  // 구간 12곳까지만
+  const parts = (n) => Array.from({ length: n }, (_, i) => ({ part: "구간" + i, id: "", name: "", what: "", how: "방향" + i }));
+  const full = load({ tpl: TPLX(), sets: { tplApply: { R1: { layers: {}, prompt: "", title: "대본 하나", parts: parts(12) } } } });
+  const n0 = full.writes.length;
+  full.ctx.tplAct("tr-partedit", { dataset: { key: "R1", label: "대본 하나" } });
+  full.ctx.tplAct("tr-partset", { dataset: { v: "새 구간" } }); full.ctx.tplPartIn("how", "열세 번째");
+  full.ctx.tplAct("tr-partsave", { dataset: {} });
+  assert.equal(full.writes.length, n0, "13번째 구간은 저장 안 됨"); assert.ok(full.ctx.ui.tplPart, "창은 그대로 열려 있음");
+  assert.match(full.toasts.at(-1).m, /촬영실은 구간을 12곳까지만 받아요 — 저장하면 13곳/);
+  full.ctx.tplAct("tr-partkeepall", { dataset: { key: "R1", label: "대본 하나" } });
+  assert.equal(full.writes.length, n0, "추천 전부 저장도 넘치면 막음");
+  full.ctx.tplAct("tr-partoff", { dataset: { key: "R1", label: "대본 하나", i: "0" } });
+  assert.equal(full.writes.at(-1).tplApply.R1.parts.length, 11, "해제는 12곳 이하에서도 됨");
+  full.ctx.tplAct("tr-partedit", { dataset: { key: "R1", label: "대본 하나" } });
+  full.ctx.tplAct("tr-partset", { dataset: { v: "새 구간" } }); full.ctx.tplPartIn("how", "열두 번째");
+  full.ctx.tplAct("tr-partsave", { dataset: {} });
+  assert.equal(full.writes.at(-1).tplApply.R1.parts.length, 12, "11곳이면 열두 번째까지 저장");
+}
+console.log("✓ tplrec 12묶음 통과");
