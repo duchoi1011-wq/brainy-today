@@ -9,6 +9,7 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch, openPage, sleep } from "../px/cdp.mjs";
+import { writeFileSync } from "node:fs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..", "..");
 const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
@@ -125,6 +126,7 @@ await test("390 2 구간 📌 저장 → ✏️ 대상 · 방향 고침 → 해�
   await click('#tpm [data-act="tr-partsave"]');
   await waitFor(`(((window.__fakeDocs()["ct.set/t1"] || {}).data.tplApply || {}).R1 || {}).parts?.[0]?.part === "정리"`, 6000, "고친 구간 저장");
   r = await R1(); ok(r.parts[0].how === "한 문장으로 끝" && r.parts[0].id === "o1", "고친 값: " + JSON.stringify(r.parts));
+  if (process.env.SHOT) { await ev(`${box}.querySelector(".tr-parts").scrollIntoView(); true`); writeFileSync(`${process.env.SHOT}/parts-390.png`, Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64")); }
   const v = await ev(`${box}.textContent`); ok(/📌 저장됨/.test(v) && /💡 추천/.test(v), "저장 · 추천 표시");
   const wd = await wide(); ok(wd.sw <= wd.W, `가로 넘침 ${wd.sw}>${wd.W}`); ok(!wd.small.length, "44px 아래 단추: " + wd.small.join(" / "));
   await click('#view .tr-part.saved [data-act="tr-partoff"]');
@@ -173,6 +175,7 @@ for (const w of [390, 1280]) {
     await click(`#tpm [data-act="tr-tab"][data-t="c:${cid}"]`);
     const rows = await ev(`[...document.querySelectorAll("#tpm .tr-pk")].map(li => li.querySelector("b").textContent)`);
     ok(rows.length === 1 && rows[0] === "두 번째 흐름", "분류 탭 줄: " + JSON.stringify(rows));
+    if (process.env.SHOT) writeFileSync(`${process.env.SHOT}/pick-${w}.png`, Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64"));   /* SHOT=폴더 — 눈으로 보기 */
     const wd = await wide(); ok(wd.sw <= wd.W, `가로 넘침 ${wd.sw}>${wd.W}`); if (w < 700) ok(!wd.small.length, "44px 아래 단추: " + wd.small.join(" / "));
     await click('#tpm [data-act="tr-tab"][data-t="fav"]');
     await click('#tpm [data-act="tr-pickuse"][data-id="o2"]');

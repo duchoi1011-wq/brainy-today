@@ -68,7 +68,7 @@ function tplNm(o){   // 화면 이름 — 내가 붙인 이름 > 용도(「채�
 function tplName(o){ return o ? tplNm(o).title : "" }
 function tplSubline(o){   // 이름 밑 한 줄 — 누구 것 · 종류 · 담긴 층 (내 이름을 붙였으면 원래 이름)
   var n = tplNm(o), ls = Object.keys(o.layers || {}).map(function(l){ return tplLayer(l).short || tplLayer(l).name || l });
-  return [n.mine ? tplT("origName", "원래") + ": " + n.full : n.who, o.has].concat(ls.length ? [ls.join("·")] : []).filter(Boolean).join(" · ");
+  return [n.mine ? tplT("origName", "원래") + ": " + n.full : n.who, o.has].concat(ls.length && ls.join("·") !== o.has ? [ls.join("·")] : []).filter(Boolean).join(" · ");   // 「대본 · 대본」처럼 겹치면 한 번만
 }
 function tplFits(o){ var f = String((o.use || {}).fits || "").trim(); return f ? tplT("fitsPre", "언제: ") + (f.length > 70 ? f.slice(0, 68) + "…" : f) : "" }
 function tplCats(){ return (tplLib().cats || []).filter(function(c){ return c && c.id && c.name }) }
