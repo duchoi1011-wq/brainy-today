@@ -383,6 +383,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 /* 다른 채널 · 자세히 — 접어 둔다 (안 4·5) */
 .orow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .orow:first-child{border-top:0}
+.wk-q{margin:0;padding-left:22px;font-size:14px;line-height:1.6}.wk-q li{margin:3px 0}
 .orow a{font-weight:600}
 @media (max-width:560px){.orow{flex-wrap:wrap}.orow > .btns{width:100%}}
 /* 전체 채널 한눈에 · 채널마다 (2026-12-18 옛 마케팅 현황 「지금」 숫자 넷 · 「채널」 탭을 합침) */
@@ -895,7 +896,7 @@ function renderBrand(id){
   if (ws.length) h += `<section class="card"><h2>편마다 어디쯤인지</h2>${stageTable(b, ws)}<p class="small muted" style="margin-top:8px">편 이름을 누르면 그 편 화면이 열려요.</p></section>`;
   h += linkedScripts(b);
   h += chCard(b);
-  if (scr.length) h += scriptBox(b, false);   // 기다리는 것 · 컨펌한 것(접힘)을 나눠서
+  if (scr.length || wkSug(b)) h += scriptBox(b, false);   // 기다리는 것 · 컨펌한 것(접힘)을 나눠서
   const p = b.plan || {};
   let more = `<dl class="kv"><dt>마케팅 팀</dt><dd>${b.team ? esc(b.team.name + " 팀 · " + (b.team.state || "")) : b.teamWant ? "정본에 적힌 팀 폴더(" + esc(b.teamWant) + ")가 이 맥에 없어요" : "아직 없음"}</dd>
     <dt>기획 앱 마지막 변화</dt><dd>${esc(at(p.at))} (${esc(ago(p.at))})</dd>${p.rec && p.rec.rounds ? `<dt>추천</dt><dd>${esc(p.rec.date)} · ${p.rec.n}편 (회차 ${p.rec.rounds})</dd>` : ""}</dl>`;
@@ -1484,15 +1485,31 @@ function scrWhy(b, s){
   const w = SWHY[b.id];
   return w.st === "ok" ? SCRIPT_WHY.html(w.m[s.key], id) : SCRIPT_WHY.html(null, id, w.st);
 }
+/* 💬 제안 모드 채널(볼트 브랜드.json weeklyMode.mode "suggest" — 지금 키우고 고르는 생활만, 2026-12-24 동욱): 월요일에 대본 대신
+   weekly.suggest {status, picks[{title, concept, ref, refName, why, needs}] 2~3개, questions[], answer{text, at}} — skipped 는 같은 내용 한 줄이라 실패(⚠)로 보이지 않게
+   제안 · 레퍼런스 링크 · 질문을 따로 그린다. 진짜 건너뜀(skip — suggest 없음)과 다른 채널은 그대로 ⚠ */
+function wkSug(b){ const w = (b.plan || {}).weekly, s = w && w.suggest; return !bOff(b) && s && typeof s === "object" && Array.isArray(s.picks) && s.picks.length ? s : null; }
+function wkSugHtml(w, s){
+  const md = x => esc(String(x || "").slice(5, 10).replace("-", "/")), tm = x => esc(String(x || "").slice(5, 16).replace("-", "/").replace("T", " "));
+  const ans = s.answer && s.answer.text, k = w.n || 0, qs = Array.isArray(s.questions) ? s.questions : [];
+  const link = (u, n) => { u = String(u || "").trim(); return /^https?:\/\//i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n || "레퍼런스 영상")} ↗</a>` : esc(n || ""); };
+  return `<section class="card wk-sg"><h2>💬 이번 주 영상 제안 · ${s.picks.length} <span class="pill ${ans ? "ok" : "me"}">${ans ? "답 받음" : "답 대기"}</span></h2>`
+    + `<p class="small muted">이 채널은 월요일에 대본 대신 레퍼런스로 고른 제안과 질문이 와요 — ${md(w.week)} 주 · ${tm(s.at || w.at)} 보냄. ${ans ? (k ? `답을 받아 초안 ${k}편을 썼어요 — 📝 대본 칸에서 컨펌해요.` : "답을 받았어요 — 그 상황으로 대본을 쓰는 중이에요.") : "아래 질문에 답을 주시면 그 상황으로 대본을 써요."}</p>`
+    + s.picks.map((x, i) => `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${"①②③④⑤".charAt(i)} ${esc(x.title)}</b>${x.concept ? ` <span class="small muted">🧭 ${esc(x.concept)}</span>` : ""}<br><span class="small">참고 ${link(x.ref, x.refName)}</span>${x.why ? `<br><span class="small"><b>빌려 올 것</b> ${esc(x.why)}</span>` : ""}${x.needs ? `<br><span class="small"><b>필요한 여건</b> ${esc(x.needs)}</span>` : ""}</div></div>`).join("")
+    + (qs.length ? `<p class="small" style="margin-top:10px"><b>💬 물어본 것</b></p><ol class="wk-q">${qs.map(q => `<li>${esc(q)}</li>`).join("")}</ol>` : "")
+    + (ans ? `<p class="small" style="margin-top:8px"><b>받은 답</b>${s.answer.at ? ` <span class="muted">${tm(s.answer.at)}</span>` : ""}<br>${esc(ans)}</p>` : "")
+    + ((w.held || []).length && w.skipped ? `<p class="small" style="margin-top:8px">⏸ ${esc(w.skipped)}</p>` : "") + `</section>`;
+}
 function scriptBox(b, onlyWait){
   const { wait, done } = scrSplit(b), W = onlyWait ? wait.filter(s => s.state === "컨펌 대기") : wait;
-  const wk = (b.plan || {}).weekly;
-  const skip = wk && wk.skipped && !bOff(b) ? `<p class="small">⚠ ${esc(String(wk.week || "").slice(5).replace("-", "/"))} 주 월요일 초안 ${wk.n ? "3편 중 " + wk.n + "편만" : "못 만듦"} — ${esc(wk.skipped)}</p>` : "";   /* 왜 못 만들었나 (weekly.skipped · 2026-12-23) */
-  if (!W.length && (onlyWait || !done.length) && !skip) return "";
-  const note = skip + (onlyWait ? `<p class="small muted">팀이 묻는 「내가 확인할 것」과 따로 세요 — 기획 앱 대본이라 위 숫자에 안 들어가요.${wk && wk.n ? " 월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요." : ""} 기획 앱에서 눌러도 같은 컨펌이에요.</p>`
-    : wk && wk.n ? `<p class="small muted">월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요. 기획 앱에서 눌러도 같은 컨펌이에요.</p>` : "");
+  const wk = (b.plan || {}).weekly, sg = wkSug(b), sugH = sg ? wkSugHtml(wk, sg) : "";
+  const skip = wk && wk.skipped && !sg && !bOff(b) ? `<p class="small">⚠ ${esc(String(wk.week || "").slice(5).replace("-", "/"))} 주 월요일 초안 ${wk.n ? "3편 중 " + wk.n + "편만" : "못 만듦"} — ${esc(wk.skipped)}</p>` : "";   /* 왜 못 만들었나 (weekly.skipped · 2026-12-23) */
+  if (!W.length && (onlyWait || !done.length) && !skip) return sugH;
+  const made = sg ? " 제안에 답을 받은 뒤 Claude가 쓴 초안이에요." : " 월요일 아침 Claude가 촬영 콘셉트마다 쓴 초안이에요.";
+  const note = skip + (onlyWait ? `<p class="small muted">팀이 묻는 「내가 확인할 것」과 따로 세요 — 기획 앱 대본이라 위 숫자에 안 들어가요.${wk && wk.n ? made : ""} 기획 앱에서 눌러도 같은 컨펌이에요.</p>`
+    : wk && wk.n ? `<p class="small muted">${made.trim()} 기획 앱에서 눌러도 같은 컨펌이에요.</p>` : "");
   const doneH = !onlyWait && done.length ? `<details class="more" data-k="scdone-${esc(b.id)}"${OPEN.has("scdone-" + b.id) ? " open" : ""}><summary><b>✅ 컨펌한 대본 · ${done.length}</b>&nbsp;<span class="small muted">기다리는 수에 안 들어가요 · 취소는 여기서</span></summary><div class="in">${done.map(s => scrRow(b, s, false)).join("")}</div></details>` : "";
-  return `<section class="card"><h2>📝 ${onlyWait ? "컨펌 기다리는 대본" : "기다리는 대본"} · ${W.length}</h2>${W.length ? note + W.map(s => scrRow(b, s, onlyWait)).join("") : skip + `<p class="small muted">컨펌을 기다리는 대본은 없어요.</p>`}${doneH}</section>`;
+  return sugH + `<section class="card"><h2>📝 ${onlyWait ? "컨펌 기다리는 대본" : "기다리는 대본"} · ${W.length}</h2>${W.length ? note + W.map(s => scrRow(b, s, onlyWait)).join("") : skip + `<p class="small muted">컨펌을 기다리는 대본은 없어요.</p>`}${doneH}</section>`;
 }
 /* 컨펌 저장 — 브랜드마다 한 줄로 세워 앞 저장이 끝난 뒤 서버 값을 다시 읽고 confirm 한 칸만 바꿔 쓴다 (앱 규칙 19 · 26).
    (2026-12-22 Codex 검수: 연달아 누르면 각자 같은 옛 설정을 읽고 동시에 통째로 써서 앞 컨펌이 사라질 수 있었음) 하나가 실패해도 줄은 이어지고, 그 대본만 되돌린다 */

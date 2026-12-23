@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+/* 💬 제안 모드 채널(weekly.suggest — 2026-12-24 동욱 「키우고 고르는 생활만 월요일 대본 대신 제안 + 질문」) — 콘텐츠 기획 + 콘텐츠 관제를 조립본 그대로 머리 없는 Chrome 으로.
+   서버는 가짜(tests/px/fake-supabase.js) · 바깥 연결 막음 · 자료는 꾸민 글만.   돌리기: python3 build.py && node tests/ct/suggest.mjs
+   기획 1 답 대기 — 제안 3개 · 레퍼런스 링크(새 창 · http 만) · 질문 목록 · 「답 대기」, 실패 경고(못 만들었어요 · 편만 · ⚠) 없음 · 글 이스케이프
+        2 답 받음 — 「답 받음」 · 받은 답 · 초안 n편
+        3 다른 채널의 진짜 건너뜀(suggest 없음)은 그대로 「못 만들었어요 — 이유」
+   관제 4 #now/<제안 채널> — 제안 카드 · 링크 · 질문 · ⚠ 없음 / #now/<다른 채널> — ⚠ 월요일 초안 못 만듦 그대로
+        5 #b/<제안 채널> 대본이 하나도 없어도 제안 카드 · 답 받음이면 「답 받음」 · 초안 n편 */
+import http from "node:http";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { launch, openPage, sleep } from "../px/cdp.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..", "..");
+const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
+const iso = (ms = 0) => new Date(Date.now() + ms).toISOString();
+
+const brand = (id, name, order) => ({ id, name, handle: "@" + id, order, one: "꾸민 한 줄", target: "꾸민 타깃",
+  identity: { axes: ["축가"], pillars: [], needs: ["꾸민 욕구"] }, products: [{ name: "상품1", what: "꾸민 상품", share: 5 }],
+  roles: [{ name: "풀링", what: "모으기" }], stages: [{ name: "궁금", what: "왜?" }], concepts: [{ id: "c1", title: "관찰 다큐", dir: "방향", shoot: "촬영", refs: [], on: true }], profileAt: iso(-86400000) });
+const KW = { updatedAt: iso(-3600000), seeds: [{ word: "가단어", at: iso(-3600000) }], items: [{ kw: "가단어 연관", kind: "정체성", total: 500, seed: ["가단어"], comp: "낮음" }] };
+const WK = iso(-2 * 864e5).slice(0, 10), AT = iso(-2 * 864e5);
+const XSS = "<img src=x onerror=window.__x=1>";
+const PICKS = [
+  { title: "꾸민 제안 하나 " + XSS, concept: "관찰 다큐", ref: "https://www.youtube.com/watch?v=aaaaaaaaaaa", refName: "꾸민 레퍼런스 가", why: "꾸민 빌려 올 것 가", needs: "꾸민 여건 가" },
+  { title: "꾸민 제안 둘", concept: "관찰 다큐", ref: "https://youtu.be/bbbbbbbbbbb", refName: "꾸민 레퍼런스 나", why: "꾸민 빌려 올 것 나", needs: "꾸민 여건 나" },
+  { title: "꾸민 제안 셋", concept: "관찰 다큐", ref: "javascript:window.__x=2", refName: "꾸민 레퍼런스 다", why: "꾸민 빌려 올 것 다", needs: "꾸민 여건 다" }];
+const QS = ["꾸민 질문 하나는 무엇인가요?", "꾸민 질문 둘은 언제인가요?"];
+const SKIPTXT = "대본 대신 이번 주 영상 제안 3개를 보냈어요(답 대기) — ① 꾸민 제안 하나 · 물어본 것: " + QS.join(" / ");
+const wkWait = () => ({ week: WK, at: AT, mode: "suggest", n: 0, concepts: [], suggest: { status: "답 대기", at: AT, picks: PICKS, questions: QS }, skipped: SKIPTXT });
+const wkAns = () => ({ week: WK, at: AT, mode: "suggest", n: 1, concepts: ["관찰 다큐"], suggest: { status: "답 받음", at: AT, picks: PICKS, questions: QS, answer: { text: "꾸민 답 글", at: iso(-864e5) } } });
+const wkSkip = () => ({ week: WK, at: AT, n: 0, skipped: "꾸민 진짜 이유" });
+const ITEM = { id: "W1", rec: "W-1", title: "꾸민 답 뒤 대본", status: "컨펌 대기", summary: "꾸민 요약", script: "꾸민 대본 줄" };
+const ctSeed = ans => ({ "ct.data/t1": brand("t1", "시험 제안", 1), "ct.data/t1.kw": KW, "ct.set/t1": { updatedAt: AT },
+  "ct.data/t1.script": { updatedAt: AT, weekly: ans ? wkAns() : wkWait(), items: ans ? [ITEM] : [] },
+  "ct.data/t2": brand("t2", "시험 보통", 2), "ct.data/t2.kw": KW, "ct.set/t2": { updatedAt: AT },
+  "ct.data/t2.script": { updatedAt: AT, weekly: wkSkip(), items: [{ id: "x1", rec: "x1", title: "꾸민 보통 대본", status: "컨펌 대기", summary: "꾸민", script: "꾸민" }] } });
+const cwB = (id, name, weekly, scripts) => ({ id, name, team: { id, name, state: "쉼" }, works: [], channels: [], plan: { at: iso(-60000), scripts, weekly } });
+const cwSeed = ans => ({ "cw.data/main": { at: iso(-5000), home: "t1", checks: [], gates: [{ n: 1, name: "기획" }], brands: [
+    cwB("t1", "시험 제안", ans ? wkAns() : wkWait(), ans ? [{ id: "W-1", key: "W-1", title: "꾸민 답 뒤 대본", status: "컨펌 대기", state: "컨펌 대기", conf: "", at: iso(-3600000) }] : []),
+    cwB("t2", "시험 보통", wkSkip(), [{ id: "x1", key: "x1", title: "꾸민 보통 대본", status: "컨펌 대기", state: "컨펌 대기", conf: "", at: iso(-3600000) }])] },
+  "cw.data/alive": { at: iso(-5000) }, "ct.data/t1": brand("t1", "시험 제안", 1), "ct.data/t2": brand("t2", "시험 보통", 2), "ct.set/t1": { updatedAt: AT }, "ct.set/t2": { updatedAt: AT } });
+
+const server = http.createServer((q, s) => {
+  let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  const f = join(ROOT, p);
+  if (!f.startsWith(ROOT) || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
+  s.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" }); s.end(readFileSync(f));
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const BASE = process.env.CT_LIVE ? "https://duchoi1011-wq.github.io" : `http://127.0.0.1:${server.address().port}`;   /* CT_LIVE=1 — 배포된 판을 가짜 서버로 (실제 자료 안 건드림) */
+const chrome = await launch({ width: 390, height: 844 });
+const P = await openPage(chrome.port);
+let logs = [];
+P.on("Runtime.exceptionThrown", e => logs.push("예외: " + (e.exceptionDetails.exception && e.exceptionDetails.exception.description || e.exceptionDetails.text)));
+P.on("Page.javascriptDialogOpening", () => P.send("Page.handleJavaScriptDialog", { accept: true }).catch(() => {}));
+P.on("Fetch.requestPaused", e => {
+  const u = e.request.url;
+  if (/supabase(\.min)?\.js/.test(u)) P.send("Fetch.fulfillRequest", { requestId: e.requestId, responseCode: 200, responseHeaders: [{ name: "content-type", value: "text/javascript" }], body: Buffer.from(FAKE).toString("base64") }).catch(() => {});
+  else if (u.startsWith(BASE)) P.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
+  else P.send("Fetch.failRequest", { requestId: e.requestId, errorReason: "BlockedByClient" }).catch(() => {});
+});
+await P.send("Page.enable"); await P.send("Runtime.enable");
+await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = JSON.parse(localStorage.getItem("__seed") || "{}"); window.confirm = function () { return true; };` });
+const ev = x => Promise.race([P.evaluate(x), sleep(15000).then(() => { throw new Error("페이지가 15초 넘게 멈춤"); })]);
+async function waitFor(expr, ms = 10000, what = expr) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { try { if (await ev(`!!(${expr})`)) return; } catch (e) {} await sleep(100); }
+  throw new Error("기다려도 안 됨: " + what);
+}
+async function size(w) {
+  await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: w < 700 ? 844 : 900, deviceScaleFactor: 1, mobile: w < 700 });
+  await P.send("Emulation.setTouchEmulationEnabled", { enabled: w < 700, maxTouchPoints: w < 700 ? 5 : 1 });
+}
+async function open(path, { w = 390, seed = CT, local = {}, reset = true } = {}) {
+  await size(w);
+  if (reset) {
+    await P.send("Page.navigate", { url: BASE + path.replace(/[?#].*$/, "").replace(/[^/]*$/, "version.txt") }); await sleep(120);
+    await ev(`localStorage.clear(); sessionStorage.clear(); indexedDB.deleteDatabase("brainy-cache"); localStorage.setItem("__seed", ${JSON.stringify(JSON.stringify(seed))});
+      Object.entries(${JSON.stringify(local)}).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))); true`);
+  }
+  logs = [];
+  await P.send("Page.navigate", { url: BASE + path });
+  await sleep(300);
+}
+const ctReady = `typeof RAW !== "undefined" && RAW.t1 && RAW.t2 && SETS_LIVE && DB && document.querySelector("#view .card")`;
+const srv = p => ev(`(window.__fakeDocs()[${JSON.stringify(p)}] || {}).data || null`);
+const results = [];
+const ok = (c, m) => { if (!c) throw new Error(m); };
+async function test(name, fn) {
+  try { await fn(); results.push([name, "통과"]); console.log(`✓ ${name}`); }
+  catch (e) { results.push([name, "실패: " + e.message]); console.log(`✗ ${name}\n    ${e.message}`); }
+}
+const noErrors = () => { const bad = logs.filter(l => !/favicon|BlockedByClient|net::ERR|Failed to load/.test(l)); ok(!bad.length, "콘솔 예외: " + bad.slice(0, 2).join(" / ").slice(0, 400)); };
+const sugInfo = root => `(() => { const c = ${root}; if (!c) return null; const a = [...c.querySelectorAll("a")];
+  return { txt: c.textContent.replace(/\\s+/g, " "), links: a.map(x => [x.getAttribute("href"), x.target, x.rel]), q: c.querySelectorAll("ol li").length,
+    x: window.__x || 0, img: !!c.querySelector("img"), sw: document.documentElement.scrollWidth, W: document.documentElement.clientWidth }; })()`;
+async function shot(name) {   /* SHOT=폴더 — 눈으로 보기 */
+  if (!process.env.SHOT) return;
+  await ev(`document.querySelector(".wk-sg").scrollIntoView(); true`); await sleep(200);
+  (await import("node:fs")).writeFileSync(join(process.env.SHOT, name + ".png"), Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64"));
+}
+function checkSug(r, ans) {
+  ok(r, "제안 카드 없음");
+  ok(/꾸민 제안 하나/.test(r.txt) && /꾸민 제안 둘/.test(r.txt) && /꾸민 제안 셋/.test(r.txt), "제안 3개: " + r.txt.slice(0, 200));
+  ok(/꾸민 여건 가/.test(r.txt) && /꾸민 빌려 올 것 나/.test(r.txt) && /관찰 다큐/.test(r.txt), "여건 · 빌려 올 것 · 콘셉트");
+  ok(r.links.length === 2 && r.links.every(l => /^https:\/\//.test(l[0]) && l[1] === "_blank" && /noopener/.test(l[2])), "링크: " + JSON.stringify(r.links));
+  ok(/꾸민 레퍼런스 다/.test(r.txt), "http 아닌 링크는 이름만");
+  ok(r.q === 2 && /꾸민 질문 하나는 무엇인가요\?/.test(r.txt), "질문 " + r.q);
+  ok(!r.x && !r.img && /<img src=x/.test(r.txt), "이스케이프 안 됨");
+  ok(!/못 만들었어요|편만 있어요|못 만듦|⚠/.test(r.txt), "실패 경고가 보임: " + r.txt.slice(0, 300));
+  ok(ans ? /답 받음/.test(r.txt) && /꾸민 답 글/.test(r.txt) && /초안 1편/.test(r.txt) : /답 대기/.test(r.txt) && !/받은 답/.test(r.txt), "상태: " + r.txt.slice(0, 300));
+  ok(r.sw <= r.W, `가로 넘침 ${r.sw}>${r.W}`);
+}
+
+for (const w of [390, 1280]) {
+  await test(`${w} 기획 1 답 대기 — 제안 · 링크 · 질문, 실패 경고 없음`, async () => {
+    await open("/content-plan/index.html?b=t1#script", { w, seed: ctSeed(false) });
+    await waitFor(ctReady + ` && document.querySelector("#view .wk-sg")`, 10000, "제안 카드");
+    checkSug(await ev(sugInfo(`document.querySelector("#view .wk-sg")`)), false);
+    await shot("ct-wait-" + w);
+    noErrors();
+  });
+}
+await test("기획 2 답 받음 — 받은 답 · 초안 n편", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: ctSeed(true) });
+  await waitFor(ctReady + ` && document.querySelector("#view .wk-sg") && /꾸민 답 뒤 대본/.test(document.getElementById("view").textContent)`, 10000, "제안 카드 + 대본");
+  checkSug(await ev(sugInfo(`document.querySelector("#view .wk-sg")`)), true);
+  noErrors();
+});
+await test("기획 3 다른 채널 진짜 건너뜀은 그대로 경고", async () => {
+  await open("/content-plan/index.html?b=t2#script", { w: 1280, seed: ctSeed(false) });
+  await waitFor(ctReady + ` && /꾸민 보통 대본/.test(document.getElementById("view").textContent)`, 10000, "보통 채널 대본");
+  const t = await ev(`document.getElementById("view").textContent.replace(/\\s+/g, " ")`);
+  ok(/못 만들었어요 — 꾸민 진짜 이유/.test(t), "진짜 실패가 안 보임: " + t.slice(0, 300));
+  ok(!(await ev(`!!document.querySelector("#view .wk-sg")`)), "보통 채널에 제안 카드");
+  noErrors();
+});
+for (const w of [1280, 390]) {
+  await test(`${w} 관제 4 #now 제안 채널은 제안 카드 · 다른 채널은 ⚠ 그대로`, async () => {
+    await open("/brainy-today/cw/index.html#now/t1", { w, seed: cwSeed(false) });
+    await waitFor(`document.querySelector("#view .wk-sg") || document.querySelector(".wk-sg")`, 10000, "관제 제안 카드");
+    checkSug(await ev(sugInfo(`document.querySelector(".wk-sg")`)), false);
+    await shot("cw-wait-" + w);
+    ok(!/월요일 초안 못 만듦/.test(await ev(`document.body.textContent`)), "제안 채널에 ⚠ 월요일 초안");
+    noErrors();
+    await open("/brainy-today/cw/index.html#now/t2", { w, seed: cwSeed(false) });
+    await waitFor(`/꾸민 보통 대본/.test(document.body.textContent)`, 10000, "보통 채널");
+    const t = await ev(`document.body.textContent.replace(/\\s+/g, " ")`);
+    ok(/⚠ \d\d\/\d\d 주 월요일 초안 못 만듦 — 꾸민 진짜 이유/.test(t), "진짜 실패 경고가 안 보임");
+    ok(!(await ev(`!!document.querySelector(".wk-sg")`)), "보통 채널에 제안 카드");
+    noErrors();
+  });
+}
+await test("관제 5 #b 대본 없어도 제안 카드 · 답 받음", async () => {
+  await open("/brainy-today/cw/index.html#b/t1", { w: 1280, seed: cwSeed(false) });
+  await waitFor(`document.querySelector(".wk-sg")`, 10000, "편 목록 탭 제안 카드");
+  checkSug(await ev(sugInfo(`document.querySelector(".wk-sg")`)), false);
+  await open("/brainy-today/cw/index.html#b/t1", { w: 390, seed: cwSeed(true) });
+  await waitFor(`document.querySelector(".wk-sg") && /꾸민 답 뒤 대본/.test(document.body.textContent)`, 10000, "답 받음 + 대본");
+  checkSug(await ev(sugInfo(`document.querySelector(".wk-sg")`)), true);
+  ok(/제안에 답을 받은 뒤 Claude가 쓴 초안/.test(await ev(`document.body.textContent`)), "초안 안내 글");
+  noErrors();
+});
+
+console.log(`\n${results.filter(r => r[1] === "통과").length}/${results.length} 통과`);
+server.close(); chrome.close && chrome.close();
+process.exit(results.every(r => r[1] === "통과") ? 0 : 1);

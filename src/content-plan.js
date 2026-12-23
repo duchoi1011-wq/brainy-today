@@ -148,6 +148,27 @@ function sourceHtml(id){
     "<div class=\"acts\">" + btn + "</div></details>";
 }
 /* 🗓 월요일 대본 초안 — 맥 예약(매주 월 08:00)이 켜진 촬영 콘셉트마다 3편을 대본.json 에 「컨펌 대기」로 (볼트 .claude/scripts/weekly_scripts.py · weekly {week, at, n, skipped}) */
+/* 💬 제안 모드 브랜드(볼트 브랜드.json weeklyMode.mode "suggest" — 지금 키우고 고르는 생활만, 2026-12-24 동욱): 월요일에 대본 대신
+   weekly.suggest {status 답 대기|답 받음, picks[{title, concept, ref, refName, why, needs}] 2~3개, questions[], answer{text, at}} 가 온다.
+   weekly.skipped 는 같은 내용을 한 줄로 적은 글이라 실패 경고로 보이지 않게 — 제안 · 레퍼런스 링크 · 질문을 따로 그린다. 진짜 건너뜀(skip — suggest 없음)은 그대로 경고 */
+function weeklySuggest(w){ var s = w && w.suggest; return s && typeof s === "object" && Array.isArray(s.picks) && s.picks.length ? s : null }
+function weeklySuggestHtml(w, s, md){
+  var ans = s.answer && s.answer.text, k = w.n || 0, at = function(x){ return esc(String(x || "").slice(5, 16).replace("-", "/").replace("T", " ")) };
+  var link = function(u, name){ u = String(u || "").trim(); return /^https?:\/\//i.test(u) ? "<a href=\"" + esc(u) + "\" target=\"_blank\" rel=\"noopener\">" + esc(name || "레퍼런스 영상") + " ↗</a>" : esc(name || "") };
+  var h = "<section class=\"card wk-sg\"><p class=\"lead\" style=\"margin:0\"><b>🗓 매주 월요일, 이 채널은 대본 대신 영상 제안과 질문이 와요</b> " +
+    "<span class=\"tag " + (ans ? "i" : "p") + "\">" + (ans ? "답 받음" : "답 대기") + "</span><br>" + md(w.week) + " 주 제안 " + s.picks.length + "개 · " + at(s.at || w.at) + " 보냄 — " +
+    (ans ? (k ? "답을 받아 초안 " + k + "편을 썼어요 · 컨펌은 아래 카드에서" : "답을 받았어요 — 그 상황으로 대본을 쓰는 중이에요") : "아래 질문에 답을 주시면 그 상황으로 대본을 써요") + "</p>";
+  h += "<div class=\"list\" style=\"margin-top:8px\">" + s.picks.map(function(x, i){
+    return "<div class=\"it\"><span class=\"num muted\">" + "①②③④⑤".charAt(i) + "</span><div class=\"it-m\"><div class=\"it-h\"><b>" + txt(x.title) + "</b>" + (x.concept ? " <span class=\"tag\">🧭 " + esc(x.concept) + "</span>" : "") + "</div>" +
+      "<div class=\"it-d\">참고 " + link(x.ref, x.refName) + "</div>" +
+      (x.why ? "<div class=\"it-d\"><b>빌려 올 것</b> " + txt(x.why) + "</div>" : "") +
+      (x.needs ? "<div class=\"it-d\"><b>필요한 여건</b> " + txt(x.needs) + "</div>" : "") + "</div></div>" }).join("") + "</div>";
+  var qs = Array.isArray(s.questions) ? s.questions : [];
+  if(qs.length) h += "<p class=\"small\" style=\"margin:10px 0 4px\"><b>💬 물어본 것</b></p><ol class=\"wk-q\">" + qs.map(function(q){ return "<li>" + txt(q) + "</li>" }).join("") + "</ol>";
+  if(ans) h += "<p class=\"small\" style=\"margin:8px 0 0\"><b>받은 답</b>" + (s.answer.at ? " <span class=\"muted\">" + at(s.answer.at) + "</span>" : "") + "<br>" + txt(ans) + "</p>";
+  if((w.held || []).length && w.skipped) h += "<p class=\"small\" style=\"margin:8px 0 0\">⏸ " + esc(w.skipped) + "</p>";
+  return h + "</section>";
+}
 function weeklyHtml(sc){
   var w = sc && sc.weekly; if(!w || !w.week) return "";
   var age = (Date.now() - Date.parse(w.week + "T00:00:00+09:00")) / 864e5, md = function(s){ return String(s || "").slice(5, 10).replace("-", "/") };
@@ -157,6 +178,7 @@ function weeklyHtml(sc){
       ((w.n || 0) < 3 ? " · 3편 중 " + (w.n || 0) + "편 — 빈 번호는 다시 돌리면 그 번호만 채워요(있는 초안 · 컨펌은 그대로)" : (w.filled || []).length ? " · " + w.filled.join("·") + "번은 빈 자리라 나중에 보충함" : "");
   if(isOff(cur)) body = "⏸ 비활성 브랜드라 월요일 초안을 만들지 않아요 — 마지막은 " + md(w.week) + " 주 " + (w.n || 0) + "편이고, 있던 초안 · 컨펌은 그대로예요. 다시 활성화하면 다음 월요일부터 와요.";   /* 비활성이면 「안 돌았어요」 경고 대신 (2026-12-23) */
   else if(age >= 14) body = "⚠ 마지막 초안이 " + md(w.week) + " 주예요 — 월요일 예약이 2주 넘게 안 돌았어요. 맥과 T3 예약을 확인해 주세요.";
+  else if(weeklySuggest(w)) return weeklySuggestHtml(w, weeklySuggest(w), md);   // 제안 모드 — 실패 아님
   return "<section class=\"card\"><p class=\"lead\" style=\"margin:0\"><b>" + head + "</b><br>" + body + "</p></section>";
 }
 /* 관제 「대본 읽기 ↗」 — ?b=<브랜드>&sc=<열쇠>#script 로 열면 그 대본 카드로 한 번 내려간다 (2026-12-22 Codex 검수: 늘 대본 칸 맨 위로만 열림).
