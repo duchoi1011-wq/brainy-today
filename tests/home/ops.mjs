@@ -10,7 +10,8 @@
    6 다시 시도 · 전체 멈춤/다시 돌리기 · 위험한 주소 · 제목 꾸밈 글 · 원래 앱 링크
    7 연결 — 판 오래됨(진행 중) · 인터넷 끊김 안내 · 지금 다시 받기 · 모르는 판 형식
    8 폰 390 · 320(터치) — 위 탭 넷 안 잘림 · 가로 넘침 없음 · 단추 44px · 컴퓨터 1280 은 목록 | 자세히 두 칸
-   9 개관 · 학습 — 🧭 업무별 목표 묶음 누르면 그 일로 거름 · 다시 누르면 풂 · 📒 이 일 학습 노트 · 낱말 → 단어장 주소 · 없으면 일반 · 근거 경로는 접힘 */
+   9 개관 · 학습 — 🧭 업무별 목표 묶음 누르면 그 일로 거름 · 다시 누르면 풂 · 📒 이 일 학습 노트 · 낱말 → 단어장 주소 · 없으면 일반 · 근거 경로는 접힘
+   10 최신 판 꼴 결재서(폰 390 · 320) — 확인할 점(본문 「남은 결정·실행」 첫 둘) · 꾸밈 문법 · 배정 건수 없음 · 안건→요약→확인할 점→목적→확정 범위→단추 차례 · 더 보기는 접힘 · ✎ 고칠 점 적기 → 수정 칸 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -119,12 +120,19 @@ await test(2, "첫 화면 한 줄 · 위 탭 배지 → 그 항목 자세히 · 
   await home("#today"); await waitFor(`document.querySelector('#ops-strip')`, 6000, "한 줄");
   const s = await txt("#ops-strip");
   ok(/자료 1/.test(s) && /처리 중 1/.test(s) && /대기 1/.test(s) && !/진행 2/.test(s) && !/내 결정/.test(s), "한 줄 글(처리 중 · 대기 · 자료를 나눔): " + s);
-  ok((await ev(`document.querySelector('#today-tabs [data-v="ops"] .td-st').textContent`)) === "3", "위 탭 배지");
+  /* 배지는 오류만(준비된 자료를 「내 결정」으로 부풀리지 않음 — OPS.tabInfo) · 한 줄을 누르면 오류부터 */
+  ok((await ev(`document.querySelector('#today-tabs [data-v="ops"] .td-st').textContent`)) === "1" && (await ev(`document.querySelector('#today-tabs [data-v="ops"] .td-st').className`)).indexOf("warn") >= 0, "위 탭 배지 — 오류만 1");
+  ok(/오류 ·/.test(s) && /<img src=x/.test(s), "한 줄 둘째 줄 — 오류 먼저: " + s);
   ok(await ev(`document.querySelector('#ops-strip').getBoundingClientRect().top < document.querySelector('#today-panes').getBoundingClientRect().top`), "한 줄이 안쪽 탭 위");
-  await click("#ops-strip"); await waitFor(`document.querySelector('#ops-d-b-rev')`, 4000, "자세히");
-  ok((await ev("location.hash")) === "#today/ops/b-rev", "주소 " + (await ev("location.hash")));
+  await click("#ops-strip"); await waitFor(`document.querySelector('#ops-d-e-err')`, 4000, "오류 자세히");
+  ok((await ev("location.hash")) === "#today/ops/e-err", "주소 — 오류 우선 " + (await ev("location.hash")));
+  ok(/다시 시도할지/.test(await txt("#ops-d-e-err")) && !!(await ev(`document.querySelector('#ops-d-e-err [data-a="retry"]')`)), "오류 결재서 — 결정할 것 · 다시 시도");
+  await ev("history.back()"); await sleep(500);
+  ok((await ev("location.hash")) === "#today", "뒤로 → 첫 화면 " + (await ev("location.hash")));
+  /* 실제 준비 자료는 따로 열어 본다 */
+  await hop("#today/ops/b-rev"); await waitFor(`document.querySelector('#ops-d-b-rev')`, 4000, "준비된 자료 자세히");
   const d = await txt("#ops-d-b-rev");
-  ok(/가상 요약 한 줄/.test(d) && /40\. 가상 결과 본문/.test(d) && /확정하면이 자료가 맞다고 정해요/.test(d.replace(/\n/g, "")) && /↗ 강의 실습 열기/.test(d), "결재서 — 준비된 자료 · 원문(펼쳐 보기) · 확정하면 · 앱 이름 열기");
+  ok(/가상 요약 한 줄/.test(d) && /40\. 가상 결과 본문/.test(d) && /확정하면이 자료가 맞다고 정해요/.test(d.replace(/\n/g, "")) && /확정 전에도자료는 지금 바로 써도 되고, 다른 업무는 계속 진행돼요/.test(d.replace(/\n/g, "")) && /↗ 강의 실습 열기/.test(d), "결재서 — 준비된 자료 · 원문(펼쳐 보기) · 확정하면 · 확정 범위 · 앱 이름 열기");
   ok(await ev(`document.querySelector('#ops-d-b-rev a.btn[href="/course/#c3"]') !== null`), "원래 앱 링크");
   await ev("history.back()"); await sleep(500);
   ok((await ev("location.hash")) === "#today", "뒤로 → 첫 화면 " + (await ev("location.hash")));
@@ -301,6 +309,45 @@ await test(9, "개관 · 학습 — 묶음 거르기 · 학습 노트 · 낱말 
     await click('[data-act="opsgrp"][data-v="가상 실습"]'); await sleep(250);
     ok(!/거른 결과/.test(await txt("#ops-n")), "다시 누르면 풂");
   } finally { await reseed(SEED); }
+});
+
+await test(10, "최신 판 꼴 결재서 — 확인할 점 먼저 · 꾸밈 · 배정 건수 없음 · 차례 · 더 보기 접힘 · 고칠 점 적기", async () => {
+  const z = JSON.parse(JSON.stringify(SEED));
+  const TEXT = ["> 가상 초안 · 12-25", "", "## 지금 단계", "1-5 회의록 정리", "", "## 초안", "### 1. 순서", "- 초안 안의 목록", "",
+    "## 남은 결정·실행 (가상)", "- 결정: 회의록으로 만들 **녹음 1건**을 고르고 전사가 맞는지 확인해 주세요.", "- 확인: 녹음에 나온 사람에게 기록 [동의](https://x.test/c)를 받았는지 확인해 주세요.", "- 실행(바깥 일): `표 양식`에 붙여 넣기", "",
+    "## 근거로 쓴 자료", "- 가상 노트", "## 출처", "- 가상"].join("\n");
+  z["ops.board/main"].items.push(it("q-new", "review", { title: "가상 강의 · 자동화 실습", project: "가상 강의", kind: "course", href: "../course/#c9", updatedAt: NOW - 1000,
+    step: "1-5 회의록 정리 — ⏳ 녹음 전사 있음, 정리는 0건 · 📎 가상 녹음 2건 · 🔑 가상 계정 로그인",
+    reason: "후속 1단계까지 미리 준비 · 내부 준비자료라 자료 자체는 따로 확정할 필요 없어요 — 가상 몫은 「남은 결정·실행」 3건 · 컨펌은 다음 단계로 넘길 때만",
+    next: "초안은 바로 써도 돼요 — 다음 단계로 넘길 때 컨펌 → 다음 단계: 1-6 표로 옮기기 — ⏳ 양식만 있음 · 고칠 점은 의견으로(단계당 3번)",
+    summary: "녹음 1건을 표 회의록으로 만드는 순서와 붙여 넣을 양식 초안입니다.", text: TEXT,
+    goal: "강의 목적 — 가상학원 「가상 강의」 · 쓰는 프로젝트 「가상」: 수강하는 강의를 학습해서 내 일을 자동화한다 (2026-11-25 가상). 확보한 시간을 상담에 쓴다. 1월 31일까지 실습을 마친다.",
+    why: "남은 실습 칸 26개 · 업무 판정 배정 · 기준판 abc" }));
+  await reseed(z);
+  try {
+    for (const w of [390, 320]) {
+      await size(w, w === 320 ? 640 : 844, true);
+      await home("#today/ops/q-new"); await waitFor(opsReady + ` && document.querySelector('#ops-d-q-new')`, 6000, "자세히 " + w); await sleep(300);
+      const doc = await txt("#ops-d-q-new .ops-doc");
+      ok(/회의록으로 만들 녹음 1건을 고르고 전사가 맞는지 확인해 주세요/.test(doc) && /기록 동의를 받았는지 확인해 주세요/.test(doc) && !/표 양식에 붙여 넣기/.test(doc) && /그 밖에 1개/.test(doc), `${w} 확인할 점 첫 둘(녹음 고르기 · 전사 · 동의)`);
+      ok(!/\*\*|\]\(|`|3건|「남은 결정·실행」|기준판|업무 판정|2026-11-25/.test(doc), `${w} 첫 칸에 꾸밈 문법 · 배정 건수 · 기술 조각 없음: ` + doc.slice(0, 160));
+      ok(/1월 31일까지 실습을 마친다/.test(doc) && !/가상학원/.test(doc) && /확정 전에도자료는 지금 바로 써도 되고/.test(doc.replace(/\n/g, "")) && /「1-6 표로 옮기기」/.test(doc), `${w} 목적(기한 남김 · 출처 뗌) · 확정 범위 · 다음 단계`);
+      const m = await ev(`(() => {
+        const D = document.querySelector('#ops-d-q-new'), dts = [...D.querySelectorAll('.ops-doc dt')], y = t => { const e = dts.find(d => d.textContent === t); return e ? Math.round(e.getBoundingClientRect().top) : -1; };
+        const top = s => { const e = D.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; };
+        const why = [...D.querySelectorAll('.ops-bg dt')].find(d => d.textContent === '판단 이유');
+        return { ys: [y('안건'), y('준비된 자료'), y('확인할 점'), y('목적'), y('확정하면'), y('확정 전에도'), top('[data-a="accept"]'), top('[data-act="opsfix"]'), top('.ops-bg'), top('.ops-body'), top('.ops-rev')],
+          chk: y('확인할 점'), ih: innerHeight, moreHidden: !!why && why.getBoundingClientRect().height === 0,
+          over: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll('#app .ops *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > innerWidth + 1; }).map(e => e.className).slice(0, 3) };
+      })()`);
+      ok(m.ys.every((v, i) => v > 0 && (!i || (i === 7 ? v >= m.ys[i - 1] : v > m.ys[i - 1]))), /* 확정 · 고칠 점 적기는 한 줄 */ `${w} 차례 안건→요약→확인할 점→목적→확정하면→확정 전에도→확정→고칠 점 적기→더 보기→원문→수정 칸 ` + JSON.stringify(m.ys));
+      ok(m.chk < m.ih - 90, `${w} 확인할 점이 첫 화면 안 ${m.chk} / ${m.ih}`);
+      ok(m.moreHidden, `${w} 판단 이유(배정 근거)는 접힌 더 보기`);
+      ok(m.over <= 1 && !m.wide.length, `${w} 가로 넘침 ${m.over} ${JSON.stringify(m.wide)}`);
+      await click('#ops-d-q-new [data-act="opsfix"]'); await sleep(300);
+      ok((await ev(`document.activeElement && document.activeElement.id`)) === "ops-n-q-new", `${w} ✎ 고칠 점 적기 → 수정 칸에 커서`);
+    }
+  } finally { await size(1280, 900); await reseed(SEED); }
 });
 
 P.close(); chrome.close(); server.close();

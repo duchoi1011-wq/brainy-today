@@ -179,3 +179,29 @@
 .ops-ov-r { display: block; min-height: 44px; padding: 10px 12px 12px; font-size: 13.5px; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.ops-ov-r:hover, a.ops-ov-r:focus-visible { color: var(--accent); }
 a.ops-ov-r:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+
+/* 2026-12-25 후속 3 (Codex 통합검수) — 폰 첫 화면에 첫 목록 · 한 줄 높이 80 안 · 칩 넘침 없음 · 결재서 확인할 점 */
+@media (max-width: 719px) {   /* 첫 화면 한 줄 — 1줄: 수 알약 · 열기 →, 2줄: 🛰 업무 · 먼저 볼 일(말줄임) */
+  .card.ops-strip { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "n n go" "h f f"; gap: 3px 8px; }
+  .ops-s-n { flex-wrap: nowrap; overflow: hidden; }
+  .ops-s-h { font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .card.ops-strip { padding: 8px 10px; }
+  .ops-s-n { gap: 3px; }
+  .ops-s-n .ops-pill { padding: 2px 6px; }
+  .ops-s-n .ops-pill.t-run::before { display: none; }   /* 320 — 다섯 알약이 한 줄에(점 대신 「처리 중」 글자) */
+}
+@media (pointer: coarse), (max-width: 600px) {   /* 폰 칩 — 옆으로 숨기지 않고 다 보이게: 좁게 한 줄, 수가 커져 안 들면 두 줄 */
+  .chips.ops-chips { flex-wrap: wrap; overflow: visible; gap: 4px 3px; }
+  .ops-chip { padding-inline: 6px; font-size: 13.5px; }
+}
+.ops-flow { line-height: 1.45; }
+.ops-ovf .ft { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ops-chk { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; white-space: normal; }
+.ops-chk li { overflow-wrap: anywhere; }
+.ops-chk li::marker { color: var(--muted); font-weight: 700; }
+.ops-doc-t dd.ops-chk { font-weight: 600; }
+.ops-chk-n { display: block; margin-top: 2px; font-weight: 400; }
+.ops-fixgo { min-height: 44px; }
+.ops-chip[hidden] { display: none; }   /* 0개 칩 숨김(.chip 의 inline-flex 를 이김) */
