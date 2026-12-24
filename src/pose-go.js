@@ -325,7 +325,7 @@ function goFavPanel(F){
   const n = GO_PICK.length;
   return `<div class="go-panel"><div class="row"><b class="small">여러 개 골라 한 번에 담아요</b><span class="sp"></span><button type="button" class="btn sm" data-go="pickall">${n === F.length ? "모두 풀기" : "모두 고르기"}</button></div>
     ${F.map(({ e, f }) => { const k = fkey(e.name, f["이름"]), on = GO_PICK.includes(k), inL = G.items.some(x => x.key === rowKey(e.name, f["이름"]));
-      return `<label class="go-pk"><input type="checkbox" data-gopick="${esc(k)}"${on ? " checked" : ""}><span><b>${esc(f["이름"])}</b><small class="muted"> · ${esc(e.name)}${inL ? " · 목록에 있음" : ""}</small></span></label>`; }).join("")}
+      return `<label class="go-pk"><input type="checkbox" data-gopick="${esc(k)}"${on ? " checked" : ""}><span><b>${esc(fnm(f))}</b><small class="muted"> · ${esc(e.name)}${inL ? " · 목록에 있음" : ""}</small></span></label>`; }).join("")}
     <div class="btns"><button type="button" class="btn primary sm" data-go="pickadd"${n ? "" : " disabled"}>고른 ${n}개 담기</button></div></div>`;
 }
 function goAddPanel(){

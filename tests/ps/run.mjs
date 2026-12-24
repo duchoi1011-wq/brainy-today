@@ -9,6 +9,7 @@
    14 🔢 카운팅 무게 · 횟수 빠른 고르기(홈 「운동」 칸처럼 — 지난 기록 같은 줄만 · 칩 · ±1kg 소수 · ±5 · 직접 · 같은 세트 불러오기 · 목록 목표 · 고르기만으론 기록 0)
    15 🧊 3D 동작 보기(#3d — 교과서에서 열기 · 그림 · 앞/옆/뒤 · 끌어 돌리기 · 슬라이더 · 느리게 재생/정지 · 비교 예시 · 발 고정 · 키 · 나가기 · 다시 열기 · 자료 없이 · 320/1280)
    16 ▶ 앱 안 영상 재생(교과서 사진 위 ▶ · 장면마다 그 시점 · 출처 정확히(장면 출처 · 모르는 출처는 안 메움 · 출처 없으면 운동 첫 영상) · 누르기 전 iframe/요청 0 · youtube-nocookie playsinline · 재생기 하나 · 다시 그려도 유지 · 닫기 · Esc · 뒤로 · 화면 바꾸면 멈춤 · 초점 돌려줌 · 원본 링크 · 자세 카드 · 영상 정리 · 320/1280)
+   17 같은 동작 · 타깃 비교(타깃 칩 · 방법 차이 · 출처 따로 — 채널 · 영상 id 먼저 · 「(글)」은 보이는 이름만 · 키 그대로 · 기준 먼저) · 영상 안 목차(같은 영상 id 를 모든 운동에서 시간 순서로 · 숨김 빼고)
    SHOT=폴더 를 주면 13 · 14 · 15 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -100,7 +101,7 @@ await test(2, "앞뒤 쪽 · 읽던 쪽 이어 읽기", async () => {
   ok((await ev(`location.hash`)).startsWith("#book/"), "주소");
   const seen = []; await go("#book/" + encodeURIComponent(ORDER[0][0]) + "/f/" + encodeURIComponent(ORDER[0][1]));
   for (let k = 0; k < ORDER.length; k++) { seen.push(await title()); if (k < ORDER.length - 1) { await ev(`document.querySelector('.bk-nav .nx').click(), true`); await sleep(200); } }
-  ok(JSON.stringify(seen) === JSON.stringify(ORDER.map(x => x[1])), "차례 " + seen.join(" → "));
+  ok(JSON.stringify(seen) === JSON.stringify(ORDER.map(x => x[1].replace(/\s*\(글\)$/, ""))), "차례 " + seen.join(" → "));   // 보이는 이름은 「(글)」 없이
   ok(await ev(`!document.querySelector('.bk-nav .nx')`), "마지막 쪽에 다음 단추");
   await go("");   // 주소 없이 다시 열면 읽던 쪽
   ok(await title() === ORDER[ORDER.length - 1][1], "이어 읽기 " + await title());
@@ -1050,6 +1051,80 @@ await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시
   await size(390, 844);
   ok(await ev(`window.__gum`) === 0, "카메라를 열려고 함");
   ok(!Object.keys(await fdb()).some(k => /yt|play|video|영상/i.test(k)), "재생이 서버에 뭔가 저장함");
+});
+await test(17, "같은 동작 · 타깃 비교 — 타깃 칩 고르기 · 방법 차이 · 출처 따로(채널 · 영상 id 먼저) · 「(글)」은 보이는 이름에서만 빼고 키는 그대로 · 노리는 곳 오표기 없음 · 기준 먼저 · 영상 안 목차(다른 운동 · 숨김) · 320", async () => {
+  await size(390, 844);
+  const BK = (ex, f) => "#book/" + encodeURIComponent(ex) + "/f/" + encodeURIComponent(f);
+  const page = () => ev(`(() => { const T = document.querySelector('.bk-tcmp .tcmp'), K = document.querySelector('.bk-head .bk-tpick');
+    return { tc: !!T, list: T ? [...T.querySelectorAll('.tcmp-pick .chip')].map(a => a.textContent.trim() + (a.classList.contains('on') ? "*" : "")) : [], chips: K ? [...K.querySelectorAll('.chip')].map(a => a.textContent.trim() + (a.classList.contains('on') && a.getAttribute('aria-current') === 'true' ? "*" : "")) : [],
+      rows: T ? [...T.querySelectorAll('.tcmp-list ul li')].map(l => l.textContent.replace(/\s+/g, " ").trim()) : [], me: T && T.querySelector('li.me a') ? T.querySelector('li.me a').textContent : "",
+      note: !!(T && T.querySelector('.tcmp-note')), tag: (document.querySelector('.bk-tag') || {}).textContent || "", pt: (document.querySelector('.bk-pt') || {}).textContent || "",
+      order: [...document.querySelectorAll('.bk-page > section')].map(s => s.className.replace(/card\s*/, "").trim()).join(","),
+      title: ((document.querySelector('.bk-title') || {}).firstChild || {}).textContent.trim(), pill: (document.querySelector('.bk-title .pill') || {}).textContent || "",
+      coach: (document.querySelector('.bk-read .coach') || {}).textContent || "", caps: [...document.querySelectorAll('.bk-media figcaption')].map(c => c.textContent.replace(/\s+/g, " ").trim()),
+      body: document.querySelector('.bk-page').textContent, go: decodeURIComponent((document.querySelector('.bk-go') || {}).getAttribute('href') || ""),
+      fav: (document.querySelector('.bk-head [data-ffav]') || {}).dataset.ffav, today: (document.querySelector('.bk-cta [data-today]') || {}).dataset ? (document.querySelector('.bk-cta [data-today]') || { dataset: {} }).dataset.today : "",
+      toc: [...document.querySelectorAll('.bk-toc nav a')].map(a => a.textContent).join("|"), cur: document.querySelector('.bk-cur').textContent, sw: document.documentElement.scrollWidth, iw: innerWidth }; })()`);
+  /* 1) 교과서 — 광배 쪽: 타깃 칩 둘(광배가 지금) · 줄마다 방법 차이 · 모르는 출처는 세지 않음(출처 둘 아님 → 단정 막는 줄 없음) */
+  await go(BK("덤벨 로우", "원암 로우"));
+  let r = await page();
+  ok(r.tc && JSON.stringify(r.chips) === JSON.stringify(["광배*", "승모 상부"]), "타깃 칩 " + JSON.stringify(r.chips));
+  ok(r.rows.length === 2 && /원암 로우 — 팔꿈치를 엉덩이 쪽으로/.test(r.rows[0]) && /승모 당기기 — 어깨를 고정한 채 위로 코치D채널/.test(r.rows[1]) && !r.rows.join("").includes("(글)"), "비교 줄 " + JSON.stringify(r.rows));
+  ok(r.me === "원암 로우" && !r.note, "지금 자세 · 출처 한 줄 " + JSON.stringify([r.me, r.note]));
+  ok(r.pill === "타깃 광배" && !r.tag && JSON.stringify(r.list) === JSON.stringify(["광배*", "승모 상부"]) && !/노리는 곳/.test(r.body), "타깃 표시 " + JSON.stringify([r.pill, r.tag, r.list]));
+  ok(/^bk-head,bk-media,bk-tcmp,bk-read/.test(r.order), "비교 칸은 사진 아래(머리엔 칩 한 줄) " + r.order);
+  /* 2) 승모 상부 칩 → 그 자세 쪽 (주소 · 키는 위키 이름 그대로, 보이는 이름은 「(글)」 없이) */
+  await ev(`[...document.querySelectorAll('.bk-head .bk-tpick .chip')].find(a => a.textContent.trim() === "승모 상부").click(), true`); await sleep(300);
+  r = await page();
+  ok((await ev(`decodeURIComponent(location.hash)`)) === "#book/덤벨 로우/f/승모 당기기 (글)", "칩 → 주소 " + await ev(`decodeURIComponent(location.hash)`));
+  ok(r.title === "승모 당기기" && r.pill === "타깃 승모 상부" && JSON.stringify(r.chips) === JSON.stringify(["광배", "승모 상부*"]) && r.me === "승모 당기기", "승모 쪽 " + JSON.stringify([r.title, r.pill, r.chips, r.me]));
+  ok(!/\(글\)/.test(r.body) && !/\(글\)/.test(r.toc) && !/\(글\)/.test(r.cur), "보이는 「(글)」 " + r.toc);
+  ok(r.go === "#cam/x/덤벨 로우/승모 당기기 (글)" && r.fav === "덤벨 로우|승모 당기기 (글)" && r.today === "덤벨 로우|승모 당기기 (글)", "카메라 · ★ · 오늘 키 " + JSON.stringify([r.go, r.fav, r.today]));
+  /* 3) 「### 이름 — 어깨 고정 (코치)」는 타깃이 아니라 요점 — 출처(채널)는 따로 · 원문 이름의 옛 채널 이름(Old Name)은 안 보임 */
+  ok(/^요점 어깨 고정\s*코치D채널$/.test(r.pt.replace(/\s+/g, " ").trim()) && !/\(코치D\)/.test(r.body) && !/Old Name/.test(r.body), "요점 · 출처 " + r.pt);
+  ok(/타깃은 승모 상부/.test(r.coach) && /이 타깃으로 하는 법: 어깨를 고정한 채 위로/.test(r.coach) && /하면서 챙길 것\s*어깨 고정\s*오버그립/.test(r.coach) && !/옆구리로 당겨요/.test(r.coach), "트레이너 설명(기준 먼저 · 운동 첫 줄로 안 메움) " + r.coach);
+  /* 4) 장면 출처 — 괄호 출처는 떼어 채널로 · 장면 출처가 코치D 로 적혀도 영상 id 가 코치E 면 코치E */
+  ok(r.caps.length === 4 && /^1\/4 세팅 — 어깨 고정 코치D채널$/.test(r.caps[0]) && /^2\/4 당긴 끝 · 판정$/.test(r.caps[1]) && /^3\/4 끝 \(다른 영상\) 코치E$/.test(r.caps[2]) && /^4\/4 런지 영상 속 로우$/.test(r.caps[3]), "장면 이름표 " + JSON.stringify(r.caps));
+  /* 5) ★ 는 위키 이름 키 그대로 저장 */
+  await ev(`document.querySelector('.bk-head [data-ffav]').click(), true`); await sleep(400);
+  const pf = ((await fdb())["ps.pref/main"] || {}).data || {};
+  ok((pf.ffav || []).includes("덤벨 로우|승모 당기기 (글)"), "★ 키 " + JSON.stringify(pf.ffav));
+  await ev(`document.querySelector('.bk-head [data-ffav]').click(), true`); await sleep(300);
+  /* 6) 출처가 둘인 묶음(코치A · 코치B) — 한 규칙으로 단정하지 않게 한 줄 */
+  await go(BK("런지", "걷는 런지"));
+  r = await page();
+  ok(r.tc && JSON.stringify(r.chips) === JSON.stringify(["엉덩이", "앞허벅지*"]) && r.note, "출처 둘 묶음 " + JSON.stringify([r.chips, r.note]));
+  /* 7) 운동 화면 자세 칸 — 맨 위 비교 칸 하나 · 카드 알약 · 다른 타깃 링크 · 카드 출처 줄 = 채널 — 제목 */
+  await go("#ex/" + encodeURIComponent("덤벨 로우") + "/f/" + encodeURIComponent("원암 로우"));
+  r = await ev(`(() => { const C = [...document.querySelectorAll('.forms .form')];
+    return { tc: document.querySelectorAll('.card .tcmp').length, names: C.map(c => c.querySelector('h3').firstChild.textContent.trim()), pills: C.map(c => (c.querySelector('h3 .pill') || {}).textContent),
+      mini: C.map(c => (c.querySelector('.tcmp-mini') || {}).textContent || ""), src: C.map(c => [...c.querySelectorAll('p.small.muted')].map(p => p.textContent).join("|")), body: document.getElementById('view') ? document.getElementById('view').textContent : document.body.textContent }; })()`);
+  ok(r.tc === 1 && JSON.stringify(r.names) === JSON.stringify(["원암 로우", "승모 당기기"]) && JSON.stringify(r.pills) === JSON.stringify(["타깃 광배", "타깃 승모 상부"]), "자세 칸 " + JSON.stringify(r));
+  ok(/다른 타깃 승모 상부/.test(r.mini[0]) && /다른 타깃 광배/.test(r.mini[1]) && r.src[1].includes("코치D채널 — 코치D 원암 로우 두 가지") && !/노리는 곳|\(글\)/.test(r.body), "카드 링크 · 출처 " + JSON.stringify([r.mini, r.src[1]]));
+  /* 8) 카메라 고르기 — 값은 위키 이름, 보이는 글은 「(글)」 없이 */
+  await go("#cam/x/" + encodeURIComponent("덤벨 로우") + "/" + encodeURIComponent("승모 당기기 (글)"));
+  await waitFor(`document.getElementById('cform')`, 4000, "카메라 자세 고르기");
+  r = await ev(`(() => { const s = document.getElementById('cform'); return { v: s.value, t: s.options[s.selectedIndex].textContent, gum: window.__gum }; })()`);
+  ok(r.v === "승모 당기기 (글)" && r.t === "승모 당기기" && r.gum === 0, "카메라 고르기 " + JSON.stringify(r));
+  /* 9) 영상 자세히 — 영상 안 목차: 같은 영상 id 의 자세 · 장면을 모든 운동에서 시간 순서로(다른 영상 안 섞임) · ▶ 그 시점 · 숨기면 빠짐 */
+  const toc = () => ev(`[...document.querySelectorAll('.vtoc li')].map(l => l.textContent.replace(/\s+/g, " ").trim())`);
+  await go("#ex/" + encodeURIComponent("런지") + "/v/lungeShort3");
+  let L = await toc();
+  ok(L.length === 2 && /^▶ 0:12\s*맨 아래 자세 · 잘못된 예\s*런지$/.test(L[0]) && /^▶ 0:20\s*승모 당기기 · 런지 영상 속 로우\s*덤벨 로우 · 다른 운동$/.test(L[1]), "영상 안 목차 " + JSON.stringify(L));
+  await ev(`[...document.querySelectorAll('.vtoc [data-psplay]')][1].click(), true`); await sleep(300);
+  const fs = await ev(`(() => { const f = [...document.querySelectorAll('iframe')].find(f => /youtube/.test(f.src)); return f ? f.src : ""; })()`);
+  ok(/\/embed\/lungeShort3\?start=20&/.test(fs), "목차 ▶ 그 시점 " + fs);
+  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(250);
+  ok((await ev(`decodeURIComponent(document.querySelectorAll('.vtoc a')[1].getAttribute('href'))`)) === "#book/덤벨 로우/f/승모 당기기 (글)", "목차 링크 = 그 자세 쪽");
+  await go("#ex/" + encodeURIComponent("덤벨 로우") + "/v/rowcoachE02");
+  L = await toc(); ok(L.length === 0 || L.every(x => /끝 \(다른 영상\)/.test(x)), "다른 영상 섞임 " + JSON.stringify(L));
+  await go("#ex/" + encodeURIComponent("런지") + "/v/lungeShort3");
+  await ev(`PS_APP.pref().hidden.push("f:덤벨 로우|승모 당기기 (글)"), dispatchEvent(new HashChangeEvent("hashchange")), true`); await sleep(300);
+  L = await toc(); ok(L.length === 0 && !/승모 당기기/.test(await ev(`document.getElementById('view') ? document.getElementById('view').textContent : ""`)), "숨긴 자세가 목차에 " + JSON.stringify(L));
+  /* 10) 좁은 폰 320 — 비교 칸이 가로로 넘치지 않음 */
+  await size(320, 640); await go(BK("덤벨 로우", "승모 당기기 (글)"));
+  r = await page(); ok(r.tc && r.sw <= r.iw, `320 넘침 ${r.sw}>${r.iw}`);
+  await size(390, 844);
 });
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");
