@@ -344,6 +344,64 @@ body[data-view="book"] .wrap{max-width:1120px}
   .bk-media .scenes{grid-auto-columns:calc(33.333% - 2px)}
   .bk-toc nav{max-height:calc(100vh - 210px)}
 }
+/* 🔢 카운팅 (#go · 아래 탭 가운데, 2026-12-24) — 큰 숫자를 눌러 세고, 세트 완료 → 쉬는 시간 → 다음 세트. 폰 첫 화면 안에 숫자 · ±1 · 세트 완료가 다 들어오게 */
+#tabbar a[data-v="go"]{position:relative}
+#tabbar a[data-v="go"] span{display:grid;place-items:center;width:30px;height:24px;border-radius:9px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+#tabbar a[data-v="go"].on span{background:var(--accent);color:var(--accent-ink)}
+#tabbar .go-dot{position:absolute;top:2px;left:calc(50% + 12px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font:600 11px/18px var(--f-mono);text-align:center}
+#tabbar .go-dot:empty{display:none}
+.go-chips{display:flex;flex-wrap:wrap;gap:8px}
+.go-chips .chip{min-height:44px}
+.go-panel{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.go-pk{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line);cursor:pointer}
+.go-pk:first-of-type{border-top:0}
+.go-pk input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.go-row{border-top:1px solid var(--line);padding:10px 0}
+.go-row:first-of-type{border-top:0}
+.go-row.cur{background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:12px;padding:10px 8px;margin:0 -8px}
+.go-rh{display:flex;align-items:center;gap:10px;min-width:0}
+.go-no{flex:none;width:24px;text-align:center;color:var(--muted);font-size:14px}
+.go-rt{flex:1;min-width:0;display:flex;flex-direction:column}
+.go-rt b{font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.go-rt small{font-size:13px}
+.go-rb{flex:none;display:flex;gap:4px}
+.go-rb .btn{min-width:40px;padding:6px 0}
+.go-rb .btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.go-ed{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 0 34px}
+.go-sl{min-width:28px}
+.go-sv{min-width:52px;text-align:center}
+.go-save{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
+.go-save input{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface-2);color:var(--ink)}
+.go-cta{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom, 0px));z-index:4;padding:8px;border-radius:18px;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.go-cta .btn,.go-done{width:100%;min-height:56px;font-size:17px;font-weight:700;border-radius:14px;justify-content:center}
+.go-run{display:flex;flex-direction:column;gap:10px}
+.go-top{min-height:44px}
+.go-name{font-size:20px;line-height:1.3;margin:0;overflow-wrap:anywhere}
+.go-meta{margin:0;color:var(--muted);font-size:14px}
+.go-meta b{color:var(--ink)}
+.go-big{display:flex;align-items:baseline;justify-content:center;gap:8px;width:100%;min-height:150px;border:2px solid var(--accent);border-radius:22px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;font:inherit;padding:8px}
+.go-big b{font-size:104px;line-height:1;font-weight:700;letter-spacing:-.03em}
+.go-big small{font-size:18px;color:var(--muted)}
+.go-big:active{transform:scale(.985);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.go-hint{margin:-4px 0 0;text-align:center}
+.go-pm{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.go-pm>.btn{flex:none;min-width:72px;min-height:52px;font-size:18px;font-weight:700;touch-action:manipulation}
+.go-kg{justify-content:center}
+.go-c{margin-top:0;align-items:center}
+.go-more{position:relative}
+.go-more summary{list-style:none;min-width:44px;justify-content:center}
+.go-more summary::-webkit-details-marker{display:none}
+.go-more>.btns{position:absolute;right:0;bottom:calc(100% + 6px);z-index:5;flex-direction:column;align-items:stretch;min-width:180px;margin:0;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.go-rest{display:flex;flex-direction:column;align-items:center;padding:14px;border-radius:22px;background:var(--surface-2);border:1px solid var(--line)}
+.go-rest b{font-size:72px;line-height:1.05;font-weight:700}
+.go-rest small{color:var(--muted)}
+.go-rest.over{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--surface))}
+.go-rest.over b{color:var(--ok)}
+.go-ok{margin:0;color:var(--ok);font-weight:600;font-size:14px}
+.go-pend{border:1px solid var(--near);border-radius:14px;padding:12px;background:color-mix(in srgb,var(--near) 10%,transparent)}
+.go-sum{margin:0;padding-left:18px}
+@media (pointer:coarse),(max-width:600px){.go-rb .btn,.go-ed .btn,.go-c .btn,.go-save .btn,.go-top .btn{min-height:44px}.go-rb .btn{min-width:44px}}
+@media (max-width:374px){.go-rb{gap:2px}.go-rb .btn{min-width:40px}.go-big b{font-size:88px}.go-pm>.btn{min-width:60px}}
 /*@include work.css*/
 </style>
 
@@ -353,10 +411,11 @@ body[data-view="book"] .wrap{max-width:1120px}
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 교과서 = 첫 화면, 자세를 한 쪽씩 읽고 바로 그 자세로 운동 (2026-12-18) · 오늘 = 할 운동·세트·횟수 · 운동 = 위키 운동 사전 · 정보 정리 = 자세로 못 담은 볼트 위키 글 (2026-12-11 — 카메라는 자세 카드에서, 기록은 운동 화면 「내 기록」에서) -->
+<!-- 아래 탭: 교과서 = 첫 화면, 자세를 한 쪽씩 읽고 바로 그 자세로 운동 (2026-12-18) · 오늘 = 할 운동·세트·횟수 · 카운팅 = 가운데, 목록을 골라 바로 세기 (2026-12-24) · 운동 = 위키 운동 사전 · 정보 정리 = 자세로 못 담은 볼트 위키 글 (2026-12-11 — 카메라는 자세 카드에서, 기록은 운동 화면 「내 기록」에서) -->
 <nav id="tabbar" aria-label="화면">
   <a href="#book" data-v="book"><span aria-hidden="true">📖</span>교과서</a>
   <a href="#today" data-v="today"><span aria-hidden="true">☀︎</span>오늘</a>
+  <a href="#go" data-v="go"><span aria-hidden="true">🔢</span>카운팅<i class="go-dot" aria-hidden="true"></i></a>
   <a href="#ex" data-v="ex"><span aria-hidden="true">🗂</span>운동</a>
   <a href="#info" data-v="info"><span aria-hidden="true">📚</span>정보 정리</a>
 </nav>
@@ -376,6 +435,7 @@ body[data-view="book"] .wrap{max-width:1120px}
 /* 운동 자세 — 오늘 할 운동과 세트·횟수를 정하고, 자세를 골라 카메라(옆모습)로 매 반복 「맨 아래 자세」를 기준과 견줘 바로 듣고 본다 (2026-12-05 동욱
    「내가 오늘 어떤 운동을 할지. 횟수등을 체크하고 어떤 자세로 할지를 영상으로 피드백 받을 수 있는 어플이야」 · 「내 볼트의 정보에 기준해서」).
    정본은 볼트 위키 2_LLMWiki/wiki/신체 운동 페이지(page: 방법)의 「## 자세 기준 데이터」 yaml + 본문 + 사진 → 맥 동기화(볼트 .claude/scripts/pose_app.py)가 ps.data/main 으로. 자세 데이터가 없는 신체 글은 운동 정보 — 목록 ps.data/info · 본문 ps.info/<key>(열 때 서버에서 읽음).
+   🔢 카운팅(#go, 아래 탭 가운데 — pose-go.js): 목록(홈 계획 · 오늘 · 내 루틴 marks/woplans · ★ · 직접)을 골라 큰 숫자로 세고, 세트 완료마다 홈 기록 한 번(번호표 psGo).
    앱이 쓰는 것: checks/<날짜>.woPlan(오늘 운동 루틴 — 홈 「📋 계획」과 같은 칸) · checks/<날짜>.notes.workout(세트 체크 · 카메라 세트 → Brainy 홈 운동 기록, pose-cam.js toBrainy) · ps.plan/<날짜>(이 앱만 쓰는 운동별 기준 자세 · 목표 횟수) · ps.log/<id>(세트마다 반복 판정 — 맥이 볼트 「4_Outputs/운동 자세 앱/자세 기록.md」에 적는다) · ps.talk(같이 하기).
    카메라 영상은 이 기기 밖으로 나가지 않는다 — 뼈대 인식(MediaPipe Pose)도 브라우저 안. 저장하는 건 각도 숫자뿐. 운동·자세·각도·문구를 코드에 넣지 않는다. */
 let D = null, loaded = false, db = null, PLAN = null, LOGS = {}, planUnsub = null;
@@ -817,22 +877,31 @@ async function undoSet(ex){
   if (!confirm(`${ex} 마지막 세트(${setLab(e)})를 기록에서 뺄까요? Brainy 홈 운동 기록에서도 빠져요.`)) return;
   let rtMsg = "";
   try {
-    const ok = await homeDay((b, at) => {
-      const L = WOLOG.entries(b.notes.workout); let j = -1;
-      for (let k = L.length - 1; k >= 0; k--) if (L[k].raw == null && L[k].ex === ex) { j = k; break; }
-      if (j < 0) return false;
-      const x = L.splice(j, 1)[0], log = WOLOG.log(L); b.notes.workout = Object.assign({}, b.notes.workout, { sets: WOLOG.text(log), log });
-      const M = Array.isArray(b.psRt) ? b.psRt.slice() : [];
-      for (let k = M.length - 1; k >= 0; k--) { const q = M[k] || {};
-        if (q.ex !== x.ex || +q.kg !== +x.kg || +q.rep !== +x.rep || (x.at && q.at && q.at !== x.at)) continue;
-        M.splice(k, 1); const r = RT_LIST.find(y => y.id === q.rt);
-        if (r && !r.rec && +q.d > 0) { const c = RTN.addCount(b, r, -Math.floor(+q.d), at); b.routine = c.routine; b.routineCount = c.routineCount; rtMsg = ` · 습관 루틴 「${r.title}」 ${c.count}${r.goal ? "/" + r.goal : ""}${r.unit || "회"}`; }
-        break; }
-      if (M.length) b.psRt = M; else delete b.psRt;
-    });
+    const ok = await homeDay((b, at) => { const res = woDrop(b, at, ex); if (!res) return false; rtMsg = res.rtMsg; });
     delete WO_IN[ex]; safeRender();
     toast(ok ? `${ex} 마지막 세트를 뺐어요${rtMsg}` : "뺄 세트가 없어요");
   } catch (err) { toast(db ? "세트를 못 뺐어요. 연결을 확인해 주세요." : woWhy()); }
+}
+/* 세트 하나 내리기(날짜 문서 b 를 고친다) — 오늘 「세트 빼기」와 카운팅 「방금 세트 취소」가 같이 쓴다. 뺄 세트가 없으면 false
+   · want.sid(카운팅 번호표)를 주면 기록에 같은 번호표가 붙은 세트만 뺀다 — 못 찾으면(다른 날짜 · 이미 빠짐 · 번호표 없는 예전 기록) 아무것도 안 빼고 false.
+     같은 중량 · 횟수의 다른 세트를 대신 빼지 않는다 (2026-12-24 검수 「동값 두 세트에서 다른 세트 삭제」)
+   · want 가 없으면 그 이름의 마지막 세트
+   · 같이 내리는 것: 그 세트로 이 앱이 올린 습관 카운트(psRt 표 — 번호표가 있으면 번호표로만 짝지음) · 카운팅 번호표(psGo) */
+function woDrop(b, at, ex, want){
+  const L = WOLOG.entries(b.notes.workout), sid = want && want.sid ? String(want.sid) : ""; let j = -1, rtMsg = "";
+  if (want && !sid) return false;
+  for (let k = L.length - 1; k >= 0; k--) if (L[k].raw == null && L[k].ex === ex && (sid ? L[k].sid === sid : true)) { j = k; break; }
+  if (j < 0) return false;
+  const x = L.splice(j, 1)[0], log = WOLOG.log(L), xs = x.sid || ""; b.notes.workout = Object.assign({}, b.notes.workout, { sets: WOLOG.text(log), log });
+  const M = Array.isArray(b.psRt) ? b.psRt.slice() : [];
+  for (let k = M.length - 1; k >= 0; k--) { const q = M[k] || {};
+    if (xs ? q.sid !== xs : (q.sid || q.ex !== x.ex || +q.kg !== +x.kg || +q.rep !== +x.rep || (x.at && q.at && q.at !== x.at))) continue;
+    M.splice(k, 1); const r = RT_LIST.find(y => y.id === q.rt);
+    if (r && !r.rec && +q.d > 0) { const c = RTN.addCount(b, r, -Math.floor(+q.d), at); b.routine = c.routine; b.routineCount = c.routineCount; rtMsg = ` · 습관 루틴 「${r.title}」 ${c.count}${r.goal ? "/" + r.goal : ""}${r.unit || "회"}`; }
+    break; }
+  if (M.length) b.psRt = M; else delete b.psRt;
+  if (xs && Array.isArray(b.psGo)) { const Q = b.psGo.filter(q => !q || q.sid !== xs); if (Q.length) b.psGo = Q; else delete b.psGo; }
+  return { x, rtMsg };
 }
 function woRowHtml(r, i, next){
   const ex = r.ex, k = esc(ex), R = rowOf(ex), pe = R.e, it = R.it, es = woSetsOf(ex), v = woIn(ex), dis = WO_BUSY || !woReady() ? " disabled" : "";
@@ -1327,23 +1396,25 @@ const route = () => { const h = decodeURIComponent((location.hash || "#book").sl
   if (a[0] === "ex" && a.length > 3 && a[a.length - 2] === "f") return { v: "ex", name: a.slice(1, -2).join("/"), form: a[a.length - 1] };   // #ex/<운동>/f/<자세>
   if (a[0] === "ex" && a[1]) return { v: "ex", name: a.slice(1).join("/") };
   if (a[0] === "log" && a[1]) return { v: "log", ex: a.slice(1).join("/") };
+  if (a[0] === "go" && a[1] === "cam") return { v: "cam", go: true };   // #go/cam — 카운팅 지금 세트를 카메라로
   if (a[0] === "cam" && a[1] === "rt" && a[2]) return { v: "cam", rt: a.slice(2).join("/") };
   if (a[0] === "cam" && a[1] === "x") return { v: "cam", ex: a[2] || "", form: a[3] || "" };
   if (a[0] === "cam" && a[1]) return { v: "cam", item: a[1] };
-  return { v: ["today", "ex", "cam", "log", "info"].includes(a[0]) ? a[0] : "book" }; };
+  return { v: ["today", "go", "ex", "cam", "log", "info"].includes(a[0]) ? a[0] : "book" }; };
 document.addEventListener("input", ev => { const wi = ev.target && ev.target.dataset && ev.target.dataset.woin;
   if (wi) { const i = wi.indexOf("|"), kind = wi.slice(0, i), ex = wi.slice(i + 1); WO_IN[ex] = Object.assign({}, woIn(ex), { [kind]: ev.target.value }); return; } });
 document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.classList && d.classList.contains("wo-more")) WO_MORE[d.dataset.woex] = d.open; }, true);
 document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value; const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); } });
 function render(){
   const r = route(), main = document.getElementById("view");
-  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.v === "cam" || r.v === "log" ? "ex" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.go ? "go" : r.v === "cam" || r.v === "log" ? "ex" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면(카운팅에서 연 카메라는 카운팅)
+  goBadge();
   document.body.dataset.view = r.v;   // 교과서는 넓은 화면에서 목차 · 본문 두 칸
   if (r.v !== "cam") CAM.stop();
   if (r.v === "cam") { CAM.show(main, r); return; }
   migrateFav();
   const y = render.v === location.hash ? window.scrollY : 0;
-  main.innerHTML = r.v === "book" ? renderBook(r) : r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : renderToday();
+  main.innerHTML = r.v === "book" ? renderBook(r) : r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : r.v === "go" ? renderGo() : renderToday();
   WT.mount();
   if (r.v === "book") bookScroll();
   if (render.v === location.hash) window.scrollTo(0, y);
@@ -1354,7 +1425,8 @@ function render(){
 const typing = () => { const a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !(route().v === "cam"); };
 function safeRender(){ if (typing()) { safeRender.wait = true; return; } if (route().v === "cam") { CAM.refresh(); return; } render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.wait && !typing()) { safeRender.wait = false; render(); } }, 50));
-window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; window.scrollTo(0, 0); render(); if (db && route().v === "today" && !WO_BUSY) loadRoutines(); });   /* 홈에서 바꾼 루틴 · 세트를 오늘 화면에 다시 */
+window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; window.scrollTo(0, 0); render(); const v = route().v;
+  if (db && (v === "today" || v === "go") && !WO_BUSY) loadRoutines(); if (db && v === "go") goLoadLists(); });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
 
 document.addEventListener("change", ev => {
   if (ev.target.id === "a-ex") { const s = document.getElementById("a-form"); if (s) s.innerHTML = formOpts(exOf(ev.target.value)); }
@@ -1365,6 +1437,7 @@ document.addEventListener("submit", ev => {
 });
 document.addEventListener("click", ev => {
   const t = ev.target;
+  if (t.closest && route().v === "go" && goClick(t)) return;   // 🔢 카운팅 화면 단추 (pose-go.js)
   const z = t.closest && t.closest("[data-zoom]");
   if (z) { const d = document.createElement("div"); d.id = "zoom"; d.innerHTML = `<img src="${esc(z.src)}" alt="${esc(z.alt)}">`; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); return; }
   const xv = t.closest && t.closest("[data-exview]");
@@ -1482,12 +1555,20 @@ document.addEventListener("click", ev => {
   set();
 })();
 
+/*@include pose-go.js*/
+
 /* 다른 부분(카메라 pose-cam.js · Brainy 연결 pose-brainy.js)이 쓰는 창구 */
 window.PS_APP = { dayKey, data: () => D, plan: () => PLAN, logs: () => LOGS, route, exOf, formOf, itemOf, judge, tgtHtml, render, db: () => db, uid, imgOf,
   todayRows: woRows, todayRow: (name, form) => woRows().find(r => r.ex === camRowName(name, form)) || null, todaySets: ex => woSetsOf(ex).map(setLab),
   rowKey, camRowName, todayItem: ex => extraOf(ex),
   pref: () => PREF, exOptions, partOf, partLab, byPart, vexs, vforms, camForm, isFav, isFF, favForms, descHtml, camKeys, driver, CAMK, PRAISE, angWord,
-  rtList: () => RT_LIST, rtCustom, rtOf, rtCountOf, rtDay: () => RT_DAY, rtReady: () => RT_READY, setRtDay: b => { RT_DAY = b; RT_DAY_KEY = dayKey(); }, loadRoutines };
+  rtList: () => RT_LIST, rtCustom, rtOf, rtCountOf, rtDay: () => RT_DAY, rtReady: () => RT_READY, setRtDay: b => { RT_DAY = b; RT_DAY_KEY = dayKey(); }, loadRoutines,
+  /* 🔢 카운팅 세션 — 카메라(#go/cam)가 지금 세트에 붙는다 */
+  goCur: () => { const r = G.run, it = r && r.phase === "count" && !r.pend && goItemOf(r.cur); if (!it) return null; const P = goPose(it); return Object.assign({}, it, { ex: P.e ? P.e.name : "", form: it.form || P.form, setNo: goDoneOf(it.id).length + 1 }); },
+  goCam: () => ({ count: G.run ? G.run.count : 0, reps: (G.run && G.run.cam) || [] }),
+  goCamSet: (n, reps) => { const r = G.run; if (!r || r.phase !== "count" || r.pend) return; r.count = Math.max(0, Math.min(999, n)); r.cam = reps.slice(0, r.count); goSave(); },
+  goKg: v => { const it = G.run && goItemOf(G.run.cur); if (it) { it.kg = goClampKg(v); goSave(); } },
+  goHabit: it => goHabit(it), goDone: form => goDone(form), goBusy: () => GO_BUSY || !!WO_BUSY, goState: () => G };
 </script>
 <script>
 /*@include pose-cam.js*/
@@ -1509,8 +1590,8 @@ async function init(){
   db.doc("ps.data/info").onSnapshot(s => { INFO = s.exists ? s.data() : null; safeRender(); }, () => {});
   db.doc("ps.pref/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) PREF = Object.assign({ hidden: [] }, v); safeRender(); }, () => {});
   listenPlan(); setInterval(listenPlan, 60000);   // 자정이 지나면 새 날
-  loadRoutines();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) loadRoutines(); });
+  loadRoutines(); goLoadLists();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); if (route().v === "go") goLoadLists(); } });
   db.collection("ps.log").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); LOGS = m; if (route().v !== "cam") safeRender(); }   /* 내 기록은 오늘 · 운동 화면에도 뜬다 */, () => {});
 }
 init();

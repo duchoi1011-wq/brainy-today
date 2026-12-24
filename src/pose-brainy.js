@@ -30,6 +30,8 @@
         L.push("- " + r.ex + " 목표 " + r.sets + "세트" + (it && it.reps ? "×" + it.reps + "회" : "") + " — 기록 " + r.done + "세트" + (r.done ? ": " + a.todaySets(r.ex).join(", ") : ""));
       });
       if (!R.length) L.push("- 아직 정한 운동 없음");
+      var g = a.goState && a.goState(), gr = g && g.run;   // 🔢 카운팅 세션 (이 기기 ps.go — 기록은 세트 완료 때만 notes.workout)
+      if (g && g.items.length) L.push("## 카운팅 탭 목록" + (g.name ? " 「" + g.name + "」" : "") + (gr ? (gr.phase === "end" ? " — 세션 끝" : " — 세는 중 (" + (gr.phase === "rest" ? "쉬는 시간" : "지금 " + gr.count + "회") + ")") : " — 시작 전") + "\n" + g.items.map(function (x) { return "- " + x.key + " " + x.sets + "세트 × " + (x.reps ? x.reps + "회" : "자유") + (x.kg ? " · " + x.kg + "kg" : "") + (gr ? " — 완료 " + ((gr.done[x.id] || []).length) + "세트" : ""); }).join("\n"));
       var logs = Object.keys(a.logs()).map(function (k) { return a.logs()[k]; }).sort(function (x, y) { return String(y.at).localeCompare(String(x.at)); }).slice(0, 8);
       if (logs.length) {
         L.push("## 최근 카메라 세트 (반복마다 가장 굽힌 순간의 각도 · 판정)");
@@ -41,8 +43,8 @@
       return L.join("\n");
     },
     tools: [
-      { name: "ps_open", description: "운동 자세 앱 화면을 연다. view: book(교과서 — 첫 화면, name 이 있으면 그 운동 첫 자세) · today(오늘) · ex(운동 사전 — name 이 있으면 그 운동) · cam(카메라 고르기) · log(기록).",
-        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["book", "today", "ex", "cam", "log"] }, name: { type: "string" } }, required: ["view"] },
+      { name: "ps_open", description: "운동 자세 앱 화면을 연다. view: book(교과서 — 첫 화면, name 이 있으면 그 운동 첫 자세) · today(오늘) · go(카운팅 — 목록 골라 세기) · ex(운동 사전 — name 이 있으면 그 운동) · cam(카메라 고르기) · log(기록).",
+        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["book", "today", "go", "ex", "cam", "log"] }, name: { type: "string" } }, required: ["view"] },
         execute: function (i) { location.hash = i.view + ((i.view === "ex" || i.view === "book") && i.name ? "/" + encodeURIComponent(i.name) : ""); return i.view; } }
     ]
   };

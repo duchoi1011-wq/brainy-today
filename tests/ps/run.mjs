@@ -4,7 +4,9 @@
    돌리기: node tests/ps/run.mjs        (한 가지만: node tests/ps/run.mjs 3)
    1 첫 화면 = 교과서(폰 390) · 2 앞뒤 쪽 · 읽던 쪽 이어 읽기 · 3 이 자세로 운동 → 카메라 화면(카메라 안 켬) · 4 ＋오늘 · ★ 저장
    5 기존 탭(오늘 · 운동 · 정보 정리 · 기록 · 운동 화면) 그대로 · 6 맥 1280 두 칸 · 7 없는 쪽 · 사진 없는 쪽 · 9 머리말 × 공통 이동(뒤 · 앞 · ⌂) × 받침 묶음 — 320~1280 · 터치 · 홈 하나 · 맥 목차
-   10 습관 루틴 · 11 오늘 운동 루틴(홈 woPlan · 세트 체크) · 12 같은 운동 두 자세 따로(루틴 · 세트 · 다시 열기 · 카메라 · 홈 단독 줄 · 세트 빼기 습관 카운트) · 8 콘솔 오류 0 */
+   10 습관 루틴 · 11 오늘 운동 루틴(홈 woPlan · 세트 체크) · 12 같은 운동 두 자세 따로(루틴 · 세트 · 다시 열기 · 카메라 · 홈 단독 줄 · 세트 빼기 습관 카운트)
+   13 🔢 카운팅 탭(#go — 가운데 탭 · 목록 고르기 · 원본 그대로 · 목록만으론 기록 0 · 이름 저장 · 큰 숫자 · 다시 열기 · 목표 넘어도 계속 · 세트 완료 한 번 · 쉬는 시간 · 취소 · 번호표 중복 막기 · 카메라 이어 세기) · 8 콘솔 오류 0
+   SHOT=폴더 를 주면 13 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -76,7 +78,7 @@ await test(1, "첫 화면 = 교과서 (폰 390)", async () => {
       ctaIn: c.top >= 0 && c.bottom <= t.top + 1, ctaTxt: cta.textContent, imgTop: img ? img.getBoundingClientRect().top : 9999, ih: innerHeight,
       read: !!document.querySelector('.bk-read [data-learnpick], .bk-read[data-learnpick]'), coach: !!document.querySelector('.bk-read .coach'), cur: document.querySelector('.bk-cur').textContent }; })()`);
   ok(r.tab === "book", "켜진 탭 " + r.tab);
-  ok(JSON.stringify(r.tabs.slice(0, 4)) === JSON.stringify(["book", "today", "ex", "info"]), "탭 " + r.tabs);
+  ok(JSON.stringify(r.tabs) === JSON.stringify(["book", "today", "go", "ex", "info"]), "탭 " + r.tabs);
   ok(await title() === "풀 스쿼트", "첫 쪽(★ 자세) " + await title());
   ok(r.sw <= r.iw, `가로 넘침 ${r.sw}>${r.iw}`);
   ok(r.ctaIn, "아래 고정 단추가 탭 줄 위 첫 화면 안에 없음");
@@ -395,6 +397,206 @@ await test(12, "같은 운동 두 자세 — 따로 루틴 · 세트(다른 kg �
   await waitFor(`document.querySelector('[data-woundo="${A}"]') && !document.querySelector('[data-woundo="${A}"][disabled]')`, 6000, "자세 A 세트 빼기");
   await ev(`document.querySelector('[data-woundo="${A}"]').click(), true`);
   await until(`/^런지 · 맨 아래 자세 12kg 8$/m.test(b.notes.workout.sets) && b.routineCount["r-lunge"] === 23`, "홈 세트 빼기 → 습관 그대로 23");
+});
+await test(13, "🔢 카운팅 탭 — 가운데 탭 · 목록 고르기(원본 그대로 · 기록 0) · 이름 저장 · 큰 숫자 · 다시 열기 · 목표 넘어 계속 · 세트 완료 한 번 · 쉬는 시간 · 취소 · 번호표 · 카메라 이어 세기", async () => {
+  await size(390, 844);
+  await go("#book", { fresh: true });
+  const W1 = { id: "w1", name: "하체 A", items: [{ ex: "스쿼트 · 풀 스쿼트", sets: 2, reps: 5, kg: 20 }, { ex: "런지 · 백 런지", sets: 1 }], at: "" };
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}"), k = "checks/" + PS_APP.dayKey(), now = new Date().toISOString();
+    d[k] = { data: { date: PS_APP.dayKey(), items: {}, notes: { journal: { text: "홈에서 쓴 글" } }, woPlan: { items: [{ ex: "런지 · 맨 아래 자세", sets: 2 }, { ex: "벤치프레스", sets: 1 }], name: "", src: "", startedAt: "", at: "" } }, updated_at: now };
+    d["marks/routines"] = { data: { list: [{ id: "r-lunge", title: "런지 습관", days: [], goal: 100, unit: "회", poseEx: "런지" }], recSeeded: true }, updated_at: now };
+    d["marks/woplans"] = { data: { list: [${JSON.stringify(W1)}], updatedAt: "2026-12-20T00:00:00Z" }, updated_at: now };
+    d["ps.pref/main"] = { data: { ffav: ["런지|맨 아래 자세", "스쿼트|풀 스쿼트", "덤벨 컬|스탠딩 컬"], hidden: [] }, updated_at: now };
+    localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
+  await go("#book");
+  const day = () => ev(`(JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data || {}`);
+  const until = (cond, what) => waitFor(`(() => { const b = (JSON.parse(localStorage.getItem("__fakedb") || "{}")["checks/" + PS_APP.dayKey()] || {}).data; return !!b && (${cond}); })()`, 5000, what);
+  const shot = async n => { if (!process.env.SHOT) return; const r = await P.send("Page.captureScreenshot", { format: "png" }); (await import("node:fs")).writeFileSync(join(process.env.SHOT, n + ".png"), Buffer.from(r.data, "base64")); };
+  const click = sel => ev(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) throw new Error("없음 ${sel.replace(/"/g, "")}"); b.click(); return true; })()`);
+  const rows = () => ev(`[...document.querySelectorAll('.go-row .go-rt b')].map(b => b.textContent)`);
+  const st = () => ev(`PS_APP.goState()`);
+  /* 1. 가운데 탭 — 첫 화면(스크롤 없이) 아래 줄 가운데 */
+  const t = await ev(`(() => { const a = document.querySelector('#tabbar a[data-v="go"]'), r = a.getBoundingClientRect(), L = [...document.querySelectorAll('#tabbar a')].map(x => x.dataset.v);
+    return { L, mid: Math.abs((r.left + r.right) / 2 - innerWidth / 2), bottom: r.bottom, ih: innerHeight, h: r.height, txt: a.textContent }; })()`);
+  ok(t.L[2] === "go" && t.L.length === 5, "탭 차례 " + t.L);
+  ok(t.mid < 12 && t.bottom <= t.ih && t.h >= 44 && /카운팅/.test(t.txt), "가운데 카운팅 탭 " + JSON.stringify(t));
+  await click('#tabbar a[data-v="go"]');
+  await waitFor(`location.hash === "#go" && document.querySelector('[data-gouse="r:w1"]') && document.querySelector('[data-gouse="plan"]')`, 6000, "카운팅 첫 화면 · 목록 고르기 칩");
+  const f = await ev(`(() => { const c = document.querySelector('[data-gouse="r:w1"]').getBoundingClientRect(), tb = document.getElementById('tabbar').getBoundingClientRect();
+    return { in: c.bottom <= tb.top && c.top >= 0, on: document.querySelector('#tabbar a.on').dataset.v, sw: document.documentElement.scrollWidth, iw: innerWidth }; })()`);
+  ok(f.in && f.on === "go" && f.sw <= f.iw, "목록 칩이 첫 화면에 · 켜진 탭 " + JSON.stringify(f));
+  await shot("go-1-first");
+  /* 2. 내 루틴 불러오기 → 목록(사본) · ✏ 세트 · 목표 고치기 — 원본 marks/woplans 는 그대로 */
+  await click('[data-gouse="r:w1"]');
+  await waitFor(`document.querySelectorAll('.go-row').length === 2`, 3000, "하체 A 두 줄");
+  ok(JSON.stringify(await rows()) === JSON.stringify(["스쿼트 · 풀 스쿼트", "런지 · 백 런지"]), "불러온 목록 " + await rows());
+  ok(await ev(`document.querySelector('.go-row').textContent.includes('2세트 × 5회 · 20kg')`), "목표 · 중량 이어 받음 " + await ev(`document.querySelector('.go-row').textContent`));
+  const id0 = (await st()).items[0].id;
+  await click(`[data-goopen="${id0}"]`);
+  await click(`[data-goed="sets|${id0}|1"]`); await click(`[data-goed="reps|${id0}|1"]`);
+  let g = await st();
+  ok(g.items[0].sets === 3 && g.items[0].reps === 6 && g.items[0].kg === 20, "✏ 세트 3 · 목표 6 " + JSON.stringify(g.items[0]));
+  ok(JSON.stringify((await fdb())["marks/woplans"].data.list[0]) === JSON.stringify(W1), "원본 루틴이 바뀜");
+  /* 3. ★ 여러 개 담기 · 직접 추가(위키에 없는 이름, 목표 비움 = 자유) · 순서 · 빼기 */
+  await click('[data-go="pfav"]');
+  await waitFor(`document.querySelectorAll('[data-gopick]').length === 3`, 3000, "★ 고르기 세 자세");
+  await ev(`(() => { ["런지|맨 아래 자세", "덤벨 컬|스탠딩 컬"].forEach(k => document.querySelector('[data-gopick="' + k + '"]').click()); return true; })()`);
+  ok(await ev(`document.querySelector('[data-go="pickadd"]').textContent`) === "고른 2개 담기", "고른 수");
+  await click('[data-go="pickadd"]');
+  await waitFor(`document.querySelectorAll('.go-row').length === 4`, 3000, "★ 둘 담김");
+  await click('[data-go="padd"]');
+  await ev(`(() => { const i = document.getElementById('go-free'); i.value = "플랭크"; document.querySelector('#go-addf button[type=submit]').click(); return true; })()`);
+  await waitFor(`document.querySelectorAll('.go-row').length === 5`, 3000, "직접 추가");
+  g = await st();
+  const pl = g.items.find(x => x.key === "플랭크");
+  ok(pl && pl.reps === 0 && !pl.ex && pl.sets === 3, "직접 추가 = 자유 카운트 " + JSON.stringify(pl));
+  ok(g.items.find(x => x.key === "런지 · 맨 아래 자세").ex === "런지", "★ 자세 줄 = 운동 이어짐");
+  const want = (await rows()).slice(); want.splice(3, 2, want[4], want[3]);
+  await click(`[data-goed="up|${pl.id}|0"]`);
+  ok(JSON.stringify(await rows()) === JSON.stringify(want), "↑ 한 칸 " + await rows());
+  const cu = g.items.find(x => x.key === "덤벨 컬 · 스탠딩 컬");
+  await click(`[data-goed="del|${cu.id}|0"]`);
+  await waitFor(`document.querySelectorAll('.go-row').length === 4`, 3000, "빼기");
+  const order = await rows(), want2 = want.filter(x => x !== "덤벨 컬 · 스탠딩 컬");
+  ok(JSON.stringify(order) === JSON.stringify(want2) && order.includes("런지 · 맨 아래 자세") && order[3] !== undefined, "순서 · 빼기 " + order);
+  /* 4. 목록만 담았을 땐 기록 0 */
+  let b = await day();
+  ok(!b.notes.workout && !b.psGo && !b.items.workout && b.notes.journal.text === "홈에서 쓴 글", "목록만으로 기록이 생김 " + JSON.stringify(b.notes));
+  /* 5. 이름 붙여 내 루틴으로 저장 — 새 줄 하나 · 원래 줄 그대로 · 목표 횟수 · 중량 같이 */
+  await ev(`(() => { const i = document.getElementById('go-name'); i.value = "하체 B"; return true; })()`);
+  await click('[data-go="savelist"]');
+  await waitFor(`(JSON.parse(localStorage.getItem("__fakedb"))["marks/woplans"].data.list || []).length === 2`, 4000, "내 루틴 저장");
+  const wl = (await fdb())["marks/woplans"].data.list;
+  ok(JSON.stringify(wl[0]) === JSON.stringify(W1), "기존 루틴이 바뀜 " + JSON.stringify(wl[0]));
+  ok(wl[1].name === "하체 B" && JSON.stringify(wl[1].items) === JSON.stringify(order.map(k => k === "스쿼트 · 풀 스쿼트" ? { ex: k, sets: 3, reps: 6, kg: 20 } : k === "런지 · 백 런지" ? { ex: k, sets: 1 } : { ex: k, sets: 3 })), "새 루틴 " + JSON.stringify(wl[1]));
+  await waitFor(`document.querySelector('[data-gouse="r:${wl[1].id}"]')`, 3000, "저장한 루틴 칩");
+  await shot("go-2-list");
+  /* 6. 시작 → 큰 숫자 · ±1 · 세트 완료가 폰 첫 화면 안 */
+  await click('[data-go="start"]');
+  await waitFor(`document.getElementById('go-n')`, 3000, "세는 화면");
+  const L1 = await ev(`(() => { const tb = document.getElementById('tabbar').getBoundingClientRect(), q = s => document.querySelector(s).getBoundingClientRect();
+    return { big: q('.go-big').height, done: q('[data-go="done"]').bottom <= tb.top, inc: q('.go-pm [data-go="inc"]').height, dec: q('[data-go="dec"]').height, sw: document.documentElement.scrollWidth, iw: innerWidth, name: document.querySelector('.go-name').textContent, meta: document.querySelector('.go-meta').textContent }; })()`);
+  ok(L1.done && L1.big >= 120 && L1.inc >= 44 && L1.dec >= 44 && L1.sw <= L1.iw, "세는 화면 배치 " + JSON.stringify(L1));
+  ok(L1.name === "스쿼트 · 풀 스쿼트" && /세트 1\/3/.test(L1.meta) && /목표 6회/.test(L1.meta), "지금 운동 · 세트 " + JSON.stringify(L1));
+  /* 7. 큰 숫자 7번 — 목표 6을 넘어도 저절로 안 끝남 · 기록 0 */
+  for (let i = 0; i < 7; i++) await click('.go-big');
+  ok(await ev(`document.getElementById('go-n').textContent`) === "7" && /목표 6회 닿았어요/.test(await ev(`document.getElementById('go-hint').textContent`)), "7회 · 목표 넘음 안내");
+  ok((await st()).run.phase === "count" && !(await day()).notes.workout, "목표에 닿아 저절로 끝나거나 기록됨");
+  await shot("go-3-count");
+  /* 8. 다시 열기 · 다른 탭 다녀오기 — 7 그대로, 탭에 7 */
+  await go("#go");
+  await waitFor(`document.getElementById('go-n') && document.getElementById('go-n').textContent === "7"`, 4000, "다시 열어도 7");
+  await click('#tabbar a[data-v="today"]'); await sleep(200);
+  ok(await ev(`document.querySelector('#tabbar a[data-v="go"] .go-dot').textContent`) === "7", "다른 탭에서 카운팅 표시 7");
+  await click('#tabbar a[data-v="go"]');
+  await waitFor(`document.getElementById('go-n') && document.getElementById('go-n').textContent === "7"`, 3000, "탭 다녀와도 7");
+  await click('[data-go="dec"]'); await click('.go-pm [data-go="inc"]');
+  ok(await ev(`document.getElementById('go-n').textContent`) === "7", "−1 · ＋1");
+  /* 9. 세트 완료 — 두 번 눌러도 기록 한 번 · 번호표 · 홈 다른 칸 그대로 */
+  await waitFor(`!document.querySelector('[data-go="done"][disabled]')`, 4000, "세트 완료 단추");
+  await ev(`(() => { const d = document.querySelector('[data-go="done"]'); d.click(); d.click(); return true; })()`);
+  await until(`/^스쿼트 · 풀 스쿼트 20kg 7$/m.test(((b.notes || {}).workout || {}).sets || "")`, "세트 완료 → 홈 운동 기록");
+  await waitFor(`document.getElementById('go-left')`, 3000, "쉬는 시간");
+  await sleep(300);
+  b = await day();
+  ok(b.notes.workout.log.length === 1 && b.psGo.length === 1 && b.items.workout === true && b.notes.journal.text === "홈에서 쓴 글", "한 번만 · 다른 칸 그대로 " + JSON.stringify(b.notes.workout) + JSON.stringify(b.psGo));
+  ok(!b.routineCount || !b.routineCount["r-lunge"], "스쿼트 세트가 런지 습관에 더해짐");
+  ok(/다음: 스쿼트 · 풀 스쿼트 2\/3세트/.test(await ev(`document.querySelector('.go-run').textContent`)), "쉬는 시간 · 다음 세트 안내");
+  await shot("go-4-rest");
+  /* 10. 다음 세트 → 다음 운동(런지 · 백 런지) 5회 → 연결된 런지 습관 +5 한 번 */
+  await click('[data-go="nextset"]');
+  await waitFor(`document.getElementById('go-n') && /세트 2\\/3/.test(document.querySelector('.go-meta').textContent)`, 3000, "2세트째 0부터");
+  ok(await ev(`document.getElementById('go-n').textContent`) === "0", "새 세트 0");
+  await click('[data-go="skip"]');
+  await waitFor(`document.querySelector('.go-name').textContent === "런지 · 백 런지"`, 3000, "다음 운동");
+  for (let i = 0; i < 5; i++) await click('.go-pm [data-go="inc"]');
+  await click('[data-go="done"]');
+  await until(`/^런지 · 백 런지 5$/m.test(b.notes.workout.sets) && b.routineCount && b.routineCount["r-lunge"] === 5`, "런지 세트 · 습관 +5 한 번");
+  await waitFor(`document.getElementById('go-left')`, 3000, "쉬는 시간 2");
+  b = await day();
+  ok(b.psRt.length === 1 && b.psGo.length === 2, "습관 표 · 번호표 " + JSON.stringify([b.psRt, b.psGo]));
+  /* 11. 방금 세트 취소 → 기록 · 습관 · 번호표 내림, 5회로 다시 세는 화면 */
+  await click('[data-go="undo"]');
+  await until(`!/백 런지/.test(b.notes.workout.sets) && !(b.routineCount || {})["r-lunge"] && b.psGo.length === 1 && !(b.psRt || []).length`, "취소 → 기록 · 습관 · 번호표 내림");
+  await waitFor(`document.getElementById('go-n') && document.getElementById('go-n').textContent === "5" && document.querySelector('.go-name').textContent === "런지 · 백 런지"`, 3000, "취소한 세트 다시 세기 5");
+  /* 11-1. 동값 두 세트 · 중복 취소 — 번호표가 같은 세트만 빼고, 못 찾으면 아무것도 안 뺀다 (2026-12-24 검수) */
+  const dv = await ev(`(() => { const E = "스쿼트 · 시험", mk = () => { const L = [{ ex: E, kg: 20, rep: 10, at: "09:00", sid: "gA" }, { ex: E, kg: 20, rep: 10, at: "09:05", sid: "gB" }, { ex: E, kg: 20, rep: 10, at: "09:09" }], log = WOLOG.log(L);
+      return { notes: { workout: { sets: WOLOG.text(log), log } }, psGo: [{ sid: "gA", ex: E, kg: 20, rep: 10 }, { sid: "gB", ex: E, kg: 20, rep: 10 }], psRt: [{ ex: E, kg: 20, rep: 10, at: "09:00", rt: "x", d: 10, sid: "gA" }, { ex: E, kg: 20, rep: 10, at: "09:05", rt: "x", d: 10, sid: "gB" }] }; };
+    const sids = b => b.notes.workout.log.map(x => x.sid || "-").join(","), at = new Date().toISOString(), b = mk();
+    const r1 = !!woDrop(b, at, E, { kg: 20, rep: 10, sid: "gA" }), s1 = sids(b), go1 = b.psGo.map(x => x.sid).join(","), rt1 = b.psRt.map(x => x.sid).join(",");
+    const before = JSON.stringify(b), r2 = woDrop(b, at, E, { kg: 20, rep: 10, sid: "gA" }), same2 = JSON.stringify(b) === before;
+    const c = mk(), r3 = woDrop(c, at, E, { kg: 20, rep: 10, sid: "gZ" }), same3 = JSON.stringify(c) === JSON.stringify(mk()), r4 = woDrop(c, at, E, { kg: 20, rep: 10 }), same4 = JSON.stringify(c) === JSON.stringify(mk());
+    const t = mk(); const kept = WOLOG.entries(t.notes.workout, E + " 20kg 10 10 10").map(x => x.sid || "-").join(",");
+    const u = mk(), r5 = !!woDrop(u, at, E), u5 = sids(u); const u2 = mk(); u2.notes.workout.log.pop(); u2.notes.workout.sets = WOLOG.text(u2.notes.workout.log); woDrop(u2, at, E);
+    return { r1, s1, go1, rt1, r2, same2, r3, same3, r4, same4, kept, r5, u5, go5: (u.psGo || []).length, go6: (u2.psGo || []).map(x => x.sid).join(","), rt6: (u2.psRt || []).map(x => x.sid).join(",") }; })()`);
+  ok(dv.r1 && dv.s1 === "gB,-" && dv.go1 === "gB" && dv.rt1 === "gB", "동값 두 세트 중 번호표 gA 만 빠져야 " + JSON.stringify(dv));
+  ok(dv.r2 === false && dv.same2, "같은 번호표 두 번 취소에 다른 세트가 빠짐 " + JSON.stringify(dv));
+  ok(dv.r3 === false && dv.same3 && dv.r4 === false && dv.same4, "없는 번호표 · 번호표 없는 취소에 기록이 바뀜 " + JSON.stringify(dv));
+  ok(dv.kept === "gA,gB,-", "글을 다시 읽어도 번호표 유지 " + JSON.stringify(dv));
+  ok(dv.r5 && dv.u5 === "gA,gB" && dv.go5 === 2 && dv.go6 === "gA" && dv.rt6 === "gA", "오늘 「세트 빼기」 — 번호표 세트를 빼면 그 psGo · psRt 만 정리 " + JSON.stringify(dv));
+  /* 12. 저장 중 꺼짐 흉내 — 서버엔 들어간 번호표가 남은 세트: 다시 열면 읽기만 해서 완료로 맞춤(새로 안 씀) · 같은 번호표 다시 보내도 dup */
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb")), k = "checks/" + PS_APP.dayKey(), x = d[k].data, L = WOLOG.entries(x.notes.workout);
+    L.push({ ex: "런지 · 백 런지", kg: 0, rep: 5, at: "10:00", sid: "gCRASH" }); const log = WOLOG.log(L); x.notes.workout = { sets: WOLOG.text(log), log }; x.psGo.push({ sid: "gCRASH", ex: "런지 · 백 런지", kg: 0, rep: 5, at: "10:00" });
+    d[k].updated_at = new Date().toISOString(); localStorage.setItem("__fakedb", JSON.stringify(d));
+    const G = JSON.parse(localStorage.getItem("ps.go")), it = G.items.find(i => i.key === "런지 · 백 런지");
+    G.run.pend = { sid: "gCRASH", id: it.id, key: it.key, rep: 5, kg: 0, form: "백 런지", cam: [], at: new Date().toISOString() }; localStorage.setItem("ps.go", JSON.stringify(G)); return true; })()`);
+  await go("#go");
+  await waitFor(`document.getElementById('go-left') && PS_APP.goState().run.pend === null`, 6000, "다시 열면 번호표 확인 → 완료로");
+  b = await day();
+  ok((b.notes.workout.log.filter(x => x.ex === "런지 · 백 런지").length === 1) && b.psGo.length === 2, "번호표 있는 세트를 또 씀 " + JSON.stringify(b.notes.workout.log));
+  const dup = await ev(`CAM.toBrainy(PS_APP.db(), "런지 · 백 런지", 0, 5, "r-lunge", "gCRASH")`);
+  ok(dup.ok && dup.dup, "같은 번호표 다시 보냄 " + JSON.stringify(dup));
+  b = await day();
+  ok(b.notes.workout.log.length === 2 && !(b.routineCount || {})["r-lunge"], "dup 인데 기록 · 습관이 오름 " + JSON.stringify([b.notes.workout.log, b.routineCount]));
+  /* 13. 카메라 이어 세기 — 손으로 2 → 카메라 3 = 5, 「세트 완료」는 세션 길로 한 번 (판정 기록 ps.log · 습관 +5) */
+  await click('[data-go="nextset"]');
+  await waitFor(`document.querySelector('.go-name')`, 3000, "다음 운동");
+  for (let i = 0; i < 3 && await ev(`document.querySelector('.go-name').textContent`) !== "런지 · 맨 아래 자세"; i++) { await click('[data-go="skip"]'); await sleep(100); }
+  ok(await ev(`document.querySelector('.go-name').textContent`) === "런지 · 맨 아래 자세", "다음 운동 런지 맨 아래");
+  await click('.go-big'); await click('.go-big');
+  await click('a[href="#go/cam"]');
+  await waitFor(`document.getElementById('csave') && document.getElementById('hn')`, 5000, "카운팅 카메라 화면");
+  const c0 = await ev(`({ save: document.getElementById('csave').textContent, hn: document.getElementById('hn').textContent, on: document.querySelector('#tabbar a.on').dataset.v, back: document.querySelector('#camhead a').getAttribute('href'), form: document.getElementById('cform').value, gum: window.__gum })`);
+  ok(/세트 완료/.test(c0.save) && c0.hn === "2" && c0.on === "go" && c0.back === "#go" && c0.form === "맨 아래 자세" && c0.gum === 0, "카메라 = 세션 지금 세트 " + JSON.stringify(c0));
+  await ev(`(() => { for (let i = 0; i < 3; i++) CAM._rep({ fk: 90, rk: 92, kn: 90, tr: 8, el: 170 }); return true; })()`);
+  ok(await ev(`document.getElementById('hn').textContent`) === "5" && (await st()).run.count === 5, "카메라가 손으로 센 것에 이어 셈");
+  await click('#csave');
+  await until(`/^런지 · 맨 아래 자세 5$/m.test(b.notes.workout.sets) && b.routineCount["r-lunge"] === 5`, "카메라 세트 완료 → 기록 · 습관 한 번");
+  await waitFor(`location.hash === "#go" && document.getElementById('go-left')`, 3000, "카메라 → 쉬는 시간");
+  await sleep(300);
+  const D2 = await fdb(), lg = Object.entries(D2).filter(([p, v]) => p.startsWith("ps.log/") && v.data.go);
+  ok(lg.length === 1 && lg[0][1].data.n === 5 && lg[0][1].data.manual === 2 && lg[0][1].data.reps.length === 3 && lg[0][1].data.row === "런지 · 맨 아래 자세", "판정 기록 " + JSON.stringify(lg.map(x => x[1].data)));
+  b = await day();
+  ok(b.notes.workout.log.filter(x => x.ex === "런지 · 맨 아래 자세").length === 1 && b.psGo.length === 3, "카메라 세트 한 번 " + JSON.stringify(b.psGo));
+  /* 13-1. 이미 빠진 세트 취소 · 다른 날짜 세트 취소 — 다른 기록 · 카메라 판정 기록을 안 건드린다 (2026-12-24 검수) */
+  const hs = (await st()).run.hist.slice(-1)[0].sid;
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb")), x = d["checks/" + PS_APP.dayKey()].data, L = WOLOG.entries(x.notes.workout).filter(e => e.sid !== "${hs}"), log = WOLOG.log(L);
+    x.notes.workout = { sets: WOLOG.text(log), log }; x.psGo = x.psGo.filter(q => q.sid !== "${hs}"); localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
+  const pre = JSON.stringify((await day()).notes.workout.log);
+  await click('[data-go="undo"]');
+  await waitFor(`/찾지 못했어요/.test((document.getElementById('toast') || {}).textContent || "")`, 3000, "이미 빠진 세트 안내");
+  b = await day();
+  ok(JSON.stringify(b.notes.workout.log) === pre && (await fdb())["ps.log/" + hs] && (await st()).run.hist.slice(-1)[0].sid === hs, "이미 빠진 세트 취소가 다른 기록 · 카메라 기록을 건드림 " + JSON.stringify(b.notes.workout.log));
+  await ev(`(() => { const G = JSON.parse(localStorage.getItem("ps.go")); G.run.hist[G.run.hist.length - 1].day = "2000-01-01"; G.run.hist[G.run.hist.length - 1].sid = "${hs}"; localStorage.setItem("ps.go", JSON.stringify(G)); return true; })()`);
+  await go("#go");
+  await waitFor(`document.querySelector('[data-go="undo"]')`, 4000, "다시 연 세션 취소 단추");
+  await click('[data-go="undo"]');
+  await waitFor(`/2000-01-01 기록/.test((document.getElementById('toast') || {}).textContent || "")`, 3000, "다른 날짜 안내");
+  ok(JSON.stringify((await day()).notes.workout.log) === pre, "다른 날짜 세트 취소가 오늘 기록을 바꿈");
+  /* 14. 끝내기 → 결과 → 목록으로(목록은 남음) · 320 폭 */
+  await click('.go-c [data-go="end"]');
+  await waitFor(`/수고했어요/.test(document.querySelector('.go-run').textContent)`, 3000, "끝 화면");
+  ok(/3세트/.test(await ev(`document.querySelector('.go-run').textContent`)), "끝 화면 세트 수");
+  await click('[data-go="close"]');
+  await waitFor(`document.querySelectorAll('.go-row').length === 4 && document.querySelector('[data-go="start"]')`, 3000, "목록으로 돌아옴");
+  await size(320, 700);
+  await sleep(200);
+  ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), "320 목록 가로 넘침");
+  await click('[data-go="start"]');
+  await waitFor(`document.getElementById('go-n')`, 3000, "320 세는 화면");
+  const L3 = await ev(`(() => { const q = s => document.querySelector(s).getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, iw: innerWidth, b: [...document.querySelectorAll('.go-run .btn')].filter(x => x.offsetParent).map(x => Math.round(x.getBoundingClientRect().height)) }; })()`);
+  ok(L3.sw <= L3.iw && L3.b.every(h => h >= 44), "320 세는 화면 " + JSON.stringify(L3));
+  await size(390, 844);
 });
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");

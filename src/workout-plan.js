@@ -7,13 +7,19 @@ var WOPLAN = (function () {
   var MAX_ITEMS = 20, MAX_SETS = 20, DEF_SETS = 3, MAX_LIST = 50;
   function clean(s) { return String(s == null ? "" : s).trim().replace(/\s+/g, " ").slice(0, 40); }
   function setsOf(v) { var n = Math.round(+v); return n >= 1 ? Math.min(MAX_SETS, n) : DEF_SETS; }
-  /* 운동 줄 — 이름 없는 줄 버림 · 같은 운동은 처음 것 · 세트 1~20 */
+  /* 운동 줄 — 이름 없는 줄 버림 · 같은 운동은 처음 것 · 세트 1~20.
+     한 세트 목표 횟수(reps 1~999) · 중량(kg 0초과~500)은 있을 때만 그대로 둔다 — 운동 자세 앱 「카운팅」이 저장한 루틴에 넣고, 홈이 루틴을 고쳐 다시 써도 남게 (2026-12-24) */
+  function extra(x, o) {
+    var r = Math.round(+x.reps); if (r >= 1 && r <= 999) o.reps = r;
+    var k = Math.round(+x.kg * 10) / 10; if (k > 0 && k <= 500) o.kg = k;
+    return o;
+  }
   function items(a, nameFn) {
     var out = [], seen = {};
     (Array.isArray(a) ? a : []).forEach(function (x) {
       if (!x || typeof x !== "object" || out.length >= MAX_ITEMS) return;
       var ex = clean(x.ex); if (nameFn) ex = clean(nameFn(ex)); if (!ex || seen[ex]) return;
-      seen[ex] = 1; out.push({ ex: ex, sets: setsOf(x.sets) });
+      seen[ex] = 1; out.push(extra(x, { ex: ex, sets: setsOf(x.sets) }));
     });
     return out;
   }
@@ -33,7 +39,7 @@ var WOPLAN = (function () {
     });
     return out;
   }
-  function toDoc(l, now) { return { list: l.map(function (r) { return { id: r.id, name: r.name, items: r.items.map(function (x) { return { ex: x.ex, sets: x.sets }; }), at: r.at || "" }; }), updatedAt: now || new Date().toISOString() }; }
+  function toDoc(l, now) { return { list: l.map(function (r) { return { id: r.id, name: r.name, items: r.items.map(function (x) { return extra(x, { ex: x.ex, sets: x.sets }); }), at: r.at || "" }; }), updatedAt: now || new Date().toISOString() }; }
   /* 같은 이름 루틴(띄어쓰기 · 대소문자 무시) — 고치는 루틴 자신은 뺀다 */
   function key(s) { return clean(s).replace(/\s/g, "").toLowerCase(); }
   function nameTaken(l, name, exceptId) { var k = key(name); return !!k && l.some(function (r) { return r.id !== exceptId && key(r.name) === k; }); }
@@ -41,7 +47,7 @@ var WOPLAN = (function () {
   /* 줄 옮기기 · 빼기 · 세트 바꾸기 · 운동 넣고 빼기 — 늘 새 배열 */
   function move(it, i, d) { var a = it.slice(), j = i + d; if (i < 0 || i >= a.length || j < 0 || j >= a.length) return a; var x = a[i]; a[i] = a[j]; a[j] = x; return a; }
   function drop(it, i) { return it.filter(function (_, k) { return k !== i; }); }
-  function setSets(it, i, d) { return it.map(function (x, k) { return k === i ? { ex: x.ex, sets: Math.min(MAX_SETS, Math.max(1, x.sets + d)) } : x; }); }
+  function setSets(it, i, d) { return it.map(function (x, k) { return k === i ? Object.assign({}, x, { sets: Math.min(MAX_SETS, Math.max(1, x.sets + d)) }) : x; }); }
   function toggle(it, ex, sets) { ex = clean(ex); if (!ex) return it.slice(); var has = it.some(function (x) { return x.ex === ex; }); if (has) return it.filter(function (x) { return x.ex !== ex; }); if (it.length >= MAX_ITEMS) return it.slice(); return it.concat([{ ex: ex, sets: setsOf(sets) }]); }
   function same(a, b) { return JSON.stringify(items(a)) === JSON.stringify(items(b)); }
   /* 진행 — es = 그날 세트(WOLOG.entries). 운동마다 한 세트 = 기록 한 줄(구간 세트도 한 세트). 읽지 못한 줄은 세지 않는다.

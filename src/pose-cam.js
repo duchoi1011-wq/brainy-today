@@ -4,7 +4,9 @@
    · 반복 세기: 그 자세 기준에 무릎이 있으면 무릎, 팔꿈치만 있으면 팔꿈치(PS_APP.driver). 굽었다(135° 밑) 다시 펴지면(155° 위) 한 번 — 그사이 가장 굽은 장면을 위키 기준(PS_APP.judge)과 견줘 색·소리·말로 알린다.
    · 세트 끝 → Brainy 홈 오늘 운동 기록(checks/<날짜>.notes.workout, 아래 toBrainy) 한 세트 + ps.log/<id> {at, ex, form, item, row, n, okN, kg, reps:[{a:{관절: 각도}, fk, rk, tr, lv, why}], status "올림"} (맥이 볼트에 적는다).
      홈 기록 이름(row)은 자세를 고르면 「운동 · 자세」 — 같은 운동의 다른 자세가 따로 세지고 홈 · 건강 노트에도 자세가 보인다 (운동 이름만 있는 루틴 줄이면 그 줄).
-     오늘 루틴의 몇 세트째인지는 그 기록을 세어 본다(PS_APP.todayRow — 홈 checks/<날짜>.woPlan 과 같은 루틴). */
+     오늘 루틴의 몇 세트째인지는 그 기록을 세어 본다(PS_APP.todayRow — 홈 checks/<날짜>.woPlan 과 같은 루틴).
+   · 「카운팅」 탭(#go)에서 연 카메라(#go/cam)는 그 세션의 지금 운동 · 세트에 붙는다 — 센 횟수가 바로 세션 횟수가 되고(손으로 센 것에 이어),
+     「세트 완료」는 카메라가 따로 저장하지 않고 세션 완료(PS_APP.goDone — 같은 한 번 쓰기)로 넘긴다. */
 window.CAM = (() => {
   const CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
   const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
@@ -16,6 +18,8 @@ window.CAM = (() => {
   const $ = id => document.getElementById(id);
 
   function target(r){
+    if (r.go) { const g = A().goCur(), e = g && A().exOf(g.ex);   /* 카운팅 세션의 지금 운동 */
+      return { it: null, rt: null, go: g, ex: e ? e.name : "", e, form: (S && S.key === keyOf(r) && S.form != null) ? S.form : (g ? g.form : "") }; }
     const it = r.item ? A().itemOf(r.item) : null;
     const rt = r.rt ? A().rtOf(r.rt) : null;
     const ex = it ? it.ex : rt ? (rt.poseEx || ((A().vexs()[0] || {}).name || "")) : r.ex;
@@ -24,8 +28,11 @@ window.CAM = (() => {
     return { it, rt, ex: e ? e.name : ex, e, form: (S && S.key === keyOf(r) && S.form != null) ? S.form : defForm };
   }
   /* 세트를 넣을 홈 이름 — 자세를 고르면 「운동 · 자세」(오늘 루틴의 그 줄), 운동 이름만 있는 루틴 줄(홈 단독 · 예전)이면 그 줄 (PS_APP.camRowName) */
-  const rowName = t => A().camRowName(t.e.name, (S && S.form) || (t.it ? t.it.form : "") || "");
-  const keyOf = r => r.rt ? "rt/" + r.rt : r.item ? "i/" + r.item : r.ex ? "x/" + r.ex + "/" + r.form : "";
+  const rowName = t => t.go ? t.go.key : A().camRowName(t.e.name, (S && S.form) || (t.it ? t.it.form : "") || "");
+  const keyOf = r => r.go ? (g => g ? "go/" + g.id + "/" + g.setNo : "")(A().goCur()) : r.rt ? "rt/" + r.rt : r.item ? "i/" + r.item : r.ex ? "x/" + r.ex + "/" + r.form : "";
+  const goal = t => t.go ? t.go.reps : t.it ? t.it.reps : 0, goal_ = goal;
+  const base = () => (S && S.base) || 0;   /* 카운팅 세션 — 카메라를 켜기 전에 손으로 센 횟수 */
+  function sync(){ if (S && A().route().go) A().goCamSet(base() + S.reps.length, S.reps.map(x => ({ a: x.a, m: { fk: x.m.fk, rk: x.m.rk, tr: x.m.tr }, lv: x.lv, why: x.why || "" }))); }
 
   /* 고르기 화면 (#cam 만) — 오늘 운동 · 위키 자세 */
   function pick(){
@@ -36,6 +43,7 @@ window.CAM = (() => {
 
   function show(main, r){
     const k = keyOf(r);
+    if (r.go && !k) { stop(); key = ""; location.replace("#go"); return; }   /* 세는 중인 세트가 없으면 카운팅 화면으로 */
     if (!k) {   // 카메라 탭 — 고르기 화면 없이 바로 카메라로: 오늘 남은 운동 → 지난번 자세 → 첫 운동 첫 자세 (2026-12-05 동욱 「촬영 버튼이 없는데?」)
       const go = defaultHash();
       if (go) { location.replace(go); return; }
@@ -48,7 +56,8 @@ window.CAM = (() => {
     if (key === k && $("cam")) { head(); paintRt(); return; }
     stop(); key = k;
     const autoRt = t.rt ? t.rt.id : (RTN.matchPose(A().rtList(), t.e.name)[0] || {}).id || "";
-    S = { key: k, form: t.form || "", rtId: autoRt, rtManual: !!t.rt, reps: [], st: "up", bottom: null, downAt: 0, sm: null, msg: null };
+    S = { key: k, form: t.form || "", rtId: autoRt, rtManual: !!t.rt, reps: [], st: "up", bottom: null, downAt: 0, sm: null, msg: null, base: 0 };
+    if (t.go) { const g0 = A().goCam(); S.reps = g0.reps.map(x => ({ m: x.m || {}, a: x.a || {}, lv: x.lv || "ok", why: x.why || "" })); S.base = Math.max(0, g0.count - S.reps.length); }
     main.innerHTML = `<section class="card" id="camhead"></section>
       <div class="cam" id="cam"><video id="cv" playsinline muted></video><canvas id="cc"></canvas>
         <div class="hud" id="hud" hidden><div class="box"><span class="big" id="hn">0</span><span id="hg"></span></div><div class="box num" id="ha" style="text-align:right"></div></div>
@@ -56,11 +65,11 @@ window.CAM = (() => {
         <div class="start" id="cstart"><div><p style="font-size:16px;font-weight:700">폰을 옆에 세우고 몸 전체가 옆모습으로 보이게 서요</p>
           <p class="small" style="opacity:.8;margin-top:6px">영상은 이 기기 안에서만 봐요 · 저장하는 건 각도 숫자뿐</p>
           <div class="btns" style="justify-content:center"><button type="button" class="btn primary" id="cgo">▶ 카메라 켜기</button></div></div></div></div>
-      <section class="card" id="camctl"><div class="row"><button type="button" class="btn primary" id="csave" disabled>세트 끝 · 저장</button><button type="button" class="btn" id="cplus">＋1 직접</button><button type="button" class="btn" id="creset">처음부터</button><span class="sp"></span>
+      <section class="card" id="camctl"><div class="row"><button type="button" class="btn primary" id="csave" disabled>${t.go ? "✓ 세트 완료" : "세트 끝 · 저장"}</button><button type="button" class="btn" id="cplus">＋1 직접</button><button type="button" class="btn" id="creset">처음부터</button><span class="sp"></span>
           <button type="button" class="chip" id="cface">↺ ${face === "user" ? "앞 카메라" : "뒤 카메라"}</button><button type="button" class="chip" id="csnd" aria-pressed="${snd}">소리 ${snd ? "켬" : "끔"}</button><button type="button" class="chip" id="cvoice" aria-pressed="${voice}">말 ${voice ? "켬" : "끔"}</button></div>
         <div class="row" style="margin-top:10px;align-items:center;gap:8px"><label for="ckg" class="small">무게</label>
-          <input id="ckg" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="${kgOf(rowName(t)) || kgOf(t.e.name) || ""}" placeholder="맨몸" aria-label="무게 kg (맨몸이면 비워 둠)" style="font:inherit;font-size:16px;width:88px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)"><span class="small">kg</span>
-          <span class="small muted" style="flex:1 1 180px">「세트 끝」을 누르면 센 횟수가 Brainy 홈 오늘 운동 기록과 아래 습관 루틴에 바로 들어가요</span></div>
+          <input id="ckg" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="${t.go ? (t.go.kg || "") : kgOf(rowName(t)) || kgOf(t.e.name) || ""}" placeholder="맨몸" aria-label="무게 kg (맨몸이면 비워 둠)" style="font:inherit;font-size:16px;width:88px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)"><span class="small">kg</span>
+          <span class="small muted" style="flex:1 1 180px">${t.go ? "「세트 완료」를 누르면 센 횟수가 한 세트로 Brainy 홈 오늘 운동 기록(연결된 습관 루틴 포함)에 한 번 들어가고 쉬는 시간으로 가요" : "「세트 끝」을 누르면 센 횟수가 Brainy 홈 오늘 운동 기록과 아래 습관 루틴에 바로 들어가요"}</span></div>
         <div class="row" id="camrt" style="margin-top:10px;align-items:center;gap:8px"></div>
         <div class="reps" id="creps"></div>
         <p class="small muted" style="margin-top:10px">반복마다 가장 많이 굽힌 순간을 기준과 견줘요 — <span class="ok-t">맞음 ±${15}°</span> · <span class="near-t">거의 ±25°</span> · <span class="bad-t">고칠 곳</span>. 2D로 재서 ±10° 어긋날 수 있어요.</p></section>
@@ -68,8 +77,9 @@ window.CAM = (() => {
     head(); paintRt(); paintReps();
     $("cgo").onclick = start;
     $("csave").onclick = save;
-    $("cplus").onclick = () => { S.reps.push({ m: {}, a: {}, lv: "ok", why: "" }); paintReps(); head(); };
-    $("creset").onclick = () => { if (S.reps.length && !confirm("이 세트의 반복 " + S.reps.length + "개를 지우고 처음부터 셀까요?")) return; S.reps = []; S.st = "up"; S.bottom = null; paintReps(); head(); };
+    $("cplus").onclick = () => { S.reps.push({ m: {}, a: {}, lv: "ok", why: "" }); sync(); paintReps(); head(); };
+    $("creset").onclick = () => { const n = base() + S.reps.length; if (n && !confirm("이 세트의 반복 " + n + "개를 지우고 처음부터 셀까요?")) return; S.reps = []; S.base = 0; S.st = "up"; S.bottom = null; sync(); paintReps(); head(); };
+    if (t.go) $("ckg").oninput = ev => A().goKg(ev.target.value);
     $("cface").onclick = () => { face = face === "user" ? "environment" : "user"; lsPut("ps.face", face); $("cface").textContent = "↺ " + (face === "user" ? "앞 카메라" : "뒤 카메라"); if (stream) start(); };
     $("csnd").onclick = () => { snd = !snd; lsPut("ps.snd", snd); $("csnd").setAttribute("aria-pressed", snd); $("csnd").textContent = "소리 " + (snd ? "켬" : "끔"); };
     $("cvoice").onclick = () => { voice = !voice; lsPut("ps.voice", voice); $("cvoice").setAttribute("aria-pressed", voice); $("cvoice").textContent = "말 " + (voice ? "켬" : "끔"); };
@@ -83,12 +93,14 @@ window.CAM = (() => {
     const e0 = E[0]; if (!e0) return "";
     return "#cam/x/" + encodeURIComponent(e0.name) + "/" + encodeURIComponent((A().camForm(e0) || {})["이름"] || "");
   }
-  function refresh(){ if (key && $("camhead")) { head(); paintRt(); } else if (!key) A().render(); }
+  function refresh(){ if (key && $("camhead")) { if (A().route().go && keyOf(A().route()) !== key) { A().render(); return; } head(); paintRt(); } else if (!key) A().render(); }
 
   /* 카메라 화면 「🔁 습관 루틴」 연결 선택 — 루틴이 늦게 로드되면 자동 매칭을 채우고, 카운트할 때마다 미리보기를 갱신 */
   function paintRt(){
     const el = $("camrt"); if (!el || !S) return;
     const r = A().route(), t = target(r), all = A().rtCustom();
+    if (t.go) { const m = A().goHabit(t.go), n = base() + S.reps.length;   /* 세션은 완료 때 그 운동에 연결된 습관 루틴 하나에만 한 번 더한다 — 고르기 칸 없음 */
+      el.innerHTML = m ? `<span class="small muted">🔁 연결된 습관 루틴 「${esc(m.title)}」 — 세트 완료 때 ${n ? RTN.poseDelta(m, n) : 0}${esc(m.unit || "회")} 한 번 더해요</span>` : ""; return; }
     if (!S.rtManual && !S.rtId && t.e) {
       const m = t.rt || RTN.matchPose(A().rtList(), t.e.name)[0];
       if (m) S.rtId = m.id;
@@ -111,8 +123,9 @@ window.CAM = (() => {
     const r = A().route(), t = target(r), el = $("camhead"); if (!el || !t.e) return;
     const f = A().formOf(t.e, S.form), it = t.it, nm = rowName(t), row = A().todayRow(t.e.name, (S && S.form) || (it ? it.form : "")), n = row ? row.done + 1 : 0;
     const last = S.reps[S.reps.length - 1];
-    el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${it || t.rt || row ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${it || t.rt || row ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${row ? `<span class="small muted num" title="${esc(nm)}">${n > row.sets ? "세트 다 끝 · 더 하기" : n + "/" + row.sets + " 세트"}${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>` : t.rt ? `<span class="small muted">🔁 ${esc(t.rt.title)}${t.rt.goal > 0 ? ` · ${A().rtCountOf(t.rt.id)}/${t.rt.goal}${esc(t.rt.unit || "회")}` : ""}</span>` : ""}</div>
-      <div class="row" style="margin-top:6px"><select id="cex" aria-label="운동" style="font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${A().exOptions(t.e.name, t.e)}</select>
+    const g = t.go;
+    el.innerHTML = `<div class="row"><p class="small" style="margin:0"><a href="${g ? "#go" : it || t.rt || row ? "#today" : "#ex/" + encodeURIComponent(t.e.name)}">← ${g ? "카운팅" : it || t.rt || row ? "오늘" : esc(t.e.name)}</a></p><span class="sp"></span>${g ? `<span class="small muted num" title="${esc(nm)}">${g.setNo > g.sets ? "목표 세트 끝 · 더 하기 " + g.setNo + "세트" : g.setNo + "/" + g.sets + " 세트"} · ${g.reps ? "목표 " + g.reps + "회" : "자유 카운트"}</span>` : row ? `<span class="small muted num" title="${esc(nm)}">${n > row.sets ? "세트 다 끝 · 더 하기" : n + "/" + row.sets + " 세트"}${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>` : t.rt ? `<span class="small muted">🔁 ${esc(t.rt.title)}${t.rt.goal > 0 ? ` · ${A().rtCountOf(t.rt.id)}/${t.rt.goal}${esc(t.rt.unit || "회")}` : ""}</span>` : ""}</div>
+      <div class="row" style="margin-top:6px">${g ? `<b>${esc(t.e.name)}</b>` : ""}<select id="cex" aria-label="운동"${g ? " hidden" : ""} style="font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${A().exOptions(t.e.name, t.e)}</select>
         <select id="cform" aria-label="기준 자세" style="font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--surface-2);color:var(--ink)">${(t.e.forms || []).filter(x => x["이름"] === S.form || A().vforms(t.e).includes(x)).map(x => `<option ${x["이름"] === S.form ? "selected" : ""}>${esc(x["이름"])}</option>`).join("")}<option value="" ${!S.form ? "selected" : ""}>기준 없이 횟수만</option></select></div>
       ${f ? A().tgtHtml(f, last ? last.m : null) : `<p class="small muted" style="margin-top:8px">기준 자세를 고르면 가장 굽힌 순간을 견줘요. 지금은 횟수만 세요.</p>`}
       <p class="small muted" style="margin-top:6px">반복은 ${A().driver(t.e, f) === "elbow" ? "팔꿈치가" : "무릎이"} 굽었다 펴질 때 세요 · <a href="#" data-godesc>자세 설명 ↓</a></p>`;
@@ -123,6 +136,7 @@ window.CAM = (() => {
       <p class="small desc"><a href="#ex/${encodeURIComponent(t.e.name)}">${esc(t.e.name)} 위키 전체 보기 →</a></p>`;
     el.querySelector("[data-godesc]").onclick = ev => { ev.preventDefault(); const d = $("camdesc"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); };
     $("cform").onchange = ev => { S.form = ev.target.value; S.sm = null;
+      if (g) { head(); return; }   /* 카운팅 세션 — 판정 기준만 바꾼다(기록 이름은 목록 줄 그대로) */
       if (!t.it) { history.replaceState(null, "", "#cam/x/" + encodeURIComponent(t.e.name) + "/" + encodeURIComponent(S.form)); key = S.key = keyOf(A().route()); lsPut("ps.lastcam", [t.e.name, S.form]); }   // 바꾼 자세가 새로고침·탭 오가기에도 남게 (카메라는 끄지 않는다)
       head(); };
     $("cex").onchange = ev => { const e = A().exOf(ev.target.value); if (!e || e.name === t.e.name) return;   // 다른 운동 — 그 운동 첫 자세로 (오늘 칸에서 왔으면 칸 밖으로)
@@ -131,10 +145,11 @@ window.CAM = (() => {
   }
   function paintReps(){
     const el = $("creps"); if (!el) return;
-    el.innerHTML = S.reps.length ? S.reps.map((x, i) => `<span class="${x.lv || "ok"}" title="${Object.entries(x.a || {}).map(([k, v]) => k + " " + (v == null ? "—" : v + "°")).join(" · ")}">${i + 1}${x.why ? " " + esc(x.why) : x.lv === "ok" ? " ✓" : ""}</span>`).join("") : `<span class="small muted" style="border:0;padding:0">아직 센 반복이 없어요.</span>`;
-    const sv = $("csave"); if (sv) sv.disabled = !S.reps.length;
-    const hn = $("hn"); if (hn) hn.textContent = S.reps.length;
-    const t = target(A().route()), hg = $("hg"); if (hg) hg.textContent = t.it ? " / " + t.it.reps + "회" : "회";
+    const b0 = base();
+    el.innerHTML = (b0 ? `<span class="small muted" style="border-style:dashed">손으로 ${b0}회</span>` : "") + (S.reps.length ? S.reps.map((x, i) => `<span class="${x.lv || "ok"}" title="${Object.entries(x.a || {}).map(([k, v]) => k + " " + (v == null ? "—" : v + "°")).join(" · ")}">${b0 + i + 1}${x.why ? " " + esc(x.why) : x.lv === "ok" ? " ✓" : ""}</span>`).join("") : b0 ? "" : `<span class="small muted" style="border:0;padding:0">아직 센 반복이 없어요.</span>`);
+    const sv = $("csave"); if (sv) sv.disabled = !(b0 + S.reps.length) || (A().route().go && A().goBusy());
+    const hn = $("hn"); if (hn) hn.textContent = b0 + S.reps.length;
+    const t = target(A().route()), gl = goal(t), hg = $("hg"); if (hg) hg.textContent = gl ? " / " + gl + "회" : "회";
     paintRt();
   }
 
@@ -238,8 +253,8 @@ window.CAM = (() => {
     const m = b, j = f ? A().judge(f, m) : { lv: "", why: "" }, CK = A().CAMK;
     const K = A().camKeys(f), aK = K.length ? K : A().driver(t.e, f) === "elbow" ? ["팔꿈치", "몸통"] : ["앞무릎", "뒷무릎", "몸통"];
     const aa = {}; aK.forEach(k => { aa[k] = m[CK[k]] == null ? null : m[CK[k]]; });
-    S.reps.push({ m, a: aa, lv: j.lv || "ok", why: j.why }); S.lastAt = performance.now();
-    const n = S.reps.length, goal = t.it ? t.it.reps : 0;
+    S.reps.push({ m, a: aa, lv: j.lv || "ok", why: j.why }); S.lastAt = performance.now(); sync();
+    const n = base() + S.reps.length, goal = goal_(t);
     /* 트레이너 말투 — 맞으면 칭찬을 돌려 가며, 거의면 「거의 다 왔어요」, 아니면 고칠 것 하나만 (2026-12-05 「좀 트레이너답게」) */
     const PR = A().PRAISE || ["좋아요"], good = PR[(n - 1) % PR.length], left = goal ? goal - n : 0;
     const cue = j.lv === "ok" || !j.lv ? good : j.lv === "near" ? "거의 다 왔어요 — " + j.why : j.why;
@@ -270,12 +285,15 @@ window.CAM = (() => {
     if (window.BRAINY && BRAINY.fetch) return BRAINY.fetch(path);
     const sn = await db.doc(path).get(); return sn && sn.exists ? sn.data() : null;
   }
-  async function toBrainy(db, ex, kg, rep, rtId){
+  /* sid(카운팅 세션의 세트 번호표)를 주면 같은 세트는 한 번만 들어간다 — 날짜 문서 psGo 표에 이미 있으면 쓰지 않고 dup 으로 돌려준다
+     (저장 중 앱이 꺼지거나 응답을 못 받아 다시 눌러도 홈 운동 기록 · 습관 카운트가 두 번 오르지 않게, 2026-12-24) */
+  async function toBrainy(db, ex, kg, rep, rtId, sid){
     try {
       const day = A().dayKey(), now = new Date(), at = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
       const ref = db.doc("checks/" + day), b = (await fresh(db, "checks/" + day)) || {};
+      if (sid && Array.isArray(b.psGo) && b.psGo.some(x => x && x.sid === sid)) { if (A().setRtDay) A().setRtDay(b); return { ok: true, dup: true }; }
       b.date = day; b.items = b.items || {}; b.answers = b.answers || {}; b.notes = b.notes || {}; b.meals = b.meals || []; b.spend = b.spend || [];
-      b.notes.workout = WOLOG.append(b.notes.workout, { ex: WOLOG.name(ex), kg, rep, at });
+      b.notes.workout = WOLOG.append(b.notes.workout, Object.assign({ ex: WOLOG.name(ex), kg, rep, at }, sid ? { sid } : {}));
       b.items.workout = true;
       let rtRes = null;
       if (rtId && window.RTN) {
@@ -287,9 +305,10 @@ window.CAM = (() => {
           b.routine = cRes.routine; b.routineCount = cRes.routineCount;
           rtRes = { rtTitle: r.title, count: cRes.count, goal: r.goal, unit: r.unit || "회", done: cRes.done };
           /* 이 세트로 올린 카운트 표 — 「세트 빼기」가 같은 세트를 찾아 카운트를 같이 내린다 (오래된 것부터 버림, 최대 100) */
-          b.psRt = (Array.isArray(b.psRt) ? b.psRt : []).concat([{ ex: WOLOG.name(ex), kg: +kg || 0, rep: +rep, at, rt: r.id, d: delta }]).slice(-100);
+          b.psRt = (Array.isArray(b.psRt) ? b.psRt : []).concat([Object.assign({ ex: WOLOG.name(ex), kg: +kg || 0, rep: +rep, at, rt: r.id, d: delta }, sid ? { sid } : {})]).slice(-100);
         }
       }
+      if (sid) b.psGo = (Array.isArray(b.psGo) ? b.psGo : []).concat([{ sid, ex: WOLOG.name(ex), kg: +kg || 0, rep: +rep, at }]).slice(-100);
       b.updatedAt = now.toISOString();
       await ref.set(b);
       if (A().setRtDay) A().setRtDay(b);
@@ -304,6 +323,7 @@ window.CAM = (() => {
 
   function save(){
     const r = A().route(), t = target(r), db = A().db();
+    if (t.go) { sync(); A().goDone(S.form || ""); return; }   /* 카운팅 세션 — 세션 완료 한 길로(기록 · 습관 · 판정 기록 한 번) */
     if (!S.reps.length) return;
     if (!db) { toast("로그인하지 않아 저장할 수 없어요."); return; }
     const okN = S.reps.filter(x => x.lv === "ok").length, f = A().formOf(t.e, S.form), id = A().uid();

@@ -64,7 +64,7 @@ var WOLOG = (function () {
     var es = woParse(text), used = [];
     es.forEach(function (e) {
       var key = function (x) { return runOf(x) ? JSON.stringify(x.run.map(function (y) { return [+y.kg || 0, +y.rep]; })) : ""; };
-      for (var i = 0; i < log.length; i++) if (!used[i] && (e.raw != null ? log[i].raw === e.raw : log[i].ex === e.ex && +log[i].kg === e.kg && +log[i].rep === e.rep && key(log[i]) === key(e))) { used[i] = 1; e.at = log[i].at || ""; break; }
+      for (var i = 0; i < log.length; i++) if (!used[i] && (e.raw != null ? log[i].raw === e.raw : log[i].ex === e.ex && +log[i].kg === e.kg && +log[i].rep === e.rep && key(log[i]) === key(e))) { used[i] = 1; e.at = log[i].at || ""; if (log[i].sid && e.raw == null) e.sid = log[i].sid; break; }
     });
     return es;
   }
@@ -74,7 +74,8 @@ var WOLOG = (function () {
     var log = woLog(es);
     return Object.assign({}, n || {}, { sets: woText(log), log: log });
   }
-  /* 저장 모양 — 일반 세트 {ex · kg · rep · at}, 구간 세트는 run 을 더한다, 읽지 못한 줄 {raw · at} */
-  function woLog(es) { return es.map(function (x) { if (x.raw != null) return { raw: x.raw, at: x.at || "" }; if (runOf(x)) return runEntry(x.ex, x.run, x.at); return { ex: x.ex, kg: +x.kg || 0, rep: +x.rep, at: x.at || "" }; }); }
+  /* 저장 모양 — 일반 세트 {ex · kg · rep · at}, 구간 세트는 run 을 더한다, 읽지 못한 줄 {raw · at}.
+     sid = 그 세트의 번호표(운동 자세 카운팅이 넣은 세트) — 있으면 그대로 지닌다. 「방금 세트 취소」는 번호표가 같은 세트만 뺀다(같은 중량 · 횟수의 다른 세트를 빼지 않게, 2026-12-24) */
+  function woLog(es) { return es.map(function (x) { var o; if (x.raw != null) return { raw: x.raw, at: x.at || "" }; o = runOf(x) ? runEntry(x.ex, x.run, x.at) : { ex: x.ex, kg: +x.kg || 0, rep: +x.rep, at: x.at || "" }; if (x.sid) o.sid = String(x.sid); return o; }); }
   return { ALIAS: WO_ALIAS, kgStr: kgStr, line: woLine, name: woName, parse: woParse, groups: woGroups, byKg: woByKg, text: woText, entries: woEntries, append: woAppend, log: woLog, runLine: runLine, runEntry: runEntry, runOf: runOf, runTotal: runTotal };
 })();
