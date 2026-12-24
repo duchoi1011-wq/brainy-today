@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "fce8de43c5"; window.BRAINY_APP = {key: "desk", name: "L3 관제", icon: "l3-icon-192.png", sub: "사업 운영 · 학습 워크숍 · 관계 성장 — 미션과 다음 행동, 근거와 미확인", colls: ["snapshot", "bchat", "px.edit"], only: {"px.edit": {app: "desk"}}};</script>
-<script src="../shim.js?v=fce8de43c5"></script>
+<script>window.BRAINY_VERSION = "016e474a6f"; window.BRAINY_APP = {key: "desk", name: "L3 관제", icon: "l3-icon-192.png", sub: "사업 운영 · 학습 워크숍 · 관계 성장 — 미션과 다음 행동, 근거와 미확인", colls: ["snapshot", "bchat", "px.edit"], only: {"px.edit": {app: "desk"}}};</script>
+<script src="../shim.js?v=016e474a6f"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3012,7 +3012,13 @@ function render() {
   if (r.hub) {
     const el = document.querySelector(`details.hub[data-hub="${CSS.escape(r.hub)}"]`);
     if (el) { el.open = true; el.scrollIntoView({ block: "start" }); }
-    else if (r.hub === "meet" && $("meet") && jumped !== location.hash) { jumped = location.hash; $("meet").scrollIntoView({ block: "start" }); }   /* #rel/meet — 들어올 때 한 번만 그 칸으로 */
+    else if (r.hub === "meet" && $("meet") && jumped !== location.hash) {
+      jumped = location.hash;
+      /* 폰은 공통 scroll-padding을 쓰고, 컴퓨터는 붙어 있는 머리말 아래에 제목까지 보이게 한다. */
+      const card = $("meet");
+      if (matchMedia("(min-width: 701px)").matches) card.style.scrollMarginTop = (document.querySelector("header").offsetHeight + 12) + "px";
+      card.scrollIntoView({ block: "start" });
+    }
   } else jumped = "";
 }
 /* 실전 만남 칸 — 누르기 · 쓰기 · Enter/Escape. 저장은 meetDo 한 길, 나머지는 화면 상태(MUI)만 바꾼다 */

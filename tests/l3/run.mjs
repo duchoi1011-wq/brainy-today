@@ -367,6 +367,14 @@ await t("1280 실전 만남 — 왼쪽 칸 머리 아래 · 오른쪽 근거 칸
   ok(await ev(`(() => { const h = document.querySelector(".head").getBoundingClientRect(), m = document.getElementById("meet").getBoundingClientRect(), e = document.getElementById("ev").getBoundingClientRect(); return m.top > h.top && Math.abs(m.left - h.left) < 2 && e.left > m.right; })()`), "배치");
   ok(await ev(`/이번 주 실제 만남 0 \\/ 1회 — 남은 1회/.test(document.querySelector("#ev").innerText)`), "근거 칸 숫자");
   await layoutOk("1280 실전 만남"); ok(!logs.length, logs.join(" | ")); await shot("meet-1280");
+  await open(1280, "#rel/meet", seed);
+  await waitFor('document.querySelector("#meet .mt-big")', 6000, "바로가기");
+  ok(await ev(`(() => {
+    const r = document.querySelector("#meet .mt-big").getBoundingClientRect();
+    const h = document.querySelector("#meet h2").getBoundingClientRect();
+    return h.top >= document.querySelector("header").getBoundingClientRect().bottom && r.bottom <= innerHeight &&
+      document.elementFromPoint(r.left + 10, r.top + r.height / 2)?.closest(".mt-big");
+  })() ? true : false`), "컴퓨터 바로가기에서 상단 메뉴가 만남 목표를 가림");
 });
 for (const w of [390, 320]) await t(`${w} 실전 만남 — 이번 주 밖 기록은 숨지 않음: 접힌 「이전 만남」에서 고치기 · 지우기 · 되돌리기 · 이번 주만 셈 · 문구가 맞음`, async () => {
   const seed = Object.assign({}, SEED, { [MP]: { v: 1, goals: [{ n: 1, from: mon(-1) }], steps: [], meets: [] } });
