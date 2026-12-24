@@ -118,7 +118,7 @@ await test(1, "판 없음 — 한 줄 없음 · 빈 안내 · 기존 탭 그대�
 await test(2, "첫 화면 한 줄 · 위 탭 배지 → 그 항목 자세히 · 뒤로", async () => {
   await home("#today"); await waitFor(`document.querySelector('#ops-strip')`, 6000, "한 줄");
   const s = await txt("#ops-strip");
-  ok(/결정 1/.test(s) && /막힘 2/.test(s) && /만드는 중 1/.test(s) && /대기 1/.test(s) && !/진행 2/.test(s) && /가상 대본 초안/.test(s), "한 줄 글(만드는 중 · 대기를 나눔): " + s);
+  ok(/자료 1/.test(s) && /처리 중 1/.test(s) && /대기 1/.test(s) && !/진행 2/.test(s) && !/내 결정/.test(s), "한 줄 글(처리 중 · 대기 · 자료를 나눔): " + s);
   ok((await ev(`document.querySelector('#today-tabs [data-v="ops"] .td-st').textContent`)) === "3", "위 탭 배지");
   ok(await ev(`document.querySelector('#ops-strip').getBoundingClientRect().top < document.querySelector('#today-panes').getBoundingClientRect().top`), "한 줄이 안쪽 탭 위");
   await click("#ops-strip"); await waitFor(`document.querySelector('#ops-d-b-rev')`, 4000, "자세히");
@@ -135,8 +135,8 @@ await test(3, "거르기 — 상태 칩 개수 · 찾기 · 프로젝트 · 0개
   try {
     await home("#today/ops"); await waitFor(opsReady, 6000, "업무 화면");
     const chips = await ev(`[...document.querySelectorAll('[data-act="opsst"]')].map(b => b.textContent.replace(/\\s+/g, ""))`);
-    ok(JSON.stringify(chips) === JSON.stringify(["전체6", "내결정1", "막힘2", "진행2", "확정1"]), "칩 " + JSON.stringify(chips));
-    ok(await ev(`[...document.querySelectorAll('.ops-gh')].map(h => h.textContent).join("|")`).then(v => /^내 결정 1\|막힘 · 오류 2\|진행 · 대기 2$/.test(v)), "묶음 차례");
+    ok(JSON.stringify(chips) === JSON.stringify(["전체6", "준비된자료1", "보류·오류2", "진행2", "확정1"]), "칩 " + JSON.stringify(chips));
+    ok(await ev(`[...document.querySelectorAll('.ops-gh')].map(h => h.textContent).join("|")`).then(v => /^준비된 자료 1\|외부 단계 보류 · 오류 2\|처리 중 · 대기 2$/.test(v)), "묶음 차례");
     ok(await ev(`document.querySelector('.ops-row').getBoundingClientRect().top < innerHeight - 90`), "폰 390 — 첫 결정 줄이 첫 화면 안(아래 탭 위)");
     await click('[data-act="opsst"][data-v="stuck"]'); await sleep(200);
     ok((await ev(`document.querySelectorAll('.ops-row').length`)) === 2 && /거른 결과 2개/.test(await txt("#ops-n")), "막힘 거르기");

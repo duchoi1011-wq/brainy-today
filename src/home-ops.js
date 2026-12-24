@@ -22,11 +22,14 @@
   var LEARN_GENERAL = { note: "../notes/#today", vocab: "../vocab/#list?area=learn" };
   var KINDS = { task: "태스크", course: "실습", project: "프로젝트" };
   var KIND_ICON = { task: "📋", course: "🎓", project: "📁" };
-  /* 상태 — 순서 = 결정이 필요한 것 먼저 */
+  /* 상태 — 순서 = 볼 자료 먼저(같은 칸은 최근 것 먼저).
+     2026-12-25 (Codex 검수 · 동욱 「다방면 일을 단계적으로 다 진행하고 내가 파악」): review 는 「내 결정」이 아니라 준비된 자료 — 볼 때 확정 · 고칠 점을 적으면 되고, 안 봐도 다른 일은 계속 돈다.
+     blocked 는 맥이 못 하는 바깥 단계(직접 할 일 · 승인 · 자료)에서 멈춘 그 일 하나 — 판 전체를 막지 않는다. */
+  var GO_ON = "다른 업무는 계속 진행할 수 있어요";
   var STATES = {
-    review: { label: "검토 필요", short: "검토", tone: "accent", group: "decide", rank: 0, help: "결과가 나왔어요 — 보고 확정하거나 수정 지시를 보내 주세요" },
-    blocked: { label: "막힘", short: "막힘", tone: "warn", group: "stuck", rank: 1, help: "더 갈 수 없어요 — 이유를 보고 지시하거나 다시 시도해 주세요" },
-    error: { label: "오류", short: "오류", tone: "warn", group: "stuck", rank: 2, help: "실행 중 오류가 났어요 — 다시 시도하거나 지시를 보내 주세요" },
+    review: { label: "준비된 자료", short: "자료", tone: "accent", group: "decide", rank: 0, help: "준비된 자료를 검토하고 필요하면 수정을 요청하세요. 검토 전에도 " + GO_ON },
+    blocked: { label: "외부 단계 보류", short: "보류", tone: "", group: "stuck", rank: 1, help: "맥이 할 수 없는 바깥 단계(직접 할 일 · 승인 · 자료)라 이 일만 멈춰 뒀어요 — 준비자료를 보고 직접 하거나 다시 시도하면 돼요. " + GO_ON },
+    error: { label: "오류", short: "오류", tone: "warn", group: "stuck", rank: 2, help: "실행 중 오류가 나 이 일만 멈췄어요 — 다시 시도하거나 지시를 보내 주세요. " + GO_ON },
     running: { label: "처리 중", short: "처리 중", tone: "run", group: "run", rank: 3, help: "맥에서 지금 하고 있어요" },
     ready: { label: "시작 대기", short: "대기", tone: "", group: "run", rank: 4, help: "차례가 오면 맥이 시작해요" },
     waiting: { label: "기다림", short: "기다림", tone: "", group: "run", rank: 5, help: "다른 일이나 조건을 기다리고 있어요" },
@@ -34,9 +37,9 @@
   };
   var GROUPS = [
     { id: "all", label: "전체", full: "전체" },
-    { id: "decide", label: "내 결정", full: "내 결정" },
-    { id: "stuck", label: "막힘", full: "막힘 · 오류" },
-    { id: "run", label: "진행", full: "진행 · 대기" },
+    { id: "decide", label: "준비된 자료", full: "준비된 자료" },
+    { id: "stuck", label: "보류 · 오류", full: "외부 단계 보류 · 오류" },
+    { id: "run", label: "진행", full: "처리 중 · 대기" },
     { id: "done", label: "확정", full: "확정" }
   ];
   var ACTIONS = ["accept", "revise", "pause", "resume", "retry"];
@@ -138,8 +141,8 @@
   }
   function groupOf(x) { return STATES[x.state] ? STATES[x.state].group : "run"; }
   function counts(items) {
-    var c = { all: items.length, decide: 0, stuck: 0, run: 0, done: 0, running: 0, wait: 0 };
-    items.forEach(function (x) { c[groupOf(x)]++; if (x.state === "running") c.running++; else if (x.state === "ready" || x.state === "waiting") c.wait++; });
+    var c = { all: items.length, decide: 0, stuck: 0, run: 0, done: 0, running: 0, wait: 0, blocked: 0, error: 0 };
+    items.forEach(function (x) { c[groupOf(x)]++; if (x.state === "running") c.running++; else if (x.state === "ready" || x.state === "waiting") c.wait++; else if (x.state === "blocked") c.blocked++; else if (x.state === "error") c.error++; });
     return c;
   }
   function projects(items) {
@@ -307,12 +310,28 @@
   /* 보낸 지시가 저장된 뒤 칸을 비울지 — 보내는 사이 고친 글이면 남긴다 */
   function draftSent(d, doc) { return !!(d && typeof d.t === "string" && doc && String(d.t).trim().slice(0, LIM.note) === doc.note); }
 
-  /* 오늘 첫 화면 한 줄 · 탭 배지 */
+  /* 오늘 첫 화면 한 줄 · 탭 배지 — 준비된 자료 수를 「내 결정」으로 부풀리지 않는다.
+     badge = 오류 수만(실제로 멈춰 사람이 다시 시도해야 하는 것). latest = 가장 최근에 나온 자료(검토 · 확정) — 쌓여도 옛것이 첫 화면에 머물지 않게.
+     first = 오류가 있으면 가장 최근 오류, 없으면 latest. */
+  function byRecent(a, b) { return b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }
   function glance(board, cmds, now) {
     if (!board || !board.ok) return { show: false, badge: 0 };
     var c = counts(board.items), fr = fresh(board, now, cmds);
-    var first = sort(board.items).filter(function (x) { var g = groupOf(x); return g === "decide" || g === "stuck"; })[0] || null;
-    return { show: c.all > 0 || board.paused, badge: c.decide + c.stuck, c: c, first: first, paused: board.paused, stale: fr.stale, staleWhy: fr.why, age: fr.age };
+    var errs = board.items.filter(function (x) { return x.state === "error"; }).sort(byRecent);
+    var latest = board.items.filter(function (x) { return x.state === "review" || x.state === "accepted"; }).sort(byRecent)[0] || null;
+    return { show: c.all > 0 || board.paused, badge: c.error, c: c, first: errs[0] || latest, latest: latest, paused: board.paused, stale: fr.stale, staleWhy: fr.why, age: fr.age };
+  }
+  /* 위 탭 「🛰 업무」 배지 · 읽어 주는 글 — 오류만 경고 숫자, 준비된 자료는 조용한 숫자(볼 때 보면 됨), 그 밖엔 처리 중 수 */
+  function tabInfo(g) {
+    if (!g || !g.show) return { badge: "", tone: "", aria: "" };
+    var c = g.c, n = function (v) { return v > 99 ? "99+" : String(v); };
+    var parts = ["처리 중 " + c.running + "개", "대기 " + c.wait + "개", "준비된 자료 " + c.decide + "개", "외부 단계 보류 " + c.blocked + "개"];
+    if (c.error) parts.unshift("오류 " + c.error + "개 — 다시 시도 필요");
+    var aria = parts.join(" · ") + " — 자료가 나와도 " + GO_ON;
+    if (g.paused) return { badge: "⏸", tone: "warn", aria: "전체 멈춤 · " + aria };
+    if (c.error) return { badge: n(c.error), tone: "warn", aria: aria };
+    if (c.decide) return { badge: n(c.decide), tone: "", aria: aria };
+    return { badge: "", tone: "", aria: aria };
   }
 
   /* ---------- 개관 — 업무(프로젝트 · 강의 · 독립 일)별로 묶어 목표 중심으로 한눈에 ----------
@@ -327,8 +346,9 @@
     return { t: body, missing: false, kind: m && /목적/.test(m[0]) ? "목적" : "목표" };
   }
   function catOf(x) { return x.kind === "course" ? "course" : x.project ? "project" : "solo"; }
+  /* 결정할 것 — 칸은 두되 강요하지 않는다(review 는 볼 때 · 기다리지 않고 다른 일은 계속) */
   function decideText(x) {
-    return x.state === "review" ? "결과를 확정할지 · 고칠지" : x.state === "blocked" ? "직접 할 일을 하고 준비자료를 확정할지" : x.state === "error" ? "다시 시도할지 · 지시를 보낼지" : "";
+    return x.state === "review" ? "자료 확정 또는 수정 요청 · 다른 업무는 이 결정을 기다리지 않아요" : x.state === "blocked" ? "바깥 단계를 직접 하고 준비자료 확정 · 또는 다시 시도" : x.state === "error" ? "다시 시도할지 · 지시를 보낼지" : "";
   }
   function isResult(x) { return (x.state === "review" || x.state === "accepted") && !!x.summary; }
   function overview(items) {
@@ -336,21 +356,23 @@
     sort(items).forEach(function (x) {
       var cat = catOf(x), key = cat === "solo" ? "solo" : cat + ":" + x.project;
       if (!by[key]) { by[key] = { key: key, cat: cat, name: cat === "solo" ? CATS.solo.label : x.project, proj: cat === "solo" ? "" : x.project, goal: null, n: 0,
-        c: { decide: 0, stuck: 0, running: 0, wait: 0, done: 0 }, first: x, decideItem: null, latest: null, updatedAt: 0 }; order.push(key); }
+        c: { decide: 0, stuck: 0, running: 0, wait: 0, done: 0, blocked: 0, error: 0 }, first: x, decideItem: null, latest: null, updatedAt: 0 }; order.push(key); }
       var g = by[key], gr = groupOf(x);
       g.n++;
-      if (gr === "decide") g.c.decide++; else if (gr === "stuck") g.c.stuck++; else if (gr === "done") g.c.done++; else if (x.state === "running") g.c.running++; else g.c.wait++;
-      if (!g.decideItem && (gr === "decide" || gr === "stuck")) g.decideItem = x;
+      if (gr === "decide") g.c.decide++; else if (gr === "stuck") { g.c.stuck++; g.c[x.state === "error" ? "error" : "blocked"]++; } else if (gr === "done") g.c.done++; else if (x.state === "running") g.c.running++; else g.c.wait++;
+      if (x.state === "error" ? !g.decideItem || g.decideItem.state !== "error" : !g.decideItem && (gr === "decide" || gr === "stuck")) g.decideItem = x;
       if (isResult(x) && (!g.latest || x.updatedAt > g.latest.updatedAt)) g.latest = x;
       if (x.updatedAt > g.updatedAt) g.updatedAt = x.updatedAt;
       if (!g.goal || g.goal.missing) { var gt = goalText(x.goal); if (!g.goal || !gt.missing) g.goal = gt; }
     });
     var catRank = { project: 0, course: 1, solo: 2 };
+    /* 오류 있는 묶음 → 자료 · 보류 있는 묶음 → 그 밖. 같은 칸은 최근에 움직인 묶음 먼저(옛 자료만 쌓인 묶음이 위에 머물지 않게) */
+    var urg = function (g) { return g.c.error ? 0 : g.c.decide + g.c.stuck ? 1 : 2; };
     return order.map(function (k) { return by[k]; }).sort(function (a, b) {
-      var ua = a.c.decide + a.c.stuck ? 0 : 1, ub = b.c.decide + b.c.stuck ? 0 : 1;
+      var ua = urg(a), ub = urg(b);
       if (ua !== ub) return ua - ub;
-      if (catRank[a.cat] !== catRank[b.cat]) return catRank[a.cat] - catRank[b.cat];
       if (a.updatedAt !== b.updatedAt) return b.updatedAt - a.updatedAt;
+      if (catRank[a.cat] !== catRank[b.cat]) return catRank[a.cat] - catRank[b.cat];
       return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
     });
   }
@@ -382,7 +404,7 @@
   }
 
   var api = {
-    ID_RE: ID_RE, ITEM_RE: ITEM_RE, NOTE_RE: NOTE_RE, LEARN_GENERAL: LEARN_GENERAL, KINDS: KINDS, KIND_ICON: KIND_ICON, STATES: STATES, GROUPS: GROUPS, ACTIONS: ACTIONS, ACT_LABEL: ACT_LABEL, LIM: LIM, CATS: CATS,
+    GO_ON: GO_ON, tabInfo: tabInfo, ID_RE: ID_RE, ITEM_RE: ITEM_RE, NOTE_RE: NOTE_RE, LEARN_GENERAL: LEARN_GENERAL, KINDS: KINDS, KIND_ICON: KIND_ICON, STATES: STATES, GROUPS: GROUPS, ACTIONS: ACTIONS, ACT_LABEL: ACT_LABEL, LIM: LIM, CATS: CATS,
     POLL: POLL, SEND_SLOW: SEND_SLOW, WAIT_SLOW: WAIT_SLOW, WAIT_LATE: WAIT_LATE, WAIT_GIVEUP: WAIT_GIVEUP, RUN_STALE: RUN_STALE, STALE_BOARD: STALE_BOARD,
     safeHref: safeHref, norm: norm, sort: sort, groupOf: groupOf, counts: counts, projects: projects, filter: filter, fresh: fresh, ago: ago,
     cmdId: cmdId, cmdNorm: cmdNorm, cmdState: cmdState, itemOf: itemOf, cmdsFor: cmdsFor, openCmd: openCmd, usedRev: usedRev, can: can, newCmd: newCmd, glance: glance,

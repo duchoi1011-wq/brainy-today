@@ -9,7 +9,10 @@
        위에 접는 「🧭 업무별 목표」 개관 — 프로젝트 · 강의 · 독립 일 묶음마다 목표 · 결정 · 지금 단계 · 최근 결과(실제 나온 것만). 누르면 그 일로 거른다.
        자세히는 목표 · 지금 단계 · 결정할 것 · 다음을 먼저, 결과 · 단추, 「📒 이 일 학습」(ops.learn — 내 노트함 · 체화 단어장), 판 · 근거 경로는 접어 둔다.
        보낸 명령: 전송 확인 중(서버 미확인) → 보냄 → 반영(확정은 곧바로 다음 단계) · 거절 · 그 뒤 판이 바뀜. 맥은 5분마다 확인 · 판이 같으면 안 올림 — 늦음 · 맥 소식 없음을 일찍 말하지 않는다.
-       다시 보내기는 사람이 누를 때만(자동 재전송 없음). */
+       다시 보내기는 사람이 누를 때만(자동 재전송 없음).
+     · 2026-12-25 후속 2 (Codex 검수 · 동욱 「다방면 일을 단계적으로 다 진행하고 내가 파악」): review = 「준비된 자료」(볼 때 확정 · 고칠 점 — 강요 안 함),
+       blocked = 「외부 단계 보류」(그 일 하나만). 처리 중 · 대기 수를 따로, 자료가 나와도 다른 업무는 계속 진행됨을 첫 화면 · 탭 · 개관 · 목록 · 자세히에 적는다.
+       첫 화면 · 탭 배지는 준비된 자료를 「내 결정 N건」으로 부풀리지 않는다(배지 경고는 오류만 · OPS.tabInfo). 첫 화면 「최근 자료」는 가장 최근 것. */
   S.opsLearn = null; S.opsOut = {};   /* 보내기 상자 — home-ops.js OPS.outMerge 설명 */
   S.ops = null; S.opsRead = false; S.opsErr = ""; S.opsCmds = []; S.opsCmdRead = false; S.opsOpen = ""; S.opsJumped = ""; S.opsBusy = {}; S.opsMsg = {}; S.opsShown = {}; S.opsFull = {}; S.opsTextTop = {}; S.opsRefreshing = false;
   S.opsF = (function () { var f = lsGet("brainy-ops-f", null) || {}; return { st: OPS.GROUPS.some(function (g) { return g.id === f.st; }) ? f.st : "all", proj: typeof f.proj === "string" ? f.proj : "*", q: "" }; })();
@@ -47,16 +50,20 @@
   /* ---------- 오늘 첫 화면 한 줄 ---------- */
   function opsStrip() {
     var g = opsGlance(); if (!g.show) return "";
-    var c = g.c, bits = [];
+    var c = g.c, bits = [], now = Date.now();
     if (g.paused) bits.push('<span class="ops-pill t-warn">⏸ 전체 멈춤</span>');
-    if (c.decide) bits.push('<span class="ops-pill t-accent">결정 ' + c.decide + "</span>");
-    if (c.stuck) bits.push('<span class="ops-pill t-warn">막힘 ' + c.stuck + "</span>");
-    if (c.running) bits.push('<span class="ops-pill t-run">만드는 중 ' + c.running + "</span>");
+    if (c.error) bits.push('<span class="ops-pill t-warn">오류 ' + c.error + "</span>");
+    if (c.running) bits.push('<span class="ops-pill t-run">처리 중 ' + c.running + "</span>");
     if (c.wait) bits.push('<span class="ops-pill">대기 ' + c.wait + "</span>");
+    if (c.decide) bits.push('<span class="ops-pill t-accent">자료 ' + c.decide + "</span>");
+    if (c.blocked) bits.push('<span class="ops-pill">보류 ' + c.blocked + "</span>");
     if (!c.decide && !c.stuck && !c.run && c.done) bits.push('<span class="ops-pill t-good">확정 ' + c.done + "</span>");
     if (g.stale) bits.push('<span class="ops-pill t-warn">⚠ 맥 소식 없음</span>');
-    var first = g.first ? '<span class="ops-s-first"><span class="muted">먼저 ·</span> ' + esc(g.first.title) + "</span>" : '<span class="ops-s-first muted">결정할 것 없음 · ' + esc(OPS.ago(g.age) || "") + " 기준</span>";
-    return '<a class="card ops-strip" id="ops-strip" href="' + opsHref(g.first ? g.first.id : "") + '" aria-label="업무 현황 — 내 결정 ' + c.decide + "개 · 막힘 " + c.stuck + "개 · 만드는 중 " + c.running + "개 · 대기 " + c.wait + '개 · 업무 화면 열기">' +
+    /* 둘째 줄 — 오류가 있으면 그 일, 아니면 가장 최근에 나온 자료(쌓여도 옛것이 머물지 않게) */
+    var f = g.first, first = f ? '<span class="ops-s-first"><span class="muted">' + (f.state === "error" ? "오류 ·" : "최근 자료 ·") + "</span> " + esc(f.title) + (f.updatedAt ? ' <span class="muted">· ' + esc(OPS.ago(now - f.updatedAt)) + "</span>" : "") + "</span>"
+      : '<span class="ops-s-first muted">' + (c.running + c.wait ? "아직 나온 자료 없음 · 처리 중 " + c.running + " · 대기 " + c.wait : "나온 자료 없음 · " + esc(OPS.ago(g.age) || "") + " 기준") + "</span>";
+    var ti = OPS.tabInfo(g);
+    return '<a class="card ops-strip" id="ops-strip" href="' + opsHref(f ? f.id : "") + '" aria-label="' + esc("업무 현황 — " + ti.aria + (f ? " · " + (f.state === "error" ? "오류 " : "최근 자료 ") + f.title : "") + " · 업무 화면 열기") + '">' +
       '<span class="ops-s-h">🛰 업무</span><span class="ops-s-n">' + bits.join("") + "</span>" + first + '<span class="ops-s-go" aria-hidden="true"><span class="ops-s-gt">열기 </span>→</span></a>';
   }
 
@@ -72,10 +79,11 @@
     var base = OPS.filter(all, { proj: F.proj, q: F.q }), cnt = OPS.counts(base), list = OPS.filter(base, { st: F.st });
     var projs = OPS.projects(all);
     if (F.proj !== "*" && !projs.some(function (p) { return p.name === F.proj; })) { F.proj = "*"; base = OPS.filter(all, { q: F.q }); cnt = OPS.counts(base); list = OPS.filter(base, { st: F.st }); }
+    h += opsFlow(OPS.counts(all));
     h += opsOverview(all, now);
     h += '<div class="ops-bar"><div class="chips ops-chips" role="tablist" aria-label="상태로 거르기">' + OPS.GROUPS.map(function (g) {
       var n = cnt[g.id], on = F.st === g.id;
-      return '<button type="button" class="chip ops-chip' + (g.id === "decide" && n ? " hot" : "") + '" role="tab" data-act="opsst" data-v="' + g.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(g.full + " " + n + "개") + '">' + esc(g.label) + ' <span class="num">' + n + "</span></button>";
+      return '<button type="button" class="chip ops-chip' + (g.id === "stuck" && cnt.error ? " hot" : "") + '" role="tab" data-act="opsst" data-v="' + g.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(g.full + " " + n + "개") + '">' + esc(g.label) + ' <span class="num">' + n + "</span></button>";
     }).join("") + "</div>";
     h += '<div class="ops-find"><label class="sr" for="ops-q">찾기</label><input id="ops-q" type="search" data-opsq="1" placeholder="찾기 — 제목 · 프로젝트 · 단계" value="' + esc(F.q) + '" autocomplete="off">';
     if (projs.length > 1 || (projs[0] && projs[0].name)) h += '<label class="sr" for="ops-p">프로젝트</label><select id="ops-p" data-opsp="1"><option value="*"' + (F.proj === "*" ? " selected" : "") + ">모든 프로젝트 (" + all.length + ")</option>" + projs.map(function (p) {
@@ -90,35 +98,45 @@
     return h + "</div>";
   }
   /* 🧭 업무별 목표 — 접는 개관. 접혀 있어도 요약 한 줄(묶음 수 · 결정 · 고른 일). 묶음을 누르면 그 일로 거르고 다시 누르면 풀린다 */
+  /* 흐름 한 줄 — 처리 중 · 대기를 따로, 자료가 나와도 다른 업무는 멈추지 않음 */
+  function opsFlow(c) {
+    var t = "처리 중 " + c.running + " · 대기 " + c.wait + " · 준비된 자료 " + c.decide + (c.blocked ? " · 외부 단계 보류 " + c.blocked : "") + (c.error ? " · 오류 " + c.error : "");
+    return '<p class="small ops-flow" role="note"><b>' + esc(t) + '</b> <span class="muted">— 자료가 나오거나 한 일이 보류돼도 ' + esc(OPS.GO_ON) + ". 필요한 자료부터 검토하세요.</span></p>";
+  }
   function opsOverview(all, now) {
     var G = OPS.overview(all); if (!G.length) return "";
-    var F = S.opsF, n = { project: 0, course: 0, solo: 0 }, dec = 0;
-    G.forEach(function (g) { n[g.cat]++; dec += g.c.decide + g.c.stuck; });
+    var F = S.opsF, n = { project: 0, course: 0, solo: 0 }, rdy = 0;
+    G.forEach(function (g) { n[g.cat]++; if (g.c.decide) rdy++; });
     var sel = F.proj !== "*" ? G.filter(function (g) { return g.proj === F.proj; })[0] : null;
     var head = "🧭 업무별 목표 <span class=\"small muted\">" + esc(["project", "course", "solo"].filter(function (k) { return n[k]; }).map(function (k) { return OPS.CATS[k].label + " " + n[k]; }).join(" · ") +
-      (dec ? " · 결정 · 막힘 " + dec : "") + (sel ? " · 지금 「" + sel.name + "」만" : "")) + "</span>";
+      (rdy ? " · 자료 나온 일 " + rdy + "/" + G.length : "") + (sel ? " · 지금 「" + sel.name + "」만" : "")) + "</span>";
     var body = '<ul class="ops-ov" aria-label="업무별 목표 — 누르면 그 일만 보기">' + G.map(function (g) { return opsOvRow(g, F, now); }).join("") + "</ul>";
     return '<section class="ops-ovw">' + foldHtml("opsOv", head, body, { open: opsWide(), cls: "ops-ovf" }) + "</section>";
   }
   function opsOvRow(g, F, now) {
     var on = F.proj !== "*" && F.proj === g.proj, c = g.c, pills = [];
-    if (c.decide) pills.push('<span class="ops-pill t-accent">결정 ' + c.decide + "</span>");
-    if (c.stuck) pills.push('<span class="ops-pill t-warn">막힘 ' + c.stuck + "</span>");
-    if (c.running) pills.push('<span class="ops-pill t-run">만드는 중 ' + c.running + "</span>");
+    if (c.error) pills.push('<span class="ops-pill t-warn">오류 ' + c.error + "</span>");
+    if (c.running) pills.push('<span class="ops-pill t-run">처리 중 ' + c.running + "</span>");
     if (c.wait) pills.push('<span class="ops-pill">대기 ' + c.wait + "</span>");
+    if (c.decide) pills.push('<span class="ops-pill t-accent">자료 ' + c.decide + "</span>");
+    if (c.blocked) pills.push('<span class="ops-pill">보류 ' + c.blocked + "</span>");
     if (c.done) pills.push('<span class="ops-pill t-good">확정 ' + c.done + "</span>");
     var goal = g.goal && !g.goal.missing ? '<span class="ops-ov-g"><b>' + esc(g.goal.kind) + "</b> " + esc(g.goal.t) + "</span>" : '<span class="ops-ov-g muted">목표가 노트에 아직 없어요</span>';
-    var now1 = g.decideItem ? '<span class="ops-ov-l"><b>결정할 것</b> ' + esc(g.decideItem.title) + " — " + esc(OPS.decideText(g.decideItem)) + "</span>"
+    var rdy = '<span class="ops-ov-l"><b>준비</b> 자료 나온 일 ' + (c.decide + c.done) + " / " + g.n + '개 <span class="muted">· 처리 중 ' + c.running + " · 대기 " + c.wait + "</span></span>";
+    var d = g.decideItem, now1 = d && d.state === "error" ? '<span class="ops-ov-l"><b>결정할 것</b> ' + esc(d.title) + " — " + esc(OPS.decideText(d)) + "</span>"
+      : c.decide ? '<span class="ops-ov-l"><b>결정할 것</b> <span class="muted">자료 ' + c.decide + "개 — " + esc(OPS.decideText({ state: "review" })) + "</span></span>"
+      : d && d.state === "blocked" ? '<span class="ops-ov-l"><b>외부 단계 보류</b> ' + esc(d.title) + (d.reason ? ' <span class="muted">— ' + esc(d.reason.length > 80 ? d.reason.slice(0, 80) + "…" : d.reason) + "</span>" : "") + "</span>"
       : g.first && g.first.step ? '<span class="ops-ov-l"><b>지금 단계</b> ' + esc(g.first.step) + "</span>" : "";
-    var res = g.latest ? '<span class="ops-ov-l"><b>최근 결과</b> ' + esc(g.latest.summary) + ' <span class="muted">· ' + esc(OPS.STATES[g.latest.state].short + (g.latest.updatedAt ? " · " + OPS.ago(now - g.latest.updatedAt) : "")) + "</span></span>"
-      : '<span class="ops-ov-l muted">아직 나온 결과 없음' + (c.wait ? " — 대기 " + c.wait + "개는 실행 전이에요" : "") + "</span>";
+    /* 최근 나온 자료 — 묶음 거르기 단추 밖의 링크(누르면 바로 그 자료 자세히) */
+    var L = g.latest, res = L ? '<a class="ops-ov-r" href="' + opsHref(L.id) + '" data-act="opsopen" data-id="' + esc(L.id) + '"><b>최근 자료</b> ' + esc(L.summary || L.title) + ' <span class="muted">· ' + esc(OPS.STATES[L.state].short + (L.updatedAt ? " · " + OPS.ago(now - L.updatedAt) : "")) + "</span> <span aria-hidden=\"true\">→</span></a>"
+      : '<span class="ops-ov-r muted">아직 나온 자료 없음' + (c.wait ? " — 대기 " + c.wait + "개는 실행 전이에요" : "") + "</span>";
     return '<li><button type="button" class="ops-ov-b' + (on ? " on" : "") + '" data-act="opsgrp" data-v="' + esc(g.proj) + '" aria-pressed="' + on + '" aria-label="' + esc(OPS.CATS[g.cat].label + " " + g.name + " — " + (on ? "거르기 풀기" : "이 일만 보기")) + '">' +
       '<span class="ops-ov-h"><span class="ops-ov-n">' + OPS.CATS[g.cat].icon + " " + esc(g.name) + ' <span class="small muted">' + g.n + "개</span></span>" + '<span class="ops-ov-p">' + pills.join("") + "</span></span>" +
-      goal + now1 + res + "</button></li>";
+      goal + rdy + now1 + "</button>" + res + "</li>";
   }
   function opsCountLine(n, all) {
     var F = S.opsF, on = F.st !== "all" || F.proj !== "*" || !!F.q;
-    if (!on) return "모두 " + all + "개 · 내 결정이 필요한 것부터";
+    if (!on) return "모두 " + all + "개 · 최근 자료부터 표시해요. 검토 전에도 " + OPS.GO_ON;
     return "거른 결과 " + n + "개 / 모두 " + all + "개" + ' <button type="button" class="btn quiet ops-clear" data-act="opsclear">거르기 풀기</button>';
   }
   function opsTop() {
@@ -155,9 +173,10 @@
     return '<section class="card ops-empty"><p><b>아직 맥에서 업무 판이 올라오지 않았어요.</b></p><p class="small muted">맥 실행기가 켜지면 맡긴 실습 · 프로젝트 진행이 여기 자동으로 떠요. 오늘 할 일은 「🎯 오늘 실행」에 그대로 있어요.</p></section>';
   }
   function opsSideEmpty(cnt) {
-    return '<p class="muted">왼쪽에서 항목을 고르면 결과 · 다음 단계 · 할 수 있는 일이 여기 떠요.</p>' + (cnt.decide ? '<p class="small"><b>내 결정 ' + cnt.decide + "개</b>가 기다려요 — 맨 위부터 보면 돼요.</p>" : "");
+    return '<p class="muted">왼쪽에서 항목을 고르면 결과 · 다음 단계 · 할 수 있는 일이 여기 떠요.</p>' + (cnt.decide ? '<p class="small"><b>준비된 자료 ' + cnt.decide + "개</b> — 최근 것이 맨 위예요. 검토 전에도 " + esc(OPS.GO_ON) + ".</p>" : "");
   }
   /* 목록 — 상태 묶음(내 결정 · 막힘 · 진행 · 확정)별 한 줄씩. 확정 묶음은 접어 둔다(확정 칩을 고르면 펼침) */
+  var GRP_NOTE = { decide: "최근 자료부터 표시해요. 검토 전에도 " + OPS.GO_ON + ".", stuck: "보류는 맥이 못 하는 바깥 단계라 그 일만 멈춘 것 · 오류는 다시 시도가 필요해요. " + OPS.GO_ON + "." };
   function opsListHtml(list, wide) {
     if (!list.length) return '<p class="ops-none">조건에 맞는 항목이 없어요. <button type="button" class="btn quiet" data-act="opsclear">거르기 풀기</button></p>';
     var now = Date.now(), by = {}, h = "";
@@ -166,7 +185,7 @@
       var L = by[g.id]; if (!L) return;
       var rows = '<ul class="ops-rows">' + L.map(function (x) { return opsRow(x, wide, now); }).join("") + "</ul>";
       if (g.id === "done" && S.opsF.st !== "done" && !L.some(function (x) { return x.id === S.opsOpen; })) h += '<section class="ops-grp">' + foldHtml("opsDone", "확정 " + L.length + " · 결과 자료만 정함", rows, { open: false }) + "</section>";
-      else h += '<section class="ops-grp"><h3 class="ops-gh">' + esc(g.full) + ' <span class="num">' + L.length + "</span></h3>" + rows + "</section>";
+      else h += '<section class="ops-grp"><h3 class="ops-gh">' + esc(g.full) + ' <span class="num">' + L.length + "</span></h3>" + (GRP_NOTE[g.id] ? '<p class="small muted ops-gn">' + esc(GRP_NOTE[g.id]) + "</p>" : "") + rows + "</section>";
     });
     return h;
   }
@@ -174,7 +193,7 @@
     var open = S.opsOpen === x.id, oc = OPS.openCmd(opsCmdsAll(), S.ops, x.id, now, S.opsOut), newer = open && S.opsShown[x.id] != null && S.opsShown[x.id] !== x.rev;
     var sub = [OPS.KIND_ICON[x.kind] + " " + OPS.KINDS[x.kind], x.project, x.updatedAt ? OPS.ago(now - x.updatedAt) : ""].filter(Boolean).join(" · ");
     var line2 = x.state === "blocked" || x.state === "error" ? (x.reason || x.step) : x.state === "review" ? (x.summary || x.step) : x.step;
-    return '<li class="ops-row' + (open ? " open" : "") + " g-" + OPS.groupOf(x) + '" id="ops-i-' + esc(x.id) + '">' +
+    return '<li class="ops-row' + (open ? " open" : "") + " g-" + OPS.groupOf(x) + " s-" + x.state + '" id="ops-i-' + esc(x.id) + '">' +
       '<a class="ops-head" href="' + opsHref(x.id) + '" data-act="opsopen" data-id="' + esc(x.id) + '" aria-expanded="' + open + '">' +
       opsPill(x.state) + '<span class="ops-tt"><b>' + esc(x.title) + '</b><span class="small muted ops-sub">' + esc(sub) + "</span>" + (line2 ? '<span class="small ops-l2">' + esc(line2) + "</span>" : "") + "</span>" +
       '<span class="ops-rt">' + (oc ? '<span class="ops-pill t-' + oc.st.tone + '">' + esc(oc.st.phase === "sending" ? "전송 확인 중" : "보냄") + "</span>" : "") + (newer ? '<span class="ops-pill t-accent">새 판</span>' : "") + '<span class="ops-fx" aria-hidden="true">' + (wide ? "›" : open ? "▴" : "▾") + "</span></span></a>" +
@@ -199,7 +218,7 @@
     h += opsActs(x, now, can, stale, busy);
     if (x.text) {
       var full = !!S.opsFull[x.id], long = x.text.length > 900 || (x.text.match(/\n/g) || []).length > 14;
-      var th = x.state === "review" ? "검토할 결과" : x.state === "accepted" ? "확정한 자료" : x.state === "blocked" ? "바깥 일 준비자료" : x.state === "error" ? "오류 · 마지막 자료" : "참고 체크자료 (실행 전)";
+      var th = x.state === "review" ? "검토할 자료" : x.state === "accepted" ? "확정한 자료" : x.state === "blocked" ? "바깥 일 준비자료" : x.state === "error" ? "오류 · 마지막 자료" : "참고 체크자료 (실행 전)";
       h += '<div class="ops-body"><div class="ops-bh"><h4>' + esc(th) + "</h4>" + (long ? '<button type="button" class="btn quiet ops-btn" data-act="opsfull" data-id="' + esc(x.id) + '" aria-expanded="' + full + '">' + (full ? "줄여 보기" : "전체 펼치기") + "</button>" : "") + "</div>" +
         '<div class="ops-text' + (full || !long ? " full" : "") + '" data-opst="' + esc(x.id) + '" tabindex="0" aria-label="' + esc(th) + ' 본문">' + esc(x.text) + "</div>" + (x.textCut ? '<p class="small muted">본문이 길어 앞 ' + OPS.LIM.text.toLocaleString() + "자만 보여요 — 나머지는 원래 앱에서.</p>" : "") + "</div>";
     } else if (x.state === "review") h += '<p class="small muted">맥이 결과 본문을 함께 올리지 않았어요 — 원래 앱에서 확인해 주세요.</p>';
@@ -241,7 +260,7 @@
     var acts = "", h = "";
     if (x.state === "review") {
       var ca = opsCan("accept", x), on = can && ca.ok && !stale && !busy;
-      acts += '<button type="button" class="btn primary ops-btn" data-act="opscmd" data-a="accept" data-id="' + esc(x.id) + '"' + (on ? "" : " disabled") + ">" + (busy === "accept" ? "보내는 중…" : "✓ 이 결과 확정") + "</button>";
+      acts += '<button type="button" class="btn primary ops-btn" data-act="opscmd" data-a="accept" data-id="' + esc(x.id) + '"' + (on ? "" : " disabled") + ">" + (busy === "accept" ? "보내는 중…" : "✓ 이 자료 확정") + "</button>";
     }
     if (x.state === "blocked" || x.state === "error") {
       var cr = opsCan("retry", x);
@@ -252,7 +271,7 @@
     if (acts) h += '<div class="ops-acts">' + acts + "</div>";
     var why = opsWhy(x, now, stale);
     if (why) h += '<p class="small muted ops-why">' + esc(why) + "</p>";
-    if (x.state === "review") h += '<p class="small muted ops-note">확정 = 이 결과 자료가 맞다고 정하기예요. 발송 · 집행 · 태스크 완료는 따로예요.</p>';
+    if (x.state === "review") h += '<p class="small muted ops-note">확정 = 이 자료가 맞다고 정하기예요(발송 · 집행 · 태스크 완료는 따로). 확정하지 않아도 ' + esc(OPS.GO_ON) + ".</p>";
     return h;
   }
   /* 꺼진 단추의 이유 한 줄 — 단추마다 따로 쓰지 않고 지금 막는 것 하나만 */
@@ -397,7 +416,7 @@
     var all = OPS.sort(B.items), base = OPS.filter(all, { proj: S.opsF.proj, q: S.opsF.q }), cnt = OPS.counts(base), list = OPS.filter(base, { st: S.opsF.st });
     var box = document.getElementById("ops-list"); if (box) box.innerHTML = opsListHtml(list, opsWide());
     var n = document.getElementById("ops-n"); if (n) n.innerHTML = opsCountLine(list.length, all.length);
-    document.querySelectorAll('[data-act="opsst"]').forEach(function (b) { var s = b.querySelector(".num"); if (s) s.textContent = cnt[b.getAttribute("data-v")]; b.classList.toggle("hot", b.getAttribute("data-v") === "decide" && !!cnt.decide); });
+    document.querySelectorAll('[data-act="opsst"]').forEach(function (b) { var s = b.querySelector(".num"); if (s) s.textContent = cnt[b.getAttribute("data-v")]; b.classList.toggle("hot", b.getAttribute("data-v") === "stuck" && !!cnt.error); });
   }
   function opsInput(el) {
     if (el.getAttribute("data-opsq")) { S.opsF.q = el.value; opsListOnly(); return true; }
@@ -417,7 +436,17 @@
   function opsAct(act, t, ev) {
     if (!/^ops/.test(act || "")) return false;
     var id = t.getAttribute("data-id") || "";
-    if (act === "opsopen") { if (ev) ev.preventDefault(); opsSetOpen(id); return true; }
+    if (act === "opsopen") {
+      if (ev) ev.preventDefault();
+      if (t.classList && t.classList.contains("ops-ov-r")) {   /* 개관의 「최근 자료」 — 늘 열고(닫지 않음), 거르기에 걸리면 풀고, 그 줄로 */
+        var io = S.ops && OPS.itemOf(S.ops, id);
+        if (io && !OPS.filter([io], S.opsF).length) { S.opsF = { st: "all", proj: "*", q: "" }; lsPut("brainy-ops-f", { st: "all", proj: "*" }); }
+        if (S.opsOpen === id) render(); else opsSetOpen(id);
+        var el = document.getElementById("ops-i-" + id); if (el && el.scrollIntoView) el.scrollIntoView({ block: opsWide() ? "nearest" : "start" });
+        return true;
+      }
+      opsSetOpen(id); return true;
+    }
     if (act === "opsst") { S.opsF.st = t.getAttribute("data-v") || "all"; lsPut("brainy-ops-f", { st: S.opsF.st, proj: S.opsF.proj }); render(); return true; }
     if (act === "opsgrp") {   /* 개관의 일 묶음 — 그 일로 거르기(상태는 전체로), 다시 누르면 풀기 */
       var v = t.getAttribute("data-v") || "";

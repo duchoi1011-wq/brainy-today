@@ -48,10 +48,10 @@ t("2 safeHref — 홈 #해시 · 같은 사이트 상대 주소만, 그 밖은 �
   const B = O.norm(DOC, BASE);
   ok(O.itemOf(B, "e-err").href === "/brainy/course/#c3" && O.itemOf(B, "g-ready").href === "" && O.itemOf(B, "g-ready").hrefBad, "norm 이 거름 · 버린 표시");
 });
-t("3 sort · counts · groups — 내 결정 → 막힘 · 오류 → 진행 → 확정, 같은 칸은 최근 것 먼저", () => {
+t("3 sort · counts · groups — 준비된 자료 → 보류 · 오류 → 진행 → 확정, 같은 칸은 최근 것 먼저", () => {
   const B = O.norm(DOC, BASE);
   eq(O.sort(B.items).map(x => x.id), ["b-rev", "c-blk", "e-err", "a-run", "g-ready", "f-wait", "d-acc"], "차례");
-  eq(O.counts(B.items), { all: 7, decide: 1, stuck: 2, run: 3, done: 1, running: 1, wait: 2 }, "수 — 만드는 중(running)과 대기(ready · waiting)를 나눠 셈");
+  eq(O.counts(B.items), { all: 7, decide: 1, stuck: 2, run: 3, done: 1, running: 1, wait: 2, blocked: 1, error: 1 }, "수 — 처리 중(running) · 대기(ready · waiting) · 보류 · 오류를 나눠 셈");
   eq(O.projects(B.items).map(p => p.name), ["가 프로젝트", "나 실습", ""], "프로젝트 — 많은 것 먼저 · 없음은 맨 뒤");
 });
 t("4 filter — 상태 · 프로젝트 · 찾기(띄어쓰기 · 대소문자 무시) · 빼기만", () => {
@@ -137,7 +137,7 @@ t("7 cmdId · cmdNorm — 영숫자만 · 겹치지 않음 · 틀린 문서 버�
 });
 t("8 glance · fresh — 한 줄 · 배지 · 먼저 볼 것 · 맥 소식 없음(만드는 중 오래 그대로 · 명령 안 받음만, 판이 같아 안 올린 건 정상)", () => {
   const B = O.norm(DOC, BASE), g = O.glance(B, [], NOW);
-  ok(g.show && g.badge === 3 && g.first.id === "b-rev" && !g.stale, "배지 = 결정 + 막힘 · 첫 줄 = 검토");
+  ok(g.show && g.badge === 1 && g.first.id === "e-err" && g.latest.id === "b-rev" && !g.stale, "배지 = 오류만 · 첫 줄 = 오류 · 최근 자료 = 검토");
   ok(!O.glance(O.norm(Object.assign({}, DOC, { updatedAt: NOW - 11 * 60000 }), BASE), [], NOW).stale, "11분 — 맥은 바뀔 때만 올리니 아직 정상");
   const old = O.glance(O.norm(Object.assign({}, DOC, { updatedAt: NOW - 25 * 60000 }), BASE), [], NOW);
   ok(old.stale && old.staleWhy === "run", "만드는 중인데 25분 그대로 — 끊김");
@@ -258,7 +258,10 @@ t("13 화면 글 조립(home-ops-view.js) — 가짜 받침으로 함수만 돌�
   ok(!/<script>/.test(d) && /가\/&lt;script&gt;\.md/.test(d) && /근거 · 판 정보/.test(d), "근거 경로 글로만 · 접는 칸");
   const w = V.opsDetail(O.itemOf(S.ops, "f-wait"), NOW);
   ok(/href="..\/notes\/#today"/.test(w) && /href="..\/vocab\/#list\?area=learn"/.test(w) && !/결정할 것/.test(w), "학습 없음 → 일반 · 대기엔 결정 없음");
-  ok(/만드는 중 1/.test(V.opsStrip()) && /대기 2/.test(V.opsStrip()), "첫 화면 한 줄 — 만드는 중 · 대기 나눔");
+  const st0 = V.opsStrip();
+  ok(/처리 중 1/.test(st0) && /대기 2/.test(st0) && /자료 1/.test(st0) && /보류 1/.test(st0) && /오류 1/.test(st0) && !/내 결정|결정 \d|막힘/.test(st0), "첫 화면 한 줄 — 처리 중 · 대기 · 자료 · 보류 · 오류 나눔 · 「내 결정」 없음: " + st0);
+  ok(/다른 업무는 계속 진행할 수 있어요/.test(h) && /처리 중 1 · 대기 2 · 준비된 자료 1/.test(h) && /외부 단계 보류 · 오류/.test(h) && !/내 결정/.test(h), "업무 화면 — 흐름 한 줄 · 묶음 이름 · 「내 결정」 없음");
+  ok(/class="ops-ov-r" href="#today\/ops\/b-rev" data-act="opsopen"/.test(h) && /자료 나온 일 1 \/ /.test(h), "개관 — 준비 수 · 최근 자료 바로 열기(거르기 단추 밖 링크)");
   V.opsSetLearn({ version: 1, get items() { throw new Error("x"); } }); ok(/notes\/#today/.test(V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW)), "학습 판이 깨져도 자세히는 그대로");
   S.opsErr = "unavailable"; ok(/이전 자료/.test(V.viewOpsBoard()), "서버 실패 — 이전 자료로 표시"); S.opsErr = "";
 });
@@ -283,6 +286,31 @@ t("14 보내기 상자(순수) — 같은 명령 · 목록 합치기 · 목록�
   eq([O.afterRead(null, { data: {}, at: "x" }), O.afterRead(null, { data: null, at: null }), O.afterRead(new Error("x"))], ["saved", "failed", "unknown"], "읽기 결과");
   ok(O.draftOld({ t: "글", rev: "r1" }, I("b-rev")) && !O.draftOld({ t: "글", rev: "r7" }, I("b-rev")) && !O.draftOld({ t: "", rev: "r1" }, I("b-rev")) && !O.draftOld({ t: "글", rev: "" }, I("b-rev")), "이전 판 지시 판정");
   ok(O.draftSent({ t: "  고쳐 " }, doc) && !O.draftSent({ t: "고쳐 더" }, doc) && !O.draftSent(null, doc), "보낸 글 그대로일 때만 비움");
+});
+
+t("16 자료가 쌓여도 — 배지 · 첫 화면은 「내 결정 N건」으로 부풀리지 않음 · 최근 자료가 맨 위 · 보류 · 겹친 항목 숨기지 않음", () => {
+  const items = [];
+  for (let i = 0; i < 40; i++) items.push(it("r" + i, "review", { summary: "가상 초안 " + i, updatedAt: NOW - (i + 1) * 3600000, project: i % 2 ? "가상 A" : "가상 B" }));
+  items.push(it("new1", "review", { summary: "가상 새 자료", updatedAt: NOW - 1000, project: "가상 C" }));
+  items.push(it("b1", "blocked", { reason: "가상 승인 필요", updatedAt: NOW - 2000, project: "가상 A" }));
+  items.push(it("w1", "running", { project: "가상 A" }), it("w2", "waiting", { project: "가상 B" }), it("w3", "ready", { project: "가상 C" }));
+  const B = O.norm({ version: 1, updatedAt: NOW - 1000, items }, BASE), g = O.glance(B, [], NOW);
+  ok(g.badge === 0 && g.first.id === "new1" && g.latest.id === "new1", "오류 없음 → 경고 배지 0 · 첫 줄 = 가장 최근 자료(옛 초안 아님)");
+  const ti = O.tabInfo(g);
+  ok(ti.badge === "41" && ti.tone === "" && /준비된 자료 41개/.test(ti.aria) && /처리 중 1개/.test(ti.aria) && /대기 2개/.test(ti.aria) && /외부 단계 보류 1개/.test(ti.aria) && /계속 진행/.test(ti.aria) && !/내 결정|결정할 것 없음/.test(ti.aria), "탭 — 자료는 조용한 숫자 · 읽어 주는 글에 실제 의미: " + JSON.stringify(ti));
+  const te = O.tabInfo(O.glance(O.norm({ version: 1, items: items.concat([it("e1", "error", { updatedAt: NOW - 500 })]) }, BASE), [], NOW));
+  ok(te.badge === "1" && te.tone === "warn" && /^오류 1개/.test(te.aria), "오류만 경고 숫자");
+  ok(O.tabInfo(O.glance(O.norm({ version: 1, paused: true, items }, BASE), [], NOW)).badge === "⏸", "멈춤");
+  eq(O.tabInfo({ show: false }), { badge: "", tone: "", aria: "" }, "판 없음");
+  eq(O.sort(B.items).slice(0, 2).map(x => x.id), ["new1", "r0"], "목록 — 자료는 최근 것부터");
+  ok(O.sort(B.items).length === items.length && O.filter(O.sort(B.items), { st: "stuck" }).map(x => x.id).join() === "b1", "보류 · 모든 항목 그대로(숨기지 않음)");
+  const G = O.overview(B.items);
+  ok(G[0].key === "project:가상 C" && G[0].latest.id === "new1", "개관 — 최근에 움직인 묶음 먼저 · 최근 자료: " + G.map(x => x.key));
+  const A = G.filter(x => x.key === "project:가상 A")[0];
+  ok(A.c.blocked === 1 && A.c.decide === 20 && A.c.running === 1 && A.latest.id === "r1", "묶음 수 · 최근 자료 = 그 묶음 가장 최근");
+  ok(O.STATES.review.label === "준비된 자료" && O.STATES.blocked.label === "외부 단계 보류" && /계속 진행/.test(O.STATES.review.help) && /계속 진행/.test(O.STATES.blocked.help), "상태 이름 · 안내");
+  ok(/기다리지 않아요/.test(O.decideText({ state: "review" })) && O.decideText({ state: "waiting" }) === "", "결정할 것 — 강요하지 않음");
+  ok(O.STATES.accepted.help.indexOf("완료는 아니에요") >= 0, "확정 ≠ 완료(자동 컨펌인 척 안 함)");
 });
 
 /* ---------- 15 실제 보내기 흐름 — home-ops-view.js opsSend 를 가짜 저장소(BRAINY.put · read 계약 그대로)로 돌린다 ---------- */

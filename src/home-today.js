@@ -62,12 +62,8 @@
       return '<button type="button" class="chip td-tab td-subtab" role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(x.full + (info.aria ? " — " + info.aria : "")) + '">' + '<span class="td-i" aria-hidden="true">' + x.icon + '</span>' + esc(x.label) + (info.badge ? tdBadge(info) : "") + "</button>";
     }).join("") + "</div>";
   }
-  /* 「🛰 업무」 배지 — 내 결정(검토) + 막힘 · 오류 수. 멈춤이면 ⏸ */
-  function opsTabInfo() {
-    var g = opsGlance(); if (!g.show) return { badge: "", tone: "", aria: "" };
-    if (g.badge) return { badge: g.badge > 99 ? "99+" : String(g.badge), tone: g.c.stuck ? "warn" : "accent", aria: "내 결정 " + g.c.decide + "개 · 막힘 " + g.c.stuck + "개" };
-    return g.paused ? { badge: "⏸", tone: "warn", aria: "전체 멈춤" } : { badge: "", tone: "", aria: "결정할 것 없음" };
-  }
+  /* 「🛰 업무」 배지 — 오류만 경고 숫자 · 준비된 자료는 조용한 숫자 · 멈춤이면 ⏸ (계산은 home-ops.js OPS.tabInfo) */
+  function opsTabInfo() { return OPS.tabInfo(opsGlance()); }
   /* 오늘 실행 안쪽 탭 — 진행 · 루틴 · 기록 · 추천. 주소 #today(=진행) · #today/run · #today/routine · #today/day · #today/pick. 칸은 주소가 정한다(다시 그려도 · 뒤로 · 새로 열어도 같은 칸) */
   var TD_PANES = [
     { id: "run", hash: "#today", icon: "▶", label: "진행", full: "진행 — 지금 할 일 · 오늘 담은 일" },
