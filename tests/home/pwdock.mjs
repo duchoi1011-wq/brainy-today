@@ -8,7 +8,10 @@
    4 다른 탭 · 보기 다녀와도 틀을 다시 불러오지 않음 — 쓰던 대화 초안 · 작업실 화면 그대로
    5 직접 주소 #work/pw/t · p · b 로 바로 · 옛 작업실 주소(../pw/#t/…)는 같은 자리의 홈 탭으로 넘김(기록 안 늘림) · ?solo=1 은 예전처럼 혼자
    6 틀 안 「오늘에 담기 →」 · 「홈에서 오늘 하루 보기 →」는 같은 홈 안 그 칸으로(새 창 아님) → 뒤로 오면 작업실 그대로 · 틀 안 광고 과 주소는 홈 창째 광고 실습으로
-   7 폰 390×844 · 320 — 틀이 보기 줄 아래부터 아래 탭 줄 위까지 · 보내기 단추가 화면 안이고 아무것도 안 덮음 · 가로 넘침 없음 · 1280 도 넘침 없음 */
+   7 폰 390×844 · 320 — 틀이 보기 줄 아래부터 아래 탭 줄 위까지 · 보내기 단추가 화면 안이고 아무것도 안 덮음 · 가로 넘침 없음 · 1280 도 넘침 없음
+   8 화면의 홈 위 ← → 단추(실제 마우스 누름)로 왕복 — 첫 진입(#work → 🛠 작업실 → ▶ 이어서 하기) · 뒤로 뒤 「앞으로」가 살아 있음 · 다른 탭 다녀오기 ·
+     #work/pw 로 바로 와서 작업실 안 이동 뒤 「뒤로」가 작업실 오늘로(#work 아님) · 쓰던 초안 그대로 · 틀은 기록을 따로 쌓지 않음(기록은 홈 한 곳)
+     (2026-12-25 부모 검수 — 3 은 history.back/forward 만 써서 홈 「앞으로」가 aria-disabled 로 먹통인 것을 놓쳤다) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -186,7 +189,8 @@ await test(4, "다른 탭 · 보기 다녀와도 틀을 다시 불러오지 않�
   ok(await ev(`!!document.querySelector("#pw-dock iframe")`), "다른 탭으로 가며 틀을 지움(다시 불러오게 됨)");
   await ev(`location.hash = "#work/tasks", 1`); await waitFor(`location.hash === "#work/tasks" && document.querySelector(".wseg")`, 4000, "모든 태스크");
   ok(!(await ev(dockOn)), "모든 태스크에서 틀이 보임");
-  await ev(`history.back(), 1`); await ev(`history.back(), 1`);
+  await ev(`history.back(), 1`); await waitFor(`location.hash === "#today"`, 5000, "뒤로 한 번 → 오늘 탭");   /* 한 번씩 — 같은 순간 두 번 부르면 브라우저가 하나로 합칠 때가 있다 */
+  await ev(`history.back(), 1`);
   await waitFor(`location.hash === "#work/pw/t/${encN}"`, 5000, "뒤로 두 번 → 작업실 태스크");
   ok(await ev(dockOn), "돌아와도 틀이 안 보임");
   ok((await F(`window.__mark`)) === 7, "틀을 다시 불러옴(쓰던 상태가 날아감)");
@@ -270,6 +274,104 @@ await test(7, "폰 390×844 · 320 · 1280 — 틀이 보기 줄 아래 ~ 아래
   await sleep(150);
   const n = await ev(`(() => { const t = document.querySelector("nav.tabs").getBoundingClientRect(), d = document.getElementById("pw-dock").getBoundingClientRect(); return { tab: Math.round(t.top), vis: getComputedStyle(document.querySelector("nav.tabs")).display !== "none", dBot: Math.round(d.bottom), seg: !!document.querySelector(".pw-head .wseg").getClientRects().length }; })()`);
   ok(n.vis && n.seg && n.dBot <= n.tab + 1 && n.tab - n.dBot <= 16, "오늘 화면인데 탭 줄 · 보기 줄 · 틀 높이가 안 돌아옴 " + JSON.stringify(n));
+});
+
+/* 실제 마우스 누름 — 화면에서 보이고 맨 위에 있는 그 단추 가운데를 누른다(가려졌으면 실패) */
+async function clickAt(x, y) { for (const type of ["mousePressed", "mouseReleased"]) await P.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); }
+async function press(sel, what = sel) {
+  const r = await ev(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden"); if (!e) return null;
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+    return { x, y, ok: !!hit && (hit === e || e.contains(hit)), dis: e.getAttribute("aria-disabled") }; })()`);
+  ok(r && r.ok, what + " 단추가 안 보이거나 가려짐 " + JSON.stringify(r));
+  await clickAt(r.x, r.y); return r;
+}
+const NAV = go => `#app .anav [data-anav-go="${go}"], #anav-mini.on [data-anav-go="${go}"]`;
+const navDis = go => ev(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(NAV(go))})].find(e => e.getClientRects().length); return e ? e.getAttribute("aria-disabled") : "없음"; })()`);
+async function pressNav(go) {
+  await sleep(150);   /* 이동 뒤 단추 표시(paint)가 맞춰질 틈 */
+  const d = await navDis(go);
+  ok(d === "false", `홈 위 ${go === "back" ? "뒤로" : "앞으로"} 단추가 먹통(aria-disabled=${d}) · 홈 ${await ev("location.hash")} · 홈 canGoBack/Forward ${await ev("window.navigation ? navigation.canGoBack + '/' + navigation.canGoForward : 'Navigation API 없음'")}`);
+  await press(NAV(go), go === "back" ? "홈 뒤로" : "홈 앞으로");
+}
+/* 틀 안 요소 — 부모 화면 좌표로 바꿔 누른다 */
+async function pressF(sel, what = sel) {
+  const r = await ev(`(() => { const f = document.querySelector("#pw-dock iframe"), d = f.contentWindow.document;
+    const e = [...d.querySelectorAll(${JSON.stringify(sel)})].find(e => e.getClientRects().length); if (!e) return null;
+    e.scrollIntoView({ block: "nearest" }); const fr = f.getBoundingClientRect(), r = e.getBoundingClientRect();
+    const x = fr.left + f.clientLeft + r.left + r.width / 2, y = fr.top + f.clientTop + r.top + r.height / 2;
+    return { x, y, ok: document.elementFromPoint(x, y) === f && (() => { const h = d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === e || e.contains(h)); })() }; })()`);
+  ok(r && r.ok, "작업실 안 " + what + " 이 안 보이거나 가려짐 " + JSON.stringify(r));
+  await clickAt(r.x, r.y);
+}
+const SUB = "하위 일 하나", encS = encodeURIComponent(SUB);
+const frameOneEntry = async what => { const n = await F(`window.navigation ? navigation.entries().length : 1`); ok(n === 1, what + " — 틀이 기록을 따로 쌓음(" + n + "칸)"); };
+
+await test(8, "홈 위 ← → 단추로 왕복 — 첫 진입 · 앞으로 살아 있음 · 다른 탭 · 직접 주소 · 초안 유지", async () => {
+  /* ① 첫 진입: #work → 🛠 작업실 → ▶ 이어서 하기 */
+  await home("#work");
+  await waitFor(`document.querySelector('.wseg [data-v="#work/pw"]')`, 8000, "보기 줄 🛠 작업실");
+  await press('.wseg [data-v="#work/pw"]', "🛠 작업실");
+  await waitFor(dockOn, 6000, "작업실 틀"); await waitF(`document.readyState === "complete" && !document.getElementById("view-today").hidden && [...document.querySelectorAll("a.btn")].some(a => /이어서 하기/.test(a.textContent))`, 12000, "작업실 오늘 ▶ 이어서 하기");
+  const h0 = await ev(`history.length`);
+  await pressF(`a.btn[href="#t/${encS}"]`, "▶ 이어서 하기");
+  await waitFor(`location.hash === "#work/pw/t/${encS}"`, 5000, "홈 주소가 그 태스크로"); await waitF(taskOpen, 8000, "그 태스크 작업실");
+  ok((await ev(`history.length`)) === h0 + 1, "이어서 하기 기록 " + h0 + " → " + (await ev(`history.length`)));
+  await frameOneEntry("이어서 하기 뒤");
+  await F(`window.__mark = 8; const ta = document.getElementById("wt-in"); ta.focus(); ta.value = "왕복 초안"; ta.dispatchEvent(new Event("input", { bubbles: true })); 1`);
+  await pressNav("back");
+  await waitFor(`location.hash === "#work/pw"`, 5000, "뒤로 → 작업실 오늘");
+  await waitF(`location.hash === "#today" && !document.getElementById("view-today").hidden`, 5000, "뒤로 틀 오늘");
+  ok(await ev(`navigation.canGoForward`), "뒤로 뒤 홈 기록에 앞으로가 없음");
+  await pressNav("fwd");   /* 부모 검수 재현 지점 — 전엔 aria-disabled=true */
+  await waitFor(`location.hash === "#work/pw/t/${encS}"`, 5000, "앞으로 → 태스크"); await waitF(taskOpen, 5000, "앞으로 틀 태스크");
+  ok((await F(`window.__mark`)) === 8 && (await F(`document.getElementById("wt-in").value`)) === "왕복 초안", "앞으로 와서 틀을 다시 불러오거나 초안이 사라짐");
+  await pressNav("back"); await waitFor(`location.hash === "#work/pw"`, 5000, "뒤로 1");
+  await pressNav("back"); await waitFor(`location.hash === "#work"`, 5000, "뒤로 2 → 단계별 보기");
+  ok(!(await ev(dockOn)), "단계별 보기인데 틀이 보임");
+  await pressNav("fwd"); await waitFor(`location.hash === "#work/pw" && ${dockOn}`, 5000, "앞으로 → 작업실 오늘");
+  await pressNav("fwd"); await waitFor(`location.hash === "#work/pw/t/${encS}"`, 5000, "앞으로 → 태스크 다시"); await waitF(taskOpen, 5000);
+  ok((await F(`document.getElementById("wt-in").value`)) === "왕복 초안", "두 번 왕복 뒤 초안이 사라짐");
+  /* ② 다른 탭 다녀오기 — 아래 탭 「오늘」 → ← → → */
+  await F(`document.getElementById("tab-today").click(), 1`); await waitFor(`location.hash === "#work/pw"`, 4000, "작업 모드 풀기");
+  await press("#tab-today", "아래 탭 오늘"); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");
+  ok(!(await ev(dockOn)), "오늘 탭에서 틀이 보임");
+  await pressNav("back"); await waitFor(`location.hash === "#work/pw" && ${dockOn}`, 5000, "뒤로 → 작업실");
+  await pressNav("back"); await waitFor(`location.hash === "#work/pw/t/${encS}"`, 5000, "뒤로 → 태스크"); await waitF(taskOpen, 5000);
+  ok((await F(`window.__mark`)) === 8 && (await F(`document.getElementById("wt-in").value`)) === "왕복 초안", "다른 탭 다녀와 초안이 사라짐");
+  await pressNav("fwd"); await waitFor(`location.hash === "#work/pw"`, 5000, "앞으로 → 작업실 오늘");
+  await pressNav("fwd"); await waitFor(`document.body.getAttribute("data-tab") === "today" && !${dockOn}`, 5000, "앞으로 → 오늘 탭");
+  await frameOneEntry("다른 탭 왕복 뒤");
+  /* ③ 직접 주소 #work/pw → 작업실 안 「프로젝트」 → 뒤로는 작업실 오늘(#work 아님) → 앞으로 */
+  await home("#work/pw");
+  await waitFor(dockOn, 6000); await waitF(`document.readyState === "complete" && !document.getElementById("view-today").hidden`, 12000, "직접 주소 작업실 오늘");
+  await pressF("#tab-p", "작업실 프로젝트 칸");
+  await waitFor(`location.hash === "#work/pw/p"`, 5000, "홈 주소가 작업실 프로젝트로"); await waitF(`!document.getElementById("view-p").hidden`, 5000);
+  await frameOneEntry("직접 주소 뒤 이동");
+  await pressNav("back");
+  await waitFor(`location.hash === "#work/pw"`, 5000, "직접 주소에서 뒤로 → 작업실 오늘(#work 아님) · 지금 " );
+  await waitF(`location.hash === "#today" && !document.getElementById("view-today").hidden`, 5000, "직접 주소 뒤로 틀 오늘");
+  ok(await ev(dockOn), "직접 주소 뒤로 뒤 틀이 안 보임");
+  await pressNav("fwd"); await waitFor(`location.hash === "#work/pw/p"`, 5000, "직접 주소 앞으로 → 프로젝트"); await waitF(`!document.getElementById("view-p").hidden`, 5000);
+  /* 프로젝트 → 그 태스크 → 틀 안 「←」(작업실 자체 돌아가기)도 홈 기록 한 칸씩 — 홈 뒤로로 한 걸음씩 되돌아온다 */
+  const encP = encodeURIComponent(PJ);
+  await pressF(`#pbox a.pcard[href="#p/${encP}"]`, "프로젝트 카드");
+  await waitFor(`location.hash === "#work/pw/p/${encP}"`, 5000, "작업실 그 프로젝트"); await waitF(`/${PJ}/.test(document.getElementById("pbox").textContent) && document.querySelector('#pbox a[href="#t/${encS}"]')`, 5000);
+  await pressF(`#pbox a[href="#t/${encS}"]`, "프로젝트 안 태스크");
+  await waitFor(`location.hash === "#work/pw/t/${encS}"`, 5000, "프로젝트 → 태스크"); await waitF(taskOpen, 5000);
+  await pressF("#back", "작업실 안 ←"); await waitFor(`location.hash === "#work/pw/p/${encP}"`, 5000, "작업실 ← → 그 프로젝트");
+  await pressNav("back"); await waitFor(`location.hash === "#work/pw/t/${encS}"`, 5000, "홈 뒤로 → 태스크"); await waitF(taskOpen, 5000);
+  await pressNav("back"); await waitFor(`location.hash === "#work/pw/p/${encP}"`, 5000, "홈 뒤로 → 그 프로젝트");
+  await pressNav("back"); await waitFor(`location.hash === "#work/pw/p"`, 5000, "홈 뒤로 → 프로젝트 목록");
+  await frameOneEntry("작업실 ← 뒤");
+  /* 작업실 코드가 직접 바꾸는 주소(location.hash = — 대화 열기 · ✦ 「열기」)도 같은 길: 틀은 그 자리에 바로(뒤이어 채우는 코드가 그 칸을 찾게), 홈은 한 칸 */
+  const i1 = await ev(`navigation.currentEntry.index`);
+  const syncHash = await F(`location.hash = "#t/${encS}"; location.hash`);
+  ok(syncHash === "#t/" + encS, "코드로 바꾼 주소가 틀에 바로 안 들어감: " + syncHash);
+  await waitFor(`location.hash === "#work/pw/t/${encS}"`, 5000, "코드 이동 → 홈 주소"); await waitF(taskOpen, 5000);
+  ok((await ev(`navigation.currentEntry.index`)) === i1 + 1 && !(await ev(`navigation.canGoForward`)), "코드 이동이 홈 기록 한 칸이 아님 " + i1 + " → " + (await ev(`navigation.currentEntry.index`)));
+  await frameOneEntry("코드 이동 뒤");
+  await pressNav("back"); await waitFor(`location.hash === "#work/pw/p"`, 5000, "코드 이동 뒤 홈 뒤로");
+  noErrors("홈 위 단추 왕복");
 });
 
 const bad = results.filter(r => r[1] !== "통과");

@@ -15,7 +15,34 @@
   try { same = framed && window.parent.location.origin === location.origin; } catch (e) { same = false; }
   if (framed && same && /[?&]embed=1(&|$)/.test(q)) {
     document.documentElement.classList.add("embed");
-    var post = function () { try { window.parent.postMessage({ type: "pw-embed", hash: location.hash }, location.origin); } catch (e) {} };
+    /* 기록은 홈 한 곳에만 (2026-12-25 검수 — 틀이 기록을 따로 쌓으면 홈 위 ← → 가 최상위 기록만 보고 「앞으로」가 흐려지고,
+       #work/pw 로 바로 온 뒤 작업실 안에서 움직이면 「뒤로」가 엉뚱한 칸으로 갔다): 작업실 안 이동(링크 · location.hash =)은 틀에선 바꿔 적기(replace)로 바꾸고
+       홈에 「한 칸 쌓아」(push) 라고 알린다 — 홈이 그 주소를 한 칸 쌓으니 뒤로 · 앞으로 · 공통 이동 단추가 홈 기록 하나로 돈다.
+       Navigation API 가 없는 브라우저는 같은 문서 # 링크 누름만 바꾸고, 나머지는 예전처럼(틀 기록 + 홈 바꿔 적기). */
+    var pushed = null;
+    var post = function () {
+      var m = { type: "pw-embed", hash: location.hash };
+      if (pushed !== null && pushed === location.hash) m.push = true;
+      pushed = null;
+      try { window.parent.postMessage(m, location.origin); } catch (e) {}
+    };
+    var asReplace = function (url) { var u = new URL(url, location.href); if (u.href === location.href) return; pushed = u.hash; location.replace(u.href); };
+    var sameDoc = function (u) { return u.origin === location.origin && u.pathname === location.pathname && u.search === location.search; };
+    var nav = window.navigation;
+    if (nav && nav.addEventListener) {
+      nav.addEventListener("navigate", function (e) {
+        if (e.navigationType !== "push" || !e.hashChange || !e.cancelable || e.formData || e.downloadRequest != null) return;
+        e.preventDefault(); asReplace(e.destination.url);
+      });
+    } else {
+      window.addEventListener("click", function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target.closest && e.target.closest("a[href]"); if (!a || a.hasAttribute("download") || (a.target && a.target !== "_self")) return;
+        var u; try { u = new URL(a.getAttribute("href"), location.href); } catch (x) { return; }
+        if (!sameDoc(u) || u.hash === location.hash) return;
+        e.preventDefault(); asReplace(u.href);
+      });
+    }
     window.PW_EMBED = {
       post: post,
       /* 홈 안의 다른 칸으로 — 홈 주소만 바꾼다(홈 기록 한 칸 · 다시 불러오지 않음) */
@@ -171,8 +198,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "27c8374471"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=27c8374471"></script>
+<script>window.BRAINY_VERSION = "f5a594acc1"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=f5a594acc1"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";

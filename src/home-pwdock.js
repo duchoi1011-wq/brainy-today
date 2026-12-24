@@ -3,8 +3,10 @@
      #app 바로 뒤의 늘 붙어 있는 틀(#pw-dock)에 ../pw/?embed=1#<작업실 주소> 로 띄운다. 작업실 쪽 머리 글은 src/pw-embed.js.
      · 틀은 한 번 만들면 지우지 않는다 — #app 은 그릴 때마다 통째로 바뀌므로 그 안에 두면 다시 불러와 쓰던 글 · 스크롤 · 작업실 기록이 날아간다.
        다른 탭 · 단계별 보기에 다녀오면 숨겼던 틀을 그대로 다시 보인다.
-     · 주소 맞추기(뒤로/앞으로 한 번 = 한 걸음): 홈 주소가 바뀌면(링크 · 탭 · 뒤로/앞으로) 틀 주소를 바꿔 적고(replace — 기록 안 늘림),
-       작업실 안에서 움직이면(틀이 기록 한 칸) 홈 주소를 바꿔 적는다(replaceState). 바뀐 쪽이 늘 맞고 다른 쪽이 따라간다.
+     · 주소 맞추기(뒤로/앞으로 한 번 = 한 걸음 · 기록은 홈 한 곳): 홈 주소가 바뀌면(링크 · 탭 · 뒤로/앞으로) 틀 주소를 바꿔 적고(replace — 기록 안 늘림),
+       작업실 안에서 움직이면 틀은 바꿔 적고(pw-embed.js) 홈 주소를 한 칸 쌓는다(pushState). 그래서 홈 위 ← → (app-nav.js 의 navigation.canGoBack/Forward)와
+       브라우저 뒤로가 같은 기록 하나를 본다(2026-12-25 검수 — 틀이 따로 기록을 쌓던 때는 뒤로 뒤 「앞으로」가 흐려지고, #work/pw 로 바로 와 움직인 뒤 「뒤로」가 #work 로 갔다).
+       Navigation API 가 없어 틀이 기록을 쌓은 경우(쌓아 달라는 표시 없음)만 예전처럼 홈 주소를 바꿔 적는다. 바뀐 쪽이 늘 맞고 다른 쪽이 따라간다.
      · 높이: 틀 윗선부터 아래 탭 줄 바로 위까지 — 작업실의 대화 칸 맞춤(fit)이 그 높이 안에서 돈다.
        태스크 · 교과서 한 장을 여는 동안(작업 모드 · body.pwwork)은 혼자 쓰던 작업실 · 강의 · 광고 실습의 작업 모드처럼 아래 탭 줄을 숨기고(폰은 보기 줄도) 화면 끝까지 —
        대화 칸 높이를 지킨다(2026-12-23 「대화창이 너무 좁아」 기준 · tests/home/pwdock.mjs 7). 돌아가기는 위 ← · 작업실 안 「←」.
@@ -58,13 +60,18 @@
     var cur = pwSub(); if (cur == null || S.tab !== "work") return;
     var sub = pwSubOf(m.hash);
     if (sub !== pwFrameNow()) return;   /* 틀이 지금 있는 자리와 다른 알림 = 늦게 온 옛 알림 */
-    if (PWD.want != null) {
+    if (m.push) PWD.want = null;   /* 작업실 안에서 새로 누른 이동 — 홈이 보낸 자리보다 나중 일이라 그대로 따른다 */
+    else if (PWD.want != null) {
       if (sub === PWD.want) PWD.want = null;
       else if (Date.now() - PWD.wantAt < 3000) return;   /* 늦은 알림 — 홈이 보낸 자리로 가는 중 */
       else PWD.want = null;
     }
     if (sub === cur) return;
-    try { history.replaceState(null, "", location.pathname + location.search + pwHome(sub)); lastHash = location.hash; lastRenderSig = renderSig(); } catch (x) {}
+    try {
+      var u = location.pathname + location.search + pwHome(sub);
+      if (m.push) { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", u); } else history.replaceState(null, "", u);
+      lastHash = location.hash; lastRenderSig = renderSig();
+    } catch (x) {}
     pwMode(sub);
   });
   /* 프로젝트 탭 머리 — 작업실을 볼 때는 보기 고르기 줄만(작업실 화면이 높이를 다 쓰게). 작업실 자체 전환(오늘 · 프로젝트 · ←)은 틀 안에 있다 */
