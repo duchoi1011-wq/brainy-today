@@ -76,7 +76,7 @@ jobs:
       - name: ③ 홈 순수 node 시험
         run: |
           fail=0; n=0
-          for t in alerts.cjs archive.mjs backlog.cjs brief.cjs budget.cjs l3.cjs mission.cjs routine.cjs shoot-link.cjs stall.cjs woplan.cjs; do
+          for t in alerts.cjs archive.mjs backlog.cjs brief.cjs budget.cjs l3.cjs mission.cjs ops.cjs routine.cjs shoot-link.cjs stall.cjs woplan.cjs; do
             f="tests/home/$t"
             if [ ! -f "$f" ]; then echo "::warning::${f} 없음 — 건너뜀"; continue; fi
             n=$((n + 1))

@@ -1,0 +1,428 @@
+#!/usr/bin/env node
+/* 🛰 업무 판 계산(src/home-ops.js OPS) + 정적 연결 — 꾸민 자료만, 브라우저 · 바깥 연결 없음. 돌리기: node tests/home/ops.cjs */
+"use strict";
+const path = require("path"), fs = require("fs");
+const ROOT = path.join(__dirname, "..", "..");
+const O = require(path.join(ROOT, "src", "home-ops.js"));
+const src = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); pass++; console.log("✓ " + name); } catch (e) { fail++; console.log("✗ " + name + "\n   " + e.message); } }
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + " — " + JSON.stringify(a) + " ≠ " + JSON.stringify(b));
+const BASE = "https://example.test/brainy/home/index.html#today/ops";
+const NOW = 1767000000000;
+const it = (id, state, x) => Object.assign({ id, title: "가상 " + id, project: "가 프로젝트", kind: "task", state, step: "다음 단계 " + id, reason: "", href: "", rev: "r1", summary: "", text: "", updatedAt: NOW - 60000 }, x || {});
+const DOC = { version: 1, updatedAt: NOW - 30000, paused: false, items: [
+  it("a-run", "running", { updatedAt: NOW - 5000 }),
+  it("b-rev", "review", { summary: "요약", text: "본문", rev: "r7", kind: "course", project: "나 실습" }),
+  it("c-blk", "blocked", { reason: "자료 없음" }),
+  it("d-acc", "accepted"),
+  it("e-err", "error", { href: "../course/#c3" }),
+  it("f-wait", "waiting", { project: "" }),
+  it("g-ready", "ready", { href: "javascript:alert(1)" }),
+  it("b-rev", "review"),                     // 같은 id 둘째 — 버림
+  it("bad id!", "review"),                   // id 모양 틀림 — 버림
+  it("h-x", "paused"),                       // 모르는 상태 — 버림
+  null
+], acks: { c1: { ok: true, message: "받음" }, "bad key!": { ok: true }, c2: { ok: false, message: "판이 바뀜" } } };
+
+t("1 norm — 모르는 판 · 틀린 줄 버림 · 센 수 · 긴 글 자름 · acks", () => {
+  eq(O.norm(null).why, "none", "빈 문서"); eq(O.norm({ version: 2, items: [] }).why, "version", "모르는 판"); ok(!O.norm({ items: [] }).ok, "판 번호 없음");
+  const B = O.norm(DOC, BASE);
+  ok(B.ok && B.updatedAt === NOW - 30000 && B.paused === false, "머리");
+  eq(B.items.map(x => x.id), ["a-run", "b-rev", "c-blk", "d-acc", "e-err", "f-wait", "g-ready"], "줄");
+  eq(B.dropped, 4, "버린 줄 수");
+  eq(Object.keys(B.acks), ["c1", "c2"], "acks 키 거름"); ok(B.acks.c2.ok === false && B.acks.c2.message === "판이 바뀜", "ack 값");
+  const big = O.norm({ version: 1, items: [it("z", "review", { title: "가\n나".repeat(200), text: "x".repeat(O.LIM.text + 5), kind: "weird", rev: 42 })] }).items[0];
+  ok(big.title.length <= O.LIM.title && !/\n/.test(big.title), "제목 한 줄 · 길이"); ok(big.text.length === O.LIM.text && big.textCut, "본문 자름 표시");
+  eq(big.kind, "task", "모르는 종류 → 태스크"); eq(big.rev, "42", "숫자 판 → 글");
+  eq(O.norm({ version: 1, paused: "yes", items: [] }).paused, false, "paused 는 true 만");
+});
+t("2 safeHref — 홈 #해시 · 같은 사이트 상대 주소만, 그 밖은 버림", () => {
+  eq(O.safeHref("#today/ops/a-1", BASE), { href: "#today/ops/a-1", where: "home" }, "홈 안");
+  eq(O.safeHref("../course/#c3", BASE), { href: "/brainy/course/#c3", where: "app" }, "옆 앱");
+  eq(O.safeHref("../ad/index.html?x=1#k", BASE).href, "/brainy/ad/index.html?x=1#k", "쿼리");
+  ["javascript:alert(1)", "JAVASCRIPT:x", " javascript:x", "java\tscript:x", "data:text/html,x", "https://evil.example/", "//evil.example/x", "/\\evil.example", "\\\\evil", "/abs/path",
+   "#a\"onmouseover=x", "#a'x", "#<b>", "# 공백", "../x/#a b", "http://example.test@evil.example/", "vbscript:x", "../../" + "x".repeat(600), "", null, 3, {}]
+    .forEach(u => ok(O.safeHref(u, BASE) === null, "버려야 함: " + JSON.stringify(u)));
+  const B = O.norm(DOC, BASE);
+  ok(O.itemOf(B, "e-err").href === "/brainy/course/#c3" && O.itemOf(B, "g-ready").href === "" && O.itemOf(B, "g-ready").hrefBad, "norm 이 거름 · 버린 표시");
+});
+t("3 sort · counts · groups — 내 결정 → 막힘 · 오류 → 진행 → 확정, 같은 칸은 최근 것 먼저", () => {
+  const B = O.norm(DOC, BASE);
+  eq(O.sort(B.items).map(x => x.id), ["b-rev", "c-blk", "e-err", "a-run", "g-ready", "f-wait", "d-acc"], "차례");
+  eq(O.counts(B.items), { all: 7, decide: 1, stuck: 2, run: 3, done: 1, running: 1, wait: 2 }, "수 — 만드는 중(running)과 대기(ready · waiting)를 나눠 셈");
+  eq(O.projects(B.items).map(p => p.name), ["가 프로젝트", "나 실습", ""], "프로젝트 — 많은 것 먼저 · 없음은 맨 뒤");
+});
+t("4 filter — 상태 · 프로젝트 · 찾기(띄어쓰기 · 대소문자 무시) · 빼기만", () => {
+  const B = O.norm(DOC, BASE), L = O.sort(B.items);
+  eq(O.filter(L, { st: "stuck" }).map(x => x.id), ["c-blk", "e-err"], "막힘");
+  eq(O.filter(L, { proj: "나 실습" }).map(x => x.id), ["b-rev"], "프로젝트");
+  eq(O.filter(L, { proj: "" }).map(x => x.id), ["f-wait"], "프로젝트 없음");
+  eq(O.filter(L, { q: "자료없음" }).map(x => x.id), ["c-blk"], "이유에서 · 띄어쓰기 무시");
+  eq(O.filter(L, { q: "실습" }).map(x => x.id), ["b-rev"], "종류 이름(실습)으로도");
+  eq(O.filter(L, { st: "all", proj: "*", q: "" }).length, 7, "거르기 없음");
+});
+t("5 cmdState — 전송 확인 중 · 보냄 · 늦음 안내 · 맥 소식 없음 · 반영 · 거절 · 그 뒤 판 바뀜 · 오래돼 그만", () => {
+  const B = O.norm(DOC, BASE);
+  const c = (id, action, itemId, rev, at) => ({ id, action, itemId, rev, note: "", at });
+  const S = (x, b = B, pend) => O.cmdState(x, b, NOW, pend);
+  eq(S(c("c9", "accept", "b-rev", "r7", NOW - 10000)).phase, "sent", "방금");
+  ok(/5분마다/.test(S(c("c9", "accept", "b-rev", "r7", NOW - 10000)).t), "맥 확인 간격 안내");
+  eq(S(c("c9", "accept", "b-rev", "r7", NOW - 6 * 60000)).phase, "sent", "6분 — 아직 정상(맥은 5분마다 · 늦음 아님)");
+  const sl = S(c("c9", "accept", "b-rev", "r7", NOW - 10 * 60000)); ok(sl.phase === "slow" && sl.open && sl.tone !== "warn", "10분 — 한 바퀴 도는 중일 수 있음(경고 아님)");
+  const lt = S(c("c9", "accept", "b-rev", "r7", NOW - 25 * 60000)); ok(lt.phase === "late" && lt.open && lt.tone === "warn", "25분 — 맥 소식 없음 · 아직 막음");
+  const lost = S(c("c9", "accept", "b-rev", "r7", NOW - 50 * 60000)); ok(lost.phase === "lost" && !lost.open && /한 번만/.test(lost.t), "50분 — 막지 않음 · 같은 판은 한 번만");
+  const pd = S(c("c8", "accept", "b-rev", "r7", NOW - 1000), B, { c8: NOW - 1000 }); ok(pd.phase === "sending" && pd.open && /전송 확인 중/.test(pd.t), "서버 미확인 — 전송 확인 중");
+  const pd2 = S(c("c8", "accept", "b-rev", "r7", NOW - 30000), B, { c8: NOW - 30000 }); ok(pd2.phase === "sending" && pd2.tone === "warn" && /다시 누르지 않아도/.test(pd2.t), "서버 응답 늦음 — 다시 보내지 않음 안내");
+  eq(S(c("c1", "accept", "b-rev", "r7", NOW - 10000)).phase, "done", "ack ok = 반영(accepted 를 기다리지 않음)");
+  eq(S(c("c1", "revise", "b-rev", "r6", NOW - 10000)).phase, "done", "지시 반영");
+  eq(S(c("c1", "accept", "d-acc", "r1", NOW - 10000)).phase, "done", "확정됨 = 반영");
+  const rj = S(c("c2", "accept", "b-rev", "r7", NOW - 10000)); ok(rj.phase === "rejected" && /판이 바뀜/.test(rj.t) && !rj.open, "거절 · 이유");
+  const mv = S(c("c7", "accept", "b-rev", "r6", NOW - 10000)); ok(mv.phase === "moved" && !mv.open, "접수 기록 없이 판이 바뀜 — 막지 않음");
+  eq(S(c("c7", "accept", "zz-gone", "r1", NOW - 10000)).phase, "moved", "항목이 빠짐");
+  eq(S(c("c1", "pause", "", "", NOW - 1000)).phase, "done", "멈춤 ack ok = 반영");
+  /* 멈춤 → 다시 돌리기 차례: 앞서 반영된 멈춤이 뒤 명령을 막지 않는다(옛 코드는 paused 값을 다시 봐서 영원히 「처리 중」이었다) */
+  const B2 = O.norm(Object.assign({}, DOC, { paused: false, acks: { p1: { ok: true, message: "" }, p2: { ok: true, message: "" } } }), BASE);
+  const L = O.cmdNorm([{ id: "p1", action: "pause", itemId: "", rev: "", at: NOW - 60000 }, { id: "p2", action: "resume", itemId: "", rev: "", at: NOW - 30000 }]);
+  ok(O.can("pause", null, B2, L, NOW).ok, "멈춤 · 다시 돌리기 뒤 다시 멈춤 가능");
+});
+t("5b 확정 → 곧바로 다음 단계(실제 맥 흐름) — 반영 표시 · 옛 판 다시 쓰기 막음 · 새 판엔 다시 가능", () => {
+  /* 맥: accept 받으면 rev 를 올리고 같은 바퀴에 다음 단계로(waiting 등) — ack 와 새 상태가 한 판에 같이 온다 */
+  const before = O.norm(DOC, BASE), item = O.itemOf(before, "b-rev");
+  const cmd = Object.assign({ id: "cA1" }, O.newCmd("accept", item, "", NOW - 60000));
+  const after = O.norm(Object.assign({}, DOC, { acks: { cA1: { ok: true, message: "자료를 컨펌했어요" } },
+    items: DOC.items.map(x => x && x.id === "b-rev" ? Object.assign({}, x, { state: "waiting", rev: "r8", summary: "" }) : x) }), BASE);
+  const st = O.cmdState(cmd, after, NOW);
+  ok(st.phase === "done" && /반영했어요/.test(st.t) && /다음 단계/.test(st.t) && /기다림/.test(st.t), "반영 · 다음 단계 표시: " + st.t);
+  ok(!O.openCmd([cmd], after, "b-rev", NOW), "열린 명령 없음");
+  /* 같은 판에 이미 반영된 명령이 있으면 막음(맥이 옛 판 판정을 다시 받지 않게) */
+  const same = O.norm(Object.assign({}, DOC, { acks: { cA1: { ok: true, message: "" } } }), BASE);
+  const r = O.can("revise", O.itemOf(same, "b-rev"), same, [cmd], NOW, "고쳐"); ok(!r.ok && /이미 명령을 보냈어요/.test(r.why), "같은 판 재사용 막음");
+  /* 새 판(r9 review)이 오면 다시 결정 가능 */
+  const next = O.norm(Object.assign({}, DOC, { acks: { cA1: { ok: true, message: "" } }, items: DOC.items.map(x => x && x.id === "b-rev" ? Object.assign({}, x, { state: "review", rev: "r9" }) : x) }), BASE);
+  ok(O.can("accept", O.itemOf(next, "b-rev"), next, [cmd], NOW).ok, "새 판엔 확정 가능");
+  /* 거절(ok:false)은 반영으로 치지 않는다 */
+  const rej = O.norm(Object.assign({}, DOC, { acks: { cA1: { ok: false, message: "이미 새 판이 있어요" } } }), BASE);
+  ok(O.cmdState(cmd, rej, NOW).phase === "rejected" && O.can("accept", O.itemOf(rej, "b-rev"), rej, [cmd], NOW).ok, "거절 뒤엔 사람이 다시 누를 수 있음");
+});
+t("6 can · newCmd — 상태별 단추 · 수정 지시는 글 필수 · 처리 중 명령이 있으면 막음(두 번 · 다른 기기)", () => {
+  const B = O.norm(DOC, BASE), I = (id) => O.itemOf(B, id);
+  ok(O.can("accept", I("b-rev"), B, [], NOW).ok, "검토 → 확정 가능"); ok(!O.can("accept", I("a-run"), B, [], NOW).ok, "처리 중 → 확정 안 됨");
+  ok(O.can("retry", I("c-blk"), B, [], NOW).ok && O.can("retry", I("e-err"), B, [], NOW).ok && !O.can("retry", I("b-rev"), B, [], NOW).ok, "다시 시도는 막힘 · 오류만");
+  ok(!O.can("revise", I("b-rev"), B, [], NOW, "  ").ok && O.can("revise", I("b-rev"), B, [], NOW, "짧게").ok && !O.can("revise", I("d-acc"), B, [], NOW, "x").ok, "수정 지시");
+  ok(!O.can("revise", I("b-rev"), B, [], NOW, "x".repeat(O.LIM.note + 1)).ok, "너무 긴 지시");
+  eq(O.LIM.note, 2000, "지시 상한 = 맥 validate_cmd 2000자"); ok(O.can("revise", I("b-rev"), B, [], NOW, "  " + "x".repeat(2000) + "  ").ok, "앞뒤 빈칸은 세지 않음(맥도 strip 뒤 자름)");
+  eq(O.newCmd("revise", I("b-rev"), "x".repeat(2500), NOW).note.length, 2000, "보내는 지시도 2000자");
+  ok(O.can("pause", null, B, [], NOW).ok && !O.can("resume", null, B, [], NOW).ok, "판 전체 멈춤");
+  ok(!O.can("accept", null, B, [], NOW).ok && !O.can("accept", I("b-rev"), O.norm(null), [], NOW).ok && !O.can("delete", I("b-rev"), B, [], NOW).ok, "항목 · 판 · 모르는 일");
+  const pend = O.cmdNorm([{ id: "c9", action: "revise", itemId: "b-rev", rev: "r7", note: "x", at: NOW - 30000 }]);
+  const r = O.can("accept", I("b-rev"), B, pend, NOW); ok(!r.ok && /수정 지시/.test(r.why), "보낸 지시가 처리 중이면 확정 막음");
+  ok(O.can("retry", I("c-blk"), B, pend, NOW).ok, "다른 항목은 그대로");
+  ok(!O.can("accept", I("b-rev"), B, O.cmdNorm([{ id: "c9", action: "revise", itemId: "b-rev", rev: "r7", at: NOW - 20 * 60000 }]), NOW).ok, "20분 — 맥이 한 바퀴 도는 중일 수 있어 아직 막음");
+  ok(O.can("accept", I("b-rev"), B, O.cmdNorm([{ id: "c9", action: "revise", itemId: "b-rev", rev: "r7", at: NOW - 50 * 60000 }]), NOW).ok, "오래된(45분+) 안 받은 명령은 막지 않음");
+  const sending = O.can("accept", I("b-rev"), B, O.cmdNorm([{ id: "c9", action: "accept", itemId: "b-rev", rev: "r7", at: NOW - 500 }]), NOW, "", { c9: NOW - 500 });
+  ok(!sending.ok && /전송을 확인하는 중/.test(sending.why), "전송 확인 중엔 두 번 못 보냄");
+  ok(O.can("accept", I("b-rev"), B, O.cmdNorm([{ id: "c2", action: "accept", itemId: "b-rev", rev: "r7", at: NOW - 1000 }]), NOW).ok, "거절된 명령은 막지 않음");
+  eq(O.newCmd("accept", I("b-rev"), "무시", NOW + 0.7), { action: "accept", itemId: "b-rev", rev: "r7", note: "", at: NOW }, "확정 명령 — 계약 모양");
+  eq(O.newCmd("revise", I("c-blk"), "  자료 넣었어요  ", NOW), { action: "revise", itemId: "c-blk", rev: "r1", note: "자료 넣었어요", at: NOW }, "수정 지시");
+  eq(O.newCmd("pause", I("b-rev"), "", NOW), { action: "pause", itemId: "", rev: "", note: "", at: NOW }, "멈춤은 판 전체");
+  ok(O.newCmd("accept", null, "", NOW) === null && O.newCmd("drop", I("b-rev"), "", NOW) === null, "틀린 명령");
+});
+t("7 cmdId · cmdNorm — 영숫자만 · 겹치지 않음 · 틀린 문서 버림 · 최근 것 먼저", () => {
+  const ids = new Set(); for (let i = 0; i < 2000; i++) { const x = O.cmdId(NOW + i); ok(O.ID_RE.test(x) && /^[a-z0-9]+$/.test(x), "모양 " + x); ids.add(x); }
+  eq(ids.size, 2000, "겹침");
+  const L = O.cmdNorm([{ id: "a1", action: "accept", itemId: "x", at: 5 }, { id: "a2", action: "retry", itemId: "x", at: 9 }, { id: "bad id", action: "accept", at: 1 }, { id: "a3", action: "nuke", at: 1 }, { id: "a4", action: "accept" }, null]);
+  eq(L.map(c => c.id), ["a2", "a1"], "거름 · 차례");
+});
+t("8 glance · fresh — 한 줄 · 배지 · 먼저 볼 것 · 맥 소식 없음(만드는 중 오래 그대로 · 명령 안 받음만, 판이 같아 안 올린 건 정상)", () => {
+  const B = O.norm(DOC, BASE), g = O.glance(B, [], NOW);
+  ok(g.show && g.badge === 3 && g.first.id === "b-rev" && !g.stale, "배지 = 결정 + 막힘 · 첫 줄 = 검토");
+  ok(!O.glance(O.norm(Object.assign({}, DOC, { updatedAt: NOW - 11 * 60000 }), BASE), [], NOW).stale, "11분 — 맥은 바뀔 때만 올리니 아직 정상");
+  const old = O.glance(O.norm(Object.assign({}, DOC, { updatedAt: NOW - 25 * 60000 }), BASE), [], NOW);
+  ok(old.stale && old.staleWhy === "run", "만드는 중인데 25분 그대로 — 끊김");
+  ok(!O.glance(O.norm(Object.assign({}, DOC, { updatedAt: NOW - 25 * 60000, paused: true }), BASE), [], NOW).stale, "멈춤이면 끊김 아님");
+  const waitOnly = O.norm({ version: 1, updatedAt: NOW - 5 * 3600000, items: [it("w1", "waiting"), it("w2", "ready"), it("w3", "blocked")] }, BASE);
+  ok(!O.glance(waitOnly, [], NOW).stale, "대기 · 시작 대기만 5시간 — 하루 상한 · 판정 대기일 수 있어 정상");
+  const late = O.cmdNorm([{ id: "cL", action: "retry", itemId: "w3", rev: "r1", at: NOW - 25 * 60000 }]);
+  const fl = O.fresh(waitOnly, NOW, late); ok(fl.stale && fl.why === "cmd" && Math.round(fl.cmdAge / 60000) === 25, "보낸 명령 25분 안 받음 — 끊김");
+  ok(!O.fresh(waitOnly, NOW, O.cmdNorm([{ id: "cL", action: "retry", itemId: "w3", rev: "r1", at: NOW - 9 * 60000 }])).stale, "9분 — 아직 아님");
+  ok(!O.glance(O.norm({ version: 1, items: [] }), [], NOW).show && O.glance(O.norm({ version: 1, paused: true, items: [] }), [], NOW).show, "빈 판 · 멈춤만");
+  ok(!O.glance(O.norm(null), [], NOW).show, "판 없음");
+  eq([O.ago(10000), O.ago(5 * 60000), O.ago(125 * 60000), O.ago(50 * 3600000)], ["방금", "5분 전", "2시간 5분 전", "2일 전"], "몇 분 전");
+});
+t("10 norm 새 칸 — goal · why · next · sources(글로만 · 5개 · 꼴 틀리면 버림) · 항목 id 는 맥 ITEM_ID 모양", () => {
+  const x = O.norm({ version: 1, items: [it("n1", "review", { goal: "프로젝트 「가」 목표 — 가상\n목표", why: "가상 근거 · 업무 판정 배정", next: "가상 다음",
+    sources: [{ label: "가상 노트", path: "가/나.md" }, { label: "", path: "x" }, { label: "y" }, null, "z", { label: "가상 노트", path: "가/나.md" }, { label: "<b>", path: "javascript:alert(1)" },
+      { label: "a", path: "1" }, { label: "b", path: "2" }, { label: "c", path: "3" }, { label: "d", path: "4" }] })] }, BASE).items[0];
+  eq(x.goal, "프로젝트 「가」 목표 — 가상 목표", "목표 한 줄"); eq(x.why, "가상 근거 · 업무 판정 배정", "근거"); eq(x.next, "가상 다음", "다음");
+  eq(x.sources.length, 5, "근거 5개까지"); eq(x.sources[0], { label: "가상 노트", path: "가/나.md" }, "근거 모양");
+  ok(x.sources.some(s => s.path === "javascript:alert(1)"), "경로는 글로만 남김(링크로 안 만듦 — 화면이 esc)");
+  const y = O.norm({ version: 1, items: [it("n2", "waiting", { sources: "x", goal: 5 })] }, BASE).items[0];
+  eq(y.sources, [], "배열 아님 → 빈 근거"); eq(y.goal, "5", "숫자 목표 → 글");
+  eq(O.norm({ version: 1, items: [it("-lead", "review"), it("n3", "review")] }, BASE).items.map(z => z.id), ["n3"], "하이픈으로 시작하는 id 버림(맥 ITEM_ID)");
+  ok(O.norm({ version: 1, items: [it("n4", "review", { goal: "x".repeat(900) })] }, BASE).items[0].goal.length <= O.LIM.goal, "목표 길이");
+});
+t("11 overview — 프로젝트 · 강의 · 독립 일 묶음 · 목표 · 결정 먼저 · 최근 결과는 실제 결과만", () => {
+  const items = O.norm({ version: 1, items: [
+    it("p1", "waiting", { project: "가상 A", goal: "프로젝트 「가상 A」 목표 — 가상 목표 A", summary: "가상 체크자료 요약", updatedAt: NOW - 1000 }),
+    it("p2", "review", { project: "가상 A", goal: "프로젝트 「가상 A」 목표 — 가상 목표 A", summary: "가상 결과 A", updatedAt: NOW - 5000 }),
+    it("p3", "accepted", { project: "가상 A", summary: "가상 옛 결과", updatedAt: NOW - 90000 }),
+    it("q1", "waiting", { project: "가상 B", goal: "목표가 노트에 없어요 — 허브 개요나 태스크 「왜」를 채워 주세요", summary: "가상 체크자료" }),
+    it("c1", "running", { kind: "course", project: "가상 강의", goal: "강의 목적 — 가상 목적" }),
+    it("s1", "blocked", { project: "", goal: "태스크 목적 — 가상 독립 목적", reason: "가상 막힘" }),
+    it("s2", "waiting", { project: "" })
+  ] }, BASE).items;
+  const G = O.overview(items);
+  eq(G.map(g => g.key), ["project:가상 A", "solo", "project:가상 B", "course:가상 강의"], "결정 · 막힘 있는 묶음 먼저 → 그다음 프로젝트 · 강의 · 독립 차례");
+  const A = G[0];
+  ok(A.cat === "project" && A.proj === "가상 A" && A.n === 3 && A.c.decide === 1 && A.c.wait === 1 && A.c.done === 1, "A 수 " + JSON.stringify(A.c));
+  eq(A.goal, { t: "가상 목표 A", missing: false, kind: "목표" }, "목표 앞머리 뗌");
+  ok(A.decideItem.id === "p2" && A.latest.id === "p2", "결정할 것 · 최근 결과 = 검토 결과");
+  ok(!G[2].latest && G[2].goal.missing, "B — 대기 체크자료는 결과 아님 · 목표 없음 표시");
+  ok(G[1].cat === "solo" && G[1].proj === "" && G[1].name === "독립 일" && G[1].goal.kind === "목적" && G[1].decideItem.id === "s1", "독립 일 묶음");
+  ok(G[3].cat === "course" && G[3].c.running === 1 && G[3].goal.t === "가상 목적", "강의 묶음");
+  eq(O.filter(O.sort(items), { proj: G[1].proj }).map(x => x.id), ["s1", "s2"], "묶음 누르면 그 일로 거름(독립 일 = 프로젝트 없음)");
+  eq(O.decideText(O.itemOf({ items }, "p1")), "", "대기에는 결정할 것 없음");
+  eq(O.overview([]), [], "빈 판");
+});
+t("12 learn — ops.learn/main 읽기 · 노트 주소는 정한 모양만 · 낱말 → 단어장 주소 · 없거나 틀리면 일반으로 · 못 읽어도 멈추지 않음", () => {
+  const L = O.learnNorm({ version: 1, updatedAt: NOW, items: {
+    "n1": { noteHref: "../notes/#n/0123456789", terms: ["가상 말", "가상 말", " ", "A&B/?#", 7, "x".repeat(80)] },
+    "n2": { noteHref: "javascript:alert(1)", terms: [] },
+    "n3": { noteHref: "../notes/#n/ABCDEF0123", terms: ["가상"] },
+    "n4": { noteHref: "../notes/#n/0123456789/../x" },
+    "bad id!": { noteHref: "../notes/#n/0123456789", terms: ["x"] },
+    "n5": "문자열", "n6": { terms: Array.from({ length: 30 }, (_, i) => "가상" + i) }
+  } });
+  ok(L.ok, "읽음"); eq(Object.keys(L.items).sort(), ["n1", "n3", "n6"], "꼴 맞는 것만(빈 것 · 틀린 id · 틀린 주소만 있는 것 버림)");
+  const a = O.learnFor(L, "n1");
+  ok(a.note === "../notes/#n/0123456789" && a.noteOwn && !a.general, "이 일 노트");
+  eq(a.terms.map(t => t.t), ["가상 말", "A&B/?#", "7", "x".repeat(O.LIM.term)], "낱말 — 중복 · 빈 것 빼고 · 숫자는 글 · 길이 자름");
+  eq(a.terms[0].href, "../vocab/#list?term=" + encodeURIComponent("가상 말"), "단어장 주소");
+  eq(a.terms[1].href, "../vocab/#list?term=A%26B%2F%3F%23", "낱말 속 &/?# 은 인코딩");
+  const c = O.learnFor(L, "n3"); ok(!c.noteOwn && c.note === "../notes/#n/".slice(0, 0) + O.LEARN_GENERAL.note && c.terms.length === 1, "대문자 노트 주소 → 일반 노트 · 낱말은 그대로");
+  eq(O.learnFor(L, "n6").terms.length, O.LIM.terms, "낱말 수 상한");
+  const g = O.learnFor(L, "nope"); ok(g.general && g.note === "../notes/#today" && g.vocab === "../vocab/#list?area=learn" && !g.terms.length, "없음 → 일반 학습 노트 · 단어장");
+  [null, undefined, 5, "x", [], { version: 2, items: {} }, { version: 1, items: [] }, { version: 1 }].forEach(d => {
+    const z = O.learnNorm(d); ok(!z.ok && O.learnFor(z, "n1").general, "틀린 판 → 일반: " + JSON.stringify(d));
+  });
+  const bomb = { version: 1, get items() { throw new Error("가상 읽기 실패"); } };
+  ok(!O.learnNorm(bomb).ok, "읽다 오류 나도 던지지 않음");
+  ok(O.learnFor(null, "n1").general && O.learnFor(undefined, "x").general, "판 없음");
+  ok(!O.learnFor(O.learnNorm({ version: 1, items: { "__proto__": { noteHref: "../notes/#n/0123456789" } } }), "__proto__").noteOwn, "프로토 키 무시");
+});
+t("9 정적 — 홈이 판 · 명령을 받음 · 명령은 새 문서만 · 판은 안 씀 · 주소 · include · 위 탭", () => {
+  const bh = src("src/brainy-home.html"), v = src("src/home-ops-view.js"), td = src("src/home-today.js"), b = src("build.py");
+  ok(/"ops\.board", "ops\.cmd", "ops\.learn"/.test(b), "build.py 홈 colls 에 ops.board · ops.cmd · ops.learn");
+  ok(/db\.doc\("ops\.learn\/main"\)\.onSnapshot\(function \(s\) \{ opsSetLearn\(/.test(bh) && !/ops\.learn[^\n]*\b(fetch|setInterval)\(/.test(bh + v), "학습 판 — 한 번 받기 · 실시간에 실림(따로 부르지 않음)");
+  ok(!/ops\.learn[^\n]*\.(set|update|delete)\(/.test(v + bh), "학습 판은 읽기만");
+  ok(/opsSetLearn\(raw\) \{ try \{/.test(v) && /function \(\) \{ S\.opsLearn = null; \}/.test(bh), "학습 판 실패는 업무와 따로(S.opsErr 안 건드림)");
+  ok(/@include home-ops\.js/.test(bh) && /@include home-ops-view\.js/.test(bh) && /@include home-ops\.css/.test(bh), "include");
+  ok(/db\.doc\("ops\.board\/main"\)\.onSnapshot/.test(bh) && /db\.collection\("ops\.cmd"\)/.test(bh), "받기");
+  ok(/path = "ops\.cmd\/" \+ cid/.test(v) && /R\.put\(path, doc, null\)/.test(v) && !/ops\.cmd[^\n]*\.(update|set)\(/.test(v), "명령은 새 문서만(넣기 · at 없음)");
+  ok(!/\.delete\(\)/.test(v) && !/\.(set|send)\(/.test(v.replace(/\/\*[\s\S]*?\*\//g, "")), "명령 문서를 지우거나 덮어 쓰지 않음(타임아웃 뒤 실제 저장된 명령을 지우던 일)");
+  ok(!/doc\("ops\.board/.test(v.replace(/BRAINY\.fetch\("ops\.board\/main"\)/, "")) && !/ops\.board[^\n]*\.(set|update)\(/.test(v + bh), "판은 읽기만");
+  ok(/opsFromHash\(\)/.test(bh) && /opsAfterRender\(\)/.test(bh) && /opsAct\(act, t, ev\)/.test(bh) && /data-opsn/.test(bh), "그리기 · 누름 · 쓰는 중 연결");
+  ok(/viewOpsBoard\(\)/.test(td) && /opsStrip\(\)/.test(td) && /opsTabInfo\(\)/.test(td), "오늘 탭 연결");
+  ok(/발송 · 집행 · 태스크 완료/.test(v), "확정 ≠ 발송 · 집행 · 완료 안내");
+  ok(!/confirm\(/.test(v.replace(/\/\*[\s\S]*?\*\//g, "")), "따로 묻는 창 없음(승인 양산 금지)");
+  const code = v + src("src/home-ops.js") + src("src/home-ops.css");
+  ok(!/#n\/[0-9a-f]{10}/.test(code), "학습 노트 id 를 코드에 박지 않음");
+  ok(!/\.then\([^)]*opsSend|setTimeout\(\s*function\s*\(\)\s*\{\s*opsSend|retry\s*\+\+/.test(v), "자동 다시 보내기 없음");
+  ok(/st: "sending"/.test(v) && /R\.read\("ops\.cmd\/" \+ e\.cid\)/.test(v) && !/opsPend/.test(v), "전송 확인 중 표시 — 응답이 끊기면 같은 id 만 읽어 확인");
+  ok(/data-act="opsgrp"/.test(v) && /act === "opsgrp"/.test(v), "개관 묶음 → 거르기");
+  ok(/opsLearnHtml\(x\)/.test(v) && /opsMetaFold\(x\)/.test(v), "자세히 — 학습 · 근거 접기");
+});
+t("13 화면 글 조립(home-ops-view.js) — 가짜 받침으로 함수만 돌려 오류 · 넘침 · 꾸밈 글 · 학습 · 개관 확인", () => {
+  const vm = require("vm");
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const ctx = { OPS: O, S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+    lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
+    foldHtml: (k, h, b, o) => '<div class="fold' + ((o && o.open) ? " open" : "") + '"><button class="fhead">' + h + "</button><div class=\"fbody\">" + b + "</div></div>",
+    location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
+    navigator: { onLine: true }, setInterval() {}, setTimeout() {}, clearTimeout() {},
+    document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, visibilityState: "visible" },
+    window: { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }, matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  vm.createContext(ctx);
+  vm.runInContext(src("src/home-ops-view.js") + "\n;this.__v = { viewOpsBoard, opsStrip, opsDetail, opsSetBoard, opsSetLearn };", ctx);
+  const V = ctx.__v, S = ctx.S;
+  const doc = JSON.parse(JSON.stringify(DOC)); doc.items = doc.items.filter(Boolean).map(x => Object.assign(x, { goal: "프로젝트 「가 프로젝트」 목표 — 가상 <b>목표</b>", why: "가상 근거", next: "가상 다음", sources: [{ label: "가상 노트", path: "가/<script>.md" }] }));
+  V.opsSetBoard(doc); S.opsRead = true; S.opsCmdRead = true;
+  V.opsSetLearn({ version: 1, items: { "b-rev": { noteHref: "../notes/#n/0123456789", terms: ["가상 말", "A&B"] } } });
+  const h = V.viewOpsBoard();
+  ok(/🧭 업무별 목표/.test(h) && /data-act="opsgrp" data-v="가 프로젝트"/.test(h) && /data-act="opsgrp" data-v=""/.test(h), "개관 묶음(프로젝트 · 독립 일)");
+  ok(/<b>목표<\/b> 가상 &lt;b&gt;목표&lt;\/b&gt;/.test(h) && !/가상 <b>/.test(h), "목표 글은 글로만(앞머리 뗌 · 꾸밈 글 무력)");
+  const d = V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW);
+  ok(/href="..\/notes\/#n\/0123456789"/.test(d) && /href="..\/vocab\/#list\?term=A%26B"/.test(d) && /결정할 것/.test(d) && /가상 다음/.test(d), "자세히 — 학습 · 결정 · 다음");
+  ok(!/<script>/.test(d) && /가\/&lt;script&gt;\.md/.test(d) && /근거 · 판 정보/.test(d), "근거 경로 글로만 · 접는 칸");
+  const w = V.opsDetail(O.itemOf(S.ops, "f-wait"), NOW);
+  ok(/href="..\/notes\/#today"/.test(w) && /href="..\/vocab\/#list\?area=learn"/.test(w) && !/결정할 것/.test(w), "학습 없음 → 일반 · 대기엔 결정 없음");
+  ok(/만드는 중 1/.test(V.opsStrip()) && /대기 2/.test(V.opsStrip()), "첫 화면 한 줄 — 만드는 중 · 대기 나눔");
+  V.opsSetLearn({ version: 1, get items() { throw new Error("x"); } }); ok(/notes\/#today/.test(V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW)), "학습 판이 깨져도 자세히는 그대로");
+  S.opsErr = "unavailable"; ok(/이전 자료/.test(V.viewOpsBoard()), "서버 실패 — 이전 자료로 표시"); S.opsErr = "";
+});
+t("14 보내기 상자(순수) — 같은 명령 · 목록 합치기 · 목록에 오면 뺌 · 모름 = 막음 · 이전 판 지시 · 보낸 글만 비움", () => {
+  const B = O.norm(DOC, BASE), I = (id) => O.itemOf(B, id);
+  const doc = O.newCmd("revise", I("b-rev"), " 고쳐 ", NOW);
+  ok(O.sameCmd(doc, Object.assign({}, doc, { at: NOW + 5 })) && !O.sameCmd(doc, Object.assign({}, doc, { note: "다른 글" })) && !O.sameCmd(doc, Object.assign({}, doc, { rev: "r8" })), "같은 명령 = 일 · 항목 · 판 · 글");
+  const out = { cS: { cid: "cS", key: "b-rev", doc, at: NOW, st: "sending" }, cF: { cid: "cF", key: "c-blk", doc: O.newCmd("retry", I("c-blk"), "", NOW), at: NOW, st: "failed" } };
+  const M = O.outMerge([], out); eq(M.map(c => c.id), ["cS"], "실패 확인된 것은 목록에 안 끼움");
+  const st = O.cmdState(M[0], B, NOW, out); ok(st.phase === "sending" && st.open, "보내는 중 = 막음");
+  ok(!O.can("accept", I("b-rev"), B, M, NOW, "", out).ok && O.can("retry", I("c-blk"), B, M, NOW, "", out).ok, "보내는 중 항목만 막음 · 실패 확인된 항목은 다시 누를 수 있음");
+  const unk = { cU: { cid: "cU", key: "b-rev", doc, at: NOW - 3600000, st: "unknown" } }, MU = O.outMerge([], unk);
+  const su = O.cmdState(MU[0], B, NOW, unk); ok(su.phase === "unknown" && su.open && /저장 확인/.test(su.t), "모름 — 오래돼도 막음 · 저장 확인 안내");
+  const ru = O.can("accept", I("b-rev"), B, MU, NOW, "", unk); ok(!ru.ok && /저장됐는지 아직 몰라요/.test(ru.why), "모름이면 새 명령 막음");
+  ok(O.cmdState(MU[0], B, NOW, { cU: { st: "checking", at: NOW } }).phase === "sending", "확인 중 = 보내는 중으로 막음");
+  ok(O.cmdState(MU[0], B, NOW, { cU: { st: "saved", at: NOW } }).phase === "sent", "저장 확인 = 보냄(맥 기다림)");
+  const srv = O.cmdNorm([Object.assign({ id: "cS" }, doc)]);
+  const r = O.outSync(out, srv); ok(!r.out.cS && r.out.cF && r.landed.length === 1 && r.landed[0].cid === "cS", "서버 목록에 오면 상자에서 뺌");
+  eq(O.outMerge(srv, out).map(c => c.id), ["cS"], "서버 목록과 겹치면 한 번만");
+  ok(O.outSync({ cF: out.cF }, O.cmdNorm([Object.assign({ id: "cF" }, out.cF.doc)])).landed.length === 1, "실패로 봤던 것도 목록에 오면 저장된 것");
+  eq([O.afterPut(null), O.afterPut({ code: "unavailable" }), O.afterPut({ code: "conflict" })], ["saved", "check", "check"], "보내기 결과 — 실패는 늘 읽어서 확인");
+  eq([O.afterRead(null, { data: {}, at: "x" }), O.afterRead(null, { data: null, at: null }), O.afterRead(new Error("x"))], ["saved", "failed", "unknown"], "읽기 결과");
+  ok(O.draftOld({ t: "글", rev: "r1" }, I("b-rev")) && !O.draftOld({ t: "글", rev: "r7" }, I("b-rev")) && !O.draftOld({ t: "", rev: "r1" }, I("b-rev")) && !O.draftOld({ t: "글", rev: "" }, I("b-rev")), "이전 판 지시 판정");
+  ok(O.draftSent({ t: "  고쳐 " }, doc) && !O.draftSent({ t: "고쳐 더" }, doc) && !O.draftSent(null, doc), "보낸 글 그대로일 때만 비움");
+});
+
+/* ---------- 15 실제 보내기 흐름 — home-ops-view.js opsSend 를 가짜 저장소(BRAINY.put · read 계약 그대로)로 돌린다 ---------- */
+function sendRig() {
+  const vm = require("vm");
+  const DB = {}, log = [], timers = [];
+  let putPlan = [], readPlan = [];
+  const pend = [];
+  const store = {
+    put(path, data, at) {
+      log.push(["put", path, at]);
+      const how = putPlan.shift() || "ok";
+      if (at !== null && at !== undefined) return Promise.reject(Object.assign(new Error("must insert"), { code: "test" }));
+      if (how === "hang") return new Promise((res, rej) => pend.push({ path, data, res, rej }));
+      if (DB[path]) return Promise.reject(Object.assign(new Error("dup"), { code: "conflict" }));
+      if (how === "reject") return Promise.reject(Object.assign(new Error("net"), { code: "unavailable" }));
+      DB[path] = JSON.parse(JSON.stringify(data));
+      if (how === "lost") return Promise.reject(Object.assign(new Error("net"), { code: "unavailable" }));
+      return Promise.resolve("t1");
+    },
+    read(path) {
+      log.push(["read", path]);
+      const how = readPlan.shift() || "ok";
+      if (how === "fail") return Promise.reject(Object.assign(new Error("net"), { code: "unavailable" }));
+      return Promise.resolve(DB[path] ? { data: DB[path], at: "t1" } : { data: null, at: null });
+    },
+    fetch() { return Promise.resolve(null); }
+  };
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const ctx = { OPS: O, S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, Promise, encodeURIComponent, decodeURIComponent,
+    lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
+    foldHtml: (k, h, b) => '<div class="fold">' + h + b + "</div>",
+    location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
+    navigator: { onLine: true }, setInterval() {}, setTimeout(fn) { timers.push(fn); return timers.length; }, clearTimeout(i) { timers[i - 1] = null; },
+    document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, visibilityState: "visible" },
+    window: { BRAINY: store, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }, matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  vm.createContext(ctx);
+  vm.runInContext(src("src/home-ops-view.js") + "\n;this.__v = { opsSend, opsAct, opsDetail, opsCmdsAll, opsCan, opsSetBoard, opsDraftPut };", ctx);
+  const V = ctx.__v, S = ctx.S;
+  const doc = JSON.parse(JSON.stringify(DOC)); doc.items = doc.items.filter(Boolean);
+  V.opsSetBoard(doc); S.opsRead = true; S.opsCmdRead = true; S.opsCmds = [];
+  const flush = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
+  const cmdsInDb = () => Object.keys(DB).filter(k => k.indexOf("ops.cmd/") === 0);
+  const live = () => { S.opsCmds = O.cmdNorm(cmdsInDb().map(k => Object.assign({ id: k.slice(8) }, DB[k]))); };   /* 실시간 목록 도착 흉내 */
+  const el = (a) => ({ getAttribute: (k) => a[k] == null ? null : a[k] });
+  const item = (id) => O.itemOf(S.ops, id);
+  return { V, S, DB, log, timers, pend, flush, cmdsInDb, live, el, item, plan(p, r) { putPlan = p || []; readPlan = r || []; } };
+}
+const AQ = [];
+const ta = (name, fn) => AQ.push([name, fn]);
+ta("15a 성공 — 넣기 한 번 · 목록에 오기 전에도 두 번 못 보냄 · 지우기 없음", async () => {
+  const R = sendRig(); R.S.opsShown["b-rev"] = "r7";
+  R.V.opsSend("accept", "b-rev"); R.V.opsSend("accept", "b-rev"); await R.flush();
+  ok(R.log.filter(x => x[0] === "put").length === 1 && R.log[0][2] === null, "넣기 한 번 · 새 문서만 " + JSON.stringify(R.log));
+  ok(R.cmdsInDb().length === 1, "서버에 하나");
+  const c = R.V.opsCan("accept", R.item("b-rev"), ""); ok(!c.ok, "실시간 목록 전에도 막음");
+  R.V.opsSend("accept", "b-rev"); await R.flush(); ok(R.log.filter(x => x[0] === "put").length === 1, "다시 눌러도 안 보냄");
+  R.live(); R.V.opsCmdsAll(); ok(!Object.keys(R.S.opsOut).length, "목록에 오면 상자 비움");
+  const m = R.S.opsMsg["b-rev"]; ok(!R.S.opsBusy["b-rev"] && (!m || !/못 보냈어요|확인하지 못했어요/.test(m.t)), "보내는 중 풂 · 실패 표시 없음(세 번째 누름엔 막은 이유만)");
+});
+ta("15b 응답 유실(서버엔 저장됨) — 같은 id 만 읽어 저장 확인 · 다시 보내지 않음 · 서버 문서 그대로 · 지시 칸 비움", async () => {
+  const R = sendRig(); R.S.opsShown["c-blk"] = "r1"; R.V.opsDraftPut("c-blk", "가상 자료 넣었어요", "r1");
+  R.plan(["lost"]); R.V.opsSend("revise", "c-blk"); await R.flush();
+  const puts = R.log.filter(x => x[0] === "put"), reads = R.log.filter(x => x[0] === "read");
+  ok(puts.length === 1 && reads.length === 1 && reads[0][1] === puts[0][1], "넣기 한 번 · 같은 id 읽기 한 번 " + JSON.stringify(R.log));
+  ok(R.cmdsInDb().length === 1 && R.DB[puts[0][1]].note === "가상 자료 넣었어요", "서버 명령 그대로(지우지 않음)");
+  ok(!R.S.opsDraft["c-blk"], "저장 확인 뒤 지시 칸 비움");
+  ok(!R.V.opsCan("retry", R.item("c-blk"), "").ok && !R.S.opsMsg["c-blk"], "저장됨 — 새 명령 막음 · 오류 표시 없음");
+  for (const f of R.timers) if (f) f(); await R.flush();
+  ok(R.log.filter(x => x[0] === "put").length === 1, "시간이 지나도 자동 재전송 없음");
+});
+ta("15c 서버에 없음 확인 — 못 보냈어요 · 글 그대로 · 다시 누르면 같은 id 한 번 · 늦게 들어간 앞 것이 있어도 하나", async () => {
+  const R = sendRig(); R.S.opsShown["c-blk"] = "r1"; R.V.opsDraftPut("c-blk", "가상 지시", "r1");
+  R.plan(["reject"]); R.V.opsSend("revise", "c-blk"); await R.flush();
+  ok(/못 보냈어요/.test(R.S.opsMsg["c-blk"].t) && R.S.opsDraft["c-blk"].t === "가상 지시" && R.cmdsInDb().length === 0, "실패 — 글 그대로 · 서버에 없음");
+  ok(R.V.opsCan("revise", R.item("c-blk"), "가상 지시").ok && !R.S.opsBusy["c-blk"], "사람이 다시 누를 수 있음");
+  const first = R.log.filter(x => x[0] === "put")[0][1];
+  R.DB[first] = { action: "revise", itemId: "c-blk", rev: "r1", note: "가상 지시", at: NOW };   /* 앞 넣기가 늦게 들어감 */
+  R.V.opsSend("revise", "c-blk"); await R.flush();
+  const puts = R.log.filter(x => x[0] === "put");
+  ok(puts.length === 2 && puts[1][1] === first, "다시 보내기는 같은 id " + JSON.stringify(puts));
+  ok(R.cmdsInDb().length === 1 && !R.S.opsDraft["c-blk"] && !(R.S.opsMsg["c-blk"] && R.S.opsMsg["c-blk"].err), "중복 없이 하나 · 저장 확인(같은 id 가 이미 있음)");
+});
+ta("15d 저장 여부 모름(읽기도 실패) — 글 그대로 · 새 명령 막음 · 자동 재전송 · 삭제 없음 · 「저장 확인」은 읽기만", async () => {
+  const R = sendRig(); R.S.opsShown["c-blk"] = "r1"; R.V.opsDraftPut("c-blk", "가상 지시", "r1");
+  R.plan(["lost"], ["fail"]); R.V.opsSend("revise", "c-blk"); await R.flush();
+  const st = Object.values(R.S.opsOut)[0];
+  ok(st && st.st === "unknown" && /확인하지 못했어요/.test(R.S.opsMsg["c-blk"].t) && R.S.opsDraft["c-blk"].t === "가상 지시", "모름 · 글 그대로");
+  const ck = R.V.opsCan("retry", R.item("c-blk"), ""); ok(!ck.ok && /저장 확인/.test(ck.why), "새 명령 막음: " + ck.why);
+  ok(/data-act="opscheck"/.test(R.V.opsDetail(R.item("c-blk"), NOW)), "자세히에 「저장 확인」 단추");
+  for (const f of R.timers) if (f) f(); await R.flush();
+  ok(R.log.filter(x => x[0] === "put").length === 1 && R.cmdsInDb().length === 1, "자동 재전송 · 삭제 없음");
+  R.V.opsAct("opscheck", R.el({ "data-c": st.cid })); await R.flush();
+  ok(R.log.filter(x => x[0] === "put").length === 1 && R.log.filter(x => x[0] === "read").length === 2, "저장 확인 = 읽기만");
+  ok(st.st === "saved" && !R.S.opsDraft["c-blk"] && !R.S.opsMsg["c-blk"], "저장돼 있었음 → 보냄 · 칸 비움");
+  /* 모름 → 확인해 보니 없음 → 다시 누를 수 있음 */
+  const R2 = sendRig(); R2.S.opsShown["c-blk"] = "r1"; R2.V.opsDraftPut("c-blk", "가상 지시", "r1");
+  R2.plan(["reject"], ["fail"]); R2.V.opsSend("revise", "c-blk"); await R2.flush();
+  const e2 = Object.values(R2.S.opsOut)[0]; ok(e2.st === "unknown", "모름");
+  R2.V.opsAct("opscheck", R2.el({ "data-c": e2.cid })); await R2.flush();
+  ok(e2.st === "failed" && /못 보냈어요/.test(R2.S.opsMsg["c-blk"].t) && R2.V.opsCan("revise", R2.item("c-blk"), "가상 지시").ok && R2.S.opsDraft["c-blk"].t === "가상 지시", "없음 확인 → 글 그대로 · 다시 누를 수 있음");
+  /* 모름인 채 실시간 목록에 오면 저장된 것 */
+  const R3 = sendRig(); R3.S.opsShown["b-rev"] = "r7";
+  R3.plan(["lost"], ["fail"]); R3.V.opsSend("accept", "b-rev"); await R3.flush();
+  R3.live(); R3.V.opsCmdsAll(); ok(!Object.keys(R3.S.opsOut).length && !R3.S.opsMsg["b-rev"] && !R3.S.opsBusy["b-rev"], "목록에 오면 모름 풂");
+});
+ta("15e 보내는 사이 고친 글 — 저장 확인 뒤에도 남김(보낸 글만 비움)", async () => {
+  const R = sendRig(); R.S.opsShown["c-blk"] = "r1"; R.V.opsDraftPut("c-blk", "처음 글", "r1");
+  R.plan(["hang"]); R.V.opsSend("revise", "c-blk"); await R.flush();
+  R.V.opsDraftPut("c-blk", "처음 글 — 더 고침", "r1");
+  const p = R.pend[0]; R.DB[p.path] = p.data; R.live(); R.V.opsCmdsAll();   /* 실시간 목록이 먼저 옴 */
+  p.res("t1"); await R.flush();
+  ok(R.S.opsDraft["c-blk"] && R.S.opsDraft["c-blk"].t === "처음 글 — 더 고침", "고친 글 남음");
+  ok(R.DB[p.path].note === "처음 글" && !R.S.opsBusy["c-blk"] && /고친 지시는 칸에 그대로/.test(R.S.opsMsg["c-blk"].t), "보낸 건 처음 글 · 안내");
+  /* 응답이 늦어 같은 id 를 한 번 읽음(다시 보내지 않음) */
+  const R2 = sendRig(); R2.S.opsShown["b-rev"] = "r7"; R2.plan(["hang"]); R2.V.opsSend("accept", "b-rev"); await R2.flush();
+  for (const f of R2.timers) if (f) f(); await R2.flush();
+  const e = Object.values(R2.S.opsOut)[0]; ok(e.st === "sending" && R2.log.filter(x => x[0] === "read").length === 1 && R2.log.filter(x => x[0] === "put").length === 1, "늦음 — 읽기 한 번 · 없으면 계속 기다림 · 재전송 없음");
+  ok(!R2.V.opsCan("accept", R2.item("b-rev"), "").ok, "기다리는 동안 막음");
+});
+ta("15f 이전 판에서 쓴 지시 — 소리 없이 새 판에 보내지 않음 · 「지금 판에 쓰기」를 누른 뒤에만", async () => {
+  const R = sendRig(); R.S.opsShown["b-rev"] = "r7"; R.V.opsDraftPut("b-rev", "옛 판 보고 쓴 지시", "r6");
+  R.V.opsSend("revise", "b-rev"); await R.flush();
+  ok(!R.log.length && /이전 판\(r6\)/.test(R.S.opsMsg["b-rev"].t), "막고 안내");
+  const d = R.V.opsDetail(R.item("b-rev"), NOW);
+  ok(/data-act="opsrebase"/.test(d) && /data-a="revise"[^>]*disabled/.test(d), "자세히 — 「지금 판에 쓰기」 · 보내기 꺼짐");
+  R.V.opsAct("opsrebase", R.el({ "data-id": "b-rev" }));
+  ok(R.S.opsDraft["b-rev"].rev === "r7" && R.S.opsDraft["b-rev"].t === "옛 판 보고 쓴 지시", "사람이 고르면 지금 판으로 · 글 그대로");
+  R.V.opsSend("revise", "b-rev"); await R.flush();
+  const k = R.cmdsInDb()[0]; ok(k && R.DB[k].rev === "r7", "그 뒤에만 보냄");
+  /* 거절된 지시 다시 쓰기 — 쓰던 글을 덮지 않고, 쓰인 판을 그대로 단다 */
+  const R2 = sendRig(); R2.S.opsCmds = O.cmdNorm([{ id: "cz1", action: "revise", itemId: "b-rev", rev: "r6", note: "옛 지시", at: NOW - 1000 }]);
+  R2.V.opsDraftPut("b-rev", "새로 쓰던 글", "r7");
+  R2.V.opsAct("opsredo", R2.el({ "data-c": "cz1" })); ok(R2.S.opsDraft["b-rev"].t === "새로 쓰던 글" && /덮지 않았어요/.test(R2.S.opsMsg["b-rev"].t), "쓰던 글 안 덮음");
+  R2.V.opsDraftPut("b-rev", "", ""); R2.V.opsAct("opsredo", R2.el({ "data-c": "cz1" }));
+  ok(R2.S.opsDraft["b-rev"].t === "옛 지시" && R2.S.opsDraft["b-rev"].rev === "r6" && O.draftOld(R2.S.opsDraft["b-rev"], R2.item("b-rev")), "옛 지시는 옛 판으로 — 보내려면 「지금 판에 쓰기」");
+});
+
+(async () => {
+  for (const [name, fn] of AQ) { try { await fn(); pass++; console.log("✓ " + name); } catch (e) { fail++; console.log("✗ " + name + "\n   " + e.message); } }
+  console.log(`\n${pass}/${pass + fail} 통과`);
+  process.exit(fail ? 1 : 0);
+})();

@@ -19,7 +19,13 @@ function t(name, fn) {
 const src = f => fs.readFileSync(path.join(ROOT, "src", f), "utf8");
 
 t("1 해시 ↔ 탭 키 변환", () => {
-  eq(BRIEF.KEYS, ["today", "confirm", "morning", "daily", "weekly", "monthly"]);
+  eq(BRIEF.KEYS, ["today", "ops", "confirm", "morning", "daily", "weekly", "monthly"]);
+  eq(BRIEF.TOP.map(x => x.id), ["today", "ops", "brief", "confirm"]);
+  eq(BRIEF.fromHash("#today/ops"), "ops");
+  eq(BRIEF.fromHash("#today/ops/item-1"), "ops");
+  eq(BRIEF.fromHash("#today/opsx"), "today");
+  eq(BRIEF.hashFor("ops"), "#today/ops");
+  eq(BRIEF.topOf("ops"), "ops");
   eq(BRIEF.fromHash(""), "today");
   eq(BRIEF.fromHash("#today"), "today");
   eq(BRIEF.fromHash("#today/routine"), "today");

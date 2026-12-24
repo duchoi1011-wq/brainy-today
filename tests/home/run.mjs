@@ -1580,7 +1580,7 @@ await test(32, "재검수 — 보관 허브 띄어쓰기 · 줄임 이름 · 구
   await putDoc("proj/p1", p1); await putDoc("snapshot/main", base);
 });
 
-await test(33, "오늘 상단 목적별 탭(오늘 실행 · 브리핑·결산 · 확인) — 오늘 실행 안쪽 탭(진행 기본 · 루틴 · 기록 · 추천 제자리 교체 · 스크롤 없음 · 뒤로 · 쓰던 글 · 말하기) · 아침 제안 담기 · 브리핑·결산 안 아침 · 하루 · 주간 · 월간 · 뒤로 · 12건 초과 리포트 · 390/320 폰 44px · 320×640 첫 화면 시작·완료 · 첫 루틴 체크", async () => {
+await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑·결산 · 확인) — 오늘 실행 안쪽 탭(진행 기본 · 루틴 · 기록 · 추천 제자리 교체 · 스크롤 없음 · 뒤로 · 쓰던 글 · 말하기) · 아침 제안 담기 · 브리핑·결산 안 아침 · 하루 · 주간 · 월간 · 뒤로 · 12건 초과 리포트 · 390/320 폰 44px · 320×640 첫 화면 시작·완료 · 첫 루틴 체크", async () => {
   const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
   const shift = (n) => { const d = new Date(Date.now() - n * 86400000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   await home("#today");
@@ -1595,8 +1595,8 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 브리핑·결산 �
   await putDoc("reports/" + shift(6) + "-friction", { kind: "friction", date: shift(6), createdAt: shift(6) + "T17:00:00Z", title: "가상 주간 마찰 점검", status: "새로", lines: ["마찰 요약"], items: [] });
   await putDoc("reports/" + shift(20) + "-monthly", { kind: "monthly", date: shift(20), createdAt: shift(20) + "T01:00:00Z", title: "가상 월간 점검", status: "새로", lines: ["월간 핵심 요약입니다"], items: [] });
 
-  /* 위 줄은 목적 3개(오늘 실행 · 브리핑·결산 · 확인) — 아침 · 하루 · 주간 · 월간은 「브리핑·결산」 안 두 번째 줄 (2026-12-20 재정리) */
-  await waitFor(`document.querySelectorAll('#today-tabs [data-act="tdtab"]').length === 3 && /4/.test(document.querySelector('#today-tabs [data-v="brief"]').textContent)`, 5000, "위 줄 3개(오늘 실행 · 브리핑·결산 · 확인) · 브리핑·결산 배지 4(아침 대기 + 새로 셋)");
+  /* 위 줄은 목적 4개(오늘 실행 · 업무 · 브리핑·결산 · 확인) — 아침 · 하루 · 주간 · 월간은 「브리핑·결산」 안 두 번째 줄 (2026-12-20 재정리 · 12-25 업무 더함) */
+  await waitFor(`document.querySelectorAll('#today-tabs [data-act="tdtab"]').length === 4 && !!document.querySelector('#today-tabs [data-v="ops"]') && /4/.test(document.querySelector('#today-tabs [data-v="brief"]').textContent)`, 5000, "위 줄 4개(오늘 실행 · 업무 · 브리핑·결산 · 확인) · 브리핑·결산 배지 4(아침 대기 + 새로 셋)");
   ok(await ev(`document.querySelectorAll('.tabs .tab').length === 5 && !document.getElementById('today-sub') && document.querySelector('#today-tabs [data-v="today"]').getAttribute('aria-selected') === "true"`), "하단 탭 5개 · 오늘 실행에선 두 번째 줄 없음");
   /* 오늘 실행 = 안쪽 탭 넷(2026-12-23 동욱 「탭을 누르면 바로 전환 · 스크롤해서 확인하는 UX/UI 지양」) — ▶ 진행(기본 #today) · 🔁 루틴 · ✍ 기록 · ☀️ 추천.
      고른 칸 하나만 그린다(고르지 않은 긴 목록은 화면에 없음) · 누르면 주소 한 칸 · 스크롤 그대로 · 뒤로로 이전 칸 */

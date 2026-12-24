@@ -4,15 +4,17 @@
    순수 계산 — 브라우저(window.BRIEF)와 Node 단위 시험 둘 다에서 돈다. */
 (function (root) {
   "use strict";
-  /* 위 줄 — 목적별 3개 */
+  /* 위 줄 — 목적별 4개 (2026-12-25 「🛰 업무」 더함 — home-ops-view.js) */
   var TOP = [
     { id: "today", icon: "🎯", label: "오늘 실행", full: "오늘 실행 — 루틴 · 바로 기록 · 추천 · 진행" },
+    { id: "ops", icon: "🛰", label: "업무", full: "업무 — 맡긴 실습 · 프로젝트 진행과 내 결정(검토 · 수정 지시 · 확정)" },
     { id: "brief", icon: "🗂", label: "브리핑·결산", full: "브리핑 · 결산 — 아침 · 하루 · 주간 · 월간" },
     { id: "confirm", icon: "✅", label: "확인", full: "확인 — 결산 대기 · 예약 · 후크" }
   ];
   /* 브리핑·결산 안 두 번째 줄 */
   var TABS = [
     { id: "today", icon: "", label: "오늘", full: "오늘", group: "main" },
+    { id: "ops", icon: "🛰", label: "업무", full: "업무", group: "main" },
     { id: "confirm", icon: "✅", label: "확인", full: "확인", group: "main" },
     { id: "morning", icon: "☀️", label: "아침", full: "아침 제안", group: "settle" },
     { id: "daily", icon: "🧭", label: "하루", full: "하루 결산", group: "settle" },
@@ -21,14 +23,15 @@
   ];
   var SUBS = TABS.filter(function (x) { return x.group === "settle"; });
   var KEYS = TABS.map(function (x) { return x.id; });
-  var SUB_KEYS = ["confirm", "morning", "daily", "weekly", "monthly"];
+  var SUB_KEYS = ["ops", "confirm", "morning", "daily", "weekly", "monthly"];
   var SETTLE_KEYS = ["morning", "daily", "weekly", "monthly"];
 
   /* 지금 보기(today · confirm · morning …) → 위 줄 칸(today · brief · confirm) */
-  function topOf(v) { return SETTLE_KEYS.indexOf(v) >= 0 ? "brief" : v === "confirm" ? "confirm" : "today"; }
+  function topOf(v) { return SETTLE_KEYS.indexOf(v) >= 0 ? "brief" : v === "confirm" || v === "ops" ? v : "today"; }
 
   function fromHash(hash) {
     var s = String(hash || "");
+    if (/^#today\/ops(\/|$)/.test(s)) return "ops";
     if (/^#today\/confirm(\/|$)/.test(s) || /^#confirm(\/|$)/.test(s) || s === "#today/alerts") return "confirm";
     var m = /^#today\/([a-z]+)$/.exec(s);
     return m && SETTLE_KEYS.indexOf(m[1]) >= 0 ? m[1] : "today";

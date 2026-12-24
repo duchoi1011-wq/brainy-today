@@ -12,6 +12,7 @@
 /*@include home-day.css*/
 /*@include home-routine.css*/
 /*@include home-confirm.css*/
+/*@include home-ops.css*/
 /*@include home-brief.css*/
 /*@include home-backlog.css*/
 /*@include home-pwdock.css*/
@@ -558,6 +559,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-backlog.js*/
 /*@include home-budget.js*/
 /*@include home-alerts.js*/
+/*@include home-ops.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include workout-log.js*/
@@ -751,6 +753,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 /*@include home-today.js*/
 /*@include home-confirm.js*/
+/*@include home-ops-view.js*/
 /*@include home-backlog-view.js*/
   function checkRows(list, day, w, writing) {
     var items = day.items || {}, h = "";
@@ -3384,6 +3387,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var ed = S.tab === "notes" && S.noteView === "cal" ? calCur() : null;
     if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; S.autoErr = {}; EDIT_DAY = ed; fid = null; if (S.mealPic && S.mealPic.dk !== dayKey()) S.mealPic = null; }
     cfFromHash();
+    opsFromHash();
     var v = S.tab === "notes" ? viewNotes() : S.tab === "work" ? viewWork() : S.tab === "body" ? viewBody() : S.tab === "wiki" ? viewWiki() : viewToday();
     var pwOn = S.tab === "work" && pwSub() != null;   /* 탭 안 작업실 — 틀이 아래를 다 쓰므로 앱 모음 · 꼬리 글은 뺀다(home-pwdock.js) */
     var foot = pwOn ? "" : appsHtml() + '<p class="foot">' + (S.main ? "옵시디언 " + md(S.main.date) + " " + S.main.generatedAt.slice(11, 16) + " 기준 · 쓴 건 몇 초 안에 볼트로 들어가요" : "Brainy 홈") + ' · <button class="more" data-brainy="out" style="display:inline">로그아웃</button></p>';
@@ -3396,6 +3400,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     tdHashJump();
     document.body.setAttribute("data-tdv", S.tab === "today" ? tdCur() : "");   /* 오늘 실행 보기만 컴퓨터에서 넓게 (home-day.css) */
     cfHashJump();
+    opsAfterRender();
     cfTabBadge();
     noTDom(app);   // 접힌 칸 · 기록 본문 · 노트 원문까지 화면 글 전부 같은 길로 (T- 머리글 안 냄)
     if (!S.deTried && S.checksLive) setTimeout(dayEndAuto, 0);
@@ -3432,6 +3437,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
     if (rtAct(act, t, ev)) return;
     if (cfAct(act, t, ev)) return;
+    if (opsAct(act, t, ev)) return;
     if (blgAct(act)) return;
     if (dayAct(act, t)) return;
     if (mapAct(act, t)) return;
@@ -3564,6 +3570,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var el = ev.target;
     if (el.getAttribute && el.getAttribute("data-rt")) { rtInput(el); return; }
     if (el.getAttribute && el.getAttribute("data-cfq")) { cfInput(el); return; }
+    if (el.getAttribute && (el.getAttribute("data-opsn") || el.getAttribute("data-opsq")) && opsInput(el)) return;
     if (el.matches && el.matches("textarea[data-q]")) {
       S.drafts[el.getAttribute("data-q")] = el.value;
       var btn = el.parentNode.querySelector('[data-act="answer"]');
@@ -3608,10 +3615,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
-  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-vq")))); }
+  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-vq")))); }
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
-  document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
+  document.addEventListener("change", function (ev) { if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Enter" || ev.isComposing) return;
     var id = ev.target && ev.target.id;
@@ -3657,6 +3664,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     /* ✅ 확인 탭 (2026-12-20) — 「자세히」 글(맥이 바뀌었을 때만 올림) · 단추 요청과 맥이 적은 결과(al.req — 새 문서만 쓰고 맥이 결과를 적음) */
     db.doc("sync/alerts-info").onSnapshot(function (s) { S.alInfo = s.exists ? s.data() : null; softRender(); }, fail);
     db.collection("al.req").orderBy("at", "desc").limit(40).onSnapshot(function (q) { S.alReqs = ALERTS.reqNorm(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); if (!(q.metadata && q.metadata.fromCache)) S.alReqRead = true; softRender(); }, fail);
+    /* 🛰 업무 (home-ops-view.js · 2026-12-25) — 맥 실행기가 올리는 판(읽기만) · 단추가 쓴 명령(새 문서만). 둘 다 서버에서 한 번 읽어야 단추가 켜진다(두 번 보내기 방지) */
+    db.doc("ops.board/main").onSnapshot(function (s) { if (!(s.metadata && s.metadata.fromCache)) { S.opsRead = true; S.opsErr = ""; } opsSetBoard(s.exists ? s.data() : null); softRender(); }, function (e) { S.opsErr = (e && e.code) || "연결 확인"; fail(e); });
+    db.collection("ops.cmd").orderBy("at", "desc").limit(60).onSnapshot(function (q) { S.opsCmds = OPS.cmdNorm(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); if (!(q.metadata && q.metadata.fromCache)) S.opsCmdRead = true; softRender(); }, fail);
+    /* 📒 업무별 학습(ops.learn/main · 읽기만 · 2026-12-25) — 같은 한 번 받기 · 실시간에 실려 오므로 따로 부르지 않는다. 못 읽어도 업무 화면은 그대로(일반 학습 노트 · 단어장) */
+    db.doc("ops.learn/main").onSnapshot(function (s) { opsSetLearn(s.exists ? s.data() : null); if (opsIsActive()) softRender(); }, function () { S.opsLearn = null; });
     /* ⭐ 내 바로가기 (home-myapps.js) — 서버에서 한 번 읽은 뒤에만 쓴다(S.myReady) */
     db.doc("marks/myapps").onSnapshot(myOnSnap, function (e) { S.myErr = true; fail(e); });
     db.doc("marks/routines").onSnapshot(function (s) {

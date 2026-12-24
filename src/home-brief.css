@@ -1,5 +1,5 @@
 /* 오늘 탭 위 목적별 탭 — 🎯 오늘 실행 · 🗂 브리핑·결산 · ✅ 확인 (2026-12-20 재정리) + 브리핑·결산 안 두 번째 줄 아침 · 하루 · 주간 · 월간 (src/home-brief.js · home-today.js) */
-.td-tabs.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; overflow: visible; background: var(--sunk); border-color: var(--line); border-radius: 14px; }
+.td-tabs.seg { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(0, 1.35fr) minmax(0, 0.85fr); gap: 3px; padding: 3px; overflow: visible; background: var(--sunk); border-color: var(--line); border-radius: 14px; }
 .td-tabs .td-top { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 6px 8px; border-radius: 11px; color: var(--muted); font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
 .td-tabs .td-top:hover { color: var(--ink); }
 .td-tabs .td-top[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--line); }
@@ -52,11 +52,11 @@
   .td-tabs .td-top .td-i { display: none; }   /* 폰은 글자만 — 「브리핑·결산」이 배지와 함께 잘리지 않게 */
 }
 @media (max-width: 380px) {
-  .td-tabs.seg { grid-template-columns: 1fr 1.32fr 1fr; }
-  .td-tabs .td-top { font-size: 13px; }
+  .td-tabs.seg { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1.4fr) minmax(0, 0.8fr); }   /* 넷(오늘 실행 · 업무 · 브리핑·결산 · 확인) — 2026-12-25 */
+  .td-tabs .td-top { font-size: 12.5px; padding-inline: 2px; gap: 3px; }
   .tj-i { font-size: 13px; }
   .tj-l { font-size: 12.5px; }
 }
 @media (min-width: 1100px) {
-  .td-tabs.seg { max-width: 560px; }
+  .td-tabs.seg { max-width: 680px; }
 }

@@ -11,10 +11,12 @@
     h += tdTabsBar();
     var canCmd = S.db && !S.readOnly && S.mcp && cmdTriggerId();
     if (tv === "confirm") return h + viewConfirm();
+    if (tv === "ops") return h + viewOpsBoard();
     if (tv !== "today") return h + tdSettlePanel(tv, canCmd, m);
     /* 오늘 실행 = 안쪽 탭 넷 (2026-12-23 동욱 「브레이홈에 내가 진행하기로 한 태스크가 상단에 떠서 바로 할 수 있게 · 루틴도 그렇고 · 탭을 누르면 바로 전환되게 · 스크롤해서 확인하는 UX/UI 는 지양」)
        ▶ 진행(#today · #today/run, 기본) · 🔁 루틴(#today/routine) · ✍ 기록(#today/day) · ☀️ 추천(#today/pick). 누르면 그 칸 내용으로 제자리에서 바뀐다 — 고르지 않은 긴 목록을 아래로 내려 찾지 않는다.
        진행 칸 맨 위 = 지금 할 일(시작 · 완료 · 앱에서 진행) → 오늘 담은 일 → 어제 못 한 일 → 확인 · 멈춘 프로젝트 한 줄. 추천 칸 아래 A·B 태스크, 기록 칸 아래 오늘 기록(데일리 노트). */
+    h += opsStrip();   /* 🛰 업무 한 줄 — 내 결정 · 막힘 · 진행(맥 업무 판이 있을 때만 · home-ops-view.js) */
     var pane = tdPane();
     dayAuto();   /* 말 입력 정리 검토 — 어느 칸이든 먼저 맞춰 둔다(진행 칸 안내 · 기록 칸 검토) */
     h += tdPaneBar(m, pane);
@@ -47,9 +49,9 @@
   function tdTabsBar() {
     var cur = tdCur(), top = BRIEF.topOf(cur), glN = typeof cfGlance === "function" ? cfGlance().badge : 0;
     var st = BRIEF.tabState(S.reports, S.morning, TODAY, glN), bs = BRIEF.briefState(st);
-    var h = '<div class="td-tabs seg" id="today-tabs" role="tablist" aria-label="오늘 보기 — 실행 · 브리핑·결산 · 확인">' + BRIEF.TOP.map(function (x) {
-      var on = top === x.id, info = x.id === "confirm" ? st.confirm : x.id === "brief" ? bs : {};
-      var badge = x.id === "confirm" ? tdBadge({ badge: info.badge, tone: "warn" }, ' id="tab-confirm-n"') : x.id === "brief" ? tdBadge(info) : "";
+    var h = '<div class="td-tabs seg" id="today-tabs" role="tablist" aria-label="오늘 보기 — 실행 · 업무 · 브리핑·결산 · 확인">' + BRIEF.TOP.map(function (x) {
+      var on = top === x.id, info = x.id === "confirm" ? st.confirm : x.id === "brief" ? bs : x.id === "ops" ? opsTabInfo() : {};
+      var badge = x.id === "confirm" ? tdBadge({ badge: info.badge, tone: "warn" }, ' id="tab-confirm-n"') : x.id === "brief" || x.id === "ops" ? tdBadge(info) : "";
       var idAttr = x.id === "confirm" ? ' id="tab-confirm"' : "";
       return '<button type="button" class="td-tab td-top"' + idAttr + ' role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-label="' + esc(x.full + (info.aria ? " — " + info.aria : "")) + '"><span class="td-i" aria-hidden="true">' + x.icon + '</span><span class="td-l">' + esc(x.label) + "</span>" + badge + "</button>";
     }).join("") + "</div>";
@@ -59,6 +61,12 @@
       var on = cur === x.id, info = st[x.id] || {};
       return '<button type="button" class="chip td-tab td-subtab" role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(x.full + (info.aria ? " — " + info.aria : "")) + '">' + '<span class="td-i" aria-hidden="true">' + x.icon + '</span>' + esc(x.label) + (info.badge ? tdBadge(info) : "") + "</button>";
     }).join("") + "</div>";
+  }
+  /* 「🛰 업무」 배지 — 내 결정(검토) + 막힘 · 오류 수. 멈춤이면 ⏸ */
+  function opsTabInfo() {
+    var g = opsGlance(); if (!g.show) return { badge: "", tone: "", aria: "" };
+    if (g.badge) return { badge: g.badge > 99 ? "99+" : String(g.badge), tone: g.c.stuck ? "warn" : "accent", aria: "내 결정 " + g.c.decide + "개 · 막힘 " + g.c.stuck + "개" };
+    return g.paused ? { badge: "⏸", tone: "warn", aria: "전체 멈춤" } : { badge: "", tone: "", aria: "결정할 것 없음" };
   }
   /* 오늘 실행 안쪽 탭 — 진행 · 루틴 · 기록 · 추천. 주소 #today(=진행) · #today/run · #today/routine · #today/day · #today/pick. 칸은 주소가 정한다(다시 그려도 · 뒤로 · 새로 열어도 같은 칸) */
   var TD_PANES = [

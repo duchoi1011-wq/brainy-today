@@ -1,0 +1,394 @@
+/* 🛰 업무 판 계산 (2026-12-25 — 동욱이 실습 · 프로젝트를 함께 진행하고 검토 · 수정 지시 · 자료 확정만 하게)
+   맥 실행기가 올리는 ops.board/main 을 읽어 고르고, 단추가 보낼 ops.cmd/<id> 새 문서를 만든다. 화면은 home-ops-view.js.
+   계약(맥 실행기와 같이 씀 — 바꾸면 양쪽 같이):
+     ops.board/main = { version: 1, updatedAt: ms, paused: bool,
+       items: [{ id: 영숫자·하이픈, title, project, kind: task|course|project, state: ready|running|review|blocked|accepted|waiting|error,
+                 step: 다음 단계, reason, href: 홈 기준 상대 주소 또는 #해시, rev: 문자열, summary: 짧은 결과, text: 검토할 결과 본문, updatedAt: ms,
+                 goal: 프로젝트 목표 · 강의 목적, why: 판단 근거 · 판정, sources: [{ label, path(볼트 안 상대 경로 — 글로만) }], next: 다음 행동 }],
+       acks: { <명령 id>: { ok: bool, message } } }
+     ops.cmd/<명령 id> = { action: accept|revise|pause|resume|retry, itemId, rev, note(2000자까지 — 맥 validate_cmd 와 같게), at: ms }   — 새 문서만(덮어쓰기 없음).
+       pause · resume 은 판 전체(itemId "" · rev "") — 웹은 판 전체만 보낸다.
+     ops.learn/main = { version: 1, updatedAt: ms, items: { <항목 id>: { noteHref: "../notes/#n/<소문자 16진 10자>", terms: ["말"] } } }   — 읽기만.
+       없거나 틀리면 일반 학습 노트(../notes/#today) · 체화 단어장 학습 목록(../vocab/#list?area=learn)으로. 이걸 못 읽어도 업무는 그대로 돈다.
+   맥 실행기 리듬: 명령 확인 5분마다 · 전체 다시 셈 30분마다 · 판이 같으면 올리지 않음 — 그래서 updatedAt 은 「마지막으로 바뀐 때」지 「살아 있음」이 아니다.
+     확정(accept)이 받아들여지면(ack ok) 같은 판 안에서 rev 가 오르고 다음 단계(waiting · ready · running · review · blocked …)로 바로 간다 — accepted 에 머문다고 기대하지 않는다.
+   「확정(accept)」은 결과 자료를 맞다고 정하는 것뿐 — 발송 · 집행 · 태스크 완료가 아니다.
+   순수 계산 — 브라우저(window.OPS)와 Node 단위 시험 둘 다에서 돈다. */
+(function (root) {
+  "use strict";
+  var ID_RE = /^[A-Za-z0-9-]{1,80}$/;                       /* 명령 id(웹이 만듦) */
+  var ITEM_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,79}$/;          /* 항목 id — 맥 ITEM_ID 와 같게 */
+  var NOTE_RE = /^\.\.\/notes\/#n\/[0-9a-f]{10}$/;           /* 학습 노트 주소 — 이 모양만 */
+  var LEARN_GENERAL = { note: "../notes/#today", vocab: "../vocab/#list?area=learn" };
+  var KINDS = { task: "태스크", course: "실습", project: "프로젝트" };
+  var KIND_ICON = { task: "📋", course: "🎓", project: "📁" };
+  /* 상태 — 순서 = 결정이 필요한 것 먼저 */
+  var STATES = {
+    review: { label: "검토 필요", short: "검토", tone: "accent", group: "decide", rank: 0, help: "결과가 나왔어요 — 보고 확정하거나 수정 지시를 보내 주세요" },
+    blocked: { label: "막힘", short: "막힘", tone: "warn", group: "stuck", rank: 1, help: "더 갈 수 없어요 — 이유를 보고 지시하거나 다시 시도해 주세요" },
+    error: { label: "오류", short: "오류", tone: "warn", group: "stuck", rank: 2, help: "실행 중 오류가 났어요 — 다시 시도하거나 지시를 보내 주세요" },
+    running: { label: "처리 중", short: "처리 중", tone: "run", group: "run", rank: 3, help: "맥에서 지금 하고 있어요" },
+    ready: { label: "시작 대기", short: "대기", tone: "", group: "run", rank: 4, help: "차례가 오면 맥이 시작해요" },
+    waiting: { label: "기다림", short: "기다림", tone: "", group: "run", rank: 5, help: "다른 일이나 조건을 기다리고 있어요" },
+    accepted: { label: "확정됨", short: "확정", tone: "good", group: "done", rank: 6, help: "결과 자료를 확정했어요 — 발송 · 집행 · 태스크 완료는 아니에요" }
+  };
+  var GROUPS = [
+    { id: "all", label: "전체", full: "전체" },
+    { id: "decide", label: "내 결정", full: "내 결정" },
+    { id: "stuck", label: "막힘", full: "막힘 · 오류" },
+    { id: "run", label: "진행", full: "진행 · 대기" },
+    { id: "done", label: "확정", full: "확정" }
+  ];
+  var ACTIONS = ["accept", "revise", "pause", "resume", "retry"];
+  var ACT_LABEL = { accept: "확정", revise: "수정 지시", pause: "전체 멈춤", resume: "다시 돌리기", retry: "다시 시도" };
+  /* 맥은 5분마다 명령을 확인하고, 한 바퀴(AI 초안 최대 5분)가 돌고 있으면 그다음 확인까지 기다린다 — 늦음을 너무 일찍 말하지 않는다 */
+  var POLL = 5 * 60 * 1000;           /* 맥 명령 확인 간격 */
+  var SEND_SLOW = 20 * 1000;          /* 서버가 저장을 이만큼 확인 안 해 주면 「서버 응답이 늦어요」(그래도 다시 보내지 않음) */
+  var WAIT_SLOW = 8 * 60 * 1000;      /* 이만큼 안 받으면 「한 바퀴 도는 중일 수 있어요」(안내만) */
+  var WAIT_LATE = 20 * 60 * 1000;     /* 이만큼 안 받으면 「맥 소식 없음」 */
+  var WAIT_GIVEUP = 45 * 60 * 1000;   /* 이만큼 지나도 안 받은 명령은 막지 않는다(다시 보낼 수 있음 · 같은 판은 맥이 한 번만 처리) */
+  var RUN_STALE = 20 * 60 * 1000;     /* 「만드는 중」인데 판이 이만큼 그대로면 「맥 소식 없음」(AI 한 번 최대 5분 + 확인 5분 + 여유) */
+  var STALE_BOARD = RUN_STALE;        /* 옛 이름 */
+  var LIM = { title: 200, project: 80, step: 300, reason: 600, summary: 500, text: 60000, rev: 64, msg: 400, note: 2000,
+    goal: 300, why: 400, next: 300, srcLabel: 40, srcPath: 200, srcN: 5, term: 40, terms: 12 };
+
+  function str(v, n) { return typeof v === "string" ? (n && v.length > n ? v.slice(0, n) : v) : typeof v === "number" && isFinite(v) ? String(v) : ""; }
+  function line(v, n) { return str(v, n * 2).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); }
+  function ms(v) { return typeof v === "number" && isFinite(v) && v > 0 ? v : 0; }
+
+  /* 원래 앱으로 가는 주소 — 홈 안 #해시 또는 홈 기준 상대 주소(풀어서 같은 사이트)만. 그 밖(스킴 · // · 역슬래시 · 공백 · 따옴표 · 꺾쇠)은 버린다.
+     base = 지금 페이지 주소(브라우저 location.href). 돌려주는 href 는 그대로 링크에 써도 되는 값. */
+  function safeHref(h, base) {
+    if (typeof h !== "string") return null;
+    h = h.trim();
+    if (!h || h.length > 500) return null;
+    if (/[\s"'<>`\\\u0000-\u001f\u007f]/.test(h)) return null;
+    if (h.charAt(0) === "#") return /^#[A-Za-z0-9가-힣_.~!$&()*+,;=:@%\/?-]*$/.test(h) ? { href: h, where: "home" } : null;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(h) || h.charAt(0) === "/" || h.indexOf("@") >= 0) return null;
+    if (typeof URL !== "function" || !base) return null;
+    var b, u;
+    try { b = new URL(base); u = new URL(h, b); } catch (e) { return null; }
+    if (u.origin !== b.origin || (u.protocol !== "https:" && u.protocol !== "http:")) return null;   /* 같은 사이트(내 앱들)만 */
+    return { href: u.pathname + u.search + u.hash, where: "app" };
+  }
+
+  /* 판 읽기 — 모르는 판 · 틀린 줄은 버리고 몇 줄을 버렸는지 센다(화면에 한 줄로) */
+  function norm(doc, base) {
+    var out = { ok: false, why: "", version: 0, updatedAt: 0, paused: false, items: [], acks: {}, dropped: 0 };
+    if (!doc || typeof doc !== "object") { out.why = "none"; return out; }
+    if (doc.version !== 1) { out.why = "version"; out.version = doc.version; return out; }
+    out.ok = true; out.version = 1;
+    out.updatedAt = ms(doc.updatedAt);
+    out.paused = doc.paused === true;
+    var seen = {};
+    (Array.isArray(doc.items) ? doc.items : []).forEach(function (x) {
+      if (!x || typeof x !== "object" || typeof x.id !== "string" || !ITEM_RE.test(x.id) || seen[x.id] || !STATES[x.state]) { out.dropped++; return; }
+      seen[x.id] = 1;
+      var go = safeHref(x.href, base);
+      out.items.push({
+        id: x.id,
+        title: line(x.title, LIM.title) || "(제목 없음)",
+        project: line(x.project, LIM.project),
+        kind: KINDS[x.kind] ? x.kind : "task",
+        state: x.state,
+        step: line(x.step, LIM.step),
+        reason: str(x.reason, LIM.reason).trim(),
+        href: go ? go.href : "",
+        hrefWhere: go ? go.where : "",
+        hrefBad: !!(x.href && !go),
+        rev: line(x.rev, LIM.rev),
+        summary: str(x.summary, LIM.summary).trim(),
+        text: str(x.text, LIM.text),
+        textCut: typeof x.text === "string" && x.text.length > LIM.text,
+        updatedAt: ms(x.updatedAt),
+        goal: line(x.goal, LIM.goal),
+        why: line(x.why, LIM.why),
+        next: line(x.next, LIM.next),
+        sources: srcList(x.sources)
+      });
+    });
+    var acks = doc.acks && typeof doc.acks === "object" && !Array.isArray(doc.acks) ? doc.acks : {};
+    Object.keys(acks).forEach(function (k) {
+      var a = acks[k];
+      if (!ID_RE.test(k) || !a || typeof a !== "object") return;
+      out.acks[k] = { ok: a.ok === true, message: line(a.message, LIM.msg) };
+    });
+    return out;
+  }
+
+  /* 근거 자료 — 이름 · 볼트 안 경로를 글로만(링크로 만들지 않는다). 꼴이 틀린 줄은 버린다 */
+  function srcList(v) {
+    var out = [], seen = {};
+    (Array.isArray(v) ? v : []).forEach(function (s) {
+      if (out.length >= LIM.srcN || !s || typeof s !== "object") return;
+      var label = line(s.label, LIM.srcLabel), path = line(s.path, LIM.srcPath);
+      if (!label || !path || seen[label + "|" + path]) return;
+      seen[label + "|" + path] = 1; out.push({ label: label, path: path });
+    });
+    return out;
+  }
+
+  function sort(items) {
+    return items.slice().sort(function (a, b) {
+      var r = STATES[a.state].rank - STATES[b.state].rank;
+      if (r) return r;
+      if (a.updatedAt !== b.updatedAt) return b.updatedAt - a.updatedAt;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+  }
+  function groupOf(x) { return STATES[x.state] ? STATES[x.state].group : "run"; }
+  function counts(items) {
+    var c = { all: items.length, decide: 0, stuck: 0, run: 0, done: 0, running: 0, wait: 0 };
+    items.forEach(function (x) { c[groupOf(x)]++; if (x.state === "running") c.running++; else if (x.state === "ready" || x.state === "waiting") c.wait++; });
+    return c;
+  }
+  function projects(items) {
+    var m = {};
+    items.forEach(function (x) { var p = x.project || ""; m[p] = (m[p] || 0) + 1; });
+    return Object.keys(m).sort(function (a, b) { if (!a) return 1; if (!b) return -1; return m[b] - m[a] || (a < b ? -1 : 1); }).map(function (p) { return { name: p, n: m[p] }; });
+  }
+  function fold(s) { return String(s || "").toLowerCase().replace(/\s+/g, ""); }
+  /* 거르기 — 빼기만(차례는 sort 그대로). q 는 띄어쓰기 · 대소문자 무시, 제목 · 프로젝트 · 다음 단계 · 결과 요약 · 이유에서 */
+  function filter(items, f) {
+    f = f || {};
+    var g = f.st && f.st !== "all" ? f.st : "", p = f.proj, q = fold(f.q);
+    return items.filter(function (x) {
+      if (g && groupOf(x) !== g) return false;
+      if (p != null && p !== "*" && (x.project || "") !== p) return false;
+      if (q && fold([x.title, x.project, x.step, x.summary, x.reason, KINDS[x.kind], STATES[x.state].label].join(" ")).indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+
+  /* 판 신선도 — 맥은 바뀐 게 있을 때만 판을 올린다. 그래서 「오래됨」만으로는 맥이 꺼졌다고 하지 않는다.
+     「맥 소식 없음」은 둘 중 하나일 때만: ① 「만드는 중」(running)인데 판이 RUN_STALE 넘게 그대로 ② 보낸 명령을 WAIT_LATE 넘게 아무도 안 받음.
+     시작 대기 · 기다림(ready · waiting)만 있는 판은 몇 시간 그대로여도 정상(하루 AI 상한 · 판정 대기). */
+  function fresh(board, now, cmds) {
+    if (!board || !board.ok) return { age: null, stale: false, why: "" };
+    var age = board.updatedAt ? Math.max(0, now - board.updatedAt) : null;
+    if (age != null && !board.paused && age > RUN_STALE && board.items.some(function (x) { return x.state === "running"; })) return { age: age, stale: true, why: "run" };
+    var late = null;
+    (cmds || []).forEach(function (c) { var s = cmdState(c, board, now); if (s.phase === "late" && (!late || c.at < late.at)) late = c; });
+    if (late) return { age: age, stale: true, why: "cmd", cmdAge: now - late.at };
+    return { age: age, stale: false, why: "" };
+  }
+  function ago(msAgo) {
+    if (msAgo == null) return "";
+    var s = Math.floor(msAgo / 1000);
+    if (s < 45) return "방금";
+    var m = Math.round(s / 60); if (m < 60) return m + "분 전";
+    var h = Math.floor(m / 60); if (h < 24) return h + "시간 " + (m % 60 ? (m % 60) + "분 " : "") + "전";
+    return Math.floor(h / 24) + "일 전";
+  }
+
+  /* ---------- 명령 ---------- */
+  function cmdId(now, rnd) {
+    var r = typeof rnd === "function" ? rnd : Math.random, s = "";
+    for (var i = 0; i < 8; i++) s += "abcdefghijklmnopqrstuvwxyz0123456789".charAt(Math.floor(r() * 36));
+    return "c" + Math.floor(now).toString(36) + s;
+  }
+  function cmdNorm(list) {
+    return (Array.isArray(list) ? list : []).filter(function (c) {
+      return c && typeof c.id === "string" && ID_RE.test(c.id) && ACTIONS.indexOf(c.action) >= 0 && ms(c.at);
+    }).map(function (c) {
+      return { id: c.id, action: c.action, itemId: typeof c.itemId === "string" ? c.itemId : "", rev: str(c.rev, LIM.rev), note: str(c.note, LIM.note), at: c.at };
+    }).sort(function (a, b) { return b.at - a.at; });
+  }
+  /* 보낸 명령 하나의 지금 — 전송 확인 중(서버 미확인) · 보냄(맥 접수 기다림) · 늦음 안내 · 맥 소식 없음 · 반영됨 · 거절 · 그 뒤 판이 바뀜 · 오래돼 그만 기다림
+     pend = 서버가 아직 저장을 확인해 주지 않은 명령 { <명령 id>: 누른 시각 } (이 화면만 앎). open = 이 항목에 새 명령을 막는지.
+     ack ok 는 「맥이 반영함」 — 확정은 rev 가 오르며 곧바로 다음 단계로 가므로 accepted 를 기다리지 않는다(2026-12-25 실제 판). */
+  function cmdState(c, board, now, pend) {
+    var ack = board && board.acks ? board.acks[c.id] : null, age = Math.max(0, now - c.at), it = c.itemId && board && board.ok ? itemOf(board, c.itemId) : null;
+    if (ack && !ack.ok) return { phase: "rejected", tone: "warn", t: "맥이 받지 않았어요" + (ack.message ? " — " + ack.message : ""), open: false };
+    if (ack && ack.ok) {
+      var t = c.action === "accept" ? "맥이 확정을 반영했어요" + (it && it.state !== "accepted" ? " — 다음 단계로 넘어갔어요 (지금 「" + STATES[it.state].label + "」)" : "")
+        : c.action === "revise" ? "맥이 지시를 반영했어요 — 고친 결과를 만들 차례예요"
+        : c.action === "retry" ? "맥이 다시 시도를 반영했어요"
+        : "맥이 접수해 반영했어요";
+      return { phase: "done", tone: "good", t: t + (ack.message ? " · " + ack.message : ""), open: false };
+    }
+    var pe = pend && Object.prototype.hasOwnProperty.call(pend, c.id) ? pend[c.id] : null, pst = pe && typeof pe === "object" ? pe.st : pe ? "sending" : "";
+    if (pst === "unknown") return { phase: "unknown", tone: "warn", t: "저장됐는지 확인하지 못했어요 — 쓴 글은 그대로 있고, 저절로 다시 보내지 않아요. 연결이 돌아오면 「저장 확인」을 눌러 주세요", open: true };
+    if (pst === "sending" || pst === "checking") {
+      var w = Math.max(0, now - (typeof pe === "object" ? pe.at : pe));
+      if (pst === "checking") return { phase: "sending", tone: "warn", t: "응답이 끊겨 서버에 저장됐는지 확인하는 중이에요(다시 보내지 않아요)", open: true };
+      return w > SEND_SLOW ? { phase: "sending", tone: "warn", t: "서버 응답이 늦어요 — 전송 확인 중이에요(저장됐는지 아직 몰라요). 다시 누르지 않아도 돼요", open: true }
+        : { phase: "sending", tone: "run", t: "전송 확인 중 — 서버가 저장을 확인하는 중이에요", open: true };
+    }
+    /* 접수 기록 없이 그 항목의 판이 이미 바뀜 — 맥이 받아도 옛 판이라 처리하지 않는다(맥이 오래된 접수 기록을 정리했을 수도) */
+    if (it && c.rev && it.rev !== c.rev) return { phase: "moved", tone: "", t: "그 뒤 판이 바뀌었어요 — 지금 판 기준으로 보면 돼요(같은 판 명령은 맥이 한 번만 처리해요)", open: false };
+    if (c.itemId && board && board.ok && !it) return { phase: "moved", tone: "", t: "그 항목이 판에서 빠졌어요", open: false };
+    var m = Math.round(age / 60000);
+    if (age > WAIT_GIVEUP) return { phase: "lost", tone: "warn", t: "맥이 " + m + "분째 받지 않았어요 — 맥이 꺼져 있을 수 있어요. 다시 보낼 수 있어요(같은 판 명령은 맥이 한 번만 처리해요)", open: false };
+    if (age > WAIT_LATE) return { phase: "late", tone: "warn", t: "보냈어요 · 맥이 " + m + "분째 받지 않았어요 — 맥이 꺼져 있거나 실행기가 멈췄을 수 있어요", open: true };
+    if (age > WAIT_SLOW) return { phase: "slow", tone: "run", t: "보냈어요 · 맥이 한 바퀴 도는 중이면 조금 더 걸려요 (" + m + "분째)", open: true };
+    return { phase: "sent", tone: "run", t: "보냈어요 · 맥이 받기를 기다리는 중 (맥은 5분마다 확인해요)", open: true };
+  }
+  function itemOf(board, id) { for (var i = 0; i < board.items.length; i++) if (board.items[i].id === id) return board.items[i]; return null; }
+  function cmdsFor(cmds, itemId) { return cmds.filter(function (c) { return c.itemId === itemId; }); }
+  /* 이 항목(또는 판 전체 "")에 아직 끝나지 않은 명령 — 있으면 새 명령을 막는다(두 번 누름 · 다른 기기에서 먼저 보냄) */
+  function openCmd(cmds, board, itemId, now, pend) {
+    var L = cmdsFor(cmds, itemId);
+    for (var i = 0; i < L.length; i++) { var s = cmdState(L[i], board, now, pend); if (s.open) return { cmd: L[i], st: s }; }
+    return null;
+  }
+  /* 이 판(rev)에 이미 받아들여진 명령 — 맥은 한 판에 명령 하나만 받는다(옛 판 다시 쓰기 방지) */
+  function usedRev(cmds, board, item, now) {
+    if (!item || !item.rev) return null;
+    var L = cmdsFor(cmds, item.id);
+    for (var i = 0; i < L.length; i++) if (L[i].rev === item.rev && cmdState(L[i], board, now).phase === "done") return L[i];
+    return null;
+  }
+
+  /* 단추를 켤지 — 화면이 먼저 막고 맥이 rev 로 다시 본다 */
+  function can(action, item, board, cmds, now, note, pend) {
+    if (!board || !board.ok) return { ok: false, why: "업무 판을 아직 못 읽었어요" };
+    if (ACTIONS.indexOf(action) < 0) return { ok: false, why: "모르는 일" };
+    if (action === "pause" || action === "resume") {
+      if (action === "pause" && board.paused) return { ok: false, why: "이미 멈춰 있어요" };
+      if (action === "resume" && !board.paused) return { ok: false, why: "멈춰 있지 않아요" };
+      var og = openCmd(cmds, board, "", now, pend);
+      return og ? { ok: false, why: og.st.phase === "unknown" ? "앞서 누른 「" + ACT_LABEL[og.cmd.action] + "」이 저장됐는지 아직 몰라요 — 「저장 확인」을 먼저 눌러 주세요" : "앞서 보낸 「" + ACT_LABEL[og.cmd.action] + "」을 맥이 처리하는 중이에요" } : { ok: true, why: "" };
+    }
+    if (!item) return { ok: false, why: "항목이 판에서 사라졌어요" };
+    if (action === "accept" && item.state !== "review") return { ok: false, why: "검토할 결과가 있을 때만 확정할 수 있어요" };
+    if (action === "retry" && item.state !== "blocked" && item.state !== "error") return { ok: false, why: "막히거나 오류 난 일만 다시 시도해요" };
+    if (action === "revise") {
+      if (item.state === "accepted") return { ok: false, why: "확정한 결과예요" };
+      if (!String(note || "").trim()) return { ok: false, why: "무엇을 고칠지 적어 주세요" };
+      if (String(note).trim().length > LIM.note) return { ok: false, why: "지시가 너무 길어요 (" + LIM.note + "자까지)" };
+    }
+    var o = openCmd(cmds, board, item.id, now, pend);
+    if (o) return { ok: false, why: o.st.phase === "sending" ? "앞서 누른 「" + ACT_LABEL[o.cmd.action] + "」의 전송을 확인하는 중이에요" : o.st.phase === "unknown" ? "앞서 누른 「" + ACT_LABEL[o.cmd.action] + "」이 저장됐는지 아직 몰라요 — 「저장 확인」을 먼저 눌러 주세요" : "앞서 보낸 「" + ACT_LABEL[o.cmd.action] + "」을 맥이 아직 처리하는 중이에요" };
+    if (usedRev(cmds, board, item, now)) return { ok: false, why: "이 판에는 이미 명령을 보냈어요 — 새 결과를 기다려 주세요" };
+    return { ok: true, why: "" };
+  }
+  function newCmd(action, item, note, now) {
+    if (ACTIONS.indexOf(action) < 0) return null;
+    var whole = action === "pause" || action === "resume";
+    if (!whole && !item) return null;
+    return { action: action, itemId: whole ? "" : item.id, rev: whole ? "" : item.rev, note: action === "revise" ? String(note || "").trim().slice(0, LIM.note) : "", at: Math.floor(now) };
+  }
+
+  /* ---------- 보내기 상자 — 명령당 한 번만 보내고, 응답이 끊기면 같은 id 만 서버에서 읽어 확인 (2026-12-25) ----------
+     out = { <명령 id>: { cid, key, doc, at: 누른 시각, st } } — 이 화면만 안다. 서버 문서는 지우지 않는다(타임아웃 뒤 실제로 저장된 명령을 지우던 일).
+       sending  = 보냄 · 응답 기다림           checking = 응답이 끊겨 같은 id 를 읽는 중
+       unknown  = 읽기도 실패 — 저장됐는지 모름. 새 명령을 막고 자동 재전송 없음(사람이 「저장 확인」)
+       failed   = 서버에 없음을 확인 — 사람이 다시 누를 수 있음(같은 내용이면 같은 id 로 보내 두 번 저장되지 않게)
+       saved    = 서버 저장 확인 — 실시간 목록에 올 때까지 목록에 끼워 두 번 보내기를 막는다 */
+  function sameCmd(a, b) { return !!a && !!b && a.action === b.action && (a.itemId || "") === (b.itemId || "") && (a.rev || "") === (b.rev || "") && (a.note || "") === (b.note || ""); }
+  function outCmd(e) { return { id: e.cid, action: e.doc.action, itemId: e.doc.itemId || "", rev: e.doc.rev || "", note: e.doc.note || "", at: e.doc.at }; }
+  /* 서버 목록 + 아직 목록에 없는 내 명령(실패 확인된 것은 빼고) */
+  function outMerge(cmds, out) {
+    var L = (cmds || []).slice(), have = {};
+    L.forEach(function (c) { have[c.id] = 1; });
+    Object.keys(out || {}).forEach(function (k) { var e = out[k]; if (e && e.st !== "failed" && !have[e.cid]) L.push(outCmd(e)); });
+    return L.sort(function (a, b) { return b.at - a.at; });
+  }
+  /* 서버 목록에 온 것은 상자에서 뺀다 → { out: 남은 상자, landed: [뺀 것] } (실패로 봤던 것도 오면 저장된 것) */
+  function outSync(out, cmds) {
+    var have = {}, next = {}, landed = [];
+    (cmds || []).forEach(function (c) { have[c.id] = 1; });
+    Object.keys(out || {}).forEach(function (k) { if (have[k]) landed.push(out[k]); else next[k] = out[k]; });
+    return { out: next, landed: landed };
+  }
+  /* 그 단추(key = 항목 id · 판 전체 "*")의 상자 칸 — 가장 최근 것 */
+  function outFor(out, key) {
+    var r = null;
+    Object.keys(out || {}).forEach(function (k) { var e = out[k]; if (e && e.key === key && (!r || e.at > r.at)) r = e; });
+    return r;
+  }
+  /* 보내기 결과 → 다음 단계. 성공이면 saved, 실패는 어떤 것이든 같은 id 를 읽어 본다(오류 종류로 저장 여부를 짐작하지 않음) */
+  function afterPut(err) { return err ? "check" : "saved"; }
+  /* 같은 id 읽기 결과 → saved(있음) · failed(서버에 없음 확인) · unknown(읽기 실패) */
+  function afterRead(err, got) { if (err) return "unknown"; return got && got.data ? "saved" : "failed"; }
+  /* 수정 지시 글이 지금 판이 아닌 판을 보며 쓴 것인지 — 그렇다면 사람이 「지금 판에 쓰기」를 눌러야 보낸다(소리 없이 새 판에 쓰지 않음) */
+  function draftOld(d, item) { return !!(d && d.t && d.rev && item && item.rev && d.rev !== item.rev); }
+  /* 보낸 지시가 저장된 뒤 칸을 비울지 — 보내는 사이 고친 글이면 남긴다 */
+  function draftSent(d, doc) { return !!(d && typeof d.t === "string" && doc && String(d.t).trim().slice(0, LIM.note) === doc.note); }
+
+  /* 오늘 첫 화면 한 줄 · 탭 배지 */
+  function glance(board, cmds, now) {
+    if (!board || !board.ok) return { show: false, badge: 0 };
+    var c = counts(board.items), fr = fresh(board, now, cmds);
+    var first = sort(board.items).filter(function (x) { var g = groupOf(x); return g === "decide" || g === "stuck"; })[0] || null;
+    return { show: c.all > 0 || board.paused, badge: c.decide + c.stuck, c: c, first: first, paused: board.paused, stale: fr.stale, staleWhy: fr.why, age: fr.age };
+  }
+
+  /* ---------- 개관 — 업무(프로젝트 · 강의 · 독립 일)별로 묶어 목표 중심으로 한눈에 ----------
+     묶음 열쇠: 강의(course) = 그 강의 이름 · 프로젝트가 있는 태스크 · 프로젝트 = 그 프로젝트 · 프로젝트 없는 태스크 = 「독립 일」 하나.
+     누르면 그 묶음의 project 값으로 거른다(filter 의 proj). 최근 결과는 실제로 나온 결과(검토 · 확정)만 — 대기 중 체크자료를 결과로 부풀리지 않는다. */
+  var CATS = { project: { icon: "📁", label: "프로젝트" }, course: { icon: "🎓", label: "강의" }, solo: { icon: "📋", label: "독립 일" } };
+  var GOAL_HEAD = /^(?:프로젝트(?: 「[^」]{0,120}」)? 목표|강의 목적|태스크 목적)\s*[—-]\s*/;
+  function goalText(g) {
+    g = String(g || "").trim();
+    var m = GOAL_HEAD.exec(g), body = m ? g.slice(m[0].length).trim() : g;
+    if (!body || body === "-" || /^목표가 노트에 없어요/.test(g)) return { t: "", missing: true, kind: m && /목적/.test(m[0]) ? "목적" : "목표" };
+    return { t: body, missing: false, kind: m && /목적/.test(m[0]) ? "목적" : "목표" };
+  }
+  function catOf(x) { return x.kind === "course" ? "course" : x.project ? "project" : "solo"; }
+  function decideText(x) {
+    return x.state === "review" ? "결과를 확정할지 · 고칠지" : x.state === "blocked" ? "직접 할 일을 하고 준비자료를 확정할지" : x.state === "error" ? "다시 시도할지 · 지시를 보낼지" : "";
+  }
+  function isResult(x) { return (x.state === "review" || x.state === "accepted") && !!x.summary; }
+  function overview(items) {
+    var by = {}, order = [];
+    sort(items).forEach(function (x) {
+      var cat = catOf(x), key = cat === "solo" ? "solo" : cat + ":" + x.project;
+      if (!by[key]) { by[key] = { key: key, cat: cat, name: cat === "solo" ? CATS.solo.label : x.project, proj: cat === "solo" ? "" : x.project, goal: null, n: 0,
+        c: { decide: 0, stuck: 0, running: 0, wait: 0, done: 0 }, first: x, decideItem: null, latest: null, updatedAt: 0 }; order.push(key); }
+      var g = by[key], gr = groupOf(x);
+      g.n++;
+      if (gr === "decide") g.c.decide++; else if (gr === "stuck") g.c.stuck++; else if (gr === "done") g.c.done++; else if (x.state === "running") g.c.running++; else g.c.wait++;
+      if (!g.decideItem && (gr === "decide" || gr === "stuck")) g.decideItem = x;
+      if (isResult(x) && (!g.latest || x.updatedAt > g.latest.updatedAt)) g.latest = x;
+      if (x.updatedAt > g.updatedAt) g.updatedAt = x.updatedAt;
+      if (!g.goal || g.goal.missing) { var gt = goalText(x.goal); if (!g.goal || !gt.missing) g.goal = gt; }
+    });
+    var catRank = { project: 0, course: 1, solo: 2 };
+    return order.map(function (k) { return by[k]; }).sort(function (a, b) {
+      var ua = a.c.decide + a.c.stuck ? 0 : 1, ub = b.c.decide + b.c.stuck ? 0 : 1;
+      if (ua !== ub) return ua - ub;
+      if (catRank[a.cat] !== catRank[b.cat]) return catRank[a.cat] - catRank[b.cat];
+      if (a.updatedAt !== b.updatedAt) return b.updatedAt - a.updatedAt;
+      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+    });
+  }
+
+  /* ---------- 학습 — 이 일의 학습 노트 · 체화 단어장 낱말 (ops.learn/main · 읽기만) ---------- */
+  function learnNorm(doc) {
+    var out = { ok: false, updatedAt: 0, items: {} };
+    try {
+      if (!doc || typeof doc !== "object" || doc.version !== 1 || !doc.items || typeof doc.items !== "object" || Array.isArray(doc.items)) return out;
+      out.ok = true; out.updatedAt = ms(doc.updatedAt);
+      Object.keys(doc.items).forEach(function (id) {
+        var v = doc.items[id];
+        if (!ITEM_RE.test(id) || !v || typeof v !== "object") return;
+        var note = typeof v.noteHref === "string" && NOTE_RE.test(v.noteHref) ? v.noteHref : "", terms = [], seen = {};
+        (Array.isArray(v.terms) ? v.terms : []).forEach(function (t) {
+          var w = line(t, LIM.term); if (!w || seen[w] || terms.length >= LIM.terms) return; seen[w] = 1; terms.push(w);
+        });
+        if (note || terms.length) out.items[id] = { note: note, terms: terms };
+      });
+    } catch (e) { return { ok: false, updatedAt: 0, items: {} }; }
+    return out;
+  }
+  function vocabHref(term) { return "../vocab/#list?term=" + encodeURIComponent(term); }
+  /* → { note: 주소, noteOwn: 이 일 노트인지, terms: [{ t, href }], general: 이 일 것이 없어 일반으로 보냄 } */
+  function learnFor(L, id) {
+    var v = L && L.ok && L.items && Object.prototype.hasOwnProperty.call(L.items, id) ? L.items[id] : null;
+    return { note: v && v.note ? v.note : LEARN_GENERAL.note, noteOwn: !!(v && v.note),
+      terms: v ? v.terms.map(function (t) { return { t: t, href: vocabHref(t) }; }) : [], vocab: LEARN_GENERAL.vocab, general: !v };
+  }
+
+  var api = {
+    ID_RE: ID_RE, ITEM_RE: ITEM_RE, NOTE_RE: NOTE_RE, LEARN_GENERAL: LEARN_GENERAL, KINDS: KINDS, KIND_ICON: KIND_ICON, STATES: STATES, GROUPS: GROUPS, ACTIONS: ACTIONS, ACT_LABEL: ACT_LABEL, LIM: LIM, CATS: CATS,
+    POLL: POLL, SEND_SLOW: SEND_SLOW, WAIT_SLOW: WAIT_SLOW, WAIT_LATE: WAIT_LATE, WAIT_GIVEUP: WAIT_GIVEUP, RUN_STALE: RUN_STALE, STALE_BOARD: STALE_BOARD,
+    safeHref: safeHref, norm: norm, sort: sort, groupOf: groupOf, counts: counts, projects: projects, filter: filter, fresh: fresh, ago: ago,
+    cmdId: cmdId, cmdNorm: cmdNorm, cmdState: cmdState, itemOf: itemOf, cmdsFor: cmdsFor, openCmd: openCmd, usedRev: usedRev, can: can, newCmd: newCmd, glance: glance,
+    sameCmd: sameCmd, outCmd: outCmd, outMerge: outMerge, outSync: outSync, outFor: outFor, afterPut: afterPut, afterRead: afterRead, draftOld: draftOld, draftSent: draftSent,
+    goalText: goalText, catOf: catOf, decideText: decideText, isResult: isResult, overview: overview, learnNorm: learnNorm, learnFor: learnFor, vocabHref: vocabHref
+  };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.OPS = api;
+})(typeof window !== "undefined" ? window : globalThis);
