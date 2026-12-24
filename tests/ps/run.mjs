@@ -1183,7 +1183,7 @@ await test(18, "사진 자리 재생 · 세 크기 · 작은 창 — 사진 본�
   s = await pst(); ok(s.mode === "big" && s.same && s.modal && s.inert && s.st && s.sz, "⤢ 중간 크기 " + JSON.stringify(s));
   await ev(`document.querySelector('#psplay .pp-full').click(), true`); await sleep(300);
   s = await pst(); ok(s.mode === "full" && s.same && s.me.l <= 0.5 && s.me.t <= 0.5 && s.me.w >= s.iw - 1 && s.me.h >= s.ih - 1, "⛶ 전체 화면 " + JSON.stringify(s));
-  ok(/중간 크기/.test(await ev(`!!document.querySelector('#psplay .pp-full').textContent`)), "전체 화면에서 중간으로 단추");
+  ok(/중간 크기/.test(await ev(`document.querySelector('#psplay .pp-full').textContent`)), "전체 화면에서 중간으로 단추");
   await ev(`document.querySelector('#psplay .pp-full').focus(), true`); await key("Escape"); await sleep(300);
   s = await pst(); ok(s.mode === "big" && s.same, "Esc → 중간 " + JSON.stringify(s));
   await ev(`document.querySelector('#psplay .pp-sz').click(), true`); await sleep(400);
@@ -1201,7 +1201,7 @@ await test(18, "사진 자리 재생 · 세 크기 · 작은 창 — 사진 본�
   /* 3) 다른 화면 → 작은 창으로 이어서(같은 iframe) · ↩ 없음(그 화면에 칸 없음) · 끌어 옮기기 · 화살표 · 누르면 귀퉁이 · 하단 탭 위로만 */
   await ev(`location.hash = "#today", true`); await sleep(500);
   s = await pst(); ok(s.mode === "mini" && s.same && !s.home && s.tbHit === 0 && !s.inert, "다른 화면 → 작은 창 " + JSON.stringify(s));
-  ok(await ev(`!!document.querySelector('#tabbar a.on').dataset.v`) === "today", "오늘 화면");
+  ok(await ev(`document.querySelector('#tabbar a.on').dataset.v`) === "today", "오늘 화면");
   r = await ev(`(() => { const d = document.getElementById('psplay'), g = d.querySelector('.pp-grip'), r0 = d.getBoundingClientRect(), gr = g.getBoundingClientRect(), x0 = gr.left + 5, y0 = gr.top + 5;
     const DX = innerWidth / 2 - (r0.left + r0.width / 2), DY = innerHeight / 2 - (r0.top + r0.height / 2), P = (t, x, y, el) => (el || d).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, button: 0, clientX: x, clientY: y }));
     P('pointerdown', x0, y0, g); P('pointermove', x0 + DX / 2, y0 + DY / 2); P('pointermove', x0 + DX, y0 + DY); P('pointerup', x0 + DX, y0 + DY);
