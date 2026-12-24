@@ -15,6 +15,9 @@ const VA_ICON = {
   cup: '<path d="M5 9.5h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.4a2.4 2.4 0 0 1 0 4.8H16"/><path d="M8.7 3.8c-.7 1 .7 1.8 0 3M12.2 3.8c-.7 1 .7 1.8 0 3"/>',
   phone: '<path d="M6.6 3.8h2.8l1.4 3.8-1.9 1.3a10 10 0 0 0 6.2 6.2l1.3-1.9 3.8 1.4v2.8a2 2 0 0 1-2.1 2A16 16 0 0 1 4.6 5.9a2 2 0 0 1 2-2.1z"/>',
   bolt: '<path d="M13 3.2 5.5 13.4h5.7L10.5 20.8l7.6-10.3h-5.8z"/>',
+  toast: '<path d="M5.5 7.5h9v10.5a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M14.5 10h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/><path d="M5.5 7.5c0-1.6 1.2-2.8 2.8-2.8.9-.9 2.8-.9 3.6 0 1.5 0 2.6 1.2 2.6 2.8"/>',
+  stranger: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M16.6 7.4a2.1 2.1 0 1 1 2.9 1.9c-.7.4-1.1.9-1.1 1.7M18.4 13.6h.01"/>',
+  bridge: '<circle cx="6.5" cy="8.5" r="2.6"/><circle cx="17.5" cy="8.5" r="2.6"/><path d="M2.5 18.5a4 4 0 0 1 8 0M13.5 18.5a4 4 0 0 1 8 0M10 13h.01M12 13h.01M14 13h.01"/>',
   work: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6v1.9M3.5 12.5h17"/>',
   all: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
   home: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.4"/><path d="M12 11.6v.8"/>',
@@ -35,7 +38,7 @@ const VA_ICON = {
 const vaSvg = (k, cls) => `<svg class="ico${cls ? " " + cls : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${VA_ICON[k] || VA_ICON.spark}</svg>`;
 /* 영역 · 상황 분류 아이콘을 같은 묶음으로 — ICO(3판 화면) · CATS4(4판 상황, 뒤에서 정의돼 스크립트 끝에 바꿈)는 글자 대신 그림을 꺼낸다. 이름 · 순서 · 거르기는 그대로 */
 Object.assign(ICO, { heart: vaSvg("heart"), people: vaSvg("people"), smile: vaSvg("smile"), laugh: vaSvg("smile"), body: vaSvg("body"), chat: vaSvg("chat"), eye: vaSvg("people") });
-queueMicrotask(() => { try { const C = { "카톡": "chat", "대면 대화": "talk", "첫 만남": "hello", "모임": "group", "데이트": "cup", "전화": "phone", "갈등·거절": "bolt", "직장·일상": "work" };
+queueMicrotask(() => { try { const C = { "카톡": "chat", "대면 대화": "talk", "첫 만남": "hello", "모임": "group", "데이트": "cup", "전화": "phone", "갈등·거절": "bolt", "직장·일상": "work", "술자리": "toast", "낯선 사람": "stranger", "안 친한 사이": "bridge" };
   CATS4.forEach(c => { if (C[c[0]]) c[1] = vaSvg(C[c[0]]); }); } catch (e) {} });
 /* 탭 · 머리말 단추 · 바로가기 칸이 쓰는 가림판 그림 — CSS 는 html.va-ic 일 때만 그림으로 바꾼다(스크립트가 안 돌면 원래 글자 그대로) */
 (() => { const R = document.documentElement;

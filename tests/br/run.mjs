@@ -10,6 +10,7 @@
    13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장
    19~24 3판 · 25 종합시험 공통 채점표 · 시험 중 도움 없음 · 26 점수 범위 · 근거 · 27 음성 잠금 · 이중 합산 · 번호 막기 · 28 음성 맥락 · 개인정보 · 새 탭 · 29 교과서 ### · 30 주간 근거
    74 7판 좋은 답 ★ (br.fav/g_<키> · main 안 덮음 · 해설 별 · 시험 잠금)
+   75 세 분류(술자리 · 낯선 사람 · 안 친한 사이) 칩 · 개수 · 그림 · 거르기 · 상황 화면 · 대면 채점 · 기술 연습 · 회식 짐작
    32~37 4판: 예전 장면 맥락 · 이어지는 턴 내 답 · 상황 라이브러리 거르기 · 카톡 직접 · 방법별 동작(판단 · 반복 · 전화 · 복습) · 음성 상황 맥락
    38~40 4판 고침: 대면 몸짓 채점(직접 · 반복 · 연속 · 행동만) · 카톡/전화 항목 · 빈 채점표 · 기본 장면 AI 맥락 보존 · 자료 필터 전부 · 시점 링크
    41 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… — 모든 상황 · 기본 장면 채점표
@@ -2146,6 +2147,23 @@ await test(74, "좋은 답 ★ — 원래 예문 · 기술 예문 여럿 · 다�
   ok(await wide7(), "320px 답 칸 가로 넘침");
   await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await ev(`localStorage.removeItem("__alt"); true`);
+  noErrors();
+});
+
+await test(75, "세 분류(2026-12-24 「술자리 상황같은거 최신화」) — 술자리 · 낯선 사람 · 안 친한 사이 칩 · 개수 · 그림 · 거르기 · 상황 화면 · 대면 채점 · 기술 화면 연습 · 회식 짐작", async () => {
+  const NEW3 = [["d-1", "술자리", "회식 첫 잔"], ["s-1", "낯선 사람", "공연 줄 첫마디"], ["a-1", "안 친한 사이", "탕비실 30초"]].map(([id, category, title]) => ({ id, category, title, skills: ["w-cb"], level: 1,
+    context: title + " 장면.", before: [{ who: "상대", text: "앞말 " + id }], opening: "상대 첫 말 " + id, goal: "목표 " + id, method: "방법", good: "좋은 답 " + id, bad: "아쉬운 답 " + id, why: "이유", next: "다음", criteria: ["상대 말 받기 — " + id], sources: [] }));
+  await fresh4({ hash: "#a/lib", seed: { "br.data/sit": { items: SIT4.items.concat(NEW3) } } }); await waitFor(`document.querySelectorAll(".sitc").length === 9`, 8000, "자료 6 + 기본 3");
+  const chips = await ev(`[...document.querySelectorAll(".libcats.big .lcat")].map(a => [a.querySelector("b").textContent, a.querySelector(".num").textContent.trim(), a.classList.contains("off"), !!a.querySelector("svg")])`);
+  for (const c of ["술자리", "낯선 사람", "안 친한 사이"]) { const r = chips.find(x => x[0] === c); ok(r && r[1] === "1" && !r[2] && r[3], "분류 칩 " + c + " " + JSON.stringify(r)); }
+  ok(chips.length === 12, "분류 칩 수(전체 + 11): " + chips.length);
+  for (const [id, c] of [["d-1", "술자리"], ["s-1", "낯선 사람"], ["a-1", "안 친한 사이"]]) {
+    await ev(`location.hash = "#a/lib/" + encodeURIComponent(${JSON.stringify(c)}); true`); await waitFor(`document.querySelectorAll(".sitc").length === 1 && document.querySelector(".sitc").getAttribute("href").includes(${JSON.stringify(id)})`, 4000, c + "만");
+    await ev(`location.hash = "#a/sit/${id}"; true`); await waitFor(`document.getElementById("v7-say") && document.querySelector(".pill svg")`, 4000, c + " 상황 화면");
+    ok(await ev(`chanOf(sitOf(${JSON.stringify(id)}).category) === "face" && sitRubric(sitOf(${JSON.stringify(id)})).some(r => r.label.includes(${JSON.stringify(id)}))`), c + " 대면 채점표");
+  }
+  ok(await ev(`dirSits(wikiOf("w-cb")).some(x => x.id === "d-1") && dirSits(wikiOf("w-cb")).some(x => x.id === "a-1")`), "기술 화면 연습 목록에 새 분류가 없음");
+  ok(await ev(`guessCat("팀 회식 자리") === "술자리" && guessCat("동호회 모임") === "모임" && guessCat("처음 본 옆자리") === "첫 만남"`), "기본 장면 분류 짐작");
   noErrors();
 });
 
