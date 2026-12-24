@@ -24,6 +24,7 @@
    67 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_SIT=… BR_REAL_BOOK=… — ns-l1/hm-rename 원리 재현 · 응용 20 · 교과서 장 · rm-compliment 버튼 · 고른 출제 · 목표
    70 기술 화면 「지금 연습」(2026-12-19 「정보만 있고 연습할 칸이 없다」): 제목 바로 아래 · 첫 화면(390×844)에 상황과 답 칸 · 그 자리에서 답 → 채점 · 다른 상황 · 쓰던 글 · 다시 그려도 같은 상황
    71 어느 문제에서나 답 · 교과서 바로 보기 + 대화로 넘기기(2026-12-19 「모든 문제에서 최적의 답과 교과서를 바로 … 챗으로 넘기고 결산 받은 걸 바로 채점」): 기술 화면 · 상황 · 연습 · 모의 문제 · 답 봄 = 도움 · ChatGPT/Claude · 같은 훈련문 · 붙여넣기 → 바로 채점 · 번호/끝 줄/빈 글/막힘
+   81 8판 훈련 한 화면: 능력별 · 상황별 전환 · A 아래 탭 다섯(훈련 · 모의고사 · 실전 · 내 것 · 기록)과 하위 주소 · 쓰는 기술 거르기 · 고른 분류 기억 · 뒤로 · 옛 주소 · B 그대로 · 320/390/1280
    73 최적의 답 한 번 누르기 + 다른 답(2026-12-23 「맘에 안 드니깐 다른 걸로 바꾸는 버튼 · 그 페이지 내에서 바로」): 맥 요청 내용 · 다시 보기 · 문제/턴 분리 · 겹침 · 늦은 답 · 실패 · 쓰던 글 · 교과서 따로 · 320px
    31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
@@ -642,11 +643,12 @@ await test(33, "이어지는 턴 — 앞 대화 · 지난 턴에 내가 고른 �
 });
 
 await test(34, "상황 라이브러리 — 분류 · 영역/난도/자료 거르기 · 찾기 · 개수 · 자료 없으면 기본 장면", async () => {
-  await fresh3({ hash: "#a" }); await waitFor(`document.querySelector(".libt .lcat")`, 8000, "A 첫 화면 상황별 칸");
+  await fresh3({ hash: "#a" }); await waitFor(`document.querySelector('.mode8 a[href^="#a/lib"]')`, 8000, "A 훈련 맨 위 능력별 · 상황별 전환");
+  ok(await ev(`!document.querySelector(".libt") && document.querySelector('.mode8 a[aria-current]').getAttribute("href") === "#a"`), "A 첫 화면에 상황별 칸이 겹쳐 남음 · 능력별이 안 골라짐");
   await ev(`location.hash = "#a/lib"; true`); await waitFor(`document.querySelector(".sitc")`, 4000, "기본 장면 목록");
   ok((await ev(`document.querySelectorAll(".sitc").length`)) === 3 && /기본 장면/.test(await ev(`document.querySelector(".sitlist").textContent`)), "위키 장면으로 기본 목록이 안 생김");
   await fresh4({ hash: "#a/lib" }); await waitFor(`document.querySelectorAll(".sitc").length === 6`, 8000, "자료 3 + 기본 3");
-  ok(/☰/.test(await ev(`document.getElementById("tabbar").textContent`)) && await ev(`document.querySelector('#tabbar a.on').textContent.includes("상황")`), "상황 탭");
+  ok(await ev(`document.querySelector('#tabbar a.on').textContent.includes("훈련") && /상황별/.test(document.querySelector('.mode8 a[aria-current]').textContent)`), "상황별은 훈련 탭 안 · 전환에 상황별 표시");
   await ev(`location.hash = "#a/lib/" + encodeURIComponent("카톡"); true`); await waitFor(`document.querySelectorAll(".sitc").length === 1`, 4000, "카톡만");
   ok(/1개/.test(await ev(`document.querySelector(".sitlist").previousElementSibling.textContent`)), "개수 표시");
   await ev(`location.hash = "#a/lib"; true`); await waitFor(`document.querySelectorAll(".sitc").length === 6`, 4000, "전체");
@@ -816,9 +818,11 @@ await test(40, "자료 필터 — 출처 전부(6곳 넘어도) · 이름 안 �
     mk("s3", [{ t: "관계 위키 · 담백한 연락", path: "2_LLMWiki/wiki/관계/담백한 연락.md", kind: "위키" }, { t: "출처셋 · 하나", url: "https://example.org/3", kind: "강좌" }], { before: [{ who: "상대", text: "앞대화고유어 나와요" }] }),
     mk("s4", [{ t: "출처넷 · 둘", url: "https://example.org/4" }, { t: "출처다섯 · 셋", url: "https://example.org/5" }]),
     mk("s5", [{ t: "출처여섯 · 넷", url: "https://example.org/6" }, { t: "출처일곱 · 다섯", url: "https://example.org/7" }, { t: "출처여덟 · 여섯", url: "https://example.org/8" }])] };
-  await fresh3({ seed: { "br.data/sit": S, "br.data/v3": Object.assign({}, V3, { sources: { vault: "테스트 볼트" } }) }, hash: "#a" }); await waitFor(`document.querySelector("[data-v4srcgo]")`, 8000, "첫 화면 영상 자료 바로가기");
-  const tv = await ev(`[...document.querySelectorAll("[data-v4srcgo]")].map(b => b.dataset.v4srcgo)`); ok(tv.includes("하랏") && tv.includes("분석좌"), "첫 화면에 하랏 · 분석좌 없음: " + tv);
-  await click('[data-v4srcgo="하랏"]'); await waitFor(`location.hash === "#a/lib" && document.querySelectorAll(".sitc").length === 1`, 4000, "하랏으로 걸러진 목록");
+  await fresh3({ seed: { "br.data/sit": S, "br.data/v3": Object.assign({}, V3, { sources: { vault: "테스트 볼트" } }) }, hash: "#b/gym" }); await waitFor(`document.querySelector("[data-v4srcgo]")`, 8000, "B 훈련장 영상 자료 바로가기");   /* 8판 — A 는 훈련 맨 위 「상황별」 안 영상 자료 줄로(첫 화면 바로가기 겹침 정리) */
+  const tv = await ev(`[...document.querySelectorAll("[data-v4srcgo]")].map(b => b.dataset.v4srcgo)`); ok(tv.includes("하랏") && tv.includes("분석좌"), "B 훈련장에 하랏 · 분석좌 없음: " + tv);
+  await ev(`location.hash = "#a"; true`); await waitFor(`document.querySelector('.mode8 a[href^="#a/lib"]')`, 4000, "A 훈련");
+  await click('.mode8 a[href^="#a/lib"]'); await waitFor(`location.hash === "#a/lib" && document.querySelector('.srcrow [data-v4val="하랏"]')`, 4000, "상황별 영상 자료 줄");
+  await click('.srcrow [data-v4val="하랏"]'); await waitFor(`location.hash === "#a/lib" && document.querySelectorAll(".sitc").length === 1`, 4000, "하랏으로 걸러진 목록");
   const row = await ev(`[...document.querySelectorAll(".srcrow [data-v4val]")].map(b => b.dataset.v4val)`); ok(row[0] && /하랏|분석좌/.test(row[0]) && row.includes("분석좌"), "목록 위 영상 자료 줄: " + row);
   const all = await ev(`[...document.querySelectorAll(".srcall [data-v4val]")].map(b => b.dataset.v4val)`);
   ok(all.length >= 11 && all.includes(LONG) && all.includes("연구 논문") && all.includes("관계 위키") && all.indexOf("하랏") < all.indexOf("관계 위키"), "전체 출처 필터 — 개수 · 긴 이름 · 순서: " + all.join("|"));
@@ -1383,7 +1387,7 @@ await test(57, "7판 첫 화면 · 방향 · 상황 — 네 영역 목차(방향
   await fresh6({ hash: "#a" }); await waitFor(`document.querySelector(".tiles.toc7 .tile.toc")`, 8000, "영역 목차");
   ok(await ev(`document.querySelectorAll(".tiles.toc7 .tile.toc").length === areas().length`), "영역 수만큼 목차가 아님");
   ok(await ev(`[...document.querySelectorAll(".tile.toc .trow")].map(a => a.getAttribute("href")).join(",").includes("#a/dir/bl-p")`), "목차에 방향 줄 없음");
-  ok(await ev(`document.querySelectorAll(".quick7 .q7").length === 3 && /미측정/.test(document.querySelector(".quick7").textContent)`), "체득 · 모의고사 · ★ 카드 · 미측정 표시 없음");
+  ok(await ev(`document.querySelectorAll(".quick7.q8 .q7").length === 4 && /미측정/.test(document.querySelector(".quick7").textContent) && ["#a/score", "#a/sum", "#a/book", "#a/wiki"].every(h => document.querySelector('.q8 a[href="' + h + '"]'))`), "체득 · 썸 시뮬 · 교과서 · 위키 칸 · 미측정 표시 없음");
   ok(await ev(`[...document.querySelectorAll(".tile.toc .m7.na")].length >= 4 && !/0%/.test(document.querySelector(".tiles.toc7").textContent)`), "기록 없는 영역이 미측정이 아니라 숫자");
   ok(await wide7(), "첫 화면 390px 가로 넘침");
   await ev(`location.hash = "#a/dir/so-a"; true`); await waitFor(`document.querySelector(".techc")`, 6000, "방향 화면");
@@ -1516,8 +1520,11 @@ await test(61, "7판 모의고사 이어 하기 — 중간에 나갔다 와도 �
   await ev(`mockStart("a", 2); true`); await waitFor(`route().sub === "mock" && document.getElementById("m7-say")`, 6000, "첫 문제");
   const id = await ev(`route().id7`);
   await setVal("#m7-say", "쓰다 만 답"); await ev(`location.hash = "#a"; true`); await waitFor(`document.querySelector(".quick7")`, 6000, "첫 화면");
-  ok(await ev(`/이어서/.test(document.querySelector(".quick7").textContent) && !!document.querySelector('.quick7 a[href="#a/mock/${id}"]')`), "첫 화면에 이어서 없음");
-  await click('.quick7 a[href="#a/mock/' + id + '"]'); await waitFor(`document.getElementById("m7-say")`, 6000, "다시 들어옴");
+  ok(await ev(`!!document.querySelector('#tabbar a[data-t="mock"] .tnew')`), "아래 모의고사 탭에 풀던 것 표시 없음");
+  await click('#tabbar a[data-t="mock"]'); await waitFor(`document.querySelector('#view a[href="#a/mock/${id}"]')`, 6000, "모의고사 탭 · 풀던 것 이어서");
+  ok(await ev(`/이어서/.test(document.querySelector('#view a[href="#a/mock/${id}"]').textContent) && document.querySelector('#tabbar a.on').dataset.t === "mock" && !document.querySelector("#hd .back")`), "모의고사 탭에 이어서 없음 · 탭 표시 · 뒤로 단추");
+  await click('#view a[href="#a/mock/' + id + '"]'); await waitFor(`document.getElementById("m7-say")`, 6000, "다시 들어옴");
+  ok(await ev(`document.querySelector('#tabbar a.on').dataset.t === "mock"`), "모의고사 문제 화면에서 모의고사 탭이 안 켜짐");
   await sleep(200); ok((await ev(`document.getElementById("m7-say").value`)) === "쓰다 만 답", "쓰던 답이 없음");
   await click("[data-v7mskip]"); await waitFor(`MOCKS["${id}"].qs[0].skip === "skip"`, 4000, "건너뜀");
   ok(await ev(`mockStart("a", 2), location.hash === "#a/mock/${id}"`), "풀던 모의고사가 있는데 새로 만듦");
@@ -2119,8 +2126,8 @@ await test(74, "좋은 답 ★ — 원래 예문 · 기술 예문 여럿 · 다�
   await waitFor(`LIVE.good && document.querySelector(".good7li")`, 8000, "좋은 답 모아 보기");
   const F = await ev(`(() => { const s = [...document.querySelectorAll("#view section.card")]; return { first: s[0].querySelector("h3").textContent, rows: [...s[0].querySelectorAll(".good7li")].map(r => ({ t: r.textContent, h: (r.querySelector("a.btn") || {}).getAttribute?.("href") })), dirs: s[1].querySelectorAll(".li").length, sits: s[2].querySelectorAll(".li").length }; })()`);
   ok(/좋은 답/.test(F.first) && F.rows.length === 3 && F.rows.every(r => r.h === "#a/sit/p2/bl-p" && /p2 제목/.test(r.t) && /p2 첫 말/.test(r.t) && /자세/.test(r.t)) && F.rows.some(r => /AI 다른 답/.test(r.t) && /이유 가/.test(r.t)) && F.rows.some(r => /원래 예문/.test(r.t)) && F.dirs === 1 && F.sits === 1, "모아 보기: " + JSON.stringify(F));
-  await ev(`location.hash = "#a"; true`); await waitFor(`document.querySelector('.q7[href="#a/fav"]')`, 4000, "첫 화면");
-  ok(/5개/.test(await ev(`document.querySelector('.q7[href="#a/fav"]').textContent`)) && /좋은 답 3/.test(await ev(`document.querySelector('.q7[href="#a/fav"]').textContent`)), "★ 내 것 개수 합산");
+  await ev(`location.hash = "#b/gym"; true`); await waitFor(`document.querySelector('.q7[href="#b/fav"]')`, 4000, "B 훈련장");   /* 8판 — A 는 아래 「내 것」 탭, 개수 칸은 B 훈련장에 그대로 */
+  ok(/5개/.test(await ev(`document.querySelector('.q7[href="#b/fav"]').textContent`)) && /좋은 답 3/.test(await ev(`document.querySelector('.q7[href="#b/fav"]').textContent`)), "★ 내 것 개수 합산");
   /* 모아 보기에서 해제 · 다시 열기 */
   await ev(`location.hash = "#a/fav"; true`); await waitFor(`document.querySelector("[data-v7goodrm]")`, 4000, "해제 단추");
   await click("[data-v7goodrm]"); await drained(); await sleep(150);
@@ -2347,6 +2354,80 @@ await test(79, "마음 읽기 — 영역 목차 · 기술 화면에서 주 훈�
   await ev(`location.hash = "#a/mind/t1"; true`); await sleep(200); ok(await wide7(), "1280 가로 넘침");
   await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await ev(`localStorage.removeItem("__v3_"); true`);
+  noErrors();
+});
+
+await test(81, "8판 훈련 한 화면(2026-12-24 「합쳐보자」) — 능력별 · 상황별 전환 · 아래 탭 다섯과 하위 주소 표시 · 쓰는 기술로 두루 연습 · 고른 분류 · 거르기 기억 · 앱/브라우저 뒤로 · 옛 주소 · 겹친 바로가기 없음 · B 그대로 · 320/390/1280", async () => {
+  const KT = "#a/lib/" + encodeURIComponent("카톡");
+  await fresh6({ hash: "#a" }); await waitFor(`document.querySelector(".mode8") && document.querySelector(".tiles.toc7")`, 8000, "훈련 · 능력별");
+  const tabs = await ev(`[...document.querySelectorAll("#tabbar a")].map(a => [...a.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim() + "=" + a.getAttribute("href")).join("|")`);
+  ok(tabs === "훈련=#a|모의고사=#a/mock|실전=#a/real|내 것=#a/fav|기록=#a/log", "A 아래 탭: " + tabs);
+  const home = await ev(`(() => ({ libt: !!document.querySelector(".libt"), mock: !!document.querySelector('#view a[href^="#a/mock"]'), fav: !!document.querySelector('#view a[href="#a/fav"]'), real: !!document.querySelector('#view a[href="#a/real"]'), jumpBook: !!document.querySelector('.jump7 a[href="#a/book"]'),
+    tools: ["#a/score", "#a/sum", "#a/book", "#a/wiki"].filter(h => document.querySelectorAll('#view a[href="' + h + '"]').length === 1).length, cur: document.querySelector(".mode8 a[aria-current]").textContent, n: document.querySelectorAll(".mode8 a[aria-current]").length, back: !!document.querySelector("#hd .back") }))()`);
+  ok(!home.libt && !home.mock && !home.fav && !home.real && !home.jumpBook && home.tools === 4 && /능력별/.test(home.cur) && home.n === 1 && !home.back, "능력별 첫 화면(겹친 바로가기 · 공통 칸 하나씩): " + JSON.stringify(home));
+  /* 아래 탭 — 하위 주소까지 정확히 하나만 켜짐 */
+  const M = [["#a", "train"], ["#a/lib", "train"], [KT, "train"], ["#a/sit/h1", "train"], ["#a/sit/m1/bl-p", "train"], ["#a/dir/bl-p", "train"], ["#a/plan/ar-humor", "train"], ["#a/wiki", "train"], ["#a/wiki/hm-r", "train"], ["#a/book", "train"], ["#a/sum", "train"], ["#a/score", "train"], ["#a/mind", "train"], ["#a/act/ar-body", "train"],
+    ["#a/mock", "mock"], ["#a/real", "real"], ["#a/fav", "fav"], ["#a/log", "log"], ["#a/voice", "log"]];
+  const bad = [];
+  for (const [h, t] of M) { await ev(`location.hash = ${JSON.stringify(h)}; true`); await sleep(120);
+    const g = await ev(`(() => { const on = [...document.querySelectorAll("#tabbar a.on")], cur = [...document.querySelectorAll('#tabbar a[aria-current="page"]')]; return on.map(a => a.dataset.t).join(",") + "/" + cur.length; })()`);
+    if (g !== t + "/1") bad.push(h + " → " + g); }
+  ok(!bad.length, "탭 표시가 다름: " + bad.join(" | "));
+  ok((await ev(`(() => { PLAYS.__t8 = { id: "__t8", mock: "m/0", turns: [] }; const t = a8Tab({ v: "a", sub: "p", pid: "__t8" }); delete PLAYS.__t8; return t; })()`)) === "mock", "모의고사 문제 연습이 모의고사 탭이 아님");
+  /* ← 단추 — 탭 화면엔 없음 · 탭에서 빠진 위키 · 교과서 · 썸 시뮬은 ← 훈련 */
+  const heads = [];
+  for (const h of ["#a/mock", "#a/fav", "#a/real", "#a/log"]) { await ev(`location.hash = "#a"; true`); await sleep(80); await ev(`location.hash = ${JSON.stringify(h)}; true`); await sleep(120); if (await ev(`!!document.querySelector("#hd .back")`)) heads.push(h + " 에 ←"); }
+  ok(!heads.length, "탭 화면에 ←: " + heads.join(" | "));
+  for (const h of ["#a/wiki", "#a/book", "#a/sum"]) { await fresh6({ hash: h }); await waitFor(`document.querySelector("#hd .back")`, 8000, h + " 새로 열기"); const b = await ev(`document.querySelector("#hd .back").textContent + "=" + document.querySelector("#hd .back").getAttribute("href")`); if (b !== "← 훈련=#a") heads.push(h + " " + b); }
+  ok(!heads.length, "바로 연 위키 · 교과서 · 썸 시뮬의 ← 가 훈련 아님: " + heads.join(" | "));
+  /* 옛 주소 그대로 — 위키 목록 · 썸 시뮬 · 교과서 · 분류 */
+  await ev(`location.hash = "#a/wiki"; true`); await waitFor(`document.querySelector(".wcard")`, 4000, "옛 위키 주소");
+  await ev(`location.hash = "#a/sum"; true`); await waitFor(`/썸/.test(document.getElementById("view").textContent)`, 4000, "옛 썸 시뮬 주소");
+  /* 전환 — 상황별 → 분류 → 능력별 → 상황별이면 고른 분류 그대로 · 브라우저 뒤로 */
+  await ev(`location.hash = "#a"; true`); await waitFor(`document.querySelector(".tiles.toc7")`, 4000, "능력별");
+  await click('.mode8 a[href^="#a/lib"]'); await waitFor(`location.hash === "#a/lib" && document.querySelectorAll(".sitc").length === 7`, 4000, "상황별 전체");
+  ok(await ev(`/상황별/.test(document.querySelector(".mode8 a[aria-current]").textContent) && document.querySelector("#tabbar a.on").dataset.t === "train" && !document.querySelector("#hd .back") && !!document.getElementById("v4-q") && document.querySelectorAll('.q8 a[href="#a/wiki"]').length === 1`), "상황별 — 전환 · 훈련 탭 · 찾기 · 공통 칸");
+  await click(`.libcats.big a[href="${KT}"]`); await waitFor(`location.hash === ${JSON.stringify(KT)} && document.querySelectorAll(".sitc").length === 2`, 4000, "카톡");
+  await click('.mode8 a[href="#a"]'); await waitFor(`location.hash === "#a" && document.querySelector(".tiles.toc7")`, 4000, "능력별로");
+  ok((await ev(`document.querySelector('.mode8 a[href^="#a/lib"]').getAttribute("href")`)) === KT, "상황별로 돌아갈 때 고른 분류를 잊음");
+  await click('.mode8 a[href^="#a/lib"]'); await waitFor(`location.hash === ${JSON.stringify(KT)} && document.querySelectorAll(".sitc").length === 2`, 4000, "고른 분류 그대로");
+  await ev(`history.back(); true`); await waitFor(`location.hash === "#a" && document.querySelector(".tiles.toc7")`, 4000, "브라우저 뒤로 → 능력별");
+  await ev(`history.forward(); true`); await waitFor(`location.hash === ${JSON.stringify(KT)} && document.querySelectorAll(".sitc").length === 2`, 4000, "브라우저 앞으로 → 카톡");   /* 두 번 뒤로는 시험 브라우저가 스크립트로 만든 기록 칸을 건너뛸 수 있어(손으로 누른 게 아님) 앞으로로 확인 */
+  /* 쓰는 기술로 두루 연습 — 기술 고르면 그 기술이 붙은 상황만 · 카드는 그 기술로 · 기억 · 상황 화면 ← 상황별 */
+  await ev(`location.hash = "#a/lib"; true`); await waitFor(`document.querySelectorAll(".sitc").length === 7 && document.querySelector('[data-v4f="sk"]')`, 4000, "쓰는 기술 줄");
+  const sk0 = await ev(`[...document.querySelectorAll('[data-v4f="sk"]')].map(b => b.dataset.v4val + ":" + b.querySelector(".num").textContent).join(",")`);
+  ok(sk0 === "bl-p:5,so-a:2,hm-r:2" || sk0 === "bl-p:5,hm-r:2,so-a:2", "쓰는 기술(많이 쓰는 순 · 개수): " + sk0);
+  ok(/기술 2개 중 골라/.test(await ev(`document.querySelector('.sitc[href="#a/sit/m1"]').textContent`)), "여러 기술 상황에 「골라」 표시 없음");
+  await click('[data-v4f="sk"][data-v4val="bl-p"]'); await waitFor(`document.querySelectorAll(".sitc").length === 5`, 3000, "자세 기술 상황");
+  ok(await ev(`[...document.querySelectorAll(".sitc")].every(a => a.getAttribute("href").endsWith("/bl-p")) && /자세/.test(document.querySelector(".sitlist").previousElementSibling.textContent)`), "카드가 고른 기술로 안 감 · 개수 줄");
+  await click(`.libcats.big a[href="${KT}"]`); await waitFor(`document.querySelectorAll(".sitc").length === 1`, 3000, "카톡 × 자세");
+  await click('.mode8 a[href="#a"]'); await waitFor(`document.querySelector(".tiles.toc7")`, 3000, "능력별");
+  await click('.mode8 a[href^="#a/lib"]'); await waitFor(`location.hash === ${JSON.stringify(KT)} && document.querySelectorAll(".sitc").length === 1 && document.querySelector('[data-v4f="sk"][aria-pressed="true"]')`, 3000, "거르기 기억");
+  await ev(`document.querySelector(".sitc").scrollIntoView(); true`); await click(".sitc"); await waitFor(`location.hash === "#a/sit/m2/bl-p" && document.querySelector("#hd .back")`, 4000, "상황 — 고른 기술");
+  ok(await ev(`/상황별/.test(document.querySelector("#hd .back").textContent) && document.querySelector('.chips a.chip.on[href$="/bl-p"]') && document.querySelector("#tabbar a.on").dataset.t === "train"`), "상황 화면 ← 상황별 · 고른 기술 켜짐 · 훈련 탭");
+  await click("#hd .back"); await waitFor(`location.hash === ${JSON.stringify(KT)} && document.querySelectorAll(".sitc").length === 1`, 4000, "앱 ← 로 같은 목록");
+  await click('[data-v4f="sk"][data-v4val="bl-p"]'); await waitFor(`document.querySelectorAll(".sitc").length === 2`, 3000, "기술 거르기 풀림");
+  /* B 는 그대로 — 탭 여섯 · 훈련장 상황별 칸 · 세 칸 · 전환 없음 */
+  await ev(`location.hash = "#b/gym"; true`); await waitFor(`document.querySelector(".libt .lcat")`, 4000, "B 훈련장");
+  ok((await ev(`[...document.querySelectorAll("#tabbar a")].map(a => [...a.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim()).join("|")`)) === "이야기|상황|훈련장|실전|위키|기록" && await ev(`document.querySelectorAll(".quick7 .q7").length === 3 && !document.querySelector(".mode8")`), "B 화면이 바뀜");
+  await ev(`location.hash = "#b/lib"; true`); await waitFor(`document.querySelector(".sitc")`, 4000, "B 상황");
+  ok(await ev(`!document.querySelector(".mode8") && !document.querySelector('[data-v4f="sk"]') && document.querySelector("#tabbar a.on").textContent.includes("상황")`), "B 상황 화면이 바뀜");
+  /* 폭 — 320 · 390 · 1280 에서 넘침 · 탭 글 잘림 없음 */
+  const W = [];
+  for (const w of [320, 390, 1280]) { await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: w < 700 ? 760 : 900, deviceScaleFactor: 1, mobile: w < 700 });
+    for (const h of ["#a", "#a/lib", KT, "#a/mock", "#a/fav"]) { await ev(`location.hash = ${JSON.stringify(h)}; true`); await sleep(150);
+      const r = await ev(`(() => { const R = e => e.getBoundingClientRect(), m = document.querySelector(".mode8"), tb = document.getElementById("tabbar");
+        return { over: document.documentElement.scrollWidth > innerWidth + 1, cut: [...tb.querySelectorAll("a")].filter(a => a.scrollWidth > a.clientWidth + 1).map(a => a.textContent), tab: R(tb).right <= innerWidth + 1, m: m ? Math.round(R(m).width) : 0, mh: m ? [...m.querySelectorAll("b")].every(b => b.scrollWidth <= b.clientWidth + 1) : true,
+          q8: [...document.querySelectorAll(".q8 .q7 b")].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent) }; })()`);
+      if (r.over || r.cut.length || !r.tab || !r.mh || r.q8.length || (w === 1280 && r.m > 560)) W.push(w + h + " " + JSON.stringify(r)); } }
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  ok(!W.length, "폭 문제: " + W.join(" | "));
+  if (process.env.BR_SHOT) {   /* 눈으로 볼 화면(로컬만) — BR_SHOT=<폴더> */
+    for (const [w, h] of [[320, 760], [390, 844], [1280, 900]]) { await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 });
+      for (const [n, hs] of [["skill", "#a"], ["sit", KT]]) { await ev(`location.hash = ${JSON.stringify(hs)}; scrollTo(0, 0); true`); await sleep(250);
+        const r = await P.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: w, height: h, scale: 1 } }); writeFileSync(join(process.env.BR_SHOT, `t8-${n}-${w}.png`), Buffer.from(r.data, "base64")); } }
+    await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  }
   noErrors();
 });
 

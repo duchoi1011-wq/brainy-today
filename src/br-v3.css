@@ -224,6 +224,26 @@ body.v3 .foot{z-index:6;background:var(--surface);border-top:1px solid var(--lin
 @media (max-width:1099px){.v3 .side:empty,.v3 .left:empty{display:none}}
 .v3 .center{max-width:720px;margin:0 auto;width:100%}
 
+/* ── 4-1. 8판 A 훈련 한 화면 — 능력별 · 상황별 전환(두 칸 분할 단추) · 공통 네 칸 · 아래 탭 다섯(모의고사 · 내 것 그림 · 풀던 것 점) ── */
+.v3 .mode8{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:var(--r-lg);background:var(--fill-2)}
+.v3 .mode8 a{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:8px 14px;border-radius:calc(var(--r-lg) - 4px);color:var(--muted);text-decoration:none;min-width:0}
+.v3 .mode8 a b{font-size:16px;font-weight:700;color:inherit}
+.v3 .mode8 a span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v3 .mode8 a[aria-current]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(17,20,26,.12)}
+.v3 .mode8 a[aria-current] b{color:var(--accent)}
+.v3 .mode8 a:not([aria-current]):hover{color:var(--ink-2)}
+@media (prefers-color-scheme:dark){body.v3 .mode8{background:var(--surface)}body.v3 .mode8 a[aria-current]{background:var(--fill-2);box-shadow:none}}
+@media (min-width:900px){.v3 .mode8{max-width:560px}}
+.v3 .quick7.q8{grid-template-columns:repeat(4,minmax(0,1fr))}
+.va-ic .v3 .q7[href$="/sum"]{--ic:var(--i-heart)}.va-ic .v3 .q7[href$="/book"]{--ic:var(--i-book)}.va-ic .v3 .q7[href$="/wiki"]{--ic:var(--i-wiki)}
+@media (max-width:420px){.v3 .q8 .q7{padding:12px 8px}.v3 .q8 .q7 b{font-size:15px}}
+.v3 .jump7.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.v3 .skrow .chip .num{opacity:.7}
+.va-ic body.v3 #tabbar a[data-t="mock"]{--ic:var(--i-test)}.va-ic body.v3 #tabbar a[data-t="fav"]{--ic:var(--i-star)}
+body.v3 #tabbar a{position:relative}
+body.v3 #tabbar .tnew{position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--accent)}
+@media (min-width:900px){body.v3 #tabbar .tnew{top:10px;left:auto;right:4px}}
+
 /* ── 5. A 첫 화면 — 오늘 연습 하나 · 바로 찾기 · 세 칸 · 네 영역 목차 ── */
 .v3 .today7{background:var(--surface);border-radius:24px;padding:24px 20px 20px;display:flex;flex-direction:column;gap:8px}
 .v3 .today-k{font-size:14px;font-weight:700;color:var(--accent)}

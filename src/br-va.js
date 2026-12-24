@@ -54,9 +54,24 @@ document.addEventListener("click", e => {
   const s = d.querySelector("summary"); if (s) s.focus({ preventScroll: true });
 });
 
-/* 7판 첫 화면 — 맨 위 「오늘 연습 하나」(하던 것 → 이어서 · 없으면 추천 방향) · 바로 찾기 · 체득 · 모의고사 · ★ · 네 영역 목차 · 상황 · 이어 가기 */
+/* 8판 훈련 한 화면 (2026-12-24 동욱 「합쳐보자」) — 맨 위 능력별(#a) · 상황별(#a/lib[/분류]) 전환 → 공통 칸(체득 점수 · 썸 시뮬 · 교과서 · 위키) → 그 방식의 목록.
+   예전 위키 · 썸 시뮬 · 상황 탭과 첫 화면 바로가기(모의고사 · 내 것 · 이번 주 실전 · 상황별 칸)는 아래 탭과 이 전환으로 옮겨 겹치지 않게 했다. 주소는 그대로. */
+function trainBar(mode){
+  const lc = lsGet("br.a8lib", ""), libH = "#a/lib" + (lc && CATS4.some(c => c[0] === lc) ? "/" + encodeURIComponent(lc) : "");   /* 상황별로 돌아오면 고르던 분류 그대로 */
+  const S = sitAll(), top = CATS4.map(c => [c[0], S.filter(x => x.category === c[0]).length]).filter(c => c[1]).sort((x, y) => y[1] - x[1]).slice(0, 3).map(c => c[0]);
+  const cell = (on, h, name, sub) => `<a href="${esc(h)}"${on ? ' aria-current="page"' : ""}><b>${name}</b><span>${esc(sub)}</span></a>`;
+  return `<nav class="mode8" aria-label="훈련 방식 — 능력별 · 상황별">${cell(mode === "skill", "#a", "능력별", areas().map(a => a.short || a.name).join(" · ") || "네 영역")}${cell(mode === "sit", libH, "상황별", top.length ? top.join(" · ") + " …" : "상황 고르기")}</nav>`;
+}
+function trainTools(){
+  const T = m7All(), s = curStory(), st = storyT(), nDone = s ? s.chapters.filter(c => c.status === "done").length : 0, nx = s && s.chapters.find(c => c.status === "open"), U = units().length, W = wikis().filter(w => w.kind !== "apply").length;
+  return `<div class="quick7 q8" role="group" aria-label="훈련 도구"><a class="q7" href="#a/score"><span class="tiny muted">체득 점수</span><b>${T.pct == null ? "미측정" : T.pct + "%"}</b><span class="tiny muted">${T.pct == null ? "혼자 답하면 생겨요" : `영역 ${T.k}/${T.N} · ${T.n}번`}</span></a>
+    <a class="q7" href="#a/sum"><span class="tiny muted">썸 시뮬</span><b>${s ? `${nDone}/${s.chapters.length}장` : st ? "시작" : "준비 중"}</b><span class="tiny muted">${s ? (nx ? `다음 「${esc(nx.title)}」` : "다 했어요") : "이어지는 이야기"}</span></a>
+    <a class="q7" href="#a/book"><span class="tiny muted">교과서</span><b>${U ? U + "단원" : "보기"}</b><span class="tiny muted">원리 · 개념</span></a>
+    <a class="q7" href="#a/wiki"><span class="tiny muted">위키</span><b>${W ? W + "개" : "보기"}</b><span class="tiny muted">기술 사전</span></a></div>`;
+}
+/* 능력별 — 오늘 연습 하나(하던 것 → 이어서 · 없으면 추천 방향) · 영역 바로 찾기 · 네 영역 목차 · (음성 결산 기다림) */
 function aHome(){
-  const t = todayPick(), s = curStory(), w = weekDoc(), mineReal = realList().filter(r => r.week === w.id), act = playList().find(p => p.state !== "done" && !p.story && !p.mock && daysSince(p.updatedAt || p.startedAt) < 3);
+  const t = todayPick(), act = playList().find(p => p.state !== "done" && !p.story && !p.mock && daysSince(p.updatedAt || p.startedAt) < 3);
   const waitV = voiceList().find(x => !(x.imports || []).length && daysSince(x.createdAt) < 7), A = areas();
   const td = !act && t && t.w && dirOfWiki(t.w), openA = (t && t.a && t.a.id) || (A[0] || {}).id;
   const today = act ? (() => { const ar = areaOf(act.area); return `<section class="today7" aria-labelledby="va-today"><p class="today-k">이어서 하기 · ${esc(ago(act.updatedAt))}</p>
@@ -65,19 +80,13 @@ function aHome(){
     : td ? `<section class="today7" aria-labelledby="va-today"><p class="today-k">오늘의 연습</p><h2 class="today-t" id="va-today">${esc(short7(t.w))}</h2>
       <p class="today-s"><span class="tdot ${tone(t.a.id)}">${areaIcon(t.a)}</span>${t.why.includes(t.a.name) ? "" : esc(t.a.name) + " · "}${esc(t.why)}</p>
       <a class="btn pri big" href="#a/dir/${esc(td.id)}">바로 연습하기</a></section>` : "";
-  const jump = `<nav class="jump7" aria-label="영역 · 교과서 바로 찾기">${A.map(a => `<button type="button" class="jp ${tone(a.id)}" data-vajump="${esc(a.id)}"><span class="jic">${areaIcon(a)}</span><span class="jn">${esc(a.short || a.name)}</span></button>`).join("")}<a class="jp" href="#a/book"><span class="jic">${vaSvg("book")}</span><span class="jn">교과서</span></a></nav>`;
+  const jump = `<nav class="jump7 n4" aria-label="영역 바로 찾기">${A.map(a => `<button type="button" class="jp ${tone(a.id)}" data-vajump="${esc(a.id)}"><span class="jic">${areaIcon(a)}</span><span class="jn">${esc(a.short || a.name)}</span></button>`).join("")}</nav>`;
   const tiles = A.map(a => areaToc("a", a, WIDE.matches || a.id === openA)).join("");
-  const nDone = s ? s.chapters.filter(c => c.status === "done").length : 0, nx = s && s.chapters.find(c => c.status === "open");
-  const sim = s ? `<a class="li simc" href="#a/sum"><span class="lic t1">${vaSvg("heart")}</span><div class="tx"><b>${esc((s.partner || {}).name || "")}${(s.partner || {}).name ? "과의 이야기" : esc(s.title)}</b><span>${nDone}/${s.chapters.length}장${nx ? ` · 다음 ${nx.n}장 「${esc(nx.title)}」` : " · 다 했어요"}</span>
-      <span class="segs" aria-hidden="true">${s.chapters.map(c => `<i class="${c.status === "done" ? "d" : c.status === "open" ? "n" : ""}"></i>`).join("")}</span></div><span class="go" aria-hidden="true">›</span></a>`
-    : storyT() ? `<a class="li simc" href="#a/sum"><span class="lic t1">${vaSvg("heart")}</span><div class="tx"><b>썸 시뮬</b><span>같은 사람과 이어지는 이야기 ${storyT().chapters.length}장 · 마지막은 종합시험</span></div><span class="go" aria-hidden="true">›</span></a>` : "";
-  const real = `<a class="li" href="#a/real"><span class="lic">${vaSvg("flag")}</span><div class="tx"><b>이번 주 실전</b><span>${mineReal.length ? `${mineReal.length}개 정함 · ${mineReal.filter(r => r.status !== "planned").length}개 복기` : w.rest ? "이번 주는 쉬어요" : "아직 안 정했어요"} · ${esc(weekRange())}</span></div><span class="go" aria-hidden="true">›</span></a>`;
   const voice = waitV ? `<a class="li" href="#a/voice/${esc(waitV.id)}"><span class="lic">${vaSvg("mic")}</span><div class="tx"><b>음성 결산 기다림 · ${esc(waitV.code)}</b><span>${esc(waitV.title)} · 결산 글을 가져오면 채점해요</span></div><span class="go" aria-hidden="true">›</span></a>` : "";
-  return `<div class="two home7"><div class="stack">${today}${jump}${quick7("a").replace("📝 풀기", "풀기").replace(">★ 내 것<", ">내 것<")}
+  return `<div class="stack train8">${trainBar("skill")}<div class="two home7"><div class="stack">${today}${trainTools()}${jump}
     <section class="stack tight"><h2 class="sec-t">네 영역</h2><div class="tiles toc7">${tiles}</div></section>
-    ${libTeaser("a")}
-    <section class="stack tight"><h2 class="sec-t">이어 가기</h2><div class="card list grp">${voice}${sim}${real}</div></section>
-    </div><aside class="side stack">${aSide()}</aside></div>`;
+    ${voice ? `<section class="stack tight"><h2 class="sec-t">이어 가기</h2><div class="card list grp">${voice}</div></section>` : ""}
+    </div><aside class="side stack">${aSide()}</aside></div></div>`;
 }
 function aSide(){
   if (!WIDE.matches) return "";

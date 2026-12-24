@@ -602,7 +602,7 @@ function mockView(v, id){
 const NAV7 = { "": "훈련", sit: "상황", dir: "기술", wiki: "위키", p: "연습", lib: "상황", mock: "모의고사", fav: "내 것", score: "체득", book: "교과서", plan: "상의", real: "실전", log: "기록", sum: "썸 시뮬", gym: "훈련장", voice: "음성", prep: "이야기", mind: "마음 읽기", act: "행동 연습" };
 function navBack7(v){
   const pv = (history.state || {}).brPrev; if (!pv || pv === location.hash || !/^#[ab](\/|$)/.test(pv)) return null;
-  const a = decodeURIComponent(pv.slice(1)).split("/"), r = v3Route(a), n = r.sub === "" && a[0] === "b" ? "이야기" : NAV7[r.sub] || "이전";
+  const a = decodeURIComponent(pv.slice(1)).split("/"), r = v3Route(a), n = r.sub === "" && a[0] === "b" ? "이야기" : r.sub === "lib" && a[0] === "a" ? "상황별" : NAV7[r.sub] || "이전";
   return [pv, n];
 }
 

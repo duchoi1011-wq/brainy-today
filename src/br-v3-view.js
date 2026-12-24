@@ -18,9 +18,11 @@ function noScore(p, items){
 function v3Head(r){
   const H = document.getElementById("hd"), v = r.v, p = r.pid && PLAYS[r.pid];
   let left;
-  if (p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id) || r.sub === "mock" || r.sub === "score" || r.sub === "fav" || r.sub === "act" || r.sub === "mind") {
+  const aTop = v === "a" && !p && (r.sub === "fav" || (r.sub === "mock" && !r.id7));   /* 8판 A — 아래 탭 화면(모의고사 · 내 것)은 ← 없이 */
+  const aSub = v === "a" && !p && ((r.sub === "wiki" && !r.wid) || (r.sub === "book" && !r.uid) || r.sub === "sum");   /* 탭에서 빠진 위키 · 교과서 · 썸 시뮬은 훈련 안 화면 — ← 훈련 */
+  if (!aTop && (aSub || p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id) || r.sub === "mock" || r.sub === "score" || r.sub === "fav" || r.sub === "act" || r.sub === "mind")) {
     const dd = r.sub === "dir" && dirOf(r.did), nb = !p && navBack7(v);   /* 7판 — 연습 화면은 6판대로 고른 기술로 · — 들어온 화면이 있으면 「← 그 화면」 = 뒤로(그 자리 · 쓰던 글 · 위치 그대로) */
-    const back = nb ? nb : r.sub === "mind" ? (r.id7 ? ["#" + v + "/mind", "마음 읽기"] : ["#" + v, "훈련"]) : r.sub === "act" ? ["#" + v, "훈련"] : r.sub === "mock" ? (r.id7 ? ["#" + v + "/mock", "모의고사"] : ["#" + v, "훈련"]) : r.sub === "score" ? (r.id7 ? ["#" + v + "/score", "체득"] : ["#" + v, "훈련"]) : r.sub === "fav" ? ["#" + v, "훈련"] : p && p.sit && p.wsel ? ["#" + v + "/dir/" + encodeURIComponent(p.wsel), "기술"] : p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? (r.sw && dirOfWiki(wikiOf(r.sw)) ? ["#" + v + "/dir/" + encodeURIComponent(dirOfWiki(wikiOf(r.sw)).id), "기술"] : ["#" + v + "/lib", "상황"]) : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
+    const back = nb ? nb : aSub ? ["#a", "훈련"] : r.sub === "mind" ? (r.id7 ? ["#" + v + "/mind", "마음 읽기"] : ["#" + v, "훈련"]) : r.sub === "act" ? ["#" + v, "훈련"] : r.sub === "mock" ? (r.id7 ? ["#" + v + "/mock", "모의고사"] : ["#" + v, "훈련"]) : r.sub === "score" ? (r.id7 ? ["#" + v + "/score", "체득"] : ["#" + v, "훈련"]) : r.sub === "fav" ? ["#" + v, "훈련"] : p && p.sit && p.wsel ? ["#" + v + "/dir/" + encodeURIComponent(p.wsel), "기술"] : p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? (r.sw && dirOfWiki(wikiOf(r.sw)) ? ["#" + v + "/dir/" + encodeURIComponent(dirOfWiki(wikiOf(r.sw)).id), "기술"] : ["#" + v + "/lib", v === "a" ? "상황별" : "상황"]) : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
       : dd ? (v === "a" ? ["#a/plan/" + dd.area, (areaOf(dd.area) || {}).name || "영역"] : ["#b/gym", "훈련장"]) : r.sub === "plan" ? ["#a", "훈련"] : r.sub === "book" ? ["#" + v + "/book", "교과서"] : ["#b", "이야기"];
     left = `<a class="back" href="${esc(back[0])}"${nb ? " data-v7back" : ""} aria-label="${back[1]}로 돌아가기">← ${back[1]}</a><div class="brand"></div>`;
   } else left = `<div class="brand"><h1><span class="logo" aria-hidden="true">큰</span>큰바위 훈련기</h1></div>`;
@@ -30,7 +32,19 @@ function v3Head(r){
     <button type="button" class="mic" data-v3sheet="voice" aria-label="음성 훈련문 만들기 (ChatGPT · Claude)"><span aria-hidden="true">🎙</span><span class="mic-t">음성</span></button>
     <a class="iconbtn" href="#settings" aria-label="설정 · 내보내기" title="설정 · 내보내기" style="text-decoration:none">⋯</a>`;
 }
+/* 8판 A 아래 탭 — 훈련(능력별 · 상황별 · 위키 · 교과서 · 썸 시뮬 · 연습 화면 모두) · 모의고사 · 실전 · 내 것 · 기록. B 는 그대로 */
+const A8TABS = [["", "✦", "훈련"], ["mock", "✎", "모의고사"], ["real", "⚑", "실전"], ["fav", "★", "내 것"], ["log", "≡", "기록"]];
+function a8Tab(r){
+  const p = r.pid && PLAYS[r.pid];
+  if (p) return p.mock ? "mock" : "";
+  return r.sub === "mock" ? "mock" : r.sub === "real" ? "real" : r.sub === "fav" ? "fav" : r.sub === "log" || r.sub === "voice" ? "log" : "";
+}
 function v3Tabs(r){
+  if (r.v === "a") {
+    const cur = a8Tab(r), live = typeof mockList === "function" && mockList().some(m => m.qs.some(q => !q.pid && !q.skip));
+    document.getElementById("tabbar").innerHTML = A8TABS.map(([k, ic, n]) => `<a href="#a${k ? "/" + k : ""}" data-t="${k || "train"}" class="${cur === k ? "on" : ""}"${cur === k ? ' aria-current="page"' : ""}><span aria-hidden="true">${ic}</span>${n}${k === "mock" && live ? `<i class="tnew" role="img" aria-label="풀던 것 있음"></i>` : ""}</a>`).join("");
+    return;
+  }
   const v = r.v, T = v === "a" ? [["", "✦", "훈련"], ["lib", "☰", "상황"], ["sum", "♡", "썸 시뮬"], ["real", "⚑", "실전"], ["wiki", "▤", "위키"], ["log", "≡", "기록"]]
     : [["", "♡", "이야기"], ["lib", "☰", "상황"], ["gym", "✦", "훈련장"], ["real", "⚑", "실전"], ["wiki", "▤", "위키"], ["log", "≡", "기록"]];
   const p = r.pid && PLAYS[r.pid];

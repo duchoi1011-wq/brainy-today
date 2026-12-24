@@ -292,7 +292,7 @@ function judgeSubmit(p){
 }
 
 /* ── 화면 — 라이브러리 · 상황 ── */
-const lf = () => Object.assign({ area: "", lv: "", src: "", q: "" }, lsGet("br.v4lib", {}) || {});
+const lf = () => Object.assign({ area: "", lv: "", src: "", q: "", sk: "" }, lsGet("br.v4lib", {}) || {});
 function libTeaser(v){
   const A = sitAll(); if (!A.length) return "";
   const W = weakSits();
@@ -302,32 +302,40 @@ function libTeaser(v){
     ${W.length ? `<button type="button" class="pickcard" data-v4rev><span class="n" aria-hidden="true">↺</span><span class="tx"><b>약한 것 복습 · ${W.length}개</b><span>${esc(W[0].x.title)} — ${esc(W[0].why)}</span></span><span class="go" aria-hidden="true">›</span></button>` : ""}</section>`;
 }
 function libView(v, r){
-  const F = lf(), cat = r.cat && CATS4.some(c => c[0] === r.cat) ? r.cat : "", q = nq(F.q), A = sitAll();
-  const pass = (x, skip) => (skip === "cat" || !cat || x.category === cat) && (skip === "area" || !F.area || sitAreas(x).includes(F.area)) && (skip === "lv" || !F.lv || x.level === +F.lv) && (skip === "src" || !F.src || sitSrcs(x).includes(F.src)) && (!q || sitHay(x).includes(q));
+  const F = lf(), cat = r.cat && CATS4.some(c => c[0] === r.cat) ? r.cat : "", q = nq(F.q), A = sitAll(), a8 = v === "a", sk = a8 && wikiOf(F.sk) ? F.sk : "";
+  if (a8) lsPut("br.a8lib", cat);   /* 8판 — 능력별 갔다 상황별로 오면 이 분류 그대로 */
+  const pass = (x, skip) => (skip === "sk" || !sk || (x.skills || []).includes(sk)) && (skip === "cat" || !cat || x.category === cat) && (skip === "area" || !F.area || sitAreas(x).includes(F.area)) && (skip === "lv" || !F.lv || x.level === +F.lv) && (skip === "src" || !F.src || sitSrcs(x).includes(F.src)) && (!q || sitHay(x).includes(q));
   const L = A.filter(x => pass(x)).sort((a, b) => (b.der ? 0 : 1) - (a.der ? 0 : 1) || a.level - b.level);
   const cnt = (k, f) => A.filter(x => pass(x, k) && f(x)).length;
   const G = srcGroups(), srcs = G.map(g => g.n), vids = G.filter(g => g.vid).map(g => g.n);   /* 출처 묶음 전부 — 영상 채널(하랏 · 분석좌 …)이 앞 */
   const chip = (k, val, name, n) => `<button type="button" class="chip${F[k] === val ? " on" : ""}" aria-pressed="${F[k] === val}" data-v4f="${k}" data-v4val="${esc(val)}" title="${esc(name)}">${k === "src" && vids.includes(val) ? "▶ " : ""}${esc(name)} <span class="num">${n}</span></button>`;
   const W = weakSits(), cur = A.filter(x => !x.der).length;
-  return `<div class="stack"><div class="row"><h2 class="lead">상황별 연습</h2><span class="sp"></span><span class="tiny muted">${cur ? `자료 ${cur}` : "기본 장면"} · 전체 ${A.length}</span></div>
-    <p class="sub">상황을 고르면 → 자료 속 기술(원리 · 예문 · 출처) → 연습 방법 → 바로 실습. 기록이 상황마다 쌓여요.</p>
+  /* 8판 A — 이 상황들에 쓰는 기술(소통 · 사회성 · 유머 · 바디랭귀지 섞임)을 골라 그 기술로 두루 연습. 많이 쓰는 순 10개 + 고른 것 */
+  const SK = a8 ? (() => { const m = {}; A.filter(x => pass(x, "sk")).forEach(x => (x.skills || []).forEach(k => { if (wikiOf(k)) m[k] = (m[k] || 0) + 1; })); return Object.entries(m).sort((x, y) => y[1] - x[1]); })() : [];
+  const skChip = ([k, n]) => `<button type="button" class="chip ${tone((wikiOf(k) || {}).area)}${sk === k ? " on" : ""}" aria-pressed="${sk === k}" data-v4f="sk" data-v4val="${esc(k)}" title="${esc(wikiOf(k).name)}">${esc(wikiOf(k).name.split(" — ")[0])} <span class="num">${n}</span></button>`;
+  const skRow = SK.length ? `<div class="chips skrow" role="group" aria-label="이 상황들에 쓰는 기술 — 골라서 그 기술로 연습"><span class="tiny muted">쓰는 기술</span>${SK.slice(0, 10).map(skChip).join("")}${sk && !SK.slice(0, 10).some(o => o[0] === sk) ? skChip(SK.find(o => o[0] === sk) || [sk, 0]) : ""}</div>` : "";
+  const head = a8 ? `<div class="row"><span class="tiny muted">${cur ? `자료 ${cur}` : "기본 장면"} · 전체 ${A.length}</span></div>
+    <p class="sub">상황을 고르면 그 장면에 쓰는 기술 여럿 중 하나를 골라 바로 답해요 — 아래 「쓰는 기술」을 누르면 그 기술이 나오는 상황만 모여요.</p>`
+    : `<div class="row"><h2 class="lead">상황별 연습</h2><span class="sp"></span><span class="tiny muted">${cur ? `자료 ${cur}` : "기본 장면"} · 전체 ${A.length}</span></div>
+    <p class="sub">상황을 고르면 → 자료 속 기술(원리 · 예문 · 출처) → 연습 방법 → 바로 실습. 기록이 상황마다 쌓여요.</p>`;
+  return `${a8 ? `<div class="stack train8">${trainBar("sit")}${trainTools()}` : ""}<div class="stack">${head}
     ${cur ? "" : `<p class="tiny muted">상황별 자료(카톡 앞 대화 · 첫 말 · 예문)는 준비 중이에요 — 지금은 기술마다 있는 기본 장면이에요. 자료가 오면 저절로 바뀌어요.</p>`}
     <div class="libcats big" role="group" aria-label="상황 분류"><a class="lcat${cat ? "" : " on"}" href="#${v}/lib"${cat ? "" : ' aria-current="true"'}><span aria-hidden="true">✦</span><b>전체</b><span class="num tiny">${cnt("cat", () => true)}</span></a>${CATS4.map(([c, ic]) => { const n = cnt("cat", x => x.category === c);
       return `<a class="lcat${cat === c ? " on" : ""}${n ? "" : " off"}" href="#${v}/lib/${encodeURIComponent(c)}"${cat === c ? ' aria-current="true"' : ""}><span aria-hidden="true">${ic}</span><b>${esc(c)}</b><span class="num tiny">${n}</span></a>`; }).join("")}</div>
     <input class="in" type="search" id="v4-q" placeholder="찾기 — 예: 이름 붙이기, 답장, 거절, 콜백, 하랏, 분석좌" value="${esc(F.q)}" aria-label="상황 찾기 — 제목 · 상황 · 앞 대화 · 기술 · 출처">
-    ${vids.length ? `<div class="chips srcrow" role="group" aria-label="영상 자료로 고르기"><span class="tiny muted">영상 자료</span>${vids.map(n => chip("src", n, n, cnt("src", x => sitSrcs(x).includes(n)))).join("")}${F.src && !vids.includes(F.src) ? chip("src", F.src, F.src, cnt("src", x => sitSrcs(x).includes(F.src))) : ""}</div>` : ""}
+    ${skRow}${vids.length ? `<div class="chips srcrow" role="group" aria-label="영상 자료로 고르기"><span class="tiny muted">영상 자료</span>${vids.map(n => chip("src", n, n, cnt("src", x => sitSrcs(x).includes(n)))).join("")}${F.src && !vids.includes(F.src) ? chip("src", F.src, F.src, cnt("src", x => sitSrcs(x).includes(F.src))) : ""}</div>` : ""}
     <details class="more"${F.area || F.lv || (F.src && !vids.includes(F.src)) ? " open" : ""}><summary>거르기 — 영역 · 난도 · 자료 전체 ${srcs.length}곳${F.area || F.lv || F.src ? " (켜짐)" : ""}</summary><div class="stack tight">
       <div class="chips" role="group" aria-label="영역">${chip("area", "", "모든 영역", cnt("area", () => true))}${areas().map(a => chip("area", a.id, a.name, cnt("area", x => sitAreas(x).includes(a.id)))).join("")}</div>
       <div class="chips" role="group" aria-label="난도">${chip("lv", "", "모든 난도", cnt("lv", () => true))}${[1, 2, 3].map(n => chip("lv", String(n), "●".repeat(n) + "○".repeat(3 - n), cnt("lv", x => x.level === n))).join("")}</div>
       ${srcs.length ? `<div class="chips srcall" role="group" aria-label="자료 — 출처 ${srcs.length}곳">${chip("src", "", "모든 자료", cnt("src", () => true))}${srcs.map(n => chip("src", n, n, cnt("src", x => sitSrcs(x).includes(n)))).join("")}</div>` : ""}</div></details>
-    ${F.area ? `<p class="tiny muted">영역은 상황에 붙은 기술 모두로 걸러요 — 여러 영역을 섞은 상황은 각 영역에 한 번씩 보여요.</p>` : ""}<p class="tiny muted">${L.length}개${!L.length ? ` — ${q ? "찾는 말을 바꾸거나 " : ""}${F.area || F.lv || F.src ? "거르기를 풀거나 " : ""}「전체」로 봐요 <button type="button" class="btn sm" data-v4reset>거르기 풀기</button>` : ""}</p>
+    ${F.area ? `<p class="tiny muted">영역은 상황에 붙은 기술 모두로 걸러요 — 여러 영역을 섞은 상황은 각 영역에 한 번씩 보여요.</p>` : ""}<p class="tiny muted">${L.length}개${sk ? ` · 「${esc(wikiOf(sk).name.split(" — ")[0])}」 기술로 연습해요` : ""}${!L.length ? ` — ${q ? "찾는 말을 바꾸거나 " : ""}${F.area || F.lv || F.src || sk ? "거르기를 풀거나 " : ""}「전체」로 봐요 <button type="button" class="btn sm" data-v4reset>거르기 풀기</button>` : ""}</p>
     ${W.length && !cat && !q ? `<section class="card stack tight"><h3 class="sec-t">↺ 틀리거나 약한 것 복습 <span class="tiny muted">힌트 없이 다시</span></h3>${W.map(o => `<button type="button" class="pickcard" data-v4go="${esc(o.x.id)}" data-v4mode="write" data-v4review><span class="n" aria-hidden="true">${catIcon(o.x.category)}</span><span class="tx"><b>${esc(o.x.title)}</b><span>${esc(o.why)}</span></span><span class="go" aria-hidden="true">▶</span></button>`).join("")}</section>` : ""}
-    <div class="sitlist">${L.slice(0, 80).map(x => sitCard(v, x)).join("")}</div>${L.length > 80 ? `<p class="tiny muted">80개까지 보여요 — 찾기로 좁혀요</p>` : ""}</div>`;
+    <div class="sitlist">${L.slice(0, 80).map(x => sitCard(v, x, sk)).join("")}</div>${L.length > 80 ? `<p class="tiny muted">80개까지 보여요 — 찾기로 좁혀요</p>` : ""}</div>${a8 ? "</div>" : ""}`;
 }
 function sitCard(v, x, wid){
   const s = sitStats(x.id), w = wikiOf(wid && x.skills.includes(wid) ? wid : x.skills[0]);
   return `<a class="sitc ${tone(sitArea(x))}" href="#${v}/sit/${encodeURIComponent(x.id)}${wid && x.skills.includes(wid) ? "/" + encodeURIComponent(wid) : ""}"><span class="sic" aria-hidden="true">${catIcon(x.category)}</span><span class="tx"><b>${esc(x.title)}</b>
-    <span class="small">${esc(sitGoal(x, wid && x.skills.includes(wid) ? wid : "") || x.context)}</span><span class="tiny muted">${esc(x.category)} · ${dots(x.level)} · ${esc(w ? w.name : "")}${x.der ? " · 기본 장면" : ""}${sitSrcs(x).length ? " · " + esc(sitSrcs(x).slice(0, 2).join(" · ")) : ""}</span>
+    <span class="small">${esc(sitGoal(x, wid && x.skills.includes(wid) ? wid : "") || x.context)}</span><span class="tiny muted">${esc(x.category)} · ${dots(x.level)} · ${esc(w ? w.name : "")}${v === "a" && (x.skills || []).filter(wikiOf).length > 1 ? ` · 기술 ${x.skills.filter(wikiOf).length}개 중 골라` : ""}${x.der ? " · 기본 장면" : ""}${sitSrcs(x).length ? " · " + esc(sitSrcs(x).slice(0, 2).join(" · ")) : ""}</span>
     <span class="tiny ${s.n ? "" : "muted"}">${x.stage ? `<span class="pill dash">${STAGE5[x.stage]}</span> ` : ""}${x.legacy ? `<span class="pill dash">${esc(x.legacy)}</span> ` : ""}${s.live ? "하는 중 · " : ""}${s.n ? `기록 ${s.n}번${s.solo != null ? ` · 혼자 ${s.solo}%` : ""}${s.aid != null ? ` · 도움 ${s.aid}%` : ""}` : "처음"}</span></span><span class="go" aria-hidden="true">›</span></a>`;
 }
 const STAGE5 = { learn: "배우기", check: "새 문제", play: "상황극" };
