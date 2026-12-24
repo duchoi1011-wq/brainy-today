@@ -404,7 +404,7 @@ function rebuild(){
 const DOMKEY = "chewha-vocab-domain";
 const ADDCATKEY = "chewha-vocab-addcat";   // 고른 「넣을 분야」 — 이 기기에만 기억
 let TERMS = ALL, CATS = [];
-function setDomain(d){
+function setDomain(d, keep = true){   // keep=false — 주소로 잠깐 옮길 때(#list?term=) 이 기기에 고른 단어장은 그대로 둔다
   d = { "브랜드·상품 페이지": "브랜드·상품", "스킬·MCP": "스킬" }[d] || d;
   S.domain = DOMAINS[d] ? d : "학습 단어장";
   if (S.domain !== "외국어 단어장") S.general = S.domain;
@@ -412,7 +412,7 @@ function setDomain(d){
   TERMS = ALL.filter(t => t.dom === S.domain);
   CATS = DOMAINS[S.domain].filter(c => TERMS.some(t => t.cat === c));
   S.listCat = "all"; S.detail = null; S.pick = new Set(); S.batch = null; S.fieldCat = ""; S.fieldMode = ""; S.qCat = "all"; S.qIdx = 0; S.qFlip = false;
-  try { localStorage.setItem(DOMKEY, S.domain); } catch(e) {}
+  if (keep) { try { localStorage.setItem(DOMKEY, S.domain); } catch(e) {} }
 }
 const epOf = t => t.ep ? "EP " + esc(t.ep) : "볼트 단어장";
 const defHtml = t => rich(t.def);   // 소리 고리·그림은 「매개법 보기」 칸(vocab-mnem.js)에 따로
@@ -997,7 +997,8 @@ function listItems(){
   const q = S.listQ.trim().toLowerCase(), cat = S.listCat;
   const pool = cat === "fix" ? fixList() : cat === "first" ? firstList() : PRIORITY_LABEL[cat]
     ? priorityTerms(cat) : TERMS.filter(t => cat === "all" || t.cat === cat);
-  return pool.filter(t => !q || (t.term + " " + t.def + " " + reqOf(t.id)).toLowerCase().includes(q)).sort(priFirst);
+  const k = normTerm(S.listQ).toLowerCase(), ex = t => k && normTerm(t.term).toLowerCase() === k ? 1 : 0;   // 찾는 말과 똑같은 단어가 맨 위
+  return pool.filter(t => !q || (t.term + " " + t.def + " " + reqOf(t.id)).toLowerCase().includes(q)).sort((a, b) => ex(b) - ex(a) || priFirst(a, b));
 }
 function listRows(){
   const items = listItems();
@@ -1216,7 +1217,68 @@ document.addEventListener("input", e => {
   if (e.target.id === "listQ") { rememberFolds(); S.listQ = e.target.value; document.getElementById("listOut").innerHTML = listRows(); }
 });
 /* 입력 중 미뤄 둔 화면 갱신은 다음 버튼 동작 때 함께 반영한다 (focusout에서 다시 그리면 누르려던 버튼이 바뀌어 클릭이 사라짐) */
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); if (S.jump && view() === "list") showDetail(false); S.jump = false; });
+window.addEventListener("hashchange", () => {
+  const r = listRoute(), go = r ? listGo(r) : false;   // #list?term= · #list?area= — 같은 문서에서 다른 단어 주소로 · 뒤로 가기도
+  render(); window.scrollTo(0, 0); if ((S.jump || go) && view() === "list") showDetail(false); S.jump = false;
+});
+/* 다른 앱에서 단어 하나로 바로 오기 (2026-12-25) — ../vocab/#list?term=<encodeURIComponent(말)> · #list?area=learn
+   term: 직전에 고른 단어장(스킬 · 외국어 …) · 분야 칩 · 검색어와 상관없이 그 말이 있는 단어장 「전체」에서 그 말로 찾고 그 줄을 펼친다(뜻이 바로 보이게).
+     여러 단어장에 있으면 학습 단어장 → 지금 단어장 → 단어장 순서. 똑같은 이름이 없으면 「A · B」「이름 (영문)」의 한 조각이 같은 것.
+     첫 자료가 아직 안 왔으면 학습 단어장 전체에서 그 말로 찾아 두고, 자료가 오면 다시 찾는다.
+     찾아 펼쳤어도 서버 자료(볼트 단어 · 올린 단어)가 다 올 때까지는 다시 대조해 더 맞는 줄(다른 단어장 · 똑같은 이름)로 옮긴다.
+     그새 펼침을 접거나 다른 줄을 펼치거나 검색 칸 · 칩 · 단어장 · 주소를 건드렸으면 다시 하지 않는다. 기기에만 저장(local)이면 그 자료를 읽은 뒤 한 번.
+   area=learn: 학습 단어장 전체 — 분야 칩 · 검색어 없이.
+   주소는 그대로 둔다(새로고침 · 뒤로 가기에 같은 화면). 이 기기에 고른 단어장(DOMKEY)은 덮지 않는다. 옛 ?word=<말>#list 도 같은 길 */
+const AREA = { learn: "학습 단어장" };
+let LIST_GO = null, LIST_MAIN = false;
+const listDone = () => mode === "local" || (LIST_MAIN && addReady);   // 더 올 자료가 없음 — 다시 대조할 일 없음
+function normTerm(s){ return String(s == null ? "" : s).normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120); }
+function listRoute(){
+  const h = String(location.hash || ""), i = h.indexOf("?");
+  if (view() !== "list" || i < 0) return null;
+  let p; try { p = new URLSearchParams(h.slice(i + 1)); } catch (e) { return null; }
+  const term = normTerm(p.get("term"));
+  if (term) return { term };
+  const a = String(p.get("area") || "").trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(AREA, a) ? { area: AREA[a] } : null;
+}
+function termHit(q){
+  const k = normTerm(q).toLowerCase(); if (!k) return null;
+  const order = Object.keys(DOMAINS), rank = t => t.dom === "학습 단어장" ? -2 : t.dom === S.domain ? -1 : order.indexOf(t.dom);
+  const pick = a => a.length ? a.slice().sort((x, y) => rank(x) - rank(y))[0] : null;
+  return pick(ALL.filter(t => normTerm(t.term).toLowerCase() === k))
+    || pick(ALL.filter(t => tokens(String(t.term || "")).some(x => normTerm(x).toLowerCase() === k)));
+}
+/* 고른 단어가 있으면 true(펼친 줄로 올려야 함) */
+function listGo(r){
+  const ae = document.activeElement; if (ae && ae.id === "listQ") ae.blur();   // 검색 칸에 커서가 있으면 render 가 목록만 바꿔 단어장 칸이 옛것으로 남는다
+  if (r.area) {
+    LIST_GO = null;
+    if (S.domain !== r.area) setDomain(r.area, false);
+    S.listCat = "all"; S.listQ = ""; S.detail = null;
+    return false;
+  }
+  const t = termHit(r.term);
+  if (t) {
+    if (t.dom !== S.domain) setDomain(t.dom, false);
+    S.listCat = "all"; S.listQ = r.term; S.detail = t.id;
+  } else {
+    if (S.domain !== "학습 단어장") setDomain("학습 단어장", false);
+    S.listCat = "all"; S.listQ = r.term; S.detail = null;
+  }
+  LIST_GO = listDone() ? null : { term: r.term, hash: location.hash, dom: S.domain, detail: S.detail };
+  return !!t;
+}
+/* 자료(볼트 단어 · 올린 단어)가 새로 오면 주소 단어를 다시 찾는다 — 못 찾았던 말은 펼치고, 펼친 말도 더 맞는 줄이 생기면 그리로.
+   사용자가 손댄 흔적(주소 · 단어장 · 검색어 · 칩 · 펼친 줄 · 검색 칸 커서)이 있으면 그만. final — 서버 자료까지 다 옴(이번이 마지막 대조) */
+function listRetry(final){
+  const g = LIST_GO; if (!g) return;
+  const ae = document.activeElement;
+  if (view() !== "list" || location.hash !== g.hash || S.domain !== g.dom || S.listQ !== g.term || S.listCat !== "all" || S.detail !== g.detail || (ae && ae.id === "listQ")) { LIST_GO = null; return; }
+  const t = termHit(g.term);
+  if (t && t.id !== g.detail) { listGo({ term: g.term }); render(); showDetail(false); }
+  if (final) LIST_GO = null;
+}
 /* 펼친 단어(#detail)와 그 줄을 고정 머리말 바로 밑으로 — 폰에서도 밑 탭바·고른 바에 가리지 않게 위쪽에 둔다 */
 function showDetail(smooth = true){
   const det = document.getElementById("detail"); if (!det) return;
@@ -1234,22 +1296,24 @@ async function init(){
   const qs = new URLSearchParams(location.search);   // 광고·강의 실습 교과서의 「단어장에서 익히기 →」(?tv=1&c=<과정>#lec) — 학습 단어장 그 과정으로
   if (qs.get("tv")) { d0 = "학습 단어장"; LEC_GO = qs.get("c") || ""; history.replaceState(null, "", location.pathname + location.hash); }
   if (qs.get("dom") && DOMAINS[qs.get("dom")]) d0 = qs.get("dom");
-  if (qs.has("word")) d0 = "학습 단어장";
+  if (qs.has("word") && view() !== "list") d0 = "학습 단어장";
   setDomain(d0);
-  if (qs.has("word") && view() === "list") S.listQ = qs.get("word");
+  const r0 = listRoute() || (qs.has("word") && view() === "list" && normTerm(qs.get("word")) ? { term: normTerm(qs.get("word")) } : null);
+  const go0 = r0 ? listGo(r0) : false;
   if (qs.get("fix")) {
     FIX_GO = { id: qs.get("fix"), del: qs.get("do") === "del", note: qs.get("n") === "1" ? fixNote(qs.get("fix")) : "" };
     ["fix", "do", "n", "note"].forEach(k => qs.delete(k));
     history.replaceState(null, "", location.pathname + (qs.toString() ? "?" + qs : "") + location.hash);   /* 새로고침해도 다시 열지 않게 */
   }
   render();
+  if (go0) showDetail(false);
   const c = window.claude;
   if (typeof loadRvPrefLocal === "function") loadRvPrefLocal();
   if (typeof loadVfLocal === "function") loadVfLocal();
-  if (!c?.use) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; vfReady = true; sampleChecked = true; render(); return; }
+  if (!c?.use) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; vfReady = true; sampleChecked = true; render(); listRetry(true); return; }
   c.use("sample").then(s => { sample = s; sampleChecked = true; render(); }).catch(() => { sampleChecked = true; render(); });
   db = await c.use("db").catch(() => null);
-  if (!db) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; vfReady = true; render(); return; }
+  if (!db) { mode = "local"; loadLocal(); loadCtxLocal(); ctxReady = true; rvPrefReady = true; vfReady = true; render(); listRetry(true); return; }
   NX.marks(d => { VPRIO = d; render(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js · 같은 순위 안 순서에만 · priFirst)
   db.doc("vo.marks/rvset").onSnapshot(s => {
     if (!s.metadata?.fromCache) rvPrefReady = true;
@@ -1270,10 +1334,12 @@ async function init(){
     FOREIGN = Array.isArray(v.foreign) ? v.foreign : FOREIGN;
     rebuild();
     render();
+    if (!s.metadata?.fromCache) LIST_MAIN = true;
+    listRetry(LIST_MAIN && addReady);
     fixGo(!s.metadata?.fromCache && addReady);
   }, () => {});
   db.doc("pl.data/img").onSnapshot(s => { const v = s.exists ? s.data() : null; MIMG = v?.img || {}; render(); }, () => {});   // 매개 그림 — 궁전 앱과 같은 문서
-  db.doc("vo.marks/add").onSnapshot(s => { if (!s.metadata?.fromCache) addReady = true; const v = s.exists ? s.data() : null; if (v) { ADD = readAdd(v); rebuild(); render(); } fixGo(false); }, () => {});
+  db.doc("vo.marks/add").onSnapshot(s => { if (!s.metadata?.fromCache) addReady = true; const v = s.exists ? s.data() : null; if (v) { ADD = readAdd(v); rebuild(); render(); } listRetry(LIST_MAIN && addReady); fixGo(false); }, () => {});
   db.collection("pl.edit").onSnapshot(q => {
     VOEDIT_DOCS = Object.fromEntries(q.docs.filter(d => d.data()?.kind === "vocab-table").map(d => [d.id, d.data()]));
     if (["review", "list", "field", "stage"].includes(view())) render();
