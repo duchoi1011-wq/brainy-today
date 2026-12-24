@@ -10,6 +10,7 @@
    13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장
    19~24 3판 · 25 종합시험 공통 채점표 · 시험 중 도움 없음 · 26 점수 범위 · 근거 · 27 음성 잠금 · 이중 합산 · 번호 막기 · 28 음성 맥락 · 개인정보 · 새 탭 · 29 교과서 ### · 30 주간 근거
    74 7판 좋은 답 ★ (br.fav/g_<키> · main 안 덮음 · 해설 별 · 시험 잠금)
+   82 반응 크기 맞추기(작은 어긋남은 넘기고 진짜 잘못은 사과) — 원칙 줄 · 웃음표 · 침묵 단정 금지 · 외모 · 친한 장난 자동 잘못 아님 · 질문 0개 만점 · 일상 피곤 줄 · 슬픔과 분리 · 채점 · 다른 답 · 코칭 · 마음 첨삭 요청 · 조립본 = 원본 · 공개 글에 비공개 사례 없음
    75 세 분류(술자리 · 낯선 사람 · 안 친한 사이) 칩 · 개수 · 그림 · 거르기 · 상황 화면 · 대면 채점 · 기술 연습 · 회식 짐작
    32~37 4판: 예전 장면 맥락 · 이어지는 턴 내 답 · 상황 라이브러리 거르기 · 카톡 직접 · 방법별 동작(판단 · 반복 · 전화 · 복습) · 음성 상황 맥락
    38~40 4판 고침: 대면 몸짓 채점(직접 · 반복 · 연속 · 행동만) · 카톡/전화 항목 · 빈 채점표 · 기본 장면 AI 맥락 보존 · 자료 필터 전부 · 시점 링크
@@ -2219,7 +2220,7 @@ await test(76, "내 답 첨삭 — 채점과 같은 요청 · 원래 답 · 점�
 await test(77, "먼저 판단(회귀) — 장례 · 외모 · 거절 · 친한 사이 장난 장면마다 경고 줄 · 평범한 장면엔 없음 · 채점 · 장면 열기 · 결산 · 다른 답 · 음성 요청에 원칙", async () => {
   await fresh6({ hash: "#a/sit/p2/bl-p" }); await waitFor(`document.getElementById("v7-say")`, 8000, "p2");
   const r = await ev(`(() => { const P = t => ({ scene: { title: t, situation: t }, turns: [] }), n = t => judgeLines(P(t)).length - JUDGE7.length;
-    return { base: n("카페에서 처음 만난 사람과 날씨 얘기"), fun: n("친구 아버지 빈소에 조문을 갔다"), look: n("친구가 새 머리를 했는데 미용실에서 사고 났다고 한다"), dog: n("다들 저보고 강아지상이래요"), no: n("상대가 웃으며 오늘은 술 안 마실게요 한다"), tease: n("오랜 친구들 모임에서 서로 놀리는 중"), tired: n("세 시간 회의로 지쳤어요"),
+    return { base: n("카페에서 처음 만난 사람과 날씨 얘기"), fun: n("친구 아버지 빈소에 조문을 갔다"), look: n("친구가 새 머리를 했는데 미용실에서 사고 났다고 한다"), dog: n("다들 저보고 강아지상이래요"), no: n("상대가 웃으며 오늘은 술 안 마실게요 한다"), tease: n("오랜 친구들 모임에서 서로 놀리는 중"), tired: n("야근이 길어서 오늘 너무 피곤해요"),
       all: riskLines("빈소에서 새 머리 미용실 사고 얘기가 나오고, 술 안 마실게요 거절했는데 친구들이 장난으로 놀리는 중").length, head: JUDGE7[0] }; })()`);
   ok(r.base === 0 && r.fun === 1 && r.look === 1 && r.dog === 1 && r.no === 1 && r.tease === 1 && r.tired === 1 && r.all === 4, "위험 경고 줄: " + JSON.stringify(r));
   const c = await ev(`(() => { const L = t => riskLines(t), has = (t, re) => L(t).some(x => re.test(x));
@@ -2428,6 +2429,40 @@ await test(81, "8판 훈련 한 화면(2026-12-24 「합쳐보자」) — 능력
         const r = await P.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: w, height: h, scale: 1 } }); writeFileSync(join(process.env.BR_SHOT, `t8-${n}-${w}.png`), Buffer.from(r.data, "base64")); } }
     await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   }
+  noErrors();
+});
+
+await test(82, "반응 크기 맞추기(2026-12-24 · Codex 검수 보완, 예시는 꾸민 말) — 원칙 줄 · 웃음표 · 침묵 단정 금지 · 외모 · 친한 장난 자동 잘못 아님 · 질문 0개 만점 · 일상 피곤은 가볍게 · 진짜 슬픔엔 가볍게 줄 빠짐 · 채점 · 다른 답 · 코칭 · 마음 첨삭 요청 · 조립본 = 원본", async () => {
+  await fresh6({ hash: "#a/sit/p2/bl-p" }); await waitFor(`document.getElementById("v7-say")`, 8000, "p2");
+  const j = await ev(`JUDGE7.join("\\n")`);
+  ok(/반응 크기는 일의 크기에 맞춘다/.test(j) && /그냥 넘기/.test(j) && /진짜 잘못은 넘기지 않는다/.test(j) && /한 번 분명히 사과/.test(j) && /짧게 받고 끝내도 된다/.test(j), "원칙 줄(크기 · 사과 한 번): " + j.slice(-900));
+  /* ② 웃음표 · 침묵 · 표정 하나로 단정 말기 · 실제 피해 · 말로 드러낸 불편은 ㅎ가 있어도 책임 · 외모 · 친한 장난 자동 잘못 아님 */
+  ok(/웃음표\(ㅎ · ㅋ\) · 짧은 답 · 침묵 · 표정 하나만으로/.test(j) && /단정하지 않는다/.test(j) && /모호하면 사과 · 단정 대신/.test(j), "ㅎ · 침묵 · 표정 단정 금지 줄");
+  ok(/실제 피해가 있거나/.test(j) && /웃음표가 붙어 있어도 가볍게 넘기지 않는다/.test(j), "실제 피해 · 말로 드러낸 불편은 ㅎ가 있어도 책임");
+  ok(/외모 이야기 · 장난이 나왔다는 것만으로 잘못이 아니다/.test(j) && /서로 주고받는 친한 사이 장난/.test(j) && !/외모 언급 · 선 넘은/.test(j), "외모 · 친한 장난을 무조건 잘못으로");
+  ok(!/굳은 표정 · 침묵 · 「그건 좀…」/.test(j), "침묵 · 표정만으로 사과 요구가 남음");
+  /* ① 질문 생략 · 짧게 마무리 허용 · 질문 0개도 만점 · 가정 사과 항목으로 깎지 않음 */
+  ok(/질문은 많아야 하나/.test(j) && /질문 없이 짧게 공감하고 끝내도 충분하다/.test(j) && /질문 0개도 만점/.test(j) && /가정 항목으로 깎지 않는다/.test(j) && !/질문은 한 번에 하나/.test(j), "질문 생략 · 가정 사과 항목");
+  ok(JSON.parse(await ev(`JSON.stringify(JUDGE7.slice(-1))`))[0].includes("모범답 · 예문이 위와 어긋나"), "끝 줄(예문보다 원칙)이 맨 끝");
+  const r = await ev(`(() => { const L = t => riskLines(t); return { tired: L("상대가 야근이 길었다며 오늘 너무 피곤하다고 한다"), sad: L("친구가 투병 중이라 요즘 많이 힘들어"), grief: L("친구 아버지 빈소에 조문을 갔다"), base: L("카페에서 날씨 얘기"), hair: L("동료가 머리가 미용실에서 잘 나왔다며 어때요? 하고 묻는다"), tease: L("오랜 친구들 모임에서 서로 놀리며 웃는 중") }; })()`);
+  console.log("    경고 줄:", JSON.stringify(r).slice(0, 700));
+  ok(r.tired.length === 1 && /가볍게 받는다/.test(r.tired[0]) && /키우지 않는다/.test(r.tired[0]) && /질문 없이 끝내도 된다/.test(r.tired[0]) && !/곁에 있다/.test(r.tired[0]), "일상 피곤 줄(가볍게 · 질문 없이): " + JSON.stringify(r.tired));
+  ok(r.sad.length === 1 && /슬픔/.test(r.sad[0]) && !/가볍게 받는다/.test(r.sad[0]), "투병 · 힘듦이 가볍게 받기 줄과 섞임: " + JSON.stringify(r.sad));
+  ok(r.grief.length === 1 && /슬픔/.test(r.grief[0]) && !r.base.length, "빈소 · 평범한 장면: " + JSON.stringify([r.grief, r.base]));
+  ok(r.hair.length === 1 && /칭찬하는 것까지 잘못은 아니다/.test(r.hair[0]) && /깎아 평가/.test(r.hair[0]), "외모 줄이 칭찬 · 반응까지 금지: " + JSON.stringify(r.hair));
+  ok(r.tease.length === 1 && /받아친 것 자체는 잘못이 아니다/.test(r.tease[0]) && /경우에만/.test(r.tease[0]), "친한 사이 장난 줄: " + JSON.stringify(r.tease));
+  await ans7("#v7-say", "반가워요", "어깨를 내리고"); await click("[data-v7ans]");
+  await waitFor(`Object.values(PLAYS).some(p => p.sit === "p2" && (p.turns[0] || { tries: [] }).tries.some(t => t.sc))`, 8000, "채점");
+  const req = await lastReq("/행동 채점/");
+  ok(req.includes("반응 크기는 일의 크기에 맞춘다") && req.includes("채점 · 첨삭도 같은 눈으로") && req.includes("질문 0개도 만점") && req.includes("표정 하나만으로"), "채점 · 첨삭 요청에 반응 크기 · 질문 · 단정 원칙");
+  const pid = await ev(`Object.values(PLAYS).find(p => p.sit === "p2").id`);
+  const pr = await ev(`(() => { const p = PLAYS["${pid}"], a = altPrompt({ x: sitOf("p2"), p, wid: "bl-p", turn: 1 }, "s:p2|bl-p|0"), o = String(V3P.open(p, 1)), e = String(V3P.end(p, 1)), k = s => s.includes("진짜 잘못은 넘기지 않는다") && s.includes("질문 없이 짧게 공감하고 끝내도"); return { alt: k(a), open: k(o), end: k(e) }; })()`);
+  ok(pr.alt && pr.open && pr.end, "다른 답 · 장면 열기 · 결산 요청에 원칙: " + JSON.stringify(pr));
+  ok(await ev(`V3P.medit.toString().includes("JUDGE7") && V3P.medit.toString().includes("작은 일에 사과")`), "마음 읽기 한마디 첨삭 기준(작은 일 사과 = 1점)");
+  /* ④ 조립 검사 — 시험이 여는 조립본(bigrock/index.html)이 원본(src)의 지금 원칙 줄과 같다(build.py 안 돌린 채 시험하는 것 막기) */
+  const SRC = readFileSync(join(ROOT, "src", "br-v3.js"), "utf8"), BUILT = readFileSync(join(ROOT, "bigrock", "index.html"), "utf8");
+  const jsrc = SRC.slice(SRC.indexOf("const JUDGE7 = ["), SRC.indexOf("];", SRC.indexOf("const JUDGE7 = [")) + 2), rsrc = SRC.slice(SRC.indexOf("const RISK7 = ["), SRC.indexOf("]];", SRC.indexOf("const RISK7 = [")) + 3);
+  ok(jsrc.length > 500 && BUILT.includes(jsrc) && BUILT.includes(rsrc), "조립본이 원본 원칙 줄 · 경고 줄과 다름 — python3 build.py 먼저");
   noErrors();
 });
 
