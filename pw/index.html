@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "62e601cb28"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=62e601cb28"></script>
+<script>window.BRAINY_VERSION = "c8e8a50bab"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=c8e8a50bab"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3321,6 +3321,8 @@ var TB = (function () {
   function firstSentence(s, n) { s = String(s || ""); var m = s.match(/^.+?[.다요!?](?=\s|$)/); s = m ? m[0] : s; return s.length > (n || 90) ? s.slice(0, (n || 90) - 1) + "…" : s; }
   function shortH(sec) { return sec.code ? sec.h.slice(sec.code.length).replace(/^\.?\s*/, "") : sec.h; }
   function ago(iso) { var t = Date.parse(iso || ""); if (!t) return ""; var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "방금" : m + "분째"; }
+  /* 프로젝트 작업실(app pw) 한 장은 교안이 아니라 고른 글로 1~5분 — 문구만 앱별로 (강의 · 광고 문구는 그대로 · 2026-12-24) */
+  function isPw(id) { return (INFO[id] || {}).app === "pw" || /^pw-/.test(String(id)); }
   function when(iso) { var d = new Date(iso || ""); return isNaN(d) ? "" : (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 
   /* ── 상태 칸 — 만드는 중 · 없음(만들기) · 오류 ── */
@@ -3328,13 +3330,16 @@ var TB = (function () {
     var r = REQ[id], p = PAGE[id];
     if (busy(id)) {
       var wait = r.status === "대기";
-      return '<div class="tb-gen tb-busy" role="status" aria-live="polite"><div class="tb-gen-h"><span class="tb-dot" aria-hidden="true"></span><b>📘 참고서 ' + (wait ? "만들기 요청 — 맥이 받기를 기다려요" : "만드는 중") + '</b><span class="tb-min" data-since="' + esc((wait ? r.at : r.started) || "") + '">' + esc(ago((wait ? r.at : r.started) || "")) + "</span></div>" +
+      var pw = isPw(id);
+      return '<div class="tb-gen tb-busy" role="status" aria-live="polite"><div class="tb-gen-h"><span class="tb-dot" aria-hidden="true"></span><b>📘 ' + (pw ? "교과서 한 장 " : "참고서 ") + (wait ? "만들기 요청 — 맥이 받기를 기다려요" : "만드는 중") + '</b><span class="tb-min" data-since="' + esc((wait ? r.at : r.started) || "") + '">' + esc(ago((wait ? r.at : r.started) || "")) + "</span></div>" +
         (wait ? '<p class="tb-hint">맥이 켜져 있으면 몇 초 안에 시작해요.</p>' : '<p class="tb-step">지금: ' + esc(r.step || "시작") + (r.n ? " · 동작 " + r.n : "") + "</p>" +
-          (mini ? "" : '<p class="tb-hint">맥의 Claude가 교안 원본을 끝까지 읽고 「파트 요약 해설 → 챕터마다 요약 · 해설 → 용어 · 확인 문제」 순서로 써요. 보통 5~15분. 화면을 닫아도 맥에서 계속 돌아요.</p>')) +
-        (p ? '<p class="tb-hint">끝나면 아래 참고서가 새 판으로 바뀌어요.</p>' : "") + "</div>";
+          (mini ? "" : pw ? '<p class="tb-hint">맥의 Claude가 고른 글(재료)만 읽고 「핵심 → 왜 중요한가 → 실제 예 → 다음에 해 볼 일 → 확인 문제」 순서로 한 장을 써요. 보통 1~5분. 화면을 닫아도 맥에서 계속 돌아요.</p>' :
+            '<p class="tb-hint">맥의 Claude가 교안 원본을 끝까지 읽고 「파트 요약 해설 → 챕터마다 요약 · 해설 → 용어 · 확인 문제」 순서로 써요. 보통 5~15분. 화면을 닫아도 맥에서 계속 돌아요.</p>')) +
+        (p ? '<p class="tb-hint">끝나면 아래 ' + (pw ? "한 장이" : "참고서가") + " 새 판으로 바뀌어요.</p>" : "") + "</div>";
     }
     var err = r && r.status === "오류" ? '<p class="tb-err">지난번에 못 만들었어요 — ' + esc(r.msg || "") + "</p>" : "";
     if (p) return err;
+    if (isPw(id)) return '<div class="tb-gen">' + err + '<p class="tb-hint">📘 한 장을 불러오는 중… 새로 만들기는 태스크 작업실 「📘 교과서 한 장」에서 해요.</p></div>';   // 교안 · 5~15분 「참고서 만들기」를 보이지 않는다
     if (mini) return '<div class="tb-gen tb-mini"><b>📘 이 단원 참고서가 아직 없어요.</b> ' + err + '<button type="button" class="btn primary" data-tbgen="' + esc(id) + '">📘 참고서 만들기</button></div>';
     return '<div class="tb-gen"><div class="tb-gen-h"><b>📘 이 단원 참고서가 아직 없어요</b></div>' + err +
       "<p>누르면 맥의 Claude가 교안 원본을 끝까지 읽고 중고등 참고서처럼 써요.</p>" +
@@ -3361,12 +3366,12 @@ var TB = (function () {
     if (opt.compact) return compact(id, opt);   // setMedia 는 위에서
     var d = parse(id), p = PAGE[id];
     if (!d) return '<section class="card tb-card">' + genHtml(id) + "</section>";
-    var chs = d.secs.filter(function (s) { return !s.fixed; }).length, qn = (d.md.match(/^### 문제/mg) || []).length;
+    var chs = d.secs.filter(function (s) { return !s.fixed; }).length, qn = (d.md.match(/^### 문제/mg) || []).length, pw = isPw(id);
     if (opt.focus) focus(id, opt.focus);
     var allOpen = d.secs.every(function (s, i) { return s.fixed === "파트 요약 해설" || (OPEN[id] || {})[i]; });
     var h = '<article class="card tb-doc" data-tbdoc="' + esc(id) + '">' + genHtml(id) +
-      '<div class="tb-head"><span class="tb-eye">📘 참고서</span><h2 class="tb-title">' + inl(d.title || info.unit || "") + "</h2>" +
-      '<p class="tb-meta">챕터 ' + chs + " · 확인 문제 " + qn + " · 약 " + Math.round((p.chars || d.md.length) / 100) / 10 + "천 자 · " + esc(when(p.at)) + " 판</p>" +
+      '<div class="tb-head"><span class="tb-eye">📘 ' + (pw ? "교과서 한 장" : "참고서") + '</span><h2 class="tb-title">' + inl(d.title || info.unit || "") + "</h2>" +
+      '<p class="tb-meta">' + (pw ? "" : "챕터 " + chs + " · ") + "확인 문제 " + qn + " · 약 " + Math.round((p.chars || d.md.length) / 100) / 10 + "천 자 · " + esc(when(p.at)) + " 판</p>" +
       '<div class="tb-acts"><button type="button" class="btn" data-tball="' + esc(id) + '">' + (allOpen ? "모두 접기" : "모두 펼치기") + "</button>" +
       (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div>" + PICK_HINT + "</div>" +
       inSec(id, "pre", function () { return blocks(d.pre); }) +
@@ -3390,13 +3395,14 @@ var TB = (function () {
   /* ── ✏ 챗으로 고치기 — 말로 시키면 맥이 이 단원 md 를 고친다 ── */
   function chatHtml(id, d) {
     var e = EDT[id] || {}, turns = (e.turns || []).slice(-8), c = CHAT[id] || (CHAT[id] = { say: "", scope: "" }), busyE = editing(id);
-    var opts = '<option value="">단원 전체</option>' + d.secs.map(function (s) { var v = s.code || s.h; return '<option value="' + esc(v) + '"' + (c.scope === v ? " selected" : "") + ">" + esc((s.code ? s.code + " " : "") + plain(shortH(s))) + "</option>"; }).join("");
+    var pw = isPw(id), opts = '<option value="">' + (pw ? "이 장 전체" : "단원 전체") + "</option>" + d.secs.map(function (s) { var v = s.code || s.h; return '<option value="' + esc(v) + '"' + (c.scope === v ? " selected" : "") + ">" + esc((s.code ? s.code + " " : "") + plain(shortH(s))) + "</option>"; }).join("");
     var log = turns.map(function (t) { return '<div class="tb-tk tb-tk-' + (t.who === "me" ? "me" : "ai") + '"><span class="tb-tw">' + (t.who === "me" ? "나" : "Brainy") + (t.scopeName ? " · " + esc(t.scopeName) : "") + " · " + esc(when(t.at)) + "</span>" + "<p>" + esc(t.t || "") + "</p></div>"; }).join("");
     var st = busyE ? '<p class="tb-step" role="status" aria-live="polite"><span class="tb-dot" aria-hidden="true"></span> ' + (e.status === "대기" ? "맥이 받기를 기다려요 — 켜져 있으면 몇 초 안에 시작해요" : "고치는 중 · " + esc(e.step || "시작") + (e.n ? " · 동작 " + e.n : "")) +
       ' <span class="tb-min" data-since="' + esc((e.status === "대기" ? e.at : e.started) || "") + '">' + esc(ago((e.status === "대기" ? e.at : e.started) || "")) + "</span></p>" : (e.status === "오류" ? '<p class="tb-err">지난 고침이 멈췄어요 — ' + esc(e.msg || "") + "</p>" : "");
     var hasEdit = (e.turns || []).some(function (t) { return t.who === "brainy" && !/되돌렸|그대로|못 /.test(t.t || ""); });
-    return '<details class="tb-chat" data-tbchat="' + esc(id) + '"' + (c.open || busyE || turns.length ? " open" : "") + '><summary><b>✏ 챗으로 고치기</b><span class="tb-hint">말로 시키면 맥의 Claude가 이 참고서를 고쳐요 · 1~5분</span></summary>' +
-      (log ? '<div class="tb-tks">' + log + "</div>" : '<p class="tb-hint">예: 「CH01-02 단축키를 표로 정리해 줘」 · 「파트 요약 해설을 더 쉽게」 · 「확인 문제 2개 더」</p>') + st +
+    return '<details class="tb-chat" data-tbchat="' + esc(id) + '"' + (c.open || busyE || turns.length ? " open" : "") + '><summary><b>✏ 챗으로 고치기</b><span class="tb-hint">말로 시키면 맥의 Claude가 이 ' + (pw ? "장을" : "참고서를") + " 고쳐요 · 1~5분</span></summary>" +
+      (log ? '<div class="tb-tks">' + log + "</div>" : pw ? '<p class="tb-hint">예: 「실제 예를 표로 정리해 줘」 · 「핵심을 더 쉽게」 · 「확인 문제 1개 더」 — 고른 글(재료)에 있는 내용으로만 고쳐요</p>' :
+        '<p class="tb-hint">예: 「CH01-02 단축키를 표로 정리해 줘」 · 「파트 요약 해설을 더 쉽게」 · 「확인 문제 2개 더」</p>') + st +
       '<div class="tb-cf"><label class="tb-cs"><span>고칠 곳</span><select class="tb-in" data-tbcs="' + esc(id) + '">' + opts + "</select></label>" +
       '<textarea class="tb-in" data-tbsay="' + esc(id) + '" rows="2" placeholder="어떻게 고칠지 말해 주세요"' + (busyE ? " disabled" : "") + ">" + esc(c.say) + "</textarea>" +
       '<div class="tb-acts"><button type="button" class="btn primary" data-tbchatgo="' + esc(id) + '"' + (busyE ? " disabled" : "") + ">고쳐 줘</button>" +
@@ -3409,7 +3415,7 @@ var TB = (function () {
     var say = undo ? "마지막 고침 되돌리기" : String(c.say || "").trim();
     if (!say) { toast("어떻게 고칠지 한 줄 써 주세요."); return; }
     if (undo && !confirm("마지막으로 챗으로 고친 것을 고치기 전 판으로 되돌려요. 진행할까요?")) return;
-    var sec = d.secs.filter(function (s) { return (s.code || s.h) === c.scope; })[0], scopeName = undo ? "" : (sec ? (sec.code ? sec.code + " " : "") + plain(shortH(sec)) : "단원 전체");
+    var sec = d.secs.filter(function (s) { return (s.code || s.h) === c.scope; })[0], scopeName = undo ? "" : (sec ? (sec.code ? sec.code + " " : "") + plain(shortH(sec)) : isPw(id) ? "이 장 전체" : "단원 전체");
     var now = new Date().toISOString(), turns = (e.turns || []).slice(-29).concat([{ who: "me", t: say, scopeName: scopeName, at: now }]);
     var r = { status: "대기", say: say, scope: undo ? "" : (sec ? (sec.code || sec.h) : ""), scopeName: scopeName, undo: !!undo, app: info.app || "", unit: info.unit || d.title || "", at: now, turns: turns, step: "", n: 0, msg: "", images: imagesOf(id) };
     EDT[id] = r; if (!undo) c.say = ""; repaint();
@@ -3494,7 +3500,8 @@ var TB = (function () {
 
   function ask(id) {
     var info = INFO[id]; if (!info || !db) { toast("기록 저장소에 연결된 뒤 만들 수 있어요. 새로고침해 주세요."); return; }
-    if (has(id) && !confirm("이 단원 참고서를 처음부터 새로 써요(5~15분). 볼트에서 손으로 고친 내용은 새 판으로 덮여요. 진행할까요?")) return;
+    if (has(id) && !confirm(isPw(id) ? "이 장을 같은 재료(고른 글)로 처음부터 새로 써요(1~5분). 볼트에서 손으로 고친 내용은 새 판으로 덮여요. 진행할까요?" :
+      "이 단원 참고서를 처음부터 새로 써요(5~15분). 볼트에서 손으로 고친 내용은 새 판으로 덮여요. 진행할까요?")) return;
     var r = { status: "대기", at: new Date().toISOString() };
     Object.keys(info).forEach(function (k) { if (info[k] != null) r[k] = info[k]; });
     r.images = imagesOf(id);   // 이 단원 결과 폴더의 확인된 사진 — 맥 AI 가 이 이름만 ![설명](파일)로 쓴다
@@ -4063,12 +4070,18 @@ var TB = (function () {
        + 고른 글 원문 재료/<제목>.md → tb.page/<id> {…, project, task}. 보낸 뒤에만 바구니를 비운다(못 보내면 그대로).
      · 읽기: #b/<id> — TB.view(📒 학습 노트로 · ✏ 챗으로 고치기 · ↻ 다시 만들기 그대로) + 위에 「← 원래 태스크로」 · 「이 프로젝트 교과서 모두」, 아래 고른 글 원문.
        태스크 작업실 「📘 교과서 한 장」 칸과 프로젝트 화면 「📘 교과서」에 그 태스크 · 프로젝트 것만 모아 보인다.
-     · 원문(대화 · 노트 · 진행 · 쓰던 글)은 읽기만 한다 — 고른 글은 사본으로 담는다. ---------- */
-  var BK = { page: {}, req: {} }, BKUI = {}, BK_FAIL = {};   // BK_FAIL — 못 보낸 요청 id: 받침이 이 화면 사본에 먼저 넣은 것을 목록에서 뺀다   // tb.page · tb.req (app pw 만 — build.py only) · 태스크마다 칸 상태 {open, paste, title}
+     · 원문(대화 · 노트 · 진행 · 쓰던 글)은 읽기만 한다 — 고른 글은 사본으로 담는다.
+     · 보내기 (2026-12-24 Codex 검수): 태스크마다 한 번에 하나만 보낸다(BK_SEND — 응답 전 연타 · 확인 못 한 요청이 있으면 새 id 를 만들지 않는다).
+       응답이 와야 보낸 재료만 바구니에서 뺀다(그 사이 새로 담은 재료는 남는다). 못 받으면 서버 문서는 지우지 않는다 — 인터넷이 끊긴 것과
+       실제로 안 들어간 것을 앱이 가릴 수 없어서, 같은 id 로 「다시 보내기」(같은 요청 하나로만 들어간다)와 바구니 그대로를 보인다.
+       맥이 그 요청을 받은 흔적(tb.req 상태가 「대기」 밖 · tb.page)이 보이면 보낸 것으로 친다. 이 기기 저장(localStorage)에 못 쓰면 성공이라 하지 않고 원문도 지우지 않는다. ---------- */
+  var BK = { page: {}, req: {} }, BKUI = {}, BK_SEND = {};   // tb.page · tb.req (app pw 만 — build.py only) · 태스크마다 칸 상태 {open, paste, title} · 태스크마다 보내는 요청 {id, r, keys, st "보내는 중"|"확인 안 됨", err}
   var BK_MAX = { items: 12, item: 6000, all: 20000 };   // 맥 textbook_gen.PW_MAX_* 와 같은 값
   function bkUi(k) { return BKUI[k] || (BKUI[k] = { open: false, paste: "", title: "" }); }
   function bkBasket(k) { var L = lsGet("pw.bk." + k, []); return Array.isArray(L) ? L.filter(function (x) { return x && typeof x.text === "string" && x.text.trim() && x.taskKey === k; }) : []; }
-  function bkStore(k, L) { if (L.length) lsPut("pw.bk." + k, L); else { try { localStorage.removeItem("pw.bk." + k); } catch (e) {} } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }   // 못 쓰면 false — 성공으로 말하지 않는다
+  function bkStore(k, L) { return lsSet("pw.bk." + k, L.length ? L : null); }
+  function bkKey(x) { return (x.at || "") + "|" + x.text; }   // 보낸 재료만 빼려고 — 같은 글을 다시 담아도 담은 시각이 다르다
   function bkChars(L) { return L.reduce(function (n, x) { return n + x.text.length; }, 0); }
   function bkAdd(t, from, text) {
     text = String(text || "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
@@ -4079,7 +4092,8 @@ var TB = (function () {
     if (L.length >= BK_MAX.items) { toast("재료는 " + BK_MAX.items + "개까지예요 — 필요 없는 것을 빼고 담아 주세요."); return false; }
     if (bkChars(L) + text.length > BK_MAX.all) { toast("재료가 " + BK_MAX.all.toLocaleString() + "자를 넘어요 — 더 짧게 골라 주세요."); return false; }
     L.push({ from: String(from || "고른 글").slice(0, 80), text: text, at: new Date().toISOString(), taskKey: t.key });
-    bkStore(t.key, L); bkUi(t.key).open = true; bkPaint();
+    if (!bkStore(t.key, L)) { toast("이 기기에 재료를 저장하지 못했어요(저장 공간 · 개인 정보 보호 모드) — 고른 글은 그대로 두었어요."); return false; }
+    bkUi(t.key).open = true; bkPaint();
     toast("📘 교과서 재료 " + L.length + "개" + (cut ? " · 너무 길어 " + BK_MAX.item.toLocaleString() + "자까지만" : "") + " — 아래 「📘 교과서 한 장」에서 만들어요.");
     return true;
   }
@@ -4103,16 +4117,19 @@ var TB = (function () {
 
   /* ---------- 목록 — 이 태스크 · 이 프로젝트 것만 ---------- */
   function bkAll() {
-    var ids = {}; Object.keys(BK.page).concat(Object.keys(BK.req)).forEach(function (i) { if (!BK_FAIL[i] || BK.page[i]) ids[i] = 1; });
+    var ids = {}, pend = {}; Object.keys(BK.page).concat(Object.keys(BK.req)).forEach(function (i) { ids[i] = 1; });
+    Object.keys(BK_SEND).forEach(function (k) { pend[BK_SEND[k].id] = BK_SEND[k].st; });
     return Object.keys(ids).map(function (id) {
       var p = BK.page[id] || {}, r = BK.req[id] || {};
       return { id: id, unit: p.unit || r.unit || "(제목 없음)", project: p.project || r.project || "", task: p.task || r.task || "", taskKey: r.taskKey || "",
-        at: p.at || r.at || "", has: !!p.md, st: r.status || "", msg: r.msg || "", step: r.step || "" };
+        at: p.at || r.at || "", has: !!p.md, st: r.status || "", msg: r.msg || "", step: r.step || "", pend: !p.md && r.status === "대기" ? pend[id] || "" : "" };
     }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
   }
   function bkOfTask(t) { return bkAll().filter(function (b) { return b.taskKey ? b.taskKey === t.key : b.task === t.name; }); }
   function bkOfProj(n) { return bkAll().filter(function (b) { return b.project === n; }); }
   function bkState(b) {
+    if (b.pend === "보내는 중") return '<span class="pill pend">보내는 중</span>';
+    if (b.pend) return '<span class="pill late">보내기 확인 안 됨</span>';
     if (b.st === "대기") return '<span class="pill pend">맥 기다리는 중</span>';
     if (b.st === "만드는 중") return '<span class="pill soon">만드는 중' + (b.step ? " · " + esc(b.step) : "") + "</span>";
     if (b.st === "오류") return '<span class="pill late">못 만듦</span>';
@@ -4126,8 +4143,35 @@ var TB = (function () {
 
   /* ---------- 태스크 작업실 「📘 교과서 한 장」 칸 — 접힘(요약 한 줄) ---------- */
   function bkTitle(t, L) { var u = bkUi(t.key); if (u.title) return u.title; var f = L[0] && L[0].text.split("\n")[0].replace(/^[\s#>*•\-·]+/, "").trim(); return f ? clip(f, 40) : t.name; }
+  /* 보내는 요청 — 새로고침해도 「확인 안 됨」으로 남아 같은 id 로만 다시 보낸다 */
+  function bkPend(k) {
+    if (!BK_SEND[k]) { var s = lsGet("pw.bk.pend." + k, null); if (s && s.id && s.r && Array.isArray(s.keys)) BK_SEND[k] = { id: s.id, r: s.r, keys: s.keys, st: "확인 안 됨", err: "" }; }
+    var c = BK_SEND[k], q = c && BK.req[c.id];
+    if (c && (BK.page[c.id] || (q && q.status && q.status !== "대기"))) { bkSent(k, c.id); return null; }   // 맥이 받았다 — 서버에 들어간 것
+    return BK_SEND[k] || null;
+  }
+  function bkSending(id) {   // 보내는 중 · 확인 못 한 요청인가 — 그런 것만 서버 목록에 없어도 이 화면에 남긴다(pw.html tb.req 받기)
+    for (var k in BK_SEND) if (BK_SEND[k].id === id) return true;
+    try { for (var i = 0; i < localStorage.length; i++) { var n = localStorage.key(i); if (n && n.indexOf("pw.bk.pend.") === 0 && (lsGet(n, null) || {}).id === id) return true; } } catch (e) {}
+    return false;
+  }
+  function bkSent(k, id) {
+    var s = BK_SEND[k]; if (!s || s.id !== id) return;
+    delete BK_SEND[k]; lsSet("pw.bk.pend." + k, null);
+    var sent = {}; s.keys.forEach(function (x) { sent[x] = 1; });
+    var rest = bkBasket(k).filter(function (x) { return !sent[bkKey(x)]; }), u = bkUi(k);   // 보낸 것만 뺀다 — 그 사이 새로 담은 재료는 남는다
+    if (u.title === s.r.unit) u.title = "";
+    if (!bkStore(k, rest)) toast("📘 「" + s.r.unit + "」 만들기를 맡겼지만 이 기기 재료 목록을 못 비웠어요 — 「재료 비우기」로 직접 비워 주세요.");
+    else toast("📘 「" + s.r.unit + "」 만들기를 맡겼어요 — 맥이 끝내면 이 칸 목록에서 열려요." + (rest.length ? " 새로 담은 재료 " + rest.length + "개는 그대로예요." : ""));
+  }
+  function bkPendHtml(k, s) {
+    if (!s) return "";
+    if (s.st === "보내는 중") return '<p class="small pwb-pend" role="status">📘 「' + esc(s.r.unit) + "」 보내는 중… 재료 " + s.keys.length + "개</p>";
+    return '<div class="pwb-pend" role="alert"><p class="small warn">📘 「' + esc(s.r.unit) + "」 보내기를 확인하지 못했어요" + (s.err ? " — " + esc(s.err) : "") + ". 재료는 그대로예요. 다시 보내도 같은 요청 하나로만 들어가요.</p>" +
+      '<div class="pwb-go"><button type="button" class="btn primary" data-pwbresend="' + esc(k) + '">다시 보내기</button><button type="button" class="btn" data-pwbdrop="' + esc(k) + '">그만두기</button></div></div>';
+  }
   function bkPanel(t) {
-    var k = t.key, u = bkUi(k), L = bkBasket(k), B = bkOfTask(t), busy = B.filter(function (b) { return b.st === "대기" || b.st === "만드는 중"; }).length;
+    var k = t.key, S = bkPend(k), u = bkUi(k), L = bkBasket(k), B = bkOfTask(t), busy = B.filter(function (b) { return b.st === "대기" || b.st === "만드는 중"; }).length;
     var sum = (L.length ? "재료 " + L.length + "개" : "재료 없음") + " · " + B.filter(function (b) { return b.has; }).length + "장" + (busy ? " · 만드는 중 " + busy : "");
     return '<details class="panel pwb" data-learnskip data-pwb="' + esc(k) + '"' + (u.open ? " open" : "") + '><summary><b>📘 교과서 한 장</b><span class="small muted">' + esc(sum) + "</span></summary>" +
       '<div class="pwb-in">' +
@@ -4136,7 +4180,8 @@ var TB = (function () {
       '<div class="pwb-paste"><label class="small" for="pwb-p-' + esc(k) + '">직접 붙여 넣기</label><textarea id="pwb-p-' + esc(k) + '" data-pwbpaste="' + esc(k) + '" rows="3" placeholder="보고서 · 메모에서 필요한 부분만">' + esc(u.paste) + '</textarea>' +
       '<button type="button" class="btn" data-pwbadd="' + esc(k) + '">＋ 재료로 넣기</button></div>' +
       '<label class="pwb-title small">제목 <input type="text" data-pwbtitle="' + esc(k) + '" maxlength="80" value="' + esc(bkTitle(t, L)) + '"></label>' +
-      '<div class="pwb-go"><button type="button" class="btn primary" data-pwbgo="' + esc(k) + '"' + (L.length && DB ? "" : " disabled") + ">📘 한 장 만들기" + (L.length ? " · 재료 " + L.length + "개" : "") + "</button>" +
+      bkPendHtml(k, S) +
+      '<div class="pwb-go"><button type="button" class="btn primary" data-pwbgo="' + esc(k) + '"' + (L.length && DB && !S ? "" : " disabled") + ">" + (S && S.st === "보내는 중" ? "보내는 중…" : "📘 한 장 만들기" + (L.length ? " · 재료 " + L.length + "개" : "")) + "</button>" +
       (L.length ? '<button type="button" class="btn" data-pwbclear="' + esc(k) + '">재료 비우기</button>' : "") + "</div>" +
       '<p class="small muted">맥의 Claude가 고른 글만 읽고 <b>핵심 · 왜 중요한가 · 실제 예 · 다음에 해 볼 일 · 확인 문제</b>로 한 장을 써요(1~5분). 볼트 <code>4_Outputs/프로젝트 작업실/교과서/' + esc(t.project || "프로젝트 없음") + "/</code>에 남고, 고른 글 원문도 같이 남아요.</p>" +
       (B.length ? '<ul class="pwb-list">' + B.map(function (b) { return bkRow(b, false); }).join("") + "</ul>" : "") +
@@ -4150,32 +4195,50 @@ var TB = (function () {
     else if (v === "b" && D) renderBook();
   }
   function bkGo(t) {
-    var L = bkBasket(t.key), u = bkUi(t.key), title = String(u.title || bkTitle(t, L)).replace(/\s+/g, " ").trim().slice(0, 80);
+    var k = t.key, S = bkPend(k);
+    if (S) { if (S.st === "보내는 중") toast("보내는 중이에요 — 잠시만 기다려 주세요."); else bkSend(k); return; }   // 응답 전 연타 · 확인 못 한 요청 — 새 요청을 만들지 않는다
+    var L = bkBasket(k), u = bkUi(k), title = String(u.title || bkTitle(t, L)).replace(/\s+/g, " ").trim().slice(0, 80);
     if (!DB) { toast("기록 저장소에 연결된 뒤 만들 수 있어요. 새로고침해 주세요."); return; }
     if (!L.length) { toast("먼저 대화 · 노트에서 글을 골라 재료로 담아 주세요."); return; }
     if (!title) { toast("제목을 한 줄 써 주세요."); return; }
     var id = "pw-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    var r = { app: "pw", key: id, status: "대기", at: new Date().toISOString(), unit: title, project: t.project || "", task: t.name, taskKey: t.key,
+    var r = { app: "pw", key: id, status: "대기", at: new Date().toISOString(), unit: title, project: t.project || "", task: t.name, taskKey: k,
       src: L.map(function (x) { return { from: x.from, text: x.text }; }), images: [] };
-    BK.req[id] = r; bkPaint();
-    DB.doc("tb.req/" + id).set(r).then(function () {
-      bkStore(t.key, []); u.title = ""; u.paste = ""; bkPaint();   // 보낸 뒤에만 비운다 — 고른 글은 요청과 볼트 재료 파일에 남는다
-      toast("📘 「" + title + "」 만들기를 맡겼어요 — 맥이 끝내면 이 칸 목록에서 열려요.");
-    }, function () {
-      BK_FAIL[id] = 1; delete BK.req[id]; bkPaint(); toast("못 보냈어요 — 재료는 그대로예요. 인터넷을 보고 다시 눌러 주세요.");
-      DB.doc("tb.req/" + id).delete().catch(function () {});   // 받침이 이 화면 사본에 먼저 넣은 것 — 서버엔 없다
-    });
+    BK_SEND[k] = { id: id, r: r, keys: L.map(bkKey), st: "보내는 중", err: "" };
+    lsSet("pw.bk.pend." + k, { id: id, r: r, keys: BK_SEND[k].keys });   // 새로고침해도 같은 id 로만 다시 보내게
+    bkSend(k);
+  }
+  function bkSend(k) {
+    var s = BK_SEND[k]; if (!s) return;
+    if (!DB) { toast("기록 저장소에 연결된 뒤 보낼 수 있어요. 새로고침해 주세요."); return; }
+    var id = s.id, q = BK.req[id];
+    if (BK.page[id] || (q && q.status && q.status !== "대기")) { bkSent(k, id); bkPaint(); return; }   // 이미 맥이 받았다 — 다시 「대기」로 덮지 않는다
+    s.st = "보내는 중"; s.err = ""; BK.req[id] = q || s.r; bkPaint();
+    DB.doc("tb.req/" + id).set(s.r).then(function () { bkSent(k, id); bkPaint(); }, function (e) {
+      var c = BK_SEND[k]; if (!c || c.id !== id) return;
+      c.st = "확인 안 됨"; c.err = e && e.code === "permission_denied" ? "저장소가 거절했어요(권한)" : "인터넷이 끊겼거나 저장소가 답하지 않았어요";
+      bkPaint(); toast("📘 보내기를 확인하지 못했어요 — 재료는 그대로예요. 「다시 보내기」를 눌러 주세요.");
+    });   // 서버 문서는 지우지 않는다 — 실제로 들어갔을 수 있다(맥이 만들면 위 bkPend 가 보낸 것으로 친다)
+  }
+  function bkDrop(k) {
+    var s = BK_SEND[k]; if (!s) return;
+    if (!confirm("「" + s.r.unit + "」 보내기를 그만둬요. 재료는 그대로예요. 서버에 이미 들어갔다면 맥이 그대로 만들 수 있어요.")) return;
+    delete BK_SEND[k]; lsSet("pw.bk.pend." + k, null);
+    var q = BK.req[s.id]; if (q && q.status === "대기" && !BK.page[s.id]) delete BK.req[s.id];   // 이 화면 사본만 — 서버는 건드리지 않는다
+    bkPaint();
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-pwbgo],[data-pwbadd],[data-pwbdel],[data-pwbclear],[data-pwbre]"); if (!b) return;
+    var b = e.target.closest("[data-pwbgo],[data-pwbadd],[data-pwbdel],[data-pwbclear],[data-pwbre],[data-pwbresend],[data-pwbdrop]"); if (!b) return;
     var a = document.activeElement; if (a && a.closest && a.closest(".pwb") && a !== b) a.blur();   // 사파리는 단추가 초점을 안 가져가 칸이 「쓰는 중」으로 남는다 — 누른 뒤 다시 그리게
     if (b.dataset.pwbre) return bkRetry(b.dataset.pwbre);
-    var k = b.dataset.pwbgo || b.dataset.pwbadd || b.dataset.pwbclear || String(b.dataset.pwbdel).split("|")[0], t = tByKey(k), ct = curTask();
+    var k = b.dataset.pwbgo || b.dataset.pwbadd || b.dataset.pwbclear || b.dataset.pwbresend || b.dataset.pwbdrop || String(b.dataset.pwbdel).split("|")[0], t = tByKey(k), ct = curTask();
     if (!t || !ct || ct.key !== k) return;   // 보이는 태스크의 칸만
     if (b.dataset.pwbgo) return bkGo(t);
+    if (b.dataset.pwbresend) return bkSend(k);
+    if (b.dataset.pwbdrop) return bkDrop(k);
     if (b.dataset.pwbadd) { var u = bkUi(k), ta = document.querySelector('[data-pwbpaste="' + k + '"]'); u.paste = ta ? ta.value : u.paste; if (bkAdd(t, "붙여 넣음", u.paste)) { u.paste = ""; if (ta) ta.value = ""; bkPaint(); } return; }
-    if (b.dataset.pwbclear) { if (!confirm("담아 둔 재료 " + bkBasket(k).length + "개를 비워요. 원래 대화 · 노트는 그대로예요.")) return; bkStore(k, []); bkPaint(); return; }
-    var i = +String(b.dataset.pwbdel).split("|")[1], L = bkBasket(k); L.splice(i, 1); bkStore(k, L); bkPaint();
+    if (b.dataset.pwbclear) { if (!confirm("담아 둔 재료 " + bkBasket(k).length + "개를 비워요. 원래 대화 · 노트는 그대로예요.")) return; if (!bkStore(k, [])) toast("이 기기 저장소에 쓰지 못해 비우지 못했어요."); bkPaint(); return; }
+    var i = +String(b.dataset.pwbdel).split("|")[1], L = bkBasket(k); L.splice(i, 1); if (!bkStore(k, L)) toast("이 기기 저장소에 쓰지 못해 빼지 못했어요."); bkPaint();
   });
   document.addEventListener("input", function (e) {
     var a = e.target, k = a.dataset && (a.dataset.pwbpaste || a.dataset.pwbtitle); if (!k) return;
@@ -4352,7 +4415,7 @@ var TB = (function () {
       }, function () {});
       TB.init(db, function () { if (D && view() === "b") renderBook(); });   // 📘 읽기 화면 — 참고서 · 챗 고치기 상태가 바뀌면
       db.collection("tb.page").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); BK.page = o; bkPaint(); }, function () {});
-      db.collection("tb.req").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); Object.keys(BK.req).forEach(function (k) { if (!o[k] && BK.req[k].status === "대기") o[k] = BK.req[k]; }); BK.req = o; bkPaint(); }, function () {});
+      db.collection("tb.req").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); Object.keys(BK.req).forEach(function (k) { if (!o[k] && BK.req[k].status === "대기" && bkSending(k)) o[k] = BK.req[k]; }); BK.req = o; bkPaint(); }, function () {});   // 서버 목록에 없는 「대기」 사본은 보내는 중 · 확인 못 한 것만 남긴다(bkSending) — 못 들어간 사본이 「맥 기다리는 중」으로 눌러앉지 않게
       db.doc("pw.data/media").onSnapshot(function (s) { PWM = (s.exists && (s.data() || {}).works) || {}; WT.paint(); }, function () {});
       db.doc("pw.data/main").onSnapshot(function (s) {
         if (apply(s.exists ? s.data() : null)) clearTimeout(timer);

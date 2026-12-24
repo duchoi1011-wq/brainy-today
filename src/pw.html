@@ -731,7 +731,7 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
       }, function () {});
       TB.init(db, function () { if (D && view() === "b") renderBook(); });   // 📘 읽기 화면 — 참고서 · 챗 고치기 상태가 바뀌면
       db.collection("tb.page").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); BK.page = o; bkPaint(); }, function () {});
-      db.collection("tb.req").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); Object.keys(BK.req).forEach(function (k) { if (!o[k] && BK.req[k].status === "대기") o[k] = BK.req[k]; }); BK.req = o; bkPaint(); }, function () {});
+      db.collection("tb.req").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); Object.keys(BK.req).forEach(function (k) { if (!o[k] && BK.req[k].status === "대기" && bkSending(k)) o[k] = BK.req[k]; }); BK.req = o; bkPaint(); }, function () {});   // 서버 목록에 없는 「대기」 사본은 보내는 중 · 확인 못 한 것만 남긴다(bkSending) — 못 들어간 사본이 「맥 기다리는 중」으로 눌러앉지 않게
       db.doc("pw.data/media").onSnapshot(function (s) { PWM = (s.exists && (s.data() || {}).works) || {}; WT.paint(); }, function () {});
       db.doc("pw.data/main").onSnapshot(function (s) {
         if (apply(s.exists ? s.data() : null)) clearTimeout(timer);
