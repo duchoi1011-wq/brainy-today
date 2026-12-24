@@ -1,0 +1,191 @@
+#!/usr/bin/env node
+/* 🛰 업무 판 네 칸 · ⏱ 화면 체류 — 화면 시험 (2026-12-25 동욱 승인 업무판 개편)
+   조립한 home/index.html 을 머리 없는 Chrome 으로, 서버는 가짜(tests/px/fake-supabase.js). 꾸민 자료만(맥 실행기 판과 같은 글 꼴 · 실제 업무 이름 없음) · 바깥 연결 · 돈 드는 호출 없음.
+   돌리기: python3 build.py && node tests/home/ops-board.mjs        (한 가지만: node tests/home/ops-board.mjs 2)
+   1 네 칸 — 결정 → 직접 → AI → 참고 차례 · 작은 묶음 · 결정 줄 글 · 딱지(자료 필요 · 준비만 함 · 뒤에 정할 것) · 누락 막는 한 줄 · 실습 · 빈 표 · 대기는 내 결정 아님
+   2 기존 연결 — 줄 누르면 자세히(결재서 칸) · 주소 · 접힌 칸 항목을 주소로 열면 그 칸 펼침 · 칸 거르기에 숨은 항목을 주소로 열면 거르기 풂 · 🧭 업무별 목표 · 전체 · 새로고침 뒤 고른 칸 그대로
+   3 폰 390 · 320(터치) · 컴퓨터 1280 — 가로 넘침 없음 · 누를 곳 44px · 네 칸 2×2 / 4칸 · 폰 첫 화면에 네 칸과 첫 결정 줄
+   4 ⏱ 화면 체류 — 보이는 동안만 쌓임 · 다른 탭이면 안 쌓임 · 연 항목 칸별 · 서버로 안 보냄 · 복사 글에 항목 이름 없음 · 지우기 */
+import http from "node:http";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { launch, openPage, sleep } from "../px/cdp.mjs";
+import { SEED as BASE_SEED } from "./fixtures.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
+const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
+const ONLY = process.argv[2] || "";
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
+const NOW = Date.now();
+const it = (id, state, x) => Object.assign({ id, title: "가상 " + id, project: "가상 프로젝트", kind: "task", state, step: "다음 단계 " + id, reason: "", href: "", rev: "r1", summary: "", text: "", updatedAt: NOW - 60000 }, x || {});
+/* 맥 실행기 글 꼴 그대로(review_reason · 초안 「## 남은 결정·실행 (동욱)」 · 옛 「## 동욱이 확인·결정할 것」 · local_material) */
+const R_DEC = "후속 1단계까지 미리 준비 · 동욱 결정이 걸린 단계 — 초안의 「남은 결정·실행」 2건만 보고 정해 주세요 · 컨펌하면 다음 단계, 고칠 점은 의견으로";
+const R_ASK = (n) => "후속 1단계까지 미리 준비 · 내부 준비자료라 자료 자체는 따로 확정할 필요 없어요 — 동욱 몫은 「남은 결정·실행」 " + n + "건 · 컨펌은 다음 단계로 넘길 때만";
+const R_USE = "내부 준비자료라 따로 확정할 필요 없이 바로 써도 돼요 — 다음 단계로 넘길 때만 컨펌(태스크 완료 아님) · 고칠 점은 의견으로";
+const R_EXT = "바깥 일(게시·발송·결제·로그인·신청 등) 단계 — 판·대상을 정한 동욱의 명시 지시와 기존 검수 뒤 동욱이 직접. 실행기는 준비 체크자료만 만들어요.";
+const draft = (asks, more = "") => `요약: 가상 요약\n> 기준판 0000 · AI 초안\n\n## 초안\n### 1. 가상 표\n| 칸 | 값 |\n|---|---|\n| 가 | |\n${more}\n## 자체 검수\n- 가상\n\n## 남은 결정·실행 (동욱)\n${asks.map(a => "- " + a).join("\n")}\n\n## 근거로 쓴 자료\n- 가상 노트`;
+const BOARD = { version: 1, updatedAt: NOW - 30000, paused: false, acks: {}, items: [
+  it("d-pick", "review", { title: "가상 모집 문구 정하기", reason: R_ASK(2), summary: "날짜는 복수 선택으로 받는 안을 권하며 장소는 빈칸인 문구 초안입니다.", text: draft(["결정: 장소, 비용, 보낼 문구(A 또는 B)", "실행(바깥 일): 승인한 문구를 보내기"]), updatedAt: NOW - 1000 }),
+  it("d-reco", "review", { title: "가상 공연 현황", kind: "project", project: "가상 공연", reason: R_USE, step: "현황 점검과 다음 태스크 후보 초안", summary: "기한까지 6일 남아 「날짜 확정」을 먼저 열기를 제안합니다.", text: "## 초안\n가상\n\n## 동욱이 확인·결정할 것\n- 날짜가 정해졌나요?" }),
+  it("p-learn", "review", { title: "가상 01 실습 기준 쓰기", reason: R_DEC, step: "CH01-01 시험 기준 쓰기 — 초안만", summary: "시험 기준과 채점표를 초안으로 만들었습니다.", text: draft(["결정: 채점 기준을 이대로 쓸지 정해 주세요", "실행: 두 답을 받아 채점하기"]) }),
+  it("c-later", "review", { title: "가상 키 처리 정하기", reason: R_ASK(2), step: "시험 대상에서 확인 경로가 정상인지 확인한다.", summary: "확인 순서표와 사용처 점검표를 만들었습니다.", text: draft(["결정: 사용처 점검 후 이전 키를 유지할지 정하기", "실행(바깥 일): 앱에서 시험 요청 보내고 점검표 채우기"]) }),
+  it("l-lack", "review", { title: "가상 거래처 대조하기", reason: R_USE, step: "기존 주문 자료를 대조한다.", summary: "거래 자료가 붙어 있지 않아 모두 미확인이며 대조용 표를 준비했습니다.", text: "## 초안\n표\n\n## 동욱이 확인·결정할 것\n- 자료가 어디 있는지 알려 주세요." }),
+  it("f-field", "review", { title: "가상 식당 상담하기", reason: R_USE, step: "식당 한 곳과 대화하고 주문량을 노트에 남긴다.", summary: "방문해 묻고 적는 현장용 초안입니다.", text: "## 초안\n가상" }),
+  it("x-ext", "blocked", { title: "가상 광고 집행하기", reason: R_EXT, step: "소재 2개로 집행 시작", summary: "바깥 일 단계 — 준비 체크자료만 · 소재 2개로 집행 시작", text: "## 지금 단계\n가상" }),
+  it("e-err", "error", { title: "가상 오류 난 일", reason: "AI 초안 실패: 가상 (시간 초과)" }),
+  it("w-ai", "waiting", { title: "가상 차례 기다림", reason: "AI 초안 차례 대기 — 앞에 3개 (프로젝트·강의별로 돌아가며)", summary: "로컬 체크자료 — AI 초안 전" }),
+  it("h-hold", "waiting", { title: "가상 판정 기다림", reason: "판정 대기 — 가상 다른 일과 겹침" }),
+  it("r-point", "waiting", { title: "가상 강의 묶음", kind: "course", project: "가상 강의", reason: "남은 실습 칸은 모두 연결 태스크에서 진행 중 — 태스크 항목에서 봐요 (중복 방지)", step: "" }),
+  it("n-fin", "waiting", { title: "가상 끝난 편집", reason: "완료 기준이 모두 체크됨 — 태스크 완료 처리는 동욱이 노트에서 직접", step: "" }),
+  it("a-done", "accepted", { title: "가상 확정한 자료", summary: "가상 확정 요약" }),
+  it("q-prep", "review", { title: "가상 문구 정리안", reason: R_USE, step: "문구 후보를 세 줄로 다듬는다.", summary: "세 줄 문구 후보를 다듬었습니다.", text: "## 초안\n가상" })
+] };
+const SEED = JSON.parse(JSON.stringify(BASE_SEED)); SEED["ops.board/main"] = BOARD;
+
+const server = http.createServer((q, s) => {
+  let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  if (p === "/__blank") { s.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); s.end("<!doctype html><title>blank</title>"); return; }
+  const f = join(ROOT, p);
+  if (!f.startsWith(ROOT + "/") || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
+  s.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" }); s.end(readFileSync(f));
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+const chrome = await launch();
+const P = await openPage(chrome.port);
+const logs = [];
+P.on("Runtime.consoleAPICalled", e => { if (e.type === "error") logs.push(e.args.map(a => a.value || a.description || "").join(" ")); });
+P.on("Runtime.exceptionThrown", e => logs.push("예외: " + (e.exceptionDetails.exception && e.exceptionDetails.exception.description || e.exceptionDetails.text)));
+P.on("Fetch.requestPaused", e => {
+  const u = e.request.url;
+  if (/supabase(\.min)?\.js/.test(u)) P.send("Fetch.fulfillRequest", { requestId: e.requestId, responseCode: 200, responseHeaders: [{ name: "content-type", value: "text/javascript" }], body: Buffer.from(FAKE).toString("base64") }).catch(() => {});
+  else if (u.startsWith(BASE)) P.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
+  else P.send("Fetch.failRequest", { requestId: e.requestId, errorReason: "BlockedByClient" }).catch(() => {});
+});
+await P.send("Page.enable"); await P.send("Runtime.enable"); await P.send("Network.enable");
+await P.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = ${JSON.stringify(SEED)}; window.confirm = function () { window.__asked = (window.__asked || 0) + 1; return true; };` });
+async function size(width, height, mobile = false) { await P.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile }); await P.send("Emulation.setTouchEmulationEnabled", { enabled: mobile }); }
+await size(1280, 900);
+const ev = (x) => P.evaluate(x);
+async function waitFor(expr, ms = 8000, what = expr) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { try { if (await ev(`!!(${expr})`)) return; } catch (e) {} await sleep(80); }
+  throw new Error("기다려도 안 됨: " + what);
+}
+async function go(path, { fresh = false } = {}) {
+  if (fresh) {
+    await P.send("Page.navigate", { url: BASE + "/home/index.html#today" }); await sleep(250);
+    await P.send("Page.navigate", { url: BASE + "/__blank" }); await sleep(150);
+    await ev(`localStorage.clear(), sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), true`); await sleep(100);
+  }
+  await P.send("Page.navigate", { url: BASE + path }); await sleep(200);
+}
+const homeReady = `document.querySelector('#app .head') && !/불러오는 중/.test(document.querySelector('#app').textContent.slice(0, 600))`;
+async function home(hash, fresh = true) { await go("/home/index.html" + hash, { fresh }); await waitFor(homeReady, 12000, "홈 화면"); await sleep(300); }
+async function hop(hash) { await ev(`(location.hash = ${JSON.stringify(hash)}, true)`); await sleep(350); }
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const results = [];
+async function test(no, name, fn) {
+  if (ONLY && ONLY !== String(no)) return;
+  logs.length = 0;
+  try { await fn(); if (logs.length) throw new Error("콘솔 오류: " + logs.slice(0, 4).join(" / ")); results.push([no, "통과"]); console.log(`✓ ${no}. ${name}`); }
+  catch (e) { results.push([no, "실패"]); console.log(`✗ ${no}. ${name}\n   ${e.message}${logs.length ? "\n   콘솔: " + logs.slice(0, 5).join(" / ") : ""}`); }
+}
+const txt = (sel) => ev(`(document.querySelector(${JSON.stringify(sel)}) || {}).textContent || ""`);
+const click = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
+const opsReady = `document.querySelector('#today-ops') && document.querySelector('#ops-lanes') && document.querySelector('[data-act="opscmd"][data-a="pause"]') && !document.querySelector('[data-act="opscmd"][data-a="pause"]').disabled`;
+const laneOf = (sel) => ev(`[...document.querySelectorAll(${JSON.stringify(sel)} + ' .ops-row')].map(r => r.id.replace('ops-i-', ''))`);
+
+await test(1, "네 칸 — 차례 · 작은 묶음 · 결정 줄 · 딱지 · 누락 막는 한 줄 · 실습 · 대기는 내 결정 아님", async () => {
+  await home("#today/ops"); await waitFor(opsReady, 8000, "업무 화면");
+  const cells = await ev(`[...document.querySelectorAll('.ops-lc')].map(b => b.getAttribute('aria-label'))`);
+  ok(/^내 결정 2개/.test(cells[0]) && /^직접 할 일 7개 — 오류 1 · 외부 단계 1 · 자료 필요 1 · 실습 1 · 현장 1 · 실측 1 · 마무리 1$/.test(cells[1]) && /^AI가 처리한 일 4개 — 완료 1 · 준비 1 · 대기 2$/.test(cells[2]) && /^참고자료 1개 — 참고 1$/.test(cells[3]), "칸 " + JSON.stringify(cells));
+  ok((await ev(`[...document.querySelectorAll('.ops-lane')].map(s => s.id).join("|")`)) === "ops-lane-decide|ops-lane-do|ops-lane-ai|ops-lane-ref", "칸 차례");
+  ok(await ev(`[...document.querySelectorAll('#ops-lane-ai .ops-row, #ops-lane-ref .ops-row')].every(r => r.getBoundingClientRect().height === 0)`), "AI 처리 · 참고는 접힘");
+  ok(JSON.stringify(await laneOf("#ops-lane-decide")) === JSON.stringify(["d-pick", "d-reco"]), "내 결정 = 조건 없는 결정 · AI 추천안");
+  const doIds = await laneOf("#ops-lane-do");
+  ok(JSON.stringify(doIds) === JSON.stringify(["e-err", "x-ext", "l-lack", "p-learn", "f-field", "c-later", "n-fin"]), "직접 할 일 — 오류 · 외부 · 자료 먼저, 실습 · 앞일에 달린 결정도 여기 " + JSON.stringify(doIds));
+  const aiIds = await laneOf("#ops-lane-ai"), refIds = await laneOf("#ops-lane-ref");
+  ok(JSON.stringify(aiIds.slice(0, 2)) === JSON.stringify(["a-done", "q-prep"]) && JSON.stringify(aiIds.slice(2).sort()) === JSON.stringify(["h-hold", "w-ai"]) && JSON.stringify(refIds) === JSON.stringify(["r-point"]), "AI 처리(완료 · 준비 · 대기) · 참고 " + JSON.stringify([aiIds, refIds]));
+  const d1 = await txt("#ops-i-d-pick .ops-l2");
+  ok(/^결정: 장소 · 비용 · 보낼 문구\(A 또는 B\)$/.test(d1), "결정 줄 글 " + d1);
+  ok(/뒤에 정할 것 1/.test(await txt("#ops-i-c-later .ops-tags")) && /자료 필요/.test(await txt("#ops-i-l-lack .ops-pill")) && /준비만 함 · 실행 안 함/.test(await txt("#ops-i-x-ext .ops-tags")), "딱지");
+  const note = await txt(".ops-lnote");
+  ok(/오류 1 · 외부 단계 보류 1 · 자료 필요 1/.test(note) && /다른 업무는 계속 진행할 수 있어요/.test(note), "누락 막는 한 줄 " + note);
+});
+
+await test(2, "기존 연결 — 자세히 · 주소 · 접힌 칸 · 칸 거르기 풀기 · 업무별 목표 · 새로고침 뒤 칸", async () => {
+  await size(390, 844, true);
+  try {
+    await home("#today/ops"); await waitFor(opsReady, 8000, "업무 화면");
+    await click("#ops-i-d-pick .ops-head"); await waitFor(`document.querySelector('#ops-i-d-pick .ops-inline #ops-d-d-pick')`, 4000, "줄 아래 자세히");
+    ok((await ev("location.hash")) === "#today/ops/d-pick", "주소");
+    ok(await ev(`!!document.querySelector('#ops-d-d-pick [data-a="accept"]')`), "자세히의 확정 단추 그대로");
+    await hop("#today/ops/a-done"); await waitFor(`document.querySelector('#ops-d-a-done')`, 4000, "접힌 AI 칸 항목");
+    ok(await ev(`document.querySelector('#ops-i-a-done').getBoundingClientRect().height > 0`), "접힌 칸 항목을 주소로 열면 그 칸 펼침");
+    await hop("#today/ops"); await click('.ops-lc.l-decide'); await sleep(250);
+    ok((await ev(`document.querySelectorAll('.ops-row').length`)) === 2, "내 결정만");
+    await hop("#today/ops/x-ext"); await waitFor(`document.querySelector('#ops-d-x-ext')`, 4000, "칸 밖 항목");
+    ok(!/거른 결과/.test(await txt("#ops-n")), "칸 거르기에 숨은 항목을 주소로 열면 거르기 풂");
+    ok(await ev(`!!document.querySelector('.ops-ovf')`), "🧭 업무별 목표 그대로");
+    await hop("#today/ops"); await click('.ops-lc.l-do'); await sleep(200);
+    await home("#today/ops", false); await waitFor(opsReady, 8000, "다시 연 업무 화면");
+    ok((await ev(`document.querySelector('.ops-lc.l-do').getAttribute('aria-pressed')`)) === "true" && /거른 결과 7개/.test(await txt("#ops-n")), "새로고침 뒤 고른 칸 그대로");
+    await click('[data-act="opsclear"]'); await sleep(150);
+  } finally { await size(1280, 900); }
+});
+
+await test(3, "폰 390 · 320(터치) · 컴퓨터 1280 — 넘침 · 44px · 칸 배치 · 첫 화면", async () => {
+  for (const [w, h, m] of [[390, 844, true], [320, 640, true], [1280, 900, false]]) {
+    await size(w, h, m);
+    await home("#today/ops"); await waitFor(opsReady, 8000, "업무 화면 " + w);
+    const r = await ev(`(() => {
+      const VIS = e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0; };
+      const cells = [...document.querySelectorAll('.ops-lc')].map(b => b.getBoundingClientRect());
+      return { over: document.documentElement.scrollWidth - innerWidth,
+        wide: [...document.querySelectorAll('#app .ops-lanes *, #app .ops-list *, #app .ops-dwf *')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.ops-dw-w')).map(e => e.className).slice(0, 4),
+        small: [...document.querySelectorAll('#app .ops-lanes button, #app .ops-list .ops-head, #app .ops-dwf button')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16)),
+        cols: new Set(cells.map(c => Math.round(c.top))).size, firstRow: document.querySelector('#ops-lane-decide .ops-row').getBoundingClientRect().top, ih: innerHeight,
+        above: [...document.querySelectorAll('#today-ops > *, #ops-lanes > *, .ops-lnote > *')].map(e => [e.id || e.className.split(' ')[0] || e.tagName, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)]).filter(a => a[2] > 0) };
+    })()`);
+    ok(r.over <= 1 && !r.wide.length, `${w} 가로 넘침 ${r.over} ${JSON.stringify(r.wide)}`);
+    if (m) ok(!r.small.length, `${w} 44px 안 되는 것 ${JSON.stringify(r.small)}`);   /* 누를 곳 44px 은 터치 화면 기준(앱 기준과 같음) */
+    ok(w <= 600 ? r.cols === 2 : r.cols === 1, `${w} 네 칸 줄 수 ${r.cols}`);
+    if (w === 390) ok(r.firstRow < r.ih - 60, `390 첫 결정 줄이 첫 화면 밖 ${Math.round(r.firstRow)} / ${r.ih} ${JSON.stringify(r.above)}`);
+  }
+  await size(1280, 900);
+});
+
+await test(4, "⏱ 화면 체류 — 보이는 동안만 · 다른 탭이면 안 쌓임 · 연 항목 · 서버 안 보냄 · 복사 글 이름 없음 · 지우기", async () => {
+  await home("#today/ops"); await waitFor(opsReady, 8000, "업무 화면");
+  const vis = () => ev(`(() => { const r = JSON.parse(localStorage.getItem("brainy-ops-dwell") || "null"); if (!r) return -1; const k = Object.keys(r.days).sort().pop(); return r.days[k].vis; })()`);
+  await sleep(11500);
+  await hop("#today"); await sleep(300);
+  const v1 = await vis();
+  ok(v1 >= 9000 && v1 <= 16000, "보이는 동안 쌓임 " + v1);
+  await sleep(6000);
+  const v2 = await vis();
+  ok(v2 - v1 <= 200, "다른 탭에선 안 쌓임 " + v1 + " → " + v2);
+  await hop("#today/ops"); await sleep(300);
+  await click("#ops-i-d-pick .ops-head"); await sleep(300);
+  await hop("#today"); await sleep(300);
+  const open = await ev(`(() => { const r = JSON.parse(localStorage.getItem("brainy-ops-dwell")); const k = Object.keys(r.days).sort().pop(); return r.days[k].open.decide + "/" + r.days[k].ses; })()`);
+  ok(/^1\/[12]$/.test(open), "연 항목(결정 칸) · 연 횟수 " + open);
+  ok((await ev(`window.__FAKELOG.filter(x => /dwell|체류/.test(JSON.stringify(x))).length`)) === 0, "서버로 안 보냄");
+  const t = await ev(`OPSL.dwText(JSON.parse(localStorage.getItem("brainy-ops-dwell")), Date.now())`);
+  ok(/실제 업무 시간이 아님/.test(t) && !/가상/.test(t) && t.split("\n").length === 9, "복사 글 — 이름 없음 · 7일 + 합계: " + t.split("\n")[0]);
+  await hop("#today/ops"); await sleep(200);
+  if (!(await ev(`!!document.querySelector('.ops-dwf .fold.open')`))) await click('.ops-dwf .fhead');
+  await sleep(150);
+  ok(/실제 업무 시간이 아니에요/.test(await txt(".ops-dwf")) && (await ev(`document.querySelectorAll('.ops-dw tbody tr').length`)) === 7, "표 · 안내");
+  await click('[data-act="opsdwclear"]'); await sleep(250);
+  ok((await ev(`Object.keys(JSON.parse(localStorage.getItem("brainy-ops-dwell")).days).length`)) <= 1 && /지웠어요/.test(await txt(".ops-dwf")), "지우기");
+});
+
+P.close(); chrome.close(); server.close();
+const bad = results.filter(r => r[1] !== "통과");
+console.log(`\n${results.length - bad.length}/${results.length} 통과`);
+process.exit(bad.length ? 1 : 0);

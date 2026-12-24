@@ -4,7 +4,7 @@
    돌리기: python3 build.py && node tests/home/ops.mjs        (한 가지만: node tests/home/ops.mjs 3)
    1 판 없음 — 첫 화면 한 줄 없음 · 업무 탭 빈 안내 · 기존 탭(진행 · 확인 · 루틴) 그대로
    2 첫 화면 한 줄 · 위 탭 배지 → 누르면 그 항목 자세히(#today/ops/<id>) · 뒤로
-   3 거르기 — 상태 칩 개수(지금 거른 기준) · 찾기(목록만 다시 그림 · 커서 그대로) · 프로젝트 · 0개 안내 · 풀기
+   3 거르기 — 네 칸 개수(지금 거른 기준) · 칸 누르기 · 찾기(목록만 다시 그림 · 커서 그대로) · 프로젝트 · 0개 안내 · 풀기
    4 확정 — ops.cmd 새 문서 하나(계약 모양) · 두 번 눌러도 하나 · 보냄 → 맥 접수(처리 중) → 반영 · 판은 안 씀
    5 수정 지시 — 쓰던 글이 새로고침 뒤에도 남음 · 쓰는 중 판이 바뀌면 「새 결과 보기」 전엔 못 보냄 · 이전 판 지시는 「지금 판에 쓰기」 뒤에만 · 보내기 실패면 글 그대로 · 거절되면 「지시 다시 쓰기」
    6 다시 시도 · 전체 멈춤/다시 돌리기 · 위험한 주소 · 제목 꾸밈 글 · 원래 앱 링크
@@ -138,27 +138,33 @@ await test(2, "첫 화면 한 줄 · 위 탭 배지 → 그 항목 자세히 · 
   ok((await ev("location.hash")) === "#today", "뒤로 → 첫 화면 " + (await ev("location.hash")));
 });
 
-await test(3, "거르기 — 상태 칩 개수 · 찾기 · 프로젝트 · 0개 안내 · 풀기", async () => {
+await test(3, "거르기 — 네 칸(내 결정 · 직접 할 일 · AI 처리 · 참고) 개수 · 칸 누르기 · 찾기 · 프로젝트 · 0개 안내 · 풀기", async () => {
   await size(390, 844, true);
   try {
     await home("#today/ops"); await waitFor(opsReady, 6000, "업무 화면");
-    const chips = await ev(`[...document.querySelectorAll('[data-act="opsst"]')].map(b => b.textContent.replace(/\\s+/g, ""))`);
-    ok(JSON.stringify(chips) === JSON.stringify(["전체6", "준비된자료1", "보류·오류2", "진행2", "확정1"]), "칩 " + JSON.stringify(chips));
-    ok(await ev(`[...document.querySelectorAll('.ops-gh')].map(h => h.textContent).join("|")`).then(v => /^준비된 자료 1\|외부 단계 보류 · 오류 2\|처리 중 · 대기 2$/.test(v)), "묶음 차례");
-    ok(await ev(`document.querySelector('.ops-row').getBoundingClientRect().top < innerHeight - 90`), "폰 390 — 첫 결정 줄이 첫 화면 안(아래 탭 위)");
-    await click('[data-act="opsst"][data-v="stuck"]'); await sleep(200);
-    ok((await ev(`document.querySelectorAll('.ops-row').length`)) === 2 && /거른 결과 2개/.test(await txt("#ops-n")), "막힘 거르기");
+    const cells = await ev(`[...document.querySelectorAll('.ops-lc')].map(b => b.querySelector('.ops-lc-h').textContent.replace(/\\s+/g, "") + b.querySelector('.ops-lc-n').textContent)`);
+    ok(JSON.stringify(cells) === JSON.stringify(["🖊내결정0", "✋직접할일3", "🤖AI가처리한일3", "📎참고자료0"]), "네 칸 " + JSON.stringify(cells));
+    ok(/오류 1 · 외부 단계 1 · 실습 1/.test(await txt('.ops-lc.l-do')) && /완료 1 · 진행 중 1 · 대기 1/.test(await txt('.ops-lc.l-ai')), "작은 묶음 — 실습 · 보류 · 오류는 결정이 아님");
+    ok(await ev(`[...document.querySelectorAll('.ops-lane')].map(s => s.id).join("|")`).then(v => v === "ops-lane-do|ops-lane-ai"), "칸 차례(빈 칸은 안 그림)");
+    ok(await ev(`[...document.querySelectorAll('#ops-lane-ai .ops-row')].every(r => r.getBoundingClientRect().height === 0)`), "AI 처리는 접힘");
+    ok(await ev(`document.querySelector('.ops-lc.l-do').getBoundingClientRect().bottom < innerHeight - 60`), "폰 390 — 네 칸이 첫 화면 안(아래 탭 위)");
+    await click('.ops-lc.l-do'); await sleep(200);
+    ok((await ev(`document.querySelectorAll('.ops-row').length`)) === 3 && /거른 결과 3개/.test(await txt("#ops-n")) && (await ev(`document.querySelector('.ops-lc.l-do').getAttribute('aria-pressed')`)) === "true", "직접 할 일만");
+    await click('.ops-lc.l-do'); await sleep(200);
+    ok(!/거른 결과/.test(await txt("#ops-n")), "다시 누르면 전체");
+    await click('.ops-lc.l-ai'); await sleep(200);
+    ok((await ev(`[...document.querySelectorAll('.ops-row')].filter(r => r.getBoundingClientRect().height > 0).length`)) === 3, "AI 칸을 고르면 펼침");
     await click('[data-act="opsclear"]'); await sleep(200);
     await ev(`(() => { const q = document.getElementById('ops-q'); q.focus(); q.value = '원본파일'; q.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`); await sleep(150);
     ok((await ev(`document.querySelectorAll('.ops-row').length`)) === 1 && (await ev(`document.activeElement && document.activeElement.id`)) === "ops-q", "찾기 · 커서 그대로");
-    ok(/전체1/.test((await ev(`document.querySelector('[data-act="opsst"][data-v="all"]').textContent`)).replace(/\s+/g, "")), "칩 개수도 찾기 기준");
+    ok(/전체1/.test((await ev(`document.querySelector('.ops-lnote [data-act="opsst"][data-v="all"]').textContent`)).replace(/\s+/g, "")) && /^1$/.test((await txt('.ops-lc.l-do .ops-lc-n')).trim()), "칸 개수도 찾기 기준");
     await ev(`(() => { const q = document.getElementById('ops-q'); q.value = '없는말없는말'; q.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`); await sleep(150);
     ok(/조건에 맞는 항목이 없어요/.test(await txt("#ops-list")), "0개 안내");
     await click('#ops-list [data-act="opsclear"]'); await sleep(200);
     await ev(`(() => { const s = document.getElementById('ops-p'); s.value = '가상 실습'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`); await sleep(200);
     ok((await ev(`document.querySelectorAll('.ops-row').length`)) === 1 && /거른 결과 1개/.test(await txt("#ops-n")), "프로젝트 거르기");
     await click('[data-act="opsclear"]'); await sleep(200);
-    ok((await ev(`[...document.querySelectorAll('.ops-row')].filter(r => r.getBoundingClientRect().height > 0).length`)) === 5, "풀면 확정 묶음은 접힘(5줄)");
+    ok((await ev(`[...document.querySelectorAll('.ops-row')].filter(r => r.getBoundingClientRect().height > 0).length`)) === 3, "풀면 AI 처리 칸은 다시 접힘(3줄)");
   } finally { await size(1280, 900); }
 });
 

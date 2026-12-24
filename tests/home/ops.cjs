@@ -237,7 +237,7 @@ t("9 정적 — 홈이 판 · 명령을 받음 · 명령은 새 문서만 · 판
 t("13 화면 글 조립(home-ops-view.js) — 가짜 받침으로 함수만 돌려 오류 · 넘침 · 꾸밈 글 · 학습 · 개관 확인", () => {
   const vm = require("vm");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const ctx = { OPS: O, S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
     lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
     foldHtml: (k, h, b, o) => '<div class="fold' + ((o && o.open) ? " open" : "") + '"><button class="fhead">' + h + "</button><div class=\"fbody\">" + b + "</div></div>",
     location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
@@ -245,7 +245,7 @@ t("13 화면 글 조립(home-ops-view.js) — 가짜 받침으로 함수만 돌�
     document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, visibilityState: "visible" },
     window: { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }, matchMedia: () => ({ matches: false, addEventListener() {} }) };
   vm.createContext(ctx);
-  vm.runInContext(src("src/home-ops-view.js") + "\n;this.__v = { viewOpsBoard, opsStrip, opsDetail, opsSetBoard, opsSetLearn };", ctx);
+  vm.runInContext(src("src/home-ops-view.js") + "\n" + src("src/home-ops-board.js") + "\n;this.__v = { viewOpsBoard, opsStrip, opsDetail, opsSetBoard, opsSetLearn };", ctx);
   const V = ctx.__v, S = ctx.S;
   const doc = JSON.parse(JSON.stringify(DOC)); doc.items = doc.items.filter(Boolean).map(x => Object.assign(x, { goal: "프로젝트 「가 프로젝트」 목표 — 가상 <b>목표</b>", why: "가상 근거", next: "가상 다음", sources: [{ label: "가상 노트", path: "가/<script>.md" }] }));
   V.opsSetBoard(doc); S.opsRead = true; S.opsCmdRead = true;
@@ -260,7 +260,9 @@ t("13 화면 글 조립(home-ops-view.js) — 가짜 받침으로 함수만 돌�
   ok(/href="..\/notes\/#today"/.test(w) && /href="..\/vocab\/#list\?area=learn"/.test(w) && !/결정할 것/.test(w), "학습 없음 → 일반 · 대기엔 결정 없음");
   const st0 = V.opsStrip();
   ok(/처리 중 1/.test(st0) && /대기 2/.test(st0) && /자료 1/.test(st0) && /보류 1/.test(st0) && /오류 1/.test(st0) && !/내 결정|결정 \d|막힘/.test(st0), "첫 화면 한 줄 — 처리 중 · 대기 · 자료 · 보류 · 오류 나눔 · 「내 결정」 없음: " + st0);
-  ok(/다른 업무는 계속 진행할 수 있어요/.test(h) && /처리 중 1 · 대기 2 · 준비된 자료 1/.test(h) && /외부 단계 보류 · 오류/.test(h) && !/내 결정/.test(h), "업무 화면 — 흐름 한 줄 · 묶음 이름 · 「내 결정」 없음");
+  const lc = (id) => (new RegExp('data-v="' + id + '"[^>]*aria-label="([^"]*)"').exec(h) || [])[1] || "";   /* 네 칸(home-ops-board.js) — 결재로 몰지 않음: 실습 · 보류 · 오류 · 진행은 내 결정 아님 */
+  ok(/^내 결정 0개/.test(lc("decide")) && /^직접 할 일 3개 — 오류 1 · 외부 단계 1 · 실습 1/.test(lc("do")) && /^AI가 처리한 일 4개 — 완료 1 · 진행 중 1 · 대기 2/.test(lc("ai")) && /^참고자료 0개/.test(lc("ref")), "업무 화면 — 네 칸 개수 · 작은 묶음: " + [lc("decide"), lc("do"), lc("ai"), lc("ref")].join(" | "));
+  ok(/다른 업무는 계속 진행할 수 있어요/.test(h) && /오류 1<\/b> · 외부 단계 보류 1/.test(h) && h.indexOf('id="ops-lane-do"') < h.indexOf('id="ops-lane-ai"') && !/id="ops-lane-decide"/.test(h), "업무 화면 — 누락 막는 한 줄 · 칸 차례 · 빈 칸은 안 그림");
   ok(/class="ops-ov-r" href="#today\/ops\/b-rev" data-act="opsopen"/.test(h) && /자료 나온 일 1 \/ /.test(h), "개관 — 준비 수 · 최근 자료 바로 열기(거르기 단추 밖 링크)");
   V.opsSetLearn({ version: 1, get items() { throw new Error("x"); } }); ok(/notes\/#today/.test(V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW)), "학습 판이 깨져도 자세히는 그대로");
   S.opsErr = "unavailable"; ok(/이전 자료/.test(V.viewOpsBoard()), "서버 실패 — 이전 자료로 표시"); S.opsErr = "";
@@ -467,7 +469,7 @@ function sendRig() {
     fetch() { return Promise.resolve(null); }
   };
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const ctx = { OPS: O, S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, Promise, encodeURIComponent, decodeURIComponent,
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, Promise, encodeURIComponent, decodeURIComponent,
     lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
     foldHtml: (k, h, b) => '<div class="fold">' + h + b + "</div>",
     location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
@@ -475,7 +477,7 @@ function sendRig() {
     document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, visibilityState: "visible" },
     window: { BRAINY: store, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }, matchMedia: () => ({ matches: false, addEventListener() {} }) };
   vm.createContext(ctx);
-  vm.runInContext(src("src/home-ops-view.js") + "\n;this.__v = { opsSend, opsAct, opsDetail, opsCmdsAll, opsCan, opsSetBoard, opsDraftPut };", ctx);
+  vm.runInContext(src("src/home-ops-view.js") + "\n" + src("src/home-ops-board.js") + "\n;this.__v = { opsSend, opsAct, opsDetail, opsCmdsAll, opsCan, opsSetBoard, opsDraftPut };", ctx);
   const V = ctx.__v, S = ctx.S;
   const doc = JSON.parse(JSON.stringify(DOC)); doc.items = doc.items.filter(Boolean);
   V.opsSetBoard(doc); S.opsRead = true; S.opsCmdRead = true; S.opsCmds = [];
