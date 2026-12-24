@@ -236,8 +236,10 @@ function v4Fix(p){
   if (x && !(p.ref && p.ref.links)) p.ref = Object.assign({}, p.ref || {}, { links: sitLinks(x) });
   return p;
 }
-/* 출처 — 영상(시점 링크)을 앞에, 노트와 함께 */
-const sitLinks = x => (x.sources || []).map(s => ({ t: srcText(s), url: s.url || "", path: s.path || "", note: s.note || "", kind: s.kind || "" })).filter(s => s.t).sort((a, b) => (isVid(b) ? 1 : 0) - (isVid(a) ? 1 : 0)).slice(0, 6);
+/* 출처 — 연구 · 기관 · 강좌(전문가 근거) → 위키 · 기획(볼트 정리) → 영상(볼트 사례, 시점 링크) 순, 노트와 함께.
+   같은 묶음 안은 자료 순서 그대로(2026-12-25 외부 근거 개정 — 영상은 사례, 효과 근거는 전문가 자료가 앞) */
+const srcRank = s => isVid(s) ? 2 : /위키|볼트|기획/.test(s.kind || "") ? 1 : 0;
+const sitLinks = x => (x.sources || []).map(s => ({ t: srcText(s), url: s.url || "", path: s.path || "", note: s.note || "", kind: s.kind || "" })).filter(s => s.t).sort((a, b) => srcRank(a) - srcRank(b)).slice(0, 6);
 const refLinks = p => ((p && p.ref && p.ref.links) || []).filter(s => s && s.t);
 /* 기술의 첫 예시 — 위키 good 은 「말 — 이유」 */
 const exOf = w => { const g = ((w && w.good) || [])[0]; if (!g) return null; const i = g.indexOf(" — "); return { situ: ((w.exSitu || [])[0]) || "", say: i > 0 ? g.slice(0, i) : g, why: i > 0 ? g.slice(i + 3) : "" }; };

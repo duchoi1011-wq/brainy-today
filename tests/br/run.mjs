@@ -810,7 +810,7 @@ await test(39, "기본 장면 맥락 — AI 가 채운 관계 · 무슨 일 · �
   noErrors();
 });
 
-await test(40, "자료 필터 — 출처 전부(6곳 넘어도) · 이름 안 잘림 · 영상 채널(하랏 · 분석좌) 앞 · 찾기(앞 대화 · 노트 · 기술) · 첫 화면 바로가기 · 해설에 시점 링크", async () => {
+await test(40, "자료 필터 — 출처 전부(6곳 넘어도) · 이름 안 잘림 · 영상 채널(하랏 · 분석좌) 앞(거르기 칩) · 상황 출처는 연구 먼저 · 찾기(앞 대화 · 노트 · 기술) · 첫 화면 바로가기 · 해설에 시점 링크", async () => {
   const LONG = "가트맨 연구소 공식 블로그 아주 긴 출처 이름";
   const mk = (id, srcs, extra) => Object.assign({ id, category: "대면 대화", title: "상황 " + id, skills: ["w-cb"], level: 1, context: "맥락 " + id, before: [{ who: "상대", text: "앞말 " + id }], opening: "첫 말 " + id, criteria: ["앞 대화 다시 꺼냄"], good: "좋은 " + id, bad: "아쉬운 " + id, why: "이유", sources: srcs }, extra || {});
   const S = { items: [
@@ -834,6 +834,7 @@ await test(40, "자료 필터 — 출처 전부(6곳 넘어도) · 이름 안 �
   await ev(`location.hash = "#a/sit/s3"; true`); await waitFor(`document.querySelector('[data-v4go="s3"]')`, 4000, "s3");
   ok(await ev(`[...document.querySelectorAll("#view a")].some(a => a.href.startsWith("obsidian://open") && decodeURIComponent(a.href).includes("관계/담백한 연락"))`), "관계 위키 path 링크가 안 열림");
   await ev(`location.hash = "#a/sit/s1"; true`); await waitFor(`document.querySelector('[data-v4go="s1"][data-v4mode="write"]')`, 4000, "s1");
+  ok(await ev(`(() => { const a = [...document.querySelectorAll("#view a")].map(a => a.href), r = a.findIndex(h => h.includes("doi.org/x")), v = a.findIndex(h => h.includes("t=511")); return r >= 0 && v > r; })()`), "상황 출처 — 연구가 영상보다 앞(2026-12-25 전문가 근거 먼저 · 영상은 사례)");
   await click('[data-v4go="s1"][data-v4mode="write"]'); await answer("아까 그 얘기요"); await waitFor(`Object.values(PLAYS)[0].state === "scored"`, 8000, "채점");
   ok(await ev(`!!document.querySelector('.refbox a[href*="t=511"]')`), "해설에 시점 링크 없음");
   ok((await reqs(`/행동 채점/`)).slice(-1)[0].includes("노트고유어 대목"), "채점 요청에 자료 노트 없음");
