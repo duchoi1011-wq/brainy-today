@@ -741,6 +741,7 @@ function wipeAll(){
 /*@include br-vb.js*/
 /*@include br-v4.js*/
 /*@include br-v7.js*/
+/*@include br-mind.js*/
 
 window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, sims: () => SIMS, body: () => BODY, pref: () => PREF, route, skillOf, itemOf, render, openCoach };
 /* 7판 — 뒤로 오면 그 자리: 화면마다 떠날 때 스크롤 위치(brY)를 그 기록 칸(history.state)에, 새로 연 화면엔 들어온 주소(brPrev)를 적는다.
@@ -767,11 +768,13 @@ async function init(){
   const cl = window.claude; if (!cl || !cl.use) return;
   db = await cl.use("db").catch(() => null); if (!db) return;
   WT.connect(db, null);
-  cl.use("sample").then(s => { sampleApi = s; WT.connect(db, s); if (window.BR_RESUME) window.BR_RESUME(); if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); ["play", "story", "voice", "week"].forEach(v3Resume); }, () => {});
+  cl.use("sample").then(s => { sampleApi = s; WT.connect(db, s); if (window.BR_RESUME) window.BR_RESUME(); if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); ["play", "story", "voice", "week", "mind"].forEach(v3Resume); }, () => {});
   try { const c = JSON.parse(localStorage.getItem("br.cache3") || "null"); if (c && Array.isArray(c.areas)) V3D = c; } catch (e) {}
   try { const c = JSON.parse(localStorage.getItem("br.cache4") || "null"); if (c && Array.isArray(c.items)) SITD = c; } catch (e) {}
   db.doc("br.data/v3").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.areas) && Array.isArray(v.wiki)) { V3D = v; try { localStorage.setItem("br.cache3", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});
   db.doc("br.data/sit").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.items) && v.items.length) { SITD = v; try { localStorage.setItem("br.cache4", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});   /* 4판 상황 라이브러리 — 맞는 자료만(맥이 거름) · 없으면 위키 장면 */
+  try { const c = JSON.parse(localStorage.getItem("br.cache7m") || "null"); if (c && Array.isArray(c.items)) MINDD = c; } catch (e) {}
+  db.doc("br.data/mind").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.items) && v.items.length) { MINDD = v; try { localStorage.setItem("br.cache7m", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});   /* 마음 읽기 문제(볼트 「마음 읽기.json」 → 맥) */
   db.doc("br.data/book").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.units)) BOOK = v; safeRender(); }, () => {});
   db.doc("br.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.skills)) { D = v; try { localStorage.setItem("br.cache", JSON.stringify(v)); } catch (e) {} } safeRender(); }, () => {});
   db.collection("br.sess").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
@@ -789,7 +792,8 @@ async function init(){
   coll("br.story", m => { STORIES = m; }, "story", () => v3Resume("story"));
   coll("br.voice", m => { VOICES = m; }, "voice", () => v3Resume("voice"));
   coll("br.week", m => { WEEKS = m; }, "week", () => v3Resume("week"));
-  coll("br.mock", m => { MOCKS = m; }, "mock");   /* 7판 모의고사 */
+  coll("br.mock", m => { MOCKS = m; }, "mock");
+  coll("br.mind", m => { MINDS = m; }, "mind", () => v3Resume("mind"));   /* 마음 읽기 기록 */   /* 7판 모의고사 */
   db.doc("br.fav/main").onSnapshot(s => { const q = queue()["br.fav/main"]; FAV = q || (s.exists ? s.data() : null) || { ids: {} }; if (!s.metadata || !s.metadata.fromCache) { LIVE.fav = true; flush(); } safeRender(); }, () => {});
   db.collection("br.fav").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists && d.id.indexOf("g_") === 0) m[d.id.slice(2)] = d.data(); });   /* 7판 좋은 답 ★ — 답마다 br.fav/g_<키> (main 은 위에서 따로) */
     const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.fav/g_") === 0) m[p.slice(9)] = q[p]; });   /* 이 기기에만 있는 것이 앞선다 */

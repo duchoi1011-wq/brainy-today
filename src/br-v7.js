@@ -179,7 +179,7 @@ function favView(v){
   const goodSec = sec("좋은 답", GL.length, GL.map(g => { const x = sitOf(g.sit), h = reopen(g), w = wikiOf(g.wid), pl = g.turn > 1 && g.pid && PLAYS[g.pid] && sitOf(g.sit);
     return `<div class="li fav7 good7li"><div class="tx"><b class="exg">✓ ${esc(g.text)}</b>
       <span>${x ? catIcon(x.category) + " " : ""}${esc((x && x.title) || g.title || "상황")}${g.turn > 1 ? ` · ${g.turn}번째 턴` : ""} · ${esc((w && short7(w)) || g.tech || "기술")} · ${esc(GOODSRC[g.src] || "답")}</span>
-      ${g.them ? `<span>상대: 「${esc(g.them)}」</span>` : ""}${g.why ? `<span class="tiny">왜 좋은지 · ${esc(g.why)}</span>` : ""}${pl ? `<a class="tiny" href="#${v}/p/${encodeURIComponent(g.pid)}">그 연습 보기 ›</a>` : ""}</div>
+      ${g.them ? `<span>상대: 「${esc(g.them)}」</span>` : ""}${g.mine ? `<span class="tiny">내 원래 답 · 「${esc(g.mine)}」</span>` : ""}${g.why ? `<span class="tiny">${g.src === "edit" ? "고친 까닭" : "왜 좋은지"} · ${esc(g.why)}</span>` : ""}${pl ? `<a class="tiny" href="#${v}/p/${encodeURIComponent(g.pid)}">그 연습 보기 ›</a>` : ""}</div>
       ${h ? `<a class="btn sm pri" href="${h}">▶ 문제 다시 열기</a>` : `<span class="tiny muted">문제를 못 찾았어요 — 답은 그대로 남아요</span>`}<button type="button" class="star" data-v7goodrm="${esc(g.key)}" aria-pressed="true" aria-label="${esc(g.text.slice(0, 30))} ★ 좋은 답에서 빼기">★</button></div>`; }).join(""), "문제의 「💡 최적의 답 보기」에서 마음에 드는 답 옆 ☆ 을 누르면 여기 모여요.");
   return `<div class="center stack"><h2 class="lead">★ 내 것</h2><p class="sub">좋은 답 · 필요한 정보 · 훈련 방향 · 상황을 모아 두고 바로 연습해요. ☆ 은 답 옆 · 방향 · 상황 · 위키 · 교과서 화면 위쪽에 있어요.</p>
     ${goodSec}
@@ -391,7 +391,9 @@ function altPrompt(c, ak){
   const bf = (x && x.before && x.before.length ? x.before : sc.before || []).map(b => `${b.who === "나" ? "동욱" : "상대"}(앞 대화): ${b.text}`);
   return [`[큰바위 3판 — 다른답 ${ak.replace(/\|/g, " ")}-${uid()}]`,
     "- 동욱이 연습하는 대화 기술 문제다. 아래 상황 · 고른 기술 · 지금 턴에 맞는, 실제로 입 밖에 낼 자연스러운 한국어 답 하나를 새로 만든다.",
-    "- 「이미 본 답」과 표현 · 방향이 겹치지 않게 다른 답으로. 한두 문장. 상대 속마음을 단정하지 않는다. 과장 · 느끼한 말 금지." + (chat ? " 카톡이면 보낼 메시지 그대로." : ""), "",
+    "- 「이미 본 답」과 표현 · 방향이 겹치지 않게 다른 답으로. 한두 문장. 상대 속마음을 단정하지 않는다. 과장 · 느끼한 말 금지." + (chat ? " 카톡이면 보낼 메시지 그대로." : ""),
+    ...JUDGE7, ...riskLines([x && x.title, x && x.context, x && x.opening, ...(x && x.before || []).map(b => b.text), p ? playText(p) : "", tu && tu.them ? tu.them.say : ""].join(" ")),
+    "- 이미 본 답이 위 판단과 어긋나면(억지 · 놀림 · 상투어) 그 방향을 버리고 고친 방향으로 새 답을 만든다.", "",
     "[상황]", `제목: ${(x && x.title) || sc.title || ""}`, `무슨 일: ${(x && x.context) || sc.situation || ""}`,
     ...(sc.rel ? ["관계: " + sc.rel] : []), ...bf, ...hist, "",
     "[지금 턴]", `상대: ${tu ? ((tu.them || {}).say || "") + ((tu.them || {}).action ? ` (${tu.them.action})` : "") : (x && x.opening) || ""}`, "",
@@ -422,7 +424,7 @@ function altAsk(d){
    키 = 상황 · 기술 · 턴 · 상대 말 · 답 글(띄어쓰기 · 문장부호 무시) — 같은 자리 같은 답은 하나, 다른 상황의 같은 글은 따로.
    br.fav 모음을 서버에서 한 번 읽기 전(LIVE.good)엔 안 쓴다 · 쓰기는 br.queue 로(실패해도 이 기기에 남고 연결되면 다시 올림) · 빨리 여러 번 눌러도 마지막 값만 서버에. */
 let GOOD = null;
-const GOODSRC = { orig: "원래 예문", ex: "기술 예문", alt: "AI 다른 답" };
+const GOODSRC = { orig: "원래 예문", ex: "기술 예문", alt: "AI 다른 답", edit: "내 답 첨삭" };
 const goodItems = () => { const o = {}; Object.entries(GOOD || {}).forEach(([k, g]) => { if (g && !g.off && g.text) o[k] = g; }); return o; };
 const goodList = () => Object.entries(goodItems()).map(([key, g]) => Object.assign({ key }, g)).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
 function h32(s, h){ for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
@@ -457,6 +459,13 @@ function goodToggle(b){
     if (!p || !text || examLock(p)) { toast("저장할 답을 못 찾았어요"); return; }
     const gc = goodCtx(sitOf(p.sit), p, techOf(p).id, 1);
     if (goodSet(goodKey(gc, text), Object.assign({}, gc, { text, why: str(R.why).slice(0, 300), src: "orig" })) == null) return;
+    render(); const f = document.querySelector(`[data-v7good="${CSS.escape(i)}"]`); if (f) f.focus({ preventScroll: true }); return;
+  }
+  if (i.startsWith("e:")) {   /* 2026-12-24 첨삭본 ☆ — 그 연습 · 그 턴 · 그 시도의 고친 답(원래 답은 그대로) */
+    const [, pid, ti, ri] = i.split(":"), p = PLAYS[pid], tu = p && p.turns[+ti], tr = tu && tu.tries[+ri], e = tr && tr.sc && tr.sc.edit, text = str(e && e.say).slice(0, 400);
+    if (!p || !text || examLock(p)) { toast("저장할 답을 못 찾았어요"); return; }
+    const gc = goodCtx(sitOf(p.sit), p, techOf(p).id || (p.focus || [])[0] || "", +ti + 1);
+    if (goodSet(goodKey(gc, text), Object.assign({}, gc, { text, why: str((e.why || []).join(" · ")).slice(0, 300), src: "edit", mine: str(tr.say).slice(0, 300) })) == null) return;
     render(); const f = document.querySelector(`[data-v7good="${CSS.escape(i)}"]`); if (f) f.focus({ preventScroll: true }); return;
   }
   const d = b.closest("details.peek7"), box = b.closest("[data-v7altbox]"); if (!d || !box) return;
@@ -553,7 +562,7 @@ function mockResult(v, m){
     const tr = p.turns[0].tries[0], its = trItems(p, tr), sc = sumItems(its);
     return `<li class="card stack tight">${head}${helped(p) ? helpTag(p) : ""}${k === "na" ? `<span class="pill dash">미측정</span>` : `<span class="num">${sx(sc.total, sc.max)}</span>`}</div><b class="small">${esc(x ? x.title : (p.scene || {}).title || "")}</b><p class="small muted">상대 “${esc(((p.turns[0] || {}).them || {}).say || "")}”</p>
       <p class="small"><b>내 답</b> 「${esc(tr.say || "(말 없이 행동만)")}」${tr.body ? ` <span class="tiny muted">${p.chan === "phone" ? "목소리" : "행동"}: ${esc(tr.body)}</span>` : ""}</p>
-      ${noScore(p, its)}${itemRows(v, p, its)}${(tr.sc || {}).change ? `<p class="mark">바꿀 한 가지 — ${esc(tr.sc.change)}</p>` : ""}${refBox(p)}${mockTeach(v, p, q.wid)}
+      ${noScore(p, its)}${itemRows(v, p, its)}${(tr.sc || {}).change ? `<p class="mark">바꿀 한 가지 — ${esc(tr.sc.change)}</p>` : ""}${editBox(v, p, tr, 0, 0)}${refBox(p)}${mockTeach(v, p, q.wid)}
       <div class="btns"><a class="btn sm" href="#${v}/sit/${encodeURIComponent(q.sit)}/${encodeURIComponent(q.wid)}">이 상황 다시 답하기</a>${realBtn7(q.sit, q.wid, p.id)}${favStar7("sit:" + q.sit + "/" + q.wid, x ? x.title : "")}</div></li>`; };
   /* 추천 — 약한 기술(75% 아래) → 없으면 잰 기술 중 낮은 것부터 「실전에서 써 볼 차례」 → 못 잰 기술은 다시 재기. 점수가 없으면 「모두 넘었어요」를 쓰지 않는다 */
   const tm = k => techPick(k, "check") ? "check" : "write";
@@ -590,7 +599,7 @@ function mockView(v, id){
 }
 
 /* ── 앱 「← 」 — 들어온 화면이 있으면 그 화면으로(뒤로 = 그 자리 · 입력 · 위치 그대로) ── */
-const NAV7 = { "": "훈련", sit: "상황", dir: "기술", wiki: "위키", p: "연습", lib: "상황", mock: "모의고사", fav: "내 것", score: "체득", book: "교과서", plan: "상의", real: "실전", log: "기록", sum: "썸 시뮬", gym: "훈련장", voice: "음성", prep: "이야기" };
+const NAV7 = { "": "훈련", sit: "상황", dir: "기술", wiki: "위키", p: "연습", lib: "상황", mock: "모의고사", fav: "내 것", score: "체득", book: "교과서", plan: "상의", real: "실전", log: "기록", sum: "썸 시뮬", gym: "훈련장", voice: "음성", prep: "이야기", mind: "마음 읽기", act: "행동 연습" };
 function navBack7(v){
   const pv = (history.state || {}).brPrev; if (!pv || pv === location.hash || !/^#[ab](\/|$)/.test(pv)) return null;
   const a = decodeURIComponent(pv.slice(1)).split("/"), r = v3Route(a), n = r.sub === "" && a[0] === "b" ? "이야기" : NAV7[r.sub] || "이전";

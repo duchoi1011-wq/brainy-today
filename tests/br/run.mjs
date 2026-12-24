@@ -27,7 +27,7 @@
    73 최적의 답 한 번 누르기 + 다른 답(2026-12-23 「맘에 안 드니깐 다른 걸로 바꾸는 버튼 · 그 페이지 내에서 바로」): 맥 요청 내용 · 다시 보기 · 문제/턴 분리 · 겹침 · 늦은 답 · 실패 · 쓰던 글 · 교과서 따로 · 320px
    31 실제 자료(로컬만): BR_REAL_V3=… BR_REAL_BOOK=… node tests/br/run.mjs 31  — 볼트 자료를 맥이 만드는 모양으로 뽑은 파일. 저장소엔 자료를 넣지 않는다 */
 import http from "node:http";
-import { readFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, existsSync, statSync, writeFileSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch, openPage, sleep } from "../px/cdp.mjs";
@@ -2164,6 +2164,197 @@ await test(75, "세 분류(2026-12-24 「술자리 상황같은거 최신화」)
   }
   ok(await ev(`dirSits(wikiOf("w-cb")).some(x => x.id === "d-1") && dirSits(wikiOf("w-cb")).some(x => x.id === "a-1")`), "기술 화면 연습 목록에 새 분류가 없음");
   ok(await ev(`guessCat("팀 회식 자리") === "술자리" && guessCat("동호회 모임") === "모임" && guessCat("처음 본 옆자리") === "첫 만남"`), "기본 장면 분류 짐작");
+  noErrors();
+});
+
+/* ── 2026-12-24 첨삭 · 먼저 판단 · 4단계 · 마음 읽기 ── */
+const EDIT_REPLY = (ev_, body) => JSON.stringify({ total: 99, items: [{ k: "r1", pts: 1, why: "근거", ev: ev_ }], headline: "한 줄", change: "바꿀 것", edit: { say: "반가워요, 여기 편하게 앉으세요", body: body == null ? "어깨를 내리고 상대 쪽으로 앉는다" : body, why: ["앉을 자리를 권함 → 받기 기준"] }, them: { say: "다음 말", action: "", cues: [] }, options: ["a", "b", "c"], body: ["가", "나", "다", "라"], end: false });
+const lastReq = re => ev(`(() => { const L = window.__REQS.filter(r => ${re}.test(String(r.input || ""))); return L.length ? String(L[L.length - 1].input) : ""; })()`);
+await test(76, "내 답 첨삭 — 채점과 같은 요청 · 원래 답 · 점수 그대로 · 고친 답 밑줄 · 까닭 · ☆ 저장(내 원래 답 같이) · 예전 응답(edit 없음) · 카톡은 행동 칸 비움 · 시험 잠금 · 판단 원칙이 요청에", async () => {
+  await fresh6({ hash: "#a/sit/p2/bl-p" }); await waitFor(`document.getElementById("v7-say")`, 8000, "p2 답 칸");
+  await ev(`localStorage.setItem("__v3_", ${JSON.stringify(EDIT_REPLY("어깨를 내리고"))}); true`);
+  await ans7("#v7-say", "반가워요, 앉으세요", "어깨를 내리고 몸을 상대 쪽으로"); await click("[data-v7ans]");
+  await waitFor(`Object.values(PLAYS).some(p => p.sit === "p2" && (p.turns[0] || { tries: [] }).tries.some(t => t.sc && t.sc.edit))`, 8000, "첨삭 붙은 채점");
+  const pid = await ev(`Object.values(PLAYS).find(p => p.sit === "p2").id`);
+  const t = await ev(`(() => { const tr = PLAYS["${pid}"].turns[0].tries[0]; return { say: tr.say, body: tr.body, pts: tr.sc.items.map(i => i.pts), edit: tr.sc.edit }; })()`);
+  ok(t.say === "반가워요, 앉으세요" && t.body === "어깨를 내리고 몸을 상대 쪽으로", "원래 답이 바뀜: " + JSON.stringify(t));
+  ok(t.pts[0] === 1 && t.edit.say === "반가워요, 여기 편하게 앉으세요" && t.edit.why.length === 1, "점수 · 첨삭 저장: " + JSON.stringify(t));
+  await ev(`location.hash = "#a/p/${pid}"; true`); await waitFor(`document.querySelector(".edit7")`, 6000, "첨삭 칸");
+  const box = await ev(`(() => { const b = document.querySelector(".edit7"); return { t: b.textContent, ins: [...b.querySelectorAll("ins")].map(x => x.textContent), why: b.querySelectorAll(".edit7-why li").length, star: !!b.querySelector("[data-v7good]") }; })()`);
+  ok(/내 답/.test(box.t) && /반가워요, 앉으세요/.test(box.t) && box.ins.some(x => /여기|편하게/.test(x)) && box.why === 1 && box.star, "첨삭 칸: " + JSON.stringify(box));
+  const req = await lastReq("/행동 채점/");
+  ok(req.includes("[먼저 판단") && req.includes("edit") && /모범답/.test(req) && req.includes("자세 좋은 답 둘"), "채점 요청에 판단 원칙 · 첨삭 규칙 · 모범답 없음");
+  ok((await ev(`window.__REQS.filter(r => /행동 채점/.test(String(r.input || ""))).length`)) === 1, "첨삭이 따로 요청됨");
+  await click(".edit7 [data-v7good]"); await waitFor(`Object.values(GOOD).some(g => g.src === "edit")`, 4000, "☆ 첨삭 저장");
+  const g = await ev(`Object.values(GOOD).find(g => g.src === "edit")`);
+  ok(g.text === "반가워요, 여기 편하게 앉으세요" && g.mine === "반가워요, 앉으세요" && /앉을 자리/.test(g.why || ""), "좋은 답 저장 값: " + JSON.stringify(g));
+  await ev(`location.hash = "#a/fav"; true`); await waitFor(`document.querySelector(".good7li")`, 4000, "내 것");
+  ok(await ev(`/내 원래 답/.test(document.getElementById("view").textContent) && /고친 까닭/.test(document.getElementById("view").textContent)`), "내 것에 원래 답 · 고친 까닭");
+  /* 예전 응답 — edit 없음 */
+  await ev(`localStorage.removeItem("__v3_"); true`);
+  await direct7("p3", "bl-p", "오늘 날씨 좋죠", "어깨 힘을 풀고 상대 쪽으로");
+  const p3 = await ev(`Object.values(PLAYS).find(p => p.sit === "p3").id`);
+  ok(await ev(`!PLAYS["${p3}"].turns[0].tries[0].sc.edit`), "edit 없는 응답에 첨삭이 생김");
+  await ev(`location.hash = "#a/p/${p3}"; true`); await waitFor(`document.querySelector(".score3, .sc3, [data-v3retry], [data-v4fin]")`, 6000, "p3 결과");
+  ok(await ev(`!document.querySelector(".edit7")`), "edit 없는데 첨삭 칸");
+  /* 카톡 — 행동 칸 비움 */
+  await ev(`localStorage.setItem("__v3_", ${JSON.stringify(EDIT_REPLY("ㅋㅋ", "몸짓 넣음"))}); true`);
+  await direct7("m2", "so-a", "ㅋㅋ 나도 그래", null);
+  ok(await ev(`(() => { const e = Object.values(PLAYS).find(p => p.sit === "m2").turns[0].tries[0].sc.edit; return e && e.say && e.body === ""; })()`), "카톡 첨삭에 행동이 남음");
+  /* 시험 잠금 — 진행 중 시험 장은 첨삭을 숨기고 끝나면 보임 */
+  ok(await ev(`(() => { const p = PLAYS["${pid}"], tr = p.turns[0].tries[0], q = Object.assign({}, p, { exam: true, state: "turn" }); return editBox("a", q, tr, 0, 0) === "" && editBox("a", Object.assign({}, q, { state: "done" }), tr, 0, 0).includes("edit7"); })()`), "시험 잠금");
+  /* 음성 결산 edits 정리 */
+  ok(await ev(`(() => { const v = V3CLEAN.vscore(JSON.stringify({ items: [], edits: [{ n: 1, say: "고친 말", why: ["왜"] }, { n: "x", say: "s" }, { n: 2 }] })); return Array.isArray(v.edits) && v.edits.length === 1 && v.edits[0].n === 1 && v.edits[0].say === "고친 말"; })()`), "음성 결산 첨삭 정리");
+  await ev(`localStorage.removeItem("__v3_"); true`);
+  noErrors();
+});
+
+await test(77, "먼저 판단(회귀) — 장례 · 외모 · 거절 · 친한 사이 장난 장면마다 경고 줄 · 평범한 장면엔 없음 · 채점 · 장면 열기 · 결산 · 다른 답 · 음성 요청에 원칙", async () => {
+  await fresh6({ hash: "#a/sit/p2/bl-p" }); await waitFor(`document.getElementById("v7-say")`, 8000, "p2");
+  const r = await ev(`(() => { const P = t => ({ scene: { title: t, situation: t }, turns: [] }), n = t => judgeLines(P(t)).length - JUDGE7.length;
+    return { base: n("카페에서 처음 만난 사람과 날씨 얘기"), fun: n("친구 아버지 빈소에 조문을 갔다"), look: n("친구가 새 머리를 했는데 미용실에서 사고 났다고 한다"), dog: n("다들 저보고 강아지상이래요"), no: n("상대가 웃으며 오늘은 술 안 마실게요 한다"), tease: n("오랜 친구들 모임에서 서로 놀리는 중"), tired: n("세 시간 회의로 지쳤어요"),
+      all: riskLines("빈소에서 새 머리 미용실 사고 얘기가 나오고, 술 안 마실게요 거절했는데 친구들이 장난으로 놀리는 중").length, head: JUDGE7[0] }; })()`);
+  ok(r.base === 0 && r.fun === 1 && r.look === 1 && r.dog === 1 && r.no === 1 && r.tease === 1 && r.tired === 1 && r.all === 4, "위험 경고 줄: " + JSON.stringify(r));
+  ok(await ev(`JUDGE7.join("\\n").includes("자조") && /놀림|깎/.test(JUDGE7.join("")) && /공감|물러/.test(JUDGE7.join(""))`), "원칙 내용(자조 · 놀림 · 공감)");
+  await ans7("#v7-say", "반가워요", "어깨를 내리고"); await click("[data-v7ans]");
+  await waitFor(`Object.values(PLAYS).some(p => p.sit === "p2" && (p.turns[0] || { tries: [] }).tries.some(t => t.sc))`, 8000, "채점");
+  const pid = await ev(`Object.values(PLAYS).find(p => p.sit === "p2").id`);
+  const has = await ev(`(() => { const p = PLAYS["${pid}"], h = s => String(s).includes("[먼저 판단"); return { open: h(V3P.open(p, 1)), end: h(V3P.end(p, 1)), alt: h(altPrompt({ x: sitOf("p2"), p, wid: "bl-p", turn: 1 }, "s:p2|bl-p|0")) }; })()`);
+  ok(has.open && has.end && has.alt, "장면 열기 · 결산 · 다른 답 요청에 원칙: " + JSON.stringify(has));
+  ok(await ev(`(() => { const s = V3P.vscore.toString(); return s.includes("JUDGE7") && s.includes("riskLines"); })()`), "음성 결산 요청에 원칙");
+  ok(await ev(`(() => { const p = Object.assign({}, PLAYS["${pid}"], { exam: true, state: "opening" }); return !V3P.open(p, 1).includes("[먼저 판단"); })()`), "종합시험 장면 열기에 판단 원칙(답 힌트)이 샘");
+  noErrors();
+});
+
+await test(78, "상황별 행동 연습 — 네 영역 목차 줄 · #a/act/<영역> 대면 상황 · ④ 4단계(관찰 · 해석 · 확인 칸 · 빈 칸 알림 · 채점표 s1~s4 · 근거 칸 · 쓰던 글) · ↻ 반복 ×3 · 카톡은 4단계 없음", async () => {
+  await fresh6({ hash: "#a" }); await waitFor(`document.querySelector(".tiles.toc7 .tile.toc")`, 8000, "영역 목차");
+  const rows = await ev(`[...document.querySelectorAll(".act7r")].map(a => a.getAttribute("href"))`);
+  ok(rows.includes("#a/act/ar-body") && rows.includes("#a/act/ar-social"), "영역 목차 행동 연습 줄: " + JSON.stringify(rows));
+  await ev(`location.hash = "#a/act/ar-body"; true`); await waitFor(`document.querySelectorAll(".act7").length`, 6000, "행동 연습 화면");
+  const L = await ev(`[...document.querySelectorAll(".act7 [data-v4mode=step4]")].map(b => b.dataset.v4go)`);
+  ok(["p1", "p2", "p3", "m1"].every(id => L.includes(id)) && !L.includes("m2") && !L.includes("h2"), "바디랭귀지 대면 상황만: " + JSON.stringify(L));
+  ok(await ev(`document.querySelectorAll('.act7 [data-v4mode="rep"]').length === ${L.length} && /← 훈련/.test(document.getElementById("hd").textContent)`), "반복 단추 · 뒤로");
+  ok(await wide7(), "행동 연습 가로 넘침");
+  await click('.act7 [data-v4go="p3"][data-v4mode="step4"]'); await waitFor(`document.getElementById("v4-obs") && document.getElementById("v4-check")`, 6000, "4단계 칸");
+  const p = await ev(`(() => { const p = PLAYS[route().pid]; return { mode: p.mode, keys: p.rubric.map(r => r.k), src: p.rubric.map(r => r.src), body: p.body, book: !!document.querySelector('a[href*="/book/"]') }; })()`);
+  ok(p.mode === "step4" && p.keys.join() === "s1,s2,s3,s4" && p.src.every(s => s === "any") && !p.body, "4단계 채점표: " + JSON.stringify(p));
+  await setVal("#v4-obs", "팔짱을 꼈다"); await answer("반가워요");
+  await sleep(300); ok(await ev(`!PLAYS[route().pid].turns[0].tries.length && /②|해석/.test(document.getElementById("toast").textContent)`), "빈 칸인데 보내짐");
+  await P.send("Page.reload", {}); await waitFor(`document.getElementById("v4-obs")`, 8000, "다시 열기");
+  ok((await ev(`document.getElementById("v4-obs").value`)) === "팔짱을 꼈다", "쓰던 ① 칸이 사라짐");
+  await setVal("#v4-reads", "추움 · 방어 · 습관"); await setVal("#v4-check", "웃으면 계속, 짧으면 화제 바꾸기"); await answer("여기 좀 춥죠? 자리 옮길까요");
+  await waitFor(`(PLAYS[route().pid].turns[0].tries[0] || {}).sc`, 8000, "4단계 채점");
+  const s = await ev(`(() => { const tr = PLAYS[route().pid].turns[0].tries[0]; return { steps: tr.steps, segs: trSegs(tr).length, gone: localStorage.getItem("br.v4s." + route().pid + ".obs") }; })()`);
+  ok(s.steps && s.steps.obs === "팔짱을 꼈다" && s.steps.reads && s.steps.check && s.segs >= 4 && !s.gone, "4단계 저장 · 근거 칸: " + JSON.stringify(s));
+  ok(/①[^\\n]*팔짱을 꼈다/.test(await lastReq("/행동 채점/")), "채점 요청에 ① 칸");
+  ok(await ev(`document.getElementById("view").textContent.includes("내 4단계")`), "결과에 내 4단계");
+  ok(await ev(`startSit("a", "m2", "step4") === null`), "카톡 상황에 4단계가 열림");
+  await ev(`location.hash = "#a/act/ar-body"; true`); await waitFor(`document.querySelector('.act7 [data-v4go="p1"][data-v4mode="rep"]')`, 6000, "다시 목록");
+  await click('.act7 [data-v4go="p1"][data-v4mode="rep"]'); await waitFor(`route().pid && PLAYS[route().pid] && PLAYS[route().pid].mode === "rep"`, 6000, "반복 세트");
+  ok(await ev(`PLAYS[route().pid].rep === 1 && !!PLAYS[route().pid].setId`), "반복 1/3");
+  noErrors();
+});
+
+const MIND = { version: "m-t", hold: "아직 판단 보류", wiki: "bl-p", book: "c1", principles: ["원칙 하나 — 평소와 비교", "분명한 말이 먼저"], note: "만든 인물",
+  items: [
+    { id: "t1", type: "shift", title: "T1 제목", place: "데이트", who: "만든 사람", baseline: "평소 T1", event: "사건 T1", pair: "t2",
+      cues: [{ ch: "말 길이", was: "길게", now: "짧게", key: true }, { ch: "시선", was: "맞춤", now: "컵", key: true }, { ch: "미소", was: "늘 웃음", now: "웃음" }],
+      options: ["불편함", "피곤함", "설렘", "지루함"], answer: ["불편함"], also: ["피곤함"], wrong: ["설렘"], mind: "설정 마음 T1", why: "근거 T1", alts: "대안 T1",
+      acts: [{ t: "화제를 넘긴다 T1", ok: 2, why: "좋음" }, { t: "가만히 T1", ok: 1, why: "보통" }, { t: "왜 그래요 T1", ok: 0, why: "단정" }] },
+    { id: "t2", type: "pair", title: "T2 제목", place: "모임", who: "만든 사람", baseline: "평소 T2", event: "사건 T2", pair: "t1",
+      cues: [{ ch: "팔", was: "없음", now: "팔짱", key: true }], options: ["추움", "불편함"], answer: ["추움"], also: [], wrong: ["불편함"], mind: "설정 마음 T2", why: "근거 T2",
+      acts: [{ t: "자리 옮길까요 T2", ok: 2, why: "" }, { t: "싫어요? T2", ok: 0, why: "" }] },
+    { id: "t3", type: "hold", title: "T3 제목", place: "첫 만남", who: "만든 사람", baseline: "처음 봄", event: "사건 T3",
+      cues: [{ ch: "시선", was: "(모름)", now: "책상" }], options: ["긴장", "무관심"], answer: [], also: ["긴장", "무관심"], wrong: [], mind: "설정 마음 T3", why: "근거 T3",
+      acts: [{ t: "저도 어색하네요 T3", ok: 2, why: "" }, { t: "불편하세요? T3", ok: 0, why: "" }] },
+    { id: "t4", type: "words", title: "T4 제목", place: "데이트", who: "만든 사람", baseline: "평소 T4", event: "사건 T4", say: "이제 들어가 볼게요",
+      cues: [{ ch: "말", was: "—", now: "들어가 볼게요", key: true }, { ch: "웃음", was: "자주", now: "자주" }], options: ["귀가하고 싶음", "더 있고 싶음"], answer: ["귀가하고 싶음"], also: [], wrong: ["더 있고 싶음"], mind: "설정 마음 T4", why: "근거 T4",
+      acts: [{ t: "조심히 들어가요 T4", ok: 2, why: "" }, { t: "30분만 더 T4", ok: 0, why: "" }] } ] };
+const freshM = (o = {}) => fresh6(Object.assign({}, o, { seed: Object.assign({ "br.data/mind": MIND }, o.seed || {}) }));
+const mTog = (k, val) => click(`[data-mtog="${k}"][data-mval="${val}"]`);
+await test(79, "마음 읽기 — 영역 목차 · 기술 화면에서 주 훈련 · 목록(유형 · 원칙) · 평소 → 지금 단서 · 제출 전 답 숨김 · 고르기 · 빈 제출 알림 · 채점 6점 · 판단 보류 · 말이 먼저 · 한마디 첨삭(맥 한 번 · 원래 한마디 그대로) · 실패 · 기록 · 복습 · 짝 문제 · 320px", async () => {
+  await fresh6({ hash: "#a/mind" }); await waitFor(`/못 받았어요/.test(document.getElementById("view").textContent)`, 8000, "자료 없을 때 안내");
+  await freshM({ hash: "#a" }); await waitFor(`document.querySelector(".mind7r")`, 8000, "영역 목차 마음 읽기 줄");
+  ok(await ev(`document.querySelector(".mind7r").closest(".tile").textContent.includes("바디랭귀지") && document.querySelector(".mind7r").parentElement.firstElementChild === document.querySelector(".mind7r")`), "마음 읽기가 바디랭귀지 맨 앞이 아님");
+  await ev(`location.hash = "#a/dir/bl-p"; true`); await waitFor(`document.querySelector(".mind7b")`, 6000, "기술 화면 주 훈련");
+  ok(await ev(`document.querySelector(".mind7b").compareDocumentPosition(document.getElementById("v7-prac")) & 4`), "주 훈련 칸이 연습 칸보다 뒤");
+  await ev(`location.hash = "#a/mind"; true`); await waitFor(`document.querySelectorAll(".mind7 .sitc, .sitlist .sitc").length >= 4`, 6000, "목록");
+  const li = await ev(`document.getElementById("view").textContent`);
+  ok(/평소 대비 변화/.test(li) && /판단 보류/.test(li) && /말이 먼저/.test(li) && /원칙/.test(li) && !/설정 마음/.test(li), "목록 · 숨김");
+  await ev(`location.hash = "#a/mind/t1"; true`); await waitFor(`document.querySelector("[data-mgo]")`, 6000, "문제");
+  const v0 = await ev(`document.getElementById("view").textContent`);
+  ok(/평소 T1/.test(v0) && /사건 T1/.test(v0) && /길게/.test(v0) && /짧게/.test(v0) && !/설정 마음 T1|근거 T1|대안 T1/.test(v0), "제출 전 답이 보이거나 장면이 없음");
+  await click("[data-mgo]"); await sleep(200); ok(!(await ev(`Object.keys(MINDS).length`)) && /마음/.test(await toastText()), "빈 제출");
+  await mTog("feel", "불편함"); await mTog("feel", "피곤함"); await mTog("cues", "말 길이"); await mTog("cues", "시선");
+  const ai = await ev(`[...document.querySelectorAll("[data-mact]")].find(b => /화제를 넘긴다/.test(b.textContent)).dataset.mact`); await click(`[data-mact="${ai}"]`);
+  await P.send("Page.reload", {}); await waitFor(`document.querySelector("[data-mgo]")`, 8000, "다시 열기");
+  ok(await ev(`document.querySelector('[data-mtog="feel"][data-mval="불편함"]').getAttribute("aria-pressed") === "true" && document.querySelector('[data-mact="${ai}"]').getAttribute("aria-checked") === "true"`), "고른 것이 다시 열면 사라짐");
+  await ev(`localStorage.setItem("__v3_", JSON.stringify({ pts: 1, why: ["「괜찮아요?」는 좋지만 부담"], edit: { say: "아 제가 너무 물었네요, 다른 얘기 해요", body: "몸짓", why: ["단정 빼고 화제 넘김"] } })); true`);
+  await setVal("#md-say", "괜찮아요? 제가 너무 물었나"); await click("[data-mgo]");
+  await waitFor(`Object.values(MINDS).some(r => r.edit)`, 8000, "한마디 첨삭");
+  const r1 = await ev(`Object.values(MINDS).find(r => r.q === "t1")`);
+  ok(r1.sc.total === 6 && r1.sc.feel === 2 && r1.sc.cue === 2 && r1.sc.act === 2 && r1.say === "괜찮아요? 제가 너무 물었나" && r1.sc.say.pts === 1 && r1.edit.body === "", "채점 · 한마디: " + JSON.stringify(r1));
+  ok((await server_("br.mind/" + r1.id)).edit, "서버에 기록 없음");
+  ok((await ev(`window.__REQS.filter(r => /한마디 첨삭/.test(String(r.input || ""))).length`)) === 1, "한마디 첨삭 요청 수");
+  const mq = await lastReq("/한마디 첨삭/"); ok(mq.includes("[먼저 판단") && mq.includes("사건 T1") && mq.includes("괜찮아요? 제가 너무 물었나"), "첨삭 요청 내용");
+  await waitFor(`location.hash.includes("/mind/t1/") && document.querySelector(".edit7 ins")`, 6000, "결과 · 첨삭 칸");
+  const v1 = await ev(`document.getElementById("view").textContent`);
+  ok(/설정 마음 T1/.test(v1) && /근거 T1/.test(v1) && /대안 T1/.test(v1) && /6\/6/.test(v1) && /짝 문제/.test(v1) && /교과서|콜백 쓰는 법/.test(v1), "결과 화면: " + v1.slice(0, 900));
+  ok(await wide7(), "결과 가로 넘침");
+  /* 판단 보류 문제 */
+  await ev(`location.hash = "#a/mind/t3"; true`); await waitFor(`document.querySelector("[data-mgo]")`, 6000, "t3");
+  await mTog("feel", "아직 판단 보류"); await mTog("cues", "__none"); await click(`[data-mact="0"]`); await click("[data-mgo]");
+  await waitFor(`Object.values(MINDS).some(r => r.q === "t3")`, 4000, "t3 기록");
+  ok(await ev(`(() => { const r = Object.values(MINDS).find(r => r.q === "t3"); return r.sc.feel === 2 && r.sc.cue === 2 && !r.pend; })()`), "판단 보류 채점");
+  ok((await ev(`window.__REQS.filter(r => /한마디 첨삭/.test(String(r.input || ""))).length`)) === 1, "한마디 없는데 맥 부름");
+  /* 말이 먼저 — 보류만 고르면 0, 몸짓으로 말을 뒤집으면 0 */
+  ok(await ev(`(() => { const q = mindOf("t4"); return mindScore(q, { feel: ["아직 판단 보류"], cues: ["말"], act: 0 }).feel === 0 && mindScore(q, { feel: ["귀가하고 싶음", "더 있고 싶음"], cues: ["말", "웃음"], act: 1 }).total === 1 && mindScore(q, { feel: ["귀가하고 싶음"], cues: ["말"], act: 0 }).total === 6; })()`), "말이 먼저 채점");
+  ok(await ev(`(() => { const q = mindOf("t1"); return mindScore(q, { feel: ["설렘"], cues: ["미소"], act: 2 }).total === 0 && mindScore(q, { feel: ["피곤함"], cues: ["말 길이"], act: 1 }).total === 3; })()`), "평소 대비 변화 채점(습관 단서 · 틀린 감정)");
+  /* 첨삭 실패 → 다시 보내기 */
+  await ev(`localStorage.setItem("__v3_", "{}"); location.hash = "#a/mind/t2"; true`); await waitFor(`document.querySelector("[data-mgo]")`, 6000, "t2");
+  await mTog("feel", "추움"); await mTog("cues", "팔"); await click(`[data-mact="0"]`); await setVal("#md-say", "여기 춥죠"); await click("[data-mgo]");
+  await waitFor(`document.querySelector("[data-maskagain]")`, 8000, "실패 · 다시 보내기");
+  ok(await ev(`(() => { const r = Object.values(MINDS).find(r => r.q === "t2"); return r.sc.total === 6 && r.say === "여기 춥죠"; })()`), "실패해도 점수 · 한마디 남음");
+  await ev(`localStorage.setItem("__v3_", JSON.stringify({ pts: 2, why: ["좋아요"], edit: { say: "여기 춥죠?", why: ["그대로"] } })); true`); await click("[data-maskagain]");
+  await waitFor(`Object.values(MINDS).some(r => r.q === "t2" && r.edit)`, 6000, "다시 보내 성공");
+  /* 목록 · 복습 */
+  await ev(`location.hash = "#a/mind"; true`); await waitFor(`/1번 · 지난번 100%/.test(document.getElementById("view").textContent)`, 6000, "목록 기록");
+  ok(await ev(`/안 푼 문제부터/.test(document.querySelector(".btn.pri.big").textContent) && document.querySelector(".btn.pri.big").getAttribute("href") === "#a/mind/t4"`), "안 푼 것부터");
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 1, mobile: true });
+  await ev(`location.hash = "#a/mind/t1"; true`); await waitFor(`document.querySelector("[data-mgo]")`, 6000, "320 문제"); await sleep(150);
+  ok(await wide7(), "320px 문제 가로 넘침");
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await ev(`location.hash = "#a/mind/t1"; true`); await sleep(200); ok(await wide7(), "1280 가로 넘침");
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await ev(`localStorage.removeItem("__v3_"); true`);
+  noErrors();
+});
+
+if (process.env.BR_REAL_MIND && process.env.BR_REAL_V3) await test(80, "실제 자료(로컬 · 공개 안 함) — 마음 읽기 문제 모양 · 유형별 개수 · 짝 · 핵심 단서 · 확인 행동 · 화면 · 만점 경로", async () => {
+  const RM = JSON.parse(readFileSync(process.env.BR_REAL_MIND, "utf8")), RV = JSON.parse(readFileSync(process.env.BR_REAL_V3, "utf8")), RB = process.env.BR_REAL_BOOK ? JSON.parse(readFileSync(process.env.BR_REAL_BOOK, "utf8")) : BOOK3;
+  const seed = { "br.data/v3": RV, "br.data/mind": RM, "br.data/book": RB }; if (process.env.BR_REAL_SIT) seed["br.data/sit"] = JSON.parse(readFileSync(process.env.BR_REAL_SIT, "utf8"));
+  await fresh({ seed, hash: "#a/mind" }); await waitFor(`MINDD && document.querySelectorAll(".sitlist .sitc").length`, 8000, "실제 마음 읽기 목록");
+  const r = await ev(`(() => { const L = mindItems(), T = {}; L.forEach(q => T[q.type] = (T[q.type] || 0) + 1);
+    const bad = L.filter(q => { const keys = q.cues.filter(c => c.key).map(c => c.ch); const best = q.acts.findIndex(a => a.ok === 2); if (best < 0) return true;
+      const full = q.type === "hold" || !(q.answer || []).length ? { feel: [MIND_HOLD()], cues: [MIND_NONE], act: best } : { feel: q.answer.slice(0, 3), cues: keys, act: best };
+      return mindScore(q, full).total !== 6 || (q.pair && !mindOf(q.pair)) || (q.type !== "hold" && !keys.length) || q.cues.length < 2 && q.type !== "hold" || (q.answer || []).some(a => !q.options.includes(a)) || (q.wrong || []).some(a => (q.answer || []).includes(a)); }).map(q => q.id);
+    return { n: L.length, T, bad, area: mindArea(), body: (areas().find(a => a.id === mindArea()) || {}).name, book: !!mBook(), habit: L.filter(q => q.cues.some(c => !c.key)).length }; })()`);
+  console.log("    실제:", JSON.stringify(r));
+  ok(r.n >= 18 && r.T.shift >= 6 && r.T.pair >= 6 && r.T.hold >= 3 && r.T.words >= 3 && !r.bad.length && /바디/.test(r.body || "") && r.habit >= 10, "실제 마음 읽기: " + JSON.stringify(r));
+  await ev(`location.hash = "#a/mind/" + mindItems()[0].id; true`); await waitFor(`document.querySelector("[data-mgo]")`, 6000, "실제 문제"); ok(await wide7(), "실제 문제 가로 넘침");
+  await ev(`location.hash = "#a"; true`); await waitFor(`document.querySelector(".mind7r")`, 6000, "실제 목차 마음 읽기");
+  ok(await ev(`document.querySelectorAll(".act7r").length === 4`), "네 영역 모두 행동 연습 줄: " + await ev(`document.querySelectorAll(".act7r").length`));
+  if (process.env.BR_SHOT) {   /* 눈으로 볼 화면(로컬만) — BR_SHOT=<폴더> */
+    const shot = async (name, w, h, hash, pre) => { await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 }); await ev(`location.hash = ${JSON.stringify(hash)}; true`); await sleep(500); if (pre) { await ev(pre); await sleep(400); }
+      const r = await P.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: Math.min(4000, await ev(`document.documentElement.scrollHeight`)), scale: 1 } }); writeFileSync(process.env.BR_SHOT + "/" + name + ".png", Buffer.from(r.data, "base64")); };
+    const q0 = await ev(`mindItems().find(q => q.type === "pair").id`);
+    for (const [w, h] of [[390, 844], [1280, 900]]) {
+      await shot("a-" + w, w, h, "#a"); await shot("mind-list-" + w, w, h, "#a/mind"); await shot("mind-q-" + w, w, h, "#a/mind/" + q0);
+      await shot("mind-r-" + w, w, h, "#a/mind/" + q0, `(() => { const q = mindOf(${JSON.stringify(q0)}); lsPut(mindDraftKey(q.id), { feel: q.answer.slice(0, 2), cues: q.cues.filter(c => c.key).map(c => c.ch), act: 0 }); render(); document.querySelector("[data-mgo]").click(); return true; })()`);
+      await shot("act-" + w, w, h, "#a/act/" + await ev(`mindArea()`));
+    }
+    await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  }
   noErrors();
 });
 

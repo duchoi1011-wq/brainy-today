@@ -463,7 +463,7 @@ include()
 emit("bigrock", "큰바위 훈련기", "큰바위", ("#FAF6EE", "#1B1916"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--warn);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="br-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="br-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="br-icon-64.png">',
-     app_js("bigrock", 'colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.talk", "bchat"]'),
+     app_js("bigrock", 'colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "bchat"]'),
      '{"id":"/brainy-today/bigrock/","name":"큰바위 훈련기","short_name":"큰바위","start_url":"./","scope":"./","display":"standalone","background_color":"#FAF6EE","theme_color":"#FAF6EE","icons":[{"src":"br-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"br-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", BR_BRAINY + BRAINY_CHAT)
 
