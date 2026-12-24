@@ -302,6 +302,11 @@ body[data-view="book"] .wrap{max-width:1120px}
 .bk-toc nav a[aria-current="page"]{color:var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 9%,transparent)}
 .bk-fs{display:flex;flex-direction:column;margin:0 0 6px 14px;padding-left:8px;border-left:2px solid var(--line)}
 .bk-crumb{color:var(--muted);margin:0 0 6px;word-break:keep-all}
+.bk-hrow{display:flex;align-items:flex-start;gap:8px}
+.bk-hrow .bk-crumb{flex:1;min-width:0}
+.bk-3d{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:36px;margin:-6px -4px 0 0;padding:4px 12px;border-radius:999px;background:#14171c;color:#eef2f6;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+.bk-3d span{font-size:14px}
+@media (pointer:coarse){.bk-3d{min-height:44px}}
 .bk-crumb a{color:inherit}
 .bk-title{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.35;color:var(--ink)}
 .bk-head .fhead{display:flex;align-items:flex-start;gap:4px}
@@ -1311,6 +1316,7 @@ function renderLog(only){
    쪽 = 자세 하나. 차례 = 부위(장) → 세부 부위 → 운동 → 그 운동의 자세(내 영상 순위대로 — 운동 사전과 같은 vexs · byPart · bySub · vforms).
    내용은 자세 카드와 같은 함수(scenesHtml · sceneText · descHtml)로 — 위키에서 온 글 그대로, 새 글을 짓지 않는다.
    주소: #book (읽던 쪽 → ★ 첫 자세 → 첫 쪽) · #book/<운동> (그 운동 첫 자세) · #book/<운동>/f/<자세>. 읽던 쪽은 이 기기에(ps.book) ── */
+const BK3D = `<a class="bk-3d" href="#3d" aria-label="3D 동작 보기 — 맨몸 스쿼트"><span aria-hidden="true">🧊</span>3D 스쿼트</a>`;   /* 🧊 3D 동작 보기(#3d, 시험 2026-12-24) — 운동 자료가 없어도 열린다 */
 const bookHref = (e, f) => `#book/${encodeURIComponent(e.name)}/f/${encodeURIComponent(f["이름"])}`;
 function bookPages(){
   const P = [];
@@ -1343,7 +1349,7 @@ function bookPage(P, i){
   const media = many ? scenesHtml(e, f) + sceneText(e, f) : im ? `<img class="bk-img" src="${esc(im)}" alt="${esc(n)} 시범 장면" data-zoom>` : `<p class="small muted noph">아직 사진이 없어요 — ${f["시점"] && at ? "아래 글과 더 보기의 시범 영상으로 봐요" : "아래 글로 읽어요"}.</p>`;
   const link = (h, t, s, ext) => `<a class="lk" href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ""}><span>${t}${s ? `<br><small>${s}</small>` : ""}</span></a>`;
   const side = (x, cls, lab) => x ? `<a class="${cls}" href="${bookHref(x.e, x.f)}"><small>${lab}</small><b>${esc(x.f["이름"])}</b>${x.e !== P[i].e ? `<small>${esc(x.e.name)}</small>` : ""}</a>` : "<span></span>";
-  return `<section class="card bk-head"><p class="bk-crumb small">${esc(p)}${sb ? " · " + esc(sb) : ""} › <a href="#ex/${encodeURIComponent(e.name)}">${esc(e.name)}</a></p>
+  return `<section class="card bk-head"><div class="bk-hrow"><p class="bk-crumb small">${esc(p)}${sb ? " · " + esc(sb) : ""} › <a href="#ex/${encodeURIComponent(e.name)}">${esc(e.name)}</a></p>${BK3D}</div>
       <div class="fhead"><h2 class="bk-title">${esc(n)} ${f["형"] ? `<span class="pill" style="font-size:12px;vertical-align:middle">${esc(f["형"])}</span>` : ""}</h2><button type="button" class="star ${ff ? "on" : ""}" data-ffav="${esc(fkey(e.name, n))}" aria-pressed="${ff}" aria-label="${esc(n)} 자세 즐겨찾기" title="내 자세">${ff ? "★" : "☆"}</button></div>
       ${f.tag ? `<p class="bk-tag">노리는 곳 <b>${esc(f.tag)}</b></p>` : ""}${e.tldr ? `<p class="bk-lead">${inline(e.tldr)}</p>` : ""}</section>
     <section class="card bk-media">${media}</section>
@@ -1360,7 +1366,7 @@ function bookPage(P, i){
     <p class="small muted" style="text-align:center;margin:0">정본: 볼트 위키 「신체/${esc(e.file || e.name)}」</p>`;
 }
 function renderBook(r){
-  if (!exs().length) return `<section class="card"><p class="empty">${loaded ? "아직 교과서에 넣을 운동이 없어요. 위키 운동 페이지에 「자세 기준 데이터」를 넣으면 여기에 떠요." : "교과서를 불러오는 중이에요…"}</p></section>`;
+  if (!exs().length) return `<section class="card"><p class="empty">${loaded ? "아직 교과서에 넣을 운동이 없어요. 위키 운동 페이지에 「자세 기준 데이터」를 넣으면 여기에 떠요." : "교과서를 불러오는 중이에요…"}</p><div class="btns" style="justify-content:center">${BK3D}</div></section>`;
   const P = bookPages(), i = bookAt(P, r);
   if (!P.length) return `<section class="card"><p class="empty">보이는 자세가 없어요 — 다 숨겼어요.</p><div class="btns" style="justify-content:center"><a class="btn" href="#ex/hidden">숨긴 것 보기</a></div></section>`;
   if (i < 0) return `<section class="card"><p class="empty">그 자세를 교과서에서 못 찾았어요 — 숨겼거나 위키에서 이름이 바뀌었어요.</p><div class="btns" style="justify-content:center"><a class="btn primary" href="#book">교과서 처음으로</a><a class="btn" href="#ex/${encodeURIComponent(r.name)}">운동 화면</a></div></section>`;
@@ -1398,6 +1404,7 @@ function talkCfg(kind, e){
 const route = () => { const h = decodeURIComponent((location.hash || "#book").slice(1)), a = h.split("/");
   if (a[0] === "book" && a.length > 3 && a[a.length - 2] === "f") return { v: "book", name: a.slice(1, -2).join("/"), form: a[a.length - 1] };   // #book/<운동>/f/<자세>
   if (a[0] === "book") return { v: "book", name: a.slice(1).join("/") };   // #book · #book/<운동>
+  if (a[0] === "3d") return { v: "3d" };   // 🧊 3D 동작 보기(맨몸 스쿼트 — pose-3d.js) · 교과서에서 들어오는 화면
   if (a[0] === "ex" && a[1] === "hidden" && !a[2]) return { v: "ex", hidden: true };
   if (a[0] === "info") return { v: "info", id: a.slice(1).join("/") };   // #info · #info/<위키 글 이름> — 아래 탭 「정보 정리」
   if (a[0] === "ex" && a.length > 3 && a[a.length - 2] === "v") return { v: "ex", name: a.slice(1, -2).join("/"), vid: a[a.length - 1] };   // #ex/<운동>/v/<영상>
@@ -1415,11 +1422,13 @@ document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.clas
 document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value; const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); } });
 function render(){
   const r = route(), main = document.getElementById("view");
-  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.go ? "go" : r.v === "cam" || r.v === "log" ? "ex" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면(카운팅에서 연 카메라는 카운팅)
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.go ? "go" : r.v === "cam" || r.v === "log" ? "ex" : r.v === "3d" ? "book" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면(카운팅에서 연 카메라는 카운팅)
   goBadge();
   document.body.dataset.view = r.v;   // 교과서는 넓은 화면에서 목차 · 본문 두 칸
+  if (window.SQ3D && r.v !== "3d") SQ3D.stop();   /* 3D 화면을 떠나면 그리기 · 키 · 크기 감시를 모두 멈춘다 (카메라 화면으로 바로 가도) */
   if (r.v !== "cam") CAM.stop();
   if (r.v === "cam") { CAM.show(main, r); return; }
+  if (r.v === "3d") { if (window.SQ3D) { SQ3D.show(main); return; } location.replace("#book"); return; }
   migrateFav();
   const y = render.v === location.hash ? window.scrollY : 0;
   main.innerHTML = r.v === "book" ? renderBook(r) : r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : r.v === "go" ? renderGo() : renderToday();
@@ -1431,7 +1440,7 @@ function render(){
   render.v = location.hash;
 }
 const typing = () => { const a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !(route().v === "cam"); };
-function safeRender(){ if (typing()) { safeRender.wait = true; return; } if (route().v === "cam") { CAM.refresh(); return; } render(); }
+function safeRender(){ if (typing()) { safeRender.wait = true; return; } if (route().v === "cam") { CAM.refresh(); return; } if (route().v === "3d" && window.SQ3D) { SQ3D.refresh(); return; } render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.wait && !typing()) { safeRender.wait = false; render(); } }, 50));
 window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; window.scrollTo(0, 0); render(); const v = route().v;
   if (db && (v === "today" || v === "go") && !WO_BUSY) loadRoutines(); if (db && v === "go") { goLoadLists(); goLoadHist(); } });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
@@ -1580,6 +1589,9 @@ window.PS_APP = { dayKey, data: () => D, plan: () => PLAN, logs: () => LOGS, rou
 </script>
 <script>
 /*@include pose-cam.js*/
+</script>
+<script>
+/*@include pose-3d.js*/
 </script>
 <script>
 /* ── 시작 ── */

@@ -7,7 +7,8 @@
    10 습관 루틴 · 11 오늘 운동 루틴(홈 woPlan · 세트 체크) · 12 같은 운동 두 자세 따로(루틴 · 세트 · 다시 열기 · 카메라 · 홈 단독 줄 · 세트 빼기 습관 카운트)
    13 🔢 카운팅 탭(#go — 가운데 탭 · 목록 고르기 · 원본 그대로 · 목록만으론 기록 0 · 이름 저장 · 큰 숫자 · 다시 열기 · 목표 넘어도 계속 · 세트 완료 한 번 · 쉬는 시간 · 취소 · 번호표 중복 막기 · 카메라 이어 세기) · 8 콘솔 오류 0
    14 🔢 카운팅 무게 · 횟수 빠른 고르기(홈 「운동」 칸처럼 — 지난 기록 같은 줄만 · 칩 · ±1kg 소수 · ±5 · 직접 · 같은 세트 불러오기 · 목록 목표 · 고르기만으론 기록 0)
-   SHOT=폴더 를 주면 13 · 14 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
+   15 🧊 3D 동작 보기(#3d — 교과서에서 열기 · 그림 · 앞/옆/뒤 · 끌어 돌리기 · 슬라이더 · 느리게 재생/정지 · 비교 예시 · 발 고정 · 키 · 나가기 · 다시 열기 · 자료 없이 · 320/1280)
+   SHOT=폴더 를 주면 13 · 14 · 15 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -716,6 +717,151 @@ await test(14, "🔢 카운팅 무게 · 횟수 빠른 고르기 — 지난 기�
   ok(L4.done <= L4.tb, "375×667 세트 완료가 첫 화면 밖 " + JSON.stringify(L4));
   await shot("go-8-375");
   await size(390, 844);
+});
+await size(390, 844);
+await test(15, "🧊 3D 동작 보기(#3d) — 교과서에서 열기 · 그림 · 앞/옆/뒤 · 끌어 돌리기 · 동작 슬라이더 · 느리게 재생/정지 · 비교 예시 · 발 고정 · 키 · 나가기 · 다시 열기 · 자료 없이 · 폰/맥 배치", async () => {
+  const shot = async n => { if (!process.env.SHOT) return; const r = await P.send("Page.captureScreenshot", { format: "png" }); (await import("node:fs")).writeFileSync(join(process.env.SHOT, n + ".png"), Buffer.from(r.data, "base64")); };
+  const st = () => ev(`SQ3D.state()`);
+  const near = (a, b, e = 0.02) => Math.abs(a - b) < e;
+  await go("#book/" + encodeURIComponent("런지") + "/f/" + encodeURIComponent("맨 아래 자세"), { fresh: true });
+  const L0 = await ev(`(() => { const a = document.querySelector('.bk-head .bk-3d'); if (!a) return null; const r = a.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, ih: innerHeight, h: r.height, sw: document.documentElement.scrollWidth, iw: innerWidth }; })()`);
+  ok(L0 && L0.bottom < L0.ih * 0.5 && L0.h >= 36, "교과서 머리 칸 🧊 3D 단추 " + JSON.stringify(L0));
+  ok(L0.sw <= L0.iw, "교과서 가로 넘침");
+  ok(await title() === "맨 아래 자세", "교과서 쪽이 그대로 " + await title());
+  /* 1. 교과서 → #3d */
+  await ev(`document.querySelector('.bk-head .bk-3d').click(), true`);
+  await waitFor(`window.SQ3D && SQ3D.state().active && document.querySelector('.s3 canvas')`, 4000, "3D 화면");
+  await sleep(300);
+  let s = await st();
+  ok((await ev(`location.hash`)) === "#3d", "주소 #3d");
+  ok(await ev(`document.querySelector('#tabbar a.on').dataset.v`) === "book", "켜진 탭은 교과서");
+  ok(["webgl", "2d"].includes(s.mode), "그리기 방식 " + s.mode);
+  const px = await ev(`SQ3D.sample()`);
+  ok(px && px.lit > 40, "가운데에 모형이 안 그려짐 " + JSON.stringify(px));
+  const L1 = await ev(`(() => { const tb = document.getElementById('tabbar').getBoundingClientRect(), stg = document.getElementById('s3-stage').getBoundingClientRect(), pl = document.getElementById('s3-play').getBoundingClientRect(), sl = document.getElementById('s3-t').getBoundingClientRect();
+    const small = [...document.querySelectorAll('.s3 button, .s3 a.btn, .s3 input')].filter(x => x.offsetParent && x.getBoundingClientRect().height < 44).map(x => x.id || x.textContent.trim());
+    return { sw: document.documentElement.scrollWidth, iw: innerWidth, stgH: stg.height, stgB: stg.bottom, plB: pl.bottom, slB: sl.bottom, tb: tb.top, small }; })()`);
+  ok(L1.sw <= L1.iw, `가로 넘침 ${L1.sw}>${L1.iw}`);
+  ok(L1.stgH >= 280 && L1.slB <= L1.tb && L1.plB <= L1.tb, "폰 첫 화면에 그림 · 슬라이더 · 재생 " + JSON.stringify(L1));
+  ok(!L1.small.length, "44px 안 되는 단추 " + L1.small.join(","));
+  await shot("3d-1-390");
+  /* 2. 앞 · 옆 · 뒤 */
+  await ev(`SQ3D.set({ play: false }), true`);
+  await ev(`document.querySelector('[data-s3v="side"]').click(), true`);
+  await waitFor(`SQ3D.state().yawTo === null`, 5000, "옆으로 돌기");
+  s = await st(); ok(near(((s.yaw % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), Math.PI / 2) && s.view === "side", "옆 yaw " + s.yaw);
+  ok(await ev(`document.querySelector('[data-s3v="side"]').getAttribute('aria-pressed')`) === "true", "옆 단추 눌림 표시");
+  await ev(`document.querySelector('[data-s3v="back"]').click(), true`);
+  await waitFor(`SQ3D.state().yawTo === null`, 5000, "뒤로 돌기");
+  s = await st(); ok(near(Math.abs(Math.cos(s.yaw) + 1), 0, 0.01) && s.view === "back", "뒤 yaw " + s.yaw);
+  await ev(`document.querySelector('[data-s3v="front"]').click(), true`);
+  await waitFor(`SQ3D.state().yawTo === null`, 5000, "앞으로 돌기");
+  /* 3. 끌어 돌리기 (마우스) */
+  const cv = await ev(`(() => { const r = document.querySelector('.s3 canvas').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  const y0 = (await st()).yaw;
+  await P.send("Input.dispatchMouseEvent", { type: "mousePressed", x: cv.x, y: cv.y, button: "left", clickCount: 1 });
+  for (let k = 1; k <= 6; k++) await P.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cv.x + k * 20, y: cv.y, button: "left", buttons: 1 });
+  await P.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: cv.x + 120, y: cv.y, button: "left", clickCount: 1 });
+  await sleep(150);
+  ok((await st()).yaw - y0 > 0.3, "끌어도 안 돌아감 " + ((await st()).yaw - y0));
+  await waitFor(`!SQ3D.state().running`, 6000, "관성 끝나면 그리기 멈춤");
+  /* 4. 동작 슬라이더 */
+  await ev(`(() => { const r = document.getElementById('s3-t'); r.value = 100; r.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(150); s = await st();
+  ok(s.t === 1 && !s.play, "슬라이더 끝 = 맨 아래 " + s.t);
+  ok((await ev(`document.getElementById('s3-ph').textContent`)) === "맨 아래", "단계 글 " + await ev(`document.getElementById('s3-ph').textContent`));
+  ok(/맨 아래/.test(await ev(`document.getElementById('s3-t').getAttribute('aria-valuetext')`)), "슬라이더 읽기 글");
+  /* 5. 느리게 재생 · 정지 */
+  await ev(`document.getElementById('s3-play').click(), true`); await sleep(700);
+  s = await st(); ok(s.play && s.running && s.t < 1, "재생 중 동작이 안 바뀜 " + JSON.stringify(s));
+  ok(/정지/.test(await ev(`document.getElementById('s3-play').textContent`)), "재생 단추 글");
+  await ev(`document.getElementById('s3-play').click(), true`);
+  const tA = (await st()).t; await sleep(400); s = await st();
+  ok(!s.play && s.t === tA && !s.running, "정지 뒤에도 움직임 " + JSON.stringify(s));
+  /* 6. 비교 예시 — 뒤꿈치(옆으로) · 무릎 방향(앞으로) */
+  await ev(`SQ3D.set({ t: 0.9 }), document.querySelector('[data-s3c="heel"]').click(), true`);
+  await waitFor(`SQ3D.state().yawTo === null`, 5000, "비교 — 옆으로");
+  s = await st(); ok(s.cmp === "heel" && s.figs === 2 && s.view === "side", "뒤꿈치 비교 " + JSON.stringify(s));
+  const lab = await ev(`[...document.querySelectorAll('.s3-lab')].filter(x => !x.hidden).map(x => ({ t: x.textContent, l: x.getBoundingClientRect().left }))`);
+  ok(lab.length === 2 && /A · 뒤꿈치 붙임/.test(lab[0].t) && /B · 뒤꿈치 들림/.test(lab[1].t) && lab[0].l < lab[1].l, "이름표 " + JSON.stringify(lab));
+  ok(/판정하지 않아요/.test(await ev(`document.querySelector('.s3-cmp').textContent`)) && /뒤꿈치/.test(await ev(`document.getElementById('s3-cap').textContent`)), "비교 설명 · 판정 아님 글");
+  ok((await ev(`SQ3D.sample()`)).lit > 10, "비교 그림");
+  await shot("3d-2-heel");
+  await ev(`document.querySelector('[data-s3c="knee"]').click(), true`);
+  await waitFor(`SQ3D.state().yawTo === null`, 5000, "비교 — 앞으로");
+  s = await st(); ok(s.cmp === "knee" && s.view === "front", "무릎 비교 " + JSON.stringify(s));
+  await shot("3d-3-knee");
+  /* 7. 모형 — 발 고정 · 마디 길이 그대로 · 예시 차이 */
+  const G = await ev(`(() => { const P = SQ3D.pose, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), out = { fix: 0, len: 0, heelUp: 0, toe: 0, knee: 0, ankY: 9 };
+    for (const vr of ["", "heel", "knee"]) { const a = P(0, vr); for (const d of [0, .25, .5, .75, 1]) { const b = P(d, vr);
+      for (const [h, k, an] of [[13, 14, 15], [18, 19, 20]]) out.len = Math.max(out.len, Math.abs(D(b[h], b[k]) - .43), Math.abs(D(b[k], b[an]) - .42));
+      if (vr === "heel") for (const i of [17, 22]) out.toe = Math.max(out.toe, D(a[i], b[i]));   /* 뒤꿈치 들림: 발볼이 축 — 발끝은 2cm 안 */
+      else for (const i of [15, 16, 17, 20, 21, 22]) out.fix = Math.max(out.fix, D(a[i], b[i]));
+      for (const i of [16, 17, 21, 22]) out.ankY = Math.min(out.ankY, b[i][1]); } }
+    out.heelUp = P(1, "heel")[16][1] - P(0, "heel")[16][1]; out.knee = P(1, "")[14][0] - P(1, "knee")[14][0]; return out; })()`);
+  ok(G.fix < 1e-6 && G.toe < 0.02, "발이 미끄러짐 " + JSON.stringify(G));
+  ok(G.len < 2e-3, "넙다리 · 정강이 길이가 변함 " + G.len);
+  ok(G.heelUp > 0.05 && G.knee > 0.05 && G.ankY >= 0, "예시 차이(뒤꿈치 들림 · 무릎 안으로) " + JSON.stringify(G));
+  /* 8. 키 — 2 옆 · Space 재생 · H 강조 · Esc 나가기 */
+  await ev(`document.querySelector('[data-s3c=""]').click(), document.body.focus(), true`);
+  const key = async (key, code, kc) => { await P.send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode: kc }); await P.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: kc }); await sleep(120); };
+  await ev(`document.activeElement && document.activeElement.blur(), true`);
+  await key("2", "Digit2", 50); await waitFor(`SQ3D.state().yawTo === null && SQ3D.state().view === "side"`, 5000, "키 2 = 옆");
+  await key(" ", "Space", 32); ok((await st()).play, "Space 재생");
+  await key(" ", "Space", 32); ok(!(await st()).play, "Space 정지");
+  const hl0 = (await st()).hl; await key("h", "KeyH", 72); ok((await st()).hl === !hl0, "H 강조 바꿈");
+  await key("h", "KeyH", 72);
+  await ev(`SQ3D.set({ t: 0.37, cmp: "heel" }), true`); await waitFor(`SQ3D.state().yawTo === null`, 5000, "비교 고정");
+  await ev(`SQ3D.set({ play: true }), true`); await sleep(200);
+  await key("Escape", "Escape", 27); await sleep(300);
+  ok((await ev(`location.hash`)) === "#book", "Esc → 교과서 " + await ev(`location.hash`));
+  s = await st(); ok(!s.active && !s.running, "나가면 그리기 멈춤 " + JSON.stringify(s));
+  await sleep(300); ok((await st()).frames === s.frames, "나간 뒤에도 그림");
+  ok(await ev(`!!document.querySelector('.bk-page')`), "교과서 쪽으로 돌아옴");
+  /* 9. 다시 열기 — 같은 탭에서 · 새로 열어도 비교 · 방향 · 재생 그대로 */
+  await ev(`location.hash = "#3d", true`); await waitFor(`SQ3D.state().active`, 3000, "다시 열기");
+  s = await st(); ok(s.cmp === "heel" && s.view === "side" && s.play && s.running, "다시 연 상태 " + JSON.stringify(s));
+  ok(await ev(`document.querySelectorAll('.s3 canvas').length`) === 1, "캔버스 겹침");
+  await ev(`SQ3D.set({ play: false, t: 0.5 }), true`); await sleep(400);
+  await go("#3d"); await waitFor(`SQ3D.state().active`, 3000, "새로 열기");
+  s = await st(); ok(s.cmp === "heel" && s.view === "side" && !s.play && near(s.t, 0.5, 1e-6), "새로 연 상태 " + JSON.stringify(s));
+  ok(await ev(`/스쿼트/.test((document.querySelector('#s3-wl a') || {}).textContent || "")`), "교과서 스쿼트 쪽 링크");
+  await ev(`document.querySelector('#s3-wl a').click(), true`); await sleep(250);
+  ok(await title() === "풀 스쿼트" && !(await st()).active, "스쿼트 교과서 쪽으로 " + await title());
+  /* 10. 320 · 맥 1280 */
+  await size(320, 640); await go("#3d"); await waitFor(`SQ3D.state().active`, 3000, "320");
+  const L3 = await ev(`({ sw: document.documentElement.scrollWidth, iw: innerWidth, lab: [...document.querySelectorAll('.s3-lab')].filter(x => !x.hidden).map(x => { const r = x.getBoundingClientRect(); return [r.left, r.right]; }) })`);
+  ok(L3.sw <= L3.iw && L3.lab.every(([l, r]) => l >= 0 && r <= L3.iw), "320 넘침 " + JSON.stringify(L3));
+  await shot("3d-4-320");
+  await size(1280, 900); await sleep(300);
+  const L4 = await ev(`(() => { const a = document.getElementById('s3-stage').getBoundingClientRect(), b = document.querySelector('.s3-side').getBoundingClientRect(); return { aR: a.right, bL: b.left, aH: a.height, bT: b.top, aT: a.top, sw: document.documentElement.scrollWidth, iw: innerWidth }; })()`);
+  ok(L4.bL > L4.aR && L4.aH >= 420 && Math.abs(L4.bT - L4.aT) < 4 && L4.sw <= L4.iw, "맥 두 칸 " + JSON.stringify(L4));
+  ok((await ev(`SQ3D.sample()`)).lit > 10, "맥 그림");
+  await shot("3d-5-1280");
+  await ev(`SQ3D.set({ cmp: "" }), true`);
+  await size(390, 844);
+  /* 11. 운동 자료 없이 — 교과서 빈 칸에도 3D 단추 · 3D 는 그대로 */
+  const sid = (await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(window, "__SEED", { value: {}, writable: false, configurable: false });` })).identifier;
+  await P.send("Page.navigate", { url: "about:blank" }); await sleep(50);
+  await P.send("Storage.clearDataForOrigin", { origin: BASE, storageTypes: "all" });   /* 기기 보관(데이터 절약 캐시)까지 비워 정말 자료 없는 첫 열기 */
+  await P.send("Page.navigate", { url: BASE + "/pose/index.html?r=" + Date.now() + "#book" });
+  await waitFor(`document.querySelector('main .bk-3d')`, 6000, "자료 없는 교과서의 3D 단추");
+  await ev(`document.querySelector('main .bk-3d').click(), true`);
+  await waitFor(`window.SQ3D && SQ3D.state().active`, 4000, "자료 없이 3D");
+  await sleep(200);
+  ok((await ev(`SQ3D.sample()`)).lit > 40, "자료 없이 그림");
+  ok(await ev(`!PS_APP.data() && !document.querySelector('#s3-wl a')`), "자료 없을 땐 교과서 링크 없음");
+  await P.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: sid });
+  await go("", { fresh: true });
+  /* 12. 3D 에서 바로 카메라 화면으로 — 재생 중이어도 그리기가 멈춘다 (카메라는 시작하지 않는다) */
+  await go("#3d"); await waitFor(`SQ3D.state().active`, 3000, "카메라 전환 전 3D");
+  await ev(`SQ3D.set({ play: true }), true`); await sleep(200);
+  ok((await st()).running, "재생 중 그리기 돌아감");
+  await ev(`location.hash = "#cam/x/" + encodeURIComponent("스쿼트") + "/" + encodeURIComponent("풀 스쿼트"), true`); await sleep(300);
+  s = await st(); ok(!s.active && !s.running, "카메라로 바로 가면 3D 그리기 멈춤 " + JSON.stringify(s));
+  await sleep(300); ok((await st()).frames === s.frames, "카메라 화면에서 숨은 3D 가 계속 그림");
+  await ev(`SQ3D.set({ play: false }), true`);
+  await go("", { fresh: true });
 });
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");
