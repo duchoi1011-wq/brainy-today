@@ -4,7 +4,8 @@
      ops.board/main = { version: 1, updatedAt: ms, paused: bool,
        items: [{ id: 영숫자·하이픈, title, project, kind: task|course|project, state: ready|running|review|blocked|accepted|waiting|error,
                  step: 다음 단계, reason, href: 홈 기준 상대 주소 또는 #해시, rev: 문자열, summary: 짧은 결과, text: 검토할 결과 본문, updatedAt: ms,
-                 goal: 프로젝트 목표 · 강의 목적, why: 판단 근거 · 판정, sources: [{ label, path(볼트 안 상대 경로 — 글로만) }], next: 다음 행동 }],
+                 goal: 프로젝트 목표 · 강의 목적, why: 판단 근거 · 판정, sources: [{ label, path(볼트 안 상대 경로 — 글로만) }], next: 다음 행동,
+                 prepared?: [{ step, summary, path, verified }] — 검토 중 초안 뒤로 컨펌 전에 미리 만든 다음 단계 초안(있을 때만). 웹은 step · summary · verified 만 읽고 path(맥 결과 폴더 경로)는 버린다 }],
        acks: { <명령 id>: { ok: bool, message } } }
      ops.cmd/<명령 id> = { action: accept|revise|pause|resume|retry, itemId, rev, note(2000자까지 — 맥 validate_cmd 와 같게), at: ms }   — 새 문서만(덮어쓰기 없음).
        pause · resume 은 판 전체(itemId "" · rev "") — 웹은 판 전체만 보낸다.
@@ -53,7 +54,7 @@
   var RUN_STALE = 20 * 60 * 1000;     /* 「만드는 중」인데 판이 이만큼 그대로면 「맥 소식 없음」(AI 한 번 최대 5분 + 확인 5분 + 여유) */
   var STALE_BOARD = RUN_STALE;        /* 옛 이름 */
   var LIM = { title: 200, project: 80, step: 300, reason: 600, summary: 500, text: 60000, rev: 64, msg: 400, note: 2000,
-    goal: 300, why: 400, next: 300, srcLabel: 40, srcPath: 200, srcN: 5, term: 40, terms: 12 };
+    goal: 300, why: 400, next: 300, srcLabel: 40, srcPath: 200, srcN: 5, term: 40, terms: 12, prepN: 5, prepStep: 160, prepSum: 160 };
 
   function str(v, n) { return typeof v === "string" ? (n && v.length > n ? v.slice(0, n) : v) : typeof v === "number" && isFinite(v) ? String(v) : ""; }
   function line(v, n) { return str(v, n * 2).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); }
@@ -107,7 +108,8 @@
         goal: line(x.goal, LIM.goal),
         why: line(x.why, LIM.why),
         next: line(x.next, LIM.next),
-        sources: srcList(x.sources)
+        sources: srcList(x.sources),
+        prepared: prepList(x.prepared)
       });
     });
     var acks = doc.acks && typeof doc.acks === "object" && !Array.isArray(doc.acks) ? doc.acks : {};
@@ -127,6 +129,19 @@
       var label = line(s.label, LIM.srcLabel), path = line(s.path, LIM.srcPath);
       if (!label || !path || seen[label + "|" + path]) return;
       seen[label + "|" + path] = 1; out.push({ label: label, path: path });
+    });
+    return out;
+  }
+
+  /* 미리 만든 다음 단계 초안 — 단계 · 요약 · 자동 검수 통과만. 경로(path) 같은 맥 · 서버 쪽 위치는 읽지 않는다(화면에 안 나감).
+     이건 「자료 확정」도 「업무 완료」도 아니다 — 지금 단계를 확정해야 이어서 보이는 초안일 뿐. 꼴이 틀린 칸은 버린다 */
+  function prepList(v) {
+    var out = [];
+    (Array.isArray(v) ? v : []).forEach(function (p) {
+      if (out.length >= LIM.prepN || !p || typeof p !== "object" || Array.isArray(p)) return;
+      var step = line(p.step, LIM.prepStep), sum = line(p.summary, LIM.prepSum);
+      if (!step && !sum) return;
+      out.push({ step: step, summary: sum, verified: p.verified === true });
     });
     return out;
   }
@@ -310,27 +325,40 @@
   /* 보낸 지시가 저장된 뒤 칸을 비울지 — 보내는 사이 고친 글이면 남긴다 */
   function draftSent(d, doc) { return !!(d && typeof d.t === "string" && doc && String(d.t).trim().slice(0, LIM.note) === doc.note); }
 
-  /* 오늘 첫 화면 한 줄 · 탭 배지 — 준비된 자료 수를 「내 결정」으로 부풀리지 않는다.
-     badge = 오류 수만(실제로 멈춰 사람이 다시 시도해야 하는 것). latest = 가장 최근에 나온 자료(검토 · 확정) — 쌓여도 옛것이 첫 화면에 머물지 않게.
-     first = 오류가 있으면 가장 최근 오류, 없으면 latest. */
+  /* 오늘 첫 화면 한 줄 · 탭 배지 — 업무 화면 네 칸(home-ops-lane.js OPSL)과 같은 셈. 「내 결정」이 먼저.
+     badge = 오류가 있으면 오류 수(경고) · 없으면 내 결정 수(조용한 숫자) — 준비된 자료(AI 준비)는 결정으로 세지 않고 따로 적는다.
+     first = 가장 최근 오류 → 없으면 먼저 정할 결정(칸 차례 그대로) → 없으면 latest. latest = 가장 최근에 나온 자료(검토 · 확정) — 「최근 자료」 링크로 늘 남긴다.
+     lanes = OPSL.board(판 전체) — 안 주면 여기서 센다(브라우저 window.OPSL · Node require). 못 세면 칸 수는 0 · 배지는 오류만. */
   function byRecent(a, b) { return b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }
-  function glance(board, cmds, now) {
+  function laneApi() {
+    if (root.OPSL) return root.OPSL;
+    try { if (typeof module === "object" && module.exports && typeof require === "function") return require("./home-ops-lane.js"); } catch (e) { /* 칸 계산 없이도 돈다 */ }
+    return null;
+  }
+  function laneCounts(items, LB) {
+    var api = LB ? null : laneApi(), B = LB || (api ? api.board(items) : null);
+    if (!B) return { decide: 0, do: 0, ai: 0, ref: 0, prep: 0, first: null };
+    var prep = (B.sub["ai:prep"] || 0) + (B.sub["ai:done"] || 0);
+    return { decide: B.n.decide, do: B.n.do, ai: B.n.ai, ref: B.n.ref, prep: prep, first: B.by.decide[0] || null };
+  }
+  function glance(board, cmds, now, lanes) {
     if (!board || !board.ok) return { show: false, badge: 0 };
-    var c = counts(board.items), fr = fresh(board, now, cmds);
+    var c = counts(board.items), fr = fresh(board, now, cmds), L = laneCounts(board.items, lanes);
     var errs = board.items.filter(function (x) { return x.state === "error"; }).sort(byRecent);
     var latest = board.items.filter(function (x) { return x.state === "review" || x.state === "accepted"; }).sort(byRecent)[0] || null;
-    return { show: c.all > 0 || board.paused, badge: c.error, c: c, first: errs[0] || latest, latest: latest, paused: board.paused, stale: fr.stale, staleWhy: fr.why, age: fr.age };
+    var dec = L.first ? itemOf(board, L.first.id) : null;
+    return { show: c.all > 0 || board.paused, badge: c.error, c: c, L: L, first: errs[0] || dec || latest, decide: dec, latest: latest, paused: board.paused, stale: fr.stale, staleWhy: fr.why, age: fr.age };
   }
-  /* 위 탭 「🛰 업무」 배지 · 읽어 주는 글 — 오류만 경고 숫자, 준비된 자료는 조용한 숫자(볼 때 보면 됨), 그 밖엔 처리 중 수 */
+  /* 위 탭 「🛰 업무」 배지 · 읽어 주는 글 — 경고 숫자는 오류만, 그 밖엔 내 결정 수(조용한 숫자). 준비(AI 준비 · 확정 자료)는 결정과 따로 */
   function tabInfo(g) {
     if (!g || !g.show) return { badge: "", tone: "", aria: "" };
-    var c = g.c, n = function (v) { return v > 99 ? "99+" : String(v); };
-    var parts = ["처리 중 " + c.running + "개", "대기 " + c.wait + "개", "준비된 자료 " + c.decide + "개", "외부 단계 보류 " + c.blocked + "개"];
+    var c = g.c, L = g.L || { decide: 0, do: 0, prep: 0 }, n = function (v) { return v > 99 ? "99+" : String(v); };
+    var parts = ["내 결정 " + L.decide + "개", "직접 할 일 " + L.do + "개", "AI 준비 자료 " + L.prep + "개(승인 · 완료 아님)", "처리 중 " + c.running + "개", "대기 " + c.wait + "개", "외부 단계 보류 " + c.blocked + "개"];
     if (c.error) parts.unshift("오류 " + c.error + "개 — 다시 시도 필요");
-    var aria = parts.join(" · ") + " — 자료가 나와도 " + GO_ON;
+    var aria = parts.join(" · ") + " — " + GO_ON;
     if (g.paused) return { badge: "⏸", tone: "warn", aria: "전체 멈춤 · " + aria };
     if (c.error) return { badge: n(c.error), tone: "warn", aria: aria };
-    if (c.decide) return { badge: n(c.decide), tone: "", aria: aria };
+    if (L.decide) return { badge: n(L.decide), tone: "", aria: aria };
     return { badge: "", tone: "", aria: aria };
   }
 
@@ -409,7 +437,7 @@
     safeHref: safeHref, norm: norm, sort: sort, groupOf: groupOf, counts: counts, projects: projects, filter: filter, fresh: fresh, ago: ago,
     cmdId: cmdId, cmdNorm: cmdNorm, cmdState: cmdState, itemOf: itemOf, cmdsFor: cmdsFor, openCmd: openCmd, usedRev: usedRev, can: can, newCmd: newCmd, glance: glance,
     sameCmd: sameCmd, outCmd: outCmd, outMerge: outMerge, outSync: outSync, outFor: outFor, afterPut: afterPut, afterRead: afterRead, draftOld: draftOld, draftSent: draftSent,
-    goalText: goalText, catOf: catOf, decideText: decideText, isResult: isResult, overview: overview, learnNorm: learnNorm, learnFor: learnFor, vocabHref: vocabHref
+    goalText: goalText, catOf: catOf, prepList: prepList, laneCounts: laneCounts, decideText: decideText, isResult: isResult, overview: overview, learnNorm: learnNorm, learnFor: learnFor, vocabHref: vocabHref
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.OPS = api;

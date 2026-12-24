@@ -38,7 +38,9 @@ t("2 칸 — 판단 · 추천만 내 결정, 실습 · 현장 · 실측 · 자�
   eq(at(it("a", "review", { reason: R_ASK(2), text: draft(["결정: 장소, 비용", "실행(바깥 일): 문구 보내기"]) })), "decide:pick", "조건 없는 결정");
   const a = L(it("a", "review", { reason: R_ASK(2), text: draft(["결정: 장소, 비용", "실행(바깥 일): 문구 보내기"]) }));
   ok(/장소 · 비용/.test(a.line), "결정 줄 " + a.line);
-  eq(at(it("b", "review", { kind: "project", reason: R_USE, step: "현황 점검과 다음 태스크 후보 초안", summary: "「날짜 확정」을 먼저 열기를 제안합니다.", text: "## 초안\n가" })), "decide:pick", "AI 추천안 승인");
+  eq(at(it("b", "review", { kind: "project", reason: R_USE, step: "현황 점검과 다음 태스크 후보 초안", summary: "「날짜 확정」을 먼저 열기를 제안합니다.", text: "## 초안\n### 다음 태스크 후보\n**1. 가상 날짜 확정 (추천)**\n- 왜: 가\n**2. 가상 곡 고르기**\n- 왜: 나" })), "decide:pick", "AI 추천안 승인(후보 이름 있음)");
+  const blank = L(it("b2", "review", { kind: "project", reason: R_USE, step: "다음 태스크 후보 초안", summary: "후보를 고르기를 제안합니다.", text: "## 초안\n| 후보 | 왜 | 완료 기준 |\n|---|---|---|\n| | | |\n| … | | |\n\n## 동욱이 확인·결정할 것\n- 후보 중 하나를 골라 주세요" }));
+  ok(blank.lane !== "decide" && blank.blankCand && blank.tags.some((g) => /빈 후보 표/.test(g.t)), "후보 이름 없는 빈 표는 후보 선택으로 안 올림 " + JSON.stringify([blank.lane, blank.sub, blank.tags]));
   eq(at(it("c", "review", { reason: R_DEC, step: "CH01-01 시험 기준 쓰기 — 초안만", text: draft(["결정: 채점 기준을 이대로 쓸지", "실행: 두 답 채점"]) })), "do:learn", "실습안은 결정이 있어도 직접 할 일");
   eq(at(it("c2", "review", { kind: "course", reason: R_USE, step: "가상 차시", text: "## 초안\n가" })), "do:learn", "강의 칸");
   const later = L(it("d", "review", { reason: R_ASK(2), step: "시험 대상에서 확인 경로가 정상인지 확인한다.", text: draft(["결정: 사용처 점검 후 이전 키를 유지할지 정하기", "실행(바깥 일): 앱에서 시험 요청 보내고 점검표 채우기"]) }));
@@ -60,6 +62,46 @@ t("2 칸 — 판단 · 추천만 내 결정, 실습 · 현장 · 실측 · 자�
   eq(at(it("q", "review", { reason: R_USE, step: "주간 현황 요약", summary: "이번 주 현황입니다.", text: "## 초안\n가" })), "ref:ref", "현황 · 요약은 참고");
 });
 
+t("2b 결정 조각 가르기 — 사업 방향 · 정책 · 지출 · 바깥 관문만 내 결정, 내부 시험 · 검증 방법 · 예시는 AI 준비, 학습 고르기는 실습 (이름 · ID 없이 꼴로)", () => {
+  /* 지출 · 바깥 관문은 그대로 내 결정 */
+  const own = L(it("o1", "review", { reason: R_ASK(2), text: draft(["결정: 다음 주 예산 비중, 판정 기준(제안안)을 그대로 쓸지", "실행(바깥 일): 광고 관리자에서 값 확인"]) }));
+  ok(own.lane === "decide" && own.picks.join() === "다음 주 예산 비중" && own.aiPicks.join() === "판정 기준(제안안)을 그대로 쓸지" && own.tags.some((g) => /AI가 정한 안 1/.test(g.t)), "지출은 결정 · 기준은 AI 안 " + JSON.stringify(own));
+  /* 내부 시험 방법 · 예시만 있으면 결정 아님 — 바깥 일 · 실측이 없으면 AI 준비(승인 · 완료 아님) */
+  const ai = L(it("o2", "review", { reason: R_ASK(2), step: "두 대상에서 같은 값이 반영되는지 본다", text: draft(["결정: 시험할 예시 2개, 비교할 스타일 2개"]) }));
+  ok(ai.lane === "ai" && ai.sub === "prep" && /승인 · 완료 아님/.test(ai.why) && /AI가 정해 둠/.test(ai.line), "내부 시험 방법 → AI 준비 " + JSON.stringify([ai.lane, ai.sub, ai.why, ai.line]));
+  /* 내부 방법은 AI가 정하고, 남은 실측은 직접 */
+  const chk = L(it("o3", "review", { reason: R_DEC, step: "두 화면에서 열리는지 비교한다", text: draft(["결정: 통과 기준(제안안)을 그대로 쓸지", "실행(바깥 일): 두 환경에서 실측하고 결과 저장"]) }));
+  ok(chk.lane === "do" && chk.aiPicks.length === 1 && !chk.picks.length, "기준은 AI 안 · 실측은 직접 " + JSON.stringify([chk.lane, chk.sub]));
+  /* 배울 것 고르기는 실습 */
+  eq(at(it("o4", "review", { reason: R_DEC, step: "오늘 할 것 정하기", text: draft(["결정: 오늘 배울 항목 하나 고르기"]) })), "do:learn", "배울 것 고르기 → 실습");
+  eq(at(it("o5", "review", { title: "가상 학습앱 점검하기", reason: R_DEC, step: "오늘 학습 고르기 — 하나 골라 끝까지", text: "## 초안\n가" })), "do:learn", "학습앱 점검 → 실습");
+  /* 바깥 일이 걸린 항목의 만날 곳 · 날짜는 동욱 몫 · 신호가 없으면 안전하게 동욱 몫 */
+  const ext = L(it("o6", "review", { reason: R_DEC, text: draft(["결정: 상대 한 곳 고르기, 제안 날짜를 그대로 쓸지 정하기", "실행(바깥 일): 연락 보내기"]) }));
+  ok(ext.lane === "decide" && ext.picks.length === 2, "바깥 일의 상대 · 날짜 " + JSON.stringify(ext.picks));
+  eq(at(it("o7", "review", { reason: R_ASK(1), text: draft(["결정: A안/B안"]) })), "decide:pick", "신호 없으면 동욱 몫(안전 쪽)");
+  /* 설명 조각(「제안은 …입니다」 · 「…좋습니다」)은 결정으로 안 셈 */
+  const note = OPSL.asks(draft(["결정: 새 값을 자동으로 고를지 정해 주세요. 제안은 고르기만 하고 저장은 직접입니다.", "결정: 판정 규칙 승인 또는 수정. 결과를 보기 전에 정하는 것이 좋습니다."]));
+  eq(note.picks, ["새 값을 자동으로 고를지 정해 주세요", "판정 규칙 승인 또는 수정"], "설명 조각 뗌");
+  eq(note.notes.length, 2, "덧말 둘");
+});
+
+t("2c 새 맥 초안 꼴 — 글머리표 없는 질문 · 번호 결정 · 「 / 」 한 줄 둘도 누락 없이", () => {
+  const T = "## 초안\n가\n\n## 남은 결정·실행 (동욱)\n1. 결정: 장소, 비용\n2) 결정: 시험할 예시 2개\n질문: 쓸 수 있는 장비는 무엇인가요?\n결정: 보낼 문구 / 실행(바깥 일): 문구 보내기\n지금 바로 부를 수 있는 곡은 무엇인가요?\n(꼭 동욱만 정하는 것만)\n\n## 근거로 쓴 자료\n- 가";
+  const A = OPSL.asks(T);
+  eq(A.picks, ["장소", "비용", "시험할 예시 2개", "보낼 문구"], "번호 · 글머리표 없는 결정");
+  eq(A.qs, ["쓸 수 있는 장비는 무엇인가요?", "지금 바로 부를 수 있는 곡은 무엇인가요?"], "글머리표 없는 질문");
+  eq(A.acts.map((a) => a.k), ["ext"], "한 줄 둘 — 실행도");
+  const r = L(it("n1", "review", { reason: R_ASK(4), text: T }));
+  ok(r.lane === "decide" && r.picks.length === 3 && r.aiPicks.length === 1 && r.qs.length === 2 && r.tags.some((g) => /답할 질문 2/.test(g.t)), "칸 · 딱지 " + JSON.stringify([r.lane, r.picks, r.tags]));
+  const q = L(it("n2", "review", { reason: R_ASK(1), text: "## 초안\n가\n\n## 남은 결정·실행 (동욱)\n질문: 지금 쓰는 접수처는 어디인가요?\n" }));
+  eq(q.lane + ":" + q.sub, "do:data", "질문만 → 답할 질문(직접)");
+});
+
+t("2d 미리 만든 다음 초안(prepared) — 딱지 · 확정 전", () => {
+  const r = L(it("p1", "review", { reason: R_USE, step: "문구 후보를 세 줄로 다듬는다.", summary: "세 줄 문구 후보", text: "## 초안\n가", prepared: [{ step: "다음 단계", summary: "가", verified: true }] }));
+  ok(r.tags.some((g) => g.t === "다음 초안 1 · 확정 전") && r.prepared.length === 1, "다음 초안 딱지 " + JSON.stringify(r.tags));
+});
+
 t("3 딱지 · 누락 막기 · 차례", () => {
   const w = L(it("w", "review", { reason: "⚠ 이 판 뒤에 원본이 바뀌었어요 · " + R_ASK(1), text: draft(["결정: 장소"]) }));
   ok(w.tags.some((g) => g.t === "원본 바뀜" && g.tone === "warn"), "원본 바뀜 " + JSON.stringify(w.tags));
@@ -72,6 +114,7 @@ t("3 딱지 · 누락 막기 · 차례", () => {
   eq([B.err, B.ext, B.lack], [1, 1, 1], "오류 · 외부 · 자료 필요 수");
   eq(B.by.do.map((x) => x.id), ["2", "3", "5"], "직접 할 일 차례 — 오류 · 바깥 먼저");
   eq(OPSL.subsOf(B, "ai").map((s) => s.id), ["done", "wait"], "AI 작은 묶음");
+  eq(OPSL.SUB_LABEL["ai:prep"] + "|" + OPSL.SUB_LABEL["ai:done"], "AI 준비|확정", "AI 묶음 이름 — 준비와 확정을 나눔");
   ok(B.n.all === 7, "전체");
 });
 

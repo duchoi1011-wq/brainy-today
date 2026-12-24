@@ -49,3 +49,11 @@
 .ops-dw-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ops-dw-acts .btn { min-height: 44px; }
 @media (max-width: 380px) { .ops-dw th, .ops-dw td { padding: 4px 3px; font-size: 12px; } }
+/* 첫 화면 「최근 자료」 — 결정 · 오류가 한 줄 앞에 와도 최근 자료로 가는 길은 남긴다 (2026-12-25 후속) */
+.ops-s-latest { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: -4px 0 8px; padding: 0 14px; color: var(--ink); text-decoration: none; min-width: 0; }
+.ops-s-latest .ops-s-lt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ops-s-latest:hover .ops-s-lt { text-decoration: underline; }
+.ops-s-latest:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ops-prep-h { margin: 0 0 4px; }
+.ops-prep b { font-weight: 600; }
+.ops-note { display: inline; }

@@ -6,6 +6,12 @@
      ai     AI가 처리한 일 — 완료(확정) · 준비(내 몫 없이 쓰면 되는 자료) · 진행 · 대기
      ref    참고자료     — 다른 항목에서 보는 일 · 현황 정리
    결재로 몰지 않는다: 실습안 · 빈 표 · 참고 · 단순 대기는 내 결정이 아니다. 「…이면 / 점검 후 / 할 때」 처럼 앞일에 달린 결정도 지금 결정이 아니다.
+   2026-12-25 후속(동욱 승인 · 실무 자율 처리 강화): 결정 조각을 셋으로 — 이름 · 제목 · ID 를 박지 않고 말의 꼴로만 가린다.
+     own  동욱만 정할 것 — 사업 방향 · 정책 · 지출(비용 · 예산 · 가격 …) · 바깥 관문(고객 · 발송 · 게시 · 계약 · 방문 · 촬영 …) · 승인. 신호가 없으면 여기(안전 쪽).
+     ai   Brainy가 정해 두고 가는 것 — 내부에서 되돌릴 수 있는 시험 · 검증 방법 · 기준 · 형식 · 예시 고르기. 「AI 준비」로 보이되 사람 승인 · 업무 완료로 적지 않는다.
+     learn 배울 것 · 학습 항목 고르기 — 실습(직접).
+     후보 고르기인데 초안에 후보 이름이 하나도 없으면(빈 표 · 빈칸) 고를 것이 아니므로 결정으로 올리지 않는다.
+     새 초안 꼴: 글머리표 없는 「질문:」 줄 · 「1. 결정: …」 번호 줄 · 「A / B」 나눔도 읽는다(누락 없이).
    누락 막기: 오류 · 외부 보류 · 자료 필요는 어느 칸에 있든 딱지로 남기고 따로 센다.
    읽는 글 꼴(ops_runner.py review_reason · local_material · 초안 「## 남은 결정·실행 (동욱)」 · 옛 초안 「## 동욱이 확인·결정할 것」)이 바뀌면 여기와 tests/home/ops-lane.cjs 를 같이.
    ⏱ 화면 체류(1주 시험) — 이 기기 localStorage 에만. 서버 · 개인정보 없음. 화면이 보이고 창에 초점이 있을 때만 잼(실제 업무 시간이 아님).
@@ -15,7 +21,7 @@
   var LANES = [
     { id: "decide", label: "내 결정", short: "내 결정", icon: "🖊", help: "판단 · 추천안 승인이 필요한 일 — 이것만 정하면 맥이 이어 가요" },
     { id: "do", label: "직접 할 일", short: "직접", icon: "✋", help: "현장 · 실측 · 실습 · 로그인처럼 직접 해야 하는 일 — AI가 준비자료를 만들어 뒀어요" },
-    { id: "ai", label: "AI가 처리한 일", short: "AI 처리", icon: "🤖", help: "지금 내 몫이 없는 일 — 준비(써도 되는 자료) · 완료(확정) · 진행 · 대기" },
+    { id: "ai", label: "AI가 처리한 일", short: "AI 처리", icon: "🤖", help: "지금 내 몫이 없는 일 — AI 준비(써도 되는 초안 · 승인 · 완료 아님) · 확정 · 진행 · 대기" },
     { id: "ref", label: "참고자료", short: "참고", icon: "📎", help: "볼 때 보면 되는 것 — 다른 항목에서 진행하거나 현황만 정리한 것" }
   ];
   var LANE = {}; LANES.forEach(function (l, i) { LANE[l.id] = l; l.rank = i; });
@@ -23,7 +29,7 @@
   var SUBS = {
     decide: [["pick", "결정"]],
     do: [["error", "오류"], ["ext", "외부 단계"], ["data", "자료 필요"], ["learn", "실습"], ["field", "현장"], ["check", "실측"], ["finish", "마무리"], ["hand", "직접"]],
-    ai: [["done", "완료"], ["prep", "준비"], ["run", "진행 중"], ["wait", "대기"]],
+    ai: [["prep", "AI 준비"], ["done", "확정"], ["run", "진행 중"], ["wait", "대기"]],
     ref: [["ref", "참고"]]
   };
   var SUB_LABEL = {}, SUB_RANK = {};
@@ -35,22 +41,39 @@
     var m = re.exec(text || ""); if (!m) return null;
     var body = String(text).slice(m.index + m[0].length);
     var nx = /^##\s/m.exec(body); if (nx) body = body.slice(0, nx.index);
-    return body.split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return /^[-*]\s/.test(l); }).map(function (l) { return l.replace(/^[-*]\s+/, "").replace(/\*\*/g, "").trim(); }).filter(Boolean);
+    /* 글머리표(- *) · 번호(1. 1) ①) 줄 · 글머리표 없는 「결정: / 실행: / 질문:」 줄 · 물음표로 끝나는 줄을 읽는다. 괄호 안내 · 표 · 인용 · 소제목은 뺀다 */
+    return body.split("\n").map(function (l) { return l.trim(); }).filter(function (l) {
+      if (!l || /^(?:#|\||>|```|[(（])/.test(l)) return false;
+      return /^(?:[-*•]\s|\d{1,2}[.)]\s|[①-⑳]\s?)/.test(l) || ROW.test(l.replace(/\*\*/g, "")) || /[?？]$/.test(l);
+    }).map(function (l) { return l.replace(/^(?:[-*•]\s+|\d{1,2}[.)]\s+|[①-⑳]\s?)/, "").replace(/^(?:[-*•]\s+|\d{1,2}[.)]\s+)/, "").replace(/\*\*/g, "").trim(); }).filter(Boolean);
   }
   var NONE = /^(?:없음|해당 없음|none)[.。]?$/i;
-  var ROW = /^(결정|실행)\s*(?:\(([^)]{0,20})\))?\s*[:：]\s*(.*)$/;
+  var ROW = /^(결정|실행|질문)\s*(?:\(([^)]{0,20})\))?\s*[:：]\s*(.*)$/;
   var DECIDE_W = /확정|정하|정해|정할|결정|고르|골라|선택|승인|할지|볼지|쓸지|갈지/;
   /* 앞일에 달린 결정 — 지금 정할 것이 아님 */
   var COND = /(?:점검|확인|대조|비교|실행|측정|시험)\s?(?:후|뒤)|본 뒤|보고 나서|결과를 보고|(?:이|라|으|하|나오|있으|없으|려)면(?=[\s,.]|$)|(?:없을|있을|할|일|될)\s?때|뒤에도|이후에/;
-  /* 초안의 「남은 결정·실행」 → { found, picks: 지금 정할 결정 조각, later: 앞일에 달린 결정, acts: [{ t, k: ext|data|plain }] } */
+  /* 결정 조각 뒤에 붙는 설명(「제안은 …입니다」 · 「…하는 것이 좋습니다」) — 따로 세지 않고 앞 조각의 덧말로 */
+  var NOTE_TAIL = /(?:입니다|좋습니다|합니다|좋아요|됩니다|있습니다|바랍니다)[.。]?$/, ASK_MARK = /할지|볼지|쓸지|갈지|둘지|인지|여부|정해 주|골라 주|선택해 주|알려 주|[?？]/;
+  function isNote(p) { return NOTE_TAIL.test(p) && !ASK_MARK.test(p); }
+  /* 초안의 「남은 결정·실행」 → { found, picks: 지금 정할 결정 조각, later: 앞일에 달린 결정, acts: [{ t, k: ext|data|plain }], qs: 답할 질문, notes } */
   function asks(text) {
-    var L = section(text, ASK_HEAD), out = { found: !!L, picks: [], later: [], acts: [] };
+    var L = section(text, ASK_HEAD), out = { found: !!L, picks: [], later: [], acts: [], qs: [], notes: [] };
     (L || []).forEach(function (l) {
-      var m = ROW.exec(l), kind = m ? m[1] : DECIDE_W.test(l) ? "결정" : "실행", tag = m ? m[2] || "" : "", body = (m ? m[3] : l).trim();
-      if (!body || NONE.test(body)) return;
-      if (kind === "결정") {
-        parts(body).forEach(function (p) { (COND.test(p) ? out.later : out.picks).push(p); });
-      } else out.acts.push({ t: body, k: /바깥/.test(tag) ? "ext" : /자료/.test(tag) ? "data" : "plain" });
+      /* 「결정: A / 실행: B」 한 줄에 둘 — 맥 split_asks 와 같게 「 / 」 로 나눈다 */
+      l.split(/\s+\/\s+(?=(?:결정|실행|질문)\s*(?:\([^)]{0,20}\))?\s*[:：])/).forEach(function (one) {
+        var m = ROW.exec(one.trim()), body = (m ? m[3] : one).trim(), q = /[?？]$/.test(body);
+        var kind = m ? m[1] : DECIDE_W.test(body) ? "결정" : q ? "질문" : "실행", tag = m ? m[2] || "" : "";
+        if (!body || NONE.test(body)) return;
+        if (kind === "질문" && !DECIDE_W.test(body)) { out.qs.push(body); return; }
+        if (kind === "결정" || kind === "질문") {
+          var ps = parts(body), prev = null;
+          ps.forEach(function (p, i) {
+            if (i && isNote(p)) { out.notes.push(p); return; }
+            if (COND.test(p)) { out.later.push(p); return; }
+            out.picks.push(p); prev = p;
+          });
+        } else out.acts.push({ t: body, k: /바깥/.test(tag) ? "ext" : /자료/.test(tag) ? "data" : "plain" });
+      });
     });
     return out;
   }
@@ -70,8 +93,40 @@
   function oldAsks(text) { return section(text, OLD_HEAD) || []; }
 
   /* ---------- 신호 ---------- */
-  var PRACTICE_T = /실습|연습|강의/;
-  var PRACTICE_S = /(?:^|[\s(])(?:CH|Ch)\s?\d|(?:^|[\s(])P\d\b|Part\s?\d/;
+  var PRACTICE_T = /실습|연습|강의|복습|배울|배우기|학습\s?(?:앱|고르|하기|부터)/;
+  var PRACTICE_S = /(?:^|[\s(])(?:CH|Ch)\s?\d|(?:^|[\s(])P\d\b|Part\s?\d|복습|배울|학습\s?(?:앱|고르|하기|부터)/;
+  /* 결정 조각 가르기 — 동욱만(사업 방향 · 정책 · 지출 · 바깥 관문) / 실습 / AI 준비(내부 · 되돌릴 수 있는 시험 · 검증 방법) */
+  var OWN = /비용|예산|금액|가격|단가|요금|부가세|원가|인건비|지출|결제|구매|구입|유료|매출|수익|이익|계약|견적|거래처|고객|손님|납품|주문|방문|만날|만나|만남|연락|발송|보낼|보내|게시|공개|올릴|집행|광고비|촬영|녹화|얼굴|초상|친구|지인|초대|모집|대상|장소|출발지|배송|원본|정책|방향|계속\s?(?:할지|여부)|중단|그만|승인|대본|문구|약속|동의|개인정보|상한|하한|최소치|허용/;
+  var SCHED = /날짜|일정|요일|시간|기한|마감|상대|곳|어디/;     /* 바깥 일이 걸린 항목에서만 동욱 몫(만날 날 · 갈 곳) */
+  var LEARN = /배울|배우|학습|공부|복습|실습|연습|강의|교안/;
+  var INTERNAL = /기준|판정|통과|시험|테스트|검증|검수|형식|양식|틀|예시|예제|샘플|분류|구분|볼지|간주|표기|제목|이름|순서|간격|시점|주기|자동|기본값|비교할|분석할|확인할|점검할|레퍼런스|스타일|방법|방식|도구|계산법|단위|범위/;
+  function pickKind(p, ext) {
+    if (OWN.test(p) || (ext && SCHED.test(p))) return "own";
+    if (LEARN.test(p)) return "learn";
+    if (INTERNAL.test(p)) return "ai";
+    return "own";
+  }
+  /* 후보 고르기인데 후보 이름이 있나 — 「1. 이름」 · 「A안 이름」 · 「### 이름」 줄, 또는 표 몸통 첫 칸에 빈칸 · 자리표가 아닌 값 */
+  var CAND = /후보|안 중|중에서|중 하나|어느 (?:것|곳|안)/;
+  var BLANK = /^(?:[-–—…·.?？_\s]*|\(?(?:빈칸|미정|비어 ?있음|없음|확인 필요|TBD|TBA|예시|후보\s?\d*)\)?)$/i;
+  function namedOptions(text) {
+    var body = String(text || ""), m = /^##\s*초안[^\n]*$/m.exec(body), n = 0, rows = 0;
+    if (m) { body = body.slice(m.index + m[0].length); var nx = /^##\s/m.exec(body); if (nx) body = body.slice(0, nx.index); }
+    body.split("\n").forEach(function (raw) {
+      var l = raw.trim().replace(/\*\*/g, "");
+      if (/^\|/.test(l)) {
+        if (/^\|[\s:|-]+\|?$/.test(l)) return;            /* 구분 줄 */
+        rows++; if (rows === 1) return;                       /* 머리 줄 */
+        var c = l.split("|")[1] || ""; c = c.trim().replace(/^\d{1,2}[.)]?\s*/, "");
+        if (c && !BLANK.test(c)) n++;
+        return;
+      }
+      rows = 0;
+      var o = /^(?:#{3,4}\s*)?(?:\d{1,2}[.)]|[A-E]\s?안[:.)]?|후보\s?\d+[:.)]?)\s*(.+)$/.exec(l);
+      if (o && !BLANK.test(o[1].replace(/[:：(（].*$/, "").trim())) n++;
+    });
+    return n;
+  }
   var LACK = /(?:자료|원문|목록|기록|출처|이름|내용|결과|대본|녹음|파일|링크|코드|화면)[^.,。\n]{0,14}(?:없어|없고|없으니|없습니다|없음|붙어 있지 않|붙지 않)|못\s?했|미확인|확인 필요|보지 못했|붙여 주|알려 주|찾아 붙|준비해 주/;
   var FIELD = /방문|상담|대화하|통화|연락|만나|만남|촬영|녹음하|발송|게시|집행|결제|신청하|로그인|설치|🔑/;
   var CHECK = /확인|대조|측정|재기|재고|점검|시험|숫자|수치|채우|기록표|실측|조회/;
@@ -87,13 +142,24 @@
   /* 「초안」이 들어간 단계는 AI가 만든 것 — 단계 글로 현장 · 실측을 정하지 않는다 */
   function stepSig(step) { return /초안/.test(step || "") ? "" : String(step || ""); }
 
-  /* 항목 하나 → { lane, sub, line, tags: [{ t, tone }], picks, later, acts, lack, prep, why } */
+  /* 항목 하나 → { lane, sub, line, tags: [{ t, tone }], picks(동욱만), aiPicks, learnPicks, later, acts, qs, lack, prep, prepared, why } */
   function lane(x) {
     var st = x.state, text = x.text || "", reason = x.reason || "", step = x.step || "", sum = x.summary || "";
     var A = asks(text), O = A.found ? [] : oldAsks(text);
     var actsT = A.acts.map(function (a) { return a.t; });
-    var lackSrc = [sum].concat(actsT, O, A.picks), lackHit = first(LACK, lackSrc) || (A.acts.some(function (a) { return a.k === "data"; }) ? (A.acts.filter(function (a) { return a.k === "data"; })[0].t) : "");
-    var r = { lane: "ai", sub: "wait", line: "", tags: [], picks: A.picks, later: A.later, acts: A.acts, old: O, lack: !!lackHit, prep: !!(sum || text) && (st === "review" || st === "blocked" || st === "error"), why: "" };
+    var ext = A.acts.some(function (a) { return a.k === "ext"; }) || FIELD.test([stepSig(step)].concat(actsT).join(" "));
+    var own = [], aiP = [], learnP = [];
+    A.picks.forEach(function (p) { var k = pickKind(p, ext); (k === "own" ? own : k === "ai" ? aiP : learnP).push(p); });
+    /* 후보 고르기인데 이름이 하나도 없는 빈 표 — 고를 것이 아니다 */
+    var candAsk = own.concat(O).some(function (p) { return CAND.test(p); }) || (x.kind === "project" && /후보/.test(step));
+    var blankCand = candAsk && !namedOptions(text);
+    if (blankCand) own = own.filter(function (p) { return !CAND.test(p); });
+    var qs = A.qs.concat(O.filter(function (q) { return /[?？]$/.test(q) && !DECIDE_W.test(q); }));
+    var lackSrc = [sum].concat(actsT, O, own), dataAct = A.acts.filter(function (a) { return a.k === "data"; })[0];
+    var lackHit = first(LACK, lackSrc) || (dataAct ? dataAct.t : "") || (A.found && qs[0] ? "질문: " + qs[0] : "");
+    var prepared = Array.isArray(x.prepared) ? x.prepared : [];
+    var r = { lane: "ai", sub: "wait", line: "", tags: [], picks: own, aiPicks: aiP, learnPicks: learnP, later: A.later, acts: A.acts, qs: qs, notes: A.notes, old: O, lack: !!lackHit, blankCand: blankCand,
+      prep: !!(sum || text) && (st === "review" || st === "blocked" || st === "error"), prepared: prepared, why: "" };
     var tag = function (t, tone) { r.tags.push({ t: t, tone: tone || "" }); };
     var set = function (ln, sb, why, line) { r.lane = ln; r.sub = sb; r.why = why; r.line = cut(line, 140); };
     var sig = [stepSig(step)].concat(actsT, O).join(" \n ");
@@ -107,20 +173,27 @@
       else set("ai", "wait", /^판정 대기/.test(reason) ? "판정 대기" : /^멈춤/.test(reason) ? "멈춤" : "AI 차례 대기", reason || step);
     } else if (st === "review") {
       var formD = FORM_DECIDE.test(reason), formA = FORM_ASKS.test(reason);
+      var oldReco = !A.found && RECO.test(sum) && !blankCand;
       if (practice(x)) set("do", "learn", "실습 — 직접 해 보는 일", step || sum);
-      else if (A.picks.length) set("decide", "pick", "조건 없는 결정 " + A.picks.length + "개", "결정: " + A.picks.join(" · "));
-      else if (formD && !A.found && DECIDE_W.test(step)) set("decide", "pick", "맥이 판단 단계로 표시", step);
-      else if (!A.found && RECO.test(sum)) set("decide", "pick", "AI 추천안 — 승인 또는 수정", sum);
-      else if (lackHit) set("do", "data", "자료가 없어 AI가 멈춘 곳", lackHit);
+      else if (own.length) set("decide", "pick", "동욱만 정할 것 " + own.length + "개(사업 방향 · 정책 · 지출 · 바깥 관문)", "결정: " + own.join(" · "));
+      else if (learnP.length) set("do", "learn", "실습 — 배울 것 고르기", "실습: " + learnP.join(" · "));
+      else if (formD && !A.found && !blankCand && DECIDE_W.test(step)) set("decide", "pick", "맥이 판단 단계로 표시", step);
+      else if (oldReco) set("decide", "pick", "AI 추천안 — 승인 또는 수정", sum);
+      else if (lackHit) set("do", "data", qs.length && lackHit.indexOf("질문: ") === 0 ? "답할 질문" : "자료가 없어 AI가 멈춘 곳", lackHit);
       else if (FIELD.test(sig)) set("do", "field", "현장 · 바깥 확인", first(FIELD, actsT.concat(O)) || step);
       else if (CHECK.test(sig)) set("do", "check", "실측 · 대조", first(CHECK, actsT.concat(O)) || step);
-      else if (formD || formA || A.acts.length) set("do", "hand", "직접 할 몫이 남음", actsT[0] || step);
+      else if (((formD || formA) && !A.found) || A.acts.length) set("do", "hand", "직접 할 몫이 남음", actsT[0] || step);
       else if (REF_STEP.test(step)) set("ref", "ref", "현황 정리", sum || step);
-      else set("ai", "prep", "준비 — 내 몫 없이 써도 되는 자료", sum || step);
+      else if (aiP.length) set("ai", "prep", "AI 준비 — 내부 시험 · 검증 방법은 AI가 정해 둠(승인 · 완료 아님)", "AI가 정해 둠: " + aiP.join(" · "));
+      else set("ai", "prep", "AI 준비 — 내 몫 없이 써도 되는 자료(승인 · 완료 아님)", sum || step);
+      if (aiP.length && r.sub !== "prep") tag("AI가 정한 안 " + aiP.length);
+      if (blankCand) tag("빈 후보 표 · 고를 것 없음");
       if (A.later.length) tag("뒤에 정할 것 " + A.later.length);
+      if (qs.length && r.sub !== "data") tag("답할 질문 " + qs.length, "warn");
       if (/^⚠/.test(reason)) tag("원본 바뀜", "warn");
     }
     if (r.lack && r.sub !== "data") tag("자료 필요", "warn");
+    if (prepared.length) tag("다음 초안 " + prepared.length + " · 확정 전");
     if (r.prep && r.lane !== "ai") tag(st === "blocked" ? "준비만 함 · 실행 안 함" : "AI 준비자료", "");
     if (!r.line) r.line = cut(sum || step || reason, 140);
     return r;
@@ -197,9 +270,9 @@
     }), ["합계 · 보임 " + mins(W.tot.vis) + " · 조작 " + mins(W.tot.act) + " · 쓴 날 " + W.tot.days + "일 · 항목 연 수 " + W.tot.opens + " · 보낸 명령 " + W.tot.cmds]).join("\n");
   }
 
-  var api = { LANES: LANES, LANE: LANE, SUBS: SUBS, SUB_LABEL: SUB_LABEL, asks: asks, parts: parts, oldAsks: oldAsks, practice: practice, lane: lane, board: board, subsOf: subsOf,
+  var api = { LANES: LANES, LANE: LANE, SUBS: SUBS, SUB_LABEL: SUB_LABEL, asks: asks, parts: parts, oldAsks: oldAsks, practice: practice, lane: lane, board: board, subsOf: subsOf, pickKind: pickKind, namedOptions: namedOptions,
     DW: DW, dayKey: dayKey, dwNorm: dwNorm, dwTick: dwTick, dwCount: dwCount, dwWeek: dwWeek, dwText: dwText, mins: mins,
-    RE: { COND: COND, LACK: LACK, FIELD: FIELD, CHECK: CHECK, RECO: RECO } };
+    RE: { COND: COND, LACK: LACK, FIELD: FIELD, CHECK: CHECK, RECO: RECO, OWN: OWN, INTERNAL: INTERNAL } };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.OPSL = api;
 })(typeof window !== "undefined" ? window : globalThis);

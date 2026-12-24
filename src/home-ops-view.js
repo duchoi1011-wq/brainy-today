@@ -13,7 +13,9 @@
        다시 보내기는 사람이 누를 때만(자동 재전송 없음).
      · 2026-12-25 후속 2 (Codex 검수 · 동욱 「다방면 일을 단계적으로 다 진행하고 내가 파악」): review = 「준비된 자료」(볼 때 확정 · 고칠 점 — 강요 안 함),
        blocked = 「외부 단계 보류」(그 일 하나만). 처리 중 · 대기 수를 따로, 자료가 나와도 다른 업무는 계속 진행됨을 첫 화면 · 탭 · 개관 · 목록 · 자세히에 적는다.
-       첫 화면 · 탭 배지는 준비된 자료를 「내 결정 N건」으로 부풀리지 않는다(배지 경고는 오류만 · OPS.tabInfo). 첫 화면 「최근 자료」는 가장 최근 것. */
+       첫 화면 · 탭 배지는 준비된 자료를 「내 결정 N건」으로 부풀리지 않는다(배지 경고는 오류만 · OPS.tabInfo). 첫 화면 「최근 자료」는 가장 최근 것.
+     · 2026-12-25 후속 3 (동욱 승인 · 실무 자율 처리 강화 웹-맥 통합): 첫 줄 · 위 탭 배지 · 네 칸이 같은 셈(OPSL) — 「내 결정」 먼저(조용한 숫자), 경고는 오류만, AI 준비는 결정과 따로, 최근 자료 링크는 늘 남김.
+       자세히에 「내가 정할 것 · AI가 정해 둔 것(승인 아님) · 실습 · 답할 질문」 · 「미리 만든 다음 초안」(맥 prepared — 경로는 norm 에서 버림) · 「자동 준비 · 승인」 한 줄. 확정 · 고칠 점 · 원문은 그대로. */
   S.opsLearn = null; S.opsOut = {};   /* 보내기 상자 — home-ops.js OPS.outMerge 설명 */
   S.ops = null; S.opsRead = false; S.opsErr = ""; S.opsCmds = []; S.opsCmdRead = false; S.opsOpen = ""; S.opsJumped = ""; S.opsBusy = {}; S.opsMsg = {}; S.opsShown = {}; S.opsFull = {}; S.opsTextTop = {}; S.opsRefreshing = false;
   S.opsF = (function () { var f = lsGet("brainy-ops-f", null) || {}; return { st: OPS.GROUPS.some(function (g) { return g.id === f.st; }) ? f.st : "all", proj: typeof f.proj === "string" ? f.proj : "*", q: "" }; })();
@@ -31,7 +33,7 @@
     }
     return OPS.outMerge(S.opsCmds, S.opsOut);
   }
-  function opsGlance() { return OPS.glance(S.ops, opsCmdsAll(), Date.now()); }
+  function opsGlance() { return OPS.glance(S.ops, opsCmdsAll(), Date.now(), S.ops && S.ops.ok && window.OPSL ? OPSL.board(S.ops.items) : null); }
   /* 학습 판(ops.learn/main) — 못 읽어도 업무는 그대로(일반 학습 노트 · 단어장으로) */
   function opsSetLearn(raw) { try { S.opsLearn = OPS.learnNorm(raw); } catch (e) { S.opsLearn = null; } }
   function opsCan(action, it, note) { return OPS.can(action, it, S.ops, opsCmdsAll(), Date.now(), note, S.opsOut); }
@@ -48,24 +50,28 @@
   }
   function opsPill(st) { var s = OPS.STATES[st]; return '<span class="ops-pill ops-' + st + (s.tone ? " t-" + s.tone : "") + '">' + esc(s.short) + "</span>"; }
 
-  /* ---------- 오늘 첫 화면 한 줄 ---------- */
+  /* ---------- 오늘 첫 화면 한 줄 ----------
+     2026-12-25 후속(동욱 승인 · 실무 자율 처리 강화): 업무 화면 네 칸(OPSL)과 같은 셈 — 「내 결정」 먼저, 경고색은 오류만, AI 준비 자료는 결정과 따로.
+     둘째 줄 = 오류 → 먼저 정할 결정 → 최근 자료. 결정 · 오류가 맨 앞이어도 「최근 자료」 링크는 줄 아래에 그대로 남긴다. */
   function opsStrip() {
     var g = opsGlance(); if (!g.show) return "";
-    var c = g.c, bits = [], now = Date.now();
+    var c = g.c, L = g.L || { decide: 0, do: 0, prep: 0 }, bits = [], now = Date.now();
     if (g.paused) bits.push('<span class="ops-pill t-warn">⏸ 전체 멈춤</span>');
+    if (L.decide) bits.push('<span class="ops-pill t-accent">내 결정 ' + L.decide + "</span>");
     if (c.error) bits.push('<span class="ops-pill t-warn">오류 ' + c.error + "</span>");
+    if (g.stale) bits.push('<span class="ops-pill t-warn">⚠ 맥 소식 없음</span>');
+    if (L.do) bits.push('<span class="ops-pill">직접 ' + L.do + "</span>");
+    if (L.prep) bits.push('<span class="ops-pill t-good">AI 준비 ' + L.prep + "</span>");
     if (c.running) bits.push('<span class="ops-pill t-run">처리 중 ' + c.running + "</span>");
     if (c.wait) bits.push('<span class="ops-pill">대기 ' + c.wait + "</span>");
-    if (c.decide) bits.push('<span class="ops-pill t-accent">자료 ' + c.decide + "</span>");
     if (c.blocked) bits.push('<span class="ops-pill">보류 ' + c.blocked + "</span>");
-    if (!c.decide && !c.stuck && !c.run && c.done) bits.push('<span class="ops-pill t-good">확정 ' + c.done + "</span>");
-    if (g.stale) bits.push('<span class="ops-pill t-warn">⚠ 맥 소식 없음</span>');
-    /* 둘째 줄 — 오류가 있으면 그 일, 아니면 가장 최근에 나온 자료(쌓여도 옛것이 머물지 않게) */
-    var f = g.first, first = f ? '<span class="ops-s-first"><span class="muted">' + (f.state === "error" ? "오류 ·" : "최근 자료 ·") + "</span> " + esc(f.title) + (f.updatedAt ? ' <span class="muted">· ' + esc(OPS.ago(now - f.updatedAt)) + "</span>" : "") + "</span>"
+    var f = g.first, fk = f ? (f.state === "error" ? "오류" : g.decide && f.id === g.decide.id ? "먼저 정할 것" : "최근 자료") : "";
+    var first = f ? '<span class="ops-s-first"><span class="muted">' + fk + " ·</span> " + esc(f.title) + (f.updatedAt ? ' <span class="muted">· ' + esc(OPS.ago(now - f.updatedAt)) + "</span>" : "") + "</span>"
       : '<span class="ops-s-first muted">' + (c.running + c.wait ? "아직 나온 자료 없음 · 처리 중 " + c.running + " · 대기 " + c.wait : "나온 자료 없음 · " + esc(OPS.ago(g.age) || "") + " 기준") + "</span>";
-    var ti = OPS.tabInfo(g);
-    return '<a class="card ops-strip" id="ops-strip" href="' + opsHref(f ? f.id : "") + '" aria-label="' + esc("업무 현황 — " + ti.aria + (f ? " · " + (f.state === "error" ? "오류 " : "최근 자료 ") + f.title : "") + " · 업무 화면 열기") + '">' +
-      '<span class="ops-s-h">🛰 업무</span><span class="ops-s-n">' + bits.join("") + "</span>" + first + '<span class="ops-s-go" aria-hidden="true"><span class="ops-s-gt">열기 </span>→</span></a>';
+    var ti = OPS.tabInfo(g), lt = g.latest && f && g.latest.id !== f.id ? g.latest : null;
+    return '<a class="card ops-strip" id="ops-strip" href="' + opsHref(f ? f.id : "") + '" aria-label="' + esc("업무 현황 — " + ti.aria + (f ? " · " + fk + " " + f.title : "") + " · 업무 화면 열기") + '">' +
+      '<span class="ops-s-h">🛰 업무</span><span class="ops-s-n">' + bits.join("") + "</span>" + first + '<span class="ops-s-go" aria-hidden="true"><span class="ops-s-gt">열기 </span>→</span></a>' +
+      (lt ? '<a class="ops-s-latest small" id="ops-s-latest" href="' + opsHref(lt.id) + '"><span class="muted">최근 자료 ·</span> <span class="ops-s-lt">' + esc(lt.title) + '</span>' + (lt.updatedAt ? ' <span class="muted">· ' + esc(OPS.ago(now - lt.updatedAt)) + "</span>" : "") + ' <span aria-hidden="true">→</span></a>' : "");
   }
 
   /* ---------- 업무 화면 ---------- */
@@ -332,6 +338,9 @@
     var st = OPS.STATES[x.state], D = OPS_DOC[x.state] || OPS_DOC.ready, can = opsCanWrite(), shown = S.opsShown[x.id], stale = shown != null && shown !== x.rev, busy = S.opsBusy[x.id];
     var items = (S.ops && S.ops.items) || [], E = OPS_EASY, sp = E.step(x.step), nx = E.next(x.next), rs = E.reason(x.reason), pur = E.purpose(x.goal), why = E.why(x.why, x.goal), chk = E.checks(x.text), gt = OPS.goalText(x.goal);
     var rCommon = E.common(x.reason, items, "reason"), reason = rs.text ? (rCommon ? E.first(rs.text) : rs.text) : "";
+    /* 네 칸 계산과 같은 읽기 — 동욱만 정할 것 · AI가 정해 둔 것 · 실습 · 뒤에 정할 것으로 나눴으면 「확인할 점」의 결정 줄은 빼고 나눈 칸으로 보인다(같은 말 두 번 · AI 안을 결정으로 보이지 않게) */
+    var LN = OPSL.lane(x), split = LN.picks.length + LN.aiPicks.length + LN.learnPicks.length + LN.later.length;
+    if (split) chk = chk.filter(function (c) { return !/^결정/.test(c.k); });
     var headIsMe = !!nx.direct && nx.direct === sp.head;   /* 보류 — 지금 단계가 곧 직접 할 일이면 한 칸(「직접 할 일」)으로 */
     var me = sp.me.concat(nx.direct && !headIsMe && sp.me.indexOf(nx.direct) < 0 ? [nx.direct] : []), meMain = !!me.length && (!chk.length || x.state === "blocked");
     var h = '<div class="ops-d" id="ops-d-' + esc(x.id) + '">';
@@ -345,8 +354,16 @@
     if (x.summary) main.push([esc(D.prep), tag() + esc(x.summary), "prep"]);
     else if (x.text) main.push([esc(D.prep), tag() + '<span class="muted">요약이 없어요 — 아래 「' + esc(D.body) + "」을 펼쳐 보세요.</span>", "prep"]);
     else if (x.state === "review") main.push([esc(D.prep), '<span class="muted">맥이 결과 본문을 함께 올리지 않았어요 — 원래 앱에서 확인해 주세요.</span>', "prep"]);
+    /* 내 결정 우선 — 동욱만 정할 것 → AI가 정해 둔 것 → 실습 → 답할 질문 → 확인할 점 */
+    if (LN.picks.length) main.push([LN.lane === "decide" ? "내가 정할 것" : "실습에서 정할 것", opsChkHtml(LN.picks.map(function (p) { return { t: p }; })), "chk"]);
+    if (LN.aiPicks.length) main.push(["AI가 정해 둔 것", '<span class="ops-tag t-none">AI 준비 · 승인 아님</span> ' + esc(LN.aiPicks.join(" · ")) + '<span class="small muted ops-note"> — 내부에서 되돌릴 수 있는 시험 · 검증 방법이라 Brainy가 이 안으로 진행해요. 다르게 하려면 ✎ 고칠 점으로.</span>']);
+    if (LN.learnPicks.length) main.push(["실습", esc(LN.learnPicks.join(" · ")), "me"]);
+    if (LN.qs.length) main.push(["답할 질문", opsChkHtml(LN.qs.slice(0, 3).map(function (q) { return { t: q }; })), "chk"]);
+    if (LN.blankCand) main.push(["후보", '<span class="muted">초안에 후보 이름이 없어(빈 표) 지금 고를 것은 없어요.</span>']);
     if (chk.length) main.push(["확인할 점", opsChkHtml(chk.slice(0, 2)) + (chk.length > 2 ? '<span class="small muted ops-chk-n">그 밖에 ' + (chk.length - 2) + "개 — 아래 「자세히 더 보기」</span>" : ""), "chk"]);
     if (meMain) main.push(["직접 할 일", esc(me.join(" · ")), "me"]);
+    if (x.prepared && x.prepared.length) main.push(["미리 만든 다음 초안", opsPrepHtml(x.prepared), "prep"]);
+    if (x.state === "review" || x.state === "blocked" || (x.prepared && x.prepared.length)) main.push(["자동 준비 · 승인", esc(opsAutoState(x)), "auto"]);
     if (pur) main.push([esc(gt.kind), esc(pur), "goal"]);
     if (x.state === "review") {
       main.push(["확정하면", esc(D.ok + (nx.after ? " → 다음 단계 「" + nx.after + "」 시작" : nx.end ? " → " + nx.end : "") + D.okTail), "ok"]);
@@ -359,6 +376,8 @@
     h += opsActs(x, now, can, stale, busy, D) + "</section>";
     /* ② 자세히 더 보기 — 진행 상황 · 배정 근거 · 고치는 법 · 원문 조각 */
     if (chk.length > 2) more.push(["확인할 점 (나머지)", opsChkHtml(chk.slice(2)), "chk"]);
+    if (LN.later.length) more.push(["뒤에 정할 것", '<span class="small muted">앞일 결과를 본 뒤 — 지금은 안 정해도 돼요</span>' + opsChkHtml(LN.later.map(function (p) { return { t: p }; })), "chk"]);
+    if (LN.notes.length) more.push(["덧말", esc(LN.notes.join(" · "))]);
     if (sp.now.length) more.push(["진행 상황", '<span class="ops-tag t-none">아직 남음</span> ' + esc(sp.now.join(" · "))]);
     if (sp.ready.length) more.push(["준비된 것", esc(sp.ready.join(" · "))]);
     if (me.length && !meMain) more.push(["직접 할 일", esc(me.join(" · ")), "me"]);
@@ -385,6 +404,22 @@
     h += opsLearnHtml(x);
     h += opsMetaFold(x);
     return h + "</div>";
+  }
+  /* 미리 만든 다음 단계 초안(맥 prepared) — 단계 · 요약 · 자동 검수만. 맥 · 서버 쪽 경로는 norm 에서 이미 버렸다 */
+  function opsPrepHtml(P) {
+    var ok = P.filter(function (p) { return p.verified; }).length;
+    return '<p class="small ops-prep-h"><span class="ops-tag t-none">아직 자료 확정 · 완료 아님</span> 지금 단계를 확정하면 다시 만들지 않고 이어서 보여요 · 자동 검수 통과 ' + ok + "/" + P.length + "</p>" +
+      '<ol class="ops-chk ops-prep">' + P.map(function (p) {
+        return "<li>" + '<span class="ops-tag t-' + (p.verified ? "good" : "none") + '">' + (p.verified ? "자동 검수 통과" : "자동 검수 전") + "</span> " + (p.step ? "<b>" + esc(p.step) + "</b>" : "") + (p.summary ? '<span class="small muted"> — ' + esc(p.summary) + "</span>" : "") + "</li>";
+      }).join("") + "</ol>";
+  }
+  /* 자동 준비 · 승인 상태 한 줄 — 무엇을 AI가 해 뒀고, 사람 승인 · 업무 완료는 아직인지 */
+  function opsAutoState(x) {
+    var P = x.prepared || [], ok = P.filter(function (p) { return p.verified; }).length;
+    var made = x.state === "blocked" ? "준비 체크자료만 만듦(바깥 단계는 실행 안 함)" : x.summary || x.text ? "이 단계 초안 준비됨" : "준비 중";
+    if (P.length) made += " · 다음 " + P.length + "단계 초안도 미리 만듦(자동 검수 통과 " + ok + ")";
+    var appr = x.state === "accepted" ? "자료 확정함 — 발송 · 집행 · 태스크 완료는 아님" : "승인 · 자료 확정 아직 — 업무 완료 아님";
+    return made + " · " + appr;
   }
   /* 그 앱 열기 — 결재 칸 맨 위. 주소는 norm 의 안전 검사를 거친 x.href 그대로(세부 주소 유지) */
   function opsAppLink(x) {

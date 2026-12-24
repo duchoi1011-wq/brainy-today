@@ -28,7 +28,7 @@
   function opsLaneGrid(LB, st) {
     var cell = function (l) {
       var n = LB.n[l.id], on = st === l.id, subs = OPSL.subsOf(LB, l.id);
-      var sub = l.id === "decide" ? (n ? "판단 · 추천안 승인" : "지금 정할 것 없음") : subs.length ? subs.map(function (s) { return s.label + " " + s.n; }).join(" · ") : "없음";
+      var sub = l.id === "decide" ? (n ? "사업 방향 · 정책 · 지출 · 바깥 관문" : "지금 정할 것 없음") : subs.length ? subs.map(function (s) { return s.label + " " + s.n; }).join(" · ") : "없음";
       return '<button type="button" class="ops-lc l-' + l.id + (n ? "" : " zero") + '" role="tab" data-act="opsst" data-v="' + (on ? "all" : l.id) + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(l.label + " " + n + "개 — " + sub + (on ? " · 다시 누르면 전체" : "")) + '">' +
         '<span class="ops-lc-h"><span aria-hidden="true">' + l.icon + "</span> " + esc(l.label) + '</span><span class="ops-lc-n num">' + n + '</span><span class="ops-lc-s">' + esc(sub) + "</span></button>";
     };

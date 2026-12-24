@@ -27,7 +27,7 @@ const R_EXT = "바깥 일(게시·발송·결제·로그인·신청 등) 단계 
 const draft = (asks, more = "") => `요약: 가상 요약\n> 기준판 0000 · AI 초안\n\n## 초안\n### 1. 가상 표\n| 칸 | 값 |\n|---|---|\n| 가 | |\n${more}\n## 자체 검수\n- 가상\n\n## 남은 결정·실행 (동욱)\n${asks.map(a => "- " + a).join("\n")}\n\n## 근거로 쓴 자료\n- 가상 노트`;
 const BOARD = { version: 1, updatedAt: NOW - 30000, paused: false, acks: {}, items: [
   it("d-pick", "review", { title: "가상 모집 문구 정하기", reason: R_ASK(2), summary: "날짜는 복수 선택으로 받는 안을 권하며 장소는 빈칸인 문구 초안입니다.", text: draft(["결정: 장소, 비용, 보낼 문구(A 또는 B)", "실행(바깥 일): 승인한 문구를 보내기"]), updatedAt: NOW - 1000 }),
-  it("d-reco", "review", { title: "가상 공연 현황", kind: "project", project: "가상 공연", reason: R_USE, step: "현황 점검과 다음 태스크 후보 초안", summary: "기한까지 6일 남아 「날짜 확정」을 먼저 열기를 제안합니다.", text: "## 초안\n가상\n\n## 동욱이 확인·결정할 것\n- 날짜가 정해졌나요?" }),
+  it("d-reco", "review", { title: "가상 공연 현황", kind: "project", project: "가상 공연", reason: R_USE, step: "현황 점검과 다음 태스크 후보 초안", summary: "기한까지 6일 남아 「날짜 확정」을 먼저 열기를 제안합니다.", text: "## 초안\n### 다음 태스크 후보\n**1. 가상 날짜 확정 (추천)**\n- 왜: 가상\n**2. 가상 곡 고르기**\n- 왜: 가상\n\n## 동욱이 확인·결정할 것\n- 날짜가 정해졌나요?" }),
   it("p-learn", "review", { title: "가상 01 실습 기준 쓰기", reason: R_DEC, step: "CH01-01 시험 기준 쓰기 — 초안만", summary: "시험 기준과 채점표를 초안으로 만들었습니다.", text: draft(["결정: 채점 기준을 이대로 쓸지 정해 주세요", "실행: 두 답을 받아 채점하기"]) }),
   it("c-later", "review", { title: "가상 키 처리 정하기", reason: R_ASK(2), step: "시험 대상에서 확인 경로가 정상인지 확인한다.", summary: "확인 순서표와 사용처 점검표를 만들었습니다.", text: draft(["결정: 사용처 점검 후 이전 키를 유지할지 정하기", "실행(바깥 일): 앱에서 시험 요청 보내고 점검표 채우기"]) }),
   it("l-lack", "review", { title: "가상 거래처 대조하기", reason: R_USE, step: "기존 주문 자료를 대조한다.", summary: "거래 자료가 붙어 있지 않아 모두 미확인이며 대조용 표를 준비했습니다.", text: "## 초안\n표\n\n## 동욱이 확인·결정할 것\n- 자료가 어디 있는지 알려 주세요." }),
@@ -102,14 +102,14 @@ const laneOf = (sel) => ev(`[...document.querySelectorAll(${JSON.stringify(sel)}
 await test(1, "네 칸 — 차례 · 작은 묶음 · 결정 줄 · 딱지 · 누락 막는 한 줄 · 실습 · 대기는 내 결정 아님", async () => {
   await home("#today/ops"); await waitFor(opsReady, 8000, "업무 화면");
   const cells = await ev(`[...document.querySelectorAll('.ops-lc')].map(b => b.getAttribute('aria-label'))`);
-  ok(/^내 결정 2개/.test(cells[0]) && /^직접 할 일 7개 — 오류 1 · 외부 단계 1 · 자료 필요 1 · 실습 1 · 현장 1 · 실측 1 · 마무리 1$/.test(cells[1]) && /^AI가 처리한 일 4개 — 완료 1 · 준비 1 · 대기 2$/.test(cells[2]) && /^참고자료 1개 — 참고 1$/.test(cells[3]), "칸 " + JSON.stringify(cells));
+  ok(/^내 결정 2개 — 사업 방향 · 정책 · 지출 · 바깥 관문$/.test(cells[0]) && /^직접 할 일 7개 — 오류 1 · 외부 단계 1 · 자료 필요 1 · 실습 1 · 현장 1 · 실측 1 · 마무리 1$/.test(cells[1]) && /^AI가 처리한 일 4개 — AI 준비 1 · 확정 1 · 대기 2$/.test(cells[2]) && /^참고자료 1개 — 참고 1$/.test(cells[3]), "칸 " + JSON.stringify(cells));
   ok((await ev(`[...document.querySelectorAll('.ops-lane')].map(s => s.id).join("|")`)) === "ops-lane-decide|ops-lane-do|ops-lane-ai|ops-lane-ref", "칸 차례");
   ok(await ev(`[...document.querySelectorAll('#ops-lane-ai .ops-row, #ops-lane-ref .ops-row')].every(r => r.getBoundingClientRect().height === 0)`), "AI 처리 · 참고는 접힘");
   ok(JSON.stringify(await laneOf("#ops-lane-decide")) === JSON.stringify(["d-pick", "d-reco"]), "내 결정 = 조건 없는 결정 · AI 추천안");
   const doIds = await laneOf("#ops-lane-do");
   ok(JSON.stringify(doIds) === JSON.stringify(["e-err", "x-ext", "l-lack", "p-learn", "f-field", "c-later", "n-fin"]), "직접 할 일 — 오류 · 외부 · 자료 먼저, 실습 · 앞일에 달린 결정도 여기 " + JSON.stringify(doIds));
   const aiIds = await laneOf("#ops-lane-ai"), refIds = await laneOf("#ops-lane-ref");
-  ok(JSON.stringify(aiIds.slice(0, 2)) === JSON.stringify(["a-done", "q-prep"]) && JSON.stringify(aiIds.slice(2).sort()) === JSON.stringify(["h-hold", "w-ai"]) && JSON.stringify(refIds) === JSON.stringify(["r-point"]), "AI 처리(완료 · 준비 · 대기) · 참고 " + JSON.stringify([aiIds, refIds]));
+  ok(JSON.stringify(aiIds.slice(0, 2)) === JSON.stringify(["q-prep", "a-done"]) && JSON.stringify(aiIds.slice(2).sort()) === JSON.stringify(["h-hold", "w-ai"]) && JSON.stringify(refIds) === JSON.stringify(["r-point"]), "AI 처리(AI 준비 · 확정 · 대기) · 참고 " + JSON.stringify([aiIds, refIds]));
   const d1 = await txt("#ops-i-d-pick .ops-l2");
   ok(/^결정: 장소 · 비용 · 보낼 문구\(A 또는 B\)$/.test(d1), "결정 줄 글 " + d1);
   ok(/뒤에 정할 것 1/.test(await txt("#ops-i-c-later .ops-tags")) && /자료 필요/.test(await txt("#ops-i-l-lack .ops-pill")) && /준비만 함 · 실행 안 함/.test(await txt("#ops-i-x-ext .ops-tags")), "딱지");
