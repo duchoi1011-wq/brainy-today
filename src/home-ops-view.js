@@ -1,13 +1,13 @@
   /* ---------- 🛰 업무 (#today/ops) — 2026-12-25: 동욱이 실습 · 프로젝트를 함께 진행하고, 검토 · 수정 지시 · 자료 확정만 여기서 한 번에
      · 오늘 첫 화면(#today)에는 한 줄(opsStrip) — 내 결정 · 막힘 · 진행 수와 가장 먼저 볼 일. 위 탭 「🛰 업무」 배지 = 내 결정 + 막힘 · 오류.
      · #today/ops 한 화면: 판 신선도 · 연결 · 전체 멈춤/다시 돌리기 → 상태 칩(지금 거른 기준 개수) · 프로젝트 · 찾기 → 상태별 한 줄 목록 → 누르면 자세히(폰은 그 줄 아래 · 컴퓨터는 오른쪽 칸).
-       자세히: 결과 요약 · 검토할 본문(끝까지) · 다음 단계 · 이유 · ✓ 확정 · ↻ 다시 시도 · ✎ 수정 지시 · ↗ 원래 앱 · 보낸 명령의 지금(보냄 → 맥 접수 → 반영 · 거절).
+       자세히(쉬운 결재서 — opsDetail 위 설명): 결정할 것 · 안건 · 준비한 내용 · 판단 이유 · 확인할 점 · 확정하면 / 고치려면 · ✓ 확정 · ↻ 다시 시도 · ↗ 원래 앱 → 펼쳐 보기(원문 · 배경과 다음 단계) → ✎ 수정 지시 · 보낸 명령의 지금(보냄 → 맥 접수 → 반영 · 거절).
      · 주소: #today/ops · #today/ops/<항목 id>. 재료: 맥 실행기가 올리는 ops.board/main(읽기만) · 단추는 ops.cmd/<새 id> 새 문서만(home-ops.js 계약).
      · 확정은 결과 자료를 정하는 것뿐 — 발송 · 집행 · 태스크 완료가 아니다. 단추 하나에 한 번 더 묻지 않는다(되돌리기 어려운 일이 아니라서).
      · 쓰던 수정 지시 · 거르기는 이 기기에(lsPut), 판이 바뀌면 「새 결과 보기」를 누르기 전엔 확정 · 지시를 막는다(옛 판에 대한 결정 방지). 계산은 home-ops.js OPS.
      · 2026-12-25 후속 (동욱 「큰 맥락을 보고 일하고, 학습은 내 노트함과 체화 단어장으로」):
        위에 접는 「🧭 업무별 목표」 개관 — 프로젝트 · 강의 · 독립 일 묶음마다 목표 · 결정 · 지금 단계 · 최근 결과(실제 나온 것만). 누르면 그 일로 거른다.
-       자세히는 목표 · 지금 단계 · 결정할 것 · 다음을 먼저, 결과 · 단추, 「📒 이 일 학습」(ops.learn — 내 노트함 · 체화 단어장), 판 · 근거 경로는 접어 둔다.
+       자세히에 「📒 이 일 학습」(ops.learn — 내 노트함 · 체화 단어장), 판 · 근거 경로는 접어 둔다.
        보낸 명령: 전송 확인 중(서버 미확인) → 보냄 → 반영(확정은 곧바로 다음 단계) · 거절 · 그 뒤 판이 바뀜. 맥은 5분마다 확인 · 판이 같으면 안 올림 — 늦음 · 맥 소식 없음을 일찍 말하지 않는다.
        다시 보내기는 사람이 누를 때만(자동 재전송 없음).
      · 2026-12-25 후속 2 (Codex 검수 · 동욱 「다방면 일을 단계적으로 다 진행하고 내가 파악」): review = 「준비된 자료」(볼 때 확정 · 고칠 점 — 강요 안 함),
@@ -199,35 +199,129 @@
       '<span class="ops-rt">' + (oc ? '<span class="ops-pill t-' + oc.st.tone + '">' + esc(oc.st.phase === "sending" ? "전송 확인 중" : "보냄") + "</span>" : "") + (newer ? '<span class="ops-pill t-accent">새 판</span>' : "") + '<span class="ops-fx" aria-hidden="true">' + (wide ? "›" : open ? "▴" : "▾") + "</span></span></a>" +
       (open && !wide ? '<div class="ops-inline">' + opsDetail(x, now) + "</div>" : "") + "</li>";
   }
-  /* 자세히 — ① 목표 · 지금 단계 · 결정할 것 · 다음(큰 맥락) ② 결과 요약 · 단추 · 본문(최근 결과가 중심) ③ 📒 이 일 학습 ④ 판 · 근거 경로(접음) ⑤ 수정 지시 · 보낸 명령 */
+  /* 자세히 = 쉬운 결재서 (2026-12-25 동욱 「결제서류 형식으로 쉽고 자세하면서도 명확하게」 · 「결재의 맥락과 이유 목적 등이 쉽게 자세히 … 바로 해당 앱으로 넘어갈 수도」)
+     첫 칸(결재 칸): 결정할 것 · 그 앱 열기 → 목적(출처 · 날짜 뗀 한두 문장) · 안건(지금 단계) · 진행 상황 / 준비된 것 / 직접 할 일(단계 글의 ⏳ 📎 🔑 표시)
+       · 준비한 내용(실행 결과인지 실행 전 준비인지 딱지로 가름) · 왜 지금 · 판단 이유 → 확정하면 / 고치려면 → 단추.
+     글은 맥이 올린 값만 다듬는다(앞머리 · 출처 묶음 · 날짜 · 판 번호 같은 기술 조각을 떼고, 여러 카드에 똑같이 붙는 안내 문구는 한 번만) — 없는 칸은 비우고 지어내지 않는다.
+     펼쳐 보기: 결과 원문 · 배경 원문과 다음 단계 · 📒 이 일 학습 · 근거 · 판 정보(판정 원문 포함). 그 아래 ✎ 수정 지시 · 보낸 명령. */
+  var OPS_DOC = {   /* 상태별 결재서 글 — 준비 칸 이름 · 딱지 · 원문 제목 · 왜 지금 · 확정 / 고치기 뜻 */
+    review: { prep: "준비된 자료", tag: "맥이 만든 자료", tagTone: "good", body: "자료 원문", now: "맥이 이 일의 자료를 만들어 두었어요 — 확정하거나 고칠 점을 보내야 이 일이 다음 단계로 가요.",
+      ok: "이 자료가 맞다고 정해요", okTail: " — 발송 · 집행 · 태스크 완료는 따로예요.",
+      fix: "아래 「✎ 수정 지시」에 고칠 점을 적어 보내면, 맥이 고쳐 새 자료를 올려요. 그때 다시 결재해요." },
+    blocked: { prep: "준비한 절차", tag: "준비만 함 · 실행 안 함", tagTone: "", body: "준비한 절차 원문",
+      fix: "바깥 단계를 직접 끝낸 뒤 「↻ 다시 시도」 · 다른 방법이면 「✎ 수정 지시」로 알려 주세요." },
+    error: { prep: "마지막 자료", tag: "오류로 멈춤", tagTone: "warn", body: "마지막 자료 원문", now: "실행 중 오류로 멈췄어요.",
+      fix: "「↻ 다시 시도」를 누르거나, 「✎ 수정 지시」로 어떻게 풀지 알려 주세요." },
+    running: { prep: "준비한 체크자료", tag: "실행 전", tagTone: "", body: "체크자료 원문 (실행 전)", fix: "고칠 게 보이면 「✎ 수정 지시」로 미리 알려 주세요." },
+    ready: { prep: "준비한 체크자료", tag: "실행 전", tagTone: "", body: "체크자료 원문 (실행 전)", fix: "고칠 게 보이면 「✎ 수정 지시」로 미리 알려 주세요." },
+    waiting: { prep: "준비한 체크자료", tag: "실행 전", tagTone: "", body: "체크자료 원문 (실행 전)", fix: "고칠 게 보이면 「✎ 수정 지시」로 미리 알려 주세요." },
+    accepted: { prep: "확정한 결과", tag: "확정함", tagTone: "good", body: "확정한 결과 원문",
+      ok: "결과 자료만 정했어요", okTail: " — 발송 · 집행 · 태스크 완료는 아직이에요. 필요하면 원래 앱에서 이어 가요." }
+  };
+  /* 쉬운 말로 다듬기 — 순수 함수(시험: tests/home/ops.cjs). 값을 지어내지 않고 떼거나 나누기만 한다 */
+  var OPS_EASY = {
+    /* 목적 — goalText 본문에서 「출처 · 출처 · 프로젝트」: 앞 묶음과 (2026-11-25 누구) 날짜 꼬리를 떼고 앞 두 문장만 */
+    purpose: function (goal) {
+      var b = OPS.goalText(goal).t; if (!b) return "";
+      var c = b.search(/[:：]\s/); if (c > 0 && c < 200 && /「/.test(b.slice(0, c))) b = b.slice(c + 1).trim();
+      b = b.replace(/\s*\(\d{4}-\d{2}-\d{2}[^)]{0,30}\)/g, "").trim();
+      var m = b.match(/^(?:[^.!?。]*[.!?。](?:\s+|$)){1,2}/), t = (m ? m[0] : b).trim();
+      return t.length > 180 ? t.slice(0, 178) + "…" : t;
+    },
+    /* 지금 단계 — 「이름 — ⏳ 진행 · 📎 준비 · 🔑 직접」 꼴이면 나눈다(표시가 없으면 통째로 안건) */
+    step: function (step) {
+      var o = { head: "", now: [], ready: [], me: [] }; step = String(step || "").trim(); if (!step) return o;
+      var i = step.indexOf(" — "), head = i > 0 ? step.slice(0, i) : step, tail = i > 0 ? step.slice(i + 3) : "", rest = [];
+      if (tail && /⏳|📎|🔑/.test(tail)) tail.split(/\s+·\s+/).forEach(function (seg) {
+        var t = seg.replace(/^(?:⏳|📎|🔑)\uFE0F?\s*/, "").trim(); if (!t) return;
+        if (/^⏳/.test(seg)) o.now.push(t); else if (/^📎/.test(seg)) o.ready.push(t); else if (/^🔑/.test(seg)) o.me.push(t); else rest.push(seg.trim());
+      });
+      else if (tail) rest.push(tail);
+      o.head = [head].concat(rest).join(" — ");
+      return o;
+    },
+    /* 판단 이유 — 「 · 」 조각 중 기술 조각(업무 판정 배정 · 기준판 … · 담당 …)과 목표를 되풀이하는 「왜: …」를 뺀다 */
+    why: function (why, goal) {
+      var g = OPS.goalText(goal).t;
+      return String(why || "").split(/\s+·\s+/).map(function (t) { return t.trim(); }).filter(function (t) {
+        if (!t || /^(?:업무 판정|기준판(?:\s|$)|담당\s)/.test(t)) return false;
+        var w = /^왜:\s*(.+)$/.exec(t); return !(w && g && g.indexOf(w[1].trim().slice(0, 40)) >= 0);
+      }).join(" · ");
+    },
+    /* 다음 — 「… 컨펌 뒤 다음 단계: X · 고칠 점은 의견으로(단계당 N번)」에서 X 와 N 을 꺼낸다 */
+    next: function (next) {
+      next = String(next || "").trim();
+      var m = /컨펌 뒤 다음 단계:\s*(.+?)(?:\s*·\s*고칠 점은 의견으로\(([^)]{1,20})\))?\s*$/.exec(next);
+      return m ? { after: OPS_EASY.step(m[1]).head, limit: m[2] || "", raw: next } : { after: "", limit: "", raw: next };
+    },
+    /* 같은 안내가 판의 여러 카드(3개 넘게)에 똑같이 붙으면 그 카드만의 사정이 아니다 — 첫 마디만 보이고 나머지는 펼쳐 보기에 */
+    common: function (text, items, key) {
+      if (!text) return false; var n = 0;
+      (items || []).forEach(function (y) { if (y[key] === text) n++; });
+      return n >= 3;
+    },
+    first: function (text) { var i = String(text || "").indexOf(" — "); return i > 0 ? text.slice(0, i) : text; },
+    /* 원래 앱 이름 — x.href(이미 안전 검사를 거친 주소)의 첫 폴더를 앱 표(BRAINY_APP.apps)와 맞춰 「강의 실습 열기」처럼 */
+    appLabel: function (x, apps, homePath) {
+      if (!x.href) return "";
+      if (x.hrefWhere === "home") return "홈에서 열기";
+      var root = String(homePath || "/").replace(/[^/]*\/[^/]*$/, ""), h = x.href.split(/[?#]/)[0];
+      var seg = h.indexOf(root) === 0 ? h.slice(root.length).split("/")[0] : "";
+      var a = seg && (apps || []).filter(function (y) { return y.key === seg || String(y.url || "").replace(/^\.\.\//, "").split("/")[0] === seg; })[0];
+      return a && a.name ? a.name + " 열기" : "원래 앱에서 열기";
+    }
+  };
   function opsDetail(x, now) {
-    var st = OPS.STATES[x.state], can = opsCanWrite(), shown = S.opsShown[x.id], stale = shown != null && shown !== x.rev, busy = S.opsBusy[x.id];
+    var st = OPS.STATES[x.state], D = OPS_DOC[x.state] || OPS_DOC.ready, can = opsCanWrite(), shown = S.opsShown[x.id], stale = shown != null && shown !== x.rev, busy = S.opsBusy[x.id];
+    var items = (S.ops && S.ops.items) || [], E = OPS_EASY, sp = E.step(x.step), nx = E.next(x.next), pur = E.purpose(x.goal), why = E.why(x.why, x.goal);
+    var stuck = x.state === "blocked" || x.state === "error", rCommon = E.common(x.reason, items, "reason"), reason = rCommon ? E.first(x.reason) : x.reason;
     var h = '<div class="ops-d" id="ops-d-' + esc(x.id) + '">';
     h += '<div class="ops-dh">' + opsPill(x.state) + '<h3 class="ops-dt">' + esc(x.title) + '</h3><p class="small muted">' + esc([OPS.KIND_ICON[x.kind] + " " + OPS.KINDS[x.kind], x.project, x.updatedAt ? opsTime(x.updatedAt) : ""].filter(Boolean).join(" · ")) + "</p></div>";
     if (stale) h += opsNewBanner(x, shown, now);
-    h += '<p class="ops-help t-' + (st.tone || "none") + '">' + esc(st.help) + "</p>";
-    var gt = OPS.goalText(x.goal), dec = OPS.decideText(x), rows = [];
-    if (gt.t) rows.push([gt.kind, gt.t, "goal"]);
-    if (x.step) rows.push(["지금 단계", x.step]);
-    if (dec) rows.push(["결정할 것", dec, "dec"]);
-    if (x.reason) rows.push([x.state === "blocked" || x.state === "error" ? "막힌 이유" : x.state === "waiting" ? "기다리는 것" : "이유", x.reason]);
-    if (x.next) rows.push(["다음", x.next]);
-    if (rows.length) h += '<dl class="ops-dl">' + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd" + (r[2] ? ' class="ops-' + r[2] + '"' : "") + ">" + esc(r[1]) + "</dd>"; }).join("") + "</dl>";
-    var real = x.state === "review" || x.state === "accepted";
-    if (x.summary) h += '<div class="ops-sum"><h4>' + (real ? "결과 요약" : x.state === "blocked" ? "준비자료 요약" : x.state === "error" ? "마지막 자료 요약" : "체크자료 요약 <span class=\"small muted\">· 아직 실행 결과가 아니에요</span>") + "</h4><p>" + esc(x.summary) + "</p></div>";
-    h += opsActs(x, now, can, stale, busy);
+    /* ① 결재 칸 */
+    var dec = OPS.decideText(x), rows = [], tag = function () { return '<span class="ops-tag t-' + (D.tagTone || "none") + '">' + esc(D.tag) + "</span> "; };
+    h += '<section class="ops-doc t-' + (st.tone || "none") + '" aria-label="결재서">';
+    h += '<div class="ops-doc-top"><p class="ops-doc-h">' + (dec ? '<span class="ops-doc-k">결정할 것</span><b class="ops-dec">' + esc(dec) + "</b>" : '<span class="ops-doc-k">지금 상태</span><b>' + esc(st.help) + "</b>") + "</p>" + opsAppLink(x) + "</div>";
+    if (pur) rows.push([esc(OPS.goalText(x.goal).kind), esc(pur), "goal"]);
+    if (sp.head) rows.push(["안건", esc(sp.head)]);
+    if (sp.now.length) rows.push(["진행 상황", '<span class="ops-tag t-none">아직 남음</span> ' + esc(sp.now.join(" · "))]);
+    if (sp.ready.length) rows.push(["준비된 것", esc(sp.ready.join(" · "))]);
+    if (sp.me.length) rows.push(["직접 할 일", esc(sp.me.join(" · ")), "me"]);
+    if (x.summary) rows.push([esc(D.prep), tag() + esc(x.summary), "prep"]);
+    else if (x.text) rows.push([esc(D.prep), tag() + '<span class="muted">요약이 없어요 — 아래 「' + esc(D.body) + "」을 펼쳐 보세요.</span>", "prep"]);
+    else if (x.state === "review") rows.push([esc(D.prep), '<span class="muted">맥이 결과 본문을 함께 올리지 않았어요 — 원래 앱에서 확인해 주세요.</span>', "prep"]);
+    /* 왜 지금 — 그 카드만의 이유가 있으면 그것, 모든 카드에 붙는 안내 문구면 상태로 말한다 */
+    if (reason && !(rCommon && x.state === "review")) rows.push([x.state === "blocked" ? "보류 이유" : x.state === "error" ? "멈춘 이유" : x.state === "waiting" ? "기다리는 것" : "왜 지금", esc(reason), x.state === "error" ? "warn" : ""]);
+    else if (D.now) rows.push(["왜 지금", esc(D.now)]);
+    if (why) rows.push(["판단 이유", esc(why)]);
+    if (D.ok) rows.push([x.state === "accepted" ? "확정의 뜻" : "확정하면", esc(D.ok + (x.state === "review" && nx.after ? " → 다음 단계 「" + nx.after + "」 시작" : "") + D.okTail), "ok"]);
+    if (nx.raw && !nx.after && E.first(nx.raw) !== E.first(x.reason)) rows.push(["다음 행동", esc(nx.raw)]);
+    if (D.fix) rows.push(["고치려면", esc(D.fix + (nx.limit ? " (고치기는 " + nx.limit + "까지)" : ""))]);
+    if (rows.length) h += '<dl class="ops-dl ops-doc-t">' + rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd" + (r[2] ? ' class="ops-' + r[2] + '"' : "") + ">" + r[1] + "</dd>"; }).join("") + "</dl>";
+    h += opsActs(x, now, can, stale, busy) + "</section>";
+    /* ② 펼쳐 보기 — 원문 · 배경과 다음 단계 */
     if (x.text) {
-      var full = !!S.opsFull[x.id], long = x.text.length > 900 || (x.text.match(/\n/g) || []).length > 14;
-      var th = x.state === "review" ? "검토할 자료" : x.state === "accepted" ? "확정한 자료" : x.state === "blocked" ? "바깥 일 준비자료" : x.state === "error" ? "오류 · 마지막 자료" : "참고 체크자료 (실행 전)";
-      h += '<div class="ops-body"><div class="ops-bh"><h4>' + esc(th) + "</h4>" + (long ? '<button type="button" class="btn quiet ops-btn" data-act="opsfull" data-id="' + esc(x.id) + '" aria-expanded="' + full + '">' + (full ? "줄여 보기" : "전체 펼치기") + "</button>" : "") + "</div>" +
-        '<div class="ops-text' + (full || !long ? " full" : "") + '" data-opst="' + esc(x.id) + '" tabindex="0" aria-label="' + esc(th) + ' 본문">' + esc(x.text) + "</div>" + (x.textCut ? '<p class="small muted">본문이 길어 앞 ' + OPS.LIM.text.toLocaleString() + "자만 보여요 — 나머지는 원래 앱에서.</p>" : "") + "</div>";
-    } else if (x.state === "review") h += '<p class="small muted">맥이 결과 본문을 함께 올리지 않았어요 — 원래 앱에서 확인해 주세요.</p>';
-    if (x.state === "accepted") h += '<p class="small ops-note">확정한 결과예요. 발송 · 집행 · 태스크 완료는 아직 아니에요 — 필요하면 원래 앱에서 이어 가요.</p>';
+      var full = !!S.opsFull[x.id], long = x.text.length > 900 || (x.text.match(/\n/g) || []).length > 14, lines = (x.text.match(/\n/g) || []).length + 1;
+      var body = (long ? '<div class="ops-bh"><span class="small muted">길어서 일부만 보여요</span><button type="button" class="btn quiet ops-btn" data-act="opsfull" data-id="' + esc(x.id) + '" aria-expanded="' + full + '">' + (full ? "줄여 보기" : "전체 펼치기") + "</button></div>" : "") +
+        '<div class="ops-text' + (full || !long ? " full" : "") + '" data-opst="' + esc(x.id) + '" tabindex="0" aria-label="' + esc(D.body) + '">' + esc(x.text) + "</div>" + (x.textCut ? '<p class="small muted">본문이 길어 앞 ' + OPS.LIM.text.toLocaleString() + "자만 보여요 — 나머지는 원래 앱에서.</p>" : "");
+      h += '<div class="ops-body">' + foldHtml("opsText:" + x.id, esc(D.body) + ' <span class="small muted">' + lines + "줄</span>", body, { open: !x.summary && x.state === "review", flat: true }) + "</div>";
+    }
+    var gt = OPS.goalText(x.goal), bg = [];
+    if (gt.t && gt.t !== pur) bg.push([gt.kind + " 전문", gt.t, "goal"]);
+    if (nx.after) bg.push(["다음 단계 원문", x.next]);
+    if (rCommon && x.reason !== reason) bg.push([x.state === "blocked" ? "보류 이유 원문" : stuck ? "멈춘 이유 원문" : "안내 원문", x.reason]);
+    if (bg.length) h += '<div class="ops-bg">' + foldHtml("opsBg:" + x.id, "배경 · 원문 더 보기 <span class=\"small muted\">" + esc(bg.map(function (r) { return r[0].replace(/ 원문$/, ""); }).join(" · ")) + "</span>",
+      '<dl class="ops-dl">' + bg.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd" + (r[2] ? ' class="ops-' + r[2] + '"' : "") + ">" + esc(r[1]) + "</dd>"; }).join("") + "</dl>", { open: false, flat: true }) + "</div>";
     h += opsLearnHtml(x);
     h += opsMetaFold(x);
     if (x.state !== "accepted") h += opsReviseBox(x, can, stale, busy, now);
     h += opsMsgHtml(x.id) + opsCmdLines(OPS.cmdsFor(opsCmdsAll(), x.id), 3, now);
     return h + "</div>";
+  }
+  /* 그 앱 열기 — 결재 칸 맨 위. 주소는 norm 의 안전 검사를 거친 x.href 그대로(세부 주소 유지) */
+  function opsAppLink(x) {
+    if (x.href) return '<a class="btn ops-btn ops-app" href="' + esc(x.href) + '">↗ ' + esc(OPS_EASY.appLabel(x, window.BRAINY_APP && window.BRAINY_APP.apps, location.pathname)) + "</a>";
+    return x.hrefBad ? '<span class="small muted">원래 앱 주소가 안전하지 않아 링크를 뺐어요</span>' : "";
   }
   /* 판이 바뀜 — 내가 보낸 명령이 반영돼 바뀐 것과, 맥이 따로 새로 올린 것을 구분해 말한다 */
   function opsNewBanner(x, shown, now) {
@@ -249,13 +343,13 @@
   /* 판 · 근거 경로 — 결정에 꼭 필요하진 않아 접어 둔다(접혀도 요약 한 줄) */
   function opsMetaFold(x) {
     var bits = [];
-    if (x.why) bits.push('<p class="small"><b>판단 근거</b> ' + esc(x.why) + "</p>");
+    if (x.why) bits.push('<p class="small"><b>판정 원문</b> ' + esc(x.why) + "</p>");
     if (x.sources.length) bits.push('<ul class="ops-src">' + x.sources.map(function (s) { return '<li><span class="ops-src-l">' + esc(s.label) + '</span> <code class="ops-src-p">' + esc(s.path) + "</code></li>"; }).join("") + "</ul>");
     bits.push('<p class="small muted">판 ' + esc(x.rev || "-") + (x.updatedAt ? " · " + esc(opsTime(x.updatedAt)) + " 바뀜" : "") + " · 항목 " + esc(x.id) + "</p>");
     var head = "근거 · 판 정보 <span class=\"small muted\">" + esc(["근거 " + x.sources.length + "개", x.rev ? "판 " + x.rev : ""].filter(Boolean).join(" · ")) + "</span>";
     return '<div class="ops-meta">' + foldHtml("opsMeta", head, bits.join(""), { open: false, flat: true }) + "</div>";
   }
-  /* 단추 — 확정 · 다시 시도 · 원래 앱. 결과 요약 바로 아래(긴 본문보다 위) — 폰에서도 결정 단추를 찾으러 내려가지 않게 */
+  /* 단추 — 확정 · 다시 시도(원래 앱 열기는 결재 칸 맨 위 opsAppLink). 결과 요약 바로 아래(긴 본문보다 위) — 폰에서도 결정 단추를 찾으러 내려가지 않게 */
   function opsActs(x, now, can, stale, busy) {
     var acts = "", h = "";
     if (x.state === "review") {
@@ -266,12 +360,9 @@
       var cr = opsCan("retry", x);
       acts += '<button type="button" class="btn primary ops-btn" data-act="opscmd" data-a="retry" data-id="' + esc(x.id) + '"' + (can && cr.ok && !busy ? "" : " disabled") + ">" + (busy === "retry" ? "보내는 중…" : "↻ 다시 시도") + "</button>";
     }
-    if (x.href) acts += '<a class="btn ops-btn" href="' + esc(x.href) + '">↗ 원래 앱에서 열기</a>';
-    else if (x.hrefBad) acts += '<span class="small muted">원래 앱 주소가 안전하지 않아 링크를 뺐어요</span>';
     if (acts) h += '<div class="ops-acts">' + acts + "</div>";
     var why = opsWhy(x, now, stale);
     if (why) h += '<p class="small muted ops-why">' + esc(why) + "</p>";
-    if (x.state === "review") h += '<p class="small muted ops-note">확정 = 이 자료가 맞다고 정하기예요(발송 · 집행 · 태스크 완료는 따로). 확정하지 않아도 ' + esc(OPS.GO_ON) + ".</p>";
     return h;
   }
   /* 꺼진 단추의 이유 한 줄 — 단추마다 따로 쓰지 않고 지금 막는 것 하나만 */

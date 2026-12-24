@@ -71,23 +71,39 @@
 .ops-dt { margin: 4px 0 0; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
 .ops-dh p { margin: 0; }
 .ops-inline .ops-dh { display: none; }   /* 폰은 줄 머리가 바로 위에 있다 */
-.ops-help { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--sunk); font-size: 14px; }
-.ops-help.t-accent { background: var(--accent-soft); }
-.ops-help.t-warn { background: var(--warn-soft); color: var(--warn); }
 .ops-new { display: grid; gap: 6px; padding: 10px 12px; border: 2px solid var(--accent); border-radius: 10px; }
 .ops-new p { margin: 0; }
 .ops-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
 .ops-dl dt { color: var(--muted); font-weight: 600; }
 .ops-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.ops-sum h4, .ops-body h4 { margin: 0 0 4px; font-size: 13px; color: var(--muted); font-weight: 700; }
-.ops-sum p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ops-bh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* 결재 칸 — 한 장의 결재서: 결정할 것 → 안건 · 준비한 내용 · 판단 이유 · 확인할 점 → 확정하면 · 고치려면 → 단추 */
+.ops-doc { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.ops-doc.t-accent { border-left-color: var(--accent); }
+.ops-doc.t-warn { border-left-color: var(--warn); }
+.ops-doc.t-good { border-left-color: var(--good); }
+.ops-doc-h { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.ops-doc-k { flex: none; font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 1px 8px; border-radius: 99px; background: var(--sunk); }
+.ops-doc-h .ops-dec { color: var(--accent); }
+.ops-doc-t { padding-top: 8px; border-top: 1px dashed var(--line); line-height: 1.55; font-size: 14.5px; }
+.ops-doc-t dd.ops-prep { font-weight: 600; }
+.ops-doc-t dd.ops-warn { color: var(--warn); }
+.ops-doc-t dd.ops-ok { color: var(--ink); }
+.ops-doc-t dd.ops-me { font-weight: 600; }
+.ops-doc-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.ops-doc-top .ops-doc-h { flex: 1 1 220px; min-width: 0; }
+.ops-app { flex: none; min-height: 40px; }
+.ops-tag { display: inline-block; margin-right: 4px; padding: 0 7px; border-radius: 99px; font-size: 12px; font-weight: 700; line-height: 1.7; vertical-align: 1px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.ops-tag.t-good { background: var(--accent-soft); color: var(--good); }
+.ops-tag.t-warn { background: var(--warn-soft); color: var(--warn); }
+.ops-body .fold, .ops-bg .fold { margin: 0; }
+.ops-body .fin, .ops-bg .fin { display: grid; gap: 6px; }
 .ops-text { max-height: 42vh; overflow: auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.65; overscroll-behavior: contain; }
 .ops-text.full { max-height: none; }
 .ops-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ops-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ops-acts .btn { min-height: 44px; }
-.ops-why, .ops-note { margin: 0; }
+.ops-why { margin: 0; }
 .ops-rev { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .ops-rev textarea { width: 100%; min-height: 72px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; resize: vertical; }
 .ops-rev p { margin: 0; }
@@ -118,9 +134,8 @@
 .ops-ov-l { -webkit-line-clamp: 1; font-size: 13.5px; }
 .ops-ov-g b, .ops-ov-l b { color: var(--muted); font-weight: 700; margin-right: 4px; }
 
-/* 자세히 — 목표 · 결정할 것 강조, 📒 이 일 학습, 근거 · 판(접음) */
+/* 자세히 — 배경(목표) 강조, 📒 이 일 학습, 근거 · 판(접음) */
 .ops-dl dd.ops-goal { font-weight: 600; }
-.ops-dl dd.ops-dec { color: var(--accent); font-weight: 600; }
 .ops-learn { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .ops-learn h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 700; }
 .ops-learn p { margin: 0; }
@@ -149,6 +164,11 @@
   .ops-text { max-height: 55vh; font-size: 15px; }
   .ops-dl { grid-template-columns: 1fr; gap: 2px; }
   .ops-dl dd { margin-bottom: 6px; }
+}
+@media (min-width: 360px) and (max-width: 600px) {   /* 폰 — 결재 칸은 표처럼 두 칸(이름 | 내용) · 320 은 한 칸 */
+  .ops-doc-t { grid-template-columns: 4.9em minmax(0, 1fr); gap: 8px 10px; }
+  .ops-doc-t dt { font-size: 13px; line-height: 1.5; word-break: keep-all; }
+  .ops-doc-t dd { margin-bottom: 0; }
 }
 @media (max-width: 380px) { .ops-chips { flex-wrap: wrap; overflow: visible; } }   /* 320 — 칩 다섯이 한 줄에 안 들어 두 줄로(옆으로 숨기지 않음) */
 

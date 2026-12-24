@@ -265,6 +265,74 @@ t("13 화면 글 조립(home-ops-view.js) — 가짜 받침으로 함수만 돌�
   V.opsSetLearn({ version: 1, get items() { throw new Error("x"); } }); ok(/notes\/#today/.test(V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW)), "학습 판이 깨져도 자세히는 그대로");
   S.opsErr = "unavailable"; ok(/이전 자료/.test(V.viewOpsBoard()), "서버 실패 — 이전 자료로 표시"); S.opsErr = "";
 });
+t("17 결재서(자세히) — 목적 · 안건 · 진행/준비/직접 · 준비 vs 실행 결과 · 판단 이유 · 확정하면/고치려면 · 그 앱 열기 · 반복 안내 한 번 · 원문은 펼쳐 보기", () => {
+  const vm = require("vm");
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const apps = [{ key: "course", name: "가상 강의앱", url: "../course/" }, { key: "pw", name: "가상 작업실", url: "#work/pw" }, { key: "ad", name: "가상 광고앱", url: "../ad/" }];
+  const ctx = { OPS: O, S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+    lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
+    foldHtml: (k, h, b, o) => '<div class="fold' + ((o && o.open) ? " open" : "") + '" data-k="' + k + '"><button class="fhead">' + h + "</button><div class=\"fbody\">" + b + "</div></div>",
+    location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
+    navigator: { onLine: true }, setInterval() {}, setTimeout() {}, clearTimeout() {},
+    document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, visibilityState: "visible" },
+    window: { BRAINY_APP: { apps }, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }, matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  vm.createContext(ctx);
+  vm.runInContext(src("src/home-ops-view.js") + "\n;this.__v = { opsDetail, opsSetBoard, E: OPS_EASY };", ctx);
+  const V = ctx.__v, S = ctx.S, E = V.E;
+  /* 순수 다듬기 — 떼거나 나누기만 */
+  eq(E.purpose("강의 목적 — 가상학원 「가 강의」 · 볼트 raw 「가 노트」 · 쓰는 프로젝트 「가」: 배운 것을 일에 쓴다 (2026-01-02 가상). 시간을 줄인다. 셋째 문장."), "배운 것을 일에 쓴다. 시간을 줄인다.", "목적 — 출처 묶음 · 날짜 뗌 · 두 문장");
+  eq(E.purpose("프로젝트 「가」 목표 — 가상 목표 한 줄"), "가상 목표 한 줄", "짧은 목표 그대로");
+  eq(E.purpose(""), "", "목표 없음");
+  eq(JSON.parse(JSON.stringify(E.step("가-1 가상 단계 — ⏳ 둘 됨, 하나 남음 · 📎 가상 자료 2건 · 🔑 가상 로그인"))), { head: "가-1 가상 단계", now: ["둘 됨, 하나 남음"], ready: ["가상 자료 2건"], me: ["가상 로그인"] }, "단계 — 진행 · 준비 · 직접 나눔");
+  eq(E.step("가상 단계 — 표시 없는 꼬리").head, "가상 단계 — 표시 없는 꼬리", "표시 없으면 통째로");
+  eq(E.why("열린 태스크 · 완료 기준 0/2 끝 · 왜: 가상 목표 한 줄 · 업무 판정 배정 · 담당 사람 · 기준판 abc123", "프로젝트 「가」 목표 — 가상 목표 한 줄"), "열린 태스크 · 완료 기준 0/2 끝", "판단 이유 — 기술 조각 · 목표 되풀이 뺌");
+  eq(E.why("왜: 다른 이유 · 기준판 x", "프로젝트 「가」 목표 — 가상 목표"), "왜: 다른 이유", "목표와 다른 왜는 둠");
+  const nx = E.next("초안 검토 → 컨펌 뒤 다음 단계: 가-2 다음 일 — ⏳ 준비 중 · 고칠 점은 의견으로(단계당 3번)");
+  ok(nx.after === "가-2 다음 일" && nx.limit === "단계당 3번", "다음 — 확정 뒤 단계 · 고치기 횟수: " + JSON.stringify(nx));
+  ok(E.next("가상 다음 행동").after === "" && E.next("가상 다음 행동").raw === "가상 다음 행동", "꼴이 다르면 원문 그대로");
+  eq(E.appLabel({ href: "/brainy/course/#c3", hrefWhere: "app" }, apps, "/brainy/home/index.html"), "가상 강의앱 열기", "앱 이름 — 강의");
+  eq(E.appLabel({ href: "/brainy/pw/#t/x", hrefWhere: "app" }, apps, "/brainy/home/index.html"), "가상 작업실 열기", "앱 이름 — 작업실(key)");
+  eq(E.appLabel({ href: "/brainy/zz/#a", hrefWhere: "app" }, apps, "/brainy/home/index.html"), "원래 앱에서 열기", "모르는 앱");
+  eq(E.appLabel({ href: "#today/ops/x", hrefWhere: "home" }, apps, "/brainy/home/index.html"), "홈에서 열기", "홈 안");
+  /* 화면 — 반복 안내(3장 넘게 같은 reason)는 검토 카드에서 「왜 지금」(상태 말)으로 바꾸고 원문은 펼쳐 보기에 */
+  const RV = "가상 공통 안내 — 모든 검토 카드에 붙는 말";
+  const BL = "가상 바깥 단계 — 직접 하실 일이라 준비자료만 만들어요";
+  const g = "강의 목적 — 가상학원 「가」 · 볼트 raw 「가」: 배운 것을 일에 쓴다 (2026-01-02 가상). 시간을 줄인다.";
+  const doc = { version: 1, updatedAt: NOW, items: [
+    it("r1", "review", { kind: "course", href: "../course/#c3", reason: RV, goal: g, step: "가-1 가상 단계 — ⏳ 하나 남음 · 📎 가상 자료 · 🔑 가상 로그인", summary: "가상 자료 요약", text: "가상 원문 <b>", why: "완료 기준 0/2 · 업무 판정 배정 · 기준판 abc", next: "초안 검토 → 컨펌 뒤 다음 단계: 가-2 다음 일 · 고칠 점은 의견으로(단계당 3번)" }),
+    it("r2", "review", { reason: RV }), it("r3", "review", { reason: RV }),
+    it("b1", "blocked", { href: "../ad/#book/G1", reason: BL, summary: "가상 준비 절차", text: "가상 절차 원문" }), it("b2", "blocked", { reason: BL }), it("b3", "blocked", { reason: BL }),
+    it("w1", "waiting", { reason: "가상 차례 대기 — 앞에 3개", next: "가상 차례 대기 — 그동안 체크자료", summary: "가상 체크" }),
+    it("x1", "review", { href: "javascript:alert(1)" })
+  ] };
+  V.opsSetBoard(doc); S.opsRead = true; S.opsCmdRead = true;
+  const d = V.opsDetail(O.itemOf(S.ops, "r1"), NOW), first = d.split('</section>')[0];
+  ok(/aria-label="결재서"/.test(first) && /결정할 것/.test(first), "결재 칸 · 결정할 것");
+  ok(/<dt>목적<\/dt><dd class="ops-goal">배운 것을 일에 쓴다\. 시간을 줄인다\.<\/dd>/.test(first) && !/가상학원/.test(first), "첫 칸 목적 — 쉬운 한두 문장(출처 묶음 없음)");
+  ok(/<dt>안건<\/dt><dd>가-1 가상 단계<\/dd>/.test(first) && /<dt>진행 상황<\/dt>.*하나 남음/.test(first) && /<dt>준비된 것<\/dt><dd>가상 자료/.test(first) && /<dt>직접 할 일<\/dt><dd class="ops-me">가상 로그인/.test(first), "안건 · 진행 · 준비 · 직접");
+  ok(/<dt>준비된 자료<\/dt><dd class="ops-prep"><span class="ops-tag t-good">맥이 만든 자료<\/span> 가상 자료 요약/.test(first), "준비된 자료 + 딱지");
+  ok(!first.includes(RV) && /<dt>왜 지금<\/dt><dd>맥이 이 일의 자료를/.test(first), "반복 안내 대신 상태로 말한 「왜 지금」");
+  ok(/<dt>판단 이유<\/dt><dd>완료 기준 0\/2<\/dd>/.test(first), "판단 이유 — 기술 조각 뺌");
+  ok(/<dt>확정하면<\/dt><dd class="ops-ok">이 자료가 맞다고 정해요 → 다음 단계 「가-2 다음 일」 시작 — 발송/.test(first) && /<dt>고치려면<\/dt><dd>.*수정 지시.*\(고치기는 단계당 3번까지\)/.test(first), "확정하면 · 고치려면");
+  ok(/class="btn ops-btn ops-app" href="\/brainy\/course\/#c3">↗ 가상 강의앱 열기/.test(first) && first.indexOf("ops-app") < first.indexOf("<dl"), "그 앱 열기 — 첫 칸 맨 위 · 세부 주소 유지");
+  ok(first.indexOf('data-a="accept"') > 0, "확정 단추는 결재 칸 안");
+  const rest = d.slice(first.length);
+  ok(/data-k="opsText:r1"/.test(rest) && /가상 원문 &lt;b&gt;/.test(rest) && !/class="fold open" data-k="opsText:r1"/.test(rest), "원문은 접힌 펼쳐 보기 · 꾸밈 글 무력");
+  ok(/data-k="opsBg:r1"/.test(rest) && rest.includes(RV) && /가상학원/.test(rest) && /컨펌 뒤 다음 단계/.test(rest), "배경 원문(목적 · 다음 · 반복 안내)은 펼쳐 보기에");
+  ok(/판정 원문/.test(rest) && /기준판 abc/.test(rest), "판정 원문은 근거 접기에");
+  ok((d.match(/발송 · 집행 · 태스크 완료/g) || []).length === 1, "확정 ≠ 발송 안내는 한 번만");
+  const b = V.opsDetail(O.itemOf(S.ops, "b1"), NOW), bf = b.split("</section>")[0];
+  ok(/<dt>준비한 절차<\/dt><dd class="ops-prep"><span class="ops-tag t-none">준비만 함 · 실행 안 함<\/span> 가상 준비 절차/.test(bf), "보류 — 준비한 절차(실행 안 함)");
+  ok(/<dt>보류 이유<\/dt><dd>가상 바깥 단계<\/dd>/.test(bf) && !bf.includes(BL) && b.includes(BL), "반복되는 보류 이유는 첫 마디만 · 원문은 펼쳐 보기");
+  ok(/가상 광고앱 열기/.test(bf) && /data-a="retry"/.test(bf) && !/확정하면/.test(bf) && /고치려면/.test(bf), "보류 — 앱 열기 · 다시 시도 · 확정 없음");
+  ok(!/class="ops-warn"/.test(bf), "보류는 경고색 아님");
+  const w = V.opsDetail(O.itemOf(S.ops, "w1"), NOW), wf = w.split("</section>")[0];
+  ok(/지금 상태/.test(wf) && /<dt>기다리는 것<\/dt><dd>가상 차례 대기 — 앞에 3개/.test(wf) && !/다음 행동/.test(wf) && /실행 전<\/span> 가상 체크/.test(wf) && !/확정하면/.test(wf), "대기 — 상태 · 기다리는 것 · 같은 말 다음 행동은 안 겹침 · 실행 전 딱지");
+  const xb = V.opsDetail(O.itemOf(S.ops, "x1"), NOW);
+  ok(!/javascript:/.test(xb) && /안전하지 않아 링크를 뺐어요/.test(xb), "위험한 주소 — 링크 없음");
+  const nb = V.opsDetail(O.itemOf(S.ops, "r2"), NOW);
+  ok(!/ops-app/.test(nb) && /원래 앱에서 확인해 주세요/.test(nb), "주소 · 본문 없는 검토 — 안내만");
+});
 t("14 보내기 상자(순수) — 같은 명령 · 목록 합치기 · 목록에 오면 뺌 · 모름 = 막음 · 이전 판 지시 · 보낸 글만 비움", () => {
   const B = O.norm(DOC, BASE), I = (id) => O.itemOf(B, id);
   const doc = O.newCmd("revise", I("b-rev"), " 고쳐 ", NOW);

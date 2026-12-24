@@ -124,7 +124,7 @@ await test(2, "첫 화면 한 줄 · 위 탭 배지 → 그 항목 자세히 · 
   await click("#ops-strip"); await waitFor(`document.querySelector('#ops-d-b-rev')`, 4000, "자세히");
   ok((await ev("location.hash")) === "#today/ops/b-rev", "주소 " + (await ev("location.hash")));
   const d = await txt("#ops-d-b-rev");
-  ok(/가상 요약 한 줄/.test(d) && /40\. 가상 결과 본문/.test(d) && /확정 = 이 결과 자료가 맞다고 정하기/.test(d), "결과 · 본문 끝까지 · 확정 안내");
+  ok(/가상 요약 한 줄/.test(d) && /40\. 가상 결과 본문/.test(d) && /확정하면이 자료가 맞다고 정해요/.test(d.replace(/\n/g, "")) && /↗ 강의 실습 열기/.test(d), "결재서 — 준비된 자료 · 원문(펼쳐 보기) · 확정하면 · 앱 이름 열기");
   ok(await ev(`document.querySelector('#ops-d-b-rev a.btn[href="/course/#c3"]') !== null`), "원래 앱 링크");
   await ev("history.back()"); await sleep(500);
   ok((await ev("location.hash")) === "#today", "뒤로 → 첫 화면 " + (await ev("location.hash")));
@@ -172,7 +172,7 @@ await test(4, "확정 — 새 문서 하나 · 두 번 눌러도 하나 · 보�
   await click('#ops-d-b-rev [data-act="opsseen"]'); await sleep(200);
   await setItem("b-rev", { state: "accepted" }); await sleep(400);
   ok(/반영했어요/.test(await txt("#ops-cmds, #ops-d-b-rev .ops-cmds")), "반영");
-  ok(/확정한 결과예요\. 발송 · 집행 · 태스크 완료는 아직 아니에요/.test(await txt("#ops-d-b-rev")), "확정 ≠ 완료 안내");
+  ok(/결과 자료만 정했어요 — 발송 · 집행 · 태스크 완료는 아직이에요/.test(await txt("#ops-d-b-rev")), "확정 ≠ 완료 안내");
   ok((await boardWrites()) === 0, "판을 썼음");
   ok(!(await ev("window.__asked || 0")), "따로 묻는 창");
 });
@@ -265,7 +265,12 @@ await test(8, "폰 390 · 320(터치) · 컴퓨터 1280 두 칸", async () => {
       ok(!m.small.length, `${w} ${h} 44px 안 되는 것: ${JSON.stringify(m.small)}`);
       ok(m.tabs.length === 4 && !m.tabs.some(t => t.cut) && m.tabs.every(t => t.r <= w + 1), `${w} 위 탭 잘림 ${JSON.stringify(m.tabs)}`);
       if (h === "#today") { const sh = await ev(`Math.round(document.querySelector('#ops-strip').getBoundingClientRect().height)`); ok(sh <= 80, `${w} 첫 화면 한 줄 높이 ${sh} > 80`); }
-      if (h === "#today/ops/b-rev") ok(await ev(`(() => { const b = document.querySelector('#ops-d-b-rev [data-a="accept"]'), t = document.querySelector('#ops-d-b-rev .ops-text'); return !!b && !!t && b.getBoundingClientRect().top < t.getBoundingClientRect().top; })()`), `${w} 확정 단추가 긴 본문보다 위`);
+      if (h === "#today/ops/b-rev") {
+        ok(await ev(`(() => { const b = document.querySelector('#ops-d-b-rev [data-a="accept"]'), t = document.querySelector('#ops-d-b-rev .ops-text'), a = document.querySelector('#ops-d-b-rev .ops-app'); return !!b && !!t && !!a && t.getBoundingClientRect().height === 0 && a.getBoundingClientRect().top < b.getBoundingClientRect().top; })()`), `${w} 결재 칸 — 앱 열기 · 확정 단추가 보이고 긴 원문은 접힘`);
+        await click('#ops-d-b-rev .ops-body .fhead'); await sleep(200);
+        ok(await ev(`(() => { const b = document.querySelector('#ops-d-b-rev [data-a="accept"]'), t = document.querySelector('#ops-d-b-rev .ops-text'); return t.getBoundingClientRect().height > 0 && b.getBoundingClientRect().top < t.getBoundingClientRect().top; })()`), `${w} 원문을 펼치면 보이고 확정 단추가 원문보다 위`);
+        await click('#ops-d-b-rev .ops-body .fhead'); await sleep(150);
+      }
     }
   }
   await size(1280, 900);
@@ -283,7 +288,7 @@ await test(9, "개관 · 학습 — 묶음 거르기 · 학습 노트 · 낱말 
   try {
     await home("#today/ops/b-rev"); await waitFor(opsReady + ` && document.querySelector('#ops-d-b-rev')`, 6000, "자세히");
     const d = await txt("#ops-d-b-rev");
-    ok(/목적가상 목적/.test(d.replace(/\s+/g, "")) && /결정할 것/.test(d) && /가상 다음 행동/.test(d), "목표 · 결정할 것 · 다음: " + d.slice(0, 200));
+    ok(/목적가상목적/.test(d.replace(/\s+/g, "")) && /결정할 것/.test(d) && /가상 다음 행동/.test(d), "목표 · 결정할 것 · 다음: " + d.slice(0, 200));
     ok(await ev(`!!document.querySelector('#ops-d-b-rev a[href="../notes/#n/0123456789"]') && !!document.querySelector('#ops-d-b-rev a[href="../vocab/#list?term=A%26B"]')`), "학습 노트 · 낱말 주소");
     ok(await ev(`(() => { const p = [...document.querySelectorAll('#ops-d-b-rev .ops-src-p')]; return p.length === 1 && p[0].getBoundingClientRect().height === 0; })()`), "근거 경로는 접힘");
     await home("#today/ops/c-blk"); await waitFor(opsReady + ` && document.querySelector('#ops-d-c-blk')`, 6000, "다른 항목");
