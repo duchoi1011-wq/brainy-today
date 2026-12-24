@@ -8,7 +8,9 @@
    13 🔢 카운팅 탭(#go — 가운데 탭 · 목록 고르기 · 원본 그대로 · 목록만으론 기록 0 · 이름 저장 · 큰 숫자 · 다시 열기 · 목표 넘어도 계속 · 세트 완료 한 번 · 쉬는 시간 · 취소 · 번호표 중복 막기 · 카메라 이어 세기) · 8 콘솔 오류 0
    14 🔢 카운팅 무게 · 횟수 빠른 고르기(홈 「운동」 칸처럼 — 지난 기록 같은 줄만 · 칩 · ±1kg 소수 · ±5 · 직접 · 같은 세트 불러오기 · 목록 목표 · 고르기만으론 기록 0)
    15 🧊 3D 동작 보기(#3d — 교과서에서 열기 · 그림 · 앞/옆/뒤 · 끌어 돌리기 · 슬라이더 · 느리게 재생/정지 · 비교 예시 · 발 고정 · 키 · 나가기 · 다시 열기 · 자료 없이 · 320/1280)
-   16 ▶ 앱 안 영상 재생(교과서 사진 위 ▶ · 장면마다 그 시점 · 출처 정확히(장면 출처 · 모르는 출처는 안 메움 · 출처 없으면 운동 첫 영상) · 누르기 전 iframe/요청 0 · youtube-nocookie playsinline · 재생기 하나 · 다시 그려도 유지 · 닫기 · Esc · 뒤로 · 화면 바꾸면 멈춤 · 초점 돌려줌 · 원본 링크 · 자세 카드 · 영상 정리 · 320/1280)
+   16 ▶ 앱 안 영상 재생(교과서 사진 위 ▶ · 장면마다 그 시점 · 출처 정확히(장면 출처 · 모르는 출처는 안 메움 · 출처 없으면 운동 첫 영상) · 누르기 전 iframe/요청 0 · youtube-nocookie playsinline · 재생기 하나 · 다시 그려도 유지 · 닫기 · Esc · 뒤로 · 화면 바꾸면 작은 창(✕ 로만 멈춤) · 초점 돌려줌 · 원본 링크 · 자세 카드 · 영상 정리 · 320/1280)
+   18 사진 자리 재생 · 세 크기 · 작은 창(사진 본체 · ▶ = 그 자리 · ⤢ 중간 · ⛶ 전체 · ↩ 사진 자리 · 🔍 정지 사진 — 같은 iframe 그대로 · 다시 그리기 · 화면 밖 스크롤 · 다른 화면 = 작은 창 · 끌기 · 화살표 · 하단 탭 · 아래 고정 단추 안 가림 ·
+      줄(운동 목록 · 오늘 ★) ▶ = 줄 아래 · 장면 칸 200px · 카메라 시범 사진 · 끝 3초 전부터(같은 영상 길이만) · YouTube 로그인 사용 · 320)
    17 같은 동작 · 타깃 비교(타깃 칩 · 방법 차이 · 출처 따로 — 채널 · 영상 id 먼저 · 「(글)」은 보이는 이름만 · 키 그대로 · 기준 먼저) · 영상 안 목차(같은 영상 id 를 모든 운동에서 시간 순서로 · 숨김 빼고)
    SHOT=폴더 를 주면 13 · 14 · 15 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
 import http from "node:http";
@@ -866,11 +868,11 @@ await test(15, "🧊 3D 동작 보기(#3d) — 교과서에서 열기 · 그림 
   await ev(`SQ3D.set({ play: false }), true`);
   await go("", { fresh: true });
 });
-await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시점 · 출처 정확히 · 누른 뒤에만 · 재생기 하나 · 닫기 · Esc · 뒤로 · 화면 바꾸면 멈춤 · 자세 카드 · 영상 정리 · 320/1280", async () => {
+await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시점 · 출처 정확히 · 누른 뒤에만 · 재생기 하나 · 닫기 · Esc · 뒤로 · 화면 바꾸면 작은 창 · 자세 카드 · 영상 정리 · 320/1280", async () => {
   await size(390, 844);
   const BK = (ex, f) => "#book/" + encodeURIComponent(ex) + "/f/" + encodeURIComponent(f);
-  const pst = () => ev(`(() => { const d = document.getElementById('psplay'), F = [...document.querySelectorAll('iframe')].filter(f => /youtube/.test(f.src));
-    return { open: !!(d && d.open), modal: !!(d && d.open && d.matches(':modal')), n: document.querySelectorAll('dialog#psplay').length, fr: F.length, src: F[0] ? F[0].src : "", title: F[0] ? F[0].title : "",
+  const pst = () => ev(`(() => { const d = document.getElementById('psplay'), F = [...document.querySelectorAll('iframe')].filter(f => /youtube/.test(f.src)), on = !!(d && !d.hidden);
+    return { open: on, mode: on ? d.dataset.mode : "", modal: on && d.getAttribute('aria-modal') === 'true' && ['big', 'full'].includes(d.dataset.mode), n: document.querySelectorAll('#psplay').length, fr: F.length, src: F[0] ? F[0].src : "", title: F[0] ? F[0].title : "",
       allow: F[0] ? F[0].allow : "", tall: !!document.querySelector('.pp-frame.tall'), h: d ? d.querySelector('#psplay-h').textContent : "", sub: d ? d.querySelector('.pp-sub').textContent : "",
       orig: d && d.querySelector('.pp-foot a') ? [d.querySelector('.pp-foot a').href, d.querySelector('.pp-foot a').target, d.querySelector('.pp-foot a').rel] : null,
       marks: d ? [...d.querySelectorAll('.pp-marks [data-ppat]')].map(b => b.textContent.trim() + (b.getAttribute('aria-pressed') === 'true' ? "*" : "")) : [],
@@ -894,7 +896,9 @@ await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시
   ok(r.out === 0, "교과서에 밖으로 나가는 유튜브 링크가 남음");
   ok(/시범 영상 2:10 — 이 앱에서 재생/.test(r.more), "더 보기의 시범 영상이 앱 안 재생 아님");
   const hl0 = (await pst()).hl;
-  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(250);
+  /* 사진 위 ⤢(크게) = 처음부터 중간 크기 창 — 사진 자리(▶ · 사진 본체)는 시험 18 */
+  ok(await ev(`!!document.querySelector('.bk-mwrap .pp-big[data-mode="big"]') && document.querySelector('.bk-mwrap .pp-on').dataset.mode === "inline"`), "사진 위 ▶(사진 자리) · ⤢(크게) 두 단추");
+  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(250);
   let s = await pst(), u = q(s.src);
   ok(s.open && s.modal && s.n === 1 && s.fr === 1, "재생기 하나가 안 열림 " + JSON.stringify(s));
   ok(u.host === "www.youtube-nocookie.com" && u.id === "lunge000001" && u.start === "130" && u.ps === "1" && u.ap === "1", "주소 " + s.src);
@@ -907,39 +911,43 @@ await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시
   await ev(`PS_APP.render(), true`); await sleep(100);
   s = await pst(); ok(s.open && s.fr === 1 && q(s.src).start === "130", "다시 그리면 재생기가 꺼짐");
   /* ✕ 닫기 → iframe 지움 · 기록 한 칸 되돌림 · 같은 자리 · 연 단추로 초점 */
-  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  await ev(`document.querySelector('#psplay .pp-x').click(), true`); await sleep(300);
   s = await pst();
   ok(!s.open && s.fr === 0 && !s.st, "✕ 로 안 닫힘 · iframe 남음 " + JSON.stringify(s));
   ok(s.hash === decodeURIComponent(BK("런지", "백 런지")) && await title() === "백 런지", "닫았더니 다른 쪽 " + s.hash);
   ok(/백 런지 시범 영상/.test(s.act), "초점이 연 단추로 안 돌아옴 " + s.act);
-  /* 뒤로 → 재생기만 닫힘(쪽은 그대로) */
-  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(200);
+  /* 뒤로 → 재생기만 닫힘(쪽은 그대로 · 처음부터 크게 연 것) */
+  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(200);
   ok((await pst()).open, "다시 안 열림");
   await ev(`history.back(), true`); await sleep(400);
   s = await pst(); ok(!s.open && s.fr === 0, "뒤로로 안 닫힘 " + JSON.stringify(s));
   ok(s.hash === decodeURIComponent(BK("런지", "백 런지")) && await title() === "백 런지", "뒤로가 쪽까지 넘어감 " + s.hash);
   /* Esc → 닫힘 */
-  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(200);
+  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(200);
   await key("Escape"); await sleep(300);
   s = await pst(); ok(!s.open && s.fr === 0 && !s.st, "Esc 로 안 닫힘 " + JSON.stringify(s));
   /* 바깥(배경) 누르기 → 닫힘 */
-  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(200);
-  await ev(`document.getElementById('psplay').dispatchEvent(new MouseEvent('click', { bubbles: true })), true`); await sleep(300);
+  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(200);
+  await ev(`document.getElementById('psplay-bg').dispatchEvent(new MouseEvent('click', { bubbles: true })), true`); await sleep(300);
   ok(!(await pst()).open, "바깥 누르기로 안 닫힘");
-  /* 다른 화면으로 가면 멈춤 */
-  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(200);
+  /* 다른 화면으로 가도 끄지 않는다 — 작은 창으로 이어서(같은 영상 · 같은 시점) · ✕ 로만 멈춤 (2026-12-24 앱 기본값 §2) */
+  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(200);
   await ev(`location.hash = "#today", true`); await sleep(400);
-  s = await pst(); ok(!s.open && s.fr === 0, "화면을 바꿔도 영상이 남음 " + JSON.stringify(s));
+  s = await pst(); ok(s.open && s.mode === "mini" && s.fr === 1 && q(s.src).start === "130" && !s.modal, "화면을 바꾸면 작은 창으로 이어야 함 " + JSON.stringify(s));
   ok(await ev(`document.querySelector('#tabbar a.on').dataset.v`) === "today", "오늘 화면으로 안 감");
+  ok(await ev(`!document.querySelector('[inert]')`), "작은 창인데 뒤가 inert");
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
+  s = await pst(); ok(!s.open && s.fr === 0, "작은 창 ✕ 로 안 멈춤 " + JSON.stringify(s));
 
   /* 2) 장면 여러 장 — 장면마다 그 시점 · 다른 출처 장면은 그 출처 영상 · 재생기 안 장면 칩으로 건너뛰기(iframe 하나 · 기록 안 늘어남) */
   await go(BK("런지", "맨 아래 자세"));
   r = await ev(`({ sc: [...document.querySelectorAll('.bk-media .scenes figure .pp-on')].map(b => b.textContent.trim()), txt: [...document.querySelectorAll('.bk-media .ends [data-psplay]')].map(b => b.textContent.trim()), fr: [...document.querySelectorAll('iframe')].filter(f => /youtube/.test(f.src)).length })`);
   ok(JSON.stringify(r.sc) === JSON.stringify(["▶ 0:40", "▶ 1:05", "▶ 0:12", "▶ 처음"]), "장면 ▶ (시점 없는 장면은 처음부터) " + JSON.stringify(r.sc));
   ok(r.txt.length === 3 && /0:12 영상/.test(r.txt[2]) && r.fr === 0, "장면 설명 줄 ▶ " + JSON.stringify(r));
-  await ev(`document.querySelectorAll('.bk-media .scenes figure .pp-on')[2].click(), true`); await sleep(250);
+  ok(await ev(`[...document.querySelectorAll('.bk-media .scenes figure')].every(f => f.classList.contains('pp-slot') && f.querySelector(':scope > .pp-big'))`), "장면마다 사진 자리 · ⤢");
+  await ev(`document.querySelectorAll('.bk-media .scenes figure .pp-big')[2].click(), true`); await sleep(250);
   s = await pst(); u = q(s.src);
-  ok(u.id === "lungeShort3" && u.start === "12" && s.tall, "잘못된 예 = 코치C 쇼츠 0:12 (자세 영상으로 바꾸면 안 됨) " + JSON.stringify([s.src, s.tall]));
+  ok(u.id === "lungeShort3" && u.start === "12" && s.tall && s.mode === "big", "잘못된 예 = 코치C 쇼츠 0:12 (자세 영상으로 바꾸면 안 됨) " + JSON.stringify([s.src, s.tall, s.mode]));
   ok(/잘못된 예/.test(s.h) && /코치C/.test(s.sub), "장면 제목 · 출처 " + JSON.stringify([s.h, s.sub]));
   ok(JSON.stringify(s.marks) === JSON.stringify(["시작 0:40", "맨 아래 1:05", "잘못된 예 0:12*", "옆에서 처음"]), "장면 칩 " + JSON.stringify(s.marks));
   const hl1 = s.hl;
@@ -954,10 +962,10 @@ await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시
   s = await pst(); ok(q(s.src).id === "lungeShort3" && s.tall && /잘못된 예$/.test(s.h) && /코치C/.test(s.sub) && s.act === "잘못된 예 0:12부터", "코치A → 코치C 칩 " + JSON.stringify([s.h, s.sub, s.tall, s.act]));
   await ev(`document.querySelector('#psplay [data-ppat="3"]').click(), true`); await sleep(250);
   s = await pst(); ok(q(s.src).id === "lunge000001" && q(s.src).start === "0" && !s.tall && /처음부터/.test(s.sub) && s.act === "옆에서 처음부터", "시점 없는 장면 칩 = 처음부터 " + JSON.stringify([s.src, s.sub, s.act]));
-  /* 열린 채 다른 장면 단추(뒤 화면) → 같은 재생기에서 바뀜 — 재생기는 늘 하나 */
-  await ev(`PSPLAY.click(document.querySelectorAll('.bk-media .scenes figure .pp-on')[0]), true`); await sleep(200);
-  s = await pst(); ok(s.n === 1 && s.fr === 1 && q(s.src).start === "40" && s.hl === hl1, "재생기가 둘이 되거나 기록이 늘어남 " + JSON.stringify(s));
-  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  /* 열린 채 다른 장면 ▶(사진 자리) → 같은 재생기가 그 장면 칸으로 — 재생기는 늘 하나 · 크게 넣은 뒤로 기록은 빠짐 */
+  await ev(`PSPLAY.click(document.querySelectorAll('.bk-media .scenes figure .pp-on')[0]), true`); await sleep(300);
+  s = await pst(); ok(s.n === 1 && s.fr === 1 && q(s.src).start === "40" && s.hl === hl1 && s.mode === "inline" && !s.st, "재생기가 둘이 되거나 기록이 남음 " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
   ok(!(await pst()).open, "닫힘");
 
   /* 3) 출처 정확히 — 출처(코치B)의 영상 주소를 모르면 운동 첫 영상으로 메우지 않는다 · 출처가 없으면 운동 첫 영상(yt) */
@@ -966,8 +974,8 @@ await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시
   ok(r.n === 0 && /아래 글로 읽어요/.test(r.m) && !/시범 영상/.test(r.more), "모르는 출처를 다른 영상으로 메움 " + JSON.stringify(r));
   await go(BK("덤벨 로우", "원암 로우"));
   await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(250);
-  s = await pst(); u = q(s.src); ok(u.id === "rowvideo001" && u.start === "45", "출처 없는 자세 = 운동 첫 영상 0:45 " + s.src);
-  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  s = await pst(); u = q(s.src); ok(u.id === "rowvideo001" && u.start === "45" && s.mode === "inline", "출처 없는 자세 = 운동 첫 영상 0:45 (사진 자리) " + s.src);
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
 
   /* 4) 자세 카드(운동 화면) — 시점 글이 앱 안 재생 단추 · 밖으로 나가는 링크 없음 */
   await go("#ex/" + encodeURIComponent("런지") + "/f/" + encodeURIComponent("백 런지"));
@@ -978,13 +986,13 @@ await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시
   ok(await ev(`(document.querySelector('.bk-mwrap .pp-on') || {}).textContent`) === "▶ 시범 영상 처음", "시점 없는 자세 사진 위 ▶");
   await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(250);
   s = await pst(); ok(q(s.src).id === "curlvideo01" && q(s.src).start === "0" && /처음부터/.test(s.sub) && s.orig[0] === "https://youtu.be/curlvideo01", "시점 없는 자세 = 처음부터 " + JSON.stringify([s.src, s.sub, s.orig]));
-  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
   await go("#ex/" + encodeURIComponent("덤벨 컬") + "/f/" + encodeURIComponent("스탠딩 컬"));
   ok(await ev(`[...document.querySelectorAll('.form.focus [data-psplay]')].map(b => b.textContent.trim()).includes("▶ 영상 처음")`), "시점 없는 자세 카드 ▶ 영상 처음");
   await go("#ex/" + encodeURIComponent("런지") + "/f/" + encodeURIComponent("백 런지"));
-  await ev(`[...document.querySelectorAll('.form.focus [data-psplay]')].find(b => /2:10/.test(b.textContent)).click(), true`); await sleep(250);
-  s = await pst(); ok(s.open && q(s.src).start === "130", "자세 카드에서 재생 " + s.src);
-  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  await ev(`[...document.querySelectorAll('.form.focus .pp-link[data-psplay]')].find(b => /2:10/.test(b.textContent)).click(), true`); await sleep(250);
+  s = await pst(); ok(s.open && s.mode === "big" && q(s.src).start === "130", "자세 카드 글 사이 ▶ = 크게 " + s.src);
+  await ev(`document.querySelector('#psplay .pp-x').click(), true`); await sleep(300);
 
   /* 5) 영상 정리 — 카드 ▶ 재생(주소 모르는 코치B 는 단추 없음) · 영상 자세히 ▶ 이 앱에서 재생 + 유튜브 ↗ */
   await go("#ex/" + encodeURIComponent("런지"));
@@ -1020,9 +1028,9 @@ await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시
   /* 가짜 도메인 · 일반 링크 · ⌘클릭은 재생기 안 열고 원래대로(시험에선 새 창 막음) */
   r = await ev(`(() => { const o = window.open; let n = 0; window.open = () => { n++; return null; };
     const out = ["가짜", "일반 글"].map(lab => { const a = [...document.querySelectorAll('.md a')].find(a => a.textContent === lab), ev = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
-      a.addEventListener('click', e => e.preventDefault(), { once: true }); a.dispatchEvent(ev); return !!(document.getElementById('psplay') || {}).open; });
+      a.addEventListener('click', e => e.preventDefault(), { once: true }); a.dispatchEvent(ev); return !(document.getElementById('psplay') || { hidden: true }).hidden; });
     const a = [...document.querySelectorAll('.md a')].find(a => a.textContent === "처음부터"), ev = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true });
-    a.addEventListener('click', e => e.preventDefault(), { once: true }); a.dispatchEvent(ev); out.push(!!(document.getElementById('psplay') || {}).open);
+    a.addEventListener('click', e => e.preventDefault(), { once: true }); a.dispatchEvent(ev); out.push(!(document.getElementById('psplay') || { hidden: true }).hidden);
     window.open = o; return out; })()`);
   ok(JSON.stringify(r) === "[false,false,false]", "유튜브 아닌 링크 · ⌘클릭이 재생기를 엶 " + JSON.stringify(r));
   ok(JSON.stringify(await ev(`["https://youtu.be/lungeShort3?t=1m30s", "https://www.youtube.com/watch?v=lunge000001#t=45", "https://www.youtube-nocookie.com/embed/lunge000001?start=12", "https://youtube.com.evil.example/watch?v=lunge000001", "https://youtu.be/lunge0000012", "javascript:alert(1)", "https://www.youtube.com/watch?v=lunge00000%22"].map(u => (p => p ? p.id + "@" + p.t : null)(PS_APP.ytParse(u)))`))
@@ -1031,7 +1039,7 @@ await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시
   /* 7) 폰 320 · 맥 1280 — 재생기가 화면 안 · 16:9 · 닫기 44 · 가로 넘침 없음 */
   for (const [w, h] of [[320, 640], [1280, 900]]) {
     await size(w, h); await go(BK("런지", "백 런지"));
-    await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(300);
+    await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(300);
     r = await ev(`(() => { const d = document.getElementById('psplay').getBoundingClientRect(), f = document.querySelector('.pp-frame iframe').getBoundingClientRect(), x = document.querySelector('#psplay [data-ppclose]').getBoundingClientRect(), a = document.querySelector('.pp-foot a').getBoundingClientRect();
       return { d: [d.left, d.right, d.top, d.bottom, d.width], ratio: f.width / f.height, x: x.height, xin: x.right <= innerWidth && x.top >= 0, ain: a.bottom <= innerHeight + 1, iw: innerWidth, ih: innerHeight, sw: document.documentElement.scrollWidth }; })()`);
     ok(r.d[0] >= 0 && r.d[1] <= r.iw && r.d[2] >= 0 && r.d[3] <= r.ih + 1, `${w}: 재생기가 화면 밖 ${JSON.stringify(r)}`);
@@ -1042,7 +1050,7 @@ await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시
     await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
     /* 세로(쇼츠) 영상도 화면 안 — 320 에서 넘치지 않게 */
     await go(BK("런지", "맨 아래 자세"));
-    await ev(`document.querySelectorAll('.bk-media .scenes figure .pp-on')[2].click(), true`); await sleep(300);
+    await ev(`document.querySelectorAll('.bk-media .scenes figure .pp-big')[2].click(), true`); await sleep(300);
     r = await ev(`(() => { const d = document.getElementById('psplay'), b = d.getBoundingClientRect(), f = d.querySelector('.pp-frame.tall').getBoundingClientRect();
       return { d: [b.left, b.right, b.top, b.bottom], f: [f.left, f.right, f.width, f.height], dw: d.clientWidth, sw: d.scrollWidth, iw: innerWidth, ih: innerHeight, dsw: document.documentElement.scrollWidth }; })()`);
     ok(r.f[0] >= r.d[0] - 0.5 && r.f[1] <= r.d[1] + 0.5 && r.sw <= r.dw + 1 && r.d[0] >= 0 && r.d[1] <= r.iw && r.dsw <= r.iw && Math.abs(r.f[2] / r.f[3] - 9 / 16) < 0.05, `${w}: 세로 영상 넘침 ${JSON.stringify(r)}`);
@@ -1125,6 +1133,182 @@ await test(17, "같은 동작 · 타깃 비교 — 타깃 칩 고르기 · 방�
   await size(320, 640); await go(BK("덤벨 로우", "승모 당기기 (글)"));
   r = await page(); ok(r.tc && r.sw <= r.iw, `320 넘침 ${r.sw}>${r.iw}`);
   await size(390, 844);
+});
+await test(18, "사진 자리 재생 · 세 크기 · 작은 창 — 사진 본체 · ▶ · ⤢ · ⛶ · ↩ · 🔍 · 같은 iframe 유지 · 다시 그리기 · 화면 밖 스크롤 · 다른 화면 · 끌기 · 화살표 · 하단 탭 · 줄 아래 · 장면 200px · 카메라 · 끝 3초 · 로그인 사용 · 320", async () => {
+  await size(390, 844);
+  const BK = (ex, f) => "#book/" + encodeURIComponent(ex) + "/f/" + encodeURIComponent(f);
+  /* 재생기 상태 · 같은 iframe 인지(window.__ppf 와 같은 요소) · 사진 칸과 겹침 · 하단 탭 · 아래 고정 단추 */
+  const pst = () => ev(`(() => { const d = document.getElementById('psplay'), on = !!(d && !d.hidden), F = [...document.querySelectorAll('iframe')].filter(f => /youtube/.test(f.src)), f = F[0];
+    const R = el => { if (!el) return null; const x = el.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width, h: x.height }; };
+    const live = document.querySelector('.pp-live'), tb = document.getElementById('tabbar'), cta = document.querySelector('.bk-cta');
+    const ov = (a, b) => a && b ? Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t)) : 0;
+    const me = on ? R(d) : null;
+    return { open: on, mode: on ? d.dataset.mode : "", fr: F.length, src: f ? f.src : "", same: !!f && f === window.__ppf, me, live: R(live), liveK: live ? live.dataset.ppk : "",
+      modal: on && d.getAttribute('aria-modal') === 'true', inert: !!document.querySelector('body > [inert]'), st: !!(history.state && history.state.psplay), hl: history.length,
+      tb: R(tb), tbHit: ov(me, R(tb)), ctaHit: ov(me, R(cta)), home: on && !d.querySelector('.pp-home').hidden, sz: on && !d.querySelector('.pp-sz').hidden,
+      act: document.activeElement ? (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent || "").trim() : "", inSt: !!(d && d.contains(document.activeElement)),
+      iw: innerWidth, ih: innerHeight, sw: document.documentElement.scrollWidth, hash: decodeURIComponent(location.hash) }; })()`);
+  const pin = () => ev(`(window.__ppf = [...document.querySelectorAll('iframe')].find(f => /youtube/.test(f.src)) || null, true)`);
+  const near = (a, b, d = 2) => a && b && ["l", "t", "w", "h"].every(k => Math.abs(a[k] - b[k]) <= d);
+  const key = async k => { for (const type of ["keyDown", "keyUp"]) await P.send("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: k === "Escape" ? 27 : 0 }); };
+  const q = u => { const x = new URL(u); return { id: x.pathname.split("/").pop(), start: x.searchParams.get("start"), host: x.host }; };
+
+  /* 1) 교과서 사진 한 장 — 사진 칸: ▶(사진 자리) · ⤢(크게) · 🔍(정지 사진) · 사진 본체는 재생(정지 크게 보기는 🔍 로 따로) · 누르기 전엔 iframe · 요청 0 */
+  ytReq.length = 0;
+  await go(BK("런지", "백 런지"), { fresh: true });
+  let r = await ev(`(() => { const s = document.querySelector('.bk-media .pp-slot'); if (!s) return null; const img = s.querySelector('img'), on = s.querySelector(':scope > .pp-on'), big = s.querySelector(':scope > .pp-big'), zp = s.querySelector(':scope > .pp-zp');
+    const R = el => el.getBoundingClientRect(), a = R(on), b = R(big), z = R(zp), i = R(img);
+    return { body: img.hasAttribute('data-ppbody') && !img.hasAttribute('data-zoom'), on: on.dataset.mode, big: big.dataset.mode, zp: !!zp && zp.hasAttribute('data-zoom'), bigAria: big.getAttribute('aria-label'), zAria: zp.getAttribute('aria-label'),
+      apart: a.right <= b.left || a.bottom <= b.top, inImg: [a, b, z].every(x => x.left >= i.left - 1 && x.right <= i.right + 1 && x.top >= i.top - 1 && x.bottom <= i.bottom + 1), hs: [a.height, b.height, z.height], fr: document.querySelectorAll('iframe[src*="youtube"]').length }; })()`);
+  ok(r && r.body && r.on === "inline" && r.big === "big" && r.zp, "사진 칸 단추 " + JSON.stringify(r));
+  ok(/크게 재생/.test(r.bigAria) && /정지 사진 크게/.test(r.zAria) && r.apart && r.inImg && r.hs.every(h => h >= 44), "▶ · ⤢ · 🔍 자리 · 크기 " + JSON.stringify(r));
+  ok(r.fr === 0 && ytReq.length === 0, `누르기 전 iframe ${r.fr} · 요청 ${ytReq.length}`);
+  await ev(`document.querySelector('.bk-media .pp-zp').click(), true`); await sleep(150);
+  r = await ev(`(() => { const z = document.getElementById('zoom'); const o = { z: !!z, src: z ? z.querySelector('img').getAttribute('src') : "", fr: document.querySelectorAll('iframe[src*="youtube"]').length }; if (z) z.click(); return o; })()`);
+  ok(r.z && /^data:image\/svg/.test(r.src) && r.fr === 0 && ytReq.length === 0, "🔍 정지 사진 크게(영상 안 받음) " + JSON.stringify(r));
+  const hl0 = (await pst()).hl;
+  /* 사진 본체 누르기 = 그 사진 자리에서 재생(▶ 와 같음) — 기록 안 늘어남 · 초점은 재생기 ⤢ */
+  await ev(`document.querySelector('.bk-media .pp-slot img').click(), true`); await sleep(300);
+  let s = await pst();
+  ok(s.open && s.mode === "inline" && s.fr === 1 && q(s.src).id === "lunge000001" && q(s.src).start === "130" && q(s.src).host === "www.youtube-nocookie.com", "사진 본체 → 사진 자리 재생 " + JSON.stringify(s));
+  ok(near(s.me, s.live) && !s.modal && !s.inert && !s.st && s.hl === hl0, "사진 자리 = 사진 칸 위 · 기록 그대로 " + JSON.stringify([s.me, s.live, s.st, s.hl, hl0]));
+  ok(s.inSt && /크게/.test(s.act), "초점이 재생기 ⤢ 에 없음 " + s.act);
+  ok(await ev(`getComputedStyle(document.querySelector('.pp-live > .pp-on')).visibility === 'hidden'`), "재생 중인 칸의 ▶ 가 남아 보임");
+  await pin();
+  /* 다시 그려도(자료가 새로 와도) 같은 iframe · 새 사진 칸 위 */
+  await ev(`PS_APP.render(), true`); await sleep(250);
+  s = await pst(); ok(s.mode === "inline" && s.same && near(s.me, s.live), "다시 그리면 iframe 이 바뀌거나 칸을 놓침 " + JSON.stringify(s));
+  /* ⤢ → 중간(같은 iframe · 뒤 inert · 기록 한 칸 · ↩ 사진 자리 보임) → ⛶ 전체(화면 꽉) → Esc 중간 → ↩ 사진 자리 */
+  await ev(`document.querySelector('#psplay .pp-up').click(), true`); await sleep(250);
+  s = await pst(); ok(s.mode === "big" && s.same && s.modal && s.inert && s.st && s.sz, "⤢ 중간 크기 " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .pp-full').click(), true`); await sleep(300);
+  s = await pst(); ok(s.mode === "full" && s.same && s.me.l <= 0.5 && s.me.t <= 0.5 && s.me.w >= s.iw - 1 && s.me.h >= s.ih - 1, "⛶ 전체 화면 " + JSON.stringify(s));
+  ok(/중간 크기/.test(await ev(`!!document.querySelector('#psplay .pp-full').textContent`)), "전체 화면에서 중간으로 단추");
+  await ev(`document.querySelector('#psplay .pp-full').focus(), true`); await key("Escape"); await sleep(300);
+  s = await pst(); ok(s.mode === "big" && s.same, "Esc → 중간 " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .pp-sz').click(), true`); await sleep(400);
+  s = await pst(); ok(s.mode === "inline" && s.same && !s.st && !s.inert && near(s.me, s.live), "↩ 사진 자리 " + JSON.stringify(s));
+  /* 중간에서 뒤로 = 사진 자리로(끄지 않음) */
+  await ev(`document.querySelector('#psplay .pp-up').click(), true`); await sleep(250);
+  await ev(`history.back(), true`); await sleep(400);
+  s = await pst(); ok(s.mode === "inline" && s.same && s.hash === decodeURIComponent(BK("런지", "백 런지")), "중간에서 뒤로 → 사진 자리 " + JSON.stringify(s));
+  /* 2) 화면 밖으로 스크롤 → 작은 창(같은 iframe · 하단 탭 · 아래 고정 단추 안 가림) → ↩ 사진 자리(사진이 보이게 스크롤) */
+  await ev(`window.scrollTo(0, document.documentElement.scrollHeight), true`); await sleep(700);
+  s = await pst(); ok(s.mode === "mini" && s.same && s.home, "화면 밖 스크롤 → 작은 창 " + JSON.stringify(s));
+  ok(s.tbHit === 0 && s.ctaHit === 0 && s.me.l >= 0 && s.me.r <= s.iw && s.me.t >= 0, "작은 창이 하단 탭 · 아래 고정 단추를 가림 " + JSON.stringify([s.me, s.tb, s.tbHit, s.ctaHit]));
+  await ev(`document.querySelector('#psplay .pp-home').click(), true`); await sleep(400);
+  s = await pst(); ok(s.mode === "inline" && s.same && near(s.me, s.live) && s.live.t >= 0 && s.live.b <= s.ih, "↩ 사진 자리(보이게 스크롤) " + JSON.stringify(s));
+  /* 3) 다른 화면 → 작은 창으로 이어서(같은 iframe) · ↩ 없음(그 화면에 칸 없음) · 끌어 옮기기 · 화살표 · 누르면 귀퉁이 · 하단 탭 위로만 */
+  await ev(`location.hash = "#today", true`); await sleep(500);
+  s = await pst(); ok(s.mode === "mini" && s.same && !s.home && s.tbHit === 0 && !s.inert, "다른 화면 → 작은 창 " + JSON.stringify(s));
+  ok(await ev(`!!document.querySelector('#tabbar a.on').dataset.v`) === "today", "오늘 화면");
+  r = await ev(`(() => { const d = document.getElementById('psplay'), g = d.querySelector('.pp-grip'), r0 = d.getBoundingClientRect(), gr = g.getBoundingClientRect(), x0 = gr.left + 5, y0 = gr.top + 5;
+    const DX = innerWidth / 2 - (r0.left + r0.width / 2), DY = innerHeight / 2 - (r0.top + r0.height / 2), P = (t, x, y, el) => (el || d).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, button: 0, clientX: x, clientY: y }));
+    P('pointerdown', x0, y0, g); P('pointermove', x0 + DX / 2, y0 + DY / 2); P('pointermove', x0 + DX, y0 + DY); P('pointerup', x0 + DX, y0 + DY);
+    const r1 = d.getBoundingClientRect();
+    P('pointerdown', x0 + DX, y0 + DY, d.querySelector('.pp-grip')); P('pointermove', x0 + DX, y0 + DY + 2000); P('pointerup', x0 + DX, y0 + DY + 2000);
+    const r2 = d.getBoundingClientRect(), tb = document.getElementById('tabbar').getBoundingClientRect();
+    return { c: [r1.left + r1.width / 2, r1.top + r1.height / 2], mid: [innerWidth / 2, innerHeight / 2], b2: r2.bottom, tbTop: tb.top, r2: [r2.left, r2.right], mode: d.dataset.mode }; })()`);
+  ok(Math.abs(r.c[0] - r.mid[0]) < 3 && Math.abs(r.c[1] - r.mid[1]) < 3 && r.mode === "mini", "끌어 옮기기 " + JSON.stringify(r));
+  ok(r.b2 <= r.tbTop + 0.5 && r.r2[0] >= 0 && r.r2[1] <= (await ev(`innerWidth`)), "끌어도 하단 탭 · 화면 밖으로 안 나감 " + JSON.stringify(r));
+  r = await ev(`(() => { const d = document.getElementById('psplay'), g = d.querySelector('.pp-grip'), t0 = d.getBoundingClientRect().top; g.focus(); g.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    return { dy: d.getBoundingClientRect().top - t0 }; })()`);
+  ok(Math.abs(r.dy + 16) < 1, "화살표 키로 옮기기 " + JSON.stringify(r));
+  r = await ev(`(() => { const d = document.getElementById('psplay'), g = d.querySelector('.pp-grip'), gr = g.getBoundingClientRect(), P = t => g.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 8, button: 0, clientX: gr.left + 5, clientY: gr.top + 5 }));
+    P('pointerdown'); P('pointerup'); const x = d.getBoundingClientRect(); return { l: x.left, r: x.right, iw: innerWidth }; })()`);
+  ok(Math.abs(r.l - 8) < 1.5 || Math.abs(r.iw - 8 - r.r) < 1.5, "손잡이 누르기 = 귀퉁이로 " + JSON.stringify(r));
+  s = await pst(); ok(s.same && s.mode === "mini", "옮기는 동안 iframe 이 바뀜");
+  /* 작은 창 ⤢ → 중간 → Esc = 작은 창으로(끄지 않음) → ✕ 만 멈춤 */
+  await ev(`document.querySelector('#psplay .pp-up').click(), true`); await sleep(250);
+  s = await pst(); ok(s.mode === "big" && s.same && s.modal && !s.sz, "작은 창 ⤢ → 중간(돌아갈 사진 칸 없으면 ↩ 없음) " + JSON.stringify(s));
+  await key("Escape"); await sleep(350);
+  s = await pst(); ok(s.mode === "mini" && s.same && !s.st && !s.inert, "중간 Esc → 작은 창 " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
+  s = await pst(); ok(!s.open && s.fr === 0 && !(await ev(`!!document.querySelector('.pp-rowslot')`)), "✕ 로 멈춤 " + JSON.stringify(s));
+  await ev(`PSPLAY.resetMini(), localStorage.removeItem("ps.ppmini"), true`);
+
+  /* 4) 작은 줄 — 오늘 ★ 내 자세 · 운동 목록: 썸네일 · 이름은 그대로 그 화면으로 · ▶ = 그 줄 바로 아래 넉넉한 칸 · 다시 그려도 그 칸 · ⤢ = 크게 */
+  await ev(`PS_APP.pref().ffav.push("런지|백 런지"), PS_APP.render(), true`); await sleep(250);
+  r = await ev(`(() => { const row = [...document.querySelectorAll('.frow[data-pprow]')].find(x => /백 런지/.test(x.textContent)); if (!row) return null;
+    const th = row.querySelector(':scope > .pp-rthumb'), R = x => x.getBoundingClientRect(), sqr = [...document.querySelectorAll('.frow')].filter(x => /풀 스쿼트/.test(x.textContent));
+    return { go: decodeURIComponent(row.querySelector('a.go').getAttribute('href')), b: [...row.querySelectorAll('.pp-rbtn')].map(b => b.dataset.mode + ":" + b.textContent.trim() + ":" + (R(b).height >= 44 && R(b).width >= 44)),
+      th: !!th && th.dataset.mode === "inline" && !!th.querySelector('img') && R(th.querySelector('img')).width === 48 && /이 줄 아래에서 재생/.test(th.getAttribute('aria-label')) && th.dataset.ppk === row.dataset.pprow,
+      goImg: !!row.querySelector('a.go img'), sq: sqr.map(x => [x.querySelectorAll('[data-psplay]').length, !!x.querySelector('a.go img, a.go .noimg')]) }; })()`);
+  ok(r && r.go === "#ex/런지/f/백 런지" && JSON.stringify(r.b) === JSON.stringify(["inline:▶ 2:10:true", "big:⤢:true"]) && r.th && !r.goImg && JSON.stringify(r.sq) === "[[0,true]]", "★ 줄 썸네일 단추 · ▶ · ⤢(44px) · 영상 모르는 자세는 예전대로 " + JSON.stringify(r));
+  /* 썸네일 사진 자체를 누르면 그 줄 아래 재생(이름 링크는 그대로 자세로) */
+  await ev(`[...document.querySelectorAll('.frow[data-pprow]')].find(x => /백 런지/.test(x.textContent)).querySelector('.pp-rthumb').click(), true`); await sleep(350);
+  ok((await pst()).hash === "#today", "썸네일 누르니 화면이 바뀜");
+  r = await ev(`(() => { const row = [...document.querySelectorAll('.frow[data-pprow]')].find(x => /백 런지/.test(x.textContent)), n = row.nextElementSibling; return { slot: !!n && n.classList.contains('pp-rowslot') && n.dataset.ppk === row.dataset.pprow, w: n ? n.getBoundingClientRect().width : 0, h: n ? n.getBoundingClientRect().height : 0 }; })()`);
+  s = await pst(); ok(r.slot && r.w >= 300 && Math.abs(r.w / r.h - 16 / 9) < 0.05 && s.mode === "inline" && near(s.me, s.live) && q(s.src).start === "130", "★ 줄 아래 재생 칸 " + JSON.stringify([r, s.me, s.live]));
+  await pin(); await ev(`PS_APP.render(), true`); await sleep(250);
+  s = await pst(); ok(s.mode === "inline" && s.same && !!(await ev(`!!document.querySelector('.pp-rowslot.pp-live')`)), "다시 그려도 줄 아래 칸 · 같은 iframe " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
+  ok(!(await ev(`!!document.querySelector('.pp-rowslot')`)) && !(await pst()).open, "닫으면 줄 아래 칸도 치움");
+  await ev(`PS_APP.pref().ffav.splice(PS_APP.pref().ffav.indexOf("런지|백 런지"), 1), PS_APP.render(), true`);
+  await go("#ex"); await ev(`(document.querySelector('[data-exview="all"]') || { click(){} }).click(), true`); await sleep(250);
+  r = await ev(`(() => { const row = [...document.querySelectorAll('.exrow[data-pprow]')].find(x => /런지/.test(x.querySelector('h3').textContent)); if (!row) return null;
+    const th = row.querySelector(':scope > .pp-rthumb'), im = th && th.querySelector('img');
+    return { go: decodeURIComponent(row.querySelector('a.ex').getAttribute('href')), n: row.querySelectorAll('.side [data-psplay]').length, th: !!th && th.dataset.mode === "inline" && !!im && Math.round(im.getBoundingClientRect().width) === 56 && !row.querySelector('a.ex img'),
+      sq: [...document.querySelectorAll('.exrow')].filter(x => /스쿼트/.test(x.querySelector('h3').textContent)).map(x => x.querySelectorAll('[data-psplay]').length) }; })()`);
+  ok(r && r.go === "#ex/런지" && r.n === 2 && r.th && JSON.stringify(r.sq) === "[0]", "운동 목록 줄(썸네일 단추 56px · 이름 링크) " + JSON.stringify(r));
+  await ev(`[...document.querySelectorAll('.exrow[data-pprow]')].find(x => /런지/.test(x.querySelector('h3').textContent)).querySelector('.pp-rthumb').click(), true`); await sleep(350);
+  s = await pst(); ok(s.mode === "inline" && s.hash === "#ex" && !!(await ev(`!!document.querySelector('.exrow + .pp-rowslot.pp-live')`)), "운동 목록 썸네일 → 줄 아래 재생 " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
+  await ev(`[...document.querySelectorAll('.exrow[data-pprow]')].find(x => /런지/.test(x.querySelector('h3').textContent)).querySelector('[data-mode="big"]').click(), true`); await sleep(300);
+  s = await pst(); ok(s.mode === "big" && s.modal && q(s.src).start === "65" && !(await ev(`!!document.querySelector('.pp-rowslot')`)), "운동 목록 ⤢ = 처음부터 중간(맨 아래 자세 1:05) " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .pp-sz').click(), true`); await sleep(400);
+  s = await pst(); ok(s.mode === "inline" && !!(await ev(`!!document.querySelector('.exrow + .pp-rowslot.pp-live')`)), "중간 → ↩ = 줄 아래 칸 " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
+
+  /* 5) 자세 카드 장면 — 칸 200px 이상 · ▶ 와 ⤢ 안 겹침 · 장면 ▶ = 그 장면 칸(옆으로 밀린 칸은 잘려 보임) · 사진 없는 장면도 칸 (320) */
+  await size(320, 640);
+  await go("#ex/" + encodeURIComponent("런지") + "/f/" + encodeURIComponent("맨 아래 자세"));
+  r = await ev(`[...document.querySelectorAll('.form.focus .scenes figure')].map(f => { const a = f.querySelector(':scope > .pp-on').getBoundingClientRect(), b = f.querySelector(':scope > .pp-big').getBoundingClientRect(); return [Math.round(f.getBoundingClientRect().width), a.right <= b.left || a.bottom <= b.top]; })`);
+  ok(r.length === 4 && r.every(x => x[0] >= 200 && x[1]), "장면 칸 200px · 단추 안 겹침 " + JSON.stringify(r));
+  await ev(`document.querySelectorAll('.form.focus .scenes figure .pp-on')[1].click(), true`); await sleep(350);
+  s = await pst(); r = await ev(`(() => { const sc = document.querySelector('.form.focus .scenes').getBoundingClientRect(), d = document.getElementById('psplay'), cp = d.style.clipPath; return { cp, sc: [sc.left, sc.right] }; })()`);
+  ok(s.mode === "inline" && q(s.src).start === "65" && s.liveK && JSON.parse(s.liveK)[3] === "1" && s.sw <= s.iw, "카드 장면 ▶ = 그 장면 칸 " + JSON.stringify([s, r]));
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
+  await go(BK("덤벨 로우", "승모 당기기 (글)"));
+  r = await ev(`[...document.querySelectorAll('.bk-media .scenes figure')].map(f => [f.classList.contains('pp-slot'), !!f.querySelector('.noimg'), !!f.querySelector(':scope > .pp-on'), !f.querySelector('.pp-zp')])`);
+  ok(r.length === 4 && r.every(x => x.every(Boolean)), "사진 없는 장면도 재생 칸(🔍 없음) " + JSON.stringify(r));
+  await ev(`document.querySelectorAll('.bk-media .scenes figure .pp-on')[2].click(), true`); await sleep(350);
+  s = await pst(); ok(s.mode === "inline" && q(s.src).id === "rowcoachE02" && q(s.src).start === "30", "사진 없는 다른 출처 장면 = 그 영상 " + s.src);
+  /* 320 작은 창 — 하단 탭 안 가림 · 화면 안 */
+  await ev(`location.hash = "#log", true`); await sleep(500);
+  s = await pst(); ok(s.mode === "mini" && s.tbHit === 0 && s.me.l >= 0 && s.me.r <= s.iw && s.me.b <= s.tb.t + 0.5 && s.sw <= s.iw, "320 작은 창 " + JSON.stringify([s.me, s.tb]));
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
+  await size(390, 844);
+
+  /* 6) 카메라 화면 시범 사진 — 같은 사진 칸(▶ · ⤢ · 🔍) · 카메라는 안 켬 */
+  await go("#cam/x/" + encodeURIComponent("런지") + "/" + encodeURIComponent("백 런지"));
+  await waitFor(`document.querySelector('#camdesc .pp-camimg.pp-slot')`, 4000, "카메라 시범 사진 칸");
+  await ev(`document.querySelector('#camdesc .pp-camimg .pp-on').click(), true`); await sleep(350);
+  s = await pst(); ok(s.mode === "inline" && near(s.me, s.live) && q(s.src).start === "130" && (await ev(`window.__gum`)) === 0, "카메라 화면 시범 사진 자리 재생 · 카메라 안 켬 " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
+
+  /* 7) 끝 3초 전부터 — 시점이 그 영상(같은 id 출처) 길이 이상일 때만 · 보이는 시점 글은 그대로 · 다른 영상 길이로 안 맞춤 */
+  r = await ev(`(() => { const e = { name: "달리기", srcs: [{ raw: "A", ch: "코치", title: "달리기", vid: "aaaaaaaaaaa", sec: 117 }, { raw: "B", ch: "코치B", title: "긴 영상", vid: "bbbbbbbbbbb", sec: 600 }] };
+    const f = { "이름": "달리기 자세", "시점": "01:57", src: "A", scenes: [{ lab: "끝", t: "01:57" }, { lab: "다른 영상", t: "0:30", vid: "bbbbbbbbbbb", src: "A" }, { lab: "모름", t: "20:00", vid: "ccccccccccc", src: "A" }] };
+    const S = PS_APP.ytStart, p = PS_APP.playOfForm(e, f), p1 = PS_APP.playOfForm(e, f, 1), p2 = PS_APP.playOfForm(e, f, 2);
+    return [S({ t: 117, dur: 117 }), S({ t: 21, dur: 21 }), S({ t: 130, dur: 300 }), S({ t: 130, dur: 0 }), S(p), p.t, S(p1), S(p2)]; })()`);
+  ok(JSON.stringify(r) === JSON.stringify([114, 18, 130, 130, 114, 117, 30, 1200]), "끝 3초 전부터 " + JSON.stringify(r));
+
+  /* 8) YouTube 로그인 사용 — 기본 youtube-nocookie · 켜면 다음 재생부터 www.youtube.com(지금 영상은 그대로) · 끄면 원래대로 · 서버 저장 없음 */
+  await go(BK("런지", "백 런지"));
+  await ev(`localStorage.removeItem("ps.ytlogin"), document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(300);
+  r = await ev(`(() => { const b = document.querySelector('#psplay [data-ppyt]'), f0 = document.querySelector('#psplay iframe'); const a = [b.getAttribute('aria-pressed'), new URL(f0.src).host]; b.click();
+    const b2 = document.querySelector('#psplay [data-ppyt]'), f1 = document.querySelector('#psplay iframe'); return { a, b: [b2.getAttribute('aria-pressed'), f1 === f0, new URL(f1.src).host, localStorage.getItem("ps.ytlogin")], note: document.querySelector('#psplay .pp-foot').textContent }; })()`);
+  ok(JSON.stringify(r.a) === JSON.stringify(["false", "www.youtube-nocookie.com"]) && JSON.stringify(r.b) === JSON.stringify(["true", true, "www.youtube-nocookie.com", "1"]) && /광고는 유튜브가 정해요/.test(r.note) && /쿠키/.test(r.note), "로그인 사용 켜기(지금 영상 그대로) · 광고 · 쿠키 안내 " + JSON.stringify(r));
+  await ev(`document.querySelector('#psplay .pp-x').click(), true`); await sleep(300);
+  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(300);
+  s = await pst(); ok(q(s.src).host === "www.youtube.com" && q(s.src).start === "130", "다음 재생 = www.youtube.com/embed " + s.src);
+  await ev(`document.querySelector('#psplay [data-ppyt]').click(), true`); await ev(`document.querySelector('#psplay .pp-x').click(), true`); await sleep(300);
+  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(300);
+  s = await pst(); ok(q(s.src).host === "www.youtube-nocookie.com" && (await ev(`localStorage.getItem("ps.ytlogin")`)) === "0", "끄면 원래대로 " + s.src);
+  await ev(`document.querySelector('#psplay .pp-x').click(), localStorage.removeItem("ps.ytlogin"), true`); await sleep(300);
+  ok(!Object.keys(await fdb()).some(k => /yt|play|video|영상|ppmini/i.test(k)), "재생이 서버에 뭔가 저장함");
+  ok(await ev(`window.__gum`) === 0, "카메라를 열려고 함");
 });
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");

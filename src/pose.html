@@ -116,8 +116,8 @@ a{color:var(--accent)}
 .form{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2);display:flex;flex-direction:column}
 .form img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000;cursor:zoom-in}
 .form .in{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
-.form .scenes{display:grid;grid-auto-flow:column;grid-auto-columns:calc(50% - 1px);gap:2px;background:#000;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
-.form .scenes.many{grid-auto-columns:calc(45% - 1px)}   /* 3장 이상 — 다음 장이 조금 보여 밀 수 있는 줄 알게 */
+.form .scenes{display:grid;grid-auto-flow:column;grid-auto-columns:max(200px, calc(50% - 1px));gap:2px;background:#000;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+.form .scenes.many{grid-auto-columns:max(200px, calc(45% - 1px))}   /* 3장 이상 — 다음 장이 조금 보여 밀 수 있는 줄 알게. 장면 칸은 200px 아래로 안 줄인다 — 사진 자리 재생 · ▶ · ⤢ 가 겹치지 않고 유튜브 조작이 되게 (2026-12-24 검수: 320 폰 3장 117.8px 에서 ▶ · ⤢ 5px 겹침) */
 .form .scenes figure{margin:0;position:relative;scroll-snap-align:start}
 .form .scenes img{aspect-ratio:3/4}
 .form .scenes figcaption{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));word-break:keep-all}
@@ -347,9 +347,9 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 .vtoc-b small{display:block;font-size:12px}
 .vtoc-ex{color:var(--accent)}
 .bk-media{padding:0;overflow:hidden}
-.bk-media>.bk-img{display:block;width:100%;max-height:min(62vh,560px);object-fit:contain;background:#000;cursor:zoom-in}
-.bk-media .scenes{display:grid;grid-auto-flow:column;grid-auto-columns:calc(80% - 1px);gap:2px;background:#000;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
-@media (min-width:700px){.bk-media .scenes{grid-auto-columns:calc(45% - 1px)}}
+.bk-media .bk-img{display:block;width:100%;max-height:min(62vh,560px);object-fit:contain;background:#000;cursor:zoom-in}
+.bk-media .scenes{display:grid;grid-auto-flow:column;grid-auto-columns:max(200px, calc(80% - 1px));gap:2px;background:#000;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+@media (min-width:700px){.bk-media .scenes{grid-auto-columns:max(200px, calc(45% - 1px))}}
 .bk-media .scenes figure{margin:0;position:relative;scroll-snap-align:start}
 .bk-media .scenes img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;cursor:zoom-in}
 .bk-media .scenes figcaption{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));word-break:keep-all}
@@ -360,33 +360,90 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 .bk-mwrap{position:relative}
 .pp-on{position:absolute;left:10px;top:10px;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border:0;border-radius:999px;background:rgba(0,0,0,.74);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .pp-on:hover{background:rgba(0,0,0,.88)}
-.bk-media .scenes .pp-on{left:8px;top:8px;min-height:40px;padding:6px 12px;font-size:13px}
-@media (pointer:coarse){.bk-media .scenes .pp-on{min-height:44px}}
-.form .scenes .pp-on{left:6px;top:6px;min-height:36px;padding:4px 10px;font-size:12px}
-@media (pointer:coarse){.form .scenes .pp-on{min-height:44px}}
+/* 영상 조작 단추는 맥(마우스)에서도 44px 이상 — 앱 기본값 §2 (2026-12-24) */
+.bk-media .scenes .pp-on{left:8px;top:8px;min-height:44px;padding:6px 12px;font-size:13px}
+.form .scenes .pp-on{left:6px;top:6px;min-height:44px;padding:4px 10px;font-size:12px}
 .bk-play{padding:12px 16px 0}.bk-play:last-child{padding-bottom:14px}
-.pp-link{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:inherit;font:inherit;cursor:pointer;vertical-align:middle}
-@media (pointer:coarse){.pp-link{min-height:44px}}
-.vlinks .pp-chip,.vtoc .pp-chip{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:inherit;background:var(--surface-2);min-height:32px;display:inline-flex;align-items:center;cursor:pointer}
-@media (pointer:coarse){.vlinks .pp-chip,.vtoc .pp-chip{min-height:44px}}
+.pp-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:inherit;font:inherit;cursor:pointer;vertical-align:middle}
+.vlinks .pp-chip,.vtoc .pp-chip{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:inherit;background:var(--surface-2);min-height:44px;display:inline-flex;align-items:center;cursor:pointer}
 .bk-more button.lk.pp-lk{width:100%;background:none;border:0;border-top:1px solid var(--line);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
-.pp-on:focus-visible,.pp-link:focus-visible,.pp-chip:focus-visible,.pp-lk:focus-visible,dialog.pp .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-dialog.pp{width:min(960px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);margin:auto;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-dialog.pp::backdrop{background:rgba(0,0,0,.72)}
-dialog.pp[open]:not(:modal){position:fixed;inset:0;z-index:50}
-.pp-head{display:flex;align-items:flex-start;gap:10px;padding:12px 12px 10px 16px}
+.pp-on:focus-visible,.pp-big:focus-visible,.pp-zp:focus-visible,.pp-link:focus-visible,.pp-chip:focus-visible,.pp-lk:focus-visible,#psplay .btn:focus-visible,.pp-mb:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* 사진 자리 재생 칸(.pp-slot) — 사진 본체 · ▶ = 그 자리 · ⤢ = 크게(중간) · 🔍 = 정지 사진 크게. 재생 중인 칸(.pp-live)은 재생기가 위를 덮고 칸 단추는 숨는다 */
+.pp-slot{position:relative}
+.pp-slot>img[data-ppbody]{cursor:pointer}
+.pp-big,.pp-zp{position:absolute;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:4px 10px;border:0;border-radius:999px;background:rgba(0,0,0,.74);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pp-big{right:10px;top:10px}.pp-zp{right:10px;bottom:10px;font-size:16px}
+.pp-big:hover,.pp-zp:hover{background:rgba(0,0,0,.88)}
+.scenes .pp-big{right:6px;top:6px;min-width:44px;min-height:44px;padding:2px 8px;font-size:13px}
+.scenes .pp-zp{right:6px;bottom:6px;min-width:44px;min-height:44px;padding:2px 6px;font-size:13px}
+.scenes figure.pp-slot figcaption{padding-right:54px}
+.pp-live>.pp-on,.pp-live>.pp-big,.pp-live>.pp-zp{visibility:hidden}
+.form .fimg{position:relative}
+.form .fimg .pp-on{left:8px;top:8px;min-height:44px;padding:6px 12px;font-size:13px}
+.pp-poster .pp-ph{aspect-ratio:16/9;display:grid;place-items:center;background:#111;color:#bbb;font-size:13px}
+.bk-mwrap.pp-poster .pp-ph{max-height:min(62vh,560px)}
+.pp-rowslot{width:100%;aspect-ratio:16/9;margin:4px 0 10px;background:#000;border-radius:12px}
+.pp-rowslot.tall{aspect-ratio:9/16;width:min(100%,calc(60vh * 9 / 16));margin-inline:auto}
+.pp-rbtn{flex:none}
+.exrow .side .pp-rbtn,.frow .pp-rbtn{min-width:44px;min-height:44px}
+/* 작은 줄 썸네일 — 영상이 있으면 사진 자체가 단추(누르면 그 줄 아래 재생) · 이름은 그대로 링크. 영상 없으면 예전처럼 링크 안 사진 */
+.pp-rthumb{position:relative;flex:none;padding:0;border:0;background:none;border-radius:10px;cursor:pointer;line-height:0;align-self:center}
+.pp-rthumb img,.pp-rthumb .noimg{display:block}
+.pp-rthumb .pp-rplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.66);color:#fff;font-size:11px;line-height:1;pointer-events:none}
+.pp-rthumb:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.frow .pp-rthumb img,.frow .pp-rthumb .noimg{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--surface-2)}
+.exrow .pp-rthumb{align-self:flex-start;margin:14px 10px 0 0}.exs .exrow .pp-rthumb{align-self:center;margin:0 8px 0 0}
+.exrow .pp-rthumb img,.exrow .pp-rthumb .noimg{width:96px;height:96px;object-fit:cover;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.exs .exrow .pp-rthumb img,.exs .exrow .pp-rthumb .noimg{width:56px;height:56px}
+.exrow .pp-rthumb + .ex{grid-template-columns:1fr}
+@media(max-width:560px){.frow .pp-rthumb + .go{flex:1 1 calc(100% - 56px)}}
+.pp-camimg{display:inline-block;max-width:100%;margin-top:6px;border-radius:10px;overflow:hidden;vertical-align:top}
+.pp-camimg img{display:block;max-height:50vh;width:auto;max-width:100%}
+.pp-camimg.pp-poster{display:block;width:min(100%,480px)}
+/* 재생기 하나(#psplay) · 네 모양 — 사진 자리(.in) · 중간(.big) · 전체(.full) · 작은 창(.mini). 모양만 바꾸고 iframe 은 그대로(재생 시각 유지) */
+#psplay{box-sizing:border-box;color:var(--ink)}
+#psplay .pp-trap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#psplay .pp-head,#psplay .pp-marks,#psplay .pp-foot,#psplay .pp-mini{display:none}
+#psplay .pp-frame{position:relative;background:#000;width:100%;aspect-ratio:16/9}
+#psplay .pp-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pp-mb{min-width:44px;min-height:44px;display:inline-grid;place-items:center;padding:0 8px;border:0;border-radius:999px;background:rgba(0,0,0,.74);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;flex:none}
+#psplay.in{position:absolute;z-index:3;background:#000;overflow:hidden}
+#psplay.in .pp-frame{position:absolute;inset:0;aspect-ratio:auto}
+#psplay.in .pp-mini{display:flex;position:absolute;top:6px;right:6px;z-index:1;gap:6px}
+#psplay.in .pp-grip,#psplay.in .pp-mt,#psplay.in .pp-home{display:none}
+#psplay.mini{position:fixed;z-index:35;width:clamp(200px,46vw,320px);display:flex;flex-direction:column;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+@media (min-width:700px){#psplay.mini{width:320px}}
+#psplay.mini .pp-mini{display:flex;align-items:center;gap:2px;padding:2px;background:#16181c;color:#fff;order:-1}
+#psplay.mini .pp-mb{background:none}
+#psplay.mini .pp-mb[hidden]{display:none}
+#psplay.mini .pp-mt{flex:1;min-width:0;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#psplay.mini .pp-grip{cursor:grab;touch-action:none}
+#psplay.drag{opacity:.92}#psplay.drag .pp-grip,#psplay.drag .pp-mt{cursor:grabbing}
+#psplay.big{position:fixed;z-index:61;inset:0;margin:auto;width:min(960px,calc(100vw - 16px));height:fit-content;max-height:calc(100dvh - 16px);border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#psplay.big .pp-head,#psplay.full .pp-head{display:flex}
+#psplay.big .pp-marks:not(:empty){display:flex}
+#psplay.big .pp-foot{display:block}
+#psplay.big .pp-frame.tall{aspect-ratio:9/16;width:min(100%,calc(min(62dvh,620px) * 9 / 16));margin:0 auto}
+@media (max-width:600px){#psplay.big{width:100vw;max-height:100dvh;border-radius:14px 14px 0 0;inset:auto 0 0 0;margin:0}}
+#psplay.full{position:fixed;inset:0;z-index:61;width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#000;color:#fff}
+#psplay.full .pp-sub{color:#bbb}
+#psplay.full .pp-frame{flex:1;min-height:0;aspect-ratio:auto}
+#psplay:fullscreen{width:100vw;height:100vh}
+.pp-bg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72)}
+.pp-head{align-items:flex-start;gap:10px;padding:12px 12px 10px 16px}
 .pp-t{flex:1;min-width:0}.pp-t h2{margin:0;font-size:16px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
 .pp-sub{margin:2px 0 0;color:var(--muted)}
-dialog.pp .pp-x{flex:none;min-height:44px}
-.pp-frame{position:relative;background:#000;aspect-ratio:16/9;width:100%}
-.pp-frame.tall{aspect-ratio:9/16;width:min(100%,calc(min(62dvh,620px) * 9 / 16));height:auto;margin:0 auto}
-.pp-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.pp-marks{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}.pp-marks:empty{display:none}
-.pp-marks .btn{min-height:40px}.pp-marks .btn.on{border-color:var(--accent);color:var(--accent-ink);background:var(--accent)}
-@media (pointer:coarse){.pp-marks .btn{min-height:44px}}
+.pp-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:60%}
+.pp-tools .btn{flex:none;min-height:44px}
+.pp-tools .btn[hidden]{display:none}
+#psplay.full .pp-tools .btn{background:#222;color:#fff;border-color:#444}
+@media (max-width:600px){.pp-head{flex-wrap:wrap}.pp-tools{max-width:none;width:100%;justify-content:flex-start}}
+.pp-marks{flex-wrap:wrap;gap:6px;padding:10px 16px 0}
+.pp-marks .btn{min-height:44px}.pp-marks .btn.on{border-color:var(--accent);color:var(--accent-ink);background:var(--accent)}
 .pp-foot{margin:0;padding:10px 16px 14px;color:var(--muted)}
-.pp-foot a{display:inline-flex;align-items:center;min-height:32px}
-@media (max-width:600px){dialog.pp{width:100vw;max-height:100dvh;border-radius:14px 14px 0 0;margin:auto 0 0}}
+.pp-foot a{display:inline-flex;align-items:center;min-height:44px}
+.pp-foot .pp-yt{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pp-foot .pp-yt .btn{min-height:44px}
 .bk-read h2,.bk-more h2{margin-bottom:8px}
 .bk-read .coach{margin-top:0}
 .bk-more .lk{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 2px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
@@ -1197,10 +1254,10 @@ function favCard(){
   const F = favForms().map(x => Object.assign(x, { R: recOf(x.e.name, x.f["이름"]) })).sort((a, b) => String((b.R || {}).at || "").localeCompare(String((a.R || {}).at || "")));
   const notIn = F.filter(x => !inToday(rowKey(x.e.name, x.f["이름"])));   // ★ 자세마다 따로 — 같은 운동의 두 자세도 두 줄
   return `<section class="card"><div class="row"><h2 style="margin:0">★ 내 자세${F.length ? " · " + F.length : ""}</h2><span class="sp"></span>${F.length ? `<a class="small" href="#ex">자세 카드로 보기 ›</a>` : ""}</div>
-    ${notIn.length ? `<div class="btns" style="margin-top:8px"><button type="button" class="btn primary sm" data-todayall="1"${WO_BUSY || !woReady() ? " disabled" : ""}>★ 모두 오늘 루틴으로 · ${notIn.length}개</button></div>` : ""}${F.length ? F.map(({ e, f, R }) => { const im = imgOf(f["사진"]);
-      return `<div class="frow"><a class="go" href="${formHref(e, f)}">${im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<span><b>${esc(fnm(f))}</b><p class="small muted">${esc(e.name)} · ${esc(partLab(e))}</p><p class="small ${R ? "" : "muted"}">${esc(recLine(R))}</p></span></a>
+    ${notIn.length ? `<div class="btns" style="margin-top:8px"><button type="button" class="btn primary sm" data-todayall="1"${WO_BUSY || !woReady() ? " disabled" : ""}>★ 모두 오늘 루틴으로 · ${notIn.length}개</button></div>` : ""}${F.length ? F.map(({ e, f, R }) => { const im = imgOf(f["사진"]), V = ppRow("fav", e, f);   // 썸네일 사진 · ▶ = 이 줄 아래에서 재생 · ⤢ = 크게 (이름은 그대로 자세로)
+      return `<div class="frow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="go" href="${formHref(e, f)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<span><b>${esc(fnm(f))}</b><p class="small muted">${esc(e.name)} · ${esc(partLab(e))}</p><p class="small ${R ? "" : "muted"}">${esc(recLine(R))}</p></span></a>${V.btns}
         <a class="btn sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}" aria-label="${esc(f["이름"])} 카메라로">◉ 찍기</a>
-        ${inToday(rowKey(e.name, f["이름"])) ? `<a class="btn sm" href="#wo-today" data-gowo="1" aria-label="${esc(e.name + ROW_SEP + f["이름"])} 오늘 루틴에 들어 있음" style="color:var(--ok)">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>`; }).join("")
+        ${inToday(rowKey(e.name, f["이름"])) ? `<a class="btn sm" href="#wo-today" data-gowo="1" aria-label="${esc(e.name + ROW_SEP + f["이름"])} 오늘 루틴에 들어 있음" style="color:var(--ok)">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>${V.slot}`; }).join("")
     : `<p class="small muted" style="margin-top:8px">운동 사전의 자세 카드에서 ☆ 를 누르면 그 자세가 여기 모여요 — 자세 설명 · 지난 기록 · 카메라 · 오늘에 넣기를 한 줄에서.</p><div class="btns"><a class="btn sm" href="#ex">📖 운동 사전 열기</a></div>`}</section>`;
 }
 
@@ -1212,8 +1269,9 @@ function renderExList(){
   const V = vexs(), FF = favForms(), H = exs().filter(e => hidE(e.name));
   const mode = FF.length && lsGet("ps.exview", "mine") === "mine" ? "mine" : "all";
   const row = e => { const fs = vforms(e), f = fs.find(x => imgOf(x["사진"])) || fs[0], im = f && imgOf(f["사진"]), nf = fs.filter(x => isFF(e.name, x["이름"])).length;
-    return `<div class="exrow"><a class="ex item" href="#ex/${encodeURIComponent(e.name)}">${im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<div><h3>${esc(e.name)}</h3><p class="small muted">자세 ${fs.length}개${nf ? ` · <span style="color:var(--near)">★ ${nf}</span>` : ""}${fs.some(x => imgOf(x["사진"])) ? "" : " · 사진 없음"}</p></div></a>
-      </div>`; };   // 숨기기는 운동 화면에만 — 목록에선 잘못 눌리기 쉬워서 (2026-12-11 「실수로 숨기기 됐는데」)
+    const V = ppRow("exrow", e, f && playOfForm(e, f) ? f : fs.find(x => playOfForm(e, x)));   // 썸네일 자세의 영상(없으면 영상 있는 첫 자세) — 썸네일 사진 · ▶ = 이 줄 아래 · ⤢ = 크게 · 이름은 그대로 운동으로
+    return `<div class="exrow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="ex item" href="#ex/${encodeURIComponent(e.name)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<div><h3>${esc(e.name)}</h3><p class="small muted">자세 ${fs.length}개${nf ? ` · <span style="color:var(--near)">★ ${nf}</span>` : ""}${fs.some(x => imgOf(x["사진"])) ? "" : " · 사진 없음"}</p></div></a>
+      ${V.btns ? `<div class="side">${V.btns}</div>` : ""}</div>${V.slot}`; };   // 숨기기는 운동 화면에만 — 목록에선 잘못 눌리기 쉬워서 (2026-12-11 「실수로 숨기기 됐는데」)
   const groups = byPart(V);
   const seg = exSegRow(mode);
   if (mode === "mine") return `<section class="card">${seg}<p class="small muted" style="margin-top:8px">내가 ☆ 한 자세 카드가 그대로 모여요 — 나중에 누른 것이 위. 더 넣으려면 「전체 운동」에서 운동을 열고 자세 카드의 ☆.</p></section>
@@ -1309,10 +1367,13 @@ function sceneLab(e, f, x){
   const L = srcLab(e, f, x, x.lab), F = srcRec(e, f);
   return { t: L.t, who: L.had || (L.ch && L.ch !== ((F && F.ch) || "")) ? L.who : "" };
 }
-function scenesHtml(e, f){
+/* 장면 사진 = 사진 자리 재생 칸(pose-play.js ppThumb) — 사진 본체 · ▶ = 그 장면 칸에서 그 장면 영상 · 시점 · ⤢ = 크게 · 🔍 = 정지 사진. 사진 없는 장면도 영상을 알면 같은 칸.
+   where = book(교과서) | card(자세 카드) — 같은 화면에 같은 자세가 둘이어도 칸이 갈린다 */
+function scenesHtml(e, f, where){
   const S = scenesOf(f), n = fnm(f);
   const fig = (x, i) => { const L = sceneLab(e, f, x);
-    return `<figure>${imgOf(x.img) ? `<img src="${esc(imgOf(x.img))}" alt="${esc(n)} ${esc(L.t)} 시범 장면" data-zoom loading="lazy">` : `<div class="noimg">${esc(L.t)} — 사진 없음</div>`}<figcaption><b class="num">${i + 1}/${S.length}</b> ${esc(L.t)}${x.main ? " · 판정" : ""}${whoSpan(L.who)}</figcaption>${formPlayBtn(e, f, i, "pp-on", "▶")}</figure>`; };
+    return ppThumb(where || "card", e, f, i, { tag: "figure", img: imgOf(x.img), alt: `${n} ${L.t} 시범 장면`, none: `<div class="noimg">${esc(L.t)} — 사진 없음</div>`,
+      cap: `<figcaption><b class="num">${i + 1}/${S.length}</b> ${esc(L.t)}${x.main ? " · 판정" : ""}${whoSpan(L.who)}</figcaption>`, lab: "▶" }); };
   return `<div class="scenes${S.length > 2 ? " many" : ""}" tabindex="0" aria-label="${esc(n)} 장면 ${S.length}장${S.length > 2 ? " — 옆으로 밀어 보기" : ""}">${S.map(fig).join("")}</div>`;
 }
 function sceneText(e, f){
@@ -1352,7 +1413,10 @@ function formCard(e, f, o){   // o.ex = 운동 이름도 보인다(★ 내 자�
   const im = imgOf(f["사진"]), many = scenesOf(f).length > 1, ff = isFF(e.name, f["이름"]), n = fnm(f), R = srcRec(e, f), G = tgroup(e, f);
   /* 출처 줄 = 채널 — 영상 제목 (2026-12-24 「(글)」을 채널로 오해 — 채널을 따로 보인다) */
   const srcLine = R ? [R.ch, vtitle(R)].filter(Boolean).join(" — ") : f.src || "";
-  return `<div class="form${scenesOf(f).length > 2 ? " wide" : ""}" id="f-${WT.hid(e.name + "|" + f["이름"])}">${many ? scenesHtml(e, f) : im ? `<img src="${esc(im)}" alt="${esc(n)} 시범 장면" data-zoom loading="lazy">` : ""}<div class="in">${im || many ? "" : `<p class="small muted">아직 사진이 없어요 — 아래 설명으로 봐요.</p>`}
+  /* 사진 = 사진 자리 재생 칸(사진 본체 · ▶ 그 자리 · ⤢ 크게 · 🔍 정지 사진). 사진이 없어도 영상을 알면 검은 칸에서 같은 단추 */
+  const hasP = !!playOfForm(e, f), med = many ? scenesHtml(e, f, "card") : im ? ppThumb("card", e, f, null, { cls: "fimg", img: im, alt: `${n} 시범 장면`, lab: "▶" })
+    : hasP ? ppThumb("card", e, f, null, { cls: "fimg pp-poster", none: `<div class="pp-ph" aria-hidden="true">사진 없음</div>`, lab: "▶ 시범 영상" }) : "";
+  return `<div class="form${scenesOf(f).length > 2 ? " wide" : ""}" id="f-${WT.hid(e.name + "|" + f["이름"])}">${med}<div class="in">${im || many ? "" : `<p class="small muted">아직 사진이 없어요 — ${hasP ? "위 ▶ 시범 영상이나 " : ""}아래 설명으로 봐요.</p>`}
     <div class="fhead"><h3>${esc(n)} ${formPill(f)}</h3><button type="button" class="star ${ff ? "on" : ""}" data-ffav="${esc(fkey(e.name, f["이름"]))}" aria-pressed="${ff}" aria-label="${esc(n)} 자세 즐겨찾기" title="내 자세">${ff ? "★" : "☆"}</button></div>
     ${o && o.ex ? `<p class="small" style="margin-top:-4px"><a href="#ex/${encodeURIComponent(e.name)}">${esc(e.name)}</a> <span class="muted">· ${esc(partLab(e))}</span></p>` : ""}
     ${G ? `<p class="small tcmp-mini">같은 동작 「${esc(G.name)}」 · 다른 타깃 ${G.T.filter(([t]) => t !== (String(f["타깃"] || "").trim() || "—")).map(([t, M]) => `<a href="#ex/${encodeURIComponent(e.name)}/f/${encodeURIComponent(M[0]["이름"])}">${esc(t)}</a>`).join(" · ")}</p>` : ""}
@@ -1513,11 +1577,16 @@ function bookToc(P, i){
 }
 function bookPage(P, i){
   const { e, f, p, sb } = P[i], prev = P[i - 1], next = P[i + 1], n = f["이름"], dn = fnm(f), ff = isFF(e.name, n), R = recOf(e.name, n), tg = srcLab(e, f, null, f.tag), src = srcRec(e, f) || {}, G = tgroup(e, f);
-  const im = imgOf(f["사진"]), many = scenesOf(f).length > 1, play = formPlayBtn(e, f, null, "pp-on pp-main"), scPlay = many && scenesOf(f).some((x, k) => formPlayBtn(e, f, k));
+  const im = imgOf(f["사진"]), many = scenesOf(f).length > 1, play = !!playOfForm(e, f), scPlay = many && scenesOf(f).some((x, k) => formPlayBtn(e, f, k));
   const L = infos().filter(x => (x.ex || []).includes(e.name)).sort((a, b) => (isIF(b.id) - isIF(a.id)) || (isVidInfo(a) - isVidInfo(b))).slice(0, 3);
   const today = inToday(rowKey(e.name, n));
-  /* ▶ 시범 영상은 사진 위에 — 첫 화면에서 사진과 같이 보이게. 장면이 여럿이면 장면마다 그 시점 */
-  const media = many ? scenesHtml(e, f) + (scPlay || !play ? "" : `<div class="bk-play">${formPlayBtn(e, f, null, "btn primary")}</div>`) + sceneText(e, f) : im ? `<div class="bk-mwrap"><img class="bk-img" src="${esc(im)}" alt="${esc(dn)} 시범 장면" data-zoom>${play}</div>` : `<p class="small muted noph">아직 사진이 없어요 — ${play ? "시범 영상으로 봐요" : "아래 글로 읽어요"}.</p>${play ? `<div class="bk-play">${formPlayBtn(e, f, null, "btn primary")}</div>` : ""}`;
+  /* ▶ 시범 영상은 사진 위에 — 첫 화면에서 사진과 같이 보이게. 사진 본체 · ▶ = 그 사진 자리에서 재생 · ⤢ 크게 = 처음부터 큰 화면 · 🔍 = 정지 사진 크게 (pose-play.js ppThumb).
+     장면이 여럿이면 장면마다 그 시점. 사진이 없어도 영상을 알면 검은 칸에서 같은 단추 */
+  const bkT = o => ppThumb("book", e, f, null, Object.assign({ cls: "bk-mwrap", lab: "▶ 시범 영상", onCls: "pp-main", bigLab: "크게" }, o));
+  const media = many ? scenesHtml(e, f, "book") + (scPlay || !play ? "" : `<div class="bk-play">${formPlayBtn(e, f, null, "btn primary")}</div>`) + sceneText(e, f)
+    : im ? bkT({ img: im, imgCls: "bk-img", alt: `${dn} 시범 장면`, lazy: false })
+    : play ? `<p class="small muted noph">아직 사진이 없어요 — 시범 영상으로 봐요.</p>${bkT({ cls: "bk-mwrap pp-poster", none: `<div class="pp-ph" aria-hidden="true">사진 없음</div>` })}`
+    : `<p class="small muted noph">아직 사진이 없어요 — 아래 글로 읽어요.</p>`;
   const link = (h, t, s, ext) => `<a class="lk" href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ""}><span>${t}${s ? `<br><small>${s}</small>` : ""}</span></a>`;
   const side = (x, cls, lab) => x ? `<a class="${cls}" href="${bookHref(x.e, x.f)}"><small>${lab}</small><b>${esc(fnm(x.f))}</b>${x.e !== P[i].e ? `<small>${esc(x.e.name)}</small>` : ""}</a>` : "<span></span>";
   return `<section class="card bk-head"><div class="bk-hrow"><p class="bk-crumb small">${esc(p)}${sb ? " · " + esc(sb) : ""} › <a href="#ex/${encodeURIComponent(e.name)}">${esc(e.name)}</a></p>${BK3D}</div>
@@ -1629,10 +1698,13 @@ document.addEventListener("click", ev => {
   if (t.closest && route().v === "go" && goClick(t)) return;   // 🔢 카운팅 화면 단추 (pose-go.js)
   const pp = t.closest && t.closest("[data-psplay]");
   if (pp) { ev.preventDefault(); PSPLAY.click(pp); return; }   // ▶ 앱 안 영상 재생 (pose-play.js)
+  const sb = t.closest && !t.closest("button,a,summary") && t.closest(".pp-slot[data-ppk]");   // 사진 본체를 누르면 그 사진 자리에서 재생(▶ 와 같음)
+  if (sb) { const b = sb.querySelector(':scope > [data-psplay][data-mode="inline"]'); if (b) { PSPLAY.click(b); return; } }
   const ya = t.closest && t.closest("a[data-ytu]");
   if (ya) { const r0 = route(), x0 = r0.v === "info" && r0.id ? infoOf(r0.id) : null; if (PSPLAY.link(ya, ev, "", x0 ? iname(x0) : "")) return; }   // 위키 본문의 유튜브 링크 → 같은 재생기 (아니면 원래대로 새 탭)
   const z = t.closest && t.closest("[data-zoom]");
-  if (z) { const d = document.createElement("div"); d.id = "zoom"; d.innerHTML = `<img src="${esc(z.src)}" alt="${esc(z.alt)}">`; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); return; }
+  /* 정지 사진 크게 — 사진(img) · 🔍 단추(data-zsrc) 둘 다 */
+  if (z) { const d = document.createElement("div"); d.id = "zoom"; d.innerHTML = `<img src="${esc(z.dataset.zsrc || z.src)}" alt="${esc(z.dataset.zalt != null ? z.dataset.zalt : z.alt)}">`; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); return; }
   const xv = t.closest && t.closest("[data-exview]");
   if (xv) { lsPut("ps.exview", xv.dataset.exview); render(); return; }
   const ik = t.closest && t.closest("[data-ikind]");
@@ -1763,7 +1835,7 @@ window.PS_APP = { dayKey, data: () => D, plan: () => PLAN, logs: () => LOGS, rou
   goCamSet: (n, reps) => { const r = G.run; if (!r || r.phase !== "count" || r.pend) return; r.count = Math.max(0, Math.min(999, n)); r.cam = reps.slice(0, r.count); goSave(); },
   goKg: v => { const it = G.run && goItemOf(G.run.cur); if (it) { it.kg = goClampKg(v); goSave(); } },
   goHabit: it => goHabit(it), goDone: form => goDone(form), goBusy: () => GO_BUSY || !!WO_BUSY, goState: () => G,
-  play: PSPLAY, playOfForm, playOfSrc, ytSec, ytParse };
+  play: PSPLAY, playOfForm, playOfSrc, ytSec, ytParse, ytStart, ppThumb };
 </script>
 <script>
 /*@include pose-cam.js*/

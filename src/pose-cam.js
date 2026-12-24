@@ -131,7 +131,9 @@ window.CAM = (() => {
       <p class="small muted" style="margin-top:6px">반복은 ${A().driver(t.e, f) === "elbow" ? "팔꿈치가" : "무릎이"} 굽었다 펴질 때 세요 · <a href="#" data-godesc>자세 설명 ↓</a></p>`;
     const dc = $("camdesc");   // 자세 설명은 카메라 아래 칸 — 위에 두면 폰에서 「카메라 켜기」가 첫 화면 밖으로 밀린다 (2026-12-05 「촬영 버튼이 없는데?」)
     if (dc) dc.innerHTML = `<h2>자세 설명 — ${esc(f ? f["이름"] : t.e.name)}</h2>${A().descHtml(t.e, f, true)}
-      ${f && f["사진"] && A().imgOf(f["사진"]) ? `<details class="desc" open><summary class="small" style="cursor:pointer;font-weight:600">시범 사진</summary><img src="${esc(A().imgOf(f["사진"]))}" alt="${esc(A().fnm(f))} 시범" style="border-radius:10px;margin-top:6px;max-height:50vh;width:auto" data-zoom></details>` : ""}
+      ${f && (A().imgOf(f["사진"]) || A().playOfForm(t.e, f)) ? `<details class="desc" open><summary class="small" style="cursor:pointer;font-weight:600">시범 ${A().imgOf(f["사진"]) ? "사진" : "영상"}</summary>${A().ppThumb("cam", t.e, f, null, A().imgOf(f["사진"])
+        ? { cls: "pp-camimg", img: A().imgOf(f["사진"]), alt: `${A().fnm(f)} 시범`, lab: "▶ 시범 영상", lazy: false }
+        : { cls: "pp-camimg pp-poster", none: `<div class="pp-ph" aria-hidden="true">사진 없음</div>`, lab: "▶ 시범 영상" })}</details>` : ""}
       ${t.e.measure ? `<p class="small muted desc">기준 장면: ${esc(t.e.measure)}</p>` : ""}
       <p class="small desc"><a href="#ex/${encodeURIComponent(t.e.name)}">${esc(t.e.name)} 위키 전체 보기 →</a></p>`;
     el.querySelector("[data-godesc]").onclick = ev => { ev.preventDefault(); const d = $("camdesc"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); };
