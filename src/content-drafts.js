@@ -1,4 +1,4 @@
-/* ── 📝 컨펌 전 대본 — 레퍼런스 보기 안에서 찾기 · 전문 보기 · 직접 고치기 · 지우기 (2026-12-24 동욱 「모솔 말고 다른채널들도 레퍼런스앱에 컨펌전 대본도 보게하자 지우게도 하고」 「수정도 할수 있고」)
+/* ── 📝 대본(컨펌 전 · 컨펌 후 탭) — 레퍼런스 보기 안에서 찾기 · 전문 보기 · 직접 고치기 · 지우기 (2026-12-24 동욱 「모솔 말고 다른채널들도 레퍼런스앱에 컨펌전 대본도 보게하자 지우게도 하고」 「수정도 할수 있고」)
    주소: ?b=<브랜드>#watch/d (목록) · #watch/d/<열쇠> (전문). 레퍼런스 채널이 없는 브랜드도 이 칸은 돈다.
    컨펌 전 = 대본.json items 중 ✅ 컨펌(ct.set confirm 열쇠)이 없고 · 확정 status(맥 AUTO_LOCKED 와 같은 말) · confirmed 표시가 없고 · 🗑 지우지 않은 것.
      열쇠는 scKey(rec, 없으면 제목) — 월요일 초안 W… 번호는 브랜드마다 같으니 고치기 · 지우기 상태는 늘 브랜드(b)와 같이 둔다.
@@ -98,7 +98,7 @@ function dfPendTag(key){
   return "<span class=\"tag i\">⏳ 원본에 적는 중" + (age >= 3 ? " · " + age + "분째 — 맥이 켜져 있어야 적혀요" : "") + "</span>";
 }
 function dfMeta(x){
-  return "<p class=\"df-meta\">" + dfStatusTag(x) + " <span class=\"tag\">" + esc(recNo(x.rec || "") || "번호 없음") + "</span>" + (x.concept ? " <span class=\"tag i\">🧭 " + esc(x.concept) + "</span>" : "") +
+  return "<p class=\"df-meta\">" + dfStatusTag(x) + (dfLocked(x) ? " " + dfConfTag(x) : "") + " <span class=\"tag\">" + esc(recNo(x.rec || "") || "번호 없음") + "</span>" + (x.concept ? " <span class=\"tag i\">🧭 " + esc(x.concept) + "</span>" : "") +
     (x.updatedAt ? " <span class=\"df-d\">원본 " + esc(dfDay(x.updatedAt)) + "</span>" : "") + " " + dfPendTag(scKey(x)) + "</p>";
 }
 function dfFirst(x){ var l = dfStr(x.summary).split("\n").map(function(s){ return s.replace(/^\s*[-*]\s*/, "").replace(/\*\*/g, "").trim() }).filter(Boolean)[0]; return l ? "<p class=\"df-sn\">" + txt(l.slice(0, 140)) + "</p>" : "" }
@@ -153,20 +153,23 @@ function dfFull(x){
     sec("스크립트 요약", s.summary, summaryFmt) + sec("촬영 요약", s.shoot, scriptFmt) + sec("대본 뼈대", s.script, scriptFmt) + sec("아직 정해야 할 것", s.todo, scriptFmt) +
     (!s.summary && !s.shoot && !s.script && !s.todo ? "<p class=\"empty\">이 대본은 아직 글이 비었어요 — 「✏️ 고치기」로 채울 수 있어요.</p>" : "") + "</section>";
 }
-function dfView(){
-  var all = wtScripts(), list = dfList(), nConf = all.length - list.length, h = "";
+function dfView(){   /* 📝 대본 — 컨펌 전(읽기 · 고치기 · 지우기) / 컨펌 후(읽기만) 탭. 전문 주소는 그 대본의 실제 상태(dfLocked)에 맞는 탭으로 저절로 (2026-12-24 동욱 「대본에 컨펌전 대본 컨펌후대본으로 탭을 나누는 방향으로」) */
+  var all = wtScripts(), list = dfList(), done = all.filter(dfLocked), h = "";
   var key = ui.wDKey;
   if(key){
     var hit = dfFind(key), x = hit[0];
-    if(hit.length > 1) return h + "<p class=\"note\">같은 열쇠의 대본이 " + hit.length + "편이라 어느 것인지 몰라 열지 않았어요 — 대본 칸에서 보세요.</p>";
+    if(hit.length > 1) return dfTabs(list.length, done.length) + "<p class=\"note\">같은 열쇠의 대본이 " + hit.length + "편이라 어느 것인지 몰라 열지 않았어요 — 대본 칸에서 보세요.</p>";
+    if(x && !isGone("script", key)) ui.wDT = dfLocked(x) ? "post" : "pre";   /* 대본 상태에 맞는 탭 — 주소도 watchAfter 가 맞춘다 */
     if(x && isGone("script", key)) h += "<p class=\"note\">이 대본은 지웠어요 — 아래 「지운 것」에서 되돌릴 수 있어요.</p>";
-    else if(x && dfLocked(x)) h += "<p class=\"note\">「" + txt(x.title) + "」은 컨펌한 대본이라 여기서 고치거나 지울 수 없어요" + (ui.wEd && ui.wEd.key === key && ui.wEd.b === cur ? " — 고치던 글은 저장하지 않았어요" : "") + ". <button class=\"btn sm\" data-act=\"scgo\" data-to=\"script\" data-key=\"" + esc(key) + "\">📝 대본 칸에서 보기</button></p>";
-    else if(x) return h + dfFull(x) + dfGone();
+    else if(x && dfLocked(x)) return dfTabs(list.length, done.length) + (ui.wEd && ui.wEd.key === key && ui.wEd.b === cur ? "<p class=\"note\">「" + txt(x.title) + "」은 그사이 컨펌한 대본이라 여기서 고치거나 지울 수 없어요 — 고치던 글은 저장하지 않았어요.</p>" : "") + dfFullRO(x);
+    else if(x) return dfTabs(list.length, done.length) + dfFull(x) + dfGone();
     else h += "<p class=\"note\">그 대본을 이 브랜드에서 못 찾았어요 — 지웠거나 열쇠가 바뀌었어요. 목록에서 골라 주세요.</p>";
   }
-  h += "<section class=\"card df-head\"><p class=\"lead\" style=\"margin:0\"><b>" + esc((B() || {}).name || cur) + "</b> · 컨펌 전 대본 " + list.length + "편" + (nConf ? " · 컨펌한 " + nConf + "편은 대본 칸에서 (여기선 안 고쳐요)" : "") + "<br>" +
+  h = dfTabs(list.length, done.length) + h;
+  if(ui.wDT === "post") return h + dfDoneList(done);
+  h += "<section class=\"card df-head\"><p class=\"lead\" style=\"margin:0\"><b>" + esc((B() || {}).name || cur) + "</b> · 컨펌 전 대본 " + list.length + "편" + (done.length ? " · 컨펌한 " + done.length + "편은 「✅ 컨펌 후」 탭에서 (읽기만)" : "") + "<br>" +
     "제목을 누르면 전문이 열려요. 여기서 직접 고치면 볼트 원본에 적히고, 지운 대본은 되돌릴 수 있어요.</p></section>";
-  if(!list.length) return h + "<p class=\"empty\">" + (all.length ? "컨펌 전 대본이 없어요 — 모두 컨펌했어요." : "아직 대본이 없어요. 「4 대본」의 추천 · 월요일 초안에서 생겨요.") + "</p>" + dfGone();
+  if(!list.length) return h + "<p class=\"empty\">" + (all.length ? "컨펌 전 대본이 없어요 — 모두 컨펌했어요. 「✅ 컨펌 후」 탭에서 보세요." : "아직 대본이 없어요. 「4 대본」의 추천 · 월요일 초안에서 생겨요.") + "</p>" + dfGone();
   var groups = DF_ORDER.map(function(g){ return { n: g[1], l: list.filter(function(x){ return dfStr(x.status).trim() === g[0] }) } });
   var rest = list.filter(function(x){ return !DF_ORDER.some(function(g){ return dfStr(x.status).trim() === g[0] }) });
   if(rest.length) groups.push({ n: "그 밖의 상태", l: rest });
@@ -176,6 +179,28 @@ function dfView(){
       h += "<section class=\"card df-it\" data-sk=\"" + esc(k) + "\"><button class=\"df-t\" data-act=\"watchgo\" data-mode=\"d\" data-key=\"" + esc(k) + "\">" + txt(s.title || "(제목 없음)") + "</button>" + dfMeta(x) + dfFirst(s) + dfDelBox(x) + dfActs(x, false) + "</section>" });
   });
   return h + dfGone();
+}
+function dfTabs(nPre, nPost){ var post = ui.wDT === "post";
+  return "<div class=\"seg wt-seg df-tabs\" role=\"tablist\" aria-label=\"대본 컨펌\"><button role=\"tab\" class=\"" + (post ? "" : "on") + "\" aria-selected=\"" + !post + "\" data-act=\"watchmode\" data-v=\"d\" data-dt=\"pre\">⏳ 컨펌 전 · " + nPre + "</button>" +
+    "<button role=\"tab\" class=\"" + (post ? "on" : "") + "\" aria-selected=\"" + post + "\" data-act=\"watchmode\" data-v=\"d\" data-dt=\"post\">✅ 컨펌 후 · " + nPost + "</button></div>" }
+function dfConfTag(x){ var c = dfConf()[scKey(x)]; return c ? "<span class=\"tag ok\">✅ 컨펌 " + esc(dfDay(c.at)) + "</span>" : dfLocked(x) ? "<span class=\"tag ok\">✅ 확정</span>" : "" }
+function dfDoneList(done){   /* ✅ 컨펌 후 — 읽기만. 고치기 · 지우기 단추 없음(컨펌 취소는 대본 칸에서) */
+  var h = "<section class=\"card df-head\"><p class=\"lead\" style=\"margin:0\"><b>" + esc((B() || {}).name || cur) + "</b> · 컨펌한 대본 " + done.length + "편<br>컨펌한 대본은 읽기만 해요. 고치려면 「📝 대본 칸에서 보기」에서 컨펌을 먼저 취소하세요.</p></section>";
+  if(!done.length) return h + "<p class=\"empty\">아직 컨펌한 대본이 없어요 — 「⏳ 컨펌 전」의 대본을 대본 칸에서 ✅ 컨펌하면 여기로 와요.</p>";
+  done.forEach(function(x){ var k = scKey(x);
+    h += "<section class=\"card df-it\" data-sk=\"" + esc(k) + "\"><button class=\"df-t\" data-act=\"watchgo\" data-mode=\"ok\" data-key=\"" + esc(k) + "\">" + txt(x.title || "(제목 없음)") + "</button>" + dfMeta(x) + dfFirst(x) +
+      "<div class=\"acts df-acts\"><button class=\"btn sm primary\" data-act=\"watchgo\" data-mode=\"ok\" data-key=\"" + esc(k) + "\">📄 전문 보기</button><button class=\"btn sm\" data-act=\"watchgo\" data-mode=\"s\" data-key=\"" + esc(k) + "\">🎬 맞는 레퍼런스</button>" +
+      "<button class=\"btn sm\" data-act=\"scgo\" data-to=\"script\" data-key=\"" + esc(k) + "\">📝 대본 칸에서 보기</button></div></section>" });
+  return h;
+}
+function dfFullRO(x){   /* 컨펌 후 전문 — 읽기만 */
+  var k = scKey(x), sec = function(name, v, f){ return v ? "<h4>" + name + "</h4><div class=\"df-body\">" + f(v) + "</div>" : "" };
+  return "<section class=\"card df-full df-ro\" data-sk=\"" + esc(k) + "\"><p class=\"df-back\"><button class=\"btn sm\" data-act=\"watchgo\" data-mode=\"ok\" data-key=\"\">← 컨펌 후 대본 목록</button></p>" +
+    "<div class=\"card-h\"><h3>" + txt(x.title) + "</h3></div>" + dfMeta(x) +
+    "<p class=\"note\">컨펌한 대본이라 읽기만 해요 — 고치거나 지우려면 대본 칸에서 컨펌을 먼저 취소하세요.</p>" +
+    "<div class=\"acts df-acts\"><button class=\"btn sm primary\" data-act=\"scgo\" data-to=\"script\" data-key=\"" + esc(k) + "\">📝 대본 칸에서 보기 · 컨펌 취소</button><button class=\"btn sm\" data-act=\"watchgo\" data-mode=\"s\" data-key=\"" + esc(k) + "\">🎬 맞는 레퍼런스</button></div>" +
+    sec("스크립트 요약", x.summary, summaryFmt) + sec("촬영 요약", x.shoot, scriptFmt) + sec("대본 뼈대", x.script, scriptFmt) + sec("아직 정해야 할 것", x.todo, scriptFmt) +
+    (!x.summary && !x.shoot && !x.script && !x.todo ? "<p class=\"empty\">이 대본은 글이 비었어요.</p>" : "") + "</section>";
 }
 function dfGone(){ var g = goneListHtml("script", dfAll(), scKey, function(x){ return x.title }, "dfungone"); return g ? "<section class=\"card\">" + g + "</section>" : "" }
 /* 지우기 · 되돌리기 — 서버 최신 ct.set/<b> 의 gone 한 칸만. on 이면 지움(그사이 컨펌이면 안 지움), 아니면 되돌림(at 이 있으면 그때 지운 것일 때만) */

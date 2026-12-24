@@ -224,9 +224,20 @@ function viewScript(){
   var unlinked = typeof tplLinked === "function" && tplLinked(cur) === false;   // 촬영실 채널과 안 이어진 브랜드 — 컨펌해도 촬영실로 안 감 (content-tplrec.js · 모르면 예전 글)
   var conf = (SETS[cur] || {}).confirm || {};   // ✅ 컨펌한 대본 {열쇠: {at, title}} — 편집 믹서 촬영실은 이것만 보여 준다 (맥 동기화가 설정.json 으로 내려 줌)
   var live = sc.items.filter(function(x){ return !isGone("script", sid(x)) });
+  /* ⏳ 컨펌 전 · ✅ 컨펌 후 탭 (2026-12-24 동욱 「대본에 컨펌전 대본 컨펌후대본으로 탭을 나누는 방향으로」) — 나누는 기준은 📝 레퍼런스 보기와 같은 dfLocked(✅ 컨펌 · 확정 상태).
+     관제 · 참고 페이지 · 레퍼런스 보기에서 특정 대본으로 오면(SC_JUMP) 그 대본이 있는 탭을 먼저 연다. 컨펌 · 취소하면 카드가 다른 탭으로 옮겨 간다(지금 탭은 그대로) */
+  var isDone = function(x){ return dfLocked(x) }, nDone = live.filter(isDone).length, nPre = live.length - nDone;
+  var jumpX = SC_JUMP && SC_TAB === "script" && live.filter(function(x){ return sid(x) === SC_JUMP })[0];
+  if(jumpX) ui.scT = isDone(jumpX) ? "post" : "pre";
+  else if(ui.scT !== "pre" && ui.scT !== "post") ui.scT = nPre || !nDone ? "pre" : "post";
+  var post = ui.scT === "post";
+  if(live.length) h += "<div class=\"seg sc-tabs\" role=\"tablist\" aria-label=\"대본 컨펌\"><button role=\"tab\" class=\"" + (post ? "" : "on") + "\" aria-selected=\"" + !post + "\" data-act=\"sctab\" data-v=\"pre\">⏳ 컨펌 전 · " + nPre + "</button>" +
+    "<button role=\"tab\" class=\"" + (post ? "on" : "") + "\" aria-selected=\"" + post + "\" data-act=\"sctab\" data-v=\"post\">✅ 컨펌 후 · " + nDone + "</button></div>";
   if(!live.length) h += "<p class=\"empty\">대본을 모두 지웠어요. 아래 「지운 것」에서 되돌릴 수 있어요.</p>";
+  else if(post && !nDone) h += "<p class=\"empty\">아직 컨펌한 대본이 없어요 — 「⏳ 컨펌 전」에서 ✅ 컨펌을 누르면 여기로 와요.</p>";
+  else if(!post && !nPre) h += "<p class=\"empty\">컨펌 전 대본이 없어요 — 모두 컨펌했어요. 「✅ 컨펌 후」 탭에서 보세요.</p>";
   sc.items.forEach(function(x, i){
-    if(isGone("script", sid(x))) return;
+    if(isGone("script", sid(x)) || isDone(x) !== post) return;
     h += "<section class=\"card" + (SC_HOLD && SC_HOLD.key === sid(x) && Date.now() < SC_HOLD.until - 1400 ? " scjump" : "") + "\" data-sk=\"" + esc(sid(x)) + "\"><div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
       (x.concept ? "<p class=\"lead\" style=\"margin:0 0 4px\"><span class=\"tag i\">🧭 " + esc(x.concept) + "</span></p>" : "") +   /* 월요일 초안은 어느 촬영 콘셉트로 썼는지 */
       (x.meta ? "<p class=\"lead\">" + md(x.meta) + "</p>" : "") +

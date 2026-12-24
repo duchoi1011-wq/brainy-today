@@ -3,11 +3,11 @@
    돌리기: python3 build.py && node tests/ct/drafts.mjs
      맥 쪽까지: CT_MAC=<볼트>/.claude/scripts node tests/ct/drafts.mjs — 맥 content_app.script_edit_apply 를 임시 폴더 사본 자료로 그대로 돌린다(볼트 파일은 안 씀).
      없으면 같은 약속을 흉내 내는 작은 대역을 쓴다.
-   1 목록 — 컨펌 전만(컨펌 열쇠 · 확정 status 빠짐) · 상태 묶음 · 브랜드 이름 · 탭 개수 · 390 넘침 · 44px
+   1 목록 — 컨펌 전 탭(컨펌 열쇠 · 확정 status 는 컨펌 후 탭) · 상태 묶음 · 브랜드 이름 · 탭 개수 · 390 넘침 · 44px
    2 전문 — #watch/d/<열쇠> · 요약 · 촬영 · 대본 뼈대(표 줄 전부) · 정할 것 · 뒤로
    3 고치기 → 저장 — 다시 그려도 쓰던 글 · 서버 scEdit 한 칸만(confirm · 다른 설정 그대로) · 적는 중 → 맥 → 적었어요 · scEdit 정리
    4 맥 거절(그사이 바뀜) → 이유 · 쓰던 글 남음
-   5 컨펌 보호 — 컨펌한 대본 주소는 고치기 · 지우기 없음 · 고치는 중 다른 곳에서 컨펌하면 칸이 닫히고 안 씀 · 대본별 「전문 · 고치기」도 컨펌 전만
+   5 컨펌 보호 — 컨펌한 대본 주소는 컨펌 후 탭 · 읽기만(고치기 · 지우기 없음) · 고치는 중 다른 곳에서 컨펌하면 칸이 닫히고 안 씀 · 대본별 「전문 · 고치기」도 컨펌 전만
    6 지우기 — 제목 확인 · 취소 · 확인 → gone · 되돌리기 알림 · 「지운 것」에서 되돌리기 · 대본 칸에서도 같은 상태
    7 브랜드 바꾸기 — #watch 유지 · 같은 W 번호 다른 브랜드 대본으로 안 섞임 · 고치던 글은 그 브랜드에만 · 레퍼런스 없는 브랜드도 목록 · 고치기
    8 기존 — 채널 추천 · 대본별 추천 · 📝 대본 보기 링크 그대로
@@ -140,7 +140,7 @@ for (const w of [390, 1280]) {
     await waitFor(ready("t1") + ` && document.querySelector("#view .df-it")`, 10000, "목록");
     const t = await txt(), keys = await ev(`[...document.querySelectorAll("#view .df-it")].map(x => x.dataset.sk)`);
     ok(keys.join() === "K-1,W-1,P-1", "컨펌 전 순서 " + keys.join());
-    ok(/📝 컨펌 전 대본 · 3/.test(t) && /시험 하나 · 컨펌 전 대본 3편 · 컨펌한 2편은 대본 칸에서/.test(t), "머리 " + t.slice(0, 300));
+    ok(/📝 대본 · 전 3 · 후 2/.test(t) && /⏳ 컨펌 전 · 3/.test(t) && /시험 하나 · 컨펌 전 대본 3편 · 컨펌한 2편은 「✅ 컨펌 후」 탭에서/.test(t), "머리 " + t.slice(0, 300));
     ok(/🔁 다시 컨펌 필요 1/.test(t) && /⏳ 컨펌 대기 1/.test(t) && /✏️ 초안 1/.test(t), "상태 묶음");
     ok(!/하나 컨펌한 초안/.test(t) && !/하나 확정 원고/.test(t), "컨펌 · 확정 빠짐");
     ok(/하나 첫 초안 <img src=x/.test(t) && !(await ev(`window.__x || 0`)), "이스케이프");
@@ -227,11 +227,14 @@ await test("390 4 맥 거절(그사이 바뀜) → 이유 · 쓰던 글 남음",
 
 await test("390 5 컨펌 보호 — 컨펌 대본 주소 · 고치는 중 컨펌 · 대본별 단추", async () => {
   await open("/content-plan/index.html?b=t1#watch/d/W-2", { w: 390 });
-  await waitFor(ready("t1") + ` && document.querySelector("#view .df-head")`, 10000, "목록");
-  ok(/컨펌한 대본이라 여기서 고치거나 지울 수 없어요/.test(await txt()) && !(await ev(`!!${q("dfedit", "W-2")} || !!${q("dfdel", "W-2")}`)), "컨펌 대본은 못 고침");
+  await waitFor(ready("t1") + ` && location.hash === "#watch/ok/W-2" && /컨펌한 대본이라 읽기만 해요/.test(document.getElementById("view").textContent)`, 10000, "컨펌 대본 주소 → 컨펌 후 탭 · 읽기만");
+  ok(!(await ev(`!!${q("dfedit", "W-2")} || !!${q("dfdel", "W-2")}`)) && /하나 컨펌한 초안/.test(await txt()), "컨펌 대본은 못 고침 · 전문은 보임");
+  ok(await ev(`document.querySelector('#view .df-tabs [data-dt="post"]').classList.contains("on")`), "컨펌 후 탭 켜짐");
   await open("/content-plan/index.html?b=t1#watch/d/X-1", { w: 390 });
-  await waitFor(ready("t1") + ` && document.querySelector("#view .df-head")`, 10000, "목록");
-  ok(/컨펌한 대본이라/.test(await txt()), "확정 status 도 보호");
+  await waitFor(ready("t1") + ` && /컨펌한 대본이라 읽기만 해요/.test(document.getElementById("view").textContent)`, 10000, "확정 status 도 보호");
+  await click(`document.querySelector('#view .df-tabs [data-dt="post"]')`);
+  await waitFor(`location.hash === "#watch/ok" && /컨펌한 대본 2편/.test(document.getElementById("view").textContent)`, 3000, "컨펌 후 목록");
+  ok(/하나 컨펌한 초안/.test(await txt()) && /하나 확정 원고/.test(await txt()) && !(await ev(`!!document.querySelector('#view [data-act="dfedit"], #view [data-act="dfdel"]')`)), "컨펌 후 목록 — 읽기만");
   await open("/content-plan/index.html?b=t1#watch/d/K-1", { w: 390 });
   await waitFor(ready("t1") + ` && ${q("dfedit", "K-1")}`, 10000, "전문");
   await click(q("dfedit", "K-1")); await waitFor(`document.getElementById("df-ed-summary")`, 3000, "칸");
@@ -298,10 +301,10 @@ await test("390 7 브랜드 바꾸기 — #watch 유지 · 같은 W 번호 안 �
   await waitFor(`/둘의 첫 초안 고침/.test(document.getElementById("view").textContent) && !((window.__fakeDocs()["ct.set/t2"] || {}).data.scEdit || {})["W-1"]`, 6000, "t2 적힘");
   ok(/하나 첫 초안/.test(JSON.stringify(await srv("ct.data/t1.script"))) && !/둘의 첫 초안 고침/.test(JSON.stringify(await srv("ct.data/t1.script"))), "t1 원본 그대로");
   await click(`document.querySelector('#view [data-act="watchmode"][data-v="c"]')`);
-  await waitFor(`location.hash === "#watch" && /레퍼런스 채널이 없어요/.test(document.getElementById("view").textContent) && document.querySelector("#view .btn.df-go")`, 4000, "레퍼런스 없는 브랜드 안내 · 단추");
+  await waitFor(`location.hash === "#watch" && /아직 볼 영상이 없어요/.test(document.getElementById("view").textContent) && document.querySelector('#view [data-act="watchmode"][data-v="d"]')`, 4000, "레퍼런스 없는 브랜드 안내 · 📝 대본 탭");
   const L = await ev(layout); ok(L.sw <= L.W && !L.small.length, "넘침 · 44px " + JSON.stringify(L));
   await click(`document.querySelector('#brands [data-brand="t1"]')`);
-  await waitFor(`cur === "t1" && location.hash === "#watch" && document.querySelector("#view .wt-c")`, 6000, "t1 채널 추천으로");
+  await waitFor(`cur === "t1" && location.hash === "#watch" && document.querySelector("#view .wt-pk")`, 6000, "t1 채널 추천으로");
   await ev(`history.back(); true`);
   await waitFor(`cur === "t2" && location.hash === "#watch"`, 4000, "뒤로 → t2");
   noErrors();
@@ -450,7 +453,7 @@ await test("390 12 거절된 글 · 밀려난 글 보존 — 다른 칸 고치�
 
 await test("1280 8 기존 — 채널 추천 · 대본별 · 대본 칸 링크 · 대본 칸 🎬", async () => {
   await open("/content-plan/index.html?b=t1#watch", { w: 1280 });
-  await waitFor(ready("t1") + ` && document.querySelector("#view .wt-c")`, 10000, "채널 추천");
+  await waitFor(ready("t1") + ` && document.querySelector("#view .wt-pk")`, 10000, "채널 추천");
   let t = await txt(); ok(/채널 기본 추천/.test(t) && /대본별 추천 · 5/.test(t) && /꾸민 채널 가/.test(t), "채널 추천 " + t.slice(0, 200));
   await click(`document.querySelector('#view [data-act="watchmode"][data-v="s"]')`);
   await waitFor(`/^#watch\\/s\\//.test(location.hash) && document.querySelector("#view .wt-for")`, 4000, "대본별");
