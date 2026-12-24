@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c14eaf048f"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "px.edit"], only: {"px.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=c14eaf048f"></script>
+<script>window.BRAINY_VERSION = "62e601cb28"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=62e601cb28"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1383,6 +1383,304 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
 .tv-box a.btn{text-decoration:none}
 @media (max-width:760px){.tv-box .btn{min-height:44px;flex:1 1 100%;justify-content:center}}
 
+/* 📘 참고서 (textbook.js) — 강의 실습 · 광고 실습 공통. 앱의 --surface · --ink · --muted · --line · --accent 를 쓴다.
+   글 크기는 12 · 14 · 16 · 20 (UI·UX 기준 §2). 읽는 글은 16px · 줄 간격 1.7 — 참고서처럼 길게 읽는 화면이라 기준(1.5~1.6)보다 조금 넓힘 (강의 실습 PROJECT 「다르게 한 것」) */
+:root { --tb-warn: #B4461F; --tb-ok: #1C8A55; --tb-key: #E0A400; --tb-key-ink: #8A5E00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tb-warn: #F08A5D; --tb-ok: #4CC488; --tb-key: #F0B52A; --tb-key-ink: #F0C25A; } }
+:root[data-theme="dark"] { --tb-warn: #F08A5D; --tb-ok: #4CC488; --tb-key: #F0B52A; --tb-key-ink: #F0C25A; }
+.tb-doc, .tb-card { color: var(--ink); }
+.tb-doc { padding: 20px 20px 16px; }
+.tb-doc p, .tb-cell p, .tb-part p { font-size: 16px; line-height: 1.7; margin: 0 0 12px; word-break: keep-all; overflow-wrap: anywhere; }
+.tb-doc .er p, .tb-cell .er p, .tb-card .er p { margin-bottom: 0; }   /* 그림 블록(explain-rich) 안 글은 ER 간격대로 */
+.tb-doc, .tb-card, .tb-body, .tb-sec, .tb-part { min-width: 0; max-width: 100%; }   /* 긴 코드 한 줄이 칸을 밀지 않게 — 코드 칸 안에서만 옆으로 (C1 390 폭 401px · 2026-12-18 검수) */
+.tb-doc pre, .tb-card pre { max-width: 100%; }
+.tb-head { display: grid; gap: 4px; margin-bottom: 16px; }
+.tb-eye { font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--accent); }
+.tb-title { font-size: 20px; line-height: 1.3; margin: 0; color: var(--ink); }
+.tb-meta { font-size: 14px; color: var(--muted); margin: 0 !important; }
+.tb-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* 차례 — 교과서처럼 번호 · 코드 · 제목 · 한 줄 (2026-12-07 동욱 「목록 목차 표시」) */
+.tb-toc { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.tb-toc-h { font-size: 14px; font-weight: 700; letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; }
+.tb-toc-l { list-style: none; margin: 0; padding: 0; }
+.tb-toc-l li + li { border-top: 1px dashed var(--line); }
+.tb-tc { font: inherit; width: 100%; display: flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 8px 4px; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
+.tb-tc:hover .tb-tt { color: var(--accent); }
+.tb-tn { flex: none; width: 20px; text-align: right; font-size: 14px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tb-tcd { flex: none; font-family: var(--g-mono); font-size: 12px; color: var(--accent); }
+.tb-tt { display: grid; gap: 2px; font-size: 16px; font-weight: 600; }
+.tb-tt small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.tb-tf .tb-tt { font-weight: 400; color: var(--muted); }
+/* 강조 — ==형광펜== 은 드래그해 칠한 듯 줄이 바뀌어도 한 덩어리 · **굵게** 는 같은 먹색으로 또렷하게
+   라이트: 먹색 글 on 연노랑(대비 ≈ 12:1) · 다크: 밝은 글 on 어두운 호박색(≈ 6:1). 글자 선택(::selection)은 건드리지 않는다. */
+:root { --tb-mk-a: 34%; --tb-mk-box: 46%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tb-mk-a: 38%; --tb-mk-box: 30%; } }
+:root[data-theme="dark"] { --tb-mk-a: 38%; --tb-mk-box: 30%; }
+mark.tb-mk { background: color-mix(in srgb, var(--tb-key) var(--tb-mk-a), transparent); color: var(--ink); padding: .05em .2em; margin: 0 -.05em; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tb-doc b, .tb-cell b, .tb-card b { color: var(--ink); font-weight: 700; }
+.tb-co-key mark.tb-mk, .tb-co-warn mark.tb-mk { background: color-mix(in srgb, var(--tb-key) var(--tb-mk-box), transparent); }
+mark.tb-mk b { font-weight: 700; }
+/* ✏ 챗으로 고치기 */
+.tb-chat { margin: 0 0 16px; border: 1px solid var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
+.tb-chat > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; min-height: 44px; padding: 12px 16px; cursor: pointer; font-size: 16px; }
+.tb-chat > summary .tb-hint { margin: 0; }
+.tb-chat[open] > summary { border-bottom: 1px solid var(--line); }
+.tb-chat > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.tb-tks { display: grid; gap: 8px; margin-top: 12px; max-height: 320px; overflow-y: auto; }
+.tb-tk { max-width: 88%; padding: 8px 12px; border-radius: 12px; }
+.tb-tk p { font-size: 14px !important; line-height: 1.6 !important; margin: 0 !important; white-space: pre-wrap; }
+.tb-tk-me { justify-self: end; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.tb-tk-ai { justify-self: start; background: var(--surface); border: 1px solid var(--line); }
+.tb-tw { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.tb-cf { display: grid; gap: 8px; padding: 12px 0 16px; }
+.tb-cs { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.tb-cs select { flex: 1; min-width: 0; }
+.tb-chat textarea { width: 100%; font: inherit; font-size: 16px; }
+.tb-fixit { margin: 4px 0 0 !important; }
+.tb-fixbtn { all: unset; cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; min-height: 44px; }
+.tb-fixbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.tb-sec { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); margin: 12px 0; scroll-margin-top: 72px; }
+.tb-part { padding: 16px 20px 8px; background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.tb-sh { font-size: 20px; margin: 0 0 12px; }
+.tb-sec > summary { list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; min-height: 48px; }
+.tb-sec > summary::-webkit-details-marker { display: none; }
+.tb-sec > summary::after { content: "▾"; margin-left: auto; color: var(--muted); font-size: 14px; transition: transform .15s; }
+.tb-sec[open] > summary::after { transform: rotate(180deg); }
+.tb-sec[open] > summary { border-bottom: 1px solid var(--line); }
+.tb-cd { flex: none; font-family: var(--g-mono); font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); margin-top: 2px; }
+.tb-st { display: grid; gap: 4px; min-width: 0; }
+.tb-st b { font-size: 16px; line-height: 1.4; }
+.tb-st small { font-size: 14px; color: var(--muted); line-height: 1.5; }
+.tb-body { padding: 16px 20px 8px; }
+/* 소제목 위계 — ### 작은 주제(.tb-h3 · 18px 굵게 + 실선) > #### 세부 주제(.tb-h4 · 16px 굵게 + 왼쪽 막대). 둘 다 본문(16px, 보통 굵기)보다 먼저 눈에 들어오고, 길어도 어절 단위로 줄을 바꾼다. */
+.tb-h3 { font-size: 18px; font-weight: 800; line-height: 1.4; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.tb-body > .tb-h3:first-child { margin-top: 0; }
+.tb-h4 { font-size: 16px; font-weight: 700; line-height: 1.45; margin: 20px 0 6px; padding: 2px 0 2px 10px; border-left: 3px solid var(--accent); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.tb-h3 + .tb-h4 { margin-top: 12px; }   /* 소제목 바로 아래 세부 제목은 붙여서 */
+.tb-h4 + p, .tb-h3 + p { margin-top: 0; }
+.tb-l { margin: 0 0 12px; padding-left: 24px; font-size: 16px; line-height: 1.7; }
+.tb-l li { margin: 4px 0; }
+.tb-l ul { padding-left: 20px; }
+.tb-doc code, .tb-cell code, .tb-card code { font-family: var(--g-mono); font-size: 14px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
+pre.tb-code { white-space: pre; overflow-x: auto; margin: 0 0 12px; padding: 12px 16px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); font-size: 14px; line-height: 1.55; }
+pre.tb-code code { background: none; padding: 0; }
+.tb-tw { overflow-x: auto; margin: 0 0 16px; }
+.tb-t { border-collapse: collapse; width: 100%; min-width: 0; font-size: 15px; line-height: 1.55; }   /* 얇은 가로선 표 (GPT 대화처럼 · 2026-12-17) */
+.tb-t th, .tb-t td { border: 0; border-bottom: 1px solid var(--line); padding: 10px 12px 10px 0; text-align: left; vertical-align: top; background: none; overflow-wrap: anywhere; word-break: keep-all; }
+.tb-t th { font-weight: 700; color: var(--ink); font-size: 15px; border-bottom-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+.tb-t tbody tr:last-child td { border-bottom: 0; }
+.tb-co { border-radius: 10px; padding: 12px 16px 4px; margin: 0 0 16px; background: color-mix(in srgb, var(--ink) 5%, var(--surface)); }
+.tb-co-h { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.tb-co-goal { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.tb-co-goal .tb-co-h { color: var(--accent); }
+.tb-co-key { background: color-mix(in srgb, var(--tb-key) 16%, var(--surface)); }
+.tb-co-key .tb-co-h, .tb-star { color: var(--tb-key-ink); }
+.tb-co-big { font-weight: 700; }
+.tb-co-warn { background: color-mix(in srgb, var(--tb-warn) 10%, var(--surface)); }
+.tb-co-warn .tb-co-h { color: var(--tb-warn); }
+.tb-co-tip .tb-co-h, .tb-co-ex .tb-co-h { color: var(--muted); }
+.tb-q { margin: 0 0 12px; padding: 4px 16px; color: var(--muted); border-radius: 10px; background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
+.tb-ans { margin: 0 0 16px; border: 1px dashed var(--line); border-radius: 10px; }
+.tb-ans > summary { cursor: pointer; padding: 8px 12px; font-size: 14px; font-weight: 700; color: var(--accent); min-height: 40px; display: flex; align-items: center; }
+.tb-ansb { padding: 4px 16px 4px; }
+.tb-src { font-size: 12px !important; color: var(--muted); text-align: center; margin-top: 16px !important; }
+.tb-gen { border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; margin-bottom: 16px; background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.tb-gen p { font-size: 16px; line-height: 1.6; margin: 8px 0; }
+.tb-gen-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 16px; }
+.tb-min { font-size: 14px; color: var(--muted); margin-left: auto; }
+.tb-step { font-family: var(--g-mono); font-size: 14px !important; }
+.tb-hint { font-size: 14px !important; color: var(--muted); }
+.tb-err { font-size: 14px !important; color: var(--tb-warn); }
+.tb-big { min-height: 48px; font-size: 16px; padding: 0 20px; margin: 8px 0; }
+.tb-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: tbpulse 1.2s ease-in-out infinite; }
+@keyframes tbpulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .tb-dot { animation: none; } }
+.tb-mini { display: grid; gap: 8px; }
+.tb-cmp { padding: 12px 0; display: grid; gap: 8px; }
+.tb-cmp p { font-size: 14px; line-height: 1.6; margin: 0; }
+.tb-lead { min-width: 0; }   /* 작은 칸 — 파트 요약 해설의 첫 그림 + 해석 (열자마자 보이게) */
+.tb-lead .er { font-size: 15px; }
+.tb-cell .tb-sec { margin: 0; }
+.tb-cell .tb-sec > summary { flex-wrap: wrap; }
+.tb-cell .tb-eye { width: 100%; }
+.tb-send { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.tb-ok { color: var(--tb-ok); }
+.tb-ed { display: grid; gap: 12px; padding: 16px; margin: 0 0 16px; border: 1px solid var(--accent); border-radius: 14px; background: var(--surface); }
+.tb-ed .tb-over { color: var(--tb-warn); }
+.tb-ed label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+.tb-in { font: inherit; font-size: 16px; font-weight: 400; line-height: 1.6; width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+textarea.tb-in { resize: vertical; min-height: 0; }
+@media (max-width: 640px) {
+  .tb-doc { padding: 16px 12px 12px; }
+  .tb-body, .tb-part { padding-left: 12px; padding-right: 12px; }
+  .tb-h3 { font-size: 18px; margin-top: 24px; }
+  .tb-h4 { padding-left: 8px; }
+  .tb-tc { min-height: 44px; }
+  .tb-tk { max-width: 96%; }
+  .tb-sec > summary { min-height: 52px; padding: 12px; }
+}
+
+
+/* 설명을 GPT 대화처럼 — explain-rich.js(ER.block)가 그린 것. 광고 실습 · 강의 실습 공통. 어느 칸이든 폭 100% 안에서만(390 폭 가로 밀림 없음) */
+.er { --er-line: var(--line, var(--g-line, #dadfd3)); --er-mut: var(--muted, var(--g-mut, #5e665b)); --er-ink: var(--ink, var(--g-fg, #1c211b));
+  --er-card: var(--surface, var(--g-card, #fff)); --er-acc: var(--accent, var(--g-acc, #2e5a4c)); --er-acc-ink: var(--accent-ink, var(--g-acc-ink, #fff));
+  --er-sunk: color-mix(in srgb, var(--er-ink) 5%, var(--er-card));
+  display: block; min-width: 0; max-width: 100%; font-size: 16px; line-height: 1.7; color: var(--er-ink); overflow-wrap: anywhere; word-break: keep-all; }
+/* 문단 사이 12px — 기본 여백 지우기는 :where 로 점수를 낮춰 아래 「> * + *」가 이기게 (예전 「.er p { margin: 0 }」가 이겨 문단 간격이 0px였다 · 2026-12-18 검수).
+   .prose(광고 교과서 grid gap) · 앱의 p{margin:0} 보다도 이 규칙이 뒤 · 같은 점수라 이긴다 */
+.er :where(p, ul, ol, figure, blockquote, pre, h4, h5, dl, table) { margin-block: 0; }
+.er > * + *, .er.prose > * + *, .er blockquote > * + *, .er .er-ans > * + * { margin-top: 12px; }   /* .er.prose — 광고 「.prose ul { margin: 0 }」보다 높게 */
+.er .er-co > * + * { margin-top: 8px; }
+.er.prose > hr { margin-block: 20px; }
+.er h4.er-h { margin: 22px 0 0; font-size: 18px; line-height: 1.4; font-weight: 700; padding: 0; border: 0; }
+.er h5.er-h5 { margin: 16px 0 0; font-size: 16px; line-height: 1.45; font-weight: 700; }
+.er > h4.er-h:first-child, .er > h5.er-h5:first-child { margin-top: 0; }
+.er h4.er-h + *, .er h5.er-h5 + * { margin-top: 6px; }
+.er .lab { font-weight: 700; margin-top: 16px; }
+.er .er-meta { font-size: 14px; color: var(--er-mut); }
+.er :where(ul, ol) { padding-left: 22px; }
+.er li + li { margin-top: 4px; }
+.er li > ul { margin-top: 4px; }
+.er hr { border: 0; border-top: 1px solid var(--er-line); margin-block: 20px; }
+.er blockquote { margin-inline: 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--er-line); color: var(--er-mut); }
+.er a { color: var(--er-acc); }
+.er .er-mk { background: color-mix(in srgb, #f5d547 45%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+.er .er-code { max-width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--er-sunk); font-size: 14px; overflow-x: auto; white-space: pre; }
+.er .er-co { border-radius: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--er-acc) 7%, var(--er-card)); }
+.er .er-coh { font-size: 14px; font-weight: 700; color: var(--er-acc); }
+.er .er-ans summary { cursor: pointer; color: var(--er-acc); min-height: 44px; display: flex; align-items: center; }
+.er figure { margin-inline: 0; margin-bottom: 0; min-width: 0; }
+.er .er-cap { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--er-mut); }
+
+/* 표 — 얇은 가로선만 (GPT 표처럼). 칸이 4개 넘으면 표 안에서만 옆으로 밀기 */
+.er .er-tw { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.er .er-tw:focus-visible { outline: 2px solid var(--er-acc); outline-offset: 2px; }
+.er table.er-t { width: 100%; min-width: 0; border-collapse: collapse; border: 0; font-size: 15px; line-height: 1.5; background: none; }
+.er .er-tw.wide table.er-t { min-width: 520px; }
+.er table.er-t th, .er table.er-t td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border: 0; border-bottom: 1px solid var(--er-line); background: none; width: auto; color: inherit; font-size: inherit; }
+.er table.er-t th { font-weight: 700; border-bottom-color: color-mix(in srgb, var(--er-ink) 30%, transparent); }
+.er table.er-t tr:last-child td { border-bottom: 0; }
+
+/* 흐름 — 단계 · 갈래가 합쳐지는 도식 */
+.er .er-flow { border: 1px solid var(--er-line); border-radius: 16px; padding: 14px; background: var(--er-card); }
+.er .er-row { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 10px; }
+.er .er-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; min-height: 48px; padding: 10px 12px;
+  border-radius: 12px; border: 1px solid var(--er-line); background: var(--er-card); line-height: 1.4; }
+.er .er-box b { font-size: 16px; font-weight: 700; }
+.er .er-box small { font-size: 13px; color: var(--er-mut); }
+.er .er-box.in { background: var(--er-sunk); border-color: transparent; }
+.er .er-box.hot { border: 1.5px solid #d08a2e; }
+.er .er-box.end { background: var(--er-acc); border-color: var(--er-acc); color: var(--er-acc-ink); }
+.er .er-box.end b, .er .er-steps li:last-child span b { color: inherit; }
+.er .er-box.end small { color: inherit; opacity: .85; }
+.er .er-ic { font-size: 22px; line-height: 1.2; }
+.er .er-ar { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 10px; text-align: center; color: var(--er-mut); font-size: 15px; line-height: 1; padding: 6px 0; }
+
+/* 짧은 단계 줄 — 칸 → 칸 → 칸, 좁으면 다음 줄로 */
+.er .er-steps { list-style: none; padding: 0; display: flex; flex-wrap: wrap; align-items: center; row-gap: 8px; }
+.er .er-steps li { margin: 0; display: inline-flex; align-items: center; }
+.er .er-steps li span { padding: 6px 12px; border-radius: 99px; background: var(--er-sunk); font-size: 15px; line-height: 1.35; }
+.er .er-steps li:last-child span { background: var(--er-acc); color: var(--er-acc-ink); font-weight: 700; }
+.er .er-steps li:not(:last-child)::after { content: "→"; color: var(--er-mut); padding: 0 6px; }
+/* 아이콘 목록 — 아이콘 · 제목 · 작은 부제 · 짧은 설명 */
+.er .er-cards { border: 1px solid var(--er-line); border-radius: 16px; padding: 4px 14px; background: var(--er-card); }
+.er .er-cards ul { list-style: none; margin: 0; padding: 0; }
+.er .er-cards li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 12px 0; margin: 0; }
+.er .er-cards li + li { border-top: 1px solid var(--er-line); }
+.er .er-cards li:not(:has(.er-ic)) { grid-template-columns: minmax(0, 1fr); }
+.er .er-cards b { display: block; font-size: 17px; line-height: 1.4; }
+.er .er-cards small { display: block; font-size: 13px; color: var(--er-mut); margin-top: 2px; }
+.er .er-cards p { margin-top: 4px; }
+
+/* 숫자 타일 */
+.er .er-sg { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.er .er-st { border: 1px solid var(--er-line); border-radius: 14px; padding: 12px 14px; background: var(--er-card); min-width: 0; }
+.er .er-st span { display: block; font-size: 14px; color: var(--er-mut); }
+.er .er-st b { display: block; font-size: 30px; line-height: 1.2; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; overflow-wrap: normal; word-break: keep-all; }
+.er .er-st small { display: block; font-size: 13px; color: var(--er-mut); }
+
+/* 막대 — 같은 단위만. 이름 | 막대 | 값 */
+.er .er-bars .er-bh { font-weight: 700; margin: 12px 0 4px; }
+.er .er-bars .er-bh:first-child { margin-top: 0; }
+.er .er-bars ul { list-style: none; margin: 0; padding: 0; }
+/* 값의 글자 수와 무관하게 같은 도표의 모든 행이 한 눈금을 쓴다. */
+.er .er-bars li { display: grid; grid-template-columns: 32% minmax(0, 1fr) min(28%, 8rem); align-items: center; gap: 10px; margin: 0; padding: 3px 0; font-size: 15px; line-height: 1.4; }
+.er .er-bb { height: 14px; display: block; }
+.er .er-bb { border-bottom: 1px solid var(--er-line); }   /* 0 · 못 읽는 값도 줄은 남는다 — 바닥선만 */
+.er .er-bb i { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--er-ink) 45%, var(--er-card)); }
+.er .er-bb.neg i { background: repeating-linear-gradient(135deg, #c0533a 0 4px, color-mix(in srgb, #c0533a 55%, var(--er-card)) 4px 8px); }
+.er .er-bb.na { border-bottom-style: dashed; }
+.er .er-bars li.hot .er-bb i { background: var(--er-acc); }
+.er .er-bv { font-variant-numeric: tabular-nums; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+
+/* 사진 — 결과 폴더 캡처만. 한 장 + 옆 짧은 설명 · 여러 장 가로 묶음 · 썸네일 목록 */
+.er .er-ph { position: relative; display: block; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--er-sunk); cursor: zoom-in; width: 100%; }
+.er .er-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.er .er-pv { position: absolute; inset: auto 8px 8px auto; background: rgb(0 0 0 / .6); color: #fff; border-radius: 99px; padding: 2px 8px; font-size: 12px; }
+.er .er-one .er-ph { aspect-ratio: 16 / 10; }
+.er .er-side { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 14px; align-items: start; }
+.er .er-side .er-ph { aspect-ratio: 4 / 3; }
+.er .er-side figcaption b { display: block; font-size: 17px; line-height: 1.4; margin-bottom: 2px; }
+.er .er-gal ul { list-style: none; margin: 0; padding: 0 0 4px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.er .er-gal li { flex: 0 0 min(72%, 300px); scroll-snap-align: start; margin: 0; }
+.er .er-gal .er-ph { aspect-ratio: 4 / 3; }
+.er .er-plist ul { list-style: none; margin: 0; padding: 0; }
+.er .er-plist li { display: grid; grid-template-columns: minmax(0, 36%) minmax(0, 1fr); gap: 14px; padding: 12px 0; margin: 0; align-items: start; }
+.er .er-plist li + li { border-top: 1px solid var(--er-line); }
+.er .er-plist .er-ph { aspect-ratio: 4 / 3; }
+.er .er-plist b { display: block; font-size: 17px; line-height: 1.4; }
+.er .er-plist small { display: block; font-size: 13px; color: var(--er-mut); margin-top: 4px; }
+.er .er-miss { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--er-sunk); font-size: 14px; color: var(--er-mut); min-height: 44px; }
+.er .er-miss small { font-size: 12px; }
+
+/* 출처 — 점선 밑줄 링크 */
+.er .er-src { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; color: var(--er-mut); }
+.er .er-sl { font-size: 12px; font-weight: 700; }
+.er .er-src a { color: var(--er-ink); text-decoration: underline dotted; text-underline-offset: 4px; }
+.er .er-dot { color: var(--er-mut); }
+
+@media (max-width: 480px) {
+  .er h4.er-h { font-size: 17px; }
+  .er .er-flow { padding: 12px 10px; }
+  .er .er-row, .er .er-ar { gap: 6px; }
+  .er .er-box { padding: 8px 6px; }
+  .er .er-box b { font-size: 15px; }
+  .er .er-st b { font-size: 23px; }
+  .er .er-st { padding: 10px 12px; }
+  .er .er-bars li { gap: 8px; font-size: 14px; }
+}
+@media (pointer: coarse) { .er .er-ph { min-height: 44px; } .er a { padding-block: 2px; } }
+
+/* 📘 교과서 한 장 (pw-book.js · 2026-12-24) — 태스크 칸은 접힘 + 요약 한 줄, 읽기는 강의 · 광고 실습 참고서(TB)와 같은 모양 */
+.pwb > summary { cursor: pointer; list-style: none; padding: 12px 16px; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.pwb > summary::-webkit-details-marker { display: none; }
+.pwb > summary::after { content: "▸"; margin-left: auto; color: var(--muted); }
+.pwb[open] > summary::after { content: "▾"; }
+.pwb-in { padding: 0 16px 16px; display: grid; gap: 12px; }
+.pwb-items { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: pwb; }
+.pwb-items li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.pwb-items li p { grid-column: 1; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pwb-items li .btn { grid-column: 2; grid-row: 1 / span 2; }
+.pwb-from { font-size: 12px; font-weight: 700; color: var(--accent); }
+.pwb-paste { display: grid; gap: 6px; }
+.pwb-paste textarea, .pwb-title input { font: inherit; font-size: 16px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.pwb-paste .btn { justify-self: start; }
+.pwb-title { display: grid; gap: 4px; }
+.pwb-go { display: flex; flex-wrap: wrap; gap: 8px; }
+.pwb-list { margin: 0; padding: 0; list-style: none; display: grid; }
+.pwb-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.pwb-list li:first-child { border-top: 0; }
+.pwb-plist { padding: 4px 16px; }
+.pwb-t { font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; }
+.pwb-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.pwb-wait { padding: 16px; display: grid; gap: 8px; }
+.pwb-src > summary { cursor: pointer; padding: 12px 16px; min-height: 48px; display: flex; align-items: center; color: var(--muted); }
+.pwb-s { padding: 8px 16px 12px; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.pwb-s .tx { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+#view-b .tb-doc, #view-b .tb-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+#bbox { max-width: 760px; width: 100%; }   /* 읽는 화면 한 줄 한글 35~45자 (UI·UX 기준 읽는 화면) */
+#view-b .tb-meta { display: none; }   /* 「챕터 0 · …」은 강의 단원용 — 한 장은 아래 nav 의 판 · 문제 수로 */
+.pwb-meta { flex-basis: 100%; }
 #pw-toast { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 14px; font-size: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
 #wt.panel .wt-h h2 { font-size: 16px; }
 </style>
@@ -1429,6 +1727,10 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
 
   <main id="view-t" class="view" hidden>
     <article id="tbox" style="display:grid;gap:12px;min-width:0"><p class="empty">볼트 태스크 읽는 중…</p></article>
+  </main>
+
+  <main id="view-b" class="view" hidden>
+    <article id="bbox" style="display:grid;gap:12px;min-width:0"><p class="empty">교과서 읽는 중…</p></article>
   </main>
 </div>
 <nav id="tabbar" aria-label="화면">
@@ -2576,13 +2878,684 @@ window.WT = (() => {
   return { setup, connect, slot, mount, fill, paint, hid, dirName, links, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX, unsent };
 })();
 
+/* ───────── 설명을 GPT 대화처럼 — 광고 실습 · 강의 실습 공통 (course.html · ad.html 이 끼움 · 2026-12-17 동욱
+   「교과서 설명칸을 지피티대화의 이런 설명처럼 최적화 … 함께 하는 챗에도」 · 「지피티와의 이런대화 방식이 교과서와 함께하는 챗에도 그대로 적용되면 좋겠어」) ─────────
+   · ER.block(마크다운, opt) — 교과서 요약(광고 과 노트 · 강의 위키 요약 · 배운 것) · 같이 하기 답 · 개념 더 설명 답을 같은 모양으로 그린다.
+     결론 먼저 → 소제목 + 짧은 글 → 내용에 맞는 형식 하나(얇은 가로선 표 · 단계·갈래가 합쳐지는 도식 · 아이콘 목록 · 숫자 타일 · 같은 단위 막대 · 사진) → 출처.
+   · 형식 블록(맥 AI 가 답에 쓴다 — 규칙은 ER.RULE 한 곳):
+       ```흐름   한 줄 = 한 단계 · 「 | 」 = 나란한 상자(갈래) · 「제목 :: 작은 설명」 · 앞에 「!」 강조 · 「!!」 결론 · 「캡션: …」
+       ```목록   한 줄 = 「아이콘 제목 :: 작은 부제 :: 짧은 설명」 (부제는 빼도 됨)
+       ```숫자   한 줄 = 「이름 :: 값 :: 단위·조건」 — 핵심 숫자 2~4개
+       ```막대   「# 묶음 이름」 · 「이름 :: 숫자 :: 보이는 값」 · 「주: …」 — 같은 단위만 (가장 큰 값 = 100%)
+       ```사진   한 줄 = 「결과 폴더 파일 이름 :: 제목 :: 설명」 (제목이 없으면 가로 사진 묶음) · 본문 한 줄 ![설명](파일 이름) 도 된다
+       출처: 이름(https://…) · 이름   ← 줄 하나, 점선 밑줄 링크로
+   · 사진은 opt.media(그 과·칸 결과 폴더 미리보기 — WM 목록)에 있는 것만 보인다. 바깥 주소 그림은 불러오지 않고 링크 글로만 (이미지 생성·외부 수집 없음).
+   · ER.mediaNote(media) — AI 에 보낼 「확인된 사진 파일 이름 + 진행.md 맥락」 줄 (같이 하기 · 개념 더 설명 · 참고서 만들기가 같이 쓴다).
+   · 크게 보기는 WM.show(work-media.js) — data-lb.  esc 는 common.js. 시험: node tests/er/run.mjs */
+window.ER = (() => {
+  /* 설명 품질이 먼저, 형식은 이해를 도울 때만 (2026-12-17 동욱 「지피티 챗과 같이 자연스럽고 직관적이고 자세한 설명의 방식을 담고싶어」) */
+  const RULE = [
+    "[설명하는 법 — GPT 대화처럼 자연스럽고 자세하게] 형식 채우기보다 설명 품질이 먼저다.",
+    "- 먼저 읽는다: 동욱이 무엇을 왜 묻는지(질문 의도) · 동욱의 수준(광고·강의를 처음 배우는 1인 사업가, 폰일 수 있음) · 지금 과(칸)와 앞 대화의 맥락.",
+    "- 첫 문단은 궁금한 것의 답 자체다. 인사 · 질문 되풀이 · 「좋은 질문」 같은 말로 시작하지 않는다.",
+    "- 그다음 왜 그런지 · 어떻게 되는지를 쉬운 말로 충분히 푼다. 추상적인 말만 하지 말고 이 과의 실제 상황 · 구체적 사례 · 숫자로 보여 준다(예: 방문 100명 중 2명 결제 = 전환율 2%). 전문용어는 처음 나올 때 괄호로 쉬운 뜻.",
+    "- 길이는 질문이 정한다. 「짧게만」 줄이지도, 정해진 목차를 채우지도 않는다. 내용이 나뉠 때만 「### 소제목」, 문단은 2~4문장.",
+    "- 그림 · 표는 이해를 돕는 그 자리에만, 맞는 것 하나를 고른다(필요 없으면 글만). 넣었으면 바로 아래에 「무엇을 보면 되는지」 해석 한두 문장을 붙인다:",
+    "  · 비교 → 2~3열 마크다운 표(머리줄 + |---| 줄, 칸 글은 짧게).",
+    "  · 과정 · 원인과 결과 · 여러 입력이 합쳐지는 일 → ```흐름 블록: 한 줄이 한 단계, 「 | 」로 나란한 상자(갈래), 「제목 :: 작은 설명」, 앞에 「!」 강조 · 「!!」 결론, 끝에 「캡션: 한 줄」(선택).",
+    "  · 종류 · 선택지 3~5개 → ```목록 블록: 한 줄에 「이모지 하나 제목 :: 작은 부제 :: 짧은 설명」.",
+    "  · 핵심 숫자 2~4개 → ```숫자 블록: 「이름 :: 값 :: 단위·조건」. 같은 단위 값 비교 → ```막대 블록: 「# 묶음 이름」 · 「이름 :: 숫자 :: 보이는 값」 · 「주: 기준」.",
+    "  · 이 과(칸) 결과 폴더에 실제 화면 · 캡처가 있을 때만 → ```사진 블록: 「파일 이름 :: 제목 :: 짧은 설명」(한 장이면 본문 줄 ![설명](파일 이름)). 없는 파일 · 바깥 그림 주소는 쓰지 않는다.",
+    "- 수치로 원인을 물으면 첫 문장부터 확실한 변화와 알 수 없는 원인을 구분한다. 두 기간의 합계만으로는 누가 결제했는지, 추가 방문의 결제 수·구매 의도·이탈 지점을 알 수 없다. 방문 횟수와 사람 수를 바꾸지 않는다. 전환율 변화는 관찰 결과이며 원인을 증명하지 않는다. 가설은 가설로 밝히고 무엇을 비교하면 확인할 수 있는지 한 가지 짚는다. 그림·표 안에도 같은 기준을 지킨다. 예를 들어 두 기간 모두 결제 2건이면 ‘전체 결제 건수의 차이는 0건’이다. ‘늘어난 방문에서 결제 0건’이라는 추론은 계산으로도 쓸 수 없으니 답에서 뺀다. 횟수가 기준이면 전환율은 결제 건수 ÷ 방문 횟수다.",
+    "- 같은 수치를 글·목록·그림으로 거듭 나열하지 않는다. 한 질문에 가장 알맞은 표현을 골라 보여 준 뒤 그 의미를 풀어 준다.",
+    "- 사실 · 가정 · 예시를 섞지 않는다: 확인한 자료는 그대로, 어림은 「가정하면」, 지어낸 예는 「예를 들어」로 밝힌다. 숫자 · 이름은 교과서 · 결과 · 확인한 자료에만 기댄다. 근거가 있으면 끝에 「출처: 이름(https://주소) · 교과서 이 과」 한 줄.",
+    "- 필요할 때만 끝에 「**확인할 곳:** 서비스 이름 › 메뉴 경로」나 「**다음 행동:** …」로 동욱의 일에 잇는다. 복습 문제 · 되묻는 질문을 덧붙이지 않는다(동욱이 요청했을 때만).",
+    "- 후속 질문은 앞 대화를 잇는다: 「그럼」「거기」「그 숫자」가 가리키는 것을 앞 답에서 받고, 새로 물은 부분에만 답한다. 위치만 물으면 경로와 바로 할 일만 두세 문장으로 끝낸다. 맥 AI가 작업하는 경로를 사용자가 보고 있는 화면이나 폴더로 추정하지 않는다. 예) 「방문이 늘었는데 왜 결제는 그대로야?」 다음 「그럼 어디서 봐?」 → 원인 설명은 빼고, 볼 지표(전환율 · 장바구니 이탈)와 확인 경로만.",
+    "- HTML은 쓰지 않는다. 블록 이름은 위 다섯 개(흐름 · 목록 · 숫자 · 막대 · 사진)만 쓴다."
+  ].join("\n");
+
+  const KIND = { flow: "flow", 흐름: "flow", 과정: "flow", 도식: "flow", cards: "cards", 목록: "cards", 항목: "cards",
+    stats: "stats", 숫자: "stats", bars: "bars", 막대: "bars", 그래프: "bars", photos: "photos", 사진: "photos", 캡처: "photos" };
+  const LI = /^(\s*)([-*+•]|\d+[.)])\s+(.*)$/;
+  const IMG = /^!\[([^\]]*)\]\(<?([^)<>]+?)>?\)\s*$/;   // 파일 이름에 빈칸 있어도 됨 (「1 방문 리포트.png」)
+  const SRC = /^\s*(?:\*\*)?(출처|근거|참고 자료)(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*(.+)$/;
+  const ICON = /^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u;
+  const isUrl = u => /^https?:\/\/[^\s"'<>]+$/.test(u);
+  const special = l => /^```/.test(l.trim()) || /^#{1,6}\s/.test(l) || /^\s*\|/.test(l) || /^>/.test(l) || LI.test(l) || /^\s*(-{3,}|\*{3,})\s*$/.test(l) || IMG.test(l.trim()) || SRC.test(l);
+  /* 기존 자료의 「검색 → 클릭 → 구매」 한 줄(3~7칸, 칸마다 짧게)도 흐름 그림으로 — 볼트 글을 고치지 않고 교과서가 바로 좋아지게 */
+  const chain = t => { const P = String(t).replace(/\*\*/g, "").split(/\s+(?:→|->|⇒)\s+/); return P.length >= 3 && P.length <= 7 && P.every(x => x.trim() && x.length <= 24 && !/[.。?!]$/.test(x.trim())) ? P : null; };
+
+  /* 글 안 꾸밈 — `코드` · **굵게** · ==형광펜== · [이름](https 주소) · [[위키|별명]] · ★ */
+  function inl(s) {
+    return String(s == null ? "" : s).split("`").map((p, i) => i % 2 ? "<code>" + esc(p) + "</code>" :
+      esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/==([^=]+?)==/g, '<mark class="er-mk">$1</mark>')
+        .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+        .replace(/★/g, '<span class="star">★</span>')).join("");
+  }
+  const parts = l => String(l).split(/\s*::\s*/).map(x => x.trim());
+  const iconOf = t => { const m = ICON.exec(t); return m ? [m[1], t.slice(m[0].length).trim()] : ["", t]; };
+  const cap = c => c ? `<figcaption class="er-cap">${inl(c)}</figcaption>` : "";
+  const capOf = L => { let c = ""; const rest = L.filter(l => { const m = /^\s*(?:캡션|caption)\s*[:：]\s*(.+)$/i.exec(l) || /^\s*※\s*(.+)$/.exec(l); if (m) { c = m[1]; return false; } return true; }); return [rest, c]; };
+
+  /* 흐름 — 단계 · 갈래가 합쳐지는 도식. 칸 수가 같으면 칸마다 화살표, 다르면(합쳐짐 · 갈라짐) 가운데 하나 */
+  function flow(L) {
+    let [rest, c] = capOf(L);
+    rest = rest.map(l => l.trim().replace(/^(?:[-*•]|\d+[.)]|[→↓⇣])\s*/, "")).filter(Boolean);
+    if (rest.length === 1 && / → /.test(rest[0]) && !/\|/.test(rest[0])) rest = rest[0].split(/\s*→\s*/);
+    const rows = rest.map(l => l.split(/\s+[|｜]\s+|\s*[|｜]\s*/).map(x => x.trim()).filter(Boolean)).filter(r => r.length);
+    if (!rows.length) return "";
+    const box = (t, first) => {
+      let k = "";
+      if (/^!!/.test(t)) { k = " end"; t = t.slice(2).trim(); } else if (/^!/.test(t)) { k = " hot"; t = t.slice(1).trim(); }
+      const [ic, rest2] = iconOf(t), [h, ...sub] = parts(rest2);
+      return `<div class="er-box${k}${first && !k ? " in" : ""}">${ic ? `<span class="er-ic" aria-hidden="true">${esc(ic)}</span>` : ""}<b>${inl(h)}</b>${sub.length ? `<small>${inl(sub.join(" · "))}</small>` : ""}</div>`;
+    };
+    let h = "";
+    rows.forEach((r, i) => {
+      if (i) { const a = rows[i - 1].length, b = r.length, n = a === b && a > 1 && a <= 3 ? a : 1;
+        h += `<div class="er-ar" aria-hidden="true" style="--n:${n}">${"<span>↓</span>".repeat(n)}</div>`; }
+      h += `<div class="er-row" style="--n:${Math.min(r.length, 3)}">${r.map(t => box(t, i === 0 && r.length > 1)).join("")}</div>`;
+    });
+    return `<figure class="er-flow" aria-label="흐름 그림 · ${rows.length}단계">${h}${cap(c)}</figure>`;
+  }
+  /* 짧은 단계 줄 — 「검색 → 클릭 → 구매」를 옆으로 이어지는 칸으로 (폰에서는 줄바꿈) */
+  const steps = P => `<ol class="er-steps" aria-label="순서 ${P.length}단계">${P.map(x => `<li><span>${inl(x.trim())}</span></li>`).join("")}</ol>`;
+  /* 아이콘 목록 — 아이콘 · 제목 · 작은 부제 · 짧은 설명 */
+  function cards(L) {
+    const [rest, c] = capOf(L), it = rest.map(l => l.trim().replace(/^(?:[-*•]|\d+[.)])\s*/, "")).filter(Boolean);
+    if (!it.length) return "";
+    return `<figure class="er-cards"><ul>${it.map(l => { const [ic, t] = iconOf(l), p = parts(t), sub = p.length >= 3 ? p[1] : "", d = p.length >= 3 ? p.slice(2).join(" · ") : p[1] || "";
+      return `<li>${ic ? `<span class="er-ic" aria-hidden="true">${esc(ic)}</span>` : ""}<div><b>${inl(p[0])}</b>${sub ? `<small>${inl(sub)}</small>` : ""}${d ? `<p>${inl(d)}</p>` : ""}</div></li>`; }).join("")}</ul>${cap(c)}</figure>`;
+  }
+  /* 숫자 타일 — 이름 · 큰 값 · 단위·조건 */
+  function stats(L) {
+    const [rest, c] = capOf(L), it = rest.map(l => parts(l.trim().replace(/^(?:[-*•])\s*/, ""))).filter(p => p[0] && p[1]);
+    if (!it.length) return "";
+    return `<figure class="er-stats"><div class="er-sg">${it.map(p => `<div class="er-st"><span>${inl(p[0])}</span><b>${inl(p[1])}</b>${p[2] ? `<small>${inl(p.slice(2).join(" · "))}</small>` : ""}</div>`).join("")}</div>${cap(c)}</figure>`;
+  }
+  /* 막대 — 같은 단위만. 블록 안 가장 큰 |값| = 100%. 글(값)은 늘 원래 쓴 그대로 보인다 — 막대는 꾸밈(aria-hidden)
+     0 = 막대 없음(빈 칸) · 모두 0 이어도 줄과 값은 남는다 · 음수 = 다른 색 막대 + 원값 · 숫자로 못 읽는 값 = 막대 없이 원값만 (2026-12-18 검수) */
+  const num = x => { const t = String(x == null ? "" : x).replace(/[−–]/g, "-").replace(/,/g, "").trim(), m = /-?\d+(?:\.\d+)?/.exec(t); return m ? parseFloat(m[0]) : NaN; };
+  function bars(L) {
+    const [rest, c] = capOf(L), G = []; let note = "", g = null;
+    rest.forEach(l => {
+      l = l.trim(); if (!l) return;
+      const hd = /^#{1,6}\s+(.+)$/.exec(l), nt = /^\s*(?:주|기준|단위)\s*[:：]\s*(.+)$/.exec(l);
+      if (hd) { g = { h: hd[1], R: [] }; G.push(g); return; }
+      if (nt) { note += (note ? " · " : "") + nt[1]; return; }
+      const p = parts(l.replace(/^(?:[-*•])\s*/, ""));
+      if (!p[0] || p.length < 2) return;
+      const v = num(p[1]);
+      if (!g) { g = { h: "", R: [] }; G.push(g); }
+      let k = p[0], hot = false; if (/^!/.test(k)) { hot = true; k = k.replace(/^!+\s*/, ""); }
+      g.R.push({ k, v, s: p[2] || p[1], hot });
+    });
+    const R = G.flatMap(x => x.R); if (!R.length) return "";
+    const max = Math.max(0, ...R.filter(r => isFinite(r.v)).map(r => Math.abs(r.v)));
+    const bar = r => !isFinite(r.v) ? '<span class="er-bb na" aria-hidden="true"></span>'
+      : `<span class="er-bb${r.v < 0 ? " neg" : ""}" aria-hidden="true">${r.v && max ? `<i style="width:${Math.max(1.5, Math.abs(r.v) / max * 100).toFixed(1)}%"></i>` : ""}</span>`;
+    return `<figure class="er-bars">${G.filter(x => x.R.length).map(x => `${x.h ? `<p class="er-bh">${inl(x.h)}</p>` : ""}<ul>${x.R.map(r =>
+      `<li${r.hot ? ' class="hot"' : ""}><span class="er-bk">${inl(r.k)}</span>${bar(r)}<span class="er-bv">${inl(r.s)}</span></li>`).join("")}</ul>`).join("")}${note || c ? `<figcaption class="er-cap">${inl([note, c].filter(Boolean).join(" · "))}</figcaption>` : ""}</figure>`;
+  }
+  /* 사진 — 결과 폴더 미리보기(opt.media)에 있는 것만. 못 찾으면 이름 글만, 바깥 주소는 링크 글로만 */
+  function finder(media) {
+    const L = (typeof media === "function" ? media() : media) || [];
+    return f => {
+      f = String(f || "").trim().replace(/^\.?\//, ""); if (!f || isUrl(f)) return null;
+      const n = f.split("/").pop(), nm = i => (window.WM ? WM.nameOf(i) : i.n || "");
+      return L.find(m => m.p === f) || L.find(m => String(m.p || "").endsWith("/" + f)) || L.find(m => String(m.p || "").split("/").pop() === n) || L.find(m => nm(m) === f) || null;
+    };
+  }
+  function photo(i, alt, lk, all) {
+    if (!i || !i.url) return null;
+    const n = all.push(i) - 1, nm = window.WM ? WM.nameOf(i) : i.n || "";   // lk 가 비면 block() 이 다 그린 뒤 사진 목록으로 정한 열쇠로 바꾼다
+    return `<button type="button" class="er-ph" data-lb="${esc(lk)}|${n}" aria-label="${esc((alt || nm) + " 크게 보기")}"><img src="${esc(i.url)}" alt="${esc(alt || nm)}" loading="lazy" decoding="async">${i.k === "vid" ? '<span class="er-pv" aria-hidden="true">▶</span>' : ""}</button>`;
+  }
+  const missing = (f, alt) => isUrl(f) ? `<a class="er-miss" href="${esc(f)}" target="_blank" rel="noopener">🔗 ${esc(alt || "바깥 자료 열기")}</a>`
+    : `<span class="er-miss">🖼 ${esc(alt || f)} <small>· 결과 폴더에 아직 없어요</small></span>`;
+  function photos(L, o, st) {
+    const [rest, c] = capOf(L), it = rest.map(l => parts(l.trim().replace(/^(?:[-*•]|\d+[.)])\s*/, ""))).filter(p => p[0]);
+    if (!it.length) return "";
+    const list = it.some(p => p.length > 1);
+    const rows = it.map(p => { const i = st.find(p[0]), ph = photo(i, p[1] || "", st.lk, st.all) || missing(p[0], p[1]);
+      return list ? `<li>${ph}<div>${p[1] ? `<b>${inl(p[1])}</b>` : ""}${p[2] ? `<p>${inl(p[2])}</p>` : ""}${p[3] ? `<small>${inl(p.slice(3).join(" · "))}</small>` : ""}</div></li>` : `<li>${ph}</li>`; }).join("");
+    return `<figure class="${list ? "er-plist" : "er-gal"}"><ul>${rows}</ul>${cap(c)}</figure>`;
+  }
+  /* 출처 줄 — 「이름(https://…)」 · [이름](주소) · 이름 → 점선 밑줄 링크 · 글 */
+  function sources(s) {
+    const L = String(s).split(/\s+·\s+|\s*,\s+|\s*;\s*/).map(x => x.trim()).filter(Boolean);
+    return `<p class="er-src"><span class="er-sl">출처</span>${L.map(x => {
+      let m = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(x) || /^(.+?)\s*[(（](https?:\/\/[^)）\s]+)[)）]$/.exec(x);
+      if (m) return `<a href="${esc(m[2])}" target="_blank" rel="noopener">${esc(m[1])}</a>`;
+      if (isUrl(x)) { let host = x; try { host = new URL(x).hostname.replace(/^www\./, ""); } catch (e) { /* 주소 모양만 맞고 못 읽으면 그대로 */ } return `<a href="${esc(x)}" target="_blank" rel="noopener">${esc(host)}</a>`; }
+      return `<span>${inl(x)}</span>`;
+    }).join('<span class="er-dot" aria-hidden="true">·</span>')}</p>`;
+  }
+  const BOX = { 목표: "🎯 학습 목표", 핵심: "★ 핵심", 예시: "예시", 주의: "⚠ 주의", 팁: "💡 팁" };
+  function quote(q, o, st) {
+    const m = /^\[!([^\]]+)\]\s*(.*)$/.exec(q[0] || "");
+    if (!m) return `<blockquote>${body(q, o, st)}</blockquote>`;
+    const t = m[1].trim(), rest = q.slice(1);
+    if (t === "정답") return `<details class="er-ans"><summary>정답과 해설 보기</summary><p><b>정답</b> ${inl(m[2])}</p>${body(rest, o, st)}</details>`;
+    return `<div class="er-co"><p class="er-coh">${esc(BOX[t] || t)}</p>${m[2] ? `<p>${inl(m[2])}</p>` : ""}${body(rest, o, st)}</div>`;
+  }
+  function table(rows) {
+    const R = [], hd = rows.length > 1 && /^\s*\|?[\s:|-]+\|?\s*$/.test(rows[1]) && /-/.test(rows[1]);
+    rows.forEach((r, k) => { if (/^\s*\|?[\s:|-]+\|?\s*$/.test(r) && /-/.test(r)) return; R.push(r.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"))); });
+    if (!R.length) return "";
+    const head = hd ? R.shift() : null, n = Math.max(...R.concat(head ? [head] : []).map(r => r.length));
+    return `<div class="er-tw${n >= 4 ? " wide" : ""}" tabindex="0" role="region" aria-label="표"><table class="er-t">${head ? `<thead><tr>${head.map(c => `<th scope="col">${inl(c)}</th>`).join("")}</tr></thead>` : ""}<tbody>${R.map(r => `<tr>${r.map(c => `<td>${inl(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+  function body(L, o, st) {
+    const out = []; let i = 0;
+    while (i < L.length) {
+      const l = L[i], t = l.trim();
+      if (!t) { i++; continue; }
+      let m;
+      if (/^```/.test(t)) {
+        const lang = t.slice(3).trim().split(/\s/)[0].toLowerCase(), b = []; i++;
+        while (i < L.length && !/^```/.test(L[i].trim())) b.push(L[i++]);
+        i++;
+        const k = KIND[lang], h = k === "flow" ? flow(b) : k === "cards" ? cards(b) : k === "stats" ? stats(b) : k === "bars" ? bars(b) : k === "photos" ? photos(b, o, st) : "";
+        out.push(h || (k ? "" : `<pre class="er-code"><code>${esc(b.join("\n"))}</code></pre>`));
+        continue;
+      }
+      if ((m = /^(#{1,6})\s+(.*)$/.exec(l))) { out.push(m[1].length <= 3 ? `<h4 class="er-h">${inl(m[2])}</h4>` : `<h5 class="er-h5">${inl(m[2])}</h5>`); i++; continue; }
+      if (/^\s*\|/.test(l)) { const rows = []; while (i < L.length && /^\s*\|/.test(L[i])) rows.push(L[i++]); out.push(table(rows)); continue; }
+      if (/^>/.test(l)) { const q = []; while (i < L.length && /^>/.test(L[i])) q.push(L[i++].replace(/^>\s?/, "")); out.push(quote(q, o, st)); continue; }
+      if ((m = SRC.exec(l))) { out.push(sources(m[2].replace(/\*\*$/, ""))); i++; continue; }
+      if (IMG.test(t)) {   // 사진 줄 — 한 장 + 다음 문단은 「옆 짧은 설명」, 여러 장은 가로 묶음
+        const P = []; while (i < L.length && IMG.test(L[i].trim())) { const x = IMG.exec(L[i].trim()); P.push([x[2], x[1]]); i++; }
+        if (P.length === 1) {
+          const ph = photo(st.find(P[0][0]), P[0][1], st.lk, st.all);
+          let j = i; while (j < L.length && !L[j].trim()) j++;
+          if (ph && j < L.length && !special(L[j])) { const para = []; i = j; while (i < L.length && L[i].trim() && !special(L[i])) para.push(L[i++].trim());
+            out.push(`<figure class="er-side">${ph}<figcaption>${P[0][1] ? `<b>${inl(P[0][1])}</b>` : ""}<p>${para.map(inl).join("<br>")}</p></figcaption></figure>`); }
+          else out.push(ph ? `<figure class="er-one">${ph}${cap(P[0][1])}</figure>` : missing(P[0][0], P[0][1]));
+        } else out.push(`<figure class="er-gal"><ul>${P.map(p => `<li>${photo(st.find(p[0]), p[1], st.lk, st.all) || missing(p[0], p[1])}</li>`).join("")}</ul></figure>`);
+        continue;
+      }
+      if (LI.test(l)) {
+        const ord = /^\d/.exec(LI.exec(l)[2]), it = [];
+        for (; i < L.length && (LI.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && it.length)); i++) {
+          const x = LI.exec(L[i]); if (!x) { it[it.length - 1].t += " " + L[i].trim(); continue; }
+          if (x[1].length >= 2 && it.length) it[it.length - 1].sub.push(x[3]); else it.push({ t: x[3], sub: [] });
+        }
+        const tag = ord ? "ol" : "ul", s0 = ord ? parseInt(LI.exec(l)[2], 10) : 1;
+        out.push(`<${tag}${s0 > 1 ? ` start="${s0}"` : ""}>${it.map(x => `<li>${inl(x.t)}${x.sub.length ? `<ul>${x.sub.map(y => `<li>${inl(y)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</${tag}>`);
+        continue;
+      }
+      if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+      const para = []; while (i < L.length && L[i].trim() && !special(L[i])) para.push(L[i++].trim());
+      const one = para.join(" ");
+      if (para.length === 1 && chain(one)) { out.push(steps(chain(one))); continue; }
+      if (/^\*\*[^*]+\*\*$/.test(one)) out.push(`<p class="lab">${inl(one.replace(/^\*\*|\*\*$/g, ""))}</p>`);   // 굵은 글 한 줄 = 작은 머리말
+      else if (/^_[^_].*_$/.test(one) || /^\*[^*].*[^*]\*$/.test(one)) out.push(`<p class="er-meta">${inl(one.slice(1, -1))}</p>`);   // 기울임 한 줄 = 작은 회색 덧말(날짜 · 기준)
+      else out.push(`<p>${para.map(inl).join("<br>")}</p>`);
+    }
+    return out.join("");
+  }
+  /* 크게 보기 목록 열쇠 — 다시 그릴 때마다 새 열쇠를 만들면 WM.lists 가 끝없이 쌓인다(2026-12-18 검수).
+     열쇠를 안 주면 사진 주소 목록으로 정한다(같은 사진 = 같은 열쇠) · 그렇게 만든 열쇠는 80개까지, 화면에 없는 오래된 것부터 지운다 */
+  const PH = "\u2063ERLK\u2063", MADE = [];
+  const hash = s => { let h = 5381; for (let k = 0; k < s.length; k++) h = (h * 33 + s.charCodeAt(k)) >>> 0; return h.toString(36); };
+  function keep(lk) {
+    const at = MADE.indexOf(lk); if (at >= 0) MADE.splice(at, 1); MADE.push(lk);
+    for (let k = 0; MADE.length > 80 && k < MADE.length - 1;) {
+      const old = MADE[k], on = typeof document !== "undefined" && document.querySelector && document.querySelector('[data-lb^="' + old.replace(/["\\]/g, "") + '|"]');
+      if (on) { k++; continue; }
+      MADE.splice(k, 1); if (window.WM) delete WM.lists[old];
+    }
+  }
+  /* opt: cls 감싸는 칸 이름(광고 교과서는 prose) · media 그 자리 결과 폴더 미리보기(배열이나 함수) · key 크게 보기 목록 이름 ·
+     list 같은 열쇠로 여러 번 부를 때 함께 쌓을 배열(참고서 한 칸 안 여러 사진 줄 — textbook.js) */
+  function block(src, o) {
+    o = o || {};
+    const st = { find: finder(o.media), all: o.list || [], lk: o.key || PH };
+    let h = body(String(src || "").replace(/\r/g, "").split("\n"), o, st);
+    if (st.all.length) {
+      if (!o.key) { st.lk = "er:" + hash(st.all.map(i => i.url || i.p || "").join("|")); h = h.split(PH).join(st.lk); keep(st.lk); }
+      if (window.WM) WM.lists[st.lk] = st.all;
+    }
+    return `<div class="er${o.cls ? " " + o.cls : ""}">${h}</div>`;
+  }
+  /* AI 입력용 — 이 자리 결과 폴더에 실제로 있는 사진 · 영상 파일 이름과 맥락(진행.md 에서 그 파일을 적은 줄). 없으면 「없음」 — 지어낸 파일 이름을 막는다 */
+  function mediaNote(media, max) {
+    const L = (typeof media === "function" ? media() : media) || [], log = window.WM ? L.filter(WM.isLog) : [];
+    const pics = L.filter(i => i && i.url && (i.k === "img" || i.k === "vid")).slice(-(max || 12));
+    if (!pics.length) return "- 이 자리 결과 폴더에 확인된 사진 · 캡처가 아직 없다 → ```사진 블록 · ![설명](파일) 줄을 쓰지 않는다.";
+    const lines = log.flatMap(g => String(g.x || g.t || "").split("\n"));
+    return "- 이 자리 결과 폴더에 확인된 사진 · 캡처 (```사진 블록 · ![설명](파일 이름)에는 아래 파일 이름만 그대로 쓴다 — 없는 이름 · 바깥 주소는 안 보인다):\n" + pics.map(i => {
+      const f = String(i.p || "").split("/").pop(), ctx = (lines.find(l => f && l.indexOf(f) >= 0) || "").replace(/^\s*[-*•]\s*/, "").trim().slice(0, 180);
+      return "  · 「" + f + "」" + (i.k === "vid" ? " (영상)" : "") + (ctx ? " — 진행.md: " + ctx : "");
+    }).join("\n");
+  }
+  const kind = lang => KIND[String(lang || "").trim().split(/\s/)[0].toLowerCase()] || "";
+  const isSource = l => SRC.test(l);
+  const IMG_LINE = l => IMG.test(String(l || "").trim());
+  return { RULE, block, inl, kind, isSource, chain, mediaNote, isImg: IMG_LINE };
+})();
+
+/* ───────── 📘 참고서 — 강의 실습 · 광고 실습 공통 (course.html · ad.html 이 끼움 · 2026-12-07 동욱
+   「정말 중고등학교 참고서 수준을 원했는데 … 각 단원의 요약과 해설이 잘 설명되야 … 버튼으로 제대로 생성하게」
+   · 「파트의 요약 해설 챕터의 요약해설이 다 있어야지. 실습은 그중 어느 부분을 하는 거고 그걸 바로 펼쳐서 보고 공부하고 학습앱에 넘길 수 있게 …
+     학습앱에 통째로 보내기보다는 어느 정도 첨삭해서 보낼 수 있게」) ─────────
+   · 단원(강의 Part 하나 · 광고 과 하나)마다 문서 하나. 정본은 볼트 `4_Outputs/<앱>/교과서/…md` (모양 = 볼트 `4_Outputs/강의 실습 앱/참고서 틀.md`).
+     맥 `textbook_gen.py` 가 tb.page/<id> {app, key, unit, md, at, path, chars} 로 올린다. 앱은 읽어서 그리기만 한다.
+   · 「📘 참고서 만들기」 = tb.req/<id> {app, key, status "대기", …원본 찾는 데 쓰는 값} → 맥이 「만드는 중」(step · n · started) → 「끝」/「오류」(msg).
+   · 그리는 모양: 파트 요약 해설(늘 펼침) → 챕터마다 접는 칸(「## CH01-04 …」 — 챕터 요약 · 해설 · ★ 핵심 · 따라 하기) → 용어 · 한눈에 · 확인 문제(정답 접힘) · 내 일에.
+   · 실습 칸 → 그 칸이 하는 챕터만 펼쳐 보이기(chapterFor — 칸 코드 · 차시 코드 · 제목으로 찾는다).
+   · 📒 학습 앱에 보내기 = 챕터마다 편집 칸(제목 · 외울 흐름 · 떠올리기)을 고친 뒤 보낸다 → pl.edit/<id> kind learn-in (to-vocab.js 와 같은 길 —
+     맥 learn_app.apply_learn_in 이 러닝 노트 「체화」 탭에 「대기」로 넣는다).
+   · ✏ 챗으로 고치기 = 단원 맨 위 대화 칸 · 챕터마다 「✏ 이 챕터 고치기」 → tb.edit/<id> {status "대기", say, scope(챕터 코드), turns}
+     → 맥 textbook_gen.edit 가 참고서 틀을 지키며 볼트 md 를 고치고 turns 에 답 한 줄 (2026-12-07 동욱 「챗으로 교과서를 수정할수 있게」). 「↶ 되돌리기」 = undo.
+   · 강조: **굵게** · ==형광펜== (참고서 틀 「줄글과 줄 세우기」).
+   · 사진: 본문 줄 ![설명](파일 이름) · ```사진 블록은 opt.media(그 과 · 그 Part 칸들의 결과 폴더 미리보기 — 배열이나 함수)에 실제로 있는 파일만 보이고 누르면 크게(WM.show).
+     크게 보기 목록 열쇠는 「tb|<id>|<칸 번호>」 하나 — 다시 그려도 쌓이지 않는다. 만들기 · 고치기 요청에도 그 파일 이름 · 맥락(images)을 실어 맥 AI 가 확인된 파일만 쓴다 (2026-12-18).
+   id = 강의 "course-<강의 id>-<p Part 번호 | ch 차시 | all>" · 광고 "ad-<과 번호>". */
+var TB = (function () {
+  var db = null, onChange = function () {};
+  var PAGE = {}, REQ = {}, EDT = {}, CHAT = {}, ON = {}, INFO = {}, PARSED = {}, OPEN = {}, DRAFT = {}, FOCUSED = "", MEDIA = {}, CUR = null;
+  var FIXED = ["파트 요약 해설", "용어 풀이", "한눈에 정리", "확인 문제", "내 일에 옮기기"];
+  var LEARN = LN.LEARN, MAX_FLOW = LN.MAX_FLOW;
+  var SENT = (function () { try { return JSON.parse(lsGet("tb.sent") || "{}") || {}; } catch (e) { return {}; } })();
+
+  function init(d, cb) { db = d; if (cb) onChange = cb; Object.keys(ON).forEach(function (id) { delete ON[id]; watch(id); }); }
+  function watch(id) {
+    if (!db || ON[id]) return; ON[id] = true;
+    db.doc("tb.page/" + id).onSnapshot(function (s) { PAGE[id] = s.exists ? s.data() : null; onChange(id); }, function () {});
+    db.doc("tb.req/" + id).onSnapshot(function (s) { REQ[id] = s.exists ? s.data() : null; onChange(id); }, function () {});
+    db.doc("tb.edit/" + id).onSnapshot(function (s) { EDT[id] = s.exists ? s.data() : null; onChange(id); }, function () {});
+  }
+  function has(id) { return !!(PAGE[id] && PAGE[id].md); }
+  function busy(id) { var r = REQ[id]; return !!(r && (r.status === "대기" || r.status === "만드는 중")); }
+  function sig(id) { var p = PAGE[id], r = REQ[id], e = EDT[id]; return (p ? p.at + p.chars : "-") + "|" + (r ? r.status + (r.step || "") + (r.n || "") + (r.msg || "") : "-") + "|" + (e ? e.status + (e.step || "") + (e.n || "") + (e.turns || []).length : "-") + "|" + pics(id).map(function (i) { return i.p + (i.url || ""); }).join(","); }
+  /* 이 단원 사진 — 앱이 준 결과 폴더 미리보기 중 그림 · 영상만 */
+  function mediaOf(id) { var m = MEDIA[id]; return (typeof m === "function" ? m() : m) || []; }
+  function pics(id) { return mediaOf(id).filter(function (i) { return i && i.url && (i.k === "img" || i.k === "vid"); }); }
+  function setMedia(id, opt) { if (opt && opt.media) MEDIA[id] = opt.media; }
+  /* 만들기 · 고치기 요청에 싣는 사진 목록 — 파일 이름 + 진행.md 맥락 (맥이 볼트에 그 파일이 있는지 다시 보고 쓴다) */
+  function imagesOf(id) {
+    var L = mediaOf(id), lines = L.filter(function (i) { return window.WM && WM.isLog(i); }).map(function (g) { return String(g.x || g.t || ""); }).join("\n").split("\n");
+    return pics(id).slice(-12).map(function (i) {
+      var f = String(i.p || "").split("/").pop(), c = lines.filter(function (l) { return f && l.indexOf(f) >= 0; })[0] || "";
+      return { f: f, p: String(i.p || ""), ctx: c.replace(/^\s*[-*•]\s*/, "").trim().slice(0, 180) };
+    });
+  }
+  /* 칸 하나를 그리는 동안의 사진 맥락 — 같은 칸의 여러 사진 줄이 한 크게 보기 목록(열쇠 하나)을 같이 쓴다 */
+  function inSec(id, k, f) { var prev = CUR; CUR = { media: function () { return mediaOf(id); }, key: "tb|" + id + "|" + k, list: [] }; try { return f(); } finally { if (window.WM && CUR.list.length) WM.lists[CUR.key] = CUR.list; CUR = prev; } }
+  function rich(md) { return CUR ? ER.block(md, { media: CUR.media, key: CUR.key, list: CUR.list }) : ER.block(md); }
+  function editing(id) { var e = EDT[id]; return !!(e && (e.status === "대기" || e.status === "고치는 중")); }
+
+  /* ── 마크다운 → HTML (참고서 틀의 모양만: 머리말 · 문단 · 목록 · 표 · 코드 · > [!상자] · 흐름 · 목록 · 숫자 · 막대 · 출처는 explain-rich.js) ── */
+  function inl(s) {
+    return String(s == null ? "" : s).split("`").map(function (p, i) {
+      if (i % 2) return "<code>" + esc(p) + "</code>";
+      return esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/==([^=]+?)==/g, '<mark class="tb-mk">$1</mark>').replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/★/g, '<span class="tb-star">★</span>');
+    }).join("");
+  }
+  var LI = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+  var BOX = { "목표": ["goal", "🎯 학습 목표"], "핵심": ["key", "★ 핵심"], "예시": ["ex", "예시"], "주의": ["warn", "⚠ 주의"], "팁": ["tip", "💡 팁"] };
+  function special(l) { return /^```/.test(l) || /^#{3,6}\s/.test(l) || /^>/.test(l) || /^\s*\|/.test(l) || LI.test(l) || /^-{3,}\s*$/.test(l) || ER.isImg(l); }
+  function blocks(L) {
+    var out = [], i = 0, m;
+    while (i < L.length) {
+      var l = L[i];
+      if (!l.trim()) { i++; continue; }
+      if (/^```/.test(l)) { var lang = l.slice(3), b = []; i++; while (i < L.length && !/^```/.test(L[i])) b.push(L[i++]); i++;
+        out.push(ER.kind(lang) ? rich("```" + lang + "\n" + b.join("\n") + "\n```") : '<pre class="tb-code"><code>' + esc(b.join("\n")) + "</code></pre>"); continue; }   // ```흐름 · 목록 · 숫자 · 막대 · 사진 = explain-rich.js
+      if (ER.isImg(l)) {   // ![설명](파일 이름) — 한 장 + 다음 문단은 옆 설명, 여러 줄은 가로 묶음 (확인된 결과 폴더 파일만)
+        var im = []; while (i < L.length && ER.isImg(L[i])) im.push(L[i++]);
+        var j = i; while (j < L.length && !L[j].trim()) j++;
+        if (im.length === 1 && j < L.length && !special(L[j]) && !ER.isSource(L[j])) { i = j; while (i < L.length && L[i].trim() && !special(L[i]) && !ER.isSource(L[i])) im.push(L[i++]); }
+        out.push(rich(im.join("\n"))); continue;
+      }
+      if ((m = l.match(/^(#{3,6})\s+(.*)$/))) { out.push(m[1].length === 3 ? '<h4 class="tb-h3">' + inl(m[2]) + "</h4>" : '<h5 class="tb-h4">' + inl(m[2]) + "</h5>"); i++; continue; }
+      if (/^>/.test(l)) { var q = []; while (i < L.length && /^>/.test(L[i])) q.push(L[i++].replace(/^>\s?/, "")); out.push(callout(q)); continue; }
+      if (/^\s*\|/.test(l)) {
+        var rows = [];
+        for (; i < L.length && /^\s*\|/.test(L[i]); i++) {
+          if (/^\s*\|[\s:|-]+\|?\s*$/.test(L[i])) continue;
+          rows.push(L[i].trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(function (c) { return c.trim().replace(/\\\|/g, "|"); }));
+        }
+        var head = rows.shift() || [];
+        out.push('<div class="tb-tw"><table class="tb-t"><thead><tr>' + head.map(function (c) { return "<th>" + inl(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+          rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + inl(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>");
+        continue;
+      }
+      if (LI.test(l)) {
+        var ord = /^\d/.test(l.match(LI)[2]), items = [];
+        for (; i < L.length && (LI.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && items.length)); i++) {
+          var mm = L[i].match(LI);
+          if (!mm) { items[items.length - 1].t += " " + L[i].trim(); continue; }
+          if (mm[1].length >= 2 && items.length) items[items.length - 1].sub.push(mm[3]); else items.push({ t: mm[3], sub: [] });
+        }
+        var tag = ord ? "ol" : "ul", st = ord ? parseInt(l.match(LI)[2], 10) : 1;   // 단계 사이에 코드 칸이 있어도 3. 은 3 으로
+        out.push("<" + tag + ' class="tb-l"' + (st > 1 ? ' start="' + st + '"' : "") + ">" + items.map(function (it) { return "<li>" + inl(it.t) + (it.sub.length ? "<ul>" + it.sub.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul>" : "") + "</li>"; }).join("") + "</" + tag + ">");
+        continue;
+      }
+      if (/^-{3,}\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+      if (ER.isSource(l)) { out.push(rich(l)); i++; continue; }   // 「출처: 이름(https://…)」 줄 — 점선 밑줄 링크
+      var para = [];
+      for (; i < L.length && L[i].trim() && !special(L[i]) && !ER.isSource(L[i]); i++) para.push(L[i].trim());
+      out.push(para.length === 1 && ER.chain(para[0]) ? rich(para[0]) : "<p>" + inl(para.join(" ")) + "</p>");   // 「A → B → C」 한 줄은 흐름 그림
+    }
+    return out.join("");
+  }
+  function callout(q) {
+    var m = (q[0] || "").match(/^\[!([^\]]+)\]\s*(.*)$/);
+    if (!m) return '<blockquote class="tb-q">' + blocks(q) + "</blockquote>";
+    var t = m[1].trim(), rest = q.slice(1);
+    if (t === "정답") return '<details class="tb-ans"><summary>정답과 해설 보기</summary><div class="tb-ansb"><p><b>정답</b> ' + inl(m[2]) + "</p>" + blocks(rest) + "</div></details>";
+    var k = BOX[t] || ["tip", t];
+    return '<div class="tb-co tb-co-' + k[0] + '"><div class="tb-co-h">' + esc(k[1]) + "</div>" + (m[2] ? "<p" + (k[0] === "key" ? ' class="tb-co-big"' : "") + ">" + inl(m[2]) + "</p>" : "") + blocks(rest) + "</div>";
+  }
+
+  /* ── 문서 나누기 — # 제목 · ## 칸들 ── */
+  function codeOf(h) { return FIXED.some(function (f) { return h.indexOf(f) === 0; }) ? "" : ((h.match(/^([A-Za-z]*\d+(?:[-.]\d+)*)\.?(?=\s)/) || [])[1] || ""); }
+  function parse(id) {
+    var p = PAGE[id]; if (!p || !p.md) return null;
+    if (PARSED[id] && PARSED[id].md === p.md) return PARSED[id];
+    var L = String(p.md).split("\n"), o = { md: p.md, title: "", pre: [], secs: [] }, cur = null, fence = false;
+    L.forEach(function (l) {
+      if (/^```/.test(l)) fence = !fence;
+      if (!fence && !cur && !o.title && /^# /.test(l)) { o.title = l.slice(2).trim(); return; }
+      var m = !fence && l.match(/^## (.+)$/);
+      if (m) { cur = { h: m[1].trim(), L: [] }; cur.code = codeOf(cur.h); cur.fixed = FIXED.filter(function (f) { return cur.h.indexOf(f) === 0; })[0] || ""; o.secs.push(cur); return; }
+      (cur ? cur.L : o.pre).push(l);
+    });
+    PARSED[id] = o; return o;
+  }
+  function plain(s) { return String(s || "").replace(/`([^`]*)`/g, "$1").replace(/\*\*|__|==/g, "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim(); }
+  /* ── 📖 용어 풀이 (2026-12-11 동욱 「모든 앱의 교과서 칸등은 다 용어 풀이 이부분 다 있게 … 지정해서 단어장 앱으로」) ──
+     단원의 「## 용어 풀이」 표(용어 | 뜻 …) · 목록(- **용어** — 뜻) + 챕터 안 「### 용어 풀이」 → 챕터마다 「📖 용어 풀이」 칸(LN.gloss).
+     챕터 칸 = 챕터 안 용어 풀이 + 단원 용어 중 그 챕터 글에 나오는 말. 하나도 없으면 「✏ 이 챕터 용어 풀이 넣어 달라기」. */
+  function termsIn(L) {
+    var out = [], hdr = null;
+    L.forEach(function (l) {
+      if (/^\s*\|/.test(l)) {
+        if (/^\s*\|[\s:|-]+\|?\s*$/.test(l)) return;
+        var c = l.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(function (x) { return plain(x.trim().replace(/\\\|/g, "|")); });
+        if (!hdr) { hdr = c; return; }
+        var di = Math.max(1, hdr.findIndex(function (x) { return /뜻/.test(x); }));   // 뒷면 = 「쉬운 뜻」 칸만 (「이 단원에서」 같은 칸은 빼서 카드를 짧게)
+        if (c[0] && c[di]) out.push({ t: c[0], d: c[di] });
+        return;
+      }
+      hdr = null;
+      var m = l.match(LI); if (!m) return;
+      var c2 = LN.cardOf(m[3]); if (c2 && c2.t && c2.d) out.push(c2);
+    });
+    return out;
+  }
+  function glossOf(id) {
+    var d = parse(id); if (!d) return [];
+    if (d._gl) return d._gl;
+    var sec = d.secs.filter(function (s) { return s.fixed === "용어 풀이"; })[0];
+    return (d._gl = sec ? termsIn(sec.L) : []);
+  }
+  function chGloss(id, i) {
+    var d = parse(id), s = d.secs[i], own = [], k = s.L.findIndex(function (l) { return /^###\s+.*용어/.test(l); });
+    if (k >= 0) { var sub = []; for (var j = k + 1; j < s.L.length && !/^###\s/.test(s.L[j]); j++) sub.push(s.L[j]); own = termsIn(sub); }
+    var txt = plain(s.h + " " + s.L.join(" ")).toLowerCase(), seen = {}, out = [];
+    own.concat(glossOf(id).filter(function (g) { var w = g.t.replace(/\s*\(.*\)\s*$/, "").toLowerCase(); return w.length >= 2 && txt.indexOf(w) >= 0; }))
+      .forEach(function (g) { var key = g.t.toLowerCase().replace(/\s+/g, ""); if (!seen[key]) { seen[key] = 1; out.push(g); } });
+    return out.slice(0, 30);
+  }
+  function glossHtml(id, i, sec) {
+    var info = INFO[id] || {}, d = parse(id), all = sec.fixed === "용어 풀이" || sec.fixed === "파트 요약 해설";
+    var L = all ? glossOf(id) : chGloss(id, i), nm = sec.fixed === "파트 요약 해설" ? (d.title || info.unit || "") : plain(shortH(sec));
+    var ask = '<p class="ln-hint">' + (glossOf(id).length ? "이 챕터 글에 나오는 단원 용어가 없어요." : "이 단원 참고서에 아직 용어 풀이가 없어요.") +
+      ' <button type="button" class="btn" data-tbglo="' + esc(id + "|" + i) + '">✏ 용어 풀이 넣어 달라기</button></p>';
+    if (sec.fixed === "용어 풀이") return L.length ? LN.vbtn({ t: nm + " " + (d.title || info.unit || ""), terms: L, src: "용어 풀이", chid: id + "|gl" }, "🧠 골라서 단어장으로 · " + L.length + "개") : ask;
+    return LN.gloss({ t: (nm + " 용어").trim(), terms: L, src: nm, chid: id + "|" + i, empty: ask });
+  }
+  /* 칸 안의 「### 이름」 아래 첫 문단 */
+  function subPara(sec, name) {
+    var i = sec.L.findIndex(function (l) { return new RegExp("^###\\s+" + name).test(l); }); if (i < 0) return "";
+    var out = [];
+    for (var j = i + 1; j < sec.L.length && !/^#{3,}\s/.test(sec.L[j]); j++) { if (!sec.L[j].trim()) { if (out.length) break; continue; } if (special(sec.L[j])) { if (out.length) break; continue; } out.push(sec.L[j].trim()); }
+    return plain(out.join(" "));
+  }
+  function firstSentence(s, n) { s = String(s || ""); var m = s.match(/^.+?[.다요!?](?=\s|$)/); s = m ? m[0] : s; return s.length > (n || 90) ? s.slice(0, (n || 90) - 1) + "…" : s; }
+  function shortH(sec) { return sec.code ? sec.h.slice(sec.code.length).replace(/^\.?\s*/, "") : sec.h; }
+  function ago(iso) { var t = Date.parse(iso || ""); if (!t) return ""; var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "방금" : m + "분째"; }
+  function when(iso) { var d = new Date(iso || ""); return isNaN(d) ? "" : (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+
+  /* ── 상태 칸 — 만드는 중 · 없음(만들기) · 오류 ── */
+  function genHtml(id, mini) {
+    var r = REQ[id], p = PAGE[id];
+    if (busy(id)) {
+      var wait = r.status === "대기";
+      return '<div class="tb-gen tb-busy" role="status" aria-live="polite"><div class="tb-gen-h"><span class="tb-dot" aria-hidden="true"></span><b>📘 참고서 ' + (wait ? "만들기 요청 — 맥이 받기를 기다려요" : "만드는 중") + '</b><span class="tb-min" data-since="' + esc((wait ? r.at : r.started) || "") + '">' + esc(ago((wait ? r.at : r.started) || "")) + "</span></div>" +
+        (wait ? '<p class="tb-hint">맥이 켜져 있으면 몇 초 안에 시작해요.</p>' : '<p class="tb-step">지금: ' + esc(r.step || "시작") + (r.n ? " · 동작 " + r.n : "") + "</p>" +
+          (mini ? "" : '<p class="tb-hint">맥의 Claude가 교안 원본을 끝까지 읽고 「파트 요약 해설 → 챕터마다 요약 · 해설 → 용어 · 확인 문제」 순서로 써요. 보통 5~15분. 화면을 닫아도 맥에서 계속 돌아요.</p>')) +
+        (p ? '<p class="tb-hint">끝나면 아래 참고서가 새 판으로 바뀌어요.</p>' : "") + "</div>";
+    }
+    var err = r && r.status === "오류" ? '<p class="tb-err">지난번에 못 만들었어요 — ' + esc(r.msg || "") + "</p>" : "";
+    if (p) return err;
+    if (mini) return '<div class="tb-gen tb-mini"><b>📘 이 단원 참고서가 아직 없어요.</b> ' + err + '<button type="button" class="btn primary" data-tbgen="' + esc(id) + '">📘 참고서 만들기</button></div>';
+    return '<div class="tb-gen"><div class="tb-gen-h"><b>📘 이 단원 참고서가 아직 없어요</b></div>' + err +
+      "<p>누르면 맥의 Claude가 교안 원본을 끝까지 읽고 중고등 참고서처럼 써요.</p>" +
+      '<ul class="tb-l"><li><b>파트 요약 해설</b> — 이 단원 전체를 줄글로</li><li><b>챕터마다</b> 챕터 요약 · 해설 · ★ 핵심 · 따라 하기 · 주의</li><li><b>용어 풀이 · 한눈에 정리</b> 표</li><li><b>확인 문제</b>와 정답 · 해설</li></ul>' +
+      '<button type="button" class="btn primary tb-big" data-tbgen="' + esc(id) + '">📘 참고서 만들기 · 5~15분</button>' +
+      '<p class="tb-hint">다 만든 글은 볼트 교과서 폴더에도 남아요. 틀(모양)은 볼트 「참고서 틀」에서 바꿔요.</p></div>';
+  }
+
+  /* ── 한 칸(파트 요약 해설 · 챕터 · 용어 …) ── */
+  function sendBtn(id, i) { var k = id + "|" + i, s = SENT[k]; return '<div class="tb-send">' + (s ? '<span class="pill tb-ok">✓ 학습 앱에 보냄 ' + esc(when(s)) + '</span> <a class="btn" href="' + LEARN + '" target="_blank" rel="noopener">러닝 노트 열기 →</a> ' : "") + '<button type="button" class="btn" data-tbsend="' + esc(k) + '">📒 ' + (s ? "다시 고쳐서 보내기" : "학습 앱에 보내기 · 고쳐서") + "</button></div>"; }
+  function secBody(id, i, sec) { return inSec(id, i, function () { return blocks(sec.L); }) + (/^(확인 문제|한눈에 정리|내 일에 옮기기)$/.test(sec.fixed) ? "" : glossHtml(id, i, sec)) + (sec.fixed === "확인 문제" ? "" : sendBtn(id, i)) + '<p class="tb-fixit"><button type="button" class="tb-fixbtn" data-tbfix="' + esc(id + "|" + i) + '">✏ 이 칸 고쳐 달라기 — 표로 · 쉽게 · 짧게 …</button></p>'; }
+  function secHtml(id, i, sec) {
+    var o = OPEN[id] || {}, k = id + "|" + i;
+    if (sec.fixed === "파트 요약 해설") return '<section class="tb-sec tb-part" id="tb-' + esc(id) + "-" + i + '"><h3 class="tb-sh">📖 파트 요약 해설</h3>' + secBody(id, i, sec) + "</section>";
+    var pv = sec.fixed ? "" : firstSentence(subPara(sec, "챕터 요약") || subPara(sec, "해설"), 80);
+    return '<details class="tb-sec' + (sec.fixed ? " tb-fix" : " tb-ch") + '" id="tb-' + esc(id) + "-" + i + '" data-tbsec="' + esc(k) + '"' + (o[i] ? " open" : "") + ">" +
+      "<summary>" + (sec.code ? '<span class="tb-cd">' + esc(sec.code) + "</span>" : "") + '<span class="tb-st"><b>' + inl(shortH(sec)) + "</b>" + (pv ? "<small>" + esc(pv) + "</small>" : "") + "</span></summary>" +
+      '<div class="tb-body">' + secBody(id, i, sec) + "</div></details>";
+  }
+
+  /* ── 큰 화면 — 단원 하나 전체 (강의 교과서 장 · 광고 과 「크게 읽기」) ── */
+  function view(id, info, opt) {
+    opt = opt || {}; INFO[id] = info; watch(id); setMedia(id, opt);
+    if (opt.compact) return compact(id, opt);   // setMedia 는 위에서
+    var d = parse(id), p = PAGE[id];
+    if (!d) return '<section class="card tb-card">' + genHtml(id) + "</section>";
+    var chs = d.secs.filter(function (s) { return !s.fixed; }).length, qn = (d.md.match(/^### 문제/mg) || []).length;
+    if (opt.focus) focus(id, opt.focus);
+    var allOpen = d.secs.every(function (s, i) { return s.fixed === "파트 요약 해설" || (OPEN[id] || {})[i]; });
+    var h = '<article class="card tb-doc" data-tbdoc="' + esc(id) + '">' + genHtml(id) +
+      '<div class="tb-head"><span class="tb-eye">📘 참고서</span><h2 class="tb-title">' + inl(d.title || info.unit || "") + "</h2>" +
+      '<p class="tb-meta">챕터 ' + chs + " · 확인 문제 " + qn + " · 약 " + Math.round((p.chars || d.md.length) / 100) / 10 + "천 자 · " + esc(when(p.at)) + " 판</p>" +
+      '<div class="tb-acts"><button type="button" class="btn" data-tball="' + esc(id) + '">' + (allOpen ? "모두 접기" : "모두 펼치기") + "</button>" +
+      (busy(id) ? "" : '<button type="button" class="btn" data-tbgen="' + esc(id) + '">↻ 다시 만들기</button>') + "</div>" + PICK_HINT + "</div>" +
+      inSec(id, "pre", function () { return blocks(d.pre); }) +
+      tocHtml(id, d) + chatHtml(id, d) +
+      d.secs.map(function (s, i) { return secHtml(id, i, s); }).join("") +
+      '<p class="tb-src">정본: 볼트 <code>' + esc(p.path || "") + "</code> — 볼트에서 고치면 10초 안에 여기도 바뀌어요</p></article>";
+    if (FOCUSED && FOCUSED !== "done") { var el = FOCUSED; FOCUSED = "done"; [60, 400, 1200].forEach(function (ms, n) { setTimeout(function () { var e = document.getElementById(el); if (!e) return; var top = e.getBoundingClientRect().top; if (n === 0 || Math.abs(top - 72) > 40) e.scrollIntoView({ block: "start" }); }, ms); }); }   // 처음 열 때 위 칸이 늦게 그려지면 자리가 밀린다 — 두 번 더 맞춘다
+    return h;
+  }
+  /* ── 차례 — 교과서처럼 번호 · 챕터 코드 · 제목 · 한 줄 (누르면 그 칸이 펼쳐지며 간다) ── */
+  function tocHtml(id, d) {
+    var n = 0;
+    return '<nav class="tb-toc" aria-label="참고서 차례"><div class="tb-toc-h">차례</div><ol class="tb-toc-l">' + d.secs.map(function (s, i) {
+      var pv = s.fixed ? "" : firstSentence(subPara(s, "챕터 요약") || subPara(s, "해설"), 56);
+      return '<li class="' + (s.fixed ? "tb-tf" : "tb-tch") + '"><button type="button" class="tb-tc" data-tbgo="' + esc(id + "|" + i) + '">' +
+        '<span class="tb-tn">' + (s.fixed ? "·" : ++n) + "</span>" + (s.code ? '<b class="tb-tcd">' + esc(s.code) + "</b>" : "") +
+        '<span class="tb-tt">' + esc(plain(shortH(s))) + (pv ? "<small>" + esc(pv) + "</small>" : "") + "</span></button></li>";
+    }).join("") + "</ol></nav>";
+  }
+
+  /* ── ✏ 챗으로 고치기 — 말로 시키면 맥이 이 단원 md 를 고친다 ── */
+  function chatHtml(id, d) {
+    var e = EDT[id] || {}, turns = (e.turns || []).slice(-8), c = CHAT[id] || (CHAT[id] = { say: "", scope: "" }), busyE = editing(id);
+    var opts = '<option value="">단원 전체</option>' + d.secs.map(function (s) { var v = s.code || s.h; return '<option value="' + esc(v) + '"' + (c.scope === v ? " selected" : "") + ">" + esc((s.code ? s.code + " " : "") + plain(shortH(s))) + "</option>"; }).join("");
+    var log = turns.map(function (t) { return '<div class="tb-tk tb-tk-' + (t.who === "me" ? "me" : "ai") + '"><span class="tb-tw">' + (t.who === "me" ? "나" : "Brainy") + (t.scopeName ? " · " + esc(t.scopeName) : "") + " · " + esc(when(t.at)) + "</span>" + "<p>" + esc(t.t || "") + "</p></div>"; }).join("");
+    var st = busyE ? '<p class="tb-step" role="status" aria-live="polite"><span class="tb-dot" aria-hidden="true"></span> ' + (e.status === "대기" ? "맥이 받기를 기다려요 — 켜져 있으면 몇 초 안에 시작해요" : "고치는 중 · " + esc(e.step || "시작") + (e.n ? " · 동작 " + e.n : "")) +
+      ' <span class="tb-min" data-since="' + esc((e.status === "대기" ? e.at : e.started) || "") + '">' + esc(ago((e.status === "대기" ? e.at : e.started) || "")) + "</span></p>" : (e.status === "오류" ? '<p class="tb-err">지난 고침이 멈췄어요 — ' + esc(e.msg || "") + "</p>" : "");
+    var hasEdit = (e.turns || []).some(function (t) { return t.who === "brainy" && !/되돌렸|그대로|못 /.test(t.t || ""); });
+    return '<details class="tb-chat" data-tbchat="' + esc(id) + '"' + (c.open || busyE || turns.length ? " open" : "") + '><summary><b>✏ 챗으로 고치기</b><span class="tb-hint">말로 시키면 맥의 Claude가 이 참고서를 고쳐요 · 1~5분</span></summary>' +
+      (log ? '<div class="tb-tks">' + log + "</div>" : '<p class="tb-hint">예: 「CH01-02 단축키를 표로 정리해 줘」 · 「파트 요약 해설을 더 쉽게」 · 「확인 문제 2개 더」</p>') + st +
+      '<div class="tb-cf"><label class="tb-cs"><span>고칠 곳</span><select class="tb-in" data-tbcs="' + esc(id) + '">' + opts + "</select></label>" +
+      '<textarea class="tb-in" data-tbsay="' + esc(id) + '" rows="2" placeholder="어떻게 고칠지 말해 주세요"' + (busyE ? " disabled" : "") + ">" + esc(c.say) + "</textarea>" +
+      '<div class="tb-acts"><button type="button" class="btn primary" data-tbchatgo="' + esc(id) + '"' + (busyE ? " disabled" : "") + ">고쳐 줘</button>" +
+      (hasEdit && !busyE ? '<button type="button" class="btn" data-tbundo="' + esc(id) + '">↶ 마지막 고침 되돌리기</button>' : "") + "</div></div></details>";
+  }
+  function chatSend(id, undo) {
+    var info = INFO[id] || {}, c = CHAT[id] || {}, d = parse(id), e = EDT[id] || {};
+    if (!db || !d) { toast("기록 저장소에 연결된 뒤 고칠 수 있어요. 새로고침해 주세요."); return; }
+    if (editing(id)) { toast("지난 고침이 아직 도는 중이에요. 끝나면 다시 보내 주세요."); return; }
+    var say = undo ? "마지막 고침 되돌리기" : String(c.say || "").trim();
+    if (!say) { toast("어떻게 고칠지 한 줄 써 주세요."); return; }
+    if (undo && !confirm("마지막으로 챗으로 고친 것을 고치기 전 판으로 되돌려요. 진행할까요?")) return;
+    var sec = d.secs.filter(function (s) { return (s.code || s.h) === c.scope; })[0], scopeName = undo ? "" : (sec ? (sec.code ? sec.code + " " : "") + plain(shortH(sec)) : "단원 전체");
+    var now = new Date().toISOString(), turns = (e.turns || []).slice(-29).concat([{ who: "me", t: say, scopeName: scopeName, at: now }]);
+    var r = { status: "대기", say: say, scope: undo ? "" : (sec ? (sec.code || sec.h) : ""), scopeName: scopeName, undo: !!undo, app: info.app || "", unit: info.unit || d.title || "", at: now, turns: turns, step: "", n: 0, msg: "", images: imagesOf(id) };
+    EDT[id] = r; if (!undo) c.say = ""; repaint();
+    db.doc("tb.edit/" + id).set(r).catch(function () { EDT[id] = e; toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); repaint(); });
+  }
+  function focus(id, code) {
+    var d = parse(id), key = location.hash + "|" + code; if (!d || focus._k === key) return;
+    focus._k = key;
+    var i = findSec(d, { code: code }); if (i < 0) return;
+    (OPEN[id] = OPEN[id] || {})[i] = true; FOCUSED = "tb-" + id + "-" + i;
+  }
+  /* 작은 칸 — 광고 과 작업실 오른쪽 「교과서」 */
+  function compact(id, opt) {
+    var d = parse(id);
+    if (!d) return '<section class="tb-card tb-cmp">' + genHtml(id, true) + "</section>";
+    var part = d.secs.filter(function (s) { return s.fixed === "파트 요약 해설"; })[0];
+    return '<section class="tb-card tb-cmp">' + genHtml(id, true) + '<div class="tb-gen-h"><b>📘 참고서</b><span class="tb-min">' + esc(when(PAGE[id].at)) + " 판</span></div>" +
+      (part ? "<p>" + esc(firstSentence(plain(part.L.filter(function (l) { return l.trim() && !special(l); }).join(" ")), 140)) + "</p>" + lead(id, part) : "") +
+      '<a class="btn primary" href="' + esc(opt.href || "#") + '">참고서 크게 읽기 — 요약 해설 · 챕터 · 확인 문제 →</a>' + PICK_HINT + "</section>";
+  }
+  /* 작은 칸에 파트 요약 해설의 첫 그림 하나(흐름 · 숫자 · 막대 · 사진 …) — 열자마자 보이게 (2026-12-18 「열자마자 … 시각 자료와 해석」) */
+  function lead(id, part) {
+    var L = part.L, i = 0;
+    for (; i < L.length; i++) if ((/^```/.test(L[i]) && ER.kind(L[i].slice(3))) || ER.isImg(L[i])) break;
+    if (i >= L.length) return "";
+    var b = [L[i]], j = i + 1;
+    if (/^```/.test(L[i])) { for (; j < L.length && !/^```/.test(L[j]); j++) b.push(L[j]); b.push("```"); j++; }
+    else { for (; j < L.length && ER.isImg(L[j]); j++) b.push(L[j]); }
+    for (; j < L.length && !L[j].trim(); j++);
+    var after = [];   // 그림 바로 아래 해석 한 문단
+    for (; j < L.length && L[j].trim() && !special(L[j]); j++) after.push(L[j]);
+    return '<div class="tb-lead">' + inSec(id, "lead", function () { return blocks(b.concat(after.length ? [""].concat(after) : [])); }) + "</div>";
+  }
+  /* ── 실습 칸 → 그 칸이 하는 챕터 ── */
+  var norm = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9가-힣]/g, ""); };
+  var nums = function (s) { return (String(s || "").match(/\d+/g) || []).map(Number).join("-"); };
+  function findSec(d, x) {
+    var codes = [x.code, x.easy && x.easy.code, x.ch && x.ch.code].filter(Boolean);
+    for (var k = 0; k < codes.length; k++) {
+      var c = codes[k], i = d.secs.findIndex(function (s) { return s.code && (norm(s.code) === norm(c) || (nums(s.code).indexOf("-") > 0 && nums(s.code) === nums(c))); });
+      if (i >= 0) return i;
+    }
+    var t = norm(x.title);
+    if (t.length >= 4) return d.secs.findIndex(function (s) { var h = norm(shortH(s)); return !s.fixed && h.length >= 4 && (t.indexOf(h) >= 0 || h.indexOf(t) >= 0); });
+    return -1;
+  }
+  function chapterFor(id, info, x, opt) {
+    opt = opt || {}; INFO[id] = info; watch(id); setMedia(id, opt);
+    var d = parse(id);
+    if (!d) return '<section class="tb-card tb-cell">' + genHtml(id, true) + "</section>";
+    var i = findSec(d, x), all = opt.href ? ' <a href="' + esc(opt.href) + '">참고서 전체 →</a>' : "";
+    if (i < 0) return '<section class="tb-card tb-cell"><p class="tb-hint">📘 참고서에서 이 칸이 하는 챕터를 못 찾았어요.' + all + "</p></section>";
+    var s = d.secs[i], k = id + "|" + i;
+    return '<section class="tb-card tb-cell">' + genHtml(id, true) + '<details class="tb-sec tb-ch" open data-tbsec="' + esc(k) + '-cell"><summary><span class="tb-eye">📘 이 칸이 하는 챕터</span>' +
+      (s.code ? '<span class="tb-cd">' + esc(s.code) + "</span>" : "") + '<span class="tb-st"><b>' + inl(shortH(s)) + "</b></span></summary>" +
+      '<div class="tb-body">' + secBody(id, i, s) + '<p class="tb-hint">이 챕터는 「' + esc(d.title || info.unit || "") + "」 참고서의 한 부분이에요." + (opt.href ? ' <a href="' + esc(opt.href + "/" + encodeURIComponent(s.code || "")) + '">참고서에서 앞뒤 챕터 · 파트 요약 해설 보기 →</a>' : "") + "</p></div></details></section>";
+  }
+
+  /* ── 📒 학습 앱에 보내기 — 고쳐서 ── */
+  function draftOf(id, i) {
+    var k = id + "|" + i; if (DRAFT[k]) return DRAFT[k];
+    var d = parse(id), s = d.secs[i], info = INFO[id] || {};
+    var key = [];   // ★ 핵심 상자 → 챕터 요약 · 해설 문장들
+    s.L.forEach(function (l) { var m = l.match(/^>\s*\[!핵심\]\s*(.+)$/); if (m) key.push(plain(m[1])); });
+    var sum = subPara(s, "챕터 요약") || plain(s.L.filter(function (l) { return l.trim() && !special(l); }).slice(0, 6).join(" "));
+    // 마침표·물음표 뒤 빈칸에서만 자른다 (README.md · 「부서마다 」에서 안 끊기게)
+    var sents = (sum.match(/[^]+?(?:[.!?](?=\s|$)|$)/g) || [sum]).map(function (x) { return x.trim(); }).filter(Boolean);
+    var flow = key.concat(sents).filter(function (x, n, a) { return x && a.indexOf(x) === n; }).slice(0, 6);
+    var title = (s.fixed === "파트 요약 해설" ? (d.title || info.unit || "") + " 요약" : s.h);
+    return (DRAFT[k] = { t: plain(title), flow: flow.join("\n"), ask: "「" + plain(shortH(s)) + "」" + eul(plain(shortH(s))) + " 내 말로 설명해 봐" });
+  }
+  function fullOf(s) {   // 📝 설명 그대로 — 이 칸 본문 원문(마크다운 그대로 · 상자 표시만 글로)
+    return s.L.map(function (l) { return l.replace(/^>\s?\[!([^\]]+)\]\s*/, function (m, k) { return (BOX[k] ? BOX[k][1] : k) + " — "; }).replace(/^>\s?/, ""); }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+  function eul(w) { var c = String(w).replace(/[\s」)\]]+$/, "").slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? "를" : "을"; }   // 받침 없으면 「를」
+
+
+  /* 📒 학습 노트로 — 고른 글 줄 · 보내기 창 · learnIn 은 모든 앱 공통 learn-note.js(LN)로 옮김 (2026-12-11). 여기선 이름만 잇는다 */
+  var learnIn = LN.learnIn, sheet = LN.sheet, PICK_HINT = LN.HINT;
+  function toast(m) { if (window.BRAINY_TOAST) window.BRAINY_TOAST(m); else { var t = document.createElement("div"); t.className = "ln-toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } }
+  function repaint() { var a = document.activeElement; if (a && a.closest && a.closest("[data-tbchat]")) a.blur(); onChange(""); }   // 편집 칸 안에 포커스가 있으면 앱이 안 그린다(typing) — 닫기·보내기 땐 풀어 준다
+
+  function ask(id) {
+    var info = INFO[id]; if (!info || !db) { toast("기록 저장소에 연결된 뒤 만들 수 있어요. 새로고침해 주세요."); return; }
+    if (has(id) && !confirm("이 단원 참고서를 처음부터 새로 써요(5~15분). 볼트에서 손으로 고친 내용은 새 판으로 덮여요. 진행할까요?")) return;
+    var r = { status: "대기", at: new Date().toISOString() };
+    Object.keys(info).forEach(function (k) { if (info[k] != null) r[k] = info[k]; });
+    r.images = imagesOf(id);   // 이 단원 결과 폴더의 확인된 사진 — 맥 AI 가 이 이름만 ![설명](파일)로 쓴다
+    REQ[id] = r; repaint();
+    db.doc("tb.req/" + id).set(r).catch(function () { REQ[id] = { status: "오류", msg: "요청을 저장하지 못했어요 — 다시 눌러 주세요" }; repaint(); });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tbgen],[data-tbgo],[data-tball],[data-tbsend],[data-tbchatgo],[data-tbundo],[data-tbfix],[data-tbglo]"); if (!b) return;
+    if (b.dataset.tbglo) {   // ✏ 용어 풀이 넣어 달라기 → 대화 칸을 그 칸으로 맞추고 할 말을 채워 둔다(보내기는 동욱이 「고쳐 줘」)
+      var gp = b.dataset.tbglo.split("|"), gd = parse(gp[0]), gs = gd && gd.secs[+gp[1]]; if (!gs) return;
+      var gc = CHAT[gp[0]] || (CHAT[gp[0]] = { say: "", scope: "" }), whole = gs.fixed === "파트 요약 해설" || gs.fixed === "용어 풀이";
+      gc.scope = whole ? "" : (gs.code || gs.h); gc.open = true;
+      gc.say = whole ? "「## 용어 풀이」 칸을 표(용어 | 쉬운 뜻 | 이 단원에서)로 채워 줘. 단원에 나온 어려운 말을 빠짐없이." : "이 챕터 끝에 「### 용어 풀이」 표(용어 | 쉬운 뜻)를 넣어 줘. 이 챕터에 나온 어려운 말만.";
+      repaint();
+      setTimeout(function () { var w = document.querySelector('[data-tbchat="' + gp[0] + '"]'); if (!w) { toast("참고서 크게 읽기 화면 맨 위 「✏ 챗으로 고치기」에서 보낼 수 있어요."); return; } w.open = true; w.scrollIntoView({ behavior: "smooth", block: "start" }); var t = w.querySelector("textarea"); if (t) t.focus({ preventScroll: true }); }, 40);
+      return;
+    }
+    if (b.dataset.tbchatgo) return chatSend(b.dataset.tbchatgo);
+    if (b.dataset.tbundo) return chatSend(b.dataset.tbundo, true);
+    if (b.dataset.tbfix) {   // 칸의 「✏ 이 칸 고쳐 달라기」 → 위 대화 칸을 그 칸으로 맞추고 쓰는 칸에 커서
+      var f = b.dataset.tbfix.split("|"), dd = parse(f[0]), sc = dd && dd.secs[+f[1]]; if (!sc) return;
+      var cc = CHAT[f[0]] || (CHAT[f[0]] = { say: "", scope: "" }); cc.scope = sc.code || sc.h; cc.open = true; repaint();
+      setTimeout(function () { var w = document.querySelector('[data-tbchat="' + f[0] + '"]'); if (!w) return; w.open = true; w.scrollIntoView({ behavior: "smooth", block: "start" }); var t = w.querySelector("textarea"); if (t) t.focus({ preventScroll: true }); }, 40);
+      return;
+    }
+    if (b.dataset.tbgen) return ask(b.dataset.tbgen);
+    if (b.dataset.tbgo) { var g = b.dataset.tbgo.split("|"); (OPEN[g[0]] = OPEN[g[0]] || {})[g[1]] = true; var el = document.getElementById("tb-" + g[0] + "-" + g[1]); if (el) { if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+    if (b.dataset.tball) { var id = b.dataset.tball, d = parse(id); if (!d) return; var all = d.secs.every(function (s, i) { return s.fixed === "파트 요약 해설" || (OPEN[id] || {})[i]; }); OPEN[id] = {}; if (!all) d.secs.forEach(function (s, i) { OPEN[id][i] = true; }); repaint(); return; }
+    if (b.dataset.tbsend) {   // 📒 챕터 보내기도 공용 창 하나 (앱 규칙 「만들 때」 28)
+      var sk = b.dataset.tbsend, sp = sk.split("|"), dr = draftOf(sp[0], +sp[1]), dd = parse(sp[0]), sc = dd && dd.secs[+sp[1]];
+      return sheet({ t: dr.t, flow: dr.flow.split("\n"), ask: dr.ask, src: sc ? plain(shortH(sc)) : "참고서", chid: sk, key: sp[0] + "|" + dr.t, full: sc ? fullOf(sc) : "",
+        onSent: function (ed) { SENT[sk] = ed.at; try { lsPut("tb.sent", JSON.stringify(SENT)); } catch (x) {} repaint(); } });
+    }
+  });
+  document.addEventListener("input", function (e) {
+    var cs = e.target.closest("[data-tbsay],[data-tbcs]");
+    if (cs) { var cid = cs.dataset.tbsay || cs.dataset.tbcs, ch = CHAT[cid] || (CHAT[cid] = { say: "", scope: "" }); if (cs.dataset.tbsay) ch.say = cs.value; else ch.scope = cs.value; return; }
+  });
+  document.addEventListener("toggle", function (e) {
+    var s = e.target; if (s.dataset && s.dataset.tbchat) { (CHAT[s.dataset.tbchat] = CHAT[s.dataset.tbchat] || { say: "", scope: "" }).open = s.open; return; }
+    if (!s.dataset || !s.dataset.tbsec || /-cell$/.test(s.dataset.tbsec)) return;
+    var p = s.dataset.tbsec.split("|"); (OPEN[p[0]] = OPEN[p[0]] || {})[p[1]] = s.open;
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    var t = e.target.closest && e.target.closest("[data-tbsay]"); if (!t || e.isComposing) return;
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); chatSend(t.dataset.tbsay); }
+  });
+  setInterval(function () { document.querySelectorAll(".tb-min[data-since]").forEach(function (e) { e.textContent = ago(e.dataset.since); }); }, 20000);
+  /* 지금 편집 칸에 쓰는 중이면 앱이 본문을 다시 그리지 않게 (한글 조합 보호) */
+  function typing() { var a = document.activeElement; return !!(LN.open() || a && a.closest && ((a.closest("[data-tbchat]") && a.matches("textarea,select")))); }
+  return { init: init, watch: watch, has: has, busy: busy, sig: sig, view: view, chapterFor: chapterFor, imagesOf: imagesOf, typing: typing, glossOf: glossOf, learnIn: learnIn, sheet: sheet, MAX_FLOW: MAX_FLOW, LEARN: LEARN };
+})();
+
 /* 프로젝트 작업실 — 볼트 3_Action 프로젝트·태스크를 보고, 태스크마다 본문 「같이 하기」 칸에서 맥의 Brainy와 일을 진척 (2026-12-09 동욱
    「광고 실습앱처럼 내 프로젝트와 태스크들을 너와함께하는 앱을 만들고 싶어」 · 홈 작업실을 이 앱으로 옮김 · 첫 화면은 오늘 할 태스크).
    읽는 것: pw.data/main = {projects, tasks, today{date, plan}} — 맥 동기화(볼트 .claude/scripts/pw_app.py)가 올린다. 정본은 볼트 노트.
      결과 폴더 미리보기 pw.data/media {works: {<태스크 이름 — WT.dirName>: [...]}} (맥 practice_media.py).
    쓰는 것: taskwork/pw-<key> {task 이름(T- 없이), from, status, steps{본문 체크칸 번호: 참/거짓}, log[{at,text}], synced:false, updatedAt}
      → 맥 task_sync.py 가 노트 status·체크·로그(허브·데일리 노트·실행 로그까지)에 넣고 synced=true. 대화는 pw.talk/<key>.
-   주소: #today · #p · #p/<프로젝트 이름> · #t/<태스크 이름> (이름은 URL 인코딩 — Brainy 홈 등 다른 앱이 이름으로 바로 건다). */
+   주소: #today · #p · #p/<프로젝트 이름> · #t/<태스크 이름> (이름은 URL 인코딩 — Brainy 홈 등 다른 앱이 이름으로 바로 건다) · #b/<교과서 id>(📘 한 장 — pw-book.js). */
 (function () {
   "use strict";
   var D = null, TASKS = [], PROJ = [], DB = null, DATA_AT = "";
@@ -2626,14 +3599,14 @@ window.WT = (() => {
 
   /* ---------- 화면 전환 ---------- */
   function parse() { var h = location.hash.replace(/^#/, ""), i = h.indexOf("/"); return { v: (i < 0 ? h : h.slice(0, i)) || "today", arg: i < 0 ? "" : decodeURIComponent(h.slice(i + 1)) }; }
-  function view() { var v = parse().v; return v === "p" || v === "t" ? v : "today"; }
+  function view() { var v = parse().v; return v === "p" || v === "t" || v === "b" ? v : "today"; }
   function route() {
     var r = parse(), v = view();
-    ["today", "p", "t"].forEach(function (k) { $("view-" + k).hidden = v !== k; });
+    ["today", "p", "t", "b"].forEach(function (k) { $("view-" + k).hidden = v !== k; });
     $("tab-today").setAttribute("aria-current", v === "today" ? "page" : "false");
     $("tab-p").setAttribute("aria-current", v === "p" ? "page" : "false");
     Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) { var on = a.getAttribute("data-v") === v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-    document.body.classList.toggle("work", v === "t");   // 작업 모드 — 탭 줄을 숨기고 작업실이 화면 높이를 다 쓴다
+    document.body.classList.toggle("work", v === "t" || v === "b");   // 작업 모드 — 탭 줄을 숨기고 작업실이 화면 높이를 다 쓴다
     if (v === "t" && D) { var ta = tByName(r.arg); if (ta && ta.ad) { location.replace(tHref(ta)); return; } }
     if (v === "t") backTo(tByName(r.arg));
     setTimeout(fit, 0);
@@ -2734,7 +3707,7 @@ window.WT = (() => {
       h = '<article class="panel phead"><div class="meta">' + (p ? '<span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + (p.status ? '<span class="pill plain">' + esc(p.status) + "</span>" : "") : "") + "</div><h2>" + esc(n) + "</h2>" +
         (p && p.about ? '<p class="small">' + esc(p.about) + "</p>" : "") + (p && p.deliverable ? '<p class="small muted"><b>끝났다고 말할 결과</b> ' + esc(p.deliverable) + "</p>" : "") +
         '<p class="small muted">정본: 볼트 <code>3_Action/31_프로젝트/' + esc(n) + '.md</code> · 새 태스크는 아무 태스크 작업실에서 「/task-next 로 이 프로젝트 다음 태스크 만들어 줘」</p></article>' +
-        '<section><div class="sec-head"><h2>태스크 ' + L.length + '</h2><span class="small muted">진행 → 할일 → 보류 → 끝남(14일)</span></div><div class="panel trows" style="border-top:1px solid var(--line)">' + (L.length ? L.map(trow).join("") : '<p class="empty">이 프로젝트에 열린 태스크가 없어요.</p>') + "</div></section>";
+        '<section><div class="sec-head"><h2>태스크 ' + L.length + '</h2><span class="small muted">진행 → 할일 → 보류 → 끝남(14일)</span></div><div class="panel trows" style="border-top:1px solid var(--line)">' + (L.length ? L.map(trow).join("") : '<p class="empty">이 프로젝트에 열린 태스크가 없어요.</p>') + "</div></section>" + bkProjHtml(n);
     }
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   }
@@ -2751,20 +3724,21 @@ window.WT = (() => {
     if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; return; }
     if (t.key !== tSig || !el.querySelector("#wt, .wt-slot")) {
       tSig = t.key;   // 다른 태스크 — 쓰던 글은 WT 가 칸마다 따로 둔다(DRAFT). 앞 태스크 칸은 떼고 이 태스크 칸으로
-      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(t.key, pwCfg(t)) + '<nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
+      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(t.key, pwCfg(t)) + '<div id="t-bk"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
       WT.mount();
     }
     put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));
     var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = i >= 0 ? L[i + 1] : L[0];
     put("t-nav", '<a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx && nx !== t ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>"));
     put("tday-slot", canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t) + '<a class="hl" href="../home/#today/run">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "");   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
+    if (!bkTyping()) put("t-bk", bkPanel(t));   // 📘 교과서 한 장 — 쓰는 중이면 떠난 뒤 반영(pw-book.js)
     backTo(t);
     WT.paint();
     fit();
   }
   function backTo(t) { var b = $("back"), h = t && t.project ? "#p/" + enc(t.project) : "#today", x = t && t.project ? "← " + t.project : "← 오늘"; if (b.getAttribute("href") !== h) b.setAttribute("href", h); if (b.textContent !== x) b.textContent = x; }   // 소속이 바뀐 자료가 오면 위 「←」도 새 프로젝트로
 
-  function render() { if (!D) return; var v = view(); if (v === "today") { renderToday(); pwBoard(); renderGroups(); } else if (v === "p") renderProj(); else renderTask(); syncLine(); }
+  function render() { if (!D) return; var v = view(); if (v === "today") { renderToday(); pwBoard(); renderGroups(); } else if (v === "p") renderProj(); else if (v === "b") renderBook(); else renderTask(); syncLine(); }
 
   window.PW_APP = {   // pw-brainy.js 가 읽는 것 — 지금 화면·태스크
     view: view, task: function () { return curTask() || (askKey ? tByKey(askKey) : null); }, tasks: function () { return TASKS; }, projects: function () { return PROJ; },
@@ -3080,6 +4054,178 @@ window.WT = (() => {
     var r = e.target.closest("[data-pwresume]"); if (r) { var rt = tByKey(r.getAttribute("data-pwresume")); if (rt) pwGo(rt, "멈춘 곳부터 이어서 해 줘."); return; }
   });
 
+  /* ---------- 📘 교과서 한 장 — 프로젝트 작업실 (2026-12-24 동욱 「프로젝트 작업실도 필요한 내용들을 교과서로 만들수 있는 방향 만들도록 하자」) ----------
+     pw.html 의 함수 안에 끼워져 curTask · tByName · tByKey · proj · put · toast · DB 를 같이 쓴다. 강의 · 광고 실습 📘 참고서(textbook.js · TB)와 같은 길:
+     · 고르기: 태스크 작업실의 대화 답 · 노트 · 결과 글(크게 보기)에서 글을 고르면 공통 고른 글 줄(learn-note.js)에 「📘 교과서 재료로」 → 그 태스크 재료 바구니.
+       바구니는 태스크마다 따로(이 기기 pw.bk.<key>) — 고른 글만 담기고, 다른 태스크 · 프로젝트 글은 섞이지 않는다. 직접 붙여 넣어도 된다.
+     · 만들기: 「📘 한 장 만들기」 → tb.req/pw-<id> {app "pw", unit 제목, project, task, taskKey, src:[{from, text}]} → 맥 textbook_gen.py(pw 갈래)가
+       고른 글만 읽고 볼트 「교과서 틀」(핵심 · 왜 중요한가 · 실제 예 · 다음에 해 볼 일 · 확인 문제)대로 써서 4_Outputs/프로젝트 작업실/교과서/<프로젝트>/<제목>.md
+       + 고른 글 원문 재료/<제목>.md → tb.page/<id> {…, project, task}. 보낸 뒤에만 바구니를 비운다(못 보내면 그대로).
+     · 읽기: #b/<id> — TB.view(📒 학습 노트로 · ✏ 챗으로 고치기 · ↻ 다시 만들기 그대로) + 위에 「← 원래 태스크로」 · 「이 프로젝트 교과서 모두」, 아래 고른 글 원문.
+       태스크 작업실 「📘 교과서 한 장」 칸과 프로젝트 화면 「📘 교과서」에 그 태스크 · 프로젝트 것만 모아 보인다.
+     · 원문(대화 · 노트 · 진행 · 쓰던 글)은 읽기만 한다 — 고른 글은 사본으로 담는다. ---------- */
+  var BK = { page: {}, req: {} }, BKUI = {}, BK_FAIL = {};   // BK_FAIL — 못 보낸 요청 id: 받침이 이 화면 사본에 먼저 넣은 것을 목록에서 뺀다   // tb.page · tb.req (app pw 만 — build.py only) · 태스크마다 칸 상태 {open, paste, title}
+  var BK_MAX = { items: 12, item: 6000, all: 20000 };   // 맥 textbook_gen.PW_MAX_* 와 같은 값
+  function bkUi(k) { return BKUI[k] || (BKUI[k] = { open: false, paste: "", title: "" }); }
+  function bkBasket(k) { var L = lsGet("pw.bk." + k, []); return Array.isArray(L) ? L.filter(function (x) { return x && typeof x.text === "string" && x.text.trim() && x.taskKey === k; }) : []; }
+  function bkStore(k, L) { if (L.length) lsPut("pw.bk." + k, L); else { try { localStorage.removeItem("pw.bk." + k); } catch (e) {} } }
+  function bkChars(L) { return L.reduce(function (n, x) { return n + x.text.length; }, 0); }
+  function bkAdd(t, from, text) {
+    text = String(text || "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
+    if (text.length < 4) { toast("담을 글이 너무 짧아요."); return false; }
+    var L = bkBasket(t.key), cut = text.length > BK_MAX.item;
+    if (cut) text = text.slice(0, BK_MAX.item);
+    if (L.some(function (x) { return x.text === text; })) { toast("이미 담은 글이에요."); return false; }
+    if (L.length >= BK_MAX.items) { toast("재료는 " + BK_MAX.items + "개까지예요 — 필요 없는 것을 빼고 담아 주세요."); return false; }
+    if (bkChars(L) + text.length > BK_MAX.all) { toast("재료가 " + BK_MAX.all.toLocaleString() + "자를 넘어요 — 더 짧게 골라 주세요."); return false; }
+    L.push({ from: String(from || "고른 글").slice(0, 80), text: text, at: new Date().toISOString(), taskKey: t.key });
+    bkStore(t.key, L); bkUi(t.key).open = true; bkPaint();
+    toast("📘 교과서 재료 " + L.length + "개" + (cut ? " · 너무 길어 " + BK_MAX.item.toLocaleString() + "자까지만" : "") + " — 아래 「📘 교과서 한 장」에서 만들어요.");
+    return true;
+  }
+  /* 고른 글이 어디서 왔나 — 대화 답(시각) · 노트(칸 제목) · 결과 글(파일 이름) */
+  function bkFrom(el, p) {
+    var m = el.closest(".tm"), w = m && m.querySelector(".when"), nb = el.closest(".nb"), h = nb && nb.querySelector("h3"), lb = el.closest("#lb");
+    if (m) return "대화 답" + (w && w.textContent.trim() ? " · " + w.textContent.trim() : "");
+    if (h) return "노트 · " + h.textContent.trim();
+    if (lb) { var c = lb.querySelector(".cap"); return "결과 · " + String(c ? c.textContent : "").split(" · ")[0]; }
+    return p.title || "작업실 글";
+  }
+  function bkPick(p) {
+    var t = view() === "t" ? curTask() : null, n = p && p.range && p.range.commonAncestorContainer, el = n && (n.nodeType === 1 ? n : n.parentElement);
+    var where = el && (el.closest("#tbox") || el.closest("#lb .md"));
+    if (!t || !where || WT.cur() !== t.key || el.closest("[data-learnskip]")) { toast("태스크 작업실의 대화 답 · 노트 · 결과 글에서 고른 것만 그 태스크 재료로 담아요."); return; }
+    if (bkAdd(t, bkFrom(el, p), p.txt)) { try { window.getSelection().removeAllRanges(); } catch (e) {} }
+  }
+  if (window.LN && LN.addPick) LN.addPick({ key: "pw-book", label: "📘 교과서 재료로", title: "고른 글을 이 태스크 교과서 재료로 담아요", run: bkPick });
+  /* 결과 글 크게 보기(보고서 · 초안)도 고를 수 있게 — 이 앱에서만, 크게 보기를 연 뒤 */
+  document.addEventListener("click", function (e) { if (!e.target.closest("[data-lb]")) return; setTimeout(function () { var m = document.querySelector("#lb .md"); if (m && view() === "t") m.setAttribute("data-learnpick", ""); }, 0); });
+
+  /* ---------- 목록 — 이 태스크 · 이 프로젝트 것만 ---------- */
+  function bkAll() {
+    var ids = {}; Object.keys(BK.page).concat(Object.keys(BK.req)).forEach(function (i) { if (!BK_FAIL[i] || BK.page[i]) ids[i] = 1; });
+    return Object.keys(ids).map(function (id) {
+      var p = BK.page[id] || {}, r = BK.req[id] || {};
+      return { id: id, unit: p.unit || r.unit || "(제목 없음)", project: p.project || r.project || "", task: p.task || r.task || "", taskKey: r.taskKey || "",
+        at: p.at || r.at || "", has: !!p.md, st: r.status || "", msg: r.msg || "", step: r.step || "" };
+    }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  }
+  function bkOfTask(t) { return bkAll().filter(function (b) { return b.taskKey ? b.taskKey === t.key : b.task === t.name; }); }
+  function bkOfProj(n) { return bkAll().filter(function (b) { return b.project === n; }); }
+  function bkState(b) {
+    if (b.st === "대기") return '<span class="pill pend">맥 기다리는 중</span>';
+    if (b.st === "만드는 중") return '<span class="pill soon">만드는 중' + (b.step ? " · " + esc(b.step) : "") + "</span>";
+    if (b.st === "오류") return '<span class="pill late">못 만듦</span>';
+    return b.has ? '<span class="small muted num">' + esc(WM.at(b.at)) + "</span>" : "";
+  }
+  function bkRow(b, withTask) {
+    var t = withTask && (tByKey(b.taskKey) || tByName(b.task));
+    return '<li><a class="pwb-t" href="#b/' + enc(b.id) + '">📘 ' + esc(b.unit) + "</a>" + bkState(b) +
+      (withTask && b.task ? '<span class="small muted">· ' + (t ? '<a href="' + tHref(t) + '">' + esc(b.task) + "</a>" : esc(b.task)) + "</span>" : "") + "</li>";
+  }
+
+  /* ---------- 태스크 작업실 「📘 교과서 한 장」 칸 — 접힘(요약 한 줄) ---------- */
+  function bkTitle(t, L) { var u = bkUi(t.key); if (u.title) return u.title; var f = L[0] && L[0].text.split("\n")[0].replace(/^[\s#>*•\-·]+/, "").trim(); return f ? clip(f, 40) : t.name; }
+  function bkPanel(t) {
+    var k = t.key, u = bkUi(k), L = bkBasket(k), B = bkOfTask(t), busy = B.filter(function (b) { return b.st === "대기" || b.st === "만드는 중"; }).length;
+    var sum = (L.length ? "재료 " + L.length + "개" : "재료 없음") + " · " + B.filter(function (b) { return b.has; }).length + "장" + (busy ? " · 만드는 중 " + busy : "");
+    return '<details class="panel pwb" data-learnskip data-pwb="' + esc(k) + '"' + (u.open ? " open" : "") + '><summary><b>📘 교과서 한 장</b><span class="small muted">' + esc(sum) + "</span></summary>" +
+      '<div class="pwb-in">' +
+      '<p class="small muted">대화 답 · 노트 · 결과 글에서 필요한 부분만 고르면(드래그 · 폰은 길게 누르기) 아래 줄에 「📘 교과서 재료로」가 떠요. 붙여 넣어도 돼요. <b>고른 글만</b> 써요 — 고르지 않은 대화나 다른 프로젝트는 들어가지 않아요.</p>' +
+      (L.length ? '<ol class="pwb-items">' + L.map(function (x, i) { return '<li><span class="pwb-from">' + esc(x.from) + '</span><p>' + esc(clip(x.text, 180)) + '</p><button type="button" class="btn sm" data-pwbdel="' + esc(k + "|" + i) + '" aria-label="재료 ' + (i + 1) + ' 빼기">빼기</button></li>'; }).join("") + "</ol>" : "") +
+      '<div class="pwb-paste"><label class="small" for="pwb-p-' + esc(k) + '">직접 붙여 넣기</label><textarea id="pwb-p-' + esc(k) + '" data-pwbpaste="' + esc(k) + '" rows="3" placeholder="보고서 · 메모에서 필요한 부분만">' + esc(u.paste) + '</textarea>' +
+      '<button type="button" class="btn" data-pwbadd="' + esc(k) + '">＋ 재료로 넣기</button></div>' +
+      '<label class="pwb-title small">제목 <input type="text" data-pwbtitle="' + esc(k) + '" maxlength="80" value="' + esc(bkTitle(t, L)) + '"></label>' +
+      '<div class="pwb-go"><button type="button" class="btn primary" data-pwbgo="' + esc(k) + '"' + (L.length && DB ? "" : " disabled") + ">📘 한 장 만들기" + (L.length ? " · 재료 " + L.length + "개" : "") + "</button>" +
+      (L.length ? '<button type="button" class="btn" data-pwbclear="' + esc(k) + '">재료 비우기</button>' : "") + "</div>" +
+      '<p class="small muted">맥의 Claude가 고른 글만 읽고 <b>핵심 · 왜 중요한가 · 실제 예 · 다음에 해 볼 일 · 확인 문제</b>로 한 장을 써요(1~5분). 볼트 <code>4_Outputs/프로젝트 작업실/교과서/' + esc(t.project || "프로젝트 없음") + "/</code>에 남고, 고른 글 원문도 같이 남아요.</p>" +
+      (B.length ? '<ul class="pwb-list">' + B.map(function (b) { return bkRow(b, false); }).join("") + "</ul>" : "") +
+      (t.project ? '<p class="small"><a href="#p/' + enc(t.project) + '">「' + esc(t.project) + '」 교과서 모두 →</a></p>' : "") + "</div></details>";
+  }
+  function bkTyping() { var a = document.activeElement; return !!(a && a.closest && a.closest(".pwb") && a.matches("textarea, input")); }
+  function bkPaint() {
+    var v = view();
+    if (v === "t") { var t = curTask(); if (t && !bkTyping()) put("t-bk", bkPanel(t)); }
+    else if (v === "p" && D) renderProj();
+    else if (v === "b" && D) renderBook();
+  }
+  function bkGo(t) {
+    var L = bkBasket(t.key), u = bkUi(t.key), title = String(u.title || bkTitle(t, L)).replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!DB) { toast("기록 저장소에 연결된 뒤 만들 수 있어요. 새로고침해 주세요."); return; }
+    if (!L.length) { toast("먼저 대화 · 노트에서 글을 골라 재료로 담아 주세요."); return; }
+    if (!title) { toast("제목을 한 줄 써 주세요."); return; }
+    var id = "pw-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var r = { app: "pw", key: id, status: "대기", at: new Date().toISOString(), unit: title, project: t.project || "", task: t.name, taskKey: t.key,
+      src: L.map(function (x) { return { from: x.from, text: x.text }; }), images: [] };
+    BK.req[id] = r; bkPaint();
+    DB.doc("tb.req/" + id).set(r).then(function () {
+      bkStore(t.key, []); u.title = ""; u.paste = ""; bkPaint();   // 보낸 뒤에만 비운다 — 고른 글은 요청과 볼트 재료 파일에 남는다
+      toast("📘 「" + title + "」 만들기를 맡겼어요 — 맥이 끝내면 이 칸 목록에서 열려요.");
+    }, function () {
+      BK_FAIL[id] = 1; delete BK.req[id]; bkPaint(); toast("못 보냈어요 — 재료는 그대로예요. 인터넷을 보고 다시 눌러 주세요.");
+      DB.doc("tb.req/" + id).delete().catch(function () {});   // 받침이 이 화면 사본에 먼저 넣은 것 — 서버엔 없다
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pwbgo],[data-pwbadd],[data-pwbdel],[data-pwbclear],[data-pwbre]"); if (!b) return;
+    var a = document.activeElement; if (a && a.closest && a.closest(".pwb") && a !== b) a.blur();   // 사파리는 단추가 초점을 안 가져가 칸이 「쓰는 중」으로 남는다 — 누른 뒤 다시 그리게
+    if (b.dataset.pwbre) return bkRetry(b.dataset.pwbre);
+    var k = b.dataset.pwbgo || b.dataset.pwbadd || b.dataset.pwbclear || String(b.dataset.pwbdel).split("|")[0], t = tByKey(k), ct = curTask();
+    if (!t || !ct || ct.key !== k) return;   // 보이는 태스크의 칸만
+    if (b.dataset.pwbgo) return bkGo(t);
+    if (b.dataset.pwbadd) { var u = bkUi(k), ta = document.querySelector('[data-pwbpaste="' + k + '"]'); u.paste = ta ? ta.value : u.paste; if (bkAdd(t, "붙여 넣음", u.paste)) { u.paste = ""; if (ta) ta.value = ""; bkPaint(); } return; }
+    if (b.dataset.pwbclear) { if (!confirm("담아 둔 재료 " + bkBasket(k).length + "개를 비워요. 원래 대화 · 노트는 그대로예요.")) return; bkStore(k, []); bkPaint(); return; }
+    var i = +String(b.dataset.pwbdel).split("|")[1], L = bkBasket(k); L.splice(i, 1); bkStore(k, L); bkPaint();
+  });
+  document.addEventListener("input", function (e) {
+    var a = e.target, k = a.dataset && (a.dataset.pwbpaste || a.dataset.pwbtitle); if (!k) return;
+    if (a.dataset.pwbpaste) bkUi(k).paste = a.value; else bkUi(k).title = a.value;
+  });
+  document.addEventListener("focusout", function (e) { if (e.target.closest && e.target.closest(".pwb")) setTimeout(function () { if (!bkTyping()) bkPaint(); }, 0); });   // 쓰는 동안 미뤄 둔 새 자료를 떠난 뒤 반영
+  document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.matches && d.matches("details.pwb")) bkUi(d.getAttribute("data-pwb")).open = d.open; }, true);
+
+  /* ---------- 읽기 — #b/<id> ---------- */
+  function bkRetry(id) {
+    var r = BK.req[id]; if (!r || !DB) return;
+    var n = JSON.parse(JSON.stringify(r)); n.status = "대기"; n.at = new Date().toISOString(); n.msg = ""; n.step = ""; delete n.started; delete n.end;
+    BK.req[id] = n; bkPaint();
+    DB.doc("tb.req/" + id).set(n).catch(function () { BK.req[id] = r; bkPaint(); toast("못 보냈어요 — 인터넷을 보고 다시 눌러 주세요."); });
+  }
+  function bkSrcHtml(r) {
+    var S = (r && Array.isArray(r.src)) ? r.src : [];
+    if (!S.length) return "";
+    return '<details class="panel pwb-src"><summary>고른 글 원문 ' + S.length + "개 — 이 장의 재료</summary>" + S.map(function (x, i) { return '<div class="pwb-s"><span class="pwb-from">' + (i + 1) + " · " + esc(x.from || "") + '</span><div class="tx">' + esc(x.text || "") + "</div></div>"; }).join("") + "</details>";
+  }
+  function renderBook() {
+    var id = parse().arg, p = BK.page[id], r = BK.req[id], el = $("bbox"), b = bkAll().filter(function (x) { return x.id === id; })[0];
+    if (TB.typing()) return;   // ✏ 챗으로 고치기에 쓰는 중이면 다시 그리지 않는다(한글 조합 보호)
+    var t = b && (tByKey(b.taskKey) || tByName(b.task)), pn = b && b.project;
+    var nav = '<nav class="pwb-nav" aria-label="원래 일로">' + (t ? '<a class="btn primary" href="' + tHref(t) + '">← 「' + esc(clip(t.name, 28)) + '」 작업으로</a>' : b && b.task ? '<span class="small muted">태스크 「' + esc(b.task) + "」 (목록에 없음 — 보관됐을 수 있어요)</span>" : "") +
+      (pn ? '<a class="btn" href="#p/' + enc(pn) + '">「' + esc(clip(pn, 20)) + '」 교과서 모두</a>' : "") +
+      (p && p.md ? '<span class="small muted pwb-meta">' + esc(WM.at(p.at)) + " 판 · 확인 문제 " + (String(p.md).match(/^### 문제/mg) || []).length + (r && Array.isArray(r.src) ? " · 고른 글 " + r.src.length + "개로 만듦" : "") + "</span>" : "") + "</nav>";
+    var body;
+    if (p && p.md) {
+      var info = { app: "pw", key: id, unit: p.unit || (r && r.unit) || "", project: pn || "", task: (b && b.task) || "", taskKey: (b && b.taskKey) || "" };
+      if (r && Array.isArray(r.src)) info.src = r.src;   // 「↻ 다시 만들기」도 같은 고른 글로 (없으면 맥이 볼트 재료 파일로)
+      body = TB.view(id, info, {});
+    } else if (r && (r.status === "대기" || r.status === "만드는 중")) {
+      body = '<section class="panel pwb-wait" role="status" aria-live="polite"><h2>📘 「' + esc(r.unit || "") + '」</h2><p>' + (r.status === "대기" ? "맥이 받기를 기다려요 — 켜져 있으면 몇 초 안에 시작해요." : "만드는 중 · " + esc(r.step || "시작") + (r.n ? " · 동작 " + r.n : "")) +
+        '</p><p class="small muted">고른 글만 읽고 한 장을 써요(1~5분). 이 화면을 닫고 원래 작업으로 돌아가도 맥에서 계속 돌아요.</p></section>';
+    } else if (r && r.status === "오류") {
+      body = '<section class="panel pwb-wait"><h2>📘 「' + esc(r.unit || "") + '」을 못 만들었어요</h2><p class="warn">' + esc(r.msg || "") + '</p><p><button type="button" class="btn primary" data-pwbre="' + esc(id) + '">같은 재료로 다시 맡기기</button></p></section>';
+    } else body = '<p class="panel empty">' + (D ? "이 교과서를 찾지 못했어요. 지워졌거나 아직 맥이 올리지 않았을 수 있어요." : "불러오는 중…") + ' <a href="#today">오늘로</a></p>';
+    var h = nav + body + bkSrcHtml(r);
+    if (el._h !== h) { el.innerHTML = h; el._h = h; }
+    var bk = $("back"), bh = t ? tHref(t) : pn ? "#p/" + enc(pn) : "#today", bx = t ? "← " + clip(t.name, 18) : pn ? "← " + pn : "← 오늘";
+    if (bk.getAttribute("href") !== bh) bk.setAttribute("href", bh); if (bk.textContent !== bx) bk.textContent = bx;
+  }
+  /* 프로젝트 화면 아래 「📘 교과서」 — 그 프로젝트 것만 */
+  function bkProjHtml(n) {
+    var B = bkOfProj(n);
+    return '<section id="books" aria-labelledby="books-h"><div class="sec-head"><h2 id="books-h">📘 교과서 ' + B.filter(function (b) { return b.has; }).length + '</h2><span class="small muted">이 프로젝트 태스크에서 고른 글로 만든 한 장 — 새로 만들기는 태스크 작업실 「📘 교과서 한 장」</span></div>' +
+      (B.length ? '<ul class="panel pwb-list pwb-plist">' + B.map(function (b) { return bkRow(b, true); }).join("") + "</ul>" : '<p class="panel empty">아직 없어요. 태스크 작업실에서 대화 · 노트의 글을 골라 「📘 교과서 재료로」 담고 만들어 보세요.</p>') + "</section>";
+  }
+
 
   /* ---------- 쓰기 — taskwork/pw-<key> 한 문서 (task_sync.py 가 노트에) ---------- */
   function twChange(t, mutate) {
@@ -3204,6 +4350,9 @@ window.WT = (() => {
         q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else o[d.id] = d.data() || {}; });
         TALKS = o; SEENS = sn; if (D && view() === "today") { renderToday(); pwBoard(); renderGroups(); } else if (D && view() === "t") WT.paint();   // 지난 대화 이어 보기는 이 목록을 읽는다
       }, function () {});
+      TB.init(db, function () { if (D && view() === "b") renderBook(); });   // 📘 읽기 화면 — 참고서 · 챗 고치기 상태가 바뀌면
+      db.collection("tb.page").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); BK.page = o; bkPaint(); }, function () {});
+      db.collection("tb.req").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); Object.keys(BK.req).forEach(function (k) { if (!o[k] && BK.req[k].status === "대기") o[k] = BK.req[k]; }); BK.req = o; bkPaint(); }, function () {});
       db.doc("pw.data/media").onSnapshot(function (s) { PWM = (s.exists && (s.data() || {}).works) || {}; WT.paint(); }, function () {});
       db.doc("pw.data/main").onSnapshot(function (s) {
         if (apply(s.exists ? s.data() : null)) clearTimeout(timer);

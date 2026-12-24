@@ -337,7 +337,7 @@ include()
 emit("pw", "프로젝트 작업실", "작업실", ("#f3f4f8", "#12131b"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--doing);--g-ok:var(--ok)",
      '<link rel="apple-touch-icon" href="pw-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="pw-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="pw-icon-64.png">',
-     app_js("pw", 'colls: ["pw.data", "pw.talk", "taskwork", "bchat"]'),
+     app_js("pw", 'colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}'),   # 📘 교과서 한 장(pw-book.js) — 참고서 문서 중 이 앱 것만
      '{"id":"/brainy-today/pw/","name":"프로젝트 작업실","short_name":"작업실","start_url":"./","scope":"./","display":"standalone","background_color":"#f3f4f8","theme_color":"#f3f4f8","icons":[{"src":"pw-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"pw-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", PW_BRAINY + BRAINY_CHAT)
 
