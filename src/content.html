@@ -341,6 +341,15 @@ html.wt-open main{padding-bottom:calc(var(--wtd,0px) + 12px)}
 @media (min-width:900px){.wt-dock{left:auto;right:16px;bottom:16px;width:440px;border-radius:16px}.wt-df{max-height:none}}
 @media (max-width:560px){.wt-v{grid-template-columns:minmax(0,1fr)}.wt-row{grid-template-columns:minmax(0,1fr);gap:2px}.wt-strip{grid-template-columns:minmax(0,1fr)}}
 @media print{.wt-dock{display:none!important}}
+.df-head{margin-top:12px}.df-it{margin-top:10px}.df-t{display:block;width:100%;min-height:44px;text-align:left;border:0;background:none;padding:4px 0;font:inherit;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}.df-t:hover{color:var(--accent)}
+.df-meta{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.df-d{font-size:12px;color:var(--muted)}.df-sn{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.df-acts{margin-top:8px;flex-wrap:wrap}.wt-for .btn,.btn.df-go,.df-acts .btn,.df-del .btn,.df-ed .btn,.df-back .btn,.df-full .note .btn{min-height:44px}
+.df-full{margin-top:12px}.df-full h4{margin:14px 0 4px}.df-body{font-size:14px;line-height:1.6;overflow-wrap:anywhere}.df-back{margin:0 0 6px}
+.df-del{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,#dc2626 45%,var(--line));background:color-mix(in srgb,#dc2626 6%,var(--surface))}.df-del p{margin:0 0 4px;font-size:14px}.df-del-t{font-weight:700;overflow-wrap:anywhere}
+.btn.df-danger{border-color:#dc2626;color:#b91c1c;font-weight:700}
+.df-ed{margin-top:10px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line))}.df-f{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:13px;color:var(--muted)}.df-f em{font-style:normal;font-size:12px}
+.df-f input,.df-f textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.5;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}.df-f textarea{font-family:var(--g-mono,inherit);font-size:13px;resize:vertical}
+.df-ch{color:var(--accent);font-size:12px}.df-err{margin-top:8px}
 @media print{body{background:#fff;padding:0}header,.bd-bar,.bd-left,.bd-right,.run,.base-bar,.undo-toast,[data-brainy],#brainy-dock{display:none!important}.bd{display:block}.wrap{max-width:none}.card{box-shadow:none;break-inside:avoid}.orig{overflow:visible}.bd-kv dt.bd-group{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* 원문 칸 표 — 조사 시트 [조사] 콘텐츠 열과 같은 순서. 폰에서는 표만 옆으로 밀린다 */
 .orig{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}
@@ -700,6 +709,7 @@ function runHtml(kinds){
 /*@include content-wordmap.js*/
 /*@include content-help.js*/
 /*@include content-watch.js*/
+/*@include content-drafts.js*/
 
 /* ── 브랜드 탭 ── 위에서 아래로 「무엇을 · 어떤 단어로 · 무엇을 파나 · 채널이 누구인가」 순서 (2026-12-18 동욱 「한눈에와 브랜드 상세를 직관적으로 정리」)
    🧭 컨셉 → 🧭 조사 과정 기록(스위치) → 🗺 내 축 · 기준단어(+ ✨ 켜진 컨셉으로 기준단어 추천) → 판매 상품과 상품 기준단어 → 채널 정체성 → 기본 정보 → 기준단어 후보 찾기 → 역할 · 단계 → 즐겨찾기 → 기록 → 브랜드 고르기 */
@@ -889,7 +899,8 @@ function act(name, el){
     else { if(!confirm("컨펌을 취소할까요? 촬영실 목록에서 빠져요 (찍은 것은 그대로 남아요).")) return; delete cf[el.dataset.key] }
     setS({ confirm: cf }); toast(name === "confirm" ? "컨펌했어요 — 촬영실에 떠요" : "컨펌을 취소했어요"); return }
   if(name === "scgo"){ scGo(el.dataset.key, el.dataset.to); return }
-  if(watchAct(name, el)) return;   // 🎬 레퍼런스 보기 (content-watch.js)   // 참고 페이지 ↔ 대본 카드 (content-plan.js)
+  if(watchAct(name, el)) return;   // 🎬 레퍼런스 보기 (content-watch.js)
+  if(dfAct(name, el)) return;   // 📝 컨펌 전 대본 — 고치기 · 지우기 (content-drafts.js)   // 참고 페이지 ↔ 대본 카드 (content-plan.js)
   if(baseAct(name, el)) return;   // 기준 키워드 · 영상 주제 · 지우기/되돌리기 · 찾는 나라 (content-basekw.js)
   var s = S();
   if(name === "buildpdf"){ window.print(); return }   // 구축 문서 PDF — 인쇄 창에서 「PDF로 저장」 (인쇄할 땐 가운데 문서만 남는다)
