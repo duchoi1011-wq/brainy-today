@@ -98,7 +98,7 @@ function dfPendTag(key){
   return "<span class=\"tag i\">⏳ 원본에 적는 중" + (age >= 3 ? " · " + age + "분째 — 맥이 켜져 있어야 적혀요" : "") + "</span>";
 }
 function dfMeta(x){
-  return "<p class=\"df-meta\">" + dfStatusTag(x) + (dfLocked(x) ? " " + dfConfTag(x) : "") + " <span class=\"tag\">" + esc(recNo(x.rec || "") || "번호 없음") + "</span>" + (x.concept ? " <span class=\"tag i\">🧭 " + esc(x.concept) + "</span>" : "") +
+  return "<p class=\"df-meta\">" + (dfLocked(x) ? dfConfTag(x) : dfStatusTag(x)) + " <span class=\"tag\">" + esc(recNo(x.rec || "") || "번호 없음") + "</span>" + (x.concept ? " <span class=\"tag i\">🧭 " + esc(x.concept) + "</span>" : "") +
     (x.updatedAt ? " <span class=\"df-d\">원본 " + esc(dfDay(x.updatedAt)) + "</span>" : "") + " " + dfPendTag(scKey(x)) + "</p>";
 }
 function dfFirst(x){ var l = dfStr(x.summary).split("\n").map(function(s){ return s.replace(/^\s*[-*]\s*/, "").replace(/\*\*/g, "").trim() }).filter(Boolean)[0]; return l ? "<p class=\"df-sn\">" + txt(l.slice(0, 140)) + "</p>" : "" }

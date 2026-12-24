@@ -234,6 +234,7 @@ await test("390 5 컨펌 보호 — 컨펌 대본 주소 · 고치는 중 컨펌
   await waitFor(ready("t1") + ` && /컨펌한 대본이라 읽기만 해요/.test(document.getElementById("view").textContent)`, 10000, "확정 status 도 보호");
   await click(`document.querySelector('#view .df-tabs [data-dt="post"]')`);
   await waitFor(`location.hash === "#watch/ok" && /컨펌한 대본 2편/.test(document.getElementById("view").textContent)`, 3000, "컨펌 후 목록");
+  ok(!(await ev(`[...document.querySelectorAll("#view .df-meta")].some(m => /컨펌 대기/.test(m.textContent) && /컨펌/.test(m.querySelector(".tag.ok")?.textContent || ""))`)) && await ev(`!!document.querySelector("#view .df-meta .tag.ok")`), "컨펌 후 목록 — 컨펌 대기 표시와 ✅ 컨펌 날짜가 같이 안 뜸");
   ok(/하나 컨펌한 초안/.test(await txt()) && /하나 확정 원고/.test(await txt()) && !(await ev(`!!document.querySelector('#view [data-act="dfedit"], #view [data-act="dfdel"]')`)), "컨펌 후 목록 — 읽기만");
   await open("/content-plan/index.html?b=t1#watch/d/K-1", { w: 390 });
   await waitFor(ready("t1") + ` && ${q("dfedit", "K-1")}`, 10000, "전문");

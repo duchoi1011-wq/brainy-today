@@ -367,7 +367,7 @@ function wtPicker(M, items, x){
   h += "<div class=\"wt-pk\">" + wtDetail(sel, x, M) +
     "<section class=\"card wt-lst\" aria-label=\"영상 고르기\"><div class=\"card-h\"><h3>" + (x ? "이 대본 영상" : "채널 영상") + " " + nLk.v + "편" + (nLk.l ? " · 바깥 링크 " + nLk.l + "개" : "") + "</h3><span class=\"n\">누르면 자세히 · ▶ 바로 재생</span></div>" +
     wtChips("콘셉트", "watchc", cOpts, cv) + wtChips("종류", "watchf", kOpts, kv) + (note ? "<p class=\"note wt-fnote\">" + esc(note) + "</p>" : "") +
-    "<p class=\"wt-cnt\"><b class=\"num\">" + list.length + "</b>편" + (list.length > WT_PER ? " · " + (pg * WT_PER + 1) + "–" + Math.min(list.length, (pg + 1) * WT_PER) + "번째" : "") + "</p>" +
+    "<p class=\"wt-cnt\">" + (list.some(WATCH.isLink) ? "총 " : "") + "<b class=\"num\">" + list.length + "</b>" + (list.some(WATCH.isLink) ? "개" : "편") + (list.length > WT_PER ? " · " + (pg * WT_PER + 1) + "–" + Math.min(list.length, (pg + 1) * WT_PER) + "번째" : "") + "</p>" +
     "<div class=\"wt-its\" role=\"list\">" + list.slice(pg * WT_PER, (pg + 1) * WT_PER).map(function(e){ return wtRow(e, sel) }).join("") + "</div>" + wtPager(list.length, pg, WT_PER, "watchpg") + "</section>" +
     "<section class=\"card wt-lst wt-wide\" aria-label=\"시야 넓히기\"><div class=\"card-h\"><h3>🔭 시야 넓히기 " + W.length + "편</h3><span class=\"n\">" + esc(focus.filter(Boolean).length ? "「" + focus.filter(Boolean).join(" · ") + "」 밖에서" : "콘셉트 밖에서") + "</span></div>" +
     (W.length ? "<p class=\"wt-cnt\">다른 콘셉트 · 다른 형식의 실제 영상이에요. 왜 볼지와 쓸 곳은 그 영상에 적힌 자료 그대로예요.</p><div class=\"wt-its\" role=\"list\">" + W.slice(wpg * WT_WPER, (wpg + 1) * WT_WPER).map(function(e){ return wtRow(e, sel, true) }).join("") + "</div>" + wtPager(W.length, wpg, WT_WPER, "watchwpg")

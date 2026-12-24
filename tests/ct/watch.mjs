@@ -189,6 +189,7 @@ for (const w of [390, 1280]) {
     const t = await txt();
     ok(/🎬 레퍼런스 보기/.test(t) && /채널 기본 추천/.test(t) && /대본별 추천 · 5/.test(t) && /📝 대본 · 전 3 · 후 2/.test(t), "머리: " + t.slice(0, 260));
     ok(/채널 영상 11편 · 바깥 링크 1개/.test(t), "영상 수(채널 + 콘셉트 + 대본 근거 전부 · 바깥 링크는 따로): " + (t.match(/채널 영상 \d+편[^0-9]{0,10}\d*/) || [""])[0]);
+    const cnt = await ev(`document.querySelector("#view .wt-lst .wt-cnt").textContent.replace(/\\s+/g, " ").trim()`); ok(/^총 \d+개/.test(cnt) && !/편/.test(cnt.split("·")[0]), "바깥 링크가 섞인 집계는 「편」 아닌 「개」: " + cnt);
     let r = await ev(rows); ok(r.length === 8, "한 쪽 8편 " + r.length);
     ok(/1 \/ 2/.test(t), "쪽 표시");
     await click(`document.querySelector('#view [data-act="watchpg"][data-v="1"]')`);
@@ -330,6 +331,7 @@ for (const w of [390, 1280]) {
   await test(`${w} 5 대본 카드 🎬 → #watch/s/<열쇠> — 대본 영상 전부 · 비교 · 뺀 것 · 바깥 링크 · 추천 이유 · 컨펌 묶음`, async () => {
     await open("/content-plan/index.html?b=t1#script", { w });
     await waitFor(ready + ` && document.querySelector('#view [data-act="watchgo"][data-key="W-1"]')`, 10000, "대본 카드 단추");
+    ok(await ev(`document.querySelector('#view [data-act="watchgo"][data-key="W-1"]').getBoundingClientRect().height >= 43.5`), "🎬 레퍼런스 영상 보기 단추 높이 44px 이상");
     await click(`document.querySelector('#view [data-act="watchgo"][data-key="W-1"]')`);
     await waitFor(`location.hash === "#watch/s/W-1" && document.querySelector("#view .wt-pk")`, 5000, "대본별");
     const t = await txt();
