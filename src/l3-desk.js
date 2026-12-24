@@ -35,8 +35,9 @@ var DESK = (function () {
         { name: "광고 실습", href: "../ad/", does: "광고 학습 · 집행판" },
         { name: "러닝 노트", href: "../palace/", does: "배운 것 체화" }] },
     { id: "rel", l3: "여자친구 사귀기", name: "관계 성장", tab: "관계", icon: "🌱", workout: true,   /* 운동 실제 수행 칸(l3-workout.js) — 몸 목표 근거 */
-      measure: "만남 · 관계 진행 기록",
-      why: "실제 만남 · 대화 기록을 읽는 곳이 아직 없어요 — 연습과 실전 복기는 큰바위 훈련기에 있어요. 몸 목표는 프로젝트 지표에 날짜와 값이 있을 때만 근거로 봐요.",
+      meet: true,   /* 실전 만남 주간 목표 칸(l3-meet.js) — 만남 횟수 근거는 이 칸에 직접 남긴 기록만. 읽기 전 · 실패 문구는 MEETDESK.goalItem */
+      measure: "이번 주 실제 만남 횟수",
+      why: "실전 만남 기록을 아직 읽는 중이에요 — 이 앱 「실전 만남」 칸에 직접 남긴 기록만 세요(계획 · 큰바위 연습은 안 셈). 몸 목표는 프로젝트 지표에 날짜와 값이 있을 때만 근거로 봐요.",
       more: [],
       apps: [{ name: "큰바위 훈련기", href: "../bigrock/", does: "대화 · 사회성 연습과 실전 복기" },
         { name: "운동 자세", href: "../pose/", does: "오늘 운동 · 자세 확인" },
@@ -85,8 +86,9 @@ var DESK = (function () {
   }
   function byNext(a, b) { return rank(a.status) - rank(b.status) || (a.due || "9999").localeCompare(b.due || "9999") || a.title.localeCompare(b.title, "ko"); }
 
-  /* 한 L3 의 관제 모델 — 재료가 없으면 null(화면은 「아직 못 받음」) */
-  function model(main, key) {
+  /* 한 L3 의 관제 모델 — 재료가 없으면 null(화면은 「아직 못 받음」).
+     ext.goal = 목표 수 줄을 바꿀 근거({ yes, t, src | why }) — 관계 성장의 실전 만남(MEETDESK.goalItem)처럼 이 앱이 따로 읽은 기록. 없으면 PAGES 의 기본 미확인 줄 */
+  function model(main, key, ext) {
     var d = L3m.data(main); if (!d) return null;
     var pg = pageOfL3(key), focus = pg && pg.focus, info = L3m.info(d, key) || { key: key, goal: "", role: "" }, ps = projects(main, d), all = tasksOf(main, d, ps);
     var names = [], seen = {};
@@ -111,7 +113,10 @@ var DESK = (function () {
     var next = open.filter(function (t) { return rank(t.status) <= 1; }).sort(function (a, b) { return (aim[b.key] ? 1 : 0) - (aim[a.key] ? 1 : 0) || byNext(a, b); }).slice(0, 3)
       .map(function (t) { return Object.assign({ mission: where[t.key] || "", focus: !!aim[t.key] }, t); });
     var yes = [], no = [], note = [];   // note = 참고(판단하지 않음) — 미션을 적지 않은 진행 허브
-    if (pg) no.push({ t: pg.measure, why: pg.why, goal: true });
+    var gi = ext && ext.goal;
+    if (gi && gi.yes) yes.unshift({ t: gi.t, src: gi.src, goal: true });
+    else if (gi) no.push({ t: gi.t, why: gi.why, goal: true });
+    else if (pg) no.push({ t: pg.measure, why: pg.why, goal: true });
     live.forEach(function (h) {
       h.missions.forEach(function (m) {
         if (m.closed) yes.push({ t: "「" + m.name + "」 끝낸 태스크 " + m.closed + "개", src: "볼트 태스크 완료 기록", hub: h.name });
@@ -134,10 +139,10 @@ var DESK = (function () {
   }
 
   /* 한눈에 — L3 차례대로: 어디서 보나(이 앱 자리 · 기존 관제 앱 · 일반 자리) · 목표 · 숫자 · 다음 행동 하나 */
-  function overview(main) {
+  function overview(main, extOf) {
     var d = L3m.data(main); if (!d) return null;
     return L3m.keys(d).map(function (k) {
-      var pg = pageOfL3(k), ex = ELSEWHERE[k] || null, m = model(main, k);
+      var pg = pageOfL3(k), ex = ELSEWHERE[k] || null, m = model(main, k, extOf ? extOf(k) : null);
       return { key: k, goal: m.goal, role: m.role, page: pg, elsewhere: ex, href: pg ? "#" + pg.id : ex ? ex.href : "#l3/" + encodeURIComponent(k),
         stats: m.stats, next: m.next[0] || null, unconfirmed: m.no.length };
     });

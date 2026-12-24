@@ -200,6 +200,261 @@ await t("운동 — 기록 없음과 미연결을 구분", async () => {
   ok(/기록이 있는지 모르는 상태/.test(s) && !/운동한 날 0/.test(s), "미연결은 0으로 안 그림");
   await layoutOk("운동 미연결"); ok(!logs.length, logs.join(" | "));
 });
+/* 관계 성장 · 실전 만남 — 전용 문서 rel.meet/main 만 쓴다(누를 때만). 자료는 꾸민 글 */
+const MP = "rel.meet/main";
+const mon = i => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7) + 7 * i); return ymd(d); };   /* i=0 이번 주 월요일 · -1 지난주 */
+const plusDays = (s, k) => { const p = s.split("-"); return ymd(new Date(+p[0], +p[1] - 1, +p[2] + k)); };
+const writes = () => ev(`JSON.stringify((window.__FAKELOG || []).filter(x => /upsert|insert|update|delete/.test(x[0])).map(x => x[1]))`).then(JSON.parse);
+const meetTx = () => ev(`(document.querySelector("#meet") || {}).innerText || ""`);
+const typeIn = (id, v) => ev(`(() => { const el = document.getElementById(${JSON.stringify(id)}); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+const press = (sel) => ev(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) throw new Error("없음 ${sel.replace(/"/g, "'")}"); b.click(); return true; })()`);
+const meetDoc = () => ev(`JSON.stringify((window.__fakeDocs()[${JSON.stringify(MP)}] || {}).data || null)`).then(JSON.parse);
+for (const w of [390, 320, 1280]) {
+  await t(`${w} 실전 만남 — 처음: 주 1회 제안 · 누르기 전엔 쓰지 않음 · 폰 첫 화면 · 근거 줄 「아직 안 정함」`, async () => {
+    await open(w, "#rel", WO_SEED);
+    await waitFor(`/주 1회로 시작/.test((document.querySelector("#meet") || {}).innerText || "")`, 6000, "실전 만남 칸");
+    const s = await meetTx();
+    ok(/주 1회, 실제로 사람을 만나는 것부터/.test(s) && /누르기 전에는 아무것도 저장하지 않아요/.test(s), s);
+    ok(!(await writes()).length, "누르기 전 쓰기");
+    const geo = JSON.parse(await ev(`JSON.stringify((() => { const m = document.getElementById("meet").getBoundingClientRect(), n = document.getElementById("next").getBoundingClientRect(), b = document.querySelector('#meet [data-mt="start"]').getBoundingClientRect(), tb = document.getElementById("tabbar").getBoundingClientRect(); return { mt: m.top, nt: n.top, bb: b.bottom, tb: tb.top, ih: innerHeight }; })())`));
+    ok(geo.mt < geo.nt, "실전 만남이 다음 행동보다 위 " + JSON.stringify(geo));
+    if (w < 700) ok(geo.mt < geo.ih * 0.75, "폰 첫 화면에 칸 머리가 보임 " + JSON.stringify(geo));
+    if (w === 390) ok(geo.bb <= geo.tb, "390 첫 화면에 시작 단추 " + JSON.stringify(geo));
+    ok(await ev(`[...document.querySelectorAll("#ev li.goal")].some(li => li.querySelector(".mark.no") && /이번 주 실제 만남 횟수/.test(li.innerText) && /아직 정하지 않았어요/.test(li.innerText))`), "근거 칸 목표 줄");
+    ok(!(await ev(`/읽는 곳이 아직 없어요/.test(document.body.innerText)`)), "옛 「만남 기록을 읽는 곳이 없음」 문구가 남음");
+    await layoutOk("실전 만남 처음"); ok(!logs.length, logs.join(" | ")); await shot(`meet-start-${w}`);
+  });
+}
+await t("390 실전 만남 — 시작 → 걸음 정하기 · 했어요(횟수 아님) → 실제 만남 기록 → 미래 날짜 거절 → 실수 취소 · 되돌리기 → 고치기 · 다른 문서 그대로", async () => {
+  await open(390, "#rel", WO_SEED);
+  await waitFor(`document.querySelector('#meet [data-mt="start"]')`, 6000, "시작 단추");
+  await press('#meet [data-mt="gplus"]'); ok(/주 2회로 시작/.test(await meetTx()), "＋");
+  await press('#meet [data-mt="gminus"]'); ok(/주 1회로 시작/.test(await meetTx()), "−");
+  ok(!(await writes()).length, "＋ − 는 저장 안 함");
+  await press('#meet [data-mt="start"]');
+  await waitFor(`/0\\s*\\/ 1회/.test(document.querySelector("#meet").innerText)`, 5000, "시작됨");
+  let d = await meetDoc(); ok(d && d.v === 1 && d.goals.length === 1 && d.goals[0].n === 1 && d.goals[0].from === mon(0), JSON.stringify(d));
+  ok(/남은 1회/.test(await meetTx()), "남은 횟수");
+  /* 걸음 — 모임 찾기 · 만나서 대화 */
+  await press('#meet [data-mt="add"][data-k="find"]'); await typeIn("mt-draft", "가상 토요일 모임 하나 찾기");
+  ok(await ev(`document.activeElement && document.activeElement.id === "mt-draft"`), "입력칸에 바로 커서");
+  await press('#meet [data-mt="addok"]');
+  await waitFor(`/다음 한 걸음[\\s\\S]*가상 토요일 모임 하나 찾기/.test(document.querySelector("#meet").innerText)`, 5000, "걸음 넣음");
+  await press('#meet [data-mt="add"][data-k="meet"]'); await typeIn("mt-draft", "가상 모임에서 5분 대화");
+  await ev(`document.getElementById("mt-draft").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true`);
+  await waitFor(`/이번 주 걸음 2/.test(document.querySelector("#meet").innerText)`, 5000, "Enter 로 넣기");
+  const meetStep = await ev(`[...document.querySelectorAll('#meet .mt-row [data-mt="sdone"]')].find(b => /5분 대화/.test(b.parentElement.innerText)).dataset.id`);
+  await press(`#meet .mt-row [data-mt="sdone"][data-id="${meetStep}"]`);
+  await waitFor(`/걸음 체크는 만남 횟수로 세지 않아요/.test(document.querySelector("#meet").innerText)`, 5000, "만나서 대화 걸음 했어요");
+  ok(/0\s*\/ 1회/.test(await meetTx()), "걸음 체크가 횟수로 들어감");
+  ok(await ev(`!!document.querySelector('#meet .mt-msg [data-mt="mopen"]')`), "실제로 만났다면 기록하기 제안");
+  /* 실제 만남 기록 — 제안 단추 → 오늘 날짜 · 걸음 글 미리 채움 → 미래 날짜 거절 → 저장 */
+  await press('#meet .mt-msg [data-mt="mopen"]');
+  ok(await ev(`document.getElementById("mt-fdate").value === ${JSON.stringify(dAgo(0))} && document.getElementById("mt-fnote").value === "가상 모임에서 5분 대화"`), "미리 채움");
+  await layoutOk("만남 기록 칸");
+  await typeIn("mt-fdate", plusDays(dAgo(0), 1)); await press('#meet [data-mt="fsave"]');
+  await waitFor(`/아직 오지 않은 날은 기록할 수 없어요/.test(document.querySelector("#meet").innerText)`, 5000, "미래 거절");
+  ok(/0\s*\/ 1회/.test(await meetTx()) && await ev(`!!document.getElementById("mt-fdate")`), "거절 뒤 칸 그대로");
+  await typeIn("mt-fdate", dAgo(0)); await press('#meet [data-mt="fkind"][data-k="group"]');
+  await typeIn("mt-fnote", "가상 메모 02-000-0000"); await press('#meet [data-mt="fsave"]');
+  await waitFor(`/1\\s*\\/ 1회/.test(document.querySelector("#meet").innerText)`, 5000, "기록됨");
+  let s = await meetTx();
+  ok(/✓ 이번 주 달성/.test(s) && /실제 만남을 기록했어요 — 이번 주 1 \/ 1회 · 달성/.test(s) && /이번 주 실제 만남 1/.test(s) && /모임/.test(s), s);
+  ok(!/02-000-0000/.test(s) && /전화 지움/.test(s), "연락처 꼴 지움");
+  ok(await ev(`!!document.querySelector('#meet .mt-msg a[href="../bigrock/#a/real"]') && !!document.querySelector('#meet .mt-links a[href="../bigrock/#a/real"]')`), "큰바위 주간 실전 복기 연결");
+  ok(await ev(`[...document.querySelectorAll("#ev li.goal")].some(li => li.querySelector(".mark:not(.no)") && /이번 주 실제 만남 1 \\/ 1회 — 달성/.test(li.innerText))`), "근거 칸 ✓ 근거");
+  /* 실수 취소 — 한 번 더 묻고 · 되돌리기 */
+  await press('#meet [data-mt="mdel"]');
+  ok(/이 만남 기록을 지울까요\?[\s\S]*이번 주 횟수에서 빠져요/.test(await meetTx()), "한 번 더 묻기");
+  await press('#meet [data-mt="delno"]'); ok(/1\s*\/ 1회/.test(await meetTx()) && !/지울까요/.test(await meetTx()), "그대로 두기");
+  await press('#meet [data-mt="mdel"]'); await press('#meet [data-mt="delok"]');
+  await waitFor(`/0\\s*\\/ 1회/.test(document.querySelector("#meet").innerText) && document.querySelector('#meet [data-mt="undo"]')`, 5000, "지움");
+  ok(/만남 기록을 지웠어요/.test(await meetTx()), "지운 안내");
+  await press('#meet [data-mt="undo"]');
+  await waitFor(`/1\\s*\\/ 1회/.test(document.querySelector("#meet").innerText) && /되돌렸어요/.test(document.querySelector("#meet").innerText)`, 5000, "되돌림");
+  /* 고치기 — 걸음 글 · 만남 날짜 */
+  const st1 = await ev(`[...document.querySelectorAll('#meet .mt-row [data-mt="sedit"]')].find(b => /토요일 모임/.test(b.parentElement.innerText)).dataset.id`);
+  await press(`#meet [data-mt="sedit"][data-id="${st1}"]`); await typeIn("mt-etext", "가상 일요일 모임으로 고침"); await press('#meet [data-mt="seditok"]');
+  await waitFor(`/가상 일요일 모임으로 고침/.test(document.querySelector("#meet").innerText)`, 5000, "걸음 고침");
+  await press('#meet [data-mt="medit"]'); await typeIn("mt-fdate", dAgo(1) >= mon(0) ? dAgo(1) : dAgo(0)); await press('#meet [data-mt="fsave"]');
+  await waitFor(`/만남 기록을 고쳤어요/.test(document.querySelector("#meet").innerText)`, 5000, "만남 고침");
+  d = await meetDoc();
+  ok(d.meets.length === 1 && d.steps.length === 2 && d.goals.length === 1, JSON.stringify(d));
+  /* 쓴 곳은 rel.meet/main 하나 · 다른 앱 문서는 그대로 */
+  const W = await writes(); ok(W.length && W.every(p => p === MP), "다른 곳에 씀 " + W.join(","));
+  const all = JSON.parse(await ev(`JSON.stringify(window.__fakeDocs())`));
+  Object.keys(WO_SEED).forEach(p => ok(JSON.stringify(all[p].data) === JSON.stringify(WO_SEED[p]), "바뀜 " + p));
+  await layoutOk("실전 만남 진행"); ok(!logs.length, logs.join(" | ")); await shot("meet-flow-390");
+});
+await t("실전 만남 — 쓰기 실패는 그대로 두고 까닭 · 다른 기기 값 지킴 · 겹치면 다시 읽고 한 번 더", async () => {
+  const seed = Object.assign({}, SEED, { [MP]: { v: 1, goals: [{ n: 1, from: mon(-1) }], steps: [], meets: [] } });
+  await open(390, "#rel", seed);
+  await waitFor(`/0\\s*\\/ 1회/.test((document.querySelector("#meet") || {}).innerText || "")`, 6000, "시작된 칸");
+  ok(!(await writes()).length, "열기만 하면 안 씀");
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ update: "rel.meet/" })); true`);
+  await press('#meet [data-mt="add"][data-k="book"]'); await typeIn("mt-draft", "가상 약속 제안"); await press('#meet [data-mt="addok"]');
+  await waitFor(`/연결이 안 돼 저장하지 않았어요/.test(document.querySelector("#meet").innerText)`, 5000, "실패 안내");
+  ok(await ev(`document.getElementById("mt-draft").value === "가상 약속 제안"`), "쓰던 글 남음");
+  ok(!(await meetDoc()).steps.length, "서버 그대로");
+  await ev(`localStorage.removeItem("__fail"); true`);
+  /* 다른 기기가 그사이 만남을 넣음 → 이 기기의 걸음 저장이 그 값을 지우지 않음 */
+  await ev(`window.__fakeRemoteSet(${JSON.stringify(MP)}, { v: 1, goals: [{ n: 1, from: ${JSON.stringify(mon(-1))} }], steps: [], meets: [{ id: "remote", date: ${JSON.stringify(dAgo(0))}, kind: "", note: "가상 다른 기기", at: "x" }] }); true`);
+  await ev(`(() => { let n = 0; const p = BRAINY.put; BRAINY.put = (...a) => n++ ? p(...a) : Promise.reject(Object.assign(new Error("가상 겹침"), { code: "conflict" })); return true; })()`);
+  const reads0 = await ev(`(window.__FAKELOG || []).filter(x => x[0] === "get" && x[1] === ${JSON.stringify(MP)}).length`);
+  await press('#meet [data-mt="addok"]');
+  await waitFor(`/이번 주 걸음에 넣었어요/.test(document.querySelector("#meet").innerText)`, 5000, "다시 시도해 저장");
+  const reads1 = await ev(`(window.__FAKELOG || []).filter(x => x[0] === "get" && x[1] === ${JSON.stringify(MP)}).length`);
+  ok(reads1 - reads0 === 2, "겹침 뒤 한 번 더 읽음 " + (reads1 - reads0));
+  const d = await meetDoc(); ok(d.meets.length === 1 && d.meets[0].id === "remote" && d.steps.length === 1, JSON.stringify(d));
+  ok(/1\s*\/ 1회/.test(await meetTx()) && /가상 다른 기기/.test(await meetTx()), "다른 기기 기록도 보임");
+  ok(!logs.length, logs.join(" | "));
+});
+await t("실전 만남 — 못 읽음 · 로그인 없음은 0과 따로, 시작 단추 없음 · 다시 읽기 실패는 지난 값 그대로", async () => {
+  await open(390, "#rel", SEED);
+  await waitFor(`/주 1회로 시작/.test((document.querySelector("#meet") || {}).innerText || "")`, 6000, "칸");
+  await ev(`window.__realRead = BRAINY.read; BRAINY.read = () => Promise.reject(Object.assign(new Error("가상 끊김"), { code: "unavailable" })); MEET.st = ""; MEET.at = 0; loadMeet(true); true`);
+  await waitFor(`/0과 달라요/.test(document.querySelector("#meet").innerText)`, 5000, "못 읽음");
+  ok(!(await ev(`!!document.querySelector('#meet [data-mt="start"]')`)) && await ev(`!!document.querySelector('#meet [data-mt="reload"]')`), "시작 대신 다시 읽기");
+  ok(await ev(`[...document.querySelectorAll("#ev li.goal")].some(li => li.querySelector(".mark.no") && /0과 달라요/.test(li.innerText))`), "근거 칸도 미확인");
+  await ev(`HAVE_DB = false; MEET.st = ""; MEET.at = 0; loadMeet(true); true`);
+  await waitFor(`/로그인하지 않아/.test(document.querySelector("#meet").innerText)`, 5000, "로그인 없음");
+  await ev(`HAVE_DB = true; BRAINY.read = window.__realRead; MEET.st = ""; MEET.at = 0; loadMeet(true); true`);
+  await waitFor(`document.querySelector('#meet [data-mt="start"]')`, 5000, "다시 읽음");
+  await press('#meet [data-mt="start"]'); await waitFor(`/0\\s*\\/ 1회/.test(document.querySelector("#meet").innerText)`, 5000, "시작");
+  await ev(`BRAINY.read = () => Promise.reject(new Error("가상 끊김")); true`);
+  await press('#meet [data-mt="add"][data-k="find"]'); await press('#meet [data-mt="addok"]');
+  await waitFor(`/연결이 안 돼 저장하지 않았어요/.test(document.querySelector("#meet").innerText)`, 5000, "못 읽으면 안 씀");
+  await ev(`MEET.at = 0; loadMeet(true); true`);
+  await waitFor(`/마지막으로 읽은 기록을 보여요/.test(document.querySelector("#meet").innerText)`, 5000, "지난 값");
+  ok(/0\s*\/ 1회/.test(await meetTx()), "지난 값 유지");
+  ok((await writes()).length === 1, "쓰기는 시작 한 번 " + (await writes()).join(","));
+  await layoutOk("실전 만남 못 읽음"); ok(!logs.length, logs.join(" | "));
+});
+await t("실전 만남 — 주 바뀜: 이번 주 0부터 · 지난주 한 줄 · 못 한 걸음은 누를 때만 옮김", async () => {
+  const lw = mon(-1), seed = Object.assign({}, SEED, { [MP]: { v: 1, goals: [{ n: 1, from: mon(-2) }],
+    steps: [{ id: "o1", week: lw, kind: "find", text: "가상 지난주 못 한 걸음", done: false, doneAt: "", at: "x" }, { id: "o2", week: lw, kind: "book", text: "가상 지난주 한 걸음", done: true, doneAt: "x", at: "x" }],
+    meets: [{ id: "l1", date: plusDays(lw, 2), kind: "date", note: "", at: "x" }] } });
+  await open(390, "#rel", seed);
+  await waitFor(`/지난주/.test((document.querySelector("#meet") || {}).innerText || "")`, 6000, "지난주 줄");
+  const s = await meetTx();
+  ok(/0\s*\/ 1회/.test(s) && /이번 주에 할 걸음을 하나 정해요/.test(s), "이번 주 0부터\n" + s);
+  ok(/실제 만남 1 \/ 1회 — 달성/.test(s) && /못 한 걸음 1 — 모임 찾기 가상 지난주 못 한 걸음/.test(s), "지난주 줄\n" + s);
+  ok(!(await writes()).length, "주가 바뀌어도 저절로 안 씀");
+  await press('#meet [data-mt="carry"]');
+  await waitFor(`/못 한 걸음 1개를 이번 주로 옮겼어요/.test(document.querySelector("#meet").innerText)`, 5000, "옮김");
+  ok(/다음 한 걸음[\s\S]*가상 지난주 못 한 걸음/.test(await meetTx()) && /지난주에서 옮김/.test(await meetTx()), "이번 주 걸음으로");
+  await layoutOk("주 바뀜"); ok(!logs.length, logs.join(" | ")); await shot("meet-week-390");
+});
+await t("실전 만남 — 한눈에 관계 카드에 이번 주 횟수 · #rel/meet 로 그 칸 · 한눈에 미확인 수가 자리와 같음", async () => {
+  const seed = Object.assign({}, SEED, { [MP]: { v: 1, goals: [{ n: 2, from: mon(0) }], steps: [{ id: "s", week: mon(0), kind: "book", text: "가상", done: false, doneAt: "", at: "x" }], meets: [{ id: "a", date: dAgo(0), kind: "", note: "", at: "x" }] } });
+  await open(390, "", seed);
+  await waitFor(`/실전 만남:\\s*이번 주 1 \\/ 2회/.test(document.querySelector("#view").innerText)`, 6000, "한눈에 줄");
+  ok(/남은 1회 · 다음 걸음 약속 잡기/.test(await text()), "남은 · 다음 걸음");
+  const un = await ev(`(/미확인 (\\d+)/.exec([...document.querySelectorAll(".l3c")].find(c => /여자친구 사귀기/.test(c.innerText)).innerText) || [])[1] || "0"`);
+  await layoutOk("한눈에 실전 만남");
+  await press('.l3c a[href="#rel/meet"]');
+  await waitFor(`document.querySelector("#meet .mt-big")`, 5000, "그 칸");
+  await sleep(300);
+  ok(await ev(`Math.abs(document.getElementById("meet").getBoundingClientRect().top) < 120`), "그 칸으로 스크롤");
+  const un2 = await ev(`(/미확인 (\\d+)/.exec(document.querySelector("#ev").innerText) || [])[1]`);
+  ok(un === un2, "미확인 수 " + un + " vs " + un2);
+  ok(!(await writes()).length, "보기만 하면 안 씀");
+});
+await t("1280 실전 만남 — 왼쪽 칸 머리 아래 · 오른쪽 근거 칸과 숫자가 같음", async () => {
+  const seed = Object.assign({}, WO_SEED, { [MP]: { v: 1, goals: [{ n: 1, from: mon(0) }], steps: [], meets: [] } });
+  await open(1280, "#rel", seed);
+  await waitFor(`document.querySelector("#meet .mt-big")`, 6000, "칸");
+  ok(await ev(`(() => { const h = document.querySelector(".head").getBoundingClientRect(), m = document.getElementById("meet").getBoundingClientRect(), e = document.getElementById("ev").getBoundingClientRect(); return m.top > h.top && Math.abs(m.left - h.left) < 2 && e.left > m.right; })()`), "배치");
+  ok(await ev(`/이번 주 실제 만남 0 \\/ 1회 — 남은 1회/.test(document.querySelector("#ev").innerText)`), "근거 칸 숫자");
+  await layoutOk("1280 실전 만남"); ok(!logs.length, logs.join(" | ")); await shot("meet-1280");
+});
+for (const w of [390, 320]) await t(`${w} 실전 만남 — 이번 주 밖 기록은 숨지 않음: 접힌 「이전 만남」에서 고치기 · 지우기 · 되돌리기 · 이번 주만 셈 · 문구가 맞음`, async () => {
+  const seed = Object.assign({}, SEED, { [MP]: { v: 1, goals: [{ n: 1, from: mon(-1) }], steps: [], meets: [] } });
+  await open(w, "#rel", seed);
+  await waitFor(`/0\\s*\\/ 1회/.test((document.querySelector("#meet") || {}).innerText || "")`, 6000, "시작된 칸");
+  ok(!(await ev(`!!document.querySelector("#meet details.mt-old")`)), "기록 없을 땐 이전 만남 칸 없음");
+  /* 지난 날짜로 늦게 적기 — 이번 주 횟수엔 안 듦, 접힌 목록이 펼쳐져 바로 보임 */
+  const sun = plusDays(mon(0), -1), sat = plusDays(mon(0), -2);
+  await press('#meet [data-mt="mopen"]'); await typeIn("mt-fdate", sun); await typeIn("mt-fnote", "가상 늦게 적은 만남"); await press('#meet [data-mt="fsave"]');
+  await waitFor(`/이번 주 밖이라 이번 주 횟수엔 안 들어가요/.test(document.querySelector("#meet").innerText)`, 5000, "지난 날짜 저장 안내");
+  let s = await meetTx();
+  ok(/0\s*\/ 1회/.test(s) && /\(이번 주 0 \/ 1회\)/.test(s) && /이번 주 실제 만남 0/.test(s), "이번 주는 0\n" + s);
+  ok(await ev(`(() => { const d = document.querySelector("#meet details.mt-old"); return !!d && d.open && /이전 만남 기록 1/.test(d.innerText) && /가상 늦게 적은 만남/.test(d.innerText); })()`), "이전 만남에 보임(펼침)");
+  await layoutOk(`${w} 이전 만남 펼침`);
+  /* 이전 만남 → 이번 주로 고치기 */
+  await press('#meet details.mt-old [data-mt="medit"]');
+  ok(await ev(`document.getElementById("mt-fdate").value === ${JSON.stringify(sun)}`), "고칠 칸에 그 날짜");
+  await typeIn("mt-fdate", dAgo(0)); await press('#meet [data-mt="fsave"]');
+  await waitFor(`/이번 주로 옮겨 이번 주 횟수에 들어갔어요/.test(document.querySelector("#meet").innerText)`, 5000, "이번 주로 옮김");
+  ok(/1\s*\/ 1회/.test(await meetTx()) && !(await ev(`!!document.querySelector("#meet details.mt-old")`)), "이번 주로 셈 · 이전 칸 사라짐");
+  /* 이번 주 → 지난 토요일로 고치기 — 숨지 않고 이전 만남으로 */
+  await press('#meet [data-mt="medit"]'); await typeIn("mt-fdate", sat); await press('#meet [data-mt="fsave"]');
+  await waitFor(`/옮겨 이번 주 횟수에서 빠졌어요/.test(document.querySelector("#meet").innerText)`, 5000, "밖으로 옮김");
+  ok(/0\s*\/ 1회/.test(await meetTx()) && await ev(`document.querySelector("#meet details.mt-old").open`), "0 · 이전 칸 펼침");
+  /* 이전 만남 지우기 — 묻는 말 · 지운 말 · 되돌린 말이 이번 주 횟수와 맞음 */
+  await press('#meet details.mt-old [data-mt="mdel"]');
+  ok(/이 만남 기록을 지울까요\?[\s\S]*이번 주 밖 기록이라 이번 주 횟수는 그대로예요/.test(await meetTx()) && !/이번 주 횟수에서 빠져요/.test(await meetTx()), "묻는 말\n" + await meetTx());
+  await layoutOk(`${w} 이전 만남 지울까요`);
+  await press('#meet [data-mt="delok"]');
+  await waitFor(`/이전 만남 기록을 지웠어요 — 이번 주 횟수는 그대로예요/.test(document.querySelector("#meet").innerText)`, 5000, "지운 말");
+  ok(!(await meetDoc()).meets.length && !(await ev(`!!document.querySelector("#meet details.mt-old")`)), "지움");
+  await press('#meet [data-mt="undo"]');
+  await waitFor(`/되돌렸어요 — 이전 만남에 다시 있어요/.test(document.querySelector("#meet").innerText)`, 5000, "되돌림");
+  const d = await meetDoc();
+  ok(d.meets.length === 1 && d.meets[0].date === sat && d.meets[0].note === "가상 늦게 적은 만남" && /0\s*\/ 1회/.test(await meetTx()), JSON.stringify(d));
+  /* 이번 주 기록 지우기 말은 그대로 「빠졌어요」 */
+  await press('#meet [data-mt="mopen"]'); await press('#meet [data-mt="fsave"]');
+  await waitFor(`/실제 만남을 기록했어요 — 이번 주 1 \\/ 1회 · 달성/.test(document.querySelector("#meet").innerText)`, 5000, "이번 주 기록");
+  await press('#meet .mt-sec [data-mt="mdel"]'); ok(/이번 주 횟수에서 빠져요/.test(await meetTx()), "이번 주 묻는 말");
+  await press('#meet [data-mt="delok"]');
+  await waitFor(`/만남 기록을 지웠어요 — 이번 주 횟수에서 빠졌어요\\(이번 주 0 \\/ 1회\\)/.test(document.querySelector("#meet").innerText)`, 5000, "이번 주 지운 말");
+  await layoutOk(`${w} 이전 만남 끝`); ok(!logs.length, logs.join(" | ")); await shot(`meet-older-${w}`);
+});
+await t("실전 만남 — 켜 둔 채 날짜 전환 · 창으로 돌아오면 다른 기기 값 · 쓰던 글 그대로 · 읽기 겹치지 않음", async () => {
+  const seed = Object.assign({}, SEED, { [MP]: { v: 1, goals: [{ n: 1, from: mon(-1) }], steps: [], meets: [{ id: "a", date: dAgo(0), kind: "", note: "", at: "x" }] } });
+  await open(390, "#rel", seed);
+  await waitFor(`/1\\s*\\/ 1회/.test((document.querySelector("#meet") || {}).innerText || "")`, 6000, "칸");
+  const reads = () => ev(`(window.__FAKELOG || []).filter(x => x[0] === "get" && x[1] === ${JSON.stringify(MP)}).length`);
+  const remote = n => ev(`window.__fakeRemoteSet(${JSON.stringify(MP)}, { v: 1, goals: [{ n: 1, from: ${JSON.stringify(mon(-1))} }], steps: [], meets: Array.from({ length: ${n} }, (_, i) => ({ id: "r" + i, date: ${JSON.stringify(dAgo(0))}, kind: "", note: "가상 다른 기기 " + i, at: "x" })) }); true`);
+  const back = () => ev(`MEET.at -= 16000; window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); true`);
+  /* 다른 기기에서 저장하고 창으로 돌아옴 — 포커스 · 화면 보임이 같이 와도 읽기는 한 번 */
+  await remote(2); let r0 = await reads();
+  await back();
+  await waitFor(`/2\\s*\\/ 1회/.test(document.querySelector("#meet").innerText)`, 5000, "돌아오면 새 값");
+  ok(await reads() === r0 + 1, "읽기 " + (await reads() - r0) + "번");
+  r0 = await reads(); await ev(`window.dispatchEvent(new Event("focus")); true`); await sleep(300);
+  ok(await reads() === r0, "15초 안 다시 읽음");
+  /* 걸음을 쓰는 중에 돌아옴 — 숫자는 바로 새로, 쓰던 글 · 초점 · 커서 그대로 */
+  await press('#meet [data-mt="add"][data-k="find"]'); await typeIn("mt-draft", "가상 쓰던 걸음");
+  const caret = `(() => { const el = document.getElementById("mt-draft"); return !!el && el === document.activeElement && el.value === "가상 쓰던 걸음" && el.selectionStart === 2; })()`;
+  await ev(`document.getElementById("mt-draft").focus(); document.getElementById("mt-draft").setSelectionRange(2, 2); true`);
+  await remote(3); r0 = await reads(); await back();
+  await waitFor(`/3\\s*\\/ 1회/.test(document.querySelector("#meet").innerText)`, 5000, "쓰는 중에도 새 숫자");
+  ok(await reads() === r0 + 1, "읽음");
+  ok(await ev(caret), "쓰던 글 · 초점 · 커서 그대로");
+  /* 한글 조합 중이면 조합이 끝날 때까지 미룸 — 조합이 끊기지 않게 */
+  await ev(`document.getElementById("mt-draft").dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true })); true`);
+  await remote(4); r0 = await reads(); await back();
+  await waitFor(`MEET.pend === true`, 5000, "조합 중엔 미룸");
+  ok(/3\s*\/ 1회/.test(await meetTx()) && await ev(caret), "조합 중 그대로");
+  await ev(`document.getElementById("mt-draft").dispatchEvent(new CompositionEvent("compositionend", { bubbles: true })); true`);
+  await waitFor(`/4\\s*\\/ 1회/.test(document.querySelector("#meet").innerText)`, 5000, "조합 끝나면 새 숫자");
+  ok(await ev(caret), "그린 뒤에도 쓰던 글 · 커서");
+  /* 켜 둔 채 다음 주 월요일 — 이번 주 0부터 · 지난주 한 줄 · 한 번 새로 읽음 · 쓰던 글 그대로 */
+  r0 = await reads();
+  await ev(`window.__realToday = MEETDESK.today; MEETDESK.today = () => ${JSON.stringify(plusDays(mon(0), 7))}; meetTick(); true`);
+  await waitFor(`/0\\s*\\/ 1회/.test(document.querySelector("#meet").innerText) && /지난주/.test(document.querySelector("#meet").innerText)`, 5000, "월요일 넘김");
+  const s = await meetTx();
+  ok(/실제 만남 4 \/ 1회 — 달성/.test(s) && /이전 만남 기록 4/.test(s) && /7일 남음/.test(s), "지난주 줄 · 이전 기록\n" + s);
+  await waitFor(`!MEET.reading`, 5000, "읽기 끝"); await sleep(200);
+  ok(await reads() === r0 + 1, "날짜가 바뀌면 한 번 읽음 " + (await reads() - r0));
+  ok(await ev(`document.getElementById("mt-draft").value === "가상 쓰던 걸음"`), "날짜가 바뀌어도 쓰던 글");
+  r0 = await reads(); await ev(`meetTick(); meetTick(); true`); await sleep(300);
+  ok(await reads() === r0, "같은 날 다시 읽지 않음");
+  ok(!(await writes()).length, "보기 · 새로 읽기만으로는 안 씀");
+  await ev(`MEETDESK.today = window.__realToday; true`);
+  await layoutOk("날짜 전환"); ok(!logs.length, logs.join(" | "));
+});
 await t("허브 주소로 바로 열기 — #biz/<허브> 는 그 허브를 펼침", async () => {
   await open(390, "#biz/" + encodeURIComponent("가상 관제 허브"), SEED);
   ok(await ev(`document.querySelector('details.hub[data-hub="가상 관제 허브"]').open`), "펼침");
@@ -222,9 +477,9 @@ await t("공개 대비 — 조립 결과에 실명 · 실명 뒤 말 인용이 �
   const html = readFileSync(join(REPO, "l3", "index.html"), "utf8"), NM = mm[1];
   ok(!html.includes(NM), "실명 " + (html.split(NM).length - 1) + "곳");
   ok(!/님, 무엇을 도와드릴까요/.test(html), "인사에 이름 자리");
-  for (const f of ["l3.html", "l3-desk.js", "l3-workout.js", "l3-brainy.js"]) ok(!readFileSync(join(REPO, "src", f), "utf8").includes(NM), "원본 " + f);
+  for (const f of ["l3.html", "l3-desk.js", "l3-workout.js", "l3-meet.js", "l3-brainy.js"]) ok(!readFileSync(join(REPO, "src", f), "utf8").includes(NM), "원본 " + f);
   // 이름이 없는 원본은 조립 결과에 글자 하나 안 바뀌고 들어감 — 페이지 전체 공백 · 기호 치환이 없다는 것
-  for (const f of ["l3-desk.js", "l3-workout.js", "l3-brainy.js"]) ok(html.includes(readFileSync(join(REPO, "src", f), "utf8").trim()), "원본 그대로 " + f);
+  for (const f of ["l3-desk.js", "l3-workout.js", "l3-meet.js", "l3-brainy.js"]) ok(html.includes(readFileSync(join(REPO, "src", f), "utf8").trim()), "원본 그대로 " + f);
 });
 P.close(); chrome.close(); server.close();
 console.log(`\n${pass} 통과 · ${fail} 실패`);

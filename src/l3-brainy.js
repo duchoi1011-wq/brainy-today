@@ -11,8 +11,9 @@
     editNote: "이 창은 관제 앱 오류를 고치는 곳이에요. 태스크를 진행하는 일은 프로젝트 작업실의 같이 하기 칸에서 해요.",
     rules: function () {
       return ["[L3 관제 — 이 창은 오류 · 고치기 전용이다 — 앱 규칙 「만들 때」 10]",
-        "- 앱 원본: ~/Downloads/brainy-today/src/l3.html · l3-desk.js · l3-workout.js(운동 실제 수행) · l3-brainy.js (규칙은 home-l3.js · home-mission.js 를 홈과 같이 씀). 프로젝트: 에이전트 볼트 프로젝트/L3 관제 · 사업 운영.",
+        "- 앱 원본: ~/Downloads/brainy-today/src/l3.html · l3-desk.js · l3-workout.js(운동 실제 수행) · l3-meet.js(실전 만남 주간 목표) · l3-brainy.js (규칙은 home-l3.js · home-mission.js 를 홈과 같이 씀). 프로젝트: 에이전트 볼트 프로젝트/L3 관제 · 사업 운영.",
         "- 재료는 snapshot/main(맥 dash_sync.py 가 볼트 Purpose L3 표 · 허브 미션 절 · 열린 태스크에서 올림). 앱은 읽기만 한다. 목표 글 · 미션 · 태스크는 볼트에서 고친다.",
+        "- 쓰는 곳은 관계 성장 「실전 만남」 칸의 전용 문서 rel.meet/main 하나 — 사용자가 단추를 누를 때만. 만남 횟수는 직접 남긴 실제 만남 기록만 센다(걸음 · 계획 · 큰바위 연습은 안 셈, 했다고 짐작 금지).",
         "- 사업 운영 정본 JSON(4_Outputs/사업 운영 앱/사업 운영.json)은 /log 로 확인받은 뒤에만 만든다 — 묻지 않고 만들지 않는다.",
         "- 근거가 없는 목표 수는 숫자로 지어내지 않는다(「미확인」 + 이유).",
         "- 고치기는 앱 규칙(에이전트 볼트 부서/개발팀/앱 규칙.md)대로 — 고친 뒤 검증, 배포 전에 사용자 확인.",
@@ -31,6 +32,10 @@
       m.yes.forEach(function (x) { L.push("- 근거: " + x.t + " (" + x.src + ")"); });
       m.no.forEach(function (x) { L.push("- 미확인: " + x.t + " — " + x.why); });
       (m.note || []).forEach(function (x) { L.push("- 참고: " + x.t + " — " + x.why); });
+      var mt = r.v === "rel" && a.meet && a.meet();   /* 관계 성장 — 실전 만남(직접 남긴 기록만) */
+      if (mt && mt.st === "ok" && mt.view && mt.view.started) L.push("- 실전 만남 이번 주: 기록 " + mt.view.count + " / 목표 " + mt.view.goal + "회 · 걸음 " + mt.view.steps.length + "개(한 것 " + mt.view.steps.filter(function (x) { return x.done; }).length + ")" + (mt.view.next ? " · 다음 걸음 " + mt.view.next.kind : ""));
+      else if (mt && mt.st === "ok") L.push("- 실전 만남: 주간 목표 아직 안 정함");
+      else if (mt && mt.st !== "loading") L.push("- 실전 만남 기록: 미연결(" + mt.st + ")");
       var w = a.workout && a.workout();   /* 관계 성장 — 운동 실제 수행(읽기만) */
       if (w && w.state === "ok") {
         L.push("- 운동 오늘: " + (w.today.ex.length ? w.today.ex.map(function (x) { return x.ex + " " + x.sets + "세트 " + x.reps + "회"; }).join(" · ") : "세트 기록 없음") + " · 최근 7일 운동한 날 " + w.week.worked + "/" + w.week.read);

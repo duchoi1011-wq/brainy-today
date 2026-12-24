@@ -49,7 +49,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .two>.col{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media (min-width:1000px){.two{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
 /* 폰 · 좁은 화면: 한 줄로 — 머리 → 다음 행동 → 근거/미확인 → 미션과 태스크 → 이어지는 앱 (근거가 미션 목록 밑에 묻히지 않게) */
-@media (max-width:999px){.two>.col{display:contents}.two>.col>#hubs{order:4}.two>.col>.apps-card{order:5}.two>.col>.head{order:1}.two>.col>#next{order:2}.two>.col>#ev{order:3}.two>.col>#wo{order:3}}
+@media (max-width:999px){.two>.col{display:contents}.two>.col>#hubs{order:5}.two>.col>.apps-card{order:6}.two>.col>.head{order:1}.two>.col>#meet{order:2}.two>.col>#next{order:3}.two>.col>#ev{order:4}.two>.col>#wo{order:4}}
+/* 폰에서 실전 만남(#meet)은 머리 바로 아래 — 관계 성장을 열면 첫 화면에 이번 주 횟수 · 다음 걸음이 보이게 */
 /* 머리 카드 — 주제 · 목표 · 기간 · 숫자 */
 .head h2{margin-bottom:4px}
 .head .goal{font-size:20px;font-weight:700;line-height:1.35}
@@ -115,6 +116,42 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 .wo-day.chk{border-color:var(--s-warn);border-style:dashed}
 .wo-day.unk{border-color:var(--line);border-style:dotted}
 .wo-big{font-size:20px;font-weight:700;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+/* 실전 만남 (관계 성장) — 이번 주 목표 · 다음 걸음 · 실제 만남 기록. 쓰는 칸은 이것 하나(전용 문서 rel.meet/main) */
+#meet .btn{white-space:normal}
+.mt-top{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+.mt-big{font-size:28px;font-weight:700;font-family:var(--f-mono);font-variant-numeric:tabular-nums;line-height:1.1}
+.mt-big small{font-size:16px;color:var(--muted);font-weight:600;font-family:var(--f-body)}
+.pill.okp{color:var(--s-ok);border-color:var(--s-ok)}
+.mt-bar{display:flex;gap:4px;margin:10px 0 6px}
+.mt-bar i{flex:1;height:8px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line)}
+.mt-bar i.on{background:var(--s-ok);border-color:var(--s-ok)}
+.mt-box{background:var(--surface-2);border-radius:12px;padding:12px;margin-top:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.mt-box>b{line-height:1.45;overflow-wrap:anywhere}
+.mt-lbl{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.mt-chips{display:flex;gap:6px;flex-wrap:wrap}
+.mt-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);min-width:0}
+.mt-row:first-of-type{border-top:0}
+.mt-row .tx{flex:1;min-width:0}
+.mt-row .tx b{display:block;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.mt-row .tx span{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.mt-row.done .tx b{text-decoration:line-through;color:var(--muted)}
+.mt-row .ib{flex:none;min-width:40px;padding:6px 8px}
+.mt-tick{flex:none;width:40px;padding:6px 0}
+.mt-tick[aria-pressed="true"]{color:var(--s-ok);border-color:var(--s-ok)}
+.mt-form{display:flex;flex-direction:column;gap:8px;padding:12px;border:1.5px dashed var(--line);border-radius:12px;margin-top:10px;min-width:0}
+.mt-form label{font-size:14px;font-weight:600}
+.mt-in{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-height:44px;width:100%;min-width:0}
+.mt-step{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mt-step .num{font-size:20px;font-weight:700;min-width:3.5em;text-align:center}
+.mt-msg{font-size:14px;margin-top:10px;display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
+.mt-msg.bad{color:var(--s-bad)}.mt-msg.ok{color:var(--s-ok)}
+.mt-sec{margin-top:14px}
+.mt-sec>h3{font-size:14px;font-weight:700;margin:0 0 4px}
+details.mt-set,details.mt-old{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+details.mt-set>summary,details.mt-old>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--muted);overflow-wrap:anywhere}
+details.mt-set>summary:focus-visible,details.mt-old>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.mt-links{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;margin-top:10px}
+.mt-links a,.mt-msg a{display:inline-flex;align-items:center;min-height:32px}
 /* 한눈에 L3 카드 */
 .l3c{display:flex;flex-direction:column;gap:6px}
 .l3c .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
@@ -138,7 +175,7 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 #tabbar a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 @media (max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}#bsync-slot #bsync{max-width:132px}.hubin{padding-left:8px}}
 @media (max-width:360px){#bsync-slot #bsync{max-width:120px}}
-@media (pointer:coarse){#wo .btn,.nx .acts a,.tk .tx a,#view .btn{min-height:44px}.ev .tx a{display:flex;align-items:center;width:fit-content;min-height:44px}.foot a{display:inline-flex;align-items:center;min-height:44px}}   /* 터치 누를 곳 44px (앱 규칙 「만들 때」 18) */
+@media (pointer:coarse){#meet .btn,#meet .mt-in,details.mt-set>summary,details.mt-old>summary,.mt-links a,.mt-msg a,.l3c .nxl a{min-height:44px}.l3c .nxl a{display:inline-flex;align-items:center}#wo .btn,.nx .acts a,.tk .tx a,#view .btn{min-height:44px}.ev .tx a{display:flex;align-items:center;width:fit-content;min-height:44px}.foot a{display:inline-flex;align-items:center;min-height:44px}}   /* 터치 누를 곳 44px (앱 규칙 「만들 때」 18) */
 </style>
 
 <div class="wrap">
@@ -159,7 +196,8 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 <script>
 /* L3 관제 — L3(분기 목표)마다 미션 · 태스크 · 다음 행동 · 목표 근거와 미확인을 한 화면에 (2026-12-23 — 기존 관제 앱이 있는 L3 는 빼고 없는 L3 만 새로).
    기존 관제가 있는 L3(채널운영 → 콘텐츠 관제 · 광고운영 → 광고 한눈에)는 한눈에서 그 앱으로 보내기만 한다. 이 앱이 맡는 자리: 사업 운영 #biz · 학습 #learn · 관계 #rel.
-   재료는 맥이 올린 snapshot/main 하나(l3 · tasks · projects) — 이 앱은 아무것도 쓰지 않는다(읽기 전용). 일은 프로젝트 작업실(../pw/#t/<태스크>)에서,
+   재료는 맥이 올린 snapshot/main 하나(l3 · tasks · projects) — 볼트 · snapshot 은 읽기만. 쓰는 곳은 관계 성장 「실전 만남」 칸의 전용 문서
+   rel.meet/main 하나(l3-meet.js) — 사람이 단추를 눌렀을 때만, 서버에서 막 읽은 값 위에 버전 맞춰 쓴다. 일은 프로젝트 작업실(../pw/#t/<태스크>)에서,
    오늘에 담기는 홈(../home/#work/tasks/<태스크>)에서 확인 뒤 — 링크를 누른 것만으로는 아무것도 기록하지 않는다.
    목록 · 문구 · 숫자를 코드에 넣지 않는다 — 관제 자리 표만 l3-desk.js(DESK.PAGES)에 있다. */
 /*@include home-l3.js*/
@@ -169,6 +207,7 @@ details.hub>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 /*@include workout-plan.js*/
 /*@include home-routine.js*/
 /*@include l3-workout.js*/
+/*@include l3-meet.js*/
 let MAIN = null, loaded = false;
 /* 운동 실제 수행 — 관계 성장 자리를 열 때만 문서 9개(checks 7일 · ps.plan 오늘 · marks/routines)를 하나씩 읽는다. 쓰지 않는다.
    WO.st: "" 아직 · "loading" · "ok"(읽음 — 못 읽은 날은 날마다 ?) · "nologin"(로그인 안 함) · "off"(하나도 못 읽음) */
@@ -184,7 +223,72 @@ async function loadWorkout(force) {
   WO = { st: "ok", at: Date.now(), docs, now };
   render();
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) loadWorkout(false); });
+/* 화면이 다시 보이거나 창으로 돌아오면(다른 기기에서 저장하고 돌아옴) 새로 읽는다 — 15초 안 · 읽는 중이면 그대로(loadMeet) */
+const meetBack = () => { if (document.hidden) return; meetTick(); loadWorkout(false); loadMeet(false); };
+document.addEventListener("visibilitychange", meetBack);
+window.addEventListener("focus", meetBack);
+window.addEventListener("pageshow", e => { if (e.persisted) meetBack(); });
+/* 실전 만남 — 관계 성장 · 한눈에를 열 때 전용 문서 하나(MEETDESK.PATH)를 읽는다. 쓰기는 meetDo 한 길 — 사람이 누를 때만.
+   MEET.st: "" 아직 · "loading" · "ok"(읽음 — 문서가 없어도 ok, raw=null) · "nologin" · "off"(못 읽음 — 0 과 다름)
+   stale = 다시 읽기에 실패해 지난 값을 보이는 중(앱 규칙 「만들 때」 15 — 못 읽은 값으로 덮지 않음) */
+let MEET = { st: "", at: 0, raw: null, busy: false, msg: "", bad: false, undo: null, offer: "", rv: false, stale: false, reading: false, pend: false, day: MEETDESK.today() };
+const MUI = { goalN: 0, set: false, old: false, add: "", draft: "", edit: "", editText: "", del: "", form: null };
+async function loadMeet(force) {
+  const r = route(), pg = DESK.page(r.v);
+  /* 읽는 중 · 저장 중엔 또 읽지 않는다 — 포커스 · 화면 보임 · 탭 옮김이 한꺼번에 와도 읽기는 한 번 */
+  if (!(r.v === "now" || (pg && pg.meet)) || MEET.reading || MEET.busy) return;
+  if (!force && MEET.at && Date.now() - MEET.at < 15000) return;   /* 15초 안에 다시 열면 그대로 — 되풀이 한도 */
+  if (!HAVE_DB || !(window.BRAINY && BRAINY.read)) { Object.assign(MEET, { st: "nologin", at: Date.now() }); render(); return; }
+  const was = MEET.st, before = was === "ok" ? JSON.stringify([MEET.raw, MEET.stale]) : "";
+  MEET.reading = true;
+  if (was !== "ok") { MEET.st = "loading"; render(); }
+  try { const x = await BRAINY.read(MEETDESK.PATH); Object.assign(MEET, { st: "ok", raw: x.data, at: Date.now(), stale: false }); }
+  catch (e) { Object.assign(MEET, was === "ok" ? { st: "ok", stale: true, at: Date.now() } : { st: "off", at: Date.now() }); }
+  finally { MEET.reading = false; }
+  /* 다른 기기 값이 그대로면 다시 그리지 않는다 · 바뀌었어도 한글 조합 중이면 조합이 끝날 때까지 미룬다(compositionend · meetTick) */
+  if (was === "ok" && MEET.st === "ok" && JSON.stringify([MEET.raw, MEET.stale]) === before) return;
+  meetRender();
+}
+/* 실전 만남 입력칸(data-mi)에서 한글 조합 중인지 — 그동안 다시 그리면 조합이 끊기니 미룬다.
+   조합 중이 아니면 바로 그린다 — render 가 쓰던 글(MUI) · 초점 · 커서를 지킨다 */
+let meetIme = false;
+const meetTyping = () => { const a = document.activeElement; return meetIme && !!(a && a.dataset && a.dataset.mi && $("view").contains(a)); };
+function meetRender() { if (meetTyping()) { MEET.pend = true; return; } render(); }
+/* 날짜 전환 · 미룬 그리기 — 30초마다 · 화면이 다시 보일 때. 앱을 켜 둔 채 자정 · 월요일을 넘기면 오늘 · 이번 주를 다시 셈하고
+   다른 기기에서 바뀌었을 수 있으니 한 번 새로 읽는다(하루 한 번 · 입력 중이던 글은 MUI 에 있어 그대로) */
+function meetTick() {
+  const day = MEETDESK.today();
+  if (MEET.day && MEET.day !== day) { MEET.day = day; MEET.at = 0; loadMeet(true); loadWorkout(true); meetRender(); return; }
+  MEET.day = day;
+  if (MEET.pend && !meetTyping()) render();
+}
+/* 쓰기 한 길 — 서버에서 막 읽은 값(read) → MEETDESK 변환 → 그 버전일 때만 쓰기(put). 다른 기기가 먼저 바꿨으면 한 번 더 읽고 다시,
+   못 읽거나 못 쓰면 아무것도 바꾸지 않고 까닭을 한 줄로(앱 규칙 「만들 때」 19 · 26). fn(raw, 오늘, 시각) → { doc } | { err } */
+async function meetDo(fn, done) {
+  if (MEET.busy) return;
+  if (!HAVE_DB || !(window.BRAINY && BRAINY.read && BRAINY.put)) { Object.assign(MEET, { msg: "로그인해야 저장돼요 — 아무것도 저장하지 않았어요.", bad: true }); render(); return; }
+  Object.assign(MEET, { busy: true, msg: "저장하는 중…", bad: false, offer: "", rv: false }); render();
+  try {
+    for (let i = 0; ; i++) {
+      const cur = await BRAINY.read(MEETDESK.PATH);
+      Object.assign(MEET, { st: "ok", raw: cur.data, stale: false });
+      const r = fn(cur.data, MEETDESK.today(), new Date().toISOString());
+      if (!r || r.err) throw Object.assign(new Error(r ? r.err : "바꿀 것이 없어요."), { code: "input" });
+      try { await BRAINY.put(MEETDESK.PATH, r.doc, cur.at); }
+      catch (e) { if (e && e.code === "conflict" && i < 1) continue; throw e; }
+      Object.assign(MEET, { raw: r.doc, at: Date.now(), undo: null, bad: false });
+      MEET.msg = (done && done(r)) || "저장했어요.";
+      break;
+    }
+  } catch (e) {
+    const c = e && e.code;
+    Object.assign(MEET, { bad: true, msg: c === "input" ? e.message : c === "conflict" ? "다른 기기에서 먼저 바뀌어 저장하지 않았어요 — 화면을 새로 읽었으니 한 번 더 눌러요."
+      : c === "permission_denied" ? "로그인이 풀려 저장하지 않았어요 — 다시 로그인한 뒤 눌러요." : "연결이 안 돼 저장하지 않았어요 — 기록은 그대로예요. 잠시 뒤 다시 눌러요." });
+  } finally { MEET.busy = false; render(); }
+}
+const meetView = () => MEET.st === "ok" ? MEETDESK.view(MEET.raw, MEETDESK.today()) : null;
+/* 관제 「목표 근거와 미확인」의 목표 수 줄 — 관계 성장만, 이 앱이 읽은 실전 만남 기록으로 */
+const meetExt = k => { const pg = DESK.pageOfL3(k); if (!pg || !pg.meet) return null; const gi = MEETDESK.goalItem(MEET.st, meetView()); return gi ? { goal: gi } : null; };
 const $ = id => document.getElementById(id);
 const enc = s => encodeURIComponent(s);
 const TABS = [{ v: "now", icon: "◎", name: "한눈에" }].concat(DESK.PAGES.map(p => ({ v: p.id, icon: p.icon, name: p.tab })));
@@ -234,7 +338,7 @@ function evCard(m) {
     + `<p class="evh">확인된 근거 ${m.yes.length}</p>` + (m.yes.length ? `<ul class="ev">${m.yes.map(x => li(x, true)).join("")}</ul>` : `<p class="muted">볼트에 확인된 근거가 아직 없어요.</p>`)
     + `<p class="evh">미확인 ${m.no.length}</p><ul class="ev">${m.no.map(x => li(x, false)).join("")}</ul>`
     + (m.note.length ? `<p class="evh">참고 ${m.note.length}</p><ul class="ev">${m.note.map(x => li(x, false, true)).join("")}</ul>` : "")
-    + `<p class="small muted" style="margin-top:12px">근거는 볼트 기록(태스크 완료 · 체크 · 지표 값)만 세요. 목표 수는 근거가 오기 전까지 숫자로 그리지 않아요(0으로도).</p></section>`;
+    + `<p class="small muted" style="margin-top:12px">근거는 볼트 기록(태스크 완료 · 체크 · 지표 값)과 이 앱 「실전 만남」 칸에 직접 남긴 만남 기록만 세요. 근거가 없는 목표 수는 숫자로 그리지 않아요(0으로도).</p></section>`;
 }
 function woCard() {
   const head = `<section class="card" id="wo"><h2>💪 운동 실제 수행 — 운동 자세 · 홈 운동 기록</h2>`;
@@ -291,6 +395,83 @@ function woCard() {
   pull += `</div>`;
   return head + today + week + pull + links + tail + `</section>`;
 }
+/* 🤝 실전 만남 — 이번 주 목표 · 다음 걸음 · 실제 만남 기록. 폰은 머리 바로 아래(첫 화면). 주소 #rel/meet */
+const mdOf = d => { const p = d.split("-"); return +p[1] + "/" + +p[2]; };
+const wdOf = d => { const p = d.split("-"); return "일월화수목금토"[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
+function meetCard() {
+  const head = `<section class="card" id="meet"><h2>🤝 실전 만남 — 이번 주 목표와 다음 걸음</h2>`;
+  const re = `<button type="button" class="btn" data-mt="reload">↻ 다시 읽기</button>`;
+  const no = (b, sp) => `<div class="wo-row"><span class="mark no">? 미연결</span><span class="tx"><b>${b}</b><span>${sp}</span></span></div>`;
+  if (MEET.st === "nologin") return head + no("실전 만남 기록을 읽지 못했어요", "로그인하지 않아 기록을 볼 수도, 남길 수도 없어요(기록이 없다는 뜻이 아니에요).") + `</section>`;
+  if (MEET.st === "off") return head + no("실전 만남 기록을 읽지 못했어요", "서버 연결이 안 돼 기록이 있는지 모르는 상태예요(0과 달라요). 읽기 전에는 아무것도 저장하지 않아요.") + `<div class="btns">${re}</div></section>`;
+  if (MEET.st !== "ok") return head + `<p class="muted">실전 만남 기록을 불러오는 중이에요…</p></section>`;
+  const v = meetView(), T = MEETDESK.today(), busy = MEET.busy ? " disabled" : "";
+  const msg = MEET.msg ? `<p class="mt-msg${MEET.bad ? " bad" : MEET.busy ? "" : " ok"}" role="status">${esc(MEET.msg)}`
+    + (MEET.undo && !MEET.busy ? ` <button type="button" class="btn" data-mt="undo">되돌리기</button>` : "")
+    + (MEET.offer && !MEET.busy ? ` <button type="button" class="btn" data-mt="mopen" data-step="${esc(MEET.offer)}">실제로 만났다면 기록하기</button>` : "")
+    + (MEET.rv && !MEET.busy ? ` <a href="../bigrock/#a/real">큰바위 주간 실전에서 복기 →</a>` : "") + `</p>` : "";
+  const stale = MEET.stale ? `<p class="small muted">다시 읽기에 실패해 마지막으로 읽은 기록을 보여요. ${re}</p>` : "";
+  if (!v.ok) return head + `<div class="wo-row"><span class="mark no">? 모름</span><span class="tx"><b>기록 문서 모양을 몰라요</b><span>다른 판에서 쓴 기록일 수 있어 덮지 않아요. 이 칸 고치기는 옆 창 Brainy 에 부탁해요.</span></span></div></section>`;
+  const n = MUI.goalN || v.goal || MEETDESK.DEFAULT_GOAL;
+  const stepper = `<div class="mt-step"><button type="button" class="btn ib" data-mt="gminus" aria-label="한 번 줄이기"${n <= 1 ? " disabled" : ""}>−</button><span class="num" aria-live="polite">주 ${n}회</span><button type="button" class="btn ib" data-mt="gplus" aria-label="한 번 늘리기"${n >= MEETDESK.MAX_GOAL ? " disabled" : ""}>＋</button></div>`;
+  if (!v.started) return head + `<p class="goal" style="font-size:18px;font-weight:700">주 ${n}회, 실제로 사람을 만나는 것부터 시작해요</p>`
+    + `<p class="small muted" style="margin:4px 0 10px">처음엔 주 1회를 제안해요 — 횟수는 지금도 나중에도 바꿀 수 있어요. 「시작」을 누르기 전에는 아무것도 저장하지 않아요.</p>`
+    + stepper + `<div class="btns"><button type="button" class="btn primary" data-mt="start"${busy}>주 ${n}회로 시작</button></div>` + msg + `</section>`;
+  /* ① 이번 주 숫자 */
+  const wk = `${mdOf(v.week.start)}(월) ~ ${mdOf(v.week.end)}(일)`;
+  let h = head + `<div class="mt-top"><span class="mt-big">${v.count}<small> / ${v.goal}회</small></span>`
+    + (v.achieved ? `<span class="pill okp">✓ 이번 주 달성</span>` : `<span class="pill">남은 ${v.remain}회 · ${v.week.daysLeft}일 남음</span>`) + `</div>`
+    + `<div class="mt-bar" aria-hidden="true">${Array.from({ length: Math.max(v.goal, Math.min(v.count, 14)) }, (_, i) => `<i class="${i < v.count ? "on" : ""}"></i>`).join("")}</div>`
+    + `<p class="small muted">이번 주 ${wk} · 직접 남긴 실제 만남 기록만 세요 — 걸음 체크 · 계획 · 큰바위 연습은 횟수에 안 들어가요.</p>` + stale;
+  /* ② 다음 한 걸음 + 걸음 정하기 */
+  const K = MEETDESK.kindOf, nx = v.next;
+  h += `<div class="mt-box"><span class="mt-lbl">다음 한 걸음</span>`
+    + (nx ? `<b>${K(nx.kind).icon} ${esc(K(nx.kind).name)}${nx.text ? " — " + esc(nx.text) : ""}</b><div class="btns" style="margin-top:0"><button type="button" class="btn primary" data-mt="sdone" data-id="${esc(nx.id)}" data-on="1"${busy}>✓ 했어요</button></div>`
+      : `<b>${v.steps.length ? "정한 걸음을 다 했어요 — 다음 걸음을 하나 더 정해요." : "이번 주에 할 걸음을 하나 정해요."}</b>`);
+  if (MUI.add) {
+    const k = K(MUI.add);
+    h += `<div class="mt-form" style="margin-top:0"><label for="mt-draft">${k.icon} ${esc(k.name)} — 구체적으로${k.id === "other" ? "" : "(선택)"}</label>`
+      + `<input id="mt-draft" class="mt-in" data-mi="draft" maxlength="80" autocomplete="off" placeholder="${esc(k.hint)}" value="${esc(MUI.draft)}">`
+      + `<div class="btns" style="margin-top:0"><button type="button" class="btn primary" data-mt="addok"${busy}>이번 주 걸음에 넣기</button><button type="button" class="btn" data-mt="addno">취소</button></div></div>`;
+  } else h += `<div class="mt-chips" role="group" aria-label="걸음 정하기">${MEETDESK.KINDS.map(k => `<button type="button" class="chip" data-mt="add" data-k="${k.id}">${k.icon} ${esc(k.name)}</button>`).join("")}</div>`;
+  h += `</div>`;
+  /* ③ 실제 만남 기록 */
+  const F = MUI.form;
+  if (F) {
+    h += `<div class="mt-form"><b>${F.id ? "만남 기록 고치기" : "실제로 만난 것만 기록해요"}</b><span class="small muted">계획 · 연습 · 상황극은 세지 않아요. 이름 · 연락처는 적지 않아요(전화 · 메일 꼴은 지워져요).</span>`
+      + `<label for="mt-fdate">만난 날</label><input id="mt-fdate" class="mt-in" type="date" data-mi="fdate" max="${T}" value="${esc(F.date)}">`
+      + `<span class="mt-lbl">어떤 자리 (선택)</span><div class="mt-chips" role="group" aria-label="어떤 자리">${MEETDESK.MEET_KINDS.map(k => `<button type="button" class="chip" data-mt="fkind" data-k="${k.id}" aria-pressed="${F.kind === k.id}">${esc(k.name)}</button>`).join("")}</div>`
+      + `<label for="mt-fnote">한 줄 메모 (선택)</label><input id="mt-fnote" class="mt-in" data-mi="fnote" maxlength="120" autocomplete="off" placeholder="예: 독서 모임에서 처음 본 분과 20분 대화" value="${esc(F.note)}">`
+      + `<div class="btns" style="margin-top:0"><button type="button" class="btn primary" data-mt="fsave"${busy}>${F.id ? "고친 내용 저장" : "실제로 만났어요 — 기록"}</button><button type="button" class="btn" data-mt="fno">취소</button></div></div>`;
+  } else h += `<div class="btns"><button type="button" class="btn${nx ? "" : " primary"}" data-mt="mopen">＋ 실제로 만났어요 — 기록</button></div>`;
+  h += msg;
+  /* ④ 이번 주 걸음 · 실제 만남 목록 — 줄마다 고치기 · 지우기(한 번 더 묻고 · 되돌리기) */
+  const ask = (key, what, inW) => `<div class="mt-row"><span class="tx"><b>${what}을 지울까요?</b><span>${key[0] !== "m" ? "만남 횟수와는 상관없어요." : inW ? "이번 주 횟수에서 빠져요." : "이번 주 밖 기록이라 이번 주 횟수는 그대로예요."} 지운 뒤 한 번 되돌릴 수 있어요.</span></span></div>`
+    + `<div class="btns" style="margin:0 0 6px"><button type="button" class="btn primary" data-mt="delok"${busy}>지우기</button><button type="button" class="btn" data-mt="delno">그대로 두기</button></div>`;
+  if (v.steps.length) h += `<div class="mt-sec"><h3>이번 주 걸음 ${v.steps.length} · 한 것 ${v.steps.filter(x => x.done).length}</h3>` + v.steps.map(x => {
+    if (MUI.del === "s:" + x.id) return ask("s:" + x.id, "이 걸음");
+    if (MUI.edit === x.id) return `<div class="mt-form"><label for="mt-etext">${K(x.kind).icon} ${esc(K(x.kind).name)} — 고치기</label><input id="mt-etext" class="mt-in" data-mi="etext" maxlength="80" autocomplete="off" value="${esc(MUI.editText)}"><div class="btns" style="margin-top:0"><button type="button" class="btn primary" data-mt="seditok"${busy}>저장</button><button type="button" class="btn" data-mt="seditno">취소</button></div></div>`;
+    return `<div class="mt-row${x.done ? " done" : ""}"><button type="button" class="btn mt-tick" data-mt="sdone" data-id="${esc(x.id)}" data-on="${x.done ? "0" : "1"}" aria-pressed="${x.done}" aria-label="${x.done ? "안 한 걸로 되돌리기" : "했어요"}"${busy}>${x.done ? "✓" : "○"}</button>`
+      + `<span class="tx"><b>${K(x.kind).icon} ${esc(K(x.kind).name)}${x.text ? " — " + esc(x.text) : ""}</b><span>${x.done ? "했어요" + (x.kind === "meet" ? " · 실제 만남 횟수는 아래 기록으로만 세요" : "") : "아직"}${x.carried ? " · 지난주에서 옮김" : ""}</span></span>`
+      + `<button type="button" class="btn ib" data-mt="sedit" data-id="${esc(x.id)}" aria-label="고치기">✏</button><button type="button" class="btn ib" data-mt="sdel" data-id="${esc(x.id)}" aria-label="지우기">🗑</button></div>`;
+  }).join("") + `</div>`;
+  const MK = MEETDESK.meetKindOf;
+  const meetRow = (x, inW) => MUI.del === "m:" + x.id ? ask("m:" + x.id, "이 만남 기록", inW)
+    : `<div class="mt-row"><span class="mark${inW ? "" : " info"}">${inW ? "✓ 만남" : "· 이전"}</span><span class="tx"><b>${inW ? "" : esc(x.date.slice(0, 4)) + "년 "}${mdOf(x.date)}(${wdOf(x.date)})${x.kind && MK(x.kind) ? " · " + esc(MK(x.kind).name) : ""}</b>${x.note ? `<span>${esc(x.note)}</span>` : ""}</span>`
+      + `<button type="button" class="btn ib" data-mt="medit" data-id="${esc(x.id)}" aria-label="고치기">✏</button><button type="button" class="btn ib" data-mt="mdel" data-id="${esc(x.id)}" aria-label="잘못 적은 기록 지우기">🗑</button></div>`;
+  h += `<div class="mt-sec"><h3>이번 주 실제 만남 ${v.count}</h3>` + (v.meets.length ? v.meets.map(x => meetRow(x, true)).join("") : `<p class="small muted">이번 주 기록한 실제 만남이 아직 없어요.</p>`) + `</div>`;
+  /* 이번 주 밖 기록 — 지난 날짜로 적었거나 날짜를 고쳐 이번 주를 벗어난 것. 접어 두고 고치기 · 지우기 · 되돌리기(이번 주 횟수엔 안 셈) */
+  if (v.older.length) h += `<details class="mt-old"${MUI.old || (MUI.del && v.older.some(x => MUI.del === "m:" + x.id)) ? " open" : ""}><summary>이전 만남 기록 ${v.older.length} — 이번 주 밖 · 고치기 · 지우기</summary>`
+    + `<p class="small muted" style="margin:4px 0 2px">이번 주 횟수엔 안 들어가요. 날짜를 이번 주로 고치면 이번 주에 세요.</p>${v.older.map(x => meetRow(x, false)).join("")}</details>`;
+  /* ⑤ 지난주 — 주가 바뀌면 이번 주는 0부터, 지난주는 한 줄 + 못 한 걸음 옮기기(누를 때만) */
+  const L = v.last;
+  if (L) h += `<div class="mt-sec"><h3>지난주 ${mdOf(L.start)} ~ ${mdOf(L.end)}</h3><p class="small">${L.goal ? `실제 만남 ${L.count} / ${L.goal}회 — ${L.achieved ? "달성" : "못 미침"}` : `실제 만남 ${L.count}회 (그 주엔 목표 전)`}</p>`
+    + (L.undone.length ? `<p class="small muted" style="margin-top:4px">못 한 걸음 ${L.undone.length} — ${esc(L.undone.map(x => K(x.kind).name + (x.text ? " " + x.text : "")).join(" · "))}</p><div class="btns" style="margin-top:6px"><button type="button" class="btn" data-mt="carry"${busy}>이번 주로 옮기기</button></div>` : "") + `</div>`;
+  /* ⑥ 목표 바꾸기(접음 — 지금 값은 요약 줄에) · 이어지는 곳 */
+  h += `<details class="mt-set"${MUI.set ? " open" : ""}><summary>목표 주 ${v.goal}회 · 바꾸기</summary><div style="padding:6px 0 4px">${stepper}<p class="small muted" style="margin-top:6px">이번 주부터 바뀌어요. 지난주 목표와 기록은 그대로예요.</p><div class="btns"><button type="button" class="btn primary" data-mt="gsave"${busy}${n === v.goal ? " disabled" : ""}>주 ${n}회로 저장</button></div></div></details>`;
+  h += `<div class="mt-links"><a href="../bigrock/#a/real">큰바위 주간 실전 · 복기 →</a><a href="../bigrock/">대화 연습 →</a></div>`;
+  return h + `</section>`;
+}
 function hubBlock(h, open) {
   const misRow = x => `<div class="mis"><h4>🎯 ${esc(x.name)}${x.focus ? ' <span class="pill doing">L3 목표 미션</span>' : ""}</h4><p class="cnt">열린 ${x.tasks.length} · 끝냄 ${x.closed}${x.arch ? " · 보관 " + x.arch : ""}${x.unknown ? " · 상태 모름 " + x.unknown : ""}</p>`
     + (x.tasks.length ? x.tasks.map(taskRow).join("") : `<p class="small muted">열린 태스크 없음</p>`) + `</div>`;
@@ -306,7 +487,7 @@ function hubBlock(h, open) {
     + `<div class="hubin">${mis}${none}${empty}</div></details>`;
 }
 function renderDesk(r) {
-  const m = DESK.model(MAIN, r.key), pg = DESK.pageOfL3(r.key);
+  const m = DESK.model(MAIN, r.key, meetExt(r.key)), pg = DESK.pageOfL3(r.key);
   if (!m) return emptyCard();
   const name = pg ? pg.name : r.key;
   const head = `<section class="card head"><h2>L3 · ${esc(r.key)}${m.period ? " · " + esc(m.period) : ""}</h2>`
@@ -320,10 +501,10 @@ function renderDesk(r) {
   const apps = pg && pg.apps.length ? `<section class="card apps-card"><h2>이어지는 앱 — 여기서 다시 만들지 않아요</h2><div class="apps">${pg.apps.map(a => `<a href="${esc(a.href)}"><b>${esc(a.name)} →</b><span>${esc(a.does)}</span></a>`).join("")}</div></section>` : "";
   $("title").textContent = name;
   document.title = name + " · L3 관제";
-  return `<div class="two"><div class="col">${head}${nextCard(m)}${pg && pg.workout ? woCard() : ""}${hubs}</div><div class="col">${evCard(m)}${apps}</div></div>`;
+  return `<div class="two"><div class="col">${head}${pg && pg.meet ? meetCard() : ""}${nextCard(m)}${pg && pg.workout ? woCard() : ""}${hubs}</div><div class="col">${evCard(m)}${apps}</div></div>`;
 }
 function renderNow() {
-  const o = DESK.overview(MAIN);
+  const o = DESK.overview(MAIN, meetExt);
   if (!o) return emptyCard();
   $("title").textContent = "L3 관제"; document.title = "L3 관제";
   const d = MAIN.l3;
@@ -331,8 +512,11 @@ function renderNow() {
     const where = x.page ? `${x.page.icon} ${esc(x.page.name)} 관제` : x.elsewhere ? `${esc(x.elsewhere.name)}에서 관제` : "일반 관제";
     const line = `진행 허브 ${x.stats.hubs} · 미션 ${x.stats.missions} · 열린 태스크 ${x.stats.open}${x.unconfirmed ? " · 미확인 " + x.unconfirmed : ""}`;
     const nx = x.next ? `<p class="nxl"><b>다음:</b> ${esc(x.next.title)}${x.next.next ? " — " + esc(x.next.next) : ""}</p>` : `<p class="nxl muted">다음 행동이 될 진행 · 할일 태스크가 없어요</p>`;
+    const mv = x.page && x.page.meet ? meetView() : null, mt = !x.page || !x.page.meet ? "" : `<p class="nxl"><b>🤝 실전 만남:</b> `
+      + (mv && mv.ok && mv.started ? `이번 주 ${mv.count} / ${mv.goal}회${mv.achieved ? " · 달성" : " · 남은 " + mv.remain + "회"}${mv.next ? " · 다음 걸음 " + esc(MEETDESK.kindOf(mv.next.kind).name) : ""} <a href="#rel/meet">보기 →</a>`
+        : mv && mv.ok ? `주간 목표 아직 없음 <a href="#rel/meet">주 1회로 정하기 →</a>` : MEET.st === "off" || MEET.st === "nologin" ? `기록을 못 읽었어요 <a href="#rel/meet">보기 →</a>` : `불러오는 중`) + `</p>`;
     return `<section class="card l3c"><div class="top"><h3>${esc(x.key)}</h3><span class="pill">${where}</span></div>`
-      + `<p class="goal">${x.goal ? esc(x.goal) : '<span class="muted">목표 글 없음</span>'}</p><p class="line">${esc(line)}</p>${nx}`
+      + `<p class="goal">${x.goal ? esc(x.goal) : '<span class="muted">목표 글 없음</span>'}</p><p class="line">${esc(line)}</p>${mt}${nx}`
       + `<div class="btns"><a class="btn${x.page ? " primary" : ""}" href="${esc(x.href)}">${x.page ? esc(x.page.name) + " 관제 열기" : x.elsewhere ? esc(x.elsewhere.name) + " 열기" : "열기"} →</a></div></section>`;
   }).join("");
   return `<section class="card head"><h2>L3 · ${esc(d.period || "")}</h2><p class="sub" style="margin-top:0">L3 마다 관제 자리가 하나씩이에요. 채널 · 광고는 기존 관제 앱을 그대로 쓰고, 사업 · 학습 · 관계는 이 앱에서 봐요. 이 앱은 볼트를 읽기만 해요.</p></section><div class="grid2">${cards}</div>`;
@@ -340,31 +524,107 @@ function renderNow() {
 function emptyCard() {
   return `<section class="card"><p class="empty">${loaded ? "L3 자료가 아직 없어요.<br>맥 동기화가 볼트 L3 · 미션을 올리면 여기에 보여요." : "불러오는 중이에요…"}</p></section>`;
 }
-const foot = `<p class="foot">읽기 전용 · 재료: 맥이 올린 볼트 L3 · 허브 미션 · 열린 태스크 · <a href="../home/#work">홈 단계별 보기</a></p>`;
+const foot = `<p class="foot">볼트는 읽기만 · 관계 성장 「실전 만남」만 이 앱 전용 기록에 저장 · 재료: 맥이 올린 볼트 L3 · 허브 미션 · 열린 태스크 · <a href="../home/#work">홈 단계별 보기</a></p>`;
+let jumped = "";
 function render() {
+  MEET.pend = false;
   tabs(); renderFresh();
   const r = route();
+  /* 다시 그려도 쓰던 칸(실전 만남 입력)의 초점 · 커서를 지킨다 — 운동 · 만남 기록이 늦게 도착해 다시 그려질 때 */
+  const ae = document.activeElement, fid = ae && ae.id && $("view").contains(ae) ? ae.id : "";
+  let sel = null; try { sel = fid && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null; } catch (e) { sel = null; }
   $("view").innerHTML = (!MAIN ? emptyCard() : r.v === "now" ? renderNow() : renderDesk(r)) + foot;
+  if (fid) { const el = $(fid); if (el) { el.focus({ preventScroll: true }); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
   const re = $("wo-re"); if (re) re.onclick = () => loadWorkout(true);
-  if (r.hub) { const el = document.querySelector(`details.hub[data-hub="${CSS.escape(r.hub)}"]`); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } }
+  if (r.hub) {
+    const el = document.querySelector(`details.hub[data-hub="${CSS.escape(r.hub)}"]`);
+    if (el) { el.open = true; el.scrollIntoView({ block: "start" }); }
+    else if (r.hub === "meet" && $("meet") && jumped !== location.hash) { jumped = location.hash; $("meet").scrollIntoView({ block: "start" }); }   /* #rel/meet — 들어올 때 한 번만 그 칸으로 */
+  } else jumped = "";
 }
+/* 실전 만남 칸 — 누르기 · 쓰기 · Enter/Escape. 저장은 meetDo 한 길, 나머지는 화면 상태(MUI)만 바꾼다 */
+const meetFocus = id => setTimeout(() => { const el = $(id); if (el) el.focus(); }, 0);
+const meetClear = () => { MEET.msg = ""; MEET.bad = false; MEET.offer = ""; MEET.rv = false; };
+/* 저장 · 지우기 안내 — 그 기록이 이번 주(월~일)에 드는지에 따라 횟수 말을 맞게 */
+const meetWeekLine = (doc, day) => { const v = MEETDESK.view(doc, day); return v.goal ? `이번 주 ${v.count} / ${v.goal}회${v.achieved ? " · 달성" : ""}` : `이번 주 ${v.count}회`; };
+function meetSaveForm() {
+  const F = MUI.form; if (!F) return;
+  let was = null, used = "";
+  meetDo((raw, day, at) => {
+    used = day;
+    const old = F.id && raw && Array.isArray(raw.meets) ? raw.meets.find(x => x && x.id === F.id) : null;
+    was = old ? MEETDESK.inWeek(old.date, day) : null;
+    return F.id ? MEETDESK.editMeet(raw, F.id, F, day, at) : MEETDESK.addMeet(raw, F, day, at);
+  }, r => {
+    const now = MEETDESK.inWeek(F.date, used), line = meetWeekLine(r.doc, used), when = `${mdOf(F.date)}(${wdOf(F.date)})`;
+    MUI.form = null; MEET.rv = true;
+    if (!now) MUI.old = true;   /* 이번 주 밖으로 간 기록은 접힌 「이전 만남」을 펼쳐 바로 보이게 */
+    if (!F.id) return now ? `실제 만남을 기록했어요 — ${line}.` : `실제 만남을 기록했어요 — ${when}은 이번 주 밖이라 이번 주 횟수엔 안 들어가요(${line}). 아래 「이전 만남」에서 고치거나 지울 수 있어요.`;
+    if (was && !now) return `만남 기록을 고쳤어요 — ${when}로 옮겨 이번 주 횟수에서 빠졌어요(${line}). 아래 「이전 만남」에 있어요.`;
+    if (!was && now) return `만남 기록을 고쳤어요 — 이번 주로 옮겨 이번 주 횟수에 들어갔어요(${line}).`;
+    return now ? `만남 기록을 고쳤어요 — ${line}.` : `이전 만남 기록을 고쳤어요 — 이번 주 횟수는 그대로예요(${line}).`;
+  });
+}
+function meetClick(b) {
+  const a = b.dataset.mt, id = b.dataset.id || "", v = meetView();
+  if (a === "reload") { MEET.at = 0; loadMeet(true); return; }
+  if (a === "gminus" || a === "gplus") { MUI.goalN = Math.min(MEETDESK.MAX_GOAL, Math.max(1, (MUI.goalN || (v && v.goal) || MEETDESK.DEFAULT_GOAL) + (a === "gplus" ? 1 : -1))); render(); return; }
+  if (a === "start" || a === "gsave") { const n = MUI.goalN || (v && v.goal) || MEETDESK.DEFAULT_GOAL;
+    meetDo((raw, day, at) => MEETDESK.setGoal(raw, n, day, at), () => { MUI.goalN = 0; MUI.set = false; return a === "start" ? `주 ${n}회로 시작했어요 — 이번 주 다음 걸음을 하나 정해요.` : `목표를 주 ${n}회로 바꿨어요 — 이번 주부터예요.`; }); return; }
+  if (a === "add") { meetClear(); MUI.add = b.dataset.k; MUI.draft = ""; render(); meetFocus("mt-draft"); return; }
+  if (a === "addno") { MUI.add = ""; MUI.draft = ""; render(); return; }
+  if (a === "addok") { const k = MUI.add, t = MUI.draft;
+    meetDo((raw, day, at) => MEETDESK.addStep(raw, { kind: k, text: t }, day, at), () => { MUI.add = ""; MUI.draft = ""; return "이번 주 걸음에 넣었어요."; }); return; }
+  if (a === "sdone") { const on = b.dataset.on === "1", st = v && v.steps.find(x => x.id === id);
+    meetDo((raw, day, at) => MEETDESK.setStep(raw, id, { done: on }, at), () => { if (on && st && st.kind === "meet") { MEET.offer = id; return "걸음을 했어요 — 걸음 체크는 만남 횟수로 세지 않아요."; } return on ? "걸음을 했어요." : "안 한 걸로 되돌렸어요."; }); return; }
+  if (a === "sedit") { const st = v && v.steps.find(x => x.id === id); if (!st) return; meetClear(); MUI.edit = id; MUI.editText = st.text; MUI.del = ""; render(); meetFocus("mt-etext"); return; }
+  if (a === "seditno") { MUI.edit = ""; render(); return; }
+  if (a === "seditok") { const sid = MUI.edit, t = MUI.editText; meetDo((raw, day, at) => MEETDESK.setStep(raw, sid, { text: t }, at), () => { MUI.edit = ""; return "걸음을 고쳤어요."; }); return; }
+  if (a === "sdel" || a === "mdel") { meetClear(); MUI.del = (a === "sdel" ? "s:" : "m:") + id; MUI.edit = ""; render(); return; }
+  if (a === "delno") { MUI.del = ""; render(); return; }
+  if (a === "delok") { const key = MUI.del, list = key[0] === "s" ? "steps" : "meets", did = key.slice(2);
+    let used = "";
+    meetDo((raw, day) => { used = day; return MEETDESK.del(raw, list, did); }, r => { MUI.del = ""; MEET.undo = r.removed;
+      if (list !== "meets") return "걸음을 지웠어요.";
+      return MEETDESK.inWeek(r.removed.item.date, used) ? `만남 기록을 지웠어요 — 이번 주 횟수에서 빠졌어요(${meetWeekLine(r.doc, used)}).` : `이전 만남 기록을 지웠어요 — 이번 주 횟수는 그대로예요(${meetWeekLine(r.doc, used)}).`; }); return; }
+  if (a === "undo") { const u = MEET.undo; if (!u) return; let used = "";
+    meetDo((raw, day) => { used = day; return MEETDESK.restore(raw, u); }, r => u.key !== "meets" ? "되돌렸어요." : `되돌렸어요 — ${MEETDESK.inWeek(u.item.date, used) ? "이번 주 횟수에 다시 들어갔어요" : "이전 만남에 다시 있어요 · 이번 주 횟수는 그대로"}(${meetWeekLine(r.doc, used)}).`); return; }
+  if (a === "carry") { const from = v && v.last && v.last.start; if (!from) return; meetDo((raw, day) => MEETDESK.carry(raw, from, day), r => `지난주 못 한 걸음 ${r.n}개를 이번 주로 옮겼어요.`); return; }
+  if (a === "mopen") { const st = b.dataset.step && v && v.steps.find(x => x.id === b.dataset.step); meetClear(); MUI.del = "";
+    MUI.form = { id: "", date: MEETDESK.today(), kind: "", note: st && st.text ? st.text : "", step: st ? st.id : "" }; render(); meetFocus("mt-fdate"); return; }
+  if (a === "medit") { const m = v && v.meets.concat(v.older).find(x => x.id === id); if (!m) return; meetClear(); MUI.del = ""; MUI.form = { id: m.id, date: m.date, kind: m.kind || "", note: m.note || "" }; render(); meetFocus("mt-fdate"); return; }
+  if (a === "fkind") { if (MUI.form) { MUI.form.kind = MUI.form.kind === b.dataset.k ? "" : b.dataset.k; render(); } return; }
+  if (a === "fno") { MUI.form = null; render(); return; }
+  if (a === "fsave") { meetSaveForm(); return; }
+}
+$("view").addEventListener("click", e => { const b = e.target.closest("[data-mt]"); if (b && !b.disabled) { e.preventDefault(); meetClick(b); } });
+$("view").addEventListener("input", e => { const t = e.target, k = t.dataset && t.dataset.mi; if (!k) return;
+  if (k === "draft") MUI.draft = t.value; else if (k === "etext") MUI.editText = t.value; else if (MUI.form && k === "fdate") MUI.form.date = t.value; else if (MUI.form && k === "fnote") MUI.form.note = t.value; });
+$("view").addEventListener("keydown", e => { const k = e.target.dataset && e.target.dataset.mi; if (!k || e.isComposing) return;
+  if (e.key === "Enter") { e.preventDefault(); if (k === "draft") meetClick({ dataset: { mt: "addok" } }); else if (k === "etext") meetClick({ dataset: { mt: "seditok" } }); else meetSaveForm(); }
+  else if (e.key === "Escape") { e.preventDefault(); meetClick({ dataset: { mt: k === "draft" ? "addno" : k === "etext" ? "seditno" : "fno" } }); } });
+$("view").addEventListener("compositionstart", e => { if (e.target.dataset && e.target.dataset.mi) meetIme = true; });
+$("view").addEventListener("compositionend", () => { meetIme = false; if (MEET.pend) setTimeout(() => { if (MEET.pend && !meetTyping()) render(); }, 0); });   /* 조합 글이 MUI 에 들어간 뒤 */
+$("view").addEventListener("focusout", e => { if (e.target.dataset && e.target.dataset.mi) meetIme = false; });
+$("view").addEventListener("toggle", e => { const c = e.target.classList; if (!c) return; if (c.contains("mt-set")) MUI.set = e.target.open; else if (c.contains("mt-old")) MUI.old = e.target.open; }, true);
 let lastV = route().v;
-window.addEventListener("hashchange", () => { const v = route().v; if (v !== lastV) window.scrollTo(0, 0); lastV = v; render(); loadWorkout(false); });
-setInterval(renderFresh, 30000);
+window.addEventListener("hashchange", () => { const v = route().v; if (v !== lastV) window.scrollTo(0, 0); lastV = v; render(); loadWorkout(false); loadMeet(false); });
+setInterval(() => { renderFresh(); meetTick(); }, 30000);
 (function () {
   const put = () => { const b = $("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); };
   put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
 })();
 /* 다른 부분(Brainy 연결 l3-brainy.js)이 쓰는 창구 */
-window.L3_APP = { main: () => MAIN, route, model: k => DESK.model(MAIN, k), overview: () => DESK.overview(MAIN),
+window.L3_APP = { main: () => MAIN, route, model: k => DESK.model(MAIN, k, meetExt(k)), overview: () => DESK.overview(MAIN, meetExt),
+  meet: () => ({ st: MEET.st || "loading", view: meetView() }),
   workout: () => WO.st === "ok" && WO.docs ? WODESK.model({ now: WO.now, docs: WO.docs, main: MAIN, has: DESK.metricHas }) : { state: WO.st || "loading" } };
 async function init() {
   render();
   const cl = window.claude;
-  if (!cl || !cl.use) { loaded = true; render(); loadWorkout(true); return; }
+  if (!cl || !cl.use) { loaded = true; render(); loadWorkout(true); loadMeet(true); return; }
   const db = await cl.use("db").catch(() => null);
-  if (!db) { loaded = true; render(); loadWorkout(true); return; }
-  HAVE_DB = true; loadWorkout(true);
+  if (!db) { loaded = true; render(); loadWorkout(true); loadMeet(true); return; }
+  HAVE_DB = true; loadWorkout(true); loadMeet(true);
   db.doc("snapshot/main").onSnapshot(s => { loaded = true; MAIN = s.exists ? s.data() : null; render(); }, () => { loaded = true; render(); });
 }
 init();
