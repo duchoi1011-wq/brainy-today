@@ -222,7 +222,7 @@ window.BRAINY_OWN_RESTORE = true; /* 큰바위는 history.state(brY · brOpen)�
    앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 쓴 도움 — 연습은 스스로 끝난다, 실전은 실전 탭에서 따로) · br.sim/<id> 상황극 · br.body/<id> 몸짓 관찰 · br.pref/ai 상황극 모델 · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
    피드백은 맥(본계정) Claude — shim sample.json, 같이 하기 칸과 같은 길. 점수 · 별 · 연속 일수는 만들지 않는다.
    나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · br-sim.js 썸 · 연애 상황극과 모델 고르기 · br-body.js 몸짓 연습 · bigrock-brainy.js 옆 Brainy 창(고치기). */
-let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
+let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false, mind: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
 const nowIso = () => new Date().toISOString();
@@ -251,7 +251,7 @@ let QERR = "", FLUSHING = false;
 const INFLIGHT = {};
 function queue(){ return lsGet(Q_KEY, {}); }
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock" };
+const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock", "br.mind": "mind" };
 /* 좋은 답(br.fav/g_<키>)은 br.fav 모음을 서버에서 읽은 뒤에만 — br.fav/main 을 읽었다고 쓰지 않는다 */
 const isLive = path => { const k = path.indexOf("br.fav/g_") === 0 ? "good" : LIVE_OF[path.slice(0, path.indexOf("/"))]; return k ? LIVE[k] : true; };
 function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }

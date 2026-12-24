@@ -392,7 +392,7 @@ function altPrompt(c, ak){
   return [`[큰바위 3판 — 다른답 ${ak.replace(/\|/g, " ")}-${uid()}]`,
     "- 동욱이 연습하는 대화 기술 문제다. 아래 상황 · 고른 기술 · 지금 턴에 맞는, 실제로 입 밖에 낼 자연스러운 한국어 답 하나를 새로 만든다.",
     "- 「이미 본 답」과 표현 · 방향이 겹치지 않게 다른 답으로. 한두 문장. 상대 속마음을 단정하지 않는다. 과장 · 느끼한 말 금지." + (chat ? " 카톡이면 보낼 메시지 그대로." : ""),
-    ...JUDGE7, ...riskLines([x && x.title, x && x.context, x && x.opening, ...(x && x.before || []).map(b => b.text), p ? playText(p) : "", tu && tu.them ? tu.them.say : ""].join(" ")),
+    ...JUDGE7, ...riskLines([x && x.category, x && x.title, x && x.context, x && x.opening, ...(x && x.before || []).map(b => b.text), p ? playText(p) : "", tu && tu.them ? tu.them.say : ""].join(" ")),
     "- 이미 본 답이 위 판단과 어긋나면(억지 · 놀림 · 상투어) 그 방향을 버리고 고친 방향으로 새 답을 만든다.", "",
     "[상황]", `제목: ${(x && x.title) || sc.title || ""}`, `무슨 일: ${(x && x.context) || sc.situation || ""}`,
     ...(sc.rel ? ["관계: " + sc.rel] : []), ...bf, ...hist, "",

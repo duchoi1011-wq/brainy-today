@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "0488ecf577"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "bchat", "px.edit"], only: {"px.edit": {app: "bigrock"}}};</script>
-<script src="../shim.js?v=0488ecf577"></script>
+<script>window.BRAINY_VERSION = "1a9be7db8b"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "bchat", "px.edit"], only: {"px.edit": {app: "bigrock"}}};</script>
+<script src="../shim.js?v=1a9be7db8b"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2489,7 +2489,7 @@ window.BRAINY_OWN_RESTORE = true; /* 큰바위는 history.state(brY · brOpen)�
    앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 쓴 도움 — 연습은 스스로 끝난다, 실전은 실전 탭에서 따로) · br.sim/<id> 상황극 · br.body/<id> 몸짓 관찰 · br.pref/ai 상황극 모델 · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
    피드백은 맥(본계정) Claude — shim sample.json, 같이 하기 칸과 같은 길. 점수 · 별 · 연속 일수는 만들지 않는다.
    나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · br-sim.js 썸 · 연애 상황극과 모델 고르기 · br-body.js 몸짓 연습 · bigrock-brainy.js 옆 Brainy 창(고치기). */
-let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
+let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false, mind: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
 const nowIso = () => new Date().toISOString();
@@ -2518,7 +2518,7 @@ let QERR = "", FLUSHING = false;
 const INFLIGHT = {};
 function queue(){ return lsGet(Q_KEY, {}); }
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock" };
+const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock", "br.mind": "mind" };
 /* 좋은 답(br.fav/g_<키>)은 br.fav 모음을 서버에서 읽은 뒤에만 — br.fav/main 을 읽었다고 쓰지 않는다 */
 const isLive = path => { const k = path.indexOf("br.fav/g_") === 0 ? "good" : LIVE_OF[path.slice(0, path.indexOf("/"))]; return k ? LIVE[k] : true; };
 function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }
@@ -4304,14 +4304,20 @@ const JUDGE7 = ["[먼저 판단 — 예문 · 다른 답 · 첨삭 · 코칭 · 
   "- 유머 기술 문제여도 웃을 자리가 아니면(아픔 · 장례 · 사고 · 지침 · 거절 · 사과 · 상대가 진지함) 웃기지 않는 공감 · 들어 주기 · 물러나기가 맞는 답이다. 동욱이 그렇게 답했으면 그 판단을 인정한다 — 기술을 안 썼다고 깎지 않고, 그 기술 항목은 이 판단(인용한 말)을 근거로 2점까지 줄 수 있다.",
   "- 유쾌한 자리면 같이 웃는다: 그 자리에 실제로 있는 디테일(방금 나온 말 · 물건 · 상황)로 짧게. 외워 온 농담 · 일반론보다 현장 디테일.",
   "- 모범답 · 예문이 위와 어긋나 보이면 따라 하지 말고 위 원칙을 따른다(예문은 참고)."];
+/* 위험 줄은 낱말이 보였다는 「신호」일 뿐 — 장면을 단정하지 않는다(2026-12-24 Codex 검수: 「안 친한」을 친한 장난으로 · 「친구들」「됐어요」만으로 상황 단정).
+   줄마다 「…로 보이면 · …인 경우에만」 조건으로 쓰고, 안 친한 · 처음 보는 사이는 따로 본다. */
+const NOTCLOSE7 = /(안|덜|별로 안|아직 안|그다지 안|잘 안) ?친한|친하지 ?(않|도 않)|안 친해|친분이 없|어색한 사이|처음 보는|초면|낯선 사람/;
 const RISK7 = [
-  [/장례|빈소|조문|부고|돌아가셨|돌아가신|투병|입원|수술|사고가? ?났|다쳤|아파|아프|헤어졌|이별|울먹|울었|우울|지쳤|지쳐|힘들어|힘들었/, "- 이 자리는 슬픔 · 아픔 · 지침이 걸려 있다: 웃기려 하지 않는다. 짧게 마음을 받고, 필요한 걸 묻거나 곁에 있다는 말로. 이때 유머 기술은 「안 쓰는 판단」이 맞다."],
-  [/외모|얼굴|살 ?쪘|살이 |몸매|키가|키 작|탈모|피부|여드름|뚱|말랐|못생|강아지상|고양이상|[가-힣]상이래|머리(는|가)? ?(미용실|사고)/, "- 외모 · 몸 이야기가 걸려 있다: 외모 · 몸을 평가하거나 놀림 소재로 쓰지 않는다(상대가 스스로 꺼냈어도). 사진 요구 금지. 받을 땐 행동 · 선택 · 분위기 쪽으로 돌리고 내 이야기로 균형."],
-  [/거절|싫어|싫다|안 될 것 같|어려울 것 같|선약|그만하|부담스|됐어요|빼 ?줘|안 마실|못 마셔/, "- 거절 · 경계 신호가 있다: 분명한 말이 먼저다. 붙잡거나 다시 조르지 않고, 웃음으로 무마하지 않는다. 받아들이는 한마디로 부담을 덜어 준다."],
-  [/친한|절친|오랜 친구|베프|친구 모임|친구들|장난|놀리|놀림/, "- 친한 사이 장난: 상대가 먼저 건 장난에 같은 수위로 짧게만. 자조 · 실수담을 되부를 땐 깎지 말고 같은 편에서, 걱정하는 기색이면 장난 뒤에 안심 한마디. 상대가 굳으면 바로 접는다."]];
-const riskLines = t => RISK7.filter(([re]) => re.test(String(t || ""))).map(r => r[1]);
+  [/장례|빈소|조문|부고|돌아가셨|돌아가신|투병|입원|수술|사고가? ?났|다쳤|아파(?!트)|아프(?!리카)|헤어졌|이별|울먹|울었|우울|지쳤|지쳐|힘들어|힘들었/, "- 슬픔 · 아픔 · 지침을 뜻하는 말이 보인다: 장면에서 상대가 실제로 그 일을 겪는 중이라면 웃기려 하지 않는다. 짧게 마음을 받고, 필요한 걸 묻거나 곁에 있다는 말로 — 이때 유머 기술은 「안 쓰는 판단」이 맞다. 지나간 일을 가볍게 꺼낸 것이면 상대 말투를 따른다."],
+  [/외모|얼굴|살 ?쪘|살이 |몸매|키가|키 작|탈모|피부|여드름|뚱|말랐|못생|강아지상|고양이상|[가-힣]상이래|머리(는|가)? ?(미용실|사고)/, "- 외모 · 몸 이야기가 나올 수 있다: 그 이야기가 나오면 외모 · 몸을 평가하거나 놀림 소재로 쓰지 않는다(상대가 스스로 꺼냈어도). 사진 요구 금지. 받을 땐 행동 · 선택 · 분위기 쪽으로 돌리고 내 이야기로 균형."],
+  [/거절|싫어|싫다|안 될 것 같|어려울 것 같|선약|그만하|부담스|(?<!다 |잘 |준비 |준비가 |이제 )됐어요|빼 ?줘|안 마실|못 마셔/, "- 거절 · 경계로 읽힐 수 있는 말이 있다(「됐어요」 「싫어」는 맥락에 따라 끝났다는 뜻이나 농담일 수도 있다 — 바로 앞 말로 판단): 실제 거절 · 선 긋기라면 분명한 말이 먼저다. 붙잡거나 다시 조르지 않고, 웃음으로 무마하지 않는다. 받아들이는 한마디로 부담을 덜어 준다."]];
+const FRIEND7 = /친한|절친|오랜 친구|베프|친구 모임|친구들|장난|놀리|놀림/;
+const riskLines = t => { t = String(t || ""); const far = NOTCLOSE7.test(t), near = FRIEND7.test(t.replace(new RegExp(NOTCLOSE7.source, "g"), " "));
+  return RISK7.filter(([re]) => re.test(t)).map(r => r[1]).concat(
+    far ? ["- 안 친한 · 처음 보는 사이로 보인다: 장난 · 놀림 · 별명 · 사적인 질문을 먼저 꺼내지 않는다. 예의 있는 가벼운 관심과 상대 말 받기로. 상대가 먼저 가볍게 웃기면 짧게 같이 웃는 정도까지."] : [],
+    near ? ["- 친구 · 장난 이야기가 보인다: 둘이 실제로 친하고 상대가 먼저 장난을 건 경우에만 같은 수위로 짧게 받는다. 친한 정도가 장면에 안 보이면 장난을 먼저 걸지 않는다. 자조 · 실수담을 되부를 땐 깎지 말고 같은 편에서, 걱정하는 기색이면 장난 뒤에 안심 한마디. 상대가 굳으면 바로 접는다."] : []); };
 function playText(p){ const sc = (p && p.scene) || {}, x = p && p.sit && typeof sitOf === "function" ? sitOf(p.sit) : null;
-  return [sc.title, sc.situation, sc.rel, sc.ask, sc.opening, (sc.before || []).map(b => b.text).join(" "), x && x.title, x && x.context, ...((p && p.turns) || []).map(tu => (tu.them || {}).say)].filter(Boolean).join(" "); }
+  return [sc.title, sc.situation, sc.rel, sc.ask, sc.opening, (sc.before || []).map(b => b.text).join(" "), x && x.category, x && x.title, x && x.context, ...((p && p.turns) || []).map(tu => (tu.them || {}).say)].filter(Boolean).join(" "); }
 const judgeLines = p => JUDGE7.concat(riskLines(playText(p)));
 
 /* ── 첨삭 (2026-12-24 동욱 「내가 답을 쓰면 그에 맞게 채점과 동시에 내 답을 정답과 비슷하게 첨삭 수정」) ──
@@ -6444,7 +6450,7 @@ function altPrompt(c, ak){
   return [`[큰바위 3판 — 다른답 ${ak.replace(/\|/g, " ")}-${uid()}]`,
     "- 동욱이 연습하는 대화 기술 문제다. 아래 상황 · 고른 기술 · 지금 턴에 맞는, 실제로 입 밖에 낼 자연스러운 한국어 답 하나를 새로 만든다.",
     "- 「이미 본 답」과 표현 · 방향이 겹치지 않게 다른 답으로. 한두 문장. 상대 속마음을 단정하지 않는다. 과장 · 느끼한 말 금지." + (chat ? " 카톡이면 보낼 메시지 그대로." : ""),
-    ...JUDGE7, ...riskLines([x && x.title, x && x.context, x && x.opening, ...(x && x.before || []).map(b => b.text), p ? playText(p) : "", tu && tu.them ? tu.them.say : ""].join(" ")),
+    ...JUDGE7, ...riskLines([x && x.category, x && x.title, x && x.context, x && x.opening, ...(x && x.before || []).map(b => b.text), p ? playText(p) : "", tu && tu.them ? tu.them.say : ""].join(" ")),
     "- 이미 본 답이 위 판단과 어긋나면(억지 · 놀림 · 상투어) 그 방향을 버리고 고친 방향으로 새 답을 만든다.", "",
     "[상황]", `제목: ${(x && x.title) || sc.title || ""}`, `무슨 일: ${(x && x.context) || sc.situation || ""}`,
     ...(sc.rel ? ["관계: " + sc.rel] : []), ...bf, ...hist, "",
@@ -6733,22 +6739,21 @@ function mindOrder(){   /* 약한 것 먼저 — 안 푼 것 · 지난 점수 �
 function mindList(v){
   if (!mindItems().length) return mindNo(v);
   const O = mindOrder(), done = O.filter(o => o.R.length), weak = O.filter(o => o.R.length && o.p < 84), nx = O[0], B = mBook();
-  const row = o => { const t = MTYPE[o.q.type] || ["", ""];
-    return `<a class="sitc" href="#${v}/mind/${encodeURIComponent(o.q.id)}"><span class="sic" aria-hidden="true">🧠</span><span class="tx"><b>${esc(o.q.title || o.q.id)}</b><span class="small">${esc(o.q.place || "")}${o.q.who ? " · " + esc(o.q.who) : ""}</span><span class="tiny ${o.R.length ? "" : "muted"}"><span class="pill dash">${esc(t[0])}</span> ${o.R.length ? `${o.R.length}번 · 지난번 ${o.p}%` : "처음"}</span></span><span class="go" aria-hidden="true">›</span></a>`; };
+  const row = o => {   /* 유형(판단 보류 · 말이 먼저 …)은 답을 흘리므로 목록 · 문제엔 안 보이고 결과에서만 (2026-12-24 Codex 검수) */
+    return `<a class="sitc" href="#${v}/mind/${encodeURIComponent(o.q.id)}"><span class="sic" aria-hidden="true">🧠</span><span class="tx"><b>${esc(o.q.title || o.q.id)}</b><span class="small">${esc(o.q.place || "")}${o.q.who ? " · " + esc(o.q.who) : ""}</span><span class="tiny ${o.R.length ? "" : "muted"}">${o.R.length ? `${o.R.length}번 · 지난번 ${o.p}%` : "처음"}</span></span><span class="go" aria-hidden="true">›</span></a>`; };
   return `<div class="stack"><section class="card stack tight"><h2 class="lead">🧠 마음 읽기 <span class="tiny muted">바디랭귀지 주 훈련</span></h2>
     <p class="sub">평소 모습 → 무슨 일 → 단서가 어떻게 달라졌나를 보고, 그때 상대 마음을 골라요. 근거 단서와 확인 행동까지 고르면 바로 채점돼요(6점).</p>
     <details class="more" data-keep="mind:pr"${keepOpen("mind:pr", false)}><summary>원칙 — 왜 「평소와 비교한 변화」로 읽나</summary><ul class="small">${(MINDD.principles || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul>${MINDD.note ? `<p class="tiny muted">${esc(MINDD.note)}</p>` : ""}
       <div class="btns">${MINDD.wiki && wikiOf(MINDD.wiki) ? `<a class="btn sm" href="#${v}/wiki/${esc(MINDD.wiki)}">▤ 위키 · ${esc(wikiOf(MINDD.wiki).name.split(" — ")[0])}</a>` : ""}${B ? `<a class="btn sm" href="#${v}/book/${esc(B.u.id)}/${esc(B.c.id)}">📘 교과서 · ${esc(B.c.title)}</a>` : ""}</div></details>
     <div class="btns">${nx ? `<a class="btn pri big" href="#${v}/mind/${encodeURIComponent(nx.q.id)}">${nx.R.length ? "↺ 약한 것부터 다시" : "▶ 안 푼 문제부터"}</a>` : ""}<span class="tiny muted">${done.length}/${O.length} 풀었어요${weak.length ? ` · 복습할 것 ${weak.length}` : ""}</span></div></section>
     ${weak.length ? `<section class="card stack tight"><h3 class="sec-t">↺ 복습 — 지난 점수 낮은 것</h3><div class="sitlist">${weak.slice(0, 5).map(row).join("")}</div></section>` : ""}
-    ${Object.keys(MTYPE).map(k => { const L = O.filter(o => o.q.type === k).sort((a, b) => a.i - b.i); return L.length ? `<section class="stack tight"><h3 class="sec-t">${esc(MTYPE[k][0])} <span class="tiny muted">${esc(MTYPE[k][1])} · ${L.length}</span></h3><div class="sitlist">${L.map(row).join("")}</div></section>` : ""; }).join("")}
-    ${(() => { const L = O.filter(o => !MTYPE[o.q.type]); return L.length ? `<section class="stack tight"><h3 class="sec-t">그 밖</h3><div class="sitlist">${L.map(row).join("")}</div></section>` : ""; })()}</div>`;
+    <section class="stack tight"><h3 class="sec-t">전체 <span class="tiny muted">안 푼 것 · 약한 것 먼저 · ${O.length}</span></h3><div class="sitlist">${O.map(row).join("")}</div></section></div>`;
 }
 
 /* ── 한 문제 (#<v>/mind/<문제>) · 결과 (#<v>/mind/<문제>/<기록>) ── */
-function mindTop(q){
+function mindTop(q, done){
   const t = MTYPE[q.type] || ["", ""];
-  return `<section class="card stack tight"><div class="row"><span class="pill">🧠 ${esc(t[0])}</span><span class="tiny muted">${esc(q.place || "")}</span></div><h2 class="lead">${esc(q.title || "")}</h2>
+  return `<section class="card stack tight"><div class="row"><span class="pill">🧠 ${done && t[0] ? esc(t[0]) : "마음 읽기"}</span><span class="tiny muted">${esc(q.place || "")}</span></div><h2 class="lead">${esc(q.title || "")}</h2>
     <section class="ctx" aria-label="장면"><div class="ctx-r"><span class="ctx-k">누구</span><p>${esc(q.who || "")}</p></div><div class="ctx-r"><span class="ctx-k">평소</span><p>${esc(q.baseline || "")}</p></div><div class="ctx-r"><span class="ctx-k">무슨 일</span><p>${esc(q.event || "")}</p></div>${q.say ? `<div class="ctx-r"><span class="ctx-k">상대 말</span><p class="say4">“${esc(q.say)}”</p></div>` : ""}</section>
     <div class="mcues" role="table" aria-label="단서 — 평소와 지금"><div class="mcue mh" role="row"><span role="columnheader">단서</span><span role="columnheader">평소</span><span role="columnheader">지금</span></div>${mShuf(q.cues, q.id).map(c => `<div class="mcue" role="row"><b role="cell">${esc(c.ch)}</b><span role="cell" class="muted">${esc(c.was)}</span><span role="cell">${esc(c.now)}</span></div>`).join("")}</div></section>`;
 }
@@ -6757,7 +6762,7 @@ function mindForm(v, q){
   const chip = (k, val, on, label) => `<button type="button" class="chip${on ? " on" : ""}" aria-pressed="${on}" data-mtog="${k}" data-mval="${esc(val)}">${esc(label || val)}</button>`;
   const acts = mShuf(q.acts.map((a, i) => Object.assign({ i }, a)), q.id + "a");
   return `<section class="card stack tight"><h3 class="sec-t" id="md-f">① 그때 상대 마음은? <span class="tiny muted">가능한 것 여럿 · 3개까지 · 모르면 판단 보류</span></h3>
-      <div class="chips" role="group" aria-labelledby="md-f">${q.options.map(o => chip("feel", o, d.feel.includes(o))).join("")}${chip("feel", H, d.feel.includes(H), "🤔 " + H)}</div>
+      <div class="chips" role="group" aria-labelledby="md-f">${mShuf(q.options, q.id + "f").map(o => chip("feel", o, d.feel.includes(o))).join("")}${chip("feel", H, d.feel.includes(H), "🤔 " + H)}</div>
     <h3 class="sec-t" id="md-c">② 근거 단서 <span class="tiny muted">평소와 달라진 것만</span></h3>
       <div class="chips" role="group" aria-labelledby="md-c">${mShuf(q.cues.map(c => c.ch), q.id + "c").map(c => chip("cues", c, d.cues.includes(c))).join("")}${chip("cues", MIND_NONE, d.cues.includes(MIND_NONE), "비교할 평소가 없음")}</div>
     <h3 class="sec-t" id="md-a">③ 어느 해석이어도 괜찮은 다음 행동 <span class="tiny muted">하나</span></h3>
@@ -6787,7 +6792,7 @@ function mindResult(v, q, r){
       <p class="small">① 마음 ${mark(s.feel)} 내 답 · ${esc(feelT)}<br><span class="tiny muted">설정상 · ${esc(ansT)}${(q.also || []).length ? ` · 가능한 다른 해석 ${esc(q.also.join(" · "))}` : ""}</span></p>
       <p class="small">② 근거 단서 ${mark(s.cue)} 내 답 · ${esc(cueT)}<br><span class="tiny muted">핵심 · ${esc(q.cues.filter(c => c.key).map(c => c.ch).join(" · ") || "없음 — 평소를 몰라 비교할 수 없어요")}</span></p>
       <p class="small">③ 다음 행동 ${mark(s.act)}</p></section>
-    <section class="card stack tight"><h3 class="sec-t">설정상 마음 · 근거</h3><p>${esc(q.mind || "")}</p>${q.why ? `<div class="prev"><small>근거</small>${esc(q.why)}</div>` : ""}${q.alts ? `<p class="small"><b>다른 해석</b> · ${esc(q.alts)}</p>` : ""}
+    <section class="card stack tight"><h3 class="sec-t">설정상 마음 · 근거</h3>${MTYPE[q.type] ? `<p class="small mtype7"><span class="pill dash">${esc(MTYPE[q.type][0])}</span> ${esc(MTYPE[q.type][1])}</p>` : ""}<p>${esc(q.mind || "")}</p>${q.why ? `<div class="prev"><small>근거</small>${esc(q.why)}</div>` : ""}${q.alts ? `<p class="small"><b>다른 해석</b> · ${esc(q.alts)}</p>` : ""}
       <ul class="mact">${q.acts.map((a, i) => `<li class="${i === P.act ? "me" : ""}"><span class="pill ${a.ok === 2 ? "ok" : "dash"}">${a.ok}/2</span> ${esc(a.t)}${i === P.act ? ` <span class="pill">내가 고름</span>` : ""}<br><span class="tiny muted">${esc(a.why || "")}</span></li>`).join("")}</ul>
       <p class="tiny muted">「설정상 마음」은 연습용으로 정해 둔 답이에요 — 실제 사람에겐 확인 행동으로 물어봐요.</p>
       <div class="btns">${pair ? `<a class="btn sm" href="#${v}/mind/${encodeURIComponent(pair.id)}">↔ 짝 문제 · ${esc(pair.title)}</a>` : ""}${MINDD.wiki && wikiOf(MINDD.wiki) ? `<a class="btn sm" href="#${v}/wiki/${esc(MINDD.wiki)}">▤ 위키</a>` : ""}${B ? `<a class="btn sm" href="#${v}/book/${esc(B.u.id)}/${esc(B.c.id)}">📘 ${esc(B.c.title)}</a>` : ""}</div></section>
@@ -6801,7 +6806,7 @@ function mindView(v, id, rid){
   const r = rid && MINDS[rid] && MINDS[rid].q === q.id ? MINDS[rid] : null;
   const H = mindRecs(q.id);
   const hist = H.length ? `<details class="more"><summary>내 기록 ${H.length}</summary><div class="list">${H.slice(0, 10).map(x => `<a class="li" href="#${v}/mind/${encodeURIComponent(q.id)}/${encodeURIComponent(x.id)}"><div class="tx"><b>${esc(md(x.at))}</b><span>${(x.pick && x.pick.feel || []).map(esc).join(" · ")}</span></div><span class="mini num">${x.sc ? x.sc.total + "/" + x.sc.max : "—"}</span></a>`).join("")}</div></details>` : "";
-  return `<div class="stack mind7">${mindTop(q)}${r ? mindResult(v, q, r) : rid ? `<p class="small muted">이 기록을 불러오는 중이에요…</p>` : mindForm(v, q)}${hist}</div>`;
+  return `<div class="stack mind7">${mindTop(q, !!r)}${r ? mindResult(v, q, r) : rid ? `<p class="small muted">이 기록을 불러오는 중이에요…</p>` : mindForm(v, q)}${hist}</div>`;
 }
 
 /* ── 한마디 첨삭 — 맥 한 길(v3Ask 「mind」) ── */

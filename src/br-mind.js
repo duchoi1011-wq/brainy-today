@@ -49,22 +49,21 @@ function mindOrder(){   /* 약한 것 먼저 — 안 푼 것 · 지난 점수 �
 function mindList(v){
   if (!mindItems().length) return mindNo(v);
   const O = mindOrder(), done = O.filter(o => o.R.length), weak = O.filter(o => o.R.length && o.p < 84), nx = O[0], B = mBook();
-  const row = o => { const t = MTYPE[o.q.type] || ["", ""];
-    return `<a class="sitc" href="#${v}/mind/${encodeURIComponent(o.q.id)}"><span class="sic" aria-hidden="true">🧠</span><span class="tx"><b>${esc(o.q.title || o.q.id)}</b><span class="small">${esc(o.q.place || "")}${o.q.who ? " · " + esc(o.q.who) : ""}</span><span class="tiny ${o.R.length ? "" : "muted"}"><span class="pill dash">${esc(t[0])}</span> ${o.R.length ? `${o.R.length}번 · 지난번 ${o.p}%` : "처음"}</span></span><span class="go" aria-hidden="true">›</span></a>`; };
+  const row = o => {   /* 유형(판단 보류 · 말이 먼저 …)은 답을 흘리므로 목록 · 문제엔 안 보이고 결과에서만 (2026-12-24 Codex 검수) */
+    return `<a class="sitc" href="#${v}/mind/${encodeURIComponent(o.q.id)}"><span class="sic" aria-hidden="true">🧠</span><span class="tx"><b>${esc(o.q.title || o.q.id)}</b><span class="small">${esc(o.q.place || "")}${o.q.who ? " · " + esc(o.q.who) : ""}</span><span class="tiny ${o.R.length ? "" : "muted"}">${o.R.length ? `${o.R.length}번 · 지난번 ${o.p}%` : "처음"}</span></span><span class="go" aria-hidden="true">›</span></a>`; };
   return `<div class="stack"><section class="card stack tight"><h2 class="lead">🧠 마음 읽기 <span class="tiny muted">바디랭귀지 주 훈련</span></h2>
     <p class="sub">평소 모습 → 무슨 일 → 단서가 어떻게 달라졌나를 보고, 그때 상대 마음을 골라요. 근거 단서와 확인 행동까지 고르면 바로 채점돼요(6점).</p>
     <details class="more" data-keep="mind:pr"${keepOpen("mind:pr", false)}><summary>원칙 — 왜 「평소와 비교한 변화」로 읽나</summary><ul class="small">${(MINDD.principles || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul>${MINDD.note ? `<p class="tiny muted">${esc(MINDD.note)}</p>` : ""}
       <div class="btns">${MINDD.wiki && wikiOf(MINDD.wiki) ? `<a class="btn sm" href="#${v}/wiki/${esc(MINDD.wiki)}">▤ 위키 · ${esc(wikiOf(MINDD.wiki).name.split(" — ")[0])}</a>` : ""}${B ? `<a class="btn sm" href="#${v}/book/${esc(B.u.id)}/${esc(B.c.id)}">📘 교과서 · ${esc(B.c.title)}</a>` : ""}</div></details>
     <div class="btns">${nx ? `<a class="btn pri big" href="#${v}/mind/${encodeURIComponent(nx.q.id)}">${nx.R.length ? "↺ 약한 것부터 다시" : "▶ 안 푼 문제부터"}</a>` : ""}<span class="tiny muted">${done.length}/${O.length} 풀었어요${weak.length ? ` · 복습할 것 ${weak.length}` : ""}</span></div></section>
     ${weak.length ? `<section class="card stack tight"><h3 class="sec-t">↺ 복습 — 지난 점수 낮은 것</h3><div class="sitlist">${weak.slice(0, 5).map(row).join("")}</div></section>` : ""}
-    ${Object.keys(MTYPE).map(k => { const L = O.filter(o => o.q.type === k).sort((a, b) => a.i - b.i); return L.length ? `<section class="stack tight"><h3 class="sec-t">${esc(MTYPE[k][0])} <span class="tiny muted">${esc(MTYPE[k][1])} · ${L.length}</span></h3><div class="sitlist">${L.map(row).join("")}</div></section>` : ""; }).join("")}
-    ${(() => { const L = O.filter(o => !MTYPE[o.q.type]); return L.length ? `<section class="stack tight"><h3 class="sec-t">그 밖</h3><div class="sitlist">${L.map(row).join("")}</div></section>` : ""; })()}</div>`;
+    <section class="stack tight"><h3 class="sec-t">전체 <span class="tiny muted">안 푼 것 · 약한 것 먼저 · ${O.length}</span></h3><div class="sitlist">${O.map(row).join("")}</div></section></div>`;
 }
 
 /* ── 한 문제 (#<v>/mind/<문제>) · 결과 (#<v>/mind/<문제>/<기록>) ── */
-function mindTop(q){
+function mindTop(q, done){
   const t = MTYPE[q.type] || ["", ""];
-  return `<section class="card stack tight"><div class="row"><span class="pill">🧠 ${esc(t[0])}</span><span class="tiny muted">${esc(q.place || "")}</span></div><h2 class="lead">${esc(q.title || "")}</h2>
+  return `<section class="card stack tight"><div class="row"><span class="pill">🧠 ${done && t[0] ? esc(t[0]) : "마음 읽기"}</span><span class="tiny muted">${esc(q.place || "")}</span></div><h2 class="lead">${esc(q.title || "")}</h2>
     <section class="ctx" aria-label="장면"><div class="ctx-r"><span class="ctx-k">누구</span><p>${esc(q.who || "")}</p></div><div class="ctx-r"><span class="ctx-k">평소</span><p>${esc(q.baseline || "")}</p></div><div class="ctx-r"><span class="ctx-k">무슨 일</span><p>${esc(q.event || "")}</p></div>${q.say ? `<div class="ctx-r"><span class="ctx-k">상대 말</span><p class="say4">“${esc(q.say)}”</p></div>` : ""}</section>
     <div class="mcues" role="table" aria-label="단서 — 평소와 지금"><div class="mcue mh" role="row"><span role="columnheader">단서</span><span role="columnheader">평소</span><span role="columnheader">지금</span></div>${mShuf(q.cues, q.id).map(c => `<div class="mcue" role="row"><b role="cell">${esc(c.ch)}</b><span role="cell" class="muted">${esc(c.was)}</span><span role="cell">${esc(c.now)}</span></div>`).join("")}</div></section>`;
 }
@@ -73,7 +72,7 @@ function mindForm(v, q){
   const chip = (k, val, on, label) => `<button type="button" class="chip${on ? " on" : ""}" aria-pressed="${on}" data-mtog="${k}" data-mval="${esc(val)}">${esc(label || val)}</button>`;
   const acts = mShuf(q.acts.map((a, i) => Object.assign({ i }, a)), q.id + "a");
   return `<section class="card stack tight"><h3 class="sec-t" id="md-f">① 그때 상대 마음은? <span class="tiny muted">가능한 것 여럿 · 3개까지 · 모르면 판단 보류</span></h3>
-      <div class="chips" role="group" aria-labelledby="md-f">${q.options.map(o => chip("feel", o, d.feel.includes(o))).join("")}${chip("feel", H, d.feel.includes(H), "🤔 " + H)}</div>
+      <div class="chips" role="group" aria-labelledby="md-f">${mShuf(q.options, q.id + "f").map(o => chip("feel", o, d.feel.includes(o))).join("")}${chip("feel", H, d.feel.includes(H), "🤔 " + H)}</div>
     <h3 class="sec-t" id="md-c">② 근거 단서 <span class="tiny muted">평소와 달라진 것만</span></h3>
       <div class="chips" role="group" aria-labelledby="md-c">${mShuf(q.cues.map(c => c.ch), q.id + "c").map(c => chip("cues", c, d.cues.includes(c))).join("")}${chip("cues", MIND_NONE, d.cues.includes(MIND_NONE), "비교할 평소가 없음")}</div>
     <h3 class="sec-t" id="md-a">③ 어느 해석이어도 괜찮은 다음 행동 <span class="tiny muted">하나</span></h3>
@@ -103,7 +102,7 @@ function mindResult(v, q, r){
       <p class="small">① 마음 ${mark(s.feel)} 내 답 · ${esc(feelT)}<br><span class="tiny muted">설정상 · ${esc(ansT)}${(q.also || []).length ? ` · 가능한 다른 해석 ${esc(q.also.join(" · "))}` : ""}</span></p>
       <p class="small">② 근거 단서 ${mark(s.cue)} 내 답 · ${esc(cueT)}<br><span class="tiny muted">핵심 · ${esc(q.cues.filter(c => c.key).map(c => c.ch).join(" · ") || "없음 — 평소를 몰라 비교할 수 없어요")}</span></p>
       <p class="small">③ 다음 행동 ${mark(s.act)}</p></section>
-    <section class="card stack tight"><h3 class="sec-t">설정상 마음 · 근거</h3><p>${esc(q.mind || "")}</p>${q.why ? `<div class="prev"><small>근거</small>${esc(q.why)}</div>` : ""}${q.alts ? `<p class="small"><b>다른 해석</b> · ${esc(q.alts)}</p>` : ""}
+    <section class="card stack tight"><h3 class="sec-t">설정상 마음 · 근거</h3>${MTYPE[q.type] ? `<p class="small mtype7"><span class="pill dash">${esc(MTYPE[q.type][0])}</span> ${esc(MTYPE[q.type][1])}</p>` : ""}<p>${esc(q.mind || "")}</p>${q.why ? `<div class="prev"><small>근거</small>${esc(q.why)}</div>` : ""}${q.alts ? `<p class="small"><b>다른 해석</b> · ${esc(q.alts)}</p>` : ""}
       <ul class="mact">${q.acts.map((a, i) => `<li class="${i === P.act ? "me" : ""}"><span class="pill ${a.ok === 2 ? "ok" : "dash"}">${a.ok}/2</span> ${esc(a.t)}${i === P.act ? ` <span class="pill">내가 고름</span>` : ""}<br><span class="tiny muted">${esc(a.why || "")}</span></li>`).join("")}</ul>
       <p class="tiny muted">「설정상 마음」은 연습용으로 정해 둔 답이에요 — 실제 사람에겐 확인 행동으로 물어봐요.</p>
       <div class="btns">${pair ? `<a class="btn sm" href="#${v}/mind/${encodeURIComponent(pair.id)}">↔ 짝 문제 · ${esc(pair.title)}</a>` : ""}${MINDD.wiki && wikiOf(MINDD.wiki) ? `<a class="btn sm" href="#${v}/wiki/${esc(MINDD.wiki)}">▤ 위키</a>` : ""}${B ? `<a class="btn sm" href="#${v}/book/${esc(B.u.id)}/${esc(B.c.id)}">📘 ${esc(B.c.title)}</a>` : ""}</div></section>
@@ -117,7 +116,7 @@ function mindView(v, id, rid){
   const r = rid && MINDS[rid] && MINDS[rid].q === q.id ? MINDS[rid] : null;
   const H = mindRecs(q.id);
   const hist = H.length ? `<details class="more"><summary>내 기록 ${H.length}</summary><div class="list">${H.slice(0, 10).map(x => `<a class="li" href="#${v}/mind/${encodeURIComponent(q.id)}/${encodeURIComponent(x.id)}"><div class="tx"><b>${esc(md(x.at))}</b><span>${(x.pick && x.pick.feel || []).map(esc).join(" · ")}</span></div><span class="mini num">${x.sc ? x.sc.total + "/" + x.sc.max : "—"}</span></a>`).join("")}</div></details>` : "";
-  return `<div class="stack mind7">${mindTop(q)}${r ? mindResult(v, q, r) : rid ? `<p class="small muted">이 기록을 불러오는 중이에요…</p>` : mindForm(v, q)}${hist}</div>`;
+  return `<div class="stack mind7">${mindTop(q, !!r)}${r ? mindResult(v, q, r) : rid ? `<p class="small muted">이 기록을 불러오는 중이에요…</p>` : mindForm(v, q)}${hist}</div>`;
 }
 
 /* ── 한마디 첨삭 — 맥 한 길(v3Ask 「mind」) ── */
