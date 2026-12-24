@@ -10,7 +10,13 @@
    5 컨펌 보호 — 컨펌한 대본 주소는 고치기 · 지우기 없음 · 고치는 중 다른 곳에서 컨펌하면 칸이 닫히고 안 씀 · 대본별 「전문 · 고치기」도 컨펌 전만
    6 지우기 — 제목 확인 · 취소 · 확인 → gone · 되돌리기 알림 · 「지운 것」에서 되돌리기 · 대본 칸에서도 같은 상태
    7 브랜드 바꾸기 — #watch 유지 · 같은 W 번호 다른 브랜드 대본으로 안 섞임 · 고치던 글은 그 브랜드에만 · 레퍼런스 없는 브랜드도 목록 · 고치기
-   8 기존 — 채널 추천 · 대본별 추천 · 📝 대본 보기 링크 그대로 */
+   8 기존 — 채널 추천 · 대본별 추천 · 📝 대본 보기 링크 그대로
+   (2026-12-24 Codex 검수 보완)
+   4 거절 뒤 다시 저장 — 기준을 몰래 새 원본으로 안 바꿈 · 비교 · 「내 글을 새 원본 위에 저장」을 골라야 보냄
+   9 고치는 사이 원본이 바뀜 — 저장 멈춤(scEdit 안 씀) · 칸별 비교 · 쓰던 글 그대로 · 「새 원본으로 다시 쓰기」 · 새 원본 칸은 맥이 덮지 않음
+   10 지우기 · 되돌리기 — 이 기기 사본이 옛것이어도 서버 최신 설정에 gone 한 칸만(다른 기기 컨펌 · 설정 그대로) · 그사이 컨펌이면 안 지움 · 실패 · 설정 못 읽음 · 옛 기록 보는 중
+   11 되돌리기 알림은 지운 브랜드에서만 — 다른 브랜드의 같은 W 번호를 되살리지 않음
+   12 맥이 거절한 글 · 다른 대본을 열며 밀려난 글 보존 — 다른 칸을 고치는 중이면 덮지 않고 남겨 「✏️ 고치기」에서 이어 씀 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -93,6 +99,14 @@ const type = (id, v) => ev(`(() => { const el = document.getElementById(${JSON.s
 const layout = `(() => { const W = document.documentElement.clientWidth, sw = document.documentElement.scrollWidth;
   const small = [...document.querySelectorAll("#view .df-it button, #view .df-full button, #view .df-ed input, #view .df-ed textarea, #view .wt-seg button, #view .df-del button, #view .btn.df-go")].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.className + ":" + Math.round(b.getBoundingClientRect().height) + ":" + b.textContent.slice(0, 20));
   return { sw, W, small }; })()`;
+/* 다른 기기가 서버 설정을 바꿨는데 이 기기 화면 사본은 아직 옛것인 상태 (실시간 알림이 늦은 것 흉내) */
+async function remoteOnly(b, patch) {
+  await ev(`(() => { window.__old = JSON.parse(JSON.stringify(SETS[${JSON.stringify(b)}] || {})); const d = window.__fakeDocs()["ct.set/${b}"].data;
+    window.__fakeRemoteSet("ct.set/${b}", Object.assign({}, d, (${patch})(d))); return true; })()`);
+  await sleep(400);
+  await ev(`SETS[${JSON.stringify(b)}] = window.__old; render(); true`);
+}
+const toastTxt = () => ev(`(document.getElementById("toast") || {}).textContent || ""`);
 /* 맥 — 서버 ct.set scEdit + 대본 자료로 script_edit_apply 를 돌려 결과 대본 자료를 ct.data 에 (실제 맥 동기화 흐름 흉내) */
 async function mac(b, { bump = false } = {}) {
   const set = await srv(`ct.set/${b}`), sc = JSON.parse(JSON.stringify(await srv(`ct.data/${b}.script`))); delete sc.syncedAt;
@@ -197,9 +211,17 @@ await test("390 4 맥 거절(그사이 바뀜) → 이유 · 쓰던 글 남음",
   ok(/원본에 못 적었어요/.test(await ev(`document.querySelector("#view .df-err").textContent`)) && await ev(`document.getElementById("df-ed-shoot").value === "- [ ] 내가 쓴 촬영 줄"`), "이유 · 쓰던 글");
   await waitFor(`!((window.__fakeDocs()["ct.set/t1"] || {}).data.scEdit || {})["P-1"]`, 6000, "scEdit 정리");
   ok(!/내가 쓴 촬영 줄/.test(await ev(`document.querySelector("#view .df-full").textContent.replace(document.querySelector("#view .df-ed").textContent, "")`)), "원본 글은 안 바뀜");
-  await click(q("dfsave", "P-1"));
-  await waitFor(`((window.__fakeDocs()["ct.set/t1"] || {}).data.scEdit || {})["P-1"]`, 5000, "다시 저장");
-  ok((await srv("ct.set/t1")).scEdit["P-1"].base === "2026-12-24T08:00:00+09:00", "새 원본 기준으로 다시 보냄");
+  /* 다시 저장 — 기준을 몰래 새 원본으로 바꾸지 않는다: 비교를 보이고 멈춤 */
+  await click(q("dfsave", "P-1")); await sleep(500);
+  ok(!((await srv("ct.set/t1")).scEdit || {})["P-1"], "비교 전엔 안 보냄");
+  ok(await ev(`!!document.querySelector("#view .df-stale")`) && /고치는 사이 원본이 바뀌었어요/.test(await ev(`document.querySelector("#view .df-stale").textContent`)), "비교 칸");
+  ok(/내가 고친 칸: 촬영 요약/.test(await ev(`document.querySelector("#view .df-stale").textContent`)), "내가 고친 칸 이름");
+  ok(await ev(`document.getElementById("df-ed-shoot").value === "- [ ] 내가 쓴 촬영 줄"`), "쓰던 글 그대로");
+  await click(q("dfstalemine", "P-1"));
+  await waitFor(`((window.__fakeDocs()["ct.set/t1"] || {}).data.scEdit || {})["P-1"]`, 5000, "고른 뒤 저장");
+  ok((await srv("ct.set/t1")).scEdit["P-1"].base === "2026-12-24T08:00:00+09:00" && (await srv("ct.set/t1")).scEdit["P-1"].shoot === "- [ ] 내가 쓴 촬영 줄", "고른 뒤에만 새 원본 기준으로 보냄");
+  const out = await mac("t1");
+  ok(out.editRes["P-1"].ok === true && out.items.filter(x => x.rec === "P-1")[0].shoot === "- [ ] 내가 쓴 촬영 줄", "맥 적음 " + JSON.stringify(out.editRes["P-1"]));
   noErrors();
 });
 
@@ -246,7 +268,7 @@ await test("390 6 지우기 — 제목 확인 · 취소 · 확인 · 되돌리�
   ok(/컨펌 전 대본 2편/.test(t) && !(await ev(`!!document.querySelector('#view .df-it[data-sk="K-1"]')`)), "목록에서 빠짐");
   ok(/「하나 재컨펌」 지웠어요/.test(t) && /지운 것 1개/.test(t), "되돌리기 알림 · 지운 것");
   ok((await srv("ct.set/t1")).confirm["W-2"], "컨펌 그대로");
-  await click(`document.querySelector('#view [data-act="ungone"][data-key="script:K-1"]')`);
+  await click(`document.querySelector('#view [data-act="dfungone"][data-key="script:K-1"]')`);
   await waitFor(`!((window.__fakeDocs()["ct.set/t1"] || {}).data.gone || {})["script:K-1"] && document.querySelector('#view .df-it[data-sk="K-1"]')`, 5000, "되돌리기");
   await click(q("dfdel", "P-1")); await waitFor(`document.querySelector("#view .df-del")`, 3000, "확인 칸");
   await click(q("dfdelok", "P-1")); await waitFor(`((window.__fakeDocs()["ct.set/t1"] || {}).data.gone || {})["script:P-1"]`, 5000, "P-1 gone");
@@ -282,6 +304,147 @@ await test("390 7 브랜드 바꾸기 — #watch 유지 · 같은 W 번호 안 �
   await waitFor(`cur === "t1" && location.hash === "#watch" && document.querySelector("#view .wt-c")`, 6000, "t1 채널 추천으로");
   await ev(`history.back(); true`);
   await waitFor(`cur === "t2" && location.hash === "#watch"`, 4000, "뒤로 → t2");
+  noErrors();
+});
+
+await test("1280 9 고치는 사이 원본이 바뀜 — 저장 멈춤 · 비교 · 쓰던 글 · 새 원본 칸 지킴", async () => {
+  await open("/content-plan/index.html?b=t1#watch/d/P-1", { w: 1280 });
+  await waitFor(ready("t1") + ` && ${q("dfedit", "P-1")}`, 10000, "전문");
+  await click(q("dfedit", "P-1")); await waitFor(`document.getElementById("df-ed-summary")`, 3000, "칸");
+  await type("df-ed-summary", "- 내가 고친 요약");
+  /* 다른 곳(맥 · 다른 고치기)이 원본 촬영 요약을 바꿈 */
+  const NEW = "2026-12-24T09:30:00+09:00";
+  await ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ct.data/t1.script"].data)); const x = d.items.filter(y => y.rec === "P-1")[0];
+    x.shoot = "- [ ] 밖에서 바꾼 촬영 줄"; x.updatedAt = "${NEW}"; window.__fakeRemoteSet("ct.data/t1.script", d); return true; })()`);
+  await waitFor(`document.querySelector("#view .df-stale")`, 6000, "새 원본 오면 바로 비교 칸");
+  await click(q("dfsave", "P-1")); await sleep(600);
+  ok(!((await srv("ct.set/t1")).scEdit || {})["P-1"], "옛 기준으로 몰래 보내지 않음(옛 본문 전송 없음)");
+  const st = await ev(`document.querySelector("#view .df-stale").textContent`);
+  ok(/새 원본에서 바뀐 칸: 촬영 요약/.test(st) && /내가 고친 칸: 스크립트 요약/.test(st), "칸별 비교 " + st.slice(0, 300));
+  ok(await ev(`document.getElementById("df-ed-summary").value === "- 내가 고친 요약" && document.getElementById("df-ed-shoot").value === "- [ ] 밖에서 바꾼 촬영 줄"`), "쓰던 글 그대로 · 안 고친 칸은 새 원본");
+  ok(await ev(`!!document.querySelector('#view .df-cmp')`), "내 글 · 새 원본 펼쳐 보기");
+  /* 새 원본으로 다시 쓰기 → 내 글 버림 */
+  await click(q("dfstalenew", "P-1"));
+  await waitFor(`!document.querySelector("#view .df-stale") && document.getElementById("df-ed-summary") && document.getElementById("df-ed-summary").value.indexOf("내가 고친 요약") < 0`, 3000, "새 원본으로 다시");
+  await type("df-ed-summary", "- 새 원본 보고 쓴 요약");
+  await click(q("dfsave", "P-1"));
+  await waitFor(`((window.__fakeDocs()["ct.set/t1"] || {}).data.scEdit || {})["P-1"]`, 5000, "저장");
+  const e = (await srv("ct.set/t1")).scEdit["P-1"];
+  ok(e.base === NEW && e.summary === "- 새 원본 보고 쓴 요약" && !("shoot" in e), "새 기준 · 고친 칸만 " + JSON.stringify(e).slice(0, 200));
+  const out = await mac("t1"), x = out.items.filter(y => y.rec === "P-1")[0];
+  ok(out.editRes["P-1"].ok === true && x.shoot === "- [ ] 밖에서 바꾼 촬영 줄" && x.summary === "- 새 원본 보고 쓴 요약", "맥: 밖에서 바꾼 칸 그대로 · 내 칸만 " + JSON.stringify(out.editRes["P-1"]));
+  noErrors();
+});
+
+await test("390 10 지우기 · 되돌리기 — 서버 최신 설정에 한 칸만 · 컨펌 · 실패 · 못 읽음 · 옛 기록", async () => {
+  await open("/content-plan/index.html?b=t1#watch/d", { w: 390 });
+  await waitFor(ready("t1") + ` && ${q("dfdel", "K-1")}`, 10000, "목록");
+  /* a 확인 칸을 연 사이 다른 기기에서 컨펌 — 이 기기 사본은 아직 모름 */
+  await click(q("dfdel", "K-1")); await waitFor(`document.querySelector("#view .df-del")`, 3000, "확인 칸");
+  await remoteOnly("t1", `d => ({ confirm: Object.assign({}, d.confirm, { "K-1": { at: "${iso()}", title: "다른 기기" } }) })`);
+  ok(await ev(`!(SETS.t1.confirm || {})["K-1"]`), "이 기기 사본은 옛것");
+  await click(q("dfdelok", "K-1"));
+  await waitFor(`/컨펌된 대본이라 지우지 않았어요/.test((document.getElementById("toast") || {}).textContent || "")`, 5000, "컨펌 보호 알림");
+  let s = await srv("ct.set/t1");
+  ok(!(s.gone || {})["script:K-1"] && s.confirm["K-1"] && s.confirm["W-2"], "안 지움 · 컨펌 둘 다 그대로");
+  /* b 다른 기기의 새 설정(즐겨찾기)을 이 기기가 모르는 채로 지우기 — 옛 사본 통째로 덮지 않음 */
+  await remoteOnly("t1", `d => ({ favc: { v1: { title: "다른 기기 즐겨찾기" } }, confirm: Object.assign({}, d.confirm, { "W-1": { at: "${iso()}", title: "다른 기기 막 컨펌" } }) })`);
+  await click(q("dfdel", "P-1")); await waitFor(`document.querySelector("#view .df-del")`, 3000, "확인 칸");
+  await click(q("dfdelok", "P-1"));
+  await waitFor(`((window.__fakeDocs()["ct.set/t1"] || {}).data.gone || {})["script:P-1"]`, 5000, "gone");
+  s = await srv("ct.set/t1");
+  ok(s.confirm["W-1"] && s.confirm["K-1"] && s.confirm["W-2"] && s.favc && s.favc.v1 && s.pin["꾸민"] === 1, "다른 기기 컨펌 · 설정 그대로 " + JSON.stringify(s).slice(0, 300));
+  /* c 10초 되돌리기 — 역시 한 칸만 */
+  await remoteOnly("t1", `d => ({ favc: Object.assign({}, d.favc, { v2: { title: "또 다른 기기" } }) })`);
+  await waitFor(`document.querySelector('[data-act="undo"]')`, 3000, "되돌리기 알림");
+  await click(`document.querySelector('[data-act="undo"]')`);
+  await waitFor(`!((window.__fakeDocs()["ct.set/t1"] || {}).data.gone || {})["script:P-1"]`, 5000, "되돌림");
+  s = await srv("ct.set/t1");
+  ok(s.favc.v2 && s.confirm["W-1"] && s.confirm["K-1"], "되돌리기도 한 칸만");
+  /* d 「지운 것」 되돌리기 */
+  await click(q("dfdel", "P-1")); await waitFor(`document.querySelector("#view .df-del")`, 3000, "확인 칸");
+  await click(q("dfdelok", "P-1")); await waitFor(`((window.__fakeDocs()["ct.set/t1"] || {}).data.gone || {})["script:P-1"]`, 5000, "다시 gone");
+  await remoteOnly("t1", `d => ({ favc: Object.assign({}, d.favc, { v3: { title: "셋째" } }) })`);
+  await click(`document.querySelector('#view [data-act="dfungone"][data-key="script:P-1"]')`);
+  await waitFor(`!((window.__fakeDocs()["ct.set/t1"] || {}).data.gone || {})["script:P-1"]`, 5000, "지운 것에서 되돌림");
+  s = await srv("ct.set/t1"); ok(s.favc.v3 && s.confirm["W-1"], "지운 것 되돌리기도 한 칸만");
+  /* e 저장 실패 — 바뀐 것 없음 · 목록 그대로 */
+  await waitFor(`document.querySelector('#view .df-it[data-sk="P-1"]')`, 3000, "P-1 다시 목록");
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ update: "ct.set/t1", insert: "ct.set/t1" })); true`);
+  await click(q("dfdel", "P-1")); await waitFor(`document.querySelector("#view .df-del")`, 3000, "확인 칸");
+  await click(q("dfdelok", "P-1"));
+  await waitFor(`/바뀐 것 없음/.test((document.getElementById("toast") || {}).textContent || "")`, 5000, "실패 알림");
+  ok(!((await srv("ct.set/t1")).gone || {})["script:P-1"] && await ev(`!!document.querySelector('#view .df-it[data-sk="P-1"]') && !document.querySelector('[data-act="undo"]')`), "실패면 안 지움 · 되돌리기 알림 없음");
+  await ev(`localStorage.removeItem("__fail"); true`);
+  /* f 설정을 아직 못 읽음 · 옛 기록 보는 중 */
+  await ev(`SETS_LIVE = false; true`);
+  await click(q("dfdel", "P-1")); await waitFor(`document.querySelector("#view .df-del")`, 3000, "확인 칸");
+  await click(q("dfdelok", "P-1"));
+  await waitFor(`/서버 설정을 못 읽어서/.test((document.getElementById("toast") || {}).textContent || "")`, 5000, "못 읽음 알림");
+  ok(!((await srv("ct.set/t1")).gone || {})["script:P-1"], "못 읽으면 안 지움");
+  await ev(`SETS_LIVE = true; PAST = { brand: "t1", id: "x", part: "kw", label: "옛", at: "${T0}", data: {} }; true`);
+  const n0 = JSON.stringify(await srv("ct.set/t1"));
+  await ev(`dfGoneSafe("t1", "P-1", true, "옛 기록 중"); true`); await sleep(500);
+  ok(JSON.stringify(await srv("ct.set/t1")) === n0 && /옛 기록을 보는 중/.test(await toastTxt()), "옛 기록 보는 중엔 안 씀");
+  await ev(`PAST = null; true`);
+  noErrors();
+});
+
+await test("390 11 되돌리기 알림은 지운 브랜드에서만 — 다른 브랜드 같은 번호 안 살림", async () => {
+  await open("/content-plan/index.html?b=t1#watch/d", { w: 390 });
+  await waitFor(ready("t1") + ` && ${q("dfdel", "W-1")}`, 10000, "목록");
+  await ev(`window.__fakeRemoteSet("ct.set/t2", Object.assign({}, window.__fakeDocs()["ct.set/t2"].data, { gone: { "script:W-1": "${T0}" }, updatedAt: "${iso()}" })); true`);   /* t2 의 W-1 은 전에 지워 둠 */
+  await waitFor(`(SETS.t2.gone || {})["script:W-1"]`, 4000, "t2 지움 상태");
+  await click(q("dfdel", "W-1")); await waitFor(`document.querySelector("#view .df-del")`, 3000, "확인 칸");
+  await click(q("dfdelok", "W-1"));
+  await waitFor(`((window.__fakeDocs()["ct.set/t1"] || {}).data.gone || {})["script:W-1"] && document.querySelector('[data-act="undo"]')`, 5000, "t1 지움 · 알림");
+  await click(`document.querySelector('#brands [data-brand="t2"]')`);
+  await waitFor(`cur === "t2" && RAW["t2.script"] && document.querySelector("#view .df-head")`, 6000, "t2");
+  ok(!(await ev(`!!document.querySelector('[data-act="undo"]')`)), "t2 에선 되돌리기 알림 안 보임");
+  await ev(`baseAct("undo", { dataset: {} }); true`); await sleep(500);
+  ok(((await srv("ct.set/t2")).gone || {})["script:W-1"] && ((await srv("ct.set/t1")).gone || {})["script:W-1"], "억지로 눌러도 t2 W-1 안 살리고 t1 도 그대로");
+  ok(/다른 브랜드에서 지운 것이라/.test(await toastTxt()), "알림");
+  await click(`document.querySelector('#brands [data-brand="t1"]')`);
+  await waitFor(`cur === "t1" && document.querySelector('[data-act="undo"]')`, 6000, "t1 로 돌아오면 알림");
+  await click(`document.querySelector('[data-act="undo"]')`);
+  await waitFor(`!((window.__fakeDocs()["ct.set/t1"] || {}).data.gone || {})["script:W-1"]`, 5000, "t1 W-1 되돌림");
+  ok(((await srv("ct.set/t2")).gone || {})["script:W-1"], "t2 W-1 은 그대로 지움");
+  noErrors();
+});
+
+await test("390 12 거절된 글 · 밀려난 글 보존 — 다른 칸 고치는 중 · 다른 브랜드", async () => {
+  await open("/content-plan/index.html?b=t1#watch/d/P-1", { w: 390 });
+  await waitFor(ready("t1") + ` && ${q("dfedit", "P-1")}`, 10000, "전문");
+  await click(q("dfedit", "P-1")); await waitFor(`document.getElementById("df-ed-shoot")`, 3000, "칸");
+  await type("df-ed-shoot", "- [ ] 거절될 촬영 줄");
+  await click(q("dfsave", "P-1"));
+  await waitFor(`((window.__fakeDocs()["ct.set/t1"] || {}).data.scEdit || {})["P-1"]`, 5000, "scEdit");
+  await ev(`watchGo({ wMode: "d", wDKey: "K-1", wPlay: null }); true`);
+  await waitFor(q("dfedit", "K-1"), 3000, "K-1");
+  await click(q("dfedit", "K-1")); await waitFor(`document.getElementById("df-ed-summary")`, 3000, "K-1 칸");
+  await type("df-ed-summary", "K-1 에 쓰던 글");
+  await mac("t1", { bump: true });
+  await waitFor(`!((window.__fakeDocs()["ct.set/t1"] || {}).data.scEdit || {})["P-1"]`, 6000, "거절 정리");
+  ok(await ev(`document.getElementById("df-ed-summary") && document.getElementById("df-ed-summary").value === "K-1 에 쓰던 글"`), "고치던 K-1 글은 안 덮임");
+  ok(await ev(`JSON.parse(localStorage.getItem("ct.dfkeep") || "{}")["t1|P-1"].vals.shoot === "- [ ] 거절될 촬영 줄"`), "거절된 P-1 글은 따로 남음");
+  /* 다른 브랜드에서 고치기를 열면 K-1 글이 밀려나도 남음 */
+  await click(`document.querySelector('#brands [data-brand="t2"]')`);
+  await waitFor(`cur === "t2" && RAW["t2.script"] && ${q("dfedit", "W-1")}`, 6000, "t2");
+  await click(q("dfedit", "W-1")); await waitFor(`document.getElementById("df-ed-title")`, 3000, "t2 칸");
+  ok(await ev(`document.getElementById("df-ed-title").value === "둘의 첫 초안"`), "t2 는 t2 원본");
+  await click(`document.querySelector('#brands [data-brand="t1"]')`);
+  await waitFor(`cur === "t1" && RAW["t1.script"]`, 6000, "t1");
+  await ev(`watchGo({ wMode: "d", wDKey: "P-1", wPlay: null }); true`);
+  await waitFor(`document.querySelector("#view .df-kept")`, 3000, "남긴 글 안내");
+  await click(q("dfedit", "P-1")); await waitFor(`document.getElementById("df-ed-shoot")`, 3000, "P-1 칸");
+  ok(await ev(`document.getElementById("df-ed-shoot").value === "- [ ] 거절될 촬영 줄" && !!document.querySelector("#view .df-err")`), "거절된 글 · 이유 되살림");
+  ok(await ev(`!!document.querySelector("#view .df-stale")`), "거절 뒤 다시 열어도 새 원본 비교부터");
+  await ev(`watchGo({ wMode: "d", wDKey: "K-1", wPlay: null }); true`);
+  await waitFor(q("dfedit", "K-1"), 3000, "K-1");
+  await click(q("dfedit", "K-1")); await waitFor(`document.getElementById("df-ed-summary")`, 3000, "K-1 칸");
+  ok(await ev(`document.getElementById("df-ed-summary").value === "K-1 에 쓰던 글"`), "밀려난 K-1 글 되살림");
+  await click(q("dfcancel"));
+  ok(await ev(`!JSON.parse(localStorage.getItem("ct.dfkeep") || "{}")["t1|K-1"]`), "취소하면 남긴 글도 버림");
   noErrors();
 });
 

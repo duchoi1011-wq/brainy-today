@@ -54,7 +54,11 @@ function baseAct(name, el){
   if(name === "topicclear"){ ui.topicDraft = null; setS({ topic: "" }); return true }
   if(name === "gone"){ goneSet(el.dataset.key, true, el.dataset.label); return true }
   if(name === "ungone"){ goneSet(el.dataset.key, false); return true }
-  if(name === "undo"){ var u = ui.undo; ui.undo = null; if(u) goneSet(u.key, false); else render(); return true }
+  if(name === "undo"){ var u = ui.undo;   /* 지운 브랜드에서만 — 브랜드를 바꾼 뒤 같은 열쇠(W… 번호)를 다른 브랜드에서 되살리지 않게 (2026-12-24 검수) */
+    if(u && u.b && u.b !== cur){ toast("다른 브랜드에서 지운 것이라 여기서 되돌리지 않았어요 (바뀐 것 없음)"); render(); return true }
+    if(!u){ render(); return true }
+    if(u.safe && typeof dfGoneSafe === "function"){ dfGoneSafe(u.b, u.key.replace(/^script:/, ""), false, u.label, u.at); return true }   /* 📝 컨펌 전 대본에서 지운 것 — 서버 최신 설정에 한 칸만 · 되면 알림을 닫는다 */
+    ui.undo = null; goneSet(u.key, false); return true }
   if(name === "undoclose"){ ui.undo = null; render(); return true }
   if(name === "kwcountry"){ if(el.dataset.v !== kwCountry()) setS({ kwCountry: el.dataset.v }); return true }
   return false;
@@ -65,21 +69,21 @@ function goneMap(){ return (SETS[cur] || {}).gone || {} }
 function isGone(list, id){ return !!goneMap()[list + ":" + id] }
 function goneSet(key, on, label){
   var g = Object.assign({}, goneMap());
-  if(on){ g[key] = new Date().toISOString(); ui.undo = { key: key, label: label || "" }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === key){ ui.undo = null; renderSoft() } }, 10000) }
-  else { delete g[key]; if(ui.undo && ui.undo.key === key) ui.undo = null }
+  if(on){ g[key] = new Date().toISOString(); ui.undo = { b: cur, key: key, label: label || "" }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === key){ ui.undo = null; renderSoft() } }, 10000) }
+  else { delete g[key]; if(ui.undo && ui.undo.key === key && (!ui.undo.b || ui.undo.b === cur)) ui.undo = null }
   setS({ gone: g });
 }
 function delBtn(list, id, label, cls){   // 🗑 지우기 — cls 가 있으면 작은 단추(btn sm), 없으면 네모 단추(mk)
   return "<button class=\"" + (cls || "mk no") + "\" data-act=\"gone\" data-key=\"" + esc(list + ":" + id) + "\" data-label=\"" + esc(label || "") + "\" title=\"지우기 (되돌릴 수 있어요)\" aria-label=\"" + esc(label || "") + " 지우기\">" + (cls ? "🗑 지우기" : "🗑") + "</button>";
 }
-function goneListHtml(list, items, idOf, labelOf){   // 목록 끝 — 지운 것 다시 보기 · 되돌리기
+function goneListHtml(list, items, idOf, labelOf, act){   // 목록 끝 — 지운 것 다시 보기 · 되돌리기 (act — 되돌리기 단추 이름, 기본 ungone)
   var g = goneMap(), dead = items.filter(function(x){ return g[list + ":" + idOf(x)] });
   if(!dead.length) return "";
   return "<details class=\"gone\"><summary>지운 것 " + dead.length + "개 — 되돌리기</summary><div class=\"list\">" + dead.map(function(x){
-    return "<div class=\"it off\"><div class=\"it-m\"><div>" + txt(labelOf(x)) + "</div></div><button class=\"btn sm\" data-act=\"ungone\" data-key=\"" + esc(list + ":" + idOf(x)) + "\">↺ 되돌리기</button></div>" }).join("") + "</div></details>";
+    return "<div class=\"it off\"><div class=\"it-m\"><div>" + txt(labelOf(x)) + "</div></div><button class=\"btn sm\" data-act=\"" + (act || "ungone") + "\" data-key=\"" + esc(list + ":" + idOf(x)) + "\">↺ 되돌리기</button></div>" }).join("") + "</div></details>";
 }
 function undoToastHtml(){
-  var u = ui.undo; if(!u) return "";
+  var u = ui.undo; if(!u || (u.b && u.b !== cur)) return "";   // 지운 브랜드에서만 보인다
   return "<div class=\"undo-toast\" role=\"status\"><span>" + (u.label ? "「" + esc(String(u.label).slice(0, 30)) + "」 " : "") + "지웠어요</span><button class=\"btn sm\" data-act=\"undo\">↺ 되돌리기</button><button class=\"x0\" data-act=\"undoclose\" aria-label=\"닫기\">✕</button></div>";
 }
 
