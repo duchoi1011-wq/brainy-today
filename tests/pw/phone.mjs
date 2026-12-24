@@ -78,7 +78,7 @@ async function open(w, seed = SEED(), name = N1) {
   await P.send("Page.navigate", { url: BASE + "/brainy-today/pw/version.txt" }); await sleep(120);
   await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem("__seed", ${JSON.stringify(JSON.stringify(seed))}); true`);
   logs = [];
-  await P.send("Page.navigate", { url: BASE + "/brainy-today/pw/index.html" + hashOf(name) });
+  await P.send("Page.navigate", { url: BASE + "/brainy-today/pw/index.html?solo=1" + hashOf(name) });
   await waitFor(`document.readyState === "complete" && document.querySelector("#wt #wt-msgs") && document.querySelector("#wt .wt-head .wt-t")`, 12000, "작업실 열림");
   await waitFor(`!/불러오는 중/.test(document.getElementById("wt-msgs").textContent)`, 8000, "대화 불러옴");
   await sleep(700);

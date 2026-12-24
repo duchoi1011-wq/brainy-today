@@ -147,7 +147,7 @@ await test(3, "관제 — 펼칠 때만 읽기 · 채널 → #b · 편 → #w ·
   ok((await href(T_WORK)) === "../cw/#w/demo-channel/" + encodeURIComponent(W_KEY), "편 주소: " + (await href(T_WORK)));
   await openRow(T_WORK); b = await brief(T_WORK);
   ok(/관제 편 「나무를 심을 때 준비할 도구 세 가지」 — ② 대본 — 팀이 쓰는 중/.test(b), "편 진행: " + b);
-  ok((await href(T_NOCH)) === "../pw/#t/" + encodeURIComponent(T_NOCH), "맞는 채널 없는 일 → 작업실: " + (await href(T_NOCH)));
+  ok((await href(T_NOCH)) === "#work/pw/t/" + encodeURIComponent(T_NOCH), "맞는 채널 없는 일 → 작업실: " + (await href(T_NOCH)));
   await openRow(T_NOCH); b = await brief(T_NOCH);
   ok(/콘텐츠 관제에서 이 일의 채널 · 편을 못 찾았어요/.test(b), "못 찾은 근거: " + b);
   ok((await gets("cw.data/main")) === 1, "관제 문서를 또 읽음: " + (await gets("cw.data/main")));

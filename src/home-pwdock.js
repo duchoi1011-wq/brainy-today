@@ -1,0 +1,71 @@
+  /* ---------- 🛠 작업실 — 프로젝트 탭 안에서 프로젝트 작업실(pw/)로 바로 일한다 (2026-12-24 동욱 「프로젝트 작업실과 브레이홈을 그냥 합쳐도 되겠는데 그냥 브레이니홈의 탭에서 일할수 있게 합쳐」).
+     작업실 구현은 pw/ 한 벌 그대로(같이 하기 대화 · 진행 · 결과 · 교과서 · 오늘에 담기 링크 · 광고 실습 과 예외). 홈은 주소 #work/pw/<작업실 주소>(인코딩 그대로)를 받아
+     #app 바로 뒤의 늘 붙어 있는 틀(#pw-dock)에 ../pw/?embed=1#<작업실 주소> 로 띄운다. 작업실 쪽 머리 글은 src/pw-embed.js.
+     · 틀은 한 번 만들면 지우지 않는다 — #app 은 그릴 때마다 통째로 바뀌므로 그 안에 두면 다시 불러와 쓰던 글 · 스크롤 · 작업실 기록이 날아간다.
+       다른 탭 · 단계별 보기에 다녀오면 숨겼던 틀을 그대로 다시 보인다.
+     · 주소 맞추기(뒤로/앞으로 한 번 = 한 걸음): 홈 주소가 바뀌면(링크 · 탭 · 뒤로/앞으로) 틀 주소를 바꿔 적고(replace — 기록 안 늘림),
+       작업실 안에서 움직이면(틀이 기록 한 칸) 홈 주소를 바꿔 적는다(replaceState). 바뀐 쪽이 늘 맞고 다른 쪽이 따라간다.
+     · 높이: 틀 윗선부터 아래 탭 줄 바로 위까지 — 작업실의 대화 칸 맞춤(fit)이 그 높이 안에서 돈다.
+       태스크 · 교과서 한 장을 여는 동안(작업 모드 · body.pwwork)은 혼자 쓰던 작업실 · 강의 · 광고 실습의 작업 모드처럼 아래 탭 줄을 숨기고(폰은 보기 줄도) 화면 끝까지 —
+       대화 칸 높이를 지킨다(2026-12-23 「대화창이 너무 좁아」 기준 · tests/home/pwdock.mjs 7). 돌아가기는 위 ← · 작업실 안 「←」.
+     · 옛 주소 ../pw/#t/<이름> · #p/… · #b/… 는 작업실이 혼자 열릴 때 같은 자리의 #work/pw/… 로 넘긴다. ---------- */
+  /* want — 홈이 틀에 「여기로 가」 하고 아직 틀이 그 자리라고 알려 오지 않은 작업실 주소(null = 기다리는 것 없음).
+     그 사이에 온 다른 주소 알림은 홈이 바꾸기 전 틀이 보낸 늦은 알림이라 무시한다(뒤로를 빨리 눌러도 홈 주소가 되돌아가지 않게). */
+  var PWD = { el: null, fr: null, ready: false, want: null, wantAt: 0 };
+  function pwWant(sub) { PWD.want = sub; PWD.wantAt = Date.now(); }
+  /* 홈 주소 → 작업실 주소(# 뒤, 인코딩 그대로). 작업실 탭이 아니면 null, 작업실 첫 화면(오늘)은 "" */
+  function pwSub(h) { var m = /^#work\/pw(?:\/(.*))?$/.exec(h == null ? String(location.hash || "") : h); return m ? (m[1] || "") : null; }
+  function pwSubOf(fh) { var x = String(fh || "").replace(/^#/, ""); return x === "today" ? "" : x; }   /* 작업실 주소 → 홈 쪽 꼬리 */
+  function pwHome(sub) { return "#work/pw" + (sub ? "/" + sub : ""); }
+  function pwFrameHash(sub) { return "#" + (sub || "today"); }
+  function pwFrameNow() { try { var w = PWD.fr.contentWindow; return w && /\/pw\//.test(w.location.pathname) ? pwSubOf(w.location.hash) : null; } catch (e) { return null; } }
+  function pwDockShow(sub) {
+    if (!PWD.el) {
+      PWD.el = document.createElement("div"); PWD.el.id = "pw-dock"; PWD.el.className = "pw-dock";
+      app.parentNode.insertBefore(PWD.el, app.nextSibling);
+    }
+    if (!PWD.fr) {
+      var f = PWD.fr = document.createElement("iframe");
+      f.title = "프로젝트 작업실"; f.setAttribute("allow", "clipboard-read; clipboard-write; microphone");
+      f.addEventListener("load", function () { PWD.ready = true; pwDockSync(); });
+      pwWant(sub); f.src = "../pw/?embed=1" + pwFrameHash(sub);
+      PWD.el.appendChild(f);
+    } else if (PWD.ready) {
+      var now = pwFrameNow();
+      if (now !== sub) { pwWant(sub); try { var w = PWD.fr.contentWindow; w.location.replace(w.location.href.split("#")[0] + pwFrameHash(sub)); } catch (e) { PWD.fr.src = "../pw/?embed=1" + pwFrameHash(sub); } }
+    }
+    PWD.el.hidden = false; document.body.classList.add("pwdock");
+    pwMode(sub);
+  }
+  function pwDockHide() { if (PWD.el) PWD.el.hidden = true; document.body.classList.remove("pwdock", "pwwork"); }
+  /* 작업 모드(태스크 · 교과서 한 장) — 아래 탭 줄을 숨기고 높이를 다시 잰다 */
+  function pwMode(sub) { document.body.classList.toggle("pwwork", /^[tb]\//.test(sub || "")); pwDockFit(); }
+  /* 다 그린 뒤 — 홈 주소가 작업실이면 틀을 그 자리로, 아니면 숨김(틀은 그대로 둔다) */
+  function pwDockSync() { var sub = S.tab === "work" ? pwSub() : null; if (sub == null) pwDockHide(); else pwDockShow(sub); }
+  function pwDockFit() {
+    var d = PWD.el; if (!d || d.hidden) return;
+    var tabs = document.querySelector("nav.tabs"), r = tabs && tabs.getClientRects().length ? tabs.getBoundingClientRect() : null;
+    var bottom = r && r.top > 0 ? r.top : innerHeight, top = d.getBoundingClientRect().top + (window.scrollY || 0);
+    var h = Math.max(360, Math.round(bottom - top - (r ? 6 : 0))) + "px";
+    if (d.style.height !== h) d.style.height = h;
+  }
+  window.addEventListener("resize", function () { requestAnimationFrame(pwDockFit); });
+  /* 작업실 안에서 움직임 → 홈 주소를 바꿔 적기. 홈이 작업실 탭을 보고 있을 때만(다른 탭에 있는데 늦게 온 알림은 무시) */
+  window.addEventListener("message", function (e) {
+    if (!PWD.fr || e.source !== PWD.fr.contentWindow || e.origin !== location.origin) return;
+    var m = e.data || {}; if (m.type !== "pw-embed") return;
+    if (location.hash !== lastHash) return;   /* 홈 주소가 막 바뀌고 아직 안 그림 — 곧 홈이 틀을 그 자리로 보낸다 */
+    var cur = pwSub(); if (cur == null || S.tab !== "work") return;
+    var sub = pwSubOf(m.hash);
+    if (sub !== pwFrameNow()) return;   /* 틀이 지금 있는 자리와 다른 알림 = 늦게 온 옛 알림 */
+    if (PWD.want != null) {
+      if (sub === PWD.want) PWD.want = null;
+      else if (Date.now() - PWD.wantAt < 3000) return;   /* 늦은 알림 — 홈이 보낸 자리로 가는 중 */
+      else PWD.want = null;
+    }
+    if (sub === cur) return;
+    try { history.replaceState(null, "", location.pathname + location.search + pwHome(sub)); lastHash = location.hash; lastRenderSig = renderSig(); } catch (x) {}
+    pwMode(sub);
+  });
+  /* 프로젝트 탭 머리 — 작업실을 볼 때는 보기 고르기 줄만(작업실 화면이 높이를 다 쓰게). 작업실 자체 전환(오늘 · 프로젝트 · ←)은 틀 안에 있다 */
+  function pwDockHead() { return '<div class="pw-head">' + workSeg("pw") + "</div>"; }

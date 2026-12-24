@@ -207,7 +207,7 @@ await test(5, "태스크마다 앱 — 자동 추측 · 직접 바꾸기 저장 
   await waitFor(`[...document.querySelectorAll('.tk')].find(t => t.querySelector('.tk-t').textContent === ${JSON.stringify(KEY_C)}).querySelector('.tk-go a').getAttribute('href') === "../ad/#book/C1"`, 4000, "광고 실습 C1 과 주소");
   ok(await ev(`/광고 실습 C1에서 진행/.test([...document.querySelectorAll('.tk')].find(t => t.querySelector('.tk-t').textContent === ${JSON.stringify(KEY_C)}).textContent)`), "단추 이름에 과 없음");
   ok(hrefs["따로 콘텐츠 대본 쓰기"] === "../cw/", "콘텐츠 → cw: " + hrefs["따로 콘텐츠 대본 쓰기"]);
-  ok(/^\.\.\/pw\/#t\//.test(hrefs["어디에도 없는 일"]), "기본 → 작업실 태스크: " + hrefs["어디에도 없는 일"]);
+  ok(/^#work\/pw\/t\//.test(hrefs["어디에도 없는 일"]), "기본 → 작업실 태스크: " + hrefs["어디에도 없는 일"]);
   await click(`.tk-go [data-act="tkappopen"][data-k="어디에도 없는 일"]`);
   await waitFor(`document.querySelector('select[data-tkapp="어디에도 없는 일"]')`, 3000, "앱 고르기");
   await ev(`(() => { const s = document.querySelector('select[data-tkapp="어디에도 없는 일"]'); s.value = "bigrock"; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
@@ -385,14 +385,14 @@ await test(10, "공통 뒤로 · 앞으로 · 홈 — 탭 사이 · 스크롤 ·
   await waitFor(`location.hash === "#today/daily" && document.querySelector('[data-k="tdBrief"][aria-expanded="false"]')`, 3000, "하루 결산 안 닫힌 브리핑");
   await click('[data-k="tdBrief"]');
   await waitFor(`document.querySelector('[data-k="tdBrief"][aria-expanded="true"]')`, 3000, "브리핑 펼침");
-  await go("/pw/index.html"); await sleep(600);
+  await go("/pw/index.html?solo=1"); await sleep(600);
   await ev(`history.back(), true`); await waitFor(homeReady, 10000); await sleep(600);
   ok(await ev(`document.querySelector('[data-k="tdBrief"]').closest('.fold').classList.contains('open')`), "다른 앱 다녀온 뒤 펼친 칸 닫힘");
 });
 
 await test(11, "다른 앱 — 머리줄에 뒤로 · 앞으로 · 홈, 처음 연 화면에서 뒤로는 알림", async () => {
   for (const a of ["pw", "course", "vocab", "pose", "hub", "cw"]) {
-    await go(`/${a}/index.html`, { fresh: a === "pw" }); await sleep(700);
+    await go(`/${a}/index.html` + (a === "pw" ? "?solo=1" : ""), { fresh: a === "pw" });   /* 작업실은 이제 홈 「🛠 작업실」 탭 안에서 연다 — 혼자 여는 화면 점검은 ?solo=1 (src/pw-embed.js) */ await sleep(700);
     const n = await ev(`document.querySelectorAll('.anav .anav-b').length`);
     ok(n >= 2, a + " 단추 " + n);
     const home = await ev(`(document.querySelector('.anav [data-anav-go="home"]') || document.querySelector('a[href="../home/"]') || {}).getAttribute ? "ok" : ""`);
@@ -588,7 +588,7 @@ await test(14, "QnA 자동 저장 — 1.2초 안에 「다 썼어요」 · 실�
   /* 쓰자마자 다른 앱으로 — 서버가 못 받아도 다음에 열면 되살려 저장 */
   await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "checks/" })), true`);
   await ev(`(() => { const t = document.querySelector('#f-qna-a1'); t.focus(); t.value = "다른 앱 가기 전 글"; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
-  await go("/pw/index.html"); await sleep(500);
+  await go("/pw/index.html?solo=1"); await sleep(500);
   await ev(`localStorage.removeItem("__fail"), true`);
   await ev(`history.back(), true`); await waitFor(homeReady, 10000);
   await waitFor(`window.__fakeDocs()["checks/${TODAY}"].data.notes.qna.a1 === "다른 앱 가기 전 글"`, 5000, "되살려 저장");
@@ -640,7 +640,7 @@ await test(16, `공통 이동 단추 가림 없음 — ${NAV_APPS.length}개 앱
   for (const [w, h, mob] of [[390, 844, true], [1280, 900, false]]) {
     await size(w, h, mob);
     for (const a of NAV_APPS) {
-      await go(a === "content-plan" ? "/content-plan/index.html" : `/${a}/index.html`);
+      await go(a === "content-plan" ? "/content-plan/index.html" : `/${a}/index.html` + (a === "pw" ? "?solo=1" : ""));   /* 작업실은 이제 홈 「🛠 작업실」 탭 안에서 연다 — 혼자 여는 화면 점검은 ?solo=1 (src/pw-embed.js) */
       await waitFor(`document.querySelector(".anav-b")?.offsetHeight && document.querySelector("#bsync .bs-tx")?.textContent.includes("절약")`, 5000, a + " 이동 · 절약 표시");
       if (a === "home") {
         await ev(`document.querySelector('[data-anav-go="fwd"]').click(), true`);
@@ -683,7 +683,7 @@ await test(17, "지금 한 걸음 — 지금 할 한 가지: 진행 프로젝트
   /* 직접 A 로 정하면 자동 A(진행 중)보다 먼저 */
   await click(prioBtn("하위 일 하나", "A")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p["하위 일 하나"] === "A"`, 4000, "A 저장");
   await waitFor(`/하위 일 하나/.test((document.querySelector('.stepnow') || {}).textContent || "") && !/· 자동/.test(document.querySelector('.stepnow').textContent)`, 4000, "직접 A 가 먼저");
-  s = await step(); ok(/하위 일 하나/.test(s.t) && /자료 모으기/.test(s.t) && /🧭 나 프로젝트 하위/.test(s.t) && /^\.\.\/pw\/#t\//.test(s.href), "A 카드: " + s.t + " " + s.href);
+  s = await step(); ok(/하위 일 하나/.test(s.t) && /자료 모으기/.test(s.t) && /🧭 나 프로젝트 하위/.test(s.t) && /^#work\/pw\/t\//.test(s.href), "A 카드: " + s.t + " " + s.href);
   /* 둘을 C · D 로 내리면 다음 자동 B(상위 2순위 갈래) — 근거 「자동」 */
   await click(prioBtn("하위 일 하나", "D")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p["하위 일 하나"] === "D"`, 4000);
   await click(prioBtn(KEY_A, "C")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_A)}] === "C"`, 4000);
@@ -719,7 +719,7 @@ await test(18, "검수 재현 ① — 오늘 계획에 남은 보류 A · B 할�
   await waitFor(`/B 중요 · 여유/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "B 가 먼저");
   let s = await step();
   ok(/하위 일 하나/.test(s.t) && !/멈춤|강의 실습 마치기/.test(s.t) && /오늘 계획 남은 줄은 뒤로 둔 일 · B 중요/.test(s.t), "지금 한 걸음: " + s.t);
-  ok(s.href === "../pw/#t/" + encodeURIComponent(B), "B 링크: " + s.href);
+  ok(s.href === "#work/pw/t/" + encodeURIComponent(B), "B 링크: " + s.href);   /* 작업실은 홈 프로젝트 탭 안 */
   /* 오늘 할 일 A · B 칸 — 보류 A 는 위 · C·D 에 없고 「보류 확인함」에(직접 정한 A 표시와 함께) */
   const ab = await ev(`({ top: [...document.querySelectorAll('#today-prio > .tklist .tk-t')].map(x => x.textContent), hold: (document.querySelector('#today-hold') || {}).textContent || "", cd: (document.querySelector('[data-k="tdCD"]') || {}).closest ? document.querySelector('[data-k="tdCD"]').closest('.fold').textContent : "" })`);
   ok(ab.top.join("|") === B, "A·B 칸: " + ab.top.join("|"));
@@ -731,7 +731,7 @@ await test(18, "검수 재현 ① — 오늘 계획에 남은 보류 A · B 할�
   /* 계획 줄이 태스크와 이어져 있으면 그 앱의 그 자리로(앱 첫 화면 아님) */
   await putDoc("morning/main", { date: TODAY, live: { date: TODAY, plan: [{ text: B + " — 자료 모으기", task: "T-" + B, done: false }] } });
   await waitFor(`/자료 모으기/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "계획 줄");
-  s = await step(); ok(s.href === "../pw/#t/" + encodeURIComponent(B) && /작업실에서 이어서|프로젝트 작업실에서 이어서/.test(s.t), "계획 줄 링크: " + s.href + " " + s.t);
+  s = await step(); ok(s.href === "#work/pw/t/" + encodeURIComponent(B) && /작업실에서 이어서|프로젝트 작업실에서 이어서/.test(s.t), "계획 줄 링크: " + s.href + " " + s.t);
   /* 새 상태 — 밤 점검 목록(06시)은 진행이지만 그 뒤 올라온 프로젝트 문서가 보류면 추천하지 않음 */
   await putDoc("morning/main", { date: "", live: null });
   await putDoc("marks/prio", { p: { "광고 세트 만들기": "C" }, app: {}, at: {} });
@@ -823,7 +823,7 @@ await test(20, "태스크 한 줄 — 눌러 열고 닫기, 저장 · 다시 그
   await click('.wseg [data-v="#work"]'); await waitFor(`location.hash === "#work" && document.querySelector('.ol-tree')`, 3000, "단계별 보기");
   await ev(`history.back(), true`); await waitFor(`location.hash === "#work/tasks" && document.querySelector('.tk-h')`, 3000, "뒤로");
   ok(await ev(`${row}.classList.contains('open')`), "뒤로 온 뒤 닫힘");
-  await go("/pw/index.html"); await sleep(500); await ev(`history.back(), true`); await waitFor(homeReady, 10000); await sleep(500);
+  await go("/pw/index.html?solo=1"); await sleep(500); await ev(`history.back(), true`); await waitFor(homeReady, 10000); await sleep(500);
   ok(await ev(`!!${row} && ${row}.classList.contains('open')`), "다른 앱 다녀온 뒤 닫힘");
   await P.send("Page.reload", {}); await waitFor(homeReady, 10000); await sleep(400);
   ok(await ev(`${row}.classList.contains('open')`), "새로고침(같은 창) 뒤 닫힘");
@@ -895,7 +895,7 @@ await test(22, "자동 A~D(점선 · 근거 · 직접 바꾸기 · 자동으로 
   const hb = await ev(`({ hash: location.hash, open: document.querySelector('#today-hold .fold').classList.contains('open'), tx: document.querySelector('#today-hold').textContent })`);
   ok(hb.hash === "#today/pick" && hb.open, "바로가기(주소는 ☀️ 추천 탭 그대로): " + JSON.stringify({ hash: hb.hash, open: hb.open }));
   ok(hb.tx.includes(H) && /유지 확인 필요 1/.test(hb.tx) && /적힌 사유가 없어요/.test(hb.tx) && /작업실에서 재개/.test(hb.tx), "확인함 글: " + hb.tx.slice(0, 200));
-  ok(await ev(`document.querySelector('#today-hold a[href^="../pw/#t/"]').getAttribute('href') === "../pw/#t/" + encodeURIComponent(${JSON.stringify(H)})`), "재개가 작업실 그 태스크가 아님");
+  ok(await ev(`document.querySelector('#today-hold a[href^="#work/pw/t/"]').getAttribute('href') === "#work/pw/t/" + encodeURIComponent(${JSON.stringify(H)})`), "재개가 작업실 그 태스크가 아님");
   /* 유지 확인 — 표시만 저장, 상태 그대로 */
   await click(`[data-act="tkholdkeep"][data-k="${H}"][data-v="keep"]`);
   await waitFor(`((window.__fakeDocs()["marks/prio"].data.hold || {})[${JSON.stringify(H)}] || {}).at`, 4000, "유지 확인 저장");

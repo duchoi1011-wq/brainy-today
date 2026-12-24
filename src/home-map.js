@@ -7,7 +7,7 @@
        관제는 맞는 편 · 채널까지(cwMatch), 낱말 규칙으로 관제인데 맞는 채널이 없으면 작업실로. 줄마다 「열 곳」에 그 근거 한 줄.
      · 펼친 줄의 「한눈에」(taskBrief): 무슨 일 · 완료 기준 · 진행 · 다음 행동 — 작업실 문서 + 다른 앱의 반영 대기(taskwork synced:false) + 밤 점검.
      · 완료 기준은 남은 칸 전부를 원문 그대로 체크 칸으로(끝낸 칸은 접어 두고 해제 가능) — 칸마다 taskwork/hc<태스크>-<칸 번호> 한 문서만 쓴다(hcToggle).
-       다 채워도 상태는 안 바꾼다 — 끝내기는 작업실(../pw/#t/). 모든 태스크에 「완료 기준」 거르기(남은 기준 있음 · 다 채움 · 기준 없음, 열린 일만) (2026-12-18 동욱 「어느 부분이 마무리가 안 되는지 체크」). ---------- */
+       다 채워도 상태는 안 바꾼다 — 끝내기는 작업실(#work/pw/t/). 모든 태스크에 「완료 기준」 거르기(남은 기준 있음 · 다 채움 · 기준 없음, 열린 일만) (2026-12-18 동욱 「어느 부분이 마무리가 안 되는지 체크」). ---------- */
   var PRIO = { A: "중요 · 급함", B: "중요 · 여유", C: "덜 중요 · 급함", D: "덜 중요 · 여유" };
   var PRIO_KEYS = ["A", "B", "C", "D"];
   var APP_RULES = [[/강의|Part\s*\d|CH\s*\d|수강/i, "course"], [/광고/, "ad"], [/콘텐츠|영상|쇼츠|릴스|대본|유튜브|인스타|틱톡/, "cw"], [/운동|턱걸이|풀업|자세/, "pose"], [/단어|암기|외우/, "vocab"], [/큰바위|말하기|대화 연습/, "bigrock"], [/단축키/, "shortcuts"]];
@@ -262,7 +262,7 @@
     return '<div class="tk-info" role="region" aria-label="' + esc(t.title) + ' 기록"><p class="small"><b>작업실 상태</b> ' + esc(x.status || "—") + (x.updated ? ' <span class="muted">· ' + esc(String(x.updated).slice(0, 10)) + " 고침</span>" : "") + (x.ad ? ' <span class="pill">광고 실습 ' + esc(x.ad) + "</span>" : "") + "</p>" +
       (x.next ? '<p class="small"><b>▶ 다음</b> ' + esc(noT(x.next)) + "</p>" : "") +
       (L.length ? '<p class="small"><b>최근 로그</b></p><ul class="tk-log small">' + L.map(function (l) { return "<li>" + (l.d ? '<span class="num muted">' + esc(md(l.d)) + "</span> " : "") + (l.kind ? "<b>" + esc(l.kind) + "</b> " : "") + esc(clip(l.tx, 220)) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">로그가 아직 없어요</p>') +
-      '<p class="small"><a href="' + esc("../pw/#t/" + encodeURIComponent(t.title)) + '">작업실에서 전체 보기 →</a></p></div>';
+      '<p class="small"><a href="' + esc(pwHref(t)) + '">작업실에서 전체 보기 →</a></p></div>';
   }
 
   /* ---------- 태스크 한눈에 — 무슨 일 · 완료 기준 · 진행 · 다음 행동 · 열 곳 (2026-12-18 동욱 「테스크가 어떤 일인지에 대한 설명이 없어」) ----------
@@ -291,7 +291,7 @@
   /* ---------- 홈에서 완료 기준 체크 (2026-12-18 동욱 「어느 부분이 마무리가 안 되는지 … 체크가 돼야지」) ----------
      칸 하나를 누르면 그 태스크 + 그 칸 전용 taskwork 문서 hc<태스크>-<칸 번호> 하나만 통째로 쓴다 — { task, from, steps: {칸: 참/거짓}, log: [한 줄], synced:false, updatedAt }.
      홈 작업 칸(tw…) · 작업실(pw-) · 광고(ad-) · 강의(cr-) 문서 · 다른 칸 · 상태 · 다음 걸음은 건드리지 않는다. 맥 task_sync.py 가 노트에 넣고 synced:true 로 비우는 길은 그대로.
-     · 다 체크해도 태스크를 끝내지 않는다(상태 · 승인 그대로) — 끝내기는 작업실 그 태스크(../pw/#t/)에서.
+     · 다 체크해도 태스크를 끝내지 않는다(상태 · 승인 그대로) — 끝내기는 작업실 그 태스크(#work/pw/t/)에서.
      · 저장 실패: 그 칸만 전 값으로 되돌리고, 실패한 값은 화면 사본에 남아 있어도 들이지 않는다(hcBad).
      · 맥이 넣은 뒤(synced:true, 칸이 비워짐) 작업실 문서가 아직 옛 값이면 옛 체크가 되살아나 보이던 것 — 작업실 문서가 같은 값이 되거나
        그 뒤에 새로 올라올 때까지(최대 10분) 방금 누른 값을 잡아 두고, 작업실 기록을 다시 읽는다 */
@@ -418,7 +418,8 @@
     var sp = projMain().filter(function (p) { return p.name === t.proj; })[0], pp = S.pw && S.pw.proj && S.pw.proj[t.proj];
     return { name: t.proj, goal: (sp && sp.deliverable) || (pp && (pp.deliverable || pp.about)) || "", parent: (sp && sp.parent) || "" };
   }
-  function pwHref(t) { return "../pw/#t/" + encodeURIComponent(t.title); }
+  /* 작업실 그 태스크 — 홈 프로젝트 탭 안 「🛠 작업실」(home-pwdock.js, 2026-12-24 합침). 따로 열던 ../pw/#t/ 는 작업실이 이 주소로 넘긴다 */
+  function pwHref(t) { return "#work/pw/t/" + encodeURIComponent(t.title); }
   /* 체크 칸 — 누를 곳은 폰에서 44px(css), 글은 칸 옆 원문 그대로 */
   function ckBtn(t, c) {
     var w = S.db && !S.readOnly && c.box != null;
@@ -673,9 +674,9 @@
   /* 그 앱의 그 자리 — 작업실은 그 태스크, 광고 실습은 작업실이 맞춰 둔 과(task.ad → #book/<과>),
      강의 실습은 #task/<태스크 이름> — 강의 실습이 자기 자료에서 이름이 똑같은 태스크를 찾아 그 강의 · 그 칸을 연다(못 찾으면 「지금」 + 알림, 2026-12-18) */
   function appHref(a, t) {
-    if (appWait(t)) return "../pw/#t/" + encodeURIComponent(t.title);   /* 아직 읽는 중이면 추정 자리 대신 어느 태스크든 있는 작업실 그 태스크(다른 파일이 이 함수만 써도 잘못 가지 않게) */
+    if (appWait(t)) return pwHref(t);   /* 아직 읽는 중이면 추정 자리 대신 어느 태스크든 있는 작업실 그 태스크(다른 파일이 이 함수만 써도 잘못 가지 않게) */
     if (a && a.key === "cw") { var m = cwMatch(t); if (m) return a.url + (m.w ? "#w/" + encodeURIComponent(m.b.id) + "/" + encodeURIComponent(m.w.key) : "#b/" + encodeURIComponent(m.b.id)); }   /* 관제는 맞는 편 › 그 채널의 편 목록(#b — 편을 고를 수 있는 자리, cw.html route) */
-    return !a ? "../pw/#t/" + encodeURIComponent(t.title) : a.key === "pw" ? a.url + "#t/" + encodeURIComponent(t.title) : a.key === "ad" && pwAd(t) ? a.url + "#book/" + encodeURIComponent(pwAd(t)) : a.key === "course" ? a.url + "#task/" + encodeURIComponent(t.title) : a.url;
+    return !a || a.key === "pw" ? pwHref(t) : a.key === "ad" && pwAd(t) ? a.url + "#book/" + encodeURIComponent(pwAd(t)) : a.key === "course" ? a.url + "#task/" + encodeURIComponent(t.title) : a.url;
   }
   function appLabel(a, t) { if (appWait(t)) return "작업실"; var m = a && a.key === "cw" && cwMatch(t); return a ? a.name + (a.key === "ad" && pwAd(t) ? " " + pwAd(t) : m ? " · " + (m.w ? "편" : m.b.name) : "") : "작업실"; }
 
@@ -910,6 +911,7 @@
   function workRoute() {
     var p = String(location.hash || "").replace(/^#/, "").split("/"), dec = function (x) { try { return decodeURIComponent(x || ""); } catch (e) { return null; } };
     if (p[0] !== "work") return { v: "outline" };
+    if (p[1] === "pw") return { v: "pw" };   /* #work/pw/<작업실 주소> = 탭 안 작업실(home-pwdock.js) */
     if (p[1] === "tasks") { var fk = ""; if (p[2]) { try { fk = decodeURIComponent(p.slice(2).join("/")); } catch (e) { fk = ""; } } return { v: "tasks", focus: fk }; }   /* #work/tasks/<태스크 이름> = 그 태스크 하나를 바로(작업실에서 오는 길) */
     if (p[1] === "tree") return { v: "outline", tree: true };
     if (p[1] === "l3" && p[2]) { var lk = dec(p.slice(2).join("/")); return lk ? { v: "outline", at: { l3: lk } } : { v: "outline" }; }
@@ -918,7 +920,7 @@
     return { v: "outline" };
   }
   function workSeg(v) {
-    return '<div class="seg wseg" role="tablist" aria-label="프로젝트 보기"><button type="button" data-act="wgo" data-v="#work" aria-pressed="' + (v === "outline") + '">🧭 단계별 보기</button><button type="button" data-act="wgo" data-v="#work/tasks" aria-pressed="' + (v === "tasks") + '">☰ 모든 태스크</button></div>';
+    return '<div class="seg wseg" role="tablist" aria-label="프로젝트 보기"><button type="button" data-act="wgo" data-v="#work" aria-pressed="' + (v === "outline") + '">🧭 단계별 보기</button><button type="button" data-act="wgo" data-v="#work/tasks" aria-pressed="' + (v === "tasks") + '">☰ 모든 태스크</button><button type="button" data-act="wgo" data-v="#work/pw" aria-pressed="' + (v === "pw") + '">🛠 작업실</button></div>';
   }
   /* 모든 태스크 맨 위 흐름 — 다음(할 일) → 진행 → 끝 (+ 보류). 누르면 그 상태만 */
   function statusFlow(list) {
@@ -1071,7 +1073,7 @@
     var real = projMain().some(function (p) { return p.name === name; }), pk = "p:" + name, solo = isSoloG(name);
     var h = '<div class="row"><a class="btn quiet" href="#work">← 단계별 보기</a></div>' + headView(esc(grpLabel(name)), esc(sp.deliverable || ""), real ? '<button class="btn" data-act="chatproj" data-name="' + esc(name) + '">이 허브 묻기</button>' : "");
     if (real) {
-      h += '<div class="row pj-go"><button class="btn primary" data-act="t3open" data-k="' + esc(pk) + '" aria-expanded="' + (S.t3Open === pk) + '">🧵 T3 Code와 함께하기</button><a class="btn" href="../pw/">프로젝트 작업실에서 진행 →</a>' + myBtn("p", name, "", name, l3Name(name) ? "🧭 " + l3Name(name) : "") + t3Sent(pk) + "</div>" + myMsgAt(myId("p", name, ""));
+      h += '<div class="row pj-go"><button class="btn primary" data-act="t3open" data-k="' + esc(pk) + '" aria-expanded="' + (S.t3Open === pk) + '">🧵 T3 Code와 함께하기</button><a class="btn" href="#work/pw/p/' + esc(encodeURIComponent(name)) + '">프로젝트 작업실에서 진행 →</a>' + myBtn("p", name, "", name, l3Name(name) ? "🧭 " + l3Name(name) : "") + t3Sent(pk) + "</div>" + myMsgAt(myId("p", name, ""));
       if (S.t3Open === pk) h += t3Panel(t3ItProj(sp));
     }
     var l3k = real ? l3Name(name) : "", l3i = l3k && L3.info(l3D(), l3k);
@@ -1431,6 +1433,7 @@
   function viewWork() {
     var m = S.main, r = workRoute();
     S.projOpen = r.v === "proj" ? r.name : null;   /* Brainy 대화창이 이 프로젝트를 보고 답한다 */
+    if (r.v === "pw") return pwDockHead();   /* 탭 안 작업실 — 본문은 #app 뒤 틀(home-pwdock.js) */
     if (m && S.taskOpen) return viewTask(S.taskOpen);
     var h = headView("프로젝트", "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크를 한 줄로 펼쳐 보고, 오늘이나 내 앱에 바로 담아요. 일은 태스크마다 정한 앱에서 해요") + statusNotice();
     if (!m) return h + emptyMain();

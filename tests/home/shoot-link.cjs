@@ -31,7 +31,7 @@ function env(proj, prio, dev) {
   };
   if (dev) { ctx.navigator = dev.nav; if (dev.w !== undefined) ctx.window.innerWidth = dev.w; if (dev.mm) ctx.window.matchMedia = () => ({ matches: true }); }
   vm.createContext(ctx);
-  vm.runInContext([MAP.match(/var SHOOT_URL = .*;\n/)[0], MAP.match(/var SHOOT_LOCAL = .*;\n/)[0], "var APP_RULES = [[/영상/, 'cw']];"].concat(["shootParse", "shootLocal", "macDesktop", "shootOf", "appsAll", "appByKey", "appGuess", "taskApp", "appHref", "appLabel", "appWait", "goBtn", "goWhy"].map(fnSrc)).join("\n") + "\nthis.R = { shootParse, shootLocal, macDesktop, shootOf, taskApp, appHref, appLabel, appWait, goBtn, goWhy };", ctx);
+  vm.runInContext([MAP.match(/var SHOOT_URL = .*;\n/)[0], MAP.match(/var SHOOT_LOCAL = .*;\n/)[0], "var APP_RULES = [[/영상/, 'cw']];"].concat(["shootParse", "shootLocal", "macDesktop", "shootOf", "appsAll", "appByKey", "appGuess", "taskApp", "pwHref", "appHref", "appLabel", "appWait", "goBtn", "goWhy"].map(fnSrc)).join("\n") + "\nthis.R = { shootParse, shootLocal, macDesktop, shootOf, taskApp, appHref, appLabel, appWait, goBtn, goWhy };", ctx);
   return { ctx, R: ctx.R };
 }
 const P = (body) => ({ p1: { name: "가상", tasks: [{ title: "T-촬영실 편집 하기", body }] } });
@@ -95,7 +95,7 @@ t("4 수동 앱 지정이 최우선 — 정한 앱이 있으면 노트 링크는
 t("5 proj 가 늦게 와도 — 처음엔 기존 동작, 노트가 오면 바로 촬영실 주소", () => {
   const { R, ctx } = env({});
   let ta = R.taskApp(T);
-  ok(ta.app.key === "pw" && R.appHref(ta.app, T) === "../pw/#t/" + encodeURIComponent(T.title), "proj 없음 → 작업실 " + JSON.stringify(ta));
+  ok(ta.app.key === "pw" && R.appHref(ta.app, T) === "#work/pw/t/" + encodeURIComponent(T.title), "proj 없음 → 작업실 " + JSON.stringify(ta));
   ctx.S.proj = P(note());
   ta = R.taskApp(T);
   ok(ta.app.key === "shoot" && R.appHref(ta.app, T) === U, "proj 도착 뒤 촬영실");

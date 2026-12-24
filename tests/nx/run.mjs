@@ -155,7 +155,7 @@ if (!ONLY || ONLY !== "1") {
   await P.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
   await test(2, "프로젝트 작업실 오늘 할 태스크 — A → 진행 → 프로젝트 다음 걸음, C · 보류 · 근거 없음 빠짐", async () => {
-    await open("/pw/index.html#today");
+    await open("/pw/index.html?solo=1#today");
     await waitFor(`/A로 정한 일/.test((document.querySelector('#todays') || {}).textContent || "")`, 10000, "A 로 정한 일이 뜸");
     const cards = await ev(`[...document.querySelectorAll('#todays .today.first h3, #todays .r2 .rl > a')].map(a => a.textContent)`);
     ok(cards.join("|") === "A로 정한 일|진행 일|다음 걸음 있는 일", "순서: " + cards.join("|"));
@@ -211,7 +211,7 @@ if (!ONLY || ONLY !== "1") {
   /* 검수 재현 ① — A 보류(오늘 계획에도 남음) · B 할일 · D 진행이면 작업실 · 광고 실습 · 강의 실습 모두 B. 오늘 계획에서 체크한 일은 다시 안 뜸 */
   await test(5, "검수 재현 ① — A 보류(오늘 계획) · B 할일 · D 진행 → 작업실 · 광고 · 강의 모두 B, 오늘 체크한 일 다시 안 뜸", async () => {
     const M = { "보류 A 일": "A", "할 일 B 일": "B", "진행 D 일": "D", "과 1-1": "A", "과 1-2": "B", "과 1-3": "D", "강의 보류 A": "A", "강의 할 일 B": "B", "강의 진행 D": "D" };
-    await open("/pw/index.html#today");
+    await open("/pw/index.html?solo=1#today");
     await ev(`(() => { const f = (p, d) => window.__fakeRemoteSet(p, d);
       f("marks/prio", ${JSON.stringify({ p: M, app: {}, at: {} })});
       f("pw.data/main", ${JSON.stringify({ ...SEED["pw.data/main"], today: { date: TODAY, plan: ["보류 A 일"] }, tasks: [
@@ -225,7 +225,7 @@ if (!ONLY || ONLY !== "1") {
         { name: "T-강의 할 일 B", status: "할일", due: "", estimate: "", updated: "", ask: [], crit: [{ text: "1-2 둘째 칸 하기", done: false, cell: "s2", box: 0 }] }] }] })});
       return true; })()`);
     /* 작업실 */
-    await open("/pw/index.html#today", { fresh: false });
+    await open("/pw/index.html?solo=1#today", { fresh: false });
     await waitFor(`/할 일 B 일/.test((document.querySelector('#todays') || {}).textContent || "")`, 10000, "작업실 B");
     let names = await ev(`[...document.querySelectorAll('#todays .today.first h3, #todays .r2 .rl > a')].map(a => a.textContent)`);
     ok(names.join("|") === "할 일 B 일", "작업실 추천: " + names.join("|"));
@@ -239,7 +239,7 @@ if (!ONLY || ONLY !== "1") {
     ok(/강의 할 일 B/.test(await ev(`[...document.querySelectorAll('#view .card h2')].find(h => /^지금 태스크/.test(h.textContent)).parentElement.textContent`)), "강의 지금 태스크가 B 아님");
     /* 오늘 계획에서 B 를 체크하면 — 오늘은 다시 안 뜬다(작업실 · 강의). 내 차례 · 하는 중은 그대로 */
     await ev(`(window.__fakeRemoteSet("morning/main", ${JSON.stringify({ date: TODAY, live: { date: TODAY, plan: [{ text: "B 끝", task: "T-할 일 B 일", done: true }, { text: "강의 B 끝", task: "T-강의 할 일 B", done: true }] } })}), true)`);
-    await open("/pw/index.html#today", { fresh: false });
+    await open("/pw/index.html?solo=1#today", { fresh: false });
     await waitFor(`window.__FAKELOG.some(x => x[0] === "get" && x[1] === "morning/main") && document.querySelector('#todays') && !/읽는 중/.test(document.querySelector('#todays').textContent)`, 10000, "작업실 다시");
     await sleep(400);
     t = await txt("#todays"); ok(!/할 일 B 일|보류 A 일|진행 D 일/.test(t), "체크한 B · 보류 A · D 가 뜸: " + t.slice(0, 200));

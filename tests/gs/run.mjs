@@ -134,7 +134,7 @@ async function go(path, seed, w = 390) {
   await P.send("Page.navigate", { url: BASE + path });
 }
 async function pw(seed, w = 390, name = N1) {
-  await go("/pw/index.html#t/" + encodeURIComponent(name), seed, w);
+  await go("/pw/index.html?solo=1#t/" + encodeURIComponent(name), seed, w);
   await waitFor(`document.readyState === "complete" && document.querySelector("#wt #wt-msgs") && document.getElementById("wt-in").__bg`, 12000, "작업실 · 미리 보기 붙음");
   await waitFor(`!/불러오는 중/.test(document.getElementById("wt-msgs").textContent)`, 8000, "대화 불러옴");
   await sleep(500);
@@ -282,7 +282,7 @@ await test(8, "강의 실습 · 광고 실습 — 열려도 예외 없음 · 부
 });
 
 await test(9, "높이 재기 — 입력칸 글은 그대로 · input 안 남 · 조합 중 안 건드림 · 채운 뒤 되돌리기", async () => {
-  await go("/pw/index.html#t/" + encodeURIComponent(N1), PW_SEED(ASK), 390);
+  await go("/pw/index.html?solo=1#t/" + encodeURIComponent(N1), PW_SEED(ASK), 390);
   await waitFor(`window.BRAINY_GHOST && document.readyState === "complete"`, 12000, "부품");
   const LONG = "꾸민 제안 글이 좁은 칸에서 여러 줄로 접히도록 길게 쓴 문장이에요";
   const r = await ev(`(() => { const host = document.createElement("div"); host.style.cssText = "width:140px;position:relative"; const ta = document.createElement("textarea"); ta.rows = 1; ta.style.cssText = "width:140px;font:14px/20px sans-serif;padding:6px;box-sizing:border-box;resize:none"; host.appendChild(ta); document.body.appendChild(host);
@@ -311,7 +311,7 @@ await test(9, "높이 재기 — 입력칸 글은 그대로 · input 안 남 · 
 });
 
 await test(10, "빈 같이 하기 — 빠른 말이 ○○ 틀 · 문을 여는 말뿐이면 칸 이름 첫 질문", async () => {
-  await go("/pw/index.html#t/" + encodeURIComponent(N1), Object.assign(PW_SEED(), { __gsBadChips: 1 }), 390);
+  await go("/pw/index.html?solo=1#t/" + encodeURIComponent(N1), Object.assign(PW_SEED(), { __gsBadChips: 1 }), 390);
   await waitFor(`document.readyState === "complete" && document.querySelector("#wt #wt-msgs") && document.getElementById("wt-in").__bg`, 12000, "작업실");
   await sleep(600);
   ok(await ev(`window.__gsWrapped === true`), "빠른 말 바꿔치기가 안 붙음");

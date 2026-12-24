@@ -64,7 +64,7 @@ async function size(w, safe) {
   await P.send("Emulation.setTouchEmulationEnabled", { enabled: w < 700, maxTouchPoints: w < 700 ? 5 : 1 });
   await P.send("Emulation.setSafeAreaInsetsOverride", { insets: safe ? { top: 54, bottom: 34, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 } });
 }
-const url = (app, h = "") => (app === "content-plan" ? "/content-plan/index.html?b=t1" : `/brainy-today/${app}/index.html`) + h;
+const url = (app, h = "") => (app === "content-plan" ? "/content-plan/index.html?b=t1" : `/brainy-today/${app}/index.html` + (app === "pw" ? "?solo=1" : "")) + h;   /* 작업실은 이제 홈 「🛠 작업실」 탭 안에서 연다 — 혼자 여는 화면 점검은 ?solo=1 (src/pw-embed.js) */
 const seedOf = app => app === "home" ? HOME_SEED : app === "content-plan" ? CT_SEED : {};
 /* fresh: 기록을 지워 「바로 연 화면」(홈 화면 아이콘 · 새 창)처럼 */
 async function open(app, w, { safe = false, hash = "", fresh = false } = {}) {

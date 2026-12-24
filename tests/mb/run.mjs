@@ -63,7 +63,7 @@ async function size(w) {
   await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: w < 700 ? 844 : 900, deviceScaleFactor: 1, mobile: w < 700 });
   await P.send("Emulation.setTouchEmulationEnabled", { enabled: w < 700, maxTouchPoints: w < 700 ? 5 : 1 });
 }
-const url = app => app === "content-plan" ? "/content-plan/index.html?b=t1" : `/brainy-today/${app}/index.html`;
+const url = app => app === "content-plan" ? "/content-plan/index.html?b=t1" : `/brainy-today/${app}/index.html` + (app === "pw" ? "?solo=1" : "");   /* 작업실은 이제 홈 「🛠 작업실」 탭 안에서 연다 — 혼자 여는 화면 점검은 ?solo=1 (src/pw-embed.js) */
 async function open(app, w, seed) {
   await size(w);
   await P.send("Page.navigate", { url: BASE + (app === "content-plan" ? "/content-plan/version.txt" : `/brainy-today/${app}/version.txt`) }); await sleep(120);

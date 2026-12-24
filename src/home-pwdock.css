@@ -1,0 +1,13 @@
+/* 🛠 작업실 — 프로젝트 탭 안 틀(home-pwdock.js · 2026-12-24 홈과 작업실 합침). 작업실 화면이 넓게 쓰이게 홈 본문 폭(720)보다 넓게, 높이는 아래 탭 줄 바로 위까지(JS 가 잼) */
+body.pwdock .app { padding-bottom: 8px; }
+.pw-head { display: grid; gap: 8px; }
+.pw-dock { box-sizing: border-box; width: 100%; max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.pw-dock iframe { display: block; width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color-scheme: normal; }
+@media (max-width: 760px) {
+  .pw-dock { padding-left: 0; padding-right: 0; }
+  .pw-dock iframe { border-radius: 0; border-left: 0; border-right: 0; }
+}
+/* 작업 모드(태스크 · 교과서 한 장) — 아래 탭 줄을 숨기고 화면 끝(안전 영역 위)까지. 폰은 보기 고르기 줄도 숨긴다(작업실 안 「←」 · 위 ← 로 돌아감) */
+body.pwwork nav.tabs { display: none; }
+body.pwwork .pw-dock { padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media (max-width: 760px) { body.pwwork .pw-head { display: none; } }

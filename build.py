@@ -196,7 +196,10 @@ def app_list():
         if a["key"] == "home":
             continue
         url = a["path"] if a["path"].startswith("/") else "../" + a["path"]
-        out.append({"key": a["key"], "name": a["name"], "sub": a["sub"], "url": url, "icon": url + a["icon"]})
+        icon = url + a["icon"]
+        if a["key"] == "pw":   # 프로젝트 작업실은 홈 프로젝트 탭 안 「🛠 작업실」(2026-12-24 합침) — 앱 모음 · 열 앱 주소도 홈 안으로
+            url = "#work/pw"
+        out.append({"key": a["key"], "name": a["name"], "sub": a["sub"], "url": url, "icon": icon})
     return json.dumps(out, ensure_ascii=False)
 
 
@@ -262,6 +265,16 @@ CT_BRAINY = "\n" + (root / "src" / "content-brainy.js").read_text(encoding="utf-
 CR_BRAINY = "\n" + (root / "src" / "course-brainy.js").read_text(encoding="utf-8")
 AD_BRAINY = "\n" + (root / "src" / "ad-brainy.js").read_text(encoding="utf-8")
 PW_BRAINY = "\n" + (root / "src" / "pw-brainy.js").read_text(encoding="utf-8")   # 프로젝트 작업실 — 지금 태스크를 같이 하기 칸에 · 옆 창은 고치기 전용
+# 작업실 = 홈 프로젝트 탭 안 틀(2026-12-24) — 받침보다 먼저 도는 머리 글: 홈 틀 안이면 embed 모양 · 혼자 열면 홈 그 자리로 넘김(src/pw-embed.js)
+PW_EMBED = (root / "src" / "pw-embed.js").read_text(encoding="utf-8")
+
+
+def pw_head(page):
+    """pw/index.html <head> 맨 앞(charset 바로 뒤)에 PW_EMBED 를 한 번 끼운다."""
+    a = '<meta charset="utf-8">\n'
+    if page.count(a) < 1:
+        sys.exit("pw: <head> charset 자리를 못 찾음")
+    return page.replace(a, a + "<script>" + PW_EMBED + "</script>\n", 1)
 ADS_BRAINY = "\n" + (root / "src" / "ads-brainy.js").read_text(encoding="utf-8")   # 광고 한눈에 — 지금 브랜드·조율할 일을 Brainy 에게   # 광고 실습 — 교과서 과를 Brainy 에게 묻기
 HUB_BRAINY = "\n" + (root / "src" / "hub-brainy.js").read_text(encoding="utf-8")
 L3_BRAINY = "\n" + (root / "src" / "l3-brainy.js").read_text(encoding="utf-8")   # L3 관제 — 옆 창은 고치기 전용 · 태스크 진행은 작업실
@@ -339,7 +352,7 @@ emit("pw", "프로젝트 작업실", "작업실", ("#f3f4f8", "#12131b"),
      '<link rel="apple-touch-icon" href="pw-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="pw-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="pw-icon-64.png">',
      app_js("pw", 'colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}'),   # 📘 교과서 한 장(pw-book.js) — 참고서 문서 중 이 앱 것만
      '{"id":"/brainy-today/pw/","name":"프로젝트 작업실","short_name":"작업실","start_url":"./","scope":"./","display":"standalone","background_color":"#f3f4f8","theme_color":"#f3f4f8","icons":[{"src":"pw-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"pw-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
-     "", PW_BRAINY + BRAINY_CHAT)
+     "", PW_BRAINY + BRAINY_CHAT, post=pw_head)
 
 # ═════════════════════════ 광고 한눈에 ═════════════════════════
 # 모든 브랜드 × 네이버·메타·구글 광고를 한 화면에서 파악하고 조율한다 (2026-11-28 동욱 「강의 실습 앱을 기반해서 … 간략하지만 정확히」 — 틀은 강의 실습과 같다).

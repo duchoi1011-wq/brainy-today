@@ -109,7 +109,7 @@ async function open(w, seed = SEED(), name = N1, keepLocal = null) {
   await P.send("Page.navigate", { url: BASE + "/brainy-today/pw/version.txt" }); await sleep(120);
   await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem("__seed", ${JSON.stringify(JSON.stringify(seed))}); ${keepLocal ? `Object.entries(${JSON.stringify(keepLocal)}).forEach(([k, v]) => localStorage.setItem(k, v));` : ""} true`);
   logs = [];
-  await P.send("Page.navigate", { url: BASE + "/brainy-today/pw/index.html" + hashOf(name) });
+  await P.send("Page.navigate", { url: BASE + "/brainy-today/pw/index.html?solo=1" + hashOf(name) });
   await waitFor(`document.readyState === "complete" && document.querySelector("#wt #wt-msgs") && document.querySelector("#t-bk .pwb")`, 12000, "작업실 · 교과서 칸 열림");
   await waitFor(`!/불러오는 중/.test(document.getElementById("wt-msgs").textContent)`, 8000, "대화 불러옴");
   await sleep(600);
