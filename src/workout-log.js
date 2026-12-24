@@ -77,5 +77,21 @@ var WOLOG = (function () {
   /* 저장 모양 — 일반 세트 {ex · kg · rep · at}, 구간 세트는 run 을 더한다, 읽지 못한 줄 {raw · at}.
      sid = 그 세트의 번호표(운동 자세 카운팅이 넣은 세트) — 있으면 그대로 지닌다. 「방금 세트 취소」는 번호표가 같은 세트만 뺀다(같은 중량 · 횟수의 다른 세트를 빼지 않게, 2026-12-24) */
   function woLog(es) { return es.map(function (x) { var o; if (x.raw != null) return { raw: x.raw, at: x.at || "" }; o = runOf(x) ? runEntry(x.ex, x.run, x.at) : { ex: x.ex, kg: +x.kg || 0, rep: +x.rep, at: x.at || "" }; if (x.sid) o.sid = String(x.sid); return o; }); }
-  return { ALIAS: WO_ALIAS, kgStr: kgStr, line: woLine, name: woName, parse: woParse, groups: woGroups, byKg: woByKg, text: woText, entries: woEntries, append: woAppend, log: woLog, runLine: runLine, runEntry: runEntry, runOf: runOf, runTotal: runTotal };
+  /* 빠른 고르기 — Brainy 홈 「운동」 칸의 무게 칩 · 횟수 묶음 · 같은 세트 반복을 운동 자세 「카운팅」(#go)도 같이 쓴다 (2026-12-24 동욱 「브레이닝 앱에 기록한거처럼 편하게」).
+     KG = 바로 고르는 무게(0 = 맨몸), 횟수 묶음은 최근 횟수가 15회 이상(또는 기록 없이 고반복 운동)이면 고반복 쪽, 최근 횟수 · 지금 무게(소수 포함)는 꼭 들어가게. */
+  var KG = [0, 4, 8, 12, 16, 20, 24], REP_LO = [3, 5, 8, 10, 12, 15, 20], REP_HI = [10, 15, 20, 25, 30, 40, 50];
+  function sortNum(a) { return a.sort(function (x, y) { return x - y; }); }
+  function repsFor(r, hi) { var a = (r >= 15 || (r == null && hi) ? REP_HI : REP_LO).slice(); if (r && a.indexOf(r) < 0) { a.push(r); sortNum(a); } return a; }
+  function kgsFor(k) { var a = KG.slice(); k = Math.round((+k || 0) * 10) / 10; if (k > 0 && a.indexOf(k) < 0) { a.push(k); sortNum(a); } return a; }
+  /* 지난 세트 — days = [{d, es}] 새 날부터. 이름이 정확히 같은 일반 세트만 본다(구간 세트 · 같은 운동의 다른 자세 줄 「운동 · 자세」는 섞지 않음).
+     돌려줌: 그날 마지막 세트 {d, kg, rep} + 그날 그 이름 세트들 sets, 없으면 null */
+  function lastSet(days, ex) {
+    ex = woName(ex);
+    for (var i = 0; i < days.length; i++) {
+      var L = (days[i].es || []).filter(function (e) { return e && e.raw == null && !runOf(e) && woName(e.ex) === ex && +e.rep > 0; });
+      if (L.length) { var l = L[L.length - 1]; return { d: days[i].d, kg: +l.kg || 0, rep: +l.rep, sets: L.map(function (e) { return { kg: +e.kg || 0, rep: +e.rep }; }) }; }
+    }
+    return null;
+  }
+  return { KG: KG, repsFor: repsFor, kgsFor: kgsFor, lastSet: lastSet, ALIAS: WO_ALIAS, kgStr: kgStr, line: woLine, name: woName, parse: woParse, groups: woGroups, byKg: woByKg, text: woText, entries: woEntries, append: woAppend, log: woLog, runLine: runLine, runEntry: runEntry, runOf: runOf, runTotal: runTotal };
 })();

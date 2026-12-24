@@ -385,7 +385,7 @@ body[data-view="book"] .wrap{max-width:1120px}
 .go-big:active{transform:scale(.985);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
 .go-hint{margin:-4px 0 0;text-align:center}
 .go-pm{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.go-pm>.btn{flex:none;min-width:72px;min-height:52px;font-size:18px;font-weight:700;touch-action:manipulation}
+.go-pm>.btn{flex:1 1 0;min-width:56px;max-width:96px;min-height:52px;font-size:18px;font-weight:700;touch-action:manipulation}
 .go-kg{justify-content:center}
 .go-c{margin-top:0;align-items:center}
 .go-more{position:relative}
@@ -400,8 +400,16 @@ body[data-view="book"] .wrap{max-width:1120px}
 .go-ok{margin:0;color:var(--ok);font-weight:600;font-size:14px}
 .go-pend{border:1px solid var(--near);border-radius:14px;padding:12px;background:color-mix(in srgb,var(--near) 10%,transparent)}
 .go-sum{margin:0;padding-left:18px}
+/* 무게 · 횟수 빠른 고르기(2026-12-24 — 홈 「운동」 칸 칩과 같은 값): 한 줄로 옆으로 밀어 보는 칩 — 세로 자리를 덜 써서 큰 숫자 · 세트 완료가 폰 첫 화면에 남게 */
+.go-q{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -2px;padding:2px}
+.go-q::-webkit-scrollbar{display:none}
+.go-q .chip{flex:none;min-width:48px;min-height:44px;justify-content:center;font-variant-numeric:tabular-nums}
+.go-qin{flex:none;width:72px;min-height:44px;font:inherit;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 4px;background:var(--surface-2);color:var(--ink)}
+.go-rep{width:100%;min-height:44px;justify-content:center}
+.go-edl{flex-basis:100%;display:flex;flex-direction:column;gap:6px;min-width:0}
+.go-ed .go-rc{min-height:44px}
 @media (pointer:coarse),(max-width:600px){.go-rb .btn,.go-ed .btn,.go-c .btn,.go-save .btn,.go-top .btn{min-height:44px}.go-rb .btn{min-width:44px}}
-@media (max-width:374px){.go-rb{gap:2px}.go-rb .btn{min-width:40px}.go-big b{font-size:88px}.go-pm>.btn{min-width:60px}}
+@media (max-width:374px){.go-rb{gap:2px}.go-rb .btn{min-width:40px}.go-big b{font-size:88px}.go-pm>.btn{min-width:52px}}
 /*@include work.css*/
 </style>
 
@@ -1426,7 +1434,7 @@ const typing = () => { const a = document.activeElement; return a && /^(INPUT|SE
 function safeRender(){ if (typing()) { safeRender.wait = true; return; } if (route().v === "cam") { CAM.refresh(); return; } render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.wait && !typing()) { safeRender.wait = false; render(); } }, 50));
 window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; window.scrollTo(0, 0); render(); const v = route().v;
-  if (db && (v === "today" || v === "go") && !WO_BUSY) loadRoutines(); if (db && v === "go") goLoadLists(); });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
+  if (db && (v === "today" || v === "go") && !WO_BUSY) loadRoutines(); if (db && v === "go") { goLoadLists(); goLoadHist(); } });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
 
 document.addEventListener("change", ev => {
   if (ev.target.id === "a-ex") { const s = document.getElementById("a-form"); if (s) s.innerHTML = formOpts(exOf(ev.target.value)); }
@@ -1590,8 +1598,8 @@ async function init(){
   db.doc("ps.data/info").onSnapshot(s => { INFO = s.exists ? s.data() : null; safeRender(); }, () => {});
   db.doc("ps.pref/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) PREF = Object.assign({ hidden: [] }, v); safeRender(); }, () => {});
   listenPlan(); setInterval(listenPlan, 60000);   // 자정이 지나면 새 날
-  loadRoutines(); goLoadLists();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); if (route().v === "go") goLoadLists(); } });
+  loadRoutines(); goLoadLists(); if (route().v === "go") goLoadHist();   /* 지난 무게 · 횟수는 카운팅을 열 때만 읽는다 */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); if (route().v === "go") { goLoadLists(); goLoadHist(); } } });
   db.collection("ps.log").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); LOGS = m; if (route().v !== "cam") safeRender(); }   /* 내 기록은 오늘 · 운동 화면에도 뜬다 */, () => {});
 }
 init();

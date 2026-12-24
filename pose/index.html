@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "e771a61931"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit"], only: {"px.edit": {app: "pose"}}};</script>
-<script src="../shim.js?v=e771a61931"></script>
+<script>window.BRAINY_VERSION = "c4a564e8a3"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit"], only: {"px.edit": {app: "pose"}}};</script>
+<script src="../shim.js?v=c4a564e8a3"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1283,7 +1283,7 @@ body[data-view="book"] .wrap{max-width:1120px}
 .go-big:active{transform:scale(.985);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
 .go-hint{margin:-4px 0 0;text-align:center}
 .go-pm{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.go-pm>.btn{flex:none;min-width:72px;min-height:52px;font-size:18px;font-weight:700;touch-action:manipulation}
+.go-pm>.btn{flex:1 1 0;min-width:56px;max-width:96px;min-height:52px;font-size:18px;font-weight:700;touch-action:manipulation}
 .go-kg{justify-content:center}
 .go-c{margin-top:0;align-items:center}
 .go-more{position:relative}
@@ -1298,8 +1298,16 @@ body[data-view="book"] .wrap{max-width:1120px}
 .go-ok{margin:0;color:var(--ok);font-weight:600;font-size:14px}
 .go-pend{border:1px solid var(--near);border-radius:14px;padding:12px;background:color-mix(in srgb,var(--near) 10%,transparent)}
 .go-sum{margin:0;padding-left:18px}
+/* 무게 · 횟수 빠른 고르기(2026-12-24 — 홈 「운동」 칸 칩과 같은 값): 한 줄로 옆으로 밀어 보는 칩 — 세로 자리를 덜 써서 큰 숫자 · 세트 완료가 폰 첫 화면에 남게 */
+.go-q{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -2px;padding:2px}
+.go-q::-webkit-scrollbar{display:none}
+.go-q .chip{flex:none;min-width:48px;min-height:44px;justify-content:center;font-variant-numeric:tabular-nums}
+.go-qin{flex:none;width:72px;min-height:44px;font:inherit;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 4px;background:var(--surface-2);color:var(--ink)}
+.go-rep{width:100%;min-height:44px;justify-content:center}
+.go-edl{flex-basis:100%;display:flex;flex-direction:column;gap:6px;min-width:0}
+.go-ed .go-rc{min-height:44px}
 @media (pointer:coarse),(max-width:600px){.go-rb .btn,.go-ed .btn,.go-c .btn,.go-save .btn,.go-top .btn{min-height:44px}.go-rb .btn{min-width:44px}}
-@media (max-width:374px){.go-rb{gap:2px}.go-rb .btn{min-width:40px}.go-big b{font-size:88px}.go-pm>.btn{min-width:60px}}
+@media (max-width:374px){.go-rb{gap:2px}.go-rb .btn{min-width:40px}.go-big b{font-size:88px}.go-pm>.btn{min-width:52px}}
 /* 글 크기는 12 · 14 · 16 · 20 네 단계만 (개발팀 UI·UX 기준 §2 · U2 — 2026-12-05 강의 실습 설계 2차에서 맞춤) */
 /* 일하는 앱 공통 — 만든 자료 미리보기(.strip · #lb) + 같이 하기 대화 칸(#wt). work-media.js · work-talk.js 와 짝.
    콘텐츠 관제 · 강의 실습 · 광고 실습이 원본 <style> 안에 끼운다. 색은 앱마다 build.py 가 주는 --g-* 만 쓴다 (2026-12-05). */
@@ -2007,7 +2015,23 @@ var WOLOG = (function () {
   /* 저장 모양 — 일반 세트 {ex · kg · rep · at}, 구간 세트는 run 을 더한다, 읽지 못한 줄 {raw · at}.
      sid = 그 세트의 번호표(운동 자세 카운팅이 넣은 세트) — 있으면 그대로 지닌다. 「방금 세트 취소」는 번호표가 같은 세트만 뺀다(같은 중량 · 횟수의 다른 세트를 빼지 않게, 2026-12-24) */
   function woLog(es) { return es.map(function (x) { var o; if (x.raw != null) return { raw: x.raw, at: x.at || "" }; o = runOf(x) ? runEntry(x.ex, x.run, x.at) : { ex: x.ex, kg: +x.kg || 0, rep: +x.rep, at: x.at || "" }; if (x.sid) o.sid = String(x.sid); return o; }); }
-  return { ALIAS: WO_ALIAS, kgStr: kgStr, line: woLine, name: woName, parse: woParse, groups: woGroups, byKg: woByKg, text: woText, entries: woEntries, append: woAppend, log: woLog, runLine: runLine, runEntry: runEntry, runOf: runOf, runTotal: runTotal };
+  /* 빠른 고르기 — Brainy 홈 「운동」 칸의 무게 칩 · 횟수 묶음 · 같은 세트 반복을 운동 자세 「카운팅」(#go)도 같이 쓴다 (2026-12-24 동욱 「브레이닝 앱에 기록한거처럼 편하게」).
+     KG = 바로 고르는 무게(0 = 맨몸), 횟수 묶음은 최근 횟수가 15회 이상(또는 기록 없이 고반복 운동)이면 고반복 쪽, 최근 횟수 · 지금 무게(소수 포함)는 꼭 들어가게. */
+  var KG = [0, 4, 8, 12, 16, 20, 24], REP_LO = [3, 5, 8, 10, 12, 15, 20], REP_HI = [10, 15, 20, 25, 30, 40, 50];
+  function sortNum(a) { return a.sort(function (x, y) { return x - y; }); }
+  function repsFor(r, hi) { var a = (r >= 15 || (r == null && hi) ? REP_HI : REP_LO).slice(); if (r && a.indexOf(r) < 0) { a.push(r); sortNum(a); } return a; }
+  function kgsFor(k) { var a = KG.slice(); k = Math.round((+k || 0) * 10) / 10; if (k > 0 && a.indexOf(k) < 0) { a.push(k); sortNum(a); } return a; }
+  /* 지난 세트 — days = [{d, es}] 새 날부터. 이름이 정확히 같은 일반 세트만 본다(구간 세트 · 같은 운동의 다른 자세 줄 「운동 · 자세」는 섞지 않음).
+     돌려줌: 그날 마지막 세트 {d, kg, rep} + 그날 그 이름 세트들 sets, 없으면 null */
+  function lastSet(days, ex) {
+    ex = woName(ex);
+    for (var i = 0; i < days.length; i++) {
+      var L = (days[i].es || []).filter(function (e) { return e && e.raw == null && !runOf(e) && woName(e.ex) === ex && +e.rep > 0; });
+      if (L.length) { var l = L[L.length - 1]; return { d: days[i].d, kg: +l.kg || 0, rep: +l.rep, sets: L.map(function (e) { return { kg: +e.kg || 0, rep: +e.rep }; }) }; }
+    }
+    return null;
+  }
+  return { KG: KG, repsFor: repsFor, kgsFor: kgsFor, lastSet: lastSet, ALIAS: WO_ALIAS, kgStr: kgStr, line: woLine, name: woName, parse: woParse, groups: woGroups, byKg: woByKg, text: woText, entries: woEntries, append: woAppend, log: woLog, runLine: runLine, runEntry: runEntry, runOf: runOf, runTotal: runTotal };
 })();
 
 /* 📋 운동 루틴 먼저 정하기 — 계산만 (2026-12-21 동욱 「운동할때 운동 루틴 먼저정하고 하는것도 좋은 거같아」). 화면 · 저장은 home-woplan.js.
@@ -4003,7 +4027,7 @@ const typing = () => { const a = document.activeElement; return a && /^(INPUT|SE
 function safeRender(){ if (typing()) { safeRender.wait = true; return; } if (route().v === "cam") { CAM.refresh(); return; } render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.wait && !typing()) { safeRender.wait = false; render(); } }, 50));
 window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; window.scrollTo(0, 0); render(); const v = route().v;
-  if (db && (v === "today" || v === "go") && !WO_BUSY) loadRoutines(); if (db && v === "go") goLoadLists(); });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
+  if (db && (v === "today" || v === "go") && !WO_BUSY) loadRoutines(); if (db && v === "go") { goLoadLists(); goLoadHist(); } });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
 
 document.addEventListener("change", ev => {
   if (ev.target.id === "a-ex") { const s = document.getElementById("a-form"); if (s) s.innerHTML = formOpts(exOf(ev.target.value)); }
@@ -4140,9 +4164,15 @@ document.addEventListener("click", ev => {
      세트마다 번호표(sid)를 날짜 문서 psGo 에 같이 남겨, 저장 중 꺼지거나 다시 눌러도 두 번 들어가지 않는다. 다시 열면 번호표가 이미 있는지 읽기만 해서 맞춘다(goSettle).
    · 세기: 큰 숫자를 누르면 +1, −1 단추. 목표 횟수는 안내일 뿐 — 닿아도 저절로 끝내지 않는다. 목표가 없으면 자유 카운트.
      카메라(#go/cam, pose-cam.js)는 지금 세트에 붙어 손으로 센 횟수에 이어 센다.
-   · 세트 완료 → 쉬는 시간(되돌릴 수 있게 「방금 세트 취소」) → 다음 세트 / 다음 운동. 다른 탭 · 앱을 다시 열어도 횟수 · 쉬는 시간이 이어진다. ── */
+   · 세트 완료 → 쉬는 시간(되돌릴 수 있게 「방금 세트 취소」) → 다음 세트 / 다음 운동. 다른 탭 · 앱을 다시 열어도 횟수 · 쉬는 시간이 이어진다.
+   · 무게 · 횟수 빠른 고르기 (2026-12-24 동욱 「운동중량 횟수는 브레이닝 앱에 기록한거처럼 편하게 적용하게 가져와」) — Brainy 홈 「운동」 칸과 같은 칩 · 단추(WOLOG.KG · repsFor · lastSet):
+     맨몸 · 무게 칩 · ±1kg(소수 그대로 2.5 → 3.5) · 자주 쓴 횟수 칩 · ±1 ±5 · 숫자 직접, 「↻ 같은 세트」 = 오늘 그 줄 마지막 세트(없으면 지난 기록)를 불러오기만.
+     고르기는 지금 세는 숫자 · 무게만 바꾼다 — 기록은 여전히 「세트 완료」 한 번에만(목표 횟수 it.reps 와 센 횟수 run.count 는 따로).
+     지난 기록 = 이름이 정확히 같은 줄만(「운동 · 자세」 줄은 그 자세만) — 지난 28일 날짜 문서의 운동 세트만 추려 이 기기 ps.wohist 에 두고, 지난 날은 한 번 · 최근 이틀은 하루 한 번만 다시 읽는다. ── */
 const GO_KEY = "ps.go", GO_REST = [15, 600];
 let G = goLoad(), GO_LISTS = null, GO_LERR = false, GO_PANEL = "", GO_PICK = [], GO_OPEN = "", GO_BUSY = false;
+const GO_HKEY = "ps.wohist", GO_HDAYS = 28;
+let GO_H = goHLoad(), GO_HBUSY = false;
 function goBlank(){ return { v: 1, date: dayKey(), name: "", src: "", items: [], run: null, rest: 60, view: "" }; }
 function goLoad(){ const g = lsGet(GO_KEY, null); return g && g.v === 1 && Array.isArray(g.items) ? Object.assign(goBlank(), g) : goBlank(); }
 function goSave(){ lsPut(GO_KEY, G); goBadge(); }
@@ -4161,6 +4191,36 @@ const goHabit = it => { const P = goPose(it); return RTN.matchPose(RT_LIST, P.e 
 const goSum = it => `${it.sets}세트 × ${it.reps ? it.reps + "회" : "자유"}${it.kg ? " · " + WOLOG.kgStr(it.kg) + "kg" : ""}`;
 const goTime = s => { const a = Math.abs(s); return (s < 0 ? "+" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0"); };
 
+/* ── 지난 무게 · 횟수 (홈 「같은 세트 반복」 · 최근 횟수 묶음과 같은 기준) ── */
+function goHLoad(){ const h = lsGet(GO_HKEY, null); return h && h.v === 1 && h.days && typeof h.days === "object" ? h : { v: 1, days: {} }; }
+const goDayAgo = n => { const t = new Date(); t.setDate(t.getDate() - n); return dayKey(t); };
+const goHSum = b => WOLOG.entries(((b && b.notes) || {}).workout).filter(e => e.raw == null && !WOLOG.runOf(e) && +e.rep > 0).map(e => [woN(e.ex), +e.kg || 0, +e.rep]);
+/* 지난 28일 운동 세트만 읽어 둔다 — 날짜 문서 통째는 이 기기에 남기지 않고 [이름, kg, 횟수] 만. 읽기만 한다(쓰지 않음) */
+async function goLoadHist(){
+  if (!db || GO_HBUSY) return;
+  const today = dayKey(), old = goDayAgo(GO_HDAYS), want = [];
+  Object.keys(GO_H.days).forEach(d => { if (d < old || d >= today) delete GO_H.days[d]; });
+  for (let n = 1; n <= GO_HDAYS; n++) { const d = goDayAgo(n), c = GO_H.days[d]; if (!c || (n <= 2 && c.t !== today)) want.push(d); }
+  if (!want.length) return;
+  GO_HBUSY = true; let got = 0;
+  await Promise.all(want.map(d => freshDoc("checks/" + d).then(b => { GO_H.days[d] = { t: today, s: goHSum(b) }; got++; }, () => {})));
+  GO_HBUSY = false; lsPut(GO_HKEY, GO_H);
+  if (got && route().v === "go") safeRender();
+}
+/* 그 줄(key)의 가장 최근 세트 — 오늘 홈 기록(이 세션에서 완료한 세트 포함) → 지난 날 */
+function goRecent(key){
+  const td = dayKey(), days = [{ d: td, es: woEntriesNow() }];
+  Object.keys(GO_H.days).filter(d => d < td).sort().reverse().forEach(d => days.push({ d, es: (GO_H.days[d].s || []).map(x => ({ ex: x[0], kg: x[1], rep: x[2] })) }));
+  return WOLOG.lastSet(days, key);
+}
+/* 새로 담는 줄의 무게 — 그 줄 최근 세트 → 이 기기 마지막 무게(ps.kg) · 홈 무게(marks/workout.kg) 의 같은 이름. 다른 자세 줄 무게는 안 가져온다 */
+function goKgOf(key){ const rc = goRecent(key); if (rc) return rc.kg; const lk = lsGet("ps.kg", {}), hk = (WO_MARK && WO_MARK.kg) || {}; return goClampKg(+lk[key] || +hk[key] || 0); }
+const goHi = key => { const d = WO_MARK && WO_MARK.daily; return Array.isArray(d) && d.map(woN).includes(key); };   // 홈 「매일」 줄 = 고반복 묶음
+function goRepChips(it, rc){ const a = WOLOG.repsFor(rc ? rc.rep : undefined, goHi(it.key)); if (it.reps && !a.includes(it.reps)) { a.push(it.reps); a.sort((x, y) => x - y); } return a; }
+function goKgChips(it, rc){ const a = WOLOG.kgsFor(it.kg); if (rc && rc.kg > 0 && !a.includes(rc.kg)) { a.push(rc.kg); a.sort((x, y) => x - y); } return a; }   // 지금 무게 · 지난 무게(소수 그대로)도 칩으로
+const goMd = d => d === dayKey() ? "오늘" : (+d.slice(5, 7)) + "/" + (+d.slice(8, 10));
+const goSetTxt = (kg, rep) => (kg ? WOLOG.kgStr(kg) + "kg × " : "맨몸 × ") + rep + "회";
+
 /* ── 목록 원본 ── */
 async function goLoadLists(){
   if (!db) return;
@@ -4170,12 +4230,12 @@ async function goLoadLists(){
 function goSources(){
   const S = [], p = woPlanNow(), es = woEntriesNow().filter(e => e.raw == null), seen = {};
   if (p) S.push({ k: "plan", lab: "📋 홈 오늘 계획", n: p.items.length, name: p.name || "오늘 계획",
-    items: () => p.items.map(x => { const it = extraOf(x.ex), v = woIn(x.ex); return goMake(x.ex, { sets: x.sets, reps: x.reps || (it && it.reps) || 0, kg: x.kg || +v.kg || 0 }); }) });
+    items: () => p.items.map(x => { const it = extraOf(x.ex); return goMake(x.ex, { sets: x.sets, reps: x.reps || (it && it.reps) || 0, kg: x.kg || goKgOf(woN(x.ex)) }); }) });
   const done = []; es.forEach(e => { if (!seen[e.ex]) { seen[e.ex] = []; done.push(e.ex); } seen[e.ex].push(e); });
   if (done.length) S.push({ k: "today", lab: "☀︎ 오늘 한 운동", n: done.length, name: "오늘 한 운동",
     items: () => done.map(k => { const L = seen[k], z = L[L.length - 1], lr = WOLOG.runOf(z) ? z.run[z.run.length - 1] : z; return goMake(k, { sets: L.length, reps: +lr.rep || 0, kg: +lr.kg || 0 }); }) });
   (GO_LISTS || []).forEach(r => S.push({ k: "r:" + r.id, lab: "🗂 " + r.name, n: r.items.length, name: r.name, src: r.id,
-    items: () => r.items.map(x => goMake(x.ex, { sets: x.sets, reps: x.reps || 0, kg: x.kg || 0 })) }));
+    items: () => r.items.map(x => goMake(x.ex, { sets: x.sets, reps: x.reps || 0, kg: x.kg || goKgOf(woN(x.ex)) })) }));
   return S;
 }
 function goUse(k){
@@ -4240,6 +4300,13 @@ function goEdit(op, id, d){
   else if (op === "sets") it.sets = goClampSets(it.sets + d);
   else if (op === "reps") it.reps = goClampReps(it.reps + d);
   else if (op === "kg") it.kg = goClampKg(it.kg + d);
+  else if (op === "repsSet") it.reps = goClampReps(d);   // 0 = 자유
+  else if (op === "kgSet") it.kg = goClampKg(d);
+  else if (op === "recent") {   // 목표를 그 줄 최근 세트로 — 목록(사본)만 바뀌고 기록은 안 생긴다
+    const rc = goRecent(it.key); if (!rc) return;
+    const was = { reps: it.reps, kg: it.kg }; it.reps = goClampReps(rc.rep); it.kg = goClampKg(rc.kg); goSave(); render();
+    toast(`「${it.key}」 목표를 ${goMd(rc.d)} 기록 ${goSetTxt(it.kg, it.reps)}로 — 기록은 「세트 완료」 때만 생겨요`, () => { it.reps = was.reps; it.kg = was.kg; goSave(); render(); }); return;
+  }
   goSave(); render();
 }
 
@@ -4262,6 +4329,29 @@ function goCount(d){
   r.count = Math.max(0, Math.min(999, r.count + d)); if (r.cam.length > r.count) r.cam = r.cam.slice(0, r.count);
   goSave(); goPaintCount();
 }
+/* 횟수 칩 · ±5 · 직접 쓰기 — 지금 세는 숫자만 바꾼다(기록 0). 줄어들면 카메라 판정도 그만큼만 남긴다 */
+function goSetCount(n){
+  const r = G.run; if (!r || r.phase !== "count" || r.pend) return;
+  n = Math.round(+n); if (!(n >= 0)) return;
+  r.count = Math.min(999, n); if (r.cam.length > r.count) r.cam = r.cam.slice(0, r.count);
+  goSave(); goPaintCount();
+}
+function goSetKg(k){ const r = G.run, it = r && goItemOf(r.cur); if (!it) return; it.kg = goClampKg(k); goSave(); goPaintKg(it); }
+function goPaintKg(it){
+  const i = document.getElementById("go-kg"); if (i && document.activeElement !== i) i.value = it.kg ? WOLOG.kgStr(it.kg) : "";
+  const q = document.getElementById("go-qkg"); if (!q) return;
+  if (![...q.querySelectorAll("[data-go]")].some(b => +b.dataset.go.split("|")[1] === it.kg)) { render(); return; }   // 소수 무게 칩이 새로 필요하면 다시 그림
+  q.querySelectorAll("[data-go]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.go.split("|")[1] === it.kg)));
+}
+/* 같은 세트 — 오늘 그 줄 마지막 세트(없으면 지난 기록)의 무게 · 횟수를 지금 세트에 불러오기만. 기록은 「세트 완료」 */
+function goRepeat(){
+  const r = G.run, it = r && goItemOf(r.cur); if (!it || r.phase !== "count" || r.pend) return;
+  const rc = goRecent(it.key); if (!rc) return;
+  const was = { kg: it.kg, count: r.count, cam: r.cam.slice() };
+  it.kg = goClampKg(rc.kg); r.count = Math.min(999, rc.rep); if (r.cam.length > r.count) r.cam = r.cam.slice(0, r.count);
+  goSave(); render();
+  toast(`${goSetTxt(it.kg, r.count)}로 맞췄어요 — 「세트 완료」를 눌러야 기록돼요`, () => { const R = G.run; if (!R || R.cur !== it.id || R.phase !== "count") return; it.kg = was.kg; R.count = was.count; R.cam = was.cam; goSave(); render(); });
+}
 function goPaintCount(){   // 숫자만 바로 — 빨리 눌러도 화면 전체를 다시 그리지 않는다
   const r = G.run, it = r && goItemOf(r.cur); if (!it) return;
   const big = document.getElementById("go-n"), done = document.querySelector('[data-go="done"]'), hint = document.getElementById("go-hint"), dec = document.querySelector('[data-go="dec"]');
@@ -4271,6 +4361,7 @@ function goPaintCount(){   // 숫자만 바로 — 빨리 눌러도 화면 전�
   if (done) { done.disabled = !r.count || GO_BUSY || !!WO_BUSY; done.textContent = `✓ 세트 완료 · ${r.count}회`; }
   if (dec) dec.disabled = !r.count;
   if (hint) hint.innerHTML = goHint(it, r.count);
+  document.querySelectorAll('[data-go^="cntset|"]').forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.go.split("|")[1] === r.count)));
 }
 const goHint = (it, n) => it.reps ? (n >= it.reps ? `<b class="ok-t">목표 ${it.reps}회 닿았어요</b> — 더 해도 돼요. 끝나면 「세트 완료」` : `목표까지 ${it.reps - n}회 · 숫자를 누르면 +1`) : "자유 카운트 — 숫자를 누르면 +1";
 /* 세트 완료 — 홈 운동 기록 · 연결된 습관 루틴에 한 번(번호표 sid). 실패해도 번호표를 남겨 다시 눌러도 한 번만 */
@@ -4409,7 +4500,20 @@ function goRowHtml(it, i){
   const st = (lab, op, v, mn) => `<div class="wo-num"><span class="small muted go-sl">${lab}</span><button type="button" class="btn sm" data-goed="${op}|${id}|-1"${mn ? " disabled" : ""} aria-label="${esc(it.key)} ${lab} 줄이기">−</button><b class="num go-sv">${v}</b><button type="button" class="btn sm" data-goed="${op}|${id}|1" aria-label="${esc(it.key)} ${lab} 늘리기">＋</button></div>`;
   return `<div class="go-row${cur ? " cur" : ""}"><div class="go-rh"><span class="go-no num">${i + 1}</span><div class="go-rt"><b>${esc(it.key)}</b><small class="muted">${esc(goSum(it))}${G.run ? ` · <span class="${d >= it.sets ? "ok-t" : ""}">${d}/${it.sets} 세트${d >= it.sets ? " ✓" : ""}</span>` : ""}${goPose(it).e ? "" : " · 카메라 없음"}</small></div>
       <div class="go-rb"><button type="button" class="btn sm" data-goed="up|${id}|0"${i ? "" : " disabled"} aria-label="${esc(it.key)} 위로">↑</button><button type="button" class="btn sm" data-goed="down|${id}|0"${i < n - 1 ? "" : " disabled"} aria-label="${esc(it.key)} 아래로">↓</button><button type="button" class="btn sm${open ? " on" : ""}" data-goopen="${id}" aria-expanded="${open}" aria-label="${esc(it.key)} 세트 · 횟수 · 중량 고치기">✏</button><button type="button" class="btn sm" data-goed="del|${id}|0" aria-label="${esc(it.key)} 목록에서 빼기">✕</button></div></div>
-    ${open ? `<div class="go-ed">${st("세트", "sets", it.sets, it.sets <= 1)}${st("목표", "reps", it.reps ? it.reps + "회" : "자유", !it.reps)}${st("중량", "kg", it.kg ? WOLOG.kgStr(it.kg) + "kg" : "맨몸", !it.kg)}</div>` : ""}</div>`;
+    ${open ? goEdHtml(it, st) : ""}</div>`;
+}
+/* ✏ 목표 고치기 — 홈 「운동」 칸처럼: 횟수 묶음 칩 · ±1 ±5 · 직접, 맨몸 · 무게 칩 · ±1kg · 직접(소수 그대로), 지난 기록으로 한 번에. 목록(사본)만 바뀐다 */
+function goEdHtml(it, st){
+  const id = esc(it.id), rc = goRecent(it.key), K = esc(it.key);
+  const chip = (op, v, on, lab, aria) => `<button type="button" class="chip" data-goed="${op}|${id}|${v}" aria-pressed="${on}"${aria ? ` aria-label="${aria}"` : ""}>${lab}</button>`;
+  return `<div class="go-ed">${st("세트", "sets", it.sets, it.sets <= 1)}
+    <div class="go-edl"><span class="small muted">목표 횟수 — ${it.reps ? `<b class="num">${it.reps}회</b>` : "<b>자유</b>"}</span>
+      <div class="go-q" role="group" aria-label="${K} 목표 횟수">${chip("repsSet", 0, !it.reps, "자유")}${goRepChips(it, rc).map(v => chip("repsSet", v, it.reps === v, v)).join("")}</div>
+      <div class="wo-num"><button type="button" class="btn sm" data-goed="reps|${id}|-5"${it.reps ? "" : " disabled"} aria-label="${K} 목표 5회 줄이기">−5</button><button type="button" class="btn sm" data-goed="reps|${id}|-1"${it.reps ? "" : " disabled"} aria-label="${K} 목표 줄이기">−</button><label><input type="number" inputmode="numeric" min="0" max="999" data-goin="reps|${id}" value="${it.reps || ""}" placeholder="자유" aria-label="${K} 목표 횟수 (비우면 자유)">회</label><button type="button" class="btn sm" data-goed="reps|${id}|1" aria-label="${K} 목표 늘리기">＋</button><button type="button" class="btn sm" data-goed="reps|${id}|5" aria-label="${K} 목표 5회 늘리기">+5</button></div></div>
+    <div class="go-edl"><span class="small muted">중량 — <b class="num">${it.kg ? WOLOG.kgStr(it.kg) + "kg" : "맨몸"}</b></span>
+      <div class="go-q" role="group" aria-label="${K} 중량">${goKgChips(it, rc).map(k => chip("kgSet", k, it.kg === k, k ? WOLOG.kgStr(k) + "kg" : "맨몸")).join("")}</div>
+      <div class="wo-num"><button type="button" class="btn sm" data-goed="kg|${id}|-1"${it.kg ? "" : " disabled"} aria-label="${K} 중량 1kg 빼기">−</button><label><input type="number" inputmode="decimal" min="0" max="500" step="any" data-goin="kg|${id}" value="${it.kg ? WOLOG.kgStr(it.kg) : ""}" placeholder="맨몸" aria-label="${K} 중량 kg (맨몸이면 비움)">kg</label><button type="button" class="btn sm" data-goed="kg|${id}|1" aria-label="${K} 중량 1kg 더하기">＋</button></div></div>
+    ${rc ? `<button type="button" class="btn sm go-rc" data-goed="recent|${id}|0">📥 지난 기록으로 · ${goMd(rc.d)} ${goSetTxt(rc.kg, rc.rep)}</button>` : `<p class="small muted" style="margin:0">이 줄 이름으로 한 기록이 아직 없어요.</p>`}</div>`;
 }
 function goListHtml(){
   const L = G.items, cur = (GO_LISTS || []).find(r => r.id === G.src), dis = GO_BUSY ? " disabled" : "";
@@ -4455,12 +4559,21 @@ function goRunHtml(){
     : `<button type="button" class="go-big" data-go="inc" aria-label="지금 ${r.count}회 — 눌러서 1 더하기"><b class="num" id="go-n">${r.count}</b><small>${it.reps ? "/ " + it.reps + "회" : "회"}</small></button>
     <p class="go-hint small muted" id="go-hint">${goHint(it, r.count)}</p>
     <div class="go-pm"><button type="button" class="btn" data-go="dec"${r.count ? "" : " disabled"} aria-label="1 빼기">−1</button>
-      <div class="wo-num go-kg"><button type="button" class="btn sm" data-go="kg|-1" aria-label="중량 1kg 빼기">−</button><label><input type="number" inputmode="decimal" min="0" max="500" step="0.5" id="go-kg" value="${it.kg ? WOLOG.kgStr(it.kg) : ""}" placeholder="맨몸" aria-label="중량 kg (맨몸이면 비움)">kg</label><button type="button" class="btn sm" data-go="kg|1" aria-label="중량 1kg 더하기">＋</button></div>
+      <div class="wo-num go-kg"><button type="button" class="btn sm" data-go="kg|-1" aria-label="중량 1kg 빼기">−</button><label><input type="number" inputmode="decimal" min="0" max="500" step="any" id="go-kg" value="${it.kg ? WOLOG.kgStr(it.kg) : ""}" placeholder="맨몸" aria-label="중량 kg (맨몸이면 비움)">kg</label><button type="button" class="btn sm" data-go="kg|1" aria-label="중량 1kg 더하기">＋</button></div>
       <button type="button" class="btn" data-go="inc" aria-label="1 더하기">＋1</button></div>
-    <button type="button" class="btn primary go-done" data-go="done"${!r.count || GO_BUSY || WO_BUSY ? " disabled" : ""}>✓ 세트 완료 · ${r.count}회</button>`}
+    <button type="button" class="btn primary go-done" data-go="done"${!r.count || GO_BUSY || WO_BUSY ? " disabled" : ""}>✓ 세트 완료 · ${r.count}회</button>
+    ${goQuickHtml(it, r)}`}
     <div class="btns go-c">${cam}<button type="button" class="btn sm" data-go="skip"${pend ? " disabled" : ""}>다음 운동 ›</button>
       <details class="go-more"><summary class="btn sm">⋯</summary><div class="btns"><button type="button" class="btn sm" data-go="drop"${r.count && !pend ? "" : " disabled"}>이번 세트 버리기</button>${undo}<button type="button" class="btn sm" data-go="end">■ 끝내기</button></div></details></div>
     ${!woReady() && db ? `<p class="small muted" role="status" style="margin-top:8px">${RT_ERR ? "Brainy 홈 오늘 기록을 못 읽었어요 — 읽기 전엔 저장하지 않아요." : "Brainy 홈 오늘 기록을 불러오는 중이에요…"}</p>` : !db ? `<p class="small muted" style="margin-top:8px">로그인해야 세트가 Brainy 홈에 들어가요. 세기는 이 기기에 남아요.</p>` : ""}</section>`;
+}
+/* 세는 화면 빠른 고르기 — 횟수 칩(누르면 지금 숫자가 그 값) · ±5 · 직접, 무게 칩, 같은 세트 불러오기. 모두 기록 0.
+   「세트 완료」 아래에 둔다 — 짧은 폰(375×667)에서도 큰 숫자 · ±1 · 세트 완료가 첫 화면에 남게 */
+function goQuickHtml(it, r){
+  const rc = goRecent(it.key), td = rc && rc.d === dayKey();
+  return `<div class="go-q" role="group" aria-label="횟수 바로 고르기 (지금 세는 숫자)"><button type="button" class="chip" data-go="cnt|-5" aria-label="5 빼기">−5</button>${goRepChips(it, rc).map(v => `<button type="button" class="chip" data-go="cntset|${v}" aria-pressed="${r.count === v}" aria-label="${v}회로">${v}</button>`).join("")}<button type="button" class="chip" data-go="cnt|5" aria-label="5 더하기">+5</button><input id="go-cnt" class="go-qin" type="number" inputmode="numeric" min="0" max="999" placeholder="직접" aria-label="센 횟수 직접 쓰기"></div>
+    <div class="go-q" id="go-qkg" role="group" aria-label="중량 바로 고르기">${goKgChips(it, rc).map(k => `<button type="button" class="chip" data-go="kgset|${k}" aria-pressed="${it.kg === k}">${k ? WOLOG.kgStr(k) + "kg" : "맨몸"}</button>`).join("")}</div>
+    ${rc ? `<button type="button" class="btn go-rep" data-go="repeat" title="${esc(goMd(rc.d) + " " + rc.sets.map(x => (x.kg ? WOLOG.kgStr(x.kg) + "kg×" : "") + x.rep).join(" · "))}">↻ ${td ? "같은 세트" : "지난 기록 " + goMd(rc.d)} · ${goSetTxt(rc.kg, rc.rep)}</button>` : ""}`;
 }
 function renderGo(){
   if (G.run && G.run.pend) setTimeout(() => goSettle(), 0);
@@ -4486,7 +4599,11 @@ function goClick(t){
   const R = G.run;
   if (a === "inc") goCount(1);
   else if (a === "dec") goCount(-1);
-  else if (a === "kg") { const it = R && goItemOf(R.cur); if (it) { it.kg = goClampKg(it.kg + +v); goSave(); const i = document.getElementById("go-kg"); if (i) i.value = it.kg ? WOLOG.kgStr(it.kg) : ""; } }
+  else if (a === "kg") { const it = R && goItemOf(R.cur); if (it) goSetKg(it.kg + +v); }
+  else if (a === "kgset") goSetKg(+v);
+  else if (a === "cnt") { if (R) goSetCount(R.count + +v); }
+  else if (a === "cntset") goSetCount(+v);
+  else if (a === "repeat") goRepeat();
   else if (a === "done") goDone();
   else if (a === "start") goStart();
   else if (a === "nextset") goNextSet();
@@ -4503,7 +4620,7 @@ function goClick(t){
   else if (a === "today") { G.date = dayKey(); goSave(); render(); }
   else if (a === "pfav" || a === "padd") { GO_PANEL = GO_PANEL === a.slice(1) ? "" : a.slice(1); render(); }
   else if (a === "pickall") { const F = favForms().map(({ e, f }) => fkey(e.name, f["이름"])); GO_PICK = GO_PICK.length === F.length ? [] : F; render(); }
-  else if (a === "pickadd") { const F = favForms().filter(({ e, f }) => GO_PICK.includes(fkey(e.name, f["이름"]))); if (goAdd(F.map(({ e, f }) => goMake(rowKey(e.name, f["이름"]), { ex: e.name, form: f["이름"], sets: WOPLAN.DEF_SETS, reps: 0, kg: +woIn(rowKey(e.name, f["이름"])).kg || 0 })))) { GO_PICK = []; GO_PANEL = ""; render(); } }
+  else if (a === "pickadd") { const F = favForms().filter(({ e, f }) => GO_PICK.includes(fkey(e.name, f["이름"]))); if (goAdd(F.map(({ e, f }) => goMake(rowKey(e.name, f["이름"]), { ex: e.name, form: f["이름"], sets: WOPLAN.DEF_SETS, reps: 0, kg: goKgOf(rowKey(e.name, f["이름"])) })))) { GO_PICK = []; GO_PANEL = ""; render(); } }
   else if (a === "savelist") goSaveList();
   else if (a === "dellist") goDelList();
   else if (a === "lists") { GO_LERR = false; GO_LISTS = null; render(); goLoadLists(); }
@@ -4514,11 +4631,14 @@ document.addEventListener("submit", ev => {
   const v = id => (document.getElementById(id) || {}).value || "", free = WOPLAN.clean(v("go-free")), ex = v("go-ex"), form = v("go-form");
   const key = free || (ex ? rowKey(ex, form) : "");
   if (!key) { toast("운동을 고르거나 이름을 써 주세요."); return; }
-  if (goAdd([goMake(key, { ex: free ? "" : ex, form: free ? "" : form, sets: v("go-sets"), reps: v("go-reps"), kg: +woIn(key).kg || 0 })])) { GO_PANEL = ""; render(); }
+  if (goAdd([goMake(key, { ex: free ? "" : ex, form: free ? "" : form, sets: v("go-sets"), reps: v("go-reps"), kg: goKgOf(woN(key)) })])) { GO_PANEL = ""; render(); }
 });
 document.addEventListener("change", ev => {
   if (ev.target.id === "go-ex") { const s = document.getElementById("go-form"), e = exOf(ev.target.value); if (s) s.innerHTML = e ? formOpts(e) : `<option value="">자세 안 정함</option>`; }
-  if (ev.target.id === "go-kg") { const it = G.run && goItemOf(G.run.cur); if (it) { it.kg = goClampKg(ev.target.value); goSave(); } }
+  if (ev.target.id === "go-kg") { const it = G.run && goItemOf(G.run.cur); if (it) { it.kg = goClampKg(ev.target.value); goSave(); goPaintKg(it); } }
+  if (ev.target.id === "go-cnt") { const v = ev.target.value; ev.target.value = ""; if (v !== "") goSetCount(v); }
+  const gi = ev.target.dataset && ev.target.dataset.goin;   // ✏ 목표 횟수 · 중량 직접 쓰기 (비우면 자유 · 맨몸)
+  if (gi) { const [op, id] = gi.split("|"), it = goItemOf(id); if (!it) return; if (op === "reps") it.reps = goClampReps(ev.target.value); else if (op === "kg") it.kg = goClampKg(ev.target.value); goSave(); safeRender(); }
 });
 
 
@@ -4906,8 +5026,8 @@ async function init(){
   db.doc("ps.data/info").onSnapshot(s => { INFO = s.exists ? s.data() : null; safeRender(); }, () => {});
   db.doc("ps.pref/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) PREF = Object.assign({ hidden: [] }, v); safeRender(); }, () => {});
   listenPlan(); setInterval(listenPlan, 60000);   // 자정이 지나면 새 날
-  loadRoutines(); goLoadLists();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); if (route().v === "go") goLoadLists(); } });
+  loadRoutines(); goLoadLists(); if (route().v === "go") goLoadHist();   /* 지난 무게 · 횟수는 카운팅을 열 때만 읽는다 */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); if (route().v === "go") { goLoadLists(); goLoadHist(); } } });
   db.collection("ps.log").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); LOGS = m; if (route().v !== "cam") safeRender(); }   /* 내 기록은 오늘 · 운동 화면에도 뜬다 */, () => {});
 }
 init();
