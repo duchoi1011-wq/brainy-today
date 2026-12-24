@@ -152,11 +152,17 @@
     A.picks.forEach(function (p) { var k = pickKind(p, ext); (k === "own" ? own : k === "ai" ? aiP : learnP).push(p); });
     /* 후보 고르기인데 이름이 하나도 없는 빈 표 — 고를 것이 아니다 */
     var candAsk = own.concat(O).some(function (p) { return CAND.test(p); }) || (x.kind === "project" && /후보/.test(step));
-    var blankCand = candAsk && !namedOptions(text);
-    if (blankCand) own = own.filter(function (p) { return !CAND.test(p); });
+    // 고르는 절차의 번호와 예시 행은 명단이 아니다. 요약에서 후보 부재를 명시하면 해당 선택과 그에 딸린 일정만 미룬다.
+    var missingNames = /후보(?:자)?(?:의)?\s*(?:이름|명단|목록|정보|업체명)?(?:이|가|은|는)?\s*(?:없|비어|미정|미확인|빠져|제공되지 않)/.test(sum);
+    var blankCand = missingNames || (candAsk && !namedOptions(text));
+    if (missingNames) own = own.filter(function (p) {
+      if (!/(?:상대|후보|한 곳|어느 곳|제안 날짜|방문일|방문 일정|연락일)/.test(p) || /금액|예산|승인|발송|비용|지출|계약/.test(p)) return true;
+      A.later.push(p); return false;
+    });
+    if (blankCand && !missingNames) own = own.filter(function (p) { return !CAND.test(p); });
     var qs = A.qs.concat(O.filter(function (q) { return /[?？]$/.test(q) && !DECIDE_W.test(q); }));
     var lackSrc = [sum].concat(actsT, O, own), dataAct = A.acts.filter(function (a) { return a.k === "data"; })[0];
-    var lackHit = first(LACK, lackSrc) || (dataAct ? dataAct.t : "") || (A.found && qs[0] ? "질문: " + qs[0] : "");
+    var lackHit = (missingNames && sum) || first(LACK, lackSrc) || (dataAct ? dataAct.t : "") || (A.found && qs[0] ? "질문: " + qs[0] : "");
     var prepared = Array.isArray(x.prepared) ? x.prepared : [];
     var r = { lane: "ai", sub: "wait", line: "", tags: [], picks: own, aiPicks: aiP, learnPicks: learnP, later: A.later, acts: A.acts, qs: qs, notes: A.notes, old: O, lack: !!lackHit, blankCand: blankCand,
       prep: !!(sum || text) && (st === "review" || st === "blocked" || st === "error"), prepared: prepared, why: "" };
@@ -184,9 +190,9 @@
       else if (CHECK.test(sig)) set("do", "check", "실측 · 대조", first(CHECK, actsT.concat(O)) || step);
       else if (((formD || formA) && !A.found) || A.acts.length) set("do", "hand", "직접 할 몫이 남음", actsT[0] || step);
       else if (REF_STEP.test(step)) set("ref", "ref", "현황 정리", sum || step);
-      else if (aiP.length) set("ai", "prep", "AI 준비 — 내부 시험 · 검증 방법은 AI가 정해 둠(승인 · 완료 아님)", "AI가 정해 둠: " + aiP.join(" · "));
+      else if (aiP.length) set("ai", "prep", "AI 준비 — 내부 시험 · 검증 방법은 AI 담당(승인 · 완료 아님)", "AI 담당 · " + aiP.join(" · "));
       else set("ai", "prep", "AI 준비 — 내 몫 없이 써도 되는 자료(승인 · 완료 아님)", sum || step);
-      if (aiP.length && r.sub !== "prep") tag("AI가 정한 안 " + aiP.length);
+      if (aiP.length && r.sub !== "prep") tag("AI 담당 " + aiP.length);
       if (blankCand) tag("빈 후보 표 · 고를 것 없음");
       if (A.later.length) tag("뒤에 정할 것 " + A.later.length);
       if (qs.length && r.sub !== "data") tag("답할 질문 " + qs.length, "warn");

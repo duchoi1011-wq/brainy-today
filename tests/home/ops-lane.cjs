@@ -65,10 +65,10 @@ t("2 칸 — 판단 · 추천만 내 결정, 실습 · 현장 · 실측 · 자�
 t("2b 결정 조각 가르기 — 사업 방향 · 정책 · 지출 · 바깥 관문만 내 결정, 내부 시험 · 검증 방법 · 예시는 AI 준비, 학습 고르기는 실습 (이름 · ID 없이 꼴로)", () => {
   /* 지출 · 바깥 관문은 그대로 내 결정 */
   const own = L(it("o1", "review", { reason: R_ASK(2), text: draft(["결정: 다음 주 예산 비중, 판정 기준(제안안)을 그대로 쓸지", "실행(바깥 일): 광고 관리자에서 값 확인"]) }));
-  ok(own.lane === "decide" && own.picks.join() === "다음 주 예산 비중" && own.aiPicks.join() === "판정 기준(제안안)을 그대로 쓸지" && own.tags.some((g) => /AI가 정한 안 1/.test(g.t)), "지출은 결정 · 기준은 AI 안 " + JSON.stringify(own));
+  ok(own.lane === "decide" && own.picks.join() === "다음 주 예산 비중" && own.aiPicks.join() === "판정 기준(제안안)을 그대로 쓸지" && own.tags.some((g) => /AI 담당 1/.test(g.t)), "지출은 결정 · 기준은 AI 안 " + JSON.stringify(own));
   /* 내부 시험 방법 · 예시만 있으면 결정 아님 — 바깥 일 · 실측이 없으면 AI 준비(승인 · 완료 아님) */
   const ai = L(it("o2", "review", { reason: R_ASK(2), step: "두 대상에서 같은 값이 반영되는지 본다", text: draft(["결정: 시험할 예시 2개, 비교할 스타일 2개"]) }));
-  ok(ai.lane === "ai" && ai.sub === "prep" && /승인 · 완료 아님/.test(ai.why) && /AI가 정해 둠/.test(ai.line), "내부 시험 방법 → AI 준비 " + JSON.stringify([ai.lane, ai.sub, ai.why, ai.line]));
+  ok(ai.lane === "ai" && ai.sub === "prep" && /승인 · 완료 아님/.test(ai.why) && /AI 담당/.test(ai.line), "내부 시험 방법 → AI 준비 " + JSON.stringify([ai.lane, ai.sub, ai.why, ai.line]));
   /* 내부 방법은 AI가 정하고, 남은 실측은 직접 */
   const chk = L(it("o3", "review", { reason: R_DEC, step: "두 화면에서 열리는지 비교한다", text: draft(["결정: 통과 기준(제안안)을 그대로 쓸지", "실행(바깥 일): 두 환경에서 실측하고 결과 저장"]) }));
   ok(chk.lane === "do" && chk.aiPicks.length === 1 && !chk.picks.length, "기준은 AI 안 · 실측은 직접 " + JSON.stringify([chk.lane, chk.sub]));
@@ -78,6 +78,11 @@ t("2b 결정 조각 가르기 — 사업 방향 · 정책 · 지출 · 바깥 �
   /* 바깥 일이 걸린 항목의 만날 곳 · 날짜는 동욱 몫 · 신호가 없으면 안전하게 동욱 몫 */
   const ext = L(it("o6", "review", { reason: R_DEC, text: draft(["결정: 상대 한 곳 고르기, 제안 날짜를 그대로 쓸지 정하기", "실행(바깥 일): 연락 보내기"]) }));
   ok(ext.lane === "decide" && ext.picks.length === 2, "바깥 일의 상대 · 날짜 " + JSON.stringify(ext.picks));
+  const missing = L(it("no-names", "review", { reason: R_DEC, summary: "후보 이름이 없어 빈 표를 준비했습니다.",
+    text: "## 초안\n1. 먼저 명부를 찾는다\n2. 연락 가능 여부를 본다\n## 남은 결정·실행\n- 결정: 상대 한 곳 고르기, 제안 날짜를 정하기" }));
+  ok(missing.blankCand && missing.sub === "data" && !missing.picks.length && missing.later.length === 2, "고르는 절차를 후보 명단으로 세지 않음");
+  const budget = L(it("no-names-cost", "review", { summary: "후보 명단이 없습니다.", text: draft(["결정: 후보 한 곳 고르기, 후보 조사 비용 승인"]) }));
+  eq(budget.picks, ["후보 조사 비용 승인"], "후보가 없어도 별개 지출 승인은 유지");
   eq(at(it("o7", "review", { reason: R_ASK(1), text: draft(["결정: A안/B안"]) })), "decide:pick", "신호 없으면 동욱 몫(안전 쪽)");
   /* 설명 조각(「제안은 …입니다」 · 「…좋습니다」)은 결정으로 안 셈 */
   const note = OPSL.asks(draft(["결정: 새 값을 자동으로 고를지 정해 주세요. 제안은 고르기만 하고 저장은 직접입니다.", "결정: 판정 규칙 승인 또는 수정. 결과를 보기 전에 정하는 것이 좋습니다."]));

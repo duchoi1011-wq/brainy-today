@@ -15,7 +15,7 @@
        blocked = 「외부 단계 보류」(그 일 하나만). 처리 중 · 대기 수를 따로, 자료가 나와도 다른 업무는 계속 진행됨을 첫 화면 · 탭 · 개관 · 목록 · 자세히에 적는다.
        첫 화면 · 탭 배지는 준비된 자료를 「내 결정 N건」으로 부풀리지 않는다(배지 경고는 오류만 · OPS.tabInfo). 첫 화면 「최근 자료」는 가장 최근 것.
      · 2026-12-25 후속 3 (동욱 승인 · 실무 자율 처리 강화 웹-맥 통합): 첫 줄 · 위 탭 배지 · 네 칸이 같은 셈(OPSL) — 「내 결정」 먼저(조용한 숫자), 경고는 오류만, AI 준비는 결정과 따로, 최근 자료 링크는 늘 남김.
-       자세히에 「내가 정할 것 · AI가 정해 둔 것(승인 아님) · 실습 · 답할 질문」 · 「미리 만든 다음 초안」(맥 prepared — 경로는 norm 에서 버림) · 「자동 준비 · 승인」 한 줄. 확정 · 고칠 점 · 원문은 그대로. */
+       자세히에 「내가 정할 것 · AI가 맡은 것(승인 아님) · 실습 · 답할 질문」 · 「미리 만든 다음 초안」(맥 prepared — 경로는 norm 에서 버림) · 「자동 준비 · 승인」 한 줄. 확정 · 고칠 점 · 원문은 그대로. */
   S.opsLearn = null; S.opsOut = {};   /* 보내기 상자 — home-ops.js OPS.outMerge 설명 */
   S.ops = null; S.opsRead = false; S.opsErr = ""; S.opsCmds = []; S.opsCmdRead = false; S.opsOpen = ""; S.opsJumped = ""; S.opsBusy = {}; S.opsMsg = {}; S.opsShown = {}; S.opsFull = {}; S.opsTextTop = {}; S.opsRefreshing = false;
   S.opsF = (function () { var f = lsGet("brainy-ops-f", null) || {}; return { st: OPS.GROUPS.some(function (g) { return g.id === f.st; }) ? f.st : "all", proj: typeof f.proj === "string" ? f.proj : "*", q: "" }; })();
@@ -112,7 +112,7 @@
     var kinds = ["project", "course", "solo"].filter(function (k) { return n[k]; }).map(function (k) { return OPS.CATS[k].icon + n[k]; }).join(" ");
     var head = "🧭 업무별 목표 <span class=\"small muted\">" + esc(sel ? "「" + sel.name + "」만 보는 중" : kinds + (rdy ? " · 자료 나온 일 " + rdy + "/" + G.length : "")) + "</span>";
     var body = '<ul class="ops-ov" aria-label="업무별 목표 — 누르면 그 일만 보기">' + G.map(function (g) { return opsOvRow(g, F, now); }).join("") + "</ul>";
-    return '<section class="ops-ovw">' + foldHtml("opsOv", head, body, { open: opsWide(), cls: "ops-ovf" }) + "</section>";
+    return '<section class="ops-ovw">' + foldHtml("opsOv", head, body, { open: false, cls: "ops-ovf" }) + "</section>";
   }
   function opsOvRow(g, F, now) {
     var on = F.proj !== "*" && F.proj === g.proj, c = g.c, pills = [];
@@ -338,7 +338,7 @@
     var st = OPS.STATES[x.state], D = OPS_DOC[x.state] || OPS_DOC.ready, can = opsCanWrite(), shown = S.opsShown[x.id], stale = shown != null && shown !== x.rev, busy = S.opsBusy[x.id];
     var items = (S.ops && S.ops.items) || [], E = OPS_EASY, sp = E.step(x.step), nx = E.next(x.next), rs = E.reason(x.reason), pur = E.purpose(x.goal), why = E.why(x.why, x.goal), chk = E.checks(x.text), gt = OPS.goalText(x.goal);
     var rCommon = E.common(x.reason, items, "reason"), reason = rs.text ? (rCommon ? E.first(rs.text) : rs.text) : "";
-    /* 네 칸 계산과 같은 읽기 — 동욱만 정할 것 · AI가 정해 둔 것 · 실습 · 뒤에 정할 것으로 나눴으면 「확인할 점」의 결정 줄은 빼고 나눈 칸으로 보인다(같은 말 두 번 · AI 안을 결정으로 보이지 않게) */
+    /* 네 칸 계산과 같은 읽기 — 동욱만 정할 것 · AI가 맡은 것 · 실습 · 뒤에 정할 것으로 나눴으면 「확인할 점」의 결정 줄은 빼고 나눈 칸으로 보인다(같은 말 두 번 · AI 안을 결정으로 보이지 않게) */
     var LN = OPSL.lane(x), split = LN.picks.length + LN.aiPicks.length + LN.learnPicks.length + LN.later.length;
     if (split) chk = chk.filter(function (c) { return !/^결정/.test(c.k); });
     var headIsMe = !!nx.direct && nx.direct === sp.head;   /* 보류 — 지금 단계가 곧 직접 할 일이면 한 칸(「직접 할 일」)으로 */
@@ -354,9 +354,9 @@
     if (x.summary) main.push([esc(D.prep), tag() + esc(x.summary), "prep"]);
     else if (x.text) main.push([esc(D.prep), tag() + '<span class="muted">요약이 없어요 — 아래 「' + esc(D.body) + "」을 펼쳐 보세요.</span>", "prep"]);
     else if (x.state === "review") main.push([esc(D.prep), '<span class="muted">맥이 결과 본문을 함께 올리지 않았어요 — 원래 앱에서 확인해 주세요.</span>', "prep"]);
-    /* 내 결정 우선 — 동욱만 정할 것 → AI가 정해 둔 것 → 실습 → 답할 질문 → 확인할 점 */
+    /* 내 결정 우선 — 동욱만 정할 것 → AI가 맡은 것 → 실습 → 답할 질문 → 확인할 점 */
     if (LN.picks.length) main.push([LN.lane === "decide" ? "내가 정할 것" : "실습에서 정할 것", opsChkHtml(LN.picks.map(function (p) { return { t: p }; })), "chk"]);
-    if (LN.aiPicks.length) main.push(["AI가 정해 둔 것", '<span class="ops-tag t-none">AI 준비 · 승인 아님</span> ' + esc(LN.aiPicks.join(" · ")) + '<span class="small muted ops-note"> — 내부에서 되돌릴 수 있는 시험 · 검증 방법이라 Brainy가 이 안으로 진행해요. 다르게 하려면 ✎ 고칠 점으로.</span>']);
+    if (LN.aiPicks.length) main.push(["AI가 맡은 것", '<span class="ops-tag t-none">AI 준비 · 승인 아님</span> ' + esc(LN.aiPicks.join(" · ")) + '<span class="small muted ops-note"> — 내부 시험과 검증을 위한 준비 항목입니다. 변경하려면 고칠 점을 남겨 주세요.</span>']);
     if (LN.learnPicks.length) main.push(["실습", esc(LN.learnPicks.join(" · ")), "me"]);
     if (LN.qs.length) main.push(["답할 질문", opsChkHtml(LN.qs.slice(0, 3).map(function (q) { return { t: q }; })), "chk"]);
     if (LN.blankCand) main.push(["후보", '<span class="muted">초안에 후보 이름이 없어(빈 표) 지금 고를 것은 없어요.</span>']);
