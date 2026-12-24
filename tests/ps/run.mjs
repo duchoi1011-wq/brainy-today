@@ -8,6 +8,7 @@
    13 🔢 카운팅 탭(#go — 가운데 탭 · 목록 고르기 · 원본 그대로 · 목록만으론 기록 0 · 이름 저장 · 큰 숫자 · 다시 열기 · 목표 넘어도 계속 · 세트 완료 한 번 · 쉬는 시간 · 취소 · 번호표 중복 막기 · 카메라 이어 세기) · 8 콘솔 오류 0
    14 🔢 카운팅 무게 · 횟수 빠른 고르기(홈 「운동」 칸처럼 — 지난 기록 같은 줄만 · 칩 · ±1kg 소수 · ±5 · 직접 · 같은 세트 불러오기 · 목록 목표 · 고르기만으론 기록 0)
    15 🧊 3D 동작 보기(#3d — 교과서에서 열기 · 그림 · 앞/옆/뒤 · 끌어 돌리기 · 슬라이더 · 느리게 재생/정지 · 비교 예시 · 발 고정 · 키 · 나가기 · 다시 열기 · 자료 없이 · 320/1280)
+   16 ▶ 앱 안 영상 재생(교과서 사진 위 ▶ · 장면마다 그 시점 · 출처 정확히(장면 출처 · 모르는 출처는 안 메움 · 출처 없으면 운동 첫 영상) · 누르기 전 iframe/요청 0 · youtube-nocookie playsinline · 재생기 하나 · 다시 그려도 유지 · 닫기 · Esc · 뒤로 · 화면 바꾸면 멈춤 · 초점 돌려줌 · 원본 링크 · 자세 카드 · 영상 정리 · 320/1280)
    SHOT=폴더 를 주면 13 · 14 · 15 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -32,11 +33,12 @@ await new Promise(r => server.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${server.address().port}`;
 const chrome = await launch();
 const P = await openPage(chrome.port);
-const logs = [];
+const logs = [], ytReq = [];   // ytReq = 유튜브로 나간 요청(시험은 막지만 몇 번 나가려 했는지 센다 — 누르기 전엔 0이어야)
 P.on("Runtime.consoleAPICalled", e => { if (e.type === "error") logs.push(e.args.map(a => a.value || a.description || "").join(" ")); });
 P.on("Runtime.exceptionThrown", e => logs.push("예외: " + ((e.exceptionDetails.exception || {}).description || e.exceptionDetails.text)));
 P.on("Fetch.requestPaused", e => {
   const u = e.request.url;
+  if (/youtube|youtu\.be|ytimg|googlevideo/.test(u)) ytReq.push(u);
   if (/supabase(\.min)?\.js/.test(u)) P.send("Fetch.fulfillRequest", { requestId: e.requestId, responseCode: 200, responseHeaders: [{ name: "content-type", value: "text/javascript" }], body: Buffer.from(FAKE).toString("base64") }).catch(() => {});
   else if (u.startsWith(BASE)) P.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
   else P.send("Fetch.failRequest", { requestId: e.requestId, errorReason: "BlockedByClient" }).catch(() => {});
@@ -862,6 +864,192 @@ await test(15, "🧊 3D 동작 보기(#3d) — 교과서에서 열기 · 그림 
   await sleep(300); ok((await st()).frames === s.frames, "카메라 화면에서 숨은 3D 가 계속 그림");
   await ev(`SQ3D.set({ play: false }), true`);
   await go("", { fresh: true });
+});
+await test(16, "▶ 앱 안 영상 재생 — 교과서 사진 위 · 장면 시점 · 출처 정확히 · 누른 뒤에만 · 재생기 하나 · 닫기 · Esc · 뒤로 · 화면 바꾸면 멈춤 · 자세 카드 · 영상 정리 · 320/1280", async () => {
+  await size(390, 844);
+  const BK = (ex, f) => "#book/" + encodeURIComponent(ex) + "/f/" + encodeURIComponent(f);
+  const pst = () => ev(`(() => { const d = document.getElementById('psplay'), F = [...document.querySelectorAll('iframe')].filter(f => /youtube/.test(f.src));
+    return { open: !!(d && d.open), modal: !!(d && d.open && d.matches(':modal')), n: document.querySelectorAll('dialog#psplay').length, fr: F.length, src: F[0] ? F[0].src : "", title: F[0] ? F[0].title : "",
+      allow: F[0] ? F[0].allow : "", tall: !!document.querySelector('.pp-frame.tall'), h: d ? d.querySelector('#psplay-h').textContent : "", sub: d ? d.querySelector('.pp-sub').textContent : "",
+      orig: d && d.querySelector('.pp-foot a') ? [d.querySelector('.pp-foot a').href, d.querySelector('.pp-foot a').target, d.querySelector('.pp-foot a').rel] : null,
+      marks: d ? [...d.querySelectorAll('.pp-marks [data-ppat]')].map(b => b.textContent.trim() + (b.getAttribute('aria-pressed') === 'true' ? "*" : "")) : [],
+      inDlg: !!(d && d.contains(document.activeElement)), act: document.activeElement ? (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent || "").trim() : "",
+      st: !!(history.state && history.state.psplay), hash: decodeURIComponent(location.hash), hl: history.length }; })()`);
+  const q = u => { const x = new URL(u); return { id: x.pathname.split("/").pop(), start: x.searchParams.get("start"), ps: x.searchParams.get("playsinline"), ap: x.searchParams.get("autoplay"), host: x.host }; };
+  const key = async k => { for (const type of ["keyDown", "keyUp"]) await P.send("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: k === "Escape" ? 27 : 0 }); };
+
+  /* 1) 교과서 — 사진 한 장 자세: 사진 위 ▶ (첫 화면 · 아래 고정 단추 위) · 누르기 전엔 iframe · 요청 없음 */
+  ytReq.length = 0;
+  await go(BK("런지", "백 런지"), { fresh: true });
+  let r = await ev(`(() => { const b = document.querySelector('.bk-mwrap .pp-on'), img = document.querySelector('.bk-mwrap img'), cta = document.querySelector('.bk-cta');
+    if (!b) return null; const x = b.getBoundingClientRect(), i = img.getBoundingClientRect(), c = cta.getBoundingClientRect();
+    return { txt: b.textContent.trim(), aria: b.getAttribute('aria-label'), onImg: x.left >= i.left && x.top >= i.top && x.right <= i.right && x.bottom <= i.bottom, vis: x.top >= 0 && x.bottom <= c.top, h: x.height, w: x.width,
+      fr: [...document.querySelectorAll('iframe')].filter(f => /youtube/.test(f.src)).length, out: document.querySelectorAll('.bk-page a[href*="youtu"]').length, more: document.querySelector('.bk-more').textContent }; })()`);
+  ok(r, "사진 위 ▶ 단추가 없음");
+  ok(/2:10/.test(r.txt) && /백 런지/.test(r.aria) && /2:10부터/.test(r.aria), "▶ 글 · 이름 " + JSON.stringify(r));
+  ok(r.onImg && r.vis, "▶ 가 사진 위 · 첫 화면(아래 고정 단추 위)에 안 보임 " + JSON.stringify(r));
+  ok(r.h >= 44, "▶ 손가락 44 아님 " + r.h);
+  ok(r.fr === 0 && ytReq.length === 0, `누르기 전에 iframe ${r.fr} · 유튜브 요청 ${ytReq.length}`);
+  ok(r.out === 0, "교과서에 밖으로 나가는 유튜브 링크가 남음");
+  ok(/시범 영상 2:10 — 이 앱에서 재생/.test(r.more), "더 보기의 시범 영상이 앱 안 재생 아님");
+  const hl0 = (await pst()).hl;
+  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(250);
+  let s = await pst(), u = q(s.src);
+  ok(s.open && s.modal && s.n === 1 && s.fr === 1, "재생기 하나가 안 열림 " + JSON.stringify(s));
+  ok(u.host === "www.youtube-nocookie.com" && u.id === "lunge000001" && u.start === "130" && u.ps === "1" && u.ap === "1", "주소 " + s.src);
+  ok(/autoplay/.test(s.allow) && /fullscreen/.test(s.allow) && /유튜브 영상/.test(s.title), "iframe allow · title " + JSON.stringify([s.allow, s.title]));
+  ok(/런지 · 백 런지/.test(s.h) && /코치A/.test(s.sub) && /2:10부터/.test(s.sub), "재생기 제목 · 출처 " + JSON.stringify([s.h, s.sub]));
+  ok(s.orig && s.orig[0] === "https://youtu.be/lunge000001?t=130" && s.orig[1] === "_blank" && /noopener/.test(s.orig[2]), "원본 유튜브 링크 " + JSON.stringify(s.orig));
+  ok(s.inDlg && s.st && s.hl === Math.min(50, hl0 + 1), "초점 · 뒤로 기록 한 칸 " + JSON.stringify([s.inDlg, s.st, s.hl, hl0]));   // 브라우저 방문 기록은 50 에서 멈춤
+  ok(s.hash === decodeURIComponent(BK("런지", "백 런지")), "주소가 바뀜 " + s.hash);
+  /* 다시 그려도(자료가 새로 와도) 재생기 · 영상 그대로 */
+  await ev(`PS_APP.render(), true`); await sleep(100);
+  s = await pst(); ok(s.open && s.fr === 1 && q(s.src).start === "130", "다시 그리면 재생기가 꺼짐");
+  /* ✕ 닫기 → iframe 지움 · 기록 한 칸 되돌림 · 같은 자리 · 연 단추로 초점 */
+  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  s = await pst();
+  ok(!s.open && s.fr === 0 && !s.st, "✕ 로 안 닫힘 · iframe 남음 " + JSON.stringify(s));
+  ok(s.hash === decodeURIComponent(BK("런지", "백 런지")) && await title() === "백 런지", "닫았더니 다른 쪽 " + s.hash);
+  ok(/백 런지 시범 영상/.test(s.act), "초점이 연 단추로 안 돌아옴 " + s.act);
+  /* 뒤로 → 재생기만 닫힘(쪽은 그대로) */
+  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(200);
+  ok((await pst()).open, "다시 안 열림");
+  await ev(`history.back(), true`); await sleep(400);
+  s = await pst(); ok(!s.open && s.fr === 0, "뒤로로 안 닫힘 " + JSON.stringify(s));
+  ok(s.hash === decodeURIComponent(BK("런지", "백 런지")) && await title() === "백 런지", "뒤로가 쪽까지 넘어감 " + s.hash);
+  /* Esc → 닫힘 */
+  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(200);
+  await key("Escape"); await sleep(300);
+  s = await pst(); ok(!s.open && s.fr === 0 && !s.st, "Esc 로 안 닫힘 " + JSON.stringify(s));
+  /* 바깥(배경) 누르기 → 닫힘 */
+  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(200);
+  await ev(`document.getElementById('psplay').dispatchEvent(new MouseEvent('click', { bubbles: true })), true`); await sleep(300);
+  ok(!(await pst()).open, "바깥 누르기로 안 닫힘");
+  /* 다른 화면으로 가면 멈춤 */
+  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(200);
+  await ev(`location.hash = "#today", true`); await sleep(400);
+  s = await pst(); ok(!s.open && s.fr === 0, "화면을 바꿔도 영상이 남음 " + JSON.stringify(s));
+  ok(await ev(`document.querySelector('#tabbar a.on').dataset.v`) === "today", "오늘 화면으로 안 감");
+
+  /* 2) 장면 여러 장 — 장면마다 그 시점 · 다른 출처 장면은 그 출처 영상 · 재생기 안 장면 칩으로 건너뛰기(iframe 하나 · 기록 안 늘어남) */
+  await go(BK("런지", "맨 아래 자세"));
+  r = await ev(`({ sc: [...document.querySelectorAll('.bk-media .scenes figure .pp-on')].map(b => b.textContent.trim()), txt: [...document.querySelectorAll('.bk-media .ends [data-psplay]')].map(b => b.textContent.trim()), fr: [...document.querySelectorAll('iframe')].filter(f => /youtube/.test(f.src)).length })`);
+  ok(JSON.stringify(r.sc) === JSON.stringify(["▶ 0:40", "▶ 1:05", "▶ 0:12", "▶ 처음"]), "장면 ▶ (시점 없는 장면은 처음부터) " + JSON.stringify(r.sc));
+  ok(r.txt.length === 3 && /0:12 영상/.test(r.txt[2]) && r.fr === 0, "장면 설명 줄 ▶ " + JSON.stringify(r));
+  await ev(`document.querySelectorAll('.bk-media .scenes figure .pp-on')[2].click(), true`); await sleep(250);
+  s = await pst(); u = q(s.src);
+  ok(u.id === "lungeShort3" && u.start === "12" && s.tall, "잘못된 예 = 코치C 쇼츠 0:12 (자세 영상으로 바꾸면 안 됨) " + JSON.stringify([s.src, s.tall]));
+  ok(/잘못된 예/.test(s.h) && /코치C/.test(s.sub), "장면 제목 · 출처 " + JSON.stringify([s.h, s.sub]));
+  ok(JSON.stringify(s.marks) === JSON.stringify(["시작 0:40", "맨 아래 1:05", "잘못된 예 0:12*", "옆에서 처음"]), "장면 칩 " + JSON.stringify(s.marks));
+  const hl1 = s.hl;
+  await ev(`document.querySelector('#psplay [data-ppat="1"]').focus(), document.querySelector('#psplay [data-ppat="1"]').click(), true`); await sleep(250);
+  s = await pst(); u = q(s.src);
+  ok(s.open && s.fr === 1 && s.n === 1 && u.id === "lunge000001" && u.start === "65", "칩으로 맨 아래 1:05 " + JSON.stringify(s));
+  ok(!s.tall && /맨 아래$/.test(s.h) && !/잘못된 예/.test(s.h) && /코치A/.test(s.sub) && !/코치C/.test(s.sub) && /1:05부터/.test(s.sub), "칩으로 바꾼 장면의 제목 · 코치 · 가로세로 " + JSON.stringify([s.h, s.sub, s.tall]));
+  ok(s.act === "맨 아래 1:05부터" && s.inDlg, "칩을 누른 뒤 초점이 그 칩에 없음 " + s.act);
+  ok(s.hl === hl1, "칩 누를 때마다 뒤로 기록이 늘어남 " + [hl1, s.hl]);
+  ok(s.marks[1].endsWith("*"), "고른 칩 표시 " + s.marks);
+  await ev(`document.querySelector('#psplay [data-ppat="2"]').click(), true`); await sleep(250);
+  s = await pst(); ok(q(s.src).id === "lungeShort3" && s.tall && /잘못된 예$/.test(s.h) && /코치C/.test(s.sub) && s.act === "잘못된 예 0:12부터", "코치A → 코치C 칩 " + JSON.stringify([s.h, s.sub, s.tall, s.act]));
+  await ev(`document.querySelector('#psplay [data-ppat="3"]').click(), true`); await sleep(250);
+  s = await pst(); ok(q(s.src).id === "lunge000001" && q(s.src).start === "0" && !s.tall && /처음부터/.test(s.sub) && s.act === "옆에서 처음부터", "시점 없는 장면 칩 = 처음부터 " + JSON.stringify([s.src, s.sub, s.act]));
+  /* 열린 채 다른 장면 단추(뒤 화면) → 같은 재생기에서 바뀜 — 재생기는 늘 하나 */
+  await ev(`PSPLAY.click(document.querySelectorAll('.bk-media .scenes figure .pp-on')[0]), true`); await sleep(200);
+  s = await pst(); ok(s.n === 1 && s.fr === 1 && q(s.src).start === "40" && s.hl === hl1, "재생기가 둘이 되거나 기록이 늘어남 " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  ok(!(await pst()).open, "닫힘");
+
+  /* 3) 출처 정확히 — 출처(코치B)의 영상 주소를 모르면 운동 첫 영상으로 메우지 않는다 · 출처가 없으면 운동 첫 영상(yt) */
+  await go(BK("런지", "걷는 런지"));
+  r = await ev(`({ n: document.querySelectorAll('.bk-page [data-psplay]').length, m: document.querySelector('.bk-media').textContent, more: document.querySelector('.bk-more').textContent })`);
+  ok(r.n === 0 && /아래 글로 읽어요/.test(r.m) && !/시범 영상/.test(r.more), "모르는 출처를 다른 영상으로 메움 " + JSON.stringify(r));
+  await go(BK("덤벨 로우", "원암 로우"));
+  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(250);
+  s = await pst(); u = q(s.src); ok(u.id === "rowvideo001" && u.start === "45", "출처 없는 자세 = 운동 첫 영상 0:45 " + s.src);
+  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+
+  /* 4) 자세 카드(운동 화면) — 시점 글이 앱 안 재생 단추 · 밖으로 나가는 링크 없음 */
+  await go("#ex/" + encodeURIComponent("런지") + "/f/" + encodeURIComponent("백 런지"));
+  r = await ev(`({ b: [...document.querySelectorAll('.form.focus [data-psplay]')].map(b => b.textContent.trim()), out: document.querySelectorAll('.forms a[href*="youtu"]').length })`);
+  ok(r.b.includes("▶ 2:10 영상") && r.out === 0, "자세 카드 ▶ " + JSON.stringify(r));
+  /* 시점 없는 자세 — 영상 id 만 맞으면 처음부터(교과서 사진 위 · 자세 카드) */
+  await go(BK("덤벨 컬", "스탠딩 컬"));
+  ok(await ev(`(document.querySelector('.bk-mwrap .pp-on') || {}).textContent`) === "▶ 시범 영상 처음", "시점 없는 자세 사진 위 ▶");
+  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(250);
+  s = await pst(); ok(q(s.src).id === "curlvideo01" && q(s.src).start === "0" && /처음부터/.test(s.sub) && s.orig[0] === "https://youtu.be/curlvideo01", "시점 없는 자세 = 처음부터 " + JSON.stringify([s.src, s.sub, s.orig]));
+  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  await go("#ex/" + encodeURIComponent("덤벨 컬") + "/f/" + encodeURIComponent("스탠딩 컬"));
+  ok(await ev(`[...document.querySelectorAll('.form.focus [data-psplay]')].map(b => b.textContent.trim()).includes("▶ 영상 처음")`), "시점 없는 자세 카드 ▶ 영상 처음");
+  await go("#ex/" + encodeURIComponent("런지") + "/f/" + encodeURIComponent("백 런지"));
+  await ev(`[...document.querySelectorAll('.form.focus [data-psplay]')].find(b => /2:10/.test(b.textContent)).click(), true`); await sleep(250);
+  s = await pst(); ok(s.open && q(s.src).start === "130", "자세 카드에서 재생 " + s.src);
+  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+
+  /* 5) 영상 정리 — 카드 ▶ 재생(주소 모르는 코치B 는 단추 없음) · 영상 자세히 ▶ 이 앱에서 재생 + 유튜브 ↗ */
+  await go("#ex/" + encodeURIComponent("런지"));
+  await ev(`(document.querySelector('[data-extab="vid"]') || {}).click && document.querySelector('[data-extab="vid"]').click(), true`); await sleep(200);
+  r = await ev(`[...document.querySelectorAll('.vcard')].map(c => [c.querySelector('.vch').textContent, !!c.querySelector('[data-psplay]'), c.querySelectorAll('a[href*="youtu"]').length])`);
+  ok(r.length === 3 && r.every(x => /코치B/.test(x[0]) ? !x[1] : x[1]) && r.every(x => !x[2]), "영상 정리 ▶ " + JSON.stringify(r));
+  await ev(`[...document.querySelectorAll('.vcard')].find(c => /코치C/.test(c.querySelector('.vch').textContent)).querySelector('[data-psplay]').click(), true`); await sleep(250);
+  s = await pst(); u = q(s.src); ok(u.id === "lungeShort3" && u.start === "0" && s.tall && /처음부터/.test(s.sub), "영상 정리 재생 " + JSON.stringify([s.src, s.sub]));
+  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  await go("#ex/" + encodeURIComponent("런지") + "/v/lunge000001");
+  r = await ev(`({ p: !!document.querySelector('.btn.primary[data-psplay]'), y: (document.querySelector('a.btn[href^="https://youtu.be/lunge000001"]') || {}).target })`);
+  ok(r.p && r.y === "_blank", "영상 자세히 단추 " + JSON.stringify(r));
+  await ev(`document.querySelector('.btn.primary[data-psplay]').click(), true`); await sleep(250);
+  s = await pst(); ok(q(s.src).id === "lunge000001" && q(s.src).start === "0", "영상 자세히 재생 " + s.src);
+  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+
+  /* 6) 운동 정보 글 — 원본(x.src 유튜브)은 ▶ 앱 안 재생 + 원본 보기 ↗ 그대로 · 본문 유튜브 링크(youtu.be ?t= · watch · shorts)만 같은 재생기 · 가짜 도메인 · 짧은 id · 일반 링크는 그대로 */
+  await go("#info/" + encodeURIComponent("요약 - 코치A 런지"));
+  await waitFor(`document.querySelectorAll('.md a').length >= 6`, 6000, "정보 글 본문");
+  r = await ev(`({ src: !!document.querySelector('main [data-psplay][data-url]'), orig: (([...document.querySelectorAll('main a')].find(a => a.textContent === "원본 보기 ↗") || {}).href) || "",
+    yt: [...document.querySelectorAll('.md a')].map(a => [a.textContent, a.hasAttribute('data-ytu'), a.target]) })`);
+  ok(r.src && r.orig === "https://www.youtube.com/watch?v=lunge000001&t=75s", "정보 원본 ▶ · 원본 링크 " + JSON.stringify(r));
+  ok(JSON.stringify(r.yt) === JSON.stringify([["시범 1:30", true, "_blank"], ["처음부터", true, "_blank"], ["쇼츠", true, "_blank"], ["가짜", false, "_blank"], ["짧은 id", false, "_blank"], ["일반 글", false, "_blank"]]), "본문 링크 고르기 " + JSON.stringify(r.yt));
+  await ev(`document.querySelector('main [data-psplay][data-url]').click(), true`); await sleep(250);
+  s = await pst(); u = q(s.src); ok(u.id === "lunge000001" && u.start === "75" && /요약 - 코치A 런지/.test(s.h), "정보 원본 재생 " + JSON.stringify([s.src, s.h]));
+  await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  ok(/원본 영상/.test((await pst()).act), "정보 원본 닫으면 초점 돌아옴");
+  for (const [lab, id, st, tall] of [["시범 1:30", "lungeShort3", "90", false], ["처음부터", "lunge000001", "0", false], ["쇼츠", "lungeShort3", "0", true]]) {
+    await ev(`[...document.querySelectorAll('.md a')].find(a => a.textContent === ${JSON.stringify(lab)}).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })), true`); await sleep(250);
+    s = await pst(); u = q(s.src); ok(s.open && u.id === id && u.start === st && s.tall === tall && /요약 - 코치A 런지/.test(s.sub), `본문 「${lab}」 ` + JSON.stringify([s.src, s.sub, s.tall]));
+    await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  }
+  /* 가짜 도메인 · 일반 링크 · ⌘클릭은 재생기 안 열고 원래대로(시험에선 새 창 막음) */
+  r = await ev(`(() => { const o = window.open; let n = 0; window.open = () => { n++; return null; };
+    const out = ["가짜", "일반 글"].map(lab => { const a = [...document.querySelectorAll('.md a')].find(a => a.textContent === lab), ev = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      a.addEventListener('click', e => e.preventDefault(), { once: true }); a.dispatchEvent(ev); return !!(document.getElementById('psplay') || {}).open; });
+    const a = [...document.querySelectorAll('.md a')].find(a => a.textContent === "처음부터"), ev = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true });
+    a.addEventListener('click', e => e.preventDefault(), { once: true }); a.dispatchEvent(ev); out.push(!!(document.getElementById('psplay') || {}).open);
+    window.open = o; return out; })()`);
+  ok(JSON.stringify(r) === "[false,false,false]", "유튜브 아닌 링크 · ⌘클릭이 재생기를 엶 " + JSON.stringify(r));
+  ok(JSON.stringify(await ev(`["https://youtu.be/lungeShort3?t=1m30s", "https://www.youtube.com/watch?v=lunge000001#t=45", "https://www.youtube-nocookie.com/embed/lunge000001?start=12", "https://youtube.com.evil.example/watch?v=lunge000001", "https://youtu.be/lunge0000012", "javascript:alert(1)", "https://www.youtube.com/watch?v=lunge00000%22"].map(u => (p => p ? p.id + "@" + p.t : null)(PS_APP.ytParse(u)))`))
+    === JSON.stringify(["lungeShort3@90", "lunge000001@45", "lunge000001@12", null, null, null, null]), "유튜브 주소 읽기(도메인 · id 엄격)");
+
+  /* 7) 폰 320 · 맥 1280 — 재생기가 화면 안 · 16:9 · 닫기 44 · 가로 넘침 없음 */
+  for (const [w, h] of [[320, 640], [1280, 900]]) {
+    await size(w, h); await go(BK("런지", "백 런지"));
+    await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(300);
+    r = await ev(`(() => { const d = document.getElementById('psplay').getBoundingClientRect(), f = document.querySelector('.pp-frame iframe').getBoundingClientRect(), x = document.querySelector('#psplay [data-ppclose]').getBoundingClientRect(), a = document.querySelector('.pp-foot a').getBoundingClientRect();
+      return { d: [d.left, d.right, d.top, d.bottom, d.width], ratio: f.width / f.height, x: x.height, xin: x.right <= innerWidth && x.top >= 0, ain: a.bottom <= innerHeight + 1, iw: innerWidth, ih: innerHeight, sw: document.documentElement.scrollWidth }; })()`);
+    ok(r.d[0] >= 0 && r.d[1] <= r.iw && r.d[2] >= 0 && r.d[3] <= r.ih + 1, `${w}: 재생기가 화면 밖 ${JSON.stringify(r)}`);
+    ok(Math.abs(r.ratio - 16 / 9) < 0.05, `${w}: 16:9 아님 ${r.ratio}`);
+    ok(r.x >= 44 && r.xin && r.ain, `${w}: 닫기 · 원본 링크 ${JSON.stringify(r)}`);
+    ok(w < 1000 || r.d[4] <= 960, `${w}: 너무 넓음 ${r.d[4]}`);
+    ok(r.sw <= r.iw, `${w}: 가로 넘침 ${r.sw}`);
+    await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+    /* 세로(쇼츠) 영상도 화면 안 — 320 에서 넘치지 않게 */
+    await go(BK("런지", "맨 아래 자세"));
+    await ev(`document.querySelectorAll('.bk-media .scenes figure .pp-on')[2].click(), true`); await sleep(300);
+    r = await ev(`(() => { const d = document.getElementById('psplay'), b = d.getBoundingClientRect(), f = d.querySelector('.pp-frame.tall').getBoundingClientRect();
+      return { d: [b.left, b.right, b.top, b.bottom], f: [f.left, f.right, f.width, f.height], dw: d.clientWidth, sw: d.scrollWidth, iw: innerWidth, ih: innerHeight, dsw: document.documentElement.scrollWidth }; })()`);
+    ok(r.f[0] >= r.d[0] - 0.5 && r.f[1] <= r.d[1] + 0.5 && r.sw <= r.dw + 1 && r.d[0] >= 0 && r.d[1] <= r.iw && r.dsw <= r.iw && Math.abs(r.f[2] / r.f[3] - 9 / 16) < 0.05, `${w}: 세로 영상 넘침 ${JSON.stringify(r)}`);
+    await ev(`document.querySelector('#psplay [data-ppclose]').click(), true`); await sleep(300);
+  }
+  await size(390, 844);
+  ok(await ev(`window.__gum`) === 0, "카메라를 열려고 함");
+  ok(!Object.keys(await fdb()).some(k => /yt|play|video|영상/i.test(k)), "재생이 서버에 뭔가 저장함");
 });
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");

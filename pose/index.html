@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "494cdf9104"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit"], only: {"px.edit": {app: "pose"}}};</script>
-<script src="../shim.js?v=494cdf9104"></script>
+<script>window.BRAINY_VERSION = "3f4fe0a8d0"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit"], only: {"px.edit": {app: "pose"}}};</script>
+<script src="../shim.js?v=3f4fe0a8d0"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1223,6 +1223,37 @@ body[data-view="book"] .wrap{max-width:1120px}
 .bk-media .scenes .noimg{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:12px;padding:8px;text-align:center}
 .bk-media .ends{margin:0;padding:12px 16px 14px 34px}
 .bk-media .noph{padding:16px}
+/* ▶ 앱 안 영상 재생 (pose-play.js · 2026-12-24) — 사진 위 알약 단추 · 글 사이 시점 단추 · 재생기 하나(<dialog>) */
+.bk-mwrap{position:relative}
+.pp-on{position:absolute;left:10px;top:10px;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border:0;border-radius:999px;background:rgba(0,0,0,.74);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pp-on:hover{background:rgba(0,0,0,.88)}
+.bk-media .scenes .pp-on{left:8px;top:8px;min-height:40px;padding:6px 12px;font-size:13px}
+@media (pointer:coarse){.bk-media .scenes .pp-on{min-height:44px}}
+.form .scenes .pp-on{left:6px;top:6px;min-height:36px;padding:4px 10px;font-size:12px}
+@media (pointer:coarse){.form .scenes .pp-on{min-height:44px}}
+.bk-play{padding:12px 16px 0}.bk-play:last-child{padding-bottom:14px}
+.pp-link{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:inherit;font:inherit;cursor:pointer;vertical-align:middle}
+@media (pointer:coarse){.pp-link{min-height:44px}}
+.vlinks .pp-chip{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;color:inherit;background:var(--surface-2);min-height:32px;display:inline-flex;align-items:center;cursor:pointer}
+@media (pointer:coarse){.vlinks .pp-chip{min-height:44px}}
+.bk-more button.lk.pp-lk{width:100%;background:none;border:0;border-top:1px solid var(--line);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.pp-on:focus-visible,.pp-link:focus-visible,.pp-chip:focus-visible,.pp-lk:focus-visible,dialog.pp .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+dialog.pp{width:min(960px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);margin:auto;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+dialog.pp::backdrop{background:rgba(0,0,0,.72)}
+dialog.pp[open]:not(:modal){position:fixed;inset:0;z-index:50}
+.pp-head{display:flex;align-items:flex-start;gap:10px;padding:12px 12px 10px 16px}
+.pp-t{flex:1;min-width:0}.pp-t h2{margin:0;font-size:16px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.pp-sub{margin:2px 0 0;color:var(--muted)}
+dialog.pp .pp-x{flex:none;min-height:44px}
+.pp-frame{position:relative;background:#000;aspect-ratio:16/9;width:100%}
+.pp-frame.tall{aspect-ratio:9/16;width:min(100%,calc(min(62dvh,620px) * 9 / 16));height:auto;margin:0 auto}
+.pp-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pp-marks{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 0}.pp-marks:empty{display:none}
+.pp-marks .btn{min-height:40px}.pp-marks .btn.on{border-color:var(--accent);color:var(--accent-ink);background:var(--accent)}
+@media (pointer:coarse){.pp-marks .btn{min-height:44px}}
+.pp-foot{margin:0;padding:10px 16px 14px;color:var(--muted)}
+.pp-foot a{display:inline-flex;align-items:center;min-height:32px}
+@media (max-width:600px){dialog.pp{width:100vw;max-height:100dvh;border-radius:14px 14px 0 0;margin:auto 0 0}}
 .bk-read h2,.bk-more h2{margin-bottom:8px}
 .bk-read .coach{margin-top:0}
 .bk-more .lk{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 2px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
@@ -3170,7 +3201,7 @@ function toast(msg, undo){   // undo = 「되돌리기」 누르면 부를 함�
 function inline(s){
   return esc(s).replace(/!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g, (m, f) => imgOf(f) ? `<img src="${esc(imgOf(f))}" alt="${f}" data-zoom loading="lazy">` : "")
     .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (m, n, lab) => wikiA(n.trim(), lab || n.trim()))
-    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (m, lab, u) => `<a href="${u}" target="_blank" rel="noopener"${ytParse(u) ? " data-ytu" : ""}>${lab}</a>`)
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 function md(src){
@@ -3266,7 +3297,7 @@ function renderInfo(id){
       <div class="fhead" style="margin-top:4px"><h3 style="font-size:20px">${esc(iname(x))}</h3><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div>
       <p style="margin-top:4px"><span class="pill">${esc(igroup(x))}${x.sub ? " · " + esc(x.sub) : ""}</span> <span class="pill">${esc(x.page || "글")}</span></p>
       ${x.tldr ? `<p class="muted" style="margin-top:8px">${inline(x.tldr)}</p>` : ""}
-      ${x.src ? `<p class="small" style="margin-top:6px"><a href="${esc(x.src)}" target="_blank" rel="noopener">원본 보기 ↗</a></p>` : ""}
+      ${x.src ? `<p class="small" style="margin-top:6px">${ytParse(x.src) ? playBtn("btn primary sm", "▶ 원본 영상 이 앱에서 재생", `${iname(x)} 원본 영상을 이 앱에서 재생`, { url: x.src, title: iname(x), sub: "정보 정리 원본" }) + " " : ""}<a href="${esc(x.src)}" target="_blank" rel="noopener">원본 보기 ↗</a></p>` : ""}
       ${x.tldr ? `<div class="btns" style="margin-top:6px">${LN.btn({ t: iname(x), flow: String(x.tldr).replace(/\*\*|`/g, ""), src: "정보 정리 · " + iname(x), why: "운동할 때 이 원리가 바로 떠오르게", ask: "「" + iname(x) + "」 요지를 내 말로 설명해 봐" }, "📒 요약을 학습 노트로")}</div>` : ""}
       ${E.length ? `<p class="small muted" style="margin:10px 0 4px">이 글과 이어진 운동 ${E.length}</p><div class="btns" style="margin-top:0">${E.slice(0, 12).map(n => `<a class="btn sm" href="#ex/${encodeURIComponent(n)}">${esc(n)}</a>`).join("")}${E.length > 12 ? `<span class="small muted">외 ${E.length - 12}</span>` : ""}</div>` : ""}</section>
     <section class="card md" data-learnpick data-learntitle="${esc(iname(x))}" data-learnsrc="${esc("정보 정리 · " + iname(x))}">${typeof b === "string" && b ? LN.HINT.replace("<p ", '<p style="margin:0 0 8px" ') : ""}${b === undefined || b === "" ? `<p class="muted">본문을 불러오는 중이에요…</p>` : b === null ? `<p class="muted">본문을 못 불러왔어요. 맥 동기화가 아직 안 올렸거나 연결이 끊겼어요.</p>` : mdSecs(b)}
@@ -3757,17 +3788,17 @@ function hiddenCard(L, title){
 /* 한 자세 = 장면 여러 개 (2026-12-08 「같은 자세라도 시작과 끝을 나눠놨는데 … 오류 다 지워」 → 2026-12-11 「굳이 한자세를 여러 파트로 나누는게 비효율적이야. 예르들면 덤벨로우」)
    맥 동기화가 f.scenes [{lab, img, t, pt, a:{관절: 각도}, vid, main}] 로 묶어 준다 — 세팅 · 늘린 끝 · 당긴 끝 · 잘못된 예 · 다른 코치의 같은 동작. main = 카메라 판정 장면(본 칸) */
 const scenesOf = f => (f && f.scenes) || [];
-const tAt = (e, f, t) => t && (f.vid || e.yt) ? (() => { const [m, s] = String(t).split(":").map(Number); return `https://youtu.be/${f.vid || e.yt}?t=${m * 60 + s}`; })() : "";
+/* 시범 영상 시점은 앱 안 재생 단추로 — 어느 영상인지(장면 vid → 출처 → 자세 vid …)와 재생기는 pose-play.js (2026-12-24) */
 function scenesHtml(e, f){
   const S = scenesOf(f);
-  const fig = (x, i) => `<figure>${imgOf(x.img) ? `<img src="${esc(imgOf(x.img))}" alt="${esc(f["이름"])} ${esc(x.lab)} 시범 장면" data-zoom loading="lazy">` : `<div class="noimg">${esc(x.lab)} — 사진 없음</div>`}<figcaption><b class="num">${i + 1}/${S.length}</b> ${esc(x.lab)}${x.main ? " · 판정" : ""}</figcaption></figure>`;
+  const fig = (x, i) => `<figure>${imgOf(x.img) ? `<img src="${esc(imgOf(x.img))}" alt="${esc(f["이름"])} ${esc(x.lab)} 시범 장면" data-zoom loading="lazy">` : `<div class="noimg">${esc(x.lab)} — 사진 없음</div>`}<figcaption><b class="num">${i + 1}/${S.length}</b> ${esc(x.lab)}${x.main ? " · 판정" : ""}</figcaption>${formPlayBtn(e, f, i, "pp-on", "▶")}</figure>`;
   return `<div class="scenes${S.length > 2 ? " many" : ""}" tabindex="0" aria-label="${esc(f["이름"])} 장면 ${S.length}장${S.length > 2 ? " — 옆으로 밀어 보기" : ""}">${S.map(fig).join("")}</div>`;
 }
 function sceneText(e, f){
   const S = scenesOf(f); if (S.length < 2) return "";
-  return `<ol class="ends small">${S.map(x => { const A = Object.entries(x.a || {}).filter(([, v]) => typeof v === "number");
-      const words = x.main ? [] : A.map(([k, v]) => (angWord(k, v) || [])[0]).filter(Boolean), bits = (x.main ? [] : [x.pt]).concat(words).filter(Boolean), at = tAt(e, { vid: x.vid }, x.t);
-      return `<li><b>${esc(x.lab || "이 장면")}</b>${x.main ? " — 카메라가 이 장면으로 판정해요" : bits.length ? " — " + bits.map(esc).join(" · ") : ""}${x.t ? ` · ${at ? `<a href="${esc(at)}" target="_blank" rel="noopener">${esc(x.t)} 영상</a>` : esc(x.t)}` : ""}${!x.main && A.length ? `<details class="muted"><summary style="cursor:pointer">숫자로 보기</summary>${A.map(([k, v]) => esc(k) + " " + v + "°").join(" · ")}</details>` : ""}</li>`; }).join("")}</ol>`;
+  return `<ol class="ends small">${S.map((x, i) => { const A = Object.entries(x.a || {}).filter(([, v]) => typeof v === "number");
+      const words = x.main ? [] : A.map(([k, v]) => (angWord(k, v) || [])[0]).filter(Boolean), bits = (x.main ? [] : [x.pt]).concat(words).filter(Boolean);
+      return `<li><b>${esc(x.lab || "이 장면")}</b>${x.main ? " — 카메라가 이 장면으로 판정해요" : bits.length ? " — " + bits.map(esc).join(" · ") : ""}${x.t ? " · " + timeBit(e, f, i, x.t, "영상") : ""}${!x.main && A.length ? `<details class="muted"><summary style="cursor:pointer">숫자로 보기</summary>${A.map(([k, v]) => esc(k) + " " + v + "°").join(" · ")}</details>` : ""}</li>`; }).join("")}</ol>`;
 }
 /* 판정 원리 그림 — 무릎 기준이 있는 자세만, 「자세 · 기준 각도」 칸 아래 넓게 한 장(카드 3칸 폭에선 너무 작아서). 자세 단추로 기준을 바꾼다.
    그림은 pose/gauge.html(Anatomy kit 로 만든 한 장 · 다시 만들기 tools/anatomy/pose-gauge.mjs). 기준 각도 · 맞음/거의 폭은 judge 와 같은 값을 주소로 넘긴다
@@ -3796,13 +3827,13 @@ function formLearn(e, f){
   return LN.btn({ t, flow, src: "자세 카드 · " + t, why: "운동할 때 이 자세를 몸이 먼저 기억하게", ask: "「" + t + "」 자세를 몸 모양으로 설명해 봐" }, "📒 학습 노트로");
 }
 function formCard(e, f, o){   // o.ex = 운동 이름도 보인다(★ 내 자세 목록)
-  const im = imgOf(f["사진"]), at = tAt(e, f, f["시점"]), many = scenesOf(f).length > 1, ff = isFF(e.name, f["이름"]);
+  const im = imgOf(f["사진"]), many = scenesOf(f).length > 1, ff = isFF(e.name, f["이름"]);
   return `<div class="form${scenesOf(f).length > 2 ? " wide" : ""}" id="f-${WT.hid(e.name + "|" + f["이름"])}">${many ? scenesHtml(e, f) : im ? `<img src="${esc(im)}" alt="${esc(f["이름"])} 시범 장면" data-zoom loading="lazy">` : ""}<div class="in">${im || many ? "" : `<p class="small muted">아직 사진이 없어요 — 아래 설명으로 봐요.</p>`}
     <div class="fhead"><h3>${esc(f["이름"])} ${f["형"] ? `<span class="pill">${esc(f["형"])}</span>` : ""}</h3><button type="button" class="star ${ff ? "on" : ""}" data-ffav="${esc(fkey(e.name, f["이름"]))}" aria-pressed="${ff}" aria-label="${esc(f["이름"])} 자세 즐겨찾기" title="내 자세">${ff ? "★" : "☆"}</button></div>
     ${o && o.ex ? `<p class="small" style="margin-top:-4px"><a href="#ex/${encodeURIComponent(e.name)}">${esc(e.name)}</a> <span class="muted">· ${esc(partLab(e))}</span></p>` : ""}
     ${sceneText(e, f)}
     ${coachHtml(e, f)}
-    <p class="small muted">${esc((s0 => s0 ? vtitle(s0) : f.src || "")((e.srcs || []).find(s => s.raw === f.src)))}${(f.srcs || []).length > 1 ? ` 외 ${f.srcs.length - 1}편` : ""}${f["시점"] ? " · " + (at ? `<a href="${esc(at)}" target="_blank" rel="noopener">${esc(f["시점"])} 영상</a>` : esc(f["시점"])) : ""}</p>
+    <p class="small muted">${esc((s0 => s0 ? vtitle(s0) : f.src || "")((e.srcs || []).find(s => s.raw === f.src)))}${(f.srcs || []).length > 1 ? ` 외 ${f.srcs.length - 1}편` : ""}${f["시점"] ? " · " + timeBit(e, f, null, f["시점"], "영상") : (b => b ? " · " + b : "")(formPlayBtn(e, f, null, "pp-link", "▶ 영상"))}</p>
     <div class="btns" style="margin-top:auto;padding-top:6px"><a class="btn primary sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}">◉ 이 자세로 카메라</a>
       <button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}">＋ 오늘에</button>${formLearn(e, f)}<span class="sp"></span><button type="button" class="hidbtn" data-hide="f:${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 자세 숨기기">숨기기</button></div></div></div>`;
 }
@@ -3842,7 +3873,7 @@ function vidCard(e, s, i){
       <h3><a href="#ex/${encodeURIComponent(e.name)}/v/${encodeURIComponent(vkey(s))}" style="color:inherit;text-decoration:none">${esc(vtitle(s))}</a></h3>
       ${s.tldr ? `<p class="vtl">${inline(s.tldr)}</p>` : ""}
       ${P.length ? `<ul class="vpts">${P.map(x => `<li>${inline(x)}</li>`).join("")}</ul>` : !s.tldr ? `<p class="small muted">아직 정리한 말이 없어요.</p>` : ""}
-      <div class="vlinks">${F.map(f => `<a href="#ex/${encodeURIComponent(e.name)}/f/${encodeURIComponent(f["이름"])}">자세 · ${esc(f["이름"])}</a>`).join("")}${sum ? `<a href="#info/${encodeURIComponent(sum.id)}">📚 볼트 요약 글</a>` : ""}${s.vid ? `<a href="https://youtu.be/${esc(s.vid)}" target="_blank" rel="noopener">▶ 유튜브</a>` : ""}</div></div></div>
+      <div class="vlinks">${F.map(f => `<a href="#ex/${encodeURIComponent(e.name)}/f/${encodeURIComponent(f["이름"])}">자세 · ${esc(f["이름"])}</a>`).join("")}${sum ? `<a href="#info/${encodeURIComponent(sum.id)}">📚 볼트 요약 글</a>` : ""}${srcPlayBtn(e, s, "pp-chip", "▶ 재생")}</div></div></div>
     <details class="vmenu"><summary aria-label="${esc(vtitle(s))} 순서 · 지우기">⋯</summary><div>
       ${i ? `<button type="button" data-vmove="top|${esc(s.raw)}">⤒ 1순위로</button><button type="button" data-vmove="up|${esc(s.raw)}">↑ 한 칸 위</button>` : ""}<button type="button" data-vmove="down|${esc(s.raw)}">↓ 한 칸 아래</button><button type="button" data-vmove="bottom|${esc(s.raw)}">⤓ 맨 아래로</button>
       <button type="button" class="del" data-vhide="${esc(s.raw)}">지우기</button></div></details></div>`;
@@ -3863,13 +3894,13 @@ function renderVid(name, key){
   return `<section class="card"><p class="small" style="margin:0"><a href="#ex/${encodeURIComponent(e.name)}">← ${esc(e.name)} · 영상 ${V.length}</a></p>
       <p class="vch" style="margin-top:8px">${s.hw ? `<span class="hw">★ 황철순</span> ` : ""}${esc(s.ch || "")}${gone ? " · 지운 영상" : i >= 0 ? ` · <b>${i + 1}순위</b>` : ""}</p>
       <h3 style="font-size:20px;margin-top:2px">${esc(vtitle(s))}</h3><p class="small muted">${esc([mmss(s.sec), shortOf(s) ? "쇼츠" : ""].filter(Boolean).join(" · "))}</p>
-      <div class="btns">${s.vid ? `<a class="btn sm" href="https://youtu.be/${esc(s.vid)}" target="_blank" rel="noopener">▶ 유튜브</a>` : ""}
+      <div class="btns">${srcPlayBtn(e, s, "btn primary sm", "▶ 이 앱에서 재생")}${ytOk(s.vid) ? `<a class="btn sm" href="${esc(ytWatch(s.vid))}" target="_blank" rel="noopener">유튜브 ↗</a>` : ""}
         ${gone ? `<button type="button" class="btn sm" data-vunhide="${esc(s.raw)}">↺ 되살리기</button>` : `${i > 0 ? `<button type="button" class="btn sm" data-vmove="top|${esc(s.raw)}">⤒ 1순위로</button><button type="button" class="btn sm" data-vmove="up|${esc(s.raw)}" aria-label="한 칸 위">↑</button>` : ""}${i < V.length - 1 ? `<button type="button" class="btn sm" data-vmove="down|${esc(s.raw)}" aria-label="한 칸 아래">↓</button>` : ""}<span class="sp"></span><button type="button" class="hidbtn" data-vhide="${esc(s.raw)}">지우기</button>`}</div>
       ${s.tldr ? `<p style="margin-top:10px">${inline(s.tldr)}</p>` : ""}</section>
     ${P.length ? `<section class="card"><h2>이 영상의 핵심</h2><ul class="how">${P.map(x => `<li>${inline(x)}</li>`).join("")}</ul></section>` : ""}
     ${F.length ? `<section class="card"><h2>이 영상의 자세 · ${F.length}</h2><div class="forms">${F.map(f => formCard(e, f)).join("")}</div></section>` : ""}
     ${(s.said || []).length ? `<section class="card"><h2>위키에 정리된 말</h2><p class="small muted" style="margin:-4px 0 6px">⚡ = 다른 코치와 다른 말</p><ul class="how">${s.said.map(x => `<li>${inline(x)}</li>`).join("")}</ul></section>` : ""}
-    ${!P.length && !F.length && !(s.said || []).length ? `<section class="card"><p class="small muted">이 영상에서 따로 정리한 자세가 없어요 — 유튜브로 보고, 필요 없으면 지워요.</p></section>` : ""}
+    ${!P.length && !F.length && !(s.said || []).length ? `<section class="card"><p class="small muted">이 영상에서 따로 정리한 자세가 없어요 — 위 ▶ 로 보고, 필요 없으면 지워요.</p></section>` : ""}
     <p class="small muted" style="margin:0 4px">정본: ${infoOf("요약 - " + s.raw) ? `<a href="#info/${encodeURIComponent("요약 - " + s.raw)}">📚 볼트 위키 요약 글</a>` : `볼트 위키 「신체/요약 - ${esc(s.raw)}」`}</p>`;
 }
 
@@ -3936,10 +3967,11 @@ function bookToc(P, i){
 }
 function bookPage(P, i){
   const { e, f, p, sb } = P[i], prev = P[i - 1], next = P[i + 1], n = f["이름"], ff = isFF(e.name, n), R = recOf(e.name, n);
-  const im = imgOf(f["사진"]), many = scenesOf(f).length > 1, at = tAt(e, f, f["시점"]), s0 = (e.srcs || []).find(s => s.raw === f.src);
+  const im = imgOf(f["사진"]), many = scenesOf(f).length > 1, play = formPlayBtn(e, f, null, "pp-on pp-main"), scPlay = many && scenesOf(f).some((x, k) => formPlayBtn(e, f, k));
   const L = infos().filter(x => (x.ex || []).includes(e.name)).sort((a, b) => (isIF(b.id) - isIF(a.id)) || (isVidInfo(a) - isVidInfo(b))).slice(0, 3);
   const today = inToday(rowKey(e.name, n));
-  const media = many ? scenesHtml(e, f) + sceneText(e, f) : im ? `<img class="bk-img" src="${esc(im)}" alt="${esc(n)} 시범 장면" data-zoom>` : `<p class="small muted noph">아직 사진이 없어요 — ${f["시점"] && at ? "아래 글과 더 보기의 시범 영상으로 봐요" : "아래 글로 읽어요"}.</p>`;
+  /* ▶ 시범 영상은 사진 위에 — 첫 화면에서 사진과 같이 보이게. 장면이 여럿이면 장면마다 그 시점 */
+  const media = many ? scenesHtml(e, f) + (scPlay || !play ? "" : `<div class="bk-play">${formPlayBtn(e, f, null, "btn primary")}</div>`) + sceneText(e, f) : im ? `<div class="bk-mwrap"><img class="bk-img" src="${esc(im)}" alt="${esc(n)} 시범 장면" data-zoom>${play}</div>` : `<p class="small muted noph">아직 사진이 없어요 — ${play ? "시범 영상으로 봐요" : "아래 글로 읽어요"}.</p>${play ? `<div class="bk-play">${formPlayBtn(e, f, null, "btn primary")}</div>` : ""}`;
   const link = (h, t, s, ext) => `<a class="lk" href="${esc(h)}"${ext ? ' target="_blank" rel="noopener"' : ""}><span>${t}${s ? `<br><small>${s}</small>` : ""}</span></a>`;
   const side = (x, cls, lab) => x ? `<a class="${cls}" href="${bookHref(x.e, x.f)}"><small>${lab}</small><b>${esc(x.f["이름"])}</b>${x.e !== P[i].e ? `<small>${esc(x.e.name)}</small>` : ""}</a>` : "<span></span>";
   return `<section class="card bk-head"><div class="bk-hrow"><p class="bk-crumb small">${esc(p)}${sb ? " · " + esc(sb) : ""} › <a href="#ex/${encodeURIComponent(e.name)}">${esc(e.name)}</a></p>${BK3D}</div>
@@ -3949,7 +3981,7 @@ function bookPage(P, i){
     <section class="card bk-read" data-learnpick data-learntitle="${esc(e.name + " " + n)}" data-learnsrc="${esc("교과서 · " + e.name + " " + n)}"><h2>읽고 따라 하기</h2>${LN.HINT.replace("<p ", '<p style="margin:0 0 8px" ')}${descHtml(e, f, true)}</section>
     <section class="card bk-more"><h2>더 보기</h2>
       ${link(`#log/${encodeURIComponent(e.name)}`, "내 기록", esc(recLine(R)))}
-      ${f["시점"] && at ? link(at, `▶ 시범 영상 ${esc(f["시점"])}`, esc(s0 ? vtitle(s0) : f.src || ""), true) : ""}
+      ${(p => p ? playBtn("lk pp-lk", `<span>▶ 시범 영상${p.t != null ? " " + ytClock(p.t) : ""} — 이 앱에서 재생${p.sub ? `<br><small>${esc(p.sub)}</small>` : ""}</span>`, `${p.title} 시범 영상 ${p.t != null ? ytClock(p.t) + "부터" : "처음부터"} 이 앱에서 재생`, { ex: e.name, form: n }) : "")(playOfForm(e, f))}
       ${link(`#ex/${encodeURIComponent(e.name)}`, `${esc(e.name)} 운동 전체`, `자세 ${vforms(e).length}개 · 영상 정리 · 위키 본문`)}
       ${L.map(x => link(`#info/${encodeURIComponent(x.id)}`, `📚 ${esc(iname(x))}`, esc(x.page || "글"))).join("")}
       ${(b => b ? `<div class="btns">${b}</div>` : "")(formLearn(e, f))}</section>
@@ -4048,6 +4080,10 @@ document.addEventListener("submit", ev => {
 document.addEventListener("click", ev => {
   const t = ev.target;
   if (t.closest && route().v === "go" && goClick(t)) return;   // 🔢 카운팅 화면 단추 (pose-go.js)
+  const pp = t.closest && t.closest("[data-psplay]");
+  if (pp) { ev.preventDefault(); PSPLAY.click(pp); return; }   // ▶ 앱 안 영상 재생 (pose-play.js)
+  const ya = t.closest && t.closest("a[data-ytu]");
+  if (ya) { const r0 = route(), x0 = r0.v === "info" && r0.id ? infoOf(r0.id) : null; if (PSPLAY.link(ya, ev, "", x0 ? iname(x0) : "")) return; }   // 위키 본문의 유튜브 링크 → 같은 재생기 (아니면 원래대로 새 탭)
   const z = t.closest && t.closest("[data-zoom]");
   if (z) { const d = document.createElement("div"); d.id = "zoom"; d.innerHTML = `<img src="${esc(z.src)}" alt="${esc(z.alt)}">`; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); return; }
   const xv = t.closest && t.closest("[data-exview]");
@@ -4163,6 +4199,198 @@ document.addEventListener("click", ev => {
   new MutationObserver(set).observe(document.body, { childList: true });
   window.addEventListener("resize", set);
   set();
+})();
+
+/* ── ▶ 앱 안 영상 재생 (2026-12-24 동욱 「운동자세에서 영상을 그 웹에서 바로틀수 있게 만들어줘」).
+   pose.html 본 스크립트 안에 끼운다(@include 자리) — esc · exOf · toast 같은 기존 것을 그대로 쓴다.
+   · 어디서: 교과서 시범 사진 위 ▶ (자세 시점 · 장면마다 그 장면 시점) · 자세 카드 · 장면 설명 줄 · 영상 정리 카드 · 영상 자세히 ·
+     운동 정보 글의 원본(x.src) · 위키 본문의 유튜브 링크([글](https://youtu.be/…?t=90) · youtube.com/watch?v=… · /shorts/ · /embed/).
+   · 무엇을: 맥 동기화가 넣은 유튜브 id 그대로 — 장면 vid → 장면 출처(src)의 영상 → 자세 vid → 자세 출처의 영상 → (출처가 아예 없을 때만) 운동 페이지 첫 영상 e.yt.
+     출처가 적혀 있는데 그 영상 id 를 모르면 다른 영상으로 메우지 않는다(엉뚱한 영상의 그 시점이 뜨지 않게) — 그땐 재생 단추 없이 시점 글만.
+     시점이 없으면(자세 · 장면) 영상 id 만 맞으면 처음부터. 제목 · 코치 · 가로세로(쇼츠 = 세로)는 장면마다 그 영상으로.
+     링크는 유튜브 주소(youtube.com · www · m · youtu.be · youtube-nocookie)이고 id 가 11자일 때만 — 그 밖의 링크는 그대로 새 탭.
+   · 어떻게: 유튜브 공식 iframe(youtube-nocookie · content-watch.js 재생 창과 같은 주소 모양) — 누르기 전엔 iframe 이 없다(받지 않음).
+     재생기는 #view 밖 body 에 <dialog> 하나 — 다시 그려도(render) 안 꺼지고, 다른 영상을 누르면 같은 재생기에서 바뀐다.
+     닫기 = ✕ · Esc · 바깥 누르기 · 폰/브라우저 뒤로(열 때 기록 한 칸) · 다른 화면으로 가기(hashchange). 닫으면 iframe 을 지워 소리까지 멈춘다.
+     안 뜨거나(삽입 막힌 영상 · 오프라인) 막히면 늘 보이는 「유튜브에서 열기 ↗」(같은 시점) 링크로.
+   · 영상 · 시청 기록은 어디에도 저장하지 않는다(재생은 읽기만). ── */
+const YT_ID = /^[A-Za-z0-9_-]{11}$/;
+const ytOk = v => YT_ID.test(String(v || ""));
+/* 「1:05」 · 「0:01:05」 · 「65」 · 「65초」 · 「1:05~1:20」(앞 것) → 초. 못 읽으면 null(처음부터) */
+function ytSec(t){
+  const s = String(t == null ? "" : t).trim(); if (!s) return null;
+  const m = s.match(/(\d+):(\d{1,2})(?::(\d{1,2}))?/);
+  if (m) return m[3] != null ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (+m[1]) * 60 + (+m[2]);
+  const n = s.match(/^(\d+)\s*(초|s)?$/i); return n ? +n[1] : null;
+}
+/* 유튜브 주소의 t · start — 「90」 · 「90s」 · 「1m30s」 · 「1h2m3s」 */
+function ytUrlT(v){
+  const s = String(v || "").trim(); if (!s) return null;
+  if (/^\d+s?$/.test(s)) return parseInt(s, 10);
+  const m = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/); return m && (m[1] || m[2] || m[3]) ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : null;
+}
+const YT_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com"], YT_NC = ["youtube-nocookie.com", "www.youtube-nocookie.com"];
+/* 유튜브 영상 주소면 {id, t, short} — 도메인 · id 를 엄격히(아니면 null) */
+function ytParse(u){
+  let x; try { x = new URL(String(u || "").replace(/&amp;/g, "&")); } catch (e) { return null; }
+  if (x.protocol !== "https:" && x.protocol !== "http:") return null;
+  const h = x.hostname.toLowerCase(); let id = "", m;
+  if (h === "youtu.be") id = x.pathname.split("/")[1] || "";
+  else if (YT_HOSTS.includes(h)) { if (x.pathname === "/watch") id = x.searchParams.get("v") || ""; else if ((m = x.pathname.match(/^\/(shorts|embed|live)\/([^/]+)\/?$/))) id = m[2]; }
+  else if (YT_NC.includes(h) && (m = x.pathname.match(/^\/embed\/([^/]+)\/?$/))) id = m[1];
+  if (!ytOk(id)) return null;
+  const hm = x.hash.match(/[#&]t=([^&]+)/);
+  return { id, t: ytUrlT(x.searchParams.get("t") || x.searchParams.get("start") || (hm && hm[1])), short: /^\/shorts\//.test(x.pathname) };
+}
+const ytClock = s => s == null ? "" : (s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(s % 60).padStart(2, "0");
+const ytEmbed = (id, s) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?start=${s | 0}&autoplay=1&playsinline=1&rel=0`;
+const ytWatch = (id, s) => `https://youtu.be/${encodeURIComponent(id)}${s ? "?t=" + (s | 0) : ""}`;
+const srcOf = (e, raw) => raw ? ((e && e.srcs) || []).find(s => s.raw === raw) || null : null;
+const srcVid = (e, raw) => { const s = srcOf(e, raw); return s && ytOk(s.vid) ? s.vid : ""; };
+/* 자세의 영상 {id, raw(그 영상의 출처)} — 자세 vid → 출처 영상 → 출처가 없을 때만 운동 첫 영상 */
+function formRes(e, f){
+  if (!f) return null;
+  if (ytOk(f.vid)) return { id: f.vid, raw: f.src || "" };   // 맥이 자세 출처(f.src)에서 뽑은 id
+  const v = srcVid(e, f.src); if (v) return { id: v, raw: f.src };
+  return !f.src && ytOk(e && e.yt) ? { id: e.yt, raw: "" } : null;
+}
+/* 장면의 영상 — 장면 vid(짝 장면은 짝 vid) → 장면 출처 영상 → 장면 출처가 자세와 같거나 없으면 자세 영상 */
+function sceneRes(e, f, x){
+  if (!x) return formRes(e, f);
+  if (ytOk(x.vid)) { const F = formRes(e, f); return { id: x.vid, raw: F && F.id === x.vid ? F.raw : srcVid(e, x.src) === x.vid ? x.src : "" }; }
+  const v = srcVid(e, x.src); if (v) return { id: v, raw: x.src };
+  return !x.src || x.src === (f && f.src) ? formRes(e, f) : null;
+}
+const formVid = (e, f) => (formRes(e, f) || {}).id || "";
+const sceneVid = (e, f, x) => (sceneRes(e, f, x) || {}).id || "";
+/* 영상 한 편의 이름표 — 코치 · 제목 · 세로(쇼츠). 출처 표에서 id 로 먼저, 없으면 그 영상을 뽑은 출처로 */
+function vidMeta(e, R){
+  const s0 = ((e && e.srcs) || []).find(s => s.vid === R.id) || srcOf(e, R.raw);
+  return { sub: s0 ? [s0.ch, vtitle(s0)].filter(Boolean).join(" — ") : "", short: !!(s0 && shortOf(s0)) };
+}
+/* 재생할 것 하나 {id, t, title, sub, short, marks:[같은 모양]} — k = 장면 번호(없으면 자세 시점). t = null 이면 처음부터 */
+function playOfForm(e, f, k){
+  if (!e || !f) return null;
+  const S = scenesOf(f), n = f["이름"];
+  const one = (R, t, lab) => R && Object.assign({ id: R.id, t, lab: lab || n, title: `${e.name} · ${n}${lab && lab !== n ? " · " + lab : ""}` }, vidMeta(e, R));
+  const marks = S.map(x => one(sceneRes(e, f, x), ytSec(x.t), x.lab)).filter(Boolean);
+  const p = k != null && S[k] ? one(sceneRes(e, f, S[k]), ytSec(S[k].t), S[k].lab) : one(formRes(e, f), ytSec(f["시점"]), "");
+  if (!p) return null;
+  p.marks = marks.length > 1 || (marks.length === 1 && (marks[0].id !== p.id || marks[0].t !== p.t)) ? marks : [];
+  return p;
+}
+function playOfSrc(e, raw){
+  const s = srcOf(e, raw); if (!s || !ytOk(s.vid)) return null;
+  return { id: s.vid, t: null, title: vtitle(s), sub: [s.ch, mmss(s.sec)].filter(Boolean).join(" · "), short: shortOf(s), marks: [] };
+}
+function playOfUrl(u, title, sub){
+  const y = ytParse(u); if (!y) return null;
+  return { id: y.id, t: y.t, title: title || "유튜브 영상", sub: sub || "", short: y.short, marks: [] };
+}
+/* 단추 — 누르면 재생기. 데이터는 단추에 담지 않고 운동 · 자세 · 장면 번호만(누를 때 지금 자료에서 다시 찾는다) */
+function playBtn(cls, label, aria, o){
+  const a = Object.entries(o).map(([k, v]) => ` data-${k}="${esc(v)}"`).join("");
+  return `<button type="button" class="${cls}" data-psplay${a} aria-label="${esc(aria)}" aria-haspopup="dialog">${label}</button>`;
+}
+const fromWord = t => t != null ? ytClock(t) + "부터" : "처음부터";
+/* 자세(k 없음) · 장면(k) 재생 단추 — 영상 id 를 모르면 "". 시점이 없으면 처음부터 */
+function formPlayBtn(e, f, k, cls, label){
+  const p = playOfForm(e, f, k); if (!p) return "";
+  return playBtn(cls || "pp-btn", (label || "▶ 시범 영상") + ` <span class="num">${p.t != null ? ytClock(p.t) : "처음"}</span>`, `${p.title} 시범 영상 ${fromWord(p.t)} 이 앱에서 재생`,
+    Object.assign({ ex: e.name, form: f["이름"] }, k != null ? { sc: k } : {}));
+}
+function srcPlayBtn(e, s, cls, label){
+  return s && ytOk(s.vid) ? playBtn(cls || "pp-btn", label || "▶ 재생", `${vtitle(s)} 영상을 이 앱에서 재생`, { ex: e.name, raw: s.raw }) : "";
+}
+/* 글 사이 시점 — 그 영상을 알면 「▶ 1:05 영상」 단추(밖으로 나가는 링크 대신), 모르면 시점 글만 */
+function timeBit(e, f, k, t, word){
+  const p = playOfForm(e, f, k);
+  if (!p) return esc(t) + (word ? " " + word : "");
+  return playBtn("pp-link", `▶ <span class="num">${esc(t)}</span>${word ? " " + word : ""}`, `${p.title} 시범 영상 ${fromWord(p.t)} 이 앱에서 재생`, Object.assign({ ex: e.name, form: f["이름"] }, k != null ? { sc: k } : {}));
+}
+
+const PSPLAY = (() => {
+  let dlg = null, cur = null, opener = null, pushed = false;
+  function el(){
+    if (dlg) return dlg;
+    dlg = document.createElement("dialog"); dlg.id = "psplay"; dlg.className = "pp"; dlg.setAttribute("aria-labelledby", "psplay-h");
+    dlg.innerHTML = `<div class="pp-head"><div class="pp-t"><h2 id="psplay-h"></h2><p class="pp-sub small"></p></div><button type="button" class="btn sm pp-x" data-ppclose aria-label="영상 닫기">✕ 닫기</button></div>
+      <div class="pp-frame"></div><div class="pp-marks" role="group" aria-label="장면으로 건너뛰기"></div><p class="pp-foot small"></p>`;
+    dlg.addEventListener("cancel", ev => { ev.preventDefault(); close(); });   // Esc
+    dlg.addEventListener("click", ev => {
+      if (ev.target === dlg) { close(); return; }   // 바깥(배경) 누르기
+      if (ev.target.closest("[data-ppclose]")) { close(); return; }
+      const m = ev.target.closest("[data-ppat]");
+      if (m && cur) { const i = +m.dataset.ppat, x = cur.marks[i]; if (!x) return;
+        cur = Object.assign({}, x, { marks: cur.marks }); paint(true);   // 장면의 영상 · 시점 · 제목 · 코치 · 가로세로 모두 그 장면으로
+        const b = dlg.querySelector(`[data-ppat="${i}"]`); if (b) b.focus(); }   // 칩을 다시 그려도 초점은 그 칩에
+    });
+    document.body.appendChild(dlg);
+    return dlg;
+  }
+  function paint(frame){
+    const d = el(), p = cur, at = p.t != null ? ytClock(p.t) : "";
+    d.querySelector("#psplay-h").textContent = "▶ " + p.title;
+    d.querySelector(".pp-sub").textContent = [p.sub, fromWord(p.t)].filter(Boolean).join(" · ");
+    const F = d.querySelector(".pp-frame"); F.classList.toggle("tall", !!p.short);
+    const src = ytEmbed(p.id, p.t || 0);
+    if (frame || F.dataset.src !== src) {   // 새 iframe 으로 바꾼다 — 있던 iframe 의 src 만 바꾸면 브라우저 뒤로 기록이 늘어난다
+      F.dataset.src = src;
+      const f = document.createElement("iframe");
+      f.src = src; f.title = p.title + " — 유튜브 영상"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
+      f.referrerPolicy = "strict-origin-when-cross-origin"; f.setAttribute("allowfullscreen", "");
+      F.replaceChildren(f);
+    }
+    d.querySelector(".pp-marks").innerHTML = (p.marks || []).map((m, i) => { const on = m.id === p.id && m.t === p.t;
+      return `<button type="button" class="btn sm${on ? " on" : ""}" data-ppat="${i}" aria-pressed="${on}" aria-label="${esc(m.lab)} ${fromWord(m.t)}">${esc(m.lab)} <span class="num">${m.t != null ? ytClock(m.t) : "처음"}</span></button>`; }).join("");
+    d.querySelector(".pp-foot").innerHTML = `${navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 "}<a href="${esc(ytWatch(p.id, p.t))}" target="_blank" rel="noopener">유튜브에서 ${at ? at + "부터 " : ""}열기 ↗</a>`;
+  }
+  function open(p, from){
+    if (!p || !ytOk(p.id)) { toast("이 영상은 주소를 몰라서 앱에서 못 틀어요"); return false; }
+    const d = el(), was = d.open;
+    cur = Object.assign({ marks: [] }, p); paint(true);
+    if (!was) {
+      opener = from || document.activeElement;
+      if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+      try { history.pushState(Object.assign({}, history.state, { psplay: 1 }), ""); pushed = true; } catch (e) { pushed = false; }
+    }
+    const x = d.querySelector("[data-ppclose]"); if (x) x.focus();
+    return true;
+  }
+  const same = (a, b) => ["ex", "form", "sc", "raw", "url"].every(k => a.dataset[k] === b.dataset[k]) && a.hasAttribute("data-psplay") === b.hasAttribute("data-psplay");
+  /* why: "back" = 뒤로로 이미 기록이 빠짐 · "nav" = 다른 화면으로 감(기록 그대로) · 없음 = 사용자가 닫음(넣은 기록 한 칸 되돌림) */
+  function close(why){
+    if (!dlg || !cur) return;
+    cur = null;
+    const F = dlg.querySelector(".pp-frame"); F.replaceChildren(); delete F.dataset.src;   // iframe 을 지워야 소리까지 멈춘다
+    if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
+    const was = pushed; pushed = false;
+    if (!why && was && history.state && history.state.psplay) history.back();
+    const o = opener; opener = null;
+    if (why !== "nav") {   // 연 단추로 초점을 돌려준다 — 그사이 다시 그려졌으면 같은 단추를 찾아서
+      let t = o && o.isConnected ? o : null;
+      if (!t && o && o.dataset) t = [...document.querySelectorAll("[data-psplay],a[data-ytu]")].find(b => same(b, o) && (!o.href || b.href === o.href)) || null;
+      if (t) t.focus({ preventScroll: true });
+    }
+  }
+  window.addEventListener("popstate", () => { if (cur) close("back"); });
+  window.addEventListener("hashchange", () => { if (cur) close("nav"); });
+  window.addEventListener("pagehide", () => { if (cur) close("nav"); });
+  /* 단추 누르기 → 지금 자료에서 다시 찾아 연다 */
+  function click(b){
+    if (b.dataset.url != null) { open(playOfUrl(b.dataset.url, b.dataset.title, b.dataset.sub), b); return; }
+    const e = exOf(b.dataset.ex); if (!e) { toast("그 운동을 못 찾았어요"); return; }
+    const p = b.dataset.raw != null ? playOfSrc(e, b.dataset.raw) : playOfForm(e, (e.forms || []).find(f => f["이름"] === b.dataset.form), b.dataset.sc != null && b.dataset.sc !== "" ? +b.dataset.sc : null);
+    open(p, b);
+  }
+  /* 위키 본문의 유튜브 링크(a[data-ytu]) — 그냥 누르면 앱 안 재생 · ⌘/Ctrl/Shift/가운데 누르기는 원래대로 새 탭 */
+  function link(a, ev, title, sub){
+    if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button)) return false;
+    const p = playOfUrl(a.href, title || a.textContent.trim(), sub); if (!p) return false;
+    if (ev) ev.preventDefault();
+    return open(p, a);
+  }
+  return { open, close, click, link, isOpen: () => !!cur, cur: () => cur && Object.assign({}, cur) };
 })();
 
 /* ── 🔢 카운팅 (#go · 아래 탭 가운데) — 목록을 고르고 바로 센다 (2026-12-24 동욱: 오늘 안의 세트 완료 · 습관 카운팅으로는 찾을 수 없어 하단 가운데 독립 탭).
@@ -4662,7 +4890,8 @@ window.PS_APP = { dayKey, data: () => D, plan: () => PLAN, logs: () => LOGS, rou
   goCam: () => ({ count: G.run ? G.run.count : 0, reps: (G.run && G.run.cam) || [] }),
   goCamSet: (n, reps) => { const r = G.run; if (!r || r.phase !== "count" || r.pend) return; r.count = Math.max(0, Math.min(999, n)); r.cam = reps.slice(0, r.count); goSave(); },
   goKg: v => { const it = G.run && goItemOf(G.run.cur); if (it) { it.kg = goClampKg(v); goSave(); } },
-  goHabit: it => goHabit(it), goDone: form => goDone(form), goBusy: () => GO_BUSY || !!WO_BUSY, goState: () => G };
+  goHabit: it => goHabit(it), goDone: form => goDone(form), goBusy: () => GO_BUSY || !!WO_BUSY, goState: () => G,
+  play: PSPLAY, playOfForm, playOfSrc, ytSec, ytParse };
 </script>
 <script>
 /* ── 카메라 자세 확인 — 운동 자세 앱 (2026-12-05 동욱 「어떤 자세로 할지를 영상으로 피드백 받을 수 있는 어플」).
