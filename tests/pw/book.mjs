@@ -320,7 +320,7 @@ await test(6, "390 · 320 · 1280 — 접힘 높이 · 펼침 · 읽기 화면 �
     const m1 = await ev(`(() => { const d = document.querySelector("#t-bk .pwb"), r = [...d.querySelectorAll("button, input, textarea")].filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return { r: Math.round(b.right), h: Math.round(b.height), t: e.tagName }; }); return { sw: document.documentElement.scrollWidth, W: innerWidth, r }; })()`);
     ok(m1.sw <= m1.W + 1, `${w} 펼친 칸 가로 넘침 ${m1.sw}`);
     ok(m1.r.every(x => x.r <= m1.W), `${w} 칸 안 단추가 화면 밖 ${JSON.stringify(m1.r)}`);
-    if (w < 700) ok(m1.r.filter(x => x.t === "BUTTON").every(x => x.h >= 32), `${w} 단추 높이 ${JSON.stringify(m1.r)}`);
+    if (w < 700) ok(m1.r.filter(x => x.t === "BUTTON").every(x => x.h >= 44), `${w} 단추 높이 ${JSON.stringify(m1.r)}`);
     await ev(`location.hash = "#b/${ID}", 1`);
     await waitFor(`document.querySelector("#bbox .tb-doc")`, 5000, "읽기 화면 " + w);
     await sleep(300);

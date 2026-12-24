@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c8e8a50bab"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=c8e8a50bab"></script>
+<script>window.BRAINY_VERSION = "c346ab3c1f"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=c346ab3c1f"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1681,6 +1681,9 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 #bbox { max-width: 760px; width: 100%; }   /* 읽는 화면 한 줄 한글 35~45자 (UI·UX 기준 읽는 화면) */
 #view-b .tb-meta { display: none; }   /* 「챕터 0 · …」은 강의 단원용 — 한 장은 아래 nav 의 판 · 문제 수로 */
 .pwb-meta { flex-basis: 100%; }
+@media (max-width: 700px), (pointer: coarse) {
+  #t-bk .btn, #t-bk .pwb-title input, #bbox .btn, #bbox .tb-ans > summary, #bbox .tb-tc, .pwb-list .pwb-t { min-height: 44px; }
+}
 #pw-toast { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 14px; font-size: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
 #wt.panel .wt-h h2 { font-size: 16px; }
 </style>
