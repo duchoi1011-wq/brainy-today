@@ -60,3 +60,21 @@
 @media (min-width: 1100px) {
   .td-tabs.seg { max-width: 680px; }
 }
+
+/* 결산 🔗 주요 일 — 이어진 맥락: 프로젝트 → 미션 칩으로 골라 보기 + 일마다 접는 자세히(이전 · 왜 · 결과 · 다음 · 출처) (src/home-settle-ctx.js · brainy-home.html rpCtxHtml · 2026-12-25) */
+.rp-cx { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
+.rp-cx-h { margin: 0; font-size: 15px; line-height: 1.4; }
+.rp-cx-h .small { font-weight: 500; }
+.rp-cx-cs { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-cx-c { max-width: 100%; min-height: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-cx-c[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.rp-cx-c .num { opacity: .7; font-weight: 500; }
+@media (pointer: coarse) { .rp-cx-c { min-height: 44px; } }
+.rp-cx-g { display: grid; gap: 6px; min-width: 0; }
+.rp-cx-gh, .rp-cx-mh { margin: 4px 0 0; overflow-wrap: anywhere; }
+.rp-cx-mh { color: var(--ink-2, var(--ink)); }
+.rp-cx-i { min-width: 0; }
+.rp-cx-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 14px; line-height: 1.5; }
+.rp-cx-dl dt { color: var(--muted); white-space: nowrap; }
+.rp-cx-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .rp-cx-dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .rp-cx-dl dd { margin-bottom: 6px; } }

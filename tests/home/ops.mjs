@@ -7,7 +7,7 @@
    3 거르기 — 네 칸 개수(지금 거른 기준) · 칸 누르기 · 찾기(목록만 다시 그림 · 커서 그대로) · 프로젝트 · 0개 안내 · 풀기
    4 확정 — ops.cmd 새 문서 하나(계약 모양) · 두 번 눌러도 하나 · 보냄 → 맥 접수(처리 중) → 반영 · 판은 안 씀
    5 수정 지시 — 쓰던 글이 새로고침 뒤에도 남음 · 쓰는 중 판이 바뀌면 「새 결과 보기」 전엔 못 보냄 · 이전 판 지시는 「지금 판에 쓰기」 뒤에만 · 보내기 실패면 글 그대로 · 거절되면 「지시 다시 쓰기」
-   6 다시 시도 · 전체 멈춤/다시 돌리기 · 위험한 주소 · 제목 꾸밈 글 · 원래 앱 링크
+   6 다시 시도 · 전체 일시정지/전체 다시 진행 · 위험한 주소 · 제목 꾸밈 글 · 원래 앱 링크
    7 연결 — 판 오래됨(진행 중) · 인터넷 끊김 안내 · 지금 다시 받기 · 모르는 판 형식
    8 폰 390 · 320(터치) — 위 탭 넷 안 잘림 · 가로 넘침 없음 · 단추 44px · 컴퓨터 1280 은 목록 | 자세히 두 칸
    9 개관 · 학습 — 🧭 업무별 목표 묶음 누르면 그 일로 거름 · 다시 누르면 풂 · 📒 이 일 학습 노트 · 낱말 → 단어장 주소 · 없으면 일반 · 근거 경로는 접힘
@@ -231,7 +231,7 @@ await test(5, "수정 지시 — 새로고침에도 글 남음 · 판 바뀌면 
   ok((await ev(`document.getElementById('ops-n-c-blk').value`)) === "가상 자료는 폴더 B에 넣었어요", "지시 다시 쓰기");
 });
 
-await test(6, "다시 시도 · 전체 멈춤 · 위험한 주소 · 꾸밈 글", async () => {
+await test(6, "다시 시도 · 전체 일시정지 · 위험한 주소 · 꾸밈 글", async () => {
   await home("#today/ops/e-err"); await waitFor(opsReady + ` && document.querySelector('#ops-d-e-err')`, 6000, "오류 항목");
   ok(!(await ev("window.__pwn")) && !(await ev(`!!document.querySelector('#today-ops img')`)) && /<img src=x/.test(await txt("#ops-i-e-err")), "제목은 글로만");
   ok(!(await ev(`[...document.querySelectorAll('#today-ops a')].some(a => /^javascript:/i.test(a.getAttribute('href') || ''))`)) && /안전하지 않아 링크를 뺐어요/.test(await txt("#ops-d-e-err")), "위험한 주소 뺌");
@@ -243,8 +243,8 @@ await test(6, "다시 시도 · 전체 멈춤 · 위험한 주소 · 꾸밈 글"
   ok(C.length === 1 && C[0].itemId === "" && C[0].rev === "", "멈춤 = 판 전체 " + JSON.stringify(C));
   ok(await ev(`document.querySelector('[data-act="opscmd"][data-a="pause"]').disabled`), "보낸 뒤 꺼짐");
   await remoteBoard({ paused: true, acks: { [C[0].id]: { ok: true, message: "" } } }); await sleep(400);
-  ok(/전체 멈춤 — 맥이 새 일을 시작하지 않아요/.test(await txt(".ops-top")) && !!(await ev(`document.querySelector('[data-act="opscmd"][data-a="resume"]:not([disabled])')`)), "멈춤 표시 · 다시 돌리기 켜짐");
-  await hop("#today"); ok(/전체 멈춤/.test(await txt("#ops-strip")), "첫 화면 한 줄에도 멈춤");
+  ok(/전체 일시정지 — 맥이 새 일을 시작하지 않아요/.test(await txt(".ops-top")) && !!(await ev(`document.querySelector('[data-act="opscmd"][data-a="resume"]:not([disabled])')`)), "일시정지 표시 · 전체 다시 진행 켜짐");
+  await hop("#today"); ok(/전체 일시정지/.test(await txt("#ops-strip")), "첫 화면 한 줄에도 일시정지");
 });
 
 await test(7, "연결 — 판 오래됨 · 인터넷 끊김 · 지금 다시 받기 · 모르는 판 형식", async () => {

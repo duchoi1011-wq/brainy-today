@@ -562,6 +562,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-alerts.js*/
 /*@include home-ops.js*/
 /*@include home-ops-lane.js*/
+/*@include home-ops-mission.js*/
+/*@include home-settle-ctx.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /*@include workout-log.js*/
@@ -757,6 +759,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-confirm.js*/
 /*@include home-ops-view.js*/
 /*@include home-ops-board.js*/
+/*@include home-ops-mis.js*/
 /*@include home-backlog-view.js*/
   function checkRows(list, day, w, writing) {
     var items = day.items || {}, h = "";
@@ -2579,10 +2582,50 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var scope = "rp:" + r.id, ic = REPORT_ICON[r.kind] || "📋";
     var h = '<div style="padding:0 14px 14px;display:grid;gap:10px">';
     if (r.lines && r.lines.length) h += '<div class="md"><ul>' + r.lines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul></div>";
-    if (r.body) h += '<div class="md">' + mdHtml(r.body) + "</div>";
+    /* 🔗 주요 일 — 이어진 맥락: context[] 가 있으면 본문의 같은 절을 빼고 프로젝트 → 미션으로 고르는 칸으로(rpCtxHtml). 없으면 옛 본문 그대로 */
+    var cx = typeof SCTX !== "undefined" ? SCTX.norm(r.context) : [], body = r.body;
+    if (cx.length) { cx = SCTX.enrich(cx, typeof homeMisResolve === "function" ? homeMisResolve : null); body = SCTX.strip(r.body).body; }
+    if (body) h += '<div class="md">' + mdHtml(body) + "</div>";
+    if (cx.length) h += rpCtxHtml(r, cx);
     h += threadHtml(cmdsWhere(function (t) { return t.indexOf("reports/" + r.id + ")") >= 0; }), function (t) { return t.split("\n").slice(1).join("\n").replace(/^전체:\s*/m, ""); }, "rp:" + r.id);
     h += ansBox(scope, (r.items || []).map(function (it) { var a = r.auto && r.auto[it.n]; return a ? Object.assign({}, it, { text: it.text + "  ✓ " + a }) : it; })) + "</div>";
     return foldHtml("rpf:" + r.id, ic + " " + esc(r.title || r.kind) + ' <span class="small muted">' + esc(r.date ? md(r.date) : "") + "</span>", h, { open: open, extra: r.status === "답함" ? '<span class="pill good">답함</span>' : r.status === "복구" ? '<span class="pill">복구</span>' : '<span class="pill accent">새로</span>' });
+  }
+  /* 🔗 결산 「주요 일 — 이어진 맥락」 (2026-12-25 동욱 「프로젝트 미션별로 확인하게」) — 프로젝트 칩 → 미션 칩으로 골라 일마다 이전 · 왜 · 결과 · 다음 · 한계 · 출처.
+     고르기는 이 화면만(S.rpCx · 저장 · 명령 없음). 계산은 home-settle-ctx.js SCTX, mission 칸이 없는 옛 항목은 홈 미션 자료로만 보완(homeMisResolve). */
+  S.rpCx = {};
+  function rpCtxHtml(r, items) {
+    var G = SCTX.groups(items), sel = S.rpCx[r.id] || {}, P = SCTX.pick(G, sel), rid = esc(r.id);
+    var chip = function (on, attrs, t, n, lab) { return '<button type="button" class="chip rp-cx-c" data-act="rpcx" data-r="' + rid + '"' + attrs + ' aria-pressed="' + on + '" aria-label="' + esc(lab) + '">' + esc(t) + ' <span class="num">' + n + "</span></button>"; };
+    var h = '<section class="rp-cx" aria-label="주요 일 — 이어진 맥락"><h3 class="rp-cx-h">🔗 주요 일 — 이어진 맥락 <span class="small muted">' + items.length + "개 · 프로젝트 → 미션으로 골라 보기</span></h3>";
+    if (G.length > 1) h += '<div class="chips rp-cx-cs" role="group" aria-label="프로젝트 고르기">' + chip(!P.p, ' data-p="" data-m=""', "전체", items.length, "모든 프로젝트 " + items.length + "개") +
+      G.map(function (g) { return chip(P.p === g.key, ' data-p="' + esc(g.key) + '" data-m=""', "📁 " + g.label, g.items.length, "프로젝트 " + g.label + " " + g.items.length + "개만"); }).join("") + "</div>";
+    var cur = P.p ? G.filter(function (g) { return g.key === P.p; })[0] : G.length === 1 ? G[0] : null;
+    if (cur && cur.missions.length > 1) h += '<div class="chips rp-cx-cs" role="group" aria-label="미션 고르기">' + chip(!P.m, ' data-p="' + esc(cur.key) + '" data-m=""', "이 프로젝트 전체", cur.items.length, cur.label + " 전체") +
+      cur.missions.map(function (m) { return chip(P.m === m.key, ' data-p="' + esc(cur.key) + '" data-m="' + esc(m.key) + '"', m.icon + " " + m.label, m.items.length, "미션 " + m.label + " " + m.items.length + "개만"); }).join("") + "</div>";
+    var one = items.length === 1;
+    P.groups.forEach(function (g) {
+      h += '<div class="rp-cx-g"><p class="rp-cx-gh"><b>📁 ' + esc(g.label) + "</b></p>";
+      g.missions.forEach(function (m) {
+        h += '<p class="rp-cx-mh small"><b>' + esc(m.icon + " " + m.label) + '</b> <span class="muted">' + m.items.length + "개</span></p>";
+        h += m.items.map(function (it) { return foldHtml("rpcx:" + r.id + ":" + it.n, esc(it.n + ". " + it.work), rpCtxItem(it), { flat: true, open: one, cls: "rp-cx-i" }); }).join("");
+      });
+      h += "</div>";
+    });
+    return h + "</section>";
+  }
+  function rpCtxItem(it) {
+    var rows = [], P = SCTX.prevLines(it), why = SCTX.whyLine(it);
+    rows.push(["⬅️ 이전", P.length ? P.map(function (x) { return esc(x.t); }).join("<br>") : '<span class="muted">직전 태스크 기록 없음</span>']);
+    rows.push(["❓ 왜", why ? esc(why) : '<span class="muted">적힌 이유 · 목표 없음</span>']);
+    if (it.result) rows.push(["✅ 결과", esc(it.result)]);
+    rows.push(["➡️ 다음", it.next ? esc(it.next) : '<span class="muted">다음 행동 기록 없음</span>']);
+    if (it.limit) rows.push(["⚠️ 한계", esc(it.limit)]);
+    if (it.src.length) rows.push(["📎 출처", esc(it.src.map(SCTX.shortSrc).join(" · "))]);
+    var mis = it.mission ? (it.missionArchived ? "🗄 보관한 미션 · " : "🎯 ") + it.mission : it.misFrom === "wait" ? "확인 중(홈 미션 자료 받는 중)" : it.task ? "미션 없이 하는 일" : "프로젝트 전체 기록";
+    rows.push(["미션", esc(mis) + (it.misFrom === "home" ? ' <span class="small muted">· 홈 프로젝트 자료로 채움</span>' : "")]);
+    if (it.task) rows.push(["태스크", esc(it.task.replace(/^T-/, ""))]);
+    return '<dl class="rp-cx-dl">' + rows.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("") + "</dl>";
   }
   /* 새 점검 결과 — 종류마다 가장 최근 것 중 아직 답하지 않은 것(오늘 아침 제안은 오늘 탭에 따로 있어 뺌). 기록 탭 「📋 점검 결과 · 새로 n」과 오늘 탭 「✅ 확인 · 컨펌」이 같이 쓴다 */
   function repList() { return BRIEF.sortReports(S.reports).filter(function (r) { return r.kind !== "morning" || r.date !== TODAY; }); }
@@ -3525,6 +3568,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "cmdfill") { S.cmdText = t.getAttribute("data-v"); render(); var ce = document.getElementById("cmd-input"); if (ce) { ce.focus(); ce.setSelectionRange(ce.value.length, ce.value.length); } return; }
     if (act === "cmdtok") { addCmdToken(t.getAttribute("data-v")); return; }
     if (act === "lgpick") { var ln = t.getAttribute("data-n"), lv = t.getAttribute("data-v"); var cur2 = S.lgSel[ln] || {}; S.lgSel[ln] = cur2.v === lv ? { note: cur2.note } : { v: lv, note: cur2.note || "" }; S.lgMsg = ""; render(); if (S.lgSel[ln].v) { var te = document.querySelector('textarea[data-lg="' + CSS.escape(ln) + '"]'); if (te && lv === "고쳐서") te.focus(); } return; }
+    if (act === "rpcx") { var rr = t.getAttribute("data-r") || ""; S.rpCx[rr] = { p: t.getAttribute("data-p") || "", m: t.getAttribute("data-m") || "" }; render(); return; }   /* 결산 주요 일 — 프로젝트 · 미션 고르기(보기만) */
     if (act === "anspick") { var asc = t.getAttribute("data-scope"), an = t.getAttribute("data-n"), av = t.getAttribute("data-v"), ast = ansState(asc); var c3 = ast.sel[an] || {}; ast.sel[an] = c3.v === av ? { note: c3.note } : { v: av, note: c3.note || "" }; delete S.ansMsg[asc]; render(); return; }
     if (act === "anssend") { var sc = t.getAttribute("data-scope"); var rid = sc.replace(/^rp:/, ""); var rr = (S.reports || []).filter(function (x) { return x.id === rid; })[0]; if (rr) ansSend(sc, "📋 점검 답 — " + (rr.title || rr.kind) + " (" + (rr.date || "") + ", reports/" + rr.id + ")", rr.items || []); return; }
     if (act === "mosend") { var mt = String(S.moDraft || "").trim(); if (!mt) { var me = document.querySelector('textarea[data-mo]'); if (me) me.focus(); return; } moSend("아침 계획 고침: " + mt); return; }

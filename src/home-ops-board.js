@@ -12,7 +12,7 @@
   function opsLaneList(LB, st) { var out = []; opsLaneIds(st).forEach(function (k) { out = out.concat(LB.by[k]); }); return out; }
   /* 지금 거르기(프로젝트 · 찾기 · 칸)에 이 항목이 보이는지 */
   function opsVisible(it) {
-    var F = S.opsF; if (!OPS.filter([it], { proj: F.proj, q: F.q }).length) return false;
+    var F = S.opsF; if (!opsFilt([it], F).length) return false;   /* 프로젝트 · 찾기 · 🎯 미션 */
     return !OPSL.LANE[F.st] || OPSL.lane(it).lane === F.st;
   }
   var OPS_SUB_TONE = { "decide:pick": "accent", "do:error": "warn", "do:ext": "warn", "do:data": "warn", "ai:done": "good", "ai:run": "run" };

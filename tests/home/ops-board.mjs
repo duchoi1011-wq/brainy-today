@@ -185,7 +185,7 @@ await test(4, "⏱ 화면 체류 — 보이는 동안만 · 다른 탭이면 안
   ok((await ev(`Object.keys(JSON.parse(localStorage.getItem("brainy-ops-dwell")).days).length`)) <= 1 && /지웠어요/.test(await txt(".ops-dwf")), "지우기");
 });
 
-await test(5, "🤝 일 다 맡기기 — 위 단추 · 진행 칸 · 넘긴 일 열기 · 맥락 줄 · 폰 넘침 · 44px · 멈춤 명령 한 번", async () => {
+await test(5, "▶ 자동 진행 — 위 단추 · 진행 칸 · 넘긴 일 열기 · 맥락 줄 · 폰 넘침 · 44px · 멈춤 명령 한 번", async () => {
   const B2 = JSON.parse(JSON.stringify(BOARD));
   B2.caps = ["delegate", "itemPause", "context", "refresh"];
   B2.delegate = { on: true, id: "c9", startedAt: NOW - 15 * 60000, resumeAt: 0, end: "", status: "한 바퀴 — 초안 2 · 미리 준비 1", made: 2, prepped: 1, refreshed: 1, failed: 0, rounds: 1, handedBy: { decide: 2, me: 1 } };
@@ -197,7 +197,7 @@ await test(5, "🤝 일 다 맡기기 — 위 단추 · 진행 칸 · 넘긴 일
   await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = Object.assign({}, window.__SEED, { "ops.board/main": ${JSON.stringify(B2)} });` });
   for (const [w, h, m] of [[390, 844, true], [320, 640, true], [1280, 900, false]]) {
     await size(w, h, m);
-    await home("#today/ops"); await waitFor(`document.querySelector('[data-act="opscmd"][data-a="undelegate"]') && !document.querySelector('[data-act="opscmd"][data-a="undelegate"]').disabled`, 8000, "맡기기 멈춤 단추 " + w);
+    await home("#today/ops"); await waitFor(`document.querySelector('[data-act="opscmd"][data-a="undelegate"]') && !document.querySelector('[data-act="opscmd"][data-a="undelegate"]').disabled`, 8000, "자동 진행 종료 단추 " + w);
     const r = await ev(`(() => {
       const VIS = e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0; };
       return { over: document.documentElement.scrollWidth - innerWidth, panel: (document.querySelector('.ops-dg') || {}).textContent || "",
@@ -207,17 +207,17 @@ await test(5, "🤝 일 다 맡기기 — 위 단추 · 진행 칸 · 넘긴 일
     })()`);
     ok(r.over <= 1 && !r.wide.length, `${w} 가로 넘침 ${r.over} ${JSON.stringify(r.wide)}`);
     if (m) ok(!r.small.length, `${w} 44px 안 되는 것 ${JSON.stringify(r.small)}`);
-    ok(/맡겨 진행 중/.test(r.panel) && /초안 2 · 새 판 1 · 미리 준비 1 · 넘긴 일 3/.test(r.panel), `${w} 진행 칸 ${r.panel.slice(0, 120)}`);
+    ok(/자동 진행 중/.test(r.panel) && /초안 2 · 새 판 1 · 미리 준비 1 · 넘긴 일 3/.test(r.panel), `${w} 진행 칸 ${r.panel.slice(0, 120)}`);
     ok(r.dg < (w <= 400 ? 200 : 160), `${w} 진행 칸 높이 ${r.dg}`);
-    ok(/맡겨 진행 중/.test(await txt("#ops-strip")) || !(await ev(`!!document.querySelector('#ops-strip')`)), "첫 화면 알약");
+    ok(/자동 진행 중/.test(await txt("#ops-strip")) || !(await ev(`!!document.querySelector('#ops-strip')`)), "첫 화면 알약");
   }
   await size(390, 844, true); await home("#today/ops"); await waitFor(`document.querySelector('.ops-dg .fhead')`, 8000, "진행 칸");
   await click(".ops-dg .fhead"); await sleep(200);
   ok(/바깥 일 — 직접 해요/.test(await txt(".ops-dg")), "넘긴 일 — 까닭");
   await click('.ops-dg-a[data-id="d-pick"]'); await sleep(400);
   const d = await txt("#ops-d-d-pick");
-  ok(/왜 하는지/.test(d) && /가상 모임을 열려면/.test(d) && /이전 태스크/.test(d) && /가상 장소 알아보기/.test(d) && /맡긴 뒤/.test(d) && /원본이 바뀌어 초안 새 판/.test(d), "넘긴 일 열기 → 자세히(왜 · 이전 태스크 · 맡긴 뒤) " + d.slice(0, 200));
-  ok((await ev(`!!document.querySelector('#ops-d-d-pick [data-a="pauseOne"]')`)), "이 일만 멈춤 단추");
+  ok(/왜 하는지/.test(d) && /가상 모임을 열려면/.test(d) && /이전 태스크/.test(d) && /가상 장소 알아보기/.test(d) && /자동 진행/.test(d) && /원본이 바뀌어 초안 새 판/.test(d), "넘긴 일 열기 → 자세히(왜 · 이전 태스크 · 자동 진행) " + d.slice(0, 200));
+  ok((await ev(`!!document.querySelector('#ops-d-d-pick [data-a="pauseOne"]')`)), "이 일 자동 진행 스위치");
   const before = await ev(`window.__FAKELOG.length`);
   await click('[data-act="opscmd"][data-a="undelegate"]'); await sleep(200); await click('[data-act="opscmd"][data-a="undelegate"]'); await sleep(700);
   const puts = await ev(`(() => { const d = window.__fakeDocs(); return window.__FAKELOG.slice(${before}).filter(x => x[0] === "insert" && String(x[1]).indexOf("ops.cmd/") === 0 && d[x[1]] && d[x[1]].data.action === "undelegate" && d[x[1]].data.itemId === "").length; })()`);

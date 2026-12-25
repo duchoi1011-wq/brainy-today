@@ -15,6 +15,12 @@
        항목 칸: paused(개별 멈춤) · context{ why, before[], done[], log[], accepted[] }(왜 · 이전 태스크 · 끝낸 것 · 최근 기록 · 이 판에서 확정한 앞 단계)
          · delegate?{ did, kind: ""|stop|hold|me|decide|practice|error|unsure, handoff } — 맡긴 뒤 이 일에 한 것 · 동욱에게 넘긴 까닭.
        맡기기는 확정 · 태스크 완료 · 발송 · 유료 호출을 하지 않는다 — 판정 · 잠금 · 하루 AI 한도 · 자동 검수는 맥 그대로.
+     2026-12-25 이름 · 칸 더함(동욱 「일다 맡기기에 미션과 태스크를 지정해서 끄고 킬수 있게 … 세련되고 직관적 단어로」): 화면 이름은 「자동 진행」(시작 · 종료) — 전체 일시정지(pause · resume)는 따로.
+       계약 이름(delegate · undelegate · caps "delegate")은 그대로. 판 caps 에 "missionPause" 가 있으면 미션 스위치를 켠다.
+       항목 칸: missionId("m-…" · 서버가 준 것만 씀) · missionRev(문자열) · mission(이름) · missionArchived(bool) · missionPaused(bool) — 없으면 "" · false.
+         paused 는 이제 「이 일만 끔」(개별)만 뜻한다. 미션 끔이 먼저 — 미션을 다시 켜도 개별로 끈 일은 꺼진 채, 미션이 꺼진 동안에도 개별 스위치는 바꿀 수 있다.
+       ops.cmd 미션 스위치 = { action: pauseMission|resumeMission, itemId: missionId, rev: missionRev, note: "", at } — 이 일 스위치는 예전 그대로 pause · resume + itemId.
+       새 판(caps.missionPause)이면 미션 소속은 서버(맥) 값이 먼저다(홈 허브 미션으로 덮지 않음 — home-ops-mission.js).
      ops.learn/main = { version: 1, updatedAt: ms, items: { <항목 id>: { noteHref: "../notes/#n/<소문자 16진 10자>", terms: ["말"] } } }   — 읽기만.
        없거나 틀리면 일반 학습 노트(../notes/#today) · 체화 단어장 학습 목록(../vocab/#list?area=learn)으로. 이걸 못 읽어도 업무는 그대로 돈다.
    맥 실행기 리듬: 명령 확인 5분마다 · 전체 다시 셈 30분마다 · 판이 같으면 올리지 않음 — 그래서 updatedAt 은 「마지막으로 바뀐 때」지 「살아 있음」이 아니다.
@@ -24,6 +30,7 @@
 (function (root) {
   "use strict";
   var ID_RE = /^[A-Za-z0-9-]{1,80}$/;                       /* 명령 id(웹이 만듦) */
+  var MID_RE = /^m-[A-Za-z0-9-]{1,80}$/;                    /* 미션 id(맥이 줌 — 이 꼴만 명령에 씀) */
   var ITEM_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,79}$/;          /* 항목 id — 맥 ITEM_ID 와 같게 */
   var NOTE_RE = /^\.\.\/notes\/#n\/[0-9a-f]{10}$/;           /* 학습 노트 주소 — 이 모양만 */
   var LEARN_GENERAL = { note: "../notes/#today", vocab: "../vocab/#list?area=learn" };
@@ -49,15 +56,17 @@
     { id: "run", label: "진행", full: "처리 중 · 대기" },
     { id: "done", label: "확정", full: "확정" }
   ];
-  var ACTIONS = ["accept", "revise", "pause", "resume", "retry", "delegate", "undelegate"];
-  var ACT_LABEL = { accept: "확정", revise: "수정 지시", pause: "전체 멈춤", resume: "다시 돌리기", retry: "다시 시도", delegate: "일 다 맡기기", undelegate: "맡기기 멈춤" };
-  var CAPS_KNOWN = ["delegate", "itemPause", "context", "refresh"];
-  /* 맡긴 뒤 넘긴 갈래 — 차례 = 동욱이 먼저 볼 것 */
+  var ACTIONS = ["accept", "revise", "pause", "resume", "retry", "delegate", "undelegate", "pauseMission", "resumeMission"];
+  var ACT_LABEL = { accept: "확정", revise: "수정 지시", pause: "전체 일시정지", resume: "전체 다시 진행", retry: "다시 시도", delegate: "자동 진행 시작", undelegate: "자동 진행 종료",
+    pauseMission: "미션 자동 진행 끔", resumeMission: "미션 자동 진행 켬" };
+  var CAPS_KNOWN = ["delegate", "itemPause", "context", "refresh", "missionPause"];
+  function isMis(action) { return action === "pauseMission" || action === "resumeMission"; }
+  /* 자동 진행 중 넘긴 갈래 — 차례 = 동욱이 먼저 볼 것 */
   var HAND = { decide: { label: "내가 정할 것", rank: 0 }, me: { label: "직접 할 일 · 바깥 일", rank: 1 }, error: { label: "오류", rank: 2 }, unsure: { label: "확인 필요 · 원본 바뀜", rank: 3 },
     practice: { label: "실습(직접)", rank: 4 }, hold: { label: "판정 대기", rank: 5 }, stop: { label: "개별 멈춤", rank: 6 } };
   var DLG_END = { done: "할 수 있는 일을 다 진행하고 끝났어요", stopped: "멈췄어요", expired: "시간이 지나 끝났어요", idle: "더 나아갈 일이 없어 끝났어요" };
-  /* 명령 이름 — 이 일만 멈춤 · 다시는 판 전체와 다르게 부른다 */
-  function actLabel(c) { return c && c.itemId && (c.action === "pause" || c.action === "resume") ? (c.action === "pause" ? "이 일 멈춤" : "이 일 다시") : ACT_LABEL[c && c.action] || ""; }
+  /* 명령 이름 — 이 일 스위치(끔 · 켬)는 판 전체 일시정지와 다르게 부른다 */
+  function actLabel(c) { return c && c.itemId && (c.action === "pause" || c.action === "resume") ? (c.action === "pause" ? "이 일 자동 진행 끔" : "이 일 자동 진행 켬") : ACT_LABEL[c && c.action] || ""; }
   /* pause · resume 은 늘 판 전체(옛 계약 그대로). 이 일만 멈춤 · 다시는 웹 안 이름 pauseOne · resumeOne → 보낼 때 pause · resume + itemId */
   var ONE = { pauseOne: "pause", resumeOne: "resume" };
   function isWhole(action) { return action === "delegate" || action === "undelegate" || action === "pause" || action === "resume"; }
@@ -129,6 +138,11 @@
         sources: srcList(x.sources),
         prepared: prepList(x.prepared),
         paused: x.paused === true,
+        missionId: typeof x.missionId === "string" && MID_RE.test(x.missionId) ? x.missionId : "",
+        missionRev: line(x.missionRev, LIM.rev),
+        mission: line(x.mission, LIM.project),
+        missionArchived: x.missionArchived === true,
+        missionPaused: x.missionPaused === true,
         context: ctxNorm(x.context),
         deleg: itemDlgNorm(x.delegate)
       });
@@ -164,7 +178,33 @@
     if (!o.kind) o.handoff = "";
     return o.did || o.kind ? o : null;
   }
-  /* 맡긴 진행 화면 값 — 켜짐/끝 · 한 줄 · 넘긴 일(갈래 차례) · 맡긴 뒤 진행한 일 */
+  /* 미션 하나(서버 id) — { id, rev, paused, name, archived, ids, mixed: 항목마다 rev · 끔이 달라 지금 판을 믿기 어려움 } · 없으면 null */
+  function missionOf(board, mid) {
+    if (!board || !board.ok || !mid) return null;
+    var o = null;
+    board.items.forEach(function (x) {
+      if (x.missionId !== mid) return;
+      if (!o) { o = { id: mid, rev: x.missionRev, paused: x.missionPaused, name: x.mission, archived: x.missionArchived, ids: [], mixed: false }; }
+      else if (x.missionRev !== o.rev || x.missionPaused !== o.paused) o.mixed = true;
+      o.ids.push(x.id);
+    });
+    return o;
+  }
+  /* 자동 진행 대상인지 — 빠지는 까닭 차례: 전체 일시정지 › 미션 꺼짐(먼저) › 이 일 꺼짐. 미션이 꺼져 있어도 개별 끔은 따로 적는다 */
+  function autoOf(x, board) {
+    var why = [];
+    if (board && board.paused) why.push("전체 일시정지 중");
+    if (x.missionPaused) why.push("미션 「" + (x.mission || "이름 없음") + "」 꺼짐");
+    if (x.paused) why.push(x.missionPaused ? "이 일도 따로 꺼 둠(미션을 켜도 꺼진 채)" : "이 일 꺼 둠");
+    return { on: !why.length, mis: x.missionPaused, own: x.paused, why: why };
+  }
+  /* 켠 일 수 — 판 전체 일시정지는 빼고 센다(스위치 기준). off = 미션 꺼짐 + 이 일만 꺼짐(겹치면 한 번) · own = 이 일 스위치를 끈 일 전부(미션 꺼짐과 겹쳐도) */
+  function autoCount(items) {
+    var c = { all: 0, on: 0, off: 0, offMis: 0, offOwn: 0, own: 0 };
+    (items || []).forEach(function (x) { c.all++; if (x.paused) c.own++; if (x.missionPaused || x.paused) { c.off++; if (x.missionPaused) c.offMis++; else c.offOwn++; } else c.on++; });
+    return c;
+  }
+  /* 자동 진행 화면 값 — 켜짐/끝 · 한 줄 · 넘긴 일(갈래 차례) · 자동 진행으로 한 일 */
   function delegateView(board, now) {
     var d = board && board.ok ? board.delegate : null;
     if (!d) return null;
@@ -175,7 +215,7 @@
     });
     handed.sort(function (a, b) { return HAND[a.deleg.kind].rank - HAND[b.deleg.kind].rank || byRecent(a, b); });
     did.sort(byRecent);
-    var head = d.on ? "맡겨 진행 중" : (DLG_END[d.end] || "끝났어요");
+    var head = d.on ? "자동 진행 중" : (DLG_END[d.end] || "끝났어요");
     var since = d.startedAt ? ago(Math.max(0, now - d.startedAt)) + " 시작" : "";
     var tally = ["초안 " + d.made, d.refreshed ? "새 판 " + d.refreshed : "", "미리 준비 " + d.prepped, d.failed ? "실패 " + d.failed : "", "넘긴 일 " + handed.length].filter(Boolean).join(" · ");
     var left = d.on && d.resumeAt > now ? Math.round((d.resumeAt - now) / 60000) : 0;
@@ -228,14 +268,16 @@
     return Object.keys(m).sort(function (a, b) { if (!a) return 1; if (!b) return -1; return m[b] - m[a] || (a < b ? -1 : 1); }).map(function (p) { return { name: p, n: m[p] }; });
   }
   function fold(s) { return String(s || "").toLowerCase().replace(/\s+/g, ""); }
-  /* 거르기 — 빼기만(차례는 sort 그대로). q 는 띄어쓰기 · 대소문자 무시, 제목 · 프로젝트 · 다음 단계 · 결과 요약 · 이유에서 */
+  /* 거르기 — 빼기만(차례는 sort 그대로). q 는 띄어쓰기 · 대소문자 무시, 제목 · 프로젝트 · 다음 단계 · 결과 요약 · 이유에서.
+     2026-12-25 미션별 보기: mis(자리 열쇠) + misOf(x) → 그 항목의 열쇠 · more(x) → 찾기에 더할 글(미션 이름). 계산은 home-ops-mission.js OPSM */
   function filter(items, f) {
     f = f || {};
-    var g = f.st && f.st !== "all" ? f.st : "", p = f.proj, q = fold(f.q);
+    var g = f.st && f.st !== "all" ? f.st : "", p = f.proj, q = fold(f.q), mis = f.mis && typeof f.misOf === "function" ? f.mis : "";
     return items.filter(function (x) {
       if (g && groupOf(x) !== g) return false;
       if (p != null && p !== "*" && (x.project || "") !== p) return false;
-      if (q && fold([x.title, x.project, x.step, x.summary, x.reason, KINDS[x.kind], STATES[x.state].label].join(" ")).indexOf(q) < 0) return false;
+      if (mis && f.misOf(x) !== mis) return false;
+      if (q && fold([x.title, x.project, x.step, x.summary, x.reason, KINDS[x.kind], STATES[x.state].label, typeof f.more === "function" ? f.more(x) : ""].join(" ")).indexOf(q) < 0) return false;
       return true;
     });
   }
@@ -278,14 +320,17 @@
      pend = 서버가 아직 저장을 확인해 주지 않은 명령 { <명령 id>: 누른 시각 } (이 화면만 앎). open = 이 항목에 새 명령을 막는지.
      ack ok 는 「맥이 반영함」 — 확정은 rev 가 오르며 곧바로 다음 단계로 가므로 accepted 를 기다리지 않는다(2026-12-25 실제 판). */
   function cmdState(c, board, now, pend) {
-    var ack = board && board.acks ? board.acks[c.id] : null, age = Math.max(0, now - c.at), it = c.itemId && board && board.ok ? itemOf(board, c.itemId) : null;
+    var ack = board && board.acks ? board.acks[c.id] : null, age = Math.max(0, now - c.at), mis = isMis(c.action);
+    var it = c.itemId && board && board.ok ? (mis ? missionOf(board, c.itemId) : itemOf(board, c.itemId)) : null;
     if (ack && !ack.ok) return { phase: "rejected", tone: "warn", t: "맥이 받지 않았어요" + (ack.message ? " — " + ack.message : ""), open: false };
     if (ack && ack.ok) {
       var t = c.action === "accept" ? "맥이 확정을 반영했어요" + (it && it.state !== "accepted" ? " — 다음 단계로 넘어갔어요 (지금 「" + STATES[it.state].label + "」)" : "")
         : c.action === "revise" ? "맥이 지시를 반영했어요 — 고친 결과를 만들 차례예요"
         : c.action === "retry" ? "맥이 다시 시도를 반영했어요"
-        : c.action === "delegate" ? "맥이 일을 맡았어요 — 진행 · 넘긴 일은 위 「🤝 일 다 맡기기」 칸에서 봐요"
-        : c.action === "undelegate" ? "맥이 맡긴 진행을 멈췄어요 — 만든 자료는 그대로예요"
+        : c.action === "delegate" ? "맥이 자동 진행을 시작했어요 — 진행 · 넘긴 일은 위 「자동 진행」 칸에서 봐요"
+        : c.action === "undelegate" ? "맥이 자동 진행을 끝냈어요 — 만든 자료는 그대로예요"
+        : c.action === "pauseMission" ? "맥이 이 미션 자동 진행을 껐어요 — 그 안 일은 자동 진행에서 빠져요"
+        : c.action === "resumeMission" ? "맥이 이 미션 자동 진행을 켰어요 — 개별로 끈 일은 꺼진 채예요"
         : "맥이 접수해 반영했어요";
       return { phase: "done", tone: "good", t: t + (ack.message ? " · " + ack.message : ""), open: false };
     }
@@ -299,7 +344,7 @@
     }
     /* 접수 기록 없이 그 항목의 판이 이미 바뀜 — 맥이 받아도 옛 판이라 처리하지 않는다(맥이 오래된 접수 기록을 정리했을 수도) */
     if (it && c.rev && it.rev !== c.rev) return { phase: "moved", tone: "", t: "그 뒤 판이 바뀌었어요 — 지금 판 기준으로 보면 돼요(같은 판 명령은 맥이 한 번만 처리해요)", open: false };
-    if (c.itemId && board && board.ok && !it) return { phase: "moved", tone: "", t: "그 항목이 판에서 빠졌어요", open: false };
+    if (c.itemId && board && board.ok && !it) return { phase: "moved", tone: "", t: mis ? "그 미션이 판에서 빠졌어요" : "그 항목이 판에서 빠졌어요", open: false };
     var m = Math.round(age / 60000);
     if (age > WAIT_GIVEUP) return { phase: "lost", tone: "warn", t: "맥이 " + m + "분째 받지 않았어요 — 맥이 꺼져 있을 수 있어요. 다시 보낼 수 있어요(같은 판 명령은 맥이 한 번만 처리해요)", open: false };
     if (age > WAIT_LATE) return { phase: "late", tone: "warn", t: "보냈어요 · 맥이 " + m + "분째 받지 않았어요 — 맥이 꺼져 있거나 실행기가 멈췄을 수 있어요", open: true };
@@ -307,18 +352,19 @@
     return { phase: "sent", tone: "run", t: "보냈어요 · 맥이 받기를 기다리는 중 (맥은 5분마다 확인해요)", open: true };
   }
   function itemOf(board, id) { for (var i = 0; i < board.items.length; i++) if (board.items[i].id === id) return board.items[i]; return null; }
-  function cmdsFor(cmds, itemId) { return cmds.filter(function (c) { return c.itemId === itemId; }); }
+  /* mis: true = 미션 스위치 명령만 · false = 그 밖만 · 안 주면 다(항목 id 와 미션 id 가 우연히 같아도 섞이지 않게) */
+  function cmdsFor(cmds, itemId, mis) { return cmds.filter(function (c) { return c.itemId === itemId && (mis == null || isMis(c.action) === !!mis); }); }
   /* 이 항목(또는 판 전체 "")에 아직 끝나지 않은 명령 — 있으면 새 명령을 막는다(두 번 누름 · 다른 기기에서 먼저 보냄) */
-  function openCmd(cmds, board, itemId, now, pend) {
-    var L = cmdsFor(cmds, itemId);
+  function openCmd(cmds, board, itemId, now, pend, mis) {
+    var L = cmdsFor(cmds, itemId, mis);
     for (var i = 0; i < L.length; i++) { var s = cmdState(L[i], board, now, pend); if (s.open) return { cmd: L[i], st: s }; }
     return null;
   }
   /* 이 판(rev)에 이미 받아들여진 명령 — 맥은 한 판에 명령 하나만 받는다(옛 판 다시 쓰기 방지) */
-  function usedRev(cmds, board, item, now) {
+  function usedRev(cmds, board, item, now, action) {
     if (!item || !item.rev) return null;
-    var L = cmdsFor(cmds, item.id);
-    for (var i = 0; i < L.length; i++) if (L[i].rev === item.rev && cmdState(L[i], board, now).phase === "done") return L[i];
+    var L = cmdsFor(cmds, item.id, action ? isMis(action) : null);
+    for (var i = 0; i < L.length; i++) if (L[i].rev === item.rev && (!action || L[i].action === action) && cmdState(L[i], board, now).phase === "done") return L[i];
     return null;
   }
 
@@ -328,22 +374,35 @@
     if (ACTIONS.indexOf(action) < 0 && !ONE[action]) return { ok: false, why: "모르는 일" };
     if (isWhole(action)) {
       var dl = board.delegate;
-      if (action === "pause" && board.paused) return { ok: false, why: "이미 멈춰 있어요" };
-      if (action === "resume" && !board.paused) return { ok: false, why: "멈춰 있지 않아요" };
+      if (action === "pause" && board.paused) return { ok: false, why: "이미 전체 일시정지 중이에요" };
+      if (action === "resume" && !board.paused) return { ok: false, why: "전체 일시정지 중이 아니에요" };
       if (action === "delegate") {
-        if (!board.caps.delegate) return { ok: false, why: "맥 실행기가 아직 옛 판이라 「일 다 맡기기」를 몰라요 — 맥 실행기를 새 판으로 바꿔야 해요" };
-        if (board.paused) return { ok: false, why: "전체 멈춤 중이에요 — 「다시 돌리기」 뒤에 맡길 수 있어요" };
-        if (dl && dl.on) return { ok: false, why: "이미 맡겨 진행 중이에요" };
+        if (!board.caps.delegate) return { ok: false, why: "맥 실행기가 아직 옛 판이라 「자동 진행」을 몰라요 — 맥 실행기를 새 판으로 바꿔야 해요" };
+        if (board.paused) return { ok: false, why: "전체 일시정지 중이에요 — 「전체 다시 진행」 뒤에 시작할 수 있어요" };
+        if (dl && dl.on) return { ok: false, why: "이미 자동 진행 중이에요" };
       }
-      if (action === "undelegate" && !(dl && dl.on)) return { ok: false, why: "맡긴 진행이 없어요" };
+      if (action === "undelegate" && !(dl && dl.on)) return { ok: false, why: "자동 진행 중이 아니에요" };
       var og = openCmd(cmds, board, "", now, pend);
       return og ? { ok: false, why: og.st.phase === "unknown" ? "앞서 누른 「" + actLabel(og.cmd) + "」이 저장됐는지 아직 몰라요 — 「저장 확인」을 먼저 눌러 주세요" : "앞서 보낸 「" + actLabel(og.cmd) + "」을 맥이 처리하는 중이에요" } : { ok: true, why: "" };
     }
+    if (isMis(action)) {   /* 미션 스위치 — item 은 missionOf 로 찾은 미션(서버 id · rev). 미션 끔이 먼저, 개별 끔은 그대로 둔다 */
+      if (!board.caps.missionPause) return { ok: false, why: "맥 실행기가 아직 옛 판이라 미션 자동 진행을 끄고 켤 수 없어요 — 이 일 스위치는 따로 쓸 수 있어요" };
+      if (!item || !item.id || !MID_RE.test(item.id)) return { ok: false, why: "맥이 미션 id 를 주지 않은 미션이라 끄고 켤 수 없어요" };
+      var cur = missionOf(board, item.id);
+      if (!cur) return { ok: false, why: "그 미션이 판에서 빠졌어요" };
+      if (cur.mixed || !cur.rev) return { ok: false, why: "미션 상태가 항목마다 달라 지금 판을 믿기 어려워요 — 「다시 받기」 뒤에 해 주세요" };
+      if (action === "pauseMission" && cur.paused) return { ok: false, why: "이 미션은 이미 꺼져 있어요" };
+      if (action === "resumeMission" && !cur.paused) return { ok: false, why: "이 미션은 이미 켜져 있어요" };
+      var om = openCmd(cmds, board, cur.id, now, pend, true);
+      if (om) return { ok: false, why: om.st.phase === "unknown" ? "앞서 누른 「" + actLabel(om.cmd) + "」이 저장됐는지 아직 몰라요 — 「저장 확인」을 먼저 눌러 주세요" : "앞서 보낸 「" + actLabel(om.cmd) + "」을 맥이 처리하는 중이에요" };
+      if (usedRev(cmds, board, cur, now, action)) return { ok: false, why: "이 미션 판에는 같은 명령을 이미 보냈어요 — 판 반영을 기다려 주세요" };
+      return { ok: true, why: "" };
+    }
     if (!item) return { ok: false, why: "항목이 판에서 사라졌어요" };
-    if (ONE[action]) {   /* 이 일만 멈춤 · 다시 — 맡긴 진행도 이 일은 건너뛴다(맥 개별 멈춤) */
-      if (!board.caps.itemPause) return { ok: false, why: "맥 실행기가 옛 판이라 이 일만 멈출 수 없어요" };
-      if (action === "pauseOne" && item.paused) return { ok: false, why: "이 일은 이미 멈춰 있어요" };
-      if (action === "resumeOne" && !item.paused) return { ok: false, why: "이 일은 멈춰 있지 않아요" };
+    if (ONE[action]) {   /* 이 일 자동 진행 끔 · 켬 — 자동 진행도 이 일은 건너뛴다(맥 개별 끔). 미션이 꺼져 있어도 바꿀 수 있다(미션을 켤 때 그대로 남음) */
+      if (!board.caps.itemPause) return { ok: false, why: "맥 실행기가 옛 판이라 이 일만 끌 수 없어요" };
+      if (action === "pauseOne" && item.paused) return { ok: false, why: "이 일은 이미 꺼져 있어요" };
+      if (action === "resumeOne" && !item.paused) return { ok: false, why: "이 일은 이미 켜져 있어요" };
       var oi = openCmd(cmds, board, item.id, now, pend);
       return oi ? { ok: false, why: "앞서 보낸 「" + actLabel(oi.cmd) + "」을 맥이 처리하는 중이에요" } : { ok: true, why: "" };
     }
@@ -361,6 +420,7 @@
   }
   function newCmd(action, item, note, now) {
     if (ONE[action]) return item ? { action: ONE[action], itemId: item.id, rev: "", note: "", at: Math.floor(now) } : null;
+    if (isMis(action)) return item && item.id && MID_RE.test(item.id) ? { action: action, itemId: item.id, rev: String(item.rev || ""), note: "", at: Math.floor(now) } : null;
     if (ACTIONS.indexOf(action) < 0) return null;
     var whole = isWhole(action);
     if (!whole && !item) return null;
@@ -436,7 +496,7 @@
     var parts = ["내 결정 " + L.decide + "개", "직접 할 일 " + L.do + "개", "AI 준비 자료 " + L.prep + "개(승인 · 완료 아님)", "처리 중 " + c.running + "개", "대기 " + c.wait + "개", "외부 단계 보류 " + c.blocked + "개"];
     if (c.error) parts.unshift("오류 " + c.error + "개 — 다시 시도 필요");
     var aria = parts.join(" · ") + " — " + GO_ON;
-    if (g.paused) return { badge: "⏸", tone: "warn", aria: "전체 멈춤 · " + aria };
+    if (g.paused) return { badge: "⏸", tone: "warn", aria: "전체 일시정지 · " + aria };
     if (c.error) return { badge: n(c.error), tone: "warn", aria: aria };
     if (L.decide) return { badge: n(L.decide), tone: "", aria: aria };
     return { badge: "", tone: "", aria: aria };
@@ -513,7 +573,7 @@
 
   var api = {
     GO_ON: GO_ON, tabInfo: tabInfo, ID_RE: ID_RE, ITEM_RE: ITEM_RE, NOTE_RE: NOTE_RE, LEARN_GENERAL: LEARN_GENERAL, KINDS: KINDS, KIND_ICON: KIND_ICON, STATES: STATES, GROUPS: GROUPS, ACTIONS: ACTIONS, ACT_LABEL: ACT_LABEL, LIM: LIM, CATS: CATS,
-    HAND: HAND, DLG_END: DLG_END, ONE: ONE, actLabel: actLabel, isWhole: isWhole, dlgNorm: dlgNorm, ctxNorm: ctxNorm, itemDlgNorm: itemDlgNorm, delegateView: delegateView,
+    HAND: HAND, DLG_END: DLG_END, ONE: ONE, actLabel: actLabel, MID_RE: MID_RE, isMis: isMis, missionOf: missionOf, autoOf: autoOf, autoCount: autoCount, isWhole: isWhole, dlgNorm: dlgNorm, ctxNorm: ctxNorm, itemDlgNorm: itemDlgNorm, delegateView: delegateView,
     POLL: POLL, SEND_SLOW: SEND_SLOW, WAIT_SLOW: WAIT_SLOW, WAIT_LATE: WAIT_LATE, WAIT_GIVEUP: WAIT_GIVEUP, RUN_STALE: RUN_STALE, STALE_BOARD: STALE_BOARD,
     safeHref: safeHref, norm: norm, sort: sort, groupOf: groupOf, counts: counts, projects: projects, filter: filter, fresh: fresh, ago: ago,
     cmdId: cmdId, cmdNorm: cmdNorm, cmdState: cmdState, itemOf: itemOf, cmdsFor: cmdsFor, openCmd: openCmd, usedRev: usedRev, can: can, newCmd: newCmd, glance: glance,

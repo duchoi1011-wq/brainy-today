@@ -28,7 +28,7 @@
 .ops-age { font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; margin-left: 4px; }
 .ops-th-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .ops-btn { min-height: 40px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
-/* 🤝 일 다 맡기기 칸 (2026-12-25) — 상태 · 셈 · 넘긴 일 · 맡긴 뒤 진행한 일 */
+/* ▶ 자동 진행 칸 (2026-12-25) — 상태 · 셈 · 넘긴 일 · 자동 진행으로 한 일 */
 .ops-dg { display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
 .ops-dg.on { border-left-color: var(--accent); }
 .ops-dg-h { margin: 0; overflow-wrap: anywhere; }
@@ -217,3 +217,42 @@ a.ops-ov-r:focus-visible { outline: 2px solid var(--accent); outline-offset: -2p
 .ops-chk-n { display: block; margin-top: 2px; font-weight: 400; }
 .ops-fixgo { min-height: 44px; }
 .ops-chip[hidden] { display: none; }   /* 0개 칩 숨김(.chip 의 inline-flex 를 이김) */
+/* 🎯 미션별 보기 (2026-12-25 동욱 「프로젝트 미션별로 확인하게」 · home-ops-mis.js) — 거르기 줄 아래 미션 고르기 · 미션 칸 */
+.ops-misbar { display: flex; min-width: 0; }
+.ops-misbar select { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+.ops-mis { display: grid; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.ops-mis.on { border-left: 4px solid var(--accent); }
+.ops-mis p { margin: 0; overflow-wrap: anywhere; }
+.ops-mis-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.ops-mis-n { display: flex; flex-wrap: wrap; gap: 4px; font-variant-numeric: tabular-nums; }
+.ops-mis-msg { color: var(--warn); }
+.ops-mis-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; min-width: 0; }
+.ops-mis-chips::-webkit-scrollbar { display: none; }
+.ops-mis-b { flex: none; display: grid; gap: 1px; max-width: 220px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ops-mis-b.arch { opacity: 0.8; }
+.ops-mis-b:hover, .ops-mis-b:focus-visible { border-color: var(--accent); }
+.ops-mis-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ops-mis-t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ops-mis-p, .ops-mis-c { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ops-dmis { margin: 2px 0 0; overflow-wrap: anywhere; }
+.ops-mis-go { margin-left: 4px; }
+.ops-scope-n { margin: 0; padding: 6px 10px; border-radius: 10px; background: var(--sunk); overflow-wrap: anywhere; }
+.ops-dg-sc { margin: 0; overflow-wrap: anywhere; }
+@media (pointer: coarse), (max-width: 600px) { .ops-misbar select { min-height: 44px; } .ops-mis-go { min-height: 44px; } }
+/* 자동 진행 스위치 — 미션 · 이 일 (role=switch · aria-checked). 켬 = 강조색 손잡이 오른쪽 */
+.ops-sw { display: inline-flex; align-items: center; gap: 8px; }
+.ops-sw-k { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--line); transition: background .15s; }
+.ops-sw-k::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.ops-sw.on .ops-sw-k { background: var(--accent); }
+.ops-sw.on .ops-sw-k::after { transform: translateX(14px); }
+@media (prefers-reduced-motion: reduce) { .ops-sw-k, .ops-sw-k::after { transition: none; } }
+.ops-auto { min-width: 0; }
+.ops-auto-g { margin: 6px 0 2px; }
+.ops-auto-rule { margin: 4px 0; padding-left: 18px; }
+.ops-auto-m { border: 0; background: none; font: inherit; text-align: left; cursor: pointer; padding: 4px 0; }
+.ops-auto-why { color: var(--warn); overflow-wrap: anywhere; }
+.ops-mis-auto { display: grid; gap: 4px; min-width: 0; }
+.ops-sw-l { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.ops-sw-r { display: grid; gap: 4px; padding: 6px 8px; border-radius: 8px; background: var(--sunk); min-width: 0; }
+.ops-sw-r .ops-sw { justify-self: start; }
+.ops-mis-b.off { border-style: dashed; }

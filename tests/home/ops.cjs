@@ -491,7 +491,7 @@ const DLG = () => {
   Object.assign(at("a-run"), { delegate: { did: "다음 단계 미리 준비", kind: "nope", handoff: "버릴 글" } });
   return d;
 };
-t("20 일 다 맡기기(순수) — caps · 요약 · 항목 맥락 · 단추 규칙 · 명령 모양 · 옛 판 호환", () => {
+t("20 자동 진행(옛 일 다 맡기기 · 순수) — caps · 요약 · 항목 맥락 · 단추 규칙 · 명령 모양 · 옛 판 호환", () => {
   const B = O.norm(DLG(), BASE);
   eq(Object.keys(B.caps), ["delegate", "itemPause", "context", "refresh"], "아는 caps 만");
   ok(B.delegate.on && B.delegate.made === 3 && B.delegate.handedBy.decide === 1 && !("가짜" in B.delegate.handedBy), "요약 — 모르는 갈래 버림");
@@ -503,31 +503,31 @@ t("20 일 다 맡기기(순수) — caps · 요약 · 항목 맥락 · 단추 �
   /* 옛 실행기 판 — caps · delegate 없음 */
   const old = O.norm(Object.assign(JSON.parse(JSON.stringify(DOC)), { items: DOC.items.filter(Boolean) }), BASE);
   ok(old.delegate === null && !old.caps.delegate && O.itemOf(old, "b-rev").context === null, "옛 판 — 새 칸 없음");
-  ok(/옛 판/.test(O.can("delegate", null, old, [], NOW).why) && /옛 판/.test(O.can("pauseOne", O.itemOf(old, "b-rev"), old, [], NOW).why), "옛 실행기 — 맡기기 · 이 일만 멈춤 꺼짐");
+  ok(/옛 판/.test(O.can("delegate", null, old, [], NOW).why) && /옛 판/.test(O.can("pauseOne", O.itemOf(old, "b-rev"), old, [], NOW).why), "옛 실행기 — 자동 진행 · 이 일 스위치 꺼짐");
   /* 단추 규칙 */
-  ok(/이미 맡겨/.test(O.can("delegate", null, B, [], NOW).why) && O.can("undelegate", null, B, [], NOW).ok, "켜져 있으면 멈추기만");
+  ok(/이미 자동 진행 중/.test(O.can("delegate", null, B, [], NOW).why) && O.can("undelegate", null, B, [], NOW).ok, "켜져 있으면 멈추기만");
   const off = O.norm(Object.assign(DLG(), { delegate: { on: false, end: "done" } }), BASE);
-  ok(O.can("delegate", null, off, [], NOW).ok && /맡긴 진행이 없어요/.test(O.can("undelegate", null, off, [], NOW).why), "끝났으면 다시 맡길 수 있음");
-  ok(/전체 멈춤/.test(O.can("delegate", null, O.norm(Object.assign(DLG(), { paused: true, delegate: null }), BASE), [], NOW).why), "전체 멈춤 중엔 안 맡김");
+  ok(O.can("delegate", null, off, [], NOW).ok && /자동 진행 중이 아니에요/.test(O.can("undelegate", null, off, [], NOW).why), "끝났으면 다시 맡길 수 있음");
+  ok(/전체 일시정지/.test(O.can("delegate", null, O.norm(Object.assign(DLG(), { paused: true, delegate: null }), BASE), [], NOW).why), "전체 일시정지 중엔 시작 안 함");
   const open = O.cmdNorm([{ id: "c1x", action: "delegate", itemId: "", rev: "", at: NOW - 1000 }]);
   ok(/처리하는 중/.test(O.can("delegate", null, off, open, NOW).why) && /처리하는 중/.test(O.can("pause", null, off, open, NOW).why), "보낸 맡기기를 처리하는 동안 판 전체 명령 막음(두 번 방지)");
-  ok(O.can("pauseOne", b, B, [], NOW).ok && /이미 멈춰/.test(O.can("pauseOne", c, B, [], NOW).why) && O.can("resumeOne", c, B, [], NOW).ok, "이 일만 멈춤 · 다시");
+  ok(O.can("pauseOne", b, B, [], NOW).ok && /이미 꺼져/.test(O.can("pauseOne", c, B, [], NOW).why) && O.can("resumeOne", c, B, [], NOW).ok, "이 일만 멈춤 · 다시");
   /* 명령 모양 — 판 전체 pause 계약은 그대로 */
   eq(O.newCmd("delegate", b, "무시", NOW), { action: "delegate", itemId: "", rev: "", note: "", at: NOW }, "맡기기는 판 전체");
   eq(O.newCmd("undelegate", null, "", NOW), { action: "undelegate", itemId: "", rev: "", note: "", at: NOW }, "멈추기도 판 전체");
   eq(O.newCmd("pauseOne", c, "", NOW), { action: "pause", itemId: "c-blk", rev: "", note: "", at: NOW }, "이 일만 멈춤 → pause + itemId");
   ok(O.newCmd("pauseOne", null, "", NOW) === null, "항목 없이 이 일만 멈춤 없음");
   eq(O.newCmd("pause", b, "", NOW), { action: "pause", itemId: "", rev: "", note: "", at: NOW }, "pause 는 늘 판 전체(옛 계약)");
-  ok(O.actLabel({ action: "pause", itemId: "c-blk" }) === "이 일 멈춤" && O.actLabel({ action: "pause", itemId: "" }) === "전체 멈춤" && O.actLabel({ action: "delegate" }) === "일 다 맡기기", "명령 이름");
+  ok(O.actLabel({ action: "pause", itemId: "c-blk" }) === "이 일 자동 진행 끔" && O.actLabel({ action: "pause", itemId: "" }) === "전체 일시정지" && O.actLabel({ action: "delegate" }) === "자동 진행 시작" && O.actLabel({ action: "undelegate" }) === "자동 진행 종료", "명령 이름");
   /* 접수 글 · 화면 값 */
-  ok(/맡았어요/.test(O.cmdState({ id: "k", action: "delegate", itemId: "", rev: "", at: NOW }, Object.assign({}, B, { acks: { k: { ok: true } } }), NOW).t), "맡기기 접수 글");
+  ok(/자동 진행을 시작했어요/.test(O.cmdState({ id: "k", action: "delegate", itemId: "", rev: "", at: NOW }, Object.assign({}, B, { acks: { k: { ok: true } } }), NOW).t), "맡기기 접수 글");
   const V = O.delegateView(B, NOW);
   eq(V.handed.map(x => x.id), ["b-rev", "c-blk"], "넘긴 일 — 내가 정할 것 먼저");
   ok(V.did.length === 2 && /초안 3/.test(V.tally) && /새 판 1/.test(V.tally) && /넘긴 일 2/.test(V.tally) && /10분 뒤/.test(V.wait) && /20분 전/.test(V.since), "셈 · 다음 진행: " + JSON.stringify([V.tally, V.wait, V.since]));
   ok(O.delegateView(old, NOW) === null, "맡긴 적 없으면 칸 값 없음");
   ok(O.glance(B, [], NOW).delegating === true, "첫 화면 — 맡겨 진행 중");
 });
-t("21 일 다 맡기기 화면 — 위 단추 · 진행 칸 · 넘긴 일 링크 · 왜/이전 태스크 · 이 일만 멈춤 · 옛 실행기면 꺼짐", () => {
+t("21 자동 진행 화면 — 위 단추 · 진행 칸 · 넘긴 일 링크 · 왜/이전 태스크 · 이 일만 멈춤 · 옛 실행기면 꺼짐", () => {
   const vm = require("vm");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
@@ -542,25 +542,26 @@ t("21 일 다 맡기기 화면 — 위 단추 · 진행 칸 · 넘긴 일 링크
   const V = ctx.__v, S = ctx.S;
   V.opsSetBoard(DLG()); S.opsRead = true; S.opsCmdRead = true; S.opsCmds = [];
   const h = V.viewOpsBoard();
-  ok(/data-a="undelegate"[^>]*>■ 맡기기 멈춤</.test(h) && !/data-a="undelegate"[^>]*disabled/.test(h), "켜짐 — 멈춤 단추 켜짐");
-  ok(/맡겨 진행 중/.test(h) && /초안 3 · 새 판 1 · 미리 준비 2 · 넘긴 일 2/.test(h) && /가상 상태/.test(h), "진행 칸 — 셈 · 상태");
+  ok(/data-a="undelegate"[^>]*>■ 자동 진행 종료</.test(h) && !/data-a="undelegate"[^>]*disabled/.test(h), "켜짐 — 멈춤 단추 켜짐");
+  ok(/자동 진행 중/.test(h) && /초안 3 · 새 판 1 · 미리 준비 2 · 넘긴 일 2/.test(h) && /가상 상태/.test(h), "진행 칸 — 셈 · 상태");
   ok(/class="ops-dg-a" href="#today\/ops\/b-rev" data-act="opsopen"/.test(h) && /내가 정할 것 — 가상/.test(h) && /바깥 단계 — 가상/.test(h), "넘긴 일 — 까닭 · 바로 열기");
   ok(h.indexOf("내가 정할 것 1") >= 0 && h.indexOf("직접 할 일 · 바깥 일 1") >= 0, "넘긴 일 갈래 수");
-  ok(/🤝 맡겨 진행 중/.test(V.opsStrip()), "첫 화면 한 줄 알약");
+  ok(/▶ 자동 진행 중/.test(V.opsStrip()), "첫 화면 한 줄 알약");
   const d = V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW);
   ok(/<dt>왜 하는지<\/dt><dd[^>]*>가상 왜/.test(d) && /<dt>연결 태스크<\/dt>/.test(d) && /가상 앞 태스크/.test(d), "자세히 — 왜 · (과목 칸이라) 연결 태스크");
-  ok(/<dt>맡긴 뒤<\/dt>/.test(d) && /초안 새 판 만듦/.test(d) && /이미 끝낸 것/.test(d) && /최근 기록/.test(d), "자세히 — 맡긴 뒤 · 끝낸 것 · 최근 기록");
-  ok(/data-a="pauseOne" data-id="b-rev"/.test(d) && />⏸ 이 일만 멈춤</.test(d), "이 일만 멈춤 단추");
+  ok(/<dt>자동 진행<\/dt>/.test(d) && /초안 새 판 만듦/.test(d) && /이미 끝낸 것/.test(d) && /최근 기록/.test(d), "자세히 — 자동 진행 · 끝낸 것 · 최근 기록");
+  ok(/role="switch" aria-checked="true" data-act="opscmd" data-a="pauseOne" data-id="b-rev"/.test(d) && /이 일 자동 진행 <b>켬<\/b>/.test(d), "이 일 스위치(켬)");
   const c = V.opsDetail(O.itemOf(S.ops, "c-blk"), NOW);
-  ok(/data-a="resumeOne"/.test(c) && /⏸ 이 일 멈춤/.test(c) && !/<dt>왜 하는지/.test(c), "멈춘 일 — 다시 단추 · 빈 맥락은 줄 없음");
+  ok(/aria-checked="false" data-act="opscmd" data-a="resumeOne"/.test(c) && /⏸ 이 일 꺼 둠/.test(c) && /자동 진행에서 빠짐 — 이 일 꺼 둠/.test(c) && !/<dt>왜 하는지/.test(c), "멈춘 일 — 다시 단추 · 빈 맥락은 줄 없음");
   /* 끝난 판 · 옛 실행기 */
   V.opsSetBoard(Object.assign(DLG(), { delegate: { on: false, end: "done", made: 4 } }));
   const h2 = V.viewOpsBoard();
-  ok(/data-a="delegate"[^>]*>🤝 일 다 맡기기</.test(h2) && /할 수 있는 일을 다 진행하고 끝났어요/.test(h2), "끝남 — 다시 맡길 수 있음 · 끝난 까닭");
+  ok(/data-a="delegate"[^>]*>▶ 자동 진행 시작</.test(h2) && /할 수 있는 일을 다 진행하고 끝났어요/.test(h2), "끝남 — 다시 맡길 수 있음 · 끝난 까닭");
   const old = JSON.parse(JSON.stringify(DOC)); old.items = old.items.filter(Boolean); V.opsSetBoard(old);
   const h3 = V.viewOpsBoard(), d3 = V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW);
   ok(/data-a="delegate"[^>]*disabled/.test(h3) && /맥 실행기를 새 판으로/.test(h3), "옛 실행기 — 단추 꺼짐 · 까닭");
-  ok(!/pauseOne|resumeOne/.test(d3) && !/맡긴 뒤|왜 하는지/.test(d3), "옛 판 — 새 줄 없음");
+  ok(!/pauseOne|resumeOne/.test(d3) && !/<dt>자동 진행<\/dt>|왜 하는지/.test(d3), "옛 판 — 새 줄 없음");
+  ok(!/맡기기|맡긴 뒤|맡겨 진행|전체 멈춤|다시 돌리기/.test(h + h2 + h3 + d + c + d3 + V.opsStrip()), "옛 이름(일 다 맡기기 · 전체 멈춤) 화면에 없음");
 });
 function sendRig() {
   const vm = require("vm");
