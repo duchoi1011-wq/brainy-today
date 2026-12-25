@@ -197,7 +197,7 @@
 /* 종류 칩(전체 · 노트 · 낱말) · 미션 「학습 자료 자세히」 · 연결 업무 더 보기 · 폰 찾기 줄 📒 단추 */
 .lrn-types { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .lrn-ty { text-decoration: none; }
-.lrn-ty.on { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+.lrn-ty.on { font-weight: 700; }
 .lrn-ty .num { font-variant-numeric: tabular-nums; }
 .lrn-mf { margin: 6px 0; }
 .lrn-mf .fold { margin: 0; }
