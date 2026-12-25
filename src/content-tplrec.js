@@ -45,7 +45,7 @@ function tplInfo(id){
   var o = tplOpt(id); if(o) return o;
   var bs = ((tplDoc() || {}).borrows || []).filter(function(b){ return b.tid === id }); if(!bs.length) return null;
   var b = bs[0];
-  return { id: id, name: b.name || id, has: b.kind || "", frames: b.frame ? [b.frame] : [], url: tplHttp(b.src) ? b.src : "", borrowOnly: true, layers: {},
+  return { id: id, name: b.name || id, has: b.kind || "", frames: b.frame ? [b.frame] : [], url: tplHttp(b.src) ? b.src : "", borrowOnly: true, layers: {}, videoType: b.videoType,
     use: { fits: "", role: b.role || [], stage: b.stage || [], borrow: bs.map(function(x){ return { part: x.part, what: x.what, how: x.how } }) } };
 }
 function tplAll(){   // 창고 전체 — 대본·연출 거리 먼저, 그다음 구간 몫만 있는 템플릿
@@ -118,10 +118,46 @@ function tplLinked(b){
 }
 function tplUnlinkedHtml(){ return tplLinked(cur) === false ? "<p class=\"warn tr-unlinked\">" + esc(tplT("unlinked", "이 브랜드는 아직 촬영실 채널과 이어져 있지 않아요 — ✅ 컨펌해도 촬영실로 자동으로 가지 않고, 여기서 고른 템플릿은 기획 앱에만 남아요. (채널 연결은 편집 믹서 채널 설정에서)")) + "</p>" : "" }
 function tplReady(){ return !!(tplA().open && tplLayers().length) }   // 맥 tpl_media 가 새 추천 자료(원본 종류·층·적용 말)를 올리기 전(절약 모드 등)엔 예전 화면 그대로 — 빈 단추를 보이지 않게
-function tplThumb(o, cls){
-  var f = (o.frames || [])[0];
-  return f ? "<img class=\"tr-thumb" + (cls || "") + "\" src=\"" + esc(f) + "\" alt=\"\" loading=\"lazy\">" : "<span class=\"tr-thumb none" + (cls || "") + "\" aria-hidden=\"true\">" + (o.story ? "🎬" : o.borrowOnly ? "✂️" : "✍️") + "</span>";
+/* ── 그림 — 받아 둔 그림 › 원본이 공개 유튜브 영상이면 그 썸네일 › 빈 칸. 그림을 못 받으면(링크 만료 등) 유튜브 썸네일로, 그것도 안 되면 빈 칸
+   (2026-12-25 동욱 「왜 보는 섬네일이 안보이냐」 — 「정리」 구간 고르기 창에서 뷰트랩 썸네일 49장이 원본 주소만 있고 그림 0장이었다). 같은 규칙: 믹서 app/js/yt.js picSrc */
+function tplYt(u){ var m = String(u || "").match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/); return m && /^https?:\/\/([\w-]+\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)\//.test(String(u)) ? m[1] : "" }
+function tplSrcUrl(o){ var g = (o || {}).origin || {}; return tplHttp((o || {}).url) ? o.url : tplHttp(g.url) ? g.url : "" }
+function tplYtPic(o){ var y = tplYt(tplSrcUrl(o)); return y ? "https://i.ytimg.com/vi/" + y + "/mqdefault.jpg" : "" }
+function tplImg(src, alt, cls, empty){   // alt — 그림을 못 받을 때 한 번 더 해 볼 주소
+  if(!src){ src = alt; alt = "" }
+  if(!src) return "<span class=\"tr-thumb none" + (cls || "") + "\" aria-hidden=\"true\">" + esc(empty) + "</span>";
+  return "<img class=\"tr-thumb" + (cls || "") + "\" src=\"" + esc(src) + "\" alt=\"\" loading=\"lazy\" data-e=\"" + esc(empty) + "\"" + (alt && alt !== src ? " data-alt=\"" + esc(alt) + "\"" : "") + " onerror=\"tplImgFail(this)\">";
 }
+function tplImgFail(img){
+  var alt = img.getAttribute("data-alt");
+  if(alt){ img.removeAttribute("data-alt"); img.src = alt; return }
+  var s = document.createElement("span"); s.className = String(img.className || "") + " none"; s.setAttribute("aria-hidden", "true"); s.textContent = img.getAttribute("data-e") || "🖼";
+  if(img.replaceWith) img.replaceWith(s);
+}
+function tplThumb(o, cls){ return tplImg((o.frames || [])[0], tplYtPic(o), cls, o.story ? "🎬" : o.borrowOnly ? "✂️" : "✍️") }
+/* ── 🎬 영상 유형 — 광고·다큐·예능 …으로 바로 좁히기 (2026-12-25 동욱 「연출 이러고 어떤 광고 다큐 예능 뭐이런식으로 구분을 만들어서 쉽게 템플릿 지절하게」).
+   정본은 편집 믹서 data/recipe.json videoTypes(촬영실 「영상 유형별 템플릿」 · 창고 「영상 유형」과 같은 목록) — 맥이 템플릿마다 videoType(창고에서 직접 고른 값 › 기본 목록 ›
+   낱말 어림, tools/shoot_recipe.py video_type_of)과 목록 words.videoTypes 를 올린다. 아직 안 올렸으면(절약 모드 · 옛 자료) 아래 같은 목록 · 낱말로 화면에서 어림한다. */
+var TPL_VT_FB = [
+  { id: "promotion", name: "광고·홍보", icon: "📣", words: ["광고", "홍보", "행사", "제품", "서비스", "브랜드", "가입", "판매", "상품", "할인", "구매", "캠페인", "런칭", "출시", "쇼핑", "스토어", "매장", "업체", "이벤트", "가격", "고객", "창업"] },
+  { id: "docu", name: "다큐·기록", icon: "🎥", words: ["다큐", "기록", "현장", "도전기", "일차", "일주일", "30일", "과정", "관찰", "브이로그", "vlog", "일상", "하루", "여정", "탐방", "르포", "취재", "사연", "여행", "풍경", "장소", "변화", "한 해", "돌아보"] },
+  { id: "entertainment", name: "예능·도전", icon: "😂", words: ["예능", "도전", "미션", "리액션", "게임", "코믹", "웃음", "카운트다운", "추리", "몰래", "상금", "탈락", "챌린지", "밈", "반응", "캐릭터", "만화"] },
+  { id: "information", name: "정보·해설", icon: "📚", words: ["해설", "원리", "설명", "정보", "지도", "뉴스", "연표", "과학", "원인", "기준", "이유", "통념", "사실"] },
+  { id: "tutorial", name: "교육·튜토리얼", icon: "🧑‍🏫", words: ["튜토리얼", "가이드", "단계", "따라", "강의", "방법", "팁", "노하우", "설정", "입문", "초보", "만드는 법", "하는 법", "레시피", "요리", "실습", "시연"] },
+  { id: "review", name: "후기·비교", icon: "🔍", words: ["비교", "후기", "리뷰", "티어", "평가", "랭킹", "순위", "전후", "블라인드", "점수", "사용기", "검증", "테스트", "등급", "성적표", "차이"] },
+  { id: "talk", name: "토크·에세이", icon: "🎙", words: ["토크", "에세이", "생각", "고백", "혼잣말", "한마디", "연설", "강연", "인터뷰", "대화", "말하는", "이야기", "내레이션", "독백", "시선", "카메라 앞", "칼럼", "편지", "독자"] }];
+function tplVts(){ var v = tplW().videoTypes; return Array.isArray(v) && v.length ? v : TPL_VT_FB }
+function tplVtOf(o){
+  if(!o) return "";
+  if(typeof o.videoType === "string") return o.videoType;   // 맥이 정한 값 (빈 글 = 미분류)
+  if(o._vt != null) return o._vt;
+  var t = [o.name, o.has, o.intro, o.media, (o.use || {}).fits, (o.script || {}).flow, (o.story || {}).typeName].concat(((o.use || {}).borrow || []).map(function(b){ return (b.part || "") + " " + (b.what || "") })).join(" ").toLowerCase();
+  var best = "", top = 0;
+  TPL_VT_FB.forEach(function(g){ var n = g.words.filter(function(w){ return t.indexOf(w.toLowerCase()) >= 0 }).length; if(n > top){ best = g.id; top = n } });
+  try { o._vt = best } catch(e){}
+  return best;
+}
+function tplVtName(id){ var g = tplVts().filter(function(x){ return x.id === id })[0]; return g ? (g.icon ? g.icon + " " : "") + g.name : tplT("vtNone", "미분류") }
 /* 원본 한 줄 — 영상 하나면 링크, 아니면 왜 링크가 없는지 (참고 목록 · 받아 둔 영상 · 직접 만든 틀 · 기록 없음) */
 function tplOriginHtml(o, full){
   var wo = tplW().origin || {}, g = o.origin || (tplHttp(o.url) ? { kind: "video", url: o.url } : { kind: "none" });
@@ -168,16 +204,24 @@ function tplAppliedHtml(key, title){
 /* ✂️ 구간마다 — 📌 저장한 구간 + 💡 아직 저장 안 한 추천(저장한 구간과 같은 구간이면 숨김) */
 function tplRecParts(key){ return ((((tplDoc() || {}).recs || {})[cur + "/" + key]) || {}).parts || [] }
 function tplBorrowOf(id, part){ var bs = ((tplDoc() || {}).borrows || []).filter(function(b){ return b.tid === id }); return bs.filter(function(b){ return b.part === part })[0] || bs[0] || {} }
+/* 구간 하나의 연출을 대는 템플릿 — 더한 🎬 연출 템플릿 › (대본만이 아니면) 구간 템플릿 › 없음. 🎬 연출 유형(dir)은 이 템플릿 것이다 */
+function tplDirSrc(st){ return st && st.story && st.story.id ? st.story.id : st && st.use !== "script" ? st.id || "" : "" }
+function tplPartName(id, fb){ var o = tplInfo(id); return o ? tplName(o) : fb || id || "" }
 function tplPartRow(p, key, title, s){
-  var o = tplInfo(p.id), b = tplBorrowOf(p.id, p.part), nm = o ? tplName(o) : (p.name || b.name || p.id || tplT("partNoTpl", "템플릿 없이 방향만"));
-  var dd = o && p.dir ? tplDirFind(o, p.dir.key) : null, img = (dd && dd.frame) || b.frame || (o && (o.frames || [])[0]), thumb = img ? "<img class=\"tr-thumb sm\" src=\"" + esc(img) + "\" alt=\"\" loading=\"lazy\">" : "<span class=\"tr-thumb none sm\" aria-hidden=\"true\">✂️</span>";
+  var o = tplInfo(p.id), b = tplBorrowOf(p.id, p.part), nm = o ? tplName(o) : (p.name || b.name || p.id || "");
+  var sy = p.story && p.story.id ? p.story : null, so = sy ? tplInfo(sy.id) : null, dsrc = tplInfo(tplDirSrc(p));
+  var dd = dsrc && p.dir ? tplDirFind(dsrc, p.dir.key) : null, img = (dd && dd.frame) || b.frame || (o && (o.frames || [])[0]) || (!o && so && (so.frames || [])[0]);
+  var thumb = tplImg(img, tplYtPic(o || so || { url: b.src }), " sm", "✂️"), pic = o || so;
   var at = s.saved ? { key: key, label: title, i: s.i } : { key: key, label: title, j: s.j };
+  var who = [nm ? "📝 " + nm + (p.use === "script" ? " (" + tplT("useScriptShort", "대본만") + ")" : "") : "", sy ? "🎬 " + tplPartName(sy.id, sy.name) : "", dd || p.dir ? "🎞 " + (dd ? dd.title : p.dir.name) : ""].filter(Boolean);
   return "<div class=\"tr-part" + (s.saved ? " saved" : "") + "\"><span class=\"tr-pside\"><span class=\"tr-ptag\">" + esc(p.part || "—") + "</span><span class=\"pill\">" + esc(s.saved ? tplT("partSaved", "📌 저장됨") : tplT("partRec", "💡 추천")) + "</span></span>" +
-    (o ? "<button class=\"tr-pic\" data-act=\"tr-open\" data-id=\"" + esc(o.id) + "\" aria-label=\"" + esc(nm + " " + (tplW().detail || "자세히 보기")) + "\">" + thumb + "</button>" : thumb) +
-    "<span class=\"tr-pbody\"><small>" + esc([nm, o && tplKind(o), o && p.dir ? "🎬 " + (dd ? dd.title : p.dir.name) : ""].filter(Boolean).join(" · ")) + "</small><b>" + esc(p.what || "") + "</b>" + (p.how ? "<small>" + esc(tplT("howPre", "방향: ") + p.how) + "</small>" : "") + "</span>" +
+    (pic ? "<button class=\"tr-pic\" data-act=\"tr-open\" data-id=\"" + esc(pic.id) + "\" aria-label=\"" + esc(tplName(pic) + " " + (tplW().detail || "자세히 보기")) + "\">" + thumb + "</button>" : thumb) +
+    "<span class=\"tr-pbody\"><small>" + esc(who.length ? who.join(" + ") : tplT("partNoTpl", "템플릿 없이 방향만")) + "</small><b>" + esc(p.what || "") + "</b>" + (p.how ? "<small>" + esc(tplT("howPre", "방향: ") + p.how) + "</small>" : "") + "</span>" +
     "<span class=\"tr-acts\">" + (o ? tplBtn("tr-open", tplW().detail || "자세히 보기", { id: o.id }) : "") +
-      (s.saved ? tplBtn("tr-partedit", tplT("partEdit", "✏️ 고치기"), at) + tplBtn("tr-partswap", tplT("partSwap", "🔄 템플릿 바꾸기"), at) + tplBtn("tr-partoff", tplT("partOff", "✕ 해제"), at)
-        : tplBtn("tr-partkeep", tplT("partKeep", "📌 이대로 저장"), at, "primary") + tplBtn("tr-partedit", tplT("partEditRec", "✏️ 바꿔서 저장"), at) + tplBtn("tr-partswap", tplT("partSwap", "🔄 템플릿 바꾸기"), at)) + "</span></div>";
+      (s.saved ? tplBtn("tr-partedit", tplT("partEdit", "✏️ 고치기"), at) + tplBtn("tr-partswap", tplT("partSwap", "🔄 템플릿 바꾸기"), at) +
+          (sy ? tplBtn("tr-partstoryoff", tplT("partStoryOff", "✕ 연출 템플릿만 빼기"), at) : tplBtn("tr-partstoryadd", tplT("partStoryAdd", "🎬 연출 템플릿 추가"), at)) + tplBtn("tr-partoff", tplT("partOff", "✕ 해제"), at)
+        : tplBtn("tr-partkeep", tplT("partKeep", "📌 이대로 저장"), at, "primary") + tplBtn("tr-partedit", tplT("partEditRec", "✏️ 바꿔서 저장"), at) + tplBtn("tr-partswap", tplT("partSwap", "🔄 템플릿 바꾸기"), at) +
+          tplBtn("tr-partstoryadd", tplT("partStoryAdd", "🎬 연출 템플릿 추가"), at)) + "</span></div>";
 }
 function tplPartsHtml(key, title, rec){
   var got = tplApplied(key) || {}, saved = got.parts || [], taken = saved.map(function(p){ return p.part });
@@ -332,15 +376,40 @@ function tplPartStart(d){
   var key = d.key, title = d.label || key, got = tplApplied(key) || {}, src = null, i = -1;
   if(d.i != null && d.i !== ""){ i = +d.i; src = (got.parts || [])[i] || null; if(!src) i = -1 }
   else if(d.j != null && d.j !== "") src = tplRecParts(key)[+d.j] || null;
-  ui.tplPart = { key: key, title: title, i: i, part: (src || {}).part || "", id: (src || {}).id || "", what: (src || {}).what || "", how: (src || {}).how || "", dir: (src || {}).dir || null };
+  ui.tplPart = { key: key, title: title, i: i, part: (src || {}).part || "", id: (src || {}).id || "", what: (src || {}).what || "", how: (src || {}).how || "", dir: (src || {}).dir || null,
+    use: (src || {}).use === "script" ? "script" : "both", story: (src || {}).story && src.story.id ? { id: src.story.id, name: src.story.name || "" } : null };
   ui.tplOpen = null; ui.tplPick = null; tplRender();
+}
+/* 구간 창 칸 바꾸기 — 연출을 대는 템플릿이 바뀌면 그 템플릿 🎬 연출 유형 줄만 먼저 뺀다 (내가 쓴 방향 줄은 그대로) */
+function tplPartMut(st, fn){
+  if(st.dir){ var nx = JSON.parse(JSON.stringify(st)); fn(nx); if(tplDirSrc(nx) !== tplDirSrc(st)) tplDirOff(st) }
+  fn(st);
 }
 function tplPartIn(k, v){ if(ui.tplPart){ ui.tplPart[k] = String(v || ""); if(k === "what") ui.tplPart.auto = false; if(k === "part") tplPartPrev() } }   // 직접 쓴 빌릴 것은 자동으로 덮지 않는다
 function tplPartPrev(){ var p = document.getElementById("tpp-prev"); if(p && ui.tplPart) p.textContent = tplPartSay(ui.tplPart) }
-function tplPartSay(st){ var o = tplInfo(st.id); return tplFill(tplT("partPrev", "「{part}」 구간에 「{name}」"), { part: st.part.trim() || "?", name: o ? tplName(o) : tplT("partNoTpl", "템플릿 없이 방향만") }) + (o && st.dir ? " · 🎬 " + st.dir.name : "") }
+function tplPartSay(st){
+  var o = tplInfo(st.id), so = st.story && st.story.id ? tplInfo(st.story.id) : null;
+  var name = o ? tplName(o) + (st.use === "script" ? " (" + tplT("useScriptShort", "대본만") + ")" : "") : so ? "" : tplT("partNoTpl", "템플릿 없이 방향만");
+  return tplFill(tplT("partPrev", "「{part}」 구간에 「{name}」"), { part: String(st.part || "").trim() || "?", name: name }).replace(/ 「」$/, "") +
+    (so ? " + 🎬 「" + tplName(so) + "」" : "") + (st.dir ? " · 🎞 " + st.dir.name : "");
+}
+/* ② 템플릿 — 📝 대본 쪽(구간 템플릿 · 대본+연출 모두 / 대본만) + 🎬 연출 쪽(다른 곳의 연출 템플릿 추가) 칸 (2026-12-25 동욱 「구간별 탬플릿은 대본 연출 모두 대본만 , 연출템플릿추가
+   이렇게해서 내 템플릿 사용의 자유도를 높혀 선택은 훨씬 직관적이게」). 서로 다른 원본을 써도 되고, 칸마다 따로 뺀다. 대본 글은 어느 칸도 안 바꾼다. */
+function tplPartSlots(st){
+  var w = tplW(), o = tplInfo(st.id), so = st.story && st.story.id ? tplInfo(st.story.id) : null;
+  function card(x, acts){ return "<div class=\"tr-ahead\">" + tplThumb(x, " sm") + "<span><b>" + esc(tplName(x)) + "</b><small class=\"muted\">" + esc(tplSubline(x)) + "</small>" + tplBtn("tr-open", w.detail || "자세히 보기", { id: x.id }) + "</span></div><div class=\"acts\">" + acts + "</div>" }
+  var uses = o ? "<div class=\"tr-uses\" role=\"group\" aria-label=\"" + esc(tplT("useLabel", "이 템플릿에서 쓸 몫")) + "\">" + [["both", tplT("useBoth", "🧩 대본+연출 모두")], ["script", tplT("useScript", "📝 대본만")]].map(function(u){ var on = (st.use || "both") === u[0];
+      return "<button class=\"chip" + (on ? " on" : "") + "\" aria-pressed=\"" + on + "\" data-act=\"tr-partuse\" data-v=\"" + u[0] + "\">" + esc(u[1]) + "</button>" }).join("") + "</div>" : "";
+  var main = "<div class=\"tr-slot\"><h4>" + esc(tplT("slotScript", "📝 대본 쪽 — 이 구간 템플릿")) + "</h4>" + (o ? card(o, tplBtn("tr-partpick", tplT("partSwap", "🔄 템플릿 바꾸기"), {}) + tplBtn("tr-partnotpl", tplT("partNoTplBtn", "템플릿 빼기"), {})) + uses
+      : "<p class=\"muted\">" + esc(tplT("partNoTplYet", "아직 고른 템플릿이 없어요 — 템플릿 없이 방향만 저장해도 돼요")) + "</p><div class=\"acts\">" + tplBtn("tr-partpick", tplT("partPickTpl", "템플릿 고르기"), {}, "primary") + "</div>") + "</div>";
+  var dirNow = so ? "" : o && st.use !== "script" ? tplT("slotStoryFromMain", "지금은 위 템플릿의 연출을 써요 — 다른 연출을 더하면 그쪽이 먼저예요") : tplT("slotStoryNone", "연출 템플릿 없음 — 촬영실의 지금 연출 그대로예요");
+  var story = "<div class=\"tr-slot\"><h4>" + esc(tplT("slotStory", "🎬 연출 쪽 — 다른 템플릿의 연출 더하기")) + "</h4>" + (so ? card(so, tplBtn("tr-partstorypick", tplT("partSwap", "🔄 템플릿 바꾸기"), {}) + tplBtn("tr-partstorynone", tplT("partStoryNone", "✕ 연출만 빼기"), {}))
+      : "<p class=\"muted\">" + esc(dirNow) + "</p><div class=\"acts\">" + tplBtn("tr-partstorypick", tplT("partStoryAdd", "🎬 연출 템플릿 추가"), {}, o ? "" : "primary") + "</div>") + "</div>";
+  return main + story;
+}
 function tplPartHtml(){
   var st = ui.tplPart; if(!st) return "";
-  var w = tplW(), o = tplInfo(st.id), bor = o ? ((o.use || {}).borrow || []) : [];
+  var w = tplW(), o = tplInfo(st.id), bor = o ? ((o.use || {}).borrow || []) : [], dsrc = tplInfo(tplDirSrc(st));
   var chips = TPL_PARTS.concat(st.part && TPL_PARTS.indexOf(st.part) < 0 ? [st.part] : []).map(function(p){ var on = st.part === p;
     return "<button class=\"chip" + (on ? " on" : "") + "\" aria-pressed=\"" + on + "\" data-act=\"tr-partset\" data-v=\"" + esc(p) + "\">" + esc(p) + "</button>" }).join("");
   return "<div class=\"setm-bg\" data-act=\"tr-close\"></div><div class=\"tpm\" role=\"dialog\" aria-modal=\"true\" aria-label=\"" + esc(tplT("partTitle", "✂️ 구간 템플릿 정하기")) + "\">" +
@@ -348,11 +417,9 @@ function tplPartHtml(){
     "<p class=\"lead\">「" + esc(st.title) + "」</p>" +
     "<h4>" + esc(tplT("partTarget", "① 대상 구간")) + "</h4><div class=\"tr-chips\">" + chips + "</div>" +
     "<label class=\"tr-field\"><small>" + esc(tplT("partOwn", "또는 직접 쓰기 (예: 두 번째 사례 · 3분대 전환)")) + "</small><input id=\"tpp-part\" type=\"text\" maxlength=\"20\" value=\"" + esc(st.part) + "\" oninput=\"tplPartIn('part',this.value)\"></label>" +
-    "<h4>" + esc(tplT("partTpl", "② 템플릿")) + "</h4><div class=\"tr-ahead\">" + (o ? tplThumb(o, " sm") + "<span><b>" + esc(tplName(o)) + "</b><small class=\"muted\">" + esc(tplSubline(o)) + "</small>" + tplBtn("tr-open", w.detail || "자세히 보기", { id: o.id }) + "</span>"
-      : "<span class=\"muted\">" + esc(tplT("partNoTplYet", "아직 고른 템플릿이 없어요 — 템플릿 없이 방향만 저장해도 돼요")) + "</span>") + "</div>" +
-    "<div class=\"acts\">" + tplBtn("tr-partpick", o ? tplT("partSwap", "🔄 템플릿 바꾸기") : tplT("partPickTpl", "템플릿 고르기"), {}, o ? "" : "primary") + (o ? tplBtn("tr-partnotpl", tplT("partNoTplBtn", "템플릿 빼기"), {}) : "") + "</div>" +
-    (o && o.story && (o.story.beats || []).length ? "<h4>" + esc(tplT("partDirTitle", "🎬 연출 유형 고르기 — 고르면 ③ 빌릴 것 · ④ 방향에 실제 연출 방법이 들어가요")) + "</h4>" +
-      (st.dir ? "<p class=\"lead\">" + esc(tplFill(tplT("partDirNow", "지금 고른 연출: 「{name}」 — 내가 쓴 방향 줄은 그대로예요"), { name: st.dir.name })) + "</p>" : "") + tplDirListHtml(o, "part") : "") +
+    "<h4>" + esc(tplT("partTpl", "② 템플릿")) + "</h4><p class=\"lead\">" + esc(tplT("slotHelp", "대본 쪽과 연출 쪽을 다른 템플릿에서 골라도 돼요. 칸마다 따로 빼요 — 대본 글은 그대로예요.")) + "</p>" + tplPartSlots(st) +
+    (dsrc && dsrc.story && (dsrc.story.beats || []).length ? "<h4>" + esc(tplT("partDirTitle", "🎬 연출 유형 고르기 — 고르면 ③ 빌릴 것 · ④ 방향에 실제 연출 방법이 들어가요")) + "</h4>" +
+      (st.dir ? "<p class=\"lead\">" + esc(tplFill(tplT("partDirNow", "지금 고른 연출: 「{name}」 — 내가 쓴 방향 줄은 그대로예요"), { name: st.dir.name })) + "</p>" : "") + tplDirListHtml(dsrc, "part") : "") +
     (bor.length ? "<p class=\"lead\">" + esc(tplT("partFillHelp", "이 템플릿에서 빌려 쓸 수 있는 부분 — 누르면 아래 칸에 채워요")) + "</p><div class=\"tr-chips\">" + bor.map(function(b, n){
         return "<button class=\"chip tr-fill\" data-act=\"tr-partfill\" data-n=\"" + n + "\">" + esc((b.part ? b.part + " · " : "") + b.what) + "</button>" }).join("") + "</div>" : "") +
     "<h4>" + esc(tplT("partWhat", "③ 빌릴 것")) + "</h4><input id=\"tpp-what\" class=\"tr-q\" type=\"text\" maxlength=\"120\" value=\"" + esc(st.what) + "\" placeholder=\"" + esc(tplT("partWhatPh", "예: 당일 장면을 먼저 보여 주는 15초 시작")) + "\" oninput=\"tplPartIn('what',this.value)\">" +
@@ -366,14 +433,16 @@ function tplPartsPut(key, title, fn, msg){
   var now = ((tplApplied(key) || {}).parts || []).length, nxt = fn(((tplApplied(key) || {}).parts || []).slice()).filter(Boolean).length;
   if(nxt > TPL_MAX_PARTS && nxt > now){ toast(tplFill(tplT("partsMax", "촬영실은 구간을 {max}곳까지만 받아요 — 저장하면 {n}곳이 돼서 막았어요. 안 쓰는 구간을 ✕ 해제한 뒤 다시 저장해 주세요"), { max: TPL_MAX_PARTS, n: nxt })); return false }
   return tplEntrySave(key, title, function(one){ one.parts = fn((one.parts || []).slice()).filter(Boolean); if(!one.parts.length) delete one.parts; return one }, msg) }
-function tplPartClean(p){ var o = tplInfo(p.id), out = { part: String(p.part || "").trim().slice(0, 20), id: o ? o.id : "", name: o ? o.name : "", what: String(p.what || "").trim().slice(0, 120), how: String(p.how || "").trim().slice(0, 600) };
-  if(o && p.dir && p.dir.key) out.dir = { key: String(p.dir.key).slice(0, 24), name: String(p.dir.name || "").slice(0, 60) };   // 🎬 고른 연출 유형 — 다시 열면 그 유형이 골라져 있게
+function tplPartClean(p){ var o = tplInfo(p.id), so = p.story && p.story.id ? tplInfo(p.story.id) : null, out = { part: String(p.part || "").trim().slice(0, 20), id: o ? o.id : "", name: o ? o.name : "", what: String(p.what || "").trim().slice(0, 120), how: String(p.how || "").trim().slice(0, 600) };
+  if(o && p.use === "script") out.use = "script";   // 📝 대본만 — 없으면 대본+연출 모두 (예전 저장 모양 그대로)
+  if(so && (!o || so.id !== o.id)) out.story = { id: so.id, name: so.name };   // 🎬 더한 연출 템플릿 (다른 원본)
+  if(tplInfo(tplDirSrc(out)) && p.dir && p.dir.key) out.dir = { key: String(p.dir.key).slice(0, 24), name: String(p.dir.name || "").slice(0, 60) };   // 🎬 고른 연출 유형 — 연출을 대는 템플릿 것 · 다시 열면 그 유형이 골라져 있게
   return out }
 function tplPartSave(){
   var st = ui.tplPart; if(!st) return;
   var p = tplPartClean(st);
   if(!p.part){ toast(tplT("partNeedPart", "대상 구간을 골라 주세요")); return }
-  if(!p.id && !p.how && !p.what){ toast(tplT("partNeedSome", "템플릿을 고르거나 방향을 적어 주세요")); return }
+  if(!p.id && !p.story && !p.how && !p.what){ toast(tplT("partNeedSome", "템플릿을 고르거나 방향을 적어 주세요")); return }
   if(tplPartsPut(st.key, st.title, function(ps){ if(st.i >= 0 && st.i < ps.length) ps[st.i] = p; else ps.push(p); return ps }, tplFill(tplT("partDone", "「{part}」 구간을 저장했어요"), { part: p.part }))){ ui.tplPart = null; tplRender() }
 }
 /* ── 조합 창 — 대본 템플릿 + 연출 템플릿 · 쓸 층(대상) · 방향 ── */
@@ -441,42 +510,80 @@ function tplComboSave(){
     tplFill(tplT("comboDone", "「{title}」에 조합을 저장했어요"), { title: st.title }))){ ui.tplCombo = null; tplRender() }
 }
 /* ── 고르기 창 — 탭(⭐ 즐겨찾기 · 전체 · 🏷 내 분류 · 종류) + 찾기 + 「＋ 넣기」 ── */
+function tplHasStory(o){ return !!(o && (o.story || Object.keys(o.layers || {}).some(function(l){ return l !== "script" }) || (o.borrowOnly && !/대본/.test(o.has || "")))) }   // 연출 몫이 있나 (구간 몫만 있는 그림·자막·색감 템플릿 포함)
 function tplPickList(st){
-  var all = st.kind === "part" ? tplAll() : (tplDoc() || {}).options || [];
+  var all = st.kind === "part" || st.kind === "part-story" ? tplAll() : (tplDoc() || {}).options || [];
   if(st.kind === "combo-script") return all.filter(function(o){ return (o.layers || {}).script });
   if(st.kind === "combo-story") return all.filter(function(o){ return Object.keys(o.layers || {}).some(function(l){ return l !== "script" }) });
+  if(st.kind === "part-story") return all.filter(tplHasStory);
   return all;
 }
-function tplPickTab(list){   // 이번에 누른 탭 > 기억한 탭(비어 있지 않으면) > ⭐(있으면) > 전체
+/* 💡 이 대본 · 이 구간 추천 — [{id, why}] 맞는 차례 (2026-12-25 동욱 「추천 탬플릿으로 내가 선택하기 좋게」). 대본: 추천 3장 · 구간: 그 구간 추천 › 그 구간에 빌려 쓸 수 있는 템플릿 ·
+   조합: 추천 조합의 대본/연출 칸. 고를 거리에 있는 것만, 12개까지 */
+var TPL_REC_MAX = 12;
+function tplPickRecs(st){
+  var d = tplDoc() || {}, r = (d.recs || {})[cur + "/" + st.key] || {}, out = [], seen = {}, list = tplPickList(st), okIds = {};
+  list.forEach(function(o){ okIds[o.id] = 1 });
+  function add(id, why){ if(id && okIds[id] && !seen[id] && out.length < TPL_REC_MAX){ seen[id] = 1; out.push({ id: id, why: String(why || "").trim() }) } }
+  if(st.kind === "apply") (r.picks || []).forEach(function(p){ add(p.id, (p.why || []).join(" · ")) });
+  else if(/^combo-/.test(st.kind)) (r.combos || []).forEach(function(c){ add(st.kind === "combo-script" ? c.script : c.story, c.why) });
+  else {
+    var part = String(st.part || "").trim();
+    (r.parts || []).forEach(function(p){ if(!part || p.part === part) add(p.id, tplFill(tplT("recWhyPart", "「{part}」 추천 — {what}"), { part: p.part, what: p.what || "" })) });
+    if(part) (d.borrows || []).forEach(function(b){ if(b.part === part) add(b.tid, tplFill(tplT("recWhyBorrow", "「{part}」에 빌려 쓰기 — {what}"), { part: b.part, what: b.what || "" })) });
+  }
+  return out;
+}
+function tplPickTab(list, recs){   // 이번에 누른 탭 > 💡 추천(있으면) > 기억한 탭(비어 있지 않으면) > ⭐(있으면) > 전체
   var tabs = tplTabs(list), has = function(t){ return tabs.filter(function(x){ return x.id === t })[0] };
-  if(ui.tplTab && has(ui.tplTab)) return ui.tplTab;
-  var m = load("ct.tplTab", ""), h = has(m), t = h && h.n ? m : tabs[0].n ? "fav" : "all";
+  if(ui.tplTab && (has(ui.tplTab) || (ui.tplTab === "rec" && recs.length))) return ui.tplTab;
+  var m = load("ct.tplTab", ""), h = has(m), t = recs.length ? "rec" : h && h.n ? m : tabs[0].n ? "fav" : "all";
   ui.tplTab = t; return t;   // 처음 정한 탭을 붙들어 둔다 — 전체에서 첫 ☆ 을 눌러도 갑자기 ⭐ 탭으로 안 바뀐다 (창을 새로 열면 다시 정함)
 }
+function tplUseLabel(kind){ return kind === "part" ? tplT("pickUsePart", "＋ 이 구간에 넣기") : kind === "part-story" ? tplT("pickUseStory", "＋ 연출로 더하기") : /^combo/.test(kind) ? tplT("pickUseCombo", "＋ 조합에 넣기") : tplT("pickUseNow", "＋ 바로 넣기") }
+/* 🎬 영상 유형 칩 — 지금 탭에 남는 것 기준 수 · 0개인 유형은 빼고(지금 고른 것은 남김) · 미분류 */
+function tplVtRow(rows, vt){
+  var n = {}; rows.forEach(function(o){ var v = tplVtOf(o) || "-"; n[v] = (n[v] || 0) + 1 });
+  var chips = [{ id: "", name: tplT("vtAll", "전체"), n: rows.length }].concat(tplVts().map(function(g){ return { id: g.id, name: (g.icon ? g.icon + " " : "") + g.name, n: n[g.id] || 0 } }), [{ id: "-", name: tplT("vtNone", "미분류"), n: n["-"] || 0 }])
+    .filter(function(c){ return !c.id || c.n || c.id === vt });
+  if(chips.length <= 2 && !vt) return "";   // 유형이 하나뿐이면 칩 줄을 안 보인다
+  return "<div class=\"tr-vts\" role=\"group\" aria-label=\"" + esc(tplT("vtLabel", "영상 유형으로 좁히기")) + "\"><small>" + esc(tplT("vtLabel", "영상 유형으로 좁히기")) + "</small>" + chips.map(function(c){ var on = c.id === vt;
+    return "<button class=\"chip" + (on ? " on" : "") + "\" aria-pressed=\"" + on + "\" data-act=\"tr-vt\" data-v=\"" + esc(c.id) + "\">" + esc(c.name) + " <small>" + c.n + "</small></button>" }).join("") + "</div>";
+}
+function tplPickVt(){ if(ui.tplVt == null) ui.tplVt = load("ct.tplVt", ""); return ui.tplVt || "" }
 function tplPickQClear(){ if(ui.tplPick){ ui.tplPick.q = ""; ui.tplPick.sc = 0 } var qe = document.getElementById("tpk-q"); if(qe) qe.value = "" }   // 탭을 직접 바꾸면 찾기 비우고 맨 위 — 바로 보이게
 function tplPickHtml(){
   var st = ui.tplPick; if(!st) return "";
-  var w = tplW(), a = tplA(), list = tplPickList(st), tab = tplPickTab(list), tabs = tplTabs(list), rows = list.filter(function(o){ return tplInTab(o, tab) });
-  var head = st.kind === "part" ? tplFill(tplT("pickPart", "✂️ 「{part}」 구간에 넣을 템플릿"), { part: st.part || "?" }) : st.kind === "combo-script" ? tplT("pickComboScript", "🧩 조합의 📝 대본 템플릿") : st.kind === "combo-story" ? tplT("pickComboStory", "🧩 조합의 🎬 연출 템플릿") : (a.pickTitle || "");
-  var useLabel = st.kind === "part" ? tplT("pickUsePart", "＋ 이 구간에 넣기") : /^combo/.test(st.kind) ? tplT("pickUseCombo", "＋ 조합에 넣기") : tplT("pickUseNow", "＋ 바로 넣기");
+  var w = tplW(), a = tplA(), list = tplPickList(st), recs = tplPickRecs(st), recBy = {}, tab = tplPickTab(list, recs), tabs = tplTabs(list), vt = tplPickVt();
+  recs.forEach(function(r, i){ recBy[r.id] = { why: r.why, i: i } });
+  if(recs.length) tabs.unshift({ id: "rec", name: tplT("tabRec", "💡 추천"), n: recs.length });
+  var inTab = tab === "rec" ? recs.map(function(r){ return list.filter(function(o){ return o.id === r.id })[0] }).filter(Boolean)
+    : list.filter(function(o){ return tplInTab(o, tab) }).map(function(o, i){ return { o: o, i: i } }).sort(function(x, y){ var a0 = recBy[x.o.id], b0 = recBy[y.o.id]; return a0 && b0 ? a0.i - b0.i : a0 ? -1 : b0 ? 1 : x.i - y.i }).map(function(x){ return x.o });   // 다른 탭에서도 💡 추천이 먼저
+  var rows = inTab.filter(function(o){ return !vt || (tplVtOf(o) || "-") === vt });
+  var head = st.kind === "part" ? tplFill(tplT("pickPart", "✂️ 「{part}」 구간에 넣을 템플릿"), { part: st.part || "?" }) : st.kind === "part-story" ? tplFill(tplT("pickPartStory", "🎬 「{part}」 구간에 더할 연출 템플릿"), { part: st.part || "?" })
+    : st.kind === "combo-script" ? tplT("pickComboScript", "🧩 조합의 📝 대본 템플릿") : st.kind === "combo-story" ? tplT("pickComboStory", "🧩 조합의 🎬 연출 템플릿") : (a.pickTitle || "");
+  var useLabel = tplUseLabel(st.kind);
   var tabRow = "<div class=\"tr-tabs\" role=\"group\" aria-label=\"" + esc(tplT("tabsLabel", "템플릿 분류")) + "\">" + tabs.map(function(x){ var on = x.id === tab;
       return "<button class=\"chip" + (on ? " on" : "") + "\" aria-pressed=\"" + on + "\" data-act=\"tr-tab\" data-t=\"" + esc(x.id) + "\">" + esc(x.name) + " <small>" + x.n + "</small></button>" }).join("") +
     "<button class=\"chip\" data-act=\"tr-catnew\">" + esc(tplT("catNew", "＋ 분류")) + "</button></div>" +
     (ui.tplCatNew ? "<div class=\"tr-rn\"><label><small>" + esc(tplT("catNewLabel", "새 분류 이름 (예: 훅 모음 · 브이로그용)")) + "</small><input id=\"tpl-catname\" type=\"text\" maxlength=\"20\" value=\"" + esc(ui.tplCatDraft || "") + "\" oninput=\"ui.tplCatDraft=this.value\"></label><span class=\"tr-acts\">" +
       tplBtn("tr-catadd", tplT("catAdd", "분류 만들기"), {}, "primary") + tplBtn("tr-catnew", tplT("cancel", "취소"), {}) + "</span></div>" : "") +
-    (tab.indexOf("c:") === 0 ? "<div class=\"acts tr-catacts\">" + tplBtn("tr-catrename", tplT("catRename", "분류 이름 바꾸기"), { c: tab.slice(2) }) + tplBtn("tr-catdel", tplT("catDel", "분류 지우기"), { c: tab.slice(2) }) + "</div>" : "");
+    (tab.indexOf("c:") === 0 ? "<div class=\"acts tr-catacts\">" + tplBtn("tr-catrename", tplT("catRename", "분류 이름 바꾸기"), { c: tab.slice(2) }) + tplBtn("tr-catdel", tplT("catDel", "분류 지우기"), { c: tab.slice(2) }) + "</div>" : "") +
+    tplVtRow(inTab, vt);
   var items = rows.map(function(o){
     var q = [o.name, tplName(o), o.has, o.intro, (o.use || {}).fits, (o.script || {}).flow, (o.story || {}).typeName].concat(Object.keys(o.layers || {}).map(function(l){ return tplLayer(l).name }), ((o.use || {}).borrow || []).map(function(b){ return b.part + " " + b.what }),
       ((o.story || {}).directions || []).map(function(x){ return x.name + " " + (x.use || "") })).join(" ").toLowerCase();   // 🎬 연출 유형 이름 · 쓰임으로도 찾음
-    var on = { id: o.id, key: st.key, label: st.title };
-    return "<li class=\"tr-pk\" data-q=\"" + esc(q) + "\">" + "<button class=\"tr-pic\" data-act=\"tr-open\" data-id=\"" + esc(o.id) + "\" aria-label=\"" + esc(tplName(o) + " " + (w.detail || "자세히 보기")) + "\">" + tplThumb(o, " sm") + "</button>" +
-      "<span class=\"tr-pkw\"><b>" + esc(tplName(o)) + "</b><small>" + esc(tplSubline(o)) + "</small>" + (tplFits(o) ? "<small class=\"tr-fits\">" + esc(tplFits(o)) + "</small>" : "") + tplOriginHtml(o) + "</span>" +
+    var on = { id: o.id, key: st.key, label: st.title }, rc = recBy[o.id], vn = tplVtOf(o);
+    return "<li class=\"tr-pk" + (rc ? " rec" : "") + "\" data-q=\"" + esc(q + " " + (vn ? tplVtName(vn) : "")) + "\">" + "<button class=\"tr-pic\" data-act=\"tr-open\" data-id=\"" + esc(o.id) + "\" aria-label=\"" + esc(tplName(o) + " " + (w.detail || "자세히 보기")) + "\">" + tplThumb(o, " pk") + "</button>" +
+      "<span class=\"tr-pkw\">" + (rc ? "<span class=\"tr-rectag\">" + esc(tplT("recTag", "💡 추천")) + "</span>" : "") + "<b>" + esc(tplName(o)) + "</b><small>" + esc([vn ? tplVtName(vn) : "", tplSubline(o)].filter(Boolean).join(" · ")) + "</small>" +
+        (rc && rc.why ? "<small class=\"tr-recwhy\">" + esc(tplT("recWhyPre", "왜: ") + rc.why) + "</small>" : "") + (tplFits(o) ? "<small class=\"tr-fits\">" + esc(tplFits(o)) + "</small>" : "") + tplOriginHtml(o) + "</span>" +
       "<span class=\"tr-acts\">" + tplLibBtns(o) + tplBtn("tr-open", w.detail || "자세히 보기", on) + tplBtn("tr-pickuse", useLabel, on, "primary") +
         (st.kind === "apply" && tplReady() && Object.keys(o.layers || {}).length ? tplBtn("tr-apply", tplT("pickHow", "방법 골라 넣기…"), on) : "") + "</span>" + tplRnHtml(o) + tplCatHtml(o) + "</li>" }).join("");
-  var empty = tab === "fav" ? tplT("favEmpty", "☆ 을 누르면 즐겨찾기에 모여요 — 다음부터 이 탭에서 바로 넣어요") : tab.indexOf("c:") === 0 ? tplT("catEmpty", "이 분류엔 아직 템플릿이 없어요 — 「전체」 탭에서 🏷 로 넣어요") : (a.pickNone || "");
+  var empty = vt && inTab.length ? tplFill(tplT("vtEmpty", "이 탭에 「{vt}」 템플릿이 없어요 — 위 「전체」 유형으로 풀어요"), { vt: vt === "-" ? tplT("vtNone", "미분류") : tplVtName(vt) })
+    : tab === "fav" ? tplT("favEmpty", "☆ 을 누르면 즐겨찾기에 모여요 — 다음부터 이 탭에서 바로 넣어요") : tab.indexOf("c:") === 0 ? tplT("catEmpty", "이 분류엔 아직 템플릿이 없어요 — 「전체」 탭에서 🏷 로 넣어요") : (a.pickNone || "");
   return "<div class=\"setm-bg\" data-act=\"tr-close\"></div><div class=\"tpm\" role=\"dialog\" aria-modal=\"true\" aria-label=\"" + esc(head) + "\">" +
     "<div class=\"tpm-h\"><b>" + esc(head) + "</b><button class=\"setm-x\" data-act=\"tr-close\" aria-label=\"" + esc(w.close || "닫기") + "\">✕</button></div><div class=\"tpm-c\" id=\"tpm-c\">" +
-    "<p class=\"lead\">「" + esc(st.title) + "」</p>" + tabRow +
+    "<p class=\"lead\">「" + esc(st.title) + "」" + (recs.length ? " · " + esc(tplFill(tplT("recHead", "💡 이 대본에 맞는 추천 {n}개가 먼저예요"), { n: recs.length })) : "") + "</p>" + tabRow +
     "<input class=\"tr-q\" id=\"tpk-q\" type=\"search\" placeholder=\"" + esc(a.pickSearch || tplT("pickSearch", "이름 · 용도로 찾기")) + "\" aria-label=\"" + esc(a.pickSearch || tplT("pickSearch", "이름 · 용도로 찾기")) + "\" oninput=\"tplFilter(this.value)\">" +
     "<p class=\"lead\" id=\"tpk-n\">" + esc(tplFill(a.pickCount || "{m} / {n}개", { n: rows.length, m: rows.length })) + "</p><p class=\"lead\" id=\"tpk-none\"" + (rows.length ? " hidden" : "") + ">" + esc(empty) + "</p><ul class=\"tr-pks\">" + items + "</ul></div></div>";
 }
@@ -491,12 +598,18 @@ function tplPickUse(id){
   var st = ui.tplPick, o = tplInfo(id); if(!st || !o) return;
   if(st.kind === "apply"){ tplQuickApply(o, st.key, st.title); return }
   if(/^combo-/.test(st.kind) && ui.tplCombo){ var wch = st.kind.slice(6); tplComboSet(ui.tplCombo, wch, o.id); ui.tplPick = null; ui.tplOpen = null; tplRender(); return }
+  if(st.kind === "part-story"){   // 🎬 연출 쪽 칸 — 구간 창에 채우기만 (저장은 구간 창에서)
+    var sp0 = ui.tplPart; if(!sp0) return;
+    tplPartMut(sp0, function(x){ if(x.id === o.id){ x.use = "both"; x.story = null } else x.story = { id: o.id, name: o.name } });   // 대본 쪽과 같은 템플릿이면 「대본+연출 모두」로
+    if(!sp0.part && st.part) sp0.part = st.part;
+    ui.tplPick = null; ui.tplOpen = null; tplRender(); return;
+  }
   if(st.kind !== "part") return;
   var b = tplBorrowOf(o.id, st.part);
-  if(ui.tplPart){ var pp = ui.tplPart; if(pp.id !== o.id) tplDirOff(pp); pp.id = o.id; if(b.what && (!pp.what || pp.auto)){ pp.what = b.what; pp.how = pp.how || b.how || "" } if(!pp.part && b.part) pp.part = b.part; ui.tplPick = null; ui.tplOpen = null; tplRender(); return }
+  if(ui.tplPart){ var pp = ui.tplPart; tplPartMut(pp, function(x){ x.id = o.id; if(x.story && x.story.id === o.id) x.story = null }); if(b.what && (!pp.what || pp.auto)){ pp.what = b.what; pp.how = pp.how || b.how || "" } if(!pp.part && b.part) pp.part = b.part; ui.tplPick = null; ui.tplOpen = null; tplRender(); return }
   var base = st.i != null && st.i !== "" ? ((tplApplied(st.key) || {}).parts || [])[+st.i] : st.j != null && st.j !== "" ? tplRecParts(st.key)[+st.j] : null;   // 구간 줄 「🔄 템플릿 바꾸기」 — 바로 저장
-  var bs = Object.assign({}, base || {}); if(bs.dir && bs.id !== o.id) tplDirOff(bs);   // 템플릿이 바뀌면 그 템플릿 🎬 연출 줄만 뺀다
-  var p = tplPartClean({ part: bs.part || st.part || b.part || "", id: o.id, what: b.part === bs.part && b.what ? b.what : bs.what || b.what || "", how: bs.how || b.how || "", dir: bs.id === o.id ? bs.dir : null });
+  var bs = JSON.parse(JSON.stringify(base || {})); tplPartMut(bs, function(x){ x.id = o.id; if(x.story && x.story.id === o.id) x.story = null });   // 연출을 대는 템플릿이 바뀌면 그 🎬 연출 줄만 뺀다
+  var p = tplPartClean({ part: bs.part || st.part || b.part || "", id: o.id, what: b.part === bs.part && b.what ? b.what : bs.what || b.what || "", how: bs.how || b.how || "", dir: bs.dir, use: bs.use, story: bs.story });
   ui.tplPick = null; ui.tplOpen = null;
   tplPartsPut(st.key, st.title, function(ps){ if(st.i != null && st.i !== "" && +st.i < ps.length) ps[+st.i] = p; else ps.push(p); return ps }, tplFill(tplT("partSwapDone", "「{part}」 구간을 「{name}」(으)로 바꿨어요"), { part: p.part, name: tplName(o) }));
   tplRender();
@@ -564,7 +677,7 @@ function tplDirTab(tabs){   // 이번에 누른 탭 > 기억한 탭(이 템플�
 function tplDirListHtml(o, mode){
   var D = tplDirs(o), list = D.list; if(!list.length) return "";
   var tabs = tplDirTabs(list), tab = tplDirTab(tabs), rows = list.filter(function(d){ return tplDirIn(d, tab) });
-  var sel = mode === "part" && ui.tplPart ? (ui.tplPart.dir || {}).key || "" : "", canUse = mode === "detail" && !!(ui.tplPart || (ui.tplPick && ui.tplPick.kind === "part"));
+  var sel = mode === "part" && ui.tplPart ? (ui.tplPart.dir || {}).key || "" : "", canUse = mode === "detail" && !!(ui.tplPart || (ui.tplPick && /^part/.test(ui.tplPick.kind)));
   var tabRow = "<div class=\"tr-tabs\" role=\"group\" aria-label=\"" + esc(tplT("dirTabsLabel", "연출 유형 분류")) + "\">" + tabs.map(function(x){ var on = x.id === tab;
     return "<button class=\"chip" + (on ? " on" : "") + "\" aria-pressed=\"" + on + "\" data-act=\"tr-dirtab\" data-t=\"" + esc(x.id) + "\">" + esc(x.name) + " <small>" + x.n + "</small></button>" }).join("") + "</div>";
   var items = rows.map(function(d){
@@ -595,7 +708,7 @@ function tplDirFill(st, o, d){
   return true;
 }
 function tplAutoWhat(st){ var b = tplBorrowOf(st.id, st.part); return !!st.what && (st.what === b.what || tplRecParts(st.key).some(function(p){ return p.id === st.id && p.what === st.what })) }   // 빌릴 것이 그 템플릿 추천 · 빌려 쓸 부분에서 온 글인가
-function tplDirOff(st){ if(st && st.dir){ var o0 = tplInfo(st.id); if(o0) tplDirFill(st, o0, null); else st.dir = null } }   // 템플릿을 바꾸거나 뺄 때 — 그 템플릿 연출 줄만 뺀다
+function tplDirOff(st){ if(st && st.dir){ var o0 = tplInfo(tplDirSrc(st)); if(o0) tplDirFill(st, o0, null); else st.dir = null } }   // 연출을 대는 템플릿을 바꾸거나 뺄 때 — 그 템플릿 연출 줄만 뺀다
 /* ── 자세히 보기 창 ── */
 function tplDlgHtml(){
   if(ui.tplOpen && tplInfo(ui.tplOpen)) return tplDetailHtml(tplInfo(ui.tplOpen));
@@ -609,12 +722,12 @@ function tplDetailHtml(o){
   var w = tplW(), st = o.story, sc = o.script, fr = ui.tplFor, nm = tplNm(o);
   function list(title, arr){ return arr && arr.length ? "<h4>" + esc(title || "") + "</h4><ul>" + arr.map(function(x){ return "<li>" + esc(x) + "</li>" }).join("") + "</ul>" : "" }
   var adapt = Object.keys(o.adapt || {}), under = ui.tplApply || ui.tplPart || ui.tplCombo;
-  var top = ui.tplPick ? tplBtn("tr-pickuse", ui.tplPick.kind === "part" ? tplT("pickUsePart", "＋ 이 구간에 넣기") : /^combo/.test(ui.tplPick.kind) ? tplT("pickUseCombo", "＋ 조합에 넣기") : tplT("pickUseNow", "＋ 바로 넣기"), { id: o.id }, "primary").replace("btn sm", "btn")
+  var top = ui.tplPick ? tplBtn("tr-pickuse", tplUseLabel(ui.tplPick.kind), { id: o.id }, "primary").replace("btn sm", "btn")
     : !under && fr && tplReady() && Object.keys(o.layers || {}).length ? "<button class=\"btn primary\" data-act=\"tr-apply\" data-id=\"" + esc(o.id) + "\" data-key=\"" + esc(fr.key) + "\" data-label=\"" + esc(fr.title) + "\">" + esc(tplA().open || "") + "</button>" : "";
   return "<div class=\"setm-bg\" data-act=\"tr-close\"></div><div class=\"tpm\" role=\"dialog\" aria-modal=\"true\" aria-label=\"" + esc(nm.title) + "\">" +
     "<div class=\"tpm-h\"><b>" + esc(nm.title) + "</b><span class=\"tr-tag\">" + esc(o.has || "") + "</span><button class=\"setm-x\" data-act=\"tr-close\" aria-label=\"" + esc(w.close || "닫기") + "\">✕</button></div><div class=\"tpm-c\" id=\"tpm-c\">" +
     "<p class=\"muted tr-dsub\">" + esc(tplSubline(o)) + "</p><div class=\"acts tr-dacts\">" + top + tplLibBtns(o) + "</div>" + tplRnHtml(o) + tplCatHtml(o) +
-    (o.frames && o.frames.length ? "<div class=\"tr-frames\">" + o.frames.map(function(f){ return "<img src=\"" + esc(f) + "\" alt=\"\" loading=\"lazy\">" }).join("") + "</div>" : "") +
+    (o.frames && o.frames.length ? "<div class=\"tr-frames\">" + o.frames.map(function(f){ return tplImg(f, "", "", "") }).join("") + "</div>" : tplYtPic(o) ? "<div class=\"tr-frames\">" + tplImg(tplYtPic(o), "", "", "") + "</div>" : "") +
     (o.media ? "<p class=\"muted\">" + esc(o.media) + "</p>" : "") + (o.intro ? "<p>" + esc(o.intro) + "</p>" : "") +
     "<p class=\"tr-origin\">" + tplOriginHtml(o, true) + "</p>" +
     (o.borrowOnly ? "<p class=\"lead\">" + esc(tplT("borrowOnlyNote", "구간에 빌려 쓰는 템플릿이에요 — 대본 전체 · 연출 전체로는 못 넣고 ✂️ 구간에 넣어요.")) + "</p>" : "") +
@@ -709,18 +822,29 @@ function tplAct(name, el){
   if(name === "tr-partedit"){ tplPartStart(d); return true }
   if(name === "tr-partset" && ui.tplPart){ ui.tplPart.part = d.v; tplRender(); return true }
   if(name === "tr-partpick" && ui.tplPart){ ui.tplTab = null; ui.tplPick = { kind: "part", key: ui.tplPart.key, title: ui.tplPart.title, part: ui.tplPart.part }; ui.tplPart.auto = !ui.tplPart.what; tplRender(); return true }
-  if(name === "tr-partnotpl" && ui.tplPart){ tplDirOff(ui.tplPart); ui.tplPart.id = ""; tplRender(); return true }
+  if(name === "tr-partnotpl" && ui.tplPart){ tplPartMut(ui.tplPart, function(x){ x.id = ""; x.use = "both" }); tplRender(); return true }
+  if(name === "tr-partuse" && ui.tplPart){ var uv = d.v === "script" ? "script" : "both"; tplPartMut(ui.tplPart, function(x){ x.use = uv }); tplRender(); return true }   // 📝 대본만 ↔ 🧩 대본+연출 모두
+  if(name === "tr-partstorypick" && ui.tplPart){ ui.tplTab = null; ui.tplPick = { kind: "part-story", key: ui.tplPart.key, title: ui.tplPart.title, part: ui.tplPart.part }; tplRender(); return true }
+  if(name === "tr-partstorynone" && ui.tplPart){ tplPartMut(ui.tplPart, function(x){ x.story = null }); tplRender(); return true }
+  if(name === "tr-partstoryadd"){ tplPartStart(d); var sp1 = ui.tplPart; if(sp1){ ui.tplTab = null; ui.tplPick = { kind: "part-story", key: sp1.key, title: sp1.title, part: sp1.part }; tplRender() } return true }   // 구간 줄에서 바로 — 구간 창을 열고 연출 고르기로
+  if(name === "tr-partstoryoff"){ var si = +d.i, sv1 = ((tplApplied(d.key) || {}).parts || [])[si]; if(!sv1) return true;   // 저장한 구간에서 🎬 연출 템플릿만 바로 빼기 · 되돌리기
+    var np = JSON.parse(JSON.stringify(sv1)); tplPartMut(np, function(x){ x.story = null });
+    tplPartsPut(d.key, d.label, function(ps){ ps[si] = Object.assign(tplPartClean(np), tplInfo(np.id) ? {} : { id: np.id || "", name: np.name || "" }); return ps }, tplFill(tplT("partStoryOffDone", "「{part}」 구간에서 🎬 연출 템플릿만 뺐어요 — 대본 쪽은 그대로예요"), { part: sv1.part || "" })); return true }
   if(name === "tr-partfill" && ui.tplPart){ var bo2 = ((tplInfo(ui.tplPart.id) || {}).use || {}).borrow || [], bb = bo2[+d.n]; if(bb){ ui.tplPart.what = bb.what || ""; ui.tplPart.how = bb.how || ""; if(bb.part) ui.tplPart.part = bb.part } tplRender(); return true }
   if(name === "tr-partsave"){ tplPartSave(); return true }
   /* 🎬 연출 유형 */
   if(name === "tr-dirtab"){ ui.tplDirTab = d.t; save("ct.tplDirTab", d.t); ui.tplRn = null; ui.tplCatFor = null; tplRender(); return true }
-  if(name === "tr-dirpick" && ui.tplPart){ var sp = ui.tplPart, so = tplInfo(sp.id), sd = tplDirFind(so, d.k); if(!so || !sd) return true;
+  if(name === "tr-vt"){ ui.tplVt = d.v || ""; save("ct.tplVt", ui.tplVt); tplRender(); var c1 = document.getElementById("tpm-c"); if(c1) c1.scrollTop = 0; return true }   // 🎬 영상 유형 — 탭 · 검색과 함께 좁힌다 · 다음에도 그 유형
+  if(name === "tr-dirpick" && ui.tplPart){ var sp = ui.tplPart, so = tplInfo(tplDirSrc(sp)), sd = tplDirFind(so, d.k); if(!so || !sd) return true;
     tplDirFill(sp, so, sp.dir && sp.dir.key === d.k ? null : sd); tplRender(); return true }   // 같은 것을 다시 누르면 빼기
   if(name === "tr-diruse"){   // 자세히 보기(구간을 고르는 중) — 이 템플릿 + 이 연출을 구간 창에 채운다 · 저장은 구간 창에서
     var uo = tplInfo(d.id), ud = tplDirFind(uo, d.k); if(!uo || !ud) return true;
+    var asSt = !!(ui.tplPick && ui.tplPick.kind === "part-story");
     if(!ui.tplPart && ui.tplPick && ui.tplPick.kind === "part"){ var pk = ui.tplPick; tplPartStart({ key: pk.key, label: pk.title, i: pk.i, j: pk.j }); if(ui.tplPart && !ui.tplPart.part && pk.part) ui.tplPart.part = pk.part }
     var up = ui.tplPart; if(!up) return true;
-    if(up.id !== uo.id){ if(tplAutoWhat(up)) up.auto = true; tplDirOff(up); up.id = uo.id }   // 앞 템플릿에서 온 빌릴 것은 새 연출로 바꾸고, 직접 쓴 글은 그대로
+    if(asSt || (up.story && up.story.id) || (up.use === "script" && up.id && up.id !== uo.id)){   // 🎬 연출 쪽 칸으로 — 대본 쪽 템플릿은 그대로
+      if(tplDirSrc(up) !== uo.id) tplPartMut(up, function(x){ if(x.id === uo.id){ x.story = null; x.use = "both" } else x.story = { id: uo.id, name: uo.name } }) }
+    else { if(up.id !== uo.id && tplAutoWhat(up)) up.auto = true; tplPartMut(up, function(x){ x.id = uo.id; x.use = "both" }) }   // 앞 템플릿에서 온 빌릴 것은 새 연출로 바꾸고, 직접 쓴 글은 그대로
     ui.tplOpen = null; ui.tplPick = null;
     if(tplDirFill(up, uo, ud)) toast(tplFill(tplT("dirUseDone", "「{name}」 연출을 채웠어요 — 저장을 눌러야 이 대본에 들어가요"), { name: ud.title }));
     tplRender(); return true }

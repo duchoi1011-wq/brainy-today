@@ -247,7 +247,7 @@ const TPLX = () => ({ options: [T1, T2, T3], borrows: BOR, recs: { "aa/R1": RECX
   const { ctx, libWrites } = load({ tpl: TPLX() });
   const n = ctx.tplNm(T2);
   assert.deepEqual([n.title, n.who, n.extra], ["담백한 대본 흐름", "채널A", "훅 + 정리"], "「채널 · 설명 (곁들임)」에서 설명이 제목");
-  ctx.ui.tplPick = { kind: "apply", key: "R1", title: "대본 하나" };
+  ctx.ui.tplPick = { kind: "apply", key: "R1", title: "대본 하나" }; ctx.ui.tplTab = "all";   // 💡 추천 탭이 먼저라 — 추천에 없는 t2 는 전체에서
   ctx.tplAct("tr-rn", { dataset: { id: "t2" } });
   assert.match(ctx.tplDlgHtml(), /id="tpl-rn"/);
   ctx.ui.tplRnDraft = "질문형 훅 대본";
@@ -266,7 +266,8 @@ const TPLX = () => ({ options: [T1, T2, T3], borrows: BOR, recs: { "aa/R1": RECX
   let html = ctx.tplDlgHtml();
   assert.match(html, /data-t="all"[^>]*>전체 <small>3<\/small>/, "전체 탭");
   assert.match(html, /data-t="k:대본"/, "종류 탭");
-  assert.match(html, /aria-pressed="true" data-act="tr-tab" data-t="all"/, "즐겨찾기 없으면 전체가 기본");
+  assert.match(html, /aria-pressed="true" data-act="tr-tab" data-t="rec">💡 추천 <small>1<\/small>/, "이 대본 추천이 있으면 💡 추천 탭이 먼저 (2026-12-25)");
+  ctx.tplAct("tr-tab", { dataset: { t: "all" } });
   ctx.tplAct("tr-fav", { dataset: { id: "t3" } });
   ctx.tplAct("tr-catnew", { dataset: {} }); ctx.ui.tplCatDraft = "훅 모음";
   ctx.tplAct("tr-catadd", { dataset: {} });
@@ -286,9 +287,13 @@ const TPLX = () => ({ options: [T1, T2, T3], borrows: BOR, recs: { "aa/R1": RECX
   assert.equal(ctx.ui.tplPick, null);
   toasts.at(-1).undo.run();
   assert.equal(writes.at(-1).tplApply.R1, undefined, "되돌리기");
-  // 다시 열면 기억한 탭(⭐, 비어 있지 않음)
+  // 다시 열면 💡 추천 먼저 · 추천이 없는 대본이면 기억한 탭(⭐, 비어 있지 않음)
   ctx.tplAct("tr-pick", { dataset: { key: "R1", label: "대본 하나" } });
+  assert.match(ctx.tplDlgHtml(), /aria-pressed="true" data-act="tr-tab" data-t="rec"/);
+  ctx.tplAct("tr-pick", { dataset: { key: "R7", label: "추천 없는 대본" } });
   assert.match(ctx.tplDlgHtml(), /aria-pressed="true" data-act="tr-tab" data-t="fav"/);
+  assert.doesNotMatch(ctx.tplDlgHtml(), /data-t="rec"/, "추천이 없으면 💡 탭도 없음");
+  ctx.tplAct("tr-pick", { dataset: { key: "R1", label: "대본 하나" } });
   // 분류 지우기 — 템플릿은 그대로 · 되돌리기
   ctx.tplAct("tr-catdel", { dataset: { c: cid } });
   assert.equal(ctx.SETS._tplLib.cats.length, 0); assert.equal(ctx.SETS._tplLib.catOf.t2, undefined);
@@ -325,7 +330,8 @@ const TPLX = () => ({ options: [T1, T2, T3], borrows: BOR, recs: { "aa/R1": RECX
   const mk = (o) => Object.assign({ dataset: {}, set innerHTML(v) { this._h = v; }, get innerHTML() { return this._h; } }, o);
   doc.by.tpm = mk({}); doc.by["tpk-q"] = { value: "" }; doc.by["tpm-c"] = { scrollTop: 0 };
   ctx.tplAct("tr-pick", { dataset: { key: "R1", label: "대본 하나" } });
-  assert.equal(ctx.ui.tplTab, "all", "처음엔 전체 탭을 붙든다");
+  assert.equal(ctx.ui.tplTab, "rec", "처음엔 💡 추천 탭을 붙든다");
+  ctx.tplAct("tr-tab", { dataset: { t: "all" } });
   ctx.tplAct("tr-fav", { dataset: { id: "t3" } });
   ctx.tplRender();
   assert.match(doc.by.tpm.innerHTML, /aria-pressed="true" data-act="tr-tab" data-t="all"/, "전체에서 첫 즐겨찾기를 눌러도 ⭐ 로 안 바뀐다");
@@ -356,4 +362,94 @@ const TPLX = () => ({ options: [T1, T2, T3], borrows: BOR, recs: { "aa/R1": RECX
   full.ctx.tplAct("tr-partsave", { dataset: {} });
   assert.equal(full.writes.at(-1).tplApply.R1.parts.length, 12, "11곳이면 열두 번째까지 저장");
 }
-console.log("✓ tplrec 12묶음 통과");
+
+// 13 2026-12-25 동욱 「왜 보는 섬네일이 안보이냐 … 광고 다큐 예능 … 구분 … 구간별 탬플릿은 대본 연출 모두 대본만 , 연출템플릿추가 … 추천 탬플릿으로」
+{
+  const YT = "https://www.youtube.com/watch?v=AbCdEfGhIjK";
+  const S1 = { id: "s1", name: "채널D · 비교 연출", has: "연출", videoType: "docu", layers: { scene: { say: "장면" } }, story: { id: "st1", name: "비교", beats: [{ roleName: "훅", purpose: "열기", frame: "" }, { roleName: "본론", purpose: "숫자", frame: "" }],
+    directions: [{ key: "d1", name: "숫자 움직임", cat: "data", use: "숫자로 설득", n: 1, rep: 1, at: [3], how: "큰 숫자 모션" }] } };
+  const M1 = { id: "m1", name: "채널E · 리뷰 대본", has: "대본+연출", videoType: "review", url: YT, layers: { script: { say: "흐름" }, scene: { say: "장면" } }, story: { id: "st2", name: "리뷰", beats: [{ roleName: "훅", purpose: "보여 주기", frame: "" }],
+    directions: [{ key: "e1", name: "손 클로즈업", cat: "scene", use: "제품 보여 주기", n: 1, rep: 0, at: [0], how: "손 클로즈업 · 고정" }] } };
+  const P1 = { id: "p1", name: "채널F · 광고 할인 이벤트 대본", has: "대본", layers: { script: { say: "흐름" } } };   // videoType 없음 → 말로 맞힘
+  const bors = BOR.concat([{ tid: "s1", name: S1.name, kind: "연출", part: "정리", what: "숫자로 정리", how: "큰 숫자", frame: "", src: YT, videoType: "docu" }]);
+  const rec = { picks: [{ id: "m1", why: ["길이 비슷", "같은 리뷰"] }], parts: [{ part: "정리", id: "m1", what: "후기로 정리", how: "" }], combos: [] };
+  const tpl = { options: [T1, T2, M1, S1, P1], borrows: bors, recs: { "aa/R1": rec }, words: Object.assign({}, WORDS_NEW, { videoTypes: [{ id: "promotion", name: "광고·홍보", icon: "📣" }, { id: "docu", name: "다큐·기록", icon: "🎥" }, { id: "review", name: "후기·비교", icon: "🔍" }] }) };
+  const sets = { tplApply: { R1: { layers: {}, prompt: "", title: "대본 하나" } } };
+  const { ctx, writes, toasts } = load({ tpl, sets });
+
+  // 그림 — frames 없으면 유튜브 썸네일 · 못 받으면 한 번 더 · 그래도 못 받으면 자리 표시
+  assert.match(ctx.tplThumb(M1, " pk"), /src="https:\/\/i\.ytimg\.com\/vi\/AbCdEfGhIjK\/mqdefault\.jpg"[^>]*onerror="tplImgFail\(this\)"/, "유튜브 썸네일");
+  assert.match(ctx.tplThumb(Object.assign({}, M1, { frames: ["https://x.test/f.jpg"] }), ""), /src="https:\/\/x\.test\/f\.jpg"[^>]*data-alt="https:\/\/i\.ytimg/, "캡처가 먼저 · 못 받으면 유튜브");
+  assert.match(ctx.tplThumb(T2, " sm"), /<span class="tr-thumb none sm"/, "그림 없으면 자리 표시");
+  const img = { attrs: { "data-alt": "https://y.test/a.jpg", "data-e": "✂️" }, className: "tr-thumb pk", src: "", getAttribute(k) { return this.attrs[k] ?? null }, removeAttribute(k) { delete this.attrs[k] }, replaceWith(x) { this.rep = x } };
+  const ce = ctx.document.createElement; ctx.document.createElement = () => ({ setAttribute() {}, set textContent(v) { this.t = v } });
+  ctx.tplImgFail(img); assert.equal(img.src, "https://y.test/a.jpg", "한 번 더");
+  ctx.tplImgFail(img); assert.equal(img.rep.t, "✂️", "그래도 안 되면 자리 표시");
+  ctx.document.createElement = ce;
+
+  // 영상 유형 — 맥이 정한 값 먼저 · 없으면 말로 맞힘
+  assert.equal(ctx.tplVtOf(M1), "review"); assert.equal(ctx.tplVtOf(P1), "promotion", "「광고 · 할인 · 이벤트」 말");
+  assert.equal(ctx.tplVtOf({ id: "z", name: "아무 말", videoType: "" }), "", "빈 값 = 미분류 그대로");
+
+  // 고르기 창 — 💡 추천 먼저 + 왜 · 영상 유형 칩(수) · 칩으로 좁히기 · 0개 설명
+  ctx.tplAct("tr-pick", { dataset: { key: "R1", label: "대본 하나" } });
+  let h = ctx.tplDlgHtml();
+  assert.match(h, /data-t="rec">💡 추천 <small>1<\/small>/); assert.match(h, /class="tr-recwhy">왜: 길이 비슷 · 같은 리뷰/);
+  ctx.tplAct("tr-tab", { dataset: { t: "all" } }); h = ctx.tplDlgHtml();
+  assert.match(h, /data-act="tr-vt" data-v="">전체 <small>5<\/small>/); assert.match(h, /data-v="docu">🎥 다큐·기록 <small>1<\/small>/); assert.match(h, /data-v="promotion">📣 광고·홍보 <small>1<\/small>/);
+  assert.ok(h.indexOf('data-id="m1"') < h.indexOf('data-id="t1"'), "전체 탭에서도 추천이 맨 위");
+  ctx.tplAct("tr-vt", { dataset: { v: "docu" } }); h = ctx.tplDlgHtml();
+  assert.equal((h.match(/class="tr-pk[" ]/g) || []).length, 1); assert.match(h, /data-act="tr-pickuse" data-id="s1"/);
+  ctx.tplAct("tr-tab", { dataset: { t: "k:대본" } }); h = ctx.tplDlgHtml();
+  assert.match(h, /이 탭에 「🎥 다큐·기록」 템플릿이 없어요/, "0개면 왜인지");
+  ctx.tplAct("tr-vt", { dataset: { v: "" } }); ctx.tplAct("tr-close");
+
+  // 구간 창 — 📝 대본 쪽 m1 (대본+연출 모두) → 연출 유형 고름 → 📝 대본만 → 연출 줄 빠짐
+  ctx.tplAct("tr-partedit", { dataset: { key: "R1", label: "대본 하나" } });
+  ctx.tplAct("tr-partset", { dataset: { v: "정리" } });
+  ctx.tplAct("tr-partpick", {}); h = ctx.tplDlgHtml();
+  assert.match(h, /data-t="rec">💡 추천 <small>2<\/small>/, "구간 추천 + 그 구간에 빌려 쓸 것"); assert.match(h, /「정리」 추천 — 후기로 정리/); assert.match(h, /「정리」에 빌려 쓰기 — 숫자로 정리/);
+  ctx.tplAct("tr-pickuse", { dataset: { id: "m1" } });
+  const st = ctx.ui.tplPart; assert.equal(st.id, "m1"); assert.equal(st.use, "both");
+  h = ctx.tplDlgHtml(); assert.match(h, /📝 대본 쪽/); assert.match(h, /🎬 연출 쪽/); assert.match(h, /data-act="tr-partuse" data-v="script"/); assert.match(h, /지금은 위 템플릿의 연출을 써요/);
+  ctx.tplAct("tr-dirpick", { dataset: { k: "e1" } }); assert.equal(st.dir.key, "e1"); assert.match(st.how, /손 클로즈업/);
+  ctx.tplAct("tr-partuse", { dataset: { v: "script" } });
+  assert.equal(st.use, "script"); assert.equal(st.dir, null, "대본만이면 그 템플릿 연출 줄은 빠짐"); assert.doesNotMatch(st.how, /손 클로즈업/);
+  // 🎬 연출 템플릿 추가 — 다른 원본(s1) · 연출 있는 것만 · 연출 유형은 s1 것
+  ctx.tplAct("tr-partstorypick", {}); h = ctx.tplDlgHtml();
+  assert.match(h, /🎬 「정리」 구간에 더할 연출 템플릿/); assert.match(h, /＋ 연출로 더하기/);
+  assert.doesNotMatch(h, /data-act="tr-pickuse" data-id="t2"/, "대본만 있는 템플릿은 연출 고르기에 안 나옴");
+  ctx.tplAct("tr-pickuse", { dataset: { id: "s1" } });
+  assert.deepEqual(JSON.parse(JSON.stringify(st.story)), { id: "s1", name: S1.name }); assert.equal(st.id, "m1", "대본 쪽 그대로");
+  h = ctx.tplDlgHtml(); assert.match(h, /data-act="tr-dirpick" data-k="d1"/, "연출 유형은 더한 연출 템플릿 것"); assert.doesNotMatch(h, /data-k="e1"/);
+  ctx.tplAct("tr-dirpick", { dataset: { k: "d1" } });
+  assert.equal(ctx.tplPartSay(st), "「정리」 구간에 「리뷰 대본 (대본만)」 + 🎬 「비교 연출」 · 🎞 숫자 움직임");
+  ctx.tplAct("tr-partsave", {});
+  let P = writes.at(-1).tplApply.R1.parts[0];
+  assert.deepEqual(JSON.parse(JSON.stringify(P)), { part: "정리", id: "m1", name: M1.name, what: P.what, how: P.how, use: "script", story: { id: "s1", name: S1.name }, dir: { key: "d1", name: "숫자 움직임" } });
+  assert.match(P.how, /큰 숫자 모션/);
+  // 저장한 줄에서 🎬 연출 템플릿만 빼기 — 대본 쪽 · 내 글 그대로 · 연출 줄만 빠짐 · 되돌리기
+  h = ctx.tplPartsHtml("R1", "대본 하나", []); assert.match(h, /📝 리뷰 대본 \(대본만\) \+ 🎬 비교 연출 \+ 🎞 숫자 움직임/); assert.match(h, /data-act="tr-partstoryoff"/);
+  ctx.tplAct("tr-partstoryoff", { dataset: { key: "R1", label: "대본 하나", i: "0" } });
+  P = writes.at(-1).tplApply.R1.parts[0];
+  assert.equal(P.story, undefined); assert.equal(P.dir, undefined); assert.equal(P.id, "m1"); assert.equal(P.use, "script"); assert.doesNotMatch(P.how, /큰 숫자 모션/);
+  assert.match(toasts.at(-1).m, /🎬 연출 템플릿만 뺐어요/); toasts.at(-1).undo.run();
+  assert.equal(ctx.SETS.aa.tplApply.R1.parts[0].story.id, "s1", "되돌리기");
+  // 줄에서 바로 「🎬 연출 템플릿 추가」 — 구간 창 + 연출 고르기, 같은 템플릿을 고르면 「대본+연출 모두」로
+  ctx.tplAct("tr-partstoryoff", { dataset: { key: "R1", label: "대본 하나", i: "0" } });
+  ctx.tplAct("tr-partstoryadd", { dataset: { key: "R1", label: "대본 하나", i: "0" } });
+  assert.equal(ctx.ui.tplPick.kind, "part-story"); assert.equal(ctx.ui.tplPart.part, "정리");
+  ctx.tplAct("tr-pickuse", { dataset: { id: "m1" } });
+  assert.equal(ctx.ui.tplPart.story, null); assert.equal(ctx.ui.tplPart.use, "both");
+  // 자세히 보기 「＋ 이 구간에 이 연출」 — 연출 고르기 중이면 🎬 연출 쪽으로
+  ctx.tplAct("tr-partstorypick", {}); ctx.tplAct("tr-open", { dataset: { id: "s1" } });
+  assert.match(ctx.tplDlgHtml(), /data-act="tr-diruse" data-id="s1" data-k="d1"/);
+  ctx.tplAct("tr-diruse", { dataset: { id: "s1", k: "d1" } });
+  assert.equal(ctx.ui.tplPart.id, "m1"); assert.equal(ctx.ui.tplPart.story.id, "s1"); assert.equal(ctx.ui.tplPart.dir.key, "d1");
+  // 대본 쪽 빼기 — 연출 쪽만 남아도 저장 · 예전 저장 모양(use · story 없음)은 그대로 읽힘
+  ctx.tplAct("tr-partnotpl", {}); ctx.tplAct("tr-partsave", {});
+  P = writes.at(-1).tplApply.R1.parts[0];
+  assert.equal(P.id, ""); assert.equal(P.use, undefined); assert.equal(P.story.id, "s1"); assert.equal(P.dir.key, "d1");
+  assert.deepEqual(Object.keys(ctx.tplPartClean({ part: "훅", id: "t2", what: "a", how: "" })).sort(), ["how", "id", "name", "part", "what"], "예전 모양 그대로");
+}
+console.log("✓ tplrec 13묶음 통과");

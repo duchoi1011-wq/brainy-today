@@ -31,7 +31,7 @@ const TPL = { updatedAt: iso(-60000), brands: ["t1"],
   options: [OPT("o1", "채널가 · 질문으로 여는 대본 (훅 + 정리)", "대본", { script: { say: "말 흐름" } }, { script: { flow: "질문 → 답", tone: "~해요" } }),
     OPT("o2", "채널나 · 자막 많은 연출", "연출", { scene: { say: "장면", subs: ["angle", "camera"] }, caption: { say: "자막" }, look: { say: "룩" } }),
     OPT("o3", "채널다 · 다른 대본 흐름", "대본", { script: { say: "흐름 둘" } }),
-    OPT("o4", "채널마 · 비교로 보여 주는 연출", "연출", { scene: { say: "장면" } }, { story: { id: "s4", name: "비교 연출", typeName: "비교", beats: [
+    OPT("o4", "채널마 · 비교로 보여 주는 연출", "연출", { scene: { say: "장면" } }, { videoType: "review", story: { id: "s4", name: "비교 연출", typeName: "비교", beats: [
       { role: "hook", roleName: "훅", purpose: "질문 던지기", sec: 5, frame: "", cols: { mode: "현장 기록" } },
       { role: "body", roleName: "본론", purpose: "보여 주기", sec: 10, frame: "", cols: { mode: "현장 기록" } },
       { role: "body", roleName: "본론", purpose: "숫자로 못 박기", sec: 8, frame: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", cols: { graphic: "숫자 움직임" } }],
@@ -170,6 +170,9 @@ for (const w of [390, 1280]) {
     await waitFor(`typeof RAW !== "undefined" && RAW.tpl && SETS_LIVE && ${box}`, 10000, "템플릿 칸");
     ok(await click('#view .tr-applied [data-act="tr-pick"]'), "직접 고르기 없음");
     ok(/data-t="all"/.test(await ev(`document.querySelector("#tpm .tr-tabs").innerHTML`)), "탭 줄");
+    ok(/aria-pressed="true" data-act="tr-tab" data-t="rec"/.test(await ev(`document.querySelector("#tpm .tr-tabs").innerHTML`)), "💡 추천 탭이 먼저 (2026-12-25)");
+    ok(/왜: 길이 비슷/.test(await ev(`document.querySelector("#tpm .tr-pk.rec").textContent`)), "추천 이유");
+    await click('#tpm [data-act="tr-tab"][data-t="all"]');
     await click('#tpm [data-act="tr-fav"][data-id="o2"]');
     await waitFor(`((window.__fakeDocs()["ct.set/_tplLib"] || {}).data || {}).fav?.o2`, 6000, "즐겨찾기 서버");
     await click('#tpm [data-act="tr-catnew"]');
@@ -257,7 +260,7 @@ await test("390 8 ✂️ 구간 창 유형 고르기 → 빌릴 것 · 방향에
   await ev(`(() => { const t = document.getElementById("tpp-how"); t.focus(); t.value = "내 말투로"; t.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await click('#tpm [data-act="tr-dirpick"][data-k="d0000000002"]');
   let v = await ev(`({ what: document.getElementById("tpp-what").value, how: document.getElementById("tpp-how").value, prev: document.getElementById("tpp-prev").textContent })`);
-  ok(v.what === "🎬 숫자 움직임 — 숫자·비교로 설득하기" && /^🎬 연출 방법 — 「숫자 움직임」 인포그래픽 큰 숫자/.test(v.how) && /\n내 말투로$/.test(v.how) && /🎬 숫자 움직임/.test(v.prev), "채움: " + JSON.stringify(v));
+  ok(v.what === "🎬 숫자 움직임 — 숫자·비교로 설득하기" && /^🎬 연출 방법 — 「숫자 움직임」 인포그래픽 큰 숫자/.test(v.how) && /\n내 말투로$/.test(v.how) && /🎞 숫자 움직임/.test(v.prev), "채움: " + JSON.stringify(v));
   await click('#tpm [data-act="tr-dirpick"][data-k="d0000000001"]');
   v = await ev(`({ what: document.getElementById("tpp-what").value, how: document.getElementById("tpp-how").value })`);
   ok(v.what === "🎬 현장 기록 · 미디엄 — 현장 분위기 보여 주기" && v.how.split("\n").length === 2 && /「현장 기록 · 미디엄」 방식 현장 기록/.test(v.how) && /내 말투로/.test(v.how), "바꾸기: " + JSON.stringify(v));
@@ -288,6 +291,46 @@ await test("1280 9 구간 🔄 → 자세히 보기 「＋ 이 구간에 이 연
   await click('#tpm [data-act="tr-partsave"]');
   await waitFor(`(((window.__fakeDocs()["ct.set/t1"] || {}).data.tplApply || {}).R1 || {}).parts?.[0]?.dir`, 6000, "구간 저장");
   const r = await R1(); ok(r.parts[0].part === "훅" && r.parts[0].id === "o4" && r.parts[0].dir.key === "d0000000002", "저장: " + JSON.stringify(r.parts));
+  noErrors();
+});
+
+/* 10 2026-12-25 동욱 「연출 … 광고 다큐 예능 … 구분 … 구간별 탬플릿은 대본 연출 모두 대본만 , 연출템플릿추가 … 추천 탬플릿으로」 — 폰 너비 끝까지 */
+await test("390 10 💡 추천 먼저 · 🎬 영상 유형 칩 · 구간 📝 대본만 + 🎬 연출 템플릿 추가 → 저장 → 연출만 빼기", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 390 });
+  await waitFor(`typeof RAW !== "undefined" && RAW.tpl && SETS_LIVE && ${box}`, 10000, "템플릿 칸");
+  ok(await click('#view .tr-part [data-act="tr-partswap"][data-j="0"]'), "🔄 템플릿 바꾸기 없음");
+  let h = await ev(`document.querySelector("#tpm .tpm").innerHTML`);
+  ok(/aria-pressed="true" data-act="tr-tab" data-t="rec"/.test(h) && /「훅」 추천 — 질문으로 여는 시작/.test(h), "구간 추천 + 이유");
+  await click('#tpm [data-act="tr-tab"][data-t="all"]');
+  h = await ev(`document.querySelector("#tpm .tr-vts") ? document.querySelector("#tpm .tr-vts").innerHTML : ""`);
+  ok(/data-v="review"/.test(h), "영상 유형 칩 (맥이 정한 값): " + h.slice(0, 200));
+  await click('#tpm [data-act="tr-vt"][data-v="review"]');
+  ok(await ev(`[...document.querySelectorAll("#tpm .tr-pk")].map(e => e.querySelector("[data-act=tr-pickuse]").dataset.id).join() === "o4"`), "칩으로 좁힘");
+  if (process.env.SHOT) writeFileSync(`${process.env.SHOT}/pick-390.png`, Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64"));
+  await click('#tpm [data-act="tr-vt"][data-v=""]');
+  ok(await click('#tpm [data-act="tr-pickuse"][data-id="o1"]'), "o1 바로 넣기");
+  await waitFor(`(((window.__fakeDocs()["ct.set/t1"] || {}).data.tplApply || {}).R1 || {}).parts?.length`, 6000, "구간 저장");
+  ok(await click('#view .tr-part.saved [data-act="tr-partstoryadd"]'), "줄의 🎬 연출 템플릿 추가 없음");
+  h = await ev(`document.querySelector("#tpm .tpm").textContent`);
+  ok(/「훅」 구간에 더할 연출 템플릿/.test(h) && /＋ 연출로 더하기/.test(h), "연출 고르기 창");
+  await click('#tpm [data-act="tr-tab"][data-t="all"]');
+  ok(!(await ev(`!!document.querySelector('#tpm [data-act="tr-pickuse"][data-id="o3"]')`)), "대본만 있는 o3 는 연출 고르기에 안 나옴");
+  ok(await click('#tpm [data-act="tr-pickuse"][data-id="o4"]'), "o4 연출로 더하기");
+  ok(await click('#tpm [data-act="tr-partuse"][data-v="script"]'), "📝 대본만");
+  ok(await click('#tpm [data-act="tr-dirpick"][data-k="d0000000002"]'), "더한 연출 템플릿의 유형 고르기");
+  if (process.env.SHOT) { await ev(`document.querySelector("#tpm .tr-slot").scrollIntoView(); true`); writeFileSync(`${process.env.SHOT}/slots-390.png`, Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64")); }
+  let wd = await wide(); ok(wd.sw <= wd.W, `가로 넘침 ${wd.sw}>${wd.W}`); ok(!wd.small.length, "44px 아래 단추: " + wd.small.join(" / "));
+  await click('#tpm [data-act="tr-partsave"]');
+  await waitFor(`(((window.__fakeDocs()["ct.set/t1"] || {}).data.tplApply || {}).R1 || {}).parts?.[0]?.story`, 6000, "연출 템플릿 저장");
+  let r = await R1(); const p0 = r.parts[0];
+  ok(p0.id === "o1" && p0.use === "script" && p0.story.id === "o4" && p0.dir.key === "d0000000002" && /숫자 움직임/.test(p0.how), "저장 모양: " + JSON.stringify(p0));
+  const row = await ev(`document.querySelector("#view .tr-part.saved").textContent`);
+  ok(/📝 질문으로 여는 대본 \(대본만\) \+ 🎬 비교로 보여 주는 연출 \+ 🎞 숫자 움직임/.test(row), "줄 표시: " + row.slice(0, 160));
+  if (process.env.SHOT) { await ev(`${box}.querySelector(".tr-parts").scrollIntoView(); true`); writeFileSync(`${process.env.SHOT}/parts2-390.png`, Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64")); }
+  wd = await wide(); ok(!wd.small.length, "44px 아래 단추(줄): " + wd.small.join(" / "));
+  ok(await click('#view .tr-part.saved [data-act="tr-partstoryoff"]'), "✕ 연출 템플릿만 빼기");
+  await waitFor(`!(((window.__fakeDocs()["ct.set/t1"] || {}).data.tplApply || {}).R1 || {}).parts?.[0]?.story`, 6000, "연출만 뺌");
+  r = await R1(); ok(r.parts[0].id === "o1" && r.parts[0].use === "script" && !r.parts[0].dir && !/숫자 움직임/.test(r.parts[0].how), "대본 쪽 그대로 · 연출 줄만 빠짐: " + JSON.stringify(r.parts[0]));
   noErrors();
 });
 
