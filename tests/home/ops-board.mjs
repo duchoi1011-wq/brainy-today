@@ -185,6 +185,47 @@ await test(4, "⏱ 화면 체류 — 보이는 동안만 · 다른 탭이면 안
   ok((await ev(`Object.keys(JSON.parse(localStorage.getItem("brainy-ops-dwell")).days).length`)) <= 1 && /지웠어요/.test(await txt(".ops-dwf")), "지우기");
 });
 
+await test(5, "🤝 일 다 맡기기 — 위 단추 · 진행 칸 · 넘긴 일 열기 · 맥락 줄 · 폰 넘침 · 44px · 멈춤 명령 한 번", async () => {
+  const B2 = JSON.parse(JSON.stringify(BOARD));
+  B2.caps = ["delegate", "itemPause", "context", "refresh"];
+  B2.delegate = { on: true, id: "c9", startedAt: NOW - 15 * 60000, resumeAt: 0, end: "", status: "한 바퀴 — 초안 2 · 미리 준비 1", made: 2, prepped: 1, refreshed: 1, failed: 0, rounds: 1, handedBy: { decide: 2, me: 1 } };
+  const set = (id, x) => Object.assign(B2.items.find(y => y.id === id), x);
+  set("d-pick", { context: { why: "가상 모임을 열려면 문구가 먼저 필요해요", before: ["가상 장소 알아보기 (12/20 끝) — 후보 3곳 정리"], done: [], log: ["가상 기록 한 줄"], accepted: [] }, delegate: { did: "원본이 바뀌어 초안 새 판", kind: "decide", handoff: "내가 정할 것 — 장소, 비용, 보낼 문구" } });
+  set("p-learn", { delegate: { did: "", kind: "decide", handoff: "내가 정할 것 — 채점 기준" } });
+  set("x-ext", { delegate: { did: "준비 체크자료 만듦", kind: "me", handoff: "바깥 일 — 직접 해요(집행은 하지 않았어요)" } });
+  set("q-prep", { paused: true });
+  await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = Object.assign({}, window.__SEED, { "ops.board/main": ${JSON.stringify(B2)} });` });
+  for (const [w, h, m] of [[390, 844, true], [320, 640, true], [1280, 900, false]]) {
+    await size(w, h, m);
+    await home("#today/ops"); await waitFor(`document.querySelector('[data-act="opscmd"][data-a="undelegate"]') && !document.querySelector('[data-act="opscmd"][data-a="undelegate"]').disabled`, 8000, "맡기기 멈춤 단추 " + w);
+    const r = await ev(`(() => {
+      const VIS = e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0; };
+      return { over: document.documentElement.scrollWidth - innerWidth, panel: (document.querySelector('.ops-dg') || {}).textContent || "",
+        wide: [...document.querySelectorAll('#app .ops-top *')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className).slice(0, 4),
+        small: [...document.querySelectorAll('#app .ops-th-acts button, #app .ops-dg .fhead')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16)),
+        dg: Math.round(document.querySelector('.ops-dg').getBoundingClientRect().height) };
+    })()`);
+    ok(r.over <= 1 && !r.wide.length, `${w} 가로 넘침 ${r.over} ${JSON.stringify(r.wide)}`);
+    if (m) ok(!r.small.length, `${w} 44px 안 되는 것 ${JSON.stringify(r.small)}`);
+    ok(/맡겨 진행 중/.test(r.panel) && /초안 2 · 새 판 1 · 미리 준비 1 · 넘긴 일 3/.test(r.panel), `${w} 진행 칸 ${r.panel.slice(0, 120)}`);
+    ok(r.dg < (w <= 400 ? 200 : 160), `${w} 진행 칸 높이 ${r.dg}`);
+    ok(/맡겨 진행 중/.test(await txt("#ops-strip")) || !(await ev(`!!document.querySelector('#ops-strip')`)), "첫 화면 알약");
+  }
+  await size(390, 844, true); await home("#today/ops"); await waitFor(`document.querySelector('.ops-dg .fhead')`, 8000, "진행 칸");
+  await click(".ops-dg .fhead"); await sleep(200);
+  ok(/바깥 일 — 직접 해요/.test(await txt(".ops-dg")), "넘긴 일 — 까닭");
+  await click('.ops-dg-a[data-id="d-pick"]'); await sleep(400);
+  const d = await txt("#ops-d-d-pick");
+  ok(/왜 하는지/.test(d) && /가상 모임을 열려면/.test(d) && /이전 태스크/.test(d) && /가상 장소 알아보기/.test(d) && /맡긴 뒤/.test(d) && /원본이 바뀌어 초안 새 판/.test(d), "넘긴 일 열기 → 자세히(왜 · 이전 태스크 · 맡긴 뒤) " + d.slice(0, 200));
+  ok((await ev(`!!document.querySelector('#ops-d-d-pick [data-a="pauseOne"]')`)), "이 일만 멈춤 단추");
+  const before = await ev(`window.__FAKELOG.length`);
+  await click('[data-act="opscmd"][data-a="undelegate"]'); await sleep(200); await click('[data-act="opscmd"][data-a="undelegate"]'); await sleep(700);
+  const puts = await ev(`(() => { const d = window.__fakeDocs(); return window.__FAKELOG.slice(${before}).filter(x => x[0] === "insert" && String(x[1]).indexOf("ops.cmd/") === 0 && d[x[1]] && d[x[1]].data.action === "undelegate" && d[x[1]].data.itemId === "").length; })()`);
+  ok(puts === 1, "멈춤 명령 한 번만 " + puts);
+  ok(!logs.length, "콘솔 오류 " + JSON.stringify(logs.slice(0, 3)));
+  await size(1280, 900);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => r[1] !== "통과");
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

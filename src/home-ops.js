@@ -7,8 +7,14 @@
                  goal: 프로젝트 목표 · 강의 목적, why: 판단 근거 · 판정, sources: [{ label, path(볼트 안 상대 경로 — 글로만) }], next: 다음 행동,
                  prepared?: [{ step, summary, path, verified }] — 검토 중 초안 뒤로 컨펌 전에 미리 만든 다음 단계 초안(있을 때만). 웹은 step · summary · verified 만 읽고 path(맥 결과 폴더 경로)는 버린다 }],
        acks: { <명령 id>: { ok: bool, message } } }
-     ops.cmd/<명령 id> = { action: accept|revise|pause|resume|retry, itemId, rev, note(2000자까지 — 맥 validate_cmd 와 같게), at: ms }   — 새 문서만(덮어쓰기 없음).
-       pause · resume 은 판 전체(itemId "" · rev "") — 웹은 판 전체만 보낸다.
+     ops.cmd/<명령 id> = { action: accept|revise|pause|resume|retry|delegate|undelegate, itemId, rev, note(2000자까지 — 맥 validate_cmd 와 같게), at: ms }   — 새 문서만(덮어쓰기 없음).
+       pause · resume 은 itemId "" 면 판 전체 · 항목 id 면 그 일만(caps 에 itemPause 가 있을 때만). delegate · undelegate 는 판 전체만(itemId "" · rev "").
+     2026-12-25 칸만 더함(일 다 맡기기 — 동욱 「일다맡기기 버튼으로 태스크 다 알아서 진행」): 판에 caps: ["delegate","itemPause","context","refresh"] — 이 실행기가 아는 동작.
+       옛 실행기 판에는 없다 → 「일 다 맡기기」 · 이 일만 멈춤 단추를 끄고 까닭을 적는다(옛 실행기는 모르는 동작을 「모르는 동작이에요」로 거절).
+       delegate?: { on, id, startedAt, endedAt, end: ""|done|stopped|expired|idle, status, resumeAt, made, prepped, refreshed, failed, rounds, touched, handed, handedBy: {갈래: 수} } — 맡긴 적이 있을 때만.
+       항목 칸: paused(개별 멈춤) · context{ why, before[], done[], log[], accepted[] }(왜 · 이전 태스크 · 끝낸 것 · 최근 기록 · 이 판에서 확정한 앞 단계)
+         · delegate?{ did, kind: ""|stop|hold|me|decide|practice|error|unsure, handoff } — 맡긴 뒤 이 일에 한 것 · 동욱에게 넘긴 까닭.
+       맡기기는 확정 · 태스크 완료 · 발송 · 유료 호출을 하지 않는다 — 판정 · 잠금 · 하루 AI 한도 · 자동 검수는 맥 그대로.
      ops.learn/main = { version: 1, updatedAt: ms, items: { <항목 id>: { noteHref: "../notes/#n/<소문자 16진 10자>", terms: ["말"] } } }   — 읽기만.
        없거나 틀리면 일반 학습 노트(../notes/#today) · 체화 단어장 학습 목록(../vocab/#list?area=learn)으로. 이걸 못 읽어도 업무는 그대로 돈다.
    맥 실행기 리듬: 명령 확인 5분마다 · 전체 다시 셈 30분마다 · 판이 같으면 올리지 않음 — 그래서 updatedAt 은 「마지막으로 바뀐 때」지 「살아 있음」이 아니다.
@@ -43,8 +49,18 @@
     { id: "run", label: "진행", full: "처리 중 · 대기" },
     { id: "done", label: "확정", full: "확정" }
   ];
-  var ACTIONS = ["accept", "revise", "pause", "resume", "retry"];
-  var ACT_LABEL = { accept: "확정", revise: "수정 지시", pause: "전체 멈춤", resume: "다시 돌리기", retry: "다시 시도" };
+  var ACTIONS = ["accept", "revise", "pause", "resume", "retry", "delegate", "undelegate"];
+  var ACT_LABEL = { accept: "확정", revise: "수정 지시", pause: "전체 멈춤", resume: "다시 돌리기", retry: "다시 시도", delegate: "일 다 맡기기", undelegate: "맡기기 멈춤" };
+  var CAPS_KNOWN = ["delegate", "itemPause", "context", "refresh"];
+  /* 맡긴 뒤 넘긴 갈래 — 차례 = 동욱이 먼저 볼 것 */
+  var HAND = { decide: { label: "내가 정할 것", rank: 0 }, me: { label: "직접 할 일 · 바깥 일", rank: 1 }, error: { label: "오류", rank: 2 }, unsure: { label: "확인 필요 · 원본 바뀜", rank: 3 },
+    practice: { label: "실습(직접)", rank: 4 }, hold: { label: "판정 대기", rank: 5 }, stop: { label: "개별 멈춤", rank: 6 } };
+  var DLG_END = { done: "할 수 있는 일을 다 진행하고 끝났어요", stopped: "멈췄어요", expired: "시간이 지나 끝났어요", idle: "더 나아갈 일이 없어 끝났어요" };
+  /* 명령 이름 — 이 일만 멈춤 · 다시는 판 전체와 다르게 부른다 */
+  function actLabel(c) { return c && c.itemId && (c.action === "pause" || c.action === "resume") ? (c.action === "pause" ? "이 일 멈춤" : "이 일 다시") : ACT_LABEL[c && c.action] || ""; }
+  /* pause · resume 은 늘 판 전체(옛 계약 그대로). 이 일만 멈춤 · 다시는 웹 안 이름 pauseOne · resumeOne → 보낼 때 pause · resume + itemId */
+  var ONE = { pauseOne: "pause", resumeOne: "resume" };
+  function isWhole(action) { return action === "delegate" || action === "undelegate" || action === "pause" || action === "resume"; }
   /* 맥은 5분마다 명령을 확인하고, 한 바퀴(AI 초안 최대 5분)가 돌고 있으면 그다음 확인까지 기다린다 — 늦음을 너무 일찍 말하지 않는다 */
   var POLL = 5 * 60 * 1000;           /* 맥 명령 확인 간격 */
   var SEND_SLOW = 20 * 1000;          /* 서버가 저장을 이만큼 확인 안 해 주면 「서버 응답이 늦어요」(그래도 다시 보내지 않음) */
@@ -78,12 +94,14 @@
 
   /* 판 읽기 — 모르는 판 · 틀린 줄은 버리고 몇 줄을 버렸는지 센다(화면에 한 줄로) */
   function norm(doc, base) {
-    var out = { ok: false, why: "", version: 0, updatedAt: 0, paused: false, items: [], acks: {}, dropped: 0 };
+    var out = { ok: false, why: "", version: 0, updatedAt: 0, paused: false, items: [], acks: {}, dropped: 0, caps: {}, delegate: null };
     if (!doc || typeof doc !== "object") { out.why = "none"; return out; }
     if (doc.version !== 1) { out.why = "version"; out.version = doc.version; return out; }
     out.ok = true; out.version = 1;
     out.updatedAt = ms(doc.updatedAt);
     out.paused = doc.paused === true;
+    (Array.isArray(doc.caps) ? doc.caps : []).forEach(function (c) { if (CAPS_KNOWN.indexOf(c) >= 0) out.caps[c] = true; });
+    out.delegate = dlgNorm(doc.delegate);
     var seen = {};
     (Array.isArray(doc.items) ? doc.items : []).forEach(function (x) {
       if (!x || typeof x !== "object" || typeof x.id !== "string" || !ITEM_RE.test(x.id) || seen[x.id] || !STATES[x.state]) { out.dropped++; return; }
@@ -109,7 +127,10 @@
         why: line(x.why, LIM.why),
         next: line(x.next, LIM.next),
         sources: srcList(x.sources),
-        prepared: prepList(x.prepared)
+        prepared: prepList(x.prepared),
+        paused: x.paused === true,
+        context: ctxNorm(x.context),
+        deleg: itemDlgNorm(x.delegate)
       });
     });
     var acks = doc.acks && typeof doc.acks === "object" && !Array.isArray(doc.acks) ? doc.acks : {};
@@ -119,6 +140,47 @@
       out.acks[k] = { ok: a.ok === true, message: line(a.message, LIM.msg) };
     });
     return out;
+  }
+
+  /* 맡긴 진행 요약(판 전체) — 꼴이 틀리면 없음(null). 숫자는 0 이상 정수만 */
+  function cnt(v) { return typeof v === "number" && isFinite(v) && v >= 0 ? Math.floor(v) : 0; }
+  function dlgNorm(d) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+    var by = {}, hb = d.handedBy && typeof d.handedBy === "object" && !Array.isArray(d.handedBy) ? d.handedBy : {};
+    Object.keys(hb).forEach(function (k) { if (HAND[k]) by[k] = cnt(hb[k]); });
+    return { on: d.on === true, id: line(d.id, 80), startedAt: ms(d.startedAt), endedAt: ms(d.endedAt), end: DLG_END[d.end] ? d.end : "", status: line(d.status, 240), resumeAt: ms(d.resumeAt),
+      made: cnt(d.made), prepped: cnt(d.prepped), refreshed: cnt(d.refreshed), failed: cnt(d.failed), rounds: cnt(d.rounds), touched: cnt(d.touched), handed: cnt(d.handed), handedBy: by };
+  }
+  /* 이 일의 맥락 — 왜 · 이전 태스크 · 끝낸 것 · 최근 기록 · 확정한 앞 단계(글 줄 몇 개만) */
+  function lines(v, n, k) { var out = []; (Array.isArray(v) ? v : []).forEach(function (s) { var t = typeof s === "string" ? line(s, k) : ""; if (t && out.length < n && out.indexOf(t) < 0) out.push(t); }); return out; }
+  function ctxNorm(c) {
+    if (!c || typeof c !== "object" || Array.isArray(c)) return null;
+    var o = { why: line(c.why, 300), before: lines(c.before, 3, 200), done: lines(c.done, 3, 160), log: lines(c.log, 3, 200), accepted: lines(c.accepted, 3, 160) };
+    return o.why || o.before.length || o.done.length || o.log.length || o.accepted.length ? o : null;
+  }
+  function itemDlgNorm(d) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+    var o = { did: line(d.did, 120), kind: HAND[d.kind] ? d.kind : "", handoff: line(d.handoff, 240) };
+    if (!o.kind) o.handoff = "";
+    return o.did || o.kind ? o : null;
+  }
+  /* 맡긴 진행 화면 값 — 켜짐/끝 · 한 줄 · 넘긴 일(갈래 차례) · 맡긴 뒤 진행한 일 */
+  function delegateView(board, now) {
+    var d = board && board.ok ? board.delegate : null;
+    if (!d) return null;
+    var handed = [], did = [];
+    board.items.forEach(function (x) {
+      if (x.deleg && x.deleg.kind) handed.push(x);
+      if (x.deleg && x.deleg.did) did.push(x);
+    });
+    handed.sort(function (a, b) { return HAND[a.deleg.kind].rank - HAND[b.deleg.kind].rank || byRecent(a, b); });
+    did.sort(byRecent);
+    var head = d.on ? "맡겨 진행 중" : (DLG_END[d.end] || "끝났어요");
+    var since = d.startedAt ? ago(Math.max(0, now - d.startedAt)) + " 시작" : "";
+    var tally = ["초안 " + d.made, d.refreshed ? "새 판 " + d.refreshed : "", "미리 준비 " + d.prepped, d.failed ? "실패 " + d.failed : "", "넘긴 일 " + handed.length].filter(Boolean).join(" · ");
+    var left = d.on && d.resumeAt > now ? Math.round((d.resumeAt - now) / 60000) : 0;
+    var wait = left <= 0 ? "" : left < 60 ? "다음 진행 약 " + left + "분 뒤" : "다음 진행 약 " + Math.round(left / 60) + "시간 뒤";
+    return { on: d.on, head: head, since: since, status: d.status, tally: tally, wait: wait, handed: handed, did: did, d: d };
   }
 
   /* 근거 자료 — 이름 · 볼트 안 경로를 글로만(링크로 만들지 않는다). 꼴이 틀린 줄은 버린다 */
@@ -222,6 +284,8 @@
       var t = c.action === "accept" ? "맥이 확정을 반영했어요" + (it && it.state !== "accepted" ? " — 다음 단계로 넘어갔어요 (지금 「" + STATES[it.state].label + "」)" : "")
         : c.action === "revise" ? "맥이 지시를 반영했어요 — 고친 결과를 만들 차례예요"
         : c.action === "retry" ? "맥이 다시 시도를 반영했어요"
+        : c.action === "delegate" ? "맥이 일을 맡았어요 — 진행 · 넘긴 일은 위 「🤝 일 다 맡기기」 칸에서 봐요"
+        : c.action === "undelegate" ? "맥이 맡긴 진행을 멈췄어요 — 만든 자료는 그대로예요"
         : "맥이 접수해 반영했어요";
       return { phase: "done", tone: "good", t: t + (ack.message ? " · " + ack.message : ""), open: false };
     }
@@ -261,14 +325,28 @@
   /* 단추를 켤지 — 화면이 먼저 막고 맥이 rev 로 다시 본다 */
   function can(action, item, board, cmds, now, note, pend) {
     if (!board || !board.ok) return { ok: false, why: "업무 판을 아직 못 읽었어요" };
-    if (ACTIONS.indexOf(action) < 0) return { ok: false, why: "모르는 일" };
-    if (action === "pause" || action === "resume") {
+    if (ACTIONS.indexOf(action) < 0 && !ONE[action]) return { ok: false, why: "모르는 일" };
+    if (isWhole(action)) {
+      var dl = board.delegate;
       if (action === "pause" && board.paused) return { ok: false, why: "이미 멈춰 있어요" };
       if (action === "resume" && !board.paused) return { ok: false, why: "멈춰 있지 않아요" };
+      if (action === "delegate") {
+        if (!board.caps.delegate) return { ok: false, why: "맥 실행기가 아직 옛 판이라 「일 다 맡기기」를 몰라요 — 맥 실행기를 새 판으로 바꿔야 해요" };
+        if (board.paused) return { ok: false, why: "전체 멈춤 중이에요 — 「다시 돌리기」 뒤에 맡길 수 있어요" };
+        if (dl && dl.on) return { ok: false, why: "이미 맡겨 진행 중이에요" };
+      }
+      if (action === "undelegate" && !(dl && dl.on)) return { ok: false, why: "맡긴 진행이 없어요" };
       var og = openCmd(cmds, board, "", now, pend);
-      return og ? { ok: false, why: og.st.phase === "unknown" ? "앞서 누른 「" + ACT_LABEL[og.cmd.action] + "」이 저장됐는지 아직 몰라요 — 「저장 확인」을 먼저 눌러 주세요" : "앞서 보낸 「" + ACT_LABEL[og.cmd.action] + "」을 맥이 처리하는 중이에요" } : { ok: true, why: "" };
+      return og ? { ok: false, why: og.st.phase === "unknown" ? "앞서 누른 「" + actLabel(og.cmd) + "」이 저장됐는지 아직 몰라요 — 「저장 확인」을 먼저 눌러 주세요" : "앞서 보낸 「" + actLabel(og.cmd) + "」을 맥이 처리하는 중이에요" } : { ok: true, why: "" };
     }
     if (!item) return { ok: false, why: "항목이 판에서 사라졌어요" };
+    if (ONE[action]) {   /* 이 일만 멈춤 · 다시 — 맡긴 진행도 이 일은 건너뛴다(맥 개별 멈춤) */
+      if (!board.caps.itemPause) return { ok: false, why: "맥 실행기가 옛 판이라 이 일만 멈출 수 없어요" };
+      if (action === "pauseOne" && item.paused) return { ok: false, why: "이 일은 이미 멈춰 있어요" };
+      if (action === "resumeOne" && !item.paused) return { ok: false, why: "이 일은 멈춰 있지 않아요" };
+      var oi = openCmd(cmds, board, item.id, now, pend);
+      return oi ? { ok: false, why: "앞서 보낸 「" + actLabel(oi.cmd) + "」을 맥이 처리하는 중이에요" } : { ok: true, why: "" };
+    }
     if (action === "accept" && item.state !== "review") return { ok: false, why: "검토할 결과가 있을 때만 확정할 수 있어요" };
     if (action === "retry" && item.state !== "blocked" && item.state !== "error") return { ok: false, why: "막히거나 오류 난 일만 다시 시도해요" };
     if (action === "revise") {
@@ -277,13 +355,14 @@
       if (String(note).trim().length > LIM.note) return { ok: false, why: "지시가 너무 길어요 (" + LIM.note + "자까지)" };
     }
     var o = openCmd(cmds, board, item.id, now, pend);
-    if (o) return { ok: false, why: o.st.phase === "sending" ? "앞서 누른 「" + ACT_LABEL[o.cmd.action] + "」의 전송을 확인하는 중이에요" : o.st.phase === "unknown" ? "앞서 누른 「" + ACT_LABEL[o.cmd.action] + "」이 저장됐는지 아직 몰라요 — 「저장 확인」을 먼저 눌러 주세요" : "앞서 보낸 「" + ACT_LABEL[o.cmd.action] + "」을 맥이 아직 처리하는 중이에요" };
+    if (o) return { ok: false, why: o.st.phase === "sending" ? "앞서 누른 「" + actLabel(o.cmd) + "」의 전송을 확인하는 중이에요" : o.st.phase === "unknown" ? "앞서 누른 「" + actLabel(o.cmd) + "」이 저장됐는지 아직 몰라요 — 「저장 확인」을 먼저 눌러 주세요" : "앞서 보낸 「" + actLabel(o.cmd) + "」을 맥이 아직 처리하는 중이에요" };
     if (usedRev(cmds, board, item, now)) return { ok: false, why: "이 판에는 이미 명령을 보냈어요 — 새 결과를 기다려 주세요" };
     return { ok: true, why: "" };
   }
   function newCmd(action, item, note, now) {
+    if (ONE[action]) return item ? { action: ONE[action], itemId: item.id, rev: "", note: "", at: Math.floor(now) } : null;
     if (ACTIONS.indexOf(action) < 0) return null;
-    var whole = action === "pause" || action === "resume";
+    var whole = isWhole(action);
     if (!whole && !item) return null;
     return { action: action, itemId: whole ? "" : item.id, rev: whole ? "" : item.rev, note: action === "revise" ? String(note || "").trim().slice(0, LIM.note) : "", at: Math.floor(now) };
   }
@@ -347,7 +426,8 @@
     var errs = board.items.filter(function (x) { return x.state === "error"; }).sort(byRecent);
     var latest = board.items.filter(function (x) { return x.state === "review" || x.state === "accepted"; }).sort(byRecent)[0] || null;
     var dec = L.first ? itemOf(board, L.first.id) : null;
-    return { show: c.all > 0 || board.paused, badge: c.error, c: c, L: L, first: errs[0] || dec || latest, decide: dec, latest: latest, paused: board.paused, stale: fr.stale, staleWhy: fr.why, age: fr.age };
+    return { show: c.all > 0 || board.paused, badge: c.error, c: c, L: L, first: errs[0] || dec || latest, decide: dec, latest: latest, paused: board.paused, stale: fr.stale, staleWhy: fr.why, age: fr.age,
+      delegating: !!(board.delegate && board.delegate.on) };
   }
   /* 위 탭 「🛰 업무」 배지 · 읽어 주는 글 — 경고 숫자는 오류만, 그 밖엔 내 결정 수(조용한 숫자). 준비(AI 준비 · 확정 자료)는 결정과 따로 */
   function tabInfo(g) {
@@ -433,6 +513,7 @@
 
   var api = {
     GO_ON: GO_ON, tabInfo: tabInfo, ID_RE: ID_RE, ITEM_RE: ITEM_RE, NOTE_RE: NOTE_RE, LEARN_GENERAL: LEARN_GENERAL, KINDS: KINDS, KIND_ICON: KIND_ICON, STATES: STATES, GROUPS: GROUPS, ACTIONS: ACTIONS, ACT_LABEL: ACT_LABEL, LIM: LIM, CATS: CATS,
+    HAND: HAND, DLG_END: DLG_END, ONE: ONE, actLabel: actLabel, isWhole: isWhole, dlgNorm: dlgNorm, ctxNorm: ctxNorm, itemDlgNorm: itemDlgNorm, delegateView: delegateView,
     POLL: POLL, SEND_SLOW: SEND_SLOW, WAIT_SLOW: WAIT_SLOW, WAIT_LATE: WAIT_LATE, WAIT_GIVEUP: WAIT_GIVEUP, RUN_STALE: RUN_STALE, STALE_BOARD: STALE_BOARD,
     safeHref: safeHref, norm: norm, sort: sort, groupOf: groupOf, counts: counts, projects: projects, filter: filter, fresh: fresh, ago: ago,
     cmdId: cmdId, cmdNorm: cmdNorm, cmdState: cmdState, itemOf: itemOf, cmdsFor: cmdsFor, openCmd: openCmd, usedRev: usedRev, can: can, newCmd: newCmd, glance: glance,

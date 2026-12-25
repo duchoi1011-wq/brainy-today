@@ -28,6 +28,18 @@
 .ops-age { font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; margin-left: 4px; }
 .ops-th-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .ops-btn { min-height: 40px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+/* 🤝 일 다 맡기기 칸 (2026-12-25) — 상태 · 셈 · 넘긴 일 · 맡긴 뒤 진행한 일 */
+.ops-dg { display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.ops-dg.on { border-left-color: var(--accent); }
+.ops-dg-h { margin: 0; overflow-wrap: anywhere; }
+.ops-dg-n { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ops-dg-l { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.ops-dg-l li { display: grid; gap: 2px; padding: 6px 8px; border-radius: 8px; background: var(--sunk); min-width: 0; }
+.ops-dg-a { display: block; min-height: 32px; padding: 4px 0; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.ops-dg-a:hover, .ops-dg-a:focus-visible { color: var(--accent); }
+.ops-dg-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.ops-dg-r { overflow-wrap: anywhere; }
+@media (pointer: coarse), (max-width: 600px) { .ops-dg-a { min-height: 44px; } }
 .ops-warns { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; }
 .ops-warns li { padding: 6px 10px; border-radius: 8px; background: var(--sunk); overflow-wrap: anywhere; }
 .ops-warns li.warn { background: var(--warn-soft); color: var(--warn); }
