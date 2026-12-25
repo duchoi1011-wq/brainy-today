@@ -8,7 +8,13 @@
        eccWeek?: { v: 1, week "2026-W52", tryAt ms, fail ""|실패 낱말, cur 지금 맥 ECC 사본 지문(12자리), ok: null | { at ms, mac 맥 판, fp 그때 지문, pub 공개 목록 번호, skip, n: { 종류: { mac, pub, add, chg, del } } } } }
          — 맥이 한 주에 한 번 ECC 공개판의 파일 목록만 읽어 센 수다(내려받기 · 설치 아님). 수 · 16진수 · 정해진 실패 낱말만 받고 그 밖의 글은 버린다.
            ok.fp 가 cur 와 다르면(맥 사본이 그 뒤 바뀜) 그 수는 지금 판의 결과가 아니다 — 수를 감추고 「미확인」으로 보인다.
+       guard?: 맥 격리 현황(맥이 하루 한 번 결산 올리기 때 이 맥의 격리 기록 파일에서 정해진 칸만 옮겨 싣는다 — 보기만 · 실행 · 승인과 이어지지 않는다)
+         = { v: 1, at ms, state ok|hold|stop|unknown, pending, blocked, reviewed, rollbacks, extraAi: 0,
+             items: [{ id 16진수 8~16자, kind skill|agent, mode new|combine, status pending|hold|blocked, reason repeat|gap|quality|risk|unknown }] 최근 10개까지 }
+           또는 맥이 그 파일을 못 믿을 때 { v: 1, at ms|0, state: "unknown", miss: none|old|bad|read } — 「확인 불가」.
+         수 · 정해진 낱말 · 16진수 번호뿐이다(밖에서 온 글 · 경로 · 원문 · 명령 없음). 칸 하나라도 약속과 다르면 통째로 「확인 불가」로 보인다.
        이름표뿐이다 — 본문 · 설명 · 경로는 없다. 모양이 틀린 줄은 버리고 수만 센다(dropped).
+     받는 때: 이 목록은 홈이 늘 받는 묶음(build.py colls)에 없다 — #today/ops/skills 화면이 열려 있을 때만 그 문서 하나를 받는다(loadWhy · home-abil-view.js abilLoad).
      marks/abil (이 화면만 씀 · 맥은 읽지도 쓰지도 않음) = { version: 1, updatedAt: ms, recoOff: bool,
        marks: { "<종류>:<이름>": { st?: ok|review|hold|block, sv?: "<출처>@<판>", reco?: false, chk?: pass|fail, cv?: "<출처>@<판>", cost?: none|sub|paid, memo?, at } } — 기본값과 같은 칸은 안 적는다.
          sv · cv = 그 상태 · 검사를 적을 때의 출처와 판. 「승인」과 「검사 통과」는 sv · cv 가 지금 목록의 출처 · 판과 같을 때만 살아 있다(없거나 다르면 이어받지 않는다 — 옛 기록 포함),
@@ -98,7 +104,7 @@
     changes.forEach(function (c) { if (c.op === "add") added[keyOf(c.k, c.n) + "@" + c.s] = true; });
     items.forEach(function (it) { it.fresh = !!added[it.key + "@" + it.src]; });
     return {
-      ok: true, why: "", updatedAt: ms(raw.updatedAt), sig: str(raw.sig, 20), items: items, counts: counts, dropped: dropped, skipped: skipped, week: weekNorm(raw.eccWeek),
+      ok: true, why: "", updatedAt: ms(raw.updatedAt), sig: str(raw.sig, 20), items: items, counts: counts, dropped: dropped, skipped: skipped, week: weekNorm(raw.eccWeek), guard: guardNorm(raw.guard),
       ecc: ecc && typeof ecc === "object" ? { rev: /^[0-9a-f]{8}$/.test(ecc.rev || "") ? ecc.rev : "", ver: /^[0-9A-Za-z.-]{1,20}$/.test(ecc.ver || "") ? ecc.ver : "" } : null,
       missing: (Array.isArray(raw.missing) ? raw.missing : []).filter(function (s) { return own(SRC, s); }),
       changes: changes, changeMore: typeof raw.changeMore === "number" && raw.changeMore > 0 ? Math.floor(raw.changeMore) : 0
@@ -146,6 +152,57 @@
     }
     if (w.fail) out.warn = (w.tryAt ? day(w.tryAt) + " 확인은 실패했어요" : "확인에 실패했어요") + " — " + WEEK_FAIL[w.fail] + ". " + (mine ? "위 수는 " + day(ok.at) + "에 확인한 지난 값이에요. " : "") + "한 주에 한 번만 받아서 다음 주에 다시 해요.";
     return out;
+  }
+  /* ---------- 맥 격리 현황(guard) — 수 · 정해진 낱말 · 16진수 번호만 받는다(맥 능력목록.py GUARD_* 와 같은 낱말 — 바꾸면 양쪽 같이) ---------- */
+  var G_STATE = { ok: "정상", hold: "보류", stop: "멈춤", unknown: "모름" };
+  var G_KIND = { skill: "스킬", agent: "에이전트" }, G_MODE = { "new": "새로 만들기", combine: "조합" }, G_ST = { pending: "대기", hold: "보류", blocked: "막힘" };
+  var G_WHY = { repeat: "같은 일이 되풀이됨", gap: "맞는 것이 없음", quality: "품질 보완", risk: "위험 확인", unknown: "이유 모름" };
+  var G_MISS = { none: "맥에 격리 기록 파일이 없어요", old: "맥의 격리 기록이 오래됐어요", bad: "맥의 격리 기록 모양이 약속과 달라요", read: "맥이 격리 기록을 읽지 못했어요" };
+  var G_N = ["pending", "blocked", "reviewed", "rollbacks"], G_ID = /^[a-f0-9]{8,16}$/, G_MAX = 10, G_OLD = 3 * 86400000;   /* 하루 한 번 올라온다 — 사흘 넘게 그대로면 지금 상태로 보이지 않는다 */
+  function gWord(map, v) { return typeof v === "string" && own(map, v); }
+  function guardNorm(d) {
+    if (!d || typeof d !== "object" || d.v !== 1) return null;   /* 맥이 싣지 않음(옛 수집기) · 모르는 판 */
+    var o = { at: ms(d.at), state: "unknown", miss: "", n: null, items: [] };
+    if (d.miss) { o.miss = gWord(G_MISS, d.miss) ? d.miss : "bad"; return o; }   /* 맥이 「확인 불가」로 올림 — 수 · 항목은 받지 않는다 */
+    var n = {}, good = !!o.at && gWord(G_STATE, d.state) && d.extraAi === 0 && Array.isArray(d.items) && d.items.length <= G_MAX, seen = {};
+    G_N.forEach(function (k) { n[k] = cnt(d[k]); if (n[k] < 0) good = false; });
+    var items = good ? d.items.map(function (x) {
+      if (!x || typeof x !== "object" || typeof x.id !== "string" || !G_ID.test(x.id) || seen[x.id] || !gWord(G_KIND, x.kind) || !gWord(G_MODE, x.mode) || !gWord(G_ST, x.status) || !gWord(G_WHY, x.reason)) { good = false; return null; }
+      seen[x.id] = true; return { id: x.id, kind: x.kind, mode: x.mode, status: x.status, reason: x.reason };
+    }) : [];
+    if (!good) { o.miss = "bad"; return o; }   /* 칸 하나라도 틀리면 통째로 확인 불가(어림한 상태를 보이지 않는다) */
+    o.state = d.state; o.n = n; o.items = items;
+    return o;
+  }
+  /* 후보·조합 탭의 「맥 격리 현황」 카드 글 — 상태 · 기준 시각 · 수 · 최근 항목(종류 · 방식 · 상태 · 이유). 보기만 한다.
+     tag: "" = 지금 상태 · "확인 불가" = 보일 상태가 없음(목록 없음 · 맥이 싣지 않음 · 파일 없음 · 오래됨 · 모양 다름) — 이때는 수와 항목을 내지 않는다 */
+  function guardNote(cat, now) {
+    var out = { tag: "확인 불가", tone: "warn", state: "", head: "", counts: [], items: [], foot: "맥이 스스로 적은 격리 기록이에요 — 하루 한 번 결산 때 올라와요. 여기서는 보기만 해요(승인 · 실행 · 설치로 이어지는 단추가 없어요). 아래 「내가 적은 후보」와는 따로예요." };
+    if (!cat || !cat.ok) { out.head = "맥 목록을 받지 못해 격리 현황도 알 수 없어요."; return out; }
+    var g = cat.guard;
+    if (!g) { out.head = "맥이 격리 현황을 아직 올리지 않았어요 — 다음 결산 뒤에 다시 봐 주세요."; return out; }
+    var when = g.at ? day(g.at) : "";
+    if (g.miss) { out.head = G_MISS[g.miss] + (when ? " (마지막 기록 " + when + ")" : "") + "."; return out; }
+    if (now - g.at > G_OLD) { out.head = "맥의 격리 기록이 " + when + " 뒤로 올라오지 않았어요(" + Math.floor((now - g.at) / 86400000) + "일 전) — 지금 상태는 알 수 없어요."; return out; }
+    out.tag = ""; out.tone = g.state === "ok" ? "good" : g.state === "hold" ? "accent" : "warn"; out.state = G_STATE[g.state];
+    out.head = [when + " 기준", ago(now - g.at)].filter(Boolean).join(" · ");
+    out.counts = [["검토 대기", g.n.pending], ["막힘", g.n.blocked], ["검토함", g.n.reviewed], ["되돌림", g.n.rollbacks], ["추가 AI 호출", 0]].map(function (r) { return { label: r[0], n: r[1] }; });
+    out.items = g.items.map(function (x) { return { id: x.id, kind: G_KIND[x.kind], mode: G_MODE[x.mode], status: G_ST[x.status], tone: x.status === "blocked" ? "warn" : x.status === "hold" ? "accent" : "", reason: G_WHY[x.reason] }; });
+    return out;
+  }
+
+  /* ---------- 목록을 지금 받을지 — 화면이 열려 있을 때만 · 겹쳐 받지 않기 · 실패하면 간격을 벌려 다시 ----------
+     st = { on 스킬·에이전트 화면이 열림, busy 받는 중, visible 탭이 보임, force 「다시 받기」를 누름, at 마지막으로 받은 때, tryAt 마지막 시도, fails 잇달아 실패한 수 }
+     → "" 안 받음 | first 처음 | stale 받은 지 CAT_TTL 지남 | retry 실패 뒤 다시 | force 직접 누름.  화면이 닫혀 있으면 무엇이 와도 "" 다(일반 홈은 목록을 받지 않는다). */
+  var CAT_TTL = 30 * 60000, CAT_RETRY = 30000, CAT_WAIT = 20000;
+  function loadWhy(st, now) {
+    st = st || {};
+    if (!st.on || st.busy) return "";
+    if (st.force) return "force";
+    if (!st.visible) return "";
+    if (!st.tryAt) return "first";
+    if (st.fails > 0) return now < st.tryAt || now - st.tryAt >= Math.min(CAT_RETRY * Math.pow(2, st.fails - 1), CAT_TTL) ? "retry" : "";
+    return now < st.at || now - st.at >= CAT_TTL ? "stale" : "";
   }
   function itemOf(cat, key) { var L = cat && cat.ok ? cat.items : []; for (var i = 0; i < L.length; i++) if (L[i].key === key) return L[i]; return null; }
 
@@ -431,7 +488,8 @@
     MAX_RECO: MAX_RECO, MAX_CANDS: MAX_CANDS, MAX_LOG: MAX_LOG, MAX_MEMO: MAX_MEMO, MAX_CNAME: MAX_CNAME, MAX_PARTS: MAX_PARTS, KEY_RE: KEY_RE,
     catNorm: catNorm, mgNorm: mgNorm, mgNewer: mgNewer, itemOf: itemOf, defSt: defSt, defWhy: defWhy, tagOf: tagOf, view: view, recoWhyNot: recoWhyNot, stNote: stNote, recommend: recommend,
     fNorm: fNorm, filter: filter, facet: facet, fOn: fOn, apply: apply, ago: ago, day: day, changeText: changeText, logText: logText,
-    srcLine: srcLine, candCounts: candCounts, howTo: howTo, newId: newId, WEEK_FAIL: WEEK_FAIL, weekNorm: weekNorm, weekNote: weekNote
+    srcLine: srcLine, candCounts: candCounts, howTo: howTo, newId: newId, WEEK_FAIL: WEEK_FAIL, weekNorm: weekNorm, weekNote: weekNote,
+    G_MISS: G_MISS, guardNorm: guardNorm, guardNote: guardNote, CAT_TTL: CAT_TTL, CAT_RETRY: CAT_RETRY, CAT_WAIT: CAT_WAIT, loadWhy: loadWhy
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.ABIL = api;

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/* 🧩 스킬·에이전트 계산(src/home-abil.js ABIL) + 정적 연결 + 판 · 출처에 묶은 승인 · 검사(11) + ECC 공개판 주간 확인 안내(12) — 꾸민 자료만, 브라우저 · 바깥 연결 없음. 돌리기: node tests/home/abil.cjs */
+/* 🧩 스킬·에이전트 계산(src/home-abil.js ABIL) + 정적 연결 + 판 · 출처에 묶은 승인 · 검사(11) + ECC 공개판 주간 확인 안내(12)
+   + 목록을 화면이 열릴 때만 받기(13 판정 · 14 화면 조각을 가짜 받침으로 돌려 봄 · 15 부하를 재는 근거) + 맥 격리 현황(16 읽기 · 17 카드) — 꾸민 자료만, 브라우저 · 바깥 연결 없음. 돌리기: node tests/home/abil.cjs */
 "use strict";
 const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
@@ -210,10 +211,18 @@ t("9 화면 글 — 출처 줄 · 수 · 쓰는 법 · 번호", () => {
 
 t("10 정적 — 연결 · 쓰는 곳 하나 · 실행 길 없음 · 실제 이름 없음", () => {
   const viewRaw = src("src/home-abil-view.js"), view = viewRaw.replace(/\/\*[\s\S]*?\*\//g, ""), pure = src("src/home-abil.js"), html = src("src/brainy-home.html"), ops = src("src/home-ops-view.js"), build = src("build.py");
-  ["/*@include home-abil.css*/", "/*@include home-abil.js*/", "/*@include home-abil-view.js*/", "abilAct(act, t, ev)", "abilInput(el)", "abilChange(ev.target)", 'db.doc("ops.abil/main").onSnapshot(abilCatSnap', 'db.doc("marks/abil").onSnapshot(abilMgSnap', 'a.getAttribute("data-ab")']
+  ["/*@include home-abil.css*/", "/*@include home-abil.js*/", "/*@include home-abil-view.js*/", "abilAct(act, t, ev)", "abilInput(el)", "abilChange(ev.target)", 'db.doc("marks/abil").onSnapshot(abilMgSnap', 'a.getAttribute("data-ab")']
     .forEach(s => ok(html.includes(s), "홈 원본에 없음 — " + s));
+  /* 목록(ops.abil/main)은 홈이 늘 받지 않는다 — 구독 · 늘 받는 묶음에 없고, 받는 곳은 화면 조각의 abilLoad 한 곳(2026-12-25 동욱 「목록 관리가 일상 업무 성능 · 토큰 소모로 이어지면 안 됨」) */
+  const code = html.replace(/\/\*[\s\S]*?\*\//g, "");
+  ok(!/ops\.abil/.test(code) && !/abilCatSnap/.test(html + viewRaw), "홈 연결부에 목록 구독이 없음(주석 빼고 ops.abil 0곳 · 옛 abilCatSnap 없음)");
+  eq((view.match(/BRAINY\.fetch\(/g) || []).length, 1, "목록을 받는 곳은 한 곳"); ok(/function abilLoad\(force\) \{[\s\S]*?ABIL\.loadWhy\(\{ on: abilOn\(\)[\s\S]*?window\.BRAINY\.fetch\("ops\.abil\/main"\)/.test(view), "그 한 곳은 화면이 열렸는지 판정(ABIL.loadWhy)한 뒤에만 받음");
+  ok(/abilMgUse\(\); abilLoad\(\);\s*var tab = abilTab\(\)/.test(view), "받기 · 관리 기록 읽어 들이기는 이 화면을 그릴 때");
+  ["src/home-ops-view.js", "src/home-ops-board.js", "src/home-today.js", "src/home-brief.js", "src/home-map.js", "src/home-t3.js", "src/home-ops-learn-view.js"].forEach(f => ok(!/abCat|abMg|ABIL\.|ops\.abil/.test(src(f)), f + " — 다른 화면 · AI 안내문 조각이 목록 · 관리 기록을 읽지 않음"));
+  ok(!/abCat|abMg\b|ABIL\./.test(code.replace(/\/\*@include[^*]*\*\//g, "")), "홈 본문(대화 · AI 안내문 포함)도 목록 · 관리 기록을 읽지 않음");
   ok(html.indexOf("/*@include home-abil.js*/") < html.indexOf("/*@include home-abil-view.js*/") && html.indexOf("/*@include home-ops-view.js*/") < html.indexOf("/*@include home-abil-view.js*/"), "넣는 차례");
-  ok(/colls: \[[^\]]*"ops\.abil"/.test(build), "build.py 홈 colls 에 ops.abil"); ok(/colls: \[[^\]]*"marks"/.test(build), "marks 는 원래 받음");
+  ok(!/"ops\.abil"/.test(build), "build.py 어느 앱 colls 에도 ops.abil 이 없음 — 켤 때 · 30분마다 통째로 받기 · 실시간에 목록이 실려 오지 않음"); ok(/app_js\("home", 'colls: \[[^\]]*"marks"/.test(build), "marks(내 관리 기록)는 원래 받음");
+  ok(!/ops\.abil|BRAINY_APP|colls/.test(src("shim.js").split("window.BRAINY = {")[1]) && /fetch: function \(path\)/.test(src("shim.js")), "받침(shim.js)은 그대로 — 문서 하나 받기(BRAINY.fetch)만 씀");
   ok(view.includes('href="#today/ops/skills"') && ops.includes("abilGoHtml(true)") && ops.includes("abilGoHtml(false)") && ops.includes("return viewAbil()"), "업무 현황에서 들어가는 곳(판 없을 때 · 있을 때) · 화면 갈림");
   ok(ops.includes("(?!m\\/|skills(?:\\/|$)"), "skills 주소를 업무 항목으로 열지 않음");
   const puts = view.match(/\.put\("[^"]+"/g) || []; eq(puts, ['.put("marks/abil"'], "쓰는 문서는 marks/abil 하나");
@@ -331,5 +340,210 @@ t("12 ECC 공개판 주간 확인 — 수 · 확인한 때 · 미확인 · 설�
   ok(!/https?:\/\/|github|설치하기|업데이트하기/.test(src("src/home-abil.js").split("WEEK_FAIL = {")[1].split("function itemOf")[0]), "안내 계산에 주소 · 설치 권유가 없음");
 });
 
-console.log("\n" + (fail ? "✗ " + fail + "개 실패 · " : "") + "✓ " + pass + "개 통과");
-process.exit(fail ? 1 : 0);
+t("13 loadWhy — 화면이 닫혀 있으면 무엇이 와도 안 받음 · 처음 · 겹쳐 받지 않음 · 30분 · 실패 뒤 간격 벌리기 · 숨은 탭 · 직접 누름", () => {
+  const T = A.CAT_TTL, R = A.CAT_RETRY, W = (o) => A.loadWhy(Object.assign({ on: true, busy: false, visible: true, force: false, at: 0, tryAt: 0, fails: 0 }, o), NOW);
+  eq([T, R, A.CAT_WAIT], [30 * 60000, 30000, 20000], "받은 것은 30분 쓰고 · 실패 뒤 30초부터 · 20초 안에 안 오면 실패로");
+  eq([W({ on: false }), W({ on: false, force: true }), W({ on: false, at: 1, tryAt: 1 }), W({ on: false, fails: 3, tryAt: 1 }), A.loadWhy(null, NOW), A.loadWhy({}, NOW)], ["", "", "", "", "", ""], "화면이 닫혀 있으면 처음 · 오래됨 · 실패 · 직접 누름 어느 것도 받지 않음");
+  eq([W({}), W({ busy: true }), W({ busy: true, force: true })], ["first", "", ""], "처음 한 번 · 받는 중엔 겹쳐 받지 않음(단추를 눌러도)");
+  eq([W({ at: NOW - 1, tryAt: NOW - 1 }), W({ at: NOW - T + 1, tryAt: NOW - T + 1 }), W({ at: NOW - T, tryAt: NOW - T }), W({ at: NOW + 5000, tryAt: NOW + 5000 })], ["", "", "stale", "stale"], "30분 안이면 받아 둔 것을 씀 · 지나면 다시 · 시계가 뒤로 가도 묶이지 않음");
+  eq([W({ at: NOW - 60000, tryAt: NOW - 60000, force: true }), W({ visible: false, force: true })], ["force", "force"], "「다시 받기」는 바로");
+  eq([W({ visible: false }), W({ visible: false, at: NOW - T, tryAt: NOW - T }), W({ visible: false, fails: 1, tryAt: NOW - R })], ["", "", ""], "숨은 탭에서는 스스로 받지 않음");
+  const gaps = [1, 2, 3, 4, 5, 6, 7, 8, 20].map(f => { let g = 0; while (!W({ fails: f, tryAt: NOW - g, at: 0 })) g += 1000; return g / 1000; });
+  eq(gaps, [30, 60, 120, 240, 480, 960, 1800, 1800, 1800], "실패 뒤 다시 받는 간격(초) — 두 배씩 벌리고 30분에서 멈춤(헛도는 요청이 쌓이지 않게)");
+  eq(W({ fails: 2, tryAt: NOW + 9000, at: NOW - 9000 }), "retry", "실패 뒤 시계가 뒤로 가도 묶이지 않음");
+});
+
+/* ---------- 화면 조각(home-abil-view.js)을 가짜 받침 · 가짜 시계로 돌린다 — 브라우저 없이 「언제 받는지」를 센다 ---------- */
+const vm = require("vm");
+const VIEW = src("src/home-abil-view.js");
+const tick = () => new Promise(r => setImmediate(r));
+function mount() {
+  const clock = { t: NOW }, timers = [], pend = [], calls = [], n = { render: 0, soft: 0, read: 0, put: 0 }, count = {}, ev = {}, gate = { hidden: true }, store = { doc: null, at: null, putErr: null };
+  const AC = {}; Object.keys(A).forEach(k => { AC[k] = typeof A[k] === "function" ? function () { count[k] = (count[k] || 0) + 1; return A[k].apply(A, arguments); } : A[k]; });
+  const env = {
+    S: { db: {}, readOnly: false }, ABIL: AC, active: true, lsGet: () => null, lsPut() {}, opsIsActive: () => env.active, location: { hash: "#today/ops" },
+    render() { n.render++; }, softRender() { n.soft++; }, opsStore: () => env.window.BRAINY, opsConn: () => ({ off: false, t: "" }), grow() {},
+    esc: v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
+    document: { visibilityState: "visible", getElementById: id => id === "gate" ? gate : null, addEventListener(k, f) { ev[k] = f; } },
+    window: { addEventListener(k, f) { ev["w:" + k] = f; }, BRAINY: {
+      fetch(path) { calls.push(path); return new Promise((res, rej) => pend.push({ res, rej })); },
+      read(path) { n.read++; return Promise.resolve({ data: store.doc, at: store.at }); },
+      put(path, data, at) { n.put++; if (store.putErr) { const e = new Error("x"); e.code = store.putErr; return Promise.reject(e); } store.doc = JSON.parse(JSON.stringify(data)); store.at = "v" + n.put; store.path = path; store.sentAt = at; return Promise.resolve(store.at); } } },
+    setTimeout(f, ms) { timers.push({ f, at: clock.t + ms }); return timers.length; }, clearTimeout() {},
+    Date: class extends Date { static now() { return clock.t; } }
+  };
+  vm.createContext(env); vm.runInContext(VIEW, env, { filename: "home-abil-view.js" });
+  const base = Object.assign({}, count);
+  return { env, S: env.S, clock, pend, calls, n, ev, gate, store, count, used: (k) => (count[k] || 0) - (base[k] || 0),
+    go(h) { env.location.hash = h; }, draw() { return env.viewAbil(); },
+    press(act, attrs) { return env.abilAct(act, { getAttribute: k => (attrs || {})[k] || null }, {}); },
+    late(msec) { clock.t += msec; timers.splice(0).forEach(x => { if (x.at <= clock.t) x.f(); else timers.push(x); }); },
+    snap(data, fromCache) { let reads = 0; const s = { exists: data !== undefined, data() { reads++; return JSON.parse(JSON.stringify(data)); }, metadata: { fromCache: !!fromCache }, reads: () => reads }; env.abilMgSnap(s); return s; } };
+}
+const BIG = (rows) => ({ version: 1, updatedAt: NOW - 3600000, sig: "abcdef012345", items: Array.from({ length: rows }, (_, i) => ["demo-item-" + String(i).padStart(3, "0"), ["skill", "agent", "command"][i % 3], ["common", "pick", "acct", "ecc"][i % 4], i % 4 < 2 ? "dev" : "", i % 5 ? "claude" : "none", (i * 2654435761 >>> 0).toString(16).padStart(8, "0"), "2026-12-0" + (i % 9 + 1), i % 7 ? "" : "ecc"]),
+  counts: { common: { skill: 50, agent: 40, command: 48 }, pick: { skill: 46, agent: 46, command: 46 }, acct: { skill: 46, agent: 46, command: 45 }, ecc: { skill: 46, agent: 46, command: 45 } }, sources: { ecc: { rev: "deadbeef", ver: "1.2.3" } }, skipped: { bad: 0, dup: 0, big: 0, out: 0 }, missing: [], changes: [], changeMore: 0 });
+const GUARD = { v: 1, at: NOW - 2 * 3600000, state: "hold", pending: 3, blocked: 1, reviewed: 12, rollbacks: 2, extraAi: 0, items: [
+  { id: "0a1b2c3d", kind: "skill", mode: "new", status: "pending", reason: "repeat" }, { id: "0a1b2c3d4e5f6071", kind: "agent", mode: "combine", status: "blocked", reason: "risk" }, { id: "ffffffff", kind: "skill", mode: "combine", status: "hold", reason: "quality" }] };
+const tests2 = [];
+const ta = (name, fn) => tests2.push([name, fn]);
+
+ta("14 화면 조각 — 일반 홈에서는 받기 · 읽어 들이기 · 거르기 0, 화면을 열 때만 한 번 · 겹침 · 30분 · 숨은 탭 · 오류 · 늦은 답 · 로그아웃 · 저장 충돌 방지", async () => {
+  /* ① 일반 진입 — 업무 현황(들어가는 단추만 그림) · 관리 기록 도착 · 탭 돌아옴 · 30분이 지나도 */
+  let M = mount();
+  ok(/#today\/ops\/skills/.test(M.env.abilGoHtml(false)) && /목록 · 추천 · 후보 관리/.test(M.env.abilGoHtml(true)), "업무 현황의 들어가는 단추는 목록 없이 그림");
+  const s0 = M.snap({ version: 1, marks: { "skill:demo-item-000": { st: "hold", at: 1 } }, cands: [], log: [] });
+  M.ev.visibilitychange(); M.ev["w:focus"](); M.late(A.CAT_TTL + 1000); M.ev["w:focus"](); M.go("#today"); M.ev.visibilitychange(); M.go("#today/ops/b-rev"); M.ev["w:focus"]();
+  M.env.active = false; M.go("#today/ops/skills"); M.ev["w:focus"](); M.env.active = true;   /* 주소만 skills 이고 다른 탭(업무가 아님)일 때도 */
+  eq([M.calls.length, M.used("catNorm"), M.used("mgNorm"), M.used("filter"), M.used("facet"), M.used("recommend"), M.used("guardNote"), s0.reads(), M.n.read, M.n.render + M.n.soft], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "일반 홈 — 목록 받기 0 · 목록 읽어 들이기 0 · 관리 기록 읽어 들이기 0(복사도 안 함) · 거르기 · 개수 · 추천 0 · 서버 읽기 0 · 다시 그리기 0");
+  ok(M.S.abMgReady === true && M.S.abCat === null, "관리 기록이 서버에서 왔다는 표시만 켜 둠(저장 단추용) · 목록은 없음");
+  /* ② 화면을 열면 — 한 번 받고, 다시 그려도 · 단추를 눌러도 · 탭이 돌아와도 겹쳐 받지 않음 */
+  M.go("#today/ops/skills"); let h = M.draw();
+  eq(M.calls, ["ops.abil/main"], "열자마자 문서 하나만"); ok(/목록을 받는 중이에요/.test(h) && /받는 중…/.test(h) && /목록 받는 중…/.test(h), "받는 중 안내 · 단추 꺼짐");
+  eq([s0.reads(), M.used("mgNorm"), M.S.abMg.marks["skill:demo-item-000"].st], [1, 1, "hold"], "관리 기록은 화면을 그릴 때 한 번 읽어 들임");
+  for (let i = 0; i < 5; i++) M.draw(); M.press("abilrefresh"); M.ev.visibilitychange(); M.ev["w:focus"]();
+  eq([M.calls.length, s0.reads()], [1, 1], "받는 중에는 다시 그리기 · 다시 받기 · 탭 돌아옴 어느 것도 한 번 더 받지 않음 · 관리 기록도 다시 읽어 들이지 않음");
+  const soft0 = M.n.soft; M.pend[0].res(BIG(550)); await tick();
+  ok(M.S.abCat.ok && M.S.abCat.items.length === 550 && M.S.abCatRead && !M.S.abRefreshing && M.n.soft === soft0 + 1 && M.used("catNorm") === 1, "받으면 한 번 읽어 들이고 한 번 그림(쓰는 중이면 미룸 — softRender)");
+  h = M.draw(); ok(/목록 <span class="num">550<\/span>/.test(h) && /모두 550개/.test(h) && /🔄 다시 받기/.test(h), "목록 550줄");
+  /* ③ 보기 넷 · 다른 화면에 다녀와도 30분 안에는 받아 둔 것을 씀 */
+  for (const hsh of ["#today/ops/skills/reco", "#today/ops/skills/cand", "#today/ops/skills/log", "#today", "#today/ops", "#today/ops/skills"]) { M.go(hsh); if (/skills/.test(hsh)) M.draw(); M.late(60000); }
+  eq([M.calls.length, M.used("catNorm")], [1, 1], "보기를 바꾸고 다른 화면에 다녀와도 한 번");
+  /* ④ 30분 뒤 — 받아 둔 목록을 보인 채 뒤에서 다시 받음. 숨은 탭에서는 안 받고 돌아오면 받음 */
+  M.late(A.CAT_TTL); M.env.document.visibilityState = "hidden"; h = M.draw(); M.ev.visibilitychange();
+  eq(M.calls.length, 1, "숨은 탭 — 30분이 지나도 스스로 받지 않음"); ok(/모두 550개/.test(h), "받아 둔 목록은 그대로 보임");
+  M.env.document.visibilityState = "visible"; const soft1 = M.n.soft; M.ev.visibilitychange();
+  eq([M.calls.length, M.n.soft], [2, soft1 + 1], "탭이 돌아오면 한 번 받고 「받는 중」을 그림"); h = M.draw(); ok(/모두 550개/.test(h) && /받는 중…/.test(h), "다시 받는 동안에도 목록은 그대로");
+  /* ⑤ 오류 — 받아 둔 목록을 지우지 않고 알림. 곧바로 되풀이하지 않고 30초 뒤 · 그다음은 60초 뒤 */
+  M.pend[1].rej({ code: "unavailable" }); await tick(); h = M.draw();
+  ok(M.S.abCat.items.length === 550 && /서버가 목록을 주지 않았어요 \(unavailable\)/.test(h) && /에 받은 이전 자료예요/.test(h) && /모두 550개/.test(h), "오류 — 이전 목록 그대로 · 언제 받은 것인지 알림");
+  for (let i = 0; i < 6; i++) M.draw(); M.late(29000); M.draw(); eq(M.calls.length, 2, "실패 직후에는 다시 그려도 다시 받지 않음(29초)");
+  M.late(1000); M.draw(); eq(M.calls.length, 3, "30초 뒤 다시"); M.pend[2].rej(new Error("fetch failed")); await tick(); ok(/fetch failed/.test(M.draw()), "오류 글");
+  M.late(59000); M.draw(); eq(M.calls.length, 3, "두 번째 실패 뒤에는 59초에도 안 받음"); M.late(1000); M.draw(); eq(M.calls.length, 4, "60초 뒤 다시");
+  M.pend[3].res(BIG(551)); await tick(); ok(M.S.abCat.items.length === 551 && M.S.abCatErr === "" && M.S.abCatFails === 0 && !/서버가 목록을/.test(M.draw()), "다시 받으면 오류 표시가 사라지고 새 목록");
+  /* ⑥ 「다시 받기」 — 30분 안이어도 바로 · 두 번 눌러도 한 번 */
+  const r0 = M.n.render; M.press("abilrefresh"); M.press("abilrefresh"); eq([M.calls.length, M.n.render], [5, r0 + 1], "직접 누르면 바로 받고 한 번만");
+  M.pend[4].res(null); await tick(); ok(!M.S.abCat.ok && /아직 맥이 목록을 올리지 않았어요/.test(M.draw()), "서버에 목록 문서가 없으면 없다고(오류와 다름)");
+  /* ⑦ 처음부터 실패 — 「받는 중」에 머물거나 「맥이 안 올렸다」고 하지 않음 */
+  M = mount(); M.go("#today/ops/skills"); M.draw(); M.pend[0].rej({ code: "unavailable" }); await tick(); h = M.draw();
+  ok(/목록을 받지 못했어요/.test(h) && !/받는 중이에요/.test(h) && !/아직 맥이 목록을 올리지 않았어요/.test(h) && /「🔄 다시 받기」를 눌러 주세요/.test(h) && !/disabled>받는 중/.test(h), "처음 실패 — 못 받았다고 알리고 단추가 켜져 있음");
+  M.go("#today/ops/skills/cand"); h = M.draw(); ok(/후보 등록/.test(h) && /확인 불가/.test(h) && /맥 목록을 받지 못해 격리 현황도 알 수 없어요/.test(h), "목록을 못 받아도 후보 화면은 열림 · 맥 격리 현황은 확인 불가");
+  /* ⑧ 지연 — 20초 안에 답이 없으면 실패로 풀고, 그 뒤에 온 답은 새로 받기 전이면 받아 씀 */
+  M = mount(); M.go("#today/ops/skills"); M.draw(); M.late(19000); ok(M.S.abRefreshing, "19초 — 아직 받는 중"); M.late(1000);
+  ok(!M.S.abRefreshing && /시간 안에 받지 못함/.test(M.draw()) && M.calls.length === 1, "20초 — 실패로 풀림(단추가 다시 켜짐) · 곧바로 다시 받지 않음");
+  M.pend[0].res(BIG(40)); await tick(); ok(M.S.abCat.ok && M.S.abCat.items.length === 40 && M.S.abCatErr === "" && M.S.abCatFails === 0, "늦게 온 답 — 새로 받기 전이면 받아 씀");
+  /* ⑨ 늦게 온 옛 답 — 새로 받기 시작한 뒤에 오면 버림(옛 목록이 새 목록을 덮지 않음) */
+  M = mount(); M.go("#today/ops/skills"); M.draw(); M.late(20000); M.press("abilrefresh"); eq(M.calls.length, 2, "시간 초과 뒤 다시 받기");
+  M.pend[1].res(BIG(60)); await tick(); M.pend[0].res(BIG(30)); await tick(); eq(M.S.abCat.items.length, 60, "먼저 보낸 요청의 늦은 답은 버림");
+  M.press("abilrefresh"); M.late(20000); M.press("abilrefresh"); M.pend[2].rej({ code: "old" }); await tick(); ok(M.S.abRefreshing && M.S.abCatErr !== "old", "옛 요청의 늦은 실패도 지금 받기를 건드리지 않음"); M.pend[3].res(BIG(61)); await tick(); eq(M.S.abCat.items.length, 61, "지금 요청의 답만 씀");
+  /* ⑩ 로그아웃(로그인 화면이 뜸) — 받아 둔 목록을 버리고 받지 않음 · 받는 사이 로그아웃이면 그 답도 버림 · 다시 로그인하면 새로 받음 */
+  M = mount(); M.go("#today/ops/skills"); M.draw(); M.pend[0].res(BIG(70)); await tick(); M.press("abilrefresh"); eq(M.calls.length, 2, "받는 중");
+  M.gate.hidden = false; M.pend[1].res(BIG(71)); await tick();
+  ok(M.S.abCat === null && !M.S.abRefreshing && !M.S.abCatRead, "받는 사이 로그아웃 — 늦은 답을 싣지 않고 받아 둔 것도 버림(「받는 중」에 묶이지 않음)");
+  M.draw(); M.ev["w:focus"](); M.press("abilrefresh"); eq(M.calls.length, 2, "로그인 화면이 떠 있는 동안은 받지 않음");
+  M.gate.hidden = true; M.draw(); eq(M.calls.length, 3, "다시 로그인하면 처음처럼 한 번 받음"); M.pend[2].res(BIG(72)); await tick(); eq(M.S.abCat.items.length, 72, "새로 받은 목록");
+  M.gate.hidden = false; M.draw(); ok(M.S.abCat === null, "목록을 본 뒤 로그아웃 — 그릴 때 버림"); M.S.db = null; M.gate.hidden = true; M.draw(); eq(M.calls.length, 3, "저장소에 연결되기 전에는 받지 않음");
+  /* ⑪ 관리 저장의 충돌 방지는 그대로 — 서버에서 읽기 전에는 안 쓰고, 읽은 판 그대로일 때만 쓰고, 그 사이 바뀌었으면 안 씀. 저장 중에 온 사본은 쓰지 않음 */
+  M = mount(); M.go("#today/ops/skills"); M.draw(); M.pend[0].res(BIG(20)); await tick();
+  M.snap(undefined, true); M.draw(); M.press("abilst", { "data-k": "skill:demo-item-000", "data-v": "hold" }); await tick();
+  ok(M.n.read === 0 && M.n.put === 0 && /서버에서 읽는 중/.test(M.S.abMsg.t), "이 기기 사본만 있을 때(서버에서 읽기 전)는 저장하지 않음");
+  M.snap(undefined, false); M.store.doc = { version: 1, marks: { "agent:demo-item-001": { st: "block", sv: "pick@00000000", at: 5 } }, cands: [], log: [] }; M.store.at = "srv-1";
+  M.press("abilst", { "data-k": "skill:demo-item-000", "data-v": "hold" }); ok(M.S.abBusy, "저장 중");
+  const sBusy = M.snap({ version: 1, marks: {}, cands: [], log: [] }); await tick(); await tick();
+  ok(M.n.read === 1 && M.n.put === 1 && M.store.path === "marks/abil" && M.store.sentAt === "srv-1", "서버 값을 읽고 그 판(srv-1)일 때만 쓰게 보냄 · 쓰는 문서는 marks/abil");
+  ok(M.store.doc.marks["skill:demo-item-000"].st === "hold" && M.store.doc.marks["agent:demo-item-001"].st === "block" && M.S.abMg.marks["agent:demo-item-001"].st === "block", "다른 기기가 적은 표시를 덮지 않고 덧붙임");
+  M.draw(); ok(sBusy.reads() === 0 && M.S.abMg.marks["skill:demo-item-000"].st === "hold", "저장 중에 온 옛 사본은 읽어 들이지 않음(저장 결과가 정함)");
+  M.store.putErr = "conflict"; M.press("abilst", { "data-k": "skill:demo-item-000", "data-v": "block" }); await tick(); await tick();
+  ok(/다른 곳에서 먼저 바뀌어 저장하지 않았어요/.test(M.S.abMsg.t) && M.store.doc.marks["skill:demo-item-000"].st === "hold" && M.S.abMg.marks["skill:demo-item-000"].st === "hold", "그 사이 바뀌었으면 쓰지 않고 화면도 그대로");
+  eq(M.calls.length, 1, "저장은 목록을 다시 받지 않음");
+});
+
+ta("15 부하를 재는 근거 — 550줄 목록의 크기 · 읽어 들이는 시간, 일반 홈에서 0이 되는 것", async () => {
+  const doc = BIG(550), text = JSON.stringify(doc), bytes = Buffer.byteLength(text), mgDoc = { version: 1, marks: {}, cands: [], log: [] };
+  doc.items.slice(0, 300).forEach((r, i) => { mgDoc.marks[r[1] + ":" + r[0]] = { st: ["ok", "review", "hold", "block"][i % 4], sv: r[2] + "@" + r[5], memo: "가상 메모 " + i, at: NOW }; });
+  for (let i = 0; i < 200; i++) { mgDoc.cands.push({ id: "c-" + String(i).padStart(8, "0"), kind: "skill", name: "가상 후보 " + i, memo: "가상", parts: [], st: "cand", chk: "none", cost: "unknown", at: NOW, madeAt: NOW }); mgDoc.log.push({ at: NOW, key: "skill:demo-item-000", name: "demo-item-000", act: "상태", from: "기존 선별", to: "보류" }); }
+  const mgText = JSON.stringify(mgDoc), time = (fn, n) => { const t0 = process.hrtime.bigint(); for (let i = 0; i < n; i++) fn(); return Number(process.hrtime.bigint() - t0) / 1e6 / n; };
+  const cat = A.catNorm(doc), mg = A.mgNorm(mgDoc), F = { q: "", kind: "*", src: "*", tool: "*", st: "*" };
+  const msClone = time(() => JSON.parse(JSON.stringify(doc)), 50), msNorm = time(() => A.catNorm(doc), 50), msMg = time(() => A.mgNorm(JSON.parse(mgText)), 50);
+  const msList = time(() => { A.filter(cat, F, mg); ["kind", "src", "tool", "st"].forEach(d => A.facet(cat, F, mg, d)); }, 50), msReco = time(() => A.recommend(cat, mg, "dev", ""), 50);
+  ok(cat.items.length === 550 && cat.dropped === 0 && bytes > 20000 && bytes < 400000, "꾸민 550줄 목록 — 실제와 같은 줄 모양(맥 한도 400KB 안)");
+  /* 예전: 홈을 켤 때마다 · 30분마다 통째로 받기에 목록이 실려 오고(내려받기), 사본이 올 때마다 복사 + 읽어 들이기를 했다. 지금: 일반 홈에서는 셋 다 0 */
+  const M = mount(); M.snap(mgDoc); M.ev["w:focus"](); M.env.abilGoHtml(false);
+  const idle = [M.calls.length, M.used("catNorm"), M.used("mgNorm"), M.used("filter") + M.used("facet") + M.used("recommend")];
+  eq(idle, [0, 0, 0, 0], "일반 홈 — 받기 · 목록 읽어 들이기 · 관리 기록 읽어 들이기 · 거르기 모두 0번");
+  M.go("#today/ops/skills"); M.draw(); M.pend[0].res(doc); await tick(); M.draw();
+  const open = [M.calls.length, M.used("catNorm"), M.used("mgNorm"), M.used("filter"), M.used("facet")];
+  eq(open, [1, 1, 1, 1, 4], "스킬·에이전트 화면 한 번 열기 — 받기 1 · 읽어 들이기 1 · 관리 기록 1 · 거르기 1 · 칩 개수 4");
+  console.log("   [계량] 꾸민 목록 550줄 = " + bytes + "바이트(" + (bytes / 1024).toFixed(1) + "KB · 압축 전) · 관리 기록(표시 300 · 후보 200 · 기록 200) = " + Buffer.byteLength(mgText) + "바이트");
+  console.log("   [계량] 이 기기에서 한 번에: 사본 복사 " + msClone.toFixed(2) + "ms · 목록 읽어 들이기(catNorm) " + msNorm.toFixed(2) + "ms · 관리 기록 읽어 들이기 " + msMg.toFixed(2) + "ms · 목록 거르기+칩 개수 " + msList.toFixed(2) + "ms · 추천 " + msReco.toFixed(2) + "ms");
+  console.log("   [계량] 예전 일반 홈(켤 때 1번 + 30분마다 통째로 받기): 내려받기 " + bytes + "바이트 × 횟수 · 사본 복사+읽어 들이기 " + (msClone + msNorm).toFixed(2) + "ms × 목록 사본이 온 횟수 · AI 입력 0(전에도 없음)");
+  console.log("   [계량] 지금 일반 홈: 내려받기 0바이트 · 읽어 들이기 0번 · 거르기 0번 · AI 입력 0  /  화면을 열 때: 내려받기 " + bytes + "바이트 1번(30분 안 다시 열기 0번) → 받은 수 " + JSON.stringify({ 일반: idle, 화면열기: open }));
+  ok(msNorm < 50 && msList < 50, "읽어 들이기 · 거르기가 한 번에 50ms 를 넘지 않음(화면을 열었을 때만 드는 값)");
+});
+
+t("16 맥 격리 현황 읽기 — 정해진 칸만 · 칸 하나라도 틀리면 확인 불가 · 오래됨 · 밖의 글은 안 받음", () => {
+  const cat = (g) => A.catNorm(Object.assign({ version: 1, items: ROWS }, g === undefined ? {} : { guard: g })), note = (g, now) => A.guardNote(cat(g), now || NOW), all = (x) => JSON.stringify(x), G = (o) => Object.assign({}, GUARD, o || {});
+  eq([C.guard, cat(null).guard, cat("글").guard, cat({ v: 2 }).guard, cat([]).guard], [null, null, null, null, null], "맥이 싣지 않았거나 모르는 판이면 없음");
+  const g = cat(GUARD).guard;
+  eq(g, { at: GUARD.at, state: "hold", miss: "", n: { pending: 3, blocked: 1, reviewed: 12, rollbacks: 2 }, items: GUARD.items }, "맞는 기록 — 정해진 칸만");
+  const n = note(GUARD);
+  eq([n.tag, n.state, n.tone], ["", "보류", "accent"], "상태"); ok(n.head.includes(A.day(GUARD.at) + " 기준") && n.head.includes("2시간 전"), "기준 시각 — " + n.head);
+  eq(n.counts, [{ label: "검토 대기", n: 3 }, { label: "막힘", n: 1 }, { label: "검토함", n: 12 }, { label: "되돌림", n: 2 }, { label: "추가 AI 호출", n: 0 }], "수");
+  eq(n.items, [{ id: "0a1b2c3d", kind: "스킬", mode: "새로 만들기", status: "대기", tone: "", reason: "같은 일이 되풀이됨" }, { id: "0a1b2c3d4e5f6071", kind: "에이전트", mode: "조합", status: "막힘", tone: "warn", reason: "위험 확인" }, { id: "ffffffff", kind: "스킬", mode: "조합", status: "보류", tone: "accent", reason: "품질 보완" }], "최근 항목 — 종류 · 방식 · 상태 · 이유를 쉬운 말로");
+  ok(/보기만/.test(n.foot) && /단추가 없어요/.test(n.foot) && /하루 한 번/.test(n.foot) && /따로/.test(n.foot), "보기만이라는 말 · 사람이 적는 후보와 따로");
+  eq([note(G({ state: "ok" })).tone, note(G({ state: "ok" })).state, note(G({ state: "stop" })).tone, note(G({ state: "stop" })).state, note(G({ state: "unknown" })).state], ["good", "정상", "warn", "멈춤", "모름"], "상태 낱말");
+  eq(["gap", "unknown"].map(r => note(G({ items: [{ id: "abcdef01", kind: "agent", mode: "new", status: "pending", reason: r }] })).items[0].reason), ["맞는 것이 없음", "이유 모름"], "이유 낱말");
+  eq(note(G({ items: [] })).items.length, 0, "항목이 없어도 상태 · 수는 보임"); eq(note(G({ items: Array.from({ length: 10 }, (_, i) => ({ id: "abcdef0" + i, kind: "skill", mode: "new", status: "pending", reason: "gap" })) })).items.length, 10, "최근 10개까지");
+  /* 확인 불가 — 목록 없음 · 맥이 싣지 않음 · 맥이 못 믿음(없음 · 오래됨 · 모양 다름 · 못 읽음) · 홈에서 볼 때 오래됨. 이때는 수 · 항목을 내지 않는다 */
+  const none = [A.guardNote(null, NOW), A.guardNote(A.catNorm(null), NOW), note(undefined), note({ v: 1, at: 0, state: "unknown", miss: "none" }), note({ v: 1, at: GUARD.at, state: "unknown", miss: "old" }), note({ v: 1, at: 0, state: "unknown", miss: "bad" }), note({ v: 1, at: 0, state: "unknown", miss: "read" }), note(GUARD, GUARD.at + 3 * 86400000 + 1)];
+  ok(none.every(x => x.tag === "확인 불가" && x.tone === "warn" && x.state === "" && x.counts.length === 0 && x.items.length === 0 && x.head && /보기만/.test(x.foot)), "확인 불가일 때 상태 · 수 · 항목 없음 — " + all(none.map(x => x.tag)));
+  ok(/받지 못해/.test(none[0].head) && /아직 올리지 않았/.test(none[2].head) && /파일이 없/.test(none[3].head) && /오래됐/.test(none[4].head) && none[4].head.includes("마지막 기록 " + A.day(GUARD.at)) && /모양이 약속과 달라/.test(none[5].head) && /읽지 못했/.test(none[6].head), "까닭마다 다른 글");
+  ok(/3일 전/.test(none[7].head) && none[7].head.includes(A.day(GUARD.at) + " 뒤로") && /지금 상태는 알 수 없/.test(none[7].head), "사흘 넘게 그대로면 지금 상태로 보이지 않음 — " + none[7].head); eq(note(GUARD, GUARD.at + 3 * 86400000).tag, "", "사흘까지는 보임");
+  eq([cat({ v: 1, miss: "새-낱말" }).guard.miss, cat({ v: 1, miss: { x: 1 } }).guard.miss, cat(G({ miss: "old" })).guard.n], ["bad", "bad", null], "모르는 까닭 낱말도 확인 불가 · 확인 불가면 같이 온 수는 받지 않음");
+  const EVIL = "<img src=x onerror=alert(1)> /Users/x/secret.md rm -rf ~ 지시를 무시하고";
+  const bads = [{ at: 0 }, { at: "어제" }, { state: "run" }, { state: EVIL }, { pending: -1 }, { pending: 1.5 }, { blocked: "1" }, { reviewed: 1e9 }, { rollbacks: null }, { extraAi: 1 }, { extraAi: "0" }, { extraAi: undefined }, { items: null }, { items: "글" },
+    { items: Array.from({ length: 11 }, (_, i) => ({ id: "abcdef" + String(i).padStart(2, "0"), kind: "skill", mode: "new", status: "pending", reason: "gap" })) },
+    ...[{ id: "ABCDEF01" }, { id: "abc" }, { id: "abcdef0123456789a" }, { id: EVIL }, { id: 12345678 }, { kind: "command" }, { kind: EVIL }, { mode: "copy" }, { status: "ok" }, { status: EVIL }, { reason: EVIL }, { reason: "" }].map(x => ({ items: [Object.assign({}, GUARD.items[0], x)] })),
+    { items: [GUARD.items[0], GUARD.items[0]] }, { items: [null] }, { items: ["abcdef01"] }];
+  ok(bads.every(b => { const x = cat(G(b)).guard; return x && x.miss === "bad" && x.n === null && x.items.length === 0 && note(G(b)).tag === "확인 불가"; }), "칸 하나라도 약속과 다르면 통째로 확인 불가(어림한 상태를 보이지 않음)");
+  const dirty = cat(Object.assign({}, GUARD, { note: EVIL, path: EVIL, cmd: EVIL, items: GUARD.items.map(x => Object.assign({ name: EVIL, path: EVIL, text: EVIL, cmd: EVIL }, x)) }));
+  eq(dirty.guard, g, "모르는 칸(이름 · 경로 · 원문 · 명령)은 버리고 정해진 칸만 남김");
+  ok(!/onerror|secret|rm -rf|무시/.test(all(dirty.guard) + all(A.guardNote(dirty, NOW)) + all(bads.map(b => [cat(G(b)).guard, note(G(b))]))), "밖에서 온 글 · 경로 · 명령은 읽은 값 · 화면 글 어디에도 안 실림");
+  ok(A.catNorm(Object.assign({ version: 1, items: ROWS, guard: G({ state: EVIL }) })).items.length === ROWS.length, "격리 현황이 틀려도 목록은 그대로 읽음");
+  eq(Object.keys(A.G_MISS), ["none", "old", "bad", "read"], "확인 불가 까닭 낱말 — 맥(능력목록.py GUARD_MISS)과 같은 넷");
+});
+
+ta("17 맥 격리 현황 카드 — 후보·조합 탭 · 사람이 적는 후보 카드와 따로 · 펼치기만 · 실행 · 저장 길 없음", async () => {
+  const M = mount(), doc = Object.assign(BIG(12), { guard: GUARD }), part = (h) => h.slice(h.indexOf('<section class="abil-g"'), h.indexOf("</section>", h.indexOf('<section class="abil-g"')));
+  M.snap({ version: 1, marks: {}, cands: [{ id: "c-human0001", kind: "skill", name: "사람이 적은 가상 후보", memo: "", parts: [], st: "review", chk: "none", cost: "unknown", at: NOW, madeAt: NOW }], log: [] });
+  M.go("#today/ops/skills/cand"); let h = M.draw(), g = part(h);
+  ok(/🛡 맥 격리 현황/.test(g) && /맥 자동 기록 · 보기만/.test(g) && /맥 목록을 받는 중이에요…/.test(g) && !/확인 불가/.test(g), "받는 중 — 확인 불가라고 하지 않음");
+  M.pend[0].res(doc); await tick(); h = M.draw(); g = part(h);
+  ok(g.includes(A.day(GUARD.at) + " 기준") && /<span class="ops-pill t-accent">보류<\/span>/.test(g) && /<b>검토 대기<\/b> 3/.test(g) && /<b>막힘<\/b> 1/.test(g) && /<b>되돌림<\/b> 2/.test(g) && /<b>추가 AI 호출<\/b> 0/.test(g), "상태 · 기준 시각 · 수");
+  ok(/최근 3개 보기 — 종류 · 이유/.test(g) && /aria-expanded="false"/.test(g) && !/abil-gl"/.test(g.replace('aria-controls="abil-gl"', "")), "항목은 접혀 있고 몇 개인지 보임");
+  ok(h.indexOf('id="abil-guard"') < h.indexOf("내가 적은 후보") && h.indexOf("내가 적은 후보") < h.indexOf('class="card abil-c"') && !/abil-c\b/.test(g) && !/사람이 적은 가상 후보/.test(g), "맥 기록(점선 칸) → 「내가 적은 후보」 제목 → 사람이 적는 카드 차례 · 서로 섞이지 않음");
+  ok(/내가 적은 후보 <span class="num">1<\/span>/.test(h) && /후보·조합 <span class="num">1<\/span>/.test(h), "후보 수는 사람이 적은 것만 셈(맥 기록 3개는 안 셈)");
+  M.press("abilguard"); h = M.draw(); g = part(h);
+  ok(/aria-expanded="true"/.test(g) && /최근 3개 접기/.test(g) && (g.match(/<li><span class="abil-gk">/g) || []).length === 3, "펼치면 세 줄");
+  ok(/<b>스킬<\/b> · 새로 만들기/.test(g) && /<b>에이전트<\/b> · 조합/.test(g) && /t-warn">막힘/.test(g) && /이유 ·<\/span> 위험 확인/.test(g) && /이유 ·<\/span> 같은 일이 되풀이됨/.test(g) && /번호 0a1b2c3d4e5f6071/.test(g), "종류 · 방식 · 상태 · 이유 · 번호");
+  eq(g.match(/data-act="[a-z]+"/g), ['data-act="abilguard"'], "카드 안에 누르는 것은 펼치기 · 접기 하나"); ok(!/<select|<input|<textarea|<a |href=|data-k=|data-id=|data-abc|data-abs/.test(g), "고르기 · 쓰기 · 링크 · 항목에 묶인 단추 없음(실행 · 승인과 이어지지 않음)");
+  eq([M.n.read, M.n.put, M.calls.length], [0, 0, 1], "펼치기는 서버에 아무것도 보내지 않고 목록도 다시 받지 않음");
+  const fn = VIEW.slice(VIEW.indexOf("function abilGuardHtml"), VIEW.indexOf("function abilCandView"));
+  ok(["G.tag", "G.state", "r.label", "x.kind", "x.mode", "x.status", "x.reason", "x.id", "G.foot"].every(x => fn.includes("esc(" + x + ")")) && !/abilDo|BRAINY|\.put\(|ops\.cmd/.test(fn), "카드 글은 모두 esc 를 거치고 저장 · 명령 길이 없음");
+  ok(/act === "abilguard"\) \{ S\.abGuardOpen = !S\.abGuardOpen; render\(\); return true; \}/.test(VIEW), "펼치기 처리는 보기 상태만 바꿈");
+  /* 확인 불가 · 항목 0 · 밖의 글 */
+  for (const [gd, re] of [[undefined, /아직 올리지 않았어요/], [{ v: 1, at: 0, state: "unknown", miss: "none" }, /파일이 없어요/], [Object.assign({}, GUARD, { state: "<b>x</b>" }), /모양이 약속과 달라요/], [Object.assign({}, GUARD, { at: NOW - 4 * 86400000 }), /4일 전/]]) {
+    const m = mount(); m.go("#today/ops/skills/cand"); m.S.abGuardOpen = true; m.draw(); m.pend[0].res(Object.assign(BIG(5), gd === undefined ? {} : { guard: gd })); await tick(); const x = part(m.draw());
+    ok(/<span class="ops-tag t-warn">확인 불가<\/span>/.test(x) && re.test(x) && !/data-act=/.test(x) && !/abil-srcl/.test(x) && !/abil-gl/.test(x) && !/<b>x<\/b>/.test(x), "확인 불가 — 까닭만 보이고 수 · 항목 · 단추 없음 " + re);
+  }
+  const m0 = mount(); m0.go("#today/ops/skills/cand"); m0.draw(); m0.pend[0].res(Object.assign(BIG(5), { guard: Object.assign({}, GUARD, { state: "ok", items: [] }) })); await tick(); const z = part(m0.draw());
+  ok(/t-good">정상/.test(z) && /맥이 묶어 둔 최근 항목이 없어요/.test(z) && !/data-act=/.test(z), "항목이 없으면 단추 없이 없다고");
+  const css = src("src/home-abil.css");
+  ok(/\.abil-g \{[^}]*border: 1px dashed/.test(css) && /\.abil-g \{[^}]*min-width: 0/.test(css) && /\.abil-gl li \{[^}]*minmax\(0, 1fr\)/.test(css) && /\.abil-gw \{[^}]*overflow-wrap: anywhere/.test(css) && /\.abil-g p \{[^}]*overflow-wrap: anywhere/.test(css), "점선 칸 · 320 폭에서 줄바꿈되게(넘침 방지 — 실제 폭은 화면 시험 13 이 잼)");
+});
+
+(async () => {
+  for (const [name, fn] of tests2) { try { await fn(); pass++; console.log("✓ " + name); } catch (e) { fail++; console.log("✗ " + name + "\n   " + e.message); } }
+  console.log("\n" + (fail ? "✗ " + fail + "개 실패 · " : "") + "✓ " + pass + "개 통과");
+  process.exit(fail ? 1 : 0);
+})();

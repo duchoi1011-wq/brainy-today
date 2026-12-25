@@ -55,6 +55,19 @@
 .abil-log li { padding: 6px 10px; border-radius: 8px; background: var(--sunk); font-size: 13.5px; overflow-wrap: anywhere; }
 .abil-lt { font-variant-numeric: tabular-nums; margin-right: 4px; }
 .abil .warn-t { color: var(--warn); }
+/* 🛡 맥 격리 현황 — 맥이 적은 기록(보기만). 사람이 적는 후보 카드(.abil-c · 실선)와 달리 점선 테두리 · 옅은 바탕 */
+.abil-g { display: grid; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--sunk); }
+.abil-g p { margin: 0; overflow-wrap: anywhere; }
+.abil-gh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.abil-gh .ops-tag { margin: 0; }
+.abil-g .abil-srcl li { background: var(--surface); }
+.abil-gb { justify-self: start; text-align: left; }
+.abil-gl { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-width: 0; }
+.abil-gl li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 6px 10px; border-radius: 8px; background: var(--surface); min-width: 0; }
+.abil-gk { min-width: 0; overflow-wrap: anywhere; }
+.abil-gw { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.abil-gid { font-variant-numeric: tabular-nums; }
+.abil-mine { margin-top: 4px; }
 @media (pointer: coarse), (max-width: 600px) {
   .abil-btn, .abil-tab, .abil-chip, .abil-sels select, .abil-sl select, .abil-in { min-height: 44px; }
   .abil-op, .abil-x, .abil-chip, .abil-btn { min-width: 44px; }

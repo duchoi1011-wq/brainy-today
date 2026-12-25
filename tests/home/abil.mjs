@@ -11,8 +11,12 @@
    7 저장 실패 · 다른 기기 — 실패면 화면 그대로 · 다른 기기 기록은 덮지 않고 덧붙임 · 읽고 쓰는 사이 바뀌면 저장 안 함(다시 누르면 됨)
    8 변경내역 — 내가 고친 기록 · 직전 변경 되돌리기 · 맥 목록이 바뀐 것 · 뺀 것
    9 폰 390 · 320(터치) — 네 보기 모두 가로 넘침 없음 · 누를 곳 44px · 컴퓨터 1280
-   10 연결 — 모르는 판 형식 · 지금 다시 받기 · 맥이 새 목록을 올리면 바로 반영
-   11 판 · 출처에 묶기 — 기본은 기존 선별/검토 필요(무조건 승인 아님) · 검토 전엔 추천 안 함 · 승인하면 나옴 · 판이나 출처가 바뀌면 승인 · 검사 통과는 안 넘어오고 보류는 남음 · 다시 승인 */
+   10 연결 — 모르는 판 형식 · 맥이 새 목록을 올려도 스스로 받지 않음 · 「지금 다시 받기」로 반영
+   11 판 · 출처에 묶기 — 기본은 기존 선별/검토 필요(무조건 승인 아님) · 검토 전엔 추천 안 함 · 승인하면 나옴 · 판이나 출처가 바뀌면 승인 · 검사 통과는 안 넘어오고 보류는 남음 · 다시 승인
+   12 받는 때 — 일반 홈(#today · 업무 현황 · 업무 항목)에서는 맥 목록을 한 번도 안 받음 · 화면을 열 때 한 번 · 보기 바꿈 · 다녀오기는 받아 둔 것 · 다시 받기(겹쳐 눌러도 한 번) · 늦게 옴 · 실패하면 이전 목록 그대로 · 다시 열기
+   13 맥 격리 현황 — 후보·조합 탭 · 상태 · 기준 시각 · 수 · 펼치면 종류 · 이유 · 사람이 적는 후보 카드와 따로 · 누르는 것은 펼치기뿐(서버에 아무것도 안 보냄) · 확인 불가 · 320
+   ※ 2026-12-25 맥 목록(ops.abil/main)은 홈이 늘 받는 묶음에서 빠졌다 — 화면을 열 때 · 30분 뒤 · 「🔄 다시 받기」에만 문서 하나를 받는다(실시간으로 밀려오지 않음).
+     그래서 맥이 새 목록을 올리는 걸음(__fakeRemoteSet) 뒤에는 refetch() 로 「다시 받기」를 누른다. 받은 횟수는 gets() 가 센다(가짜 서버의 ["get", path] 기록). */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -42,7 +46,10 @@ const ROWS = [
 ].concat(Array.from({ length: 40 }, (_, i) => ["demo-ecc-skill-" + String(i).padStart(2, "0"), "skill", "ecc", "", "none", "bbbbbbbb", "2026-11-30", ""]),
   Array.from({ length: 10 }, (_, i) => ["demo-ecc-agent-" + i, "agent", "ecc", "", "none", "cccccccc", "2026-11-30", ""]),
   Array.from({ length: 10 }, (_, i) => ["demo-ecc-cmd-" + i, "command", "ecc", "", "none", "dddddddd", "2026-11-30", ""]));
-const CAT = { version: 1, updatedAt: NOW - 2 * 3600000, sig: "abcdef012345", items: ROWS.concat([["<img src=x onerror=window.__pwn=1>", "skill", "ecc", "", "none", "", "", ""]]),
+/* 꾸민 맥 격리 현황 — 번호 · 낱말만(이름 · 경로 · 원문 없음) */
+const GUARD = { v: 1, at: NOW - 2 * 3600000, state: "hold", pending: 3, blocked: 1, reviewed: 12, rollbacks: 2, extraAi: 0, items: [
+  { id: "0a1b2c3d", kind: "skill", mode: "new", status: "pending", reason: "repeat" }, { id: "0a1b2c3d4e5f6071", kind: "agent", mode: "combine", status: "blocked", reason: "risk" }, { id: "ffffffff", kind: "skill", mode: "combine", status: "hold", reason: "quality" }] };
+const CAT = { version: 1, guard: GUARD, updatedAt: NOW - 2 * 3600000, sig: "abcdef012345", items: ROWS.concat([["<img src=x onerror=window.__pwn=1>", "skill", "ecc", "", "none", "", "", ""]]),
   counts: { common: { skill: 5, agent: 2, command: 1 }, pick: { skill: 3, agent: 0, command: 0 }, acct: { skill: 1, agent: 0, command: 0 }, ecc: { skill: 41, agent: 10, command: 10 } },
   sources: { ecc: { rev: "deadbeef", ver: "1.2.3" } }, skipped: { bad: 1, dup: 1, big: 0, out: 1 }, missing: [],
   changes: [{ at: NOW - 2 * 3600000, op: "add", k: "skill", n: "demo-seo-script", s: "common" }, { at: NOW - 2 * 3600000, op: "chg", k: "agent", n: "demo-code-reviewer", s: "common" }], changeMore: 0 };
@@ -98,8 +105,8 @@ async function go(path, { fresh = false } = {}) {
   await P.send("Page.navigate", { url: BASE + path }); await sleep(200);
 }
 const homeReady = `document.querySelector('#app .head') && !/불러오는 중/.test(document.querySelector('#app').textContent.slice(0, 600))`;
-/* 쓸 준비 — 목록 화면이 떴고 내 관리 기록을 서버에서 읽은 뒤(「읽는 중」 안내가 사라짐) */
-const abReady = `document.querySelector('#today-abil') && !/읽는 중/.test(document.querySelector('.abil-top').textContent)`;
+/* 쓸 준비 — 목록 화면이 떴고 내 관리 기록을 서버에서 읽은 뒤(「읽는 중」 안내가 사라짐) · 맥 목록 받기가 끝난 뒤(「받는 중…」 단추가 다시 켜짐) */
+const abReady = `document.querySelector('#today-abil') && !/읽는 중/.test(document.querySelector('.abil-top').textContent) && document.querySelector('[data-act="abilrefresh"]') && !document.querySelector('[data-act="abilrefresh"]').disabled`;
 async function home(hash, fresh = true) { await go("/home/index.html" + hash, { fresh }); await waitFor(homeReady, 12000, "홈 화면"); await sleep(300); }
 async function abil(sub = "", fresh = true) { await home("#today/ops/skills" + sub, fresh); await waitFor(abReady, 8000, "스킬·에이전트 화면"); await sleep(150); }
 async function hop(hash) { await ev(`(location.hash = ${JSON.stringify(hash)}, true)`); await sleep(350); }
@@ -131,6 +138,11 @@ const onlyMine = (L) => L.length > 0 && L.every(p => p === "marks/abil");
 const saved = async (re, what) => { try { await waitFor(`${re}.test((document.querySelector('.abil-msg') || {}).textContent || "")`, 6000, what || "저장 안내 " + re); } catch (e) { throw new Error(e.message + " — 지금 안내: 「" + (await txt(".abil-msg")) + "」 · 열린 줄: " + (await ev(`(document.querySelector('.abil-i.open .abil-head') || { getAttribute() { return "없음"; } }).getAttribute('data-k')`))); } };
 const row = (k) => `[data-act="abilopen"][data-k="${k}"]`;
 const names = () => ev(`[...document.querySelectorAll('#abil-list .abil-nm')].map(e => e.textContent)`);
+/* 맥 목록 문서를 받은 횟수(이 쪽이 열린 뒤) — 홈이 통째로 받는 것에는 안 들어 있고, 문서 하나 받기만 센다 */
+const GETS = `window.__FAKELOG.filter(x => x[0] === "get" && x[1] === "ops.abil/main").length`;
+const gets = () => ev(GETS);
+/* 「🔄 다시 받기」 — 요청이 나간 것을 보고 답이 실릴 틈을 준다(쓰는 중이면 화면은 미뤄 그리므로 단추 글로 기다리지 않는다) */
+async function refetch() { const g0 = await gets(); await must('[data-act="abilrefresh"]'); await waitFor(`${GETS} === ${g0 + 1}`, 4000, "목록 다시 받기 요청 한 번"); await sleep(250); }
 
 await test(1, "들어가기 — 업무 현황 줄 · 주소 · 목록 없음 안내 · 뒤로", async () => {
   await reseed(SEED_NO);
@@ -230,6 +242,7 @@ await test(4, "검사 · 비용 · 메모 · 추천 끄기 — 저장 · 다시 
   ok(await pick(`select[data-abs="cost"][data-k="${K}"]`, "sub")); await saved(/비용 기록을 저장했어요/);
   ok(await type("#abil-memo", "주 1회 앱 점검에 씀 <b>굵게</b>")); await sleep(100);
   await ev(`window.__fakeRemoteSet("ops.abil/main", Object.assign({}, window.__fakeDocs()["ops.abil/main"].data, { updatedAt: Date.now() })), true`); await sleep(400);
+  const g4 = await gets(); await refetch(); ok((await gets()) === g4 + 1 && (await ev(`document.activeElement.id`)) === "abil-memo", "쓰는 중에 맥 목록을 다시 받음(커서는 메모 칸에 둔 채 — 다음 줄이 쓰던 글을 봄)");
   ok((await ev(`document.querySelector('#abil-memo').value`)) === "주 1회 앱 점검에 씀 <b>굵게</b>" && (await ev(`document.activeElement.id`)) === "abil-memo", "쓰는 중 맥 목록이 와도 쓰던 메모 · 커서 그대로");
   await must(`[data-act="abilmemo"][data-k="${K}"]`); await saved(/메모를 저장했어요/);
   await must(`.abil-i.open [data-act="abilreco"]`); await saved(/추천에서 뺐어요/);
@@ -344,6 +357,7 @@ await test(7, "저장 실패 · 다른 기기 — 화면 그대로 · 덮지 않
   m = await mg(); ok(m.marks[K].st === "hold" && m.marks["skill:demo-app-debug"].st === "hold" && m.marks["agent:demo-app-verifier"].st === "hold", "한 번 더 누르면 셋 다 남음");
   /* 맥 목록에서 사라진 항목 — 표시를 새로 못 단다 */
   await ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ops.abil/main"].data)); d.items = d.items.filter(r => r[0] !== "demo-only-acct"); d.updatedAt = Date.now(); window.__fakeRemoteSet("ops.abil/main", d); return true; })()`);
+  await refetch();
   await waitFor(`/목록\\s*71/.test(document.querySelector('.abil-tab[aria-current="page"]').textContent)`, 4000, "맥 새 목록 반영");
   ok(!(await has(row("skill:demo-only-acct"))), "사라진 항목은 목록에 없음");
   /* 이 화면이 모르는 새 판의 관리 기록 — 보기만, 쓰지 않는다 */
@@ -403,7 +417,7 @@ await test(9, "폰 390 · 320(터치) · 컴퓨터 1280 — 가로 넘침 없음
   } finally { await size(1280, 900); }
 });
 
-await test(10, "연결 — 모르는 판 형식 · 지금 다시 받기 · 맥 새 목록 바로 반영", async () => {
+await test(10, "연결 — 모르는 판 형식 · 맥 새 목록은 스스로 안 받음 · 지금 다시 받기로 반영", async () => {
   const seed = JSON.parse(JSON.stringify(SEED)); seed["ops.abil/main"] = { version: 9, items: [] };
   await reseed(seed);
   try {
@@ -411,11 +425,16 @@ await test(10, "연결 — 모르는 판 형식 · 지금 다시 받기 · 맥 �
     ok(/목록 모양이 달라 읽지 못했어요/.test(await txt("#today-abil")) && !(await has("#abil-list")), "모르는 판 — 안내만");
     await hop("#today/ops/skills/reco"); ok(/목록 모양이 달라/.test(await txt("#today-abil")), "추천도 목록이 있어야");
     await hop("#today/ops/skills");
+    const g0 = await gets(); ok(g0 === 1, "여기까지 목록은 화면을 열 때 한 번만 받음(보기를 바꿔도 그대로) — " + g0);
     await ev(`(() => { const d = ${JSON.stringify(CAT)}; d.updatedAt = Date.now(); window.__fakeRemoteSet("ops.abil/main", d); return true; })()`);
-    await waitFor(`document.querySelector('#abil-list') && /목록\\s*72/.test(document.querySelector('.abil-tab[aria-current="page"]').textContent)`, 5000, "맥이 올린 새 목록");
+    await sleep(700);
+    ok(/목록 모양이 달라 읽지 못했어요/.test(await txt("#today-abil")) && !(await has("#abil-list")) && (await gets()) === g0, "맥이 새 목록을 올려도 스스로 받지 않음(실시간으로 밀려오지 않음 — 하루 한 번 올라오는 목록이라 열 때 · 30분 뒤 · 다시 받기에만)");
+    await refetch();
+    await waitFor(`document.querySelector('#abil-list') && /목록\\s*72/.test(document.querySelector('.abil-tab[aria-current="page"]').textContent)`, 5000, "다시 받으면 맥이 올린 새 목록");
     ok(/맥 목록 .* 바뀜 · 방금/.test(await txt("#abil-age")), "기준 시각 " + await txt("#abil-age"));
     await must('[data-act="abilrefresh"]'); await waitFor(`!document.querySelector('[data-act="abilrefresh"]').disabled && /다시 받기/.test(document.querySelector('[data-act="abilrefresh"]').textContent)`, 5000, "다시 받기 끝");
     ok((await names()).length === 40 && (await since(n0)).length === 0, "다시 받기는 읽기만 " + JSON.stringify(await since(n0)));
+    ok((await gets()) === g0 + 2, "누른 만큼만 받음(두 번) — " + await gets());
   } finally { await reseed(SEED); }
 });
 
@@ -424,7 +443,7 @@ await test(11, "판 · 출처에 묶기 — 검토 전엔 추천 안 함 · 승�
   const S = "skill:demo-sales-pitch", N = "skill:demo-seo-script", D = "skill:demo-app-debug";
   const pill = (k) => txt(`${row(k)} .abil-st`), rn = () => ev(`[...document.querySelectorAll('.abil-reco .abil-nm')].map(e => e.textContent)`);
   const pressed = () => ev(`[...document.querySelectorAll('.abil-i.open [data-act="abilst"]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.getAttribute('data-v'))`);
-  const remote = (fn) => ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ops.abil/main"].data)); d.items.forEach(${fn}); d.updatedAt = Date.now(); window.__fakeRemoteSet("ops.abil/main", d); return true; })()`);
+  const remote = async (fn) => { await ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ops.abil/main"].data)); d.items.forEach(${fn}); d.updatedAt = Date.now(); window.__fakeRemoteSet("ops.abil/main", d); return true; })()`); await refetch(); };
   ok(/기존 선별/.test(await pill("skill:demo-app-check")) && /검토 필요/.test(await pill(N)) && /검토 필요/.test(await pill(S)) && /검토 필요/.test(await pill("command:demo-vault-cmd")) && /목록만/.test(await pill("skill:demo-only-acct")), "기본 상태 — 연결된 것만 기존 선별 · 새로 생김/연결 안 됨/명령은 검토 필요");
   await must(row(N)); ok(/맥 목록에 새로 생긴 항목/.test(await txt(".abil-i.open .abil-d")) && /추천에 안 나와요 — 검토 전/.test(await txt(".abil-i.open .abil-d")), "새로 생긴 항목 — 검토 전 추천 안 함");
   await must(row(S)); let d = await txt(".abil-i.open .abil-d");
@@ -455,6 +474,87 @@ await test(11, "판 · 출처에 묶기 — 검토 전엔 추천 안 함 · 승�
   await waitFor(`/찾지 못했어요/.test(document.querySelector('#abil-reco').textContent)`, 5000, "출처가 바뀌어도 추천에서 빠짐");
   await hop("#today/ops/skills"); ok(/검토 필요/.test(await pill(S)) && /보류/.test(await pill(D)), "출처 바뀐 승인 → 검토 필요 · 보류는 그대로");
   ok((await others()) === 0 && onlyMine(await since(n0)), "명령 · AI 요청 0 · 쓴 것은 관리 기록뿐 " + JSON.stringify(await since(n0)));
+});
+
+await test(12, "받는 때 — 일반 홈에서는 목록을 안 받음 · 열 때 한 번 · 다녀오기 · 다시 받기 · 늦게 옴 · 실패 · 다시 열기", async () => {
+  /* ① 일반 홈 — 오늘 · 업무 현황 · 업무 항목. 맥이 그 사이 새 목록을 올려도 받지 않는다 */
+  await home("#today"); const n0 = await settle();
+  ok(!(await has("#today-abil")) && (await gets()) === 0, "#today — 목록 받기 0번 (" + await gets() + ")");
+  ok(await ev(`!/["']ops\\.abil["']/.test(document.documentElement.outerHTML)`), "홈이 켤 때 통째로 받는 묶음에 맥 목록(ops.abil)이 없음");
+  await hop("#today/ops"); await waitFor(`document.querySelector('#abil-go')`, 6000, "업무 현황의 들어가는 단추");
+  await hop("#today/ops/b-rev"); await waitFor(`document.querySelector('#ops-d-b-rev')`, 5000, "업무 항목 자세히");
+  await ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ops.abil/main"].data)); d.updatedAt = Date.now(); window.__fakeRemoteSet("ops.abil/main", d); return true; })()`); await sleep(600);
+  ok((await gets()) === 0 && !(await has("#today-abil")), "업무 현황 · 업무 항목 · 맥이 새 목록을 올림 — 여전히 0번 (" + await gets() + ")");
+  /* ② 화면을 열면 한 번 */
+  await hop("#today/ops/skills"); await waitFor(abReady, 8000, "스킬·에이전트 화면"); await sleep(150);
+  ok((await gets()) === 1 && /목록\s*72/.test(await txt('.abil-tab[aria-current="page"]')) && (await names()).length === 40, "열 때 한 번 받아 목록 72 (" + await gets() + ")");
+  /* ③ 보기 넷 · 다른 화면에 다녀와도 받아 둔 것을 씀 */
+  for (const h of ["#today/ops/skills/reco", "#today/ops/skills/cand", "#today/ops/skills/log", "#today/ops/skills", "#today/ops", "#today", "#today/ops/skills"]) await hop(h);
+  await waitFor(abReady); ok((await gets()) === 1 && /목록\s*72/.test(await txt('.abil-tab[aria-current="page"]')) && !/받는 중/.test(await txt("#abil-age")), "보기를 바꾸고 다녀와도 한 번 · 목록은 바로 보임 (" + await gets() + ")");
+  /* ④ 다시 받기 — 겹쳐 눌러도 한 번. 늦게 오는 동안 목록은 그대로 보이고 단추만 꺼짐 */
+  /* 가짜 서버의 get 기록은 지연이 끝난 뒤에 생긴다. 호출부터 응답 전까지는 시작 횟수를 따로 센다. */
+  await ev(`(() => { const B=window.BRAINY; window.__oldFetch=B.fetch; window.__started=0;
+    B.fetch=function(p){ if(p==="ops.abil/main") window.__started++; return window.__oldFetch.apply(B,arguments); };
+    localStorage.setItem("__latp", JSON.stringify({ "ops.abil/main": 1200 })); return true; })()`);
+  try {
+    await ev(`(() => { for (let i = 0; i < 3; i++) { const b = document.querySelector('[data-act="abilrefresh"]'); if (b && !b.disabled) b.click(); } return true; })()`); await sleep(250);
+    ok((await ev(`document.querySelector('[data-act="abilrefresh"]').disabled`)) && /받는 중/.test(await txt('[data-act="abilrefresh"]')) && (await names()).length === 40 && (await ev("window.__started")) === 1, "받는 동안 — 단추 꺼짐 · 목록 그대로 · 세 번 눌러도 요청 한 번 (" + await gets() + ")");
+    await hop("#today/ops/skills/reco"); await hop("#today/ops/skills"); ok((await ev("window.__started")) === 1, "받는 중에 보기를 바꿔도 겹쳐 받지 않음");
+    await waitFor(abReady, 5000, "늦게 온 답"); ok((await gets()) === 2 && /목록\s*72/.test(await txt('.abil-tab[aria-current="page"]')), "답이 오면 단추가 다시 켜짐");
+  } finally { await ev(`window.BRAINY.fetch=window.__oldFetch, localStorage.removeItem("__latp"), true`); }
+  /* ⑤ 실패 — 받아 둔 목록을 지우지 않고 알린다 · 스스로 되풀이해 받지 않는다 · 다시 누르면 풀림 */
+  await ev(`(() => { const B = window.BRAINY, f = B.fetch; B.fetch = function (p) { if (p !== "ops.abil/main") return f.apply(B, arguments); B.fetch = f; window.__FAKELOG.push(["get", p]); return Promise.reject(Object.assign(new Error("가상 실패"), { code: "unavailable" })); }; return true; })()`);
+  await must('[data-act="abilrefresh"]'); await waitFor(`/서버가 목록을 주지 않았어요 \\(unavailable\\)/.test(document.querySelector('.abil-top').textContent)`, 4000, "실패 안내");
+  ok(/이전 자료예요/.test(await txt(".abil-top")) && (await names()).length === 40 && /목록\s*72/.test(await txt('.abil-tab[aria-current="page"]')) && !(await ev(`document.querySelector('[data-act="abilrefresh"]').disabled`)), "실패 — 이전 목록 그대로 · 언제 받은 것인지 알림 · 단추 켜짐");
+  for (const h of ["#today/ops/skills/reco", "#today/ops/skills"]) await hop(h); await sleep(500);
+  ok((await gets()) === 3, "실패 직후 다시 그려도 스스로 되풀이하지 않음 (" + await gets() + ")");
+  await refetch(); await waitFor(`!/서버가 목록을 주지 않았어요/.test(document.querySelector('.abil-top').textContent)`, 4000, "다시 받으면 안내가 사라짐");
+  ok((await gets()) === 4 && (await since(n0)).length === 0 && (await others()) === 0, "받기는 읽기만 — 쓴 것 · 명령 · AI 요청 0 " + JSON.stringify(await since(n0)));
+  /* ⑥ 새로고침 — 그 쪽에서 다시 한 번(이 기기에 남겨 두지 않으므로) · 일반 홈으로 새로 열면 0 */
+  await home("#today/ops/skills", false); await waitFor(abReady); ok((await gets()) === 1 && (await names()).length === 40, "새로고침 뒤 한 번 (" + await gets() + ")");
+  await home("#today", false); await sleep(600); ok((await gets()) === 0, "일반 홈으로 다시 열면 0번 (" + await gets() + ")");
+});
+
+await test(13, "맥 격리 현황 — 후보·조합 탭 · 상태 · 시각 · 수 · 종류 · 이유 · 사람 후보와 따로 · 펼치기뿐 · 확인 불가 · 320", async () => {
+  const G = "#abil-guard", gt = () => txt(G);
+  const inside = () => ev(`(() => { const g = document.querySelector('#abil-guard'); return { acts: [...g.querySelectorAll('[data-act]')].map(e => e.getAttribute('data-act')), ctl: g.querySelectorAll('select, input, textarea, a, [data-k], [data-id], [data-abc], [data-abs]').length, cards: g.querySelectorAll('.abil-c').length, btn: g.querySelectorAll('button').length }; })()`);
+  try {
+    await abil("/cand"); const n0 = await settle(), g0 = await gets();
+    let t = await gt();
+    ok(/맥 격리 현황/.test(t) && /맥 자동 기록 · 보기만/.test(t) && (await txt(G + " .ops-pill")) === "보류" && !/확인 불가/.test(t), "제목 · 딱지 · 상태 " + t.slice(0, 120));
+    ok(/기준/.test(await txt("#abil-gt")) && /2시간 전/.test(await txt("#abil-gt")), "기준 시각 " + await txt("#abil-gt"));
+    ok(/검토 대기\s*3/.test(t) && /막힘\s*1/.test(t) && /검토함\s*12/.test(t) && /되돌림\s*2/.test(t) && /추가 AI 호출\s*0/.test(t), "수 " + t);
+    ok(/최근 3개 보기 — 종류 · 이유/.test(await txt(G + ' [data-act="abilguard"]')) && (await ev(`document.querySelector('#abil-guard [data-act="abilguard"]').getAttribute('aria-expanded')`)) === "false" && !(await has("#abil-gl")), "항목은 접혀 있음");
+    ok(/보기만/.test(t) && /단추가 없어요/.test(t), "보기만이라는 말");
+    let i = await inside(); ok(JSON.stringify(i.acts) === JSON.stringify(["abilguard"]) && i.ctl === 0 && i.cards === 0 && i.btn === 1, "카드 안 — 누르는 것은 펼치기 하나 · 고르기 · 쓰기 · 링크 · 항목 단추 없음 " + JSON.stringify(i));
+    ok(await ev(`(() => { const g = document.querySelector('#abil-guard'), m = document.querySelector('.abil-mine'); return !!m && !!(g.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING) && getComputedStyle(g).borderTopStyle === "dashed"; })()`) && /내가 적은 후보\s*0/.test(await txt(".abil-mine")) && /아직 등록한 후보가 없어요/.test(await txt("#today-abil")), "맥 기록(점선 칸) 아래 「내가 적은 후보」 — 맥 항목 3개는 후보 수에 안 셈");
+    await must(G + ' [data-act="abilguard"]'); t = await gt();
+    ok((await ev(`document.querySelectorAll('#abil-gl li').length`)) === 3 && (await ev(`document.querySelector('#abil-guard [data-act="abilguard"]').getAttribute('aria-expanded')`)) === "true" && /최근 3개 접기/.test(t), "펼치면 세 줄");
+    ok(/스킬 · 새로 만들기/.test(t) && /에이전트 · 조합/.test(t) && /막힘/.test(t) && /이유 · 위험 확인/.test(t) && /이유 · 같은 일이 되풀이됨/.test(t) && /이유 · 품질 보완/.test(t) && /번호 0a1b2c3d4e5f6071/.test(t), "종류 · 방식 · 상태 · 이유 · 번호 " + t.slice(0, 400));
+    i = await inside(); ok(JSON.stringify(i.acts) === JSON.stringify(["abilguard"]) && i.ctl === 0 && i.btn === 1, "펼쳐도 항목마다 누르는 것이 없음 " + JSON.stringify(i));
+    ok((await since(n0)).length === 0 && (await others()) === 0 && (await gets()) === g0 && (await mg()) === null && await catSame(), "펼치기는 서버에 아무것도 안 보냄 · 목록도 다시 안 받음 · 맥 목록 그대로 " + JSON.stringify(await since(n0)));
+    /* 사람이 적는 후보를 하나 등록 — 맥 기록과 섞이지 않는다 */
+    await must('[data-act="abilfnew"][data-v="skill"]'); await waitFor(`document.querySelector('#abil-form')`); ok(await type("#abil-fn", "사람이 적은 가상 후보")); await must('[data-act="abilfsave"]'); await saved(/후보로 등록했어요/);
+    ok((await ev(`document.querySelectorAll('.abil-c').length`)) === 1 && /내가 적은 후보\s*1/.test(await txt(".abil-mine")) && /후보·조합\s*1/.test(await txt('.abil-tab[aria-current="page"]')) && (await mg()).cands.length === 1 && (await inside()).cards === 0 && !/사람이 적은 가상 후보/.test(await gt()), "사람 후보 1 · 맥 기록 칸은 그대로 따로");
+    ok(await ev(`[...document.querySelectorAll('.abil-c select')].length === 3 && document.querySelectorAll('#abil-guard select').length === 0`), "상태 · 검사 · 비용 고르기는 사람 카드에만");
+    await must(G + ' [data-act="abilguard"]'); ok(!(await has("#abil-gl")), "접기");
+    /* 320(터치) — 펼친 채 가로 넘침 없음 · 44px */
+    await size(320, 640, true); await home("#today/ops/skills/cand", false); await waitFor(abReady); await must(G + ' [data-act="abilguard"]'); await sleep(150);
+    const m = await ev(`(() => { const VIS = e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0; };
+      return { over: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll('#app .abil *')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className || e.tagName).slice(0, 4),
+        small: [...document.querySelectorAll('#abil-guard button')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5).length, rows: document.querySelectorAll('#abil-gl li').length }; })()`);
+    ok(m.over <= 1 && !m.wide.length && m.small === 0 && m.rows === 3, "320 펼친 맥 격리 현황 — 가로 넘침 · 44px " + JSON.stringify(m));
+    await size(1280, 900);
+    /* 확인 불가 — 맥이 싣지 않음 · 파일 없음 · 오래됨 · 모양 다름(꾸밈 글). 수 · 항목 · 단추를 내지 않는다 */
+    const cases = [[undefined, /아직 올리지 않았어요/], [{ v: 1, at: 0, state: "unknown", miss: "none" }, /파일이 없어요/], [Object.assign({}, GUARD, { at: NOW - 4 * 86400000 }), /4일 전/],
+      [Object.assign({}, GUARD, { state: "<img src=x onerror=window.__pwn=3>", items: [Object.assign({}, GUARD.items[0], { reason: "<img src=x onerror=window.__pwn=4>" })] }), /모양이 약속과 달라요/]];
+    for (const [gd, re] of cases) {
+      const seed = JSON.parse(JSON.stringify(SEED)); if (gd === undefined) delete seed["ops.abil/main"].guard; else seed["ops.abil/main"].guard = gd;
+      await reseed(seed); await abil("/cand"); t = await gt(); i = await inside();
+      ok(/확인 불가/.test(await txt(G + " .ops-tag.t-warn")) && re.test(t) && i.acts.length === 0 && i.btn === 0 && !(await has(G + " .ops-pill")) && !(await has(G + " .abil-srcl")) && !(await has("#abil-gl")) && !(await has(G + " img")) && !(await ev("window.__pwn")), "확인 불가 " + re + " — " + t.slice(0, 160));
+      await hop("#today/ops/skills"); ok(/목록\s*72/.test(await txt('.abil-tab[aria-current="page"]')), "격리 현황이 없어도 · 틀려도 목록은 그대로 " + re);
+    }
+  } finally { await size(1280, 900); await reseed(SEED); }
 });
 
 P.close(); chrome.close(); server.close();

@@ -3726,8 +3726,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     /* 📒 업무별 학습(ops.learn/main · 읽기만 · 2026-12-25) — 같은 한 번 받기 · 실시간에 실려 오므로 따로 부르지 않는다. 못 읽어도 업무 화면은 그대로(일반 학습 노트 · 단어장)
        업무 · 프로젝트 탭(태스크 · 미션의 📒) 둘 다에 보이므로 바뀌면 늘 다시 그린다. 실패는 업무와 따로(S.opsErr 안 건드림) */
     db.doc("ops.learn/main").onSnapshot(function (s) { S.opsLearnErr = ""; opsSetLearn(s.exists ? s.data() : null); softRender(); }, function (e) { S.opsLearn = null; S.opsLearnErr = (e && e.code) || "연결 확인"; softRender(); });
-    /* 🧩 스킬·에이전트 (home-abil-view.js · 2026-12-25) — 맥이 올린 이름표 목록(읽기만) · 내 관리 기록(서버에서 한 번 읽은 뒤에만 쓴다 · 쓰는 중엔 결과가 정함) */
-    db.doc("ops.abil/main").onSnapshot(abilCatSnap, function (e) { S.abCatErr = (e && e.code) || "연결 확인"; fail(e); });
+    /* 🧩 스킬·에이전트 (home-abil-view.js · 2026-12-25) — 내 관리 기록만 여기서 받는다(서버에서 한 번 읽은 뒤에만 쓴다 · 쓰는 중엔 결과가 정함 · 읽어 들이기는 그 화면을 그릴 때).
+       맥이 올린 이름표 목록(ops.abil/main)은 여기서 받지 않는다 — #today/ops/skills 가 열렸을 때만 그 화면이 문서 하나를 받는다(abilLoad). 홈 colls(build.py)에도 없다 */
     db.doc("marks/abil").onSnapshot(abilMgSnap, function (e) { S.abMgErr = (e && e.code) || "연결 확인"; fail(e); });
     /* ⭐ 내 바로가기 (home-myapps.js) — 서버에서 한 번 읽은 뒤에만 쓴다(S.myReady) */
     db.doc("marks/myapps").onSnapshot(myOnSnap, function (e) { S.myErr = true; fail(e); });

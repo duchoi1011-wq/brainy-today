@@ -1,10 +1,15 @@
   /* 🧩 스킬·에이전트 화면 (2026-12-25 — 계산 · 계약은 home-abil.js ABIL)
      주소 #today/ops/skills(목록) · /reco(추천) · /cand(후보·조합) · /log(변경내역) — 업무 현황 머리의 「🧩 스킬·에이전트」 줄에서 들어온다.
      읽는 것: ops.abil/main(맥이 올린 이름표 목록 · 읽기만) · marks/abil(내 관리 기록).
+     목록은 이 화면이 열려 있을 때만 받는다(abilLoad) — 홈이 늘 받는 묶음(build.py colls)에도 실시간 구독에도 없다. 그래서 다른 화면에서는 목록을 내려받지도 읽어 들이지도 거르지도 않는다.
+       받는 때: 처음 열 때 · 받은 지 30분이 지나 다시 볼 때 · 실패 뒤(30초부터 간격을 벌려) · 「🔄 다시 받기」. 받는 중엔 겹쳐 받지 않고, 늦게 온 옛 답 · 로그인 화면이 뜬 뒤의 답은 버린다(판정 ABIL.loadWhy).
+       맥이 새 목록을 올려도 저절로 오지 않는다(맥은 하루 한 번 올린다) — 「다시 받기」나 30분 뒤 다시 볼 때 온다.
+     내 관리 기록은 홈이 원래 받는 marks 묶음에 실려 온다 — 받아만 두고, 읽어 들이기(ABIL.mgNorm)는 이 화면을 그릴 때 한다(abilMgUse).
      쓰는 것: marks/abil 하나뿐 — 서버에서 지금 값을 읽고(BRAINY.read) → 고치고(ABIL.apply) → 그 판이 그대로일 때만 쓴다(BRAINY.put). 서버에 들어간 뒤에만 화면을 바꾼다.
      하지 않는 것: 실행 · 설치 · AI 호출 · 맥으로 명령 보내기(ops.cmd 를 쓰지 않는다). 추천은 규칙으로만 고르고 어디에도 자동으로 넣지 않는다.
      상태(기존 선별 · 검토 필요 · 승인 · 검토 중 · 보류 · 차단)는 홈 추천에만 쓰는 기록이다 — 맥에서의 설치 · 실행 · 차단과 따로라는 것을 화면에 적어 둔다. */
-  S.abCat = null; S.abCatRead = false; S.abCatErr = ""; S.abRefreshing = false;
+  S.abCat = null; S.abCatRead = false; S.abCatErr = ""; S.abRefreshing = false; S.abCatAt = 0; S.abCatTry = 0; S.abCatFails = 0; S.abGuardOpen = false;
+  var abilGen = 0, abilMgLast = null;   /* 받기 번호(늦게 온 옛 답을 가린다) · 아직 읽어 들이지 않은 관리 기록 */
   S.abMg = ABIL.mgNorm(null); S.abMgReady = false; S.abMgErr = ""; S.abMgNewer = false; S.abBusy = false; S.abMsg = null;
   S.abF = (function () { var f = ABIL.fNorm(lsGet("brainy-abil-f", null)); f.q = ""; return f; })();
   S.abShow = 40; S.abLogN = 30; S.abOpen = ""; S.abSit = ""; S.abSitQ = ""; S.abMemo = {}; S.abDel = "";
@@ -19,8 +24,29 @@
       '<span aria-hidden="true">🧩</span><span class="abil-go-t">스킬<span class="abil-go-w">·에이전트</span></span>' + (row ? '<span class="small muted abil-go-s">목록 · 추천 · 후보 관리</span><span class="abil-go-x" aria-hidden="true">→</span>' : "") + "</a>";
   }
   function abilGo(tab) { var h = abilHref(tab); if (location.hash !== h) location.hash = h; else render(); }
-  function abilCatSnap(s) { if (!(s.metadata && s.metadata.fromCache)) { S.abCatRead = true; S.abCatErr = ""; } S.abCat = ABIL.catNorm(s.exists ? s.data() : null); if (abilOn()) softRender(); }
-  function abilMgSnap(s) { if (!(s.metadata && s.metadata.fromCache)) { S.abMgReady = true; S.abMgErr = ""; } if (S.abBusy) return; var d = s.exists ? s.data() : null; S.abMgNewer = ABIL.mgNewer(d); S.abMg = ABIL.mgNorm(d); if (abilOn()) softRender(); }
+  function abilMgSnap(s) { if (!(s.metadata && s.metadata.fromCache)) { S.abMgReady = true; S.abMgErr = ""; } if (S.abBusy) return; abilMgLast = s; if (abilOn()) { abilMgUse(); softRender(); } }
+  function abilMgUse() { var s = abilMgLast; if (!s) return; abilMgLast = null; var d = s.exists ? s.data() : null; S.abMgNewer = ABIL.mgNewer(d); S.abMg = ABIL.mgNorm(d); }
+  /* 목록 받기 — 이 화면이 열려 있을 때만(ABIL.loadWhy). 받기 시작했으면 true. 화면은 부른 쪽이 그린다 */
+  function abilGate() { var g = document.getElementById("gate"); return !!g && !g.hidden; }   /* 로그인 화면이 떠 있음(로그아웃 · 주인 아님) */
+  function abilForget() { abilGen++; S.abCat = null; S.abCatRead = false; S.abCatErr = ""; S.abRefreshing = false; S.abCatAt = 0; S.abCatTry = 0; S.abCatFails = 0; }   /* 받는 중이던 답도 버린다(번호를 올림) */
+  function abilLoad(force) {
+    if (!S.db || !window.BRAINY || !window.BRAINY.fetch) return false;
+    if (abilGate()) { abilForget(); return false; }   /* 로그아웃 — 받아 둔 목록을 버리고 받지 않는다 */
+    var t0 = Date.now();
+    if (!ABIL.loadWhy({ on: abilOn(), busy: S.abRefreshing, visible: document.visibilityState !== "hidden", force: !!force, at: S.abCatAt, tryAt: S.abCatTry, fails: S.abCatFails }, t0)) return false;
+    var gen = ++abilGen; S.abRefreshing = true; S.abCatTry = t0;
+    function bad(why) { S.abRefreshing = false; S.abCatFails++; S.abCatErr = why; if (abilOn()) softRender(); }
+    setTimeout(function () { if (gen === abilGen && S.abRefreshing) bad("시간 안에 받지 못함"); }, ABIL.CAT_WAIT);   /* 답이 안 와도 「받는 중」에 묶이지 않게 — 그 뒤에 온 답은 새로 받기 전이면 받아 쓴다 */
+    window.BRAINY.fetch("ops.abil/main").then(function (d) {
+      if (gen !== abilGen) return;   /* 늦게 온 옛 답 — 새로 받기 시작했거나 로그아웃으로 버린 것 */
+      if (abilGate()) { abilForget(); return; }   /* 받는 사이 로그아웃 — 화면에 싣지 않는다 */
+      S.abRefreshing = false; S.abCatFails = 0; S.abCatErr = ""; S.abCatRead = true; S.abCatAt = Date.now(); S.abCat = ABIL.catNorm(d);
+      if (abilOn()) softRender();
+    }, function (e) { if (gen !== abilGen || !S.abRefreshing) return; if (abilGate()) abilForget(); else bad((e && (e.code || e.message)) || "연결 확인"); });
+    return true;
+  }
+  function abilWake() { if (document.visibilityState !== "hidden" && abilOn() && abilLoad()) softRender(); }   /* 다른 탭에 갔다 돌아왔을 때 — 화면이 열려 있고 받은 지 오래면 */
+  document.addEventListener("visibilitychange", abilWake); window.addEventListener("focus", abilWake);
   function abilFormNorm(d) {
     if (!d || typeof d !== "object") return null;
     return { id: typeof d.id === "string" ? d.id : "", kind: ABIL.CKINDS[d.kind] ? d.kind : "skill", name: typeof d.name === "string" ? d.name.slice(0, ABIL.MAX_CNAME) : "", memo: typeof d.memo === "string" ? d.memo.slice(0, ABIL.MAX_MEMO) : "",
@@ -60,12 +86,7 @@
       if (code === "conflict") st.read("marks/abil").then(function (r) { if (!S.abBusy) { S.abMg = ABIL.mgNorm(r.data); render(); } }, function () {});
     });
   }
-  function abilRefresh() {
-    if (S.abRefreshing || !window.BRAINY || !window.BRAINY.fetch) return;
-    S.abRefreshing = true; render();
-    window.BRAINY.fetch("ops.abil/main").then(function (d) { S.abRefreshing = false; S.abCatErr = ""; S.abCatRead = true; S.abCat = ABIL.catNorm(d); render(); },
-      function (e) { S.abRefreshing = false; S.abCatErr = (e && (e.code || e.message)) || "연결 확인"; render(); });
-  }
+  function abilRefresh() { if (abilLoad(true)) render(); }
   function abilMsgAt(at) {
     var M = S.abMsg; if (!M || M.at !== at) return "";
     return '<p class="dq-msg abil-msg' + (M.err ? " err" : "") + '" role="status">' + esc(M.t) + (M.undo && S.abMg.undo ? ' <button type="button" class="btn quiet abil-btn" data-act="abilundo" data-at="' + esc(at) + '"' + (abilCan() ? "" : " disabled") + ">되돌리기</button>" : "") + "</p>";
@@ -80,6 +101,7 @@
 
   /* ---------- 화면 ---------- */
   function viewAbil() {
+    abilMgUse(); abilLoad();
     var tab = abilTab(), C = S.abCat, mg = S.abMg, now = Date.now();
     var h = '<div class="td-panel ops abil" id="today-abil" role="tabpanel" aria-label="스킬·에이전트">';
     h += abilTop(C, now);
@@ -95,14 +117,13 @@
     return h + "</div>";
   }
   function abilTop(C, now) {
-    var conn = opsConn(), age = C && C.ok && C.updatedAt ? "맥 목록 " + ABIL.day(C.updatedAt) + " 바뀜 · " + ABIL.ago(now - C.updatedAt) : S.abCatRead ? "맥 목록 없음" : "목록 받는 중…";
+    var conn = opsConn(), age = C && C.ok && C.updatedAt ? "맥 목록 " + ABIL.day(C.updatedAt) + " 바뀜 · " + ABIL.ago(now - C.updatedAt) : S.abCatRead ? "맥 목록 없음" : S.abCatErr ? "목록을 받지 못했어요" : "목록 받는 중…";
     var h = '<section class="ops-top abil-top"><div class="ops-th"><h2 class="ops-h">🧩 스킬·에이전트 <span class="small muted ops-age" id="abil-age">' + esc(age) + "</span></h2>";
     h += '<span class="ops-th-acts"><a class="btn ops-btn" href="#today/ops">← 업무 현황</a><button type="button" class="btn ops-btn" data-act="abilrefresh" aria-label="스킬·에이전트 목록 지금 다시 받기"' + (S.abRefreshing || !S.db ? " disabled" : "") + ">" + (S.abRefreshing ? "받는 중…" : "🔄 다시 받기") + "</button></span></div>";
     h += '<p class="small muted abil-what">여기서는 <b>목록 보기 · 추천 · 관리 기록</b>만 해요. 실행 · 설치 · AI 호출은 하지 않아요 — 상태를 바꿔도 맥의 파일은 그대로예요. 여기 상태는 홈 추천에만 쓰는 기록이라, 맥에서 깔려 있는지 · 돌 수 있는지 · 막혀 있는지와는 따로예요.</p>';
     var warns = [];
     if (conn.off) warns.push("⚠ " + conn.t);
-    if (S.abCatErr) warns.push("⚠ 서버가 목록을 주지 않았어요 (" + S.abCatErr + ") — 보이는 것은 이전 자료예요.");
-    else if (C && C.ok && !S.abCatRead) warns.push("서버 확인 전 — 보이는 것은 이 기기에 남은 이전 목록이에요.");
+    if (S.abCatErr) warns.push("⚠ 서버가 목록을 주지 않았어요 (" + S.abCatErr + ") — " + (S.abCatAt ? "보이는 것은 " + ABIL.ago(now - S.abCatAt) + "에 받은 이전 자료예요." : "「🔄 다시 받기」를 눌러 주세요."));
     if (S.abMgErr) warns.push("⚠ 내 관리 기록을 읽지 못했어요 (" + S.abMgErr + ") — 읽기 전엔 저장 단추가 꺼져 있어요.");
     else if (!S.abMgReady && S.db) warns.push("내 관리 기록을 서버에서 읽는 중 — 읽기 전엔 저장 단추를 꺼 둬요(다른 기기 기록을 덮지 않게).");
     if (S.abMgNewer) warns.push("⚠ 내 관리 기록이 이 화면보다 새 판이에요 — 보기만 되고 저장은 꺼 둬요. 앱을 새로 고쳐 주세요.");
@@ -115,6 +136,7 @@
   }
   function abilEmpty(C) {
     if (!S.abCatRead && !S.abCatErr) return '<section class="card ops-empty"><p><b>목록을 받는 중이에요…</b></p></section>';
+    if (!S.abCatRead) return '<section class="card ops-empty"><p><b>목록을 받지 못했어요.</b></p><p class="small muted">연결을 확인한 뒤 위의 「🔄 다시 받기」를 눌러 주세요. 잠시 뒤 이 화면을 다시 보면 한 번 더 받아 봐요. 후보 등록과 변경내역은 지금도 쓸 수 있어요.</p></section>';
     if (C && C.why === "shape") return '<section class="card ops-empty"><p><b>목록 모양이 달라 읽지 못했어요.</b></p><p class="small muted">맥이 올린 목록과 이 화면의 약속(판 번호)이 달라요 — 앱이나 맥 수집기 중 한쪽이 옛 판이에요.</p></section>';
     return '<section class="card ops-empty"><p><b>아직 맥이 목록을 올리지 않았어요.</b></p><p class="small muted">맥에서 스킬·에이전트 이름표 목록을 한 번 올리면 여기에 떠요(본문은 올리지 않고 이름 · 종류 · 출처 · 판만). 후보 등록과 변경내역은 지금도 쓸 수 있어요.</p></section>';
   }
@@ -253,12 +275,26 @@
     h += '<p class="small muted">등록 ' + esc(ABIL.day(c.madeAt) || "-") + (c.at && c.at !== c.madeAt ? " · 고침 " + esc(ABIL.day(c.at)) : "") + "</p>";
     return h + abilMsgAt("c:" + c.id) + "</li>";
   }
-  function abilCandView(C, mg) {
+  /* 🛡 맥 격리 현황 — 맥이 스스로 적은 기록을 보기만 한다. 누르는 것은 「최근 n개 보기 · 접기」뿐이고 승인 · 실행 · 저장과 이어지지 않는다(글 · 판정은 ABIL.guardNote).
+     사람이 적는 후보 카드(.abil-c)와 헷갈리지 않게 점선 테두리 · 「맥 자동 기록 · 보기만」 딱지 · 상태 고르기 없음 */
+  function abilGuardHtml(C, now) {
+    var wait = !S.abCatRead && !S.abCatErr, G = ABIL.guardNote(C, now), n = G.items.length, open = S.abGuardOpen && n > 0;
+    var h = '<section class="abil-g" id="abil-guard" aria-label="맥 격리 현황 — 맥이 자동으로 적은 기록(보기만)"><div class="abil-gh"><h3 class="abil-h3">🛡 맥 격리 현황</h3><span class="ops-tag">맥 자동 기록 · 보기만</span>' +
+      (wait ? "" : G.tag ? '<span class="ops-tag t-warn">' + esc(G.tag) + "</span>" : '<span class="ops-pill t-' + esc(G.tone) + '">' + esc(G.state) + "</span>") + "</div>";
+    h += '<p class="small' + (!wait && G.tag ? " warn-t" : " muted") + '" id="abil-gt">' + esc(wait ? "맥 목록을 받는 중이에요…" : G.head) + "</p>";
+    if (G.counts.length) h += '<ul class="abil-srcl small" aria-label="맥 격리 수">' + G.counts.map(function (r) { return "<li><b>" + esc(r.label) + "</b> " + r.n + "</li>"; }).join("") + "</ul>";
+    if (!wait && !G.tag) h += n ? '<button type="button" class="btn quiet abil-btn abil-gb" data-act="abilguard" aria-expanded="' + open + '" aria-controls="abil-gl">' + (open ? "최근 " + n + "개 접기" : "최근 " + n + "개 보기 — 종류 · 이유") + "</button>" : '<p class="small muted">맥이 묶어 둔 최근 항목이 없어요.</p>';
+    if (open) h += '<ul class="abil-gl" id="abil-gl">' + G.items.map(function (x) {
+      return '<li><span class="abil-gk"><b>' + esc(x.kind) + "</b> · " + esc(x.mode) + '</span><span class="ops-pill' + (x.tone ? " t-" + esc(x.tone) : "") + '">' + esc(x.status) + '</span><span class="small abil-gw"><span class="muted">이유 ·</span> ' + esc(x.reason) + ' <span class="muted abil-gid">· 번호 ' + esc(x.id) + "</span></span></li>";
+    }).join("") + "</ul>";
+    return h + '<p class="small muted">' + esc(G.foot) + "</p></section>";
+  }
+  function abilCandView(C, mg, now) {
     var n = ABIL.candCounts(mg);
     var h = '<p class="small muted abil-what">새로 만들 스킬 · 에이전트나 기존 것의 조합을 <b>후보로 적어 두고</b> 검토 · 보류 · 승인 · 차단을 기록해요. 「승인」으로 바꿔도 만들거나 설치하지 않아요 — 실제 만들기는 안전 시험을 거치는 다음 단계예요.</p>';
     if (S.abForm) h += abilFormHtml(C);
     else h += '<div class="row"><button type="button" class="btn primary abil-btn" data-act="abilfnew" data-v="skill">＋ 후보 등록</button><button type="button" class="btn abil-btn" data-act="abilfnew" data-v="combo">＋ 조합 후보</button></div>';
-    h += abilMsgAt("cands");
+    h += abilMsgAt("cands") + abilGuardHtml(C, now) + '<h3 class="abil-h3 abil-mine">내가 적은 후보 <span class="num">' + n.all + "</span></h3>";
     if (!mg.cands.length) return h + '<p class="ops-none">' + (S.abMgReady ? "아직 등록한 후보가 없어요." : "내 관리 기록을 읽는 중이에요…") + "</p>";
     h += '<p class="small muted ops-n" role="status">후보 ' + n.all + "개 · " + ABIL.CAND_ST.filter(function (s) { return n[s]; }).map(function (s) { return ABIL.ST[s].label + " " + n[s]; }).join(" · ") + "</p>";
     return h + '<ul class="abil-cands">' + mg.cands.map(function (c) { return abilCandRow(c, C); }).join("") + "</ul>";
@@ -308,6 +344,7 @@
     if (act === "abilmore") { S.abShow += 80; render(); return true; }
     if (act === "abillogmore") { S.abLogN += 60; render(); return true; }
     if (act === "abilrefresh") { abilRefresh(); return true; }
+    if (act === "abilguard") { S.abGuardOpen = !S.abGuardOpen; render(); return true; }   /* 맥 격리 현황 펼치기 · 접기 — 보기 상태만 바꾼다(서버 · 맥에 아무것도 보내지 않는다) */
     if (act === "abilst") { abilDo({ t: "mark", key: k, patch: { st: v } }, k, "상태를 저장했어요 — 기록만 바뀌고 맥의 파일은 그대로예요."); return true; }
     if (act === "abilreco") { var it = ABIL.itemOf(S.abCat, k), on = it ? ABIL.view(it, S.abMg).reco : true; abilDo({ t: "mark", key: k, patch: { reco: !on } }, abilTab() === "reco" ? "reco" : k, on ? abilName(k) + " — 추천에서 뺐어요." : abilName(k) + " — 다시 추천에 나와요."); return true; }
     if (act === "abilmemo") { var m = S.abMemo[k]; if (m == null) { S.abMsg = { at: k, t: "바뀐 것이 없어요", err: true }; render(); return true; } abilDo({ t: "mark", key: k, patch: { memo: m } }, k, "메모를 저장했어요.", function () { delete S.abMemo[k]; }); return true; }
