@@ -227,3 +227,13 @@ ul.mopk-list { margin: 8px 0; }
 .mopk-result span { flex: 1 0 100%; }
 .mopk-result a { margin-left: auto; }
 .brief [data-act="moyes"] { max-width: 100%; white-space: normal; overflow-wrap: anywhere; min-height: 44px; }
+/* 🧾 결산 근거 · 행동 칩 (home-day.js dayActHtml · day-settle.js, 2026-12-25 동욱 「결산하는 것들과 오프라인 행동 단계를 포함한 태스크 미션들을 제안」)
+   🚶 직접(사람이 현장에서 · 따뜻한 색 테두리) · 🤖 AI 준비(차분한 색) — 색만으로 가르지 않게 글머리(🚶 / 🤖 + 「직접」 「AI 준비」)를 늘 같이 */
+.dq-act { display: inline-block; max-width: 100%; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
+.dq-act.off { border-color: var(--warn); background: var(--warn-soft); font-weight: 600; }
+.dq-act.prep { background: var(--accent-soft); border-color: transparent; }
+.dq-act.off.self { font-weight: 500; }   /* 🙋 직접 — 🚶 현장보다 한 단계 약하게 */
+.dq-act.prep.next { background: var(--surface); border-color: var(--line); color: var(--ink); }   /* ▶ 다음 행동 — 담당 모름, 강조 없음 */
+.dq-basis { overflow-wrap: anywhere; }
+.dq-set { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; min-width: 0; margin-top: 2px; }
+.dpk-tx .dq-set { width: 100%; }
