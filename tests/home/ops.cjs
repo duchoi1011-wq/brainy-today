@@ -215,9 +215,9 @@ t("12 learn — ops.learn/main 읽기 · 노트 주소는 정한 모양만 · �
 t("9 정적 — 홈이 판 · 명령을 받음 · 명령은 새 문서만 · 판은 안 씀 · 주소 · include · 위 탭", () => {
   const bh = src("src/brainy-home.html"), v = src("src/home-ops-view.js"), td = src("src/home-today.js"), b = src("build.py");
   ok(/"ops\.board", "ops\.cmd", "ops\.learn"/.test(b), "build.py 홈 colls 에 ops.board · ops.cmd · ops.learn");
-  ok(/db\.doc\("ops\.learn\/main"\)\.onSnapshot\(function \(s\) \{ opsSetLearn\(/.test(bh) && !/ops\.learn[^\n]*\b(fetch|setInterval)\(/.test(bh + v), "학습 판 — 한 번 받기 · 실시간에 실림(따로 부르지 않음)");
+  ok(/db\.doc\("ops\.learn\/main"\)\.onSnapshot\(function \(s\) \{ S\.opsLearnErr = ""; opsSetLearn\(/.test(bh) && !/ops\.learn[^\n]*\b(fetch|setInterval)\(/.test(bh + v), "학습 판 — 한 번 받기 · 실시간에 실림(따로 부르지 않음)");
   ok(!/ops\.learn[^\n]*\.(set|update|delete)\(/.test(v + bh), "학습 판은 읽기만");
-  ok(/opsSetLearn\(raw\) \{ try \{/.test(v) && /function \(\) \{ S\.opsLearn = null; \}/.test(bh), "학습 판 실패는 업무와 따로(S.opsErr 안 건드림)");
+  ok(/opsSetLearn\(raw\) \{ try \{/.test(v) && /function \(e\) \{ S\.opsLearn = null; S\.opsLearnErr = [^;]+; softRender\(\); \}/.test(bh), "학습 판 실패는 업무와 따로(S.opsErr 안 건드림 · 학습 칸에 까닭)");
   ok(/@include home-ops\.js/.test(bh) && /@include home-ops-view\.js/.test(bh) && /@include home-ops\.css/.test(bh), "include");
   ok(/db\.doc\("ops\.board\/main"\)\.onSnapshot/.test(bh) && /db\.collection\("ops\.cmd"\)/.test(bh), "받기");
   ok(/path = "ops\.cmd\/" \+ cid/.test(v) && /R\.put\(path, doc, null\)/.test(v) && !/ops\.cmd[^\n]*\.(update|set)\(/.test(v), "명령은 새 문서만(넣기 · at 없음)");
@@ -237,7 +237,7 @@ t("9 정적 — 홈이 판 · 명령을 받음 · 명령은 새 문서만 · 판
 t("13 화면 글 조립(home-ops-view.js) — 가짜 받침으로 함수만 돌려 오류 · 넘침 · 꾸밈 글 · 학습 · 개관 확인", () => {
   const vm = require("vm");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), OPLN: require(path.join(ROOT, "src", "home-ops-learn.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
     lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
     foldHtml: (k, h, b, o) => '<div class="fold' + ((o && o.open) ? " open" : "") + '"><button class="fhead">' + h + "</button><div class=\"fbody\">" + b + "</div></div>",
     location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
@@ -245,7 +245,7 @@ t("13 화면 글 조립(home-ops-view.js) — 가짜 받침으로 함수만 돌�
     document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, visibilityState: "visible" },
     window: { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }, matchMedia: () => ({ matches: false, addEventListener() {} }) };
   vm.createContext(ctx);
-  vm.runInContext(src("src/home-ops-view.js") + "\n" + src("src/home-ops-board.js") + "\n;this.__v = { viewOpsBoard, opsStrip, opsDetail, opsSetBoard, opsSetLearn };", ctx);
+  vm.runInContext(src("src/home-ops-view.js") + "\n" + src("src/home-ops-board.js") + "\n" + src("src/home-ops-learn-view.js") + "\n;this.__v = { viewOpsBoard, opsStrip, opsDetail, opsSetBoard, opsSetLearn };", ctx);
   const V = ctx.__v, S = ctx.S;
   const doc = JSON.parse(JSON.stringify(DOC)); doc.items = doc.items.filter(Boolean).map(x => Object.assign(x, { goal: "프로젝트 「가 프로젝트」 목표 — 가상 <b>목표</b>", why: "가상 근거", next: "가상 다음", sources: [{ label: "가상 노트", path: "가/<script>.md" }] }));
   V.opsSetBoard(doc); S.opsRead = true; S.opsCmdRead = true;
@@ -282,7 +282,7 @@ t("19 미리 만든 다음 초안(prepared) — 단계 · 요약 · 자동 검�
   eq(O.itemOf(B, "p0").prepared, [], "꼴이 틀리면 빈 목록");
   const vm = require("vm");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), OPLN: require(path.join(ROOT, "src", "home-ops-learn.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
     lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
     foldHtml: (k, h, b) => '<div class="fold"><button class="fhead">' + h + '</button><div class="fbody">' + b + "</div></div>",
     location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
@@ -303,7 +303,7 @@ t("17 결재서(자세히) — 목적 · 안건 · 진행/준비/직접 · 준�
   const vm = require("vm");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const apps = [{ key: "course", name: "가상 강의앱", url: "../course/" }, { key: "pw", name: "가상 작업실", url: "#work/pw" }, { key: "ad", name: "가상 광고앱", url: "../ad/" }];
-  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), OPLN: require(path.join(ROOT, "src", "home-ops-learn.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
     lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
     foldHtml: (k, h, b, o) => '<div class="fold' + ((o && o.open) ? " open" : "") + '" data-k="' + k + '"><button class="fhead">' + h + "</button><div class=\"fbody\">" + b + "</div></div>",
     location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
@@ -372,7 +372,7 @@ t("17 결재서(자세히) — 목적 · 안건 · 진행/준비/직접 · 준�
 t("18 결재서 — 최신 판 꼴: 확인할 점(본문 「확인·결정할 것」 · 「남은 결정·실행」 첫 1~2개) · 꾸밈 문법 · 배정 건수 뗌 · 「컨펌 → 다음 단계」 · 목적은 출처만 떼고 기한 남김 · 원문 보존 · 이름 박지 않음", () => {
   const vm = require("vm");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), OPLN: require(path.join(ROOT, "src", "home-ops-learn.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
     lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
     foldHtml: (k, h, b, o) => '<div class="fold' + ((o && o.open) ? " open" : "") + '" data-k="' + k + '"><button class="fhead">' + h + "</button><div class=\"fbody\">" + b + "</div></div>",
     location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
@@ -530,7 +530,7 @@ t("20 자동 진행(옛 일 다 맡기기 · 순수) — caps · 요약 · 항�
 t("21 자동 진행 화면 — 위 단추 · 진행 칸 · 넘긴 일 링크 · 왜/이전 태스크 · 이 일만 멈춤 · 옛 실행기면 꺼짐", () => {
   const vm = require("vm");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), OPLN: require(path.join(ROOT, "src", "home-ops-learn.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
     lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
     foldHtml: (k, h, b, o) => '<div class="fold' + ((o && o.open) ? " open" : "") + '" data-k="' + k + '"><button class="fhead">' + h + "</button><div class=\"fbody\">" + b + "</div></div>",
     location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
@@ -569,7 +569,7 @@ t("21 자동 진행 화면 — 위 단추 · 진행 칸 · 넘긴 일 링크 · 
 t("22 맥락 줄 — 요약 먼저 · 단정 없음 · 칸(OPSL.lane)대로 지금 할 것 · 원본 주의 · 연결 태스크", () => {
   const vm = require("vm");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), OPLN: require(path.join(ROOT, "src", "home-ops-learn.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
     lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
     foldHtml: (k, h, b, o) => '<div class="fold' + ((o && o.open) ? " open" : "") + '" data-k="' + k + '"><button class="fhead">' + h + "</button><div class=\"fbody\">" + b + "</div></div>",
     location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
@@ -671,7 +671,7 @@ function sendRig() {
     fetch() { return Promise.resolve(null); }
   };
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, Promise, encodeURIComponent, decodeURIComponent,
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), OPLN: require(path.join(ROOT, "src", "home-ops-learn.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, Promise, encodeURIComponent, decodeURIComponent,
     lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
     foldHtml: (k, h, b) => '<div class="fold">' + h + b + "</div>",
     location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },

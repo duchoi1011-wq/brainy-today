@@ -168,7 +168,53 @@
 .ops-learn h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 700; }
 .ops-learn p { margin: 0; }
 .ops-learn-r { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
-.ops-term { min-height: 36px; display: inline-flex; align-items: center; text-decoration: none; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+/* 📒 업무 학습(home-ops-learn-view.js) — 자세히 · 태스크 자세히의 노트 · 낱말 목록, 목록 줄 「📒 N」, 머리 아래 모아보기 한 줄, 모아보기 화면 */
+.lrn-bh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.lrn-bh .lrn-all { margin-left: auto; }
+.lrn-h5 { margin: 6px 0 2px; font-size: 13px; font-weight: 700; }
+.lrn-h5 .num, .lrn-dh .num, .lrn-pill .num, .lrn-go-c .num { font-variant-numeric: tabular-nums; }
+.lrn-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lrn-e { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.lrn-eh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.lrn-t { min-width: 0; }
+.lrn-term { text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+.lrn-term:hover b, .lrn-term:focus-visible b { text-decoration: underline; }
+.lrn-mean { min-width: 0; flex: 1 1 12em; }
+.lrn-sum { color: var(--muted); line-height: 1.5; }
+.lrn-ea { display: flex; flex-wrap: wrap; gap: 6px; }
+.lrn-lk a { overflow-wrap: anywhere; }
+.lrn-st, .lrn-pill { flex: none; }
+.lrn-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; min-width: 0; }
+.lrn-go-h { font-size: 13px; font-weight: 700; color: var(--muted); }
+.lrn-go-c { text-decoration: none; }
+.lrn-tabs { margin: 10px 0 6px; }
+.lrn-range { margin: 6px 0 10px; }
+.lrn-day, .lrn-none, .lrn-sec { margin-bottom: 10px; }
+.lrn-dh { margin: 0 0 4px; font-size: 15px; }
+.lrn-rest { margin: 6px 0 10px; }
+.lrn-apps { margin-top: 12px; }
+.tb-learn { margin-top: 8px; }
+/* 종류 칩(전체 · 노트 · 낱말) · 미션 「학습 자료 자세히」 · 연결 업무 더 보기 · 폰 찾기 줄 📒 단추 */
+.lrn-types { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.lrn-ty { text-decoration: none; }
+.lrn-ty.on { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+.lrn-ty .num { font-variant-numeric: tabular-nums; }
+.lrn-mf { margin: 6px 0; }
+.lrn-mf .fold { margin: 0; }
+.lrn-mf-a { margin: 6px 0 0; }
+.lrn-lkm { margin: 2px 0 0; }
+.lrn-lkl { margin: 2px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+.lrn-lkl li { min-width: 0; overflow-wrap: anywhere; }
+.lrn-gob { display: none; flex: none; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; font-weight: 600; }
+@media (max-width: 600px) {
+  .lrn-go.lrn-go-ph { display: none; }   /* 판이 있으면 폰 머리 아래 줄 대신 찾기 줄 📒 단추 — 첫 화면에 첫 결정 줄 */
+  .lrn-gob { display: inline-flex; }
+}
+@media (max-width: 380px) { .lrn-gob-t { display: none; } .lrn-gob { padding-inline: 6px; min-width: 44px; } }
+@media (pointer: coarse), (max-width: 600px) {
+  .lrn-term, .lrn-go-c, .lrn-lk a, .lrn-lkl a, .lrn-ty { min-height: 44px; display: inline-flex; align-items: center; }
+  .abil-tabs.lrn-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .ops-meta .fold { margin: 0; }
 .ops-src { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 3px; font-size: 13px; }
 .ops-src li { min-width: 0; overflow-wrap: anywhere; }

@@ -460,6 +460,7 @@
       : pl && pl.tx ? (pl.d ? muted(esc(md(pl.d))) + " " : "") + (kind ? "<b>" + esc(kind) + "</b> " : "") + richTx(pl.tx, 140) : "";
     var cwl = cwProg(t, ta);
     h += tbRow("진척", prog + (last ? '<span class="tb-rest tb-last">' + last + "</span>" : "") + (cwl ? '<span class="tb-rest">' + cwl + "</span>" : "") + (cc.N ? "" : msg), "tb-prog");
+    if (typeof learnTaskHtml === "function") h += learnTaskHtml(t);   /* 📒 이 일 학습 — 업무 판의 같은 태스크에 붙은 학습 노트 · 낱말(home-ops-learn-view.js · 없으면 안 그림) */
     if (o && o.chat) h += taskChatBtn(t);   /* 긴 기준 목록보다 위 — 목표 · 목적 · 바로 할 일 · 진척을 본 자리에서 바로 묻기 */
     if (cc.N) {
       /* 남은 칸은 원문 그대로 전부(바로 할 일에 올린 칸만 빼고) · 끝낸 칸은 접어 두되 펼쳐서 해제할 수 있게 */
@@ -838,7 +839,7 @@
     }
     var on = tkOpenOf(t.key), p = prioOf(t);
     var bits = (o.st ? '<span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" : "") + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (o.noProj ? "" : '<span class="small muted">' + esc(t.group) + "</span>" + (t.proj && l3D() ? l3Tag(t.proj, "row") : "")) +
-      (cc.N ? '<span class="small num tk-cr' + (st !== "done" && cc.left > 0 ? " left" : " muted") + '">기준 ' + cc.n + "/" + cc.N + (st === "done" ? "" : cc.left > 0 ? " · " + cc.left + "개 남음" : " · 다 채움 ✓ 마무리 확인") + (cc.pend ? " · 반영 대기" : "") + "</span>" : "");   /* 접어도 몇 개 남았는지 */
+      (cc.N ? '<span class="small num tk-cr' + (st !== "done" && cc.left > 0 ? " left" : " muted") + '">기준 ' + cc.n + "/" + cc.N + (st === "done" ? "" : cc.left > 0 ? " · " + cc.left + "개 남음" : " · 다 채움 ✓ 마무리 확인") + (cc.pend ? " · 반영 대기" : "") + "</span>" : "") + (typeof learnTaskPill === "function" ? learnTaskPill(t) : "");   /* 접어도 몇 개 남았는지 · 📒 학습 자료 수 */
     var head = '<div class="tk-hr"><button type="button" class="tk-h" data-act="tkrow" data-k="' + esc(t.key) + '" aria-expanded="' + on + '" aria-controls="' + t.id + '-d"><span class="tk-dot" aria-hidden="true"></span><span class="tk-tx"><b class="tk-t">' + esc(t.title) + "</b>" +
       (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + dayTkMsg(t);
     var body = '<div class="fbody" id="' + t.id + '-d" role="region" aria-label="' + esc(t.title) + ' 자세히"><div class="fin">' + (meta ? '<p class="small muted tk-m">' + esc(meta) + "</p>" : "") + brief + '<div class="tk-ibr">' + ib + myBtn("t", t.key, "", noT(t.title), dayWhere(t)) + "</div>" + myMsgAt(myId("t", t.key)) + (info ? pwInfo(t) : "") + acts + "</div></div>";
@@ -1017,10 +1018,10 @@
     var ro = Object.assign({ st: true }, rowOpt || {});
     return '<div class="tkms">' + all.map(function (g, i) {
       var crs = i < ms.length ? ms[i].course || "" : "";   /* all 앞 ms.length 개 = 허브 미션 차례(G.groups) */
-      if (!g.tasks.length) return crs ? '<div class="tkm-crs"><span class="tkm-n">🎯 ' + esc(g.name) + "</span>" + crsTag(crs) + '<span class="small muted">연결 태스크 없음</span>' + crsLink(crs) + "</div>" : "";   /* 빈 미션은 숨김 — 강의 미션은 강의 지도 길만 남긴다 */
+      if (!g.tasks.length) return crs ? '<div class="tkm-crs"><span class="tkm-n">🎯 ' + esc(g.name) + "</span>" + crsTag(crs) + '<span class="small muted">연결 태스크 없음</span>' + (typeof learnMisPill === "function" ? learnMisPill(name, g.name, false, []) : "") + crsLink(crs) + "</div>" + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(name, g.name, false, []) : "") : "";   /* 강의만 있는 미션 — 업무 판 강의의 학습 자료도 */   /* 빈 미션은 숨김 — 강의 미션은 강의 지도 길만 남긴다 */
       var o = bySt(g.tasks), n = g.tasks.length, def = wide || o.doing.length > 0 || (!hasDoing && i === firstOpen);
-      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + esc(g.name) : "🎯 " + esc(g.name)) + "</span>" + crsTag(crs) + '<span class="stc"><span class="pill">' + (n ? o.done.length + "/" + n + " 끝" : "0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + "</span>";
-      var body = (crs ? '<p class="tkm-crsl">' + crsLink(crs) + "</p>" : "") + '<div class="tklist">' + misOrder(g.tasks).map(function (t) { return taskRow(t, ro); }).join("") + "</div>";
+      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + esc(g.name) : "🎯 " + esc(g.name)) + "</span>" + crsTag(crs) + '<span class="stc"><span class="pill">' + (n ? o.done.length + "/" + n + " 끝" : "0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + (typeof learnMisPill === "function" ? learnMisPill(name, g.none ? "" : g.name, g.am, g.tasks) : "") + "</span>";
+      var body = (crs ? '<p class="tkm-crsl">' + crsLink(crs) + "</p>" : "") + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(name, g.none ? "" : g.name, g.am, g.tasks) : "") + '<div class="tklist">' + misOrder(g.tasks).map(function (t) { return taskRow(t, ro); }).join("") + "</div>";
       return foldHtml("tkm:" + name + ":" + (g.none ? "__none" : g.am ? ARCH_M + g.name : g.name), head, body, { flat: true, open: def, cls: "tkm" + (g.none ? " tkm-none" : g.am ? " tkm-arch" : "") });
     }).join("") + "</div>";
   }
@@ -1215,8 +1216,8 @@
     var h = gs.map(function (q) {
       var mAll = q.none ? GA.none : ((GA.groups.filter(function (z) { return z.name === q.name; })[0] || {}).tasks || q.tasks), mo = bySt(q.tasks), ma = bySt(mAll);
       var sc = { kind: "m", p: n, m: q.none ? "" : q.name }, lbl = q.none ? NO_MIS : q.name, crs = q.none ? "" : misCourse(n, q.name);
-      var head = '<span class="ol-hd"><b class="ol-name">' + (q.none ? "📎 " + NO_MIS : "🎯 " + esc(q.name)) + "</b>" + crsTag(crs) + '<span class="pill">' + ma.done.length + "/" + mAll.length + " 끝</span>" + stPills(mo) + "</span>" + olPick(flowOf(q.tasks));
-      var body = olActs(sc, { label: lbl, sub: grpLabel(n), cand: olOpenable(mAll) }) + (crs ? '<p class="small ol-note">' + crsLink(crs) + "</p>" : "") + (olPicking(sc) ? "" : olTasks(q.tasks));
+      var head = '<span class="ol-hd"><b class="ol-name">' + (q.none ? "📎 " + NO_MIS : "🎯 " + esc(q.name)) + "</b>" + crsTag(crs) + '<span class="pill">' + ma.done.length + "/" + mAll.length + " 끝</span>" + stPills(mo) + (typeof learnMisPill === "function" ? learnMisPill(n, q.none ? "" : q.name, false, mAll) : "") + "</span>" + olPick(flowOf(q.tasks));
+      var body = olActs(sc, { label: lbl, sub: grpLabel(n), cand: olOpenable(mAll) }) + (crs ? '<p class="small ol-note">' + crsLink(crs) + "</p>" : "") + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(n, q.none ? "" : q.name, false, mAll) : "") + (olPicking(sc) ? "" : olTasks(q.tasks));
       return olNode(olKey("m", n, q.none ? "__none" : q.name), head, body, { lv: "m", open: wide || olOpenable(q.tasks) > 0, cls: q.none ? "ol-mnone" : "" });   /* 진행 · 다음이 있는 미션은 펼침(2026-12-20 「기본 펼침」) */
     }).join("");
     var gone = f.st === "open" && !wide ? GA.groups.filter(function (z) { return z.tasks.length && !gs.some(function (q) { return !q.none && q.name === z.name; }); }).length : 0;
@@ -1267,19 +1268,21 @@
           (sh.d ? '<span class="pill">완료 ' + sh.d + "개</span>" : "") + (sh.a ? '<span class="pill">보관 기록' + (sh.d || sh.u ? " " : "만 ") + sh.a + "개</span>" : "") + (sh.u ? '<span class="pill warn">미확인 ' + sh.u + "개</span>" : "");
         var ec = real ? misCourse(n, q.name) : "";
         if (ec && !q.links) pl = '<span class="pill">연결 태스크 없음</span>';
+        if (real && typeof learnMisPill === "function") pl += learnMisPill(n, q.name, false, []);   /* 📒 강의만 있는 미션도 업무 판 소속으로 */
         return '<div class="ol-m ol-mrow ' + (!q.links ? "ol-mempty" : sh.u ? "ol-munk" : "ol-mshut") + '" id="' + olId(key) + '" tabindex="-1"><span class="ol-hd"><span class="ol-lv">미션</span><b class="ol-name">🎯 ' + esc(q.name) + "</b>" + crsTag(ec) + pl + "</span>" +
           (tag ? '<span class="ol-tags">' + tag + "</span>" : "") +
           (q.links ? '<span class="small muted">' + (sh.u ? "허브에 적힌 태스크 " + sh.u + "개를 지금 목록과 맥 기록에서 확인하지 못했어요 — 볼트 원문에서 확인해요" : "열린 일 없음") + "</span>" : "") +
-          crsLink(ec) + '<a class="ol-ego small" href="#work/p/' + esc(encodeURIComponent(n)) + '">허브 자세히 →</a></div>';
+          crsLink(ec) + '<a class="ol-ego small" href="#work/p/' + esc(encodeURIComponent(n)) + '">허브 자세히 →</a></div>' + (real && typeof learnMisFoldFor === "function" ? learnMisFoldFor(n, q.name, false, []) : "");
       }
       var mo = bySt(q.tasks), ma = bySt(q.all), sc = { kind: "m", p: n, m: q.none ? "" : q.am ? ARCH_M + q.name : q.name };
       var nm = solo ? "📌 " + esc(grpLabel(n)) : !real ? "🗂 " + esc(n) : q.none ? "📎 " + NO_MIS : q.am ? "🗄 " + esc(q.name) : "🎯 " + esc(q.name);
       var lbl = !real ? grpLabel(n) : q.none ? NO_MIS : q.am ? "보관한 미션 · " + q.name : q.name;
       var mc = real && !q.none && !q.am ? misCourse(n, q.name) : "";
-      var head = '<span class="ol-hd">' + (real && !q.none ? '<span class="ol-lv">' + (q.am ? "보관한 미션" : "미션") + "</span>" : "") + '<b class="ol-name">' + nm + "</b>" + crsTag(mc) + '<span class="pill">' + ma.done.length + "/" + q.all.length + " 끝</span>" + stPills(mo) + "</span>" +
+      var head = '<span class="ol-hd">' + (real && !q.none ? '<span class="ol-lv">' + (q.am ? "보관한 미션" : "미션") + "</span>" : "") + '<b class="ol-name">' + nm + "</b>" + crsTag(mc) + '<span class="pill">' + ma.done.length + "/" + q.all.length + " 끝</span>" + stPills(mo) + (typeof learnMisPill === "function" ? learnMisPill(n, real && !q.none ? q.name : "", q.am, q.all) : "") + "</span>" +
         (tag ? '<span class="ol-tags">' + tag + "</span>" : "") + olPick(flowOf(q.tasks));
       var body = olActs(sc, { label: lbl, sub: real ? "📁 " + n : solo ? SOLO_NOTE : "프로젝트 밖", go: "#work/p/" + encodeURIComponent(n), goTx: real ? "허브 자세히 →" : solo ? "단독 태스크 자세히 →" : "미분류 자세히 →", cand: olOpenable(q.all), noMy: q.am });
       if (mc) body += '<p class="small ol-note">' + crsLink(mc) + "</p>";
+      if (typeof learnMisFoldFor === "function") body += learnMisFoldFor(n, real && !q.none ? q.name : "", q.am, q.all);   /* 📒 학습 자료 자세히(기본 접힘) */
       if (!olPicking(sc)) body += (real ? q.am ? '<p class="small muted ol-note">' + AMIS_NOTE + "</p>" : "" : '<p class="small muted ol-note">' + (solo ? SOLO_NOTE : MISC_NOTE) + "</p>") + olTasks(q.tasks);
       return olNode(key, head, body, { lv: "m", open: c.wide || olOpenable(q.tasks) > 0, cls: (q.none ? "ol-mnone" : q.am ? "ol-amis" : "") + (solo ? " ol-solo" : !real ? " ol-misc" : "") + (c.arch ? " ol-archp" : "") });
     }).join("");

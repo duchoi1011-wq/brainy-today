@@ -215,7 +215,7 @@ t("10 정적 — 연결 · 쓰는 곳 하나 · 실행 길 없음 · 실제 이�
   ok(html.indexOf("/*@include home-abil.js*/") < html.indexOf("/*@include home-abil-view.js*/") && html.indexOf("/*@include home-ops-view.js*/") < html.indexOf("/*@include home-abil-view.js*/"), "넣는 차례");
   ok(/colls: \[[^\]]*"ops\.abil"/.test(build), "build.py 홈 colls 에 ops.abil"); ok(/colls: \[[^\]]*"marks"/.test(build), "marks 는 원래 받음");
   ok(view.includes('href="#today/ops/skills"') && ops.includes("abilGoHtml(true)") && ops.includes("abilGoHtml(false)") && ops.includes("return viewAbil()"), "업무 현황에서 들어가는 곳(판 없을 때 · 있을 때) · 화면 갈림");
-  ok(ops.includes("(?!m\\/|skills(?:\\/|$))"), "skills 주소를 업무 항목으로 열지 않음");
+  ok(ops.includes("(?!m\\/|skills(?:\\/|$)"), "skills 주소를 업무 항목으로 열지 않음");
   const puts = view.match(/\.put\("[^"]+"/g) || []; eq(puts, ['.put("marks/abil"'], "쓰는 문서는 marks/abil 하나");
   ok(!/ops\.cmd|ops\.board|\.set\(|\.send\(|\.add\(|ai\(|askAI|runAI|fetch\(\s*["'`]http|XMLHttpRequest|eval\(|new Function/.test(view), "명령 · AI · 바깥 호출 길 없음");
   ok(!/\bfetch\b|XMLHttpRequest|localStorage|document\.|window\.(?!ABIL)/.test(pure.replace(/typeof window[^;]*;/, "")), "계산 파일은 순수");

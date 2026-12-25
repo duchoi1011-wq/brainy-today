@@ -114,7 +114,8 @@
     }).sort(function (a, b) { return (b.u - a.u) || (b.c.all - a.c.all) || (a.e.archived ? 1 : 0) - (b.e.archived ? 1 : 0); });
     var top = ms.slice(0, 6);
     var chips = top.map(function (m) {
-      var bits = [m.c.decide ? "결정 " + m.c.decide : "", m.c.err ? "오류 " + m.c.err : "", m.c.do ? "직접 " + m.c.do : "", m.c.run ? "진행 " + m.c.run : ""].filter(Boolean).join(" · ") || m.c.all + "개";
+      var ln = typeof opsLearnMisN === "function" ? opsLearnMisN(m.e.ids) : 0;   /* 📒 이 미션 학습 자료 수(같은 자료는 한 번) */
+      var bits = ([m.c.decide ? "결정 " + m.c.decide : "", m.c.err ? "오류 " + m.c.err : "", m.c.do ? "직접 " + m.c.do : "", m.c.run ? "진행 " + m.c.run : ""].filter(Boolean).join(" · ") || m.c.all + "개") + (ln ? " · 📒 " + ln : "");
         var mo = m.e.mid ? OPS.missionOf(S.ops, m.e.mid) : null, off = !!(mo && mo.paused);
       return '<button type="button" class="ops-mis-b' + (m.e.archived ? " arch" : "") + (off ? " off" : "") + '" data-act="opsmis" data-v="' + esc(m.e.key) + '" aria-label="' + esc(OPSM.scopeName(m.e) + (off ? " · 자동 진행 꺼짐" : "") + " — " + OPSM.tallyText(m.c) + " · 이 미션 업무만 보기") + '">' +
         '<span class="ops-mis-t">' + esc(m.e.icon + " " + m.e.name) + (off ? " · ⏸ 꺼짐" : "") + '</span><span class="ops-mis-p">' + esc(m.e.groupLabel) + '</span><span class="ops-mis-c">' + esc(bits) + "</span></button>";
@@ -126,7 +127,7 @@
     var byId = {}; all.forEach(function (x) { byId[x.id] = x; });
     var its = e.ids.map(function (id) { return byId[id]; }).filter(Boolean), c = OPSM.tally(its, opsMisLane);
     var pill = function (t, n, tone) { return '<span class="ops-pill' + (tone ? " t-" + tone : "") + '">' + esc(t) + ' <span class="num">' + n + "</span></span>"; };
-    var pills = [pill("진행", c.run, c.running ? "run" : ""), pill("보류", c.hold, ""), c.err ? pill("오류", c.err, "warn") : "", pill("내 결정", c.decide, c.decide ? "accent" : ""), pill("직접", c.do, ""), pill("AI 처리", c.ai, c.ai ? "good" : ""), pill("참고", c.ref, "")].join("");
+    var pills = [pill("진행", c.run, c.running ? "run" : ""), pill("보류", c.hold, ""), c.err ? pill("오류", c.err, "warn") : "", pill("내 결정", c.decide, c.decide ? "accent" : ""), pill("직접", c.do, ""), pill("AI 처리", c.ai, c.ai ? "good" : ""), pill("참고", c.ref, ""), typeof opsLearnMisPill === "function" ? opsLearnMisPill(e.ids) : ""].join("");
     var head = e.kind === "mission" || e.kind === "arch" ? (e.kind === "arch" ? "🗄 보관한 미션 " : "🎯 미션 ") + "「" + esc(e.name) + "」" : esc(e.icon + " " + e.label);
     var proj = e.cat === "proj" || e.cat === "loose" ? e.groupLabel : e.cat === "course" ? e.groupLabel : "";
     var hub = e.cat === "proj" && typeof isRealProj === "function" && isRealProj(e.group) ? ' <a class="small" href="#work/p/' + esc(encodeURIComponent(e.group)) + '">프로젝트에서 미션 보기 →</a>' : "";
@@ -135,7 +136,7 @@
       : e.kind === "none" ? '<p class="small muted">허브 「## 미션」 어디에도 안 적힌 일이에요 — 오류가 아니라 미션 밖에서 하는 일이에요.</p>' : "";
     return '<section class="ops-mis on" id="ops-mis" aria-label="고른 미션 요약"><div class="ops-mis-h"><p class="ops-mis-hd"><b>' + head + "</b>" + (proj ? ' <span class="small muted">' + esc(proj) + "</span>" : "") + "</p>" +
       '<button type="button" class="btn quiet ops-btn" data-act="opsmisclear">미션 거르기 풀기</button></div>' +
-      '<p class="ops-mis-n" aria-label="' + esc("이 미션 업무 " + c.all + "개 — " + OPSM.tallyText(c)) + '">' + pills + "</p>" + n + opsMisAutoHtml(e, its) +
+      '<p class="ops-mis-n" aria-label="' + esc("이 미션 업무 " + c.all + "개 — " + OPSM.tallyText(c)) + '">' + pills + "</p>" + n + (typeof learnMisFold === "function" ? learnMisFold(e.ids, "ops:" + e.key) : "") + opsMisAutoHtml(e, its) +
       '<p class="small muted">아래 네 칸 · 목록은 이 미션 업무만이에요 — 줄을 누르면 자세히.' + hub + "</p>" + msg + "</section>";
   }
   /* 고른 미션의 자동 진행 — 미션 스위치(서버 미션 id 가 있을 때) · 켠 일 수(미션 전체 기준) · 일별 스위치 */

@@ -402,6 +402,84 @@ await test(11, "강의 미션 — 업무 줄 「강의」 표지 한 번 · 프�
   } finally { await size(1280, 900); await reseed(SEED); }
 });
 
+await test(12, "업무 학습 — 목록 「📒 N」 · 자세히 뜻 · 노트 제목 · 상태 · 모아보기 오늘/이번 주/전체 · 같은 자료 한 번 · 실시간 · 폰 320 · 프로젝트 탭 태스크", async () => {
+  const HUB = "가 프로젝트 큰 방향", kst = (n) => new Date(n + 9 * 3600000).toISOString().slice(0, 10), today = kst(Date.now());
+  const dow = new Date(today + "T00:00:00Z").getUTCDay(), mon = kst(Date.parse(today + "T00:00:00Z") - ((dow + 6) % 7) * 86400000 - 9 * 3600000);
+  const NH = "../notes/#n/" + "d".repeat(10), seed = JSON.parse(JSON.stringify(SEED));
+  seed["ops.board/main"] = JSON.parse(JSON.stringify(BOARD));
+  seed["ops.board/main"].items.push(it("m-ad", "review", { title: "광고 세트 만들기", project: HUB, summary: "가상 광고 자료" }));
+  /* 1차 검수 보완 — 강의만 있는 미션(태스크 없음 · 업무 판 강의 항목만) · 광고 태스크 미션 */
+  seed["proj/p1"].body += "\n## 미션\n### 가상 광고 미션\n- [[T-광고 세트 만들기]]\n### 가상 강의 미션\n[[C-가상 강의 수강·실습 분류|강의 지도]]\n## 로그\n";
+  seed["ops.board/main"].items.push(it("k-crs", "waiting", { title: "강의 · 가상 강의", project: HUB, kind: "course" }));
+  const learn = (extra) => ({ version: 1, updatedAt: Date.now(), items: Object.assign({
+    "k-crs": { noteHref: "../notes/#n/" + "f".repeat(10), noteTitle: "가상 강의 학습 노트", noteDate: "2026-01-05", noteStatus: "existing" },
+    "m-ad": { noteHref: NH, noteTitle: "가상 광고 학습 노트", noteSummary: "가상 요점 — 세트 구조", noteDate: today, noteStatus: "added",
+      words: [{ term: "가상롤백", meaning: "되돌리기", date: today, status: "added" }, { term: "가상캐시", meaning: "임시 저장", date: mon, status: "added" }, { term: "가상예정", meaning: "곧 넣음", date: "", status: "pending" }] },
+    "c-blk": { noteHref: NH, noteTitle: "가상 광고 학습 노트", noteDate: today, noteStatus: "existing", words: [{ term: "가상롤백", meaning: "", date: today, status: "existing" }] },
+    "b-rev": { noteHref: "../notes/#n/" + "e".repeat(10), terms: ["가상 옛말"] }
+  }, extra || {}) });
+  seed["ops.learn/main"] = learn();
+  await reseed(seed);
+  try {
+    await size(1280, 900);
+    await home("#today/ops"); await waitFor(opsReady + ` && document.querySelector('#ops-i-m-ad')`, 10000, "업무 화면");
+    ok(/📒 업무 학습/.test(await txt("#lrn-go")) && (await ev(`document.querySelector('#lrn-go a[href="#today/ops/learn/today"]').textContent`)).replace(/\s/g, "") === "오늘2", "머리 아래 한 줄 — 오늘 넣음 수: " + (await txt("#lrn-go")));
+    ok((await ev(`(document.querySelector('#ops-i-m-ad .lrn-pill') || {}).textContent`)).replace(/\s/g, "") === "📒4" && (await ev(`(document.querySelector('#ops-i-c-blk .lrn-pill') || {}).textContent`)).replace(/\s/g, "") === "📒2", "목록 줄 — 이 일 학습 자료 수");
+    ok(!(await ev(`!!document.querySelector('#ops-i-a-run .lrn-pill')`)), "학습 없는 줄엔 표시 없음");
+    await hop("#today/ops/m-ad"); await waitFor(`document.querySelector('#ops-learn-m-ad')`, 4000, "자세히 학습 칸");
+    const d = await txt("#ops-learn-m-ad");
+    ok(/가상 광고 학습 노트/.test(d) && /가상 요점 — 세트 구조/.test(d) && /되돌리기/.test(d) && /넣음/.test(d) && /넣을 예정/.test(d) && /같은 자료가 붙은 다른 일/.test(d), "자세히 — 노트 제목 · 요점 · 뜻 · 상태 · 다른 일: " + d.slice(0, 200));
+    ok(await ev(`!!document.querySelector('#ops-learn-m-ad a[href="${NH}"]') && !!document.querySelector('#ops-learn-m-ad a[href="../vocab/#list?term=' + encodeURIComponent("가상롤백") + '"]') && !!document.querySelector('#ops-learn-m-ad a[href="#today/ops/c-blk"]')`), "내 노트함 · 단어장 · 다른 일 링크");
+    await click('#lrn-go a[href="#today/ops/learn/today"]'); await waitFor(`document.querySelector('#today-learn')`, 4000, "모아보기");
+    ok((await ev("location.hash")) === "#today/ops/learn/today", "주소 — 오늘");
+    const L1 = await ev(`(() => { const r = document.querySelector('#today-learn'); return { notes: [...r.querySelectorAll('.lrn-day .lrn-n .lrn-t')].map(e => e.textContent), words: [...r.querySelectorAll('.lrn-day .lrn-w .lrn-term')].map(e => e.textContent), cur: r.querySelector('[aria-current="page"]').textContent, rest: (r.querySelector('.lrn-rest') || {}).textContent || "" }; })()`);
+    ok(JSON.stringify(L1.notes) === JSON.stringify(["가상 광고 학습 노트"]) && L1.words.indexOf("가상롤백") >= 0 && L1.words.filter(w => w === "가상롤백").length === 1, "오늘 — 같은 노트 · 낱말은 한 번: " + JSON.stringify(L1));
+    ok(/넣을 예정 1개/.test(L1.rest) && /미확인 2개/.test(L1.rest), "예정 · 미확인은 따로: " + L1.rest);
+    ok(await ev(`!!document.querySelector('#today-learn .lrn-day a[href="#today/ops/m-ad"]') && !!document.querySelector('#today-learn .lrn-day a[href="#today/ops/c-blk"]')`), "연결된 업무 둘");
+    await click('#today-learn a[href="#today/ops/learn/week"]'); await sleep(350);
+    ok((await ev(`[...document.querySelectorAll('#today-learn .lrn-day .lrn-w .lrn-term')].map(e => e.textContent).indexOf("가상캐시") >= 0`)), "이번 주 — 월요일 날짜 자료까지");
+    await click('#today-learn a[href="#today/ops/learn/all"]'); await sleep(350);
+    const all = await txt("#today-learn");
+    ok(/⏳ 넣을 예정/.test(all) && /❔ 날짜 · 상태 미확인/.test(all), "전체 — 예정 · 미확인 칸");
+    /* 종류 고르기 — 낱말만 → 전체로 */
+    const num = (x) => +x.replace(/\D/g, "");
+    const tc = await ev(`[...document.querySelectorAll('#today-learn .lrn-ty')].map(a => a.textContent.replace(/\\s/g, ""))`);
+    ok(tc.length === 3 && /^전체\d+$/.test(tc[0]) && /^📒노트\d+$/.test(tc[1]) && /^🔤낱말\d+$/.test(tc[2]) && num(tc[0]) === num(tc[1]) + num(tc[2]), "종류 칩 — 전체 = 노트 + 낱말: " + JSON.stringify(tc));
+    await click('#today-learn a[href="#today/ops/learn/all/word"]'); await sleep(350);
+    ok((await ev("location.hash")) === "#today/ops/learn/all/word" && (await ev(`document.querySelectorAll('#today-learn .lrn-n').length`)) === 0 && (await ev(`document.querySelectorAll('#today-learn .lrn-w').length`)) === num(tc[2]), "낱말만 — 노트 없음 · 칩 수만큼");
+    await click('#today-learn .lrn-range a[href="#today/ops/learn/all"]'); await sleep(350);
+    ok((await ev("location.hash")) === "#today/ops/learn/all" && (await ev(`document.querySelectorAll('#today-learn .lrn-n').length`)) > 0, "전체로 복귀");
+    /* 실시간 — 맥이 새 낱말을 넣으면 새로고침 없이 */
+    await ev(`(window.__fakeRemoteSet("ops.learn/main", ${JSON.stringify(learn({ "a-run": { words: [{ term: "가상새말", meaning: "방금 넣음", date: today, status: "added" }] } }))}), true)`);
+    await hop("#today/ops/learn/today"); await waitFor(`/가상새말/.test(document.querySelector('#today-learn').textContent)`, 5000, "실시간으로 새 낱말");
+    ok((await ev(`document.querySelector('#today-learn [aria-current="page"]').textContent`)).replace(/\s/g, "") === "오늘3", "칩 수도 바뀜");
+    /* 폰 320 — 가로 넘침 없음 · 누를 곳 44px */
+    await size(320, 700, true); await sleep(400);
+    const ph = await ev(`(() => { const tabs = [...document.querySelectorAll('#today-learn .lrn-tabs a')].map(a => Math.round(a.getBoundingClientRect().height)); const terms = [...document.querySelectorAll('#today-learn .lrn-term')].map(a => Math.round(a.getBoundingClientRect().height)); return { sw: document.documentElement.scrollWidth, iw: innerWidth, tabs, terms }; })()`);
+    ok(ph.sw <= ph.iw && ph.tabs.every(h => h >= 44) && ph.terms.every(h => h >= 44), "폰 320 — 넘침 없음 · 44px: " + JSON.stringify(ph));
+    ok(await ev(`(() => { const t = [...document.querySelectorAll('#today-learn .lrn-tabs a')].map(a => Math.round(a.getBoundingClientRect().top)); return t.length === 3 && t.every(y => y === t[0]); })()`), "기간 칩 셋이 한 줄");
+    await hop("#today/ops"); await sleep(400);
+    ok((await ev(`document.documentElement.scrollWidth <= innerWidth`)) && (await ev(`(() => { const b = document.querySelector('.lrn-gob'), g = document.querySelector('#lrn-go'); return !!b && b.getBoundingClientRect().height >= 44 && g.getBoundingClientRect().height === 0; })()`)), "폰 업무 화면 — 머리 줄 대신 찾기 줄 📒 단추 · 넘침 없음");
+    await size(1280, 900); await sleep(300);
+    /* 프로젝트 탭 — 같은 태스크 줄 「📒 N」 · 펼치면 학습 칸 */
+    await hop("#work/p/" + encodeURIComponent(HUB)); await sleep(600);
+    const row = await ev(`(() => { const r = [...document.querySelectorAll('.tk.tk-c')].filter(e => /광고 세트 만들기/.test(e.querySelector('.tk-t').textContent))[0]; return r ? { pill: (r.querySelector('.tk-h .lrn-pill') || {}).textContent || "", k: r.getAttribute('data-k') } : null; })()`);
+    ok(row && row.pill.replace(/\s/g, "") === "📒4", "프로젝트 탭 태스크 줄 — 📒 4: " + JSON.stringify(row));
+    await ev(`(() => { const r = [...document.querySelectorAll('.tk.tk-c')].filter(e => /광고 세트 만들기/.test(e.querySelector('.tk-t').textContent))[0]; if (!r.classList.contains('open')) r.querySelector('.tk-h').click(); return true; })()`); await sleep(400);
+    ok(/가상 광고 학습 노트/.test(await ev(`(() => { const r = [...document.querySelectorAll('.tk.tk-c')].filter(e => /광고 세트 만들기/.test(e.querySelector('.tk-t').textContent))[0]; return (r.querySelector('.tb-learn') || {}).textContent || ""; })()`)), "태스크 자세히 — 학습 칸");
+    /* 허브 미션 — 미션 머리 📒 · 「학습 자료 자세히」(기본 접힘) · 강의만 있는 미션도 */
+    const mf = await ev(`[...document.querySelectorAll('.lrn-mf')].map(f => ({ head: f.querySelector('.fhead').textContent.replace(/\\s+/g, " "), open: f.querySelector('.fold').classList.contains('open'), body: f.querySelector('.fbody').textContent }))`);
+    ok(mf.length === 2 && mf.every(f => !f.open), "허브 미션 둘 — 학습 자료 자세히 기본 접힘: " + JSON.stringify(mf.map(f => f.head)));
+    ok(mf.some(f => /노트 1 · 낱말 3/.test(f.head) && /가상 광고 학습 노트/.test(f.body)) && mf.some(f => /노트 1/.test(f.head) && /가상 강의 학습 노트/.test(f.body)), "광고 미션 · 강의만 있는 미션 — 수와 같은 본문");
+    ok((await ev(`(() => { const r = [...document.querySelectorAll('.tkm-crs')].filter(e => /가상 강의 미션/.test(e.textContent))[0]; return r ? (r.querySelector('.lrn-pill') || {}).textContent || "" : ""; })()`)).replace(/\s/g, "") === "📒1", "강의만 있는 미션 줄 — 📒 1");
+    /* #today/ops 고른 미션 — 요약에 학습 자료 자세히 */
+    await hop("#today/ops"); await sleep(400);
+    await ev(`(() => { const b = [...document.querySelectorAll('.ops-mis-b')].filter(e => /가상 강의 미션/.test(e.textContent))[0]; b.click(); return true; })()`); await sleep(400);
+    ok(/가상 강의 학습 노트/.test(await ev(`(document.querySelector('#ops-mis .lrn-mf .fbody') || {}).textContent || ""`)) && !(await ev(`document.querySelector('#ops-mis .lrn-mf .fold').classList.contains('open')`)), "고른 미션(강의만) — 학습 자료 자세히 · 접힘");
+    await click('[data-act="opsmisclear"]'); await sleep(200);
+  } finally { await size(1280, 900); await reseed(SEED); }
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => r[1] !== "통과");
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

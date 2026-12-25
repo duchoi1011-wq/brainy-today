@@ -9,6 +9,7 @@
      · 2026-12-25 후속 (동욱 「큰 맥락을 보고 일하고, 학습은 내 노트함과 체화 단어장으로」):
        위에 접는 「🧭 업무별 목표」 개관 — 프로젝트 · 강의 · 독립 일 묶음마다 목표 · 결정 · 지금 단계 · 최근 결과(실제 나온 것만). 누르면 그 일로 거른다.
        자세히에 「📒 이 일 학습」(ops.learn — 내 노트함 · 체화 단어장), 판 · 근거 경로는 접어 둔다.
+       후속(동욱 「단어와 학습장에 넣을 자료들도 미션 태스크에서 자세히 보기랑 보이게 … 이번주 오늘 등」): 학습 칸 · 목록 줄 「📒 N」 · 머리 아래 모아보기 한 줄은 home-ops-learn-view.js.
        보낸 명령: 전송 확인 중(서버 미확인) → 보냄 → 반영(확정은 곧바로 다음 단계) · 거절 · 그 뒤 판이 바뀜. 맥은 5분마다 확인 · 판이 같으면 안 올림 — 늦음 · 맥 소식 없음을 일찍 말하지 않는다.
        다시 보내기는 사람이 누를 때만(자동 재전송 없음).
      · 2026-12-25 후속 2 (Codex 검수 · 동욱 「다방면 일을 단계적으로 다 진행하고 내가 파악」): review = 「준비된 자료」(볼 때 확정 · 고칠 점 — 강요 안 함),
@@ -48,7 +49,7 @@
   }
   function opsFOn() { var F = S.opsF, I = typeof opsMisOn === "function" ? opsMisOn() : null; return F.st !== "all" || F.proj !== "*" || !!F.q || !!I; }
   function opsHref(id) { return "#today/ops" + (id ? "/" + encodeURIComponent(id) : ""); }
-  function opsHashId() { var m = /^#today\/ops\/(?!m\/|skills(?:\/|$))(.+)$/.exec(location.hash || ""); if (!m) return ""; try { return decodeURIComponent(m[1]); } catch (e) { return ""; } }
+  function opsHashId() { var m = /^#today\/ops\/(?!m\/|skills(?:\/|$)|learn(?:\/|$))(.+)$/.exec(location.hash || ""); if (!m) return ""; try { return decodeURIComponent(m[1]); } catch (e) { return ""; } }
   function opsWide() { return !!(window.matchMedia && matchMedia("(min-width: 1000px)").matches); }
   function opsTime(t) { if (!t) return ""; var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function opsConn() {   /* 인터넷 · 실시간 연결(받침의 점) */
@@ -87,6 +88,7 @@
   /* ---------- 업무 화면 ---------- */
   function viewOpsBoard() {
     if (typeof abilOn === "function" && abilOn()) return viewAbil();   /* 🧩 #today/ops/skills — 스킬·에이전트 목록 · 추천 · 후보 관리(home-abil-view.js) */
+    if (typeof learnOn === "function" && learnOn()) return viewOpsLearn();   /* 📒 #today/ops/learn/<today|week|all> — 업무 학습 모아보기(home-ops-learn-view.js) */
     var h = '<div class="td-panel ops" id="today-ops" role="tabpanel" aria-label="업무">';
     h += opsTop();
     var B = S.ops;
@@ -112,6 +114,7 @@
       return '<option value="' + esc(p.name) + '"' + (F.proj === p.name ? " selected" : "") + ">" + esc(p.name || "프로젝트 없음") + " (" + p.n + ")</option>";
     }).join("") + "</select>";
     if (typeof abilGoHtml === "function") h += abilGoHtml(false);
+    if (typeof learnGoBtn === "function") h += learnGoBtn();   /* 📒 폰 — 머리 아래 학습 줄 대신 여기(넓은 화면은 숨김) */
     h += "</div>" + (misSel ? '<div class="ops-misbar">' + misSel + "</div>" : "") + "</div>";
     h += '<p class="small muted ops-n" id="ops-n" role="status">' + opsCountLine(list.length, all.length) + "</p>";
     var listH = '<div class="ops-list" id="ops-list">' + opsListHtml(LB, wide) + "</div>";
@@ -170,6 +173,7 @@
     }
     if (B && B.ok) h += opsDelegateBtn(B, can);
     h += "</span></div>";
+    if (typeof learnGoHtml === "function") h += learnGoHtml();   /* 📒 업무 학습 오늘 · 이번 주 · 전체 — 판이 없어도 늘 한 줄 */
     if (typeof abilGoHtml === "function" && !(B && B.ok && B.items.length)) h += abilGoHtml(true);   /* 🧩 스킬·에이전트로 — 판이 없을 땐 여기 한 줄, 판이 있으면 찾기 줄 오른쪽(폰 첫 화면에 내 결정 줄이 남게) */
     if (B && B.ok && typeof opsScopeNote === "function") h += opsScopeNote(B.items);
     if (B && B.ok) h += opsDelegateHtml(B, now);
@@ -272,7 +276,7 @@
     return '<li class="ops-row' + (open ? " open" : "") + " g-" + OPS.groupOf(x) + " s-" + x.state + " l-" + L.lane + " ls-" + L.sub + '" id="ops-i-' + esc(x.id) + '">' +
       '<a class="ops-head" href="' + opsHref(x.id) + '" data-act="opsopen" data-id="' + esc(x.id) + '" aria-expanded="' + open + '">' +
       opsLanePill(L) + '<span class="ops-tt">' + opsPathHtml(x, ago) + (line2 && !(L.flowLane && flow) ? '<span class="small ops-l2">' + esc(line2) + "</span>" : "") + flow + opsLaneTags(L) + "</span>" +
-      '<span class="ops-rt">' + (x.paused || x.missionPaused ? '<span class="ops-pill t-warn" title="' + esc(OPS.autoOf(x, null).why.join(" · ")) + '">⏸ 자동 끔</span>' : "") + (oc ? '<span class="ops-pill t-' + oc.st.tone + '">' + esc(oc.st.phase === "sending" ? "전송 확인 중" : "보냄") + "</span>" : "") + (newer ? '<span class="ops-pill t-accent">새 판</span>' : "") + '<span class="ops-fx" aria-hidden="true">' + (wide ? "›" : open ? "▴" : "▾") + "</span></span></a>" +
+      '<span class="ops-rt">' + (x.paused || x.missionPaused ? '<span class="ops-pill t-warn" title="' + esc(OPS.autoOf(x, null).why.join(" · ")) + '">⏸ 자동 끔</span>' : "") + (oc ? '<span class="ops-pill t-' + oc.st.tone + '">' + esc(oc.st.phase === "sending" ? "전송 확인 중" : "보냄") + "</span>" : "") + (newer ? '<span class="ops-pill t-accent">새 판</span>' : "") + (typeof opsLearnRowPill === "function" ? opsLearnRowPill(x) : "") + '<span class="ops-fx" aria-hidden="true">' + (wide ? "›" : open ? "▴" : "▾") + "</span></span></a>" +
       (open && !wide ? '<div class="ops-inline">' + opsDetail(x, now) + "</div>" : "") + "</li>";
   }
   /* 자세히 = 쉬운 결재서 (2026-12-25 동욱 「결제서류 형식으로 쉽고 자세하면서도 명확하게」 · 「결재의 맥락과 이유 목적 등이 쉽게 자세히 … 바로 해당 앱으로 넘어갈 수도」)
@@ -565,7 +569,7 @@
     }
     if (x.state !== "accepted") h += opsReviseBox(x, can, stale, busy, now);
     h += opsMsgHtml(x.id) + opsCmdLines(OPS.cmdsFor(opsCmdsAll(), x.id, false), 3, now);
-    h += opsLearnHtml(x);
+    h += typeof opsLearnHtml === "function" ? opsLearnHtml(x) : "";   /* 📒 이 일 학습(home-ops-learn-view.js) */
     h += opsMetaFold(x);
     return h + "</div>";
   }
@@ -605,15 +609,6 @@
     return '<div class="ops-new" role="alert"><p><b>' + esc(head) + '</b> <span class="small muted">판 ' + esc(shown || "-") + " → " + esc(x.rev || "-") + "</span></p>" +
       '<p class="small">' + (mine ? "지금 단계(「" + esc(OPS.STATES[x.state].label) + "」)를 보고 이어 가요 — 그 전엔 확정 · 수정 지시를 잠시 꺼 둬요(쓰던 지시는 그대로 있어요)." : "새 결과를 보고 결정해 주세요 — 그 전엔 확정 · 수정 지시를 잠시 꺼 둬요(쓰던 지시는 그대로 있어요).") + "</p>" +
       '<button type="button" class="btn primary ops-btn" data-act="opsseen" data-id="' + esc(x.id) + '">' + (mine ? "지금 단계 보기" : "새 결과 보기") + "</button></div>";
-  }
-  /* 📒 이 일 학습 — 내 노트함(학습 노트)과 체화 단어장. 이 일 것이 없으면 일반 학습 노트 · 단어장 학습 목록으로 */
-  function opsLearnHtml(x) {
-    var L = OPS.learnFor(S.opsLearn, x.id), h = '<div class="ops-learn"><h4>📒 이 일 학습</h4><div class="ops-learn-r">';
-    h += '<a class="btn ops-btn" href="' + esc(L.note) + '">' + (L.noteOwn ? "📒 이 일 학습 노트" : "📒 내 노트함 (오늘)") + "</a>";
-    if (L.terms.length) h += L.terms.map(function (t) { return '<a class="chip ops-term" href="' + esc(t.href) + '" aria-label="체화 단어장에서 「' + esc(t.t) + '」 보기">' + esc(t.t) + "</a>"; }).join("");
-    else h += '<a class="btn ops-btn" href="' + esc(L.vocab) + '">🧠 체화 단어장 (학습)</a>';
-    h += "</div>" + (L.general ? '<p class="small muted">이 일에 묶인 학습 노트 · 낱말이 아직 없어요 — 일반 학습 노트 · 단어장으로 가요.</p>' : L.terms.length ? '<p class="small muted">낱말을 누르면 체화 단어장에서 그 말을 열어요.</p>' : "") + "</div>";
-    return h;
   }
   /* 판 · 근거 경로 — 결정에 꼭 필요하진 않아 접어 둔다(접혀도 요약 한 줄) */
   function opsMetaFold(x) {

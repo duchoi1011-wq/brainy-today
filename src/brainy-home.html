@@ -562,6 +562,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-budget.js*/
 /*@include home-alerts.js*/
 /*@include home-ops.js*/
+/*@include home-ops-learn.js*/
 /*@include home-ops-lane.js*/
 /*@include home-ops-mission.js*/
 /*@include home-abil.js*/
@@ -763,6 +764,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-ops-view.js*/
 /*@include home-ops-board.js*/
 /*@include home-ops-mis.js*/
+/*@include home-ops-learn-view.js*/
 /*@include home-abil-view.js*/
 /*@include home-backlog-view.js*/
   function checkRows(list, day, w, writing) {
@@ -3720,8 +3722,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     /* 🛰 업무 (home-ops-view.js · 2026-12-25) — 맥 실행기가 올리는 판(읽기만) · 단추가 쓴 명령(새 문서만). 둘 다 서버에서 한 번 읽어야 단추가 켜진다(두 번 보내기 방지) */
     db.doc("ops.board/main").onSnapshot(function (s) { if (!(s.metadata && s.metadata.fromCache)) { S.opsRead = true; S.opsErr = ""; } opsSetBoard(s.exists ? s.data() : null); softRender(); }, function (e) { S.opsErr = (e && e.code) || "연결 확인"; fail(e); });
     db.collection("ops.cmd").orderBy("at", "desc").limit(60).onSnapshot(function (q) { S.opsCmds = OPS.cmdNorm(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); if (!(q.metadata && q.metadata.fromCache)) S.opsCmdRead = true; softRender(); }, fail);
-    /* 📒 업무별 학습(ops.learn/main · 읽기만 · 2026-12-25) — 같은 한 번 받기 · 실시간에 실려 오므로 따로 부르지 않는다. 못 읽어도 업무 화면은 그대로(일반 학습 노트 · 단어장) */
-    db.doc("ops.learn/main").onSnapshot(function (s) { opsSetLearn(s.exists ? s.data() : null); if (opsIsActive()) softRender(); }, function () { S.opsLearn = null; });
+    /* 📒 업무별 학습(ops.learn/main · 읽기만 · 2026-12-25) — 같은 한 번 받기 · 실시간에 실려 오므로 따로 부르지 않는다. 못 읽어도 업무 화면은 그대로(일반 학습 노트 · 단어장)
+       업무 · 프로젝트 탭(태스크 · 미션의 📒) 둘 다에 보이므로 바뀌면 늘 다시 그린다. 실패는 업무와 따로(S.opsErr 안 건드림) */
+    db.doc("ops.learn/main").onSnapshot(function (s) { S.opsLearnErr = ""; opsSetLearn(s.exists ? s.data() : null); softRender(); }, function (e) { S.opsLearn = null; S.opsLearnErr = (e && e.code) || "연결 확인"; softRender(); });
     /* 🧩 스킬·에이전트 (home-abil-view.js · 2026-12-25) — 맥이 올린 이름표 목록(읽기만) · 내 관리 기록(서버에서 한 번 읽은 뒤에만 쓴다 · 쓰는 중엔 결과가 정함) */
     db.doc("ops.abil/main").onSnapshot(abilCatSnap, function (e) { S.abCatErr = (e && e.code) || "연결 확인"; fail(e); });
     db.doc("marks/abil").onSnapshot(abilMgSnap, function (e) { S.abMgErr = (e && e.code) || "연결 확인"; fail(e); });

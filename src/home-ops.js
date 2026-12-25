@@ -26,6 +26,10 @@
        security · direction 만 「내 결정」 · human 은 직접 할 일 · wait 는 조건 대기(참고자료) · ready 는 내부에서 진행할 수 있는 일 · done 은 끝난 일. 웹은 읽어 보여 줄 뿐 대기를 다시 시작하거나 승인 명령을 보내지 않는다.
      ops.learn/main = { version: 1, updatedAt: ms, items: { <항목 id>: { noteHref: "../notes/#n/<소문자 16진 10자>", terms: ["말"] } } }   — 읽기만.
        없거나 틀리면 일반 학습 노트(../notes/#today) · 체화 단어장 학습 목록(../vocab/#list?area=learn)으로. 이걸 못 읽어도 업무는 그대로 돈다.
+     2026-12-25 칸 더함(동욱 「자동으로 일진행할때 단어와 학습장에 넣을 자료들도 미션 태스크에서 자세히 보기랑 보이게 … 이번주 오늘 등 진행해서 넣음 자료를 보기좋게」) — 모두 선택, 없으면 옛 판 그대로:
+       항목에 noteTitle(제목) · noteSummary(학습 요점) · noteDate("YYYY-MM-DD" 한국 날짜 · 실제 최초 등록일, 모르면 "") · noteStatus(added|existing|pending|unknown)
+       · words: [{ term, meaning(짧은 뜻), date(같은 꼴), status(같은 넷) }]. added = 업무 학습이 실제 넣은 근거가 있는 것 · existing = 전부터 있던 것 · pending = 넣을 것 · unknown = 미확인(틀린 값도 여기로).
+       웹은 날짜를 업무 시각으로 짐작하지 않는다(받은 날짜만) — 모아보기 · 합치기는 home-ops-learn.js OPLN.
    맥 실행기 리듬: 명령 확인 5분마다 · 전체 다시 셈 30분마다 · 판이 같으면 올리지 않음 — 그래서 updatedAt 은 「마지막으로 바뀐 때」지 「살아 있음」이 아니다.
      확정(accept)이 받아들여지면(ack ok) 같은 판 안에서 rev 가 오르고 다음 단계(waiting · ready · running · review · blocked …)로 바로 간다 — accepted 에 머문다고 기대하지 않는다.
    「확정(accept)」은 결과 자료를 맞다고 정하는 것뿐 — 발송 · 집행 · 태스크 완료가 아니다.
@@ -82,7 +86,7 @@
   var RUN_STALE = 20 * 60 * 1000;     /* 「만드는 중」인데 판이 이만큼 그대로면 「맥 소식 없음」(AI 한 번 최대 5분 + 확인 5분 + 여유) */
   var STALE_BOARD = RUN_STALE;        /* 옛 이름 */
   var LIM = { title: 200, project: 80, step: 300, reason: 600, summary: 500, text: 60000, rev: 64, msg: 400, note: 2000,
-    goal: 300, why: 400, next: 300, flowWhy: 200, flowNext: 240, flowNeed: 80, flowNeeds: 6, srcLabel: 40, srcPath: 200, srcN: 5, term: 40, terms: 12, prepN: 5, prepStep: 160, prepSum: 160 };
+    goal: 300, why: 400, next: 300, flowWhy: 200, flowNext: 240, flowNeed: 80, flowNeeds: 6, srcLabel: 40, srcPath: 200, srcN: 5, term: 40, terms: 24, noteTitle: 120, noteSummary: 400, meaning: 160, prepN: 5, prepStep: 160, prepSum: 160 };
 
   function str(v, n) { return typeof v === "string" ? (n && v.length > n ? v.slice(0, n) : v) : typeof v === "number" && isFinite(v) ? String(v) : ""; }
   function line(v, n) { return str(v, n * 2).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); }
@@ -559,29 +563,53 @@
   }
 
   /* ---------- 학습 — 이 일의 학습 노트 · 체화 단어장 낱말 (ops.learn/main · 읽기만) ---------- */
+  var LEARN_ST = { added: 1, existing: 1, pending: 1, unknown: 1 };
+  var DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  /* 날짜 — 「YYYY-MM-DD」 꼴이고 달력에 있는 날만(2026-02-30 같은 것은 "") */
+  function learnDay(v) {
+    var m = typeof v === "string" ? DAY_RE.exec(v.trim()) : null; if (!m) return "";
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? m[0] : "";
+  }
+  function learnSt(v) { return typeof v === "string" && LEARN_ST[v] === 1 ? v : "unknown"; }
+  function wordKey(t) { return String(t).normalize ? String(t).normalize("NFC").toLowerCase() : String(t).toLowerCase(); }
+  /* → { ok, updatedAt, legacy(새 칸이 하나도 없는 옛 판), items: { id: { note, noteTitle, noteSummary, noteDate, noteStatus, old, words: [{ t, meaning, date, status }], terms: [낱말] } } }
+     words 는 새 words 먼저, 그다음 옛 terms 중 아직 없는 말(뜻 · 날짜 없음 · 미확인). 같은 말(대소문자 · 유니코드 꼴 무시)은 한 번만. terms 는 그 낱말 글 목록(옛 쓰임) */
   function learnNorm(doc) {
-    var out = { ok: false, updatedAt: 0, items: {} };
+    var out = { ok: false, updatedAt: 0, legacy: true, items: {} };
     try {
       if (!doc || typeof doc !== "object" || doc.version !== 1 || !doc.items || typeof doc.items !== "object" || Array.isArray(doc.items)) return out;
       out.ok = true; out.updatedAt = ms(doc.updatedAt);
       Object.keys(doc.items).forEach(function (id) {
         var v = doc.items[id];
         if (!ITEM_RE.test(id) || !v || typeof v !== "object") return;
-        var note = typeof v.noteHref === "string" && NOTE_RE.test(v.noteHref) ? v.noteHref : "", terms = [], seen = {};
-        (Array.isArray(v.terms) ? v.terms : []).forEach(function (t) {
-          var w = line(t, LIM.term); if (!w || seen[w] || terms.length >= LIM.terms) return; seen[w] = 1; terms.push(w);
-        });
-        if (note || terms.length) out.items[id] = { note: note, terms: terms };
+        var old = !("noteTitle" in v || "noteSummary" in v || "noteDate" in v || "noteStatus" in v || "words" in v);
+        if (!old) out.legacy = false;
+        var note = typeof v.noteHref === "string" && NOTE_RE.test(v.noteHref) ? v.noteHref : "", words = [], seen = {};
+        var add = function (t, w) {
+          var term = line(t, LIM.term), k = term && wordKey(term); if (!term || seen[k] || words.length >= LIM.terms) return; seen[k] = 1;
+          words.push({ t: term, meaning: w ? line(w.meaning, LIM.meaning) : "", date: w ? learnDay(w.date) : "", status: w ? learnSt(w.status) : "unknown" });
+        };
+        (Array.isArray(v.words) ? v.words : []).forEach(function (w) { if (w && typeof w === "object") add(w.term, w); });
+        (Array.isArray(v.terms) ? v.terms : []).forEach(function (t) { add(t, null); });
+        var title = line(v.noteTitle, LIM.noteTitle);
+        if (!note && !title && !words.length) return;
+        out.items[id] = { note: note, noteTitle: title, noteSummary: line(v.noteSummary, LIM.noteSummary), noteDate: learnDay(v.noteDate), noteStatus: learnSt(v.noteStatus), old: old,
+          words: words, terms: words.map(function (w) { return w.t; }) };
       });
-    } catch (e) { return { ok: false, updatedAt: 0, items: {} }; }
+    } catch (e) { return { ok: false, updatedAt: 0, legacy: true, items: {} }; }
     return out;
   }
   function vocabHref(term) { return "../vocab/#list?term=" + encodeURIComponent(term); }
-  /* → { note: 주소, noteOwn: 이 일 노트인지, terms: [{ t, href }], general: 이 일 것이 없어 일반으로 보냄 } */
+  /* → { note: 주소, noteOwn: 이 일 노트인지, hasNote(제목만 있어도), noteTitle · noteSummary · noteDate · noteStatus, old(옛 판 항목),
+         terms: [{ t, href }], words: [{ t, meaning, date, status, href }], n(노트 1 + 낱말 수), added(넣음 수), general: 이 일 것이 없어 일반으로 보냄 } */
   function learnFor(L, id) {
     var v = L && L.ok && L.items && Object.prototype.hasOwnProperty.call(L.items, id) ? L.items[id] : null;
-    return { note: v && v.note ? v.note : LEARN_GENERAL.note, noteOwn: !!(v && v.note),
-      terms: v ? v.terms.map(function (t) { return { t: t, href: vocabHref(t) }; }) : [], vocab: LEARN_GENERAL.vocab, general: !v };
+    var words = v ? v.words.map(function (w) { return { t: w.t, meaning: w.meaning, date: w.date, status: w.status, href: vocabHref(w.t) }; }) : [], hasNote = !!(v && (v.note || v.noteTitle));
+    return { note: v && v.note ? v.note : LEARN_GENERAL.note, noteOwn: !!(v && v.note), hasNote: hasNote,
+      noteTitle: v ? v.noteTitle : "", noteSummary: v ? v.noteSummary : "", noteDate: v ? v.noteDate : "", noteStatus: v && hasNote ? v.noteStatus : "", old: !!(v && v.old),
+      terms: words.map(function (w) { return { t: w.t, href: w.href }; }), words: words, n: (hasNote ? 1 : 0) + words.length,
+      added: (hasNote && v.noteStatus === "added" ? 1 : 0) + words.filter(function (w) { return w.status === "added"; }).length, vocab: LEARN_GENERAL.vocab, general: !v };
   }
 
   var api = {
@@ -591,7 +619,7 @@
     safeHref: safeHref, norm: norm, sort: sort, groupOf: groupOf, counts: counts, projects: projects, filter: filter, fresh: fresh, ago: ago,
     cmdId: cmdId, cmdNorm: cmdNorm, cmdState: cmdState, itemOf: itemOf, cmdsFor: cmdsFor, openCmd: openCmd, usedRev: usedRev, can: can, newCmd: newCmd, glance: glance,
     sameCmd: sameCmd, outCmd: outCmd, outMerge: outMerge, outSync: outSync, outFor: outFor, afterPut: afterPut, afterRead: afterRead, draftOld: draftOld, draftSent: draftSent,
-    goalText: goalText, catOf: catOf, prepList: prepList, laneCounts: laneCounts, decideText: decideText, isResult: isResult, overview: overview, learnNorm: learnNorm, learnFor: learnFor, vocabHref: vocabHref
+    goalText: goalText, catOf: catOf, prepList: prepList, laneCounts: laneCounts, decideText: decideText, isResult: isResult, overview: overview, learnNorm: learnNorm, learnFor: learnFor, vocabHref: vocabHref, learnDay: learnDay, wordKey: wordKey
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.OPS = api;
