@@ -296,6 +296,44 @@ t("10 검수 보완 — 새 판 허브 수(맞을 때만) · 옛 결산 미션 �
   ok(!/나머지는 위/.test(src5) && /나머지는 「미션」 고르기에서/.test(src5), "위치 중립 말 " + I5.list.length);
 });
 
+t("11 다른 프로젝트 미션을 바로 누름 — 프로젝트 거르기만 전체로 · 같은 프로젝트는 그대로 · 같은 이름 미션", () => {
+  const R = rig(), I = R.V.opsMisIdx(), k1 = I.of["t-a1"].key, k2 = I.of["t-a3"].key, kb = I.of["t-b1"].key;
+  const proj = (v) => R.V.opsChange({ getAttribute: (k) => (k === "data-opsp" ? "1" : null), value: v });
+  proj("가 프로젝트");
+  R.V.opsAct("opsmis", R.el({ "data-v": k1 }));
+  ok(R.S.opsF.proj === "가 프로젝트" && R.S.opsF.mis === k1, "같은 프로젝트 미션 — 프로젝트 거르기 유지");
+  eq(rows(R.V.viewOpsBoard()), ["t-a1"], "같은 프로젝트 미션 목록(프로젝트 거르기는 원래 값 그대로 — 짧은 이름 「가」 t-a2 는 예전처럼 빠짐)");
+  R.V.opsChange({ getAttribute: (k) => (k === "data-opsm" ? "1" : null), value: k2 });
+  ok(R.S.opsF.proj === "가 프로젝트" && R.S.opsF.mis === k2, "같은 프로젝트 안 다른 미션 고르기 — 유지");
+  R.V.opsAct("opsmisclear", R.el({}));
+  ok(R.S.opsF.proj === "가 프로젝트" && !R.S.opsF.mis && R.loc.hash === "#today/ops", "미션 풀기 — 프로젝트 거르기는 그대로");
+  /* 위 미션 바로가기에서 나 프로젝트 「1단계」(같은 이름) — 예전엔 proj=가 가 남아 목록 0개 */
+  R.V.opsAct("opsmis", R.el({ "data-v": kb }));
+  ok(R.S.opsF.proj === "*" && R.S.opsF.mis === kb, "다른 프로젝트 미션 — 프로젝트 거르기만 전체로 " + JSON.stringify(R.S.opsF));
+  const h = R.V.viewOpsBoard();
+  eq(rows(h), ["t-b1"], "그 미션 업무가 보임");
+  ok(h.indexOf('value="' + kb + '" selected') > 0, "미션 고르기 상자에 그 미션이 골라짐");
+  ok(/허브에 적힌 이 미션 태스크 1개 중 업무 판에 1개/.test(h) && /나 프로젝트/.test(h), "요약도 그 미션");
+  const sv = JSON.parse(R.LS["brainy-ops-f"]);
+  ok(sv.proj === "*" && sv.mis === kb && R.loc.hash === "#today/ops/m/" + kb, "저장값 · 주소 " + JSON.stringify(sv) + " " + R.loc.hash);
+  ok(!R.log.length, "명령 없음");
+  /* 자동 진행 설정의 미션 단추(서버 미션 열쇠)도 같은 규칙 */
+  const d = DOC({ caps: ["delegate", "itemPause", "missionPause"] });
+  d.items.forEach(x => { x.missionId = ""; x.missionRev = ""; x.mission = ""; });
+  Object.assign(d.items[0], { missionId: "m-1", missionRev: "mr1", mission: "1단계" });
+  Object.assign(d.items[5], { missionId: "m-2", missionRev: "mr1", mission: "1단계" });
+  const R2 = rig({ doc: d });
+  R2.V.opsChange({ getAttribute: (k) => (k === "data-opsp" ? "1" : null), value: "가 프로젝트" });
+  let h2 = R2.V.viewOpsBoard();
+  ok(/data-act="opsmis" data-v="mid\/m-2"/.test(h2), "설정 칸에 다른 프로젝트 미션 단추");
+  R2.V.opsAct("opsmis", R2.el({ "data-v": "mid/m-2" }));
+  h2 = R2.V.viewOpsBoard();
+  ok(R2.S.opsF.proj === "*" && R2.S.opsF.mis === "mid/m-2", "설정 칸 — 프로젝트 거르기 전체로");
+  eq(rows(h2), ["t-b1"], "설정 칸 — 그 미션 업무");
+  R2.V.opsAct("opsmis", R2.el({ "data-v": "mid/m-1" }));
+  ok(R2.S.opsF.proj === "*" && R2.S.opsF.mis === "mid/m-1", "전체일 땐 그대로 전체");
+});
+
 (async () => {
   for (const [name, fn] of AQ) { try { await fn(); pass++; console.log("✓ " + name); } catch (e) { fail++; console.log("✗ " + name + "\n   " + e.message); } }
   console.log(`\n${pass}/${pass + fail} 통과`);

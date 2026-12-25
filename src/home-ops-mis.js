@@ -53,10 +53,14 @@
   /* 주소가 미션 바로가기면 #today/ops 로(그 뒤 새로고침에서 풀린 미션이 다시 걸리지 않게) */
   function opsMisHashOff() { if (!opsMisHashKey()) return; opsMisHashSet("#today/ops"); }
   function opsMisHashSet(h) { if (location.hash === h) return; try { history.replaceState(null, "", location.pathname + location.search + h); lastHash = location.hash; S.opsJumped = location.hash; } catch (e) {} }
-  /* 미션 고르기 — 거르기만 바꾼다(명령 없음). 상태 칸은 전체로(그 미션 일을 다 보게), 찾는 말은 그대로 */
+  /* 미션 고르기 — 거르기만 바꾼다(명령 없음). 상태 칸은 전체로(그 미션 일을 다 보게), 찾는 말은 그대로.
+     고른 미션 업무가 지금 프로젝트 거르기에 하나도 없으면(위 바로가기 · 자동 진행 설정에서 다른 프로젝트 미션을 누름) 프로젝트 거르기만 전체로 */
   function opsMisPick(k) {
     S.opsMisMsg = "";
-    S.opsF.mis = k && OPSM.splitKey(k) ? k : ""; S.opsF.st = "all"; opsFSave();
+    S.opsF.mis = k && OPSM.splitKey(k) ? k : ""; S.opsF.st = "all";
+    var I = S.opsF.mis && S.opsF.proj !== "*" && S.ops ? opsMisIdx() : null, e = I && I.ready ? I.byKey[S.opsF.mis] : null;
+    if (e && !e.ids.some(function (id) { var x = OPS.itemOf(S.ops, id); return x && (x.project || "") === S.opsF.proj; })) S.opsF.proj = "*";
+    opsFSave();
     if (!opsWide()) S.opsOpen = "";   /* 폰 — 연 줄을 닫고 그 미션 목록부터(넓은 화면은 오른쪽 칸 그대로) */
     var cur = location.hash || "";
     if (S.opsF.mis && (cur === "#today/ops" || opsMisHashKey())) opsMisHashSet(opsMisHref(S.opsF.mis));
