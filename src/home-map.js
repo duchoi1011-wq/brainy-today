@@ -713,11 +713,17 @@
   function adBlock(t) { var id = pwAd(t); return id && NX.adLocked(id, softRender) ? "lock" : ""; }
   /* 지금 할 한 가지에서 뺄 일 — 끝 · 보류(새 상태 기준) · C · D · 안 열린 광고 과 · 오늘 체크한 줄. 오늘 계획 · 올린 아침 계획 줄도 이것으로 거른다 */
   function nxSkip(t, pd) { var st = stLive(t), p = prioOf(t); return st === "done" || st === "hold" || p === "C" || p === "D" || !!(pd || planDoneMap())[t.key] || !!adBlock(t); }
+  /* 오늘 추천(home-day.js dayRecs)과 같은 dayWaitOf 로 업무판 「조건 대기」인 일을 지금 한 걸음 후보에서만 뺀다 — 대기만 건너뛰고 바로 다음 가능한 일을 권한다.
+     home-day.js 가 없는 환경(분리 시험)이면 옛 동작. 이미 담은 오늘 계획 · 아침 제안 줄과 직접 지정 · 우선순위 · 저장값은 건드리지 않는다. 시험: tests/home/day-wait.cjs */
+  function nxWait(t) {
+    if (typeof dayWaitOf !== "function") return "";
+    try { return dayWaitOf(t, S.ops, Date.now(), function (raw) { var p = projOf(raw); return p ? p.name : ""; }) || ""; } catch (e) { return ""; }
+  }
   function nxHome() {
     if (!S.main) return null;
     if (!S.prioReady && !Object.keys((S.prio && S.prio.p) || {}).length) return null;
     pwLoad();
-    var pd = planDoneMap(), base = tasksAll().filter(function (t) { return stLive(t) !== "done"; }).sort(tSort);
+    var pd = planDoneMap(), base = tasksAll().filter(function (t) { return stLive(t) !== "done" && !nxWait(t); }).sort(tSort);
     /* 중요도는 표시 · 정렬과 같은 prioOf(직접 › 자동). 같은 A · B 칸 안에서는 직접 정한 일이 자동보다 먼저(NX 칸 안 순서는 그대로 유지) */
     var rs = NX.rank(base.map(function (t, i) { var st = stLive(t), p = prioOf(t), nn = nextOf(t); return { key: t.key, t: t, st: st, prio: p, due: t.due, next: (nn && nn.tx) || "", proj: t.proj, today: !!pd[t.key], block: st !== "hold" && p !== "C" && p !== "D" ? adBlock(t) : "", ord: i }; }), { today: TODAY });
     rs.forEach(function (x, i) { x.i = i; x.man = (x.tier === 3 || x.tier === 4) && !prioManual(x.it.t) ? 1 : 0; });

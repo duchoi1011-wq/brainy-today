@@ -214,12 +214,12 @@
     };
     var flowRoute = function () {
       if (!F) return false;
-      var k = F.kind, prac = practice(x) && st === "review";
+      var k = F.kind, prac = practice(x) && st === "review";   /* ready 는 맥이 내부에서 준비하는 중 — 실습이어도 직접 칸(do:learn)이 아니라 AI 준비 · 실습은 human 일 때만 직접 */
       if (k === "security" || k === "direction") { flowSet("decide", k, FLOW_KIND[k] + " — 동욱만 정할 것"); if (!r.picks.length) r.picks = [F.why || FLOW_KIND[k]]; return true; }
       if (k === "wait") return flowSet("ref", "wait", "조건 대기 — 지금은 할 일 없음");
       if (st === "blocked") return k === "human" ? flowSet("do", "ext", "외부 단계 보류 — 직접") : false;
       if (k === "human") return prac ? flowSet("do", "learn", "실습 — 직접 해 보는 일") : flowSet("do", "hand", "사람 몫 — 직접 할 일");
-      if (k === "ready") return prac ? false : st === "review" ? flowSet("ai", "prep", "AI 준비 — 내부에서 진행 가능(승인 · 완료 아님)") : flowSet("ai", "can", "내부에서 진행할 수 있는 일");
+      if (k === "ready") return st === "review" ? flowSet("ai", "prep", "AI 준비 — 내부에서 진행 가능(승인 · 완료 아님)") : flowSet("ai", "can", "내부에서 진행할 수 있는 일");
       if (k === "done") return st === "review" ? flowSet("ai", "prep", "끝난 일로 표시됨 — 확정 전 자료(승인 · 완료 아님)") : false;
       return false;
     };

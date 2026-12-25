@@ -5,9 +5,11 @@
    2 옛 동작 — flow 없음 · 대기 아님(사람 몫 · 내부 진행) · 판 없음 · 못 읽은 판 · 오래된 판 · 대기여도 오류 · 처리 중 · 확정됨은 추천에 그대로
    3 분명하지 않으면 안 미룸 — 다른 프로젝트 같은 이름 · 같은 태스크로 읽히는 항목 중 하나라도 대기가 아님 · 강의 · 프로젝트 점검 항목은 태스크가 아님
    4 홈 프로젝트 이름으로도 같음 · 둘 다 프로젝트 없음도 같음 · 보류 일은 두 사유가 같이 · 판은 읽기만(얼려 둔 판에서도 돎)
+   5 지금 한 걸음(home-map.js nxHome) — 같은 dayWaitOf 로 대기만 건너뛰고 바로 다음 가능한 일을 권함 · 오늘 추천과 같은 일을 뺌 · dayWaitOf 없는 환경은 옛 동작 · 우선순위 · 직접 지정 순서 · 오늘 체크 그대로
    돌리기: node tests/home/day-wait.cjs */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
+const MAP_JS = fs.readFileSync(path.join(__dirname, "..", "..", "src", "home-map.js"), "utf8"), NX = require(path.join(__dirname, "..", "..", "src", "next-one.js"));
 const DAY_JS = fs.readFileSync(path.join(__dirname, "..", "..", "src", "home-day.js"), "utf8");
 let pass = 0, fail = 0;
 function t(name, fn) { try { fn(); pass++; console.log("✓ " + name); } catch (e) { fail++; console.log("✗ " + name + "\n   " + e.message); } }
@@ -48,6 +50,7 @@ function run(tasks, ops, o) {
   const R = vm.runInContext("dayRecs()", ctx);
   return { list: R.list.map((r) => r.t.key), back: R.back, skipped: R.skipped.map((s) => s.key + "|" + s.why), raw: R };
 }
+const deepFreeze = (o) => { Object.freeze(o); Object.keys(o).forEach((k) => { if (o[k] && typeof o[k] === "object") deepFreeze(o[k]); }); return o; };
 const T = [tk("가 일"), tk("나 일"), tk("다 일")];
 
 t("1 미룸 — 분명한 조건 대기만, 사유와 함께 「추천에서 뺀 일」", () => {
@@ -101,6 +104,82 @@ t("4 홈 프로젝트 이름으로도 같음 · 프로젝트 없음끼리 · 보
   const deep = (o) => { Object.freeze(o); Object.keys(o).forEach((k) => { if (o[k] && typeof o[k] === "object") deep(o[k]); }); return o; };
   eq(run(T, deep(BOARD([it("a", "가 일", "waiting", W())]))).back, 1, "얼린 판에서도 돎 — 판을 고치지 않음");
   ok(!/\bS\.ops\s*=[^=]|\bops\.(?:cmd|learn)\b/.test(fnSrc(DAY_JS, "dayWaitOf")), "판에 쓰기 · 명령 보내기 없음");
+});
+
+/* nxHome — 실제 next-one.js(NX) · home-map.js nxWait/nxHome · home-day.js dayWaitOf 를 가짜 앱 도구와 함께 돈다. withDay=false 면 dayWaitOf 가 없는 분리 환경 */
+function runNx(tasks, ops, o) {
+  o = o || {};
+  const ctx = {
+    S: { main: {}, ops, prioReady: true, prio: { p: {} } }, TODAY: "2026-12-25", NX, Date: { now: () => NOW },
+    tkey: (s) => String(s || "").replace(/^T-/, "").replace(/\s+/g, " ").trim(), pwLoad: () => {}, planDoneMap: () => o.pd || {},
+    tasksAll: () => tasks, stLive: (x) => (x.hold ? "hold" : "todo"), tSort: (a, b) => a.ord - b.ord,
+    prioOf: (x) => (o.prio && o.prio[x.key]) || "A", prioManual: (x) => !!(o.man && o.man[x.key]), prioAuto: () => ({ why: [] }), topTier: () => 0,
+    nextOf: () => null, adBlock: () => "", projOf: (raw) => (o.home && o.home[raw] ? { name: o.home[raw] } : null)
+  };
+  vm.createContext(ctx);
+  const src = [o.withDay === false ? "" : ["var DAY_WAIT_FRESH = 12 * 60 * 60 * 1000, DAY_WAIT_STATE = { review: 1, ready: 1, waiting: 1, blocked: 1 };", fnSrc(DAY_JS, "dayWaitOf")].join("\n"), fnSrc(MAP_JS, "nxWait"), fnSrc(MAP_JS, "nxHome")].join("\n");
+  vm.runInContext(src, ctx);
+  const r = vm.runInContext("nxHome()", ctx);
+  return r && r.it ? r.it.t.key : null;
+}
+const NT = [tk("가 일", { ord: 0 }), tk("나 일", { ord: 1 }), tk("다 일", { ord: 2 })];
+
+t("5 지금 한 걸음 — 대기만 건너뛰고 바로 다음 가능한 일 · 오늘 추천과 같은 규칙", () => {
+  const board = BOARD([it("a", "가 일", "waiting", W())]);
+  eq(runNx(NT, null), "가 일", "판 없음 = 옛 동작(맨 앞 일)");
+  eq(runNx(NT, board), "나 일", "맨 앞 일이 선행 대기면 건너뛰고 다음 가능한 일");
+  eq(runNx(NT, BOARD([it("a", "가 일", "waiting", W()), it("b", "나 일", "ready", W())])), "다 일", "둘 다 대기면 그다음");
+  eq(runNx(NT, BOARD(NT.map((x, i) => it("w" + i, x.title, "waiting", W())))), null, "모두 대기면 추천 없음(대기를 억지로 권하지 않음)");
+  eq(runNx(NT, BOARD([it("a", "가 일", "waiting", W())], { updatedAt: NOW - 13 * H })), "가 일", "오래된 판은 옛 동작");
+  eq(runNx(NT, Object.assign(BOARD([it("a", "가 일", "waiting", W())]), { ok: false })), "가 일", "못 읽은 판은 옛 동작");
+  eq(runNx(NT, BOARD([it("a", "가 일", "waiting", W(), { project: "다른 프로젝트" })])), "가 일", "프로젝트가 달라 분명하지 않으면 안 건너뜀");
+  eq(runNx(NT, BOARD([it("a", "가 일", "review", { kind: "human", why: "로그인" })])), "가 일", "사람 몫 · 내부 진행은 건너뛰지 않음");
+  eq(runNx(NT, BOARD([it("a", "가 일", "waiting", W())]), { home: { "원본 가": "홈 가" } }), "나 일", "홈 프로젝트 이름 변환(projOf)을 넘김");
+  eq(runNx([tk("가 일", { ord: 0, raw: "다른 표기", proj: "홈 가" }), NT[1]], BOARD([it("a", "가 일", "waiting", W())]), { home: { "원본 가": "홈 가" } }), "나 일", "원래 이름이 달라도 홈 프로젝트 이름이 같으면 건너뜀");
+  eq(runNx([tk("가 일", { ord: 0, raw: "다른 표기", proj: "홈 가" }), NT[1]], BOARD([it("a", "가 일", "waiting", W())])), "가 일", "홈 이름을 모르면 분명하지 않아 옛 동작");
+  eq(runNx(NT, deepFreeze(BOARD([it("a", "가 일", "waiting", W())]))), "나 일", "얼린 판에서도 돎 — 판을 고치지 않음");
+});
+
+t("5-1 dayWaitOf 없는 분리 환경은 옛 동작 · 우선순위 · 직접 지정 · 오늘 체크 · 보류는 그대로", () => {
+  const board = BOARD([it("a", "가 일", "waiting", W())]);
+  eq(runNx(NT, board, { withDay: false }), "가 일", "dayWaitOf 없으면 던지지 않고 옛 동작");
+  eq(runNx(NT, board, { prio: { "나 일": "B" } }), "다 일", "A 가 B 보다 먼저 — 대기 일을 빼고 남은 A 가 먼저");
+  eq(runNx(NT, BOARD([it("a", "가 일", "waiting", W())]), { prio: { "다 일": "C", "나 일": "C" } }), null, "C 는 대기가 아니어도 안 권함 · 대기는 안 권함");
+  eq(runNx([NT[0], tk("나 일", { ord: 1, hold: true }), NT[2]], board), "다 일", "보류는 옛대로 건너뜀");
+  eq(runNx(NT, board, { pd: { "나 일": 1 } }), "다 일", "오늘 체크한 일은 옛대로 건너뜀");
+  /* 수동 지정(prioManual)도 대기 일은 권하지 않는다 — 대기가 풀리면(판이 바뀌면) 그대로 돌아옴 */
+  eq(runNx(NT, board, { man: { "가 일": 1 } }), "나 일", "직접 정한 일이어도 선행 대기면 지금은 건너뜀");
+  eq(runNx(NT, BOARD([it("a", "가 일", "ready", { kind: "ready", why: "x" })]), { man: { "가 일": 1 } }), "가 일", "대기가 풀리면 직접 정한 일이 그대로 돌아옴");
+});
+
+/* stepNow — 이미 담은 오늘 계획 줄도 선행 대기인 동안은 지금 한 걸음으로 안 권하고 다음 가능한 줄을 권함. 계획 배열 원본은 그대로 */
+const HT_JS = fs.readFileSync(path.join(__dirname, "..", "..", "src", "home-today.js"), "utf8");
+function runStep(plan, tasks, ops, o) {
+  o = o || {};
+  const byKey = {}; tasks.forEach((x) => { byKey[x.key] = x; });
+  const ctx = {
+    S: { morning: null }, TODAY: "2026-12-25", liveOf: () => ({ plan }), planDoneMap: () => ({}), nxHome: () => null,
+    taskByName: (n) => byKey[String(n || "").replace(/^T-/, "")] || null, nxSkip: (x) => !!x.hold, Date: { now: () => NOW },
+    tkey: (x) => String(x || "").replace(/^T-/, "").replace(/\s+/g, " ").trim()
+  };
+  ctx.OPS = ops;
+  vm.createContext(ctx);
+  vm.runInContext(["var DAY_WAIT_FRESH = 12 * 60 * 60 * 1000, DAY_WAIT_STATE = { review: 1, ready: 1, waiting: 1, blocked: 1 };", fnSrc(DAY_JS, "dayWaitOf"), 'function nxWait(x) { return dayWaitOf(x, OPS, Date.now(), function () { return ""; }) || ""; }', fnSrc(HT_JS, "stepNow")].join("\n"), ctx);
+  return vm.runInContext("stepNow(null)", ctx);
+}
+t("6 지금 한 걸음(stepNow) — 이미 담은 계획 줄도 대기인 동안 건너뛰고 다음 가능한 줄 · 계획 원본 유지", () => {
+  const mk = () => [{ text: "가 일", task: "가 일" }, { text: "나 일", task: "나 일" }, { text: "직접 쓴 일" }];
+  const board = BOARD([it("a", "가 일", "waiting", W())]);
+  const plan = mk(), before = JSON.stringify(plan);
+  eq(runStep(plan, T, board).text, "나 일", "맨 앞 계획 줄이 대기면 다음 가능한 줄");
+  eq(JSON.stringify(plan), before, "오늘 계획 배열 원본 그대로");
+  eq(runStep(mk(), T, null).text, "가 일", "판 없음 = 옛 동작");
+  eq(runStep(mk(), T, BOARD([it("a", "가 일", "waiting", W())], { updatedAt: NOW - 13 * H })).text, "가 일", "오래된 판은 옛 동작");
+  eq(runStep(mk(), T, BOARD([it("a", "가 일", "waiting", W()), it("b", "나 일", "ready", W())])).text, "직접 쓴 일", "둘 다 대기면 태스크 없는 직접 쓴 줄");
+  const all = runStep([{ text: "가 일", task: "가 일" }], T, board);
+  ok(all.all && /선행 대기/.test(all.text), "모두 대기면 안내에 선행 대기도 — " + all.text);
+  eq(runStep(mk(), T, deepFreeze(BOARD([it("a", "가 일", "waiting", W())]))).text, "나 일", "얼린 판에서도 돎");
+  eq(runStep(mk(), T, BOARD([it("a", "가 일", "review", { kind: "human", why: "x" })])).text, "가 일", "사람 몫은 건너뛰지 않음");
 });
 
 console.log("\n" + pass + "/" + (pass + fail) + " 통과"); process.exit(fail ? 1 : 0);

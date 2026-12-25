@@ -161,16 +161,16 @@
      그다음 지금 할 한 가지(home-map.js nxHome — A · B › 진행 프로젝트의 다음 일), 근거가 없으면 예전 순서(아직 안 올린 아침 제안 › 어젯밤 브리핑).
      오늘 계획을 다 끝냈으면 「이어서」로 지금 할 한 가지를 보인다 */
   /* 2026-12-18 검수 ①: 오늘 계획 · 아침 제안 줄이 이어진 태스크(줄의 task)가 끝 · 보류 · C · D · 안 열린 광고 과 · 오늘 이미 체크한 일이면 그 줄은 건너뛴다
-     (보류 A 가 계획에 남아 할 수 있는 B 보다 먼저 뜨던 것). 상태는 새로 올라온 쪽(stLive). 이어진 태스크가 없는 줄(직접 쓴 일)은 그대로 — 계획 목록 자체는 안 바꾼다 */
+     (보류 A 가 계획에 남아 할 수 있는 B 보다 먼저 뜨던 것). 상태는 새로 올라온 쪽(stLive). 이어진 태스크가 없는 줄(직접 쓴 일)은 그대로 — 계획 목록 자체는 안 바꾼다. 업무판 선행 대기(nxWait)인 줄도 대기인 동안만 건너뛴다 */
   function stepNow(m) {
     var lv = liveOf(), mo = S.morning && S.morning.date === TODAY ? S.morning : null, nx, pd = planDoneMap();
-    var live = function (x) { var t = x && x.task ? taskByName(x.task) : null; return !t || !nxSkip(t, pd); };
+    var live = function (x) { var t = x && x.task ? taskByName(x.task) : null; return !t || (!nxSkip(t, pd) && (typeof nxWait !== 'function' || !nxWait(t))); };
     if (lv && (lv.plan || []).length) {
       var left = lv.plan.filter(function (x) { return !x.done; }), px = left.filter(live)[0];
       if (px) return { text: px.text, task: px.task, from: "오늘 계획" };
       nx = nxHome();
       if (nx) return { nx: nx, text: nx.it.t.title, from: (left.length ? "오늘 계획 남은 줄은 뒤로 둔 일 · " : "오늘 계획 끝 · 이어서 ") + nx.label };
-      return left.length ? { text: "오늘 계획에 남은 일은 지금 뒤로 둔 일이에요 — 보류 · C · D 이거나 아직 안 열린 과", all: true, from: "오늘 계획" } : { text: "오늘 계획을 다 끝냈어요", all: true, from: "오늘 계획" };
+      return left.length ? { text: "오늘 계획에 남은 일은 지금 뒤로 둔 일이에요 — 보류 · C · D · 선행 대기이거나 아직 안 열린 과", all: true, from: "오늘 계획" } : { text: "오늘 계획을 다 끝냈어요", all: true, from: "오늘 계획" };
     }
     var fin = mo && mo.status === "올림" && mo.final && mo.final.length ? mo.final.filter(live)[0] : null;
     if (fin) return { text: fin.what || "", task: fin.task, from: "아침 제안" };

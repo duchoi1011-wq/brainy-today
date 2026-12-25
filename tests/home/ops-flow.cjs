@@ -44,6 +44,18 @@ t("1 받기 — 맞는 꼴은 읽고 자르고, 틀린 꼴은 null, 판 읽기�
   eq(OPS.filter(b.items, { q: "선행 나" }).map((x) => x.id), ["a"], "선행 이름도 찾기에 걸림");
 });
 
+t("2-1 실습 — ready 는 맥이 내부에서 준비하는 중이라 실습이어도 직접 칸이 아님, human 일 때만 직접", () => {
+  const pr = (st, kind, x) => at(Object.assign(raw("p" + st + kind, st, { title: "가상 실습 과제", kind: "course" }), { flow: F(kind) }, x || {}));
+  eq(pr("review", "ready"), "ai:prep", "실습 + review + ready = AI 준비(do:learn 아님)");
+  eq(pr("ready", "ready"), "ai:can", "실습 + 시작 대기 + ready = 내부 진행");
+  eq(pr("waiting", "ready"), "ai:can", "실습 + 기다림 + ready = 내부 진행");
+  eq(at(raw("pt", "review", { title: "가상 복습 정리", flow: F("ready") })), "ai:prep", "제목이 실습 꼴이어도 ready 는 AI 준비");
+  eq(at(raw("ps", "review", { step: "CH3 따라 하기", flow: F("ready") })), "ai:prep", "단계가 실습 꼴이어도 ready 는 AI 준비");
+  eq(pr("review", "human"), "do:learn", "실습은 human 일 때만 직접 해 보는 일");
+  eq(at(raw("pn", "review", { title: "가상 복습 정리" })), "do:learn", "flow 없는 실습은 옛 동작 그대로(do:learn)");
+  eq(at(raw("pn2", "review", { title: "가상 일반 일", flow: F("ready") })), "ai:prep", "실습 아닌 ready 는 그대로");
+});
+
 t("2 칸 — 보안 · 방향만 내 결정, 나머지는 결정으로 올리지 않음", () => {
   const e = (kind, st) => at(Object.assign(raw(kind + st, st), { flow: F(kind) }));
   eq(e("security", "review"), "decide:security", "보안"); eq(e("direction", "review"), "decide:direction", "방향");
