@@ -12,7 +12,8 @@
    18 사진 자리 재생 · 세 크기 · 작은 창(사진 본체 · ▶ = 그 자리 · ⤢ 중간 · ⛶ 전체 · ↩ 사진 자리 · 🔍 정지 사진 — 같은 iframe 그대로 · 다시 그리기 · 화면 밖 스크롤 · 다른 화면 = 작은 창 · 끌기 · 화살표 · 하단 탭 · 아래 고정 단추 안 가림 ·
       줄(운동 목록 · 오늘 ★) ▶ = 줄 아래 · 장면 칸 200px · 카메라 시범 사진 · 끝 3초 전부터(같은 영상 길이만) · 👤 YouTube 내 계정(켜기 · 끄기 · 다시 틀기 · 공식 로그인 · 계정 전환 · 원본 · 로그아웃 방법) · 320)
    17 같은 동작 · 타깃 비교(타깃 칩 · 방법 차이 · 출처 따로 — 채널 · 영상 id 먼저 · 「(글)」은 보이는 이름만 · 키 그대로 · 기준 먼저) · 영상 안 목차(같은 영상 id 를 모든 운동에서 시간 순서로 · 숨김 빼고)
-   SHOT=폴더 를 주면 13 · 14 · 15 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
+   19 전완 운동 자세 고르기 목록(세부 부위 전완 + 위키 전완근 운동일 때만 — 설정 없이 첫 화면 목록 · 한 줄 · 이름 = 그 자세 하나만 · 앞뒤 · 목록 복귀 · 다른 칸은 그 화면에서만 · 다른 운동 그대로 · 320/1280)
+   SHOT=폴더 를 주면 13 · 14 · 15 · 19 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -1343,6 +1344,110 @@ await test(18, "사진 자리 재생 · 세 크기 · 작은 창 — 사진 본�
   ok(await ev(`(() => { const b = document.querySelector('#psplay [data-ppacct]'); return document.getElementById('psplay').classList.contains('mini') && b.getBoundingClientRect().width === 0; })()`), "작은 창엔 👤 없음");
   await ev(`document.querySelector('#psplay .pp-x').click(), localStorage.removeItem("ps.ytlogin"), true`); await sleep(300);
   ok(!Object.keys(await fdb()).some(k => /yt|play|video|영상|ppmini/i.test(k)), "재생이 서버에 뭔가 저장함");
+  ok(await ev(`window.__gum`) === 0, "카메라를 열려고 함");
+});
+await test(19, "전완 운동 자세 고르기 목록(위키 전완근 운동만 · 설정 없음) — 첫 화면 목록(사진 · 이름 · ▶ 시점 · ⤢ 한 줄 · ★ 상태만) · 내 기록은 목록 뒤 · 개요 접기 · 이름 = 그 자세 하나만 · 앞뒤 · 목록 복귀 · 다른 칸은 그 화면에서만 · 다른 운동 그대로 · 320/390/1280 넘침 0", async () => {
+  await size(390, 844);
+  const E = encodeURIComponent("런지"), FH = (ex, f) => "#ex/" + encodeURIComponent(ex) + "/f/" + encodeURIComponent(f);
+  const shot = async n => { if (!process.env.SHOT) return; await ev(`(() => { const t = document.getElementById('toast'); if (t) t.hidden = true; return true; })()`); const r = await P.send("Page.captureScreenshot", { format: "png" }); (await import("node:fs")).writeFileSync(join(process.env.SHOT, n + ".png"), Buffer.from(r.data, "base64")); };
+  const asFa = (sub, file, tl) => ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb")), x = d["ps.data/main"].data.ex.find(e => e.name === "런지"); x.sub = ${JSON.stringify(sub)}; x.file = ${JSON.stringify(file)}; if (${JSON.stringify(tl || "")}) { x.tldr0 = x.tldr; x.tldr = ${JSON.stringify(tl || "")}; } else if (x.tldr0) { x.tldr = x.tldr0; delete x.tldr0; } localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
+  await go("#ex/" + E, { fresh: true });
+  /* 1) 전완(세부 부위) + 위키 「전완근 운동」 둘 다여야 목록 — 하나만 맞으면 예전 카드 */
+  for (const [sub, file] of [["전완", "런지"], ["", "전완근 운동"]]) {
+    await asFa(sub, file); await ev(`localStorage.setItem("ps.extab", '"form"'), true`); await go("#ex/" + E);
+    ok(await ev(`document.querySelectorAll('.forms .form').length === 3 && !document.querySelector('.fprow')`), `조건 하나만(${sub || "-"} · ${file}) = 카드 그대로`);
+  }
+  await asFa("전완", "전완근 운동", "꾸민 긴 개요 — 손목과 아래팔을 쓰는 운동이에요. 손목을 굽히고 펴는 근육과 그립 힘을 함께 키워요. 처음엔 가벼운 무게로 시작해서 반동 없이 천천히 움직이는 걸 먼저 익혀요."); await ev(`localStorage.setItem("ps.extab", '"doc"'), true`);
+  /* 2) 아무 설정 없이 열면 곧바로 목록(저장된 칸이 달라도) · 큰 카드 없음 · 켜기 단추 없음 · 서버에 아무것도 안 씀 */
+  const before = JSON.stringify(await fdb());
+  await go("#ex/" + E);
+  let r = await ev(`(() => { const R = [...document.querySelectorAll('.fpick .fprow')]; const rec = document.querySelector('.fp-rec'), list = document.querySelector('.fpick');
+    return { tab: (document.querySelector('[data-extab].on') || {}).dataset.extab, cards: document.querySelectorAll('.form').length, tg: document.querySelectorAll('[data-flist]').length, stars: document.querySelectorAll('.fprow [data-ffav]').length,
+      rows: R.map(x => { const q = s => x.querySelector(s), t = q('.pp-rthumb, a.ex img, .noimg').getBoundingClientRect(), n = q('.ex h3').getBoundingClientRect(), b = [...x.querySelectorAll('.side [data-psplay]')].map(z => z.getBoundingClientRect()), rb = x.getBoundingClientRect();
+        const mid = z => (z.top + z.bottom) / 2; return { f: x.dataset.fpf, href: q('a.ex').getAttribute('href'), h: rb.height, bottom: rb.bottom, line: mid(n) >= t.top && mid(n) <= t.bottom && b.every(z => mid(z) >= t.top - 1 && mid(z) <= t.bottom + 1) && t.right <= n.left + 1 && b.every(z => z.left >= n.right - 1),
+          play: [...x.querySelectorAll('.side [data-psplay]')].map(z => z.dataset.mode + ":" + z.textContent.trim()), nw: n.width }; }),
+      recAfter: !!rec && !!list && !!(list.compareDocumentPosition(rec) & Node.DOCUMENT_POSITION_FOLLOWING), ih: innerHeight, ls: localStorage.getItem("ps.extab") }; })()`);
+  ok(r.tab === "form" && r.cards === 0 && r.rows.length === 3 && !r.tg, "첫 화면 = 목록 · 켜기 단추 없음 " + JSON.stringify(r).slice(0, 260));
+  ok(r.rows.every(x => x.bottom <= r.ih), "폰 첫 화면에 종목 3개 다 보임 " + JSON.stringify(r.rows.map(x => x.bottom)) + "/" + r.ih);
+  ok(r.rows.every(x => x.line && x.h <= 84 && x.nw >= 120) && !r.stars, "사진 · 이름 · ▶ ⤢ 한 줄(390) · 줄에 ☆ 단추 없음 " + JSON.stringify(r.rows));
+  ok(r.recAfter && r.ls === '"doc"', "내 기록은 목록 뒤 · 전역 ps.extab 그대로 " + r.recAfter + r.ls);
+  const r0 = r.rows.find(x => x.f === "맨 아래 자세"), rw = r.rows.find(x => x.f === "걷는 런지");
+  ok(r0 && r0.href === FH("런지", "맨 아래 자세") && JSON.stringify(r0.play) === JSON.stringify(["inline:▶ 1:05", "big:⤢"]), "줄 = ▶ 시점 · ⤢ " + JSON.stringify(r0));
+  ok(rw && rw.play.length === 0, "영상 주소를 모르는 자세는 ▶ 없음 " + JSON.stringify(rw));
+  ok(JSON.stringify(await fdb()) === before, "열기만으론 서버 쓰기 0 · flist 없음");
+  await shot("19-list-390");
+  /* 3) 긴 개요는 접어 둠 → 더 보기 */
+  r = await ev(`(() => { const p = document.getElementById('fp-tl'), b = document.querySelector('[data-unclamp]'); return { c: p && p.classList.contains('clamp'), x: b && b.getAttribute('aria-expanded') }; })()`);
+  {
+    ok(r.c === true && r.x === "false", "개요 접힘 " + JSON.stringify(r));
+    await ev(`document.querySelector('[data-unclamp]').click(), true`);
+    ok(await ev(`!document.getElementById('fp-tl').classList.contains('clamp') && document.querySelector('[data-unclamp]').getAttribute('aria-expanded') === "true"`), "더 보기 → 펼침");
+  }
+  /* 4) ▶ = 그 줄 아래 */
+  await ev(`document.querySelector('.fprow[data-fpf="맨 아래 자세"] .side [data-mode="inline"]').click(), true`); await sleep(350);
+  r = await ev(`(() => { const f = document.querySelector('#psplay iframe'); return { src: f && f.src, slot: !!document.querySelector('.fprow[data-fpf="맨 아래 자세"] + .pp-rowslot') }; })()`);
+  ok(r.src && /lunge000001/.test(r.src) && /start=65/.test(r.src) && r.slot, "줄 ▶ = 그 줄 아래 그 시점 " + JSON.stringify(r));
+  await ev(`document.querySelector('#psplay .pp-mx, #psplay .pp-x').click(), true`); await sleep(300);
+  /* 5) 이름 → 그 자세 하나만 · 몇 번째 · 앞뒤 · ☆ 는 여기서 */
+  await ev(`document.querySelector('.fprow[data-fpf="맨 아래 자세"] a.ex').click(), true`); await sleep(400);
+  r = await ev(`(() => ({ hash: decodeURIComponent(location.hash), cards: [...document.querySelectorAll('.form')].map(x => x.id), scenes: document.querySelectorAll('.fp-one .scenes figure').length,
+    cam: (document.querySelector('.fp-one a[href^="#cam/x/"]') || {}).getAttribute ? document.querySelector('.fp-one a[href^="#cam/x/"]').getAttribute('href') : "",
+    hide: (document.querySelector('.fp-one [data-hide]') || {}).dataset ? document.querySelector('.fp-one [data-hide]').dataset.hide : "", star: document.querySelector('.fp-one [data-ffav]').dataset.ffav,
+    back: (document.querySelector('a.btn[href="#ex/' + encodeURIComponent("런지") + '"]') || {}).textContent, pos: (document.querySelector('.card h3 .num') || {}).textContent,
+    nav: [...document.querySelectorAll('.fp-nav a')].map(a => decodeURIComponent(a.getAttribute('href'))), y: scrollY, tabs: document.querySelectorAll('[data-extab]').length }))()`);
+  ok(r.hash === "#ex/런지/f/맨 아래 자세" && r.cards.length === 1 && r.scenes === 4 && r.cam === "#cam/x/" + encodeURIComponent("런지") + "/" + encodeURIComponent("맨 아래 자세")
+    && r.hide === "f:런지|맨 아래 자세" && r.star === "런지|맨 아래 자세" && /자세 목록 · 3/.test(r.back || "") && r.pos === "1/3" && r.tabs === 0 && r.y === 0, "자세 하나만 " + JSON.stringify(r));
+  ok(JSON.stringify(r.nav) === JSON.stringify(["#ex/런지/f/백 런지"]), "다음 자세(첫 자세는 이전 없음) " + JSON.stringify(r.nav));
+  ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), "자세 하나 가로 넘침 390");
+  await shot("19-one-390");
+  await ev(`document.querySelectorAll('.fp-nav a')[0].click(), true`); await sleep(300);
+  ok(await ev(`document.querySelectorAll('.form').length === 1 && !!document.getElementById('f-' + WT.hid("런지|백 런지"))`), "다음 자세 · 앞뒤 표시");
+  await ev(`document.querySelector('.fp-one [data-ffav]').click(), true`); await sleep(400);
+  let pf = ((await fdb())["ps.pref/main"] || {}).data || {};
+  ok((pf.ffav || []).includes("런지|백 런지") && !("flist" in pf), "☆ = 자세 하나 화면에서 ffav " + JSON.stringify(pf));
+  /* 6) 목록으로 → 그 줄 보임 · ★ 는 이름 밑 상태만 · 맨 위 */
+  await ev(`document.querySelector('.fp-nav + .btns a').click(), true`); await sleep(400);
+  r = await ev(`(() => { const x = document.querySelector('.fprow[data-fpf="백 런지"]'), b = x.getBoundingClientRect(); return { rows: document.querySelectorAll('.fprow').length, vis: b.top >= 0 && b.bottom <= innerHeight, st: /★ 내 자세/.test(x.querySelector('.ex p').textContent), first: document.querySelector('.fprow').dataset.fpf, btn: document.querySelectorAll('.fprow [data-ffav]').length }; })()`);
+  ok(r.rows === 3 && r.vis && r.st && r.first === "백 런지" && !r.btn, "목록 복귀 · 그 줄 보임 · ★ 상태만 " + JSON.stringify(r));
+  /* 7) 다른 칸은 이 화면에서만 — 전역 ps.extab 그대로 · 자세 하나를 다녀오면 다시 목록부터 · 운동 사전에서 다시 들어와도 목록부터 */
+  await ev(`document.querySelector('[data-extab="vid"]').click(), true`); await sleep(200);
+  ok(await ev(`document.querySelector('[data-extab].on').dataset.extab === "vid" && !!document.querySelector('.vlist') && !document.querySelector('.fprow') && localStorage.getItem("ps.extab") === '"doc"'`), "영상 정리 칸(이 화면에서만 · ps.extab 그대로)");
+  await ev(`document.querySelector('.fp-rec') && true`);
+  await ev(`[...document.querySelectorAll('.vlinks a')].find(a => /백 런지/.test(a.textContent)).click(), true`); await sleep(300);
+  ok(await ev(`document.querySelectorAll('.form').length === 1 && decodeURIComponent(location.hash) === "#ex/런지/f/백 런지"`), "영상 정리 → 자세 하나");
+  await ev(`document.querySelector('.fp-nav + .btns a').click(), true`); await sleep(300);
+  ok(await ev(`document.querySelector('[data-extab].on').dataset.extab === "form" && document.querySelectorAll('.fprow').length === 3`), "자세 하나 다녀오면 다시 목록부터");
+  await ev(`document.querySelector('[data-extab="doc"]').click(), true`); await sleep(200);
+  ok(await ev(`document.querySelector('[data-extab].on').dataset.extab === "doc" && !document.querySelector('.fprow')`), "정리 칸");
+  await ev(`localStorage.setItem("ps.exview", '"all"'), true`); await go("#ex"); await ev(`[...document.querySelectorAll('a.ex')].find(a => /런지/.test(a.textContent)).click(), true`); await sleep(300);
+  ok(await ev(`decodeURIComponent(location.hash) === "#ex/런지" && document.querySelector('[data-extab].on').dataset.extab === "form" && document.querySelectorAll('.fprow').length === 3`), "운동 사전에서 다시 들어와도 자세 목록부터");
+  /* 8) 숨기기 · 다시 보이기 그대로 */
+  await ev(`document.querySelector('.fprow[data-fpf="백 런지"] a.ex').click(), true`); await sleep(300);
+  await ev(`document.querySelector('.fp-one [data-hide]').click(), true`); await sleep(400);
+  pf = ((await fdb())["ps.pref/main"] || {}).data || {};
+  ok((pf.hidden || []).includes("f:런지|백 런지") && await ev(`/숨겼어요/.test(document.querySelector('main').textContent) && !!document.querySelector('[data-unhide="f:런지|백 런지"]')`), "숨긴 자세 안내 " + JSON.stringify(pf.hidden));
+  await ev(`document.querySelector('[data-unhide="f:런지|백 런지"]').click(), true`); await sleep(400);
+  ok(await ev(`document.querySelectorAll('.form').length === 1`), "다시 보이기 → 그 자세");
+  /* 9) 다른 운동은 그대로(카드 · 칸은 예전처럼 전역에 저장) */
+  await ev(`localStorage.setItem("ps.extab", '"vid"'), true`); await go("#ex/" + encodeURIComponent("덤벨 로우"));
+  await ev(`document.querySelector('[data-extab="form"]').click(), true`); await sleep(150);
+  ok(await ev(`document.querySelectorAll('.forms .form').length === 2 && !document.querySelector('.fprow') && localStorage.getItem("ps.extab") === '"form"'`), "다른 운동은 카드 그대로 · 칸은 전역 저장 그대로");
+  await go(FH("덤벨 로우", "원암 로우"));
+  ok(await ev(`document.querySelectorAll('.form').length === 2 && !!document.querySelector('.form.focus')`), "다른 운동 /f/ 는 예전처럼 카드 전부 + 표시");
+  /* 10) 넘침 — 320 · 1280 */
+  for (const [w, h] of [[320, 640], [1280, 800]]) {
+    await size(w, h); await go("#ex/" + E);
+    r = await ev(`(() => { const o = [...document.querySelectorAll('.fprow *')].filter(x => { const b = x.getBoundingClientRect(); return b.width && (b.right > innerWidth + 0.5 || b.left < -0.5); }).length;
+      const t = [...document.querySelectorAll('.fprow .side [data-psplay]')].map(b => b.getBoundingClientRect()).filter(b => b.width < 44 || b.height < 44).length;
+      const n = [...document.querySelectorAll('.fprow .ex h3')].map(x => x.getBoundingClientRect().width);
+      return { sw: document.documentElement.scrollWidth, iw: innerWidth, o, t, nmin: Math.min(...n) }; })()`);
+    ok(r.sw <= r.iw && !r.o && !r.t && r.nmin >= 76, `목록 ${w} 넘침 · 단추 44 · 이름 폭 ` + JSON.stringify(r));
+    await shot("19-list-" + w);
+    await go(FH("런지", "맨 아래 자세"));
+    ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `자세 하나 ${w} 넘침`);
+  }
+  await size(390, 844);
+  await asFa("", "런지");   // 다른 시험을 위해 꾸민 자료 원래대로
   ok(await ev(`window.__gum`) === 0, "카메라를 열려고 함");
 });
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {

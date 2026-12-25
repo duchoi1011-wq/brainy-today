@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "30634b62f0"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit"], only: {"px.edit": {app: "pose"}}};</script>
-<script src="../shim.js?v=30634b62f0"></script>
+<script>window.BRAINY_VERSION = "af4ea852fd"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit"], only: {"px.edit": {app: "pose"}}};</script>
+<script src="../shim.js?v=af4ea852fd"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1091,6 +1091,15 @@ details.sec[open] summary::after{content:"－"}
 .exs .ex img,.exs .ex .noimg{width:56px;height:56px}
 .exs .exrow .side{flex-direction:row;padding-top:0;align-self:center}
 .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* 자세 고르기 목록(전완 운동) · 자세 하나 보기 */
+.fpick .ex h3{word-break:keep-all;overflow-wrap:anywhere}
+.fpick .ex p{margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:340px){.exs.fpick .exrow .pp-rthumb{margin-right:6px}.exs.fpick .exrow .pp-rthumb img,.exs.fpick .exrow .pp-rthumb .noimg,.exs.fpick .ex img,.exs.fpick .ex .noimg{width:44px;height:44px}.exs.fpick .ex{grid-template-columns:44px 1fr;gap:8px}}   /* 320 — 사진을 줄여 이름 폭을 지킴 */
+.fp-tl{margin-bottom:0}.fp-tl.clamp{-webkit-line-clamp:2}
+.fp-more{font:inherit;font-size:14px;background:none;border:0;color:var(--accent);padding:0;min-height:44px;cursor:pointer}
+.forms.one{grid-template-columns:minmax(0,1fr)}
+.forms.one .form.wide{grid-column:auto}
+.fp-nav{margin-top:12px}
 .vlist{display:flex;flex-direction:column;gap:8px}
 .vcard{display:flex;align-items:flex-start;gap:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 4px 8px 8px;min-height:72px}
 .vcard.short{border-style:dashed}
@@ -4037,18 +4046,54 @@ const formPill = (f, st) => { const t = String((f && f["타깃"]) || "").trim();
 function renderEx(name, focus){   // focus = 자세 이름 (#ex/<운동>/f/<자세>) — 자세 칸을 열고 그 카드로
   const e = exOf(name);
   if (!e) return `<section class="card"><p class="empty">${loaded ? "그 운동을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#ex">← 운동 사전</a></div></section>`;
-  const OPEN = s => s === "한눈에" || /^자세 순서/.test(s), fs = vforms(e), hf = (e.forms || []).filter(f => hidF(e.name, f["이름"])), tab = focus ? "form" : extab(e);
+  const OPEN = s => s === "한눈에" || /^자세 순서/.test(s), fs = vforms(e), hf = (e.forms || []).filter(f => hidF(e.name, f["이름"])), pick = fpickOn(e);
+  if (pick && focus) return fpDetail(e, focus, fs);   // 전완 운동 — 고른 자세 하나만
+  const tab = focus ? "form" : pick ? (FP_TAB && FP_TAB.n === e.name ? FP_TAB.t : "form") : extab(e), tl = e.tldr || "";   // 전완 운동은 이 화면에서 다른 칸을 고르기 전까지 늘 「자세」 칸(목록)부터
   return `<section class="card"><div class="row"><p class="small" style="margin:0"><a href="#ex">← 운동 사전</a></p><span class="sp"></span>
       <button type="button" class="hidbtn" data-hide="e:${esc(e.name)}">${hidE(e.name) ? "숨겨 둔 운동" : "숨기기"}</button></div><h3 style="font-size:20px;margin-top:4px">${esc(e.name)} <span class="pill" style="font-size:12px;vertical-align:middle">${esc(partLab(e))}</span></h3>
-    ${hidE(e.name) ? `<p class="small muted" style="margin-top:4px">숨겨 둔 운동이에요. <button type="button" class="btn sm" data-unhide="e:${esc(e.name)}">↺ 다시 보이기</button></p>` : ""}<p class="muted" style="margin-top:6px">${inline(e.tldr || "")}</p></section>
-    ${myRecCard(e)}
+    ${hidE(e.name) ? `<p class="small muted" style="margin-top:4px">숨겨 둔 운동이에요. <button type="button" class="btn sm" data-unhide="e:${esc(e.name)}">↺ 다시 보이기</button></p>` : ""}${pick && tl.length > 60 ? `<p class="muted clamp fp-tl" id="fp-tl" style="margin-top:6px">${inline(tl)}</p><button type="button" class="fp-more" data-unclamp aria-controls="fp-tl" aria-expanded="false">더 보기</button>` : `<p class="muted" style="margin-top:6px">${inline(tl)}</p>`}</section>
+    ${pick ? "" : myRecCard(e)}
     ${exTabs(e, fs, tab)}
-    ${tab === "vid" ? vidList(e) : tab === "form" ? `<section class="card"><h2>자세 · 기준 각도 ${e.measure ? `<span style="font-weight:400;letter-spacing:0">— ${esc(e.measure)}</span>` : ""}</h2><p class="small muted" style="margin:-4px 0 10px">자세 카드의 ☆ 를 누르면 「★ 내 자세」에 모여요.</p>${fs.filter((f, i) => tgroup(e, f) && fs.findIndex(x => tgName(x) === tgName(f)) === i).map(f => tcmpHtml(e, f, "ex")).join("")}<div class="forms">${fs.map((f, i) => [f, i]).sort((a, b) => (isFF(e.name, b[0]["이름"]) - isFF(e.name, a[0]["이름"])) || a[1] - b[1]).map(x => formCard(e, x[0])).join("")}</div>${gaugeSec(e, fs)}${!fs.length ? `<p class="small muted">자세를 다 숨겼어요.</p>` : ""}
+    ${tab === "vid" ? vidList(e) : tab === "form" && pick ? fpList(e, fs, hf) : tab === "form" ? `<section class="card"><h2>자세 · 기준 각도 ${e.measure ? `<span style="font-weight:400;letter-spacing:0">— ${esc(e.measure)}</span>` : ""}</h2><p class="small muted" style="margin:-4px 0 10px">자세 카드의 ☆ 를 누르면 「★ 내 자세」에 모여요.</p>${fs.filter((f, i) => tgroup(e, f) && fs.findIndex(x => tgName(x) === tgName(f)) === i).map(f => tcmpHtml(e, f, "ex")).join("")}<div class="forms">${fs.map((f, i) => [f, i]).sort((a, b) => (isFF(e.name, b[0]["이름"]) - isFF(e.name, a[0]["이름"])) || a[1] - b[1]).map(x => formCard(e, x[0])).join("")}</div>${gaugeSec(e, fs)}${!fs.length ? `<p class="small muted">자세를 다 숨겼어요.</p>` : ""}
       <p class="small muted" style="margin-top:10px">몸 모양은 시범 영상의 그 장면에서 잰 각도를 말로 바꾼 거예요(숫자는 「숫자로 보기」). 카메라는 무릎 · 몸통 · 팔꿈치를 보고, 나머지는 스스로 챙겨요.</p></section>
     ${hiddenCard(hf.map(f => ["f:" + e.name + "|" + f["이름"], f["이름"]]), "숨긴 자세")}` : `
     ${exInfoCard(e)}<section class="card md">${(e.sec || []).map(s => `<details class="sec"${OPEN(s[0]) ? " open" : ""}><summary>${esc(s[0])}</summary>${md(s[1])}</details>`).join("")}
       <p class="small muted" style="margin-top:10px">정본: 볼트 위키 「신체/${esc(e.file)}」 · 갱신 ${esc(e.updated || "—")}</p></section>`}
+    ${pick ? myRecCard(e, true) : ""}
     ${WT.slot("ex-" + WT.hid(e.name), talkCfg("ex", e))}`;
+}
+/* ── 자세 고르기 목록 (2026-12-25).
+   전완 운동(세부 부위 전완 · 위키 「전완근 운동」)만 「자세」 칸이 큰 카드 대신 운동 사전 같은 작은 줄(사진 · 이름 · ▶ 시점 · ⤢) — 이름을 누르면 #ex/<운동>/f/<자세> 에 그 자세 카드 하나만(장면 · 설명 · 카메라 · ☆ · 숨기기 그대로),
+   「← 자세 목록」 · 앞뒤 자세. 설정 · 서버 쓰기 없음 — 자세 · 사진 · 시간은 위키 그대로. ★ 는 줄에서 이름 밑 상태만(사전처럼), 켜고 끄기는 자세 하나 화면에서 ── */
+const fpickOn = e => !!e && e.sub === "전완" && e.file === "전완근 운동";
+let FP_TAB = null;   // {n, t} 목록 화면에서 이번에 고른 칸 — 자세 하나 · 다른 화면을 거치면 지워 다시 들어오면 늘 목록부터 (전역 ps.extab 는 안 건드림)
+let FP_BACK = null;   // 자세 하나를 보고 목록으로 돌아올 때 그 줄을 보이게 {ex, form}
+const fpOrder = (e, fs) => fs.map((f, i) => [f, i]).sort((a, b) => (isFF(e.name, b[0]["이름"]) - isFF(e.name, a[0]["이름"])) || a[1] - b[1]).map(x => x[0]);   // 카드 칸과 같은 순서(★ 먼저)
+function fpRow(e, f){
+  const n = fnm(f), S = scenesOf(f), im = imgOf(f["사진"]) || S.map(x => imgOf(x.img)).find(Boolean) || "", ff = isFF(e.name, f["이름"]), V = ppRow("fpick", e, f);
+  const t = String(f["타깃"] || "").trim(), sub = [t ? "타깃 " + t : String(f["형"] || ""), S.length > 1 ? `장면 ${S.length}` : ""].filter(Boolean).join(" · ");
+  return `<div class="exrow fprow" data-fpf="${esc(f["이름"])}"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="ex item" href="${formHref(e, f)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<div><h3>${esc(n)}</h3>${sub || ff ? `<p class="small muted">${esc(sub)}${ff ? `${sub ? " · " : ""}<span style="color:var(--near)">★ 내 자세</span>` : ""}</p>` : ""}</div></a>
+    ${V.btns ? `<div class="side">${V.btns}</div>` : ""}</div>${V.slot}`;
+}
+function fpList(e, fs, hf){
+  return `<section class="card exs fpick"><h2 style="margin:0 0 2px">자세 · ${fs.length}</h2>
+    ${fpOrder(e, fs).map(f => fpRow(e, f)).join("") || `<p class="small muted">자세를 다 숨겼어요.</p>`}</section>
+    ${hiddenCard(hf.map(f => ["f:" + e.name + "|" + f["이름"], f["이름"]]), "숨긴 자세")}`;
+}
+function fpDetail(e, name, fs){
+  const L = fpOrder(e, fs), i = L.findIndex(f => f["이름"] === name), f = L[i], back = `#ex/${encodeURIComponent(e.name)}`;
+  FP_BACK = { ex: e.name, form: name }; FP_TAB = null;
+  const head = `<section class="card"><div class="row" style="gap:8px;align-items:center"><a class="btn sm" href="${back}">← 자세 목록 · ${L.length}</a><span class="sp"></span><a class="small" href="#ex">운동 사전</a></div>
+    <h3 style="font-size:20px;margin-top:8px">${esc(e.name)} <span class="pill" style="font-size:12px;vertical-align:middle">${esc(partLab(e))}</span>${f ? ` <span class="small muted num" style="font-weight:400">${i + 1}/${L.length}</span>` : ""}</h3></section>`;
+  if (!f) { const H = (e.forms || []).find(x => x["이름"] === name), hid = !!H && hidF(e.name, name);
+    return head + `<section class="card"><p class="empty">${!H ? (loaded ? "그 자세를 못 찾았어요 — 위키에서 이름이 바뀌었을 수 있어요." : "불러오는 중이에요…") : hid ? "이 자세는 숨겼어요." : "이 자세가 나온 영상을 지워서 안 보여요 — 「영상 정리」에서 되살리면 다시 떠요."}</p>
+      <div class="btns" style="justify-content:center">${hid ? `<button type="button" class="btn sm" data-unhide="f:${esc(e.name)}|${esc(name)}">↺ 다시 보이기</button>` : ""}<a class="btn primary sm" href="${back}">☰ 자세 목록으로</a></div></section>`; }
+  const side = (x, cls, lab) => x ? `<a class="${cls}" href="${formHref(e, x)}"><small>${lab}</small><b>${esc(fnm(x))}</b></a>` : "<span></span>";
+  return head + `${tgroup(e, f) ? `<section class="card">${tcmpHtml(e, f, "ex")}</section>` : ""}
+    <section class="card fp-one"><div class="forms one">${formCard(e, f)}</div>${gaugeSec(e, [f])}</section>
+    <nav class="bk-nav fp-nav" aria-label="앞뒤 자세">${side(L[i - 1], "pv", "← 이전 자세")}${side(L[i + 1], "nx", "다음 자세 →")}</nav>
+    <div class="btns" style="justify-content:center;margin:12px 0"><a class="btn" href="${back}">☰ 자세 목록으로</a></div>
+    ${myRecCard(e, true)}`;
 }
 /* 운동 화면 칸 — 영상(내 순서) · 자세 · 정리(위키 본문). 고른 칸은 이 기기에 남는다 */
 const extab = e => { const t = lsGet("ps.extab", "vid"); return t === "vid" && !(e.srcs || []).length ? "form" : ["vid", "form", "doc"].includes(t) ? t : "vid"; };
@@ -4119,8 +4164,9 @@ function renderVid(name, key){
     <p class="small muted" style="margin:0 4px">정본: ${infoOf("요약 - " + s.raw) ? `<a href="#info/${encodeURIComponent("요약 - " + s.raw)}">📚 볼트 위키 요약 글</a>` : `볼트 위키 「신체/요약 - ${esc(s.raw)}」`}</p>`;
 }
 
-function myRecCard(e){   // 운동 페이지 맨 위 — 내가 한 것 먼저 (원칙 9)
+function myRecCard(e, short){   // 운동 페이지 맨 위 — 내가 한 것 먼저 (원칙 9). short = 자세 고르기 목록 운동 — 아직 없으면 한 줄만(목록이 첫 화면에 보이게)
   const R = recOf(e.name);
+  if (!R && short) return `<section class="card fp-rec"><p class="small muted" style="margin:0"><b style="color:var(--ink)">내 기록</b> — 아직 카메라로 한 세트가 없어요. 자세를 골라 「◉ 이 자세로 카메라」를 누르면 여기 쌓여요.</p></section>`;
   if (!R) return `<section class="card"><h2>내 기록</h2><p class="small muted">아직 카메라로 한 세트가 없어요. 아래 자세에서 「◉ 이 자세로 카메라」를 누르면 여기 쌓여요.</p></section>`;
   return `<section class="card"><div class="row"><h2 style="margin:0">내 기록</h2><span class="sp"></span><a class="small" href="#log/${encodeURIComponent(e.name)}">기록 ${R.all}세트 전부 ›</a></div>
     <div class="rec"><div><small>마지막</small><b style="font-size:16px">${esc(ago(R.at))}</b></div><div><small>그날</small><b>${R.sets}<span style="font-size:14px">세트</span></b></div><div class="${R.pass == null ? "" : R.pass >= 80 ? "ok-t" : R.pass >= 50 ? "near-t" : "bad-t"}"><small>통과</small><b>${R.pass == null ? "—" : R.pass + "%"}</b></div></div>
@@ -4268,6 +4314,7 @@ document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.clas
 document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value; const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); } });
 function render(){
   const r = route(), main = document.getElementById("view");
+  if (!(r.v === "ex" && r.name && !r.form && !r.vid && FP_TAB && FP_TAB.n === r.name)) FP_TAB = null;   // 전완 목록 화면에서 고른 칸은 그 화면에서만
   document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.go ? "go" : r.v === "cam" || r.v === "log" ? "ex" : r.v === "3d" ? "book" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면(카운팅에서 연 카메라는 카운팅)
   goBadge();
   document.body.dataset.view = r.v;   // 교과서는 넓은 화면에서 목차 · 본문 두 칸
@@ -4282,7 +4329,11 @@ function render(){
   if (r.v === "book") bookScroll();
   if (render.v === location.hash) window.scrollTo(0, y);
   const fe = r.form && document.getElementById("f-" + WT.hid(r.name + "|" + r.form));   // #ex/<운동>/f/<자세> — 그 카드 표시 · 처음 한 번만 그 카드로 (데이터가 늦게 와도)
-  if (fe) { fe.classList.add("focus"); if (render.fv !== location.hash) { render.fv = location.hash; const id = fe.id; setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: "start" }); }, 60); } }   // 그사이 다시 그려도 새 카드로
+  if (fe && !fe.closest(".fp-one")) { fe.classList.add("focus"); if (render.fv !== location.hash) { render.fv = location.hash; const id = fe.id; setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: "start" }); }, 60); } }   // 그사이 다시 그려도 새 카드로
+  if (r.v === "ex" && r.name && !r.form && !r.vid && FP_BACK && FP_BACK.ex === r.name && render.v !== location.hash) {   // 자세 하나 → 목록으로 돌아오면 그 줄을 가운데로
+    const row = [...document.querySelectorAll(".fpick [data-fpf]")].find(x => x.dataset.fpf === FP_BACK.form); FP_BACK = null;
+    if (row) row.scrollIntoView({ block: "center" });
+  }
   render.v = location.hash;
 }
 const typing = () => { const a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !(route().v === "cam"); };
@@ -4320,7 +4371,9 @@ document.addEventListener("click", ev => {
   const gb = t.closest && t.closest("[data-gauge]");
   if (gb) { const sec = gb.closest(".gauge"); sec.querySelectorAll("[data-gauge]").forEach(b => { const on = b === gb; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); sec.querySelector("iframe").src = gb.dataset.gauge; return; }
   const et = t.closest && t.closest("[data-extab]");
-  if (et) { lsPut("ps.extab", et.dataset.extab); render(); return; }
+  if (et) { const n0 = route().name; if (fpickOn(exOf(n0))) FP_TAB = { n: n0, t: et.dataset.extab }; else lsPut("ps.extab", et.dataset.extab); render(); return; }
+  const uc = t.closest && t.closest("[data-unclamp]");
+  if (uc) { const p = document.getElementById(uc.getAttribute("aria-controls")), open = uc.getAttribute("aria-expanded") !== "true"; if (p) p.classList.toggle("clamp", !open); uc.setAttribute("aria-expanded", open); uc.textContent = open ? "접기" : "더 보기"; return; }
   const vm = t.closest && t.closest("[data-vmove]"), vh = t.closest && t.closest("[data-vhide]"), vu = t.closest && t.closest("[data-vunhide]"), vr = t.closest && t.closest("[data-vreset]");
   if (vm || vh || vu || vr) { const e = exOf(route().name); if (!e) return;
     const raw = vm ? vm.dataset.vmove.split("|").slice(1).join("|") : vh ? vh.dataset.vhide : vu ? vu.dataset.vunhide : "", s = (e.srcs || []).find(x => x.raw === raw), nm = s ? (s.ch || s.title) : "";
