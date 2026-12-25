@@ -740,6 +740,8 @@
       acts += '<button type="button" class="btn primary ops-btn" data-act="opscmd" data-a="retry" data-id="' + esc(x.id) + '"' + (can && cr.ok && !busy ? "" : " disabled") + ">" + (busy === "retry" ? "보내는 중…" : "↻ 다시 시도") + "</button>";
     }
     if (D && D.fixBtn && x.state !== "accepted") acts += '<button type="button" class="btn ops-btn ops-fixgo" data-act="opsfix" data-id="' + esc(x.id) + '" aria-controls="ops-n-' + esc(x.id) + '">' + esc(D.fixBtn) + "</button>";
+    /* 💬 이 업무 묻기 · 정하기 — 대화창을 이 업무로 열기만(보내지 않음 · home-ops-chat.js). 막힘 · 결정이 있는 일은 눈에 띄게 */
+    acts += '<button type="button" class="btn ops-btn ops-chatgo' + (x.state === "blocked" || x.state === "error" || FK === "security" || FK === "direction" ? " ops-chatgo-hot" : "") + '" data-act="opschat" data-id="' + esc(x.id) + '" aria-haspopup="dialog" aria-label="' + esc("「" + opsTitle(x) + "」 — 이 업무 대화에서 묻고 정하기") + '">💬 ' + (S.chat && S.chat.ops === x.id ? "이 업무 대화 이어서" : "이 업무 묻기 · 정하기") + "</button>";
     /* 이 일 자동 진행 끔 · 켬 — 새 실행기(caps.itemPause)에서만. 자동 진행도 끈 일은 건너뛴다. 미션이 꺼져 있어도 바꿀 수 있고(미션을 켤 때 그대로) 까닭은 아래 한 줄 */
     if (S.ops && S.ops.caps && S.ops.caps.itemPause && x.state !== "accepted") {
       acts += opsItemSw(x, can, busy);
@@ -768,13 +770,15 @@
     if (o) return o.st.phase === "sending" ? "앞서 누른 「" + OPS.actLabel(o.cmd) + "」의 전송을 확인하는 동안은 새 명령을 막아요(두 번 보내기 방지)." : o.st.phase === "unknown" ? "앞서 누른 「" + OPS.actLabel(o.cmd) + "」이 저장됐는지 모르는 동안은 새 명령을 막아요 — 「저장 확인」을 눌러 주세요." : "앞서 보낸 「" + OPS.actLabel(o.cmd) + "」을 맥이 처리하는 동안은 새 명령을 막아요(두 번 보내기 방지).";
     return OPS.usedRev(opsCmdsAll(), S.ops, x, now) ? "이 판에는 이미 명령을 보냈어요 — 맥이 새 결과를 올리면 다시 켜져요." : "";
   }
-  function opsReviseBox(x, can, stale, busy, now) {
+  /* o — 다른 자리에서 같은 쓰던 글 · 같은 보내기를 쓸 때(업무 대화창 아래 넘기기 칸 · home-ops-chat.js): fid 칸 id 앞머리 · label · hint · btn 글 */
+  function opsReviseBox(x, can, stale, busy, now, o) {
+    o = o || {};
     var d = S.opsDraft[x.id], t = d && typeof d.t === "string" ? d.t : "", old = OPS.draftOld(d, x);
-    var ck = opsCan("revise", x, t), on = can && ck.ok && !stale && !busy && !old, fid = "ops-n-" + x.id;
-    return '<div class="ops-rev"><label for="' + esc(fid) + '"><b>✎ 수정 지시</b> <span class="small muted">' + (x.state === "blocked" || x.state === "error" ? "막힌 곳을 어떻게 풀지 · 필요한 자료를 적어 주세요" : "무엇을 어떻게 고칠지 적어 주세요") + "</span></label>" +
+    var ck = opsCan("revise", x, t), on = can && ck.ok && !stale && !busy && !old, fid = (o.fid || "ops-n-") + x.id;
+    return '<div class="ops-rev"><label for="' + esc(fid) + '"><b>' + esc(o.label || "✎ 수정 지시") + '</b> <span class="small muted">' + esc(o.hint || (x.state === "blocked" || x.state === "error" ? "막힌 곳을 어떻게 풀지 · 필요한 자료를 적어 주세요" : "무엇을 어떻게 고칠지 적어 주세요")) + "</span></label>" +
       '<textarea id="' + esc(fid) + '" class="grow" rows="3" data-opsn="' + esc(x.id) + '" maxlength="' + OPS.LIM.note + '" placeholder="예: 둘째 문단을 더 짧게, 숫자는 원문 그대로"' + (S.db && !S.readOnly ? "" : " disabled") + ">" + esc(t) + "</textarea>" +
       (old ? '<p class="small muted ops-old">이 지시는 이전 판(' + esc(d.rev) + ')을 보며 썼어요 — 지금 판(' + esc(x.rev || "-") + ')에도 맞는지 보고 「지금 판에 쓰기」를 눌러야 보낼 수 있어요. <button type="button" class="btn quiet ops-btn" data-act="opsrebase" data-id="' + esc(x.id) + '">지금 판에 쓰기</button></p>' : "") +
-      '<div class="row end ops-rev-acts"><span class="small muted ops-saved">' + (t ? "쓰던 지시는 이 기기에 남아요" : "") + '</span><button type="button" class="btn ops-btn" data-act="opscmd" data-a="revise" data-id="' + esc(x.id) + '"' + (on ? "" : " disabled") + ">" + (busy === "revise" ? "보내는 중…" : "수정 지시 보내기") + "</button></div></div>";
+      '<div class="row end ops-rev-acts"><span class="small muted ops-saved">' + (t ? "쓰던 지시는 이 기기에 남아요" : "") + '</span><button type="button" class="btn ops-btn" data-act="opscmd" data-a="revise" data-id="' + esc(x.id) + '"' + (on ? "" : " disabled") + ">" + (busy === "revise" ? "보내는 중…" : esc(o.btn || "수정 지시 보내기")) + "</button></div></div>";
   }
   function opsMsgHtml(key) { var m = S.opsMsg[key]; return m ? '<p class="small ops-msg' + (m.err ? " err" : "") + '" role="status">' + esc(m.t) + "</p>" : ""; }
   function opsCmdLines(L, n, now) {
@@ -888,6 +892,7 @@
     if (it) { if (S.opsShown[id] == null) S.opsShown[id] = it.rev; if (!opsVisible(it)) { S.opsF = { st: "all", proj: "*", q: "", mis: "" }; opsFSv(); } }
   }
   function opsAfterRender() {
+    if (typeof opsChatBar === "function") opsChatBar();   /* 대화창 아래 넘기기 칸도 같은 판 · 같은 보낸 명령으로(home-ops-chat.js) */
     document.querySelectorAll(".ops-text[data-opst]").forEach(function (el) { var t = S.opsTextTop[el.getAttribute("data-opst")]; if (t) el.scrollTop = t; });
     if (!opsIsActive()) { S.opsJumped = ""; return; }
     var hs = location.hash; if (S.opsJumped === hs) return;
@@ -910,11 +915,21 @@
     var id = el.getAttribute("data-opsn"); if (!id) return false;
     var it = S.ops ? OPS.itemOf(S.ops, id) : null;
     opsDraftPut(id, el.value, it ? it.rev : "");
-    if (el.classList.contains("grow")) grow(el);
-    var b = el.closest(".ops-rev").querySelector('[data-act="opscmd"]'), sv = el.closest(".ops-rev").querySelector(".ops-saved");
-    if (sv) sv.textContent = el.value ? "쓰던 지시는 이 기기에 남아요" : "";
-    if (b && it) { var ck = opsCan("revise", it, el.value); b.disabled = !(opsCanWrite() && ck.ok && !(S.opsShown[id] != null && S.opsShown[id] !== it.rev) && !S.opsBusy[id] && !OPS.draftOld(S.opsDraft[id], it)); }
+    opsDraftSync(id, el);
     return true;
+  }
+  /* 같은 업무의 지시 칸이 여럿(업무 자세히 「✎ 수정 지시」 · 대화창 넘기기 칸)이어도 쓰던 글은 하나 — 쓰는 칸 말고 나머지 칸 글과 보내기 단추를 맞춘다 */
+  function opsDraftSync(id, src) {
+    var it = S.ops ? OPS.itemOf(S.ops, id) : null, d = S.opsDraft[id], t = d && typeof d.t === "string" ? d.t : "";
+    document.querySelectorAll("textarea[data-opsn]").forEach(function (el) {
+      if (el.getAttribute("data-opsn") !== id) return;
+      if (el !== src && el.value !== t) el.value = t;
+      if (el.classList.contains("grow")) grow(el);
+      var w = el.closest(".ops-rev"); if (!w) return;
+      var b = w.querySelector('[data-act="opscmd"]'), sv = w.querySelector(".ops-saved");
+      if (sv) sv.textContent = t ? "쓰던 지시는 이 기기에 남아요" : "";
+      if (b && it) { var ck = opsCan("revise", it, t); b.disabled = !(opsCanWrite() && ck.ok && !(S.opsShown[id] != null && S.opsShown[id] !== it.rev) && !S.opsBusy[id] && !OPS.draftOld(d, it)); }
+    });
   }
   function opsChange(el) {
     if (el.getAttribute && el.getAttribute("data-opsm") && typeof opsMisChange === "function") return opsMisChange(el);   /* 🎯 미션 고르기 — 거르기만(명령 없음) */
@@ -925,7 +940,9 @@
   function opsFSv() { if (typeof opsFSave === "function") opsFSave(); else lsPut("brainy-ops-f", { st: S.opsF.st, proj: S.opsF.proj }); }
   function opsAct(act, t, ev) {
     if (!/^ops/.test(act || "")) return false;
+    if (typeof opsChatBlur === "function") opsChatBlur(t);   /* 넘기기 칸 안 단추(보내기 · 지금 판에 쓰기 …)면 쓰는 중 표시를 풀어 결과가 바로 그려지게 */
     if (opsBoardAct(act, t, ev)) return true;   /* 칸 판 · 화면 체류(home-ops-board.js) */
+    if (typeof opsChatAct === "function" && opsChatAct(act, t)) return true;   /* 💬 이 업무 묻기 · 정하기 · 넘기기 칸(home-ops-chat.js) */
     if (typeof opsMisAct === "function" && opsMisAct(act, t)) return true;   /* 🎯 미션 고르기 · 풀기(home-ops-mis.js) */
     var id = t.getAttribute("data-id") || "";
     if (act === "opsopen") {
