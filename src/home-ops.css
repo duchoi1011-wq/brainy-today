@@ -323,3 +323,18 @@ a.ops-ov-r:focus-visible { outline: 2px solid var(--accent); outline-offset: -2p
 .ops-sw-r { display: grid; gap: 4px; padding: 6px 8px; border-radius: 8px; background: var(--sunk); min-width: 0; }
 .ops-sw-r .ops-sw { justify-self: start; }
 .ops-mis-b.off { border-style: dashed; }
+
+/* 교과서식 핵심 밑줄 + 앱 바로가기 (2026-12-25) — 절제: 굵기 조금 · 가는 강조색 밑줄만. 앱 주소가 있으면 밑줄 자체가 링크. 색은 테마 변수라 밝은 · 어두운 모두 */
+.ops-mk { font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-skip-ink: auto; }
+a.ops-mk { color: inherit; cursor: pointer; border-radius: 3px; overflow-wrap: anywhere; }
+a.ops-mk:hover { color: var(--accent); background: var(--accent-soft); }
+a.ops-mk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; color: var(--accent); }
+@media (pointer: coarse) { a.ops-mk { padding-block: 0.4em; margin-block: -0.4em; } }
+.ops-ctx-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; min-width: 0; }
+.ops-ctx-go { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; max-width: 100%; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+.ops-ctx-go:hover { background: var(--accent-soft); }
+.ops-ctx-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse), (max-width: 600px) { .ops-ctx-go { min-height: 44px; } }
+/* 접힌 카드 머리(이미 링크) 안의 방향 결정 핵심 — 밑줄 대신 형광펜, 링크 아님 */
+.ops-mk.ops-hl { text-decoration: none; background: linear-gradient(transparent 52%, var(--accent-soft) 52%); border-radius: 2px; padding: 0 1px; }
+@media (forced-colors: active) { .ops-mk { text-decoration-color: LinkText; } .ops-mk.ops-hl { forced-color-adjust: none; background: Mark; color: MarkText; } }

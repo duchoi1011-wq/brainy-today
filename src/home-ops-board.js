@@ -30,8 +30,9 @@
     if (!L || !L.flow) return "";
     var items = S.ops && S.ops.ok ? S.ops.items : [], rows = OPSL.flowRows(L.flow, items, true, typeof OPS !== "undefined" && OPS.STATES ? Object.keys(OPS.STATES).reduce(function (o, k) { o[k] = OPS.STATES[k].label; return o; }, {}) : null);
     if (!rows.length) return "";
+    var dec = L.flow.kind === "direction" || L.flow.kind === "security";   /* 결정을 청하는 흐름만 선택지 · 추천 · 이유를 형광펜으로(카드 머리가 이미 링크라 링크 없음) */
     return '<span class="ops-fl f-' + esc(L.flow.kind) + '" role="group" aria-label="진행 조건">' + rows.map(function (r) {
-      return '<span class="ops-fr' + (r.tone ? " t-" + r.tone : "") + " fr-" + r.kind + '"><span class="ops-fk">' + esc(r.lb) + '</span><span class="ops-fv">' + esc(r.t) + "</span></span>";
+      return '<span class="ops-fr' + (r.tone ? " t-" + r.tone : "") + " fr-" + r.kind + '"><span class="ops-fk">' + esc(r.lb) + '</span><span class="ops-fv">' + (dec && (r.kind === "why" || r.kind === "next") && typeof opsMkDec === "function" ? opsMkDec(r.t, null, 240, { link: false }) : esc(r.t)) + "</span></span>";
     }).join("") + "</span>";
   }
   /* 네 칸 — 눌러 그 칸만 · 다시 누르거나 「전체」면 모두. 칸마다 큰 수 + 작은 묶음 */

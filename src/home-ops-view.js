@@ -401,8 +401,115 @@
       return a && a.name ? a.name + " 열기" : "원래 앱에서 열기";
     }
   };
-  function opsChkHtml(L) {
-    return '<ol class="ops-chk">' + L.map(function (c) { return "<li>" + (c.k ? '<span class="ops-tag t-none">' + esc(c.k) + "</span> " : "") + esc(c.t) + "</li>"; }).join("") + "</ol>";
+  /* 교과서처럼 핵심 구절만 밑줄 — 글에서 첫 짧은 절(표지 · 머리말 · 괄호 앞까지, 5~30자)만 고른다. 순수 함수(시험: tests/home/ops.cjs 22) · 사례 전용 말 없음 */
+  var OPS_MARK = {
+    MIN: 5, MAX: 30,
+    pick: function (text) {
+      var t = String(text || ""), n = t.length, i = 0, tries = 0, M = OPS_MARK;
+      while (tries++ < 4 && i < n) {
+        while (i < n && /[\s\-*•·→>#:：—–.,;，。!?"'`)\]」』]/.test(t.charAt(i))) i++;
+        if (i >= n) return null;
+        var j = i, depth = 0, stop = "";
+        while (j < n && j - i < M.MAX) {
+          var c = t.charAt(j);
+          if (c === "「" || c === "『" || c === "[") depth++;
+          else if ((c === "」" || c === "』" || c === "]") && depth) depth--;
+          else if (!depth) {
+            if (/[—–:：·;，。!?→…(]/.test(c) || (c === "," ) || (c === "." && (j + 1 >= n || /\s/.test(t.charAt(j + 1)))) || (c === "-" && /\s/.test(t.charAt(j - 1) || "") && /\s/.test(t.charAt(j + 1) || ""))) { stop = c; break; }
+          }
+          j++;
+        }
+        var e = j;
+        if (!stop && j < n) { var sp = t.lastIndexOf(" ", j); if (sp > i + M.MIN) e = sp; }   /* 잘릴 때는 낱말 끝에서 */
+        while (e > i && /[\s\-*·,.，。!?…:：;]/.test(t.charAt(e - 1))) e--;
+        var label = (stop === ":" || stop === "：") && n - j - 1 >= M.MIN;   /* 「머리말: 내용」 — 머리말이 아니라 내용을 */
+        if (e - i >= M.MIN && !label) return [i, e];
+        i = stop ? j + 1 : e + 1;
+      }
+      return null;
+    }
+  };
+  /* 원래 앱 바로가기 — 안전 검사를 거친 앱 주소(x.hrefWhere 가 app)만. 홈 안 주소 · 홈 자기 자신 · 위험한 주소는 앱으로 오인하지 않으려 null */
+  OPS_EASY.appTarget = function (x, apps, homePath) {
+    if (!x || !x.href || x.hrefWhere !== "app") return null;
+    var home = String(homePath || "/"), path = x.href.split(/[?#]/)[0];
+    if (path === home || path === home.replace(/[^/]*$/, "")) return null;
+    var root = home.replace(/[^/]*\/[^/]*$/, ""), seg = path.indexOf(root) === 0 ? path.slice(root.length).split("/")[0] : "";
+    var a = seg && (apps || []).filter(function (y) { return y.key === seg || String(y.url || "").replace(/^\.\.\//, "").split("/")[0] === seg; })[0];
+    if (a && a.key === "home") return null;
+    var name = a && a.name ? String(a.name) : "";
+    return { href: x.href, name: name, label: (name || "원래 앱") + "에서 이어 하기" };
+  };
+  /* 대본 직접 주소(전역 opsWorkTarget — home-ops-target.js)가 있으면 그쪽이 먼저 · 없거나 꼴이 이상하면 이전 동작(원래 앱 주소). 원래 작업실 단추 opsAppLink 는 따로 그대로 */
+  function opsAppTarget(x) {
+    var W = null;
+    try { W = typeof opsWorkTarget === "function" ? opsWorkTarget(x) : null; } catch (e) { W = null; }
+    if (W && typeof W.href === "string" && typeof W.label === "string" && W.label && /^\/[^\/\\\s"'<>`]/.test(W.href)) return { href: W.href, name: "", label: W.label };
+    return OPS_EASY.appTarget(x, window.BRAINY_APP && window.BRAINY_APP.apps, location.pathname);
+  }
+  /* 방향 결정의 진짜 핵심 — 첫 구절을 무조건 긋지 않고 글이 말하는 곳만 고른다. 순수 함수 [시작, 끝] | null (사례 전용 말 없음)
+     choice: 「…할지, …할지」 두 선택지(앞쪽은 조사 앞 낱말까지) · rec: 「…(A안)을 권하며」 추천(괄호 포함) · why: 「…(어·아·해)야 …할 수 있다」 이유 절 */
+  var OPS_KEY = {
+    MAX: 44,
+    JI: /(?:을지|를지|할지|갈지|볼지|쓸지|줄지|낼지|둘지|될지|살지|들지|ㄹ지|는지|은지|인지|ㄴ지)$/,
+    PART: /(?:와|과|을|를|은|는|이|가|의|에|에서|로|으로|도|만|까지|부터|보다|처럼|랑|하고|하며|하면|해서|한 뒤)$/,
+    words: function (t) { var out = [], re = /\S+/g, m; while ((m = re.exec(t))) out.push({ w: m[0], s: m.index, e: m.index + m[0].length }); return out; },
+    choice: function (t) {
+      var W = OPS_KEY.words(t), i, j, a, core = function (w) { return w.replace(/[,，.。;·]+$/, ""); }, isJi = function (w) { var c = core(w); return c.length >= 3 && OPS_KEY.JI.test(c); };
+      for (i = 0; i < W.length; i++) {
+        if (!isJi(W[i].w)) continue;
+        for (j = i + 1; j < W.length && j <= i + 4; j++) {
+          if (/[.。·]$/.test(W[j - 1].w)) break;   /* 문장 · 항목이 끝났으면 다음 선택지가 아님 */
+          if (!isJi(W[j].w)) continue;   /* 그 앞 낱말들은 두 번째 선택지의 일부(「혼자 찍을지」) */
+          a = i; while (a > 0 && i - a < 2 && !/[,，.。;·—:：)]$/.test(W[a - 1].w) && !OPS_KEY.PART.test(W[a - 1].w) && /^[가-힣A-Za-z0-9(]/.test(W[a - 1].w)) a--;
+          var en = W[j].s + core(W[j].w).length;
+          if (en - W[a].s <= OPS_KEY.MAX) return [W[a].s, en];
+          break;
+        }
+      }
+      return null;
+    },
+    rec: function (t) {
+      var m = /(?:을|를|으로|로)?\s*(?:먼저\s+)?(?:권하(?:며|고|는|지|니|겠)|권해|권합|권한|권장|추천(?:해|합|드|한))[가-힣]*/.exec(t); if (!m) return null;
+      var st = 0, i, c, depth = 0;
+      for (i = m.index - 1; i >= 0; i--) { c = t.charAt(i); if (c === ")") depth++; else if (c === "(") depth = Math.max(0, depth - 1); else if (!depth && /[.。!?·—;:：,，]/.test(c)) { st = i + 1; break; } }
+      while (st < m.index && /\s/.test(t.charAt(st))) st++;
+      var en = m.index + m[0].length; if (en - st > OPS_KEY.MAX) { var sp = t.indexOf(" ", en - OPS_KEY.MAX); st = sp > 0 && sp < m.index ? sp + 1 : st; }
+      return en - st >= 4 ? [st, en] : null;
+    },
+    why: function (t) {
+      var a = /[가-힣](?:어야|아야|해야|여야)\s/.exec(t); if (!a) return null; a.index++;   /* 「들어야 · 알아야 · 해야」 — 어미 앞 글자 다음부터 */
+      var b = /수\s*있[가-힣]*/.exec(t.slice(a.index)); if (!b || b.index > 90) return null;
+      var en = a.index + b.index + b[0].length, st = 0, i, c;
+      for (i = a.index - 1; i >= 0; i--) { c = t.charAt(i); if (/[.。!?·—;:：]/.test(c)) { st = i + 1; break; } }
+      while (st < a.index && /\s/.test(t.charAt(st))) st++;
+      if (en - st > 64) { var cm = t.lastIndexOf(",", a.index); st = cm > st ? cm + 1 : st; while (st < a.index && /\s/.test(t.charAt(st))) st++; if (en - st > 64) { var sp = t.indexOf(" ", en - 64); st = sp > 0 && sp < a.index ? sp + 1 : st; } }
+      return en - st >= 8 ? [st, en] : null;
+    },
+    pick: function (t, order) { var r = null; (order || ["choice", "rec"]).some(function (k) { r = OPS_KEY[k](t); return !!r; }); return r; }
+  };
+  /* 글 하나의 핵심 구절에 밑줄 — 앱 주소가 있으면 그 밑줄 자체가 그 앱으로 가는 링크(링크 안에 링크 없음 · 글은 모두 esc)
+     o.order = 먼저 볼 핵심(기본 선택지 · 추천) · o.fall === false 면 핵심이 없을 때 밑줄 없음(첫 구절을 억지로 긋지 않음) · o.link === false 면 링크 없이 형광펜만(접힌 카드 머리는 이미 링크라 중첩 금지) */
+  function opsMk(text, x, o) {
+    o = o || {};
+    var t = String(text || ""), p = OPS_KEY.pick(t, o.order) || (o.fall === false ? null : OPS_MARK.pick(t)); if (!p) return esc(t);
+    var T = o.link === false ? null : opsAppTarget(x), mid = t.slice(p[0], p[1]);
+    return esc(t.slice(0, p[0])) + (T ? '<a class="ops-mk ops-mk-a" href="' + esc(T.href) + '" title="' + esc(T.label) + '" aria-label="' + esc(mid + " — " + T.label) + '">' + esc(mid) + "</a>" : '<span class="ops-mk' + (o.link === false ? " ops-hl" : "") + '">' + esc(mid) + "</span>") + esc(t.slice(p[1]));
+  }
+  /* 방향 결정 글(맥 flow 사유 · 다음 걸음) — 선택지 · 추천 · 이유만 강조하고 없으면 그대로(상투적 머리말 안 긋음). 앞부분을 자를 때도 핵심이 잘리지 않게 */
+  function opsMkDec(text, x, n, o) {
+    var t = String(text || "").replace(/\s+/g, " ").trim(), ord = ["choice", "rec", "why"], p = OPS_KEY.pick(t, ord), lim = n || 110;
+    if (p && p[1] > lim) lim = Math.min(t.length, p[1] + 8);
+    var c = opsCut(t, lim);
+    return opsMk(c, x, { order: ord, fall: false, link: o && o.link });
+  }
+  /* 긴 맥락 위의 짧은 바로가기 — 앱 이름이 있는 한 줄(앱 주소가 있을 때만) */
+  function opsCtxGo(x) {
+    var T = opsAppTarget(x);
+    return T ? '<a class="ops-ctx-go" href="' + esc(T.href) + '"><span aria-hidden="true">↗</span> ' + esc(T.label) + "</a>" : "";
+  }
+  function opsChkHtml(L, x) {
+    return '<ol class="ops-chk">' + L.map(function (c, i) { return "<li>" + (c.k ? '<span class="ops-tag t-none">' + esc(c.k) + "</span> " : "") + (x && i < 4 ? opsMk(c.t, x) : esc(c.t)) + "</li>"; }).join("") + "</ol>";
   }
   function opsDlHtml(rows, cls) {
     return '<dl class="ops-dl' + (cls ? " " + cls : "") + '">' + rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd" + (r[2] ? ' class="ops-' + r[2] + '"' : "") + ">" + r[1] + "</dd>"; }).join("") + "</dl>";
@@ -426,10 +533,11 @@
     var more = function (arr) { return arr.length > 1 ? '<span class="small muted"> 외 ' + (arr.length - 1) + "개</span>" : ""; };
     /* 1) 왜 시작했나 — 맥이 올린 시작 이유 · 없으면 이 일의 목표(그렇다고 밝힘) · 그것도 없으면 기록 없음 */
     var why = CX && CX.why ? CX.why : "";
-    rows.push(["왜 시작했나", why ? esc(why) : o.pur ? tg("목표") + esc(o.pur) + '<span class="small muted ops-note"> — 시작 이유가 따로 적혀 있지 않아 이 일의 목표를 보여 드려요</span>' : '<span class="muted">맥이 시작 이유를 올리지 않았어요(기록 없음).</span>', "goal"]);
+    var WO = { order: ["why", "choice", "rec"] };   /* 시작 이유는 「…해야 …할 수 있다」 이유 절이 있으면 첫 문장보다 그것을 */
+    rows.push(["왜 시작했나", why ? opsMk(why, x, WO) : o.pur ? tg("목표") + opsMk(o.pur, x, WO) + '<span class="small muted ops-note"> — 시작 이유가 따로 적혀 있지 않아 이 일의 목표를 보여 드려요</span>' : '<span class="muted">맥이 시작 이유를 올리지 않았어요(기록 없음).</span>', "goal"]);
     /* 2) 그동안 한 일 — 맨 앞: 실제 요약(없을 때만 단계) · 이어서 진행 기록(최근 먼저) */
     var KIND = { review: "만든 자료", accepted: "확정한 자료", blocked: "준비만 함", error: "마지막 자료" }, lbl = KIND[st] || "준비", note = st === "blocked" ? '<span class="small muted"> — 실행은 안 했어요</span>' : st === "ready" || st === "waiting" || st === "running" ? '<span class="small muted"> — 실행 전 준비</span>' : "";
-    if (x.summary) { L.push(tg(lbl, st === "review" ? "good" : "") + esc(opsCut(x.summary, 140)) + note); used.sum = true; if (x.summary.length > 140) left.sum = x.summary.slice(139); }   /* 140자를 넘은 뒷부분은 「자세히 더 보기」에 */
+    if (x.summary) { L.push(tg(lbl, st === "review" ? "good" : "") + opsMk(opsCut(x.summary, 140), x) + note); used.sum = true; if (x.summary.length > 140) left.sum = x.summary.slice(139); }   /* 140자를 넘은 뒷부분은 「자세히 더 보기」에 */
     else if (o.sp.head) { L.push(tg(st === "blocked" ? lbl : "지금 단계") + esc(opsCut(o.sp.head, 80)) + (st === "blocked" ? note : "")); used.step = true; }
     var same = function (t) { return !!x.summary && String(t) === x.summary; };
     if (DG && DG.did && !same(DG.did)) L.push(tg("자동 진행") + esc(DG.did));
@@ -452,23 +560,24 @@
     /* 맥이 올린 흐름(x.flow — 있을 때만): 지금 무엇을 기다리나 · 누가 할 차례인가를 칸 추정보다 먼저 쓴다(목록과 같은 말). 기다리는 일이 결재를 요구하는 것처럼 보이지 않게 */
     var F = x.flow && OPS_FLOW[x.flow.kind] ? x.flow : null;
     if (F && st !== "error") {
-      var fw = F.why ? esc(opsCut(F.why, 110)) : "", fn = F.next ? esc(opsCut(F.next, 110)) : "", fd = F.needs && F.needs.length ? F.needs.filter(function (n) { return F.kind !== "wait" || !F.why || F.why.indexOf(n) < 0; }) : [];
+      var dk = F.kind === "direction" || F.kind === "security", dm = function (t) { return dk ? opsMkDec(t, x, 110) : esc(opsCut(t, 110)); };   /* 결정을 청하는 흐름만 선택지 · 추천 · 이유를 강조(앱 주소가 있으면 그 밑줄이 링크) */
+      var fw = F.why ? dm(F.why) : "", fn = F.next ? dm(F.next) : "", fd = F.needs && F.needs.length ? F.needs.filter(function (n) { return F.kind !== "wait" || !F.why || F.why.indexOf(n) < 0; }) : [];
       fd = fd.length ? esc(opsCut(fd.join(" · "), 100)) : "";   /* 막힌 이유에 이미 이름이 있는 선행은 되풀이하지 않음 */
       var fl = F.kind === "done" && st === "review" ? { t: "준비 마침", tone: "", d: "자료 준비만 끝났어요 — 태스크 완료는 아니에요." } : OPS_FLOW[F.kind];
       var ft = F.kind === "wait" ? [fw && "막힌 이유: " + fw, fd && "먼저 필요한 것: " + fd, fn && "다시 시작: " + fn] : [fw, fn && "다음: " + fn, fd && "관련: " + fd];
       N.push(tg(fl.t, fl.tone) + (ft.filter(Boolean).join(" · ") || fl.d) + (F.kind === "wait" ? '<span class="small muted"> — 지금 결재할 것은 아니에요</span>' : ""));
     } else if (st === "review") {
       if (LN.lane === "decide") {
-        if (pk.length) N.push(tg("결정 " + pk.length + "개", "warn") + esc(opsCut(pk[0], 110)) + more(pk));
-        else if (ndec.length) N.push(tg("결정 " + ndec.length + "개", "warn") + esc(opsCut(ndec[0].t, 110)) + more(ndec));
+        if (pk.length) N.push(tg("결정 " + pk.length + "개", "warn") + opsMk(opsCut(pk[0], 110), x) + more(pk));
+        else if (ndec.length) N.push(tg("결정 " + ndec.length + "개", "warn") + opsMk(opsCut(ndec[0].t, 110), x) + more(ndec));
         else N.push(tg("결정", "warn") + (/^AI 추천안/.test(LN.why) ? "AI가 추천안을 냈어요 — 맞으면 확정, 아니면 고칠 점을 적어요." : "맥이 결정 단계로 표시했어요" + (used.step ? " — 위 단계" : o.sp.head ? " — " + esc(opsCut(o.sp.head, 90)) : "") + "."));
       } else if (LN.lane === "do" && LN.sub === "learn") {
         var lp = pk.length ? pk : LN.learnPicks;
-        if (lp.length) N.push(tg(pk.length ? "실습에서 정할 것 " + pk.length + "개" : "실습") + esc(opsCut(lp[0], 110)) + more(lp));
+        if (lp.length) N.push(tg(pk.length ? "실습에서 정할 것 " + pk.length + "개" : "실습") + opsMk(opsCut(lp[0], 110), x) + more(lp));
         else N.push(tg("실습") + "직접 해 볼 단계: " + (used.step ? "위 단계" : esc(opsCut(o.sp.head || LN.line, 100))) + '<span class="small muted"> — 해 본 뒤 자료를 확정하거나 고칠 점을 적어요</span>');
       } else if (LN.lane === "do") {
         N.push(tg(OPS_SUBL[LN.sub] || "직접 할 일", "warn") + esc(opsCut(LN.line || o.sp.head, 120)));
-      } else if (ndec.length) N.push(tg("결정 " + ndec.length + "개", "warn") + esc(opsCut(ndec[0].t, 110)) + more(ndec));
+      } else if (ndec.length) N.push(tg("결정 " + ndec.length + "개", "warn") + opsMk(opsCut(ndec[0].t, 110), x) + more(ndec));
       else if (LN.aiPicks.length) N.push(tg("결정 없음") + "내가 정할 것은 없고, AI가 정해 둔 항목(" + LN.aiPicks.length + "개)만 있어요 — 맞는지 보고 확정하거나 고칠 점을 적어요.");
       else N.push(tg("결정 없음") + "따로 정할 것은 없어요 — 자료를 보고 맞으면 확정, 고칠 점이 있으면 적어요.");
     } else if (st === "blocked") N.push(tg("실행 보류", "warn") + "바깥 단계는 맥이 실행하지 않았어요(준비만 함)." + (o.me.length ? " 직접 할 일: " + esc(opsCut(o.me.join(" · "), 110)) : "") + " 끝낸 뒤 「다시 시도」예요.");
@@ -479,7 +588,7 @@
     else N.push(tg("결정 없음") + "맥이 차례를 기다리는 중이에요 — 지금 정할 것은 없어요.");
     if (DG && DG.kind && DG.handoff && !(F && st !== "error" && (F.next || F.why))) N.push(tg(OPS.HAND[DG.kind].label, DG.kind === "error" ? "warn" : "") + esc(opsCut(DG.handoff, 160)));
     rows.push(["지금 필요한 것", N.length > 1 ? '<ul class="ops-story-l"><li>' + N.join("</li><li>") + "</li></ul>" : N[0], st === "error" ? "warn" : ""]);
-    return { html: '<div class="ops-ctx" aria-label="이 일의 맥락"><p class="ops-ctx-h">📖 이 일의 맥락</p>' + opsDlHtml(rows, "ops-ctx-dl") + "</div>", left: left, used: used };
+    return { html: '<div class="ops-ctx" aria-label="이 일의 맥락"><div class="ops-ctx-top"><p class="ops-ctx-h">📖 이 일의 맥락</p>' + opsCtxGo(x) + "</div>" + opsDlHtml(rows, "ops-ctx-dl") + "</div>", left: left, used: used };
   }
   function opsDetail(x, now) {
     var st = OPS.STATES[x.state], D = OPS_DOC[x.state] || OPS_DOC.ready, can = opsCanWrite(), shown = S.opsShown[x.id], stale = shown != null && shown !== x.rev, busy = S.opsBusy[x.id];
@@ -510,12 +619,12 @@
     /* 내 결정 우선 — 동욱만 정할 것 → AI가 맡은 것 → 실습 → 답할 질문 → 확인할 점 */
     var later = [];   /* 흐름이 결재 아님이면 정할 것 · 질문 · 결정 점검은 지금 요구가 아니라 더 보기로 */
     if (FP) { if (LN.picks.length) later.push(["정할 것 (지금은 아님)", opsChkHtml(LN.picks.map(function (p) { return { t: p }; })), "chk"]); if (LN.qs.length) later.push(["나중에 답할 질문", opsChkHtml(LN.qs.slice(0, 3).map(function (q) { return { t: q }; })), "chk"]); var dc = chk.filter(function (c) { return /^결정/.test(c.k); }); if (dc.length) { later.push(["결정 점검 (지금은 아님)", opsChkHtml(dc), "chk"]); chk = chk.filter(function (c) { return !/^결정/.test(c.k); }); } }
-    if (LN.picks.length && !FP) main.push([LN.lane === "decide" ? "내가 정할 것" : "실습에서 정할 것", opsChkHtml(LN.picks.map(function (p) { return { t: p }; })), "chk"]);
+    if (LN.picks.length && !FP) main.push([LN.lane === "decide" ? "내가 정할 것" : "실습에서 정할 것", opsChkHtml(LN.picks.map(function (p) { return { t: p }; }), x), "chk"]);
     if (LN.aiPicks.length) main.push(["AI가 맡은 것", '<span class="ops-tag t-none">AI 준비 · 승인 아님</span> ' + esc(LN.aiPicks.join(" · ")) + '<span class="small muted ops-note"> — 내부 시험과 검증을 위한 준비 항목입니다. 변경하려면 고칠 점을 남겨 주세요.</span>']);
     if (LN.learnPicks.length) main.push(["실습", esc(LN.learnPicks.join(" · ")), "me"]);
     if (LN.qs.length && !FP) main.push(["답할 질문", opsChkHtml(LN.qs.slice(0, 3).map(function (q) { return { t: q }; })), "chk"]);
     if (LN.blankCand) main.push(["후보", '<span class="muted">초안에 후보 이름이 없어(빈 표) 지금 고를 것은 없어요.</span>']);
-    if (chk.length) main.push(["확인할 점", opsChkHtml(chk.slice(0, 2)) + (chk.length > 2 ? '<span class="small muted ops-chk-n">그 밖에 ' + (chk.length - 2) + "개 — 아래 「자세히 더 보기」</span>" : ""), "chk"]);
+    if (chk.length) main.push(["확인할 점", opsChkHtml(chk.slice(0, 2), x) + (chk.length > 2 ? '<span class="small muted ops-chk-n">그 밖에 ' + (chk.length - 2) + "개 — 아래 「자세히 더 보기」</span>" : ""), "chk"]);
     if (meMain) main.push(["직접 할 일", esc(me.join(" · ")), "me"]);
     if (x.prepared && x.prepared.length) main.push(["미리 만든 다음 초안", opsPrepHtml(x.prepared), "prep"]);
     if (x.state === "review" || x.state === "blocked" || (x.prepared && x.prepared.length)) main.push(["자동 준비 · 승인", esc(opsAutoState(x)), "auto"]);
