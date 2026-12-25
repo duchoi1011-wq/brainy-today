@@ -496,6 +496,18 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .sheet .bp-models .bp-m small { display: none; }
   .sheet.kb #home-ai-engine, .sheet.kb .bp-models { display: none !important; }
 }
+/* 작은 폰(높이 740 이하 — 320×568 · 375×667) — 대화창을 위까지 쓰고(아래 탭 막대 위), 머리는 「브레이니 · 새 대화 · 닫기」 한 줄 + 맥락 두 줄까지.
+   키보드가 올라오면 맥락 줄도 접는다(입력 칸 · 대화 · 넘기기 칸 몫) (2026-12-25 검수: 320×568 에서 넘기기 칸 0 · 보내기 잘림) */
+@media (max-width: 640px) and (max-height: 740px) {
+  .sheet { top: calc(8px + env(safe-area-inset-top, 0px)); height: auto; }
+  .sheet.kb { top: auto; }
+  .sheet .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; }
+  .sheet .bar > div:first-child { display: contents; }
+  .sheet .bar .row { grid-column: 2; grid-row: 1; }
+  .sheet .bar .ctxchip { grid-column: 1 / -1; grid-row: 2; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .sheet.kb .bar .ctxchip { display: none; }
+  .sheet .composer2 textarea { max-height: 92px; }   /* 빈 칸에 다음 말 제안(ghost-suggest)이 3줄로 늘려도 두 줄 반까지 — 대화 칸 몫 */
+}
 .ctxchip { font-size: 12px; color: var(--muted); }
 /* notes */
 .composer textarea { min-height: 120px; }
@@ -3181,13 +3193,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   var CHAT_PH = chatInput.placeholder;
   function chatKeyOf(c) { return c && c.ops ? "o:" + c.ops : c && c.task ? "t:" + tkey(c.task) : "p:" + ((c && c.project) || ""); }   /* 업무 대화(home-ops-chat.js)는 업무 항목마다 — 짝 태스크가 같아도 넘길 글 · 쓰던 글이 섞이지 않게 */
   function chatBusyNote() { S.chatNote = "앞 대화의 답을 받는 중이라 그 대화를 그대로 보여 줘요 — 답이 끝나거나 「멈추기」 뒤에 다시 눌러 주세요."; }
+  /* 쓰던 글 · 첨부는 대화마다 — 같은 열쇠(같은 프로젝트 · 같은 일)라도 지난 대화(id)가 다르면 따로 (2026-12-25 검수 「지난 대화로 바꾸면 쓰던 글 · 첨부가 섞임」) */
+  function chatDraftKey(c) { return chatKeyOf(c) + (c && c.id ? "#" + c.id : ""); }
   function chatSwap(next) {
-    var from = chatKeyOf(S.chat), to = chatKeyOf(next);
+    var from = chatKeyOf(S.chat), to = chatKeyOf(next), df = chatDraftKey(S.chat), dt = chatDraftKey(next);
     S.chatDrafts = S.chatDrafts || {}; S.chatKept = S.chatKept || {};
-    if (from !== to) {
-      if ((chatInput.value || "").trim() || S.chatPics.length) S.chatDrafts[from] = { text: chatInput.value, pics: S.chatPics }; else delete S.chatDrafts[from];
-      if (S.chat.turns.length) S.chatKept[from] = S.chat;
-      var d = S.chatDrafts[to]; delete S.chatDrafts[to];
+    if (from !== to && S.chat.turns.length) S.chatKept[from] = S.chat;
+    if (df !== dt) {
+      if ((chatInput.value || "").trim() || S.chatPics.length) S.chatDrafts[df] = { text: chatInput.value, pics: S.chatPics }; else delete S.chatDrafts[df];
+      var d = S.chatDrafts[dt]; delete S.chatDrafts[dt];
       chatInput.value = d ? d.text : ""; S.chatPics = d ? d.pics : []; grow(chatInput);
     }
     S.chat = next; S.chatNote = "";
@@ -3229,7 +3243,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (project !== undefined && (project !== S.chat.project || S.chat.task || S.chat.ops)) {   /* 프로젝트 · 볼트 대화로 — 일 대화에서 왔어도 */
       if (S.chat.busy) chatBusyNote(); else chatSwap({ turns: [], busy: false, ctl: null, project: project });
     }
-    if (!S.chat.turns.length && !S.chat.task && !S.chat.ops && !q) { var rec = (S.threads || []).filter(function (x) { return (x.project || null) === (S.chat.project || null) && !x.task && (x.turns || []).length; })[0]; if (rec) resumeChat(rec); }   // 가장 최근 대화를 이어 연다 — 다른 곳(브라우저 · 앱 창 · 폰)에서 쓴 것도 (2026-12-09 앱 규칙 「만들 때」 22 · 예전엔 6시간 안 것만)
+    if (!S.chat.turns.length && !S.chat.task && !S.chat.ops && !q && !(chatInput.value || "").trim() && !S.chatPics.length) { var rec = (S.threads || []).filter(function (x) { return (x.project || null) === (S.chat.project || null) && !x.task && !x.ops && (x.turns || []).length; })[0]; if (rec) resumeChat(rec); }   /* 업무 대화(x.ops)는 일반 대화로 이어 열지 않는다 · 새 대화에 쓰던 글이 있으면 그대로 */   // 가장 최근 대화를 이어 연다 — 다른 곳(브라우저 · 앱 창 · 폰)에서 쓴 것도 (2026-12-09 앱 규칙 「만들 때」 22 · 예전엔 6시간 안 것만)
     sheet.hidden = false; document.documentElement.classList.add("chat-dock"); fitSheet();
     document.getElementById("chat-ctx").textContent = chatCtxText();
     renderChat();
@@ -3245,6 +3259,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (phone && kb > 80) { sheet.style.setProperty("--kb", (kb + 8) + "px"); sheet.style.height = Math.min(Math.round(vv.height - 16), Math.round(window.innerHeight * 0.72)) + "px"; }
     else { sheet.style.removeProperty("--kb"); sheet.style.height = ""; }
     if (atEnd) box.scrollTop = box.scrollHeight;
+    /* 키보드가 올라와 칸이 줄면, 대화창 안 다른 쓰는 칸(업무로 넘길 글 등)이 칸 속 스크롤 밖에 묻히지 않게 보이는 자리로 */
+    var fa = document.activeElement;
+    if (phone && kb > 80 && fa && fa !== chatInput && fa.tagName === "TEXTAREA" && sheet.contains(fa) && fa.scrollIntoView) fa.scrollIntoView({ block: "nearest" });
   }
   if (window.visualViewport) { window.visualViewport.addEventListener("resize", fitSheet); window.visualViewport.addEventListener("scroll", fitSheet); }
   window.addEventListener("resize", fitSheet);
@@ -3256,7 +3273,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (long) h += '<button class="bubx' + (t.role === "user" ? " me" : "") + '" data-act="bubx" data-k="' + esc(key) + '">' + (open ? "▴ 접기" : "▾ 펼치기") + "</button>";
     return h;
   }
-  function slimTurns(turns) { return turns.filter(function (t) { return t.content && !t.pending; }).slice(-30).map(function (t) { var o = { role: t.role, content: clip(t.content, 6000), acts: t.acts || [], err: t.err || "" }; if (t.picN) o.picN = t.picN; return o; }); }
+  function slimTurns(turns) { return turns.filter(function (t) { return t.content && !t.pending; }).slice(-30).map(function (t) { var o = { role: t.role, content: clip(t.content, 6000), acts: t.acts || [], err: t.err || "" }; if (t.picN) o.picN = t.picN; if (t.orev) o.orev = t.orev; return o; }); }   /* orev — 업무 대화에서 그 말 · 답이 본 업무 판(다시 열어도 「이전 판」 알림 · 넘기기 확인이 남게) */
   function chatSlot() {
     var have = {}; (S.threads || []).forEach(function (x) { have[x.id] = x; });
     for (var i = 0; i < 500; i++) if (!have["s" + i]) return "s" + i;   // 지난 대화를 덮어쓰지 않는다 — 예전엔 12칸이 차면 가장 오래된 대화를 지웠다 (2026-12-09 검증: /compact 가 11-08 대화를 덮음 · 앱 규칙 「만들 때」 22 「지우지 않는다」)
@@ -3273,8 +3290,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (!S.db || S.readOnly) return; r.at = new Date().toISOString();
     S.db.collection("twchat").doc(twSlug(title)).set({ task: title, updatedAt: r.at, turns: slimTurns(r.turns) }).catch(function () {});
   }
-  function resumeChat(x) {
-    S.chat = { id: x.id, at: x.at, savedAt: x.updatedAt || "", turns: JSON.parse(JSON.stringify(x.turns || [])), busy: false, ctl: null, project: x.project || null, task: x.task || null, ops: x.ops || null };
+  function resumeChat(x) {   /* 지난 대화로 — chatSwap 으로(쓰던 글 · 첨부는 원래 대화에 두고, 이 대화에 쓰던 것이 있으면 되돌림) */
+    chatSwap({ id: x.id, at: x.at, savedAt: x.updatedAt || "", turns: JSON.parse(JSON.stringify(x.turns || [])), busy: false, ctl: null, project: x.project || null, task: x.task || null, ops: x.ops || null });
     S.thOpen.chat = false; S.thOpen.past = false;
     document.getElementById("chat-ctx").textContent = chatCtxText();
   }
@@ -3400,7 +3417,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     c.turns.push({ role: "user", content: q }); S.thOpen.chat = false;
     if (pics.length) { var ut = c.turns[c.turns.length - 1]; ut.pics = pics.map(function (p) { return p.url; }); ut.picN = pics.length; }
     var ai = { role: "assistant", content: "", acts: [], pending: true }; c.turns.push(ai);
-    var ox = c.ops ? opsChatItem(c) : null; if (ox) ai.orev = ox.rev;   /* 이 답이 본 업무 판 — 넘기기 칸이 판이 바뀌었는지 알린다 */
+    var ox = c.ops ? opsChatItem(c) : null; if (ox) { ai.orev = ox.rev; c.turns[c.turns.length - 2].orev = ox.rev; }   /* 이 질문 · 답이 본 업무 판 — 넘기기 칸이 판이 바뀌었는지 알리고, 이전 판 글은 「지금 판에 쓰기」 확인 뒤에만 보낸다 */
     var ctl = new AbortController(); c.busy = true; c.ctl = ctl; renderChat();
     var input = [{ role: "user", content: chatRules() }].concat(history).concat([{ role: "user", content: q }]);
     var opts = { signal: ctl.signal, onText: function (u) { ai.content = u.text; if (S.chat !== c) return; var el = document.getElementById("bub-" + (c.turns.length - 1)); if (el) { el.textContent = u.text; el.classList.remove("wait"); } else renderChat(); var box = document.getElementById("msgs"); box.scrollTop = box.scrollHeight; } };

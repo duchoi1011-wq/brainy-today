@@ -84,23 +84,26 @@
   }
   /* 대화창 아래 「📤 정한 답 업무로 넘기기」 칸 — 업무 대화일 때만. 쓰는 중(초점)이면 다시 그리지 않는다(글 · 커서 지키기) */
   function opsChatBar() {
-    var box = document.getElementById("chat-ops"); if (!box) return;
+    var box = document.getElementById("chat-ops"), sh = document.getElementById("sheet"); if (!box) return;
     var c = S.chat, id = c && c.ops;
-    if (!id || document.getElementById("sheet").hidden) { if (!box.hidden) { box.hidden = true; box.innerHTML = ""; } return; }
+    if (!id || sh.hidden) { sh.classList.remove("ops-hand"); if (!box.hidden) { box.hidden = true; box.innerHTML = ""; } return; }
     var a = document.activeElement; if (a && box.contains(a) && a.tagName === "TEXTAREA") { S.pendingRender = true; return; }
     var x = opsChatItem(c), now = Date.now();
     box.hidden = false;
-    if (!x) { box.innerHTML = '<p class="small muted ops-ch-none">이 대화의 업무가 지금 판에 없어 넘길 수 없어요 — 묻기만 돼요.</p>'; return; }
+    if (!x) { sh.classList.remove("ops-hand"); box.innerHTML = '<p class="small muted ops-ch-none">이 대화의 업무가 지금 판에 없어 넘길 수 없어요 — 묻기만 돼요.</p>'; return; }
     var can = opsCanWrite(), shown = S.opsShown[x.id], stale = shown != null && shown !== x.rev, busy = S.opsBusy[x.id];
     var has = opsChatHas(x.id), open = opsChatIsOpen(x.id);
     var lastAi = c.turns.filter(function (t) { return t.role === "assistant" && t.content && !t.pending; }).slice(-1)[0];
-    var head = '<button type="button" class="ops-ch-h" data-act="opschbar" aria-expanded="' + open + '" aria-controls="ops-ch-b"><span>📤 정한 답 업무로 넘기기' + (has ? ' <span class="small">· 쓴 글 있음</span>' : "") + '</span><span class="small muted ops-ch-st">' + opsPill(x.state) + " " + esc(clip(opsTitle(x), 40)) + "</span></button>";
+    /* 펴면 「넘기기 보기」(sheet.ops-hand) — 작은 폰(home-ops.css)에선 입력 칸 · 답할 AI 줄을 접고 이 칸이 남은 높이를 쓴다. 머리 단추가 두 보기를 오간다 */
+    sh.classList.toggle("ops-hand", open);
+    var head = '<button type="button" class="ops-ch-h" data-act="opschbar" aria-expanded="' + open + '" aria-controls="ops-ch-b"><span class="ops-ch-l">📤 정한 답 업무로 넘기기' + (has ? ' <span class="small">· 쓴 글 있음</span>' : "") + '</span><span class="small muted ops-ch-st">' + opsPill(x.state) + ' <span class="ops-ch-tt">' + esc(clip(opsTitle(x), 40)) + '</span></span><span class="small ops-ch-tg">' + (open ? "접고 묻기 ▾" : "펴기 ▴") + "</span></button>";
     if (!open) { box.innerHTML = head; return; }
     var body = "";
     if (x.state === "accepted") body += '<p class="small muted">확정한 결과라 더 넘기지 않아요 — 다음 단계가 생기면 그때 넘겨요.</p>';
     else {
       if (stale) body += '<p class="small ops-old">이 업무의 판이 바뀌었어요(' + esc(shown || "-") + " → " + esc(x.rev || "-") + ') — 새 판을 보고 맞는지 확인한 뒤 넘겨요. <button type="button" class="btn quiet ops-btn" data-act="opsseen" data-id="' + esc(x.id) + '">새 판으로 보기</button></p>';
-      else if (lastAi && lastAi.orev && lastAi.orev !== x.rev) body += '<p class="small ops-old">마지막 답은 판 ' + esc(lastAi.orev) + " 기준이에요 — 지금 판(" + esc(x.rev || "-") + ")에서 한 번 더 물어보고 넘기면 안전해요.</p>";
+      else if (lastAi && lastAi.orev && lastAi.orev !== x.rev) body += '<p class="small ops-old">마지막 답은 판 ' + esc(lastAi.orev) + " 기준이에요 — 지금 판(" + esc(x.rev || "-") + ")에서 한 번 더 물어보고 넘기면 안전해요. 그대로 넣으면 「지금 판에 쓰기」로 확인한 뒤에만 보낼 수 있어요.</p>";
+      else if (lastAi && !lastAi.orev) body += '<p class="small ops-old">마지막 답은 업무 판을 보기 전(이 일 대화 · 예전 대화)에 나온 답이에요 — 넣으면 「지금 판에 쓰기」로 확인한 뒤에만 보낼 수 있어요.</p>';
       body += '<div class="chips ops-ch-fill" role="group" aria-label="넘길 글 채우기 — 칸에 넣기만">' +
         '<button type="button" class="chip" data-act="opschfill" data-w="me" data-id="' + esc(x.id) + '">내 마지막 말 넣기</button>' +
         '<button type="button" class="chip" data-act="opschfill" data-w="ai" data-id="' + esc(x.id) + '"' + (lastAi ? "" : " disabled") + ">Brainy 마지막 답 넣기</button></div>";
@@ -112,6 +115,7 @@
     box.innerHTML = head + '<div class="ops-ch-b" id="ops-ch-b">' + body + "</div>";
     box.querySelectorAll("textarea.grow").forEach(grow);
   }
+  var OPS_CH_NOREV = "판 기록 없음";   /* 판이 적히지 않은 말 · 답(업무 대화 전 · 예전 저장분)에서 넣은 글의 판 — 지금 판과 늘 달라 확인을 거친다 */
   function opsChatHas(id) { var d = S.opsDraft[id]; return !!(d && String(d.t || "").trim()); }
   /* 넘기기 칸 펼침 — 직접 접고 편 것이 먼저, 아니면 쓴 글이 있을 때만 펼친다(폰에서 대화 칸을 덜 가리게) */
   function opsChatIsOpen(id) { return S.opsChatOpen === true || (S.opsChatOpen !== false && opsChatHas(id)); }
@@ -121,7 +125,10 @@
     var src = S.chat.turns.filter(function (t) { return t.role === (w === "ai" ? "assistant" : "user") && t.content && !t.pending && !/^\/(compact|compat|clear|new|reset)\b/i.test(t.content); }).slice(-1)[0];
     if (!src) { S.opsMsg[id] = { t: w === "ai" ? "아직 Brainy 답이 없어요." : "아직 이 대화에서 한 말이 없어요.", err: true }; opsChatBar(); return; }
     var add = (w === "ai" ? "Brainy와 정한 것: " : "정한 것: ") + String(src.content).trim(), cur = S.opsDraft[id] && S.opsDraft[id].t ? String(S.opsDraft[id].t).replace(/\s+$/, "") : "";
+    /* 넣는 말 · 답이 본 판 — 지금 판이 아니면(판이 기록 안 된 예전 · 이 일 대화 포함) 쓰던 글을 그 판으로 적어 「지금 판에 쓰기」 확인 전엔 못 보내게(지금 판으로 자동 취급 금지) */
+    var srev = src.orev || OPS_CH_NOREV, wasOld = OPS.draftOld(S.opsDraft[id], x);
     opsDraftPut(id, (cur ? cur + "\n" + add : add).slice(0, OPS.LIM.note), x.rev);
+    if (!wasOld && srev !== x.rev && S.opsDraft[id]) { S.opsDraft[id].rev = srev; lsPut("brainy-ops-draft", S.opsDraft); }
     opsDraftSync(id, null);   /* 뒤에 열린 업무 자세히 수정 지시 칸도 같은 글 */
     S.opsChatOpen = true;
     S.opsMsg[id] = (cur ? cur.length : 0) + add.length + 1 > OPS.LIM.note ? { t: "넘길 글은 " + OPS.LIM.note + "자까지라 뒤를 잘랐어요 — 꼭 필요한 줄만 남겨 주세요.", err: true } : null;

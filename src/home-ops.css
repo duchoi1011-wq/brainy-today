@@ -349,11 +349,43 @@ a.ops-mk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; 
 .ops-ch-h { width: 100%; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; padding: 4px 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .ops-ch-h:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .ops-ch-st { font-weight: 400; min-width: 0; overflow-wrap: anywhere; }
+.ops-ch-l { min-width: 0; }
+.ops-ch-tg { flex: none; margin-left: auto; color: var(--accent); font-weight: 700; white-space: nowrap; }
 .ops-ch-b { display: grid; gap: 8px; max-height: min(30vh, 300px); max-height: min(30dvh, 300px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 2px; }
 .ops-ch-b p { margin: 0; }
 .ops-ch-b .ops-rev { padding: 8px 10px; }
 .ops-ch-b .ops-rev textarea { min-height: 64px; }
-.ops-ch-fill { display: flex; flex-wrap: wrap; gap: 6px; }
+.ops-ch-fill { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; }
+.ops-ch-b { grid-auto-rows: max-content; }
+/* 「업무로 보내기」 줄은 칸 아래에 붙어(sticky) 칸 속을 스크롤해도 늘 보인다 — 폰 390 · 작은 폰 · 컴퓨터 같이 */
+.ops-ch-b { scroll-padding-bottom: 60px; }   /* 칸으로 스크롤할 때 붙은 보내기 줄에 가리지 않게 */
+.ops-ch-b .ops-rev-acts { position: sticky; bottom: -2px; z-index: 1; background: var(--surface); margin-inline: -10px; padding: 6px 10px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }   /* 칸 높이가 모자라도 줄(채우기 칩 · 지시 칸)이 겹쳐 줄지 않고 칸 속이 스크롤 */
 .ops-ch-none { margin: 4px 0; }
 .ops-cctx .ops-pill { vertical-align: 1px; }
 .sheet.kb .chat-ops:not(:focus-within) .ops-ch-b { display: none; }   /* 아래 입력 칸에 키보드가 올라온 동안엔 넘기기 칸 속을 접어 입력 칸을 가리지 않게(넘기기 칸에서 쓰는 중이면 그대로) */
+
+/* 작은 폰(320×568 · 375×667 · 가로 폰) — 묻기 보기 ↔ 넘기기 보기 (2026-12-25 검수: 320×568 에서 넘기기 칸 높이 0 · 보내기 잘림)
+   · 접힌 머리는 한 줄(「📤 정한 답 업무로 넘기기」 + 「펴기 ▴」) — 상태 · 제목은 맨 위 맥락 줄에 있으니 뺀다
+   · 펴면(sheet.ops-hand) 아래 입력 칸 · 답할 AI 줄을 접고, 넘기기 칸이 남은 높이를 쓴다. 대화는 마지막 몇 줄만 보이게 남김(넣을 답 확인).
+     머리 「접고 묻기 ▾」로 돌아가면 입력 칸 · 답할 AI 줄이 그대로 돌아온다(고른 값 · 쓰던 글 그대로)
+   · 「업무로 보내기」 줄은 칸 아래에 붙어(sticky) 칸 속을 스크롤해도 늘 보인다
+   · 키보드가 올라온 동안(sheet.kb) 넘기기 칸에서 쓰면 대화 줄도 접어 칸 · 단추를 남긴다 */
+@media (max-width: 640px) and (max-height: 740px), (max-height: 480px) {
+  .chat-ops { padding: 2px 12px 6px; }
+  .ops-ch-h { flex-wrap: nowrap; }
+  .ops-ch-h .ops-ch-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ops-ch-h .ops-ch-st { display: none; }
+  .sheet.ops-hand .composer2, .sheet.ops-hand #home-ai-engine, .sheet.ops-hand .bp-models { display: none !important; }
+  .sheet.ops-hand:has(.chat-ops) .msgs { flex: 0 0 auto; height: 15%; min-height: 64px; padding-block: 8px; }   /* 대화는 마지막 두어 줄(넣을 답 확인) — 위 「.sheet:has(.chat-ops…) .msgs」 96px 보다 뒤 · 같은 세기 */
+  .sheet.ops-hand > .chat-ops { flex: 1 1 0; min-height: 0; }
+  .sheet.ops-hand .ops-ch-b { flex: 1 1 0; max-height: none; }
+  .sheet.ops-hand.kb .msgs { display: none; }
+  .ops-ch-fill { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ops-ch-fill .chip { min-height: 44px; justify-content: center; text-align: center; font-size: 13.5px; padding-inline: 8px; }
+  .ops-ch-b .ops-rev textarea { min-height: 60px; }
+  .ops-ch-b .ops-rev > label .small { display: none; }   /* 「맥에 갈 글 그대로예요」 — 아래 안내 줄과 같은 말이라 작은 폰에선 뺌 */
+  .ops-ch-b .ops-rev-acts .ops-btn { min-height: 44px; }
+  .sheet.kb .ops-ch-b .ops-rev textarea { max-height: 76px; }
+  .sheet.kb .ops-ch-b .ops-rev > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* 키보드가 올라온 동안 — 이름표는 화면 읽기에만(칸 · 단추 몫) */
+  .sheet.kb .ops-ch-b .ops-rev-acts { padding-block: 4px; }
+}

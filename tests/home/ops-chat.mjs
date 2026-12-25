@@ -8,7 +8,9 @@
    3 넘기기 — 「Brainy 마지막 답 넣기」는 칸에 넣기만 · 업무 자세히 「✎ 수정 지시」와 같은 글 · 「업무로 보내기」 한 번 = revise 명령 하나(판 · 항목 · 글) · 두 번 눌러도 하나
    4 섞임 · 판 — 다른 업무 대화로 바꾸면 쓰던 글 · 넘길 글이 따로 · 돌아오면 그대로 · 판이 바뀌면 「새 판으로 보기」 전엔 못 보냄 · 이전 판 글은 「지금 판에 쓰기」 뒤에만
    5 원래 태스크 대화 — 짝 태스크(프로젝트 탭 「이 일 AI와 대화」)의 지난 대화를 이어서 열고, 맥락에 태스크 + 업무가 같이 감
-   6 답 받는 중 — 다른 업무 단추로 대화가 안 바뀜(알림) · 확정한 업무는 넘기지 않음 · 컴퓨터 1280 옆 칸에서도 자세히와 같이 보임 */
+   6 답 받는 중 — 다른 업무 단추로 대화가 안 바뀜(알림) · 확정한 업무는 넘기지 않음 · 컴퓨터 1280 옆 칸에서도 자세히와 같이 보임
+   7 작은 폰 320×568 · 375×667 — 긴 제목에서도 묻기 보기(보내기 · 넘기기 머리) ↔ 넘기기 보기(칸 · 「업무로 보내기」 · 「접고 묻기」)가 화면 안 · 맨 위에 보이고 실제로 눌림 · 키보드 흉내에서도
+   8 재접속 · 섞임 — 다시 열어도 답이 본 판(orev)이 남아 이전 판 답은 「지금 판에 쓰기」 뒤에만 · 판 기록 없는 예전 답도 · 일반 대화는 업무 대화를 이어 열지 않음 · 지난 대화로 바꿔도 쓰던 글 · 첨부가 따로 */
 import http from "node:http";
 import vm from "node:vm";
 import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
@@ -51,12 +53,16 @@ await test(0, "원본 — 열기만 · 맥락은 데이터 앞 · 업무 대화�
   ok(/S\.toolsOK && !c\.ops\) opts\.tools = chatTools\(\)/.test(fnSrc(HOME, "sendChat")), "업무 대화에 쓰기 도구가 감");
   ok(/c && c\.ops \? "o:" \+ c\.ops/.test(fnSrc(HOME, "chatKeyOf")), "대화 열쇠가 업무 항목 먼저가 아님(섞임)");
   ok(/ops: c\.ops \|\| null/.test(fnSrc(HOME, "saveChat")) && /ops: x\.ops \|\| null/.test(fnSrc(HOME, "resumeChat")), "업무 대화 저장 · 이어 열기에 업무 항목이 안 남음");
-  ok(/!S\.chat\.ops && !q\)/.test(fnSrc(HOME, "openChat")) && /S\.chat\.task \|\| S\.chat\.ops\)\)/.test(fnSrc(HOME, "openChat")), "빈 업무 대화가 다른 프로젝트 대화로 바뀌거나 Brainy 단추가 업무 대화를 물려받음");
+  ok(/!S\.chat\.ops && !q\b/.test(fnSrc(HOME, "openChat")) && /!x\.task && !x\.ops &&/.test(fnSrc(HOME, "openChat")) && /S\.chat\.task \|\| S\.chat\.ops\)\)/.test(fnSrc(HOME, "openChat")), "빈 업무 대화가 다른 프로젝트 대화로 바뀌거나 Brainy 단추가 업무 대화를 물려받음");
   const bar = fnSrc(CHAT, "opsChatBar");
   ok(/opsReviseBox\(x, can, stale, busy, now, \{ fid: "ops-cn-"/.test(bar), "넘기기 칸이 업무 자세히 수정 지시 칸(같은 쓰던 글 · 같은 보내기)을 안 씀");
   ok(/data-act="opscmd" data-a="revise"/.test(fnSrc(VIEW, "opsReviseBox")) && /S\.opsDraft\[x\.id\]/.test(fnSrc(VIEW, "opsReviseBox")), "수정 지시 칸 보내기 · 쓰던 글이 바뀜");
   ok(/box\.contains\(a\) && a\.tagName === "TEXTAREA"/.test(bar), "쓰는 중 다시 그려 글 · 커서를 잃음");
   ok(!/data-a="(?!revise")|opsSend\(|newCmd\(/.test(CHAT), "넘기기 칸이 수정 지시 말고 다른 명령(확정 · 다시 시도 · 자동 진행 · 멈춤)을 씀");
+  /* 재접속 — 저장하는 말 · 답에 판(orev)이 남고, 채우기는 넣는 말의 판으로(지금 판 자동 취급 금지) · 지난 대화로 바꾸기는 chatSwap(쓰던 글 · 첨부 따로) */
+  ok(/if \(t\.orev\) o\.orev = t\.orev/.test(fnSrc(HOME, "slimTurns")), "저장할 때 답이 본 판(orev)을 버림");
+  ok(/src\.orev \|\| OPS_CH_NOREV/.test(fnSrc(CHAT, "opsChatFill")), "채우기가 넣는 말의 판을 안 봄");
+  ok(/chatSwap\(/.test(fnSrc(HOME, "resumeChat")) && /chatDraftKey\(S\.chat\)/.test(fnSrc(HOME, "chatSwap")), "지난 대화로 바꿀 때 쓰던 글 · 첨부가 대화마다 따로가 아님");
   /* 맥락 — 판에 없으면 지어내지 않고 빠졌다고만 */
   const ctx = { S: { ops: { ok: true, items: [] } }, OPS: { itemOf: () => null } };
   vm.createContext(ctx); vm.runInContext(fnSrc(CHAT, "opsChatCtx") + "\nthis.R = opsChatCtx('z-1');", ctx);
@@ -313,6 +319,172 @@ await test(6, "답 받는 중 다른 업무로 안 바뀜 · 확정한 업무는
   ok(/확정한 결과라 더 넘기지 않아요/.test(await ev(`${bar}.textContent`)) && !(await ev(`${bar}.querySelector('[data-act="opscmd"]')`)), "확정한 업무를 넘길 수 있음");
   ok((await cmds()).length === 0, "업무 명령이 감");
   await closeSheet();
+});
+
+/* 화면 안 · 맨 위(덮이지 않음)에 있어 실제로 눌리는지 — 가운데 점의 맨 위 요소가 그 단추(또는 그 안) */
+const hitJs = `(sel) => { const el = typeof sel === "string" ? document.querySelector(sel) : sel; if (!el) return { ok: false, why: "없음" };
+  const r = el.getBoundingClientRect(), s = document.getElementById('sheet').getBoundingClientRect(), cs = getComputedStyle(el);
+  if (cs.display === "none" || cs.visibility === "hidden" || r.width < 1 || r.height < 1) return { ok: false, why: "안 보임", h: r.height };
+  const x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y);
+  const inView = r.top >= s.top - 1 && r.bottom <= s.bottom + 1 && r.left >= s.left - 1 && r.right <= s.right + 1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1;
+  return { ok: inView && !!top && (top === el || el.contains(top)), h: Math.round(r.height), w: Math.round(r.width), top: top ? (top.id || top.className || top.tagName) : null, inView, r: [Math.round(r.top), Math.round(r.bottom)], s: [Math.round(s.top), Math.round(s.bottom)] }; }`;
+const hit = sel => ev(`(${hitJs})(${typeof sel === "string" && sel.startsWith("#") || /^[.\[]/.test(sel) ? JSON.stringify(sel) : sel})`);
+const mustHit = async (sel, what, minH = 44) => { const h = await hit(sel); ok(h.ok && h.h >= minH - 0.5, what + " — 안 보이거나 덮이거나 작음: " + JSON.stringify(h)); return h; };
+const LONG = "가상 아주 긴 업무 제목 — 원본 파일 여러 개를 받아 정리표 · 요약 · 확인 목록까지 다시 만들기 (2차 정리 포함) 끝까지";
+
+await test(7, "작은 폰 320×568 · 375×667 — 묻기 보기 ↔ 넘기기 보기 · 긴 제목 · 키보드에서도 핵심 단추가 보이고 눌림", async () => {
+  for (const [W, H] of [[320, 568], [375, 667]]) {
+    await size(W, H, true);
+    await home("#today/ops");
+    await setItem("c-blk", { title: LONG }); await sleep(500);
+    await openDetail("c-blk");
+    await ev(`${chatBtn("c-blk")}.click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
+    const tag = W + "×" + H + " ";
+    /* 묻기 보기 — 넘기기 머리는 한 줄 · 보내기 · 닫기 · 입력 칸이 보이고 눌림 · 대화 칸이 남음 · 가로 넘침 없음 */
+    const q1 = await ev(`({ open: ${bar}.querySelector('[data-act="opschbar"]').getAttribute('aria-expanded'), headH: Math.round(${bar}.querySelector('[data-act="opschbar"]').getBoundingClientRect().height), msgs: Math.round(document.getElementById('msgs').getBoundingClientRect().height), doc: document.documentElement.scrollWidth, sw: document.getElementById('sheet').scrollWidth - document.getElementById('sheet').clientWidth, ctx: document.getElementById('chat-ctx').textContent })`);
+    ok(q1.open === "false" && q1.headH <= 52, tag + "넘기기 머리가 한 줄이 아님: " + JSON.stringify(q1));
+    ok(q1.msgs >= 100, tag + "묻기 보기에서 대화 칸이 좁음: " + JSON.stringify(q1));
+    ok(q1.doc <= W && q1.sw <= 0, tag + "가로 넘침: " + JSON.stringify(q1));
+    ok(q1.ctx.includes(LONG.slice(0, 20)), tag + "맥락 줄에 업무 제목이 없음");
+    await mustHit("#chat-send", tag + "보내기");
+    await mustHit("#chat-input", tag + "입력 칸", 30);
+    await mustHit(`#sheet [data-act="chatclose"]`, tag + "닫기", 40);
+    await mustHit(`#chat-ops [data-act="opschbar"]`, tag + "넘기기 펴기");
+    await ev(`document.querySelector('#msgs [data-act="chatfill"]').scrollIntoView({ block: "nearest" }), true`); await sleep(80);   /* 맥락 카드 아래 — 대화 칸 안에서 내려 봄 */
+    await mustHit(`#msgs [data-act="chatfill"]`, tag + "질문 칩(대화 칸에서 내려서)", 40);
+    await mustHit("#chat-send", tag + "칩까지 내린 뒤 보내기");
+    if (W === 320) await shot("7-320-ask");
+    /* 실제로 묻기(보내기 단추 누름) — 추천이 담긴 답 */
+    await ask("어떻게 풀지 추천해 줘");
+    await mustHit("#chat-send", tag + "답 뒤 보내기");
+    /* 넘기기 보기 — 펴면 입력 칸 · 답할 AI 줄은 접히고 칸 · 단추가 보임 */
+    await ev(`${bar}.querySelector('[data-act="opschbar"]').click(), true`); await sleep(200);
+    const h1 = await ev(`({ hand: document.getElementById('sheet').classList.contains('ops-hand'), comp: getComputedStyle(document.querySelector('#sheet .composer2')).display, models: getComputedStyle(document.querySelector('#sheet .bp-models')).display, tg: ${bar}.querySelector('.ops-ch-tg').textContent, msgs: Math.round(document.getElementById('msgs').getBoundingClientRect().height), body: Math.round(document.getElementById('ops-ch-b').getBoundingClientRect().height) })`);
+    ok(h1.hand && h1.comp === "none" && h1.models === "none" && /접고 묻기/.test(h1.tg), tag + "넘기기 보기로 안 바뀜: " + JSON.stringify(h1));
+    ok(h1.msgs >= 60 && h1.body >= 150, tag + "넘기기 보기 높이 나눔: " + JSON.stringify(h1));
+    await mustHit(`#chat-ops [data-act="opschbar"]`, tag + "접고 묻기");
+    await mustHit(`#chat-ops [data-act="opschfill"][data-w="ai"]`, tag + "Brainy 답 넣기");
+    await mustHit(`#ops-cn-c-blk`, tag + "넘길 글 칸", 56);
+    await ev(`${bar}.querySelector('[data-act="opschfill"][data-w="ai"]').click(), true`); await sleep(200);
+    ok(/^Brainy와 정한 것: 추천:/.test(await ev(`document.getElementById('ops-cn-c-blk').value`)), tag + "답 넣기");
+    await ev(`document.activeElement && document.activeElement.blur(), true`); await sleep(150);
+    const sendSel = `#chat-ops [data-act="opscmd"][data-a="revise"]`;
+    ok(!(await ev(`document.querySelector('${sendSel}').disabled`)), tag + "글이 있는데 업무로 보내기가 꺼짐");
+    await mustHit(sendSel, tag + "업무로 보내기");
+    if (W === 320) await shot("7-320-hand");
+    /* 칸 속을 끝까지 내려도 · 맨 위로 올려도 「업무로 보내기」는 보임(아래 붙음) */
+    for (const top of [99999, 0]) { await ev(`document.getElementById('ops-ch-b').scrollTop = ${top}, true`); await sleep(80); await mustHit(sendSel, tag + "칸 스크롤 " + top + " 뒤 업무로 보내기"); }
+    /* 키보드 흉내 — 넘기기 칸에 쓰는 중(fitSheet 가 하는 것처럼 kb · 보이는 높이) */
+    /* 키보드 흉내 — 보이는 높이(visualViewport)를 줄이고 resize → 앱의 fitSheet 가 kb · 높이를 정한다 */
+    const kb = async (on) => { await ev(`(() => { Object.defineProperty(window, "visualViewport", { configurable: true, value: ${on ? `{ height: ${Math.round(H * 0.52)}, offsetTop: 0, addEventListener() {} }` : "undefined"} }); window.dispatchEvent(new Event("resize")); return true; })()`); await sleep(150); };
+    await ev(`document.getElementById('ops-cn-c-blk').focus(), true`); await kb(true);
+    ok(await ev(`document.getElementById('sheet').classList.contains('kb') && document.activeElement.id === 'ops-cn-c-blk'`), tag + "키보드 흉내가 안 됨");
+    await mustHit(`#ops-cn-c-blk`, tag + "키보드 · 넘길 글 칸", 56);
+    await mustHit(sendSel, tag + "키보드 · 업무로 보내기");
+    await mustHit(`#chat-ops [data-act="opschbar"]`, tag + "키보드 · 접고 묻기");
+    if (W === 320) await shot("7-320-hand-kb");
+    await ev(`document.activeElement.blur(), true`); await kb(false); await sleep(250);
+    /* 접고 묻기 — 입력 칸 · 보내기가 돌아오고 쓴 글은 남음(「쓴 글 있음」) */
+    await ev(`${bar}.querySelector('[data-act="opschbar"]').click(), true`); await sleep(200);
+    ok(!(await ev(`document.getElementById('sheet').classList.contains('ops-hand')`)) && /쓴 글 있음/.test(await ev(`${bar}.textContent`)), tag + "접어도 넘기기 보기 · 쓴 글 표시 없음");
+    await mustHit("#chat-send", tag + "접은 뒤 보내기");
+    await mustHit(`#chat-ops [data-act="opschbar"]`, tag + "쓴 글 있음 머리");
+    /* 키보드 흉내 — 묻기 입력 칸에 쓰는 중 */
+    await ev(`document.getElementById('chat-input').focus(), true`); await kb(true);
+    ok(await ev(`document.getElementById('sheet').classList.contains('kb')`), tag + "키보드 흉내가 안 됨(묻기)");
+    await mustHit("#chat-send", tag + "키보드 · 보내기");
+    await mustHit("#chat-input", tag + "키보드 · 입력 칸", 30);
+    ok(await ev(`document.getElementById('msgs').getBoundingClientRect().height >= 80`), tag + "키보드 · 대화 칸이 없음");
+    if (W === 320) await shot("7-320-ask-kb");
+    await ev(`document.activeElement.blur(), true`); await kb(false);
+    ok((await cmds()).length === 0, tag + "보내기를 누르지 않았는데 업무 명령이 감");
+    await closeSheet();
+    ok(!(await ev(`document.getElementById('sheet').classList.contains('ops-hand')`)), tag + "닫아도 넘기기 보기 표시가 남음");
+  }
+  /* 기존 390 · 컴퓨터는 묻기 · 넘기기를 같이(입력 칸을 접지 않음) */
+  await size(390, 844, true);
+  await home("#today/ops"); await openDetail("c-blk");
+  await ev(`${chatBtn("c-blk")}.click(), true`); await waitFor(sheetOpen, 3000); await barOpen();
+  ok(await ev(`getComputedStyle(document.querySelector('#sheet .composer2')).display !== "none"`), "390 에서도 입력 칸을 접음(작은 폰만)");
+  await mustHit("#chat-send", "390 보내기"); await mustHit(`#chat-ops [data-act="opscmd"][data-a="revise"]`, "390 업무로 보내기", 40);
+  await closeSheet();
+  await size(1280, 900);
+});
+
+await test(8, "재접속 · 섞임 — 답이 본 판이 남음 · 판 기록 없는 답도 확인 뒤 · 일반 대화는 업무 대화를 안 이어 엶 · 지난 대화 바꿔도 쓰던 글 · 첨부 따로", async () => {
+  await size(390, 844, true);
+  await home("#today/ops");
+  await openDetail("c-blk");
+  await ev(`${chatBtn("c-blk")}.click(), true`); await waitFor(sheetOpen, 3000);
+  await ask("원본 다시 받는 쪽 어때?");
+  await waitFor(`Object.entries(JSON.parse(localStorage.getItem("__fakedb") || "{}")).some(([p, r]) => /^chat\\//.test(p) && r.data && r.data.ops === "c-blk" && r.data.turns.length === 2)`, 5000, "업무 대화 저장");
+  const sv = (await chats()).filter(c => c.ops === "c-blk")[0];
+  ok(sv.turns[0].orev === "r1" && sv.turns[1].orev === "r1", "저장한 말 · 답에 판이 없음: " + JSON.stringify(sv.turns.map(t => t.orev)));
+  await closeSheet();
+  /* 맥이 판을 올림 → 다시 접속(새로고침 — 창 안 기억은 사라지고 서버 대화에서 다시) */
+  await setItem("c-blk", { rev: "r3", reason: "가상 판 r3" }); await sleep(300);
+  await P.send("Page.reload"); await sleep(300);
+  await waitFor(`document.querySelector('#app .head') && !/불러오는 중/.test(document.querySelector('#app').textContent.slice(0, 600))`, 12000, "다시 연 홈"); await sleep(300);
+  await openDetail("c-blk");
+  await ev(`${chatBtn("c-blk")}.click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
+  ok(/꾸민 답/.test(await ev(`document.getElementById('msgs-in').textContent`)), "다시 연 업무 대화에 지난 답이 없음");
+  await barOpen();
+  ok(/마지막 답은 판 r1 기준이에요/.test(await ev(`${bar}.textContent`)), "다시 접속하니 옛 답(판 r1) 알림이 사라짐: " + (await ev(`${bar}.textContent`)).slice(0, 300));
+  await ev(`${bar}.querySelector('[data-act="opschfill"][data-w="ai"]').click(), true`); await sleep(200);
+  await ev(`document.activeElement && document.activeElement.blur(), true`); await sleep(150);
+  const o1 = await ev(`({ off: ${bar}.querySelector('[data-act="opscmd"][data-a="revise"]').disabled, re: !!${bar}.querySelector('[data-act="opsrebase"]'), t: ${bar}.textContent, d: JSON.parse(localStorage.getItem("brainy-ops-draft") || "{}")["c-blk"] })`);
+  ok(o1.off && o1.re && /이전 판\(r1\)을 보며 썼어요/.test(o1.t) && o1.d && o1.d.rev === "r1", "이전 판 답을 지금 판으로 취급함: " + JSON.stringify({ off: o1.off, re: o1.re, d: o1.d && o1.d.rev }));
+  /* 내 말 넣기도 같은 판(r1) — 지금 판으로 바뀌지 않음 */
+  await ev(`${bar}.querySelector('[data-act="opschfill"][data-w="me"]').click(), true`); await sleep(150);
+  ok((await ev(`JSON.parse(localStorage.getItem("brainy-ops-draft") || "{}")["c-blk"].rev`)) === "r1", "이어 넣으니 지금 판으로 바뀜");
+  await ev(`document.activeElement && document.activeElement.blur(), true`); await sleep(150);
+  await ev(`${bar}.querySelector('[data-act="opsrebase"]').click(), true`); await sleep(250);
+  ok(await ev(`!${bar}.querySelector('[data-act="opscmd"][data-a="revise"]').disabled`), "「지금 판에 쓰기」 뒤에도 못 보냄");
+  await closeSheet();
+  /* 판 기록이 없는 예전 답(짝 태스크의 원래 대화) — 넣어도 확인 전엔 못 보냄 */
+  await openDetail("k-tsk");
+  await ev(`${chatBtn("k-tsk")}.click(), true`); await waitFor(sheetOpen, 3000); await sleep(200);
+  await barOpen();
+  ok(/업무 판을 보기 전/.test(await ev(`${bar}.textContent`)), "판 기록 없는 답 알림 없음");
+  await ev(`${bar}.querySelector('[data-act="opschfill"][data-w="ai"]').click(), true`); await sleep(200);
+  await ev(`document.activeElement && document.activeElement.blur(), true`); await sleep(150);
+  ok(await ev(`${bar}.querySelector('[data-act="opscmd"][data-a="revise"]').disabled && !!${bar}.querySelector('[data-act="opsrebase"]')`), "판 기록 없는 답을 지금 판으로 바로 보낼 수 있음");
+  ok((await cmds()).length === 0, "업무 명령이 감");
+  await closeSheet();
+  /* 일반 대화 자동 이어 열기 — 프로젝트 없는 업무 대화(가장 최근)는 건너뛰고 일반 대화만 */
+  const T0 = new Date(Date.now() - 3600000).toISOString(), T1 = new Date().toISOString();
+  await ev(`(window.__fakeRemoteSet("chat/s7", { at: ${JSON.stringify(T0)}, updatedAt: ${JSON.stringify(T0)}, project: null, task: null, ops: null, title: "일반 볼트 대화", turns: [{ role: "user", content: "일반 볼트 질문" }, { role: "assistant", content: "일반 볼트 답" }] }),
+    window.__fakeRemoteSet("chat/s8", { at: ${JSON.stringify(T1)}, updatedAt: ${JSON.stringify(T1)}, project: null, task: null, ops: "b-rev", title: "업무 대화", turns: [{ role: "user", content: "업무만의 질문", orev: "r7" }, { role: "assistant", content: "업무만의 답", orev: "r7" }] }), true)`); await sleep(600);
+  await hop("#today"); await sleep(200);
+  await ev(`document.getElementById('fab').click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
+  const g = await ev(`({ ctx: document.getElementById('chat-ctx').textContent, m: document.getElementById('msgs-in').textContent, bar: !document.getElementById('chat-ops').hidden })`);
+  ok(!/업무만의/.test(g.m) && !/^업무:/.test(g.ctx) && !g.bar, "일반 대화에 업무 대화가 섞여 열림: " + JSON.stringify({ ctx: g.ctx, bar: g.bar }));
+  ok(/일반 볼트 답/.test(g.m), "일반 대화(최근)가 안 이어짐: " + g.m.slice(0, 200));
+  /* 지난 대화 바꾸기 — 쓰던 글 · 첨부는 원래 대화에 */
+  await typeIn("일반 대화에 쓰던 글");
+  await ev(`(() => { const b = atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    const dt = new DataTransfer(); dt.items.add(new File([u], "a.png", { type: "image/png" })); const f = document.getElementById('chat-file'); f.disabled = false; f.files = dt.files; f.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`); await sleep(200);
+  ok(await ev(`!document.getElementById('chat-pics').hidden && document.querySelectorAll('#chat-pics .pic').length === 1`), "첨부가 안 붙음");
+  const has = (sel) => ev(`!!document.querySelector('#msgs ${sel}')`);
+  const resume = async (id) => {   /* 지난 대화 목록 펼치기 → 그 대화 펼치기(앞서 펼쳐 둔 채면 그대로) → 「이어서 하기」 */
+    if (!(await has(`[data-act="thtoggle"][data-k="thr:${id}"]`))) { await ev(`document.querySelector('#msgs [data-act="thtoggle"][data-k="past"]').click(), true`); await sleep(150); }
+    if (!(await has(`[data-act="chatresume"][data-id="${id}"]`))) { await ev(`document.querySelector('#msgs [data-act="thtoggle"][data-k="thr:${id}"]').click(), true`); await sleep(150); }
+    ok(await has(`[data-act="chatresume"][data-id="${id}"]`), "지난 대화 " + id + " 「이어서 하기」가 안 보임");
+    await ev(`document.querySelector('#msgs [data-act="chatresume"][data-id="${id}"]').click(), true`); await sleep(250);
+  };
+  await resume("s8");
+  const r1 = await ev(`({ v: document.getElementById('chat-input').value, pics: document.querySelectorAll('#chat-pics .pic').length, ctx: document.getElementById('chat-ctx').textContent, m: document.getElementById('msgs-in').textContent })`);
+  ok(r1.v === "" && r1.pics === 0, "지난 대화로 바꿨는데 쓰던 글 · 첨부가 따라옴: " + JSON.stringify({ v: r1.v, pics: r1.pics }));
+  ok(/업무만의 답/.test(r1.m), "지난 대화(업무)로 안 바뀜");
+  await typeIn("업무 대화에 쓰던 글");
+  await resume("s7");
+  const r2 = await ev(`({ v: document.getElementById('chat-input').value, pics: document.querySelectorAll('#chat-pics .pic').length })`);
+  ok(r2.v === "일반 대화에 쓰던 글" && r2.pics === 1, "원래 대화로 돌아왔는데 쓰던 글 · 첨부가 없음: " + JSON.stringify(r2));
+  await resume("s8");
+  ok((await input()) === "업무 대화에 쓰던 글", "업무 대화로 돌아왔는데 쓰던 글이 없음: " + (await input()));
+  ok((await aiReqs()).length === 1 && (await cmds()).length === 0, "오가는 동안 보냄");
+  await closeSheet();
+  await size(1280, 900);
 });
 
 P.close(); chrome.close(); server.close();
