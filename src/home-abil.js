@@ -4,7 +4,10 @@
      ops.abil/main (맥이 올림 · 웹은 읽기만) = { version: 1, updatedAt: ms, sig,
        items: [[이름, 종류 skill|agent|command, 출처 common|pick|acct|ecc, 갈래(폴더 이름), 도구 claude|codex|both|none, 판(8자리 · 없으면 ""), 바뀐 날 YYYY-MM-DD, 같은 이름의 다른 출처 "ecc" …]],
        counts: { 출처: { skill, agent, command } } — 같은 이름을 합치기 전 출처별 수, sources: { ecc: { rev, ver } }, skipped: { bad, dup, big, out }, missing: [출처],
-       changes: [{ at, op add|del|chg|mov, k, n, s }] 최근 40, changeMore }
+       changes: [{ at, op add|del|chg|mov, k, n, s }] 최근 40, changeMore,
+       eccWeek?: { v: 1, week "2026-W52", tryAt ms, fail ""|실패 낱말, cur 지금 맥 ECC 사본 지문(12자리), ok: null | { at ms, mac 맥 판, fp 그때 지문, pub 공개 목록 번호, skip, n: { 종류: { mac, pub, add, chg, del } } } } }
+         — 맥이 한 주에 한 번 ECC 공개판의 파일 목록만 읽어 센 수다(내려받기 · 설치 아님). 수 · 16진수 · 정해진 실패 낱말만 받고 그 밖의 글은 버린다.
+           ok.fp 가 cur 와 다르면(맥 사본이 그 뒤 바뀜) 그 수는 지금 판의 결과가 아니다 — 수를 감추고 「미확인」으로 보인다.
        이름표뿐이다 — 본문 · 설명 · 경로는 없다. 모양이 틀린 줄은 버리고 수만 센다(dropped).
      marks/abil (이 화면만 씀 · 맥은 읽지도 쓰지도 않음) = { version: 1, updatedAt: ms, recoOff: bool,
        marks: { "<종류>:<이름>": { st?: ok|review|hold|block, sv?: "<출처>@<판>", reco?: false, chk?: pass|fail, cv?: "<출처>@<판>", cost?: none|sub|paid, memo?, at } } — 기본값과 같은 칸은 안 적는다.
@@ -95,11 +98,54 @@
     changes.forEach(function (c) { if (c.op === "add") added[keyOf(c.k, c.n) + "@" + c.s] = true; });
     items.forEach(function (it) { it.fresh = !!added[it.key + "@" + it.src]; });
     return {
-      ok: true, why: "", updatedAt: ms(raw.updatedAt), sig: str(raw.sig, 20), items: items, counts: counts, dropped: dropped, skipped: skipped,
+      ok: true, why: "", updatedAt: ms(raw.updatedAt), sig: str(raw.sig, 20), items: items, counts: counts, dropped: dropped, skipped: skipped, week: weekNorm(raw.eccWeek),
       ecc: ecc && typeof ecc === "object" ? { rev: /^[0-9a-f]{8}$/.test(ecc.rev || "") ? ecc.rev : "", ver: /^[0-9A-Za-z.-]{1,20}$/.test(ecc.ver || "") ? ecc.ver : "" } : null,
       missing: (Array.isArray(raw.missing) ? raw.missing : []).filter(function (s) { return own(SRC, s); }),
       changes: changes, changeMore: typeof raw.changeMore === "number" && raw.changeMore > 0 ? Math.floor(raw.changeMore) : 0
     };
+  }
+  /* ---------- ECC 공개판 주간 확인(eccWeek) — 수 · 16진수 · 정해진 실패 낱말만 받는다(맥 능력목록.py WEEK_FAILS 와 같은 낱말 — 바꾸면 양쪽 같이) ---------- */
+  var WEEK_FAIL = {
+    net: "공개 목록에 연결하지 못했어요", time: "시간 안에 받지 못했어요", http: "서버가 목록을 주지 않았어요", limit: "요청 한도에 걸렸어요", redirect: "다른 주소로 돌려서 따라가지 않았어요",
+    size: "받은 자료가 너무 컸어요", shape: "받은 자료 모양이 달랐어요", truncated: "목록이 잘려 왔어요", count: "건수가 너무 많았어요", odd: "공개판 수가 이상했어요(폴더 구조가 바뀐 듯해요)",
+    local: "맥의 ECC 사본을 읽지 못했어요", stop: "받다가 멈췄어요", error: "알 수 없는 오류가 났어요"
+  };
+  var WEEK_N = ["mac", "pub", "add", "chg", "del"], WEEK_OLD = 15 * 86400000;   /* 주 1회의 두 배가 지나도 새 확인이 없으면 알린다 */
+  function cnt(v) { return typeof v === "number" && isFinite(v) && v >= 0 && v <= 100000 && Math.floor(v) === v ? v : -1; }
+  function weekNorm(d) {
+    if (!d || typeof d !== "object" || d.v !== 1) return null;
+    var o = { week: typeof d.week === "string" && /^\d{4}-W\d{2}$/.test(d.week) ? d.week : "", tryAt: ms(d.tryAt), fail: "", cur: typeof d.cur === "string" && /^[0-9a-f]{12}$/.test(d.cur) ? d.cur : "", ok: null };
+    if (d.fail) o.fail = typeof d.fail === "string" && own(WEEK_FAIL, d.fail) ? d.fail : "error";   /* 모르는 낱말도 실패로 보인다(숨기지 않는다) */
+    var k = d.ok;
+    if (k && typeof k === "object" && ms(k.at) && typeof k.fp === "string" && /^[0-9a-f]{12}$/.test(k.fp) && typeof k.pub === "string" && /^[0-9a-f]{8}$/.test(k.pub) && typeof k.mac === "string" && /^([0-9a-f]{8})?$/.test(k.mac) && k.n && typeof k.n === "object") {
+      var n = {}, good = true;
+      Object.keys(KINDS).forEach(function (kind) { var r = k.n[kind]; n[kind] = {}; WEEK_N.forEach(function (x) { var v = r && typeof r === "object" ? cnt(r[x]) : -1; if (v < 0) good = false; n[kind][x] = v; }); });
+      if (good) o.ok = { at: ms(k.at), mac: k.mac, fp: k.fp, pub: k.pub, skip: Math.max(0, cnt(k.skip)), n: n };   /* 수 하나라도 틀리면 통째로 버린다(어림한 수를 보이지 않는다) */
+    }
+    return o;
+  }
+  /* 출처 표 아래 작은 안내 — 수 · 확인한 때 · 미확인 · 「설치 아님」. 맥이 이 기록을 싣지 않으면(옛 수집기) null.
+     tag: "" = 이번 확인의 수 · "지난 값" = 수는 보이지만 그 뒤 확인이 실패했거나 오래됨 · "미확인" = 보일 수가 없음(견준 적 없음 · 실패 · 맥 사본이 그 뒤 바뀜) */
+  function weekNote(cat, now) {
+    var w = cat && cat.ok ? cat.week : null;
+    if (!w) return null;
+    var ok = w.ok, mine = !!ok && !!w.cur && ok.fp === w.cur && !(cat.ecc && cat.ecc.rev && ok.mac && cat.ecc.rev !== ok.mac);
+    var out = { tag: "미확인", head: "", rows: [], notes: [], warn: "", foot: "맥이 한 주에 한 번 공개 파일 목록만 읽어 수를 세요 — 내려받기 · 설치 · 업데이트는 하지 않아요(설치 아님)." };
+    if (mine) {
+      var old = now - ok.at > WEEK_OLD;
+      out.tag = w.fail || old ? "지난 값" : "";
+      out.head = [day(ok.at) + " 확인", ago(now - ok.at), "맥 판 " + (ok.mac || "번호 없음"), "공개 목록 " + ok.pub].filter(Boolean).join(" · ");
+      out.rows = Object.keys(KINDS).map(function (k) { var n = ok.n[k]; return { id: k, label: KINDS[k], text: "추가 " + n.add + " · 변경 " + n.chg + " · 삭제 " + n.del, sub: "맥 " + n.mac + " · 공개 " + n.pub }; });
+      out.notes.push("추가 = 공개판에만 있음 · 변경 = 둘 다 있고 내용이 다름 · 삭제 = 맥에만 있음. ECC 원본 파일끼리 견준 수예요.");
+      if (ok.skip) out.notes.push("이름이 약속과 다른 공개판 파일 " + ok.skip + "개는 세지 않았어요.");
+      if (!w.fail && old) out.warn = "확인한 지 " + Math.floor((now - ok.at) / 86400000) + "일이 지났어요 — 주간 확인이 돌지 않았을 수 있어요. 그 뒤 공개판이 바뀌었는지는 미확인이에요.";
+    } else if (ok) {
+      out.head = day(ok.at) + "에 견준 뒤 맥의 ECC 사본이 바뀌었어요" + (ok.mac ? "(그때 맥 판 " + ok.mac + ")" : "") + ". 그때 수는 지금 판의 결과가 아니라서 보여 주지 않아요 — 다음 주간 확인 때 다시 세요.";
+    } else if (!w.fail) {
+      out.head = w.cur ? "아직 공개판과 견준 적이 없어요." : "맥에서 ECC 사본을 찾지 못해 견주지 못했어요.";
+    }
+    if (w.fail) out.warn = (w.tryAt ? day(w.tryAt) + " 확인은 실패했어요" : "확인에 실패했어요") + " — " + WEEK_FAIL[w.fail] + ". " + (mine ? "위 수는 " + day(ok.at) + "에 확인한 지난 값이에요. " : "") + "한 주에 한 번만 받아서 다음 주에 다시 해요.";
+    return out;
   }
   function itemOf(cat, key) { var L = cat && cat.ok ? cat.items : []; for (var i = 0; i < L.length; i++) if (L[i].key === key) return L[i]; return null; }
 
@@ -385,7 +431,7 @@
     MAX_RECO: MAX_RECO, MAX_CANDS: MAX_CANDS, MAX_LOG: MAX_LOG, MAX_MEMO: MAX_MEMO, MAX_CNAME: MAX_CNAME, MAX_PARTS: MAX_PARTS, KEY_RE: KEY_RE,
     catNorm: catNorm, mgNorm: mgNorm, mgNewer: mgNewer, itemOf: itemOf, defSt: defSt, defWhy: defWhy, tagOf: tagOf, view: view, recoWhyNot: recoWhyNot, stNote: stNote, recommend: recommend,
     fNorm: fNorm, filter: filter, facet: facet, fOn: fOn, apply: apply, ago: ago, day: day, changeText: changeText, logText: logText,
-    srcLine: srcLine, candCounts: candCounts, howTo: howTo, newId: newId
+    srcLine: srcLine, candCounts: candCounts, howTo: howTo, newId: newId, WEEK_FAIL: WEEK_FAIL, weekNorm: weekNorm, weekNote: weekNote
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.ABIL = api;

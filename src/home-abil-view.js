@@ -141,11 +141,19 @@
     return '<ul class="abil-rows">' + show.map(function (it) { return abilRow(it, mg); }).join("") + "</ul>" +
       (L.length > show.length ? '<p class="abil-more"><button type="button" class="btn abil-btn" data-act="abilmore">더 보기 — ' + show.length + " / " + L.length + "</button></p>" : "");
   }
+  /* ECC 공개판 주간 확인 — 출처 표 아래 작은 안내(수 · 확인한 때 · 미확인 · 설치 아님). 판정 · 글은 ABIL.weekNote, 여기서는 그리기만 한다 */
+  function abilWeekHtml(C, now) {
+    var W = ABIL.weekNote(C, now); if (!W) return "";
+    var h = '<p class="small abil-week" id="abil-week"><b>ECC 공개판 견주기</b> ' + (W.tag ? '<span class="ops-tag t-warn">' + esc(W.tag) + "</span>" : "") + esc(W.head) + "</p>";
+    if (W.rows.length) h += '<ul class="abil-srcl small" aria-label="ECC 공개판과 견준 수">' + W.rows.map(function (r) { return "<li><b>" + esc(r.label) + "</b> " + esc(r.text) + ' <span class="muted">(' + esc(r.sub) + ")</span></li>"; }).join("") + "</ul>";
+    if (W.warn) h += '<p class="small warn-t" role="status">⚠ ' + esc(W.warn) + "</p>";
+    return h + '<p class="small muted">' + esc(W.notes.concat(W.foot).join(" ")) + "</p>";
+  }
   function abilListView(C, mg) {
     var L = ABIL.filter(C, S.abF, mg);
     var src = ABIL.srcLine(C).filter(function (s) { return s.n; }).map(function (s) { return "<li><b>" + esc(s.label) + "</b> " + s.n + ' <span class="muted">(' + esc(s.text) + ")</span></li>"; }).join("");
     var h = '<section class="abil-src" aria-label="출처별 수"><ul class="abil-srcl small">' + src + "</ul>" +
-      '<p class="small muted">출처별 수는 합치기 전이에요' + (C.ecc && (C.ecc.ver || C.ecc.rev) ? " · ECC 판 " + esc([C.ecc.ver, C.ecc.rev].filter(Boolean).join(" · ")) : "") + ".</p></section>";
+      '<p class="small muted">출처별 수는 합치기 전이에요' + (C.ecc && (C.ecc.ver || C.ecc.rev) ? " · ECC 판 " + esc([C.ecc.ver, C.ecc.rev].filter(Boolean).join(" · ")) : "") + ".</p>" + abilWeekHtml(C, Date.now()) + "</section>";
     h += '<div class="ops-bar abil-bar"><div class="ops-find"><label class="sr" for="abil-q">찾기</label><input id="abil-q" type="search" data-ab="q" placeholder="찾기 — 이름 · 갈래 · 출처" value="' + esc(S.abF.q) + '" autocomplete="off"></div>';
     h += '<div id="abil-fl">' + abilFilters(C, mg) + "</div></div>";
     h += '<p class="small muted ops-n" id="abil-n" role="status">' + abilCount(L.length, C.items.length) + "</p>";

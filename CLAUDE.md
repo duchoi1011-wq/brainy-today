@@ -4,7 +4,7 @@
 
 ## 구조 — 어디를 고치나
 
-- **홈 → 업무 → 스킬·에이전트** (2026-12-25) — `#today/ops/skills` 아래 목록·추천·후보·이력은 `src/home-abil.js`, `src/home-abil-view.js`, `src/home-abil.css`에서 관리한다. `ops.abil/main`은 맥에서 보내는 비공개 목록이고 `marks/abil`은 사용자의 관리 기록이다. 앱 기록을 실행 권한이나 AI 지시로 읽지 않는다. 판이 바뀌면 추천 전 다시 검토한다. `node tests/home/abil.cjs`와 `node tests/home/abil.mjs`로 확인한다.
+- **홈 → 업무 → 스킬·에이전트** (2026-12-25) — `#today/ops/skills` 아래 목록·추천·후보·이력은 `src/home-abil.js`, `src/home-abil-view.js`, `src/home-abil.css`에서 관리한다. `ops.abil/main`은 맥에서 보내는 비공개 목록이고 `marks/abil`은 사용자의 관리 기록이다. 앱 기록을 실행 권한이나 AI 지시로 읽지 않는다. 판이 바뀌면 추천 전 다시 검토한다. 목록의 ECC 주간 비교는 맥이 확인한 종류별 수와 시각만 표시한다. 맥 사본이 바뀌면 지난 수를 숨기고, 확인 실패와 오래된 결과를 구분한다. 공개판 자동 설치는 없다. `node tests/home/abil.cjs`와 `node tests/home/abil.mjs`로 확인한다.
 
 - **화면 원본은 `src/` 가 그대로 앱이다.** `src/*.html` 여덟 개 — `brainy-home` · `shortcuts` · `vocab` · `course` · `ad` · `ads` · `hub` · `content` (앱마다 아래 「내용은 볼트가 정본」에 설명). 역할별로 나눈 파일(`home-ic.js` · `home-today.js` · `sc-course.js` · `vocab-review.js` · `vocab-lec.js`)은 원본의 `/*@include 파일*/` 자리에 끼워진다. 앱마다 Brainy 연결(`sc-brainy.js` · `vo-brainy.js`)과 대화창(`brainy-chat.js`)은 빌드가 뒤에 붙인다.
 - **모든 앱의 글꼴·기본 버튼 틀은 `src/theme.css` 한 곳** (2026-12-03 동욱 「글꼴·버튼만 맞춰」) — 원본 html `<style>` 맨 앞 `/*@include theme.css*/`. 글꼴은 `--g-font`(IBM Plex Sans KR)·`--g-mono`, 기본 `.btn` 은 모서리 10px·높이 40px, 고르기 칩 `.chip`(고르면 `.on`/aria-pressed) · 탭 줄 `.seg > button` · 상태 표시 `.pill` 도 여기(12-03 「칩·탭도 맞춰」, 폰에선 칩·탭 44px). 앱은 글꼴 변수를 이 값으로 가리키고 변형(`.btn.primary` 등)만 둔다 — 기본 `.btn`·`.chip`·`.seg`·`.pill` 규칙과 다른 웹글꼴을 다시 만들지 않는다(누르지 않는 표시는 `.chip` 말고 `.pill`). 색·배경·강조색은 앱마다.

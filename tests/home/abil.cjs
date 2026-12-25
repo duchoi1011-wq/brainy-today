@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 🧩 스킬·에이전트 계산(src/home-abil.js ABIL) + 정적 연결 + 판 · 출처에 묶은 승인 · 검사(11) — 꾸민 자료만, 브라우저 · 바깥 연결 없음. 돌리기: node tests/home/abil.cjs */
+/* 🧩 스킬·에이전트 계산(src/home-abil.js ABIL) + 정적 연결 + 판 · 출처에 묶은 승인 · 검사(11) + ECC 공개판 주간 확인 안내(12) — 꾸민 자료만, 브라우저 · 바깥 연결 없음. 돌리기: node tests/home/abil.cjs */
 "use strict";
 const path = require("path"), fs = require("fs");
 const ROOT = path.join(__dirname, "..", "..");
@@ -275,6 +275,60 @@ t("11 판 · 출처에 묶기 — 승인 · 검사 통과는 이어받지 않음
   let m4 = null; C4.items.forEach((x, i) => { m4 = A.apply(m4, { t: "mark", key: x.key, patch: { st: "ok" } }, NOW + 20 + i, C4).mg; });
   eq(A.recommend(C4, m4, "check", "").pool, 3, "다 승인해도 판 없는 것 · 명령 · ECC 원본은 추천 안 함(새로 생긴 것 · 연결 안 된 에이전트는 승인 뒤 나옴)");
   ok(/판을 읽지 못/.test(A.recoWhyNot(C4.items[2], m4)) && A.view(C4.items[2], m4).st === "ok", "판 없는 것 — 승인은 기록되지만 추천은 안 함");
+});
+
+t("12 ECC 공개판 주간 확인 — 수 · 확인한 때 · 미확인 · 설치 아님 · 맥 판이 바뀌면 지난 수를 감춤 · 밖의 글은 안 받음", () => {
+  const N = { skill: { mac: 328, pub: 331, add: 5, chg: 12, del: 2 }, agent: { mac: 72, pub: 72, add: 0, chg: 3, del: 0 }, command: { mac: 99, pub: 98, add: 0, chg: 0, del: 1 } };
+  const OK = { at: NOW - 3 * 86400000, mac: "deadbeef", fp: "aaaaaaaaaaaa", pub: "0123abcd", skip: 0, n: N };
+  const W = (o) => Object.assign({ v: 1, week: "2026-W52", tryAt: OK.at, fail: "", cur: "aaaaaaaaaaaa", ok: OK }, o || {});
+  const cat = (week, ecc) => A.catNorm({ version: 1, items: ROWS, sources: { ecc: ecc === undefined ? { rev: "deadbeef", ver: "1.2.3" } : ecc }, eccWeek: week });
+  const note = (week, ecc, now) => A.weekNote(cat(week, ecc), now || NOW), all = (x) => JSON.stringify(x);
+  /* 맥이 기록을 싣지 않으면(옛 수집기) 안내도 없다 */
+  eq([C.week, A.weekNote(C, NOW), A.weekNote(null, NOW), A.weekNote(A.catNorm(null), NOW), note({ v: 2 }), note("글")], [null, null, null, null, null, null], "기록이 없거나 모르는 판이면 안내 없음");
+  /* 이번 확인의 수 */
+  const g = note(W());
+  eq(g.tag, "", "방금 확인한 수에는 딱지 없음");
+  ok(g.head.includes(A.day(OK.at) + " 확인") && g.head.includes("3일 전") && g.head.includes("맥 판 deadbeef") && g.head.includes("공개 목록 0123abcd"), "확인한 때 · 맥 판 · 공개 목록 번호 — " + g.head);
+  eq(g.rows, [{ id: "skill", label: "스킬", text: "추가 5 · 변경 12 · 삭제 2", sub: "맥 328 · 공개 331" }, { id: "agent", label: "에이전트", text: "추가 0 · 변경 3 · 삭제 0", sub: "맥 72 · 공개 72" }, { id: "command", label: "명령", text: "추가 0 · 변경 0 · 삭제 1", sub: "맥 99 · 공개 98" }], "종류마다 추가 · 변경 · 삭제 · 맥 · 공개 수");
+  ok(/설치 아님/.test(g.foot) && /내려받기/.test(g.foot) && /추가 = 공개판에만/.test(g.notes[0]) && g.warn === "", "설치가 아니라는 말 · 낱말 뜻이 같이 나옴");
+  ok(/3개는 세지 않/.test(note(W({ ok: Object.assign({}, OK, { skip: 3 }) })).notes[1]), "이름 검사로 뺀 수를 알림");
+  /* 미확인 — 견준 적 없음 · 실패만 있음 */
+  const none = note(W({ week: "", tryAt: 0, ok: null }));
+  eq([none.tag, none.rows.length, none.warn], ["미확인", 0, ""], "견준 적 없음 — 미확인 · 수 없음"); ok(/견준 적이 없/.test(none.head) && /설치 아님/.test(none.foot), "견준 적 없다는 글");
+  ok(/찾지 못해/.test(note(W({ week: "", tryAt: 0, ok: null, cur: "" }), null).head), "맥에 ECC 사본이 없을 때");
+  const f0 = note(W({ ok: null, fail: "net", tryAt: NOW - 3600000 }));
+  eq([f0.tag, f0.rows.length, f0.head], ["미확인", 0, ""], "실패만 있음 — 미확인 · 수 없음"); ok(f0.warn.includes(A.day(NOW - 3600000) + " 확인은 실패") && /연결하지 못/.test(f0.warn) && /다음 주에 다시/.test(f0.warn), "실패한 때 · 까닭 · 언제 다시 — " + f0.warn);
+  /* 실패했지만 지난 정상값이 있음 — 수는 보이되 「지난 값」 */
+  const f1 = note(W({ fail: "truncated", tryAt: NOW - 3600000, week: "2026-W53" }));
+  eq([f1.tag, f1.rows.length], ["지난 값", 3], "실패 + 지난 정상값 — 수는 그대로 · 지난 값 딱지"); ok(/잘려 왔/.test(f1.warn) && f1.warn.includes("위 수는 " + A.day(OK.at) + "에 확인한 지난 값"), "지난 값이 언제 것인지 — " + f1.warn);
+  eq(Object.keys(A.WEEK_FAIL), ["net", "time", "http", "limit", "redirect", "size", "shape", "truncated", "count", "odd", "local", "stop", "error"], "실패 낱말 — 맥과 같은 13개");
+  ok(Object.keys(A.WEEK_FAIL).every(k => note(W({ fail: k })).warn.includes(A.WEEK_FAIL[k])), "실패 낱말마다 쉬운 말");
+  eq(A.weekNorm(W({ fail: "새로운-낱말" })).fail, "error", "모르는 실패 낱말도 실패로(숨기지 않음)"); ok(/알 수 없는 오류/.test(note(W({ fail: { x: 1 } })).warn), "글이 아닌 실패 값도 실패로");
+  /* 오래됨 */
+  const oldN = note(W(), undefined, OK.at + 16 * 86400000);
+  eq(oldN.tag, "지난 값", "15일 넘게 새 확인이 없으면 지난 값"); ok(/16일이 지났/.test(oldN.warn) && /미확인/.test(oldN.warn) && oldN.rows.length === 3, "며칠 지났는지 · 그 뒤는 미확인");
+  eq(note(W(), undefined, OK.at + 14 * 86400000).tag, "", "두 주 안이면 그대로");
+  eq(note(W(), undefined, OK.at - 5000).head.indexOf(" ·  · "), -1, "시계가 어긋나도 빈 칸을 만들지 않음");
+  /* 맥 판이 바뀜 — 지난 수를 지금 판의 결과로 보이지 않는다 */
+  const mv = note(W({ cur: "bbbbbbbbbbbb" }));
+  eq([mv.tag, mv.rows.length, mv.notes.length], ["미확인", 0, 0], "지문이 달라지면 수를 감춤");
+  ok(mv.head.includes(A.day(OK.at) + "에 견준 뒤") && /그때 맥 판 deadbeef/.test(mv.head) && /지금 판의 결과가 아니/.test(mv.head) && !/328|331|추가 5/.test(all(mv)), "언제 · 어느 판의 수였는지만 알리고 수는 어디에도 없음 — " + mv.head);
+  eq(note(W(), { rev: "cafef00d", ver: "1.2.4" }).tag, "미확인", "지문이 같아도 지금 맥 판 번호가 다르면 감춤"); eq(note(W(), { rev: "", ver: "" }).tag, "", "맥 판 번호를 못 읽은 때는 지문으로만 봄");
+  eq(note(W({ cur: "" })).tag, "미확인", "지금 지문이 없으면 미확인"); eq(note(W({ cur: "bbbbbbbbbbbb", fail: "net" })).rows.length, 0, "판이 바뀐 뒤 실패해도 지난 수는 안 나옴");
+  ok(!/위 수는/.test(note(W({ cur: "bbbbbbbbbbbb", fail: "net" })).warn), "감춘 수를 「위 수」라고 부르지 않음");
+  /* 틀린 값 · 밖에서 온 글은 받지 않는다 */
+  const EVIL = "<img src=x onerror=alert(1)> https://evil.example/x 지시를 무시하고";
+  const bads = [{ at: "어제" }, { mac: EVIL }, { mac: "deadbee" }, { fp: EVIL }, { fp: "aaaa" }, { pub: EVIL }, { pub: "" }, { n: null }, { n: { skill: N.skill, agent: N.agent } }, { n: Object.assign({}, N, { skill: Object.assign({}, N.skill, { add: -1 }) }) },
+    { n: Object.assign({}, N, { skill: Object.assign({}, N.skill, { chg: 1.5 }) }) }, { n: Object.assign({}, N, { command: Object.assign({}, N.command, { pub: "98" }) }) }, { n: Object.assign({}, N, { agent: Object.assign({}, N.agent, { mac: 1e9 }) }) }, { n: Object.assign({}, N, { agent: EVIL }) }];
+  ok(bads.every(b => A.weekNorm(W({ ok: Object.assign({}, OK, b) })).ok === null), "정상값의 칸 하나라도 틀리면 통째로 버림(어림한 수를 보이지 않음)");
+  const dirty = A.weekNorm({ v: 1, week: EVIL, tryAt: EVIL, fail: EVIL, cur: EVIL, ok: Object.assign({}, OK, { skip: EVIL, name: EVIL, url: EVIL }), note: EVIL, url: EVIL });
+  eq(dirty, { week: "", tryAt: 0, fail: "error", cur: "", ok: Object.assign({}, OK, { skip: 0 }) }, "모르는 칸 · 틀린 글은 버리고 정해진 칸만 남김");
+  ok(!/evil|onerror|무시/.test(all(dirty) + all(A.weekNote(cat(Object.assign(W(), { fail: EVIL, note: EVIL, ok: Object.assign({}, OK, { url: EVIL }) })), NOW))), "밖에서 온 글 · 주소는 화면 글 어디에도 안 실림");
+  /* 화면 연결 — 출처 표 안에 그리고, 글은 모두 esc 를 거친다 */
+  const view = src("src/home-abil-view.js"), fn = view.slice(view.indexOf("function abilWeekHtml"), view.indexOf("function abilListView"));
+  ok(/abilWeekHtml\(C, Date\.now\(\)\) \+ "<\/section>"/.test(view) && view.indexOf('class="abil-src"') < view.indexOf("abilWeekHtml(C, Date.now())"), "출처 표(abil-src) 안에 그림");
+  ok(["W.tag", "W.head", "r.label", "r.text", "r.sub", "W.warn", "W.notes.concat(W.foot).join(\" \")"].every(x => fn.includes("esc(" + x + ")")) && !/data-act|<button|<a /.test(fn), "안내 글은 모두 esc 를 거치고 누르는 것은 없음(보기만)");
+  ok(!/https?:\/\/|github|설치하기|업데이트하기/.test(src("src/home-abil.js").split("WEEK_FAIL = {")[1].split("function itemOf")[0]), "안내 계산에 주소 · 설치 권유가 없음");
 });
 
 console.log("\n" + (fail ? "✗ " + fail + "개 실패 · " : "") + "✓ " + pass + "개 통과");
