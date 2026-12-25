@@ -48,7 +48,7 @@
   }
   function opsFOn() { var F = S.opsF, I = typeof opsMisOn === "function" ? opsMisOn() : null; return F.st !== "all" || F.proj !== "*" || !!F.q || !!I; }
   function opsHref(id) { return "#today/ops" + (id ? "/" + encodeURIComponent(id) : ""); }
-  function opsHashId() { var m = /^#today\/ops\/(?!m\/)(.+)$/.exec(location.hash || ""); if (!m) return ""; try { return decodeURIComponent(m[1]); } catch (e) { return ""; } }
+  function opsHashId() { var m = /^#today\/ops\/(?!m\/|skills(?:\/|$))(.+)$/.exec(location.hash || ""); if (!m) return ""; try { return decodeURIComponent(m[1]); } catch (e) { return ""; } }
   function opsWide() { return !!(window.matchMedia && matchMedia("(min-width: 1000px)").matches); }
   function opsTime(t) { if (!t) return ""; var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function opsConn() {   /* 인터넷 · 실시간 연결(받침의 점) */
@@ -86,6 +86,7 @@
 
   /* ---------- 업무 화면 ---------- */
   function viewOpsBoard() {
+    if (typeof abilOn === "function" && abilOn()) return viewAbil();   /* 🧩 #today/ops/skills — 스킬·에이전트 목록 · 추천 · 후보 관리(home-abil-view.js) */
     var h = '<div class="td-panel ops" id="today-ops" role="tabpanel" aria-label="업무">';
     h += opsTop();
     var B = S.ops;
@@ -110,6 +111,7 @@
     if (projs.length > 1 || (projs[0] && projs[0].name)) h += '<label class="sr" for="ops-p">프로젝트</label><select id="ops-p" data-opsp="1"><option value="*"' + (F.proj === "*" ? " selected" : "") + ">모든 프로젝트 (" + all.length + ")</option>" + projs.map(function (p) {
       return '<option value="' + esc(p.name) + '"' + (F.proj === p.name ? " selected" : "") + ">" + esc(p.name || "프로젝트 없음") + " (" + p.n + ")</option>";
     }).join("") + "</select>";
+    if (typeof abilGoHtml === "function") h += abilGoHtml(false);
     h += "</div>" + (misSel ? '<div class="ops-misbar">' + misSel + "</div>" : "") + "</div>";
     h += '<p class="small muted ops-n" id="ops-n" role="status">' + opsCountLine(list.length, all.length) + "</p>";
     var listH = '<div class="ops-list" id="ops-list">' + opsListHtml(LB, wide) + "</div>";
@@ -168,6 +170,7 @@
     }
     if (B && B.ok) h += opsDelegateBtn(B, can);
     h += "</span></div>";
+    if (typeof abilGoHtml === "function" && !(B && B.ok && B.items.length)) h += abilGoHtml(true);   /* 🧩 스킬·에이전트로 — 판이 없을 땐 여기 한 줄, 판이 있으면 찾기 줄 오른쪽(폰 첫 화면에 내 결정 줄이 남게) */
     if (B && B.ok && typeof opsScopeNote === "function") h += opsScopeNote(B.items);
     if (B && B.ok) h += opsDelegateHtml(B, now);
     if (B && B.ok && typeof opsAutoSet === "function") h += opsAutoSet(B, now, can);   /* ⚙ 자동 진행 설정 — 미션 · 이 일 스위치(home-ops-mis.js) */

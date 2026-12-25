@@ -14,6 +14,7 @@
 /*@include home-confirm.css*/
 /*@include home-ops.css*/
 /*@include home-ops-board.css*/
+/*@include home-abil.css*/
 /*@include home-brief.css*/
 /*@include home-backlog.css*/
 /*@include home-pwdock.css*/
@@ -563,6 +564,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-ops.js*/
 /*@include home-ops-lane.js*/
 /*@include home-ops-mission.js*/
+/*@include home-abil.js*/
 /*@include home-settle-ctx.js*/
 /*@include day-settle.js*/
 /*@include word-help.js*/
@@ -761,6 +763,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-ops-view.js*/
 /*@include home-ops-board.js*/
 /*@include home-ops-mis.js*/
+/*@include home-abil-view.js*/
 /*@include home-backlog-view.js*/
   function checkRows(list, day, w, writing) {
     var items = day.items || {}, h = "";
@@ -3484,6 +3487,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
     if (rtAct(act, t, ev)) return;
     if (cfAct(act, t, ev)) return;
+    if (abilAct(act, t, ev)) return;   /* 🧩 스킬·에이전트 (home-abil-view.js) — 관리 기록만 · 실행 없음 */
     if (opsAct(act, t, ev)) return;
     if (blgAct(act)) return;
     if (dayAct(act, t)) return;
@@ -3619,6 +3623,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (el.getAttribute && el.getAttribute("data-rt")) { rtInput(el); return; }
     if (el.getAttribute && el.getAttribute("data-cfq")) { cfInput(el); return; }
     if (el.getAttribute && (el.getAttribute("data-opsn") || el.getAttribute("data-opsq")) && opsInput(el)) return;
+    if (el.getAttribute && el.getAttribute("data-ab") && abilInput(el)) return;
     if (el.matches && el.matches("textarea[data-q]")) {
       S.drafts[el.getAttribute("data-q")] = el.value;
       var btn = el.parentNode.querySelector('[data-act="answer"]');
@@ -3663,10 +3668,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
-  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-vq")))); }
+  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq")))); }
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
-  document.addEventListener("change", function (ev) { if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
+  document.addEventListener("change", function (ev) { if (ev.target && abilChange(ev.target)) return; if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Enter" || ev.isComposing) return;
     var id = ev.target && ev.target.id;
@@ -3717,6 +3722,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.collection("ops.cmd").orderBy("at", "desc").limit(60).onSnapshot(function (q) { S.opsCmds = OPS.cmdNorm(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); if (!(q.metadata && q.metadata.fromCache)) S.opsCmdRead = true; softRender(); }, fail);
     /* 📒 업무별 학습(ops.learn/main · 읽기만 · 2026-12-25) — 같은 한 번 받기 · 실시간에 실려 오므로 따로 부르지 않는다. 못 읽어도 업무 화면은 그대로(일반 학습 노트 · 단어장) */
     db.doc("ops.learn/main").onSnapshot(function (s) { opsSetLearn(s.exists ? s.data() : null); if (opsIsActive()) softRender(); }, function () { S.opsLearn = null; });
+    /* 🧩 스킬·에이전트 (home-abil-view.js · 2026-12-25) — 맥이 올린 이름표 목록(읽기만) · 내 관리 기록(서버에서 한 번 읽은 뒤에만 쓴다 · 쓰는 중엔 결과가 정함) */
+    db.doc("ops.abil/main").onSnapshot(abilCatSnap, function (e) { S.abCatErr = (e && e.code) || "연결 확인"; fail(e); });
+    db.doc("marks/abil").onSnapshot(abilMgSnap, function (e) { S.abMgErr = (e && e.code) || "연결 확인"; fail(e); });
     /* ⭐ 내 바로가기 (home-myapps.js) — 서버에서 한 번 읽은 뒤에만 쓴다(S.myReady) */
     db.doc("marks/myapps").onSnapshot(myOnSnap, function (e) { S.myErr = true; fail(e); });
     db.doc("marks/routines").onSnapshot(function (s) {
