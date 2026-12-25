@@ -644,6 +644,30 @@
     var mo = S.morning && S.morning.date === TODAY ? S.morning : null, up = !!(mo && mo.status === "올림");
     return { mo: mo, up: up, rows: mo ? ((up && mo.final && mo.final.length ? mo.final : mo.rows) || []).filter(Boolean) : [] };
   }
+  /* 오늘 추천에서 미룰 일 — 최신 업무판(S.ops)에서 같은 프로젝트 · 태스크로 분명히 확인되는 「조건 대기(flow.kind=wait)」 (2026-12-25 동욱 「보안·방향만 내 결정, 나머지는 자동」 · 「앞 과 먼저」와 같은 칸에 사유와 함께).
+     분명히 = ① 판을 읽었고(ok) DAY_WAIT_FRESH(12시간) 안에 바뀐 판 — 오래된 판 · 못 읽은 판은 옛 동작 ② 판 항목이 태스크(kind=task)이고 열쇠(tkey(제목))가 같음 ③ 프로젝트도 같음(판의 원래 이름 = 태스크 원자료 이름 · 또는 홈 프로젝트 이름, 둘 다 프로젝트 없음도 같음)
+       ④ 열쇠가 같은 판 항목이 프로젝트만 달라도 있으면 어느 쪽인지 모르므로 미루지 않음 ⑤ 같은 태스크로 읽히는 항목이 모두 대기 flow(상태 오류 · 처리 중 · 확정됨은 대기가 아님)일 때만.
+     돌려줌: 제외 사유 글(없으면 ""). 보류 해제 · 직접 지정 · 오늘 목록은 건드리지 않고 읽기만 한다 — 대기를 다시 시작하거나 승인을 보내지도 않는다. 시험: tests/home/day-wait.cjs */
+  var DAY_WAIT_FRESH = 12 * 60 * 60 * 1000, DAY_WAIT_STATE = { review: 1, ready: 1, waiting: 1, blocked: 1 };
+  function dayWaitOf(t, board, now, projName) {
+    if (!t || !t.key || !board || !board.ok || !Array.isArray(board.items) || !(board.updatedAt > 0) || now - board.updatedAt > DAY_WAIT_FRESH) return "";
+    var hit = [], same = function (x) {
+      var pr = String(x.project || "").trim();
+      if (!pr) return !t.raw && !t.proj;
+      return pr === t.raw || pr === t.proj || (!!t.proj && projName(pr) === t.proj);
+    };
+    for (var i = 0; i < board.items.length; i++) {
+      var x = board.items[i];
+      if (!x || x.kind !== "task" || tkey(x.title) !== t.key) continue;
+      if (!same(x)) return "";   /* 같은 이름이 다른 프로젝트에도 있음 — 분명하지 않다 */
+      hit.push(x);
+    }
+    if (!hit.length || !hit.every(function (x) { return x.flow && x.flow.kind === "wait" && DAY_WAIT_STATE[x.state]; })) return "";
+    var F = hit.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0].flow, needs = (F.needs || []).slice(0, 2).join(" · ");
+    var why = String(F.why || F.next || "").replace(/\s+/g, " ").trim();
+    why = why.length > 60 ? why.slice(0, 59) + "…" : why;
+    return "선행 대기" + (why ? " · " + why : "") + (needs ? " (먼저 " + needs + ")" : "");
+  }
   /* 추천 — 아침 추천 + 아직 오늘에 안 넣은 열린 태스크 + 데일리 노트 오늘 계획 줄, 이유와 점수 */
   function dayRecs() {
     var Hr = dayHeldMap(), items = dayItems().filter(function (x) { return !Hr[x.id]; }), inT = {}, inX = {};   /* 숨긴 정리 전 줄은 추천을 가리지 않는다 */
@@ -668,13 +692,15 @@
     });
     dayOpenTasks().forEach(function (t) {
       if (closedToday(t.key) || inT[t.key] || inX[DAYP.norm(t.title)]) return;
-      if (nxSkip(t, pd)) {
+      var wt = dayWaitOf(t, S.ops, Date.now(), function (raw) { var p = projOf(raw); return p ? p.name : ""; });   /* 판에서 조건 대기로 분명한 일 — 아래 「추천에서 뺀 일」에 사유와 함께 */
+      if (nxSkip(t, pd) || wt) {
         back++;
         var sw = [], sp = prioOf(t);
         if (stLive(t) === "hold") sw.push("보류");
         if (sp === "C" || sp === "D") sw.push(sp);
         if (pd[t.key]) sw.push("오늘 체크");
         if (stLive(t) !== "hold" && sp !== "C" && sp !== "D" && adBlock(t)) sw.push("앞 과 먼저");
+        if (wt) sw.push(wt);
         skipped.push({ key: t.key, text: noT(t.title), why: sw.length ? sw.join(" · ") : "추천 제외" });
         return;
       }

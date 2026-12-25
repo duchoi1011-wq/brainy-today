@@ -342,28 +342,28 @@ t("17 결재서(자세히) — 목적 · 안건 · 진행/준비/직접 · 준�
   V.opsSetBoard(doc); S.opsRead = true; S.opsCmdRead = true;
   const d = V.opsDetail(O.itemOf(S.ops, "r1"), NOW), first = d.split('</section>')[0];
   ok(/aria-label="결재서"/.test(first) && /결정할 것/.test(first), "결재 칸 · 결정할 것");
-  ok(/<dt>목적<\/dt><dd class="ops-goal">배운 것을 일에 쓴다\. 시간을 줄인다\.<\/dd>/.test(first) && !/가상학원/.test(first), "첫 칸 목적 — 쉬운 한두 문장(출처 묶음 없음)");
+  ok(/<dt>왜 시작했나<\/dt><dd class="ops-goal"><span class="ops-tag t-none">목표<\/span> 배운 것을 일에 쓴다\. 시간을 줄인다\./.test(first) && /시작 이유가 따로 적혀 있지 않아/.test(first) && !/<dt>목적<\/dt>/.test(first) && !/가상학원/.test(first), "맥락 첫 줄 — 시작 이유 기록이 없으면 목표(쉬운 한두 문장 · 출처 묶음 없음)로 대신한다고 밝힘");
   const rest = d.slice(first.length);
   ok(/<dt>안건<\/dt><dd>가-1 가상 단계<\/dd>/.test(first) && /<dt>직접 할 일<\/dt><dd class="ops-me">가상 로그인/.test(first), "첫 칸 — 안건 · 직접 할 일(확인할 점이 없을 때)");
   ok(/<dt>진행 상황<\/dt>.*하나 남음/.test(rest) && /<dt>준비된 것<\/dt><dd>가상 자료/.test(rest) && !/<dt>진행 상황/.test(first), "자세한 진행 상황 · 준비된 것은 「자세히 더 보기」에");
-  ok(/<dt>준비된 자료<\/dt><dd class="ops-prep"><span class="ops-tag t-good">맥이 만든 자료<\/span> 가상 자료 요약/.test(first), "준비된 자료 + 딱지");
+  ok(/<dt>그동안 한 일<\/dt><dd><ul class="ops-story-l"><li><span class="ops-tag t-good">만든 자료<\/span> 가상 자료 요약<\/li>/.test(first) && !/<dt>준비된 자료<\/dt>/.test(first) && first.split("가상 자료 요약").length === 2, "만든 자료 요약은 「그동안 한 일」 맨 앞에 한 번만(아래 표에 되풀이 없음) · 원문 줄 수 말 없음");
   ok(!first.includes(RV) && !/<dt>왜 지금/.test(first), "반복 안내 · 상투적 「왜 지금」은 첫 칸에 없음");
   ok(/<dt>판단 이유<\/dt><dd>완료 기준 0\/2<\/dd>/.test(rest) && !/판단 이유/.test(first), "판단 이유(배정 근거) — 기술 조각 뺌 · 더 보기에");
   ok(/<dt>확정하면<\/dt><dd class="ops-ok">이 자료가 맞다고 정해요 → 다음 단계 「가-2 다음 일」 시작 — 발송/.test(first) && /<dt>확정 전에도<\/dt><dd>자료는 지금 바로 써도 되고, 다른 업무는 계속 진행돼요/.test(first), "확정하면 · 확정 범위(확정 전에도)");
   ok(/<dt>고치려면<\/dt><dd>.*수정 지시.*\(고치기는 단계당 3번까지\)/.test(rest) && /data-act="opsfix" data-id="r1"[^>]*>✎ 고칠 점 적기/.test(first), "고치는 법은 더 보기 · 수정 칸으로 가는 단추는 첫 칸");
-  ok(/class="btn ops-btn ops-app" href="\/brainy\/course\/#c3">↗ 가상 강의앱 열기/.test(first) && first.indexOf("ops-app") < first.indexOf("<dl"), "그 앱 열기 — 첫 칸 맨 위 · 세부 주소 유지");
+  ok(/class="btn ops-btn ops-app" href="\/brainy\/course\/#c3">↗ 가상 강의앱 열기/.test(first) && first.indexOf("ops-app") < first.indexOf('class="ops-dl ops-doc-t"'), "그 앱 열기 — 첫 칸 맨 위 · 세부 주소 유지");
   ok(first.indexOf('data-a="accept"') > 0, "확정 단추는 결재 칸 안");
   ok(/data-k="opsText:r1"/.test(rest) && /가상 원문 &lt;b&gt;/.test(rest) && !/class="fold open" data-k="opsText:r1"/.test(rest), "원문은 접힌 펼쳐 보기 · 꾸밈 글 무력");
   ok(/data-k="opsBg:r1"/.test(rest) && rest.includes(RV) && /가상학원/.test(rest) && /컨펌 뒤 다음 단계/.test(rest), "배경 원문(목적 · 다음 · 반복 안내)은 펼쳐 보기에");
   ok(/판정 원문/.test(rest) && /기준판 abc/.test(rest), "판정 원문은 근거 접기에");
   ok((d.match(/발송 · 집행 · 태스크 완료/g) || []).length === 1, "확정 ≠ 발송 안내는 한 번만");
   const b = V.opsDetail(O.itemOf(S.ops, "b1"), NOW), bf = b.split("</section>")[0];
-  ok(/<dt>준비한 절차<\/dt><dd class="ops-prep"><span class="ops-tag t-none">준비만 함 · 실행 안 함<\/span> 가상 준비 절차/.test(bf), "보류 — 준비한 절차(실행 안 함)");
+  ok(/<span class="ops-tag t-none">준비만 함<\/span> 가상 준비 절차<span class="small muted"> — 실행은 안 했어요/.test(bf) && !/<dt>준비한 절차<\/dt>/.test(bf.split("</section>")[0]), "보류 — 준비한 절차는 맥락 맨 앞에 한 번(준비만 · 실행 안 함)");
   ok(/<dt>보류 이유<\/dt><dd>가상 바깥 단계<\/dd>/.test(bf) && !bf.includes(BL) && b.includes(BL), "반복되는 보류 이유는 첫 마디만 · 원문은 펼쳐 보기");
   ok(/가상 광고앱 열기/.test(bf) && /data-a="retry"/.test(bf) && !/확정하면/.test(bf) && /data-act="opsfix"/.test(bf) && /고치려면/.test(b), "보류 — 앱 열기 · 다시 시도 · 확정 없음 · 고치는 법은 더 보기");
   ok(!/class="ops-warn"/.test(bf), "보류는 경고색 아님");
   const w = V.opsDetail(O.itemOf(S.ops, "w1"), NOW), wf = w.split("</section>")[0];
-  ok(/지금 상태/.test(wf) && /<dt>기다리는 것<\/dt><dd>가상 차례 대기 — 앞에 3개/.test(wf) && !/다음 행동/.test(w) && /실행 전<\/span> 가상 체크/.test(wf) && !/확정하면/.test(wf), "대기 — 상태 · 기다리는 것 · 같은 말 다음 행동은 안 겹침 · 실행 전 딱지");
+  ok(/지금 상태/.test(wf) && /<dt>기다리는 것<\/dt><dd>가상 차례 대기 — 앞에 3개/.test(wf) && !/다음 행동/.test(w) && /<span class="ops-tag t-none">준비<\/span> 가상 체크<span class="small muted"> — 실행 전 준비/.test(wf) && !/확정하면/.test(wf), "대기 — 상태 · 기다리는 것 · 같은 말 다음 행동은 안 겹침 · 실행 전 딱지");
   const xb = V.opsDetail(O.itemOf(S.ops, "x1"), NOW);
   ok(!/javascript:/.test(xb) && /안전하지 않아 링크를 뺐어요/.test(xb), "위험한 주소 — 링크 없음");
   const nb = V.opsDetail(O.itemOf(S.ops, "r2"), NOW);
@@ -408,20 +408,20 @@ t("18 결재서 — 최신 판 꼴: 확인할 점(본문 「확인·결정할 �
   eq(E.purpose("프로젝트 「가」 목표 — 「가 상품」을 낸다: 함량 확인 포함 (2026-12-31까지)."), "「가 상품」을 낸다: 함량 확인 포함 (2026-12-31까지).", "본문 속 「」: 는 출처가 아님 · 기한 괄호 남김");
   eq(E.purpose("태스크 목적 — 가상 일을 끝낸다 (2026-01-02 가상 결정). 둘째 (2026-02-03)."), "가상 일을 끝낸다. 둘째 (2026-02-03).", "기록 꼬리(날짜 누구)만 뗌 · 날짜만 있는 괄호는 둠");
   eq(E.purpose("강의 목적 — https://x.test/v · 쓰는 프로젝트 「가」: 배운 것을 쓴다. 결과는 남긴다. · 결과물: 가상"), "배운 것을 쓴다. 결과는 남긴다.", "주소 출처 · 결과물 꼬리 뗌");
-  /* 화면 — 첫 칸 차례: 안건 → 준비된 자료 → 확인할 점(2개) → 목적 → 확정하면 → 확정 전에도 → 확정 · 고칠 점 적기 */
+  /* 화면 — 첫 칸 차례: 맥락(왜 시작했나 → 그동안 한 일 → 지금 필요한 것) → 결정할 것 → 안건 → 확인할 점(2개) → 확정하면 → 확정 전에도 → 확정 · 고칠 점 적기 */
   const doc = { version: 1, updatedAt: NOW, items: [it("q1", "review", { href: "../pw/#t/x", step: "가-1 녹음 정리 — 🔑 가상 계정 로그인", reason: RS, next: NX, text: TEXT, summary: "녹음 1건을 표 회의록으로 만드는 순서 초안",
     goal: "태스크 목적 — 가상 회의록을 1월 10일까지 표로 남긴다. 둘째 문장. 셋째 문장.", why: "열린 태스크 · 완료 기준 0/2 · 업무 판정 배정 · 기준판 abc" })] };
   V.opsSetBoard(doc); S.opsRead = true; S.opsCmdRead = true;
   const d = V.opsDetail(O.itemOf(S.ops, "q1"), NOW), first = d.split("</section>")[0], rest = d.slice(first.length);
   const at = (re) => { const m = re.exec(first); return m ? m.index : -1; };
-  const order = [/<dt>안건<\/dt>/, /<dt>준비된 자료<\/dt>/, /<dt>내가 정할 것<\/dt>/, /<dt>확인할 점<\/dt>/, /<dt>목적<\/dt>/, /<dt>확정하면<\/dt>/, /<dt>확정 전에도<\/dt>/, /data-a="accept"/, /data-act="opsfix"/].map(at);
+  const order = [/<dt>왜 시작했나<\/dt>/, /<dt>그동안 한 일<\/dt>/, /<dt>지금 필요한 것<\/dt>/, /ops-doc-k">결정할 것</, /<dt>안건<\/dt>/, /<dt>내가 정할 것<\/dt>/, /<dt>확인할 점<\/dt>/, /<dt>확정하면<\/dt>/, /<dt>확정 전에도<\/dt>/, /data-a="accept"/, /data-act="opsfix"/].map(at);
   ok(order.every((v, i) => v > 0 && (!i || v > order[i - 1])), "첫 칸 차례 " + JSON.stringify(order));
   ok(/<dt>내가 정할 것<\/dt><dd class="ops-chk"><ol class="ops-chk"><li>회의록으로 만들 녹음 1건을 고르고 전사가 맞는지 확인해 주세요<\/li><\/ol>/.test(first), "내 결정 먼저 — 결정 줄은 「내가 정할 것」으로(확인할 점과 겹치지 않게)");
   ok(/<dt>확인할 점<\/dt><dd class="ops-chk"><ol class="ops-chk"><li><span class="ops-tag t-none">확인<\/span> 녹음에 나온 사람에게 기록 동의를 받았는지 확인해 주세요\.<\/li><li><span class="ops-tag t-none">실행 · 바깥 일<\/span> 표 양식에 붙여 넣기<\/li><\/ol>/.test(first) && !/<dt>확인할 점 \(나머지\)/.test(rest), "확인할 점 — 결정 줄을 뺀 나머지 둘");
   ok(!/\*\*|\]\(https|`/.test(first) && !/3건|「남은 결정·실행」|기준판|업무 판정/.test(first), "첫 칸에 꾸밈 문법 · 배정 건수 · 기술 조각 없음");
-  ok(/<dt>목적<\/dt><dd class="ops-goal">가상 회의록을 1월 10일까지 표로 남긴다\. 둘째 문장\.<\/dd>/.test(first), "목적 — 기한 그대로");
+  ok(/<dt>왜 시작했나<\/dt><dd class="ops-goal"><span class="ops-tag t-none">목표<\/span> 가상 회의록을 1월 10일까지 표로 남긴다\. 둘째 문장\./.test(first), "목적(시작 이유 대신) — 기한 그대로");
   ok(/이 자료가 맞다고 정해요 → 다음 단계 「가-2 표로 옮기기」 시작/.test(first) && /<dt>확정 전에도<\/dt><dd>자료는 지금 바로 써도 되고, 다른 업무는 계속 진행돼요 — 확정은 자료만 정하는 일이에요/.test(first), "확정하면(다음 단계) · 확정 범위(바로 써도 · 다른 업무 계속 · 자료만)");
-  ok(/가상 작업실 열기/.test(first) && first.indexOf("ops-app") < first.indexOf("<dl"), "그 앱 열기 — 맨 위");
+  ok(/가상 작업실 열기/.test(first) && first.indexOf("ops-app") < first.indexOf('class="ops-dl ops-doc-t"'), "그 앱 열기 — 맨 위");
   ok(/<dt>미리 준비<\/dt><dd>다음 1단계까지/.test(rest) && /<dt>직접 할 일<\/dt><dd class="ops-me">가상 계정 로그인/.test(rest) && /<dt>판단 이유<\/dt><dd>열린 태스크 · 완료 기준 0\/2<\/dd>/.test(rest) && /\(고치기는 단계당 3번까지\)/.test(rest), "더 보기 — 미리 준비 · 직접 할 일 · 배정 근거 · 고치는 법");
   ok(rest.includes(esc(RS)) && rest.includes(esc(NX)) && rest.includes("**녹음 1건**"), "원문 보존 — 안내 · 다음 단계 · 본문 그대로(더 보기 · 자료 원문)");
   ok(!/class="fold open" data-k="opsText:q1"/.test(rest) && /전체 자료/.test(rest), "자료 원문은 접힌 「전체 자료」");
@@ -548,11 +548,14 @@ t("21 자동 진행 화면 — 위 단추 · 진행 칸 · 넘긴 일 링크 · 
   ok(h.indexOf("내가 정할 것 1") >= 0 && h.indexOf("직접 할 일 · 바깥 일 1") >= 0, "넘긴 일 갈래 수");
   ok(/▶ 자동 진행 중/.test(V.opsStrip()), "첫 화면 한 줄 알약");
   const d = V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW);
-  ok(/<dt>왜 하는지<\/dt><dd[^>]*>가상 왜/.test(d) && /<dt>연결 태스크<\/dt>/.test(d) && /가상 앞 태스크/.test(d), "자세히 — 왜 · (과목 칸이라) 연결 태스크");
-  ok(/<dt>자동 진행<\/dt>/.test(d) && /초안 새 판 만듦/.test(d) && /이미 끝낸 것/.test(d) && /최근 기록/.test(d), "자세히 — 자동 진행 · 끝낸 것 · 최근 기록");
+  const dTop = d.split("</section>")[0], dMore = d.slice(dTop.length);
+  ok(/<dt>왜 시작했나<\/dt><dd[^>]*>가상 왜<\/dd>/.test(dTop) && dTop.indexOf("왜 시작했나") < dTop.indexOf("ops-doc-k"), "맥락 — 왜 시작했나(맥이 올린 이유 그대로)가 결재 요청보다 먼저");
+  ok(!/<dt>이전 태스크<\/dt>/.test(d) && /<dt>연결 태스크<\/dt>/.test(dMore) && /가상 앞 태스크/.test(dMore) && !/가상 앞 태스크/.test(dTop), "과목 칸의 before 는 「연결 태스크」로 자세히 쪽에(맥락 위에는 안 올림)");
+  ok(/<dt>그동안 한 일<\/dt>/.test(dTop) && /자동 진행<\/span> 초안 새 판 만듦/.test(dTop) && /끝냄<\/span> 가상 끝낸 것/.test(dTop) && /기록<\/span> 가상 기록/.test(dTop) && !/원문 \d+줄/.test(dTop) && ["만든 자료</span> 요약", "자동 진행</span>", "기록</span> 가상 기록", "끝냄</span>"].map(k => dTop.indexOf(k)).every((v, i, a) => v > 0 && (!i || v > a[i - 1])), "맥락 — 실제 요약 먼저 · 이어서 진행 기록(최근 것 먼저) · 원문 줄 수 말 없음");
+  ok(/<dt>지금 필요한 것<\/dt>/.test(dTop) && /내가 정할 것 — 가상/.test(dTop), "맥락 — 지금 필요한 것 + 맥이 넘긴 까닭");
   ok(/role="switch" aria-checked="true" data-act="opscmd" data-a="pauseOne" data-id="b-rev"/.test(d) && /이 일 자동 진행 <b>켬<\/b>/.test(d), "이 일 스위치(켬)");
   const c = V.opsDetail(O.itemOf(S.ops, "c-blk"), NOW);
-  ok(/aria-checked="false" data-act="opscmd" data-a="resumeOne"/.test(c) && /⏸ 이 일 꺼 둠/.test(c) && /자동 진행에서 빠짐 — 이 일 꺼 둠/.test(c) && !/<dt>왜 하는지/.test(c), "멈춘 일 — 다시 단추 · 빈 맥락은 줄 없음");
+  ok(/aria-checked="false" data-act="opscmd" data-a="resumeOne"/.test(c) && /⏸ 이 일 꺼 둠/.test(c) && /자동 진행에서 빠짐 — 이 일 꺼 둠/.test(c) && /<dt>왜 시작했나<\/dt><dd[^>]*><span class="muted">맥이 시작 이유를 올리지 않았어요\(기록 없음\)/.test(c) && !/손대지 않았어요/.test(c) && /준비만 함<\/span> 다음 단계 c-blk/.test(c) && /실행 보류<\/span> 바깥 단계는 맥이 실행하지 않았어요/.test(c), "멈춘 일 — 다시 단추 · 빈 맥락은 「기록 없음」(지어내지 않음) · 실행 보류는 준비만 · 「손대지 않았다」 단정 없음");
   /* 끝난 판 · 옛 실행기 */
   V.opsSetBoard(Object.assign(DLG(), { delegate: { on: false, end: "done", made: 4 } }));
   const h2 = V.viewOpsBoard();
@@ -560,8 +563,73 @@ t("21 자동 진행 화면 — 위 단추 · 진행 칸 · 넘긴 일 링크 · 
   const old = JSON.parse(JSON.stringify(DOC)); old.items = old.items.filter(Boolean); V.opsSetBoard(old);
   const h3 = V.viewOpsBoard(), d3 = V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW);
   ok(/data-a="delegate"[^>]*disabled/.test(h3) && /맥 실행기를 새 판으로/.test(h3), "옛 실행기 — 단추 꺼짐 · 까닭");
-  ok(!/pauseOne|resumeOne/.test(d3) && !/<dt>자동 진행<\/dt>|왜 하는지/.test(d3), "옛 판 — 새 줄 없음");
+  ok(!/pauseOne|resumeOne/.test(d3) && !/자동 진행<\/span>|<dt>최근 끝낸 다른 태스크/.test(d3) && /<dt>왜 시작했나<\/dt>/.test(d3) && !/끝냄<\/span>|기록<\/span>/.test(d3), "옛 판 — 새 줄 없음 · 맥락 칸은 있되 없는 기록(끝냄 · 기록)은 지어내지 않음");
   ok(!/맡기기|맡긴 뒤|맡겨 진행|전체 멈춤|다시 돌리기/.test(h + h2 + h3 + d + c + d3 + V.opsStrip()), "옛 이름(일 다 맡기기 · 전체 멈춤) 화면에 없음");
+});
+t("22 맥락 줄 — 요약 먼저 · 단정 없음 · 칸(OPSL.lane)대로 지금 할 것 · 원본 주의 · 연결 태스크", () => {
+  const vm = require("vm");
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const ctx = { OPS: O, OPSL: require(path.join(ROOT, "src", "home-ops-lane.js")), S: { tab: "today", db: {}, readOnly: false, thOpen: {} }, esc, console, Date, Math, JSON, String, Object, Array, encodeURIComponent, decodeURIComponent,
+    lsGet: () => null, lsPut: () => {}, tdCur: () => "ops", render() {}, softRender() {}, grow() {}, lastHash: "",
+    foldHtml: (k, h, b, o) => '<div class="fold' + ((o && o.open) ? " open" : "") + '" data-k="' + k + '"><button class="fhead">' + h + "</button><div class=\"fbody\">" + b + "</div></div>",
+    location: { href: BASE, hash: "#today/ops", pathname: "/brainy/home/index.html", search: "" }, history: { replaceState() {} },
+    navigator: { onLine: true }, setInterval() {}, setTimeout() {}, clearTimeout() {},
+    document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, visibilityState: "visible" },
+    window: { BRAINY: { put() {}, read() {} }, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }, matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  vm.createContext(ctx);
+  vm.runInContext(src("src/home-ops-view.js") + "\n" + src("src/home-ops-board.js") + "\n;this.__v = { viewOpsBoard, opsStrip, opsDetail, opsSetBoard };", ctx);
+  const V = ctx.__v, S = ctx.S;
+  const STORY = (id, st, x, v) => { V.opsSetBoard({ version: 1, updatedAt: NOW, items: [it(id, st, x)] }); S.opsRead = true; S.opsCmdRead = true; const d = V.opsDetail(O.itemOf(S.ops, id), NOW); const top = d.split("</section>")[0]; const m = /<dt>지금 필요한 것<\/dt><dd[^>]*>(.*?)<\/dd>/.exec(top); return { top, need: m ? m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") : "", d }; };
+  /* 그동안 한 일 */
+  const a = STORY("s1", "review", { summary: "가상 요약 문장", text: "줄1\n줄2", step: "가-1 가상 단계", kind: "course", href: "../course/#c1" });
+  ok(/<li><span class="ops-tag t-good">만든 자료<\/span> 가상 요약 문장<\/li>/.test(a.top) && !/원문 \d+줄|손대지 않았|단계 s1/.test(a.top) && a.top.split("가상 요약 문장").length === 2, "요약이 맨 앞 · 단계명 · 원문 줄 수 · 손대지 않음 단정 없음 · 아래 표에 되풀이 없음");
+  const b = STORY("s2", "review", { step: "가-2 요약 없는 단계" });
+  ok(/지금 단계<\/span> 가-2 요약 없는 단계/.test(b.top) && b.top.split("가-2 요약 없는 단계").length === 2, "요약이 없을 때만 단계 · 안건에 되풀이 없음");
+  const c = STORY("s3", "review", { summary: "가상 요약" });
+  ok(!/손대지 않았/.test(c.d) && /맥이 올린 진행 기록이 없어요|만든 자료/.test(c.top), "자동 진행 기록이 비어도 손대지 않았다는 말 없음");
+  /* 지금 필요한 것 — 칸별 */
+  const TXT = (l) => "## 초안\n가상\n\n## 남은 결정·실행\n" + l;
+  ok(/실습에서 정할 것 1개 회의 장소를 고르세요/.test(STORY("p1", "review", { kind: "course", summary: "가상", text: TXT("- 결정: 회의 장소를 고르세요.") }).need) && !/결정 1개|결정 없음/.test(STORY("p1", "review", { kind: "course", summary: "가상", text: TXT("- 결정: 회의 장소를 고르세요.") }).need), "실습은 결정으로 안 보이고 「실습에서 정할 것」");
+  ok(/실습.*직접 해 볼 단계/.test(STORY("p2", "review", { kind: "course", summary: "가상" }).need), "실습 — 직접 해 볼 단계");
+  const dc = STORY("d1", "review", { summary: "가상 안을 권합니다.", step: "가-3 선택" }).need;
+  ok(/결정/.test(dc) && !/결정 없음/.test(dc), "결정 칸 — 고를 항목이 없어도 「결정 없음」 오표기 없음: " + dc);
+  ok(/현장 확인.*가-4 방문 일정 확인/.test(STORY("f1", "review", { summary: "가상 안내", step: "가-4 방문 일정 확인" }).need), "현장 — 할 행동");
+  ok(/실측 · 대조.*가-5 수치 대조/.test(STORY("k1", "review", { summary: "가상 안내", step: "가-5 수치 대조" }).need), "실측 — 할 행동");
+  ok(/자료 필요.*원문 자료가 없어/.test(STORY("m1", "review", { summary: "원문 자료가 없어 못 만들었어요" }).need), "자료 필요 — 없는 것");
+  ok(/마무리.*동욱이 직접 마무리/.test(STORY("e1", "ready", { reason: "동욱이 직접 마무리" }).need), "마무리 — 할 행동(대기 중에도)");
+  /* ⚠ 원본 주의 · 연결 태스크 · 경과 순서 */
+  ok(/원본 주의.*원본 메모가 달라졌어요/.test(STORY("w1", "review", { summary: "가상", reason: "⚠ 원본 메모가 달라졌어요" }).need), "⚠ 이유 — stale 과 별개로 주의");
+  const r = STORY("r1", "blocked", { summary: "가상 절차" });
+  ok(/준비만 함<\/span> 가상 절차/.test(r.top) && /실행은 안 했어요/.test(r.top), "실행 보류 — 준비만");
+  /* 맥이 올린 흐름(x.flow) — 있으면 칸 추정보다 먼저 · 대기하는 실습이 결재처럼 안 보임 · 없으면 위 기존 의뢰 그대로 */
+  const FL = (kind, flow, st, x) => { V.opsSetBoard({ version: 1, updatedAt: NOW, items: [it("fl", st || "review", Object.assign({ kind: "course", summary: "가상", text: TXT("- 결정: 회의 장소를 고르세요."), flow: Object.assign({ kind }, flow) }, x))] }); S.opsRead = true; S.opsCmdRead = true; const x0 = O.itemOf(S.ops, "fl"); const t = V.opsDetail(x0, NOW).split("</section>")[0]; const m = /<dt>지금 필요한 것<\/dt><dd[^>]*>(.*?)<\/dd>/.exec(t); return m ? m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") : ""; };
+  const w = FL("wait", { why: "앞 실습이 안 끝났어요", next: "앞 실습을 확정하면 시작", needs: ["가상 선행 실습"] });
+  ok(/대기 막힌 이유: 앞 실습이 안 끝났어요 · 먼저 필요한 것: 가상 선행 실습 · 다시 시작: 앞 실습을 확정하면 시작.*결재할 것은 아니에요/.test(w) && !/실습에서 정할 것|결정 1개/.test(w), "wait — 막힌 이유 · 재개 조건 · 결재 아님(결정 줄 없음): " + w);
+  ok(/보안 판단 .*키 노출/.test(FL("security", { why: "키 노출 여부 확인", next: "공개해도 되는지 정하기" })) && /방향 판단 .*A안/.test(FL("direction", { why: "A안과 B안 중 선택", next: "방향 정하기" })), "security · direction — 판단");
+  ok(/직접 할 일 .*현장 방문하기/.test(FL("human", { next: "현장 방문하기" })) && /내부 진행 .*맥이 이어서 정리/.test(FL("ready", { next: "맥이 이어서 정리" })) && /끝남 .*발송 끝/.test(FL("done", { why: "발송 끝" }, "accepted")), "human · ready · done");
+  /* 결재 칸 전체(opsDetail · opsActs) — 흐름별로 결정 · 확정 유도가 앞의 설명과 모순되지 않게 */
+  const DT = (kind, flow, st, x, ctx) => { V.opsSetBoard({ version: 1, updatedAt: NOW, items: [it("fd", st || "review", Object.assign({ kind: "course", summary: "가상 요약", text: TXT("- 결정: 회의 장소를 고르세요."), href: "../course/#c3" }, kind ? { flow: Object.assign({ kind }, flow) } : {}, x))] }); S.opsRead = true; S.opsCmdRead = true; const x0 = O.itemOf(S.ops, "fd"); if (ctx) Object.assign(x0, ctx); return V.opsDetail(x0, NOW); };
+  const sect = (h) => h.split("</section>")[0];
+  const wd = DT("wait", { why: "앞 실습", next: "앞 실습 확정 뒤" });
+  ok(/지금 상태/.test(sect(wd)) && !/결정할 것/.test(sect(wd)) && !/<dt>확정하면<\/dt>|<dt>확정 전에도<\/dt>|data-a="accept"|data-a="retry"|<dt>내가 정할 것<\/dt>|<dt>실습에서 정할 것<\/dt>/.test(sect(wd)), "wait — 결정할 것 · 확정하면 · 확정 · 다시 시도 · 정할 것 없음");
+  ok(/가상 요약/.test(sect(wd)) && /ops-app/.test(sect(wd)) && /data-act="opsfix"/.test(sect(wd)) && /<textarea/.test(wd), "wait — 준비된 자료 · 원래 앱 · 수정 지시는 그대로");
+  ok(/뒤에 정할 것/.test(wd) && /회의 장소를 고르세요/.test(wd.slice(wd.indexOf("뒤에 정할 것"))) && !/그때 다시 결재/.test(wd), "wait — 정할 것은 더 보기(뒤에 정할 것) 안 · 재결재 말 없음");
+  ok(!/data-a="retry"/.test(sect(DT("wait", { next: "앞일 뒤" }, "blocked", { reason: "자료 없음" }))), "wait 이고 보류여도 다시 시도 유도 없음");
+  for (const k of ["ready", "human", "done"]) { const d = sect(DT(k, { next: "다음" })); ok(/지금 상태/.test(d) && !/결정할 것/.test(d) && !/<dt>확정하면<\/dt>|<dt>확정 전에도<\/dt>/.test(d) && /<dt>자료 확정<\/dt><dd>선택이에요/.test(d) && /data-a="accept"/.test(d) && !/btn primary ops-btn" data-act="opscmd" data-a="accept"/.test(d) && /보안 허가 · 발송 · 집행/.test(d) && /ops-app/.test(d), k + " — 재결재 없음 · 확정은 선택(부차 단추) · 자료만"); }
+  for (const [k, w2] of [["security", "보안"], ["direction", "방향"]]) { const d = sect(DT(k, { why: "가상" })); ok(/결정할 것<\/span><b class="ops-dec">/.test(d) && new RegExp(w2).test(d) && /<dt>확정하면<\/dt><dd>이 자료만 맞다고 정해요/.test(d) && /아니에요/.test(d) && /이 자료만 확정/.test(d) && !/btn primary ops-btn" data-act="opscmd" data-a="accept"/.test(d), k + " — 실제 결정 요청 · 확정은 자료만"); }
+  const ef = sect(DT("wait", { why: "x" }, "error", { reason: "오류" })); ok(/data-a="retry"/.test(ef) && /결정할 것|다시 시도할지/.test(ef), "오류 — 흐름이 있어도 기존 그대로");
+  const nf0 = sect(DT(null, null)); ok(/ops-doc-k">결정할 것/.test(nf0) && /<dt>확정하면<\/dt>/.test(nf0) && /btn primary ops-btn" data-act="opscmd" data-a="accept"/.test(nf0), "흐름 없으면 기존 그대로");
+  /* 지금 필요한 것에 flow.next/why 가 있으면 DG.handoff 생략 · 없으면 유지 */
+  const hd = { deleg: { did: "", kind: "decide", handoff: "가상 넘김문구" } };
+  ok(!/가상 넘김문구/.test(sect(DT("wait", { next: "앞일 뒤" }, "review", null, hd))) && !/가상 넘김문구/.test(sect(DT("ready", { why: "이유" }, "review", null, hd))) && /가상 넘김문구/.test(sect(DT(null, null, "review", null, hd))) && /가상 넘김문구/.test(sect(DT("wait", {}, "review", null, hd))), "넘김문구 — flow.next/why 있으면 생략 · 없으면 유지");
+  /* 맥 기록은 과거 → 최근 — 맨 뒤를 대표로 · 앞은 더 보기 · 140자 넘는 요약 뒷부분 보존 */
+  const cx = sect(DT(null, null, "review", { summary: "가".repeat(139) + "나다라" }, { context: { why: "왜", before: [], log: ["옛 기록", "중간 기록", "최근 기록"], accepted: ["옛 확정", "최근 확정"], done: ["옛 끝냄", "최근 끝냄"] } }));
+  const cxAll = DT(null, null, "review", { summary: "가".repeat(139) + "나다라" }, { context: { why: "왜", before: [], log: ["옛 기록", "중간 기록", "최근 기록"], accepted: ["옛 확정", "최근 확정"], done: ["옛 끝냄", "최근 끝냄"] } });
+  ok(/기록<\/span> 최근 기록/.test(cx) && !/옛 기록|중간 기록/.test(cx) && /확정<\/span> 최근 확정/.test(cx) && /끝냄<\/span> 최근 끝냄/.test(cx), "대표는 맨 뒤(최근)");
+  ok(/<dt>최근 기록 \(나머지\)<\/dt><dd>옛 기록 · 중간 기록<\/dd>/.test(cxAll) && /옛 확정/.test(cxAll) && /옛 끝냄/.test(cxAll) && /<dt>요약 \(나머지\)<\/dt><dd>나다라<\/dd>/.test(cxAll) && !/나다라/.test(cx), "앞 기록 · 요약 뒷부분은 자세히 더 보기에 보존");
+  ok(/실습에서 정할 것 1개/.test(STORY("nf", "review", { kind: "course", summary: "가상", text: TXT("- 결정: 회의 장소를 고르세요.") }).need), "flow 없으면 기존대로");
+  const doc = DLG(); doc.items.forEach(x => { if (x.id === "b-rev") x.kind = "task"; }); V.opsSetBoard(doc);
+  ok(/<dt>최근 끝낸 다른 태스크<\/dt>/.test(V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW)) && !/<dt>연결 태스크<\/dt>/.test(V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW)), "과목이 아닌 칸은 「최근 끝낸 다른 태스크」");
 });
 function sendRig() {
   const vm = require("vm");

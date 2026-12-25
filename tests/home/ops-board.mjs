@@ -216,7 +216,7 @@ await test(5, "▶ 자동 진행 — 위 단추 · 진행 칸 · 넘긴 일 열�
   ok(/바깥 일 — 직접 해요/.test(await txt(".ops-dg")), "넘긴 일 — 까닭");
   await click('.ops-dg-a[data-id="d-pick"]'); await sleep(400);
   const d = await txt("#ops-d-d-pick");
-  ok(/왜 하는지/.test(d) && /가상 모임을 열려면/.test(d) && /이전 태스크/.test(d) && /가상 장소 알아보기/.test(d) && /자동 진행/.test(d) && /원본이 바뀌어 초안 새 판/.test(d), "넘긴 일 열기 → 자세히(왜 · 이전 태스크 · 자동 진행) " + d.slice(0, 200));
+  ok(/왜 시작했나/.test(d) && /가상 모임을 열려면/.test(d) && /최근 끝낸 다른 태스크/.test(d) && /가상 장소 알아보기/.test(d) && /자동 진행/.test(d) && /원본이 바뀌어 초안 새 판/.test(d), "넘긴 일 열기 → 자세히(왜 시작했나 · 최근 끝낸 다른 태스크 · 자동 진행) " + d.slice(0, 200));
   ok((await ev(`!!document.querySelector('#ops-d-d-pick [data-a="pauseOne"]')`)), "이 일 자동 진행 스위치");
   const before = await ev(`window.__FAKELOG.length`);
   await click('[data-act="opscmd"][data-a="undelegate"]'); await sleep(200); await click('[data-act="opscmd"][data-a="undelegate"]'); await sleep(700);

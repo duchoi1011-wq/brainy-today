@@ -10,8 +10,8 @@
    6 다시 시도 · 전체 일시정지/전체 다시 진행 · 위험한 주소 · 제목 꾸밈 글 · 원래 앱 링크
    7 연결 — 판 오래됨(진행 중) · 인터넷 끊김 안내 · 지금 다시 받기 · 모르는 판 형식
    8 폰 390 · 320(터치) — 위 탭 넷 안 잘림 · 가로 넘침 없음 · 단추 44px · 컴퓨터 1280 은 목록 | 자세히 두 칸
-   9 개관 · 학습 — 🧭 업무별 목표 묶음 누르면 그 일로 거름 · 다시 누르면 풂 · 📒 이 일 학습 노트 · 낱말 → 단어장 주소 · 없으면 일반 · 근거 경로는 접힘
-   10 최신 판 꼴 결재서(폰 390 · 320) — 확인할 점(본문 「남은 결정·실행」 첫 둘) · 꾸밈 문법 · 배정 건수 없음 · 안건→요약→확인할 점→목적→확정 범위→단추 차례 · 더 보기는 접힘 · ✎ 고칠 점 적기 → 수정 칸 */
+   9 개관 · 학습 — 이유→경과→지금 할 것→결정 차례 · 🧭 업무별 목표 묶음 누르면 그 일로 거름 · 다시 누르면 풂 · 📒 이 일 학습 노트 · 낱말 → 단어장 주소 · 없으면 일반 · 근거 경로는 접힘
+   10 최신 판 꼴 결재서(폰 390 · 320) — 확인할 점(본문 「남은 결정·실행」 첫 둘) · 꾸밈 문법 · 배정 건수 없음 · 이유→경과→지금 할 것→결정할 것→안건→확인할 점→확정 범위→단추 차례 · 더 보기는 접힘 · ✎ 고칠 점 적기 → 수정 칸 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -303,7 +303,9 @@ await test(9, "개관 · 학습 — 묶음 거르기 · 학습 노트 · 낱말 
   try {
     await home("#today/ops/b-rev"); await waitFor(opsReady + ` && document.querySelector('#ops-d-b-rev')`, 6000, "자세히");
     const d = await txt("#ops-d-b-rev");
-    ok(/목적가상목적/.test(d.replace(/\s+/g, "")) && /결정할 것/.test(d) && /가상 다음 행동/.test(d), "목표 · 결정할 것 · 다음: " + d.slice(0, 200));
+    const dn = d.replace(/\s+/g, "");
+    ok(/왜시작했나목표가상목적/.test(dn) && /그동안한일.*가상요약한줄/.test(dn) && /지금필요한것실습.*직접해볼단계/.test(dn) && dn.indexOf("왜시작했나") < dn.indexOf("그동안한일") && dn.indexOf("그동안한일") < dn.indexOf("지금필요한것") && dn.indexOf("지금필요한것") < dn.indexOf("결정할것") && /가상 다음 행동/.test(d), "이유 → 경과(요약) → 지금 할 것(실습) → 결정할 것 · 다음: " + d.slice(0, 300));
+    ok(!/그동안 한 일[\s\S]{0,80}원문 \d+줄|손대지 않았/.test(d), "경과에 원문 줄 수 · 손대지 않음 말 없음");
     ok(await ev(`!!document.querySelector('#ops-d-b-rev a[href="../notes/#n/0123456789"]') && !!document.querySelector('#ops-d-b-rev a[href="../vocab/#list?term=A%26B"]')`), "학습 노트 · 낱말 주소");
     ok(await ev(`(() => { const p = [...document.querySelectorAll('#ops-d-b-rev .ops-src-p')]; return p.length === 1 && p[0].getBoundingClientRect().height === 0; })()`), "근거 경로는 접힘");
     await home("#today/ops/c-blk"); await waitFor(opsReady + ` && document.querySelector('#ops-d-c-blk')`, 6000, "다른 항목");
@@ -343,12 +345,12 @@ await test(10, "최신 판 꼴 결재서 — 확인할 점 먼저 · 꾸밈 · �
         const D = document.querySelector('#ops-d-q-new'), dts = [...D.querySelectorAll('.ops-doc dt')], y = t => { const e = dts.find(d => d.textContent === t); return e ? Math.round(e.getBoundingClientRect().top) : -1; };
         const top = s => { const e = D.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; };
         const why = [...D.querySelectorAll('.ops-bg dt')].find(d => d.textContent === '판단 이유');
-        return { ys: [y('안건'), y('준비된 자료'), y('확인할 점'), y('목적'), y('확정하면'), y('확정 전에도'), top('[data-a="accept"]'), top('[data-act="opsfix"]'), top('.ops-bg'), top('.ops-body'), top('.ops-rev')],
-          chk: y('실습에서 정할 것') > 0 ? y('실습에서 정할 것') : y('확인할 점'), ih: innerHeight, moreHidden: !!why && why.getBoundingClientRect().height === 0,
+        return { ys: [y('왜 시작했나'), y('그동안 한 일'), y('지금 필요한 것'), top('.ops-doc-k'), y('안건'), y('실습에서 정할 것'), y('확인할 점'), y('확정하면'), y('확정 전에도'), top('[data-a="accept"]'), top('[data-act="opsfix"]'), top('.ops-bg'), top('.ops-body'), top('.ops-rev')],
+          ctx: y('왜 시작했나'), need: y('지금 필요한 것'), ih: innerHeight, moreHidden: !!why && why.getBoundingClientRect().height === 0,
           over: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll('#app .ops *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > innerWidth + 1; }).map(e => e.className).slice(0, 3) };
       })()`);
-      ok(m.ys.every((v, i) => v > 0 && (!i || (i === 7 ? v >= m.ys[i - 1] : v > m.ys[i - 1]))), /* 확정 · 고칠 점 적기는 한 줄 */ `${w} 차례 안건→요약→확인할 점→목적→확정하면→확정 전에도→확정→고칠 점 적기→더 보기→원문→수정 칸 ` + JSON.stringify(m.ys));
-      ok(m.chk > 0 && m.chk < m.ih - 90, `${w} 정할 것(없으면 확인할 점)이 첫 화면 안 ${m.chk} / ${m.ih}`);
+      ok(m.ys.every((v, i) => v > 0 && (!i || (i === 10 ? v >= m.ys[i - 1] : v > m.ys[i - 1]))), /* 확정 · 고칠 점 적기는 한 줄 */ `${w} 차례 이유→경과→지금 할 것→결정할 것→안건→정할 것→확인할 점→확정하면→확정 전에도→확정→고칠 점 적기→더 보기→원문→수정 칸 ` + JSON.stringify(m.ys));
+      ok(m.ctx > 0 && m.need > 0 && m.need < m.ih - 40, `${w} 첫 화면에 이유 · 지금 필요한 것(맥락) ${m.ctx} · ${m.need} / ${m.ih}`);
       ok(m.moreHidden, `${w} 판단 이유(배정 근거)는 접힌 더 보기`);
       ok(m.over <= 1 && !m.wide.length, `${w} 가로 넘침 ${m.over} ${JSON.stringify(m.wide)}`);
       await click('#ops-d-q-new [data-act="opsfix"]'); await sleep(300);

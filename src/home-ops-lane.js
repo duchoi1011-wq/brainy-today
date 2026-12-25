@@ -13,6 +13,12 @@
      후보 고르기인데 초안에 후보 이름이 하나도 없으면(빈 표 · 빈칸) 고를 것이 아니므로 결정으로 올리지 않는다.
      새 초안 꼴: 글머리표 없는 「질문:」 줄 · 「1. 결정: …」 번호 줄 · 「A / B」 나눔도 읽는다(누락 없이).
    누락 막기: 오류 · 외부 보류 · 자료 필요는 어느 칸에 있든 딱지로 남기고 따로 센다.
+   2026-12-25 flow(맥이 정한 다음 걸음 — 동욱 「보안 · 방향만 내 결정, 나머지는 자동 진행」): 항목에 flow { kind, why, next, needs } 가 있으면 글을 읽어 맞추기보다 그 말을 먼저 믿는다. 없거나 꼴이 틀리면 위 셈 그대로.
+     security 보안 · direction 방향  → 내 결정(동욱만 정할 것)        human 사람 몫 → 직접 할 일(직접)
+     wait 조건 대기 → 참고자료 「선행 대기」(당장 직접 할 일이 아님)      ready 내부에서 진행 가능 → AI 「가능한 일」 · 검토 자료면 「AI 준비」
+     done 끝난 일 → 확정된 항목이면 「확정」 · 확정 전 자료면 「AI 준비」(승인 · 완료 아님)
+     상태가 먼저인 것 — 오류 · 처리 중 · 확정됨은 flow 가 있어도 자리를 안 옮긴다(오류는 다시 시도, 처리 중은 그대로). 외부 단계 보류는 보류로 두되 보안 · 방향 결정이 걸렸으면 내 결정으로, 조건 대기면 선행 대기로 옮긴다(보류 수는 그대로 센다).
+     flow 때문에 칸이 바뀐 일은 글에서 읽은 「동욱만 정할 것」을 버리지 않고 「뒤에 정할 것」으로 남긴다(누락 없음). 대기를 다시 시작하거나 승인을 보내지 않는다 — 읽기만.
    읽는 글 꼴(ops_runner.py review_reason · local_material · 초안 「## 남은 결정·실행 (동욱)」 · 옛 초안 「## 동욱이 확인·결정할 것」)이 바뀌면 여기와 tests/home/ops-lane.cjs 를 같이.
    ⏱ 화면 체류(1주 시험) — 이 기기 localStorage 에만. 서버 · 개인정보 없음. 화면이 보이고 창에 초점이 있을 때만 잼(실제 업무 시간이 아님).
    순수 계산 — 브라우저(window.OPSL)와 Node 단위 시험 둘 다에서 돈다. */
@@ -21,16 +27,16 @@
   var LANES = [
     { id: "decide", label: "내 결정", short: "내 결정", icon: "🖊", help: "판단 · 추천안 승인이 필요한 일 — 이것만 정하면 맥이 이어 가요" },
     { id: "do", label: "직접 할 일", short: "직접", icon: "✋", help: "현장 · 실측 · 실습 · 로그인처럼 직접 해야 하는 일 — AI가 준비자료를 만들어 뒀어요" },
-    { id: "ai", label: "AI가 처리한 일", short: "AI 처리", icon: "🤖", help: "지금 내 몫이 없는 일 — AI 준비(써도 되는 초안 · 승인 · 완료 아님) · 확정 · 진행 · 대기" },
-    { id: "ref", label: "참고자료", short: "참고", icon: "📎", help: "볼 때 보면 되는 것 — 다른 항목에서 진행하거나 현황만 정리한 것" }
+    { id: "ai", label: "AI가 처리한 일", short: "AI 처리", icon: "🤖", help: "지금 내 몫이 없는 일 — AI 준비(써도 되는 초안 · 승인 · 완료 아님) · 가능한 일(내부에서 진행) · 확정 · 진행 · 대기" },
+    { id: "ref", label: "참고자료", short: "참고", icon: "📎", help: "볼 때 보면 되는 것 — 다른 항목에서 진행하거나 현황만 정리한 것 · 선행 조건을 기다리는 일(조건이 풀릴 때까지 할 일 없음)" }
   ];
   var LANE = {}; LANES.forEach(function (l, i) { LANE[l.id] = l; l.rank = i; });
   /* 칸 안의 작은 묶음 — 차례 = 먼저 볼 것 */
   var SUBS = {
-    decide: [["pick", "결정"]],
+    decide: [["security", "보안"], ["direction", "방향"], ["pick", "결정"]],
     do: [["error", "오류"], ["ext", "외부 단계"], ["data", "자료 필요"], ["learn", "실습"], ["field", "현장"], ["check", "실측"], ["finish", "마무리"], ["hand", "직접"]],
-    ai: [["prep", "AI 준비"], ["done", "확정"], ["run", "진행 중"], ["wait", "대기"]],
-    ref: [["ref", "참고"]]
+    ai: [["prep", "AI 준비"], ["can", "가능한 일"], ["done", "확정"], ["run", "진행 중"], ["wait", "대기"]],
+    ref: [["ref", "참고"], ["wait", "선행 대기"]]
   };
   var SUB_LABEL = {}, SUB_RANK = {};
   Object.keys(SUBS).forEach(function (k) { SUBS[k].forEach(function (s, i) { SUB_LABEL[k + ":" + s[0]] = s[1]; SUB_RANK[k + ":" + s[0]] = i; }); });
@@ -142,9 +148,39 @@
   /* 「초안」이 들어간 단계는 AI가 만든 것 — 단계 글로 현장 · 실측을 정하지 않는다 */
   function stepSig(step) { return /초안/.test(step || "") ? "" : String(step || ""); }
 
+  /* ---------- flow — 맥이 정한 다음 걸음(선택) ---------- */
+  var FLOW_KIND = { ready: "내부 진행", wait: "조건 대기", security: "보안 결정", direction: "방향 결정", human: "사람 몫", done: "끝난 일" };
+  var FLOW_LB = { ready: "진행 가능", wait: "대기 이유", security: "보안 결정", direction: "방향 결정", human: "직접 할 일", done: "끝난 일" };
+  var FLOW_LINE = { security: "보안: ", direction: "방향: ", human: "직접: ", wait: "대기: ", ready: "", done: "" };
+  var FLOW_STATE = { review: "준비된 자료", blocked: "외부 단계 보류", error: "오류", running: "처리 중", ready: "시작 대기", waiting: "기다림", accepted: "확정됨" };
+  /* 웹 읽기(OPS.norm)가 이미 다듬은 flow 도, 맥 판을 바로 넣은 시험 자료도 받는다 — 꼴이 틀리면 null */
+  function oneLine(v, n) { return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n) : ""; }
+  function flowOf(f) {
+    if (!f || typeof f !== "object" || Array.isArray(f) || typeof f.kind !== "string" || !FLOW_KIND.hasOwnProperty(f.kind)) return null;
+    var needs = [];
+    (Array.isArray(f.needs) ? f.needs : []).forEach(function (n) { var t = oneLine(n, 80); if (t && needs.length < 6 && needs.indexOf(t) < 0) needs.push(t); });
+    return { kind: f.kind, why: oneLine(f.why, 200), next: oneLine(f.next, 240), needs: needs };
+  }
+  /* 카드에 늘 보일 조건 줄 — [{ lb, t, tone, kind }]. 사유 · 재개 조건(대기) 또는 이어갈 행동 · 선행 태스크(판에 같은 이름 · 같은 id 가 있으면 지금 상태를 붙인다).
+     withWhy=false 면 사유 줄은 뺀다(칸 줄이 이미 사유를 보일 때). items = 판 항목(없어도 됨) · stateLb = 상태 이름표(없으면 기본) */
+  function flowRows(F, items, withWhy, stateLb) {
+    if (!F) return [];
+    var rows = [], lbOf = stateLb || FLOW_STATE, tone = F.kind === "security" ? "warn" : F.kind === "direction" ? "accent" : "";
+    if (withWhy !== false && F.why) rows.push({ lb: FLOW_LB[F.kind], t: F.why, tone: tone, kind: "why" });
+    if (F.next) rows.push({ lb: F.kind === "wait" ? "재개 조건" : "이어갈 행동", t: F.next, tone: "", kind: "next" });
+    if (F.needs.length) {
+      var list = Array.isArray(items) ? items : [];
+      rows.push({ lb: "선행 태스크", tone: F.kind === "wait" ? "warn" : "", kind: "needs", t: F.needs.map(function (n) {
+        var hit = null; for (var i = 0; i < list.length; i++) { var y = list[i]; if (y && (y.id === n || (y.title && y.title === n))) { hit = y; break; } }
+        return hit && lbOf[hit.state] ? n + " (" + lbOf[hit.state] + ")" : n;
+      }).join(" · ") });
+    }
+    return rows;
+  }
+
   /* 항목 하나 → { lane, sub, line, tags: [{ t, tone }], picks(동욱만), aiPicks, learnPicks, later, acts, qs, lack, prep, prepared, why } */
   function lane(x) {
-    var st = x.state, text = x.text || "", reason = x.reason || "", step = x.step || "", sum = x.summary || "";
+    var st = x.state, text = x.text || "", reason = x.reason || "", step = x.step || "", sum = x.summary || "", F = flowOf(x.flow);
     var A = asks(text), O = A.found ? [] : oldAsks(text);
     var actsT = A.acts.map(function (a) { return a.t; });
     var ext = A.acts.some(function (a) { return a.k === "ext"; }) || FIELD.test([stepSig(step)].concat(actsT).join(" "));
@@ -165,22 +201,42 @@
     var lackHit = (missingNames && sum) || first(LACK, lackSrc) || (dataAct ? dataAct.t : "") || (A.found && qs[0] ? "질문: " + qs[0] : "");
     var prepared = Array.isArray(x.prepared) ? x.prepared : [];
     var r = { lane: "ai", sub: "wait", line: "", tags: [], picks: own, aiPicks: aiP, learnPicks: learnP, later: A.later, acts: A.acts, qs: qs, notes: A.notes, old: O, lack: !!lackHit, blankCand: blankCand,
-      prep: !!(sum || text) && (st === "review" || st === "blocked" || st === "error"), prepared: prepared, why: "" };
+      prep: !!(sum || text) && (st === "review" || st === "blocked" || st === "error"), prepared: prepared, why: "", flow: F, flowLane: false };
     var tag = function (t, tone) { r.tags.push({ t: t, tone: tone || "" }); };
     var set = function (ln, sb, why, line) { r.lane = ln; r.sub = sb; r.why = why; r.line = cut(line, 140); };
     var sig = [stepSig(step)].concat(actsT, O).join(" \n ");
+    /* flow 로 자리를 정한다 — 정했으면 true. 상태가 먼저인 일(오류 · 처리 중 · 확정됨)은 부르지 않는다 */
+    var flowSet = function (ln, sb, why) {
+      var w = F.why ? FLOW_LINE[F.kind] + F.why : "";
+      set(ln, sb, why + (F.why ? " — " + F.why : ""), w); r.flowLane = !!w;
+      if (ln !== "decide" && own.length) { r.later = r.later.concat(own); r.picks = own = []; }   /* 글에서 읽은 동욱 몫은 버리지 않고 뒤에 정할 것으로 */
+      return true;
+    };
+    var flowRoute = function () {
+      if (!F) return false;
+      var k = F.kind, prac = practice(x) && st === "review";
+      if (k === "security" || k === "direction") { flowSet("decide", k, FLOW_KIND[k] + " — 동욱만 정할 것"); if (!r.picks.length) r.picks = [F.why || FLOW_KIND[k]]; return true; }
+      if (k === "wait") return flowSet("ref", "wait", "조건 대기 — 지금은 할 일 없음");
+      if (st === "blocked") return k === "human" ? flowSet("do", "ext", "외부 단계 보류 — 직접") : false;
+      if (k === "human") return prac ? flowSet("do", "learn", "실습 — 직접 해 보는 일") : flowSet("do", "hand", "사람 몫 — 직접 할 일");
+      if (k === "ready") return prac ? false : st === "review" ? flowSet("ai", "prep", "AI 준비 — 내부에서 진행 가능(승인 · 완료 아님)") : flowSet("ai", "can", "내부에서 진행할 수 있는 일");
+      if (k === "done") return st === "review" ? flowSet("ai", "prep", "끝난 일로 표시됨 — 확정 전 자료(승인 · 완료 아님)") : false;
+      return false;
+    };
     if (st === "error") set("do", "error", "오류", reason || step);
-    else if (st === "blocked") set("do", "ext", "외부 단계 보류", "직접: " + (step || sum));
+    else if (st === "blocked") { if (!flowRoute()) set("do", "ext", "외부 단계 보류", "직접: " + (step || sum)); }
     else if (st === "accepted") set("ai", "done", "확정됨", sum || step);
     else if (st === "running") set("ai", "run", "처리 중", step || reason);
     else if (st === "ready" || st === "waiting") {
-      if (FINISH.test(reason)) set("do", "finish", "마무리는 직접", reason);
+      if (flowRoute()) { /* flow 가 정한 자리 */ }
+      else if (FINISH.test(reason)) set("do", "finish", "마무리는 직접", reason);
       else if (POINT.test(reason)) set("ref", "ref", "다른 항목에서 봄", reason);
       else set("ai", "wait", /^판정 대기/.test(reason) ? "판정 대기" : /^멈춤/.test(reason) ? "멈춤" : "AI 차례 대기", reason || step);
     } else if (st === "review") {
       var formD = FORM_DECIDE.test(reason), formA = FORM_ASKS.test(reason);
       var oldReco = !A.found && RECO.test(sum) && !blankCand;
-      if (practice(x)) set("do", "learn", "실습 — 직접 해 보는 일", step || sum);
+      if (flowRoute()) { /* flow 가 정한 자리 — 아래 글 읽기 갈래는 건너뛴다 */ }
+      else if (practice(x)) set("do", "learn", "실습 — 직접 해 보는 일", step || sum);
       else if (own.length) set("decide", "pick", "동욱만 정할 것 " + own.length + "개(사업 방향 · 정책 · 지출 · 바깥 관문)", "결정: " + own.join(" · "));
       else if (learnP.length) set("do", "learn", "실습 — 배울 것 고르기", "실습: " + learnP.join(" · "));
       else if (formD && !A.found && !blankCand && DECIDE_W.test(step)) set("decide", "pick", "맥이 판단 단계로 표시", step);
@@ -194,7 +250,7 @@
       else set("ai", "prep", "AI 준비 — 내 몫 없이 써도 되는 자료(승인 · 완료 아님)", sum || step);
       if (aiP.length && r.sub !== "prep") tag("AI 담당 " + aiP.length);
       if (blankCand) tag("빈 후보 표 · 고를 것 없음");
-      if (A.later.length) tag("뒤에 정할 것 " + A.later.length);
+      if (r.later.length) tag("뒤에 정할 것 " + r.later.length);
       if (qs.length && r.sub !== "data") tag("답할 질문 " + qs.length, "warn");
       if (/^⚠/.test(reason)) tag("원본 바뀜", "warn");
     }
@@ -276,7 +332,7 @@
     }), ["합계 · 보임 " + mins(W.tot.vis) + " · 조작 " + mins(W.tot.act) + " · 쓴 날 " + W.tot.days + "일 · 항목 연 수 " + W.tot.opens + " · 보낸 명령 " + W.tot.cmds]).join("\n");
   }
 
-  var api = { LANES: LANES, LANE: LANE, SUBS: SUBS, SUB_LABEL: SUB_LABEL, asks: asks, parts: parts, oldAsks: oldAsks, practice: practice, lane: lane, board: board, subsOf: subsOf, pickKind: pickKind, namedOptions: namedOptions,
+  var api = { LANES: LANES, LANE: LANE, SUBS: SUBS, SUB_LABEL: SUB_LABEL, flowOf: flowOf, flowRows: flowRows, FLOW_KIND: FLOW_KIND, asks: asks, parts: parts, oldAsks: oldAsks, practice: practice, lane: lane, board: board, subsOf: subsOf, pickKind: pickKind, namedOptions: namedOptions,
     DW: DW, dayKey: dayKey, dwNorm: dwNorm, dwTick: dwTick, dwCount: dwCount, dwWeek: dwWeek, dwText: dwText, mins: mins,
     RE: { COND: COND, LACK: LACK, FIELD: FIELD, CHECK: CHECK, RECO: RECO, OWN: OWN, INTERNAL: INTERNAL } };
   if (typeof module === "object" && module.exports) module.exports = api;

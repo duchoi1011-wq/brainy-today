@@ -33,6 +33,7 @@
 .ops-row.l-decide { border-left: 3px solid var(--accent); }
 .ops-row.l-do.ls-error, .ops-row.l-do.ls-ext, .ops-row.l-do.ls-data { border-left: 3px solid var(--warn); }
 .ops-row.l-do:not(.ls-error):not(.ls-ext):not(.ls-data), .ops-row.l-ai, .ops-row.l-ref { border-left: 1px solid var(--line); }
+.ops-row.l-decide.ls-security { border-left-color: var(--warn); }
 .ops-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .ops-tg { padding: 0 7px; border-radius: 99px; font-size: 11.5px; font-weight: 650; line-height: 1.7; background: var(--sunk); color: var(--muted); }
 .ops-tg.t-warn { background: var(--warn-soft); color: var(--warn); }
@@ -57,3 +58,12 @@
 .ops-prep-h { margin: 0 0 4px; }
 .ops-prep b { font-weight: 600; }
 .ops-note { display: inline; }
+
+/* 맥이 정한 다음 걸음(flow) — 접힌 카드에도 사유 · 재개 조건 · 선행 태스크가 줄바꿈되어 다 보인다 (2026-12-25) */
+.ops-fl { display: grid; gap: 2px; margin-top: 3px; min-width: 0; font-size: 13px; line-height: 1.45; white-space: normal; }
+.ops-fr { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.ops-fk { flex: none; padding: 0 7px; border-radius: 99px; font-size: 11.5px; font-weight: 700; line-height: 1.7; background: var(--sunk); color: var(--muted); }
+.ops-fr.t-warn .ops-fk { background: var(--warn-soft); color: var(--warn); }
+.ops-fr.t-accent .ops-fk { color: var(--accent); }
+.ops-fv { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+.ops-fr.fr-next .ops-fv, .ops-fr.fr-needs .ops-fv { opacity: 0.85; }

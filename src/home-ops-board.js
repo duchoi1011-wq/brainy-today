@@ -15,7 +15,7 @@
     var F = S.opsF; if (!opsFilt([it], F).length) return false;   /* 프로젝트 · 찾기 · 🎯 미션 */
     return !OPSL.LANE[F.st] || OPSL.lane(it).lane === F.st;
   }
-  var OPS_SUB_TONE = { "decide:pick": "accent", "do:error": "warn", "do:ext": "warn", "do:data": "warn", "ai:done": "good", "ai:run": "run" };
+  var OPS_SUB_TONE = { "decide:pick": "accent", "decide:security": "warn", "decide:direction": "accent", "ref:wait": "", "do:error": "warn", "do:ext": "warn", "do:data": "warn", "ai:done": "good", "ai:run": "run" };
   function opsLanePill(L) {
     var k = L.lane + ":" + L.sub, tone = OPS_SUB_TONE[k] || "";
     return '<span class="ops-pill ops-lp' + (tone ? " t-" + tone : "") + '" title="' + esc(OPSL.LANE[L.lane].label + " · " + L.why) + '">' + esc(OPSL.SUB_LABEL[k] || OPSL.LANE[L.lane].short) + "</span>";
@@ -24,11 +24,22 @@
     if (!L.tags.length) return "";
     return '<span class="ops-tags">' + L.tags.map(function (t) { return '<span class="ops-tg' + (t.tone ? " t-" + t.tone : "") + '">' + esc(t.t) + "</span>"; }).join("") + "</span>";
   }
+  /* 맥이 정한 다음 걸음(flow) — 접힌 카드에도 사유 · 재개 조건(또는 이어갈 행동) · 선행 태스크를 줄바꿈해서 다 보인다(자르지 않음).
+     사유는 이 블록이 줄바꿈해서 보인다 — 칸이 flow 로 정해진 일(L.flowLane)은 한 줄 요약(.ops-l2, 말줄임)을 이 블록이 대신하고, 오류 · 처리 중처럼 상태가 먼저인 일은 칸 줄을 그대로 두고 아래에 붙인다. 글만 — 단추 · 명령 없음 */
+  function opsFlowHtml(L) {
+    if (!L || !L.flow) return "";
+    var items = S.ops && S.ops.ok ? S.ops.items : [], rows = OPSL.flowRows(L.flow, items, true, typeof OPS !== "undefined" && OPS.STATES ? Object.keys(OPS.STATES).reduce(function (o, k) { o[k] = OPS.STATES[k].label; return o; }, {}) : null);
+    if (!rows.length) return "";
+    return '<span class="ops-fl f-' + esc(L.flow.kind) + '" role="group" aria-label="진행 조건">' + rows.map(function (r) {
+      return '<span class="ops-fr' + (r.tone ? " t-" + r.tone : "") + " fr-" + r.kind + '"><span class="ops-fk">' + esc(r.lb) + '</span><span class="ops-fv">' + esc(r.t) + "</span></span>";
+    }).join("") + "</span>";
+  }
   /* 네 칸 — 눌러 그 칸만 · 다시 누르거나 「전체」면 모두. 칸마다 큰 수 + 작은 묶음 */
   function opsLaneGrid(LB, st) {
     var cell = function (l) {
       var n = LB.n[l.id], on = st === l.id, subs = OPSL.subsOf(LB, l.id);
-      var sub = l.id === "decide" ? (n ? "사업 방향 · 정책 · 지출 · 바깥 관문" : "지금 정할 것 없음") : subs.length ? subs.map(function (s) { return s.label + " " + s.n; }).join(" · ") : "없음";
+      var flowSub = l.id === "decide" && subs.some(function (s) { return s.id !== "pick"; });
+      var sub = l.id === "decide" && !flowSub ? (n ? "사업 방향 · 정책 · 지출 · 바깥 관문" : "지금 정할 것 없음") : subs.length ? subs.map(function (s) { return s.label + " " + s.n; }).join(" · ") : "없음";
       return '<button type="button" class="ops-lc l-' + l.id + (n ? "" : " zero") + '" role="tab" data-act="opsst" data-v="' + (on ? "all" : l.id) + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(l.label + " " + n + "개 — " + sub + (on ? " · 다시 누르면 전체" : "")) + '">' +
         '<span class="ops-lc-h"><span aria-hidden="true">' + l.icon + "</span> " + esc(l.label) + '</span><span class="ops-lc-n num">' + n + '</span><span class="ops-lc-s">' + esc(sub) + "</span></button>";
     };
@@ -36,6 +47,7 @@
     if (LB.err) note.push('<b class="t-warn">오류 ' + LB.err + "</b>");
     if (LB.ext) note.push("외부 단계 보류 " + LB.ext);
     if (LB.lack) note.push("자료 필요 " + LB.lack);
+    if (LB.sub["ref:wait"]) note.push("선행 조건 대기 " + LB.sub["ref:wait"]);
     if (LB.prep) note.push('<span class="ops-lnx">AI가 자료를 만든 일 ' + LB.prep + (LB.prepMine ? "(그중 내 몫이 남은 일 " + LB.prepMine + ")" : "") + "</span>");
     var allOn = !OPSL.LANE[st];
     return '<section class="ops-lanes" id="ops-lanes" aria-label="업무 네 칸 — 눌러 그 칸만 보기"><div class="ops-lg" role="tablist">' + OPSL.LANES.map(cell).join("") + "</div>" +

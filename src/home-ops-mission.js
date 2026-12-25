@@ -150,6 +150,41 @@
     if (s.kind === "loose") return "미션 없음 · 미분류";
     return "";   /* 강의 · 독립 일은 줄에 이미 종류가 보인다 */
   }
+  /* 카드 한 줄 소속 — 접힌 목록 카드에 「태스크 · 프로젝트 · 미션」을 한글 표지로 따로 적는다 (2026-12-25 동욱 「이게 어느 프로젝트 미션의 어느 태스크인지 구분이 안가」).
+     x = 업무 항목, s = slotOf 자리(없으면 null). 돌려줌 { unit: 첫 줄 표지(태스크 · 강의 실습 · 프로젝트 점검), rows: [{ lb: 표지, text: 이름, note: 덧말(없으면 ""), tone: ""|"arch"|"none"|"wait" }] }.
+     프로젝트 이름 = 홈 프로젝트 탭 이름(자리의 묶음 이름). 맥이 올린 원래 이름(업무 거르기 「프로젝트」 고르기 이름)이 다르면 덧말로 같이 보여 둘 다 찾게 한다.
+     강의 · 독립 일 · 미분류 · 점검 · 미션 없음 · 보관 미션을 서로 다른 말로 적어 섞어 오해하지 않게 한다. */
+  function pathOf(x, s, upOf) {
+    var raw = str(x && x.project).trim(), kind = x && x.kind;
+    var unit = kind === "course" ? "강의 실습" : kind === "project" ? "프로젝트 점검" : "태스크", rows = [];
+    var P = function (text, note) { rows.push({ lb: "프로젝트", text: text, note: note || "", tone: "" }); };
+    var Mi = function (text, note, tone) { rows.push({ lb: "미션", text: text, note: note || "", tone: tone || "" }); };
+    var k = s ? s.kind : "";
+    if (kind === "course") {
+      rows.push({ lb: "강의", text: raw || "이름 없는 강의", note: "", tone: "" });   /* 강의는 프로젝트 · 미션이 아니라 강의로 묶는다 — 그 줄을 따로 만들지 않아 「미션 없음」으로 오해하지 않는다 */
+    } else if (!s) {
+      if (raw) P(raw); else P("없음", "프로젝트에 속하지 않은 독립 일");
+      Mi("확인 중", "", "wait");
+    } else if (k === "solo") {
+      P("없음", "프로젝트에 속하지 않은 독립 일"); Mi("없음", "", "none");
+    } else {
+      var hubName = s.cat === "proj" ? str(s.groupLabel) : "";
+      if (k === "loose") P(raw, "홈 프로젝트 목록에 없는 이름이라 미분류예요");
+      else if (k === "wait") P(raw, "홈 프로젝트 확인 중");
+      else {
+        var up = hubName && typeof upOf === "function" ? str(upOf(hubName)).trim() : "";   /* 실제 상위 프로젝트(L3)가 확인될 때만 「상위 › 허브」 — 같은 이름은 한 번만 */
+        P(up && up !== hubName ? up + " › " + hubName : hubName || raw, hubName && raw && raw !== hubName ? "업무 거르기 이름 「" + raw + "」" : "");
+      }
+      if (k === "mission") Mi("🎯 " + s.name);
+      else if (k === "arch") Mi("🗄 " + s.name, "보관한 미션 — 태스크 소속은 그대로예요", "arch");
+      else if (k === "none") Mi("없음", "이 프로젝트의 어느 미션에도 안 적힌 일이에요", "none");
+      else if (k === "hub") Mi("해당 없음", "프로젝트 전체 점검이라 특정 미션 밖이에요", "none");
+      else if (k === "loose") Mi("없음", "", "none");
+      else Mi("확인 중", "", "wait");
+    }
+    return { unit: unit, rows: rows };
+  }
+
   /* 범위 이름 — 「미션 X · 프로젝트 P」 */
   function scopeName(e) {
     if (!e) return "";
@@ -158,7 +193,7 @@
     return e.groupLabel + " · " + e.label;
   }
 
-  var api = { KINDS: KINDS, key: key, splitKey: splitKey, slotOf: slotOf, index: index, hasMissions: hasMissions, tally: tally, tallyText: tallyText, keyOf: keyOf, textOf: textOf, shortLabel: shortLabel, scopeName: scopeName };
+  var api = { KINDS: KINDS, key: key, splitKey: splitKey, slotOf: slotOf, index: index, hasMissions: hasMissions, tally: tally, tallyText: tallyText, keyOf: keyOf, textOf: textOf, shortLabel: shortLabel, pathOf: pathOf, scopeName: scopeName };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.OPSM = api;
 })(typeof window !== "undefined" ? window : globalThis);

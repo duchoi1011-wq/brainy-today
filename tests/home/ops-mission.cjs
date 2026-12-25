@@ -146,7 +146,7 @@ function rig(opt) {
     navigator: { onLine: true }, setInterval() {}, setTimeout() { return 0; }, clearTimeout() {},
     document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, visibilityState: "visible" },
     window: { BRAINY: store, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
-    missionsOf: HOME.missions, archMissionsOf: HOME.arch, tkey, projOf: (raw) => { const n = HOME.projOf(raw); return n ? { name: n } : null; }, isRealProj: (n) => !!BODY[n] };
+    missionsOf: (opt.home || HOME).missions, archMissionsOf: (opt.home || HOME).arch, tkey, projOf: (raw) => { const n = (opt.home || HOME).projOf(raw); return n ? { name: n } : null; }, isRealProj: (n) => !!BODY[n] };
   if (opt.ls) LS["brainy-ops-f"] = JSON.stringify(opt.ls);
   vm.createContext(ctx);
   vm.runInContext(src("src/home-ops-view.js") + "\n" + src("src/home-ops-board.js") + "\n" + src("src/home-ops-mis.js") +
@@ -166,7 +166,7 @@ t("5 첫 진입 — 「미션별로 보기」 단추 줄 · 미션 고르기(프
   const k1 = R.V.opsMisIdx().of["t-a1"].key, kb = R.V.opsMisIdx().of["t-b1"].key;
   ok(h.indexOf('value="' + k1 + '"') > 0 && h.indexOf('value="' + kb + '"') > 0 && k1 !== kb, "같은 이름 미션(1단계) 둘 — 따로");
   ok(/🗄 보관한 미션 · 옛 미션/.test(h) && /미션 없이 하는 일/.test(h) && /독립 일/.test(h) && /강의 실습/.test(h), "보관 · 미션 없이 · 독립 · 강의도 고를 수 있음");
-  ok(/가 프로젝트 · 🎯 1단계 ·/.test(h), "목록 줄에 미션");
+  ok(/<span class="ops-pl">프로젝트<\/span><span class="ops-pv">가 프로젝트<\/span>[\s\S]*?<span class="ops-pl">미션<\/span><span class="ops-pv">🎯 1단계<\/span>/.test(h), "목록 줄에 프로젝트 · 미션 표지");
   const d = R.V.opsDetail(R.S.ops.items.filter(x => x.id === "t-a3")[0], NOW);
   ok(/class="small ops-dmis"><span class="muted">미션<\/span> 🎯 2단계/.test(d) && /data-act="opsmis" data-v="[^"]+">이 미션 업무만 보기/.test(d), "자세히에 미션 · 그 미션만 보기");
   ok(!/맡기기|맡긴 뒤|맡겨 진행|전체 멈춤/.test(h + d), "옛 이름 없음");
@@ -332,6 +332,69 @@ t("11 다른 프로젝트 미션을 바로 누름 — 프로젝트 거르기만 
   eq(rows(h2), ["t-b1"], "설정 칸 — 그 미션 업무");
   R2.V.opsAct("opsmis", R2.el({ "data-v": "mid/m-1" }));
   ok(R2.S.opsF.proj === "*" && R2.S.opsF.mis === "mid/m-1", "전체일 땐 그대로 전체");
+});
+
+/* 접힌 카드 소속 — 프로젝트 · 미션 · 태스크를 한글 표지로 따로, 오표시 없이 (2026-12-25 동욱 「어느 프로젝트 미션의 어느 태스크인지 구분이 안가」) */
+t("12 카드 소속 표지 — 태스크 · 프로젝트 · 미션 한글 표지 · 전체 이름 · 허브/원래 이름 · 단독 · 보관 · 강의 · 점검 · 받는 중", () => {
+  const B = O.norm(DOC(), BASE), ctx = Object.assign({ ready: true }, HOME), P = (id, c) => M.pathOf(O.itemOf(B, id), M.slotOf(O.itemOf(B, id), c || ctx));
+  const row = (p, lb) => p.rows.filter(r => r.lb === lb)[0];
+  let p = P("t-a1");
+  ok(p.unit === "태스크" && row(p, "프로젝트").text === "가 프로젝트" && row(p, "프로젝트").note === "" && row(p, "미션").text === "🎯 1단계", "미션 안 태스크");
+  p = P("t-a2"); ok(row(p, "프로젝트").text === "가 프로젝트" && row(p, "프로젝트").note === "업무 거르기 이름 「가」", "짧은 이름 — 프로젝트 탭 이름 + 업무 거르기 이름 같이");
+  p = P("t-ao"); ok(/^🗄 옛 미션$/.test(row(p, "미션").text) && /보관한 미션/.test(row(p, "미션").note) && row(p, "미션").tone === "arch", "보관 미션");
+  p = P("t-a4"); ok(row(p, "미션").text === "없음" && /안 적힌/.test(row(p, "미션").note) && !/미분류|독립/.test(JSON.stringify(p)), "프로젝트 안 미션 없음 — 독립 · 미분류로 안 적음");
+  p = P("t-s"); ok(row(p, "프로젝트").text === "없음" && /독립 일/.test(row(p, "프로젝트").note) && row(p, "미션").text === "없음", "독립 일");
+  p = P("c-1"); ok(p.unit === "강의 실습" && row(p, "강의").text === "가상 강의" && !row(p, "프로젝트") && !row(p, "미션"), "강의 — 프로젝트 · 미션으로 안 적음");
+  p = P("p-c"); ok(p.unit === "프로젝트 점검" && /미분류/.test(row(p, "프로젝트").note) && row(p, "프로젝트").text === "다 프로젝트", "홈에 없는 프로젝트 — 미분류 + 원래 이름");
+  const hub = Object.assign({}, HOME, { projOf: (r) => r === "다 프로젝트" ? "다 프로젝트" : HOME.projOf(r) });
+  p = P("p-c", Object.assign({ ready: true }, hub)); ok(p.unit === "프로젝트 점검" && row(p, "미션").text === "해당 없음" && /점검/.test(row(p, "미션").note), "프로젝트 점검 — 미션 밖");
+  p = P("t-a1", Object.assign({}, HOME, { ready: false })); ok(row(p, "미션").text === "확인 중" && row(p, "미션").tone === "wait" && !/없음/.test(row(p, "미션").text), "받는 중 — 없다고 단정 안 함");
+  p = M.pathOf({ kind: "task", project: "가", title: "x" }, null); ok(row(p, "프로젝트").text === "가" && row(p, "미션").text === "확인 중", "자리 없음");
+  /* 새 판(서버 소속) — 홈 자료 늦게 와도 서버 소속 그대로, 거르기 이름 덧말은 홈 이름과 다를 때만 */
+  const sv = Object.assign({ ready: false, server: true }, HOME), x = { id: "s1", kind: "task", project: "가", title: "가 일1", missionId: "m-1", mission: "서버 미션" };
+  p = M.pathOf(x, M.slotOf(x, sv)); ok(row(p, "프로젝트").text === "가" && row(p, "미션").text === "🎯 서버 미션", "새 판 받는 중 — 원래 이름 그대로");
+  p = M.pathOf(x, M.slotOf(x, Object.assign({}, sv, { ready: true }))); ok(row(p, "프로젝트").text === "가 프로젝트" && /「가」/.test(row(p, "프로젝트").note), "새 판 홈 자료 받은 뒤 — 프로젝트 탭 이름 + 원래 이름");
+});
+t("13 카드 그리기 — 접힌 줄에 한글 표지 · 전체 이름(자르지 않음) · 긴 이름 · 이스케이프 · 열어도 그대로", () => {
+  const long = "아주 긴 프로젝트 이름 " + "가".repeat(60), lt = "긴 태스크 이름 " + "다".repeat(50) + " <i>y</i>", lm = "아주 긴 미션 이름 <b>x</b> " + "나".repeat(60);
+  const BODYL = Object.assign({}, BODY); BODYL[long] = "## 미션\n### " + lm + "\n- [[T-" + lt + "]]\n";
+  const HL = Object.assign({}, HOME, { projOf: (r) => r === long ? long : HOME.projOf(r), missions: (n) => MISSION.parse(BODYL[n] || "", tkey) });
+  const doc = DOC(); doc.items.push(it("t-long", "review", { title: lt, project: long }));
+  const R = rig({ doc, home: HL });
+  const h = R.V.viewOpsBoard(), li = (id) => { const m = new RegExp('<li class="ops-row[^"]*" id="ops-i-' + id + '">[\\s\\S]*?</li>').exec(h); return m ? m[0] : ""; };
+  const L = li("t-long");
+  ok(L && /<span class="ops-ul">태스크<\/span><b>긴 태스크 이름 /.test(L) && L.indexOf(long) > 0 && L.indexOf("나".repeat(60)) > 0 && L.indexOf("다".repeat(50)) > 0, "태스크 · 프로젝트 · 미션 이름 전체가 줄에 들어 있음(…로 자르지 않음)");
+  ok(!/<b>x<\/b>|<i>y<\/i>/.test(L) && /&lt;b&gt;x&lt;\/b&gt;/.test(L), "이름 속 태그는 글자로");
+  const a1 = li("t-a1");
+  ok(/ops-pl">프로젝트<\/span><span class="ops-pv">가 프로젝트/.test(a1) && /ops-pl">미션<\/span><span class="ops-pv">🎯 1단계/.test(a1) && !/ops-sub">[^<]*가 프로젝트/.test(a1), "한 줄 이어 붙이기 대신 표지 줄");
+  const cs = li("c-1"), so = li("t-s"), no = li("t-a4");
+  ok(/>강의 실습</.test(cs) && /ops-pl">강의</.test(cs) && !/ops-pl">프로젝트</.test(cs) && !/ops-pl">미션</.test(cs), "강의 줄 — 프로젝트 · 미션 표지 없음");
+  ok(/ops-pv">없음<span class="ops-pn"> · 프로젝트에 속하지 않은 독립 일/.test(so), "독립 일 줄");
+  ok(/ops-pr t-none"><span class="ops-pl">미션<\/span><span class="ops-pv">없음<span class="ops-pn"> · 이 프로젝트의 어느 미션에도 안 적힌 일/.test(no), "미션 없음 줄");
+  R.V.opsAct("opsopen", R.el({ "data-id": "t-a1" }));
+  ok(/ops-pl">미션<\/span><span class="ops-pv">🎯 1단계/.test(li("t-a1")), "줄을 열어도 소속 줄 그대로");
+  const css = fs.readFileSync(path.join(ROOT, "src", "home-ops.css"), "utf8"), pv = /\.ops-pv\s*\{[^}]*\}/.exec(css);
+  ok(pv && /overflow-wrap:\s*anywhere/.test(pv[0]) && !/nowrap|ellipsis/.test(pv[0]), "소속 이름 칸은 줄바꿈(말줄임 없음)");
+});
+
+/* 카드 소속 — 실제 상위 프로젝트(L3)가 확인될 때만 「상위 › 허브」 한 줄 (2026-12-25 검수 보완: 허브명만 보여 상위 프로젝트가 빠짐) */
+t("14 카드 소속 상위 프로젝트 — 상위 › 허브 · 같은 이름 한 번 · 옛 L3 · 자료 없음 · 단독 · 강의 · 미분류에는 안 붙임", () => {
+  const B = O.norm(DOC(), BASE), ctx = Object.assign({ ready: true }, HOME), P = (id, up) => M.pathOf(O.itemOf(B, id), M.slotOf(O.itemOf(B, id), ctx), up);
+  const row = (p, lb) => p.rows.filter(r => r.lb === lb)[0];
+  const UP = (n) => ({ "가 프로젝트": "프로젝트 학습", "나 프로젝트": "나 프로젝트" })[n] || "";
+  ok(row(P("t-a1", UP), "프로젝트").text === "프로젝트 학습 › 가 프로젝트", "상위 › 허브 둘 다 읽힘");
+  ok(row(P("t-ao", UP), "프로젝트").text === "프로젝트 학습 › 가 프로젝트" && row(P("t-a4", UP), "프로젝트").text === "프로젝트 학습 › 가 프로젝트", "보관 미션 · 미션 없음도 같은 소속");
+  ok(row(P("t-b1", UP), "프로젝트").text === "나 프로젝트", "상위 이름이 허브와 같으면 한 번만");
+  ok(row(P("t-a1"), "프로젝트").text === "가 프로젝트" && row(P("t-a1", () => ""), "프로젝트").text === "가 프로젝트", "자료 없음 — 현재처럼");
+  ok(row(P("t-s", () => "허위"), "프로젝트").text === "없음" && !row(P("c-1", () => "허위"), "프로젝트") && row(P("p-c", () => "허위"), "프로젝트").text === "다 프로젝트", "독립 · 강의 · 미분류에 허위 소속 없음");
+  /* 화면 — 홈 l3Name + L3.info(지금 목록에 있는 앵커만) */
+  const R = rig(), D = { list: [{ key: "프로젝트 학습" }], hubs: { "가 프로젝트": "프로젝트 학습" } };
+  let cur = "프로젝트 학습";
+  R.ctx.S.main.l3 = D; R.ctx.l3Name = (n) => n === "가 프로젝트" ? cur : "";
+  R.ctx.L3 = { data: (m) => m && m.l3 || null, info: (d, k) => d.list.filter(x => x.key === k)[0] || null };
+  const li = (id) => { const m = new RegExp('<li class="ops-row[^"]*" id="ops-i-' + id + '">[\\s\\S]*?</li>').exec(R.V.viewOpsBoard()); return m ? m[0] : ""; };
+  ok(/ops-pv">프로젝트 학습 › 가 프로젝트/.test(li("t-a1")), "줄에 상위 › 허브");
+  cur = "옛 L3"; ok(/ops-pv">가 프로젝트/.test(li("t-a1")) && !/옛 L3/.test(li("t-a1")), "옛 L3(목록에 없음)는 안 붙임");
 });
 
 (async () => {

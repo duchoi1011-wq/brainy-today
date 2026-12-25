@@ -21,6 +21,9 @@
          paused 는 이제 「이 일만 끔」(개별)만 뜻한다. 미션 끔이 먼저 — 미션을 다시 켜도 개별로 끈 일은 꺼진 채, 미션이 꺼진 동안에도 개별 스위치는 바꿀 수 있다.
        ops.cmd 미션 스위치 = { action: pauseMission|resumeMission, itemId: missionId, rev: missionRev, note: "", at } — 이 일 스위치는 예전 그대로 pause · resume + itemId.
        새 판(caps.missionPause)이면 미션 소속은 서버(맥) 값이 먼저다(홈 허브 미션으로 덮지 않음 — home-ops-mission.js).
+     2026-12-25 flow 칸 더함(맥이 정한 다음 걸음 — 동욱 「보안·방향만 내 결정, 나머지는 자동 진행」): 항목 칸 flow?: { kind: ready|wait|security|direction|human|done, why: 구체적인 한 줄 사유,
+         next: 재개 조건 또는 이어갈 행동, needs: [관련 선행 태스크 이름 …] } — 선택. 없거나 꼴이 틀리면 null 로 버리고 옛 셈(home-ops-lane.js)을 그대로 쓴다.
+       security · direction 만 「내 결정」 · human 은 직접 할 일 · wait 는 조건 대기(참고자료) · ready 는 내부에서 진행할 수 있는 일 · done 은 끝난 일. 웹은 읽어 보여 줄 뿐 대기를 다시 시작하거나 승인 명령을 보내지 않는다.
      ops.learn/main = { version: 1, updatedAt: ms, items: { <항목 id>: { noteHref: "../notes/#n/<소문자 16진 10자>", terms: ["말"] } } }   — 읽기만.
        없거나 틀리면 일반 학습 노트(../notes/#today) · 체화 단어장 학습 목록(../vocab/#list?area=learn)으로. 이걸 못 읽어도 업무는 그대로 돈다.
    맥 실행기 리듬: 명령 확인 5분마다 · 전체 다시 셈 30분마다 · 판이 같으면 올리지 않음 — 그래서 updatedAt 은 「마지막으로 바뀐 때」지 「살아 있음」이 아니다.
@@ -79,7 +82,7 @@
   var RUN_STALE = 20 * 60 * 1000;     /* 「만드는 중」인데 판이 이만큼 그대로면 「맥 소식 없음」(AI 한 번 최대 5분 + 확인 5분 + 여유) */
   var STALE_BOARD = RUN_STALE;        /* 옛 이름 */
   var LIM = { title: 200, project: 80, step: 300, reason: 600, summary: 500, text: 60000, rev: 64, msg: 400, note: 2000,
-    goal: 300, why: 400, next: 300, srcLabel: 40, srcPath: 200, srcN: 5, term: 40, terms: 12, prepN: 5, prepStep: 160, prepSum: 160 };
+    goal: 300, why: 400, next: 300, flowWhy: 200, flowNext: 240, flowNeed: 80, flowNeeds: 6, srcLabel: 40, srcPath: 200, srcN: 5, term: 40, terms: 12, prepN: 5, prepStep: 160, prepSum: 160 };
 
   function str(v, n) { return typeof v === "string" ? (n && v.length > n ? v.slice(0, n) : v) : typeof v === "number" && isFinite(v) ? String(v) : ""; }
   function line(v, n) { return str(v, n * 2).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); }
@@ -143,6 +146,7 @@
         mission: line(x.mission, LIM.project),
         missionArchived: x.missionArchived === true,
         missionPaused: x.missionPaused === true,
+        flow: flowNorm(x.flow),
         context: ctxNorm(x.context),
         deleg: itemDlgNorm(x.delegate)
       });
@@ -164,6 +168,14 @@
     Object.keys(hb).forEach(function (k) { if (HAND[k]) by[k] = cnt(hb[k]); });
     return { on: d.on === true, id: line(d.id, 80), startedAt: ms(d.startedAt), endedAt: ms(d.endedAt), end: DLG_END[d.end] ? d.end : "", status: line(d.status, 240), resumeAt: ms(d.resumeAt),
       made: cnt(d.made), prepped: cnt(d.prepped), refreshed: cnt(d.refreshed), failed: cnt(d.failed), rounds: cnt(d.rounds), touched: cnt(d.touched), handed: cnt(d.handed), handedBy: by };
+  }
+  /* 맥이 정한 다음 걸음 — kind 가 여섯 중 하나일 때만 읽는다(아니면 null → 옛 셈 그대로). 글은 한 줄로 다듬고 길이를 자른다. needs 는 중복 없이 몇 개만 */
+  var FLOW_KINDS = { ready: 1, wait: 1, security: 1, direction: 1, human: 1, done: 1 };
+  function flowNorm(f) {
+    if (!f || typeof f !== "object" || Array.isArray(f) || typeof f.kind !== "string" || !FLOW_KINDS.hasOwnProperty(f.kind)) return null;
+    var needs = [];
+    (Array.isArray(f.needs) ? f.needs : []).forEach(function (n) { var t = typeof n === "string" ? line(n, LIM.flowNeed) : ""; if (t && needs.length < LIM.flowNeeds && needs.indexOf(t) < 0) needs.push(t); });
+    return { kind: f.kind, why: line(f.why, LIM.flowWhy), next: line(f.next, LIM.flowNext), needs: needs };
   }
   /* 이 일의 맥락 — 왜 · 이전 태스크 · 끝낸 것 · 최근 기록 · 확정한 앞 단계(글 줄 몇 개만) */
   function lines(v, n, k) { var out = []; (Array.isArray(v) ? v : []).forEach(function (s) { var t = typeof s === "string" ? line(s, k) : ""; if (t && out.length < n && out.indexOf(t) < 0) out.push(t); }); return out; }
@@ -277,7 +289,7 @@
       if (g && groupOf(x) !== g) return false;
       if (p != null && p !== "*" && (x.project || "") !== p) return false;
       if (mis && f.misOf(x) !== mis) return false;
-      if (q && fold([x.title, x.project, x.step, x.summary, x.reason, KINDS[x.kind], STATES[x.state].label, typeof f.more === "function" ? f.more(x) : ""].join(" ")).indexOf(q) < 0) return false;
+      if (q && fold([x.title, x.project, x.step, x.summary, x.reason, KINDS[x.kind], STATES[x.state].label, x.flow ? [x.flow.why, x.flow.next, x.flow.needs.join(" ")].join(" ") : "", typeof f.more === "function" ? f.more(x) : ""].join(" ")).indexOf(q) < 0) return false;
       return true;
     });
   }

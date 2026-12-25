@@ -72,6 +72,15 @@
 .ops-tt { flex: 1 1 auto; display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
 .ops-tt b { font-weight: 650; }
 .ops-sub, .ops-l2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 접힌 카드 소속 — 태스크 이름 아래 「프로젝트 · 미션」 한글 표지 줄. 이름은 자르지 않고 줄바꿈(폰에서도 전체 이름) */
+.ops-tk { display: block; line-height: 1.4; }
+.ops-ul { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; line-height: 18px; vertical-align: 1px; background: var(--accent-soft); color: var(--accent); }
+.ops-pth { display: grid; gap: 2px; margin: 3px 0 2px; padding-left: 8px; border-left: 2px solid var(--line); }
+.ops-pr { display: flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 12.5px; line-height: 1.4; }
+.ops-pl { flex: none; width: 4.1em; font-weight: 700; color: var(--muted); }
+.ops-pv { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.ops-pn { color: var(--muted); font-size: 12px; }
+.ops-pr.t-none .ops-pv, .ops-pr.t-wait .ops-pv { color: var(--muted); }
 .ops-l2 { color: var(--ink); opacity: 0.85; }
 .ops-rt { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .ops-fx { color: var(--accent); font-weight: 700; font-size: 14px; }
@@ -97,6 +106,13 @@
 .ops-doc-h { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .ops-doc-k { flex: none; font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 1px 8px; border-radius: 99px; background: var(--sunk); }
 .ops-doc-h .ops-dec { color: var(--accent); }
+/* 이 일의 맥락 — 결재 요청보다 먼저: 왜 시작했나 · 그동안 한 일 · 지금 필요한 것 */
+.ops-ctx { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); min-width: 0; }
+.ops-ctx-h { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.ops-ctx-dl { line-height: 1.55; font-size: 14.5px; }
+.ops-ctx-dl dd.ops-goal { color: var(--ink); }
+.ops-story-l { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+@media (max-width: 520px) { .ops-ctx-dl { grid-template-columns: 1fr; gap: 0 12px; } .ops-ctx-dl dd { margin-bottom: 6px; } }
 .ops-doc-t { padding-top: 8px; border-top: 1px dashed var(--line); line-height: 1.55; font-size: 14.5px; }
 .ops-doc-t dd.ops-prep { font-weight: 600; }
 .ops-doc-t dd.ops-warn { color: var(--warn); }
