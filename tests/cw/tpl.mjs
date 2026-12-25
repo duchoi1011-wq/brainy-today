@@ -24,7 +24,12 @@ const TPL = { at: iso(-60000), layers: LAYERS, videoTypes: VTS, cards: [
   C("a3", "비교 연출 (연출만)", { scene: { say: "나란히 비교" }, caption: { say: "노란 자막 숫자" } }, { videoType: "review" }),
   C("a4", "다큐 현장 연출", { scene: { say: "현장 기록" } }, { videoType: "docu", frames: ["/nope-404.jpg"], url: "https://www.youtube.com/watch?v=AbCdEfGhIjK" }),
   C("a5", "광고 썸네일", {}, { media: ["썸네일"], thumb: true, videoType: "promotion" }),
-  C("a6", "노란 글 쓰레드 대본", { script: { say: "한 줄 질문" } }, { media: ["블로그"], videoType: "promotion" })] };
+  C("a6", "노란 글 쓰레드 대본", { script: { say: "한 줄 질문" } }, { media: ["블로그"], videoType: "promotion" }),
+  /* media 가 비어 온 실데이터 모양 (2026-12-25 검수 — 관제 영상 카드 28개 누락): b1 유튜브 세트(장면·소리 층) · b2 썸네일(영상 아님) · b3 가로 영상으로 적힌 대본 · b4 media 비고 근거 없음(블로그 글) */
+  C("b1", "유튜브 · 현장 기록 세트", { script: { say: "현장으로 열기" }, scene: { say: "와이드로 시작" }, sound: { say: "현장음" } }, { media: [], item: "유튜브", tag: "", videoType: "review" }),
+  C("b2", "유튜브 썸네일 모양", {}, { media: [], item: "유튜브", tag: "썸네일", videoType: "promotion", thumb: true }),
+  C("b3", "가로 긴 영상 대본", { script: { say: "문제 → 해결" } }, { media: [], item: "유튜브", tag: "유튜브 · 가로 긴 영상", videoType: "promotion" }),
+  C("b4", "근거 없는 글 카드", {}, { media: [], item: "블로그", tag: "", videoType: "docu", etc: true })] };
 const work = (key, title) => ({ key, title, new: true, gates: [{ n: 1, s: "me" }], at: iso(-3600000), log: [], files: [] });
 const BR = { id: "t1", name: "시험 채널", team: { id: "t1", name: "시험", state: "쉼" }, works: [work("w1", "꾸민 편 하나")], channels: ["유튜브", "쓰레드"], plan: { at: iso(-60000), scripts: [] } };
 const SEED = { "cw.data/main": { at: iso(-5000), brands: [BR], checks: [], gates: [{ n: 1, name: "기획" }] }, "cw.data/alive": { at: iso(-5000) }, "cw.data/tpl": TPL };
@@ -91,7 +96,7 @@ await test("1280 1 찾은 뒤 — 목록 수 · 🎬 유형 칩 수 · 왼쪽 �
   await waitFor(`document.querySelector(".tpl-vt")`, 10000, "유형 칩 줄");
   const read = () => ev(`({ n: document.querySelector(".tpl-n").textContent, all: document.querySelector('.tpl-vt [data-tgv=""] small').textContent, rev: (document.querySelector('.tpl-vt [data-tgv="review"] small') || {}).textContent || "0",
     side: document.querySelector(".tpl-side .tn small").textContent, cards: document.querySelectorAll(".tpl-list .tcard").length })`);
-  let r = await read(); ok(r.n === "최근 넣은 순 · 6개" && r.all === "6" && r.rev === "3" && r.side === "6", "처음: " + JSON.stringify(r));
+  let r = await read(); ok(r.n === "최근 넣은 순 · 10개" && r.all === "10" && r.rev === "4" && r.side === "10", "처음: " + JSON.stringify(r));
   await ev(`(() => { const q = document.querySelector("[data-tgq]"); q.focus(); q.value = "노란 자막"; q.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
   r = await read(); ok(r.cards === 2 && r.n === "최근 넣은 순 · 2개" && r.all === "2" && r.side === "2" && r.rev === "2", "찾은 뒤: " + JSON.stringify(r));
   ok(await ev(`document.activeElement === document.querySelector("[data-tgq]")`), "찾기 칸 초점 잃음");
@@ -176,6 +181,36 @@ await test("390 6 폰 — 바로 쓰기 고르기 칸 넘침 없음 · 단추 44
   await ev(`document.querySelector('#td-use [data-tpluse]').click(); true`);
   await waitFor(`location.hash.indexOf("#w/t1/w1") === 0 && /대상 구간/.test((document.getElementById("talk-in") || {}).value || "")`, 6000, "편 화면");
   ok(/대본과 연출\(📝 대본 · 🎥 장면 연출 · 💬 자막\)을 모두 가져와/.test(await talkIn()), "문안");
+  noErrors();
+});
+
+await test("1280 7 media 가 빈 영상 카드 — 카드 · 맞는 목록 · 매체 거르기 · 바로 쓰기 · 추천 (원본 값은 그대로)", async () => {
+  await open(W("유튜브"), 1280);
+  await waitFor(`document.querySelector(".tpl-list .tcard")`, 10000, "목록");
+  const ids = () => ev(`[...document.querySelectorAll(".tpl-list .tcard")].map(a => a.getAttribute("href").split("/s/")[1]).sort().join(",")`);
+  const got = await ids();
+  ok(/b1/.test(got) && /b3/.test(got) && !/b2|b4/.test(got), "유튜브에 맞는 목록: " + got);
+  ok(/🎬 영상/.test(await ev(`document.querySelector('.tcard[href$="/s/b1"] .tc-tag').textContent`)), "tag 없는 영상 카드 표시");
+  ok(/유튜브 · 가로 긴 영상/.test(await ev(`document.querySelector('.tcard[href$="/s/b3"] .tc-tag').textContent`)), "원래 tag 는 그대로");
+  await ev(`document.querySelector('[data-tgm="*"]').click(); true`);
+  await waitFor(`document.querySelectorAll(".tpl-list .tcard").length === 10`, 4000, "전체 10장");
+  await ev(`document.querySelector('[data-tgm="가로 영상"]').click(); true`);
+  await waitFor(`!document.querySelector('.tcard[href$="/s/b4"]')`, 4000, "가로 영상 거르기");
+  const g2 = await ids(); ok(/b1/.test(g2) && /b3/.test(g2) && !/b2|b4/.test(g2), "가로 영상 칩: " + g2);
+  await open(W("유튜브") + "/s/b3", 1280, false);
+  await waitFor(`document.querySelector("[data-tpluo]")`, 10000, "영상 바로 쓰기 고르기");
+  await ev(`document.querySelector("[data-tpluo]").click(); true`);
+  await waitFor(`document.getElementById("td-use")`, 3000, "고르기 칸");
+  const t = await ev(`document.getElementById("td-use").innerText`);
+  ok(/💡 추천\s*📝 대본만 \+ 🎬/.test(t) && /연출 템플릿 추가/.test(t), "대본만 템플릿 추천: " + t.slice(0, 260));
+  ok(await ev(`[...document.querySelectorAll("[data-tus] option")].some(o => /현장 기록 세트/.test(o.textContent))`), "연출 추가 후보에 tag 없는 영상 세트(b1)");
+  await open(W("유튜브") + "/s/b2", 1280, false);
+  await waitFor(`document.querySelector("[data-tpluse]")`, 10000, "썸네일 바로 쓰기");
+  ok(!(await ev(`!!document.querySelector("[data-tpluo]")`)), "썸네일(media 빔)은 영상 고르기가 아님");
+  await open(W("유튜브") + "/s/b4", 1280, false);
+  await waitFor(`document.querySelector("[data-tpluse]")`, 10000, "글 카드 바로 쓰기");
+  ok(!(await ev(`!!document.querySelector("[data-tpluo]")`)), "근거 없는 카드는 영상 아님");
+  ok(await ev(`(() => { const d = window.__fakeDocs()["cw.data/tpl"]; const c = ((d && d.data || d || {}).cards || []).find(x => x.id === "b1"); return !c || (c.media || []).length === 0; })()`), "원본 media 는 비어 있는 그대로");
   noErrors();
 });
 

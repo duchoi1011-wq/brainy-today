@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "7802785f63"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
-<script src="../shim.js?v=7802785f63"></script>
+<script>window.BRAINY_VERSION = "f16cc8c9b6"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
+<script src="../shim.js?v=f16cc8c9b6"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3750,6 +3750,28 @@ const tplCards = () => (TPL && Array.isArray(TPL.cards) ? TPL.cards : []);
 const tplLayers = () => (TPL && Array.isArray(TPL.layers) ? TPL.layers : []);
 const tplLayer = id => tplLayers().find(l => l.id === id) || { id, name: id, short: id };
 const tplById = id => tplCards().find(c => c.id === id);
+/* 🎬 영상인가 — 한 곳 (2026-12-25 검수 「관제 영상 카드가 28개 누락」). 맥이 올린 media 가 있으면 그대로(원본 값은 건드리지 않는다).
+   media 가 비었는데 영상이 확실한 카드만(유튜브·릴스 세트 · 가로 영상으로 적힌 대본 · 장면·모션·소리 층이 있는 구성) 계산으로 영상 매체를 채운다 —
+   썸네일 · 블로그 · 카드뉴스 · 스레드 · 상세페이지 · 팸플릿으로 적힌 것(tag · item)과 층도 근거도 없는 것은 그대로 매체 없음.
+   카드 · 거르기 · 맞는 목록 · 바로 쓰기 · 추천이 모두 이 함수 하나를 쓴다. */
+const TVID = ["쇼츠·릴스", "가로 영상"], TVID_LY = ["scene", "motion", "sound"];
+const TNOVID = /썸네일|카드뉴스|블로그|스레드|상세페이지|팸플릿|리플릿|웹\s/;
+const TMED = new WeakMap();
+function tplInferVid(c){
+  const L = Object.keys(c.layers || {}), tag = String(c.tag || ""), item = String(c.item || ""), nm = String(c.name || ""), keep = (c.keep || []).join(" ");
+  if (TNOVID.test(tag + " " + item)) return [];
+  const ev = L.some(k => TVID_LY.includes(k)) || /유튜브|쇼츠|릴스|가로|세로/.test(tag) || (L.length && (item === "유튜브" || /릴스|쇼츠/.test(nm)));
+  if (!ev) return [];
+  const v = /쇼츠|릴스|세로|9:16/.test(tag + " " + nm + " " + keep), h = /가로|16:9/.test(tag + " " + keep);
+  return v && !h ? [TVID[0]] : h && !v ? [TVID[1]] : TVID.slice();
+}
+function tplMedia(c){   // 카드 매체 — media 가 있으면 그대로 · 비었으면 영상이 확실한 것만 영상 매체
+  if (Array.isArray(c.media) && c.media.length) return c.media;
+  if (!c || typeof c !== "object") return [];
+  let m = TMED.get(c); if (!m) { m = tplInferVid(c); TMED.set(c, m); }
+  return m;
+}
+const tplInferred = c => !(Array.isArray(c.media) && c.media.length) && tplMedia(c).length > 0;
 /* 🎬 영상 유형 (2026-12-25 동욱 「광고 다큐 예능 뭐이런식으로 구분을 만들어서 쉽게 템플릿 지절하게」) — 목록 · 카드마다 값은 맥이 같은 export 로 올린다
    (편집 믹서 data/recipe.json videoTypes · tools/shoot_recipe.py video_type_of — 콘텐츠 기획 · 촬영실과 같은 목록). 옛 자료라 목록이 없으면 칩 줄을 안 보인다 */
 const tplVts = () => (TPL && Array.isArray(TPL.videoTypes) ? TPL.videoTypes : []);
@@ -3772,7 +3794,7 @@ const tplMine = (c, bid) => !!bid && !!c.by && (c.by === bid || c.by === MIXCH[b
 const tplText = ch => !!chOf(ch).textOnly;   // 글 채널(쓰레드 · X) — 📝 대본 층만 진하게 (정할 것 5A)
 function tplFit(ch){   // 그 SNS 에 맞는 카드 — 매체가 겹치거나, 글 채널이면 대본 층이 있는 것
   const f = chOf(ch).fit || [];
-  return tplCards().filter(c => tplText(ch) ? !!(c.layers || {}).script : (c.media || []).some(m => f.includes(m)));
+  return tplCards().filter(c => tplText(ch) ? !!(c.layers || {}).script : tplMedia(c).some(m => f.includes(m)));
 }
 function tplPick(bid, ch){   // [고른 카드 · 채널 기본으로 정했나] — 정한 게 없으면 맞는 것 중 이 채널이 만든 것 › 첫째를 추천
   const id = (bset(bid).tpl || {})[ch], o = id && tplById(id), fit = tplFit(ch);
@@ -3808,7 +3830,7 @@ function tplMatch(c, r, anyVt){
   if (!anyVt && TG.vt && tplVtOf(c) !== TG.vt) return false;
   const w = r.w, m = TG.m || (w ? "" : "*");
   if (m === "" && w && !tplFit(w.ch).includes(c)) return false;
-  if (m && m !== "*" && !(c.media || []).includes(m)) return false;
+  if (m && m !== "*" && !tplMedia(c).includes(m)) return false;
   if (TG.by === "mine" && !c.by) return false;
   if (TG.by === "ref" && c.by) return false;
   const q = TG.q.trim().toLowerCase();
@@ -3819,13 +3841,14 @@ function tplMatch(c, r, anyVt){
   return true;
 }
 
+const tplTagOf = c => c.tag || (tplInferred(c) ? "🎬 영상" : "");   // tag 가 비었어도 영상으로 가려낸 카드는 영상이라고 보인다
 /* 카드 한 장 */
 function tplCard(c, r, def){
   const L = c.layers || {}, ly = r.layer && r.layer !== "etc" ? L[r.layer] : null, w = r.w, dim = w && tplText(w.ch);
   const from = c.byName || c.ref || "참고 채널";
   const ps = tplPics(c), pic = ps.length
-    ? `<div class="tc-pic${c.tall ? " tall" : ""}">${tplImgs(c, c.tall ? ps.slice(0, 3) : ps.slice(0, 1), "")}${tplNoPic(c, true)}${c.tag ? `<span class="tc-tag">${esc(c.tag)}</span>` : ""}</div>`
-    : `<div class="tc-pic txt"><small>글 카드 · 그림 없음</small>${[...(c.keep || []), ...(c.follow || [])].slice(0, 2).map(x => `<p>${esc(human(String(x)).slice(0, 40))}</p>`).join("")}${c.tag ? `<span class="tc-tag">${esc(c.tag)}</span>` : ""}</div>`;
+    ? `<div class="tc-pic${c.tall ? " tall" : ""}">${tplImgs(c, c.tall ? ps.slice(0, 3) : ps.slice(0, 1), "")}${tplNoPic(c, true)}${tplTagOf(c) ? `<span class="tc-tag">${esc(tplTagOf(c))}</span>` : ""}</div>`
+    : `<div class="tc-pic txt"><small>글 카드 · 그림 없음</small>${[...(c.keep || []), ...(c.follow || [])].slice(0, 2).map(x => `<p>${esc(human(String(x)).slice(0, 40))}</p>`).join("")}${tplTagOf(c) ? `<span class="tc-tag">${esc(tplTagOf(c))}</span>` : ""}</div>`;
   const chips = Object.keys(L).map(k => `<span class="tc-ly${dim && k !== "script" ? " dim" : ""}">${esc(tplLayer(k).short || k)}</span>`).join("") || (c.thumb || c.etc ? `<span class="tc-ly">그 밖</span>` : "");
   return `<a class="tcard${def ? " def" : ""}" href="${esc(tplHash(r, { s: c.id }))}" aria-label="${esc(c.name)} 자세히 보기">${pic}
     <div class="tc-in">${def ? `<span class="pill me">📌 ${esc(chShort(w.ch))} 기본</span>` : ""}<b class="tc-nm">${esc(c.name)}</b><small class="muted">${esc(from)}${c.set ? (c.parts ? ` · 세트 ${c.parts}장` : " · 세트") : ""}</small>
@@ -3888,7 +3911,7 @@ function tplDetail(r){
     : `<p class="small muted">편 화면의 SNS 칸에서 「🧩 창고에서 고르기」로 들어오면 그 편에 바로 쓸 수 있어요.</p>`;
   return `<div class="tpl-dlg" role="dialog" aria-modal="true" aria-labelledby="td-nm"><a class="tpl-shade" href="${esc(close)}" aria-label="닫기" tabindex="-1"></a><div class="tpl-box">
     <a class="btn td-x" href="${esc(close)}" aria-label="닫기">✕</a>
-    <div class="td-top">${pics}<div class="td-info"><h2 id="td-nm">${esc(c.name)}</h2><p class="small muted">${esc(c.byName || c.ref || "참고 채널")}${c.tag ? " · " + esc(c.tag) : ""}${c.set ? (c.parts ? ` · 세트 ${c.parts}장` : " · 세트") : ""}${(c.media || []).length ? " · " + esc(c.media.join(" · ")) : ""}</p>
+    <div class="td-top">${pics}<div class="td-info"><h2 id="td-nm">${esc(c.name)}</h2><p class="small muted">${esc(c.byName || c.ref || "참고 채널")}${tplTagOf(c) ? " · " + esc(tplTagOf(c)) : ""}${c.set ? (c.parts ? ` · 세트 ${c.parts}장` : " · 세트") : ""}${tplMedia(c).length ? " · " + esc(tplMedia(c).join(" · ")) : ""}</p>
       <p class="td-intro">${esc(c.intro)}</p><div class="btns">${act}${tplLearn(c)}${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">원본 보기 ↗</a>` : ""}</div>${w && TU && TU.id === c.id && tplUseOpts(r, c) ? tplUseBox(r, c) : ""}
       ${c.fits ? `<p class="small td-fits"><b>언제 쓰나</b> ${esc(human(c.fits))}</p>` : ""}</div></div>
     ${layers}<div class="td-cols" data-learnpick data-learntitle="${esc(c.name)}">${fl}<div>${list("꼭 지킬 숫자", c.keep, "keep")}${list("따라 하지 않을 것", c.avoid)}${c.careful ? `<div class="td-sec"><h4>조심할 것</h4><p class="small">${esc(human(c.careful))}</p></div>` : ""}</div><div>${adapt}${borrow}</div></div>
@@ -3900,7 +3923,7 @@ function tplDetail(r){
    글 채널 · 블로그 · 카드뉴스 · 썸네일처럼 영상이 아닌 템플릿은 예전처럼 누르면 바로 채운다. */
 let TU = null;   // { id, part, use: both|script|story, story: 더할 연출 템플릿 id }
 const TU_PARTS = ["훅", "본론", "사례", "정리", "마무리"];
-const tplVideo = c => (c.media || []).some(m => m === "쇼츠·릴스" || m === "가로 영상");
+const tplVideo = c => tplMedia(c).some(m => TVID.includes(m));
 const tplStoryLys = c => Object.keys(c.layers || {}).filter(k => k !== "script");
 const tplUseOpts = (r, c) => !!(r.w && c && !tplText(r.w.ch) && tplVideo(c) && Object.keys(c.layers || {}).length);
 const tplLyNames = ks => ks.map(k => tplLayer(k).name).join(" · ");
