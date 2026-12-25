@@ -88,6 +88,10 @@ ok(SITE_X.every(x => DAYSET.kindOf(x) === "site"), "🚶 현장 — 확실히 �
 ok(SELF_X.every(x => DAYSET.kindOf(x) === "self"), "🙋 직접 — 사람이 할 일: " + KO(SELF_X));
 ok(AI_X.every(x => DAYSET.kindOf(x) === "ai"), "🤖 AI 준비 — AI 담당이 적힌 것만: " + KO(AI_X));
 ok(NEXT_X.every(x => DAYSET.kindOf(x) === "next"), "▶ 다음 행동 — 담당 모름 · 낱말만 비슷한 화면 일(오탐 막기): " + KO(NEXT_X));
+/* 2026-12-25 운영 검수 회귀 — 데이터·기록 행위는 중립(가상 예문만) */
+const DATA_X = ["최근 내보내기 메일과 다운로드 내역, 보관함의 가져오기 기록을 대조해 누락 여부를 확인한다.", "가상 양식 vs 가상 랜딩을 계약률로 판정", "기록표(유입·견적·계약·이익) 만들기", "기존 주문·계약·매입 자료를 대조한다", "리뷰나 상담을 대조해 본인용을 구분한다", "계약·보류·거절과 이유를 남긴다", "직접 촬영한 사진으로 장면을 구성한다", "모의 촬영 장면 정리", "AI와 상담 내용 정리", "가상 상담 기록을 분류한다"];
+ok(DATA_X.every(x => DAYSET.kindOf(x) === "next"), "데이터 대조 · 기록 · 판정 · 모의 행위는 ▶ 다음 행동: " + KO(DATA_X));
+ok(["가상 샘플을 가져오기", "가상 자재 가져와서 확인", "실제 식당으로 가서 메뉴판 보기", "사진 찍으러 가기", "고객과 상담하기", "제품 촬영하기", "거래처 전화하기", "현장 방문 실측"].map(DAYSET.kindOf).join() === "site,site,site,site,self,self,self,site", "실제 물건 가져오기 · 현장 · 상담하기 · 촬영 · 전화는 그대로: " + KO(["가상 샘플을 가져오기", "가상 자재 가져와서 확인", "실제 식당으로 가서 메뉴판 보기", "사진 찍으러 가기", "고객과 상담하기", "제품 촬영하기", "거래처 전화하기", "현장 방문 실측"]));
 ok(DAYSET.kindOf("") === "next" && DAYSET.direct("업체에 전화") && DAYSET.direct("매장 방문") && !DAYSET.direct("촬영실 앱 오류 수정") && !DAYSET.direct("AI와 비교표 초안"), "direct = 현장 · 직접만");
 ok(J(DAYSET.moExtra({ what: "옛 줄", task: "", time: "" })) === J({ project: "", mission: "", action: "", offline: "", basis: "" }), "옛 아침 줄 → 빈 값");
 ok(J(DAYSET.moExtra({ action: "업체에 전화" })) === J({ project: "", mission: "", action: "", offline: "업체에 전화", basis: "" }), "현장 action 은 offline 으로(같은 글)");
