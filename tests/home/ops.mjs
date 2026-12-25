@@ -359,6 +359,49 @@ await test(10, "최신 판 꼴 결재서 — 확인할 점 먼저 · 꾸밈 · �
   } finally { await size(1280, 900); await reseed(SEED); }
 });
 
+/* 강의 = 미션 (2026-12-25) + 폰 뒤로 · 홈이 미션 고르기를 덮던 것(첨부 · 검수 390×844) */
+await test(11, "강의 미션 — 업무 줄 「강의」 표지 한 번 · 프로젝트 › 미션 · 강의 지도 링크 · 폰 이동 줄이 미션 고르기를 안 덮음 · #work 강의 표지", async () => {
+  const HUB = "가 프로젝트 큰 방향", seed = JSON.parse(JSON.stringify(SEED));
+  seed["proj/p1"].body += "\n## 미션\n### 가상 강의 마스터하기\n[[C-가상 강의 수강·실습 분류|강의 지도]]\n### 빈 강의 마스터하기\n[[C-빈 강의 수강·실습 분류|강의 지도]]\n## 로그\n";
+  seed["ops.board/main"] = JSON.parse(JSON.stringify(BOARD));
+  seed["ops.board/main"].items.push(it("k-crs", "review", { title: "강의 · 가상 강의", project: HUB, kind: "course", summary: "가상 실습 결과", href: "../course/#cell/cA/s1" }));
+  for (let i = 0; i < 8; i++) seed["ops.board/main"].items.push(it("z-" + i, "waiting", { title: "가상 채움 " + i }));   /* 고르기를 위로 밀어 올릴 만큼 길게 */
+  await reseed(seed);
+  try {
+    await size(390, 844, true);
+    await home("#today/ops"); await waitFor(`document.querySelector('#ops-i-k-crs') && document.querySelector('#ops-m')`, 10000, "강의 줄 · 미션 고르기");
+    const row = await ev(`(() => { const r = document.querySelector('#ops-i-k-crs'); return { unit: [...r.querySelectorAll('.ops-ul')].map(e => e.textContent), b: r.querySelector('.ops-tk b').textContent, t: r.querySelector('.ops-head').textContent }; })()`);
+    ok(row.unit.join("|") === "강의" && row.b === "가상 강의" && !/강의 실습|강의 · 가상/.test(row.t), "줄 — 「강의」 표지 한 번 · 강의 이름만: " + JSON.stringify(row));
+    ok(/프로젝트/.test(row.t) && /🎯 가상 강의 마스터하기/.test(row.t), "줄 — 프로젝트 · 미션: " + row.t);
+    const opts = await ev(`[...document.querySelectorAll('#ops-m option')].map(o => o.textContent)`);
+    ok(opts.some(t => t.indexOf("🎯 가상 강의 마스터하기 (1)") >= 0), "미션 고르기에 강의 미션: " + JSON.stringify(opts));
+    /* 이동 줄(뒤로 · 앞으로 · 홈) 단추 가운데가 미션 고르기 위에 오게 스크롤 — 고르기가 눌려야 하고, 가려진 이동 단추는 왼쪽 아래 보조 묶음으로 */
+    const navAt = () => ev(`[...document.querySelectorAll('.anav-line [data-anav-go]')].map(b => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })`);
+    let nav = await navAt();
+    ok(nav.length === 3, "이동 단추 셋");
+    for (let k = 0; k < 3; k++) {   /* 이동 줄은 스크롤하면 위에 붙어 자리가 바뀐다 — 붙은 자리를 다시 재며 맞춘다 */
+      await ev(`(() => { const r = document.querySelector('#ops-m').getBoundingClientRect(); window.scrollBy(0, r.top + r.height / 2 - ${nav[0].y}); return true; })()`); await sleep(300);
+      nav = await navAt();
+    }
+    await sleep(300);
+    const hit = await ev(`(() => { const s = document.querySelector('#ops-m'), r = s.getBoundingClientRect(), y = r.top + r.height / 2, xs = [0.08, 0.18, 0.29].map(f => innerWidth * f);
+      return { y: Math.round(y), sel: xs.map(x => { const e = document.elementFromPoint(x, y); return !!e && (e === s || s.contains(e)); }), nav: ${JSON.stringify(nav)}.map(p => { const e = document.elementFromPoint(p.x, p.y); return !!(e && e.closest('.anav-line')); }) }; })()`);
+    ok(Math.abs(hit.y - nav[0].y) <= 6, "고르기가 이동 줄 높이에 옴: " + JSON.stringify({ hit, nav }));
+    ok(hit.sel.every(Boolean), "미션 고르기 왼쪽 8 · 18 · 29% 가 고르기를 누름: " + JSON.stringify(hit));
+    ok(!hit.nav.some(Boolean), "덮인 이동 줄은 안 눌림(고르기가 위): " + JSON.stringify(hit));
+    await waitFor(`document.querySelector('#anav-mini.on')`, 3000, "가려진 이동 단추 — 왼쪽 아래 보조 묶음");
+    /* 자세히 — 강의 지도 · 실습 결과 링크 */
+    await click('#ops-i-k-crs .ops-head'); await sleep(400);
+    ok(await ev(`!!document.querySelector('#ops-d-k-crs a.ops-crs[href$="#course/' + encodeURIComponent("가상 강의") + '"]')`), "자세히 — 강의 지도 · 실습 결과 링크");
+    ok((await txt('#ops-d-k-crs .ops-dt')) === "가상 강의", "자세히 제목 — 강의 이름만");
+    /* #work 허브 자세히 — 강의 미션 「강의」 표지 · 태스크 없는 강의 미션도 강의 지도 길 */
+    await hop("#work/p/" + encodeURIComponent(HUB)); await sleep(500);
+    const w = await ev(`(() => { const t = [...document.querySelectorAll('.tkm-crs')].map(e => e.textContent); const a = [...document.querySelectorAll('a.crs-go')].map(e => e.getAttribute('href')); return { t, a }; })()`);
+    ok(w.t.length === 2 && w.t.every(x => /강의/.test(x) && /연결 태스크 없음/.test(x)), "태스크 없는 강의 미션 두 줄: " + JSON.stringify(w));
+    ok(w.a.some(h => /#course\/%EA%B0%80%EC%83%81%20%EA%B0%95%EC%9D%98$/.test(h)) && w.a.some(h => /#course\/%EB%B9%88%20%EA%B0%95%EC%9D%98$/.test(h)), "강의 지도 링크 — 강의 이름 주소: " + JSON.stringify(w.a));
+  } finally { await size(1280, 900); await reseed(SEED); }
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => r[1] !== "통과");
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

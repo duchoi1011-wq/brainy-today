@@ -344,7 +344,7 @@ t("12 카드 소속 표지 — 태스크 · 프로젝트 · 미션 한글 표지
   p = P("t-ao"); ok(/^🗄 옛 미션$/.test(row(p, "미션").text) && /보관한 미션/.test(row(p, "미션").note) && row(p, "미션").tone === "arch", "보관 미션");
   p = P("t-a4"); ok(row(p, "미션").text === "없음" && /안 적힌/.test(row(p, "미션").note) && !/미분류|독립/.test(JSON.stringify(p)), "프로젝트 안 미션 없음 — 독립 · 미분류로 안 적음");
   p = P("t-s"); ok(row(p, "프로젝트").text === "없음" && /독립 일/.test(row(p, "프로젝트").note) && row(p, "미션").text === "없음", "독립 일");
-  p = P("c-1"); ok(p.unit === "강의 실습" && row(p, "강의").text === "가상 강의" && !row(p, "프로젝트") && !row(p, "미션"), "강의 — 프로젝트 · 미션으로 안 적음");
+  p = P("c-1"); ok(p.unit === "강의" && !p.rows.length, "프로젝트 모르는 강의(옛 판) — 「강의」 표지 한 번 · 같은 이름 줄 없음(2026-12-25 첨부 중복)");
   p = P("p-c"); ok(p.unit === "프로젝트 점검" && /미분류/.test(row(p, "프로젝트").note) && row(p, "프로젝트").text === "다 프로젝트", "홈에 없는 프로젝트 — 미분류 + 원래 이름");
   const hub = Object.assign({}, HOME, { projOf: (r) => r === "다 프로젝트" ? "다 프로젝트" : HOME.projOf(r) });
   p = P("p-c", Object.assign({ ready: true }, hub)); ok(p.unit === "프로젝트 점검" && row(p, "미션").text === "해당 없음" && /점검/.test(row(p, "미션").note), "프로젝트 점검 — 미션 밖");
@@ -368,7 +368,7 @@ t("13 카드 그리기 — 접힌 줄에 한글 표지 · 전체 이름(자르�
   const a1 = li("t-a1");
   ok(/ops-pl">프로젝트<\/span><span class="ops-pv">가 프로젝트/.test(a1) && /ops-pl">미션<\/span><span class="ops-pv">🎯 1단계/.test(a1) && !/ops-sub">[^<]*가 프로젝트/.test(a1), "한 줄 이어 붙이기 대신 표지 줄");
   const cs = li("c-1"), so = li("t-s"), no = li("t-a4");
-  ok(/>강의 실습</.test(cs) && /ops-pl">강의</.test(cs) && !/ops-pl">프로젝트</.test(cs) && !/ops-pl">미션</.test(cs), "강의 줄 — 프로젝트 · 미션 표지 없음");
+  ok(/<span class="ops-ul">강의<\/span><b>가상 강의<\/b>/.test(cs) && !/강의 실습|강의 · 가상/.test(cs) && !/ops-pl">/.test(cs), "옛 판 강의 줄 — 「강의」 표지 한 번 + 강의 이름만(「강의 실습 / 강의 · 이름 / 강의 이름」 중복 없음)");
   ok(/ops-pv">없음<span class="ops-pn"> · 프로젝트에 속하지 않은 독립 일/.test(so), "독립 일 줄");
   ok(/ops-pr t-none"><span class="ops-pl">미션<\/span><span class="ops-pv">없음<span class="ops-pn"> · 이 프로젝트의 어느 미션에도 안 적힌 일/.test(no), "미션 없음 줄");
   R.V.opsAct("opsopen", R.el({ "data-id": "t-a1" }));
@@ -395,6 +395,35 @@ t("14 카드 소속 상위 프로젝트 — 상위 › 허브 · 같은 이름 �
   const li = (id) => { const m = new RegExp('<li class="ops-row[^"]*" id="ops-i-' + id + '">[\\s\\S]*?</li>').exec(R.V.viewOpsBoard()); return m ? m[0] : ""; };
   ok(/ops-pv">프로젝트 학습 › 가 프로젝트/.test(li("t-a1")), "줄에 상위 › 허브");
   cur = "옛 L3"; ok(/ops-pv">가 프로젝트/.test(li("t-a1")) && !/옛 L3/.test(li("t-a1")), "옛 L3(목록에 없음)는 안 붙임");
+});
+
+/* 강의 = 미션 (2026-12-25)
+   실행기 새 판: kind course · project = 실제 프로젝트 · 미션 칸 · title = 강의 이름 → 태스크와 같이 프로젝트 → 미션. 홈 허브만 있으면 강의 지도 링크로 미션을 찾는다. */
+t("15 강의 미션 — 허브 강의 지도 링크로 미션 · 서버 미션 그대로 · 「강의」 표지 한 번 · 이름 짐작 없음", () => {
+  const BODYC = Object.assign({}, BODY); BODYC["가 프로젝트"] = (BODY["가 프로젝트"] || "") + "\n## 미션\n### 가상 강의 마스터하기\n[[C-가상 강의 수강·실습 분류|강의 지도]]\n### 빈 강의 마스터하기\n[[C-빈 강의 수강·실습 분류|강의 지도]]\n";
+  const MS = (n) => MISSION.parse(BODYC[n] || "", tkey);
+  ok(MS("가 프로젝트").filter(m => m.course === "가상 강의").length === 1 && MS("가 프로젝트").filter(m => m.course === "빈 강의").length === 1, "허브 미션 읽기 — course 칸");
+  const H = Object.assign({ ready: true }, HOME, { missions: MS });
+  const c = { id: "c-n", kind: "course", project: "가 프로젝트", title: "가상 강의" }, s = M.slotOf(c, H);
+  ok(s.cat === "proj" && s.kind === "mission" && s.name === "가상 강의 마스터하기" && s.groupLabel === "가 프로젝트", "새 판(허브) — 강의 지도 링크가 그 강의인 미션");
+  const old = M.slotOf(Object.assign({}, c, { title: "강의 · 가상  강의" }), H);
+  ok(old.kind === "mission" && old.name === "가상 강의 마스터하기", "옛 제목 앞머리 · 띄어쓰기 달라도 같은 강의");
+  ok(M.slotOf(Object.assign({}, c, { title: "가상" }), H).kind === "none", "비슷한 이름으로 짐작하지 않음 — 미션 없이");
+  ok(M.slotOf(c, Object.assign({}, H, { ready: false })).kind === "course", "홈 자료 받기 전 — 강의 묶음(받는 중으로 미션을 단정하지 않음)");
+  const sv = Object.assign({}, H, { server: true }), cs = Object.assign({}, c, { missionId: "m-c1", mission: "서버 강의 미션", missionRev: "r1" });
+  const ss = M.slotOf(cs, sv);
+  ok(ss.kind === "mission" && ss.name === "서버 강의 미션" && ss.key === M.key("mid", "m-c1"), "새 판(서버) — 서버 미션 그대로");
+  ok(M.slotOf(cs, Object.assign({}, sv, { ready: false })).kind === "mission", "서버 미션은 홈 자료 전에도");
+  ok(M.slotOf(c, sv).kind === "none", "서버 판인데 미션 칸 없는 강의 — 프로젝트 안 미션 없이(짐작 없음)");
+  const P = M.pathOf(c, s), row = (lb) => P.rows.filter(r => r.lb === lb)[0];
+  ok(P.unit === "강의" && row("프로젝트").text === "가 프로젝트" && row("미션").text === "🎯 가상 강의 마스터하기" && !row("강의"), "표지 — 「강의」 한 번 · 프로젝트 · 미션 줄");
+  ok(M.courseName({ kind: "course", title: "강의 · 편집자동화" }) === "편집자동화" && M.courseName({ kind: "task", title: "강의 · 그대로" }) === "강의 · 그대로", "옛 제목 앞머리만 뗌(태스크 제목은 그대로)");
+  /* 그리기 — 같은 판에 강의 · 태스크가 같은 미션 고르기에 함께 */
+  const doc = DOC(); doc.items.push(it("c-n", "review", { title: "강의 · 가상 강의", project: "가 프로젝트", kind: "course", summary: "실습 결과" }));
+  const R = rig({ doc, home: Object.assign({}, HOME, { missions: MS }) });
+  const h = R.V.viewOpsBoard(), m = new RegExp('<li class="ops-row[^"]*" id="ops-i-c-n">[\\s\\S]*?</li>').exec(h), L = m ? m[0] : "";
+  ok(/<span class="ops-ul">강의<\/span><b>가상 강의<\/b>/.test(L) && (L.match(/강의/g) || []).length === 3 && /ops-pl">미션<\/span><span class="ops-pv">🎯 가상 강의 마스터하기/.test(L), "줄 — 「강의」 표지 · 강의 이름 · 미션 이름(강의 세 번은 표지 · 이름 · 미션 이름 안)");
+  ok(/🎯 가상 강의 마스터하기 \(1\)/.test(h), "미션 고르기에 강의 미션");
 });
 
 (async () => {

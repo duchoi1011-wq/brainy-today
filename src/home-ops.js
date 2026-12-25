@@ -37,7 +37,7 @@
   var ITEM_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,79}$/;          /* 항목 id — 맥 ITEM_ID 와 같게 */
   var NOTE_RE = /^\.\.\/notes\/#n\/[0-9a-f]{10}$/;           /* 학습 노트 주소 — 이 모양만 */
   var LEARN_GENERAL = { note: "../notes/#today", vocab: "../vocab/#list?area=learn" };
-  var KINDS = { task: "태스크", course: "실습", project: "프로젝트" };
+  var KINDS = { task: "태스크", course: "강의", project: "프로젝트" };
   var KIND_ICON = { task: "📋", course: "🎓", project: "📁" };
   /* 상태 — 순서 = 볼 자료 먼저(같은 칸은 최근 것 먼저).
      2026-12-25 (Codex 검수 · 동욱 「다방면 일을 단계적으로 다 진행하고 내가 파악」): review 는 「내 결정」이 아니라 준비된 자료 — 볼 때 확정 · 고칠 점을 적으면 되고, 안 봐도 다른 일은 계속 돈다.
@@ -525,16 +525,17 @@
     if (!body || body === "-" || /^목표가 노트에 없어요/.test(g)) return { t: "", missing: true, kind: m && /목적/.test(m[0]) ? "목적" : "목표" };
     return { t: body, missing: false, kind: m && /목적/.test(m[0]) ? "목적" : "목표" };
   }
-  function catOf(x) { return x.kind === "course" ? "course" : x.project ? "project" : "solo"; }
+  /* 강의는 project 가 실제 프로젝트(isProj — 홈 프로젝트 목록)면 그 프로젝트 묶음에, 아니면(옛 판 — project 칸이 강의 이름) 강의 묶음 (2026-12-25) */
+  function catOf(x, isProj) { return x.kind === "course" && !(x.project && isProj && isProj(x.project)) ? "course" : x.project ? "project" : "solo"; }
   /* 결정할 것 — 칸은 두되 강요하지 않는다(review 는 볼 때 · 기다리지 않고 다른 일은 계속) */
   function decideText(x) {
     return x.state === "review" ? "자료 확정 또는 수정 요청 · 다른 업무는 이 결정을 기다리지 않아요" : x.state === "blocked" ? "바깥 단계를 직접 하고 준비자료 확정 · 또는 다시 시도" : x.state === "error" ? "다시 시도할지 · 지시를 보낼지" : "";
   }
   function isResult(x) { return (x.state === "review" || x.state === "accepted") && !!x.summary; }
-  function overview(items) {
+  function overview(items, isProj) {
     var by = {}, order = [];
     sort(items).forEach(function (x) {
-      var cat = catOf(x), key = cat === "solo" ? "solo" : cat + ":" + x.project;
+      var cat = catOf(x, isProj), key = cat === "solo" ? "solo" : cat + ":" + x.project;
       if (!by[key]) { by[key] = { key: key, cat: cat, name: cat === "solo" ? CATS.solo.label : x.project, proj: cat === "solo" ? "" : x.project, goal: null, n: 0,
         c: { decide: 0, stuck: 0, running: 0, wait: 0, done: 0, blocked: 0, error: 0 }, first: x, decideItem: null, latest: null, updatedAt: 0 }; order.push(key); }
       var g = by[key], gr = groupOf(x);
@@ -543,7 +544,7 @@
       if (x.state === "error" ? !g.decideItem || g.decideItem.state !== "error" : !g.decideItem && (gr === "decide" || gr === "stuck")) g.decideItem = x;
       if (isResult(x) && (!g.latest || x.updatedAt > g.latest.updatedAt)) g.latest = x;
       if (x.updatedAt > g.updatedAt) g.updatedAt = x.updatedAt;
-      if (!g.goal || g.goal.missing) { var gt = goalText(x.goal); if (!g.goal || !gt.missing) g.goal = gt; }
+      if ((!g.goal || g.goal.missing) && !(cat === "project" && x.kind === "course")) { var gt = goalText(x.goal); if (!g.goal || !gt.missing) g.goal = gt; }   /* 프로젝트 묶음의 목표는 강의 목적으로 채우지 않는다 */
     });
     var catRank = { project: 0, course: 1, solo: 2 };
     /* 오류 있는 묶음 → 자료 · 보류 있는 묶음 → 그 밖. 같은 칸은 최근에 움직인 묶음 먼저(옛 자료만 쌓인 묶음이 위에 머물지 않게) */

@@ -7,7 +7,9 @@
      - [[T-태스크 이름]]
      - [ ] [[T-다른 태스크|보이는 이름]]
      ## 다음 절            ← 여기서 미션 절이 끝남
-   parse(본문, tkey) → [{ name, keys: [태스크 열쇠…] }]  — 미션 차례 · 태스크 차례 그대로, 같은 미션 안 같은 열쇠는 한 번
+   parse(본문, tkey) → [{ name, keys: [태스크 열쇠…], course? }]  — 미션 차례 · 태스크 차례 그대로, 같은 미션 안 같은 열쇠는 한 번
+     course = 그 미션 안 [[C-<강의> 수강·실습 분류|강의 지도]] 링크의 강의 이름(2026-12-25) — 없으면 없음.
+       강의 미션 = 강의 하나. 홈은 「강의」 태그 · 강의 실습 앱 링크로, 업무 판은 강의 항목(kind course · 제목 = 강의 이름)을 이 미션에 묶는다.
    group(미션들, 태스크들(.key)) → { groups: [{ name, tasks, missing: [열쇠] }], none: [미지정 태스크] }
      태스크는 처음 나온 미션 하나에만(두 미션에 적혀도 중복 없음), 어느 미션에도 없으면 미지정 — 빠지는 태스크 없음.
      missing = 미션에 적혔지만 이 태스크 목록에 없는 열쇠(다른 프로젝트 소속이거나 이름이 다름).
@@ -26,6 +28,8 @@ var MISSION = (function () {
       var h3 = /^\s{0,3}###(?!#)\s*(.*?)\s*#*\s*$/.exec(ln);
       if (h3) { var nm = h3[1].trim(); if (!nm) { cur = null; return; } cur = { name: nm, keys: [] }; seen = {}; out.push(cur); return; }
       if (!cur) return;
+      var cl = /\[\[\s*C-([^\]|#]+?)\s+수강·실습 분류\s*(?:[#|][^\]]*)?\]\]/.exec(ln);
+      if (cl && !cur.course) cur.course = cl[1].replace(/\s+/g, " ").trim();   /* 강의 미션 — 강의 지도 링크의 강의 이름(첫 것 하나) */
       var li = /^\s*[-*+]\s+(?:\[[ xX]\]\s+)?\[\[\s*(T-[^\]|#]+?)\s*(?:[#|][^\]]*)?\]\]/.exec(ln);
       if (!li) return;
       var k = tkey(li[1]); if (!k || seen[k]) return;

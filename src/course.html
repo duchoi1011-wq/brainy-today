@@ -530,12 +530,24 @@ function taskFromHash(){
   const x = taskCell(hc, hit);   // 이어진 유효한 빈 칸 — 없으면(깨진 열쇠 · 끝난 칸) 「지금」의 이 태스크 다음 행동
   history.replaceState(history.state, "", x ? `#cell/${encodeURIComponent(hc.id)}/${encodeURIComponent(x.key)}` : "#now");
 }
+/* #course/<강의 이름> — 홈 프로젝트 미션(강의 미션) · 업무 판 강의 줄이 강의 이름으로 건다(2026-12-25). 이름이 띄어쓰기 빼고 똑같은 강의의 지도(칸 상태 · 실습 결과)로,
+   못 찾으면 지금 강의 「지금」 + 알림 — 비슷한 이름으로 짐작하지 않는다. 옛 제목 앞머리 「강의 · 」는 뗀다 */
+function courseFromHash(){
+  let n = ""; try { n = decodeURIComponent((location.hash || "").slice(8)); } catch (e) { n = ""; }
+  const k = v => String(v || "").normalize("NFC").replace(/^(?:🎓\s*)?강의\s*[·:：]\s*/, "").replace(/\s+/g, "").toLowerCase(), key = k(n);
+  const hit = key ? DATA.courses.find(c => k(c.name) === key) : null;
+  if (!hit) { history.replaceState(history.state, "", "#now"); toast(`강의 실습에서 「${n}」 강의를 못 찾았어요 — 지금 강의를 열었어요`); return; }
+  if (hit.id !== S.cid) { S.cid = hit.id; lsPut("cr.cid", hit.id); }
+  S.focus = null; S.filt = "all";
+  history.replaceState(history.state, "", "#map");
+}
 const logSeg = v => `<nav class="chips logseg" aria-label="기록"><a class="chip${v === "notes" ? " on" : ""}" href="#log/notes"${v === "notes" ? ' aria-current="page"' : ""}>배운 것</a><a class="chip${v === "memo" ? " on" : ""}" href="#log/memo"${v === "memo" ? ' aria-current="page"' : ""}>내 메모</a></nav>`;
 function render(){
   const ae = document.activeElement;
   if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
   pendingRender = false;
   if (/^#task\//.test(location.hash || "") && loaded && DATA.courses.length) taskFromHash();
+  if (/^#course\//.test(location.hash || "") && loaded && DATA.courses.length) courseFromHash();
   let v = view();
   if (v === "cell") cellFromHash();
   const c = course();

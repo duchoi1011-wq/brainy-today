@@ -267,6 +267,13 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tkms { display: grid; gap: 4px; }
 .fold.tkm > .fhead { font-size: 14px; color: var(--ink); min-height: 40px; }
 .fold.tkm .tkm-n { font-weight: 700; overflow-wrap: anywhere; }
+/* 강의 미션(2026-12-25) — 「강의」 작은 표지 한 번 + 강의 실습 앱 강의 지도 링크. 태스크 없는 강의 미션은 접기 칸이 아닌 한 줄 */
+.crs-tag { font-size: 12px; font-weight: 600; color: var(--accent); }
+.crs-go { display: inline-flex; align-items: center; min-height: 32px; overflow-wrap: anywhere; }
+@media (pointer: coarse), (max-width: 600px) { .crs-go { min-height: 44px; } }
+.tkm-crs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 2px; font-size: 14px; }
+.tkm-crs .tkm-n { font-weight: 700; overflow-wrap: anywhere; }
+.tkm-crsl { margin: 0 0 6px; }
 .fold.tkm-none > .fhead { color: var(--muted); }
 .tkm-miss { margin: 4px 0 0; overflow-wrap: anywhere; }
 .tk-st { font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }

@@ -255,6 +255,11 @@ a.ops-ov-r:focus-visible { outline: 2px solid var(--accent); outline-offset: -2p
 .ops-scope-n { margin: 0; padding: 6px 10px; border-radius: 10px; background: var(--sunk); overflow-wrap: anywhere; }
 .ops-dg-sc { margin: 0; overflow-wrap: anywhere; }
 @media (pointer: coarse), (max-width: 600px) { .ops-misbar select { min-height: 44px; } .ops-mis-go { min-height: 44px; } }
+/* 거르기 줄(찾기 · 프로젝트 · 미션 고르기)과 미션 칸은 위에 붙어 다니는 뒤로 · 앞으로 · 홈 줄(.anav-line, z 4) 위로 — 그 줄이 고르기를 덮어 눌리지 않던 것
+   (2026-12-25 첨부 · 검수 390×844: #ops-m 이 y=60 일 때 왼쪽 8 · 18 · 29% 점이 이동 단추). 덮인 이동 단추는 app-nav.js 가 가림을 재서 왼쪽 아래 보조 묶음으로 띄운다 */
+.ops-bar, .ops-mis { position: relative; z-index: 5; }
+.ops-bar { background: var(--bg); }
+.ops-crs { margin-left: 6px; }
 /* 자동 진행 스위치 — 미션 · 이 일 (role=switch · aria-checked). 켬 = 강조색 손잡이 오른쪽 */
 .ops-sw { display: inline-flex; align-items: center; gap: 8px; }
 .ops-sw-k { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--line); transition: background .15s; }

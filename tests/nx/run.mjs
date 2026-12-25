@@ -207,6 +207,14 @@ if (!ONLY || ONLY !== "1") {
     await open("/course/index.html#task/" + encodeURIComponent("없는 태스크"), { fresh: false });
     await waitFor(`location.hash === "#now" && /못 찾았어요/.test((document.getElementById("toast") || {}).textContent || "")`, 8000, "못 찾음 알림");
   });
+  /* 강의 = 미션 (2026-12-25) — 홈 프로젝트 미션 · 업무 판 강의 줄이 강의 이름으로 건다. 옛 제목 앞머리 · 띄어쓰기 무시, 비슷한 이름 짐작 없음 */
+  await test(41, "강의 실습 — #course/<강의 이름> 은 그 강의 지도 · 옛 「강의 · 」 앞머리 · 없는 이름은 지금 + 알림", async () => {
+    await ev(`localStorage.setItem("cr.cid", JSON.stringify("cX")), true`);
+    await open("/course/index.html#course/" + encodeURIComponent("강의 · 강의 가"), { fresh: false });
+    await waitFor(`location.hash === "#map" && JSON.parse(localStorage.getItem("cr.cid")) === "cA"`, 8000, "그 강의 지도로");
+    await open("/course/index.html#course/" + encodeURIComponent("강의"), { fresh: false });
+    await waitFor(`location.hash === "#now" && /강의를 못 찾았어요/.test((document.getElementById("toast") || {}).textContent || "")`, 8000, "비슷한 이름 짐작 없이 못 찾음 알림");
+  });
 
   /* 검수 재현 ① — A 보류(오늘 계획에도 남음) · B 할일 · D 진행이면 작업실 · 광고 실습 · 강의 실습 모두 B. 오늘 계획에서 체크한 일은 다시 안 뜸 */
   await test(5, "검수 재현 ① — A 보류(오늘 계획) · B 할일 · D 진행 → 작업실 · 광고 · 강의 모두 B, 오늘 체크한 일 다시 안 뜸", async () => {

@@ -83,7 +83,7 @@
   /* 거르기 줄의 「미션」 고르기 — 프로젝트 고르기에 맞는 묶음만(0개는 뺌) · 같은 이름 미션도 프로젝트 묶음(optgroup)으로 갈림 */
   function opsMisSelect(all) {
     var I = opsMisIdx(); if (!I) return "";
-    var hasTask = all.some(function (x) { return x.kind !== "course" && x.project; });
+    var hasTask = all.some(function (x) { return x.project && (x.kind !== "course" || x.missionId || x.mission); });   /* 미션 칸을 단 강의(새 판)도 미션 고르기 대상 */
     if (!I.ready) return hasTask ? '<label class="sr" for="ops-m">미션</label><select id="ops-m" data-opsm="1" disabled aria-label="미션 — 홈 자료 받는 중"><option>🎯 미션 — 받는 중…</option></select>' : "";
     if (!OPSM.hasMissions(I)) return "";
     var F = S.opsF, inP = null;
@@ -106,7 +106,7 @@
     var e = opsMisOn();
     if (e) return opsMisSummary(e, all, msg);
     if (S.opsF.mis && !I.ready) return '<section class="ops-mis" id="ops-mis" aria-label="미션별 보기"><p class="small">🎯 <b>' + esc(opsMisName(S.opsF.mis)) + '</b> 미션을 골라 뒀어요 — 홈 프로젝트 · 미션 자료를 받는 중이라 아직 거르지 않고 모두 보여요. 받으면 그 미션 업무만 보여요.</p>' + msg + "</section>";
-    if (!I.ready) return all.some(function (x) { return x.kind !== "course" && x.project; }) ? '<section class="ops-mis" id="ops-mis" aria-label="미션별 보기"><p class="small muted">🎯 미션별로 보기 — 홈 프로젝트 · 미션 자료를 받는 중이에요. 받으면 미션마다 묶어 보여요.</p>' + msg + "</section>" : msg;
+    if (!I.ready) return all.some(function (x) { return x.project && (x.kind !== "course" || x.missionId || x.mission); }) ? '<section class="ops-mis" id="ops-mis" aria-label="미션별 보기"><p class="small muted">🎯 미션별로 보기 — 홈 프로젝트 · 미션 자료를 받는 중이에요. 받으면 미션마다 묶어 보여요.</p>' + msg + "</section>" : msg;
     if (!OPSM.hasMissions(I)) return msg ? '<section class="ops-mis" id="ops-mis">' + msg + "</section>" : "";
     var byId = {}; all.forEach(function (x) { byId[x.id] = x; });
     var ms = I.list.filter(function (x) { return x.kind === "mission" || x.kind === "arch"; }).map(function (x) {

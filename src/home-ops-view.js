@@ -119,7 +119,7 @@
   }
   /* 🧭 업무별 목표 — 접는 개관. 접혀 있어도 요약 한 줄(묶음 수 · 결정 · 고른 일). 묶음을 누르면 그 일로 거르고 다시 누르면 풀린다 */
   function opsOverview(all, now) {
-    var G = OPS.overview(all); if (!G.length) return "";
+    var G = OPS.overview(all, typeof projOf === "function" ? function (n) { try { return !!projOf(n); } catch (e) { return false; } } : null); if (!G.length) return "";
     var F = S.opsF, n = { project: 0, course: 0, solo: 0 }, rdy = 0;
     G.forEach(function (g) { n[g.cat]++; if (g.c.decide) rdy++; });
     var sel = F.proj !== "*" ? G.filter(function (g) { return g.proj === F.proj; })[0] : null;
@@ -253,10 +253,11 @@
   function opsUpOf(name) {
     try { if (typeof l3Name !== "function" || typeof L3 === "undefined" || !L3.info || !L3.data) return ""; var k = l3Name(name); return k && L3.info(L3.data(S.main), k) ? String(k) : ""; } catch (e) { return ""; }
   }
+  function opsTitle(x) { return typeof OPSM !== "undefined" && OPSM.courseName ? OPSM.courseName(x) : x.title; }   /* 강의는 옛 제목 「강의 · 」 앞머리를 뗀 강의 이름 — 「강의」 표지와 두 번 적지 않게 */
   function opsPathHtml(x, ago) {
     var s = typeof opsMisSlot === "function" ? opsMisSlot(x) : null, P = typeof OPSM !== "undefined" && OPSM.pathOf ? OPSM.pathOf(x, s, opsUpOf) : null;
-    if (!P) return "<b>" + esc(x.title) + "</b>" + (ago ? ' <span class="small muted ops-ago">· ' + esc(ago) + "</span>" : "");
-    return '<span class="ops-tk"><span class="ops-ul">' + esc(P.unit) + "</span><b>" + esc(x.title) + "</b>" + (ago ? ' <span class="small muted ops-ago">· ' + esc(ago) + "</span>" : "") + "</span>" +
+    if (!P) return "<b>" + esc(opsTitle(x)) + "</b>" + (ago ? ' <span class="small muted ops-ago">· ' + esc(ago) + "</span>" : "");
+    return '<span class="ops-tk"><span class="ops-ul">' + esc(P.unit) + "</span><b>" + esc(opsTitle(x)) + "</b>" + (ago ? ' <span class="small muted ops-ago">· ' + esc(ago) + "</span>" : "") + "</span>" +
       '<span class="ops-pth" role="group" aria-label="소속">' + P.rows.map(function (r) {
         return '<span class="ops-pr' + (r.tone ? " t-" + r.tone : "") + '"><span class="ops-pl">' + esc(r.lb) + '</span><span class="ops-pv">' + esc(r.text) + (r.note ? '<span class="ops-pn"> · ' + esc(r.note) + "</span>" : "") + "</span></span>";
       }).join("") + "</span>";
@@ -486,7 +487,7 @@
     if (FP) D = Object.assign({}, D, { fix: "고칠 점이 보이면 「✎ 수정 지시」에 적어 보내 주세요 — 결재가 아니라 의견이에요." });
     if (FQ) D = Object.assign({}, D, { fix: "정한 보안 · 방향이나 고칠 점은 「✎ 수정 지시」에 적어 보내면 맥이 반영해요." });
     var h = '<div class="ops-d" id="ops-d-' + esc(x.id) + '">';
-    h += '<div class="ops-dh">' + opsPill(x.state) + (x.missionPaused ? '<span class="ops-pill t-warn">⏸ 미션 꺼짐</span>' : "") + (x.paused ? '<span class="ops-pill t-warn">⏸ 이 일 꺼 둠</span>' : "") + '<h3 class="ops-dt">' + esc(x.title) + '</h3><p class="small muted">' + esc([OPS.KIND_ICON[x.kind] + " " + OPS.KINDS[x.kind], x.project, x.updatedAt ? opsTime(x.updatedAt) : ""].filter(Boolean).join(" · ")) + "</p>" + (typeof opsMisDetail === "function" ? opsMisDetail(x) : "") + "</div>";
+    h += '<div class="ops-dh">' + opsPill(x.state) + (x.missionPaused ? '<span class="ops-pill t-warn">⏸ 미션 꺼짐</span>' : "") + (x.paused ? '<span class="ops-pill t-warn">⏸ 이 일 꺼 둠</span>' : "") + '<h3 class="ops-dt">' + esc(opsTitle(x)) + '</h3><p class="small muted">' + esc([OPS.KIND_ICON[x.kind] + " " + OPS.KINDS[x.kind], x.project, x.updatedAt ? opsTime(x.updatedAt) : ""].filter(Boolean).join(" · ")) + "</p>" + (typeof opsMisDetail === "function" ? opsMisDetail(x) : "") + "</div>";
     if (stale) h += opsNewBanner(x, shown, now);
     /* ① 결재 칸 — 폰에서 먼저 보이는 것만 */
     var main = [], more = [], tag = function () { return '<span class="ops-tag t-' + (D.tagTone || "none") + '">' + esc(D.tag) + "</span> "; };
@@ -494,7 +495,7 @@
     var story = opsStory(x, { LN: LN, chk: chk, sp: sp, pur: pur, me: me, stale: stale, mine: !!mineCmd, reasonText: reason });
     h += '<section class="ops-doc t-' + (st.tone || "none") + '" aria-label="결재서">' + story.html;
     var FD = FK ? (FK === "done" && x.state === "review" ? ["지금 상태", "자료 준비를 마쳤어요. 실제 실행과 태스크 완료는 따로 확인해요."] : OPS_FLOWDOC[FK]) : null;   /* done + review 는 일이 끝난 게 아니라 자료 준비만 끝난 것 */
-    h += '<div class="ops-doc-top"><p class="ops-doc-h">' + (FD ? '<span class="ops-doc-k">' + FD[0] + "</span><b" + (FQ ? ' class="ops-dec"' : "") + ">" + esc(FD[1]) + "</b>" : D.dec ? '<span class="ops-doc-k">결정할 것</span><b class="ops-dec">' + esc(D.dec) + "</b>" : '<span class="ops-doc-k">지금 상태</span><b>' + esc(st.help) + "</b>") + "</p>" + opsAppLink(x) + "</div>";
+    h += '<div class="ops-doc-top"><p class="ops-doc-h">' + (FD ? '<span class="ops-doc-k">' + FD[0] + "</span><b" + (FQ ? ' class="ops-dec"' : "") + ">" + esc(FD[1]) + "</b>" : D.dec ? '<span class="ops-doc-k">결정할 것</span><b class="ops-dec">' + esc(D.dec) + "</b>" : '<span class="ops-doc-k">지금 상태</span><b>' + esc(st.help) + "</b>") + "</p>" + opsAppLink(x) + opsCourseLink(x) + "</div>";
     if (sp.head && (headIsMe || !story.used.step)) main.push(headIsMe ? ["직접 할 일", esc(sp.head), "me"] : [FP ? "단계" : "안건", esc(sp.head)]);   /* 요약 · 단계는 위 「그동안 한 일」에 있으면 다시 쓰지 않는다 */
     if (x.summary) { if (!story.used.sum) main.push([esc(D.prep), tag() + esc(x.summary), "prep"]); }
     else if (x.text) main.push([esc(D.prep), tag() + '<span class="muted">요약이 없어요 — 아래 「' + esc(D.body) + "」을 펼쳐 보세요.</span>", "prep"]);
@@ -583,6 +584,13 @@
     return made + " · " + appr;
   }
   /* 그 앱 열기 — 결재 칸 맨 위. 주소는 norm 의 안전 검사를 거친 x.href 그대로(세부 주소 유지) */
+  /* 강의 — 강의 실습 앱의 그 강의 지도(칸 상태 · 실습 결과 · 확인 문제)로. 강의 이름으로 여는 주소 #course/<이름>(course.html courseFromHash) */
+  function opsCourseLink(x) {
+    if (x.kind !== "course") return "";
+    var a = ((window.BRAINY_APP && window.BRAINY_APP.apps) || []).filter(function (y) { return y.key === "course"; })[0], n = opsTitle(x);
+    if (!a || !a.url || !n) return "";
+    return '<a class="btn quiet ops-btn ops-crs" href="' + esc(a.url + "#course/" + encodeURIComponent(n)) + '">📘 강의 지도 · 실습 결과</a>';
+  }
   function opsAppLink(x) {
     if (x.href) return '<a class="btn ops-btn ops-app" href="' + esc(x.href) + '">↗ ' + esc(OPS_EASY.appLabel(x, window.BRAINY_APP && window.BRAINY_APP.apps, location.pathname)) + "</a>";
     return x.hrefBad ? '<span class="small muted">원래 앱 주소가 안전하지 않아 링크를 뺐어요</span>' : "";
