@@ -4,7 +4,9 @@
     var wk = "W" + isoWeek(d);
     var sub = wk + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : "");
     // 「기록하러 가기」는 뺌 (2026-12-05 설계 1차 — 오늘 체크가 바로 아래로 올라와 같은 자리로 가는 단추가 됨)
-    var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic" aria-pressed="' + !!S.dayListen + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : "🎤 오늘 할 일 말하기") + "</button>" +
+    /* 🎤 오늘 할 일 말하기 — GPT 받아쓰기가 켜져 있으면 그것을 바로(dayQuickMic), 녹음 중엔 「■ 녹음 끝」 · 기기 받아쓰기가 듣는 중이면 「✓ 말 끝 · 정리하기」 */
+    var gRec = !S.dayListen && window.BRAINY_DICT && BRAINY_DICT.pressed("day-input"), gOn = !S.dayListen && dayGptOn();
+    var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic"' + (gOn ? ' data-gdict-for="day-input"' : "") + ' aria-pressed="' + !!(S.dayListen || gRec) + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : gRec ? "■ 녹음 끝" : "🎤 오늘 할 일 말하기") + "</button>" +
       ((m && canSpeak) ? '<button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button>" : "") + "</div>";
     var h = headView(title, sub, topActs) + statusNotice();
     /* 상단 목적별 탭 — ▶ 오늘 실행 · 🗂 브리핑·결산(안에서 아침 · 하루 · 주간 · 월간) · ✅ 확인 (2026-12-20 재정리) */

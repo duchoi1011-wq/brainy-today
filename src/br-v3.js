@@ -662,13 +662,31 @@ function toggleFav(id){
    멈출 때까지 계속 들음 · 오류마다 이유를 다르게 · 받아쓰기가 없는 화면에서도 단추를 두고 키보드 🎤 안내 · 화면이 다시 그려져도 지금 칸에 씀.
    바탕화면 앱 창은 Info.plist 의 음성 인식 허락 문구(NSSpeechRecognitionUsageDescription)가 있어야 맥이 받아쓰기를 연다(make_webapp.py). */
 let DICT = null;
-const DICT_LB = "🎙 말로 하기 (받아쓰기)";
-const dictBtn = attr => `<button type="button" class="btn sm ghost dict" aria-pressed="false" ${attr}>${DICT_LB}</button>`;
+const DICT_LB = "🎙 말로 하기 (받아쓰기)", DICT_LB_DEV = "🎤 기기 받아쓰기";
+/* 🎙 GPT 받아쓰기(공통 dictation.js · OpenAI 받아쓰기 → Claude 다듬기, 매번 비용 승인)가 기본 — 받아쓴 글은 칸에 넣기만, 채점 보내기는 직접 (2026-12-25).
+   서버 키가 확인돼(ready) 켜졌을 때만 GPT 단추가 앞(기본) · 기기 받아쓰기는 「🎤 기기 받아쓰기」로 따로 골라 쓴다. 키가 없으면 기기 받아쓰기가 앞이고 GPT 단추는 흐리게
+   두어 눌러도 준비 상태만 알린다(녹음 · 전송 없음). 둘 중 하나를 켜면 다른 쪽은 꺼진다(brainy-dict-start · brainy-device-dict-start). */
+const DICT_TGT = { "data-v3dict": "v3-say", "data-v7dict": "v7-say", "data-m7dict": "m7-say" };
+const dictGptOn = () => !!(window.BRAINY_DICT && BRAINY_DICT.avail().st === "ready");
+const dictBtn = attr => {
+  const id = DICT_TGT[attr], G = window.BRAINY_DICT, on = !!(G && id) && dictGptOn(), lb = on ? DICT_LB_DEV : DICT_LB;
+  const dev = `<button type="button" class="btn sm ghost dict" aria-pressed="false" data-lb="${lb}" ${attr}>${lb}</button>`;
+  if (!G || !id) return dev;
+  const rec = G.pressed(id);
+  const g = `<button type="button" class="btn sm ${on ? "" : "ghost "}gdict" data-gdict="${id}" aria-pressed="${rec}"${on ? "" : ' aria-disabled="true"'} aria-label="${rec ? "녹음 끝 — 보내기 전에 비용을 물어봐요" : on ? "GPT로 받아쓰기 — 보내기 전에 비용을 먼저 물어봐요" : "GPT 받아쓰기 — 아직 준비 전(눌러서 상태 보기)"}">${rec ? "■ 녹음 끝" : on ? "🎙 말하기 (GPT 받아쓰기)" : "🎙 GPT 받아쓰기 · 준비 전"}</button>`;
+  return on ? g + dev : dev + g;
+};
+window.addEventListener("brainy-dict-start", () => { if (DICT) { DICT.__stop = true; try { DICT.stop(); } catch (e) {} DICT = null; dictState(false); } });   /* GPT 받아쓰기를 누르면 듣던 기기 받아쓰기는 끈다 */
+/* 준비 상태가 오면(키 확인) · GPT 녹음이 시작/끝나면 단추를 다시 그린다 — 쓰던 글은 data-draft 로 이 기기에 있어 다시 그려도 그대로.
+   쓰는 중(칸에 초점)이면 safeRender 가 미룬다 · 눌린 모양(aria-pressed)은 공통 dictation.js 가 제자리에서 바로 바꾼다 */
+const dictRedraw = () => { if (DICT) return; if (typeof safeRender === "function") safeRender(); else render(); };
+window.addEventListener("brainy-dict-status", dictRedraw);
+window.addEventListener("brainy-dict-state", e => { if (e && e.detail && Object.values(DICT_TGT).includes(e.detail.target)) dictRedraw(); });
 const DICT_ERR = { "not-allowed": "마이크 · 음성 인식 권한이 막혀 있어요 — 허락한 뒤 다시 눌러 주세요(맥: 시스템 설정 › 개인정보 보호 및 보안 › 마이크 · 음성 인식)",
   "service-not-allowed": "이 기기에서 음성 인식이 꺼져 있어요 — 받아쓰기(Siri · 음성 입력)를 켜거나 키보드 🎤로 말해 주세요",
   "no-speech": "말소리가 안 들렸어요 — 다시 눌러 말해 주세요", "audio-capture": "마이크를 못 찾았어요 — 마이크 연결을 봐 주세요",
   "network": "인터넷이 끊겨 받아쓰기를 못 했어요 — 연결 뒤 다시 눌러 주세요", "language-not-supported": "한국어 받아쓰기를 못 하는 브라우저예요 — 키보드 🎤로 말해 주세요" };
-function dictState(on){ document.querySelectorAll("button.dict").forEach(b => { const me = on && b.matches(DICT && DICT.__sel); b.setAttribute("aria-pressed", me ? "true" : "false"); b.textContent = me ? "■ 그만 듣기 · 듣는 중…" : DICT_LB; }); }
+function dictState(on){ document.querySelectorAll("button.dict").forEach(b => { const me = on && b.matches(DICT && DICT.__sel); b.setAttribute("aria-pressed", me ? "true" : "false"); b.textContent = me ? "■ 그만 듣기 · 듣는 중…" : (b.dataset.lb || DICT_LB); }); }
 function dictate(btn, id){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, box = () => document.getElementById(id);
   if (DICT) { DICT.__stop = true; try { DICT.stop(); } catch (e) {} DICT = null; dictState(false); return; }
@@ -680,6 +698,7 @@ function dictate(btn, id){
     t.value = (base ? base + " " : "") + heard; t.dispatchEvent(new Event("input", { bubbles: true })); };
   r.onerror = e => { r.__err = true; const k = e && e.error; if (k === "aborted" && r.__stop) return; toast(DICT_ERR[k] || "받아쓰기가 멈췄어요" + (k ? ` (${k})` : "") + " — 다시 눌러 주세요 · 키보드 🎤도 돼요"); };
   r.onend = () => { if (DICT === r) { DICT = null; dictState(false); } };
+  try { window.dispatchEvent(new CustomEvent("brainy-device-dict-start")); } catch (e) {}   /* GPT 녹음이 켜져 있으면 끈다(녹음은 승인 기다림으로 · 보내지 않음) */
   DICT = r;
   try { r.start(); } catch (e) { DICT = null; dictState(false); toast("받아쓰기를 시작하지 못했어요 — 잠시 뒤 다시 눌러 주세요"); return; }
   dictState(true);

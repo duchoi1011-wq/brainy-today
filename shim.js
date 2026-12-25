@@ -615,9 +615,29 @@
 
   /* ---------- 시작 ---------- */
   var uid;
+  /* 🎙 녹음 받아쓰기 준비 상태 — 로그인한 주인만, 계정마다 한 번 action=status(외부 AI 호출 · 과금 없음)로 서버 키가 있는지만 본다.
+     dictation.js 는 ready 일 때만 단추를 켠다. 키를 등록한 뒤엔 새로고침하면 다시 본다(자동 되풀이 없음). 계정이 바뀌면 알려서 하던 것을 버리게 */
+  var dictSt = { st: "login" }, dictFor = null;
+  function dictTell() { try { window.dispatchEvent(new CustomEvent("brainy-dict-status", { detail: { st: dictSt.st } })); } catch (e) {} }
+  function dictInvoke(body, signal) {
+    if (!sb || !uid) return Promise.reject(Object.assign(new Error("로그인 전이에요"), { code: "login" }));
+    var o = { body: body }; if (signal) o.signal = signal;
+    return sb.functions.invoke("brainy-dictation", o);
+  }
+  function dictCheck(id) {
+    if (dictFor === id) return; dictFor = id;
+    dictSt = { st: "checking", user: id }; dictTell();
+    dictInvoke({ action: "status" }).then(function (r) {
+      if (uid !== id || dictFor !== id) return;                    // 그새 계정이 바뀜
+      var d = r && !r.error && r.data && typeof r.data === "object" ? r.data : null;
+      dictSt = d ? { st: d.openai === true ? "ready" : "off", openai: d.openai === true, claude: d.claude === true, user: id } : { st: "error", user: id };
+      dictTell();
+    }, function () { if (uid === id && dictFor === id) { dictSt = { st: "error", user: id }; dictTell(); } });
+  }
   function start(ses) {
     var id = ses ? ses.user.id : null;
     if (id === uid) return; uid = id; bs.saver = null; bs.saverRead = false; saverTell();   // 다른 계정의 절약 값을 쓰지 않게
+    dictFor = null; dictSt = { st: id ? "checking" : "login", user: id || "" }; dictTell();   // 다른 계정의 받아쓰기 상태 · 원문을 쓰지 않게
     if (!ses) {
       state.live = false; docs = {}; cacheDrop();
       if (chan) { sb.removeChannel(chan); chan = null; }
@@ -631,9 +651,11 @@
     });
     sb.from("owners").select("user_id").eq("user_id", id).maybeSingle().then(function (o) {
       if (o.error) throw o.error;
-      if (!o.data) { docs = {}; cacheDrop(); showGate("owner"); return; }
+      if (!o.data) { docs = {}; cacheDrop(); showGate("owner"); if (uid === id) { dictSt = { st: "owner", user: id }; dictTell(); } return; }
+      if (uid === id) dictCheck(id);   // 주인만 — 상태 확인 한 번
       return loadAll().then(function () { hideGate(); subscribe(); readyResolve(); bsShow(true); bsPaint(); bsRead(); });
-    }).catch(function () { if (!state.cached) showGate("wait", "연결이 안 돼요 — 인터넷을 확인하고 새로고침해 주세요."); else { state.offline = true; bsShow(true); bsPaint(); readyResolve(); } });
+    }).catch(function () { if (uid === id && dictFor !== id) { dictSt = { st: "error", user: id }; dictTell(); }   // 주인 확인을 못 했으면 받아쓰기는 켜지 않는다(새로고침 안내)
+      if (!state.cached) showGate("wait", "연결이 안 돼요 — 인터넷을 확인하고 새로고침해 주세요."); else { state.offline = true; bsShow(true); bsPaint(); readyResolve(); } });
   }
   var dbReady = new Promise(function (resolve) {
     if (!sb) { resolve(null); return; }
@@ -646,11 +668,12 @@
     var loadedDay = new Date().toDateString(), lastFresh = 0;
     function fresh() {
       if (document.visibilityState !== "visible") return;
-      if (new Date().toDateString() !== loadedDay) { location.reload(); return; }   // 날짜가 바뀌면 오늘로
+      if (new Date().toDateString() !== loadedDay && !dictBusy()) { location.reload(); return; }   // 날짜가 바뀌면 오늘로 — 🎙 녹음 · 승인 · 보내는 중엔 미룬다(녹음 · 받아쓴 글을 잃지 않게)
       checkVersion(true);
       if (uid && state.live && Date.now() - lastFresh > 3000) { lastFresh = Date.now(); loadDelta().catch(function () {}); bsRead(); }
     }
     var verAt = 0;
+    function dictBusy() { try { return !!(window.BRAINY_DICT && window.BRAINY_DICT.busy && window.BRAINY_DICT.busy()); } catch (e) { return false; } }
     function checkVersion(force) {
       var mine = window.BRAINY_VERSION; if (!mine) return;
       if (!force && Date.now() - verAt < 30000) return;              // 탭만 바꿀 때는 30초에 한 번만
@@ -659,6 +682,7 @@
         v = String(v || "").trim(); if (!v || v === mine) return;
         var tried = ""; try { tried = sessionStorage.getItem("brainy-ver") || ""; } catch (e) {}
         if (tried === v) return;                                  // 한 번만 (캐시 때문에 같은 판이 오면 되풀이하지 않는다)
+        if (dictBusy()) { verAt = 0; return; }                    // 🎙 받아쓰기 도는 중엔 미룬다 — 다음 확인 때 다시
         try { sessionStorage.setItem("brainy-ver", v); } catch (e) {}
         var q = new URLSearchParams(location.search); q.set("v", v);   // 주소의 다른 값(?b= 브랜드 등)은 지킨다 (2026-11-18 검증: 새 판으로 다시 열 때 ?b= 가 사라져 다른 브랜드가 열림)
         location.replace(location.pathname + "?" + q.toString() + location.hash);
@@ -683,6 +707,10 @@
   window.BRAINY = { signOut: function () { return sb.auth.signOut(); },
     fetch: function (path) { return sb.from("docs").select("data").eq("path", path).maybeSingle().then(function (r) { if (r.error) throw r.error; return r.data ? r.data.data : null; }); },   // 앱이 늘 받지 않는 문서 하나만 (콘텐츠 기획 🕘 돌린 기록 본문)
     read: readAt, put: putAt,   // 서버 먼저 · 버전 맞춰 쓰기 (위 putAt)
+    /* 🎙 녹음 받아쓰기(src/dictation.js) 전용 — 서버 함수 이름은 여기 고정 · 로그인한 세션으로만. 키는 서버에만 있고 앱은 만지지 않는다.
+       body: FormData(action=transcribe) 또는 {action:"correct", …}. 돌려주는 것은 supabase {data, error} 그대로(오류 읽기는 dictation.js readResult) */
+    dictation: dictInvoke,
+    dictationStatus: function () { return Object.assign({}, dictSt); },   // {st: login · checking · ready · off · error, openai, claude, user}
     oldApp: OLD_APP, reload: loadAll, delta: loadDelta, refresh: bsPress,
     saver: { mount: mountSaver, state: saverState, set: saverSet, onChange: function (f) { saverFns.push(f); f(saverState()); } } };
 })();

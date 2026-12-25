@@ -13,7 +13,7 @@
 .dq-topacts { gap: 8px; flex-wrap: wrap; }
 .dq-topacts .btn { min-height: 44px; }
 .dq-topmic { min-height: 44px; font-weight: 700; }
-.dq-topmic[aria-pressed="true"], .dq-mic.listening { background: var(--warn); border-color: var(--warn); color: #fff; }
+.dq-topmic[aria-pressed="true"], .dq-mic.listening, .dq-gdict[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: #fff !important; }   /* 🎙 GPT 녹음 중도 같은 모양(공통 dictation.js 의 빨간 글자보다 앞서게 !important) */
 .dq-live { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); overflow-wrap: anywhere; }
 .dq-mic[aria-pressed="true"] { border-color: var(--warn); }
 .dq-msg { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--sunk); overflow-wrap: anywhere; }

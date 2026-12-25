@@ -22,7 +22,7 @@
        (2026-12-07 동욱 「실습 답하기에서 내가 타이핑 쓰기 너무 번거롭다. 코드처럼 예상 답안을 넣고 내가 클릭하게 해. 이 모든 대화 부분들은 다른 모든 실습 앱 등에 포함되는 거야」).
      · WT.state(대화 문서, wait) — 칸 하나의 상태 {k: none · run · mine(내 결정 기다림) · done · stop, me 내 말, ai 답, dec 정할 것, rv 검토할 것, ap 승인} · 앱 첫 화면이 모든 칸을 이것으로 읽는다. */
 window.WT = (() => {
-  let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null;
+  let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null, tgen = 0;   // tgen: 대화 번호(🎙 받아쓰기 열쇠)
   const CFG = {}, DRAFT = {}, MAX = 60;
   const hid = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
   /* 글 속 주소(http · https)는 누르는 링크로 — 이 앱 창은 그대로 두고 새 창에서 연다. 폰은 그 주소를 맡는 앱(유튜브 · 카카오 등)이 있으면 OS 가 그 앱으로 넘긴다.
@@ -107,7 +107,8 @@ window.WT = (() => {
           <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
           <div class="wt-compose"><button type="button" class="wt-tonew" id="wt-down" hidden>↓ 새 답</button><div class="wt-chips" id="wt-chips"></div>
             <form class="wt-box" id="wt-form"><label class="wt-sr" for="wt-in">할 말</label>
-              <textarea id="wt-in" rows="1" placeholder="말로 맡겨요 · /help 명령" enterkeyhint="send"></textarea>
+              <textarea id="wt-in" rows="1" placeholder="말로 맡겨요 · /help 명령" enterkeyhint="send"></textarea>${window.BRAINY_DICT ? `
+              <button type="button" class="btn wt-mic" data-gdict="wt-in" data-gdict-keep aria-pressed="false" aria-label="녹음해서 받아쓰기 — GPT로 보내기 전에 비용을 먼저 물어봐요 · 받아쓴 글은 칸에 넣기만(보내기는 ↑로 직접)" title="GPT 받아쓰기 — 승인 뒤에만 보내요">🎙</button>` : ""}
               <button type="submit" class="btn primary wt-go" id="wt-go" aria-label="보내기">↑</button></form>
             <p class="wt-foot" id="wt-foot"></p></div>
         </div>
@@ -125,7 +126,9 @@ window.WT = (() => {
     /* 폰에서는 입력줄이 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (콘텐츠 관제 12-05 검증 높음 · work.css html.wt-on) */
     if ("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(x => document.documentElement.classList.toggle("wt-on", x.isIntersecting))).observe(e.querySelector("#wt-form"));
     ta.addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && window.matchMedia("(pointer: fine)").matches) { ev.preventDefault(); send(ta.value); } });   // 컴퓨터: Enter 보내기 · Shift+Enter 줄바꿈 · 폰: 줄바꿈
-    if (window.BRAINY_GHOST) E._gh = BRAINY_GHOST.attach(ta, { get: ghostNow });   // 다음 말 미리 보기 — 빈 칸에 흐리게, Tab · → · 「채우기」로 넣기만 (ghost-suggest.js)
+    if (window.BRAINY_GHOST) E._gh = BRAINY_GHOST.attach(ta, { get: ghostNow });
+    /* 🎙 녹음 받아쓰기(공통 dictation.js) — 이 칸 하나를 여러 대화가 같이 쓰니, 칸(T.id) · 대화(새 대화마다 번호)가 바뀌면 늦게 온 받아쓴 글을 넣지 않게 알려 준다 */
+    if (window.BRAINY_DICT) { BRAINY_DICT.scope("wt-in", () => (T ? T.id + "#" + T.g : "")); BRAINY_DICT.refresh(); }   // 다음 말 미리 보기 — 빈 칸에 흐리게, Tab · → · 「채우기」로 넣기만 (ghost-suggest.js)
     e.querySelector("#wt-form").addEventListener("submit", ev => { ev.preventDefault(); if (T && T.busy) stop(); else send(ta.value); });
     e.addEventListener("click", ev => {
       const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
@@ -173,7 +176,7 @@ window.WT = (() => {
   }
   function open(id){
     if (T && T.unsub) T.unsub();
-    T = { id, turns: [], past: [], busy: false, ctl: null, t0: 0, to: "", saved: "", loaded: false, unsub: null, doing: "" };
+    T = { id, turns: [], past: [], busy: false, ctl: null, t0: 0, to: "", saved: "", loaded: false, unsub: null, doing: "", g: ++tgen };
     const ta = el().querySelector("#wt-in"); ta.value = DRAFT[id] || ""; ta.dispatchEvent(new Event("input"));
     paint();
     if (!db) return;
@@ -215,7 +218,7 @@ window.WT = (() => {
     const t = T; if (!t || t.busy || !t.turns.length) return;
     const first = t.turns.find(x => x.role === "user"), sum0 = /^📌/.test(String((t.turns[0] || {}).content || ""));
     t.past.unshift({ at: new Date().toISOString(), title: first ? String(first.content).slice(0, 40) : sum0 ? "📌 요약한 대화" : "", turns: t.turns.slice(-MAX) });
-    t.turns = []; save(); paint();
+    t.turns = []; t.g = ++tgen; save(); paint();
   }
   function compact(focus){   // 지금 대화 → 요약 한 덩이, 원래 대화는 지난 대화로 (지우지 않는다)
     const t = T, ok = t.turns.filter(x => x.content && !x.err && !x.wait);

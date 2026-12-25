@@ -855,10 +855,21 @@
     if (on && t) h += '<div class="dq-more">' + taskBrief(t, ta, { chat: true }) + '<div class="row dq-acts">' + goBtn(ta, t, "", "에서 진행 →") + '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button></div></div>';
     return h + "</li>";
   }
+  /* 🎙 GPT 받아쓰기(공통 dictation.js · OpenAI 받아쓰기 → Claude 다듬기, 매번 비용 승인)가 기본 — 받아쓴 글은 아래 칸에 넣기만, 정리는 「계획 정리」로 직접(자동 정리 없음).
+     서버 키가 확인돼(ready) 켜졌을 때만 기본 · 기기 받아쓰기(🎤)는 「기기 받아쓰기」로 따로 골라 쓴다. 키가 없으면 예전처럼 기기 받아쓰기가 기본이고,
+     GPT 단추는 흐리게 두어 눌러도 준비 상태만 알린다(녹음 · 전송 없음). 기기 받아쓰기가 듣는 중엔 GPT 단추를 숨긴다 — 마이크를 둘이 다투지 않게 (2026-12-25) */
+  function dayGptOn() { return !!(window.BRAINY_DICT && BRAINY_DICT.avail().st === "ready"); }
+  function dayGdict(on) {
+    if (!window.BRAINY_DICT || S.dayListen) return "";
+    var rec = BRAINY_DICT.pressed("day-input");
+    return '<button type="button" class="btn ' + (on ? "primary" : "quiet") + ' dq-gdict" data-gdict="day-input" aria-pressed="' + rec + '"' + (on ? "" : ' aria-disabled="true"') +
+      ' aria-label="' + (rec ? "녹음 끝 — 보내기 전에 비용을 물어봐요" : on ? "GPT로 받아쓰기 — 보내기 전에 비용을 먼저 물어봐요" : "GPT 받아쓰기 — 아직 준비 전(눌러서 상태 보기)") + '">' +
+      (rec ? "■ 녹음 끝" : on ? "🎙 말하기 (GPT)" : "🎙 GPT 받아쓰기 · 준비 전") + "</button>";
+  }
   function dayMic() {
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return '<button type="button" class="btn quiet dq-mic" data-act="daymic" aria-pressed="false" aria-label="음성 받아쓰기 안내">🎤 음성 안내</button>';
-    return '<button type="button" class="btn ' + (S.dayListen ? "primary listening" : "primary") + ' dq-mic" data-act="daymic" aria-pressed="' + !!S.dayListen + '" aria-label="' + (S.dayListen ? "말 끝내고 바로 정리하기" : "음성으로 오늘 할 일 말하기") + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : "🎤 음성으로 말하기") + "</button>" +
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, on = dayGptOn();
+    if (!SR) return dayGdict(on) + '<button type="button" class="btn quiet dq-mic" data-act="daymic" aria-pressed="false" aria-label="음성 받아쓰기 안내">🎤 ' + (on ? "키보드 받아쓰기 안내" : "음성 안내") + "</button>";
+    return dayGdict(on) + '<button type="button" class="btn ' + (S.dayListen ? "primary listening" : on ? "quiet" : "primary") + ' dq-mic" data-act="daymic" aria-pressed="' + !!S.dayListen + '" aria-label="' + (S.dayListen ? "말 끝내고 바로 정리하기" : on ? "기기 받아쓰기로 말하기(말이 끝나면 바로 정리)" : "음성으로 오늘 할 일 말하기") + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : on ? "🎤 기기 받아쓰기" : "🎤 음성으로 말하기") + "</button>" +
       (S.dayListen ? '<button type="button" class="btn quiet" data-act="daymic-cancel">취소</button>' : "");
   }
 
@@ -1226,6 +1237,7 @@
       S.dayMsg = { t: "받아쓰기가 멈췄어요" + (e && e.error === "not-allowed" ? " — 마이크 권한을 허락해 주세요" : e && e.error === "no-speech" ? " — 목소리가 들리지 않았어요. 다시 눌러 말해 주세요" : "") + " · 키보드 🎤 받아쓰기도 돼요", err: true };
       render();
     };
+    try { window.dispatchEvent(new CustomEvent("brainy-device-dict-start")); } catch (e) {}   /* GPT 녹음이 켜져 있으면 끈다(녹음은 승인 기다림으로 · 보내지 않음) — 동시에 켜지지 않게 */
     dayRec0 = r; S.dayListen = true; S.dayMsg = null; render();
     try { r.start(); } catch (e) { dayRec0 = null; S.dayListen = false; S.dayMsg = { t: "마이크를 시작하지 못했어요 — 다시 누르거나 키보드 🎤 받아쓰기를 써 주세요", err: true }; render(); }
   }
@@ -1237,8 +1249,17 @@
     S.dayMsg = { t: "음성 입력을 취소했어요 — 글은 입력 칸에 남아 있어요" };
     render();
   }
-  function dayQuickMic() {   /* 위 「🎤 오늘 할 일 말하기」 — 어느 칸에서든 ✍ 기록 칸으로 바꾼 뒤 듣기(듣는 중이면 그 자리에서 끝내기) */
-    if (!(S.tab === "today" && tdCur() === "today" && tdPane() === "day")) tdPaneGo("day", null, { noFocus: true });
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("brainy-dict-start", function () { if (dayRec0) dayMicCancel(); });   /* 🎙 GPT 받아쓰기를 누르면 듣던 기기 받아쓰기는 끈다(글은 칸에 남음) */
+    /* 준비 상태가 오면(키 확인) · 이 칸 녹음이 시작/끝나면 단추 글자(🎙 말하기 ↔ ■ 녹음 끝)를 다시 그린다 */
+    window.addEventListener("brainy-dict-status", function () { if (S.tab === "today") render(); });
+    window.addEventListener("brainy-dict-state", function (e) { if (e && e.detail && e.detail.target === "day-input" && S.tab === "today") render(); });
+  }
+  /* 위 「🎤 오늘 할 일 말하기」 — 어느 칸에서든 ✍ 기록 칸으로 바꾼 뒤 바로 듣기. GPT 받아쓰기가 켜져 있으면 그것(녹음 → 비용 승인 → 칸에 넣기만 · 자동 정리 없음),
+     녹음 중에 다시 누르면 녹음 끝만. 기기 받아쓰기가 듣는 중이거나 GPT 가 준비 전이면 예전처럼 기기 받아쓰기(듣는 중이면 그 자리에서 끝내기) */
+  function dayQuickMic() {
+    if (!(S.tab === "today" && tdCur() === "today" && tdPane() === "day")) tdPaneGo("day", null, { noFocus: true });   /* pushState — 주소 바뀜 알림(hashchange)이 없어 바로 녹음해도 취소되지 않는다 */
+    if (!dayRec0 && dayGptOn()) { BRAINY_DICT.begin("day-input"); return; }
     dayMicGo();
   }
   function dayMicSay(txt) {

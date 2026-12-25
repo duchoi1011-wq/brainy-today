@@ -470,15 +470,25 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .acts2 { display: grid; gap: 4px; justify-self: start; }
 .acts2 span { font-size: 12px; color: var(--good); background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; }
 .sheet .composer2 { border-top: 1px solid var(--line); background: var(--surface); padding: 10px 10px 10px 12px; }
-.sheet .composer2 .in2 { grid-template-columns: auto 1fr auto; align-items: end; gap: 8px; }
+.sheet .composer2 .in2 { grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: end; gap: 8px; }
 .sheet .composer2 .btn { min-height: 44px; white-space: nowrap; }
 .sheet .composer2 .attach { width: 44px; padding: 0; justify-content: center; cursor: pointer; }
 .sheet .composer2 .attach svg { width: 20px; height: 20px; }
 .sheet .composer2 .attach.off { opacity: 0.5; pointer-events: none; }
 .sheet .composer2 .attach[hidden] { display: none; }
 .sheet .composer2 textarea { grid-column: 2; }
-.sheet .composer2 #chat-send { grid-column: 3; }
+.sheet .composer2 #chat-mic { grid-column: 3; width: 44px; padding: 0; justify-content: center; font-size: 18px; }   /* 🎙 GPT 받아쓰기 — 보내기 옆(누를 곳 44px) */
+.sheet .composer2 #chat-mic[hidden] { display: none; }
+.sheet .composer2 #chat-send { grid-column: 4; }
+.sheet .composer2 #chat-mic[hidden] ~ #chat-send { grid-column: 3 / 5; }
 .sheet .composer2 .attach[hidden] ~ textarea { grid-column: 1 / 3; }
+@media (max-width: 374px) {
+  .sheet .composer2 .in2 { grid-template-columns: auto 1fr auto auto; gap: 6px 8px; }
+  .sheet .composer2 #chat-input { grid-column: 1 / -1; grid-row: 1; }
+  .sheet .composer2 .attach { grid-column: 1; grid-row: 2; }
+  .sheet .composer2 #chat-mic, .sheet .composer2 #chat-send { grid-row: 2; }
+  .sheet .composer2 .pics:not([hidden]) { grid-row: 3; }
+}
 .pics { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .pics[hidden] { display: none; }
 .pic { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); flex: none; }
@@ -556,7 +566,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <div class="bp-models" role="group" aria-label="답할 Claude 모델 — 다음 질문부터, 모든 앱에 같이"></div>
   <div class="msgs" id="msgs"><div class="in2" id="msgs-in"></div></div>
   <div class="chat-ops" id="chat-ops" hidden></div>
-  <div class="composer2"><div class="in2"><div class="pics" id="chat-pics" hidden></div><label class="btn attach" id="chat-attach" for="chat-file" title="사진 첨부" aria-label="사진 첨부" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-5-5-8 9"/></svg></label><input type="file" id="chat-file" accept="image/*" multiple hidden><textarea id="chat-input" rows="1" placeholder="무엇이든 물어보거나 시켜 보세요 — 예: 점심 해장국 먹었어 기록해줘"></textarea><button class="btn primary" id="chat-send" data-act="chatsend">보내기</button></div></div>
+  <div class="composer2"><div class="in2"><div class="pics" id="chat-pics" hidden></div><label class="btn attach" id="chat-attach" for="chat-file" title="사진 첨부" aria-label="사진 첨부" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-5-5-8 9"/></svg></label><input type="file" id="chat-file" accept="image/*" multiple hidden><textarea id="chat-input" rows="1" placeholder="무엇이든 물어보거나 시켜 보세요 — 예: 점심 해장국 먹었어 기록해줘"></textarea><button type="button" class="btn gdmic" id="chat-mic" data-gdict="chat-input" data-gdict-keep aria-pressed="false" aria-label="녹음해서 받아쓰기 — GPT로 보내기 전에 비용을 먼저 물어봐요 · 받아쓴 글은 칸에 넣기만(보내기는 직접)" title="GPT 받아쓰기 — 승인 뒤에만 보내요" hidden>🎙</button><button class="btn primary" id="chat-send" data-act="chatsend">보내기</button></div></div>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -3195,6 +3205,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function chatBusyNote() { S.chatNote = "앞 대화의 답을 받는 중이라 그 대화를 그대로 보여 줘요 — 답이 끝나거나 「멈추기」 뒤에 다시 눌러 주세요."; }
   /* 쓰던 글 · 첨부는 대화마다 — 같은 열쇠(같은 프로젝트 · 같은 일)라도 지난 대화(id)가 다르면 따로 (2026-12-25 검수 「지난 대화로 바꾸면 쓰던 글 · 첨부가 섞임」) */
   function chatDraftKey(c) { return chatKeyOf(c) + (c && c.id ? "#" + c.id : ""); }
+  /* 🎙 녹음 받아쓰기 열쇠 — 이 칸 하나를 홈 대화 · 이 일 대화 · 업무 대화가 같이 쓴다. 대화(S.chat)가 바뀌면 늦게 온 받아쓴 글을 넣지 않게 대화마다 번호를 준다
+     (저장된 대화 모양은 건드리지 않게 WeakMap). 받아쓴 글은 칸에 넣기만 — 보내기는 동욱이 「보내기」로 */
+  var chatToks = typeof WeakMap === "function" ? new WeakMap() : null, chatTokN = 0;
+  function chatTok() { var c = S.chat; if (!c || !chatToks) return ""; var n = chatToks.get(c); if (!n) { n = ++chatTokN; chatToks.set(c, n); } return chatKeyOf(c) + "#" + n; }
+  if (window.BRAINY_DICT) { document.getElementById("chat-mic").hidden = false; BRAINY_DICT.scope("chat-input", chatTok); BRAINY_DICT.refresh(); }
   function chatSwap(next) {
     var from = chatKeyOf(S.chat), to = chatKeyOf(next), df = chatDraftKey(S.chat), dt = chatDraftKey(next);
     S.chatDrafts = S.chatDrafts || {}; S.chatKept = S.chatKept || {};

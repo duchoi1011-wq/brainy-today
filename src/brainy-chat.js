@@ -58,7 +58,7 @@
     });
     });
   }
-  var turns = [], busy = false, ctl = null, sample = null, openOld = false, unread = false;
+  var turns = [], busy = false, ctl = null, sample = null, openOld = false, unread = false, bcConv = 0;   // bcConv: 대화 번호(🎙 받아쓰기 열쇠 — 아래 BRAINY_DICT.scope)
   /* 대화 기록 — 한 곳(웹 앱: 앱 저장소 bchat/<앱> · 로컬 앱: 그 맥 서버 ~/.brainy/chat/<앱>.json)에 두고, 이 기기(localStorage)엔 못 읽을 때 보이는 임시본만.
      저장소 문서 {at, cur: {at, dev, turns, sid}, past: [{at, title, turns}] 지난 대화 20개, gone: [지운 지난 대화 이름표]}.
      · 지금 대화는 하나 — 브라우저 · 바탕화면 앱 창 · 폰 어디서 이어 써도 다른 곳의 열린 창이 몇 초 안에 따라온다(답하는 중이면 끝난 뒤).
@@ -202,7 +202,10 @@
     '<div class="bc-msgs" id="bc-msgs" aria-live="polite"></div>' +
     '<div class="bc-pics" id="bc-pics" hidden></div>' +
     '<div class="bc-in">' + (LOCAL ? "" : '<button type="button" class="bc-att" id="bc-att" title="사진 넣기 (붙여 넣기도 돼요)" aria-label="사진 넣기">📎</button><input type="file" id="bc-file" accept="image/*" multiple hidden>') +
-    '<textarea id="bc-text" rows="1" placeholder="메시지 보내기 · /help 명령 목록"></textarea><button type="button" class="bc-send" id="bc-send" aria-label="보내기">↑</button></div>';
+    '<textarea id="bc-text" rows="1" placeholder="메시지 보내기 · /help 명령 목록"></textarea>' +
+    /* 🎙 녹음 받아쓰기(공통 dictation.js) — 받아쓴 글은 이 칸에 넣기만, 보내기는 ↑ 로 직접. 대화창 칸은 주소가 바뀌어도 그대로라 data-gdict-keep (2026-12-25) */
+    (!LOCAL && window.BRAINY_DICT ? '<button type="button" class="bc-att bc-mic" data-gdict="bc-text" data-gdict-keep aria-pressed="false" title="녹음해서 받아쓰기 — 보내기 전에 비용을 먼저 물어봐요" aria-label="녹음해서 받아쓰기 (OpenAI · 승인 뒤에만 보냄)">🎙</button>' : "") +
+    '<button type="button" class="bc-send" id="bc-send" aria-label="보내기">↑</button></div>';
   var engineRow = document.createElement("div"); engineRow.style.cssText = "padding:4px 12px;display:flex;align-items:center;gap:8px";
   engineRow.appendChild(document.createTextNode("답할 AI")); box.insertBefore(engineRow, box.children[1]);
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(engineRow);
@@ -250,6 +253,8 @@
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { fabOff = !es[es.length - 1].isIntersecting; syncTwin(); }).observe(fab);
   document.body.appendChild(fab); document.body.appendChild(twin); document.body.appendChild(box);
   var msgs = box.querySelector("#bc-msgs"), text = box.querySelector("#bc-text"), send = box.querySelector("#bc-send");
+  /* 🎙 녹음 받아쓰기 열쇠 — 이 칸은 주소가 바뀌어도 그대로라, 대화가 바뀌면(새 대화 · 지난 대화 이어 하기 · 다른 기기 대화로 바뀜) 늦게 온 받아쓴 글을 넣지 않게 대화 번호를 알려 준다 */
+  if (!LOCAL && window.BRAINY_DICT) { BRAINY_DICT.scope("bc-text", function () { return "bc#" + bcConv; }); BRAINY_DICT.refresh(); }
   /* 사진 보내기 (클라우드 Brainy 만 — 받침의 sample 이 images 를 받아 JPEG 로 줄여 보낸다, 한 번에 PIC_MAX 장).
      미리보기·보낸 사진은 이 화면에만 있고, 기기에 남기는 대화 기록에는 「사진 n장」만 적는다 (저장 공간) */
   var PIC_MAX = 5, pics = [], picsBox = box.querySelector("#bc-pics"), att = box.querySelector("#bc-att"), file = box.querySelector("#bc-file");
@@ -433,7 +438,7 @@
   /* 앱 안 다른 단추에서 대화를 열 때 — ask 는 바로 보내고, fill 은 입력칸만 채워 둔다(동욱이 고쳐서 ↑ — 강의 실습 「Brainy와 이 칸 하기」) */
   function fill(q) { showHist = false; viewPast = -1; open(); text.value = String(q || ""); text.dispatchEvent(new Event("input")); }
   /* 새 대화 — 지금 대화는 지난 대화로 (↺ · 앱 단추 start) */
-  function newChat() { if (ctl) ctl.abort(); archive(); turns = []; showHist = false; try { localStorage.removeItem(SID); } catch (e) {} keep(); render(); }
+  function newChat() { if (ctl) ctl.abort(); archive(); turns = []; bcConv++; showHist = false; try { localStorage.removeItem(SID); } catch (e) {} keep(); render(); }
   /* start: 새 대화로 열고 바로 보낸다 — 지난 대화가 같이 가지 않게 (광고 실습 「▶ Brainy 진행」 · 2026-11-28 동욱 「응, 해」) */
   window.BRAINY_CHAT = { open: open, close: close, ask: function (q) { open(); go(q); }, start: function (q) { newChat(); viewPast = -1; open(); go(q); }, fill: fill, busy: function () { return busy; }, repaint: function () { var el = box.querySelector("#bc-xbar"); if (el && HOOK.bar) el.innerHTML = HOOK.bar(); paintSub(); } };   // repaint: 앱이 받는 사람·엔진을 바꾼 뒤 윗줄·아랫글을 다시 그린다   // busy: 답하는 중이면 go() 가 조용히 넘기므로 앱 단추가 먼저 묻는다 (광고 실습 11-28 검증 중간)
   fab.addEventListener("click", function () { if (box.hidden) { open(); paintLm(); } else close(); });   // 열 때 「앱 기본」 모델 이름 다시 (앱 ⚙ 설정을 바꿨을 수 있다)
@@ -451,7 +456,7 @@
     if (a === "delpast") { var dp = past[viewPast]; if (dp && confirm("이 지난 대화를 지울까요? 다른 기기에서도 지워져요.")) { gone.push(pkey(dp)); past.splice(viewPast, 1); viewPast = -1; keep(); render(); } return; }
     if (a === "resume") { var pr = past[viewPast]; if (pr && !busy) {
       gone.push(pkey(pr)); past.splice(viewPast, 1);   // 꺼낸 지난 대화는 지운 표시 — 다른 곳 기록과 합쳐도 다시 안 생긴다
-      archive(); turns = pr.turns.slice(); showHist = false; viewPast = -1; keep(); render(); } return; }
+      archive(); turns = pr.turns.slice(); bcConv++; showHist = false; viewPast = -1; keep(); render(); } return; }
     if (a === "old") { openOld = !openOld; render(); return; }
     var c = b.getAttribute("data-bc-chip");
     if (c) { if (c.indexOf("○○") >= 0) { text.value = c.split("○○")[0]; text.focus(); } else go(c); }
@@ -486,7 +491,7 @@
     if (rc && (rc.at || 0) > based && !busy) {
       if (sig(rc.turns) !== sig(turns)) {
         if (stamp > based && !head(clean(rc.turns), clean(turns))) shelve(turns);   // 이 창에만 있던(못 보낸) 대화가 갈렸으면 지난 대화로
-        mergePast(past); turns = clean(rc.turns); changed = true;
+        mergePast(past); turns = clean(rc.turns); changed = true; bcConv++;
         if (LOCAL) try { if (rc.sid) localStorage.setItem(SID, rc.sid); else localStorage.removeItem(SID); localStorage.setItem(KEY + ".engine", rc.engine || "claude"); } catch (e) {}
       }
       stamp = based = rc.at; local();

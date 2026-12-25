@@ -31,6 +31,8 @@ ENGINE = (root / "src/ai-engine.js").read_text(encoding="utf-8")
 ANAV = (root / "src/app-nav.js").read_text(encoding="utf-8")
 # 다음 말 미리 보기 — 모든 앱 대화 입력칸(옆 대화창 · 같이 하기 · 홈 대화)이 같이 쓴다 (2026-12-24). 대화 코드보다 먼저 있어야 해서 머리말에
 GHOST = (root / "src/ghost-suggest.js").read_text(encoding="utf-8")
+# 🎙 녹음 받아쓰기(OpenAI 받아쓰기 → Claude 다듬기, 매번 비용 승인) — 모든 앱 입력칸의 [data-gdict] 단추가 같이 쓴다 (2026-12-25). 받침 BRAINY.dictation 만 부른다
+DICT = (root / "src/dictation.js").read_text(encoding="utf-8")
 # 폰 화면 맞춤 — 붙어 다니는 머리말 접기 · 양옆 여백 (2026-12-18 동욱 「앱으로 볼 때 내용이 너무 좁게 보여」). 앱 원본 <style> · 코드 뒤(</body> 앞)에 끼워 같은 무게의 앱 규칙을 이긴다
 PFIT = ("<style>" + (root / "src/phone-fit.css").read_text(encoding="utf-8") + "</style>\n<script>"
         + (root / "src/phone-fit.js").read_text(encoding="utf-8") + "</script>")
@@ -140,6 +142,7 @@ header>.brand{{padding-right:min(46vw,190px)}}
 <script>{engine}</script>
 <script>{anav}</script>
 <script>{ghost}</script>
+<script>{dict}</script>
 <script>document.addEventListener("click", function (e) {{ var b = e.target.closest && e.target.closest("[data-brainy=out]"); if (b && confirm("로그아웃할까요?")) window.BRAINY.signOut(); }});</script>
 '''
 
@@ -209,7 +212,7 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     global body
     d = out_dir if isinstance(out_dir, pathlib.Path) else root / out_dir
     d.mkdir(exist_ok=True)
-    page = HEAD.format(engine=ENGINE, anav=ANAV, ghost=GHOST, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
+    page = HEAD.format(engine=ENGINE, anav=ANAV, ghost=GHOST, dict=DICT, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
                        gate_vars=gate_vars, css=px_css(body) + css, app=app, up=up)
     b = body  # 공개 저장소에 올라가는 코드 — 실명은 원본에도 넣지 않는다
     page = page + b + px_inject(out_dir, b) + tail + "\n" + PFIT + "\n</body>\n</html>\n"

@@ -25,9 +25,11 @@ on:
       - "src/ai-engine.js"
       - "src/app-nav.js"
       - "src/ghost-suggest.js"
+      - "src/dictation.js"
       - "src/phone-fit.css"
       - "home/**"
       - "tests/home/**"
+      - "tests/dict/**"
       - "shim.js"
       - "build.py"
       - ".github/check_apps.py"
@@ -88,3 +90,6 @@ jobs:
           done
           echo "시험 파일 ${n}개"
           [ "$n" -gt 0 ] && [ "$fail" -eq 0 ]
+
+      - name: ④ 🎙 녹음 받아쓰기 시험 (가짜 마이크 · 가짜 서버 — 녹음 · 네트워크 · 유료 호출 없음)
+        run: timeout 120 node tests/dict/run.cjs < /dev/null

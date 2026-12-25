@@ -7,6 +7,7 @@
    · 옆 Brainy 창은 오류·고치기 전용 (cw-brainy.js). 「지금」 카드의 단추(이어서 맡기기 · 보류 …)도 이 칸에 말을 채운다 — 보내기는 동욱이. */
 let TALK = null, talkDb = null, talkSample = null, talkFillNext = null;
 const TALK_MAX = 60, TALK_DRAFT = {};
+let talkGen = 0;   // 대화 번호 — 🎙 받아쓰기 열쇠(칸 · 대화가 바뀌면 늦게 온 받아쓴 글을 넣지 않게)
 const talkId = (bid, key) => { if (!key) return "b-" + bid; let h = 2166136261; for (const c of key) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return "w-" + bid + "-" + h.toString(36); };
 const talkSlot = (bid, key) => `<div id="talk-slot" data-bid="${esc(bid)}" data-key="${esc(key || "")}"></div>`;
 const talkWho = to => { const b = TALK && brandOf(TALK.bid); return to === "brainy" || !(b && b.team) ? "Brainy" : b.team.name + " 팀"; };
@@ -41,10 +42,12 @@ function talkEl(){
     <div class="dock" id="talk-dock"><button type="button" class="tonew" id="talk-down" hidden>↓ 새 답</button>
     <div class="chips" id="talk-chips"></div>
     <form class="box" id="talk-form"><label class="sr" for="talk-in">팀에게 할 말</label>
-      <textarea id="talk-in" rows="1" placeholder="팀에게 말로 맡겨요 · /help 명령" enterkeyhint="send"></textarea>
+      <textarea id="talk-in" rows="1" placeholder="팀에게 말로 맡겨요 · /help 명령" enterkeyhint="send"></textarea>${window.BRAINY_DICT ? `
+      <button type="button" class="btn mic" data-gdict="talk-in" data-gdict-keep aria-pressed="false" aria-label="녹음해서 받아쓰기 — GPT로 보내기 전에 비용을 먼저 물어봐요 · 받아쓴 글은 칸에 넣기만(보내기는 ↑로 직접)" title="GPT 받아쓰기 — 승인 뒤에만 보내요">🎙</button>` : ""}
       <button type="submit" class="btn primary send" id="talk-go" aria-label="보내기">↑</button></form>
     <p class="small muted" id="talk-foot"></p></div>`;   /* 쓰는 칸(dock)은 늘 화면에 — 대화 목록만 스크롤 (2026-12-05 동욱 「글을 쓰는칸이 스크롤을 끝까지해야 보여줘서 불편해」) */
   const ta = el.querySelector("#talk-in");
+  if (window.BRAINY_DICT) { BRAINY_DICT.scope("talk-in", () => (TALK ? TALK.id + "#" + TALK.g : "")); BRAINY_DICT.refresh(); }
   ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
     if (TALK) { TALK_DRAFT[TALK.id] = ta.value; if (!ta.value.trim() && TALK.to) { TALK.to = ""; talkPaint(); } } });   // 글을 다 지우면 받는 곳도 팀으로 되돌린다 (12-05 검증 중간: 「버리기」 뒤 Brainy 가 남음)
   ta.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); talkSend(ta.value); } });   // 컴퓨터: Enter 보내기 · Shift+Enter 줄바꿈 · 폰: 줄바꿈
@@ -105,7 +108,7 @@ function talkMount(){
 }
 function talkOpen(bid, key, id){
   if (TALK && TALK.unsub) TALK.unsub();
-  TALK = { id, bid, key, turns: [], past: [], busy: false, ctl: null, t0: 0, to: "", saved: "", loaded: false, unsub: null };
+  TALK = { id, bid, key, turns: [], past: [], busy: false, ctl: null, t0: 0, to: "", saved: "", loaded: false, unsub: null, g: ++talkGen };
   const ta = document.getElementById("talk-in"); ta.value = TALK_DRAFT[id] || ""; ta.dispatchEvent(new Event("input"));
   talkPaint();
   if (talkDb) TALK.unsub = talkDb.doc("cw.talk/" + id).onSnapshot(s => {
@@ -140,7 +143,7 @@ function talkNew(){
   const t = TALK; if (!t || t.busy || !t.turns.length) return;
   const first = t.turns.find(x => x.role === "user"), sum0 = /^📌/.test(String((t.turns[0] || {}).content || ""));
   t.past.unshift({ at: new Date().toISOString(), title: first ? String(first.content).slice(0, 40) : sum0 ? "📌 요약한 대화" : "", turns: t.turns.slice(-TALK_MAX) });
-  t.turns = []; talkSave(); talkPaint();
+  t.turns = []; t.g = ++talkGen; talkSave(); talkPaint();
 }
 function talkCompact(focus){   // 지금 대화 → 요약 한 덩이, 원래 대화는 지난 대화로 (지우지 않는다)
   const t = TALK, ok = t.turns.filter(x => x.content && !x.err && !x.wait);
