@@ -129,10 +129,16 @@ t("4b 차례 — 내 결정 안 보안 → 방향 → 글로 읽은 결정 · �
 t("5 카드에 보이는 조건 — 사유 · 재개 조건 · 선행(판 안 이름이면 상태)", () => {
   const rows = OPSL.flowRows(OPSL.flowOf(F("wait", { why: "앞 일 대기", next: "선행 가 확정되면 시작", needs: ["선행 가", "가상 other", "밖의 일"] })),
     [{ id: "x1", title: "선행 가", state: "review" }, { id: "other", title: "가상 other", state: "accepted" }], true, { review: "준비된 자료", accepted: "확정됨" });
-  eq(rows.map((r) => r.lb), ["대기 이유", "재개 조건", "선행 태스크"], "대기 줄 이름");
-  eq(rows[2].t, "선행 가 (준비된 자료) · 가상 other (확정됨) · 밖의 일", "판 안 제목이 같으면 상태를 붙임 · 판 밖은 이름만");
+  eq(rows.map((r) => r.lb), ["대기 이유", "재개 조건", "선행 태스크", "필요한 것"], "대기 줄 이름 — 판 밖 이름은 「필요한 것」");
+  eq(rows[2].t, "선행 가 (준비된 자료) · 가상 other (확정됨)", "판 안 제목이 같으면 상태를 붙임");
+  eq(rows[3].t, "밖의 일", "판 안 태스크가 아니면 선행 태스크로 부르지 않음");
+  eq(OPSL.flowRows(OPSL.flowOf(F("wait", { needs: ["동욱 로그인", "자료"] })), []).map((r) => r.lb + ":" + r.t), ["대기 이유:이유 wait", "재개 조건:다음 wait", "필요한 것:동욱 로그인 · 자료"], "태스크 아닌 선행만 있으면 필요한 것만");
+  const nw = OPSL.flowRows(OPSL.flowOf(F("wait", { needs: ["선행 가", "선행 나"] })), [{ id: "p1", title: "선행 가", state: "review", flow: { kind: "wait", why: "더 앞 일" } }, { id: "p2", title: "선행 나", state: "review" }], true, { review: "준비된 자료" });
+  eq(nw[2].t, "선행 가 (선행 대기) · 선행 나 (준비된 자료)", "그 태스크도 flow wait 면 (선행 대기)");
+  eq(OPSL.flowRows(Object.assign(OPSL.flowOf(F("done")), { prep: true }), [], true)[0].lb, "준비 마침", "review 자료 준비 끝은 「끝난 일」 이름표가 아님");
+  eq(OPSL.lane(raw("dn", "review", { flow: F("done") })).why.indexOf("끝난 일"), -1, "칸 사유에 끝난 일 말 없음");
   eq(OPSL.flowRows(OPSL.flowOf(F("wait", { needs: ["x1"] })), [{ id: "x1", title: "다른 이름", state: "review" }], true, { review: "준비된 자료" })[2].t, "x1 (준비된 자료)", "id 가 같아도 붙음");
-  eq(OPSL.flowRows(OPSL.flowOf(F("direction")), [], true).map((r) => r.lb + ":" + r.tone), ["방향 결정:accent", "이어갈 행동:", "선행 태스크:"], "방향은 이어갈 행동");
+  eq(OPSL.flowRows(OPSL.flowOf(F("direction")), [], true).map((r) => r.lb + ":" + r.tone), ["방향 결정:accent", "이어갈 행동:", "필요한 것:"], "방향은 이어갈 행동");
   eq(OPSL.flowRows(OPSL.flowOf(F("security")), [], false).map((r) => r.kind), ["next", "needs"], "withWhy=false 면 사유 줄 뺌");
   eq(OPSL.flowRows(null, []), [], "flow 없음 = 줄 없음"); eq(OPSL.flowRows(OPSL.flowOf({ kind: "done" }), []), [], "내용 없으면 줄 없음");
   eq(OPSL.flowRows(OPSL.flowOf(F("wait", { why: "", next: "", needs: [] })), []), [], "비어 있으면 줄 없음");

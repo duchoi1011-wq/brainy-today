@@ -605,6 +605,20 @@ t("22 맥락 줄 — 요약 먼저 · 단정 없음 · 칸(OPSL.lane)대로 지�
   const FL = (kind, flow, st, x) => { V.opsSetBoard({ version: 1, updatedAt: NOW, items: [it("fl", st || "review", Object.assign({ kind: "course", summary: "가상", text: TXT("- 결정: 회의 장소를 고르세요."), flow: Object.assign({ kind }, flow) }, x))] }); S.opsRead = true; S.opsCmdRead = true; const x0 = O.itemOf(S.ops, "fl"); const t = V.opsDetail(x0, NOW).split("</section>")[0]; const m = /<dt>지금 필요한 것<\/dt><dd[^>]*>(.*?)<\/dd>/.exec(t); return m ? m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") : ""; };
   const w = FL("wait", { why: "앞 실습이 안 끝났어요", next: "앞 실습을 확정하면 시작", needs: ["가상 선행 실습"] });
   ok(/대기 막힌 이유: 앞 실습이 안 끝났어요 · 먼저 필요한 것: 가상 선행 실습 · 다시 시작: 앞 실습을 확정하면 시작.*결재할 것은 아니에요/.test(w) && !/실습에서 정할 것|결정 1개/.test(w), "wait — 막힌 이유 · 재개 조건 · 결재 아님(결정 줄 없음): " + w);
+  const SW = "⚠ 이 판 뒤에 원본이 바뀌었어요 — 컨펌하면 확정하지 않고 새 판을 만들어요 · ⏸ 선행 결과 대기";
+  const sw = FL("wait", { why: "선행 가상 실습이 안 끝났어요", next: "앞 실습 확정 뒤", needs: ["가상 실습", "동욱 로그인"] }, "review", { reason: SW });
+  ok(/원본이 바뀌어 이전 자료는 참고용이에요\./.test(sw) && !/컨펌하면|새 판을 만들어요/.test(sw) && /⏸ 선행 결과 대기/.test(sw), "flow 있으면 원본 변경 경고만 짧게 · 컨펌 안내 없음 · 다른 경고는 유지: " + sw);
+  const DD = (kind, flow, st, x) => { V.opsSetBoard({ version: 1, updatedAt: NOW, items: [it("fl", st || "review", Object.assign({ kind: "course", summary: "가상", text: TXT("- 결정: 회의 장소를 고르세요."), flow: Object.assign({ kind }, flow) }, x))] }); S.opsRead = true; S.opsCmdRead = true; return V.opsDetail(O.itemOf(S.ops, "fl"), NOW).split("</section>")[0]; };
+  const dd = DD("done", { why: "발송 준비" }, "review"), dh = /<p class="ops-doc-h">(.*?)<\/p>/.exec(dd);
+  ok(dh && /자료 준비를 마쳤어요\. 실제 실행과 태스크 완료는 따로 확인해요\./.test(dh[1]) && !/이 일은 끝났어요/.test(dh[1]), "done + review 결재서 윗줄은 끝났다고 하지 않음: " + (dh && dh[1]));
+  ok(/이 일은 끝났어요/.test(/<p class="ops-doc-h">(.*?)<\/p>/.exec(DD("done", { why: "발송 끝" }, "accepted"))[1]), "done + accepted 는 기존 문구 유지");
+  const SW2 = "⚠ 이 판 뒤에 원본이 바뀌었어요 — 컨펌하면 확정하지 않고 새 판을 만들어요 · ⏸ 선행 결과가 아직 없어요 — 앞 실습 확정 뒤";
+  const sw2 = FL("wait", { why: "선행 결과가 아직 없어요 — 앞 실습 확정 뒤", next: "앞 실습 확정 뒤" }, "review", { reason: SW2 });
+  ok(/원본이 바뀌어 이전 자료는 참고용이에요\./.test(sw2) && (sw2.match(/선행 결과가 아직 없어요/g) || []).length === 1, "wait 원본 주의 뒤 ⏸ 경고는 flow.why 와 같아 한 번만: " + sw2);
+  ok(/먼저 필요한 것: 동욱 로그인/.test(sw) && !/먼저 필요한 것: 가상 실습/.test(sw), "why 에 이미 있는 선행 이름은 먼저 필요한 것에서 생략: " + sw);
+  const sn = STORY("sn", "review", { summary: "가상", reason: SW }).need;
+  ok(/컨펌하면 확정하지 않고 새 판을 만들어요/.test(sn), "flow 없으면 옛 원본 경고 그대로: " + sn);
+  ok(/준비 마침 .*발송 준비/.test(FL("done", { why: "발송 준비" }, "review")) && !/끝남/.test(FL("done", { why: "발송 준비" }, "review")), "review 의 done 은 준비 마침(태스크 완료 아님)");
   ok(/보안 판단 .*키 노출/.test(FL("security", { why: "키 노출 여부 확인", next: "공개해도 되는지 정하기" })) && /방향 판단 .*A안/.test(FL("direction", { why: "A안과 B안 중 선택", next: "방향 정하기" })), "security · direction — 판단");
   ok(/직접 할 일 .*현장 방문하기/.test(FL("human", { next: "현장 방문하기" })) && /내부 진행 .*맥이 이어서 정리/.test(FL("ready", { next: "맥이 이어서 정리" })) && /끝남 .*발송 끝/.test(FL("done", { why: "발송 끝" }, "accepted")), "human · ready · done");
   /* 결재 칸 전체(opsDetail · opsActs) — 흐름별로 결정 · 확정 유도가 앞의 설명과 모순되지 않게 */

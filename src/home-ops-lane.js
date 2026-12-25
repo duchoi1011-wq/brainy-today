@@ -166,14 +166,19 @@
   function flowRows(F, items, withWhy, stateLb) {
     if (!F) return [];
     var rows = [], lbOf = stateLb || FLOW_STATE, tone = F.kind === "security" ? "warn" : F.kind === "direction" ? "accent" : "";
-    if (withWhy !== false && F.why) rows.push({ lb: FLOW_LB[F.kind], t: F.why, tone: tone, kind: "why" });
+    if (withWhy !== false && F.why) rows.push({ lb: F.kind === "done" && F.prep ? "준비 마침" : FLOW_LB[F.kind], t: F.why, tone: tone, kind: "why" });
     if (F.next) rows.push({ lb: F.kind === "wait" ? "재개 조건" : "이어갈 행동", t: F.next, tone: "", kind: "next" });
     if (F.needs.length) {
-      var list = Array.isArray(items) ? items : [];
-      rows.push({ lb: "선행 태스크", tone: F.kind === "wait" ? "warn" : "", kind: "needs", t: F.needs.map(function (n) {
+      var list = Array.isArray(items) ? items : [], task = [], other = [];
+      F.needs.forEach(function (n) {
         var hit = null; for (var i = 0; i < list.length; i++) { var y = list[i]; if (y && (y.id === n || (y.title && y.title === n))) { hit = y; break; } }
-        return hit && lbOf[hit.state] ? n + " (" + lbOf[hit.state] + ")" : n;
-      }).join(" · ") });
+        if (!hit) { other.push(n); return; }
+        var hf = flowOf(hit.flow), sl = hf && hf.kind === "wait" ? "선행 대기" : lbOf[hit.state];   /* 그 태스크도 앞일을 기다리면 「준비된 자료」가 아니라 선행 대기 */
+        task.push(sl ? n + " (" + sl + ")" : n);
+      });
+      /* 판 안 태스크(id · 제목 일치)만 「선행 태스크」 — 로그인 · 자료 · 날짜 같은 것은 「필요한 것」 */
+      if (task.length) rows.push({ lb: "선행 태스크", tone: F.kind === "wait" ? "warn" : "", kind: "needs", t: task.join(" · ") });
+      if (other.length) rows.push({ lb: "필요한 것", tone: F.kind === "wait" ? "warn" : "", kind: "needs", t: other.join(" · ") });
     }
     return rows;
   }
@@ -181,6 +186,7 @@
   /* 항목 하나 → { lane, sub, line, tags: [{ t, tone }], picks(동욱만), aiPicks, learnPicks, later, acts, qs, lack, prep, prepared, why } */
   function lane(x) {
     var st = x.state, text = x.text || "", reason = x.reason || "", step = x.step || "", sum = x.summary || "", F = flowOf(x.flow);
+    if (F && F.kind === "done" && st === "review") F.prep = true;   /* 자료 준비만 끝남 — 태스크 완료로 읽히지 않게 이름표를 바꾸는 표시 */
     var A = asks(text), O = A.found ? [] : oldAsks(text);
     var actsT = A.acts.map(function (a) { return a.t; });
     var ext = A.acts.some(function (a) { return a.k === "ext"; }) || FIELD.test([stepSig(step)].concat(actsT).join(" "));
@@ -220,7 +226,7 @@
       if (st === "blocked") return k === "human" ? flowSet("do", "ext", "외부 단계 보류 — 직접") : false;
       if (k === "human") return prac ? flowSet("do", "learn", "실습 — 직접 해 보는 일") : flowSet("do", "hand", "사람 몫 — 직접 할 일");
       if (k === "ready") return st === "review" ? flowSet("ai", "prep", "AI 준비 — 내부에서 진행 가능(승인 · 완료 아님)") : flowSet("ai", "can", "내부에서 진행할 수 있는 일");
-      if (k === "done") return st === "review" ? flowSet("ai", "prep", "끝난 일로 표시됨 — 확정 전 자료(승인 · 완료 아님)") : false;
+      if (k === "done") return st === "review" ? flowSet("ai", "prep", "자료 준비 마침 — 확정 전 자료(승인 · 태스크 완료 아님)") : false;
       return false;
     };
     if (st === "error") set("do", "error", "오류", reason || step);

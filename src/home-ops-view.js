@@ -433,14 +433,22 @@
     rows.push(["그동안 한 일", L.length ? '<ul class="ops-story-l"><li>' + L.join("</li><li>") + "</li></ul>" : '<span class="muted">' + (st === "ready" || st === "waiting" ? "아직 시작 전이에요 — 올라온 진행 기록이 없어요(이력 없음)." : "맥이 올린 진행 기록이 없어요(이력 없음).") + "</span>"]);
     /* 3) 지금 필요한 것 — 원본 주의(⚠) · 원본 바뀜 · 칸(OPSL.lane)별 해야 할 일 · 실행 보류 · 오류 · 확정 끝 · 진행 중을 서로 다른 딱지로 */
     var N = [], pk = LN.picks, ndec = o.chk.filter(function (c) { return /^결정/.test(c.k); });
-    if (/^⚠/.test(x.reason || "")) N.push(tg("원본 주의", "warn") + esc(opsCut(String(x.reason).replace(/^⚠\uFE0F?\s*/, ""), 90)));
+    var FF = x.flow && OPS_FLOW[x.flow.kind] && st !== "error" ? x.flow : null;
+    if (/^⚠/.test(x.reason || "")) {
+      var rz = String(x.reason).replace(/^⚠\uFE0F?\s*/, "");
+      if (FF) rz = rz.replace(/이 판 뒤에 원본이 바뀌었어요(?:\s*[—-]\s*컨펌하면 확정하지 않고 새 판을 만들어요)?/, "원본이 바뀌어 이전 자료는 참고용이에요.");   /* 흐름이 있으면 컨펌 안내 없이 짧게 */
+      if (FF && FF.kind === "wait" && FF.why) rz = rz.replace(/\s*·\s*⏸\s*선행 결과가 아직 없어요.*$/, "");   /* 막힌 이유(flow.why)와 같은 말이라 되풀이하지 않음 */
+      N.push(tg("원본 주의", "warn") + esc(opsCut(rz, 90)));
+    }
     if (o.stale) N.push(tg("원본 바뀜", "warn") + "보던 사이 맥이 판을 새로 올렸어요 — 위 「" + (o.mine ? "지금 단계 보기" : "새 결과 보기") + "」를 먼저 눌러야 확정 · 수정 지시가 켜져요.");
     /* 맥이 올린 흐름(x.flow — 있을 때만): 지금 무엇을 기다리나 · 누가 할 차례인가를 칸 추정보다 먼저 쓴다(목록과 같은 말). 기다리는 일이 결재를 요구하는 것처럼 보이지 않게 */
     var F = x.flow && OPS_FLOW[x.flow.kind] ? x.flow : null;
     if (F && st !== "error") {
-      var fw = F.why ? esc(opsCut(F.why, 110)) : "", fn = F.next ? esc(opsCut(F.next, 110)) : "", fd = F.needs && F.needs.length ? esc(opsCut(F.needs.join(" · "), 100)) : "";
+      var fw = F.why ? esc(opsCut(F.why, 110)) : "", fn = F.next ? esc(opsCut(F.next, 110)) : "", fd = F.needs && F.needs.length ? F.needs.filter(function (n) { return F.kind !== "wait" || !F.why || F.why.indexOf(n) < 0; }) : [];
+      fd = fd.length ? esc(opsCut(fd.join(" · "), 100)) : "";   /* 막힌 이유에 이미 이름이 있는 선행은 되풀이하지 않음 */
+      var fl = F.kind === "done" && st === "review" ? { t: "준비 마침", tone: "", d: "자료 준비만 끝났어요 — 태스크 완료는 아니에요." } : OPS_FLOW[F.kind];
       var ft = F.kind === "wait" ? [fw && "막힌 이유: " + fw, fd && "먼저 필요한 것: " + fd, fn && "다시 시작: " + fn] : [fw, fn && "다음: " + fn, fd && "관련: " + fd];
-      N.push(tg(OPS_FLOW[F.kind].t, OPS_FLOW[F.kind].tone) + (ft.filter(Boolean).join(" · ") || OPS_FLOW[F.kind].d) + (F.kind === "wait" ? '<span class="small muted"> — 지금 결재할 것은 아니에요</span>' : ""));
+      N.push(tg(fl.t, fl.tone) + (ft.filter(Boolean).join(" · ") || fl.d) + (F.kind === "wait" ? '<span class="small muted"> — 지금 결재할 것은 아니에요</span>' : ""));
     } else if (st === "review") {
       if (LN.lane === "decide") {
         if (pk.length) N.push(tg("결정 " + pk.length + "개", "warn") + esc(opsCut(pk[0], 110)) + more(pk));
@@ -485,7 +493,7 @@
     var mineCmd = stale ? OPS.cmdsFor(opsCmdsAll(), x.id).filter(function (c) { return c.rev === shown && opsCmdSt(c, now).phase === "done"; })[0] : null;
     var story = opsStory(x, { LN: LN, chk: chk, sp: sp, pur: pur, me: me, stale: stale, mine: !!mineCmd, reasonText: reason });
     h += '<section class="ops-doc t-' + (st.tone || "none") + '" aria-label="결재서">' + story.html;
-    var FD = FK ? OPS_FLOWDOC[FK] : null;
+    var FD = FK ? (FK === "done" && x.state === "review" ? ["지금 상태", "자료 준비를 마쳤어요. 실제 실행과 태스크 완료는 따로 확인해요."] : OPS_FLOWDOC[FK]) : null;   /* done + review 는 일이 끝난 게 아니라 자료 준비만 끝난 것 */
     h += '<div class="ops-doc-top"><p class="ops-doc-h">' + (FD ? '<span class="ops-doc-k">' + FD[0] + "</span><b" + (FQ ? ' class="ops-dec"' : "") + ">" + esc(FD[1]) + "</b>" : D.dec ? '<span class="ops-doc-k">결정할 것</span><b class="ops-dec">' + esc(D.dec) + "</b>" : '<span class="ops-doc-k">지금 상태</span><b>' + esc(st.help) + "</b>") + "</p>" + opsAppLink(x) + "</div>";
     if (sp.head && (headIsMe || !story.used.step)) main.push(headIsMe ? ["직접 할 일", esc(sp.head), "me"] : [FP ? "단계" : "안건", esc(sp.head)]);   /* 요약 · 단계는 위 「그동안 한 일」에 있으면 다시 쓰지 않는다 */
     if (x.summary) { if (!story.used.sum) main.push([esc(D.prep), tag() + esc(x.summary), "prep"]); }
