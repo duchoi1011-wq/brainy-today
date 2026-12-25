@@ -301,6 +301,18 @@ await test("390 10 💡 추천 먼저 · 🎬 영상 유형 칩 · 구간 📝 �
   ok(await click('#view .tr-part [data-act="tr-partswap"][data-j="0"]'), "🔄 템플릿 바꾸기 없음");
   let h = await ev(`document.querySelector("#tpm .tpm").innerHTML`);
   ok(/aria-pressed="true" data-act="tr-tab" data-t="rec"/.test(h) && /「훅」 추천 — 질문으로 여는 시작/.test(h), "구간 추천 + 이유");
+  /* 폰: 세부 종류 · 다른 유형은 더보기 뒤 — 첫 추천 카드와 넣기 단추가 첫 화면에 (2026-12-25 검수 — 칩 17개가 펼쳐져 첫 카드가 590px 아래) */
+  let ph = await ev(`(() => { const vis = e => !!e && getComputedStyle(e).display !== "none"; const k = document.querySelector('#tpm [data-act="tr-tab"][data-t^="k:"]'), use = document.querySelector('#tpm .tr-pk [data-act="tr-pickuse"]');
+    return { kind: vis(k), more: vis(document.querySelector('#tpm .tr-morebtn')), toAll: !!document.querySelector('#tpm .tr-vtall'), use: use ? Math.round(use.getBoundingClientRect().bottom) : 9999, H: innerHeight }; })()`);
+  ok(!ph.kind && ph.more && ph.use <= ph.H, "폰 첫 화면: " + JSON.stringify(ph));
+  ok(await click('#tpm .tr-morebtn[data-v="tabs"]'), "종류 더보기");
+  ok(await ev(`getComputedStyle(document.querySelector('#tpm [data-act="tr-tab"][data-t^="k:"]')).display !== "none"`), "더보기 누르면 종류가 보임");
+  await click('#tpm .tr-morebtn[data-v="tabs"]');
+  /* 그림을 못 받으면 아이콘만이 아니라 한두 줄 */
+  await ev(`(() => { const d = document.createElement("div"); d.id = "imgt"; d.style.cssText = "position:fixed;top:0;left:0;z-index:999"; d.innerHTML = tplImg("/nope-404.jpg", "", " sm", "🎬", ["연출", "원본은 자세히 보기"]); document.body.appendChild(d); return true; })()`);
+  await waitFor(`document.querySelector("#imgt .tr-thumb.none")`, 5000, "그림 실패 자리");
+  ok(await ev(`document.querySelector("#imgt").textContent === "🎬연출원본은 자세히 보기"`), "그림 실패 줄");
+  await ev(`document.getElementById("imgt").remove(); true`);
   await click('#tpm [data-act="tr-tab"][data-t="all"]');
   h = await ev(`document.querySelector("#tpm .tr-vts") ? document.querySelector("#tpm .tr-vts").innerHTML : ""`);
   ok(/data-v="review"/.test(h), "영상 유형 칩 (맥이 정한 값): " + h.slice(0, 200));

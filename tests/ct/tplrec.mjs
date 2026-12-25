@@ -381,10 +381,14 @@ const TPLX = () => ({ options: [T1, T2, T3], borrows: BOR, recs: { "aa/R1": RECX
   assert.match(ctx.tplThumb(M1, " pk"), /src="https:\/\/i\.ytimg\.com\/vi\/AbCdEfGhIjK\/mqdefault\.jpg"[^>]*onerror="tplImgFail\(this\)"/, "유튜브 썸네일");
   assert.match(ctx.tplThumb(Object.assign({}, M1, { frames: ["https://x.test/f.jpg"] }), ""), /src="https:\/\/x\.test\/f\.jpg"[^>]*data-alt="https:\/\/i\.ytimg/, "캡처가 먼저 · 못 받으면 유튜브");
   assert.match(ctx.tplThumb(T2, " sm"), /<span class="tr-thumb none sm"/, "그림 없으면 자리 표시");
-  const img = { attrs: { "data-alt": "https://y.test/a.jpg", "data-e": "✂️" }, className: "tr-thumb pk", src: "", getAttribute(k) { return this.attrs[k] ?? null }, removeAttribute(k) { delete this.attrs[k] }, replaceWith(x) { this.rep = x } };
-  const ce = ctx.document.createElement; ctx.document.createElement = () => ({ setAttribute() {}, set textContent(v) { this.t = v } });
-  ctx.tplImgFail(img); assert.equal(img.src, "https://y.test/a.jpg", "한 번 더");
-  ctx.tplImgFail(img); assert.equal(img.rep.t, "✂️", "그래도 안 되면 자리 표시");
+  assert.match(ctx.tplThumb(T2, " sm"), /<small>대본<\/small><small>그림 없는 틀<\/small>/, "아이콘만이 아니라 종류 · 원본 안내 한두 줄");
+  assert.match(ctx.tplThumb(M1, " pk"), /data-n="대본\+연출\n원본은 자세히 보기"/, "못 받으면 보일 줄 — 원본은 자세히에서");
+  const img = { attrs: { "data-alt": "https://y.test/a.jpg", "data-e": "✂️", "data-n": "연출\n원본은 자세히 보기" }, className: "tr-thumb pk", src: "", getAttribute(k) { return this.attrs[k] ?? null }, removeAttribute(k) { delete this.attrs[k] }, replaceWith(x) { this.rep = x } };
+  const ce = ctx.document.createElement; ctx.document.createElement = () => ({ set innerHTML(v) { this.firstChild = { html: v } } });
+  ctx.tplImgFail(img); assert.equal(img.src, "https://y.test/a.jpg", "한 번 더 (원본 유튜브)");
+  ctx.tplImgFail(img); assert.match(img.rep.html, /^<span class="tr-thumb none pk" aria-hidden="true"><i>✂️<\/i><small>연출<\/small><small>원본은 자세히 보기<\/small><\/span>$/, "그래도 안 되면 쓸모 있는 줄");
+  const img2 = { attrs: {}, className: "", getAttribute(k) { return this.attrs[k] ?? null }, remove() { this.gone = 1 } };
+  ctx.tplImgFail(img2); assert.equal(img2.gone, 1, "여러 장 중 뒤 그림은 빈 칸 대신 뺀다");
   ctx.document.createElement = ce;
 
   // 영상 유형 — 맥이 정한 값 먼저 · 없으면 말로 맞힘
@@ -395,7 +399,12 @@ const TPLX = () => ({ options: [T1, T2, T3], borrows: BOR, recs: { "aa/R1": RECX
   ctx.tplAct("tr-pick", { dataset: { key: "R1", label: "대본 하나" } });
   let h = ctx.tplDlgHtml();
   assert.match(h, /data-t="rec">💡 추천 <small>1<\/small>/); assert.match(h, /class="tr-recwhy">왜: 길이 비슷 · 같은 리뷰/);
+  assert.match(h, /data-act="tr-tab" data-t="all">다른 유형 \d+개 · 전체에서 →/, "추천 탭에 유형이 일부뿐이면 전체로 바로");
+  assert.match(h, /class="chip tr-x" aria-pressed="false" data-act="tr-tab" data-t="k:/, "폰: 세부 종류는 더보기 뒤"); assert.match(h, /class="chip tr-morebtn" aria-expanded="false" data-act="tr-more" data-v="tabs"/);
+  assert.match(h, /class="chip tr-x" aria-pressed="false" data-act="tr-vt" data-v="review"/, "폰: 광고·다큐·예능 밖 유형은 더보기 뒤");
+  ctx.tplAct("tr-more", { dataset: { v: "tabs" } }); assert.match(ctx.tplDlgHtml(), /class="tr-tabs more"/); ctx.tplAct("tr-more", { dataset: { v: "tabs" } });
   ctx.tplAct("tr-tab", { dataset: { t: "all" } }); h = ctx.tplDlgHtml();
+  assert.doesNotMatch(h, /전체에서 →/, "전체 탭에선 넘어가기 칩 없음");
   assert.match(h, /data-act="tr-vt" data-v="">전체 <small>5<\/small>/); assert.match(h, /data-v="docu">🎥 다큐·기록 <small>1<\/small>/); assert.match(h, /data-v="promotion">📣 광고·홍보 <small>1<\/small>/);
   assert.ok(h.indexOf('data-id="m1"') < h.indexOf('data-id="t1"'), "전체 탭에서도 추천이 맨 위");
   ctx.tplAct("tr-vt", { dataset: { v: "docu" } }); h = ctx.tplDlgHtml();
@@ -452,4 +461,22 @@ const TPLX = () => ({ options: [T1, T2, T3], borrows: BOR, recs: { "aa/R1": RECX
   assert.equal(P.id, ""); assert.equal(P.use, undefined); assert.equal(P.story.id, "s1"); assert.equal(P.dir.key, "d1");
   assert.deepEqual(Object.keys(ctx.tplPartClean({ part: "훅", id: "t2", what: "a", how: "" })).sort(), ["how", "id", "name", "part", "what"], "예전 모양 그대로");
 }
-console.log("✓ tplrec 13묶음 통과");
+// 14 구간 「🔄 템플릿 바꾸기」 → 바로 저장 — 내가 직접 쓴 빌릴 것은 그대로, 추천에서 온 글은 새 템플릿 것으로 (2026-12-25 검수)
+{
+  const S1 = { id: "s1", name: "채널D · 비교 연출", has: "연출", layers: { scene: { say: "장면" } } };
+  const M1 = { id: "m1", name: "채널E · 리뷰 대본", has: "대본", layers: { script: { say: "흐름" } } };
+  const bors = [{ tid: "s1", name: S1.name, kind: "연출", part: "정리", what: "숫자로 정리", how: "큰 숫자", frame: "", src: "" }];
+  const tpl = { options: [M1, S1], borrows: bors, recs: { "aa/R1": { picks: [], parts: [{ part: "정리", id: "m1", what: "후기로 정리", how: "" }], combos: [] } }, words: WORDS_NEW };
+  const mine = load({ tpl, sets: { tplApply: { R1: { layers: {}, prompt: "", title: "대본 하나", parts: [{ part: "정리", id: "m1", name: M1.name, what: "내가 쓴 정리 문장", how: "내 방향" }] } } } });
+  mine.ctx.tplAct("tr-partswap", { dataset: { key: "R1", label: "대본 하나", i: "0" } }); mine.ctx.tplAct("tr-pickuse", { dataset: { id: "s1" } });
+  let P = mine.writes.at(-1).tplApply.R1.parts[0];
+  assert.equal(P.id, "s1"); assert.equal(P.what, "내가 쓴 정리 문장", "직접 쓴 빌릴 것 그대로"); assert.equal(P.how, "내 방향");
+  const auto = load({ tpl, sets: { tplApply: { R1: { layers: {}, prompt: "", title: "대본 하나", parts: [{ part: "정리", id: "m1", name: M1.name, what: "후기로 정리", how: "" }] } } } });
+  auto.ctx.tplAct("tr-partswap", { dataset: { key: "R1", label: "대본 하나", i: "0" } }); auto.ctx.tplAct("tr-pickuse", { dataset: { id: "s1" } });
+  P = auto.writes.at(-1).tplApply.R1.parts[0];
+  assert.equal(P.what, "숫자로 정리", "추천에서 온 글은 새 템플릿 빌릴 것으로");
+  const rec = load({ tpl, sets: { tplApply: { R1: { layers: {}, prompt: "", title: "대본 하나" } } } });
+  rec.ctx.tplAct("tr-partswap", { dataset: { key: "R1", label: "대본 하나", j: "0" } }); rec.ctx.tplAct("tr-pickuse", { dataset: { id: "s1" } });
+  assert.equal(rec.writes.at(-1).tplApply.R1.parts[0].what, "숫자로 정리", "추천 줄에서 바꾸면 새 템플릿 것");
+}
+console.log("✓ tplrec 14묶음 통과");

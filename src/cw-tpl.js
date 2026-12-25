@@ -18,11 +18,20 @@ const tplById = id => tplCards().find(c => c.id === id);
    (편집 믹서 data/recipe.json videoTypes · tools/shoot_recipe.py video_type_of — 콘텐츠 기획 · 촬영실과 같은 목록). 옛 자료라 목록이 없으면 칩 줄을 안 보인다 */
 const tplVts = () => (TPL && Array.isArray(TPL.videoTypes) ? TPL.videoTypes : []);
 const tplVtOf = c => (typeof c.videoType === "string" && c.videoType) || "-";
-/* 그림 — 캡처가 없으면 원본 유튜브의 공개 썸네일 · 못 받으면 그 자리를 비운다 (2026-12-25 동욱 「왜 보는 섬네일이 안보이냐」) */
+/* 그림 — 캡처가 없으면 원본 유튜브의 공개 썸네일 · 캡처를 못 받으면 원본 유튜브 썸네일로 한 번 더 · 그것도 못 받으면 빈칸 대신
+   쓸모 있는 한두 줄(꼭 지킬 숫자 · 따라 할 것)과 원본 보는 곳 (2026-12-25 동욱 「왜 보는 섬네일이 안보이냐」 · 검수 「사진이 깨지면 빈칸」) */
 const tplYtPic = c => { const u = String(c.url || ""), m = u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/);
   return m && /^https?:\/\/([\w-]+\.)?(youtube\.com|youtu\.be)\//.test(u) ? `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg` : ""; };
 const tplPics = c => (c.frames || []).length ? c.frames : tplYtPic(c) ? [tplYtPic(c)] : [];
-const TPL_IMGERR = `onerror="this.remove()"`;
+const tplImgs = (c, us, alt) => us.map((u, i) => { const y = i === 0 && tplYtPic(c); return `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy"${y && y !== u ? ` data-alt="${esc(y)}"` : ""} onerror="tplPicFail(this)">`; }).join("");
+const tplLines = c => [...(c.keep || []), ...(c.follow || [])].slice(0, 2).map(x => `<p>${esc(human(String(x)).slice(0, 40))}</p>`).join("") || (c.intro ? `<p>${esc(String(c.intro).slice(0, 60))}</p>` : "");
+const tplNoPic = (c, inLink) => `<span class="tpl-nopic" hidden><small>그림을 못 받았어요${c.url ? inLink ? " · 원본은 자세히에서" : "" : ""}</small>${tplLines(c)}${c.url && !inLink ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">원본 보기 ↗</a>` : ""}</span>`;
+function tplPicFail(img){
+  const alt = img.getAttribute("data-alt");
+  if (alt) { img.removeAttribute("data-alt"); img.src = alt; return; }
+  const box = img.closest(".tc-pic,.td-pics"); img.remove();
+  if (box && !box.querySelector("img")) { box.classList.add("txt"); const fb = box.querySelector(".tpl-nopic"); if (fb) fb.hidden = false; }
+}
 const tplMine = (c, bid) => !!bid && !!c.by && (c.by === bid || c.by === MIXCH[bid]);
 const tplText = ch => !!chOf(ch).textOnly;   // 글 채널(쓰레드 · X) — 📝 대본 층만 진하게 (정할 것 5A)
 function tplFit(ch){   // 그 SNS 에 맞는 카드 — 매체가 겹치거나, 글 채널이면 대본 층이 있는 것
@@ -79,7 +88,7 @@ function tplCard(c, r, def){
   const L = c.layers || {}, ly = r.layer && r.layer !== "etc" ? L[r.layer] : null, w = r.w, dim = w && tplText(w.ch);
   const from = c.byName || c.ref || "참고 채널";
   const ps = tplPics(c), pic = ps.length
-    ? `<div class="tc-pic${c.tall ? " tall" : ""}">${(c.tall ? ps.slice(0, 3) : ps.slice(0, 1)).map(u => `<img src="${esc(u)}" alt="" loading="lazy" ${TPL_IMGERR}>`).join("")}${c.tag ? `<span class="tc-tag">${esc(c.tag)}</span>` : ""}</div>`
+    ? `<div class="tc-pic${c.tall ? " tall" : ""}">${tplImgs(c, c.tall ? ps.slice(0, 3) : ps.slice(0, 1), "")}${tplNoPic(c, true)}${c.tag ? `<span class="tc-tag">${esc(c.tag)}</span>` : ""}</div>`
     : `<div class="tc-pic txt"><small>글 카드 · 그림 없음</small>${[...(c.keep || []), ...(c.follow || [])].slice(0, 2).map(x => `<p>${esc(human(String(x)).slice(0, 40))}</p>`).join("")}${c.tag ? `<span class="tc-tag">${esc(c.tag)}</span>` : ""}</div>`;
   const chips = Object.keys(L).map(k => `<span class="tc-ly${dim && k !== "script" ? " dim" : ""}">${esc(tplLayer(k).short || k)}</span>`).join("") || (c.thumb || c.etc ? `<span class="tc-ly">그 밖</span>` : "");
   return `<a class="tcard${def ? " def" : ""}" href="${esc(tplHash(r, { s: c.id }))}" aria-label="${esc(c.name)} 자세히 보기">${pic}
@@ -89,6 +98,7 @@ function tplCard(c, r, def){
 
 /* 창고 화면 */
 function renderTpl(r){
+  if (!r.s || !r.w || (TU && TU.id !== r.s)) TU = null;   // 자세히 창을 닫거나 다른 템플릿을 열면 바로 쓰기 고르기도 닫는다
   const w = r.w, b = w && brandOf(w.bid), wk = w && workOf(w.bid, w.key);
   const bar = w ? `<div class="tpl-ctx"><span>쓰는 곳 <b>${esc(b ? b.name : w.bid)}</b>${wk ? ` · 「${esc(wk.title)}」 편` : ""} · ${chIc(w.ch)} <b>${esc(chShort(w.ch))}</b></span><a class="btn" href="${esc(wHash(w.bid, w.key))}" data-tplback="${esc([w.key, w.ch].join("|"))}">← 편으로 돌아가기</a></div>` : "";
   if (!TPL) return `${bar}<section class="card"><p class="empty">템플릿 목록이 아직 앱에 안 왔어요 · 맥이 올리면 여기 떠요.<br><button type="button" class="btn" data-go="tpl" style="margin-top:12px">다시 보기</button></p></section>`;
@@ -137,16 +147,70 @@ function tplDetail(r){
       ? `<li><b>${esc(l.name)}</b>${(L[l.id].subs || []).length ? ` <small class="muted">${esc((L[l.id].subs || []).map(s => ((l.subs || []).find(x => x.id === s) || {}).name || s).join(" · "))}</small>` : ""}<span>${esc(L[l.id].say)}</span></li>`
       : `<li class="no"><b>${esc(l.name)}</b><span>이 템플릿엔 없어요</span></li>`).join("")}</ul></div>`;
   const borrow = (c.borrow || []).length ? `<div class="td-sec"><h4>구간별로 빌려 쓸 것</h4><ul>${c.borrow.map(x => `<li><b>${esc(x.part || "")}</b> ${esc(human(String(x.what || x)))}</li>`).join("")}</ul></div>` : "";
-  const pics = tplPics(c).length ? `<div class="td-pics${c.tall ? " tall" : ""}">${tplPics(c).map(u => `<img src="${esc(u)}" alt="${esc(c.name)} 장면" ${TPL_IMGERR}>`).join("")}</div>` : `<div class="td-pics txt"><p class="small muted">그림이 없는 템플릿이에요 — 아래 꼭 지킬 숫자와 따라 할 것을 보고 골라요.</p></div>`;
-  const act = w ? `<button type="button" class="btn primary" data-tpluse="${esc(c.id)}">▶ 이 편 ${esc(sh)}에 바로 쓰기</button>${def ? `<span class="pill me">📌 ${esc(sh)} 기본</span>` : `<button type="button" class="btn" data-tpldef="${esc(c.id)}">📌 ${esc(sh)} 기본값으로</button>`}`
+  const pics = tplPics(c).length ? `<div class="td-pics${c.tall ? " tall" : ""}">${tplImgs(c, tplPics(c), c.name + " 장면")}${tplNoPic(c, false)}</div>` : `<div class="td-pics txt"><p class="small muted">그림이 없는 템플릿이에요 — 아래 꼭 지킬 숫자와 따라 할 것을 보고 골라요.</p></div>`;
+  const act = w ? `<button type="button" class="btn primary" ${tplUseOpts(r, c) ? `data-tpluo="${esc(c.id)}" aria-expanded="${!!(TU && TU.id === c.id)}"` : `data-tpluse="${esc(c.id)}"`}>▶ 이 편 ${esc(sh)}에 바로 쓰기</button>${def ? `<span class="pill me">📌 ${esc(sh)} 기본</span>` : `<button type="button" class="btn" data-tpldef="${esc(c.id)}">📌 ${esc(sh)} 기본값으로</button>`}`
     : `<p class="small muted">편 화면의 SNS 칸에서 「🧩 창고에서 고르기」로 들어오면 그 편에 바로 쓸 수 있어요.</p>`;
   return `<div class="tpl-dlg" role="dialog" aria-modal="true" aria-labelledby="td-nm"><a class="tpl-shade" href="${esc(close)}" aria-label="닫기" tabindex="-1"></a><div class="tpl-box">
     <a class="btn td-x" href="${esc(close)}" aria-label="닫기">✕</a>
     <div class="td-top">${pics}<div class="td-info"><h2 id="td-nm">${esc(c.name)}</h2><p class="small muted">${esc(c.byName || c.ref || "참고 채널")}${c.tag ? " · " + esc(c.tag) : ""}${c.set ? (c.parts ? ` · 세트 ${c.parts}장` : " · 세트") : ""}${(c.media || []).length ? " · " + esc(c.media.join(" · ")) : ""}</p>
-      <p class="td-intro">${esc(c.intro)}</p><div class="btns">${act}${tplLearn(c)}${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">원본 보기 ↗</a>` : ""}</div>
+      <p class="td-intro">${esc(c.intro)}</p><div class="btns">${act}${tplLearn(c)}${c.url ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">원본 보기 ↗</a>` : ""}</div>${w && TU && TU.id === c.id && tplUseOpts(r, c) ? tplUseBox(r, c) : ""}
       ${c.fits ? `<p class="small td-fits"><b>언제 쓰나</b> ${esc(human(c.fits))}</p>` : ""}</div></div>
     ${layers}<div class="td-cols" data-learnpick data-learntitle="${esc(c.name)}">${fl}<div>${list("꼭 지킬 숫자", c.keep, "keep")}${list("따라 하지 않을 것", c.avoid)}${c.careful ? `<div class="td-sec"><h4>조심할 것</h4><p class="small">${esc(human(c.careful))}</p></div>` : ""}</div><div>${adapt}${borrow}</div></div>
   </div></div>`;
+}
+
+/* ▶ 바로 쓰기 고르기 — 영상이면 ① 구간(선택) ② 이 템플릿에서 쓸 몫(🧩 대본+연출 모두 / 📝 대본만 · 대본 층이 없으면 🎬 연출만) ③ 🎬 다른 연출 템플릿 추가를 💡 추천과 왜 와 함께 고르고
+   문안만 채운다 — 보내기는 동욱 (2026-12-25 동욱 「구간별 탬플릿은 대본 연출 모두 대본만 , 연출템플릿추가 … 추천 … 모든앱에 적용해」 · 기획 앱 구간 창과 같은 말).
+   글 채널 · 블로그 · 카드뉴스 · 썸네일처럼 영상이 아닌 템플릿은 예전처럼 누르면 바로 채운다. */
+let TU = null;   // { id, part, use: both|script|story, story: 더할 연출 템플릿 id }
+const TU_PARTS = ["훅", "본론", "사례", "정리", "마무리"];
+const tplVideo = c => (c.media || []).some(m => m === "쇼츠·릴스" || m === "가로 영상");
+const tplStoryLys = c => Object.keys(c.layers || {}).filter(k => k !== "script");
+const tplUseOpts = (r, c) => !!(r.w && c && !tplText(r.w.ch) && tplVideo(c) && Object.keys(c.layers || {}).length);
+const tplLyNames = ks => ks.map(k => tplLayer(k).name).join(" · ");
+function tplStoryCands(r, c){   // 연출 몫이 있는 다른 영상 템플릿 — 같은 영상 유형 › 이 채널이 만든 것 › 이 SNS 에 맞는 매체 순
+  const w = r.w, fit = tplFit(w.ch), vt = tplVtOf(c);
+  return tplCards().filter(x => x.id !== c.id && tplVideo(x) && tplStoryLys(x).length)
+    .map((x, i) => ({ x, i, s: (vt !== "-" && tplVtOf(x) === vt ? 4 : 0) + (tplMine(x, w.bid) ? 2 : 0) + (fit.includes(x) ? 1 : 0) })).sort((a, b) => b.s - a.s || a.i - b.i).map(a => a.x);
+}
+function tplStoryWhy(r, c, x){
+  const g = tplVts().find(v => v.id === tplVtOf(x));
+  return [g && tplVtOf(x) === tplVtOf(c) ? `같은 영상 유형(${g.name})` : "", tplMine(x, r.w.bid) ? "내 채널이 만든 것" : "", tplFit(r.w.ch).includes(x) ? `${chShort(r.w.ch)}에 맞는 매체` : "", `연출 층: ${tplLyNames(tplStoryLys(x))}`].filter(Boolean).join(" · ");
+}
+function tplUseRec(r, c){
+  const sc = !!(c.layers || {}).script, sl = tplStoryLys(c).length, x = tplStoryCands(r, c)[0];
+  if (sc && sl) return { use: "both", story: "", why: "이 템플릿에 대본과 연출이 다 있어요 — 한 원본으로 맞추면 말과 화면이 어긋나지 않아요." };
+  if (sc) return { use: "script", story: x ? x.id : "", why: x ? `이 템플릿은 대본 층만 있어요 — 연출은 「${x.name}」에서 더해요 (${tplStoryWhy(r, c, x)}).` : "이 템플릿은 대본 층만 있어요 — 더할 연출 템플릿이 창고에 아직 없어 연출은 지금 하던 대로예요." };
+  return { use: "story", story: "", why: "이 템플릿엔 대본 층이 없어요 — 🎬 연출만 가져오고 대본은 이 편 대본 그대로예요." };
+}
+function tplUseBox(r, c){
+  const t = TU, sc = !!(c.layers || {}).script, sl = tplStoryLys(c), rec = tplUseRec(r, c), xs = tplStoryCands(r, c), sx = t.story && tplById(t.story);
+  const chip = (k, v, label, on) => `<button type="button" class="chip" aria-pressed="${on}" data-tu="${k}" data-v="${esc(v)}">${esc(label)}</button>`;
+  const parts = [...new Set([...(c.borrow || []).map(b => String(b.part || "").trim()).filter(Boolean), ...TU_PARTS])];
+  const bor = t.part && (c.borrow || []).find(b => b.part === t.part);
+  const uses = sc && sl.length ? chip("use", "both", "🧩 대본+연출 모두", t.use === "both") + chip("use", "script", "📝 대본만", t.use === "script")
+    : `<p class="small muted">${sc ? "📝 이 템플릿은 대본 층만 있어요 — 대본만 가져와요." : `🎬 이 템플릿엔 대본 층이 없어요 — 연출(${esc(tplLyNames(sl))})만 가져오고 대본은 이 편 대본 그대로예요.`}</p>`;
+  const same = t.use === rec.use && (t.story || "") === rec.story;
+  const story = t.use === "story" ? "" : `<h4>③ 🎬 연출 템플릿 추가 <small class="muted">(선택 · 다른 원본도 돼요)</small></h4>${xs.length
+    ? `<select data-tus aria-label="더할 연출 템플릿"><option value="">더하지 않음${t.use === "both" ? " — 위 템플릿 연출 그대로" : ""}</option>${xs.map((x, i) => `<option value="${esc(x.id)}"${x.id === t.story ? " selected" : ""}>${i === 0 ? "💡 " : ""}${esc(x.name)}</option>`).join("")}</select>${sx ? `<p class="small muted">왜: ${esc(tplStoryWhy(r, c, sx))}</p>` : ""}`
+    : `<p class="small muted">창고에 더할 연출 템플릿이 아직 없어요.</p>`}`;
+  const say = `채울 문안: ${t.part ? `「${t.part}」 구간에 ` : "영상 전체에 "}「${c.name}」${t.use === "script" ? " 📝 대본만" : t.use === "story" ? " 🎬 연출만" : " 대본+연출"}${sx ? ` + 🎬 「${sx.name}」 연출` : ""}`;
+  return `<div class="td-use" id="td-use" role="group" aria-label="바로 쓰기 고르기">
+    <p class="td-rec"><b>💡 추천</b> ${esc(rec.use === "both" ? "🧩 대본+연출 모두" : rec.use === "script" ? "📝 대본만" : "🎬 연출만")}${rec.story ? ` + 🎬 「${esc((tplById(rec.story) || {}).name || "")}」` : ""}<small>왜: ${esc(rec.why)}</small>${same ? "" : `<button type="button" class="btn" data-tu="rec" data-v="">💡 추천대로</button>`}</p>
+    <h4>① 영상 구간 <small class="muted">(선택 — 안 고르면 영상 전체)</small></h4><div class="chips">${chip("part", "", "영상 전체", !t.part)}${parts.map(p => chip("part", p, p, t.part === p)).join("")}</div>${bor ? `<p class="small muted">이 템플릿이 「${esc(bor.part)}」에 빌려 주는 것: ${esc(human(String(bor.what || "")))}</p>` : ""}
+    <h4>② 이 템플릿에서 쓸 몫</h4><div class="chips">${uses}</div>${story}
+    <p class="small td-say">${esc(say)}</p>
+    <div class="btns"><button type="button" class="btn primary" data-tpluse="${esc(c.id)}">✍️ 같이 하기 칸에 문안 채우기</button><button type="button" class="btn" data-tu="close" data-v="">닫기</button></div>
+    <p class="small muted">보내지 않아요 — 편 화면의 같이 하기 칸에 글만 채워요. 보내기는 직접 눌러요.</p></div>`;
+}
+function tplUsePaint(){ const el = document.getElementById("td-use"), r = route(), c = TU && tplById(TU.id); if (el && c && r.w) el.outerHTML = tplUseBox(r, c); else safeRender(); }
+function tplUseSay(c, o){   // ② ③ 고른 것을 문안 한 덩이로 — 대본 층이 없는 템플릿에는 대본을 약속하지 않는다
+  const bor = o.part && (c.borrow || []).find(b => b.part === o.part), sx = o.story && tplById(o.story);
+  const part = o.part ? ` 대상 구간: 「${o.part}」만 — 다른 구간은 지금 그대로 둬.${bor ? ` 이 구간에 빌려 쓸 것: ${human(String(bor.what || ""))}.` : ""}` : "";
+  const what = o.use === "script" ? " 이 템플릿에서는 📝 대본 흐름만 가져와 — 이 템플릿의 연출은 가져오지 마."
+    : o.use === "story" ? ` 이 템플릿에는 대본 층이 없으니 🎬 연출(${tplLyNames(tplStoryLys(c))})만 가져와 — 대본은 이 편 대본 그대로 둬.`
+    : ` 이 템플릿에서 대본과 연출(${tplLyNames(Object.keys(c.layers || {}))})을 모두 가져와.`;
+  return part + what + (sx ? ` 🎬 연출은 템플릿 창고의 「${sx.name}」 템플릿(${tplLyNames(tplStoryLys(sx))})에서 더해${o.use === "both" ? " — 위 템플릿 연출과 겹치면 이쪽이 먼저" : ""}.` : "");
 }
 
 /* 쓰기 — 같이 하기 칸에 말을 채우고 그 편으로 (보내기는 동욱) */
@@ -155,16 +219,25 @@ function tplUse(r, id){
   const b = brandOf(w.bid), wk = workOf(w.bid, w.key); if (!b || !wk) { toast("그 편을 못 찾았어요."); return; }
   const how = (bset(w.bid).how || {})[w.ch] || "auto", make = chOf(w.ch).make || "올릴 것";
   const howT = how === "auto" ? "Brainy가 알아서 — 맞는 도구가 없으면 도구를 더 붙여도 돼(붙이기 전에 한 줄로 알려 줘)" : `${howName(how)}로`;
-  const ly = Object.keys(c.layers || {}).map(k => tplLayer(k).name).join(" · ");
-  const text = `「${wk.title}」 편 ${w.ch} 결과물(${make})을 템플릿 창고의 「${c.name}」 템플릿대로 만들어 줘.${ly ? ` 이 템플릿에서 가져올 층: ${ly}.` : ""} 만드는 방법: ${howT}. 템플릿 카드의 따라 할 것 · 매체마다 바꾸는 법(${chShort(w.ch)}) · 꼭 지킬 숫자를 지키고, 다 만들면 이 편 폴더에 남겨 줘. 보고에 쓴 도구 · 스킬도 적어 줘.`;
+  const ly = Object.keys(c.layers || {}).map(k => tplLayer(k).name).join(" · "), o = TU && TU.id === c.id && tplUseOpts(r, c) ? TU : null;
+  const text = `「${wk.title}」 편 ${w.ch} 결과물(${make})을 템플릿 창고의 「${c.name}」 템플릿대로 만들어 줘.${o ? tplUseSay(c, o) : ly ? ` 이 템플릿에서 가져올 층: ${ly}.` : ""} 만드는 방법: ${howT}. 템플릿 카드의 따라 할 것 · 매체마다 바꾸는 법(${chShort(w.ch)}) · 꼭 지킬 숫자를 지키고, 다 만들면 이 편 폴더에 남겨 줘. 보고에 쓴 도구 · 스킬도 적어 줘.`;
+  TU = null;
   talkFillNext = { id: talkId(w.bid, w.key), text, to: b.team ? "team" : "brainy" };
   SEL.chv[w.key] = w.ch;
   location.hash = wHash(w.bid, w.key).slice(1);
 }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-tgm],[data-tgv],[data-tpluse],[data-tpldef],[data-tplback]"); if (!t) return;
+  const t = e.target.closest("[data-tgm],[data-tgv],[data-tpluse],[data-tpluo],[data-tu],[data-tpldef],[data-tplback]"); if (!t) return;
   const d = t.dataset, r = route();
+  if (d.tpluo) { const c = tplById(d.tpluo); if (TU && TU.id === d.tpluo) TU = null; else if (c && r.w) { const rc = tplUseRec(r, c); TU = { id: c.id, part: "", use: rc.use, story: rc.story }; }
+    safeRender(); const u = document.getElementById("td-use"); if (u) u.scrollIntoView({ block: "nearest" }); return; }
+  if (d.tu && TU) { const c = tplById(TU.id);
+    if (d.tu === "close") { TU = null; safeRender(); return; }
+    if (d.tu === "rec" && c) { const rc = tplUseRec(r, c); TU.use = rc.use; TU.story = rc.story; }
+    if (d.tu === "part") TU.part = d.v;
+    if (d.tu === "use") TU.use = d.v === "script" ? "script" : "both";
+    tplUsePaint(); return; }
   if ("tgm" in d) { TG.m = d.tgm; safeRender(); return; }
   if ("tgv" in d) { TG.vt = d.tgv; safeRender(); return; }
   if (d.tpluse) return tplUse(r, d.tpluse);
@@ -172,12 +245,13 @@ document.addEventListener("click", e => {
   if (d.tplback) { const [key, ...ch] = d.tplback.split("|"); SEL.chv[key] = ch.join("|"); }   // 돌아가면 그 SNS 칸이 열린 채로
 });
 document.addEventListener("input", e => { const q = e.target.closest("[data-tgq]"); if (!q) return; TG.q = q.value; tplPaintList(); });
-document.addEventListener("change", e => { const s = e.target.closest("[data-tgby]"); if (s) { TG.by = s.value; tplPaintList(); } });
+document.addEventListener("change", e => { const s = e.target.closest("[data-tgby]"); if (s) { TG.by = s.value; tplPaintList(); }
+  const u = e.target.closest("[data-tus]"); if (u && TU) { TU.story = u.value; tplUsePaint(); const n = document.querySelector("[data-tus]"); if (n) n.focus(); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && route().v === "tpl" && route().s) location.hash = tplHash(route(), { s: "" }).slice(1); });
-/* 찾기 · 만든 곳은 쓰는 중에도 바로 — 화면 전체를 다시 그리면 쓰던 칸을 잃으니 목록과 개수만 바꾼다 */
+/* 찾기 · 만든 곳은 쓰는 중에도 바로 — 화면 전체를 다시 그리면 쓰던 칸을 잃으니 목록 · 개수 · 🎬 영상 유형 칩 수 · 왼쪽 분류 수만 바꾼다
+   (2026-12-25 검수 — 찾은 뒤에도 유형 칩 수가 그대로였다) */
 function tplPaintList(){
-  const list = document.querySelector(".tpl-list"), n = document.querySelector(".tpl-n"); if (!list) return;
+  const list = document.querySelector(".tpl-list"); if (!list) return;
   const tmp = document.createElement("div"); tmp.innerHTML = renderTpl(route());
-  const fl = tmp.querySelector(".tpl-list"), fn = tmp.querySelector(".tpl-n");
-  if (fl) list.innerHTML = fl.innerHTML; if (n && fn) n.textContent = fn.textContent;
+  [".tpl-list", ".tpl-n", ".tpl-vt", ".tpl-side"].forEach(sel => { const a = document.querySelector(sel), b = tmp.querySelector(sel); if (a && b) a.innerHTML = b.innerHTML; });
 }
