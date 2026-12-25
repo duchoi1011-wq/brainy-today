@@ -146,8 +146,9 @@ for (const w of [1280, 390]) {
     await sleep(300);
     await ev(`(() => { const d = document.createElement("div"); d.style.height = "320px"; d.id = "__late"; document.getElementById("view").before(d); return 1; })()`);   // 위 칸이 늦게 와 밀리는 것 흉내
     await sleep(900);
-    const r = await ev(`(() => { const el = document.querySelector('#view [data-sk="${W}3"]'), hd = document.querySelector("header"), t = el.getBoundingClientRect().top;
-      return { y: scrollY, t: Math.round(t), hb: Math.round(hd.getBoundingClientRect().bottom), H: innerHeight, url: location.search + location.hash, hl: el.classList.contains("scjump") }; })()`);
+    const r = await ev(`(() => { const el = document.querySelector('#view [data-sk="${W}3"]'), hd = document.querySelector("header"), nv = document.querySelector("#view .sc-nav"), t = el.getBoundingClientRect().top;
+      return { y: scrollY, t: Math.round(t), hb: Math.round(Math.max(hd.getBoundingClientRect().bottom, nv ? nv.getBoundingClientRect().bottom + 8 : 0)), H: innerHeight, url: location.search + location.hash, hl: el.classList.contains("scjump"), n: document.querySelectorAll("#view .sc-card").length }; })()`);   // 2026-12-25 한 편씩 — 고르기 줄이 있으면 그 밑 · 카드는 한 편
+    ok(r.n === 1, "카드가 한 편이 아님 " + r.n);
     ok(r.y > 200, "내려가지 않음 y=" + r.y);
     ok(Math.abs(r.t - r.hb - 12) <= 8, `카드 머리가 머리말 바로 아래가 아님 top=${r.t} header=${r.hb}`);
     ok(r.url === "?b=t1#script", "주소에서 sc 가 안 빠짐: " + r.url);

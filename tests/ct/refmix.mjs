@@ -155,18 +155,21 @@ for (const w of [1280, 390]) {
     await ev(`document.querySelector('#rmx-topic [data-sk="R2"] [data-act=scgo]').click(); true`);
     await waitFor(`location.hash === "#script" && document.querySelector('#view [data-sk="R2"]')`, 5000, "대본 칸으로");
     await sleep(700);
-    const at = await ev(`(() => { const el = document.querySelector('#view [data-sk="R2"]'), hd = document.querySelector("header"), t = el.getBoundingClientRect().top, hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
-      return { d: Math.round(t - hb), lit: el.classList.contains("scjump"), card: el.matches("section.card") }; })()`);
-    ok(at.card && at.d >= 0 && at.d < 60, "대본 카드 자리: " + JSON.stringify(at));
+    const at = await ev(`(() => { const el = document.querySelector('#view [data-sk="R2"]'), hd = document.querySelector("header"), nv = document.querySelector("#view .sc-nav"), t = el.getBoundingClientRect().top,
+        hb = Math.max(hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0, nv ? nv.getBoundingClientRect().bottom : 0);   /* 한 편씩 고르기 줄(2026-12-25)이 있으면 그 밑 */
+      return { d: Math.round(t - hb), lit: el.classList.contains("scjump"), card: el.matches("section.card"), n: document.querySelectorAll("#view .sc-card").length }; })()`);
+    ok(at.card && at.n === 1 && at.d >= 0 && at.d < 60, "대본 카드 자리: " + JSON.stringify(at));
     await ev(`history.back(); true`); await sleep(500);
     ok(await ev(`location.hash === "#refpage"`), "뒤로가 참고 페이지로 안 감: " + await ev(`location.hash`));
     noErrors();
   });
   await test(`${w} 3 대본 카드 — 「📌 참고 페이지에서 보기」 → 그 대본 주제 레퍼런스`, async () => {
     await open("/content-plan/index.html?b=t1#script", w);
-    await waitFor(`document.querySelector('#view [data-sk="R5"]')`, 10000, "대본 카드");
-    const has = await ev(`["R1","R2","R3","R4","R5"].map(k => !!document.querySelector('#view [data-sk="' + k + '"] [data-act=scgo][data-to=refpage]'))`);
+    await waitFor(`document.querySelector('#view .sc-card') && (document.querySelector('.sc-nav .sc-cnt') || {}).textContent === '1/5'`, 10000, "대본 카드 · 고르기 5편");   /* 2026-12-25 한 편씩 — 카드는 고른 한 편만, 하나씩 골라 본다 */
+    const has = [];
+    for (const k of ["R1", "R2", "R3", "R4", "R5"]) { await ev(`scSelect("${k}"); true`); await sleep(80); has.push(await ev(`!!document.querySelector('#view .sc-card[data-sk="${k}"] [data-act=scgo][data-to=refpage]')`)); }
     ok(has.join() === "true,true,false,false,false", "단추 있는 카드: " + has);
+    await ev(`scSelect("R2"); true`); await sleep(80);
     await ev(`document.querySelector('#view [data-sk="R2"] [data-act=scgo]').click(); true`);
     await waitFor(`location.hash === "#refpage" && document.querySelector('#rmx-topic [data-sk="R2"]')`, 5000, "참고 페이지로");
     await sleep(700);
@@ -202,9 +205,11 @@ for (const w of [1280, 390]) {
     ok(/질문/.test(cm.t) && /“<img src=x onerror=window.__xss=1>이거 진짜 되나요\?”/.test(cm.t) && /공감/.test(cm.t) && cm.a.length === 1 && /^https:/.test(cm.a[0]), "댓글: " + JSON.stringify(cm));
     await ev(`render(); true`); await sleep(200);
     ok(await ev(`${D}.open && ${D}.querySelector("details.swin").open`), "다시 그리니 접힘");
+    await ev(`scSelect("R3"); true`); await sleep(120);   /* 한 편씩 — 고른 대본만 그려진다 */
     const D3 = `document.querySelector('#view [data-sk="R3"] details.swhy')`;
     const r3 = await ev(`(() => { const d = ${D3}; d.open = true; return { s: d.querySelector("summary").textContent, b: d.querySelector(".swb").innerText }; })()`);
     ok(/키워드 「흐름만 있는 키워드」/.test(r3.s) && !/아직 기록 없음/.test(r3.s) && !/만들 때 적은 기록|나중에 자료와 대조/.test(r3.b) && !/기록 없음/.test(r3.b), "v 없는 흐름만 있는 why: " + r3.s + " / " + r3.b);
+    await ev(`scSelect("R5"); true`); await sleep(120);
     const r5 = await ev(`document.querySelector('#view [data-sk="R5"] details.swhy summary').textContent`);
     ok(/아직 기록 없음/.test(r5), "why 없는 대본: " + r5);
     await safeAll();

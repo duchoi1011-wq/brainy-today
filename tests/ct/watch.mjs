@@ -472,12 +472,14 @@ await test("390 9 컨펌 전/후 탭 — 📝 대본 · 일반 대본 칸 · 그
   await waitFor(ready + ` && document.querySelector("#view .sc-tabs")`, 10000, "대본 칸 탭");
   tabs = await ev(`[...document.querySelectorAll("#view .sc-tabs button")].map(b => b.textContent.trim() + (b.classList.contains("on") ? "*" : ""))`);
   ok(tabs.join("|") === "⏳ 컨펌 전 · 3*|✅ 컨펌 후 · 2", "대본 칸 탭 " + tabs.join("|"));
-  let ks = await ev(`[...document.querySelectorAll("#view [data-sk]")].map(s => s.dataset.sk)`);
-  ok(ks.includes("W-1") && !ks.includes("K-1") && !ks.includes("D-1"), "컨펌 전 카드만 " + ks.join());
+  /* 2026-12-25 한 편씩 — 카드는 고른 한 편, 이 탭에 속한 대본은 고르기 목록으로 본다 */
+  const pickOf = () => ev(`scShown(part("script"), ui.scT === "post").map(y => y.id)`);
+  let ks = await ev(`[...document.querySelectorAll("#view .sc-card")].map(s => s.dataset.sk)`), ps = await pickOf();
+  ok(ks.length === 1 && ps.includes("W-1") && !ps.includes("K-1") && !ps.includes("D-1"), "컨펌 전 카드만 " + ks.join() + " · 고르기 " + ps.join());
   await click(`document.querySelector('#view .sc-tabs [data-v="post"]')`);
   await waitFor(`[...document.querySelectorAll("#view [data-sk]")].some(s => s.dataset.sk === "K-1")`, 3000, "컨펌 후 카드");
-  ks = await ev(`[...document.querySelectorAll("#view [data-sk]")].map(s => s.dataset.sk)`);
-  ok(!ks.includes("W-1") && ks.includes("D-1"), "컨펌 후 카드만 " + ks.join());
+  ks = await ev(`[...document.querySelectorAll("#view .sc-card")].map(s => s.dataset.sk)`); ps = await pickOf();
+  ok(ks.length === 1 && !ps.includes("W-1") && ps.includes("K-1") && ps.includes("D-1"), "컨펌 후 카드만 " + ks.join() + " · 고르기 " + ps.join());
   await click(`document.querySelector('#view .sc-tabs [data-v="pre"]')`);
   await waitFor(`!document.querySelector('#view [data-sk="K-1"]')`, 3000, "컨펌 전으로");
   // 레퍼런스 보기 → 컨펌한 대본의 📝 대본 보기 → 컨펌 후 탭

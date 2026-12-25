@@ -145,6 +145,7 @@ for (const w of [1280, 390]) {
     ok(r.imgs === 0 && !r.xss && r.links.length === 2, "이스케이프 · 링크");
     await ev(`render(); true`); await sleep(200);
     ok((await ev(READ(D))).open, "다시 그리니 접힘");
+    await ev(`scSelect(${JSON.stringify(W + "2")}); true`); await sleep(150);   // 2026-12-25 한 편씩 — 둘째 대본을 골라 본다
     const r2 = await ev(READ(`document.querySelector('#view [data-sk="${W}2"] details.swhy')`));
     ok(r2 && /아직 기록 없음/.test(r2.sum), "why 없는 카드");
     ok((await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`)), "가로 넘침");
