@@ -289,12 +289,19 @@
     }).join("") + "</ul>";
     return h + '<p class="small muted">' + esc(G.foot) + "</p></section>";
   }
+  function abilHealthHtml(C, now) {
+    if (!S.abCatRead && !S.abCatErr) return "";
+    var health=ABIL.healthNote(C,now);
+    return '<section id="abil-health" class="abil-g" aria-label="자동화 자체 점검"><h3 class="abil-h3">자동화 자체 점검</h3><p class="small ' +
+      (health.warn ? 'warn-t' : 'muted') + '">' + esc(health.head) + '</p>' +
+      health.lines.map(function(t){ return '<p class="small muted">'+esc(t)+'</p>'; }).join("") + '</section>';
+  }
   function abilCandView(C, mg, now) {
     var n = ABIL.candCounts(mg);
     var h = '<p class="small muted abil-what">새로 만들 스킬 · 에이전트나 기존 것의 조합을 <b>후보로 적어 두고</b> 검토 · 보류 · 승인 · 차단을 기록해요. 「승인」으로 바꿔도 만들거나 설치하지 않아요 — 실제 만들기는 안전 시험을 거치는 다음 단계예요.</p>';
     if (S.abForm) h += abilFormHtml(C);
     else h += '<div class="row"><button type="button" class="btn primary abil-btn" data-act="abilfnew" data-v="skill">＋ 후보 등록</button><button type="button" class="btn abil-btn" data-act="abilfnew" data-v="combo">＋ 조합 후보</button></div>';
-    h += abilMsgAt("cands") + abilGuardHtml(C, now) + '<h3 class="abil-h3 abil-mine">내가 적은 후보 <span class="num">' + n.all + "</span></h3>";
+    h += abilMsgAt("cands") + abilHealthHtml(C, now) + abilGuardHtml(C, now) + '<h3 class="abil-h3 abil-mine">내가 적은 후보 <span class="num">' + n.all + "</span></h3>";
     if (!mg.cands.length) return h + '<p class="ops-none">' + (S.abMgReady ? "아직 등록한 후보가 없어요." : "내 관리 기록을 읽는 중이에요…") + "</p>";
     h += '<p class="small muted ops-n" role="status">후보 ' + n.all + "개 · " + ABIL.CAND_ST.filter(function (s) { return n[s]; }).map(function (s) { return ABIL.ST[s].label + " " + n[s]; }).join(" · ") + "</p>";
     return h + '<ul class="abil-cands">' + mg.cands.map(function (c) { return abilCandRow(c, C); }).join("") + "</ul>";

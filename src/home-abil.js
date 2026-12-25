@@ -104,7 +104,7 @@
     changes.forEach(function (c) { if (c.op === "add") added[keyOf(c.k, c.n) + "@" + c.s] = true; });
     items.forEach(function (it) { it.fresh = !!added[it.key + "@" + it.src]; });
     return {
-      ok: true, why: "", updatedAt: ms(raw.updatedAt), sig: str(raw.sig, 20), items: items, counts: counts, dropped: dropped, skipped: skipped, week: weekNorm(raw.eccWeek), guard: guardNorm(raw.guard),
+      ok: true, why: "", updatedAt: ms(raw.updatedAt), sig: str(raw.sig, 20), items: items, counts: counts, dropped: dropped, skipped: skipped, week: weekNorm(raw.eccWeek), guard: guardNorm(raw.guard), health: healthNorm(raw.health),
       ecc: ecc && typeof ecc === "object" ? { rev: /^[0-9a-f]{8}$/.test(ecc.rev || "") ? ecc.rev : "", ver: /^[0-9A-Za-z.-]{1,20}$/.test(ecc.ver || "") ? ecc.ver : "" } : null,
       missing: (Array.isArray(raw.missing) ? raw.missing : []).filter(function (s) { return own(SRC, s); }),
       changes: changes, changeMore: typeof raw.changeMore === "number" && raw.changeMore > 0 ? Math.floor(raw.changeMore) : 0
@@ -160,6 +160,46 @@
   var G_MISS = { none: "맥에 격리 기록 파일이 없어요", old: "맥의 격리 기록이 오래됐어요", bad: "맥의 격리 기록 모양이 약속과 달라요", read: "맥이 격리 기록을 읽지 못했어요" };
   var G_N = ["pending", "blocked", "reviewed", "rollbacks"], G_ID = /^[a-f0-9]{8,16}$/, G_MAX = 10, G_OLD = 3 * 86400000;   /* 하루 한 번 올라온다 — 사흘 넘게 그대로면 지금 상태로 보이지 않는다 */
   function gWord(map, v) { return typeof v === "string" && own(map, v); }
+  /* 실제 관찰과 주간 임시 시험을 구분한다. 상태를 모르면 성공으로 표시하지 않는다. */
+  var HWHY = { stop:"중단 설정", pins:"검토한 실행판과 다름", missing:"운영 기록 누락", beat:"진행기 신호가 2시간 넘게 없음",
+    box:"격리 미확인", review:"검수 중단", budget:"호출 또는 생성 한도 초과", settle:"이전 결산 누락 또는 실패", publish:"목록 게시 미확인",
+    ecc:"공개판 확인 지연 또는 실패", test:"모의시험 미실행 또는 실패", slow:"처리 비용 증가", reset:"집계 초기화",
+    pending:"보류 건 있음", lost:"처리하지 못한 신호", error:"실행 오류", risk:"위험 검토 기록 확인" };
+  function healthNorm(x) {
+    if (!x || x.v !== 1 || !ms(x.at) || !Number.isSafeInteger(x.at) || typeof x.passed !== "boolean" ||
+        !Number.isSafeInteger(x.tested) || x.tested < 0 || x.tested > x.at || cnt(x.bases) < 0 || cnt(x.trialMs) < 0 ||
+        !Array.isArray(x.issues) || x.issues.length > 17 || !x.issues.every(function(k){return gWord(HWHY,k);})) return null;
+    if (x.passed && (!x.tested || x.at - x.tested > 8*86400000 || !x.trialMs || x.issues.indexOf("test") !== -1)) return null;
+    var delta = null;
+    if (x.delta !== null) {
+      if (!x.delta || typeof x.delta !== "object") return null;
+      delta = {};
+      var keys = ["observed","made","reviewed","rollbacks","errors","ai","ms","scans"];
+      for (var i=0; i<keys.length; i++) {
+        var k = keys[i], n = x.delta[k];
+        if (!Number.isSafeInteger(n) || n < 0 || n > 1000000000) return null;
+        delta[k] = n;
+      }
+    }
+    return {at:x.at, tested:x.tested, passed:x.passed, trialMs:x.trialMs, bases:x.bases, delta:delta, issues:x.issues.slice()};
+  }
+  function healthNote(cat,now) {
+    var x = cat && cat.health;
+    if (!x || now < x.at || now-x.at > 36*3600000) return {warn:true, head:"최근 점검 기록을 확인할 수 없어요.", lines:[]};
+    var d = x.delta, issues=x.issues.slice(), lines=[];
+    if ((!x.passed || now-x.tested>8*86400000) && issues.indexOf("test")<0) issues.push("test");
+    if (d && d.ai && issues.indexOf("budget")<0) issues.push("budget");
+    if (d && d.errors && issues.indexOf("error")<0) issues.push("error");
+    if (issues.indexOf("test")<0) lines.push("주간 모의시험 13건 통과 · "+day(x.tested)+" · "+(x.trialMs/1000).toFixed(2)+"초");
+    if (!x.bases) lines.push("검증 기준판이 없어 실제 재조합은 대기 중이에요.");
+    if (d) {
+      lines.push("최근 7일 실제 기록 · 신호 "+d.observed+" · 생성 "+d.made+" · 검수 "+d.reviewed+" · 회수 "+d.rollbacks+" · 오류 "+d.errors);
+      lines.push("목록 검사 "+d.scans+"회 · 초안 준비 "+d.ms+"ms · 추가 AI "+d.ai+"회");
+      if (!d.made) lines.push("실제로 만든 후보가 없어 검수 효과는 아직 알 수 없어요.");
+    } else lines.push("일주일 전 기록과 비교할 수 있을 때 실제 7일 집계를 표시해요.");
+    return {warn:!!issues.length, head:day(x.at)+" 점검 · "+(issues.length ? issues.map(function(k){return HWHY[k];}).join(" · ") : "이상 신호 없음"), lines:lines};
+  }
+
   function guardNorm(d) {
     if (!d || typeof d !== "object" || d.v !== 1) return null;   /* 맥이 싣지 않음(옛 수집기) · 모르는 판 */
     var o = { at: ms(d.at), state: "unknown", miss: "", n: null, items: [] };
@@ -489,7 +529,7 @@
     catNorm: catNorm, mgNorm: mgNorm, mgNewer: mgNewer, itemOf: itemOf, defSt: defSt, defWhy: defWhy, tagOf: tagOf, view: view, recoWhyNot: recoWhyNot, stNote: stNote, recommend: recommend,
     fNorm: fNorm, filter: filter, facet: facet, fOn: fOn, apply: apply, ago: ago, day: day, changeText: changeText, logText: logText,
     srcLine: srcLine, candCounts: candCounts, howTo: howTo, newId: newId, WEEK_FAIL: WEEK_FAIL, weekNorm: weekNorm, weekNote: weekNote,
-    G_MISS: G_MISS, guardNorm: guardNorm, guardNote: guardNote, CAT_TTL: CAT_TTL, CAT_RETRY: CAT_RETRY, CAT_WAIT: CAT_WAIT, loadWhy: loadWhy
+    G_MISS: G_MISS, guardNorm: guardNorm, guardNote: guardNote, healthNote: healthNote, CAT_TTL: CAT_TTL, CAT_RETRY: CAT_RETRY, CAT_WAIT: CAT_WAIT, loadWhy: loadWhy
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.ABIL = api;

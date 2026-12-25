@@ -542,6 +542,18 @@ ta("17 맥 격리 현황 카드 — 후보·조합 탭 · 사람이 적는 후�
   ok(/\.abil-g \{[^}]*border: 1px dashed/.test(css) && /\.abil-g \{[^}]*min-width: 0/.test(css) && /\.abil-gl li \{[^}]*minmax\(0, 1fr\)/.test(css) && /\.abil-gw \{[^}]*overflow-wrap: anywhere/.test(css) && /\.abil-g p \{[^}]*overflow-wrap: anywhere/.test(css), "점선 칸 · 320 폭에서 줄바꿈되게(넘침 방지 — 실제 폭은 화면 시험 13 이 잼)");
 });
 
+t("18 자동화 점검 — 모의·실제 구분, 지연·오염·실패·비용", () => {
+  const info={v:1,at:NOW,tested:NOW-100,passed:true,trialMs:1763,bases:0,delta:null,issues:[]};
+  const view=(x,now=NOW)=>A.healthNote(A.catNorm({version:1,items:ROWS,health:{...info,...x}}),now);
+  const first=view({});
+  ok(!first.warn && /13건 통과/.test(first.lines[0]) && /대기/.test(first.lines[1]) && /일주일 전/.test(first.lines[2]), "첫 기준");
+  for (const x of [{at:NOW+1},{at:NOW-37*3600000,tested:NOW-37*3600000},{issues:["secret"]},{issues:["toString"]},{delta:{}},{passed:false},{issues:["beat"]},{trialMs:-1}])
+    ok(view(x).warn && !JSON.stringify(view(x)).includes("secret"),"잘못된 자료는 정상으로 보이지 않는다");
+  const delta={observed:3,made:1,reviewed:1,rollbacks:0,errors:0,ai:0,ms:42,scans:2};
+  ok(/초안 준비 42ms/.test(view({delta}).lines.join(" ")), "실제 운영");
+  ok(view({delta:{...delta,ai:1}}).warn,"추가 AI 확인");
+});
+
 (async () => {
   for (const [name, fn] of tests2) { try { await fn(); pass++; console.log("✓ " + name); } catch (e) { fail++; console.log("✗ " + name + "\n   " + e.message); } }
   console.log("\n" + (fail ? "✗ " + fail + "개 실패 · " : "") + "✓ " + pass + "개 통과");

@@ -49,7 +49,7 @@ const ROWS = [
 /* 꾸민 맥 격리 현황 — 번호 · 낱말만(이름 · 경로 · 원문 없음) */
 const GUARD = { v: 1, at: NOW - 2 * 3600000, state: "hold", pending: 3, blocked: 1, reviewed: 12, rollbacks: 2, extraAi: 0, items: [
   { id: "0a1b2c3d", kind: "skill", mode: "new", status: "pending", reason: "repeat" }, { id: "0a1b2c3d4e5f6071", kind: "agent", mode: "combine", status: "blocked", reason: "risk" }, { id: "ffffffff", kind: "skill", mode: "combine", status: "hold", reason: "quality" }] };
-const CAT = { version: 1, guard: GUARD, updatedAt: NOW - 2 * 3600000, sig: "abcdef012345", items: ROWS.concat([["<img src=x onerror=window.__pwn=1>", "skill", "ecc", "", "none", "", "", ""]]),
+const CAT = { version: 1, health:{v:1,at:NOW,tested:NOW-1000,passed:true,trialMs:1763,bases:0,delta:null,issues:["beat"]}, guard: GUARD, updatedAt: NOW - 2 * 3600000, sig: "abcdef012345", items: ROWS.concat([["<img src=x onerror=window.__pwn=1>", "skill", "ecc", "", "none", "", "", ""]]),
   counts: { common: { skill: 5, agent: 2, command: 1 }, pick: { skill: 3, agent: 0, command: 0 }, acct: { skill: 1, agent: 0, command: 0 }, ecc: { skill: 41, agent: 10, command: 10 } },
   sources: { ecc: { rev: "deadbeef", ver: "1.2.3" } }, skipped: { bad: 1, dup: 1, big: 0, out: 1 }, missing: [],
   changes: [{ at: NOW - 2 * 3600000, op: "add", k: "skill", n: "demo-seo-script", s: "common" }, { at: NOW - 2 * 3600000, op: "chg", k: "agent", n: "demo-code-reviewer", s: "common" }], changeMore: 0 };
@@ -521,6 +521,8 @@ await test(13, "맥 격리 현황 — 후보·조합 탭 · 상태 · 시각 · 
   try {
     await abil("/cand"); const n0 = await settle(), g0 = await gets();
     let t = await gt();
+    const health = await txt("#abil-health");
+    ok(/주간 모의시험 13건 통과/.test(health) && /진행기 신호/.test(health) && /실제 재조합은 대기/.test(health), "실제 지연과 모의 통과 구분");
     ok(/맥 격리 현황/.test(t) && /맥 자동 기록 · 보기만/.test(t) && (await txt(G + " .ops-pill")) === "보류" && !/확인 불가/.test(t), "제목 · 딱지 · 상태 " + t.slice(0, 120));
     ok(/기준/.test(await txt("#abil-gt")) && /2시간 전/.test(await txt("#abil-gt")), "기준 시각 " + await txt("#abil-gt"));
     ok(/검토 대기\s*3/.test(t) && /막힘\s*1/.test(t) && /검토함\s*12/.test(t) && /되돌림\s*2/.test(t) && /추가 AI 호출\s*0/.test(t), "수 " + t);
