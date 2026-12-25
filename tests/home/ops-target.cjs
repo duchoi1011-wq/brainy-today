@@ -123,5 +123,35 @@ t("5 쿼리 sc 는 URLSearchParams 규칙 — + 는 공백 · %2B 는 + · watch
   eq(T.parse(W("one%20two")), { b: "demo", sc: "one two" }, "watch/s %20 → 공백");
 });
 
+t("6 workHref — 서버 프로젝트가 비어도 새 필드로 · 엄격 검증 · 필드 없으면 기존 노트", () => {
+  const W = (b, sc) => H + "?b=" + b + (sc ? "&sc=" + encodeURIComponent(sc) : "") + "#script";
+  const E = { href: "/content-plan/?b=demo&sc=" + encodeURIComponent(KEY) + "#script", label: "콘텐츠 기획 · 대본 열기" };
+  eq(T.target(X({ workHref: W("demo", KEY) }), {}), E, "projs 빈 객체");
+  eq(T.target(X({ workHref: W("demo", KEY) }), null), E, "projs 없음");
+  eq(T.target(X({ workHref: W("demo", KEY) }), proj(note("재료", [SCRIPT("other", "zz")]))), E, "노트보다 새 필드 우선");
+  ["http://" + W("demo", KEY).slice(8), W("demo", KEY).replace("github.io", "evil.example"), W("demo", KEY).replace("/content-plan/", "/x/"),
+   W("demo", KEY).replace("#script", "#watch"), W("demo"), W("demo", KEY).replace("?b=demo", "?sc=k"), W("de mo", KEY), W("demo", KEY) + "&x=1".replace("&", ""),
+   H + "?b=demo&sc=a&x=1#script", "javascript:alert(1)", 5, {}, ["a"], W("demo", "k".repeat(201)), "x".repeat(2001)
+  ].forEach((v, i) => ok(T.target(X({ workHref: v, workHrefBad: typeof v !== "string" || v.length > 2000 }), proj(GOOD)) === null, "잘못된 workHref 거절 #" + i + " (노트로 되돌아가지 않음)"));
+  ok(T.target(X({ workHref: W("demo", KEY), kind: "course" }), {}) === null, "task 아님");
+  ok(T.target(X({ workHref: W("demo", KEY), title: "다른 태스크" }), {}) === null, "카드 제목 불일치");
+  ok(T.target(X({ workHref: W("demo", KEY), hrefWhere: "home", href: "#t/x" }), {}) === null, "pw/#t 아님");
+  eq(T.target(X({ workHref: "" }), proj(GOOD)), EXP, "빈 값은 필드 없음 → 기존 노트");
+  eq(T.target(X({ workHref: undefined }), proj(GOOD)), EXP, "필드 없음 → 기존 노트");
+});
+
+t("7 OPS.norm 부터 target 까지 — 서버 프로젝트 비어도 · 2000자 초과 거절", () => {
+  const O = require(path.join(__dirname, "..", "..", "src", "home-ops.js"));
+  const OPS = O.norm ? O : (O.OPS || globalThis.OPS);
+  const doc = (wh) => ({ version: 1, updatedAt: 1, items: [{ id: "a1", state: "ready", kind: "task", project: "가상 프로젝트", title: "T-가상 대본 쓰기", href: "../pw/#t/" + encodeURIComponent("T-가상 대본 쓰기"), workHref: wh }] });
+  const run = (wh) => { const it = OPS.norm(doc(wh), "https://duchoi1011-wq.github.io/brainy-today/").items[0]; return T.target(it, {}); };
+  eq(run(H + "?b=demo&sc=" + encodeURIComponent(KEY) + "#script"), EXP, "norm → target");
+  ok(run("x".repeat(2001)) === null && run(7) === null && run("http://evil.example/") === null, "잘못된 값 거절");
+  const bare = doc(undefined); delete bare.items[0].workHref;
+  const it = OPS.norm(bare, "https://duchoi1011-wq.github.io/brainy-today/").items[0];
+  ok(it.workHref === "" && it.workHrefBad === false, "필드 없으면 비어 있음");
+  eq(T.target(it, proj(GOOD)), EXP, "필드 없으면 기존 노트 연결");
+});
+
 console.log("\n" + pass + " 통과 · " + fail + " 실패");
 process.exit(fail ? 1 : 0);

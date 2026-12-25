@@ -134,6 +134,8 @@
         href: go ? go.href : "",
         hrefWhere: go ? go.where : "",
         hrefBad: !!(x.href && !go),
+        workHref: typeof x.workHref === "string" && x.workHref.length <= 2000 ? x.workHref : "",   /* 맥 업무판이 직접 보낸 대본 주소 — 검증은 home-ops-target.js */
+        workHrefBad: x.workHref !== undefined && x.workHref !== null && !(typeof x.workHref === "string" && x.workHref.length <= 2000),
         rev: line(x.rev, LIM.rev),
         summary: str(x.summary, LIM.summary).trim(),
         text: str(x.text, LIM.text),

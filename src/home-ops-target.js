@@ -76,14 +76,22 @@
   function norm(s) { return String(s || "").replace(/^T-/, "").replace(/\s+/g, ""); }
   /* x(정규화된 업무) + 프로젝트 모음(S.proj) → {href, label} | null */
   function target(x, projs) {
-    if (!x || x.kind !== "task" || x.hrefWhere !== "app" || typeof x.href !== "string" || !x.project || !projs || typeof projs !== "object") return null;
+    if (!x || x.kind !== "task" || x.hrefWhere !== "app" || typeof x.href !== "string" || !x.project) return null;
+    var direct = x.workHref !== undefined && x.workHref !== null && x.workHref !== "";   /* 새 필드가 있으면 그것만 · 없을 때만 노트 연결 */
+    if (x.workHrefBad === true) return null;
+    if (!direct && (!projs || typeof projs !== "object")) return null;
     var m = /(?:^|\/)pw\/#t\/([^\/?#]+)$/.exec(x.href);
     if (!m) return null;
     var title = dec(m[1]);
     if (!title) return null;
-    var key = norm(title), hit = [], ids = Object.keys(projs);
+    var key = norm(title), hit = [], ids = direct ? [] : Object.keys(projs);
     if (!key) return null;
     if (x.title !== undefined && x.title !== null && (typeof x.title !== "string" || norm(x.title) !== key)) return null;   /* 카드 제목이 주소의 태스크와 다르면 거절 */
+    if (direct) {   /* 서버 프로젝트가 비어도 맥 업무판이 준 workHref 를 같은 plan() 검증으로 */
+      var wp = typeof x.workHref === "string" && x.workHref.length <= 2000 ? plan(x.workHref) : null;
+      if (!wp || wp.hash !== "#script" || !wp.sc) return null;
+      return { href: PATH + "?b=" + encodeURIComponent(wp.b) + "&sc=" + encodeURIComponent(wp.sc) + "#script", label: LABEL };
+    }
     ids.forEach(function (id) {
       var P = projs[id];
       if (!P || typeof P !== "object" || P.name !== x.project || !isArr(P.tasks)) return;   /* 잘못된 tasks 형식은 무시 */
