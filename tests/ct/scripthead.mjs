@@ -284,7 +284,8 @@ await test("고르기 창 — 한 번 눌러 닫히며 그 한 편으로 · 취�
   await ev(`document.getElementById('sc-pick').click()`); await sleep(100);
   await ev(`render()`); await sleep(150);
   ok(await dlgOpen() && (await ev(`document.querySelectorAll('#sc-dlg .sc-opt').length`)) === 3, "열린 채 다시 그렸더니 닫히거나 깨짐");
-  await key("Escape"); await sleep(150);
+  await key("Escape");
+  await waitFor(`!document.getElementById("sc-dlg").open && document.activeElement.id === "sc-pick"`, 2000, "ESC 닫힘과 초점 복귀");
   ok(!(await dlgOpen()) && (await cards()).join() === "P12", "ESC 로 안 닫히거나 선택이 바뀜");
   ok((await ev(`document.activeElement && document.activeElement.id`)) === "sc-pick", "ESC 뒤 초점이 고르기 단추로 안 돌아옴");
   await ev(`document.getElementById('sc-pick').click()`); await sleep(100);

@@ -384,12 +384,12 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 .sc-pg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:12px;text-align:center;font-size:13px;color:var(--muted)}.sc-pg .btn{min-height:44px}.sc-pg .btn[aria-disabled=true]{opacity:.38;cursor:default}
 @media(min-width:700px){.sc-opts{grid-template-columns:repeat(3,minmax(0,1fr))}.sc-opt{flex-direction:column;min-height:180px;gap:10px}.sc-opt .sc-ck{align-self:flex-end;margin-top:auto}.sc-opt.on .sc-ck{display:inline-grid}.sc-ot{font-size:17px}}
 /* 짧은 화면에서 하단 다음 단계가 대본 선택 단추를 가리지 않게 한다. */
-@media(max-height:760px){
-  #view:has(>.sc-nav){gap:8px;padding-top:8px}
-  #view:has(>.sc-nav)>:is(.subnav,.prbar,.sc-tabs,.sc-nav){margin-block:0}
+@media(max-height:820px){
+  #view:has(>.sc-nav){gap:6px;padding-top:6px}
+  #view:has(>.sc-nav)>:is(.subnav,.runs,.prbar,.sc-tabs,.sc-nav){margin-block:0}
   #view:has(>.sc-nav)>.prbar:not([open]){padding-block:0}
 }
-@media(max-height:660px){
+@media(max-height:690px){
   .sc-nav~.nbar{position:static}
   .sc-dlg{padding:10px}.sc-opts{gap:6px}.sc-opt{min-height:56px;padding:8px 10px;gap:8px}
   .sc-no{width:30px;height:30px;font-size:16px}.sc-ot{font-size:15px}
