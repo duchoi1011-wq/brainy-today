@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "d4539ff70d"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit"], only: {"px.edit": {app: "pose"}}};</script>
-<script src="../shim.js?v=d4539ff70d"></script>
+<script>window.BRAINY_VERSION = "30634b62f0"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit"], only: {"px.edit": {app: "pose"}}};</script>
+<script src="../shim.js?v=30634b62f0"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1340,8 +1340,20 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 .pp-marks .btn{min-height:44px}.pp-marks .btn.on{border-color:var(--accent);color:var(--accent-ink);background:var(--accent)}
 .pp-foot{margin:0;padding:10px 16px 14px;color:var(--muted)}
 .pp-foot a{display:inline-flex;align-items:center;min-height:44px}
-.pp-foot .pp-yt{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.pp-foot .pp-yt .btn{min-height:44px}
+.pp-foot .pp-ln{margin:0}
+/* 👤 YouTube 내 계정 칸 — 재생기 바로 아래(크게). 사진 자리 재생은 👤 단추로 크게 열어 이 칸으로 (2026-12-25) */
+.pp-acct{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.pp-acct .pp-ah{margin:0 0 4px;font-size:14px}
+.pp-acct .pp-ast{margin:0 0 8px;word-break:keep-all;overflow-wrap:anywhere}
+.pp-acct .pp-abtn{display:flex;flex-wrap:wrap;gap:6px}
+.pp-acct .btn{min-height:44px;text-decoration:none;white-space:normal;text-align:left}
+.pp-acct .pp-anote{margin:8px 0 0;color:var(--muted);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.pp-acct .pp-alo{margin-top:6px}
+.pp-acct .pp-alo summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.pp-acct .pp-alo ol{margin:0 0 6px;padding-left:20px}.pp-acct .pp-alo li{margin:2px 0}
+.pp-acct .pp-alo p{margin:0;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+#psplay.mini .pp-acb{display:none}
+#psplay.full .pp-acb{display:none}
 .bk-read h2,.bk-more h2{margin-bottom:8px}
 .bk-read .coach{margin-top:0}
 .bk-more .lk{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 2px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
@@ -4465,12 +4477,26 @@ const ytClock = s => s == null ? "" : (s >= 3600 ? Math.floor(s / 3600) + ":" + 
 /* 실제로 시작할 초 — 적힌 시점(p.t)이 그 영상 길이(p.dur = 같은 영상 id 출처의 s.sec) 이상이면 끝 3초 전부터 (2026-12-24 실자료: 달리기 01:57/117초 ·
    할로우바디 00:21/21초 영상이 끝 0.3초에서 시작해 바로 끝나 보이던 것). 길이를 모르면(다른 영상 · 주소 링크) 그대로 — 다른 영상 길이로 맞추지 않는다. 보이는 시점 글은 p.t 그대로 */
 const ytStart = p => { const t = (p && p.t) || 0, d = p && +p.dur; return d > 0 && t >= d ? Math.max(0, Math.floor(d) - 3) : t; };
-/* 「YouTube 로그인 사용」(2026-12-24 동욱 「내 유튜브 프리미엄 연결해서 광고 없이 볼수 있게」) — 이 기기에서 고른 사람만 · 켜면 다음 재생부터 www.youtube.com/embed
+/* 「YouTube 로그인 사용」(2026-12-24 동욱 「내 유튜브 프리미엄 연결해서 광고 없이 볼수 있게」) — 이 기기에서 고른 사람만 · 켜면 www.youtube.com/embed
    (이 브라우저에 로그인한 유튜브 계정 · 프리미엄을 유튜브가 알아볼 수 있게 — 유튜브 고객센터 7437519). 기본은 youtube-nocookie · 끄면 원래대로.
-   광고 없음은 보장하지 않는다(유튜브가 정함) · 브라우저 설정 · 계정은 건드리지 않는다 */
+   광고 없음은 보장하지 않는다(유튜브가 정함) · 브라우저 설정 · 계정은 건드리지 않는다.
+   ＋ 내 계정 칸(2026-12-25 동욱 「내앱에서 유튜브 재생에 내 아이디로그린하게 해줘 로그아웃되고 할수 있게해줘」) — 재생기 바로 아래(크게 · 사진 자리 👤):
+     · 켜기 = 이 기기만(ps.ytlogin) · 다음 재생부터 계정 재생. 지금 영상은 그대로 두고 「↻ 지금 영상 내 계정으로 다시 틀기」를 준다(다시 받으면 그 장면 시점부터).
+     · 끄기 = 지금 계정 재생(www.youtube.com iframe)이면 바로 youtube-nocookie 로 바꿔 다시 튼다(같은 시점) — 계정이 붙은 재생이 남지 않게.
+     · 로그인 · 계정 전환 = 공식 Google 로그인 화면(accounts.google.com · service=youtube)을 새 탭으로 — 사용자가 직접. 앱은 아이디 · 비밀번호 · 쿠키를 보지 않는다.
+     · 로그아웃 = 방법만 안내하고 공식 YouTube 화면(프로필 → 로그아웃)으로 보낸다. 로그아웃 주소를 직접 부르지 않는다(다른 Google 서비스까지 한꺼번에 나가므로).
+     · 로그인됐는지는 앱이 알 수 없다 — 「로그인됨」을 지어 표시하지 않는다. 쿠키가 막힌 브라우저 · 맥 앱 창 · 아이폰은 「YouTube 원본에서 보기」(같은 영상 · 같은 시점). */
+const YT_EMB_ACCT = "www.youtube.com", YT_EMB_NC = "www.youtube-nocookie.com";
 const ytLogin = () => { try { return localStorage.getItem("ps.ytlogin") === "1"; } catch (e) { return false; } };
-const ytEmbed = (id, s) => `https://${ytLogin() ? "www.youtube.com" : "www.youtube-nocookie.com"}/embed/${encodeURIComponent(id)}?start=${s | 0}&autoplay=1&playsinline=1&rel=0`;
+const ytEmbed = (id, s) => `https://${ytLogin() ? YT_EMB_ACCT : YT_EMB_NC}/embed/${encodeURIComponent(id)}?start=${s | 0}&autoplay=1&playsinline=1&rel=0`;
 const ytWatch = (id, s) => `https://youtu.be/${encodeURIComponent(id)}${s ? "?t=" + (s | 0) : ""}`;
+/* 공식 원본 · 공식 로그인 주소 — id 는 11자 검사를 거친 것만 들어온다(ytOk). continue 는 youtube.com 의 로그인 받기 주소 → 그 영상 */
+const ytOrig = (id, s) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${s ? "&t=" + (s | 0) + "s" : ""}`;
+const ytCont = (id, s) => encodeURIComponent("https://www.youtube.com/signin?action_handle_signin=true&next=" + encodeURIComponent(`/watch?v=${id}${s ? "&t=" + (s | 0) + "s" : ""}`));
+const ytSignIn = (id, s) => `https://accounts.google.com/ServiceLogin?service=youtube&continue=${ytCont(id, s)}`;
+const ytChooser = (id, s) => `https://accounts.google.com/AccountChooser?service=youtube&continue=${ytCont(id, s)}`;
+/* 계정이 재생기에 안 붙기 쉬운 곳 — 쿠키 꺼짐 · 홈 화면/앱 창(standalone) · 아이폰 · 아이패드(사파리는 다른 사이트 쿠키를 막는다). 로그인 여부가 아니라 「붙기 어려운 환경」만 */
+const ytHard = () => { try { return navigator.cookieEnabled === false || !!navigator.standalone || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches) || /iP(hone|ad|od)/.test(navigator.userAgent || "") || (/Macintosh/.test(navigator.userAgent || "") && navigator.maxTouchPoints > 1); } catch (e) { return false; } };
 const srcOf = (e, raw) => raw ? ((e && e.srcs) || []).find(s => s.raw === raw) || null : null;
 const srcVid = (e, raw) => { const s = srcOf(e, raw); return s && ytOk(s.vid) ? s.vid : ""; };
 /* 자세의 영상 {id, raw(그 영상의 출처)} — 자세 vid → 출처 영상 → 출처가 없을 때만 운동 첫 영상 */
@@ -4583,15 +4609,20 @@ const PSPLAY = (() => {
         <button type="button" class="btn sm pp-full" data-ppto="full">⛶ 전체 화면</button><button type="button" class="btn sm pp-tomini" data-ppto="mini" aria-label="작은 창으로 — 다른 화면을 보면서 계속">⧉ 작은 창</button>
         <button type="button" class="btn sm pp-sz" data-ppto="inline" aria-label="사진 자리로 줄이기 — 영상은 이어서">↩ 사진 자리</button><button type="button" class="btn sm pp-x" data-ppclose aria-label="영상 닫기">✕ 닫기</button></div></div>
       <div class="pp-mini" role="group" aria-label="영상 조절"><button type="button" class="pp-mb pp-grip" data-ppgrip aria-label="작은 창 옮기기 — 끌거나 화살표 키 · 누르면 다른 귀퉁이로"><span aria-hidden="true">⠿</span></button><span class="pp-mt"></span>
-        <button type="button" class="pp-mb pp-home" data-ppto="inline" aria-label="사진 자리로 — 영상은 이어서"><span aria-hidden="true">↩</span></button><button type="button" class="pp-mb pp-up" data-ppto="big"><span aria-hidden="true">⤢</span></button><button type="button" class="pp-mb pp-mx" data-ppclose aria-label="영상 닫기"><span aria-hidden="true">✕</span></button></div>
-      <div class="pp-frame"></div><div class="pp-marks" role="group" aria-label="장면으로 건너뛰기"></div><p class="pp-foot small"></p>
+        <button type="button" class="pp-mb pp-home" data-ppto="inline" aria-label="사진 자리로 — 영상은 이어서"><span aria-hidden="true">↩</span></button><button type="button" class="pp-mb pp-up" data-ppto="big"><span aria-hidden="true">⤢</span></button><button type="button" class="pp-mb pp-acb" data-ppacct aria-label="YouTube 내 계정 — 내 계정으로 재생 · 로그인 · 로그아웃 방법 (크게 열어 재생기 아래에서)"><span aria-hidden="true">👤</span></button><button type="button" class="pp-mb pp-mx" data-ppclose aria-label="영상 닫기"><span aria-hidden="true">✕</span></button></div>
+      <div class="pp-frame"></div><div class="pp-marks" role="group" aria-label="장면으로 건너뛰기"></div><div class="pp-foot small"></div>
       <span class="pp-trap" tabindex="0" data-pptrap="1"></span>`;
     bg = document.createElement("div"); bg.id = "psplay-bg"; bg.className = "pp-bg"; bg.hidden = true;
     bg.addEventListener("click", () => back());
     st.addEventListener("click", ev => {
       if (ev.target.closest("[data-ppclose]")) { close(); return; }
-      if (ev.target.closest("[data-ppyt]")) { try { localStorage.setItem("ps.ytlogin", ytLogin() ? "0" : "1"); } catch (e) {}   // 지금 영상은 그대로(다시 받으면 처음부터라) — 다음 재생부터
-        $q(".pp-foot").innerHTML = foot(); $q("[data-ppyt]").focus(); toast(ytLogin() ? "다음 재생부터 YouTube 로그인으로 틀어요" : "다음 재생부터 원래대로(youtube-nocookie) 틀어요"); return; }
+      if (ev.target.closest("[data-ppyt]")) { const on = !ytLogin(); try { localStorage.setItem("ps.ytlogin", on ? "1" : "0"); } catch (e) {}
+        if (ytLogin() !== on) { toast("이 기기에 저장을 못 했어요 — 브라우저가 저장을 막고 있어요"); return; }
+        if (!on && acctNow()) { paint(true); toast("계정 재생을 끝내고 계정 없이(youtube-nocookie) 다시 틀어요" + (cur.t != null ? ` — ${ytClock(cur.t)}부터` : "")); }   // 끄면 지금 계정 재생도 바로 끝낸다
+        else { $q(".pp-foot").innerHTML = foot(); toast(on ? "이 기기에서 내 계정 재생을 켰어요 — 다음 재생부터(지금 영상은 「↻ 다시 틀기」)" : "이 기기에서 내 계정 재생을 껐어요 — 계정 없이 틀어요"); }
+        const b = $q("[data-ppyt]"); if (b) b.focus(); return; }   // 지금 영상은 그대로(다시 받으면 그 시점부터라) — 켤 때는 다음 재생부터
+      if (ev.target.closest("[data-ppre]")) { paint(true); const b = $q("[data-ppyt]"); if (b) b.focus(); toast(ytLogin() ? "내 계정 재생으로 다시 틀어요 — 로그인이 붙는지는 YouTube가 정해요" : "다시 틀어요"); return; }
+      if (ev.target.closest("[data-ppacct]")) { go("big", { focus: true }); const a = $q(".pp-acct"); if (a) { try { a.scrollIntoView({ block: "nearest" }); } catch (e) {} const b = $q("[data-ppyt]"); if (b) b.focus(); } return; }
       if (ev.target.closest("[data-ppgrip]")) { if (!ev.detail) { miniAt = null; corner = (corner + 1) % 4; placeMini(true); } return; }   // 키보드로 누르면 다음 귀퉁이(끌기는 pointer 쪽)
       const to = ev.target.closest("[data-ppto]");
       if (to) { const m = to.dataset.ppto; go(m === "full" && cur && cur.mode === "full" ? "big" : m, { focus: true }); return; }
@@ -4645,9 +4676,9 @@ const PSPLAY = (() => {
     d.querySelector(".pp-sub").textContent = [p.sub, fromWord(p.t)].filter(Boolean).join(" · ");
     d.querySelector(".pp-mt").textContent = p.title;
     const F = d.querySelector(".pp-frame"); F.classList.toggle("tall", !!p.short);
-    const src = ytEmbed(p.id, s0);
+    const src = ytEmbed(p.id, s0);   // 그때의 이 기기 선택(계정 · 계정 없이)으로 — 바꾼 선택은 다시 틀 때부터
     if (frame || F.dataset.src !== src) {   // 새 iframe 으로 바꾼다 — 있던 iframe 의 src 만 바꾸면 브라우저 뒤로 기록이 늘어난다
-      F.dataset.src = src;
+      F.dataset.src = src; F.dataset.host = new URL(src).host;
       const f = document.createElement("iframe");
       f.src = src; f.title = p.title + " — 유튜브 영상"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
       f.referrerPolicy = "strict-origin-when-cross-origin"; f.setAttribute("allowfullscreen", "");
@@ -4658,12 +4689,31 @@ const PSPLAY = (() => {
     d.querySelector(".pp-foot").innerHTML = foot();
     marks();
   }
-  /* 아래 줄 — 유튜브에서 열기(그 시점) · 앱 밖에서 보기 안내 · YouTube 로그인 사용(켬/끔 — 다음 재생부터) */
+  /* 지금 재생기의 iframe 이 계정 재생(www.youtube.com)인가 — 주소로만 판단(로그인 여부는 모른다) */
+  const acctNow = () => { const F = st && st.querySelector(".pp-frame"); return !!(F && F.querySelector("iframe") && F.dataset.host === YT_EMB_ACCT); };
+  /* 아래 줄 — 유튜브에서 열기(그 시점) · 앱 밖에서 보기 안내 · 내 계정 칸(켬/끔 · 로그인 · 계정 전환 · 다시 틀기 · 원본 · 로그아웃 방법) */
   function foot(){
-    const p = cur, at = p.t != null ? ytClock(p.t) : "", on = ytLogin(), pip = !!(document.pictureInPictureEnabled || "documentPictureInPicture" in window);
-    return `${navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 "}<a href="${esc(ytWatch(p.id, ytStart(p)))}" target="_blank" rel="noopener">유튜브에서 ${at ? at + "부터 " : ""}열기 ↗</a>`
-      + `<br><span class="pp-out">앱 안에서 다른 화면으로 가도 「⧉ 작은 창」으로 계속 나와요. 앱 밖(다른 앱 · 홈)에서는 ${pip ? "영상의 화면 속 화면(PiP) — 브라우저 · 유튜브가 주는 경우만" : "이 브라우저가 화면 속 화면을 안 줘서 「유튜브에서 열기」로 이어 봐요"}.</span>`
-      + `<span class="pp-yt"><button type="button" class="btn sm" data-ppyt aria-pressed="${on}">YouTube 로그인 사용 · ${on ? "켬" : "끔"}</button><span class="small">${on ? "다음 재생부터 이 브라우저의 유튜브 로그인(프리미엄)으로 — 광고는 유튜브가 정해요 · 끄면 원래대로" : "프리미엄으로 보려면 켜요 — 이 브라우저에 유튜브 로그인이 돼 있어야 하고, 광고 없음은 보장 못 해요"} · 브라우저가 쿠키(다른 사이트 쿠키)를 막으면 로그인을 못 알아볼 수 있어요</span></span>`;
+    const p = cur, at = p.t != null ? ytClock(p.t) : "", pip = !!(document.pictureInPictureEnabled || "documentPictureInPicture" in window);
+    return `<p class="pp-ln">${navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 "}<a href="${esc(ytWatch(p.id, ytStart(p)))}" target="_blank" rel="noopener">유튜브에서 ${at ? at + "부터 " : ""}열기 ↗</a>`
+      + `<br><span class="pp-out">앱 안에서 다른 화면으로 가도 「⧉ 작은 창」으로 계속 나와요. 앱 밖(다른 앱 · 홈)에서는 ${pip ? "영상의 화면 속 화면(PiP) — 브라우저 · 유튜브가 주는 경우만" : "이 브라우저가 화면 속 화면을 안 줘서 「유튜브에서 열기」로 이어 봐요"}.</span></p>`
+      + acct();
+  }
+  /* 👤 내 계정 칸 — 상태는 「이 기기 선택」과 「지금 영상이 어느 쪽으로 도는지」만 말한다(로그인됨 · 프리미엄 여부는 추측하지 않음) */
+  function acct(){
+    const p = cur, on = ytLogin(), now = acctNow(), s0 = ytStart(p), hard = ytHard(), A = (href, label, aria) => `<a class="btn sm" href="${esc(href)}" target="_blank" rel="noopener noreferrer"${aria ? ` aria-label="${esc(aria)}"` : ""}>${label}</a>`;
+    return `<section class="pp-acct" aria-labelledby="pp-acct-h"><h3 id="pp-acct-h" class="pp-ah"><span aria-hidden="true">👤</span> YouTube 내 계정</h3>`
+      + `<p class="pp-ast">이 기기: <b>${on ? "내 계정으로 재생 켬" : "계정 없이 재생(기본)"}</b> · 지금 영상: ${now ? "계정 재생(www.youtube.com)" : "계정 없이(youtube-nocookie)"}</p>`
+      + `<div class="pp-abtn"><button type="button" class="btn sm${on ? "" : " primary"}" data-ppyt aria-pressed="${on}">${on ? "이 앱에서 로그인 사용 끄기" : "내 계정으로 재생 켜기"}</button>`
+      + (on && !now ? `<button type="button" class="btn sm primary" data-ppre>↻ 지금 영상 내 계정으로 다시 틀기</button>` : "")
+      + A(ytSignIn(p.id, s0), "YouTube 로그인 ↗", "YouTube 로그인 — 공식 Google 로그인 화면이 새 탭으로 열려요")
+      + A(ytChooser(p.id, s0), "계정 전환 ↗", "YouTube 계정 전환 — 공식 Google 계정 고르기 화면이 새 탭으로 열려요")
+      + A(ytOrig(p.id, s0), `이 영상 YouTube 원본에서 보기${s0 ? " (" + ytClock(s0) + "부터)" : ""} ↗`) + `</div>`
+      + `<p class="pp-anote">${on ? "켜 두면 이 브라우저에 로그인된 YouTube 계정(프리미엄)이 재생기에 붙을 수 있어요 — 광고 · 로그인 표시는 YouTube가 정해요." : "켜면 다음 재생부터 이 브라우저의 YouTube 로그인을 재생기에 써요. 로그인은 「YouTube 로그인」(공식 화면)에서 직접 하고 돌아와 「↻ 다시 틀기」."}`
+      + ` 로그인됐는지는 이 앱이 알 수 없어서 표시하지 않아요. ${hard ? "<b>이 화면(앱 창 · 아이폰 · 쿠키 막힘)은 로그인이 재생기에 안 붙기 쉬워요 — 「YouTube 원본에서 보기」로 같은 영상을 보세요.</b>" : "브라우저가 쿠키(다른 사이트 쿠키)를 막거나 맥 앱 창이면 로그인이 안 붙어요 — 그땐 「YouTube 원본에서 보기」로 같은 영상을 보세요."}</p>`
+      + `<details class="pp-alo"><summary>YouTube에서 로그아웃 · 다른 계정으로 바꾸려면</summary><ol>`
+      + `<li>${A("https://www.youtube.com/", "YouTube 열기 ↗", "YouTube 공식 화면 열기 — 새 탭")} (폰도 같은 화면)</li>`
+      + `<li>오른쪽 위 <b>프로필 사진</b> → <b>로그아웃</b> (다른 계정은 → <b>계정 전환</b>)</li></ol>`
+      + `<p>로그아웃하면 이 브라우저의 Gmail · 드라이브 같은 <b>다른 Google 서비스에서도 함께 로그아웃</b>될 수 있어요. 이 앱에서만 그만 쓰려면 「이 앱에서 로그인 사용 끄기」 — YouTube 로그인은 그대로 둬요. 이 앱은 로그아웃을 대신 누르지 않아요.</p></details></section>`;
   }
   /* 모양 표시 — 중간 · 전체: 대화 창(aria-modal) · 「사진 자리」 단추는 돌아갈 칸이 있을 때만 / 사진 자리 · 작은 창: 영역(region) */
   function marks(){

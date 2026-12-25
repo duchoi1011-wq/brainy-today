@@ -12,7 +12,7 @@
      이벤트랩처럼 channels 가 사이트 · 채널 주소뿐이어도 대본 근거 영상이 뜬다(그 전엔 ①만 봐서 「볼 영상 0」).
    분류: 콘셉트(브랜드 콘셉트 · 대본 concept, 없으면 「기타」) × 종류(추천 = 채널 레퍼런스 · 고른 근거 / 비교 / 뺀 것 / 적힘). 「🔭 시야 넓히기」 = 지금 콘셉트 밖의 실제 영상(뺀 것 · 바깥 링크 제외).
    고르는 법(recommend, 대본별): 콘셉트의 레퍼런스인가 + 대본 근거에 쓴 영상인가 + 대본 글과 겹치는 말(글자 두 개씩 · 드문 말일수록 무겁게). 모자라면 「근거 약함」 — 억지로 채우지 않는다.
-   화면: 고른 한 편 자세히(재생 · 시각 · 자료 · 쓴 대본) + 짧은 고르기 목록(쪽 넘김). 영상 · 자료 보기는 읽기만 — ct.set · cmd 에 쓰지 않는다. 「YouTube 로그인 사용」은 이 기기(localStorage ct.ytLogin)만.
+   화면: 고른 한 편 자세히(재생 · 시각 · 자료 · 쓴 대본) + 짧은 고르기 목록(쪽 넘김). 영상 · 자료 보기는 읽기만 — ct.set · cmd 에 쓰지 않는다. 「YouTube 로그인 사용」은 이 기기(localStorage ct.ytLogin)만 — 👤 내 계정 칸(재생기 바로 아래 · 크게 창 아래, 2026-12-25)에서 켜기 · 끄기 · 공식 로그인 · 계정 전환 · 로그아웃 방법 · 원본에서 보기.
    재생기(#wt-dock) 하나 — #view 밖(body)이라 다시 그려도 · 칸을 옮겨도 iframe 이 그대로(보던 시점 그대로). 크기: 그 자리(고른 영상 썸네일 자리) · 크게 · 전체 화면 · 작게(구석 고정창 — 끌어 옮기기 · 키우기 · 닫기).
      그 자리를 스크롤로 벗어나거나 다른 칸으로 가면 작은 창으로 내려간다. 닫을 때만 멈춘다. Brainy 대화창(#bc)과 겹치지 않게 비켜 선다. 앱 밖(다른 앱 위)은 브라우저가 주는 화면 속 화면(PiP)을 안내만 한다 — iframe 을 옮기면 재생이 처음부터라 옮기지 않는다(문서 PiP 안 씀).
    썸네일은 i.ytimg.com — 유료 API 를 부르지 않는다. */
@@ -404,7 +404,7 @@ function wtDetail(e, x, M){
   if(link) h += "<div class=\"wt-slot wt-lslot\"><span aria-hidden=\"true\">🔗</span><p>앱 안에서 재생할 수 없는 바깥 링크예요 (로그인 · 유료일 수 있어요)</p><a class=\"btn sm primary\" href=\"" + esc(/^https?:\/\//i.test(e.url) ? e.url : "#") + "\" target=\"_blank\" rel=\"noopener noreferrer\">새 창으로 열기 ↗</a></div>";
   else h += "<div class=\"wt-slot" + (playing ? " playing" : "") + "\" id=\"wt-slot\" data-id=\"" + esc(e.id) + "\">" + (playing ? "<span class=\"wt-slotph\">▶ 재생 중 — " + (p.size === "in" ? "여기" : p.size === "full" ? "전체 화면" : p.size === "big" ? "크게" : "작은 창") + "에서 보고 있어요</span>"
       : "<button class=\"wt-th wt-big\" data-act=\"watchplay\" data-id=\"" + esc(e.id) + "\" data-t=\"" + (t0 | 0) + "\" data-name=\"" + esc(name) + "\" data-size=\"in\" aria-label=\"" + esc(name + " 여기서 재생") + "\"><img alt=\"\" src=\"" + esc(wtImg(e.id, "hqdefault")) + "\"><span class=\"wt-pl\" aria-hidden=\"true\">▶</span></button>") + "</div>" +
-    "<div class=\"acts wt-ctl\">" + (playing ? wtSizeBtns(p, true) : "<button class=\"btn sm primary\" data-act=\"watchplay\" data-id=\"" + esc(e.id) + "\" data-t=\"" + (t0 | 0) + "\" data-name=\"" + esc(name) + "\" data-size=\"in\">▶ 여기서 재생</button>") + wtOrig(e.id, t0, "YouTube에서 열기 ↗") + "</div>";
+    "<div class=\"acts wt-ctl\">" + (playing ? wtSizeBtns(p, true) : "<button class=\"btn sm primary\" data-act=\"watchplay\" data-id=\"" + esc(e.id) + "\" data-t=\"" + (t0 | 0) + "\" data-name=\"" + esc(name) + "\" data-size=\"in\">▶ 여기서 재생</button>") + wtOrig(e.id, t0, "YouTube에서 열기 ↗") + "</div>" + wtAcct(e.id, playing ? p.t : t0, false);
   h += "<div class=\"wt-h\"><h3>" + esc(name) + "</h3>" + wtRowTag(e) + "</div><p class=\"wt-tags\">" + (e.concepts.length ? e.concepts.map(function(k){ return "<span class=\"tag i\">🧭 " + esc(k) + "</span>" }).join(" ") : "<span class=\"tag\">기타 · 콘셉트 밖</span>") +
     (e.ch ? " <span class=\"tag\">" + esc(e.ch) + "</span>" : "") + (e.marks.length ? " <span class=\"tag ok\">시각 " + e.marks.length + "곳</span>" : "") + "</p>";
   if(!link) h += wtMarks(e.id, e.marks, name);
@@ -419,8 +419,6 @@ function wtDetail(e, x, M){
     return "<li><span class=\"tag " + (u.role === "skip" ? "wt-weak" : u.role === "alt" ? "i" : u.role === "rec" ? "ok" : "") + "\">" + esc(WT_USE[u.role] || "적힘") + "</span> " + (x ? "" : "<b>" + esc(u.stitle) + "</b> ") +
       (u.where ? "<span class=\"wt-from\">" + esc(u.where) + "</span>" : "") + (u.why ? "<p>" + esc(u.why) + "</p>" : "") + (u.src ? "<p class=\"df-d\">출처 · " + esc(u.src) + "</p>" : "") +
       (x ? "" : "<div class=\"acts\"><button class=\"btn sm\" data-act=\"scgo\" data-to=\"script\" data-key=\"" + esc(u.key) + "\">📝 대본</button><button class=\"btn sm\" data-act=\"watchgo\" data-mode=\"s\" data-key=\"" + esc(u.key) + "\">🎬 그 대본 영상</button></div>") + "</li>" }).join("") + "</ul>";
-  if(!link) h += "<details class=\"wt-yt\"><summary>광고 없이 보려면? (유튜브 프리미엄)</summary><label class=\"wt-ytl\"><input type=\"checkbox\" data-act=\"watchytlogin\"" + (WT_YTLOGIN ? " checked" : "") + "> YouTube 로그인 사용 (이 기기 · 다음 재생부터)</label>" +
-    "<p class=\"df-d\">기본은 쿠키를 덜 쓰는 재생이라 로그인이 안 붙어요. 켜면 일반 YouTube 재생으로 바뀌어, 이 브라우저에 프리미엄 계정으로 로그인돼 있고 쿠키가 허용될 때만 광고 없이 나올 수 있어요 — 보장은 못 해요. 안 되면 「YouTube에서 열기」로 보세요. 끄면 원래대로.</p></details>";
   return h + "</section>";
 }
 /* ── 📋 자료 한눈에 — 긴 글 대신 주제 · 장면마다 「촬영할 것 · 확인할 것 · 출처」 ── */
@@ -471,9 +469,36 @@ function wtOverlap(a, b){   /* 장면 이름과 체크 줄 — 두 글자 낱말
 }
 /* ── 재생기 — #view 밖(body)에 하나. 같은 영상 · 같은 시점이면 iframe 을 그대로 둔다(다시 그려도 · 칸을 옮겨도 · 크기를 바꿔도 안 끊김) ──
    크기(ui.wPlay.size): in 그 자리(고른 영상 썸네일 자리 위 — 벗어나면 작은 창) · big 크게 · full 전체 화면 · mini 작은 창(끌어 옮기기 · 키우기 · ✕)
-   「YouTube 로그인 사용」을 켜면 다음 재생부터 www.youtube.com/embed(로그인 · 쿠키가 붙어 프리미엄이면 광고가 빠질 수 있음 — 보장 안 함), 끄면 youtube-nocookie */
+   「YouTube 로그인 사용」을 켜면 다음 재생부터 www.youtube.com/embed(로그인 · 쿠키가 붙어 프리미엄이면 광고가 빠질 수 있음 — 보장 안 함), 끄면 youtube-nocookie.
+   👤 내 계정 칸(2026-12-25 동욱 「내앱에서 유튜브 재생에 내 아이디로그린하게 해줘 로그아웃되고 할수 있게해줘」) — wtAcct:
+     켜기 = 이 기기만 · 다음 재생부터(지금 영상은 「↻ 지금 영상 내 계정으로 다시 틀기」) · 끄기 = 지금 계정 재생이면 바로 youtube-nocookie 로 바꿔 다시 튼다(같은 시점).
+     로그인 · 계정 전환 = 공식 Google 로그인 화면(accounts.google.com · service=youtube) 새 탭 — 사용자가 직접. 앱은 아이디 · 비밀번호 · 쿠키를 보지 않는다.
+     로그아웃 = 방법(프로필 → 로그아웃)과 공식 YouTube 화면만 — 로그아웃 주소를 직접 부르지 않는다(다른 Google 서비스까지 나가므로).
+     로그인됐는지는 모른다 — 「로그인됨」을 지어 표시하지 않는다. 쿠키 막힘 · 앱 창 · 아이폰은 같은 영상 「YouTube 원본에서 보기」. */
 var WT_YTLOGIN = !!load("ct.ytLogin", false), WT_POS = load("ct.wtPos", null);
-function wtHost(){ return WT_YTLOGIN ? "https://www.youtube.com/embed/" : "https://www.youtube-nocookie.com/embed/" }
+var WT_H_ACCT = "https://www.youtube.com/embed/", WT_H_NC = "https://www.youtube-nocookie.com/embed/";
+function wtHost(){ return WT_YTLOGIN ? WT_H_ACCT : WT_H_NC }
+function wtWatchUrl(id, t){ return "https://www.youtube.com/watch?v=" + encodeURIComponent(id) + (t ? "&t=" + (t | 0) + "s" : "") }
+function wtSignUrl(id, t, choose){   /* 공식 로그인(또는 계정 고르기) → youtube.com 로그인 받기 → 그 영상 */
+  var next = "/watch?v=" + id + (t ? "&t=" + (t | 0) + "s" : "");
+  return "https://accounts.google.com/" + (choose ? "AccountChooser" : "ServiceLogin") + "?service=youtube&continue=" + encodeURIComponent("https://www.youtube.com/signin?action_handle_signin=true&next=" + encodeURIComponent(next)) }
+function wtHard(){ try{ var ua = navigator.userAgent || ""; return navigator.cookieEnabled === false || !!navigator.standalone || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches) || /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) }catch(e){ return false } }
+/* 👤 내 계정 칸 — id · t = 이 칸이 가리키는 영상(원본 · 로그인 뒤 돌아갈 곳). mini = 크게 창 아래 한 줄(켜기/끄기 · 다시 틀기 · 원본) */
+function wtAcct(id, t, mini){
+  var p = ui.wPlay, now = !!(p && p.host === WT_H_ACCT), on = WT_YTLOGIN, sameId = !!(p && p.id === id);
+  var A = function(href, label, aria){ return "<a class=\"btn sm\" href=\"" + esc(href) + "\" target=\"_blank\" rel=\"noopener noreferrer\"" + (aria ? " aria-label=\"" + esc(aria) + "\"" : "") + ">" + label + "</a>" };
+  var tog = "<button class=\"btn sm" + (on ? "" : " primary") + "\" data-act=\"watchytlogin\" aria-pressed=\"" + on + "\"" + (mini ? " aria-label=\"" + (on ? "이 앱에서 YouTube 로그인 사용 끄기" : "내 YouTube 계정으로 재생 켜기") + "\">" + (on ? "👤 계정 재생 끄기" : "👤 내 계정 재생 켜기") : ">" + (on ? "이 앱에서 로그인 사용 끄기" : "내 계정으로 재생 켜기")) + "</button>";
+  var re = on && p && !now ? "<button class=\"btn sm primary\" data-act=\"watchytre\"" + (mini ? " aria-label=\"지금 영상 내 계정으로 다시 틀기\">↻ 내 계정으로 다시" : ">↻ 지금 영상 내 계정으로 다시 틀기") + "</button>" : "";
+  var orig = mini ? A(wtWatchUrl(id, t), "원본 ↗", "이 영상 YouTube 원본에서 보기" + (t ? " (" + WATCH.clock(t) + "부터)" : "") + " — 로그인이 안 붙을 때") : A(wtWatchUrl(id, t), "이 영상 YouTube 원본에서 보기" + (t ? " (" + esc(WATCH.clock(t)) + "부터)" : "") + " ↗");
+  var st = "이 기기: <b>" + (on ? "내 계정으로 재생 켬" : "계정 없이 재생(기본)") + "</b>" + (p ? " · " + (sameId ? "지금 영상" : "재생 중인 영상") + ": " + (now ? "계정 재생(www.youtube.com)" : "계정 없이(youtube-nocookie)") : "");
+  if(mini) return "<div class=\"wt-acct wt-acm\"><span class=\"wt-ast\">" + st + "</span>" + tog + re + orig + "</div>";
+  return "<section class=\"wt-acct\" aria-labelledby=\"wt-acct-h\"><h4 id=\"wt-acct-h\" class=\"wt-ah\"><span aria-hidden=\"true\">👤</span> YouTube 내 계정</h4><p class=\"wt-ast\">" + st + "</p>" +
+    "<div class=\"acts\">" + tog + re + A(wtSignUrl(id, t, false), "YouTube 로그인 ↗", "YouTube 로그인 — 공식 Google 로그인 화면이 새 탭으로 열려요") + A(wtSignUrl(id, t, true), "계정 전환 ↗", "YouTube 계정 전환 — 공식 Google 계정 고르기 화면이 새 탭으로 열려요") + orig + "</div>" +
+    "<p class=\"df-d\">" + (on ? "켜 두면 이 브라우저에 로그인된 YouTube 계정(프리미엄)이 재생기에 붙을 수 있어요 — 광고 · 로그인 표시는 YouTube가 정해요(보장은 못 해요)." : "기본은 쿠키를 덜 쓰는 재생이라 로그인이 안 붙어요. 켜면 다음 재생부터 이 브라우저의 YouTube 로그인을 재생기에 써요 — 로그인은 「YouTube 로그인」(공식 화면)에서 직접 하고 돌아와 「↻ 다시 틀기」.") +
+    " 로그인됐는지는 이 앱이 알 수 없어서 표시하지 않아요. " + (wtHard() ? "<b>이 화면(앱 창 · 아이폰 · 쿠키 막힘)은 로그인이 재생기에 안 붙기 쉬워요 — 「YouTube 원본에서 보기」로 같은 영상을 보세요.</b>" : "브라우저가 쿠키(다른 사이트 쿠키)를 막거나 맥 앱 창이면 로그인이 안 붙어요 — 그땐 「YouTube 원본에서 보기」로 같은 영상을 보세요.") + "</p>" +
+    "<details class=\"wt-yt\"><summary>YouTube에서 로그아웃 · 다른 계정으로 바꾸려면</summary><ol class=\"wt-alo\"><li>" + A("https://www.youtube.com/", "YouTube 열기 ↗", "YouTube 공식 화면 열기 — 새 탭") + " (폰도 같은 화면)</li><li>오른쪽 위 <b>프로필 사진</b> → <b>로그아웃</b> (다른 계정은 → <b>계정 전환</b>)</li></ol>" +
+    "<p class=\"df-d\">로그아웃하면 이 브라우저의 Gmail · 드라이브 같은 <b>다른 Google 서비스에서도 함께 로그아웃</b>될 수 있어요. 이 앱에서만 그만 쓰려면 「이 앱에서 로그인 사용 끄기」 — YouTube 로그인은 그대로 둬요. 이 앱은 로그아웃을 대신 누르지 않아요.</p></details></section>";
+}
 function wtSlot(p){ if(!p || tab !== "watch") return null; var s = document.getElementById("wt-slot"); return s && s.getAttribute("data-id") === p.id ? s : null }
 function wtSizeBtns(p, inDetail, mode){
   var b = function(v, label, aria){ return "<button class=\"btn sm\" data-act=\"watchsize\" data-v=\"" + v + "\"" + (aria ? " aria-label=\"" + aria + "\"" : "") + ">" + label + "</button>" };
@@ -509,14 +534,14 @@ function wtPlace(force){
   if(p.size === "in" && slot){ var r0 = slot.getBoundingClientRect(); if(r0.bottom > hb + 60 && r0.top < window.innerHeight - 60) mode = "in" }
   var av = wtAvoid();
   if(mode === "big" && av.bottom && window.innerHeight - av.bottom - hb < Math.min(window.innerWidth, 640) * 9 / 16 + 70) mode = "mini";   /* 폰에서 대화창이 아래를 덮으면 크게 둘 자리가 없다 — 대화창 위 작은 창으로(닫으면 다시 크게) */
-  var sig = mode + "|" + p.id + "|" + p.t + "|" + (slot ? 1 : 0) + "|" + (p.marks || []).length;
+  var sig = mode + "|" + p.id + "|" + p.t + "|" + (slot ? 1 : 0) + "|" + (p.marks || []).length + "|" + (p.host || "") + "|" + WT_YTLOGIN;
   if(force || d.getAttribute("data-sig") !== sig){
     d.setAttribute("data-sig", sig); d.setAttribute("data-mode", mode);
     d.setAttribute("aria-label", mode === "mini" ? "작은 창 영상 — 끌어서 옮길 수 있어요" : "앱 안 영상 재생");
     d.querySelector(".wt-dh").innerHTML = mode === "in" ? "" : mode === "mini"
       ? "<button class=\"wt-grip\" aria-label=\"작은 창 옮기기 — 끌거나 화살표 키\" title=\"끌어서 옮기기\"><span aria-hidden=\"true\">⠿</span> " + esc(p.name) + "</button>" + wtSizeBtns(p, false, mode)
       : "<b>▶ " + esc(p.name) + "</b> <span class=\"num\">" + esc(WATCH.clock(p.t)) + "부터</span>" + wtOrig(p.id, p.t, "YouTube에서 열기 ↗") + wtSizeBtns(p, false, mode);
-    d.querySelector(".wt-dc").innerHTML = mode === "in" || mode === "mini" ? "" : ((p.marks || []).length > 1 ? wtMarks(p.id, p.marks, p.name) : "") +
+    d.querySelector(".wt-dc").innerHTML = mode === "in" || mode === "mini" ? "" : ((p.marks || []).length > 1 ? wtMarks(p.id, p.marks, p.name) : "") + wtAcct(p.id, p.t, true) +
       "<p class=\"wt-none\">칸을 옮겨도 작은 창으로 계속 나와요 · 다른 앱 위에 띄우려면 영상에서 브라우저의 「화면 속 화면」을 고르세요(크롬은 영상을 오른쪽 클릭 두 번). 메뉴가 안 보이면 「YouTube에서 열기」를 쓰세요 — 기기 · 브라우저 · 계정에 따라 달라요</p>";
   }
   var s = d.style, nb = document.querySelector("#view .nbar"), nbh = nb && tab !== "watch" ? nb.offsetHeight + 12 : 0;
@@ -573,6 +598,7 @@ function watchAfter(){
 }
 function wtShowDet(){ var el = document.getElementById("wt-det"); if(!el) return; var hd = document.querySelector("header"), hb = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0, r = el.getBoundingClientRect();
   if(r.top < hb || r.top > window.innerHeight * 0.6) window.scrollBy(0, r.top - hb - 12) }
+function wtRefocus(act, dock){ var w = dock ? ["#wt-dock", "#wt-det"] : ["#wt-det", "#wt-dock"], b = document.querySelector(w[0] + " [data-act=\"" + act + "\"]") || document.querySelector(w[1] + " [data-act=\"" + act + "\"]"); if(b) try{ b.focus({ preventScroll: true }) }catch(e){ b.focus() } }   /* 다시 그린 뒤 누른 쪽(자세히 · 크게 창)의 켜기/끄기 단추에 초점 */
 function watchAct(name, el){
   if(name.indexOf("watch") !== 0) return false;
   var d = el.dataset, p = ui.wPlay;
@@ -585,7 +611,12 @@ function watchAct(name, el){
     render(); wtShowDet(); return true }
   if(name === "watchpg" || name === "watchwpg"){ ui[name === "watchpg" ? "wPg" : "wWPg"] = Math.max(0, +d.v || 0); render(); return true }
   if(name === "watchc" || name === "watchf"){ ui[name === "watchc" ? "wC" : "wF"] = d.v || ""; ui.wPg = 0; render(); return true }
-  if(name === "watchytlogin"){ WT_YTLOGIN = !!el.checked; save("ct.ytLogin", WT_YTLOGIN); toast(WT_YTLOGIN ? "다음 재생부터 YouTube 로그인 재생이에요 — 프리미엄이면 광고가 빠질 수 있어요(보장 아님)" : "원래대로 — 다음 재생부터 쿠키를 덜 쓰는 재생이에요"); render(); return true }
+  if(name === "watchytlogin"){ WT_YTLOGIN = !WT_YTLOGIN; save("ct.ytLogin", WT_YTLOGIN);
+    if(!!load("ct.ytLogin", !WT_YTLOGIN) !== WT_YTLOGIN) toast("이 기기에 저장을 못 했어요 — 이번 화면에서만 적용돼요");
+    if(!WT_YTLOGIN && p && p.host === WT_H_ACCT){ p.host = WT_H_NC; toast("계정 재생을 끝내고 계정 없이(youtube-nocookie) 다시 틀어요 — " + WATCH.clock(p.t) + "부터") }   /* 끄면 지금 계정 재생도 바로 끝낸다 */
+    else toast(WT_YTLOGIN ? "이 기기에서 내 계정 재생을 켰어요 — 다음 재생부터(지금 영상은 「↻ 다시 틀기」)" : "이 기기에서 내 계정 재생을 껐어요 — 계정 없이 틀어요");
+    render(); wtRefocus("watchytlogin", !!el.closest("#wt-dock")); return true }
+  if(name === "watchytre"){ if(p){ p.host = wtHost(); render(); toast(WT_YTLOGIN ? "내 계정 재생으로 다시 틀어요 — 로그인이 붙는지는 YouTube가 정해요" : "다시 틀어요") } wtRefocus("watchytlogin", !!el.closest("#wt-dock")); return true }
   if(name === "watchplay"){ var id = WATCH.ytId("https://youtu.be/" + d.id); if(!id){ toast("이 영상은 주소가 이상해서 못 열어요"); return true }
     var same = p && p.id === id;
     ui.wPlay = { id: id, t: Math.max(0, +d.t || 0), name: d.name || "레퍼런스", marks: same ? p.marks : wtMarksOf(id), size: d.size || (same ? p.size : "in"), prev: same ? p.prev : "", fs: same ? p.fs : false, host: wtHost() };

@@ -10,7 +10,7 @@
    15 🧊 3D 동작 보기(#3d — 교과서에서 열기 · 그림 · 앞/옆/뒤 · 끌어 돌리기 · 슬라이더 · 느리게 재생/정지 · 비교 예시 · 발 고정 · 키 · 나가기 · 다시 열기 · 자료 없이 · 320/1280)
    16 ▶ 앱 안 영상 재생(교과서 사진 위 ▶ · 장면마다 그 시점 · 출처 정확히(장면 출처 · 모르는 출처는 안 메움 · 출처 없으면 운동 첫 영상) · 누르기 전 iframe/요청 0 · youtube-nocookie playsinline · 재생기 하나 · 다시 그려도 유지 · 닫기 · Esc · 뒤로 · 화면 바꾸면 작은 창(✕ 로만 멈춤) · 초점 돌려줌 · 원본 링크 · 자세 카드 · 영상 정리 · 320/1280)
    18 사진 자리 재생 · 세 크기 · 작은 창(사진 본체 · ▶ = 그 자리 · ⤢ 중간 · ⛶ 전체 · ↩ 사진 자리 · 🔍 정지 사진 — 같은 iframe 그대로 · 다시 그리기 · 화면 밖 스크롤 · 다른 화면 = 작은 창 · 끌기 · 화살표 · 하단 탭 · 아래 고정 단추 안 가림 ·
-      줄(운동 목록 · 오늘 ★) ▶ = 줄 아래 · 장면 칸 200px · 카메라 시범 사진 · 끝 3초 전부터(같은 영상 길이만) · YouTube 로그인 사용 · 320)
+      줄(운동 목록 · 오늘 ★) ▶ = 줄 아래 · 장면 칸 200px · 카메라 시범 사진 · 끝 3초 전부터(같은 영상 길이만) · 👤 YouTube 내 계정(켜기 · 끄기 · 다시 틀기 · 공식 로그인 · 계정 전환 · 원본 · 로그아웃 방법) · 320)
    17 같은 동작 · 타깃 비교(타깃 칩 · 방법 차이 · 출처 따로 — 채널 · 영상 id 먼저 · 「(글)」은 보이는 이름만 · 키 그대로 · 기준 먼저) · 영상 안 목차(같은 영상 id 를 모든 운동에서 시간 순서로 · 숨김 빼고)
    SHOT=폴더 를 주면 13 · 14 · 15 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
 import http from "node:http";
@@ -1134,7 +1134,7 @@ await test(17, "같은 동작 · 타깃 비교 — 타깃 칩 고르기 · 방�
   r = await page(); ok(r.tc && r.sw <= r.iw, `320 넘침 ${r.sw}>${r.iw}`);
   await size(390, 844);
 });
-await test(18, "사진 자리 재생 · 세 크기 · 작은 창 — 사진 본체 · ▶ · ⤢ · ⛶ · ↩ · 🔍 · 같은 iframe 유지 · 다시 그리기 · 화면 밖 스크롤 · 다른 화면 · 끌기 · 화살표 · 하단 탭 · 줄 아래 · 장면 200px · 카메라 · 끝 3초 · 로그인 사용 · 320", async () => {
+await test(18, "사진 자리 재생 · 세 크기 · 작은 창 — 사진 본체 · ▶ · ⤢ · ⛶ · ↩ · 🔍 · 같은 iframe 유지 · 다시 그리기 · 화면 밖 스크롤 · 다른 화면 · 끌기 · 화살표 · 하단 탭 · 줄 아래 · 장면 200px · 카메라 · 끝 3초 · 👤 내 계정 · 320", async () => {
   await size(390, 844);
   const BK = (ex, f) => "#book/" + encodeURIComponent(ex) + "/f/" + encodeURIComponent(f);
   /* 재생기 상태 · 같은 iframe 인지(window.__ppf 와 같은 요소) · 사진 칸과 겹침 · 하단 탭 · 아래 고정 단추 */
@@ -1294,18 +1294,53 @@ await test(18, "사진 자리 재생 · 세 크기 · 작은 창 — 사진 본�
     return [S({ t: 117, dur: 117 }), S({ t: 21, dur: 21 }), S({ t: 130, dur: 300 }), S({ t: 130, dur: 0 }), S(p), p.t, S(p1), S(p2)]; })()`);
   ok(JSON.stringify(r) === JSON.stringify([114, 18, 130, 130, 114, 117, 30, 1200]), "끝 3초 전부터 " + JSON.stringify(r));
 
-  /* 8) YouTube 로그인 사용 — 기본 youtube-nocookie · 켜면 다음 재생부터 www.youtube.com(지금 영상은 그대로) · 끄면 원래대로 · 서버 저장 없음 */
+  /* 8) 👤 YouTube 내 계정 (12-25) — 기본 youtube-nocookie · 재생기 바로 아래(크게) 계정 칸 · 켜기 = 이 기기(ps.ytlogin) · 지금 영상 그대로 + 「↻ 다시 틀기」 ·
+        다음 재생부터 www.youtube.com · 끄기 = 지금 계정 재생을 바로 nocookie 로(같은 영상 · 같은 시점) · 공식 로그인 · 계정 전환 · 원본 · 로그아웃은 방법 + 공식 화면만 ·
+        「로그인됨」 지어 표시 안 함 · 사진 자리 👤 → 크게 · 44px · 넘침 없음 · 서버 저장 없음 */
   await go(BK("런지", "백 런지"));
   await ev(`localStorage.removeItem("ps.ytlogin"), document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(300);
-  r = await ev(`(() => { const b = document.querySelector('#psplay [data-ppyt]'), f0 = document.querySelector('#psplay iframe'); const a = [b.getAttribute('aria-pressed'), new URL(f0.src).host]; b.click();
-    const b2 = document.querySelector('#psplay [data-ppyt]'), f1 = document.querySelector('#psplay iframe'); return { a, b: [b2.getAttribute('aria-pressed'), f1 === f0, new URL(f1.src).host, localStorage.getItem("ps.ytlogin")], note: document.querySelector('#psplay .pp-foot').textContent }; })()`);
-  ok(JSON.stringify(r.a) === JSON.stringify(["false", "www.youtube-nocookie.com"]) && JSON.stringify(r.b) === JSON.stringify(["true", true, "www.youtube-nocookie.com", "1"]) && /광고는 유튜브가 정해요/.test(r.note) && /쿠키/.test(r.note), "로그인 사용 켜기(지금 영상 그대로) · 광고 · 쿠키 안내 " + JSON.stringify(r));
+  r = await ev(`(() => { const d = document.getElementById('psplay'), a = d.querySelector('.pp-acct'), f0 = d.querySelector('iframe'); window.__ppf0 = f0;
+    const href = t => { const x = [...a.querySelectorAll('a')].find(e => e.textContent.trim().startsWith(t)); return x ? [x.href, x.target, x.rel] : null; };
+    const ra = a.getBoundingClientRect(), rf = d.querySelector('.pp-frame').getBoundingClientRect(), u = new URL(f0.src);
+    return { big: d.classList.contains('big'), near: a.parentElement === d.querySelector('.pp-foot') && ra.height > 0 && ra.top >= rf.bottom - 1, host: u.host, id: u.pathname.split('/').pop(), start: u.searchParams.get('start'),
+      pressed: a.querySelector('[data-ppyt]').getAttribute('aria-pressed'), re: !!a.querySelector('[data-ppre]'), text: a.textContent,
+      login: href('YouTube 로그인'), chooser: href('계정 전환'), orig: href('이 영상 YouTube 원본에서 보기'), home: href('YouTube 열기'),
+      logout: [...d.querySelectorAll('a')].filter(e => /logout|signout|ClearSID/i.test(e.href)).length,
+      small: (a.querySelector('details').open = true, [...a.querySelectorAll('button, a, summary')].filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.textContent.trim())), sw: document.documentElement.scrollWidth - innerWidth, shut: (a.querySelector('details').open = false) }; })()`);
+  ok(r.big && r.near && r.host === "www.youtube-nocookie.com" && r.pressed === "false" && !r.re, "계정 칸 = 크게 재생기 바로 아래 · 기본 nocookie · 꺼짐 " + JSON.stringify(r));
+  ok(r.text.includes("YouTube 내 계정") && r.text.includes("이 기기: 계정 없이 재생(기본)") && r.text.includes("지금 영상: 계정 없이(youtube-nocookie)"), "상태 = 이 기기 선택 · 지금 영상 " + r.text);
+  ok(r.text.includes("로그인됐는지는 이 앱이 알 수 없어서 표시하지 않아요") && !/로그인됨|로그인 확인됨/.test(r.text), "로그인 성공을 지어 표시하지 않음");
+  ok((r.text.includes("맥 앱 창") || r.text.includes("앱 창 · 아이폰")) && r.text.includes("YouTube 원본에서 보기"), "맥 앱 · 쿠키 막힘 → 원본 안내");
+  ok(r.text.includes("프로필 사진 → 로그아웃") && r.text.includes("다른 Google 서비스에서도 함께 로그아웃") && r.text.includes("로그아웃을 대신 누르지 않아요"), "로그아웃 방법 · 다른 Google 서비스 영향");
+  ok(r.login && r.login[0].startsWith("https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3F") && decodeURIComponent(decodeURIComponent(r.login[0])).endsWith(`next=/watch?v=${r.id}&t=${r.start}s`) && r.login[1] === "_blank" && /noopener/.test(r.login[2]), "공식 로그인 — 새 탭 · 그 영상 그 시점으로 " + JSON.stringify(r.login));
+  ok(r.chooser && r.chooser[0].startsWith("https://accounts.google.com/AccountChooser?service=youtube&continue=") && r.chooser[1] === "_blank", "공식 계정 전환 " + JSON.stringify(r.chooser));
+  ok(r.orig && r.orig[0] === `https://www.youtube.com/watch?v=${r.id}&t=${r.start}s` && r.orig[1] === "_blank", "지금 영상 YouTube 원본(같은 시점) " + JSON.stringify(r.orig));
+  ok(r.home && r.home[0] === "https://www.youtube.com/" && r.logout === 0, "로그아웃은 공식 YouTube 화면만 · 로그아웃 주소 직접 호출 없음");
+  ok(!r.small.length && r.sw <= 0, "계정 칸 44px · 넘침 " + JSON.stringify([r.small, r.sw]));
+  r = await ev(`(() => { const d = document.getElementById('psplay'); d.querySelector('[data-ppyt]').click(); const b = d.querySelector('[data-ppyt]'), f1 = d.querySelector('iframe');
+    return [b.getAttribute('aria-pressed'), b.textContent, f1 === window.__ppf0, new URL(f1.src).host, localStorage.getItem("ps.ytlogin"), !!d.querySelector('[data-ppre]'), document.activeElement === b, d.querySelector('.pp-acct').textContent.includes("이 기기: 내 계정으로 재생 켬"), d.querySelector('.pp-acct').textContent.includes("지금 영상: 계정 없이")]; })()`);
+  ok(JSON.stringify(r) === JSON.stringify(["true", "이 앱에서 로그인 사용 끄기", true, "www.youtube-nocookie.com", "1", true, true, true, true]), "켜기 — 이 기기 저장 · 지금 영상 그대로 · 다시 틀기 · 초점 " + JSON.stringify(r));
+  r = await ev(`(() => { const d = document.getElementById('psplay'); d.querySelector('[data-ppre]').click(); const f = d.querySelector('iframe'), u = new URL(f.src);
+    return [f === window.__ppf0, u.host, u.pathname.split('/').pop() + "@" + u.searchParams.get('start'), !!d.querySelector('[data-ppre]'), d.querySelector('.pp-acct').textContent.includes("지금 영상: 계정 재생(www.youtube.com)"), d.classList.contains('big')]; })()`);
+  const id8 = (await ev(`new URL(window.__ppf0.src).pathname.split('/').pop() + "@" + new URL(window.__ppf0.src).searchParams.get('start')`));
+  ok(JSON.stringify(r) === JSON.stringify([false, "www.youtube.com", id8, false, true, true]), "↻ 다시 틀기 → 같은 영상 · 같은 시점 계정 재생 " + JSON.stringify(r));
+  r = await ev(`(() => { const d = document.getElementById('psplay'); d.querySelector('[data-ppyt]').click(); const f = d.querySelector('iframe'), u = new URL(f.src);
+    return [u.host, u.pathname.split('/').pop() + "@" + u.searchParams.get('start'), localStorage.getItem("ps.ytlogin"), d.querySelector('[data-ppyt]').getAttribute('aria-pressed'), document.activeElement === d.querySelector('[data-ppyt]'), d.querySelector('.pp-acct').textContent.includes("지금 영상: 계정 없이")]; })()`);
+  ok(JSON.stringify(r) === JSON.stringify(["www.youtube-nocookie.com", id8, "0", "false", true, true]), "끄기 → 지금 계정 재생을 바로 끝내고 nocookie(같은 시점) " + JSON.stringify(r));
+  await ev(`document.querySelector('#psplay [data-ppyt]').click(), document.querySelector('#psplay .pp-x').click(), true`); await sleep(300);
+  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(300);
+  s = await pst(); ok(q(s.src).host === "www.youtube.com" && q(s.src).start === "130", "켜 두면 다음 재생 = www.youtube.com/embed (이 기기 선택 유지) " + s.src);
+  await ev(`document.querySelector('#psplay [data-ppyt]').click(), true`); await sleep(100);
+  s = await pst(); ok(q(s.src).host === "www.youtube-nocookie.com" && q(s.src).start === "130" && (await ev(`localStorage.getItem("ps.ytlogin")`)) === "0", "끄면 바로 원래대로 " + s.src);
   await ev(`document.querySelector('#psplay .pp-x').click(), true`); await sleep(300);
-  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(300);
-  s = await pst(); ok(q(s.src).host === "www.youtube.com" && q(s.src).start === "130", "다음 재생 = www.youtube.com/embed " + s.src);
-  await ev(`document.querySelector('#psplay [data-ppyt]').click(), true`); await ev(`document.querySelector('#psplay .pp-x').click(), true`); await sleep(300);
-  await ev(`document.querySelector('.bk-mwrap .pp-big').click(), true`); await sleep(300);
-  s = await pst(); ok(q(s.src).host === "www.youtube-nocookie.com" && (await ev(`localStorage.getItem("ps.ytlogin")`)) === "0", "끄면 원래대로 " + s.src);
+  /* 사진 자리 재생 — 👤 단추(44px) → 크게 열고 계정 칸 켜기 단추에 초점 · 작은 창에는 없음(자리 좁음) */
+  await ev(`document.querySelector('.bk-mwrap .pp-on').click(), true`); await sleep(300);
+  r = await ev(`(() => { const d = document.getElementById('psplay'), b = d.querySelector('[data-ppacct]'), x = b.getBoundingClientRect(); return { in: d.classList.contains('in'), w: x.width, h: x.height, lab: b.getAttribute('aria-label') }; })()`);
+  ok(r.in && r.w >= 43.5 && r.h >= 43.5 && /YouTube 내 계정/.test(r.lab), "사진 자리 👤 단추 " + JSON.stringify(r));
+  r = await ev(`(() => { const d = document.getElementById('psplay'), f0 = d.querySelector('iframe'); d.querySelector('[data-ppacct]').click(); return [d.classList.contains('big'), d.querySelector('iframe') === f0, document.activeElement === d.querySelector('.pp-acct [data-ppyt]')]; })()`);
+  ok(JSON.stringify(r) === JSON.stringify([true, true, true]), "👤 → 크게(같은 iframe) · 계정 칸 초점 " + JSON.stringify(r));
+  await ev(`document.querySelector('#psplay [data-ppto="mini"]').click(), true`); await sleep(200);
+  ok(await ev(`(() => { const b = document.querySelector('#psplay [data-ppacct]'); return document.getElementById('psplay').classList.contains('mini') && b.getBoundingClientRect().width === 0; })()`), "작은 창엔 👤 없음");
   await ev(`document.querySelector('#psplay .pp-x').click(), localStorage.removeItem("ps.ytlogin"), true`); await sleep(300);
   ok(!Object.keys(await fdb()).some(k => /yt|play|video|영상|ppmini/i.test(k)), "재생이 서버에 뭔가 저장함");
   ok(await ev(`window.__gum`) === 0, "카메라를 열려고 함");

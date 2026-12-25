@@ -5,7 +5,8 @@
    1 #watch 채널 — 고른 한 편 자세히 + 고르기 목록 8편씩 쪽 · 대본 영상까지 전부 · 콘셉트 · 종류 거르기 · 🔭 시야 넓히기 · 링크 없는 곳은 한 줄 · 이스케이프 · 넘침 · 44px
    2 재생기 — 썸네일 자리에서 재생(in) · 다시 그려도 iframe 그대로 · 스크롤 · 다른 칸 → 작은 창(같은 iframe) · 크게 · 전체 · Esc 줄이기 · 끌어 옮기기(자리 남김) · 키우기 · 끄기
    3 Brainy 대화창이 열려도 재생 창이 그 밑에 숨지 않음(1280 · 390)
-   4 YouTube 로그인 사용 — 다음 재생부터 www.youtube.com/embed · 지금 재생은 그대로 · 끄면 원래대로
+   4 👤 YouTube 내 계정(1280 · 390) — 재생기 바로 아래 · 켜기 = 이 기기 · 다음 재생부터(지금 재생 그대로 + 「↻ 다시 틀기」) · 끄기 = 지금 계정 재생 바로 nocookie 로 · 다시 열어도 선택 유지
+     · 공식 로그인 · 계정 전환(새 탭 · 그 영상으로) · 원본 · 로그아웃은 방법 + 공식 화면만(로그아웃 주소 없음) · 「로그인됨」 표시 없음 · 크게 창 아래 한 줄 · 44px
    5 대본 카드 🎬 → #watch/s/<열쇠> — 대본 근거 영상 전부(비교 · 뺀 것 구분) · 바깥 링크 새 창 · 추천 채널 이유 · 적용 장면 · 컨펌 전/후 묶음 고르기
    6 맞는 것 없는 대본 → 「부족해요」 · 「근거 약함」
    7 📋 자료 한눈에 — 장면마다 · 출처 → 크게 재생 · 칸을 바꿔도 재생 이어짐
@@ -305,25 +306,57 @@ for (const w of [1280, 1492, 390]) {
   });
 }
 
-await test("1280 4 YouTube 로그인 사용 — 다음 재생부터 · 지금 재생 그대로 · 끄면 원래대로", async () => {
-  await open("/content-plan/index.html?b=t1#watch", { w: 1280 });
-  await waitFor(ready + ` && document.querySelector('#wt-det [data-act="watchytlogin"]')`, 10000, "로그인 칸");
-  ok(/광고 없이 보려면\?/.test(await txt()) && /보장은 못 해요/.test(await txt()), "조건 안내");
+for (const w of [1280, 390]) await test(`${w} 4 👤 YouTube 내 계정 — 재생기 바로 아래 · 켜기(이 기기 · 다음 재생부터 · 지금은 다시 틀기) · 끄기(지금 계정 재생 바로 끝냄) · 공식 로그인 · 계정 전환 · 원본 · 로그아웃 방법`, async () => {
+  await open("/content-plan/index.html?b=t1#watch", { w });
+  await waitFor(ready + ` && document.querySelector('#wt-det .wt-acct [data-act="watchytlogin"]')`, 10000, "계정 칸");
+  const id = await ev(`document.querySelector("#wt-det").dataset.id`);
+  const A = await ev(`(() => { const a = document.querySelector("#wt-det .wt-acct"), L = [...document.querySelectorAll("#wt-det a, #wt-dock a")];
+    const href = t => { const x = [...a.querySelectorAll("a")].find(e => e.textContent.trim().startsWith(t)); return x ? [x.href, x.target, x.rel] : null; };
+    return { near: document.querySelector("#wt-det .wt-ctl").nextElementSibling === a, text: a.textContent.replace(/\\s+/g, " "), login: href("YouTube 로그인"), chooser: href("계정 전환"), orig: href("이 영상 YouTube 원본에서 보기"), home: href("YouTube 열기"),
+      logout: L.filter(e => /logout|signout|ClearSID/i.test(e.href)).length, pressed: a.querySelector('[data-act="watchytlogin"]').getAttribute("aria-pressed"),
+      small: (a.querySelector("details").open = true, [...a.querySelectorAll("button, a.btn, summary")].filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.textContent.trim())), over: document.documentElement.scrollWidth - innerWidth, shut: (a.querySelector("details").open = false) }; })()`);
+  ok(A.near, "계정 칸이 재생기 단추 바로 아래");
+  ok(/YouTube 내 계정/.test(A.text) && /이 기기: 계정 없이 재생\(기본\)/.test(A.text) && A.pressed === "false", "기본 꺼짐 표시 " + A.text);
+  ok(/로그인됐는지는 이 앱이 알 수 없어서 표시하지 않아요/.test(A.text) && !/로그인됨|로그인 확인됨/.test(A.text), "로그인 성공을 지어 표시하지 않음");
+  ok(/맥 앱 창이면 로그인이 안 붙어요|앱 창 · 아이폰 · 쿠키 막힘/.test(A.text) && /YouTube 원본에서 보기/.test(A.text), "맥 앱 · 쿠키 막힘 → 원본 안내");
+  ok(/프로필 사진 → 로그아웃/.test(A.text) && /다른 Google 서비스에서도 함께 로그아웃/.test(A.text) && /로그아웃을 대신 누르지 않아요/.test(A.text), "로그아웃 방법 · 다른 Google 서비스 영향");
+  ok(A.login && A.login[0].startsWith("https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3F") && decodeURIComponent(decodeURIComponent(A.login[0])).includes("next=/watch?v=" + id) && A.login[1] === "_blank" && /noopener/.test(A.login[2]), "공식 로그인(새 탭 · 그 영상으로) " + JSON.stringify(A.login));
+  ok(A.chooser && A.chooser[0].startsWith("https://accounts.google.com/AccountChooser?service=youtube&continue=") && A.chooser[1] === "_blank", "공식 계정 전환 " + JSON.stringify(A.chooser));
+  ok(A.orig && A.orig[0].startsWith("https://www.youtube.com/watch?v=" + id) && A.orig[1] === "_blank", "지금 영상 원본 " + JSON.stringify(A.orig));
+  ok(A.home && A.home[0] === "https://www.youtube.com/" && A.logout === 0, "로그아웃은 공식 YouTube 화면 · 로그아웃 주소 직접 호출 없음 " + JSON.stringify(A.home));
+  ok(!A.small.length && A.over <= 0, "44px · 넘침 " + JSON.stringify(A));
   await click(`document.querySelector('#wt-det [data-act="watchplay"]')`);
   await waitFor(`document.querySelector("#wt-dock iframe")`, 3000, "재생");
   const s0 = (await ev(dock)).src;
-  await ev(`(() => { const d = document.querySelector("#wt-det details.wt-yt"); d.open = true; return true; })()`);
+  ok(s0.startsWith("https://www.youtube-nocookie.com/embed/" + id + "?start="), "기본 nocookie " + s0);
   await click(`document.querySelector('#wt-det [data-act="watchytlogin"]')`);
   await waitFor(`localStorage.getItem("ct.ytLogin") === "true"`, 3000, "켜짐 저장");
-  ok((await ev(dock)).src === s0, "지금 재생이 바뀜(끊김)");
-  await click(`document.querySelector('#view .wt-lst:not(.wt-wide) .wt-ith[data-play]:not([data-id="${await ev(`document.querySelector("#wt-det").dataset.id`)}"])')`);
-  await waitFor(`/^https:\\/\\/www\\.youtube\\.com\\/embed\\//.test(document.querySelector("#wt-dock iframe").getAttribute("src"))`, 3000, "다음 재생 — 일반 YouTube");
-  ok(await ev(`!!document.querySelector('#wt-det [data-act="watchytlogin"]').checked`), "켜짐 표시");
-  ok(/YouTube에서 열기 ↗/.test(await txt()) && await ev(`/^https:\\/\\/youtu\\.be\\//.test(document.querySelector("#wt-det .wt-orig").getAttribute("href"))`), "YouTube에서 열기");
-  await click(`document.querySelector('#wt-det [data-act="watchytlogin"]')`);
+  ok((await ev(dock)).src === s0, "켜도 지금 재생은 그대로(끊김 없음)");
+  ok(await ev(`(() => { const b = document.querySelector('#wt-det [data-act="watchytlogin"]'); return b.getAttribute("aria-pressed") === "true" && /이 앱에서 로그인 사용 끄기/.test(b.textContent) && document.activeElement === b; })()`), "켬 표시 · 초점 유지");
+  ok(/이 기기: 내 계정으로 재생 켬/.test(await txt()) && /지금 영상: 계정 없이/.test(await txt()), "지금 영상은 아직 계정 없이");
+  await click(`document.querySelector('#wt-det [data-act="watchytre"]')`);
+  await waitFor(`(document.querySelector("#wt-dock iframe").getAttribute("src") || "").startsWith("https://www.youtube.com/embed/")`, 3000, "다시 틀기 — 계정 재생");
+  ok((await ev(dock)).src.includes("/embed/" + id + "?start="), "같은 영상");
+  ok(/지금 영상: 계정 재생\(www\.youtube\.com\)/.test(await txt()) && !(await ev(`!!document.querySelector('#wt-det [data-act="watchytre"]')`)), "계정 재생 표시 · 다시 틀기 사라짐");
+  await click(`document.querySelector('#wt-det [data-act="watchsize"][data-v="big"]')`);
+  await waitFor(`document.querySelector('#wt-dock .wt-acm [data-act="watchytlogin"]')`, 3000, "크게 창 아래 계정 줄");
+  ok(await ev(`(() => { const m = document.querySelector('#wt-dock .wt-acm'), o = [...m.querySelectorAll("a")].find(a => a.textContent.trim() === "원본 ↗"); return /계정 재생 끄기/.test(m.textContent) && o && o.href.startsWith("https://www.youtube.com/watch?v=") && o.target === "_blank"; })()`), "크게 창 — 끄기 · 원본");
+  await click(`document.querySelector('#wt-dock .wt-acm [data-act="watchytlogin"]')`);
   await waitFor(`localStorage.getItem("ct.ytLogin") === "false"`, 3000, "꺼짐 저장");
-  await click(`document.querySelector('#view .wt-lst:not(.wt-wide) .wt-ith[data-play]:not([data-id="${await ev(`document.querySelector("#wt-det").dataset.id`)}"])')`);
-  await waitFor(`/^https:\\/\\/www\\.youtube-nocookie\\.com\\/embed\\//.test(document.querySelector("#wt-dock iframe").getAttribute("src"))`, 3000, "원래대로");
+  await waitFor(`(document.querySelector("#wt-dock iframe").getAttribute("src") || "").startsWith("https://www.youtube-nocookie.com/embed/")`, 3000, "끄면 지금 계정 재생을 바로 끝냄");
+  ok((await ev(dock)).src === s0, "같은 영상 · 같은 시점으로 계정 없이 " + (await ev(dock)).src);
+  await click(`document.querySelector('#wt-dock [data-act="watchsize"][data-v="in"]') || document.querySelector('#wt-dock [data-act="watchsize"][data-v="mini"]')`);
+  await click(`document.querySelector('#wt-det [data-act="watchytlogin"]')`);
+  await waitFor(`localStorage.getItem("ct.ytLogin") === "true"`, 3000, "다시 켬");
+  await click(`document.querySelector('#view .wt-lst:not(.wt-wide) .wt-ith[data-play]:not([data-id="${id}"])')`);
+  await waitFor(`(document.querySelector("#wt-dock iframe").getAttribute("src") || "").startsWith("https://www.youtube.com/embed/")`, 3000, "다음 재생 — 계정 재생");
+  await open("/content-plan/index.html?b=t1#watch", { w, reset: false });
+  await waitFor(ready + ` && document.querySelector('#wt-det .wt-acct [data-act="watchytlogin"]')`, 10000, "다시 연 계정 칸");
+  ok(/이 기기: 내 계정으로 재생 켬/.test(await txt()), "이 기기 선택이 남음(다시 열어도)");
+  await click(`document.querySelector('#wt-det [data-act="watchplay"]')`);
+  await waitFor(`((document.querySelector("#wt-dock iframe") || {}).src || "").startsWith("https://www.youtube.com/embed/")`, 3000, "다시 연 뒤 재생 — 계정 재생");
+  await click(`document.querySelector('#wt-det [data-act="watchytlogin"]')`);
+  await waitFor(`(document.querySelector("#wt-dock iframe").getAttribute("src") || "").startsWith("https://www.youtube-nocookie.com/embed/") && localStorage.getItem("ct.ytLogin") === "false"`, 3000, "끄면 원래대로");
   noErrors();
 });
 

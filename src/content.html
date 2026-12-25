@@ -345,7 +345,12 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 .wt-lslot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center}.wt-lslot span{font-size:28px}.wt-lslot p{margin:0;font-size:14px;color:var(--muted)}.wt-lslot .btn{min-height:44px}
 .wt-ctl{margin-top:8px;flex-wrap:wrap;align-items:center}.wt-ctl .btn{min-height:44px}
 .wt-uh{margin:14px 0 4px;font-size:14px}.wt-uses{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.wt-uses li{padding:8px 10px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}.wt-uses li p{margin:4px 0 0}.wt-uses .acts{margin-top:6px}.wt-uses .btn{min-height:44px}
-.wt-yt{margin-top:12px;font-size:13px}.wt-yt summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--muted)}.wt-ytl{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;cursor:pointer}.wt-ytl input{width:20px;height:20px}.wt-yt .df-d{margin:4px 0 0;line-height:1.5}
+.wt-yt{margin-top:6px;font-size:13px}.wt-yt summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--muted)}.wt-yt .df-d{margin:4px 0 0;line-height:1.5}
+/* 👤 YouTube 내 계정 칸 — 재생기 바로 아래(고른 영상) · 크게 창 아래 한 줄 (2026-12-25) */
+.wt-acct{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px}.wt-ah{margin:0 0 4px;font-size:14px}.wt-ast{margin:0 0 6px;word-break:keep-all;overflow-wrap:anywhere}
+.wt-acct .acts{flex-wrap:wrap}.wt-acct .btn{min-height:44px;text-decoration:none;white-space:normal;text-align:left}.wt-acct>.df-d{margin:8px 0 0;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.wt-alo{margin:0 0 6px;padding-left:20px}.wt-alo li{margin:2px 0}
+.wt-acct.wt-acm{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding:6px 8px}.wt-acm .wt-ast{margin:0;flex:1 1 100%;font-size:12px;color:var(--muted)}.wt-dock[data-mode=full] .wt-acm .wt-ast{color:#bbb}
 .wt-fl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.wt-fll{font-size:12px;font-weight:700;color:var(--muted);margin-right:2px}.wt-fl .chip{min-height:44px}.wt-fl .chip[disabled]{opacity:.45;cursor:default}
 .wt-cnt{margin:10px 0 4px;font-size:13px;color:var(--muted)}.wt-fnote{margin:8px 0 0}
 .wt-its{display:flex;flex-direction:column;gap:6px}.wt-it{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;align-items:start;padding:6px;border-radius:12px;border:1px solid transparent}
@@ -362,7 +367,7 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 .wt-dock{position:fixed;z-index:40;background:var(--surface);box-shadow:0 -6px 24px rgba(0,0,0,.18);border-radius:16px;padding:8px 10px;box-sizing:border-box}
 .wt-dh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px}.wt-dh b{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}.wt-dh .btn{min-height:44px}
 .wt-df{margin-top:6px;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.wt-df iframe{width:100%;height:100%;border:0;display:block}
-.wt-dc{margin-top:6px;max-height:120px;overflow-y:auto}.wt-dc .wt-ms{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:0}.wt-dc .wt-m{flex:none;max-width:78vw}.wt-dc .wt-none{margin-top:4px}
+.wt-dc{margin-top:6px;max-height:156px;overflow-y:auto}.wt-dc .wt-ms{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:0}.wt-dc .wt-m{flex:none;max-width:78vw}.wt-dc .wt-none{margin-top:4px}
 .wt-dock[data-mode=in]{position:absolute;z-index:4;padding:0;border-radius:12px;box-shadow:none;background:#000}.wt-dock[data-mode=in] .wt-dh,.wt-dock[data-mode=in] .wt-dc{display:none}.wt-dock[data-mode=in] .wt-df{margin:0;height:100%;aspect-ratio:auto;border-radius:12px}
 .wt-dock[data-mode=big]{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.wt-dock[data-mode=big] .wt-df{max-height:46vh;margin-inline:auto}
 @media (min-width:900px){.wt-dock[data-mode=big]{left:auto;right:16px;bottom:16px;width:min(720px,calc(100vw - 48px));border-radius:16px}.wt-dock[data-mode=big] .wt-df{max-height:none}}
