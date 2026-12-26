@@ -403,6 +403,7 @@ await test("기준단어 — 설정에 칸이 없을 때(브랜드 기본값) �
   l = (await srv("ct.set/t1")).seeds; ok(l.length === 1 && l[0].kind === "상품", "같은 단어 두 줄 " + JSON.stringify(l));
   await ev(`(() => { const z = new Date(Math.floor(Date.now() / 1000) * 1000).toISOString().replace(".000Z", "Z"); RAW.t1.profileAt = z; SETS.t1.profile = Object.assign(profNow(), { _at: z }); SNAP.t1 = JSON.stringify(SETS.t1); window.__z = z; const p = profNow(); p.one = "초 단위"; profSave(p); return true; })()`); await waitFor(IDLE, 8000, "초");
   ok((await ev(`B().one`)) === "초 단위" && (await srv("ct.set/t1")).profile._at > (await ev(`window.__z`)), "초 단위 시각에서 옛 글로 돌아감");
+  ok(await ev(`(() => { const k = SETS.t1.profile._at; RAW.t1.profileAt = new Date(Date.parse(k) - 60000 + 9 * 3600000).toISOString().replace("Z", "+09:00"); return B().one === "초 단위"; })()`), "+09:00 시각을 글자로 견줌");
   noErrors();
 });
 await test("고르기를 연 사이 다른 기기가 보던 편을 컨펌 — 고른 편과 카드 · 지우는 편이 같음 · 옛 카드로는 컨펌한 편을 못 지움", async () => {

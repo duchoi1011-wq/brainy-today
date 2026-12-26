@@ -167,6 +167,22 @@ await test("관제 7 옛 맥 목록이 다시 와도 숨김 · 기획에서 꺼�
   ok(!(await ev(`sConf(brandOf("t2"), { key: "x1", conf: "" })`)), "컨펌 실패인데 컨펌으로 보임");
   noErrors();
 });
+await test("관제 8 설정 읽기 실패 뒤 다시 읽음 · 늦게 온 옛 응답은 버림 · 한 편씩 맞바꿔도 화면이 맞음 · 맥 자료가 바뀌면 다시 읽음 · 실패 뒤 기획에서 바꾼 컨펌", async () => {
+  const seed = cwSeed(false), two = seed["cw.data/main"].brands[1].plan.scripts; two.push(Object.assign({}, two[0], { id: "x2", key: "x2", title: "꾸민 둘째 대본" })); seed["ct.set/t2"] = { updatedAt: AT, scArch: { x1: "a" } };
+  const put = js => ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t2"].data)); ${js}; window.__fakeRemoteSet("ct.set/t2", d); return true; })()`);
+  const main = (js = "") => ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["cw.data/main"].data)), b = d.brands[1]; b.plan.at = new Date().toISOString(); ${js}; window.__fakeRemoteSet("cw.data/main", d); return true; })()`);
+  const view = `(() => { const t = document.getElementById("view").textContent; return [/꾸민 보통 대본/.test(t) ? "x1" : "", /꾸민 둘째 대본/.test(t) ? "x2" : ""].filter(Boolean).join(); })()`, back = () => ev(`document.dispatchEvent(new Event("visibilitychange")); true`);
+  const go = async () => { await open("/brainy-today/cw/index.html#b/t2", { w: 390, seed }); await waitFor(`typeof D !== "undefined" && D && reqDb && ${view} === "x2"`, 10000, "처음 x2 만"); await sleep(200); };
+  await go(); await put(`d.scArch = {}`); await main(); await waitFor(`${view} === "x1,x2"`, 2500, "맥 자료가 바뀌면 다시 읽기");
+  await go(); await put(`d.scArch = {}`); await ev(`(() => { const f = BRAINY.fetch; BRAINY.fetch = function (p) { if (p !== "ct.set/t2") return f.apply(BRAINY, arguments); BRAINY.fetch = f; return Promise.reject(new Error("끊김")); }; return true; })()`);
+  await main(); await sleep(300); ok((await ev(view)) === "x2", "실패한 동안 알던 값"); await waitFor(`${view} === "x1,x2"`, 6000, "실패 뒤 다시 읽기");
+  await go(); await ev(`(() => { const f = BRAINY.fetch, old = JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t2"].data)); BRAINY.fetch = function (p) { if (p !== "ct.set/t2") return f.apply(BRAINY, arguments); BRAINY.fetch = f; return new Promise(r => setTimeout(() => r(old), 700)); }; return true; })()`);
+  await back(); await put(`d.scArch = {}`); await back(); await waitFor(`${view} === "x1,x2"`, 2500, "새 응답"); await sleep(900); ok((await ev(view)) === "x1,x2", "늦은 옛 응답이 덮음");
+  await go(); await put(`d.scArch = { x2: "b" }`); await back(); await waitFor(`${view} === "x1"`, 3000, "맞바꾼 편");
+  await ev(`scriptConfirm("t2", true, "x1").then(() => true)`); await ev(`localStorage.setItem("__fail", JSON.stringify({ update: "ct.set/" }))`); await ev(`scriptConfirm("t2", false, "x1").then(() => true)`); await ev(`localStorage.setItem("__fail", "{}")`);
+  await put(`d.confirm = {}`); await main(); await waitFor(`!sConf(brandOf("t2"), brandOf("t2").plan.scripts[0]) && !/컨펌한 대본/.test(document.getElementById("view").textContent)`, 3000, "기획에서 취소한 것");
+  noErrors();
+});
 for (const w of [1280, 390]) {
   await test(`${w} 관제 4 #now 제안 채널은 제안 카드 · 다른 채널은 ⚠ 그대로`, async () => {
     await open("/brainy-today/cw/index.html#now/t1", { w, seed: cwSeed(false) });
