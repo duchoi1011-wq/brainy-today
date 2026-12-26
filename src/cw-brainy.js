@@ -36,7 +36,7 @@
       L.push("- 내 차례: " + (c.brands().reduce(function (a, b) { return a.concat(c.turns(b)); }, []).map(function (x) { return x.b.name + " 「" + x.w.title + "」 " + x.k + (x.n ? " " + g(x.n) : "") + " (멈춘 곳 " + c.whereOf(x.w) + ")"; }).join(" · ") || "없음"));
       L.push("- 팀이 내 결정을 기다림: " + (c.brands().reduce(function (a, b) { return a.concat((b.works || []).filter(function (w) { return (w.waits || []).length; }).map(function (w) { return b.name + " 「" + w.title + "」 " + w.waits.length + "개 — " + w.waits.map(function (x) { return x.text.slice(0, 50); }).join(" / "); })); }, []).join(" · ") || "없음"));
       c.brands().forEach(function (b) {
-        L.push("## " + b.name + " (" + b.id + ") 팀 " + (b.team ? b.team.id : "없음") + " · 대본 후보 " + ((b.plan || {}).scripts || []).map(function (s) { return s.id + " " + s.status; }).join(", "));
+        L.push("## " + b.name + " (" + b.id + ") 팀 " + (b.team ? b.team.id : "없음") + " · 대본 후보 " + planScr(b).map(function (s) { return s.id + " " + s.status; }).join(", "));
         (b.works || []).forEach(function (w) {
           L.push("- " + w.key + " · " + (w.steps || []).map(function (s) { return s.gate + s.who[0] + ":" + s.state; }).join(" ") + " · 게시 " + (w.matrix || []).filter(function (m) { return m.posted; }).map(function (m) { return m.ch; }).join(",") + " · 다음: " + (w.next || ""));
         });

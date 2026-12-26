@@ -694,7 +694,7 @@ function setApply(d, ops, id0){   /* d 는 새 사본 — 안쪽 묶음은 복�
       if(v === undefined){ if(at >= 0) l.splice(at, 1) } else if(at >= 0) l[at] = v; else if(SET_LISTS[o.k].front) l.unshift(v); else l.push(v);
       d[o.k] = l; return;
     }
-    if(o.k === "profile" && o.i === "_at" && was && v && String(was) > String(v)) v = was;   /* 브랜드 정보 고친 때는 뒤로 안 간다 — 볼트가 더 새롭다고 보고 고친 것을 숨기게 된다 */
+    if(o.k === "profile" && o.i === "_at" && was && v && tms(was) > tms(v)) v = was;   /* 브랜드 정보 고친 때는 뒤로 안 간다 — 볼트가 더 새롭다고 보고 고친 것을 숨기게 된다 */
     var m = Object.assign({}, isMap(d[o.k]) ? d[o.k] : {}); if(v === undefined) delete m[o.i]; else m[o.i] = v; d[o.k] = m;
     var non = v && { pin: "ex", ex: "pin" }[o.k];   /* ★ 와 빼기는 한 키워드에 하나만 — 다른 기기가 반대로 눌렀어도 */
     if(non && isMap(d[non]) && d[non][o.i]){ var n = Object.assign({}, d[non]); delete n[o.i]; d[non] = n }

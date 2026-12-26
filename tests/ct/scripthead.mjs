@@ -401,6 +401,8 @@ await test("기준단어 — 설정에 칸이 없을 때(브랜드 기본값) �
   await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3, local: { __setDelay: 1200 } }); await waitFor(`typeof RAW !== "undefined" && RAW.t1 && !SETS_LIVE`, 10000, "도착 전");
   await ev(`setS({ seeds: seedsOf().concat([{ kind: "상품", word: "가단어", product: "상품1" }]) }); true`); await waitFor(`SETS_LIVE`, 8000, "도착"); await waitFor(IDLE, 8000, "저장");
   l = (await srv("ct.set/t1")).seeds; ok(l.length === 1 && l[0].kind === "상품", "같은 단어 두 줄 " + JSON.stringify(l));
+  await ev(`(() => { const z = new Date(Math.floor(Date.now() / 1000) * 1000).toISOString().replace(".000Z", "Z"); RAW.t1.profileAt = z; SETS.t1.profile = Object.assign(profNow(), { _at: z }); SNAP.t1 = JSON.stringify(SETS.t1); window.__z = z; const p = profNow(); p.one = "초 단위"; profSave(p); return true; })()`); await waitFor(IDLE, 8000, "초");
+  ok((await ev(`B().one`)) === "초 단위" && (await srv("ct.set/t1")).profile._at > (await ev(`window.__z`)), "초 단위 시각에서 옛 글로 돌아감");
   noErrors();
 });
 await test("고르기를 연 사이 다른 기기가 보던 편을 컨펌 — 고른 편과 카드 · 지우는 편이 같음 · 옛 카드로는 컨펌한 편을 못 지움", async () => {

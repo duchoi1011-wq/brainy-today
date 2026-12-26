@@ -592,22 +592,27 @@ const bname = b => b ? b.name + (b.alias ? ` (${b.alias})` : "") : "";
 const wHash = (bid, key, n) => "#w/" + encodeURIComponent(bid) + "/" + encodeURIComponent(key) + (n ? "/" + n : "");
 /* 비활성 채널 — 기획 앱 「브랜드 고르기 · 활성/비활성」에서 비활성으로 바꾼 브랜드 (2026-12-23 동욱 「애영할매는 비활성화 버튼만들어서 비활성화 해도되」).
    기획 앱 ct.set/<브랜드>.inactive(정본, true 만 비활성)를 먼저 보고, 아직 못 읽었으면 맥이 올린 b.plan.inactive 를 본다.
-   ct.set 은 이 앱이 늘 받지 않는 문서라 채널마다 한 번만 읽고, plan.inactive 가 바뀌거나 5분 넘게 지나 화면에 돌아올 때 다시 읽는다(앱 규칙 30 전송량).
+   ct.set 은 이 앱이 늘 받지 않는 문서라 채널마다 한 번만 읽고, 그 채널 기획 자료(plan.at · inactive)가 바뀌거나 5분 넘게 지나 화면에 돌아올 때 다시 읽는다(앱 규칙 30 전송량).
    비활성 채널은 내 차례 숫자 · 컨펌 알림 · 월요일 초안 경고에서 빠진다. 편 · 대본 · 컨펌 자료는 그대로 두고 그 채널 화면에서 열어 본다 */
-const OFFS = {}, OFFP = {};
+const OFFS = {}, OFFP = {}, PAWAY = {};
+/* 기획 앱에서 📦 보관 · 🗑 지운 대본 — 위와 같이 읽은 ct.set 의 scArch · gone 이 기준(맥 목록은 늦을 수 있다). 제작에 들어간 편은 근거로 남긴다 (2026-12-27) */
+const awaySet = (id, d) => { PAWAY[id] = { arch: d.scArch || {}, gone: d.gone || {} }; };
+const awayOf = (id, key) => { const a = PAWAY[id]; return !a ? "" : a.gone["script:" + key] ? "지운" : a.arch[key] ? "보관한" : ""; };
+const planScr = b => ((b.plan || {}).scripts || []).filter(s => s.work || !awayOf(b.id, s.key));
+const hasAway = b => ((b.plan || {}).scripts || []).some(s => !s.work && awayOf(b.id, s.key));
 let offAt = 0;
 const bOff = b => !!b && (typeof OFFS[b.id] === "boolean" ? OFFS[b.id] : !!(b.plan && b.plan.inactive === true));
-function offLoad(force){
+function offLoad(force, only){
   if (!window.BRAINY || !BRAINY.fetch) return;
-  offAt = Date.now();
-  brands().forEach(b => {
-    const pv = !!(b.plan && b.plan.inactive === true);
+  if (!only) offAt = Date.now();
+  brands().filter(b => !only || only(b)).forEach(b => {
+    const pv = !!(b.plan && b.plan.inactive === true) + "|" + ((b.plan || {}).at || "");
     if (!force && b.id in OFFP && OFFP[b.id] === pv) return;
     OFFP[b.id] = pv;
-    BRAINY.fetch("ct.set/" + b.id).then(d => { const was = bOff(b); if (d && typeof d === "object") OFFS[b.id] = d.inactive === true; else delete OFFS[b.id]; if (was !== bOff(b) && render.done) safeRender(); }, () => {});   /* 설정 문서가 없거나 못 읽으면 plan.inactive 그대로 */
+    BRAINY.fetch("ct.set/" + b.id).then(d => { const seen = () => bOff(b) + "|" + planScr(b).length, was = seen(); if (d && typeof d === "object") { OFFS[b.id] = d.inactive === true; awaySet(b.id, d); } else { delete OFFS[b.id]; delete PAWAY[b.id]; } if (was !== seen() && render.done) safeRender(); }, () => {});   /* 설정 문서가 없거나 못 읽으면 plan.inactive 그대로 */
   });
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && D && Date.now() - offAt > 5 * 60000) offLoad(true); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" || !D) return; if (Date.now() - offAt > 5 * 60000) offLoad(true); else offLoad(true, hasAway); });   /* 숨긴 대본이 있는 채널은 기획 앱에서 꺼내고 돌아왔을 수 있어 바로 다시 읽는다 */
 const offNote = b => `<section class="card"><p><b>⏸ ${esc(bname(b))} — 비활성 채널</b></p><p class="small muted" style="margin-top:4px">기획 앱에서 비활성으로 바꾼 채널이라 「내 차례」 숫자 · 컨펌 알림 · 월요일 초안 경고에서 빠져 있어요. 편 · 대본 · 컨펌은 지우지 않았고 여기서 그대로 보고 컨펌할 수 있어요. <a class="rl" href="${esc(PLAN + encodeURIComponent(b.id) + "#brand")}" target="_blank" rel="noopener">기획 앱에서 다시 활성화 ↗</a></p></section>`;
 const homeId = () => { const h = D && D.home && brandOf(D.home), on = brands().find(b => !bOff(b)); return h && !bOff(h) ? h.id : on ? on.id : h ? h.id : ((brands()[0] || {}).id || ""); };   /* 기본 채널은 비활성을 건너뛴다 */
 
@@ -900,7 +905,7 @@ function chCard(b, o){   // o = { id, title } — 전체 팀 「채널과 게시
 function renderBrand(id){
   const b = brandOf(id);
   if (!b) return `<section class="card"><p class="empty">그 채널을 못 찾았어요. <a class="rl" href="#now">내 차례 탭으로</a></p></section>`;
-  const ws = b.works || [], T = turns(b), scr = ((b.plan || {}).scripts || []).filter(s => !s.work);
+  const ws = b.works || [], T = turns(b), scr = planScr(b).filter(s => !s.work);
   let h = `<div class="bh"><h2>${esc(bname(b))} · 편 ${ws.length}</h2><small>${esc(brandLine(b))}</small></div>`;
   if (brands().length > 1) h += `<div class="rls" style="margin:0 4px"><a class="rl" href="#works">전체 팀 편 목록 →</a><a class="rl" href="#ch">전체 팀 채널과 게시 →</a></div>`;
   if (!b.team) h += `<section class="card"><p><b>이 채널은 아직 마케팅 팀이 없어요.</b></p><p class="small muted" style="margin-top:4px">기획 앱 대본 후보까지만 와 있어요. 팀을 만들면 편이 단계마다 여기에 이어져요.</p></section>`;
@@ -913,7 +918,7 @@ function renderBrand(id){
   const p = b.plan || {};
   let more = `<dl class="kv"><dt>마케팅 팀</dt><dd>${b.team ? esc(b.team.name + " 팀 · " + (b.team.state || "")) : b.teamWant ? "정본에 적힌 팀 폴더(" + esc(b.teamWant) + ")가 이 맥에 없어요" : "아직 없음"}</dd>
     <dt>기획 앱 마지막 변화</dt><dd>${esc(at(p.at))} (${esc(ago(p.at))})</dd>${p.rec && p.rec.rounds ? `<dt>추천</dt><dd>${esc(p.rec.date)} · ${p.rec.n}편 (회차 ${p.rec.rounds})</dd>` : ""}</dl>`;
-  const allScr = p.scripts || [];
+  const allScr = planScr(b);
   if (allScr.length) more += `<h2 style="margin-top:16px">${esc(who("auto"))} 기획 앱 — 대본 후보 · ${allScr.length}</h2><div class="scroll"><table class="tbl"><thead><tr><th>제목</th><th>상태</th><th>편</th></tr></thead><tbody>${allScr.map(s => `<tr><td>${esc(s.title)}</td><td>${esc(sConf(b, s) ? "✅ 컨펌함" : s.status || "—")}</td><td>${s.work ? `<a href="${wHash(b.id, s.work)}">열기</a>` : `<span class="muted">아직</span>`}</td></tr>`).join("")}</tbody></table></div>`;
   if (p.auto) more += `<h2 style="margin-top:16px">${esc(who("auto"))} 기획 앱 자동 진행 — ${esc(p.auto.status)}</h2><p class="small muted">${esc(at(p.auto.startedAt))} 시작${p.auto.doneAt ? " · " + esc(at(p.auto.doneAt)) + " 끝" : ""} · ${esc(p.auto.upto)}까지</p>${(p.auto.stages || []).map(s => `<div class="run"><span class="t">${esc(at(s.at))}</span><div class="ct"><b>${esc(s.name)}</b> <span class="pill ${s.status === "끝" ? "ok" : s.status === "멈춤" ? "bad" : "run"}">${esc(s.status)}</span><br><span class="small muted">${esc(s.note)}</span></div></div>`).join("")}`;
   if ((p.runs || []).length) more += `<h2 style="margin-top:16px">기획 앱에서 돌린 기록</h2>${p.runs.map(r => `<div class="run"><span class="t">${esc(at(r.at))}</span><div class="ct">${esc(r.label)} <span class="muted">· ${esc(r.sum)}</span></div></div>`).join("")}`;
@@ -1463,12 +1468,11 @@ const clip1 = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); retur
 /* 📝 컨펌 기다리는 대본 — 기획 앱 대본 탭과 같은 컨펌 (2026-12-22 동욱 「컨펌은 관제앱과 기획앱 등에서 할수 있고」).
    둘 다 ct.set/<브랜드>.confirm {열쇠: {at, title}} 한 자리에 적는다 — 열쇠는 rec(없으면 제목) · 기획 앱 viewScript sid() 와 같다.
    맥이 그 값을 설정.json 으로 내려 cw_app 이 s.conf 로 다시 올린다. 그 사이(15초 안팎)는 SCONF 로 먼저 보인다 */
-const SCONF = {}, SOWN = {}, SPEND = {}, SQ = {};   // SCONF 먼저 보이는 값 · SOWN 그 값을 건 저장 번호 · SPEND 저장 중 수 · SQ 브랜드마다 저장 줄
+const SCONF = {}, SOWN = {}, SPEND = {}, SQ = {}, SDONE = {};   // SCONF 먼저 보이는 값 · SOWN 그 값을 건 저장 번호 · SPEND 저장 중 수 · SQ 브랜드마다 저장 줄 · SDONE 서버에 닿은 마지막 값(다음 저장이 실패하면 여기로 돌아간다)
 let SOP = 0;
 const sConf = (b, s) => { const l = SCONF[b.id + "|" + s.key]; return l !== undefined ? l : s.conf || ""; };
 /* 대본 후보 나누기 — 컨펌한 것은 「기다리는」 수와 줄에서 빼고 따로(취소는 거기서) (2026-12-22 Codex 검수: #b/mosol 컨펌한 자기소개까지 「기다리는 대본 4」) */
-const SAWAY = {};   // 컨펌하려다 서버에서 보관 · 지운 편으로 확인된 것 — 맥이 새로 올릴 때까지 목록에서 뺀다
-const scrSplit = b => { const L = ((b.plan || {}).scripts || []).filter(s => s.key && !s.work && !SAWAY[b.id + "|" + s.key]); return { wait: L.filter(s => !sConf(b, s)), done: L.filter(s => sConf(b, s)) }; };
+const scrSplit = b => { const L = planScr(b).filter(s => s.key && !s.work); return { wait: L.filter(s => !sConf(b, s)), done: L.filter(s => sConf(b, s)) }; };
 const scrWaitN = b => scrSplit(b).wait.filter(s => s.state === "컨펌 대기").length;   // 「내 차례」의 📝 컨펌 기다리는 대본 수
 /* 대본 읽기 — 기획 앱 대본 칸의 그 대본 카드로 바로 (?sc=<열쇠> · content-plan.js scJump) */
 const scrHref = (b, s) => PLAN + encodeURIComponent(b.id) + "&sc=" + encodeURIComponent(s.key) + "#script";
@@ -1541,8 +1545,9 @@ async function scriptConfirm(bid, on, key){
       try { r = await BRAINY.read("ct.set/" + bid); } catch (e) { throw Object.assign(new Error("read"), { why: "기획 앱 설정을 못 읽어서 저장하지 않았어요. 연결을 확인해 주세요." }); }
       const cur = r && r.data;
       if (!cur) throw Object.assign(new Error("none"), { why: "기획 앱 설정을 못 읽어서 저장하지 않았어요 — 기획 앱을 한 번 열어 주세요." });
-      const away = (cur.gone || {})["script:" + key] ? "지운" : (cur.scArch || {})[key] ? "보관한" : "";
-      if (on && away) { SAWAY[k] = 1; throw Object.assign(new Error("away"), { why: `기획 앱에서 ${away} 대본이라 컨펌하지 않았어요 — 기획 앱에서 ${away === "지운" ? "되돌린" : "꺼낸"} 뒤 눌러 주세요.` }); }
+      awaySet(bid, cur);
+      const away = awayOf(bid, key);
+      if (on && away) { throw Object.assign(new Error("away"), { why: `기획 앱에서 ${away} 대본이라 컨펌하지 않았어요 — 기획 앱에서 ${away === "지운" ? "되돌린" : "꺼낸"} 뒤 눌러 주세요.` }); }
       const cf = Object.assign({}, cur.confirm || {});
       if (on) cf[key] = { at, title }; else delete cf[key];
       const up = new Date(Math.max(Date.now(), (Date.parse(cur.updatedAt || "") || 0) + 1)).toISOString();
@@ -1552,8 +1557,8 @@ async function scriptConfirm(bid, on, key){
   };
   const run = (SQ[bid] || Promise.resolve()).then(job);
   SQ[bid] = run.catch(() => {});   // 실패해도 다음 저장은 이어서
-  try { await run; toast(on ? "컨펌했어요 — 기획 앱 · 촬영실에도 같은 컨펌으로 떠요" : "컨펌을 취소했어요"); }
-  catch (e) { if (SOWN[k] === op) { delete SCONF[k]; delete SOWN[k]; } toast((e && e.why) || "저장하지 못했어요. 연결을 확인해 주세요 — 다시 누르면 그 대본만 다시 저장해요."); }
+  try { await run; SDONE[k] = on ? at : ""; toast(on ? "컨펌했어요 — 기획 앱 · 촬영실에도 같은 컨펌으로 떠요" : "컨펌을 취소했어요"); }
+  catch (e) { if (SOWN[k] === op) { if (k in SDONE) SCONF[k] = SDONE[k]; else delete SCONF[k]; delete SOWN[k]; } toast((e && e.why) || "저장하지 못했어요. 연결을 확인해 주세요 — 다시 누르면 그 대본만 다시 저장해요."); }
   finally { if (!--SPEND[k]) delete SPEND[k]; safeRender(); }
 }
 function asksBox(b){
@@ -1735,8 +1740,7 @@ async function init(){
   if (TALK && !TALK.unsub) talkOpen(TALK.bid, TALK.key, TALK.id);
   db.doc("cw.data/main").onSnapshot(s => {
     loaded = true; const v = s.exists ? s.data() : null; if (v && Array.isArray(v.brands)) D = v;
-    Object.keys(SAWAY).forEach(k => delete SAWAY[k]);   /* 맥이 새로 올린 목록이 기준 */
-    if (D) D.brands.forEach(b => ((b.plan || {}).scripts || []).forEach(x => { const k = b.id + "|" + x.key; if (k in SCONF && !!SCONF[k] === !!x.conf) delete SCONF[k]; }));   /* 맥이 같은 컨펌을 올리면 먼저 보이던 값은 내려놓는다 */
+    if (D) D.brands.forEach(b => ((b.plan || {}).scripts || []).forEach(x => { const k = b.id + "|" + x.key; if (k in SCONF && !!SCONF[k] === !!x.conf && !SPEND[k]) { delete SCONF[k]; delete SDONE[k]; } }));   /* 맥이 같은 컨펌을 올리면 먼저 보이던 값은 내려놓는다 */
     if (D) offLoad(false);   /* 비활성 채널 — 기획 앱 ct.set 을 채널마다 한 번 (bOff) */
     const first = !render.done;
     if (first) { render(); render.done = true; jump(); } else safeRender();

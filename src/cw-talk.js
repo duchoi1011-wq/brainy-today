@@ -195,7 +195,7 @@ function talkRules(b, w, to){
   } else {
     turns(b).forEach(x => L.push(`- 내 차례: 「${x.w.title}」 ${x.k}${x.n ? " " + stageName(x.n) : ""}`));
     (b.works || []).forEach(x => L.push("- 편 " + one(x)));
-    ((b.plan || {}).scripts || []).filter(s => !s.work).forEach(s => L.push(`- 기다리는 대본 ${s.id} 「${s.title}」 ${s.status || ""}`));
+    planScr(b).filter(s => !s.work).forEach(s => L.push(`- 기다리는 대본 ${s.id} 「${s.title}」 ${s.status || ""}`));
   }
   return L.join("\n");
 }

@@ -142,13 +142,29 @@ await test("기획 3 다른 채널 진짜 건너뜀은 그대로 경고", async 
 await test("관제 6 기획 앱에서 보관 · 지운 대본은 컨펌 안 됨 · 보통 대본은 컨펌되고 그 사이 바뀐 값도 남음", async () => {
   for (const [f, v] of [["scArch", { x1: "2026-12-26T00:00:00Z" }], ["gone", { "script:x1": "2026-12-26T00:00:00Z" }], ["", 0]]) {
     const seed = cwSeed(false); seed["ct.set/t2"] = Object.assign({ updatedAt: AT, topic: "그대로" }, f ? { [f]: v } : {});
-    await open("/brainy-today/cw/index.html#b/t2", { w: 390, seed }); await waitFor(`typeof D !== "undefined" && D && /꾸민 보통 대본/.test(document.body.textContent) && reqDb`, 10000, "대본 줄");
+    await open("/brainy-today/cw/index.html#b/t2", { w: 390, seed }); await waitFor(`typeof D !== "undefined" && D && brandOf("t2") && reqDb`, 10000, "대본 줄"); await sleep(300); ok((await ev(`scrSplit(brandOf("t2")).wait.length`)) === (f ? 0 : 1), "처음 목록 " + f);
     const db = () => ev(`JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t2"].data))`);
     if (!f) await ev(`(() => { const p = BRAINY.put; BRAINY.put = function () { BRAINY.put = p; const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t2"].data)); d.pin = { "새말": 1 }; window.__fakeRemoteSet("ct.set/t2", d); return p.apply(BRAINY, arguments); }; return true; })()`);
     await ev(`Promise.resolve(scriptConfirm("t2", true, "x1")).then(() => true)`); await sleep(200); const d = await db();
     if (f) { ok(!(d.confirm || {}).x1 && d[f], f + " 인데 컨펌됨 " + JSON.stringify(d)); ok(/대본이라 컨펌하지 않았어요/.test(await ev(`document.body.textContent`)), "안내 없음"); ok(!(await ev(`scrSplit(brandOf("t2")).wait.length`)), "목록에 남음"); }
     else ok(d.confirm.x1 && d.topic === "그대로" && d.pin["새말"], "보통 컨펌 " + JSON.stringify(d));
   }
+  noErrors();
+});
+await test("관제 7 옛 맥 목록이 다시 와도 숨김 · 기획에서 꺼내면 다시 보임 · 자세히 표 · 성공 뒤 반대 저장 실패는 앞 값으로", async () => {
+  const list = `scrSplit(brandOf("t2")).wait.length`, main = () => ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["cw.data/main"].data)); d.brands[1].plan.at = new Date().toISOString(); window.__fakeRemoteSet("cw.data/main", d); return true; })()`);
+  const put = js => ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t2"].data)); ${js}; window.__fakeRemoteSet("ct.set/t2", d); return true; })()`);
+  await open("/brainy-today/cw/index.html#b/t2", { w: 390, seed: cwSeed(false) }); await waitFor(`typeof D !== "undefined" && D && reqDb && ${list} === 1`, 10000, "대본 줄"); await sleep(300);
+  for (const js of [`d.scArch = { x1: "a" }`, `d.scArch = {}; d.gone = { "script:x1": "a" }`]) {
+    await put(js); await ev(`scriptConfirm("t2", true, "x1").then(() => true)`); await sleep(200); ok((await ev(list)) === 0, "숨김");
+    ok(!(await ev(`/꾸민 보통 대본/.test(document.getElementById("view").textContent)`)), "표에 남음");
+    await main(); await sleep(400); ok((await ev(list)) === 0, "옛 맥 목록이 오면 다시 나타남");
+    await put(`d.scArch = {}; d.gone = {}`); await ev(`document.dispatchEvent(new Event("visibilitychange")); true`); await waitFor(`${list} === 1`, 4000, "꺼낸 뒤 안 보임");
+  }
+  await ev(`scriptConfirm("t2", true, "x1").then(() => true)`); await ev(`localStorage.setItem("__fail", JSON.stringify({ update: "ct.set/" }))`);
+  await ev(`scriptConfirm("t2", false, "x1").then(() => true)`); ok(await ev(`!!sConf(brandOf("t2"), { key: "x1", conf: "" })`), "취소 실패인데 대기로 보임"); await ev(`localStorage.setItem("__fail", "{}")`);
+  await ev(`scriptConfirm("t2", false, "x1").then(() => true)`); await ev(`localStorage.setItem("__fail", JSON.stringify({ update: "ct.set/" }))`); await ev(`scriptConfirm("t2", true, "x1").then(() => true)`); await ev(`localStorage.setItem("__fail", "{}")`);
+  ok(!(await ev(`sConf(brandOf("t2"), { key: "x1", conf: "" })`)), "컨펌 실패인데 컨펌으로 보임");
   noErrors();
 });
 for (const w of [1280, 390]) {
