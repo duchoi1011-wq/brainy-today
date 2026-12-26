@@ -473,7 +473,7 @@ await test("390 9 컨펌 전/후 탭 — 📝 대본 · 일반 대본 칸 · 그
   tabs = await ev(`[...document.querySelectorAll("#view .sc-tabs button")].map(b => b.textContent.trim() + (b.classList.contains("on") ? "*" : ""))`);
   ok(tabs.join("|") === "⏳ 컨펌 전 · 3*|✅ 컨펌 후 · 2", "대본 칸 탭 " + tabs.join("|"));
   /* 2026-12-25 한 편씩 — 카드는 고른 한 편, 이 탭에 속한 대본은 고르기 목록으로 본다 */
-  const pickOf = () => ev(`scShown(part("script"), ui.scT === "post").map(y => y.id)`);
+  const pickOf = () => ev(`[...document.querySelectorAll("#sc-pick option")].map(y => y.value)`);
   let ks = await ev(`[...document.querySelectorAll("#view .sc-card")].map(s => s.dataset.sk)`), ps = await pickOf();
   ok(ks.length === 1 && ps.includes("W-1") && !ps.includes("K-1") && !ps.includes("D-1"), "컨펌 전 카드만 " + ks.join() + " · 고르기 " + ps.join());
   await click(`document.querySelector('#view .sc-tabs [data-v="post"]')`);

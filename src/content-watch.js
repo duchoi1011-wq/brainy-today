@@ -280,7 +280,7 @@ function watchGo(o, push){   /* 화면 안에서 옮길 때 — 주소도 같이
   try{ history[push === false ? "replaceState" : "pushState"](null, "", location.pathname + location.search + "#" + watchHash()) }catch(e){}
   window.scrollTo(0, 0); render();
 }
-function wtScripts(){ var sc = part("script"); return ((sc && sc.items) || []).filter(function(x){ return !isGone("script", scKey(x)) }) }
+function wtScripts(){ var sc = part("script"); return ((sc && sc.items) || []).filter(function(x){ return !isGone("script", scKey(x)) && !isArch(scKey(x)) }) }   /* 지운 것 · 📦 보관한 것은 뺀다 */
 function wtImg(id, q){ return "https://i.ytimg.com/vi/" + encodeURIComponent(id) + "/" + (q || "mqdefault") + ".jpg" }
 function wtMarks(id, marks, name){
   if(!marks.length) return "<p class=\"wt-none\">관찰 시각 없음 — 처음부터 보세요</p>";

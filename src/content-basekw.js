@@ -58,6 +58,7 @@ function baseAct(name, el){
   if(name === "undo"){ var u = ui.undo;   /* 지운 브랜드에서만 — 브랜드를 바꾼 뒤 같은 열쇠(W… 번호)를 다른 브랜드에서 되살리지 않게 (2026-12-24 검수) */
     if(u && u.b && u.b !== cur){ toast("다른 브랜드에서 지운 것이라 여기서 되돌리지 않았어요 (바뀐 것 없음)"); render(); return true }
     if(!u){ render(); return true }
+    if(u.arch){ scArchSet(u.b, u.id, false, u.label, u.at); return true }   /* 📦 보관 되돌리기 (content-plan.js) */
     if(u.safe && typeof dfGoneSafe === "function"){ dfGoneSafe(u.b, u.key.replace(/^script:/, ""), false, u.label, u.at); return true }   /* 📝 컨펌 전 대본에서 지운 것 — 서버 최신 설정에 한 칸만 · 되면 알림을 닫는다 */
     ui.undo = null; goneSet(u.key, false); return true }
   if(name === "undoclose"){ ui.undo = null; render(); return true }
@@ -85,7 +86,7 @@ function goneListHtml(list, items, idOf, labelOf, act){   // 목록 끝 — 지�
 }
 function undoToastHtml(){
   var u = ui.undo; if(!u || (u.b && u.b !== cur)) return "";   // 지운 브랜드에서만 보인다
-  return "<div class=\"undo-toast\" role=\"status\"><span>" + (u.label ? "「" + esc(String(u.label).slice(0, 30)) + "」 " : "") + "지웠어요</span><button class=\"btn sm\" data-act=\"undo\">↺ 되돌리기</button><button class=\"x0\" data-act=\"undoclose\" aria-label=\"닫기\">✕</button></div>";
+  return "<div class=\"undo-toast\" role=\"status\"><span>" + (u.label ? "「" + esc(String(u.label).slice(0, 30)) + "」 " : "") + (u.arch ? "보관했어요" : "지웠어요") + "</span><button class=\"btn sm\" data-act=\"undo\">↺ 되돌리기</button><button class=\"x0\" data-act=\"undoclose\" aria-label=\"닫기\">✕</button></div>";
 }
 
 /* ④ 찾는 나라 — 키워드 탭 */

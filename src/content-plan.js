@@ -208,12 +208,38 @@ function scNavTop(){   /* 붙어 다니는 머리말(폰은 접힌 머리말 · 
 (function(){ var q = 0, soon = function(){ if(q) return; q = requestAnimationFrame(function(){ q = 0; scNavTop() }) };
   window.addEventListener("resize", soon); window.addEventListener("orientationchange", soon);
   var hd = document.querySelector("header"); if(hd){ try{ if(window.ResizeObserver) new ResizeObserver(soon).observe(hd); if(window.MutationObserver) new MutationObserver(soon).observe(hd, { attributes: true, attributeFilter: ["style", "class"] }) }catch(e){} } })();
-function scShown(sc, post){   /* 이 탭(컨펌 전/후)에 보일 대본 — 원래 items 자리(i)를 그대로 가져가 복사 칸 id(sc-i)가 안 바뀐다 */
+/* 📦 보관 (2026-12-26 동욱 「아카이브 또는 삭제 컨펌버튼 위에서 바로하게」) — ct.set/<브랜드>.scArch {열쇠: 때}. 지우기(gone)와 달리 「📦 보관」 탭에서 그대로 읽는다. 컨펌 · 원고는 안 바꾼다 */
+function isArch(k){ return !!((SETS[cur] || {}).scArch || {})[k] }
+function scTabOf(x){ return isArch(scKey(x)) ? "arch" : dfLocked(x) ? "post" : "pre" }
+var SC_TABS = { pre: "⏳ 컨펌 전", post: "✅ 컨펌 후", arch: "📦 보관" };
+var SC_ABUSY = {}, SC_DO_AT = 0;   /* SC_DO_AT — 위 단추를 누른 때. 누르면 같은 자리에 다음 편 단추가 와서, 빠르게 두 번 누르면 다음 편까지 처리되는 것을 막는다 */
+function scDoOk(){ if(Date.now() - SC_DO_AT < 450) return false; SC_DO_AT = Date.now(); return true }
+function scDoAlign(){   /* 위 단추로 처리한 뒤 — 되돌리기 알림이 다음 편의 단추를 가리면 카드를 고르기 줄(없으면 머리말) 바로 밑으로 올린다 */
+  var bar = document.querySelector("#view .sc-do"), u = document.querySelector("#view .undo-toast"), nv = document.querySelector("#view .sc-nav"); if(!bar || !u) return;
+  if(bar.getBoundingClientRect().bottom > u.getBoundingClientRect().top - 8) window.scrollBy(0, bar.closest(".sc-card").getBoundingClientRect().top - (scNavTop() + (nv ? nv.offsetHeight : 0) + 8));
+}
+function scArchSet(b, key, on, label, at){   /* 서버 최신 ct.set 을 읽고 scArch 한 칸만 (content-drafts.js dfPatch) */
+  var tag = b + "|" + key, uk = "arch:" + key, stamp = new Date().toISOString();
+  if(SC_ABUSY[tag]) return Promise.resolve(false);
+  SC_ABUSY[tag] = 1;
+  return dfPatch(function(d){
+    var m = Object.assign({}, d.scArch || {});
+    if(on){ if(m[key]) return "이미 보관한 대본이에요 (바뀐 것 없음)"; m[key] = stamp }
+    else { if(!m[key]) return "이미 꺼낸 대본이에요 (바뀐 것 없음)"; if(at && m[key] !== at) return "다른 곳에서 다시 보관해서 되돌리지 않았어요 (바뀐 것 없음)"; delete m[key] }
+    d.scArch = m;
+  }, b).then(function(){
+    delete SC_ABUSY[tag]; SC_DO_AT = Date.now();
+    if(on){ ui.undo = { b: b, key: uk, id: key, label: label || "", at: stamp, arch: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === uk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
+    else { if(ui.undo && ui.undo.key === uk && ui.undo.b === b) ui.undo = null; toast("보관에서 꺼냈어요" + (label ? " — 「" + String(label).slice(0, 24) + "」" : "")) }
+    render(); if(on) scDoAlign(); return true;
+  }, function(err){ delete SC_ABUSY[tag]; render(); toast(dfErr(err, on ? "보관하지 못했어요" : "꺼내지 못했어요")); return false });
+}
+function scShown(sc, t){   /* 이 탭(pre 컨펌 전 · post 컨펌 후 · arch 보관)에 보일 대본 — 원래 items 자리(i)를 그대로 가져가 복사 칸 id(sc-i)가 안 바뀐다 */
   var seen = {}, out = [];
-  ((sc && sc.items) || []).forEach(function(x, i){ var k = scKey(x); if(isGone("script", k) || dfLocked(x) !== post) return; var n = seen[k] = (seen[k] || 0) + 1; out.push({ x: x, i: i, id: n > 1 ? k + "#" + (n - 1) : k }) });
+  ((sc && sc.items) || []).forEach(function(x, i){ var k = scKey(x); if(isGone("script", k) || scTabOf(x) !== t) return; var n = seen[k] = (seen[k] || 0) + 1; out.push({ x: x, i: i, id: n > 1 ? k + "#" + (n - 1) : k }) });
   return out;
 }
-function scSelKey(){ return cur + "|" + (ui.scT === "post" ? "post" : "pre") }
+function scSelKey(){ return cur + "|" + (SC_TABS[ui.scT] ? ui.scT : "pre") }
 function scPickIdx(list){   /* 고른 편의 자리 — 없어졌으면 그 자리(뒤가 당겨 옴 · 맨 끝이면 마지막) · 처음이면 첫 편 */
   if(!list.length) return -1;
   var k = scSelKey(), s = (ui.scSel || {})[k], i = s ? list.map(function(y){ return y.id }).indexOf(s.id) : -1;
@@ -227,7 +253,7 @@ function scDrop(){   /* 손으로 고르면(편 · 전/후 탭 · 칸 · 브랜�
 }
 function scSelect(id){
   var sc = part("script"); if(!sc || !sc.items) return;
-  var l = scShown(sc, ui.scT === "post"), i = l.map(function(y){ return y.id }).indexOf(id); if(i < 0) return;
+  var l = scShown(sc, ui.scT), i = l.map(function(y){ return y.id }).indexOf(id); if(i < 0) return;
   var cur0 = scPickIdx(l); if(cur0 === i) return;
   scDrop(); ui.scSel = Object.assign({}, ui.scSel); ui.scSel[scSelKey()] = { id: id, i: i };
   render();
@@ -236,58 +262,18 @@ function scSelect(id){
 }
 function scStep(dir){
   var sc = part("script"); if(!sc || !sc.items) return;
-  var l = scShown(sc, ui.scT === "post"), i = scPickIdx(l), j = i + (dir === "prev" ? -1 : 1);
+  var l = scShown(sc, ui.scT), i = scPickIdx(l), j = i + (dir === "prev" ? -1 : 1);
   if(i < 0 || j < 0 || j >= l.length) return;
   scSelect(l[j].id);
 }
-/* 🪟 대본 고르기 창 (2026-12-25 동욱 「스크롤해서 고르는 식 말고 한눈에 보고 고르게 · 쇼핑몰 옵션처럼」) — 고르기 줄 가운데 단추를 누르면 화면 가운데 창(native dialog · 맨 위 층이라 머리말 · 다음 단계 줄에 안 가림)에
-   세 편 제목 전체가 큼직한 번호 단추로 한눈에 뜬다. 한 번 누르면 닫히며 본문이 그 한 편으로. 4편 이상이면 세 편씩 앞뒤 쪽(지금 고른 편이 있는 쪽부터 · 스크롤 목록 아님).
-   창은 #view 밖(body)에 한 번 만들어 다시 그려져도 안 사라진다 — 그릴 때마다 scDlgSync 가 내용을 새로 채우거나(편이 바뀜) 닫는다(고르기 줄이 없어짐 · 탭 · 브랜드가 바뀜) */
-var SC_PER = 3, SC_PG = 0, SC_DLG_KEY = "";
-function scDlgEl(){
-  var d = document.getElementById("sc-dlg"); if(d) return d;
-  d = document.createElement("dialog"); d.id = "sc-dlg"; d.className = "sc-dlg"; d.setAttribute("aria-labelledby", "sc-dlg-t"); document.body.appendChild(d);
-  d.addEventListener("click", function(e){
-    if(e.target === d){ d.close(); return }   // 바깥(어두운 곳)을 누르면 취소
-    var o = e.target.closest && e.target.closest("[data-scid]"), pg = e.target.closest && e.target.closest("[data-scpg]"), cl = e.target.closest && e.target.closest("[data-scclose]");
-    if(cl){ d.close(); return }
-    if(pg){ if(pg.getAttribute("aria-disabled") === "true") return; SC_PG += pg.dataset.scpg === "prev" ? -1 : 1; scDlgFill(pg.dataset.scpg); return }
-    if(o){ var id = o.dataset.scid; d.close(); scSelect(id); var b = document.getElementById("sc-pick"); if(b) b.focus({ preventScroll: true }) } });
-  d.addEventListener("close", function(){ SC_DLG_KEY = ""; var b = document.getElementById("sc-pick"); if(b){ b.setAttribute("aria-expanded", "false"); if(!d.dataset.keepfocus) b.focus({ preventScroll: true }) } });
-  return d;
-}
-function scDlgFill(focus){   // focus: "prev" | "next" = 쪽 단추를 누른 뒤(그 단추에 초점) · 없으면 지금 고른 편에
-  var d = scDlgEl(), sc = part("script"); if(!sc || !sc.items) return d.close();
-  var post = ui.scT === "post", l = scShown(sc, post); if(l.length < 2) return d.close();
-  var i = scPickIdx(l), pages = Math.ceil(l.length / SC_PER); SC_PG = Math.max(0, Math.min(SC_PG, pages - 1));
-  var from = SC_PG * SC_PER, h = "<div class=\"sc-dh\"><h3 id=\"sc-dlg-t\">대본 고르기 <small>" + (post ? "✅ 컨펌 후" : "⏳ 컨펌 전") + " · 총 " + l.length + "편</small></h3><button type=\"button\" class=\"btn sc-x\" data-scclose aria-label=\"닫기\">✕ 닫기</button></div><div class=\"sc-opts\" role=\"group\" aria-label=\"대본 " + (from + 1) + "~" + Math.min(from + SC_PER, l.length) + "번\">";
-  l.slice(from, from + SC_PER).forEach(function(y, n){
-    var on = from + n === i, rn = recNo(y.x.rec || "");
-    h += "<button type=\"button\" class=\"sc-opt" + (on ? " on" : "") + "\" data-scid=\"" + esc(y.id) + "\"" + (on ? " aria-current=\"true\" autofocus" : "") + " aria-label=\"" + (from + n + 1) + "번 " + esc(y.x.title || "(제목 없음)") + (on ? " — 지금 보는 대본" : "") + "\">" +
-      "<span class=\"sc-no\" aria-hidden=\"true\">" + (from + n + 1) + "</span><span class=\"sc-ot\">" + esc(y.x.title || "(제목 없음)") + "<small>" + esc(rn || "") + (on ? (rn ? " · " : "") + "✓ 지금 보는 중" : "") + "</small></span><span class=\"sc-ck\" aria-hidden=\"true\">✓</span></button>";
-  });
-  h += "</div>";
-  if(pages > 1) h += "<div class=\"sc-pg\"><button type=\"button\" class=\"btn\" data-scpg=\"prev\"" + (SC_PG <= 0 ? " aria-disabled=\"true\"" : "") + ">‹ 앞 " + SC_PER + "편</button><span aria-live=\"polite\">" + (SC_PG + 1) + " / " + pages + " 쪽 · " + (from + 1) + "~" + Math.min(from + SC_PER, l.length) + "번</span><button type=\"button\" class=\"btn\" data-scpg=\"next\"" + (SC_PG >= pages - 1 ? " aria-disabled=\"true\"" : "") + ">뒤 " + SC_PER + "편 ›</button></div>";
-  d.innerHTML = h; SC_DLG_KEY = scSelKey();
-  var f = focus ? d.querySelector("[data-scpg=\"" + focus + "\"]") : d.querySelector(".sc-opt.on") || d.querySelector(".sc-opt");
-  if(f) f.focus({ preventScroll: true });
-}
-function scDlgOpen(){
-  var sc = part("script"); if(!sc || !sc.items) return;
-  var l = scShown(sc, ui.scT === "post"); if(l.length < 2) return;
-  SC_PG = Math.floor(scPickIdx(l) / SC_PER);
-  var d = scDlgEl(), b = document.getElementById("sc-pick"); if(b) b.setAttribute("aria-expanded", "true");
-  if(!d.open) d.showModal(); scDlgFill();
-}
-function scDlgSync(){   // 다시 그릴 때마다(content.html render → scJump) — 열려 있으면 최신 값으로, 상황이 바뀌었으면 닫는다
-  var d = document.getElementById("sc-dlg"); if(!d || !d.open) return;
-  if(!document.querySelector("#view .sc-nav") || SC_DLG_KEY !== scSelKey()){ d.dataset.keepfocus = "1"; d.close(); delete d.dataset.keepfocus; return }
-  var a = d.contains(document.activeElement) ? document.activeElement : null, pg = a && a.dataset ? a.dataset.scpg : "";
-  scDlgFill(pg || ""); var b = document.getElementById("sc-pick"); if(b) b.setAttribute("aria-expanded", "true");
-}
-document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("#sc-pick"); if(b){ e.preventDefault(); scDlgOpen() } });
+/* 대본 고르기 = 기기 기본 고르기 목록(select) (2026-12-26 동욱 「대본고르기도 이렇게 해줘」 — 🎬 레퍼런스 보기 「어느 대본?」과 같은 방식. 12-25 세 편씩 뜨던 창을 바꿈).
+   목록이 열린 동안 맥 자료가 와서 다시 그리면 목록이 닫히므로 SC_OPEN 동안은 renderSoft 가 기다린다(content.html typing · 최대 20초) */
+var SC_OPEN = 0;
+function scPicking(){ var a = document.activeElement; return !!(a && a.id === "sc-pick" && Date.now() - SC_OPEN < 20000) }
+["pointerdown", "keydown"].forEach(function(t){ document.addEventListener(t, function(e){ if(e.target && e.target.id === "sc-pick") SC_OPEN = Date.now() }) });
+document.addEventListener("change", function(e){ if(e.target && e.target.id === "sc-pick"){ SC_OPEN = 0; scSelect(e.target.value) } });
 function scJump(){
-  scNavTop(); scDlgSync();
+  scNavTop();
   if(SC_HOLD){ scAlign(); return }   // 맞추는 동안 다시 그려도 그 카드에
   if(!SC_JUMP || tab !== SC_TAB) return;
   if(!SETS_LIVE && Date.now() - SC_T0 < 8000) return;   // ct.set(컨펌 정보)이 오기 전엔 컨펌 전/후가 틀릴 수 있어 소모하지 않는다 — 와서 다시 그릴 때 그 탭 · 그 편으로 맞춘다 (2026-12-25 검수: 먼저 온 ct.data 만으로 소모해 엉뚱한 편이 열림). 안 오면 8초 뒤 포기
@@ -306,12 +292,12 @@ function scJump(){
   ["wheel", "touchstart", "keydown", "mousedown"].forEach(function(t){ window.addEventListener(t, stop, { passive: true, capture: true }) });
   (function tick(){ if(!SC_HOLD) return; scAlign(); if(Date.now() > SC_HOLD.until) return stop(); setTimeout(tick, 120) })();
 }
-function scNavHtml(list, i, post){
-  var ttl = (list[i] && list[i].x.title) || "", kind = post ? "컨펌 후" : "컨펌 전";
+function scNavHtml(list, i, t){
+  var kind = SC_TABS[t];
   return "<div class=\"sc-nav\" role=\"group\" aria-label=\"" + kind + " 대본 한 편씩 고르기\">" +
     "<button type=\"button\" class=\"btn sc-step\" data-act=\"scnav\" data-v=\"prev\" aria-label=\"이전 대본\"" + (i <= 0 ? " aria-disabled=\"true\"" : "") + ">‹</button>" +
-    "<button type=\"button\" id=\"sc-pick\" class=\"sc-pick\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"대본 고르기 — " + kind + " " + list.length + "편 중 " + (i + 1) + "번째 · " + esc(ttl) + ". 누르면 제목 목록이 한눈에 떠요\">" +
-    "<span class=\"sc-cnt\" aria-live=\"polite\">" + (i + 1) + "/" + list.length + "</span><span class=\"sc-lbl\">대본 고르기</span><span class=\"sc-car\" aria-hidden=\"true\">▾</span></button>" +
+    "<label class=\"sc-pick\"><span class=\"sc-cnt\" aria-live=\"polite\">" + (i + 1) + "/" + list.length + "</span><select id=\"sc-pick\" aria-label=\"대본 고르기\"><optgroup label=\"" + kind + " " + list.length + "\">" +
+    list.map(function(y, n){ var rn = recNo(y.x.rec || ""); return "<option value=\"" + esc(y.id) + "\"" + (n === i ? " selected" : "") + ">" + esc((rn ? rn + " · " : "") + (y.x.title || "(제목 없음)")) + "</option>" }).join("") + "</optgroup></select></label>" +
     "<button type=\"button\" class=\"btn sc-step\" data-act=\"scnav\" data-v=\"next\" aria-label=\"다음 대본\"" + (i >= list.length - 1 ? " aria-disabled=\"true\"" : "") + ">›</button></div>";
 }
 function viewScript(){
@@ -326,25 +312,28 @@ function viewScript(){
   var live = sc.items.filter(function(x){ return !isGone("script", sid(x)) });
   /* ⏳ 컨펌 전 · ✅ 컨펌 후 탭 (2026-12-24 동욱 「대본에 컨펌전 대본 컨펌후대본으로 탭을 나누는 방향으로」) — 나누는 기준은 📝 레퍼런스 보기와 같은 dfLocked(✅ 컨펌 · 확정 상태).
      관제 · 참고 페이지 · 레퍼런스 보기에서 특정 대본으로 오면(SC_JUMP) 그 대본이 있는 탭을 먼저 연다. 컨펌 · 취소하면 카드가 다른 탭으로 옮겨 간다(지금 탭은 그대로) */
-  var isDone = function(x){ return dfLocked(x) }, nDone = live.filter(isDone).length, nPre = live.length - nDone;
+  var cntOf = function(t){ return live.filter(function(x){ return scTabOf(x) === t }).length }, nDone = cntOf("post"), nPre = cntOf("pre"), nArch = cntOf("arch");
   var jumpX = SC_JUMP && SC_TAB === "script" && live.filter(function(x){ return sid(x) === SC_JUMP })[0];
   if(ui.scTb !== cur){ ui.scTb = cur; ui.scT = ""; ui.scTAuto = false }   // 브랜드를 바꾸면 그 브랜드에서 유효한 탭으로 새로 (컨펌 후 탭에 있다가 컨펌 전만 있는 브랜드로 가면 빈 탭이 열렸다)
-  if(jumpX){ ui.scT = isDone(jumpX) ? "post" : "pre"; ui.scTAuto = false }   // 컨펌 정보(ct.set)가 오기 전이면 바뀔 수 있어, 와서 다시 그릴 때 다시 맞춘다(SC_JUMP 를 아직 안 놓았으므로)
-  else if((ui.scT !== "pre" && ui.scT !== "post") || (ui.scTAuto && SETS_LIVE)){ ui.scT = nPre || !nDone ? "pre" : "post"; ui.scTAuto = !SETS_LIVE }   // 손으로 고른 탭이 아니라 ct.set 오기 전 임시로 정한 탭이면 다시 정한다
-  var post = ui.scT === "post";
-  if(live.length) h += "<div class=\"seg sc-tabs\" role=\"tablist\" aria-label=\"대본 컨펌\"><button role=\"tab\" class=\"" + (post ? "" : "on") + "\" aria-selected=\"" + !post + "\" data-act=\"sctab\" data-v=\"pre\">⏳ 컨펌 전 · " + nPre + "</button>" +
-    "<button role=\"tab\" class=\"" + (post ? "on" : "") + "\" aria-selected=\"" + post + "\" data-act=\"sctab\" data-v=\"post\">✅ 컨펌 후 · " + nDone + "</button></div>";
+  if(jumpX){ ui.scT = scTabOf(jumpX); ui.scTAuto = false }   // 컨펌 정보(ct.set)가 오기 전이면 바뀔 수 있어, 와서 다시 그릴 때 다시 맞춘다(SC_JUMP 를 아직 안 놓았으므로)
+  else if(!SC_TABS[ui.scT] || (ui.scT === "arch" && !nArch) || (ui.scTAuto && SETS_LIVE)){ ui.scT = nPre || !nDone ? "pre" : "post"; ui.scTAuto = !SETS_LIVE }   // 손으로 고른 탭이 아니라 ct.set 오기 전 임시로 정한 탭이면 다시 정한다
+  var t = ui.scT, tabBtn = function(k, n){ return "<button role=\"tab\" class=\"" + (t === k ? "on" : "") + "\" aria-selected=\"" + (t === k) + "\" data-act=\"sctab\" data-v=\"" + k + "\">" + SC_TABS[k] + " · " + n + "</button>" };
+  if(live.length) h += "<div class=\"seg sc-tabs\" role=\"tablist\" aria-label=\"대본 컨펌\">" + tabBtn("pre", nPre) + tabBtn("post", nDone) + (nArch ? tabBtn("arch", nArch) : "") + "</div>";   /* 📦 보관 탭은 보관한 것이 있을 때만 */
   if(!live.length) h += "<p class=\"empty\">대본을 모두 지웠어요. 아래 「지운 것」에서 되돌릴 수 있어요.</p>";
-  else if(post && !nDone) h += "<p class=\"empty\">아직 컨펌한 대본이 없어요 — 「⏳ 컨펌 전」에서 ✅ 컨펌을 누르면 여기로 와요.</p>";
-  else if(!post && !nPre) h += "<p class=\"empty\">컨펌 전 대본이 없어요 — 모두 컨펌했어요. 「✅ 컨펌 후」 탭에서 보세요.</p>";
-  var shown = scShown(sc, post), pickI = -1;
+  else if(t === "post" && !nDone) h += "<p class=\"empty\">아직 컨펌한 대본이 없어요 — 「⏳ 컨펌 전」에서 ✅ 컨펌을 누르면 여기로 와요.</p>";
+  else if(t === "pre" && !nPre) h += "<p class=\"empty\">컨펌 전 대본이 없어요 — " + [nDone ? "「✅ 컨펌 후」" : "", nArch ? "「📦 보관」" : ""].filter(Boolean).join(" · ") + " 탭에서 보세요.</p>";
+  var shown = scShown(sc, t), pickI = -1;
   if(jumpX){ var wb = ""; try{ wb = new URLSearchParams(location.search).get("b") || "" }catch(e){}   /* 다른 브랜드가 열린 동안은 고르지 않는다(월요일 W 번호는 브랜드마다 같다) */
     if(!wb || wb === cur){ var jh = shown.map(function(y){ return y.id }).indexOf(SC_JUMP); if(jh >= 0){ ui.scSel = Object.assign({}, ui.scSel); ui.scSel[scSelKey()] = { id: shown[jh].id, i: jh } } } }
   pickI = scPickIdx(shown);
-  if(shown.length > 1) h += scNavHtml(shown, pickI, post);
+  if(shown.length > 1) h += scNavHtml(shown, pickI, t);
   (pickI >= 0 ? [shown[pickI]] : []).forEach(function(it){
-    var x = it.x, i = it.i;
-    h += "<section class=\"card sc-card" + (SC_HOLD && SC_HOLD.key === sid(x) && Date.now() < SC_HOLD.until - 1400 ? " scjump" : "") + "\" data-sk=\"" + esc(sid(x)) + "\"><div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
+    var x = it.x, i = it.i, k = sid(x), dk = " data-key=\"" + esc(k) + "\" data-label=\"" + esc(x.title) + "\"";
+    var okBtn = function(label){ return "<button class=\"btn sm primary\" data-act=\"confirm\"" + dk + " title=\"" + (unlinked ? "이 브랜드는 촬영실 채널과 이어져 있지 않아 컨펌해도 촬영실로 자동으로 가지 않아요" : "이 대본으로 찍어요 — 편집 믹서 촬영실에 뜹니다") + "\">" + label + "</button>" };
+    /* 컨펌 · 보관 · 지우기 — 카드 맨 위에서 바로 (2026-12-26). 끝까지 읽은 뒤에도 누르게 ✅ 컨펌만 아래에 하나 더 */
+    var top = "<div class=\"sc-do\" role=\"group\" aria-label=\"이 대본 처리\">" + (t === "arch" ? "<button class=\"btn sm primary\" data-act=\"scunarch\"" + dk + ">↩ 보관에서 꺼내기</button>"
+      : (conf[k] ? "<button class=\"btn sm\" data-act=\"unconfirm\"" + dk + ">컨펌 취소</button>" : okBtn("✅ 컨펌")) + "<button class=\"btn sm\" data-act=\"scarch\"" + dk + " title=\"목록에서 빼 두기 — 「📦 보관」 탭에서 다시 보고 꺼낼 수 있어요\">📦 보관</button>") + delBtn("script", k, x.title, "btn sm") + "</div>";
+    h += "<section class=\"card sc-card" + (SC_HOLD && SC_HOLD.key === sid(x) && Date.now() < SC_HOLD.until - 1400 ? " scjump" : "") + "\" data-sk=\"" + esc(sid(x)) + "\">" + top + "<div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
       (x.concept ? "<p class=\"lead\" style=\"margin:0 0 4px\"><span class=\"tag i\">🧭 " + esc(x.concept) + "</span></p>" : "") +   /* 월요일 초안은 어느 촬영 콘셉트로 썼는지 */
       (x.meta ? "<p class=\"lead\">" + md(x.meta) + "</p>" : "") +
       (window.SCRIPT_WHY ? SCRIPT_WHY.html(x.why, cur + "|" + sid(x)) : "") +   /* 🔎 이 대본이 나온 길 — 키워드 · 참고 콘텐츠 · 고른 이유 · 가져온 점 (script-why.js · 관제 앱과 같은 부품) */
@@ -356,11 +345,10 @@ function viewScript(){
       tplRecHtml(x) +   // 🎯 이 대본에 맞는 템플릿 (content-tplrec.js)
       "<details class=\"prbar\"" + (prDraft("script:" + x.rec) ? " open" : "") + "><summary>✍️ 이 대본 고치기 · 첨삭</summary>" + promptBoxHtml("script:" + x.rec, "무엇을 고칠까요?", "예: 도입 3초를 시청자에게 던지는 질문으로 바꾸고, 두 번째 소주제를 실제 사례로 바꿔 줘", "scriptedit") + "</details>" +
       (x.todo ? "<details><summary>아직 정해야 할 것</summary><div style=\"margin-top:6px\">" + scriptFmt(x.todo) + "</div></details>" : "") +
-      "<div class=\"acts\">" + (conf[sid(x)] ? "<span class=\"tag ok\">✅ 컨펌 " + esc(String(conf[sid(x)].at || "").slice(5, 10).replace("-", "/")) + (unlinked ? " — 촬영실 채널 연결 없음" : " — 촬영실에 떠요") + "</span><button class=\"btn sm\" data-act=\"unconfirm\" data-key=\"" + esc(sid(x)) + "\">컨펌 취소</button>"
-        : "<button class=\"btn sm primary\" data-act=\"confirm\" data-key=\"" + esc(sid(x)) + "\" data-label=\"" + esc(x.title) + "\" title=\"" + (unlinked ? "이 브랜드는 촬영실 채널과 이어져 있지 않아 컨펌해도 촬영실로 자동으로 가지 않아요" : "이 대본으로 찍어요 — 편집 믹서 촬영실에 뜹니다") + "\">" + (unlinked ? "✅ 컨펌" : "✅ 컨펌 — 촬영실로") + "</button>") +
+      "<div class=\"acts\">" + (conf[sid(x)] ? "<span class=\"tag ok\">✅ 컨펌 " + esc(String(conf[sid(x)].at || "").slice(5, 10).replace("-", "/")) + (unlinked ? " — 촬영실 채널 연결 없음" : " — 촬영실에 떠요") + "</span>" : t !== "arch" ? okBtn(unlinked ? "✅ 컨펌" : "✅ 컨펌 — 촬영실로") : "") +
       (x.script ? "<button class=\"btn sm\" data-copy=\"sc-" + i + "\">대본 복사</button>" : "") +
       "<button class=\"btn sm\" data-act=\"watchgo\" data-mode=\"s\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 맞는 레퍼런스 영상 · 장면별 자료\">🎬 레퍼런스 영상 보기</button>" +   /* 🎬 (content-watch.js) */
-      (window.SCRIPT_WHY && (function(pg){ return pg.topic.length || pg.mix.length })(SCRIPT_WHY.pagesOf(x.why)) ? "<button class=\"btn sm\" data-act=\"scgo\" data-to=\"refpage\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 쓴 주제 레퍼런스와 내 촬영방식을 합친 장면\">📌 참고 페이지에서 보기</button>" : "") + delBtn("script", sid(x), x.title, "btn sm") + (x.card ? "<span class=\"lead\" style=\"margin:0\">카드 · " + esc(String(x.card).split("/").pop().replace(/\.md$/, "")) + "</span>" : "") + "</div></section>";
+      (window.SCRIPT_WHY && (function(pg){ return pg.topic.length || pg.mix.length })(SCRIPT_WHY.pagesOf(x.why)) ? "<button class=\"btn sm\" data-act=\"scgo\" data-to=\"refpage\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 쓴 주제 레퍼런스와 내 촬영방식을 합친 장면\">📌 참고 페이지에서 보기</button>" : "") + (x.card ? "<span class=\"lead\" style=\"margin:0\">카드 · " + esc(String(x.card).split("/").pop().replace(/\.md$/, "")) + "</span>" : "") + "</div></section>";
   });
   h += extra + fold;
   var goneSc = goneListHtml("script", sc.items, sid, function(x){ return x.title });   // 🗑 로 지운 대본 — 되돌리기

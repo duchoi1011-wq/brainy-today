@@ -366,23 +366,11 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 /* 📝 대본 한 편씩 — 탭 밑 「‹ 이전 · 고르기 · 다음 ›」 한 줄. 머리말 바로 밑에 붙어 다녀(--sc-top = content-plan.js scNavTop) 긴 글을 읽다가도 맨 위까지 안 올라가고 바꾼다. 아래 다음 단계 줄(.nbar)은 아래쪽 sticky 라 안 겹침 */
 .sc-nav{position:sticky;top:var(--sc-top,0px);z-index:4;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;margin:8px 0 10px;padding:6px 0;background:var(--bg);box-shadow:0 1px 0 var(--line)}
 .sc-nav .sc-step{min-width:44px;min-height:44px;padding:0;font-size:22px;line-height:1;display:inline-grid;place-items:center}.sc-nav .sc-step[aria-disabled=true]{opacity:.38;cursor:default}
-.sc-pick{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--accent);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.sc-pick{display:flex;align-items:center;gap:8px;min-width:0;padding:0 4px 0 12px;border:1px solid var(--accent);border-radius:12px;background:var(--surface);cursor:pointer}.sc-pick:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .sc-cnt{flex:none;font-size:15px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
-.sc-lbl{min-width:0;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-car{flex:none;color:var(--muted);font-size:13px}
-/* 🪟 대본 고르기 창 — 화면 가운데 · 맨 위 층(머리말 · 다음 단계 줄에 안 가림). 큰 화면은 세 편 가로 3열 · 좁은 폰은 가로폭을 다 쓰는 3행 */
-.sc-dlg{width:min(960px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 18px 60px rgba(0,0,0,.3);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
-.sc-dlg::backdrop{background:rgba(20,22,28,.5)}
-.sc-dh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.sc-dh h3{margin:0;font-size:17px;min-width:0}.sc-dh small{font-weight:600;color:var(--muted);font-size:13px}
-.sc-x{min-height:44px;flex:none}
-.sc-opts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.sc-opt{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:64px;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
-.sc-no{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--line);font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
-.sc-ot{flex:1 1 auto;min-width:0;font-size:16px;font-weight:700;line-height:1.4;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}.sc-ot small{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--muted)}
-.sc-ck{flex:none;display:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:15px;font-weight:800;place-items:center}
-.sc-opt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--surface))}.sc-opt.on .sc-no{background:var(--accent);color:#fff}.sc-opt.on .sc-ck{display:inline-grid}.sc-opt.on .sc-ot small{color:var(--accent)}
-.sc-opt:focus-visible,.sc-pick:focus-visible,.sc-pg .btn:focus-visible,.sc-x:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.sc-pg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:12px;text-align:center;font-size:13px;color:var(--muted)}.sc-pg .btn{min-height:44px}.sc-pg .btn[aria-disabled=true]{opacity:.38;cursor:default}
-@media(min-width:700px){.sc-opts{grid-template-columns:repeat(3,minmax(0,1fr))}.sc-opt{flex-direction:column;min-height:180px;gap:10px}.sc-opt .sc-ck{align-self:flex-end;margin-top:auto}.sc-opt.on .sc-ck{display:inline-grid}.sc-ot{font-size:17px}}
+.sc-pick select{flex:1 1 auto;min-width:0;width:100%;min-height:44px;padding:0 4px;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:700;text-overflow:ellipsis;cursor:pointer}
+/* 대본 카드 맨 위 — 컨펌 · 보관 · 지우기 */
+.sc-do{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line)}.sc-do .btn{flex:1 1 auto;min-width:0;min-height:44px;padding-inline:8px;white-space:nowrap}.sc-do .primary{flex-grow:2}
 /* 짧은 화면에서 하단 다음 단계가 대본 선택 단추를 가리지 않게 한다. */
 @media(max-height:820px){
   #view:has(>.sc-nav){gap:6px;padding-top:6px}
@@ -391,8 +379,6 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 }
 @media(max-height:690px){
   .sc-nav~.nbar{position:static}
-  .sc-dlg{padding:10px}.sc-opts{gap:6px}.sc-opt{min-height:56px;padding:8px 10px;gap:8px}
-  .sc-no{width:30px;height:30px;font-size:16px}.sc-ot{font-size:15px}
 }
 /* 재생기 — data-mode: in(그 자리 위 · 문서 좌표) · big(크게) · full(전체 화면) · mini(작은 창 · 끌어 옮기기) */
 .wt-dock{position:fixed;z-index:40;background:var(--surface);box-shadow:0 -6px 24px rgba(0,0,0,.18);border-radius:16px;padding:8px 10px;box-sizing:border-box}
@@ -836,7 +822,7 @@ var lastInput = 0, composing = false;
 document.addEventListener("compositionstart", function(){ composing = true });
 document.addEventListener("compositionend", function(e){ composing = false; lastInput = Date.now(); var id = e.target && e.target.id; if(id === "setq" || id === "impq"){ if(id === "setq") ui.setQ = e.target.value; else ui.impQ = e.target.value; render() } });   // 치는 대로 걸러 보는 칸 — 조합이 끝나면 그린다
 document.addEventListener("input", function(){ lastInput = Date.now() }, true);
-function typing(){ var a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(range|checkbox|file|date)$/.test(a.type) && (document.getElementById("view").contains(a) || (document.getElementById("setm") || document.body).contains(a) && !!ui.set) && (composing || Date.now() - lastInput < 2000)) }
+function typing(){ if(scPicking()) return true; var a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(range|checkbox|file|date)$/.test(a.type) && (document.getElementById("view").contains(a) || (document.getElementById("setm") || document.body).contains(a) && !!ui.set) && (composing || Date.now() - lastInput < 2000)) }
 function renderSoft(){ if(typing()){ if(!ui.later){ ui.later = true; (function wait(){ setTimeout(function(){ if(!ui.later) return; if(typing()) return wait(); ui.later = false; render() }, 800) })() } return } render() }
 document.addEventListener("focusout", function(){ if(ui.later) setTimeout(function(){ if(ui.later && !typing()){ ui.later = false; render() } }, 0) });
 function render(){
@@ -963,12 +949,14 @@ function act(name, el){
   if(profAct(name, el)) return;   // 브랜드 탭 그 자리 고치기 (content-profile.js)
   if(wrAct(name, el)) return;   // ✨ 켜진 컨셉으로 단어 추천 · 정체성 단어 · 구매자 욕구 넣기 (content-wordmap.js)
   if(helpAct(name, el)) return;   // 💡 설명 모드 (content-help.js)
+  if(el && el.closest && el.closest(".sc-do")){ if(!scDoOk()) return; setTimeout(scDoAlign, 0) }   // 대본 카드 위 단추 — 빠른 두 번 누르기가 다음 편까지 처리하지 않게
   if(name === "confirm" || name === "unconfirm"){   // ✅ 대본 컨펌 — ct.set confirm {열쇠: {at, title}} → 맥이 설정.json 으로 → 편집 믹서 촬영실이 이것만 보여 줌
     var cf = Object.assign({}, (SETS[cur] || {}).confirm || {});
     if(name === "confirm") cf[el.dataset.key] = { at: new Date().toISOString(), title: el.dataset.label || "" };
     else { if(!confirm("컨펌을 취소할까요? 촬영실 목록에서 빠져요 (찍은 것은 그대로 남아요).")) return; delete cf[el.dataset.key] }
     setS({ confirm: cf }); toast(name === "confirm" ? "컨펌했어요 — 촬영실에 떠요 · 「✅ 컨펌 후」 탭으로 옮겼어요" : "컨펌을 취소했어요 — 「⏳ 컨펌 전」 탭으로 옮겼어요"); return }
-  if(name === "sctab"){ scDrop(); ui.scT = el.dataset.v === "post" ? "post" : "pre"; ui.scTAuto = false; render(); return }   // 대본 칸 ⏳ 컨펌 전 · ✅ 컨펌 후 (content-plan.js viewScript)
+  if(name === "sctab"){ scDrop(); ui.scT = SC_TABS[el.dataset.v] ? el.dataset.v : "pre"; ui.scTAuto = false; render(); return }   // 대본 칸 ⏳ 컨펌 전 · ✅ 컨펌 후 · 📦 보관 (content-plan.js viewScript)
+  if(name === "scarch" || name === "scunarch"){ scArchSet(cur, el.dataset.key, name === "scarch", el.dataset.label); return }   // 📦 보관 · 꺼내기 (content-plan.js)
   if(name === "scgo"){ scGo(el.dataset.key, el.dataset.to); return }
   if(name === "scnav"){ if(el.getAttribute("aria-disabled") !== "true") scStep(el.dataset.v === "prev" ? "prev" : "next"); return }   // 대본 한 편씩 이전 · 다음 (content-plan.js)
   if(watchAct(name, el)) return;   // 🎬 레퍼런스 보기 (content-watch.js)

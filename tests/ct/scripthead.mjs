@@ -6,7 +6,7 @@
    2 같은 폭에서 🔖 · ✅ 컨펌 · 컨펌 취소 · 대본 복사 단추 높이 44 이상
    (2026-12-25 동욱 「대본 3개를 한번에 보지않고 나눠서 · 스크롤 하지말고 정해서」) 3 한 편씩: 카드는 늘 한 편 · 첫 화면(스크롤 0)에 컨펌 탭 · 이전/현재·전체/다음 · 대본 고르기가 보이고 기준 키워드는 접힘
    4 이전 · 다음 · 고르기 — 복사 칸 sc-<원래 자리> 유지 · 끝에서 막힘 · 다시 그려도 · 컨펌 전/후 탭을 왕복해도 그 편 · 컨펌하면 이웃 편 · 0/1편 5 긴 글을 읽던 중에도 고르기 줄이 머리말 밑에 붙고(아래 다음 단계 줄과 안 겹침) 바꾸면 맨 위까지 안 올라감
-   7 🪟 고르기 창(native dialog): 누르면 세 제목이 큼직한 번호 단추로 한눈에(큰 화면 3열 · 폰 3행) · 한 번 눌러 닫히며 그 편으로 · ESC/닫기/바깥 취소 · 초점 · 4편 이상 세 편씩 쪽 넘김
+   7 (2026-12-26) 고르기 = 기기 기본 목록(select) · 카드 맨 위 ✅ 컨펌 · 📦 보관 · 🗑 지우기 · 보관 탭 · 빠른 두 번 누르기
    6 ?b=&sc=#script 직접 열기 · scGo 왕복 · 4초 맞추기 중 다른 편을 손으로 골라도 끌려가지 않음 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -124,8 +124,7 @@ const cards = () => ev(`[...document.querySelectorAll('#view .sc-card')].map(c =
 const cnt = () => ev(`(document.querySelector('.sc-cnt') || {}).textContent || ""`);
 const ready3 = `typeof RAW !== "undefined" && RAW.t1 && SETS_LIVE && DB && document.querySelector('#view .sc-card')`;
 const clickAct = (act, v) => ev(`document.querySelector('[data-act="${act}"]${v ? `[data-v="${v}"]` : ""}').click()`);
-const pickVal = id => ev(`(() => { const sel = '[data-scid=' + JSON.stringify(${JSON.stringify(id)}) + ']'; document.getElementById('sc-pick').click(); const d = document.getElementById('sc-dlg');
-  for (const dir of ['prev', 'next']) for (let k = 0; k < 8 && !d.querySelector(sel); k++) { const n = d.querySelector('[data-scpg=' + dir + ']'); if (!n || n.getAttribute('aria-disabled') === 'true') break; n.click(); } d.querySelector(sel).click(); return !d.open; })()`);   /* 고르기 창을 열어(필요하면 쪽을 넘겨) 그 편 단추를 한 번 누름 */
+const pickVal = id => ev(`(() => { const e = document.getElementById('sc-pick'); e.focus(); e.value = ${JSON.stringify(id)}; e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);   /* 기기 기본 고르기 목록에서 그 편을 고름 */
 
 for (const w of [320, 360, 390, 430, 1280]) {
   await test(`${w} 한 편씩 — 첫 화면에 컨펌 탭 · 이전/현재·전체/다음 · 고르기 · 카드 한 편 · 기준 키워드 접힘 · 단추 44 · 넘침 없음`, async () => {
@@ -134,17 +133,17 @@ for (const w of [320, 360, 390, 430, 1280]) {
     ok((await cards()).join() === "P12", "카드가 한 편이 아님: " + (await cards()).join());
     const r = await ev(`(() => { const q = s => document.querySelector(s), r = e => e.getBoundingClientRect(), vh = innerHeight, nav = q('.sc-nav'), tabs = q('.sc-tabs'), pk = q('#sc-pick'), card = q('.sc-card'),
       bb = q('.base-fold'), btns = [...nav.querySelectorAll('.sc-step')].map(b => ({ w: r(b).width, h: r(b).height }));
-      return { y: scrollY, navB: r(nav).bottom, tabsB: r(tabs).bottom, tabsT: r(tabs).top, navT: r(nav).top, pkH: r(pk).height, pkT: pk.textContent, cardT: r(card).top, vh, cnt: q('.sc-cnt').textContent, btns,
+      return { y: scrollY, navB: r(nav).bottom, tabsB: r(tabs).bottom, tabsT: r(tabs).top, navT: r(nav).top, pkH: r(pk).height, pkT: pk.selectedOptions[0].textContent, grp: pk.querySelector('optgroup').label, nOpt: pk.options.length, cardT: r(card).top, vh, cnt: q('.sc-cnt').textContent, btns,
         folded: !!bb && !bb.querySelector('details').open, baseN: document.querySelectorAll('.base-bar').length, sw: document.documentElement.scrollWidth, W: document.documentElement.clientWidth, pickR: r(pk).right, navR: r(nav).right, navL: r(nav).left, pkL: r(pk).left,
         sels: pk.getAttribute('aria-label') }; })()`);
     ok(r.y === 0, "스크롤 0이 아님 " + r.y);
     ok(r.tabsB <= r.navT + 1 && r.navB < r.vh, `고르기 줄이 첫 화면 밖: ${r.navB} / ${r.vh}`);
     ok(r.cardT < r.vh - 40, `첫 카드 머리가 첫 화면 밖: ${r.cardT} / ${r.vh}`);
-    ok(r.cnt === "1/3" && /대본 고르기/.test(r.pkT) && /1\/3/.test(r.pkT), "접힌 단추에 현재 순번 · 「대본 고르기」: " + r.pkT);
+    ok(r.cnt === "1/3" && r.pkT.includes(LONG) && r.grp === "⏳ 컨펌 전 3" && r.nOpt === 3, "목록에 순번 · 지금 제목 · 묶음 이름 · 세 편: " + r.cnt + r.pkT + r.grp);
     ok(r.btns.length === 2 && r.btns.every(b => b.w >= 44 && b.h >= 44) && r.pkH >= 44, "단추 크기 " + JSON.stringify(r.btns) + " 고르기 " + r.pkH);
     ok(r.folded && r.baseN === 1, "기준 키워드가 접히지 않음");
     ok(r.sw <= r.W && r.pickR <= r.navR + 1 && r.pkL >= r.navL, `가로 넘침 ${r.sw}>${r.W}`);
-    ok(r.sels.includes("꾸민 긴 제목") && r.sels.includes("3편 중 1번째"), "읽어 주는 이름에 현재 제목 · 순번이 없음: " + r.sels.slice(0, 60));
+    ok(r.sels.includes("대본 고르기"), "읽어 주는 이름이 없음: " + r.sels.slice(0, 60));
     noErrors();
   });
 }
@@ -237,105 +236,72 @@ await test("주소 ?b=&sc=#script 직접 열기 · scGo 왕복 · 4초 맞추기
   noErrors();
 });
 
-/* ───── 🪟 대본 고르기 창 — 세 편 제목이 한눈에 (2026-12-25 동욱 「쇼핑몰 옵션처럼 · 스크롤해서 고르는 식 말고」) ───── */
-const SCR7 = { updatedAt: iso(-3600000), items: Array.from({ length: 7 }, (_, n) => mk("m" + (n + 1), "M" + (n + 1), n === 0 ? LONG : n === 4 ? LONG + " 그리고 다섯 번째 편만의 아주 긴 꼬리말까지 붙여서 줄바꿈이 몇 번이나 되는지 봅니다" : "일곱 편 중 " + (n + 1) + "번째 제목")) };
-const CT7 = { "ct.data/t1": brand("t1", "시험 활성", 1), "ct.data/t1.kw": KW, "ct.data/t1.script": SCR7, "ct.set/t1": SET1 };
-const dlgOpen = () => ev(`!!(document.getElementById('sc-dlg') && document.getElementById('sc-dlg').open)`);
+/* ───── 위 단추 · 📦 보관 · 고르기 목록 (2026-12-26 동욱 「대본고르기도 이렇게 해줘 그리고 아카이브 또는 삭제 컨펌버튼 위에서 바로하게」) ───── */
 const viewport = (w, h) => P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 });
-const key = k => P.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: k, windowsVirtualKeyCode: k === "Escape" ? 27 : 0 }).then(() => P.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: k, windowsVirtualKeyCode: k === "Escape" ? 27 : 0 }));
-const geo = () => ev(`(() => { const d = document.getElementById('sc-dlg'), r = e => e.getBoundingClientRect(), dr = r(d), os = [...d.querySelectorAll('.sc-opt')], hd = document.querySelector('header'), nb = document.querySelector('.nbar');
-  const cover = e => { if (!e) return true; const q = r(e), t = document.elementFromPoint(q.left + q.width / 2, Math.min(innerHeight - 2, q.top + q.height / 2)); return !!t && !e.contains(t) };
-  return { dl: dr.left, dr: dr.right, dt: dr.top, db: dr.bottom, W: innerWidth, H: innerHeight, scroll: d.scrollHeight - d.clientHeight, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
-    ls: os.map(o => Math.round(r(o).left)), ts: os.map(o => Math.round(r(o).top)), ws: os.map(o => Math.round(r(o).width)), titles: os.map(o => o.querySelector('.sc-ot').firstChild.textContent), clip: os.some(o => { const t = o.querySelector('.sc-ot'); return t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1 }),
-    on: os.filter(o => o.classList.contains('on')).length, cur: os.filter(o => o.getAttribute('aria-current') === 'true').length, ck: os.filter(o => o.classList.contains('on')).map(o => getComputedStyle(o.querySelector('.sc-ck')).display).join(),
-    bgOn: (os.find(o => o.classList.contains('on')) ? getComputedStyle(os.find(o => o.classList.contains('on'))).backgroundColor : ''), bgOff: (os.find(o => !o.classList.contains('on')) ? getComputedStyle(os.find(o => !o.classList.contains('on'))).backgroundColor : ''),
-    hdCovered: cover(hd), nbCovered: cover(nb), focusOn: document.activeElement && document.activeElement.classList.contains('on'), focusIn: d.contains(document.activeElement), nos: os.map(o => o.querySelector('.sc-no').textContent) }; })()`);
-
-for (const [w, h] of [[320, 568], [320, 650], [360, 650], [390, 844], [430, 932], [650, 800], [1280, 900]]) {
-  await test(`${w}x${h} 고르기 창 — 세 제목 전체가 한눈에 · ${w >= 700 ? "3열" : "가로폭 다 쓰는 3행"} · 스크롤 없이 · 머리말 · 다음 단계 줄에 안 가림 · 지금 편 색 + ✓`, async () => {
+const doClick = act => ev(`document.querySelector('.sc-do [data-act="${act}"]').click()`);
+const tabsTxt = () => ev(`[...document.querySelectorAll('.sc-tabs button')].map(b => b.textContent).join(" | ")`);
+for (const [w, h] of [[320, 568], [390, 844], [1280, 900]]) {
+  await test(`${w}x${h} 위 단추 — 제목보다 위 · 첫 화면 안 · 한 줄 · 44 이상 · 안 가림 · 고르기 목록이 눌림`, async () => {
     await open("/content-plan/index.html?b=t1#script", { w, seed: CT3 });
-    await viewport(w, h); await sleep(200);
-    await waitFor(ready3, 10000, "대본 카드"); await sleep(300);
-    ok(await ev(`[...document.querySelectorAll('.sc-nav button')].every(b => {const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})`), "첫 화면에서 대본 선택 단추가 가려짐");
-    ok(await ev(`(() => { const b = document.getElementById('sc-pick'); return !!b && !document.getElementById('sc-pick').matches('select') && !document.querySelector('.sc-nav select') && /대본 고르기/.test(b.textContent) && b.textContent.includes('1/3') })()`), "접힌 줄: 순번 + 「대본 고르기」 단추가 아님(select 가 남음)");
-    await ev(`document.getElementById('sc-pick').click()`); await sleep(150);
-    ok(await dlgOpen(), "단추를 눌러도 창이 안 열림");
-    ok((await ev(`document.getElementById('sc-pick').getAttribute('aria-expanded')`)) === "true", "열렸는데 aria-expanded 가 true 아님");
-    const g = await geo();
-    ok(g.titles.length === 3 && g.titles[0] === LONG && g.titles[1] === "짧은 제목" && g.titles[2] === "세 번째 컨펌 전 편", "세 제목 전체가 안 보임: " + JSON.stringify(g.titles));
-    ok(g.nos.join() === "1,2,3", "번호 " + g.nos);
-    ok(!g.clip, "제목이 잘림(줄바꿈 안 됨)");
-    ok(g.dl >= 0 && g.dr <= g.W + 0.5 && g.dt >= 0 && g.db <= g.H + 0.5, `창이 화면 밖: ${JSON.stringify([g.dl, g.dr, g.dt, g.db, g.W, g.H])}`);
-    ok(g.scroll <= 1, "창 안을 스크롤해야 보임: " + g.scroll);
-    ok(g.sw <= g.cw, "가로 넘침");
-    if (w >= 700) ok(new Set(g.ls).size === 3 && new Set(g.ts).size === 1, "큰 화면은 가로 3열: " + g.ls + " / " + g.ts);
-    else ok(new Set(g.ls).size === 1 && new Set(g.ts).size === 3 && g.ws[0] >= g.dr - g.dl - 44, "좁은 폰은 가로폭 다 쓰는 3행: " + g.ls + " / " + g.ts + " / " + g.ws);
-    ok(g.on === 1 && g.cur === 1 && g.ck !== "none" && g.ck !== "" && g.bgOn !== g.bgOff, `지금 편 표시(색 · ✓ · aria-current): ${JSON.stringify([g.on, g.cur, g.ck, g.bgOn, g.bgOff])}`);
-    ok(g.hdCovered && g.nbCovered, `머리말/다음 단계 줄이 창을 가림 · 창이 그 밑에 깔림: ${g.hdCovered} ${g.nbCovered}`);
-    ok(g.focusOn && g.focusIn, "열릴 때 초점이 지금 고른 편에 없음");
-    ok(!(await ev(`!!document.querySelector('#sc-dlg .sc-pg')`)), "3편이면 쪽 넘기기가 없어야 함");
+    await viewport(w, h); await waitFor(ready3, 10000, "대본 카드"); await sleep(400);
+    const g = await ev(`(() => { const r = e => e.getBoundingClientRect(), hit = b => { const q = r(b), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!t && (b === t || b.contains(t)) };
+      const bs = [...document.querySelectorAll('.sc-do .btn')], h3 = document.querySelector('.sc-card h3');
+      return { t: bs.map(b => b.textContent), hs: bs.map(b => r(b).height), tops: new Set(bs.map(b => Math.round(r(b).top))).size, hit: bs.map(hit), above: bs.every(b => r(b).bottom <= r(h3).top), clip: bs.some(b => b.scrollWidth > b.clientWidth + 1),
+        pick: hit(document.getElementById('sc-pick')), dlg: !!document.getElementById('sc-dlg'), sw: document.documentElement.scrollWidth, W: document.documentElement.clientWidth }; })()`);
+    ok(g.t.join() === "✅ 컨펌,📦 보관,🗑 지우기", "단추 " + g.t); ok(g.tops === 1 && g.above && !g.clip, "한 줄 · 제목 위 · 글 잘림 " + JSON.stringify(g));
+    ok(g.hs.every(x => x >= 44), "높이 " + g.hs); ok(g.hit.every(Boolean) && g.pick, "가려진 단추 " + JSON.stringify(g)); ok(g.sw <= g.W && !g.dlg, "가로 넘침 · 옛 창");
     noErrors();
   });
 }
-
-await test("고르기 창 — 한 번 눌러 닫히며 그 한 편으로 · 취소(ESC · 닫기 · 바깥) · 초점 돌아옴 · 이전/다음 · 다시 그려도 유지", async () => {
+await test("📦 보관 — 서버에 한 칸만 · 다음 편 · 되돌리기 · 보관 탭에서 읽고 꺼내기 · 새로고침 뒤에도 · 레퍼런스 보기에서 빠짐", async () => {
   await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3 });
   await waitFor(ready3, 10000, "대본 카드"); await sleep(300);
-  await ev(`document.getElementById('sc-pick').click()`); await sleep(100);
-  await ev(`render()`); await sleep(150);
-  ok(await dlgOpen() && (await ev(`document.querySelectorAll('#sc-dlg .sc-opt').length`)) === 3, "열린 채 다시 그렸더니 닫히거나 깨짐");
-  await key("Escape");
-  await waitFor(`!document.getElementById("sc-dlg").open && document.activeElement.id === "sc-pick"`, 2000, "ESC 닫힘과 초점 복귀");
-  ok(!(await dlgOpen()) && (await cards()).join() === "P12", "ESC 로 안 닫히거나 선택이 바뀜");
-  ok((await ev(`document.activeElement && document.activeElement.id`)) === "sc-pick", "ESC 뒤 초점이 고르기 단추로 안 돌아옴");
-  await ev(`document.getElementById('sc-pick').click()`); await sleep(100);
-  await ev(`document.querySelector('#sc-dlg [data-scclose]').click()`); await sleep(100);
-  ok(!(await dlgOpen()) && (await cards()).join() === "P12", "닫기 단추가 안 닫음");
-  await ev(`document.getElementById('sc-pick').click()`); await sleep(100);
-  await ev(`document.getElementById('sc-dlg').click()`); await sleep(100);
-  ok(!(await dlgOpen()) && (await cards()).join() === "P12", "바깥을 눌러도 안 닫힘");
-  await ev(`document.getElementById('sc-pick').click()`); await sleep(100);
-  await ev(`document.querySelector('#sc-dlg .sc-opt:nth-child(3)').click()`); await sleep(300);
-  ok(!(await dlgOpen()) && (await cards()).join() === "K3" && (await cnt()) === "3/3", "세 번째를 한 번 눌렀는데 그 편으로 안 감: " + (await cards()) + (await cnt()));
-  ok((await ev(`document.activeElement && document.activeElement.id`)) === "sc-pick", "고른 뒤 초점이 고르기 단추로 안 돌아옴");
-  await ev(`document.getElementById('sc-pick').click()`); await sleep(100);
-  ok((await ev(`document.querySelector('#sc-dlg .sc-opt.on .sc-no').textContent`)) === "3", "다시 열었더니 지금 편(3)이 표시 안 됨");
-  await key("Escape"); await sleep(100);
-  await clickAct("scnav", "prev"); await sleep(150);
-  ok((await cards()).join() === "W20261221-1" && (await cnt()) === "2/3", "이전이 그대로 안 됨");
-  await clickAct("sctab", "post"); await sleep(150);
-  ok(!(await ev(`!!document.getElementById('sc-pick')`)), "1편인 탭에 고르기 단추가 있음");
+  ok((await tabsTxt()) === "⏳ 컨펌 전 · 3 | ✅ 컨펌 후 · 1", "처음 탭 " + (await tabsTxt()));
+  await doClick("scarch"); await waitFor(`document.querySelector('.undo-toast')`, 4000, "보관 알림");
+  let d = await srv("ct.set/t1"); ok(d.scArch && d.scArch.P12 && d.confirm.P99 && d.pin["가단어 연관"] && !(d.gone || {})["script:P12"], "서버 값 " + JSON.stringify(d));
+  ok((await cards()).join() === "W20261221-1" && (await cnt()) === "1/2" && (await tabsTxt()).endsWith("📦 보관 · 1"), "다음 편 · 탭: " + (await cards()) + (await tabsTxt()));
+  ok((await ev(`wtScripts().map(scKey).join()`)) === "W20261221-1,P99,K3", "레퍼런스 보기에 보관한 편이 남음");
+  ok(await ev(`[...document.querySelectorAll('.sc-do .btn')].every(b => { const q = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)) })`), "되돌리기 알림이 다음 편 단추를 가림");
+  ok(/보관했어요/.test(await ev(`document.querySelector('.undo-toast').textContent`)), "알림 글");
+  await ev(`document.querySelector('.undo-toast [data-act=undo]').click()`); await waitFor(`!isArch("P12")`, 4000, "되돌리기");
+  d = await srv("ct.set/t1"); ok(!d.scArch.P12 && (await tabsTxt()) === "⏳ 컨펌 전 · 3 | ✅ 컨펌 후 · 1", "되돌린 뒤 " + (await tabsTxt()));
+  await sleep(500); await pickVal("P12"); await sleep(100); await doClick("scarch"); await waitFor(`isArch("P12")`, 4000, "다시 보관");
+  await clickAct("sctab", "arch"); await sleep(150);
+  ok((await cards()).join() === "P12" && /꾸민 대본 70번째/.test(await ev(`document.querySelector('.sc-card').textContent`)), "보관 탭에서 본문이 안 읽힘");
+  ok(!(await ev(`!!document.querySelector('.sc-card [data-act=confirm]')`)), "보관한 편에 컨펌 단추");
+  await sleep(500); await doClick("scunarch"); await waitFor(`!isArch("P12")`, 4000, "꺼내기"); await sleep(200);
+  ok((await tabsTxt()) === "⏳ 컨펌 전 · 3 | ✅ 컨펌 후 · 1" && (await ev(`ui.scT`)) === "pre" && (await cards()).length === 1, "꺼낸 뒤 빈 보관 탭에 남음");
   noErrors();
 });
-
-for (const w of [390, 1280]) {
-  await test(`${w} 고르기 창 — 7편 · 세 편씩 쪽 넘기기(지금 편이 있는 쪽부터 · 스크롤 목록 아님) · 긴 제목 줄바꿈`, async () => {
-    await open("/content-plan/index.html?b=t1#script", { w, seed: CT7 });
-    await waitFor(ready3, 10000, "대본 카드"); await sleep(300);
-    await ev(`document.getElementById('sc-pick').click()`); await sleep(120);
-    let g = await geo();
-    ok(g.nos.join() === "1,2,3" && g.on === 1, "첫 쪽 1~3: " + g.nos);
-    ok(await ev(`document.querySelector('#sc-dlg .sc-pg').textContent.includes('1 / 3 쪽') && document.querySelector('#sc-dlg [data-scpg=prev]').getAttribute('aria-disabled') === 'true'`), "쪽 표시 · 첫 쪽에서 앞이 안 막힘");
-    ok(!g.clip && g.scroll <= 1, `긴 제목: 잘림 ${g.clip} · 스크롤 ${g.scroll}`);
-    await ev(`document.querySelector('#sc-dlg [data-scpg=next]').click()`); await sleep(100);
-    g = await geo();
-    ok(g.nos.join() === "4,5,6" && g.on === 0 && !g.clip && g.scroll <= 1 && g.db <= g.H + 0.5, `둘째 쪽 4~6 (긴 5번 제목 포함): ${g.nos} 잘림 ${g.clip} 스크롤 ${g.scroll}`);
-    ok((await ev(`document.activeElement && document.activeElement.dataset.scpg`)) === "next", "쪽을 넘긴 뒤 초점이 그 단추에서 벗어남");
-    await ev(`document.querySelector('#sc-dlg [data-scpg=next]').click()`); await sleep(100);
-    g = await geo(); ok(g.nos.join() === "7" && (await ev(`document.querySelector('#sc-dlg [data-scpg=next]').getAttribute('aria-disabled')`)) === "true", "마지막 쪽 7 · 뒤가 안 막힘: " + g.nos);
-    await ev(`document.querySelector('#sc-dlg .sc-opt').click()`); await sleep(300);
-    ok(!(await dlgOpen()) && (await cards()).join() === "M7" && (await cnt()) === "7/7", "다른 쪽의 7번을 눌렀는데 그 편이 아님: " + (await cards()) + (await cnt()));
-    await ev(`document.getElementById('sc-pick').click()`); await sleep(120);
-    ok((await geo()).nos.join() === "7" && (await ev(`document.querySelector('#sc-dlg .sc-pg').textContent.includes('3 / 3 쪽')`)), "다시 열면 지금 편(7)이 있는 쪽(3쪽)부터");
-    await key("Escape"); await sleep(100);
-    await pickVal("M5"); await sleep(250);
-    ok((await cards()).join() === "M5" && (await cnt()) === "5/7", "5번 고르기: " + (await cards()));
-    await ev(`document.getElementById('sc-pick').click()`); await sleep(120);
-    ok((await geo()).nos.join() === "4,5,6", "5번이면 둘째 쪽(4~6)부터 열려야 함: " + (await geo()).nos);
-    await key("Escape"); await sleep(100);
-    noErrors();
-  });
-}
+await test("📦 컨펌한 편 보관 — 컨펌은 그대로 · 주소로 열면 보관 탭 · 꺼내면 컨펌 후로", async () => {
+  await open("/content-plan/index.html?b=t1&sc=P99#script", { w: 390, seed: Object.assign({}, CT3, { "ct.set/t1": Object.assign({}, SET_C, { scArch: { P99: "2026-12-02T00:00:00Z" } }) }) });
+  await waitFor(ready3, 10000, "대본 카드"); await sleep(600);
+  ok((await cards()).join() === "P99" && (await ev(`ui.scT`)) === "arch", "보관한 편 주소: " + (await cards()) + (await ev(`ui.scT`)));
+  await doClick("scunarch"); await waitFor(`!isArch("P99")`, 4000, "꺼내기"); await clickAct("sctab", "post"); await sleep(150);
+  ok((await cards()).join() === "P99" && (await srv("ct.set/t1")).confirm.P99, "컨펌이 사라짐");
+  ok((await ev(`[...document.querySelectorAll('.sc-do .btn')].map(b => b.textContent).join()`)) === "컨펌 취소,📦 보관,🗑 지우기", "컨펌 후 단추");
+  noErrors();
+});
+await test("위 단추 — 빠르게 두 번 눌러도 한 편만 · 지우기와 되돌리기", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3 });
+  await waitFor(ready3, 10000, "대본 카드"); await sleep(300);
+  await doClick("gone"); await doClick("gone"); await sleep(400);
+  ok((await cnt()) === "1/2" && (await cards()).join() === "W20261221-1", "두 번 눌러 두 편이 지워짐 " + (await cnt()));
+  await ev(`document.querySelector('.undo-toast [data-act=undo]').click()`); await sleep(400);
+  ok((await cnt()) === "2/3" || (await cnt()) === "1/3", "되돌리기 " + (await cnt()));
+  await sleep(700); await doClick("confirm"); await doClick("confirm"); await sleep(400);
+  ok(Object.keys((await srv("ct.set/t1")).confirm).length === 2, "두 번 눌러 두 편이 컨펌됨");
+  noErrors();
+});
+await test("고르기 목록이 열린 동안 맥 자료가 와도 다시 그리지 않음 · 고르면 바로 풀림", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3 });
+  await waitFor(ready3, 10000, "대본 카드"); await sleep(300);
+  await ev(`(() => { const e = document.getElementById('sc-pick'); e.dataset.same = "1"; e.focus(); e.dispatchEvent(new Event('pointerdown', { bubbles: true })); renderSoft(); })()`); await sleep(300);
+  ok(await ev(`document.getElementById('sc-pick').dataset.same === "1"`), "열린 목록이 다시 그려져 닫힘");
+  await pickVal("K3"); await sleep(150);
+  ok((await cards()).join() === "K3" && !(await ev(`scPicking()`)), "고른 뒤에도 묶임");
+  noErrors();
+});
 
 /* ───── 직접 열기 — ct.data 먼저 · ct.set 나중 (2026-12-25 Codex 검수: 컨펌 전 W1~3 · 후 W4·5 에서 ?sc=W20261221-5 가 컨펌 전 3/3 W3 으로 열림) ───── */
 const W = n => "W20261221-" + n;
