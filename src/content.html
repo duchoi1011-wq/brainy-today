@@ -646,7 +646,7 @@ function setS(patch){
   if(pastOn() && Object.keys(patch).some(function(k){ return /Req$/.test(k) })){ toast(PAST_BLOCK); return }   // 🕘 그때 결과로 일을 돌리면 지금 자료와 섞인다
   var id = cur, was = JSON.parse(SNAP[id] || "{}"), s = Object.assign({}, SETS[id] || {}, patch, { updatedAt: new Date().toISOString() });
   SETS[id] = s;
-  SNAP[id] = JSON.stringify(s); pendAdd(id, setDiff(was, JSON.parse(SNAP[id])));
+  SNAP[id] = JSON.stringify(s); pendAdd(id, setDiff(was, JSON.parse(SNAP[id]), id));
   SET_TRY[id] = 0; saveSet(id);
   render();
 }
@@ -660,17 +660,22 @@ var SET_MAPS = { pin: 1, ex: 1, gone: 1, confirm: 1, scArch: 1, scEdit: 1, pick:
 var SET_LISTS = { imp: { id: function(x){ return x.kind + "|" + x.key }, front: true }, seeds: { id: function(x){ return [x.kind, x.word, x.product || x.axis || ""].join("|") } } };
 function canon(v){ return JSON.stringify(v, function(k, x){ return isMap(x) ? Object.keys(x).sort().reduce(function(o, n){ o[n] = x[n]; return o }, {}) : x }) || "" }   // 서버(jsonb)는 칸 순서를 바꿔 돌려준다 — 순서와 상관없이 견준다
 function listMap(k, l){ if(!SET_LISTS[k] || !Array.isArray(l)) return null; var o = {}, bad = false; l.forEach(function(x){ var i = isMap(x) ? SET_LISTS[k].id(x) : ""; if(!i || o[i]) bad = true; o[i] = x }); return bad ? null : o }
+function listBase(k, id){ return k === "seeds" ? ((RAW[id] || {}).seeds || []) : [] }   // 설정에 그 칸이 없을 때의 목록 — 기준단어는 브랜드 기본값(seedsOf 와 같게)
+/* 서버의 지금 상태 · 이 변경 뒤의 상태 — ★ 와 빼기는 한 키워드의 한 상태로 같이 본다 */
+function opNow(d, o){ return isPair(o) ? canon(["pin", "ex"].map(function(k){ return isMap(d && d[k]) && d[k][o.i] ? 1 : 0 })) : canon(opVal(d, o)) }
+function opWant(d, o){ if(!isPair(o)) return canon(o.v); return canon(["pin", "ex"].map(function(k){ return k === o.k ? (o.v ? 1 : 0) : o.v ? 0 : isMap(d[k]) && d[k][o.i] ? 1 : 0 })) }
+function isPair(o){ return o.i !== undefined && (o.k === "pin" || o.k === "ex") }
 function opVal(d, o){ var v = (d || {})[o.k]; if(o.i === undefined) return v; if(o.l) return (Array.isArray(v) ? v : []).filter(function(x){ return isMap(x) && SET_LISTS[o.k].id(x) === o.i })[0]; return isMap(v) ? v[o.i] : undefined }
 function isMap(v){ return !!v && typeof v === "object" && !Array.isArray(v) }
-function setDiff(a, b){
+function setDiff(a, b, id){
   var out = [], same = function(x, y){ return canon(x) === canon(y) };
   Object.keys(Object.assign({}, a, b)).forEach(function(k){
     if(k === "updatedAt" || k === "cand" || same(a[k], b[k])) return;   // cand(그때 조사 후보)는 보낼 때 합쳐진 값으로 다시 센다 — candFor
-    var la = listMap(k, k === "imp" && a[k] == null ? [] : a[k]), lb = listMap(k, b[k]);
+    var la = listMap(k, a[k] == null ? listBase(k, id) : a[k]), lb = listMap(k, b[k]);
     if(la && lb){
       var m = 0, ids = Object.keys(lb), add = function(i){ if(!same(la[i], lb[i])){ m++; out.push({ k: k, i: i, l: true, v: lb[i] }) } };
       Object.keys(la).filter(function(i){ return !(i in lb) }).forEach(add); (SET_LISTS[k].front ? ids.reverse() : ids).forEach(add);
-      if(m) return;
+      if(m || a[k] == null) return;
     }
     if(!SET_MAPS[k] || !isMap(b[k]) || (a[k] != null && !isMap(a[k]))){ out.push({ k: k, v: b[k] }); return }
     var x = a[k] || {}, y = b[k], n = 0;
@@ -679,13 +684,13 @@ function setDiff(a, b){
   });
   return out;
 }
-function setApply(d, ops){   /* d 는 새 사본 — 안쪽 묶음은 복사한 뒤 고친다 */
+function setApply(d, ops, id0){   /* d 는 새 사본 — 안쪽 묶음은 복사한 뒤 고친다 */
   (ops || []).forEach(function(o){
     var v = o.v === undefined ? undefined : JSON.parse(JSON.stringify(o.v)), was = opVal(d, o);
     if(o.init){ if(!isMap(d[o.k])) d[o.k] = {}; return }
     if(o.i === undefined){ if(v === undefined) delete d[o.k]; else d[o.k] = v; return }
     if(o.l){
-      var id = SET_LISTS[o.k].id, l = (Array.isArray(d[o.k]) ? d[o.k] : []).slice(), at = l.indexOf(was);
+      var id = SET_LISTS[o.k].id, l = (Array.isArray(d[o.k]) ? d[o.k] : listBase(o.k, id0)).slice(), at = l.map(id).indexOf(o.i);
       if(v === undefined){ if(at >= 0) l.splice(at, 1) } else if(at >= 0) l[at] = v; else if(SET_LISTS[o.k].front) l.unshift(v); else l.push(v);
       d[o.k] = l; return;
     }
@@ -700,8 +705,8 @@ function setApply(d, ops){   /* d 는 새 사본 — 안쪽 묶음은 복사한 
 function pendFresh(d, ops, lost){
   return ops.filter(function(o){
     if(o.init || (o.k === "profile" && o.i === "_at")) return true;
-    var now = canon(opVal(d, o)); if(o.b === undefined) o.b = o.failed && o.known !== undefined ? o.known : now;
-    if(now === o.b || now === canon(o.v)) return true;
+    var now = opNow(d, o); if(o.b === undefined) o.b = o.failed && o.known !== undefined ? o.known : now;
+    if(now === o.b || now === opWant(d, o)) return true;
     lost.push(o); return false;
   });
 }
@@ -712,13 +717,13 @@ function candFor(id, d){   /* 그때 조사 후보 — 맥이 설정.json 으로
 }
 function pendAdd(id, ops){
   var l = PEND[id] || [];
-  ops.forEach(function(o){ if(SETS_LIVE) o.known = canon(opVal(SRV[id], o)); l = l.filter(function(p){ return p.k !== o.k || (o.i !== undefined && p.i !== o.i) || o.init }); l.push(o) });
+  ops.forEach(function(o){ if(SETS_LIVE) o.known = opNow(SRV[id], o); l = l.filter(function(p){ return p.k !== o.k || (o.i !== undefined && p.i !== o.i) || o.init }); l.push(o) });
   PEND[id] = l;
 }
 function tms(x){ return Date.parse(x || "") || 0 }
 /* 서버 값이 바뀔 때마다 updatedAt 이 꼭 커지게 — 기기 시계가 느려도(다른 기기가 1분 빨라도) 내 저장이 「더 옛 값」으로 보이지 않는다 */
 function nextAt(id, d){ return new Date(Math.max(Date.now(), tms(d.updatedAt) + 1, tms(SRV_AT[id]) + 1)).toISOString() }
-function setsPut(id, d){ d = d || {}; var at = d.updatedAt || ""; if(SRV_AT[id] && SRV_AT[id] !== at) (SRV_OLD[id] = SRV_OLD[id] || {})[SRV_AT[id]] = 1; if(SRV_OLD[id]) delete SRV_OLD[id][at]; SRV_AT[id] = at; SRV[id] = d; SETS[id] = setApply(Object.assign({}, d), PEND[id]); SNAP[id] = JSON.stringify(SETS[id]) }   // 서버에서 온 값을 화면에 — 아직 안 보낸 것은 얹어 둔다
+function setsPut(id, d){ d = d || {}; var at = d.updatedAt || ""; if(SRV_AT[id] && SRV_AT[id] !== at) (SRV_OLD[id] = SRV_OLD[id] || {})[SRV_AT[id]] = 1; if(SRV_OLD[id]) delete SRV_OLD[id][at]; SRV_AT[id] = at; SRV[id] = d; SETS[id] = setApply(Object.assign({}, d), PEND[id], id); SNAP[id] = JSON.stringify(SETS[id]) }   // 서버에서 온 값을 화면에 — 아직 안 보낸 것은 얹어 둔다
 function setStale(id, at){ return !!at && at !== SRV_AT[id] && (!!(SRV_OLD[id] || {})[at] || (at === OWN_AT[id] && tms(at) < tms(SRV_AT[id]))) }   // 이미 지나온 값인가 — 기기 시계를 견주지 않고 「본 적 있는 지난 값」만 거른다
 function setQueue(id, run){ var p = (SET_Q[id] || Promise.resolve()).then(run, run); SET_Q[id] = p; p.catch(function(){}); return p }
 /* 서버 ct.set/<id> 를 읽고 fn(data) 만큼만 바꿔 쓴다 — fn 이 글을 돌려주면 쓰지 않고 그 이유로 실패. 그사이 다른 곳이 바꿨으면 두 번까지 다시. 20초 넘게 답이 없으면 줄을 막지 않게 놓는다(늦게 닿아도 버전이 달라 새 값을 못 덮음) */
@@ -747,7 +752,7 @@ function saveSet(id){
   SET_FL[id] = 1; var sent = [], lost = [];
   setQueue(id, function(){
     delete SET_FL[id]; if(!(PEND[id] || []).length) return;
-    return setPatch1(id, function(d){ sent = PEND[id].slice(); lost = []; setApply(d, pendFresh(d, sent, lost)); var c = candFor(id, d); if(c) d.cand = c }, function(){ PEND[id] = PEND[id].filter(function(o){ return sent.indexOf(o) < 0 }) });
+    return setPatch1(id, function(d){ sent = PEND[id].slice(); lost = []; setApply(d, pendFresh(d, sent, lost), id); var c = candFor(id, d); if(c) d.cand = c }, function(){ PEND[id] = PEND[id].filter(function(o){ return sent.indexOf(o) < 0 }) });
   }).then(function(){ SET_TRY[id] = 0; if(lost.length){ renderSoft(); toast("그사이 다른 기기에서 바꾼 값이 있어 그 값으로 두었어요 — 필요하면 다시 바꿔 주세요") } }, function(){
     (PEND[id] || []).forEach(function(o){ if(sent.indexOf(o) >= 0 || !sent.length) o.failed = true });
     var n = SET_TRY[id] = (SET_TRY[id] || 0) + 1;
@@ -1178,7 +1183,7 @@ function act(name, el){
       q.docs.forEach(function(x){ var d = x.data(), l = SETS[x.id], own = x.id.charAt(0) === "_";
         if(!first && ((SAVING[x.id] || {}).busy || (own ? l && l.updatedAt && d.updatedAt && d.updatedAt < l.updatedAt : setStale(x.id, d.updatedAt)))) return;   // 내가 저장 중이거나 더 옛 값이면 화면 값을 지킨다
         if(own) SETS[x.id] = d; else setsPut(x.id, d) });
-      if(first){ SETS_LIVE = true; Object.keys(PEND).forEach(function(id){ PEND[id].forEach(function(o){ o.known = canon(opVal(SRV[id], o)) }) }); pendFlush() }
+      if(first){ SETS_LIVE = true; Object.keys(PEND).forEach(function(id){ PEND[id].forEach(function(o){ o.known = opNow(SRV[id], o) }) }); pendFlush() }
       skipOff(); renderSoft() }, function(){});
     DB.collection("cmd").onSnapshot(function(q){
       CMDS = q.docs.map(function(x){ return Object.assign({ id: x.id }, x.data()) }).filter(function(c){ return c.from === "content" })

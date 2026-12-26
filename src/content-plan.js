@@ -212,38 +212,43 @@ function scNavTop(){   /* 붙어 다니는 머리말(폰은 접힌 머리말 · 
 function isArch(k){ return !!((SETS[cur] || {}).scArch || {})[k] }
 function scTabOf(x){ return isArch(scKey(x)) ? "arch" : dfLocked(x) ? "post" : "pre" }
 var SC_TABS = { pre: "⏳ 컨펌 전", post: "✅ 컨펌 후", arch: "📦 보관" };
-var SC_ABUSY = {}, SC_DO_AT = 0;   /* SC_DO_AT — 위 단추를 누른 때. 누르면 같은 자리에 다음 편 단추가 와서, 빠르게 두 번 누르면 다음 편까지 처리되는 것을 막는다 */
+var SC_ABUSY = {};
+function scLock(b, key){   /* 한 대본의 컨펌 · 보관 · 지우기는 한 번에 하나 — 느린 연결에서 앞 저장이 끝나기 전에 다른 단추를 누르면 지운 편이 보관됐다고 뜨던 일 (2026-12-27 검수). 잠갔으면 푸는 함수를, 이미 잠겼으면 null */
+  var t = b + "|" + key; if(SC_ABUSY[t]){ toast("앞에 누른 것을 저장하는 중이에요 — 끝나면 다시 눌러 주세요"); return null }
+  SC_ABUSY[t] = 1; return function(){ delete SC_ABUSY[t] };
+}
+var SC_DO_AT = 0;   /* SC_DO_AT — 위 단추를 누른 때. 누르면 같은 자리에 다음 편 단추가 와서, 빠르게 두 번 누르면 다음 편까지 처리되는 것을 막는다 */
 function scDoOk(){ if(Date.now() - SC_DO_AT < 450) return false; SC_DO_AT = Date.now(); return true }
 function scDoAlign(){   /* 위 단추로 처리한 뒤 — 되돌리기 알림이 다음 편의 단추를 가리면 카드를 고르기 줄(없으면 머리말) 바로 밑으로 올린다 */
   var bar = document.querySelector("#view .sc-do"), us = [document.querySelector("#view .undo-toast"), document.querySelector("#toast.on")].filter(Boolean), nv = document.querySelector("#view .sc-nav"); if(!bar || !us.length) return;
   if(bar.getBoundingClientRect().bottom > Math.min.apply(null, us.map(function(u){ return u.getBoundingClientRect().top })) - 28) window.scrollBy(0, bar.closest(".sc-card").getBoundingClientRect().top - (scNavTop() + (nv ? nv.offsetHeight : 0) + 8));
 }
 function scArchSet(b, key, on, label, at){   /* 서버 최신 ct.set 을 읽고 scArch 한 칸만 (content-drafts.js dfPatch) */
-  var tag = b + "|" + key, uk = "arch:" + key, stamp = new Date().toISOString();
-  if(SC_ABUSY[tag]) return Promise.resolve(false);
-  SC_ABUSY[tag] = 1;
+  var uk = "arch:" + key, free = scLock(b, key), stamp = new Date().toISOString();
+  if(!free) return Promise.resolve(false);
   return dfPatch(function(d){
     var m = Object.assign({}, d.scArch || {});
+    if(on && (d.gone || {})["script:" + key]) return "그사이 다른 곳에서 지운 대본이라 보관하지 않았어요 (바뀐 것 없음)";
     if(on){ if(m[key]) return "이미 보관한 대본이에요 (바뀐 것 없음)"; m[key] = stamp }
     else { if(!m[key]) return "이미 꺼낸 대본이에요 (바뀐 것 없음)"; if(at && m[key] !== at) return "다른 곳에서 다시 보관해서 되돌리지 않았어요 (바뀐 것 없음)"; delete m[key] }
     d.scArch = m;
   }, b).then(function(){
-    delete SC_ABUSY[tag]; if(b !== cur) return true; SC_DO_AT = Date.now();   /* 그사이 다른 브랜드로 갔으면 그 화면에 알림을 띄우지 않는다 */
+    free(); if(b !== cur) return true; SC_DO_AT = Date.now();   /* 그사이 다른 브랜드로 갔으면 그 화면에 알림을 띄우지 않는다 */
     if(on){ toastOff(); ui.undo = { b: b, key: uk, id: key, label: label || "", at: stamp, arch: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === uk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
     else { if(ui.undo && ui.undo.key === uk && ui.undo.b === b) ui.undo = null; toast("보관에서 꺼냈어요" + (label ? " — 「" + String(label).slice(0, 24) + "」" : "")) }
     renderSoft(); if(on) scDoAlign(); return true;
-  }, function(err){ delete SC_ABUSY[tag]; render(); toast(dfErr(err, on ? "보관하지 못했어요" : "꺼내지 못했어요")); return false });
+  }, function(err){ free(); render(); toast(dfErr(err, on ? "보관하지 못했어요" : "꺼내지 못했어요")); return false });
 }
 function scConfirm(b, key, on, label){   /* ✅ 컨펌 · 취소 — 서버 최신 ct.set 의 confirm 한 칸만 → 맥이 설정.json 으로 → 편집 믹서 촬영실이 이것만 보여 줌. 저장된 뒤에만 됐다고 말한다 */
-  var tag = b + "|ok:" + key; if(SC_ABUSY[tag]) return; SC_ABUSY[tag] = 1;
+  var free = scLock(b, key); if(!free) return;
   dfPatch(function(d){
     var c = Object.assign({}, d.confirm || {});
-    if(on){ if((d.gone || {})["script:" + key]) return "그사이 다른 곳에서 지운 대본이라 컨펌하지 않았어요 (바뀐 것 없음)"; c[key] = { at: new Date().toISOString(), title: label || "" } } else delete c[key];
+    if(on){ if((d.gone || {})["script:" + key]) return "그사이 다른 곳에서 지운 대본이라 컨펌하지 않았어요 (바뀐 것 없음)"; if((d.scArch || {})[key]) return "그사이 다른 곳에서 보관한 대본이라 컨펌하지 않았어요 — 「📦 보관」에서 꺼낸 뒤 눌러 주세요 (바뀐 것 없음)"; c[key] = { at: new Date().toISOString(), title: label || "" } } else delete c[key];
     d.confirm = c;
   }, b).then(function(){
-    delete SC_ABUSY[tag]; if(b !== cur) return; SC_DO_AT = Date.now(); renderSoft();
+    free(); if(b !== cur) return; SC_DO_AT = Date.now(); renderSoft();
     toast(on ? "컨펌했어요 — 촬영실에 떠요 · 「✅ 컨펌 후」 탭으로 옮겼어요" : "컨펌을 취소했어요 — 「⏳ 컨펌 전」 탭으로 옮겼어요"); scDoAlign();
-  }, function(err){ delete SC_ABUSY[tag]; render(); toast(dfErr(err, on ? "컨펌하지 못했어요" : "컨펌을 취소하지 못했어요")) });
+  }, function(err){ free(); render(); toast(dfErr(err, on ? "컨펌하지 못했어요" : "컨펌을 취소하지 못했어요")) });
 }
 function scShown(sc, t){   /* 이 탭(pre 컨펌 전 · post 컨펌 후 · arch 보관)에 보일 대본 — 원래 items 자리(i)를 그대로 가져가 복사 칸 id(sc-i)가 안 바뀐다 */
   var seen = {}, out = [];
@@ -264,7 +269,7 @@ function scDrop(){   /* 손으로 고르면(편 · 전/후 탭 · 칸 · 브랜�
 }
 function scSelect(id){
   var sc = part("script"); if(!sc || !sc.items) return;
-  var l = scShown(sc, ui.scT), i = l.map(function(y){ return y.id }).indexOf(id); if(i < 0){ render(); return }
+  var l = scShown(sc, ui.scT), i = l.map(function(y){ return y.id }).indexOf(id); if(i < 0){ render(); toast("그사이 다른 곳에서 옮긴 대본이에요 — 다른 탭이나 「지운 것」에서 볼 수 있어요"); return }
   /* 고르기 줄을 연 사이 다른 기기가 보던 편을 옮겼으면 화면 카드가 옛 편일 수 있다 — 「이미 그 편」이라도 늘 다시 그려 고른 편과 카드를 맞춘다 (2026-12-27 검수) */
   scDrop(); ui.scSel = Object.assign({}, ui.scSel); ui.scSel[scSelKey()] = { id: id, i: i };
   render();

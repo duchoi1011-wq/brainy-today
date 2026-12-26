@@ -197,11 +197,9 @@ function dfFullRO(x){   /* 컨펌 후 전문 — 읽기만 */
 }
 function dfGone(){ var g = goneListHtml("script", dfAll(), scKey, function(x){ return x.title }, "dfungone"); return g ? "<section class=\"card\">" + g + "</section>" : "" }
 /* 지우기 · 되돌리기 — 서버 최신 ct.set/<b> 의 gone 한 칸만. on 이면 지움(그사이 컨펌이면 안 지움), 아니면 되돌림(at 이 있으면 그때 지운 것일 때만) */
-var DF_GBUSY = {};
 function dfGoneSafe(b, key, on, label, at, okConf){   /* okConf — 대본 칸 「컨펌 후」 탭에서 컨펌한 편을 알고 지울 때 */
-  var gk = "script:" + key, tag = b + "|" + gk, stamp = new Date().toISOString();
-  if(DF_GBUSY[tag]) return Promise.resolve(false);
-  DF_GBUSY[tag] = 1;
+  var gk = "script:" + key, free = scLock(b, key), stamp = new Date().toISOString();   /* 컨펌 · 보관과 같은 자물쇠 (content-plan.js) */
+  if(!free) return Promise.resolve(false);
   return dfPatch(function(d){
     var g = Object.assign({}, d.gone || {});
     if(on){
@@ -215,12 +213,12 @@ function dfGoneSafe(b, key, on, label, at, okConf){   /* okConf — 대본 칸 �
     }
     d.gone = g;
   }, b).then(function(){
-    delete DF_GBUSY[tag];
+    free();
     if(b !== cur) return true;   /* 그사이 다른 브랜드로 갔으면 그 화면에 알림을 띄우지 않는다 */
     if(on){ toastOff(); ui.undo = { b: b, key: gk, label: label || "", at: stamp, safe: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === gk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
     else { if(ui.undo && ui.undo.key === gk && ui.undo.b === b) ui.undo = null; toast("되돌렸어요" + (label ? " — 「" + dfStr(label).slice(0, 24) + "」" : "")) }
     SC_DO_AT = Date.now(); renderSoft(); if(on && typeof scDoAlign === "function") scDoAlign(); return true;
-  }, function(err){ delete DF_GBUSY[tag]; render(); toast(dfErr(err, on ? "지우지 못했어요" : "되돌리지 못했어요")); return false });
+  }, function(err){ free(); render(); toast(dfErr(err, on ? "지우지 못했어요" : "되돌리지 못했어요")); return false });
 }
 /* ── 누르기 ── */
 function dfAct(name, el){

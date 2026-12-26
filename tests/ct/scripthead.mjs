@@ -365,6 +365,33 @@ await test("다시 보내기 — 그사이 다른 기기가 같은 칸을 바꿨
   await LS("__latp", "{}"); await ev(`setS({ topic: "A4" }); true`); await waitFor(IDLE, 12000, "새로 바꿈"); ok((await srv("ct.set/t1")).topic === "A4", "새로 바꾼 값은 저장돼야 함");
   noErrors();
 });
+await test("느린 연결 — 한 대본에 앞 저장이 끝나기 전 다른 단추는 막힘 · 다른 기기가 지운 편은 보관 안 됨 · 보관한 편은 컨펌 안 됨", async () => {
+  for (const [a, b, bad] of [["gone", "scarch", "scArch"], ["scarch", "confirm", "confirm"], ["confirm", "gone", "gone"]]) {
+    await start(); await pickVal("P12"); await sleep(100); await LS("__latp", JSON.stringify({ "ct.set/": 550 }));
+    await doClick(a); await sleep(600); await doClick(b); ok(/저장하는 중/.test(await ev(`document.getElementById('toast').textContent`)), a + " 중 " + b + " 안 막힘");
+    await waitFor(IDLE, 12000, a); await sleep(200); const d = await srv("ct.set/t1"), x = d[bad] || {}; ok(!x.P12 && !x["script:P12"], a + " → " + b + " 둘 다 됨 " + JSON.stringify(d));
+  }
+  await start(); await LS("__latp", JSON.stringify({ "ct.set/": 400 })); await ev(`scArchSet("t1", "P12", true, "가"); scConfirm("t1", "K3", true, "나"); true`); await sleep(50);
+  await remote(`d.gone = { "script:P12": "2026-12-26T00:00:00Z" }; d.scArch = { K3: "2026-12-26T00:00:00Z" }`); await waitFor(IDLE, 15000, "거절");
+  const d = await srv("ct.set/t1"); ok(!d.scArch.P12 && !d.confirm.K3 && d.gone["script:P12"], "지운 편 보관 · 보관한 편 컨펌 " + JSON.stringify(d));
+  noErrors();
+});
+await test("★ 다시 보내기 — 그사이 다른 기기가 같은 키워드를 빼기로 했으면 빼기가 남음 · 빼기에서 ★ 로 바꾼 것은 저장", async () => {
+  await start(); await LS("__fail", JSON.stringify({ update: "ct.set/" })); await ev(`setS({ pin: Object.assign({}, S().pin, { "새말": 1 }) }); true`); await sleep(700);
+  await remote(`d.ex = { "새말": 1 }`); await LS("__fail", "{}"); await waitFor(IDLE, 12000, "다시"); let d = await srv("ct.set/t1");
+  ok(d.ex["새말"] && !d.pin["새말"], "빼기가 지워짐 " + JSON.stringify([d.pin, d.ex])); ok(/다른 기기에서 바꾼 값/.test(await ev(`document.getElementById('toast').textContent`)), "알림 없음");
+  await LS("__fail", JSON.stringify({ update: "ct.set/" })); await ev(`setS({ pin: Object.assign({}, S().pin, { "새말": 1 }), ex: {} }); true`); await sleep(700); await LS("__fail", "{}");
+  await waitFor(IDLE, 12000, "바꿈"); d = await srv("ct.set/t1"); ok(d.pin["새말"] && !d.ex["새말"], "★ 로 바꾼 것이 안 됨 " + JSON.stringify([d.pin, d.ex]));
+  noErrors();
+});
+await test("기준단어 — 설정 도착 전에 넣어도 서버 단어가 남음 · 브랜드 정보 시각이 앞서도 고친 이름이 보임", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3, local: { __setDelay: 1200 } }); await waitFor(`typeof RAW !== "undefined" && RAW.t1 && !SETS_LIVE`, 10000, "도착 전");
+  await ev(`setS({ seeds: seedsOf().concat([{ kind: "정체성", word: "새 단어" }]) }); true`); await waitFor(`SETS_LIVE`, 8000, "도착"); await waitFor(IDLE, 8000, "저장");
+  ok((await srv("ct.set/t1")).seeds.map(x => x.word).join() === "가단어,새 단어", "단어 " + JSON.stringify((await srv("ct.set/t1")).seeds));
+  await ev(`(() => { RAW.t1.profileAt = new Date(Date.now() + 60000).toISOString(); const p = JSON.parse(JSON.stringify(profNow())); p.one = "고친 한 줄"; profSave(p); return true; })()`); await waitFor(IDLE, 8000, "정보");
+  ok((await ev(`B().one`)) === "고친 한 줄", "고친 정보가 안 보임 " + (await ev(`B().one`)));
+  noErrors();
+});
 await test("고르기를 연 사이 다른 기기가 보던 편을 컨펌 — 고른 편과 카드 · 지우는 편이 같음 · 옛 카드로는 컨펌한 편을 못 지움", async () => {
   await start(); await pickVal("P12"); await sleep(100);
   await ev(`(() => { const s = document.getElementById("sc-pick"); s.focus(); SC_OPEN = Date.now(); })()`);
@@ -393,7 +420,7 @@ await test("합치기 — ★ 와 빼기는 하나만 · 설정 도착 전 주�
   const cc = Object.assign({}, CT3, { "ct.set/t1": Object.assign({}, SET_C, { pin: {}, ex: { "가단어 연관": 1 } }) });
   await open("/content-plan/index.html?b=t1#script", { w: 390, seed: cc, local: { __setDelay: 1200 } }); await waitFor(`typeof RAW !== "undefined" && RAW.t1 && RAW["t1.kw"] && !SETS_LIVE`, 10000, "도착 전");
   await ev(`setS({ topic: "먼저 바꿈" }); true`); await waitFor(`SETS_LIVE`, 8000, "도착"); await waitFor(IDLE, 8000, "저장"); d = await srv("ct.set/t1");
-  ok(d.topic === "먼저 바꿈" && d.ex["가단어 연관"] && (d.cand || []).length === 0, "후보 " + JSON.stringify(d.cand));
+  ok(d.topic === "먼저 바꿈" && d.ex["가단어 연관"] && Array.isArray(d.cand) && d.cand.length === 0, "후보 " + JSON.stringify(d.cand));
   noErrors();
 });
 for (const [w, h] of [[320, 568], [390, 844]]) await test(`${w}x${h} 컨펌 뒤 바로 보관 · 보관 뒤 바로 컨펌 — 알림 둘이 안 겹침`, async () => {
