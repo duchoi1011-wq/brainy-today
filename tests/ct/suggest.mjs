@@ -139,6 +139,18 @@ await test("기획 3 다른 채널 진짜 건너뜀은 그대로 경고", async 
   ok(!(await ev(`!!document.querySelector("#view .wk-sg")`)), "보통 채널에 제안 카드");
   noErrors();
 });
+await test("관제 6 기획 앱에서 보관 · 지운 대본은 컨펌 안 됨 · 보통 대본은 컨펌되고 그 사이 바뀐 값도 남음", async () => {
+  for (const [f, v] of [["scArch", { x1: "2026-12-26T00:00:00Z" }], ["gone", { "script:x1": "2026-12-26T00:00:00Z" }], ["", 0]]) {
+    const seed = cwSeed(false); seed["ct.set/t2"] = Object.assign({ updatedAt: AT, topic: "그대로" }, f ? { [f]: v } : {});
+    await open("/brainy-today/cw/index.html#b/t2", { w: 390, seed }); await waitFor(`typeof D !== "undefined" && D && /꾸민 보통 대본/.test(document.body.textContent) && reqDb`, 10000, "대본 줄");
+    const db = () => ev(`JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t2"].data))`);
+    if (!f) await ev(`(() => { const p = BRAINY.put; BRAINY.put = function () { BRAINY.put = p; const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t2"].data)); d.pin = { "새말": 1 }; window.__fakeRemoteSet("ct.set/t2", d); return p.apply(BRAINY, arguments); }; return true; })()`);
+    await ev(`Promise.resolve(scriptConfirm("t2", true, "x1")).then(() => true)`); await sleep(200); const d = await db();
+    if (f) { ok(!(d.confirm || {}).x1 && d[f], f + " 인데 컨펌됨 " + JSON.stringify(d)); ok(/대본이라 컨펌하지 않았어요/.test(await ev(`document.body.textContent`)), "안내 없음"); ok(!(await ev(`scrSplit(brandOf("t2")).wait.length`)), "목록에 남음"); }
+    else ok(d.confirm.x1 && d.topic === "그대로" && d.pin["새말"], "보통 컨펌 " + JSON.stringify(d));
+  }
+  noErrors();
+});
 for (const w of [1280, 390]) {
   await test(`${w} 관제 4 #now 제안 채널은 제안 카드 · 다른 채널은 ⚠ 그대로`, async () => {
     await open("/brainy-today/cw/index.html#now/t1", { w, seed: cwSeed(false) });

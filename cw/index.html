@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b092017475"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
-<script src="../shim.js?v=b092017475"></script>
+<script>window.BRAINY_VERSION = "56a43c05b0"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit"], only: {"px.edit": {app: "cw"}}};</script>
+<script src="../shim.js?v=56a43c05b0"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3503,7 +3503,8 @@ const SCONF = {}, SOWN = {}, SPEND = {}, SQ = {};   // SCONF 먼저 보이는 �
 let SOP = 0;
 const sConf = (b, s) => { const l = SCONF[b.id + "|" + s.key]; return l !== undefined ? l : s.conf || ""; };
 /* 대본 후보 나누기 — 컨펌한 것은 「기다리는」 수와 줄에서 빼고 따로(취소는 거기서) (2026-12-22 Codex 검수: #b/mosol 컨펌한 자기소개까지 「기다리는 대본 4」) */
-const scrSplit = b => { const L = ((b.plan || {}).scripts || []).filter(s => s.key && !s.work); return { wait: L.filter(s => !sConf(b, s)), done: L.filter(s => sConf(b, s)) }; };
+const SAWAY = {};   // 컨펌하려다 서버에서 보관 · 지운 편으로 확인된 것 — 맥이 새로 올릴 때까지 목록에서 뺀다
+const scrSplit = b => { const L = ((b.plan || {}).scripts || []).filter(s => s.key && !s.work && !SAWAY[b.id + "|" + s.key]); return { wait: L.filter(s => !sConf(b, s)), done: L.filter(s => sConf(b, s)) }; };
 const scrWaitN = b => scrSplit(b).wait.filter(s => s.state === "컨펌 대기").length;   // 「내 차례」의 📝 컨펌 기다리는 대본 수
 /* 대본 읽기 — 기획 앱 대본 칸의 그 대본 카드로 바로 (?sc=<열쇠> · content-plan.js scJump) */
 const scrHref = (b, s) => PLAN + encodeURIComponent(b.id) + "&sc=" + encodeURIComponent(s.key) + "#script";
@@ -3565,17 +3566,25 @@ function scriptBox(b, onlyWait){
 async function scriptConfirm(bid, on, key){
   const b = brandOf(bid), s = b && ((b.plan || {}).scripts || []).find(x => x.key === key);
   if (!s) return toast("그 대본을 못 찾았어요.");
-  if (!reqDb || !window.BRAINY || !BRAINY.fetch) return toast("로그인하지 않아 저장할 수 없어요.");
+  if (!reqDb || !window.BRAINY || !BRAINY.read || !BRAINY.put) return toast("로그인하지 않아 저장할 수 없어요.");
   if (!on && !window.confirm(`「${s.title}」 컨펌을 취소할까요? 촬영실 목록에서 빠져요.`)) return;
   const k = bid + "|" + key, op = ++SOP, at = new Date().toISOString(), title = s.title;
   SCONF[k] = on ? at : ""; SOWN[k] = op; SPEND[k] = (SPEND[k] || 0) + 1; safeRender();
   const job = async () => {
-    let cur;
-    try { cur = await BRAINY.fetch("ct.set/" + bid); } catch (e) { throw Object.assign(new Error("read"), { why: "기획 앱 설정을 못 읽어서 저장하지 않았어요. 연결을 확인해 주세요." }); }
-    if (!cur) throw Object.assign(new Error("none"), { why: "기획 앱 설정을 못 읽어서 저장하지 않았어요 — 기획 앱을 한 번 열어 주세요." });
-    const cf = Object.assign({}, cur.confirm || {});
-    if (on) cf[key] = { at, title }; else delete cf[key];
-    await reqDb.doc("ct.set/" + bid).set(Object.assign({}, cur, { confirm: cf, updatedAt: new Date().toISOString() }));
+    /* 서버 최신 값을 읽고 그 버전일 때만 쓴다 — 그 사이 기획 앱이 바꿨으면 다시 읽어 얹는다 (2026-12-27) */
+    for (let n = 0; ; n++) {
+      let r;
+      try { r = await BRAINY.read("ct.set/" + bid); } catch (e) { throw Object.assign(new Error("read"), { why: "기획 앱 설정을 못 읽어서 저장하지 않았어요. 연결을 확인해 주세요." }); }
+      const cur = r && r.data;
+      if (!cur) throw Object.assign(new Error("none"), { why: "기획 앱 설정을 못 읽어서 저장하지 않았어요 — 기획 앱을 한 번 열어 주세요." });
+      const away = (cur.gone || {})["script:" + key] ? "지운" : (cur.scArch || {})[key] ? "보관한" : "";
+      if (on && away) { SAWAY[k] = 1; throw Object.assign(new Error("away"), { why: `기획 앱에서 ${away} 대본이라 컨펌하지 않았어요 — 기획 앱에서 ${away === "지운" ? "되돌린" : "꺼낸"} 뒤 눌러 주세요.` }); }
+      const cf = Object.assign({}, cur.confirm || {});
+      if (on) cf[key] = { at, title }; else delete cf[key];
+      const up = new Date(Math.max(Date.now(), (Date.parse(cur.updatedAt || "") || 0) + 1)).toISOString();
+      try { await BRAINY.put("ct.set/" + bid, Object.assign({}, cur, { confirm: cf, updatedAt: up }), r.at); return; }
+      catch (e) { if (!e || e.code !== "conflict" || n >= 2) throw e; }
+    }
   };
   const run = (SQ[bid] || Promise.resolve()).then(job);
   SQ[bid] = run.catch(() => {});   // 실패해도 다음 저장은 이어서
@@ -4480,6 +4489,7 @@ async function init(){
   if (TALK && !TALK.unsub) talkOpen(TALK.bid, TALK.key, TALK.id);
   db.doc("cw.data/main").onSnapshot(s => {
     loaded = true; const v = s.exists ? s.data() : null; if (v && Array.isArray(v.brands)) D = v;
+    Object.keys(SAWAY).forEach(k => delete SAWAY[k]);   /* 맥이 새로 올린 목록이 기준 */
     if (D) D.brands.forEach(b => ((b.plan || {}).scripts || []).forEach(x => { const k = b.id + "|" + x.key; if (k in SCONF && !!SCONF[k] === !!x.conf) delete SCONF[k]; }));   /* 맥이 같은 컨펌을 올리면 먼저 보이던 값은 내려놓는다 */
     if (D) offLoad(false);   /* 비활성 채널 — 기획 앱 ct.set 을 채널마다 한 번 (bOff) */
     const first = !render.done;

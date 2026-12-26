@@ -392,6 +392,17 @@ await test("기준단어 — 설정 도착 전에 넣어도 서버 단어가 남
   ok((await ev(`B().one`)) === "고친 한 줄", "고친 정보가 안 보임 " + (await ev(`B().one`)));
   noErrors();
 });
+await test("기준단어 — 설정에 칸이 없을 때(브랜드 기본값) 축 이름을 바꿔도 순서 그대로 · 도착 전 같은 단어를 넣어도 한 줄", async () => {
+  const sd = ["첫", "둘", "셋"].map((w, i) => ({ kind: "정체성", word: w, axis: i ? "그밖" : "축가" })), S0 = Object.assign({}, SET_C); delete S0.seeds;
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: Object.assign({}, CT3, { "ct.data/t1": Object.assign({}, CT3["ct.data/t1"], { seeds: sd }), "ct.set/t1": S0 }) }); await waitFor(ready3, 10000, "카드"); await sleep(200);
+  await ev(`(() => { const p = profNow(); p.identity.axes[0] = "새 축"; profSave(p, {}, { "축가": "새 축" }); return true; })()`); await waitFor(IDLE, 8000, "축");
+  let l = (await srv("ct.set/t1")).seeds; ok(l.map(x => x.word).join() === "첫,둘,셋" && l[0].axis === "새 축", "순서 " + JSON.stringify(l));
+  await ev(`setS({ seeds: seedsOf().filter(x => x.word !== "둘") }); true`); await waitFor(IDLE, 8000, "빼기"); ok((await srv("ct.set/t1")).seeds.map(x => x.word).join() === "첫,셋", "빼기");
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3, local: { __setDelay: 1200 } }); await waitFor(`typeof RAW !== "undefined" && RAW.t1 && !SETS_LIVE`, 10000, "도착 전");
+  await ev(`setS({ seeds: seedsOf().concat([{ kind: "상품", word: "가단어", product: "상품1" }]) }); true`); await waitFor(`SETS_LIVE`, 8000, "도착"); await waitFor(IDLE, 8000, "저장");
+  l = (await srv("ct.set/t1")).seeds; ok(l.length === 1 && l[0].kind === "상품", "같은 단어 두 줄 " + JSON.stringify(l));
+  noErrors();
+});
 await test("고르기를 연 사이 다른 기기가 보던 편을 컨펌 — 고른 편과 카드 · 지우는 편이 같음 · 옛 카드로는 컨펌한 편을 못 지움", async () => {
   await start(); await pickVal("P12"); await sleep(100);
   await ev(`(() => { const s = document.getElementById("sc-pick"); s.focus(); SC_OPEN = Date.now(); })()`);

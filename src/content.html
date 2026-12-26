@@ -599,7 +599,7 @@ function applyKit(){
 }
 function B(){   // 브랜드 정본(ct.data) + 앱에서 고친 브랜드 정보(ct.set profile — 맥이 정본에 적기 전까지 겹쳐 본다)
   var r = RAW[cur] || null, pf = (SETS[cur] || {}).profile;
-  if(r && pf && (pf._at ? r.profileAt && r.profileAt >= pf._at : r.profileNote)) pf = null;   // 볼트(브랜드.json)가 이미 이 고침을 받았거나 그 뒤에 볼트에서 고쳤으면 볼트를 따른다 (2026-12-11 동욱 「볼트의 내용으로 업데이트 되는거」)
+  if(r && pf && (pf._at ? r.profileAt && tms(r.profileAt) >= tms(pf._at) : r.profileNote)) pf = null;   // 볼트(브랜드.json)가 이미 이 고침을 받았거나 그 뒤에 볼트에서 고쳤으면 볼트를 따른다 (2026-12-11 동욱 「볼트의 내용으로 업데이트 되는거」)
   return r && pf ? Object.assign({}, r, pf, { identity: Object.assign({}, r.identity || {}, pf.identity || {}) }) : r;
 }
 function part(name){ return pastPart(name) || RAW[cur + PARTS[name]] || null }   // 🕘 과거 기록을 보는 중이면 그 단계만 그때 결과
@@ -657,7 +657,7 @@ function setS(patch){
 var SETS_LIVE = false, PEND = {}, SNAP = {}, SRV_AT = {}, SET_TRY = {}, SET_FL = {}, SET_Q = {}, SET_WAIT = 20000, SRV = {}, SRV_OLD = {}, OWN_AT = {};
 var SET_MAPS = { pin: 1, ex: 1, gone: 1, confirm: 1, scArch: 1, scEdit: 1, pick: 1, plan: 1, lkPick: 1, chanpick: 1, ideaPick: 1, tplApply: 1, favc: 1, roles: 1, profile: 1 };
 /* 목록인데 줄마다 따로 넣고 빼는 칸 — 그 줄만 보낸다(다른 기기가 넣은 줄을 안 지움). front = 새 줄을 맨 앞에 */
-var SET_LISTS = { imp: { id: function(x){ return x.kind + "|" + x.key }, front: true }, seeds: { id: function(x){ return [x.kind, x.word, x.product || x.axis || ""].join("|") } } };
+var SET_LISTS = { imp: { id: function(x){ return x.kind + "|" + x.key }, front: true }, seeds: { id: function(x){ return x.word } } };
 function canon(v){ return JSON.stringify(v, function(k, x){ return isMap(x) ? Object.keys(x).sort().reduce(function(o, n){ o[n] = x[n]; return o }, {}) : x }) || "" }   // 서버(jsonb)는 칸 순서를 바꿔 돌려준다 — 순서와 상관없이 견준다
 function listMap(k, l){ if(!SET_LISTS[k] || !Array.isArray(l)) return null; var o = {}, bad = false; l.forEach(function(x){ var i = isMap(x) ? SET_LISTS[k].id(x) : ""; if(!i || o[i]) bad = true; o[i] = x }); return bad ? null : o }
 function listBase(k, id){ return k === "seeds" ? ((RAW[id] || {}).seeds || []) : [] }   // 설정에 그 칸이 없을 때의 목록 — 기준단어는 브랜드 기본값(seedsOf 와 같게)
