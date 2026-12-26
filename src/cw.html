@@ -1572,7 +1572,8 @@ async function scriptConfirm(bid, on, key){
   SQ[bid] = run.catch(() => {});   // 실패해도 다음 저장은 이어서
   try { await run; SDONE[k] = on ? at : ""; toast(on ? "컨펌했어요 — 기획 앱 · 촬영실에도 같은 컨펌으로 떠요" : "컨펌을 취소했어요"); }
   catch (e) { if (SOWN[k] === op) { if (k in SDONE) SCONF[k] = SDONE[k]; else delete SCONF[k]; delete SOWN[k]; } toast((e && e.why) || "저장하지 못했어요. 연결을 확인해 주세요 — 다시 누르면 그 대본만 다시 저장해요."); }
-  finally { if (!--SPEND[k]) delete SPEND[k]; safeRender(); }
+  /* 저장이 됐든 안 됐든 끝나면 그 채널 설정을 다시 읽어 맞춘다 — 저장이 앞선 읽기 · 예약된 다시 읽기를 물렸을 수 있고, 그 사이 기획 앱에서 바뀌었을 수 있다 */
+  finally { if (!--SPEND[k]) delete SPEND[k]; safeRender(); OFFR[bid] = 0; offLoad(true, x => x.id === bid); }
 }
 function asksBox(b){
   const L = myAsks(b);

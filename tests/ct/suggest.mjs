@@ -181,6 +181,15 @@ await test("관제 8 설정 읽기 실패 뒤 다시 읽음 · 늦게 온 옛 �
   await go(); await put(`d.scArch = { x2: "b" }`); await back(); await waitFor(`${view} === "x1"`, 3000, "맞바꾼 편");
   await ev(`scriptConfirm("t2", true, "x1").then(() => true)`); await ev(`localStorage.setItem("__fail", JSON.stringify({ update: "ct.set/" }))`); await ev(`scriptConfirm("t2", false, "x1").then(() => true)`); await ev(`localStorage.setItem("__fail", "{}")`);
   await put(`d.confirm = {}`); await main(); await waitFor(`!sConf(brandOf("t2"), brandOf("t2").plan.scripts[0]) && !/컨펌한 대본/.test(document.getElementById("view").textContent)`, 3000, "기획에서 취소한 것");
+  /* 컨펌 읽기가 실패해도 앞선 읽기 · 다시 읽기가 이어짐 */
+  const readFail = n => ev(`(() => { const r = window.__rd = window.__rd || BRAINY.read; let n = ${n}; BRAINY.read = function () { if (n-- > 0) return Promise.reject(new Error("끊김")); return r.apply(BRAINY, arguments); }; return true; })()`);
+  await go(); await put(`d.scArch = {}`); await ev(`(() => { const f = BRAINY.fetch; BRAINY.fetch = function (p) { if (p !== "ct.set/t2") return f.apply(BRAINY, arguments); BRAINY.fetch = f; return new Promise(r => setTimeout(() => f.call(BRAINY, p).then(r), 500)); }; return true; })()`);
+  await main(); await readFail(1); await ev(`scriptConfirm("t2", true, "x2").then(() => true)`); await waitFor(`${view} === "x1,x2"`, 3000, "조회 중 컨펌 읽기 실패");
+  await go(); await put(`d.scArch = {}`); await ev(`(() => { const f = BRAINY.fetch; let n = 2; BRAINY.fetch = function (p) { if (p !== "ct.set/t2" || n-- <= 0) return f.apply(BRAINY, arguments); return Promise.reject(new Error("끊김")); }; return true; })()`);
+  await main(); await ev(`delete window.__rd; true`); await readFail(1); await ev(`scriptConfirm("t2", true, "x2").then(() => true)`); await waitFor(`${view} === "x1,x2"`, 6000, "둘 다 실패한 뒤 다시 읽기");
+  /* 취소 저장을 기다리는 사이 기획에서도 취소 → 관제 저장 실패 → 서버 값(취소)으로 */
+  await go(); await ev(`scriptConfirm("t2", true, "x2").then(() => true)`); await ev(`(() => { const p = BRAINY.put; BRAINY.put = function () { BRAINY.put = p; return new Promise((_, no) => setTimeout(() => no({ code: "unavailable" }), 600)); }; window.__c = scriptConfirm("t2", false, "x2"); return true; })()`);
+  await sleep(150); await put(`d.confirm = {}`); await main(); await ev(`window.__c.then(() => true)`); await waitFor(`!sConf(brandOf("t2"), { key: "x2", conf: "" })`, 3000, "실패 뒤 서버 값으로");
   noErrors();
 });
 for (const w of [1280, 390]) {
