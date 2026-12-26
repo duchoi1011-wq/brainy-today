@@ -6,6 +6,7 @@
      4 조금 내리면 위 띠가 바로 깔림(밑으로 간 단추는 안 눌림) · 맨 위로 오면 머리말 전체가 그대로 · 공통 이동(뒤 · 앞 · ⌂) 단추가 가리지 않고 눌림 5 양옆 여백 12px(홈 제외)
    콘텐츠 기획(자료 넣음) — 6 「다음 n/8」 줄 ≤ 80px(12-19 91 → 80 이하) · ⓘ 로 설명 펼침/접힘 · 다시 그려도 그대로 7 붙은 탭을 누르면 그 탭으로 8 1280 은 그대로(접힘 · 여백 · ⓘ 없음)
    9 폰 → 1280 으로 넓히면 손댄 것이 모두 풀림 10 안전 영역 54/34 · 붙은 채 안전 영역 · 폭 · 늦게 뜬 묶음 단추 → 탭이 묶음 바로 밑 11 320 한눈에 흐름 2열 · 다음 단계 단추 글 안 잘림
+   12 가만히 있을 때 <html> class 를 다시 쓰지 않음(390 · 1280) — 감시끼리 서로 불러 헛도는 것(2026-12-27)
    mk(옛 마케팅 현황)는 콘텐츠 관제(cw)로 넘김만 본다 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -90,6 +91,9 @@ const PINS = `(() => {
   const bot = H - Math.min(H, ...out.filter(o => o.b > H * .55 && o.t > H * .3).map(o => o.t));
   return { top: Math.round(top), bot: Math.round(bot), sw: document.documentElement.scrollWidth, W: document.documentElement.clientWidth, els: out.map(o => o.s + " " + Math.round(o.t) + "→" + Math.round(o.b)) };
 })()`;
+/* 가만히 있을 때 <html> class 를 몇 번 다시 쓰나 — phone-fit 과 app-nav 의 감시가 서로를 부르면 화면마다(초당 45~60번) 돈다 (2026-12-27 맥 CPU).
+   <html> 에 class 가 하나라도 있어야 드러나므로 시험용 이름을 하나 붙이고, 0.6초 가라앉힌 뒤 1초 센다 */
+const IDLE = `new Promise(done => { const R = document.documentElement; R.classList.add("__idle"); setTimeout(() => { let n = 0; const mo = new MutationObserver(L => { n += L.length; }); mo.observe(R, { attributes: true, attributeFilter: ["class"] }); setTimeout(() => { mo.disconnect(); R.classList.remove("__idle"); done(n); }, 1000); }, 600); })`;
 const results = [];
 const ok = (c, m) => { if (!c) throw new Error(m); };
 async function test(name, fn) {
@@ -135,6 +139,12 @@ for (const app of APPS) {
     ok(!(await ev(`document.documentElement.classList.contains("pf-stuck")`)), "맨 위인데 붙은 표시가 남음");
     const nav = await ev(`(() => { const b = document.querySelector('.anav [data-anav-go="back"]'); if (!b) return { none: true }; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y); return { y: Math.round(r.top), h: Math.round(r.height), mine: !!(hit && b.contains(hit)), by: hit ? hit.tagName + "#" + hit.id + "." + hit.className : "" }; })()`);
     if (!nav.none) { ok(nav.mine, `「뒤로」 단추 가운데를 다른 것이 덮음: ${nav.by}`); ok(nav.h >= 44, "터치 「뒤로」 " + nav.h + "px"); }
+    const idle = await ev(IDLE); ok(idle <= 5, `가만히 있는데 1초에 ${idle}번 class 를 다시 씀 — 헛돌기`);
+    noErrors();
+  });
+  await test(`${app} 1280 — 가만히 있을 때 헛돌지 않음`, async () => {
+    await open(app, 1280, app === "home" ? HOME_SEED : app === "content-plan" ? CT_SEED : {});
+    const idle = await ev(IDLE); ok(idle <= 5, `가만히 있는데 1초에 ${idle}번 class 를 다시 씀 — 헛돌기`);
     noErrors();
   });
 }

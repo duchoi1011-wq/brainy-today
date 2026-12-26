@@ -112,8 +112,9 @@
     stuck();
   }
   /* 붙음(pf-stuck) · 위 띠(pf-cap): 머리말이 화면 위로 올라가기 시작하면 바로 띠를 깔아, 지나가는 줄(이동 단추 등)이 묶음 밑에서 반쯤 보이며 잘못 눌리지 않게 */
+  /* 없는 이름을 classList.remove 하면 class 를 그대로 다시 써서 「바뀜」 알림이 난다 → app-nav.js 의 감시가 다시 stuck() 을 불러 가만히 있어도 화면마다(초당 45~60번) 헛돌았다 (2026-12-27 맥 CPU). 그래서 toggle(이름, false) — 있을 때만 쓴다 */
   function stuck() {
-    if (!hdr || !st) { root.classList.remove("pf-stuck", "pf-cap"); return false; }
+    if (!hdr || !st) { root.classList.toggle("pf-stuck", false); root.classList.toggle("pf-cap", false); return false; }
     var t = hdr.getBoundingClientRect().top, on = (window.scrollY || 0) > 0 && t <= st.top + 0.5, under = st.cap > 0 && t < -0.5;
     root.classList.toggle("pf-stuck", on);
     root.classList.toggle("pf-cap", under);
