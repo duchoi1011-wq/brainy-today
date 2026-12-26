@@ -976,7 +976,7 @@ async function measureTake(s, tl, sc, sp, out, det, g){
       if (mrBuf) {
         const recOfFrom = out.songToRec(sp.fromMs) - (prefOf().latencyMs || 0);
         const mrFrom = VCSONG.sourceClock(s, tl, "mr", from).fileMs(sp.fromMs);
-        mrOpt = { samples: mrBuf.getChannelData(0), sr: mrBuf.sampleRate, offsetMs: mrFrom - recOfFrom };
+        mrOpt = VCA.mrRef(mrBuf, mrFrom - recOfFrom, out.samples.length / out.sr * 1000);
       }
     } catch {}
   }
@@ -985,7 +985,7 @@ async function measureTake(s, tl, sc, sp, out, det, g){
   const res = VCA.judge(T, P.notes, P.occ, pointsOf(s), { upto: out.songToRec(out.stopMs) });
   const hb = habitTake(s, res);   /* 내 기준 — 부를 때의 기준으로 (slim 전에: 이음 곡선이 필요) */
   const id = "t" + uid(), t = { id, song: s.id, at: nowIso(), scope: sc.key, scopeLabel: sc.label, from, to: sc.to, group: g.group, rep: g.rep, reps: g.reps, mode: g.mode,
-    latencyMs: prefOf().latencyMs, stopped: out.stopped, dev: DEV, rec: { at: out.songToRec(sp.fromMs), fromMs: sp.fromMs, endMs: out.stopMs, durMs: Math.round(T.durMs), level: VA.level(out.samples,out.sr), ...(T.mrCancel?.applied ? { mrCancel: T.mrCancel } : {}) }, res: slim(res), fb: { state: "none" } };
+    latencyMs: prefOf().latencyMs, stopped: out.stopped, dev: DEV, rec: { at: out.songToRec(sp.fromMs), fromMs: sp.fromMs, endMs: out.stopMs, durMs: Math.round(T.durMs), level: VA.level(out.samples,out.sr), ...(T.mrCancel ? { mrCancel: T.mrCancel } : {}) }, res: slim(res), fb: { state: "none" } };
   if (hb) t.habits = hb;
   /* 판정 화면이 열릴 때 바꿔 듣기 버튼이 바로 활성화되도록 저장이 끝날 때까지 기다린다. */
   const parts = [["rec:", VA.wav(T.down, T.sr)], ["trk:", VCA.compact(T)]];
@@ -1021,6 +1021,7 @@ VIEWS.take = r => {
     return `<section class="card stack"><p class="lead">판정할 목소리가 부족해요</p><p class="small">${mismatch
       ? `목소리 자체는 ${(R.totalVoicedMs / 1000).toFixed(1)}초 들렸지만 악보 박자와 맞춘 구간이 ${((R.voicedMs || 0) / 1000).toFixed(1)}초밖에 안 잡혀서 점수를 만들지 않았어요.`
       : `목소리로 구분한 소리가 ${((R.voicedMs || 0) / 1000).toFixed(1)}초밖에 안 잡혀서 점수를 만들지 않았어요.`}</p>
+    ${t.rec?.mrCancel?.applied ? '<p class="small">반주가 마이크에 함께 녹음됐어요. 이어폰을 끼거나 반주 음량을 낮추면 목소리가 더 잘 잡혀요.</p>' : ""}
     ${t.rec?.level?.clipped ? '<p class="small">입력이 너무 커요. 마이크를 조금 더 멀리 두세요.</p>' : t.rec?.level?.quiet ? '<p class="small">녹음 소리가 작아요. 마이크에 조금 더 가까이 불러 보세요.</p>' : ""}
     ${have("rec:"+t.id) && t.rec?.endMs > 0 ? cmpBar(s,{a:t.from,z:t.to,from:t.rec.fromMs-t.rec.at,to:t.rec.endMs,k:"rec:"+t.id,title:"녹음 확인",opts:[["rec:"+t.id,"내 녹음"]]}) : ""}
     <ul class="small" style="margin:0;padding-left:20px"><li>마이크 허락 · 맞는 마이크인지</li><li>마이크와 입 사이 거리</li><li>MR 소리가 너무 크지 않은지(헤드폰 권장)</li></ul>

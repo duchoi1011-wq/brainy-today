@@ -194,7 +194,7 @@ ACT["judge-again"] = async b => {
         if (mrBuf) {
           const recOfFrom = at - (t.latencyMs || 0);
           const mrFrom = VCSONG.sourceClock(s, tl, "mr", t.from).fileMs(t.rec.fromMs);
-          mrOpt = { samples: mrBuf.getChannelData(0), sr: mrBuf.sampleRate, offsetMs: mrFrom - recOfFrom };
+          mrOpt = VCA.mrRef(mrBuf, mrFrom - recOfFrom, buf.duration * 1000);
         }
       } catch {}
     }
@@ -212,7 +212,7 @@ ACT["judge-again"] = async b => {
       res = VCA.judge(T,notes,P.occ.filter(o=>o.recMs<=end || notes.some(x=>x.pos===o.pos)),pointsOf(s));
     }
     if (res.silent) { toast("목소리를 충분히 구분하지 못했어요. 이전 결과를 유지해요."); return; }
-    reviewCache.set(t.id,{...t,reanalyzed:true,aligned:!!issue,res:slim(res),habits:habitTake(s,res),rec:{...t.rec,at,durMs:Math.round(T.durMs),level:VA.level(samples,buf.sampleRate),...(T.mrCancel?.applied?{mrCancel:T.mrCancel}:{})}});
+    reviewCache.set(t.id,{...t,reanalyzed:true,aligned:!!issue,res:slim(res),habits:habitTake(s,res),rec:{...t.rec,at,durMs:Math.round(T.durMs),level:VA.level(samples,buf.sampleRate),...(T.mrCancel?{mrCancel:T.mrCancel}:{})}});
     if (route().tid === t.id) { cmpOff(); render(); }
   } catch { toast("녹음과 악보 위치를 다시 확인하지 못했어요. 이전 결과를 유지해요."); }
   finally { b.disabled=false; b.textContent=caption; }

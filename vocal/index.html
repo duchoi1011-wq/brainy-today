@@ -203,8 +203,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "2e2f7b7b11"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
-<script src="../shim.js?v=2e2f7b7b11"></script>
+<script>window.BRAINY_VERSION = "318d261228"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
+<script src="../shim.js?v=318d261228"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3135,7 +3135,7 @@ window.WT = (() => {
 })(typeof window !== "undefined" ? window : globalThis);
 
 /* 보컬 코치 — 녹음 재기(브라우저 안). 화면 없이 숫자만 → 브라우저(vocal.html)와 node 시험(tests/vc)이 같이 쓴다.
-   1) track(): 녹음 원음을 약 16kHz 로 줄여 10ms 마다 음 높이(pitchy — 앱이 detect 로 넘김) · 또렷함 · 소리 크기(dB)
+   1) track(): 녹음 원음을 약 16kHz 로 줄여 10ms 마다 음 높이(pitchy — 앱이 detect 로 넘김 · 이어지는 음은 holdPitch 가 묶어 봄) · 또렷함 · 소리 크기(dB)
    2) judge(): 악보 시간표(vc-song timeline, 녹음 안 시각으로 옮긴 것)와 견줘 음마다
         · 소리 시작(onset): 악보 시각 ±250ms(앞뒤 음 중간까지) 안에서 목소리가 시작되거나 세기가 다시 커진 곳 · 이어 부르면 실제 음 높이가 변한 곳. 목표 높이는 보지 않는다
         · 음정(cents): 소리 난 구간 가운데 20~80% 의 중앙값(시작 · 끝 미끄러짐 뺌) · 처음 끌어올림(scoop)
@@ -3149,7 +3149,7 @@ window.WT = (() => {
 (function (G) {
   "use strict";
   const LIM = {
-    hopMs: 10, win: 1024, clarity: 0.86, minHz: 60, maxHz: 1400,
+    hopMs: 10, win: 1024, clarity: 0.86, claritySoft: 0.6, clarityMid: 0.74, minHz: 60, maxHz: 1400,
     search: 250,
     pitchOk: 30, pitchWarn: 50, timeOk: 80, timeWarn: 150,
     staccOk: 0.6, staccWarn: 0.7, breathGap: 150, highCents: 35, highScoop: 80,
@@ -3194,6 +3194,39 @@ window.WT = (() => {
       }
       if (inv) { const invM = 1 / M; for (let i = 0; i < M; i++) { re[i] *= invM; im[i] *= invM; } }
     };
+  }
+
+  /* 녹음 전체를 2초씩 나눠 위상만 맞춘 교차상관(PHAT)을 더한다. 음색 · 크기와 상관없이 같은 소리가 늦게 들어왔을 때만 한 점에 모인다.
+     → {lag 샘플, peak 봉우리 ÷ 배경} */
+  function mrDelay(rec, sr, refAt) {
+    const ds = 2, srD = sr / ds, M = 32768, seg = Math.min(M >> 1, Math.floor(2 * srD)), total = Math.floor(rec.length / ds / seg);
+    if (!total) return { lag: 0, peak: 0 };
+    const fft = makeFft(M), sumR = new Float32Array(M), sumI = new Float32Array(M), step = Math.max(1, total / 30);
+    const aR = new Float32Array(M), aI = new Float32Array(M), bR = new Float32Array(M), bI = new Float32Array(M);
+    for (let w = 0; w < total; w += step) {
+      const base = Math.floor(w) * seg * ds;
+      aR.fill(0); aI.fill(0); bR.fill(0); bI.fill(0);
+      let ea = 0, eb = 0;
+      for (let i = 0; i < seg; i++) {
+        const k = base + i * ds, win = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / seg);
+        aR[i] = (rec[k] + rec[k + 1]) * win; bR[i] = (refAt(k) + refAt(k + 1)) * win;
+        ea += aR[i] * aR[i]; eb += bR[i] * bR[i];
+      }
+      if (ea < 1e-7 || eb < 1e-7) continue;
+      fft(aR, aI, false); fft(bR, bI, false);
+      /* 폰 스피커가 내는 200Hz~3.4kHz 만 */
+      const lo = Math.ceil(200 / srD * M), hi = Math.floor(3400 / srD * M);
+      for (let i = lo; i <= hi; i++) {
+        const re = aR[i] * bR[i] + aI[i] * bI[i], im = aI[i] * bR[i] - aR[i] * bI[i], m = Math.hypot(re, im);
+        if (m > 0) { sumR[i] += re / m; sumI[i] += im / m; }
+      }
+    }
+    fft(sumR, sumI, true);
+    const lo = -Math.floor(0.08 * srD), hi = Math.floor(0.5 * srD), excl = Math.ceil(0.05 * srD);
+    let best = 0, lag = 0, sq = 0, n = 0;
+    for (let l = lo; l <= hi; l++) { const v = Math.hypot(sumR[(l + M) & (M - 1)], sumI[(l + M) & (M - 1)]); if (v > best) { best = v; lag = l; } }
+    for (let l = lo; l <= hi; l++) { if (Math.abs(l - lag) <= excl) continue; const k = (l + M) & (M - 1); sq += sumR[k] * sumR[k] + sumI[k] * sumI[k]; n++; }
+    return { lag: lag * ds, peak: best && n ? best / Math.sqrt(sq / n + 1e-18) : 0 };
   }
 
   /* 스피커로 나온 MR 이 마이크에 섞였을 때만 반주 성분을 줄인다(헤드폰 녹음은 상관도가 낮아 건드리지 않는다).
@@ -3258,14 +3291,18 @@ window.WT = (() => {
       sumSq += v * v; lagCnt++;
     }
     const rmsC = Math.sqrt(sumSq / Math.max(1, lagCnt) + 1e-12), snr = bestCorr / rmsC;
-    const lagMs = Math.round(bestLagD / srD * 1000 * 10) / 10;
+    let lagMs = Math.round(bestLagD / srD * 1000 * 10) / 10;
+    /* 한 구간만 보면 큰 목소리에 묻히는 약한 새어 들어옴은 녹음 전체에서 모은 봉우리로 다시 찾는다 */
+    const wide = mrDelay(rec, sr, refAt);
+    if (wide.peak >= 8) bestLagD = wide.lag / ds;
+    lagMs = Math.round(bestLagD * ds / sr * 1000 * 10) / 10;
     /* 헤드폰 녹음처럼 뚜렷한 MR 상관 봉우리가 없으면 원본을 그대로 돌려준다 */
-    if (!((bestCorr >= 0.3 && snr >= 3.5) || (bestCorr >= 0.16 && snr >= 4.8))) {
-      return { y: rec, applied: false, corr: Math.round(bestCorr * 1000) / 1000, snr: Math.round(snr * 10) / 10, lagMs };
+    if (!(wide.peak >= 8 || (bestCorr >= 0.3 && snr >= 3.5) || (bestCorr >= 0.16 && snr >= 4.8))) {
+      return { y: rec, applied: false, corr: Math.round(bestCorr * 1000) / 1000, snr: Math.round(snr * 10) / 10, lagMs, peak: Math.round(wide.peak * 10) / 10 };
     }
 
     /* 2) Overlap-Save 주파수 영역 적응 필터(M=2048 · 64ms 잔향) + 동시 발성(목소리) 보호 */
-    const M = 2048, B = 1024, pre = 96, baseLag = bestLagD * ds - pre;
+    const M = 2048, B = 1024, pre = 96, baseLag = Math.round(bestLagD * ds) - pre;
     const refBuf = new Float32Array(N + M);
     for (let i = 0; i < refBuf.length; i++) refBuf[i] = refAt(i - B - baseLag);
     const fft = makeFft(M);
@@ -3326,9 +3363,33 @@ window.WT = (() => {
     let inPow = 0, outPow = 0;
     for (let i = 0; i < N; i += 8) { inPow += rec[i] * rec[i]; outPow += y[i] * y[i]; }
     if (!Number.isFinite(outPow) || outPow > inPow * 1.15) {
-      return { y: rec, applied: false, corr: Math.round(bestCorr * 1000) / 1000, snr: Math.round(snr * 10) / 10, lagMs };
+      return { y: rec, applied: false, corr: Math.round(bestCorr * 1000) / 1000, snr: Math.round(snr * 10) / 10, lagMs, peak: Math.round(wide.peak * 10) / 10 };
     }
-    return { y, applied: true, corr: Math.round(bestCorr * 1000) / 1000, snr: Math.round(snr * 10) / 10, lagMs };
+    return { y, applied: true, corr: Math.round(bestCorr * 1000) / 1000, snr: Math.round(snr * 10) / 10, lagMs, peak: Math.round(wide.peak * 10) / 10 };
+  }
+
+  /* 숨소리 · 방 소음 · 남은 반주가 섞이면 부르는 중에도 또렷함이 내려간다. 한 줄씩 버리지 않고
+     음 높이가 매끄럽게 이어지는 구간(10ms 에 0.6반음 안)을 묶어, 또렷한 줄이 셋 이상이거나
+     100ms 넘게 고르게 또렷한 구간이면 통째로 목소리로 본다. 악보의 목표 높이는 보지 않는다. */
+  function holdPitch(raw, clar, midi) {
+    const N = raw.length;
+    for (let a = 0; a < N;) {
+      if (!Number.isFinite(raw[a])) { a++; continue; }
+      let b = a + 1, strong = clar[a] >= LIM.clarity ? 1 : 0;
+      while (b < N && Number.isFinite(raw[b]) && Math.abs(raw[b] - raw[b - 1]) <= 0.6) { if (clar[b] >= LIM.clarity) strong++; b++; }
+      const hold = strong >= 3 || (b - a >= 10 && median(clar.subarray(a, b)) >= LIM.clarityMid);
+      for (let j = a; j < b; j++) if (hold || clar[j] >= LIM.clarity) midi[j] = raw[j];
+      a = b;
+    }
+  }
+
+  /* 반주 파일에서 이 녹음에 해당하는 만큼만, 모든 채널을 섞어 꺼낸다. 폰 스피커와 마이크에는 좌우가 함께 들어오므로 한쪽만 쓰면 반주가 남는다. */
+  function mrRef(buf, offsetMs, durMs) {
+    const sr = buf.sampleRate, a = Math.max(0, Math.floor((offsetMs - 1000) / 1000 * sr)), b = Math.min(buf.length, Math.ceil((offsetMs + durMs + 1000) / 1000 * sr));
+    if (b <= a) return null;
+    const x = new Float32Array(b - a), n = buf.numberOfChannels;
+    for (let c = 0; c < n; c++) { const d = buf.getChannelData(c); for (let i = a; i < b; i++) x[i - a] += d[i] / n; }
+    return { samples: x, sr, offsetMs: offsetMs - a / sr * 1000 };
   }
 
   /* 원음 → 10ms 줄. detect(frame Float32Array, sr) → [hz, clarity] */
@@ -3339,7 +3400,7 @@ window.WT = (() => {
     const cancel = opt.mr ? cancelMr(x, sr2, opt.mr) : null;
     const ana = highpass(cancel && cancel.applied ? cancel.y : x, sr2, 70);
     const hop = Math.round(sr2 * LIM.hopMs / 1000), W = LIM.win, N = Math.max(0, Math.floor((n2 - W) / hop) + 1);
-    const midi = new Float32Array(N).fill(NaN), clar = new Float32Array(N), db = new Float32Array(N), edb = new Float32Array(N), frame = new Float32Array(W);
+    const midi = new Float32Array(N).fill(NaN), raw = new Float32Array(N).fill(NaN), clar = new Float32Array(N), db = new Float32Array(N), edb = new Float32Array(N), frame = new Float32Array(W);
     /* 짧은 창(20ms) 세기 — 음 사이 끊김 · 첫머리 튐은 긴 창(64ms)으로는 뭉개진다. 창 가운데 시각은 긴 창과 같다 */
     const cs = new Float64Array(n2 + 1); for (let i = 0; i < n2; i++) cs[i + 1] = cs[i] + ana[i] * ana[i];
     const SW = Math.max(2, Math.round(sr2 * 0.02));
@@ -3351,11 +3412,12 @@ window.WT = (() => {
       if (db[j] < -70) continue;
       const r = detect(frame, sr2), hz = r[0], c = r[1];
       clar[j] = c || 0;
-      if (c >= LIM.clarity && hz >= LIM.minHz && hz <= LIM.maxHz) midi[j] = hz2midi(hz);
+      if (c >= LIM.claritySoft && hz >= LIM.minHz && hz <= LIM.maxHz) raw[j] = hz2midi(hz);
     }
+    holdPitch(raw, clar, midi);
     /* 시각 = 창 가운데. 첫 줄 가운데 = W/2 샘플 */
     const out = { hop: LIM.hopMs, t0: (W / 2) / sr2 * 1000, midi, clar, db, edb, sr: sr2, down: x, durMs: n2 / sr2 * 1000 };
-    if (cancel) out.mrCancel = { applied: cancel.applied, corr: cancel.corr, snr: cancel.snr, lagMs: cancel.lagMs };
+    if (cancel) out.mrCancel = { applied: cancel.applied, peak: cancel.peak, corr: cancel.corr, snr: cancel.snr, lagMs: cancel.lagMs };
     return out;
   }
   const tAt = (T, j) => T.t0 + j * T.hop;
@@ -3626,7 +3688,7 @@ window.WT = (() => {
   /* 기록용 작은 음 높이 줄 — 50ms 마다 (cent/10 정수, 무음 = null). 기기 저장소에만 (비교 그림) */
   function compact(T) { const k = Math.round(50 / T.hop), out = []; for (let j = 0; j < T.midi.length; j += k) { const v = T.midi[j]; out.push(isNaN(v) ? null : Math.round(v * 10)); } return { step: 50, t0: T.t0, v: out }; }
 
-  const api = { LIM, track, cancelMr, grade, summary, referenceSummary, judge, place, compact, median, hz2midi };
+  const api = { LIM, track, cancelMr, mrRef, grade, summary, referenceSummary, judge, place, compact, median, hz2midi };
   G.VCA = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -5297,7 +5359,7 @@ ACT["judge-again"] = async b => {
         if (mrBuf) {
           const recOfFrom = at - (t.latencyMs || 0);
           const mrFrom = VCSONG.sourceClock(s, tl, "mr", t.from).fileMs(t.rec.fromMs);
-          mrOpt = { samples: mrBuf.getChannelData(0), sr: mrBuf.sampleRate, offsetMs: mrFrom - recOfFrom };
+          mrOpt = VCA.mrRef(mrBuf, mrFrom - recOfFrom, buf.duration * 1000);
         }
       } catch {}
     }
@@ -5315,7 +5377,7 @@ ACT["judge-again"] = async b => {
       res = VCA.judge(T,notes,P.occ.filter(o=>o.recMs<=end || notes.some(x=>x.pos===o.pos)),pointsOf(s));
     }
     if (res.silent) { toast("목소리를 충분히 구분하지 못했어요. 이전 결과를 유지해요."); return; }
-    reviewCache.set(t.id,{...t,reanalyzed:true,aligned:!!issue,res:slim(res),habits:habitTake(s,res),rec:{...t.rec,at,durMs:Math.round(T.durMs),level:VA.level(samples,buf.sampleRate),...(T.mrCancel?.applied?{mrCancel:T.mrCancel}:{})}});
+    reviewCache.set(t.id,{...t,reanalyzed:true,aligned:!!issue,res:slim(res),habits:habitTake(s,res),rec:{...t.rec,at,durMs:Math.round(T.durMs),level:VA.level(samples,buf.sampleRate),...(T.mrCancel?{mrCancel:T.mrCancel}:{})}});
     if (route().tid === t.id) { cmpOff(); render(); }
   } catch { toast("녹음과 악보 위치를 다시 확인하지 못했어요. 이전 결과를 유지해요."); }
   finally { b.disabled=false; b.textContent=caption; }
@@ -6556,7 +6618,7 @@ async function measureTake(s, tl, sc, sp, out, det, g){
       if (mrBuf) {
         const recOfFrom = out.songToRec(sp.fromMs) - (prefOf().latencyMs || 0);
         const mrFrom = VCSONG.sourceClock(s, tl, "mr", from).fileMs(sp.fromMs);
-        mrOpt = { samples: mrBuf.getChannelData(0), sr: mrBuf.sampleRate, offsetMs: mrFrom - recOfFrom };
+        mrOpt = VCA.mrRef(mrBuf, mrFrom - recOfFrom, out.samples.length / out.sr * 1000);
       }
     } catch {}
   }
@@ -6565,7 +6627,7 @@ async function measureTake(s, tl, sc, sp, out, det, g){
   const res = VCA.judge(T, P.notes, P.occ, pointsOf(s), { upto: out.songToRec(out.stopMs) });
   const hb = habitTake(s, res);   /* 내 기준 — 부를 때의 기준으로 (slim 전에: 이음 곡선이 필요) */
   const id = "t" + uid(), t = { id, song: s.id, at: nowIso(), scope: sc.key, scopeLabel: sc.label, from, to: sc.to, group: g.group, rep: g.rep, reps: g.reps, mode: g.mode,
-    latencyMs: prefOf().latencyMs, stopped: out.stopped, dev: DEV, rec: { at: out.songToRec(sp.fromMs), fromMs: sp.fromMs, endMs: out.stopMs, durMs: Math.round(T.durMs), level: VA.level(out.samples,out.sr), ...(T.mrCancel?.applied ? { mrCancel: T.mrCancel } : {}) }, res: slim(res), fb: { state: "none" } };
+    latencyMs: prefOf().latencyMs, stopped: out.stopped, dev: DEV, rec: { at: out.songToRec(sp.fromMs), fromMs: sp.fromMs, endMs: out.stopMs, durMs: Math.round(T.durMs), level: VA.level(out.samples,out.sr), ...(T.mrCancel ? { mrCancel: T.mrCancel } : {}) }, res: slim(res), fb: { state: "none" } };
   if (hb) t.habits = hb;
   /* 판정 화면이 열릴 때 바꿔 듣기 버튼이 바로 활성화되도록 저장이 끝날 때까지 기다린다. */
   const parts = [["rec:", VA.wav(T.down, T.sr)], ["trk:", VCA.compact(T)]];
@@ -6601,6 +6663,7 @@ VIEWS.take = r => {
     return `<section class="card stack"><p class="lead">판정할 목소리가 부족해요</p><p class="small">${mismatch
       ? `목소리 자체는 ${(R.totalVoicedMs / 1000).toFixed(1)}초 들렸지만 악보 박자와 맞춘 구간이 ${((R.voicedMs || 0) / 1000).toFixed(1)}초밖에 안 잡혀서 점수를 만들지 않았어요.`
       : `목소리로 구분한 소리가 ${((R.voicedMs || 0) / 1000).toFixed(1)}초밖에 안 잡혀서 점수를 만들지 않았어요.`}</p>
+    ${t.rec?.mrCancel?.applied ? '<p class="small">반주가 마이크에 함께 녹음됐어요. 이어폰을 끼거나 반주 음량을 낮추면 목소리가 더 잘 잡혀요.</p>' : ""}
     ${t.rec?.level?.clipped ? '<p class="small">입력이 너무 커요. 마이크를 조금 더 멀리 두세요.</p>' : t.rec?.level?.quiet ? '<p class="small">녹음 소리가 작아요. 마이크에 조금 더 가까이 불러 보세요.</p>' : ""}
     ${have("rec:"+t.id) && t.rec?.endMs > 0 ? cmpBar(s,{a:t.from,z:t.to,from:t.rec.fromMs-t.rec.at,to:t.rec.endMs,k:"rec:"+t.id,title:"녹음 확인",opts:[["rec:"+t.id,"내 녹음"]]}) : ""}
     <ul class="small" style="margin:0;padding-left:20px"><li>마이크 허락 · 맞는 마이크인지</li><li>마이크와 입 사이 거리</li><li>MR 소리가 너무 크지 않은지(헤드폰 권장)</li></ul>

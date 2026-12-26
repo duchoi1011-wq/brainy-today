@@ -250,7 +250,9 @@ export async function run() {
     const clean = synth(nt => ({ keep: stacc(nt) ? 0.4 : 0.85, gain: 0.25 }));
     const mrLen = clean.length + SR * 2, mr = new Float32Array(mrLen);
     /* 여러 화음 + 리듬이 섞인 가상 반주(실제 노래 자료 아님) */
-    let s1 = 19; const r1 = () => ((s1 = (s1 * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff - 0.5);
+    /* 바닥 잡음과 겹치지 않는 긴 주기 난수 — 옛 식은 1만 번쯤에서 되풀이돼 서로 무관한 소리가 닮아 보였다 */
+    const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 - 0.5; };
+    const r1 = rng(19);
     for (let i = 0; i < mrLen; i++) {
       const t = i / SR, bar = Math.floor(t / 2) % 4, root = [130.8, 146.8, 164.8, 174.6][bar];
       const beat = Math.exp(-((t % 0.5) * 9));
@@ -279,6 +281,29 @@ export async function run() {
     const TmrOnly = A.track(mrOnly, SR, detect, { mr: { samples: mr, sr: SR, offsetMs: offMs } });
     const JmrOnly = A.judge(TmrOnly, P.notes, P.occ, SAMPLE.points);
     ok(JmrOnly.silent === true, "목소리 없이 MR만 섞인 녹음은 silent 유지", { cancel: TmrOnly.mrCancel, voicedMs: JmrOnly.voicedMs });
+    /* 좌우가 다른 반주 — 스피커에선 둘 다 나온다. 앱이 쓰는 mrRef 로 섞어야 지워진다 */
+    const L = new Float32Array(mrLen), R = new Float32Array(mrLen), r2 = rng(5), r3 = rng(6);
+    for (let i = 0; i < mrLen; i++) {
+      const t = i / SR, k = Math.floor(t / 2) % 4, e = Math.exp(-(t % 0.5) * 4), root = [261.6, 293.7, 329.6, 349.2][k];
+      L[i] = 0.2 * (e * Math.sin(2 * Math.PI * root * t) + e * 0.5 * Math.sin(2 * Math.PI * root * 3 * t) + e * r2());
+      R[i] = 0.2 * (Math.sin(2 * Math.PI * root * 1.26 * t) + 0.6 * Math.sin(2 * Math.PI * root * 2.99 * t) + 0.5 * Math.exp(-(t % 0.25) * 20) * r3());
+    }
+    const stereo = { sampleRate: SR, length: mrLen, numberOfChannels: 2, getChannelData: c => c ? R : L }, durMs = clean.length / SR * 1000;
+    const ref = A.mrRef(stereo, offMs, durMs);
+    const spk = (voice, g) => voice.map((v, i) => { const m = i + offS - lagS; return v + (m >= 0 && m < mrLen ? (L[m] + R[m]) * g : 0); });
+    const loud = A.track(spk(clean, 0.8), SR, detect, { mr: ref }), Jl = A.judge(loud, P.notes, P.occ, SAMPLE.points);
+    ok(loud.mrCancel.applied && loud.mrCancel.peak > 20 && !Jl.silent && Jl.pitch >= 85, "좌우가 다른 반주가 크게 새도 판정", { cancel: loud.mrCancel, silent: Jl.silent, pitch: Jl.pitch, missed: Jl.missed });
+    const only = A.track(spk(new Float32Array(clean.length), 0.8), SR, detect, { mr: ref });
+    ok(A.judge(only, P.notes, P.occ, SAMPLE.points).silent, "좌우가 다른 반주만 녹음되면 점수 없음", only.mrCancel);
+    const head = A.track(clean, SR, detect, { mr: ref });
+    ok(!head.mrCancel.applied && head.mrCancel.peak < 8, "반주가 안 섞이면 손대지 않음", head.mrCancel);
+    const cut = A.mrRef(stereo, 3000, 1000);
+    ok(cut.samples.length === SR * 3 && cut.offsetMs === 1000 && Math.abs(cut.samples[0] - (L[SR * 2] + R[SR * 2]) / 2) < 1e-6, "반주는 녹음한 만큼만 · 시각 그대로", [cut.samples.length, cut.offsetMs]);
+    /* 숨소리 · 방 소음이 섞여 또렷함이 내려간 목소리 */
+    const r4 = rng(23), hiss = g => Float32Array.from({ length: clean.length }, () => r4() * g);
+    const nz = hiss(0.085), Jn = A.judge(A.track(clean.map((v, i) => v + nz[i]), SR, detect), P.notes, P.occ, SAMPLE.points);
+    ok(!Jn.silent && Jn.pitch >= 85 && Jn.missed <= 3, "소음 섞인 목소리도 이어서 잰다", { silent: Jn.silent, ms: Jn.voicedMs, pitch: Jn.pitch, missed: Jn.missed });
+    ok(A.judge(A.track(hiss(0.085), SR, detect), P.notes, P.occ, SAMPLE.points).silent, "소음만 있으면 점수 없음");
   }
 
   /* 11 내 피드백 기준(vc-habit.js) — 끊겨 들림 · 스타카토 빼기 · 소절 덮어쓰기 · 단계 · 다른 기준 · 직접 적기 (tests/vc/habits.mjs) */
