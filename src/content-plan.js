@@ -229,7 +229,7 @@ function scArchSet(b, key, on, label, at){   /* 서버 최신 ct.set 을 읽고 
     d.scArch = m;
   }, b).then(function(){
     delete SC_ABUSY[tag]; if(b !== cur) return true; SC_DO_AT = Date.now();   /* 그사이 다른 브랜드로 갔으면 그 화면에 알림을 띄우지 않는다 */
-    if(on){ ui.undo = { b: b, key: uk, id: key, label: label || "", at: stamp, arch: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === uk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
+    if(on){ toastOff(); ui.undo = { b: b, key: uk, id: key, label: label || "", at: stamp, arch: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === uk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
     else { if(ui.undo && ui.undo.key === uk && ui.undo.b === b) ui.undo = null; toast("보관에서 꺼냈어요" + (label ? " — 「" + String(label).slice(0, 24) + "」" : "")) }
     renderSoft(); if(on) scDoAlign(); return true;
   }, function(err){ delete SC_ABUSY[tag]; render(); toast(dfErr(err, on ? "보관하지 못했어요" : "꺼내지 못했어요")); return false });
@@ -264,8 +264,8 @@ function scDrop(){   /* 손으로 고르면(편 · 전/후 탭 · 칸 · 브랜�
 }
 function scSelect(id){
   var sc = part("script"); if(!sc || !sc.items) return;
-  var l = scShown(sc, ui.scT), i = l.map(function(y){ return y.id }).indexOf(id); if(i < 0) return;
-  var cur0 = scPickIdx(l); if(cur0 === i) return;
+  var l = scShown(sc, ui.scT), i = l.map(function(y){ return y.id }).indexOf(id); if(i < 0){ render(); return }
+  /* 고르기 줄을 연 사이 다른 기기가 보던 편을 옮겼으면 화면 카드가 옛 편일 수 있다 — 「이미 그 편」이라도 늘 다시 그려 고른 편과 카드를 맞춘다 (2026-12-27 검수) */
   scDrop(); ui.scSel = Object.assign({}, ui.scSel); ui.scSel[scSelKey()] = { id: id, i: i };
   render();
   var el = document.querySelector("#view .sc-card"), nv = document.querySelector("#view .sc-nav");   /* 읽던 자리가 아래였으면 새 카드 머리를 고르기 줄 바로 밑에 (맨 위까지 안 올라감) */
@@ -344,7 +344,7 @@ function viewScript(){
     /* 컨펌 · 보관 · 지우기 — 카드 맨 위에서 바로 (2026-12-26). 끝까지 읽은 뒤에도 누르게 ✅ 컨펌만 아래에 하나 더 */
     var top = "<div class=\"sc-do\" role=\"group\" aria-label=\"이 대본 처리\">" + (t === "arch" ? "<button class=\"btn sm primary\" data-act=\"scunarch\"" + dk + ">↩ 보관에서 꺼내기</button>"
       : (conf[k] ? "<button class=\"btn sm\" data-act=\"unconfirm\"" + dk + ">컨펌 취소</button>" : okBtn("✅ 컨펌")) + "<button class=\"btn sm\" data-act=\"scarch\"" + dk + " title=\"목록에서 빼 두기 — 「📦 보관」 탭에서 다시 보고 꺼낼 수 있어요\">📦 보관</button>") + delBtn("script", k, x.title, "btn sm") + "</div>";
-    h += "<section class=\"card sc-card" + (SC_HOLD && SC_HOLD.key === sid(x) && Date.now() < SC_HOLD.until - 1400 ? " scjump" : "") + "\" data-sk=\"" + esc(sid(x)) + "\">" + top + "<div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
+    h += "<section class=\"card sc-card" + (SC_HOLD && SC_HOLD.key === sid(x) && Date.now() < SC_HOLD.until - 1400 ? " scjump" : "") + "\"" + (conf[k] ? " data-conf=\"1\"" : "") + " data-sk=\"" + esc(sid(x)) + "\">" + top + "<div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
       (x.concept ? "<p class=\"lead\" style=\"margin:0 0 4px\"><span class=\"tag i\">🧭 " + esc(x.concept) + "</span></p>" : "") +   /* 월요일 초안은 어느 촬영 콘셉트로 썼는지 */
       (x.meta ? "<p class=\"lead\">" + md(x.meta) + "</p>" : "") +
       (window.SCRIPT_WHY ? SCRIPT_WHY.html(x.why, cur + "|" + sid(x)) : "") +   /* 🔎 이 대본이 나온 길 — 키워드 · 참고 콘텐츠 · 고른 이유 · 가져온 점 (script-why.js · 관제 앱과 같은 부품) */

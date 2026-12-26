@@ -87,7 +87,8 @@ const ctReady = `typeof RAW !== "undefined" && RAW.t1 && RAW.t2 && SETS_LIVE && 
 const srv = p => ev(`(window.__fakeDocs()[${JSON.stringify(p)}] || {}).data || null`);
 const results = [];
 const ok = (c, m) => { if (!c) throw new Error(m); };
-async function test(name, fn) {
+const PART = (process.env.CT_PART || "1/1").split("/").map(Number); let nth = 0;   /* CT_PART=1/3 — 나눠서 동시에 돌리기 (기본은 전부) */
+async function test(name, fn) { if (nth++ % PART[1] !== PART[0] - 1) return;
   try { await fn(); results.push([name, "통과"]); console.log(`✓ ${name}`); }
   catch (e) { results.push([name, "실패: " + e.message]); console.log(`✗ ${name}\n    ${e.message}`); }
 }
@@ -315,9 +316,10 @@ await test("저장 줄 — 설정을 연달아 바꾸고 컨펌해도 둘 다 �
   await ev(`setS({ topic: "하나" }); setS({ pin: { "둘째 키워드": 1 }, tplApply: { P12: { layers: {}, prompt: "꾸민", title: "가" } } }); scConfirm("t1", "P12", true, "가"); true`);
   await waitFor(IDLE, 12000, "저장 끝"); let d = await srv("ct.set/t1");
   ok(d.topic === "하나" && d.pin["둘째 키워드"] && !d.pin["가단어 연관"] && d.tplApply.P12 && d.confirm.P12 && d.confirm.P99, "연달아 바꾼 값 " + JSON.stringify(d));
-  await ev(`scConfirm("t1", "K3", true, "나"); setS({ pin: { "가단어 연관": 1 } }); true`); const c = await ev(`JSON.stringify(SETS.t1.cand)`);
-  await waitFor(IDLE, 12000, "저장 끝 2"); d = await srv("ct.set/t1");
-  ok(d.confirm.K3 && d.pin["가단어 연관"] && !d.pin["둘째 키워드"] && JSON.stringify(d.cand.map(x => [x.kw, x.score])) === JSON.stringify(JSON.parse(c).map(x => [x.kw, x.score])), "후보 " + c + " / " + JSON.stringify(d.cand));
+  /* 후보가 정말 달라지게 — 유일한 키워드를 빼면 후보가 0개, 다시 넣으면 1개 */
+  ok(d.cand.map(x => x.kw).join() === "가단어 연관", "처음 후보 " + JSON.stringify(d.cand));
+  await ev(`scConfirm("t1", "K3", true, "나"); setS({ ex: { "가단어 연관": 1 } }); true`); await waitFor(IDLE, 12000, "저장 끝 2"); d = await srv("ct.set/t1");
+  ok(d.confirm.K3 && d.ex["가단어 연관"] && d.cand.length === 0, "뺀 뒤 후보 " + JSON.stringify(d.cand));
   noErrors();
 });
 await test("저장 줄 — 기다리는 사이 다른 기기가 한 컨펌 · 지우기 · 🔖 를 덮지 않음 · 실패한 설정은 다시 보냄", async () => {
@@ -350,6 +352,55 @@ await test("저장 줄 — 브랜드를 바꾼 뒤 앞 브랜드 알림이 안 �
   await ev(`SET_WAIT = 600; window.__r = BRAINY.read; BRAINY.read = function(){ BRAINY.read = window.__r; return new Promise(function(){}) }; scConfirm("t1", "P12", false, "가"); setS({ topic: "막히지 않음" }); true`);
   await waitFor(`/저장 확인이 늦어요/.test((document.getElementById('toast') || {}).textContent)`, 5000, "늦음 알림"); await ev(`SET_WAIT = 20000; true`);
   await waitFor(IDLE, 12000, "다음 저장"); d = await srv("ct.set/t1"); ok(d.topic === "막히지 않음" && d.confirm.P12, "막힘 " + JSON.stringify(d));
+  noErrors();
+});
+await test("다시 보내기 — 그사이 다른 기기가 같은 칸을 바꿨으면 그 값을 둠(실패 · 답만 못 받음 · 충돌) · 알림 · 안 겹치는 값은 보냄", async () => {
+  await start(); await LS("__fail", JSON.stringify({ update: "ct.set/" }));
+  await ev(`setS({ topic: "A", kwCountry: "US" }); true`); await sleep(700); await remote(`d.topic = "B"`); await LS("__fail", "{}");
+  await waitFor(IDLE, 12000, "다시 보내기"); let d = await srv("ct.set/t1");
+  ok(d.topic === "B" && d.kwCountry === "US" && (await ev(`SETS.t1.topic`)) === "B", "실패 뒤 " + d.topic + d.kwCountry); ok(/다른 기기에서 바꾼 값/.test(await ev(`document.getElementById('toast').textContent`)), "알림 없음");
+  await ev(`window.__p = BRAINY.put; BRAINY.put = function(){ BRAINY.put = window.__p; return window.__p.apply(BRAINY, arguments).then(function(){ throw { code: "unavailable" } }) }; setS({ topic: "A2" }); true`);
+  await sleep(500); ok((await srv("ct.set/t1")).topic === "A2", "첫 저장은 닿음"); await remote(`d.topic = "B2"`); await waitFor(IDLE, 12000, "답 못 받음"); ok((await srv("ct.set/t1")).topic === "B2", "답만 못 받은 저장이 되돌림");
+  await LS("__latp", JSON.stringify({ "ct.set/": 500 })); await ev(`setS({ topic: "A3" }); true`); await sleep(700); await remote(`d.topic = "B3"`); await waitFor(IDLE, 15000, "충돌"); ok((await srv("ct.set/t1")).topic === "B3", "충돌 뒤 되돌림");
+  await LS("__latp", "{}"); await ev(`setS({ topic: "A4" }); true`); await waitFor(IDLE, 12000, "새로 바꿈"); ok((await srv("ct.set/t1")).topic === "A4", "새로 바꾼 값은 저장돼야 함");
+  noErrors();
+});
+await test("고르기를 연 사이 다른 기기가 보던 편을 컨펌 — 고른 편과 카드 · 지우는 편이 같음 · 옛 카드로는 컨펌한 편을 못 지움", async () => {
+  await start(); await pickVal("P12"); await sleep(100);
+  await ev(`(() => { const s = document.getElementById("sc-pick"); s.focus(); SC_OPEN = Date.now(); })()`);
+  await remote(`d.confirm.P12 = { at: "2026-12-26T00:00:00Z", title: "가" }`); await sleep(200);
+  await doClick("gone"); await sleep(500); ok(!((await srv("ct.set/t1")).gone || {})["script:P12"], "다른 기기가 컨펌한 편이 옛 카드에서 지워짐");
+  await start(); await pickVal("P12"); await sleep(100); await ev(`(() => { const s = document.getElementById("sc-pick"); s.focus(); SC_OPEN = Date.now(); })()`);
+  await remote(`d.confirm.P12 = { at: "2026-12-26T00:00:00Z", title: "가" }`); await sleep(200); await pickVal("W20261221-1"); await sleep(100);
+  ok((await cards()).join() === "W20261221-1", "카드 " + (await cards())); await sleep(500); await doClick("gone"); await sleep(500);
+  const d = await srv("ct.set/t1"); ok(d.gone["script:W20261221-1"] && !d.gone["script:P12"], "지운 편 " + JSON.stringify(d.gone));
+  noErrors();
+});
+await test("다른 기기 시계가 1분 빠르거나 느려도 — 컨펌이 화면에 보이고, 다른 기기 값도 받음", async () => {
+  const rem = (js, ms) => ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t1"].data)); ${js}; d.updatedAt = new Date(Date.now() + ${ms}).toISOString(); window.__fakeRemoteSet("ct.set/t1", d); return true; })()`);
+  await start(); await rem(`d.topic = "빠른 기기"`, 60000); await sleep(200); await doClick("confirm"); await waitFor(IDLE, 8000, "컨펌"); await sleep(200);
+  ok((await srv("ct.set/t1")).confirm.P12 && (await ev(`!!SETS.t1.confirm.P12`)) && (await cards()).join() !== "P12", "서버만 컨펌됨");
+  await rem(`d.topic = "느린 기기"`, -60000); await sleep(200); ok((await ev(`SETS.t1.topic`)) === "느린 기기", "느린 기기 값을 안 받음");
+  await sleep(500); await doClick("scarch"); await waitFor(IDLE, 8000, "보관"); ok(await ev(`Object.keys(SETS.t1.scArch || {}).length === 1`), "보관이 화면에 없음");
+  noErrors();
+});
+await test("합치기 — ★ 와 빼기는 하나만 · 설정 도착 전 주제만 바꿔도 뺀 키워드가 후보에 없음 · 🔖 중요 · 씨앗은 줄마다", async () => {
+  await start(); await LS("__latp", JSON.stringify({ "ct.set/": 400 }));
+  await ev(`setS({ pin: { "가단어 연관": 1, "새말": 1 }, imp: [{ kind: "script", key: "가", label: "가" }], seeds: seedsOf().concat([{ kind: "정체성", word: "나단어" }]) }); true`); await sleep(100);
+  await remote(`d.ex = { "새말": 1 }; d.imp = [{ kind: "script", key: "다른 기기", label: "나", memo: "메모" }]; d.seeds.push({ kind: "정체성", word: "다단어" })`); await waitFor(IDLE, 12000, "저장");
+  let d = await srv("ct.set/t1"); ok(d.pin["새말"] && !(d.ex || {})["새말"], "둘 다 남음 " + JSON.stringify([d.pin, d.ex]));
+  ok(d.imp.map(x => x.key).sort().join() === "가,다른 기기" && d.imp.some(x => x.memo) && d.seeds.map(x => x.word).join() === "가단어,다단어,나단어", "목록 " + JSON.stringify([d.imp, d.seeds]));
+  const cc = Object.assign({}, CT3, { "ct.set/t1": Object.assign({}, SET_C, { pin: {}, ex: { "가단어 연관": 1 } }) });
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: cc, local: { __setDelay: 1200 } }); await waitFor(`typeof RAW !== "undefined" && RAW.t1 && RAW["t1.kw"] && !SETS_LIVE`, 10000, "도착 전");
+  await ev(`setS({ topic: "먼저 바꿈" }); true`); await waitFor(`SETS_LIVE`, 8000, "도착"); await waitFor(IDLE, 8000, "저장"); d = await srv("ct.set/t1");
+  ok(d.topic === "먼저 바꿈" && d.ex["가단어 연관"] && (d.cand || []).length === 0, "후보 " + JSON.stringify(d.cand));
+  noErrors();
+});
+for (const [w, h] of [[320, 568], [390, 844]]) await test(`${w}x${h} 컨펌 뒤 바로 보관 · 보관 뒤 바로 컨펌 — 알림 둘이 안 겹침`, async () => {
+  await start(); await viewport(w, h); await sleep(200);
+  const apart = `(() => { const a = document.querySelector('#toast.on'), b = document.querySelector('.undo-toast'); if (!b) return false; if (!a) return true; const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.bottom <= q.top || q.bottom <= p.top; })()`;
+  await doClick("confirm"); await sleep(650); await doClick("scarch"); await sleep(500); ok(await ev(apart), "컨펌 → 보관 겹침");
+  await sleep(200); await doClick("confirm"); await sleep(600); ok(await ev(apart + ` && !!document.querySelector('#toast.on')`), "보관 → 컨펌 겹침");
   noErrors();
 });
 await test("저장 실패 · 설정 도착 전 · 지난 기록 — 컨펌 · 지우기를 됐다고 하지 않고 서버도 그대로", async () => {

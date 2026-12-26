@@ -419,6 +419,7 @@ html.wt-open main{padding-bottom:calc(var(--wtd,0px) + 12px)}
 details.gone{margin-top:12px}details.gone .it{padding:8px 0}
 .orig .o-top .mk+.mk{margin-left:2px}
 .undo-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(var(--nbh,0px) + 24px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border-radius:14px;padding:8px 10px 8px 16px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}@media (min-width:1000px){html.bc-push .undo-toast{left:calc(50% - 216px)}}   /* 대화창이 열려 앱이 비켜서면 앱 가운데로 */
+body:has(.undo-toast) #toast{bottom:calc(var(--nbh,0px) + 96px + env(safe-area-inset-bottom,0px))}/* 되돌리기 줄이 떠 있으면 그 위에 */
 .undo-toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.undo-toast .btn{flex:none;min-height:44px}.undo-toast .x0{flex:none;min-width:44px;min-height:44px;color:#fff;opacity:.7;padding:4px 6px}
 .prbar{margin:0 0 14px;background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:10px 14px}.prbar>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:6px}.prbox .btn,.bd-idea .btn{min-height:44px}.prbox{margin-top:8px}.prbox-h{font-weight:600;margin-bottom:6px}.prbox textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);resize:vertical}.bd-idea .acts{margin-top:6px}
 .orig td.o-cmt{max-width:320px;min-width:240px}.orig td.o-basis{min-width:200px}.orig ol.cmts{margin:6px 0 0;padding-left:18px}.orig ol.cmts li{margin-bottom:8px;white-space:pre-wrap}
@@ -645,7 +646,6 @@ function setS(patch){
   if(pastOn() && Object.keys(patch).some(function(k){ return /Req$/.test(k) })){ toast(PAST_BLOCK); return }   // 🕘 그때 결과로 일을 돌리면 지금 자료와 섞인다
   var id = cur, was = JSON.parse(SNAP[id] || "{}"), s = Object.assign({}, SETS[id] || {}, patch, { updatedAt: new Date().toISOString() });
   SETS[id] = s;
-  if(!pastOn()) s.cand = candidates(S()).map(function(k){ return { kw: k.kw, score: k.score } });   // 그때 조사 후보 — 맥이 설정.json 으로 받아 기록 PDF 에 쓴다 (옛 기록을 보는 중엔 옛 자료로 다시 세지 않고 그대로 — 2026-11-18 검증)
   SNAP[id] = JSON.stringify(s); pendAdd(id, setDiff(was, JSON.parse(SNAP[id])));
   SET_TRY[id] = 0; saveSet(id);
   render();
@@ -654,13 +654,24 @@ function setS(patch){
    PEND[브랜드] = 이 화면에서 바꿨지만 아직 서버에 안 닿은 것. 화면 값(SETS) = 서버 값 + PEND. 서버에 닿은 것만 PEND 에서 뺀다 — 실패하면 남겨 두고 다시 보낸다.
    SNAP = 화면 값 사본(무엇이 바뀌었나 견줄 때). 서버 값을 받기(SETS_LIVE) 전에는 보내지 않고 모아 둔다 (2026-11-17 옛 사본이 ☆ 를 지운 일).
    SET_MAPS = 항목마다 따로 켜고 끄는 칸 — 그 항목 하나만 보낸다. 나머지 칸(…Req · …Opt 등)은 한 벌이라 칸째 보낸다 */
-var SETS_LIVE = false, PEND = {}, SNAP = {}, SRV_AT = {}, SET_TRY = {}, SET_FL = {}, SET_Q = {}, SET_WAIT = 20000;
+var SETS_LIVE = false, PEND = {}, SNAP = {}, SRV_AT = {}, SET_TRY = {}, SET_FL = {}, SET_Q = {}, SET_WAIT = 20000, SRV = {}, SRV_OLD = {}, OWN_AT = {};
 var SET_MAPS = { pin: 1, ex: 1, gone: 1, confirm: 1, scArch: 1, scEdit: 1, pick: 1, plan: 1, lkPick: 1, chanpick: 1, ideaPick: 1, tplApply: 1, favc: 1, roles: 1, profile: 1 };
+/* 목록인데 줄마다 따로 넣고 빼는 칸 — 그 줄만 보낸다(다른 기기가 넣은 줄을 안 지움). front = 새 줄을 맨 앞에 */
+var SET_LISTS = { imp: { id: function(x){ return x.kind + "|" + x.key }, front: true }, seeds: { id: function(x){ return [x.kind, x.word, x.product || x.axis || ""].join("|") } } };
+function canon(v){ return JSON.stringify(v, function(k, x){ return isMap(x) ? Object.keys(x).sort().reduce(function(o, n){ o[n] = x[n]; return o }, {}) : x }) || "" }   // 서버(jsonb)는 칸 순서를 바꿔 돌려준다 — 순서와 상관없이 견준다
+function listMap(k, l){ if(!SET_LISTS[k] || !Array.isArray(l)) return null; var o = {}, bad = false; l.forEach(function(x){ var i = isMap(x) ? SET_LISTS[k].id(x) : ""; if(!i || o[i]) bad = true; o[i] = x }); return bad ? null : o }
+function opVal(d, o){ var v = (d || {})[o.k]; if(o.i === undefined) return v; if(o.l) return (Array.isArray(v) ? v : []).filter(function(x){ return isMap(x) && SET_LISTS[o.k].id(x) === o.i })[0]; return isMap(v) ? v[o.i] : undefined }
 function isMap(v){ return !!v && typeof v === "object" && !Array.isArray(v) }
 function setDiff(a, b){
-  var out = [], same = function(x, y){ return JSON.stringify(x) === JSON.stringify(y) };
+  var out = [], same = function(x, y){ return canon(x) === canon(y) };
   Object.keys(Object.assign({}, a, b)).forEach(function(k){
-    if(k === "updatedAt" || same(a[k], b[k])) return;
+    if(k === "updatedAt" || k === "cand" || same(a[k], b[k])) return;   // cand(그때 조사 후보)는 보낼 때 합쳐진 값으로 다시 센다 — candFor
+    var la = listMap(k, k === "imp" && a[k] == null ? [] : a[k]), lb = listMap(k, b[k]);
+    if(la && lb){
+      var m = 0, ids = Object.keys(lb), add = function(i){ if(!same(la[i], lb[i])){ m++; out.push({ k: k, i: i, l: true, v: lb[i] }) } };
+      Object.keys(la).filter(function(i){ return !(i in lb) }).forEach(add); (SET_LISTS[k].front ? ids.reverse() : ids).forEach(add);
+      if(m) return;
+    }
     if(!SET_MAPS[k] || !isMap(b[k]) || (a[k] != null && !isMap(a[k]))){ out.push({ k: k, v: b[k] }); return }
     var x = a[k] || {}, y = b[k], n = 0;
     Object.keys(Object.assign({}, x, y)).forEach(function(i){ if(!same(x[i], y[i])){ n++; out.push({ k: k, i: i, v: y[i] }) } });
@@ -670,23 +681,49 @@ function setDiff(a, b){
 }
 function setApply(d, ops){   /* d 는 새 사본 — 안쪽 묶음은 복사한 뒤 고친다 */
   (ops || []).forEach(function(o){
-    var v = o.v === undefined ? undefined : JSON.parse(JSON.stringify(o.v));
+    var v = o.v === undefined ? undefined : JSON.parse(JSON.stringify(o.v)), was = opVal(d, o);
     if(o.init){ if(!isMap(d[o.k])) d[o.k] = {}; return }
     if(o.i === undefined){ if(v === undefined) delete d[o.k]; else d[o.k] = v; return }
+    if(o.l){
+      var id = SET_LISTS[o.k].id, l = (Array.isArray(d[o.k]) ? d[o.k] : []).slice(), at = l.indexOf(was);
+      if(v === undefined){ if(at >= 0) l.splice(at, 1) } else if(at >= 0) l[at] = v; else if(SET_LISTS[o.k].front) l.unshift(v); else l.push(v);
+      d[o.k] = l; return;
+    }
+    if(o.k === "profile" && o.i === "_at" && was && v && String(was) > String(v)) v = was;   /* 브랜드 정보 고친 때는 뒤로 안 간다 — 볼트가 더 새롭다고 보고 고친 것을 숨기게 된다 */
     var m = Object.assign({}, isMap(d[o.k]) ? d[o.k] : {}); if(v === undefined) delete m[o.i]; else m[o.i] = v; d[o.k] = m;
+    var non = v && { pin: "ex", ex: "pin" }[o.k];   /* ★ 와 빼기는 한 키워드에 하나만 — 다른 기기가 반대로 눌렀어도 */
+    if(non && isMap(d[non]) && d[non][o.i]){ var n = Object.assign({}, d[non]); delete n[o.i]; d[non] = n }
   });
   return d;
 }
+/* 보내도 되는 것만 — 다시 보내는 사이(실패 · 충돌 · 답 늦음) 다른 기기가 같은 칸을 새로 바꿨으면 그 값을 둔다. o.b = 처음 읽은 서버 값, o.known = 바꿀 때 알던 서버 값(처음 읽기부터 실패했을 때 기준) */
+function pendFresh(d, ops, lost){
+  return ops.filter(function(o){
+    if(o.init || (o.k === "profile" && o.i === "_at")) return true;
+    var now = canon(opVal(d, o)); if(o.b === undefined) o.b = o.failed && o.known !== undefined ? o.known : now;
+    if(now === o.b || now === canon(o.v)) return true;
+    lost.push(o); return false;
+  });
+}
+function candFor(id, d){   /* 그때 조사 후보 — 맥이 설정.json 으로 받아 기록 PDF 에 쓴다. 합쳐진 설정 · 지금 자료로 센다(🕘 옛 기록을 보는 중이어도) */
+  if(!RAW[id] || !RAW[id + ".kw"]) return d.cand;
+  var c = cur, x = SETS[id], p = PAST;
+  try{ cur = id; SETS[id] = d; PAST = null; return candidates(S()).map(function(k){ return { kw: k.kw, score: k.score } }) }catch(e){ return d.cand }finally{ cur = c; SETS[id] = x; PAST = p }
+}
 function pendAdd(id, ops){
   var l = PEND[id] || [];
-  ops.forEach(function(o){ l = l.filter(function(p){ return p.k !== o.k || (o.i !== undefined && p.i !== o.i) || o.init }); l.push(o) });
+  ops.forEach(function(o){ if(SETS_LIVE) o.known = canon(opVal(SRV[id], o)); l = l.filter(function(p){ return p.k !== o.k || (o.i !== undefined && p.i !== o.i) || o.init }); l.push(o) });
   PEND[id] = l;
 }
-function setsPut(id, d){ d = d || {}; SRV_AT[id] = d.updatedAt || ""; SETS[id] = setApply(Object.assign({}, d), PEND[id]); SNAP[id] = JSON.stringify(SETS[id]) }   // 서버에서 온 값을 화면에 — 아직 안 보낸 것은 얹어 둔다
+function tms(x){ return Date.parse(x || "") || 0 }
+/* 서버 값이 바뀔 때마다 updatedAt 이 꼭 커지게 — 기기 시계가 느려도(다른 기기가 1분 빨라도) 내 저장이 「더 옛 값」으로 보이지 않는다 */
+function nextAt(id, d){ return new Date(Math.max(Date.now(), tms(d.updatedAt) + 1, tms(SRV_AT[id]) + 1)).toISOString() }
+function setsPut(id, d){ d = d || {}; var at = d.updatedAt || ""; if(SRV_AT[id] && SRV_AT[id] !== at) (SRV_OLD[id] = SRV_OLD[id] || {})[SRV_AT[id]] = 1; if(SRV_OLD[id]) delete SRV_OLD[id][at]; SRV_AT[id] = at; SRV[id] = d; SETS[id] = setApply(Object.assign({}, d), PEND[id]); SNAP[id] = JSON.stringify(SETS[id]) }   // 서버에서 온 값을 화면에 — 아직 안 보낸 것은 얹어 둔다
+function setStale(id, at){ return !!at && at !== SRV_AT[id] && (!!(SRV_OLD[id] || {})[at] || (at === OWN_AT[id] && tms(at) < tms(SRV_AT[id]))) }   // 이미 지나온 값인가 — 기기 시계를 견주지 않고 「본 적 있는 지난 값」만 거른다
 function setQueue(id, run){ var p = (SET_Q[id] || Promise.resolve()).then(run, run); SET_Q[id] = p; p.catch(function(){}); return p }
 /* 서버 ct.set/<id> 를 읽고 fn(data) 만큼만 바꿔 쓴다 — fn 이 글을 돌려주면 쓰지 않고 그 이유로 실패. 그사이 다른 곳이 바꿨으면 두 번까지 다시. 20초 넘게 답이 없으면 줄을 막지 않게 놓는다(늦게 닿아도 버전이 달라 새 값을 못 덮음) */
 function setPatch1(id, fn, done){
-  var R = window.BRAINY, tries = 0, dead = false, tm = 0;
+  var R = window.BRAINY, tries = 0, dead = false, tm = 0, base = "";
   if(!R || !R.read || !R.put) return Promise.reject({ message: "지금은 저장할 수 없어요 — 앱을 새로 열어 주세요 (바뀐 것 없음)" });
   var late = new Promise(function(ok, no){ tm = setTimeout(function(){ dead = true; no({ code: "timeout", message: "저장 확인이 늦어요 — 새로고침해서 저장됐는지 확인해 주세요" }) }, SET_WAIT) });
   var work = (function go(){
@@ -694,9 +731,9 @@ function setPatch1(id, fn, done){
       if(dead) throw { code: "timeout" };
       var next = Object.assign({}, r.data || {}), why = fn(next);
       if(why) throw { code: "refused", message: why };
-      next.updatedAt = new Date().toISOString();
+      base = next.updatedAt; next.updatedAt = OWN_AT[id] = nextAt(id, next);
       return R.put("ct.set/" + id, next, r.at).then(function(){ return next });
-    }).then(function(next){ if(dead) return next; if(done) done(); if((SRV_AT[id] || "") <= next.updatedAt) setsPut(id, next); return next }   /* 내 답보다 다른 기기의 더 새 값이 먼저 왔으면 그 값을 둔다 */
+    }).then(function(next){ if(dead) return next; if(done) done(); if(base && base !== SRV_AT[id]) (SRV_OLD[id] = SRV_OLD[id] || {})[base] = 1; if(tms(SRV_AT[id]) <= tms(next.updatedAt)) setsPut(id, next); return next }   /* 내 답보다 다른 기기의 더 새 값이 먼저 왔으면 그 값을 둔다 */
      ,
       function(e){ if(!dead && e && e.code === "conflict" && ++tries < 3) return go(); throw e });
   })();
@@ -707,11 +744,12 @@ function saveSet(id){
   if(!DB) return;
   if(id.charAt(0) === "_") return saveWhole(id);
   if(!SETS_LIVE || SET_FL[id] || !(PEND[id] || []).length) return;
-  SET_FL[id] = 1; var sent = [];
+  SET_FL[id] = 1; var sent = [], lost = [];
   setQueue(id, function(){
     delete SET_FL[id]; if(!(PEND[id] || []).length) return;
-    return setPatch1(id, function(d){ sent = PEND[id].slice(); setApply(d, sent) }, function(){ PEND[id] = PEND[id].filter(function(o){ return sent.indexOf(o) < 0 }) });
-  }).then(function(){ SET_TRY[id] = 0 }, function(){
+    return setPatch1(id, function(d){ sent = PEND[id].slice(); lost = []; setApply(d, pendFresh(d, sent, lost)); var c = candFor(id, d); if(c) d.cand = c }, function(){ PEND[id] = PEND[id].filter(function(o){ return sent.indexOf(o) < 0 }) });
+  }).then(function(){ SET_TRY[id] = 0; if(lost.length){ renderSoft(); toast("그사이 다른 기기에서 바꾼 값이 있어 그 값으로 두었어요 — 필요하면 다시 바꿔 주세요") } }, function(){
+    (PEND[id] || []).forEach(function(o){ if(sent.indexOf(o) >= 0 || !sent.length) o.failed = true });
     var n = SET_TRY[id] = (SET_TRY[id] || 0) + 1;
     if(n < 3) setTimeout(function(){ saveSet(id) }, 1500 * n);
     else toast("설정을 저장하지 못했어요 — 인터넷을 확인해 주세요. 이 화면을 열어 두면 연결됐을 때 다시 저장해요");
@@ -769,6 +807,7 @@ document.addEventListener("click", function(e){
   b.setAttribute("aria-expanded", String(!!ui.nbarOpen)); b.setAttribute("aria-label", ui.nbarOpen ? "다음 단계 설명 접기" : "다음 단계 설명 보기"); nbarH();
 });
 /* 잠깐 뜨는 알림 — 화면 아래 가운데, 3.5초 */
+function toastOff(){ var t = document.getElementById("toast"); if(t){ clearTimeout(toast.t); t.classList.remove("on", "has-act") } }   // 되돌리기 줄이 새로 뜰 때 앞 알림은 치운다
 function toast(msg, act){   // act = {label, run} — 「되돌리기」 같은 단추 하나 (6초)
   var t = document.getElementById("toast"); if(!t){ t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t) }
   t.textContent = msg; t.classList.toggle("has-act", !!(act && act.run));
@@ -1137,9 +1176,9 @@ function act(name, el){
     DB.collection("ct.set").onSnapshot(function(q){
       var first = !SETS_LIVE && !(q.metadata && q.metadata.fromCache);
       q.docs.forEach(function(x){ var d = x.data(), l = SETS[x.id], own = x.id.charAt(0) === "_";
-        if(!first && ((SAVING[x.id] || {}).busy || (d.updatedAt && d.updatedAt < ((own ? l && l.updatedAt : SRV_AT[x.id]) || "")))) return;   // 내가 저장 중이거나 더 옛 값이면 화면 값을 지킨다
+        if(!first && ((SAVING[x.id] || {}).busy || (own ? l && l.updatedAt && d.updatedAt && d.updatedAt < l.updatedAt : setStale(x.id, d.updatedAt)))) return;   // 내가 저장 중이거나 더 옛 값이면 화면 값을 지킨다
         if(own) SETS[x.id] = d; else setsPut(x.id, d) });
-      if(first){ SETS_LIVE = true; pendFlush() }
+      if(first){ SETS_LIVE = true; Object.keys(PEND).forEach(function(id){ PEND[id].forEach(function(o){ o.known = canon(opVal(SRV[id], o)) }) }); pendFlush() }
       skipOff(); renderSoft() }, function(){});
     DB.collection("cmd").onSnapshot(function(q){
       CMDS = q.docs.map(function(x){ return Object.assign({ id: x.id }, x.data()) }).filter(function(c){ return c.from === "content" })

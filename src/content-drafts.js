@@ -217,7 +217,7 @@ function dfGoneSafe(b, key, on, label, at, okConf){   /* okConf — 대본 칸 �
   }, b).then(function(){
     delete DF_GBUSY[tag];
     if(b !== cur) return true;   /* 그사이 다른 브랜드로 갔으면 그 화면에 알림을 띄우지 않는다 */
-    if(on){ ui.undo = { b: b, key: gk, label: label || "", at: stamp, safe: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === gk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
+    if(on){ toastOff(); ui.undo = { b: b, key: gk, label: label || "", at: stamp, safe: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === gk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
     else { if(ui.undo && ui.undo.key === gk && ui.undo.b === b) ui.undo = null; toast("되돌렸어요" + (label ? " — 「" + dfStr(label).slice(0, 24) + "」" : "")) }
     SC_DO_AT = Date.now(); renderSoft(); if(on && typeof scDoAlign === "function") scDoAlign(); return true;
   }, function(err){ delete DF_GBUSY[tag]; render(); toast(dfErr(err, on ? "지우지 못했어요" : "되돌리지 못했어요")); return false });

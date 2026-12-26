@@ -53,8 +53,8 @@ function baseAct(name, el){
   if(name === "basekwreset"){ if(!confirm("기준 키워드를 잘 나온 키워드 기본으로 되돌릴까요? 직접 넣은 것과 뺀 것이 지워져요.")) return true; setS({ baseKw: {} }); return true }
   if(name === "topicsave"){ var t = document.getElementById("base-topic"), v = ((t && t.value) || "").replace(/\s+/g, " ").trim().slice(0, 80); ui.topicDraft = null; setS({ topic: v }); return true }
   if(name === "topicclear"){ ui.topicDraft = null; setS({ topic: "" }); return true }
-  var gk = (el && el.dataset.key) || "", sk = /^script:/.test(gk) ? gk.slice(7) : "";   /* 대본은 서버 최신 설정에 gone 한 칸만 (dfGoneSafe) */
-  if(sk && name === "gone"){ dfGoneSafe(cur, sk, true, el.dataset.label, "", !!dfConf()[sk]); return true }
+  var gk = (el && el.dataset.key) || "", sk = /^script:/.test(gk) ? gk.slice(7) : "";   /* 대본은 서버 최신 설정에 gone 한 칸만 (dfGoneSafe). 컨펌한 편 지우기는 카드가 「컨펌함」으로 보일 때만 — 보는 사이 다른 기기가 컨펌했으면 막는다 */
+  if(sk && name === "gone"){ dfGoneSafe(cur, sk, true, el.dataset.label, "", !!(el.closest && el.closest(".sc-card[data-conf]"))); return true }
   if(sk && name === "ungone"){ dfGoneSafe(cur, sk, false, "", goneMap()[gk]); return true }
   if(name === "gone"){ goneSet(el.dataset.key, true, el.dataset.label); return true }
   if(name === "ungone"){ goneSet(el.dataset.key, false); return true }
