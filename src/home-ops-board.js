@@ -26,14 +26,38 @@
   }
   /* 맥이 정한 다음 걸음(flow) — 접힌 카드에도 사유 · 재개 조건(또는 이어갈 행동) · 선행 태스크를 줄바꿈해서 다 보인다(자르지 않음).
      사유는 이 블록이 줄바꿈해서 보인다 — 칸이 flow 로 정해진 일(L.flowLane)은 한 줄 요약(.ops-l2, 말줄임)을 이 블록이 대신하고, 오류 · 처리 중처럼 상태가 먼저인 일은 칸 줄을 그대로 두고 아래에 붙인다. 글만 — 단추 · 명령 없음 */
-  function opsFlowHtml(L) {
+  function opsFlowLb() { return typeof OPS !== "undefined" && OPS.STATES ? Object.keys(OPS.STATES).reduce(function (o, k) { o[k] = OPS.STATES[k].label; return o; }, {}) : null; }
+  /* 한 묶음(작은 칸) 안 카드 전부에 똑같이 붙은 흐름 줄(같은 이름표 갈래 · 같은 글) — 카드가 둘 이상이고 모두 같은 줄을 가질 때만 공통. 2026-12-27
+     → 검수 보완: 판 전체 수로 세면 묶음 안 일부 카드에만 붙은 안내까지 「이 묶음 공통」으로 올라가 그 밖의 카드 뜻이 틀려짐 — 묶음 전부가 같을 때만 올리고, 그 밖은 그 카드에 그대로 */
+  function opsFlowCommon(rows) {
+    var items = S.ops && S.ops.ok ? S.ops.items : [], lb = opsFlowLb(), n = null;
+    if (!rows || rows.length < 2) return {};
+    rows.every(function (x) {
+      var F = x && x.lane && x.lane.flow, m = {}; if (!F) { n = {}; return false; }
+      OPSL.flowRows(F, items, true, lb).forEach(function (r) { var k = r.kind + "\u0001" + r.t; if (!n || n[k]) m[k] = 1; });
+      n = m; return Object.keys(n).length > 0;
+    });
+    return n || {};
+  }
+  /* 맥이 정한 다음 걸음(flow) — 접힌 카드에 사유 · 재개 조건(또는 이어갈 행동) · 선행 태스크를 줄바꿈해서 보인다(자르지 않음).
+     사유는 이 블록이 줄바꿈해서 보인다 — 칸이 flow 로 정해진 일(L.flowLane)은 한 줄 요약(.ops-l2, 말줄임)을 이 블록이 대신하고, 오류 · 처리 중처럼 상태가 먼저인 일은 칸 줄을 그대로 두고 아래에 붙인다. 글만 — 단추 · 명령 없음.
+     C = 그 묶음 공통 줄(opsFlowCommon) — 묶음 머리에 한 번(opsFlowShared) 쓴 줄만 카드에서 뺀다. 자세히에는 그대로 */
+  function opsFlowHtml(L, C) {
     if (!L || !L.flow) return "";
-    var items = S.ops && S.ops.ok ? S.ops.items : [], rows = OPSL.flowRows(L.flow, items, true, typeof OPS !== "undefined" && OPS.STATES ? Object.keys(OPS.STATES).reduce(function (o, k) { o[k] = OPS.STATES[k].label; return o; }, {}) : null);
+    var items = S.ops && S.ops.ok ? S.ops.items : [], rows = OPSL.flowRows(L.flow, items, true, opsFlowLb()).filter(function (r) { return !(C && C[r.kind + "\u0001" + r.t]); });
     if (!rows.length) return "";
     var dec = L.flow.kind === "direction" || L.flow.kind === "security";   /* 결정을 청하는 흐름만 선택지 · 추천 · 이유를 형광펜으로(카드 머리가 이미 링크라 링크 없음) */
     return '<span class="ops-fl f-' + esc(L.flow.kind) + '" role="group" aria-label="진행 조건">' + rows.map(function (r) {
       return '<span class="ops-fr' + (r.tone ? " t-" + r.tone : "") + " fr-" + r.kind + '"><span class="ops-fk">' + esc(r.lb) + '</span><span class="ops-fv">' + (dec && (r.kind === "why" || r.kind === "next") && typeof opsMkDec === "function" ? opsMkDec(r.t, null, 240, { link: false }) : esc(r.t)) + "</span></span>";
     }).join("") + "</span>";
+  }
+  /* 묶음(작은 칸) 안 카드 전부가 같이 쓰는 흐름 안내 — 카드에서 뺀 줄을 묶음 머리 아래 한 번만(뜻은 남긴다) */
+  function opsFlowShared(rows, C) {
+    C = C || opsFlowCommon(rows);
+    var F = rows && rows[0] && rows[0].lane && rows[0].lane.flow; if (!F) return "";
+    var items = S.ops && S.ops.ok ? S.ops.items : [], out = OPSL.flowRows(F, items, true, opsFlowLb()).filter(function (r) { return C[r.kind + "\u0001" + r.t]; });
+    if (!out.length) return "";
+    return '<p class="small ops-gcom"><span class="ops-gcom-h">이 묶음 ' + rows.length + "개 공통</span> " + out.map(function (r) { return '<span class="ops-gcom-r"><b>' + esc(r.lb) + "</b> " + esc(r.t) + "</span>"; }).join("") + "</p>";
   }
   /* 네 칸 — 눌러 그 칸만 · 다시 누르거나 「전체」면 모두. 칸마다 큰 수 + 작은 묶음 */
   function opsLaneGrid(LB, st) {

@@ -129,7 +129,7 @@
       (c ? a("today", c.today) + a("week", c.week) + a("all", c.all) : '<a class="chip lrn-go-c" href="' + learnHref("today") + '">모아보기 →</a>') + "</nav>";
   }
 
-  /* 폰 찾기 줄의 작은 단추 — 🧩 스킬 옆. 넓은 화면에선 숨김(머리 아래 줄이 있음) */
+  /* 찾기 줄의 작은 단추 — 🧩 스킬 옆. 2026-12-27 부터 폭과 상관없이 보임(머리 아래 줄은 업무 위 「⚙ 설정 · 기록 · 안내」 접기 안) */
   function learnGoBtn() {
     var C = learnCol(), c = C.ok ? OPLN.counts(C, Date.now()) : null, lab = "업무 학습 모아보기" + (c ? " — 오늘 넣음 " + c.today + " · 이번 주 " + c.week + " · 전체 " + c.all : "");
     return '<a class="btn ops-btn lrn-gob" href="' + learnHref(c && !c.today && c.week ? "week" : "today") + '" aria-label="' + esc(lab) + '" title="' + esc(lab) + '"><span aria-hidden="true">📒</span><span class="lrn-gob-t">학습</span>' + (c ? ' <span class="num">' + (c.today || c.week) + "</span>" : "") + "</a>";

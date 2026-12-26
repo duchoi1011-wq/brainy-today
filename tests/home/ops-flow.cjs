@@ -163,8 +163,9 @@ function renderRow(items, id, o) {
   const LB = OPSL.board(B.items), x = LB.by[OPSL.lane(OPS.itemOf(B, id)).lane].filter((y) => y.id === id)[0];
   const ctx = { S: { ops: B, opsOpen: o.open || "", opsShown: {}, opsOut: {} }, OPS, OPSL, esc, opsCmdsAll: () => [], opsHref: (i) => "#ops/" + i, opsPathHtml: (y) => "<b>" + esc(y.title) + "</b>", opsDetail: () => "<!--detail-->", OPS_SUB_TONE: {} };
   vm.createContext(ctx);
-  vm.runInContext(["opsFlowHtml", "opsLanePill", "opsLaneTags"].map((n) => fnSrc(BOARD_JS, n)).join("\n") + "\n" + fnSrc(VIEW_JS, "opsRow") + "\nvar OPS_SUB_TONE = {};", ctx);
-  return vm.runInContext("opsRow", ctx)(x, false, 6000);
+  vm.runInContext(["opsFlowLb", "opsFlowCommon", "opsFlowHtml", "opsLanePill", "opsLaneTags"].map((n) => fnSrc(BOARD_JS, n)).join("\n") + "\n" + fnSrc(VIEW_JS, "opsRow") + "\nvar OPS_SUB_TONE = {};", ctx);
+  const C = o.group ? vm.runInContext("opsFlowCommon", ctx)(LB.by[x.lane.lane].filter((y) => y.lane.sub === x.lane.sub)) : undefined;
+  return vm.runInContext("opsRow", ctx)(x, false, 6000, C);
 }
 t("5b 접힌 카드 줄 — 선행 대기는 사유 · 재개 조건 · 선행이 다 보이고 단추가 없음", () => {
   const html = renderRow([raw("w1", "waiting", { title: "참고 일", flow: F("wait", { why: "앞 일이 끝나야 해요", next: "앞 일을 확정하면 시작", needs: ["가상 pre"] }) }), raw("pre", "review", { title: "가상 pre" })], "w1");
@@ -187,6 +188,25 @@ t("5c 접힌 카드 줄 — 보안은 내 결정 · 상태가 먼저인 일(오�
   ok(!/<img/.test(xs) && /&lt;img/.test(xs), "글은 이스케이프");
 });
 
+t("5c2 접힌 카드 — 묶음 카드 전부에 같은 흐름 안내만 묶음에 한 번(범위 표시) · 일부만 같으면 카드에 그대로 · 직접 할 일은 단계 이름 (2026-12-27 · 검수 보완)", () => {
+  const SAME = { why: "바깥 일 — 지시 뒤 직접", next: "실행하고 완료 기준을 체크하면 다음 단계", needs: ["직접 실행"] };
+  const four = ["h1", "h2", "h3", "h4"].map((id, i) => raw(id, "blocked", { title: "가상 " + id, step: "영상 " + (i + 1) + "개 집행 — 🔑 직접", summary: "준비 체크자료", flow: F("human", SAME) }));
+  const esc = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const shared = (items) => { const B = board(items), LB = OPSL.board(B.items), ctx = { S: { ops: B }, OPS, OPSL, esc }; vm.createContext(ctx); vm.runInContext(["opsFlowLb", "opsFlowCommon", "opsFlowShared"].map((n) => fnSrc(BOARD_JS, n)).join("\n"), ctx); return vm.runInContext("opsFlowShared", ctx)(LB.by.do); };
+  /* ① 묶음 카드 전부가 같은 안내 — 머리에 한 번 · 몇 개에 걸리는지 · 카드엔 단계 이름만 */
+  const h1 = renderRow(four, "h1", { group: true }).replace(/ title="[^"]*"/g, "");
+  ok(/class="small ops-nx">영상 1개 집행<\/span>/.test(h1) && !/바깥 일 — 지시 뒤 직접|실행하고 완료 기준|직접 실행/.test(h1) && !/ops-fl/.test(h1), "묶음 전부 같은 안내 → 카드엔 단계 이름만: " + h1.slice(0, 300));
+  const sh = shared(four);
+  ok(/이 묶음 4개 공통/.test(sh) && sh.split("바깥 일 — 지시 뒤 직접").length === 2 && sh.split("실행하고 완료 기준").length === 2 && /직접 실행/.test(sh), "묶음 공통 안내는 한 번씩 · 범위(4개) 표시: " + sh);
+  /* ② 같은 묶음에 다른 안내 카드가 섞이면(판 전체로는 4번 나와도) 공통이라 하지 않고 각 카드에 그대로 */
+  const mixed = four.concat([raw("u1", "blocked", { title: "가상 u1", step: "현장 확인", summary: "체크", flow: F("human", { why: "이 일만의 사정", next: "", needs: [] }) })]);
+  ok(shared(mixed) === "", "일부 카드만 같은 안내 — 「이 묶음 공통」 없음: " + shared(mixed));
+  const m1 = renderRow(mixed, "h1", { group: true }), u1 = renderRow(mixed, "u1", { group: true });
+  ok(/바깥 일 — 지시 뒤 직접/.test(m1) && /직접 실행/.test(m1), "그 안내는 해당 카드에 그대로");
+  ok(/ops-nx">현장 확인</.test(u1) && /이 일만의 사정/.test(u1) && !/바깥 일 — 지시 뒤 직접/.test(u1), "다른 카드엔 그 카드 안내만");
+  /* ③ 카드 하나뿐인 묶음은 공통으로 올리지 않음 */
+  ok(shared(four.slice(0, 1)) === "" && /바깥 일 — 지시 뒤 직접/.test(renderRow(four.slice(0, 1), "h1", { group: true })), "한 장짜리 묶음 — 카드에 그대로");
+});
 t("5d 네 칸 단추 — 결정 칸에 보안 · 방향 수가 보이고 선행 조건 대기 수가 따로 셈(누락 없음)", () => {
   const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const grid = (items) => { const ctx = { OPS, OPSL, esc }; vm.createContext(ctx); vm.runInContext(fnSrc(BOARD_JS, "opsLaneGrid"), ctx); return vm.runInContext("opsLaneGrid", ctx)(OPSL.board(board(items).items), "all"); };

@@ -5,7 +5,8 @@
    1 네 칸 — 결정 → 직접 → AI → 참고 차례 · 작은 묶음 · 결정 줄 글 · 딱지(자료 필요 · 준비만 함 · 뒤에 정할 것) · 누락 막는 한 줄 · 실습 · 빈 표 · 대기는 내 결정 아님
    2 기존 연결 — 줄 누르면 자세히(결재서 칸) · 주소 · 접힌 칸 항목을 주소로 열면 그 칸 펼침 · 칸 거르기에 숨은 항목을 주소로 열면 거르기 풂 · 🧭 업무별 목표 · 전체 · 새로고침 뒤 고른 칸 그대로
    3 폰 390 · 320(터치) · 컴퓨터 1280 — 가로 넘침 없음 · 누를 곳 44px · 네 칸 2×2 / 4칸 · 폰 첫 화면에 네 칸과 첫 결정 줄
-   4 ⏱ 화면 체류 — 보이는 동안만 쌓임 · 다른 탭이면 안 쌓임 · 연 항목 칸별 · 서버로 안 보냄 · 복사 글에 항목 이름 없음 · 지우기 */
+   4 ⏱ 화면 체류 — 보이는 동안만 쌓임 · 다른 탭이면 안 쌓임 · 연 항목 칸별 · 서버로 안 보냄 · 복사 글에 항목 이름 없음 · 지우기
+   5 ▶ 자동 진행 칸 · 6 위 머리 짧게(2026-12-27) — 지금 상태 한 칸 · ⚙ 설정 · 기록 · 안내 접기(폰은 목록 아래) · 📒 단추 · 넘침 · 44px */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -42,6 +43,8 @@ const BOARD = { version: 1, updatedAt: NOW - 30000, paused: false, acks: {}, ite
   it("q-prep", "review", { title: "가상 문구 정리안", reason: R_USE, step: "문구 후보를 세 줄로 다듬는다.", summary: "세 줄 문구 후보를 다듬었습니다.", text: "## 초안\n가상" })
 ] };
 const SEED = JSON.parse(JSON.stringify(BASE_SEED)); SEED["ops.board/main"] = BOARD;
+// 가상 업무가 열린 뒤의 전체 태스크 목록으로 오인되지 않게 자료 순서를 고정한다.
+SEED["snapshot/main"].tasksUpdatedAt = new Date(NOW - 86400000).toISOString();
 
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
@@ -200,14 +203,14 @@ await test(5, "▶ 자동 진행 — 위 단추 · 진행 칸 · 넘긴 일 열�
     await home("#today/ops"); await waitFor(`document.querySelector('[data-act="opscmd"][data-a="undelegate"]') && !document.querySelector('[data-act="opscmd"][data-a="undelegate"]').disabled`, 8000, "자동 진행 종료 단추 " + w);
     const r = await ev(`(() => {
       const VIS = e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0; };
-      return { over: document.documentElement.scrollWidth - innerWidth, panel: (document.querySelector('.ops-dg') || {}).textContent || "",
+      return { over: document.documentElement.scrollWidth - innerWidth, panel: (document.querySelector('.ops-dg') || {}).textContent || "", more: (document.querySelector('.ops-more') || {}).textContent || "",
         wide: [...document.querySelectorAll('#app .ops-top *')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className).slice(0, 4),
         small: [...document.querySelectorAll('#app .ops-th-acts button, #app .ops-dg .fhead')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16)),
         dg: Math.round(document.querySelector('.ops-dg').getBoundingClientRect().height) };
     })()`);
     ok(r.over <= 1 && !r.wide.length, `${w} 가로 넘침 ${r.over} ${JSON.stringify(r.wide)}`);
     if (m) ok(!r.small.length, `${w} 44px 안 되는 것 ${JSON.stringify(r.small)}`);
-    ok(/자동 진행 중/.test(r.panel) && /초안 2 · 새 판 1 · 미리 준비 1 · 넘긴 일 3/.test(r.panel), `${w} 진행 칸 ${r.panel.slice(0, 120)}`);
+    ok(/자동 진행 중/.test(r.panel) && !/초안 2/.test(r.panel) && /초안 2 · 새 판 1 · 미리 준비 1 · 넘긴 일 3/.test(r.more), `${w} 진행 칸(짧게) · 셈은 ⚙ 접기 안 ${r.panel.slice(0, 120)}`);
     ok(r.dg < (w <= 400 ? 200 : 160), `${w} 진행 칸 높이 ${r.dg}`);
     ok(/자동 진행 중/.test(await txt("#ops-strip")) || !(await ev(`!!document.querySelector('#ops-strip')`)), "첫 화면 알약");
   }
@@ -222,6 +225,76 @@ await test(5, "▶ 자동 진행 — 위 단추 · 진행 칸 · 넘긴 일 열�
   await click('[data-act="opscmd"][data-a="undelegate"]'); await sleep(200); await click('[data-act="opscmd"][data-a="undelegate"]'); await sleep(700);
   const puts = await ev(`(() => { const d = window.__fakeDocs(); return window.__FAKELOG.slice(${before}).filter(x => x[0] === "insert" && String(x[1]).indexOf("ops.cmd/") === 0 && d[x[1]] && d[x[1]].data.action === "undelegate" && d[x[1]].data.itemId === "").length; })()`);
   ok(puts === 1, "멈춤 명령 한 번만 " + puts);
+  ok(!logs.length, "콘솔 오류 " + JSON.stringify(logs.slice(0, 3)));
+  await size(1280, 900);
+});
+
+await test(6, "위 머리 짧게(2026-12-27) — 지금 상태 한 칸 · ⚙ 설정 · 기록 · 안내 접기(폰은 목록 아래) · 📒 단추 늘 · 넘침 · 44px · 390 첫 화면에 네 칸", async () => {
+  const B3 = JSON.parse(JSON.stringify(BOARD));
+  B3.paused = true; B3.caps = ["delegate", "itemPause", "missionPause", "context", "refresh"];
+  B3.delegate = { on: false, id: "c8", startedAt: NOW - 26 * 3600000, resumeAt: 0, end: "user", status: "가상 — 자동 진행을 껐어요 · 만든 자료는 그대로", made: 0, prepped: 0, refreshed: 1, failed: 0, rounds: 3, handedBy: { decide: 1, me: 1 } };
+  Object.assign(B3.items.find(y => y.id === "d-pick"), { delegate: { did: "가상 초안 새 판", kind: "decide", handoff: "내가 정할 것 — 가상" } });
+  Object.assign(B3.items.find(y => y.id === "x-ext"), { delegate: { did: "", kind: "me", handoff: "바깥 일 — 가상" } });
+  await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = Object.assign({}, window.__SEED, { "ops.board/main": ${JSON.stringify(B3)} });` });
+  for (const [w, h, m] of [[390, 844, true], [320, 640, true], [1280, 900, false]]) {
+    await size(w, h, m);
+    await home("#today/ops"); await waitFor(`document.querySelector('#ops-lanes') && document.querySelector('[data-act="opscmd"][data-a="resume"]') && !document.querySelector('[data-act="opscmd"][data-a="resume"]').disabled`, 8000, "업무 화면 " + w);
+    const r = await ev(`(() => {
+      const VIS = e => { const r = e && e.getBoundingClientRect(); return !!r && r.height > 0 && r.width > 0; };
+      const top = document.querySelector('.ops-top'), more = document.querySelector('.ops-more'), list = document.querySelector('#ops-list'), now = document.querySelector('.ops-now');
+      return { over: document.documentElement.scrollWidth - innerWidth, topH: Math.round(top.getBoundingClientRect().height), nowT: (now || {}).textContent || "", inTop: !!(more && top.contains(more)),
+        afterList: !!(more && list && (list.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING)), moreOpen: !!(more && more.querySelector('.fold.open')),
+        topTxt: top.textContent, gob: VIS(document.querySelector('.lrn-gob')), lrnVis: VIS(document.querySelector('#lrn-go')),
+        lanes: Math.round(document.querySelector('#ops-lanes').getBoundingClientRect().top), nowH: Math.round(now.getBoundingClientRect().height), ih: innerHeight,
+        small: [...document.querySelectorAll('#app .ops-top button, #app .ops-more .fhead, #app .ops-now .fhead, #app .lrn-gob')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16)),
+        wide: [...document.querySelectorAll('#app .ops-top *, #app .ops-more *')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className).slice(0, 4) };
+    })()`);
+    ok(r.over <= 1 && !r.wide.length, `${w} 가로 넘침 ${r.over} ${JSON.stringify(r.wide)}`);
+    if (m) ok(!r.small.length, `${w} 44px 안 되는 것 ${JSON.stringify(r.small)}`);
+    ok(/⏸ 전체 일시정지 새 일 시작 안 함/.test(r.nowT) && /■ /.test(r.nowT) && /넘긴 일 2/.test(r.nowT), `${w} 지금 상태 한 칸 ${r.nowT.slice(0, 120)}`);
+    ok(!/가상 — 자동 진행을 껐어요/.test(r.topTxt) && !/자동 진행으로 한 일/.test(r.topTxt) && !/⚙ 자동 진행 설정/.test(r.topTxt.replace(/⚙ 설정 · 기록 · 안내[\s\S]*$/, "")) || r.inTop, `${w} 위 머리에 기록 · 설정 글 없음`);
+    ok(!r.moreOpen && r.gob && !r.lrnVis, `${w} 접힘 · 📒 단추 보임 · 학습 줄은 접기 안`);
+    if (w <= 600) { ok(!r.inTop && r.afterList, `${w} 폰 — 접기는 목록 아래`); ok((w !== 390 || r.lanes < r.ih - 120) && r.nowH <= (w < 360 ? 200 : 170), `${w} 네 칸이 첫 화면 밖이거나 상태 칸이 큼 — 네 칸 ${r.lanes} / ${r.ih} · 상태 칸 ${r.nowH}`); }
+    else { ok(r.inTop && r.topH < 260, `${w} 넓은 화면 — 접기는 위 머리 · 높이 ${r.topH}`); }
+    await click('.ops-more .fhead'); await sleep(200);
+    const o = await ev(`(() => { const VIS = e => { const r = e && e.getBoundingClientRect(); return !!r && r.height > 0; }; const m = document.querySelector('.ops-more'); return { auto: VIS(m.querySelector('.ops-auto')), lrn: VIS(m.querySelector('#lrn-go')), did: /자동 진행으로 한 일 1/.test(m.textContent), st: /가상 — 자동 진행을 껐어요/.test(m.textContent), exp: m.querySelector('.fhead').getAttribute('aria-expanded') }; })()`);
+    ok(o.auto && o.lrn && o.did && o.st && o.exp === "true", `${w} 펼치면 설정 · 학습 줄 · 한 일 · 상태 글 ${JSON.stringify(o)}`);
+    await click('.ops-more .fhead'); await sleep(100);
+  }
+  ok(!logs.length, "콘솔 오류 " + JSON.stringify(logs.slice(0, 3)));
+  await size(1280, 900);
+});
+
+await test(7, "미션 고름(2026-12-27 2차) — 요약은 이름 · 프로젝트 · 풀기 + 경고만, 상세 접힘 · 390 · 320 첫 화면에 네 칸 · 넘침 · 44px", async () => {
+  const B4 = JSON.parse(JSON.stringify(BOARD));
+  B4.paused = true; B4.caps = ["delegate", "itemPause", "missionPause", "context", "refresh"];
+  B4.delegate = { on: false, id: "c9", startedAt: NOW - 26 * 3600000, resumeAt: 0, end: "user", status: "가상 끝", made: 1, prepped: 0, refreshed: 0, failed: 0, rounds: 1, handedBy: { decide: 1 } };
+  const pick = B4.items.filter(y => y.kind === "task" || !y.kind).slice(0, 3);
+  pick.forEach((y, i) => Object.assign(y, { missionId: "m-1", missionRev: "mr1", mission: "가상 미션", missionPaused: true, project: pick[0].project }));
+  Object.assign(pick[0], { delegate: { did: "", kind: "decide", handoff: "가상 결정" } });
+  await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = Object.assign({}, window.__SEED, { "ops.board/main": ${JSON.stringify(B4)} });` });
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    await size(w, h, true);
+    /* 사람처럼 — 업무 화면에서 「미션별로 보기」 단추를 눌러 고른다(폰은 요약으로 스크롤) */
+    await home("#today/ops"); await waitFor(`document.querySelector('[data-act="opsmis"][data-v="mid/m-1"]')`, 8000, "미션 단추 " + w);
+    await click('[data-act="opsmis"][data-v="mid/m-1"]'); await waitFor(`document.querySelector('#ops-mis.on') && document.querySelector('#ops-lanes')`, 8000, "미션 요약 " + w); await sleep(200);
+    const r = await ev(`(() => {
+      const VIS = e => { const r = e && e.getBoundingClientRect(); return !!r && r.height > 0 && r.width > 0; };
+      const m = document.querySelector('#ops-mis'), lanes = document.querySelector('#ops-lanes .ops-lane, #ops-lanes'), now = document.querySelector('.ops-now');
+      const fh = m.querySelector('.ops-mis-more .fhead');
+      return { over: document.documentElement.scrollWidth - innerWidth, ih: innerHeight, lanes: Math.round(lanes.getBoundingClientRect().top), misH: Math.round(m.getBoundingClientRect().height),
+        nowT: (now ? [...now.querySelectorAll('p, .fhead .ft')].filter(VIS).map(e => e.textContent).join(" ") : "").replace(/\s+/g, " ").trim(), exp: fh && fh.getAttribute('aria-expanded'), clear: VIS(m.querySelector('[data-act="opsmisclear"]')),
+        al: (m.querySelector('.ops-mis-al') || {}).textContent || "", lay: [...document.querySelectorAll('#app .ops-top, #app .ops-th, #app .ops-warns, #app .ops-now, #app .ops-cmds, #app .ops-bar, #app .ops-misbar, #app #ops-mis, #app .ops-sum, #app #ops-lanes')].filter(VIS).map(e => (e.id || e.className).slice(0, 14) + ":" + Math.round(e.getBoundingClientRect().top) + "+" + Math.round(e.getBoundingClientRect().height)).join(" "), hubVis: VIS([...m.querySelectorAll('p')].find(p => /허브에 적힌|이 미션 업무 판에/.test(p.textContent))),
+        small: [...m.querySelectorAll('button')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16)),
+        wide: [...document.querySelectorAll('#app .ops-top *, #app #ops-mis *')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className).slice(0, 4) };
+    })()`);
+    if (process.env.SHOTS) { const sh = await P.send("Page.captureScreenshot", { format: "png" }); (await import("fs")).writeFileSync(join(process.env.SHOTS, "ops-mis-" + w + ".png"), Buffer.from(sh.data, "base64")); }   /* 화면 사진: SHOTS=폴더 */
+    ok(r.over <= 1 && !r.wide.length, `${w} 가로 넘침 ${r.over} ${JSON.stringify(r.wide)}`);
+    ok(!r.small.length, `${w} 44px 안 되는 것 ${JSON.stringify(r.small)}`);
+    ok(r.exp === "false" && r.clear && !r.hubVis && /⏸ 미션 자동 진행 꺼짐/.test(r.al), `${w} 요약 — 상세 접힘 · 풀기 · 경고 ${JSON.stringify(r)}`);
+    ok(r.nowT.length <= 100, `${w} 지금 상태 글 100자 안 (${r.nowT.length}) ${r.nowT}`);
+    ok(r.misH <= 180 && r.lanes < r.ih - (w === 390 ? 120 : 40), `${w} 네 칸이 첫 화면 안 — 네 칸 ${r.lanes} / ${r.ih} · 요약 ${r.misH} · ${r.lay}`);
+  }
   ok(!logs.length, "콘솔 오류 " + JSON.stringify(logs.slice(0, 3)));
   await size(1280, 900);
 });

@@ -36,6 +36,8 @@ const BOARD = { version: 1, updatedAt: NOW - 30000, paused: false, acks: {}, ite
 ] };
 const SEED_NO = JSON.parse(JSON.stringify(BASE_SEED));
 const SEED = JSON.parse(JSON.stringify(BASE_SEED)); SEED["ops.board/main"] = BOARD;
+// 가상 업무가 열린 뒤의 전체 태스크 목록으로 오인되지 않게 자료 순서를 고정한다.
+SEED["snapshot/main"].tasksUpdatedAt = new Date(NOW - 86400000).toISOString();
 
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
@@ -133,8 +135,8 @@ await test(2, "첫 화면 한 줄 · 위 탭 배지 → 그 항목 자세히 · 
   /* 실제 준비 자료는 따로 열어 본다 */
   await hop("#today/ops/b-rev"); await waitFor(`document.querySelector('#ops-d-b-rev')`, 4000, "준비된 자료 자세히");
   const d = await txt("#ops-d-b-rev");
-  ok(/가상 요약 한 줄/.test(d) && /40\. 가상 결과 본문/.test(d) && /확정하면이 자료가 맞다고 정해요/.test(d.replace(/\n/g, "")) && /확정 전에도자료는 지금 바로 써도 되고, 다른 업무는 계속 진행돼요/.test(d.replace(/\n/g, "")) && /↗ 강의 실습 열기/.test(d), "결재서 — 준비된 자료 · 원문(펼쳐 보기) · 확정하면 · 확정 범위 · 앱 이름 열기");
-  ok(await ev(`document.querySelector('#ops-d-b-rev a.btn[href="/course/#c3"]') !== null`), "원래 앱 링크");
+  ok(/가상 요약 한 줄/.test(d) && /40\. 가상 결과 본문/.test(d) && /확정하면이 자료가 맞다고 정해요/.test(d.replace(/\n/g, "")) && /확정 전에도자료는 지금 바로 써도 되고, 다른 업무는 계속 진행돼요/.test(d.replace(/\n/g, "")) && /↗ 강의 실습에서 이어 하기/.test(d), "결재서 — 준비된 자료 · 원문(펼쳐 보기) · 확정하면 · 확정 범위 · 앱 이름 열기");
+  ok(await ev(`document.querySelectorAll('#ops-d-b-rev .ops-go a[href="/course/#c3"]').length === 1`), "같은 강의 실습으로 가는 버튼은 하나만");
   await ev("history.back()"); await sleep(500);
   ok((await ev("location.hash")) === "#today", "뒤로 → 첫 화면 " + (await ev("location.hash")));
 });
@@ -243,7 +245,7 @@ await test(6, "다시 시도 · 전체 일시정지 · 위험한 주소 · 꾸�
   ok(C.length === 1 && C[0].itemId === "" && C[0].rev === "", "멈춤 = 판 전체 " + JSON.stringify(C));
   ok(await ev(`document.querySelector('[data-act="opscmd"][data-a="pause"]').disabled`), "보낸 뒤 꺼짐");
   await remoteBoard({ paused: true, acks: { [C[0].id]: { ok: true, message: "" } } }); await sleep(400);
-  ok(/전체 일시정지 — 맥이 새 일을 시작하지 않아요/.test(await txt(".ops-top")) && !!(await ev(`document.querySelector('[data-act="opscmd"][data-a="resume"]:not([disabled])')`)), "일시정지 표시 · 전체 다시 진행 켜짐");
+  ok(/전체 일시정지 새 일 시작 안 함/.test(await txt(".ops-top")) && !!(await ev(`document.querySelector('[data-act="opscmd"][data-a="resume"]:not([disabled])')`)), "일시정지 표시 · 전체 다시 진행 켜짐");
   await hop("#today"); ok(/전체 일시정지/.test(await txt("#ops-strip")), "첫 화면 한 줄에도 일시정지");
 });
 
@@ -304,7 +306,7 @@ await test(9, "개관 · 학습 — 묶음 거르기 · 학습 노트 · 낱말 
     await home("#today/ops/b-rev"); await waitFor(opsReady + ` && document.querySelector('#ops-d-b-rev')`, 6000, "자세히");
     const d = await txt("#ops-d-b-rev");
     const dn = d.replace(/\s+/g, "");
-    ok(/왜시작했나목표가상목적/.test(dn) && /그동안한일.*가상요약한줄/.test(dn) && /지금필요한것실습.*직접해볼단계/.test(dn) && dn.indexOf("왜시작했나") < dn.indexOf("그동안한일") && dn.indexOf("그동안한일") < dn.indexOf("지금필요한것") && dn.indexOf("지금필요한것") < dn.indexOf("결정할것") && /가상 다음 행동/.test(d), "이유 → 경과(요약) → 지금 할 것(실습) → 결정할 것 · 다음: " + d.slice(0, 300));
+    ok(/왜시작했나목표가상목적/.test(dn) && /그동안한일.*가상요약한줄/.test(dn) && /지금필요한것실습.*직접해볼단계/.test(dn) && dn.indexOf("왜시작했나") < dn.indexOf("그동안한일") && dn.indexOf("그동안한일") < dn.indexOf("지금필요한것") && dn.indexOf("결정할것") < dn.indexOf("왜시작했나") && /가상 다음 행동/.test(d), "결정할 것 → (접힌) 이유 → 경과(요약) → 지금 할 것(실습) · 다음: " + d.slice(0, 300));   /* 2026-12-27 — 맥락은 결정 · 단추 아래 접기 */
     ok(!/그동안 한 일[\s\S]{0,80}원문 \d+줄|손대지 않았/.test(d), "경과에 원문 줄 수 · 손대지 않음 말 없음");
     ok(await ev(`!!document.querySelector('#ops-d-b-rev a[href="../notes/#n/0123456789"]') && !!document.querySelector('#ops-d-b-rev a[href="../vocab/#list?term=A%26B"]')`), "학습 노트 · 낱말 주소");
     ok(await ev(`(() => { const p = [...document.querySelectorAll('#ops-d-b-rev .ops-src-p')]; return p.length === 1 && p[0].getBoundingClientRect().height === 0; })()`), "근거 경로는 접힘");
@@ -345,12 +347,13 @@ await test(10, "최신 판 꼴 결재서 — 확인할 점 먼저 · 꾸밈 · �
         const D = document.querySelector('#ops-d-q-new'), dts = [...D.querySelectorAll('.ops-doc dt')], y = t => { const e = dts.find(d => d.textContent === t); return e ? Math.round(e.getBoundingClientRect().top) : -1; };
         const top = s => { const e = D.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; };
         const why = [...D.querySelectorAll('.ops-bg dt')].find(d => d.textContent === '판단 이유');
-        return { ys: [y('왜 시작했나'), y('그동안 한 일'), y('지금 필요한 것'), top('.ops-doc-k'), y('안건'), y('실습에서 정할 것'), y('확인할 점'), y('확정하면'), y('확정 전에도'), top('[data-a="accept"]'), top('[data-act="opsfix"]'), top('.ops-bg'), top('.ops-body'), top('.ops-rev')],
-          ctx: y('왜 시작했나'), need: y('지금 필요한 것'), ih: innerHeight, moreHidden: !!why && why.getBoundingClientRect().height === 0,
+        const ctxDt = [...D.querySelectorAll('.ops-ctx dt')].find(d => d.textContent === '왜 시작했나');
+        return { ys: [top('.ops-doc-k'), y('안건'), y('실습에서 정할 것'), y('확인할 점'), y('확정하면'), y('확정 전에도'), top('[data-a="accept"]'), top('[data-act="opsfix"]'), top('.ops-ctx .fhead'), top('.ops-bg'), top('.ops-body'), top('.ops-rev')],
+          head: top('.ops-doc-k'), ctxHidden: !!ctxDt && ctxDt.getBoundingClientRect().height === 0, ih: innerHeight, moreHidden: !!why && why.getBoundingClientRect().height === 0,
           over: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll('#app .ops *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > innerWidth + 1; }).map(e => e.className).slice(0, 3) };
       })()`);
-      ok(m.ys.every((v, i) => v > 0 && (!i || (i === 10 ? v >= m.ys[i - 1] : v > m.ys[i - 1]))), /* 확정 · 고칠 점 적기는 한 줄 */ `${w} 차례 이유→경과→지금 할 것→결정할 것→안건→정할 것→확인할 점→확정하면→확정 전에도→확정→고칠 점 적기→더 보기→원문→수정 칸 ` + JSON.stringify(m.ys));
-      ok(m.ctx > 0 && m.need > 0 && m.need < m.ih - 40, `${w} 첫 화면에 이유 · 지금 필요한 것(맥락) ${m.ctx} · ${m.need} / ${m.ih}`);
+      ok(m.ys.every((v, i) => v > 0 && (!i || (i === 7 ? v >= m.ys[i - 1] : v > m.ys[i - 1]))), /* 확정 · 고칠 점 적기는 한 줄 */ `${w} 차례 결정할 것→안건→정할 것→확인할 점→확정하면→확정 전에도→확정→고칠 점 적기→이유 · 경과(접힘)→더 보기→원문→수정 칸 ` + JSON.stringify(m.ys));
+      ok(m.head > 0 && m.head < m.ih - 40 && m.ctxHidden, `${w} 첫 화면에 지금 할 일 · 결정(맥락은 접힘) ${m.head} / ${m.ih}`);   /* 2026-12-27 동욱 「우선 지금 할 일 … 이유 · 경과는 필요시 펼침」 */
       ok(m.moreHidden, `${w} 판단 이유(배정 근거)는 접힌 더 보기`);
       ok(m.over <= 1 && !m.wide.length, `${w} 가로 넘침 ${m.over} ${JSON.stringify(m.wide)}`);
       await click('#ops-d-q-new [data-act="opsfix"]'); await sleep(300);

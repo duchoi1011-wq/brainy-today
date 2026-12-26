@@ -85,6 +85,8 @@ const BOARD = { version: 1, updatedAt: NOW - 30000, paused: false, acks: {}, cap
 ] };
 const SEED = JSON.parse(JSON.stringify(BASE_SEED));
 SEED["ops.board/main"] = BOARD;
+// 가상 업무가 열린 뒤의 전체 태스크 목록으로 오인되지 않게 자료 순서를 고정한다.
+SEED["snapshot/main"].tasksUpdatedAt = new Date(NOW - 86400000).toISOString();
 SEED["chat/s3"] = { at: new Date(NOW - 86400000).toISOString(), updatedAt: new Date(NOW - 86400000).toISOString(), project: P_GA, task: KEY_A, title: "예전 태스크 대화", turns: [{ role: "user", content: "예전 태스크 대화 질문" }, { role: "assistant", content: "예전 태스크 대화 답" }] };
 
 const server = http.createServer((q, s) => {
@@ -343,6 +345,8 @@ await test(7, "작은 폰 320×568 · 375×667 — 묻기 보기 ↔ 넘기기 �
     /* 묻기 보기 — 넘기기 머리는 한 줄 · 보내기 · 닫기 · 입력 칸이 보이고 눌림 · 대화 칸이 남음 · 가로 넘침 없음 */
     const q1 = await ev(`({ open: ${bar}.querySelector('[data-act="opschbar"]').getAttribute('aria-expanded'), headH: Math.round(${bar}.querySelector('[data-act="opschbar"]').getBoundingClientRect().height), msgs: Math.round(document.getElementById('msgs').getBoundingClientRect().height), doc: document.documentElement.scrollWidth, sw: document.getElementById('sheet').scrollWidth - document.getElementById('sheet').clientWidth, ctx: document.getElementById('chat-ctx').textContent })`);
     ok(q1.open === "false" && q1.headH <= 52, tag + "넘기기 머리가 한 줄이 아님: " + JSON.stringify(q1));
+    await mustHit("#sheet .bp-models button:first-child", tag + "모델 선택 처음", 40);
+    await mustHit("#sheet .bp-models button:last-child", tag + "모델 선택 끝", 40);
     ok(q1.msgs >= 100, tag + "묻기 보기에서 대화 칸이 좁음: " + JSON.stringify(q1));
     ok(q1.doc <= W && q1.sw <= 0, tag + "가로 넘침: " + JSON.stringify(q1));
     ok(q1.ctx.includes(LONG.slice(0, 20)), tag + "맥락 줄에 업무 제목이 없음");

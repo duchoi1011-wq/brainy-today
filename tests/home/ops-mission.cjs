@@ -146,6 +146,7 @@ function rig(opt) {
     navigator: { onLine: true }, setInterval() {}, setTimeout() { return 0; }, clearTimeout() {},
     document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, visibilityState: "visible" },
     window: { BRAINY: store, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    tasksAll: () => opt.tasks || [], stLive: t => t.status, twLive: () => null,
     missionsOf: (opt.home || HOME).missions, archMissionsOf: (opt.home || HOME).arch, tkey, projOf: (raw) => { const n = (opt.home || HOME).projOf(raw); return n ? { name: n } : null; }, isRealProj: (n) => !!BODY[n] };
   if (opt.ls) LS["brainy-ops-f"] = JSON.stringify(opt.ls);
   vm.createContext(ctx);
@@ -158,6 +159,14 @@ function rig(opt) {
   return { V, S, LS, DB, log, loc, el, flush, ctx };
 }
 const rows = (h) => (h.match(/id="ops-i-([^"]+)"/g) || []).map(s => s.slice(10, -1)).sort();
+
+t("닫힌 업무 — 새 카드와 미션 집계에서 제외하고 기존 주소에는 이유만 표시", () => {
+  const r = rig({ hash: "#today/ops/t-a3", tasks: [{ key: tkey("가 일3"), status: "done" }] });
+  const h = r.V.viewOpsBoard();
+  ok(!rows(h).includes("t-a3") && rows(h).includes("t-a2"), "완료한 일만 제외");
+  ok(/가 일3.*이미 닫힌 일/.test(h) && !r.V.opsMisIdx().of["t-a3"], "닫힌 일 주소와 미션 소속");
+  ok(!r.log.length, "닫힌 일 열람 중 명령 전송 없음");
+});
 
 t("5 첫 진입 — 「미션별로 보기」 단추 줄 · 미션 고르기(프로젝트 묶음) · 줄 · 자세히에 미션", () => {
   const R = rig(), h = R.V.viewOpsBoard();
@@ -177,7 +186,7 @@ t("6 미션 고르기 — 목록 · 네 칸 · 요약 수 · 주소 · 명령 �
   ok(R.S.opsF.mis === k1 && JSON.parse(R.LS["brainy-ops-f"]).mis === k1 && R.loc.hash === "#today/ops/m/" + k1, "거르기 저장 · 바로가기 주소");
   const h = R.V.viewOpsBoard();
   eq(rows(h), ["t-a1", "t-a2"], "그 미션 업무만");
-  ok(/고른 미션 요약/.test(h) && /🎯 미션 「1단계」/.test(h) && /진행 <span class="num">1<\/span>/.test(h) && /보류 <span class="num">0<\/span>/.test(h) && /내 결정/.test(h) && /AI 처리/.test(h) && /참고/.test(h), "요약 수");
+  ok(/고른 미션 요약/.test(h) && /🎯 미션 「1단계」/.test(h) && /진행 <span class="num">1<\/span>/.test(h) && !/<span class="num">0<\/span>/.test(h) && /내 결정/.test(h) && /AI 처리/.test(h) && /참고/.test(h), "요약 수(0 인 알약은 뺌)");
   ok(/허브에 적힌 이 미션 태스크 2개 중 업무 판에 2개/.test(h) && /href="#work\/p\/%EA%B0%80%20%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8"/.test(h), "허브 태스크 수 · 프로젝트로");
   ok(/판 전체 10개<\/b> 기준/.test(h) && /켠 일 10개/.test(h) && /보는 것만으로는 아무것도 보내지 않아요/.test(h), "판 전체 명령 안내");
   ok(!R.log.length, "고르기 · 보기만으로 서버에 아무것도 안 씀");
@@ -213,7 +222,7 @@ t("8 자동 진행 칸 — 범위 안 넘긴 일 · 한 일 · 전체 수 · 단
   let h = R.V.viewOpsBoard();
   ok(/자동 진행 현황/.test(h) && /넘긴 일 2 /.test(h) && /■ 자동 진행 종료</.test(h) && !/판 전체\)/.test(h), "거르기 없음 — 전체 그대로");
   R.V.opsAct("opsmis", R.el({ "data-v": k1 })); h = R.V.viewOpsBoard();
-  ok(/지금 고른 범위 — <b>미션 「1단계」 · 가 프로젝트<\/b> 2개: 넘긴 일 1 \/ 전체 2 · 자동 진행으로 한 일 1 \/ 전체 2/.test(h), "범위 줄");
+  ok(/🔎 고른 미션 2개만 보는 중/.test(h) && /🔎 미션 「1단계」 · 가 프로젝트: 넘긴 일 1 \/ 전체 2 · 자동 진행으로 한 일 1 \/ 전체 2/.test(h), "범위 줄(위 짧게 · 자세한 수는 접기 안)");
   ok(/넘긴 일 이 범위 1 \/ 전체 2/.test(h) && /<span class="ops-tag t-none">판 전체<\/span> 초안 2/.test(h) && /■ 자동 진행 종료 \(판 전체\)</.test(h), "목록 · 숫자 줄은 판 전체 · 단추에 「판 전체」");
   ok(h.indexOf('href="#today/ops/t-b1"') < 0 && h.indexOf('href="#today/ops/t-a1"') > 0, "범위 밖 넘긴 일은 안 보임");
 });
@@ -424,6 +433,51 @@ t("15 강의 미션 — 허브 강의 지도 링크로 미션 · 서버 미션 �
   const h = R.V.viewOpsBoard(), m = new RegExp('<li class="ops-row[^"]*" id="ops-i-c-n">[\\s\\S]*?</li>').exec(h), L = m ? m[0] : "";
   ok(/<span class="ops-ul">강의<\/span><b>가상 강의<\/b>/.test(L) && (L.match(/강의/g) || []).length === 3 && /ops-pl">미션<\/span><span class="ops-pv">🎯 가상 강의 마스터하기/.test(L), "줄 — 「강의」 표지 · 강의 이름 · 미션 이름(강의 세 번은 표지 · 이름 · 미션 이름 안)");
   ok(/🎯 가상 강의 마스터하기 \(1\)/.test(h), "미션 고르기에 강의 미션");
+});
+
+t("16 위 머리 짧게(2026-12-27) — 지금 상태 한 칸 · 경고만 보임 · ⚙ 설정 · 기록 · 안내 한 줄 접기(폰은 목록 아래 · 넓은 화면은 위) · 범위 · 명령", () => {
+  const d = DOC({ caps: ["delegate", "itemPause"], paused: true, delegate: { on: false, end: "", made: 1, status: "가상 끝난 상태 글" }, acks: { "c-old": { ok: true, message: "" } } });
+  d.items[0].delegate = { kind: "decide", handoff: "가상 결정", did: "가상 한 일" };
+  const R = rig({ doc: d });
+  R.S.opsCmds = [{ id: "c-old", action: "pause", itemId: "", rev: "", note: "", at: Date.now() - 600000 }, { id: "c-new", action: "delegate", itemId: "", rev: "", note: "", at: Date.now() - 1000 }];
+  const cut = (h) => { const i = [h.indexOf('<section class="ops-mis'), h.indexOf('id="ops-lanes"')].filter(n => n >= 0); return h.slice(0, Math.min.apply(null, i)); };
+  let h = R.V.viewOpsBoard(), top = cut(h), L = h.indexOf('id="ops-list"');
+  ok(/<section class="ops-dg ops-now paused" aria-label="자동 진행 현황">/.test(top) && /⏸ 전체 일시정지<\/b> <span class="small muted">새 일 시작 안 함/.test(top) && /■ 자동 진행 끝/.test(top) && /넘긴 일 1 /.test(top), "지금 상태 한 칸 — 일시정지 · 자동 진행 · 넘긴 일 접기");
+  const nowSec = /<section class="ops-dg ops-now[\s\S]*?<\/section>/.exec(top)[0], nowTxt = nowSec.replace(/<div class="fbody">[\s\S]*?<\/div><\/div>/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  ok(nowTxt.length <= 100 && !/초안 1|멈췄어요|전 시작/.test(nowTxt), "지금 상태 글 100자 안 · 끝난 자동 진행 수 · 까닭 · 시각은 위에 없음 (" + nowTxt.length + ") " + nowTxt);
+  ok(!/⚙ 설정 · 기록 · 안내/.test(top) && !/가상 끝난 상태 글/.test(top) && !/자동 진행으로 한 일/.test(top) && !/⚙ 자동 진행 설정/.test(top), "폰 위 머리엔 설정 · 한 일 · 끝난 상태 글 없음");
+  ok(/맥이 받기를 기다리는 중/.test(top) && !/맥이 접수해 반영했어요/.test(top), "처리 중 명령은 위 · 끝난 명령은 위에 없음");
+  const M = h.indexOf("⚙ 설정 · 기록 · 안내");
+  ok(L > 0 && M > L && h.indexOf("■ 끝났어요") > L && h.indexOf("초안 1") > L && h.indexOf("가상 끝난 상태 글") > L && h.indexOf("자동 진행으로 한 일 1") > L && h.indexOf("맥이 접수해 반영했어요") > L && h.indexOf("⚙ 자동 진행 설정") > L, "폰 — 접기는 목록 아래, 안에 끝난 상태 글 · 한 일 · 끝난 명령 · 설정");
+  ok(/⚙ 설정 · 기록 · 안내 <span class="small muted">켠 일 10 \/ 10 · 한 일 1 · 명령 1 · 안내 2<\/span>/.test(h) && h.indexOf("맥은 바뀐 게 있을 때만") > L, "접힌 머리에 수(안내 = 끝난 상태 글 · 오래된 판 안내) " + (/⚙ 설정 · 기록 · 안내 <span[^>]*>[^<]*/.exec(h) || [""])[0]);
+  R.ctx.matchMedia = () => ({ matches: true, addEventListener() {} });
+  h = R.V.viewOpsBoard(); top = cut(h);
+  ok(/⚙ 설정 · 기록 · 안내/.test(top) && (h.match(/⚙ 설정 · 기록 · 안내/g) || []).length === 1, "넓은 화면 — 접기는 위 머리에 한 번");
+  R.ctx.matchMedia = () => ({ matches: false, addEventListener() {} });
+  R.S.readOnly = true; top = cut(R.V.viewOpsBoard()); R.S.readOnly = false;
+  ok(/<ul class="ops-warns" role="status"><li>이 계정은 보기만 할 수 있어요\.<\/li>/.test(top), "단추가 꺼진 까닭은 접지 않고 위에");
+  const k1 = R.V.opsMisIdx().of["t-a1"].key; R.V.opsAct("opsmis", R.el({ "data-v": k1 })); top = cut(R.V.viewOpsBoard());
+  ok(/🔎 고른 미션 2개만 보는 중/.test(top) && !/미션 「1단계」/.test(/<section class="ops-dg ops-now[\s\S]*?<\/section>/.exec(top)[0]) && /위 단추는 판 전체/.test(top), "고른 범위 · 판 전체 단추 기준을 위에 한 줄로 · 미션 이름은 상태 칸에 다시 안 씀");
+  R.V.opsAct("opsmisclear", R.el({})); R.S.opsF.q = "가 일"; top = cut(R.V.viewOpsBoard()); R.S.opsF.q = "";
+  ok(/🔎 <b>[^<]+<\/b> \d+개만 보는 중/.test(top), "미션 아닌 범위(찾기)는 이름을 위에");
+  /* 실패 · 거절 명령은 오래돼도 숨기지 않음 — 가장 최근 실패는 위(24시간 · 3일이 지나도), 더 오래된 실패는 접기 안 */
+  const d2 = DOC({ caps: ["delegate", "itemPause"], acks: { "c-f1": { ok: false, message: "가상 거절 하나" }, "c-f2": { ok: false, message: "가상 거절 둘" }, "c-ok": { ok: true, message: "" } } });
+  const F = rig({ doc: d2 }), DAY = 24 * 3600000;
+  F.S.opsCmds = [{ id: "c-f1", action: "pause", itemId: "", rev: "", note: "", at: Date.now() - 5 * DAY }, { id: "c-f2", action: "resume", itemId: "", rev: "", note: "", at: Date.now() - 2 * DAY }, { id: "c-ok", action: "pause", itemId: "", rev: "", note: "", at: Date.now() - DAY - 1000 }];
+  const fh = F.V.viewOpsBoard(), ftop = cut(fh), fL = fh.indexOf('id="ops-list"');
+  ok(/가상 거절 둘/.test(ftop) && !/가상 거절 하나/.test(ftop), "가장 최근 실패(이틀 전)는 위에 " + (ftop.match(/<ul class="ops-cmds"[\s\S]*?<\/ul>/) || [""])[0].slice(0, 300));
+  ok(fh.indexOf("가상 거절 하나") > fL, "닷새 전 실패도 접기 안에 남음");
+  /* 고른 미션 요약 — 이름 · 프로젝트 · 풀기만 보이고 수 · 허브 · 자동 진행은 「미션 상세 · 설정」 접기 안, 오류 · 미션 꺼짐은 접지 않음 */
+  const d3 = DOC({ caps: ["delegate", "itemPause", "missionPause"] });
+  d3.items.forEach(x => { x.missionId = ""; x.missionRev = ""; x.mission = ""; });
+  Object.assign(d3.items[0], { missionId: "m-1", missionRev: "mr1", mission: "1단계", missionPaused: true, state: "error" }); Object.assign(d3.items[1], { missionId: "m-1", missionRev: "mr1", mission: "1단계", missionPaused: true });
+  const Q = rig({ doc: d3 }); Q.V.opsAct("opsmis", Q.el({ "data-v": "mid/m-1" }));
+  const qh = Q.V.viewOpsBoard(), mis = /<section class="ops-mis on"[\s\S]*?<\/section>/.exec(qh)[0], vis = mis.replace(/<div class="fbody">[\s\S]*<\/div><\/div><\/div>/, "");
+  ok(/미션 거르기 풀기/.test(vis) && /🎯 미션 「1단계」/.test(vis) && /미션 상세 · 설정/.test(vis) && /data-k="opsMisMore:mid\/m-1"/.test(vis) && !/class="fold[^"]* open"[^>]*><button[^>]*data-k="opsMisMore/.test(mis), "이름 · 프로젝트 · 풀기 · 접힌 상세");
+  ok(!/허브에 적힌|이 미션 전체 \d+개 중|아래 네 칸/.test(vis) && /허브에 적힌|이 미션 업무 판에/.test(mis) && /이 미션 전체 2개 중/.test(mis), "허브 수 · 자동 진행 · 안내는 접기 안 " + vis.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200));
+  ok(/⚠ 오류 <span class="num">1/.test(vis) && /⏸ 미션 자동 진행 꺼짐/.test(vis), "오류 · 미션 꺼짐은 접지 않음");
+  const P = rig({}), ph = P.V.viewOpsBoard();
+  ok(!/class="ops-dg/.test(ph) && /⚙ 설정 · 기록 · 안내/.test(ph), "멈춤 · 자동 진행 · 거르기 없으면 상태 칸 없음 · 접기는 남음");
 });
 
 (async () => {

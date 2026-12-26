@@ -2,7 +2,7 @@
      · 업무 위 거르기 줄에 「미션」 고르기(프로젝트 고르기 옆) — 프로젝트 → 미션 묶음(같은 이름 미션이라도 프로젝트가 다르면 따로).
        미션 · 보관 미션 · 미션 없이 하는 일 · 프로젝트 점검 · 미분류 · 강의 · 독립 일까지 고를 수 있다(빠짐 없음).
      · 미션을 안 골랐을 때 「🎯 미션별로 보기」 줄 — 첫 진입에도 보이게, 급한 미션부터 몇 개를 단추로(누르면 그 미션만).
-     · 미션을 고르면 요약 칸: 진행 · 보류 · 오류 · 내 결정 · 직접 · AI 처리 · 참고 수(이 미션 전체) · 허브 태스크 중 판에 있는 수 · 프로젝트에서 보기.
+     · 미션을 고르면 요약 칸: 이름 · 프로젝트 · 풀기 + 오류 · 미션 꺼짐만 보이고, 수(0 은 뺌 · 이 미션 전체) · 허브 태스크 중 판에 있는 수 · 자동 진행 · 프로젝트에서 보기는 「미션 상세 · 설정」 접기 안(2026-12-27 2차).
        아래 네 칸 · 목록 · 자세히는 그 미션 업무만(칸 개수도 같은 범위). 목록 줄 · 자세히 머리에 미션 이름.
      · 주소 #today/ops/m/<열쇠>(OPSM.key) — 바로 열면 그 미션으로 거른다. 홈 프로젝트 · 미션 자료(snapshot · proj)를 아직 못 받았으면
        거르지 않고 「받는 중」만 적는다(비동기). 받은 뒤 그 미션 업무가 판에 없으면 거르기를 풀고 한 줄로 알린다.
@@ -123,21 +123,32 @@
     return '<section class="ops-mis" id="ops-mis" aria-label="미션별로 보기"><p class="ops-mis-hd"><b>🎯 미션별로 보기</b> <span class="small muted">미션 ' + ms.length + "개" + (ms.length > top.length ? " · 나머지는 「미션」 고르기에서" : "") + " · 누르면 그 미션 업무만</span></p>" +
       '<div class="ops-mis-chips">' + chips + "</div>" + msg + "</section>";
   }
+  /* 고른 미션 요약(2026-12-27) — 보이는 것은 미션 이름 · 프로젝트 · 풀기 + 지금 바로 알아야 할 것(오류 · 미션 자동 진행 꺼짐 · 알림)만.
+     수(0 은 뺌) · 허브 수 · 📒 학습 · 자동 진행(미션 스위치 · 일별) · 범위 안내 · 프로젝트로는 「미션 상세 · 설정」 접기(기본 접힘) — 시선이 곧바로 아래 네 칸으로 */
   function opsMisSummary(e, all, msg) {
     var byId = {}; all.forEach(function (x) { byId[x.id] = x; });
     var its = e.ids.map(function (id) { return byId[id]; }).filter(Boolean), c = OPSM.tally(its, opsMisLane);
     var pill = function (t, n, tone) { return '<span class="ops-pill' + (tone ? " t-" + tone : "") + '">' + esc(t) + ' <span class="num">' + n + "</span></span>"; };
-    var pills = [pill("진행", c.run, c.running ? "run" : ""), pill("보류", c.hold, ""), c.err ? pill("오류", c.err, "warn") : "", pill("내 결정", c.decide, c.decide ? "accent" : ""), pill("직접", c.do, ""), pill("AI 처리", c.ai, c.ai ? "good" : ""), pill("참고", c.ref, ""), typeof opsLearnMisPill === "function" ? opsLearnMisPill(e.ids) : ""].join("");
+    var pills = [c.run ? pill("진행", c.run, c.running ? "run" : "") : "", c.hold ? pill("보류", c.hold, "") : "", c.decide ? pill("내 결정", c.decide, "accent") : "", c.do ? pill("직접", c.do, "") : "", c.ai ? pill("AI 처리", c.ai, "good") : "", c.ref ? pill("참고", c.ref, "") : "", typeof opsLearnMisPill === "function" ? opsLearnMisPill(e.ids) : ""].join("");
     var head = e.kind === "mission" || e.kind === "arch" ? (e.kind === "arch" ? "🗄 보관한 미션 " : "🎯 미션 ") + "「" + esc(e.name) + "」" : esc(e.icon + " " + e.label);
     var proj = e.cat === "proj" || e.cat === "loose" ? e.groupLabel : e.cat === "course" ? e.groupLabel : "";
     var hub = e.cat === "proj" && typeof isRealProj === "function" && isRealProj(e.group) ? ' <a class="small" href="#work/p/' + esc(encodeURIComponent(e.group)) + '">프로젝트에서 미션 보기 →</a>' : "";
     /* 허브 수는 확실할 때만(새 판은 서버 소속과 허브 소속이 맞고 수가 판보다 적지 않을 때 — OPSM.index). 모르면 판 수만 */
     var n = e.kind === "mission" || e.kind === "arch" ? '<p class="small muted">' + (e.total >= its.length && e.total > 0 ? "허브에 적힌 이 미션 태스크 " + e.total + "개 중 업무 판에 " + its.length + "개" + (e.total > its.length ? " — 나머지는 아직 맥이 맡지 않았거나 끝난 일이에요" : "") : "이 미션 업무 판에 " + its.length + "개") + "</p>"
       : e.kind === "none" ? '<p class="small muted">허브 「## 미션」 어디에도 안 적힌 일이에요 — 오류가 아니라 미션 밖에서 하는 일이에요.</p>' : "";
+    /* 접지 않는 경고 — 오류 · 미션째 꺼짐 */
+    var mo = e.mid && S.ops ? OPS.missionOf(S.ops, e.mid) : null, alert = [];
+    if (c.err) alert.push('<span class="ops-pill t-warn">⚠ 오류 <span class="num">' + c.err + "</span></span>");
+    if (mo && mo.paused) alert.push('<span class="ops-pill t-warn">⏸ 미션 자동 진행 꺼짐</span>');
+    var ac = OPS.autoCount(its), nz = [["내 결정", c.decide], ["진행", c.run], ["직접", c.do]].filter(function (p) { return p[1]; }).map(function (p) { return p[0] + " " + p[1]; });   /* 접힌 머리 — 0 은 빼고 셋까지(오류는 위 경고에) */
+    var sum = (nz.join(" · ") || "업무 " + c.all + "개") + " · 켠 일 " + (mo && mo.paused ? 0 : ac.on) + "/" + ac.all;
+    var body = (pills ? '<p class="ops-mis-n" aria-label="' + esc("이 미션 업무 " + c.all + "개 — " + OPSM.tallyText(c)) + '">' + pills + "</p>" : "") + n +
+      (typeof learnMisFold === "function" ? learnMisFold(e.ids, "ops:" + e.key) : "") + opsMisAutoHtml(e, its) +
+      '<p class="small muted">아래 네 칸 · 목록은 이 미션 업무만이에요 — 줄을 누르면 자세히.' + hub + "</p>";
     return '<section class="ops-mis on" id="ops-mis" aria-label="고른 미션 요약"><div class="ops-mis-h"><p class="ops-mis-hd"><b>' + head + "</b>" + (proj ? ' <span class="small muted">' + esc(proj) + "</span>" : "") + "</p>" +
       '<button type="button" class="btn quiet ops-btn" data-act="opsmisclear">미션 거르기 풀기</button></div>' +
-      '<p class="ops-mis-n" aria-label="' + esc("이 미션 업무 " + c.all + "개 — " + OPSM.tallyText(c)) + '">' + pills + "</p>" + n + (typeof learnMisFold === "function" ? learnMisFold(e.ids, "ops:" + e.key) : "") + opsMisAutoHtml(e, its) +
-      '<p class="small muted">아래 네 칸 · 목록은 이 미션 업무만이에요 — 줄을 누르면 자세히.' + hub + "</p>" + msg + "</section>";
+      (alert.length ? '<p class="ops-mis-al" role="status">' + alert.join("") + "</p>" : "") +
+      '<div class="ops-mis-more">' + foldHtml("opsMisMore:" + e.key, '미션 상세 · 설정 <span class="small muted">' + esc(sum) + "</span>", body, { open: false, flat: true }) + "</div>" + msg + "</section>";
   }
   /* 고른 미션의 자동 진행 — 미션 스위치(서버 미션 id 가 있을 때) · 켠 일 수(미션 전체 기준) · 일별 스위치 */
   function opsMisAutoHtml(e, its) {

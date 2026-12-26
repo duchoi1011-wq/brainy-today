@@ -57,6 +57,8 @@ const SEED_NO = JSON.parse(JSON.stringify(BASE_SEED));
 const bit = (id, state, x) => Object.assign({ id, title: "가상 " + id, project: "가상 프로젝트", kind: "task", state, step: "다음 단계 " + id, reason: "", href: "", rev: "r1", summary: "", text: "", updatedAt: NOW - 60000 }, x || {});
 const BOARD = { version: 1, updatedAt: NOW - 30000, paused: false, acks: {}, items: [bit("a-run", "running"), bit("b-rev", "review", { summary: "가상 요약", text: "가상 본문" }), bit("c-rev", "review", { project: "가상 실습" })] };
 const SEED = JSON.parse(JSON.stringify(BASE_SEED)); SEED["ops.abil/main"] = CAT; SEED["ops.board/main"] = BOARD;
+// 가상 업무가 열린 뒤의 전체 태스크 목록으로 오인되지 않게 자료 순서를 고정한다.
+SEED["snapshot/main"].tasksUpdatedAt = new Date(NOW - 86400000).toISOString();
 
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
