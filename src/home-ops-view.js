@@ -53,8 +53,10 @@
   }
   /* 뺀 일 안내 — 주소로 그 일을 열었으면 「닫힌 일」 카드(다시 할 일이 아님 · 상태와 완료 기준 · 집행 기록은 따로), 아니면 한 줄 */
   function opsClosedNote(B) {
-    var C = (B && B.closed) || []; if (!C.length) return "";
-    var id = opsHashId(), c = id ? C.filter(function (x) { return x.id === id; })[0] : null;
+    var C = (B && B.closed) || [], id = opsHashId(), c = id ? C.filter(function (x) { return x.id === id; })[0] : null;
+    /* 맥 판이 이미 뺀 일의 옛 주소(보고 · 알림 링크) — 빈 목록만 두지 않고 왜 없는지 한 줄(앱 규칙 27) */
+    if (id && !c && !OPS.itemOf(B, id)) return '<section class="card ops-closed" role="status"><p><b>이 주소의 일은 지금 업무 판에 없어요.</b></p><p class="small">볼트에서 끝냈거나(완료 · 보류) 이름이 바뀌어 맥 판에서 빠졌어요 — 다시 할 일이 아니에요. 진행 기록은 그 일의 앱 · 프로젝트 탭에서 봐요.</p><p><a class="btn quiet" href="#today/ops">업무 목록으로</a></p></section>';
+    if (!C.length) return "";
     if (c) {
       var t = c.t, crit = t && t.total ? " 완료 기준은 " + (t.done || 0) + "/" + t.total + " 체크예요." : "";
       var why = c.st === "끝남" ? "열린 일 목록에서 빠진 일이에요(완료 · 보관 · 취소)." : "볼트 태스크 상태가 「" + c.st + "」예요.";
