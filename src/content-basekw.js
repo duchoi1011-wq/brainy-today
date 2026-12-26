@@ -53,6 +53,9 @@ function baseAct(name, el){
   if(name === "basekwreset"){ if(!confirm("기준 키워드를 잘 나온 키워드 기본으로 되돌릴까요? 직접 넣은 것과 뺀 것이 지워져요.")) return true; setS({ baseKw: {} }); return true }
   if(name === "topicsave"){ var t = document.getElementById("base-topic"), v = ((t && t.value) || "").replace(/\s+/g, " ").trim().slice(0, 80); ui.topicDraft = null; setS({ topic: v }); return true }
   if(name === "topicclear"){ ui.topicDraft = null; setS({ topic: "" }); return true }
+  var gk = (el && el.dataset.key) || "", sk = /^script:/.test(gk) ? gk.slice(7) : "";   /* 대본은 서버 최신 설정에 gone 한 칸만 (dfGoneSafe) */
+  if(sk && name === "gone"){ dfGoneSafe(cur, sk, true, el.dataset.label, "", !!dfConf()[sk]); return true }
+  if(sk && name === "ungone"){ dfGoneSafe(cur, sk, false, "", goneMap()[gk]); return true }
   if(name === "gone"){ goneSet(el.dataset.key, true, el.dataset.label); return true }
   if(name === "ungone"){ goneSet(el.dataset.key, false); return true }
   if(name === "undo"){ var u = ui.undo;   /* 지운 브랜드에서만 — 브랜드를 바꾼 뒤 같은 열쇠(W… 번호)를 다른 브랜드에서 되살리지 않게 (2026-12-24 검수) */

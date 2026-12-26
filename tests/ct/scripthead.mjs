@@ -244,7 +244,7 @@ for (const [w, h] of [[320, 568], [390, 844], [1280, 900]]) {
   await test(`${w}x${h} 위 단추 — 제목보다 위 · 첫 화면 안 · 한 줄 · 44 이상 · 안 가림 · 고르기 목록이 눌림`, async () => {
     await open("/content-plan/index.html?b=t1#script", { w, seed: CT3 });
     await viewport(w, h); await waitFor(ready3, 10000, "대본 카드"); await sleep(400);
-    const g = await ev(`(() => { const r = e => e.getBoundingClientRect(), hit = b => { const q = r(b), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!t && (b === t || b.contains(t)) };
+    const g = await ev(`(() => { const r = e => e.getBoundingClientRect(), hit = b => { const q = r(b), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return q.top >= 0 && q.bottom <= innerHeight && !!t && (b === t || b.contains(t)) };
       const bs = [...document.querySelectorAll('.sc-do .btn')], h3 = document.querySelector('.sc-card h3');
       return { t: bs.map(b => b.textContent), hs: bs.map(b => r(b).height), tops: new Set(bs.map(b => Math.round(r(b).top))).size, hit: bs.map(hit), above: bs.every(b => r(b).bottom <= r(h3).top), clip: bs.some(b => b.scrollWidth > b.clientWidth + 1),
         pick: hit(document.getElementById('sc-pick')), dlg: !!document.getElementById('sc-dlg'), sw: document.documentElement.scrollWidth, W: document.documentElement.clientWidth }; })()`);
@@ -291,6 +291,59 @@ await test("위 단추 — 빠르게 두 번 눌러도 한 편만 · 지우기�
   ok((await cnt()) === "2/3" || (await cnt()) === "1/3", "되돌리기 " + (await cnt()));
   await sleep(700); await doClick("confirm"); await doClick("confirm"); await sleep(400);
   ok(Object.keys((await srv("ct.set/t1")).confirm).length === 2, "두 번 눌러 두 편이 컨펌됨");
+  noErrors();
+});
+const LS = (k, v) => ev(`localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)})`);
+await test("저장 — 컨펌 · 보관 · 지우기 · 다른 설정을 느린 서버에서 연달아 눌러도 모두 남음 · 서버에만 있던 값도 그대로", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3 });
+  await waitFor(ready3, 10000, "대본 카드"); await sleep(300);
+  await LS("__latp", JSON.stringify({ "ct.set/": 500 }));
+  await ev(`scConfirm("t1", "P12", true, "가"); scArchSet("t1", "K3", true, "나"); setS({ topic: "꾸민 주제" }); dfGoneSafe("t1", "W20261221-1", true, "다"); true`);
+  await waitFor(`!DF_N.t1 && !(SAVING.t1 || {}).busy && !DF_AFTER.t1`, 12000, "저장 끝"); await sleep(200);
+  const d = await srv("ct.set/t1");
+  ok(d.confirm.P12 && d.confirm.P99 && d.scArch.K3 && d.topic === "꾸민 주제" && d.gone["script:W20261221-1"], "사라진 값: " + JSON.stringify(d));
+  await ev(`setS({ topic: "둘째" }); scArchSet("t1", "P12", true, "가"); true`);
+  await waitFor(`!DF_N.t1 && !(SAVING.t1 || {}).busy && !DF_AFTER.t1`, 12000, "저장 끝 2"); await sleep(200);
+  const e = await srv("ct.set/t1"); ok(e.topic === "둘째" && e.scArch.P12 && e.scArch.K3 && e.confirm.P12, "통째 저장 뒤 보관: " + JSON.stringify(e));
+  noErrors();
+});
+await test("저장 실패 · 설정 도착 전 · 지난 기록 — 컨펌 · 지우기를 됐다고 하지 않고 서버도 그대로", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3 });
+  await waitFor(ready3, 10000, "대본 카드"); await sleep(300);
+  const before = JSON.stringify(await srv("ct.set/t1"));
+  await LS("__fail", JSON.stringify({ update: "ct.set/", upsert: "ct.set/" }));
+  for (const a of ["confirm", "gone"]) { await doClick(a); await waitFor(`/못했어요/.test((document.getElementById('toast') || {}).textContent)`, 5000, a + " 실패 알림"); ok((await cards()).join() === "P12", a + " 실패인데 화면에서 빠짐"); await ev(`document.getElementById('toast').textContent = ""`); await sleep(500); }
+  ok(JSON.stringify(await srv("ct.set/t1")) === before, "실패인데 서버가 바뀜");
+  await LS("__fail", "{}"); await ev(`PAST = { brand: "t1" }; scConfirm("t1", "P12", true, "가"); true`); await sleep(400);
+  ok(JSON.stringify(await srv("ct.set/t1")) === before, "지난 기록을 보며 컨펌됨"); await ev(`PAST = null; true`);
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3, local: { __setDelay: 1500 } });
+  await waitFor(`typeof RAW !== "undefined" && RAW.t1 && !SETS_LIVE && document.querySelector('.sc-do')`, 10000, "설정 도착 전"); await doClick("confirm");
+  await waitFor(`SETS_LIVE`, 8000, "설정 도착"); await sleep(500);
+  ok((await srv("ct.set/t1")).confirm.P99, "설정 도착 전 컨펌이 앞 컨펌을 지움");
+  noErrors();
+});
+await test("지우기 되돌리기 — 다른 기기가 나중에 다시 지운 기록은 안 건드림 · 컨펌한 편도 지우고 되돌림 · 보관한 편에 영상 단추 없음", async () => {
+  await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3 });
+  await waitFor(ready3, 10000, "대본 카드"); await sleep(300);
+  await doClick("gone"); await waitFor(`document.querySelector('.undo-toast')`, 4000, "지우기 알림");
+  await ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t1"].data)); d.gone["script:P12"] = "2099-01-01T00:00:00Z"; window.__fakeRemoteSet("ct.set/t1", d); })()`); await sleep(200);
+  await ev(`document.querySelector('.undo-toast [data-act=undo]').click()`); await sleep(500);
+  ok((await srv("ct.set/t1")).gone["script:P12"] === "2099-01-01T00:00:00Z", "나중 지우기 기록이 사라짐");
+  await clickAct("sctab", "post"); await sleep(500); await doClick("gone"); await sleep(400);
+  ok((await srv("ct.set/t1")).gone["script:P99"], "컨펌한 편이 안 지워짐");
+  await clickAct("sctab", "pre"); await sleep(500); await doClick("scarch"); await sleep(400); await clickAct("sctab", "arch"); await sleep(200);
+  ok(!(await ev(`!!document.querySelector('.sc-card [data-act=watchgo]')`)), "보관한 편에 레퍼런스 단추");
+  noErrors();
+});
+for (const h of [568, 844]) await test(`폰 높이 ${h} — 한 편일 때도 위 단추 전체가 첫 화면 · 컨펌 알림이 다음 단추를 안 가림 · 알림 단추 44`, async () => {
+  const w = h === 568 ? 320 : 390, whole = `[...document.querySelectorAll('.sc-do .btn')].every(b => b.getBoundingClientRect().bottom <= innerHeight && b.getBoundingClientRect().top >= 0)`;
+  await open("/content-plan/index.html?b=t1#script", { w, seed: CT1 }); await viewport(w, h); await waitFor(ready3, 10000, "카드"); await sleep(400);
+  ok(await ev(whole), "한 편: 단추가 잘림 " + (await ev(`document.querySelector('.sc-do .btn').getBoundingClientRect().bottom`)));
+  await open("/content-plan/index.html?b=t1#script", { w, seed: CT3 }); await viewport(w, h); await waitFor(ready3, 10000, "카드"); await sleep(400);
+  await doClick("confirm"); await waitFor(`document.querySelector('#toast.on')`, 4000, "컨펌 알림"); await sleep(400);
+  ok(await ev(whole + ` && document.querySelector('.sc-do').getBoundingClientRect().bottom - 13 <= document.getElementById('toast').getBoundingClientRect().top`), "컨펌 알림이 단추를 가림");
+  await doClick("scarch"); await waitFor(`document.querySelector('.undo-toast')`, 4000, "보관 알림");
+  ok(await ev(`[...document.querySelectorAll('.undo-toast button')].every(b => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().width >= 44)`), "알림 단추 44 미만");
   noErrors();
 });
 await test("고르기 목록이 열린 동안 맥 자료가 와도 다시 그리지 않음 · 고르면 바로 풀림", async () => {

@@ -215,8 +215,8 @@ var SC_TABS = { pre: "⏳ 컨펌 전", post: "✅ 컨펌 후", arch: "📦 보�
 var SC_ABUSY = {}, SC_DO_AT = 0;   /* SC_DO_AT — 위 단추를 누른 때. 누르면 같은 자리에 다음 편 단추가 와서, 빠르게 두 번 누르면 다음 편까지 처리되는 것을 막는다 */
 function scDoOk(){ if(Date.now() - SC_DO_AT < 450) return false; SC_DO_AT = Date.now(); return true }
 function scDoAlign(){   /* 위 단추로 처리한 뒤 — 되돌리기 알림이 다음 편의 단추를 가리면 카드를 고르기 줄(없으면 머리말) 바로 밑으로 올린다 */
-  var bar = document.querySelector("#view .sc-do"), u = document.querySelector("#view .undo-toast"), nv = document.querySelector("#view .sc-nav"); if(!bar || !u) return;
-  if(bar.getBoundingClientRect().bottom > u.getBoundingClientRect().top - 8) window.scrollBy(0, bar.closest(".sc-card").getBoundingClientRect().top - (scNavTop() + (nv ? nv.offsetHeight : 0) + 8));
+  var bar = document.querySelector("#view .sc-do"), us = [document.querySelector("#view .undo-toast"), document.querySelector("#toast.on")].filter(Boolean), nv = document.querySelector("#view .sc-nav"); if(!bar || !us.length) return;
+  if(bar.getBoundingClientRect().bottom > Math.min.apply(null, us.map(function(u){ return u.getBoundingClientRect().top })) - 28) window.scrollBy(0, bar.closest(".sc-card").getBoundingClientRect().top - (scNavTop() + (nv ? nv.offsetHeight : 0) + 8));
 }
 function scArchSet(b, key, on, label, at){   /* 서버 최신 ct.set 을 읽고 scArch 한 칸만 (content-drafts.js dfPatch) */
   var tag = b + "|" + key, uk = "arch:" + key, stamp = new Date().toISOString();
@@ -231,8 +231,19 @@ function scArchSet(b, key, on, label, at){   /* 서버 최신 ct.set 을 읽고 
     delete SC_ABUSY[tag]; SC_DO_AT = Date.now();
     if(on){ ui.undo = { b: b, key: uk, id: key, label: label || "", at: stamp, arch: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === uk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
     else { if(ui.undo && ui.undo.key === uk && ui.undo.b === b) ui.undo = null; toast("보관에서 꺼냈어요" + (label ? " — 「" + String(label).slice(0, 24) + "」" : "")) }
-    render(); if(on) scDoAlign(); return true;
+    renderSoft(); if(on) scDoAlign(); return true;
   }, function(err){ delete SC_ABUSY[tag]; render(); toast(dfErr(err, on ? "보관하지 못했어요" : "꺼내지 못했어요")); return false });
+}
+function scConfirm(b, key, on, label){   /* ✅ 컨펌 · 취소 — 서버 최신 ct.set 의 confirm 한 칸만 → 맥이 설정.json 으로 → 편집 믹서 촬영실이 이것만 보여 줌. 저장된 뒤에만 됐다고 말한다 */
+  var tag = b + "|ok:" + key; if(SC_ABUSY[tag]) return; SC_ABUSY[tag] = 1;
+  dfPatch(function(d){
+    var c = Object.assign({}, d.confirm || {});
+    if(on){ if((d.gone || {})["script:" + key]) return "그사이 다른 곳에서 지운 대본이라 컨펌하지 않았어요 (바뀐 것 없음)"; c[key] = { at: new Date().toISOString(), title: label || "" } } else delete c[key];
+    d.confirm = c;
+  }, b).then(function(){
+    delete SC_ABUSY[tag]; SC_DO_AT = Date.now(); renderSoft();
+    toast(on ? "컨펌했어요 — 촬영실에 떠요 · 「✅ 컨펌 후」 탭으로 옮겼어요" : "컨펌을 취소했어요 — 「⏳ 컨펌 전」 탭으로 옮겼어요"); scDoAlign();
+  }, function(err){ delete SC_ABUSY[tag]; render(); toast(dfErr(err, on ? "컨펌하지 못했어요" : "컨펌을 취소하지 못했어요")) });
 }
 function scShown(sc, t){   /* 이 탭(pre 컨펌 전 · post 컨펌 후 · arch 보관)에 보일 대본 — 원래 items 자리(i)를 그대로 가져가 복사 칸 id(sc-i)가 안 바뀐다 */
   var seen = {}, out = [];
@@ -347,7 +358,7 @@ function viewScript(){
       (x.todo ? "<details><summary>아직 정해야 할 것</summary><div style=\"margin-top:6px\">" + scriptFmt(x.todo) + "</div></details>" : "") +
       "<div class=\"acts\">" + (conf[sid(x)] ? "<span class=\"tag ok\">✅ 컨펌 " + esc(String(conf[sid(x)].at || "").slice(5, 10).replace("-", "/")) + (unlinked ? " — 촬영실 채널 연결 없음" : " — 촬영실에 떠요") + "</span>" : t !== "arch" ? okBtn(unlinked ? "✅ 컨펌" : "✅ 컨펌 — 촬영실로") : "") +
       (x.script ? "<button class=\"btn sm\" data-copy=\"sc-" + i + "\">대본 복사</button>" : "") +
-      "<button class=\"btn sm\" data-act=\"watchgo\" data-mode=\"s\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 맞는 레퍼런스 영상 · 장면별 자료\">🎬 레퍼런스 영상 보기</button>" +   /* 🎬 (content-watch.js) */
+      (t === "arch" ? "" : "<button class=\"btn sm\" data-act=\"watchgo\" data-mode=\"s\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 맞는 레퍼런스 영상 · 장면별 자료\">🎬 레퍼런스 영상 보기</button>") +   /* 🎬 (content-watch.js) */
       (window.SCRIPT_WHY && (function(pg){ return pg.topic.length || pg.mix.length })(SCRIPT_WHY.pagesOf(x.why)) ? "<button class=\"btn sm\" data-act=\"scgo\" data-to=\"refpage\" data-key=\"" + esc(sid(x)) + "\" title=\"이 대본에 쓴 주제 레퍼런스와 내 촬영방식을 합친 장면\">📌 참고 페이지에서 보기</button>" : "") + (x.card ? "<span class=\"lead\" style=\"margin:0\">카드 · " + esc(String(x.card).split("/").pop().replace(/\.md$/, "")) + "</span>" : "") + "</div></section>";
   });
   h += extra + fold;

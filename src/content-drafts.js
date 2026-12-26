@@ -35,7 +35,17 @@ function dfShown(x){   /* 원본에 적는 중이면 고친 글을 겹쳐 보인
 }
 function dfDay(s){ return dfStr(s).slice(5, 10).replace("-", "/") }
 /* 서버 ct.set/<지금 브랜드> 를 읽고 fn(data) 로 한 칸만 바꿔 쓴다 — fn 이 글을 돌려주면 쓰지 않고 그 이유로 실패. 그사이 다른 곳이 바꿨으면 두 번까지 다시 */
+/* 브랜드마다 한 줄로(DF_Q) — 앞 저장이 서버에 닿은 뒤 다음을 읽는다. 통째 저장(saveSet)과도 겹치지 않게 서로 기다린다 (2026-12-26 Codex 검수: 컨펌 뒤 바로 보관하면 앞 것이 사라짐) */
+var DF_Q = {}, DF_N = {}, DF_AFTER = {};
 function dfPatch(fn, b){
+  var id = b || cur, run = function(){ return dfIdle(id).then(function(){ return dfPatch1(fn, id) }) };
+  DF_N[id] = (DF_N[id] || 0) + 1;
+  var p = (DF_Q[id] || Promise.resolve()).then(run, run), end = function(){ if(!--DF_N[id] && DF_AFTER[id]){ delete DF_AFTER[id]; saveSet(id) } };
+  DF_Q[id] = p; p.then(end, end);
+  return p;
+}
+function dfIdle(id){ return new Promise(function(ok){ (function w(){ if(!(SAVING[id] || {}).busy) return ok(); setTimeout(w, 40) })() }) }
+function dfPatch1(fn, b){
   var R = window.BRAINY, id = b || cur, tries = 0;
   if(!id || !DB || !SETS_LIVE || !R || !R.read || !R.put) return Promise.reject({ message: "아직 서버 설정을 못 읽어서 저장하지 않았어요 — 잠시 뒤 다시 눌러 주세요 (바뀐 것 없음)" });
   if(typeof PAST !== "undefined" && PAST && PAST.brand === id) return Promise.reject({ message: typeof PAST_BLOCK === "string" ? PAST_BLOCK : "지난 기록을 보는 중이에요" });
@@ -45,7 +55,9 @@ function dfPatch(fn, b){
       if(why) throw { code: "refused", message: why };
       next.updatedAt = new Date().toISOString();
       return R.put("ct.set/" + id, next, r.at).then(function(){ return next });
-    }).then(function(next){ SETS[id] = next; if((SAVING[id] || {}).busy) saveSet(id); return next },
+    }).then(function(next){
+        SETS[id] = Object.assign({}, next, DF_AFTER[id] || {});   /* 그사이 이 화면에서 바꾼 다른 설정(DF_AFTER)은 얹어 두고, 줄이 끝나면 saveSet 이 보낸다 */
+        return next },
       function(e){ if(e && e.code === "conflict" && ++tries < 3) return go(); throw e });
   })();
 }
@@ -205,14 +217,14 @@ function dfFullRO(x){   /* 컨펌 후 전문 — 읽기만 */
 function dfGone(){ var g = goneListHtml("script", dfAll(), scKey, function(x){ return x.title }, "dfungone"); return g ? "<section class=\"card\">" + g + "</section>" : "" }
 /* 지우기 · 되돌리기 — 서버 최신 ct.set/<b> 의 gone 한 칸만. on 이면 지움(그사이 컨펌이면 안 지움), 아니면 되돌림(at 이 있으면 그때 지운 것일 때만) */
 var DF_GBUSY = {};
-function dfGoneSafe(b, key, on, label, at){
+function dfGoneSafe(b, key, on, label, at, okConf){   /* okConf — 대본 칸 「컨펌 후」 탭에서 컨펌한 편을 알고 지울 때 */
   var gk = "script:" + key, tag = b + "|" + gk, stamp = new Date().toISOString();
   if(DF_GBUSY[tag]) return Promise.resolve(false);
   DF_GBUSY[tag] = 1;
   return dfPatch(function(d){
     var g = Object.assign({}, d.gone || {});
     if(on){
-      if((d.confirm || {})[key]) return "그사이 다른 곳에서 컨펌된 대본이라 지우지 않았어요 (바뀐 것 없음)";
+      if(!okConf && (d.confirm || {})[key]) return "그사이 다른 곳에서 컨펌된 대본이라 지우지 않았어요 (바뀐 것 없음)";
       if(g[gk]) return "이미 지운 대본이에요 (바뀐 것 없음)";
       g[gk] = stamp;
     } else {
@@ -225,7 +237,7 @@ function dfGoneSafe(b, key, on, label, at){
     delete DF_GBUSY[tag];
     if(on){ ui.undo = { b: b, key: gk, label: label || "", at: stamp, safe: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === gk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
     else { if(ui.undo && ui.undo.key === gk && ui.undo.b === b) ui.undo = null; toast("되돌렸어요" + (label ? " — 「" + dfStr(label).slice(0, 24) + "」" : "")) }
-    render(); return true;
+    SC_DO_AT = Date.now(); renderSoft(); if(on && typeof scDoAlign === "function") scDoAlign(); return true;
   }, function(err){ delete DF_GBUSY[tag]; render(); toast(dfErr(err, on ? "지우지 못했어요" : "되돌리지 못했어요")); return false });
 }
 /* ── 누르기 ── */
