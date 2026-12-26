@@ -3486,6 +3486,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var ed = S.tab === "notes" && S.noteView === "cal" ? calCur() : null;
     if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; S.autoErr = {}; EDIT_DAY = ed; fid = null; if (S.mealPic && S.mealPic.dk !== dayKey()) S.mealPic = null; }
     cfFromHash();
+    opsSync();   /* 업무 판을 태스크 지금 상태와 맞춤(home-ops-view.js) — 아래 화면 · 주소가 모두 같은 판을 본다 */
     opsFromHash();
     var v = S.tab === "notes" ? viewNotes() : S.tab === "work" ? viewWork() : S.tab === "body" ? viewBody() : S.tab === "wiki" ? viewWiki() : viewToday();
     var pwOn = S.tab === "work" && pwSub() != null;   /* 탭 안 작업실 — 틀이 아래를 다 쓰므로 앱 모음 · 꼬리 글은 뺀다(home-pwdock.js) */

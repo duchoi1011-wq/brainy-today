@@ -25,7 +25,45 @@
   S.opsF = (function () { var f = lsGet("brainy-ops-f", null) || {}; return { st: OPS.GROUPS.some(function (g) { return g.id === f.st; }) ? f.st : "all", proj: typeof f.proj === "string" ? f.proj : "*", q: "" }; })();
   S.opsDraft = (function () { var d = lsGet("brainy-ops-draft", null); return d && typeof d === "object" ? d : {}; })();
   function opsBase() { return location.href; }
-  function opsSetBoard(raw) { S.ops = OPS.norm(raw, opsBase()); }
+  function opsSetBoard(raw) { S.opsRaw = OPS.norm(raw, opsBase()); opsSync(); }
+  /* 볼트에서 이미 끝낸 일은 업무 판에서 뺀다 (2026-12-27 동욱 「브레이니홈과 광고실습에 나온 내용들이 다른지 … 다 통일성과 동기화」 — G2 를 광고 실습에서 완료했는데
+     홈은 12/25 「보류 · 준비만 함 · 직접 할 일」). 맥 판은 다음 확인(1~2분 · ops_runner task_closed)에 빼지만, 그 사이나 맥이 멈춘 동안에도 「다시 하라」는 안내가 남지 않게.
+     상태 셈은 홈 태스크 목록과 같은 stLive(다른 앱 반영 대기 › 작업실 문서 › 목록). 목록 어디에도 없으면 열린 일 목록(snapshot)이 판보다 새로 올라왔을 때만 끝난 것으로 본다.
+     S.ops 를 쓰는 모든 곳(첫 화면 줄 · 탭 배지 · 목록 · 미션 · 대화)이 같은 판을 보게 render 앞에서 한 번(입력이 같으면 같은 판 그대로) */
+  var opsCloseMemo = { k: null, v: null };
+  function opsClosedOf(x, B, by) {
+    if (x.kind !== "task") return null;
+    var key = tkey(x.title), t = by[key] || null, s = t ? stLive(t) : "";
+    if (!t) { var w = twLive({ key: key }); if (w && w.st) s = stNorm(w.st); }
+    if (s === "done" || s === "hold") return { id: x.id, title: x.title, st: s === "done" ? "완료" : "보류", href: x.href, t: t };
+    var M = S.main, at = M ? Date.parse(M.tasksUpdatedAt || "") || 0 : 0;
+    if (!t && !s && x.title.length < 115 && M && Array.isArray(M.tasks) && M.tasks.length && at > B.updatedAt) return { id: x.id, title: x.title, st: "끝남", href: x.href, t: null };
+    return null;
+  }
+  function opsSync() {
+    var raw = S.opsRaw;
+    if (!raw || !raw.ok) { S.ops = raw || null; return; }
+    var all = tasksAll(), k = [raw, all, S.tw, S.twV || 0, S.pw, S.main];
+    if (opsCloseMemo.k && k.every(function (v, i) { return v === opsCloseMemo.k[i]; })) { S.ops = opsCloseMemo.v; return; }
+    var by = {}, closed = [];
+    all.forEach(function (t) { by[t.key] = t; });
+    var items = raw.items.filter(function (x) { var c = opsClosedOf(x, raw, by); if (c) closed.push(c); return !c; });
+    var v = closed.length ? Object.assign({}, raw, { items: items, closed: closed }) : raw;
+    opsCloseMemo = { k: k, v: v }; S.ops = v;
+  }
+  /* 뺀 일 안내 — 주소로 그 일을 열었으면 「닫힌 일」 카드(다시 할 일이 아님 · 상태와 완료 기준 · 집행 기록은 따로), 아니면 한 줄 */
+  function opsClosedNote(B) {
+    var C = (B && B.closed) || []; if (!C.length) return "";
+    var id = opsHashId(), c = id ? C.filter(function (x) { return x.id === id; })[0] : null;
+    if (c) {
+      var t = c.t, crit = t && t.total ? " 완료 기준은 " + (t.done || 0) + "/" + t.total + " 체크예요." : "";
+      var why = c.st === "끝남" ? "열린 일 목록에서 빠진 일이에요(완료 · 보관 · 취소)." : "볼트 태스크 상태가 「" + c.st + "」예요.";
+      return '<section class="card ops-closed" role="status"><p><b>「' + esc(c.title) + '」는 이미 닫힌 일이에요.</b></p><p class="small">' + esc(why) + " 다시 할 일이 아니어서 업무 목록에서 뺐어요." +
+        (c.st === "완료" ? " 완료는 동욱이 정한 상태이고," + esc(crit || "") + " 실제 집행 · 체크 기록은 그 앱에서 따로 봐요." : esc(crit)) + "</p>" +
+        (c.href ? '<p><a class="btn" href="' + esc(c.href) + '">↗ 그 앱에서 기록 보기</a> <a class="btn quiet" href="#today/ops">업무 목록으로</a></p>' : '<p><a class="btn quiet" href="#today/ops">업무 목록으로</a></p>') + "</section>";
+    }
+    return '<p class="small muted ops-closed" role="status">볼트에서 끝낸 일 ' + C.length + "개(" + esc(C.slice(0, 2).map(function (x) { return x.title; }).join(" · ") + (C.length > 2 ? " …" : "")) + ")는 목록에서 뺐어요 — 맥 판도 다음 확인 때 정리해요.</p>";
+  }
   function opsIsActive() { return S.tab === "today" && tdCur() === "ops"; }
   function opsStore() { return window.BRAINY && window.BRAINY.put && window.BRAINY.read ? window.BRAINY : null; }   /* 서버 먼저 읽기 · 새 문서 넣기(shim.js) */
   function opsCanWrite() { return !!S.db && !S.readOnly && !!opsStore() && S.opsRead && S.opsCmdRead && !!(S.ops && S.ops.ok); }
@@ -93,6 +131,7 @@
     h += opsTop();
     var B = S.ops;
     if (!B || !B.ok) return h + opsEmpty() + "</div>";
+    h += opsClosedNote(B);
     var now = Date.now(), all = OPS.sort(B.items), F = S.opsF;
     if (!all.length) return h + '<section class="card ops-empty"><p><b>지금 업무 판에 올라온 일이 없어요.</b></p><p class="small muted">맥 실행기가 일을 받으면 여기 자동으로 떠요. 마지막 판 ' + esc(OPS.ago(now - B.updatedAt) || "-") + ".</p></section></div>";
     /* 네 칸(내 결정 · 직접 할 일 · AI가 처리한 일 · 참고자료 — home-ops-lane.js OPSL) — 칸 개수는 지금 고른 프로젝트 · 찾는 말 기준(앱 규칙 25) */

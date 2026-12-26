@@ -33,7 +33,7 @@
   /* 기억은 재료 자체로 — 개수만 보면 같은 수에서 이름이 바뀐 프로젝트 · 태스크를 놓친다(2026-12-20 재검수). 스냅숏이 오면 S.main · S.proj 가 새 것으로 바뀐다 */
   var tasksMemo = { refs: null, list: [] };
   function tasksAll() {
-    var refs = [S.main, S.proj, projMain(), l3D(), soloKey()];
+    var refs = [S.main, S.proj, projMain(), l3D(), soloKey(), S.pw];
     if (tasksMemo.refs && refs.every(function (x, i) { return x === tasksMemo.refs[i]; })) return tasksMemo.list;
     var by = {}, order = [];
     function put(o) {
@@ -43,7 +43,7 @@
       Object.keys(o).forEach(function (f) { if (f === "st" || f === "status" || f === "at") return; if ((cur[f] == null || cur[f] === "" || cur[f] === 0) && o[f] != null && o[f] !== "") cur[f] = o[f]; });
       /* 상태는 더 새로 올라온 쪽 — 밤 점검 목록(snapshot)은 아침 6시 사본이라 그 뒤 맥이 올린 프로젝트 문서의 보류 · 진행이 덮이지 않게(2026-12-18 검수 ①).
          「끝난 태스크」는 시각과 상관없이 끝 */
-      if (o.st === "done" || (o.at && o.at > (cur.at || 0))) { cur.st = o.st; cur.status = o.status; cur.at = o.at; }
+      if ((o.st === "done" && !o.timed) || (o.at && o.at > (cur.at || 0))) { cur.st = o.st; cur.status = o.status; cur.at = o.at; if (o.st === "done" && o.doneAt) cur.doneAt = o.doneAt; }
     }
     var mainAt = S.main ? (Date.parse(S.main.tasksUpdatedAt || S.main.generatedAt || "") || 0) : 0;
     ((S.main && S.main.tasks) || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", at: mainAt, due: t.due || "", done: +t.done || 0, total: +t.total || 0, next: t.next || "", raw: t.project || "" }); });
@@ -51,6 +51,15 @@
       var P = S.proj[id] || {}, pAt = L3.stamp(P.exportedAt, Date.now());   /* 맥은 「12/20 13:45」 — Date.parse 는 2001년으로 읽는다 */
       (P.tasks || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", at: pAt, due: t.due || "", raw: P.name || "", est: t.estimate || "", worker: t.worker || "" }); });
       (P.done || []).forEach(function (d) { put({ title: d.title, st: "done", status: "끝", at: pAt, doneAt: d.done || "", raw: P.name || "" }); });
+    });
+    /* 작업실 문서(pw.data/main — 맥 pw_app 이 볼트 32_태스크 + 14일 안 보관을 올림)에만 있는 일도 — 광고 · 강의 실습에서 끝낸 과가 「끝」 · 프로젝트에 빠지지 않게
+       (2026-12-27 동욱 「브레이니홈과 광고실습에 나온 내용들이 … 다 통일성과 동기화」 — G2 · C2 가 목록에 없었음). 다른 재료와 같은 put 규칙이되,
+       끝은 「더 새로 올라온 쪽」일 때만(timed) — 늦게 받은 작업실 사본이 다시 연 일을 끝으로 되돌리지 않게. 완료 기준 수는 본 기준만(하위 칸 빼고) */
+    var pwAt = S.pw ? Date.parse(S.pw.at || "") || 0 : 0;
+    if (S.pw) Object.keys(S.pw.by).forEach(function (k) {
+      var x = S.pw.by[k], C = (x.crit || []).filter(function (c) { return c && !c.sub; }), st = stNorm(x.status);
+      put({ title: x.name, st: st, status: x.status || "", at: pwAt, timed: true, due: x.due || "", done: C.filter(function (c) { return c.done; }).length, total: C.length,
+        raw: x.project || "", est: x.estimate || "", worker: x.worker || "", doneAt: st === "done" ? x.done || "" : "" });
     });
     var list = order.map(function (k) {
       var t = by[k], p = projOf(t.raw);
