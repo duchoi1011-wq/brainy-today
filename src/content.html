@@ -372,13 +372,16 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
 /* 대본 카드 맨 위 — 컨펌 · 보관 · 지우기 */
 .sc-do{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line)}.sc-do .btn{flex:1 1 auto;min-width:0;min-height:44px;padding-inline:8px;white-space:nowrap}.sc-do .primary{flex-grow:2}
 /* 짧은 화면에서 하단 다음 단계가 대본 선택 단추를 가리지 않게 한다. */
-@media(max-height:820px){
+/* 폰은 900 까지 · 아주 좁히기는 730 까지 — 「맥이 끝낸 일」 줄이 있으면 카드 맨 위 컨펌 · 보관 · 지우기가 아래 「다음」 줄에 덮였다 (2026-12-27) */
+@media(max-height:820px),(max-height:900px) and (max-width:700px){
   #view:has(>.sc-tabs){gap:6px;padding-top:6px}
   #view:has(>.sc-tabs)>:is(.subnav,.runs,.prbar,.sc-tabs,.sc-nav){margin-block:0}
   #view:has(>.sc-tabs)>.prbar:not([open]){padding-block:0}
 }
 @media(max-height:690px){
   .sc-tabs~.nbar{position:static}
+}
+@media(max-height:690px),(max-height:730px) and (max-width:700px){
   #view:has(>.sc-tabs){gap:3px;padding-top:2px}#view:has(>.sc-tabs)>.sc-nav{padding:2px 0}#view:has(>.sc-tabs)>.prbar{min-height:0;padding-block:0}#view:has(>.sc-tabs)>.sc-card{margin-top:0;padding-top:8px}
 }
 /* 재생기 — data-mode: in(그 자리 위 · 문서 좌표) · big(크게) · full(전체 화면) · mini(작은 창 · 끌어 옮기기) */

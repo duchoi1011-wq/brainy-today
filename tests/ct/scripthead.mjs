@@ -88,7 +88,8 @@ const srv = p => ev(`(window.__fakeDocs()[${JSON.stringify(p)}] || {}).data || n
 const results = [];
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const PART = (process.env.CT_PART || "1/1").split("/").map(Number); let nth = 0;   /* CT_PART=1/3 — 나눠서 동시에 돌리기 (기본은 전부) */
-async function test(name, fn) { if (nth++ % PART[1] !== PART[0] - 1) return;
+const ONLY = process.env.CT_ONLY || "";   /* CT_ONLY=끝낸 — 이름에 그 말이 든 시험만 */
+async function test(name, fn) { if (ONLY && !name.includes(ONLY)) return; if (nth++ % PART[1] !== PART[0] - 1) return;
   try { await fn(); results.push([name, "통과"]); console.log(`✓ ${name}`); }
   catch (e) { results.push([name, "실패: " + e.message]); console.log(`✗ ${name}\n    ${e.message}`); }
 }
@@ -570,6 +571,20 @@ await test("기준 키워드 · 영상 주제 — 대본 칸에서만 접힘(펴
   ok(await ev(`document.querySelector('.base-fold details').open`), "다시 그렸더니 접힘");
   await ev(`document.querySelector('[data-tab="build"]').click()`); await sleep(300);
   ok(await ev(`!!document.querySelector('.base-bar') && !document.querySelector('.base-fold')`), "구축 칸은 예전처럼 펼친 카드여야 함");
+  noErrors();
+});
+
+/* ───── 「맥이 끝낸 일」 줄이 있어도 카드 맨 위 단추가 아래 「다음」 줄에 안 덮임 (2026-12-27 동욱 「둘다해」) ───── */
+const CT_DONE = Object.assign({}, CT3, { "cmd/d1": { from: "content", brand: "t1", kind: "script", status: "끝", result: "꾸민 결과", createdAt: iso(-7200000), doneAt: iso(-3600000) } });
+for (const [w, h] of [[320, 568], [375, 667], [360, 700], [390, 740], [360, 780], [393, 821], [390, 844], [402, 874], [430, 932], [1280, 720], [1280, 900]]) await test(`${w}x${h} 끝낸 일 줄이 있을 때 — 첫 화면의 컨펌 · 보관 · 지우기가 아래 줄에 안 덮임`, async () => {
+  await open("/content-plan/index.html?b=t1#script", { w, seed: CT_DONE });
+  await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 });
+  await waitFor(ready3 + ` && document.querySelector('#view .runs')`, 10000, "대본 카드 · 끝낸 일 줄"); await sleep(500);
+  const r = await ev(`(() => { const b = [...document.querySelectorAll('.sc-do .btn')], nb = document.querySelector('.nbar'), q = b.map(x => x.getBoundingClientRect());
+    return { y: scrollY, n: b.length, top: Math.round(q[0].top), bot: Math.round(Math.max(...q.map(x => x.bottom))), bar: Math.round(nb.getBoundingClientRect().top), pos: getComputedStyle(nb).position, H: innerHeight,
+      hit: b.every((x, i) => [q[i].top + 3, q[i].bottom - 3].every(y => { const e = document.elementFromPoint(q[i].left + q[i].width / 2, y); return e && x.contains(e) })), sw: document.documentElement.scrollWidth - innerWidth }; })()`);
+  if (process.env.CT_SHOW) console.log("   ", JSON.stringify(r));
+  ok(r.y === 0 && r.n === 3 && (h < 600 ? r.pos === "static" : r.hit && r.bot <= r.H), "단추가 덮이거나 화면 밖: "   /* 600 미만은 조금 내려야 다 보임 — 덮는 줄만 없으면 됨 */ + JSON.stringify(r)); ok(r.sw <= 0, "가로 넘침");
   noErrors();
 });
 
