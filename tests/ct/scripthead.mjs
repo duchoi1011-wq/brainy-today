@@ -293,18 +293,63 @@ await test("위 단추 — 빠르게 두 번 눌러도 한 편만 · 지우기�
   ok(Object.keys((await srv("ct.set/t1")).confirm).length === 2, "두 번 눌러 두 편이 컨펌됨");
   noErrors();
 });
+const IDLE = `(window.__q !== SET_Q.t1 && (window.__q = SET_Q.t1, window.__qd = false, Promise.resolve(SET_Q.t1).then(() => { window.__qd = true }, () => { window.__qd = true })), window.__qd) && !SET_FL.t1 && !(PEND.t1 || []).length`;   /* 저장 줄이 비었나 */
+const remote = js => ev(`(() => { const d = JSON.parse(JSON.stringify(window.__fakeDocs()["ct.set/t1"].data)); ${js}; d.updatedAt = new Date().toISOString(); window.__fakeRemoteSet("ct.set/t1", d); return true; })()`);
+const start = async (local = {}) => { await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3, local }); await waitFor(ready3, 10000, "대본 카드"); await sleep(300); };
 const LS = (k, v) => ev(`localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)})`);
 await test("저장 — 컨펌 · 보관 · 지우기 · 다른 설정을 느린 서버에서 연달아 눌러도 모두 남음 · 서버에만 있던 값도 그대로", async () => {
   await open("/content-plan/index.html?b=t1#script", { w: 390, seed: CT3 });
   await waitFor(ready3, 10000, "대본 카드"); await sleep(300);
   await LS("__latp", JSON.stringify({ "ct.set/": 500 }));
   await ev(`scConfirm("t1", "P12", true, "가"); scArchSet("t1", "K3", true, "나"); setS({ topic: "꾸민 주제" }); dfGoneSafe("t1", "W20261221-1", true, "다"); true`);
-  await waitFor(`!DF_N.t1 && !(SAVING.t1 || {}).busy && !DF_AFTER.t1`, 12000, "저장 끝"); await sleep(200);
+  await waitFor(IDLE, 12000, "저장 끝"); await sleep(200);
   const d = await srv("ct.set/t1");
   ok(d.confirm.P12 && d.confirm.P99 && d.scArch.K3 && d.topic === "꾸민 주제" && d.gone["script:W20261221-1"], "사라진 값: " + JSON.stringify(d));
   await ev(`setS({ topic: "둘째" }); scArchSet("t1", "P12", true, "가"); true`);
-  await waitFor(`!DF_N.t1 && !(SAVING.t1 || {}).busy && !DF_AFTER.t1`, 12000, "저장 끝 2"); await sleep(200);
+  await waitFor(IDLE, 12000, "저장 끝 2"); await sleep(200);
   const e = await srv("ct.set/t1"); ok(e.topic === "둘째" && e.scArch.P12 && e.scArch.K3 && e.confirm.P12, "통째 저장 뒤 보관: " + JSON.stringify(e));
+  noErrors();
+});
+await test("저장 줄 — 설정을 연달아 바꾸고 컨펌해도 둘 다 남음(🔖 끄기 포함) · 후보(cand)도 같이", async () => {
+  await start(); await LS("__latp", JSON.stringify({ "ct.set/": 400 }));
+  await ev(`setS({ topic: "하나" }); setS({ pin: { "둘째 키워드": 1 }, tplApply: { P12: { layers: {}, prompt: "꾸민", title: "가" } } }); scConfirm("t1", "P12", true, "가"); true`);
+  await waitFor(IDLE, 12000, "저장 끝"); let d = await srv("ct.set/t1");
+  ok(d.topic === "하나" && d.pin["둘째 키워드"] && !d.pin["가단어 연관"] && d.tplApply.P12 && d.confirm.P12 && d.confirm.P99, "연달아 바꾼 값 " + JSON.stringify(d));
+  await ev(`scConfirm("t1", "K3", true, "나"); setS({ pin: { "가단어 연관": 1 } }); true`); const c = await ev(`JSON.stringify(SETS.t1.cand)`);
+  await waitFor(IDLE, 12000, "저장 끝 2"); d = await srv("ct.set/t1");
+  ok(d.confirm.K3 && d.pin["가단어 연관"] && !d.pin["둘째 키워드"] && JSON.stringify(d.cand.map(x => [x.kw, x.score])) === JSON.stringify(JSON.parse(c).map(x => [x.kw, x.score])), "후보 " + c + " / " + JSON.stringify(d.cand));
+  noErrors();
+});
+await test("저장 줄 — 기다리는 사이 다른 기기가 한 컨펌 · 지우기 · 🔖 를 덮지 않음 · 실패한 설정은 다시 보냄", async () => {
+  await start(); await LS("__latp", JSON.stringify({ "ct.set/": 500 }));
+  await ev(`scArchSet("t1", "K3", true, "나"); setS({ topic: "내 주제", pin: { "가단어 연관": 1, "내 키워드": 1 } }); true`); await sleep(150);
+  await remote(`d.confirm.P12 = { at: "2026-12-26T00:00:00Z", title: "가" }; d.gone = { "script:W20261221-1": "2026-12-26T00:00:00Z" }; d.pin["다른 기기"] = 1`);
+  await waitFor(IDLE, 15000, "저장 끝"); let d = await srv("ct.set/t1");
+  ok(d.confirm.P12 && d.gone["script:W20261221-1"] && d.pin["다른 기기"] && d.pin["내 키워드"] && d.scArch.K3 && d.topic === "내 주제", "덮인 값 " + JSON.stringify(d));
+  await LS("__fail", JSON.stringify({ update: "ct.set/", upsert: "ct.set/" })); await ev(`setS({ topic: "끊긴 사이" }); true`); await sleep(1300);
+  ok((await ev(`SETS.t1.topic`)) === "끊긴 사이" && (await srv("ct.set/t1")).topic === "내 주제", "실패한 동안 화면 값");
+  await LS("__fail", "{}"); await waitFor(IDLE, 12000, "다시 보내기"); ok((await srv("ct.set/t1")).topic === "끊긴 사이", "다시 안 보냄");
+  noErrors();
+});
+await test("저장 줄 — 컨펌이 거절돼도 같이 바꾼 주제는 남음 · 지난 기록에서 누른 것은 돌아와도 실행 안 됨", async () => {
+  await start(); await LS("__latp", JSON.stringify({ "ct.set/": 500 }));
+  await ev(`scConfirm("t1", "P12", true, "가"); setS({ topic: "남을 주제" }); true`); await sleep(100);
+  await remote(`d.gone = { "script:P12": "2026-12-26T00:00:00Z" }`); await waitFor(IDLE, 15000, "저장 끝");
+  let d = await srv("ct.set/t1"); ok(!d.confirm.P12 && d.gone["script:P12"] && d.topic === "남을 주제" && (await ev(`SETS.t1.topic`)) === "남을 주제", "거절 뒤 " + JSON.stringify(d));
+  await ev(`setS({ topic: "앞 저장" }); PAST = { brand: "t1" }; scConfirm("t1", "K3", true, "나"); dfGoneSafe("t1", "W20261221-1", true, "다"); PAST = null; true`);
+  await waitFor(IDLE, 15000, "저장 끝 2"); await sleep(300); d = await srv("ct.set/t1");
+  ok(!d.confirm.K3 && !d.gone["script:W20261221-1"] && d.topic === "앞 저장", "지난 기록에서 누른 것이 실행됨 " + JSON.stringify(d));
+  noErrors();
+});
+await test("저장 줄 — 브랜드를 바꾼 뒤 앞 브랜드 알림이 안 뜸 · 답이 없는 저장이 다음 저장을 막지 않음", async () => {
+  await start(); await LS("__latp", JSON.stringify({ "ct.set/": 500 }));
+  await ev(`scConfirm("t1", "P12", true, "가"); scArchSet("t1", "K3", true, "나"); window.__c = cur; cur = "다른브랜드"; true`);
+  await waitFor(IDLE, 12000, "저장 끝"); await sleep(200);
+  ok(!(await ev(`!!document.querySelector('#toast.on') || !!ui.undo`)), "다른 브랜드 화면에 알림"); await ev(`cur = window.__c; render(); true`);
+  let d = await srv("ct.set/t1"); ok(d.confirm.P12 && d.scArch.K3, "앞 브랜드 저장");
+  await ev(`SET_WAIT = 600; window.__r = BRAINY.read; BRAINY.read = function(){ BRAINY.read = window.__r; return new Promise(function(){}) }; scConfirm("t1", "P12", false, "가"); setS({ topic: "막히지 않음" }); true`);
+  await waitFor(`/저장 확인이 늦어요/.test((document.getElementById('toast') || {}).textContent)`, 5000, "늦음 알림"); await ev(`SET_WAIT = 20000; true`);
+  await waitFor(IDLE, 12000, "다음 저장"); d = await srv("ct.set/t1"); ok(d.topic === "막히지 않음" && d.confirm.P12, "막힘 " + JSON.stringify(d));
   noErrors();
 });
 await test("저장 실패 · 설정 도착 전 · 지난 기록 — 컨펌 · 지우기를 됐다고 하지 않고 서버도 그대로", async () => {

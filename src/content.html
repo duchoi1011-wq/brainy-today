@@ -563,23 +563,15 @@ function setBrandFlag(id, field, val, msg, isUndo){
   if(!DB || USE_BUSY[id]) return;
   var R = window.BRAINY;
   if(!R || !R.read || !R.put){ toast("지금은 저장할 수 없어요 — 앱을 새로 열어 주세요 (바뀐 것 없음)"); return }
-  var name = (RAW[id] || {}).name || id, tries = 0;
+  var name = (RAW[id] || {}).name || id;
   USE_BUSY[id] = 1; render();
-  (function go(){
-    R.read("ct.set/" + id).then(function(r){   /* 서버 값 위에 그 칸 하나만 — 컨펌 · 다른 설정은 서버에 있는 그대로 (앱 규칙 19 · 26) */
-      var next = Object.assign({}, r.data || {}, { updatedAt: new Date().toISOString() }); next[field] = val;
-      return R.put("ct.set/" + id, next, r.at).then(function(){ return next });
-    }).then(function(next){
-      delete USE_BUSY[id]; SETS[id] = next;
-      if((SAVING[id] || {}).busy) saveSet(id);   /* 앞서 보내던 저장이 옛 사본이면 끝난 뒤 이 값으로 한 번 더 */
-      render();
-      toast(msg(val, name), isUndo ? null : { label: "되돌리기", run: function(){ setBrandFlag(id, field, !val, msg, true) } });
-    }, function(e){
-      if(e && e.code === "conflict" && ++tries < 3) return go();   /* 그 사이 다른 곳이 바꿨으면 다시 읽어 얹는다 */
-      delete USE_BUSY[id]; render();
-      toast("저장하지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요 (바뀐 것 없음)");
-    });
-  })();
+  setQueue(id, function(){ return setPatch1(id, function(d){ d[field] = val }) }).then(function(){   /* 서버 값 위에 그 칸 하나만 — 컨펌 · 다른 설정은 서버에 있는 그대로 (앱 규칙 19 · 26) */
+    delete USE_BUSY[id]; render();
+    toast(msg(val, name), isUndo ? null : { label: "되돌리기", run: function(){ setBrandFlag(id, field, !val, msg, true) } });
+  }, function(e){
+    delete USE_BUSY[id]; render();
+    toast(e && e.code === "timeout" ? e.message : "저장하지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요 (바뀐 것 없음)");
+  });
 }
 function brandUseHtml(){
   var L = brands(); if(!L.length || !SETS_LIVE) return "";
@@ -651,21 +643,86 @@ function ladderHtml(items, cell){
 }
 function setS(patch){
   if(pastOn() && Object.keys(patch).some(function(k){ return /Req$/.test(k) })){ toast(PAST_BLOCK); return }   // 🕘 그때 결과로 일을 돌리면 지금 자료와 섞인다
-  var s = Object.assign({}, SETS[cur] || {}, patch, { updatedAt: new Date().toISOString() });
-  SETS[cur] = s; if(DF_N[cur]) DF_AFTER[cur] = Object.assign(DF_AFTER[cur] || {}, patch);
+  var id = cur, was = JSON.parse(SNAP[id] || "{}"), s = Object.assign({}, SETS[id] || {}, patch, { updatedAt: new Date().toISOString() });
+  SETS[id] = s;
   if(!pastOn()) s.cand = candidates(S()).map(function(k){ return { kw: k.kw, score: k.score } });   // 그때 조사 후보 — 맥이 설정.json 으로 받아 기록 PDF 에 쓴다 (옛 기록을 보는 중엔 옛 자료로 다시 세지 않고 그대로 — 2026-11-18 검증)
-  if(SETS_LIVE) saveSet(cur); else SET_Q[cur] = Object.assign(SET_Q[cur] || {}, patch);   // 서버 값을 받기 전(이 기기에 남은 옛 사본)이면 바꾼 칸만 모아 뒀다가 받은 뒤에 얹는다
+  SNAP[id] = JSON.stringify(s); pendAdd(id, setDiff(was, JSON.parse(SNAP[id])));
+  SET_TRY[id] = 0; saveSet(id);
   render();
 }
-/* 2026-11-17: 이 기기에 남은 옛 사본으로 화면을 먼저 띄운 사이에 누르면, 옛 사본 전체가 저장돼 다른 칸(☆ 즐겨찾기)이 지워졌다.
-   그래서 서버에서 진짜 값을 받기(SETS_LIVE) 전에는 저장하지 않고, 바꾼 칸(SET_Q)만 받은 값 위에 얹어 저장한다 */
-var SETS_LIVE = false, SET_Q = {};
-/* 설정 저장은 브랜드마다 한 줄로 — 연달아 누르면 저장 요청이 겹쳐 먼저 보낸 옛 값이 나중에 도착해 덮던 문제 (2026-11-17).
-   보내는 중에 또 바뀌면 끝난 뒤 그때의 최신 값을 한 번 더 보낸다 */
-var SAVING = {};
+/* 설정 저장은 한 길 — 「바뀐 값만 · 브랜드마다 한 줄로 · 서버 최신 값 위에」 (2026-12-26 Codex 재검수: 통째 저장이 남아 있으면 순서에 따라 컨펌 · 다른 기기 값이 사라짐).
+   PEND[브랜드] = 이 화면에서 바꿨지만 아직 서버에 안 닿은 것. 화면 값(SETS) = 서버 값 + PEND. 서버에 닿은 것만 PEND 에서 뺀다 — 실패하면 남겨 두고 다시 보낸다.
+   SNAP = 화면 값 사본(무엇이 바뀌었나 견줄 때). 서버 값을 받기(SETS_LIVE) 전에는 보내지 않고 모아 둔다 (2026-11-17 옛 사본이 ☆ 를 지운 일).
+   SET_MAPS = 항목마다 따로 켜고 끄는 칸 — 그 항목 하나만 보낸다. 나머지 칸(…Req · …Opt 등)은 한 벌이라 칸째 보낸다 */
+var SETS_LIVE = false, PEND = {}, SNAP = {}, SRV_AT = {}, SET_TRY = {}, SET_FL = {}, SET_Q = {}, SET_WAIT = 20000;
+var SET_MAPS = { pin: 1, ex: 1, gone: 1, confirm: 1, scArch: 1, scEdit: 1, pick: 1, plan: 1, lkPick: 1, chanpick: 1, ideaPick: 1, tplApply: 1, favc: 1, roles: 1, profile: 1 };
+function isMap(v){ return !!v && typeof v === "object" && !Array.isArray(v) }
+function setDiff(a, b){
+  var out = [], same = function(x, y){ return JSON.stringify(x) === JSON.stringify(y) };
+  Object.keys(Object.assign({}, a, b)).forEach(function(k){
+    if(k === "updatedAt" || same(a[k], b[k])) return;
+    if(!SET_MAPS[k] || !isMap(b[k]) || (a[k] != null && !isMap(a[k]))){ out.push({ k: k, v: b[k] }); return }
+    var x = a[k] || {}, y = b[k], n = 0;
+    Object.keys(Object.assign({}, x, y)).forEach(function(i){ if(!same(x[i], y[i])){ n++; out.push({ k: k, i: i, v: y[i] }) } });
+    if(!n) out.push({ k: k, init: true });
+  });
+  return out;
+}
+function setApply(d, ops){   /* d 는 새 사본 — 안쪽 묶음은 복사한 뒤 고친다 */
+  (ops || []).forEach(function(o){
+    var v = o.v === undefined ? undefined : JSON.parse(JSON.stringify(o.v));
+    if(o.init){ if(!isMap(d[o.k])) d[o.k] = {}; return }
+    if(o.i === undefined){ if(v === undefined) delete d[o.k]; else d[o.k] = v; return }
+    var m = Object.assign({}, isMap(d[o.k]) ? d[o.k] : {}); if(v === undefined) delete m[o.i]; else m[o.i] = v; d[o.k] = m;
+  });
+  return d;
+}
+function pendAdd(id, ops){
+  var l = PEND[id] || [];
+  ops.forEach(function(o){ l = l.filter(function(p){ return p.k !== o.k || (o.i !== undefined && p.i !== o.i) || o.init }); l.push(o) });
+  PEND[id] = l;
+}
+function setsPut(id, d){ d = d || {}; SRV_AT[id] = d.updatedAt || ""; SETS[id] = setApply(Object.assign({}, d), PEND[id]); SNAP[id] = JSON.stringify(SETS[id]) }   // 서버에서 온 값을 화면에 — 아직 안 보낸 것은 얹어 둔다
+function setQueue(id, run){ var p = (SET_Q[id] || Promise.resolve()).then(run, run); SET_Q[id] = p; p.catch(function(){}); return p }
+/* 서버 ct.set/<id> 를 읽고 fn(data) 만큼만 바꿔 쓴다 — fn 이 글을 돌려주면 쓰지 않고 그 이유로 실패. 그사이 다른 곳이 바꿨으면 두 번까지 다시. 20초 넘게 답이 없으면 줄을 막지 않게 놓는다(늦게 닿아도 버전이 달라 새 값을 못 덮음) */
+function setPatch1(id, fn, done){
+  var R = window.BRAINY, tries = 0, dead = false, tm = 0;
+  if(!R || !R.read || !R.put) return Promise.reject({ message: "지금은 저장할 수 없어요 — 앱을 새로 열어 주세요 (바뀐 것 없음)" });
+  var late = new Promise(function(ok, no){ tm = setTimeout(function(){ dead = true; no({ code: "timeout", message: "저장 확인이 늦어요 — 새로고침해서 저장됐는지 확인해 주세요" }) }, SET_WAIT) });
+  var work = (function go(){
+    return R.read("ct.set/" + id).then(function(r){
+      if(dead) throw { code: "timeout" };
+      var next = Object.assign({}, r.data || {}), why = fn(next);
+      if(why) throw { code: "refused", message: why };
+      next.updatedAt = new Date().toISOString();
+      return R.put("ct.set/" + id, next, r.at).then(function(){ return next });
+    }).then(function(next){ if(dead) return next; if(done) done(); if((SRV_AT[id] || "") <= next.updatedAt) setsPut(id, next); return next }   /* 내 답보다 다른 기기의 더 새 값이 먼저 왔으면 그 값을 둔다 */
+     ,
+      function(e){ if(!dead && e && e.code === "conflict" && ++tries < 3) return go(); throw e });
+  })();
+  var p = Promise.race([work, late]), off = function(){ clearTimeout(tm) }; work.catch(function(){}); p.then(off, off);
+  return p;
+}
 function saveSet(id){
   if(!DB) return;
-  if(DF_N[id]){ DF_AFTER[id] = DF_AFTER[id] || {}; return }   // 한 칸 저장(dfPatch)이 도는 중 — 끝난 뒤 그 값까지 담아 보낸다
+  if(id.charAt(0) === "_") return saveWhole(id);
+  if(!SETS_LIVE || SET_FL[id] || !(PEND[id] || []).length) return;
+  SET_FL[id] = 1; var sent = [];
+  setQueue(id, function(){
+    delete SET_FL[id]; if(!(PEND[id] || []).length) return;
+    return setPatch1(id, function(d){ sent = PEND[id].slice(); setApply(d, sent) }, function(){ PEND[id] = PEND[id].filter(function(o){ return sent.indexOf(o) < 0 }) });
+  }).then(function(){ SET_TRY[id] = 0 }, function(){
+    var n = SET_TRY[id] = (SET_TRY[id] || 0) + 1;
+    if(n < 3) setTimeout(function(){ saveSet(id) }, 1500 * n);
+    else toast("설정을 저장하지 못했어요 — 인터넷을 확인해 주세요. 이 화면을 열어 두면 연결됐을 때 다시 저장해요");
+  });
+}
+function pendFlush(){ Object.keys(PEND).forEach(function(id){ if(PEND[id].length){ SET_TRY[id] = 0; saveSet(id) } }) }
+window.addEventListener("online", pendFlush);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) pendFlush() });
+/* 브랜드가 아닌 공통 문서(_tpl · _claude · _newbrand · _tplLib)는 문서 하나가 한 벌이라 통째로 — 보내는 중에 또 바뀌면 끝난 뒤 최신 값을 한 번 더 (2026-11-17) */
+var SAVING = {};
+function saveWhole(id){
   var st = SAVING[id] = SAVING[id] || {};
   if(st.busy){ st.again = true; return }
   st.busy = true;
@@ -1079,10 +1136,10 @@ function act(name, el){
     }, function(){});
     DB.collection("ct.set").onSnapshot(function(q){
       var first = !SETS_LIVE && !(q.metadata && q.metadata.fromCache);
-      q.docs.forEach(function(x){ var d = x.data(), l = SETS[x.id];
-        if(!first && ((SAVING[x.id] || {}).busy || (l && l.updatedAt && d.updatedAt && d.updatedAt < l.updatedAt))) return;   // 내가 저장 중이거나 더 옛 값이면 화면 값을 지킨다
-        SETS[x.id] = d });
-      if(first){ SETS_LIVE = true; Object.keys(SET_Q).forEach(function(id){ SETS[id] = Object.assign({}, SETS[id] || {}, SET_Q[id], { updatedAt: new Date().toISOString() }); saveSet(id) }); SET_Q = {} }
+      q.docs.forEach(function(x){ var d = x.data(), l = SETS[x.id], own = x.id.charAt(0) === "_";
+        if(!first && ((SAVING[x.id] || {}).busy || (d.updatedAt && d.updatedAt < ((own ? l && l.updatedAt : SRV_AT[x.id]) || "")))) return;   // 내가 저장 중이거나 더 옛 값이면 화면 값을 지킨다
+        if(own) SETS[x.id] = d; else setsPut(x.id, d) });
+      if(first){ SETS_LIVE = true; pendFlush() }
       skipOff(); renderSoft() }, function(){});
     DB.collection("cmd").onSnapshot(function(q){
       CMDS = q.docs.map(function(x){ return Object.assign({ id: x.id }, x.data()) }).filter(function(c){ return c.from === "content" })

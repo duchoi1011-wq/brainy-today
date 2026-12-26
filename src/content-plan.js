@@ -228,7 +228,7 @@ function scArchSet(b, key, on, label, at){   /* 서버 최신 ct.set 을 읽고 
     else { if(!m[key]) return "이미 꺼낸 대본이에요 (바뀐 것 없음)"; if(at && m[key] !== at) return "다른 곳에서 다시 보관해서 되돌리지 않았어요 (바뀐 것 없음)"; delete m[key] }
     d.scArch = m;
   }, b).then(function(){
-    delete SC_ABUSY[tag]; SC_DO_AT = Date.now();
+    delete SC_ABUSY[tag]; if(b !== cur) return true; SC_DO_AT = Date.now();   /* 그사이 다른 브랜드로 갔으면 그 화면에 알림을 띄우지 않는다 */
     if(on){ ui.undo = { b: b, key: uk, id: key, label: label || "", at: stamp, arch: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === uk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
     else { if(ui.undo && ui.undo.key === uk && ui.undo.b === b) ui.undo = null; toast("보관에서 꺼냈어요" + (label ? " — 「" + String(label).slice(0, 24) + "」" : "")) }
     renderSoft(); if(on) scDoAlign(); return true;
@@ -241,7 +241,7 @@ function scConfirm(b, key, on, label){   /* ✅ 컨펌 · 취소 — 서버 최�
     if(on){ if((d.gone || {})["script:" + key]) return "그사이 다른 곳에서 지운 대본이라 컨펌하지 않았어요 (바뀐 것 없음)"; c[key] = { at: new Date().toISOString(), title: label || "" } } else delete c[key];
     d.confirm = c;
   }, b).then(function(){
-    delete SC_ABUSY[tag]; SC_DO_AT = Date.now(); renderSoft();
+    delete SC_ABUSY[tag]; if(b !== cur) return; SC_DO_AT = Date.now(); renderSoft();
     toast(on ? "컨펌했어요 — 촬영실에 떠요 · 「✅ 컨펌 후」 탭으로 옮겼어요" : "컨펌을 취소했어요 — 「⏳ 컨펌 전」 탭으로 옮겼어요"); scDoAlign();
   }, function(err){ delete SC_ABUSY[tag]; render(); toast(dfErr(err, on ? "컨펌하지 못했어요" : "컨펌을 취소하지 못했어요")) });
 }

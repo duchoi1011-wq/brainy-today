@@ -34,35 +34,16 @@ function dfShown(x){   /* 원본에 적는 중이면 고친 글을 겹쳐 보인
   var o = Object.assign({}, x); DF_FIELDS.forEach(function(f){ if(typeof p[f[0]] === "string") o[f[0]] = p[f[0]] }); return o;
 }
 function dfDay(s){ return dfStr(s).slice(5, 10).replace("-", "/") }
-/* 서버 ct.set/<지금 브랜드> 를 읽고 fn(data) 로 한 칸만 바꿔 쓴다 — fn 이 글을 돌려주면 쓰지 않고 그 이유로 실패. 그사이 다른 곳이 바꿨으면 두 번까지 다시 */
-/* 브랜드마다 한 줄로(DF_Q) — 앞 저장이 서버에 닿은 뒤 다음을 읽는다. 통째 저장(saveSet)과도 겹치지 않게 서로 기다린다 (2026-12-26 Codex 검수: 컨펌 뒤 바로 보관하면 앞 것이 사라짐) */
-var DF_Q = {}, DF_N = {}, DF_AFTER = {};
+/* 서버 ct.set/<지금 브랜드> 를 읽고 fn(data) 로 한 칸만 바꿔 쓴다 — 저장 줄 · 순서는 content.html setQueue · setPatch1 한 곳.
+   서버 값을 받았나 · 지난 기록을 보는 중인가는 누른 그때 본다(줄에서 기다리는 사이 화면이 바뀌어도 그때 판단 그대로) */
 function dfPatch(fn, b){
-  var id = b || cur, run = function(){ return dfIdle(id).then(function(){ return dfPatch1(fn, id) }) };
-  DF_N[id] = (DF_N[id] || 0) + 1;
-  var p = (DF_Q[id] || Promise.resolve()).then(run, run), end = function(){ if(!--DF_N[id] && DF_AFTER[id]){ delete DF_AFTER[id]; saveSet(id) } };
-  DF_Q[id] = p; p.then(end, end);
-  return p;
-}
-function dfIdle(id){ return new Promise(function(ok){ (function w(){ if(!(SAVING[id] || {}).busy) return ok(); setTimeout(w, 40) })() }) }
-function dfPatch1(fn, b){
-  var R = window.BRAINY, id = b || cur, tries = 0;
+  var R = window.BRAINY, id = b || cur;
   if(!id || !DB || !SETS_LIVE || !R || !R.read || !R.put) return Promise.reject({ message: "아직 서버 설정을 못 읽어서 저장하지 않았어요 — 잠시 뒤 다시 눌러 주세요 (바뀐 것 없음)" });
   if(typeof PAST !== "undefined" && PAST && PAST.brand === id) return Promise.reject({ message: typeof PAST_BLOCK === "string" ? PAST_BLOCK : "지난 기록을 보는 중이에요" });
-  return (function go(){
-    return R.read("ct.set/" + id).then(function(r){
-      var next = Object.assign({}, r.data || {}), why = fn(next);
-      if(why) throw { code: "refused", message: why };
-      next.updatedAt = new Date().toISOString();
-      return R.put("ct.set/" + id, next, r.at).then(function(){ return next });
-    }).then(function(next){
-        SETS[id] = Object.assign({}, next, DF_AFTER[id] || {});   /* 그사이 이 화면에서 바꾼 다른 설정(DF_AFTER)은 얹어 두고, 줄이 끝나면 saveSet 이 보낸다 */
-        return next },
-      function(e){ if(e && e.code === "conflict" && ++tries < 3) return go(); throw e });
-  })();
+  return setQueue(id, function(){ return setPatch1(id, fn) });
 }
 /* 알릴 글 — 우리가 거절한 이유(refused · 미리 막음)는 그대로, 서버 · 인터넷 오류는 쉬운 말로 */
-function dfErr(err, what){ return (err && err.message && (!err.code || err.code === "refused")) ? err.message : what + " — 인터넷을 확인하고 다시 눌러 주세요 (바뀐 것 없음)" }
+function dfErr(err, what){ return (err && err.message && (!err.code || err.code === "refused" || err.code === "timeout")) ? err.message : what + " — 인터넷을 확인하고 다시 눌러 주세요 (바뀐 것 없음)" }
 /* 쓰던 글 보관 — 브랜드|열쇠마다 {b, key, base, orig, vals, err}. 이 기기에만(ct.dfkeep) · 서버에 안 씀 */
 var DF_KEEP = (typeof load === "function" && load("ct.dfkeep", {})) || {};
 function dfKeepPut(e){ if(!e || !e.key || !e.vals || !Object.keys(e.vals).length) return; DF_KEEP[e.b + "|" + e.key] = { b: e.b, key: e.key, base: e.base, orig: e.orig || null, vals: e.vals, err: e.err || "" }; save("ct.dfkeep", DF_KEEP) }
@@ -235,6 +216,7 @@ function dfGoneSafe(b, key, on, label, at, okConf){   /* okConf — 대본 칸 �
     d.gone = g;
   }, b).then(function(){
     delete DF_GBUSY[tag];
+    if(b !== cur) return true;   /* 그사이 다른 브랜드로 갔으면 그 화면에 알림을 띄우지 않는다 */
     if(on){ ui.undo = { b: b, key: gk, label: label || "", at: stamp, safe: true }; clearTimeout(ui.undoT); ui.undoT = setTimeout(function(){ if(ui.undo && ui.undo.key === gk && ui.undo.b === b){ ui.undo = null; renderSoft() } }, 10000) }
     else { if(ui.undo && ui.undo.key === gk && ui.undo.b === b) ui.undo = null; toast("되돌렸어요" + (label ? " — 「" + dfStr(label).slice(0, 24) + "」" : "")) }
     SC_DO_AT = Date.now(); renderSoft(); if(on && typeof scDoAlign === "function") scDoAlign(); return true;
