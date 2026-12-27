@@ -1273,12 +1273,37 @@
         }).join("") + "</div>" : '<p class="small muted">' + esc(pl) + "남은 일이 있는 미션이 없어요" + (f.pr !== "all" || f.kd !== "all" ? " — 위 중요도를 「전체」로 바꾸면 더 보여요" : "") + "</p>") + "</div>";
       }
     }
+    if (S.olPqMsg && !olPqLive(S.olPqMsg)) S.olPqMsg = null;
     var M = S.olPqMsg && S.olPqMsg.sig === olPqSig() ? S.olPqMsg : null;
     h += (S.olPq ? '<p class="small muted ol-qft">✎ 아래 태스크 줄마다 A~D — 누르면 바로 저장 · 같은 칸을 다시 누르면 자동으로 · 거른 보기는 바로 바뀌어요</p>' : "") +
-      (M ? '<p class="dq-msg ol-pqmsg small" role="status">「' + esc(M.title) + "」 → " + esc(M.to || "자동") + " · 지금 보기(" + esc(M.view) + ")에서 빠졌어요" + (M.undo ? ' <button type="button" class="btn quiet" data-act="olpqundo">되돌리기</button>' : "") + "</p>" : "");
+      (M ? '<p class="dq-msg ol-pqmsg small" role="status">「' + esc(M.title) + "」 → " + esc(M.to || "자동") + " · 지금 보기(" + esc(M.view) + ")에서 빠졌어요" + (M.undo ? ' <button type="button" class="btn quiet" data-act="olpqundo">되돌리기</button>' : "") + "</p>" : "") +
+      (S.olPq && S.prioMsg ? prioNotice() : "");   /* ✎ 켠 채 저장이 실패하면 여기서도 알림(단계별 보기엔 다른 알림 자리가 없음) */
     return h + "</section>";
   }
   function olPqSig() { var f = olF(); return f.pr + "|" + f.st + "|" + f.kd + "|" + l3Cur(); }
+  /* 되돌리기 알림이 아직 맞는지 — 그 뒤 다른 화면에서 다시 바꿨거나(값 · 쓴 시각이 다름) 저장이 실패해 되돌아갔으면 낡은 알림이라 버린다(낡은 「바꾸기 전」 값으로 새 값을 덮지 않게) */
+  function olPqLive(M) {
+    if (!M) return false;
+    var t = tasksAll().filter(function (x) { return x.key === M.key; })[0];
+    return !!t && !S.prioBad[M.key] && prioManual(t) === (M.to || "") && ((S.prio && S.prio.at) || {})[M.key] === M.at;
+  }
+  /* 프로젝트 칸 줄(.ol-pcs-row)은 폰에서 옆으로 민다 — 다시 그려도(중요도 바꾸기 · 저장 뒤) 민 자리를 두고, 고른 칸이 바뀌었거나 고른 칸이 다 보이던 중이면 그 칸 전체가 줄 안에 보이게.
+     줄의 scrollLeft 만 바꾼다(scrollIntoView 는 화면 세로까지 움직여서 쓰지 않음). 컴퓨터(줄이 접혀 넘침 없음)는 할 일 없음 (2026-12-27 — 끝 칸을 고르면 0으로 돌아가 사라지던 것) */
+  function olRowVis(row, on) { var a = row.getBoundingClientRect(), b = on.getBoundingClientRect(); return b.left >= a.left - 0.5 && b.right <= a.right + 0.5; }
+  function olRowSave(root) {
+    var row = root.querySelector(".ol-pcs-row"); if (!row) return null;
+    var on = row.querySelector(".ol-pc.on");
+    return { left: row.scrollLeft, sel: on ? on.getAttribute("data-v") : null, vis: !!on && olRowVis(row, on) };
+  }
+  function olRowRestore(root, was) {
+    var row = root.querySelector(".ol-pcs-row"); if (!row || row.scrollWidth <= row.clientWidth) return;
+    var on = row.querySelector(".ol-pc.on"), sel = on ? on.getAttribute("data-v") : null;
+    if (was) row.scrollLeft = was.left;
+    if (!on || (was && was.sel === sel && !was.vis)) return;   /* 고른 칸을 일부러 밀어 둔 채면 그 자리 그대로 */
+    var a = row.getBoundingClientRect(), b = on.getBoundingClientRect(), pad = 4;
+    if (b.left < a.left || b.width > a.width) row.scrollLeft += b.left - a.left - pad;
+    else if (b.right > a.right) row.scrollLeft += b.right - a.right + pad;
+  }
   function pqMini(t) {   /* ✎ 켜졌을 때 줄 아래 A~D — prioBtns 와 같은 값 · 같은 단추 동작(tkprio), 근거 글 · 자동으로 단추 없이 */
     var p = prioManual(t), a = prioAuto(t), sv = S.prioSaving[t.key], ok = S.prioDone[t.key], w = S.db && !S.readOnly;
     return '<div class="pq pq-mini" role="group" aria-label="' + esc(noT(t.title)) + ' 중요도 바로 정하기">' + PRIO_KEYS.map(function (k) {
@@ -1577,17 +1602,17 @@
       var pk = t.getAttribute("data-k"), pt = tasksAll().filter(function (x) { return x.key === pk; })[0], pb = pt ? prioManual(pt) : "", f0 = olF(), ol = !!t.closest(".ol-tree") && workRoute().v === "outline";
       setPrio(pk, t.getAttribute("data-v"));
       /* 단계별 보기에서 중요도로 거르는 중에 바꿔 그 줄이 빠지면 맨 위 한 줄 + 되돌리기(바꾸기 전 직접 값으로 — 없었으면 자동으로) */
-      if (ol && pt && f0.pr !== "all" && (prioOf(pt) || "none") !== f0.pr) { S.olPqMsg = { sig: olPqSig(), key: pk, title: noT(pt.title), to: prioManual(pt), from: pb, undo: true, view: olFDesc(f0, l3Cur()).join(" · ") }; render(); }
-      else if (ol) S.olPqMsg = null;
+      if (ol && pt && f0.pr !== "all" && (prioOf(pt) || "none") !== f0.pr) { S.olPqMsg = { sig: olPqSig(), key: pk, title: noT(pt.title), to: prioManual(pt), from: pb, undo: true, view: olFDesc(f0, l3Cur()).join(" · "), at: ((S.prio && S.prio.at) || {})[pk] }; render(); }
+      else if (ol || (S.olPqMsg && S.olPqMsg.key === pk)) S.olPqMsg = null;   /* 다른 화면에서 같은 줄을 바꿔도 그 알림은 낡음 */
       return true;
     }
     if (act === "olpq") { S.olPq = !S.olPq; S.olPqMsg = null; render(); return true; }
     if (act === "olpqundo") {
       var um = S.olPqMsg; S.olPqMsg = null;
-      if (um) prioWrite(um.key, function (n) { if (um.from) n.p[um.key] = um.from; else delete n.p[um.key]; }, "중요도"); else render();
+      if (um && olPqLive(um)) prioWrite(um.key, function (n) { if (um.from) n.p[um.key] = um.from; else delete n.p[um.key]; }, "중요도"); else render();
       return true;
     }
-    if (act === "tkprioauto") { var ak = t.getAttribute("data-k"); prioWrite(ak, function (n) { delete n.p[ak]; }, "중요도"); return true; }   /* 직접 정한 값을 지우고 자동으로 */
+    if (act === "tkprioauto") { var ak = t.getAttribute("data-k"); if (S.olPqMsg && S.olPqMsg.key === ak) S.olPqMsg = null; prioWrite(ak, function (n) { delete n.p[ak]; }, "중요도"); return true; }   /* 직접 정한 값을 지우고 자동으로 */
     if (act === "tkholdgo") {   /* 오늘 탭 주소는 그대로(#today) — 확인함만 펼치고 그 자리로 */
       S.thOpen.tdHold = true; render();
       var hb = document.getElementById("today-hold"); if (hb) { hb.scrollIntoView({ block: "start", behavior: "smooth" }); var fh = hb.querySelector(".fhead"); if (fh) try { fh.focus({ preventScroll: true }); } catch (e) {} }

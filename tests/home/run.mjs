@@ -2411,6 +2411,19 @@ await test(43, "📌 바로 보기(2026-12-27) — 맨 위 중요도 칩 · 프�
   await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "C"`, 4000, "되돌리기 저장");
   await sleep(200);
   ok(await ev(`!document.querySelector('.ol-pqmsg') && [...document.querySelectorAll('.ol-tree .tk-c')].some(r => r.dataset.k === ${JSON.stringify(KEY_C)})`), "되돌리면 줄이 다시 보여야 함");
+  /* 낡은 되돌리기 알림 — 저장이 실패해 되돌아가면 알림도 지움 · 다른 화면에서 같은 줄을 다시 바꾸면 알림이 남아 새 값을 덮지 않음 */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "marks/prio" })), true`);
+  await click(`.ol-tree .pq-mini [data-k="${KEY_C}"][data-v="B"]`);
+  await waitFor(`/저장하지 못해 되돌렸어요/.test(document.getElementById("app").textContent)`, 4000, "실패 알림"); await sleep(150);
+  await ev(`localStorage.removeItem("__fail"), true`);
+  ok(await ev(`!document.querySelector('.ol-pqmsg') && [...document.querySelectorAll('.ol-tree .tk-c')].some(r => r.dataset.k === ${JSON.stringify(KEY_C)}) && window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "C"`), "저장 실패 뒤 낡은 알림이 남음");
+  await click(`.ol-tree .pq-mini [data-k="${KEY_C}"][data-v="B"]`);
+  await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "B" && !!document.querySelector('.ol-pqmsg [data-act="olpqundo"]')`, 4000, "B 저장 · 알림");
+  await ev(`(location.hash = "#work/tasks", true)`); await waitFor(`document.querySelector('${prioBtn(KEY_C, "D")}')`, 4000, "태스크 보기");
+  await click(prioBtn(KEY_C, "D"));
+  await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "D"`, 4000, "다른 화면에서 D"); await sleep(150);
+  await ev(`(location.hash = "#work", true)`); await waitFor(`document.querySelector('.ol-quick')`, 4000, "단계별 보기로"); await sleep(150);
+  ok(await ev(`!document.querySelector('.ol-pqmsg') && window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "D"`), "다른 화면에서 바꾼 뒤 낡은 되돌리기 알림이 남음");
   /* 거르기 없이 — 바꾸면 그 줄 표시만 바뀌고 알림 없음 · 같은 칸 다시 누르면 자동으로 */
   await click('.ol-quick [data-g="pr"][data-v="all"]'); await sleep(250);
   await click(`.ol-tree .pq-mini [data-k="${KEY_C}"][data-v="A"]`);
@@ -2428,6 +2441,20 @@ await test(43, "📌 바로 보기(2026-12-27) — 맨 위 중요도 칩 · 프�
     ok(pm.over <= 0 && pm.pc < pm.vh && !pm.small.length && !pm.out, w + "px 바로 보기: " + JSON.stringify(pm));
     if (w === 390) await shot("43-quick-390");
     await click('.ol-pc[data-v="갑목표"]'); await sleep(200);
+    /* 끝 칸 — 줄을 옆으로 밀어 끝 칸(L3 밖)을 고르면 다시 그려도 그 칸 전체가 줄 안에 보임 · 화면 세로 · 주소 그대로 · 중요도를 바꿔 다시 그려도 그대로 */
+    const endIn = `(() => { const row = document.querySelector('.ol-pcs-row'), e = document.querySelector('.ol-pc[data-v="__none"]'); if (!row || !e) return null; const a = row.getBoundingClientRect(), b = e.getBoundingClientRect();
+      return { left: Math.round(row.scrollLeft), inRow: b.left >= a.left - 0.5 && b.right <= a.right + 0.5, on: e.getAttribute('aria-pressed'), y: Math.round(scrollY), hash: location.hash }; })()`;
+    const y0 = await ev(`(() => { const row = document.querySelector('.ol-pcs-row'); row.scrollLeft = row.scrollWidth; return Math.round(scrollY); })()`);
+    await ev(`(document.querySelector('.ol-pc[data-v="__none"]').click(), true)`); await sleep(250);
+    const e1 = await ev(endIn);
+    ok(e1 && e1.on === "true" && e1.inRow && e1.left > 0 && e1.y === y0 && e1.hash === "#work", w + "px 끝 칸 고른 뒤: " + JSON.stringify({ y0, e1 }));
+    await click('.ol-quick [data-g="pr"][data-v="C"]'); await sleep(250);
+    const y1 = await ev(`Math.round(scrollY)`), e2 = await ev(endIn);
+    ok(e2 && e2.on === "true" && e2.inRow && e2.y === y1 && e2.hash === "#work", w + "px 중요도 바꾼 뒤 끝 칸: " + JSON.stringify(e2));
+    await ev(`(document.querySelector('.ol-pcs-row').scrollLeft = 0, true)`); await click('.ol-quick [data-g="pr"][data-v="C"]'); await sleep(250);
+    ok(await ev(`document.querySelector('.ol-pcs-row').scrollLeft === 0`), w + "px 고른 칸을 일부러 밀어 둔 자리를 다시 그려도 그대로");
+    await ev(`(document.querySelector('.ol-pc[data-v="__none"]').click(), true)`); await sleep(200);
+    ok(await ev(`document.querySelector('.ol-pc[data-v=""]').getAttribute('aria-pressed') === "true"`), w + "px 끝 칸 다시 누르면 전체로");
   }
   await size(1280, 900); await home("#work", false); await shot("43-quick-1280");
   await click('.ol-quick [data-act="olpq"]'); await sleep(150);
