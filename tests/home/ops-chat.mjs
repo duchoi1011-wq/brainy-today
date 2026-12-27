@@ -52,7 +52,7 @@ await test(0, "원본 — 열기만 · 맥락은 데이터 앞 · 업무 대화�
   ok(rules.indexOf('S.chat.ops ? "\\n" + opsChatCtx(S.chat.ops)') > 0 && rules.indexOf('S.chat.ops ? "\\n" + opsChatCtx') < rules.indexOf("=== 데이터 ==="), "업무 맥락이 데이터 앞(자르기 전)에 없음");
   ok(/S\.toolsOK && !c\.ops\) opts\.tools = chatTools\(\)/.test(fnSrc(HOME, "sendChat")), "업무 대화에 쓰기 도구가 감");
   ok(/c && c\.ops \? "o:" \+ c\.ops/.test(fnSrc(HOME, "chatKeyOf")), "대화 열쇠가 업무 항목 먼저가 아님(섞임)");
-  ok(/ops: c\.ops \|\| null/.test(fnSrc(HOME, "saveChat")) && /ops: x\.ops \|\| null/.test(fnSrc(HOME, "resumeChat")), "업무 대화 저장 · 이어 열기에 업무 항목이 안 남음");
+  ok(/ops: c\.ops \|\| null/.test(fnSrc(HOME, "saveChat")) && /ops: x\.ops \|\| null/.test(fnSrc(HOME, "chatFrom")) && /chatFrom\(x\)/.test(fnSrc(HOME, "resumeChat")), "업무 대화 저장 · 이어 열기에 업무 항목이 안 남음");
   ok(/!S\.chat\.ops && !q\b/.test(fnSrc(HOME, "openChat")) && /!x\.task && !x\.ops &&/.test(fnSrc(HOME, "openChat")) && /S\.chat\.task \|\| S\.chat\.ops\)\)/.test(fnSrc(HOME, "openChat")), "빈 업무 대화가 다른 프로젝트 대화로 바뀌거나 Brainy 단추가 업무 대화를 물려받음");
   const bar = fnSrc(CHAT, "opsChatBar");
   ok(/opsReviseBox\(x, can, stale, busy, now, \{ fid: "ops-cn-"/.test(bar), "넘기기 칸이 업무 자세히 수정 지시 칸(같은 쓰던 글 · 같은 보내기)을 안 씀");
@@ -290,6 +290,7 @@ await test(5, "원래 태스크 대화 — 짝 태스크의 지난 대화를 이
   const sys = String(rq.input[0].content || "");
   ok(sys.includes("## 지금 같이 보는 일") && sys.includes("- 일: " + KEY_A) && sys.includes("## 지금 같이 보는 업무") && sys.includes("막힌 이유: 가상 실습 화면을 직접 열어야 해요"), "태스크 + 업무 맥락");
   ok(rq.input.some(x => x.content === "예전 태스크 대화 질문"), "지난 대화가 이어 보내지지 않음");
+  await waitFor(`(JSON.parse(localStorage.getItem("__fakedb") || "{}")["chat/s3"] || { data: { turns: [] } }).data.turns.length === 4`, 4000, "이어 저장").catch(() => {});   /* 저장은 단추가 돌아온 조금 뒤에 서버에 들어간다 */
   const saved = (await chats()).filter(c => c.path === "chat/s3")[0];
   ok(saved && saved.ops === "k-tsk" && saved.task === KEY_A && saved.turns.length === 4, "원래 태스크 대화에 이어 저장되지 않음: " + JSON.stringify(saved && { ops: saved.ops, task: saved.task, n: saved.turns.length }));
   ok((await chats()).length === 1, "대화가 따로 하나 더 생김");

@@ -7,7 +7,9 @@
    2 「이 일 AI와 대화」 — 대화창이 그 일로 열림 · 아무것도 안 보냄 · 맥락 칸(목표 · 목적 · 바로 할 일 · 진척)이 맨 위부터 보임 · 칩은 입력 칸에 넣기만
    3 쓰던 글 — 볼트 대화에서 쓰던 글과 이 일 대화에서 쓰던 글이 섞이지 않고 돌아오면 그대로
    4 보내면 — 고른 AI(엔진) 그대로 · 맥락에 프로젝트 · 이 일 · 남은 기준 · 바로 할 일 · 저장된 대화는 이 일(task)
-   5 답 받는 중 — 다른 일 단추를 눌러도 대화가 안 바뀜(알림) · 「새 대화」를 눌러도 멈춘 답은 원래 대화에만 저장 */
+   5 답 받는 중 — 다른 일 단추를 눌러도 대화가 안 바뀜(알림) · 「새 대화」를 눌러도 멈춘 답은 원래 대화에만 저장
+   6 대화방 — 그 일의 말이 전부 이어 보임(마지막 한 쌍만 보이고 접히지 않음) · 보내도 · 닫았다 열어도 · 새로 받아도 같은 방 · 날짜 줄 (2026-12-27 동욱 「카톡방처럼 그일을 진행한 대화는 계속 이어져서」)
+   7 앞의 말 — 40개를 넘으면 앞의 말을 앞 쪽 문서(chatold)로 옮기고 지우지 않음 · 옮기기 실패면 그대로 둠 · 다시 열면 「앞의 말 더 보기」로 차례대로 받음 */
 import http from "node:http";
 import vm from "node:vm";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -308,6 +310,83 @@ await test(5, "답 받는 중 — 다른 일 단추로 안 바뀜 · 새 대화 
   ok(await ev(`!/느린 질문|꾸민 답/.test(document.getElementById('msgs-in').textContent)`), "새 대화에 앞 대화가 섞임");
   ok(await ev(`document.getElementById('chat-ctx').textContent.includes(${JSON.stringify(KEY_A)})`), "새 대화가 이 일을 잃음");
   await ev(`localStorage.removeItem("__ai_delay"), true`);
+  await closeSheet();
+});
+
+const fdb = `JSON.parse(localStorage.getItem("__fakedb") || "{}")`;
+const msgs = () => ev(`document.getElementById('msgs-in').textContent`);
+async function say(q) {
+  const n = (await aiReqs()).length;
+  await typeIn(q); await ev(`document.getElementById('chat-send').click(), true`);
+  await waitFor(`${JSON.stringify(n)} < Object.entries(${fdb}).filter(([p, r]) => /^ai\\//.test(p) && r.data && Array.isArray(r.data.input)).length`, 5000, "요청");
+  await waitFor(`document.getElementById('chat-send').getAttribute('data-act') === "chatsend"`, 8000, "답");
+}
+await test(6, "대화방 — 그 일의 말이 전부 이어 보임 · 보내도 · 닫았다 열어도 · 새로 받아도 같은 방 · 날짜 줄", async () => {
+  await size(390, 844, true);
+  await home("#work/tasks");
+  const D = n => new Date(Date.now() - n * 86400000).toISOString();
+  const turns = [1, 2, 3].flatMap(n => [{ role: "user", content: "방질문-0" + n, at: D(4 - n) }, { role: "assistant", content: "방답-0" + n, at: D(4 - n) }]);
+  await ev(`(window.__fakeRemoteSet("chat/s5", ${JSON.stringify({ at: D(3), updatedAt: D(1), project: P_GA, task: KEY_A, ops: null, title: "방질문-01", turns })}), true)`); await sleep(400);
+  await openRow(KEY_A);
+  await ev(`${chatBtn(KEY_A)}.click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
+  const all = async (what) => { const m = await msgs(); [1, 2, 3].forEach(n => ok(m.includes("방질문-0" + n) && m.includes("방답-0" + n), what + " — 앞의 말 " + n + "번이 안 보임: " + m.slice(0, 200))); ok(m.indexOf("방질문-01") < m.indexOf("방질문-03"), what + " — 차례"); return m; };
+  await all("열었을 때");
+  ok(await ev(`!document.querySelector('#msgs [data-act="thtoggle"][data-k="chat"]') && !/이전 대화 \\d+개 보기/.test(document.getElementById('msgs-in').textContent)`), "앞의 말이 「이전 대화 보기」로 접힘");
+  ok(await ev(`document.querySelectorAll('#msgs .chatday').length >= 2`), "날이 바뀐 자리에 날짜 줄이 없음");
+  ok(await ev(`(() => { const b = document.getElementById('msgs'); return b.scrollHeight - b.scrollTop - b.clientHeight < 40; })()`), "열면 가장 최근 말(맨 아래)이 아님");
+  await say("방질문-04");
+  const m4 = await all("보낸 뒤"); ok(m4.includes("방질문-04") && m4.includes("꾸민 답"), "새 말 · 답");
+  await waitFor(`(${fdb}["chat/s5"] || { data: { turns: [] } }).data.turns.length === 8`, 4000, "같은 방에 저장");
+  const docs = await ev(`Object.entries(${fdb}).filter(([p, r]) => /^chat\\//.test(p) && r.data && r.data.task === ${JSON.stringify(KEY_A)}).map(([p]) => p)`);
+  ok(docs.length === 1 && docs[0] === "chat/s5", "이 일의 대화가 갈림: " + JSON.stringify(docs));
+  await closeSheet(); await sleep(150);
+  await ev(`${chatBtn(KEY_A)}.click(), true`); await waitFor(sheetOpen, 3000); await sleep(200);
+  ok((await all("닫았다 열면")).includes("방질문-04"), "닫았다 열면 새 말이 없음");
+  await closeSheet();
+  await go("/__blank"); await home("#work/tasks", false);   /* 새로 받기(다른 기기 · 다음 날) — 빈 쪽을 거쳐야 진짜로 다시 받는다 */
+  await openRow(KEY_A);
+  await ev(`${chatBtn(KEY_A)}.click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
+  ok((await all("새로 받은 뒤")).includes("방질문-04"), "새로 받으면 새 말이 없음");
+  await closeSheet();
+  await size(1280, 900);
+});
+
+await test(7, "앞의 말 — 넘치면 앞 쪽 문서로 옮기고 지우지 않음 · 실패면 그대로 · 다시 열면 「앞의 말 더 보기」", async () => {
+  await home("#today");
+  const pad2 = n => String(n).padStart(2, "0"), T = new Date().toISOString();
+  const turns = Array.from({ length: 20 }, (_, i) => [{ role: "user", content: "옛질문-" + pad2(i + 1), acts: [], err: "" }, { role: "assistant", content: "옛답-" + pad2(i + 1), acts: [], err: "" }]).flat();
+  await ev(`(window.__fakeRemoteSet("chat/s6", ${JSON.stringify({ at: T, updatedAt: T, project: null, task: null, ops: null, title: "옛질문-01", turns })}), true)`); await sleep(400);
+  await ev(`document.getElementById('fab').click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
+  ok((await msgs()).includes("옛질문-01") && (await msgs()).includes("옛답-20"), "가장 최근 대화방이 통째로 안 열림: " + (await msgs()).slice(0, 200));
+  /* 옮기기가 실패하면 — 지금 문서에 그대로(아무 말도 안 사라짐) */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "chatold/" })), true`);
+  await say("새질문-21");
+  await waitFor(`(${fdb}["chat/s6"] || { data: { turns: [] } }).data.turns.length === 42`, 4000, "넘친 채 저장"); await sleep(400);
+  ok(await ev(`!${fdb}["chatold/s6-0"] && (${fdb}["chat/s6"].data.old || 0) === 0 && ${fdb}["chat/s6"].data.turns[0].content === "옛질문-01"`), "옮기기 실패인데 앞의 말이 지금 문서에서 빠짐");
+  /* 다시 되면 — 앞의 말은 앞 쪽 문서로, 지금 문서는 최근 20개 */
+  await ev(`localStorage.removeItem("__fail"), true`);
+  await say("새질문-22");
+  await waitFor(`!!${fdb}["chatold/s6-0"] && ${fdb}["chat/s6"].data.old === 1 && ${fdb}["chat/s6"].data.turns.length === 20`, 5000, "앞 쪽으로 옮김");
+  const st = await ev(`({ old: ${fdb}["chatold/s6-0"].data.turns.map(t => t.content), now: ${fdb}["chat/s6"].data.turns.map(t => t.content), title: ${fdb}["chat/s6"].data.title })`);
+  ok(st.old.length === 24 && st.old[0] === "옛질문-01" && st.old[23] === "옛답-12" && st.now[0] === "옛질문-13" && st.now[19] === "확인했어요 — 꾸민 답", "옮긴 자리: " + JSON.stringify({ o: st.old.length, o0: st.old[0], oz: st.old[23], n0: st.now[0], nz: st.now[19] }));
+  ok(st.old.concat(st.now).filter(c => /^(옛질문|새질문)-/.test(c)).length === 22 && st.title === "옛질문-01", "말이 사라지거나 방 이름이 바뀜: " + st.title);
+  let m = await msgs(); ok(m.includes("옛질문-01") && m.includes("새질문-22") && m.indexOf("옛질문-01") < m.indexOf("옛질문-13"), "옮긴 뒤 이 화면에서 앞의 말이 사라짐");
+  /* 새로 받으면 — 최근 말만 먼저, 「앞의 말 더 보기」로 처음까지 */
+  await closeSheet();
+  await go("/__blank"); await home("#today", false);
+  await ev(`document.getElementById('fab').click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
+  m = await msgs(); ok(m.includes("옛질문-13") && m.includes("새질문-22") && !m.includes("옛질문-01"), "새로 받았을 때 최근 말: " + m.slice(0, 160));
+  ok(await ev(`!!document.querySelector('#msgs [data-act="chatolder"]')`), "「앞의 말 더 보기」가 없음");
+  const before = (await ev(`Object.entries(${fdb}).length`));
+  await ev(`document.querySelector('#msgs [data-act="chatolder"]').click(), true`);
+  await waitFor(`document.getElementById('msgs-in').textContent.includes("옛질문-01")`, 4000, "앞의 말 받기");
+  m = await msgs(); ok(m.indexOf("옛질문-01") < m.indexOf("옛답-12") && m.indexOf("옛답-12") < m.indexOf("옛질문-13") && m.indexOf("옛질문-13") < m.indexOf("새질문-22"), "앞의 말 차례");
+  ok(await ev(`!document.querySelector('#msgs [data-act="chatolder"]')`), "처음까지 받았는데 「더 보기」가 남음");
+  /* 받아 본 앞의 말이 있는 채 이어 써도 지금 문서엔 최근 말만(앞 쪽이 다시 섞여 저장되지 않음) */
+  await say("새질문-23");
+  await waitFor(`${fdb}["chat/s6"].data.turns.length === 22`, 4000, "이어 저장");
+  ok(await ev(`${fdb}["chat/s6"].data.turns[0].content === "옛질문-13" && ${fdb}["chat/s6"].data.old === 1 && Object.keys(${fdb}).filter(p => /^chatold\\//.test(p)).length === 1`), "받아 본 앞의 말이 지금 문서에 섞임");
+  ok((await ev(`Object.entries(${fdb}).length`)) >= before, "문서가 지워짐");
   await closeSheet();
 });
 

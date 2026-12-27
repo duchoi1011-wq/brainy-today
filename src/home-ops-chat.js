@@ -27,11 +27,10 @@
       var rec = (S.threads || []).filter(function (r) { return (r.turns || []).length && r.ops === id; })[0]
         || (tk ? (S.threads || []).filter(function (r) { return (r.turns || []).length && r.task && tkey(r.task) === tk && (!r.ops || r.ops === id); })[0] : null);
       var useKept = kept && (!rec || (kept.id === rec.id ? String(kept.savedAt || "") >= String(rec.updatedAt || "") : !kept.id));
-      var next = useKept ? kept : rec ? { id: rec.id, at: rec.at, savedAt: rec.updatedAt || "", turns: JSON.parse(JSON.stringify(rec.turns || [])), busy: false, ctl: null, project: rec.project || null, task: rec.task || null }
-        : { turns: [], busy: false, ctl: null, project: null, task: null };
+      var next = useKept ? kept : rec ? chatFrom(rec) : { turns: [], busy: false, ctl: null, project: null, task: null };
       next.ops = id; if (tk) next.task = tk;
       if (!next.project) next.project = t ? t.proj || null : x.project || null;
-      chatSwap(next); S.thOpen.chat = false; S.thOpen.past = false;
+      chatSwap(next); S.thOpen.past = false;
     }
     openChat();
   }
