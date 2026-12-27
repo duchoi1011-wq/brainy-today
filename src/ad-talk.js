@@ -5,8 +5,7 @@
        맥(practice_media.py)이 3초마다 미리보기를 ad.data/media 로 올린다(열쇠 = 과 번호) → 교과서 과 「진행·결과」와 대화 칸 답 아래에 뜬다.
      · 대화 칸은 교과서 과 화면 본문에 하나(ad.talk/<과 번호>). ▶ Brainy 진행(실행 화면·교과서)은 그 과를 열고 그 칸에서 바로 보낸다. ---------- */
   var ADM = {};   // ad.data/media works — 과 번호 → 미리보기 목록
-  function adDir(t) { return t.id + " " + WT.dirName(name(t)); }
-  function adPath(t) { return "4_Outputs/광고 실습 앱/결과/" + adDir(t); }
+  function adPath(t) { return TTR.adPath(t.id, name(t)); }
   function adMedia(t) { return ADM[t.id] || []; }
   function adReport(L) { return L.filter(function (i) { return i.k === "md" && /보고서/.test(i.p); }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })[0] || null; }
   function adToast(m) {
@@ -24,25 +23,10 @@
     location.hash = "#book/" + t.id;   // 과를 먼저 보이게 한 뒤 채운다 — 숨은 화면에서 보내면 칸으로 내려가지 못한다
     setTimeout(function () { WT.fill(t.id, text, { send: true }); WT.mount(); }, 60);
   }
+  /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 · 홈 프로젝트 방에서 같은 과 대화(ad.talk/<과>)로 보내도 같은 글 (2026-12-27) */
   function adRules(t) {
     var H = window.BRAINY_HOOK || {};
-    return ["[광고 실습 — 같이 하기 칸] 동욱은 지금 광고 실습 앱 교과서 「" + t.id + " " + name(t) + "」 과 화면 본문에 있는 대화 칸에서 너와 실습하고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱 「너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」).",
-      "- 한국어 해요체. 설명 · 개념 · 「왜」「어디서」 질문은 아래 [설명하는 법]대로 충분히 설명한다. 이 과 결과 폴더 캡처는 ```사진 블록 · ![설명](파일 이름)으로 보일 수 있다.",
-      ER.mediaNote(adMedia(t)),
-      ER.RULE,
-      "- 광고 계정(입찰 · 예산 · 켜기/끄기 · 키워드 · 문구)을 바꾸기 전에는 바꾸지 말고, 답 맨 끝에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 ```approve · 둘째 줄 「제목: 무엇을 바꾸나」 · 다음 줄부터 한 줄에 하나 「항목 · 지금 · 바꿀 값 · 이유」 · 끝 줄 ```. 동욱이 「승인」이라고 답한 줄만 바꾸고, 바꾼 뒤 무엇이 바뀌었는지 한 줄씩 알린다.",
-      "- 이 과의 결과 폴더: 볼트 「" + adPath(t) + "/」 (없으면 만든다). 실습하며 만든 것(데이터 표·계산·초안·캡처)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 과 화면 「진행·결과」와 이 대화 칸 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 키워드 성과 표.md」).",
-      "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
-      "- 결과 폴더 과정.md에 작업한 페이지·결과·캡처 파일을 연결한다. 계획과 완료를 구분한다. 검증했다는 답이나 사용자의 짧은 확인만으로 완료를 쓰지 않는다.",
-      "- 완료 기준 원문과 번호(box, 0부터): " + JSON.stringify((t.crit || []).map(function (k) { return { box: k.box, criterion: k.t }; })),
-      "- 과정.md 형식: JSON 코드 블록으로 version:1, lesson:과 ID, steps:[{box:관련 완료 기준 번호(미연결이면 생략),title,status,page,time,result:실제 결과 한 문장,lessonPoint:배울 점 한 문장,files:[파일명]}], checks:[{id:고유 영문 ID,box:번호,criterion:원문,verified:true,file:근거 파일명,result:검증한 결과}]. 기존 단계와 검증 ID는 보존한다. 확인 가능한 결과가 있는 기준만 checks에 넣는다.",
-      "- 과를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 바꾼 광고 설정(승인받은 줄만) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 과.",
-      "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 진행 보고는 줄글로 늘이지 않는다 — 한두 줄 + 필요하면 흐름 · 표 하나. 설명 질문의 답은 [설명하는 법]대로 자세히 쓰고 보고 블록을 붙이지 않는다. 실습을 진행했거나(읽기 · 쓰기 · 실행) 정할 것 · 복습 문제 · 검토할 파일이 있는 답에만 맨 끝에 보고 블록을 붙인다(승인 블록이 있으면 그 앞에). say 는 본문을 되풀이하지 않는 한 줄. 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
-      "```report",
-      '{"say":"무엇을 했는지 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 키워드 성과 표.md"]}],"review":[{"file":"1 키워드 성과 표.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"kind":"work","q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
-      "```",
-      "  · files·file 은 이 과 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다.",
-      H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
+    return TTR.ad({ id: t.id, name: name(t), crit: t.crit, media: ER.mediaNote(adMedia(t)), rule: ER.RULE }).concat([H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
   }
   function adCfg(t) {
     return { cls: "panel", title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
@@ -87,25 +71,10 @@
   }
   function adRich(text, t) { return '<div class="ad-rich">' + mdBlock(text, t ? adMedia(t) : []) + '</div>'; }   // t: 그 과 결과 폴더 캡처를 ```사진 · ![](파일)로 보인다
   /* 승인 카드 — Brainy 답 끝의 ```approve 블록을 노란 카드로 (UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추 */
-  var APV = /```approve\s*\n([\s\S]*?)\n?```/;
-  function adWait(text) { return APV.test(text || ""); }   // 이 답이 승인 카드를 기다리나 — WT.state 가 「✋ 내 차례」로
+  function adWait(text) { return TTR.wait(text); }   // 이 답이 승인 카드를 기다리나 — WT.state 가 「✋ 내 차례」로
   function adDeco(text, last, t) {
-    var m = APV.exec(text);
-    if (!m) return text ? adRich(text, t) : null;
-    var title = "", rows = [];
-    m[1].split("\n").forEach(function (ln) {
-      ln = ln.trim(); if (!ln) return;
-      var tm = /^제목\s*[:：]\s*(.+)$/.exec(ln); if (tm) { title = tm[1]; return; }
-      var p = ln.replace(/^[•\-]\s*/, "").split(/\s+·\s+/); rows.push(p);
-    });
-    var card = '<div class="ad-ok" role="group" aria-label="승인 요청"><p class="h">⚠ 승인이 필요해요' + (title ? " · " + esc(title) : "") + "</p>" +
-      rows.map(function (p) {
-        return '<div class="r"><b>' + esc(p[0] || "") + "</b>" + (p.length > 2 ? '<span class="ch">' + esc(p[1]) + " → <b>" + esc(p[2]) + "</b></span>" : p[1] ? "<span>" + esc(p[1]) + "</span>" : "") + (p[3] ? '<span class="why">' + esc(p.slice(3).join(" · ")) + "</span>" : "") + "</div>";
-      }).join("") +
-      (last ? '<div class="b"><button type="button" class="btn primary" data-wt-fill="승인 — 위 표대로 바꿔 줘" data-wt-send="1">승인</button><button type="button" class="btn" data-wt-fill="고쳐 줘 — ">고쳐 줘</button><button type="button" class="btn" data-wt-fill="하지 마 — 바꾸지 말고 다음 단계로 가 줘" data-wt-send="1">하지 마</button></div>'
-        : '<p class="done">이 요청에는 답했어요 — 아래 대화를 보세요.</p>') + "</div>";
-    var before = text.slice(0, m.index).trim(), after = text.slice(m.index + m[0].length).trim();
-    return (before ? adRich(before, t) : "") + card + (after ? adRich(after, t) : "");
+    var h = TTR.approve(text, last, { ok: TTR.BTN.ad.ok, no: TTR.BTN.ad.no, rich: function (s) { return adRich(s, t); } });   // 승인 카드 꼴은 TTR 한 곳
+    return h != null ? h : text ? adRich(text, t) : null;
   }
   /* 실행 화면 과 줄 밑 — 그 과에서 만든 것 몇 개 */
   function adPeek(t) {
@@ -160,7 +129,7 @@
     TASKS.forEach(function (t) {
       var s = adSt(t), seen = SEENS[t.id] || "", head = '<span class="tid">' + esc(t.id) + "</span> " + esc(name(t));
       if (s.k === "mine" && s.ap) {
-        var m = APV.exec(s.ai.content || ""), rows = m ? m[1].split("\n").filter(function (l) { return l.trim() && !/^제목\s*[:：]/.test(l.trim()); }).length : 0, tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]);
+        var m = TTR.APV.exec(s.ai.content || ""), rows = m ? m[1].split("\n").filter(function (l) { return l.trim() && !/^제목\s*[:：]/.test(l.trim()); }).length : 0, tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]);
         out.push({ at: s.ai.at, h: '<div class="mi ap"><p class="mh">⚠ 승인 — ' + esc(tm ? tm[1] : "광고 계정 바꾸기") + '</p><p class="ms">' + head + " · 바꿀 줄 " + rows + "개. 표를 보고 「승인 · 고쳐 줘 · 하지 마」 중 하나를 눌러요.</p>" +
           '<div class="ma"><button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">승인 카드 보기</button></div></div>' });
       }

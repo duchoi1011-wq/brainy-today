@@ -136,7 +136,7 @@
       if (r.error) throw err(/row-level security|permission|JWT/i.test(r.error.message) ? "permission_denied" : "unavailable", r.error.message);
     }, function (e) { throw err("unavailable", e && e.message); });
   }
-  var db = { doc: ref, collection: function (c) { return query(c); }, send: send };
+  var db = { doc: ref, collection: function (c) { return query(c); }, send: send, watch: function (p, cb, er) { return follow(p, cb, er); } };
   // 서버 먼저 · 버전 맞춰 쓰기 (2026-12-20 단어장 단계 올리기 · 홈 빠른 복습 — 저장 실패에 화면이 먼저 바뀌거나 다른 기기 값을 덮던 일).
   //   read(path) → {data, at} (at = 서버 updated_at · 없으면 null). put(path, data, at) 은 서버의 updated_at 이 그대로일 때만 쓰고(없던 문서면 새로 넣기),
   //   그 사이 다른 곳이 바꿨으면 code "conflict" 로 실패한다. 서버에 들어간 뒤에만 이 화면 사본을 바꾸고 알린다 — 실패하면 화면은 그대로.
@@ -155,6 +155,40 @@
       if (mine(c) && keep(c, data)) { docs[path] = clone(data); notify(path); saveCache(); }
       return r.data[0].updated_at;
     }, function (e) { throw err("unavailable", e && e.message); });
+  }
+
+  /* 문서 하나 따라 보기 — db.watch(path, cb). 이 앱 묶음(colls) 안이면 예전 onSnapshot 과 같다.
+     묶음 밖 문서(홈 업무 카드 안 대화가 여는 pw.talk/<key> · ad.talk/<과> — 2026-12-27)는 늘 받지 않고, 열어 둔 동안만:
+     ① 서버에서 먼저 한 번 읽은 뒤에야 cb 를 부른다 — 못 읽은 문서를 빈 대화로 보고 그 위에 저장해 덮지 않게(앱 규칙 「만들 때」 19)
+     ② 그 문서 하나만 실시간으로(id 로 거르고 path 를 다시 본다 — 다른 기기에서 쓴 말 · 맥이 남긴 진행) ③ 다시 붙을 때 · 화면에 돌아올 때 한 번 더 읽는다.
+     읽기 실패는 er 로 알린다(cb 는 부르지 않음). 돌려주는 함수로 끊는다 */
+  var follows = {};   // path -> 따라 보는 수
+  function follow(path, cb, er) {
+    if (mine(collOf(path))) return listen({ kind: "doc", path: path, cb: cb });
+    var on = true, un = null, chan = null;
+    var later = null;   /* 내가 쓰는 중에 온 알림 — 메아리일 수도, 다른 기기 말일 수도 있다. 앱 묶음은 바뀐 것만 받기가 뒤에 맞추지만 여기는 없으니, 쓰기가 끝난 뒤 한 번 더 읽는다 */
+    function take(data) { if (!on) return; if (pending[path] > 0) { clearTimeout(later); later = setTimeout(function () { reread().catch(function () {}); }, 1500); return; } if (JSON.stringify(docs[path]) === JSON.stringify(data == null ? undefined : data)) return; if (data == null) delete docs[path]; else docs[path] = data; notify(path); }
+    function reread() { return readAt(path).then(function (r) { take(r.data); }); }
+    function vis() { if (document.visibilityState === "visible") reread().catch(function () {}); }
+    follows[path] = (follows[path] || 0) + 1;
+    readAt(path).then(function (r) {
+      if (!on) return;
+      if (!(pending[path] > 0)) { if (r.data == null) delete docs[path]; else docs[path] = r.data; }
+      un = listen({ kind: "doc", path: path, cb: cb });
+      if (!state.live && !state.cached) fire({ kind: "doc", path: path, cb: cb }, false);   /* 앱 자료가 아직 안 왔어도 이 문서는 서버에서 읽었다 */
+      var first = true;
+      chan = sb.channel("doc-" + rid()).on("postgres_changes", { event: "*", schema: "public", table: "docs", filter: "id=eq." + idOf(path) }, function (p) {
+        var x = p.new && p.new.path ? p.new : null; if (!x || x.path !== path) return;
+        if (x.data === undefined || (p.errors && p.errors.length)) { reread().catch(function () {}); return; }   /* 커서 알림에 본문이 빠짐 */
+        take(x.data);
+      }).subscribe(function (st) { if (st === "SUBSCRIBED") { if (!first) reread().catch(function () {}); first = false; } });
+      document.addEventListener("visibilitychange", vis);
+    }, function (e) { if (on && er) er(e); });
+    return function () {
+      if (!on) return; on = false; clearTimeout(later); if (un) un(); if (chan) { try { sb.removeChannel(chan); } catch (e) {} }
+      document.removeEventListener("visibilitychange", vis);
+      if (--follows[path] <= 0) delete follows[path];
+    };
   }
 
   // 통째로 받기는 처음과 10분에 한 번(지워진 문서까지 맞추려고). 그 사이 다시 볼 때는 바뀐 것만 받는다.
@@ -184,6 +218,7 @@
       var next = {};
       (r.data || []).forEach(function (x) { next[x.path] = x.data; bump(x.updated_at); });
       Object.keys(pending).forEach(function (p) { if (pending[p] > 0 && docs[p] !== undefined) next[p] = docs[p]; });
+      Object.keys(follows).forEach(function (p) { if (docs[p] !== undefined) next[p] = docs[p]; });   /* 따라 보는 문서(watch)는 이 앱 묶음 밖이라 통째로 받기에 없다 — 빈 것으로 바꾸면 열린 대화가 지워져 보이고 다음 저장이 덮는다 */
       docs = next; state.live = true; lastFull = Date.now(); saveCache(); notifyAll(false);
     });
   }

@@ -54,9 +54,8 @@
       /* 홈이 앞 대화 · 업무 판이 바뀌었다고 알릴 때 — 열린 대화 칸만 다시(바뀐 덩이만 갈아 끼움) */
       refresh: function () { try { if (window.WT && WT.cur()) WT.paint(); } catch (e) {} },
       /* 홈 안의 다른 칸으로 — 홈 주소만 바꾼다(홈 기록 한 칸 · 다시 불러오지 않음) */
-      home: function (h) { try { window.top.location.hash = h || "#today"; } catch (e) { window.top.location.href = "../home/" + (h || ""); } },
-      /* 홈 밖 다른 앱으로 이 자리를 넘길 때(광고 실습 과) — 홈 창째 바꿔 적기(혼자 연 작업실이 하던 location.replace 와 같은 뜻) */
-      leave: function (u) { var abs = new URL(u, location.href).href; try { window.top.location.replace(abs); } catch (e) { window.open(abs, "_blank", "noopener"); } }
+      home: function (h) { try { window.top.location.hash = h || "#today"; } catch (e) { window.top.location.href = "../home/" + (h || ""); } }
+      /* 광고 실습 과와 이어진 태스크도 홈 틀 안에선 이 방에서 그 과 대화(ad.talk)로 진행한다 — 예전 「홈 창째 광고 실습으로 넘기기(leave)」는 2026-12-27 뺌(pw-talk.js pwTalkId) */
     };
     window.addEventListener("hashchange", post);
     post();
@@ -206,8 +205,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "99ef86440f"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=99ef86440f"></script>
+<script>window.BRAINY_VERSION = "ff6fbc5008"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=ff6fbc5008"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1842,13 +1841,13 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
 }
 /* 파일 카드 — 슬랙 첨부처럼 (작은 그림 · 이름 · 시각) */
 .fcs{display:flex;flex-direction:column;gap:6px}
-.fcard{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;text-align:left;font:inherit;color:inherit;border:1px solid var(--g-line);border-radius:10px;padding:6px 10px 6px 6px;background:var(--g-card);cursor:pointer;min-height:48px}
-.fcard:hover{border-color:color-mix(in srgb,var(--g-fg) 30%,var(--g-line))}
-.fcard .fi{flex:none;position:relative;width:36px;height:36px;border-radius:7px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--g-mut);background:color-mix(in srgb,var(--g-fg) 6%,var(--g-card))}
-.fcard .fi img{width:100%;height:100%;object-fit:cover;display:block}
-.fcard .fv{position:absolute;inset:auto 2px 2px auto;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:0 3px}
-.fcard .fn{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fcard .ft{flex:none;font-size:12px;color:var(--g-mut)}
+.fcs>.fcard{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;text-align:left;font:inherit;color:inherit;border:1px solid var(--g-line);border-radius:10px;padding:6px 10px 6px 6px;background:var(--g-card);cursor:pointer;min-height:48px}
+.fcs>.fcard:hover{border-color:color-mix(in srgb,var(--g-fg) 30%,var(--g-line))}
+.fcs>.fcard .fi{flex:none;position:relative;width:36px;height:36px;border-radius:7px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--g-mut);background:color-mix(in srgb,var(--g-fg) 6%,var(--g-card))}
+.fcs>.fcard .fi img{width:100%;height:100%;object-fit:cover;display:block}
+.fcs>.fcard .fv{position:absolute;inset:auto 2px 2px auto;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:0 3px}
+.fcs>.fcard .fn{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcs>.fcard .ft{flex:none;font-size:12px;color:var(--g-mut)}
 .wt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:640px){html.wt-on #bc-fab,html.wt-on #bc-fab2{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
 /* 진행 막대 — 요구·확인·완료 기준이 얼마나 됐나 (작업실 오른쪽 cfg.prog) */
@@ -2985,6 +2984,9 @@ window.WT = (() => {
 
   function setup(o){ prepareReport = o.prepareReport; coll = o.coll; if (o.toast) toast = o.toast; }
   function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); else if (T) attach(T); }
+  /* 칸 id → 대화 문서 주소. 보통은 <coll>/<id>. id 에 「/」가 있으면 그 자체가 주소 — 한 화면에서 다른 앱의 대화 문서를 같이 연다
+     (2026-12-27 홈 업무 카드 안 대화: pw.talk/<key> · ad.talk/<과> — 작업실 · 광고 실습과 같은 대화) */
+  const docPath = id => String(id).indexOf("/") >= 0 ? String(id) : coll + "/" + id;
   const slot = (id, cfg) => { CFG[id] = cfg; return `<div class="wt-slot" data-wt="${esc(id)}" data-cls="${esc(cfg.cls || "card")}"></div>`; };   // cls: 앱의 카드 모양 (콘텐츠 관제·강의 card · 광고 panel)
   const cfg = () => (T && CFG[T.id]) || {};
 
@@ -3074,20 +3076,23 @@ window.WT = (() => {
     const ta = el().querySelector("#wt-in"); ta.value = DRAFT[id] || ""; ta.dispatchEvent(new Event("input"));
     paint();
     if (!db) return;
-    T.unsub = db.doc(coll + "/" + id).onSnapshot(s => {
+    const fresh = s => {
       const t = T; if (!t || t.id !== id) return;
       const v = s.exists ? (s.data() || {}) : {};
       t.loaded = true;
       if (!t.busy && (v.at || "") !== t.saved) { t.turns = Array.isArray(v.turns) ? v.turns : []; t.past = Array.isArray(v.past) ? v.past : []; t.saved = v.at || ""; }   // 내가 쓴 것(같은 at)은 다시 받지 않는다 · 답하는 중엔 이 화면 것이 앞선다
       const first = !t.shown; t.shown = 1;
       paint(first || "auto"); attach(t);   // 처음 열 때만 맨 아래로 — 뒤로는 위를 읽는 중이면 끌어내리지 않는다 (2026-12-05 동욱 「글을 쓰는칸이 스크롤을 끝까지해야 보여줘서 불편해」)
-    }, () => { if (T && T.id === id) { T.loaded = true; paint(); } });
+    };
+    /* 이 앱 묶음 밖 문서(홈 카드의 pw.talk · ad.talk)는 db.watch 가 서버에서 먼저 읽은 뒤에야 알린다. 못 읽으면 「불러오는 중」 그대로 — 빈 대화로 보고 덮어 저장하지 않게 */
+    const bad = () => { if (T && T.id === id) { T.failed = 1; paint(); } };
+    T.unsub = db.watch ? db.watch(docPath(id), fresh, bad) : db.doc(docPath(id)).onSnapshot(fresh, () => { if (T && T.id === id) { T.loaded = true; paint(); } });
   }
   function save(t){
     t = t || T; if (!t || !db) return;
     const at = new Date().toISOString(); if (t === T) t.saved = at;
     const first = t.turns.find(x => x.role === "user");
-    db.doc(coll + "/" + t.id).set({ at, title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX), past: t.past.slice(0, 30) })   // 지난 대화 30개 — 예전 5개는 금방 지워졌다(앱 규칙 「만들 때」 22 「지우지 않는다」 · 모든 대화는 볼트 Brainy 대화에도 남는다)
+    db.doc(docPath(t.id)).set({ at, title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX), past: t.past.slice(0, 30) })   // 지난 대화 30개 — 예전 5개는 금방 지워졌다(앱 규칙 「만들 때」 22 「지우지 않는다」 · 모든 대화는 볼트 Brainy 대화에도 남는다)
       .catch(() => toast("대화를 저장하지 못했어요 — 인터넷을 봐 주세요. 이 화면에는 남아 있어요."));
   }
   /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다 */
@@ -3141,6 +3146,7 @@ window.WT = (() => {
     const t = T, c = cfg(); q = String(q || "").trim();
     if (!t || !q || t.busy) return;
     if (!sample) { toast("지금은 보낼 수 없어요 — 로그인했는지 봐 주세요."); return; }
+    if (db && !t.loaded) { toast(t.failed ? "대화를 못 불러와서 보내지 않았어요 — 인터넷을 보고 다시 열어 주세요. 쓴 말은 칸에 그대로 있어요." : "대화를 불러오는 중이에요 — 잠깐 뒤 다시 보내 주세요."); return; }   // 못 읽은 대화 위에 저장해 앞말을 덮지 않게 (앱 규칙 「만들 때」 19)
     /* 대화창 명령 — /compact 대화 줄이기 · /new · /clear 새 대화는 여기서. /스킬이름 · /help 는 그대로 맥에 보내 맥(slash_cmd.py)이 스킬을 부른다 (앱 규칙 「만들 때」 23 · 2026-12-09 동욱 「이모든 것들이 다른앱에도 적용되고」) */
     const sl = /^\/(compact|compat|clear|new|reset)(?:\s+([\s\S]*))?$/i.exec(q);
     if (sl) { const ta0 = el().querySelector("#wt-in"); ta0.value = ""; ta0.dispatchEvent(new Event("input")); if (/^comp/i.test(sl[1])) compact((sl[2] || "").trim()); else newTalk(); return; }
@@ -3180,7 +3186,7 @@ window.WT = (() => {
       t.busy = false; t.ctl = null; t.doing = ""; t.prog = null; delete ai.live;
       if (ai.lost) {
         delete ai.lost;
-        if (db) db.doc(coll + "/" + t.id).get().then(sn => { const v = sn.exists ? sn.data() || {} : {}, last = (v.turns || []).slice(-1)[0];
+        if (db) db.doc(docPath(t.id)).get().then(sn => { const v = sn.exists ? sn.data() || {} : {}, last = (v.turns || []).slice(-1)[0];
           if (last && !last.wait) { t.turns = v.turns; t.past = v.past || []; t.saved = v.at || ""; }
           else { delete ai.wait; ai.err = 1; ai.content = (ai.content ? ai.content + "\n\n" : "") + "⚠ 이 답을 받지 못했어요 — 화면이 닫힌 사이 끝나고 하루가 지났어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요."; save(t); }
           if (T === t) paint("auto"); if (c.done) c.done(); });
@@ -3383,7 +3389,7 @@ window.WT = (() => {
     const sw = c.switchTo && c.switchTo.length ? ` · 받는 이 <b>${esc(who)}</b> <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
     head(); side();
     const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "", before = c.before ? c.before() : "";
-    const parts = !t.loaded && db ? [`<p class="small muted">대화를 불러오는 중이에요…</p>`]
+    const parts = !t.loaded && db ? [t.failed ? `<p class="small err">대화를 못 불러왔어요 — 인터넷을 보고 접었다 다시 펼쳐 주세요. 이 상태에선 보내지 않아요.</p>` : `<p class="small muted">대화를 불러오는 중이에요…</p>`]
       : t.turns.length || extra || before ? (before ? [before] : []).concat(t.turns.map(turn), [extra])
       : [`<div class="hello">${c.hello || "<p><b>여기서 말로 맡겨요.</b></p>"}</div>`];
     const ch0 = patch(m, parts);   // 바뀐 덩이만 — 동기화마다 글 고르기 · 그림 · 펼친 접기가 깜빡이거나 접히지 않게
@@ -3411,6 +3417,88 @@ window.WT = (() => {
     return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
   return { setup, connect, slot, mount, fill, paint, hid, dirName, links, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX, unsent };
 })();
+
+  /* ---------- 태스크 대화 규칙 — 한 곳 (2026-12-27 동욱 「여기서 대화창이 광고 실습 앱처럼 대화창을 펼치기 접기 해서 여기 자체에서 대화를 해서 진행하게 …
+     이런 태스크를 직접 진행하는 거는 브레인이홈 프로젝에서 직접 진행할 수 있게 만들어」).
+     같은 태스크의 대화를 세 곳이 연다 — 프로젝트 작업실 방(pw-talk.js) · 광고 실습 과 작업실(ad-talk.js) · Brainy 홈 업무 카드 안 접이식 대화(home-ops-talk.js).
+     어느 곳에서 보내도 맥 AI 가 같은 규칙(결과 폴더 · 승인 블록 · 보고 블록)을 받게 규칙 글과 승인 카드를 여기 한 벌로 둔다.
+     · 대화 문서: 광고 실습 과와 이어진 태스크(작업실 자료의 ad)는 ad.talk/<과 번호>, 나머지는 pw.talk/<key> — TTR.doc(t).
+     · 여기 함수는 앱 자료를 모른다 — 부르는 곳이 태스크 값(name · project · crit · ad)과 앱만의 줄(H.work · 사진 메모)을 넘긴다. ---------- */
+  var TTR = (function () {
+    function adId(v) { v = String(v || ""); return /^[A-Za-z]{1,3}\d{1,3}$/.test(v) ? v : ""; }
+    /* 이 태스크의 대화 문서 주소 — t: 작업실 태스크 { key, ad } */
+    function doc(t) { var a = t && adId(t.ad); return a ? "ad.talk/" + a : t && t.key ? "pw.talk/" + t.key : ""; }
+    function dirName(s) { return String(s || "").normalize("NFC").replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim(); }   /* WT.dirName 과 같은 규칙 — 맥 practice_media.py 가 같은 이름으로 읽는다 */
+    function pwPath(name) { return "4_Outputs/프로젝트 작업실/결과/" + dirName(name); }
+    function adPath(id, name) { return "4_Outputs/광고 실습 앱/결과/" + id + " " + dirName(name); }
+    var REPORT_PW = '{"say":"무엇을 했는지 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 방문 스크립트 초안.md"]}],"review":[{"file":"1 방문 스크립트 초안.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}';
+    var REPORT_AD = '{"say":"무엇을 했는지 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 키워드 성과 표.md"]}],"review":[{"file":"1 키워드 성과 표.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"kind":"work","q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}';
+    /* 프로젝트 작업실 태스크 — t { name, project }, o.where 지금 동욱이 있는 칸(없으면 작업실 본문) */
+    function pw(t, o) {
+      o = o || {};
+      var where = o.where || "프로젝트 작업실 앱의 태스크 「" + t.name + "」(프로젝트 「" + (t.project || "없음") + "」) 작업실 본문 대화 칸";
+      return ["[프로젝트 작업실 — 같이 하기 칸] 동욱은 지금 " + where + "에서 너와 이 태스크를 진척시키고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-09 동욱 「내 프로젝트와 태스크들을 너와함께하는 앱」).",
+        "- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '. 보고·승인 블록만 예외.",
+        "- 밖으로 나가거나 되돌리기 어려운 일(문자·메일·게시·업로드·결제·주문·광고 계정 바꾸기·파일 지우기·남에게 보내기)은 하지 말고, 답 맨 끝에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 ```approve · 둘째 줄 「제목: 무엇을 하나」 · 다음 줄부터 한 줄에 하나 「항목 · 지금 · 바꿀 값(보낼 것) · 이유」 · 끝 줄 ```. 동욱이 「승인」이라고 답한 줄만 하고, 한 뒤에는 보낸 곳에서 실제로 나간 것을 확인해 알린다.",
+        "- 이 태스크의 결과 폴더: 볼트 「" + pwPath(t.name) + "/」 (없으면 만든다). 이 태스크를 하며 만든 것(초안·표·조사·그림·스크립트)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 작업실 오른쪽 「결과」와 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 방문 스크립트 초안.md」). 볼트 다른 곳(카드·위키·산출물)에 정본이 있는 것은 그 자리에 쓰고, 이 폴더에는 바로가기 한 줄 md 를 둔다.",
+        "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
+        "- 완료 기준 칸 하나를 실제로 끝냈으면 태스크 노트(볼트 3_Action/32_태스크/T-" + t.name + ".md)에서 그 칸만 [x] 로 바꾸고 「## 로그」에 한 줄 — 3_Action/CLAUDE.md 규칙. 태스크 상태를 「완료」로 바꾸는 건 하지 않는다: 다 찼으면 report decide 로 「완료로 할까요?」를 묻는다(동욱이 오른쪽 「진행」에서 누른다).",
+        "- 1_MyBrain/0_Me · 2_LLMWiki/raw 는 고치지 않는다. 가치관·방향을 정하는 선택은 decide 로 묻는다.",
+        "- 태스크를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 밖으로 나간 것(승인받은 줄만) · 동욱이 정한 것 · 배운 것 한 줄 · 다음 한 걸음.",
+        "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 답은 줄글로 쓰지 않는다 — 글은 한두 줄만 쓰고, 맨 끝에 보고 블록을 꼭 붙인다(승인 블록이 있으면 그 앞에). 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
+        "```report", REPORT_PW, "```",
+        "  · files·file 은 이 태스크 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다."];
+    }
+    /* 광고 실습 과 — o { id, name(과 이름 = 태스크 이름), crit [{box, t}], where, media(사진 메모 줄), rule(설명하는 법 줄) } */
+    function ad(o) {
+      var where = o.where || "광고 실습 앱 교과서 「" + o.id + " " + o.name + "」 과 화면 본문에 있는 대화 칸";
+      return ["[광고 실습 — 같이 하기 칸] 동욱은 지금 " + where + "에서 너와 실습하고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱 「너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」).",
+        "- 한국어 해요체. 설명 · 개념 · 「왜」「어디서」 질문은 아래 [설명하는 법]대로 충분히 설명한다. 이 과 결과 폴더 캡처는 ```사진 블록 · ![설명](파일 이름)으로 보일 수 있다.",
+        o.media || "", o.rule || "",
+        "- 광고 계정(입찰 · 예산 · 켜기/끄기 · 키워드 · 문구)을 바꾸기 전에는 바꾸지 말고, 답 맨 끝에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 ```approve · 둘째 줄 「제목: 무엇을 바꾸나」 · 다음 줄부터 한 줄에 하나 「항목 · 지금 · 바꿀 값 · 이유」 · 끝 줄 ```. 동욱이 「승인」이라고 답한 줄만 바꾸고, 바꾼 뒤 무엇이 바뀌었는지 한 줄씩 알린다.",
+        "- 이 과의 결과 폴더: 볼트 「" + adPath(o.id, o.name) + "/」 (없으면 만든다). 실습하며 만든 것(데이터 표·계산·초안·캡처)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 과 화면 「진행·결과」와 이 대화 칸 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 키워드 성과 표.md」).",
+        "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
+        "- 결과 폴더 과정.md에 작업한 페이지·결과·캡처 파일을 연결한다. 계획과 완료를 구분한다. 검증했다는 답이나 사용자의 짧은 확인만으로 완료를 쓰지 않는다.",
+        "- 완료 기준 원문과 번호(box, 0부터): " + JSON.stringify((o.crit || []).map(function (k) { return { box: k.box, criterion: k.t }; })),
+        "- 과정.md 형식: JSON 코드 블록으로 version:1, lesson:과 ID, steps:[{box:관련 완료 기준 번호(미연결이면 생략),title,status,page,time,result:실제 결과 한 문장,lessonPoint:배울 점 한 문장,files:[파일명]}], checks:[{id:고유 영문 ID,box:번호,criterion:원문,verified:true,file:근거 파일명,result:검증한 결과}]. 기존 단계와 검증 ID는 보존한다. 확인 가능한 결과가 있는 기준만 checks에 넣는다.",
+        "- 과를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 바꾼 광고 설정(승인받은 줄만) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 과.",
+        "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 진행 보고는 줄글로 늘이지 않는다 — 한두 줄 + 필요하면 흐름 · 표 하나. 설명 질문의 답은 [설명하는 법]대로 자세히 쓰고 보고 블록을 붙이지 않는다. 실습을 진행했거나(읽기 · 쓰기 · 실행) 정할 것 · 복습 문제 · 검토할 파일이 있는 답에만 맨 끝에 보고 블록을 붙인다(승인 블록이 있으면 그 앞에). say 는 본문을 되풀이하지 않는 한 줄. 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
+        "```report", REPORT_AD, "```",
+        "  · files·file 은 이 과 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다."].filter(Boolean);
+    }
+    /* 홈에서 이 일로 나눈 말 · 업무 판 값 — 방(작업실) · 홈 카드가 같이 보낸다. past [{role, content}] 오래된 것부터 */
+    function homeLines(ctx, past) {
+      var L = (past || []).slice(-8), cut = function (s) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > 1200 ? s.slice(0, 1199) + "…" : s; };
+      return [ctx || "", L.length ? "[앞서 홈 대화창에서 이 태스크로 나눈 말 — 이 방의 앞 대화로 여기고 이어 간다]\n" + L.map(function (x) { return (x.role === "user" ? "동욱: " : "Brainy: ") + cut(x.content); }).join("\n") : ""].filter(Boolean).join("\n");
+    }
+    /* 「▶ 진행」 칩 말 — t { name, crit }, done(k) 그 칸이 찼나 */
+    function sayRun(t, done) {
+      var k = (t.crit || []).filter(function (c) { return !(done ? done(c) : c.done); })[0];
+      return "「" + t.name + "」 진행해 줘 — " + (k ? "완료 기준 「" + String(k.t).replace(/\*\*/g, "") + "」부터 이어서 끝까지 — 승인·로그인·내가 정할 것이 나올 때만 멈춰 줘" : "완료 기준이 다 찼으면 남은 것과 보고서부터");
+    }
+    /* 승인 카드 — Brainy 답 끝의 ```approve 블록(UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추.
+       o { ok 승인 단추가 보낼 말, no 하지 마 단추가 보낼 말, rich(글) 앞뒤 글 그리기 — 없으면 글자 그대로 }. 블록이 없으면 null */
+    var APV = /```approve\s*\n([\s\S]*?)\n?```/;
+    var BTN = { pw: { ok: "승인 — 위 표대로 해 줘", no: "하지 마 — 이건 하지 말고 다음 단계로 가 줘" }, ad: { ok: "승인 — 위 표대로 바꿔 줘", no: "하지 마 — 바꾸지 말고 다음 단계로 가 줘" } };
+    function wait(text) { return APV.test(text || ""); }
+    function approve(text, last, o) {
+      o = o || BTN.pw; text = String(text || "");
+      var m = APV.exec(text); if (!m) return null;
+      var title = "", rows = [], rich = o.rich || function (s) { return '<div class="tx">' + esc(s) + "</div>"; };
+      m[1].split("\n").forEach(function (ln) {
+        ln = ln.trim(); if (!ln) return;
+        var tm = /^제목\s*[:：]\s*(.+)$/.exec(ln); if (tm) { title = tm[1]; return; }
+        rows.push(ln.replace(/^[•\-]\s*/, "").split(/\s+·\s+/));
+      });
+      var card = '<div class="ad-ok" role="group" aria-label="승인 요청"><p class="h">⚠ 승인이 필요해요' + (title ? " · " + esc(title) : "") + "</p>" +
+        rows.map(function (p) { return '<div class="r"><b>' + esc(p[0] || "") + "</b>" + (p.length > 2 ? '<span class="ch">' + esc(p[1]) + " → <b>" + esc(p[2]) + "</b></span>" : p[1] ? "<span>" + esc(p[1]) + "</span>" : "") + (p[3] ? '<span class="why">' + esc(p.slice(3).join(" · ")) + "</span>" : "") + "</div>"; }).join("") +
+        (last ? '<div class="b"><button type="button" class="btn primary" data-wt-fill="' + esc(o.ok) + '" data-wt-send="1">승인</button><button type="button" class="btn" data-wt-fill="고쳐 줘 — ">고쳐 줘</button><button type="button" class="btn" data-wt-fill="' + esc(o.no) + '" data-wt-send="1">하지 마</button></div>'
+          : '<p class="done">이 요청에는 답했어요 — 아래 대화를 보세요.</p>') + "</div>";
+      var before = text.slice(0, m.index).trim(), after = text.slice(m.index + m[0].length).trim();
+      return (o.rich ? (before ? rich(before) : "") : rich(before)) + card + (after ? rich(after) : "");
+    }
+    return { adId: adId, doc: doc, dirName: dirName, pwPath: pwPath, adPath: adPath, pw: pw, ad: ad, homeLines: homeLines, sayRun: sayRun, wait: wait, approve: approve, BTN: BTN, APV: APV };
+  })();
 
 /* ───────── 설명을 GPT 대화처럼 — 광고 실습 · 강의 실습 공통 (course.html · ad.html 이 끼움 · 2026-12-17 동욱
    「교과서 설명칸을 지피티대화의 이런 설명처럼 최적화 … 함께 하는 챗에도」 · 「지피티와의 이런대화 방식이 교과서와 함께하는 챗에도 그대로 적용되면 좋겠어」) ─────────
@@ -4108,7 +4196,7 @@ var TB = (function () {
   function mdt(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }   // 누르는 단추 · 잘라 보인 글 안 — 링크 없이
   function md(s) { return WT.links(s, mdt); }   // 노트 · 로그 속 주소는 누르면 새 창
   function enc(s) { return encodeURIComponent(s); }
-  function tHref(t) { return t.ad ? "../ad/#book/" + encodeURIComponent(t.ad) : "#t/" + enc(t.name); }   // 광고 실습 과는 광고 실습 작업실에서 (2026-12-09 동욱 ①)
+  function tHref(t) { return t.ad && !window.PW_EMBED ? "../ad/#book/" + encodeURIComponent(t.ad) : "#t/" + enc(t.name); }   // 광고 실습 과는 광고 실습 작업실에서 (2026-12-09 동욱 ①) — 홈 틀 안에선 이 방에서 그 과 대화로 (2026-12-27 동욱 「브레인이홈 프로젝에서 직접 진행」)
   function tByName(n) { var hit = tByName1(n); if (!hit && /\/(note|prog|made)$/.test(String(n || ""))) hit = tByName1(String(n).replace(/\/(note|prog|made)$/, "")); return hit; }   // 설계 주소 #t/<이름>/note 도 받는다
   function tByName1(n) { n = String(n || "").replace(/^T-/, "").normalize("NFC"); return TASKS.filter(function (t) { return t.name.normalize("NFC") === n; })[0] || null; }   // 홈 링크는 「T-」를 뗀 이름 — 남아 있어도 받는다
   function tByKey(k) { return TASKS.filter(function (t) { return t.key === k; })[0] || null; }
@@ -4148,7 +4236,7 @@ var TB = (function () {
     $("tab-p").setAttribute("aria-current", v === "p" ? "page" : "false");
     Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) { var on = a.getAttribute("data-v") === v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.body.classList.toggle("work", v === "t" || v === "b");   // 작업 모드 — 탭 줄을 숨기고 작업실이 화면 높이를 다 쓴다
-    if (v === "t" && D) { var ta = tByName(r.arg); if (ta && ta.ad) { if (window.PW_EMBED) window.PW_EMBED.leave(tHref(ta)); else location.replace(tHref(ta)); return; } }   /* 홈 틀 안이면 홈 창째 광고 실습 그 과로(pw-embed.js) */
+    if (v === "t" && D && !window.PW_EMBED) { var ta = tByName(r.arg); if (ta && ta.ad) { location.replace(tHref(ta)); return; } }   /* 혼자 연 작업실은 광고 실습 그 과로. 홈 틀 안이면 이 방에서 그 과 대화(ad.talk)를 그대로 — pw-talk.js pwTalkId (2026-12-27) */
     if (v === "t") backTo(tByName(r.arg));
     setTimeout(fit, 0);
   }
@@ -4265,7 +4353,7 @@ var TB = (function () {
     if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; return; }
     if (t.key !== tSig || !el.querySelector("#wt, .wt-slot")) {
       tSig = t.key;   // 다른 태스크 — 쓰던 글은 WT 가 칸마다 따로 둔다(DRAFT). 앞 태스크 칸은 떼고 이 태스크 칸으로
-      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(t.key, pwCfg(t)) + '<div id="t-bk"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
+      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(pwTalkId(t), pwCfg(t)) + '<div id="t-bk"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
       WT.mount();
     }
     put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));
@@ -4293,42 +4381,32 @@ var TB = (function () {
      · 대화 칸은 태스크 작업실 본문에 하나(pw.talk/<key>). ▶ Brainy 진행(오늘 · 프로젝트 목록)은 그 태스크를 열고 그 칸에서 바로 보낸다. ---------- */
   var PWM = {};   // pw.data/media works — 폴더 이름 → 미리보기 목록
   function pwDir(t) { return WT.dirName(t.name); }
-  function pwPath(t) { return "4_Outputs/프로젝트 작업실/결과/" + pwDir(t); }
+  function pwPath(t) { var a = pwAdTalk(t); return a ? TTR.adPath(a, t.name) : TTR.pwPath(t.name); }
   function pwMedia(t) { return PWM[pwDir(t)] || []; }
   WT.setup({ coll: "pw.talk", toast: function (m) { toast(m); } });
-  function sayRun(t) { var k = firstOpenCrit(t); return "「" + t.name + "」 진행해 줘 — " + (k ? "완료 기준 「" + String(k.t).replace(/\*\*/g, "") + "」부터 이어서 끝까지 — 승인·로그인·내가 정할 것이 나올 때만 멈춰 줘" : "완료 기준이 다 찼으면 남은 것과 보고서부터"); }
+  function sayRun(t) { return TTR.sayRun(t, function (k) { return critDone(t, k); }); }
   /* 일을 그 태스크로 — 작업실을 열고 그 칸에 말을 넣어 보낸다 */
   function pwGo(t, text) {
     askKey = t.key;
     var ct = view() === "t" ? curTask() : null;   // 같은 태스크인지는 key 로 — 자료가 새로 오면 객체가 바뀌어 === 가 틀린다 (2026-12-23)
-    if (ct && ct.key === t.key) { WT.fill(t.key, text, { send: true }); return; }
+    if (ct && ct.key === t.key) { WT.fill(pwTalkId(t), text, { send: true }); return; }
     location.hash = "#t/" + enc(t.name);   // 칸을 먼저 보이게 한 뒤 채운다 — 숨은 화면에서 보내면 칸으로 내려가지 못한다
-    setTimeout(function () { WT.fill(t.key, text, { send: true }); WT.mount(); }, 60);
+    setTimeout(function () { WT.fill(pwTalkId(t), text, { send: true }); WT.mount(); }, 60);
   }
+  /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 안 대화도 같은 글을 보낸다. 광고 실습 과와 이어진 태스크(홈 틀 안에서 이 방으로 연 것)는 광고 실습 과 규칙 · 그 과 결과 폴더 */
   function pwRules(t) {
-    var H = window.BRAINY_HOOK || {};
-    return ["[프로젝트 작업실 — 같이 하기 칸] 동욱은 지금 프로젝트 작업실 앱의 태스크 「" + t.name + "」(프로젝트 「" + (t.project || "없음") + "」) 작업실 본문 대화 칸에서 너와 이 태스크를 진척시키고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-09 동욱 「내 프로젝트와 태스크들을 너와함께하는 앱」).",
-      "- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '. 보고·승인 블록만 예외.",
-      "- 밖으로 나가거나 되돌리기 어려운 일(문자·메일·게시·업로드·결제·주문·광고 계정 바꾸기·파일 지우기·남에게 보내기)은 하지 말고, 답 맨 끝에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 ```approve · 둘째 줄 「제목: 무엇을 하나」 · 다음 줄부터 한 줄에 하나 「항목 · 지금 · 바꿀 값(보낼 것) · 이유」 · 끝 줄 ```. 동욱이 「승인」이라고 답한 줄만 하고, 한 뒤에는 보낸 곳에서 실제로 나간 것을 확인해 알린다.",
-      "- 이 태스크의 결과 폴더: 볼트 「" + pwPath(t) + "/」 (없으면 만든다). 이 태스크를 하며 만든 것(초안·표·조사·그림·스크립트)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 작업실 오른쪽 「결과」와 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 방문 스크립트 초안.md」). 볼트 다른 곳(카드·위키·산출물)에 정본이 있는 것은 그 자리에 쓰고, 이 폴더에는 바로가기 한 줄 md 를 둔다.",
-      "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
-      "- 완료 기준 칸 하나를 실제로 끝냈으면 태스크 노트(볼트 3_Action/32_태스크/T-" + t.name + ".md)에서 그 칸만 [x] 로 바꾸고 「## 로그」에 한 줄 — 3_Action/CLAUDE.md 규칙. 태스크 상태를 「완료」로 바꾸는 건 하지 않는다: 다 찼으면 report decide 로 「완료로 할까요?」를 묻는다(동욱이 오른쪽 「진행」에서 누른다).",
-      "- 1_MyBrain/0_Me · 2_LLMWiki/raw 는 고치지 않는다. 가치관·방향을 정하는 선택은 decide 로 묻는다.",
-      "- 태스크를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 밖으로 나간 것(승인받은 줄만) · 동욱이 정한 것 · 배운 것 한 줄 · 다음 한 걸음.",
-      "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 답은 줄글로 쓰지 않는다 — 글은 한두 줄만 쓰고, 맨 끝에 보고 블록을 꼭 붙인다(승인 블록이 있으면 그 앞에). 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
-      "```report",
-      '{"say":"무엇을 했는지 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 방문 스크립트 초안.md"]}],"review":[{"file":"1 방문 스크립트 초안.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
-      "```",
-      "  · files·file 은 이 태스크 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다.",
-      pwHomeRules(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
+    var H = window.BRAINY_HOOK || {}, a = pwAdTalk(t);
+    var L = a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: "Brainy 홈 프로젝트 탭의 태스크 「" + t.name + "」 방(광고 실습 " + a + " 과와 같은 대화) 대화 칸", rule: window.ER ? ER.RULE : "" }) : TTR.pw(t);
+    return L.concat([pwHomeRules(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
   }
+  /* 이 태스크 대화 칸 id — 보통은 key(pw.talk/<key>). 광고 실습 과와 이어진 태스크는 홈 틀 안에서만 이 방에서 열고, 대화는 그 과 대화(ad.talk/<과>)를 그대로 쓴다
+     (2026-12-27 동욱 「이런 태스크를 직접 진행하는 거는 브레인이홈 프로젝에서」 — 광고 실습 · 홈 카드 · 이 방이 한 대화). 혼자 연 작업실은 예전처럼 광고 실습으로 넘긴다 */
+  function pwAdTalk(t) { return window.PW_EMBED && t ? TTR.adId(t.ad) : ""; }
+  function pwTalkId(t) { var a = pwAdTalk(t); return a ? "ad.talk/" + a : t.key; }
   /* 홈과 한 방 (2026-12-27 동욱 「브레이니홈에서 바로진행하게 통합 제대로해」) — 예전에 홈 대화창에서 이 일로 나눈 말을 방 맨 위에 보이고(지우거나 옮기지 않음),
      보낼 때 그 끝부분과 홈 업무 판의 막힌 이유 · 정할 것을 같이 준다. 혼자 연 작업실(?solo=1)에는 없다 */
   function pwHomePast(t) { return window.PW_EMBED && PW_EMBED.past ? PW_EMBED.past(t.name) : []; }
-  function pwHomeRules(t) {
-    var E = window.PW_EMBED, cx = E && E.ctx ? E.ctx(t.name) : "", L = pwHomePast(t).slice(-8);
-    return [cx, L.length ? "[앞서 홈 대화창에서 이 태스크로 나눈 말 — 이 방의 앞 대화로 여기고 이어 간다]\n" + L.map(function (x) { return (x.role === "user" ? "동욱: " : "Brainy: ") + clip(x.content, 1200); }).join("\n") : ""].filter(Boolean).join("\n");
-  }
+  function pwHomeRules(t) { var E = window.PW_EMBED; return TTR.homeLines(E && E.ctx ? E.ctx(t.name) : "", pwHomePast(t)); }
   function pwBefore(t) {
     var L = pwHomePast(t); if (!L.length) return "";
     return '<details class="pw-home"' + (pwNowTurns(t).length ? "" : " open") + "><summary>앞서 홈에서 나눈 대화 · " + L.length + "마디</summary>" + pwRaw({ turns: L }) + "</details>";
@@ -4340,7 +4418,7 @@ var TB = (function () {
     var r = WT.report(x.content); return String(r.say || (r.r && r.r.say) || "").trim();   /* 보고 블록 안에만 말이 있는 답도 */
   }
   function pwHand(t) {
-    if (!window.PW_EMBED || !PW_EMBED.canHand || (WT.cur() === t.key && WT.busy()) || !PW_EMBED.canHand(t.name) || !pwLastSay(t)) return "";
+    if (!window.PW_EMBED || !PW_EMBED.canHand || (WT.cur() === pwTalkId(t) && WT.busy()) || !PW_EMBED.canHand(t.name) || !pwLastSay(t)) return "";
     return '<div class="pw-hand"><button type="button" class="btn" data-pw-hand="' + esc(t.key) + '">📤 정한 답 업무로 넘기기</button><span class="small muted">마지막 답을 업무 「수정 지시」 칸에 넣어요 — 보내기는 거기서 직접</span></div>';
   }
   document.addEventListener("click", function (e) {
@@ -4387,7 +4465,7 @@ var TB = (function () {
      지난 대화 문서는 읽기만 한다(지우거나 옮기지 않음). 승인 카드가 있던 대화여도 여기서는 누를 단추를 만들지 않는다. */
   var PREV_OPEN = {};
   function pwPastOf(t) { var v = TALKS[t.key]; return v && Array.isArray(v.past) ? v.past.filter(function (p) { return p && Array.isArray(p.turns) && p.turns.length; }) : []; }
-  function pwNowTurns(t) { return WT.cur() === t.key ? WT.turns() : ((TALKS[t.key] || {}).turns || []); }
+  function pwNowTurns(t) { return WT.cur() === pwTalkId(t) ? WT.turns() : ((TALKS[t.key] || {}).turns || []); }
   function pwPrevSum(p) {
     var L = p.turns, me = L.filter(function (x) { return x.role === "user"; }), ais = L.filter(function (x) { return x.role === "assistant"; }), ai = ais[ais.length - 1];
     var s = WT.state({ turns: L }, pwWait), rep = ai && ai.content ? WT.report(ai.content) : null;
@@ -4397,7 +4475,7 @@ var TB = (function () {
       s.dec = Array.isArray(s.r.decide) ? s.r.decide.filter(function (d) { return d && d.q; }) : [];
       s.ap = pwWait(ai.content);
     }
-    var say = rep ? (rep.r && rep.r.say) || rep.say.replace(APV, "").trim() : "";
+    var say = rep ? (rep.r && rep.r.say) || rep.say.replace(TTR.APV, "").trim() : "";
     return { from: (L[0] || {}).at || p.at, to: (L[L.length - 1] || {}).at || p.at, kept: p.at, me: me[me.length - 1], ai: ai, say: say,
       dec: s.dec || [], ap: !!s.ap, next: (s.r && s.r.next) || "", stop: s.k === "stop" ? s.why || "멈춤" : "", n: L.length };
   }
@@ -4487,29 +4565,15 @@ var TB = (function () {
       '<section class="panel nb"><h3>정보</h3><ul>' + (t.estimate ? "<li>예상 " + esc(t.estimate) + "</li>" : "") + (t.due ? "<li>기한 " + esc(t.due) + "</li>" : "") + (t.owner ? "<li>담당 " + esc(t.owner) + "</li>" : "") + (t.created ? "<li>만든 날 " + esc(t.created) + "</li>" : "") +
       "<li>정본 볼트 <code>3_Action/" + (t.archived ? "39_보관" : "32_태스크") + "/T-" + esc(t.name) + ".md</code></li></ul></section></div>";
   }
-  /* 승인 카드 — Brainy 답 끝의 ```approve 블록 (광고 실습 adDeco 와 같은 꼴). 마지막 답일 때만 단추 */
-  var APV = /```approve\s*\n([\s\S]*?)\n?```/;
-  function pwWait(text) { return APV.test(text || ""); }
-  function pwDeco(text, last) {
-    var m = APV.exec(text); if (!m) return null;
-    var title = "", rows = [];
-    m[1].split("\n").forEach(function (ln) {
-      ln = ln.trim(); if (!ln) return;
-      var tm = /^제목\s*[:：]\s*(.+)$/.exec(ln); if (tm) { title = tm[1]; return; }
-      rows.push(ln.replace(/^[•\-]\s*/, "").split(/\s+·\s+/));
-    });
-    var card = '<div class="ad-ok" role="group" aria-label="승인 요청"><p class="h">⚠ 승인이 필요해요' + (title ? " · " + esc(title) : "") + "</p>" +
-      rows.map(function (p) { return '<div class="r"><b>' + esc(p[0] || "") + "</b>" + (p.length > 2 ? '<span class="ch">' + esc(p[1]) + " → <b>" + esc(p[2]) + "</b></span>" : p[1] ? "<span>" + esc(p[1]) + "</span>" : "") + (p[3] ? '<span class="why">' + esc(p.slice(3).join(" · ")) + "</span>" : "") + "</div>"; }).join("") +
-      (last ? '<div class="b"><button type="button" class="btn primary" data-wt-fill="승인 — 위 표대로 해 줘" data-wt-send="1">승인</button><button type="button" class="btn" data-wt-fill="고쳐 줘 — ">고쳐 줘</button><button type="button" class="btn" data-wt-fill="하지 마 — 이건 하지 말고 다음 단계로 가 줘" data-wt-send="1">하지 마</button></div>'
-        : '<p class="done">이 요청에는 답했어요 — 아래 대화를 보세요.</p>') + "</div>";
-    var before = text.slice(0, m.index).trim(), after = text.slice(m.index + m[0].length).trim();
-    return '<div class="tx">' + esc(before) + "</div>" + card + (after ? '<div class="tx">' + esc(after) + "</div>" : "");
-  }
+  /* 승인 카드 — Brainy 답 끝의 ```approve 블록(task-talk-rules.js 한 곳). 광고 실습 과 대화면 그 앱과 같은 단추 말 */
+  function pwWait(text) { return TTR.wait(text); }
+  function pwDeco(text, last) { return TTR.approve(text, last, curTalkAd() ? TTR.BTN.ad : TTR.BTN.pw); }
+  function curTalkAd() { var id = String(WT.cur() || ""); return id.indexOf("ad.talk/") === 0; }
 
   /* ---------- 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 📋 맡긴 것 (광고 실습 adBoard 와 같은 셈).
      모든 태스크의 대화(pw.talk/<key>)를 읽어 WT.state 로 상태를 낸다. 「봤어요」는 pw.talk/_seen 한 문서(key → 본 시각). ---------- */
   var TALKS = {}, SEENS = {};
-  function pwTalk(t) { return WT.cur() === t.key && WT.turns().length ? { turns: WT.turns() } : TALKS[t.key] || null; }
+  function pwTalk(t) { return WT.cur() === pwTalkId(t) && WT.turns().length ? { turns: WT.turns() } : TALKS[t.key] || null; }
   function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
   function pwExpect(t) {
     var k = firstOpenCrit(t), v = pwTalk(t), me = ((v && v.turns) || []).filter(function (y) { return y.role === "user"; }).pop();
@@ -4521,8 +4585,8 @@ var TB = (function () {
   function pwSt(t) { return WT.state(pwTalk(t), pwWait); }
   function pwLive(t) { return (WT.live() || {})[t.key] || null; }
   function pwTag(t) { var s = pwSt(t); return pwLive(t) || s.k === "run" ? '<span class="st run">● 하는 중</span>' : s.k === "mine" ? '<span class="st mine">✋ 내 차례</span>' : ""; }
-  function pwOpenTalk(t) { location.hash = "#t/" + enc(t.name); setTimeout(function () { WT.fill(t.key, "", { view: true }); WT.mount(); }, 60); }
-  function pwFill(t, text) { location.hash = "#t/" + enc(t.name); setTimeout(function () { WT.fill(t.key, text, { send: false }); WT.mount(); }, 60); }
+  function pwOpenTalk(t) { location.hash = "#t/" + enc(t.name); setTimeout(function () { WT.fill(pwTalkId(t), "", { view: true }); WT.mount(); }, 60); }
+  function pwFill(t, text) { location.hash = "#t/" + enc(t.name); setTimeout(function () { WT.fill(pwTalkId(t), text, { send: false }); WT.mount(); }, 60); }
   function pwSeen(key) { if (!DB) return; SEENS[key] = new Date().toISOString(); DB.doc("pw.talk/_seen").set(JSON.parse(JSON.stringify(SEENS))).catch(function () { toast("「봤어요」를 저장하지 못했어요 — 인터넷을 봐 주세요."); }); pwBoard(); }
   function pwFind(t, f) { var n = String(f || "").split("/").pop(); return pwMedia(t).filter(function (m) { return String(m.p).split("/").pop() === n; })[0] || null; }
   var PILL = { run: ["● 하는 중", "run"], mine: ["✋ 내 결정 기다림", "mine"], done: ["✓ 끝남", "done"], stop: ["■ 멈춤", "stop"] };
@@ -4532,7 +4596,7 @@ var TB = (function () {
     TASKS.forEach(function (t) {
       var s = pwSt(t), seen = SEENS[t.key] || "", head = '<span class="tn">' + esc(t.name) + '</span> <span class="small muted">· ' + esc(t.project || "") + "</span>";
       if (s.k === "mine" && s.ap) {
-        var m = APV.exec(s.ai.content || ""), tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]);
+        var m = TTR.APV.exec(s.ai.content || ""), tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]);
         out.push({ at: s.ai.at, h: '<div class="mi ap"><p class="mh">⚠ 승인 — ' + esc(tm ? tm[1] : "밖으로 나가는 일") + '</p><p class="ms">' + head + '</p><div class="ma"><button type="button" class="btn primary" data-pwopen="' + esc(t.key) + '">승인 카드 보기</button></div></div>' });
       }
       s.dec.forEach(function (d) {

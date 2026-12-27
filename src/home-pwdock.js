@@ -82,11 +82,12 @@
      전엔 같은 일의 대화가 홈 대화창(#sheet)과 작업실 두 곳으로 갈렸다. 이제 방이 있는 일은 방으로만, 방이 없는 것(작업실 목록에 없는 옛 일 · 강의 · 결정)만 홈 대화창으로.
      홈 대화창에서 이미 나눈 말과 업무 판의 지금 상태는 BR_ROOM 으로 방에 넘긴다(같은 출처 틀이라 서버에서 다시 받지 않음 · 읽기만). ---------- */
   /* 그 태스크의 방 주소 — 작업실 자료에서 그 일을 찾았을 때만, 아니면 "". 자료를 읽기 전 · 못 읽었을 때는 없는 방으로 보내지 않고 예전 대화 단추를 둔다(읽으면 다시 그려진다).
-     광고 실습 과는 광고 실습이 방이라 goBtn 이 맡는다 */
+     광고 실습 과와 이어진 일도 방이 있다 — 홈 틀 안 작업실이 그 과 대화(ad.talk/<과>)로 연다(2026-12-27 동욱 「이런 태스크를 직접 진행하는 거는 브레인이홈 프로젝에서」 · pw-talk.js pwTalkId).
+     광고 실습 앱 단추(goBtn)는 옆에 그대로 남는다(교과서 · 진행 결과를 볼 때) */
   function roomOf(t) {
     if (!t) return "";
     if (!S.pw) { pwLoad(); return ""; }
-    return pwAd(t) || !pwOf(t) ? "" : pwHref(t);
+    return !pwOf(t) ? "" : pwHref(t);
   }
   /* 앱 단추(goBtn)가 같은 방으로 가는가 — 같은 곳 단추 둘을 나란히 두지 않게 */
   function roomDup(ta, t) { var r = roomOf(t); return !!r && !appWait(t) && !!ta && appHref(ta.app, t) === r; }
@@ -105,6 +106,9 @@
   function roomNameOfOps(x) {
     if (!x || x.kind !== "task") return "";
     var t = opsTaskOf(x); if (t) return t.title;
+    var ad = /\/ad\/(?:\?[^#]*)?#book\/([A-Za-z]{1,3}\d{1,3})$/.exec(String(x.href || ""));   /* 광고 실습 과로 가는 업무(맥이 ../ad/#book/<과>) — 작업실에서 그 과를 이어 둔 태스크(2026-12-27 · 실제 판의 광고 업무가 이 꼴) */
+    if (ad) { var q = S.pw ? Object.keys(S.pw.by).map(function (k) { return S.pw.by[k]; }).filter(function (y) { return y && String(y.ad || "") === ad[1] && (!String(x.project || "").trim() || sameProj(x.project, y.project)); }) : [];
+      return q.length === 1 ? q[0].name : ""; }   /* 둘 이상이면 고르지 않는다 */
     var m = /\/pw\/(?:\?[^#]*)?#t\/([^\/?#]+)$/.exec(String(x.href || "")); if (!m) return "";
     var p = null; try { p = pwByName(decodeURIComponent(m[1])); } catch (e) { return ""; }
     return p && (!String(x.project || "").trim() || sameProj(x.project, p.project)) ? p.name : "";

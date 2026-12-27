@@ -420,6 +420,7 @@ html.embed body { padding-bottom: 0; }
 /*@include learn-note.js*/
 /*@include work-media.js*/
 /*@include work-talk.js*/
+/*@include task-talk-rules.js*/
 /*@include explain-rich.js*/
 /*@include textbook.js*/
 /* 프로젝트 작업실 — 볼트 3_Action 프로젝트·태스크를 보고, 태스크마다 본문 「같이 하기」 칸에서 맥의 Brainy와 일을 진척 (2026-12-09 동욱
@@ -440,7 +441,7 @@ html.embed body { padding-bottom: 0; }
   function mdt(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }   // 누르는 단추 · 잘라 보인 글 안 — 링크 없이
   function md(s) { return WT.links(s, mdt); }   // 노트 · 로그 속 주소는 누르면 새 창
   function enc(s) { return encodeURIComponent(s); }
-  function tHref(t) { return t.ad ? "../ad/#book/" + encodeURIComponent(t.ad) : "#t/" + enc(t.name); }   // 광고 실습 과는 광고 실습 작업실에서 (2026-12-09 동욱 ①)
+  function tHref(t) { return t.ad && !window.PW_EMBED ? "../ad/#book/" + encodeURIComponent(t.ad) : "#t/" + enc(t.name); }   // 광고 실습 과는 광고 실습 작업실에서 (2026-12-09 동욱 ①) — 홈 틀 안에선 이 방에서 그 과 대화로 (2026-12-27 동욱 「브레인이홈 프로젝에서 직접 진행」)
   function tByName(n) { var hit = tByName1(n); if (!hit && /\/(note|prog|made)$/.test(String(n || ""))) hit = tByName1(String(n).replace(/\/(note|prog|made)$/, "")); return hit; }   // 설계 주소 #t/<이름>/note 도 받는다
   function tByName1(n) { n = String(n || "").replace(/^T-/, "").normalize("NFC"); return TASKS.filter(function (t) { return t.name.normalize("NFC") === n; })[0] || null; }   // 홈 링크는 「T-」를 뗀 이름 — 남아 있어도 받는다
   function tByKey(k) { return TASKS.filter(function (t) { return t.key === k; })[0] || null; }
@@ -480,7 +481,7 @@ html.embed body { padding-bottom: 0; }
     $("tab-p").setAttribute("aria-current", v === "p" ? "page" : "false");
     Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) { var on = a.getAttribute("data-v") === v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     document.body.classList.toggle("work", v === "t" || v === "b");   // 작업 모드 — 탭 줄을 숨기고 작업실이 화면 높이를 다 쓴다
-    if (v === "t" && D) { var ta = tByName(r.arg); if (ta && ta.ad) { if (window.PW_EMBED) window.PW_EMBED.leave(tHref(ta)); else location.replace(tHref(ta)); return; } }   /* 홈 틀 안이면 홈 창째 광고 실습 그 과로(pw-embed.js) */
+    if (v === "t" && D && !window.PW_EMBED) { var ta = tByName(r.arg); if (ta && ta.ad) { location.replace(tHref(ta)); return; } }   /* 혼자 연 작업실은 광고 실습 그 과로. 홈 틀 안이면 이 방에서 그 과 대화(ad.talk)를 그대로 — pw-talk.js pwTalkId (2026-12-27) */
     if (v === "t") backTo(tByName(r.arg));
     setTimeout(fit, 0);
   }
@@ -597,7 +598,7 @@ html.embed body { padding-bottom: 0; }
     if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; return; }
     if (t.key !== tSig || !el.querySelector("#wt, .wt-slot")) {
       tSig = t.key;   // 다른 태스크 — 쓰던 글은 WT 가 칸마다 따로 둔다(DRAFT). 앞 태스크 칸은 떼고 이 태스크 칸으로
-      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(t.key, pwCfg(t)) + '<div id="t-bk"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
+      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(pwTalkId(t), pwCfg(t)) + '<div id="t-bk"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
       WT.mount();
     }
     put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));

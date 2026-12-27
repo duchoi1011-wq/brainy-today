@@ -5,42 +5,32 @@
      · 대화 칸은 태스크 작업실 본문에 하나(pw.talk/<key>). ▶ Brainy 진행(오늘 · 프로젝트 목록)은 그 태스크를 열고 그 칸에서 바로 보낸다. ---------- */
   var PWM = {};   // pw.data/media works — 폴더 이름 → 미리보기 목록
   function pwDir(t) { return WT.dirName(t.name); }
-  function pwPath(t) { return "4_Outputs/프로젝트 작업실/결과/" + pwDir(t); }
+  function pwPath(t) { var a = pwAdTalk(t); return a ? TTR.adPath(a, t.name) : TTR.pwPath(t.name); }
   function pwMedia(t) { return PWM[pwDir(t)] || []; }
   WT.setup({ coll: "pw.talk", toast: function (m) { toast(m); } });
-  function sayRun(t) { var k = firstOpenCrit(t); return "「" + t.name + "」 진행해 줘 — " + (k ? "완료 기준 「" + String(k.t).replace(/\*\*/g, "") + "」부터 이어서 끝까지 — 승인·로그인·내가 정할 것이 나올 때만 멈춰 줘" : "완료 기준이 다 찼으면 남은 것과 보고서부터"); }
+  function sayRun(t) { return TTR.sayRun(t, function (k) { return critDone(t, k); }); }
   /* 일을 그 태스크로 — 작업실을 열고 그 칸에 말을 넣어 보낸다 */
   function pwGo(t, text) {
     askKey = t.key;
     var ct = view() === "t" ? curTask() : null;   // 같은 태스크인지는 key 로 — 자료가 새로 오면 객체가 바뀌어 === 가 틀린다 (2026-12-23)
-    if (ct && ct.key === t.key) { WT.fill(t.key, text, { send: true }); return; }
+    if (ct && ct.key === t.key) { WT.fill(pwTalkId(t), text, { send: true }); return; }
     location.hash = "#t/" + enc(t.name);   // 칸을 먼저 보이게 한 뒤 채운다 — 숨은 화면에서 보내면 칸으로 내려가지 못한다
-    setTimeout(function () { WT.fill(t.key, text, { send: true }); WT.mount(); }, 60);
+    setTimeout(function () { WT.fill(pwTalkId(t), text, { send: true }); WT.mount(); }, 60);
   }
+  /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 안 대화도 같은 글을 보낸다. 광고 실습 과와 이어진 태스크(홈 틀 안에서 이 방으로 연 것)는 광고 실습 과 규칙 · 그 과 결과 폴더 */
   function pwRules(t) {
-    var H = window.BRAINY_HOOK || {};
-    return ["[프로젝트 작업실 — 같이 하기 칸] 동욱은 지금 프로젝트 작업실 앱의 태스크 「" + t.name + "」(프로젝트 「" + (t.project || "없음") + "」) 작업실 본문 대화 칸에서 너와 이 태스크를 진척시키고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-09 동욱 「내 프로젝트와 태스크들을 너와함께하는 앱」).",
-      "- 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '. 보고·승인 블록만 예외.",
-      "- 밖으로 나가거나 되돌리기 어려운 일(문자·메일·게시·업로드·결제·주문·광고 계정 바꾸기·파일 지우기·남에게 보내기)은 하지 말고, 답 맨 끝에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 ```approve · 둘째 줄 「제목: 무엇을 하나」 · 다음 줄부터 한 줄에 하나 「항목 · 지금 · 바꿀 값(보낼 것) · 이유」 · 끝 줄 ```. 동욱이 「승인」이라고 답한 줄만 하고, 한 뒤에는 보낸 곳에서 실제로 나간 것을 확인해 알린다.",
-      "- 이 태스크의 결과 폴더: 볼트 「" + pwPath(t) + "/」 (없으면 만든다). 이 태스크를 하며 만든 것(초안·표·조사·그림·스크립트)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 작업실 오른쪽 「결과」와 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 방문 스크립트 초안.md」). 볼트 다른 곳(카드·위키·산출물)에 정본이 있는 것은 그 자리에 쓰고, 이 폴더에는 바로가기 한 줄 md 를 둔다.",
-      "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
-      "- 완료 기준 칸 하나를 실제로 끝냈으면 태스크 노트(볼트 3_Action/32_태스크/T-" + t.name + ".md)에서 그 칸만 [x] 로 바꾸고 「## 로그」에 한 줄 — 3_Action/CLAUDE.md 규칙. 태스크 상태를 「완료」로 바꾸는 건 하지 않는다: 다 찼으면 report decide 로 「완료로 할까요?」를 묻는다(동욱이 오른쪽 「진행」에서 누른다).",
-      "- 1_MyBrain/0_Me · 2_LLMWiki/raw 는 고치지 않는다. 가치관·방향을 정하는 선택은 decide 로 묻는다.",
-      "- 태스크를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 밖으로 나간 것(승인받은 줄만) · 동욱이 정한 것 · 배운 것 한 줄 · 다음 한 걸음.",
-      "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 답은 줄글로 쓰지 않는다 — 글은 한두 줄만 쓰고, 맨 끝에 보고 블록을 꼭 붙인다(승인 블록이 있으면 그 앞에). 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
-      "```report",
-      '{"say":"무엇을 했는지 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 방문 스크립트 초안.md"]}],"review":[{"file":"1 방문 스크립트 초안.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
-      "```",
-      "  · files·file 은 이 태스크 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다.",
-      pwHomeRules(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
+    var H = window.BRAINY_HOOK || {}, a = pwAdTalk(t);
+    var L = a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: "Brainy 홈 프로젝트 탭의 태스크 「" + t.name + "」 방(광고 실습 " + a + " 과와 같은 대화) 대화 칸", rule: window.ER ? ER.RULE : "" }) : TTR.pw(t);
+    return L.concat([pwHomeRules(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
   }
+  /* 이 태스크 대화 칸 id — 보통은 key(pw.talk/<key>). 광고 실습 과와 이어진 태스크는 홈 틀 안에서만 이 방에서 열고, 대화는 그 과 대화(ad.talk/<과>)를 그대로 쓴다
+     (2026-12-27 동욱 「이런 태스크를 직접 진행하는 거는 브레인이홈 프로젝에서」 — 광고 실습 · 홈 카드 · 이 방이 한 대화). 혼자 연 작업실은 예전처럼 광고 실습으로 넘긴다 */
+  function pwAdTalk(t) { return window.PW_EMBED && t ? TTR.adId(t.ad) : ""; }
+  function pwTalkId(t) { var a = pwAdTalk(t); return a ? "ad.talk/" + a : t.key; }
   /* 홈과 한 방 (2026-12-27 동욱 「브레이니홈에서 바로진행하게 통합 제대로해」) — 예전에 홈 대화창에서 이 일로 나눈 말을 방 맨 위에 보이고(지우거나 옮기지 않음),
      보낼 때 그 끝부분과 홈 업무 판의 막힌 이유 · 정할 것을 같이 준다. 혼자 연 작업실(?solo=1)에는 없다 */
   function pwHomePast(t) { return window.PW_EMBED && PW_EMBED.past ? PW_EMBED.past(t.name) : []; }
-  function pwHomeRules(t) {
-    var E = window.PW_EMBED, cx = E && E.ctx ? E.ctx(t.name) : "", L = pwHomePast(t).slice(-8);
-    return [cx, L.length ? "[앞서 홈 대화창에서 이 태스크로 나눈 말 — 이 방의 앞 대화로 여기고 이어 간다]\n" + L.map(function (x) { return (x.role === "user" ? "동욱: " : "Brainy: ") + clip(x.content, 1200); }).join("\n") : ""].filter(Boolean).join("\n");
-  }
+  function pwHomeRules(t) { var E = window.PW_EMBED; return TTR.homeLines(E && E.ctx ? E.ctx(t.name) : "", pwHomePast(t)); }
   function pwBefore(t) {
     var L = pwHomePast(t); if (!L.length) return "";
     return '<details class="pw-home"' + (pwNowTurns(t).length ? "" : " open") + "><summary>앞서 홈에서 나눈 대화 · " + L.length + "마디</summary>" + pwRaw({ turns: L }) + "</details>";
@@ -52,7 +42,7 @@
     var r = WT.report(x.content); return String(r.say || (r.r && r.r.say) || "").trim();   /* 보고 블록 안에만 말이 있는 답도 */
   }
   function pwHand(t) {
-    if (!window.PW_EMBED || !PW_EMBED.canHand || (WT.cur() === t.key && WT.busy()) || !PW_EMBED.canHand(t.name) || !pwLastSay(t)) return "";
+    if (!window.PW_EMBED || !PW_EMBED.canHand || (WT.cur() === pwTalkId(t) && WT.busy()) || !PW_EMBED.canHand(t.name) || !pwLastSay(t)) return "";
     return '<div class="pw-hand"><button type="button" class="btn" data-pw-hand="' + esc(t.key) + '">📤 정한 답 업무로 넘기기</button><span class="small muted">마지막 답을 업무 「수정 지시」 칸에 넣어요 — 보내기는 거기서 직접</span></div>';
   }
   document.addEventListener("click", function (e) {
@@ -99,7 +89,7 @@
      지난 대화 문서는 읽기만 한다(지우거나 옮기지 않음). 승인 카드가 있던 대화여도 여기서는 누를 단추를 만들지 않는다. */
   var PREV_OPEN = {};
   function pwPastOf(t) { var v = TALKS[t.key]; return v && Array.isArray(v.past) ? v.past.filter(function (p) { return p && Array.isArray(p.turns) && p.turns.length; }) : []; }
-  function pwNowTurns(t) { return WT.cur() === t.key ? WT.turns() : ((TALKS[t.key] || {}).turns || []); }
+  function pwNowTurns(t) { return WT.cur() === pwTalkId(t) ? WT.turns() : ((TALKS[t.key] || {}).turns || []); }
   function pwPrevSum(p) {
     var L = p.turns, me = L.filter(function (x) { return x.role === "user"; }), ais = L.filter(function (x) { return x.role === "assistant"; }), ai = ais[ais.length - 1];
     var s = WT.state({ turns: L }, pwWait), rep = ai && ai.content ? WT.report(ai.content) : null;
@@ -109,7 +99,7 @@
       s.dec = Array.isArray(s.r.decide) ? s.r.decide.filter(function (d) { return d && d.q; }) : [];
       s.ap = pwWait(ai.content);
     }
-    var say = rep ? (rep.r && rep.r.say) || rep.say.replace(APV, "").trim() : "";
+    var say = rep ? (rep.r && rep.r.say) || rep.say.replace(TTR.APV, "").trim() : "";
     return { from: (L[0] || {}).at || p.at, to: (L[L.length - 1] || {}).at || p.at, kept: p.at, me: me[me.length - 1], ai: ai, say: say,
       dec: s.dec || [], ap: !!s.ap, next: (s.r && s.r.next) || "", stop: s.k === "stop" ? s.why || "멈춤" : "", n: L.length };
   }
@@ -199,29 +189,15 @@
       '<section class="panel nb"><h3>정보</h3><ul>' + (t.estimate ? "<li>예상 " + esc(t.estimate) + "</li>" : "") + (t.due ? "<li>기한 " + esc(t.due) + "</li>" : "") + (t.owner ? "<li>담당 " + esc(t.owner) + "</li>" : "") + (t.created ? "<li>만든 날 " + esc(t.created) + "</li>" : "") +
       "<li>정본 볼트 <code>3_Action/" + (t.archived ? "39_보관" : "32_태스크") + "/T-" + esc(t.name) + ".md</code></li></ul></section></div>";
   }
-  /* 승인 카드 — Brainy 답 끝의 ```approve 블록 (광고 실습 adDeco 와 같은 꼴). 마지막 답일 때만 단추 */
-  var APV = /```approve\s*\n([\s\S]*?)\n?```/;
-  function pwWait(text) { return APV.test(text || ""); }
-  function pwDeco(text, last) {
-    var m = APV.exec(text); if (!m) return null;
-    var title = "", rows = [];
-    m[1].split("\n").forEach(function (ln) {
-      ln = ln.trim(); if (!ln) return;
-      var tm = /^제목\s*[:：]\s*(.+)$/.exec(ln); if (tm) { title = tm[1]; return; }
-      rows.push(ln.replace(/^[•\-]\s*/, "").split(/\s+·\s+/));
-    });
-    var card = '<div class="ad-ok" role="group" aria-label="승인 요청"><p class="h">⚠ 승인이 필요해요' + (title ? " · " + esc(title) : "") + "</p>" +
-      rows.map(function (p) { return '<div class="r"><b>' + esc(p[0] || "") + "</b>" + (p.length > 2 ? '<span class="ch">' + esc(p[1]) + " → <b>" + esc(p[2]) + "</b></span>" : p[1] ? "<span>" + esc(p[1]) + "</span>" : "") + (p[3] ? '<span class="why">' + esc(p.slice(3).join(" · ")) + "</span>" : "") + "</div>"; }).join("") +
-      (last ? '<div class="b"><button type="button" class="btn primary" data-wt-fill="승인 — 위 표대로 해 줘" data-wt-send="1">승인</button><button type="button" class="btn" data-wt-fill="고쳐 줘 — ">고쳐 줘</button><button type="button" class="btn" data-wt-fill="하지 마 — 이건 하지 말고 다음 단계로 가 줘" data-wt-send="1">하지 마</button></div>'
-        : '<p class="done">이 요청에는 답했어요 — 아래 대화를 보세요.</p>') + "</div>";
-    var before = text.slice(0, m.index).trim(), after = text.slice(m.index + m[0].length).trim();
-    return '<div class="tx">' + esc(before) + "</div>" + card + (after ? '<div class="tx">' + esc(after) + "</div>" : "");
-  }
+  /* 승인 카드 — Brainy 답 끝의 ```approve 블록(task-talk-rules.js 한 곳). 광고 실습 과 대화면 그 앱과 같은 단추 말 */
+  function pwWait(text) { return TTR.wait(text); }
+  function pwDeco(text, last) { return TTR.approve(text, last, curTalkAd() ? TTR.BTN.ad : TTR.BTN.pw); }
+  function curTalkAd() { var id = String(WT.cur() || ""); return id.indexOf("ad.talk/") === 0; }
 
   /* ---------- 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 📋 맡긴 것 (광고 실습 adBoard 와 같은 셈).
      모든 태스크의 대화(pw.talk/<key>)를 읽어 WT.state 로 상태를 낸다. 「봤어요」는 pw.talk/_seen 한 문서(key → 본 시각). ---------- */
   var TALKS = {}, SEENS = {};
-  function pwTalk(t) { return WT.cur() === t.key && WT.turns().length ? { turns: WT.turns() } : TALKS[t.key] || null; }
+  function pwTalk(t) { return WT.cur() === pwTalkId(t) && WT.turns().length ? { turns: WT.turns() } : TALKS[t.key] || null; }
   function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
   function pwExpect(t) {
     var k = firstOpenCrit(t), v = pwTalk(t), me = ((v && v.turns) || []).filter(function (y) { return y.role === "user"; }).pop();
@@ -233,8 +209,8 @@
   function pwSt(t) { return WT.state(pwTalk(t), pwWait); }
   function pwLive(t) { return (WT.live() || {})[t.key] || null; }
   function pwTag(t) { var s = pwSt(t); return pwLive(t) || s.k === "run" ? '<span class="st run">● 하는 중</span>' : s.k === "mine" ? '<span class="st mine">✋ 내 차례</span>' : ""; }
-  function pwOpenTalk(t) { location.hash = "#t/" + enc(t.name); setTimeout(function () { WT.fill(t.key, "", { view: true }); WT.mount(); }, 60); }
-  function pwFill(t, text) { location.hash = "#t/" + enc(t.name); setTimeout(function () { WT.fill(t.key, text, { send: false }); WT.mount(); }, 60); }
+  function pwOpenTalk(t) { location.hash = "#t/" + enc(t.name); setTimeout(function () { WT.fill(pwTalkId(t), "", { view: true }); WT.mount(); }, 60); }
+  function pwFill(t, text) { location.hash = "#t/" + enc(t.name); setTimeout(function () { WT.fill(pwTalkId(t), text, { send: false }); WT.mount(); }, 60); }
   function pwSeen(key) { if (!DB) return; SEENS[key] = new Date().toISOString(); DB.doc("pw.talk/_seen").set(JSON.parse(JSON.stringify(SEENS))).catch(function () { toast("「봤어요」를 저장하지 못했어요 — 인터넷을 봐 주세요."); }); pwBoard(); }
   function pwFind(t, f) { var n = String(f || "").split("/").pop(); return pwMedia(t).filter(function (m) { return String(m.p).split("/").pop() === n; })[0] || null; }
   var PILL = { run: ["● 하는 중", "run"], mine: ["✋ 내 결정 기다림", "mine"], done: ["✓ 끝남", "done"], stop: ["■ 멈춤", "stop"] };
@@ -244,7 +220,7 @@
     TASKS.forEach(function (t) {
       var s = pwSt(t), seen = SEENS[t.key] || "", head = '<span class="tn">' + esc(t.name) + '</span> <span class="small muted">· ' + esc(t.project || "") + "</span>";
       if (s.k === "mine" && s.ap) {
-        var m = APV.exec(s.ai.content || ""), tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]);
+        var m = TTR.APV.exec(s.ai.content || ""), tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]);
         out.push({ at: s.ai.at, h: '<div class="mi ap"><p class="mh">⚠ 승인 — ' + esc(tm ? tm[1] : "밖으로 나가는 일") + '</p><p class="ms">' + head + '</p><div class="ma"><button type="button" class="btn primary" data-pwopen="' + esc(t.key) + '">승인 카드 보기</button></div></div>' });
       }
       s.dec.forEach(function (d) {

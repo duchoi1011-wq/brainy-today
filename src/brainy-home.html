@@ -18,6 +18,7 @@
 /*@include home-brief.css*/
 /*@include home-backlog.css*/
 /*@include home-pwdock.css*/
+/*@include work.css*/
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
 :root {
   --bg: #eef0ec;
@@ -598,6 +599,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include workout-log.js*/
 /*@include workout-plan.js*/
 /*@include brainy-parts.js*/
+/*@include work-media.js*/
+/*@include work-talk.js*/
+/*@include task-talk-rules.js*/
 </script>
 <script>
 (function () {
@@ -790,6 +794,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-ops-ask.js*/
 /*@include home-ops-view.js*/
 /*@include home-ops-chat.js*/
+/*@include home-ops-talk.js*/
 /*@include home-ops-board.js*/
 /*@include home-ops-mis.js*/
 /*@include home-ops-learn-view.js*/
@@ -3551,6 +3556,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (window.ANAV) window.ANAV.mount();
     document.body.setAttribute("data-tab", S.tab);
     pwDockSync();
+    if (typeof opsTalkMount === "function") opsTalkMount();   /* 업무 카드 안 접이식 대화 칸을 자리로 (home-ops-talk.js) */
     dayHashJump();
     tdHashJump();
     document.body.setAttribute("data-tdv", S.tab === "today" ? tdCur() : "");   /* 오늘 실행 보기만 컴퓨터에서 넓게 (home-day.css) */
@@ -3774,7 +3780,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
-  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq")))); }
+  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$|^wt-in$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq")))); }
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
   document.addEventListener("change", function (ev) { if (ev.target && abilChange(ev.target)) return; if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });

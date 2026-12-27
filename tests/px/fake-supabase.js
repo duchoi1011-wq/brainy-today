@@ -69,6 +69,7 @@
     var f = this.f, w = this.w || [], match = function (p) { return f.every(function (x) { var v = field(p, x[0]); return v === undefined || v === String(x[1]); }) && w.every(function (fn) { return fn(p); }); };
     if (this.op === "select") {
       var pf = f.filter(function (x) { return x[0] === "path"; })[0]; if (pf) LOG.push(["get", pf[1]]);
+      if (pf && fail("get", pf[1])) return { data: null, error: { message: "fake network down" } };   /* 문서 하나 읽기 실패 흉내 — __fail {"get": "pw.talk/"} */
       var rows = Object.keys(DB).sort().filter(match).map(function (p) { return { path: p, data: DB[p].data, updated_at: DB[p].updated_at, id: p.slice(p.lastIndexOf("/") + 1) }; });
       if (this.single) return { data: rows[0] || null, error: null };
       if (this.rng) rows = rows.slice(this.rng[0], this.rng[1] + 1);
@@ -105,9 +106,11 @@
     var ch = { on: function (kind, spec, cb) {
       if (kind !== "postgres_changes") return ch;
       var m = spec && spec.filter && /^coll=in\.\((.*)\)$/.exec(spec.filter), allow = m ? m[1].split(",") : null, ev = spec && spec.event || "*";
+      var mid = spec && spec.filter && /^id=eq\.(.*)$/.exec(spec.filter);   /* 문서 하나 따라 보기(shim follow) — 실서버처럼 id 가 같은 줄만 (경로 끝 이름이 같으면 다른 묶음도 온다 · shim 이 path 로 다시 거른다) */
       subs.push(function (p) {   /* 실서버처럼 — 이 구독의 event · filter 에 맞는 것만. 거르기는 넣기 · 고치기에만 걸린다 */
         if (ev !== "*" && ev !== p.eventType) return;
         /* ai_out 은 예외 — 실서버에선 맥 ai_runner 가 방송 통로 "ai-<id>"({poll:1})로 알리는데, 이 가짜는 방송을 흉내 내지 않고 이 알림으로 대신한다 */
+        if (mid && p.eventType !== "DELETE") { var pp = p.new && p.new.path; if (!pp || pp.slice(pp.lastIndexOf("/") + 1) !== mid[1]) return; }
         if (allow && p.eventType !== "DELETE") { var path = p.new && p.new.path; if (!path || (allow.indexOf(coll(path)) < 0 && path.indexOf("ai_out/") !== 0)) return; }
         cb(p);
       });
