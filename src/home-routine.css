@@ -84,3 +84,23 @@ a.rt-ck.brd-go { text-decoration: none; }
 .brd-note { margin: 4px 4px 0; }
 .rt-item.brd.rt-done > .brd-fav, .rt-item.brd.rt-done > .brd-note { display: none; }
 @media (pointer: coarse), (max-width: 600px) { .brd-fav .chip, .brd-rm { min-height: 44px; } }
+/* 🗣 큰바위 오늘 목표 개수 · 상황 고르기 (2026-12-27 12:38 — home-brday.js) */
+.brd-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 2px 0; min-width: 0; }
+.brd-goal { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+.brd-goal > .small { white-space: nowrap; }
+.brd-goal .brd-gb { min-width: 44px; min-height: 44px; padding: 0 8px; font-size: 18px; }
+#rt-brd input.brd-gi { width: 52px; max-width: 52px; min-height: 44px; font: inherit; font-size: 17px; font-weight: 700; text-align: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 0 2px; box-sizing: border-box; -moz-appearance: textfield; appearance: textfield; }
+#rt-brd input.brd-gi::-webkit-inner-spin-button, #rt-brd input.brd-gi::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.brd-pk { min-height: 44px; max-width: 100%; white-space: normal; text-align: left; }
+.brd-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 2px 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--accent-soft); min-width: 0; }
+.brd-pick .wo-lbl { margin: 4px 0 0; }
+.brd-next { min-height: 44px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-self: start; max-width: 100%; white-space: normal; text-decoration: none; }
+#brd-q { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
+.brd-cats { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.brd-cats .chip { min-height: 44px; }
+.brd-sits { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.brd-sit { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
+.brd-sgo { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; overflow-wrap: anywhere; }
+.brd-star { flex: 0 0 auto; min-width: 44px; min-height: 44px; font-size: 18px; }
+.brd-star[aria-pressed="true"] { color: var(--accent); }
+.rt-item.brd.rt-done > .brd-ctl { margin-top: 6px; }

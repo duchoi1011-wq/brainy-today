@@ -5,6 +5,7 @@
    3 중복: 다시 해 보기(같은 턴 두 번째 답) · 채점 다시 보내기(새 답 없음) · 새로고침으로 같은 상황에 같은 답이 또 생김 → 한 번
    4 날짜 전환 · 지운 기록 · 홈 view(다른 날 요약 = 0 · 요약 없음 · 이상한 값)
    5 ★ 상황 · 요약 비교(same) · 연결 자리(정적)
+   6 오늘 목표 개수(br.d10/main) — 그날만 그 수 · 날짜 바뀌면 10 · 1~50 · 진행 중 바꿔도 센 수 그대로 · 끝 표시 따라감 · 요약 goal · 답한 상황 sits
    돌리기: TZ=Asia/Seoul node tests/home/brday.cjs */
 "use strict";
 const path = require("path"), fs = require("fs");
@@ -79,7 +80,7 @@ t("4 날짜 전환 · 지운 기록 · 홈 view", () => {
   eq(B.count(P.slice(1), D).n, 1, "기록을 지우면 다음 계산에서 빠짐");
   eq(B.count([], D).n, 0, "빈 기록");
   const doc = B.summary(B.count(P, D), [{ s: "b", w: "", t: "회의", c: "대면", done: true }]);
-  eq(Object.keys(doc).sort(), ["day", "favs", "goal", "last", "n", "peeked"], "요약 칸");
+  eq(Object.keys(doc).sort(), ["day", "favs", "goal", "last", "n", "peeked", "sits"], "요약 칸");
   let v = B.view(doc, D); eq([v.has, v.today, v.n, v.goal, v.done, v.favs.length, v.favs[0].done], [true, true, 1, 10, false, 1, true], "오늘 요약");
   v = B.view(doc, "2026-12-28"); eq([v.has, v.today, v.n, v.peeked, v.last, v.done, v.favs[0].done], [true, false, 0, 0, "", false, false], "다음 날 = 0 · ★ 는 남고 답함 표시는 지움");
   v = B.view(null, D); eq([v.has, v.n, v.goal, v.favs.length], [false, 0, 10, 0], "요약 없음(큰바위를 아직 안 엶)");
@@ -96,7 +97,7 @@ t("5 ★ 상황 · same · 연결 자리(정적)", () => {
   const a = { day: D, n: 1, goal: 10, peeked: 0, last: "x", favs: [], at: "1" }, b = Object.assign({}, a, { at: "2" });
   ok(B.same(a, b), "at 만 다르면 같음"); ok(!B.same(a, Object.assign({}, a, { n: 2 })), "n 다르면 다름");
   const home = src("src/brainy-home.html"), today = src("src/home-today.js"), brd = src("src/home-brday.js"), br = src("src/bigrock.html"), d10 = src("src/br-d10.js"), build = src("build.py");
-  ok(/@include br-daily\.js/.test(home) && /@include home-brday\.js/.test(home) && /brdListen\(db\)/.test(home) && /brdAct\(act\)/.test(home), "홈에 끼움 · 듣기 · 누르기");
+  ok(/@include br-daily\.js/.test(home) && /@include home-brday\.js/.test(home) && /brdListen\(db\)/.test(home) && /brdAct\(act,\s*t\)/.test(home), "홈에 끼움 · 듣기 · 누르기");
   ok(/brdRow\(\)/.test(today) && /brdTally\(\)/.test(today) && /brdManage\(\)/.test(today), "오늘 루틴 줄 · 고리 수 · 관리에서 다시 넣기");
   ok(/"br\.day"\]/.test(build.split("\n").find((l) => /app_js\("home"/.test(l)) || ""), "홈 colls 에 br.day");
   ok(!/br\.play/.test(build.split("\n").find((l) => /app_js\("home"/.test(l)) || ""), "홈은 br.play 전체를 받지 않음(전송량)");
@@ -104,6 +105,25 @@ t("5 ★ 상황 · same · 연결 자리(정적)", () => {
   ok(/@include br-daily\.js/.test(br) && /@include br-d10\.js/.test(br) && /d10Sync\(\);/.test(br), "큰바위에 끼움 · 요약 올리기");
   ok(/!LIVE\.play \|\| !LIVE\.fav \|\| !sitAll\(\)\.length/.test(d10) && /lsGet\(D10SENT/.test(d10), "요약 — 서버 기록 · 자료 읽은 뒤 · 바뀔 때만");
   ok(!/br-daily|home-brday|br-d10/.test(src("src/home-woplan.js") + src("src/workout-plan.js")), "운동 파일은 안 건드림");
+});
+
+t("6 오늘 목표 개수 · 날짜 전환 · 진행 중 바꾸기 · 요약 goal · sits", () => {
+  eq([B.goalOf(null, D), B.goalOf({ day: D, goal: 15 }, D), B.goalOf({ day: Y, goal: 15 }, D), B.goalOf({ day: D, goal: 0 }, D), B.goalOf({ day: D, goal: 999 }, D), B.goalOf({ day: D, goal: "x" }, D)], [10, 15, 10, 10, 50, 10], "goalOf — 그날만 · 날짜 바뀌면 10 · 1~50");
+  eq(B.goalDoc(D, 7, "t"), { day: D, goal: 7, at: "t" }, "goalDoc"); eq(B.goalDoc(D, -1, "t").goal, 10, "틀린 수는 10");
+  const P = [{ id: "p1", sit: "s1", mode: "", startedAt: at(D, 9), turns: [{ tries: [{ say: "안녕", at: at(D, 9) }] }, { tries: [{ say: "반가워", at: at(D, 9, 5) }] }] }, { id: "p2", sit: "s2", startedAt: at(D, 10), turns: [{ tries: [{ say: "네", at: at(D, 10) }] }] }];
+  const c3 = B.count(P, D, 3); eq([c3.n, c3.goal], [3, 3], "목표 3 — 센 수 3");
+  const doc = B.summary(c3, []); eq([doc.goal, doc.sits], [3, ["s1", "s2"]], "요약 goal · 답한 상황 한 번씩");
+  ok(!B.same(doc, B.summary(B.count(P, D, 5), [])), "목표가 바뀌면 요약이 다름(다시 올림)");
+  /* 홈 — 진행 중 목표를 바꿔도 n 그대로, 끝 표시만 따라감 */
+  let v = B.view(doc, D, { day: D, goal: 5 }); eq([v.n, v.goal, v.done, v.sits], [3, 5, false, ["s1", "s2"]], "목표 5 — 3/5");
+  v = B.view(doc, D, { day: D, goal: 2 }); eq([v.n, v.goal, v.done], [3, 2, true], "목표 2로 줄이면 끝");
+  v = B.view(doc, D, { day: Y, goal: 2 }); eq([v.goal, v.done], [10, false], "어제 정한 목표는 안 씀 — 10");
+  v = B.view(doc, D, null); eq(v.goal, 10, "목표 문서 없음 — 10");
+  v = B.view(doc, "2026-12-28", { day: "2026-12-28", goal: 4 }); eq([v.n, v.goal, v.sits], [0, 4, []], "다음 날 — 0/4 · 답한 상황 없음");
+  v = B.view(doc, D); eq(v.goal, 3, "목표 문서를 안 주면 그날 요약 goal");
+  const build = src("build.py"), hl = build.split("\n").find((l) => /app_js\("home"/.test(l)) || "", bl = build.split("\n").find((l) => /app_js\("bigrock"/.test(l)) || "";
+  ok(/"br\.d10"/.test(hl) && /"br\.d10"/.test(bl), "홈 · 큰바위 colls 에 br.d10(목표 한 장)");
+  ok(!/"br\.(data|fav|play)"/.test(hl), "홈은 큰바위 자료 · ★ · 기록 모음을 늘 받지 않음(열 때만 한 번)");
 });
 
 console.log(`\n${pass} 통과 · ${fail} 실패`);

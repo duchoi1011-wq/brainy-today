@@ -63,24 +63,31 @@
     S.wcMsg = { t: n ? n + "개 넣었어요" + (dup ? " · 이미 있는 " + dup + "개는 뺐어요" : "") + " — 오늘 목록만 바뀌어요" : dup ? "이미 목록에 있어요" : "목록은 " + WOPLAN.MAX_ITEMS + "개까지예요", bad: !n }; render();
   }
 
-  /* ── 운동 자세 ★ 자세 · 목록 (열 때만 읽기) ── */
-  function wcPoseLoad(force) {
-    if (S.wcPose.st === "load") return;
-    if (!window.BRAINY || !window.BRAINY.fetch) { S.wcPose = { st: "err", fav: [], list: [] }; render(); return; }
-    var c = lsGet(WC_PS, null), fresh = !force && c && c.d === TODAY && Array.isArray(c.list);
-    S.wcPose.st = "load"; render();
-    Promise.all([window.BRAINY.fetch("ps.pref/main"), fresh ? null : window.BRAINY.fetch("ps.data/main")]).then(function (a) {
-      var pref = a[0] || {}, hid = Array.isArray(pref.hidden) ? pref.hidden : [];
-      var list = fresh ? c.list : ((a[1] && Array.isArray(a[1].ex)) ? a[1].ex : []).map(function (e) {
+  /* ── 운동 자세 ★ 자세 · 목록 ──
+     ★ 자세(ps.pref/main · 1~2KB)는 바로 세기 칸이 처음 그려질 때 한 번 읽는다 — 앱을 옮기지 않고 첫 화면에서 바로 고르게(2026-12-27 동욱 「운동자세와 연동되서 바로가져오기」).
+     운동 목록(ps.data/main — 크다)은 찾기 칸에 글을 쓸 때만 읽고, 이름만 뽑아 이 기기 home.psnames 에 하루 한 번(앱 규칙 30). */
+  function wcPoseShape(pref, list) {
+    var hid = Array.isArray(pref.hidden) ? pref.hidden : [], shown = list ? list.filter(function (e) { return hid.indexOf("e:" + e.n) < 0; }).map(function (e) { return { n: e.n, p: e.p, f: e.f.filter(function (f) { return hid.indexOf("f:" + e.n + "|" + f) < 0; }) }; }) : null;
+    var has = null; if (shown) { has = {}; shown.forEach(function (e) { e.f.forEach(function (f) { has[e.n + "|" + f] = 1; }); }); }
+    var fav = (Array.isArray(pref.ffav) ? pref.ffav : []).slice().reverse().filter(function (k) { return typeof k === "string" && k.indexOf("📚|") !== 0 && k.indexOf("|") > 0 && hid.indexOf("f:" + k) < 0 && (!has || has[k]); })
+      .map(function (k) { var i = k.indexOf("|"); return { ex: k.slice(0, i), form: k.slice(i + 1) }; });
+    return { fav: fav, list: shown };
+  }
+  function wcPoseLoad(force, needList) {
+    var P = S.wcPose; if (P.st === "load" || (needList && P.lst === "load")) { if (needList) P.qWait = 1; return; }   /* ★ 자세를 읽는 중에 찾기를 시작하면 끝난 뒤 목록도 */
+    if (!window.BRAINY || !window.BRAINY.fetch) { S.wcPose = { st: "err", fav: [], list: [], lst: "err", pref: null }; render(); return; }
+    var c = lsGet(WC_PS, null), fresh = !force && c && c.d === TODAY && Array.isArray(c.list), wantList = needList || P.lst === "ok";
+    P.st = "load"; if (wantList) P.lst = fresh ? "ok" : "load"; softRender();
+    Promise.all([window.BRAINY.fetch("ps.pref/main"), wantList && !fresh ? window.BRAINY.fetch("ps.data/main") : null]).then(function (a) {
+      var pref = a[0] || {}, list = !wantList ? null : fresh ? c.list : ((a[1] && Array.isArray(a[1].ex)) ? a[1].ex : []).map(function (e) {
         return { n: String(e.name || ""), p: String(e.part || ""), f: (Array.isArray(e.forms) ? e.forms : []).map(function (f) { return String((f && f["이름"]) || ""); }).filter(Boolean) };
       }).filter(function (e) { return e.n; });
-      if (!fresh) lsPut(WC_PS, { d: TODAY, list: list });
-      var shown = list.filter(function (e) { return hid.indexOf("e:" + e.n) < 0; }).map(function (e) { return { n: e.n, p: e.p, f: e.f.filter(function (f) { return hid.indexOf("f:" + e.n + "|" + f) < 0; }) }; });
-      var has = {}; shown.forEach(function (e) { e.f.forEach(function (f) { has[e.n + "|" + f] = 1; }); });
-      var fav = (Array.isArray(pref.ffav) ? pref.ffav : []).slice().reverse().filter(function (k) { return typeof k === "string" && k.indexOf("📚|") !== 0 && has[k]; })
-        .map(function (k) { var i = k.indexOf("|"); return { ex: k.slice(0, i), form: k.slice(i + 1) }; });
-      S.wcPose = { st: "ok", fav: fav, list: shown }; render();
-    }, function () { S.wcPose = { st: "err", fav: S.wcPose.fav || [], list: S.wcPose.list || [] }; render(); });
+      if (wantList && !fresh) lsPut(WC_PS, { d: TODAY, list: list });
+      var sh = wcPoseShape(pref, list);
+      var again = P.qWait && !wantList;
+      S.wcPose = { st: "ok", fav: sh.fav, list: sh.list || (P.lst === "ok" ? P.list : []), lst: wantList ? "ok" : P.lst === "ok" ? "ok" : "", pref: pref, at: Date.now() }; softRender();   /* 세트 수 칸에 쓰는 중이면 끝난 뒤에 */
+      if (again) wcPoseLoad(false, true);
+    }, function () { S.wcPose = { st: "err", fav: S.wcPose.fav || [], list: S.wcPose.list || [], lst: wantList ? "err" : S.wcPose.lst, pref: S.wcPose.pref || null }; softRender(); });
   }
   function wcPoseItem(ex, form) { var k = wcKey(ex, form); return wcMake(k, { ex: ex, form: form, sets: WOPLAN.DEF_SETS, reps: 0, kg: woKgOf(k) }); }
 
@@ -154,44 +161,60 @@
   }
 
   /* ── 화면 ── */
+  /* 세트 수 칸 — − 숫자(직접 입력) ＋ · 누르면 바로 바뀐다(연필 없이). 시작 뒤에도 같은 칸 — 끝낸 세트보다 적게는 못 줄임 */
+  function wcSetsHtml(it, lab) {
+    var id = esc(it.id), K = esc(it.key), lo = Math.max(1, WOGO.doneOf(WC, it.id).length);
+    return '<span class="wc-sets" role="group" aria-label="' + K + ' 목표 세트">' + (lab ? '<span class="small muted">' + lab + "</span>" : "") +
+      '<button class="wo-pm" data-act="wced" data-v="sets" data-n="-1" data-id="' + id + '"' + (it.sets > lo ? "" : " disabled") + ' aria-label="' + K + ' 세트 하나 빼기">−</button>' +
+      '<input class="wc-sn num" type="number" inputmode="numeric" min="' + lo + '" max="' + WOGO.MAX_SETS + '" value="' + it.sets + '" data-wcsets="' + id + '" aria-label="' + K + ' 목표 세트 수 — 숫자로 바로 쓰기">' +
+      '<span class="small muted">세트</span>' +
+      '<button class="wo-pm" data-act="wced" data-v="sets" data-n="1" data-id="' + id + '"' + (it.sets < WOGO.MAX_SETS ? "" : " disabled") + ' aria-label="' + K + ' 세트 하나 더하기">＋</button></span>';
+  }
+  function wcRowSub(it) { var d = WOGO.doneOf(WC, it.id).length; return wcSum(it) + (WC.run ? " · " + d + "/" + it.sets + "세트 끝냄" + (d >= it.sets ? " ✓" : "") : ""); }
   function wcRowHtml(it, i, n) {
-    var open = S.wcOpen === it.id, id = esc(it.id), K = esc(it.key), d = WOGO.doneOf(WC, it.id).length, cur = WC.run && WC.run.phase !== "end" && WC.run.cur === it.id;
-    var h = '<li class="wpl-er wc-row' + (cur ? " cur" : "") + '"><span class="wpl-en"><span class="num">' + (i + 1) + ".</span> " + K + ' <small class="muted">' + esc(wcSum(it)) + (WC.run ? " · " + d + "/" + it.sets + "세트" + (d >= it.sets ? " ✓" : "") : "") + "</small></span>" +
+    var open = S.wcOpen === it.id, id = esc(it.id), K = esc(it.key), cur = WC.run && WC.run.phase !== "end" && WC.run.cur === it.id;
+    var h = '<li class="wpl-er wc-row' + (cur ? " cur" : "") + '"><span class="wpl-en"><span class="num">' + (i + 1) + ".</span> " + K + ' <small class="muted" data-wcsub="' + id + '">' + esc(wcRowSub(it)) + "</small></span>" +
+      wcSetsHtml(it, "") +
       '<span class="wpl-mv"><button class="wo-pm" data-act="wced" data-v="up" data-id="' + id + '"' + (i ? "" : " disabled") + ' aria-label="' + K + ' 앞으로">↑</button><button class="wo-pm" data-act="wced" data-v="down" data-id="' + id + '"' + (i < n - 1 ? "" : " disabled") + ' aria-label="' + K + ' 뒤로">↓</button>' +
-      '<button class="wo-pm' + (open ? " on" : "") + '" data-act="wcopen" data-id="' + id + '" aria-expanded="' + open + '" aria-label="' + K + ' 세트 · 횟수 · 중량 고치기">✏</button><button class="wo-pm" data-act="wced" data-v="del" data-id="' + id + '" aria-label="' + K + ' 오늘 목록에서 빼기">✕</button></span>';
+      '<button class="wo-pm wc-ped' + (open ? " on" : "") + '" data-act="wcopen" data-id="' + id + '" aria-expanded="' + open + '" aria-label="' + K + ' 목표 횟수 · 중량 고치기">회·kg</button><button class="wo-pm" data-act="wced" data-v="del" data-id="' + id + '" aria-label="' + K + ' 오늘 목록에서 빼기">✕</button></span>';
     if (open) {
       var chip = function (op, v, on, lab) { return '<button class="chip" data-act="wced" data-v="' + op + '" data-n="' + v + '" data-id="' + id + '" aria-pressed="' + on + '">' + lab + "</button>"; };
-      h += '<div class="wc-ed"><span class="wpl-st"><span class="small muted">세트</span><button class="wo-pm" data-act="wced" data-v="sets" data-n="-1" data-id="' + id + '"' + (it.sets > 1 ? "" : " disabled") + ' aria-label="' + K + ' 세트 하나 빼기">−</button><output class="num">' + it.sets + '</output><button class="wo-pm" data-act="wced" data-v="sets" data-n="1" data-id="' + id + '" aria-label="' + K + ' 세트 하나 더하기">＋</button></span>' +
+      h += '<div class="wc-ed">' +
         '<div class="wc-q" role="group" aria-label="' + K + ' 목표 횟수">' + chip("repsSet", 0, !it.reps, "자유") + WOLOG.repsFor(it.reps || undefined, woDaily().indexOf(it.key) >= 0).map(function (v) { return chip("repsSet", v, it.reps === v, v + "회"); }).join("") + "</div>" +
         '<span class="wpl-st"><span class="small muted">중량</span><button class="wo-pm" data-act="wced" data-v="kg" data-n="-1" data-id="' + id + '"' + (it.kg ? "" : " disabled") + ' aria-label="' + K + ' 1kg 빼기">−</button><output class="num">' + (it.kg ? kgStr(it.kg) + "kg" : "맨몸") + '</output><button class="wo-pm" data-act="wced" data-v="kg" data-n="1" data-id="' + id + '" aria-label="' + K + ' 1kg 더하기">＋</button></span></div>';
     }
     return h + "</li>";
   }
+  function wcPoseBtn(ex, form, lab) { var k = wcKey(ex, form), on = WC.items.some(function (x) { return x.key === k; }); return '<button class="wo-b wc-pb" data-act="wcposeadd" data-ex="' + esc(ex) + '" data-form="' + esc(form) + '" aria-pressed="' + on + '">' + (on ? "✓ " : "＋ ") + esc(lab) + "</button>"; }
+  /* 🏋 운동 자세에서 바로 가져오기 — 첫 화면에 늘 보인다(접지 않음): ★ 내 자세 · 목록 찾기 · (접은) 홈 운동 이름 · 직접 쓰기 */
   function wcPoseHtml() {
-    var P = S.wcPose;
-    if (P.st === "load") return '<p class="small muted" role="status">운동 자세 앱의 ★ 자세와 목록을 읽는 중이에요…</p>';
-    if (P.st === "err") return '<p class="small muted" role="alert">운동 자세 목록을 읽지 못했어요. <button class="btn" data-act="wcposeload" data-v="1">다시 읽기</button></p>';
-    if (P.st !== "ok") return "";
-    var inL = function (k) { return WC.items.some(function (x) { return x.key === k; }); };
-    var btn = function (ex, form, lab) { var k = wcKey(ex, form), on = inL(k); return '<button class="wo-b wc-pb" data-act="wcposeadd" data-ex="' + esc(ex) + '" data-form="' + esc(form) + '" aria-pressed="' + on + '">' + (on ? "✓ " : "＋ ") + esc(lab) + "</button>"; };
-    var h = '<p class="wo-lbl">★ 내 자세 (운동 자세 앱)</p>' + (P.fav.length ? '<div class="wo-grid">' + P.fav.map(function (x) { return btn(x.ex, x.form, x.form + " · " + x.ex); }).join("") + "</div>" : '<p class="small muted">★ 한 자세가 없어요 — 운동 자세 앱 자세 카드의 ☆ 로 모아요.</p>');
+    var P = S.wcPose, h = '<div class="wc-pose" id="wc-pose" role="group" aria-label="운동 자세에서 바로 가져오기"><p class="wo-lbl">🏋 운동 자세에서 바로 가져오기 <span class="small muted">· 앱을 옮기지 않아요 — 누르면 오늘 목록에 더해요</span></p>';
+    if (P.st === "err") h += '<p class="small muted" role="alert">운동 자세 ★ 자세 · 목록을 읽지 못했어요. <button class="btn" data-act="wcposeload" data-v="1">다시 읽기</button></p>';
+    else if (P.st !== "ok") h += '<p class="small muted" role="status">운동 자세 앱의 ★ 자세를 읽는 중이에요…</p>';
+    else h += P.fav.length ? '<div class="wo-grid" aria-label="★ 내 자세">' + P.fav.map(function (x) { return wcPoseBtn(x.ex, x.form, "★ " + x.form + " · " + x.ex); }).join("") + "</div>" : '<p class="small muted">★ 한 자세가 없어요 — 아래에서 찾아 넣거나, 운동 자세 앱 자세 카드의 ☆ 로 모아요.</p>';
     var q = String(S.wcQ || "").trim().toLowerCase().replace(/\s+/g, "");
-    h += '<label class="wo-lbl" for="wc-q">운동 자세 목록에서 찾기 <span class="muted">(' + P.list.length + "개 운동)</span></label>" + '<input id="wc-q" data-wcq="1" type="search" placeholder="예: 런지 · 풀업 · 이두" value="' + esc(S.wcQ || "") + '" autocomplete="off">';
+    h += '<input id="wc-q" data-wcq="1" type="search" aria-label="운동 자세 목록에서 찾기" placeholder="🔎 운동 자세 목록에서 찾기 (예: 런지 · 풀업 · 이두)" value="' + esc(S.wcQ || "") + '" autocomplete="off">';
     if (q) {
-      var hits = [], more = 0;
-      P.list.forEach(function (e) {
-        var en = e.n.toLowerCase().replace(/\s+/g, ""), ep = (e.p || "").toLowerCase();
-        var fs = e.f.length ? e.f : [""];
-        fs.forEach(function (f) { var fn = f.toLowerCase().replace(/\s+/g, ""); if (en.indexOf(q) >= 0 || fn.indexOf(q) >= 0 || ep.indexOf(q) >= 0) { if (hits.length < 30) hits.push([e.n, f]); else more++; } });
-      });
-      h += hits.length ? '<div class="wo-grid" id="wc-hits">' + hits.map(function (x) { return btn(x[0], x[1], x[1] ? x[1] + " · " + x[0] : x[0]); }).join("") + "</div>" + (more ? '<p class="small muted">' + more + "개 더 있어요 — 더 좁혀 찾아 주세요</p>" : "") : '<p class="small muted" id="wc-hits">「' + esc(S.wcQ) + "」에 맞는 운동이 없어요 — 다른 말로 찾거나 아래 홈 운동 이름으로 넣어요.</p>";
+      if (P.lst === "load" || P.st === "load" || !P.lst) h += '<p class="small muted" role="status" id="wc-hits">운동 자세 목록을 읽는 중이에요…</p>';
+      else if (P.lst === "err") h += '<p class="small muted" role="alert" id="wc-hits">목록을 읽지 못했어요. <button class="btn" data-act="wcposeload" data-v="1">다시 읽기</button></p>';
+      else if (P.lst === "ok") {
+        var hits = [], more = 0;
+        P.list.forEach(function (e) {
+          var en = e.n.toLowerCase().replace(/\s+/g, ""), ep = (e.p || "").toLowerCase();
+          (e.f.length ? e.f : [""]).forEach(function (f) { var fn = f.toLowerCase().replace(/\s+/g, ""); if (en.indexOf(q) >= 0 || fn.indexOf(q) >= 0 || ep.indexOf(q) >= 0) { if (hits.length < 30) hits.push([e.n, f]); else more++; } });
+        });
+        h += hits.length ? '<div class="wo-grid" id="wc-hits">' + hits.map(function (x) { return wcPoseBtn(x[0], x[1], x[1] ? x[1] + " · " + x[0] : x[0]); }).join("") + "</div>" + (more ? '<p class="small muted">' + more + "개 더 있어요 — 더 좁혀 찾아 주세요</p>" : "") : '<p class="small muted" id="wc-hits">「' + esc(S.wcQ) + "」에 맞는 운동이 없어요 (" + P.list.length + "개 중) — 다른 말로 찾거나 아래 「직접 쓰기」로 넣어요.</p>";
+      }
     }
-    return h;
+    h += '<button class="chip" data-act="wcsrc" data-v="add" aria-expanded="' + (S.wcSrc === "add") + '">＋ 홈 운동 이름 · 직접 쓰기 ' + (S.wcSrc === "add" ? "▴" : "▾") + "</button>";
+    if (S.wcSrc === "add") h += wcAddHtml();
+    return h + "</div>";
   }
+  /* 찾기 칸 — 처음 글을 쓸 때 운동 목록을 읽는다(하루 한 번 이 기기에) */
+  function wcQInput(el) { S.wcQ = el.value; if (String(S.wcQ).trim() && S.wcPose.lst !== "ok" && S.wcPose.lst !== "load") wcPoseLoad(false, true); else render(); }
   function wcAddHtml() {
     var hist = woHist(), inL = function (k) { return WC.items.some(function (x) { return x.key === k; }); };
-    return '<div class="wc-panel"><div class="wpl-acts"><button class="btn' + (S.wcPose.st ? " on" : "") + '" data-act="wcposeload">🏋 운동 자세에서 고르기</button></div>' + wcPoseHtml() +
-      '<p class="wo-lbl">홈 운동 이름</p><div class="wo-grid">' + hist.order.map(function (x) { var on = inL(x); return '<button class="wo-b" data-act="wcaddex" data-v="' + esc(x) + '" aria-pressed="' + on + '">' + (on ? "✓ " : "＋ ") + esc(x) + "</button>"; }).join("") + "</div>" +
+    return '<div class="wc-panel"><p class="wo-lbl">홈 운동 이름</p><div class="wo-grid">' + hist.order.map(function (x) { var on = inL(x); return '<button class="wo-b" data-act="wcaddex" data-v="' + esc(x) + '" aria-pressed="' + on + '">' + (on ? "✓ " : "＋ ") + esc(x) + "</button>"; }).join("") + "</div>" +
       '<div class="two" style="grid-template-columns:1fr auto">' + inp("f-wc-new", "목록에 없는 운동 이름", "", "text", true) + '<button class="btn" data-act="wcaddnew">넣기</button></div></div>';
   }
   function wcSrcHtml() {
@@ -199,24 +222,53 @@
     var chip = function (s) { return '<button class="chip wc-src' + (s.fav ? " fav" : "") + '" data-act="wcuse" data-v="' + esc(s.k) + '"' + (s.title ? ' title="' + esc(s.title) + '"' : "") + ">" + esc(s.lab) + ' <span class="num muted">' + s.n + "</span></button>"; };
     var hchip = function (r) { var c = RTN.countOf(curDay(TODAY).routineCount || {}, r.id); return '<button class="chip wc-src' + (rf.indexOf(r.id) >= 0 ? " fav" : "") + '" data-act="wchabit" data-v="' + esc(r.id) + '">' + (rf.indexOf(r.id) >= 0 ? "★ " : "🔁 ") + esc(r.title) + ' <span class="num muted">' + c + "/" + r.goal + "</span></button>"; };
     var Hf = H.filter(function (r) { return rf.indexOf(r.id) >= 0; }), Ho = H.filter(function (r) { return rf.indexOf(r.id) < 0; });
-    var h = '<p class="wo-lbl">불러와서 바로 세기 <span class="small muted">· 원본 루틴은 그대로, 오늘 세는 목록만 바뀌어요</span></p>';
+    /* 저장한 루틴은 접지 않고 바로(많으면 앞 6개 + 「더 보기」) — 2026-12-27 동욱 「바로가져오기」 */
+    var SAV = 6, sv = S.wcSrc === "saved" ? saved : saved.slice(0, SAV);
+    var h = '<p class="wo-lbl">📥 내 루틴 불러오기 <span class="small muted">· 원본은 그대로, 오늘 세는 목록만 바뀌어요</span></p>';
     if (favR.length || Hf.length) h += '<div class="wc-chips" role="group" aria-label="즐겨찾기">' + favR.map(chip).join("") + Hf.map(hchip).join("") + "</div>";
-    h += '<div class="wc-chips" role="group" aria-label="불러올 목록">' + other.map(chip).join("") + Ho.map(hchip).join("") +
-      (saved.length ? '<button class="chip" data-act="wcsrc" data-v="saved" aria-expanded="' + (S.wcSrc === "saved") + '">🗂 저장한 루틴 <span class="num muted">' + saved.length + "</span> " + (S.wcSrc === "saved" ? "▴" : "▾") + "</button>" : "") +
-      '<button class="chip" data-act="wcsrc" data-v="add" aria-expanded="' + (S.wcSrc === "add") + '">🏋 운동 자세 · ＋ 운동 넣기 ' + (S.wcSrc === "add" ? "▴" : "▾") + "</button></div>";
+    h += '<div class="wc-chips" role="group" aria-label="불러올 목록">' + sv.map(chip).join("") + other.map(chip).join("") + Ho.map(hchip).join("") +
+      (saved.length > SAV ? '<button class="chip" data-act="wcsrc" data-v="saved" aria-expanded="' + (S.wcSrc === "saved") + '">' + (S.wcSrc === "saved" ? "저장한 루틴 접기 ▴" : "🗂 저장한 루틴 " + (saved.length - SAV) + "개 더 ▾") + "</button>" : "") + "</div>";
     if (!S.wplReady) h += '<p class="small muted" role="status">' + (S.wplErr ? "저장한 루틴을 읽지 못했어요 — 새로고침해 주세요." : "저장한 루틴을 읽는 중이에요…") + "</p>";
     else if (!favR.length && !Hf.length) h += '<p class="small muted">저장한 루틴의 ☆ 를 누르면 여기 맨 앞에 떠요.</p>';
-    if (S.wcSrc === "saved") h += '<div class="wc-chips">' + saved.map(chip).join("") + "</div>";
-    if (S.wcSrc === "add") h += wcAddHtml();
-    return h;
+    return h + wcPoseHtml();
   }
+  /* 합계 · 남은 세트 · 시작/이어 세기 단추 — 세트 수를 바꾸면 바로 다시 쓴다(wcPaintSets) */
+  function wcTotTxt() {
+    var L = WC.items, tot = L.reduce(function (a, x) { return a + x.sets; }, 0), src = S.wplList.filter(function (r) { return r.id === WC.src; })[0], same = src && WOPLAN.same(src.items, L.map(function (x) { return { ex: x.key, sets: x.sets }; }));
+    return L.length + "개 운동 · " + tot + "세트" + (WC.run ? " · 남은 " + WOGO.left(WC) + "세트" : "") + (src ? (same ? " · 「" + src.name + "」 그대로" : " · 「" + src.name + "」에서 오늘만 바꿈") : "");
+  }
+  function wcGoTxt() {
+    var L = WC.items, tot = L.reduce(function (a, x) { return a + x.sets; }, 0), lf = WOGO.left(WC);
+    if (!WC.run) return "▶ 시작 · " + L.length + "개 운동 " + tot + "세트";
+    if (WC.run.phase === "end") return lf ? "▶ 남은 " + lf + "세트 이어 세기" : "결과 보기";
+    return "▶ 이어서 세기 · 남은 " + lf + "세트";
+  }
+  function wcGoBtn() { var a = !WC.run ? "wcstart" : WC.run.phase === "end" && WOGO.left(WC) ? "wcresume" : "wcback"; return '<button class="wo-b go wc-start" id="wc-go" data-act="' + a + '">' + esc(wcGoTxt()) + "</button>"; }
+  /* 세트 수 칸에 숫자를 쓰는 동안 — 칸 전체를 다시 그리지 않고(초점 · 커서 유지) 합계 · 줄 요약 · 단추 글만 */
+  function wcPaintSets(it) {
+    var t = document.getElementById("wc-tot"); if (t) t.textContent = wcTotTxt();
+    var g = document.getElementById("wc-go"); if (g) g.textContent = wcGoTxt();
+    document.querySelectorAll("[data-wcsub]").forEach(function (el) { var x = WOGO.itemOf(WC, el.getAttribute("data-wcsub")); if (x) el.textContent = wcRowSub(x); });
+    var rl = document.getElementById("wc-rleft"); if (rl) rl.textContent = WOGO.left(WC);
+    if (it) document.querySelectorAll('[data-act="wced"][data-v="sets"]').forEach(function (b) { if (b.getAttribute("data-id") !== it.id) return; var up = +b.getAttribute("data-n") > 0; b.disabled = up ? it.sets >= WOGO.MAX_SETS : it.sets <= Math.max(1, WOGO.doneOf(WC, it.id).length); });
+  }
+  function wcSetsInput(el, commit) {
+    var id = el.getAttribute("data-wcsets"), it = WOGO.itemOf(WC, id); if (!it) return;
+    var raw = String(el.value || "").trim(), v = Math.round(+raw);
+    if (!raw || !(v >= 1)) { if (commit) { el.value = it.sets; render(); } return; }   /* 지우는 중엔 그대로 두고, 다 쓰면(칸을 떠나면) 원래 수로 */
+    var got = WOGO.setSets(WC, id, v); wcSave();
+    if (commit) { if (got !== v) S.wcMsg = { t: got > v ? "끝낸 세트(" + WOGO.doneOf(WC, id).length + ")보다 적게는 못 줄여요 — " + got + "세트로 했어요" : "세트는 " + WOGO.MAX_SETS + "까지예요", bad: true }; render(); }
+    else wcPaintSets(it);
+  }
+  document.addEventListener("input", function (ev) { var el = ev.target; if (el && el.getAttribute && el.getAttribute("data-wcsets") != null) wcSetsInput(el, false); });
+  document.addEventListener("change", function (ev) { var el = ev.target; if (el && el.getAttribute && el.getAttribute("data-wcsets") != null) wcSetsInput(el, true); });
+  document.addEventListener("keydown", function (ev) { var el = ev.target; if (ev.key === "Enter" && el && el.getAttribute && el.getAttribute("data-wcsets") != null) { ev.preventDefault(); el.blur(); } });
   function wcListHtml() {
     var L = WC.items; if (!L.length) return "";
-    var tot = L.reduce(function (a, x) { return a + x.sets; }, 0), src = S.wplList.filter(function (r) { return r.id === WC.src; })[0], same = src && WOPLAN.same(src.items, L.map(function (x) { return { ex: x.key, sets: x.sets }; }));
-    var h = '<div class="wc-list"><div class="wpl-h"><b>오늘 세기 목록' + (WC.name ? " · " + esc(WC.name) : "") + '</b><span class="small muted">' + L.length + "개 운동 · " + tot + "세트" + (src ? (same ? " · 「" + esc(src.name) + "」 그대로" : " · 「" + esc(src.name) + "」에서 오늘만 바꿈") : "") + "</span></div>";
+    var src = S.wplList.filter(function (r) { return r.id === WC.src; })[0];
+    var h = '<div class="wc-list"><div class="wpl-h"><b>오늘 세기 목록' + (WC.name ? " · " + esc(WC.name) : "") + '</b><span class="small muted" id="wc-tot">' + esc(wcTotTxt()) + "</span></div>";
     h += '<ol class="wpl-ed">' + L.map(function (x, i) { return wcRowHtml(x, i, L.length); }).join("") + "</ol>";
-    if (!WC.run) h += '<button class="wo-b go wc-start" data-act="wcstart">▶ 시작 · ' + L.length + "개 운동 " + tot + "세트</button>";
-    else h += '<button class="wo-b go wc-start" data-act="wcback">' + (WC.run.phase === "end" ? "결과 보기" : "▶ 이어서 세기") + "</button>";
+    h += wcGoBtn();
     var lok = wplListOk() ? "" : " disabled";
     h += '<button class="btn quiet wc-more" data-act="wcsaveopen" aria-expanded="' + !!S.wcSaveOpen + '">📋 오늘 계획으로 · ★ 즐겨찾기로 저장 · 비우기 ' + (S.wcSaveOpen ? "▴" : "▾") + "</button>";
     if (S.wcSaveOpen) h += '<div class="wc-panel">' +
@@ -228,7 +280,7 @@
   }
   function wcRunHtml() {
     var r = WC.run, it = WOGO.itemOf(WC, r.cur) || (r.next && WOGO.itemOf(WC, r.next)), k = it ? WC.items.indexOf(it) : -1, dis = S.wcBusy ? " disabled" : "";
-    var top = '<div class="wpl-h"><span class="small muted">' + (r.phase === "end" ? "세션 끝" : "운동 " + (k + 1) + "/" + WC.items.length) + (WC.name ? " · " + esc(WC.name) : "") + '</span><button class="btn quiet" data-act="wclist">☰ 목록</button></div>';
+    var top = '<div class="wpl-h"><span class="small muted">' + (r.phase === "end" ? "세션 끝" : "운동 " + (k + 1) + "/" + WC.items.length) + ' · 남은 <span class="num" id="wc-rleft">' + WOGO.left(WC) + "</span>세트" + (WC.name ? " · " + esc(WC.name) : "") + '</span><button class="btn quiet" data-act="wclist">☰ 목록</button></div>';
     var stale = WC.date !== TODAY ? '<p class="small" role="alert">' + esc(WC.date) + "에 시작한 세션이에요 — 지금 완료하는 세트는 오늘(" + esc(TODAY) + ") 기록에 들어가요.</p>" : "";
     var undo = r.hist.length ? '<button class="btn' + (S.wcAsk === "undo" ? " danger" : "") + '" data-act="wcundo"' + dis + ">" + (S.wcAsk === "undo" ? "정말 취소" : "↶ 방금 세트 취소") + "</button>" : "";
     var pose = '<a class="btn" href="../pose/#go">◉ 운동 자세 앱 카메라로 이어 세기</a>';
@@ -236,11 +288,14 @@
       var tot = WC.items.map(function (x) { return [x, WOGO.doneOf(WC, x.id)]; }).filter(function (z) { return z[1].length; });
       return top + '<h3 class="wc-name">수고했어요</h3><p class="small muted">이번 세션 ' + r.hist.length + "세트 · " + r.hist.reduce(function (a, x) { return a + x.rep; }, 0) + "회 — 오늘 운동 기록에 들어갔어요.</p>" +
         (tot.length ? '<ul class="wc-sum">' + tot.map(function (z) { return "<li><b>" + esc(z[0].key) + '</b> <span class="num">' + z[1].map(function (y) { return (y.kg ? kgStr(y.kg) + "kg×" : "") + y.rep; }).join(" · ") + "</span></li>"; }).join("") + "</ul>" : "") +
+        (WOGO.left(WC) ? '<button class="wo-b go wc-start" data-act="wcresume">▶ 남은 ' + WOGO.left(WC) + "세트 이어 세기</button>" : "") +
         '<div class="wpl-acts"><button class="btn primary" data-act="wcclose">목록으로</button>' + undo + "</div>";
     }
     if (r.phase === "rest") {
       var last = r.hist[r.hist.length - 1], nx = r.next && WOGO.itemOf(WC, r.next), left = Math.ceil((r.restEnd - Date.now()) / 1000);
+      var li = last && WOGO.itemOf(WC, last.id);
       return top + stale + (last ? '<p class="wc-ok">✓ ' + esc(last.key) + " " + WOGO.doneOf(WC, last.id).length + "세트 — " + esc(wcSetTxt(last.kg, last.rep)) + " · 기록했어요</p>" : "") +
+        (li ? '<div class="wc-tg">' + wcSetsHtml(li, "이 운동 목표") + "</div>" : "") +
         '<div class="wc-rest' + (left <= 0 ? " over" : "") + '" role="timer" aria-live="off"><small>쉬는 시간</small><b class="num" id="wc-left">' + wcTime(left) + "</b></div>" +
         '<div class="wpl-acts wc-c"><button class="btn" data-act="wcrest" data-v="-15">−15초</button><span class="small muted num">' + WC.rest + '초</span><button class="btn" data-act="wcrest" data-v="15">＋15초</button></div>' +
         '<p class="small">' + (nx ? "다음: <b>" + esc(nx.key) + "</b> " + (WOGO.doneOf(WC, nx.id).length + 1) + "/" + nx.sets + "세트 · " + (nx.reps ? "목표 " + nx.reps + "회" : "자유 카운트") : "모든 세트를 끝냈어요 🎉") + "</p>" +
@@ -249,7 +304,7 @@
     }
     if (!it) return top + '<p class="small muted">셀 운동이 없어요.</p>';
     var d = WOGO.doneOf(WC, it.id).length, pend = r.pend && r.pend.id === it.id ? r.pend : null, hb = wcHabitOf(it);
-    var h = top + stale + '<h3 class="wc-name">' + esc(it.key) + "</h3>" + '<p class="small"><b>' + (d + 1 > it.sets ? "목표 세트 끝 · " + (d + 1) + "세트째" : "세트 " + (d + 1) + "/" + it.sets) + "</b> · " + (it.reps ? "목표 " + it.reps + "회" : "자유 카운트") + (hb ? " · 🔁 " + esc(hb.title) : "") + "</p>";
+    var h = top + stale + '<h3 class="wc-name">' + esc(it.key) + "</h3>" + '<p class="small"><b>' + (d + 1 > it.sets ? "목표 세트 끝 · " + (d + 1) + "세트째" : "세트 " + (d + 1) + "/" + it.sets) + "</b> · " + (it.reps ? "목표 " + it.reps + "회" : "자유 카운트") + (hb ? " · 🔁 " + esc(hb.title) : "") + "</p>" + '<div class="wc-tg">' + wcSetsHtml(it, "목표") + "</div>";
     if (pend) return h + '<div class="wc-pend" role="alert"><p class="small"><b>저장이 끝났는지 모르는 세트</b> — ' + esc(wcSetTxt(pend.kg, pend.rep)) + '. 다시 저장해도 한 번만 들어가요.</p><div class="wpl-acts"><button class="btn primary" data-act="wcdone"' + dis + '>↻ 다시 저장</button><button class="btn' + (S.wcAsk === "pend" ? " danger" : "") + '" data-act="wcdroppend"' + dis + ">" + (S.wcAsk === "pend" ? "정말 버리기" : "버리기") + "</button></div></div>";
     h += '<button type="button" class="wc-big" data-act="wcinc" aria-label="지금 ' + r.count + '회 — 눌러서 1 더하기"><b class="num" id="wc-n">' + r.count + "</b><small>" + (it.reps ? "/ " + it.reps + "회" : "회") + "</small></button>" +
       '<p class="small muted" id="wc-hint">' + wcHint(it, r.count) + "</p>" +
@@ -278,9 +333,16 @@
     var m = S.wcMsg; if (!m) return "";
     return '<div class="wpl-note wc-note' + (m.bad ? " bad" : "") + '" role="' + (m.bad ? "alert" : "status") + '"><span>' + esc(m.t) + "</span>" + (m.undo ? '<button class="btn quiet" data-act="wcundolist">되돌리기</button>' : "") + "</div>";
   }
+  /* ★ 자세(작은 문서)는 칸이 실제로 보일 때 읽고, 5분 지나 다시 보이면 새로 — 운동 자세 앱에서 막 ★ 한 것도 뜨게 */
+  function wcPoseAuto() {
+    wcCard.chk = 0;
+    var el = document.getElementById("wc-pose"), P = S.wcPose; if (!el || !el.getClientRects().length || P.st === "load") return;
+    if (!P.st || (P.st === "ok" && Date.now() - (P.at || 0) > 300000)) wcPoseLoad(false, false);
+  }
   function wcCard(d, w) {
     if (dayKey() !== TODAY) return '<section class="wpl wc" id="wo-count"><div class="wpl-h"><b>🔢 바로 세기</b><span class="small muted">오늘 기록에서만 세요 — 지난 날은 아래에서 고쳐요</span></div></section>';
     var running = WC.run && WC.view !== "list";
+    if (!S.wcHabit && !running && !wcCard.chk) { wcCard.chk = 1; setTimeout(wcPoseAuto, 0); }
     var body = S.wcHabit ? wcHabitHtml() : running ? wcRunHtml() : wcSrcHtml() + wcListHtml();
     var head = S.wcHabit || running ? "" : '<div class="wpl-h"><b>🔢 바로 세기</b><span class="small muted">운동 자세 · 내 루틴을 불러와 여기서 세요 — 「세트 완료」 때만 기록돼요</span></div>';
     return '<section class="wpl wc" id="wo-count" aria-label="바로 세기">' + head + body + wcNote() + "</section>";
@@ -296,6 +358,7 @@
     else if (act === "wcdroppend") { wcDropPend(); return; }
     else if (act === "wcundo") { wcUndo(); return; }
     else if (act === "wcstart") { if (!WOGO.start(WC, TODAY, new Date().toISOString())) return; wcSave(); setTimeout(function () { var el = document.getElementById("wo-count"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" }); }, 0); }
+    else if (act === "wcresume") { var rn = r && WOGO.next(WC, null); if (rn) { WOGO.move(r, rn); WC.view = ""; wcSave(); } }
     else if (act === "wcnextset") { if (r && r.next) WOGO.move(r, r.next); wcSave(); }
     else if (act === "wcmore") { if (r && WOGO.itemOf(WC, v)) { WOGO.move(r, v); wcSave(); } }
     else if (act === "wcskip") {
@@ -312,8 +375,8 @@
     else if (act === "wcback") { WC.view = ""; wcSave(); }
     else if (act === "wcrest") { WC.rest = Math.min(WOGO.REST[1], Math.max(WOGO.REST[0], WC.rest + +v)); if (r && r.phase === "rest") { r.restEnd += +v * 1000; r.rang = 0; } wcSave(); }
     else if (act === "wcuse") { wcUse(v); return; }
-    else if (act === "wcsrc") { S.wcSrc = S.wcSrc === v ? "" : v; if (S.wcSrc === "add" && !S.wcPose.st) wcPoseLoad(false); }
-    else if (act === "wcposeload") { wcPoseLoad(v === "1"); return; }
+    else if (act === "wcsrc") { S.wcSrc = S.wcSrc === v ? "" : v; }
+    else if (act === "wcposeload") { wcPoseLoad(v === "1", !!String(S.wcQ || "").trim()); return; }
     else if (act === "wcposeadd") {
       var pe = t.getAttribute("data-ex") || "", pf = t.getAttribute("data-form") || "", pk = wcKey(pe, pf), had = WC.items.filter(function (y) { return y.key === pk; })[0];
       if (had && !WOGO.doneOf(WC, had.id).length && !(r && r.cur === had.id)) { WC.items = WC.items.filter(function (y) { return y !== had; }); wcSave(); S.wcMsg = { t: "「" + pk + "」를 오늘 목록에서 뺐어요" }; render(); return; }
@@ -331,7 +394,7 @@
         if (r && r.cur === id) { var nx2 = WOGO.next(WC, null); if (nx2) WOGO.move(r, nx2); else WC.run = null; }
         wcSave(); S.wcMsg = { t: "「" + it.key + "」를 오늘 목록에서 뺐어요 (원본 루틴 · 기록은 그대로)", undo: back }; render(); return;
       }
-      else if (v === "sets") it.sets = WOGO.clampSets(it.sets + n);
+      else if (v === "sets") WOGO.setSets(WC, id, it.sets + n);
       else if (v === "repsSet") it.reps = WOGO.clampReps(n);
       else if (v === "kg") it.kg = WOGO.clampKg(it.kg + n);
       wcSave();

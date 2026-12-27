@@ -3604,7 +3604,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (/^t3/.test(act) && t3Act(act, t, ev)) return;
     if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
     if (rtAct(act, t, ev)) return;
-    if (brdAct(act)) return;   /* 🗣 큰바위 직접 훈련 기본 줄 (home-brday.js) */
+    if (brdAct(act, t)) return;   /* 🗣 큰바위 직접 훈련 기본 줄 (home-brday.js) */
     if (cfAct(act, t, ev)) return;
     if (abilAct(act, t, ev)) return;   /* 🧩 스킬·에이전트 (home-abil-view.js) — 관리 기록만 · 실행 없음 */
     if (opsAct(act, t, ev)) return;
@@ -3753,7 +3753,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       if (btn) btn.disabled = !(S.db && !S.readOnly && el.value.trim() && ans[el.getAttribute("data-q")] !== el.value.trim());
     }
     if (el.id === "wiki-search") { S.query = el.value; render(); }
-    if (el.id === "wc-q") { S.wcQ = el.value; render(); return; }
+    if (el.id === "wc-q") { wcQInput(el); return; }   /* 🔢 바로 세기 운동 자세 찾기 (home-wocount.js) */
     if (el.id === "vocab-search") { S.vQ = el.value; render(); }
     if (el.id === "note-input") {
       var had = !!S.note.trim(); S.note = el.value; S.justSaved = false;
@@ -3791,7 +3791,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
-  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$|^wt-in$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq")))); }
+  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$|^wt-in$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq") || a.getAttribute("data-wcsets") || a.getAttribute("data-brdg") || a.id === "brd-q"))); }   /* 세트 수 · 큰바위 목표 · 상황 찾기 칸에 쓰는 중엔 다시 그리지 않음 */
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
   document.addEventListener("change", function (ev) { if (ev.target && abilChange(ev.target)) return; if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });

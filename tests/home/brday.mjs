@@ -6,7 +6,10 @@
    2 큰바위 요약대로 n/10 · 이어하기 · ★ 칩 주소 · 예문 본 답 안내 · 다른 기기에서 바뀌면 바로 · 다 하면 끝 표시
    3 날짜 전환 — 다른 날 요약은 0/10 · 시작
    4 빼기(한 번 더 묻고 · 되돌리기) · 새로고침해도 빠진 채(삭제 존중) · 루틴 관리에서 다시 넣기 · 저장 실패면 되돌림
-   5 폰 390 · 320 — 넘침 없음 · 누르는 곳 44px */
+   5 폰 390 · 320 — 넘침 없음 · 누르는 곳 44px
+   6 오늘 목표 개수(br.d10/main · 2026-12-27 12:38 동욱 「세트 숫자도 수정 … 모솔앱도 마찬가지」) — − 숫자 ＋ · 진행 중 바꿔도 센 수 그대로 · 끝 표시 · 고리 · 새로고침 · 날짜 바뀌면 10 · 실패면 되돌림
+   7 🗂 상황 고르기 — 큰바위를 안 열어도(요약 없음) 홈에서 상황 목록 · 분류 · 찾기 · ☆ 넣기/빼기(br.fav/main 한 칸만 · 다른 ★ 보존) · 줄의 ★ 칩 · 답한 상황 ✓ · 큰 자료는 열 때만
+   8 폰 390 · 320 — 목표 칸 · 상황 고르기 펼침 넘침 없음 · 44px */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -74,6 +77,7 @@ async function test(no, name, fn) {
 }
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const YD = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+const FAV = { ids: { "sit:h1/": "2026-12-27T02:00:00Z", "sit:m 1/so-a": "2026-12-27T01:00:00Z", "dir:x": "2026-12-26T00:00:00Z" } };
 const SUM = (o = {}) => Object.assign({ day: TODAY, n: 3, goal: 10, peeked: 1, last: new Date().toISOString(), favs: [{ s: "h1", w: "", t: "카톡 꾸민 상황", c: "카톡", done: true }, { s: "m 1", w: "so-a", t: "대면 꾸민 상황", c: "대면", done: false }], at: new Date().toISOString() }, o);
 const row = () => ev(`(() => { const r = document.getElementById("rt-brd"); if (!r) return null; const a = r.querySelector("a.rt-ck");
   return { t: r.textContent.replace(/\\s+/g, " "), href: a && a.getAttribute("href"), done: r.classList.contains("rt-done"), chips: [...r.querySelectorAll(".brd-fav a")].map(c => [c.textContent, c.getAttribute("href")]), ring: (document.querySelector("#today-checks .ring") || {}).textContent }; })()`);
@@ -83,7 +87,8 @@ await test(1, "기존 사용자에게도 기본으로 보임 · 요약 없을 �
   await waitFor(`document.getElementById("rt-brd")`, 6000, "큰바위 줄");
   const r = await row();
   ok(/큰바위 직접 훈련/.test(r.t) && /0\/10/.test(r.t) && /▶ 시작/.test(r.t) && r.href === "../bigrock/#a/d10", "처음 줄: " + JSON.stringify(r));
-  ok(/큰바위를 한 번 열면/.test(r.t) && !r.chips.length, "요약 없을 때 안내: " + r.t);
+  ok(/아직 오늘 답한 문제가 없어요/.test(r.t) && !r.chips.length, "요약 없을 때 안내: " + r.t);
+  ok(await ev(`!localStorage.getItem("home.brsits")`), "★ 상황이 없는데 큰 상황 목록을 읽음");
   ok(/물 마시기/.test(await text("#today-checks")), "기존 루틴이 사라짐");
   const ring = r.ring; ok(/\/\d+/.test(ring), "고리: " + ring);
   /* 고리 분모 = 기존 오늘 루틴 + 1 */
@@ -94,8 +99,8 @@ await test(1, "기존 사용자에게도 기본으로 보임 · 요약 없을 �
 });
 
 await test(2, "큰바위 요약대로 n/10 · 이어하기 · ★ 칩 · 예문 본 답 안내 · 다른 기기에서 바뀌면 바로 · 다 하면 끝", async () => {
-  await home("#today/routine", { seed: { "br.day/main": SUM() } });
-  await waitFor(`document.getElementById("rt-brd")`, 6000, "큰바위 줄");
+  await home("#today/routine", { seed: { "br.day/main": SUM(), "br.fav/main": FAV } });
+  await waitFor(`document.querySelector("#rt-brd .brd-fav a")`, 6000, "큰바위 줄 ★");
   let r = await row();
   ok(/3\/10/.test(r.t) && /▶ 이어하기/.test(r.t) && !r.done, "진행: " + r.t);
   ok(/예문 보고 낸 답 1개는 뺐어요/.test(r.t) && /마지막 \d\d:\d\d/.test(r.t), "안내: " + r.t);
@@ -112,8 +117,8 @@ await test(2, "큰바위 요약대로 n/10 · 이어하기 · ★ 칩 · 예문 
 });
 
 await test(3, "날짜 전환 — 어제 요약은 0/10 · 시작 · ★ 는 남고 답함 표시 없음", async () => {
-  await home("#today/routine", { seed: { "br.day/main": SUM({ day: YD, n: 9 }) } });
-  await waitFor(`document.getElementById("rt-brd")`, 6000, "큰바위 줄");
+  await home("#today/routine", { seed: { "br.day/main": SUM({ day: YD, n: 9 }), "br.fav/main": FAV } });
+  await waitFor(`document.querySelector("#rt-brd .brd-fav a")`, 6000, "큰바위 줄 ★");
   const r = await row();
   ok(/0\/10/.test(r.t) && /▶ 시작/.test(r.t) && !/예문 보고/.test(r.t), "어제 값이 남음: " + r.t);
   ok(r.chips.length === 2 && r.chips.every(c => !/^✓/.test(c[0])), "★ 칩: " + JSON.stringify(r.chips));
@@ -152,15 +157,111 @@ await test(4, "빼기(묻고 · 되돌리기) · 새로고침해도 빠진 채 �
 await test(5, "폰 390 · 320 — 넘침 없음 · 누르는 곳 44px", async () => {
   for (const w of [390, 320]) {
     await size(w, 844, true);
-    await home("#today/routine", { seed: { "br.day/main": SUM({ favs: SUM().favs.concat([{ s: "long", w: "", t: "아주 긴 상황 이름이 들어가도 줄이 바뀌어야 하는 꾸민 상황 하나", c: "모임", done: false }]) }) } });
-    await waitFor(`document.getElementById("rt-brd")`, 6000, "큰바위 줄");
+    await home("#today/routine", { seed: { "br.day/main": SUM({ favs: SUM().favs.concat([{ s: "long", w: "", t: "아주 긴 상황 이름이 들어가도 줄이 바뀌어야 하는 꾸민 상황 하나", c: "모임", done: false }]) }), "br.fav/main": { ids: Object.assign({ "sit:long/": "2026-12-27T03:00:00Z" }, FAV.ids) } } });
+    await waitFor(`document.querySelectorAll("#rt-brd .brd-fav a").length === 3`, 6000, "큰바위 줄 ★ 3");
     const g = await ev(`(() => { const r = document.getElementById("rt-brd"), sw = document.documentElement.scrollWidth, cw = document.documentElement.clientWidth;
-      const tap = [...r.querySelectorAll("a.rt-ck, .brd-fav a, [data-act=brdask]")].map(e => Math.round(e.getBoundingClientRect().height));
+      const tap = [...r.querySelectorAll("a.rt-ck, .brd-fav a, [data-act=brdask], [data-act=brdgoal], input.brd-gi, [data-act=brdpick]")].map(e => Math.round(e.getBoundingClientRect().height));
       const over = [...r.querySelectorAll("*")].filter(e => e.getBoundingClientRect().right > cw + 1).map(e => e.className || e.tagName);
       return { sw, cw, tap, over }; })()`);
     ok(g.sw <= g.cw && !g.over.length, w + " 넘침: " + JSON.stringify(g));
     ok(g.tap.every(h => h >= 44), w + " 44px 아래: " + JSON.stringify(g.tap));
     await shot("brd-" + w);
+  }
+  await size(1280, 900);
+});
+
+await test(6, "오늘 목표 개수 — − 숫자 ＋ · 진행 중 바꿔도 센 수 그대로 · 끝 표시 · 고리 · 새로고침 · 날짜 바뀌면 10 · 실패면 되돌림", async () => {
+  await home("#today/routine", { seed: { "br.day/main": SUM() } });
+  await waitFor(`document.querySelector("#rt-brd [data-act=brdgoal][data-v='1']:not([disabled])")`, 6000, "목표 ＋(서버 읽은 뒤)");
+  const ring0 = (await row()).ring;
+  ok(await click("#rt-brd [data-act=brdgoal][data-v='1']"), "＋");
+  await waitFor(`(window.__fakeDocs()["br.d10/main"] || {}).data && window.__fakeDocs()["br.d10/main"].data.goal === 11`, 4000, "목표 11 저장");
+  let d = await doc("br.d10/main"); ok(d.day === TODAY && /^\d{4}-/.test(d.at), "목표 문서: " + JSON.stringify(d));
+  let r = await row(); ok(/3\/11/.test(r.t) && /하루 11개/.test(r.t) && /남은 8개/.test(r.t), "3/11: " + r.t);
+  /* 숫자 직접 쓰기 — 2 (이미 3개 했으니 끝) */
+  await ev(`(() => { const i = document.querySelector("#rt-brd input.brd-gi"); i.value = "2"; i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await waitFor(`document.getElementById("rt-brd").classList.contains("rt-done") && window.__fakeDocs()["br.d10/main"].data.goal === 2`, 4000, "목표 2 — 끝 · 저장");
+  r = await row(); ok(/3\/2/.test(r.t) && /▶ 하나 더/.test(r.t) && (await doc("br.d10/main")).goal === 2 && (await doc("br.day/main")).n === 3, "센 수 그대로 · 끝: " + r.t);
+  const [a0] = ring0.split("/").map(Number), [a1] = r.ring.split("/").map(Number); ok(a1 === a0 + 1, "끝나면 고리 올라감: " + ring0 + " → " + r.ring);
+  ok(await ev(`!!document.querySelector("#rt-brd [data-act=brdgoal][data-v='1']")`), "끝난 뒤에도 목표 칸이 보여야 함(늘려서 이어 하기)");
+  /* 이상한 값 — 빈 칸은 원래 수, 99 는 50 */
+  await ev(`(() => { const i = document.querySelector("#rt-brd input.brd-gi"); i.value = ""; i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`); await sleep(150);
+  ok((await doc("br.d10/main")).goal === 2 && (await ev(`document.querySelector("#rt-brd input.brd-gi").value`)) === "2", "빈 칸이 저장됨");
+  await ev(`(() => { const i = document.querySelector("#rt-brd input.brd-gi"); i.value = "99"; i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await waitFor(`window.__fakeDocs()["br.d10/main"].data.goal === 50`, 4000, "50 까지");
+  /* 다른 기기(큰바위 진행 띠)에서 바꾸면 바로 */
+  await ev(`window.__fakeRemoteSet("br.d10/main", { day: "${TODAY}", goal: 5, at: new Date().toISOString() }), true`);
+  await waitFor(`/3\\/5/.test(document.getElementById("rt-brd").textContent)`, 4000, "다른 기기에서 5");
+  /* 새로고침 — 그대로 */
+  await P.send("Page.reload", { ignoreCache: true }); await sleep(200); await waitFor(homeReady, 12000, "새로고침"); await waitFor(`document.getElementById("rt-brd")`, 6000, "줄");
+  await waitFor(`/3\\/5/.test(document.getElementById("rt-brd").textContent)`, 4000, "새로고침 뒤 3/5");
+  /* 날짜가 바뀌면 — 어제 정한 목표는 안 씀 · 10 */
+  await ev(`window.__fakeRemoteSet("br.d10/main", { day: "${YD}", goal: 5, at: "x" }), true`);
+  await waitFor(`/3\\/10/.test(document.getElementById("rt-brd").textContent)`, 4000, "어제 목표 → 10");
+  /* 저장 실패 → 되돌림 · 안내 */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "br.d10/" })), true`);
+  await click("#rt-brd [data-act=brdgoal][data-v='-1']");
+  await waitFor(`/목표를 저장하지 못해 되돌렸어요/.test(document.getElementById("rt-brd").textContent)`, 4000, "실패 안내");
+  ok(/3\/10/.test((await row()).t) && (await doc("br.d10/main")).day === YD, "실패했는데 바뀐 채");
+  await ev(`localStorage.removeItem("__fail"), true`);
+});
+
+const SITS = { items: [
+  { id: "k1", category: "카톡", title: "꾸민 카톡 상황 하나", opening: "ㅎㅇ", skills: ["w-a"] },
+  { id: "k2", category: "카톡", title: "꾸민 카톡 답장 늦음", opening: "ㅋㅋ", skills: ["w-b", "w-c"] },
+  { id: "f1", category: "첫 만남", title: "꾸민 첫 만남 인사", opening: "안녕하세요", skills: ["w-a"] },
+  { id: "x0", category: "카톡", title: "첫 말 없는 상황", opening: "", skills: ["w-a"] } ], updatedAt: "t" };
+await test(7, "상황 고르기 — 큰바위를 안 열어도 · 분류 · 찾기 · ☆ 넣기/빼기(한 칸만) · 줄 ★ 칩 · 답한 상황 ✓ · 큰 자료는 열 때만", async () => {
+  await home("#today/routine", { seed: { "br.data/sit": SITS, "br.fav/main": { ids: { "dir:x": "2026-12-26T00:00:00Z" } } } });
+  await waitFor(`document.querySelector("#rt-brd [data-act=brdpick]")`, 6000, "상황 고르기 단추");
+  await sleep(400);
+  ok(await ev(`!localStorage.getItem("home.brsits")`), "열기 전에 큰 상황 목록을 읽음");
+  ok(await click("#rt-brd [data-act=brdpick]"), "상황 고르기");
+  await waitFor(`document.querySelector("#brd-pick [data-act=brdcat]")`, 4000, "분류 칩");
+  const cats = await ev(`[...document.querySelectorAll("#brd-pick [data-act=brdcat]")].map(b => b.textContent)`);
+  ok(JSON.stringify(cats) === JSON.stringify(["카톡", "첫 만남"]), "분류: " + JSON.stringify(cats));
+  ok(/★ 한 상황이 없어요/.test(await text("#brd-pick")) && (await ev(`document.querySelector("#brd-pick .brd-next").getAttribute("href")`)) === "../bigrock/#a/d10", "★ 없음 · 추천 다음 문제");
+  await click("#brd-pick [data-act=brdcat][data-v='카톡']");
+  await waitFor(`document.querySelectorAll("#brd-res .brd-sit").length === 2`, 3000, "카톡 2개(첫 말 없는 상황은 뺌)");
+  const hrefs = await ev(`[...document.querySelectorAll("#brd-res .brd-sgo")].map(a => a.getAttribute("href"))`);
+  ok(JSON.stringify(hrefs) === JSON.stringify(["../bigrock/#a/d10/k1/w-a", "../bigrock/#a/d10/k2/w-b"]), "누르면 그 상황 바로 답하기: " + JSON.stringify(hrefs));
+  await click("#brd-pick [data-act=brdcat][data-v='카톡']");
+  ok(await ev(`(() => { const i = document.getElementById("brd-q"); i.focus(); i.value = "인사"; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`), "찾기 칸");
+  await waitFor(`document.querySelectorAll("#brd-res .brd-sit").length === 1 && /첫 만남 인사/.test(document.getElementById("brd-res").textContent)`, 3000, "찾기 결과");
+  ok(await ev(`document.activeElement && document.activeElement.id === "brd-q"`), "찾다가 초점이 빠짐");
+  /* ☆ 넣기 — br.fav/main 한 칸만 · dir:x 보존 · 줄에 ★ 칩 */
+  await click("#brd-res [data-act=brdfav]");
+  await waitFor(`(((window.__fakeDocs()["br.fav/main"] || {}).data || {}).ids || {})["sit:f1/w-a"]`, 4000, "☆ 저장");
+  let ids = (await doc("br.fav/main")).ids; ok(ids["dir:x"] && Object.keys(ids).length === 2, "다른 ★ 가 지워짐: " + JSON.stringify(ids));
+  await waitFor(`[...document.querySelectorAll("#rt-brd .brd-fav a")].some(a => a.getAttribute("href") === "../bigrock/#a/d10/f1/w-a")`, 3000, "줄의 ★ 칩");
+  ok(/꾸민 첫 만남 인사/.test(await text("#rt-brd .brd-fav")), "★ 칩 이름");
+  /* 다른 기기에서 ★ 가 바뀐 뒤에도(버전) 다시 누르면 빼기 */
+  await click("#brd-res [data-act=brdfav]");
+  await waitFor(`!(((window.__fakeDocs()["br.fav/main"] || {}).data || {}).ids || {})["sit:f1/w-a"]`, 4000, "★ 빼기");
+  ok((await doc("br.fav/main")).ids["dir:x"], "빼다가 다른 ★ 가 지워짐");
+  /* 큰바위 요약에 답한 상황 → ✓ */
+  /* 입력 중에는 softRender가 갱신을 미룬다. 검색을 마친 뒤에도 검색어와 완료 표시가 함께 남아야 한다. */
+  await ev(`document.getElementById("brd-q").blur(), true`);
+  await ev(`window.__fakeRemoteSet("br.day/main", ${JSON.stringify(SUM({ n: 1, sits: ["f1"], favs: [] }))}), true`);
+  await waitFor(`/✓ 꾸민 첫 만남 인사/.test(document.getElementById("brd-res").textContent) && /오늘 답함/.test(document.getElementById("brd-res").textContent)`, 4000, "답한 상황 ✓");
+  ok(await ev(`document.getElementById("brd-q").value === "인사"`), "완료 표시 뒤 검색어 유지");
+  ok(await ev(`!!localStorage.getItem("home.brsits")`), "상황 이름이 이 기기에 남지 않음(다음엔 다시 읽음)");
+});
+
+await test(8, "폰 390 · 320 — 목표 칸 · 상황 고르기 펼침 넘침 없음 · 44px", async () => {
+  for (const w of [390, 320]) {
+    await size(w, 844, true);
+    await home("#today/routine", { seed: { "br.day/main": SUM(), "br.data/sit": SITS, "br.fav/main": { ids: { "sit:k2/w-b": "2026-12-27T00:00:00Z" } } } });
+    await waitFor(`document.querySelector("#rt-brd [data-act=brdpick]")`, 6000, "상황 고르기");
+    await click("#rt-brd [data-act=brdpick]");
+    await waitFor(`document.querySelector("#brd-pick [data-act=brdcat]")`, 4000, "분류");
+    await click("#brd-pick [data-act=brdcat][data-v='카톡']"); await sleep(150);
+    const g = await ev(`(() => { const r = document.getElementById("rt-brd"), sw = document.documentElement.scrollWidth, cw = document.documentElement.clientWidth;
+      const small = [...r.querySelectorAll("a:not(.rt-proj), button, input")].filter(e => e.getBoundingClientRect().height > 0).filter(e => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5).map(e => (e.dataset.act || e.className) + ":" + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height));
+      const over = [...r.querySelectorAll("*")].filter(e => e.getBoundingClientRect().right > cw + 1).map(e => e.className || e.tagName);
+      return { sw, cw, small, over }; })()`);
+    ok(g.sw <= g.cw && !g.over.length && !g.small.length, w + ": " + JSON.stringify(g));
+    if (SHOTS) { await ev(`(document.getElementById("rt-brd").scrollIntoView({ block: "start" }), true)`); await sleep(250); await shot("brd-pick-" + w); }
   }
   await size(1280, 900);
 });

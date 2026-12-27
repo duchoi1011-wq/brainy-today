@@ -472,8 +472,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "55b6d2761d"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "pose"}, "tb.req": {app: "pk", host: "pose"}, "tb.edit": {app: "pk", host: "pose"}, "px.edit": {app: "pose"}}};</script>
-<script src="../shim.js?v=55b6d2761d"></script>
+<script>window.BRAINY_VERSION = "11613daf87"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "pose"}, "tb.req": {app: "pk", host: "pose"}, "tb.edit": {app: "pk", host: "pose"}, "px.edit": {app: "pose"}}};</script>
+<script src="../shim.js?v=11613daf87"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3099,6 +3099,19 @@ var WOGO = (function () {
     for (j = 1; j <= I.length; j++) { var x = I[(Math.max(k, -1) + j + I.length) % I.length]; if (x && x.id !== id && left(x)) return x.id; }
     return null;
   }
+  /* 남은 세트 — 줄마다 목표 − 끝낸 세트(0 아래로 안 감)의 합 */
+  function left(g) { return g.items.reduce(function (a, x) { return a + Math.max(0, x.sets - doneOf(g, x.id).length); }, 0); }
+  /* 목표 세트 바꾸기 — 시작 전 · 세는 중 · 쉬는 중 모두 (2026-12-27 동욱 「세트 숫자도 수정 진행되게」).
+     끝낸 세트 · 지금 세는 숫자 · 저장 대기 세트는 그대로, 목표만 바꾼다. 끝낸 세트보다 적게는 못 줄인다(최소 1).
+     쉬는 중이면 「다음」을 다시 고른다(늘리면 같은 운동 한 세트 더, 줄이면 다음 운동). 돌려줌 = 실제로 정한 세트 수(못 찾으면 0) */
+  function setSets(g, id, n) {
+    var it = itemOf(g, id); if (!it) return 0;
+    var v = Math.round(+n); if (!(v >= 1)) return it.sets;
+    it.sets = Math.min(MAX_SETS, Math.max(v, doneOf(g, id).length, 1));
+    var r = g.run;
+    if (r && r.phase === "rest") { var h = r.hist[r.hist.length - 1]; r.next = next(g, h && itemOf(g, h.id) ? h.id : null); }
+    return it.sets;
+  }
   function move(r, id) { r.cur = id; r.count = 0; r.cam = []; r.phase = "count"; r.restEnd = 0; r.rang = 0; }
   function start(g, day, iso) {
     if (!g.items.length) return false;
@@ -3165,7 +3178,7 @@ var WOGO = (function () {
     return { x: x, rtMsg: rtMsg };
   }
   return { KEY: KEY, REST: REST, blank: blank, norm: norm, clampSets: clampSets, clampReps: clampReps, clampKg: clampKg, item: item, itemOf: itemOf, doneOf: doneOf,
-    next: next, move: move, start: start, markDone: markDone, unmark: unmark, applySet: applySet, drop: drop };
+    next: next, left: left, setSets: setSets, MAX_SETS: MAX_SETS, move: move, start: start, markDone: markDone, unmark: unmark, applySet: applySet, drop: drop };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WOGO;
 

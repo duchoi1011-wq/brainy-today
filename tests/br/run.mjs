@@ -10,6 +10,7 @@
    13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장
    19~24 3판 · 25 종합시험 공통 채점표 · 시험 중 도움 없음 · 26 점수 범위 · 근거 · 27 음성 잠금 · 이중 합산 · 번호 막기 · 28 음성 맥락 · 개인정보 · 새 탭 · 29 교과서 ### · 30 주간 근거
    74 7판 좋은 답 ★ (br.fav/g_<키> · main 안 덮음 · 해설 별 · 시험 잠금)
+   84 오늘 목표 개수(br.d10/main — 홈 오늘 루틴과 한 장): 진행 띠 − 숫자 ＋ · 진행 중 바꿔도 센 수 그대로 · 요약 goal · 날짜 바뀌면 10 · 실패면 되돌림 · 320/390
    82 반응 크기 맞추기(작은 어긋남은 넘기고 진짜 잘못은 사과) — 원칙 줄 · 웃음표 · 침묵 단정 금지 · 외모 · 친한 장난 자동 잘못 아님 · 질문 0개 만점 · 일상 피곤 줄 · 슬픔과 분리 · 채점 · 다른 답 · 코칭 · 마음 첨삭 요청 · 조립본 = 원본 · 공개 글에 비공개 사례 없음
    75 세 분류(술자리 · 낯선 사람 · 안 친한 사이) 칩 · 개수 · 그림 · 거르기 · 상황 화면 · 대면 채점 · 기술 연습 · 회식 짐작
    32~37 4판: 예전 장면 맥락 · 이어지는 턴 내 답 · 상황 라이브러리 거르기 · 카톡 직접 · 방법별 동작(판단 · 반복 · 전화 · 복습) · 음성 상황 맥락
@@ -2540,6 +2541,48 @@ await test(83, "오늘 직접 훈련 10개 — 예전 기록 세기 · 다음 �
   ok("br.day/main" in await queue_(), "실패한 요약이 기기 줄에 없음");
   await ev(`localStorage.removeItem("__fail"); flush(); true`);
   await waitFor(`((window.__fakeDocs()["br.day/main"] || {}).data || {}).n === 3`, 5000, "다시 올림 3");
+  noErrors();
+});
+
+/* 🗣 오늘 목표 개수(2026-12-27 12:38 동욱 「세트 숫자도 수정 진행되게해 모솔앱도 마찬가지」) — br.d10/main 한 장을 홈 오늘 루틴과 같이 씀 */
+await test(84, "오늘 목표 개수 — 진행 띠 − 숫자 ＋ · 홈이 정한 목표 · 진행 중 바꿔도 센 수 그대로 · 요약 goal · 끝 표시 · 날짜 바뀌면 10 · 실패면 되돌림 · 320/390", async () => {
+  const pl = (id, sit, at) => ({ id, kind: "drill", v: "a", sit, mode: "write", chan: "face", focus: ["hm-r"], rubric: [], startedAt: at, state: "done", turns: [{ them: { say: "x" }, tries: [{ say: id + " 답", at }] }] });
+  await fresh6({ hash: "#a/d10", seed: { "br.play/g1": pl("g1", "h2", iso()), "br.d10/main": { day: new Date(Date.now() - 0).toLocaleDateString("sv-SE"), goal: 3, at: "t" } } });
+  await waitFor(`location.hash.startsWith("#a/sit/") && document.querySelector(".d10 input.d10gi")`, 8000, "진행 띠 목표 칸");
+  const dk = await ev(`dayKey()`);
+  if ((await server_("br.d10/main")).day !== dk) { await ev(`window.__fakeRemoteSet("br.d10/main", { day: dayKey(), goal: 3, at: "t" }), true`); }
+  await waitFor(`/1\\/3/.test(document.querySelector(".d10").textContent) && document.querySelector(".d10 input.d10gi").value === "3"`, 5000, "홈이 정한 목표 1/3");
+  await waitFor(`((window.__fakeDocs()["br.day/main"] || {}).data || {}).goal === 3`, 5000, "요약 goal 3");
+  /* ＋ → 4 · 서버 한 장 · 요약도 4 */
+  await waitFor(`document.querySelector(".d10 [data-d10g='1']:not([disabled])")`, 4000, "＋ 켜짐(서버 읽은 뒤)");
+  await click(".d10 [data-d10g='1']");
+  await waitFor(`((window.__fakeDocs()["br.d10/main"] || {}).data || {}).goal === 4 && /1\\/4/.test(document.querySelector(".d10").textContent)`, 4000, "목표 4");
+  ok((await server_("br.d10/main")).day === dk, "목표 문서 날짜");
+  await waitFor(`((window.__fakeDocs()["br.day/main"] || {}).data || {}).goal === 4`, 4000, "요약 goal 4");
+  /* 숫자 직접 1 → 끝 표시 · 센 수 그대로 */
+  await ev(`(() => { const i = document.querySelector(".d10 input.d10gi"); i.value = "1"; i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await waitFor(`/오늘 목표 끝/.test(document.querySelector(".d10").textContent) && ((window.__fakeDocs()["br.d10/main"] || {}).data || {}).goal === 1`, 4000, "목표 1 — 끝");
+  ok((await server_("br.day/main")).n === 1, "목표를 바꿨더니 센 수가 바뀜");
+  /* 홈(다른 기기)에서 바꾸면 띠가 따라감 */
+  await ev(`window.__fakeRemoteSet("br.d10/main", { day: dayKey(), goal: 6, at: "h" }), true`);
+  await waitFor(`/1\\/6/.test(document.querySelector(".d10").textContent)`, 4000, "홈에서 6");
+  /* 날짜가 바뀌면 — 어제 목표는 안 씀 */
+  await ev(`window.__fakeRemoteSet("br.d10/main", { day: "2000-01-01", goal: 6, at: "h" }), true`);
+  await waitFor(`/1\\/10/.test(document.querySelector(".d10").textContent)`, 4000, "어제 목표 → 10");
+  /* 저장 실패 → 되돌림 (줄에 남겨 나중에 덮지 않음) */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "br.d10/" })); true`);
+  await click(".d10 [data-d10g='1']"); await sleep(600);
+  ok(/1\/10/.test(await ev(`document.querySelector(".d10").textContent`)) && (await server_("br.d10/main")).goal === 6 && !("br.d10/main" in await queue_()), "실패했는데 바뀐 채 · 줄에 남음");
+  await ev(`localStorage.removeItem("__fail"); true`);
+  /* 폰 320 · 390 — 띠 넘침 없음 · 44px */
+  for (const w of [320, 390]) {
+    await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: 844, deviceScaleFactor: 1, mobile: true }); await sleep(300);
+    const g = await ev(`(() => { const r = document.querySelector(".d10"), cw = document.documentElement.clientWidth;
+      return { sw: document.documentElement.scrollWidth, cw, over: [...r.querySelectorAll("*")].filter(e => e.getBoundingClientRect().right > cw + 1).map(e => e.className || e.tagName),
+        small: [...r.querySelectorAll("[data-d10g], input.d10gi")].filter(e => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5).map(e => e.outerHTML.slice(0, 40)) }; })()`);
+    ok(g.sw <= g.cw && !g.over.length && !g.small.length, w + " 띠: " + JSON.stringify(g));
+  }
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   noErrors();
 });
 

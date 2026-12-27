@@ -5,6 +5,7 @@
    3 drop — 번호표로 그 세트만(같은 중량 · 횟수 다른 세트 그대로) · 습관 카운트 · 번호표 같이 내림 · 못 찾으면 false
    4 WOPLAN 즐겨찾기 — fav 읽고 쓰기 · favFirst · keep(rtFav) 가 저장 때 안 빠짐 · 예전 문서(fav 없음) 그대로
    5 원본에 이어 붙인 자리(정적) — 두 앱이 같은 WOGO · 홈 운동 칸 맨 위 · 「🔢 크게 세기」 길 · 즐겨찾기 저장이 원본을 안 덮음
+   6 세트 수 바꾸기(2026-12-27 12:38 동욱 「세트 숫자도 수정 진행되게해」) — setSets: 시작 전 · 세는 중(숫자 · 저장 대기 그대로) · 끝낸 세트보다 적게 안 됨 · 1~20 · 쉬는 중 다음 다시 고름 · left 남은 세트
    돌리기: node tests/home/wocount.cjs */
 "use strict";
 const path = require("path"), fs = require("fs");
@@ -106,6 +107,25 @@ t("5 원본에 이어 붙인 자리 — 두 앱 같은 WOGO · 홈 운동 칸 ·
   ok(iGo > 0 && iRe > iGo && iWr > iRe, "wcgo 가 wc 길보다 먼저 · writerow 로 이어짐");
   ok(/WOPLAN\.nameTaken\(/.test(wc) && /WOPLAN\.newId\(|uid\(\)/.test(wc), "새 즐겨찾기는 새 id · 같은 이름이면 거절(원본 보존)");
   ok(/function wcDone[\s\S]{0,4000}saveDay\(/.test(wc) && /"g" \+ uid\(\)/.test(wc), "세트 완료 = 오늘 날짜 문서 · 번호표");
+});
+
+t("6 세트 수 바꾸기 — 시작 전 · 세는 중 · 끝낸 세트 보존 · 쉬는 중 다음 · 남은 세트", () => {
+  const g = WOGO.blank(DAY); g.items = [WOGO.item("a", "스쿼트", { sets: 2 }), WOGO.item("b", "사레레", { sets: 1 })];
+  eq([WOGO.setSets(g, "a", 5), g.items[0].sets, WOGO.left(g)], [5, 5, 6], "시작 전 5 · 남은 6");
+  eq([WOGO.setSets(g, "a", 0), WOGO.setSets(g, "a", "x"), WOGO.setSets(g, "a", 99), WOGO.setSets(g, "zz", 3)], [5, 5, 20, 0], "0 · 글자는 그대로 · 20 까지 · 없는 줄 0");
+  WOGO.setSets(g, "a", 2);
+  WOGO.start(g, DAY, ISO); g.run.count = 7; g.run.pend = { sid: "g1", id: "a", key: "스쿼트", rep: 7, kg: 0 };
+  WOGO.setSets(g, "a", 3); eq([g.run.count, g.run.cur, !!g.run.pend, g.items[0].sets], [7, "a", true, 3], "세는 중 — 숫자 · 지금 줄 · 저장 대기 그대로");
+  WOGO.markDone(g, { sid: "g1", id: "a", key: "스쿼트", rep: 7, kg: 0, cam: [], at: ISO }, DAY, 0);
+  eq([g.run.phase, g.run.next, WOGO.left(g)], ["rest", "a", 3], "쉬는 중 다음 = 스쿼트 · 남은 3");
+  eq(WOGO.setSets(g, "a", 0), 3, "0 은 무시"); eq(WOGO.setSets(g, "a", 1), 1, "끝낸 1 까지는 줄임");
+  eq([g.run.next, WOGO.left(g), WOGO.doneOf(g, "a").length], ["b", 1, 1], "줄이면 다음은 사레레 · 끝낸 세트 그대로");
+  WOGO.setSets(g, "b", 1); WOGO.move(g.run, "b"); g.run.count = 0;
+  WOGO.markDone(g, { sid: "g2", id: "b", key: "사레레", rep: 9, kg: 0, cam: [], at: ISO }, DAY, 0);
+  eq([g.run.next, WOGO.left(g)], [null, 0], "모두 끝 — 다음 없음");
+  WOGO.setSets(g, "a", 2); eq([g.run.next, WOGO.left(g)], ["a", 1], "쉬는 중 늘리면 다시 스쿼트");
+  g.run.phase = "end"; WOGO.setSets(g, "b", 2); eq([WOGO.left(g), WOGO.next(g, null)], [2, "a"], "끝낸 뒤 늘리면 남은 세트 · 이어 셀 줄");
+  eq(g.run.hist.length, 2, "세트 기록 그대로");
 });
 
 console.log("\n" + pass + "/" + (pass + fail) + " 통과");

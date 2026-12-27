@@ -472,8 +472,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "d7d5235c8e"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "bigrock"}, "tb.req": {app: "pk", host: "bigrock"}, "tb.edit": {app: "pk", host: "bigrock"}, "px.edit": {app: "bigrock"}}};</script>
-<script src="../shim.js?v=d7d5235c8e"></script>
+<script>window.BRAINY_VERSION = "4d8ba02d59"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "br.d10", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "bigrock"}, "tb.req": {app: "pk", host: "bigrock"}, "tb.edit": {app: "pk", host: "bigrock"}, "px.edit": {app: "bigrock"}}};</script>
+<script src="../shim.js?v=4d8ba02d59"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2600,6 +2600,7 @@ body.vb header,body.vb #tabbar{background:var(--bg)}
 .v3 .mact{list-style:none;margin:0;padding:0;display:grid;gap:8px}.v3 .mact li{padding:8px;border-radius:8px;border:1px solid var(--line,rgba(127,127,127,.25))}.v3 .mact li.me{border-color:var(--accent)}.v3 .act7 .btns{margin-top:6px}.v3 .act7 .tx a{color:inherit;text-decoration:none}
 /* 🗣 오늘 직접 훈련 진행 띠 (br-d10.js) */
 .v3 .d10{gap:6px;border-color:var(--accent-line)}.v3 .d10 .row{flex-wrap:wrap;gap:8px;align-items:center}.v3 .d10 .btn{min-height:44px}
+.v3 .d10g{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}.v3 .d10g .tiny{white-space:nowrap}.v3 .d10g .btn{min-width:44px;font-size:18px}.v3 input.d10gi{width:52px;min-height:44px;font:inherit;font-size:17px;font-weight:700;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0 2px;box-sizing:border-box;-moz-appearance:textfield;appearance:textfield}.v3 input.d10gi::-webkit-inner-spin-button,.v3 input.d10gi::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .v3 .d10bar{height:6px;border-radius:99px;background:var(--accent-weak);overflow:hidden}.v3 .d10bar i{display:block;height:100%;background:var(--accent);border-radius:inherit}
 
 </style>
@@ -3399,7 +3400,7 @@ window.BRAINY_OWN_RESTORE = true; /* 큰바위는 history.state(brY · brOpen)�
    앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 쓴 도움 — 연습은 스스로 끝난다, 실전은 실전 탭에서 따로) · br.sim/<id> 상황극 · br.body/<id> 몸짓 관찰 · br.pref/ai 상황극 모델 · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
    피드백은 맥(본계정) Claude — shim sample.json, 같이 하기 칸과 같은 길. 점수 · 별 · 연속 일수는 만들지 않는다.
    나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · br-sim.js 썸 · 연애 상황극과 모델 고르기 · br-body.js 몸짓 연습 · bigrock-brainy.js 옆 Brainy 창(고치기). */
-let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false, mind: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
+let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false, mind: false, d10: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
 const nowIso = () => new Date().toISOString();
@@ -3428,7 +3429,7 @@ let QERR = "", FLUSHING = false;
 const INFLIGHT = {};
 function queue(){ return lsGet(Q_KEY, {}); }
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock", "br.mind": "mind" };
+const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock", "br.mind": "mind", "br.d10": "d10" };
 /* 좋은 답(br.fav/g_<키>)은 br.fav 모음을 서버에서 읽은 뒤에만 — br.fav/main 을 읽었다고 쓰지 않는다 */
 const isLive = path => { const k = path.indexOf("br.fav/g_") === 0 ? "good" : LIVE_OF[path.slice(0, path.indexOf("/"))]; return k ? LIVE[k] : true; };
 function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }
@@ -7877,15 +7878,21 @@ window.BR_V7_CLICK = function (e, t, r){ if (mindClick(e, t, r)) return true; re
    · 안 센다: 두 답 비교(judge — 고르기만) · 따라 하기(learn — 예문을 보고 씀) · 💡 예문을 펼쳐 보고 낸 답(tu.sawAnswer · help 「답 봄」 — 따로 peeked 로 셈).
      예문만 열어 본 것 · 채점 「다시 보내기」(새 답이 안 생김) · 같은 턴 다시 해 보기 · 새로고침으로 같은 상황에 같은 답이 두 번 생긴 것은 한 번.
    · 요약 한 장 br.day/main = { day, n, goal, peeked, last, favs: [{ s, w, t, c, done }], at } — 큰바위가 서버 기록을 읽은 뒤 바뀔 때만 쓰고, 홈은 읽기만.
-     다른 날 요약은 홈에서 0 으로 본다(날짜 전환). 기록이 지워지면 다음 계산에서 빠진다(요약은 늘 기록에서 다시 셈). */
+     다른 날 요약은 홈에서 0 으로 본다(날짜 전환). 기록이 지워지면 다음 계산에서 빠진다(요약은 늘 기록에서 다시 셈).
+   · 오늘 목표 개수(2026-12-27 12:38 동욱 「세트 숫자도 수정 진행되게해 모솔앱도 마찬가지」) — br.d10/main = { day, goal, at } 한 장을 홈 · 큰바위가 같이 읽고 쓴다.
+     그날(day)만 그 수(1~50), 날짜가 바뀌면 기본 10. 진행 중에 바꿔도 센 수(n)는 그대로 — 목표만 바뀌어 끝 표시가 따라간다. */
 var BRDAY = (function () {
-  var GOAL = 10, PEEK = "답 봄", SKIP = { judge: 1, learn: 1 }, MAX_FAV = 6;
+  var GOAL = 10, MAXG = 50, PEEK = "답 봄", SKIP = { judge: 1, learn: 1 }, MAX_FAV = 6, MAX_SITS = 50;
+  /* 오늘 목표 — br.d10/main 이 그날 것일 때만 그 수, 아니면 10 */
+  function clampGoal(v) { var n = Math.round(+v); return n >= 1 ? Math.min(MAXG, n) : GOAL; }
+  function goalOf(doc, day) { return doc && typeof doc === "object" && doc.day === day && +doc.goal >= 1 ? clampGoal(doc.goal) : GOAL; }
+  function goalDoc(day, n, iso) { return { day: day, goal: clampGoal(n), at: iso || "" }; }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function dayOf(t) { var d = t instanceof Date ? t : t ? new Date(t) : null; if (!d || isNaN(d)) return ""; return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function norm(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().toLowerCase(); }
   function vals(o) { return Array.isArray(o) ? o : o && typeof o === "object" ? Object.keys(o).map(function (k) { return o[k]; }) : []; }
   /* 그날 센 것 — { day, n, goal, peeked, last, sits: [상황 id …(센 순서)] } */
-  function count(plays, day) {
+  function count(plays, day, goal) {
     var L = vals(plays).filter(function (p) { return p && typeof p === "object" && p.id && !SKIP[p.mode]; })
       .sort(function (a, b) { return String(a.startedAt || "").localeCompare(String(b.startedAt || "")) || String(a.id).localeCompare(String(b.id)); });
     var seenT = {}, seenX = {}, n = 0, peeked = 0, last = "", sits = [];
@@ -7900,7 +7907,7 @@ var BRDAY = (function () {
         n++; if (p.sit) sits.push(p.sit); if (String(tr.at) > last) last = String(tr.at);
       });
     });
-    return { day: day, n: n, goal: GOAL, peeked: peeked, last: last, sits: sits };
+    return { day: day, n: n, goal: goal >= 1 ? clampGoal(goal) : GOAL, peeked: peeked, last: last, sits: sits };
   }
   /* 큰바위 ★ 상황(br.fav/main ids 「sit:<상황>/<기술>」) — 최근에 넣은 것 먼저 · 이름은 sitOf 로(못 찾은 상황은 뺌) */
   function favSits(ids, sitOf, doneSits) {
@@ -7910,16 +7917,19 @@ var BRDAY = (function () {
       .map(function (k) { var sw = k.slice(4).split("/"), x = sitOf(sw[0]); return x && x.opening ? { s: x.id, w: sw[1] || "", t: String(x.title || "").slice(0, 60), c: String(x.category || "").slice(0, 10), done: !!done[x.id] } : null; })
       .filter(Boolean).slice(0, MAX_FAV);
   }
-  function summary(c, favs) { return { day: c.day, n: c.n, goal: GOAL, peeked: c.peeked, last: c.last, favs: favs || [] }; }
-  function same(a, b) { var f = function (x) { return JSON.stringify(x ? { day: x.day, n: x.n, goal: x.goal, peeked: x.peeked, last: x.last, favs: x.favs || [] } : null); }; return f(a) === f(b); }
+  /* sits = 그날 답한 상황(한 번씩) — 홈의 상황 고르기에서 ✓ 로 보인다 */
+  function summary(c, favs) { var u = []; (c.sits || []).forEach(function (s) { if (u.indexOf(s) < 0 && u.length < MAX_SITS) u.push(s); }); return { day: c.day, n: c.n, goal: c.goal >= 1 ? c.goal : GOAL, peeked: c.peeked, last: c.last, favs: favs || [], sits: u }; }
+  function same(a, b) { var f = function (x) { return JSON.stringify(x ? { day: x.day, n: x.n, goal: x.goal, peeked: x.peeked, last: x.last, favs: x.favs || [], sits: x.sits || [] } : null); }; return f(a) === f(b); }
   /* 홈이 보는 값 — 요약이 없거나 다른 날이면 0(그날 기록이 아직 없다) */
-  function view(doc, today) {
+  /* gdoc = br.d10/main(오늘 목표) — 주면 그것이 먼저, 안 주면 그날 요약의 goal */
+  function view(doc, today, gdoc) {
     var d = doc && typeof doc === "object" ? doc : null, td = !!d && d.day === today;
-    var n = td ? Math.max(0, Math.floor(+d.n) || 0) : 0, goal = d && +d.goal >= 1 ? Math.floor(+d.goal) : GOAL;
+    var n = td ? Math.max(0, Math.floor(+d.n) || 0) : 0, goal = gdoc !== undefined ? goalOf(gdoc, today) : td && +d.goal >= 1 ? clampGoal(d.goal) : GOAL;
     var favs = d && Array.isArray(d.favs) ? d.favs.filter(function (f) { return f && f.s; }).slice(0, MAX_FAV).map(function (f) { return { s: String(f.s), w: String(f.w || ""), t: String(f.t || "상황"), c: String(f.c || ""), done: td && !!f.done }; }) : [];
-    return { has: !!d, today: td, n: n, goal: goal, peeked: td ? Math.max(0, Math.floor(+d.peeked) || 0) : 0, last: td ? String(d.last || "") : "", done: n >= goal, favs: favs };
+    var sits = td && Array.isArray(d.sits) ? d.sits.map(String).slice(0, MAX_SITS) : [];
+    return { has: !!d, today: td, n: n, goal: goal, peeked: td ? Math.max(0, Math.floor(+d.peeked) || 0) : 0, last: td ? String(d.last || "") : "", done: n >= goal, favs: favs, sits: sits };
   }
-  return { GOAL: GOAL, PEEK: PEEK, dayOf: dayOf, count: count, favSits: favSits, summary: summary, same: same, view: view };
+  return { GOAL: GOAL, MAXG: MAXG, clampGoal: clampGoal, goalOf: goalOf, goalDoc: goalDoc, PEEK: PEEK, dayOf: dayOf, count: count, favSits: favSits, summary: summary, same: same, view: view };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = BRDAY;
 
@@ -7927,10 +7937,29 @@ if (typeof module !== "undefined" && module.exports) module.exports = BRDAY;
    · #<v>/d10            다음 문제를 골라 그 상황 「바로 답하기」로 연다(★ 상황 → 오늘 추천 기술의 안 푼 문제 → 덜 한 상황, 오늘 이미 센 상황은 뺌).
      #<v>/d10/<상황>/<기술> 그 상황으로 바로(홈의 ★ 칩). 둘 다 이 탭에 「오늘 10개 진행 중」 표시(sessionStorage br.d10)를 남긴다.
    · 진행 띠(d10Strip) — 표시가 있을 때만 상황 화면 · 연습 화면 맨 위: n/10 · 다음 문제 › · ☆(연습 화면).
-   · 요약 br.day/main(BRDAY.summary) — 서버 기록(br.play · ★)과 상황 자료를 읽은 뒤, 바뀔 때만 올린다. Brainy 홈 오늘 루틴이 읽기만 한다. */
+   · 요약 br.day/main(BRDAY.summary) — 서버 기록(br.play · ★)과 상황 자료를 읽은 뒤, 바뀔 때만 올린다. Brainy 홈 오늘 루틴이 읽기만 한다.
+   · 오늘 목표 개수 br.d10/main = { day, goal, at } — 홈 오늘 루틴과 같은 한 장(2026-12-27 12:38 동욱 「세트 숫자도 수정 진행되게해 모솔앱도 마찬가지」).
+     진행 띠의 − 숫자 ＋ 로 진행 중에도 바꾼다 · 그날만 · 날짜가 바뀌면 10. 서버를 한 번 읽은 뒤에만 쓰고(LIVE.d10), 실패하면 되돌린다 —
+     줄 세워 두었다 나중에 다시 보내지 않는다(그사이 홈에서 바꾼 값을 덮지 않게 · 앱 규칙 19). */
 const D10K = "br.d10", D10SENT = "br.d10sent";
+let D10G = null, D10G_BUSY = false;
 const d10On = () => { try { return sessionStorage.getItem(D10K) === "1"; } catch (e) { return false; } };
-const d10Now = () => BRDAY.count(PLAYS, dayKey());
+const d10Goal = () => BRDAY.goalOf(D10G, dayKey());
+const d10Now = () => BRDAY.count(PLAYS, dayKey(), d10Goal());
+function d10SetGoal(n){
+  if (!db || !LIVE.d10 || D10G_BUSY) { toast("오늘 목표를 아직 못 읽었어요 — 잠깐 뒤 다시 눌러 주세요"); render(); return; }
+  const v = BRDAY.clampGoal(n); if (v === d10Goal()) { render(); return; }
+  const prev = D10G; D10G = BRDAY.goalDoc(dayKey(), v, nowIso()); D10G_BUSY = true; render();
+  Promise.resolve().then(() => db.doc("br.d10/main").set(D10G)).then(() => { D10G_BUSY = false; toast("오늘 목표 " + v + "개 — 홈 오늘 루틴도 같이 바뀌어요"); render(); },
+    () => { D10G_BUSY = false; D10G = prev; toast("목표를 저장하지 못해 되돌렸어요 — 연결을 확인해 주세요"); render(); });
+}
+function d10GoalHtml(c){
+  const dis = !LIVE.d10 || D10G_BUSY ? " disabled" : "";
+  return `<span class="d10g" role="group" aria-label="오늘 목표 개수"><span class="tiny muted">목표</span><button type="button" class="btn sm" data-d10g="-1"${dis || (c.goal > 1 ? "" : " disabled")} aria-label="오늘 목표 하나 줄이기">−</button><input class="d10gi num" type="number" inputmode="numeric" min="1" max="${BRDAY.MAXG}" value="${c.goal}" data-d10gi="1"${dis} aria-label="오늘 목표 개수 — 숫자로 바로 쓰기"><span class="tiny muted">개</span><button type="button" class="btn sm" data-d10g="1"${dis || (c.goal < BRDAY.MAXG ? "" : " disabled")} aria-label="오늘 목표 하나 늘리기">＋</button></span>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-d10g]"); if (!b || b.disabled) return; d10SetGoal(d10Goal() + +b.dataset.d10g); });
+document.addEventListener("change", e => { const t = e.target; if (!t || !t.dataset || !t.dataset.d10gi) return; const v = Math.round(+t.value); if (String(t.value).trim() && v >= 1) d10SetGoal(v); else { t.value = d10Goal(); } });
+document.addEventListener("keydown", e => { const t = e.target; if (e.key === "Enter" && t && t.dataset && t.dataset.d10gi) { e.preventDefault(); t.blur(); } });
 const d10Ok = (x, w) => !!x && !x.der && !!x.opening && (!w || sitFits(x, w)) && sitRubric(x, chanOf(x.category), w).length > 0;
 function d10Pick(){
   const done = new Set(d10Now().sits), skip = [...done], ids = (FAV && FAV.ids) || {};
@@ -7957,6 +7986,7 @@ function d10Strip(v, sid, wid, star){
   if (!d10On()) return "";
   const c = d10Now(), full = c.n >= c.goal, x = star && sid ? sitOf(sid) : null, fw = wid || (x && (x.skills || []).find(wikiOf)) || "";
   return `<section class="card d10" aria-label="오늘 직접 훈련"><div class="row"><b>🗣 오늘 직접 훈련 <span class="num">${c.n}/${c.goal}</span></b>${full ? ` <span class="pill ok">오늘 목표 끝</span>` : ""}<span class="sp"></span>${x ? favStar7("sit:" + x.id + "/" + fw, x.title) : ""}<a class="btn sm pri" href="#${v}/d10">${full ? "하나 더 ›" : "다음 문제 ›"}</a></div>
+    <div class="row">${d10GoalHtml(c)}<span class="tiny muted">${full ? "목표를 늘리면 이어서 세요" : "남은 " + (c.goal - c.n) + "개"} · 홈 오늘 루틴과 같은 수</span></div>
     <div class="d10bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(c.n / c.goal * 100))}%"></i></div>${c.peeked ? `<p class="tiny muted">💡 예문을 보고 낸 답 ${c.peeked}개는 빼고 셌어요</p>` : ""}</section>`;
 }
 /* 요약 올리기 — render 때마다 불러도 된다(0.8초 모아서 · 바뀐 것만). 서버 기록을 못 읽었거나 상황 자료가 없으면 안 쓴다(빈 값으로 덮지 않게) */
@@ -8026,6 +8056,7 @@ async function init(){
   db.collection("br.fav").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists && d.id.indexOf("g_") === 0) m[d.id.slice(2)] = d.data(); });   /* 7판 좋은 답 ★ — 답마다 br.fav/g_<키> (main 은 위에서 따로) */
     const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.fav/g_") === 0) m[p.slice(9)] = q[p]; });   /* 이 기기에만 있는 것이 앞선다 */
     GOOD = m; if (!snap.metadata || !snap.metadata.fromCache) { LIVE.good = true; flush(); } safeRender(); }, () => {});
+  db.doc("br.d10/main").onSnapshot(s => { if (!D10G_BUSY) D10G = s.exists ? s.data() : null; if (!s.metadata || !s.metadata.fromCache) LIVE.d10 = true; safeRender(); }, () => {});   /* 🗣 오늘 목표 개수 — 홈과 같은 한 장(br-d10.js) */
   db.doc("br.pref/ai").onSnapshot(s => { const q = queue()["br.pref/ai"]; PREF = q || (s.exists ? s.data() : null) || null; if (!s.metadata || !s.metadata.fromCache) { LIVE.pref = true; flush(); } safeRender(); }, () => { LIVE.pref = true; });
 }
 init();

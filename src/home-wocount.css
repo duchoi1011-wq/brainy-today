@@ -9,6 +9,19 @@
 .wc-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--accent-soft); min-width: 0; }
 .wc-panel input[type="search"], .wc-panel input[type="text"] { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-sizing: border-box; }   /* 16px — 폰에서 눌러도 화면이 커지지 않게 */
 .wc-pb { min-height: 44px; font-size: 15px; padding: 8px 12px; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+/* 🏋 운동 자세에서 바로 가져오기 — 첫 화면에 늘 보임 (2026-12-27) */
+.wc-pose { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); min-width: 0; }
+.wc-pose .wo-lbl { margin: 0; }
+.wc-pose > .chip { justify-self: start; min-height: 44px; max-width: 100%; white-space: normal; text-align: left; }
+.wc-pose input[type="search"] { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
+/* 세트 수 칸 — − 숫자 ＋ (연필 없이 바로) · 시작 뒤 진행 화면에도 같은 칸 */
+.wc-sets { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: nowrap; }
+.wc-sets > .small { white-space: nowrap; }
+#wo-count input.wc-sn { width: 48px; max-width: 48px; flex: 0 0 48px; min-height: 44px; font: inherit; font-size: 18px; font-weight: 700; text-align: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 0 2px; box-sizing: border-box; -moz-appearance: textfield; appearance: textfield; }
+.wc-sn::-webkit-outer-spin-button, .wc-sn::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.wc-sn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wpl .wo-pm.wc-ped { font-size: 14px; padding: 0 6px; }
+.wc-tg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .wc-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .wc-row.cur { border: 2px solid var(--accent); }
 .wc-ed { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
