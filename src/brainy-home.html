@@ -11,6 +11,7 @@
 /*@include home-map.css*/
 /*@include home-day.css*/
 /*@include home-routine.css*/
+/*@include home-wocount.css*/
 /*@include home-confirm.css*/
 /*@include home-ops.css*/
 /*@include home-ops-board.css*/
@@ -597,6 +598,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include learn-note.js*/
 /*@include workout-log.js*/
 /*@include workout-plan.js*/
+/*@include wo-go.js*/
 /*@include brainy-parts.js*/
 </script>
 <script>
@@ -1136,6 +1138,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     var b = document.querySelector('[data-act="woedit"][data-i="' + ed.i + '"]'); if (b) b.textContent = e.rep;
   }
   /*@include home-woplan.js*/
+  /*@include home-wocount.js*/
   var DETAIL = {
     worship: function (d, w) {
       var n = d.notes.worship || {}, c = Object.assign({}, n.chk || {});
@@ -1172,7 +1175,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     },
     workout: function (d, w) {
       var n = d.notes.workout || {}, cur = fv("f-wo-type", n.type || ""), dis = w ? "" : " disabled";
-      return wplCard(d, w) + '<div class="wo-tabs" role="group" aria-label="오늘 분할">' + WSPLIT.map(function (t) { return '<button class="wo-tab" data-act="wtype" data-v="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '"' + dis + ">" + t[0] + (t[1] ? "<small>" + t[1] + "</small>" : "") + "</button>"; }).join("") + "</div>" +
+      return wcCard(d, w) + wplCard(d, w) + '<div class="wo-tabs" role="group" aria-label="오늘 분할">' + WSPLIT.map(function (t) { return '<button class="wo-tab" data-act="wtype" data-v="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '"' + dis + ">" + t[0] + (t[1] ? "<small>" + t[1] + "</small>" : "") + "</button>"; }).join("") + "</div>" +
         '<div class="chips" role="group" aria-label="다른 운동 종류">' + WTYPES_ETC.map(function (t) { return '<button class="chip" data-act="wtype" data-v="' + t + '" aria-pressed="' + (cur === t) + '"' + dis + ">" + t + "</button>"; }).join("") + "</div>" + woPicker(n, w, WO_SPLIT[cur] ? cur : "") +'<div class="fields"><button class="btn quiet" data-act="woraw" style="justify-self:start">' + (S.woRaw ? "직접 쓰기 접기 ▴" : "직접 쓰기 ▾") + '</button><div' + (S.woRaw ? "" : ' hidden') + ">" + ta("workout", "sets", "종목·세트·무게·느낌을 순서대로\n예: 데드행 2×30초 / 맥길 싱글 10 / 맨몸 10 9 7 / 네거티브 3×3", n.sets, w, true) + "</div>" + li("workout", "min", "운동 시간 (분)", n.min, "number", w) + "</div>" + doneBar("workout", w, d) + dest("그날 건강 노트 · 운동 / R-생활 관리 로그 · 턱걸이 최고 기록은 확인 후 허브로");
     },
     content: function (d, w) { var n = d.notes.content || {}; return ta("content", "text", "무엇을 만들었는지, 어디까지 했는지, 다음은 무엇인지", n.text, w, true) + doneBar("content", w, d) + dest("데일리 노트 · 오늘 한 일 / 이벤트랩 태스크 로그"); },
@@ -3640,6 +3643,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "wtype") { var tv = t.getAttribute("data-v"); S.fd["f-wo-type"] = tv; if (S.wo && !woCount(S.wo.ex) && woDaily().indexOf(S.wo.ex) < 0) S.wo.ex = ""; saveDay(function (b) { b.notes.workout = Object.assign({}, b.notes.workout || {}, { type: tv }); }, true); render(); return; }
     if (/^wo(ex|add|addok|dailyadd|dailyok|dailydel|kg|kgset|rep|repset|set|copy|pop|cancel|del|save|edit|name|eclose|ekg|erep|edel|ren|mode|runset|rkg|rrep|radd|rdel|erkg|errep|eradd|erdel)$/.test(act)) { woAct(act, t); return; }
     if (/^wpl[a-z]+$/.test(act)) { wplAct(act, t); return; }
+    if (act === "wcgo") { S.wcHabit = t.getAttribute("data-v") || ""; S.wcHQ = 0; act = "writerow"; }   /* 오늘 루틴 카운팅 줄 「🔢 크게 세기」(data-key="workout") → 운동 칸 바로 세기 */
+    else if (/^wc[a-z0-9]+$/.test(act)) { wcAct(act, t); return; }   /* 🔢 바로 세기 (home-wocount.js) */
     if (act === "woraw") { S.woRaw = !S.woRaw; render(); return; }
     if (/^meal(cam|pick|pic)/.test(act) && mealPicAct(act, t)) return;
     if (act === "mealadd") { addMealWithPic(); return; }
@@ -3739,6 +3744,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       if (btn) btn.disabled = !(S.db && !S.readOnly && el.value.trim() && ans[el.getAttribute("data-q")] !== el.value.trim());
     }
     if (el.id === "wiki-search") { S.query = el.value; render(); }
+    if (el.id === "wc-q") { S.wcQ = el.value; render(); return; }
     if (el.id === "vocab-search") { S.vQ = el.value; render(); }
     if (el.id === "note-input") {
       var had = !!S.note.trim(); S.note = el.value; S.justSaved = false;

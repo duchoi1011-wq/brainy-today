@@ -140,8 +140,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c4eaacede2"; window.BRAINY_APP = {key: "desk", name: "L3 관제", icon: "l3-icon-192.png", sub: "사업 운영 · 학습 워크숍 · 관계 성장 — 미션과 다음 행동, 근거와 미확인", colls: ["snapshot", "bchat", "px.edit"], only: {"px.edit": {app: "desk"}}};</script>
-<script src="../shim.js?v=c4eaacede2"></script>
+<script>window.BRAINY_VERSION = "177aab80c3"; window.BRAINY_APP = {key: "desk", name: "L3 관제", icon: "l3-icon-192.png", sub: "사업 운영 · 학습 워크숍 · 관계 성장 — 미션과 다음 행동, 근거와 미확인", colls: ["snapshot", "bchat", "px.edit"], only: {"px.edit": {app: "desk"}}};</script>
+<script src="../shim.js?v=177aab80c3"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2533,7 +2533,8 @@ var WOLOG = (function () {
 
 /* 📋 운동 루틴 먼저 정하기 — 계산만 (2026-12-21). 화면 · 저장은 home-woplan.js.
    · 그날 계획  checks/<날짜>.woPlan = { items: [{ ex, sets(목표 세트) }], name, src(저장한 루틴 id), startedAt(시작 누른 ISO 시각 · 없으면 ""), at }
-   · 저장한 루틴 marks/woplans = { list: [{ id, name, items, at }], updatedAt }
+   · 저장한 루틴 marks/woplans = { list: [{ id, name, items, at, fav(★ 즐겨찾기 — 있을 때만 true) }], rtFav: [★ 한 카운팅 습관 루틴 id], updatedAt }
+     (2026-12-27 — ★ 루틴은 홈 「바로 세기」 · 운동 자세 「카운팅」 맨 앞. 두 앱 모두 list → toDoc(…, keep(읽은 문서)) 로 써서 ★ 이 빠지지 않게)
    계획은 실적과 따로다 — 세트는 지금처럼 notes.workout(log · sets)에만 쌓이고, 진행은 그날 기록한 세트 수를 운동 이름으로 세어 보여 줄 뿐이다.
    시작을 눌러도 세트 · 완료(items.workout)는 생기지 않는다. 운동 처방은 하지 않는다 — 운동 · 순서 · 세트 수는 사람이 정한다. */
 var WOPLAN = (function () {
@@ -2568,11 +2569,19 @@ var WOPLAN = (function () {
     ((doc && Array.isArray(doc.list)) ? doc.list : []).forEach(function (r) {
       if (!r || typeof r !== "object" || out.length >= MAX_LIST) return;
       var id = String(r.id || ""), it = items(r.items, nameFn); if (!id || ids[id] || !it.length) return;
-      ids[id] = 1; out.push({ id: id, name: clean(r.name) || "루틴 " + (out.length + 1), items: it, at: typeof r.at === "string" ? r.at : "" });
+      ids[id] = 1; var o = { id: id, name: clean(r.name) || "루틴 " + (out.length + 1), items: it, at: typeof r.at === "string" ? r.at : "" }; if (r.fav === true) o.fav = true; out.push(o);
     });
     return out;
   }
-  function toDoc(l, now) { return { list: l.map(function (r) { return { id: r.id, name: r.name, items: r.items.map(function (x) { return extra(x, { ex: x.ex, sets: x.sets }); }), at: r.at || "" }; }), updatedAt: now || new Date().toISOString() }; }
+  /* 문서에서 루틴 목록 밖에 지킬 칸 — ★ 한 습관 루틴 id(rtFav). 읽은 문서로 만들어 toDoc 에 넘긴다 */
+  function keep(doc) { var a = doc && Array.isArray(doc.rtFav) ? doc.rtFav.filter(function (x) { return typeof x === "string" && x; }).slice(0, 50) : []; return { rtFav: a }; }
+  function toDoc(l, now, kp) {
+    var d = { list: l.map(function (r) { var o = { id: r.id, name: r.name, items: r.items.map(function (x) { return extra(x, { ex: x.ex, sets: x.sets }); }), at: r.at || "" }; if (r.fav) o.fav = true; return o; }), updatedAt: now || new Date().toISOString() };
+    if (kp && kp.rtFav && kp.rtFav.length) d.rtFav = kp.rtFav.slice();
+    return d;
+  }
+  /* ★ 먼저(목록 차례 그대로) — 화면에 늘어놓을 때만. 저장 차례는 안 바꾼다 */
+  function favFirst(l) { return l.filter(function (r) { return r.fav; }).concat(l.filter(function (r) { return !r.fav; })); }
   /* 같은 이름 루틴(띄어쓰기 · 대소문자 무시) — 고치는 루틴 자신은 뺀다 */
   function key(s) { return clean(s).replace(/\s/g, "").toLowerCase(); }
   function nameTaken(l, name, exceptId) { var k = key(name); return !!k && l.some(function (r) { return r.id !== exceptId && key(r.name) === k; }); }
@@ -2601,7 +2610,7 @@ var WOPLAN = (function () {
   }
   /* 시작 시각 「21:05」 — ISO 가 아니면 "" */
   function hm(iso) { var d = iso ? new Date(iso) : null; if (!d || isNaN(d)) return ""; var p = function (n) { return (n < 10 ? "0" : "") + n; }; return p(d.getHours()) + ":" + p(d.getMinutes()); }
-  return { MAX_ITEMS: MAX_ITEMS, MAX_SETS: MAX_SETS, DEF_SETS: DEF_SETS, clean: clean, items: items, plan: plan, list: list, toDoc: toDoc, nameTaken: nameTaken, newId: newId,
+  return { MAX_ITEMS: MAX_ITEMS, MAX_SETS: MAX_SETS, DEF_SETS: DEF_SETS, clean: clean, items: items, plan: plan, list: list, keep: keep, toDoc: toDoc, favFirst: favFirst, nameTaken: nameTaken, newId: newId,
     move: move, drop: drop, setSets: setSets, toggle: toggle, same: same, progress: progress, hm: hm };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WOPLAN;

@@ -295,22 +295,13 @@ window.CAM = (() => {
       const ref = db.doc("checks/" + day), b = (await fresh(db, "checks/" + day)) || {};
       if (sid && Array.isArray(b.psGo) && b.psGo.some(x => x && x.sid === sid)) { if (A().setRtDay) A().setRtDay(b); return { ok: true, dup: true }; }
       b.date = day; b.items = b.items || {}; b.answers = b.answers || {}; b.notes = b.notes || {}; b.meals = b.meals || []; b.spend = b.spend || [];
-      b.notes.workout = WOLOG.append(b.notes.workout, Object.assign({ ex: WOLOG.name(ex), kg, rep, at }, sid ? { sid } : {}));
-      b.items.workout = true;
-      let rtRes = null;
+      let r = null;
       if (rtId && window.RTN) {
         const rDoc = await fresh(db, "marks/routines").catch(() => null);
-        const list = rDoc ? RTN.norm(rDoc) : A().rtList();
-        const r = list.find(x => x.id === rtId);
-        if (r && !r.rec) {
-          const delta = RTN.poseDelta(r, rep), cRes = RTN.addCount(b, r, delta, now.toISOString());
-          b.routine = cRes.routine; b.routineCount = cRes.routineCount;
-          rtRes = { rtTitle: r.title, count: cRes.count, goal: r.goal, unit: r.unit || "회", done: cRes.done };
-          /* 이 세트로 올린 카운트 표 — 「세트 빼기」가 같은 세트를 찾아 카운트를 같이 내린다 (오래된 것부터 버림, 최대 100) */
-          b.psRt = (Array.isArray(b.psRt) ? b.psRt : []).concat([Object.assign({ ex: WOLOG.name(ex), kg: +kg || 0, rep: +rep, at, rt: r.id, d: delta }, sid ? { sid } : {})]).slice(-100);
-        }
+        r = (rDoc ? RTN.norm(rDoc) : A().rtList()).find(x => x.id === rtId) || null;
       }
-      if (sid) b.psGo = (Array.isArray(b.psGo) ? b.psGo : []).concat([{ sid, ex: WOLOG.name(ex), kg: +kg || 0, rep: +rep, at }]).slice(-100);
+      /* 세트 · 습관 카운트 · 번호표를 날짜 문서에 넣는 일은 src/wo-go.js(WOGO.applySet) 한 곳 — Brainy 홈 「바로 세기」도 같이 쓴다 (2026-12-27) */
+      const ap = WOGO.applySet(b, { ex, kg, rep, sid, at }, r, now.toISOString()), rtRes = ap.rt;
       b.updatedAt = now.toISOString();
       await ref.set(b);
       if (A().setRtDay) A().setRtDay(b);

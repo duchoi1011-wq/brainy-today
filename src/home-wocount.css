@@ -1,0 +1,41 @@
+/* ---------- 🔢 바로 세기 (home-wocount.js · WOGO, 2026-12-27) — 몸 칸 운동 쓰기 · 오늘 루틴 「🔢 크게 세기」에서 앱 이동 없이 즐겨찾기 루틴 · 운동 자세 목록을 불러와 크게 세기 ---------- */
+.wpl.wc { background: var(--surface); grid-template-columns: minmax(0, 1fr); }   /* 안쪽 긴 줄이 칸을 화면보다 넓히지 않게 (320) */
+.wc-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.wc-chips .chip, .wc-q .chip { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.wc-q .chip { min-width: 44px; justify-content: center; text-align: center; }
+.wc .btn { min-height: 44px; }   /* ☰ 목록 · 카메라로 이어 세기 같은 글 단추도 손가락 크기 */
+.wc a.btn { display: inline-flex; align-items: center; white-space: normal; max-width: 100%; }
+.wc-src.fav { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.wc-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--accent-soft); min-width: 0; }
+.wc-panel input[type="search"], .wc-panel input[type="text"] { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-sizing: border-box; }   /* 16px — 폰에서 눌러도 화면이 커지지 않게 */
+.wc-pb { min-height: 44px; font-size: 15px; padding: 8px 12px; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.wc-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.wc-row.cur { border: 2px solid var(--accent); }
+.wc-ed { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.wc-q { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.wc-start { width: 100%; min-height: 56px; font-size: 18px; }
+.wc-start[disabled] { opacity: .5; cursor: default; }
+.wc-more { justify-self: start; min-height: 44px; text-align: left; white-space: normal; max-width: 100%; }
+.wc-name { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+.wc-big { font: inherit; width: 100%; min-height: 168px; display: grid; place-items: center; align-content: center; gap: 2px; border: 2px solid var(--accent); border-radius: 20px; background: var(--accent-soft); color: var(--ink); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }   /* 크게 한 번 누르면 1 — 두 번 눌러 확대되지 않게 */
+.wc-big b { font-size: 72px; line-height: 1; font-weight: 800; }
+.wc-big small { font-size: 16px; color: var(--muted); }
+.wc-big:active { transform: scale(.98); }
+.wc-big[disabled] { opacity: .5; cursor: default; }
+.wc-big:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.wc-pm { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wc-pm .wo-step { grid-column: 1 / -1; order: 2; }   /* −1 · ＋1 한 줄, 중량 ± 는 아래 한 줄 — 좁은 폰에서 「맨몸」이 안 깨지게 */
+.wc-pm .wo-val { white-space: nowrap; }
+.wc-pm .wo-b { min-height: 48px; padding: 8px; }
+.wc-c { justify-content: center; align-items: center; }
+.wc-rest { display: grid; place-items: center; gap: 2px; padding: 16px; border-radius: 16px; background: var(--accent-soft); }
+.wc-rest b { font-size: 56px; line-height: 1; font-weight: 800; }
+.wc-rest.over { background: var(--warn-soft); }
+.wc-rest.over b { color: var(--warn); }
+.wc-ok { margin: 0; font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+.wc-pend { display: grid; gap: 6px; padding: 10px; border: 2px solid var(--warn); border-radius: 12px; background: var(--warn-soft); }
+.wc-pend p { margin: 0; }
+.wc-sum { margin: 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.wc-note.bad { color: var(--warn); font-weight: 600; }
+.wpl-star.on { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .wc-big:active { transform: none; } }

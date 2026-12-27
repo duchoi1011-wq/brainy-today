@@ -290,7 +290,8 @@
           (!isSet && r.goal >= 10 ? '<button type="button" class="btn rt-cb" data-act="rtcnt" data-id="' + id + '" data-d="5"' + dis + '>＋5</button>' : "") +
           (!isSet && r.goal >= 20 ? '<button type="button" class="btn rt-cb" data-act="rtcnt" data-id="' + id + '" data-d="10"' + dis + '>＋10</button>' : "") +
           '<button type="button" class="btn rt-cb" data-act="rtnum" data-id="' + id + '" aria-expanded="' + numOpen + '"' + dis + '>✎ 직접</button>' +
-          (r.poseEx ? '<a class="btn rt-cb" href="../pose/#cam/rt/' + esc(encodeURIComponent(r.id)) + '">◉ 카메라</a>' : "") + "</div>" +
+          (r.poseEx ? '<a class="btn rt-cb" href="../pose/#cam/rt/' + esc(encodeURIComponent(r.id)) + '">◉ 카메라</a>' : "") +
+          '<button type="button" class="btn rt-cb" data-act="wcgo" data-v="' + id + '" data-key="workout">🔢 크게 세기</button>' + "</div>" +   /* 운동 칸 「바로 세기」에서 크게 (home-wocount.js, 2026-12-27) */
           (numOpen ? '<div class="rt-numbox"><input id="rt-num-val" data-rt="1" type="number" inputmode="numeric" min="0" max="9999" placeholder="횟수" value="' + esc(S.rtNumVal) + '"' + dis + '><button type="button" class="btn primary rt-cb" data-act="rtnumadd" data-id="' + id + '"' + dis + '>＋ 더하기</button><button type="button" class="btn rt-cb" data-act="rtnumset" data-id="' + id + '"' + dis + '>이 값으로</button></div>' : "");
       }
       return '<div class="' + cls + '">' + rtMeta(r, w) + edIn + '<button type="button" class="rt-ck' + (on ? " on" : "") + '" data-act="rtcheck" data-id="' + id + '" aria-pressed="' + on + '"' + dis + '><span class="box">' + CHECK_SVG + '</span><span class="rt-t">' + esc(r.title) + "</span>" + badge + "</button>" + whatHtml + bar + slotCtl + cntCtl + "</div>";

@@ -5,7 +5,7 @@
      · 시작은 시작 시각만 남기고 다음 운동을 아래 기록 칸에 골라 준다 — 세트는 지금처럼 「세트 추가」를 눌러야 생긴다.
      · 고치던 계획(S.wplEd)은 이 기기에만 잠깐 둔다(새로고침해도 이어 씀). 취소하면 버리고, 계획 바꾸기 · 지우기 · 시작 · 루틴 지우기는 「되돌리기」 한 번. */
   var WPL_KEY = "brainy-wpled";
-  S.wplList = []; S.wplReady = false; S.wplErr = false; S.wplBusy = false; S.wplBad = null; S.wplEd = null; S.wplUndo = null; S.wplMsg = null; S.wplAsk = null; S.wplMore = false;
+  S.wplList = []; S.wplKeep = { rtFav: [] }; S.wplReady = false; S.wplErr = false; S.wplBusy = false; S.wplBad = null; S.wplEd = null; S.wplUndo = null; S.wplMsg = null; S.wplAsk = null; S.wplMore = false;
   (function () {
     try {
       var x = JSON.parse(localStorage.getItem(WPL_KEY) || "null");
@@ -15,24 +15,24 @@
   /* 이름 칸 글(S.fd)은 날짜를 바꾸면 지워지므로 고치던 칸(S.wplEd.name)에도 들고 있는다 */
   function wplEdKeep() { if (S.wplEd && S.fd["f-wpl-name"] != null) S.wplEd.name = String(S.fd["f-wpl-name"]); try { if (S.wplEd) localStorage.setItem(WPL_KEY, JSON.stringify(S.wplEd)); else localStorage.removeItem(WPL_KEY); } catch (e) {} }
   function wplSnap(s) {
-    var live = !(s.metadata && s.metadata.fromCache), l = WOPLAN.list(s.exists ? s.data() : null, woName), sig = JSON.stringify(l);
+    var live = !(s.metadata && s.metadata.fromCache), doc = s.exists ? s.data() : null, l = WOPLAN.list(doc, woName), sig = JSON.stringify(l);
     if (live) { S.wplReady = true; S.wplErr = false; }
     if (S.wplBusy) return;
     if (S.wplBad) { if (sig === S.wplBad) { softRender(); return; } if (live) S.wplBad = null; }
-    S.wplList = l; softRender();
+    S.wplList = l; S.wplKeep = WOPLAN.keep(doc); softRender();
   }
   function wplListOk() { return !!S.db && !S.readOnly && S.wplReady && !S.wplBusy; }
-  /* 저장한 루틴 목록 쓰기 — 실패하면 앞 목록 · 고치던 칸(back)으로 되돌린다 */
-  function wplListSave(next, okMsg, back) {
+  /* 저장한 루틴 목록 쓰기 — 실패하면 앞 목록 · 고치던 칸(back)으로 되돌린다. keep = ★ 습관 루틴 목록을 바꿀 때만(없으면 읽은 그대로) */
+  function wplListSave(next, okMsg, back, keep) {
     if (!wplListOk()) return false;
-    var prev = S.wplList, body = WOPLAN.toDoc(next);
-    S.wplList = next; S.wplBusy = true; S.wplBad = null; render();
-    S.db.doc("marks/woplans").set(body).then(function () { S.wplBusy = false; if (okMsg) S.wplMsg = { t: okMsg }; softRender(); }, function () {
-      S.wplBusy = false; S.wplBad = JSON.stringify(WOPLAN.list(body, woName)); S.wplList = prev; S.wplUndo = null;
+    var prev = S.wplList, prevK = S.wplKeep, body = WOPLAN.toDoc(next, "", keep || S.wplKeep);
+    S.wplList = next; if (keep) S.wplKeep = keep; S.wplBusy = true; S.wplBad = null; render();
+    /* 돌려주는 약속 — 저장되면 true, 못 하면 false(되돌린 뒤) */
+    return S.db.doc("marks/woplans").set(body).then(function () { S.wplBusy = false; if (okMsg) S.wplMsg = { t: okMsg }; softRender(); return true; }, function () {
+      S.wplBusy = false; S.wplBad = JSON.stringify(WOPLAN.list(body, woName)); S.wplList = prev; S.wplKeep = prevK; S.wplUndo = null;
       if (back) { S.wplEd = back; wplEdKeep(); }
-      S.wplMsg = { t: "저장하지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요. 저장한 루틴은 앞 상태 그대로예요", bad: true }; render();
+      S.wplMsg = { t: "저장하지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요. 저장한 루틴은 앞 상태 그대로예요", bad: true }; render(); return false;
     });
-    return true;
   }
   function wplPlan(dk) { return WOPLAN.plan(curDay(dk).woPlan, woName); }
   /* 오늘 계획 쓰기 — p 가 null 이면 계획만 지운다(세트 기록은 그대로) */
@@ -46,8 +46,9 @@
   function wplSaved(w, canUse) {
     var dis = w ? "" : " disabled", lok = wplListOk() ? "" : " disabled";
     if (!S.wplReady) return '<p class="small muted" role="status">' + (S.wplErr ? "저장한 루틴을 읽지 못했어요 — 인터넷을 확인하고 새로고침해 주세요. 오늘 계획은 그대로 정할 수 있어요." : "저장한 루틴을 서버에서 읽는 중이에요…") + "</p>";
-    var h = S.wplList.length ? '<p class="wo-lbl">저장한 루틴</p><div class="wpl-saved">' + S.wplList.map(function (r) {
+    var h = S.wplList.length ? '<p class="wo-lbl">저장한 루틴 <span class="small muted">· ★ 한 루틴은 「바로 세기」 맨 앞</span></p><div class="wpl-saved">' + WOPLAN.favFirst(S.wplList).map(function (r) {
       return '<div class="wpl-sr">' + (canUse ? '<button class="wpl-use" data-act="wpluse" data-v="' + esc(r.id) + '"' + dis + ' aria-label="' + esc(r.name) + ' 루틴을 오늘 계획으로"><b>▶ ' + esc(r.name) + '</b><span class="small muted">' + esc(wplSum(r.items)) + "세트</span></button>" : '<span class="wpl-use"><b>' + esc(r.name) + '</b><span class="small muted">' + esc(wplSum(r.items)) + "세트</span></span>") +
+        '<button class="btn quiet wpl-pen wpl-star' + (r.fav ? " on" : "") + '" data-act="wplfav" data-v="' + esc(r.id) + '" aria-pressed="' + !!r.fav + '"' + lok + ' aria-label="' + esc(r.name) + ' 루틴 즐겨찾기">' + (r.fav ? "★" : "☆") + "</button>" +
         '<button class="btn quiet wpl-pen" data-act="wpledit" data-v="' + esc(r.id) + '"' + lok + ' aria-label="' + esc(r.name) + ' 루틴 고치기 · 지우기">✏</button></div>';
     }).join("") + "</div>" : "";
     return h + '<div class="wpl-acts"><button class="btn" data-act="wplnew" data-v="new"' + lok + ">＋ 새 루틴 만들기</button></div>";
@@ -120,6 +121,12 @@
       else { var r = S.wplList.filter(function (x) { return x.id === v; })[0]; if (r && wplListOk()) wplEdOpen("edit", r.id, r.items, r.name, ""); }
     }
     else if (act === "wplmore") S.wplMore = !S.wplMore;
+    else if (act === "wplfav") {   /* ★ 루틴 즐겨찾기 — 그 줄의 fav 만 바꾼다(운동 · 이름 · 차례 그대로) */
+      var rf = S.wplList.filter(function (x) { return x.id === v; })[0]; if (!rf) return;
+      var on = !rf.fav;
+      wplListSave(S.wplList.map(function (x) { if (x.id !== v) return x; var y = Object.assign({}, x); if (on) y.fav = true; else delete y.fav; return y; }), on ? "★ 「" + rf.name + "」 — 즐겨찾기 루틴이에요 (바로 세기 맨 앞)" : "「" + rf.name + "」 즐겨찾기를 뺐어요");
+      return;
+    }
     else if (act === "wpluse") {
       var ru = S.wplList.filter(function (x) { return x.id === v; })[0]; if (!ru) return;
       S.wplUndo = { kind: "plan", day: dk, plan: p, text: p ? "오늘 계획을 「" + ru.name + "」로 바꿨어요" : "「" + ru.name + "」을 오늘 계획으로 넣었어요" }; S.wplMore = false;
@@ -167,7 +174,7 @@
       if (WOPLAN.nameTaken(S.wplList, name, exc)) { S.wplMsg = { t: "「" + name + "」 이름의 루틴이 이미 있어요 — 다른 이름을 써 주세요", bad: true }; render(); return; }
       back.name = name;
       if (ed.mode === "edit") {
-        var nx2 = S.wplList.map(function (x) { return x.id === ed.id ? { id: x.id, name: name, items: ed.items, at: new Date().toISOString() } : x; });
+        var nx2 = S.wplList.map(function (x) { return x.id === ed.id ? Object.assign({ id: x.id, name: name, items: ed.items, at: new Date().toISOString() }, x.fav ? { fav: true } : {}) : x; });
         S.wplEd = null; delete S.fd["f-wpl-name"]; wplEdKeep(); wplListSave(nx2, "「" + name + "」 루틴을 고쳤어요", back); return;
       }
       var id = WOPLAN.newId(S.wplList), add = S.wplList.concat([{ id: id, name: name, items: ed.items, at: new Date().toISOString() }]);

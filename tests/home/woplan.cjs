@@ -87,7 +87,7 @@ t("5 원본에 이어 붙인 자리 — 1kg 단추 · 구간 더하기 ±2 · �
   ok(/data-act="wokg" data-v="-1"/.test(h) && /data-act="wokg" data-v="1"/.test(h) && /data-act="woekg" data-v="-1"/.test(h) && /data-act="woekg" data-v="1"/.test(h), "중량 1kg 단추");
   ok(/pre \+ 'add" data-v="2"/.test(h) && /pre \+ 'add" data-v="-2"/.test(h), "구간 더하기 ±2kg 가 사라짐");
   ok(/\/\*@include workout-plan\.js\*\//.test(h) && /\/\*@include home-woplan\.js\*\//.test(h), "include");
-  ok(/return wplCard\(d, w\) \+ '<div class="wo-tabs"/.test(h), "운동 칸 맨 위");
+  ok(/return wcCard\(d, w\) \+ wplCard\(d, w\) \+ '<div class="wo-tabs"/.test(h), "운동 칸 맨 위 — 바로 세기 · 오늘 계획 순 (2026-12-27)");
   ok(/function woMarksSave\(mut\) \{\s*if \(!S\.db \|\| S\.readOnly \|\| !S\.woMarksLive\) return;/.test(h), "marks/workout 서버 읽기 전 막음");
   ok(/db\.doc\("marks\/woplans"\)\.onSnapshot\(wplSnap/.test(h), "루틴 목록 구독");
   ok(/function wplListOk\(\) \{ return !!S\.db && !S\.readOnly && S\.wplReady && !S\.wplBusy; \}/.test(w) && /if \(!wplListOk\(\)\) return false;/.test(w), "루틴 목록 서버 읽기 전 막음");
