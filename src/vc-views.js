@@ -9,6 +9,26 @@ const lastTake = (sid, scope) => takeList(sid).find(t => !scope || t.scope === s
 const weekAgo = () => new Date(Date.now() - 7 * 86400000).toISOString();
 
 /* ── 음정 길 그리기 (canvas) — 악보 음 막대 + 내 목소리 선(+ 지난번 점선) · 지금 줄 · 포인트 구역 ── */
+/* LANE_SEGS_BEGIN — 음정 길에 그릴 목소리 점을 끊어진 선 조각으로 나눈다. 범위 밖 값은 가장자리로 눌러 붙이지 않고 선을 끊는다(바닥 수직선 방지).
+   무성(midi null)·120ms 넘는 빈틈에서 끊고, 3.5반음 넘게 갔다가 70ms 안에 같은 높이(2반음 안)로 돌아오는 1~2점은 순간 오인식으로 버린다.
+   비브라토(±1~2반음) · 이어지는 도약(돌아오지 않음) · 글리산도(작은 걸음의 연속)는 그대로 둔다. 채점·저장에는 쓰지 않는 그리기 전용. */
+function laneSegs(P, tFrom, tTo, mLo, mHi) {
+  const GAP = 120, JUMP = 3.5, BACK = 2, GLITCH_MS = 70, out = []; let cur = [];
+  const flush = () => { if (cur.length) out.push(cur); cur = []; };
+  (P || []).forEach(p => { if (!p || p.midi == null || !isFinite(p.midi) || p.t < tFrom || p.t > tTo || p.midi < mLo || p.midi > mHi) { flush(); return; }
+    if (cur.length && p.t - cur[cur.length - 1].t > GAP) flush(); cur.push(p); });
+  flush();
+  return out.map(sg => { const a = sg.slice(); let again = true;
+    while (again) { again = false;
+      for (let k = 1; k <= 2 && !again; k++) for (let i = 1; i + k < a.length && !again; i++) {
+        const pre = a[i - 1], post = a[i + k], first = a[i], last = a[i + k - 1];
+        if (last.t - first.t > GLITCH_MS) continue;
+        const mid = a.slice(i, i + k);
+        if (Math.abs(pre.midi - post.midi) <= BACK && mid.every(x => Math.abs(x.midi - pre.midi) > JUMP && Math.abs(x.midi - post.midi) > JUMP)) { a.splice(i, k); again = true; } } }
+    return a; }).filter(sg => sg.length > 1);
+}
+/* LANE_SEGS_END */
+
 function drawLane(cv, o){
   const studio=cv.id==="sg-lane";
   const colors={"--accent":"#ff9279","--target":"#aeb9c8","--target-line":"#cbd3dd","--muted":"#e0e2e6","--line":"#414549","--now":"#f8f8f7","--zone":"#30353a","--voice":"#ff876c"};
@@ -46,8 +66,8 @@ function drawLane(cv, o){
       g.fillText(n.lyric,x,plotH-5);right=x+g.measureText(n.lyric).width+5;
     }
   }
-  const line = (P, col, dash, w) => { if (!P || !P.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); let on = false, pt = null;
-    P.forEach(p => { if (p.midi == null || p.t < o.from - 200 || p.t > o.to + 200 || (pt != null && p.t - pt > 120)) { on = false; } if (p.midi == null) { pt = null; return; } const x = X(p.t), y = Y(Math.max(lo - 1, Math.min(hi + 1, p.midi))); if (on) g.lineTo(x, y); else g.moveTo(x, y); on = true; pt = p.t; }); g.stroke(); g.setLineDash([]); };
+  const line = (P, col, dash, w) => { const S = laneSegs(P, o.from - 200, o.to + 200, lo - 1, hi + 1); if (!S.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath();
+    S.forEach(sg => { sg.forEach((p, i) => { const x = X(p.t), y = Y(p.midi); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); }); g.stroke(); g.setLineDash([]); };
   line(o.old, tone("--voice-old"), [5, 4], 2);
   line(o.voice, tone("--voice"), null, 3);
   if (o.dots) o.dots.forEach(d => { g.fillStyle = stc[d.st] || tone("--voice"); g.beginPath(); g.arc(X(d.t), Y(d.midi), 4, 0, 7); g.fill(); });

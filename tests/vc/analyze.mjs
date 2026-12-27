@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { run as runHabits } from "./habits.mjs";
 import { run as runMetro } from "./metro.mjs";
+import { run as runLane } from "./lane.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
 const require = createRequire(import.meta.url);
@@ -312,6 +313,9 @@ export async function run() {
   /* 12 메트로놈 — 박 자리 · 예약기 · 미리듣기 따라가기 (tests/vc/metro.mjs) */
   const mt = await runMetro();
   pass += mt.pass; fail += mt.fail; fails.push(...mt.fails);
+  /* 13 음정 길 목소리 선 — 순간 튐 · 범위 밖 수직선 · 무성 끊기 · 비브라토/도약/글리산도 보존 (tests/vc/lane.mjs) */
+  const ln = await runLane();
+  pass += ln.pass; fail += ln.fail; fails.push(...ln.fails);
   return { pass, fail, fails };
 }
 
