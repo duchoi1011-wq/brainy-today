@@ -68,6 +68,7 @@ assert.equal(c.visibleNotes(guide,{pickup:[guide.notes[0]]},range,0,500).map(n=>
 console.log("기기 출력 시각, 오래된 시각·미지원 대체, 준비 구간 음표 확인 통과");
 const oldBar=[{pos:4,k:1,midi:65,cents:80,onsetMs:40},{pos:4,k:2,midi:60,cents:-90,onsetMs:null}];
 const newBar=[{...oldBar[0],cents:20},{...oldBar[1],missed:true}];
+c.levelOf=()=>"pro";   /* 앱에선 vc-verdict.js — 이 시험은 녹음 때와 같은 전공 경계로 */
 const cmp=c.matchedRetry(oldBar,newBar);
 assert.equal(cmp.count,1);
 assert.equal(cmp.fixed,1);
@@ -76,6 +77,10 @@ assert.ok(cmp.before<cmp.after);
 assert.equal(c.matchedRetry(oldBar,[{...newBar[0],pos:5}]).count,0);
 assert.equal(c.matchedRetry(oldBar,[{...newBar[0],cents:null}]).fixed,0);
 assert.equal(c.retryFlags([{pSt:"bad",tSt:"bad"},{pSt:"warn"},{missed:true,pSt:"bad"}]).length,1);
+/* 같은 재시도도 단계가 넉넉할수록 점수가 내려가지 않는다 — 녹음 문서는 그대로 */
+const lv=k=>c.matchedRetry(oldBar,newBar,false,k);
+assert.ok(lv("easy").before>=lv("mid").before && lv("mid").before>=lv("pro").before);
+assert.equal(lv("easy").after,100);
 console.log("마디 재시도 · 같은 위치의 공통 측정값만 비교 통과");
 // 악보만 미리 듣기. 녹음 및 파일 재생 없이 선택한 범위의 음만 예약한다.
 const play=c.vmPlay=vm.runInContext("("+views.slice(views.indexOf("async function cmpPlay("),views.indexOf("function previewClock(")).trim()+")",c);

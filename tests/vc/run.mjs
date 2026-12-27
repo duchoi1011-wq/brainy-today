@@ -12,6 +12,7 @@
    저장 확인은 모두 가짜 서버에 실제로 들어간 뒤를 기다린다(잠깐 쉬고 읽지 않음 — 쉬는 시간보다 저장이 늦으면 가끔 실패했음).
    12 폰 화면 다듬기: 부르기 = 노래방 가사 한 줄(32px↑ · 음절 색) · 음정 길 300 안팎 · 「바꿀 한 가지」가 시작 단추 위 · 알림은 포인트가 올 때만 ·
       일하는 화면 머리말 130px 안(뒤로 하나) · 판정 아래 「바꿔 듣기」 한 줄 80px 안 · 원곡 칸(없음 → 안내 → 넣기) · 곡 넣기 원곡 칸 열림 · 320 폭
+   16 녹음 기록 · 내 음정 그래프: 판정 직후 선 · 틀린 음 표시 · 누르면 설명 · 그 음 다시 듣기 · 앞뒤 구간 · 재생 따라가기 · ★(다시 열어도) · 거르기 · 채점 단계 · 가짜 선 없음 · 320
    15 메트로놈: 기본 꺼짐 · 켜기 기억 · 악보 음 미리듣기 박(첫 박 강조) · 0.5배 · 중간 탐색 · 정지 뒤 잔여 없음 · 녹음 박(카운트인 · 앞 여유 안 겹침) · 녹음 중 끄기/켜기 · 320 넘침
    VC_HABIT_SHOTS=폴더 → 10 이 내 기준 화면(처음 카드 · 설정 · 판정 · 마디 창 · 오늘 연습)을 390 밝게 찍는다. VC_FIX_SHOTS=폴더 → 12 가 부르기 · 판정 · 악보 확인 · 곡 넣기를 찍는다. */
 import http from "node:http";
@@ -771,6 +772,84 @@ await test(15, "메트로놈 — 기본 꺼짐 · 켜기 기억 · 미리듣기 
   await ev(`(r => { r.value = "1"; r.dispatchEvent(new Event("change", { bubbles: true })); })(document.querySelector("#sg-foot .cmp-rate")); true`);
   await click('[data-act="orig-first"]'); await sleep(100);
   ok(await ev(`!CMP.on && VA.metroInfo() === null`), "원곡 일시정지 뒤 박이 남음");
+  noErrors();
+});
+
+await test(16, "녹음 기록 · 내 음정 그래프 — 판정 직후 선 · 틀린 음 표시(↑↓ 늦/빠) · 누르면 설명 · 그 음 다시 듣기 · 앞뒤 구간 · 재생 따라가기 · ★ 다시 열어도 유지 · 거르기 · 채점 단계 다시 매김 · 가짜 선 없음 · 320", async () => {
+  const sid = await withSample();
+  await emu(390, 844, false);
+  /* 전체 부르기 — 3자리 −90¢ · 10자리 +85¢ · 5자리 220ms 늦게 */
+  const A = await sing(sid, "all", { cents: { 3: -90, 10: 85 }, late: { 5: 220 } });
+  await waitFor(`document.getElementById("pg-lane") && PGD && PGD.tid === ${JSON.stringify(A)}`, 4000, "판정 화면 그래프");
+  await waitFor(`PGD.line && PGD.line.src === "trk"`, 6000, "녹음 때 남긴 선(trk)");
+  const iss = await ev(`PGD.issues.map(x => (x.p ? (x.n.cents > 0 ? "↑" : "↓") : "") + (x.q ? (x.n.onsetMs > 0 ? "늦" : "빠") : "") + x.n.pos)`);
+  ok(iss.some(x => /↑.*10$/.test(x)) && iss.some(x => /↓.*3$/.test(x)) && iss.some(x => /늦5$/.test(x)), "틀린 음 표시 " + iss.join(","));
+  ok(await ev(`PGD.hits.length >= 1 && PGD.meas.length >= 6`), "그래프 위 표시 · 마디 띠");
+  ok(await ev(`!!document.querySelector('a[href="#log/${sid}/t/${A}"]')`), "판정 화면 → 녹음 기록 단추");
+  /* 그래프 위 표시를 누르면 설명 칸 — 방향 · 수치 · 그 음 다시 듣기 */
+  const tapped = await ev(`(() => { const cv = document.getElementById("pg-lane"), r = cv.getBoundingClientRect(), h = PGD.hits[0], o = { clientX: r.left + h.x, clientY: r.top + h.y, isPrimary: true, pointerId: 7, button: 0, bubbles: true };
+    cv.dispatchEvent(new PointerEvent("pointerdown", o)); cv.dispatchEvent(new PointerEvent("pointerup", o)); return PG.sel === h.k; })()`);
+  ok(tapped, "표시를 눌러도 고르지 않음");
+  const det = await text("#pg-hit");
+  ok(/(높아요|낮아요|늦어요|빨라요)/.test(det) && /(센트|반음|ms)/.test(det), "설명 칸 " + det.slice(0, 120));
+  ok(await ev(`!!document.querySelector('#pg-hit [data-act="pg-play"][data-preview^="rec:"]') && !!document.querySelector('#pg-hit [data-act="pg-play"][data-preview="score"]')`), "그 음 다시 듣기 단추");
+  await ev(`document.getElementById("pg").scrollIntoView(); true`); await shot("390-take-graph");
+  await click('#pg-hit [data-act="pg-play"][data-preview="score"]');
+  await waitFor(`CMP.on && CMP.el && CMP.el.id === "pg-hit"`, 4000, "그 음만 듣기");
+  ok(await ev(`(() => { const el = document.getElementById("pg-hit"), n = pgNowMs(); return n >= +el.dataset.from - 1 && n <= +el.dataset.to + 1; })()`), "듣는 자리가 그래프 지금 줄과 안 맞음");
+  await click('#pg-hit [data-act="pg-play"][data-preview="score"]'); ok(await ev(`!CMP.on`), "다시 누르면 멈춤");
+  /* 칩 목록 · 다음 틀린 음 */
+  ok(await ev(`document.querySelectorAll("#pg-issues .pg-chip").length >= 1`), "틀린 음 칩");
+  /* 앞뒤 구간 — 멈춰 있으면 아래 바꿔 듣기 위치도 같이 */
+  const i0 = await ev(`PG.i = 0, pgPaint(true), PG.i`);
+  await click('#pg [data-act="pg-nav"][data-d="1"]');
+  ok(await ev(`PG.i > ${i0} && Math.abs(+document.querySelector(".cmp.dock").dataset.ms - (PGD.win.from - 150)) < 2`), "뒤 구간 · 재생 위치");
+  /* 듣는 중엔 지금 줄이 창을 넘으면 다음 구간으로 */
+  await ev(`(() => { const m = document.querySelector(".cmp.dock"), last = PGD.meas[PGD.meas.length - 1]; cmpPlay(m, "score", last.startMs - 200); return true; })()`);
+  await waitFor(`CMP.on && PGD.win.j === PGD.meas.length - 1`, 4000, "재생 따라 마지막 구간으로");
+  await ev(`cmpOff(); true`);
+  /* 곡 화면 · 부르기 화면 · 판정 화면에서 기록으로 */
+  await nav(`#song/${sid}`); ok(await ev(`/녹음 기록 1/.test((document.querySelector('a[href="#log/${sid}"]') || {}).textContent || "")`), "곡 화면 「녹음 기록 N」");
+  await nav(`#song/${sid}/sing/all`); ok(await ev(`!!document.querySelector('#sg-opts a[href="#log/${sid}/t/${A}"]')`), "부르기 화면 → 이 구간 마지막 녹음 그래프");
+  await nav(`#song/${sid}/sing/p3`); ok(await ev(`!!document.querySelector('#sg-opts a[href="#log/${sid}"]')`), "부르기 화면(이 구간 녹음 없음) → 녹음 기록");
+  const B = await sing(sid, "p3", {});
+  /* 기록 — 목록 2줄 · 고른 줄 · ★ */
+  await nav(`#log/${sid}/t/${A}`); await sleep(200);
+  ok(await ev(`document.querySelectorAll(".heat .hrow").length === 2 && document.querySelector(".hrow.on .hsel").dataset.tid === ${JSON.stringify(A)} && PGD.tid === ${JSON.stringify(A)}`), "기록 목록 · 고른 녹음");
+  await ev(`scrollTo(0, 400); true`);
+  await click(`.hsel[data-tid="${B}"]`);
+  ok(await ev(`location.hash.endsWith("/t/${B}") && PGD.tid === ${JSON.stringify(B)} && document.querySelector(".hrow.on .hsel").dataset.tid === ${JSON.stringify(B)}`), "줄 눌러 다른 녹음 그래프");
+  await ev(`scrollTo(0, 0); true`); await shot("390-log-graph");
+  await click(`.hrow [data-act="take-star"][data-tid="${A}"]`);
+  await serverHas("vc.pref/main", `(d.takeStars || []).includes(${JSON.stringify(A)})`, "★ 서버 저장");
+  ok(await ev(`!!TAKES[${JSON.stringify(A)}] && JSON.stringify(TAKES[${JSON.stringify(A)}]).indexOf("star") < 0`), "★ 이 녹음 문서를 건드림");
+  await click('[data-act="log-f"][data-v="1"]');
+  ok(await ev(`document.querySelectorAll(".heat .hrow").length === 1`), "★ 거르기");
+  await P.send("Page.reload"); await waitFor(`typeof LIVE !== "undefined" && LIVE.song && LIVE.take && LIVE.pref`, 10000, "다시 열기");
+  await nav(`#log/${sid}`); await sleep(300);
+  ok(await ev(`document.querySelectorAll(".heat .hrow").length === 1 && document.querySelector('.hrow .hstar.on[data-tid="${A}"]') && PGD.tid === ${JSON.stringify(A)}`), "다시 열어도 ★ · 거르기 유지");
+  await click('[data-act="log-f"][data-v=""]'); await click(`.hrow [data-act="take-star"][data-tid="${A}"]`);
+  await serverHas("vc.pref/main", `!(d.takeStars || []).includes(${JSON.stringify(A)})`, "★ 빼기 서버 저장");
+  /* 채점 단계 — 판정 화면에서 초보로 → 즉시 다시 매김 · 저장된 점수 그대로 */
+  const saved = (await server_("vc.take/" + A)).res.total;
+  await nav(`#song/${sid}/take/${A}`);
+  const mid = await ev(`viewOf(TAKES[${JSON.stringify(A)}]).res.total`), midN = await ev(`PGD.issues.length`);
+  await click('[data-act="level-set"][data-v="easy"]');
+  await serverHas("vc.pref/main", `d.level === "easy"`, "단계 저장");
+  ok(await ev(`viewOf(TAKES[${JSON.stringify(A)}]).level === "easy" && viewOf(TAKES[${JSON.stringify(A)}]).res.total >= ${mid} && PGD.issues.length <= ${midN} && /초보/.test(document.querySelector(".score-label").textContent)`), "초보로 다시 매김");
+  ok((await server_("vc.take/" + A)).res.total === saved, "저장된 점수가 바뀜");
+  /* 선이 없는 녹음 — 가짜 선 대신 점 + 안내 */
+  await ev(`HAVE.delete("trk:${A}"); HAVE.delete("rec:${A}"); LINEV.clear(); render(); true`); await sleep(300);
+  ok(await ev(`PGD.line === null && /점으로/.test(document.getElementById("pg-src").textContent)`), "상세 선 없을 때 안내");
+  /* 320 — 그래프 칸 · 기록 목록 가로 넘침 · 누를 곳 44px */
+  await emu(320, 640, false);
+  for (const pg of [`#song/${sid}/take/${A}`, `#log/${sid}/t/${A}`]) {
+    await nav(pg); await sleep(250);
+    const bad = await ev(`(() => { const out = [], W = document.documentElement.clientWidth; if (document.documentElement.scrollWidth > W + 1) out.push("가로 넘침");
+      document.querySelectorAll("#pg button, #pg a, #lg-list button, #lg-list a, #lg-list select").forEach(e => { const b = e.getBoundingClientRect(); if (!b.width) return; if (b.height < 43.5) out.push("작음 " + Math.round(b.height) + " " + e.textContent.trim().slice(0, 10)); if (b.right > W + 1) out.push("밖 " + e.textContent.trim().slice(0, 10)); }); return out; })()`);
+    ok(!bad.length, pg + ": " + bad.slice(0, 6).join(" / "));
+  }
+  await emuOff();
   noErrors();
 });
 

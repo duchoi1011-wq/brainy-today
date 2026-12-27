@@ -287,8 +287,16 @@
   const tAt = (T, j) => T.t0 + j * T.hop;
   const jAt = (T, ms) => Math.round((ms - T.t0) / T.hop);
 
-  /* 악보와 원곡 비교에 같은 경계·점수를 쓴다. 못 잰 값을 0점이나 오차 0으로 바꾸지 않는다. */
-  function grade(cents, onsetMs) {
+  /* 채점 기준 세 단계 — 기준(악보 음 또는 원곡 가수의 실제 높이 · 시작)에서 벗어난 만큼만 깎는다. 기준과 같으면(0¢ · 0ms) 어느 단계든 100점.
+     전공 = 처음부터 쓰던 값(녹음할 때 저장하는 판정도 이 값 — 원본은 그대로 두고 화면에서만 다른 단계로 다시 매긴다). 중급 · 초보는 점점 넉넉하게. */
+  const LEVELS = {
+    easy: { name: "초보", pitchOk: 55, pitchWarn: 95, pitchZero: 200, timeOk: 150, timeWarn: 260, timeZero: 400 },
+    mid: { name: "중급", pitchOk: 40, pitchWarn: 70, pitchZero: 160, timeOk: 110, timeWarn: 200, timeZero: 320 },
+    pro: { name: "전공", pitchOk: LIM.pitchOk, pitchWarn: LIM.pitchWarn, pitchZero: 120, timeOk: LIM.timeOk, timeWarn: LIM.timeWarn, timeZero: LIM.search }
+  };
+  /* 악보와 원곡 비교에 같은 경계·점수를 쓴다. 못 잰 값을 0점이나 오차 0으로 바꾸지 않는다. level 이 없으면 전공(녹음할 때와 같은 값). */
+  function grade(cents, onsetMs, level) {
+    const L = LEVELS[level] || LEVELS.pro;
     function axis(v, ok, warn, zero) {
       if (!Number.isFinite(v)) return ["none", null];
       const d = Math.abs(v);
@@ -296,8 +304,8 @@
       if (d <= warn) return ["warn", Math.min(99, Math.round(100 - 30 * (d - ok) / (warn - ok)))];
       return ["bad", Math.max(0, Math.min(69, Math.round(70 * (zero - d) / (zero - warn))))];
     }
-    const [pSt, pScore] = axis(cents, LIM.pitchOk, LIM.pitchWarn, 120);
-    const [tSt, tScore] = axis(onsetMs, LIM.timeOk, LIM.timeWarn, LIM.search);
+    const [pSt, pScore] = axis(cents, L.pitchOk, L.pitchWarn, L.pitchZero);
+    const [tSt, tScore] = axis(onsetMs, L.timeOk, L.timeWarn, L.timeZero);
     return { pSt, pScore, tSt, tScore };
   }
   // 원곡은 각 항목을 별도로 검사한다. 여러 음 중 하나만 잡힌 항목은 개별 표에서만 보여 준다.
@@ -552,7 +560,7 @@
   /* 기록용 작은 음 높이 줄 — 50ms 마다 (cent/10 정수, 무음 = null). 기기 저장소에만 (비교 그림) */
   function compact(T) { const k = Math.round(50 / T.hop), out = []; for (let j = 0; j < T.midi.length; j += k) { const v = T.midi[j]; out.push(isNaN(v) ? null : Math.round(v * 10)); } return { step: 50, t0: T.t0, v: out }; }
 
-  const api = { LIM, track, cancelMr, mrRef, grade, summary, referenceSummary, judge, place, compact, median, hz2midi };
+  const api = { LIM, LEVELS, track, cancelMr, mrRef, grade, summary, referenceSummary, judge, place, compact, median, hz2midi };
   G.VCA = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

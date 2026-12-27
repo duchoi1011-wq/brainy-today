@@ -14,7 +14,7 @@ const t = {id:"a",song:"s",rec:{at:500,fromMs:0},res:{
 const timeline = {occ:[{notes:[{...n,startMs:0}]}],edges:[0,2000],original:[0,2000]};
 c.tlOf = ()=>timeline;
 const song = {id:"s",original:{offsetMs:0}}, before = JSON.stringify(t);
-const review = ref => c.compareTake(song,t,ref).res;
+const review = (ref, lv = "pro") => c.compareTake(song,t,ref,lv).res;   /* 저장 판정과 같은 전공 단계가 기본 비교 */
 const score = review(null), orig = review({"1.0":[60,0,0,92,120]});
 assert.equal(score.notes[0].pSt,"bad");
 assert.equal(score.notes[0].tSt,"bad");
@@ -25,6 +25,32 @@ assert.equal(orig.notes[1].pSt,"none");
 assert.equal(review({}).total,null);
 assert.equal(review({"1.0":[60,0,0,92,null]}).timing,null);
 assert.equal(review({"1.0":[60,0,0,92,null]}).pitch,100);
+/* 채점 단계 — 원곡 가수 자신의 높이 · 시작과 똑같으면 세 단계 모두 100(정해 준 점수가 아니라 0¢ · 0ms 차이라서) */
+const self = {"1.0":[60,0,0,96,165]};
+for (const lv of ["easy","mid","pro"]) {
+  const r = review(self, lv);
+  assert.equal(r.total,100,lv); assert.equal(r.notes[0].cents,0); assert.equal(r.notes[0].onsetMs,0);
+  assert.equal(c.compareTake(song,t,self,lv).level,lv);
+  assert.equal(review({}, lv).total,null,"원곡 자료 없음은 어느 단계든 점수 없음 "+lv);
+  assert.equal(review(self, lv).notes[1].pSt,"none","못 잰 음은 만점 아님 "+lv);
+  assert.equal(review(null, lv).notes[1].pScore,null);
+}
+/* 같은 어긋남(+96¢ · +165ms)은 초보 ≥ 중급 ≥ 전공 — 초보가 더 넉넉 */
+const tot = lv => review(null, lv).total;
+assert.ok(tot("easy") >= tot("mid") && tot("mid") >= tot("pro") && tot("easy") > tot("pro"), [tot("easy"),tot("mid"),tot("pro")].join());
+assert.equal(review(null,"mid").notes[0].tSt,"warn");
+assert.ok(review(null,"easy").notes[0].pScore > review(null,"pro").notes[0].pScore);
+const exact = {...t,res:{...t.res,notes:[{...n,cents:0,onsetMs:0}],measures:[{notes:[0]}]}};
+for (const lv of ["easy","mid","pro"]) assert.equal(c.compareTake(song,exact,null,lv).res.total,100,"악보와 똑같으면 100 "+lv);
+/* 단계 설정 — 없거나 잘못되면 중급 · 화면 사본은 단계가 바뀔 때만 다시 계산 · 원본은 그대로 */
+assert.equal(c.levelOf(),"mid");
+c.PREF = {level:"easy"}; assert.equal(c.levelOf(),"easy");
+c.PREF = {level:"x"}; assert.equal(c.levelOf(),"mid");
+c.songOf = () => song; c.PREF = null;
+const v1 = c.viewOf(t); assert.equal(v1.level,"mid"); assert.equal(c.viewOf(t),v1); assert.equal(v1.original,false);
+c.PREF = {level:"pro"}; const v2 = c.viewOf(t); assert.notEqual(v2,v1); assert.equal(v2.level,"pro"); assert.equal(v2.res.total,score.total);
+assert.equal(JSON.stringify(t),before);
+console.log("채점 단계: 원곡 자신 100 · 자료 없음 점수 없음 · 단계별 넉넉함 · 설정 기본 중급 · 원본 보존 통과");
 song.original.offsetMs=250;
 assert.equal(review({"1.0":[60,0,0,92,120]}).total,null);
 assert.equal(JSON.stringify(t),before);

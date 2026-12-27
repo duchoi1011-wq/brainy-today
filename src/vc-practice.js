@@ -57,7 +57,6 @@ ACT["try-again"] = b=>{
   const pos=Number(b.dataset.pos), key=pos?"m"+pos+"-"+pos:t?.scope;
   if (!s || SING.starting || !scopeOf(s,key)) return;
   if (pos && !t.res.measures.some(m=>m.pos===pos && !m.empty)) return;
-  const original=reviewId===t.id && reviewBasis==="orig";
   cmpOff(); VA.stopAll();
   history.pushState(null,"","#song/"+s.id+"/sing/"+key);
   window.scrollTo(0,0); render();
@@ -68,7 +67,6 @@ ACT["try-again"] = b=>{
   render();
   const button=document.querySelector("#sg-btns [data-act=sg-start]");
   if (pos || (t.retryOf && t.from===t.to)) button.dataset.retryOf=t.id;
-  if (original) button.dataset.original="1";
   return ACT["sg-start"](button);
 };
 function partScores(s,t,sc){
@@ -76,7 +74,7 @@ function partScores(s,t,sc){
   return `<div class="part-scores">${Array.from({length:sc.lastIdx-sc.idx+1},(_,j)=>sc.idx+j).map(i=>{
     const p=s.phrases[i-1];
     const notes=t.res.notes.filter(n=>n.pos>=p.from && n.pos<=p.to);
-    const result=(t.original?VCA.referenceSummary:VCA.summary)(notes.map(n=>VCA.grade(n.cents,n.onsetMs)));
+    const result=(t.original?VCA.referenceSummary:VCA.summary)(notes.map(n=>VCA.grade(n.cents,n.onsetMs,t.level)));
     return `<div><span>${i}소절</span><b class="st ${result.st}">${result.score==null?"판정 제외":result.score+" / 100"}</b></div>`;
   }).join("")}</div>`;
 }
@@ -128,7 +126,7 @@ function retryBar(s,t,m,notes){
     <small>${prefOf().preBars!==0 && m.pos>1 ? "앞 구간부터 시작해 " : ""}${esc(m.label)}마디만 채점해요</small></div>`;
 }
 // 전곡과 한 마디의 서로 다른 범위를 섞지 않고, 양쪽에서 측정된 음과 박만 비교한다.
-function matchedRetry(before,after,original=false){
+function matchedRetry(before,after,original=false,level=levelOf()){
   const prev=[],now=[];
   for (const n of after) {
     const a=before.find(x=>x.k===n.k && x.pos===n.pos && !!x.pickup===!!n.pickup && x.midi===n.midi);
@@ -136,7 +134,7 @@ function matchedRetry(before,after,original=false){
     const pitch=Number.isFinite(a.cents)&&Number.isFinite(n.cents);
     const beat=Number.isFinite(a.onsetMs)&&Number.isFinite(n.onsetMs);
     if (!pitch && !beat) continue;
-    const grade=x=>VCA.grade(pitch?x.cents:null,beat?x.onsetMs:null);
+    const grade=x=>VCA.grade(pitch?x.cents:null,beat?x.onsetMs:null,level);
     prev.push(grade(a)); now.push(grade(n));
   }
   const summarize=original?ns=>VCA.referenceSummary(ns,Math.max(before.length,after.length)):VCA.summary;
@@ -149,11 +147,12 @@ function retryResult(s,t){
   const source=TAKES[t.retryOf];
   if (!source || source.song!==s.id || source.res?.silent) return "";
   const base=reviewCache.get(source.id)||source;
-  const ref=t.original?vocalRefs.get(refKey(s)):null;
-  const old=ref || base.res.version!==2 ? compareTake(s,base,ref) : base;
+  /* 이전 녹음도 지금 판정과 같은 기준(원곡 · 악보) · 같은 단계로 다시 매겨 견준다 */
+  const ref=t.original?refOf(s):null;
+  const old=compareTake(s,base,ref,t.level);
   const pos=t.from, m=old.res.measures.find(x=>x.pos===pos);
   if (!m) return "";
-  const r=matchedRetry(m.notes.map(i=>old.res.notes[i]),t.res.notes.filter(n=>n.pos===pos),t.original);
+  const r=matchedRetry(m.notes.map(i=>old.res.notes[i]),t.res.notes.filter(n=>n.pos===pos),t.original,t.level);
   const ok=r.count && !timingIssue(s,old) && !timingIssue(s,t);
   return `<div class="judge-card"><b>${esc(m.label)}마디 · 다시 부른 결과</b>
     ${ok?`<p>이전 ${r.before}점 → 이번 ${r.after}점 · ${r.count}음 비교</p><small>두 번 모두 측정된 음정·박자 기준 · ${r.fixed}음이 허용 범위로 들어왔어요.</small>`:"<p>같은 위치에서 비교할 수 있는 측정값이 부족해요.</p>"}

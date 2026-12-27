@@ -38,7 +38,7 @@ function volOf(){
   if (!src || !src.volSet) return Object.assign({}, VOL_DEF);
   return { mrVol: clampVol(src.mrVol, 3, VOL_DEF.mrVol), guideVol: clampVol(src.guideVol, 2, VOL_DEF.guideVol) };
 }
-const prefOf = () => Object.assign({ latencyMs: null, preBars: "auto", reps: 3 }, PREF || {}, volOf());
+const prefOf = () => Object.assign({ latencyMs: null, preBars: "auto", reps: 3, level: "mid" }, PREF || {}, volOf());
 function setVol(patch, persist){
   const cur = volOf();
   const next = {
@@ -157,7 +157,7 @@ function route(){
     if (a[2] === "talk") return { v: "talk", sid: a[1] };
     return { v: "song", sid: a[1], sel: a[2] === "m" ? a[3] || "" : "" };
   }
-  if (v === "log") { const vs = a[2] === "vs" && /^(\w+)-(\w+)$/.exec(a[3] || ""); return { v: "log", sid: a[1] || "", vs: vs ? [vs[1], vs[2]] : null }; }
+  if (v === "log") { const vs = a[2] === "vs" && /^(\w+)-(\w+)$/.exec(a[3] || ""); return { v: "log", sid: a[1] || "", vs: vs ? [vs[1], vs[2]] : null, tid: a[2] === "t" ? a[3] || "" : "" }; }
   if (v === "settings" && a[1] === "habits") return { v: "habits" };
   if (["today", "songs", "add", "settings"].includes(v)) return { v };
   return { v: "today" };
@@ -178,7 +178,7 @@ function head(o){
 /* 서버 알림이 손을 떼기 직전의 단추를 교체해 탭이 사라지지 않게 한다. */
 let renderT = 0, holdUI = 0;
 document.addEventListener("pointerdown",e=>{
-  if (e.target.closest?.("#sg-foot,.cmp,.practice-actions,.retry-bar,.practice-choice,#sg-opts,#sg-study,#judge-basis,.pitch-guide")) holdUI=Date.now()+5000;
+  if (e.target.closest?.("#sg-foot,.cmp,.practice-actions,.retry-bar,.practice-choice,#sg-opts,#sg-study,#judge-basis,.pitch-guide,#pg,#lg-list")) holdUI=Date.now()+5000;
 },true);
 for (const evt of ["pointerup","pointercancel"]) document.addEventListener(evt,()=>{
   if (holdUI) holdUI=Date.now()+180;

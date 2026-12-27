@@ -547,3 +547,46 @@ body:has(#sg-foot) main{padding-bottom:calc(var(--sg-foot-h,150px) + 12px + env(
 @media(max-width:1023px){#sg-btns .cmp-seek{flex-basis:100%}#sg-btns [data-act="sg-start"]{flex:1 1 auto}}
 @media(max-width:479px){#sg-btns .sg-metro-btn{padding:0 8px;font-size:13px}#sg-btns .sg-metro-btn .ic{display:none}}
 @media(max-width:359px){#sg-foot .sg-preview .btn{font-size:12px;padding:0 2px}#sg-foot .sg-preview .btn .ic{display:none}#sg-clip button{font-size:12px}#sg-btns{gap:5px}.cmp-rate{width:62px;font-size:14px}}
+
+/* 내 음정 그래프(#pg) — 판정 화면 · 녹음 기록이 같이 쓴다. 틀린 음 표시는 캔버스 위 원형 표(↑↓ 높낮이 · 늦/빠 박자), 같은 색 칩 목록, 누르면 설명 칸 */
+.pg-head{display:flex;align-items:center;gap:8px;min-width:0}
+.pg-head>b{font-size:16px;flex:none}
+.pg-where{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-bar{position:relative;display:flex;gap:2px;align-items:flex-end;height:44px;padding:8px 6px 6px;border:1px solid var(--line);border-radius:var(--r-cell);background:var(--surface);cursor:pointer;touch-action:pan-y}
+.pg-bar i{position:relative;flex:1 1 0;min-width:1px;border-radius:2px}
+.pg-bar i.ok{background:var(--ok);height:26px}.pg-bar i.warn{background:var(--warn);height:17px}.pg-bar i.bad{background:var(--bad);height:9px}.pg-bar i.na{background:var(--line-strong);height:4px}
+.pg-bar i.x::after{content:"";position:absolute;left:50%;top:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--bad)}
+.pg-win{position:absolute;top:2px;bottom:2px;border:2px solid var(--ink);border-radius:6px;pointer-events:none}
+.pg-bar:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#pg-lane{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pg-g{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 3px;border-radius:9px;color:var(--surface);font-size:11px;font-weight:700;margin-right:2px;font-style:normal}
+.pg-g.bad{background:var(--bad)}.pg-g.warn{background:var(--warn)}
+.pg-issues{display:grid;gap:8px}
+.pg-issues-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pg-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pg-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;padding:4px 10px;border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:var(--r-cell);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.pg-chip.bad{border-left-color:var(--bad)}
+.pg-chip b{font-size:14px;flex:none}.pg-chip span{min-width:0;overflow-wrap:anywhere}.pg-chip small{color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
+.pg-chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pg-hit{display:grid;gap:8px;padding:12px;border:1px solid var(--line-strong);border-radius:var(--r-card);background:var(--surface-2)}
+.pg-hit p{margin:0;font-size:14px;line-height:1.55;text-wrap:pretty}
+.pg-hit .row{gap:8px}
+.pg-legend .pg-g{margin-right:0}
+/* 녹음 기록 — 고른 녹음 · 목록(고르기 + ★) · 거르기 */
+.lg-pick .t{display:flex;flex-direction:column;min-width:0;gap:2px}
+.lg-total{font-size:22px;flex:none}
+.lg-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lg-filter .seg{flex:1 1 220px}
+.lg-filter .seg button{min-height:44px}
+.lg-scope{flex:1 1 150px;width:auto}
+.hrow{grid-template-columns:minmax(0,1fr) 44px;gap:0;padding:0 2px 0 0}
+.hsel{display:grid;grid-template-columns:88px minmax(0,1fr) 36px;gap:10px;align-items:center;min-height:48px;padding:6px 10px;color:inherit;text-decoration:none;min-width:0}
+.hrow.on{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
+.hrow.silent .hs{color:var(--muted)}
+.hstar{border-color:transparent;background:transparent;color:var(--muted)}
+.hstar.on{color:var(--warn)}
+.lg-pick .hstar{border-color:var(--line)}
+@media (max-width:374px){.hsel{grid-template-columns:72px minmax(0,1fr) 30px;gap:6px;padding:6px 8px}.lg-total{font-size:19px}.pg-hit{padding:10px}}
+#pg .cmp-volume{height:44px}
+.lg-pick .three{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.lg-pick .three>span{display:inline-flex;gap:6px;align-items:baseline}
