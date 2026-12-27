@@ -2586,6 +2586,47 @@ await test(84, "오늘 목표 개수 — 진행 띠 − 숫자 ＋ · 홈이 정
   noErrors();
 });
 
+/* ── 85 교과서 대표 장 (2026-12-27 「거절하기 쉬운 작은 제안」이 「연락 이어가기」 장으로 가던 오류) ── */
+const BK85 = (flip) => { const ch = [
+  { id: "c85a", title: "연락 이어가기", drillIds: ["so-a", "so-sm"], md: "## 쓰는 때\n연락이 뜸할 때 먼저 안부를 건넨다\n## 멈출 때\n답이 없으면 멈춘다" },
+  { id: "c85b", title: "거절하기 쉬운 작은 제안", drillIds: ["so-sm"], md: "# 거절하기 쉬운 작은 제안\n## 쓰는 때\n부담 없이 거절할 수 있게 작게 제안할 때\n## 반응별\n거절하면 바로 받아 준다" },
+  { id: "c85c", title: "다른 이야기", drillIds: ["so-sm"], md: "## 쓰는 때\n관련 없는 글" }];
+  return { units: [{ id: "u85", title: "관계 단원", summary: "요약", chapters: flip ? ch.slice().reverse() : ch }] }; };
+const V85 = Object.assign({}, V7, { version: "v85t", wiki: V7.wiki.concat([W5("so-sm", "ar-social", { name: "거절하기 쉬운 작은 제안 — 부담 낮추기" })]) });
+V85.dirs = V85.wiki.filter(w => w.kind !== "apply").map(w => ({ id: w.id, area: w.area, name: w.name, one: "", items: [w.id] }));
+const fresh85 = (flip, o = {}) => fresh(Object.assign({}, o, { seed: Object.assign({ "br.data/v3": V85, "br.data/sit": SIT7, "br.data/book": BK85(flip) }, o.seed || {}) }));
+
+await test(85, "교과서 대표 장 — 기술 이름과 같은 장이 앞(순서가 바뀌어도) · 관련 장 모두 남음 · 쓰는 법 · 방향 화면이 같은 장", async () => {
+  for (const flip of [false, true]) {
+    await fresh85(flip, { hash: "#a/dir/so-sm" }); await waitFor(`BOOK && units().length && document.querySelector(".bk-ch")`, 8000, "교과서 장");
+    const r = await ev(`(() => ({ ids: bookFor("so-sm").map(x => x.c.id), how: howOf("so-sm").map(x => x.c.id), other: bookFor("so-a").map(x => x.c.id), dir: [...document.querySelectorAll(".bk-ch a[href^='#a/book/u85/']")].map(a => a.getAttribute("href")), txt: howText("so-sm", 200) }))()`);
+    ok(r.ids[0] === "c85b", (flip ? "순서를 뒤집으면 " : "") + "대표 장이 이름과 같은 장이 아님: " + r.ids.join(","));
+    ok(r.ids.length === 3 && ["c85a", "c85b", "c85c"].every(k => r.ids.includes(k)), "관련 장이 빠짐: " + r.ids.join(","));
+    ok(r.how[0] === "c85b" && r.how.length === 3, "쓰는 법 첫 장이 대표 장이 아님: " + r.how.join(","));
+    ok(/부담 없이 거절/.test(r.txt) && r.dir[0] === "#a/book/u85/c85b", "AI용 쓰는 법 · 방향 화면 첫 장이 다름: " + r.txt + " " + r.dir[0]);
+    ok(r.other.length === 1 && r.other[0] === "c85a", "이름이 안 맞는 기술은 원래 순서 그대로여야 함");
+  }
+  noErrors();
+});
+
+if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT && process.env.BR_REAL_BOOK) for(const v of ['a','b'])await test(86,'실자료 '+v+' 기술 카드에서 대표 장 열기',async()=>{
+ const seed={};for(const k of ['V3','SIT','BOOK'])seed['br.data/'+k.toLowerCase()]=JSON.parse(readFileSync(process.env['BR_REAL_'+k]));
+ if(v==='b')seed['br.data/book'].units.forEach(u=>u.chapters.reverse());
+ await fresh({seed,hash:'#'+v+'/sit/v4-dt-01/rm-small-offer'});
+ await waitFor('BOOK && SITD && document.querySelector(".skill4")',6000,'기술 카드');
+ let fail=await ev(`(()=>{let M={'rm-small-offer':'offer','rm-good-news':'appreciate','rm-pace':'pace','rm-person-question':'question'};return v3().wiki.flatMap(w=>{let ids=units().flatMap(u=>u.chapters.filter(c=>c.drillIds.includes(w.id)).map(c=>c.id)),id=M[w.id]?'tb-romance-'+M[w.id]:ids[0];return bookFor(w.id)[0]?.c.id===id&&howOf(w.id)[0]?.c.id===id&&teachBody('${v}',w.id).html.includes('/'+id+'"')&&bookFor(w.id).length===ids.length?[]:[w.id]})})()`);
+
+ ok(await click('.skill4 a[href="#'+v+'/book/tb-romance/tb-romance-offer"]'),'작은 제안 단추 없음');
+ await waitFor('document.getElementById("bk-tb-romance-offer")?.open',4000,'작은 제안 펼침');
+ for (const [wid,id,sid] of [['rm-person-question','question','v4-kt-03'],['rm-pace','pace','v4-kt-01'],['rm-good-news','appreciate','v4-kt-05']]){
+  await ev( `location.hash="#${v}/sit/${sid}/${wid}"` );
+  await waitFor(`document.querySelector('.skill4 [data-v3how="${wid}"]')`,4000,wid);
+  ok(await click('.skill4 a[href="#'+v+'/book/tb-romance/tb-romance-'+id+'"]'),wid);
+  await waitFor(`document.getElementById("bk-tb-romance-${id}")?.open`,4000,id);
+ }
+ ok(!fail.length,'오연결 '+fail.join(','));noErrors();
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);
