@@ -472,8 +472,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "6e009c865e"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "bigrock"}, "tb.req": {app: "pk", host: "bigrock"}, "tb.edit": {app: "pk", host: "bigrock"}, "px.edit": {app: "bigrock"}}};</script>
-<script src="../shim.js?v=6e009c865e"></script>
+<script>window.BRAINY_VERSION = "6a5f94d56a"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "bigrock"}, "tb.req": {app: "pk", host: "bigrock"}, "tb.edit": {app: "pk", host: "bigrock"}, "px.edit": {app: "bigrock"}}};</script>
+<script src="../shim.js?v=6a5f94d56a"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2570,6 +2570,9 @@ body.vb header,body.vb #tabbar{background:var(--bg)}
 .v3 .edit7 ins{text-decoration:underline 2px var(--accent);text-underline-offset:3px;background:transparent;color:inherit}.v3 .edit7 .quote{overflow-wrap:anywhere}.v3 .edit7-why{margin:0;padding-left:18px}.v3 .edit7-why li{margin:2px 0}
 .v3 .mcues{display:grid;gap:2px;font-size:.92em}.v3 .mcue{display:grid;grid-template-columns:minmax(64px,.8fr) 1fr 1fr;gap:8px;padding:6px 8px;border-radius:8px;background:var(--card2,rgba(127,127,127,.06))}.v3 .mcue.mh{background:transparent;font-size:.85em;opacity:.75;padding-bottom:0}.v3 .mcue span,.v3 .mcue b{overflow-wrap:anywhere;min-width:0}
 .v3 .mact{list-style:none;margin:0;padding:0;display:grid;gap:8px}.v3 .mact li{padding:8px;border-radius:8px;border:1px solid var(--line,rgba(127,127,127,.25))}.v3 .mact li.me{border-color:var(--accent)}.v3 .act7 .btns{margin-top:6px}.v3 .act7 .tx a{color:inherit;text-decoration:none}
+/* 🗣 오늘 직접 훈련 진행 띠 (br-d10.js) */
+.v3 .d10{gap:6px;border-color:var(--accent-line)}.v3 .d10 .row{flex-wrap:wrap;gap:8px;align-items:center}.v3 .d10 .btn{min-height:44px}
+.v3 .d10bar{height:6px;border-radius:99px;background:var(--accent-weak);overflow:hidden}.v3 .d10bar i{display:block;height:100%;background:var(--accent);border-radius:inherit}
 
 </style>
 
@@ -3379,6 +3382,7 @@ const WIDE = window.matchMedia("(min-width:1100px)");
 const TAB0 = document.getElementById("tabbar").innerHTML;
 function render(){
   const r = route(), main = document.getElementById("view");
+  d10Sync();   /* 🗣 오늘 직접 훈련 요약 — 바뀔 때만 올림(br-d10.js) */
   document.body.classList.toggle("v3", isV3(r)); document.body.classList.toggle("va", r.v === "a"); document.body.classList.toggle("vb", r.v === "b");
   if (isV3(r)) {   /* 3판 A · B — 머리말 · 탭 · 화면 모두 br-v3-view.js */
     document.body.classList.toggle("work", v3Work(r));
@@ -5725,7 +5729,7 @@ function playView(v, p){
 function wrapPlay(v, p, mid){
   const side = !WIDE.matches ? "" : examLock(p) ? `<aside class="side stack"><section class="card stack tight"><h2 class="sec-t">종합시험</h2><p class="small">고를 말 · 몸짓 추천 · 채점 · 다시 해 보기 · 코칭 없이 끝까지 해요. 채점표와 해설은 장면이 끝난 뒤 복기에서 열려요.</p></section></aside>`
     : `<aside class="side stack">${rubricBox(v, p)}${WT.slot("p-" + p.id, coachCfg())}</aside>`;
-  return `<div class="two play"><div class="stack pmain">${mid}</div>${side}</div>`;
+  return `<div class="two play"><div class="stack pmain">${p.sit ? d10Strip(v, p.sit, p.wsel || "", true) : ""}${mid}</div>${side}</div>`;
 }
 function rubricBox(v, p){
   return `<section class="card stack tight"><h2 class="sec-t">이 장면에서 보는 행동</h2><ul class="rub">${(p.rubric || []).map(r => `<li><span class="dot ${tone(r.area)}" aria-hidden="true"></span><span>${esc(r.label)}${r.wid && wikiOf(r.wid) ? `<br><a class="tiny" href="#${v}/wiki/${esc(r.wid)}">근거 · ${esc(wikiOf(r.wid).name)}</a>` : ""}</span></li>`).join("")}</ul>
@@ -6078,6 +6082,7 @@ function v3Route(a){
   else if (s === "sit") { r.sit = a[2] || ""; r.sw = a[3] || ""; }   /* 6판 — #<v>/sit/<상황>/<기술>: 그 기술로 연습 */
   else if (s === "prep") { r.sid = a[2] || ""; r.ch = +(a[3] || 0); }
   else if (s === "mock" || s === "score" || s === "fav") r.id7 = a[2] || "";
+  else if (s === "d10") { r.sit = a[2] || ""; r.sw = a[3] || ""; }   /* 🗣 오늘 직접 훈련 — #<v>/d10 다음 문제 · #<v>/d10/<상황>/<기술> (br-d10.js) */
   else if (s === "mind") { r.id7 = a[2] || ""; r.rec = a[3] || ""; }   /* 마음 읽기 — #<v>/mind/<문제>/<기록> */
   else if (s === "act") r.area = a[2] || "";   /* 상황별 행동 연습 — #<v>/act/<영역> */   /* 7판 — 모의고사 · 체득 점수 · ★ 내 것 */
   return r;
@@ -6086,6 +6091,7 @@ function v3View(r){
   const v = r.v; lsPut("br.variant", v);
   if (!V3D) return noV3(v);
   if (r.pid) return playView(v, PLAYS[r.pid]);
+  if (r.sub === "d10") return d10View(v, r);
   if (r.sub === "wiki") return r.wid ? wikiDetail(v, r.wid) : wikiList(v);
   if (r.sub === "real") return realV3(v);
   if (r.sub === "log") return logV3(v);
@@ -6758,7 +6764,7 @@ function sitView(v, id, swq){
   const shut = shutOf(x), lockJ = x.stage === "check" && !solved(x.id);   /* 새 문제 자리 — 직접 풀기 전엔 두 답 · 해설 · 예시를 숨긴다(확인 문제는 비교도 잠금) */
   const exm = !shut && !other && x.example && x.example.say ? `<div class="prev"><small>예시 — 같은 방법을 이 장면에 맞게</small>${x.example.situ ? `<span class="tiny muted">${esc(x.example.situ)}</span><br>` : ""}“${esc(x.example.say)}”${x.example.why ? `<br><span class="small">${esc(x.example.why)}</span>` : ""}</div>` : "";
   const ex = shut ? `<p class="tiny muted">${x.stage === "check" ? "새 문제예요" : "아직 안 푼 문제예요"} — 두 답 비교는 직접 풀고 채점받은 뒤에 열려요. 예문은 위 「💡 최적의 답 보기」를 눌러 봐요.</p>` : x.good || x.bad ? `<details class="more"><summary>예문과 해설 — 먼저 직접 해 보고 보면 더 늘어요</summary>${x.good ? `<p class="exg">✓ ${esc(x.good)}</p>` : ""}${x.bad ? `<p class="exb">✕ ${esc(x.bad)}</p>` : ""}${x.why ? `<p class="small">${esc(x.why)}</p>` : ""}${x.next ? `<p class="small"><b>상대 반응에 따라</b> · ${esc(x.next)}</p>` : ""}</details>` : "";
-  return `<div class="two"><div class="stack">
+  return `<div class="two"><div class="stack">${d10Strip(v, x.id, sw)}
     <section class="card stack tight"><div class="row"><span class="pill">${catIcon(x.category)} ${esc(x.category)}</span>${dots(x.level)}${x.der ? ` <span class="pill dash">기본 장면</span>` : ""}${x.stage ? ` <span class="pill dash">${STAGE5[x.stage]}</span>` : ""}${x.legacy ? ` <span class="pill dash">${esc(x.legacy)}</span>` : ""}</div><h2 class="lead">${esc(x.title)}</h2>${sitGoal(x, sw) ? `<p class="ctx-goal"><span class="ctx-k">목표</span>${esc(sitGoal(x, sw))}${other ? ` <span class="tiny muted">· 「${esc(tw.name.split(" — ")[0])}」 기준</span>` : ""}</p>` : ""}<div class="btns">${favStar7("sit:" + x.id + "/" + (sw || (F0[0] || {}).id || ""), x.title)}${realBtn7(x.id, sw || (F0[0] || {}).id || "")}</div></section>
     ${sitCtx(x)}
     ${pickW}${unfit}${sitDirect(v, x, sw)}${sw && !sitFits(x, sw) ? "" : peekRest(v, sitDirect(v, x, sw), { x, wid: sw || (F0[0] || {}).id || "" }) + chatBar(v, x, sw)}
@@ -7762,6 +7768,105 @@ dirView = function (v, id){
 };
 const _v7click0 = window.BR_V7_CLICK;
 window.BR_V7_CLICK = function (e, t, r){ if (mindClick(e, t, r)) return true; return _v7click0 ? _v7click0(e, t, r) : false; };
+
+/* 🗣 큰바위 직접 훈련 하루 10개 — 세기만 (2026-12-27 동욱 확인: 큰바위 훈련기 직접 훈련 하루 10개 · 홈 오늘 루틴에서 시작 · 진행 · 즐겨찾기, 직접 답한 완료 기준으로 집계).
+   큰바위(bigrock.html)와 Brainy 홈이 같이 끼운다 · node 에서도 돈다. 화면은 큰바위 br-d10.js · 홈 home-brday.js.
+   · 센다: br.play 의 한 턴에 내가 쓴 답(say 또는 body)이 그날(이 기기 시간대) 들어간 것 — 한 턴은 하루에 한 번.
+   · 안 센다: 두 답 비교(judge — 고르기만) · 따라 하기(learn — 예문을 보고 씀) · 💡 예문을 펼쳐 보고 낸 답(tu.sawAnswer · help 「답 봄」 — 따로 peeked 로 셈).
+     예문만 열어 본 것 · 채점 「다시 보내기」(새 답이 안 생김) · 같은 턴 다시 해 보기 · 새로고침으로 같은 상황에 같은 답이 두 번 생긴 것은 한 번.
+   · 요약 한 장 br.day/main = { day, n, goal, peeked, last, favs: [{ s, w, t, c, done }], at } — 큰바위가 서버 기록을 읽은 뒤 바뀔 때만 쓰고, 홈은 읽기만.
+     다른 날 요약은 홈에서 0 으로 본다(날짜 전환). 기록이 지워지면 다음 계산에서 빠진다(요약은 늘 기록에서 다시 셈). */
+var BRDAY = (function () {
+  var GOAL = 10, PEEK = "답 봄", SKIP = { judge: 1, learn: 1 }, MAX_FAV = 6;
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function dayOf(t) { var d = t instanceof Date ? t : t ? new Date(t) : null; if (!d || isNaN(d)) return ""; return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function norm(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().toLowerCase(); }
+  function vals(o) { return Array.isArray(o) ? o : o && typeof o === "object" ? Object.keys(o).map(function (k) { return o[k]; }) : []; }
+  /* 그날 센 것 — { day, n, goal, peeked, last, sits: [상황 id …(센 순서)] } */
+  function count(plays, day) {
+    var L = vals(plays).filter(function (p) { return p && typeof p === "object" && p.id && !SKIP[p.mode]; })
+      .sort(function (a, b) { return String(a.startedAt || "").localeCompare(String(b.startedAt || "")) || String(a.id).localeCompare(String(b.id)); });
+    var seenT = {}, seenX = {}, n = 0, peeked = 0, last = "", sits = [];
+    L.forEach(function (p) {
+      (Array.isArray(p.turns) ? p.turns : []).forEach(function (tu, i) {
+        if (!tu || typeof tu !== "object") return;
+        var tr = (Array.isArray(tu.tries) ? tu.tries : []).filter(function (x) { return x && (norm(x.say) || norm(x.body)) && dayOf(x.at) === day; })[0];
+        if (!tr) return;
+        var tk = p.id + ":" + i; if (seenT[tk]) return; seenT[tk] = 1;
+        var xk = (p.sit || p.id) + "|" + i + "|" + norm(tr.say) + "|" + norm(tr.body); if (seenX[xk]) return; seenX[xk] = 1;   /* 새로고침 · 두 번 눌러 같은 상황에 같은 답 */
+        if (tu.sawAnswer || (i === 0 && (Array.isArray(p.help) ? p.help : []).indexOf(PEEK) >= 0)) { peeked++; return; }
+        n++; if (p.sit) sits.push(p.sit); if (String(tr.at) > last) last = String(tr.at);
+      });
+    });
+    return { day: day, n: n, goal: GOAL, peeked: peeked, last: last, sits: sits };
+  }
+  /* 큰바위 ★ 상황(br.fav/main ids 「sit:<상황>/<기술>」) — 최근에 넣은 것 먼저 · 이름은 sitOf 로(못 찾은 상황은 뺌) */
+  function favSits(ids, sitOf, doneSits) {
+    var done = {}; (doneSits || []).forEach(function (s) { done[s] = 1; });
+    return Object.keys(ids || {}).filter(function (k) { return k.indexOf("sit:") === 0; })
+      .sort(function (a, b) { return String(ids[b]).localeCompare(String(ids[a])); })
+      .map(function (k) { var sw = k.slice(4).split("/"), x = sitOf(sw[0]); return x && x.opening ? { s: x.id, w: sw[1] || "", t: String(x.title || "").slice(0, 60), c: String(x.category || "").slice(0, 10), done: !!done[x.id] } : null; })
+      .filter(Boolean).slice(0, MAX_FAV);
+  }
+  function summary(c, favs) { return { day: c.day, n: c.n, goal: GOAL, peeked: c.peeked, last: c.last, favs: favs || [] }; }
+  function same(a, b) { var f = function (x) { return JSON.stringify(x ? { day: x.day, n: x.n, goal: x.goal, peeked: x.peeked, last: x.last, favs: x.favs || [] } : null); }; return f(a) === f(b); }
+  /* 홈이 보는 값 — 요약이 없거나 다른 날이면 0(그날 기록이 아직 없다) */
+  function view(doc, today) {
+    var d = doc && typeof doc === "object" ? doc : null, td = !!d && d.day === today;
+    var n = td ? Math.max(0, Math.floor(+d.n) || 0) : 0, goal = d && +d.goal >= 1 ? Math.floor(+d.goal) : GOAL;
+    var favs = d && Array.isArray(d.favs) ? d.favs.filter(function (f) { return f && f.s; }).slice(0, MAX_FAV).map(function (f) { return { s: String(f.s), w: String(f.w || ""), t: String(f.t || "상황"), c: String(f.c || ""), done: td && !!f.done }; }) : [];
+    return { has: !!d, today: td, n: n, goal: goal, peeked: td ? Math.max(0, Math.floor(+d.peeked) || 0) : 0, last: td ? String(d.last || "") : "", done: n >= goal, favs: favs };
+  }
+  return { GOAL: GOAL, PEEK: PEEK, dayOf: dayOf, count: count, favSits: favSits, summary: summary, same: same, view: view };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = BRDAY;
+
+/* 🗣 오늘 직접 훈련 10개 (2026-12-27 · 큰바위 쪽 화면 · 저장 — 세기는 br-daily.js BRDAY 한 곳).
+   · #<v>/d10            다음 문제를 골라 그 상황 「바로 답하기」로 연다(★ 상황 → 오늘 추천 기술의 안 푼 문제 → 덜 한 상황, 오늘 이미 센 상황은 뺌).
+     #<v>/d10/<상황>/<기술> 그 상황으로 바로(홈의 ★ 칩). 둘 다 이 탭에 「오늘 10개 진행 중」 표시(sessionStorage br.d10)를 남긴다.
+   · 진행 띠(d10Strip) — 표시가 있을 때만 상황 화면 · 연습 화면 맨 위: n/10 · 다음 문제 › · ☆(연습 화면).
+   · 요약 br.day/main(BRDAY.summary) — 서버 기록(br.play · ★)과 상황 자료를 읽은 뒤, 바뀔 때만 올린다. Brainy 홈 오늘 루틴이 읽기만 한다. */
+const D10K = "br.d10", D10SENT = "br.d10sent";
+const d10On = () => { try { return sessionStorage.getItem(D10K) === "1"; } catch (e) { return false; } };
+const d10Now = () => BRDAY.count(PLAYS, dayKey());
+const d10Ok = (x, w) => !!x && !x.der && !!x.opening && (!w || sitFits(x, w)) && sitRubric(x, chanOf(x.category), w).length > 0;
+function d10Pick(){
+  const done = new Set(d10Now().sits), skip = [...done], ids = (FAV && FAV.ids) || {};
+  const favs = Object.keys(ids).filter(k => k.indexOf("sit:") === 0).sort((a, b) => String(ids[b]).localeCompare(String(ids[a])));
+  for (const k of favs) { const [s, w0] = k.slice(4).split("/"), x = sitOf(s), w = w0 && wikiOf(w0) ? w0 : ""; if (x && !done.has(x.id) && d10Ok(x, w)) return { x, w }; }
+  const tp = todayPick(), tw = tp && tp.w && tp.w.id;
+  if (tw) { const x = techPick(tw, "check", skip) || techPick(tw, "write", skip); if (x && !done.has(x.id)) return { x, w: tw }; }
+  const L = sitAll().filter(x => !done.has(x.id) && d10Ok(x, ""));
+  return L.length ? { x: least(L), w: "" } : null;
+}
+function d10View(v, r){
+  try { sessionStorage.setItem(D10K, "1"); } catch (e) {}
+  if (!sitAll().length || !LIVE.play || !LIVE.fav) return `<div class="center card stack tight"><p class="lead">${sitAll().length ? "오늘 답한 기록을" : "상황 자료를"} 불러오는 중이에요…</p><p class="sub">받으면 바로 다음 문제를 열어요 — 오늘 답한 상황은 빼고 골라요.</p></div>`;   /* 서버 기록을 읽기 전에 고르면 오늘 푼 상황이 또 나온다 */
+  let t = null;
+  if (r.sit) { const x = sitOf(r.sit); if (x) t = { x, w: r.sw && wikiOf(r.sw) ? r.sw : "" }; }
+  if (!t) t = d10Pick();
+  if (!t) return `<div class="center card stack tight"><p class="lead">오늘 새로 고를 상황이 없어요</p><p class="sub">답한 상황을 다시 풀거나 목록에서 골라요.</p><div class="btns"><a class="btn pri" href="#${v}/lib">상황 목록</a><a class="btn" href="#${v}/fav">★ 내 것</a></div></div>`;
+  const h = "#" + v + "/sit/" + encodeURIComponent(t.x.id) + (t.w ? "/" + encodeURIComponent(t.w) : "");
+  setTimeout(() => { if (/^#[ab]\/d10(\/|$)/.test(location.hash)) location.replace(h); }, 0);   /* 주소를 바꿔 끼운다 — 뒤로 가기에 d10 이 남아 다시 튕기지 않게 */
+  return `<div class="center card stack tight"><p class="sub">다음 문제 「${esc(t.x.title)}」를 여는 중…</p><a class="btn pri" href="${h}">열기</a></div>`;
+}
+/* 진행 띠 — sid · wid 는 지금 화면의 상황 · 기술(연습 화면이면 ☆ 도 같이) */
+function d10Strip(v, sid, wid, star){
+  if (!d10On()) return "";
+  const c = d10Now(), full = c.n >= c.goal, x = star && sid ? sitOf(sid) : null, fw = wid || (x && (x.skills || []).find(wikiOf)) || "";
+  return `<section class="card d10" aria-label="오늘 직접 훈련"><div class="row"><b>🗣 오늘 직접 훈련 <span class="num">${c.n}/${c.goal}</span></b>${full ? ` <span class="pill ok">오늘 목표 끝</span>` : ""}<span class="sp"></span>${x ? favStar7("sit:" + x.id + "/" + fw, x.title) : ""}<a class="btn sm pri" href="#${v}/d10">${full ? "하나 더 ›" : "다음 문제 ›"}</a></div>
+    <div class="d10bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(c.n / c.goal * 100))}%"></i></div>${c.peeked ? `<p class="tiny muted">💡 예문을 보고 낸 답 ${c.peeked}개는 빼고 셌어요</p>` : ""}</section>`;
+}
+/* 요약 올리기 — render 때마다 불러도 된다(0.8초 모아서 · 바뀐 것만). 서버 기록을 못 읽었거나 상황 자료가 없으면 안 쓴다(빈 값으로 덮지 않게) */
+function d10Sync(){
+  if (!db || !LIVE.play || !LIVE.fav || !sitAll().length) return;
+  clearTimeout(d10Sync.t);
+  d10Sync.t = setTimeout(() => {
+    const c = d10Now(), doc = BRDAY.summary(c, BRDAY.favSits((FAV && FAV.ids) || {}, sitOf, c.sits)), sig = JSON.stringify(doc);
+    if (sig === lsGet(D10SENT, "")) return;
+    lsPut(D10SENT, sig); put("br.day/main", Object.assign(doc, { at: nowIso() }));
+  }, 800);
+}
 
 
 window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, sims: () => SIMS, body: () => BODY, pref: () => PREF, route, skillOf, itemOf, render, openCoach };

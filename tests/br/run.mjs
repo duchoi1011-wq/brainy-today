@@ -2499,6 +2499,50 @@ if (process.env.BR_REAL_MIND && process.env.BR_REAL_V3) await test(80, "실제 �
   noErrors();
 });
 
+/* 🗣 오늘 직접 훈련 하루 10개(2026-12-27 · br-daily.js · br-d10.js) — 홈 오늘 루틴이 읽는 요약 br.day/main */
+await test(83, "오늘 직접 훈련 10개 — 예전 기록 세기 · 다음 문제 · 진행 띠 · 직접 답만 셈 · 예문 본 답 따로 · 새로고침 중복 없음 · 어제 것 빼기 · ★ 요약 · 쓰기 실패 뒤 다시", async () => {
+  const td = new Date(), yd = new Date(td.getFullYear(), td.getMonth(), td.getDate() - 1, 12).toISOString();
+  const pl = (id, sit, mode, at, o = {}) => Object.assign({ id, kind: "drill", v: "a", sit, mode, chan: sit === "h1" ? "chat" : "face", focus: ["hm-r"], rubric: [], startedAt: at, state: "done", turns: [{ them: { say: "x" }, tries: [{ say: id + " 답", at }] }] }, o);
+  /* 배포 전에 오늘 답한 기록(기존 사용자) 1 · 어제 1 · 두 답 비교 1 · 오늘 따라 하기 1 → 오늘 1 */
+  await fresh6({ hash: "#a/d10", seed: { "br.play/old1": pl("old1", "h2", "write", iso()), "br.play/old2": pl("old2", "h2", "write", yd), "br.play/old3": pl("old3", "m1", "judge", iso()), "br.play/old4": pl("old4", "p1", "learn", iso(), { help: ["예시"] }) } });
+  await waitFor(`location.hash.startsWith("#a/sit/") && document.querySelector(".d10")`, 8000, "d10 → 상황 화면 · 진행 띠");
+  ok(!/d10/.test(await ev(`location.hash`)) && (await ev(`sessionStorage.getItem("br.d10")`)) === "1", "주소를 바꿔 끼우지 않음");
+  const s1 = await ev(`route().sit`);
+  ok(s1 !== "h2", "오늘 이미 답한 상황(h2)을 다음 문제로 고름");
+  ok(/0?1\/10/.test(await ev(`document.querySelector(".d10").textContent`)), "진행 띠 1/10 아님: " + await ev(`document.querySelector(".d10").textContent`));
+  await waitFor(`(window.__fakeDocs()["br.day/main"] || {}).data`, 4000, "요약 올림");
+  let d = await server_("br.day/main");
+  ok(d.day === await ev(`dayKey()`) && d.n === 1 && d.goal === 10 && d.peeked === 0 && Array.isArray(d.favs), "예전 기록으로 센 요약: " + JSON.stringify(d));
+  /* 직접 답 → 연습 화면에도 띠(☆ 포함) · 2/10 */
+  await ans7("#v7-say", "오 그거 재밌네요", "웃으며 고개를 돌림"); await click("[data-v7ans]");
+  await waitFor(`location.hash.startsWith("#a/p/") && document.querySelector(".pmain .d10 [data-v3fav]")`, 8000, "연습 화면 진행 띠 · ☆");
+  await waitFor(`document.querySelector(".d10").textContent.includes("2/10")`, 6000, "2/10");
+  await waitFor(`((window.__fakeDocs()["br.day/main"] || {}).data || {}).n === 2`, 4000, "요약 2");
+  /* ☆ → 요약 favs 에 그 상황(오늘 답함) */
+  await click(".pmain .d10 [data-v3fav]");
+  await waitFor(`(((window.__fakeDocs()["br.day/main"] || {}).data || {}).favs || []).some(f => f.s === ${JSON.stringify(s1)} && f.done)`, 4000, "★ 요약");
+  /* 다음 문제 › → 다른 상황 · 💡 예문 보고 답 → 셈 안 함(peeked) */
+  await click(".d10 a[href='#a/d10']");
+  await waitFor(`location.hash.startsWith("#a/sit/") && route().sit !== ${JSON.stringify(s1)} && document.querySelector("[data-v7ans]")`, 8000, "다음 문제");
+  const s2 = await ev(`route().sit`); ok(s2 !== "h2", "다음 문제가 오늘 답한 상황");
+  await openPeek(); await ans7("#v7-say", "예문 보고 쓴 답", "손을 흔듦"); await click("[data-v7ans]");
+  await waitFor(`((window.__fakeDocs()["br.day/main"] || {}).data || {}).peeked === 1`, 8000, "예문 본 답 따로");
+  d = await server_("br.day/main"); ok(d.n === 2, "예문 보고 낸 답을 셈: " + JSON.stringify(d));
+  ok(/예문을 보고 낸 답 1개/.test(await ev(`document.querySelector(".d10").textContent`)), "띠에 따로 셈 안내 없음");
+  /* 새로고침 — 다시 셈해도 같은 값 · 다시 쓰지 않음 */
+  const n0 = await upserts("br.day/main");
+  await P.send("Page.navigate", { url: BASE + "/bigrock/index.html#a/lib" }); await waitFor(`typeof LIVE !== "undefined" && LIVE.play && LIVE.fav`, 10000, "다시 열림"); await sleep(1500);
+  ok((await upserts("br.day/main")) === n0, "새로고침에 요약을 또 씀: " + n0 + " → " + await upserts("br.day/main"));
+  ok((await server_("br.day/main")).n === 2, "새로고침 뒤 값이 바뀜");
+  /* 쓰기 실패 → 줄(br.queue)에 남았다가 다시 연결되면 올림 */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "br.day/" })); true`);
+  await ev(`PLAYS.x9 = ${JSON.stringify(pl("x9", "p3", "write", iso()))}; render(); true`); await sleep(1200);
+  ok("br.day/main" in await queue_(), "실패한 요약이 기기 줄에 없음");
+  await ev(`localStorage.removeItem("__fail"); flush(); true`);
+  await waitFor(`((window.__fakeDocs()["br.day/main"] || {}).data || {}).n === 3`, 5000, "다시 올림 3");
+  noErrors();
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

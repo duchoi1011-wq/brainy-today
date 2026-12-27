@@ -73,3 +73,14 @@ ul.rt-list, ul.rt-mng { list-style: none; margin: 0; padding: 0; display: grid; 
 .rt-item.rt-done .rt-meta { opacity: 0.7; }
 /* 작은 폰: 체크(기록 루틴 .crow · 일반 .rt-ck)를 긴 설명 위로 — 고정 탭에 가리지 않게 (메타 · 편집 칸 → 체크 → 설명 · 진행 · 단추) */
 @media (max-width: 600px) { .rt-item > .rt-meta, .rt-item > .rt-edit { order: -2; } .rt-item > .crow, .rt-item > .rt-ck { order: -1; } }
+/* 🗣 큰바위 직접 훈련 기본 줄 (home-brday.js) — 줄 전체가 큰바위 「다음 문제」로 가는 링크 */
+.rt-item.brd { margin-top: 6px; }
+a.rt-ck.brd-go { text-decoration: none; }
+.brd-go .rt-t { word-break: keep-all; }   /* 320 에서 「훈/련」처럼 낱말 가운데가 끊기지 않게 */
+.brd-end { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+.brd-cta { color: var(--accent); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.brd-fav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 2px 0; min-width: 0; }
+.brd-fav .chip { max-width: 100%; overflow-wrap: anywhere; text-decoration: none; }
+.brd-note { margin: 4px 4px 0; }
+.rt-item.brd.rt-done > .brd-fav, .rt-item.brd.rt-done > .brd-note { display: none; }
+@media (pointer: coarse), (max-width: 600px) { .brd-fav .chip, .brd-rm { min-height: 44px; } }

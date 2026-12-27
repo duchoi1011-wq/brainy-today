@@ -307,6 +307,7 @@ const WIDE = window.matchMedia("(min-width:1100px)");
 const TAB0 = document.getElementById("tabbar").innerHTML;
 function render(){
   const r = route(), main = document.getElementById("view");
+  d10Sync();   /* 🗣 오늘 직접 훈련 요약 — 바뀔 때만 올림(br-d10.js) */
   document.body.classList.toggle("v3", isV3(r)); document.body.classList.toggle("va", r.v === "a"); document.body.classList.toggle("vb", r.v === "b");
   if (isV3(r)) {   /* 3판 A · B — 머리말 · 탭 · 화면 모두 br-v3-view.js */
     document.body.classList.toggle("work", v3Work(r));
@@ -742,6 +743,8 @@ function wipeAll(){
 /*@include br-v4.js*/
 /*@include br-v7.js*/
 /*@include br-mind.js*/
+/*@include br-daily.js*/
+/*@include br-d10.js*/
 
 window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, sims: () => SIMS, body: () => BODY, pref: () => PREF, route, skillOf, itemOf, render, openCoach };
 /* 7판 — 뒤로 오면 그 자리: 화면마다 떠날 때 스크롤 위치(brY)를 그 기록 칸(history.state)에, 새로 연 화면엔 들어온 주소(brPrev)를 적는다.

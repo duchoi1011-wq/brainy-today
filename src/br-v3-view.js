@@ -77,7 +77,7 @@ function playView(v, p){
 function wrapPlay(v, p, mid){
   const side = !WIDE.matches ? "" : examLock(p) ? `<aside class="side stack"><section class="card stack tight"><h2 class="sec-t">종합시험</h2><p class="small">고를 말 · 몸짓 추천 · 채점 · 다시 해 보기 · 코칭 없이 끝까지 해요. 채점표와 해설은 장면이 끝난 뒤 복기에서 열려요.</p></section></aside>`
     : `<aside class="side stack">${rubricBox(v, p)}${WT.slot("p-" + p.id, coachCfg())}</aside>`;
-  return `<div class="two play"><div class="stack pmain">${mid}</div>${side}</div>`;
+  return `<div class="two play"><div class="stack pmain">${p.sit ? d10Strip(v, p.sit, p.wsel || "", true) : ""}${mid}</div>${side}</div>`;
 }
 function rubricBox(v, p){
   return `<section class="card stack tight"><h2 class="sec-t">이 장면에서 보는 행동</h2><ul class="rub">${(p.rubric || []).map(r => `<li><span class="dot ${tone(r.area)}" aria-hidden="true"></span><span>${esc(r.label)}${r.wid && wikiOf(r.wid) ? `<br><a class="tiny" href="#${v}/wiki/${esc(r.wid)}">근거 · ${esc(wikiOf(r.wid).name)}</a>` : ""}</span></li>`).join("")}</ul>
@@ -430,6 +430,7 @@ function v3Route(a){
   else if (s === "sit") { r.sit = a[2] || ""; r.sw = a[3] || ""; }   /* 6판 — #<v>/sit/<상황>/<기술>: 그 기술로 연습 */
   else if (s === "prep") { r.sid = a[2] || ""; r.ch = +(a[3] || 0); }
   else if (s === "mock" || s === "score" || s === "fav") r.id7 = a[2] || "";
+  else if (s === "d10") { r.sit = a[2] || ""; r.sw = a[3] || ""; }   /* 🗣 오늘 직접 훈련 — #<v>/d10 다음 문제 · #<v>/d10/<상황>/<기술> (br-d10.js) */
   else if (s === "mind") { r.id7 = a[2] || ""; r.rec = a[3] || ""; }   /* 마음 읽기 — #<v>/mind/<문제>/<기록> */
   else if (s === "act") r.area = a[2] || "";   /* 상황별 행동 연습 — #<v>/act/<영역> */   /* 7판 — 모의고사 · 체득 점수 · ★ 내 것 */
   return r;
@@ -438,6 +439,7 @@ function v3View(r){
   const v = r.v; lsPut("br.variant", v);
   if (!V3D) return noV3(v);
   if (r.pid) return playView(v, PLAYS[r.pid]);
+  if (r.sub === "d10") return d10View(v, r);
   if (r.sub === "wiki") return r.wid ? wikiDetail(v, r.wid) : wikiList(v);
   if (r.sub === "real") return realV3(v);
   if (r.sub === "log") return logV3(v);

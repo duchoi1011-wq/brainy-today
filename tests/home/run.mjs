@@ -980,12 +980,12 @@ await test(24, "기록 루틴 — 경건생활 · QnA · 운동 · 지출 · 스
   /* 처음 — 기본 다섯 중 기록 칸이 있는 넷(자료에 스킨케어 칸 없음)이 루틴, 저널 · 식단은 그 밖의 기록 */
   ok(JSON.stringify(await due()) === JSON.stringify(["row-worship", "row-qna", "row-workout", "row-spend"]), "처음 오늘 루틴: " + await due());
   ok(JSON.stringify(await other()) === JSON.stringify(["row-journal", "row-meal"]), "그 밖의 기록: " + await other());
-  ok(/1\/4/.test(await text('#today-checks .ring')), "진행 고리(자료에 경건생활 체크 하나): " + await text('#today-checks .ring'));
+  ok(/1\/5/.test(await text('#today-checks .ring')), "진행 고리(자료에 경건생활 체크 하나 · 분모 = 기록 루틴 넷 + 🗣 큰바위 기본 줄 하나, 2026-12-27): " + await text('#today-checks .ring'));
   ok(await R() === null, "아무것도 안 했는데 루틴 목록을 저장함");
   /* 기록 루틴 체크 = 그 기록 칸(items) 그대로 */
   await click('#today-checks .rt-due #wchk-spend');
   await waitFor(`((window.__fakeDocs()["checks/${TODAY}"] || {}).data || { items: {} }).items.spend === true`, 4000, "지출 체크 저장(기록 칸 items 그대로)");
-  await waitFor(`/2\\/4/.test(document.querySelector('#today-checks .ring').textContent)`, 3000, "고리 2/4");
+  await waitFor(`/2\\/5/.test(document.querySelector('#today-checks .ring').textContent)`, 3000, "고리 2/5(큰바위 기본 줄 포함)");
   /* 오늘 루틴 줄에서 바로 시간 · 요일 정하기(2026-12-19 동욱 「기존 루틴도 시간별 평일 등등 잘 지정할 수 있게」) — 관리 칸을 안 열어도 그 줄 아래에 고치기 칸 */
   ok(await ev(`[...document.querySelectorAll('#today-checks .rt-due .rt-item')].every(d => d.querySelector('.rt-meta [data-act="rtedgo"]'))`), "루틴 줄마다 시간 · 요일 단추가 없음");
   await click('#today-checks .rt-due [data-act="rtedgo"][data-id="rec-qna"]');
@@ -1739,9 +1739,9 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
     const R = await ev(`(() => { const bar = document.querySelector('.tabs').getBoundingClientRect().top, ck = document.querySelector('#today-checks .rt-due .rt-ck').getBoundingClientRect(), ring = document.querySelector('#today-checks .ring').getBoundingClientRect(), sec = document.getElementById('today-checks').getBoundingClientRect();
       return { bar: Math.round(bar), ck: [Math.round(ck.top), Math.round(ck.bottom), Math.round(ck.right)], ring: Math.round(ring.right), sec: Math.round(sec.right), w: innerWidth, y: Math.round(scrollY), ringTx: document.querySelector('#today-checks .ring').textContent,
         wide: [...document.querySelectorAll('#today-checks *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).slice(0, 4).map(e => e.tagName + "." + e.className + ":" + Math.round(e.getBoundingClientRect().right)) }; })()`);
-    ok(R.y === 0 && R.ck[1] <= R.bar && R.ck[2] <= R.w && R.ring <= R.w && R.sec <= R.w && !R.wide.length && R.ringTx.includes("0/24"), "320×640 루틴 — 첫 체크가 아래 고정 탭 위 · 고리 · 체크가 화면 안: " + JSON.stringify(R));
+    ok(R.y === 0 && R.ck[1] <= R.bar && R.ck[2] <= R.w && R.ring <= R.w && R.sec <= R.w && !R.wide.length && R.ringTx.includes("0/25"), "320×640 루틴(분모 = 루틴 24 + 🗣 큰바위 기본 줄 1, 2026-12-27) — 첫 체크가 아래 고정 탭 위 · 고리 · 체크가 화면 안: " + JSON.stringify(R));
     await click('#today-checks .rt-due .rt-ck');
-    await waitFor(`document.querySelector('#today-checks .ring').textContent.includes("1/24")`, 4000, "탭 한 번에 첫 루틴 체크");
+    await waitFor(`document.querySelector('#today-checks .ring').textContent.includes("1/25")`, 4000, "탭 한 번에 첫 루틴 체크");
     await shot("33-today-routine-320x640");
     await putDoc("day/" + TODAY, { date: TODAY, items: [], updatedAt: new Date().toISOString() }); await ev(`(window.__fakeRemoteDelete("marks/routines"), window.__fakeRemoteDelete("day/${yd}"), true)`);
   }

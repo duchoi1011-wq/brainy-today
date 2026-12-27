@@ -583,6 +583,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-l3.js*/
 /*@include home-stall.js*/
 /*@include home-routine.js*/
+/*@include br-daily.js*/
 /*@include home-brief.js*/
 /*@include home-backlog.js*/
 /*@include home-budget.js*/
@@ -787,6 +788,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
 
 /*@include home-today.js*/
+/*@include home-brday.js*/
 /*@include home-confirm.js*/
 /*@include home-ops-target.js*/
 /*@include home-ops-ask.js*/
@@ -3596,6 +3598,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (/^t3/.test(act) && t3Act(act, t, ev)) return;
     if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
     if (rtAct(act, t, ev)) return;
+    if (brdAct(act)) return;   /* 🗣 큰바위 직접 훈련 기본 줄 (home-brday.js) */
     if (cfAct(act, t, ev)) return;
     if (abilAct(act, t, ev)) return;   /* 🧩 스킬·에이전트 (home-abil-view.js) — 관리 기록만 · 실행 없음 */
     if (opsAct(act, t, ev)) return;
@@ -3842,6 +3845,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.doc("marks/abil").onSnapshot(abilMgSnap, function (e) { S.abMgErr = (e && e.code) || "연결 확인"; fail(e); });
     /* ⭐ 내 바로가기 (home-myapps.js) — 서버에서 한 번 읽은 뒤에만 쓴다(S.myReady) */
     db.doc("marks/myapps").onSnapshot(myOnSnap, function (e) { S.myErr = true; fail(e); });
+    brdListen(db);   /* 🗣 큰바위 직접 훈련 — 요약(읽기만) · 빼기 표시 (home-brday.js) */
     db.doc("marks/routines").onSnapshot(function (s) {
       var d = RTN.norm(s.exists ? s.data() : null), sig = JSON.stringify(d), live = !(s.metadata && s.metadata.fromCache);
       if (live) { S.rtReady = true; S.rtErr = false; }

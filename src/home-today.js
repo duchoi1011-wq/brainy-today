@@ -224,7 +224,7 @@
   function rtTally(m) {
     var list = m ? todayList() : [], day = curDay(TODAY), items = day.items || {}, rows = rtRows(list);
     var due = S.rtReady && m ? RTN.dueList(S.rt, TODAY).filter(function (r) { return !r.rec || rows[r.rec]; }) : [];   /* 기록 루틴인데 그 기록 칸이 아직 없으면(브리핑 전) 안 보임 */
-    if (S.rtReady && m) return { due: due, all: due.length, dn: due.filter(function (r) { return RTN.isDone(r, day.routine, items, day.routineCount, day.routineSlots); }).length };
+    if (S.rtReady && m) { var bt = brdTally(); return { due: due, all: due.length + bt.all, dn: due.filter(function (r) { return RTN.isDone(r, day.routine, items, day.routineCount, day.routineSlots); }).length + bt.dn }; }   /* 🗣 큰바위 직접 훈련 기본 줄도 한 개(home-brday.js) */
     return { due: due, all: list.length, dn: list.filter(function (x) { return items[x.key]; }).length };
   }
   function routineSection(m) {
@@ -237,7 +237,7 @@
     if (!m) return h + '<p class="small muted" role="status">기본 기록 칸을 불러오는 중이에요…</p></section>';
     /* 루틴 목록을 못 읽었으면 기록 칸을 예전처럼 다 보여 준다(체크 · 쓰기는 그대로 되게) */
     if (!S.rtReady) return h + '<p class="small muted" role="status">' + (S.rtErr ? "루틴 목록을 읽지 못했어요 — 인터넷을 확인하고 새로고침해 주세요. 그동안 기록 칸은 아래에서 그대로 써요." : "루틴 목록을 서버에서 읽는 중이에요… 그동안 기록 칸은 아래에서 그대로 써요.") + "</p><div class='checks'>" + checkRows(list, day, w, true) + "</div></section>";
-    h += rtDueHtml(due, rows, day, w);
+    h += rtDueHtml(due, rows, day, w) + brdRow();   /* 🗣 큰바위 직접 훈련 하루 10개 — 기본 줄(home-brday.js) */
     /* 오늘 루틴에 없는 기록 칸(루틴이 아닌 저널 · 식단 같은 것, 오늘 요일이 아닌 · 쉬는 기록 루틴) — 접어서 같은 카드에 */
     var inDue = {}; due.forEach(function (r) { if (r.rec) inDue[r.rec] = 1; });
     var other = list.filter(function (x) { return !inDue[x.key]; });
@@ -265,7 +265,7 @@
       rtDayChips(e.days, "rteday", r.id, ok) + rtWhenFields("rt-ed", e.time, e.when, e.proj, ok, { rec: r.rec, goal: e.goal, unit: e.unit, poseEx: e.poseEx, id: r.id, times: e.times || [], whens: e.whens || [] }) + '<div class="row rt-mb"><button type="button" class="btn primary" data-act="rtedsave" data-id="' + id + '"' + dis + '>저장</button><button type="button" class="btn" data-act="rted" data-id="' + id + '">취소</button></div></div>';
   }
   function rtDueHtml(due, rows, day, w) {
-    if (!due.length) return '<p class="small muted">' + (S.rt.length ? "오늘 요일에 할 루틴은 없어요." : "아직 루틴이 없어요 — 아래 「루틴 관리」에서 반복할 일을 더해 보세요.") + "</p>";
+    if (!due.length) return brdShown() ? "" : '<p class="small muted">' + (S.rt.length ? "오늘 요일에 할 루틴은 없어요." : "아직 루틴이 없어요 — 아래 「루틴 관리」에서 반복할 일을 더해 보세요.") + "</p>";
     var map = day.routine || {}, counts = day.routineCount || {}, slotsMap = day.routineSlots || {};
     return "<div class='checks rt-due'>" + due.map(function (r) {
       var edIn = S.rtEd && S.rtEd.id === r.id && S.rtEd.inline ? rtEditPanel(r, w && S.rtReady && !S.rtBusy && !!S.main) : "";
@@ -300,7 +300,7 @@
   function rtMine(list, w) {
     var h = '<div class="rt-mine" id="rt-mine">', off = S.rt.filter(function (r) { return r.paused; });
     if (S.rtMsg) h += '<p class="dq-msg' + (S.rtMsg.err ? " err" : "") + '" role="' + (S.rtMsg.err ? "alert" : "status") + '">' + esc(S.rtMsg.t) + (S.rtMsg.undo && S.rtUndo ? ' <button type="button" class="btn" data-act="rtundo">되돌리기</button>' : "") + "</p>";
-    return h + foldHtml("rtEdit", "⚙ 루틴 관리 · 더하기 · 고치기 · 지우기" + (off.length ? ' <span class="pill">쉬는 중 ' + off.length + "</span>" : ""), rtManage(list, w), { flat: true, open: !S.rt.length }) + "</div>";   /* 처음(루틴 0개)엔 더하기 칸을 펼쳐 둠 */
+    return h + foldHtml("rtEdit", "⚙ 루틴 관리 · 더하기 · 고치기 · 지우기" + (off.length ? ' <span class="pill">쉬는 중 ' + off.length + "</span>" : ""), rtManage(list, w) + brdManage(), { flat: true, open: !S.rt.length }) + "</div>";   /* 처음(루틴 0개)엔 더하기 칸을 펼쳐 둠 */
   }
   /* 요일 고르기 — 매일 · 평일 · 주말 한 번에, 요일 칩은 켜고 끄기(빈 배열 = 매일, 하루는 꼭 남김) */
   function rtDayChips(cur, act, id, ok) {
