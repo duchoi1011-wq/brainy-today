@@ -988,7 +988,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     woGroups(es).forEach(function (g) {
       if (g.raw != null) { h += '<div class="entry"><span></span><span>' + esc(g.raw) + (es[g.idx[0]].at ? ' <span class="small muted">' + esc(es[g.idx[0]].at) + "</span>" : "") + '</span><span></span><button class="x" data-act="wodel" data-i="' + g.idx[0] + '"' + dis + ' aria-label="이 줄 지우기">✕</button></div>'; return; }
       var gs = woSpan(es, g.idx), naming = ed && ed.name && ed.ex === g.ex;
-      h += '<div class="wo-grp"><div class="wo-gh"><button class="wo-gn" data-act="woname" data-v="' + esc(g.ex) + '"' + dis + ' aria-label="' + esc(g.ex) + ' 이름 고치기">' + esc(g.ex) + ' <span aria-hidden="true">✎</span></button><span class="small muted">' + g.idx.length + "세트" + (gs ? " · " + gs : "") + "</span>" + wpvBtn(g.ex) + "</div>";   /* 🎬 자세·영상 (home-wopose.js) — 지난 날 · 읽기만일 때도 열림 */
+      h += '<div class="wo-grp"><div class="wo-gh"><button class="wo-gn" data-act="woname" data-v="' + esc(g.ex) + '"' + dis + ' aria-label="' + esc(g.ex) + ' 이름 고치기">' + esc(g.ex) + ' <span aria-hidden="true">✎</span></button><span class="small muted">' + g.idx.length + "세트" + (gs ? " · " + gs : "") + "</span></div>" + wpvCard(g.ex, { spot: "done" });   /* 🎬 자세 카드(home-wopose.js) — 썸네일 · 요점 · ▶ · ⧉ 작게 · 자세히. 지난 날 · 읽기만일 때도 */
       if (naming) h += '<div class="two" style="grid-template-columns:1fr auto auto">' + inp("f-wo-ename", "운동 이름", g.ex, "text", w) + '<button class="btn primary" data-act="woren" data-v="' + esc(g.ex) + '"' + dis + '>바꾸기</button><button class="btn" data-act="woeclose"' + dis + ">닫기</button></div>";
       var kgs = woByKg(es, g.idx), showKg = kgs.length > 1 || kgs[0].kg > 0;
       kgs.forEach(function (k) {
@@ -3588,6 +3588,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (hashTab() !== S.tab && TAB_KEYS.indexOf(S.tab) >= 0) { try { history.replaceState(null, "", location.pathname + location.search + (S.tab === "today" ? BRIEF.hashFor(tdCur()) : "#" + S.tab)); lastHash = location.hash; } catch (e) {} }   // 주소가 지금 탭을 따라간다 (#notes/… 처럼 뒤가 붙은 주소는 그대로)
     if (S.tab === "notes" && location.hash !== "#notes/" + nvCur()) { try { history.replaceState(null, "", location.pathname + location.search + "#notes/" + nvCur()); lastHash = location.hash; } catch (e) {} }   /* 기록 탭은 보기까지 주소에 — #notes → #notes/<보기> */
     keepState();
+    WPV.relayout();   /* 🎬 작은 창 — 다시 그린 화면의 세기 단추를 가리면 다른 구석으로(home-wopose.js) */
     lastRenderSig = renderSig();   /* 위 replaceState 로 주소가 바뀐 뒤의 값 */
     if (S.flowJump && S.tab === "wiki") { var fl = document.getElementById("flow"); if (fl) { S.flowJump = false; fl.scrollIntoView({ block: "start" }); } }
     if (S.tab === "wiki") vqScrollCenter();

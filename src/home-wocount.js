@@ -72,6 +72,7 @@
 
   /* ── 운동 자세 ★ 자세 · 목록 ──
      ★ 자세(ps.pref/main · 1~2KB)와 운동 목록(ps.data/main — 크다, 이름 · 부위 · 자세 이름만 뽑아 이 기기 home.psnames 에 하루 한 번)은 「🏋 부위별 운동」 칸이 실제로 보일 때 읽는다(앱 규칙 30).
+     ps.data/main 은 🎬 자세 카드(home-wopose.js WPV.psData)와 같은 한 벌 — 카드가 먼저 받았으면 다시 받지 않는다.
      다 읽으면 결과 칸만 다시 쓴다 — 찾기 칸에 쓰는 중이어도 글자 · 초점이 그대로(2026-12-27 13:13 「글 안써져」). */
   function wcPoseShape(pref, list) {
     var hid = Array.isArray(pref.hidden) ? pref.hidden : [], shown = list ? list.filter(function (e) { return hid.indexOf("e:" + e.n) < 0; }).map(function (e) { return { n: e.n, p: e.p, s: e.s || "", f: e.f.filter(function (f) { return hid.indexOf("f:" + e.n + "|" + f) < 0; }) }; }) : null;
@@ -85,7 +86,7 @@
     if (!window.BRAINY || !window.BRAINY.fetch) { S.wcPose = { st: "err", fav: [], list: [], lst: "err", pref: null }; wcPaintPick(); return; }
     var c = lsGet(WC_PS, null), fresh = !force && c && c.d === TODAY && c.v === 2 && Array.isArray(c.list), wantList = needList || P.lst === "ok";
     P.st = "load"; if (wantList) P.lst = fresh ? "ok" : "load"; wcPaintPick();
-    Promise.all([window.BRAINY.fetch("ps.pref/main"), wantList && !fresh ? window.BRAINY.fetch("ps.data/main") : null]).then(function (a) {
+    Promise.all([window.BRAINY.fetch("ps.pref/main"), wantList && !fresh ? WPV.psData() : null]).then(function (a) {   /* ps.data/main 은 🎬 자세 카드와 한 벌(home-wopose.js psData — 받는 중이면 같이 기다리고 10분 안엔 다시 안 받음) */
       var pref = a[0] || {}, list = !wantList ? null : fresh ? c.list : ((a[1] && Array.isArray(a[1].ex)) ? a[1].ex : []).map(function (e) {
         return { n: String(e.name || ""), p: String(e.part || ""), s: String(e.sub || ""), f: (Array.isArray(e.forms) ? e.forms : []).map(function (f) { return String((f && f["이름"]) || ""); }).filter(Boolean) };
       }).filter(function (e) { return e.n; });
@@ -214,10 +215,10 @@
     return '<li class="wpl-er wc-row' + (cur ? " cur" : "") + '"><div class="wc-rh"><span class="wpl-en"><span class="num">' + (i + 1) + ".</span> " + K + ' <small class="muted" data-wcsub="' + id + '">' + esc(wcRowSub(it)) + "</small></span>" +
       '<span class="wpl-mv"><button class="wo-pm" data-act="wced" data-v="up" data-id="' + id + '"' + (i ? "" : " disabled") + ' aria-label="' + K + ' 앞으로">↑</button><button class="wo-pm" data-act="wced" data-v="down" data-id="' + id + '"' + (i < n - 1 ? "" : " disabled") + ' aria-label="' + K + ' 뒤로">↓</button>' +
       '<button class="wo-pm" data-act="wced" data-v="del" data-id="' + id + '" aria-label="' + K + ' 오늘 목록에서 빼기">✕</button></span></div>' +
-      '<div class="wc-rc">' + wcKgHtml(it) + wcSetsHtml(it, "") + wcPoseBtn(it) + "</div></li>";
+      '<div class="wc-rc">' + wcKgHtml(it) + wcSetsHtml(it, "") + "</div>" + wcPoseCard(it, "list", { sm: true }) + "</li>";
   }
-  /* 🎬 자세·영상 (home-wopose.js) — 세기 줄이 아는 운동 · 자세(it.ex · it.form)를 그대로 넘겨 이름이 비슷한 다른 자세로 가지 않게. 칸을 열고 닫아도 세는 숫자 · 쉬는 시간 · 쓰던 칸 그대로 */
-  function wcPoseBtn(it, o) { return it ? wpvBtn(it.key, Object.assign({ ex: it.ex, form: it.form }, o || {})) : ""; }
+  /* 🎬 자세 카드(home-wopose.js) — 세기 줄이 아는 운동 · 자세(it.ex · it.form)를 그대로 넘겨 이름이 비슷한 다른 자세로 가지 않게. 썸네일 ▶ · ⧉ 작게 · 자세히 — 세는 숫자 · 쉬는 시간 · 쓰던 칸 그대로 */
+  function wcPoseCard(it, spot, o) { return it ? wpvCard(it.key, Object.assign({ ex: it.ex, form: it.form, spot: spot }, o || {})) : ""; }
   function wcIn(k) { return WC.items.some(function (x) { return x.key === k; }); }
   /* ── 🏋 부위별 운동 — 찾기 칸은 한 번만 그리고, 글을 쓰면 아래 #wc-pickbody 만 다시 쓴다(입력 칸은 그대로) ── */
   function wcPickSrc() {   /* 거를 목록 — 운동 목록을 아직 못 읽었으면 ★ 자세만으로(부위 모름) */
@@ -390,13 +391,13 @@
         '<div class="wc-rest' + (left <= 0 ? " over" : "") + '" role="timer" aria-live="off"><small>쉬는 시간</small><b class="num" id="wc-left">' + wcTime(left) + "</b></div>" +
         '<div class="wpl-acts wc-c"><button class="btn" data-act="wcrest" data-v="-15">−15초</button><span class="small muted num">' + WC.rest + '초</span><button class="btn" data-act="wcrest" data-v="15">＋15초</button></div>' +
         '<p class="small">' + (nx ? "다음: <b>" + esc(nx.key) + "</b> " + (WOGO.doneOf(WC, nx.id).length + 1) + "/" + nx.sets + "세트 · " + esc(wcKgTxt(nx.kg)) + " · 0부터 세요" : "모든 세트를 끝냈어요 🎉") + "</p>" +
-        (nx || li ? '<p class="wc-pv">' + wcPoseBtn(nx || li, { cls: "wide" }) + "</p>" : "") +   /* 쉬는 동안 다음 운동 자세 미리 보기 */
+        (nx || li ? '<div class="wc-pv">' + wcPoseCard(nx || li, "rest", { lab: nx ? "다음 운동" : "방금 운동" }) + "</div>" : "") +   /* 쉬는 동안 다음 운동 자세 미리 보기 */
         (nx ? '<button class="wo-b go wc-start" data-act="wcnextset">다음 세트 ▶</button>' : '<div class="wpl-acts"><button class="btn primary" data-act="wcend">■ 끝내기</button>' + (last && WOGO.itemOf(WC, last.id) ? '<button class="btn" data-act="wcmore" data-v="' + esc(last.id) + '">＋ 한 세트 더</button>' : "") + "</div>") +
         '<div class="wpl-acts wc-c">' + undo + (nx ? '<button class="btn" data-act="wcend">■ 끝내기</button>' : "") + "</div>";
     }
     if (!it) return top + '<p class="small muted">셀 운동이 없어요.</p>';
     var d = WOGO.doneOf(WC, it.id).length, pend = r.pend && r.pend.id === it.id ? r.pend : null, hb = wcHabitOf(it);
-    var h = top + stale + '<div class="wc-nh"><h3 class="wc-name">' + esc(it.key) + "</h3>" + wcPoseBtn(it) + "</div>" + '<p class="small"><b>' + (d + 1 > it.sets ? "목표 세트 끝 · " + (d + 1) + "세트째" : "세트 " + (d + 1) + "/" + it.sets) + "</b> · " + esc(wcKgTxt(it.kg)) + (hb ? " · 🔁 " + esc(hb.title) : "") + "</p>" + '<div class="wc-tg">' + wcSetsHtml(it, "목표") + "</div>";
+    var h = top + stale + '<h3 class="wc-name">' + esc(it.key) + "</h3>" + '<p class="small"><b>' + (d + 1 > it.sets ? "목표 세트 끝 · " + (d + 1) + "세트째" : "세트 " + (d + 1) + "/" + it.sets) + "</b> · " + esc(wcKgTxt(it.kg)) + (hb ? " · 🔁 " + esc(hb.title) : "") + "</p>" + wcPoseCard(it, "run", { sm: true }) + '<div class="wc-tg">' + wcSetsHtml(it, "목표") + "</div>";
     if (pend) return h + '<div class="wc-pend" role="alert"><p class="small"><b>저장이 끝났는지 모르는 세트</b> — ' + esc(wcSetTxt(pend.kg, pend.rep)) + '. 다시 저장해도 한 번만 들어가요.</p><div class="wpl-acts"><button class="btn primary" data-act="wcdone"' + dis + '>↻ 다시 저장</button><button class="btn' + (S.wcAsk === "pend" ? " danger" : "") + '" data-act="wcdroppend"' + dis + ">" + (S.wcAsk === "pend" ? "정말 버리기" : "버리기") + "</button></div></div>";
     h += '<button type="button" class="wc-big" data-act="wcinc" aria-label="지금 ' + r.count + '회 — 눌러서 1 더하기"><b class="num" id="wc-n">' + r.count + "</b><small>회</small></button>" +
       '<p class="small muted" id="wc-hint">' + wcHint(it, r.count) + "</p>" +

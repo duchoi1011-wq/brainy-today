@@ -2865,7 +2865,7 @@ await test(47, "🎬 자세·영상 — 기록 · 세기 · 쉬는 중 단추 ·
   const rows = await ev(`[...document.querySelectorAll('#wo-count .wc-row .wpv-b')].map(b => [b.dataset.wpv, b.dataset.wpvex || "", b.dataset.wpvf || "", b.getAttribute('aria-haspopup')].join("|"))`);
   ok(rows.length === 2 && rows[0].startsWith("풀업 · 와이드 그립|") && rows[1].startsWith("나만의 운동|") && rows.every(r => r.endsWith("|dialog")), "세기 줄 단추: " + JSON.stringify(rows));
   if (SHOTS) { await ev(`(document.querySelector('#wo-count .wc-row').scrollIntoView({ block: "center" }), true)`); await sleep(200); await shot("47-btn-rows-390"); }
-  ok((await got()) === 0 && !(await yt()).length && !(await ev(`!!document.getElementById('wpv')`)), "누르기 전에 자세 자료 · iframe · 칸이 생김");
+  ok(!(await yt()).length && !(await ev(`!!document.getElementById('wpv')`)), "누르기 전에 iframe · 칸이 생김");   /* 자료는 카드가 보일 때 한 번(48) */
 
   /* ① 자료가 비었을 때 */
   await click('#wo-count .wc-row .wpv-b[data-wpv="나만의 운동"]');
@@ -2966,8 +2966,8 @@ await test(47, "🎬 자세·영상 — 기록 · 세기 · 쉬는 중 단추 ·
   await woClick('#wo-count [data-act="wcstart"]');
   await waitFor(`document.querySelector('#wo-count .wc-big[data-act="wcinc"]')`, 3000, "큰 숫자");
   for (let k = 0; k < 3; k++) await click('#row-workout #wo-count .wc-big[data-act="wcinc"]');
-  ok(await ev(`!!document.querySelector('#wo-count .wc-nh .wpv-b[data-wpv="풀업 · 와이드 그립"]')`), "세는 중 단추");
-  await click('#wo-count .wc-nh .wpv-b'); await waitFor(SH, 2000, "세는 중 칸");
+  ok(await ev(`!!document.querySelector('#wo-count .wpv-c[data-wpvspot="run"] .wpv-b[data-wpv="풀업 · 와이드 그립"]')`), "세는 중 단추");
+  await click('#wo-count .wpv-c[data-wpvspot="run"] .wpv-b'); await waitFor(SH, 2000, "세는 중 칸");
   const y0 = await ev(`scrollY`);   /* click() 이 단추를 가운데로 굴린 뒤 */
   ok(/와이드 그립/.test(await H()), "세는 중 칸 — 세는 자세: " + await H());
   await esc(); await waitFor(`!${SH}`, 2000);
@@ -3008,21 +3008,218 @@ await test(47, "🎬 자세·영상 — 기록 · 세기 · 쉬는 중 단추 ·
   await click('[data-act="nview"][data-v="cal"]'); await sleep(300);
   await click(`[data-act="calday"][data-v="${YD}"]`); await sleep(300);
   if (!(await ev(`${VIS}(document.querySelector('#row-workout .wo-gh'))`))) await click('#row-workout [data-act="openrow"]');
-  await waitFor(`[...document.querySelectorAll('#row-workout .wo-gh .wpv-b')].filter(${VIS}).length === 3`, 4000, "지난 날 묶음 단추 3 — 보임");
-  const gh = await ev(`[...document.querySelectorAll('#row-workout .wo-gh .wpv-b')].map(b => b.dataset.wpv + ":" + b.disabled + ":" + ${VIS}(b))`);
+  await waitFor(`[...document.querySelectorAll('#row-workout .wo-grp .wpv-c .wpv-b')].filter(${VIS}).length === 3`, 4000, "지난 날 묶음 단추 3 — 보임");
+  const gh = await ev(`[...document.querySelectorAll('#row-workout .wo-grp .wpv-c .wpv-b')].map(b => b.dataset.wpv + ":" + b.disabled + ":" + ${VIS}(b))`);
   ok(JSON.stringify(gh) === JSON.stringify(["풀업:false:true", "런지 · 백 런지:false:true", "내맘대로 운동:false:true"]), "지난 날 단추: " + JSON.stringify(gh));
   if (SHOTS) { const g = await ev(`(() => { const r = document.querySelector('#row-workout .wo-gh').closest('.wo-grp').parentElement.getBoundingClientRect(); return { x: 0, y: r.top + scrollY - 40, width: innerWidth, height: Math.min(r.height + 80, 700), scale: 1 }; })()`);
     const im = await P.send("Page.captureScreenshot", { format: "png", clip: g, captureBeyondViewport: true }); writeFileSync(join(SHOTS, "47-btn-past-390.png"), Buffer.from(im.data, "base64")); }
-  await click('#row-workout .wo-gh .wpv-b[data-wpv="풀업"]'); await waitFor(`${SH} && document.querySelector('#wpv .wpv-slot')`, 3000, "지난 날 풀업");
+  await click('#row-workout .wo-grp .wpv-b[data-wpv="풀업"]'); await waitFor(`${SH} && document.querySelector('#wpv .wpv-slot')`, 3000, "지난 날 풀업");
   ok(/친업/.test(await H()), "운동 이름 → ★ 자세: " + await H());
   await esc(); await waitFor(`!${SH}`, 2000);
-  await click('#row-workout .wo-gh .wpv-b[data-wpv="런지 · 백 런지"]'); await waitFor(`${SH} && /백 런지/.test(document.getElementById('wpv-h').textContent)`, 3000, "운동 · 자세 기록");
+  await click('#row-workout .wo-grp .wpv-b[data-wpv="런지 · 백 런지"]'); await waitFor(`${SH} && /백 런지/.test(document.getElementById('wpv-h').textContent)`, 3000, "운동 · 자세 기록");
   await esc(); await waitFor(`!${SH}`, 2000);
-  await click('#row-workout .wo-gh .wpv-b[data-wpv="내맘대로 운동"]'); await waitFor(`document.getElementById('wpv-q')`, 3000, "모르는 기록 이름 → 찾기");
+  await click('#row-workout .wo-grp .wpv-b[data-wpv="내맘대로 운동"]'); await waitFor(`document.getElementById('wpv-q')`, 3000, "모르는 기록 이름 → 찾기");
   await esc(); await waitFor(`!${SH}`, 2000);
   ok((await got()) === 3, "자세 자료를 받은 뒤 또 받음(빈 자료 · 실패 · 다시 읽기 = 3번, 받은 뒤 10분 안엔 다시 안 받음): " + await got());
   ok(JSON.stringify((await doc(`checks/${YD}`)).notes.workout.log) === JSON.stringify(ylog), "지난 날 기록이 바뀜");
   await click('.tab[data-tab="today"]'); await sleep(200);
+  await size(1280, 900);
+});
+
+/* 48 🎬 자세 카드(2026-12-27 동욱 「운동자세처럼 바로 직관적으로 훈련 설명과 섬넬이로 틀거나 바로 작게도 볼수 있게 해」) — 꾸민 자료만(가짜 서버 · 가짜 영상 id · 그림은 data: SVG).
+   12/20 실자료 모양: 「풀업」 기록 = 턱걸이 자료의 여러 후보(저절로 안 이음) · 카프 레이즈 = 사진 6장 · 장면 5 · 54초 시범.
+   접힌 칸 = 자료 안 받음 → 펼치면 한 번 / 받는 중 한글 조합 · 초점 · 자리 그대로 / 실제 썸네일(판정 장면) · 요점 · ▶ 그 장면 시점 / 후보 고르기 → 이 기기에 기억 /
+   썸네일 ▶ = 카드 자리에서(탭 아래 층) · 굴려도 따라감 · ⧉ 작게 · ↩ 카드로 · 재생기 하나 / 세는 중 ⧉ — 세기 단추 · 탭을 안 가림 · 실제로 세기 / ⠿ 끌기 · 구석 바꾸기 /
+   쉬는 중 카드 ▶ · 타이머 / 아래 칸 사진 누르기 · ⧉ 작게 / 실패 · ↻ · 인터넷 돌아옴 / 320 · 390 / 서버에 안 씀 */
+await test(48, "🎬 자세 카드 — 펼친 뒤에만 자료 · 한글 조합 그대로 · 썸네일 ▶ 그 장면 · 후보 고르기 · 카드 자리 재생 · 작게 · 하나의 재생기 · 세면서 작은 창 · 끌기 · 쉬는 중 · 실패 · 320/390", async () => {
+  const SVG = (c) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="${c}"/></svg>`);
+  const IMG = { "c0.png": SVG("#111"), "c1.png": SVG("#212"), "c2.png": SVG("#323"), "c3.png": SVG("#a34"), "c4.png": SVG("#545"), "c5.png": SVG("#656"), "pw.png": SVG("#3a6"), "pn.png": SVG("#36a"), "pc.png": SVG("#666") };
+  const DATA = { ex: [
+    { name: "카프 레이즈", file: "카프 레이즈", part: "하체", sub: "종아리", srcs: [{ raw: "코치C", vid: "calfraise01", sec: 54, ch: "코치C", title: "카프 레이즈 시범" }],
+      forms: [{ "이름": "카프 레이즈", "시점": "0:05", src: "코치C", "사진": "c0.png", tag: "발끝으로 끝까지 올라가 1초 멈춰요", how: ["무릎은 살짝만 굽혀요"],
+        scenes: [{ lab: "준비", t: "0:05", img: "c1.png" }, { lab: "올라가기", t: "0:12", img: "c2.png" }, { lab: "맨 위", t: "0:20", img: "c3.png", main: true, pt: "뒤꿈치 최대한 높이" }, { lab: "내려가기", t: "0:31", img: "c4.png" }, { lab: "맨 아래", t: "0:40", img: "c5.png" }] }] },
+    { name: "턱걸이", file: "턱걸이", part: "등", forms: [
+      { "이름": "와이드 풀업", "시점": "1:00", vid: "pullwide001", "사진": "pw.png", tag: "넓게 잡고 가슴을 바 쪽으로" },
+      { "이름": "내로우 풀업", "시점": "2:00", vid: "pullnarr001", "사진": "pn.png" },
+      { "이름": "친업", "시점": "3:00", vid: "pullchin001", "사진": "pc.png" }] }
+  ], img: IMG };
+  const WPL = { list: [{ id: "t48", name: "카드 시험", items: [{ ex: "카프 레이즈", sets: 2 }, { ex: "풀업", sets: 1 }], at: "", fav: true }], updatedAt: new Date().toISOString() };
+  const LOG = [{ ex: "카프 레이즈", kg: 0, rep: 20, at: "07:10" }, { ex: "풀업", kg: 0, rep: 8, at: "07:20" }];
+  const put = (p, d) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(d)}), true)`);
+  const got = () => ev(`window.__FAKELOG.filter(x => x[0] === "get" && /^ps\\.data\\//.test(x[1])).length`);
+  const yt = () => ev(`[...document.querySelectorAll('iframe')].filter(f => /youtube/.test(f.src)).map(f => f.src)`);
+  const pm = () => ev(`(() => { const p = document.getElementById('wpvp'); return p && !p.hidden ? p.dataset.mode : ""; })()`);
+  const SH = `(() => { const s = document.getElementById('wpv'); return !!s && !s.hidden; })()`;
+  const CARD = (n, spot = "done") => `#row-workout .wpv-c[data-wpvn="${n}"][data-wpvspot="${spot}"]`;
+  const hit = (a, b) => `(() => { const A = ${a}, B = ${b}; return !!A && !!B && A.left < B.right - 0.5 && B.left < A.right - 0.5 && A.top < B.bottom - 0.5 && B.top < A.bottom - 0.5; })()`;
+  const R = (sel) => `(document.querySelector(${JSON.stringify(sel)}) || { getBoundingClientRect: () => null }).getBoundingClientRect()`;
+  const al = (sel) => `(() => { const p = document.getElementById('wpvp').getBoundingClientRect(), s = document.querySelector(${JSON.stringify(sel)}); if (!s) return false; const r = s.getBoundingClientRect(); return Math.abs(p.top - r.top) < 2 && Math.abs(p.left - r.left) < 2 && Math.abs(p.width - r.width) < 2; })()`;
+
+  await size(390, 844, true); await home("#today/routine");
+  await P.send("Page.resetNavigationHistory").catch(() => {});
+  await put("marks/woplans", WPL); await put("ps.pref/main", { ffav: [], hidden: [] }); await put("ps.data/main", DATA);
+  const d0 = await woDay(); await put(`checks/${TODAY}`, Object.assign({}, d0, { updatedAt: new Date().toISOString(), notes: Object.assign({}, d0.notes || {}, { workout: Object.assign({}, (d0.notes || {}).workout || {}, { sets: "카프 레이즈 20\n풀업 8", log: LOG }) }) }));
+
+  /* ① 운동 칸이 접혀 있으면 카드가 그려져 있어도(안 보임) 자료를 받지 않는다 */
+  await waitFor(`document.querySelectorAll('#row-workout [data-wpvc]').length >= 2`, 5000, "접힌 칸 안 카드");
+  ok(!(await ev(woVis)), "운동 칸이 처음부터 펼쳐짐");
+  await sleep(1200);
+  ok((await got()) === 0 && !(await yt()).length, "접힌 채로 자세 자료를 받음: " + await got());
+
+  /* ② 펼치면 한 번 — 1.5초 늦게 오는 동안 한글 조합(직접 입력 칸) · 초점 · 자리 그대로 */
+  ok(await ev(`(() => { const B = window.BRAINY; if (!B || !B.fetch) return false; const f = B.fetch.bind(B); B.fetch = function (p) { const r = f(p); return p === "ps.data/main" ? new Promise(res => setTimeout(() => res(r), 1500)) : r; }; return true; })()`), "BRAINY.fetch 없음");
+  await click('#row-workout [data-act="openrow"]'); await waitFor(woVis, 4000, "운동 칸 펼침");
+  await woClick('#wo-count [data-act="wctab"][data-v="d"]');
+  await waitFor(`document.getElementById('f-wc-new')`, 3000, "직접 입력 칸");
+  await ev(`(window.__q = document.getElementById('f-wc-new'), window.__q.focus(), window.__q.click(), window.__qy = window.__q.getBoundingClientRect().top, window.__sy = scrollY, true)`);
+  ok(/받는 중/.test(await text(CARD("카프 레이즈"))), "받는 중 카드: " + await text(CARD("카프 레이즈")));
+  const ime = (t) => P.send("Input.imeSetComposition", { text: t, selectionStart: t.length, selectionEnd: t.length });
+  for (const t of ["ㅂ", "베", "벤", "벤ㅊ", "벤치"]) { await ime(t); await sleep(200); }
+  await waitFor(`document.querySelector('${CARD("카프 레이즈")} .wpv-cth img')`, 4000, "조합 중에 카드 채워짐");
+  const kept = await ev(`({ same: document.getElementById('f-wc-new') === window.__q, foc: document.activeElement === window.__q, dy: Math.abs(window.__q.getBoundingClientRect().top - window.__qy), sy: Math.abs(scrollY - window.__sy) })`);
+  ok(kept.same && kept.foc && kept.dy < 2 && kept.sy < 2, "자료가 오는 동안 입력 칸 · 초점 · 자리: " + JSON.stringify(kept));
+  await P.send("Input.insertText", { text: "벤치" }); await sleep(150);
+  ok(await ev(`document.getElementById('f-wc-new') === window.__q && window.__q.value === "벤치" && document.activeElement === window.__q`), "조합 끝 글자: " + await ev(`window.__q.value`));
+  ok((await got()) === 1, "펼친 뒤 한 번만 받음: " + await got());
+  await ev(`(window.__q.value = "", window.__q.dispatchEvent(new Event("input", { bubbles: true })), window.__q.blur(), true)`);
+
+  /* ③ 카프 레이즈 카드 — 실제 썸네일(판정 장면 3/5) · 요점 · ▶ 그 장면 시점 · iframe 아직 없음 */
+  const cc = await ev(`(() => { const c = document.querySelector('${CARD("카프 레이즈")}'); return { img: c.querySelector('.wpv-cth img').getAttribute('src'), pl: c.querySelector('.wpv-cpl').textContent, t: c.textContent, mini: !!c.querySelector('[data-wpvcm]'), more: !!c.querySelector('.wpv-b[data-wpv="카프 레이즈"]') }; })()`);
+  ok(cc.img === IMG["c3.png"] && /0:20/.test(cc.pl) && /장면 3\/5/.test(cc.t) && /발끝으로 끝까지/.test(cc.t) && cc.mini && cc.more, "카프 카드: " + JSON.stringify(cc).slice(0, 300));
+  ok(!(await yt()).length, "누르기 전에 iframe");
+  /* 풀업 — 턱걸이 자료의 후보 둘(와이드 · 내로우), 저절로 잇지 않음 */
+  const pk = await ev(`[...document.querySelectorAll('${CARD("풀업")} [data-wpvcpick]')].map(b => b.dataset.wpvcpick + "|" + b.dataset.wpvcpf + "|" + !!b.querySelector('img'))`);
+  ok(JSON.stringify(pk) === JSON.stringify(["턱걸이|와이드 풀업|true", "턱걸이|내로우 풀업|true"]) && !(await ev(`!!document.querySelector('${CARD("풀업")} [data-wpvslot]')`)), "풀업 후보: " + JSON.stringify(pk));
+  if (SHOTS) { await ev(`(document.querySelector('${CARD("카프 레이즈")}').scrollIntoView({ block: "center" }), true)`); await sleep(300); await shot("48-cards-390"); }
+  await click(`${CARD("풀업")} [data-wpvcpick="턱걸이"][data-wpvcpf="와이드 풀업"]`);
+  await waitFor(`document.querySelector('${CARD("풀업")} [data-wpvcp]')`, 2000, "고른 뒤 카드");
+  ok(JSON.parse(await ev(`localStorage.getItem("home.wpvpick")`))["풀업"] === "턱걸이|와이드 풀업" && /1:00/.test(await text(CARD("풀업"))) && /고른 연결/.test(await text(CARD("풀업"))), "고른 연결 · 시점: " + await text(CARD("풀업")));
+  ok(await ev(`!!document.activeElement && !!document.activeElement.closest('${CARD("풀업")}')`), "고른 뒤 초점이 카드 밖");
+
+  /* ④ 썸네일 ▶ — 카드 자리에서 그 장면(0:20)부터 · 탭 아래 층 · 아래 칸 안 열림 · 굴려도 따라감 */
+  await click(`${CARD("카프 레이즈")} [data-wpvcp]`);
+  await waitFor(`document.querySelector('#wpvp iframe')`, 3000, "▶ 재생기");
+  let srcs = await yt();
+  ok(srcs.length === 1 && /\/embed\/calfraise01\?start=20&autoplay=1/.test(srcs[0]), "카드 ▶ 시점: " + JSON.stringify(srcs));
+  ok((await pm()) === "slot" && !(await ev(SH)) && await ev(`document.querySelector('${CARD("카프 레이즈")}').classList.contains('live') && document.getElementById('wpvp').dataset.where === "home" && +getComputedStyle(document.getElementById('wpvp')).zIndex < +getComputedStyle(document.querySelector('nav.tabs')).zIndex`), "카드 자리 재생: " + await pm());
+  await waitFor(al(`${CARD("카프 레이즈")} .wpv-ct`), 2000, "카드 사진 자리에 겹침");
+  await ev(`window.__ifr = document.querySelector('#wpvp iframe'), true`);
+  await ev(`(scrollBy(0, 120), true)`); await waitFor(al(`${CARD("카프 레이즈")} .wpv-ct`), 2000, "굴린 뒤 따라감");
+  /* 홈이 다시 그려져도(다른 기기 변경) 같은 iframe · 같은 자리 */
+  await put(`checks/${TODAY}`, Object.assign({}, await woDay(), { updatedAt: new Date().toISOString() })); await sleep(600);
+  ok(await ev(`window.__ifr === document.querySelector('#wpvp iframe')`) && (await pm()) === "slot", "다시 그린 뒤 재생기 바뀜");
+  await waitFor(al(`${CARD("카프 레이즈")} .wpv-ct`), 2000, "다시 그린 뒤 자리");
+  /* ⧉ 작은 창 → ↩ 자세(카드가 보이니 카드 자리로) — 같은 iframe */
+  await click('#wpvp [data-wpvto="mini"]'); await sleep(150);
+  ok((await pm()) === "mini" && await ev(`window.__ifr === document.querySelector('#wpvp iframe') && !document.querySelector('${CARD("카프 레이즈")}').classList.contains('live')`), "작은 창 · 같은 영상");
+  ok(!(await ev(hit(R("#wpvp"), R("nav.tabs")))), "작은 창이 아래 탭을 가림");
+  await click('#wpvp [data-wpvto="slot"]'); await sleep(200);
+  ok((await pm()) === "slot" && !(await ev(SH)) && await ev(`window.__ifr === document.querySelector('#wpvp iframe')`), "↩ 자세 → 카드 자리: " + await pm());
+  /* 풀업 카드 ⧉ 작게 — 바로 작은 창 · 재생기는 하나(다른 영상으로 바뀜) */
+  await click(`${CARD("풀업")} [data-wpvcm]`); await sleep(200);
+  srcs = await yt();
+  ok((await pm()) === "mini" && srcs.length === 1 && /\/embed\/pullwide001\?start=60/.test(srcs[0]) && await ev(`document.querySelectorAll('#wpvp').length === 1`), "작게 바로 · 하나: " + JSON.stringify(srcs));
+
+  /* ⑤ 세는 중 — 카드 ⧉ 작게 · 세기 단추 · 세트 완료 · 탭을 가리지 않음 · 실제로 셈 */
+  await woClick('#wo-count [data-act="wctab"][data-v="r"]');
+  await waitFor(`document.querySelector('#row-workout #wo-count [data-act="wcuse"][data-v="r:t48"]')`, 5000, "루틴 줄");
+  await woClick('#wo-count [data-act="wcuse"][data-v="r:t48"]');
+  await waitFor(`document.querySelectorAll('#wo-count .wc-row .wpv-c[data-wpvspot="list"] .wpv-cth').length === 2`, 3000, "세기 목록 카드 2");
+  await woClick('#wo-count [data-act="wcstart"]');
+  await waitFor(`document.querySelector('#wo-count .wc-big[data-act="wcinc"]')`, 3000, "큰 숫자");
+  ok(await ev(`!!document.querySelector('#wo-count .wpv-c[data-wpvspot="run"] [data-wpvcm]')`), "세는 중 카드");
+  for (const [w, h] of [[390, 844], [320, 640], [320, 568]]) {
+    await size(w, h, true); await sleep(250);
+    await ev(`(document.querySelector('#wo-count .wc-big').scrollIntoView({ block: "center" }), true)`); await sleep(150);
+    await ev(`(document.querySelector('#wo-count .wpv-c[data-wpvspot="run"] [data-wpvcm]').click(), true)`); await sleep(250);
+    ok((await pm()) === "mini" && /\/embed\/calfraise01\?start=20/.test((await yt())[0] || ""), w + " 세는 중 작게: " + await pm());
+    const cov = await ev(`({ big: ${hit(R("#wpvp"), R("#wo-count .wc-big"))}, done: ${hit(R("#wpvp"), R("#wo-count #wc-done"))}, pm: ${hit(R("#wpvp"), R("#wo-count .wc-pm"))}, tabs: ${hit(R("#wpvp"), R("nav.tabs"))},
+      inView: (() => { const r = document.getElementById('wpvp').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; })(),
+      tools: [...document.querySelectorAll('#wpvp button')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().height) + "/" + Math.round(b.getBoundingClientRect().right)) })`);
+    if (w === 320) {
+      const hiddenControls = await ev(`[...document.querySelectorAll("#wo-count .wc-tg button, #wo-count .wc-pm button, .anav-line [data-anav-go]")].filter(el=>{const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;return r.width && y>0 && y<document.querySelector("nav.tabs").getBoundingClientRect().top && !el.contains(document.elementFromPoint(x,y))}).map(el=>el.getAttribute("aria-label"))`);
+      ok(!hiddenControls.length, w+"×"+h+" 다른 단추가 가려짐 "+JSON.stringify(hiddenControls));
+    }
+    ok(!cov.big && !cov.done && !cov.pm && !cov.tabs && cov.inView, w + " 작은 창이 세기 · 탭을 가림: " + JSON.stringify(cov));
+    const n0 = +(await text('#wc-n'));
+    const pt = await ev(`(() => { const r = document.querySelector('#wo-count .wc-big').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y); return !!(e && e.closest('.wc-big')); })()`);
+    ok(pt, w + " 세기 단추 가운데가 가려짐");
+    await ev(`(document.querySelector('#wo-count .wc-big').click(), true)`); await sleep(100);
+    ok(+(await text('#wc-n')) === n0 + 1 && (await pm()) === "mini", w + " 작은 창 띄운 채 세기: " + n0 + " → " + await text('#wc-n'));
+    if (SHOTS) await shot("48-count-mini-" + w + "-" + h);
+  }
+  /* ⠿ 끌기 — 놓은 자리를 이 기기에 기억 · 화면 안 · 누르면(키보드) 다른 구석 */
+  const g0 = await ev(`(() => { const r = document.querySelector('#wpvp .wpvp-grip').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+  await ev(`(() => { const g = document.querySelector('#wpvp .wpvp-grip'), p = document.getElementById('wpvp'), o = { pointerId: 7, bubbles: true, button: 0, isPrimary: true };
+    g.dispatchEvent(new PointerEvent("pointerdown", Object.assign({ clientX: ${g0[0]}, clientY: ${g0[1]} }, o)));
+    p.dispatchEvent(new PointerEvent("pointermove", Object.assign({ clientX: ${g0[0]} - 40, clientY: ${g0[1]} - 60 }, o)));
+    p.dispatchEvent(new PointerEvent("pointermove", Object.assign({ clientX: 30, clientY: 150 }, o)));
+    p.dispatchEvent(new PointerEvent("pointerup", Object.assign({ clientX: 30, clientY: 150 }, o))); g.click(); return true; })()`);
+  const dr = await ev(`(() => { const r = document.getElementById('wpvp').getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), in: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5, ls: localStorage.getItem("home.wpvmini") }; })()`);
+  ok(dr.l <= 20 && dr.t < 200 && dr.in && dr.ls && (await pm()) === "mini", "끌어 옮김(끈 뒤 click 은 구석 바꾸기 아님): " + JSON.stringify(dr));
+  await ev(`(document.querySelector('#wpvp .wpvp-grip').focus(), document.querySelector('#wpvp .wpvp-grip').click(), true)`); await sleep(100);
+  const cr = await ev(`(() => { const r = document.getElementById('wpvp').getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), in: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5 }; })()`);
+  ok((cr.l !== dr.l || cr.t !== dr.t) && cr.in, "⠿ 누르기 → 다른 구석: " + JSON.stringify([dr, cr]));
+  await ev(`localStorage.removeItem("home.wpvmini"), true`);
+
+  /* ⑥ 쉬는 중 — 다음 운동 카드 ▶ 는 그 자리에서 · 쉬는 시간 계속 · 기록 1세트 */
+  await size(390, 844, true); await sleep(200);
+  const log0 = (await woLog()).length;
+  await woClick('#wo-count #wc-done');
+  await waitFor(`document.getElementById('wc-left')`, 4000, "쉬는 시간");
+  ok(await ev(`!!document.querySelector('#wo-count .wc-pv .wpv-c[data-wpvspot="rest"] .wpv-cl')`) && /다음 운동/.test(await text('#wo-count .wc-pv')), "쉬는 중 카드: " + await text('#wo-count .wc-pv'));
+  const l0 = await text('#wc-left');
+  await click('#wo-count .wc-pv [data-wpvcp]'); await sleep(250);
+  ok((await pm()) === "slot" && await ev(`document.querySelector('#wo-count .wc-pv .wpv-c').classList.contains('live')`), "쉬는 중 카드 자리 재생: " + await pm());
+  await sleep(2100);
+  ok((await text('#wc-left')) !== l0 && (await woLog()).length === log0 + 1, "쉬는 시간 · 기록: " + l0 + " → " + await text('#wc-left') + " · " + (await woLog()).length);
+  await click('#wpvp [data-wpvpx]');
+  ok(!(await yt()).length && (await pm()) === "", "✕ 멈춤");
+
+  /* ⑦ 아래 칸 — 사진 아무 곳이나 누르면 ▶(그 자리) · ⧉ 작게 바로 */
+  await click(`${CARD("카프 레이즈")} .wpv-b`); await waitFor(`${SH} && document.querySelector('#wpv .wpv-slot.can')`, 3000, "아래 칸");
+  ok(await ev(`document.querySelector('#wpv [data-wpvsc="2"]').getAttribute('aria-pressed') === "true"`), "카드가 보이던 장면(3/5)으로 열림");
+  await ev(`(document.querySelector('#wpv .wpv-slot img').click(), true)`); await sleep(200);
+  ok((await pm()) === "slot" && /\/embed\/calfraise01\?start=20/.test((await yt())[0] || "") && await ev(`document.getElementById('wpvp').dataset.where === "sheet"`), "사진 누르기 → 칸 안 재생: " + await pm());
+  await click('#wpvp [data-wpvpx]');
+  await click('#wpv [data-wpvmini]'); await sleep(200);
+  ok((await pm()) === "mini" && (await yt()).length === 1 && await ev(SH), "칸에서 ⧉ 작게: " + await pm());
+  await click('#wpv [data-wpvx]'); await waitFor(`!${SH}`, 2000);
+  ok((await pm()) === "mini", "칸 닫아도 작은 창");
+  await click('#wpvp [data-wpvpx]');
+
+  /* ⑧ 320 · 390 — 카드 넘침 · 겹침 · 누를 곳 44px (기록 묶음 · 세기 줄 · 세는 중 · 쉬는 중) */
+  for (const w of [320, 390]) {
+    await size(w, 740, true); await sleep(250);
+    const r = await ev(`(() => { const C = [...document.querySelectorAll('#row-workout .wpv-c')].filter(c => c.getClientRects().length);
+      return { n: C.length, over: document.documentElement.scrollWidth - innerWidth,
+        out: C.filter(c => c.getBoundingClientRect().right > innerWidth + 0.5).length,
+        lap: C.filter(c => { const t = c.querySelector('.wpv-ct'), b = c.querySelector('.wpv-cb'); if (!t || !b || c.classList.contains('live')) return false; const x = t.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.right > y.left + 0.5 && x.bottom > y.top + 0.5; }).length,
+        small: C.flatMap(c => [...c.querySelectorAll('button')]).filter(b => b.getClientRects().length).filter(b => b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5).map(b => (b.className || "") + ":" + Math.round(b.getBoundingClientRect().width) + "x" + Math.round(b.getBoundingClientRect().height)),
+        bOut: C.flatMap(c => [...c.querySelectorAll('button')]).filter(b => b.getClientRects().length && b.getBoundingClientRect().right > b.closest('.wpv-c').getBoundingClientRect().right + 0.5 && !b.closest('.wpv-cc')).length }; })()`);
+    ok(r.n >= 3 && r.over <= 0 && !r.out && !r.lap && !r.small.length && !r.bOut, w + "px 카드: " + JSON.stringify(r));
+    if (SHOTS) { await ev(`(document.querySelector('#wo-count .wc-pv .wpv-c').scrollIntoView({ block: "center" }), true)`); await sleep(200); await shot("48-rest-card-" + w); }
+  }
+  await size(390, 844, true);
+
+  /* ⑨ 실패 · ↻ · 인터넷 돌아옴 — 새로 열고(자료 없음) 받기 실패 → 카드에 안내 · 다시 */
+  await home("#today/routine");
+  await put("marks/woplans", WPL); await put("ps.pref/main", { ffav: [], hidden: [] }); await put("ps.data/main", DATA);   /* 저장한 루틴이 있으면 바로 세기 첫 탭 = 내 루틴(부위별 목록을 따로 안 받음) */
+  const d1 = await woDay(); await put(`checks/${TODAY}`, Object.assign({}, d1, { updatedAt: new Date().toISOString(), notes: Object.assign({}, d1.notes || {}, { workout: Object.assign({}, (d1.notes || {}).workout || {}, { sets: "카프 레이즈 20", log: LOG.slice(0, 1) }) }) }));
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ get: "ps.data/" })), true`);
+  await click('#row-workout [data-act="openrow"]'); await waitFor(woVis, 4000, "운동 칸 펼침");
+  await waitFor(`/못 받았어요/.test((document.querySelector('${CARD("카프 레이즈")}') || {}).textContent || "") && document.querySelector('${CARD("카프 레이즈")} [data-wpvcre]')`, 5000, "실패 카드 · ↻");
+  await sleep(800);
+  const g1 = await got();
+  ok(g1 === 1, "실패 뒤 저절로 다시 받음: " + g1);
+  await ev(`localStorage.removeItem("__fail"), window.dispatchEvent(new Event("online")), true`);
+  await waitFor(`document.querySelector('${CARD("카프 레이즈")} .wpv-cth img')`, 4000, "인터넷 돌아오면 다시 받음");
+  ok((await got()) === 2, "다시 받은 횟수: " + await got());
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ get: "ps.data/" })), true`);
+
+  const wl = await ev(`window.__FAKELOG.filter(x => x[0] !== "get" && /^(ps\\.|marks\\/)/.test(x[1])).map(x => x.join(" "))`);
+  ok(!wl.length, "자세 카드가 서버에 씀: " + JSON.stringify(wl));
+  await ev(`localStorage.removeItem("__fail"), true`);
   await size(1280, 900);
 });
 

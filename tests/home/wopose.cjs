@@ -73,10 +73,11 @@ ok(/\/\*@include pose-vid\.js\*\//.test(home) && /\/\*@include pose-vid\.js\*\//
 ok(/\} = PSV;/.test(play) && !/^function playOfForm|^function formRes|^const ytOk/m.test(play), "pose-play.js 는 PSV 를 씀(같은 계산 두 벌 없음)");
 ok(/const fnm = PSV\.fnm/.test(pose) && /const scenesOf = PSV\.scenesOf/.test(pose) && /const howOf = PSV\.howOf/.test(pose), "운동 자세 화면도 같은 이름 · 장면 · 챙길 것");
 ok(/@include home-wopose\.js/.test(home) && /@include home-wopose\.css/.test(home), "홈에 끼움");
-ok(/wpvBtn\(g\.ex\)/.test(home), "기록 묶음(woDone — 지난 날 포함) 단추");
-ok((wc.match(/wcPoseBtn\(/g) || []).length >= 4 && /wcPoseBtn\(it\) \+ "<\/div><\/li>"|wcPoseBtn\(it\) \+ "<\/div><\/li>/.test(wc) || /wcSetsHtml\(it, ""\) \+ wcPoseBtn\(it\)/.test(wc), "세기 목록 줄 단추");
-ok(/wc-nh/.test(wc) && /wcPoseBtn\(nx \|\| li/.test(wc), "세는 중 · 쉬는 중(다음 운동) 단추");
-ok(!/BRAINY\.fetch\("ps\.data\/main"\)/.test(wp.split("function fetchAll")[0]), "누르기 전엔 자세 자료를 안 받음(fetchAll 은 open 에서만)");
+ok(/wpvCard\(g\.ex, \{ spot: "done" \}\)/.test(home), "기록 묶음(woDone — 지난 날 포함) 자세 카드");
+ok(/wcSetsHtml\(it, ""\) \+ "<\/div>" \+ wcPoseCard\(it, "list"/.test(wc), "세기 목록 줄 자세 카드");
+ok(/wcPoseCard\(it, "run"/.test(wc) && /wcPoseCard\(nx \|\| li, "rest"/.test(wc), "세는 중 · 쉬는 중(다음 운동) 자세 카드");
+ok((wp.match(/fetch\("ps\.data\/main"\)/g) || []).length === 1 && /function psData/.test(wp) && /WPV\.psData\(\)/.test(wc) && !/fetch\("ps\.data\/main"\)/.test(wc), "ps.data/main 은 한 곳(psData) — 바로 세기와 같은 한 벌");
+ok(/new IntersectionObserver/.test(wp) && !/ps\.data/.test((src("../build.py").match(/app_js\("home",[^\n]*/) || ["?ps.data"])[0]), "카드가 보일 때만 받기 · 홈 첫 로딩(colls)엔 없음");
 ok(/ytEmbed/.test(wp) && !/<iframe/.test(wp), "iframe 은 ▶ 를 누른 뒤에만 만듦(글로 박지 않음)");
 
 console.log(bad ? `\n${n - bad}/${n} 통과 — ${bad}개 실패` : `✓ 자세·영상 계산 ${n}개 모두 통과`);
