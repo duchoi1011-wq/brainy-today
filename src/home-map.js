@@ -866,7 +866,7 @@
     var bits = (o.st ? '<span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" : "") + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (o.noProj ? "" : '<span class="small muted">' + esc(t.group) + "</span>" + (t.proj && l3D() ? l3Tag(t.proj, "row") : "")) +
       (cc.N ? '<span class="small num tk-cr' + (st !== "done" && cc.left > 0 ? " left" : " muted") + '">기준 ' + cc.n + "/" + cc.N + (st === "done" ? "" : cc.left > 0 ? " · " + cc.left + "개 남음" : " · 다 채움 ✓ 마무리 확인") + (cc.pend ? " · 반영 대기" : "") + "</span>" : "") + (typeof learnTaskPill === "function" ? learnTaskPill(t) : "");   /* 접어도 몇 개 남았는지 · 📒 학습 자료 수 */
     var head = '<div class="tk-hr"><button type="button" class="tk-h" data-act="tkrow" data-k="' + esc(t.key) + '" aria-expanded="' + on + '" aria-controls="' + t.id + '-d"><span class="tk-dot" aria-hidden="true"></span><span class="tk-tx"><b class="tk-t">' + esc(t.title) + "</b>" +
-      (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + dayTkMsg(t);
+      (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + (o.pq && st !== "done" ? pqMini(t) : "") + dayTkMsg(t);
     var body = '<div class="fbody" id="' + t.id + '-d" role="region" aria-label="' + esc(t.title) + ' 자세히"><div class="fin">' + (meta ? '<p class="small muted tk-m">' + esc(meta) + "</p>" : "") + brief + '<div class="tk-ibr">' + ib + myBtn("t", t.key, "", noT(t.title), dayWhere(t)) + "</div>" + myMsgAt(myId("t", t.key)) + (info ? pwInfo(t) : "") + acts + "</div></div>";
     return '<div class="tk tk-c st-' + st + (on ? " open" : "") + '" id="' + t.id + '" data-k="' + esc(t.key) + '">' + head + body + "</div>";
   }
@@ -1210,6 +1210,82 @@
     h += '<p class="small ol-cnt" role="status" aria-live="polite"><b class="num">' + n + "</b>개 보임 · 전체 " + list.length + "개" + (act ? ' <button type="button" class="linkish" data-act="olfclear">거르기 풀기</button>' : "") + "</p>";
     return h + "</aside>";
   }
+  /* ---------- 📌 바로 보기 — 단계별 보기 맨 위 (2026-12-27 동욱 「프로젝트와 미션, 태스크 이것들이 직관적으로 보일 수 있게 프로젝트 칸을 좀 더 지정 … 중요도나 그런 부분들을
+     바로 체크해서 바로 볼 수 있게 … A, B, C, D와 프로젝트 뭐 이런 걸 누르면 그에 맞게 뜰 수 있는 그런 칸도 기존에 있던 대로」).
+     · 중요도 칩 · 프로젝트 칸은 옆 거르기(olSide)와 같은 값(S.olF.pr · S.l3sel)을 바꾼다 — 새 거르기 값을 만들지 않고, 옆 거르기 칸(상태 · 분류 포함)은 그대로.
+     · 프로젝트 칸(L3 모드만 — 정의문 L3 표 한 줄 = 프로젝트): 「전체」 + L3 마다 + 「L3 밖」(걸린 일이 있을 때). 누르면 그 L3 만(다시 누르면 전체).
+       「남은 일」 = 끝 아닌 태스크 중 지금 중요도 · 분류 거르기에 맞는 것(상태 · L3 거르기는 빼고 셈 — 칸마다 같은 셈), 막대 = 그 L3 의 전체 태스크 끝 수(거르기 무관).
+     · 프로젝트를 고르면 그 아래 「미션별 남은 일」 줄 — 미션마다 남은 수 · 끝 수, 누르면 그 미션 칸으로(#work/m/<허브>/<미션> — olAt 이 펴고 그 자리로).
+     · ✎ 중요도 바로 정하기(S.olPq · 이 창에서만): 켜면 단계별 보기 태스크 줄마다 A~D 단추가 줄 아래에 — tkprio · setPrio 한 길(같은 칸 다시 누르면 자동으로).
+       거르는 중에 바꿔 그 줄이 지금 보기에서 빠지면 맨 위에 한 줄 + 되돌리기(S.olPqMsg). ---------- */
+  function olLeft(t, f) { return stLive(t) !== "done" && (f.pr === "all" || (prioOf(t) || "none") === f.pr) && (f.kd === "all" || olKind(t) === f.kd); }   /* 남은 일 — 상태는 「끝 아님」으로만, L3 는 부르는 쪽이 칸마다 */
+  function olPrLabel(f) { return f.pr === "all" ? "" : f.pr === "none" ? "중요도 안 정한 " : f.pr + " "; }
+  function olMisSum(k, list, f) {   /* 고른 L3 의 미션별 남은 일 — 허브 차례 › 미션 차례 › 보관 미션 › 미션 없이 */
+    var hubs = projTree().filter(function (x) { return !x.a && l3SlotG(x.p.name) === k; }).map(function (x) { return x.p.name; });
+    if (k === L3.OUT) groupsOf(list).names.forEach(function (n) { if (!isRealProj(n) && hubs.indexOf(n) < 0) hubs.push(n); });
+    var rows = [];
+    hubs.forEach(function (n) {
+      var all = list.filter(function (t) { return t.group === n; }); if (!all.length) return;
+      var real = isRealProj(n), order = (real ? missionsOf(n).map(function (m) { return m.name; }).concat(archMissionsOf(n).map(function (m) { return ARCH_M + m.name; })) : []).concat([""]), by = {};
+      all.forEach(function (t) { var s = misSlot(t); (by[s] = by[s] || []).push(t); });
+      order.forEach(function (s) {
+        var ts = by[s]; if (!ts || !ts.length) return;
+        var left = ts.filter(function (t) { return olLeft(t, f); }).length, done = ts.filter(function (t) { return stLive(t) === "done"; }).length;
+        if (!left) return;
+        var nm = s === "" ? (real ? "📎 " + NO_MIS : isSoloG(n) ? "📌 " + grpLabel(n) : "🗂 " + n) : s.indexOf(ARCH_M) === 0 ? "🗄 " + s.slice(ARCH_M.length) : "🎯 " + s;
+        rows.push({ href: "#work/m/" + encodeURIComponent(n) + "/" + encodeURIComponent(s === "" ? "__none" : s), nm: nm, hub: real && n !== k ? n : "", left: left, done: done, all: ts.length });
+      });
+    });
+    return rows;
+  }
+  function olQuick(list, f) {
+    var d = l3D(), cur = l3Cur(), pl = olPrLabel(f), w = S.db && !S.readOnly;
+    var cntPr = function (k) { return list.filter(function (t) { return olOk(t, f, "pr") && (k === "all" || (prioOf(t) || "none") === k); }).length; };
+    var h = '<section class="card ol-quick" id="ol-quick" aria-label="바로 보기 — 중요도 · 프로젝트"><div class="ol-qh"><b>📌 바로 보기</b><span class="small muted ol-qhow">누르면 아래 단계별 보기가 그것만 · 다시 누르면 전체</span>' +
+      '<button type="button" class="btn quiet ol-pqt" data-act="olpq" aria-pressed="' + !!S.olPq + '"' + (w ? "" : ' disabled title="읽기 전용 — 연결되면 정할 수 있어요"') + ">✎ 중요도 바로 정하기 · " + (S.olPq ? "켜짐" : "꺼짐") + "</button></div>";
+    h += '<div class="ol-fg ol-qpr"><span class="ol-fl small">중요도</span><div class="chips ol-chips" role="group" aria-label="중요도로 바로 보기">' + OL_PR.map(function (x) {
+      var k = x[0], lbl = k === "all" ? "전체" : k === "none" ? x[1] : '<b class="pq-k pq-' + k + '">' + k + "</b>", n = cntPr(k);
+      return '<button type="button" class="chip" data-act="olf" data-g="pr" data-v="' + k + '" aria-pressed="' + (f.pr === k) + '" aria-label="' + esc((PRIO[k] ? k + " " + PRIO[k] : "중요도 " + (k === "all" ? "전체" : x[1])) + " " + n + "개") + '">' + lbl + ' <span class="num">' + n + "</span></button>";
+    }).join("") + "</div></div>";
+    if (d) {
+      var ks = L3.keys(d), slotOf = function (t) { return l3SlotG(t.group); };
+      var outAll = list.filter(function (t) { return slotOf(t) === L3.OUT; });
+      if (outAll.some(function (t) { return stLive(t) !== "done"; }) || cur === L3.OUT) ks = ks.concat([L3.OUT]);
+      var card = function (k) {
+        var mine = k === "" ? list : list.filter(function (t) { return slotOf(t) === k; }), left = mine.filter(function (t) { return olLeft(t, f); }), fl = flowOf(left);
+        var done = mine.filter(function (t) { return stLive(t) === "done"; }).length, pct = mine.length ? Math.round(done / mine.length * 100) : 0;
+        var inf = k && k !== L3.OUT ? L3.info(d, k) : null, nm = k === "" ? "전체 프로젝트" : k === L3.OUT ? "L3 밖" : k;
+        var nMis = 0; if (k !== "") projTree().forEach(function (x) { if (!x.a && slotOf({ group: x.p.name }) === k) nMis += missionsOf(x.p.name).length; });
+        var nx = fl.now || fl.next, on = cur === k;
+        return '<button type="button" class="ol-pc' + (on ? " on" : "") + (left.length ? "" : " zero") + '" data-act="l3f" data-v="' + esc(k) + '" aria-pressed="' + on + '" aria-label="' + esc(nm + " — " + pl + "남은 일 " + left.length + "개 · 전체 끝 " + done + "/" + mine.length) + '">' +
+          '<span class="ol-pcn">' + (k === "" ? "🗂 " : k === L3.OUT ? "🗂 " : "🧭 ") + esc(nm) + "</span>" +
+          (inf && inf.goal ? '<span class="ol-pcg small muted">' + esc(inf.goal) + "</span>" : k === "" ? '<span class="ol-pcg small muted">모든 L3 프로젝트 · 단독 일</span>' : k === L3.OUT ? '<span class="ol-pcg small muted">L3 가 없는 허브 · 단독 태스크</span>' : "") +
+          '<span class="ol-pcl"><b class="num">' + left.length + '</b> <span class="small">' + esc(pl) + "남은 일</span>" + (nMis ? ' <span class="small muted">· 미션 ' + nMis + "</span>" : "") + "</span>" +
+          (left.length ? '<span class="ol-pcs small muted">' + ["doing", "todo", "hold"].filter(function (s) { return fl[s].length; }).map(function (s) { return ST_HEAD[s].replace(/^\S+\s/, "") + " " + fl[s].length; }).join(" · ") + "</span>" : "") +
+          '<span class="ol-pcb"><span class="meter ol-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span><span class="small muted num">전체 끝 ' + done + "/" + mine.length + "</span></span>" +
+          (nx ? '<span class="ol-pcx small"><b>' + (nx === fl.now ? "▶ 지금" : "→ 다음") + (prioOf(nx) ? " " + prioOf(nx) : "") + "</b> " + esc(noT(nx.title)) + "</span>" : "") + "</button>";
+      };
+      h += '<div class="ol-fg ol-qpj"><span class="ol-fl small">프로젝트</span><div class="ol-pcs-row" role="group" aria-label="프로젝트(L3)로 바로 보기">' + [""].concat(ks).map(card).join("") + "</div></div>";
+      if (cur) {
+        var ms = olMisSum(cur, list, f);
+        h += '<div class="ol-qms"><p class="small ol-qmh"><b>🎯 ' + esc(cur === L3.OUT ? "L3 밖" : cur) + "</b> 미션별 " + esc(pl) + "남은 일 — 누르면 그 미션 칸으로</p>" + (ms.length ? '<div class="ol-qml">' + ms.map(function (m) {
+          return '<a class="ol-qm" href="' + esc(m.href) + '"><span class="ol-qmn">' + esc(m.nm) + (m.hub ? ' <span class="small muted">📁 ' + esc(m.hub) + "</span>" : "") + '</span><span class="small num"><b>' + m.left + "</b> 남음 · 끝 " + m.done + "/" + m.all + "</span></a>";
+        }).join("") + "</div>" : '<p class="small muted">' + esc(pl) + "남은 일이 있는 미션이 없어요" + (f.pr !== "all" || f.kd !== "all" ? " — 위 중요도를 「전체」로 바꾸면 더 보여요" : "") + "</p>") + "</div>";
+      }
+    }
+    var M = S.olPqMsg && S.olPqMsg.sig === olPqSig() ? S.olPqMsg : null;
+    h += (S.olPq ? '<p class="small muted ol-qft">✎ 아래 태스크 줄마다 A~D — 누르면 바로 저장 · 같은 칸을 다시 누르면 자동으로 · 거른 보기는 바로 바뀌어요</p>' : "") +
+      (M ? '<p class="dq-msg ol-pqmsg small" role="status">「' + esc(M.title) + "」 → " + esc(M.to || "자동") + " · 지금 보기(" + esc(M.view) + ")에서 빠졌어요" + (M.undo ? ' <button type="button" class="btn quiet" data-act="olpqundo">되돌리기</button>' : "") + "</p>" : "");
+    return h + "</section>";
+  }
+  function olPqSig() { var f = olF(); return f.pr + "|" + f.st + "|" + f.kd + "|" + l3Cur(); }
+  function pqMini(t) {   /* ✎ 켜졌을 때 줄 아래 A~D — prioBtns 와 같은 값 · 같은 단추 동작(tkprio), 근거 글 · 자동으로 단추 없이 */
+    var p = prioManual(t), a = prioAuto(t), sv = S.prioSaving[t.key], ok = S.prioDone[t.key], w = S.db && !S.readOnly;
+    return '<div class="pq pq-mini" role="group" aria-label="' + esc(noT(t.title)) + ' 중요도 바로 정하기">' + PRIO_KEYS.map(function (k) {
+      var au = !p && a.p === k;
+      return '<button type="button" class="pq-b pq-' + k + (au ? " pq-auto" : "") + '" data-act="tkprio" data-k="' + esc(t.key) + '" data-v="' + k + '" aria-pressed="' + (p === k) + '" aria-label="' + k + " " + PRIO[k] + (p === k ? " (직접 정함 — 다시 누르면 자동으로)" : au ? " (자동)" : "") + '"' + (w ? "" : " disabled") + ">" + k + "</button>";
+    }).join("") + '<span class="pq-st small muted" aria-live="polite">' + (sv ? "저장 중…" : ok ? "저장됨 ✓" : p ? "직접 정함" : a.p ? "자동 " + a.p : "안 정함") + "</span></div>";
+  }
   /* 펴진 칸 맨 위 한 줄 — 자세히 · 📅 오늘에 추가 · ☆ 내 앱에 추가 + 고르기 칸(열렸으면) + 알림 */
   function olActs(sc, o) {
     var key = dpkKey(sc), w = S.db && !S.readOnly, pick = !!(S.dpk && S.dpk.proj === key), M = S.dpkMsg && S.dpkMsg.proj === key ? S.dpkMsg : null, myk = myScope(sc);
@@ -1228,7 +1304,7 @@
     if (OL_NOTE && !OL_NOTE.used && OL_NOTE.k === key) { OL_NOTE.used = true; body = olNoteHtml(OL_NOTE.t) + body; }
     return '<div class="fold ol-n ol-' + o.lv + (o.cls ? " " + o.cls : "") + (on ? " open" : "") + '" id="' + id + '"' + (o.indent ? ' style="margin-left:' + o.indent + 'px"' : "") + '><button type="button" class="fhead" data-act="fold" data-k="' + esc(key) + '" aria-expanded="' + on + '" aria-controls="' + id + '-b"><span class="ft">' + head + '</span><span class="fx">' + (on ? "접기 ▴" : "펼치기 ▾") + '</span></button><div class="fbody" id="' + id + '-b"><div class="fin">' + body + "</div></div></div>";
   }
-  function olTasks(ts) { return '<div class="tklist">' + misOrder(ts).map(function (t) { return taskRow(t, { noProj: true, st: true }); }).join("") + "</div>"; }
+  function olTasks(ts) { return '<div class="tklist">' + misOrder(ts).map(function (t) { return taskRow(t, { noProj: true, st: true, pq: !!S.olPq }); }).join("") + "</div>"; }
   function olPick(f) {   /* 칸 머리 한 줄 — 지금(진행) 없으면 다음. C · D 는 올리지 않는다(지금 · 다음 추천과 같은 셈) */
     var nx = f.now || f.next;
     if (nx) return '<span class="small ol-sub"><b>' + (nx === f.now ? "▶ 지금" : "→ 다음") + (prioOf(nx) ? " " + prioOf(nx) : "") + "</b> " + esc(noT(nx.title)) + "</span>";
@@ -1400,7 +1476,7 @@
     }
     /* 거르기 · 점검은 뒤로(2026-12-20 동욱 「그게 … 항목별로 확인하는 것보다 더 우선」) — 거르기 칸은 줄기 뒤(PC 는 왼쪽 고정 그대로), 거르는 중이면 맨 위에 한 줄 */
     var act = wide || !!l3Cur();
-    var main = (at && at.miss ? '<p class="notice small" role="status">' + esc(at.miss) + "</p>" : "") +
+    var main = olQuick(list, f) + (at && at.miss ? '<p class="notice small" role="status">' + esc(at.miss) + "</p>" : "") +
       (OL_NOTE && !OL_NOTE.used ? olNoteHtml(OL_NOTE.t) : "") +
       foldAllBar('<span class="small muted ol-how">펴면 맨 위에 📅 오늘에 추가 · ☆ 내 앱에 추가</span>') +
       (act ? '<p class="small ol-fnow" role="status">🔎 거르는 중 · <b class="num">' + shown.length + "</b>개 보임 (전체 " + list.length + ') <button type="button" class="linkish" data-act="olfclear">거르기 풀기</button> <button type="button" class="linkish" data-act="olside">거르기 바꾸기 ↓</button></p>' : "");
@@ -1497,7 +1573,20 @@
     return h;
   }
   function mapAct(act, t) {
-    if (act === "tkprio") { setPrio(t.getAttribute("data-k"), t.getAttribute("data-v")); return true; }
+    if (act === "tkprio") {
+      var pk = t.getAttribute("data-k"), pt = tasksAll().filter(function (x) { return x.key === pk; })[0], pb = pt ? prioManual(pt) : "", f0 = olF(), ol = !!t.closest(".ol-tree") && workRoute().v === "outline";
+      setPrio(pk, t.getAttribute("data-v"));
+      /* 단계별 보기에서 중요도로 거르는 중에 바꿔 그 줄이 빠지면 맨 위 한 줄 + 되돌리기(바꾸기 전 직접 값으로 — 없었으면 자동으로) */
+      if (ol && pt && f0.pr !== "all" && (prioOf(pt) || "none") !== f0.pr) { S.olPqMsg = { sig: olPqSig(), key: pk, title: noT(pt.title), to: prioManual(pt), from: pb, undo: true, view: olFDesc(f0, l3Cur()).join(" · ") }; render(); }
+      else if (ol) S.olPqMsg = null;
+      return true;
+    }
+    if (act === "olpq") { S.olPq = !S.olPq; S.olPqMsg = null; render(); return true; }
+    if (act === "olpqundo") {
+      var um = S.olPqMsg; S.olPqMsg = null;
+      if (um) prioWrite(um.key, function (n) { if (um.from) n.p[um.key] = um.from; else delete n.p[um.key]; }, "중요도"); else render();
+      return true;
+    }
     if (act === "tkprioauto") { var ak = t.getAttribute("data-k"); prioWrite(ak, function (n) { delete n.p[ak]; }, "중요도"); return true; }   /* 직접 정한 값을 지우고 자동으로 */
     if (act === "tkholdgo") {   /* 오늘 탭 주소는 그대로(#today) — 확인함만 펼치고 그 자리로 */
       S.thOpen.tdHold = true; render();

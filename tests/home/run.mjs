@@ -27,6 +27,7 @@
    39 단계별 보기 오늘에 추가 — 옆 거르기에 맞는 일만 · 모두 고르기 수 · 숨긴 수 · 거르기 밖도 보기 · 빈 상태 · 폰 390
    40 L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크 한 열(2026-12-20 정정) — L1 카드 · L2 차례 · L2 미정 · 돕는 역할 · 허브 층 없음 · 열린 일 없는 허브 링크 · 태스크 없는 미션 줄 · 「미션 없이」는 미션 수 밖 · 폰 첫 화면에 L3 · 바로 가기가 위 고정 단추에 안 가림 · 거르기 · 멈춘 칸은 뒤 · PC 거르기 왼쪽
    42 운동 루틴 먼저 정하기(고르기 · 차례 · 목표 세트 · 저장 · 고치기 · 지우기 · 되돌리기 · 취소 · 시작 · 다음 운동 · 계획과 실적 따로) + 중량 1kg · 새로고침 · 저장 실패 · 서버 읽기 전 · 폰 390/320
+   43 📌 바로 보기(2026-12-27) — 맨 위 중요도 칩 · 프로젝트(L3) 칸이 옆 거르기와 같은 값 · 수 · 칸 고르면 그 L3 만 · 미션별 남은 일 → 그 미션 칸 · ✎ 중요도 바로 정하기(저장 · 거른 보기에서 빠지면 알림 · 되돌리기 · 끝난 일엔 없음) · 폰 390/320
    41 라이브 검수(2026-12-20) — 목록에 없는 링크 미션: 맥 수(l3.hubs.mc)로 「완료 n개」 · 「보관 기록만 n개」, 확증 없으면 「미확인 n개」(「태스크 없음」은 링크가 아예 없는 미션만) · 보관한 미션(amis · 프로젝트 문서 본문)은 「미션 없이」와 따로 이름과 함께 · 미션 수 밖 · 오늘에 추가 범위 · 허브 자세히도 같은 묶음 · 폰 390 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -2124,13 +2125,14 @@ await test(40, "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크 �
   /* 허브 자세히 — 이 허브가 속한 L3 프로젝트 · 허브라는 말 */
   await home("#work/p/" + encodeURIComponent(P_GA), false);
   ok(await ev(`/이 허브가 속한 L3 프로젝트/.test(document.querySelector('.l3line').textContent) && /🧭 갑목표/.test(document.querySelector('.l3line').textContent) && /이 허브 묻기/.test(document.getElementById('app').textContent)`), "허브 자세히 맥락 줄");
-  /* 폰 390 · 320 — 첫 화면에 L3 프로젝트 머리가 보임(멈춘 칸 · 거르기가 앞을 막지 않음) · 넘침 0 · 44px */
+  /* 폰 390 · 320 — 첫 화면에 L3 프로젝트가 보임(멈춘 칸 · 거르기가 앞을 막지 않음) · 넘침 0 · 44px.
+     2026-12-27 동욱 「A, B, C, D와 프로젝트 … 누르면 그에 맞게 뜰 수 있는 칸」으로 맨 위 📌 바로 보기(프로젝트 칸 = L3)가 생겨, 첫 화면의 L3 는 그 프로젝트 칸이고 줄기의 L3 칸 머리는 한 화면 안쪽 아래(43번이 바로 보기를 잼) */
   for (const w of [390, 320]) {
     await size(w, 844, true); await home("#work", false); await waitFor(`document.querySelector('.ol-l1')`, 5000, "폰 단계별 보기");
-    const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, l3Top: Math.round(document.querySelector('.ol-l3 > .fhead').getBoundingClientRect().top), vh: innerHeight,
+    const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, l3Top: Math.round(document.querySelector('.ol-l3 > .fhead').getBoundingClientRect().top), vh: innerHeight, pcBottom: Math.round(document.querySelector('.ol-pc[data-v="갑목표"]').getBoundingClientRect().bottom),
       stallBelow: !document.getElementById('work-stall') || document.getElementById('work-stall').getBoundingClientRect().top > document.querySelector('.ol-tree').getBoundingClientRect().bottom - 1,
       small: [...document.querySelectorAll('.ol-n > .fhead, .ol-acts .btn, .ol-ilink, .ol-chips .chip')].filter(${VIS}).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.className + ":" + Math.round(b.getBoundingClientRect().height)) })`);
-    ok(pm.over <= 0 && pm.l3Top < pm.vh && pm.stallBelow && !pm.small.length, w + "px 첫 화면 · 넘침 · 44px: " + JSON.stringify(pm));
+    ok(pm.over <= 0 && pm.pcBottom < pm.vh && pm.l3Top < pm.vh * 1.6 && pm.stallBelow && !pm.small.length, w + "px 첫 화면 · 넘침 · 44px: " + JSON.stringify(pm));
     /* 폰 바로 가기(미션 · 빈 미션 · 멈춘 칸) — 위 고정 이동 단추(.anav-line · #hm-top)가 간 칸 머리를 가리지 않음 */
     for (const [hash, sel] of [["#work/m/" + encodeURIComponent(P_GA) + "/" + encodeURIComponent("둘째 미션"), `${olN("ol:m:" + P_GA + ":둘째 미션")}`], ["#work/m/" + encodeURIComponent("미션만 허브") + "/" + encodeURIComponent("빈 미션 둘"), `[...document.querySelectorAll('.ol-mempty')].find(n => /빈 미션 둘/.test(n.textContent))`], ["#work/tree", `document.getElementById('work-stall')`]]) {
       await home(hash, false); await sleep(400);
@@ -2369,6 +2371,67 @@ await test(42, "운동 루틴 먼저 정하기(고르기 · 차례 · 목표 세
   ok(!cached.on.length, "서버에서 읽기 전에 쓰기 단추가 켜짐: " + JSON.stringify(cached));
   await ev(`localStorage.removeItem("__lat"), true`);
   await waitFor(`document.querySelector('#wo-plan [data-act="wpledit"]') && !document.querySelector('#wo-plan [data-act="wpledit"]').disabled`, 8000, "읽은 뒤 켜짐");
+});
+
+await test(43, "📌 바로 보기(2026-12-27) — 맨 위 중요도 칩 · 프로젝트 칸(옆 거르기와 같은 값) · 그 L3 만 · 미션별 남은 일 · ✎ 중요도 바로 정하기 · 되돌리기 · 폰", async () => {
+  await olSetup();
+  const q = await ev(`({ order: document.getElementById('ol-quick').getBoundingClientRect().top < document.querySelector('.ol-tree').getBoundingClientRect().top,
+    cards: [...document.querySelectorAll('.ol-quick .ol-pc')].map(b => b.dataset.v + (b.getAttribute('aria-pressed') === "true" ? "*" : "")),
+    pr: ["all", "A", "B", "C", "D", "none"].map(v => [v, (document.querySelector('.ol-quick [data-g="pr"][data-v="' + v + '"] .num') || {}).textContent, (document.querySelector('.ol-side [data-g="pr"][data-v="' + v + '"] .num') || {}).textContent]) })`);
+  ok(q.order, "바로 보기가 줄기 위에 있지 않음");
+  ok(q.cards.join("|") === ["*", "갑목표", "을목표", "__none"].join("|"), "프로젝트 칸(전체 · L3 차례 · L3 밖): " + q.cards.join("|"));
+  ok(q.pr.every(x => x[1] && x[1] === x[2]), "맨 위 · 옆 중요도 수가 다름: " + JSON.stringify(q.pr));
+  /* 중요도 C — 옆 거르기도 같이 눌림 · 줄기는 C 만 · 칸 수는 「C 남은 일」 */
+  await click('.ol-quick [data-g="pr"][data-v="C"]'); await sleep(250);
+  const c = await ev(`({ side: document.querySelector('.ol-side [data-g="pr"][data-v="C"]').getAttribute('aria-pressed'), rows: [...document.querySelectorAll('.ol-tree .tk-c')].map(r => r.dataset.k + ":" + ((r.querySelector('.tk-bits .pq-k') || {}).textContent || "")),
+    lbl: document.querySelector('.ol-pc[data-v="갑목표"]').getAttribute('aria-label') })`);
+  ok(c.side === "true" && c.rows.length && c.rows.every(x => /:C$/.test(x)) && c.rows.some(x => x.startsWith(KEY_C + ":")), "C 로 거른 줄기: " + JSON.stringify(c));
+  ok(/C 남은 일 1개/.test(c.lbl), "프로젝트 칸 수 이름: " + c.lbl);
+  /* 프로젝트 칸 갑목표 — 그 L3 만 · 옆 L3 칩도 · 미션별 남은 일 → 그 미션 칸 */
+  await click('.ol-pc[data-v="갑목표"]'); await sleep(250);
+  const g = await ev(`({ l3: [...document.querySelectorAll('.ol-l3 > .fhead')].map(b => b.dataset.k), side: document.querySelector('.ol-side [data-act="l3f"][data-v="갑목표"]').getAttribute('aria-pressed'), on: document.querySelector('.ol-pc[data-v="갑목표"]').getAttribute('aria-pressed'),
+    ms: [...document.querySelectorAll('.ol-qms .ol-qm')].map(a => a.textContent.replace(/\\s+/g, " ").trim() + "@" + decodeURIComponent(a.getAttribute('href'))) })`);
+  ok(g.l3.join("|") === "ol:l3:갑목표" && g.side === "true" && g.on === "true", "갑목표만: " + JSON.stringify(g));
+  ok(g.ms.length === 1 && /둘째 미션/.test(g.ms[0]) && /1 남음 · 끝 0\/1/.test(g.ms[0]) && g.ms[0].endsWith("@#work/m/" + P_GA + "/둘째 미션"), "미션별 남은 일: " + JSON.stringify(g.ms));
+  await click('.ol-qms .ol-qm'); await sleep(450);
+  ok(await ev(`location.hash === "#work/m/" + encodeURIComponent(${JSON.stringify(P_GA)}) + "/" + encodeURIComponent("둘째 미션") && ${olN("ol:m:" + P_GA + ":둘째 미션")}.classList.contains('open')`), "미션 줄을 누르면 그 미션 칸으로");
+  await home("#work", false);
+  await click('.ol-pc[data-v="갑목표"]'); await sleep(250);
+  ok(await ev(`document.querySelector('.ol-pc[data-v=""]').getAttribute('aria-pressed') === "true" && document.querySelector('.ol-side [data-act="l3f"][data-v=""]').getAttribute('aria-pressed') === "true" && !document.querySelector('.ol-qms')`), "같은 칸을 다시 누르면 전체로");
+  /* ✎ 중요도 바로 정하기 — 열린 줄마다 A~D(끝난 줄엔 없음) · C 로 거른 채 B 로 바꾸면 그 줄이 빠지고 알림 · 되돌리기 */
+  ok(!(await ev(`document.querySelector('.ol-tree .pq-mini')`)), "끈 채로 줄 단추가 보임");
+  await click('.ol-quick [data-act="olpq"]'); await sleep(250);
+  ok(await ev(`document.querySelector('.ol-quick [data-act="olpq"]').getAttribute('aria-pressed') === "true" && [...document.querySelectorAll('.ol-tree .tk-c')].every(r => !!r.querySelector('.pq-mini') === !r.classList.contains('st-done'))`), "켜면 열린 줄마다 A~D");
+  await click(`.ol-tree .pq-mini [data-k="${KEY_C}"][data-v="B"]`);
+  await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "B"`, 4000, "B 저장");
+  await sleep(200);
+  const m = await ev(`({ gone: ![...document.querySelectorAll('.ol-tree .tk-c')].some(r => r.dataset.k === ${JSON.stringify(KEY_C)}), msg: (document.querySelector('.ol-pqmsg') || {}).textContent || "" })`);
+  ok(m.gone && /광고 세트 만들기/.test(m.msg) && /→ B/.test(m.msg) && /중요도 C/.test(m.msg) && /되돌리기/.test(m.msg), "거른 보기에서 빠짐 알림: " + JSON.stringify(m));
+  await click('.ol-pqmsg [data-act="olpqundo"]');
+  await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "C"`, 4000, "되돌리기 저장");
+  await sleep(200);
+  ok(await ev(`!document.querySelector('.ol-pqmsg') && [...document.querySelectorAll('.ol-tree .tk-c')].some(r => r.dataset.k === ${JSON.stringify(KEY_C)})`), "되돌리면 줄이 다시 보여야 함");
+  /* 거르기 없이 — 바꾸면 그 줄 표시만 바뀌고 알림 없음 · 같은 칸 다시 누르면 자동으로 */
+  await click('.ol-quick [data-g="pr"][data-v="all"]'); await sleep(250);
+  await click(`.ol-tree .pq-mini [data-k="${KEY_C}"][data-v="A"]`);
+  await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_C)}] === "A"`, 4000, "A 저장"); await sleep(200);
+  ok(await ev(`!document.querySelector('.ol-pqmsg') && ([...document.querySelectorAll('.ol-tree .tk-c')].find(r => r.dataset.k === ${JSON.stringify(KEY_C)}).querySelector('.tk-bits .pq-k') || {}).textContent === "A"`), "거르기 없을 때 표시 · 알림");
+  await click(`.ol-tree .pq-mini [data-k="${KEY_C}"][data-v="A"]`);
+  await waitFor(`!(${JSON.stringify(KEY_C)} in window.__fakeDocs()["marks/prio"].data.p)`, 4000, "같은 칸 다시 → 자동");
+  /* 폰 390 · 320 — 넘침 0 · 첫 화면에 프로젝트 칸 · 누르는 것 44px */
+  for (const w of [390, 320]) {
+    await size(w, 844, true); await home("#work", false); await waitFor(`document.querySelector('.ol-quick .ol-pc')`, 5000, "폰 바로 보기");
+    await click('.ol-pc[data-v="갑목표"]'); await sleep(250); await ev(`scrollTo(0, 0), true`); await sleep(100);
+    const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, pc: Math.round(document.querySelector('.ol-pc[data-v="갑목표"]').getBoundingClientRect().bottom), vh: innerHeight,
+      small: [...document.querySelectorAll('.ol-quick .chip, .ol-quick .ol-pc, .ol-quick .ol-qm, .ol-quick .ol-pqt, .ol-tree .pq-mini .pq-b')].filter(${VIS}).filter(b => b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5).map(b => b.className + ":" + Math.round(b.getBoundingClientRect().width) + "x" + Math.round(b.getBoundingClientRect().height)),
+      out: [...document.querySelectorAll('.ol-quick *')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5 && !e.closest('.ol-chips, .ol-pcs-row')).length })`);
+    ok(pm.over <= 0 && pm.pc < pm.vh && !pm.small.length && !pm.out, w + "px 바로 보기: " + JSON.stringify(pm));
+    if (w === 390) await shot("43-quick-390");
+    await click('.ol-pc[data-v="갑목표"]'); await sleep(200);
+  }
+  await size(1280, 900); await home("#work", false); await shot("43-quick-1280");
+  await click('.ol-quick [data-act="olpq"]'); await sleep(150);
+  await ev(`(window.__fakeRemoteSet("snapshot/main", ${JSON.stringify(SEED["snapshot/main"])}), window.__fakeRemoteSet("proj/p1", ${JSON.stringify(SEED["proj/p1"])}), window.__fakeRemoteSet("marks/prio", ${JSON.stringify(SEED["marks/prio"])}), true)`);
 });
 
 P.close(); chrome.close(); server.close();
