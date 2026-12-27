@@ -14,7 +14,9 @@
    · 강조: **굵게** · ==형광펜== (참고서 틀 「줄글과 줄 세우기」).
    · 사진: 본문 줄 ![설명](파일 이름) · ```사진 블록은 opt.media(그 과 · 그 Part 칸들의 결과 폴더 미리보기 — 배열이나 함수)에 실제로 있는 파일만 보이고 누르면 크게(WM.show).
      크게 보기 목록 열쇠는 「tb|<id>|<칸 번호>」 하나 — 다시 그려도 쌓이지 않는다. 만들기 · 고치기 요청에도 그 파일 이름 · 맥락(images)을 실어 맥 AI 가 확인된 파일만 쓴다 (2026-12-18).
-   id = 강의 "course-<강의 id>-<p Part 번호 | ch 차시 | all>" · 광고 "ad-<과 번호>". */
+   · 📘 고른 글 교과서(2026-12-27 · tb-pick.js): 강의 · 광고 · 작업실 밖 모든 앱이 고른 글로 만든 한 장도 이 화면으로 읽고 고친다 — id 「pk-<앱>-…」 · app "pk".
+     프로젝트 작업실 한 장(pw)과 같은 「교과서 한 장」 문구 · 같은 맥 길(도구 없는 AI · 고른 글만)이고, 새로 만들기는 그 앱 「📘 교과서」 창에서.
+   id = 강의 "course-<강의 id>-<p Part 번호 | ch 차시 | all>" · 광고 "ad-<과 번호>" · 작업실 "pw-…" · 고른 글 "pk-<앱>-…". */
 var TB = (function () {
   var db = null, onChange = function () {};
   var PAGE = {}, REQ = {}, EDT = {}, CHAT = {}, ON = {}, INFO = {}, PARSED = {}, OPEN = {}, DRAFT = {}, FOCUSED = "", MEDIA = {}, CUR = null;
@@ -183,7 +185,8 @@ var TB = (function () {
   function shortH(sec) { return sec.code ? sec.h.slice(sec.code.length).replace(/^\.?\s*/, "") : sec.h; }
   function ago(iso) { var t = Date.parse(iso || ""); if (!t) return ""; var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "방금" : m + "분째"; }
   /* 프로젝트 작업실(app pw) 한 장은 교안이 아니라 고른 글로 1~5분 — 문구만 앱별로 (강의 · 광고 문구는 그대로 · 2026-12-24) */
-  function isPw(id) { return (INFO[id] || {}).app === "pw" || /^pw-/.test(String(id)); }
+  function isPw(id) { var a = (INFO[id] || {}).app; return a === "pw" || a === "pk" || /^p[wk]-/.test(String(id)); }   // 고른 글로 만든 한 장(작업실 pw · 모든 앱 pk)
+  function isPk(id) { return (INFO[id] || {}).app === "pk" || /^pk-/.test(String(id)); }
   function when(iso) { var d = new Date(iso || ""); return isNaN(d) ? "" : (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 
   /* ── 상태 칸 — 만드는 중 · 없음(만들기) · 오류 ── */
@@ -200,7 +203,7 @@ var TB = (function () {
     }
     var err = r && r.status === "오류" ? '<p class="tb-err">지난번에 못 만들었어요 — ' + esc(r.msg || "") + "</p>" : "";
     if (p) return err;
-    if (isPw(id)) return '<div class="tb-gen">' + err + '<p class="tb-hint">📘 한 장을 불러오는 중… 새로 만들기는 태스크 작업실 「📘 교과서 한 장」에서 해요.</p></div>';   // 교안 · 5~15분 「참고서 만들기」를 보이지 않는다
+    if (isPw(id)) return '<div class="tb-gen">' + err + '<p class="tb-hint">📘 한 장을 불러오는 중… 새로 만들기는 ' + (isPk(id) ? "이 앱 「📘 교과서」 창" : "태스크 작업실 「📘 교과서 한 장」") + "에서 해요.</p></div>";   // 교안 · 5~15분 「참고서 만들기」를 보이지 않는다
     if (mini) return '<div class="tb-gen tb-mini"><b>📘 이 단원 참고서가 아직 없어요.</b> ' + err + '<button type="button" class="btn primary" data-tbgen="' + esc(id) + '">📘 참고서 만들기</button></div>';
     return '<div class="tb-gen"><div class="tb-gen-h"><b>📘 이 단원 참고서가 아직 없어요</b></div>' + err +
       "<p>누르면 맥의 Claude가 교안 원본을 끝까지 읽고 중고등 참고서처럼 써요.</p>" +
@@ -262,7 +265,7 @@ var TB = (function () {
       ' <span class="tb-min" data-since="' + esc((e.status === "대기" ? e.at : e.started) || "") + '">' + esc(ago((e.status === "대기" ? e.at : e.started) || "")) + "</span></p>" : (e.status === "오류" ? '<p class="tb-err">지난 고침이 멈췄어요 — ' + esc(e.msg || "") + "</p>" : "");
     var hasEdit = (e.turns || []).some(function (t) { return t.who === "brainy" && !/되돌렸|그대로|못 /.test(t.t || ""); });
     return '<details class="tb-chat" data-tbchat="' + esc(id) + '"' + (c.open || busyE || turns.length ? " open" : "") + '><summary><b>✏ 챗으로 고치기</b><span class="tb-hint">말로 시키면 맥의 Claude가 이 ' + (pw ? "장을" : "참고서를") + " 고쳐요 · 1~5분</span></summary>" +
-      (log ? '<div class="tb-tks">' + log + "</div>" : pw ? '<p class="tb-hint">예: 「실제 예를 표로 정리해 줘」 · 「핵심을 더 쉽게」 · 「확인 문제 1개 더」 — 고른 글(재료)에 있는 내용으로만 고쳐요</p>' :
+      (log ? '<div class="tb-tks">' + log + "</div>" : isPk(id) ? '<p class="tb-hint">예: 「핵심을 더 쉬운 말로」 · 「흐름을 그림(흐름도)으로」 · 「실제 예 숫자를 그래프로」 · 「확인 문제 1개 더」 — 고른 글(재료)에 있는 내용 · 숫자로만 고쳐요</p>' : pw ? '<p class="tb-hint">예: 「실제 예를 표로 정리해 줘」 · 「핵심을 더 쉽게」 · 「확인 문제 1개 더」 — 고른 글(재료)에 있는 내용으로만 고쳐요</p>' :
         '<p class="tb-hint">예: 「CH01-02 단축키를 표로 정리해 줘」 · 「파트 요약 해설을 더 쉽게」 · 「확인 문제 2개 더」</p>') + st +
       '<div class="tb-cf"><label class="tb-cs"><span>고칠 곳</span><select class="tb-in" data-tbcs="' + esc(id) + '">' + opts + "</select></label>" +
       '<textarea class="tb-in" data-tbsay="' + esc(id) + '" rows="2" placeholder="어떻게 고칠지 말해 주세요"' + (busyE ? " disabled" : "") + ">" + esc(c.say) + "</textarea>" +
@@ -279,6 +282,7 @@ var TB = (function () {
     var sec = d.secs.filter(function (s) { return (s.code || s.h) === c.scope; })[0], scopeName = undo ? "" : (sec ? (sec.code ? sec.code + " " : "") + plain(shortH(sec)) : isPw(id) ? "이 장 전체" : "단원 전체");
     var now = new Date().toISOString(), turns = (e.turns || []).slice(-29).concat([{ who: "me", t: say, scopeName: scopeName, at: now }]);
     var r = { status: "대기", say: say, scope: undo ? "" : (sec ? (sec.code || sec.h) : ""), scopeName: scopeName, undo: !!undo, app: info.app || "", unit: info.unit || d.title || "", at: now, turns: turns, step: "", n: 0, msg: "", images: imagesOf(id) };
+    if (info.host) r.host = info.host;   // 모든 앱 고른 글 교과서(pk) — 앱은 only {app, host} 로 자기 것만 읽는다
     EDT[id] = r; if (!undo) c.say = ""; repaint();
     db.doc("tb.edit/" + id).set(r).catch(function () { EDT[id] = e; toast("못 보냈어요 — 인터넷 연결을 보고 다시 눌러 주세요."); repaint(); });
   }

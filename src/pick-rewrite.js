@@ -27,7 +27,10 @@
      저장한 바꾼 곳이 없으면 본문이 바뀌어도 아무것도 하지 않는다(성능).
    · 기존 틀 유지 (2026-12-24 동욱 「기존 문서의 형식을 유지하도록」): 바꾼 칸은 끼우는 자리의 틀에 맞는 태그(표 줄 tr · 목록 항목 li · 그 밖 div)로 만들고, 용어 풀이(dl.ln-gl) 한 줄 · 표 한 줄을 통째로 바꾸면
      같은 줄 모양(왼쪽 원래 용어 칸 · 오른쪽 바꾼 설명 + 단추)으로, 여러 줄 · 일부 칸이면 그 틀 안에서 한 줄 전체 폭으로 그린다. 저장된 옛 바꾼 곳도 그릴 때 본문 모양을 보고 정하므로 자동이다.
-   · 내용(설명 · 표 · 그림)은 코드에 넣지 않는다 — 고른 글과 AI 답에서만 나온다. */
+   · 📈 그래프로 (2026-12-27 동욱 「쉬운 말로 그림, 그래프로 … 내 모든 앱들에서」): 고른 글에 숫자가 2개 이상일 때만 만든다. AI 는 숫자 표(labels · series)만 내고
+     그래프 모양은 이 코드가 그린다(SVG 를 AI 가 쓰지 않는다). 모든 값은 고른 원문(orig)에 그대로 적힌 숫자여야 한다 — 하나라도 없으면 넣지 않고 「원문에 없는 숫자」로 알린다
+     (계산 · 합계 · 반올림 · 단위 바꾸기 · 추정 금지). 직접 고치기에서 넣는 값도 같은 검사를 한다. 아래에 값 표와 원문 근거 구절을 접어 둔다.
+   · 내용(설명 · 표 · 그림 · 그래프 값)은 코드에 넣지 않는다 — 고른 글과 AI 답에서만 나온다. */
 var PX = window.PX && window.PX.apply ? window.PX : (function () {
   var APP = (window.BRAINY_APP || {}).key || "", OPT = (window.BRAINY_APP || {}).px || {}, POS_ON = !!OPT.pos;
   if (!window.LN || !LN.addPick || !window.claude) return {};
@@ -37,7 +40,8 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
   var KIND = {
     easy: { label: "✨ 쉬운 말로", name: "쉬운 말", doing: "쉬운 말로 바꾸는 중", chips: ["처음 듣는 사람도 알게", "예시 하나 더", "더 짧게", "비유로"] },
     table: { label: "📊 표로", name: "표", doing: "표로 정리하는 중", chips: ["비교표로", "순서표로", "숫자만 모아서", "장단점으로"] },
-    visual: { label: "🖼 그림으로", name: "그림", doing: "그림을 그리는 중", chips: ["흐름이 보이게", "비유 그림으로", "구조가 보이게", "순서대로 움직이게"] }
+    visual: { label: "🖼 그림으로", name: "그림", doing: "그림을 그리는 중", chips: ["흐름이 보이게", "비유 그림으로", "구조가 보이게", "순서대로 움직이게"] },
+    chart: { label: "📈 그래프로", name: "그래프", doing: "그래프로 그리는 중", chips: ["막대로 비교", "시간 흐름은 선으로", "큰 순서대로", "한 단위만"] }
   };
   claude.use("db").then(function (d) { if (!d) return; db = d; listen(); }, function () {});
   Object.keys(KIND).forEach(function (k) { LN.addPick({ key: "px-" + k, label: KIND[k].label, title: "고른 부분을 " + KIND[k].name + "(으)로 바꿔 이 자리에 보여 줘요", run: function (p) { askDlg(k, p); } }); });
@@ -297,10 +301,63 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
       (o.caption ? "<figcaption>" + inl(o.caption) + "</figcaption>" : "") + "</figure>" +
       (o.steps && o.steps.length ? '<ol class="px-steps">' + o.steps.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ol>" : "");
   }
+  /* ── 📈 그래프 — 값은 AI 답(원문 숫자 검사를 거친 것), 모양은 여기서 그린다. 글자 색은 앱 색(--g-fg)을 따른다 ── */
+  var CH_COL = ["#2E5A4C", "#2F66D0", "#C27A00", "#B4461F"];
+  function fmtN(v) { return v == null ? "" : Number(v).toLocaleString("ko-KR", { maximumFractionDigits: 4 }); }
+  function cut(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  function chartSvg(o) {
+    var L = o.labels, S = o.series, all = [];
+    S.forEach(function (x) { x.values.forEach(function (v) { if (v != null) all.push(v); }); });
+    var lo = Math.min(0, Math.min.apply(null, all)), hi = Math.max(0, Math.max.apply(null, all)); if (hi === lo) hi = lo + 1;
+    var W = 640, t = '<svg class="px-ch" xmlns="' + NS + '" role="img" aria-hidden="true" ';
+    if (o.type === "line") {
+      var H = 300, l = 56, r = 20, top = 20, bot = 56, pw = W - l - r, ph = H - top - bot;
+      var X = function (i) { return l + (L.length < 2 ? pw / 2 : pw * i / (L.length - 1)); }, Y = function (v) { return top + ph * (hi - v) / (hi - lo); };
+      t += 'viewBox="0 0 ' + W + " " + H + '">' + '<line class="px-ch-ax" x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>';
+      L.forEach(function (lb, i) { t += '<text class="px-ch-lb" x="' + X(i) + '" y="' + (H - bot + 22) + '" text-anchor="middle">' + esc(cut(lb, 8)) + "</text>"; });
+      S.forEach(function (x, k) {
+        var c = CH_COL[k % CH_COL.length], seg = [];
+        x.values.forEach(function (v, i) { if (v == null) { if (seg.length) { t += poly(seg, c); seg = []; } return; } seg.push([X(i), Y(v)]); });
+        if (seg.length) t += poly(seg, c);
+        x.values.forEach(function (v, i) { if (v == null) return; t += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="5" fill="' + c + '"/>' + (S.length === 1 ? '<text class="px-ch-v" x="' + X(i) + '" y="' + (Y(v) - 10) + '" text-anchor="middle">' + esc(fmtN(v)) + "</text>" : ""); });
+      });
+      return t + "</svg>";
+    }
+    var lw = 150, rw = 90, row = 22 * S.length + 16, H2 = row * L.length + 12, bw = W - lw - rw, x0 = lw + bw * (0 - lo) / (hi - lo);
+    t += 'viewBox="0 0 ' + W + " " + H2 + '">';
+    L.forEach(function (lb, i) {
+      var y = 6 + row * i;
+      t += '<text class="px-ch-lb" x="' + (lw - 10) + '" y="' + (y + 8 + (22 * S.length - 6) / 2 + 5) + '" text-anchor="end">' + esc(cut(lb, 11)) + "</text>";
+      S.forEach(function (x, k) {
+        var v = x.values[i]; if (v == null) return;
+        var a = lw + bw * (Math.min(v, 0) - lo) / (hi - lo), b = lw + bw * (Math.max(v, 0) - lo) / (hi - lo), yy = y + 8 + 22 * k;
+        t += '<rect x="' + a + '" y="' + yy + '" width="' + Math.max(2, b - a) + '" height="16" rx="3" fill="' + CH_COL[k % CH_COL.length] + '"/>' +
+          '<text class="px-ch-v" x="' + (b + 6) + '" y="' + (yy + 13) + '">' + esc(fmtN(v)) + "</text>";
+      });
+    });
+    return t + '<line class="px-ch-ax" x1="' + x0 + '" x2="' + x0 + '" y1="4" y2="' + (H2 - 4) + '"/></svg>';
+  }
+  function poly(seg, c) { return '<polyline fill="none" stroke="' + c + '" stroke-width="3" stroke-linejoin="round" points="' + seg.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + '"/>'; }
+  function chartTable(o) {
+    return '<div class="px-tw"><table class="px-t"><thead><tr><th>항목</th>' + o.series.map(function (x) { return "<th>" + esc(x.name || "값") + (o.unit ? " (" + esc(o.unit) + ")" : "") + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      o.labels.map(function (lb, i) { return "<tr><td>" + esc(lb) + "</td>" + o.series.map(function (x) { var v = x.values[i]; return "<td>" + (v == null ? "—" : esc(fmtN(v))) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+  }
+  function chart(o) {
+    if (!o || !o.labels || !o.series) return '<p class="px-err">그래프 값을 읽지 못했어요 — 「✏ 고치기」에서 다시 만들어 주세요.</p>';
+    var desc = (o.title || "그래프") + " — " + o.labels.map(function (lb, i) { return lb + " " + o.series.map(function (x) { return fmtN(x.values[i]); }).filter(Boolean).join("/"); }).join(", ") + (o.unit ? " (" + o.unit + ")" : "");
+    return (o.title ? '<p class="px-tt"><b>' + esc(o.title) + "</b>" + (o.unit ? ' <small class="px-unit">단위: ' + esc(o.unit) + "</small>" : "") + "</p>" : "") +
+      '<figure class="px-fig px-chf" role="img" aria-label="' + esc(desc) + '">' + chartSvg(o) +
+      (o.series.length > 1 ? '<figcaption class="px-leg">' + o.series.map(function (x, k) { return '<span><i style="background:' + CH_COL[k % CH_COL.length] + '"></i>' + esc(x.name || "값 " + (k + 1)) + "</span>"; }).join("") + "</figcaption>" : "") + "</figure>" +
+      (o.note ? '<p class="px-note">' + inl(o.note) + "</p>" : "") +
+      '<details class="px-chd"><summary>값 표 · 원문 근거 보기</summary>' + chartTable(o) +
+      (o.src && o.src.length ? '<ul class="px-chsrc">' + o.src.map(function (x) { return "<li>「" + esc(x) + "」</li>"; }).join("") + "</ul>" : "") +
+      '<p class="px-note">모든 값은 고른 원문에 그대로 적힌 숫자예요(계산 · 추정한 값 없음).</p></details>';
+  }
   function body(e) {
     var o = e.out || {};
     if (e.kind === "table") return table(o);
     if (e.kind === "visual") return visual(e);
+    if (e.kind === "chart") return chart(o);
     return md(o.text);
   }
   function paint(blk, e) {
@@ -366,8 +423,31 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
 
   /* ── 답 정리 ── */
   function str(v, n) { return typeof v === "string" ? v.trim().slice(0, n || 4000) : ""; }
-  function clean(kind, r) {
+  /* 글 속 숫자들 — 「1,200」 → 1200 · 「2.2%」 → 2.2 · 「-3」 → -3 (그래프 값 검사 · 숫자 2개 이상인지) */
+  function numsOf(s) { return (String(s || "").match(/[-−]?\d[\d,]*(?:\.\d+)?/g) || []).map(function (x) { return Number(x.replace(/,/g, "").replace("−", "-")); }).filter(isFinite); }
+  function numOf(v) { if (typeof v === "number") return isFinite(v) ? v : NaN; var m = String(v == null ? "" : v).trim().replace(/,/g, "").replace("−", "-"); return /^-?\d+(\.\d+)?$/.test(m) ? Number(m) : NaN; }
+  function cleanChart(r, orig) {
+    var labels = (Array.isArray(r.labels) ? r.labels : []).map(function (x) { return str(String(x == null ? "" : x), 40); }).slice(0, 12);
+    if (labels.length < 1 || labels.some(function (x) { return !x; })) return null;
+    var bad = [], n = 0, ok = {};
+    numsOf(orig).forEach(function (v) { ok[v] = 1; });
+    var series = (Array.isArray(r.series) ? r.series : []).filter(function (x) { return x && typeof x === "object" && Array.isArray(x.values); }).slice(0, 4).map(function (x) {
+      var vals = x.values.slice(0, labels.length).map(function (v) {
+        if (v == null || v === "") return null;
+        var q = numOf(v); if (!isFinite(q)) { bad.push(String(v).slice(0, 20)); return null; }
+        if (!ok[q]) bad.push(fmtN(q)); n++; return q;
+      });
+      while (vals.length < labels.length) vals.push(null);
+      return { name: str(String(x.name == null ? "" : x.name), 40), values: vals };
+    });
+    if (bad.length) return { _bad: bad.filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 5) };
+    if (!series.length || n < 2) return null;
+    var src = (Array.isArray(r.src) ? r.src : []).map(function (x) { return str(String(x == null ? "" : x), 160); }).filter(function (x) { return x && nows(orig).indexOf(nows(x)) >= 0; }).slice(0, 8);
+    return { title: str(r.title, 120), type: r.type === "line" ? "line" : "bar", unit: str(r.unit, 20), labels: labels, series: series, note: str(r.note, 400), src: src };
+  }
+  function clean(kind, r, e) {
     if (!r || typeof r !== "object") return null;
+    if (kind === "chart") return cleanChart(r, (e && e.orig) || "");
     if (kind === "table") {
       var head = (Array.isArray(r.head) ? r.head : []).map(function (c) { return str(String(c == null ? "" : c), 200); }).slice(0, 6);
       if (head.length < 2) return null;
@@ -392,7 +472,10 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
     visual: '형식 {"title":"그림 제목","svg":"<svg …>…</svg>","caption":"그림이 보여 주는 것 한두 문장","steps":["그림을 읽는 순서 한 줄씩 2~6개"]}. ' +
       'svg 규칙: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"> 하나. 맨 뒤에 흰 바탕 <rect width="640" height="360" rx="16" fill="#FFFFFF"/>. ' +
       '글자는 font-family="sans-serif", 16 이상, 색 #1F2937, 라벨 3~8개를 짧게. 색은 #2E5A4C #2F66D0 #C27A00 #B4461F #6B7280 과 옅은 바탕 #EEF2EE 정도. ' +
-      'script · foreignObject · image · a · 바깥 주소 · href(#안쪽 제외) · on 속성은 쓰지 않는다. 그림 자체가 설명이 되게 — 개념을 실제로 움직이는 사물이나 흐름(깔때기 · 저울 · 계단 · 파이프 · 시계 같은 것)으로 그리고, 상자와 화살표만 늘어놓지 않는다. 40KB 이하.'
+      'script · foreignObject · image · a · 바깥 주소 · href(#안쪽 제외) · on 속성은 쓰지 않는다. 그림 자체가 설명이 되게 — 개념을 실제로 움직이는 사물이나 흐름(깔때기 · 저울 · 계단 · 파이프 · 시계 같은 것)으로 그리고, 상자와 화살표만 늘어놓지 않는다. 40KB 이하.',
+    chart: '형식 {"title":"그래프 제목","type":"bar 또는 line","unit":"값의 단위(원 · % · 명 …) 또는 빈 문자열","labels":["항목",…],"series":[{"name":"계열 이름","values":[숫자 또는 null,…]}],"note":"그래프를 읽는 법 한 줄","src":["그 값이 적힌 원문 구절 그대로",…]}. ' +
+      'values 의 숫자는 selected 에 적힌 숫자를 그대로 옮긴다 — 계산 · 합계 · 평균 · 비율 · 반올림 · 단위 바꾸기 · 추정을 하지 않는다(「1.2만 원」 → 1.2 와 unit "만 원"). 쉼표 없는 숫자로. selected 에 없는 칸은 null. ' +
+      '같은 단위의 값만 한 그래프에 넣는다. 날짜 · 주 · 달처럼 순서가 있는 흐름이면 line, 항목끼리 비교면 bar. labels 2~12개(짧은 이름), series 1~4개, 각 values 길이는 labels 와 같다. around 의 숫자는 쓰지 않는다.'
   };
   var MOTION = { on: " 움직임: <style> 안 CSS @keyframes 로만, transform 과 opacity 만, 4~8초 반복, ease-in-out. 모든 애니메이션 규칙은 @media (prefers-reduced-motion: no-preference) { … } 안에 둔다. 움직임은 개념의 흐름 · 순서 · 변화를 보여 줄 때만(꾸밈 금지). animate 태그(SMIL)는 쓰지 않는다. 멈춘 첫 장면만 봐도 이해되게.", off: " 움직임 없는 정지 그림." };
   function prompt(e, say, prev) {
@@ -456,8 +539,9 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
   function done(id, r, keep, ctrl) {
     if (!live(id, ctrl)) return;
     var e = ED[id]; delete RUN[id];
-    var out = clean(e.kind, r);
-    if (!out) { RUN[id] = ctrl; return fail(id, new Error(e.kind === "visual" ? "그림 답을 읽지 못했어요" : "답을 읽지 못했어요"), keep, ctrl); }
+    var out = clean(e.kind, r, e);
+    if (out && out._bad) { RUN[id] = ctrl; return fail(id, new Error("고른 원문에 없는 숫자(" + out._bad.join(" · ") + ")가 들어 있어 그래프를 넣지 않았어요"), keep, ctrl); }
+    if (!out) { RUN[id] = ctrl; return fail(id, new Error(e.kind === "visual" ? "그림 답을 읽지 못했어요" : e.kind === "chart" ? "그래프 값을 읽지 못했어요(숫자 2개 이상 필요)" : "답을 읽지 못했어요"), keep, ctrl); }
     put(id, { status: "초안", out: out, ai: "", err: "", undo: null }).then(function (ok) { if (ok) toast(KIND[e.kind].name + "로 바꿨어요 — 마음에 들면 「저장」을 눌러 주세요."); });
   }
   function fail(id, x, keep, ctrl) {
@@ -504,6 +588,7 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
     if (!a) { toast("바꿀 글을 조금 더 길게 골라 주세요."); return; }
     if (a.over) { toast("이미 바꾼 곳과 겹쳐요 — 그 칸에서 고치거나 지운 뒤 다시 골라 주세요."); return; }   // 실제 글자 자리가 겹칠 때만 (다른 자리의 같은 낱말은 괜찮다)
     var pk = a.k; if (!pk) { toast("화면을 아직 불러오는 중이에요 — 잠시 뒤 다시 골라 주세요."); return; }
+    if (kind === "chart" && numsOf(p.txt).length < 2) { toast("고른 글에 숫자가 2개 이상 있어야 그래프를 그려요 — 없는 숫자는 만들지 않아요. 「📊 표로」나 「🖼 그림으로」를 써 보세요."); return; }
     var K = KIND[kind], seed = { kind: kind, pk: pk, byPage: pk === page(), orig: String(p.txt || "").slice(0, MAX_ORIG), where: p.title || "", around: aroundOf(r), a: a };
     try { window.getSelection().removeAllRanges(); } catch (x) {}
     var w = dlg('<form method="dialog" class="px-in"><header><b>' + esc(K.label) + ' 바꿔 보기</b><button type="button" class="btn" data-pxx>닫기</button></header>' +
@@ -529,6 +614,7 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
       GONE[id] = 1; delete ED[id]; restoreLocal(id, null); apply(); toast("저장하지 못했어요 — 원문으로 되돌렸어요. 인터넷 연결을 보고 다시 골라 주세요.");
     });
   }
+  function chartGrid(o) { return [["항목"].concat((o.series || []).map(function (x) { return x.name || "값"; }))].concat((o.labels || []).map(function (lb, i) { return [lb].concat((o.series || []).map(function (x) { var v = x.values[i]; return v == null ? "-" : String(v); })); })).map(function (r) { return r.join(" | "); }).join("\n"); }
   function rowsText(o) { return [o.head || []].concat(o.rows || []).map(function (r) { return r.join(" | "); }).join("\n"); }
   function editDlg(id) {
     var e = ED[id]; if (!e) return;
@@ -541,6 +627,11 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
         '<label><span>그림 설명</span><textarea class="px-field" data-pxf="caption" rows="2">' + esc(o.caption || "") + "</textarea></label>" +
         '<label><span>읽는 순서 — 한 줄에 하나</span><textarea class="px-field" data-pxf="steps" rows="4">' + esc((o.steps || []).join("\n")) + "</textarea></label>" +
         '<details><summary>그림 코드(SVG) 직접 고치기</summary><textarea class="px-field px-mono" data-pxf="svg" rows="8">' + esc(o.svg || "") + "</textarea></details>";
+      else if (e.kind === "chart") f = '<label><span>그래프 제목</span><input class="px-field" data-pxf="title" value="' + esc(o.title || "") + '"></label>' +
+        '<label><span>모양</span><select class="px-field" data-pxf="type"><option value="bar"' + (o.type === "line" ? "" : " selected") + '>막대 — 항목끼리 비교</option><option value="line"' + (o.type === "line" ? " selected" : "") + ">선 — 시간에 따른 흐름</option></select></label>" +
+        '<label><span>단위</span><input class="px-field" data-pxf="unit" value="' + esc(o.unit || "") + '"></label>' +
+        '<label><span>값 — 첫 줄 「항목 | 계열 이름 …」, 다음 줄부터 「항목 | 숫자 …」 (고른 원문에 있는 숫자만 · 빈칸은 -)</span><textarea class="px-field px-mono" data-pxf="grid" rows="7">' + esc(chartGrid(o)) + "</textarea></label>" +
+        '<label><span>그래프 아래 한 줄</span><input class="px-field" data-pxf="note" value="' + esc(o.note || "") + '"></label>';
       else f = '<label><span>바꾼 글</span><textarea class="px-field" data-pxf="text" rows="8">' + esc(o.text || "") + "</textarea></label>";
     }
     var w = dlg('<form method="dialog" class="px-in"><header><b>✏ ' + esc(K.name) + ' 고치기</b><button type="button" class="btn" data-pxx>닫기</button></header>' +
@@ -559,6 +650,12 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
       var L = v("grid").split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) { return l.split("|").map(function (c) { return c.trim(); }); });
       out = clean("table", { title: v("title"), head: L[0], rows: L.slice(1), note: v("note") });
       if (!out) { toast("표는 머리 줄(칸 2개 이상)과 행 한 줄 이상이 있어야 해요."); return; }
+    } else if (e.kind === "chart") {
+      var G = v("grid").split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) { return l.split("|").map(function (c) { return c.trim(); }); }), hd = G[0] || [];
+      out = clean("chart", { title: v("title"), type: v("type"), unit: v("unit"), note: v("note"), src: (e.out || {}).src, labels: G.slice(1).map(function (r) { return r[0]; }),
+        series: hd.slice(1).map(function (nm, k) { return { name: nm, values: G.slice(1).map(function (r) { var c = r[k + 1]; return c == null || c === "" || c === "-" ? null : c; }) }; }) }, e);
+      if (out && out._bad) { toast("고른 원문에 없는 숫자예요: " + out._bad.join(" · ") + " — 원문에 적힌 숫자만 넣을 수 있어요."); return; }
+      if (!out) { toast("그래프는 항목 줄과 숫자 2개 이상이 있어야 해요(첫 줄은 「항목 | 계열 이름」)."); return; }
     } else if (e.kind === "visual") {
       out = clean("visual", { title: v("title"), caption: v("caption"), steps: v("steps").split("\n"), svg: v("svg") });
       if (!out) { toast("그림 코드(SVG)를 읽지 못했어요 — 코드를 되돌리거나 AI에게 다시 만들어 달라고 해 주세요."); return; }

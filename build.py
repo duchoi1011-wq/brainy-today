@@ -43,6 +43,15 @@ LN_JS = (root / "src/learn-note.js").read_text(encoding="utf-8")
 LN_CSS = (root / "src/learn-note.css").read_text(encoding="utf-8")
 PX_JS = (root / "src/pick-rewrite.js").read_text(encoding="utf-8")
 PX_CSS = (root / "src/pick-rewrite.css").read_text(encoding="utf-8")
+# 📘 고른 글로 교과서 한 장(tb-pick.js · 2026-12-27) — 교과서 화면(textbook.js)과 그림 블록(explain-rich.js)째로 모든 앱에 끼운다.
+# 강의 실습 · 광고 실습 · 프로젝트 작업실은 빼고(TBP_SKIP) — 세 앱은 자기 교과서(참고서 · 「📘 교과서 한 장」)가 있다. 콘텐츠 기획은 옆 저장소가 있을 때만 빌드된다.
+ER_JS = (root / "src/explain-rich.js").read_text(encoding="utf-8")
+ER_CSS = (root / "src/explain-rich.css").read_text(encoding="utf-8")
+TB_JS = (root / "src/textbook.js").read_text(encoding="utf-8")
+TB_CSS = (root / "src/textbook.css").read_text(encoding="utf-8")
+TBP_JS = (root / "src/tb-pick.js").read_text(encoding="utf-8")
+TBP_CSS = (root / "src/tb-pick.css").read_text(encoding="utf-8")
+TBP_SKIP = {"course", "ad", "pw"}
 body = ""
 CUR = None
 PATCH_N = {}   # 앱마다 덧대기(patch) 수 — 0 이 기준
@@ -185,10 +194,25 @@ def px_coll(key, extra):
     return extra
 
 
+def tb_coll(key, extra):
+    """📘 고른 글 교과서(tb-pick.js) — tb.page · tb.req · tb.edit 를 받되 only {app "pk", host 이 앱} 로 이 앱이 만든 것만. 자기 교과서가 있는 앱(TBP_SKIP)은 그대로."""
+    if key in TBP_SKIP:
+        return extra
+    m = re.match(r'colls: \[([^\]]*)\]', extra)
+    for c in ("tb.page", "tb.req", "tb.edit"):
+        if '"%s"' % c in m.group(1):
+            sys.exit(key + ": " + c + " 를 이미 받는 앱이에요 — TBP_SKIP 에 넣거나 only 를 직접 맞춰 주세요")
+    extra = extra[:m.end(1)] + ', "tb.page", "tb.req", "tb.edit"' + extra[m.end(1):]
+    o = re.search(r'only: \{', extra)
+    f = ", ".join('"%s": {app: "pk", host: "%s"}' % (c, key) for c in ("tb.page", "tb.req", "tb.edit"))
+    return extra[:o.end()] + f + ", " + extra[o.end():]
+
+
 def app_js(key, extra=""):
-    """window.BRAINY_APP 글 — 이름·아이콘·설명은 앱 표에서, 그 앱만의 칸(colls·only 등)은 extra 로. px.edit(✨ 바꾼 글)는 모든 앱이 받는다."""
+    """window.BRAINY_APP 글 — 이름·아이콘·설명은 앱 표에서, 그 앱만의 칸(colls·only 등)은 extra 로. px.edit(✨ 바꾼 글)는 모든 앱이 받는다.
+    📘 고른 글 교과서(tb.page · tb.req · tb.edit 중 이 앱 것)도 TBP_SKIP 밖 모든 앱이 받는다."""
     a = APP_BY[key]
-    extra = px_coll(key, extra)
+    extra = tb_coll(key, px_coll(key, extra))
     return '{key: "%s", name: "%s", icon: "%s", sub: "%s"%s}' % (key, a["name"], a["icon"], a["sub"], ", " + extra if extra else "")
 
 
@@ -210,12 +234,16 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     """head 를 붙여 out_dir/index.html 을 쓴다. 판 번호(version.txt)는 화면·받침 코드가 바뀌면 달라진다 —
     앱은 볼 때마다 version.txt 와 견주어 새 판이면 스스로 새로 고친다. out_dir 은 저장소 안 폴더 이름이나 다른 저장소의 Path."""
     global body
+    km = re.match(r'\{key: "([\w-]+)"', app)
+    if not km:
+        sys.exit(f"{out_dir}: app 글이 {{key: \"…\"}} 로 시작해야 해요(app_js)")
+    key = km.group(1)
     d = out_dir if isinstance(out_dir, pathlib.Path) else root / out_dir
     d.mkdir(exist_ok=True)
     page = HEAD.format(engine=ENGINE, anav=ANAV, ghost=GHOST, dict=DICT, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
-                       gate_vars=gate_vars, css=px_css(body) + css, app=app, up=up)
+                       gate_vars=gate_vars, css=px_css(body, key) + css, app=app, up=up)
     b = body  # 공개 저장소에 올라가는 코드 — 실명은 원본에도 넣지 않는다
-    page = page + b + px_inject(out_dir, b) + tail + "\n" + PFIT + "\n</body>\n</html>\n"
+    page = page + b + px_inject(out_dir, b, key) + tail + "\n" + PFIT + "\n</body>\n</html>\n"
     if post:   # 앱 하나만의 마지막 손질(지금은 L3 관제 public_scrub) — 없으면 그대로
         page = post(page)
     ver = hashlib.sha1((page + SHIM).encode("utf-8")).hexdigest()[:10]
@@ -224,17 +252,27 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     (d / "manifest.webmanifest").write_text(manifest + "\n", encoding="utf-8")
     print(f"{out_dir}/index.html", len(page) // 1024, "KB · 판", ver)
 
-def px_css(b):
-    """앱에 없는 LN · PX 모양 — 머리말 <style> 맨 앞(앱 규칙이 늘 이기게)."""
-    return ("" if LN_JS in b else LN_CSS + "\n") + ("" if PX_JS in b else PX_CSS + "\n")
+def parts(key):
+    """앱마다 끼울 공통 부품 (코드, 모양, 이름) — 순서대로. 📘 교과서(ER · TB · TBP)는 TBP_SKIP 밖 앱만."""
+    p = [(LN_JS, LN_CSS, "learn-note.js"), (PX_JS, PX_CSS, "pick-rewrite.js")]
+    if key not in TBP_SKIP:
+        p += [(ER_JS, ER_CSS, "explain-rich.js"), (TB_JS, TB_CSS, "textbook.js"), (TBP_JS, TBP_CSS, "tb-pick.js")]
+    return p
 
 
-def px_inject(name, b):
-    """앱에 없는 LN · PX 코드를 앱 코드 바로 뒤에 한 번만. 앱이 이미 끼운 것은 다시 끼우지 않는다."""
-    for src, label in ((LN_JS, "learn-note.js"), (PX_JS, "pick-rewrite.js")):
-        if b.count(src) > 1:
+def px_css(b, key):
+    """앱에 없는 공통 부품 모양 — 머리말 <style> 맨 앞(앱 규칙이 늘 이기게)."""
+    return "".join("" if js in b else css + "\n" for js, css, _ in parts(key))
+
+
+def px_inject(name, b, key):
+    """앱에 없는 공통 부품 코드를 앱 코드 바로 뒤에 한 번만. 앱이 이미 끼운 것은 다시 끼우지 않는다."""
+    for js, _, label in parts(key):
+        if b.count(js) > 1:
             sys.exit(f"{name}: {label} 가 두 번 끼워졌어요")
-    js = ("" if LN_JS in b else LN_JS + "\n") + ("" if PX_JS in b else PX_JS + "\n")
+    if key in TBP_SKIP and TBP_JS in b:
+        sys.exit(f"{name}: 자기 교과서가 있는 앱에 tb-pick.js 를 끼웠어요 — 앱별 교과서를 섞지 않는다")
+    js = "".join("" if s in b else s + "\n" for s, _, _ in parts(key))
     return "\n<script>\n" + js + "</script>" if js else ""
 
 

@@ -80,3 +80,16 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 .ln-gl > div > dd.px-new { grid-column: 2; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .ln-gl > div > dd.px-new ~ dd { grid-column: 2; min-width: 0; }
 @media (max-width: 420px) { .ln-gl > div > dd.px-new, .ln-gl > div > dd.px-new ~ dd { grid-column: 1; } }
+/* 📈 그래프 (2026-12-27) — 모양은 코드가 그린 SVG, 글자 색은 앱 글자색 · 값 표와 원문 근거는 접힘 */
+.px-chf { margin: 0; }
+.px-ch { display: block; width: 100%; height: auto; border: 1px solid var(--g-line, #ddd); border-radius: 10px; background: var(--g-card, #fff); }
+.px-ch text { font-family: var(--g-font, sans-serif); font-size: 15px; fill: var(--g-fg, #1f2937); }
+.px-ch .px-ch-v { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.px-ch .px-ch-ax { stroke: var(--g-mut, #6b7280); stroke-width: 1; }
+.px-unit { font-weight: 600; color: var(--g-mut, #6b7280); }
+.px-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: 14px; color: var(--g-mut, #6b7280); }
+.px-leg i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+.px-chd { margin-top: 8px; }
+.px-chd summary { cursor: pointer; font-size: 14px; min-height: 36px; display: flex; align-items: center; color: var(--g-mut, #6b7280); }
+@media (pointer: coarse) { .px-chd summary { min-height: 44px; } }
+.px-chsrc { margin: 8px 0 0; padding-left: 1.2em; font-size: 13px; color: var(--g-mut, #6b7280); line-height: 1.5; }

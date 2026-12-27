@@ -1,0 +1,50 @@
+/* 📘 고른 글로 교과서 한 장 — 모든 앱 공통 (tb-pick.js). 앱마다 색 이름이 달라 --g-* 를 먼저 쓰고 theme.css 이름은 받침으로. */
+.tbp-ov { position: fixed; inset: 0; z-index: 2050; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  background: var(--g-bg, var(--bg, #f4f4f2)); color: var(--g-fg, var(--ink, #151515));
+  --ink: var(--g-fg, #151515); --muted: var(--g-mut, #5d5d5d); --line: var(--g-line, #d8d8d4); --surface: var(--g-card, #fff); --accent: var(--g-acc, #1f5e52); --accent-ink: var(--g-acc-ink, #fff); }
+.tbp-ov[hidden] { display: none; }
+html.tbp-lock, html.tbp-lock body { overflow: hidden; }
+.tbp-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; justify-content: space-between;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+  background: var(--g-bg, var(--bg, #f4f4f2)); border-bottom: 1px solid var(--line); }
+.tbp-h { font-size: 17px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbp-h small { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 14px; }
+.tbp-ov .btn, .tbp-ov .chip, .tbp-row { min-height: 44px; }
+.tbp-main { max-width: 760px; margin: 0 auto; padding: 12px max(12px, env(safe-area-inset-left, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 14px; min-width: 0; }
+.tbp-main > * { min-width: 0; max-width: 100%; }
+.tbp-make, .tbp-shelf, .tbp-wait { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+.tbp-ov h2 { font-size: 17px; margin: 0; }
+.tbp-hint { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+.tbp-hint code { font-size: 13px; }
+.tbp-empty { margin: 0; color: var(--muted); line-height: 1.6; word-break: keep-all; }
+.tbp-warn { color: var(--g-warn, var(--warn, #a3471d)); margin: 0; line-height: 1.6; }
+.tbp-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tbp-items li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.tbp-items p { grid-column: 1; margin: 0; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.tbp-items .btn { grid-column: 2; grid-row: 1 / span 2; }
+.tbp-from { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.tbp-l { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.tbp-l small { font-weight: 400; color: var(--muted); }
+.tbp-f { font: inherit; font-size: 16px; font-weight: 400; width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--g-bg, var(--bg, #fafafa)); color: var(--ink); }
+textarea.tbp-f { resize: vertical; line-height: 1.5; }
+.tbp-paste summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 14px; }
+.tbp-paste[open] { display: grid; gap: 8px; }
+.tbp-chips, .tbp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.tbp-ov .chip { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.tbp-pend { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--g-warn, var(--warn, #a3471d)); }
+.tbp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tbp-row { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; text-align: left; font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.tbp-row b { min-width: 0; overflow-wrap: anywhere; }
+.tbp-st { font-size: 13px; color: var(--muted); }
+.tbp-st.tbp-warn { color: var(--g-warn, var(--warn, #a3471d)); }
+.tbp-doc { min-width: 0; }
+.tbp-src { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px; }
+.tbp-src summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 14px; }
+.tbp-s { padding: 8px 0 12px; border-top: 1px solid var(--line); }
+.tbp-tx { white-space: pre-wrap; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; margin-top: 4px; }
+.tbp-pill { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 30; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--g-fg, var(--ink, #151515)); background: var(--g-card, var(--surface, #fff)); border: 1px solid var(--g-line, var(--line, #d8d8d4)); box-shadow: 0 4px 16px rgba(0,0,0,.14); }
+.tbp-pill[hidden] { display: none; }
+.tbp-pill.tbp-new { background: var(--g-acc, var(--accent, #1f5e52)); color: var(--g-acc-ink, var(--accent-ink, #fff)); border-color: transparent; }
+.tbp-ov :focus-visible, .tbp-pill:focus-visible { outline: 3px solid var(--g-acc, var(--accent, #1f5e52)); outline-offset: 2px; }
+@media (max-width: 400px) { .tbp-make, .tbp-shelf, .tbp-wait { padding: 12px; } .tbp-items li { grid-template-columns: 1fr; } .tbp-items .btn { grid-column: 1; grid-row: auto; justify-self: start; } }
