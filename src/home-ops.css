@@ -119,6 +119,18 @@
 .ops-ctx-dl dd.ops-goal { color: var(--ink); }
 .ops-story-l { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
 @media (max-width: 520px) { .ops-ctx-dl { grid-template-columns: 1fr; gap: 0 12px; } .ops-ctx-dl dd { margin-bottom: 6px; } }
+/* 결재 한 장(home-ops-ask.js · 2026-12-27) — 소속(이름표 보임) → 왜 이어졌나 → 볼 것 · 내용 · 물음 · 추천 · 승인하면 → 단추 둘 */
+.ops-ask-w { padding: 8px 10px; border-radius: 10px; background: var(--sunk); min-width: 0; }
+.ops-ask-wl { gap: 3px 12px; font-size: 14px; line-height: 1.5; }
+.ops-ask-y { display: grid; gap: 4px; min-width: 0; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.ops-ask-y h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.ops-ask-c { padding-top: 10px; border-top: 1px dashed var(--line); gap: 8px 12px; font-size: 15px; line-height: 1.55; }
+.ops-ask-b { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; white-space: normal; }
+.ops-ask-c .ops-dec { color: var(--accent); }
+.ops-ask-no { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.ops-ask-2 .btn { flex: 1 1 150px; }
+.ops-ask-go { flex: 1 1 220px; justify-content: center; text-align: center; }
+.ops-row.l-decide .ops-pl { position: static; width: auto; height: auto; margin: 0 3px 0 0; overflow: visible; clip: auto; font-weight: 700; }   /* 내 결정 줄은 프로젝트 · 미션 이름표를 보인다 */
 .ops-doc-t { padding-top: 8px; border-top: 1px dashed var(--line); line-height: 1.55; font-size: 14.5px; }
 .ops-doc-t dd.ops-prep { font-weight: 600; }
 .ops-doc-t dd.ops-warn { color: var(--warn); }

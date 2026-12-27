@@ -76,7 +76,9 @@ const { SEED: BASE_SEED } = await import("./fixtures.mjs");
 const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 const NOW = Date.now(), KEY_A = "강의 실습 마치기 Part 3", P_GA = "가 프로젝트 큰 방향";
-const it = (id, state, x) => Object.assign({ id, title: "가상 " + id, project: "가상 프로젝트", kind: "task", state, step: "다음 단계 " + id, reason: "", href: "", rev: "r1", summary: "", text: "", updatedAt: NOW - 60000 }, x || {});
+/* 결재 한 장(ask) — 맥이 맥락을 확인해 올린 검토만 승인할 수 있다(계약 src/home-ops.js) */
+const ASK_USE = { v: 1, kind: "use", ok: true, code: "", why: "", n: 1, of: 3, look: "가상 준비 자료", body: [], q: "이 자료를 그대로 쓰고 다음으로 넘어갈까요?", rec: "", then: "다음 단계를 준비해요", prev: null, made: null };
+const it = (id, state, x) => Object.assign(state === "review" ? { ask: ASK_USE } : {}, { id, title: "가상 " + id, project: "가상 프로젝트", kind: "task", state, step: "다음 단계 " + id, reason: "", href: "", rev: "r1", summary: "", text: "", updatedAt: NOW - 60000 }, x || {});
 const BOARD = { version: 1, updatedAt: NOW - 30000, paused: false, acks: {}, caps: ["delegate", "itemPause", "context", "refresh"], items: [
   it("c-blk", "blocked", { title: "가상 자료 정리", reason: "가상 원본 파일이 없어요", next: "원본 파일을 받으면 정리표를 다시 만들어요", text: "1. 가상 준비 절차 줄", summary: "가상 준비 절차" }),
   it("b-rev", "review", { title: "가상 대본 초안", summary: "가상 요약 한 줄", text: "가상 대본 본문", rev: "r7" }),

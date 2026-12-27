@@ -24,7 +24,9 @@ const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
 const ONLY = process.argv[2] || "";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 const NOW = Date.now();
-const it = (id, state, x) => Object.assign({ id, title: "가상 " + id, project: "가상 프로젝트", kind: "task", state, step: "다음 단계 " + id, reason: "", href: "", rev: "r1", summary: "", text: "", updatedAt: NOW - 60000 }, x || {});
+/* 결재 한 장(ask) — 맥이 맥락을 확인해 올린 검토만 승인할 수 있다(계약 src/home-ops.js) */
+const ASK_USE = { v: 1, kind: "use", ok: true, code: "", why: "", n: 1, of: 3, look: "가상 준비 자료", body: [], q: "이 자료를 그대로 쓰고 다음으로 넘어갈까요?", rec: "", then: "다음 단계를 준비해요", prev: null, made: null };
+const it = (id, state, x) => Object.assign(state === "review" ? { ask: ASK_USE } : {}, { id, title: "가상 " + id, project: "가상 프로젝트", kind: "task", state, step: "다음 단계 " + id, reason: "", href: "", rev: "r1", summary: "", text: "", updatedAt: NOW - 60000 }, x || {});
 const LONG = Array.from({ length: 40 }, (_, i) => `${i + 1}. 가상 결과 본문 줄입니다 — 검토할 내용`).join("\n");
 const BOARD = { version: 1, updatedAt: NOW - 30000, paused: false, acks: {}, items: [
   it("a-run", "running", { updatedAt: NOW - 5000 }),
@@ -480,6 +482,37 @@ await test(12, "업무 학습 — 목록 「📒 N」 · 자세히 뜻 · 노트
     await ev(`(() => { const b = [...document.querySelectorAll('.ops-mis-b')].filter(e => /가상 강의 미션/.test(e.textContent))[0]; b.click(); return true; })()`); await sleep(400);
     ok(/가상 강의 학습 노트/.test(await ev(`(document.querySelector('#ops-mis .lrn-mf .fbody') || {}).textContent || ""`)) && !(await ev(`document.querySelector('#ops-mis .lrn-mf .fold').classList.contains('open')`)), "고른 미션(강의만) — 학습 자료 자세히 · 접힘");
     await click('[data-act="opsmisclear"]'); await sleep(200);
+  } finally { await size(1280, 900); await reseed(SEED); }
+});
+
+await test(13, "결재 한 장 — 소속 · 이어진 까닭 · 물음 · 단추 둘 · 승인은 이 단계 한 번만 · 대본 컨펌 전엔 대본 열기만 · 폰 390 · 320 · 1280", async () => {
+  const z = JSON.parse(JSON.stringify(SEED)), F = { kind: "direction", why: "가상 방향 정하기", next: "", needs: [] };
+  z["ops.board/main"].caps = ["ask", "itemPause"];
+  z["ops.board/main"].items.push(
+    it("k-ask", "review", { title: "가상 안내문 정하기", step: "안내문 하나로 정한다", text: LONG, summary: "가상 요약", flow: F, context: { why: "손님이 헷갈리지 않게 한 장으로 줄이려고" }, href: "../course/#c3",
+      ask: Object.assign({}, ASK_USE, { kind: "decide", n: 2, of: 4, look: "가상 안내문 초안", body: ["첫 줄은 시간과 장소", "둘째 줄은 준비물 두 가지"], q: "이 안내문으로 정할까요?", rec: "이대로 — 묻는 전화가 줄어들어요", then: "다음 단계 「가상 인쇄 목록」을 준비해요", prev: { how: "step", title: "가상 문구 모으기" }, made: { date: "2026-01-05", text: "가상 회의에서 남은 일을 옮김" } }) }),
+    it("k-scr", "waiting", { title: "가상 영상 찍는 방식 정하기", step: "친구와 찍을지 혼자 찍을지 정한다", flow: F, context: { why: "가상 대본이 올라와 있다" }, workHref: "https://duchoi1011-wq.github.io/content-plan/?b=x&sc=y#script", href: "../pw/#t/%EA%B0%80%EC%83%81",
+      ask: Object.assign({}, ASK_USE, { kind: "script", ok: false, code: "script", why: "대본부터 정할 차례예요", look: "「가상 대본」 대본", body: ["가상 장면 하나 → 가상 장면 둘"], q: "이 대본대로 진행할까요?", then: "그다음 단계 자료를 이 대본에 맞춰 준비해요", src: LONG }) }));
+  await reseed(z);
+  try {
+    for (const w of [390, 320, 1280]) {
+      await size(w, w === 320 ? 640 : w === 390 ? 844 : 900, w !== 1280);
+      for (const id of ["k-ask", "k-scr"]) {
+        await home("#today/ops/" + id); await waitFor(opsReady + ` && document.querySelector('#ops-d-${id}')`, 6000, id); await sleep(200);
+        const m = await ev(`(() => { const D = document.querySelector('#ops-d-${id}'), VIS = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+          const dt = [...D.querySelectorAll('.ops-doc dt')].filter(VIS).map(e => e.textContent), acts = [...D.querySelectorAll('.ops-ask-2 button')].map(e => e.textContent);
+          return { dt, acts, acc: D.querySelectorAll('[data-a="accept"]').length, rev: D.querySelectorAll('textarea, [data-act="opsfix"]').length, t: D.querySelector('.ops-doc').innerText, over: document.documentElement.scrollWidth - innerWidth,
+            wide: [...D.querySelectorAll('*')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className).slice(0, 3), small: [...D.querySelectorAll('button, a.btn')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.slice(0, 20)) }; })()`);
+        ok(m.over <= 1 && !m.wide.length && (w === 1280 || !m.small.length), `${w} ${id} 넘침 · 44px ${JSON.stringify([m.over, m.wide, m.small])}`);
+        ok(JSON.stringify(m.dt.slice(0, 4)) === JSON.stringify(["프로젝트", "미션", "태스크", "지금 단계"]), `${w} ${id} 소속 이름표 ${JSON.stringify(m.dt)}`);
+        if (id === "k-ask") ok(JSON.stringify(m.dt.slice(4, 9)) === JSON.stringify(["볼 것", "내용", "물음", "추천", "승인하면"]) && m.acts.length === 2 && m.acc === 1 && /앞서 승인한 「가상 문구 모으기」/.test(m.t), `${w} 다섯 줄 · 단추 둘 ${JSON.stringify([m.dt, m.acts, m.acc])}`);
+        else ok(m.acc === 0 && m.rev === 0 && !/혼자 찍을지/.test(m.t) && /대본 열고 정하기/.test(m.t), `${w} 대본부터 — 뒤 단계 없음 ${JSON.stringify([m.acc, m.rev])} ${m.t.slice(0, 200)}`);
+        if (process.env.SHOTS) { const r = await P.send("Page.captureScreenshot", { format: "png" }); (await import("fs")).writeFileSync(join(process.env.SHOTS, `ask-${id}-${w}.png`), Buffer.from(r.data, "base64")); }
+      }
+    }
+    await home("#today/ops/k-ask"); await waitFor(opsReady + ` && document.querySelector('#ops-d-k-ask [data-a="accept"]:not([disabled])')`, 6000, "승인 단추"); const n0 = (await cmds()).length;
+    await ev(`(() => { const b = document.querySelector('#ops-d-k-ask [data-a="accept"]'); b.click(); b.click(); return true; })()`); await sleep(600);
+    const c = (await cmds()).slice(n0); ok(c.length === 1 && c[0].action === "accept" && c[0].itemId === "k-ask" && c[0].rev === "r1", "승인 한 번 " + JSON.stringify(c));
   } finally { await size(1280, 900); await reseed(SEED); }
 });
 

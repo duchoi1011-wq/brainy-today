@@ -16,7 +16,9 @@ function opsTestContext(ctx) {
   return require("node:vm").createContext(Object.assign(ctx, { tasksAll: () => [], tkey: title => title, twLive: () => null }));
 }
 const NOW = 1767000000000;
-const it = (id, state, x) => Object.assign({ id, title: "가상 " + id, project: "가 프로젝트", kind: "task", state, step: "다음 단계 " + id, reason: "", href: "", rev: "r1", summary: "", text: "", updatedAt: NOW - 60000 }, x || {});
+/* 결재 한 장(ask) — 승인은 맥이 맥락을 확인해 올린 것(ok)만. 검토 항목의 기본 꾸밈 자료에 붙이고, 없는 경우 · 막힌 경우는 24번에서 따로 본다 */
+const ASK_USE = { v: 1, kind: "use", ok: true, code: "", why: "", n: 1, of: 3, look: "가상 준비 자료", body: [], q: "이 자료를 그대로 쓰고 다음으로 넘어갈까요?", rec: "", then: "다음 단계를 준비해요", prev: null, made: null };
+const it = (id, state, x) => Object.assign(state === "review" ? { ask: ASK_USE } : {}, { id, title: "가상 " + id, project: "가 프로젝트", kind: "task", state, step: "다음 단계 " + id, reason: "", href: "", rev: "r1", summary: "", text: "", updatedAt: NOW - 60000 }, x || {});
 const DOC = { version: 1, updatedAt: NOW - 30000, paused: false, items: [
   it("a-run", "running", { updatedAt: NOW - 5000 }),
   it("b-rev", "review", { summary: "요약", text: "본문", rev: "r7", kind: "course", project: "나 실습" }),

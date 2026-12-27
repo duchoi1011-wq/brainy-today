@@ -24,6 +24,12 @@
      2026-12-25 flow 칸 더함(맥이 정한 다음 걸음 — 동욱 「보안·방향만 내 결정, 나머지는 자동 진행」): 항목 칸 flow?: { kind: ready|wait|security|direction|human|done, why: 구체적인 한 줄 사유,
          next: 재개 조건 또는 이어갈 행동, needs: [관련 선행 태스크 이름 …] } — 선택. 없거나 꼴이 틀리면 null 로 버리고 옛 셈(home-ops-lane.js)을 그대로 쓴다.
        security · direction 만 「내 결정」 · human 은 직접 할 일 · wait 는 조건 대기(참고자료) · ready 는 내부에서 진행할 수 있는 일 · done 은 끝난 일. 웹은 읽어 보여 줄 뿐 대기를 다시 시작하거나 승인 명령을 보내지 않는다.
+     2026-12-27 ask 칸 더함(결재 한 장 — 동욱 「어떤 맥락인지도 모르고 어떻게 해야할지도 모르는 … 대본 컨펌도 안됐는데 너만 아는 내용으로 컨펌하게는 절대 하지마」): 판 caps 에 "ask" · 항목 칸 ask?: {
+         v: 1, kind: script(대본부터 — 뒤 단계는 아직 묻지 않음) | decide(동욱이 정함) | use(자료를 쓰고 넘어갈지), ok: 지금 승인받아도 되는가, code · why: 안 되는 까닭,
+         n · of: 몇 번째 단계, look: 볼 것, body: [내용 세 줄까지], q: 물음 하나, rec: 추천 하나와 까닭, then: 승인하면 이어질 일,
+         prev: { how: step(앞에서 승인한 단계) | checked(노트에서 끝낸 단계) | dep(먼저 끝나야 했던 태스크), title } | null, made: { date: "YYYY-MM-DD", text } | null(이 태스크를 만든 기록), src?: 대본 원문(script 만) }.
+       **승인(accept)은 ask.ok 가 참일 때만 보낸다.** 칸이 없거나(옛 실행기) 꼴이 틀리면 맥락을 모르는 것으로 보고 막는다 — 추측으로 승인하지 않는다.
+       kind script 면 수정 지시 · 다시 시도도 막는다(뒤 단계를 건드리는 명령이라서). 대본 컨펌은 콘텐츠 기획에서 하고, 맥이 그 컨펌을 읽은 뒤에만 다음 물음을 올린다. 맥도 같은 규칙으로 한 번 더 거절한다.
      ops.learn/main = { version: 1, updatedAt: ms, items: { <항목 id>: { noteHref: "../notes/#n/<소문자 16진 10자>", terms: ["말"] } } }   — 읽기만.
        없거나 틀리면 일반 학습 노트(../notes/#today) · 체화 단어장 학습 목록(../vocab/#list?area=learn)으로. 이걸 못 읽어도 업무는 그대로 돈다.
      2026-12-25 칸 더함(동욱 「자동으로 일진행할때 단어와 학습장에 넣을 자료들도 미션 태스크에서 자세히 보기랑 보이게 … 이번주 오늘 등 진행해서 넣음 자료를 보기좋게」) — 모두 선택, 없으면 옛 판 그대로:
@@ -66,7 +72,7 @@
   var ACTIONS = ["accept", "revise", "pause", "resume", "retry", "delegate", "undelegate", "pauseMission", "resumeMission"];
   var ACT_LABEL = { accept: "확정", revise: "수정 지시", pause: "전체 일시정지", resume: "전체 다시 진행", retry: "다시 시도", delegate: "자동 진행 시작", undelegate: "자동 진행 종료",
     pauseMission: "미션 자동 진행 끔", resumeMission: "미션 자동 진행 켬" };
-  var CAPS_KNOWN = ["delegate", "itemPause", "context", "refresh", "missionPause"];
+  var CAPS_KNOWN = ["delegate", "itemPause", "context", "refresh", "missionPause", "ask"];
   function isMis(action) { return action === "pauseMission" || action === "resumeMission"; }
   /* 자동 진행 중 넘긴 갈래 — 차례 = 동욱이 먼저 볼 것 */
   var HAND = { decide: { label: "내가 정할 것", rank: 0 }, me: { label: "직접 할 일 · 바깥 일", rank: 1 }, error: { label: "오류", rank: 2 }, unsure: { label: "확인 필요 · 원본 바뀜", rank: 3 },
@@ -86,7 +92,8 @@
   var RUN_STALE = 20 * 60 * 1000;     /* 「만드는 중」인데 판이 이만큼 그대로면 「맥 소식 없음」(AI 한 번 최대 5분 + 확인 5분 + 여유) */
   var STALE_BOARD = RUN_STALE;        /* 옛 이름 */
   var LIM = { title: 200, project: 80, step: 300, reason: 600, summary: 500, text: 60000, rev: 64, msg: 400, note: 2000,
-    goal: 300, why: 400, next: 300, flowWhy: 200, flowNext: 240, flowNeed: 80, flowNeeds: 6, srcLabel: 40, srcPath: 200, srcN: 5, term: 40, terms: 24, noteTitle: 120, noteSummary: 400, meaning: 160, prepN: 5, prepStep: 160, prepSum: 160 };
+    goal: 300, why: 400, next: 300, flowWhy: 200, flowNext: 240, flowNeed: 80, flowNeeds: 6, srcLabel: 40, srcPath: 200, srcN: 5, term: 40, terms: 24, noteTitle: 120, noteSummary: 400, meaning: 160, prepN: 5, prepStep: 160, prepSum: 160,
+    askLook: 140, askBody: 200, askBodyN: 3, askQ: 180, askRec: 240, askThen: 200, askWhy: 240, askTitle: 160, askMade: 200, askSrc: 6000 };
 
   function str(v, n) { return typeof v === "string" ? (n && v.length > n ? v.slice(0, n) : v) : typeof v === "number" && isFinite(v) ? String(v) : ""; }
   function line(v, n) { return str(v, n * 2).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); }
@@ -154,6 +161,7 @@
         missionPaused: x.missionPaused === true,
         flow: flowNorm(x.flow),
         context: ctxNorm(x.context),
+        ask: askNorm(x.ask),
         deleg: itemDlgNorm(x.delegate)
       });
     });
@@ -189,6 +197,28 @@
     if (!c || typeof c !== "object" || Array.isArray(c)) return null;
     var o = { why: line(c.why, 300), before: lines(c.before, 3, 200), done: lines(c.done, 3, 160), log: lines(c.log, 3, 200), accepted: lines(c.accepted, 3, 160) };
     return o.why || o.before.length || o.done.length || o.log.length || o.accepted.length ? o : null;
+  }
+  /* 결재 한 장 — 꼴이 틀리면 null(= 맥락을 모름 → 승인 막힘). ok 는 참일 때만 참이고, 정할 일(decide)은 볼 것 · 내용 · 물음 · 추천이 다 있어야 한다 */
+  var ASK_KINDS = { script: 1, decide: 1, use: 1 }, ASK_PREV = { step: 1, checked: 1, dep: 1 };
+  function askNorm(a) {
+    if (!a || typeof a !== "object" || Array.isArray(a) || a.v !== 1 || typeof a.kind !== "string" || !ASK_KINDS.hasOwnProperty(a.kind)) return null;
+    var pv = a.prev && typeof a.prev === "object" && typeof a.prev.how === "string" && ASK_PREV.hasOwnProperty(a.prev.how) ? { how: a.prev.how, title: line(a.prev.title, LIM.askTitle) } : null;
+    var md = a.made && typeof a.made === "object" ? { date: /^\d{4}-\d{2}-\d{2}$/.test(a.made.date) ? a.made.date : "", text: line(a.made.text, LIM.askMade) } : null;
+    var o = { kind: a.kind, ok: a.ok === true && a.kind !== "script", code: line(a.code, 40), why: line(a.why, LIM.askWhy), n: cnt(a.n), of: cnt(a.of),
+      look: line(a.look, LIM.askLook), body: lines(a.body, LIM.askBodyN, LIM.askBody), q: line(a.q, LIM.askQ), rec: line(a.rec, LIM.askRec), then: line(a.then, LIM.askThen),
+      prev: pv && pv.title ? pv : null, made: md && (md.date || md.text) ? md : null, src: a.kind === "script" ? str(a.src, LIM.askSrc).trim() : "" };
+    if (o.ok && (!o.look || !o.q || (o.kind === "decide" && (!o.body.length || !o.rec)))) { o.ok = false; o.code = "card"; o.why = "볼 것 · 내용 · 물음 · 추천 중 빠진 것이 있어요 — 맥이 다시 정리해 올리면 정해요"; }
+    if (!o.ok && !o.why) o.why = "맥이 아직 결재로 올리지 않은 단계예요";
+    return o;
+  }
+  /* 대본부터 정할 차례 — 뒤 단계의 승인 · 수정 지시 · 다시 시도를 모두 막는다 */
+  function scriptGate(x) { return !!(x && x.ask && x.ask.kind === "script"); }
+  var SCRIPT_WHY = "대본부터 정할 차례예요 — 대본을 컨펌한 뒤에 다음 단계를 물어봐요";
+  /* 지금 이 단계를 승인받아도 되나 — 안 되면 까닭 한 줄, 되면 "" */
+  function askBlock(board, x) {
+    if (scriptGate(x)) return SCRIPT_WHY;
+    if (!x || !x.ask) return board && board.caps && board.caps.ask ? "맥이 이 결재의 맥락을 아직 올리지 않았어요 — 추측으로 승인하지 않게 막아 뒀어요" : "맥 실행기가 아직 옛 판이라 이 결재의 맥락을 확인할 수 없어요 — 맥이 새 판을 올리면 승인할 수 있어요";
+    return x.ask.ok ? "" : x.ask.why;
   }
   function itemDlgNorm(d) {
     if (!d || typeof d !== "object" || Array.isArray(d)) return null;
@@ -425,6 +455,8 @@
       return oi ? { ok: false, why: "앞서 보낸 「" + actLabel(oi.cmd) + "」을 맥이 처리하는 중이에요" } : { ok: true, why: "" };
     }
     if (action === "accept" && item.state !== "review") return { ok: false, why: "검토할 결과가 있을 때만 확정할 수 있어요" };
+    if (scriptGate(item) && (action === "accept" || action === "revise" || action === "retry")) return { ok: false, why: SCRIPT_WHY };
+    if (action === "accept" && askBlock(board, item)) return { ok: false, why: askBlock(board, item) };
     if (action === "retry" && item.state !== "blocked" && item.state !== "error") return { ok: false, why: "막히거나 오류 난 일만 다시 시도해요" };
     if (action === "revise") {
       if (item.state === "accepted") return { ok: false, why: "확정한 결과예요" };
@@ -620,6 +652,7 @@
     POLL: POLL, SEND_SLOW: SEND_SLOW, WAIT_SLOW: WAIT_SLOW, WAIT_LATE: WAIT_LATE, WAIT_GIVEUP: WAIT_GIVEUP, RUN_STALE: RUN_STALE, STALE_BOARD: STALE_BOARD,
     safeHref: safeHref, norm: norm, sort: sort, groupOf: groupOf, counts: counts, projects: projects, filter: filter, fresh: fresh, ago: ago,
     cmdId: cmdId, cmdNorm: cmdNorm, cmdState: cmdState, itemOf: itemOf, cmdsFor: cmdsFor, openCmd: openCmd, usedRev: usedRev, can: can, newCmd: newCmd, glance: glance,
+    askNorm: askNorm, askBlock: askBlock, scriptGate: scriptGate, SCRIPT_WHY: SCRIPT_WHY,
     sameCmd: sameCmd, outCmd: outCmd, outMerge: outMerge, outSync: outSync, outFor: outFor, afterPut: afterPut, afterRead: afterRead, draftOld: draftOld, draftSent: draftSent,
     goalText: goalText, catOf: catOf, prepList: prepList, laneCounts: laneCounts, decideText: decideText, isResult: isResult, overview: overview, learnNorm: learnNorm, learnFor: learnFor, vocabHref: vocabHref, learnDay: learnDay, wordKey: wordKey
   };

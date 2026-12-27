@@ -241,7 +241,8 @@
     } else if (st === "review") {
       var formD = FORM_DECIDE.test(reason), formA = FORM_ASKS.test(reason);
       var oldReco = !A.found && RECO.test(sum) && !blankCand;
-      if (flowRoute()) { /* flow 가 정한 자리 — 아래 글 읽기 갈래는 건너뛴다 */ }
+      if (x.ask && !x.ask.ok && (!F || F.kind === "direction")) set("ref", "wait", "아직 결재로 올리지 않음", x.ask.why || "");   /* 2026-12-27 — 맥락 · 원문이 모자란 물음은 내 결정에 올리지 않는다 */
+      else if (flowRoute()) { /* flow 가 정한 자리 — 아래 글 읽기 갈래는 건너뛴다 */ }
       else if (practice(x)) set("do", "learn", "실습 — 직접 해 보는 일", step || sum);
       else if (own.length) set("decide", "pick", "동욱만 정할 것 " + own.length + "개(사업 방향 · 정책 · 지출 · 바깥 관문)", "결정: " + own.join(" · "));
       else if (learnP.length) set("do", "learn", "실습 — 배울 것 고르기", "실습: " + learnP.join(" · "));

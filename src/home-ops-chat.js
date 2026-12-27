@@ -103,11 +103,11 @@
       if (stale) body += '<p class="small ops-old">이 업무의 판이 바뀌었어요(' + esc(shown || "-") + " → " + esc(x.rev || "-") + ') — 새 판을 보고 맞는지 확인한 뒤 넘겨요. <button type="button" class="btn quiet ops-btn" data-act="opsseen" data-id="' + esc(x.id) + '">새 판으로 보기</button></p>';
       else if (lastAi && lastAi.orev && lastAi.orev !== x.rev) body += '<p class="small ops-old">마지막 답은 판 ' + esc(lastAi.orev) + " 기준이에요 — 지금 판(" + esc(x.rev || "-") + ")에서 한 번 더 물어보고 넘기면 안전해요. 그대로 넣으면 「지금 판에 쓰기」로 확인한 뒤에만 보낼 수 있어요.</p>";
       else if (lastAi && !lastAi.orev) body += '<p class="small ops-old">마지막 답은 업무 판을 보기 전(이 일 대화 · 예전 대화)에 나온 답이에요 — 넣으면 「지금 판에 쓰기」로 확인한 뒤에만 보낼 수 있어요.</p>';
-      body += '<div class="chips ops-ch-fill" role="group" aria-label="넘길 글 채우기 — 칸에 넣기만">' +
+      if (!OPS.scriptGate(x)) body += '<div class="chips ops-ch-fill" role="group" aria-label="넘길 글 채우기 — 칸에 넣기만">' +
         '<button type="button" class="chip" data-act="opschfill" data-w="me" data-id="' + esc(x.id) + '">내 마지막 말 넣기</button>' +
         '<button type="button" class="chip" data-act="opschfill" data-w="ai" data-id="' + esc(x.id) + '"' + (lastAi ? "" : " disabled") + ">Brainy 마지막 답 넣기</button></div>";
       body += opsReviseBox(x, can, stale, busy, now, { fid: "ops-cn-", label: "정한 답 · 지시", hint: "맥에 갈 글 그대로예요 — 고쳐서 보내요", btn: "업무로 보내기" });
-      body += '<p class="small muted ops-ch-note">보내면 업무 자세히의 「✎ 수정 지시」와 같은 길로 맥에 가요(판 ' + esc(x.rev || "-") + "). 확정 · 태스크 완료 · 발송 · 보안 허가가 아니에요 — 선행 · 날짜 · 보안 · 바깥 일 대기는 의견으로 받아 두고 풀리면 반영해요.</p>";
+      if (!OPS.scriptGate(x)) body += '<p class="small muted ops-ch-note">보내면 업무 자세히의 「✎ 수정 지시」와 같은 길로 맥에 가요(판 ' + esc(x.rev || "-") + "). 확정 · 태스크 완료 · 발송 · 보안 허가가 아니에요 — 선행 · 날짜 · 보안 · 바깥 일 대기는 의견으로 받아 두고 풀리면 반영해요.</p>";
       var why = opsWhy(x, now, stale); if (why) body += '<p class="small muted ops-why">' + esc(why) + "</p>";
     }
     body += opsMsgHtml(x.id) + opsCmdLines(OPS.cmdsFor(opsCmdsAll(), x.id, false), 2, now) + '<p class="small"><a href="' + esc(opsHref(x.id)) + '" data-act="opschgo" data-id="' + esc(x.id) + '">업무 자세히 열기 →</a></p>';

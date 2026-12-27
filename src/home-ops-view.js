@@ -622,7 +622,7 @@
     var tg = function (t, tone) { return '<span class="ops-tag t-' + (tone || "none") + '">' + esc(t) + "</span> "; };
     var more = function (arr) { return arr.length > 1 ? '<span class="small muted"> 외 ' + (arr.length - 1) + "개</span>" : ""; };
     /* 1) 왜 시작했나 — 맥이 올린 시작 이유 · 없으면 이 일의 목표(그렇다고 밝힘) · 그것도 없으면 기록 없음 */
-    var why = CX && CX.why ? CX.why : "";
+    var why = CX && CX.why && !/^https?:\/\/\S+$/i.test(CX.why) ? CX.why : "";   /* 주소만 있는 칸은 이유가 아니다 */
     var WO = { order: ["why", "choice", "rec"] };   /* 시작 이유는 「…해야 …할 수 있다」 이유 절이 있으면 첫 문장보다 그것을 */
     rows.push(["왜 시작했나", why ? opsMk(why, x, WO) : o.pur ? tg("목표") + opsMk(o.pur, x, WO) + '<span class="small muted ops-note"> — 시작 이유가 따로 적혀 있지 않아 이 일의 목표를 보여 드려요</span>' : '<span class="muted">맥이 시작 이유를 올리지 않았어요(기록 없음).</span>', "goal"]);
     /* 2) 그동안 한 일 — 맨 앞: 실제 요약(없을 때만 단계) · 이어서 진행 기록(최근 먼저) */
@@ -691,7 +691,8 @@
     if (split) chk = chk.filter(function (c) { return !/^결정/.test(c.k); });
     var headIsMe = !!nx.direct && nx.direct === sp.head;   /* 보류 — 지금 단계가 곧 직접 할 일이면 한 칸(「직접 할 일」)으로 */
     var me = sp.me.concat(nx.direct && !headIsMe && sp.me.indexOf(nx.direct) < 0 ? [nx.direct] : []), meMain = !!me.length && (!chk.length || x.state === "blocked");
-    var FK = opsFlowK(x), FQ = FK === "security" || FK === "direction", FP = !!FK && !FQ;   /* FQ 만 실제 결정을 청한다 · FP 는 결재 아님 */
+    var AM = typeof OPSA !== "undefined" ? OPSA.mode(x, opsFlowK(x)) : "";   /* 결재 한 장(home-ops-ask.js) — script · ask · not · ""(예전 칸) */
+    var FK = opsFlowK(x), FQ = AM !== "not" && (FK === "security" || FK === "direction"), FP = AM === "not" || (!!FK && !FQ);   /* FQ 만 실제 결정을 청한다 · FP 는 결재 아님 */
     if (FP) D = Object.assign({}, D, { fix: "고칠 점이 보이면 「✎ 수정 지시」에 적어 보내 주세요 — 결재가 아니라 의견이에요." });
     if (FQ) D = Object.assign({}, D, { fix: "정한 보안 · 방향이나 고칠 점은 「✎ 수정 지시」에 적어 보내면 맥이 반영해요." });
     var h = '<div class="ops-d" id="ops-d-' + esc(x.id) + '">';
@@ -711,7 +712,8 @@
     var headH = nowT ? '<span class="ops-doc-k">지금 할 일</span><b class="ops-now">' + esc(nowT) + "</b>" : FD ? '<span class="ops-doc-k">' + FD[0] + "</span><b" + (FQ ? ' class="ops-dec"' : "") + ">" + esc(FD[1]) + "</b>" : D.dec ? '<span class="ops-doc-k">결정할 것</span><b class="ops-dec">' + esc(D.dec) + "</b>" : '<span class="ops-doc-k">지금 상태</span><b>' + esc(st.help) + "</b>";
     var stH = nowT ? (x.state === "blocked" ? '<span class="ops-tag t-none">준비만 함 · 실행 안 함</span> ' : "") + esc(FD ? FD[1] : x.state === "blocked" ? "직접 끝낸 뒤 「↻ 다시 시도」를 눌러요." : "") : "";
     var goH = opsGoLinks(x);
-    h += '<div class="ops-doc-top"><p class="ops-doc-h">' + headH + "</p>" + (stH ? '<p class="small ops-doc-st">' + stH + "</p>" : "") + (goH ? '<div class="ops-go">' + goH + "</div>" : "") + "</div>";
+    if (AM) h += opsAskCard(x, AM);
+    else h += (x.state === "review" && typeof opsAskWhere === "function" ? opsAskWhere(x, "") + (x.ask && (x.ask.prev || x.ask.made) ? opsAskWhy(x) : "") : "") + '<div class="ops-doc-top"><p class="ops-doc-h">' + headH + "</p>" + (stH ? '<p class="small ops-doc-st">' + stH + "</p>" : "") + (goH ? '<div class="ops-go">' + goH + "</div>" : "") + "</div>";
     if (story.hot) main.push(story.need);   /* 경고 · 보안/방향 결정은 접지 않는다 */
     if (sp.head && sp.head !== nowT && (headIsMe || !story.used.step)) main.push(headIsMe ? ["직접 할 일", esc(sp.head), "me"] : [FP ? "단계" : "안건", esc(sp.head)]);   /* 요약 · 단계는 위 「그동안 한 일」 · 「지금 할 일」에 있으면 다시 쓰지 않는다 */
     if (x.summary) { if (!story.used.sum) main.push([esc(D.prep), tag() + esc(x.summary), "prep"]); }
@@ -743,11 +745,15 @@
     } else if (x.state === "accepted") main.push(["확정의 뜻", esc(D.ok + D.okTail), "ok"]);
     else if (reason) main.push([x.state === "blocked" ? "보류 이유" : x.state === "error" ? "멈춘 이유" : x.state === "waiting" ? "기다리는 것" : "왜 지금", esc(reason), x.state === "error" ? "warn" : ""]);
     else if (D.now) main.push(["왜 지금", esc(D.now)]);
+    if (AM) {   /* 결재 한 장이 있으면 예전 칸은 아래 「자세히 더 보기」로 — 경고만 단추 위에 남긴다. 대본부터(script)면 뒤 단계 말은 아예 싣지 않는다 */
+      if (AM === "ask" && story.hot && !FQ) h += opsDlHtml([story.need], "ops-doc-t");
+      more = AM === "script" ? [] : main.filter(function (r) { return r !== story.need; }).concat(more); main = [];
+    }
     h += main.length ? opsDlHtml(main, "ops-doc-t") : "";
     h += opsActs(x, now, can, stale, busy, D);
     /* 이유 · 경과 · 메모 — 필요할 때 펼침(왜 시작했나 · 그동안 한 일 · 경고 아닌 지금 필요한 것) */
-    var cx = story.rows.concat(story.hot ? [] : [story.need]);
-    h += '<div class="ops-ctx" aria-label="이 일의 맥락">' + foldHtml("opsCtx:" + x.id, '📖 이유 · 경과 <span class="small muted">' + esc(cx.map(function (r) { return r[0]; }).join(" · ")) + "</span>", opsDlHtml(cx, "ops-ctx-dl"), { open: false, flat: true }) + "</div>";
+    var cx = story.rows.concat(story.hot || AM ? [] : [story.need]);
+    if (AM !== "script") h += '<div class="ops-ctx" aria-label="이 일의 맥락">' + foldHtml("opsCtx:" + x.id, '📖 이유 · 경과 <span class="small muted">' + esc(cx.map(function (r) { return r[0]; }).join(" · ")) + "</span>", opsDlHtml(cx, "ops-ctx-dl"), { open: false, flat: true }) + "</div>";
     h += "</section>";
     /* ② 자세히 더 보기 — 진행 상황 · 배정 근거 · 고치는 법 · 원문 조각 */
     if (chk.length > 2) more.push(["확인할 점 (나머지)", opsChkHtml(chk.slice(2)), "chk"]);
@@ -772,14 +778,14 @@
     if (x.reason && x.reason !== reason) more.push([x.state === "blocked" ? "보류 이유 원문" : x.state === "error" ? "멈춘 이유 원문" : "안내 원문", esc(x.reason)]);
     if (story.left.sum) more.push(["요약 (나머지)", esc(story.left.sum)]);
     later.forEach(function (r) { more.push(r); });
-    if (more.length) h += '<div class="ops-bg">' + foldHtml("opsBg:" + x.id, "자세히 더 보기 <span class=\"small muted\">" + esc(more.map(function (r) { return r[0].replace(/<[^>]*>/g, "").replace(/ 원문$| \(나머지\)$/, ""); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 5).join(" · ")) + "</span>",
+    if (more.length && AM !== "script") h += '<div class="ops-bg">' + foldHtml("opsBg:" + x.id, "자세히 더 보기 <span class=\"small muted\">" + esc(more.map(function (r) { return r[0].replace(/<[^>]*>/g, "").replace(/ 원문$| \(나머지\)$/, ""); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 5).join(" · ")) + "</span>",
       opsDlHtml(more), { open: false, flat: true }) + "</div>";
     /* ③ 자료 원문(전체) */
-    if (x.text) {
+    if (x.text && AM !== "script") {
       var full = !!S.opsFull[x.id], long = x.text.length > 900 || (x.text.match(/\n/g) || []).length > 14, lines = (x.text.match(/\n/g) || []).length + 1;
       var body = (long ? '<div class="ops-bh"><span class="small muted">길어서 일부만 보여요</span><button type="button" class="btn quiet ops-btn" data-act="opsfull" data-id="' + esc(x.id) + '" aria-expanded="' + full + '">' + (full ? "줄여 보기" : "전체 펼치기") + "</button></div>" : "") +
         '<div class="ops-text' + (full || !long ? " full" : "") + '" data-opst="' + esc(x.id) + '" tabindex="0" aria-label="' + esc(D.body) + '">' + esc(x.text) + "</div>" + (x.textCut ? '<p class="small muted">본문이 길어 앞 ' + OPS.LIM.text.toLocaleString() + "자만 보여요 — 나머지는 원래 앱에서.</p>" : "");
-      h += '<div class="ops-body">' + foldHtml("opsText:" + x.id, esc(D.body) + ' <span class="small muted">' + lines + "줄 · 전체 자료</span>", body, { open: !x.summary && !chk.length && x.state === "review", flat: true }) + "</div>";
+      h += '<div class="ops-body">' + foldHtml("opsText:" + x.id, esc(D.body) + ' <span class="small muted">' + lines + "줄 · 전체 자료</span>", body, { open: AM ? AM === "ask" : !x.summary && !chk.length && x.state === "review", flat: true }) + "</div>";   /* 정할 때는 실제 내용을 단추 바로 아래 펼쳐 둔다 */
     }
     if (x.state !== "accepted") h += opsReviseBox(x, can, stale, busy, now);
     h += opsMsgHtml(x.id) + opsCmdLines(OPS.cmdsFor(opsCmdsAll(), x.id, false), 3, now);
@@ -847,7 +853,13 @@
   /* 단추 — 확정 · 다시 시도 · ✎ 고칠 점 적기(수정 칸으로 바로 · 원래 앱 열기는 결재 칸 맨 위 opsAppLink). 결재 칸 안(긴 본문보다 위) — 폰에서도 결정 단추를 찾으러 내려가지 않게 */
   function opsActs(x, now, can, stale, busy, D) {
     var acts = "", h = "", FK = opsFlowK(x), FW = FK === "wait";   /* 흐름이 wait 면 확정 · 다시 시도를 권하지 않는다 · 나머지 흐름은 확정을 선택(눌러도 자료만 정함)으로 낮춘다 */
-    if (x.state === "review" && !FW) {
+    var no = OPS.askBlock(S.ops, x), SG = OPS.scriptGate(x), AM = typeof OPSA !== "undefined" ? OPSA.mode(x, FK) : "", two = "";
+    if (x.state === "review" && !FW && AM === "ask") {   /* 결재 한 장 — 단추 둘(이 단계만 승인 · 고칠 점 말하기) */
+      var cq = opsCan("accept", x);
+      two = '<button type="button" class="btn primary ops-btn" data-act="opscmd" data-a="accept" data-id="' + esc(x.id) + '"' + (can && cq.ok && !stale && !busy ? "" : " disabled") + ">" + (busy === "accept" ? "보내는 중…" : "✓ 이 단계만 승인") + "</button>" +
+        '<button type="button" class="btn ops-btn ops-fixgo" data-act="opsfix" data-id="' + esc(x.id) + '" aria-controls="ops-n-' + esc(x.id) + '">✎ 고칠 점 말하기</button>';
+      h += '<div class="ops-acts ops-ask-2">' + two + '</div><p class="small muted ops-doc-st">승인은 이 단계의 자료만 정해요 — 발송 · 집행 · 태스크 완료는 아니에요. 다음 단계는 준비되면 따로 물어봐요.</p>';
+    } else if (x.state === "review" && !FW && !no) {   /* 맥락이 확인된 것만 승인 단추를 둔다 — 아니면 까닭 한 줄(opsWhy) */
       var ca = opsCan("accept", x), on = can && ca.ok && !stale && !busy;
       acts += '<button type="button" class="btn' + (FK ? " quiet" : " primary") + ' ops-btn" data-act="opscmd" data-a="accept" data-id="' + esc(x.id) + '"' + (on ? "" : " disabled") + ">" + (busy === "accept" ? "보내는 중…" : FK === "security" || FK === "direction" ? "✓ 이 자료만 확정" : FK ? "✓ 이 자료 확정(선택)" : "✓ 이 자료 확정") + "</button>";
     }
@@ -855,7 +867,7 @@
       var cr = opsCan("retry", x);
       acts += '<button type="button" class="btn primary ops-btn" data-act="opscmd" data-a="retry" data-id="' + esc(x.id) + '"' + (can && cr.ok && !busy ? "" : " disabled") + ">" + (busy === "retry" ? "보내는 중…" : "↻ 다시 시도") + "</button>";
     }
-    if (D && D.fixBtn && x.state !== "accepted") acts += '<button type="button" class="btn ops-btn ops-fixgo" data-act="opsfix" data-id="' + esc(x.id) + '" aria-controls="ops-n-' + esc(x.id) + '">' + esc(D.fixBtn) + "</button>";
+    if (D && D.fixBtn && x.state !== "accepted" && !two && !SG) acts += '<button type="button" class="btn ops-btn ops-fixgo" data-act="opsfix" data-id="' + esc(x.id) + '" aria-controls="ops-n-' + esc(x.id) + '">' + esc(D.fixBtn) + "</button>";
     /* 💬 이 업무 묻기 · 정하기 — 대화창을 이 업무로 열기만(보내지 않음 · home-ops-chat.js). 막힘 · 결정이 있는 일은 눈에 띄게 */
     acts += '<button type="button" class="btn ops-btn ops-chatgo' + (x.state === "blocked" || x.state === "error" || FK === "security" || FK === "direction" ? " ops-chatgo-hot" : "") + '" data-act="opschat" data-id="' + esc(x.id) + '" aria-haspopup="dialog" aria-label="' + esc("「" + opsTitle(x) + "」 — 이 업무 대화에서 묻고 정하기") + '">💬 ' + (S.chat && S.chat.ops === x.id ? "이 업무 대화 이어서" : "이 업무 묻기 · 정하기") + "</button>";
     /* 이 일 자동 진행 끔 · 켬 — 새 실행기(caps.itemPause)에서만. 자동 진행도 끈 일은 건너뛴다. 미션이 꺼져 있어도 바꿀 수 있고(미션을 켤 때 그대로) 까닭은 아래 한 줄 */
@@ -884,11 +896,14 @@
     if (!S.opsRead || !S.opsCmdRead) return "서버에서 판 · 보낸 명령을 다 받기 전이라 단추를 잠시 꺼 뒀어요.";
     var o = OPS.openCmd(opsCmdsAll(), S.ops, x.id, now, S.opsOut);
     if (o) return o.st.phase === "sending" ? "앞서 누른 「" + OPS.actLabel(o.cmd) + "」의 전송을 확인하는 동안은 새 명령을 막아요(두 번 보내기 방지)." : o.st.phase === "unknown" ? "앞서 누른 「" + OPS.actLabel(o.cmd) + "」이 저장됐는지 모르는 동안은 새 명령을 막아요 — 「저장 확인」을 눌러 주세요." : "앞서 보낸 「" + OPS.actLabel(o.cmd) + "」을 맥이 처리하는 동안은 새 명령을 막아요(두 번 보내기 방지).";
-    return OPS.usedRev(opsCmdsAll(), S.ops, x, now) ? "이 판에는 이미 명령을 보냈어요 — 맥이 새 결과를 올리면 다시 켜져요." : "";
+    if (OPS.usedRev(opsCmdsAll(), S.ops, x, now)) return "이 판에는 이미 명령을 보냈어요 — 맥이 새 결과를 올리면 다시 켜져요.";
+    var no = x.state === "review" && opsFlowK(x) !== "wait" && !(typeof OPSA !== "undefined" && OPSA.mode(x, opsFlowK(x)) === "not") ? OPS.askBlock(S.ops, x) : "";   /* 카드가 이미 까닭을 말하면 되풀이하지 않는다 */
+    return no ? "승인 단추를 두지 않았어요 — " + no : "";
   }
   /* o — 다른 자리에서 같은 쓰던 글 · 같은 보내기를 쓸 때(업무 대화창 아래 넘기기 칸 · home-ops-chat.js): fid 칸 id 앞머리 · label · hint · btn 글 */
   function opsReviseBox(x, can, stale, busy, now, o) {
     o = o || {};
+    if (OPS.scriptGate(x)) return o.fid ? '<p class="small muted ops-old">' + esc(OPS.SCRIPT_WHY) + " — 고칠 점은 대본 화면에 남겨 주세요." + (S.opsDraft[x.id] && S.opsDraft[x.id].t ? " 여기 쓰던 글은 이 기기에 그대로 있어요." : "") + "</p>" : "";   /* 대본 컨펌 전 — 뒤 단계 지시를 보내지 않는다 */
     var d = S.opsDraft[x.id], t = d && typeof d.t === "string" ? d.t : "", old = OPS.draftOld(d, x);
     var ck = opsCan("revise", x, t), on = can && ck.ok && !stale && !busy && !old, fid = (o.fid || "ops-n-") + x.id;
     return '<div class="ops-rev"><label for="' + esc(fid) + '"><b>' + esc(o.label || "✎ 수정 지시") + '</b> <span class="small muted">' + esc(o.hint || (x.state === "blocked" || x.state === "error" ? "막힌 곳을 어떻게 풀지 · 필요한 자료를 적어 주세요" : "무엇을 어떻게 고칠지 적어 주세요")) + "</span></label>" +
