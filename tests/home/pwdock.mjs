@@ -7,7 +7,7 @@
    3 작업실 안에서 움직임 → 홈 주소가 따라감(기록 한 칸씩) · 뒤로 · 앞으로가 한 걸음씩 두 주소를 같이 되돌림
    4 다른 탭 · 보기 다녀와도 틀을 다시 불러오지 않음 — 쓰던 대화 초안 · 작업실 화면 그대로
    5 직접 주소 #work/pw/t · p · b 로 바로 · 옛 작업실 주소(../pw/#t/…)는 같은 자리의 홈 탭으로 넘김(기록 안 늘림) · ?solo=1 은 예전처럼 혼자
-   6 틀 안 「오늘에 담기 →」 · 「홈에서 오늘 하루 보기 →」는 같은 홈 안 그 칸으로(새 창 아님) → 뒤로 오면 작업실 그대로 · 틀 안 광고 과 주소는 홈 창째 광고 실습으로
+   6 틀 안 「오늘에 담기 →」 · 「홈에서 오늘 하루 보기 →」는 같은 홈 안 그 칸으로(새 창 아님) → 뒤로 오면 작업실 그대로 · 틀 안 광고 과도 이 방에서(대화는 광고 실습 그 과와 같은 ad.talk/C1 · 2026-12-27)
    7 폰 390×844 · 320 — 틀이 보기 줄 아래부터 아래 탭 줄 위까지 · 보내기 단추가 화면 안이고 아무것도 안 덮음 · 가로 넘침 없음 · 1280 도 넘침 없음
    8 화면의 홈 위 ← → 단추(실제 마우스 누름)로 왕복 — 첫 진입(#work → 🛠 작업실 → ▶ 이어서 하기) · 뒤로 뒤 「앞으로」가 살아 있음 · 다른 탭 다녀오기 ·
      #work/pw 로 바로 와서 작업실 안 이동 뒤 「뒤로」가 작업실 오늘로(#work 아님) · 쓰던 초안 그대로 · 틀은 기록을 따로 쌓지 않음(기록은 홈 한 곳)
@@ -243,7 +243,7 @@ await test(5, "직접 주소 #work/pw/t · p · b · 옛 작업실 주소 넘김
   noErrors("직접 주소");
 });
 
-await test(6, "틀 안 「오늘에 담기 →」 · 「홈에서 오늘 하루 보기 →」는 홈 안 그 칸으로 · 광고 과 주소는 광고 실습으로", async () => {
+await test(6, "틀 안 「오늘에 담기 →」 · 「홈에서 오늘 하루 보기 →」는 홈 안 그 칸으로 · 광고 과도 이 방에서(대화 ad.talk/C1)", async () => {
   await home("#work/pw/t/" + encN);
   await waitFor(dockOn, 6000); await waitF(taskOpen + ` && document.querySelector("#tday-slot a.tday")`, 12000, "오늘에 담기 링크");
   await F(`window.__mark = 9; 1`);
@@ -257,10 +257,20 @@ await test(6, "틀 안 「오늘에 담기 →」 · 「홈에서 오늘 하루 
   ok((await F(`window.__mark`)) === 9, "돌아오니 틀을 다시 불러옴");
   await F(`document.querySelector('#tday-slot a.hl[href*="#today/run"]').click(), 1`);
   await waitFor(`location.hash === "#today/run" && document.body.getAttribute("data-tab") === "today"`, 5000, "홈 오늘 진행");
-  /* 광고 과 — 틀 안 주소로 와도 홈 창째 광고 실습 그 과로(혼자 연 작업실과 같은 뜻) */
+  /* 광고 과 — 2026-12-27부터 틀 안(홈)에서는 넘기지 않고 이 방에서 연다. 대화는 광고 실습 그 과 대화(ad.talk/C1) 그대로 · 혼자 연 작업실(?solo=1)만 예전처럼 광고 실습으로 */
   await ev(`location.hash = "#work/pw/t/${encodeURIComponent(AD)}", 1`);
-  await waitFor(`location.pathname.startsWith("/ad/")`, 10000, "광고 실습으로 넘어감");
-  ok((await ev(`location.hash`)) === "#book/C1", "광고 실습 과 주소: " + (await ev(`location.hash`)));
+  await waitFor(dockOn, 6000, "광고 과도 작업실 틀");
+  await waitF(`window.WT && WT.cur() === "ad.talk/C1"`, 12000, "광고 과 방 대화 = ad.talk/C1");
+  ok((await ev(`location.pathname`)).startsWith("/home/"), "광고 과가 홈 밖으로 나감: " + (await ev(`location.pathname`)));
+  const adReqs = `Object.entries(JSON.parse(localStorage.getItem("__fakedb") || "{}")).filter(([p, r]) => /^ai\\//.test(p) && r.data && Array.isArray(r.data.input)).map(([p, r]) => r.data)`;
+  await waitF(`(() => { const m = document.getElementById("wt-msgs"); return !!m && m.textContent.trim() && !/불러오는 중/.test(m.textContent); })()`, 8000, "광고 과 대화를 다 읽음");   /* 읽기 전 보내기는 막힌다(work-talk.js) */
+  const n0 = (await ev(adReqs)).length;
+  await F(`const ta = document.getElementById("wt-in"); ta.focus(); ta.value = "광고 과 이어서 해 줘"; ta.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("wt-go").click(); 1`);
+  await waitFor(`${adReqs}.length === ${n0 + 1}`, 8000, "광고 과 방에서 보낸 요청 하나");
+  const aq = JSON.stringify((await ev(adReqs)).slice(-1)[0].input);
+  ok(/광고 실습 — 같이 하기 칸/.test(aq) && /4_Outputs\/광고 실습 앱\/결과\/C1 /.test(aq), "광고 과 방 규칙이 광고 실습 규칙이 아님: " + aq.slice(0, 300));
+  await waitFor(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}")["ad.talk/C1"]; return !!(d && d.data && JSON.stringify(d.data.turns || []).indexOf("광고 과 이어서 해 줘") >= 0); })()`, 8000, "대화가 ad.talk/C1 에 저장");
+  ok(!(await ev(`!!JSON.parse(localStorage.getItem("__fakedb") || "{}")["pw.talk/k1"]`)), "광고 과 대화가 pw.talk/k1 에도 생김");
   noErrors("홈으로 가는 링크");
 });
 

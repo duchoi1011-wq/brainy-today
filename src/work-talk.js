@@ -91,6 +91,9 @@ window.WT = (() => {
 
   function setup(o){ prepareReport = o.prepareReport; coll = o.coll; if (o.toast) toast = o.toast; }
   function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); else if (T) attach(T); }
+  /* 칸 id → 대화 문서 주소. 보통은 <coll>/<id>. id 에 「/」가 있으면 그 자체가 주소 — 한 화면에서 다른 앱의 대화 문서를 같이 연다
+     (2026-12-27 홈 업무 카드 안 대화: pw.talk/<key> · ad.talk/<과> — 작업실 · 광고 실습과 같은 대화) */
+  const docPath = id => String(id).indexOf("/") >= 0 ? String(id) : coll + "/" + id;
   const slot = (id, cfg) => { CFG[id] = cfg; return `<div class="wt-slot" data-wt="${esc(id)}" data-cls="${esc(cfg.cls || "card")}"></div>`; };   // cls: 앱의 카드 모양 (콘텐츠 관제·강의 card · 광고 panel)
   const cfg = () => (T && CFG[T.id]) || {};
 
@@ -180,20 +183,23 @@ window.WT = (() => {
     const ta = el().querySelector("#wt-in"); ta.value = DRAFT[id] || ""; ta.dispatchEvent(new Event("input"));
     paint();
     if (!db) return;
-    T.unsub = db.doc(coll + "/" + id).onSnapshot(s => {
+    const fresh = s => {
       const t = T; if (!t || t.id !== id) return;
       const v = s.exists ? (s.data() || {}) : {};
       t.loaded = true;
       if (!t.busy && (v.at || "") !== t.saved) { t.turns = Array.isArray(v.turns) ? v.turns : []; t.past = Array.isArray(v.past) ? v.past : []; t.saved = v.at || ""; }   // 내가 쓴 것(같은 at)은 다시 받지 않는다 · 답하는 중엔 이 화면 것이 앞선다
       const first = !t.shown; t.shown = 1;
       paint(first || "auto"); attach(t);   // 처음 열 때만 맨 아래로 — 뒤로는 위를 읽는 중이면 끌어내리지 않는다 (2026-12-05 동욱 「글을 쓰는칸이 스크롤을 끝까지해야 보여줘서 불편해」)
-    }, () => { if (T && T.id === id) { T.loaded = true; paint(); } });
+    };
+    /* 이 앱 묶음 밖 문서(홈 카드의 pw.talk · ad.talk)는 db.watch 가 서버에서 먼저 읽은 뒤에야 알린다. 못 읽으면 「불러오는 중」 그대로 — 빈 대화로 보고 덮어 저장하지 않게 */
+    const bad = () => { if (T && T.id === id) { T.failed = 1; paint(); } };
+    T.unsub = db.watch ? db.watch(docPath(id), fresh, bad) : db.doc(docPath(id)).onSnapshot(fresh, () => { if (T && T.id === id) { T.loaded = true; paint(); } });
   }
   function save(t){
     t = t || T; if (!t || !db) return;
     const at = new Date().toISOString(); if (t === T) t.saved = at;
     const first = t.turns.find(x => x.role === "user");
-    db.doc(coll + "/" + t.id).set({ at, title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX), past: t.past.slice(0, 30) })   // 지난 대화 30개 — 예전 5개는 금방 지워졌다(앱 규칙 「만들 때」 22 「지우지 않는다」 · 모든 대화는 볼트 Brainy 대화에도 남는다)
+    db.doc(docPath(t.id)).set({ at, title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX), past: t.past.slice(0, 30) })   // 지난 대화 30개 — 예전 5개는 금방 지워졌다(앱 규칙 「만들 때」 22 「지우지 않는다」 · 모든 대화는 볼트 Brainy 대화에도 남는다)
       .catch(() => toast("대화를 저장하지 못했어요 — 인터넷을 봐 주세요. 이 화면에는 남아 있어요."));
   }
   /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다 */
@@ -247,6 +253,7 @@ window.WT = (() => {
     const t = T, c = cfg(); q = String(q || "").trim();
     if (!t || !q || t.busy) return;
     if (!sample) { toast("지금은 보낼 수 없어요 — 로그인했는지 봐 주세요."); return; }
+    if (db && !t.loaded) { toast(t.failed ? "대화를 못 불러와서 보내지 않았어요 — 인터넷을 보고 다시 열어 주세요. 쓴 말은 칸에 그대로 있어요." : "대화를 불러오는 중이에요 — 잠깐 뒤 다시 보내 주세요."); return; }   // 못 읽은 대화 위에 저장해 앞말을 덮지 않게 (앱 규칙 「만들 때」 19)
     /* 대화창 명령 — /compact 대화 줄이기 · /new · /clear 새 대화는 여기서. /스킬이름 · /help 는 그대로 맥에 보내 맥(slash_cmd.py)이 스킬을 부른다 (앱 규칙 「만들 때」 23 · 2026-12-09 동욱 「이모든 것들이 다른앱에도 적용되고」) */
     const sl = /^\/(compact|compat|clear|new|reset)(?:\s+([\s\S]*))?$/i.exec(q);
     if (sl) { const ta0 = el().querySelector("#wt-in"); ta0.value = ""; ta0.dispatchEvent(new Event("input")); if (/^comp/i.test(sl[1])) compact((sl[2] || "").trim()); else newTalk(); return; }
@@ -286,7 +293,7 @@ window.WT = (() => {
       t.busy = false; t.ctl = null; t.doing = ""; t.prog = null; delete ai.live;
       if (ai.lost) {
         delete ai.lost;
-        if (db) db.doc(coll + "/" + t.id).get().then(sn => { const v = sn.exists ? sn.data() || {} : {}, last = (v.turns || []).slice(-1)[0];
+        if (db) db.doc(docPath(t.id)).get().then(sn => { const v = sn.exists ? sn.data() || {} : {}, last = (v.turns || []).slice(-1)[0];
           if (last && !last.wait) { t.turns = v.turns; t.past = v.past || []; t.saved = v.at || ""; }
           else { delete ai.wait; ai.err = 1; ai.content = (ai.content ? ai.content + "\n\n" : "") + "⚠ 이 답을 받지 못했어요 — 화면이 닫힌 사이 끝나고 하루가 지났어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요."; save(t); }
           if (T === t) paint("auto"); if (c.done) c.done(); });
@@ -489,7 +496,7 @@ window.WT = (() => {
     const sw = c.switchTo && c.switchTo.length ? ` · 받는 이 <b>${esc(who)}</b> <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
     head(); side();
     const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "", before = c.before ? c.before() : "";
-    const parts = !t.loaded && db ? [`<p class="small muted">대화를 불러오는 중이에요…</p>`]
+    const parts = !t.loaded && db ? [t.failed ? `<p class="small err">대화를 못 불러왔어요 — 인터넷을 보고 접었다 다시 펼쳐 주세요. 이 상태에선 보내지 않아요.</p>` : `<p class="small muted">대화를 불러오는 중이에요…</p>`]
       : t.turns.length || extra || before ? (before ? [before] : []).concat(t.turns.map(turn), [extra])
       : [`<div class="hello">${c.hello || "<p><b>여기서 말로 맡겨요.</b></p>"}</div>`];
     const ch0 = patch(m, parts);   // 바뀐 덩이만 — 동기화마다 글 고르기 · 그림 · 펼친 접기가 깜빡이거나 접히지 않게

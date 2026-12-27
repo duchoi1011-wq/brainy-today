@@ -50,9 +50,8 @@
       /* 홈이 앞 대화 · 업무 판이 바뀌었다고 알릴 때 — 열린 대화 칸만 다시(바뀐 덩이만 갈아 끼움) */
       refresh: function () { try { if (window.WT && WT.cur()) WT.paint(); } catch (e) {} },
       /* 홈 안의 다른 칸으로 — 홈 주소만 바꾼다(홈 기록 한 칸 · 다시 불러오지 않음) */
-      home: function (h) { try { window.top.location.hash = h || "#today"; } catch (e) { window.top.location.href = "../home/" + (h || ""); } },
-      /* 홈 밖 다른 앱으로 이 자리를 넘길 때(광고 실습 과) — 홈 창째 바꿔 적기(혼자 연 작업실이 하던 location.replace 와 같은 뜻) */
-      leave: function (u) { var abs = new URL(u, location.href).href; try { window.top.location.replace(abs); } catch (e) { window.open(abs, "_blank", "noopener"); } }
+      home: function (h) { try { window.top.location.hash = h || "#today"; } catch (e) { window.top.location.href = "../home/" + (h || ""); } }
+      /* 광고 실습 과와 이어진 태스크도 홈 틀 안에선 이 방에서 그 과 대화(ad.talk)로 진행한다 — 예전 「홈 창째 광고 실습으로 넘기기(leave)」는 2026-12-27 뺌(pw-talk.js pwTalkId) */
     };
     window.addEventListener("hashchange", post);
     post();

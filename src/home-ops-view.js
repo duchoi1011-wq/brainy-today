@@ -715,6 +715,7 @@
     var goH = opsGoLinks(x);
     if (AM) h += opsAskCard(x, AM);
     else h += (x.state === "review" && typeof opsAskWhere === "function" ? opsAskWhere(x, "") + (x.ask && (x.ask.prev || x.ask.made) ? opsAskWhy(x) : "") : "") + '<div class="ops-doc-top"><p class="ops-doc-h">' + headH + "</p>" + (stH ? '<p class="small ops-doc-st">' + stH + "</p>" : "") + (goH ? '<div class="ops-go">' + goH + "</div>" : "") + "</div>";
+    h += typeof opsTalkHtml === "function" ? opsTalkHtml(x) : "";   /* 💬 이 일 대화 — 작업실 방 · 광고 실습 과와 같은 대화를 이 카드 안에서 펼쳐 진행(home-ops-talk.js) */
     if (story.hot) main.push(story.need);   /* 경고 · 보안/방향 결정은 접지 않는다 */
     if (sp.head && sp.head !== nowT && (headIsMe || !story.used.step)) main.push(headIsMe ? ["직접 할 일", esc(sp.head), "me"] : [FP ? "단계" : "안건", esc(sp.head)]);   /* 요약 · 단계는 위 「그동안 한 일」 · 「지금 할 일」에 있으면 다시 쓰지 않는다 */
     if (x.summary) { if (!story.used.sum) main.push([esc(D.prep), tag() + esc(x.summary), "prep"]); }
@@ -1094,6 +1095,7 @@
     if (!/^ops/.test(act || "")) return false;
     if (typeof opsChatBlur === "function") opsChatBlur(t);   /* 넘기기 칸 안 단추(보내기 · 지금 판에 쓰기 …)면 쓰는 중 표시를 풀어 결과가 바로 그려지게 */
     if (opsBoardAct(act, t, ev)) return true;   /* 칸 판 · 화면 체류(home-ops-board.js) */
+    if (typeof opsTalkAct === "function" && opsTalkAct(act, t)) return true;   /* 💬 이 일 대화 펼치기 · 접기(home-ops-talk.js) */
     if (typeof opsChatAct === "function" && opsChatAct(act, t)) return true;   /* 💬 이 업무 묻기 · 정하기 · 넘기기 칸(home-ops-chat.js) */
     if (typeof opsMisAct === "function" && opsMisAct(act, t)) return true;   /* 🎯 미션 고르기 · 풀기(home-ops-mis.js) */
     var id = t.getAttribute("data-id") || "";

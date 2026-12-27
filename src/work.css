@@ -114,13 +114,13 @@
 }
 /* 파일 카드 — 슬랙 첨부처럼 (작은 그림 · 이름 · 시각) */
 .fcs{display:flex;flex-direction:column;gap:6px}
-.fcard{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;text-align:left;font:inherit;color:inherit;border:1px solid var(--g-line);border-radius:10px;padding:6px 10px 6px 6px;background:var(--g-card);cursor:pointer;min-height:48px}
-.fcard:hover{border-color:color-mix(in srgb,var(--g-fg) 30%,var(--g-line))}
-.fcard .fi{flex:none;position:relative;width:36px;height:36px;border-radius:7px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--g-mut);background:color-mix(in srgb,var(--g-fg) 6%,var(--g-card))}
-.fcard .fi img{width:100%;height:100%;object-fit:cover;display:block}
-.fcard .fv{position:absolute;inset:auto 2px 2px auto;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:0 3px}
-.fcard .fn{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fcard .ft{flex:none;font-size:12px;color:var(--g-mut)}
+.fcs>.fcard{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;text-align:left;font:inherit;color:inherit;border:1px solid var(--g-line);border-radius:10px;padding:6px 10px 6px 6px;background:var(--g-card);cursor:pointer;min-height:48px}
+.fcs>.fcard:hover{border-color:color-mix(in srgb,var(--g-fg) 30%,var(--g-line))}
+.fcs>.fcard .fi{flex:none;position:relative;width:36px;height:36px;border-radius:7px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--g-mut);background:color-mix(in srgb,var(--g-fg) 6%,var(--g-card))}
+.fcs>.fcard .fi img{width:100%;height:100%;object-fit:cover;display:block}
+.fcs>.fcard .fv{position:absolute;inset:auto 2px 2px auto;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:0 3px}
+.fcs>.fcard .fn{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcs>.fcard .ft{flex:none;font-size:12px;color:var(--g-mut)}
 .wt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:640px){html.wt-on #bc-fab,html.wt-on #bc-fab2{opacity:0;pointer-events:none}}   /* 같이 하기 입력줄이 보이면 폰에선 Brainy 단추가 ↑ 를 덮지 않게 */
 /* 진행 막대 — 요구·확인·완료 기준이 얼마나 됐나 (작업실 오른쪽 cfg.prog) */
