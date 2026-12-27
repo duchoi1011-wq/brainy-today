@@ -3862,7 +3862,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       /* 열린 대화를 다른 곳(브라우저 · 앱 창 · 폰)에서 이어 썼으면 그 내용으로 — 답하는 중이 아닐 때만 (2026-12-09 동욱 「어디로 들어가든 확인할 수 있는 방향으로」 · 앱 규칙 「만들 때」 22) */
       var c = S.chat, th = c && c.id && !c.busy ? S.threads.filter(function (x) { return x.id === c.id; })[0] : null, moved = false;
       if (th && (th.updatedAt || "") > (c.savedAt || "") && JSON.stringify(slimTurns(c.turns, true)) !== JSON.stringify(th.turns || [])) { c.turns = JSON.parse(JSON.stringify(th.turns || [])); c.savedAt = th.updatedAt; var tho = Array.isArray(th.old) ? th.old : []; if (JSON.stringify(tho) !== JSON.stringify(c.oldIds || [])) { c.oldIds = tho.slice(); c.oldT = th.oldT || 0; c.old = []; c.oldAt = null; } moved = true; }   /* 앞 쪽이 달라졌으면 받아 둔 앞 쪽은 버리고 다시 받게(새 배열 — 도는 중인 옮기기 · 받기는 그만) */
-      if (!sheet.hidden && !S.chat.busy) renderChat(!moved); }, fail);
+      if (!sheet.hidden && !S.chat.busy) renderChat(!moved);
+      roomPing(); }, fail);
     db.collection("icchat").onSnapshot(function (q) { if (icReceive(q.docs.map(function (d) { return d.data(); }))) softRender(); }, fail);
     db.collection("twchat").onSnapshot(function (q) { q.docs.forEach(function (d) { var x = d.data(), r = S.twRun[x.task]; if (!x.task || (r && (r.busy || (r.at || "") >= (x.updatedAt || "")))) return; S.twRun[x.task] = { turns: x.turns || [], at: x.updatedAt }; }); softRender(); }, fail);
     db.collection("taskwork").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); Object.keys(S.tw).forEach(function (k) { if (o[k] && (o[k].updatedAt || "") < (S.tw[k].updatedAt || "")) o[k] = S.tw[k]; }); S.tw = o; softRender(); }, fail);

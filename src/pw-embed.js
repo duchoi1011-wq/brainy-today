@@ -44,6 +44,11 @@
       /* 홈 대화창에서 이 태스크로 나눈 말 · 업무 판의 지금 값(home-pwdock.js BR_ROOM) — 읽기만, 못 읽으면 빈 값 */
       past: function (name) { try { return window.parent.BR_ROOM.past(name) || []; } catch (e) { return []; } },
       ctx: function (name) { try { return window.parent.BR_ROOM.ctx(name) || ""; } catch (e) { return ""; } },
+      /* 정한 답을 업무 「수정 지시」 칸으로 — 채우기만, 보내기는 홈에서 사람이 */
+      canHand: function (name) { try { return !!window.parent.BR_ROOM.canHand(name); } catch (e) { return false; } },
+      hand: function (name, say) { try { return !!window.parent.BR_ROOM.hand(name, say); } catch (e) { return false; } },
+      /* 홈이 앞 대화 · 업무 판이 바뀌었다고 알릴 때 — 열린 대화 칸만 다시(바뀐 덩이만 갈아 끼움) */
+      refresh: function () { try { if (window.WT && WT.cur()) WT.paint(); } catch (e) {} },
       /* 홈 안의 다른 칸으로 — 홈 주소만 바꾼다(홈 기록 한 칸 · 다시 불러오지 않음) */
       home: function (h) { try { window.top.location.hash = h || "#today"; } catch (e) { window.top.location.href = "../home/" + (h || ""); } },
       /* 홈 밖 다른 앱으로 이 자리를 넘길 때(광고 실습 과) — 홈 창째 바꿔 적기(혼자 연 작업실이 하던 location.replace 와 같은 뜻) */

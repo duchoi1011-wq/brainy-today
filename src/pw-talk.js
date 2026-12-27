@@ -45,6 +45,19 @@
     var L = pwHomePast(t); if (!L.length) return "";
     return '<details class="pw-home"' + (pwNowTurns(t).length ? "" : " open") + "><summary>앞서 홈에서 나눈 대화 · " + L.length + "마디</summary>" + pwRaw({ turns: L }) + "</details>";
   }
+  /* 📤 정한 답 업무로 넘기기 — 홈 업무 판에 이 일이 있고(확정 전) Brainy 답이 있을 때. 홈의 수정 지시 칸에 채우기만 하고 보내지 않는다 */
+  function pwLastSay(t) {
+    var L = pwNowTurns(t).filter(function (x) { return x.role === "assistant" && x.content && !x.wait && !x.err; }); if (!L.length) L = pwHomePast(t).filter(function (x) { return x.role === "assistant"; });
+    var x = L[L.length - 1]; return x ? String(WT.report(x.content).say || "").trim() : "";
+  }
+  function pwHand(t) {
+    if (!window.PW_EMBED || !PW_EMBED.canHand || (WT.cur() === t.key && WT.busy()) || !PW_EMBED.canHand(t.name) || !pwLastSay(t)) return "";
+    return '<div class="pw-hand"><button type="button" class="btn" data-pw-hand="' + esc(t.key) + '">📤 정한 답 업무로 넘기기</button><span class="small muted">마지막 답을 업무 「수정 지시」 칸에 넣어요 — 보내기는 거기서 직접</span></div>';
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-pw-hand]"); if (!b) return;
+    var t = tByKey(b.getAttribute("data-pw-hand")); if (t && window.PW_EMBED && PW_EMBED.hand) PW_EMBED.hand(t.name, pwLastSay(t));
+  });
   /* 대화 칸 설정 — 태스크는 늘 key 로 최신 자료를 읽는다 (2026-12-23 동욱 폰 문의: 옛 자료 뒤 같은 태스크의 새 소속 · 상태가 들어와도
      설정이 처음 받은 옛 객체를 붙들고 있어 옛 소속 · 진행으로 보였다 — 머리 · 칩 · 진행 · 노트 · 보낼 규칙 모두 지금 자료로) */
   function pwCfg(t0) {
@@ -69,7 +82,7 @@
       },
       made: function () { return pwMedia(T()); },
       before: function () { return pwBefore(T()); },
-      extra: function () { return pwPrev(T()); },   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
+      extra: function () { return pwPrev(T()) + pwHand(T()); },   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
       hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 이어서 끝까지 하고(승인 · 로그인 · 내가 정할 것에서만 멈춰요), 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p>",
       foot: "체크·상태·로그는 「진행」, 배경은 「노트」. 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }

@@ -81,37 +81,77 @@
      (2026-12-27 동욱 「그냥 브레이니홈에서 바로진행하게 통합 제대로해 . 프로젝트 앱처럼 이렇게 자체 톡방에서 진행되고 이런 직관적 ui로 볼수 있도록」).
      전엔 같은 일의 대화가 홈 대화창(#sheet)과 작업실 두 곳으로 갈렸다. 이제 방이 있는 일은 방으로만, 방이 없는 것(작업실 목록에 없는 옛 일 · 강의 · 결정)만 홈 대화창으로.
      홈 대화창에서 이미 나눈 말과 업무 판의 지금 상태는 BR_ROOM 으로 방에 넘긴다(같은 출처 틀이라 서버에서 다시 받지 않음 · 읽기만). ---------- */
-  /* 그 태스크의 방 주소 — 없으면 "". 작업실 자료를 읽기 전에는 있다고 본다(방이 스스로 찾는다). 광고 실습 과는 광고 실습이 방이라 goBtn 이 맡는다 */
-  function roomOf(t) { return !t || pwAd(t) || (S.pw && !pwOf(t)) ? "" : pwHref(t); }
+  /* 그 태스크의 방 주소 — 작업실 자료에서 그 일을 찾았을 때만, 아니면 "". 자료를 읽기 전 · 못 읽었을 때는 없는 방으로 보내지 않고 예전 대화 단추를 둔다(읽으면 다시 그려진다).
+     광고 실습 과는 광고 실습이 방이라 goBtn 이 맡는다 */
+  function roomOf(t) {
+    if (!t) return "";
+    if (!S.pw) { pwLoad(); return ""; }
+    return pwAd(t) || !pwOf(t) ? "" : pwHref(t);
+  }
   /* 앱 단추(goBtn)가 같은 방으로 가는가 — 같은 곳 단추 둘을 나란히 두지 않게 */
   function roomDup(ta, t) { var r = roomOf(t); return !!r && !appWait(t) && !!ta && appHref(ta.app, t) === r; }
   /* 진행할 곳이 다른 앱(관제 · 촬영실 …)인 일 — 앱 단추 옆에 방도 */
   function roomSide(ta, t) { var r = roomOf(t); return r && !appWait(t) && !roomDup(ta, t) ? '<a class="btn" href="' + esc(r) + '">💬 톡방</a>' : ""; }
-  /* 업무 판 항목(home-ops-view.js) → 방. 짝 태스크가 먼저, 없으면 맥이 준 작업실 태스크 주소 */
-  function roomOfOps(x) {
+  /* 업무 판 항목(home-ops-view.js)이 가리키는 태스크 이름 — 짝 태스크(이름 + 프로젝트)가 먼저, 없으면 맥이 준 작업실 태스크 주소. 제목만 같은 다른 프로젝트 일은 "" */
+  function roomNameOfOps(x) {
     if (!x || x.kind !== "task") return "";
-    var t = opsTaskOf(x); if (t) return roomOf(t);
+    var t = opsTaskOf(x); if (t) return t.title;
     var m = /\/pw\/(?:\?[^#]*)?#t\/([^\/?#]+)$/.exec(String(x.href || "")); if (!m) return "";
-    try { if (S.pw && !S.pw.by[tkey(decodeURIComponent(m[1]))]) return ""; } catch (e) { return ""; }
-    return "#work/pw/t/" + m[1];
+    try { return decodeURIComponent(m[1]); } catch (e) { return ""; }
+  }
+  function roomOfOps(x) { var n = roomNameOfOps(x); return n ? roomOf({ key: tkey(n), title: n }) : ""; }
+  /* 이 방의 업무 판 항목들 — 확정 안 된 것 먼저 */
+  function roomItems(name) {
+    var k = nfKey(name);
+    return (S.ops && S.ops.ok ? S.ops.items || [] : []).filter(function (x) { var n = roomNameOfOps(x); return !!n && nfKey(n) === k; })
+      .sort(function (a, b) { return (a.state === "accepted" ? 1 : 0) - (b.state === "accepted" ? 1 : 0); });
+  }
+  /* 길어져 앞 쪽 문서(chatold/<쪽 id> · 한 번 쓰고 안 바뀜 — brainy-home.html chatShelve)로 옮긴 말 — 방을 열 때 한 번씩만 받고, 오면 방을 다시 그린다 */
+  var oldPg = {};
+  function roomOldTurns(r) {
+    var out = [];
+    (Array.isArray(r.old) ? r.old : []).forEach(function (p) {
+      if (oldPg[p]) { out = out.concat(oldPg[p]); return; }
+      if (!window.BRAINY || !window.BRAINY.fetch) return;
+      oldPg[p] = [];
+      window.BRAINY.fetch("chatold/" + p).then(function (d) { oldPg[p] = (d && Array.isArray(d.turns)) ? d.turns : []; roomPing(); }, function () { delete oldPg[p]; });
+    });
+    return out;
   }
   window.BR_ROOM = {
-    /* 홈 대화창에서 이 일로 나눈 말 — 오래된 것부터 [{ role, content, at }] */
+    /* 홈 대화창에서 이 일로 나눈 말 — 오래된 것부터 [{ role, content, at }]. 판에 있는 업무의 대화는 그 업무가 이 방 것일 때만 */
     past: function (name) {
-      var k = tkey(name), out = [];
+      var k = nfKey(name), ids = roomItems(name).map(function (x) { return x.id; }), out = [];
       (S.threads || []).filter(function (r) {
         if (!(r.turns || []).length) return false;
-        if (r.task) return tkey(r.task) === k;
-        var x = r.ops && S.ops && S.ops.ok ? OPS.itemOf(S.ops, r.ops) : null;
-        return !!x && x.kind === "task" && tkey(x.title) === k;
+        if (r.ops && S.ops && S.ops.ok && OPS.itemOf(S.ops, r.ops)) return ids.indexOf(r.ops) >= 0;
+        return !!r.task && nfKey(r.task) === k;
       }).slice().sort(function (a, b) { return String(a.updatedAt || "") < String(b.updatedAt || "") ? -1 : 1; })
-        .forEach(function (r) { r.turns.forEach(function (u) { if (u && u.content) out.push({ role: u.role, content: String(u.content), at: u.at || r.updatedAt || "" }); }); });
+        .forEach(function (r) { roomOldTurns(r).concat(r.turns).forEach(function (u) { if (u && u.content) out.push({ role: u.role, content: String(u.content), at: u.at || r.updatedAt || "" }); }); });
       return out;
     },
     /* 업무 판의 지금 값(막힌 이유 · 정할 것 · 다음 걸음) — 홈 대화창 맥락에서 머리말과 「넘기기」 안내만 뺀 것 */
     ctx: function (name) {
-      var k = tkey(name), x = S.ops && S.ops.ok ? (S.ops.items || []).filter(function (y) { return y.kind === "task" && tkey(y.title) === k; })[0] : null;
-      if (!x) return "";
+      var x = roomItems(name)[0]; if (!x) return "";
       return ["[홈 업무 판의 지금 값 — 참고 자료. 태스크 노트와 다르면 노트가 맞다]"].concat(opsChatCtx(x.id).split("\n").slice(1).filter(function (l) { return l.indexOf("- 지킬 것:") !== 0; })).join("\n");
+    },
+    /* 📤 정한 답 업무로 넘기기 — 방의 답을 그 업무 「✎ 수정 지시」 칸에 채우고 그 칸으로 간다. 보내기는 사람이 누른다(홈 대화창 넘기기와 같은 칸 · 같은 확인) */
+    canHand: function (name) { var x = roomItems(name)[0]; return !!x && x.state !== "accepted"; },
+    hand: function (name, say) {
+      var x = roomItems(name)[0]; say = String(say || "").trim(); if (!x || x.state === "accepted" || !say) return false;
+      opsDraftAdd(x, "Brainy와 정한 것: " + say, OPS_CH_NOREV);
+      location.hash = opsHref(x.id);
+      var n = 0, go = function () {
+        var ta = document.getElementById("ops-n-" + x.id);
+        if (!ta || !ta.getClientRects().length) { if (++n < 30) setTimeout(go, 100); return; }
+        ta.scrollIntoView({ block: "center" }); if (!ta.disabled) { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      };
+      setTimeout(go, 100); return true;
     }
   };
+  /* 방을 연 뒤에 홈 대화 · 업무 판 · 태스크 목록이 늦게 오거나 바뀌면 방의 「앞서 홈에서 나눈 대화」도 새로 */
+  var pingT = 0;
+  function roomPing() {
+    if (pingT) return;
+    pingT = setTimeout(function () { pingT = 0; var f = document.querySelector("#pw-dock iframe"); try { if (f) f.contentWindow.PW_EMBED.refresh(); } catch (e) {} }, 150);
+  }

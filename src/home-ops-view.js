@@ -27,7 +27,7 @@
   S.opsF = (function () { var f = lsGet("brainy-ops-f", null) || {}; return { st: OPS.GROUPS.some(function (g) { return g.id === f.st; }) ? f.st : "all", proj: typeof f.proj === "string" ? f.proj : "*", q: "" }; })();
   S.opsDraft = (function () { var d = lsGet("brainy-ops-draft", null); return d && typeof d === "object" ? d : {}; })();
   function opsBase() { return location.href; }
-  function opsSetBoard(raw) { S.opsRaw = OPS.norm(raw, opsBase()); opsSync(); }
+  function opsSetBoard(raw) { S.opsRaw = OPS.norm(raw, opsBase()); opsSync(); if (typeof roomPing === "function") roomPing(); }
   /* 볼트에서 이미 끝낸 일은 업무 판에서 뺀다 (2026-12-27 동욱 「브레이니홈과 광고실습에 나온 내용들이 다른지 … 다 통일성과 동기화」 — G2 를 광고 실습에서 완료했는데
      홈은 12/25 「보류 · 준비만 함 · 직접 할 일」). 맥 판은 다음 확인(1~2분 · ops_runner task_closed)에 빼지만, 그 사이나 맥이 멈춘 동안에도 「다시 하라」는 안내가 남지 않게.
      상태 셈은 홈 태스크 목록과 같은 stLive(다른 앱 반영 대기 › 작업실 문서 › 목록). 목록 어디에도 없으면 열린 일 목록(snapshot)이 판보다 새로 올라왔을 때만 끝난 것으로 본다.
@@ -826,7 +826,7 @@
   function opsGoLinks(x) {
     var T = opsAppTarget(x), seen = {}, out = "", add = function (href, html) { var k = opsHrefKey(href); if (seen[k]) return; seen[k] = 1; out += html; };
     /* 💬 이 일의 톡방 — 맨 앞. 맥이 준 작업실 주소(…/pw/#…)는 같은 방이라 뺀다(그 주소는 홈을 통째로 다시 불러왔다) */
-    var room = opsRoom(x), isPw = function (h) { return /\/pw\/(?:\?[^#]*)?(?:#|$)/.test(String(h || "")); };
+    var room = opsRoom(x), isPw = function (h) { return /\/pw\/(?:\?[^#]*)?(?:#|$)|#work\/pw(?:\/|$)/.test(String(h || "")); };
     if (room) {
       out += '<a class="btn primary ops-btn ops-room" href="' + esc(room) + '">💬 톡방에서 바로 진행 →</a>';
       if (T && !isPw(T.href)) add(T.href, opsCtxGo(x));

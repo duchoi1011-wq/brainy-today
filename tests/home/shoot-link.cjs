@@ -31,6 +31,7 @@ function env(proj, prio, dev) {
   };
   if (dev) { ctx.navigator = dev.nav; if (dev.w !== undefined) ctx.window.innerWidth = dev.w; if (dev.mm) ctx.window.matchMedia = () => ({ matches: true }); }
   vm.createContext(ctx);
+  ctx.pwOf = () => null;   /* 작업실 자료 없음 — 주소는 태스크 이름으로 */
   vm.runInContext([MAP.match(/var SHOOT_URL = .*;\n/)[0], MAP.match(/var SHOOT_LOCAL = .*;\n/)[0], "var APP_RULES = [[/영상/, 'cw']];"].concat(["shootParse", "shootLocal", "macDesktop", "shootOf", "appsAll", "appByKey", "appGuess", "taskApp", "pwHref", "appHref", "appLabel", "appWait", "goBtn", "goWhy"].map(fnSrc)).join("\n") + "\nthis.R = { shootParse, shootLocal, macDesktop, shootOf, taskApp, appHref, appLabel, appWait, goBtn, goWhy };", ctx);
   return { ctx, R: ctx.R };
 }

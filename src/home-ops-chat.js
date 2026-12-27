@@ -118,19 +118,23 @@
   function opsChatHas(id) { var d = S.opsDraft[id]; return !!(d && String(d.t || "").trim()); }
   /* 넘기기 칸 펼침 — 직접 접고 편 것이 먼저, 아니면 쓴 글이 있을 때만 펼친다(폰에서 대화 칸을 덜 가리게) */
   function opsChatIsOpen(id) { return S.opsChatOpen === true || (S.opsChatOpen !== false && opsChatHas(id)); }
+  /* 쓰던 글 뒤에 잇기 — 대화창 넘기기 칸(opsChatFill)과 톡방(home-pwdock.js BR_ROOM.hand)이 같이 쓴다. 보내지 않는다 */
+  function opsDraftAdd(x, add, srev) {
+    var id = x.id, cur = S.opsDraft[id] && S.opsDraft[id].t ? String(S.opsDraft[id].t).replace(/\s+$/, "") : "";
+    /* 넣는 말 · 답이 본 판 — 지금 판이 아니면(판이 기록 안 된 예전 · 이 일 대화 포함) 쓰던 글을 그 판으로 적어 「지금 판에 쓰기」 확인 전엔 못 보내게(지금 판으로 자동 취급 금지) */
+    var wasOld = OPS.draftOld(S.opsDraft[id], x);
+    opsDraftPut(id, (cur ? cur + "\n" + add : add).slice(0, OPS.LIM.note), x.rev);
+    if (!wasOld && srev !== x.rev && S.opsDraft[id]) { S.opsDraft[id].rev = srev; lsPut("brainy-ops-draft", S.opsDraft); }
+    opsDraftSync(id, null);   /* 뒤에 열린 업무 자세히 수정 지시 칸도 같은 글 */
+    S.opsMsg[id] = (cur ? cur.length : 0) + add.length + 1 > OPS.LIM.note ? { t: "넘길 글은 " + OPS.LIM.note + "자까지라 뒤를 잘랐어요 — 꼭 필요한 줄만 남겨 주세요.", err: true } : null;
+  }
   /* 칸에 채우기 — 쓰던 글은 덮지 않고 뒤에 잇는다(2000자까지). 보내지 않는다 */
   function opsChatFill(id, w) {
     var x = S.ops && S.ops.ok ? OPS.itemOf(S.ops, id) : null; if (!x || S.chat.ops !== id) return;
     var src = S.chat.turns.filter(function (t) { return t.role === (w === "ai" ? "assistant" : "user") && t.content && !t.pending && !/^\/(compact|compat|clear|new|reset)\b/i.test(t.content); }).slice(-1)[0];
     if (!src) { S.opsMsg[id] = { t: w === "ai" ? "아직 Brainy 답이 없어요." : "아직 이 대화에서 한 말이 없어요.", err: true }; opsChatBar(); return; }
-    var add = (w === "ai" ? "Brainy와 정한 것: " : "정한 것: ") + String(src.content).trim(), cur = S.opsDraft[id] && S.opsDraft[id].t ? String(S.opsDraft[id].t).replace(/\s+$/, "") : "";
-    /* 넣는 말 · 답이 본 판 — 지금 판이 아니면(판이 기록 안 된 예전 · 이 일 대화 포함) 쓰던 글을 그 판으로 적어 「지금 판에 쓰기」 확인 전엔 못 보내게(지금 판으로 자동 취급 금지) */
-    var srev = src.orev || OPS_CH_NOREV, wasOld = OPS.draftOld(S.opsDraft[id], x);
-    opsDraftPut(id, (cur ? cur + "\n" + add : add).slice(0, OPS.LIM.note), x.rev);
-    if (!wasOld && srev !== x.rev && S.opsDraft[id]) { S.opsDraft[id].rev = srev; lsPut("brainy-ops-draft", S.opsDraft); }
-    opsDraftSync(id, null);   /* 뒤에 열린 업무 자세히 수정 지시 칸도 같은 글 */
+    opsDraftAdd(x, (w === "ai" ? "Brainy와 정한 것: " : "정한 것: ") + String(src.content).trim(), src.orev || OPS_CH_NOREV);
     S.opsChatOpen = true;
-    S.opsMsg[id] = (cur ? cur.length : 0) + add.length + 1 > OPS.LIM.note ? { t: "넘길 글은 " + OPS.LIM.note + "자까지라 뒤를 잘랐어요 — 꼭 필요한 줄만 남겨 주세요.", err: true } : null;
     /* 놓고 다시 그린 뒤 초점을 칸 끝으로 돌려준다(넣은 글이 화면에 · 이어 쓰기) */
     opsChatBlur(null);
     opsChatBar();

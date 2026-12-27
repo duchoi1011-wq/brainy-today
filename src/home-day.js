@@ -772,7 +772,7 @@
   /* 이 줄을 어디서 하나 — 태스크면 그 앱의 그 자리(작업실 · 강의 · 광고 · 관제), 앱을 말했으면 그 앱, 프로젝트 새 태스크면 프로젝트 상세 */
   function dayGo(x) {
     var t = dayTask(x);
-    if (t) { if (appWait(t)) return null; var ta = taskApp(t); return { href: appHref(ta.app, t), label: appLabel(ta.app, t) }; }   /* 이은 태스크가 있으면 그 태스크의 앱 · 그 자리가 먼저(말한 앱보다) */
+    if (t) { if (appWait(t)) return null; var ta = taskApp(t); return { href: appHref(ta.app, t), label: roomDup(ta, t) ? "💬 톡방" : appLabel(ta.app, t) }; }   /* 이은 태스크가 있으면 그 태스크의 앱 · 그 자리가 먼저(말한 앱보다) */
     var a2 = x.app && appByKey(x.app); if (a2) return { href: a2.url, label: a2.name };
     if (x.proj && dayProjByName(x.proj)) return { href: "#work/p/" + encodeURIComponent(x.proj), label: x.proj };
     return null;
@@ -790,8 +790,8 @@
     /* ▶ 시작 · ✓ 완료를 먼저 나란히 — 앱 링크 이름이 길어도 두 단추는 첫 줄 (2026-12-23 320×640 검수) */
     if (cur.state !== "doing") h += '<button type="button" class="btn primary" data-act="daystart" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">▶ 시작</button>";
     h += '<button type="button" class="btn" data-act="daydone" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">✓ 완료</button>";
-    if (t && !g) h += goBtn(taskApp(t), t, "", "에서 진행 →") + roomSide(taskApp(t), t);
-    if (g) h += '<a class="btn' + (cur.state === "doing" ? " primary" : "") + '" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>";
+    if (t && !g) h += goBtn(taskApp(t), t, "", "에서 진행 →");
+    if (g) h += '<a class="btn' + (cur.state === "doing" ? " primary" : "") + '" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>" + (t ? roomSide(taskApp(t), t) : "");
     h += '<button type="button" class="btn quiet" data-act="daylater" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">⏭ 미루기</button>";
     h += '<button type="button" class="btn quiet" data-act="daynext" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">다음 →</button>";
     h += '<button type="button" class="btn quiet" data-act="daymore" data-id="' + esc(cur.id) + '" aria-expanded="' + !!(S.dayMore && S.dayMore[cur.id]) + '" aria-label="' + esc(cur.text) + ' 더 보기">⋯</button>';
@@ -830,9 +830,10 @@
           '<label class="small dq-e3"><input type="checkbox" id="day-e3-' + xi + '"' + ((F.t != null ? F.t : x.t3) ? " checked" : "") + "> 🧵 T3와 함께</label></div>" +
           '<div class="row dq-acts"><button type="button" class="btn primary" data-act="dayedsave" data-id="' + xi + '">저장</button><button type="button" class="btn quiet" data-act="dayedno">그만</button></div>';
       } else {
-        if (t) h += taskBrief(t, taskApp(t)) + taskChatBtn(t);
+        var room = t && roomOf(t), now = x.id === curId;   /* 같은 방 단추는 한 줄에 하나 — 지금 할 일이면 바로 위 단추가 이미 그 방 · 그 앱 */
+        if (t) h += taskBrief(t, taskApp(t)) + (now && room && g ? "" : taskChatBtn(t));
         if (x.raw && x.raw !== x.text) h += '<p class="small muted">말한 것: 「' + esc(x.raw) + "」</p>";
-        h += '<div class="row dq-acts">' + (g ? '<a class="btn" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>" : "") +
+        h += '<div class="row dq-acts">' + (g && !now && g.href !== room ? '<a class="btn" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>" : "") +
           (t ? '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button>' : "") +
           (st === "later" ? '<button type="button" class="btn" data-act="dayback" data-id="' + esc(x.id) + '"' + (w ? "" : " disabled") + ">오늘로 다시</button>" : st !== "done" ? '<button type="button" class="btn quiet" data-act="daylater" data-id="' + esc(x.id) + '"' + (w ? "" : " disabled") + ">⏭ 미루기</button>" : "") +
           (dayPend(x) ? '<button type="button" class="btn quiet" data-act="dayup" data-id="' + esc(x.id) + '" aria-label="위로"' + (w ? "" : " disabled") + '>↑</button><button type="button" class="btn quiet" data-act="daydown" data-id="' + esc(x.id) + '" aria-label="아래로"' + (w ? "" : " disabled") + ">↓</button>" : "") +

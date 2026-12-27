@@ -226,9 +226,16 @@
       var by = {}, pj = {}; ((d && d.tasks) || []).forEach(function (x) { var k = tkey(x && x.name); if (k) by[k] = x; });
       ((d && d.projects) || []).forEach(function (p) { if (p && p.name) pj[p.name] = { about: p.about || "", deliverable: p.deliverable || "" }; });
       S.pw = { by: by, proj: pj, at: (d && d.updatedAt) || "" }; S.pwErr = "";
-    }, function () { S.pwErr = "작업실 기록을 못 읽었어요 (연결)"; }).then(function () { S.pwBusy = false; S.pwAt = Date.now(); softRender(); });
+    }, function () { S.pwErr = "작업실 기록을 못 읽었어요 (연결)"; }).then(function () { S.pwBusy = false; S.pwAt = Date.now(); softRender(); if (typeof roomPing === "function") roomPing(); });
   }
-  function pwOf(t) { return (S.pw && S.pw.by[t.key]) || null; }
+  /* 이름 열쇠가 글자 조합(맥 파일명 NFD)만 다르면 같은 일 — 저장 열쇠(tkey)는 그대로 두고 찾을 때만 맞춘다 */
+  function nfKey(s) { s = tkey(s); return s.normalize ? s.normalize("NFC") : s; }
+  function pwByName(name) {
+    if (!S.pw) return null; var k = tkey(name); if (S.pw.by[k]) return S.pw.by[k];
+    if (!S.pw.nf) { S.pw.nf = {}; Object.keys(S.pw.by).forEach(function (y) { S.pw.nf[nfKey(y)] = S.pw.by[y]; }); }
+    return S.pw.nf[nfKey(k)] || null;
+  }
+  function pwOf(t) { return pwByName(t.key); }
 
   /* ---------- 다른 앱에서 방금 누른 것 — taskwork/<id> 중 아직 볼트에 안 넣은 것(synced:false) (2026-12-18 동욱 「다른 앱에서 진행된다면 … 동기해도 반드시」) ----------
      작업실(pw-) · 광고 실습(ad-) · 강의 실습(cr-) · 홈 작업 칸(tw…)이 같은 모양 { task(이름), from, status, steps{본문 체크칸 번호: 참/거짓}, log, next, updatedAt } 으로 쓰고,
@@ -428,7 +435,7 @@
     return { name: t.proj, goal: (sp && sp.deliverable) || (pp && (pp.deliverable || pp.about)) || "", parent: (sp && sp.parent) || "" };
   }
   /* 작업실 그 태스크 — 홈 프로젝트 탭 안 「🛠 작업실」(home-pwdock.js, 2026-12-24 합침). 따로 열던 ../pw/#t/ 는 작업실이 이 주소로 넘긴다 */
-  function pwHref(t) { return "#work/pw/t/" + encodeURIComponent(t.title); }
+  function pwHref(t) { var x = pwOf(t); return "#work/pw/t/" + encodeURIComponent((x && x.name) || t.title); }   /* 작업실이 아는 이름 그대로(띄어쓰기 · 글자 조합이 달라도 그 방으로) */
   /* 체크 칸 — 누를 곳은 폰에서 44px(css), 글은 칸 옆 원문 그대로 */
   function ckBtn(t, c) {
     var w = S.db && !S.readOnly && c.box != null;
