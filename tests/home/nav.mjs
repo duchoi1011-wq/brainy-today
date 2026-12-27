@@ -1,0 +1,229 @@
+#!/usr/bin/env node
+/* 홈 아래 탭 다섯 칸 개편(2026-12-27) 화면 시험 — 조립한 home/index.html 을 머리 없는 Chrome 으로, 서버만 가짜(tests/px/fake-supabase.js). 바깥 연결 없음.
+   돌리기: python3 build.py && node tests/home/nav.mjs      (한 가지만: node tests/home/nav.mjs 3 · 화면 사진: SHOTS=폴더)
+   1 아래 탭 다섯 · 기본 #today = ▶ 업무진행 오늘 할 일 · 윗줄 칸 넷 · 옛 2단 탭 없음
+   2 업무진행 ＋ 할 일 추가 — 중요도 고르고 담기 · 중요도 순 정렬(A 위) · 「내가 정한 순」 · 같은 일 막기 · 되돌리기
+   3 루틴·기록 — 오늘 루틴 · 지난 기록 칸 · 다시 누르면 마지막 칸
+   4 프로젝트·제안 — 프로젝트 목록 · 아침 · 저녁 · 확인 · 훅·예약(전체 · 거르기 · 줄 펼침 주소 · 뒤로)
+   5 프로젝트에서 할 일 추가 — 미션 · 중요도 · 저장(프로젝트 지정) · 업무진행에 뜸 · 빼기 · 되돌리기 · 같은 일 막기
+   6 옛 주소 — #notes/led · #notes/sug · #confirm · #today/ops · #notes/cal 이 맞는 탭 · 칸으로
+   7 몸 · 학습 — 학습장 자료 칸 · 단어장 · 몸 가민 칸
+   8 폰 390 · 320 — 가로 넘침 없음 · 아래 탭 · 윗줄 칸 44px · 글자 안 잘림 */
+import http from "node:http";
+import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { launch, openPage, sleep } from "../px/cdp.mjs";
+import { SEED, TODAY } from "./fixtures.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
+const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
+const ONLY = process.argv[2] || "", ONLYS = ONLY.split(","), SHOTS = process.env.SHOTS || "";
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
+const server = http.createServer((q, s) => {
+  let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  if (p === "/__blank") { s.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); s.end("<!doctype html><title>blank</title>"); return; }   /* 저장소 지우기용 빈 쪽 */
+  const CPR = join(ROOT, "..", "content-plan"), cp = p.startsWith("/content-plan/");
+  const f = cp ? join(CPR, p.slice("/content-plan".length)) : join(ROOT, p);
+  if (!f.startsWith((cp ? CPR : ROOT) + "/") || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
+  s.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" }); s.end(readFileSync(f));
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+const chrome = await launch();
+const P = await openPage(chrome.port);
+const logs = [];
+P.on("Runtime.consoleAPICalled", e => { if (e.type === "error") logs.push(e.args.map(a => a.value || a.description || "").join(" ")); });
+P.on("Runtime.exceptionThrown", e => logs.push("예외: " + (e.exceptionDetails.exception && e.exceptionDetails.exception.description || e.exceptionDetails.text)));
+P.on("Fetch.requestPaused", e => {
+  const u = e.request.url;
+  if (/supabase(\.min)?\.js/.test(u)) P.send("Fetch.fulfillRequest", { requestId: e.requestId, responseCode: 200, responseHeaders: [{ name: "content-type", value: "text/javascript" }], body: Buffer.from(FAKE).toString("base64") }).catch(() => {});
+  else if (u.startsWith(BASE)) P.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
+  else P.send("Fetch.failRequest", { requestId: e.requestId, errorReason: "BlockedByClient" }).catch(() => {});
+});
+await P.send("Page.enable"); await P.send("Runtime.enable");
+await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = ${JSON.stringify(SEED)}; window.confirm = function () { return true; };` });
+async function size(width, height, mobile = false) { await P.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile }); await P.send("Emulation.setTouchEmulationEnabled", { enabled: mobile }); }
+await size(1280, 900);
+
+const ev = (x) => P.evaluate(x);
+async function waitFor(expr, ms = 8000, what = expr) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { try { if (await ev(`!!(${expr})`)) return; } catch (e) {} await sleep(80); }
+  throw new Error("기다려도 안 됨: " + what);
+}
+async function go(path, { fresh = false } = {}) {
+  if (fresh) {
+    await P.send("Page.navigate", { url: BASE + "/home/index.html#today" }); await sleep(250);
+    /* 앱이 없는 같은 주소의 빈 쪽에서 지운다 — 앱 화면에서 지우면 떠날 때(pagehide) 앱이 펼침 · 연 줄을 다시 써서 앞 시험의 상태가 남는다 */
+    await P.send("Page.navigate", { url: BASE + "/__blank" }); await sleep(150);
+    await ev(`localStorage.clear(), sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), true`); await sleep(100);
+  }
+  await P.send("Page.navigate", { url: BASE + path }); await sleep(200);
+}
+const homeReady = `document.querySelector('#app .head') && !/불러오는 중/.test(document.querySelector('#app').textContent.slice(0, 600))`;
+async function home(hash, fresh = true) { await go("/home/index.html" + hash, { fresh }); await waitFor(homeReady, 12000, "홈 화면"); await sleep(300); }
+const click = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.scrollIntoView({ block: "center" }); e.click(); return true; })()`);
+/* 2026-12-23 오늘 실행 안쪽 탭 — 고른 칸 하나만 그린다. 루틴 · 기록 칸(QnA · 운동 · 식단)은 #today/routine, A·B 태스크 · 지금 한 걸음은 #today/pick 으로 들어간다 */
+const doc = (p) => ev(`(window.__fakeDocs()[${JSON.stringify(p)}] || {}).data || null`);
+const text = (sel) => ev(`(document.querySelector(${JSON.stringify(sel)}) || {}).textContent || ""`);
+async function shot(name) {
+  if (!SHOTS) return;
+  mkdirSync(SHOTS, { recursive: true });
+  const r = await P.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync(join(SHOTS, name + ".png"), Buffer.from(r.data, "base64"));
+}
+const results = [];
+async function test(no, name, fn) {
+  if (ONLY && !ONLYS.includes(String(no))) return;
+  const t0 = Date.now(); logs.length = 0;
+  try { await fn(); if (logs.length) throw new Error("콘솔 오류: " + logs.slice(0, 4).join(" / ")); results.push([no, name, "통과", Date.now() - t0]); console.log(`✓ ${no}. ${name}`); }
+  catch (e) { results.push([no, name, "실패: " + e.message, Date.now() - t0]); console.log(`✗ ${no}. ${name}\n   ${e.message}${logs.length ? "\n   콘솔: " + logs.slice(0, 5).join(" / ") : ""}`); }
+}
+const ok = (c, m) => { if (!c) throw new Error(m); };
+
+const tabSel = () => ev(`[...document.querySelectorAll('.tabs .tab')].filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.getAttribute('data-sec')).join()`);
+const subSel = () => ev(`[...document.querySelectorAll('#sec-bar .tj')].filter(a => a.getAttribute('aria-selected') === 'true').map(a => a.id).join()`);
+const dayItems = () => ev(`((window.__fakeDocs()["day/${TODAY}"] || {}).data || {}).items || []`);
+const type = (sel, v) => ev(`(() => { const t = document.querySelector(${JSON.stringify(sel)}); if (!t) return false; t.focus(); t.value = ${JSON.stringify(v)}; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+const HUB = "가 프로젝트 큰 방향";
+
+await test(1, "아래 탭 다섯 · 기본 업무진행", async () => {
+  await home("#today");
+  ok(await ev(`[...document.querySelectorAll('.tabs .tab')].map(b => b.getAttribute('data-sec')).join() === "rec,work,run,body,wiki"`), "아래 탭 다섯 순서");
+  ok(await tabSel() === "run" && await subSel() === "sb-run", "기본 업무진행 · 오늘 할 일: " + await tabSel() + " " + await subSel());
+  ok(await ev(`[...document.querySelectorAll('#sec-bar .tj')].map(a => a.getAttribute('href')).join() === "#today,#today/day,#today/pick,#today/ops"`), "윗줄 칸 넷 주소");
+  ok(await ev(`!document.getElementById('today-tabs') && !document.getElementById('today-sub') && !document.getElementById('today-panes') && document.querySelectorAll('#sec-bar').length === 1`), "옛 2단 탭이 남음");
+  ok(await ev(`!!document.getElementById('day-add') && !!document.getElementById('today-run')`), "오늘 할 일 · ＋ 추가 칸");
+  await shot("nav-1-run-1280");
+});
+
+await test(2, "업무진행 ＋ 할 일 추가 · 중요도 순 · 같은 일 막기 · 되돌리기", async () => {
+  await home("#today");
+  await type("#day-add", "가상 바로 추가 C 일"); await click('[data-act="dayaddpr"][data-v="C"]'); await click('[data-act="dayaddone"]');
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.text === "가상 바로 추가 C 일" && x.pr === "C" && x.src === "직접")`, 4000, "C 일 저장");
+  await type("#day-add", "가상 바로 추가 A 일"); await click('[data-act="dayaddpr"][data-v="A"]'); await click('[data-act="dayaddone"]');
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.text === "가상 바로 추가 A 일" && x.pr === "A")`, 4000, "A 일 저장");
+  await waitFor(`!!document.querySelector('[data-act="daysort"]')`, 3000, "정렬 칩");
+  const order = await ev(`[...document.querySelectorAll('#today-run ol.dq-list > li .dq-tx')].map(e => e.textContent).join("|")`);
+  ok(order.indexOf("A 일") >= 0 && order.indexOf("A 일") < order.indexOf("C 일"), "중요도 순이 아님: " + order);
+  ok(await ev(`(window.__fakeDocs()["day/${TODAY}"].data.items.map(x => x.text).join("|")).indexOf("C 일") < window.__fakeDocs()["day/${TODAY}"].data.items.map(x => x.text).join("|").indexOf("A 일")`), "저장 순서는 담은 순서 그대로");
+  await click('[data-act="daysort"][data-v="mine"]'); await sleep(200);
+  const mine = await ev(`[...document.querySelectorAll('#today-run ol.dq-list > li .dq-tx')].map(e => e.textContent).join("|")`);
+  ok(mine.indexOf("C 일") < mine.indexOf("A 일"), "내가 정한 순: " + mine);
+  const aid = await ev(`window.__fakeDocs()["day/${TODAY}"].data.items.filter(x => x.text === "가상 바로 추가 A 일")[0].id`);
+  await click(`#today-run [data-act="daymore"][data-id="${aid}"]`);
+  await waitFor(`!!document.querySelector('#today-run [data-act="dayup"][data-id="${aid}"]')`, 3000, "내가 정한 순 ⋯ 안 ↑↓");
+  await click(`#today-run [data-act="dayup"][data-id="${aid}"]`);
+  await waitFor(`window.__fakeDocs()["day/${TODAY}"].data.items.map(x => x.id).indexOf("${aid}") < window.__fakeDocs()["day/${TODAY}"].data.items.findIndex(x => x.text === "가상 바로 추가 C 일")`, 3000, "↑ 로 저장 순서 바뀜");
+  await click('[data-act="daysort"][data-v="prio"]'); await sleep(150);
+  const n0 = (await dayItems()).length;
+  await type("#day-add", "가상 바로 추가 A 일"); await click('[data-act="dayaddone"]'); await sleep(300);
+  ok((await dayItems()).length === n0 && /이미 오늘 할 일에 있어요/.test(await text('#today-run')), "같은 일 막기");
+  await type("#day-add", "가상 되돌릴 일"); await click('[data-act="dayaddone"]');
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.text === "가상 되돌릴 일")`, 4000, "저장");
+  await click('#today-run [data-act="dayundo"]');
+  await waitFor(`!(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.text === "가상 되돌릴 일")`, 4000, "되돌리기");
+});
+
+await test(3, "루틴·기록 — 오늘 루틴 · 지난 기록 · 마지막 칸", async () => {
+  await home("#today");
+  await click('#tab-rec'); await waitFor(`location.hash === "#today/routine" && !!document.querySelector('#today-checks')`, 4000, "루틴·기록 → 오늘 루틴");
+  ok(await tabSel() === "rec" && await subSel() === "sb-routine", "루틴 칸 표시");
+  await click('#sb-cal'); await waitFor(`location.hash.startsWith("#notes/cal") && !!document.querySelector('#sec-bar')`, 4000, "지난 기록");
+  ok(await tabSel() === "rec" && await subSel() === "sb-cal", "지난 기록 칸 표시: " + await subSel());
+  await click('#tab-run'); await waitFor(`location.hash === "#today"`, 3000, "업무진행");
+  await click('#tab-rec'); await waitFor(`location.hash.startsWith("#notes/cal")`, 3000, "다시 누르면 마지막 칸(지난 기록)");
+  await ev(`history.back(), true`); await waitFor(`location.hash === "#today"`, 3000, "뒤로 → 업무진행");
+});
+
+await test(4, "프로젝트·제안 — 목록 · 아침 · 저녁 · 확인 · 훅·예약", async () => {
+  await home("#today");
+  await click('#tab-work'); await waitFor(`location.hash === "#work" && !!document.querySelector('#sec-bar')`, 4000, "프로젝트·제안 → 프로젝트 목록");
+  ok(await tabSel() === "work" && await subSel() === "sb-proj", "프로젝트 칸: " + await subSel());
+  ok(await ev(`[...document.querySelectorAll('#sec-bar .tj')].map(a => a.getAttribute('href')).join() === "#work,#today/morning,#today/daily,#today/weekly,#today/monthly,#today/confirm,#today/auto"`), "윗줄 일곱 칸 주소");
+  await click('#sb-morning'); await waitFor(`location.hash === "#today/morning" && !!document.getElementById('today-settle')`, 4000, "아침");
+  ok(await tabSel() === "work" && await subSel() === "sb-morning", "아침 칸 표시");
+  await click('#sb-daily'); await waitFor(`location.hash === "#today/daily"`, 3000, "저녁");
+  await click('#tab-confirm'); await waitFor(`location.hash === "#today/confirm" && !!document.getElementById('today-confirm')`, 4000, "확인");
+  await click('#sb-auto'); await waitFor(`location.hash === "#today/auto" && !!document.getElementById('today-auto')`, 4000, "훅·예약");
+  ok(await subSel() === "sb-auto" && await ev(`document.querySelectorAll('#au-list .cf-row').length === 3`), "훅·예약 줄 3(정상 포함)");
+  ok(await ev(`[...document.querySelectorAll('#au-list .cf-row b')].map(e => e.textContent).join() === "다 정산,나 아침 제안,가 백업"`), "문제 먼저 · 정상 뒤: " + await ev(`[...document.querySelectorAll('#au-list .cf-row b')].map(e => e.textContent).join()`));
+  ok(/맥 예약 · 매일 23:30/.test(await text('#au-list')), "종류 · 시점 표시");
+  ok(/2/.test(await text('#sb-auto')), "칸 배지 = 문제 2");
+  await click('[data-act="autof"][data-v="bad"]'); await sleep(200);
+  ok(await ev(`document.querySelectorAll('#au-list .cf-row').length === 2`), "문제만 2");
+  await click('[data-act="autof"][data-v="hook"]'); await sleep(200);
+  ok(/이 종류는 없어요/.test(await text('#au-list')), "후크 없음 안내");
+  await click('[data-act="autof"][data-v=""]'); await sleep(200);
+  await click('#au-list [data-act="cfopen"][data-id="launchd:a"]');
+  await waitFor(`location.hash === "#today/auto/launchd%3Aa" && !!document.getElementById('cf-d-launchd:a') && !!document.getElementById('today-auto')`, 3000, "줄 펼침 — 훅·예약 칸 그대로");
+  ok(/무엇을 하나/.test(await text('#cf-d-launchd\\:a')), "자세히 내용");
+  await click('#tab-run'); await waitFor(`location.hash === "#today"`, 3000, "업무진행");
+  await click('#tab-work'); await waitFor(`location.hash === "#today/auto"`, 3000, "다시 누르면 마지막 칸(훅·예약)");
+  await shot("nav-4-auto-1280");
+});
+
+await test(5, "프로젝트에서 할 일 추가 · 업무진행에 뜸 · 빼기 · 되돌리기", async () => {
+  await home("#work/p/" + encodeURIComponent(HUB));
+  await waitFor(`!!document.getElementById('proj-add')`, 4000, "＋ 이 프로젝트 할 일 칸");
+  await type("#day-prj", "가상 프로젝트 할 일"); await click('#proj-add [data-act="dayprjpr"][data-v="B"]');
+  ok(await ev(`document.getElementById('day-prj').value === "가상 프로젝트 할 일"`), "중요도 고른 뒤 쓴 글 남음");
+  const hasMis = await ev(`!!document.getElementById('day-prj-mis') && document.getElementById('day-prj-mis').options.length > 1`);
+  let mis = "";
+  if (hasMis) { mis = await ev(`(() => { const s = document.getElementById('day-prj-mis'); s.value = s.options[1].value; s.dispatchEvent(new Event("change", { bubbles: true })); return s.value; })()`); }
+  await click('#proj-add [data-act="dayprjadd"]');
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.text === "가상 프로젝트 할 일" && x.proj === ${JSON.stringify(HUB)} && x.kind === "project" && x.pr === "B" && (x.mission || "") === ${JSON.stringify(mis)})`, 4000, "프로젝트 지정해 저장");
+  await waitFor(`/가상 프로젝트 할 일/.test(document.querySelector('#proj-add .dq-pa-l')?.textContent || "") && document.getElementById('day-prj').value === ""`, 3000, "목록에 뜸 · 칸 비움");
+  const n0 = (await dayItems()).length;
+  await type("#day-prj", "가상 프로젝트 할 일"); await click('#proj-add [data-act="dayprjadd"]'); await sleep(300);
+  ok((await dayItems()).length === n0 && /이미 오늘 할 일에 있어요/.test(await text('#proj-add')), "같은 일 막기");
+  await type("#day-prj", "");
+  const id = await ev(`window.__fakeDocs()["day/${TODAY}"].data.items.filter(x => x.text === "가상 프로젝트 할 일")[0].id`);
+  await click(`#proj-add [data-act="daydel"][data-id="${id}"]`);
+  await waitFor(`!(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.text === "가상 프로젝트 할 일")`, 4000, "빼기");
+  await click('#proj-add [data-act="dayundo"]');
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.text === "가상 프로젝트 할 일")`, 4000, "되돌리기");
+  await click('#tab-run'); await waitFor(`location.hash === "#today" && /가상 프로젝트 할 일/.test(document.querySelector('#today-run')?.textContent || "")`, 4000, "업무진행에 뜸");
+  ok(/📁/.test(await ev(`[...document.querySelectorAll('#today-run ol.dq-list > li')].filter(l => /가상 프로젝트 할 일/.test(l.textContent)).map(l => l.textContent).join()`)), "업무진행 줄에 프로젝트 표시");
+  await shot("nav-5-proj-1280");
+});
+
+await test(6, "옛 주소 — 맞는 탭 · 칸", async () => {
+  const M = [["#notes/led", "work", "tab-confirm"], ["#notes/sug", "work", ""], ["#confirm", "work", "tab-confirm"], ["#today/ops", "run", "sb-ops"], ["#notes/cal", "rec", "sb-cal"], ["#today/pick", "run", "sb-pick"], ["#today/day", "run", "sb-add"], ["#today/weekly", "work", "sb-weekly"], ["#work/tasks", "work", "sb-proj"]];
+  for (const [h, t, s] of M) {
+    await home(h, false); await sleep(200);
+    ok(await tabSel() === t && await subSel() === s, h + " → " + await tabSel() + " / " + await subSel() + " (기대 " + t + " / " + s + ")");
+  }
+});
+
+await test(7, "학습 · 몸", async () => {
+  await home("#wiki");
+  ok(await tabSel() === "wiki" && await ev(`!!document.getElementById('learn-book') && /학습장 자료/.test(document.getElementById('learn-book').textContent)`), "학습장 자료 칸");
+  ok(await ev(`[...document.querySelectorAll('#learn-book a')].some(a => a.getAttribute('href') === "#today/ops/learn/week")`), "모아보기 링크");
+  await click('#tab-body'); await waitFor(`location.hash === "#body"`, 3000, "몸");
+  ok(await tabSel() === "body" && /가민/.test(await text('#app .head')), "몸 머리 — 가민");
+});
+
+await test(8, "폰 390 · 320 — 넘침 · 44px · 안 잘림", async () => {
+  for (const w of [390, 320]) {
+    await size(w, 844, true);
+    for (const h of ["#today", "#today/routine", "#work", "#today/morning", "#today/auto", "#work/p/" + encodeURIComponent(HUB), "#wiki"]) {
+      await home(h, false); await sleep(250); await ev(`document.fonts.ready.then(() => true)`);
+      const R = await ev(`({ over: document.documentElement.scrollWidth - innerWidth,
+        tab: [...document.querySelectorAll('.tabs .tab')].filter(b => b.getBoundingClientRect().height < 44 || [...b.querySelectorAll('.tb-lb')].some(l => l.scrollWidth > l.clientWidth + 1)).map(b => b.textContent.trim()),
+        sub: [...document.querySelectorAll('#sec-bar .tj')].filter(a => a.getBoundingClientRect().height < 44 || [...a.querySelectorAll('.tj-l')].some(l => l.scrollWidth > l.clientWidth + 1)).map(a => a.textContent.trim()),
+        wide: [...document.querySelectorAll('#app *')].filter(e => { if (!e.offsetParent || e.getBoundingClientRect().right <= innerWidth + 1) return false; for (let p = e.parentElement; p && p.id !== "app"; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll" || o === "hidden") return false; } return true; }).slice(0, 3).map(e => e.tagName + "." + e.className + "<" + e.parentElement.className) })`);   /* 가로로 넘기는 줄(overflow auto) 안은 뺀다 */
+      ok(R.over <= 0 && !R.tab.length && !R.sub.length && !R.wide.length, w + "px " + h + ": " + JSON.stringify(R));
+      if (w === 390 && /^#(today|work)$|auto|morning/.test(h)) await shot("nav-8-" + w + "-" + h.replace(/[^a-z]/g, ""));
+    }
+  }
+  await size(1280, 900);
+});
+
+P.close(); chrome.close(); server.close();
+const bad = results.filter(r => !r[2].startsWith("통과"));
+console.log(`\n${results.length - bad.length}/${results.length} 통과`);
+process.exit(bad.length ? 1 : 0);

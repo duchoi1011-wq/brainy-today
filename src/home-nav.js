@@ -1,0 +1,91 @@
+/* 홈 아래 탭 다섯 칸 (2026-12-27 동욱 「브레이닝 홈을 판을 좀 바꾸자 반복되는 것들이 좀 있어서 비효율적이야. 루틴, 기록 / 아침 저녁 주간 제안 점검 /
+   기존 프로젝트 탭 / 업무진행 / 몸 체크 … / 학습 … 가장 직관적인 uxui 로」).
+   전에는 「오늘」 안에 탭이 두 겹(실행 · 업무 · 브리핑·결산 · 확인 → 진행 · 루틴 · 기록 · 추천)이고 아래 「기록」 탭에 제안 · 결산이 또 있었다.
+   같은 날 추가 지시로 제안·점검을 프로젝트 탭에 묶고 ⏰ 훅·예약 칸을 더해 아래 탭은 다섯(루틴·기록 · 프로젝트·제안 · 업무진행 · 몸 · 학습).
+   이제 아래 탭 하나 = 한 가지 일, 그 안 윗줄 하나(#sec-bar)에서 칸을 고른다. 주소는 예전 그대로 — 어느 주소가 어느 칸인지만 여기 한 곳에서 정한다.
+   순수 계산 — 브라우저(window.HNAV)와 Node 시험(tests/home/nav.cjs) 둘 다에서 돈다. */
+(function (root) {
+  "use strict";
+  var SECS = [
+    { id: "rec", icon: "🔁", label: "루틴·기록", full: "루틴 · 기록 — 오늘 루틴 체크 · 기록 칸 · 지난 기록", subs: [
+      { id: "routine", hash: "#today/routine", icon: "🔁", label: "오늘 루틴", full: "오늘 루틴 — 체크 · 기록 칸 쓰기" },
+      { id: "cal", hash: "#notes/cal", icon: "📅", label: "지난 기록", full: "지난 기록 — 날짜별로 보고 고치기 · 이번 주 흐름" }
+    ] },
+    /* 2026-12-27 동욱 추가 「제안 점검을 프로젝트랑 묶어서 만들어 … 내가 만든 훅과 예약들을 정리해서 볼수 있는 칸도」 — 제안·점검은 프로젝트 탭 안 칸으로 */
+    { id: "work", icon: "📁", label: "프로젝트·제안", full: "프로젝트 · 제안 — 프로젝트 목록 · 아침 · 저녁 · 주간 · 월간 점검 · 확인 · 훅·예약", subs: [
+      { id: "proj", hash: "#work", icon: "📁", label: "프로젝트", full: "프로젝트 — L3 · 미션 · 태스크 · 할 일 추가" },
+      { id: "morning", hash: "#today/morning", icon: "☀️", label: "아침", full: "아침 제안" },
+      { id: "daily", hash: "#today/daily", icon: "🌙", label: "저녁", full: "저녁 점검 — 하루 결산" },
+      { id: "weekly", hash: "#today/weekly", icon: "📅", label: "주간", full: "주간 결산" },
+      { id: "monthly", hash: "#today/monthly", icon: "🗓", label: "월간", full: "월간 결산" },
+      { id: "confirm", hash: "#today/confirm", icon: "✅", label: "확인", full: "확인 — 결산 대기 · 새 점검 · 답하기" },
+      { id: "auto", hash: "#today/auto", icon: "⏰", label: "훅·예약", full: "훅 · 예약 — 내가 만든 예약 작업과 후크 전체 · 종류 · 시점 · 상태" }
+    ] },
+    { id: "run", icon: "▶", label: "업무진행", full: "업무진행 — 오늘 확정한 일을 중요도 순으로 · 추가 · 맡긴 업무", subs: [
+      { id: "run", hash: "#today", icon: "▶", label: "오늘 할 일", full: "오늘 할 일 — 확정한 일을 중요도 순으로" },
+      { id: "add", hash: "#today/day", icon: "🎤", label: "말로 추가", full: "말로 추가 — 할 일을 말하거나 적으면 정리해 담기" },
+      { id: "pick", hash: "#today/pick", icon: "☀️", label: "제안 담기", full: "제안 담기 — 아침 추천 · 우선순위에서 오늘에 담기" },
+      { id: "ops", hash: "#today/ops", icon: "🛰", label: "맡긴 업무", full: "맡긴 업무 — 자동 진행 · 결재 · 준비된 자료" }
+    ] },
+    { id: "body", icon: "", label: "몸", full: "몸 — 가민 · 체중 · 운동 기록 한눈에", subs: [] },
+    { id: "wiki", icon: "", label: "학습", full: "학습 — 단어 복습 · 학습장 자료 · 위키", subs: [] }
+  ];
+  var IDS = SECS.map(function (x) { return x.id; });
+  var HOME = { rec: "#today/routine", work: "#work", run: "#today", body: "#body", wiki: "#wiki" };
+  var SETTLE = ["morning", "daily", "weekly", "monthly"];
+
+  function byId(id) { for (var i = 0; i < SECS.length; i++) if (SECS[i].id === id) return SECS[i]; return null; }
+
+  /* 주소 → { sec, sub }. 모르는 주소면 null(지난번 탭을 그대로 쓴다) */
+  function secOf(hash) {
+    var s = String(hash || "");
+    if (/^#work(\/|$)/.test(s)) return { sec: "work", sub: "proj" };
+    if (/^#body(\/|$)/.test(s)) return { sec: "body", sub: "" };
+    if (/^#wiki(\/|$)/.test(s)) return { sec: "wiki", sub: "" };
+    if (/^#notes\/cal(\/|$)/.test(s)) return { sec: "rec", sub: "cal" };
+    if (/^#notes\/led\/?$/.test(s)) return { sec: "work", sub: "confirm" };   /* 결산 답하기 — 「✅ 확인」에서 들어가는 자리 */
+    if (/^#notes(\/|$)/.test(s)) return { sec: "work", sub: "" };   /* 옛 「제안·점검」 모아보기(#notes/sug) · 맨 #notes — 칸 표시 없이 프로젝트·제안 */
+    if (/^#today\/ops(\/|$)/.test(s)) return { sec: "run", sub: "ops" };
+    if (/^#today\/confirm(\/|$)/.test(s) || /^#confirm(\/|$)/.test(s) || s === "#today/alerts") return { sec: "work", sub: "confirm" };
+    if (/^#today\/auto(\/|$)/.test(s)) return { sec: "work", sub: "auto" };
+    var m = /^#today\/([a-z]+)\/?$/.exec(s);
+    if (m) {
+      var k = m[1];
+      if (SETTLE.indexOf(k) >= 0) return { sec: "work", sub: k };
+      if (k === "routine") return { sec: "rec", sub: "routine" };
+      if (k === "day") return { sec: "run", sub: "add" };
+      if (k === "pick") return { sec: "run", sub: "pick" };
+      return { sec: "run", sub: "run" };   /* #today/run · 예전 칸 주소 */
+    }
+    if (/^#today(\/|$)/.test(s)) return { sec: "run", sub: "run" };
+    return null;
+  }
+  /* 지금 화면(탭 · 오늘 보기 · 오늘 칸 · 기록 보기) → 칸 — 주소가 아직 안 붙은 첫 그리기에도 맞게 */
+  function secOfState(tab, todayView, pane, noteView) {
+    if (tab === "notes") return noteView === "cal" ? { sec: "rec", sub: "cal" } : noteView === "led" ? { sec: "work", sub: "confirm" } : { sec: "work", sub: "" };
+    if (tab === "work") return { sec: "work", sub: "proj" };
+    if (tab !== "today") return IDS.indexOf(tab) >= 0 ? { sec: tab, sub: "" } : { sec: "run", sub: "run" };
+    if (todayView === "ops") return { sec: "run", sub: "ops" };
+    if (todayView === "confirm" || todayView === "auto" || SETTLE.indexOf(todayView) >= 0) return { sec: "work", sub: todayView };
+    if (pane === "routine") return { sec: "rec", sub: "routine" };
+    if (pane === "day") return { sec: "run", sub: "add" };
+    if (pane === "pick") return { sec: "run", sub: "pick" };
+    return { sec: "run", sub: "run" };
+  }
+  /* 아래 탭을 누르면 갈 주소 — 그 칸에서 마지막에 본 윗줄 칸(있으면) › 칸의 첫 자리 */
+  function homeOf(sec, last) {
+    var x = byId(sec); if (!x) return "#today";
+    if (last && x.subs.some(function (s) { return s.hash === last; })) return last;
+    return HOME[sec];
+  }
+  /* 윗줄 칸의 기본 주소(마지막에 본 칸으로 기억할 값) — 깊은 주소(#today/ops/t-… · #notes/cal/<날짜>)도 그 칸 첫 자리로 */
+  function subHash(sec, sub) {
+    var x = byId(sec); if (!x) return "";
+    for (var i = 0; i < x.subs.length; i++) if (x.subs[i].id === sub) return x.subs[i].hash;
+    return "";
+  }
+
+  var api = { SECS: SECS, IDS: IDS, HOME: HOME, byId: byId, secOf: secOf, secOfState: secOfState, homeOf: homeOf, subHash: subHash };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.HNAV = api;
+})(typeof window !== "undefined" ? window : globalThis);

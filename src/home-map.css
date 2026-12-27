@@ -444,3 +444,14 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .ol-mrow .ol-name { font-weight: 600; }
 .ol-ego { justify-self: start; display: inline-flex; align-items: center; min-height: 36px; color: var(--accent); font-weight: 600; text-decoration: none; }
 @media (pointer: coarse), (max-width: 520px) { .ol-ego { min-height: 44px; } }
+
+/* ⌚ 몸 한눈에 안 가민 한 줄 (2026-12-27 · home-map.js bodyGarminTiles) — 숫자 칸 다섯까지, 폰에선 줄바꿈 */
+.gg { display: grid; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
+.gg-h { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.gg-h .more { min-height: 32px; }
+.gg-old { color: var(--warn); }
+.gg-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.gg-t { display: grid; gap: 1px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); min-width: 0; }
+.gg-t b { font-size: 18px; line-height: 1.2; }
+.gg-t b small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.gg-t > span { overflow-wrap: anywhere; }

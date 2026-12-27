@@ -200,7 +200,7 @@ await test(4, "다른 탭 · 보기 다녀와도 틀을 다시 불러오지 않�
   await home("#work/pw/t/" + encN);
   await waitFor(dockOn, 6000); await waitF(taskOpen, 12000, "작업실 태스크");
   await F(`window.__mark = 7; const ta = document.getElementById("wt-in"); ta.focus(); ta.value = "쓰던 초안 한 줄"; ta.dispatchEvent(new Event("input", { bubbles: true })); 1`);
-  await ev(`document.getElementById("tab-today").click(), 1`); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");
+  await ev(`document.getElementById("tab-run").click(), 1`); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");
   ok(!(await ev(dockOn)), "오늘 탭에서 틀이 보임");
   ok(await ev(`!!document.querySelector("#pw-dock iframe")`), "다른 탭으로 가며 틀을 지움(다시 불러오게 됨)");
   await ev(`location.hash = "#work/tasks", 1`); await waitFor(`location.hash === "#work/tasks" && document.querySelector(".wseg")`, 4000, "모든 태스크");
@@ -359,7 +359,7 @@ await test(8, "홈 위 ← → 단추로 왕복 — 첫 진입 · 앞으로 살�
   ok((await F(`document.getElementById("wt-in").value`)) === "왕복 초안", "두 번 왕복 뒤 초안이 사라짐");
   /* ② 다른 탭 다녀오기 — 아래 탭 「오늘」 → ← → → */
   await F(`document.getElementById("tab-today").click(), 1`); await waitFor(`location.hash === "#work/pw"`, 4000, "작업 모드 풀기");
-  await press("#tab-today", "아래 탭 오늘"); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");
+  await press("#tab-run", "아래 탭 오늘"); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");
   ok(!(await ev(dockOn)), "오늘 탭에서 틀이 보임");
   await pressNav("back"); await waitFor(`location.hash === "#work/pw" && ${dockOn}`, 5000, "뒤로 → 작업실");
   await pressNav("back"); await waitFor(`location.hash === "#work/pw/t/${encS}"`, 5000, "뒤로 → 태스크"); await waitF(taskOpen, 5000);

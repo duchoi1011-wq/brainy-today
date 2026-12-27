@@ -1123,7 +1123,7 @@
     h += '<section class="card pdet"><div class="pc-h">' + ringHtml(f.pct, f.all ? f.pct + "%" : "–", f.all ? f.done.length + "/" + f.all + " 끝" : "", "끝낸 태스크 " + f.done.length + " / " + f.all) + '<div class="pc-tt">' + (sp.parent ? '<span class="small muted">🧭 ' + esc(sp.parent) + " 아래</span>" : "") +
       (sp.metrics || []).map(function (x) { var r = pct(x.start, x.now, x.goal); return '<div class="pc-met"><span class="small muted">' + esc(x.label) + '</span><span class="num small">' + fmt(x.now, x.unit) + ' <span class="muted">/ ' + fmt(x.goal, x.unit) + "</span></span><div class=\"meter\"><i style=\"width:" + r + '%"></i></div></div>'; }).join("") + "</div></div>" + dotsHtml(f);
     if (sp.milestones && sp.milestones.length) h += '<ol class="msflow" aria-label="마일스톤">' + sp.milestones.map(function (s, i) { return '<li class="' + (s.done ? "ms-done" : s.doing ? "ms-doing" : "") + '"><span class="ms-dot" aria-hidden="true"></span><span class="small">M' + (i + 1) + " " + esc(s.label) + (s.done ? " ✓" : s.doing ? " · 진행" : "") + "</span></li>"; }).join("") + "</ol>";
-    h += "</section>" + prioLegend() + prioNotice();
+    h += "</section>" + (real || solo ? dayPrjAddBox(name) : "") + prioLegend() + prioNotice();   /* ＋ 이 프로젝트 할 일 (2026-12-27 · home-day.js dayPrjAddBox) */
     if (f.all) {
       var hasM = real && missionsOf(name).length > 0, secs = hasM && misView() ? misSecs(name, list, false, { noProj: true }) : stSecs(name, f, false, { noProj: true });
       h += '<section class="card tksum"><div class="progress-row"><h2>태스크 ' + f.all + (hasM && misCount(name, list) ? ' <span class="small muted">· 미션 ' + misCount(name, list) + "</span>" : "") + '</h2><span class="small muted">줄을 누르면 자세히 · 조작</span></div>' + stPills(f, true) +
@@ -1584,7 +1584,7 @@
     S.projOpen = r.v === "proj" ? r.name : null;   /* Brainy 대화창이 이 프로젝트를 보고 답한다 */
     if (r.v === "pw") return pwDockHead();   /* 탭 안 작업실 — 본문은 #app 뒤 틀(home-pwdock.js) */
     if (m && S.taskOpen) return viewTask(S.taskOpen);
-    var h = headView("프로젝트", "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크를 한 줄로 펼쳐 보고, 오늘이나 내 앱에 바로 담아요. 일은 태스크마다 정한 앱에서 해요") + statusNotice();
+    var h = headView("프로젝트·제안", "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크를 한 줄로 펼쳐 보고, 오늘이나 내 앱에 바로 담아요. 일은 태스크마다 정한 앱에서 해요") + statusNotice() + secBar({ sec: "work", sub: "proj" });   /* 윗줄 — 프로젝트 · 아침 · 저녁 · 주간 · 월간 · 확인 · 훅·예약 (2026-12-27 · home-nav.js) */
     if (!m) return h + emptyMain();
     pwLoad();
     if (r.v === "proj") return viewProj2(r.name);
@@ -1677,7 +1677,7 @@
     list.forEach(function (x) {
       h += '<div class="wk-r" role="row"><span role="rowheader" class="wk-l small">' + esc(x.label) + "</span>" + days.map(function (d) { var c = S.checks[d], on = !!(c && c.items && c.items[x.key]), fut = d > TODAY; return '<span role="cell" class="wk-c' + (on ? " on" : "") + (fut ? " fut" : "") + '" aria-label="' + esc(md(d) + " " + x.label + (on ? " 함" : fut ? " 아직" : " 안 함")) + '"></span>'; }).join("") + "</div>";
     });
-    return h + '</div><p class="small muted">칠한 칸 = 그날 체크한 것. 오늘 쓰기는 오늘 탭 「오늘 체크」, 지난 날은 아래 📅 지난 기록에서.</p></section>';
+    return h + '</div><p class="small muted">칠한 칸 = 그날 체크한 것. 오늘 쓰기는 「🔁 오늘 루틴」, 지난 날은 아래에서 날짜를 골라요.</p></section>';
   }
 
   /* ---------- 몸 탭 맨 위 — 몸 한눈에 (이번 주 운동 · 턱걸이 · 체중) + 오늘 운동 · 식단 바로 쓰기 ---------- */
@@ -1693,10 +1693,33 @@
       cell(ringHtml(goal ? done / goal * 100 : 0, String(done), "/" + goal + "회", "이번 주 운동 " + done + " / " + goal), "이번 주 운동", goal > done ? goal - done + "회 남았어요" : "이번 주 목표 채움") +
       (puN != null ? cell(ringHtml(puN / puG * 100, String(puN), "/" + puG + "개", "턱걸이 한 세트 " + puN + " / " + puG), "턱걸이 한 세트", pu.asOf ? md(pu.asOf) + " 기록" : "") : "") +
       (wN != null ? cell(ringHtml(wS != null ? pct(wS, wN, wG) : 0, String(wN), "kg", "체중 " + wN + "kg, 목표 " + wG + "kg"), "체중", "목표 " + wG + "kg" + (w.asOf ? " · " + md(w.asOf) : "")) : "") +
-      "</div></section>";
+      "</div>" + bodyGarminTiles() + "</section>";
     h += '<section class="card today-body"><div class="tb-r"><div><b>오늘 운동</b><p class="small muted">' + (wo.length ? esc(woSpanText(wo)) : "아직 안 적었어요") + '</p></div><button class="btn primary" data-act="gowrite" data-key="workout">운동 쓰기 →</button></div>' +
       '<div class="tb-r"><div><b>오늘 식단</b><p class="small muted">' + (meals.length ? meals.length + "끼 · " + esc(meals.map(function (x2) { return x2.when; }).join("·")) + (meals.some(function (x2) { return x2.pic; }) ? " · 사진 " + meals.filter(function (x2) { return x2.pic; }).length : "") : "아직 안 적었어요") + '</p></div><button class="btn" data-act="gowrite" data-key="meal">식단 쓰기 →</button></div></section>';
     return h;
+  }
+  /* ⌚ 가민 한눈에 (2026-12-27 동욱 「몸 체크 가민기록으로 몸 기록 및 운동 기록 한눈에 볼수 있게」) — 마지막 날의 수면 · HRV · 안정 심박 · 트레이닝 준비 · 활동을
+     몸 한눈에 카드 안 한 줄로. 값은 가민 자료(gm.data/main · 캡처) 그대로 읽기만 — 자세한 추세는 아래 「가민 커넥트」 칸(누르면 그리로) */
+  function bodyGarminTiles() {
+    var G = S.garmin; if (!G) return '<p class="small muted gg-h">⌚ 가민 기록을 불러오는 중…</p>';
+    var days = (Array.isArray(G.days) ? G.days : []).filter(function (d) { return d && d.d; }), last = days[days.length - 1] || null, now = G.now || {}, tiles = [];
+    var t = function (label, val, unit, sub) { tiles.push('<div class="gg-t"><span class="small muted">' + label + '</span><b class="num">' + val + (unit ? "<small> " + unit + "</small>" : "") + "</b>" + (sub ? '<span class="small muted">' + sub + "</span>" : "") + "</div>"); };
+    var dt = "";
+    if (last) {
+      dt = last.d;
+      if (last.sleep != null || last.sleepMin) t("수면", last.sleep != null ? esc(last.sleep) : "—", last.sleep != null ? "점" : "", last.sleepMin ? Math.floor(last.sleepMin / 60) + "시간 " + Math.round(last.sleepMin % 60) + "분" : "");
+      if (last.hrvW || last.hrv) t("HRV", esc(last.hrvW || last.hrv), "ms", last.hrvW ? "7일" + (last.hrv ? " · 지난밤 " + esc(last.hrv) : "") : "지난밤");
+      if (last.rhr) t("안정 심박", esc(last.rhr), "bpm", "");
+      if (now.readiness && now.readiness.score != null) t("트레이닝 준비", esc(now.readiness.score), "", esc(now.readiness.level || ""));
+      if (last.active != null) t("활동", esc(last.active), "kcal", last.total ? "총 " + esc(last.total) : "");
+    } else {
+      var gm = garminMerged(); dt = gm.last || "";
+      gm.metrics.slice(0, 4).forEach(function (x) { t(esc(x.label), esc(x.value), esc(x.unit || ""), x.date ? md(x.date) : ""); });
+    }
+    if (!tiles.length) return "";
+    var old = dt ? daysBetween(dt, TODAY) : 0;
+    return '<div class="gg" role="group" aria-label="가민 한눈에"><p class="small muted gg-h">⌚ 가민 · ' + (dt ? md(dt) + " 기준" + (old > 2 ? ' · <span class="gg-old">' + old + "일 전 자료</span>" : "") : "날짜 모름") +
+      ' <button type="button" class="more" data-act="bodyjump" data-to="body-garmin">가민 자세히 ↓</button></p><div class="gg-g">' + tiles.join("") + "</div></div>";
   }
   function woSpanText(es) {
     var by = {}, order = []; es.forEach(function (e) { if (!by[e.ex]) { by[e.ex] = 0; order.push(e.ex); } by[e.ex]++; });

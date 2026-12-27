@@ -46,3 +46,7 @@ p.err { color: var(--warn); }
 @media (max-width: 480px) { .cf-dl { grid-template-columns: 1fr; gap: 2px; } .cf-dl dd { margin-bottom: 6px; } .cf-st { flex-direction: column; } }
 @media (pointer: coarse), (max-width: 600px) { .cf-askbox .chip { min-height: 44px; } }
 .cf-row, .cf-detail { scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }
+/* ⏰ 훅·예약 (2026-12-27 · home-confirm.js viewAuto) — 거르기 칩 · 목록은 확인 칸 줄(.cf-row) 그대로 */
+.au-f { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.au-f .chip { min-height: 44px; }
+.au-f .chip .num { opacity: .75; font-variant-numeric: tabular-nums; }

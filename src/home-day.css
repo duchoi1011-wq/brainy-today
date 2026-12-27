@@ -237,3 +237,29 @@ ul.mopk-list { margin: 8px 0; }
 .dq-basis { overflow-wrap: anywhere; }
 .dq-set { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; min-width: 0; margin-top: 2px; }
 .dpk-tx .dq-set { width: 100%; }
+
+/* ▶ 업무진행 · 오늘 할 일 — 차례(중요도 순 · 담은 순서) · 중요도 표 · ＋ 바로 추가 한 줄 (2026-12-27 개편 · home-day.js dayOrdered · dayAddBox) */
+.dq-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 8px; }
+.dq-sort-h { flex-basis: 100%; }
+.dq-pr { font-weight: 800; min-width: 22px; justify-content: center; margin-right: 6px; }
+.dq-pr.pr-A { background: var(--accent); color: var(--accent-ink); }
+.dq-pr.pr-B { background: var(--accent-soft); color: var(--accent); }
+.dq-src { margin-right: 6px; }
+.dq-now-t { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dq-now-t .dq-pr, .dq-now-t .dq-src { font-size: 12px; }
+.dq-add { display: grid; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
+.dq-add input { width: 100%; min-height: 44px; font: inherit; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
+.dq-add-b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dq-add-pr { display: inline-flex; gap: 4px; }
+.dq-add-pr .chip { min-width: 44px; min-height: 44px; justify-content: center; }
+.dq-add-b > .btn { min-height: 44px; }   /* 폰에서 누를 곳 44px */
+.dq-add-b > a { font-size: 13px; }
+.dz-wrc .dz-wr { padding-top: 0; border-top: 0; }
+/* 📁 프로젝트 할 일 (2026-12-27 · home-day.js dayPrjAddBox) — 프로젝트 자세히 맨 위. 입력 줄은 업무진행 「＋ 할 일 추가」(.dq-add)와 같은 모양 */
+.dq-pa { display: grid; gap: 8px; min-width: 0; }
+.dq-pa .dq-add select { min-height: 44px; max-width: 100%; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); padding: 0 8px; }
+.dq-pa-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dq-pa-r { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.dq-pa-r.done .dq-pa-t > span:not(.pill):not(.dq-pr) { text-decoration: line-through; color: var(--muted); }
+.dq-pa-t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; overflow-wrap: anywhere; }
+.dq-pa-b .btn { min-height: 44px; }

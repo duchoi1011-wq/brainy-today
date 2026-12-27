@@ -153,7 +153,7 @@ await test(1, "들어가기 — 업무 현황 줄 · 주소 · 목록 없음 안
     ok(/스킬·에이전트/.test(await txt("#abil-go")) && /목록 · 추천 · 후보 관리/.test(await txt("#abil-go")) && (await ev(`document.querySelector('#abil-go').getAttribute('href')`)) === "#today/ops/skills" && await has(".ops-top > #abil-go.row"), "판이 없을 때 — 머리 아래 한 줄 · 주소");
     await must("#abil-go"); await waitFor(`document.querySelector('#today-abil')`, 6000, "스킬·에이전트 화면");
     ok((await ev("location.hash")) === "#today/ops/skills", "주소");
-    ok(await ev(`(() => { const t = document.querySelector('#today-tabs [data-v="ops"]'); return !!t && (t.getAttribute('aria-selected') === 'true' || t.classList.contains('on') || t.getAttribute('aria-pressed') === 'true'); })()`), "위 탭은 업무가 켜진 채");
+    ok(await ev(`(() => { const t = document.querySelector('#sb-ops'); return !!t && (t.getAttribute('aria-selected') === 'true' || t.classList.contains('on') || t.getAttribute('aria-pressed') === 'true'); })()`), "위 탭은 업무가 켜진 채");
     await waitFor(`/아직 맥이 목록을 올리지 않았어요/.test(document.querySelector('#today-abil').textContent)`, 6000, "목록 없음 안내");
     ok(/실행 · 설치 · AI 호출은 하지 않아요/.test(await txt("#today-abil")), "하지 않는 것 안내");
     ok(!(await has("#today-ops")) && !(await has(".ops-inline")) && !(await has("#ops-side")), "업무 항목으로 열지 않음");

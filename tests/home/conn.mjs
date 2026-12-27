@@ -221,7 +221,7 @@ await test(7, "홈 — 오늘 자료 없는 사본 + 통째 읽기 25초: 고리
   await waitFor(`!${gateOn} && /지난 화면/.test((document.getElementById("bsync") && !document.getElementById("bsync").hidden && document.getElementById("bsync").getAttribute("aria-label")) || "") && document.querySelector('#today-checks .ring')`, 5000, "지난 화면 루틴 칸");
   ok((await ring()) === "…", "고리: " + await ring());
   ok(await ev(`!!document.querySelector('#today-checks a[href="../pose/#go"]') && !!document.querySelector('#today-checks a[href="../bigrock/#a/d10"]')`), "운동 · 큰바위 바로 가기 없음");
-  ok(await ev(`!/비었음|없음/.test([...document.querySelectorAll('#today-panes .tj-n')].map(x => x.textContent).join(" "))`), "탭 줄이 「비었음 · 없음」");
+  ok(await ev(`!/비었음|없음/.test([...document.querySelectorAll('#sec-bar .tj-n')].map(x => x.textContent).join(" "))`), "탭 줄이 「비었음 · 없음」");
   await waitFor(`document.querySelector('[data-act="dbretry"]')`, 12000, "10초 「다시 연결」 단추");
   ok(!/새로고침해 주세요/.test(await ev(`document.querySelector('[data-act="dbretry"]').parentNode.textContent`)), "새로고침하라고만 함");
   await ev(`document.querySelector('[data-act="dbretry"]').click(), true`);

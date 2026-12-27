@@ -132,9 +132,21 @@ var ALERTS = (function () {
     var g = groups(doc, marks), n = function (gp) { return gp.fresh.length + gp.done.length + gp.quiet.length; };
     return { sched: n(g.sched), hook: n(g.hook), schedFresh: g.sched.fresh.length, hookFresh: g.hook.fresh.length };
   }
+  /* ⏰ 훅·예약 판(2026-12-27 동욱 「내가 만든 훅과 예약들을 정리해서 볼수 있는 칸」) — 정상까지 전부 한 줄씩. f = { kind: "" | "sched" | "hook", bad: 문제만 }.
+     줄 순서: 문제(실패 · 기다림) → 모름 → 도는 중 → 성공, 같은 상태면 종류(맥 · Claude · T3 예약 · 후크) → 이름. n = 거르기 전 수(칩 숫자) */
+  var KORDER = { launchd: 0, claude: 1, t3: 2, hook: 3 };
+  function board(doc, f) {
+    f = f || {};
+    var L = norm(doc), n = { all: L.length, sched: 0, hook: 0, bad: 0, ok: 0, run: 0, unk: 0 };
+    L.forEach(function (x) { n[groupOf(x.kind)]++; if (needs(x)) n.bad++; else if (x.ok === "성공") n.ok++; else if (x.ok === "도는 중") n.run++; else n.unk++; });
+    var ko = function (x) { return KORDER.hasOwnProperty(x.kind) ? KORDER[x.kind] : 2.5; };
+    var list = L.filter(function (x) { return (!f.kind || groupOf(x.kind) === f.kind) && (!f.bad || needs(x)); })
+      .sort(function (a, b) { return (RANK[a.ok] - RANK[b.ok]) || (ko(a) - ko(b)) || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0); });
+    return { list: list, n: n };
+  }
   var KIND = { launchd: "맥 예약", claude: "Claude 예약", t3: "T3 예약", hook: "후크" };
   function kindLabel(k) { return KIND[k] || "예약"; }
   return { norm: norm, split: split, groups: groups, groupOf: groupOf, glance: glance, safeGo: safeGo, ageMin: ageMin, staleMac: staleMac, staleLedger: staleLedger, see: see, seeAll: seeAll, isSeen: isSeen, needs: needs, kindLabel: kindLabel, lastLabel: lastLabel, lastIsLog: lastIsLog,
-    infoOf: infoOf, settleInfo: settleInfo, reqNorm: reqNorm, reqsOf: reqsOf, canRefresh: canRefresh, canRun: canRun, newReq: newReq, reqLine: reqLine, counts: counts };
+    infoOf: infoOf, settleInfo: settleInfo, reqNorm: reqNorm, reqsOf: reqsOf, canRefresh: canRefresh, canRun: canRun, newReq: newReq, reqLine: reqLine, counts: counts, board: board };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = ALERTS;

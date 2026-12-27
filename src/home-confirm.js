@@ -1,5 +1,5 @@
   /* ---------- ✅ 확인 (#today/confirm) — 2026-12-20 동욱: 확인(결산·예약·후크)을 오늘 탭 상단에 구분·통합
-     · 오늘 탭 상단 #today-tabs 의 「✅ 확인」에서 🗳 결산 · ⏰ 예약 작업 · 🪝 후크 전부를 한 곳에서 본다.
+     · 「📁 프로젝트·제안」 탭 칸 줄(#sec-bar)의 「✅ 확인」에서 🗳 결산 · ⏰ 예약 작업 · 🪝 후크 전부를 한 곳에서 본다.
      · 줄을 누르면 자세히: 무엇을 하나 · 왜 하나 · 언제 도나 · 최근 결과 · 근거 · 오류가 나면 — 글은 맥이 올린 sync/alerts-info(정본 볼트 alerts_info.json).
      · 할 수 있는 것은 두 칸으로 나눈다(초안과 실행을 섞지 않는다):
          ⚡ 바로 하기 — 누르면 맥에서 바로: 🔄 상태 다시 받기(읽기만) · ▶ 지금 한 번 돌리기(맥이 run 으로 허락한 줄만 · 한 번 더 묻기) · ✓ 결과 확인(marks/alerts)
@@ -13,8 +13,9 @@
   function cfCanWrite() { return !!S.db && !S.readOnly && S.alReqRead; }
   function cfIco(ok) { return ok === "실패" ? "⛔" : ok === "기다림" ? "✋" : ok === "성공" ? "✓" : ok === "도는 중" ? "⏳" : "?"; }
   function cfPill(ok) { return '<span class="pill' + (ok === "실패" || ok === "기다림" ? " warn" : ok === "성공" ? " good" : ok === "도는 중" ? " accent" : "") + '">' + esc(ok) + "</span>"; }
-  function cfIsActive() { return S.tab === "today" && tdCur() === "confirm"; }
-  function cfHref(id) { return "#today/confirm" + (id ? "/" + encodeURIComponent(id) : ""); }
+  function cfIsActive() { return S.tab === "today" && (tdCur() === "confirm" || tdCur() === "auto"); }
+  /* 줄 펼침 주소 — 지금 보는 칸(✅ 확인 · ⏰ 훅·예약)을 그대로 두고 그 뒤에 줄 id */
+  function cfHref(id) { return "#today/" + (S.tab === "today" && tdCur() === "auto" ? "auto" : "confirm") + (id ? "/" + encodeURIComponent(id) : ""); }
   function cfMacStale() { return !!(S.alDoc && S.alDoc.updatedAt && ALERTS.staleMac(S.alDoc.updatedAt, Date.now())); }
 
   /* ---------- 오늘 탭 한 줄 · 탭 배지 ---------- */
@@ -31,10 +32,7 @@
     if (el) { el.textContent = txt; el.hidden = !n; }
     var tb = document.getElementById("tab-confirm");
     if (tb) tb.setAttribute("aria-label", "확인" + (n ? " — 확인할 것 " + n + "개" : ""));
-    var tn = document.getElementById("tab-today-n");
-    if (tn) { tn.textContent = txt; tn.hidden = !n; }
-    var tt = document.getElementById("tab-today");
-    if (tt) tt.setAttribute("aria-label", "오늘" + (n ? " — 확인할 것 " + n + "개" : ""));
+    /* 아래 탭 「프로젝트·제안」 배지(#tab-work-n)는 secTabs(home-today.js)가 같은 cfGlance 로 매번 맞춘다 (2026-12-27) */
   }
 
   /* ---------- 요청 줄 · 보내기 ---------- */
@@ -165,6 +163,32 @@
     return h + "</div>";
   }
 
+  /* ---------- ⏰ 훅·예약 (2026-12-27 동욱 「기본적으로 내가 만든 훅과 예약들을 정리해서 볼수 있는 칸도 만들어」) ----------
+     「✅ 확인」은 확인할 것(새 결과) 중심이라 정상인 줄은 뒤에 묻혔다. 여기는 정상까지 전부 — 종류 · 언제 · 상태 · 마지막 시각을 한 줄씩, 칩으로 거르기.
+     줄을 누르면 확인 칸과 같은 자세히(무엇 · 왜 · 바로 돌리기 · T3 고치기 · 묻기 — cfRow/cfDetail 그대로). 계산은 ALERTS.board(home-alerts.js) · 주소 #today/auto(/줄 id) */
+  S.autoF = { kind: "", bad: false };
+  function autoTabInfo() {
+    var B = ALERTS.board(S.alDoc, {}), nb = B.n.bad;
+    return nb ? { badge: String(nb), tone: "warn", aria: "문제 " + nb + "개" } : B.n.all ? { badge: "", tone: "", aria: "전체 " + B.n.all + "개 · 문제 없음" } : {};
+  }
+  function viewAuto() {
+    var src = S.alDoc, F = S.autoF || {}, B = ALERTS.board(src, F), n = B.n, seen = cfSeen();
+    var h = '<div class="td-panel" id="today-auto" role="tabpanel" data-tv="auto">';
+    h += '<section class="card cf-top au-top" aria-labelledby="au-h"><h2 id="au-h">⏰ 훅 · 예약 <span class="pill">' + n.all + '</span></h2><p class="small muted">내가 만든 예약 작업과 후크 전부 — 정상인 것까지. 줄을 누르면 무엇을 하는지 · 바로 돌리기 · 고치기 맡기기</p>';
+    h += '<p class="al-glance" role="status">' + (src ? "예약 " + n.sched + " · 후크 " + n.hook + " — " + (n.bad ? "⚠ 문제 " + n.bad + " · " : "") + "정상 " + n.ok + (n.run ? " · 도는 중 " + n.run : "") + (n.unk ? " · 상태 모름 " + n.unk : "") : S.alRead ? "예약 · 후크는 맥에서 아직 안 올라왔어요 — 맥이 켜져 있으면 몇 분 안에 떠요." : "예약 · 후크를 서버에서 읽는 중이에요…") + "</p>";
+    if (src) h += '<p class="small muted">맥이 본 시각 ' + esc(alWhen(src.updatedAt || "")) + "</p>";
+    if (cfMacStale()) h += '<p class="notice warn small" role="status">맥에서 최신이 안 올라오고 있어요 · 마지막 ' + esc(alWhen(src.updatedAt)) + " — 맥이 꺼져 있거나 동기화가 멈췄을 수 있어요.</p>";
+    h += '<div class="cf-acts">' + cfRefreshBtn("top") + '<a class="btn cf-btn" href="#today/confirm">✅ 결산 · 새 결과 확인은 「확인」 칸</a></div>' + cfMsgHtml("refresh:") + cfReqLines(ALERTS.reqsOf(S.alReqs, "refresh", ""), 1);
+    var chip = function (v, lab, k) { var on = v === "bad" ? !!F.bad : !F.bad && (F.kind || "") === v; return '<button type="button" class="chip" data-act="autof" data-v="' + v + '" aria-pressed="' + on + '">' + lab + ' <span class="num">' + k + "</span></button>"; };
+    h += '<div class="chips au-f" role="group" aria-label="거르기">' + chip("", "전체", n.all) + chip("sched", "⏰ 예약", n.sched) + chip("hook", "🪝 후크", n.hook) + chip("bad", "⚠ 문제만", n.bad) + "</div>";
+    if (S.alMsg) h += '<p class="small' + (S.alMsg.err ? " err" : "") + '" role="status">' + esc(S.alMsg.t) + "</p>";
+    h += "</section>";
+    h += '<section class="card cf-sec" id="au-list" aria-label="훅 · 예약 목록">';
+    if (!B.list.length) h += '<p class="small muted">' + (!src ? "아직 목록이 없어요." : F.bad ? "문제인 예약 · 후크가 없어요 — 모두 정상이에요." : "이 종류는 없어요.") + "</p>";
+    else h += '<p class="small muted">상태 순(문제 → 모름 → 도는 중 → 정상) · 같은 상태면 맥 예약 → Claude 예약 → T3 예약 → 후크</p><ul class="cf-list">' + B.list.map(function (x) { return cfRow(x, seen); }).join("") + "</ul>";
+    return h + "</section></div>";
+  }
+
   /* ---------- 확인 저장(marks/alerts) — 서버에서 한 번 읽은 뒤에만 · 실패하면 되돌림 ---------- */
   function alSave(res, msg) {
     if (!res.changed || !S.db || S.readOnly || !S.alReady || S.alBusy) return;
@@ -181,7 +205,7 @@
     if (!to) return;
     try { history.replaceState(null, "", location.pathname + location.search + to); } catch (e) { location.hash = to; }
   }
-  function cfHashId() { var m = /^#(?:today\/)?confirm\/(.+)$/.exec(location.hash || ""); if (!m) return ""; try { return decodeURIComponent(m[1]); } catch (e) { return ""; } }
+  function cfHashId() { var m = /^#(?:today\/)?(?:confirm|auto)\/(.+)$/.exec(location.hash || ""); if (!m) return ""; try { return decodeURIComponent(m[1]); } catch (e) { return ""; } }
   /* 그리기 전 — 주소의 줄을 연다(주소가 바뀐 처음 한 번) */
   function cfFromHash() {
     if (!cfIsActive()) return;
@@ -216,6 +240,7 @@
       return true;
     }
     if (act === "alsee") { alSave(ALERTS.see(S.alMarks, S.alDoc, [id]), "확인했어요"); return true; }
+    if (act === "autof") { var v = t.getAttribute("data-v") || ""; S.autoF = v === "bad" ? { kind: "", bad: true } : { kind: v, bad: false }; S.cfOpen = ""; render(); return true; }
     if (act === "alall") { alSave(ALERTS.seeAll(S.alMarks, S.alDoc, t.getAttribute("data-g") || ""), "모두 확인했어요"); return true; }
     return false;
   }

@@ -19,13 +19,13 @@ function t(name, fn) {
 const src = f => fs.readFileSync(path.join(ROOT, "src", f), "utf8");
 
 t("1 해시 ↔ 탭 키 변환", () => {
-  eq(BRIEF.KEYS, ["today", "ops", "confirm", "morning", "daily", "weekly", "monthly"]);
-  eq(BRIEF.TOP.map(x => x.id), ["today", "ops", "brief", "confirm"]);
+  eq(BRIEF.KEYS, ["today", "ops", "confirm", "auto", "morning", "daily", "weekly", "monthly"]);
+  eq(BRIEF.fromHash("#today/auto"), "auto"); eq(BRIEF.fromHash("#today/auto/launchd%3Ax"), "auto"); eq(BRIEF.hashFor("auto"), "#today/auto");
+  ok(!("TOP" in BRIEF) && !("topOf" in BRIEF), "옛 위 2단 탭(TOP · topOf)은 2026-12-27 개편에서 지움 — 구역은 home-nav.js");
   eq(BRIEF.fromHash("#today/ops"), "ops");
   eq(BRIEF.fromHash("#today/ops/item-1"), "ops");
   eq(BRIEF.fromHash("#today/opsx"), "today");
   eq(BRIEF.hashFor("ops"), "#today/ops");
-  eq(BRIEF.topOf("ops"), "ops");
   eq(BRIEF.fromHash(""), "today");
   eq(BRIEF.fromHash("#today"), "today");
   eq(BRIEF.fromHash("#today/routine"), "today");
@@ -108,8 +108,8 @@ t("4 원본 연결 정적 확인", () => {
   ok(/\/\*@include home-brief\.css\*\//.test(home) && /\/\*@include home-brief\.js\*\//.test(home), "include 누락");
   ok(home.indexOf("/*@include home-brief.js*/") < home.indexOf("/*@include home-today.js*/"), "home-brief.js 가 home-today.js 보다 앞에 있어야 함");
   ok(/db\.collection\("reports"\)\.orderBy\("createdAt", "desc"\)\.onSnapshot/.test(home), "reports limit(12) 제거 확인");
-  ok(/id="today-tabs"/.test(today) && /data-act="tdtab"/.test(today), "상단 탭 바 마크업");
-  ok(/if \(act === "tdtab"\)/.test(home), "tdtab 클릭 처리");
+  ok(/id="sec-bar"/.test(today) && /data-act="secsub"/.test(today) && !/id="today-tabs"/.test(today), "구역 칸 줄 마크업(옛 위 2단 탭 없음)");
+  ok(/if \(act === "secsub"\)/.test(home) && /if \(act === "sec"\)/.test(home) && !/act === "tdtab"/.test(home), "구역 · 칸 클릭 처리");
   ok(/tdCur\(\) === "today" && tdPane\(\) === "day"\)\) tdPaneGo\("day", null, \{ noFocus: true \}\)/.test(day), "음성 버튼이 결산 탭 · 다른 안쪽 탭에서도 오늘 실행 ✍ 기록으로 복귀");
   ok(/min-height: 44px/.test(css), "모바일 44px 터치 영역");
 });

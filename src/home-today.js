@@ -1,41 +1,48 @@
   function viewToday() {
-    var m = S.main, d = NOW, tv = tdCur();
-    var title = (d.getMonth() + 1) + "월 " + d.getDate() + "일 <span class='muted' style='font-weight:500'>" + DOW[d.getDay()] + "</span>";
-    var wk = "W" + isoWeek(d);
-    var sub = wk + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : "");
-    // 「기록하러 가기」는 뺌 (2026-12-05 설계 1차 — 오늘 체크가 바로 아래로 올라와 같은 자리로 가는 단추가 됨)
-    /* 🎤 오늘 할 일 말하기 — GPT 받아쓰기가 켜져 있으면 그것을 바로(dayQuickMic), 녹음 중엔 「■ 녹음 끝」 · 기기 받아쓰기가 듣는 중이면 「✓ 말 끝 · 정리하기」 */
-    var gRec = !S.dayListen && window.BRAINY_DICT && BRAINY_DICT.pressed("day-input"), gOn = !S.dayListen && dayGptOn();
-    var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic"' + (gOn ? ' data-gdict-for="day-input"' : "") + ' aria-pressed="' + !!(S.dayListen || gRec) + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : gRec ? "■ 녹음 끝" : "🎤 오늘 할 일 말하기") + "</button>" +
-      ((m && canSpeak) ? '<button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button>" : "") + "</div>";
-    var h = headView(title, sub, topActs) + statusNotice();
-    /* 상단 목적별 탭 — ▶ 오늘 실행 · 🗂 브리핑·결산(안에서 아침 · 하루 · 주간 · 월간) · ✅ 확인 (2026-12-20 재정리) */
-    h += tdTabsBar();
+    /* 오늘 탭 몸통 — 아래 탭 다섯 칸 중 🔁 루틴·기록 · ▶ 업무진행과 📁 프로젝트·제안의 점검 칸이 여기서 그려진다(2026-12-27 개편 · 칸 정하기는 home-nav.js HNAV).
+       2026-12-27 추가 지시로 제안·점검은 「📁 프로젝트·제안」 탭 안 칸이 됐다(아래 탭 다섯). 칸마다 머리(이름 · 날짜) → 윗줄 하나(#sec-bar) → 고른 칸 내용. 예전 「오늘 실행 · 업무 · 브리핑·결산 · 확인」 위 줄과 「진행 · 루틴 · 기록 · 추천」 안쪽 줄 두 겹을 하나로 합쳤다.
+       주소는 그대로: 루틴 #today/routine · 오늘 할 일 #today(#today/run) · 말로 추가 #today/day · 제안 담기 #today/pick · 맡긴 업무 #today/ops/… ·
+       아침 #today/morning · 저녁 #today/daily · 주간 #today/weekly · 월간 #today/monthly · 확인 #today/confirm */
+    var m = S.main, d = NOW, tv = tdCur(), sc = secCur();
+    var date = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + " · W" + isoWeek(d);
     var canCmd = S.db && !S.readOnly && S.mcp && cmdTriggerId();
-    if (tv === "confirm") return h + viewConfirm();
+    if (sc.sec === "work") {   /* 📁 프로젝트·제안 안의 점검 칸(아침 · 저녁 · 주간 · 월간 · 확인 · 훅·예약) — 프로젝트 목록 칸은 viewWork */
+      var bAct = (m && canSpeak) ? '<div class="row dq-topacts"><button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button></div>" : "";
+      var h0 = headView("프로젝트·제안", date + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : ""), bAct) + statusNotice() + secBar(sc);
+      if (tv === "confirm") return h0 + viewConfirm();
+      if (tv === "auto") return h0 + viewAuto();
+      return h0 + tdSettlePanel(tv, canCmd, m);
+    }
+    dayAuto();   /* 말 입력 정리 검토 — 어느 칸이든 먼저 맞춰 둔다(오늘 할 일 칸 안내 · 말로 추가 칸 검토) */
+    if (sc.sec === "rec") {
+      var rc = m ? rtTally(m) : { dn: 0, all: 0 };
+      var h1 = headView("루틴·기록", date + (rc.all ? " · 루틴 " + rc.dn + "/" + rc.all : "")) + statusNotice() + secBar(sc);
+      return h1 + '<div class="td-pane" id="today-pane" role="tabpanel" data-pane="routine" aria-labelledby="sb-routine">' + routineSection(m) + (function (w) { return w ? '<section class="card dz-wrc">' + w + "</section>" : ""; })(dayWriteRows()) + dayNoteFold() + "</div>";   /* 📝 기록 칸 바로 쓰기 · 📓 오늘 기록(데일리 노트) — 옛 「바로 기록」 칸에서 옮김 */
+    }
+    /* ▶ 업무진행 — 🎤 말하기는 이 칸의 「말로 추가」로 */
+    var gRec = !S.dayListen && window.BRAINY_DICT && BRAINY_DICT.pressed("day-input"), gOn = !S.dayListen && dayGptOn();
+    var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic"' + (gOn ? ' data-gdict-for="day-input"' : "") + ' aria-pressed="' + !!(S.dayListen || gRec) + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : gRec ? "■ 녹음 끝" : "🎤 오늘 할 일 말하기") + "</button></div>";
+    var h = headView("업무진행", date) + statusNotice();
+    if (sc.sub !== "ops") h = headView("업무진행", date, topActs) + statusNotice();
+    h += secBar(sc);
     if (tv === "ops") return h + viewOpsBoard();
-    if (tv !== "today") return h + tdSettlePanel(tv, canCmd, m);
-    /* 오늘 실행 = 안쪽 탭 넷 (2026-12-23 동욱 「브레이홈에 내가 진행하기로 한 태스크가 상단에 떠서 바로 할 수 있게 · 루틴도 그렇고 · 탭을 누르면 바로 전환되게 · 스크롤해서 확인하는 UX/UI 는 지양」)
-       ▶ 진행(#today · #today/run, 기본) · 🔁 루틴(#today/routine) · ✍ 기록(#today/day) · ☀️ 추천(#today/pick). 누르면 그 칸 내용으로 제자리에서 바뀐다 — 고르지 않은 긴 목록을 아래로 내려 찾지 않는다.
-       진행 칸 맨 위 = 지금 할 일(시작 · 완료 · 앱에서 진행) → 오늘 담은 일 → 어제 못 한 일 → 확인 · 멈춘 프로젝트 한 줄. 추천 칸 아래 A·B 태스크, 기록 칸 아래 오늘 기록(데일리 노트). */
-    h += opsStrip();   /* 🛰 업무 한 줄 — 내 결정 · 막힘 · 진행(맥 업무 판이 있을 때만 · home-ops-view.js) */
     var pane = tdPane();
-    dayAuto();   /* 말 입력 정리 검토 — 어느 칸이든 먼저 맞춰 둔다(진행 칸 안내 · 기록 칸 검토) */
-    h += tdPaneBar(m, pane);
-    h += '<div class="td-pane" id="today-pane" role="tabpanel" data-pane="' + pane + '" aria-labelledby="tdp-' + pane + '">';
-    if (pane === "routine") h += routineSection(m);
-    else if (pane === "day") h += daySection("day") + dayNoteFold();
+    h += '<div class="td-pane" id="today-pane" role="tabpanel" data-pane="' + pane + '" aria-labelledby="sb-' + sc.sub + '">';
+    if (pane === "day") h += daySection("day");
     else if (pane === "pick") h += daySection("pick") + (m ? todayPrioSection() : "");
-    else h += daySection("run") + confirmLine() + (m ? stallLine() : emptyMain());
+    else h += opsStrip() + daySection("run") + confirmLine() + (m ? stallLine() : emptyMain());   /* 🛰 맡긴 업무 한 줄(맥 업무 판이 있을 때만) → 오늘 할 일 */
     return h + "</div>";
   }
 
-  /* ---------- 오늘 상단 목적별 탭 (▶ 오늘 실행 · 🗂 브리핑·결산 · ✅ 확인) + 브리핑·결산 안 두 번째 줄(아침 · 하루 · 주간 · 월간) ---------- */
+  /* ---------- 칸 · 윗줄 (home-nav.js HNAV — 주소 ↔ 칸) ---------- */
+  function secCur() {
+    var p = HNAV.secOf(location.hash);
+    var st = HNAV.secOfState(S.tab, tdCur(), tdPane(), S.tab === "notes" ? nvCur() : "");
+    return p && p.sec === st.sec ? p : st;   /* 주소가 아직 따라오기 전(첫 그리기 · 지난번 탭)엔 화면 상태가 먼저 */
+  }
   function tdCur() { return BRIEF.KEYS.indexOf(S.todayView) >= 0 ? S.todayView : "today"; }
   function tdLastSub() { try { var v = localStorage.getItem("brainy-tdsub"); return BRIEF.SETTLE_KEYS.indexOf(v) >= 0 ? v : ""; } catch (e) { return ""; } }
   function tdGo(v, top) {
-    if (v === "brief" && BRIEF.topOf(tdCur()) === "brief") return;
-    if (v === "brief") { var glN = typeof cfGlance === "function" ? cfGlance().badge : 0; v = BRIEF.pickSub(BRIEF.tabState(S.reports, S.morning, TODAY, glN), tdLastSub()); }
     if (BRIEF.KEYS.indexOf(v) < 0) v = "today";
     if (BRIEF.SETTLE_KEYS.indexOf(v) >= 0) { try { localStorage.setItem("brainy-tdsub", v); } catch (e) {} }
     var nh = BRIEF.hashFor(v);
@@ -43,76 +50,109 @@
     if (S.tab !== "today") { S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} top = true; }
     S.todayView = v;
     render();
-    if (top) window.scrollTo(0, 0);
+    if (top) window.scrollTo(0, 0); else tdPaneTop();
   }
   function tdBadge(info, idAttr, cls) {
     return '<span class="td-st' + (info.tone ? " " + info.tone : "") + (cls ? " " + cls : "") + '"' + (idAttr || "") + (info.badge ? "" : " hidden") + ">" + esc(info.badge || "") + "</span>";
   }
-  function tdTabsBar() {
-    var cur = tdCur(), top = BRIEF.topOf(cur), glN = typeof cfGlance === "function" ? cfGlance().badge : 0;
-    var st = BRIEF.tabState(S.reports, S.morning, TODAY, glN), bs = BRIEF.briefState(st);
-    var h = '<div class="td-tabs seg" id="today-tabs" role="tablist" aria-label="오늘 보기 — 실행 · 업무 · 브리핑·결산 · 확인">' + BRIEF.TOP.map(function (x) {
-      var on = top === x.id, info = x.id === "confirm" ? st.confirm : x.id === "brief" ? bs : x.id === "ops" ? opsTabInfo() : {};
-      var badge = x.id === "confirm" ? tdBadge({ badge: info.badge, tone: "warn" }, ' id="tab-confirm-n"') : x.id === "brief" || x.id === "ops" ? tdBadge(info) : "";
-      var idAttr = x.id === "confirm" ? ' id="tab-confirm"' : "";
-      return '<button type="button" class="td-tab td-top"' + idAttr + ' role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-label="' + esc(x.full + (info.aria ? " — " + info.aria : "")) + '"><span class="td-i" aria-hidden="true">' + x.icon + '</span><span class="td-l">' + esc(x.label) + "</span>" + badge + "</button>";
-    }).join("") + "</div>";
-    if (top !== "brief") return h;
-    /* 두 번째 줄 — 아침 · 하루 · 주간 · 월간 (같은 주소 · 칸마다 배지) */
-    return h + '<div class="chips td-sub" id="today-sub" role="tablist" aria-label="브리핑 · 결산 고르기">' + BRIEF.SUBS.map(function (x) {
-      var on = cur === x.id, info = st[x.id] || {};
-      return '<button type="button" class="chip td-tab td-subtab" role="tab" data-act="tdtab" data-v="' + x.id + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(x.full + (info.aria ? " — " + info.aria : "")) + '">' + '<span class="td-i" aria-hidden="true">' + x.icon + '</span>' + esc(x.label) + (info.badge ? tdBadge(info) : "") + "</button>";
-    }).join("") + "</div>";
-  }
-  /* 「🛰 업무」 배지 — 오류만 경고 숫자 · 준비된 자료는 조용한 숫자 · 멈춤이면 ⏸ (계산은 home-ops.js OPS.tabInfo) */
+  /* 「🛰 맡긴 업무」 배지 — 오류만 경고 숫자 · 준비된 자료는 조용한 숫자 · 멈춤이면 ⏸ (계산은 home-ops.js OPS.tabInfo) */
   function opsTabInfo() { return OPS.tabInfo(opsGlance()); }
-  /* 오늘 실행 안쪽 탭 — 진행 · 루틴 · 기록 · 추천. 주소 #today(=진행) · #today/run · #today/routine · #today/day · #today/pick. 칸은 주소가 정한다(다시 그려도 · 뒤로 · 새로 열어도 같은 칸) */
-  var TD_PANES = [
-    { id: "run", hash: "#today", icon: "▶", label: "진행", full: "진행 — 지금 할 일 · 오늘 담은 일" },
-    { id: "routine", hash: "#today/routine", icon: "🔁", label: "루틴", full: "오늘 루틴" },
-    { id: "day", hash: "#today/day", icon: "✍", label: "기록", full: "바로 기록 — 할 일 말하기 · 기록 칸 쓰기" },
-    { id: "pick", hash: "#today/pick", icon: "☀️", label: "추천", full: "아침 추천 · 우선순위" }
-  ];
-  var TD_PANE_OF = { "#today/run": "run", "#today/routine": "routine", "#today/day": "day", "#today/pick": "pick" };
-  function tdPane() { return TD_PANE_OF[location.hash] || "run"; }
-  function tdPaneHash(p) { for (var i = 0; i < TD_PANES.length; i++) if (TD_PANES[i].id === p) return TD_PANES[i].hash; return "#today"; }
-  function tdPaneBar(m, pane) {
-    var rc = m ? rtTally(m) : { dn: 0, all: 0 }, R = S.main ? dayRecs() : { list: [] }, H = dayHeldMap();
-    var items = dayItems().filter(function (x) { return !H[x.id] && x.state !== "later"; }), dn = items.filter(function (x) { return x.state === "done"; }).length;
-    var doing = items.filter(function (x) { return x.state === "doing"; })[0];
-    var n = { run: doing ? "하는 중" : items.length ? dn + "/" + items.length : "비었음", routine: rc.all ? rc.dn + "/" + rc.all : "", day: "말·글", pick: R.list.length ? R.list.length + "개" : "없음" };
-    if (!m) { if (!items.length) n.run = "…"; n.pick = "…"; }   /* 아직 못 받음 — 「비었음 · 없음」으로 보이지 않게 */
-    return '<nav class="td-jump td-panes" id="today-panes" role="tablist" aria-label="오늘 실행 — 진행 · 루틴 · 기록 · 추천">' + TD_PANES.map(function (x) {
-      var on = pane === x.id;
-      return '<a class="tj" id="tdp-' + x.id + '" role="tab" href="' + x.hash + '" data-act="tdpane" data-p="' + x.id + '" aria-selected="' + on + '" aria-controls="today-pane" aria-label="' + esc(x.full + (n[x.id] ? " " + n[x.id] : "")) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + x.icon + '</span><span class="tj-l">' + x.label + '</span></span><span class="tj-n num" aria-hidden="true">' + esc(n[x.id] || "") + "</span></a>";
+  /* 칸마다 숫자 · 배지 — 고른 칸 글자와 같은 셈(루틴 n/m · 오늘 할 일 끝낸 수/담은 수 · 결산 새로 · 확인할 것) */
+  function secInfo(sec) {
+    var o = {};
+    if (sec === "rec") { var rc = S.main ? rtTally(S.main) : { dn: 0, all: 0 }; o.routine = { n: rc.all ? rc.dn + "/" + rc.all : "" }; o.cal = { n: "" }; }
+    if (sec === "run") {
+      var H = dayHeldMap(), items = dayItems().filter(function (x) { return !H[x.id] && x.state !== "later"; }), dn = items.filter(function (x) { return x.state === "done"; }).length;
+      var doing = items.filter(function (x) { return x.state === "doing"; })[0], R = S.main ? dayRecs() : { list: [] }, oi = opsTabInfo();
+      o.run = { n: doing ? "하는 중" : items.length ? dn + "/" + items.length : S.main ? "비었음" : "…" };
+      o.add = { n: "말·글" };
+      o.pick = { n: S.main ? (R.list.length ? R.list.length + "개" : "없음") : "…" };
+      o.ops = { badge: oi.badge, tone: oi.tone, aria: oi.aria };
+    }
+    if (sec === "work") {
+      var gl = typeof cfGlance === "function" ? cfGlance().badge : 0, st = BRIEF.tabState(S.reports, S.morning, TODAY, gl), nl = typeof ledgerOpen === "function" ? ledgerOpen().length : 0;
+      BRIEF.SETTLE_KEYS.forEach(function (k) { o[k] = st[k] || {}; });
+      o.confirm = { badge: st.confirm.badge, tone: "warn", aria: st.confirm.aria, id: "tab-confirm-n" };
+      if (!gl && nl) o.confirm = { badge: String(nl), tone: "accent", aria: "결산 대기 " + nl + "개", id: "tab-confirm-n" };
+      var ab = typeof autoTabInfo === "function" ? autoTabInfo() : {}; o.auto = ab;
+      o.proj = { n: "" };
+    }
+    return o;
+  }
+  function secBar(sc) {
+    var x = HNAV.byId(sc.sec); if (!x || !x.subs.length) return "";
+    var I = secInfo(sc.sec);
+    return '<nav class="td-jump sec-bar" id="sec-bar" role="tablist" data-sec="' + x.id + '" style="--n:' + x.subs.length + '" aria-label="' + esc(x.full) + '">' + x.subs.map(function (s) {
+      var on = sc.sub === s.id, i = I[s.id] || {}, idA = s.id === "confirm" ? ' id="tab-confirm"' : ' id="sb-' + s.id + '"';
+      var lab = s.full + (i.n ? " " + i.n : "") + (i.aria ? " — " + i.aria : "");
+      var tail = i.n != null && i.n !== "" ? '<span class="tj-n num" aria-hidden="true">' + esc(i.n) + "</span>" : tdBadge({ badge: i.badge, tone: i.tone }, i.id ? ' id="' + i.id + '"' : "", "tj-b");
+      return '<a class="tj"' + idA + ' role="tab" href="' + s.hash + '" data-act="secsub" data-h="' + s.hash + '" aria-selected="' + on + '"' + (on ? ' aria-current="page"' : "") + ' aria-label="' + esc(lab) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + s.icon + '</span><span class="tj-l">' + esc(s.label) + "</span></span>" + tail + "</a>";
     }).join("") + "</nav>";
   }
-  /* 칸 머리(탭 줄)가 화면 위로 지나갔으면 탭 줄을 위로 — 이미 보이면 그대로(제자리에서 내용만 바뀜) */
+  /* 윗줄 칸 누름 — 같은 탭 안이면 제자리에서 내용만, 다른 탭이면 맨 위로 */
+  function secGo(hash, ev) {
+    if (ev) ev.preventDefault();
+    if (hash === "#today" || TD_PANE_OF[hash]) { tdPaneGo(TD_PANE_OF[hash] || "run", null); return true; }
+    if (/^#today\//.test(hash)) { tdGo(BRIEF.fromHash(hash), false); return true; }
+    var nm = /^#notes\/([a-z]+)$/.exec(hash);
+    if (nm) { nvGo(nm[1], false); tdPaneTop(); return true; }
+    if (location.hash !== hash) location.hash = hash; else window.scrollTo(0, 0);
+    return true;
+  }
+  /* 아래 탭 누름 — 다른 탭이면 그 탭에서 마지막에 본 칸(없으면 첫 칸 — 프로젝트·제안은 프로젝트 목록).
+     같은 탭을 다시 누르면 그 칸의 첫 자리(깊이 들어간 태스크 · 날짜에서 나옴) · 이미 거기면 맨 위로 */
+  function secNav(sec) {
+    var cur = secCur(), last = "";
+    try { last = localStorage.getItem("brainy-seclast-" + sec) || ""; } catch (e) {}
+    var to;
+    if (cur.sec === sec) to = HNAV.subHash(sec, cur.sub) || HNAV.HOME[sec];
+    else to = HNAV.homeOf(sec, last);
+    if (cur.sec === sec && location.hash === to) { window.scrollTo(0, 0); return; }
+    secGo(to, null);   /* 맨 위로는 secGo 쪽(tdPaneGo · 주소 바뀜 처리)이 — 여기서 먼저 올리면 뒤로 갈 때 돌아올 스크롤 자리가 0으로 저장된다 */
+  }
+  /* 칸마다 마지막에 본 윗줄 칸 — 다음에 그 아래 탭을 누르면 거기로(이 기기에서만) */
+  function secRemember(sc) { var h = HNAV.subHash(sc.sec, sc.sub); if (!h) return; try { localStorage.setItem("brainy-seclast-" + sc.sec, h); } catch (e) {} }
+  /* 아래 탭 표시 — 고른 칸 · 프로젝트·제안 배지(확인할 것 › 새로 올라온 결산) */
+  function secTabs(sc) {
+    document.querySelectorAll(".tabs .tab[data-sec]").forEach(function (b) { var on = b.getAttribute("data-sec") === sc.sec; b.setAttribute("aria-selected", String(on)); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    document.body.setAttribute("data-sec", sc.sec);
+    var bn = document.getElementById("tab-work-n"), bt = document.getElementById("tab-work"); if (!bn || !bt) return;
+    var gl = typeof cfGlance === "function" ? cfGlance().badge : 0, bs = BRIEF.briefState(BRIEF.tabState(S.reports, S.morning, TODAY, gl));
+    var n = gl || +(bs.badge || 0), txt = n > 99 ? "99+" : String(n);
+    bn.textContent = txt; bn.hidden = !n; bn.className = "tb-n" + (gl ? "" : " soft");
+    bt.setAttribute("aria-label", "프로젝트·제안" + (gl ? " — 확인할 것 " + gl + "개" : bs.badge ? " — " + bs.aria : ""));
+  }
+  /* 오늘 칸 — 진행(#today · #today/run) · 루틴 · 말로 추가(#today/day) · 제안 담기(#today/pick). 칸은 주소가 정한다(다시 그려도 · 뒤로 · 새로 열어도 같은 칸) */
+  var TD_PANE_OF = { "#today/run": "run", "#today/routine": "routine", "#today/day": "day", "#today/pick": "pick" };
+  var TD_PANE_HASH = { run: "#today", routine: "#today/routine", day: "#today/day", pick: "#today/pick" };
+  function tdPane() { return TD_PANE_OF[location.hash] || "run"; }
+  function tdPaneHash(p) { return TD_PANE_HASH[p] || "#today"; }
+  /* 윗줄이 화면 위로 지나갔으면 윗줄을 위로 — 이미 보이면 그대로(제자리에서 내용만 바뀜) */
   function tdPaneTop() {
-    var bar = document.getElementById("today-panes"); if (!bar) return;
+    var bar = document.getElementById("sec-bar"); if (!bar) return;
     var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     if (bar.getBoundingClientRect().top < pad) bar.scrollIntoView({ block: "start" });
   }
-  function tdPaneFocus() {   /* ✍ 기록 칸 — 컴퓨터에선 입력에 바로 초점(말 정리 검토가 열려 있으면 안 줌 · 폰은 키보드가 튀어나오지 않게 안 줌) */
+  function tdPaneFocus() {   /* 🎤 말로 추가 칸 — 컴퓨터에선 입력에 바로 초점(말 정리 검토가 열려 있으면 안 줌 · 폰은 키보드가 튀어나오지 않게 안 줌) */
     if (S.dayRev && !S.dayRev.shut) return;
     var el = document.getElementById("day-input"); if (el && document.activeElement !== el && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) el.focus({ preventScroll: true });
   }
-  /* 탭 누름 — 주소 한 칸(뒤로로 돌아옴) · 오늘 실행이 아니었으면 그리로. o.noFocus = 바로 말하기처럼 초점을 다른 데서 줄 때 */
+  /* 칸 누름 — 주소 한 칸(뒤로로 돌아옴) · 오늘 탭이 아니었으면 그리로. o.noFocus = 바로 말하기처럼 초점을 다른 데서 줄 때 */
   function tdPaneGo(p, ev, o) {
     o = o || {};
     if (ev) ev.preventDefault();
-    var nh = tdPaneHash(p);
+    var nh = tdPaneHash(p), was = S.tab === "today" ? secCur().sec : "";
     if (location.hash !== nh) { try { if (window.ANAV) window.ANAV.save(); history.pushState(null, "", location.pathname + location.search + nh); lastHash = location.hash; } catch (e) {} }
     if (S.tab !== "today") { S.tab = "today"; try { localStorage.setItem("brainy-tab", "today"); } catch (e) {} }
     S.todayView = "today";
     S.tdJumped = location.hash;   /* 이번 그리기에서 주소 들어옴 처리를 또 하지 않게 */
     render();
     dayStopRestore();
-    tdPaneTop();
+    if (was && was !== secCur().sec) window.scrollTo(0, 0); else tdPaneTop();   /* 다른 아래 탭으로 넘어가면 맨 위에서 */
     if (p === "day" && !o.noFocus) tdPaneFocus();
     return true;
   }
-  /* 주소로 바로 들어올 때(#today/routine · day · pick · run) — 지난 스크롤 위치 복원보다 이 칸이 먼저, 탭 줄이 보이게 */
+  /* 주소로 바로 들어올 때(#today/routine · day · pick · run) — 지난 스크롤 위치 복원보다 이 칸이 먼저, 윗줄이 보이게 */
   function tdHashJump() {
     var hs = location.hash;
     if (S.tab !== "today" || !TD_PANE_OF[hs]) { S.tdJumped = ""; return; }

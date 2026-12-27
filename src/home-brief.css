@@ -1,28 +1,14 @@
-/* 오늘 탭 위 목적별 탭 — 🎯 오늘 실행 · 🗂 브리핑·결산 · ✅ 확인 (2026-12-20 재정리) + 브리핑·결산 안 두 번째 줄 아침 · 하루 · 주간 · 월간 (src/home-brief.js · home-today.js) */
-.td-tabs.seg { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(0, 1.35fr) minmax(0, 0.85fr); gap: 3px; padding: 3px; overflow: visible; background: var(--sunk); border-color: var(--line); border-radius: 14px; }
-.td-tabs .td-top { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 6px 8px; border-radius: 11px; color: var(--muted); font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
-.td-tabs .td-top:hover { color: var(--ink); }
-.td-tabs .td-top[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--line); }
-.td-tabs .td-top:focus-visible, .td-sub .td-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.td-i { font-size: 15px; line-height: 1; }
-.td-l { overflow: hidden; text-overflow: ellipsis; }
-.chips.td-sub { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; max-width: 560px; overflow: visible; }
-.td-sub .td-tab { justify-content: center; min-width: 0; padding-inline: 2px; }
-.td-tab { gap: 5px; }
+/* 홈 6칸(2026-12-27 개편) — 아래 고정 탭이 구역, 구역 안 한 줄(.sec-bar · home-today.js secBar)이 세부 칸. 옛 오늘 위 2단 탭(.td-tabs · .td-sub)은 지웠다 */
 .td-st { font-size: 11px; font-weight: 700; line-height: 1.2; padding: 1px 6px; border-radius: 999px; background: var(--sunk); color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
 .td-st[hidden] { display: none; }
 .td-st.accent { background: var(--accent-soft); color: var(--accent); }
 .td-st.good { background: var(--accent-soft); color: var(--good); }
 .td-st.warn { background: var(--warn-soft); color: var(--warn); }
-.td-sub .td-tab[aria-selected="true"] .td-st { background: var(--surface); color: var(--ink); }
-.td-sub .td-tab[aria-selected="true"] .td-st.accent { background: var(--accent); color: var(--accent-ink); }
-.td-tabs .td-top[aria-selected="true"] .td-st.accent { background: var(--accent); color: var(--accent-ink); }
-.td-tabs .td-top[aria-selected="true"] .td-st.warn { background: var(--warn); color: #fff; }
 .td-panel { display: grid; gap: 12px; min-width: 0; }
 .td-panel .card > .progress-row h2, .td-panel > .progress-row h2 { font-size: 16px; color: var(--ink); letter-spacing: -0.01em; }
 .td-empty { display: grid; gap: 8px; }
 .td-empty h2 { font-size: 16px; color: var(--ink); letter-spacing: -0.01em; }
-/* 오늘 실행 안쪽 탭 — 진행 · 루틴 · 기록 · 추천 (주소 #today · #today/routine · day · pick, 2026-12-23 실제 탭: 누르면 아래 칸 내용이 제자리에서 바뀜) */
+/* 구역 안 칸 줄(.td-jump · 누르면 아래 칸 내용이 제자리에서 바뀜 · 2026-12-23 → 2026-12-27 구역마다 한 줄) */
 .td-jump { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-width: 0; }
 .tj[aria-selected="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .tj[aria-selected="true"] .tj-n { color: inherit; opacity: .85; }
@@ -44,21 +30,10 @@
   .td-pane .dz-run.card { padding: 10px; }
   .td-pane .dq-list .cur .dq-now { padding: 10px; }   /* 진행 칸 머리 = 위 탭(진행 n/m)과 같은 말 — 할 일이 있으면 숨김 */
   .td-pane #today-checks .rt-sub { display: none; }
-  .td-tab { min-height: 44px; font-size: 14px; }
-  .td-sub .td-i { display: none; }
-  .td-sub .td-tab { gap: 3px; }
-  .td-sub .td-st { padding-inline: 4px; }
-  .td-tabs .td-top { padding: 6px 4px; font-size: 14px; gap: 4px; }
-  .td-tabs .td-top .td-i { display: none; }   /* 폰은 글자만 — 「브리핑·결산」이 배지와 함께 잘리지 않게 */
 }
 @media (max-width: 380px) {
-  .td-tabs.seg { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1.4fr) minmax(0, 0.8fr); }   /* 넷(오늘 실행 · 업무 · 브리핑·결산 · 확인) — 2026-12-25 */
-  .td-tabs .td-top { font-size: 12.5px; padding-inline: 2px; gap: 3px; }
   .tj-i { font-size: 13px; }
   .tj-l { font-size: 12.5px; }
-}
-@media (min-width: 1100px) {
-  .td-tabs.seg { max-width: 680px; }
 }
 
 /* 결산 🔗 주요 일 — 이어진 맥락: 프로젝트 → 미션 칩으로 골라 보기 + 일마다 접는 자세히(이전 · 왜 · 결과 · 다음 · 출처) (src/home-settle-ctx.js · brainy-home.html rpCtxHtml · 2026-12-25) */
@@ -78,3 +53,21 @@
 .rp-cx-dl dt { color: var(--muted); white-space: nowrap; }
 .rp-cx-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 420px) { .rp-cx-dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .rp-cx-dl dd { margin-bottom: 6px; } }
+
+/* 탭 안 윗줄 하나(#sec-bar) — 아래 탭 다섯 칸 중 루틴·기록 · 프로젝트·제안 · 업무진행의 칸 고르기 (2026-12-27 개편 · src/home-nav.js · home-today.js secBar).
+   예전 「오늘 실행 · 업무 · 브리핑·결산 · 확인」 위 줄과 안쪽 줄 두 겹을 이 한 줄로. 모양은 오늘 칸 줄(.td-jump .tj)을 그대로 쓰고 칸 수만 --n */
+.td-jump.sec-bar { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+.sec-bar .tj-b { margin-top: 1px; }
+.sec-bar .tj-b[hidden] { display: none; }
+.sec-bar .tj[aria-selected="true"] .td-st { background: var(--surface); color: var(--ink); }
+.sec-bar .tj[aria-selected="true"] .td-st.warn { background: var(--warn); color: #fff; }
+@media (max-width: 600px) {
+  .td-jump.sec-bar { gap: 4px; }
+  .sec-bar[style*="--n:7"] .tj-i, .sec-bar[style*="--n:6"] .tj-i, .sec-bar[style*="--n:5"] .tj-i { display: none; }   /* 다섯 칸 넘으면 글자만 */
+  .td-jump.sec-bar[style*="--n:7"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* 프로젝트·제안 일곱 칸 — 폰은 네 칸씩 두 줄(가로로 숨기지 않음) */
+}
+@media (max-width: 380px) {
+  .sec-bar .tj-l { font-size: 12px; }
+  .sec-bar[style*="--n:4"] .tj-i { display: none; }
+}
+.tab .tb-n.soft { background: var(--accent); color: var(--accent-ink); }

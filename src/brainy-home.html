@@ -292,9 +292,16 @@ textarea { min-height: 44px; resize: vertical; }
 /* bottom tabs */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.tabs .in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
+.tabs .in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* 다섯 칸(2026-12-27 개편 — 제안·점검은 프로젝트 탭 안 · home-nav.js) */
 .tab { font: inherit; font-size: 12px; font-weight: 600; background: none; border: 0; color: var(--muted); padding: 10px 4px 12px; display: grid; justify-items: center; gap: 3px; cursor: pointer; }
 .tab svg { width: 22px; height: 22px; }
+.tab { min-width: 0; min-height: 56px; align-content: start; }
+.tab .tb-lb { line-height: 1.2; text-align: center; word-break: keep-all; }
+.tab .tb-lb .nw { white-space: nowrap; }   /* 「프로젝트·」 「루틴·」 다음에서만 줄바꿈 — 가운뎃점이 다음 줄 앞에 오지 않게 */
+/* 폰에서 이름이 두 줄(루틴·/기록 · 프로젝트·/제안)이 돼도 아래 탭 높이는 예전 한 줄 때(≈62px)와 같게 — 담기 막대 · 대화창 · 작은 영상 창이
+   아래 탭 높이(68 · 72 · 76 · 84px)에 맞춰 떠 있다(2026-12-27 mo-pick 8 · 9 에서 담기 막대가 아래 탭에 가린 것) */
+@media (max-width: 600px) { .tab { padding: 7px 2px 7px; gap: 2px; } .tab svg { width: 20px; height: 20px; } .tab .tb-lb { line-height: 1.1; } }
+@media (max-width: 380px) { .tab { font-size: 11px; padding-inline: 1px; } }
 .tab[aria-selected="true"] { color: var(--accent); }
 /* today rows with detail panels */
 .crow { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: grid; }
@@ -550,16 +557,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 <div class="app" id="app" aria-live="polite"></div>
 <nav class="tabs" aria-label="화면">
   <div class="in" role="tablist">
-    <button class="tab" role="tab" id="tab-today" data-tab="today" aria-selected="true">
-      <span class="tb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tb-n" id="tab-today-n" hidden></span></span>오늘</button>
-    <button class="tab" role="tab" id="tab-notes" data-tab="notes" aria-selected="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>기록</button>
-    <button class="tab" role="tab" id="tab-work" data-tab="work" aria-selected="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>프로젝트</button>
-    <button class="tab" role="tab" id="tab-body" data-tab="body" aria-selected="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>몸</button>
-    <button class="tab" role="tab" id="tab-wiki" data-tab="wiki" aria-selected="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg>학습</button>
+    <button class="tab" role="tab" id="tab-rec" data-act="sec" data-sec="rec" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span class="tb-lb"><span class="nw">루틴·</span><wbr>기록</span></button>
+    <button class="tab" role="tab" id="tab-work" data-act="sec" data-sec="work" aria-selected="false">
+      <span class="tb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span class="tb-n" id="tab-work-n" hidden></span></span><span class="tb-lb"><span class="nw">프로젝트·</span><wbr>제안</span></button>
+    <button class="tab" role="tab" id="tab-run" data-act="sec" data-sec="run" aria-selected="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 9l2 2 4-4M8 16h8"/></svg><span class="tb-lb">업무<wbr>진행</span></button>
+    <button class="tab" role="tab" id="tab-body" data-act="sec" data-sec="body" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span class="tb-lb">몸</span></button>
+    <button class="tab" role="tab" id="tab-wiki" data-act="sec" data-sec="wiki" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg><span class="tb-lb">학습</span></button>
   </div>
 </nav>
 
@@ -587,6 +594,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-routine.js*/
 /*@include br-daily.js*/
 /*@include home-brief.js*/
+/*@include home-nav.js*/
 /*@include home-backlog.js*/
 /*@include home-budget.js*/
 /*@include home-alerts.js*/
@@ -1484,7 +1492,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function num(v) { var n = typeof v === "string" ? parseFloat(v) : v; return typeof n === "number" && isFinite(n) ? n : null; }
   function viewBody() {
     var m = S.main;
-    var h = headView("몸", "턱걸이 20개 · 체중 75kg") + statusNotice();
+    var h = headView("몸", "가민 · 운동 기록 한눈에 · 목표 턱걸이 20개 · 체중 75kg") + statusNotice();
     var x = (m && m.health) || null;
     if (!x && !S.garmin && !Object.keys(S.checks).length) return h + emptyMain();
     h += safeCard("몸 한눈에", bodyGlance);
@@ -1494,7 +1502,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       h += safeCard("턱걸이 1세트 최대", function () { return pullupView(x); });
       h += safeCard("체중", function () { return weightView(x); });
     }
-    h += safeCard("가민 커넥트", garminView);
+    h += '<div id="body-garmin" tabindex="-1">' + safeCard("가민 커넥트", garminView) + "</div>";   /* 몸 한눈에 「가민 자세히 ↓」가 오는 자리 */
     if (!x) return h + (m ? "" : emptyMain());
     h += safeCard("최근 7일 식단", function () { return dietView(x); });
     return h;
@@ -1794,6 +1802,22 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     return h;
   }
 
+  /* 📒 학습장 자료 (2026-12-27 동욱 「학습 (기존 처럼 단어 복습할수 있고 학습장에 넣은 자료들 확인 할수 있게)」) — 업무에서 넣은 학습 노트 · 낱말을
+     학습 탭에서도 바로 본다. 계산은 OPLN(home-ops-learn.js) · 목록 줄은 home-ops-learn-view.js 그대로 — 읽기만. 자세한 모아보기는 #today/ops/learn/<기간> */
+  function learnBookCard() {
+    var C = learnCol(), now = Date.now();
+    var h = '<section class="card lb-card" id="learn-book"><div class="progress-row"><div><h2>📒 학습장 자료</h2><p class="small muted">일하면서 학습장 · 단어장에 넣은 것</p></div><a class="btn" href="' + learnHref("week") + '">모아보기 →</a></div>';
+    if (!C.ok) return h + '<p class="small muted">' + (S.opsLearn === null && !S.opsLearnErr ? "학습장 자료를 받는 중이에요…" : "아직 넣은 자료가 없어요.") + '</p><p class="lb-apps">' + LRN_APPS + "</p></section>";
+    var c = OPLN.counts(C, now, "");
+    h += '<div class="chips lb-chips">' + [["today", "오늘", c.today], ["week", "이번 주", c.week], ["all", "전체", c.all]].map(function (k) {
+      return '<a class="chip" href="' + learnHref(k[0]) + '">' + k[1] + ' <span class="num">' + k[2] + "</span></a>";
+    }).join("") + "</div>";
+    var V = OPLN.view(C, "week", now, ""), notes = [], words = [];
+    V.days.forEach(function (d) { notes = notes.concat(d.notes); words = words.concat(d.words); });
+    if (notes.length || words.length) h += '<p class="small muted lb-sub">이번 주 넣은 것</p>' + learnLists(notes.slice(0, 3), words, { R: V.r, fk: "lb" }) + (notes.length > 3 ? '<p class="small"><a href="' + learnHref("week", "note") + '">노트 ' + (notes.length - 3) + "장 더 보기 →</a></p>" : "");
+    else h += '<p class="small muted">이번 주에 새로 넣은 자료는 없어요 — 「전체」에서 지난 자료를 봐요.</p>';
+    return h + '<p class="lb-apps">' + LRN_APPS + "</p></section>";
+  }
   function vocabCard() {
     var v = S.vocab; if (!v) return "";
     var all = vTerms(v), c = { 1: 0, 2: 0, 3: 0, 4: 0 }; all.forEach(function (t) { c[t.lv || 1]++; });
@@ -1828,6 +1852,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     h += '<div class="chips" role="tablist" aria-label="학습 보기"><button class="chip" data-act="wview" data-v="pages" aria-pressed="' + (S.wView !== "vocab") + '">위키 페이지 + 단어장</button><button class="chip" data-act="wview" data-v="vocab" aria-pressed="' + (S.wView === "vocab") + '">단어장 전체</button></div>';
     if (S.wView === "vocab") return h + viewVocab();
     h += vocabCard();
+    h += learnBookCard();
     h += palaceCard();
     if (m && (m.flow || m.wikiMap)) h += '<section class="card"><h2>구조 요약 — 배운 것이 어디로 흐르나</h2><p class="small muted">입구 → 지식(위키 · 블록) → 실행(프로젝트 · 태스크) → 산출</p>' + wikiStruct(m) + "</section>";
     h += wikiExec();
@@ -2992,10 +3017,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
 
   function viewNotes() {
-    var h = headView("기록", "이번 주 흐름 · 제안·점검 · 결산 · 지난 기록") + statusNotice() + notesMap();
-    var nv = nvCur(), nWait = ledgerOpen().length;
-    var nRep = repFresh().length;
-    h += '<div class="chips" role="tablist" aria-label="기록 보기">' + [["sug", "☀️ 제안·점검" + (nRep ? " " + nRep : "")], ["led", "🗳 결산" + (nWait ? " " + nWait : "")], ["cal", "📅 지난 기록"]].map(function (x) { return '<button class="chip" data-act="nview" data-v="' + x[0] + '" aria-pressed="' + (nv === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+    /* 옛 「기록」 탭 — 2026-12-27 개편: 📅 지난 기록은 🔁 루틴·기록 칸, 🗳 결산 답하기 · 옛 제안·점검 모아보기는 📁 프로젝트·제안 탭 칸(home-nav.js) */
+    var nv = nvCur(), sc = secCur();
+    var h = (nv === "cal" ? headView("루틴·기록", "지난 기록 — 날짜를 골라 보고 고치기 · 이번 주 흐름") : headView("프로젝트·제안", nv === "led" ? "결산 답하기 — 결산 원장 · 명령 · 예약" : "제안 · 점검 모아보기 — 아침 제안과 올라온 결산 전부")) + statusNotice() + secBar(sc);
+    if (nv === "cal") h += notesMap();
     if (nv === "write") return h + viewWrite();
     if (nv === "cal") return h + viewCal();
     if (nv === "sug" || nv === "led") return h + viewOps(nv);
@@ -3584,9 +3609,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     olRowRestore(app, olRow);   /* 글이 다 바뀐 뒤 — 고른 칸이 줄 안에 다 보이게 */
     if (!S.deTried && S.checksLive) setTimeout(dayEndAuto, 0);
     app.querySelectorAll("textarea.grow").forEach(grow);
-    document.querySelectorAll(".tab").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === S.tab)); });
     if (hashTab() !== S.tab && TAB_KEYS.indexOf(S.tab) >= 0) { try { history.replaceState(null, "", location.pathname + location.search + (S.tab === "today" ? BRIEF.hashFor(tdCur()) : "#" + S.tab)); lastHash = location.hash; } catch (e) {} }   // 주소가 지금 탭을 따라간다 (#notes/… 처럼 뒤가 붙은 주소는 그대로)
     if (S.tab === "notes" && location.hash !== "#notes/" + nvCur()) { try { history.replaceState(null, "", location.pathname + location.search + "#notes/" + nvCur()); lastHash = location.hash; } catch (e) {} }   /* 기록 탭은 보기까지 주소에 — #notes → #notes/<보기> */
+    var sc = secCur(); secTabs(sc); secRemember(sc);   /* 아래 탭 여섯 칸 표시 · 칸마다 마지막에 본 윗줄 칸(home-today.js · home-nav.js) */
     keepState();
     WPV.relayout();   /* 🎬 작은 창 — 다시 그린 화면의 세기 단추를 가리면 다른 구석으로(home-wopose.js) */
     lastRenderSig = renderSig();   /* 위 replaceState 로 주소가 바뀐 뒤의 값 */
@@ -3610,11 +3635,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     render(); window.scrollTo(0, 0);
   });
   document.addEventListener("click", function (ev) {
-    var t = ev.target.closest("[data-act],[data-tab]"); if (!t) return;
+    var t = ev.target.closest("[data-act]"); if (!t) return;
     var act = t.getAttribute("data-act");
-    if (!act && t.classList.contains("tab")) act = "tab";
     if (/^t3/.test(act) && t3Act(act, t, ev)) return;
-    if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
+    if (act === "bodyjump") { var bj = document.getElementById(t.getAttribute("data-to") || ""); if (bj) { bj.scrollIntoView({ block: "start" }); bj.focus({ preventScroll: true }); } return; }
+    if (act === "sec") { secNav(t.getAttribute("data-sec")); return; }   /* 아래 탭 — 주소 한 칸(뒤로 · 앞으로로 오간다) · 칸 정하기는 home-nav.js */
+    if (act === "secsub") { secGo(t.getAttribute("data-h"), ev); return; }   /* 탭 안 윗줄 칸 */
     if (act === "dbretry") {   /* 받침 reconnect 는 늦어도 15초 안에 풀린다 — 그때 단추를 다시 켠다(영영 「다시 연결하는 중…」으로 멈추지 않게) */
       t.disabled = true; t.textContent = "다시 연결하는 중…";
       var rp = window.BRAINY && window.BRAINY.reconnect ? window.BRAINY.reconnect() : null;
@@ -3693,7 +3719,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "saveans") { saveAnswer(); return; }
     if (act === "sayask") { speak("ask", S.ask.text); return; }
     if (act === "gonote") { S.tab = "notes"; try { localStorage.setItem("brainy-tab", S.tab); } catch (e) {} render(); window.scrollTo(0, 0); var ta = document.getElementById("note-input"); if (ta) ta.focus(); return; }
-    if (act === "tdtab") { tdGo(t.getAttribute("data-v"), false); return; }
     if (act === "tdpane") { tdPaneGo(t.getAttribute("data-p"), ev); return; }
     if (act === "nview") { nvGo(t.getAttribute("data-v"), false); return; }
     if (act === "goops") { nvGo("led", true); return; }
@@ -3822,6 +3847,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (id === "rt-ed-when" && S.rtEd) { ev.preventDefault(); rtAct("rtedwhenadd", ev.target, ev); }
     if (id === "rt-num-val" && S.rtNumId) { ev.preventDefault(); rtNumApply(S.rtNumId, false); }
     if (id === "day-input" && !ev.shiftKey) { ev.preventDefault(); daySay(ev.target.value); }   /* 오늘 하루 — Enter 로 계획 정리(저장 없음 · 검토 칸만, 줄바꿈은 Shift+Enter) */
+    if (id === "day-prj") { ev.preventDefault(); dayProjAdd(S.projOpen || ""); }   /* 📁 프로젝트 할 일 — Enter 로 담기 */
+    if (id === "day-add") { ev.preventDefault(); dayAddOne(); }   /* ＋ 바로 추가 — Enter 로 담기(한글 조합 중엔 위에서 걸러짐) */
     if (ev.target.getAttribute && ev.target.getAttribute("data-dayed")) { ev.preventDefault(); dayEdSave(ev.target.getAttribute("data-dayed")); }
     if (ev.target.getAttribute && ev.target.getAttribute("data-tw") && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); var ttk = ev.target.getAttribute("data-tw"); S.twDraft[ttk] = ev.target.value; twSend(ttk, ev.target.value); }
     if (id === "f-p-item" || id === "f-p-amt") { ev.preventDefault(); addSpend(); }

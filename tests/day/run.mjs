@@ -132,7 +132,7 @@ const clickNow = (sel) => ev(`(() => { const e = document.querySelector(${JSON.s
 /* 누를 것이 지금 칸에 없으면 사람처럼 오늘 실행 탭을 차례로 눌러 찾는다(진행 → 기록 → 추천 → 루틴) — 못 찾으면 원래 칸으로 */
 async function click(sel) {
   if (await clickNow(sel)) return true;
-  if (!(await ev(`!!document.getElementById('today-panes')`))) return false;
+  if (!(await ev(`!!document.getElementById('today-pane')`))) return false;   /* 2026-12-27 — 옛 #today-panes 줄 대신 아래 탭 · 윗줄(#sec-bar) — 칸이 있는 화면이면 다른 칸도 찾아본다 */
   const was = await paneNow();
   for (const p of ["run", "day", "pick", "routine"]) {
     if (p === was) continue;
@@ -148,7 +148,10 @@ const dayDoc = () => ev(`(window.__fakeDocs()["day/${TODAY}"] || {}).data || nul
 const paneNow = () => ev(`document.getElementById('today-pane')?.getAttribute('data-pane') || ""`);
 async function pane(p) {
   if (await paneNow() === p) return;
-  ok(await clickNow(`#today-panes a[data-p="${p}"]`), "오늘 실행 탭 없음: " + p);
+  /* 2026-12-27 — 루틴은 🔁 루틴·기록 탭, 나머지는 ▶ 업무진행 탭의 칸(#sb-run · #sb-add · #sb-pick) */
+  if (p === "routine") ok(await clickNow('#tab-rec'), "루틴·기록 탭 없음");
+  else { if (!(await ev(`!!document.getElementById('sb-run')`))) { ok(await clickNow('#tab-run'), "업무진행 탭 없음"); await sleep(150); }
+    if (await paneNow() !== p) ok(await clickNow('#sb-' + (p === "day" ? "add" : p)), "업무진행 칸 없음: " + p); }
   await waitFor(`document.getElementById('today-pane')?.getAttribute('data-pane') === "${p}"`, 3000, p + " 탭");
 }
 const rowsNow = () => ev(`[...document.querySelectorAll('#today-run ol.dq-list > li')].map(li => ({ id: li.getAttribute('data-id'), t: li.querySelector('.dq-tx b').textContent, m: li.querySelector('.dq-meta').textContent, cur: li.classList.contains('cur'), st: li.className }))`);
@@ -199,7 +202,7 @@ await test(2, "빈 오늘 — 맨 위 입구 · 열린 태스크 추천과 이�
   /* 2026-12-23 — 그냥 들어오면 ▶ 진행 칸 하나(오늘 담은 일이 없으면 ☀️ 추천 · ✍ 기록 탭으로 가는 안내), 루틴 · 기록 · 추천은 탭을 눌러 제자리에서 */
   const t0 = await ev(`({ pane: document.getElementById('today-pane')?.getAttribute('data-pane'), first: document.querySelector('#today-pane > section')?.id, run: !!document.getElementById('today-run'), others: ["today-checks", "today-write", "today-pick"].filter(x => document.getElementById(x)), go: [...document.querySelectorAll('#today-run .dz-empty a[data-act="tdpane"]')].map(a => a.getAttribute('data-p')).join() })`);
   ok(t0.pane === "run" && t0.first === "today-day" && t0.run && !t0.others.length, "#today 첫 칸이 ▶ 진행 하나가 아님: " + JSON.stringify(t0));
-  ok(t0.go === "pick,day", "빈 진행 칸에서 추천 · 기록 탭으로 가는 안내 없음: " + t0.go);
+  ok(t0.go === "pick" && await ev(`!!document.getElementById('day-add')`), "빈 오늘 할 일 — ☀️ 제안 담기 안내 · 바로 아래 ＋ 추가 칸(2026-12-27 — 「말로 추가」 안내는 ＋ 칸 옆 링크)이 없음: " + t0.go);
   await pane("day");
   const tIn = await ev(`!!document.getElementById('day-input')`);
   await pane("pick");
@@ -308,7 +311,9 @@ await test(4, "중간에 고치기 — 먼저 · 빼 · 옮기기 · 되돌리�
   /* ⏭ 미루기 */
   await click('#today-day .dq-now [data-act="daylater"]'); await sleep(300);
   d = await dayDoc(); ok(d.items.some(x => x.state === "later" && x.text === after), "미루기 저장");
-  /* ↓ 순서 · ✏ 고치기 */
+  /* ↓ 순서 · ✏ 고치기 — 2026-12-27 기본은 「중요도 순」, ↑↓ 는 「담은 순서」를 고른 뒤 ⋯ 안에 */
+  r = await rows();
+  ok(await click('#today-run .dq-sort [data-act="daysort"][data-v="mine"]'), "「담은 순서」 칩 없음"); await sleep(200);
   r = await rows();
   await click(`#today-day li[data-id="${r[0].id}"] [data-act="daymore"]`); await sleep(200);
   await click(`#today-day li[data-id="${r[0].id}"] [data-act="daydown"]`); await sleep(300);
@@ -361,7 +366,7 @@ await test(6, "다시 들어오기 · 기기 사이 — 새로고침 · #today/d
   ok((await rows()).length === n0, "새로고침 뒤 줄 수가 다름");
   await go("/home/index.html#today/day"); await waitFor(homeReady, 10000); await waitFor(dayReady, 6000); await sleep(400);
   ok(await ev(`document.activeElement && document.activeElement.id === "day-input"`), "#today/day 에서 입력에 초점 없음");
-  const top = await ev(`document.getElementById('today-pane').getAttribute('data-pane') + "/" + Math.round(document.getElementById('day-input').getBoundingClientRect().top) + "/" + Math.round(document.getElementById('today-panes').getBoundingClientRect().top) + "/" + innerHeight`);
+  const top = await ev(`document.getElementById('today-pane').getAttribute('data-pane') + "/" + Math.round(document.getElementById('day-input').getBoundingClientRect().top) + "/" + Math.round(document.getElementById('sec-bar').getBoundingClientRect().top) + "/" + innerHeight`);   /* 2026-12-27 — 탭 줄은 #sec-bar */
   { const [pn, inp, bar, ih] = top.split("/"); ok(pn === "day" && +inp > 0 && +inp < +ih - 100 && +bar >= 0, "#today/day 에서 ✍ 기록 탭 · 입력 칸이 첫 화면에 안 보임: " + top); }
   await pane("run");
   /* 다른 기기에서 한 줄 더함 */
@@ -414,9 +419,9 @@ await test(8, "말로 넣기 · 폰 390 넘침 없음 · 누를 곳 44px · 어�
       await pane(pn);
       if (pn === "run") { await click('#today-run ol.dq-list > li [data-act="daymore"]'); await sleep(200); }
       const ph = await ev(`(() => { const V = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-        const bs = [...document.querySelectorAll('#today-day button.btn, #today-day .dq-ck, #today-day a.btn, #today-panes a.tj')].filter(V);
+        const bs = [...document.querySelectorAll('#today-day button.btn, #today-day .dq-ck, #today-day a.btn, #sec-bar a.tj')].filter(V);
         return { w: document.documentElement.scrollWidth, small: bs.filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim()).slice(0, 5),
-          over: [...document.querySelectorAll('#today-day *, #today-panes *')].filter(V).filter(e => e.getBoundingClientRect().right > 391).map(e => e.className || e.tagName).slice(0, 5) }; })()`);
+          over: [...document.querySelectorAll('#today-day *, #sec-bar *')].filter(V).filter(e => e.getBoundingClientRect().right > 391).map(e => e.className || e.tagName).slice(0, 5) }; })()`);
       await ev(`scrollTo(0, 0), true`); await shot("8-day-phone-" + pn + (dark ? "-dark" : ""));
       ok(ph.w <= 390 && !ph.over.length, (dark ? "어둡게 " : "") + pn + " 폰 넘침: " + JSON.stringify(ph));
       ok(!ph.small.length, pn + " 44px 안 되는 단추: " + ph.small);

@@ -37,7 +37,7 @@ t("3 see — 그 실행 건만 확인 · 원래 문서 그대로 · 다음 실�
 t("4 seeAll — 새 결과 전부 확인 → 새 결과 0", () => { const r = A.seeAll({}, DOC); eq(A.split(DOC, r.doc).fresh.length, 0, "남은 새 결과"); });
 t("5 확인 탭(정적) — 오늘 상단 탭 · 주소 · 옛 주소 · 읽은 뒤 쓰기 · 되돌림 · 요청 새 문서 · include", () => {
   const cf = src("home-confirm.js"), td = src("home-today.js"), bh = src("brainy-home.html");
-  ok(/id="tab-confirm"/.test(td) && /id="tab-today-n"/.test(bh) && /cfLegacyHash\(\)/.test(bh), "오늘 상단 탭 · 하단 배지 · 옛 주소 처리");
+  ok(/id="tab-confirm"/.test(td) && /id="tab-work-n"/.test(bh) && /cfLegacyHash\(\)/.test(bh), "프로젝트·제안 칸 줄 확인 · 하단 배지 · 옛 주소 처리");
   ok(/#today\/alerts/.test(cf) && /#today\/confirm/.test(cf) && /#confirm/.test(cf), "옛 주소 → #today/confirm");
   ok(/!S\.alReady/.test(cf) && /S\.alMarks = prev/.test(cf), "서버 읽기 전 쓰기 막음 · 실패 되돌림");
   ok(/marks\/alerts/.test(cf) && /sync\/alerts"/.test(bh) && /sync\/alerts-info/.test(bh) && /collection\("al\.req"\)/.test(bh), "저장 · 받기");
@@ -194,5 +194,19 @@ t("20 질문 바뀜 — 확인한 글과 다르면 링크 · 글 복사 없음(t
   C.S.t3Seen[it.k] = "\u0000질문이 바뀜"; C.S.cfQ["hook:edit"] = "가상 질문 하나";
   ok(!C.t3IsOk(it) && /바뀐 내용 확인/.test(C.t3Go(it)), "원래 글로 되돌려도 다시 확인 전엔 못 넘김");
   C.t3Show(it); ok(C.t3IsOk(it) && /t3code:/.test(C.t3Go(it)), "다시 확인하면 새 글로 링크");
+});
+t("21 ⏰ 훅·예약 판(2026-12-27) — 정상까지 전부 · 문제 → 모름 → 도는 중 → 성공 · 종류 차례 · 거르기 · 수", () => {
+  const D = { items: [
+    { id: "h1", kind: "hook", title: "후크 정상", ok: "성공" }, { id: "l1", kind: "launchd", title: "맥 정상", ok: "성공", when: "매일 07:00" },
+    { id: "c1", kind: "claude", title: "클로드 실패", ok: "실패" }, { id: "t1", kind: "t3", title: "T3 모름" }, { id: "h2", kind: "hook", title: "후크 오류", ok: "실패" }, { id: "l2", kind: "launchd", title: "맥 도는 중", ok: "도는 중" } ] };
+  const B = A.board(D, {});
+  eq(B.list.map(x => x.id).join(), "c1,h2,t1,l2,l1,h1", "순서");
+  eq(JSON.stringify(B.n), JSON.stringify({ all: 6, sched: 4, hook: 2, bad: 2, ok: 2, run: 1, unk: 1 }), "수");
+  eq(A.board(D, { kind: "hook" }).list.map(x => x.id).join(), "h2,h1", "후크만");
+  eq(A.board(D, { bad: true }).list.map(x => x.id).join(), "c1,h2", "문제만");
+  eq(A.board(null, {}).list.length, 0, "빈 판");
+  const cf = src("home-confirm.js"), td = src("home-today.js");
+  ok(/function viewAuto\(\)/.test(cf) && /cfRow\(x, seen\)/.test(cf) && /tv === "auto"\) return h0 \+ viewAuto\(\)/.test(td), "훅·예약 칸이 확인 칸 줄(자세히 · 돌리기)을 그대로 씀");
+  ok(/\(\?:confirm\|auto\)/.test(cf), "#today/auto/<줄> 펼침 주소");
 });
 console.log(`\n${pass}/${pass + fail} 통과`); process.exit(fail ? 1 : 0);

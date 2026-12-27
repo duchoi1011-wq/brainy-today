@@ -109,14 +109,14 @@ await test(1, "판 없음 — 한 줄 없음 · 빈 안내 · 기존 탭 그대�
   try {
     await home("#today"); await sleep(600);
     ok(!(await ev(`!!document.querySelector('#ops-strip')`)), "판 없는데 첫 화면 한 줄");
-    ok(await ev(`document.querySelectorAll('#today-tabs .td-top').length === 4 && !!document.querySelector('#today-tabs [data-v="ops"]')`), "위 탭 넷");
-    ok(await ev(`!!document.querySelector('#today-panes') && document.querySelector('#today-pane').getAttribute('data-pane') === 'run'`), "진행 칸 그대로");
-    await click('#today-tabs [data-v="ops"]'); await sleep(300);
+    ok(await ev(`document.querySelectorAll('.tabs .tab').length === 5 && !!document.querySelector('#sb-ops')`), "아래 탭 다섯 · 업무진행 칸 줄의 맡긴 업무(2026-12-27)");
+    ok(await ev(`!!document.querySelector('#sec-bar') && document.querySelector('#today-pane').getAttribute('data-pane') === 'run'`), "진행 칸 그대로");
+    await click('#sb-ops'); await sleep(300);
     ok((await ev("location.hash")) === "#today/ops", "업무 탭 주소");
     ok(/아직 맥에서 업무 판이 올라오지 않았어요/.test(await txt("#today-ops")), "빈 안내");
     await hop("#today/confirm"); ok(await ev(`!!document.querySelector('#tab-confirm[aria-selected="true"]')`), "확인 탭");
     await hop("#today/routine"); ok(await ev(`document.querySelector('#today-pane') && document.querySelector('#today-pane').getAttribute('data-pane') === 'routine'`), "루틴 칸");
-    await hop("#today/morning"); ok(await ev(`!!document.querySelector('#today-sub')`), "브리핑 · 결산");
+    await hop("#today/morning"); ok(await ev(`!!document.querySelector('#sb-morning[aria-selected="true"]')`), "프로젝트·제안 아침 칸");
   } finally { await reseed(SEED); }
 });
 
@@ -126,9 +126,9 @@ await test(2, "첫 화면 한 줄 · 위 탭 배지 → 그 항목 자세히 · 
   ok(/직접 3/.test(s) && /AI 준비 1/.test(s) && /처리 중 1/.test(s) && /대기 1/.test(s) && !/진행 2/.test(s) && !/내 결정/.test(s), "한 줄 글 — 네 칸과 같은 셈(결정 0이면 결정 알약 없음 · 직접 · AI 준비 · 처리 중 · 대기 나눔): " + s);
   ok(/최근 자료 · 가상 대본 초안/.test(await txt("#ops-s-latest")) && (await ev(`document.querySelector('#ops-s-latest').getAttribute('href')`)) === "#today/ops/b-rev", "오류가 첫 줄이어도 최근 자료 링크 유지");
   /* 배지는 오류만(준비된 자료를 「내 결정」으로 부풀리지 않음 — OPS.tabInfo) · 한 줄을 누르면 오류부터 */
-  ok((await ev(`document.querySelector('#today-tabs [data-v="ops"] .td-st').textContent`)) === "1" && (await ev(`document.querySelector('#today-tabs [data-v="ops"] .td-st').className`)).indexOf("warn") >= 0, "위 탭 배지 — 오류만 1");
+  ok((await ev(`document.querySelector('#sb-ops .td-st').textContent`)) === "1" && (await ev(`document.querySelector('#sb-ops .td-st').className`)).indexOf("warn") >= 0, "위 탭 배지 — 오류만 1");
   ok(/오류 ·/.test(s) && /<img src=x/.test(s), "한 줄 둘째 줄 — 오류 먼저: " + s);
-  ok(await ev(`document.querySelector('#ops-strip').getBoundingClientRect().top < document.querySelector('#today-panes').getBoundingClientRect().top`), "한 줄이 안쪽 탭 위");
+  ok(await ev(`document.querySelector('#sec-bar').getBoundingClientRect().top < document.querySelector('#ops-strip').getBoundingClientRect().top && document.querySelector('#ops-strip').getBoundingClientRect().top < document.querySelector('#today-run').getBoundingClientRect().top`), "한 줄이 칸 줄 아래 · 오늘 할 일 위(2026-12-27)");
   await click("#ops-strip"); await waitFor(`document.querySelector('#ops-d-e-err')`, 4000, "오류 자세히");
   ok((await ev("location.hash")) === "#today/ops/e-err", "주소 — 오류 우선 " + (await ev("location.hash")));
   ok(/다시 시도할지/.test(await txt("#ops-d-e-err")) && !!(await ev(`document.querySelector('#ops-d-e-err [data-a="retry"]')`)), "오류 결재서 — 결정할 것 · 다시 시도");
@@ -276,13 +276,13 @@ await test(8, "폰 390 · 320(터치) · 컴퓨터 1280 두 칸", async () => {
       await home(h); await waitFor(h === "#today" ? `document.querySelector('#ops-strip')` : opsReady, 6000, "화면 " + h); await sleep(200);
       const m = await ev(`(() => {
         const VIS = e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0; };
-        const tabs = [...document.querySelectorAll('#today-tabs .td-top')].map(b => ({ t: b.textContent, cut: [...b.querySelectorAll('.td-l')].some(l => l.scrollWidth > l.clientWidth + 1), r: b.getBoundingClientRect().right }));
+        const tabs = [...document.querySelectorAll('.tabs .tab, #sec-bar .tj')].map(b => ({ t: b.textContent, cut: [...b.querySelectorAll('.tb-lb, .tj-l')].some(l => l.scrollWidth > l.clientWidth + 1), r: b.getBoundingClientRect().right }));
         return { over: document.documentElement.scrollWidth - innerWidth, tabs, wide: [...document.querySelectorAll('#app .ops *')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className).slice(0, 4),
           small: [...document.querySelectorAll('#app .ops button, #app .ops a.btn, #app .ops .ops-head, #app .ops input, #app .ops select, #ops-strip')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 20) || b.id) };
       })()`);
       ok(m.over <= 1 && !m.wide.length, `${w} ${h} 가로 넘침 ${m.over} · ${JSON.stringify(m.wide)}`);
       ok(!m.small.length, `${w} ${h} 44px 안 되는 것: ${JSON.stringify(m.small)}`);
-      ok(m.tabs.length === 4 && !m.tabs.some(t => t.cut) && m.tabs.every(t => t.r <= w + 1), `${w} 위 탭 잘림 ${JSON.stringify(m.tabs)}`);
+      ok(m.tabs.length === 9 && !m.tabs.some(t => t.cut) && m.tabs.every(t => t.r <= w + 1), `${w} 위 탭 잘림 ${JSON.stringify(m.tabs)}`);
       if (h === "#today") { const sh = await ev(`Math.round(document.querySelector('#ops-strip').getBoundingClientRect().height)`); ok(sh <= 80, `${w} 첫 화면 한 줄 높이 ${sh} > 80`); }
       if (h === "#today/ops/b-rev") {
         ok(await ev(`(() => { const b = document.querySelector('#ops-d-b-rev [data-a="accept"]'), t = document.querySelector('#ops-d-b-rev .ops-text'), a = document.querySelector('#ops-d-b-rev .ops-app'); return !!b && !!t && !!a && t.getBoundingClientRect().height === 0 && a.getBoundingClientRect().top < b.getBoundingClientRect().top; })()`), `${w} 결재 칸 — 앱 열기 · 확정 단추가 보이고 긴 원문은 접힘`);
