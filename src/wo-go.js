@@ -102,7 +102,42 @@ var WOGO = (function () {
     if (xs && Array.isArray(b.psGo)) { var Q = b.psGo.filter(function (y) { return !y || y.sid !== xs; }); if (Q.length) b.psGo = Q; else delete b.psGo; }
     return { x: x, rtMsg: rtMsg };
   }
+  /* ── 운동 고르기 — 부위별 · ★ 자세만/전체 · 찾기 (2026-12-27 13:13 동욱 「즐겨찾기를 부위별 분류에서 바로 지정한거 넣을수 있도록 … 직관적 ui」) ──
+     두 앱이 같은 기준으로 거른다. L = [{ n: 운동, p: 부위, s: 세부 부위, f: [자세 이름…] }] — 숨긴 운동 · 자세는 이미 뺀 목록(ps.pref/main.hidden).
+     ffav = ps.pref/main.ffav(「운동|자세」 · 나중에 누른 것이 뒤 · 「📚|」 정보 ★ 은 운동이 아님). 고르기만 — 쓰기는 각 앱 */
+  var PORDER = ["준비운동", "하체", "가슴", "등", "어깨", "팔", "코어", "맨몸운동", "전신", "달리기"];
+  function qn(s) { return String(s == null ? "" : s).toLowerCase().replace(/\s+/g, ""); }
+  function fkey(ex, form) { return ex + "|" + form; }
+  function favKeys(ffav) { return (Array.isArray(ffav) ? ffav : []).filter(function (k) { return typeof k === "string" && k.indexOf("📚|") !== 0 && k.indexOf("|") > 0; }); }
+  function partRank(p) { var i = PORDER.indexOf(p); return i < 0 ? 99 : i; }
+  /* 줄 = 운동 × 자세 하나(자세가 없는 운동은 운동 한 줄). o = { q, part, fav(★ 만) } · 돌려줌 { rows:[{ex, form, part, sub, fav}], more, total }
+     ★ 만이면 ★ 누른 차례(나중 것 먼저), 전체면 ★ 먼저 → 부위 차례 → 목록 차례. 찾기는 운동 · 자세 · 부위 · 세부 이름(띄어쓰기 · 대소문자 무시) */
+  function pick(L, ffav, o) {
+    o = o || {}; var F = favKeys(ffav), fs = {}, q = qn(o.q), max = o.max || 60, all = [];
+    F.forEach(function (k, i) { fs[k] = i + 1; });
+    (Array.isArray(L) ? L : []).forEach(function (e, ei) {
+      if (!e || !e.n) return;
+      var p = e.p || "기타", forms = Array.isArray(e.f) && e.f.length ? e.f : [""];
+      if (o.part && p !== o.part) return;
+      forms.forEach(function (f, fi) {
+        var fav = !!(f && fs[fkey(e.n, f)]);
+        if (o.fav && !fav) return;
+        if (q && [e.n, f, p, e.s || ""].every(function (x) { return qn(x).indexOf(q) < 0; })) return;
+        all.push({ ex: e.n, form: f, part: p, sub: e.s || "", fav: fav, r: fav ? -fs[fkey(e.n, f)] : 0, o: ei * 100 + fi });
+      });
+    });
+    all.sort(function (a, b) { return (o.fav ? a.r - b.r : (b.fav - a.fav) || (a.fav ? a.r - b.r : 0) || (partRank(a.part) - partRank(b.part))) || a.o - b.o; });
+    return { rows: all.slice(0, max).map(function (x) { return { ex: x.ex, form: x.form, part: x.part, sub: x.sub, fav: x.fav }; }), more: Math.max(0, all.length - max), total: all.length };
+  }
+  /* 부위 칩 — [[부위, 줄 수]] 부위 차례대로 (★ 만이면 ★ 줄만 셈) */
+  function parts(L, ffav, favOnly) {
+    var m = {}; pick(L, ffav, { fav: favOnly, max: 1e9 }).rows.forEach(function (r) { m[r.part] = (m[r.part] || 0) + 1; });
+    return Object.keys(m).sort(function (a, b) { return partRank(a) - partRank(b) || (a < b ? -1 : a > b ? 1 : 0); }).map(function (p) { return [p, m[p]]; });
+  }
+  /* ★ 넣기 · 빼기 — 새 배열(다른 ★ · 정보 ★ 「📚|」 차례 그대로, 넣으면 맨 뒤 = 가장 최근) */
+  function ffavSet(ffav, key, on) { var a = (Array.isArray(ffav) ? ffav : []).filter(function (k) { return k !== key; }); if (on) a.push(key); return a; }
   return { KEY: KEY, REST: REST, blank: blank, norm: norm, clampSets: clampSets, clampReps: clampReps, clampKg: clampKg, item: item, itemOf: itemOf, doneOf: doneOf,
-    next: next, left: left, setSets: setSets, MAX_SETS: MAX_SETS, move: move, start: start, markDone: markDone, unmark: unmark, applySet: applySet, drop: drop };
+    next: next, left: left, setSets: setSets, MAX_SETS: MAX_SETS, move: move, start: start, markDone: markDone, unmark: unmark, applySet: applySet, drop: drop,
+    PORDER: PORDER, qn: qn, fkey: fkey, favKeys: favKeys, pick: pick, parts: parts, ffavSet: ffavSet };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WOGO;

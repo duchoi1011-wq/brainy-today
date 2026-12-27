@@ -3544,7 +3544,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     });
     return out;
   }
+  /* 한글 조합 지키기(2026-12-27 13:13 동욱 「글 안써져」 — 찾기 칸에 「풀업」이 「ㅍㅜㄹㅇㅓㅂ」으로 갈라짐): data-ime 칸에 초점이 있는 동안
+     누르지 않은 다시 그리기(서버 도착 · 실시간 알림 · 타이머)는 미루고 칸을 떠나면 그린다(typing · focusout). 누르기 · Enter 바로 뒤(0.6초)는 그대로 그린다 */
+  S.userAt = 0;
+  document.addEventListener("click", function (ev) { S.userAt = ev.target.matches && ev.target.matches("[data-ime]") ? 0 : Date.now(); }, true);
+  document.addEventListener("keydown", function (ev) { if (!ev.isComposing && ev.keyCode !== 229 && (ev.key === "Enter" || ev.key === "Escape")) S.userAt = Date.now(); }, true);
+  function imeHold() { var a = document.activeElement; return !!(a && a.getAttribute && a.getAttribute("data-ime") && app.contains(a) && Date.now() - S.userAt > 600); }
   function render() {
+    if (imeHold()) { S.pendingRender = true; return; }
     var sig0 = renderSig(), keepFolds = null;
     if (lastRenderSig === sig0 && app.firstChild) { keepFolds = {}; foldKeys(app).forEach(function (f) { if (f.el.open) keepFolds[f.key] = true; }); }
     var a = document.activeElement, fid = a && a.id, s0 = a && a.selectionStart, s1 = a && a.selectionEnd;
@@ -3791,7 +3798,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   });
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
-  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$|^wt-in$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq") || a.getAttribute("data-wcsets") || a.getAttribute("data-brdg") || a.id === "brd-q"))); }   /* 세트 수 · 큰바위 목표 · 상황 찾기 칸에 쓰는 중엔 다시 그리지 않음 */
+  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$|^wt-in$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq") || a.getAttribute("data-wcsets") || a.getAttribute("data-wckg") || a.getAttribute("data-ime") || a.getAttribute("data-brdg") || a.id === "brd-q"))); }   /* 세트 수 · 큰바위 목표 · 상황 찾기 칸에 쓰는 중엔 다시 그리지 않음 */
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
   document.addEventListener("change", function (ev) { if (ev.target && abilChange(ev.target)) return; if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });

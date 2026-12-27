@@ -498,9 +498,6 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 .go-chips{display:flex;flex-wrap:wrap;gap:8px}
 .go-chips .chip{min-height:44px}
 .go-panel{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
-.go-pk{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line);cursor:pointer}
-.go-pk:first-of-type{border-top:0}
-.go-pk input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
 .go-row{border-top:1px solid var(--line);padding:10px 0}
 .go-row:first-of-type{border-top:0}
 .go-row.cur{background:color-mix(in srgb,var(--accent) 6%,transparent);border-radius:12px;padding:10px 8px;margin:0 -8px}
@@ -512,9 +509,6 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 .go-rb{flex:none;display:flex;gap:4px}
 .go-rb .btn{min-width:40px;padding:6px 0}
 .go-rb .btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.go-ed{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 0 34px}
-.go-sl{min-width:28px}
-.go-sv{min-width:52px;text-align:center}
 .go-save{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
 .go-save input{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface-2);color:var(--ink)}
 .go-cta{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom, 0px));z-index:4;padding:8px;border-radius:18px;background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 24px rgba(0,0,0,.12)}
@@ -551,10 +545,44 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 .go-q .chip{flex:none;min-width:48px;min-height:44px;justify-content:center;font-variant-numeric:tabular-nums}
 .go-qin{flex:none;width:72px;min-height:44px;font:inherit;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 4px;background:var(--surface-2);color:var(--ink)}
 .go-rep{width:100%;min-height:44px;justify-content:center}
-.go-edl{flex-basis:100%;display:flex;flex-direction:column;gap:6px;min-width:0}
-.go-ed .go-rc{min-height:44px}
-@media (pointer:coarse),(max-width:600px){.go-rb .btn,.go-ed .btn,.go-c .btn,.go-save .btn,.go-top .btn{min-height:44px}.go-rb .btn{min-width:44px}}
-@media (max-width:374px){.go-rb{gap:2px}.go-rb .btn{min-width:40px}.go-big b{font-size:88px}.go-pm>.btn{min-width:52px}}
+/* 🔢 카운팅 첫 화면(2026-12-27 13:13) — ① 담기 탭 · 부위별 ☆/★ · ＋ 담기 · ② 줄마다 중량 먼저 · 세트 · 루틴 이름 */
+.go-step{margin:12px 0 6px;font-weight:700;font-size:15px}
+.go-tabs{display:grid;grid-template-columns:1fr 1.32fr 1.08fr;gap:4px;padding:4px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.go-tab{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:6px 4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go-tab[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.go-tabp{margin-top:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.go-lbl{margin:6px 0 0}
+.go-rl,.go-pl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.go-rr,.go-pr{display:flex;align-items:center;gap:8px;min-height:52px;border-top:1px solid var(--line);min-width:0}
+.go-rr:first-child,.go-pr:first-child{border-top:0}
+.go-star,.btn.go-star{flex:none;min-width:44px;min-height:44px;font-size:20px;padding:0;justify-content:center;color:var(--muted)}
+span.go-star{display:inline-block;width:44px}
+.go-star.on{color:#d79b00;border-color:#d79b00}
+.go-ruse{flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:4px 0}
+.go-ruse b{font-size:16px;overflow-wrap:anywhere}
+.go-ruse small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.go-pn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.go-pn b{font-size:15px;overflow-wrap:anywhere}
+.go-pn small{font-size:12px}
+.go-pb,.btn.go-pb{flex:none;min-width:84px;min-height:44px;justify-content:center}
+.go-pb.on{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:var(--accent)}
+#go-q,#go-name{width:100%;font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--surface-2);color:var(--ink);box-sizing:border-box}
+#go-pickbody{display:flex;flex-direction:column;gap:8px;margin-top:8px;min-width:0}
+.go-seg{display:flex;gap:6px}
+.go-seg .chip{flex:1;min-height:44px}
+.go-parts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px;margin:0 -2px}
+.go-parts::-webkit-scrollbar{display:none}
+.go-parts .chip{flex:none;min-height:44px}
+.go-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.go-ph .btn{min-height:44px}
+.go-tip{margin:2px 0 4px}
+.go-rc{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 0 34px}
+.go-rc .wo-num input{width:64px}
+.go-sfav{min-height:44px}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+@media (pointer:coarse),(max-width:600px){.go-src .btn,.go-list .btn,.go-c .btn,.go-top .btn{min-height:44px}.go-rb .btn,.go-rc .btn{min-width:44px}}   /* ↑↓✕ 세 개라 320 에서도 44px (✏ 가 빠짐) */
+@media (max-width:360px){.go-rc{margin-left:0}.go-tab{font-size:13px}}
+@media (max-width:374px){.go-rb{gap:2px}.go-big b{font-size:88px}.go-pm>.btn{min-width:52px}}
 /*@include work.css*/
 </style>
 
@@ -686,7 +714,7 @@ function vhide(e, raw, on){ const H = ((PREF.vhide || {})[e.name] || []).filter(
 const vexs = () => { const E = exs().filter(e => !hidE(e.name)); return E.filter(e => isFav(e.name)).concat(E.filter(e => !isFav(e.name))); };
 /* 부위 — 맥 동기화가 위키 페이지 tags 에서 붙인 e.part (하체·가슴·등·어깨·팔·코어 …) · 세부 부위 e.sub (팔 → 이두·삼두·전완 …, 순서는 D.subs)
    (2026-12-11 동욱 「각 부위 마다 더 나눠 팔은 이두 삼두 전완 운동 나눠서」). 부위 보이는 순서만 여기서 */
-const PORDER = ["준비운동", "하체", "가슴", "등", "어깨", "팔", "코어", "맨몸운동", "전신", "달리기"];   // 준비운동은 맨 앞 — 운동 전에 먼저 보는 부위 (2026-12-11 동욱 「준비운동도 하나의 자세 처럼 파트를」)
+const PORDER = WOGO.PORDER;   // ["준비운동", "하체", "가슴", "등", "어깨", "팔", "코어", "맨몸운동", "전신", "달리기"] — 한 곳(src/wo-go.js), Brainy 홈 바로 세기와 같은 차례 · 준비운동은 맨 앞 — 운동 전에 먼저 보는 부위 (2026-12-11 동욱 「준비운동도 하나의 자세 처럼 파트를」)
 const partOf = e => (e && e.part) || "기타";
 const subOf = e => (e && e.sub) || "";
 const partLab = e => partOf(e) + (subOf(e) ? " · " + subOf(e) : "");
@@ -1905,11 +1933,11 @@ async function init(){
   if (!db) { loaded = true; RT_READY = true; render(); return; }
   WT.connect(db, null); cl.use("sample").then(s => WT.connect(db, s), () => {});
   db.doc("ps.data/main").onSnapshot(s => { loaded = true; const v = s.exists ? s.data() : null; if (v && Array.isArray(v.ex)) D = v;
-    document.getElementById("sub").textContent = D ? `위키 운동 ${exs().length}개 · ${ago(D.updatedAt)} 갱신` : "위키 운동 페이지 기준"; safeRender(); }, () => { loaded = true; render(); });
+    document.getElementById("sub").textContent = D ? `위키 운동 ${exs().length}개 · ${ago(D.updatedAt)} 갱신` : "위키 운동 페이지 기준"; if (route().v === "go") goPaintPick(); safeRender(); }, () => { loaded = true; render(); });
   const listenPlan = () => { const k = dayKey(); if (planUnsub && listenPlan.k === k) return; listenPlan.k = k; if (planUnsub) planUnsub();
     planUnsub = db.doc("ps.plan/" + k).onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.items)) PLAN = v; else if (!PLAN || PLAN.date !== k) PLAN = { date: k, items: [] }; safeRender(); woMigrate(); }, () => {}); };
   db.doc("ps.data/info").onSnapshot(s => { INFO = s.exists ? s.data() : null; safeRender(); }, () => {});
-  db.doc("ps.pref/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) PREF = Object.assign({ hidden: [] }, v); safeRender(); }, () => {});
+  db.doc("ps.pref/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) PREF = Object.assign({ hidden: [] }, v); if (route().v === "go") goPaintPick(); safeRender(); }   /* 카운팅 찾기 칸에 쓰는 중이면 결과 칸만 */, () => {});
   listenPlan(); setInterval(listenPlan, 60000);   // 자정이 지나면 새 날
   loadRoutines(); goLoadLists(); if (route().v === "go") goLoadHist();   /* 지난 무게 · 횟수는 카운팅을 열 때만 읽는다 */
   document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); if (route().v === "go") { goLoadLists(); goLoadHist(); } } });

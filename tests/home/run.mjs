@@ -2462,37 +2462,44 @@ await test(43, "📌 바로 보기(2026-12-27) — 맨 위 중요도 칩 · 프�
   await click('.ol-quick [data-act="olpq"]'); await sleep(150);
   await ev(`(window.__fakeRemoteSet("snapshot/main", ${JSON.stringify(SEED["snapshot/main"])}), window.__fakeRemoteSet("proj/p1", ${JSON.stringify(SEED["proj/p1"])}), window.__fakeRemoteSet("marks/prio", ${JSON.stringify(SEED["marks/prio"])}), true)`);
 });
-/* 44 🔢 바로 세기(2026-12-27 동욱 「운동 자세에서 가져와 … 루틴 즐겨찾기 … 오늘 할 루틴을 바꾸고 … 브레인 홈에서도 진행」) — 꾸민 자료만(가짜 서버)
-   ★ 루틴 불러오기(원본 그대로 · 기록 0) · 운동 자세 ★ 자세 · 목록 검색 · 오늘만 바꿈 · 새 즐겨찾기(같은 이름 거절 · 원본 보존) · 크게 세기 · 세트 완료 한 번(번호표) · 취소 두 번 누름 ·
-   카운팅 습관(하루 10개 직접 훈련 같은 것) 크게 세기 · ☆ 즐겨찾기(rtFav — 루틴 목록 그대로) · 오늘 루틴 줄 「🔢 크게 세기」 · 세션 칸 ps.go(운동 자세 앱과 같이) · 폰 390/320 */
-await test(44, "바로 세기 — ★ 루틴 불러오기(원본 그대로 · 기록 0) · 운동 자세 ★ 자세 · 검색 · 오늘만 바꿈 · 새 즐겨찾기(원본 보존) · 크게 세기 · 세트 완료 한 번 · 취소 · 습관 카운팅 · ☆ rtFav · 오늘 루틴에서 · 폰", async () => {
+/* 44 🔢 바로 세기(2026-12-27 동욱 「운동 자세에서 가져와 … 루틴 즐겨찾기 … 오늘 할 루틴을 바꾸고 … 브레인 홈에서도 진행」 · 13:13 정정 「글 안써져 … 중량만 처음에 … 즐겨찾기를 부위별에서 바로 … 루틴에 이름」) — 꾸민 자료만(가짜 서버)
+   ① 담기 탭(📥 내 루틴 · 🏋 부위별 운동 · ✍ 직접) · ★ 루틴 불러오기(원본 그대로 · 기록 0) · 부위별 칸 열 때만 큰 목록 · ★ 자세 담기 · 검색 · 오늘만 바꿈 · 루틴 이름으로 새 저장(같은 이름 거절 · 원본 보존) ·
+   크게 세기(0부터 · 목표 횟수 없음) · 세트 완료 한 번(번호표) · 취소 두 번 누름 · 카운팅 습관 크게 세기 · ☆ 즐겨찾기(rtFav — 루틴 목록 그대로) · 오늘 루틴 줄 「🔢 크게 세기」 · 세션 칸 ps.go · 폰 390/320 */
+await test(44, "바로 세기 — 담기 탭 · ★ 루틴 불러오기(원본 그대로 · 기록 0) · 부위별 ★ 자세 · 검색 · 오늘만 바꿈 · 루틴 이름 새 저장(원본 보존) · 0부터 세기 · 세트 완료 한 번 · 취소 · 습관 카운팅 · ☆ rtFav · 오늘 루틴에서 · 폰", async () => {
   await size(1280, 900); await home("#today/routine");
-  const WPL = { list: [{ id: "fav1", name: "하체 A", items: [{ ex: "스쿼트", sets: 2 }, { ex: "사레레", sets: 1 }], at: "", fav: true }, { id: "r2", name: "상체", items: [{ ex: "풀업", sets: 3 }], at: "" }], updatedAt: new Date().toISOString() };
+  const WPL = { list: [{ id: "fav1", name: "하체 A", items: [{ ex: "스쿼트", sets: 2, reps: 12, kg: 40 }, { ex: "사레레", sets: 1 }], at: "", fav: true }, { id: "r2", name: "상체", items: [{ ex: "풀업", sets: 3 }], at: "" }], updatedAt: new Date().toISOString() };
   const RTS = { list: [{ id: "h10", title: "직접 훈련 10개", days: [], paused: false, createdAt: "2026-12-01", time: "", times: [], when: "", whens: [], proj: "", rec: "", goal: 10, unit: "회", poseEx: "", what: "" }] };
   const PREF = { ffav: ["풀업|와이드 그립", "📚|x1"], hidden: [] };
   const DATA = { ex: [{ name: "풀업", part: "등", forms: [{ "이름": "와이드 그립" }, { "이름": "친업" }] }, { name: "런지", part: "하체", forms: [{ "이름": "리버스 런지" }] }] };
   await ev(`(window.__fakeRemoteSet("marks/woplans", ${JSON.stringify(WPL)}), window.__fakeRemoteSet("marks/routines", ${JSON.stringify(RTS)}), window.__fakeRemoteSet("ps.pref/main", ${JSON.stringify(PREF)}), window.__fakeRemoteSet("ps.data/main", ${JSON.stringify(DATA)}), true)`);
   await woOpen(false);
-  await waitFor(`document.querySelector('#row-workout #wo-count [data-act="wcuse"][data-v="r:fav1"]')`, 5000, "★ 루틴 칩");
-  /* 칸 차례 · 칩 — 바로 세기가 맨 위, ★ 하체 A 는 즐겨찾기 줄, 습관(목표 10)은 🔁 칩 */
-  const top = await ev(`({ order: !!(document.querySelector('#wo-count').compareDocumentPosition(document.querySelector('#wo-plan')) & 4), fav: document.querySelector('#wo-count [aria-label="즐겨찾기"]')?.textContent || "", hab: !!document.querySelector('#wo-count [data-act="wchabit"][data-v="h10"]'), saved: !!document.querySelector('#wo-count [aria-label="불러올 목록"] [data-act="wcuse"][data-v="r:r2"]'), pose: /운동 자세에서 바로 가져오기/.test(document.querySelector('#wo-count #wc-pose')?.textContent || ""), pen: !!document.querySelector('#wo-count [data-act="wcopen"]') })`);
-  ok(top.order && /하체 A/.test(top.fav) && top.hab && top.saved, "바로 세기 처음 모양: " + JSON.stringify(top));
-  /* ★ 루틴 불러오기 — 목록만 바뀜(원본 · 오늘 기록 그대로) */
+  await waitFor(`document.querySelector('#row-workout #wo-count [data-act="wcuse"][data-v="r:fav1"]')`, 5000, "★ 루틴 줄");
+  /* 처음 모양 — 바로 세기가 맨 위 · 담기 탭 셋(📥 내 루틴이 열림) · 저장한 루틴 줄마다 ☆/★ · 습관(목표 10)은 🔁 칩 · 연필 편집 없음 */
+  const top = await ev(`({ order: !!(document.querySelector('#wo-count').compareDocumentPosition(document.querySelector('#wo-plan')) & 4),
+    tabs: [...document.querySelectorAll('#wo-count [role="tab"]')].map(b => b.textContent + ":" + b.getAttribute('aria-selected')).join("|"),
+    rows: [...document.querySelectorAll('#wo-count [aria-label="저장한 루틴"] li')].map(li => li.querySelector('[data-act="wcrfav"]').textContent + li.querySelector('.wc-ruse b').textContent).join("|"),
+    hab: !!document.querySelector('#wo-count [data-act="wchabit"][data-v="h10"]'), pen: !!document.querySelector('#wo-count [data-act="wcopen"], #wo-count [data-act="wcsaveopen"]') })`);
+  ok(top.order && top.tabs === "내 루틴:true|부위별 운동:false|직접 입력:false" && top.rows === "★하체 A|☆상체" && top.hab && !top.pen, "바로 세기 처음 모양: " + JSON.stringify(top));
+  /* ★ 루틴 불러오기 — 목록만 바뀜(원본 · 오늘 기록 그대로) · 루틴의 목표 횟수(reps 12)는 안 가져옴 · 중량 40 은 가져옴 */
   await woClick('#wo-count [data-act="wcuse"][data-v="r:fav1"]');
   await waitFor(`document.querySelectorAll('#wo-count .wc-row').length === 2`, 3000, "목록 2줄");
   ok(JSON.stringify((await doc("marks/woplans")).list) === JSON.stringify(WPL.list) && !(await woLog()).length && !((await woDay()).items || {}).workout, "불러오기만 했는데 원본 · 기록이 바뀜");
   ok(/그대로/.test(await text('#wo-count .wc-list .wpl-h')), "원본 그대로 표시: " + await text('#wo-count .wc-list .wpl-h'));
-  /* 운동 자세 ★ 자세 — 첫 화면에 바로(펼치지 않음) · 큰 운동 목록은 찾기 칸에 쓸 때만 읽음 */
-  ok(!(await ev(`!!localStorage.getItem("home.psnames")`)), "찾기 전에 운동 자세 목록(큰 문서)을 읽음");
-  await waitFor(`document.querySelector('#wo-count [data-act="wcposeadd"][data-ex="풀업"][data-form="와이드 그립"]')`, 5000, "★ 자세 단추");
-  await woClick('#wo-count [data-act="wcposeadd"][data-ex="풀업"][data-form="와이드 그립"]');
+  let go = await ev(`JSON.parse(localStorage.getItem("ps.go"))`);
+  ok(go.items[0].kg === 40 && !go.items[0].reps && (await ev(`document.querySelector('#wo-count [data-wckg="${go.items[0].id}"]').value`)) === "40" && !/12회/.test(await text('#wo-count .wc-list')), "중량 먼저 · 목표 횟수 없음: " + JSON.stringify(go.items[0]));
+  /* 운동 자세 큰 목록은 「🏋 부위별 운동」 칸을 열 때만 읽음(앱 규칙 30) */
+  ok(!(await ev(`!!localStorage.getItem("home.psnames")`)), "부위별 칸을 열기 전에 운동 자세 목록(큰 문서)을 읽음");
+  await woClick('#wo-count [data-act="wctab"][data-v="p"]');
+  await waitFor(`document.querySelector('#wo-count #wc-hits [data-act="wcposeadd"][data-ex="풀업"][data-form="와이드 그립"]')`, 5000, "★ 자세 줄");
+  await woClick('#wo-count #wc-hits [data-act="wcposeadd"][data-ex="풀업"][data-form="와이드 그립"]');
   await waitFor(`document.querySelectorAll('#wo-count .wc-row').length === 3`, 3000, "★ 자세 넣기");
+  ok(/✓ 담김/.test(await text('#wo-count #wc-hits [data-act="wcposeadd"][data-ex="풀업"][data-form="와이드 그립"]')), "담은 줄 표시");
   ok(await woType("wc-q", "런지"), "검색 칸");
   await waitFor(`document.querySelector('#wo-count #wc-hits [data-act="wcposeadd"][data-ex="런지"][data-form="리버스 런지"]')`, 3000, "검색 결과");
-  ok(await ev(`document.activeElement && document.activeElement.id === "wc-q"`), "검색하다 입력 칸 초점이 빠짐");
+  ok(await ev(`document.activeElement && document.activeElement.id === "wc-q" && document.activeElement.value === "런지"`), "검색하다 입력 칸 초점 · 글이 빠짐");
   await woClick('#wo-count #wc-hits [data-act="wcposeadd"][data-ex="런지"]');
   await waitFor(`document.querySelectorAll('#wo-count .wc-row').length === 4`, 3000, "검색으로 넣기");
-  let go = await ev(`JSON.parse(localStorage.getItem("ps.go"))`);
+  go = await ev(`JSON.parse(localStorage.getItem("ps.go"))`);
   ok(go.items.map(x => x.key).join("|") === "스쿼트|사레레|풀업 · 와이드 그립|런지 · 리버스 런지" && go.items[2].ex === "풀업" && go.items[2].form === "와이드 그립", "세션 칸(ps.go — 운동 자세 앱과 같이): " + JSON.stringify(go.items));
   ok(!(await woLog()).length, "넣기만 했는데 기록이 생김");
   /* 오늘만 바꿈 — 사레레 빼기 · 되돌리기 */
@@ -2504,18 +2511,18 @@ await test(44, "바로 세기 — ★ 루틴 불러오기(원본 그대로 · �
   await waitFor(`document.querySelectorAll('#wo-count .wc-row').length === 4`, 3000, "빼기 되돌리기");
   await woClick(`#wo-count [data-act="wced"][data-v="del"][data-id="${sid}"]`);
   await waitFor(`document.querySelectorAll('#wo-count .wc-row').length === 3`, 3000, "다시 빼기");
-  /* 새 즐겨찾기 — 같은 이름 거절(원본 보존) · 새 이름은 새 루틴 ★ */
-  await woClick('#wo-count [data-act="wcsaveopen"]');
-  ok(await woType("f-wc-name", "하체 A"), "이름 칸"); await woClick('#wo-count [data-act="wcsavefav"]');
+  /* 루틴 이름 칸은 늘 보임 — 같은 이름 거절(원본 보존) · 새 이름은 새 루틴 ★ */
+  ok(await woType("f-wc-name", "하체 A"), "이름 칸이 바로 보이지 않음"); await woClick('#wo-count [data-act="wcsave"]');
   ok(/이미 있어요/.test(await text('#wo-count')) && (await doc("marks/woplans")).list.length === 2, "같은 이름이 저장됨(원본 덮음)");
-  ok(await woType("f-wc-name", "하체 A 풀업"), "이름 칸"); await woClick('#wo-count [data-act="wcsavefav"]');
-  await waitFor(`((window.__fakeDocs()["marks/woplans"] || {}).data || { list: [] }).list.length === 3`, 4000, "새 즐겨찾기 저장");
+  ok(await woType("f-wc-name", "하체 A 풀업"), "이름 칸"); await woClick('#wo-count [data-act="wcsave"]');
+  await waitFor(`((window.__fakeDocs()["marks/woplans"] || {}).data || { list: [] }).list.length === 3`, 4000, "새 루틴 저장");
   const wp = (await doc("marks/woplans")).list;
-  ok(JSON.stringify(wp[0]) === JSON.stringify(WPL.list[0]) && wp[2].fav === true && wp[2].name === "하체 A 풀업" && wp[2].items.map(x => x.ex).join("|") === "스쿼트|풀업 · 와이드 그립|런지 · 리버스 런지", "새 즐겨찾기 · 원본: " + JSON.stringify(wp));
+  ok(JSON.stringify(wp[0]) === JSON.stringify(WPL.list[0]) && wp[2].fav === true && wp[2].name === "하체 A 풀업" && wp[2].items.map(x => x.ex).join("|") === "스쿼트|풀업 · 와이드 그립|런지 · 리버스 런지" && wp[2].items[0].kg === 40 && !wp[2].items.some(x => "reps" in x), "새 즐겨찾기 · 원본: " + JSON.stringify(wp));
   ok(!(await woLog()).length, "저장했는데 기록이 생김");
-  /* 크게 세기 — 숫자 12번 · 세트 완료 한 번 = 기록 한 세트(번호표) */
+  /* 크게 세기 — 0부터(목표 횟수 없음) · 숫자 12번 · 세트 완료 한 번 = 기록 한 세트(번호표) */
   await woClick('#wo-count [data-act="wcstart"]');
   await waitFor(`document.querySelector('#wo-count .wc-big[data-act="wcinc"]')`, 3000, "큰 숫자");
+  ok((await text('#wc-n')) === "0" && await ev(`document.getElementById('wc-done').disabled`) && !/목표\s*\d+\s*회|\d+회 목표/.test(await text('#wo-count')), "0부터 시작 · 목표 횟수 없음: " + await text('#wo-count'));
   for (let k = 0; k < 12; k++) await click('#row-workout #wo-count .wc-big[data-act="wcinc"]');
   ok((await text('#wc-n')) === "12" && /12회/.test(await text('#wc-done')), "큰 숫자 12: " + await text('#wc-n'));
   ok(!(await woLog()).length, "세기만 했는데 기록이 생김");
@@ -2523,8 +2530,7 @@ await test(44, "바로 세기 — ★ 루틴 불러오기(원본 그대로 · �
   await waitFor(`(((window.__fakeDocs()["checks/${TODAY}"] || {}).data || {}).notes || {}).workout && window.__fakeDocs()["checks/${TODAY}"].data.notes.workout.log.length === 1`, 4000, "세트 기록");
   await waitFor(`document.getElementById('wc-left')`, 3000, "쉬는 시간");
   let day = await woDay(), log = await woLog();
-  ok(log[0].ex === "스쿼트" && log[0].rep === 12 && /^g/.test(log[0].sid) && day.items.workout === true && day.psGo.length === 1 && day.psGo[0].sid === log[0].sid, "기록 한 세트 · 번호표: " + JSON.stringify({ log, psGo: day.psGo }));
-  /* 같은 번호표로 다시 저장(끊김 뒤 다시 누름) — 한 번만 */
+  ok(log[0].ex === "스쿼트" && log[0].rep === 12 && log[0].kg === 40 && /^g/.test(log[0].sid) && day.items.workout === true && day.psGo.length === 1 && day.psGo[0].sid === log[0].sid, "기록 한 세트 · 번호표: " + JSON.stringify({ log, psGo: day.psGo }));
   go = await ev(`JSON.parse(localStorage.getItem("ps.go"))`);
   ok(go.run.hist.length === 1 && go.run.hist[0].sid === log[0].sid, "세션 기록: " + JSON.stringify(go.run.hist));
   /* 방금 세트 취소 — 한 번 누르면 묻기만, 두 번째에 기록 · 번호표에서 빠짐, 숫자는 12로 돌아옴 */
@@ -2536,14 +2542,16 @@ await test(44, "바로 세기 — ★ 루틴 불러오기(원본 그대로 · �
   ok(!(await woDay()).psGo, "취소했는데 번호표가 남음");
   await woClick('#wo-count #wc-done');
   await waitFor(`window.__fakeDocs()["checks/${TODAY}"].data.notes.workout.log.length === 1`, 4000, "다시 세트 완료");
-  /* 새로고침 — 세션 그대로(쉬는 시간) */
+  /* 새로고침 — 세션 그대로(쉬는 시간) · 다음 세트도 0부터 */
   await P.send("Page.reload", {}); await waitFor(homeReady, 10000); await sleep(300);
   if (!(await ev(woVis))) await click('#row-workout [data-act="openrow"]');
   await waitFor(`document.querySelector('#row-workout #wo-count #wc-left')`, 4000, "새로고침 뒤 쉬는 시간");
   await woClick('#wo-count [data-act="wcnextset"]');
   await waitFor(`document.querySelector('#wo-count .wc-big[data-act="wcinc"]') && /2\\/2/.test(document.querySelector('#wo-count').textContent)`, 3000, "다음 세트 2/2");
+  ok((await text('#wc-n')) === "0", "다음 세트가 0부터가 아님: " + await text('#wc-n'));
   await woClick('#wo-count [data-act="wcend"]'); await woClick('#wo-count [data-act="wcclose"]');
   /* 카운팅 습관 — 크게 세기 · ☆ 즐겨찾기(rtFav, 루틴 목록 그대로) */
+  await woClick('#wo-count [data-act="wctab"][data-v="r"]');
   await waitFor(`document.querySelector('#wo-count [data-act="wchabit"][data-v="h10"]')`, 3000, "습관 칩");
   await woClick('#wo-count [data-act="wchabit"][data-v="h10"]');
   await waitFor(`document.querySelector('#wo-count .wc-big[data-act="wchinc"]')`, 3000, "습관 큰 숫자");
@@ -2554,7 +2562,7 @@ await test(44, "바로 세기 — ★ 루틴 불러오기(원본 그대로 · �
   await waitFor(`(((window.__fakeDocs()["marks/woplans"] || {}).data || {}).rtFav || []).indexOf("h10") >= 0`, 4000, "습관 ★");
   ok(JSON.stringify((await doc("marks/woplans")).list.map(r => [r.id, !!r.fav])) === JSON.stringify([["fav1", true], ["r2", false], [wp[2].id, true]]), "습관 ★ 하다 루틴 목록이 바뀜: " + JSON.stringify((await doc("marks/woplans")).list));
   await woClick('#wo-count [data-act="wchclose"]');
-  await waitFor(`/직접 훈련 10개/.test((document.querySelector('#wo-count [aria-label="즐겨찾기"]') || {}).textContent || "")`, 3000, "습관 ★ 이 즐겨찾기 줄에");
+  await waitFor(`/★ 직접 훈련 10개/.test((document.querySelector('#wo-count [data-act="wchabit"][data-v="h10"]') || {}).textContent || "")`, 3000, "습관 칩에 ★");
   /* 홈 루틴 칸 저장(woplans 다른 줄 고치기)이 rtFav 를 안 지움 */
   if (!(await ev(`!!document.querySelector('#row-workout [data-act="wplfav"]')`))) await woClick('[data-act="wplmore"]');
   await woClick('[data-act="wplfav"][data-v="r2"]');
@@ -2567,32 +2575,31 @@ await test(44, "바로 세기 — ★ 루틴 불러오기(원본 그대로 · �
   await waitFor(`${VIS}(document.querySelector('#row-workout #wo-count .wc-big[data-act="wchinc"]'))`, 4000, "운동 칸 습관 크게 세기");
   ok(/직접 훈련 10개/.test(await text('#wo-count')) && (await text('#wc-hn')) === "3", "크게 세기 화면: " + await text('#wo-count .wpl-h'));
   await woClick('#wo-count [data-act="wchclose"]');
-  /* 폰 390 · 320 — 넘침 없음 · 누를 곳 44px (고르기 · 목록 · 세기) */
+  /* 폰 390 · 320 — 넘침 없음 · 누를 곳 44px (탭 셋 · 목록 · 세기) */
   for (const w of [390, 320]) {
     await size(w, 844, true); await woOpen(false);
     const chk = async (what) => {
-      const r = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#wo-count button, #wo-count input, #wo-count a')].filter(${VIS}).filter(b => b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5).map(b => (b.dataset.act || b.id || b.textContent.trim()) + ":" + Math.round(b.getBoundingClientRect().width) + "x" + Math.round(b.getBoundingClientRect().height)), out: [...document.querySelectorAll('#wo-count *')].filter(${VIS}).filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 4).map(e => e.tagName + "." + e.className + ":" + (e.dataset.act || "") + ":" + Math.round(e.getBoundingClientRect().right) + ":" + e.textContent.trim().slice(0, 20)) })`);
-      if (r.out.length) r.dbg = await ev(`(() => { const o = []; let e = document.querySelector('#wo-count .wc-list'); o.push([...e.children].map(c => c.tagName + "." + c.className + ":" + Math.round(c.getBoundingClientRect().width) + ":" + getComputedStyle(c).minWidth)); while (e && e.id !== "row-workout") { o.push(e.tagName + "." + e.className + ":" + Math.round(e.getBoundingClientRect().left) + "-" + Math.round(e.getBoundingClientRect().right) + " d=" + getComputedStyle(e).display + " mw=" + getComputedStyle(e).minWidth); e = e.parentElement; } return o; })()`);
+      const r = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#wo-count button, #wo-count input, #wo-count a')].filter(${VIS}).filter(b => b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5).map(b => (b.dataset.act || b.id || b.textContent.trim()) + ":" + Math.round(b.getBoundingClientRect().width) + "x" + Math.round(b.getBoundingClientRect().height)), out: [...document.querySelectorAll('#wo-count *')].filter(${VIS}).filter(e => !e.closest('.wc-parts')).filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 4).map(e => e.tagName + "." + e.className + ":" + (e.dataset.act || "") + ":" + Math.round(e.getBoundingClientRect().right) + ":" + e.textContent.trim().slice(0, 20)) })`);
       ok(r.over <= 0 && !r.small.length && !r.out.length, w + "px " + what + ": " + JSON.stringify(r));
     };
     if (!(await ev(`!!document.querySelector('#wo-count .wc-row')`))) await woClick('#wo-count [data-act="wcuse"][data-v="r:fav1"]');
-    await waitFor(`document.querySelector('#wo-count #wc-q')`, 4000, "자세 칸");
-    await woType("wc-q", "풀업"); await sleep(150);
-    await woClick(`#wo-count [data-act="wcopen"]`);
-    await chk("고르기 · 목록");
-    if (w === 390 && SHOTS) { await ev(`(document.getElementById("wo-count").scrollIntoView({ block: "start" }), true)`); await sleep(300); await shot("43-wc-list-390"); }
+    for (const t of ["r", "p", "d"]) {
+      await woClick(`#wo-count [data-act="wctab"][data-v="${t}"]`);
+      if (t === "p") { await waitFor(`document.querySelector('#wo-count #wc-q')`, 4000, "자세 칸"); await woType("wc-q", ""); await sleep(150); }
+      await chk("담기 " + t + " · 목록");
+      if (w === 390 && SHOTS) { await ev(`(document.getElementById("wo-count").scrollIntoView({ block: "start" }), true)`); await sleep(300); await shot("44-wc-" + t + "-390"); }
+    }
     await woClick('#wo-count [data-act="wcstart"], #wo-count [data-act="wcback"]');
     if (await ev(`!!document.querySelector('#wo-count [data-act="wcclose"]')`)) { await woClick('#wo-count [data-act="wcclose"]'); await woClick('#wo-count [data-act="wcstart"]'); }
     await waitFor(`document.querySelector('#wo-count .wc-big')`, 3000, "세기 화면");
     const big = await ev(`document.querySelector('#wo-count .wc-big').getBoundingClientRect().height`);
     ok(big >= 120, w + "px 큰 숫자 높이: " + big);
     await chk("세기");
-    if (w === 390 && SHOTS) { await ev(`(document.getElementById("wo-count").scrollIntoView({ block: "start" }), true)`); await sleep(300); await shot("43-wc-count-390"); }
+    if (w === 390 && SHOTS) { await ev(`(document.getElementById("wo-count").scrollIntoView({ block: "start" }), true)`); await sleep(300); await shot("44-wc-count-390"); }
     await woClick('#wo-count [data-act="wcend"]'); await woClick('#wo-count [data-act="wcclose"]');
   }
   await size(1280, 900);
 });
-
 /* 45 🔢 바로 세기 세트 수 바로 고치기(2026-12-27 12:38 동욱 「세트 숫자도 수정 진행되게해」 · 화면 「연필 뒤에 편집이 숨은 문제」) — 꾸민 자료만
    줄마다 − 숫자(직접 쓰기) ＋ · 합계 · 시작 단추 글 · 저장 루틴 원본 그대로 · 시작 뒤 목표 세트 바꾸기(지금 숫자 · 끝낸 세트 그대로) · 끝낸 세트보다 적게 안 됨 ·
    쉬는 중 줄이면 다음 운동으로 · 새로고침 · 끝낸 뒤 늘리면 남은 세트 이어 세기 · 폰 390/320 */
@@ -2676,6 +2683,146 @@ await test(45, "바로 세기 세트 수 — 줄마다 − 숫자 ＋ · 직접 
     await chk("진행");
     if (SHOTS) { await ev(`(document.getElementById("wo-count").scrollIntoView({ block: "start" }), true)`); await sleep(300); await shot("45-wc-run-" + w); }
   }
+  await size(1280, 900);
+});
+
+/* 46 🔢 바로 세기 한글 입력 · 부위별 ★ · 이름 붙인 루틴(2026-12-27 13:13 동욱 「글 안써져 그리고 중량만 처음에 지정한거고 횟수는 나중에 카운팅 … 즐겨찾기를 부위별 분류에서 바로 … 루틴 즐겨찾기 … 루틴에 이름」 ·
+   화면 「ㅍㅜㄹㅇㅗ」 — 찾기 칸이 글자마다 다시 그려져 한글 조합이 끊김) — 꾸민 자료만
+   찾기 칸 DOM 그대로(같은 요소) · 진짜 한글 조합(CDP imeSetComposition) 중 서버 늦은 응답 · 다른 기기 변경이 와도 글 · 초점 그대로 · 부위별 ★ 켜고 끄기(ps.pref/main 서버에서 읽어 ffav 만 — 숨김 · 📚 · 다른 칸 그대로) ·
+   숨긴 운동 · 자세 안 보임 · 부위 칩 · 보이는 것 모두 담기 · 중량 직접 쓰기(쓰는 중 그대로 · 비우면 맨몸) · 루틴 이름 한글 조합 + Enter 저장 · 루틴 ★ 켜고 끄기 · 불러와 고쳐 덮어쓰기(두 번 · 되돌리기) · 다른 이름으로 사본 · 폰 390/320 */
+await test(46, "바로 세기 한글 입력 · 부위별 ★ · 이름 붙인 루틴 — 찾기 칸 DOM 그대로 · 조합 중 늦은 응답 · ★ 서버 한 칸 · 숨김 그대로 · 부위 · 모두 담기 · 중량 직접 · 이름 저장 · ★ 루틴 · 덮어쓰기 · 사본 · 폰", async () => {
+  await size(390, 844, true); await home("#today/routine");
+  const WPL = { list: [{ id: "r1", name: "등 A", items: [{ ex: "풀업 · 와이드 그립", sets: 3 }], at: "" }], updatedAt: new Date().toISOString() };
+  const PREF = { ffav: ["풀업|와이드 그립", "📚|x1"], hidden: ["f:풀업|친업 숨김", "e:숨긴운동"], rank: { a: 1 } };
+  const DATA = { ex: [{ name: "풀업", part: "등", forms: [{ "이름": "와이드 그립" }, { "이름": "친업" }, { "이름": "친업 숨김" }] }, { name: "런지", part: "하체", forms: [{ "이름": "리버스 런지" }, { "이름": "워킹 런지" }] },
+    { name: "스쿼트", part: "하체", forms: [{ "이름": "백 스쿼트" }] }, { name: "숨긴운동", part: "하체", forms: [{ "이름": "가" }] }] };
+  await ev(`(window.__fakeRemoteSet("marks/woplans", ${JSON.stringify(WPL)}), window.__fakeRemoteSet("ps.pref/main", ${JSON.stringify(PREF)}), window.__fakeRemoteSet("ps.data/main", ${JSON.stringify(DATA)}), true)`);
+  await woOpen(false);
+  await waitFor(`document.querySelector('#wo-count [data-act="wcuse"][data-v="r:r1"]')`, 5000, "루틴 줄");
+  /* 큰 목록(ps.data/main)은 1.5초 늦게 오게 — 그동안 한글을 쓴다 */
+  ok(await ev(`(() => { const B = window.BRAINY; if (!B || !B.fetch) return false; const f = B.fetch.bind(B); B.fetch = function (p) { const r = f(p); return p === "ps.data/main" ? new Promise(res => setTimeout(() => res(r), 1500)) : r; }; return true; })()`), "BRAINY.fetch 없음");
+  await woClick('#wo-count [data-act="wctab"][data-v="p"]');
+  await waitFor(`document.getElementById('wc-q')`, 3000, "찾기 칸");
+  /* 탭을 누른 직후부터 입력한다. */
+  await ev(`(window.__q = document.getElementById('wc-q'), window.__q.focus(), window.__q.click(), true)`);
+  const same = async (v, what) => { const r = await ev(`({ same: document.getElementById('wc-q') === window.__q, foc: document.activeElement === window.__q, v: window.__q.value })`); ok(r.same && r.foc && (v == null || r.v === v), what + ": " + JSON.stringify(r)); };
+  const ime = (t) => P.send("Input.imeSetComposition", { text: t, selectionStart: t.length, selectionEnd: t.length });
+  const commit = (t) => P.send("Input.insertText", { text: t });
+  for (const t of ["ㅍ", "푸", "풀"]) { await ime(t); await sleep(120); }
+  await ev(`(window.__q.dispatchEvent(new KeyboardEvent("keydown", { key:"Enter", keyCode:229, bubbles:true, cancelable:true })), true)`);
+  await same(null, "「풀」 조합 중 칸이 바뀜");
+  /* 조합 중 다른 기기 변경(onSnapshot → 전체 다시 그리기 시도) */
+  await ev(`(window.__fakeRemoteSet("marks/routines", { list: [] }), true)`); await sleep(400);
+  await same(null, "조합 중 다른 기기 변경으로 칸이 바뀜");
+  await commit("풀"); await sleep(100);
+  for (const t of ["ㅇ", "어", "업"]) { await ime(t); await sleep(150); }
+  await sleep(1300);   /* 큰 목록 늦은 응답이 조합 중에 도착 */
+  await same(null, "조합 중 늦은 응답으로 칸이 바뀜");
+  await commit("업"); await sleep(150);
+  await same("풀업", "조합 끝 글자");
+  await waitFor(`document.querySelector('#wo-count #wc-hits [data-act="wcposeadd"][data-ex="풀업"][data-form="친업"]')`, 4000, "「풀업」 결과");
+  await same("풀업", "결과가 뜬 뒤");
+  const hits = await ev(`[...document.querySelectorAll('#wo-count #wc-hits .wc-pr')].map(li => (li.querySelector('[data-act="wcff"]') || {}).textContent + li.querySelector('[data-act="wcposeadd"]').dataset.form).join("|")`);
+  ok(hits === "★와이드 그립|☆친업", "찾은 줄(★ 먼저 · 숨긴 자세 없음): " + hits);
+  ok(!/ㅍㅜ|ㅇㅓ/.test(await text('#wo-count')), "자모가 흩어짐");
+  /* ★ 켜기 — 그 사이 다른 기기가 숨김을 하나 더 넣었어도(서버에서 다시 읽음) 그대로 · 📚 · rank 그대로 */
+  await ev(`(window.__fakeRemoteSet("ps.pref/main", ${JSON.stringify(Object.assign({}, PREF, { hidden: PREF.hidden.concat(["f:런지|워킹 런지"]) }))}), true)`); await sleep(300);
+  await same("풀업", "다른 기기 ★ 변경 뒤");
+  await woClick('#wo-count #wc-hits [data-act="wcff"][data-form="친업"]');
+  await waitFor(`(((window.__fakeDocs()["ps.pref/main"] || {}).data || {}).ffav || []).indexOf("풀업|친업") >= 0`, 4000, "★ 친업 저장");
+  let pref = await doc("ps.pref/main");
+  ok(JSON.stringify(pref.ffav) === JSON.stringify(["풀업|와이드 그립", "📚|x1", "풀업|친업"]) && pref.hidden.length === 3 && pref.hidden[2] === "f:런지|워킹 런지" && pref.rank && pref.rank.a === 1, "★ 켜기가 다른 칸을 바꿈: " + JSON.stringify(pref));
+  await waitFor(`/★/.test(document.querySelector('#wo-count #wc-hits [data-act="wcff"][data-form="친업"]').textContent)`, 3000, "★ 표시");
+  ok(await ev(`document.getElementById('wc-q') === window.__q`), "★ 누른 뒤 찾기 칸이 새로 만들어짐");
+  await woClick('#wo-count #wc-hits [data-act="wcff"][data-form="와이드 그립"]');
+  await waitFor(`(window.__fakeDocs()["ps.pref/main"].data.ffav || []).indexOf("풀업|와이드 그립") < 0`, 4000, "★ 와이드 그립 빼기");
+  pref = await doc("ps.pref/main");
+  ok(JSON.stringify(pref.ffav) === JSON.stringify(["📚|x1", "풀업|친업"]) && pref.hidden.length === 3, "★ 끄기: " + JSON.stringify(pref));
+  /* 부위별 — 찾기 비우면 ★ 내 자세(친업 하나) · 전체 → 하체 칩 · 숨긴 운동 · 자세 없음 · 보이는 것 모두 담기 */
+  await ev(`(() => { const i = window.__q; i.focus(); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`); await sleep(200);
+  const favs = await ev(`[...document.querySelectorAll('#wo-count #wc-hits [data-act="wcposeadd"]')].map(b => b.dataset.ex + "|" + b.dataset.form).join(",")`);
+  ok(favs === "풀업|친업", "★ 내 자세 보기: " + favs);
+  await woClick('#wo-count [data-act="wcfavonly"][data-v="0"]');
+  await woClick('#wo-count [data-act="wcpart"][data-v="하체"]');
+  const low = await ev(`[...document.querySelectorAll('#wo-count #wc-hits [data-act="wcposeadd"]')].map(b => b.dataset.form).join(",")`);
+  ok(low === "리버스 런지,백 스쿼트", "하체 칩(숨긴 운동 · 자세 없음): " + low);
+  ok(await ev(`document.getElementById('wc-q') === window.__q`), "칩 누른 뒤 찾기 칸이 새로 만들어짐");
+  await woClick('#wo-count [data-act="wcaddall"]');
+  await waitFor(`document.querySelectorAll('#wo-count .wc-row').length === 2`, 3000, "모두 담기 2줄");
+  let go = await ev(`JSON.parse(localStorage.getItem("ps.go"))`);
+  ok(go.items.map(x => x.key).join("|") === "런지 · 리버스 런지|스쿼트 · 백 스쿼트" && go.items.every(x => !x.reps), "모두 담기: " + JSON.stringify(go.items));
+  ok(!(await woLog()).length && JSON.stringify((await doc("marks/woplans")).list) === JSON.stringify(WPL.list), "담기만 했는데 기록 · 루틴이 바뀜");
+  /* 중량 직접 쓰기 — 쓰는 중 다른 기기 변경이 와도 칸 그대로 · 소수 · 비우면 맨몸 */
+  const k0 = go.items[0].id;
+  await sleep(700);
+  await ev(`(window.__k = document.querySelector('#wo-count [data-wckg="${k0}"]'), window.__k.focus(), window.__k.value = "", true)`);
+  await P.send("Input.insertText", { text: "62.5" });
+  await ev(`(window.__fakeRemoteSet("marks/routines", { list: [{ id: "x", title: "x", days: [], goal: 0 }] }), true)`); await sleep(400);
+  ok(await ev(`document.querySelector('#wo-count [data-wckg="${k0}"]') === window.__k && document.activeElement === window.__k && window.__k.value === "62.5"`), "중량 쓰는 중 칸이 바뀜");
+  await ev(`(window.__k.blur(), true)`); await sleep(400);
+  go = await ev(`JSON.parse(localStorage.getItem("ps.go"))`);
+  ok(go.items[0].kg === 62.5 && /62\.5kg/.test(await text('#wc-tot') + await text('#wo-count .wc-list')), "중량 62.5: " + JSON.stringify(go.items[0]));
+  await ev(`(() => { const i = document.querySelector('#wo-count [data-wckg="${go.items[1].id}"]'); i.value = "20"; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  await ev(`(() => { const i = document.querySelector('#wo-count [data-wckg="${go.items[1].id}"]'); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  go = await ev(`JSON.parse(localStorage.getItem("ps.go"))`);
+  ok(go.items[1].kg === 0 && (await ev(`document.querySelector('#wo-count [data-wckg="${go.items[1].id}"]').placeholder`)) === "맨몸", "비우면 맨몸: " + JSON.stringify(go.items[1]));
+  /* 루틴 이름 — 한글 조합으로 쓰고 Enter 로 저장(조합 중 Enter 는 저장 안 함) · ★ 즐겨찾기로(기본) */
+  await sleep(700);
+  await ev(`(window.__n = document.getElementById('f-wc-name'), window.__n.focus(), true)`);
+  for (const t of ["ㅎ", "하"]) { await ime(t); await sleep(80); } await commit("하");
+  for (const t of ["ㅊ", "체"]) { await ime(t); await sleep(80); }
+  await ev(`(window.__fakeRemoteSet("marks/routines", { list: [] }), true)`); await sleep(300);
+  ok(await ev(`document.getElementById('f-wc-name') === window.__n && document.activeElement === window.__n`), "이름 조합 중 칸이 바뀜");
+  await commit("체"); await commit(" B");
+  ok((await ev(`window.__n.value`)) === "하체 B", "이름 칸 글: " + await ev(`window.__n.value`));
+  await P.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await P.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await waitFor(`((window.__fakeDocs()["marks/woplans"] || {}).data || { list: [] }).list.length === 2`, 4000, "Enter 로 저장");
+  let wl = (await doc("marks/woplans")).list;
+  const nr = wl[1];
+  ok(JSON.stringify(wl[0]) === JSON.stringify(WPL.list[0]) && nr.name === "하체 B" && nr.fav === true && JSON.stringify(nr.items) === JSON.stringify([{ ex: "런지 · 리버스 런지", sets: 3, kg: 62.5 }, { ex: "스쿼트 · 백 스쿼트", sets: 3, kg: 0 }]), "이름 붙인 루틴: " + JSON.stringify(wl));
+  await waitFor(`/하체 B/.test(document.querySelector('#wo-count .wc-list .wpl-h').textContent)`, 3000, "목록 머리에 루틴 이름");
+  /* 📥 내 루틴 — ★ 끄고 켜기(그 줄 fav 만) */
+  await woClick('#wo-count [data-act="wctab"][data-v="r"]');
+  await waitFor(`document.querySelector('#wo-count [data-act="wcrfav"][data-v="${nr.id}"]')`, 3000, "새 루틴 줄");
+  ok((await ev(`document.querySelector('#wo-count [aria-label="저장한 루틴"] li .wc-ruse b').textContent`)) === "하체 B", "★ 루틴이 맨 앞이 아님");
+  await woClick(`#wo-count [data-act="wcrfav"][data-v="${nr.id}"]`);
+  await waitFor(`window.__fakeDocs()["marks/woplans"].data.list[1].fav !== true`, 4000, "루틴 ★ 끄기");
+  wl = (await doc("marks/woplans")).list;
+  ok(JSON.stringify(wl[0]) === JSON.stringify(WPL.list[0]) && JSON.stringify(wl[1].items) === JSON.stringify(nr.items) && wl[1].name === "하체 B" && wl[1].id === nr.id, "★ 끄기가 다른 칸을 바꿈: " + JSON.stringify(wl));
+  await woClick(`#wo-count [data-act="wcrfav"][data-v="r1"]`);
+  await waitFor(`window.__fakeDocs()["marks/woplans"].data.list[0].fav === true`, 4000, "등 A ★");
+  /* 불러와 고치기 — 등 A 불러옴(목록 바뀜 · 원본 그대로) → 세트 ＋ → 「덮어쓰기」 두 번 → 되돌리기 */
+  await woClick('#wo-count [data-act="wcuse"][data-v="r:r1"]');
+  await waitFor(`document.querySelectorAll('#wo-count .wc-row').length === 1`, 3000, "등 A 불러오기");
+  ok(await ev(`document.getElementById('wc-over').hidden`), "고치기 전에 덮어쓰기가 보임");
+  go = await ev(`JSON.parse(localStorage.getItem("ps.go"))`);
+  await woClick(`#wo-count [data-act="wced"][data-v="sets"][data-n="1"][data-id="${go.items[0].id}"]`);
+  await waitFor(`!document.getElementById('wc-over').hidden`, 3000, "고친 뒤 덮어쓰기");
+  await woClick('#wo-count [data-act="wcover"]');
+  ok(/한 번 더/.test(await text('#wo-count')) && (await doc("marks/woplans")).list[0].items[0].sets === 3, "한 번 누르자 덮어씀");
+  await woClick('#wo-count [data-act="wcover"]');
+  await waitFor(`window.__fakeDocs()["marks/woplans"].data.list[0].items[0].sets === 4`, 4000, "덮어쓰기");
+  wl = (await doc("marks/woplans")).list;
+  ok(wl[0].id === "r1" && wl[0].name === "등 A" && wl[0].fav === true && wl.length === 2, "덮어쓰기가 이름 · ★ · id 를 바꿈: " + JSON.stringify(wl));
+  await woClick('#wo-count [data-act="wcrundo"]');
+  await waitFor(`window.__fakeDocs()["marks/woplans"].data.list[0].items[0].sets === 3`, 4000, "덮어쓰기 되돌리기");
+  /* 다른 이름으로 사본 — 같은 이름은 거절, 새 이름은 새 줄(원본 그대로) */
+  ok(await woType("f-wc-name", "등 A"), "이름 칸"); await woClick('#wo-count [data-act="wcsave"]');
+  ok(/이미 있어요/.test(await text('#wo-count')) && /덮어쓰기/.test(await text('#wo-count .wc-note')) && (await doc("marks/woplans")).list.length === 2, "같은 이름 거절 안내");
+  ok(await woType("f-wc-name", "등 A 4세트"), "이름 칸"); await woClick('#wo-count [data-act="wcsave"]');
+  await waitFor(`window.__fakeDocs()["marks/woplans"].data.list.length === 3`, 4000, "사본 저장");
+  wl = (await doc("marks/woplans")).list;
+  ok(wl[0].items[0].sets === 3 && wl[2].name === "등 A 4세트" && wl[2].items[0].sets === 4 && wl[2].id !== "r1", "사본 · 원본: " + JSON.stringify(wl));
+  ok(!(await woLog()).length, "루틴만 다뤘는데 기록이 생김");
+  /* 폰 320 — 부위별 칸(부위 칩은 옆으로 밀기) · 이름 칸 넘침 없음 */
+  await size(320, 700, true); await sleep(300);
+  await woClick('#wo-count [data-act="wctab"][data-v="p"]'); await sleep(300);
+  const r = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, parts: (() => { const p = document.querySelector('#wo-count .wc-parts'); return p ? getComputedStyle(p).overflowX : "none"; })(),
+    out: [...document.querySelectorAll('#wo-count *')].filter(${VIS}).filter(e => !e.closest('.wc-parts')).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.tagName + "." + e.className).slice(0, 4),
+    small: [...document.querySelectorAll('#wo-count button, #wo-count input')].filter(${VIS}).filter(b => !b.closest('.wc-parts')).filter(b => b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5).map(b => (b.dataset.act || b.id) + ":" + Math.round(b.getBoundingClientRect().width) + "x" + Math.round(b.getBoundingClientRect().height)) })`);
+  ok(r.over <= 0 && !r.out.length && !r.small.length && /auto|scroll/.test(r.parts), "320px 부위별: " + JSON.stringify(r));
+  if (SHOTS) { await ev(`(document.getElementById("wo-count").scrollIntoView({ block: "start" }), true)`); await sleep(300); await shot("46-wc-pick-320"); }
   await size(1280, 900);
 });
 

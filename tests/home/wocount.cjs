@@ -6,6 +6,8 @@
    4 WOPLAN 즐겨찾기 — fav 읽고 쓰기 · favFirst · keep(rtFav) 가 저장 때 안 빠짐 · 예전 문서(fav 없음) 그대로
    5 원본에 이어 붙인 자리(정적) — 두 앱이 같은 WOGO · 홈 운동 칸 맨 위 · 「🔢 크게 세기」 길 · 즐겨찾기 저장이 원본을 안 덮음
    6 세트 수 바꾸기(2026-12-27 12:38 동욱 「세트 숫자도 수정 진행되게해」) — setSets: 시작 전 · 세는 중(숫자 · 저장 대기 그대로) · 끝낸 세트보다 적게 안 됨 · 1~20 · 쉬는 중 다음 다시 고름 · left 남은 세트
+   7 부위별 고르기 · ★ · 이름 붙인 루틴(2026-12-27 13:13) — pick · parts · ffavSet · saveNew · overwrite · setFav · ofSession · sameAsSession
+   8 한글 입력 · 0부터 세기(정적) — 찾기 · 이름 · 중량 칸은 쓰는 동안 다시 그리지 않음 · 목표 횟수 안 가져옴
    돌리기: node tests/home/wocount.cjs */
 "use strict";
 const path = require("path"), fs = require("fs");
@@ -126,6 +128,59 @@ t("6 세트 수 바꾸기 — 시작 전 · 세는 중 · 끝낸 세트 보존 �
   WOGO.setSets(g, "a", 2); eq([g.run.next, WOGO.left(g)], ["a", 1], "쉬는 중 늘리면 다시 스쿼트");
   g.run.phase = "end"; WOGO.setSets(g, "b", 2); eq([WOGO.left(g), WOGO.next(g, null)], [2, "a"], "끝낸 뒤 늘리면 남은 세트 · 이어 셀 줄");
   eq(g.run.hist.length, 2, "세트 기록 그대로");
+});
+
+t("7 부위별 고르기 · ★ · 이름 붙인 루틴(2026-12-27 13:13) — pick · parts · ffavSet · saveNew · overwrite · setFav · ofSession · sameAsSession", () => {
+  const L = [{ n: "풀업", p: "등", s: "광배", f: ["와이드 그립", "친업"] }, { n: "런지", p: "하체", f: ["리버스 런지"] }, { n: "벤치", p: "가슴", f: [] }, { n: "", p: "등", f: ["x"] }];
+  const F = ["풀업|친업", "📚|k1", "런지|리버스 런지", "이상한값", 3];
+  eq(WOGO.favKeys(F), ["풀업|친업", "런지|리버스 런지"], "★ 열쇠 — 📚 · 모양 틀린 것 빼기");
+  eq(WOGO.pick(L, F, { fav: true }).rows.map(r => r.ex + "|" + r.form), ["런지|리버스 런지", "풀업|친업"], "★ 만 — 나중에 누른 것 먼저");
+  eq(WOGO.pick(L, F, {}).rows.map(r => r.ex + "|" + r.form + (r.fav ? "★" : "")), ["런지|리버스 런지★", "풀업|친업★", "벤치|", "풀업|와이드 그립"], "전체 — ★ 먼저(나중에 누른 것 먼저), 그다음 부위 차례(가슴 → 등)");
+  eq(WOGO.pick(L, F, { part: "등" }).rows.map(r => r.form), ["친업", "와이드 그립"], "부위 거르기");
+  eq(WOGO.pick(L, F, { q: "풀 업" }).rows.length, 2, "찾기 — 띄어쓰기 무시");
+  eq(WOGO.pick(L, F, { q: "광배" }).rows.length, 2, "찾기 — 세부 부위");
+  eq(WOGO.pick(L, F, { q: "리버스", fav: false, part: "등" }).rows.map(r => r.form), [], "찾기 + 부위는 같이 거름(화면은 찾을 땐 부위를 안 넘김)");
+  const m = WOGO.pick(L, [], { max: 2 }); eq([m.rows.length, m.more, m.total], [2, 2, 4], "많으면 자르고 남은 수");
+  eq(WOGO.parts(L, F, false), [["하체", 1], ["가슴", 1], ["등", 2]], "부위 칩 — PORDER 차례(하체 → 가슴 → 등) · 수");
+  eq(WOGO.parts(L, F, true), [["하체", 1], ["등", 1]], "★ 만 볼 때 부위 칩");
+  const F2 = WOGO.ffavSet(["📚|k1", "a|b"], "c|d", true); eq(F2, ["📚|k1", "a|b", "c|d"], "★ 켜기 — 맨 뒤(가장 최근)");
+  eq(WOGO.ffavSet(F2, "a|b", false), ["📚|k1", "c|d"], "★ 끄기 — 📚 그대로"); eq(WOGO.ffavSet(F2, "a|b", true), ["📚|k1", "c|d", "a|b"], "다시 켜면 맨 뒤로");
+  eq(WOGO.ffavSet(null, "a|b", true), ["a|b"], "빈 값");
+  /* 이름 붙인 루틴 */
+  const R0 = [{ id: "r1", name: "하체 A", items: [{ ex: "스쿼트", sets: 3, reps: 10, kg: 40 }], at: "", fav: true }];
+  const its = WOPLAN.ofSession([{ key: "스쿼트", sets: 3, kg: 40, reps: 12 }, { key: "풀업 · 친업", sets: 2, kg: 0 }]);
+  eq(its, [{ ex: "스쿼트", sets: 3, kg: 40 }, { ex: "풀업 · 친업", sets: 2, kg: 0 }], "세션 → 루틴 줄(목표 횟수 없음 · 맨몸이면 0kg)");
+  ok(WOPLAN.sameAsSession(R0[0].items, [{ key: "스쿼트", sets: 3, kg: 40, reps: 0 }]), "원본의 목표 횟수는 비교에서 뺌");
+  ok(!WOPLAN.sameAsSession(R0[0].items, [{ key: "스쿼트", sets: 3, kg: 42.5 }]), "중량이 바뀌면 다름");
+  eq(["", " ", "하체a", "하체 A "].map(n => WOPLAN.saveNew(R0, n, its, true).err || "ok"), ["name", "name", "taken", "taken"], "이름 없음 · 같은 이름(대소문자 · 띄어쓰기 무시)");
+  eq(WOPLAN.saveNew(R0, "새것", [], true).err, "empty", "빈 목록");
+  const s1 = WOPLAN.saveNew(R0, " 하체  B ", its, true, ISO);
+  ok(!s1.err && s1.list.length === 2 && s1.list[0] === R0[0] && s1.list[1].id === s1.id && s1.id !== "r1" && s1.list[1].fav === true && s1.list[1].at === ISO, "새 줄 · 원본 그대로 " + JSON.stringify(s1));
+  eq(WOPLAN.list(WOPLAN.toDoc(s1.list, ISO))[1].items[1].kg, 0, "다시 불러와도 맨몸 그대로");
+  eq(s1.list[1].name, "하체 B", "이름 다듬기");
+  ok(!("fav" in WOPLAN.saveNew(R0, "C", its, false).list[1]), "★ 아님이면 fav 없음");
+  const big = new Array(WOPLAN.MAX_LIST).fill(0).map((_, i) => ({ id: "x" + i, name: "n" + i, items: its }));
+  eq(WOPLAN.saveNew(big, "하나 더", its, false).err, "full", "가득 참");
+  const o = WOPLAN.overwrite(s1.list, "r1", its, ISO);
+  eq([o[0].id, o[0].name, o[0].fav, o[0].items, o[1]], ["r1", "하체 A", true, its, s1.list[1]], "덮어쓰기 — 이름 · ★ · id 그대로, 다른 줄 그대로");
+  eq([WOPLAN.overwrite(s1.list, "없음", its), WOPLAN.overwrite(s1.list, "r1", [])], [null, null], "없는 줄 · 빈 목록이면 null");
+  const f1 = WOPLAN.setFav(s1.list, "r1", false); ok(!("fav" in f1[0]) && f1[0].items === R0[0].items && f1[1] === s1.list[1] && R0[0].fav === true, "★ 끄기 — 그 줄만 · 원본 배열 안 바뀜");
+  eq(WOPLAN.setFav(f1, "r1", true)[0].fav, true, "★ 켜기");
+  eq(WOPLAN.toDoc(s1.list, ISO).list[0].items[0], { ex: "스쿼트", sets: 3, reps: 10, kg: 40 }, "저장할 때 원본 루틴의 예전 목표 횟수는 그대로 둠(지우지 않음)");
+});
+
+t("8 한글 입력 · 0부터 세기(정적) — 찾기 · 이름 · 중량 칸은 쓰는 동안 다시 그리지 않음 · 두 앱 다 목표 횟수 안 가져옴", () => {
+  const h = src("brainy-home.html"), p = src("pose.html"), go = src("pose-go.js"), wc = src("home-wocount.js");
+  const qi = wc.slice(wc.indexOf("function wcQInput"), wc.indexOf("}", wc.indexOf("function wcQInput")) + 1);
+  ok(qi && !/render\(\)/.test(qi) && /wcPaintPick\(\)/.test(qi), "홈 찾기 칸 입력 = 결과 칸만: " + qi);
+  ok(/function imeHold\(\)/.test(h) && /if \(imeHold\(\)\) \{ S\.pendingRender = true; return; \}/.test(h) && /data-ime/.test(h), "홈 render() 가 쓰는 중(data-ime 칸)엔 미룸");
+  ok((wc.match(/data-ime="1"/g) || []).length >= 4, "홈 찾기 · 이름 · 새 운동 · 중량 칸에 data-ime");
+  ok(/if \(el\.id === "go-q"\) \{ GO_Q = el\.value; goPaintPick\(\); return; \}/.test(go), "운동 자세 찾기 칸 입력 = 결과 칸만");
+  ok(/if \(route\(\)\.v === "go"\) goPaintPick\(\); safeRender\(\);/.test(p), "운동 목록 · ★ 가 바뀌면 결과 칸만 바로(나머지는 쓰는 중이 아닐 때)");
+  ok(/ev\.isComposing/.test(go) && /ev\.isComposing/.test(wc), "조합 중 Enter 는 저장 안 함");
+  ok(!/reps:/.test(go.slice(go.indexOf("function goSources"), go.indexOf("function goUse"))) && !/reps\s*:/.test(wc.slice(wc.indexOf("function wcSources"), wc.indexOf("function wcSources") + 3000).split("function wcUse")[0]), "불러오기에 목표 횟수 없음");
+  ok(!/목표 \$\{it\.reps\}|it\.reps \? "목표/.test(go + wc), "세는 화면에 목표 횟수 없음");
+  ok(/const PORDER = WOGO\.PORDER/.test(p), "부위 차례 한 곳(WOGO.PORDER)");
 });
 
 console.log("\n" + pass + "/" + (pass + fail) + " 통과");

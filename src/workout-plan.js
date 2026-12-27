@@ -9,10 +9,10 @@ var WOPLAN = (function () {
   function clean(s) { return String(s == null ? "" : s).trim().replace(/\s+/g, " ").slice(0, 40); }
   function setsOf(v) { var n = Math.round(+v); return n >= 1 ? Math.min(MAX_SETS, n) : DEF_SETS; }
   /* 운동 줄 — 이름 없는 줄 버림 · 같은 운동은 처음 것 · 세트 1~20.
-     한 세트 목표 횟수(reps 1~999) · 중량(kg 0초과~500)은 있을 때만 그대로 둔다 — 운동 자세 앱 「카운팅」이 저장한 루틴에 넣고, 홈이 루틴을 고쳐 다시 써도 남게 (2026-12-24) */
+     한 세트 목표 횟수(reps 1~999) · 중량(kg 0~500 · 0은 맨몸, 값 없음은 미지정)은 있을 때만 그대로 둔다 — 운동 자세 앱 「카운팅」이 저장한 루틴에 넣고, 홈이 루틴을 고쳐 다시 써도 남게 (2026-12-24) */
   function extra(x, o) {
     var r = Math.round(+x.reps); if (r >= 1 && r <= 999) o.reps = r;
-    var k = Math.round(+x.kg * 10) / 10; if (k > 0 && k <= 500) o.kg = k;
+    var k = Math.round(+x.kg * 10) / 10; if (x.kg === 0 || (k > 0 && k <= 500)) o.kg = k;
     return o;
   }
   function items(a, nameFn) {
@@ -77,7 +77,23 @@ var WOPLAN = (function () {
   }
   /* 시작 시각 「21:05」 — ISO 가 아니면 "" */
   function hm(iso) { var d = iso ? new Date(iso) : null; if (!d || isNaN(d)) return ""; var p = function (n) { return (n < 10 ? "0" : "") + n; }; return p(d.getHours()) + ":" + p(d.getMinutes()); }
-  return { MAX_ITEMS: MAX_ITEMS, MAX_SETS: MAX_SETS, DEF_SETS: DEF_SETS, clean: clean, items: items, plan: plan, list: list, keep: keep, toDoc: toDoc, favFirst: favFirst, nameTaken: nameTaken, newId: newId,
-    move: move, drop: drop, setSets: setSets, toggle: toggle, same: same, progress: progress, hm: hm };
+  /* ── 이름 붙인 루틴 (2026-12-27 13:13 동욱 「루틴 즐겨찾기도 넣고 … 루틴에 이름을 붙힐수도」) — 홈 「바로 세기」 · 운동 자세 「카운팅」이 같은 규칙으로 marks/woplans 에 쓴다.
+     오늘 세는 목록(세션 줄 { key, sets, kg })을 루틴 줄 { ex, sets, kg } 로 — 목표 횟수는 넣지 않는다(횟수는 세면서). 원본 루틴은 그 루틴을 고르고 「덮어쓰기」를 눌러야만 바뀐다 */
+  function ofSession(its) { return items((its || []).map(function (x) { return { ex: x.key, sets: x.sets, kg: x.kg }; })); }
+  /* 루틴 원본(r.items)과 오늘 목록이 같은가 — 운동 · 차례 · 세트 · 중량만 본다(예전 루틴에 남은 목표 횟수는 안 봄) */
+  function sameAsSession(rItems, its) { var f = function (a) { return items(a).map(function (x) { return [x.ex, x.sets, x.kg || 0]; }); }; return JSON.stringify(f(rItems)) === JSON.stringify(f(ofSession(its))); }
+  /* 새 루틴 — 이름이 비었거나(name) 같은 이름이 있거나(taken) 50개가 찼거나(full) 운동이 없으면(empty) { err }. 되면 { list, id } (새 배열, 맨 뒤에 하나) */
+  function saveNew(l, name, its, fav, now) {
+    name = clean(name); if (!its || !its.length) return { err: "empty" }; if (!name) return { err: "name" };
+    if (nameTaken(l, name, "")) return { err: "taken" }; if (l.length >= MAX_LIST) return { err: "full" };
+    var id = newId(l), r = { id: id, name: name, items: its, at: now || new Date().toISOString() }; if (fav) r.fav = true;
+    return { list: l.concat([r]), id: id };
+  }
+  /* 그 루틴만 고친 목록으로(이름 · id · ★ 그대로) — 없으면 null */
+  function overwrite(l, id, its, now) { var hit = false, o = l.map(function (r) { if (r.id !== id) return r; hit = true; return Object.assign({}, r, { items: its, at: now || new Date().toISOString() }); }); return hit && its.length ? o : null; }
+  /* ★ 켜고 끄기 — 그 줄의 fav 만(차례 · 이름 · 운동 그대로) */
+  function setFav(l, id, on) { return l.map(function (r) { if (r.id !== id) return r; var o = Object.assign({}, r); if (on) o.fav = true; else delete o.fav; return o; }); }
+  return { MAX_ITEMS: MAX_ITEMS, MAX_SETS: MAX_SETS, DEF_SETS: DEF_SETS, MAX_LIST: MAX_LIST, clean: clean, items: items, plan: plan, list: list, keep: keep, toDoc: toDoc, favFirst: favFirst, nameTaken: nameTaken, newId: newId,
+    move: move, drop: drop, setSets: setSets, toggle: toggle, same: same, progress: progress, hm: hm, ofSession: ofSession, sameAsSession: sameAsSession, saveNew: saveNew, overwrite: overwrite, setFav: setFav };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WOPLAN;
