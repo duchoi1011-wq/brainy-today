@@ -141,6 +141,7 @@ await test(2, "그림으로 보기 — 도구 0 · 설명만 · 이 방 자료 �
   const K = await aiKeys(); ok(K.length === 1, "맥 요청이 " + K.length + "개");
   const req = await aiReq(K[0]), all = JSON.stringify(req.input);
   ok(Array.isArray(req.tools) && req.tools.length === 0, "도구가 붙어 감 " + JSON.stringify(req.tools));
+  ok(req.explainOnly === true && req.appKey === "pw", "설명만 표시(explainOnly) · 앱 키가 안 감 — 맥이 도구를 켬 " + JSON.stringify({ explainOnly: req.explainOnly, appKey: req.appKey }));
   ok(/설명만 한다/.test(all) && /도구를 쓰지 말고/.test(all) && /진행 · 실행하지 않으며/.test(all) && /approve/.test(all), "설명만 규칙이 없음");
   for (const want of ["가상 태스크 하나", "꾸민 소개 가", "꾸민 이유", "1/2 끝남", "꾸민 첫 기준", "꾸민 둘째 기준", "꾸민 로그 한 줄", "꾸민 단계", "꾸민 다음", "꾸민 물음", "꾸민 요점", "```흐름", "그림 풀이"]) ok(all.includes(want), `보낼 자료에 「${want}」 없음`);
   ok(!all.includes("\\\"decide\\\""), "직전 답의 보고 블록 원문이 그대로 감");
