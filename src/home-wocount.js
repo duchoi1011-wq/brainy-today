@@ -214,8 +214,10 @@
     return '<li class="wpl-er wc-row' + (cur ? " cur" : "") + '"><div class="wc-rh"><span class="wpl-en"><span class="num">' + (i + 1) + ".</span> " + K + ' <small class="muted" data-wcsub="' + id + '">' + esc(wcRowSub(it)) + "</small></span>" +
       '<span class="wpl-mv"><button class="wo-pm" data-act="wced" data-v="up" data-id="' + id + '"' + (i ? "" : " disabled") + ' aria-label="' + K + ' 앞으로">↑</button><button class="wo-pm" data-act="wced" data-v="down" data-id="' + id + '"' + (i < n - 1 ? "" : " disabled") + ' aria-label="' + K + ' 뒤로">↓</button>' +
       '<button class="wo-pm" data-act="wced" data-v="del" data-id="' + id + '" aria-label="' + K + ' 오늘 목록에서 빼기">✕</button></span></div>' +
-      '<div class="wc-rc">' + wcKgHtml(it) + wcSetsHtml(it, "") + "</div></li>";
+      '<div class="wc-rc">' + wcKgHtml(it) + wcSetsHtml(it, "") + wcPoseBtn(it) + "</div></li>";
   }
+  /* 🎬 자세·영상 (home-wopose.js) — 세기 줄이 아는 운동 · 자세(it.ex · it.form)를 그대로 넘겨 이름이 비슷한 다른 자세로 가지 않게. 칸을 열고 닫아도 세는 숫자 · 쉬는 시간 · 쓰던 칸 그대로 */
+  function wcPoseBtn(it, o) { return it ? wpvBtn(it.key, Object.assign({ ex: it.ex, form: it.form }, o || {})) : ""; }
   function wcIn(k) { return WC.items.some(function (x) { return x.key === k; }); }
   /* ── 🏋 부위별 운동 — 찾기 칸은 한 번만 그리고, 글을 쓰면 아래 #wc-pickbody 만 다시 쓴다(입력 칸은 그대로) ── */
   function wcPickSrc() {   /* 거를 목록 — 운동 목록을 아직 못 읽었으면 ★ 자세만으로(부위 모름) */
@@ -388,12 +390,13 @@
         '<div class="wc-rest' + (left <= 0 ? " over" : "") + '" role="timer" aria-live="off"><small>쉬는 시간</small><b class="num" id="wc-left">' + wcTime(left) + "</b></div>" +
         '<div class="wpl-acts wc-c"><button class="btn" data-act="wcrest" data-v="-15">−15초</button><span class="small muted num">' + WC.rest + '초</span><button class="btn" data-act="wcrest" data-v="15">＋15초</button></div>' +
         '<p class="small">' + (nx ? "다음: <b>" + esc(nx.key) + "</b> " + (WOGO.doneOf(WC, nx.id).length + 1) + "/" + nx.sets + "세트 · " + esc(wcKgTxt(nx.kg)) + " · 0부터 세요" : "모든 세트를 끝냈어요 🎉") + "</p>" +
+        (nx || li ? '<p class="wc-pv">' + wcPoseBtn(nx || li, { cls: "wide" }) + "</p>" : "") +   /* 쉬는 동안 다음 운동 자세 미리 보기 */
         (nx ? '<button class="wo-b go wc-start" data-act="wcnextset">다음 세트 ▶</button>' : '<div class="wpl-acts"><button class="btn primary" data-act="wcend">■ 끝내기</button>' + (last && WOGO.itemOf(WC, last.id) ? '<button class="btn" data-act="wcmore" data-v="' + esc(last.id) + '">＋ 한 세트 더</button>' : "") + "</div>") +
         '<div class="wpl-acts wc-c">' + undo + (nx ? '<button class="btn" data-act="wcend">■ 끝내기</button>' : "") + "</div>";
     }
     if (!it) return top + '<p class="small muted">셀 운동이 없어요.</p>';
     var d = WOGO.doneOf(WC, it.id).length, pend = r.pend && r.pend.id === it.id ? r.pend : null, hb = wcHabitOf(it);
-    var h = top + stale + '<h3 class="wc-name">' + esc(it.key) + "</h3>" + '<p class="small"><b>' + (d + 1 > it.sets ? "목표 세트 끝 · " + (d + 1) + "세트째" : "세트 " + (d + 1) + "/" + it.sets) + "</b> · " + esc(wcKgTxt(it.kg)) + (hb ? " · 🔁 " + esc(hb.title) : "") + "</p>" + '<div class="wc-tg">' + wcSetsHtml(it, "목표") + "</div>";
+    var h = top + stale + '<div class="wc-nh"><h3 class="wc-name">' + esc(it.key) + "</h3>" + wcPoseBtn(it) + "</div>" + '<p class="small"><b>' + (d + 1 > it.sets ? "목표 세트 끝 · " + (d + 1) + "세트째" : "세트 " + (d + 1) + "/" + it.sets) + "</b> · " + esc(wcKgTxt(it.kg)) + (hb ? " · 🔁 " + esc(hb.title) : "") + "</p>" + '<div class="wc-tg">' + wcSetsHtml(it, "목표") + "</div>";
     if (pend) return h + '<div class="wc-pend" role="alert"><p class="small"><b>저장이 끝났는지 모르는 세트</b> — ' + esc(wcSetTxt(pend.kg, pend.rep)) + '. 다시 저장해도 한 번만 들어가요.</p><div class="wpl-acts"><button class="btn primary" data-act="wcdone"' + dis + '>↻ 다시 저장</button><button class="btn' + (S.wcAsk === "pend" ? " danger" : "") + '" data-act="wcdroppend"' + dis + ">" + (S.wcAsk === "pend" ? "정말 버리기" : "버리기") + "</button></div></div>";
     h += '<button type="button" class="wc-big" data-act="wcinc" aria-label="지금 ' + r.count + '회 — 눌러서 1 더하기"><b class="num" id="wc-n">' + r.count + "</b><small>회</small></button>" +
       '<p class="small muted" id="wc-hint">' + wcHint(it, r.count) + "</p>" +

@@ -608,6 +608,7 @@ span.go-star{display:inline-block;width:44px}
 /*@include workout-log.js*/
 /*@include workout-plan.js*/
 /*@include wo-go.js*/
+/*@include pose-vid.js*/
 /*@include home-routine.js*/
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
@@ -630,7 +631,7 @@ const exOf = name => exs().find(e => e.name === name || e.file === name);
 const formOf = (e, f) => e && (e.forms || []).find(x => x["이름"] === f);
 /* 보이는 자세 이름 — 위키 이름 끝 「(글)」은 떼고 보인다(채널 이름이 아니다 — 출처 채널은 따로 · 2026-12-24 동욱 — 「(글)」을 채널 이름으로 오해).
    ★ · 기록 · 카메라 · 오늘 루틴 · 주소 키는 위키 이름 그대로(f["이름"]) */
-const fnm = f => String((f && typeof f === "object" ? f["이름"] : f) || "").replace(/\s*\(글\)\s*$/, "");
+const fnm = PSV.fnm;   // 계산은 src/pose-vid.js(PSV) 한 곳 — 홈 「🎬 자세·영상」과 같이
 const imgOf = f => (D && D.img && D.img[f]) || "";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const items = () => (PLAN && PLAN.items) || [];
@@ -1342,7 +1343,7 @@ function hiddenCard(L, title){
 }
 /* 한 자세 = 장면 여러 개 (2026-12-08 「같은 자세라도 시작과 끝을 나눠놨는데 … 오류 다 지워」 → 2026-12-11 「굳이 한자세를 여러 파트로 나누는게 비효율적이야. 예르들면 덤벨로우」)
    맥 동기화가 f.scenes [{lab, img, t, pt, a:{관절: 각도}, vid, main}] 로 묶어 준다 — 세팅 · 늘린 끝 · 당긴 끝 · 잘못된 예 · 다른 코치의 같은 동작. main = 카메라 판정 장면(본 칸) */
-const scenesOf = f => (f && f.scenes) || [];
+const scenesOf = PSV.scenesOf;
 /* ── 출처는 글과 따로 (2026-12-24 동욱 — 「방법 (코치 이름)」처럼 방법 · 출처가 붙은 말을 타깃이라 하지 않는다 · 채널 · 코치 이름은 출처로).
    글 끝 괄호 속에서 출처만 떼어 낸다 — 그 운동 영상들의 채널 · 제목 · 원문 이름에 있는 말이나 EP.n 이면 출처(같은 괄호의 한글 2~4자 이름도).
    괄호 속이 출처가 아니면(「원회내근 (팔뚝 안쪽 위)」 · 「시작 (맨 아래)」) 그대로 둔다. 코치 · 채널 이름은 코드에 적지 않는다 ── */
@@ -1372,10 +1373,7 @@ function srcLab(e, f, x, s){
 }
 const whoSpan = w => w ? ` <span class="who">${esc(w)}</span>` : "";
 /* 하면서 챙길 것 — 위키 설명(how)이 먼저, 그 자세 칸의 「기준」은 how 에 없으면 맨 앞에(how 가 비면 기준만 · 2026-12-24 딥스 머신 · 벤치 딥스가 운동 첫 줄로 똑같이 보이던 것) */
-function howOf(f){
-  const H = (f && f.how) || [], k = f && f["기준"] ? String(f["기준"]).trim() : "";
-  return k && !H.join(" ").includes(k) ? k.split(/\s+·\s+/).filter(Boolean).concat(H) : H;
-}
+const howOf = PSV.howOf;   // src/pose-vid.js — 홈 「🎬 자세·영상」도 같은 순서로
 /* 같은 동작 · 타깃 비교 칸 — 타깃 고르기 칩(그 타깃의 자세로) + 타깃마다 자세 · 방법 차이 · 출처 채널.
    mode "book"(교과서 쪽 — 지금 타깃 · 자세 표시) | "ex"(운동 화면 자세 칸 맨 위 — 표시 없음). 출처가 둘 이상이면 한 규칙으로 단정하지 않게 한 줄 */
 function tcmpHtml(e, f, mode){
@@ -1522,9 +1520,7 @@ function exTabs(e, fs, tab){
   const T = [["vid", `영상 정리 ${vsrcs(e).length}`], ["form", `자세 ${fs.length}`], ["doc", (n => n ? `정리 · 정보 ${n}` : "정리")(infos().filter(x => (x.ex || []).includes(e.name)).length)]].filter(x => x[0] !== "vid" || (e.srcs || []).length);
   return `<div class="seg" role="tablist" style="margin:0 0 12px">${T.map(([k, l]) => `<button type="button" role="tab" data-extab="${k}" class="${tab === k ? "on" : ""}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>`;
 }
-const mmss = s => s ? Math.floor(s / 60) + ":" + pad(s % 60) : "";
-const shortOf = s => s.sec && s.sec <= 75;
-const vtitle = s => String(s.title || s.raw).replace(/#\S+/g, "").replace(/\s+/g, " ").trim();   // 유튜브 제목의 #태그는 뺀다
+const { mmss, shortOf, vtitle } = PSV;   // 유튜브 제목의 #태그는 뺀다 · 길이 75초 이하 = 쇼츠(세로) — src/pose-vid.js
 /* 영상 정리 — 영상마다 자세 카드로 못 담은 말(요약 · 핵심 · 위키에 정리된 말)을 바로 펼쳐 보인다. 볼트 요약 글 · 이 영상의 자세로 이어진다
    (2026-12-11 동욱 「자세에 나온영상은 … 영상에서 자세를 못담은 정보등을 정리해서 볼수 있는 칸으로 … 볼트에도 연관성이 있으며 볼수 있으면」) */
 function vidCard(e, s, i){

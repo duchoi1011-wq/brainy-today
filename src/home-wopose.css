@@ -1,0 +1,88 @@
+/* ---------- 🎬 자세·영상 (home-wopose.js · 2026-12-27) — 운동 기록 · 세기 줄 단추 → 몸 위 칸(사진 · 장면 · 하면서 챙길 것 · ▶ 시범 영상 그 시점) + 재생기 하나 ---------- */
+.wpv-b { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; min-height: 40px; padding: 4px 12px; border: 1.5px solid var(--accent); border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+.wpv-b:hover { background: var(--accent); color: var(--accent-ink); }
+.wpv-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wo-gh .wpv-b { margin-left: auto; }   /* 운동 이름 · n세트 옆, 오른쪽 끝 */
+.wc-rc .wpv-b { margin-left: auto; }
+.wc-nh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; }
+.wc-nh .wc-name { flex: 1 1 auto; min-width: 0; }
+.wc-pv { margin: 0; }
+@media (max-width: 700px), (pointer: coarse) { .wpv-b { min-height: 44px; } }
+html.wpv-on { overflow: hidden; }   /* 뒤 화면은 움직이지 않게 — 스크롤 자리는 그대로 */
+.wpv-bg { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .45); touch-action: none; }
+.wpv { position: fixed; z-index: 61; left: 0; right: 0; bottom: 0; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .25); padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media (min-width: 701px) { .wpv { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: min(640px, 94vw); max-height: 90vh; border-radius: 18px; } }
+.wpv-top { display: flex; align-items: flex-start; gap: 8px; padding: 14px 12px 8px 16px; border-bottom: 1px solid var(--line); }
+.wpv-tt { flex: 1 1 auto; min-width: 0; }
+.wpv-tt h2 { font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+.wpv-tt h2:focus { outline: none; }
+.wpv-tt p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.wpv-k { color: var(--muted); }
+.wpv-tt .pill { font-size: 12px; vertical-align: 1px; }
+.wpv-star { border-color: var(--accent); color: var(--accent); }
+.wpv-x { flex: 0 0 auto; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 18px; cursor: pointer; }
+.wpv-x:focus-visible, .wpv-hit:focus-visible, .wpv-sc:focus-visible, .wpv-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wpv-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 12px 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; gap: 12px; min-height: 120px; }   /* 높이가 정해진 칸 안의 격자 — 줄이 눌려 사진 칸(overflow 숨김)과 장면이 겹치지 않게 */
+.wpv-forms, .wpv-scenes { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; min-width: 0; }
+.wpv-forms .chip { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
+.wpv-forms .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.wpv-slot { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0c1110; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.wpv-slot.tall { aspect-ratio: 9 / 16; width: auto; height: min(60vh, 520px); justify-self: center; }
+.wpv-slot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.wpv-slot.live > img, .wpv-slot.live > .wpv-play, .wpv-slot.live > .wpv-noimg { visibility: hidden; }
+.wpv-play { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 8px 18px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .72); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.wpv-play span[aria-hidden] { font-size: 18px; }
+.wpv-noimg { display: flex; align-items: center; justify-content: center; padding: 12px; color: #c9d2ce; font-size: 14px; text-align: center; }
+.wpv-noimg.sm { width: 56px; height: 56px; padding: 0; border-radius: 8px; background: var(--sunk); flex: 0 0 auto; }
+.wpv-sc { flex: 0 0 132px; display: grid; gap: 4px; padding: 4px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; min-height: 44px; }
+.wpv-sc img, .wpv-sc .wpv-noimg.sm { width: 100%; height: 76px; object-fit: cover; border-radius: 6px; }
+.wpv-sc > span:last-child { overflow-wrap: anywhere; line-height: 1.3; }
+.wpv-sc[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.wpv-how { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--accent-soft); }
+.wpv-how h3 { font-size: 15px; }
+.wpv-how ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.wpv-how p { margin: 0; }
+.wpv-tag { font-weight: 600; overflow-wrap: anywhere; }
+.wpv-src { margin: 0; overflow-wrap: anywhere; }
+.wpv-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.wpv-acts .btn { min-height: 44px; display: inline-flex; align-items: center; white-space: normal; max-width: 100%; text-decoration: none; }
+.wpv-ql { font-weight: 700; font-size: 14px; }
+#wpv-q { width: 100%; min-width: 0; min-height: 44px; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.wpv-hl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.wpv-hit { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.wpv-hit img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: 0 0 auto; }
+.wpv-hit > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.wpv-load { display: grid; justify-items: center; gap: 8px; padding: 20px 4px; text-align: center; }
+.wpv-load p { margin: 0; }
+.wpv-spin { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: wpv-spin 0.9s linear infinite; }
+@keyframes wpv-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .wpv-spin { animation-duration: 3s; } }
+/* 재생기 — 사진 자리(칸 위에 겹침) · 크게 · 전체 · 작은 창. iframe 은 그대로, 모양만 */
+.wpvp { position: fixed; z-index: 63; display: flex; flex-direction: column; background: #000; color: #fff; border-radius: 12px; overflow: hidden; }
+.wpvp[hidden] { display: none; }
+.wpvp-f { position: relative; flex: 1 1 auto; min-height: 0; background: #000; }
+.wpvp-f iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.wpvp-bar { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: rgba(0, 0, 0, .78); font-size: 13px; }
+.wpvp-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wpvp-tools { display: flex; gap: 4px; flex: 0 0 auto; }
+.wpvp-tools button { min-width: 40px; min-height: 40px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 10px; background: rgba(255, 255, 255, .12); color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.wpvp-tools button[hidden] { display: none; }
+.wpvp-tools button:focus-visible { outline: 2px solid #9fe3cf; outline-offset: 1px; }
+@media (pointer: coarse) { .wpvp-tools button { min-width: 44px; min-height: 44px; } }
+.wpvp-foot { margin: 0; padding: 6px 10px 8px; color: #d8dfdc; }
+.wpvp-foot a { color: #9fe3cf; }
+.wpvp[data-mode="slot"] .wpvp-bar { position: absolute; left: 0; right: 0; top: 0; z-index: 1; background: linear-gradient(rgba(0, 0, 0, .7), rgba(0, 0, 0, 0)); }
+.wpvp[data-mode="slot"] .wpvp-t, .wpvp[data-mode="slot"] .wpvp-foot { display: none; }
+.wpvp[data-mode="slot"] .wpvp-tools { margin-left: auto; }
+.wpvp[data-mode="big"] { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(960px, 96vw); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .6); }
+.wpvp[data-mode="big"] .wpvp-f { flex: 0 0 auto; aspect-ratio: 16 / 9; }
+.wpvp[data-mode="big"].tall { width: min(420px, 92vw); }
+.wpvp[data-mode="big"].tall .wpvp-f { aspect-ratio: 9 / 16; max-height: 74vh; max-height: 74dvh; }
+.wpvp[data-mode="full"] { inset: 0; border-radius: 0; }
+.wpvp[data-mode="full"] .wpvp-foot { display: none; }
+.wpvp[data-mode="mini"] { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: min(260px, 70vw); box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
+.wpvp[data-mode="mini"] .wpvp-f { flex: 0 0 auto; aspect-ratio: 16 / 9; }
+.wpvp[data-mode="mini"].tall { width: 150px; }
+.wpvp[data-mode="mini"].tall .wpvp-f { aspect-ratio: 9 / 16; }
+.wpvp[data-mode="mini"] .wpvp-t, .wpvp[data-mode="mini"] .wpvp-foot { display: none; }
+.wpvp[data-mode="mini"] .wpvp-tools { margin-left: auto; }

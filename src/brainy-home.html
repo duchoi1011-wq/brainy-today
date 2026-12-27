@@ -12,6 +12,7 @@
 /*@include home-day.css*/
 /*@include home-routine.css*/
 /*@include home-wocount.css*/
+/*@include home-wopose.css*/
 /*@include home-confirm.css*/
 /*@include home-ops.css*/
 /*@include home-ops-board.css*/
@@ -601,6 +602,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include workout-log.js*/
 /*@include workout-plan.js*/
 /*@include wo-go.js*/
+/*@include pose-vid.js*/
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
 /*@include work-talk.js*/
@@ -986,7 +988,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     woGroups(es).forEach(function (g) {
       if (g.raw != null) { h += '<div class="entry"><span></span><span>' + esc(g.raw) + (es[g.idx[0]].at ? ' <span class="small muted">' + esc(es[g.idx[0]].at) + "</span>" : "") + '</span><span></span><button class="x" data-act="wodel" data-i="' + g.idx[0] + '"' + dis + ' aria-label="이 줄 지우기">✕</button></div>'; return; }
       var gs = woSpan(es, g.idx), naming = ed && ed.name && ed.ex === g.ex;
-      h += '<div class="wo-grp"><div class="wo-gh"><button class="wo-gn" data-act="woname" data-v="' + esc(g.ex) + '"' + dis + ' aria-label="' + esc(g.ex) + ' 이름 고치기">' + esc(g.ex) + ' <span aria-hidden="true">✎</span></button><span class="small muted">' + g.idx.length + "세트" + (gs ? " · " + gs : "") + "</span></div>";
+      h += '<div class="wo-grp"><div class="wo-gh"><button class="wo-gn" data-act="woname" data-v="' + esc(g.ex) + '"' + dis + ' aria-label="' + esc(g.ex) + ' 이름 고치기">' + esc(g.ex) + ' <span aria-hidden="true">✎</span></button><span class="small muted">' + g.idx.length + "세트" + (gs ? " · " + gs : "") + "</span>" + wpvBtn(g.ex) + "</div>";   /* 🎬 자세·영상 (home-wopose.js) — 지난 날 · 읽기만일 때도 열림 */
       if (naming) h += '<div class="two" style="grid-template-columns:1fr auto auto">' + inp("f-wo-ename", "운동 이름", g.ex, "text", w) + '<button class="btn primary" data-act="woren" data-v="' + esc(g.ex) + '"' + dis + '>바꾸기</button><button class="btn" data-act="woeclose"' + dis + ">닫기</button></div>";
       var kgs = woByKg(es, g.idx), showKg = kgs.length > 1 || kgs[0].kg > 0;
       kgs.forEach(function (k) {
@@ -1147,6 +1149,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
   /*@include home-woplan.js*/
   /*@include home-wocount.js*/
+  /*@include home-wopose.js*/
   var DETAIL = {
     worship: function (d, w) {
       var n = d.notes.worship || {}, c = Object.assign({}, n.chk || {});

@@ -2826,6 +2826,206 @@ await test(46, "바로 세기 한글 입력 · 부위별 ★ · 이름 붙인 �
   await size(1280, 900);
 });
 
+/* 47 🎬 자세·영상 (2026-12-27 동욱 「참고 운동 자세자료와 영상을 브레이닝에서 그 운동기록에서 볼수 있게 최적화로 ui세팅해」) — 꾸민 자료만(가짜 서버 · 가짜 영상 id · 그림은 data: SVG)
+   기록 묶음(오늘 · 지난 날) · 세기 목록 · 세는 중 · 쉬는 중 단추 / 누르기 전엔 자료 · iframe 없음 / 비었을 때 · 실패 · 느림 · 다시 읽기 / ★ 자세 먼저 · 바꾸기 / 모르는 이름은 찾아 고르기(이 기기에 기억) ·
+   ▶ 를 눌러야 iframe 하나 · 그 시점 / ⤢ ⛶ ⧉ · 닫아도 작은 창 · ✕ 로 멈춤 / Esc · 뒤로 닫기 · 연 단추로 초점 / 세는 숫자 · 쉬는 시간 · 스크롤 그대로 / 실시간 갱신 / 서버에 안 씀 / 320 · 390 */
+await test(47, "🎬 자세·영상 — 기록 · 세기 · 쉬는 중 단추 · 누를 때만 자료 · 비었을 때 · 실패 · 느림 · ★ 자세 · 찾아 고르기 · ▶ 뒤에만 iframe(시점) · 크게 · 전체 · 작은 창 · 닫기 · 뒤로 · 숫자 · 타이머 그대로 · 실시간 · 안 씀 · 320/390", async () => {
+  const SVG = (c) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="${c}"/></svg>`);
+  const DATA = { ex: [
+    { name: "풀업", file: "풀업", part: "등", forms: [
+      { "이름": "와이드 그립", "시점": "1:00", vid: "pullwide001", "사진": "pw.png", tag: "넓게 잡기", how: ["어깨를 내리고 당겨요"], scenes: [{ lab: "시작", t: "0:50", img: "pw1.png", pt: "팔을 쭉" }, { lab: "끝", t: "1:10", img: "pw2.png", main: true }] },
+      { "이름": "친업", "시점": "2:00", vid: "pullchin001", "사진": "pc.png", how: ["손바닥이 나를 보게"] }] },
+    { name: "런지", file: "런지", part: "하체", srcs: [{ raw: "코치A", vid: "lungeA00001", sec: 300, ch: "코치A", title: "런지 기본" }, { raw: "코치B", vid: "", sec: 40 }],
+      forms: [{ "이름": "백 런지", "시점": "1:05", src: "코치A", "사진": "lb.png" }, { "이름": "걷는 런지", "시점": "0:20", src: "코치B" }] }
+  ], img: { "pw.png": SVG("#3a6"), "pw1.png": SVG("#36a"), "pw2.png": SVG("#a63"), "pc.png": SVG("#666"), "lb.png": SVG("#a36") } };
+  const PREF = { ffav: ["풀업|친업"], hidden: [] };
+  const WPL = { list: [{ id: "t47", name: "자세 시험", items: [{ ex: "풀업 · 와이드 그립", sets: 2 }, { ex: "나만의 운동", sets: 1 }], at: "", fav: true }], updatedAt: new Date().toISOString() };
+  const YD = (() => { const x = new Date(TODAY + "T12:00:00"); x.setDate(x.getDate() - 1); return x.toISOString().slice(0, 10); })();
+  const ylog = [{ ex: "풀업", kg: 0, rep: 8, at: "" }, { ex: "풀업", kg: 0, rep: 7, at: "" }, { ex: "런지 · 백 런지", kg: 10, rep: 12, at: "" }, { ex: "내맘대로 운동", kg: 0, rep: 5, at: "" }];
+  const YDAY = { date: YD, items: { workout: true }, notes: { workout: { sets: "풀업 8 7\n런지 · 백 런지 10kg 12\n내맘대로 운동 5", log: ylog } }, meals: [], spend: [] };
+  const put = (p, d) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(d)}), true)`);
+  const SH = `(() => { const s = document.getElementById('wpv'); return !!s && !s.hidden; })()`;
+  const yt = () => ev(`[...document.querySelectorAll('iframe')].filter(f => /youtube/.test(f.src)).map(f => f.src)`);
+  const got = () => ev(`window.__FAKELOG.filter(x => x[0] === "get" && /^ps\\.data\\//.test(x[1])).length`);
+  const H = () => text('#wpv-h');
+  const esc = () => ev(`(document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })), true`);
+  const pm = () => ev(`(() => { const p = document.getElementById('wpvp'); return p && !p.hidden ? p.dataset.mode : ""; })()`);
+
+  if (process.env.FILLHIST) for (let k = 0; k < 20; k++) await go("/home/index.html#today", { fresh: true });   /* 방문 기록 50칸 한도 — 전체 시험 순서 흉내 */
+  await size(390, 844, true); await home("#today/routine");
+  /* 방문 기록 비우기 — 앞 시험들로 50칸이 차 있으면, 시험 클릭(사람 손 아님)으로 넣은 기록 칸 아래 칸을 Chrome 이 먼저 지워(건너뛸 칸 정리) 「닫기 = 한 칸 뒤로」가 홈 밖으로 나간다. 사람 손으로 누르면 생기지 않는다 */
+  await P.send("Page.resetNavigationHistory").catch(() => {});
+  await put("marks/woplans", WPL); await put("ps.pref/main", PREF); await put(`checks/${YD}`, YDAY);
+  await ev(`window.__fakeRemoteDelete("ps.data/main"), true`);
+  await woOpen(false);
+  await waitFor(`document.querySelector('#row-workout #wo-count [data-act="wcuse"][data-v="r:t47"]')`, 5000, "루틴 줄");
+  await woClick('#wo-count [data-act="wcuse"][data-v="r:t47"]');
+  await waitFor(`document.querySelectorAll('#wo-count .wc-row').length === 2`, 3000, "세기 목록 2줄");
+  /* 세기 목록 — 줄마다 단추 · 아직 자료 안 받음 · iframe 없음 */
+  const rows = await ev(`[...document.querySelectorAll('#wo-count .wc-row .wpv-b')].map(b => [b.dataset.wpv, b.dataset.wpvex || "", b.dataset.wpvf || "", b.getAttribute('aria-haspopup')].join("|"))`);
+  ok(rows.length === 2 && rows[0].startsWith("풀업 · 와이드 그립|") && rows[1].startsWith("나만의 운동|") && rows.every(r => r.endsWith("|dialog")), "세기 줄 단추: " + JSON.stringify(rows));
+  if (SHOTS) { await ev(`(document.querySelector('#wo-count .wc-row').scrollIntoView({ block: "center" }), true)`); await sleep(200); await shot("47-btn-rows-390"); }
+  ok((await got()) === 0 && !(await yt()).length && !(await ev(`!!document.getElementById('wpv')`)), "누르기 전에 자세 자료 · iframe · 칸이 생김");
+
+  /* ① 자료가 비었을 때 */
+  await click('#wo-count .wc-row .wpv-b[data-wpv="나만의 운동"]');
+  await waitFor(`${SH} && /비어 있어요/.test(document.getElementById('wpv-body').textContent)`, 5000, "빈 자료 안내");
+  ok(await ev(`!!document.querySelector('#wpv [data-wpvre]') && !!document.querySelector('#wpv a[href="../pose/#ex"]') && document.documentElement.classList.contains('wpv-on') && document.getElementById('app').inert`), "빈 자료 — 다시 읽기 · 자세 앱 · 뒤 잠금");
+  await click('#wpv [data-wpvx]');
+  await waitFor(`!${SH}`, 2000, "✕ 닫기");
+  ok(await ev(`document.activeElement && document.activeElement.dataset.wpv === "나만의 운동" && !document.getElementById('app').inert && !document.documentElement.classList.contains('wpv-on')`), "닫으면 연 단추로 초점 · 잠금 풀림");
+
+  /* ② 읽기 실패 → ③ 느린 연결(5초 넘으면 안내) → 다시 읽기로 받기 */
+  await put("ps.data/main", DATA);
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ get: "ps.data/" })), true`);
+  await click('#wo-count .wc-row .wpv-b[data-wpv="풀업 · 와이드 그립"]');
+  await waitFor(`${SH} && /받지 못했어요/.test(document.getElementById('wpv-body').textContent)`, 5000, "실패 안내");
+  await ev(`localStorage.removeItem("__fail"), localStorage.setItem("__latp", JSON.stringify({ "ps.data/": 6500 })), true`);
+  await click('#wpv [data-wpvre]');
+  await waitFor(`/받는 중/.test(document.getElementById('wpv-body').textContent)`, 2000, "받는 중");
+  ok(!/느려요/.test(await text('#wpv-body')), "처음부터 느리다고 함");
+  await waitFor(`/연결이 느려요/.test(document.getElementById('wpv-body').textContent) && document.querySelector('#wpv-body a[href="../pose/#ex"]')`, 7000, "5초 뒤 느린 연결 안내 · 자세 앱 길");
+  await waitFor(`document.querySelector('#wpv .wpv-slot')`, 6000, "자료 받은 뒤 자세");
+  await ev(`localStorage.removeItem("__latp"), true`);
+  /* 세기 줄이 아는 자세(와이드 그립)가 먼저 — ★(친업)이 아니라. 자세 칩은 ★ 먼저 */
+  ok(/와이드 그립/.test(await H()), "세기 줄 자세가 아님: " + await H());
+  const chips = await ev(`[...document.querySelectorAll('#wpv [data-wpvform]')].map(b => b.textContent + ":" + b.getAttribute('aria-pressed'))`);
+  ok(JSON.stringify(chips) === JSON.stringify(["★ 친업:false", "와이드 그립:true"]), "자세 칩: " + JSON.stringify(chips));
+  const body = await text('#wpv-body');
+  ok(/1:00/.test(body) && /넓게 잡기/.test(body) && /어깨를 내리고/.test(body) && /운동 자세 앱에서 자세히/.test(body) && /유튜브에서 1:00부터 열기/.test(body), "자세 칸 내용: " + body.slice(0, 300));
+  ok(await ev(`document.querySelector('#wpv a[href="../pose/#ex/%ED%92%80%EC%97%85/f/%EC%99%80%EC%9D%B4%EB%93%9C%20%EA%B7%B8%EB%A6%BD"]') && /youtu\\.be\\/pullwide001\\?t=60/.test([...document.querySelectorAll('#wpv a')].map(a => a.href).join(" "))`), "자세 앱 상세 · 원본 시점 링크");
+  ok(!(await yt()).length, "▶ 누르기 전에 iframe");
+  ok(await ev(`document.activeElement && document.activeElement.id === "wpv-h"`), "연 뒤 초점이 제목에");
+  /* 장면 — 누르면 그 장면 사진 · 시점 */
+  await click('#wpv [data-wpvsc="0"]');
+  ok(/0:50/.test(await text('#wpv .wpv-slot')) && await ev(`document.querySelector('#wpv [data-wpvsc="0"]').getAttribute('aria-pressed') === "true"`), "장면 시점: " + await text('#wpv .wpv-slot'));
+  /* 자세 바꾸기(★ 친업) → ▶ = iframe 하나 · 2:00 */
+  await click('#wpv [data-wpvform="친업"]');
+  ok(/친업/.test(await H()) && /2:00/.test(await text('#wpv .wpv-slot')), "자세 바꾸기: " + await H());
+  await click('#wpv [data-wpvplay]');
+  await waitFor(`document.querySelector('#wpvp iframe')`, 3000, "▶ 재생기");
+  let srcs = await yt();
+  ok(srcs.length === 1 && /\/embed\/pullchin001\?start=120&autoplay=1/.test(srcs[0]) && /youtube-nocookie/.test(srcs[0]), "iframe 하나 · 2:00: " + JSON.stringify(srcs));
+  ok((await pm()) === "slot" && await ev(`(() => { const p = document.getElementById('wpvp').getBoundingClientRect(), s = document.querySelector('#wpv .wpv-slot').getBoundingClientRect(); return Math.abs(p.left - s.left) < 2 && Math.abs(p.width - s.width) < 2; })()`), "사진 자리에서 재생: " + await pm() + " " + await ev(`JSON.stringify([document.getElementById('wpvp').getBoundingClientRect(), document.querySelector('#wpv .wpv-slot').getBoundingClientRect(), document.getElementById('wpvp').style.cssText])`));
+  await ev(`window.__ifr = document.querySelector('#wpvp iframe'), true`);
+  /* 칸 안을 굴려도 영상이 사진 자리를 따라감(가려지는 곳은 잘라 냄) */
+  const al = `(() => { const p = document.getElementById('wpvp').getBoundingClientRect(), s = document.querySelector('#wpv .wpv-slot').getBoundingClientRect(); return Math.abs(p.top - s.top) < 2 && Math.abs(p.left - s.left) < 2; })()`;
+  await ev(`(document.getElementById('wpv-body').scrollTop += 90, true)`);
+  await waitFor(al, 2000, "굴린 뒤 사진 자리 따라가기");
+  await ev(`(document.getElementById('wpv-body').scrollTop = 0, true)`);
+  await waitFor(al, 2000, "다시 굴린 뒤 따라가기");
+  /* ⤢ 크게 → ⛶ 전체 → Esc 사진 자리로 · 영상은 같은 iframe(처음으로 안 돌아감) */
+  await click('#wpvp [data-wpvto="big"]'); await sleep(150);
+  ok((await pm()) === "big" && await ev(`document.getElementById('wpv').inert && history.state && history.state.wpvp === 1`), "크게 · 뒤 잠금 · 뒤로 칸");
+  await click('#wpvp [data-wpvto="full"]'); await sleep(200);
+  ok((await pm()) === "full", "전체: " + await pm());
+  await click('#wpvp [data-wpvto="full"]'); await sleep(200);
+  ok((await pm()) === "big", "전체 끄기 → 크게: " + await pm());
+  await esc(); await sleep(300);
+  ok((await pm()) === "slot" && !(await ev(`document.getElementById('wpv').inert`)) && await ev(`window.__ifr === document.querySelector('#wpvp iframe')`) && (await yt()).length === 1, "Esc → 사진 자리 · 같은 iframe");
+  ok(await ev(`!!history.state && history.state.wpv === 1 && !history.state.wpvp`), "크게 기록이 빠지지 않음: " + JSON.stringify(await ev(`history.state`)));
+  /* 자세 칸 닫기 — 영상은 작은 창으로 계속 · ↩ 자세 로 다시 칸 · ✕ 로 멈춤 */
+  await click('#wpv [data-wpvx]'); await waitFor(`!${SH}`, 2000, "닫기");
+  ok((await pm()) === "mini" && await ev(`window.__ifr === document.querySelector('#wpvp iframe') && location.hash === "#today/routine"`), "닫아도 작은 창 · 같은 영상 · 주소 그대로: " + JSON.stringify([await pm(), await ev(`[window.__ifr === document.querySelector('#wpvp iframe'), location.hash, history.length, JSON.stringify(history.state)]`)]));
+  ok(await ev(`(() => { const r = document.getElementById('wpvp').getBoundingClientRect(); return r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && r.width < innerWidth; })()`), "작은 창이 화면 안");
+  await click('#wpvp [data-wpvto="slot"]');
+  await waitFor(`${SH} && /친업/.test(document.getElementById('wpv-h').textContent)`, 3000, "↩ 자세 칸 다시");
+  ok((await pm()) === "slot" && await ev(`window.__ifr === document.querySelector('#wpvp iframe')`), "다시 사진 자리 · 같은 iframe");
+  await click('#wpvp [data-wpvpx]');
+  ok(!(await yt()).length && (await pm()) === "", "✕ 멈춤 — iframe 지움");
+  await esc(); await waitFor(`!${SH}`, 2000, "Esc 닫기");
+
+  /* ④ 모르는 이름 — 저절로 안 잇고 찾기 · 한글 입력 그대로 · 고르면 이 기기에 기억 */
+  await ev(`window.__fo = [], document.addEventListener("focusout", e => window.__fo.push([e.target.id || e.target.className || e.target.tagName, (e.relatedTarget || {}).id || "", performance.now() | 0]), true), true`);
+  await click('#wo-count .wc-row .wpv-b[data-wpv="나만의 운동"]');
+  await waitFor(`document.getElementById('wpv-q')`, 3000, "찾기 칸");
+  ok(!(await ev(`document.querySelector('#wpv .wpv-slot')`)) && /나만의 운동/.test(await ev(`document.getElementById('wpv-q').value`)), "모르는 이름이 다른 자세로 이어짐");
+  ok(await woType("wpv-q", "런지"), "찾기 칸");
+  await waitFor(`document.querySelector('#wpv-hits [data-wpvpick="런지"][data-wpvpf="백 런지"]')`, 3000, "찾기 결과");
+  ok(await ev(`document.activeElement && document.activeElement.id === "wpv-q" && document.activeElement.value === "런지"`), "찾다가 입력 칸 초점 · 글 빠짐: " + await ev(`JSON.stringify({ q: (document.getElementById('wpv-q') || {}).value, qi: !!document.getElementById('wpv-q') && document.getElementById('wpv-q').closest('[inert]') && 1, st: document.getElementById('wpv').inert, hid: document.getElementById('wpv').hidden, hs: history.state, fo: window.__fo })`));
+  await click('#wpv-hits [data-wpvpick="런지"][data-wpvpf="백 런지"]');
+  await waitFor(`/백 런지/.test(document.getElementById('wpv-h').textContent)`, 2000, "고른 자세");
+  ok(JSON.parse(await ev(`localStorage.getItem("home.wpvpick")`))["나만의 운동"] === "런지|백 런지", "고른 연결을 기기에 기억");
+  /* 출처 영상 id 를 모르는 자세 — ▶ 없음 · 다른 영상으로 안 메움 */
+  await click('#wpv [data-wpvform="걷는 런지"]');
+  ok(!(await ev(`document.querySelector('#wpv [data-wpvplay]')`)) && /주소를 몰라요/.test(await text('#wpv-body')), "출처 영상 모르는데 ▶: " + (await text('#wpv-body')).slice(0, 200));
+  await click('#wpv [data-wpvform="백 런지"]');
+  /* 실시간 갱신 — 열어 둔 채 다른 기기가 오늘 기록을 바꿔도 칸 그대로 */
+  await put(`checks/${TODAY}`, Object.assign({}, (await woDay()), { updatedAt: new Date().toISOString(), items: Object.assign({}, (await woDay()).items, { spend: true }) }));
+  await sleep(600);
+  ok(await ev(SH) && /백 런지/.test(await H()), "실시간 갱신에 칸이 닫히거나 바뀜");
+  /* 뒤로 — 칸만 닫힘(주소 그대로) · 같은 단추로 초점(다시 그려졌어도) */
+  await ev(`history.back(), true`); await waitFor(`!${SH}`, 3000, "뒤로 닫기");
+  ok(await ev(`location.hash === "#today/routine" && document.activeElement && document.activeElement.dataset.wpv === "나만의 운동"`), "뒤로 뒤 주소 · 초점: " + await ev(`location.hash + " " + (document.activeElement && document.activeElement.outerHTML.slice(0, 80))`));
+  await click('#wo-count .wc-row .wpv-b[data-wpv="나만의 운동"]');
+  await waitFor(`/백 런지/.test(document.getElementById('wpv-h').textContent)`, 3000, "기억한 연결로 바로");
+  ok(/고른/.test(await text('#wpv-k')), "기억한 연결 표시: " + await text('#wpv-k'));
+  await esc(); await waitFor(`!${SH}`, 2000);
+
+  /* ⑤ 세는 중 · 쉬는 중 — 열고 닫아도 숫자 · 쉬는 시간 · 스크롤 그대로 */
+  await woClick('#wo-count [data-act="wcstart"]');
+  await waitFor(`document.querySelector('#wo-count .wc-big[data-act="wcinc"]')`, 3000, "큰 숫자");
+  for (let k = 0; k < 3; k++) await click('#row-workout #wo-count .wc-big[data-act="wcinc"]');
+  ok(await ev(`!!document.querySelector('#wo-count .wc-nh .wpv-b[data-wpv="풀업 · 와이드 그립"]')`), "세는 중 단추");
+  await click('#wo-count .wc-nh .wpv-b'); await waitFor(SH, 2000, "세는 중 칸");
+  const y0 = await ev(`scrollY`);   /* click() 이 단추를 가운데로 굴린 뒤 */
+  ok(/와이드 그립/.test(await H()), "세는 중 칸 — 세는 자세: " + await H());
+  await esc(); await waitFor(`!${SH}`, 2000);
+  ok((await text('#wc-n')) === "3" && Math.abs((await ev(`scrollY`)) - y0) < 4, "세는 숫자 · 스크롤: " + await text('#wc-n') + " " + y0 + "→" + await ev(`scrollY`));
+  await woClick('#wo-count #wc-done');
+  await waitFor(`document.getElementById('wc-left')`, 4000, "쉬는 시간");
+  ok(await ev(`!!document.querySelector('#wo-count .wc-pv .wpv-b')`), "쉬는 중 단추");
+  const l0 = await text('#wc-left');
+  await click('#wo-count .wc-pv .wpv-b'); await waitFor(SH, 2000, "쉬는 중 칸");
+  await sleep(2200);
+  await click('#wpv [data-wpvx]'); await waitFor(`!${SH}`, 2000);
+  const l1 = await text('#wc-left');
+  ok(l1 && l1 !== l0 && await ev(`!!document.getElementById('wc-left')`), "쉬는 시간이 멈추거나 사라짐: " + l0 + " → " + l1);
+  ok((await woLog()).length === 1, "세트 기록 1 그대로: " + (await woLog()).length);
+
+  /* ⑥ 폰 320 · 390 — 넘침 없음 · 누를 곳 44px */
+  for (const wd of [320, 390]) {
+    await size(wd, 700, true); await sleep(250);
+    const gb = await ev(`(() => { const b = document.querySelector('#wo-count .wc-pv .wpv-b'); const r = b.getBoundingClientRect(); return [r.width, r.height, r.right <= innerWidth + 0.5]; })()`);
+    ok(gb[1] >= 43.5 && gb[2], wd + " 단추 크기: " + JSON.stringify(gb));
+    await click('#wo-count .wc-pv .wpv-b'); await waitFor(`${SH} && document.querySelector('#wpv .wpv-slot')`, 3000, wd + " 칸");
+    await click('#wpv [data-wpvplay]'); await waitFor(`document.querySelector('#wpvp iframe')`, 3000, wd + " 재생");
+    const r = await ev(`({ over: document.documentElement.scrollWidth - innerWidth,
+      lap: (() => { const k = [...document.getElementById('wpv-body').children].filter(${VIS}).map(e => e.getBoundingClientRect()); return k.some((x, i) => i && x.top < k[i - 1].bottom - 0.5); })(),
+      out: [...document.querySelectorAll('#wpv *, #wpvp *')].filter(${VIS}).filter(e => !e.closest('.wpv-forms') && !e.closest('.wpv-scs')).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.tagName + "." + e.className).slice(0, 4),
+      small: [...document.querySelectorAll('#wpv button, #wpv a, #wpvp button')].filter(${VIS}).filter(b => b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5).map(b => (b.className || b.textContent).slice(0, 20) + ":" + Math.round(b.getBoundingClientRect().width) + "x" + Math.round(b.getBoundingClientRect().height)) })`);
+    ok(r.over <= 0 && !r.lap && !r.out.length && !r.small.length, wd + "px(겹침 · 넘침 · 44px): " + JSON.stringify(r));
+    if (SHOTS) await shot("47-wpv-" + wd);
+    if (process.env.DBG47) console.log(wd, await ev(`JSON.stringify(["#wpvp", "#wpv .wpv-slot", "#wpv .wpv-sc", "#wpv-body"].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return q + ":" + [r.top, r.bottom, r.height].map(Math.round).join(","); }).concat([getComputedStyle(document.getElementById('wpv-body')).display, document.getElementById('wpv-body').scrollTop]))`));
+    await click('#wpvp [data-wpvpx]'); await esc(); await waitFor(`!${SH}`, 2000);
+  }
+  await size(390, 844, true);
+  const wl = await ev(`window.__FAKELOG.filter(x => x[0] !== "get" && /^(ps\\.|marks\\/)/.test(x[1])).map(x => x.join(" "))`);
+  ok(!wl.length, "자세 칸이 서버에 씀: " + JSON.stringify(wl));
+
+  /* ⑦ 지난 날 기록(기록 탭 → 그날) — 묶음마다 단추 · 운동 이름은 ★ 자세 먼저 · 「운동 · 자세」 그대로 · 모르는 이름 찾기 */
+  await click('.tab[data-tab="notes"]'); await sleep(300);
+  await click('[data-act="nview"][data-v="cal"]'); await sleep(300);
+  await click(`[data-act="calday"][data-v="${YD}"]`); await sleep(300);
+  if (!(await ev(`${VIS}(document.querySelector('#row-workout .wo-gh'))`))) await click('#row-workout [data-act="openrow"]');
+  await waitFor(`[...document.querySelectorAll('#row-workout .wo-gh .wpv-b')].filter(${VIS}).length === 3`, 4000, "지난 날 묶음 단추 3 — 보임");
+  const gh = await ev(`[...document.querySelectorAll('#row-workout .wo-gh .wpv-b')].map(b => b.dataset.wpv + ":" + b.disabled + ":" + ${VIS}(b))`);
+  ok(JSON.stringify(gh) === JSON.stringify(["풀업:false:true", "런지 · 백 런지:false:true", "내맘대로 운동:false:true"]), "지난 날 단추: " + JSON.stringify(gh));
+  if (SHOTS) { const g = await ev(`(() => { const r = document.querySelector('#row-workout .wo-gh').closest('.wo-grp').parentElement.getBoundingClientRect(); return { x: 0, y: r.top + scrollY - 40, width: innerWidth, height: Math.min(r.height + 80, 700), scale: 1 }; })()`);
+    const im = await P.send("Page.captureScreenshot", { format: "png", clip: g, captureBeyondViewport: true }); writeFileSync(join(SHOTS, "47-btn-past-390.png"), Buffer.from(im.data, "base64")); }
+  await click('#row-workout .wo-gh .wpv-b[data-wpv="풀업"]'); await waitFor(`${SH} && document.querySelector('#wpv .wpv-slot')`, 3000, "지난 날 풀업");
+  ok(/친업/.test(await H()), "운동 이름 → ★ 자세: " + await H());
+  await esc(); await waitFor(`!${SH}`, 2000);
+  await click('#row-workout .wo-gh .wpv-b[data-wpv="런지 · 백 런지"]'); await waitFor(`${SH} && /백 런지/.test(document.getElementById('wpv-h').textContent)`, 3000, "운동 · 자세 기록");
+  await esc(); await waitFor(`!${SH}`, 2000);
+  await click('#row-workout .wo-gh .wpv-b[data-wpv="내맘대로 운동"]'); await waitFor(`document.getElementById('wpv-q')`, 3000, "모르는 기록 이름 → 찾기");
+  await esc(); await waitFor(`!${SH}`, 2000);
+  ok((await got()) === 3, "자세 자료를 받은 뒤 또 받음(빈 자료 · 실패 · 다시 읽기 = 3번, 받은 뒤 10분 안엔 다시 안 받음): " + await got());
+  ok(JSON.stringify((await doc(`checks/${YD}`)).notes.workout.log) === JSON.stringify(ylog), "지난 날 기록이 바뀜");
+  await click('.tab[data-tab="today"]'); await sleep(200);
+  await size(1280, 900);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);
