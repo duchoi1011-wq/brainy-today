@@ -155,8 +155,10 @@ await test(1, "같이 하기 390 터치 — 첫 예상 답안이 흐리게 · �
   const g = await ev(GS("wt-in"));
   ok(g.ph === "가 안으로 할게요" && g.on && g.btn && !g.val, "빈 칸 제안 " + JSON.stringify(g));
   ok(g.b.h >= 44, "채우기 단추 높이 " + g.b.h);
-  const go2 = await ev(`(() => { const r = document.getElementById("wt-go").getBoundingClientRect(), t = document.getElementById("wt-in").getBoundingClientRect(); return { gl: Math.round(r.left), tl: Math.round(t.left), tr: Math.round(t.right) }; })()`);
-  ok(g.b.r <= go2.gl && g.b.l >= go2.tl && g.b.r <= go2.tr + 1, "채우기가 보내기와 겹치거나 칸 밖 " + JSON.stringify({ b: g.b, go2 }));
+  /* 좁은 칸은 글 칸이 윗줄 · 📷 · ↑ 가 아랫줄(2026-12-27 사진 자료) — 가로만 비교하지 않고 실제로 겹치는지 본다 */
+  const go2 = await ev(`(() => { const r = document.getElementById("wt-go").getBoundingClientRect(), t = document.getElementById("wt-in").getBoundingClientRect(); return { gl: Math.round(r.left), gr: Math.round(r.right), gt: Math.round(r.top), gb: Math.round(r.bottom), tl: Math.round(t.left), tr: Math.round(t.right) }; })()`);
+  const hit = !(g.b.r <= go2.gl || g.b.l >= go2.gr || g.b.bt <= go2.gt || g.b.t >= go2.gb);
+  ok(!hit && g.b.l >= go2.tl && g.b.r <= go2.tr + 1, "채우기가 보내기와 겹치거나 칸 밖 " + JSON.stringify({ b: g.b, go2 }));
   ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), "가로 넘침");
   const s0 = await sent(), n0 = await talkLen("k1");
   ok((await tap("#wt .bg-take")) === true, "채우기를 못 누름");

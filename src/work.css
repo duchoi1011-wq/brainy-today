@@ -56,11 +56,39 @@
 #wt .hello p+p{margin-top:4px;font-size:14px;color:var(--g-mut)}
 #wt .wt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 #wt .wt-chips:empty{display:none}
-#wt .wt-box{display:flex;gap:8px;align-items:flex-end;border:1px solid var(--g-line);border-radius:14px;padding:4px 4px 4px 12px;background:var(--g-card)}
+#wt .wt-box{display:flex;gap:8px;align-items:flex-end;border:1px solid var(--g-line);border-radius:14px;padding:4px;background:var(--g-card)}
 #wt .wt-box:focus-within{border-color:var(--g-acc)}
 #wt textarea{flex:1;min-width:0;width:auto;min-height:0;border:0;border-radius:0;outline:0;resize:none;background:transparent;color:var(--g-fg);font:inherit;font-size:16px;line-height:1.5;padding:8px 0;max-height:160px}
 #wt .wt-go{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:11px;font-size:20px}
 #wt .wt-mic{flex:none;min-width:44px;min-height:44px;padding:0;border-radius:11px;font-size:18px;justify-content:center}   /* 🎙 GPT 받아쓰기 — 보내기 ↑ 옆, 같은 크기(누를 곳 44px) */
+/* 📷 사진 자료 (2026-12-27 · 앱 규칙 「만들 때」 39) — 입력줄 맨 왼쪽, 누를 곳 44px · 넓으면 「📷 사진」 · 좁으면 📷 만. 고른 사진은 입력줄 위 미리보기 줄 */
+#wt .wt-photo{flex:none;min-width:44px;min-height:44px;padding:0 10px;border-radius:11px;font-size:18px;justify-content:center;gap:4px}
+#wt .wt-photo .wt-pl{font-size:14px;font-weight:600}
+#wt .wt-photo:disabled{opacity:.45}
+@media (max-width:480px){#wt .wt-photo{padding:0}#wt .wt-photo .wt-pl{display:none}}
+/* 좁은 칸(작은 폰 · 홈 업무 카드 안 · 340 이하) — 글 칸은 첫 줄 전체, 아랫줄 왼쪽 「📷 사진」 · 오른쪽 🎙 · ↑ (Claude 앱 폰 화면 꼴). 한 줄에 다 넣으면 글 칸이 70px 로 줄었다(2026-12-27 320 시험) */
+#wt .wt-compose{container-type:inline-size}
+@container (max-width:340px){
+  #wt .wt-box{flex-wrap:wrap;row-gap:2px}
+  #wt .wt-box textarea{order:-1;flex:1 1 100%;min-height:44px;padding:8px 8px 2px}   /* 44: 폰의 다음 말 「채우기」(44px)가 윗줄 안에 — 아랫줄 ↑ 와 겹치지 않게 */
+  #wt .wt-photo{margin-right:auto;padding:0 12px}
+  #wt .wt-photo .wt-pl{display:inline}
+}
+#wt .wt-att{margin:0 0 6px}
+#wt .wt-att[hidden]{display:none}
+#wt .wt-phs{display:flex;gap:12px;align-items:center;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:12px 12px 2px 0}   /* 한 줄 · 넘치면 옆으로 — 작은 폰에서 사진 줄이 대화를 가리지 않게. 위 · 오른쪽 12px 는 ✕ 누를 곳 자리 */
+#wt .wt-ph{position:relative;margin:0;width:60px;height:60px;flex:none}
+#wt .wt-ph img{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--g-line);background:color-mix(in srgb,var(--g-fg) 5%,var(--g-card))}
+#wt .wt-ph.load img{opacity:.5}
+#wt .wt-phd{position:absolute;top:-12px;right:-12px;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer}   /* 누를 곳 44px · 보이는 동그라미는 26px */
+#wt .wt-phd span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--g-fg);color:var(--g-card);font-size:13px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#wt .wt-ph.bad{width:auto;height:auto;display:flex;align-items:center;gap:4px;padding:0 0 0 10px;border:1px solid var(--g-warn);border-radius:10px;color:var(--g-warn);font-size:13px;white-space:nowrap}
+#wt .wt-ph.bad .wt-phd{position:static;width:44px;height:44px}
+#wt .wt-phr{min-height:44px;padding:0 10px;border:0;background:none;color:var(--g-acc);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+#wt .wt-phn{margin:2px 0 0;font-size:12px;color:var(--g-mut)}
+#wt .wt-shots{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 2px}
+#wt .wt-shots img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--g-line)}
+#wt .wt-shotn{font-size:13px;color:var(--g-mut)}
 #wt .wt-go.primary{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-acc-ink)}
 #wt .wt-foot{margin:6px 2px 0;font-size:12px;color:var(--g-mut)}
 #wt .wt-link{font:inherit;font-size:12px;color:var(--g-acc);background:none;border:0;padding:0 2px;min-height:0;text-decoration:underline;cursor:pointer}

@@ -372,6 +372,9 @@
       if (opts.signal && opts.signal.aborted) throw err("cancelled", "멈췄어요");
       var imgs = (opts.images || []).slice(0, 5);
       return Promise.all(imgs.map(toJpeg)).then(function (list) {
+        /* 열지 못한 사진이 있으면 보내지 않는다 — 전엔 그 사진만 몰래 빠진 채 글만 갔다 (2026-12-27 같이 하기 칸 사진 자료 · 앱 규칙 「만들 때」 39) */
+        var bad = list.filter(function (x) { return !x; }).length;
+        if (bad) throw err("bad_image", "사진 " + bad + "장을 열지 못해 보내지 않았어요 — 그 사진을 빼거나 다른 사진으로 다시 보내 주세요.");
         var id = "a" + Date.now().toString(36) + rid().slice(0, 6);
         /* 모든 대화는 맥으로만 — 맥의 Claude Code(본계정 맥스 구독)가 볼트 폴더에서 직접 답한다(볼트 지침·스킬·자료를 읽음).
            클라우드(콘솔 API 키)로 넘기지 않는다. 45초 안에 맥이 안 집으면 요청을 거두고 알린다 (2026-12-08 동욱 「콘솔 사용량 말고 내 맥스 사용한도로 만들어」)
