@@ -432,8 +432,11 @@
       if (mpos === null) { var v = lsGet(MK, null); mpos = v && typeof v === "object" && isFinite(v.x) && isFinite(v.y) ? v : false; }
       if (mpos) { var vw = document.documentElement.clientWidth || innerWidth; x = clamp(mpos.x * vw, b.l, b.r); y = clamp(mpos.y * innerHeight, b.t, b.b); }
       else {
-        var w = pl.offsetWidth, h = pl.offsetHeight, A = [].slice.call(document.querySelectorAll(AVOID)).filter(vis).map(function (z) { return z.getBoundingClientRect(); });
-        var sc = function (c) { return A.reduce(function (s, r) { return s + Math.max(0, Math.min(c[0] + w, r.right) - Math.max(c[0], r.left)) * Math.max(0, Math.min(c[1] + h, r.bottom) - Math.max(c[1], r.top)); }, 0); };
+        var w = pl.offsetWidth, h = pl.offsetHeight, AE = [].slice.call(document.querySelectorAll(AVOID)).filter(vis), A = AE.map(function (z) { return z.getBoundingClientRect(); });
+        /* 누를 곳의 가운데 — 빈 곳이 없을 때(320×568 등) 단추 끝을 조금 덮는 건 괜찮아도 가운데를 덮으면 못 누른다 → 가운데 하나 덮을 때마다 아주 크게 셈 (2026-12-27) */
+        var CT = []; AE.forEach(function (z) { (z.matches("button, a") ? [z] : [].slice.call(z.querySelectorAll("button, a"))).filter(vis).forEach(function (b) { var r = b.getBoundingClientRect(); CT.push([r.left + r.width / 2, r.top + r.height / 2]); }); });
+        var sc = function (c) { return A.reduce(function (s, r) { return s + Math.max(0, Math.min(c[0] + w, r.right) - Math.max(c[0], r.left)) * Math.max(0, Math.min(c[1] + h, r.bottom) - Math.max(c[1], r.top)); }, 0) +
+          CT.reduce(function (s, p) { return s + (p[0] >= c[0] && p[0] <= c[0] + w && p[1] >= c[1] && p[1] <= c[1] + h ? 1e7 : 0); }, 0); };
         var r0 = pl.getBoundingClientRect(), now = !re && pl.style.left ? [clamp(r0.left, b.l, b.r), clamp(r0.top, b.t, b.b)] : null;
         if (now && !sc(now)) { x = now[0]; y = now[1]; }
         else {

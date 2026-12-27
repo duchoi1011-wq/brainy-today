@@ -3147,6 +3147,19 @@ await test(48, "🎬 자세 카드 — 펼친 뒤에만 자료 · 한글 조합 
     ok(pt, w + " 세기 단추 가운데가 가려짐");
     await ev(`(document.querySelector('#wo-count .wc-big').click(), true)`); await sleep(100);
     ok(+(await text('#wc-n')) === n0 + 1 && (await pm()) === "mini", w + " 작은 창 띄운 채 세기: " + n0 + " → " + await text('#wc-n'));
+    if (w === 320) {   /* 아래 탭에 반쯤 걸친 −1 · ＋1 — 굴려서 보이게 한 뒤 가운데를 실제로 눌러(터치) 숫자가 바뀌는지 (2026-12-27 Codex 검수 — 가림 예외만으로 끝내지 않기) */
+      for (const [lab, d] of [["1 더하기", 1], ["1 빼기", -1]]) {
+        await ev(`(document.querySelector('#wo-count .wc-pm [aria-label="${lab}"]').scrollIntoView({ block: "center" }), true)`); await sleep(500);
+        const c = await ev(`(() => { const b = document.querySelector('#wo-count .wc-pm [aria-label="${lab}"]'), r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y);
+          return { x, y, mine: !!(e && b.contains(e)), by: e ? (e.closest('#wpvp') ? "작은 창" : e.closest('nav.tabs') ? "아래 탭" : e.className || e.tagName) : "없음", above: y < document.querySelector('nav.tabs').getBoundingClientRect().top }; })()`);
+        ok(c.mine && c.above, w + "×" + h + " 굴린 뒤에도 " + lab + " 가 가려짐: " + JSON.stringify(c));
+        const k0 = +(await text('#wc-n'));
+        await P.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c.x, y: c.y }] });
+        await P.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(250);
+        ok(+(await text('#wc-n')) === k0 + d, w + "×" + h + " " + lab + " 실제 터치: " + k0 + " → " + await text('#wc-n'));
+      }
+      await ev(`(document.querySelector('#wo-count .wc-big').scrollIntoView({ block: "center" }), true)`); await sleep(300);
+    }
     if (SHOTS) await shot("48-count-mini-" + w + "-" + h);
   }
   /* ⠿ 끌기 — 놓은 자리를 이 기기에 기억 · 화면 안 · 누르면(키보드) 다른 구석 */

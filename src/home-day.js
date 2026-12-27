@@ -28,9 +28,12 @@
   var DAY_PR = { A: 0, B: 1, C: 2, D: 3 };
   function daySortMode() { try { return localStorage.getItem("brainy-daysort") === "mine" ? "mine" : "prio"; } catch (e) { return "prio"; } }
   function dayPrio(x) { var t = dayTask(x), p = ""; try { p = t ? prioOf(t) : ""; } catch (e) { p = ""; } return DAY_PR[p] != null ? p : DAY_PR[x.pr] != null ? x.pr : ""; }
+  /* 중요도 순 = ☀️ 아침 제안에서 확정한 일(src 「아침」 — 고른 담기 · 전체 승인 담기 둘 다) 먼저, 그 묶음 안에서 A → D → 안 정함, 같으면 담은 차례.
+     하는 중 · 내가 고른 지금 할 일(cur)은 dayCur · 목록 맨 위 자리가 따로 지킨다 (2026-12-27 Codex 검수 ① — 직접 추가 A 가 확정 제안보다 앞서던 것) */
+  function dayMoGrp(x) { return x && x.src === "아침" ? 0 : 1; }
   function dayOrdered(L) {
     if (daySortMode() !== "prio") return L;
-    return L.map(function (x, i) { var p = dayPrio(x); return { x: x, i: i, r: p ? DAY_PR[p] : 4 }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).map(function (o) { return o.x; });
+    return L.map(function (x, i) { var p = dayPrio(x); return { x: x, i: i, g: dayMoGrp(x), r: p ? DAY_PR[p] : 4 }; }).sort(function (a, b) { return a.g - b.g || a.r - b.r || a.i - b.i; }).map(function (o) { return o.x; });
   }
   function dayPrPill(x) {
     var p = dayPrio(x), t = dayTask(x), own = !!(t && typeof prioManual === "function" && prioManual(t));
@@ -1225,10 +1228,11 @@
       (items.length ? '<span class="pill' + (done.length === allN && done.length ? " good" : " accent") + '">✓ ' + done.length + "/" + allN + "</span>" : "") + "</div>" +
       (pend.length ? "" : '<p class="small muted">아침 제안에서 확정한 일 · 직접 담은 일 — ▶ 시작 · ✓ 완료 · ⏭ 미루기</p>') + "</div>";
     if (pend.length > 1) h += '<div class="chips dq-sort" role="group" aria-label="차례"><span class="small muted">차례</span>' + [["prio", "중요도 순"], ["mine", "담은 순서"]].map(function (o) { return '<button type="button" class="chip" data-act="daysort" data-v="' + o[0] + '" aria-pressed="' + (sm === o[0]) + '">' + o[1] + "</button>"; }).join("") +
-      '<span class="small muted dq-sort-h">' + (sm === "prio" ? "A → B → C → D → 안 정함 · 같으면 담은 차례" : "⋯ 를 눌러 ↑↓ 로 옮겨요") + "</span></div>";
+      '<span class="small muted dq-sort-h">' + (sm === "prio" ? "☀️ 아침 확정 먼저 · 그 안에서 A → D · 같으면 담은 차례" : "⋯ 를 눌러 ↑↓ 로 옮겨요") + "</span></div>";
     if (RV && !RV.shut && RV.targets && RV.targets.length) h += '<p class="small dq-held" role="status">🎤 말로 넣은 줄 ' + RV.targets.length + "개가 확인을 기다려요 — 확인 전엔 진행에 안 넣어요 · " + dayPaneLink("day", "🎤 말로 추가에서 확인 →") + "</p>";
     /* 지금 할 일(하는 중 › 고른 것 › 첫 줄)을 저장 순서와 상관없이 맨 위 — 번호 · ↑↓ · 「다음 →」은 저장 순서 그대로 */
     var pendO = dayOrdered(pend), curRow = cur ? pendO.filter(function (x) { return x.id === cur.id; })[0] : null, pendV = curRow ? [curRow].concat(pendO.filter(function (x) { return x !== curRow; })) : pendO;
+    h += dayFinBox(w);
     if (pend.length) h += '<ol class="dq dq-list">' + pendV.map(function (x) { return dayRow(x, pendO.indexOf(x), w, cur && cur.id); }).join("") + "</ol>";
     else {
       var nR = S.main ? dayRecs().list.length : 0;
@@ -1360,6 +1364,9 @@
     if (/^dayp-/.test(act)) { dayPlanAct(act, t); return true; }
     if (/^daypk/.test(act)) { dayPkAct(act, t); return true; }
     if (/^daymo-/.test(act)) { moPkAct(act, t); return true; }
+    if (act === "dayfin-add" || act === "dayfin-start") { dayFinAdd([t.getAttribute("data-k")], act === "dayfin-start"); return true; }
+    if (act === "dayfin-all") { dayFinAdd(dayFinal().map(function (it) { return it.key; }), false); return true; }
+    if (act === "dayfin-out") { dayFinOut(t.getAttribute("data-k")); return true; }
     if (act === "daytk") { dayAddTask(k); return true; }
     if (act === "dayredo") { dayRedo(); return true; }
     if (act === "daysay") { var el = document.getElementById("day-input"); daySay(el ? el.value : S.dayDraft); return true; }
@@ -1411,7 +1418,7 @@
       else if (act === "daydone") { if (x.state === "done") { x.state = "todo"; delete x.doneAt; } else { x.state = "done"; x.doneAt = dayIso(); if (next.cur === x.id) next.cur = ""; } }
       else if (act === "daylater") { x.state = "later"; if (next.cur === x.id) next.cur = ""; }
       else if (act === "dayback") { x.state = "todo"; }
-      else if (act === "daydel") { L.splice(i, 1); if (next.cur === x.id) next.cur = ""; }
+      else if (act === "daydel") { L.splice(i, 1); if (next.cur === x.id) next.cur = ""; if (x.src === "아침") dayOutPut(next, x.task ? "t:" + x.task : "f:" + DAYP.norm(x.text)); }   /* 아침 확정 줄을 빼면 「아침에 확정한 일」에 다시 권하지 않는다(되돌리기로 함께 풀림) */
       else if (act === "daynext") {
         var Hn = dayHeldMap(), P = dayOrdered(L.filter(function (y) { return dayPend(y) && !Hn[y.id]; })), j = P.indexOf(x), nx = P[j + 1] || P.filter(function (y) { return y !== x; })[0];   /* 보이는 차례(중요도 순이면 그 차례) 그대로 다음 */
         if (!nx) { S.dayMsg = { t: "다음 할 일이 없어요 — 추천에서 넣거나 말로 더해 주세요" }; return false; }
@@ -1706,6 +1713,60 @@
        제안 글이 태스크 이름과 다르면 「오늘 할 부분」으로. 이미 있는 오늘 줄 · 순서 · 시간 · 태스크 자체는 손대지 않는다.
        담기 직전 다시 확인(날짜 · 다른 기기에서 먼저 넣음 · 상태 바뀜 · 두 번 누름), 실패면 아무것도 안 담고 고른 것 남김, 되돌리기 한 번.
      S.moPk = { sel{key}, busy, err } · S.moPkMsg = { t, err, undo, h } — 이 창에만(저장 안 함) */
+  /* ---------- ☀️ 아침 전체 승인(응 — 이대로 진행 · moyes)으로 확정한 일 → 업무진행 (2026-12-27 Codex 검수 ②)
+     맥 경로(볼트 morning-plan 2-1): 승인하면 데일리 노트 「오늘의 계획」 + morning/main {status 「올림」, final:[{what, task, time, …}]} 만 쓴다 — day/<날짜> 는 안 쓴다.
+     그래서 홈이 final 중 아직 오늘 할 일에 없는 줄을 업무진행 목록 위에 보이고, 누를 때만 담는다(읽기 · 그리기만으로는 아무것도 안 바꾼다).
+     보이는 조건: 오늘 날짜 아침 문서 · 「올림」(미확정 · 다른 날짜는 안 보임) · 오늘 하루를 서버에서 읽은 뒤(중복 판단이 맞게).
+     빼는 줄: 이미 오늘에 있음(하는 중 · 미룸 · 끝 포함) · 끝 · 보류 · 태스크 목록에 없음(moPkOne 과 같은 셈) · 오늘 직접 뺀 줄(day.out — 오늘에서 빼기 · 「안 함」).
+     담기는 moPkGo 와 같은 줄 모양(dayNew src 「아침」 · 시간 · 길이 · 오늘 할 부분 · 행동) · 담기 직전 다시 확인 · 되돌리기 한 번 */
+  function dayOutPut(next, k) { if (!k || k === "f:") return; next.out = (next.out || []).filter(function (y) { return y !== k; }); next.out.push(k); if (next.out.length > 200) next.out = next.out.slice(-200); }
+  function dayFinal() {
+    var M = dayMoRows(), d = dayOf();
+    if (!M.mo || !M.up || !Array.isArray(M.mo.final) || !M.mo.final.length || !S.dayReady || !d) return [];
+    var inM = dayPkIn(), inT = moPkInText(), out = {}, seen = {}, L = [];
+    (d.out || []).forEach(function (k) { out[k] = 1; });
+    M.mo.final.forEach(function (r) { var it = moPkOne(r, "row", inM, inT); if (!it.key || it.why || out[it.key] || seen[it.key]) return; seen[it.key] = 1; L.push(it); });
+    return L;
+  }
+  function dayFinBox(w) {
+    var L = dayFinal(); if (!L.length) return "";
+    var h = '<section class="dq-fin" id="day-final" aria-labelledby="dqf-h"><div class="progress-row"><h3 id="dqf-h">☀️ 아침에 확정한 일 <span class="pill accent">' + L.length + '</span></h3>' +
+      (L.length > 1 ? '<button type="button" class="btn primary" data-act="dayfin-all"' + (w ? "" : " disabled") + ">모두 담기</button>" : "") + "</div>" +
+      '<p class="small muted">「응 — 이대로 진행」으로 확정했지만 아직 오늘 할 일에 없는 것 — 누를 때만 담겨요</p><ul class="dq-fin-l">';
+    h += L.map(function (it) {
+      var t = it.t, meta = (it.tm ? '<span class="dq-tm num">' + esc(it.tm) + "</span>" : "") + (t ? '<span class="muted">' + esc(dayWhere(t) || "프로젝트 밖") + "</span>" + (adBlock(t) ? '<span class="pill warn">앞 과 먼저</span>' : "") : it.proj ? '<span class="pill">📁 ' + esc(it.proj) + (it.mission ? " › 🎯 " + esc(it.mission) : "") + "</span>" : '<span class="muted">새 일</span>');
+      return '<li class="dq-fin-r" data-k="' + esc(it.key) + '"><span class="dq-fin-t"><b>' + esc(it.text) + '</b><span class="small dq-fin-m">' + meta + "</span></span>" +
+        '<span class="row dq-fin-b"><button type="button" class="btn" data-act="dayfin-add" data-k="' + esc(it.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(it.text) + ' 오늘에 담기">＋ 담기</button>' +
+        '<button type="button" class="btn" data-act="dayfin-start" data-k="' + esc(it.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(it.text) + ' 담고 바로 시작">▶ 시작</button>' +
+        '<button type="button" class="btn quiet" data-act="dayfin-out" data-k="' + esc(it.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(it.text) + ' 오늘은 안 함">안 함</button></span></li>';
+    }).join("");
+    return h + "</ul></section>";
+  }
+  function dayFinAdd(keys, start) {
+    if (ymd(new Date()) !== TODAY) { S.dayMsg = { t: "날짜가 바뀌었어요 — 새로 고침한 뒤 다시 눌러 주세요 (어제 날짜로 담지 않았어요)", err: true }; render(); return; }
+    var by = {}; dayFinal().forEach(function (it) { by[it.key] = it; });
+    var picks = keys.map(function (k) { return by[k]; }).filter(Boolean), added = 0, first = null, nm = "";
+    if (!picks.length) { S.dayMsg = { t: "그사이 바뀌어 담을 게 없어요 — 이미 오늘에 있거나 끝났어요" }; render(); return; }
+    dayWrite(function (next) {
+      var Ha = dayHeldMap(), out = next.out || []; added = 0; first = null;
+      picks.forEach(function (it) {
+        var nk = DAYP.norm(it.text);
+        if (out.indexOf(it.key) >= 0 || next.items.some(function (x) { return !Ha[x.id] && (it.t ? x.task === it.t.key : !x.task && DAYP.norm(x.text) === nk); })) return;   /* 다른 기기에서 먼저 · 두 번 누름 — 한 번만 */
+        var c = { text: it.t ? noT(it.t.title) : it.text, time: it.time, dur: it.dur };
+        if (!it.t && it.proj) { c.proj = it.proj; c.mission = it.mission || ""; }
+        var x = dayNew(c, it.t || null, "아침");
+        if (it.t && DAYP.norm(it.text) !== DAYP.norm(it.t.title)) x.part = clip(it.text, 200);
+        dayActStamp(x, it.act);
+        next.items.splice(dayInsertAt(next.items, x), 0, x); added++; if (!first) first = x;
+      });
+      if (!added) return false;
+      if (start && first) dayStartIn(next, first);
+      nm = noT(first.text);
+    }, { undo: true, msg: { t: (start ? "시작: " + nm : added > 1 ? "아침 확정 " + added + "개 담았어요" : "담았어요: " + nm), undo: true } }) || (render(), false);
+  }
+  function dayFinOut(k) {
+    dayWrite(function (next) { if ((next.out || []).indexOf(k) >= 0) return false; dayOutPut(next, k); }, { undo: true, msg: { t: "오늘은 안 함 — 아침 확정 목록에서 뺐어요 (데일리 노트는 그대로)", undo: true } });
+  }
   function moPkTime(s) {   /* 「09:00」 · 「9:30~11:00」만 시간으로 — 「3시」 같은 말은 오후로 바꿔 읽을 수 있어 시간 칸에 넣지 않는다 */
     var m = String(s || "").match(/^\s*(\d{1,2}):(\d{2})(?:\s*[~～–-]\s*(\d{1,2}):(\d{2}))?/);
     if (!m || +m[1] > 23 || +m[2] > 59) return { time: "", dur: 0 };

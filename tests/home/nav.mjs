@@ -8,7 +8,10 @@
    5 프로젝트에서 할 일 추가 — 미션 · 중요도 · 저장(프로젝트 지정) · 업무진행에 뜸 · 빼기 · 되돌리기 · 같은 일 막기
    6 옛 주소 — #notes/led · #notes/sug · #confirm · #today/ops · #notes/cal 이 맞는 탭 · 칸으로
    7 몸 · 학습 — 학습장 자료 칸 · 단어장 · 몸 가민 칸
-   8 폰 390 · 320 — 가로 넘침 없음 · 아래 탭 · 윗줄 칸 44px · 글자 안 잘림 */
+   8 폰 390 · 320 — 가로 넘침 없음 · 아래 탭 · 윗줄 칸 44px · 글자 안 잘림
+   9 업무진행 차례 — ☀️ 아침 확정(src 아침) 먼저 · 그 안에서 A~D · 직접 추가 A 는 뒤 · 하는 중은 맨 위 · 담은 순서
+   10 아침 전체 승인(올림 · final) → 업무진행 「아침에 확정한 일」 — 대기 · 어제 문서는 안 보임 · 읽기만으론 안 바뀜 · 미룸 · 끝 · 보류 · 목록 밖 뺌 ·
+      ＋ 담기 · ▶ 시작 · 안 함(day.out) · 모두 담기 · 오늘에서 빼면 다시 안 권함 · 되돌리기 · 폰 390/320 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -152,7 +155,8 @@ await test(4, "프로젝트·제안 — 목록 · 아침 · 저녁 · 확인 · 
   ok(await subSel() === "sb-auto" && await ev(`document.querySelectorAll('#au-list .cf-row').length === 3`), "훅·예약 줄 3(정상 포함)");
   ok(await ev(`[...document.querySelectorAll('#au-list .cf-row b')].map(e => e.textContent).join() === "다 정산,나 아침 제안,가 백업"`), "문제 먼저 · 정상 뒤: " + await ev(`[...document.querySelectorAll('#au-list .cf-row b')].map(e => e.textContent).join()`));
   ok(/맥 예약 · 매일 23:30/.test(await text('#au-list')), "종류 · 시점 표시");
-  ok(/2/.test(await text('#sb-auto')), "칸 배지 = 문제 2");
+  /* 배지는 하나 — 문제 경고는 ✅ 확인 칸, 훅·예약은 전체 개수 숫자만(2026-12-27 Codex 검수) */
+  ok(await ev(`!document.querySelector('#sb-auto .tj-b') && (document.querySelector('#sb-auto .tj-n')?.textContent || "") === "3" && !!document.querySelector('#tab-confirm .tj-b')`), "훅·예약 = 전체 3 숫자만 · 문제 경고 배지는 확인 칸 하나: " + await ev(`document.getElementById('sb-auto').outerHTML.slice(0, 400)`));
   await click('[data-act="autof"][data-v="bad"]'); await sleep(200);
   ok(await ev(`document.querySelectorAll('#au-list .cf-row').length === 2`), "문제만 2");
   await click('[data-act="autof"][data-v="hook"]'); await sleep(200);
@@ -219,6 +223,87 @@ await test(8, "폰 390 · 320 — 넘침 · 44px · 안 잘림", async () => {
       ok(R.over <= 0 && !R.tab.length && !R.sub.length && !R.wide.length, w + "px " + h + ": " + JSON.stringify(R));
       if (w === 390 && /^#(today|work)$|auto|morning/.test(h)) await shot("nav-8-" + w + "-" + h.replace(/[^a-z]/g, ""));
     }
+  }
+  await size(1280, 900);
+});
+
+/* ---------- 2026-12-27 Codex 검수 ① · ② ---------- */
+const setDoc = (path, data) => ev(`(() => { const d = ${JSON.stringify(data)}; d.updatedAt = new Date().toISOString(); window.__fakeRemoteSet(${JSON.stringify(path)}, d); return true; })()`);
+const runRows = () => ev(`[...document.querySelectorAll('#today-run ol.dq-list > li .dq-tx b')].map(b => b.textContent)`);
+const finRows = () => ev(`[...document.querySelectorAll('#day-final li.dq-fin-r b')].map(b => b.textContent)`);
+const finBtn = (name, act) => ev(`(() => { const li = [...document.querySelectorAll('#day-final li.dq-fin-r')].find(l => l.querySelector('b').textContent === ${JSON.stringify(name)}); const b = li && li.querySelector('[data-act="${act}"]'); if (!b) return false; b.scrollIntoView({ block: "center" }); b.click(); return true; })()`);
+const it0 = (id, text, src, extra = {}) => Object.assign({ id, text, time: "", slot: "", dur: 0, how: "", app: "", t3: false, task: "", src, state: "todo", at: TODAY + "T07:00:00Z", kind: "daily" }, extra);
+
+await test(9, "업무진행 차례 — 아침 확정 먼저 · 그 안에서 A~D · 직접 추가 A 는 뒤 · 하는 중은 맨 위 · 담은 순서", async () => {
+  await home("#today");
+  await setDoc("day/" + TODAY, { date: TODAY, cur: "", items: [
+    it0("p1", "가상 직접 A", "직접", { pr: "A" }), it0("p2", "가상 아침 안 정함", "아침"), it0("p3", "가상 아침 C", "아침", { pr: "C" }), it0("p4", "가상 아침 B", "아침", { pr: "B" }), it0("p5", "가상 직접 안 정함", "직접") ] });
+  await waitFor(`document.querySelectorAll('#today-run ol.dq-list > li').length === 5`, 5000, "다섯 줄");
+  let r = await runRows();
+  ok(r.join("|") === "가상 아침 B|가상 아침 C|가상 아침 안 정함|가상 직접 A|가상 직접 안 정함", "아침 확정 먼저 · 그 안에서 B→C→안 정함 · 직접 A 는 뒤: " + r.join("|"));
+  ok(/아침 확정 먼저/.test(await text('#today-run .dq-sort')), "차례 설명");
+  await click('#today-run [data-act="daystart"][data-id="p1"]');
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.id === "p1" && x.state === "doing")`, 4000, "직접 A 시작 저장");
+  await sleep(200); r = await runRows();
+  ok(r[0] === "가상 직접 A" && r.slice(1).join("|") === "가상 아침 B|가상 아침 C|가상 아침 안 정함|가상 직접 안 정함", "하는 중은 맨 위 · 나머지는 그 차례: " + r.join("|"));
+  await click('[data-act="daysort"][data-v="mine"]'); await sleep(200); r = await runRows();
+  ok(r.slice(1).join("|") === "가상 아침 안 정함|가상 아침 C|가상 아침 B|가상 직접 안 정함", "담은 순서: " + r.join("|"));
+  await click('[data-act="daysort"][data-v="prio"]'); await sleep(150);
+});
+
+await test(10, "아침 전체 승인(올림) 최종 줄 → 업무진행 — 미확정 · 다른 날 안 보임 · 읽기만으론 안 바뀜 · 담기 · 바로 시작 · 안 함 · 모두 담기 · 뺀 일 다시 안 권함", async () => {
+  await home("#today");
+  const yd = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+  const FINAL = [
+    { what: "가상 확정 새 일", task: "", time: "10:00" }, { what: "가상 미룬 확정", task: "" }, { what: "가상 끝낸 확정", task: "" },
+    { what: "하위 일 멈춤 이어 하기", task: "T-하위 일 멈춤" }, { what: "가상 확정 둘째", task: "" }, { what: "가상 안 할 확정", task: "" },
+    { what: "강의 실습 마치기 Part 3", task: "T-강의 실습 마치기 Part 3" }, { what: "가상 목록 밖 태스크", task: "T-목록에 없는 가상 태스크" } ];
+  await setDoc("day/" + TODAY, { date: TODAY, cur: "", items: [it0("f1", "가상 미룬 확정", "아침", { state: "later" }), it0("f2", "가상 끝낸 확정", "아침", { state: "done", doneAt: TODAY + "T08:00:00Z" })] });
+  await setDoc("morning/main", { date: TODAY, status: "대기", rows: FINAL, final: FINAL });
+  await sleep(600);
+  ok(!(await ev(`!!document.getElementById('day-final')`)), "승인 전(대기)인데 확정 칸이 보임");
+  await setDoc("morning/main", { date: yd, status: "올림", rows: FINAL, final: FINAL });
+  await sleep(600);
+  ok(!(await ev(`!!document.getElementById('day-final')`)), "어제 승인한 것이 오늘 확정 칸에 보임");
+  const before = JSON.stringify(await ev(`window.__fakeDocs()["day/${TODAY}"].data`));
+  await setDoc("morning/main", { date: TODAY, status: "올림", rows: FINAL, final: FINAL });
+  await waitFor(`!!document.getElementById('day-final')`, 5000, "올림 뒤 확정 칸");
+  let f = await finRows();
+  ok(f.join("|") === "가상 확정 새 일|가상 확정 둘째|가상 안 할 확정|강의 실습 마치기 Part 3", "확정 칸 줄(미룸 · 끝 · 보류 · 목록 밖 뺌): " + f.join("|"));
+  ok(JSON.stringify(await ev(`window.__fakeDocs()["day/${TODAY}"].data`)) === before, "읽고 그리기만 했는데 오늘 하루가 바뀜");
+  ok(await ev(`document.getElementById('day-final').getBoundingClientRect().top < document.getElementById('day-add').getBoundingClientRect().top`), "확정 칸이 업무진행 목록 위가 아님");
+  /* 안 함 — 저장 · 줄 빠짐 · 오늘 줄은 그대로 */
+  ok(await finBtn("가상 안 할 확정", "dayfin-out"), "안 함 단추");
+  await waitFor(`((window.__fakeDocs()["day/${TODAY}"]?.data || {}).out || []).length === 1`, 4000, "안 함 저장");
+  ok((await ev(`window.__fakeDocs()["day/${TODAY}"].data.items.length`)) === 2 && !(await finRows()).includes("가상 안 할 확정"), "안 함 뒤 줄");
+  /* ▶ 시작 — 태스크 줄 · src 아침 · 하는 중 · 맨 위 */
+  ok(await finBtn("강의 실습 마치기 Part 3", "dayfin-start"), "시작 단추");
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.task === "강의 실습 마치기 Part 3" && x.src === "아침" && x.state === "doing")`, 4000, "시작 저장");
+  await sleep(200);
+  ok((await runRows())[0] === "강의 실습 마치기 Part 3" && await ev(`window.__fakeDocs()["day/${TODAY}"].data.cur === window.__fakeDocs()["day/${TODAY}"].data.items.find(x => x.task === "강의 실습 마치기 Part 3").id`), "시작한 줄이 지금 할 일");
+  /* 모두 담기 — 남은 둘 · 시간 그대로 · 확정 칸 사라짐 */
+  ok(await click('#day-final [data-act="dayfin-all"]'), "모두 담기 단추");
+  await waitFor(`!document.getElementById('day-final')`, 4000, "다 담으면 확정 칸 없음");
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).length === 5`, 4000, "모두 담기 서버 저장");
+  const L = await dayItems();
+  ok(L.filter(x => x.text === "가상 확정 새 일" && x.src === "아침" && x.time === "10:00").length === 1 && L.filter(x => x.text === "가상 확정 둘째").length === 1 && L.length === 5, "모두 담기 저장: " + JSON.stringify(L.map(x => x.text + ":" + x.src + ":" + x.state)));
+  /* 오늘에서 빼기 → 다시 권하지 않음 · 되돌리면 다시 */
+  const id2 = L.find(x => x.text === "가상 확정 둘째").id;
+  await click(`#today-run [data-act="daymore"][data-id="${id2}"]`); await sleep(150);
+  ok(await click(`#today-run [data-act="daydel"][data-id="${id2}"]`), "오늘에서 빼기");
+  await waitFor(`!(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.id === "${id2}")`, 4000, "빼기 저장");
+  await sleep(200);
+  ok(!(await ev(`!!document.getElementById('day-final')`)), "뺀 확정 일을 다시 권함");
+  await click('#today-run [data-act="dayundo"]');
+  await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.id === "${id2}")`, 4000, "되돌리기");
+  /* 폰 390 · 320 — 확정 칸 넘침 없음 · 44px */
+  await setDoc("day/" + TODAY, { date: TODAY, cur: "", items: [] });
+  for (const w of [390, 320]) {
+    await size(w, 800, true); await sleep(400);
+    await waitFor(`!!document.getElementById('day-final')`, 4000, "폰 확정 칸 " + w);
+    const m = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#day-final button')].filter(b => b.getBoundingClientRect().height < 44).map(b => b.textContent), wide: [...document.querySelectorAll('#day-final *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).length })`);
+    ok(m.over <= 0 && !m.small.length && !m.wide, w + " 폰 확정 칸: " + JSON.stringify(m));
+    if (w === 390) { await ev(`document.getElementById('day-final').scrollIntoView({ block: "start" }), true`); await shot("nav-10-final-390"); }
   }
   await size(1280, 900);
 });

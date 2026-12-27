@@ -223,7 +223,9 @@ await test(2, "빈 오늘 — 맨 위 입구 · 열린 태스크 추천과 이�
   ok(r.length >= 1 && !r.some(x => sk.some(y => x.k === "t:" + y.k)), "추천과 제외 목록이 겹침 — 추천 " + r.length + " · 제외 " + sk.length);
   /* 업무 대화 진입 — 추천 상세 열면 버튼 하나 */
   await click(`.dq-rec:first-child [data-act="daymore"]`);
-  ok(await ev(`document.querySelectorAll('.dq-rec:first-child [data-act="taskchat"]').length`) === 1, "추천 상세에 이 일 AI와 대화 단추가 하나가 아님");
+  /* 2026-12-26 톡방(c6cbff3) 뒤 — 작업실에 방이 있으면 「💬 톡방에서 바로 진행」 링크, 없으면 「💬 이 일 AI와 대화」 단추. 어느 쪽이든 대화 입구는 하나 */
+  const chats = await ev(`[...document.querySelectorAll('.dq-rec:first-child [data-act="taskchat"], .dq-rec:first-child a[href^="#work/pw/t/"]')].filter(e => /💬/.test(e.textContent)).map(e => e.textContent.trim())`);
+  ok(chats.length === 1, "추천 상세에 이 일 AI와 대화 입구가 하나가 아님: " + JSON.stringify(chats));
 });
 
 await test(3, "말 → 계획 검토 — 저장 · 연결 없이 제안 · 고른 태스크 열쇠 · 오늘 할 부분 그대로 · 확인한 줄만 · 중복 안 넣음", async () => {

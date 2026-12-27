@@ -263,3 +263,14 @@ ul.mopk-list { margin: 8px 0; }
 .dq-pa-r.done .dq-pa-t > span:not(.pill):not(.dq-pr) { text-decoration: line-through; color: var(--muted); }
 .dq-pa-t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; overflow-wrap: anywhere; }
 .dq-pa-b .btn { min-height: 44px; }
+
+/* ☀️ 아침에 확정한 일 (2026-12-27 · home-day.js dayFinBox) — 전체 승인 final 중 아직 오늘에 없는 줄, 업무진행 목록 위 */
+.dq-fin { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); min-width: 0; }
+.dq-fin h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.dq-fin > p { margin: 4px 0 6px; }
+.dq-fin-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dq-fin-r { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 8px; border-top: 1px solid var(--line); min-width: 0; }
+.dq-fin-t { flex: 1 1 180px; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.dq-fin-m { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.dq-fin-b { gap: 6px; flex-wrap: wrap; }
+.dq-fin .btn { min-height: 44px; }

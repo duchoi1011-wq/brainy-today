@@ -168,8 +168,9 @@
      줄을 누르면 확인 칸과 같은 자세히(무엇 · 왜 · 바로 돌리기 · T3 고치기 · 묻기 — cfRow/cfDetail 그대로). 계산은 ALERTS.board(home-alerts.js) · 주소 #today/auto(/줄 id) */
   S.autoF = { kind: "", bad: false };
   function autoTabInfo() {
+    /* 배지는 하나만 — 문제 수 경고는 「✅ 확인」 칸 배지가 맡고, 이 칸은 전체 개수만 숫자로(2026-12-27 Codex 검수 — 같은 숫자 배지 두 개) */
     var B = ALERTS.board(S.alDoc, {}), nb = B.n.bad;
-    return nb ? { badge: String(nb), tone: "warn", aria: "문제 " + nb + "개" } : B.n.all ? { badge: "", tone: "", aria: "전체 " + B.n.all + "개 · 문제 없음" } : {};
+    return B.n.all ? { n: String(B.n.all), aria: "전체 " + B.n.all + "개" + (nb ? " · 문제 " + nb + "개(✅ 확인에 표시)" : " · 문제 없음") } : {};
   }
   function viewAuto() {
     var src = S.alDoc, F = S.autoF || {}, B = ALERTS.board(src, F), n = B.n, seen = cfSeen();

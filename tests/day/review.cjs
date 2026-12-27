@@ -38,7 +38,8 @@ const stubs = {
   appHref: (a, t) => a.url + "#t/" + encodeURIComponent(t.title), appLabel: a => a.name, appWait: () => false,
   tgWhere: t => (t.solo ? "단독 태스크" : t.proj || t.group || ""),
   missionOf: t => t.mission || "", nextOf: t => (t.next ? { tx: t.next } : null), adBlock: () => "", pwAd: t => t.code || "", whatOf: () => null, critLive: () => [],
-  grow: () => {}, taskBrief: () => "", taskChatBtn: () => "", goBtn: () => "", whenKo: () => ""
+  grow: () => {}, taskBrief: () => "", taskChatBtn: () => "", goBtn: () => "", whenKo: () => "",
+  roomGone: () => false, roomDup: () => false   /* 2026-12-26 톡방(c6cbff3) 뒤 dayGo 가 쓰는 작업실 방 확인 — 이 시험은 방이 있다고 본다 */
 };
 stubs.taskByName = nm => { const k = stubs.tkey(nm); return TASKS.find(t => t.key === k) || null; };
 const SRC = fs.readFileSync(path.join(ROOT, "home-day.js"), "utf8");

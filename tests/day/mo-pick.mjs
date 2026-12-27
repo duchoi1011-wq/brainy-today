@@ -197,7 +197,8 @@ await test(5, "중복 — 다른 기기에서 먼저 넣은 태스크는 한 번
   ok(L.findIndex(x => x.text === "가상 산책") < L.findIndex(x => x.id === "a3"), "13시 줄이 19시 줄 뒤로 감");
   /* 같은 글 새 일도 다시 못 고름 */
   ok(/오늘에 있음/.test((await items()).find(x => x.t === "가상 산책").no), "담은 새 일을 다시 고를 수 있음");
-  await ev(`(window.__fakeRemoteSet(${JSON.stringify(`day/${TODAY}`)}, ${JSON.stringify(DAY0)}), true)`); await sleep(400);
+  /* 처음 목록으로 되돌림 — 다른 기기가 방금 쓴 것처럼 새 시각(옛 시각이면 앱이 막 쓴 자기 사본을 지키느라 안 받는다 — 그게 맞는 동작) */
+  await ev(`(() => { const d = ${JSON.stringify(DAY0)}; d.updatedAt = new Date().toISOString(); window.__fakeRemoteSet(${JSON.stringify(`day/${TODAY}`)}, d); return true; })()`); await sleep(400);
 });
 
 await test(6, "저장 실패 — 아무것도 안 담고 고른 것 남김 → 다시 누르면 한 번만", async () => {
