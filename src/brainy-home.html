@@ -781,7 +781,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   }
   function statusNotice() {
     if (S.dbState === "none") return '<p class="notice warn">저장소에 연결하지 못했어요. 인터넷을 확인하고 새로고침해 주세요.</p>';
-    if (S.dbState === "slow") return '<p class="notice">데이터에 아직 연결되지 않았어요. 연결되면 바로 채워져요.</p>';
+    /* 10초 넘게 못 받음 — 받침(shim)이 계속 다시 잇고 있다. 기다리라고만 하지 않고 바로 다시 잇는 단추와 다른 앱으로 가는 길을 같이 (2026-12-27 아이폰 정정) */
+    if (S.dbState === "slow") return '<p class="notice" role="status">데이터 연결이 늦어요 — 계속 다시 이어 보고 있어요. 이어지면 바로 채워져요. <button type="button" class="btn" data-act="dbretry">↻ 다시 연결</button></p>';
     if (S.writeError) return '<p class="notice warn">' + (S.readOnly ? "이 계정으로는 체크를 저장할 수 없어요. 보기만 할 수 있어요." : "방금 체크를 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.") + "</p>";
     if (S.draftMsg) return '<p class="notice small" role="status">' + esc(S.draftMsg) + "</p>";
     return "";
@@ -3610,6 +3611,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (!act && t.classList.contains("tab")) act = "tab";
     if (/^t3/.test(act) && t3Act(act, t, ev)) return;
     if (act === "tab") { var nh = "#" + t.getAttribute("data-tab"); if (location.hash !== nh) location.hash = nh; else window.scrollTo(0, 0); return; }   /* 탭도 주소 한 칸 — 뒤로 · 앞으로로 오간다 */
+    if (act === "dbretry") {   /* 받침 reconnect 는 늦어도 15초 안에 풀린다 — 그때 단추를 다시 켠다(영영 「다시 연결하는 중…」으로 멈추지 않게) */
+      t.disabled = true; t.textContent = "다시 연결하는 중…";
+      var rp = window.BRAINY && window.BRAINY.reconnect ? window.BRAINY.reconnect() : null;
+      Promise.resolve(rp).then(null, function () {}).then(function () { if (t.isConnected) { t.disabled = false; t.textContent = "↻ 다시 연결"; } });
+      return;
+    }
     if (rtAct(act, t, ev)) return;
     if (brdAct(act, t)) return;   /* 🗣 큰바위 직접 훈련 기본 줄 (home-brday.js) */
     if (cfAct(act, t, ev)) return;

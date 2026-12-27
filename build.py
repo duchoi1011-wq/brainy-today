@@ -123,6 +123,8 @@ html,body{{max-width:100%;overflow-x:clip}}
 #gate button{{font:inherit;font-weight:600;cursor:pointer;margin-top:8px;padding:11px 14px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg)}}
 #gate button[type=submit]{{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-acc-ink)}}
 #gate .gerr{{color:var(--g-warn);font-size:13px;min-height:18px}}
+#gate .gquick{{display:grid;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid var(--g-line)}}#gate .gquick .gsub{{margin:0;font-size:13px}}
+#gate .gq{{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font-weight:600;text-decoration:none;box-sizing:border-box}}
 /* 새로고침 버튼 (세 앱 공통, shim.js) — 오른쪽 위 작은 알약: 실시간 점 · ↻ · 마지막 동기화/반영 상태 */
 #bsync{{position:fixed;z-index:11;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:inline-flex;align-items:center;gap:6px;max-width:min(62vw,240px);height:32px;padding:0 11px 0 9px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-mut);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}}
 #bsync:hover{{color:var(--g-fg)}}#bsync:focus-visible{{outline:2px solid var(--g-acc);outline-offset:2px}}

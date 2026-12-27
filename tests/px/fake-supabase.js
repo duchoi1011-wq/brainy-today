@@ -62,9 +62,19 @@
   Q.prototype.upsert = function (row) { this.op = "upsert"; this.row = row; return this; };
   Q.prototype.delete = function () { this.op = "delete"; return this; };
   Q.prototype.update = function (d) { this.op = "update"; this.patch = d; return this; };
-  Q.prototype.then = function (res, rej) { var me = this; return new Promise(function (r) { setTimeout(r, lat(me)); }).then(function () { return me.exec(); }).then(res, rej); };
+  /* "__latq" = {"owners": ms, "all": ms} — 주인 확인 · 통째로 읽기(path 없는 docs 읽기)만 늦추기. "__snapStart" 가 있으면 보낼 때의 서버 값을 늦게 돌려준다(실서버처럼 — 늦은 응답은 옛 값) */
+  function latq(q) { var o = {}; try { o = JSON.parse(localStorage.getItem("__latq") || "{}"); } catch (e) {} if (q.t === "owners") return o.owners; if (q.t === "docs" && q.op === "select" && q.rng && !q.f.length) return o.all; }
+  Q.prototype.then = function (res, rej) {
+    var me = this, ms = latq(me); if (ms == null) ms = lat(me);
+    if (localStorage.getItem("__snapStart")) { var out; try { out = me.exec(); } catch (e) { out = Promise.reject(e); } return new Promise(function (r) { setTimeout(r, ms); }).then(function () { return out; }).then(res, rej); }
+    return new Promise(function (r) { setTimeout(r, ms); }).then(function () { return me.exec(); }).then(res, rej);
+  };
   Q.prototype.exec = function () {
-    if (this.t === "owners") return { data: { user_id: "u1" }, error: null };
+    if (this.t === "owners") {   /* "__owners" = 주인 계정 id 목록(기본 ["u1"]) — 아니면 빈 결과(주인 아님) */
+      if (localStorage.getItem("__ownersDown")) return { data: null, error: { message: "fake network down" } };
+      var who = ((this.f.filter(function (x) { return x[0] === "user_id"; })[0]) || [])[1], ow = ["u1"]; try { ow = JSON.parse(localStorage.getItem("__owners") || '["u1"]'); } catch (e) {}
+      return { data: ow.indexOf(who) >= 0 ? { user_id: who } : null, error: null };
+    }
     DB = load();
     var f = this.f, w = this.w || [], match = function (p) { return f.every(function (x) { var v = field(p, x[0]); return v === undefined || v === String(x[1]); }) && w.every(function (fn) { return fn(p); }); };
     if (this.op === "select") {
@@ -115,23 +125,52 @@
         cb(p);
       });
       return ch; }, subscribe: function (cb) { if (cb) setTimeout(function () { cb("SUBSCRIBED"); }, 0); return ch; } };
+    ch.__n = arguments[0]; if (ch.__n === "brainy-docs") CH.made++;
     return ch;
   }
+  var CH = window.__fakeChan = { made: 0, removed: 0 };
   window.__fakeRemoteDelete = function (path) { DB = load(); delete DB[path]; save(DB); emit({ eventType: "DELETE", old: { path: path } }); };
   window.__fakeRemoteSet = function (path, data) { DB = load(); DB[path] = { data: data, updated_at: ts() }; save(DB); emit({ eventType: "UPDATE", new: { path: path, data: data, updated_at: DB[path].updated_at } }); };
   window.__fakeDocs = function () { return load(); };
   window.supabase = {
     createClient: function () {
-      var ses = { user: { id: "u1", email: "test@example.com" }, access_token: "t" };
+      var ses = { user: { id: localStorage.getItem("__authUser") || "u1", email: "test@example.com" }, access_token: "t" };
+      /* 로그인 받침 늦음 · 실패 흉내 (2026-12-27 — 아이폰 「연결 안 됨 · 0/0」) — localStorage "__auth" 로 고른다. 없으면 예전 그대로(바로 SIGNED_IN).
+         hang = 첫 알림이 안 옴(잠금 · 새로 받기 요청이 걸림) — window.__fakeAuthFire("INITIAL_SESSION", true|false) 로 나중에 보냄
+         null = 첫 알림이 세션 없이 옴(새로 받기가 망 오류로 실패 — 기록은 남음). "__net" 이 "down" 이 아니면 getSession 이 세션을 돌려주고 TOKEN_REFRESHED 를 보낸다
+         out  = 로그인 안 됨(기록도 없음). 기록은 실제처럼 sb-…-auth-token 열쇠에 둔다(시험이 넣음 — 가짜 값) */
+      var mode = localStorage.getItem("__auth") || "", cbs = [];
+      function fire(ev, s) { cbs.forEach(function (cb) { cb(ev, s); }); }
+      window.__fakeAuthFire = function (ev, withSes, who) { fire(ev, withSes ? (who ? { user: { id: who, email: "x@example.com" }, access_token: "t2" } : ses) : null); };
+      window.__fakeGetSessionCalls = 0;
+      window.__fakeSigninCalls = 0;
       return {
         auth: {
-          onAuthStateChange: function (cb) { setTimeout(function () { cb("SIGNED_IN", ses); }, 0); return { data: { subscription: { unsubscribe: function () {} } } }; },
-          getSession: function () { return Promise.resolve({ data: { session: ses } }); },
+          onAuthStateChange: function (cb) {
+            cbs.push(cb);
+            if (mode === "hang") {}
+            else if (mode === "null" || mode === "out") setTimeout(function () { cb("INITIAL_SESSION", null); }, 0);
+            else setTimeout(function () { cb("SIGNED_IN", ses); }, 0);
+            return { data: { subscription: { unsubscribe: function () {} } } };
+          },
+          /* "__getses" — 첫 알림과 따로 getSession 만 고른다: ok(세션 줌 · 알림 유실 흉내) · hang(영영 안 끝남) · down(망 오류) · slow:<ms>(늦게 세션) */
+          getSession: function () {
+            window.__fakeGetSessionCalls++;
+            var gs = localStorage.getItem("__getses") || "";
+            if (gs === "ok") return Promise.resolve({ data: { session: ses }, error: null });
+            if (gs === "hang") return new Promise(function () {});
+            if (gs === "down") return Promise.resolve({ data: { session: null }, error: { message: "fake network down", status: 0 } });
+            if (/^slow:\d+$/.test(gs)) return new Promise(function (r) { setTimeout(function () { r({ data: { session: ses }, error: null }); }, +gs.slice(5)); });
+            if (mode === "hang") return new Promise(function () {});
+            if (mode === "null") { if (localStorage.getItem("__net") === "down") return Promise.resolve({ data: { session: null }, error: { message: "fake network down", status: 0 } }); setTimeout(function () { fire("TOKEN_REFRESHED", ses); }, 0); return Promise.resolve({ data: { session: ses }, error: null }); }
+            if (mode === "out") return Promise.resolve({ data: { session: null }, error: null });
+            return Promise.resolve({ data: { session: ses } });
+          },
           getUser: function () { return Promise.resolve({ data: { user: ses.user } }); },
-          signOut: function () { return Promise.resolve({}); }, signInWithPassword: function () { return Promise.resolve({ data: { session: ses } }); }
+          signOut: function () { return Promise.resolve({}); }, signInWithPassword: function () { window.__fakeSigninCalls++; return Promise.resolve({ data: { session: ses } }); }
         },
         from: function (t) { return new Q(t); },
-        channel: channel, removeChannel: function () {},
+        channel: channel, removeChannel: function (c) { if (c && c.__n === "brainy-docs") CH.removed++; },
         storage: { from: function () { return { createSignedUrl: function () { return Promise.resolve({ data: null }); } }; } },
         functions: { invoke: function () { return Promise.reject(new Error("no functions in test")); } }
       };

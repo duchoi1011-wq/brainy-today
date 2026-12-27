@@ -81,6 +81,7 @@
     var items = dayItems().filter(function (x) { return !H[x.id] && x.state !== "later"; }), dn = items.filter(function (x) { return x.state === "done"; }).length;
     var doing = items.filter(function (x) { return x.state === "doing"; })[0];
     var n = { run: doing ? "하는 중" : items.length ? dn + "/" + items.length : "비었음", routine: rc.all ? rc.dn + "/" + rc.all : "", day: "말·글", pick: R.list.length ? R.list.length + "개" : "없음" };
+    if (!m) { if (!items.length) n.run = "…"; n.pick = "…"; }   /* 아직 못 받음 — 「비었음 · 없음」으로 보이지 않게 */
     return '<nav class="td-jump td-panes" id="today-panes" role="tablist" aria-label="오늘 실행 — 진행 · 루틴 · 기록 · 추천">' + TD_PANES.map(function (x) {
       var on = pane === x.id;
       return '<a class="tj" id="tdp-' + x.id + '" role="tab" href="' + x.hash + '" data-act="tdpane" data-p="' + x.id + '" aria-selected="' + on + '" aria-controls="today-pane" aria-label="' + esc(x.full + (n[x.id] ? " " + n[x.id] : "")) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + x.icon + '</span><span class="tj-l">' + x.label + '</span></span><span class="tj-n num" aria-hidden="true">' + esc(n[x.id] || "") + "</span></a>";
@@ -231,10 +232,13 @@
     var list = m ? todayList() : [], day = curDay(TODAY), items = day.items || {}, live = rtLive(), w = !!(S.db && !S.readOnly && S.checksLive) && live;   /* 기록 문서를 서버에서 읽기 전엔 기본 기록 · 내 루틴 체크 모두 꺼 둠(덮어쓰기 방지) */
     var rows = rtRows(list), c = rtTally(m), due = c.due, all = c.all, dn = c.dn;
     var p = all ? Math.round(dn / all * 100) : 0;
-    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted rt-sub">체크하면 바로 저장돼요 · 줄 위 ⏰ 글자로 시간 · 요일을 고쳐요</p></div><div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div></div>";
+    /* 아직 못 받았으면(m 없음) 「0/0」 대신 「…」 — 0개로 끝난 것처럼 보이지 않게 (2026-12-27 아이폰 정정) */
+    var ring = m ? '<div class="ring" style="--p:' + p + '" role="img" aria-label="오늘 루틴 ' + all + "개 중 " + dn + '개 끝냄"><span>' + dn + "/" + all + "</span></div>" : '<div class="ring" style="--p:0" role="img" aria-label="오늘 루틴 불러오는 중"><span>…</span></div>';
+    var h = '<section class="section rt" id="today-checks" aria-labelledby="rt-h"><div class="progress-row"><div><h2 id="rt-h">🔁 오늘 루틴</h2><p class="small muted rt-sub">체크하면 바로 저장돼요 · 줄 위 ⏰ 글자로 시간 · 요일을 고쳐요</p></div>' + ring + "</div>";
     if (!live) h += '<p class="notice warn" role="alert">날짜가 바뀌었어요 — 이 화면은 ' + esc(md(TODAY)) + ' 기준이라 체크를 막았어요. <button type="button" class="btn" data-act="rtreload">오늘로 새로고침</button></p>';
     if (live && S.db && !S.readOnly && !S.checksLive) h += '<p class="small muted" role="status">오늘 체크 기록을 서버에서 읽는 중이에요 — 읽은 뒤에 체크가 켜져요.</p>';
-    if (!m) return h + '<p class="small muted" role="status">기본 기록 칸을 불러오는 중이에요…</p></section>';
+    /* 못 받은 동안에도 운동 · 큰바위 훈련은 그 앱에서 바로 시작할 수 있게 — 체크 · 쓰기는 받은 뒤에만(덮어쓰기 방지) */
+    if (!m) return h + '<p class="small muted" role="status">기본 기록 칸을 불러오는 중이에요… 그동안 바로 시작할 수 있어요.</p><div class="row rt-mb rt-go"><a class="btn" href="../pose/#go">🏋️ 운동 세기 →</a><a class="btn" href="../bigrock/#a/d10">🗣 큰바위 하루 10개 →</a></div></section>';
     /* 루틴 목록을 못 읽었으면 기록 칸을 예전처럼 다 보여 준다(체크 · 쓰기는 그대로 되게) */
     if (!S.rtReady) return h + '<p class="small muted" role="status">' + (S.rtErr ? "루틴 목록을 읽지 못했어요 — 인터넷을 확인하고 새로고침해 주세요. 그동안 기록 칸은 아래에서 그대로 써요." : "루틴 목록을 서버에서 읽는 중이에요… 그동안 기록 칸은 아래에서 그대로 써요.") + "</p><div class='checks'>" + checkRows(list, day, w, true) + "</div></section>";
     h += rtDueHtml(due, rows, day, w) + brdRow();   /* 🗣 큰바위 직접 훈련 하루 10개 — 기본 줄(home-brday.js) */

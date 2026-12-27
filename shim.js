@@ -15,7 +15,38 @@
   function inList(a) { return "(" + a.map(function (x) { return '"' + x + '"'; }).join(",") + ")"; }
   var CACHE_KEY = "brainy-docs-v1" + (APP.key === "home" ? "" : ":" + APP.key);
   var OLD_APP = "https://claude.ai/artifact/KNwrPxJ79E83vgSTL3447n";
-  var sb = window.supabase && window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  /* 🔐 로그인 받침이 멈추지 않게 (2026-12-27 동욱 아이폰 「데이터에 아직 연결되지 않았어요 · 0/0」 — 로그인 화면도 새로고침 단추도 없이 멈춤).
+     supabase-js 2.45 는 첫 로그인 알림(INITIAL_SESSION)을 ① 인증 잠금(navigator.locks — 같은 주소의 다른 탭 · 멈춘 아이폰 탭이 쥐고 있으면 끝없이 기다림)과
+     ② 토큰 새로 받기 요청(끝 시간 없음 — LTE · 망 전환 때 응답이 안 오면 끝없이 기다림)이 끝난 뒤에야 보낸다. 둘 다 끝없이 기다리지 않게:
+     잠금은 5초 기다린 뒤 빼앗아 진행(supabase-js 최신판과 같은 복구) · 0 은 「바로 안 되면 다음 차례로」 그대로, 인증 요청(/auth/v1/)만 12초에 끊는다
+     (끊기면 라이브러리가 「다시 해 볼 수 있는 실패」로 보고 세션을 지우지 않는다). 데이터 · 함수 요청은 그대로. 저장 열쇠 이름은 라이브러리 기본값 그대로 적어 둔다 */
+  var SB_STORE = "sb-fwmkpwisgkvontzpasym-auth-token", LOCK_WAIT = 5000, AUTH_FETCH_MS = 12000;
+  function authLock(name, wait, fn) {
+    var L = window.navigator && navigator.locks;
+    if (!L || typeof L.request !== "function" || typeof AbortController === "undefined") return Promise.resolve().then(fn);
+    var run = null;
+    function go() { if (!run) run = Promise.resolve().then(fn); return run; }   // fn 은 한 번만 — 잡은 뒤 다른 탭이 빼앗아 가도 하던 일 결과를 그대로 돌려준다
+    if (wait === 0) return L.request(name, { mode: "exclusive", ifAvailable: true }, function (lock) {
+      if (!lock) { var e0 = new Error("인증 잠금이 바빠요"); e0.isAcquireTimeout = true; throw e0; }
+      return go();
+    }).catch(function (e) { if (run) return run; throw e; });
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, wait > 0 ? wait : LOCK_WAIT);
+    return L.request(name, { mode: "exclusive", signal: ac.signal }, function () { clearTimeout(t); return go(); }).catch(function (e) {
+      clearTimeout(t);
+      if (run) return run;
+      if (!(e && e.name === "AbortError" && ac.signal.aborted)) throw e;
+      return L.request(name, { mode: "exclusive", steal: true }, go).catch(function (e2) { if (run) return run; throw e2; });   /* 멈춘 탭이 쥔 잠금 — 빼앗아 한 번만 진행 */
+    });
+  }
+  function authFetch(url, opt) {
+    if (String(url).indexOf("/auth/v1/") < 0 || (opt && opt.signal) || typeof AbortController === "undefined") return fetch(url, opt);
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, AUTH_FETCH_MS);
+    return fetch(url, Object.assign({}, opt, { signal: ac.signal })).then(function (r) { return r; }, function (e) { clearTimeout(t); throw e; });
+  }
+  var sb = window.supabase && window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: SB_STORE, lock: authLock }, global: { fetch: authFetch } });
+  /* 이 기기에 로그인 기록(새로 받기 열쇠)이 남아 있나 — 화면을 지울지(진짜 로그아웃) 다시 이을지(연결 실패)만 가른다. 열쇠 값은 읽어 쓰지 않는다.
+     이것만으로는 「로그인됨」이 아니다 — 개인 사본을 보이거나 쓰기를 여는 건 라이브러리가 준 세션(start)뿐 (2026-12-27 Codex 검수: 기록만 보고 사본을 보이던 peek 를 없앰) */
+  function storedUser() { try { var s = JSON.parse(localStorage.getItem(SB_STORE) || "null"); return s && s.refresh_token && s.user && s.user.id ? String(s.user.id) : null; } catch (e) { return null; } }
 
   /* ---------- 문서 저장소 ---------- */
   var docs = {};            // path -> data
@@ -75,6 +106,13 @@
       tx.oncomplete = function () { res(r && r.result); }; tx.onerror = tx.onabort = function () { rej(tx.error); };
     }); });
   }
+  /* 사본은 { v: 2, uid, docs } — 어느 계정 몫인지 붙여 둔다. 계정 확인(start) 전엔 열지 않고, 다른 계정 몫이면 보이지 않는다.
+     계정 표시가 없는 옛 사본은 누구 것인지 몰라 열지 않는다. 첫 연결 성공 뒤 새 사본으로 교체한다 */
+  function cacheOf(c) {
+    if (!c || typeof c !== "object") return null;
+    if (c.v === 2) return c.docs && typeof c.docs === "object" && Object.keys(c.docs).length ? { uid: String(c.uid || ""), docs: c.docs } : null;
+    return null;
+  }
   function cacheGet() {
     return idbDo("readonly", function (st) { return st.get(CACHE_KEY); }).then(function (v) {
       if (v) return v;
@@ -94,18 +132,31 @@
     idbDo("readwrite", function (st) { return st.delete(CACHE_KEY); }).catch(function () {});
   }
   var saveT;
+  /* 사본 저장 — 그 계정으로 서버에서 다 받은 뒤(live)에만, 그 계정 표시를 붙여. 1.5초 사이 계정이 바뀌거나 로그아웃하면 쓰지 않는다 */
   function saveCache() {
     clearTimeout(saveT);
-    saveT = setTimeout(function () { cachePut(clone(docs)); }, 1500);
+    var who = uid, ep = acct;
+    if (!who) return;
+    saveT = setTimeout(function () { if (ep !== acct || uid !== who || !state.live) return; cachePut({ v: 2, uid: who, docs: clone(docs) }); }, 1500);
   }
   function err(code, msg) { var e = new Error(msg || code); e.code = code; return e; }
+  /* 쓰기 막기 — 계정 확인 전(uid 없음)엔 아무것도, 지난 화면(서버에서 아직 다 못 받음)에선 따라 보는 문서(서버에서 먼저 읽음) 말고는 쓰지 않는다.
+     「지난 화면」은 보기만이라 — 낡은 사본으로 만든 통째 값이 서버의 새 값을 덮지 않게. 막으면 화면 사본도 그대로 둔다 */
+  function blocked(path) {
+    if (!uid) return err("unavailable", "로그인을 확인하기 전이라 저장하지 않았어요 — 연결되면 다시 해 주세요");
+    if (!state.live && !follows[path]) return err("unavailable", "지난 화면이라 저장하지 않았어요 — 연결되면 다시 해 주세요");
+    return null;
+  }
+  function settle(path, ep) { if (ep === acct && pending[path] > 0) pending[path]--; }
   function write(path, data) {
+    var no = blocked(path); if (no) return Promise.reject(no);
+    var ep = acct;
     pending[path] = (pending[path] || 0) + 1;
     docs[path] = clone(data); notify(path); saveCache();
     return sb.from("docs").upsert({ path: path, coll: collOf(path), id: idOf(path), data: data }).then(function (r) {
-      pending[path]--;
+      settle(path, ep);
       if (r.error) throw err(/row-level security|permission|JWT/i.test(r.error.message) ? "permission_denied" : "unavailable", r.error.message);
-    }, function (e) { pending[path]--; throw err("unavailable", e && e.message); });
+    }, function (e) { settle(path, ep); throw err("unavailable", e && e.message); });
   }
   function ref(path) {
     return {
@@ -114,9 +165,10 @@
       set: function (data) { return write(path, data); },
       update: function (patch) { var cur = clone(docs[path]) || {}; Object.keys(patch).forEach(function (k) { cur[k] = patch[k]; }); return write(path, cur); },
       delete: function () {
+        var no = blocked(path), ep = acct; if (no) return Promise.reject(no);
         pending[path] = (pending[path] || 0) + 1;
         delete docs[path]; notify(path); saveCache();
-        return sb.from("docs").delete().eq("path", path).then(function (r) { pending[path]--; if (r.error) throw err("unavailable", r.error.message); }, function (e) { pending[path]--; throw err("unavailable", e && e.message); });
+        return sb.from("docs").delete().eq("path", path).then(function (r) { settle(path, ep); if (r.error) throw err("unavailable", r.error.message); }, function (e) { settle(path, ep); throw err("unavailable", e && e.message); });
       },
       onSnapshot: function (cb) { return listen({ kind: "doc", path: path, cb: cb }); }
     };
@@ -132,6 +184,7 @@
   }
   // send: 이 화면에 남기지 않고 보내기만 한다 — 사진처럼 큰 문서(암기 사진 vo.cap · 2026-11-28)가 이 기기 저장 공간을 채우지 않게
   function send(path, data) {
+    if (!uid) return Promise.reject(err("unavailable", "로그인을 확인하기 전이라 보내지 않았어요"));
     return sb.from("docs").upsert({ path: path, coll: collOf(path), id: idOf(path), data: data }).then(function (r) {
       if (r.error) throw err(/row-level security|permission|JWT/i.test(r.error.message) ? "permission_denied" : "unavailable", r.error.message);
     }, function (e) { throw err("unavailable", e && e.message); });
@@ -147,12 +200,13 @@
     }, function (e) { throw err("unavailable", e && e.message); });
   }
   function putAt(path, data, at) {
-    var c = collOf(path), q = at ? sb.from("docs").update({ data: data }).eq("path", path).eq("updated_at", at)
+    if (!uid) return Promise.reject(err("unavailable", "로그인을 확인하기 전이라 저장하지 않았어요"));
+    var ep = acct, c = collOf(path), q = at ? sb.from("docs").update({ data: data }).eq("path", path).eq("updated_at", at)
       : sb.from("docs").insert({ path: path, coll: c, id: idOf(path), data: data });
     return q.select("updated_at").then(function (r) {
       if (r.error) throw err(r.error.code === "23505" ? "conflict" : /row-level security|permission|JWT/i.test(r.error.message) ? "permission_denied" : "unavailable", r.error.message);
       if (!r.data || !r.data.length) throw err("conflict", "다른 곳에서 먼저 바뀜");
-      if (mine(c) && keep(c, data)) { docs[path] = clone(data); notify(path); saveCache(); }
+      if (ep === acct && mine(c) && keep(c, data)) { docs[path] = clone(data); notify(path); saveCache(); }   /* 그사이 로그아웃 · 계정 바뀜이면 화면에 넣지 않는다 */
       return r.data[0].updated_at;
     }, function (e) { throw err("unavailable", e && e.message); });
   }
@@ -165,14 +219,14 @@
   var follows = {};   // path -> 따라 보는 수
   function follow(path, cb, er) {
     if (mine(collOf(path))) return listen({ kind: "doc", path: path, cb: cb });
-    var on = true, un = null, chan = null;
+    var on = true, un = null, chan = null, ep = acct;   /* ep — 이 계정으로 연 따라 보기. 로그아웃 · 계정 바뀜 뒤 늦게 온 읽기는 버린다 */
     var later = null;   /* 내가 쓰는 중에 온 알림 — 메아리일 수도, 다른 기기 말일 수도 있다. 앱 묶음은 바뀐 것만 받기가 뒤에 맞추지만 여기는 없으니, 쓰기가 끝난 뒤 한 번 더 읽는다 */
-    function take(data) { if (!on) return; if (pending[path] > 0) { clearTimeout(later); later = setTimeout(function () { reread().catch(function () {}); }, 1500); return; } if (JSON.stringify(docs[path]) === JSON.stringify(data == null ? undefined : data)) return; if (data == null) delete docs[path]; else docs[path] = data; notify(path); }
+    function take(data) { if (!on || ep !== acct) return; if (pending[path] > 0) { clearTimeout(later); later = setTimeout(function () { reread().catch(function () {}); }, 1500); return; } if (JSON.stringify(docs[path]) === JSON.stringify(data == null ? undefined : data)) return; if (data == null) delete docs[path]; else docs[path] = data; notify(path); }
     function reread() { return readAt(path).then(function (r) { take(r.data); }); }
     function vis() { if (document.visibilityState === "visible") reread().catch(function () {}); }
     follows[path] = (follows[path] || 0) + 1;
     readAt(path).then(function (r) {
-      if (!on) return;
+      if (!on || ep !== acct) return;
       if (!(pending[path] > 0)) { if (r.data == null) delete docs[path]; else docs[path] = r.data; }
       un = listen({ kind: "doc", path: path, cb: cb });
       if (!state.live && !state.cached) fire({ kind: "doc", path: path, cb: cb }, false);   /* 앱 자료가 아직 안 왔어도 이 문서는 서버에서 읽었다 */
@@ -213,18 +267,28 @@
       return (r.data || []).length < PAGE ? { data: acc } : pageAll(make, from + PAGE, acc);
     });
   }
-  function loadAll() {
-    return pageAll(function () { return scoped(sb.from("docs").select("path,data,updated_at")); }, 0, []).then(function (r) {
+  /* ok — 부른 쪽의 「아직 이 결과를 써도 되나」(boot: 같은 계정 · 아직 안 이어짐). 받는 사이 로그아웃 · 계정 바뀜 · 다른 시도가 먼저 이어졌으면
+     docs · live · 사본을 하나도 바꾸지 않고 false (2026-12-27 Codex 검수: 늦은 옛 읽기가 바꾼 뒤에야 mine() 을 봐서 소용없던 것) */
+  function loadAll(ok, signal) {
+    var ep = acct, who = uid;
+    return pageAll(function () {
+      var q = scoped(sb.from("docs").select("path,data,updated_at"));
+      return signal && q.abortSignal ? q.abortSignal(signal) : q;
+    }, 0, []).then(function (r) {
+      if (!who || ep !== acct || uid !== who || (ok && !ok())) return false;
       var next = {};
       (r.data || []).forEach(function (x) { next[x.path] = x.data; bump(x.updated_at); });
       Object.keys(pending).forEach(function (p) { if (pending[p] > 0 && docs[p] !== undefined) next[p] = docs[p]; });
       Object.keys(follows).forEach(function (p) { if (docs[p] !== undefined) next[p] = docs[p]; });   /* 따라 보는 문서(watch)는 이 앱 묶음 밖이라 통째로 받기에 없다 — 빈 것으로 바꾸면 열린 대화가 지워져 보이고 다음 저장이 덮는다 */
-      docs = next; state.live = true; lastFull = Date.now(); saveCache(); notifyAll(false);
+      docs = next; state.live = true; state.cached = false; state.offline = false; lastFull = Date.now(); saveCache(); notifyAll(false);
+      return true;
     });
   }
   function loadDelta() {
     if (!lastAt || Date.now() - lastFull > FULL_EVERY) return loadAll();
+    var ep = acct;
     return pageAll(function () { return scoped(sb.from("docs").select("path,data,updated_at").gt("updated_at", lastAt)); }, 0, []).then(function (r) {
+      if (ep !== acct || !state.live) return;
       var changed = [];
       (r.data || []).forEach(function (x) {
         bump(x.updated_at);
@@ -251,7 +315,8 @@
       if (pending[path] > 0) return;             // 내가 방금 쓴 것의 메아리 — 화면 값이 더 새롭다
       if (p.eventType === "DELETE") { if (docs[path] === undefined) return; delete docs[path]; }
       else if (p.new.data === undefined || (p.errors && p.errors.length)) {   // 문서가 커서 실시간 알림에 본문이 빠짐 — 따로 읽는다
-        sb.from("docs").select("data").eq("path", path).maybeSingle().then(function (r) { if (r.data && !(pending[path] > 0) && keep(collOf(path), r.data.data)) { docs[path] = r.data.data; saveCache(); notify(path); } });
+        var ep = acct;
+        sb.from("docs").select("data").eq("path", path).maybeSingle().then(function (r) { if (ep === acct && r.data && !(pending[path] > 0) && keep(collOf(path), r.data.data)) { docs[path] = r.data.data; saveCache(); notify(path); } });
         return;
       }
       else { bump(p.new.updated_at); if (JSON.stringify(docs[path]) === JSON.stringify(p.new.data)) return; docs[path] = p.new.data; }
@@ -464,12 +529,26 @@
   };
 
   /* ---------- 로그인 화면 ---------- */
-  var gate;
-  function showGate(mode, msg) {
+  var gate, gateMode = "";
+  /* 기다리는 동안 개인 자료 없이 바로 여는 길 — 홈은 운동 세기 · 큰바위 하루 10개 (2026-12-27: 가림막이 홈 안 바로 가기 단추를 덮던 것).
+     앱마다 BRAINY_APP.quick = [{href, label}] 로 바꿀 수 있다. 주소 · 이름은 고정 글이라 이스케이프만 */
+  var QUICK = APP.quick || (APP.key === "home" ? [{ href: "../pose/#go", label: "🏋️ 운동 세기" }, { href: "../bigrock/#a/d10", label: "🗣 큰바위 하루 10개" }] : []);
+  function hq(x) { return String(x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function quickHtml() {
+    if (!QUICK.length) return "";
+    return '<div class="gquick" role="group" aria-label="기다리는 동안 바로 열기"><p class="gsub">기다리는 동안 개인 기록 없이 바로 열 수 있어요</p>' +
+      QUICK.map(function (q) { return '<a class="gq" href="' + hq(q.href) + '">' + hq(q.label) + " →</a>"; }).join("") + "</div>";
+  }
+  /* retry = 참이면 「다시 연결」 단추(누르면 reconnect) — 새로고침하라는 말만 남기고 끝내지 않는다.
+     누르면 끝날 때(이어짐 · 실패 · 응답 없음)까지만 꺼 두고 다시 켠다 — 영영 「다시 연결하는 중…」으로 멈추지 않게 */
+  function showGate(mode, msg, retry) {
+    if (!document.body) { document.addEventListener("DOMContentLoaded", function () { showGate(mode, msg, retry); }); return; }
     if (!gate) { gate = document.createElement("div"); gate.id = "gate"; document.body.appendChild(gate); }
-    gate.hidden = false;
+    if (mode === "login" && gateMode === "login" && !gate.hidden && !msg) return;   // 이미 로그인 칸 — 다시 그리면 쓰던 이메일 · 비밀번호가 지워진다
+    gate.hidden = false; gateMode = mode;
     var h = '<div class="gbox"><img src="' + APP.icon + '" alt="" width="56" height="56"><h1>' + APP.name + '</h1>';
-    if (mode === "wait") h += '<p class="gsub">' + (msg || "불러오는 중…") + "</p>";
+    if (mode === "wait") h += '<p class="gsub" role="status">' + (msg || "불러오는 중…") + "</p>" + (retry ? '<button class="btn" id="g-retry" type="button">↻ 다시 연결</button>' : "") +
+      (retry && conn.stuck ? '<button class="btn" id="g-reload" type="button">쪽 새로 열기</button>' : "") + quickHtml();
     else if (mode === "owner") h += '<p class="gsub">이 계정은 주인으로 등록되지 않았어요.</p><button class="btn" id="g-out">로그아웃</button>';
     // 진짜 <form> 으로 내야 브라우저·아이폰 키체인이 비밀번호를 저장하고 다음에 알아서 채워 준다
     else h += '<p class="gsub">' + (APP.sub || "볼트와 바로 이어지는 내 하루") + '</p><form id="g-form" method="post" action="#" autocomplete="on" style="display:grid;gap:10px">' +
@@ -479,6 +558,12 @@
       '<p class="gsub" style="font-size:12px;margin:0">한 번 로그인하면 이 기기에서는 계속 로그인돼 있어요.</p>';
     gate.innerHTML = h + "</div>";
     var out = document.getElementById("g-out"); if (out) out.onclick = function () { sb.auth.signOut(); };
+    var rb = document.getElementById("g-retry"); if (rb) rb.onclick = function () {
+      rb.disabled = true; rb.textContent = "다시 연결하는 중…";
+      reconnect(true).then(function () { if (rb.isConnected && !state.live) { rb.disabled = false; rb.textContent = "↻ 다시 연결"; } });
+    };
+    /* 로그인 확인 자체가 응답이 없을 때만 — 직접 눌러야 쪽을 다시 연다(녹음 · 받아쓰기 중엔 안 함) */
+    var rl = document.getElementById("g-reload"); if (rl) rl.onclick = function () { if (!dictBusyNow()) location.reload(); };
     var form = document.getElementById("g-form"), go = document.getElementById("g-go");
     if (form) {
       form.addEventListener("submit", function (e) {
@@ -486,11 +571,16 @@
         var em = document.getElementById("g-em").value.trim(), pw = document.getElementById("g-pw").value, er = document.getElementById("g-err");
         if (!em || !pw) { er.textContent = "이메일과 비밀번호를 넣어 주세요."; return; }
         go.disabled = true; er.textContent = "";
-        sb.auth.signInWithPassword({ email: em, password: pw }).then(function (r) { go.disabled = false; if (r.error) er.textContent = "로그인 실패 — 이메일이나 비밀번호를 확인해 주세요."; });
+        /* 응답이 안 오면 단추가 영영 꺼진 채로 남던 것 — 20초면 다시 누를 수 있게(보낸 요청은 그대로 · 늦게 성공하면 알아서 들어간다) */
+        var slow = setTimeout(function () { go.disabled = false; er.textContent = "로그인 응답이 늦어요 — 인터넷을 확인하고 다시 눌러 주세요."; }, 20000);
+        sb.auth.signInWithPassword({ email: em, password: pw }).then(function (r) {
+          clearTimeout(slow); go.disabled = false;
+          if (r.error) er.textContent = r.error.status === 400 ? "로그인 실패 — 이메일이나 비밀번호를 확인해 주세요." : "로그인하지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요.";
+        }, function () { clearTimeout(slow); go.disabled = false; er.textContent = "로그인하지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요."; });
       });
     }
   }
-  function hideGate() { if (gate) gate.hidden = true; }
+  function hideGate() { if (gate) gate.hidden = true; gateMode = ""; }
   function setDot(s) { var d = document.getElementById("rtdot"); if (d) { d.className = s; d.title = s === "on" ? "실시간 연결됨" : s === "off" ? "연결이 끊겼어요 — 다시 잇는 중" : "연결 중"; } }
 
 
@@ -627,7 +717,8 @@
     if (was && was !== d.status && (d.status === "끝" || d.status === "멈춤")) bsSay((d.status === "끝" ? "반영 끝 — " : "반영 멈춤 — ") + String(d.result || "").split("\n")[0].slice(0, 90), 10000);
   }
   function bsPress() {
-    if (bs.busy || !sb || !uid) return;
+    if (bs.busy || !sb) return;
+    if (!uid || !state.live) { bsSay("다시 연결하는 중이에요… 이어지면 바로 최신으로 바뀌어요", 6000); reconnect(true); return; }   // 지난 화면만 보이는 동안 — 반영 요청 대신 연결부터 (2026-12-27)
     bs.busy = true; bs.err = ""; bsPaint();
     var a = (state.live ? loadAll() : Promise.resolve()).then(function () { return true; }, function () { return false; });
     var b = bsRead().then(function () {
@@ -652,7 +743,7 @@
   setInterval(function () { if (bs.el && !bs.el.hidden) { if ((bs.read && !macOn()) || !bs.saverRead) bsRead(); else { bsPaint(); saverTell(); } } }, 30000);   // 절약 스위치를 못 읽었으면 30초마다 다시 (2026-12-14 Codex 검수 3)
 
   /* ---------- 시작 ---------- */
-  var uid;
+  var uid = null, acct = 0, seenUid = null;   // acct · seenUid — 아래 start 설명
   /* 🎙 녹음 받아쓰기 준비 상태 — 로그인한 주인만, 계정마다 한 번 action=status(외부 AI 호출 · 과금 없음)로 서버 키가 있는지만 본다.
      dictation.js 는 ready 일 때만 단추를 켠다. 키를 등록한 뒤엔 새로고침하면 다시 본다(자동 되풀이 없음). 계정이 바뀌면 알려서 하던 것을 버리게 */
   var dictSt = { st: "login" }, dictFor = null;
@@ -672,28 +763,181 @@
       dictTell();
     }, function () { if (uid === id && dictFor === id) { dictSt = { st: "error", user: id }; dictTell(); } });
   }
+  /* 계정 확인 → 그 계정 몫 사본 → 주인 확인 · 통째로 읽기 · 실시간 구독 (2026-12-27 Codex 검수로 다시 짬).
+     · 계정 확인은 라이브러리 세션(onAuthStateChange · getSession)만 — 로그인 기록(storedUser)은 「로그아웃인가 연결 실패인가」만 가른다
+     · acct = 계정 차례. 로그인 · 로그아웃 · 계정 바뀜마다 하나씩 늘고, 그 전 차례로 시작한 읽기 · 쓰기 결과는 화면 · 사본에 넣지 않는다
+     · seenUid = 이 쪽에서 확인한 계정. 다른 계정이 들어오면 앞 계정 화면 · 앱 안 상태가 남지 않게 쪽을 새로 연다 */
   function start(ses) {
-    var id = ses ? ses.user.id : null;
-    if (id === uid) return; uid = id; bs.saver = null; bs.saverRead = false; saverTell();   // 다른 계정의 절약 값을 쓰지 않게
-    dictFor = null; dictSt = { st: id ? "checking" : "login", user: id || "" }; dictTell();   // 다른 계정의 받아쓰기 상태 · 원문을 쓰지 않게
-    if (!ses) {
-      state.live = false; docs = {}; cacheDrop();
-      if (chan) { sb.removeChannel(chan); chan = null; }
-      bsShow(false); showGate("login"); return;
-    }
-    // 지난번 화면을 먼저 보여 주고(바로 뜸) 최신은 뒤에서 받아 바꾼다
-    cacheGet().then(function (c) {
-      if (uid !== id || state.live) return;                       // 그새 최신이 먼저 왔거나 로그아웃
-      if (c && typeof c === "object" && Object.keys(c).length) { docs = c; state.cached = true; notifyAll(true); hideGate(); bsShow(true); bsPaint(); }
-      else showGate("wait");
+    var id = ses && ses.user && ses.user.id ? String(ses.user.id) : null;
+    if (!id) { signedOut(); return; }
+    conn.authAt = conn.authAt || Date.now();
+    if (id === uid) return;
+    if (seenUid && seenUid !== id) { switchAccount(); return; }
+    seenUid = id; acct++; uid = id; authGen++;
+    bs.saver = null; bs.saverRead = false; saverTell();                // 다른 계정의 절약 값을 쓰지 않게
+    dictFor = null; dictSt = { st: "checking", user: id }; dictTell();   // 다른 계정의 받아쓰기 상태 · 원문을 쓰지 않게
+    state.live = false; state.cached = false; state.offline = false; pending = {};
+    clearTimeout(conn.timer); conn.slow = false; conn.tries = 0; conn.stuck = false; conn.authMsg = "";
+    if (chan) { sb.removeChannel(chan); chan = null; }               // 실시간 구독은 하나만
+    // 이 계정 몫 사본이면 먼저 보여 주고(바로 뜸) 최신은 뒤에서 받아 바꾼다. 계정 표시가 없는 옛 사본은 건너뛴다
+    var ep = acct;
+    cacheGet().then(function (raw) {
+      if (ep !== acct || state.live) return;                       // 그새 최신이 먼저 왔거나 로그아웃 · 계정 바뀜
+      var c = cacheOf(raw);
+      if (c && c.uid === id) showCached(c.docs);
+      else if (!conn.slow) showGate("wait");
     });
-    sb.from("owners").select("user_id").eq("user_id", id).maybeSingle().then(function (o) {
+    boot(id);
+  }
+  function showCached(d) {
+    docs = d; state.cached = true; notifyAll(true); hideGate(); bsShow(true);
+    if (conn.slow) paintSlow(); else bsPaint();
+  }
+  function resetConn() {
+    clearTimeout(saveT); clearTimeout(conn.timer); clearTimeout(conn.slowT);
+    conn.slow = false; conn.tries = 0; conn.bootAt = 0; conn.boots = 0; conn.bootP = null; conn.stuck = false; conn.authMsg = "";
+    if (chan) { sb.removeChannel(chan); chan = null; }
+  }
+  /* 진짜 로그아웃(로그인 기록도 없음 · SIGNED_OUT) — 이 계정 화면 · 사본을 지우고 로그인 칸. 늦게 오는 앞 계정 결과는 acct 로 버린다 */
+  function signedOut() {
+    acct++; authGen++; uid = null;
+    resetConn();
+    state.live = false; state.cached = false; state.offline = false; pending = {};
+    bs.saver = null; bs.saverRead = false; saverTell();
+    dictFor = null; dictSt = { st: "login", user: "" }; dictTell();
+    docs = {}; cacheDrop();
+    bsShow(false); showGate("login");
+  }
+  /* 이 쪽에서 확인한 계정과 다른 계정 — 앞 계정 자료를 비우고 가린 뒤 쪽을 새로 연다(앱마다 들고 있는 앞 계정 화면 · 입력이 새 계정에 쓰이지 않게).
+     사본은 앞 계정 표시라 새 계정에는 안 보인다 */
+  function switchAccount() {
+    acct++; authGen++; uid = null;
+    resetConn();
+    state.live = false; state.cached = false; pending = {}; docs = {};
+    bsShow(false); showGate("wait", "다른 계정으로 바뀌어 다시 여는 중이에요…");
+    setTimeout(function () { location.reload(); }, 30);
+  }
+  /* 로그인 기록은 있는데 라이브러리가 세션을 아직 못 줌(첫 알림이 늦거나 세션 없이 옴) = 연결 실패이지 로그아웃이 아니다.
+     사본은 계정 확인 전이라 보이지 않고(지우지도 않음) 가림막 · 「다시 연결」 · 바로 가기 → getSession 으로 다시 확인한다 */
+  function authWait() {
+    if (uid || state.live) return;
+    conn.slow = true; paintSlow(); schedule();
+  }
+  /* getSession 으로 실제 다시 확인 — 첫 알림이 늦을 때(3초) · 자동 되풀이 · online · 단추. getSession 이 안 끝나도 10초면 이 시도는 「응답 없음」으로 끝내고
+     (단추가 다시 켜짐) 늦게라도 온 세션은 그대로 쓴다(그사이 로그아웃 · 계정 바뀜이면 버림). 결과 셋을 가른다:
+     세션 있음 → start · 세션 없음 + 오류 없음 + 기록 없음 → 로그아웃(로그인 칸) · 오류 · 응답 없음 → 연결 실패(다시 잇기) */
+  var authTry = null, authGen = 0, AUTH_TRY_MS = 10000;
+  function authRecover() {
+    if (!sb) return Promise.resolve("none");
+    if (uid) return Promise.resolve("authed");
+    if (authTry) return authTry;
+    var g = authGen;
+    function take(kind, ses) {
+      if (g !== authGen || uid) return;                             // 늦은 결과 — 그사이 로그아웃 · 계정 확인됨
+      if (kind === "ok") { start(ses); return; }
+      if (!storedUser()) { if (kind === "out") signedOut(); else if (gateMode !== "login") showGate("login"); return; }   // 기록 없음 — 로그인 칸(쓰던 칸은 그대로)
+      if (kind === "timeout") { conn.stuck = true; conn.authMsg = "로그인 확인 응답이 없어요"; }
+      else conn.authMsg = "";
+      authWait();
+    }
+    var p = authTry = new Promise(function (res) {
+      var t = setTimeout(function () { if (authTry === p) authTry = null; take("timeout"); res("timeout"); }, AUTH_TRY_MS), q;
+      try { q = Promise.resolve(sb.auth.getSession()); } catch (e) { q = Promise.reject(e); }
+      q.then(function (r) {
+        var ses = r && r.data && r.data.session;
+        return ses && ses.user && ses.user.id ? ["ok", ses] : r && r.error ? ["fail"] : !storedUser() ? ["out"] : ["fail"];
+      }, function () { return ["fail"]; }).then(function (k) {
+        clearTimeout(t); if (authTry === p) authTry = null;
+        take(k[0], k[1]); res(k[0]);
+      });
+    });
+    return p;
+  }
+  /* 주인 확인 → 통째로 읽기 → 실시간 구독. 여러 번 겹쳐 불러도 같은 계정 · 아직 안 이어졌으면 먼저 도착한 것을 쓴다 —
+     새 시도가 앞 시도를 버리지 않아서 15~30초 걸리는 망에서도 이미 온 응답이 쓰인다. 하나가 이어진 뒤 · 로그아웃 · 계정 바뀜 뒤 온 결과는 버린다.
+     돌려주는 약속은 이 시도가 이어졌나(true/false) */
+  var BOOT_MAX = 3;
+  function boot(id) {
+    var ep = acct, ok = function () { return ep === acct && uid === id && !state.live; };
+    conn.bootAt = Date.now(); conn.boots++;
+    clearTimeout(conn.slowT);
+    conn.slowT = setTimeout(function () { if (ok()) { conn.slow = true; paintSlow(); schedule(); } }, 15000);   // 응답 없이 멈춘 읽기도 15초면 「다시 연결」을 보인다
+    // 첫 읽기 세 개가 모두 멎어도 자리를 비워 다음 시도를 받는다. 평소 읽기와 저장에는 제한을 걸지 않는다.
+    var ac = typeof AbortController !== "undefined" ? new AbortController() : null, expired = false, deadline;
+    var valid = function () { return !expired && ok(); };
+    var timeout = new Promise(function (_, reject) {
+      deadline = setTimeout(function () {
+        expired = true;
+        if (ac) ac.abort();
+        reject(new Error("초기 자료 응답 지연"));
+      }, 60000);
+    });
+    var read = Promise.resolve().then(function () {
+      var q = sb.from("owners").select("user_id").eq("user_id", id);
+      return (ac && q.abortSignal ? q.abortSignal(ac.signal) : q).maybeSingle();
+    }).then(function (o) {
+      if (!valid()) return false;
       if (o.error) throw o.error;
-      if (!o.data) { docs = {}; cacheDrop(); showGate("owner"); if (uid === id) { dictSt = { st: "owner", user: id }; dictTell(); } return; }
-      if (uid === id) dictCheck(id);   // 주인만 — 상태 확인 한 번
-      return loadAll().then(function () { hideGate(); subscribe(); readyResolve(); bsShow(true); bsPaint(); bsRead(); });
-    }).catch(function () { if (uid === id && dictFor !== id) { dictSt = { st: "error", user: id }; dictTell(); }   // 주인 확인을 못 했으면 받아쓰기는 켜지 않는다(새로고침 안내)
-      if (!state.cached) showGate("wait", "연결이 안 돼요 — 인터넷을 확인하고 새로고침해 주세요."); else { state.offline = true; bsShow(true); bsPaint(); readyResolve(); } });
+      if (!o.data) {                                                // 주인이 아님 — 다시 잇지 않고 로그아웃 단추
+        acct++; resetConn(); docs = {}; state.cached = false; cacheDrop(); showGate("owner"); bsShow(false);
+        dictSt = { st: "owner", user: id }; dictTell(); return false;
+      }
+      if (uid === id) dictCheck(id);   // 주인만 — 상태 확인 한 번(계정마다 한 번)
+      return loadAll(valid, ac && ac.signal).then(function (done) {
+        if (!done) return false;
+        conn.bootAt = 0; clearTimeout(conn.slowT); clearTimeout(conn.timer); conn.slow = false; conn.tries = 0; conn.stuck = false;
+        hideGate(); subscribe(); readyResolve(); bsShow(true); bsPaint(); bsRead();
+        return true;
+      });
+    });
+    var p = Promise.race([read, timeout]).catch(function () {
+      if (!ok()) return false;
+      if (dictFor !== id) { dictSt = { st: "error", user: id }; dictTell(); }   // 주인 확인을 못 했으면 받아쓰기는 켜지 않는다
+      conn.slow = true; paintSlow(); schedule();
+      return false;
+    }).then(function (v) { clearTimeout(deadline); if (ep === acct) { conn.boots = Math.max(0, conn.boots - 1); if (!conn.boots) conn.bootAt = 0; } return v; });
+    conn.bootP = p;
+    return p;
+  }
+  /* 🔌 연결이 늦거나 끊겼을 때 — 계정 확인된 사본이 있으면 그대로 두고 오른쪽 위 ↻ 에 「연결 안 됨」(보기만), 없으면 가림막에 「다시 연결」 단추 · 바로 가기.
+     새로고침하라고만 하고 끝내지 않는다 */
+  var conn = { slow: false, tries: 0, timer: 0, slowT: 0, authAt: 0, bootAt: 0, boots: 0, bootP: null, stuck: false, authMsg: "" };
+  function paintSlow() {
+    if (state.live) return;
+    if (uid && state.cached) { state.offline = true; hideGate(); bsShow(true); bsPaint(); readyResolve(); return; }
+    var online = navigator.onLine !== false;
+    showGate("wait", !online ? "인터넷이 끊겨 있어요 — 계속 다시 이어 보고 있어요. 이어지면 바로 열려요."
+      : !uid ? (conn.authMsg || "연결이 늦어요") + " — 로그인 확인을 계속 다시 해 보고 있어요. 확인되면 바로 열려요."
+      : "연결이 늦어요 — 계속 다시 이어 보고 있어요. 이어지면 바로 열려요.", true);
+  }
+  /* 다시 잇기 — 자동(5 · 10 · 20 · 40 · 60초 간격, 인터넷이 돌아오거나 화면이 다시 보일 때 바로)과 단추(manual). 이미 이어졌거나 로그아웃이면 안 한다 */
+  function schedule() {
+    clearTimeout(conn.timer);
+    if (state.live || (!uid && !storedUser())) return;
+    conn.timer = setTimeout(function () { reconnect(false); }, Math.min(60000, 5000 * Math.pow(2, Math.min(conn.tries++, 4))));
+  }
+  /* 돌려주는 약속은 늦어도 15초 안에 끝난다(단추를 다시 켜는 데 씀) — 그 뒤에 온 결과도 위 규칙대로 쓰인다 */
+  function reconnect(manual) {
+    clearTimeout(conn.timer);
+    var p;
+    if (!sb || gateMode === "owner") return Promise.resolve("none");
+    if (state.live) { if (manual) bsPaint(); return Promise.resolve("live"); }
+    if (!uid) {
+      if (!storedUser()) { if (!gateMode) showGate("login"); return Promise.resolve("out"); }   // 로그아웃 상태 — 로그인 칸
+      p = authRecover();
+    } else if (conn.boots && (conn.boots >= BOOT_MAX || Date.now() - conn.bootAt < 15000)) {
+      p = conn.bootP; schedule();                               // 읽는 중이면 겹쳐 부르지 않고 그 결과를 기다린다(멈춘 지 15초 넘으면 하나 더)
+    } else p = boot(uid);
+    return Promise.race([p, new Promise(function (r) { setTimeout(function () { r("wait"); }, 15000); })]);
+  }
+  function dictBusyNow() { try { return !!(window.BRAINY_DICT && window.BRAINY_DICT.busy && window.BRAINY_DICT.busy()); } catch (e) { return false; } }
+  /* 로그인 받침이 첫 알림을 늦게 주면(위 잠금 · 요청이 걸려 있음) — 3초에 getSession 으로 직접 확인한다. 그동안 기록이 있으면 「확인 중」 가림막(바로 가기 포함),
+     없으면 로그인 칸. 사본은 계정이 확인돼야(start) 보인다 */
+  function firstWait() {
+    if (uid || state.live) return;
+    if (!storedUser()) { if (!conn.authAt && !gateMode) showGate("login"); }
+    else if (!conn.slow) showGate("wait", "로그인 정보를 확인하는 중이에요…");
+    authRecover();
   }
   var dbReady = new Promise(function (resolve) {
     if (!sb) { resolve(null); return; }
@@ -701,7 +945,22 @@
     listen({ kind: "coll", coll: "__boot__", cb: function () { if (!done) { done = true; resolve(db); } } });
   });
   if (sb) {
-    sb.auth.onAuthStateChange(function (ev, ses) { if (ev !== "TOKEN_REFRESHED") setTimeout(function () { start(ses); }, 0); });
+    /* TOKEN_REFRESHED 는 평소엔 같은 계정이라 start 가 바로 돌아간다 — 연결 실패로 세션 없이 기다리던 중(uid 없음)에 새로 받기가 성공하면 이걸로 이어진다 */
+    /* 세션 없이 온 알림: SIGNED_OUT 이거나 로그인 기록이 없으면 로그아웃, 기록이 남았으면 연결 실패(authWait — 이미 확인된 계정이면 그대로 둠) */
+    sb.auth.onAuthStateChange(function (ev, ses) {
+      conn.authAt = conn.authAt || Date.now();
+      var id = ses && ses.user && ses.user.id ? String(ses.user.id) : null;
+      if (ev === "TOKEN_REFRESHED" && id && id === uid) return;
+      setTimeout(function () {
+        if (id) start(ses);
+        else if (ev !== "SIGNED_OUT" && storedUser()) authWait();
+        else signedOut();
+      }, 0);
+    });
+    /* 첫 알림이 3초 안에 안 오면 getSession 으로 직접 확인(그동안 확인 중 · 로그인 칸), 12초 넘으면 「연결 늦음 · 다시 연결」 (2026-12-27 아이폰에서 끝없이 「연결 안 됨 · 0/0」) */
+    setTimeout(function () { if (!uid && !conn.authAt) firstWait(); }, 3000);
+    setTimeout(function () { if (!uid && !state.live && storedUser()) { conn.slow = true; paintSlow(); schedule(); } }, 12000);
+    window.addEventListener("online", function () { if (!state.live) { conn.tries = 0; reconnect(false); } });
     // 볼 때마다 최신으로: 화면이 다시 보이면 앱이 새 버전인지, 날짜가 바뀌었는지 보고, 데이터는 Supabase 에서 통째로 다시 읽는다
     var loadedDay = new Date().toDateString(), lastFresh = 0;
     function fresh() {
@@ -709,6 +968,7 @@
       if (new Date().toDateString() !== loadedDay && !dictBusy()) { location.reload(); return; }   // 날짜가 바뀌면 오늘로 — 🎙 녹음 · 승인 · 보내는 중엔 미룬다(녹음 · 받아쓴 글을 잃지 않게)
       checkVersion(true);
       if (uid && state.live && Date.now() - lastFresh > 3000) { lastFresh = Date.now(); loadDelta().catch(function () {}); bsRead(); }
+      else if (!state.live && conn.slow) reconnect(false);            // 끊긴 채 다시 보면 바로 다시 잇기
     }
     var verAt = 0;
     function dictBusy() { try { return !!(window.BRAINY_DICT && window.BRAINY_DICT.busy && window.BRAINY_DICT.busy()); } catch (e) { return false; } }
@@ -750,5 +1010,7 @@
     dictation: dictInvoke,
     dictationStatus: function () { return Object.assign({}, dictSt); },   // {st: login · checking · ready · off · error, openai, claude, user}
     oldApp: OLD_APP, reload: loadAll, delta: loadDelta, refresh: bsPress,
+    reconnect: function () { return reconnect(true); },                                     // 앱 안 「다시 연결」 단추 — 끝나면(늦어도 15초) 풀리는 약속
+    conn: function () { return { live: !!state.live, cached: !!state.cached, slow: !!conn.slow, auth: !!conn.authAt, authed: !!uid, online: navigator.onLine !== false }; },
     saver: { mount: mountSaver, state: saverState, set: saverSet, onChange: function (f) { saverFns.push(f); f(saverState()); } } };
 })();
