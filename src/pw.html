@@ -311,6 +311,39 @@ body.work #tabbar { display: none; }
 #wt .pw-home > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); }
 #wt .pp-t { border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
 #wt .pp-t .tx { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 💡 쉽게 보기 — 태스크 방 「왜 이 일? · 쉽게 설명 · 그림으로 보기」 (pw-explain.js). 폰은 아래에서 올라오는 창, 넓은 화면은 오른쪽 창 */
+#wt .wt-head .pwx-open { margin-left: auto; min-height: 36px; padding: 4px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--surface); color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+#wt .wt-head .pwx-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html.pwx-on, html.pwx-on body { overflow: hidden; }
+#pwx { position: fixed; inset: 0; z-index: 60; }
+#pwx[hidden] { display: none; }
+#pwx .pwx-bg { position: absolute; inset: 0; background: rgba(0, 0, 0, .35); }
+#pwx .pwx-in { position: absolute; top: 0; right: 0; bottom: 0; width: min(480px, 100%); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--ink); padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; align-content: start; grid-template-columns: minmax(0, 1fr); box-shadow: -8px 0 24px rgba(0, 0, 0, .18); overflow-wrap: anywhere; }
+#pwx .pwx-in:focus { outline: none; }
+#pwx .pwx-top { display: flex; align-items: center; gap: 8px; }
+#pwx .pwx-top h2 { margin: 0; font-size: 17px; flex: 1; min-width: 0; }
+#pwx .pwx-x, #pwx .btn { min-height: 44px; }
+#pwx .pwx-lead { margin: 0; color: var(--muted); }
+#pwx .pwx-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#pwx .pwx-btns .btn { padding: 6px 8px; font-weight: 700; white-space: normal; line-height: 1.25; }
+#pwx .pwx-map { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); min-width: 0; }
+#pwx .pwx-map h3 { margin: 0 0 6px; font-size: 14px; }
+#pwx .pwx-f { display: flex; gap: 8px; min-width: 0; }
+#pwx .pwx-f input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; }
+#pwx .pwx-list { display: grid; gap: 12px; min-width: 0; }
+#pwx .pwx-it { border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
+#pwx .pwx-q { margin: 0 0 6px; font-size: 14px; }
+#pwx .pwx-part { white-space: pre-wrap; font-size: 14px; color: var(--muted); }
+#pwx .pwx-wait { margin: 0; font-size: 14px; color: var(--doing, var(--muted)); }
+#pwx .pwx-err { margin: 0 0 6px; font-size: 14px; color: var(--bad, #c0392b); }
+@media (max-width: 760px) {
+  /* 폰: 제목 줄 오른쪽에 — 줄을 하나 더 쓰지 않게(대화 칸 높이). 보이는 높이는 작게, 누르는 자리는 위아래로 넓혀 44px */
+  body.work #wt .wt-head .wt-t { flex: 1 1 calc(100% - 118px); }
+  body.work #wt .wt-head .pwx-open { order: -1; position: relative; min-height: 26px; padding: 2px 10px; font-size: 12px; }
+  body.work #wt .wt-head .pwx-open::after { content: ""; position: absolute; inset: -9px -4px; }
+  #pwx .pwx-in { top: auto; left: 0; width: 100%; max-height: 88vh; max-height: 88dvh; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .18); }
+  #pwx .pwx-btns .btn { font-size: 13px; }
+}
 body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .pgroup > summary .chev { transition: none; } }
 /*@include work.css*/
@@ -622,6 +655,7 @@ html.embed body { padding-bottom: 0; }
   };
   var askKey = "";
 /*@include pw-talk.js*/
+/*@include pw-explain.js*/
 /*@include pw-book.js*/
 
   /* ---------- 쓰기 — taskwork/pw-<key> 한 문서 (task_sync.py 가 노트에) ---------- */
@@ -749,10 +783,10 @@ html.embed body { padding-bottom: 0; }
       if (!db) { clearTimeout(timer); syncSay("로그인하지 않아 볼트 태스크를 읽을 수 없어요."); return; }
       DB = db;
       NX.marks(function (d) { PRIO = d; if (D && view() === "today") renderToday(); });
-      WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); }, function () {});
+      WT.connect(db, null); window.claude.use("sample").then(function (sm) { WT.connect(db, sm); pxConnect(sm); }, function () {});
       db.collection("pw.talk").onSnapshot(function (q) {   // 모든 태스크의 대화 — 첫 화면 「내 차례 · 지금 하는 것 · 맡긴 것」
         var o = {}, sn = {};
-        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else o[d.id] = d.data() || {}; });
+        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) pxRemote(d.id.slice(4), d.data() || {}); else o[d.id] = d.data() || {}; });   // _ex-<key> = 💡 쉽게 보기 문답(pw-explain.js) — 대화 목록에 넣지 않는다
         TALKS = o; SEENS = sn; if (D && view() === "today") { renderToday(); pwBoard(); renderGroups(); } else if (D && view() === "t") WT.paint();   // 지난 대화 이어 보기는 이 목록을 읽는다
       }, function () {});
       TB.init(db, function () { if (D && view() === "b") renderBook(); });   // 📘 읽기 화면 — 참고서 · 챗 고치기 상태가 바뀌면

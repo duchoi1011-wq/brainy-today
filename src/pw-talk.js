@@ -57,7 +57,7 @@
       head: function () {
         var t = T(), c = crit(t), st = stateOf(t), dc = pwDueShort(t);
         return (t.project ? '<a class="wt-k" href="#p/' + enc(t.project) + '">' + esc(t.project) + "</a>" : '<span class="wt-k">프로젝트 없음</span>') + '<b class="wt-t">' + esc(t.name) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "");
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "") + pxBtn(t);   // 💡 쉽게 보기 — 왜 이 일? · 쉽게 설명 · 그림으로 보기 (pw-explain.js)
       },
       deco: pwDeco, wait: pwWait, expect: function () { return pwExpect(T()); },
       prog: function () { return pwTodo(T()); },
@@ -74,7 +74,7 @@
       made: function () { return pwMedia(T()); },
       before: function () { return pwBefore(T()); },
       extra: function () { return pwPrev(T()) + pwHand(T()); },   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
-      hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 이어서 끝까지 하고(승인 · 로그인 · 내가 정할 것에서만 멈춰요), 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p>",
+      hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 이어서 끝까지 하고(승인 · 로그인 · 내가 정할 것에서만 멈춰요), 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p><p>맥락이 헷갈리면 위 <b>💡 쉽게 보기</b> — 왜 이 일인지 · 쉬운 설명 · 그림으로 보여 줘요(설명만 · 아무것도 바꾸지 않아요).</p>",
       foot: "체크·상태·로그는 「진행」, 배경은 「노트」. 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
   function pwDueShort(t) {
