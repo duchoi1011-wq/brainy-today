@@ -220,8 +220,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "aadf6cfd04"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=aadf6cfd04"></script>
+<script>window.BRAINY_VERSION = "e23178c90d"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=e23178c90d"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3557,7 +3557,7 @@ window.WT = (() => {
 
   /* ---------- 태스크 대화 규칙 — 한 곳 (2026-12-27 동욱 「여기서 대화창이 광고 실습 앱처럼 대화창을 펼치기 접기 해서 여기 자체에서 대화를 해서 진행하게 …
      이런 태스크를 직접 진행하는 거는 브레인이홈 프로젝에서 직접 진행할 수 있게 만들어」).
-     같은 태스크의 대화를 세 곳이 연다 — 프로젝트 작업실 방(pw-talk.js) · 광고 실습 과 작업실(ad-talk.js) · Brainy 홈 업무 카드 안 접이식 대화(home-ops-talk.js).
+     같은 태스크의 대화를 두 곳이 연다 — 프로젝트 작업실 방(pw-talk.js · Brainy 홈 「💬 톡방」이 여는 그 방) · 광고 실습 과 작업실(ad-talk.js). 홈 업무 카드 안 접이식 대화는 2026-12-27에 없애고 톡방 하나로 모았다.
      어느 곳에서 보내도 맥 AI 가 같은 규칙(결과 폴더 · 승인 블록 · 보고 블록)을 받게 규칙 글과 승인 카드를 여기 한 벌로 둔다.
      · 대화 문서: 광고 실습 과와 이어진 태스크(작업실 자료의 ad)는 ad.talk/<과 번호>, 나머지는 pw.talk/<key> — TTR.doc(t).
      · 여기 함수는 앱 자료를 모른다 — 부르는 곳이 태스크 값(name · project · crit · ad)과 앱만의 줄(H.work · 사진 메모)을 넘긴다. ---------- */

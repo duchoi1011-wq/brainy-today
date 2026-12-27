@@ -613,8 +613,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include pose-vid.js*/
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
-/*@include work-talk.js*/
-/*@include task-talk-rules.js*/
 </script>
 <script>
 (function () {
@@ -809,7 +807,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-ops-ask.js*/
 /*@include home-ops-view.js*/
 /*@include home-ops-chat.js*/
-/*@include home-ops-talk.js*/
 /*@include home-ops-board.js*/
 /*@include home-ops-mis.js*/
 /*@include home-ops-learn-view.js*/
@@ -3598,7 +3595,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (window.ANAV) window.ANAV.mount();
     document.body.setAttribute("data-tab", S.tab);
     pwDockSync();
-    if (typeof opsTalkMount === "function") opsTalkMount();   /* 업무 카드 안 접이식 대화 칸을 자리로 (home-ops-talk.js) */
     dayHashJump();
     tdHashJump();
     document.body.setAttribute("data-tdv", S.tab === "today" ? tdCur() : "");   /* 오늘 실행 보기만 컴퓨터에서 넓게 (home-day.css) */

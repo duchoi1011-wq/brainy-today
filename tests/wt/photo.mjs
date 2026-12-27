@@ -3,8 +3,8 @@
    조립한 home/ · ad/ · course/ 를 머리 없는 Chrome 으로 연다. 서버(Supabase)는 가짜(tests/px/fake-supabase.js) · 바깥 연결 막음 · 꾸민 자료와 그린 사진만 ·
    맥 AI 대신 가짜 답(돈 드는 호출 없음). 사진은 캔버스로 그린 작은 그림 — 실제 사진 · 기록을 쓰지 않는다.
    돌리기: python3 build.py && node tests/wt/photo.mjs   (한 가지만: node tests/wt/photo.mjs 3)
-   0 WT 를 쓰는 앱 조립본(홈 · 작업실 · 광고 · 강의 · 큰바위 · 운동 자세 · 보컬)에 📷 칸이 다 들어감
-   1 홈 업무 카드 — 📷 단추(누를 곳 44 · 🎙 받아쓰기 · ↑ 안 가림) · 고르기 · 붙여 넣기(글 같이면 글 그대로) · 빼기 · 고르기만으론 안 보냄 · 보내면 사진이 맥 요청에 · 대화 문서엔 장수만
+   0 WT 를 쓰는 앱 조립본(작업실 · 광고 · 강의 · 큰바위 · 운동 자세 · 보컬)에 📷 칸이 다 들어감 · 홈은 WT 를 넣지 않음(업무 카드 안 접이식 대화를 없애고 톡방 하나로 — 2026-12-27)
+   1 톡방(작업실 그 태스크 방 · 홈 「💬 톡방」이 여는 방) — 📷 단추(누를 곳 44 · 🎙 받아쓰기 · ↑ 안 가림) · 고르기 · 붙여 넣기(글 같이면 글 그대로) · 빼기 · 고르기만으론 안 보냄 · 보내면 사진이 맥 요청에 · 대화 문서엔 장수만
    2 사진만 보내기 · 접었다 펴도 · 다시 그려도 그대로 · 다른 방(광고 실습 과)과 섞이지 않음
    3 실패 — 못 여는 사진은 보내지 않음(빼기 · 다시) · 보내기 실패면 사진 · 쓴 말을 칸에 되돌려 ↑ 한 번으로 다시 · 앱 단추 · 빠른 답은 사진을 싣지 않음 · 6장째는 안 들어감
    4 광고 실습 · 강의 실습 앱 작업실에서도 같은 칸 · 같은 길(맥 요청 images · 문서엔 장수만)
@@ -24,11 +24,12 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 
 /* ---------- 꾸민 자료 — 홈은 홈 fixtures 위에 작업실 방 둘(보통 방 k3 · 광고 실습 C1 과), 광고 · 강의는 px fixtures ---------- */
 const iso = (ms = 0) => new Date(Date.now() + ms).toISOString();
-const N = "어디에도 없는 일", AD = "광고 세트 만들기", PJ = "가 프로젝트 큰 방향";
+const N = "어디에도 없는 일", AD = "광고 세트 만들기", PJ = "가 프로젝트 큰 방향", OT = "옆 방 꾸민 일";
 const HOME = Object.assign({}, HOME_SEED, {
   "pw.data/main": { updatedAt: iso(), projects: [{ name: PJ, tier: "핵심", about: "꾸민 소개" }], today: { date: "", plan: [] }, tasks: [
     { key: "k1", name: AD, project: PJ, status: "할일", ad: "C1", crit: [], log: [] },
-    { key: "k3", name: N, project: "", status: "할일", crit: [{ box: 1, t: "꾸민 기준 하나", done: false }], log: [], why: "꾸민 이유", next: "꾸민 다음" } ] },
+    { key: "k3", name: N, project: "", status: "할일", crit: [{ box: 1, t: "꾸민 기준 하나", done: false }], log: [], why: "꾸민 이유", next: "꾸민 다음" },
+    { key: "k8", name: OT, project: PJ, status: "할일", crit: [{ box: 1, t: "꾸민 기준 둘", done: false }], log: [], why: "꾸민 이유 둘" } ] },
   "pw.data/media": { works: {} },
   "ops.board/main": { version: 1, updatedAt: Date.now() - 30000, paused: false, acks: {}, caps: [], items: [
     { id: "r-task", title: N, project: "", kind: "task", state: "blocked", step: "꾸민 단계", reason: "꾸민 막힘 이유", href: "../pw/#t/" + encodeURIComponent(N), rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 },
@@ -85,12 +86,15 @@ async function fresh() {
 }
 const homeReady = `document.querySelector('#app .anav-line') && document.body.getAttribute("data-tab")`;
 async function home(hash, w = 1280) { await size(w); await fresh(); logs = []; await P.send("Page.navigate", { url: BASE + "/home/index.html" + hash }); await waitFor(homeReady, 12000, "홈 화면"); await sleep(300); }
-const card = id => `#ops-d-${id}`;
-async function openCard(id, w = 1280) { await home("#today/ops/" + id, w); await waitFor(`document.querySelector('${card(id)} [data-act="opstalk"]')`, 10000, "「💬 이 일 대화」 단추"); }
-async function unfold(id) {
-  await ev(`document.querySelector('${card(id)} [data-act="opstalk"]').click(), 1`);
-  await waitFor(`document.querySelector('${card(id)} .ops-talk.on #wt #wt-msgs') && !/불러오는 중/.test(document.getElementById("wt-msgs").textContent)`, 8000, "카드 안 대화 칸");
+/* 톡방 — 홈 「💬 톡방에서 바로 진행 →」이 홈 안 틀로 여는 작업실 그 태스크 방. 시험은 같은 방을 혼자(?solo=1) 연다(틀 안과 같은 코드 · 같은 문서) */
+const ROOMS = { "r-task": { name: N, talk: "k3" }, "r-other": { name: OT, talk: "k8" } };   /* 광고 실습 과 방(ad.talk)은 혼자 연 작업실에선 광고 실습 앱으로 가서 시험 4 가 본다 */
+const roomReady = id => `document.querySelector("#wt #wt-msgs") && WT.cur() === ${JSON.stringify(ROOMS[id].talk)} && !/불러오는 중/.test(document.getElementById("wt-msgs").textContent)`;
+async function openRoom(id, w = 1280) {
+  await size(w); await fresh(); logs = [];
+  await P.send("Page.navigate", { url: BASE + "/pw/index.html?solo=1#t/" + encodeURIComponent(ROOMS[id].name) });
+  await waitFor(roomReady(id), 12000, "톡방 " + id);
 }
+async function goRoom(id) { await ev(`location.hash = ${JSON.stringify("#t/" + encodeURIComponent(ROOMS[id].name))}, 1`); try { await waitFor(roomReady(id), 8000, "톡방 " + id); } catch (e) { throw new Error(e.message + " · " + await ev(`[WT.cur(), location.hash, (document.getElementById("wt-msgs") || {}).textContent].join(" / ").slice(0, 300)`)); } }
 async function snap(n) { if (!process.env.SHOTS) return; const r = await P.send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(process.env.SHOTS, n + ".png"), Buffer.from(r.data, "base64")); }
 const results = [];
 const ok = (c, m) => { if (!c) throw new Error(m); };
@@ -108,24 +112,25 @@ const pick = (n, tag = "p") => ev(`(async () => { const L = []; for (let i = 0; 
 async function say(text) {
   await ev(`(() => { const ta = document.getElementById("wt-in"); ta.focus(); ta.value = ${JSON.stringify(text)}; ta.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("wt-go").click(); return 1; })()`);
 }
-const homeToast = `((document.getElementById("ops-talk-toast") || {}).textContent || "")`;
+const homeToast = `((document.getElementById("pw-toast") || {}).textContent || "")`;
 /* 대화 문서에 사진 자체(data: · blob:)가 남았나 — 장수(imgs)만 있어야 한다 */
 const noPixels = p => `!/data:image|blob:/.test(JSON.stringify(${docOf(p)} || {}))`;
 
 await test(0, "WT 를 쓰는 앱 조립본에 📷 칸이 다 들어감", async () => {
-  for (const a of ["home", "pw", "ad", "course", "bigrock", "pose", "vocal"]) {
+  ok(!readFileSync(join(ROOT, "home", "index.html"), "utf8").includes('id="wt-photo"'), "홈에 쓰지 않는 대화 칸(WT)이 남음 — 대화는 톡방(작업실 방) 한 곳");
+  for (const a of ["pw", "ad", "course", "bigrock", "pose", "vocal"]) {
     const h = readFileSync(join(ROOT, a, "index.html"), "utf8");
     ok(h.includes('id="wt-photo"') && h.includes('id="wt-file" accept="image/*" multiple') && h.includes("#wt .wt-photo{"), a + ": 📷 칸 · 스타일이 조립본에 없음");
   }
   ok(/bad_image/.test(readFileSync(join(ROOT, "shim.js"), "utf8")), "받침이 못 연 사진을 몰래 빼고 보냄");
 });
 
-await test(1, "홈 업무 카드 — 📷 · 고르기 · 붙여 넣기 · 빼기 · 안 보냄 · 보내면 맥 요청에 사진 · 문서엔 장수만", async () => {
-  await openCard("r-task"); await unfold("r-task");
+await test(1, "톡방 — 📷 · 고르기 · 붙여 넣기 · 빼기 · 안 보냄 · 보내면 맥 요청에 사진 · 문서엔 장수만", async () => {
+  await openRoom("r-task");
   const m = await ev(`(() => { const r = e => e && e.getBoundingClientRect(), f = document.getElementById("wt-form"), b = r(document.getElementById("wt-photo")), t = r(document.getElementById("wt-in")), g = r(document.getElementById("wt-go")), mic = document.querySelector("#wt .wt-mic");
     return { first: f.firstElementChild.id, bw: b.width, bh: b.height, label: document.getElementById("wt-photo").textContent, accept: document.getElementById("wt-file").accept, multi: document.getElementById("wt-file").multiple, cap: document.getElementById("wt-file").hasAttribute("capture"),
       tl: t.left, tb: t.bottom, bt: b.top, br: b.right, gh: g.height, mic: mic ? { vis: !!mic.getClientRects().length, l: r(mic).left, t: r(mic).top, tr: t.right, br: b.right } : null }; })()`);
-  const wrap = m.tb <= m.bt + 1;   /* 홈 카드는 좁은 칸 — 글 칸 윗줄 · 단추 아랫줄 */
+  const wrap = m.tb <= m.bt + 1;   /* 좁은 칸이면 글 칸 윗줄 · 단추 아랫줄 */
   ok(m.first === "wt-photo" && m.bw >= 44 && m.bh >= 44 && (wrap || m.br <= m.tl), "📷 단추 자리 · 크기: " + JSON.stringify(m));
   ok(/사진/.test(m.label), "「📷 사진」 글이 없음: " + m.label);
   if (m.mic) m.mic.ok = m.mic.vis && (wrap ? m.mic.l >= m.mic.br - 1 : m.mic.l >= m.mic.tr - 1);
@@ -144,7 +149,7 @@ await test(1, "홈 업무 카드 — 📷 · 고르기 · 붙여 넣기 · 빼�
   await waitFor(`${tray} === 3`, 3000, "글과 같이 붙인 사진");
   await sleep(500);
   ok((await ev(reqs)).length === 0, "고르기 · 붙여 넣기만 했는데 보냄");
-  await snap("photo-home-tray-1280");
+  await snap("photo-room-tray-1280");
   /* 보내기 — 사진 3장이 맥 요청(images)에 JPEG 로 · 대화 문서엔 imgs:3 만 · 칸은 비움 · 보낸 말에 미리보기 */
   await say("이 화면 사진 보고 답해 줘");
   await waitFor(`${reqs}.length === 1`, 8000, "요청 하나");
@@ -163,28 +168,19 @@ await test(1, "홈 업무 카드 — 📷 · 고르기 · 붙여 넣기 · 빼�
   const q2 = (await ev(reqs))[1];
   ok(!(q2.images || []).length, "다음 말에 앞 사진이 또 실림 " + (q2.images || []).length);
   ok(/\(사진 3장을 같이 보냄\)/.test(JSON.stringify(q2.input)), "앞 사진을 대화에 잇지 않음");
-  noErrors("홈 카드 사진");
+  noErrors("톡방 사진");
 });
 
-await test(2, "사진만 보내기 · 접었다 펴도 · 다시 그려도 그대로 · 다른 방과 섞이지 않음", async () => {
-  await openCard("r-task"); await unfold("r-task");
+await test(2, "사진만 보내기 · 다시 그려도 그대로 · 다른 방과 섞이지 않음", async () => {
+  await openRoom("r-task");
   await pick(1, "keep"); await waitFor(`${tray} === 1`, 4000, "고른 사진");
-  await ev(`window.dispatchEvent(new HashChangeEvent("hashchange")), 1`); await sleep(400);   /* 홈이 화면을 다시 그림 */
+  await ev(`window.dispatchEvent(new HashChangeEvent("hashchange")), 1`); await sleep(400);   /* 화면을 다시 그림 */
   ok(await ev(`${tray} === 1`), "다시 그리니 고른 사진이 사라짐");
-  await ev(`document.querySelector('${card("r-task")} [data-act="opstalk"]').click(), 1`);
-  await waitFor(`!document.querySelector('.ops-talk.on')`, 4000, "접기");
-  await unfold("r-task");
-  ok(await ev(`${tray} === 1`), "접었다 펴니 고른 사진이 사라짐");
-  /* 다른 방(광고 실습 C1 과) — 이 방 사진이 보이지 않고, 거기서 고른 사진도 이 방으로 오지 않는다 */
-  await ev(`location.hash = "#today/ops/r-ad", 1`);
-  await waitFor(`document.querySelector('${card("r-ad")} [data-act="opstalk"]')`, 6000, "광고 카드");
-  await unfold("r-ad");
-  ok(await ev(`WT.cur() === "ad.talk/C1" && ${tray} === 0`), "다른 방에 앞 방 사진이 보임");
-  await pick(2, "adroom"); await waitFor(`${tray} === 2`, 4000, "광고 방 사진");
-  await ev(`location.hash = "#today/ops/r-task", 1`);
-  await waitFor(`document.querySelector('${card("r-task")} [data-act="opstalk"]')`, 6000, "보통 카드");
-  if (!(await ev(`!!document.querySelector('${card("r-task")} .ops-talk.on')`))) await unfold("r-task");
-  await waitFor(`WT.cur() === "pw.talk/k3"`, 6000, "보통 방");
+  /* 다른 방 — 이 방 사진이 보이지 않고, 거기서 고른 사진도 이 방으로 오지 않는다 */
+  await goRoom("r-other");
+  ok(await ev(`${tray} === 0`), "다른 방에 앞 방 사진이 보임");
+  await pick(2, "otroom"); await waitFor(`${tray} === 2`, 4000, "옆 방 사진");
+  await goRoom("r-task");
   ok(await ev(`${tray} === 1`), "방을 오가니 사진이 섞이거나 사라짐: " + (await ev(tray)));
   ok((await ev(reqs)).length === 0, "오가기만 했는데 보냄");
   /* 사진만 — 글 없이 ↑ */
@@ -194,12 +190,12 @@ await test(2, "사진만 보내기 · 접었다 펴도 · 다시 그려도 그�
   ok((q.images || []).length === 1, "사진만 보냈는데 사진이 없음");
   ok(/이 사진 봐 주세요/.test(JSON.stringify(q.input.slice(-1))), "사진만 보낼 때 말: " + JSON.stringify(q.input.slice(-1)).slice(0, 200));
   await waitFor(`(() => { const d = ${docOf("pw.talk/k3")}; return d && d.turns.some(x => x.imgs === 1); })()`, 8000, "문서에 장수");
-  ok(await ev(noPixels("pw.talk/k3")) && !(await ev(`${docOf("ad.talk/C1")} && JSON.stringify(${docOf("ad.talk/C1")}.turns).indexOf("이 사진 봐 주세요") >= 0`)), "다른 방 문서에 섞임 · 사진 자체가 저장됨");
+  ok(await ev(noPixels("pw.talk/k3")) && !(await ev(`${docOf("pw.talk/k8")} && JSON.stringify(${docOf("pw.talk/k8")}.turns).indexOf("이 사진 봐 주세요") >= 0`)), "다른 방 문서에 섞임 · 사진 자체가 저장됨");
   noErrors("사진만 · 보존 · 방 분리");
 });
 
 await test(3, "실패 — 못 여는 사진 · 보내기 실패 되돌림 · 다시 보내기 · 앱 단추는 사진 안 실음 · 6장째", async () => {
-  await openCard("r-task"); await unfold("r-task");
+  await openRoom("r-task");
   /* 못 여는 사진 — 「열 수 없는 사진」 · 보내지 않음 · 다시 · 빼기 */
   await ev(`__pick([__broken()]), 1`);
   await waitFor(`document.querySelector("#wt-att .wt-ph.bad [data-wt-repic]")`, 4000, "열 수 없는 사진 표시");
@@ -265,8 +261,7 @@ await test(5, "작은 폰 320 · 390 — 사진 5장 줄 · 넘침 없음 · 한
     return { over: document.documentElement.scrollWidth - innerWidth, ta: t.width, fw: f.width, pw: p.width, ph: p.height, gh: g.height, gr: g.right, wl: w.left, wr: w.right, vw: innerWidth, wrap,
       oneRow: wrap ? [p].concat(btns).every(q => Math.abs(q.top - p.top) < 2 && q.right <= f.right + 1) : row.every(q => q.top >= f.top - 1 && q.bottom <= f.bottom + 1), xs, label: getComputedStyle(document.querySelector("#wt-photo .wt-pl")).display }; })()`;
   for (const w of [320, 390]) {
-    await openCard("r-task", w); await unfold("r-task");
-    await ev(`document.querySelector(".ops-talk.on").scrollIntoView({ block: "start" }), 1`);
+    await openRoom("r-task", w);
     await pick(5, "ph" + w); await waitFor(`${tray} === 5`, 5000, w + " 사진 5장");
     await ev(`document.getElementById("wt-form").scrollIntoView({ block: "end" }), 1`); await sleep(300);
     const m = await ev(look);
@@ -276,7 +271,7 @@ await test(5, "작은 폰 320 · 390 — 사진 5장 줄 · 넘침 없음 · 한
     ok(m.oneRow, w + ": 입력줄 단추가 한 줄에 안 들어감 " + JSON.stringify(m));
     ok(m.wrap ? m.label !== "none" : m.label === "none", w + ": 「사진」 글 — 아랫줄에 자리가 있으면 보이고, 한 줄이면 📷 만 " + m.label);
     ok(m.xs.length === 5 && m.xs.every(([a, b]) => a >= 44 && b >= 44), w + ": 빼기 누를 곳 " + JSON.stringify(m.xs));
-    await snap("photo-home-" + w);
+    await snap("photo-room-" + w);
   }
   /* 광고 실습 — 입력줄에 AI 고르기 단추까지 있는 앱 (320) */
   await size(320); await fresh(); logs = [];

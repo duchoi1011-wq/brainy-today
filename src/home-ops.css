@@ -455,37 +455,3 @@ a.ops-mk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; 
 .ops-rgo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ops-room { min-height: 44px; }
 @media (max-width: 600px) { .ops-room { flex: 1 1 100%; justify-content: center; } }
-/* 💬 이 일 대화 — 업무 카드 안 접이식 같이 하기 칸 (2026-12-27 · home-ops-talk.js). 칸은 한 줄(대화만) — 진행 · 결과 · 노트는 「크게 보기」(프로젝트 탭 방) */
-.ops-talk { margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.ops-talk.on { border-color: var(--accent); }
-.ops-talk-h { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
-.ops-talk-h:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ops-talk-t { font-weight: 700; font-size: 15px; }
-.ops-talk-s { flex: 1 1 160px; min-width: 0; }
-.ops-talk-h .fx { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
-.ops-talk-big { margin: 0; padding: 6px 14px 10px; }
-.ops-talk-big a { display: inline-flex; align-items: center; min-height: 44px; }
-#wt.ops-talkbox { margin: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); --wt-top: 64px; }
-#wt.ops-talkbox .wt-tabs, #wt.ops-talkbox .wt-side, #wt.ops-talkbox .wt-book { display: none !important; }
-#wt.ops-talkbox .wt-body { grid-template-columns: minmax(0, 1fr); height: min(62vh, 560px); }
-#wt.ops-talkbox .wt-chat { border-right: 0; }
-#wt.ops-talkbox .wt-chips button, #wt.ops-talkbox .wt-go, #wt.ops-talkbox .wt-mic { min-height: 44px; }
-#wt.ops-talkbox .ops-talk-past { font-size: 13px; border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; }
-#wt.ops-talkbox .ops-talk-past summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
-#wt.ops-talkbox .ops-talk-past p { margin: 6px 0; overflow-wrap: anywhere; }
-/* 승인 카드 — 작업실 · 광고 실습 .ad-ok 와 같은 꼴(task-talk-rules.js TTR.approve) */
-#wt .ad-ok { margin-top: 8px; border: 2px solid var(--warn); border-radius: 10px; background: color-mix(in srgb, var(--warn) 8%, var(--surface)); padding: 12px 14px; display: grid; gap: 8px; white-space: normal; }
-#wt .ad-ok .h { font-size: 14px; font-weight: 700; margin: 0; }
-#wt .ad-ok .r { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
-#wt .ad-ok .r .ch b { color: var(--warn); }
-#wt .ad-ok .r .why { font-size: 12px; color: var(--muted); }
-#wt .ad-ok .b { display: flex; flex-wrap: wrap; gap: 8px; }
-#wt .ad-ok .b .btn { min-height: 44px; }
-#wt .ad-ok .done { font-size: 12px; color: var(--muted); margin: 0; }
-#ops-talk-toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; max-width: min(92vw, 420px); padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
-@media (max-width: 600px) {
-  .ops-talk { margin: 10px -4px 4px; }
-  #wt.ops-talkbox { margin: 0 4px; }
-  #wt.ops-talkbox .wt-body { height: min(70vh, 560px); }
-  .ops-talk-h .fx { margin-left: 0; }
-}
