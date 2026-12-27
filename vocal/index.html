@@ -203,8 +203,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "f6edd6b072"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
-<script src="../shim.js?v=f6edd6b072"></script>
+<script>window.BRAINY_VERSION = "cc7af197c7"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
+<script src="../shim.js?v=cc7af197c7"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -5652,7 +5652,7 @@ const weekAgo = () => new Date(Date.now() - 7 * 86400000).toISOString();
 
 /* ── 음정 길 그리기 (canvas) — 악보 음 막대 + 내 목소리 선(+ 지난번 점선) · 지금 줄 · 포인트 구역 ── */
 /* LANE_SEGS_BEGIN — 음정 길에 그릴 목소리 점을 끊어진 선 조각으로 나눈다. 범위 밖 값은 가장자리로 눌러 붙이지 않고 선을 끊는다(바닥 수직선 방지).
-   무성(midi null)·120ms 넘는 빈틈에서 끊고, 3.5반음 넘게 갔다가 70ms 안에 같은 높이(2반음 안)로 돌아오는 1~2점은 순간 오인식으로 버린다.
+   무성(midi null)·120ms 넘는 빈틈에서 끊고, 3.5반음 넘게 갔다가 70ms 안(튄 첫 점 → 돌아온 점)에 같은 높이(2반음 안)로 돌아오는 1~2점은 순간 오인식으로 버린다.
    비브라토(±1~2반음) · 이어지는 도약(돌아오지 않음) · 글리산도(작은 걸음의 연속)는 그대로 둔다. 채점·저장에는 쓰지 않는 그리기 전용. */
 function laneSegs(P, tFrom, tTo, mLo, mHi) {
   const GAP = 120, JUMP = 3.5, BACK = 2, GLITCH_MS = 70, out = []; let cur = [];
@@ -5663,8 +5663,8 @@ function laneSegs(P, tFrom, tTo, mLo, mHi) {
   return out.map(sg => { const a = sg.slice(); let again = true;
     while (again) { again = false;
       for (let k = 1; k <= 2 && !again; k++) for (let i = 1; i + k < a.length && !again; i++) {
-        const pre = a[i - 1], post = a[i + k], first = a[i], last = a[i + k - 1];
-        if (last.t - first.t > GLITCH_MS) continue;
+        const pre = a[i - 1], post = a[i + k], first = a[i];
+        if (post.t - first.t > GLITCH_MS || post.t - pre.t > GAP) continue;   /* 튄 점에서 돌아온 점까지 70ms 넘거나 앞뒤 점이 120ms 넘게 벌어져 있으면 오인식이 아니라 드문 표본 — 지우지 않는다 */
         const mid = a.slice(i, i + k);
         if (Math.abs(pre.midi - post.midi) <= BACK && mid.every(x => Math.abs(x.midi - pre.midi) > JUMP && Math.abs(x.midi - post.midi) > JUMP)) { a.splice(i, k); again = true; } } }
     return a; }).filter(sg => sg.length > 1);
