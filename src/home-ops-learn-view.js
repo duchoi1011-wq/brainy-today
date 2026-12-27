@@ -83,8 +83,9 @@
   var learnTkMemo = { B: null, by: null };
   function learnTaskIds(t) {
     var B = S.ops && S.ops.ok ? S.ops : null; if (!t || !t.key || !B || typeof tkey !== "function") return [];
-    if (learnTkMemo.B !== B) { var by = {}; B.items.forEach(function (x) { if (x.kind !== "task") return; var k = tkey(x.title); if (k) (by[k] = by[k] || []).push(x); }); learnTkMemo = { B: B, by: by }; }
-    return (learnTkMemo.by[t.key] || []).filter(function (x) {
+    var K = typeof nfKey === "function" ? nfKey : tkey;   /* 글자 조합(NFC · NFD)만 다른 이름도 짝 */
+    if (learnTkMemo.B !== B) { var by = {}; B.items.forEach(function (x) { if (x.kind !== "task") return; var k = K(x.title); if (k) (by[k] = by[k] || []).push(x); }); learnTkMemo = { B: B, by: by }; }
+    return (learnTkMemo.by[K(t.key)] || []).filter(function (x) {
       var pr = String(x.project || "").trim();
       if (!pr) return !t.raw && !t.proj;
       if (pr === t.raw || pr === t.proj) return true;

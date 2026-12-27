@@ -92,20 +92,31 @@
   function roomDup(ta, t) { var r = roomOf(t); return !!r && !appWait(t) && !!ta && appHref(ta.app, t) === r; }
   /* 진행할 곳이 다른 앱(관제 · 촬영실 …)인 일 — 앱 단추 옆에 방도 */
   function roomSide(ta, t) { var r = roomOf(t); return r && !appWait(t) && !roomDup(ta, t) ? '<a class="btn" href="' + esc(r) + '">💬 톡방</a>' : ""; }
-  /* 업무 판 항목(home-ops-view.js)이 가리키는 태스크 이름 — 짝 태스크(이름 + 프로젝트)가 먼저, 없으면 맥이 준 작업실 태스크 주소. 제목만 같은 다른 프로젝트 일은 "" */
+  /* 앱 단추가 갈 곳이 작업실 태스크인데 작업실 목록에 그 일이 없는가(자료를 읽은 뒤에만 안다) */
+  function pwListed() { return !!(S.pw && Object.keys(S.pw.by).length); }   /* 목록이 통째로 비었으면 「없는 일」이 아니라 「모름」 */
+  function roomGone(ta, t) { return !!(t && pwListed() && !pwOf(t) && ta && !appWait(t) && appHref(ta.app, t) === pwHref(t)); }
+  /* 프로젝트가 같은가 — 줄임 이름 · 띄어쓰기만 다른 것은 같은 것(projOf) */
+  function sameProj(a, b) {
+    a = String(a || "").trim(); b = String(b || "").trim(); if (a === b) return true; if (!a || !b) return false;
+    var p = projOf(a), q = projOf(b); return !!p && !!q && p.name === q.name;
+  }
+  /* 업무 판 항목(home-ops-view.js)이 가리키는 태스크 이름 — 짝 태스크(이름 + 프로젝트)가 먼저, 없으면 맥이 준 작업실 태스크 주소.
+     주소가 있어도 업무에 적힌 프로젝트가 그 방의 프로젝트와 다르면 "" — 제목만 같은 남의 일을 잇지 않는다(작업실 자료를 읽어야 안다) */
   function roomNameOfOps(x) {
     if (!x || x.kind !== "task") return "";
     var t = opsTaskOf(x); if (t) return t.title;
     var m = /\/pw\/(?:\?[^#]*)?#t\/([^\/?#]+)$/.exec(String(x.href || "")); if (!m) return "";
-    try { return decodeURIComponent(m[1]); } catch (e) { return ""; }
+    var p = null; try { p = pwByName(decodeURIComponent(m[1])); } catch (e) { return ""; }
+    return p && (!String(x.project || "").trim() || sameProj(x.project, p.project)) ? p.name : "";
   }
   function roomOfOps(x) { var n = roomNameOfOps(x); return n ? roomOf({ key: tkey(n), title: n }) : ""; }
-  /* 이 방의 업무 판 항목들 — 확정 안 된 것 먼저 */
+  /* 이 방의 업무 판 항목들 */
   function roomItems(name) {
     var k = nfKey(name);
-    return (S.ops && S.ops.ok ? S.ops.items || [] : []).filter(function (x) { var n = roomNameOfOps(x); return !!n && nfKey(n) === k; })
-      .sort(function (a, b) { return (a.state === "accepted" ? 1 : 0) - (b.state === "accepted" ? 1 : 0); });
+    return (S.ops && S.ops.ok ? S.ops.items || [] : []).filter(function (x) { var n = roomNameOfOps(x); return !!n && nfKey(n) === k; });
   }
+  /* 넘길 업무 — 확정 전인 것이 딱 하나일 때만. 둘 이상이면 아무거나 고르지 않는다(업무 자세히에서 직접) */
+  function roomHand(name) { var L = roomItems(name).filter(function (x) { return x.state !== "accepted"; }); return L.length === 1 ? L[0] : null; }
   /* 길어져 앞 쪽 문서(chatold/<쪽 id> · 한 번 쓰고 안 바뀜 — brainy-home.html chatShelve)로 옮긴 말 — 방을 열 때 한 번씩만 받고, 오면 방을 다시 그린다 */
   var oldPg = {};
   function roomOldTurns(r) {
@@ -125,20 +136,22 @@
       (S.threads || []).filter(function (r) {
         if (!(r.turns || []).length) return false;
         if (r.ops && S.ops && S.ops.ok && OPS.itemOf(S.ops, r.ops)) return ids.indexOf(r.ops) >= 0;
-        return !!r.task && nfKey(r.task) === k;
+        if (!r.task || nfKey(r.task) !== k) return false;
+        if (!r.ops || !r.project) return true;   /* 태스크로 바로 연 대화는 이름이 곧 그 일 */
+        var p = pwByName(name), t = taskByKey(name); return sameProj(r.project, p && p.project) || sameProj(r.project, t && t.proj);   /* 판에서 빠진 업무의 대화 — 적힌 프로젝트가 이 방과 같을 때만 */
       }).slice().sort(function (a, b) { return String(a.updatedAt || "") < String(b.updatedAt || "") ? -1 : 1; })
         .forEach(function (r) { roomOldTurns(r).concat(r.turns).forEach(function (u) { if (u && u.content) out.push({ role: u.role, content: String(u.content), at: u.at || r.updatedAt || "" }); }); });
       return out;
     },
     /* 업무 판의 지금 값(막힌 이유 · 정할 것 · 다음 걸음) — 홈 대화창 맥락에서 머리말과 「넘기기」 안내만 뺀 것 */
     ctx: function (name) {
-      var x = roomItems(name)[0]; if (!x) return "";
-      return ["[홈 업무 판의 지금 값 — 참고 자료. 태스크 노트와 다르면 노트가 맞다]"].concat(opsChatCtx(x.id).split("\n").slice(1).filter(function (l) { return l.indexOf("- 지킬 것:") !== 0; })).join("\n");
+      var L = roomItems(name); if (!L.length) return "";
+      return ["[홈 업무 판의 지금 값 — 참고 자료. 태스크 노트와 다르면 노트가 맞다]"].concat(L.map(function (x) { return opsChatCtx(x.id).split("\n").slice(1).filter(function (l) { return l.indexOf("- 지킬 것:") !== 0; }).join("\n"); })).join("\n");
     },
     /* 📤 정한 답 업무로 넘기기 — 방의 답을 그 업무 「✎ 수정 지시」 칸에 채우고 그 칸으로 간다. 보내기는 사람이 누른다(홈 대화창 넘기기와 같은 칸 · 같은 확인) */
-    canHand: function (name) { var x = roomItems(name)[0]; return !!x && x.state !== "accepted"; },
+    canHand: function (name) { return !!roomHand(name); },
     hand: function (name, say) {
-      var x = roomItems(name)[0]; say = String(say || "").trim(); if (!x || x.state === "accepted" || !say) return false;
+      var x = roomHand(name); say = String(say || "").trim(); if (!x || !say) return false;
       opsDraftAdd(x, "Brainy와 정한 것: " + say, OPS_CH_NOREV);
       location.hash = opsHref(x.id);
       var n = 0, go = function () {

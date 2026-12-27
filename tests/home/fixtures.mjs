@@ -53,7 +53,11 @@ export const SEED = {
   /* 프로젝트 작업실(pw_app.py) 문서 — 이름으로 맞춘다. 광고 세트 만들기는 광고 실습 C1 과와 이어 둠 */
   "pw.data/main": { updatedAt: `${TODAY}T06:00:00+09:00`, projects: [], today: [], tasks: [
     { key: "k1", name: "광고 세트 만들기", project: "가 프로젝트 큰 방향", status: "할일", ad: "C1", next: "C1 과 실습 칸 열기", log: [`[${ago(4)}] 생성 | 할일 — 꾸민 로그 하나`, `[${ago(1)}] 수정 | 교과서 칸 넣음 — 꾸민 결과 로그`], updated: ago(1) },
-    { key: "k2", name: "강의 실습 마치기 Part 3", project: "가 프로젝트 큰 방향", status: "진행", next: "CH2 실습", log: [`[${ago(2)}] 진행 | 꾸민 진행 로그`], updated: ago(2) }
+    { key: "k2", name: "강의 실습 마치기 Part 3", project: "가 프로젝트 큰 방향", status: "진행", next: "CH2 실습", log: [`[${ago(2)}] 진행 | 꾸민 진행 로그`], updated: ago(2) },
+    /* 맥(pw_app.py)은 열린 태스크를 전부 올린다 — 앱이 따로 없는 일도 목록에 있어야 실제와 같다 */
+    { key: "k8", name: "하위 일 하나", project: "나하위", status: "할일", next: "자료 모으기", log: [] },
+    { key: "k9", name: "어디에도 없는 일", project: "", status: "할일", next: "", log: [] },
+    { key: "k10", name: "따로 콘텐츠 대본 쓰기", project: "다따로", status: "할일", next: "", log: [] }
   ] },
   "vo.data/main": { big: "이 문서는 홈이 받으면 안 됨" },
   "vo.data/palace": { updatedAt: TODAY, palaces: [

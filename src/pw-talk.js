@@ -48,7 +48,8 @@
   /* 📤 정한 답 업무로 넘기기 — 홈 업무 판에 이 일이 있고(확정 전) Brainy 답이 있을 때. 홈의 수정 지시 칸에 채우기만 하고 보내지 않는다 */
   function pwLastSay(t) {
     var L = pwNowTurns(t).filter(function (x) { return x.role === "assistant" && x.content && !x.wait && !x.err; }); if (!L.length) L = pwHomePast(t).filter(function (x) { return x.role === "assistant"; });
-    var x = L[L.length - 1]; return x ? String(WT.report(x.content).say || "").trim() : "";
+    var x = L[L.length - 1]; if (!x) return "";
+    var r = WT.report(x.content); return String(r.say || (r.r && r.r.say) || "").trim();   /* 보고 블록 안에만 말이 있는 답도 */
   }
   function pwHand(t) {
     if (!window.PW_EMBED || !PW_EMBED.canHand || (WT.cur() === t.key && WT.busy()) || !PW_EMBED.canHand(t.name) || !pwLastSay(t)) return "";

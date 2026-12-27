@@ -447,7 +447,10 @@
   function critNo(C, c) { var i = C.indexOf(c); return i < 0 ? "" : '<span class="tb-no num">' + (i + 1) + ".</span> "; }
   function critUl(t, cs, C) { return '<ul class="tb-cl">' + cs.map(function (c) { return '<li class="tb-ci' + (c.sub ? " sub" : "") + (c.done ? " done" : "") + '">' + ckBtn(t, c) + '<span class="tb-ct">' + (C ? critNo(C, c) : "") + richTx(c.t) + ckSt(c) + "</span></li>"; }).join("") + "</ul>"; }
   /* 기준을 다 채워도 끝내지 않는다 — 마무리 확인 뒤 작업실 그 태스크에서 상태를 바꾸게 */
-  function finLine(t) { return '<span class="tb-fin">모든 기준을 체크했어요. 결과와 보류 사유를 확인하세요. <a href="' + esc(pwHref(t)) + '">작업실에서 상태 바꾸기 →</a></span>'; }
+  function finLine(t) {
+    if (roomOf(t)) return '<span class="tb-fin">모든 기준을 체크했어요. 결과와 보류 사유를 확인하고, 상태는 톡방 「진행」에서 바꿔요.</span>';   /* 바로 옆 톡방 단추와 같은 곳이라 링크는 한 번만 */
+    return '<span class="tb-fin">모든 기준을 체크했어요. 결과와 보류 사유를 확인하세요. <a href="' + esc(pwHref(t)) + '">작업실에서 상태 바꾸기 →</a></span>';
+  }
   function tbRow(k, v, cls) { return '<div class="tb-r' + (cls ? " " + cls : "") + '"><b class="tb-k small">' + k + '</b><div class="tb-v small">' + v + "</div></div>"; }
   /* 한눈에 — 폰에서 펼치자마자 위에서부터: 프로젝트 목표 → 이 일의 목적 → ▶ 바로 할 일 → 진척(상태 · 기준 n/N · 최근 진행) → 남은 기준(체크) · 끝낸 칸(접힘) → 열 곳
      (2026-12-18 동욱 「프로젝트 목표 → 이 일의 목적 → 바로 할 일 · 진척이 폰에서 즉시」). 링크는 이름만, 같은 일은 한 줄만 */
@@ -495,7 +498,10 @@
   /* ---------- 이 일 AI와 대화 (2026-12-18 동욱 「업무를 열면 … 이 일 AI와 대화로 … 실제 대화창 · 프로젝트 · 태스크 · 남은 기준 · 다음 행동 맥락 자동 연결 · 바로 질문」) ----------
      단추는 대화창(공통 #sheet)을 그 일의 대화로 연다 — 답할 AI(Claude 등)는 대화창 위 고르기(BRAINY_ENGINE)를 그대로 쓴다. 열기만 하고 보내지 않는다.
      맥락은 보낼 때마다 이 화면과 같은 자료(taskChatCtx)로 새로 만든다 — 대화 사이에 체크 · 다음 걸음이 바뀌어도 지금 값. 다른 대화 · 쓰던 글은 brainy-home.html 쪽이 지킨다 */
-  function taskByKey(k) { k = tkey(k); return k ? tasksAll().filter(function (x) { return x.key === k; })[0] || null : null; }
+  function taskByKey(k) {
+    k = tkey(k); if (!k) return null; var A = tasksAll(), n = nfKey(k);
+    return A.filter(function (x) { return x.key === k; })[0] || A.filter(function (x) { return nfKey(x.key) === n; })[0] || null;   /* 글자 조합(NFC · NFD)만 다른 이름도 같은 일 */
+  }
   function taskChatBtn(t) {
     var room = roomOf(t);   /* 방이 있으면 방으로(home-pwdock.js) — 아래 홈 대화창은 방이 없는 일만 */
     if (room) return '<div class="tk-chat"><a class="btn primary tk-chatb" href="' + esc(room) + '" aria-label="' + esc(t.title) + ' — 톡방에서 바로 진행">💬 톡방에서 바로 진행 →</a></div>';
@@ -719,6 +725,7 @@
     return !!appByKey("cw") && cwCand(t) && loadPending("cw");
   }
   function goBtn(ta, t, cls, tail) {
+    if (roomGone(ta, t)) return '<button type="button" class="btn' + cls + '" data-act="taskchat" data-k="' + esc(t.key) + '" aria-haspopup="dialog">💬 이 일 AI와 대화</button>';   /* 작업실 목록에 없는 일 — 못 찾는 화면으로 보내지 않는다 */
     if (appWait(t)) return '<button type="button" class="btn' + cls + '" disabled aria-busy="true">열 곳 확인 중…</button>';
     return '<a class="btn' + cls + '" href="' + esc(appHref(ta.app, t)) + '">' + (roomDup(ta, t) ? "💬 톡방" : esc(appLabel(ta.app, t))) + tail + "</a>";
   }
@@ -839,7 +846,7 @@
     var brief = taskBrief(t, ta, { chat: true });   /* 한눈에 안 진척 아래 — 이 일 AI와 대화 */
     var acts = "";
     if (st !== "done") {
-      var hw = howOf(t), appA = roomDup(ta, t) ? "" : goBtn(ta, t, hw.how === "app" && !roomOf(t) ? " primary" : "", "에서 진행 →"),   /* 방이 있는 일의 첫 단추는 톡방 하나 · 위 「💬 톡방에서 바로 진행」과 같은 곳이면 한 번만 */
+      var hw = howOf(t), appA = roomDup(ta, t) || roomGone(ta, t) ? "" : goBtn(ta, t, hw.how === "app" && !roomOf(t) ? " primary" : "", "에서 진행 →"),   /* 방이 있는 일의 첫 단추는 톡방 하나 · 위 「💬 톡방에서 바로 진행」과 같은 곳이면 한 번만 */
         t3B = '<button type="button" class="btn' + (hw.how === "t3" && !roomOf(t) ? " primary" : "") + '" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">🧵 T3 Code와 함께하기</button>';
       acts += dayTkBtn(t, { big: true });
       acts += '<div class="tk-acts">' + prioBtns(t, w) + '<span class="tk-go">' + (hw.how === "t3" ? t3B + appA : appA + t3B) + '<button type="button" class="btn quiet" data-act="tkappopen" data-k="' + esc(t.key) + '" aria-expanded="' + open + '">방법 · 앱 ⚙</button></span></div>';

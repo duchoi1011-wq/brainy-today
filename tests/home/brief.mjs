@@ -32,7 +32,7 @@ SEED["snapshot/main"] = { ...snap, tasks: snap.tasks.concat([
 SEED["pw.data/main"] = { ...BASE_SEED["pw.data/main"], projects: [{ name: "가 프로젝트 큰 방향", about: "개요 글", deliverable: "큰 방향 산출물" }], tasks: [
   { ...BASE_SEED["pw.data/main"].tasks[0], why: "", crit: [{ t: "세트 하나 만들기", done: false, box: 0, sub: false }] },
   { ...BASE_SEED["pw.data/main"].tasks[1], next: "", why: "꾸민 이유 — 강의 3부를 실습으로 끝내야 다음 과정을 열 수 있다", crit: [
-    { t: "CH1 실습", done: true, box: 0, sub: false }, { t: "CH2 실습 칸 열기", done: false, box: 1, sub: false }, { t: "CH3 확인 문제", done: false, box: 2, sub: false }] }] };
+    { t: "CH1 실습", done: true, box: 0, sub: false }, { t: "CH2 실습 칸 열기", done: false, box: 1, sub: false }, { t: "CH3 확인 문제", done: false, box: 2, sub: false }] }, ...BASE_SEED["pw.data/main"].tasks.slice(2)] };
 SEED["cw.data/main"] = { brands: [
   { id: "demo-channel", name: "예시채널", alias: "", plan: { scripts: [{ title: "대본 하나" }, { title: "대본 둘" }] }, works: [
     { key: W_KEY, title: W_TITLE, next: "② 대본 — 팀이 쓰는 중", finished: false },
@@ -96,7 +96,7 @@ async function openRow(k) {
   await waitFor(`${row(k)}.classList.contains('open')`, 3000, "열림 " + k);
 }
 const brief = k => ev(`(${row(k)}.querySelector('.tk-brief') || {}).textContent || ""`);
-const href = k => ev(`(() => { const a = ${row(k)}.querySelector('.tk-go a'); return a ? a.getAttribute('href') : ""; })()`);
+const href = k => ev(`(() => { const a = ${row(k)}.querySelector('.tk-go a') || ${row(k)}.querySelector('a.tk-chatb'); return a ? a.getAttribute('href') : ""; })()`);
 const gets = p => ev(`window.__FAKELOG.filter(x => x[0] === "get" && x[1] === ${JSON.stringify(p)}).length`);
 const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
 

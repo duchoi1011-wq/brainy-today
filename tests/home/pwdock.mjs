@@ -26,6 +26,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 
 /* ---------- 꾸민 자료 — 홈 fixtures 위에 작업실 문서(pw.data/main)만 바꿔 얹는다 ---------- */
 const PJ = "가 프로젝트 큰 방향", N = "어디에도 없는 일", AD = "광고 세트 만들기";
+const FIN = "기준을 다 채운 일", NF2 = "주소 없이 조합만 다른 일";
 const NFC = "글자 조합이 다른 일", NFD = NFC.normalize("NFD");   /* 맥 파일명은 글자를 풀어 쓴다 */
 const iso = (ms = 0) => new Date(Date.now() + ms).toISOString();
 const SEED = Object.assign({}, BASE_SEED, {
@@ -33,15 +34,19 @@ const SEED = Object.assign({}, BASE_SEED, {
     { key: "k1", name: AD, project: PJ, status: "할일", ad: "C1", crit: [], log: [] },
     { key: "k3", name: N, project: "", status: "할일", crit: [{ box: 1, t: "꾸민 기준 하나", done: false }], log: ["꾸민 로그"], why: "꾸민 이유", next: "꾸민 다음" },
     { key: "k4", name: "하위 일 하나", project: PJ, status: "진행", crit: [{ box: 1, t: "꾸민 기준", done: false }], log: [], why: "꾸민 이유 둘" },
-    { key: "k5", name: NFD, project: "", status: "할일", crit: [{ box: 1, t: "꾸민 기준", done: false }], log: [], why: "꾸민 이유 셋" }
+    { key: "k5", name: NFD, project: "", status: "할일", crit: [{ box: 1, t: "꾸민 기준", done: false }], log: [], why: "꾸민 이유 셋" },
+    { key: "k6", name: FIN, project: PJ, status: "진행", crit: [{ box: 1, t: "꾸민 기준", done: true }], log: [], why: "꾸민 이유 넷" },
+    { key: "k7", name: NF2.normalize("NFD"), project: "", status: "할일", crit: [{ box: 1, t: "꾸민 기준", done: false }], log: [], why: "꾸민 이유 다섯" }
   ] },
   "pw.data/media": { works: {} },
   /* 톡방(9 · 10) — 업무 판의 짝 태스크 하나 · 방 없는 결정 하나 · 홈 대화창에서 나눈 옛 말 */
   "ops.board/main": { version: 1, updatedAt: Date.now() - 30000, paused: false, acks: {}, caps: [], items: [
+    { id: "r-twin", title: N, project: "다른 프로젝트", kind: "task", state: "blocked", step: "꾸민 단계", reason: "섞이면 안 되는 이유", href: "../pw/#t/" + encodeURIComponent(N), rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 },
     { id: "r-task", title: N, project: "", kind: "task", state: "blocked", step: "꾸민 단계", reason: "꾸민 막힘 이유", next: "꾸민 다음 행동", href: "../pw/#t/" + encodeURIComponent(N), rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 },
-    { id: "r-none", title: "방 없는 꾸민 일", project: "", kind: "task", state: "blocked", step: "꾸민 단계", reason: "꾸민 이유", href: "", rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 },
-    { id: "r-twin", title: N, project: "다른 프로젝트", kind: "task", state: "blocked", step: "꾸민 단계", reason: "섞이면 안 되는 이유", href: "", rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 },
+    { id: "r-none", title: "방 없는 꾸민 일", project: "", kind: "task", state: "blocked", step: "꾸민 단계", reason: "꾸민 이유", href: "../pw/#t/" + encodeURIComponent("방 없는 꾸민 일"), rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 },
+    { id: "r-nf2", title: NF2, project: "", kind: "task", state: "blocked", step: "꾸민 단계", reason: "꾸민 이유", href: "../cw/", rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 },
     { id: "r-nf", title: NFC, project: "", kind: "task", state: "blocked", step: "꾸민 단계", reason: "꾸민 이유", href: "../pw/#t/" + encodeURIComponent(NFC), rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 } ] },
+  "chat/s92": { at: iso(-7100e3), updatedAt: iso(-6800e3), project: "다른 프로젝트", task: N, ops: "r-gone", title: "빠진 일 말", turns: [{ role: "assistant", content: "섞이면 안 되는 빠진 일 답" }] },
   "chat/s91": { at: iso(-7100e3), updatedAt: iso(-6900e3), project: null, task: null, ops: "r-twin", title: "옆 말", turns: [{ role: "user", content: "섞이면 안 되는 말" }, { role: "assistant", content: "섞이면 안 되는 답" }] },
   "chat/s90": { at: iso(-7200e3), updatedAt: iso(-7000e3), project: null, task: null, ops: "r-task", title: "옛 말", turns: [{ role: "user", content: "홈에서 물은 꾸민 말" }, { role: "assistant", content: "홈에서 답한 꾸민 말" }] },
   "pw.talk/k3": { at: iso(-3600e3), title: "", turns: [], past: [] }
@@ -407,6 +412,9 @@ await test(9, "업무 카드 · 자세히 → 그 일의 톡방(대화 칸) · �
   const d = await ev(`({ n: document.querySelectorAll('#ops-d-r-task a[href*="/pw/"]').length, first: document.querySelector("#ops-d-r-task .ops-go").firstElementChild.className, chat: !!document.querySelector('#ops-d-r-task [data-act="opschat"]') })`);
   ok(d.n === 1 && /ops-room/.test(d.first) && !d.chat, "같은 곳 단추가 겹침: " + JSON.stringify(d));
   await ev(`location.hash = "#today/ops/r-none", 1`); await waitFor(`document.querySelector('#ops-d-r-none [data-act="opschat"]')`, 5000, "방 없는 일 — 홈 대화창 단추");
+  ok((await ev(`document.querySelectorAll('#ops-d-r-none a[href*="/pw/"]').length`)) === 0, "방 없는 일에 못 찾는 작업실 링크");
+  await ev(`location.hash = "#today/ops/r-twin", 1`); await waitFor(`document.querySelector('#ops-d-r-twin [data-act="opschat"]')`, 5000, "제목만 같은 일 — 홈 대화창 단추");
+  ok((await ev(`document.querySelectorAll('#ops-d-r-twin a[href*="/pw/"]').length`)) === 0, "제목만 같은 다른 프로젝트 일에 남의 방 링크");
   noErrors("업무 → 톡방");
 });
 
@@ -432,6 +440,7 @@ await test(11, "제목만 같은 다른 프로젝트 일은 안 섞임 · 글자
   await home("#today/ops"); await waitFor(`document.querySelector('#ops-i-r-task .ops-rgo')`, 8000, "카드");
   ok(!(await ev(`!!document.querySelector('#ops-i-r-twin .ops-rgo')`)), "다른 프로젝트 일이 이 방으로 이어짐");
   ok((await ev(`document.querySelector('#ops-i-r-nf .ops-rgo').getAttribute("href")`)) === "#work/pw/t/" + encodeURIComponent(NFD), "글자 조합: 작업실 이름 그대로가 아님");
+  ok((await ev(`document.querySelector('#ops-i-r-nf2 .ops-rgo').getAttribute("href")`)) === "#work/pw/t/" + encodeURIComponent(NF2.normalize("NFD")), "작업실 주소 없이 글자 조합만 다른 일");
   await ev(`document.querySelector('#ops-i-r-nf .ops-rgo').click(), 1`); await waitFor(dockOn, 6000); await waitF(taskOpen, 12000, "글자 조합이 다른 방");
   await ev(`location.hash = "#work/pw/t/${encN}", 1`); await waitF(`document.querySelector("#wt-msgs .pw-home")`, 8000, "앞 대화");
   const cx = await ev(`BR_ROOM.ctx(${JSON.stringify(N)}) + JSON.stringify(BR_ROOM.past(${JSON.stringify(N)}))`);
@@ -468,6 +477,21 @@ await test(13, "방의 「📤 정한 답 업무로 넘기기」 — 수정 지�
     ok(v.cmd === 0 && v.off.length && v.off.every(Boolean), "확인 없이 보낼 수 있음: " + JSON.stringify(v));
   }
   noErrors("넘기기");
+});
+
+await test(14, "보고 블록에만 있는 답도 넘기기 · 넘길 업무가 둘이면 고르지 않음 · 기준을 다 채운 일에 같은 방 링크 하나", async () => {
+  await home("#work/pw/t/" + encN); await waitFor(dockOn, 6000); await waitF(`document.querySelector("[data-pw-hand]")`, 12000, "넘기기 단추");
+  const rep = "\x60\x60\x60report\n" + JSON.stringify({ say: "블록 안에만 있는 답" }) + "\n\x60\x60\x60";
+  await ev(`__fakeRemoteSet("chat/s90", Object.assign({}, __SEED["chat/s90"], { updatedAt: new Date().toISOString(), turns: [{ role: "user", content: "물음" }, { role: "assistant", content: ${JSON.stringify(rep)} }] })), 1`);
+  await waitF(`/1마디|2마디/.test(document.querySelector("#wt-msgs .pw-home").textContent) && !/홈에서 답한/.test(document.querySelector("#wt-msgs .pw-home").textContent)`, 8000, "바뀐 앞 대화");
+  await waitF(`document.querySelector("[data-pw-hand]")`, 4000, "블록 답 넘기기"); await F(`document.querySelector("[data-pw-hand]").click(), 1`);
+  await waitFor(`(document.getElementById("ops-n-r-task") || {}).value === "Brainy와 정한 것: 블록 안에만 있는 답"`, 6000, "블록 답이 r-task 칸에");
+  await ev(`(() => { const b = JSON.parse(JSON.stringify(__SEED["ops.board/main"])); b.items.push(Object.assign({}, b.items.find(x => x.id === "r-task"), { id: "r-task2" })); b.updatedAt = Date.now(); __fakeRemoteSet("ops.board/main", b); return 1; })()`);
+  await waitFor(`BR_ROOM.canHand(${JSON.stringify(N)}) === false`, 6000, "업무가 둘이면 넘기기 없음");
+  await home("#work/tasks"); await waitFor(`document.querySelector('.tk-h[data-k="${FIN}"]')`, 6000); await ev(`document.querySelector('.tk-h[data-k="${FIN}"]').click(), 1`);
+  await waitFor(`document.querySelector(".tk.open .tb-fin") && document.querySelector(".tk.open .tk-chatb")`, 6000, "다 채운 일");
+  ok((await ev(`document.querySelectorAll('.tk.open a[href="#work/pw/t/${encodeURIComponent(FIN)}"]').length`)) === 1, "같은 방 링크가 둘");
+  noErrors("넘기기 둘째");
 });
 
 const bad = results.filter(r => r[1] !== "통과");

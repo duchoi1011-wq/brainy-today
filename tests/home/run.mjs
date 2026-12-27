@@ -200,7 +200,7 @@ await test(4, "오늘 탭 — A·B 위, C·D 는 접어서 따로(상태 그대�
 await test(5, "태스크마다 앱 — 자동 추측 · 직접 바꾸기 저장 · 작업실 주소", async () => {
   await home("#work/tasks");
   await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
-  const hrefs = await ev(`Object.fromEntries([...document.querySelectorAll('.tk')].map(t => [t.querySelector('.tk-t').textContent, (t.querySelector('.tk-go a') || {}).getAttribute ? t.querySelector('.tk-go a').getAttribute('href') : ""]))`);
+  const hrefs = await ev(`Object.fromEntries([...document.querySelectorAll('.tk')].map(t => [t.querySelector('.tk-t').textContent, ((t.querySelector('.tk-go a') || t.querySelector('a.tk-chatb') || {}).getAttribute || (() => "")).call(t.querySelector('.tk-go a') || t.querySelector('a.tk-chatb'), 'href')]))`);
   ok(hrefs[KEY_A] === "../course/#task/" + encodeURIComponent(KEY_A), "강의 → course 그 태스크(#task/이름): " + hrefs[KEY_A]);
   ok(/^\.\.\/ad\//.test(hrefs[KEY_C]), "광고 → ad: " + hrefs[KEY_C]);
   /* 작업실(pw.data/main)이 이어 둔 과 → 광고 실습 그 과 */

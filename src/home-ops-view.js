@@ -833,7 +833,11 @@
       if (x.href && !isPw(x.href)) add(x.href, opsAppLink(x));
       return out;
     }
-    if (T && x.href && opsHrefKey(T.href) === opsHrefKey(x.href)) add(T.href, '<a class="ops-ctx-go ops-app" href="' + esc(T.href) + '"><span aria-hidden="true">↗</span> ' + esc(T.label) + "</a>");
+    /* 작업실 자료를 읽었는데 이 일의 방이 없으면(목록에 없음 · 제목만 같은 다른 프로젝트 일) 작업실 태스크 주소는 못 찾거나 남의 방이라 뺀다 */
+    var isPwT = function (h) { return /\/pw\/(?:\?[^#]*)?#t\/|#work\/pw\/t\//.test(String(h || "")); }, noRoom = x.kind === "task" && typeof roomOfOps === "function" && pwListed();
+    if (noRoom && T && isPwT(T.href)) T = null;
+    if (noRoom && isPwT(x.href)) { if (T) add(T.href, opsCtxGo(x)); }
+    else if (T && x.href && opsHrefKey(T.href) === opsHrefKey(x.href)) add(T.href, '<a class="ops-ctx-go ops-app" href="' + esc(T.href) + '"><span aria-hidden="true">↗</span> ' + esc(T.label) + "</a>");
     else { if (T) add(T.href, opsCtxGo(x)); if (x.href) add(x.href, opsAppLink(x)); else out += opsAppLink(x); }
     var c = opsCourseLink(x), m = c && /href="([^"]*)"/.exec(c);
     if (c) add(m ? m[1].replace(/&amp;/g, "&") : c, c);
