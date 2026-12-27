@@ -463,6 +463,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .bub.ai { background: var(--surface); border: 1px solid var(--line); justify-self: start; border-bottom-left-radius: 4px; }
 .bub.ai.wait { color: var(--muted); }
 .chatday { justify-self: center; margin: 2px 0; }
+.more.older { justify-self: center; min-height: 44px; padding: 0 16px; }
 .bub.clamp { max-height: 7.4em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
 .bubx { justify-self: start; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0 6px; margin-top: -4px; cursor: pointer; }
 .bubx.me { justify-self: end; }
@@ -3299,37 +3300,49 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (!c.id) { c.id = chatSlot(); c.at = new Date().toISOString(); }
     var first = c.turns.filter(function (t) { return t.role === "user"; })[0];
     if (!c.title && first) c.title = clip(first.content, 40);   /* 방 이름은 처음 한 말 그대로 — 앞의 말을 옮겨도 안 바뀌게 */
-    c.savedAt = new Date().toISOString();
-    S.db.collection("chat").doc(c.id).set({ at: c.at, updatedAt: c.savedAt, project: c.project || null, task: c.task || null, ops: c.ops || null, title: c.title || "대화", old: c.oldN || 0, turns: slimTurns(c.turns, true) }).catch(function () {});
+    chatPut(c);
     chatShelve(c);
   }
+  /* 같은 대화의 저장은 하나씩 — 앞 저장이 서버에 닿은 뒤에 다음 것을(그때의 가장 새 모양으로) 보낸다. 늦게 닿은 옛 저장이 새 저장(다음 답 · 앞의 말을 옮긴 뒤 모양)을 덮지 않게 */
+  function chatPut(c) {
+    if (c.putting) { c.putMore = true; return; }
+    c.putting = true; c.savedAt = new Date().toISOString();
+    var done = function () { c.putting = false; if (c.putMore) { c.putMore = false; chatPut(c); } };
+    S.db.collection("chat").doc(c.id).set({ at: c.at, updatedAt: c.savedAt, project: c.project || null, task: c.task || null, ops: c.ops || null, title: c.title || "대화", old: (c.oldIds || []).slice(), oldT: c.oldT || 0, turns: slimTurns(c.turns, true) }).then(done, done);
+  }
   /* 대화방 — 한 대화의 말은 한 방에 계속 이어진다(2026-12-27 동욱 「계속 쓸때마다 새로운 대화창이 써지는 느낌 … 카톡방처럼 그일을 진행한 대화는 계속 이어져서」).
-     지금 문서(chat/<id>)는 홈이 늘 받는 문서라 최근 말만 두고(CHAT_KEEP~CHAT_MAX), 넘친 앞의 말은 지우지 않고 「앞 쪽」 문서(chatold/<id>-<쪽> · 홈이 늘 받지 않음)로 옮긴다.
-     옮긴 쪽이 서버에 들어간 뒤에만 지금 문서에서 뺀다 — 실패하면 그대로 두고 다음 저장 때 다시. 앞 쪽은 「앞의 말 더 보기」를 누를 때만 받는다(chatOlder) */
-  var CHAT_MAX = 40, CHAT_KEEP = 20;
-  function chatOldAt(c) { return c.oldAt == null ? (c.oldN || 0) : c.oldAt; }   /* 이 화면에 받아 둔 가장 앞 쪽 번호 — 0 이면 처음까지 다 보임 */
+     지금 문서(chat/<id>)는 홈이 늘 받는 문서라 최근 말만 두고(CHAT_KEEP~CHAT_MAX), 넘친 앞의 말은 지우지 않고 「앞 쪽」 문서(chatold/<쪽 id> · 홈이 늘 받지 않음)로 옮긴다.
+     · 앞 쪽 문서는 한 번 쓰고 고치지 않는다(쪽 id 는 매번 새로) — 지금 문서의 old 가 자기가 옮긴 쪽 id 를 차례로 적어, 두 곳에서 같이 옮겨도 늦게 쓴 쪽의 문서와 그 쪽이 짝이 맞는다(말이 빠지지 않음)
+     · 옮긴 쪽이 서버에 들어간 뒤에만 지금 문서에서 뺀다 — 실패 · 답 받는 중 · 그사이 다른 곳 내용으로 바뀜이면 빼지 않고 다음 저장 때 다시(남은 쪽 문서는 아무도 가리키지 않아 그대로 둠)
+     · oldT = 지금까지 앞으로 옮긴 말 수 — 말의 번호(펼침 · 듣기 열쇠)가 옮긴 뒤에도 같게. 앞 쪽은 「앞의 말 더 보기」를 누를 때만 한 쪽씩 받는다(chatOlder) */
+  var CHAT_MAX = 50, CHAT_KEEP = 30;   /* KEEP 30 — 다시 열어도 예전처럼 최근 30개는 바로(/compact · 이어 묻기가 보는 범위) */
+  function chatOldAt(c) { return c.oldAt == null ? (c.oldIds || []).length : c.oldAt; }   /* 이 화면에 받아 둔 가장 앞 쪽의 차례 — 0 이면 처음까지 다 보임 */
   function chatShelve(c) {
-    if (c.shelving || c.turns.length <= CHAT_MAX || !S.db.send) return;
+    if (c.shelving || c.busy || c.turns.length <= CHAT_MAX || !S.db.send) return;
     var cut = c.turns.length - CHAT_KEEP; while (cut < c.turns.length && c.turns[cut].role !== "user") cut++;   /* 묻고 답한 한 쌍은 같이 */
-    var keep = c.turns[cut], page = c.oldN || 0; if (!keep) return;
+    var keep = c.turns[cut], ids = c.oldIds || (c.oldIds = []); if (!keep) return;
+    var pid = c.id + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     c.shelving = true;
-    S.db.send("chatold/" + c.id + "-" + page, { chat: c.id, page: page, at: new Date().toISOString(), turns: slimTurns(c.turns.slice(0, cut), true) }).then(function () {
+    S.db.send("chatold/" + pid, { chat: c.id, at: new Date().toISOString(), turns: slimTurns(c.turns.slice(0, cut), true) }).then(function () {
       c.shelving = false;
-      var i = c.turns.indexOf(keep); if (i <= 0 || (c.oldN || 0) !== page) return;   /* 그사이 다른 곳에서 이어 쓴 내용으로 바뀌었으면 그만 */
-      c.oldAt = chatOldAt(c); c.old = (c.old || []).concat(c.turns.splice(0, i)); c.oldN = page + 1;
+      if (c.busy || c.oldIds !== ids || c.turns.indexOf(keep) !== cut) return;
+      c.oldAt = chatOldAt(c); c.old = (c.old || []).concat(c.turns.splice(0, cut)); ids.push(pid); c.oldT = (c.oldT || 0) + cut;
       saveChat(c); if (S.chat === c && !sheet.hidden) renderChat(true);
     }, function () { c.shelving = false; });
   }
   function chatOlder() {
-    var c = S.chat, page = chatOldAt(c) - 1; if (page < 0 || !c.id || c.olding || !window.BRAINY || !window.BRAINY.fetch) return;
+    var c = S.chat, ids = c.oldIds || [], at = chatOldAt(c) - 1; if (at < 0 || c.olding || !window.BRAINY || !window.BRAINY.fetch) return;
     c.olding = true; renderChat(true);
-    window.BRAINY.fetch("chatold/" + c.id + "-" + page).then(function (d) {
-      c.olding = false; c.oldAt = page; c.old = ((d && d.turns) || []).concat(c.old || []);
+    window.BRAINY.fetch("chatold/" + ids[at]).then(function (d) {
+      c.olding = false; if (c.oldIds !== ids || chatOldAt(c) - 1 !== at) return;   /* 받는 사이 다른 곳에서 앞 쪽이 바뀌었으면 이 답은 버린다 */
+      c.oldAt = at;
+      if (d && Array.isArray(d.turns)) c.old = d.turns.concat(c.old || []);
+      else if (S.chat === c) S.chatNote = "앞의 말 한 묶음을 찾지 못했어요 — 그보다 앞의 말은 「앞의 말 더 보기」로 이어서 볼 수 있어요.";
     }, function () { c.olding = false; if (S.chat === c) S.chatNote = "앞의 말을 받지 못했어요 — 잠시 뒤 「앞의 말 더 보기」를 다시 눌러 주세요."; })
       .then(function () { if (S.chat !== c || sheet.hidden) return; var box = document.getElementById("msgs"), end = box.scrollHeight - box.scrollTop; renderChat(true); box.scrollTop = box.scrollHeight - end; });   /* 보던 말이 그 자리에 */
   }
   /* 저장된 대화 → 이 창의 대화방 */
-  function chatFrom(x) { return { id: x.id, at: x.at, savedAt: x.updatedAt || "", title: x.title || "", oldN: x.old || 0, turns: JSON.parse(JSON.stringify(x.turns || [])), busy: false, ctl: null, project: x.project || null, task: x.task || null, ops: x.ops || null }; }
+  function chatFrom(x) { return { id: x.id, at: x.at, savedAt: x.updatedAt || "", title: x.title || "", oldIds: Array.isArray(x.old) ? x.old.slice() : [], oldT: x.oldT || 0, turns: JSON.parse(JSON.stringify(x.turns || [])), busy: false, ctl: null, project: x.project || null, task: x.task || null, ops: x.ops || null }; }
   function twChatSave(title, r) {
     if (!S.db || S.readOnly) return; r.at = new Date().toISOString();
     S.db.collection("twchat").doc(twSlug(title)).set({ task: title, updatedAt: r.at, turns: slimTurns(r.turns) }).catch(function () {});
@@ -3385,10 +3398,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     } else h += pastThreads(false);
     /* 방의 말 전부 — 앞에서부터 이어서(마지막 한 쌍만 보이고 접히던 것을 없앰). 받아 둔 앞 쪽(c.old) → 지금 문서의 말(c.turns) 차례, 날이 바뀌면 날짜 줄 */
     var c = S.chat, old = c.old || [], day = "";
-    if (chatOldAt(c) > 0) h += '<button class="more" data-act="chatolder"' + (c.olding ? " disabled" : "") + ">" + (c.olding ? "앞의 말 받는 중…" : "▴ 앞의 말 더 보기") + "</button>";
+    if (chatOldAt(c) > 0) h += '<button class="more older" data-act="chatolder"' + (c.olding ? " disabled" : "") + ">" + (c.olding ? "앞의 말 받는 중…" : "▴ 앞의 말 더 보기") + "</button>";
     old.concat(c.turns).forEach(function (t, n) {
-      var i = n - old.length, bk = "b:" + (c.id || "new") + ":" + (c.at || "") + ":" + (i < 0 ? "o" + (chatOldAt(c) + ":" + n) : i), live = i >= c.turns.length - 2;   /* i < 0 — 앞 쪽의 말(읽기만) */
-      var d = t.at ? whenKo(t.at).replace(/ \d\d:\d\d$/, "") : ""; if (d && d !== day) { day = d; h += '<p class="chatday small muted" role="separator">' + esc(d) + "</p>"; }   /* 오늘 · 어제 · 12월 27일 */
+      var i = n - old.length, no = (c.oldT || 0) + i, bk = "b:" + (c.id || "new") + ":" + (c.at || "") + ":" + no, live = i >= c.turns.length - 2;   /* i < 0 — 앞 쪽의 말(읽기만) · no — 앞으로 옮겨도 안 바뀌는 말 번호(펼침 · 듣기 열쇠) */
+      var d = t.at ? whenKo(t.at).replace(/ \d\d:\d\d$/, "") : ""; if (d && d !== day) { day = d; h += '<p class="chatday small muted" role="separator">' + esc(d) + "</p>"; }   /* 오늘 · 어제 · 12/25 */
       if (t.role === "user" && t.pics && t.pics.length) h += '<div class="bubpics">' + t.pics.map(function (u) { return '<img src="' + esc(u) + '" alt="보낸 사진">'; }).join("") + "</div>";
       else if (t.role === "user" && t.picN) h += '<p class="small muted" style="justify-self:end">사진 ' + t.picN + "장 함께 보냄</p>";
       if (t.role === "user") h += bubHtml(bk, t, "me", "", live);
@@ -3396,7 +3409,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
         if (t.acts && t.acts.length) h += '<div class="acts2">' + t.acts.map(function (a) { return "<span>" + esc(a) + "</span>"; }).join("") + "</div>";
         h += t.content ? bubHtml(bk, t, "ai", i < 0 ? "" : ' id="bub-' + i + '"', live) : '<div class="bub ai wait" id="bub-' + i + '">맥의 Brainy가 생각하는 중… (보통 5~15초)</div>';
         if (t.err) h += '<p class="small muted">' + esc(t.err) + "</p>";
-        if (i >= 0 && t.content && !t.pending && canSpeak) h += '<div class="row"><button class="btn quiet" data-act="chatsay" data-i="' + i + '">' + (S.speaking === "c" + i ? "멈추기" : "듣기") + '</button><button class="btn quiet" data-act="chatkeep" data-i="' + i + '"' + (t.kept ? " disabled" : "") + ">" + (t.kept ? "기록에 저장됨" : "기록으로 저장") + "</button></div>";
+        if (i >= 0 && t.content && !t.pending && canSpeak) h += '<div class="row"><button class="btn quiet" data-act="chatsay" data-i="' + i + '">' + (S.speaking === "c" + no ? "멈추기" : "듣기") + '</button><button class="btn quiet" data-act="chatkeep" data-i="' + i + '"' + (t.kept ? " disabled" : "") + ">" + (t.kept ? "기록에 저장됨" : "기록으로 저장") + "</button></div>";
       }
     });
     msgsIn.innerHTML = h;
@@ -3435,7 +3448,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   function clearChatPics() { S.chatPics.forEach(function (p) { try { URL.revokeObjectURL(p.url); } catch (e) {} }); S.chatPics = []; renderPics(); }
   /* /compact — 요약 한 덩이로 새 대화를 시작한다. 원래 대화는 지난 대화 목록에 그대로 */
   function homeCompact(focus) {
-    var c = S.chat, ok = c.turns.filter(function (t) { return t.content && !t.err && !t.pending; });
+    var c = S.chat, ok = (c.old || []).concat(c.turns).filter(function (t) { return t.content && !t.err && !t.pending; });   /* 앞으로 옮긴 말도(이 화면에 있으면) 같이 */
     if (!ok.some(function (t) { return t.role === "user"; })) { c.turns.push({ role: "assistant", content: "줄일 대화가 아직 없어요." }); renderChat(); return; }
     var tr = ok.slice(-40).map(function (t) { return (t.role === "user" ? "동욱: " : "Brainy: ") + clip(t.content, 3000); }).join("\n\n").slice(-30000);
     var ai = { role: "assistant", content: "", acts: [], pending: true }; c.turns.push({ role: "user", content: "/compact" + (focus ? " " + focus : "") }, ai);
@@ -3590,7 +3603,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "chatq") { chatQuick(t.getAttribute("data-q")); return; }
     if (act === "chatfill") { var fq = t.getAttribute("data-q"), fc = chatInput.value.replace(/\s+$/, ""); chatInput.value = fc ? fc + "\n" + fq : fq; grow(chatInput); try { chatInput.focus(); } catch (e) {} return; }   /* 이 일 대화 칩 — 넣기만, 보내기는 동욱 */
     if (act === "chatolder") { chatOlder(); return; }
-    if (act === "chatsay") { var ci = +t.getAttribute("data-i"); speak("c" + ci, S.chat.turns[ci].content); renderChat(); return; }
+    if (act === "chatsay") { var ci = +t.getAttribute("data-i"); speak("c" + ((S.chat.oldT || 0) + ci), S.chat.turns[ci].content); renderChat(); return; }
     if (act === "chatkeep") { keepChat(+t.getAttribute("data-i")); return; }
     if (act === "taskopen") { location.hash = "#work/pw/t/" + encodeURIComponent(String(t.getAttribute("data-title") || "").replace(/^T-/, "")); return; }   // 태스크 작업실은 프로젝트 작업실(2026-12-09 「새 앱으로 옮김」) → 2026-12-24 홈 프로젝트 탭 안 「🛠 작업실」로 합침
     if (act === "taskback") { S.taskOpen = null; render(); window.scrollTo(0, 0); return; }
@@ -3847,7 +3860,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     db.collection("chat").onSnapshot(function (q) { S.threads = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return (b.updatedAt || "") < (a.updatedAt || "") ? -1 : 1; });
       /* 열린 대화를 다른 곳(브라우저 · 앱 창 · 폰)에서 이어 썼으면 그 내용으로 — 답하는 중이 아닐 때만 (2026-12-09 동욱 「어디로 들어가든 확인할 수 있는 방향으로」 · 앱 규칙 「만들 때」 22) */
       var c = S.chat, th = c && c.id && !c.busy ? S.threads.filter(function (x) { return x.id === c.id; })[0] : null, moved = false;
-      if (th && (th.updatedAt || "") > (c.savedAt || "") && JSON.stringify(slimTurns(c.turns, true)) !== JSON.stringify(th.turns || [])) { c.turns = JSON.parse(JSON.stringify(th.turns || [])); c.savedAt = th.updatedAt; if ((th.old || 0) !== (c.oldN || 0)) { c.oldN = th.old || 0; c.old = []; c.oldAt = null; } moved = true; }   /* 앞 쪽 수가 달라졌으면 받아 둔 앞 쪽은 버리고 다시 받게 */
+      if (th && (th.updatedAt || "") > (c.savedAt || "") && JSON.stringify(slimTurns(c.turns, true)) !== JSON.stringify(th.turns || [])) { c.turns = JSON.parse(JSON.stringify(th.turns || [])); c.savedAt = th.updatedAt; var tho = Array.isArray(th.old) ? th.old : []; if (JSON.stringify(tho) !== JSON.stringify(c.oldIds || [])) { c.oldIds = tho.slice(); c.oldT = th.oldT || 0; c.old = []; c.oldAt = null; } moved = true; }   /* 앞 쪽이 달라졌으면 받아 둔 앞 쪽은 버리고 다시 받게(새 배열 — 도는 중인 옮기기 · 받기는 그만) */
       if (!sheet.hidden && !S.chat.busy) renderChat(!moved); }, fail);
     db.collection("icchat").onSnapshot(function (q) { if (icReceive(q.docs.map(function (d) { return d.data(); }))) softRender(); }, fail);
     db.collection("twchat").onSnapshot(function (q) { q.docs.forEach(function (d) { var x = d.data(), r = S.twRun[x.task]; if (!x.task || (r && (r.busy || (r.at || "") >= (x.updatedAt || "")))) return; S.twRun[x.task] = { turns: x.turns || [], at: x.updatedAt }; }); softRender(); }, fail);

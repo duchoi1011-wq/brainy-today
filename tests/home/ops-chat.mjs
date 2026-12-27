@@ -52,7 +52,7 @@ await test(0, "원본 — 열기만 · 맥락은 데이터 앞 · 업무 대화�
   ok(rules.indexOf('S.chat.ops ? "\\n" + opsChatCtx(S.chat.ops)') > 0 && rules.indexOf('S.chat.ops ? "\\n" + opsChatCtx') < rules.indexOf("=== 데이터 ==="), "업무 맥락이 데이터 앞(자르기 전)에 없음");
   ok(/S\.toolsOK && !c\.ops\) opts\.tools = chatTools\(\)/.test(fnSrc(HOME, "sendChat")), "업무 대화에 쓰기 도구가 감");
   ok(/c && c\.ops \? "o:" \+ c\.ops/.test(fnSrc(HOME, "chatKeyOf")), "대화 열쇠가 업무 항목 먼저가 아님(섞임)");
-  ok(/ops: c\.ops \|\| null/.test(fnSrc(HOME, "saveChat")) && /ops: x\.ops \|\| null/.test(fnSrc(HOME, "chatFrom")) && /chatFrom\(x\)/.test(fnSrc(HOME, "resumeChat")), "업무 대화 저장 · 이어 열기에 업무 항목이 안 남음");
+  ok(/ops: c\.ops \|\| null/.test(fnSrc(HOME, "chatPut")) && /chatPut\(c\)/.test(fnSrc(HOME, "saveChat")) && /ops: x\.ops \|\| null/.test(fnSrc(HOME, "chatFrom")) && /chatFrom\(x\)/.test(fnSrc(HOME, "resumeChat")), "업무 대화 저장 · 이어 열기에 업무 항목이 안 남음");
   ok(/!S\.chat\.ops && !q\b/.test(fnSrc(HOME, "openChat")) && /!x\.task && !x\.ops &&/.test(fnSrc(HOME, "openChat")) && /S\.chat\.task \|\| S\.chat\.ops\)\)/.test(fnSrc(HOME, "openChat")), "빈 업무 대화가 다른 프로젝트 대화로 바뀌거나 Brainy 단추가 업무 대화를 물려받음");
   const bar = fnSrc(CHAT, "opsChatBar");
   ok(/opsReviseBox\(x, can, stale, busy, now, \{ fid: "ops-cn-"/.test(bar), "넘기기 칸이 업무 자세히 수정 지시 칸(같은 쓰던 글 · 같은 보내기)을 안 씀");
