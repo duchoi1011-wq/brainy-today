@@ -9,7 +9,8 @@
    4 보내면 — 고른 AI(엔진) 그대로 · 맥락에 프로젝트 · 이 일 · 남은 기준 · 바로 할 일 · 저장된 대화는 이 일(task)
    5 답 받는 중 — 다른 일 단추를 눌러도 대화가 안 바뀜(알림) · 「새 대화」를 눌러도 멈춘 답은 원래 대화에만 저장
    6 대화방 — 그 일의 말이 전부 이어 보임(마지막 한 쌍만 보이고 접히지 않음) · 보내도 · 닫았다 열어도 · 새로 받아도 같은 방 · 날짜 줄 (2026-12-27 동욱 「카톡방처럼 그일을 진행한 대화는 계속 이어져서」)
-   7 앞의 말 — 50개를 넘으면 앞의 말을 앞 쪽 문서(chatold)로 옮기고 지우지 않음(전부 · 차례 그대로) · 옮기기 실패면 그대로 둠 · 다시 열면 「앞의 말 더 보기」로 차례대로 받음 */
+   7 앞의 말 — 50개를 넘으면 앞의 말을 앞 쪽 문서(chatold)로 옮기고 지우지 않음(전부 · 차례 그대로) · 옮기기 실패면 그대로 둠 · 다시 열면 「앞의 말 더 보기」로 차례대로 받음 
+   8 한 방 지키기 — 답 받는 중 다른 곳에서 이어 쓴 말이 사라지지 않고 그 뒤에 이어짐 · 「듣기」를 눌러도 보던 자리 그대로 · 앞의 말을 못 찾으면 누른 단추 아래에 안내가 보임 */
 import http from "node:http";
 import vm from "node:vm";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -393,6 +394,46 @@ await test(7, "앞의 말 — 넘치면 앞 쪽 문서로 옮기고 지우지 �
   ok(en.n0 === "옛질문-13" && en.old.length === 1 && en.old[0] === st.pid && en.pages.length === 1 && JSON.stringify(en.pg) === JSON.stringify(st.old), "받아 본 앞의 말이 지금 문서에 섞이거나 앞 쪽 문서가 바뀜: " + JSON.stringify({ n0: en.n0, old: en.old, pages: en.pages.length }));
   const paths1 = await chatPaths(); ok(paths0.every(p => paths1.includes(p)), "있던 대화 문서가 없어짐: " + JSON.stringify(paths0.filter(p => !paths1.includes(p))));
   await closeSheet();
+});
+
+await test(8, "한 방 지키기 — 답 받는 중 다른 곳에서 쓴 말이 남음 · 듣기 눌러도 보던 자리 · 앞의 말 못 찾으면 단추 아래 안내", async () => {
+  await size(390, 844, true);
+  await home("#today");
+  const T = new Date(Date.now() - 60000).toISOString(), LONGA = "긴 답 ".repeat(40);
+  const base = Array.from({ length: 8 }, (_, i) => [{ role: "user", content: "한방질문-" + (i + 1), acts: [], err: "" }, { role: "assistant", content: LONGA + (i + 1), acts: [], err: "" }]).flat();
+  const doc = { at: T, updatedAt: T, project: null, task: null, ops: null, title: "한방질문-1", old: ["s9-nope"], oldT: 4, turns: base };
+  await ev(`(window.__fakeRemoteSet("chat/s9", ${JSON.stringify(doc)}), true)`); await sleep(400);
+  await ev(`document.getElementById('fab').click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
+  /* 앞의 말을 못 찾으면 — 누른 단추 바로 아래 안내가 화면 안에 */
+  await ev(`(document.getElementById('msgs').scrollTop = 0, true)`); await sleep(100);
+  await ev(`document.querySelector('#msgs [data-act="chatolder"]').click(), true`);
+  await waitFor(`/앞의 말 한 묶음을 찾지 못했어요/.test(document.getElementById('msgs-in').textContent)`, 4000, "못 찾음 안내");
+  ok(await ev(`(() => { const n = document.querySelector('#msgs-in [role="status"]'), b = document.getElementById('msgs').getBoundingClientRect(), r = n.getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; })()`), "못 찾음 안내가 화면 밖");
+  /* 「듣기」 — 보던 자리 그대로 */
+  if (await ev(`!!document.querySelector('#msgs [data-act="chatsay"]')`)) {
+    await ev(`(document.getElementById('msgs').scrollTop = 300, true)`); await sleep(100);
+    const y0 = await ev(`document.getElementById('msgs').scrollTop`);
+    await ev(`document.querySelector('#msgs [data-act="chatsay"]').click(), true`); await sleep(250);
+    const y1 = await ev(`document.getElementById('msgs').scrollTop`);
+    ok(Math.abs(y1 - y0) < 8, "「듣기」를 누르니 보던 자리가 튐: " + y0 + " → " + y1);
+    await ev(`(window.speechSynthesis && window.speechSynthesis.cancel(), true)`);
+  }
+  /* 답 받는 중 다른 곳(폰)에서 이어 쓴 말 — 덮이지 않고 그 뒤에 이번 질문 · 답 */
+  await ev(`localStorage.setItem("__ai_delay", "2500"), true`);
+  await typeIn("여기질문"); await ev(`document.getElementById('chat-send').click(), true`);
+  await waitFor(`document.getElementById('chat-send').getAttribute('data-act') === "chatstop"`, 3000, "답 받는 중");
+  const T2 = new Date(Date.now() + 1000).toISOString();
+  await ev(`(window.__fakeRemoteSet("chat/s9", ${JSON.stringify({ ...doc, updatedAt: T2, turns: base.concat([{ role: "user", content: "저쪽질문", acts: [], err: "" }, { role: "assistant", content: "저쪽답", acts: [], err: "" }]) })}), true)`);
+  await waitFor(`document.getElementById('chat-send').getAttribute('data-act') === "chatsend"`, 8000, "답");
+  await waitFor(`(${fdb}["chat/s9"].data.turns || []).some(t => t.content === "여기질문")`, 4000, "저장");
+  await ev(`localStorage.removeItem("__ai_delay"), true`);
+  const got = await ev(`${fdb}["chat/s9"].data.turns.map(t => t.content.slice(0, 12))`);
+  const want = base.map(t => t.content.slice(0, 12)).concat(["저쪽질문", "저쪽답", "여기질문", "확인했어요 — 꾸민 답"]);
+  ok(JSON.stringify(got) === JSON.stringify(want), "다른 곳에서 쓴 말이 빠지거나 차례가 다름: " + JSON.stringify(got.slice(-5)));
+  const m = await msgs(); ok(m.includes("저쪽답") && m.indexOf("저쪽질문") < m.indexOf("여기질문"), "화면에 저쪽 말이 안 이어짐");
+  ok(await ev(`Object.keys(${fdb}).filter(p => /^chat\\//.test(p) && (${fdb}[p].data.turns || []).some(t => t.content === "여기질문")).length === 1`), "대화가 갈림");
+  await closeSheet();
+  await size(1280, 900);
 });
 
 P.close(); chrome.close(); server.close();
