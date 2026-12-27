@@ -10,6 +10,9 @@
    · 읽기 · 다시 열기: 주소 `?tbp=<id>`(목록은 `?tbp=list`) — 앱 주소(#…)는 그대로 두고 그 위에 교과서 창을 연다. 뒤로 가기 = 창 닫기.
      본문은 TB.view(textbook.js) 그대로 — ✏ 챗으로 고치기(말로 시키면 맥이 고쳐 자동으로 새 판) · ↶ 되돌리기 · ↻ 다시 만들기 · 📒 학습 노트로.
      본문 칸은 [data-pxscope="tb:<id>"] — 그 안에서 고른 부분의 ✨ 쉬운 말로 · 📊 표로 · 🖼 그림으로 · 📈 그래프로(pick-rewrite.js)가 이 교과서에 붙어 저장 · 다시 열림.
+   · 📷 사진 자료(tb-photo.js · TBPH · 2026-12-27 동욱 「왜 사진 자료 업로드 칸이 없지 이건 기준으로 바꿔」): 만들기 칸에 사진 칸(열쇠 tbp:<앱>). 사진만으로도 만든다.
+     「📘 한 장 만들기」를 누를 때만 맥 AI 가 사진을 글로 옮기고(못 읽은 사진이 있으면 아무것도 안 보냄), 그 글을 src 끝에 「📷 사진 n · 이름 — 맥 AI가 읽은 글」로 싣는다 —
+     맥 pk 갈래는 고른 글과 같은 재료로 읽고 숫자 검사도 그 글로 한다. 사진 원본은 이 화면 메모리에만 · 보낸 뒤 비움. 고른 글 + 사진 글 합이 한도(12개 · 2만 자)를 넘으면 보내지 않는다.
    · 숫자: 교과서의 그래프 · 숫자 블록은 맥이 재료에 있는 숫자인지 검사한 뒤에만 넣는다. 📈 그래프로는 고른 원문 숫자만(PX). 이 파일은 숫자를 만들지 않는다.
    · 내용(재료 · 교과서 글)은 코드에 넣지 않는다 — 고른 글과 맥이 쓴 볼트 md 에서만 나온다. */
 var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
@@ -20,6 +23,7 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
   var MAX = { items: 12, item: 6000, all: 20000 };   // 맥 textbook_gen.PW_MAX_* 와 같은 값
   var K_BK = "tbp.bk." + APP, K_PEND = "tbp.pend." + APP, PARAM = "tbp";
   var ID_RE = new RegExp("^pk-" + APP + "-[a-z0-9]{4,24}$");
+  var PH = window.TBPH && TBPH.html ? TBPH : null, PK = "tbp:" + APP;   // 📷 사진 칸 (tb-photo.js)
   var CHIPS = ["쉬운 말로", "흐름은 그림(흐름도)으로", "재료의 숫자는 그래프로", "확인 문제 3개"];
 
   function toast(m) { LN.toast(m); }
@@ -85,15 +89,29 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
   function go() {
     var S = pend();
     if (S) { if (S.st === "보내는 중") toast("보내는 중이에요 — 잠시만 기다려 주세요."); else send(); return; }
-    var L = basket(), title = String(UI.title || defTitle(L)).replace(/\s+/g, " ").trim().slice(0, 80);
+    var L = basket(), n = PH ? PH.count(PK) : 0, title = String(UI.title || defTitle(L)).replace(/\s+/g, " ").trim().slice(0, 80);
     if (!db) { toast("기록 저장소에 연결된 뒤 만들 수 있어요. 새로고침해 주세요."); return; }
-    if (!L.length) { toast("먼저 화면에서 글을 골라 「📘 교과서로」 담거나 붙여 넣어 주세요."); return; }
+    if (!L.length && !n) { toast("먼저 화면에서 글을 골라 「📘 교과서로」 담거나, 붙여 넣거나, 📷 사진을 넣어 주세요."); return; }
     if (!title) { toast("제목을 한 줄 써 주세요."); return; }
+    if (!n) return make(L, title, [], []);
+    if (PH.busy(PK)) { toast("사진을 읽는 중이에요 — 잠시만 기다려 주세요."); return; }
+    var ids = PH.ids(PK);
+    PH.read(PK, { app: A.name || APP, unit: title, what: "만들기" }).then(function (ph) {   // 누를 때만 사진 → 글. 못 읽으면 아무것도 보내지 않는다
+      if (pend()) return;   // 그사이 다른 요청이 생겼다 — 새 요청을 만들지 않는다
+      var all = L.concat(ph);
+      if (all.length > MAX.items) return PH.fail(PK, "사진 글까지 합치면 재료가 " + all.length + "개예요 — " + MAX.items + "개까지라 보내지 않았어요. 재료나 사진을 빼 주세요");
+      if (chars(all) > MAX.all) return PH.fail(PK, "사진에서 읽은 글까지 합치면 " + chars(all).toLocaleString() + "자예요 — " + MAX.all.toLocaleString() + "자까지라 보내지 않았어요. 재료나 사진을 빼 주세요");
+      make(L, title, ph, ids);
+    }, function (e) { toast("📷 " + ((e && e.msg) || "사진을 읽지 못했어요") + " — 아무것도 보내지 않았어요."); paint(); });
+    paint();
+  }
+  function make(L, title, ph, ids) {
     var id = "pk-" + APP + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     var r = { app: "pk", host: APP, hostName: A.name || APP, key: id, status: "대기", at: new Date().toISOString(), unit: title, say: String(UI.say || "").trim().slice(0, 500),
-      src: L.map(function (x) { return { from: x.from, text: x.text }; }), images: [] };
-    SEND = { id: id, r: r, keys: L.map(keyOf), st: "보내는 중", err: "" };
-    lsSet(K_PEND, { id: id, r: r, keys: SEND.keys });   // 새로고침해도 같은 id 로만 다시 보내게
+      src: L.map(function (x) { return { from: x.from, text: x.text }; }).concat(ph), images: [] };
+    if (ph.length) r.photoN = ph.length;   // 사진에서 읽은 글 수 — 글 자체는 src 끝에(맥이 재료로 읽는다)
+    SEND = { id: id, r: r, keys: L.map(keyOf), st: "보내는 중", err: "", ph: ids };
+    lsSet(K_PEND, { id: id, r: r, keys: SEND.keys });   // 새로고침해도 같은 id 로만 다시 보내게 (사진 원본은 넣지 않는다 — 읽은 글만 r.src 에)
     send();
   }
   function send() {
@@ -111,6 +129,7 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
   function sent(id) {
     var s = SEND; if (!s || s.id !== id) return;
     SEND = null; lsSet(K_PEND, null);
+    if (PH && s.ph && s.ph.length) PH.done(PK, s.ph);   // 보낸 사진만 비운다
     if (!REQ[id]) REQ[id] = s.r;
     var done = {}; s.keys.forEach(function (k) { done[k] = 1; });
     var rest = basket().filter(function (x) { return !done[keyOf(x)]; });
@@ -139,22 +158,23 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
       '<button type="button" class="btn tbp-x" data-tbp="close" aria-label="교과서 창 닫기">닫기</button></div>';
   }
   function shelf() {
-    var L = basket(), S = pend(), B = all();
+    var L = basket(), S = pend(), B = all(), n = PH ? PH.count(PK) : 0, rd = PH && PH.busy(PK);
     var items = L.length ? '<ol class="tbp-items">' + L.map(function (x, i) { return '<li><span class="tbp-from">' + esc(x.from) + "</span><p>" + esc(clip(x.text, 180)) + '</p><button type="button" class="btn" data-tbp="del" data-i="' + i + '" aria-label="재료 ' + (i + 1) + ' 빼기">빼기</button></li>'; }).join("") + "</ol>" :
-      '<p class="tbp-empty">아직 담은 재료가 없어요. 이 창을 닫고 화면의 글을 고르면(드래그 · 폰은 길게 누르기) 아래 줄에 「📘 교과서로」가 떠요.</p>';
+      '<p class="tbp-empty">아직 담은 재료가 없어요. 이 창을 닫고 화면의 글을 고르면(드래그 · 폰은 길게 누르기) 아래 줄에 「📘 교과서로」가 떠요.' + (PH ? " 사진만 넣어도 돼요." : "") + "</p>";
     var pendH = !S ? "" : S.st === "보내는 중" ? '<p class="tbp-hint" role="status">📘 「' + esc(S.r.unit) + "」 보내는 중… 재료 " + S.keys.length + "개</p>" :
       '<div class="tbp-pend" role="alert"><p class="tbp-warn">📘 「' + esc(S.r.unit) + "」 보내기를 확인하지 못했어요" + (S.err ? " — " + esc(S.err) : "") + ". 재료는 그대로예요. 다시 보내도 같은 요청 하나로만 들어가요.</p>" +
       '<div class="tbp-acts"><button type="button" class="btn primary" data-tbp="resend">다시 보내기</button><button type="button" class="btn" data-tbp="drop">그만두기</button></div></div>';
-    return '<section class="tbp-make" data-learnskip aria-labelledby="tbp-mk"><h2 id="tbp-mk">새 교과서 한 장</h2>' +
-      '<p class="tbp-hint">이 앱 화면에서 고른 글(또는 붙여 넣은 글)<b>만</b> 써요. 고르지 않은 대화 · 다른 앱 글은 들어가지 않아요.</p>' + items +
+    return '<section class="tbp-make" data-learnskip data-tbphzone="' + esc(PK) + '" aria-labelledby="tbp-mk"><h2 id="tbp-mk">새 교과서 한 장</h2>' +
+      '<p class="tbp-hint">이 앱 화면에서 고른 글(또는 붙여 넣은 글)' + (PH ? "과 넣은 사진" : "") + '<b>만</b> 써요. 고르지 않은 대화 · 다른 앱 글은 들어가지 않아요.</p>' + items +
+      (PH ? PH.html(PK, { verb: "📘 한 장 만들기", into: "이 장의 재료" }) : "") +
       '<details class="tbp-paste"' + (UI.paste ? " open" : "") + '><summary>직접 붙여 넣기</summary><textarea class="tbp-f" data-tbpf="paste" rows="3" placeholder="메모 · 보고서에서 필요한 부분만">' + esc(UI.paste) + '</textarea>' +
       '<button type="button" class="btn" data-tbp="add">＋ 재료로 넣기</button></details>' +
       '<label class="tbp-l">제목<input class="tbp-f" data-tbpf="title" maxlength="80" value="' + esc(defTitle(L)) + '"></label>' +
       '<label class="tbp-l">바라는 것 <small>(선택 — 말로 쓰면 그대로 반영해요)</small><textarea class="tbp-f" data-tbpf="say" rows="2" maxlength="500" placeholder="예: 처음 보는 사람도 알게 쉬운 말로, 순서는 그림으로">' + esc(UI.say) + "</textarea></label>" +
       '<div class="tbp-chips">' + CHIPS.map(function (c) { return '<button type="button" class="chip" data-tbp="chip" data-c="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div>" + pendH +
-      '<div class="tbp-acts"><button type="button" class="btn primary" data-tbp="go"' + (L.length && db && !S ? "" : " disabled") + ">" + (S && S.st === "보내는 중" ? "보내는 중…" : "📘 한 장 만들기" + (L.length ? " · 재료 " + L.length + "개" : "")) + "</button>" +
+      '<div class="tbp-acts"><button type="button" class="btn primary" data-tbp="go"' + ((L.length || n) && db && !S && !rd ? "" : " disabled") + ">" + (S && S.st === "보내는 중" ? "보내는 중…" : rd ? "📷 사진 읽는 중…" : "📘 한 장 만들기" + (L.length ? " · 재료 " + L.length + "개" : "") + (n ? " · 사진 " + n + "장" : "")) + "</button>" +
       (L.length ? '<button type="button" class="btn" data-tbp="clear">재료 비우기</button>' : "") + "</div>" +
-      '<p class="tbp-hint">맥의 AI가 고른 글만 읽고 <b>핵심 · 왜 중요한가 · 실제 예 · 다음에 해 볼 일 · 확인 문제</b>로 한 장을 써요(1~5분). 쉬운 말로 풀고, 순서는 흐름 그림으로, 재료에 적힌 숫자만 그래프로 그려요. 다 만든 뒤에도 「✏ 챗으로 고치기」에 말하면 고쳐서 새 판으로 바꿔요. 볼트 <code>4_Outputs/고른 글 교과서/' + esc(A.name || APP) + "/</code>에 남아요.</p></section>" +
+      '<p class="tbp-hint">맥의 AI가 고른 글' + (PH ? "(사진은 먼저 글로 옮겨서)" : "") + '만 읽고 <b>핵심 · 왜 중요한가 · 실제 예 · 다음에 해 볼 일 · 확인 문제</b>로 한 장을 써요(1~5분). 쉬운 말로 풀고, 순서는 흐름 그림으로, 재료에 적힌 숫자만 그래프로 그려요. 다 만든 뒤에도 「✏ 챗으로 고치기」에 말하면 고쳐서 새 판으로 바꿔요. 볼트 <code>4_Outputs/고른 글 교과서/' + esc(A.name || APP) + "/</code>에 남아요.</p></section>" +
       '<section class="tbp-shelf" data-learnskip aria-labelledby="tbp-sh"><h2 id="tbp-sh">이 앱에서 만든 교과서 ' + B.filter(function (x) { return x.has; }).length + "</h2>" +
       (B.length ? '<ul class="tbp-list">' + B.map(function (x) { return '<li><button type="button" class="tbp-row" data-tbp="read" data-id="' + esc(x.id) + '"><b>📘 ' + esc(x.unit) + "</b>" + state(x) + "</button></li>"; }).join("") + "</ul>" :
         '<p class="tbp-empty">아직 없어요. 위에서 재료를 담고 「📘 한 장 만들기」를 눌러 보세요.</p>') + "</section>";
@@ -162,7 +182,8 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
   function srcHtml(r) {
     var S = r && Array.isArray(r.src) ? r.src : [];
     if (!S.length) return "";
-    return '<details class="tbp-src" data-learnskip><summary>고른 글 원문 ' + S.length + "개 — 이 장의 재료</summary>" + S.map(function (x, i) { return '<div class="tbp-s"><span class="tbp-from">' + (i + 1) + " · " + esc(x.from || "") + '</span><div class="tbp-tx">' + esc(x.text || "") + "</div></div>"; }).join("") + "</details>";
+    var np = PH ? S.filter(PH.isPhoto).length : 0;
+    return '<details class="tbp-src" data-learnskip><summary>' + (np ? "재료 " + S.length + "개 — 고른 글 " + (S.length - np) + " · 📷 사진에서 읽은 글 " + np : "고른 글 원문 " + S.length + "개") + " — 이 장의 재료</summary>" + S.map(function (x, i) { return '<div class="tbp-s"><span class="tbp-from">' + (i + 1) + " · " + esc(x.from || "") + '</span><div class="tbp-tx">' + esc(x.text || "") + "</div></div>"; }).join("") + "</details>";
   }
   function reader(id) {
     var p = PAGE[id], r = REQ[id] || (SEND && SEND.id === id ? SEND.r : null);
@@ -301,6 +322,8 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
     if (document.querySelector("dialog[open], .ln-sheet, .ln-vsheet")) return;   // 위에 뜬 창이 먼저 닫힌다
     e.preventDefault(); close();
   });
+
+  if (PH) PH.on(PK, function () { paint(); });   // 사진을 넣고 빼고 읽는 동안 창을 다시 그린다
 
   /* ── 서버 — 이 앱 것만(build.py only) + 한 번 더 거른다 ── */
   claude.use("db").then(function (d) {

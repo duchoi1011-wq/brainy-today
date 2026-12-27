@@ -49,6 +49,8 @@ ER_JS = (root / "src/explain-rich.js").read_text(encoding="utf-8")
 ER_CSS = (root / "src/explain-rich.css").read_text(encoding="utf-8")
 TB_JS = (root / "src/textbook.js").read_text(encoding="utf-8")
 TB_CSS = (root / "src/textbook.css").read_text(encoding="utf-8")
+TBPH_JS = (root / "src/tb-photo.js").read_text(encoding="utf-8")   # 📷 교과서 사진 자료 칸 (2026-12-27) — 교과서(TB)가 있는 모든 앱. 세 앱은 원본이 /*@include*/ 로 끼운다
+TBPH_CSS = (root / "src/tb-photo.css").read_text(encoding="utf-8")
 TBP_JS = (root / "src/tb-pick.js").read_text(encoding="utf-8")
 TBP_CSS = (root / "src/tb-pick.css").read_text(encoding="utf-8")
 TBP_SKIP = {"course", "ad", "pw"}
@@ -256,7 +258,7 @@ def parts(key):
     """앱마다 끼울 공통 부품 (코드, 모양, 이름) — 순서대로. 📘 교과서(ER · TB · TBP)는 TBP_SKIP 밖 앱만."""
     p = [(LN_JS, LN_CSS, "learn-note.js"), (PX_JS, PX_CSS, "pick-rewrite.js")]
     if key not in TBP_SKIP:
-        p += [(ER_JS, ER_CSS, "explain-rich.js"), (TB_JS, TB_CSS, "textbook.js"), (TBP_JS, TBP_CSS, "tb-pick.js")]
+        p += [(ER_JS, ER_CSS, "explain-rich.js"), (TBPH_JS, TBPH_CSS, "tb-photo.js"), (TB_JS, TB_CSS, "textbook.js"), (TBP_JS, TBP_CSS, "tb-pick.js")]
     return p
 
 

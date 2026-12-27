@@ -1,0 +1,26 @@
+/* 📷 교과서 사진 자료 (tb-photo.js) — 고른 글 교과서 · 작업실 한 장 · 강의 · 광고 참고서 만들기와 ✏ 챗으로 고치기 칸. 앱 색 이름(--g-* · theme.css)을 받침으로 쓴다. */
+.tbph { display: grid; gap: 8px; padding: 10px 12px; border: 1px dashed var(--g-line, var(--line, #d8d8d4)); border-radius: 12px; min-width: 0; }
+.tbph-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tbph-top b { font-size: 15px; }
+.tbph-n { font-size: 13px; color: var(--g-mut, var(--muted, #5d5d5d)); font-variant-numeric: tabular-nums; }
+.tbph .btn { min-height: 44px; }
+.tbph-add { margin-left: auto; }
+.tbph-pics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.tbph-pics li { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 6px; border: 1px solid var(--g-line, var(--line, #d8d8d4)); border-radius: 10px; }
+.tbph-pics img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; background: var(--g-line, var(--line, #eee)); }
+.tbph-bad { border-color: var(--g-warn, var(--warn, #a3471d)) !important; }
+.tbph-nm { font-size: 12px; line-height: 1.4; color: var(--g-mut, var(--muted, #5d5d5d)); overflow-wrap: anywhere; }
+.tbph-warn, .tbph-err { color: var(--g-warn, var(--warn, #a3471d)); }
+.tbph-err, .tbph-st, .tbph-how { margin: 0; font-size: 13px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.tbph-how { color: var(--g-mut, var(--muted, #5d5d5d)); }
+.tbph-st { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tbph-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--g-acc, var(--accent, #1f5e52)); animation: tbph-p 1.2s ease-in-out infinite; }
+@keyframes tbph-p { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .tbph-dot { animation: none; } }
+.tbph-read { border: 1px solid var(--g-line, var(--line, #d8d8d4)); border-radius: 10px; padding: 0 12px; min-width: 0; }
+.tbph-read summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 14px; }
+.tbph-s { padding: 8px 0 10px; border-top: 1px solid var(--g-line, var(--line, #d8d8d4)); }
+.tbph-from { font-size: 12px; color: var(--g-mut, var(--muted, #5d5d5d)); overflow-wrap: anywhere; }
+.tbph-tx { white-space: pre-wrap; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; margin-top: 4px; }
+.tbph :focus-visible { outline: 3px solid var(--g-acc, var(--accent, #1f5e52)); outline-offset: 2px; }
+@media (max-width: 400px) { .tbph-pics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tbph-add { margin-left: 0; } }
