@@ -61,6 +61,10 @@ details.help{margin:2px 0 6px}details.help>summary{font-size:13px;font-weight:60
 #setm .setm-c{overflow:auto;padding:18px 22px 40px}#setm .setm-c h2{margin:0 0 4px;font-size:20px}
 html.setm-open,html.setm-open body{overflow:hidden}
 /* 🎯 이 대본에 맞는 템플릿 (content-tplrec.js) */
+.sc-tools{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.sc-tools>.sc-fold{margin:0}
+.sc-fold>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;list-style:none}.sc-fold>summary::-webkit-details-marker{display:none}
+.sc-fs{flex:none;font-size:13px;font-weight:600;color:var(--accent);padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line))}.sc-fold:not([open]) .sc-fc,.sc-fold[open]>summary .sc-fo{display:none}
+.sc-tools>.tr-box{margin-top:0;padding-top:0;padding-bottom:4px}.sc-tools>.tr-box[open]{padding-bottom:12px}
 .tr-box{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;background:var(--surface)}.tr-box>summary{padding:10px 0;font-weight:700}
 .tr-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .tr-card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;color:var(--ink);min-width:0}.tr-card:hover{border-color:var(--accent)}
@@ -800,7 +804,8 @@ function send(kind, text, params){
   toast("맥에 보냈어요 — " + (KIND[kind] || kind) + " · 진행은 화면 맨 위 줄에 떠요");   // 화면을 맨 위로 끌어올리지 않는다 (2026-11-18 동욱 "버튼 누르면 위로 올라가는 잘못된 것")
 }
 /* 단어 상자·접는 칸을 펴고 접은 것을 기억 — 다시 그려도 그대로 */
-document.addEventListener("toggle", function(e){ var d = e.target; if(!d.dataset || !d.dataset.wbox) return; if(d.dataset.wbox === "_pull"){ ui.pullOpen = d.open; return } ui.wOpen = Object.assign({}, ui.wOpen); ui.wOpen[d.dataset.wbox] = d.open }, true);
+document.addEventListener("toggle", function(e){ var d = e.target; if(d.dataset && d.dataset.scopen){ ui.scOpen = Object.assign({}, ui.scOpen); ui.scOpen[d.dataset.scopen] = d.open; return }   // 대본 카드 첨삭 · 템플릿 줄 열림 지키기
+  if(!d.dataset || !d.dataset.wbox) return; if(d.dataset.wbox === "_pull"){ ui.pullOpen = d.open; return } ui.wOpen = Object.assign({}, ui.wOpen); ui.wOpen[d.dataset.wbox] = d.open }, true);
 /* 다음 단계 막대 — 자동 추천·결과가 나온 자리 끝에서 바로 다음 일로 (2026-11-18 동욱 "자동 추천 받은 것을 다시 다음 단계로 돌리는 버튼이 없으니 버튼을 눌러서 다음 단계로")
    btns = [[label, 속성 문자열(data-act=… 또는 data-go=…), 비활성?]] — 모든 단계가 같은 모양 */
 function nextBar(title, btns){

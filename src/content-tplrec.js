@@ -272,7 +272,8 @@ function tplRecHtml(x){
       (!(o.frames || []).length && o.script && o.script.flow ? "<small class=\"tr-flow\">" + esc(o.script.flow + (o.script.tone ? " · " + o.script.tone : "")) + "</small>" : "") + "<small>" + esc((p.why || []).join(" · ")) + "</small>" +
       tplOriginHtml(o) +
       "<span class=\"tr-acts\">" + tplBtn("tr-open", w.detail || "", on) + (ready ? tplBtn("tr-apply", a.open || "", on, "primary") : "") + "</span></div>" }).join("") : "";
-  return "<details class=\"tr-box\" open><summary>" + esc(w.planTitle || "") + "</summary>" + (ready ? tplAppliedHtml(key, x.title) : "") +
+  var scK = typeof scOpenKey === "function" ? scOpenKey(x, "t") : "", isOpen = typeof scOpenOn === "function" ? scOpenOn(x, "t", false) : false;   // 접힌 기본값 · 카드별 열림은 content-plan.js ui.scOpen
+  return "<details class=\"tr-box sc-fold\" data-scopen=\"" + esc(scK) + "\"" + (isOpen ? " open" : "") + ">" + (typeof scFoldSum === "function" ? scFoldSum("🎯 템플릿 지정") : "<summary>🎯 템플릿 지정</summary>") + (ready ? tplAppliedHtml(key, x.title) : "") +
     (has ? "<p class=\"lead\">" + esc(w.planHelp || "") + "</p><div class=\"tr-row\">" + cards + "</div>" : "<p class=\"lead\">" + esc(a.noRec || "") + "</p>") +
     tplPartsHtml(key, x.title, has ? (r.parts || []) : []) + tplCombosHtml(key, x.title, has ? (r.combos || []) : []) + "<p class=\"lead tr-note\">" + esc(w.planTake || "") + "</p></details>";
 }

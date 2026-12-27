@@ -316,6 +316,16 @@ function scNavHtml(list, i, t){
     list.map(function(y, n){ var rn = recNo(y.x.rec || ""); return "<option value=\"" + esc(y.id) + "\"" + (n === i ? " selected" : "") + ">" + esc((rn ? rn + " · " : "") + (y.x.title || "(제목 없음)")) + "</option>" }).join("") + "</optgroup></select></label>" +
     "<button type=\"button\" class=\"btn sc-step\" data-act=\"scnav\" data-v=\"next\" aria-label=\"다음 대본\"" + (i >= list.length - 1 ? " aria-disabled=\"true\"" : "") + ">›</button></div>";
 }
+/* 대본 카드 맨 위 도구 두 줄 — 첨삭(✍️) · 템플릿 지정(🎯). 줄마다 펼치기 ▾ / 접기 ▴ 를 글자로 보여 주고, 카드·줄별 열림 상태는 ui.scOpen 에 지켜 다시 그려도 그대로 (쓰던 첨삭 글이 있으면 처음부터 열림) */
+function scOpenKey(x, w){ return cur + "|" + scKey(x) + "|" + w }
+function scOpenOn(x, w, dflt){ var m = ui.scOpen || {}, k = scOpenKey(x, w); return m[k] != null ? !!m[k] : !!dflt }
+function scFoldSum(label){ return "<summary><span class=\"sc-fl\">" + label + "</span><span class=\"sc-fs\"><span class=\"sc-fo\">펼치기 ▾</span><span class=\"sc-fc\">접기 ▴</span></span></summary>" }
+function scToolsHtml(x){
+  var ed = "<details class=\"prbar sc-fold\" data-scopen=\"" + esc(scOpenKey(x, "e")) + "\"" + (scOpenOn(x, "e", prDraft("script:" + x.rec)) ? " open" : "") + ">" + scFoldSum("✍️ 이 대본 고치기 · 첨삭") +
+    promptBoxHtml("script:" + x.rec, "무엇을 고칠까요?", "예: 도입 3초를 시청자에게 던지는 질문으로 바꾸고, 두 번째 소주제를 실제 사례로 바꿔 줘", "scriptedit") + "</details>";
+  var tp = typeof tplRecHtml === "function" ? tplRecHtml(x) : "";
+  return "<div class=\"sc-tools\">" + ed + tp + "</div>";
+}
 function viewScript(){
   var b = B(), sc = part("script"); if(!b) return "<p class=\"empty\">브랜드를 먼저 고르세요.</p>";
   var h = "", fold = baseBarHtml(true);   /* 기준 키워드 · 영상 주제는 접어 아래로 — 첫 화면에 컨펌 탭 · 대본 고르기가 먼저 (2026-12-25) */
@@ -350,6 +360,7 @@ function viewScript(){
     var top = "<div class=\"sc-do\" role=\"group\" aria-label=\"이 대본 처리\">" + (t === "arch" ? "<button class=\"btn sm primary\" data-act=\"scunarch\"" + dk + ">↩ 보관에서 꺼내기</button>"
       : (conf[k] ? "<button class=\"btn sm\" data-act=\"unconfirm\"" + dk + ">컨펌 취소</button>" : okBtn("✅ 컨펌")) + "<button class=\"btn sm\" data-act=\"scarch\"" + dk + " title=\"목록에서 빼 두기 — 「📦 보관」 탭에서 다시 보고 꺼낼 수 있어요\">📦 보관</button>") + delBtn("script", k, x.title, "btn sm") + "</div>";
     h += "<section class=\"card sc-card" + (SC_HOLD && SC_HOLD.key === sid(x) && Date.now() < SC_HOLD.until - 1400 ? " scjump" : "") + "\"" + (conf[k] ? " data-conf=\"1\"" : "") + " data-sk=\"" + esc(sid(x)) + "\">" + top + "<div class=\"card-h\"><h3>" + txt(x.title) + "</h3><span class=\"n\">" + esc(recNo(x.rec || "")) + " · " + esc(conf[sid(x)] ? "컨펌함" : x.status || "") + " " + impBtn("script", x.title, x.title, recNo(x.rec || "")) + "</span></div>" +
+      scToolsHtml(x) +   /* ✍️ 첨삭 · 🎯 템플릿 지정 — 제목 바로 밑 두 줄, 기본 접힘 (2026-12-27 동욱 「스크롤 쭉 내려서 수정해야되잖아」) */
       (x.concept ? "<p class=\"lead\" style=\"margin:0 0 4px\"><span class=\"tag i\">🧭 " + esc(x.concept) + "</span></p>" : "") +   /* 월요일 초안은 어느 촬영 콘셉트로 썼는지 */
       (x.meta ? "<p class=\"lead\">" + md(x.meta) + "</p>" : "") +
       (window.SCRIPT_WHY ? SCRIPT_WHY.html(x.why, cur + "|" + sid(x)) : "") +   /* 🔎 이 대본이 나온 길 — 키워드 · 참고 콘텐츠 · 고른 이유 · 가져온 점 (script-why.js · 관제 앱과 같은 부품) */
@@ -358,8 +369,6 @@ function viewScript(){
       (x.shoot ? "<details><summary>촬영 요약</summary><div style=\"margin-top:6px\">" + scriptFmt(x.shoot) + "</div></details>" : "") +
       (x.script ? "<details open><summary>대본 뼈대</summary><div id=\"sc-" + i + "\" style=\"margin-top:6px\">" + scriptFmt(x.script) + "</div></details>" : "") +
       sourceHtml(x.rec) +
-      tplRecHtml(x) +   // 🎯 이 대본에 맞는 템플릿 (content-tplrec.js)
-      "<details class=\"prbar\"" + (prDraft("script:" + x.rec) ? " open" : "") + "><summary>✍️ 이 대본 고치기 · 첨삭</summary>" + promptBoxHtml("script:" + x.rec, "무엇을 고칠까요?", "예: 도입 3초를 시청자에게 던지는 질문으로 바꾸고, 두 번째 소주제를 실제 사례로 바꿔 줘", "scriptedit") + "</details>" +
       (x.todo ? "<details><summary>아직 정해야 할 것</summary><div style=\"margin-top:6px\">" + scriptFmt(x.todo) + "</div></details>" : "") +
       "<div class=\"acts\">" + (conf[sid(x)] ? "<span class=\"tag ok\">✅ 컨펌 " + esc(String(conf[sid(x)].at || "").slice(5, 10).replace("-", "/")) + (unlinked ? " — 촬영실 채널 연결 없음" : " — 촬영실에 떠요") + "</span>" : t !== "arch" ? okBtn(unlinked ? "✅ 컨펌" : "✅ 컨펌 — 촬영실로") : "") +
       (x.script ? "<button class=\"btn sm\" data-copy=\"sc-" + i + "\">대본 복사</button>" : "") +
