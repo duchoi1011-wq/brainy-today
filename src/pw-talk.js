@@ -32,7 +32,18 @@
       '{"say":"무엇을 했는지 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 방문 스크립트 초안.md"]}],"review":[{"file":"1 방문 스크립트 초안.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
       "```",
       "  · files·file 은 이 태스크 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다.",
-      H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
+      pwHomeRules(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
+  }
+  /* 홈과 한 방 (2026-12-27 동욱 「브레이니홈에서 바로진행하게 통합 제대로해」) — 예전에 홈 대화창에서 이 일로 나눈 말을 방 맨 위에 보이고(지우거나 옮기지 않음),
+     보낼 때 그 끝부분과 홈 업무 판의 막힌 이유 · 정할 것을 같이 준다. 혼자 연 작업실(?solo=1)에는 없다 */
+  function pwHomePast(t) { return window.PW_EMBED && PW_EMBED.past ? PW_EMBED.past(t.name) : []; }
+  function pwHomeRules(t) {
+    var E = window.PW_EMBED, cx = E && E.ctx ? E.ctx(t.name) : "", L = pwHomePast(t).slice(-8);
+    return [cx, L.length ? "[앞서 홈 대화창에서 이 태스크로 나눈 말 — 이 방의 앞 대화로 여기고 이어 간다]\n" + L.map(function (x) { return (x.role === "user" ? "동욱: " : "Brainy: ") + clip(x.content, 1200); }).join("\n") : ""].filter(Boolean).join("\n");
+  }
+  function pwBefore(t) {
+    var L = pwHomePast(t); if (!L.length) return "";
+    return '<details class="pw-home"' + (pwNowTurns(t).length ? "" : " open") + "><summary>앞서 홈에서 나눈 대화 · " + L.length + "마디</summary>" + pwRaw({ turns: L }) + "</details>";
   }
   /* 대화 칸 설정 — 태스크는 늘 key 로 최신 자료를 읽는다 (2026-12-23 동욱 폰 문의: 옛 자료 뒤 같은 태스크의 새 소속 · 상태가 들어와도
      설정이 처음 받은 옛 객체를 붙들고 있어 옛 소속 · 진행으로 보였다 — 머리 · 칩 · 진행 · 노트 · 보낼 규칙 모두 지금 자료로) */
@@ -57,6 +68,7 @@
           ["보고서 써 줘", "지금까지 한 것으로 「" + t.name + "」 보고서를 결과 폴더에 써 줘.", "", !!done]]);
       },
       made: function () { return pwMedia(T()); },
+      before: function () { return pwBefore(T()); },
       extra: function () { return pwPrev(T()); },   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
       hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 이어서 끝까지 하고(승인 · 로그인 · 내가 정할 것에서만 멈춰요), 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p>",
       foot: "체크·상태·로그는 「진행」, 배경은 「노트」. 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };

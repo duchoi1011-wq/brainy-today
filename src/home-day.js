@@ -790,7 +790,7 @@
     /* ▶ 시작 · ✓ 완료를 먼저 나란히 — 앱 링크 이름이 길어도 두 단추는 첫 줄 (2026-12-23 320×640 검수) */
     if (cur.state !== "doing") h += '<button type="button" class="btn primary" data-act="daystart" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">▶ 시작</button>";
     h += '<button type="button" class="btn" data-act="daydone" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">✓ 완료</button>";
-    if (t && !g) h += goBtn(taskApp(t), t, "", "에서 진행 →");
+    if (t && !g) h += goBtn(taskApp(t), t, "", "에서 진행 →") + roomSide(taskApp(t), t);
     if (g) h += '<a class="btn' + (cur.state === "doing" ? " primary" : "") + '" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>";
     h += '<button type="button" class="btn quiet" data-act="daylater" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">⏭ 미루기</button>";
     h += '<button type="button" class="btn quiet" data-act="daynext" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">다음 →</button>";
@@ -852,7 +852,7 @@
     h += '<div class="dq-rb"><button type="button" class="btn quiet" data-act="dayadd" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 오늘에 담기">오늘에 담기</button>' +
       '<button type="button" class="btn quiet" data-act="daypick" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 바로 시작">▶</button>' +
       (t ? '<button type="button" class="btn quiet" data-act="daymore" data-id="' + esc(r.key) + '" aria-expanded="' + on + '" aria-label="' + esc(r.text) + ' 더 보기">⋯</button>' : "") + "</div>";
-    if (on && t) h += '<div class="dq-more">' + taskBrief(t, ta, { chat: true }) + '<div class="row dq-acts">' + goBtn(ta, t, "", "에서 진행 →") + '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button></div></div>';
+    if (on && t) h += '<div class="dq-more">' + taskBrief(t, ta, { chat: true }) + '<div class="row dq-acts">' + (roomDup(ta, t) ? "" : goBtn(ta, t, "", "에서 진행 →")) + '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button></div></div>';
     return h + "</li>";
   }
   /* 🎙 GPT 받아쓰기(공통 dictation.js · OpenAI 받아쓰기 → Claude 다듬기, 매번 비용 승인)가 기본 — 받아쓴 글은 아래 칸에 넣기만, 정리는 「계획 정리」로 직접(자동 정리 없음).

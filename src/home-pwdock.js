@@ -76,3 +76,42 @@
   });
   /* 프로젝트 탭 머리 — 작업실을 볼 때는 보기 고르기 줄만(작업실 화면이 높이를 다 쓰게). 작업실 자체 전환(오늘 · 프로젝트 · ←)은 틀 안에 있다 */
   function pwDockHead() { return '<div class="pw-head">' + workSeg("pw") + "</div>"; }
+
+  /* ---------- 💬 톡방 — 홈 어디서든(오늘 · 업무 · 프로젝트) 태스크를 누르면 그 일의 방 하나([대화 | 진행 | 노트] = 작업실 그 태스크)에서 바로 진행
+     (2026-12-27 동욱 「그냥 브레이니홈에서 바로진행하게 통합 제대로해 . 프로젝트 앱처럼 이렇게 자체 톡방에서 진행되고 이런 직관적 ui로 볼수 있도록」).
+     전엔 같은 일의 대화가 홈 대화창(#sheet)과 작업실 두 곳으로 갈렸다. 이제 방이 있는 일은 방으로만, 방이 없는 것(작업실 목록에 없는 옛 일 · 강의 · 결정)만 홈 대화창으로.
+     홈 대화창에서 이미 나눈 말과 업무 판의 지금 상태는 BR_ROOM 으로 방에 넘긴다(같은 출처 틀이라 서버에서 다시 받지 않음 · 읽기만). ---------- */
+  /* 그 태스크의 방 주소 — 없으면 "". 작업실 자료를 읽기 전에는 있다고 본다(방이 스스로 찾는다). 광고 실습 과는 광고 실습이 방이라 goBtn 이 맡는다 */
+  function roomOf(t) { return !t || pwAd(t) || (S.pw && !pwOf(t)) ? "" : pwHref(t); }
+  /* 앱 단추(goBtn)가 같은 방으로 가는가 — 같은 곳 단추 둘을 나란히 두지 않게 */
+  function roomDup(ta, t) { var r = roomOf(t); return !!r && !appWait(t) && !!ta && appHref(ta.app, t) === r; }
+  /* 진행할 곳이 다른 앱(관제 · 촬영실 …)인 일 — 앱 단추 옆에 방도 */
+  function roomSide(ta, t) { var r = roomOf(t); return r && !appWait(t) && !roomDup(ta, t) ? '<a class="btn" href="' + esc(r) + '">💬 톡방</a>' : ""; }
+  /* 업무 판 항목(home-ops-view.js) → 방. 짝 태스크가 먼저, 없으면 맥이 준 작업실 태스크 주소 */
+  function roomOfOps(x) {
+    if (!x || x.kind !== "task") return "";
+    var t = opsTaskOf(x); if (t) return roomOf(t);
+    var m = /\/pw\/(?:\?[^#]*)?#t\/([^\/?#]+)$/.exec(String(x.href || "")); if (!m) return "";
+    try { if (S.pw && !S.pw.by[tkey(decodeURIComponent(m[1]))]) return ""; } catch (e) { return ""; }
+    return "#work/pw/t/" + m[1];
+  }
+  window.BR_ROOM = {
+    /* 홈 대화창에서 이 일로 나눈 말 — 오래된 것부터 [{ role, content, at }] */
+    past: function (name) {
+      var k = tkey(name), out = [];
+      (S.threads || []).filter(function (r) {
+        if (!(r.turns || []).length) return false;
+        if (r.task) return tkey(r.task) === k;
+        var x = r.ops && S.ops && S.ops.ok ? OPS.itemOf(S.ops, r.ops) : null;
+        return !!x && x.kind === "task" && tkey(x.title) === k;
+      }).slice().sort(function (a, b) { return String(a.updatedAt || "") < String(b.updatedAt || "") ? -1 : 1; })
+        .forEach(function (r) { r.turns.forEach(function (u) { if (u && u.content) out.push({ role: u.role, content: String(u.content), at: u.at || r.updatedAt || "" }); }); });
+      return out;
+    },
+    /* 업무 판의 지금 값(막힌 이유 · 정할 것 · 다음 걸음) — 홈 대화창 맥락에서 머리말과 「넘기기」 안내만 뺀 것 */
+    ctx: function (name) {
+      var k = tkey(name), x = S.ops && S.ops.ok ? (S.ops.items || []).filter(function (y) { return y.kind === "task" && tkey(y.title) === k; })[0] : null;
+      if (!x) return "";
+      return ["[홈 업무 판의 지금 값 — 참고 자료. 태스크 노트와 다르면 노트가 맞다]"].concat(opsChatCtx(x.id).split("\n").slice(1).filter(function (l) { return l.indexOf("- 지킬 것:") !== 0; })).join("\n");
+    }
+  };

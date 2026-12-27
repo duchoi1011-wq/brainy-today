@@ -192,7 +192,7 @@
     var h = '<section class="card brief stepnow" aria-label="지금 한 걸음"><p class="small muted">☀️ 지금 한 걸음' + (s.from ? " · " + s.from : "") + '</p><p class="stept">' + esc(noT(title)) + "</p>";
     if (more) h += '<p class="small stepd">' + esc(more) + "</p>";
     if (why && !s.all) h += '<p class="small muted">' + esc(why) + "</p>";
-    if (tk) h += '<div class="row">' + goBtn(ta, tk, " primary", "에서 이어서 →") + "</div>";
+    if (tk) h += '<div class="row">' + goBtn(ta, tk, " primary", "에서 이어서 →") + roomSide(ta, tk) + "</div>";
     else if (app) h += '<div class="row"><a class="btn primary" href="' + esc(app.url) + '">' + esc(app.name) + " 열기 →</a></div>";
     return h + "</section>";
   }

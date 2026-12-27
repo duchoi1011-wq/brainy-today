@@ -79,6 +79,7 @@ t("3 연결 — 노트가 있으면 촬영실 · 주소 그대로 · 이름 · �
   ok(R.appLabel(ta.app, T) === "촬영실", "appLabel");
   ok(R.appWait(T) === false, "읽는 중 기다리지 않음");
   ok(R.goWhy(T, ta).indexOf("촬영실") === 0, "goWhy");
+  ctx.roomDup = () => false;   /* 톡방(home-pwdock.js) — 촬영실로 가는 일은 방과 다른 곳 */
   const b = R.goBtn(ta, T, " primary", "에서 이어서 →");
   ok(b.indexOf('href="' + ctx.esc(U) + '"') >= 0 && b.indexOf("촬영실에서 이어서 →") >= 0, "goBtn " + b);
   ok(U.indexOf("key") < 0 && !/[?]/.test(U), "주소에 키 · query 없음");

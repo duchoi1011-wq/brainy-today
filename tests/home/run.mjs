@@ -518,7 +518,7 @@ await test(13, "T3 Code와 함께하기 — 고르기 · 내용 보고 한 번�
     await waitFor(`document.querySelector('select[data-tkhow]')`, 3000);
     await ev(`(() => { const s = document.querySelector('select[data-tkhow]'); s.value = "app"; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
     await waitFor(`(window.__fakeDocs()["marks/prio"].data.how || {})[${JSON.stringify(K)}] === "app"`, 4000, "방법 저장");
-    await waitFor(`/직접 정한 방법/.test(${row}.textContent) && ${row}.querySelector('.tk-go a.primary')`, 3000, "앱이 먼저");
+    await waitFor(`/직접 정한 방법/.test(${row}.textContent) && ${row}.querySelector('.tk-go a, .tk-chatb')`, 3000, "앱이 먼저");
     ok(await ev(`!!${row}.querySelector('[data-act="t3open"]')`), "다른 쪽(T3) 단추가 사라짐");
     await ev(`(() => { const s = document.querySelector('select[data-tkhow]'); s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
     await waitFor(`!(${JSON.stringify(K)} in (window.__fakeDocs()["marks/prio"].data.how || {}))`, 4000, "방법 되돌리기");
@@ -731,7 +731,7 @@ await test(18, "검수 재현 ① — 오늘 계획에 남은 보류 A · B 할�
   /* 계획 줄이 태스크와 이어져 있으면 그 앱의 그 자리로(앱 첫 화면 아님) */
   await putDoc("morning/main", { date: TODAY, live: { date: TODAY, plan: [{ text: B + " — 자료 모으기", task: "T-" + B, done: false }] } });
   await waitFor(`/자료 모으기/.test((document.querySelector('.stepnow') || {}).textContent || "")`, 4000, "계획 줄");
-  s = await step(); ok(s.href === "#work/pw/t/" + encodeURIComponent(B) && /작업실에서 이어서|프로젝트 작업실에서 이어서/.test(s.t), "계획 줄 링크: " + s.href + " " + s.t);
+  s = await step(); ok(s.href === "#work/pw/t/" + encodeURIComponent(B) && /톡방에서 이어서|작업실에서 이어서/.test(s.t), "계획 줄 링크: " + s.href + " " + s.t);
   /* 새 상태 — 밤 점검 목록(06시)은 진행이지만 그 뒤 올라온 프로젝트 문서가 보류면 추천하지 않음 */
   await putDoc("morning/main", { date: "", live: null });
   await putDoc("marks/prio", { p: { "광고 세트 만들기": "C" }, app: {}, at: {} });

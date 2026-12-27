@@ -129,7 +129,7 @@ await test(2, "「왜」 없으면 목적 비움(목표 한 줄만) · 광고 �
   /* 오늘 탭 — 「아직 A~D 안 정한 일」 줄(다 펼친 모양)도 한눈에 · A·B 태스크는 ☀️ 추천 탭(2026-12-23 안쪽 탭) */
   await home("#today/pick", false);
   await waitFor(`document.querySelector('#today-prio .tk-brief')`, 5000, "오늘 탭 한눈에");
-  ok(await ev(`!!document.querySelector('#today-prio .tk-brief [data-act="taskchat"]')`), "오늘 탭 줄에 이 일 AI와 대화 단추");
+  ok(await ev(`!!document.querySelector('#today-prio .tk-brief .tk-chatb')`), "오늘 탭 줄에 이 일 톡방 · 대화 단추");
 });
 
 await test(3, "관제 — 펼칠 때만 읽기 · 채널 → #b · 편 → #w · 맞는 채널 없음 → 작업실 · 직접 정한 관제", async () => {

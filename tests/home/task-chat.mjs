@@ -170,7 +170,8 @@ const aiReqs = () => ev(`Object.entries(JSON.parse(localStorage.getItem("__faked
 const sheetOpen = `!document.getElementById('sheet').hidden`;
 const input = () => ev(`document.getElementById('chat-input').value`);
 const typeIn = v => ev(`(() => { const el = document.getElementById('chat-input'); el.focus(); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
-const chatBtn = k => `${row(k)}.querySelector('[data-act="taskchat"]')`;
+/* 방(작업실 태스크)이 있는 일은 2026-12-27 부터 톡방 링크로 간다(pwdock.mjs 9 · 10) — 여기선 방이 없는 일이 쓰는 홈 대화창 길(act taskchat)을 직접 누른다 */
+const chatBtn = k => `(() => { const b = document.createElement("button"); b.hidden = true; b.setAttribute("data-act", "taskchat"); b.setAttribute("data-k", ${JSON.stringify(k)}); ${row(k)}.appendChild(b); return b; })()`;
 const closeSheet = () => ev(`(() => { const b = document.querySelector('#sheet [data-act="chatclose"]'); if (!document.getElementById('sheet').hidden) b.click(); return true; })()`);
 
 await test(1, "폰 390 — 업무 순서 · 대화 단추는 긴 기준 위 · 접힌 끝낸 칸 둘레 빈칸 없음", async () => {

@@ -203,8 +203,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "0b62fac939"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
-<script src="../shim.js?v=0b62fac939"></script>
+<script>window.BRAINY_VERSION = "bb3b7c090b"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit"], only: {"px.edit": {app: "vocal"}}};</script>
+<script src="../shim.js?v=bb3b7c090b"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2333,7 +2333,7 @@ window.WM = (() => {
    · 칸 요소(#wt)는 한 번만 만들고 화면을 다시 그릴 때마다 자리로 옮긴다 — 쓰던 글·스크롤을 잃지 않게. 앱은 그린 뒤 WT.mount() 를 부른다.
    앱이 주는 것 — WT.setup({coll, toast}) · WT.connect(db, sample) · WT.slot(id, cfg) 의 cfg:
      who(to) 받는 이 이름 · agent(to) {agent, agentName} 또는 null(볼트 Brainy) · rules(to) 맨 앞에 보낼 규칙+지금 상태 · chips() [[이름, 채울 말, to, 바로 보내기]]
-     made(from, to) 그사이 생긴 자료 목록 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름
+     made(from, to) 그사이 생긴 자료 목록 · before() 대화 맨 위에 보일 앞 이야기 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름
      · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화.
      · book() 오른쪽 「교과서」 칸 html (2026-12-05 강의 실습 — 광고 실습 UI·UX 2차의 [진행 | 교과서]를 공용으로): 주면 넓은 화면은 오른쪽 위 [결과 | 교과서] 전환,
        폰은 「대화 | 결과 | 교과서」 탭. 탭 값 book 을 같이 쓴다. 안 주면 아무것도 바뀌지 않는다(광고 실습은 자기 .adbk 를 쓴다).
@@ -2814,9 +2814,9 @@ window.WT = (() => {
     const c = cfg(), to = t.to || "", who = c.who ? c.who(to) : "Brainy";
     const sw = c.switchTo && c.switchTo.length ? ` · 받는 이 <b>${esc(who)}</b> <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
     head(); side();
-    const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "";
+    const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "", before = c.before ? c.before() : "";
     const parts = !t.loaded && db ? [`<p class="small muted">대화를 불러오는 중이에요…</p>`]
-      : t.turns.length || extra ? t.turns.map(turn).concat([extra])
+      : t.turns.length || extra || before ? (before ? [before] : []).concat(t.turns.map(turn), [extra])
       : [`<div class="hello">${c.hello || "<p><b>여기서 말로 맡겨요.</b></p>"}</div>`];
     const ch0 = patch(m, parts);   // 바뀐 덩이만 — 동기화마다 글 고르기 · 그림 · 펼친 접기가 깜빡이거나 접히지 않게
     const lv = m.querySelector("#wt-live"); if (lv && t.busy) fillLive(lv);

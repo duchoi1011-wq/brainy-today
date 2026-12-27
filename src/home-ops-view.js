@@ -363,10 +363,11 @@
     var L = x.lane || OPSL.lane(x), line2 = L.line, flow = opsFlowHtml(L, C);   /* 칸 · 작은 묶음 · 한 줄(결정할 것 · 직접 할 것 · 요약) · 딱지는 home-ops-lane.js · flow(사유 · 재개 조건 · 선행)는 home-ops-board.js */
     var sh = L.flowLane && L.lane === "do" && L.sub !== "error" ? String(x.step || "").split(" — ")[0].replace(/\s+/g, " ").trim() : "";   /* 직접 할 일 — 구체적 다음 행동(단계 이름) */
     var act = sh ? '<span class="small ops-nx">' + esc(sh) + "</span>" : line2 && !(L.flowLane && flow) ? '<span class="small ops-l2">' + esc(line2) + "</span>" : "";
-    return '<li class="ops-row' + (open ? " open" : "") + " g-" + OPS.groupOf(x) + " s-" + x.state + " l-" + L.lane + " ls-" + L.sub + '" id="ops-i-' + esc(x.id) + '">' +
+    var room = open || typeof opsRoom !== "function" ? "" : opsRoom(x);   /* 접힌 카드에서도 한 번에 방으로 — 펼치면 자세히 맨 위 단추가 대신한다 */
+    return '<li class="ops-row' + (open ? " open" : "") + (room ? " has-room" : "") + " g-" + OPS.groupOf(x) + " s-" + x.state + " l-" + L.lane + " ls-" + L.sub + '" id="ops-i-' + esc(x.id) + '">' +
       '<a class="ops-head" href="' + opsHref(x.id) + '" data-act="opsopen" data-id="' + esc(x.id) + '" aria-expanded="' + open + '"' + (open ? ' aria-current="true"' : "") + ">" +
       opsLanePill(L) + '<span class="ops-tt">' + opsPathHtml(x, ago) + act + flow + opsLaneTags(L) + "</span>" +
-      '<span class="ops-rt">' + (x.paused || x.missionPaused ? '<span class="ops-pill t-warn" title="' + esc(OPS.autoOf(x, null).why.join(" · ")) + '">⏸ 자동 끔</span>' : "") + (oc ? '<span class="ops-pill t-' + oc.st.tone + '">' + esc(oc.st.phase === "sending" ? "전송 확인 중" : "보냄") + "</span>" : "") + (newer ? '<span class="ops-pill t-accent">새 판</span>' : "") + (typeof opsLearnRowPill === "function" ? opsLearnRowPill(x) : "") + '<span class="ops-fx" aria-hidden="true">' + (wide ? "›" : open ? "▴" : "▾") + "</span></span></a>" +
+      '<span class="ops-rt">' + (x.paused || x.missionPaused ? '<span class="ops-pill t-warn" title="' + esc(OPS.autoOf(x, null).why.join(" · ")) + '">⏸ 자동 끔</span>' : "") + (oc ? '<span class="ops-pill t-' + oc.st.tone + '">' + esc(oc.st.phase === "sending" ? "전송 확인 중" : "보냄") + "</span>" : "") + (newer ? '<span class="ops-pill t-accent">새 판</span>' : "") + (typeof opsLearnRowPill === "function" ? opsLearnRowPill(x) : "") + '<span class="ops-fx" aria-hidden="true">' + (wide ? "›" : open ? "▴" : "▾") + "</span></span></a>" + (room ? '<a class="ops-rgo" href="' + esc(room) + '" aria-label="' + esc(opsTitle(x)) + ' — 톡방에서 바로 진행"><span aria-hidden="true">💬</span> 진행</a>' : "") +
       (open && !wide ? '<div class="ops-inline">' + opsDetail(x, now) + "</div>" : "") + "</li>";
   }
   /* 자세히 = 쉬운 결재서 (2026-12-25 동욱 「결제서류 형식으로 쉽고 자세하면서도 명확하게」 · 「결재의 맥락과 이유 목적 등이 쉽게 자세히 … 바로 해당 앱으로 넘어갈 수도」)
@@ -821,8 +822,17 @@
   /* 결재 칸 맨 위 바로가기 — 맥락 바로가기(opsCtxGo) · 원래 앱(opsAppLink) · 강의 지도(opsCourseLink)가 실제 같은 주소면 단추 하나만(2026-12-27 검수 「광고 실습 같은 링크 반복」).
      맥락 바로가기와 원래 앱이 같으면 맥락 모양 한 링크에 두 클래스(ops-ctx-go ops-app) — 서로 다른 곳(대본 주소 · 강의 지도)은 그대로 따로 */
   function opsHrefKey(h) { var a = String(h || ""); try { return new URL(a, location.href).href; } catch (e) { return a; } }
+  function opsRoom(x) { return typeof roomOfOps === "function" ? roomOfOps(x) : ""; }   /* 이 일의 톡방 주소 — home-pwdock.js(화면 없이 이 파일만 돌리는 시험에서는 없음) */
   function opsGoLinks(x) {
     var T = opsAppTarget(x), seen = {}, out = "", add = function (href, html) { var k = opsHrefKey(href); if (seen[k]) return; seen[k] = 1; out += html; };
+    /* 💬 이 일의 톡방 — 맨 앞. 맥이 준 작업실 주소(…/pw/#…)는 같은 방이라 뺀다(그 주소는 홈을 통째로 다시 불러왔다) */
+    var room = opsRoom(x), isPw = function (h) { return /\/pw\/(?:\?[^#]*)?(?:#|$)/.test(String(h || "")); };
+    if (room) {
+      out += '<a class="btn primary ops-btn ops-room" href="' + esc(room) + '">💬 톡방에서 바로 진행 →</a>';
+      if (T && !isPw(T.href)) add(T.href, opsCtxGo(x));
+      if (x.href && !isPw(x.href)) add(x.href, opsAppLink(x));
+      return out;
+    }
     if (T && x.href && opsHrefKey(T.href) === opsHrefKey(x.href)) add(T.href, '<a class="ops-ctx-go ops-app" href="' + esc(T.href) + '"><span aria-hidden="true">↗</span> ' + esc(T.label) + "</a>");
     else { if (T) add(T.href, opsCtxGo(x)); if (x.href) add(x.href, opsAppLink(x)); else out += opsAppLink(x); }
     var c = opsCourseLink(x), m = c && /href="([^"]*)"/.exec(c);
@@ -869,7 +879,7 @@
     }
     if (D && D.fixBtn && x.state !== "accepted" && !two && !SG) acts += '<button type="button" class="btn ops-btn ops-fixgo" data-act="opsfix" data-id="' + esc(x.id) + '" aria-controls="ops-n-' + esc(x.id) + '">' + esc(D.fixBtn) + "</button>";
     /* 💬 이 업무 묻기 · 정하기 — 대화창을 이 업무로 열기만(보내지 않음 · home-ops-chat.js). 막힘 · 결정이 있는 일은 눈에 띄게 */
-    acts += '<button type="button" class="btn ops-btn ops-chatgo' + (x.state === "blocked" || x.state === "error" || FK === "security" || FK === "direction" ? " ops-chatgo-hot" : "") + '" data-act="opschat" data-id="' + esc(x.id) + '" aria-haspopup="dialog" aria-label="' + esc("「" + opsTitle(x) + "」 — 이 업무 대화에서 묻고 정하기") + '">💬 ' + (S.chat && S.chat.ops === x.id ? "이 업무 대화 이어서" : "이 업무 묻기 · 정하기") + "</button>";
+    if (!opsRoom(x)) acts += '<button type="button" class="btn ops-btn ops-chatgo' + (x.state === "blocked" || x.state === "error" || FK === "security" || FK === "direction" ? " ops-chatgo-hot" : "") + '" data-act="opschat" data-id="' + esc(x.id) + '" aria-haspopup="dialog" aria-label="' + esc("「" + opsTitle(x) + "」 — 이 업무 대화에서 묻고 정하기") + '">💬 ' + (S.chat && S.chat.ops === x.id ? "이 업무 대화 이어서" : "이 업무 묻기 · 정하기") + "</button>";
     /* 이 일 자동 진행 끔 · 켬 — 새 실행기(caps.itemPause)에서만. 자동 진행도 끈 일은 건너뛴다. 미션이 꺼져 있어도 바꿀 수 있고(미션을 켤 때 그대로) 까닭은 아래 한 줄 */
     if (S.ops && S.ops.caps && S.ops.caps.itemPause && x.state !== "accepted") {
       acts += opsItemSw(x, can, busy);

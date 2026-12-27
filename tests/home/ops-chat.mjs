@@ -132,8 +132,9 @@ async function home(hash) {
 }
 async function hop(hash) { await ev(`(location.hash = ${JSON.stringify(hash)}, true)`); await sleep(350); }
 const detail = id => `document.getElementById('ops-d-${id}')`;
-async function openDetail(id) { await hop("#today/ops/" + id); await waitFor(`${detail(id)} && ${detail(id)}.querySelector('[data-act="opschat"]')`, 6000, "자세히 " + id); }
-const chatBtn = id => `${detail(id)}.querySelector('[data-act="opschat"]')`;
+async function openDetail(id) { await hop("#today/ops/" + id); await waitFor(`${detail(id)} && ${detail(id)}.querySelector('[data-act="opschat"], .ops-room')`, 6000, "자세히 " + id); }
+/* 방이 있는 태스크(k-tsk)는 톡방 링크로 간다(pwdock.mjs 9) — 그 일의 홈 대화창 길은 act opschat 을 직접 누른다 */
+const chatBtn = id => id === "k-tsk" ? `(() => { const b = document.createElement("button"); b.hidden = true; b.setAttribute("data-act", "opschat"); b.setAttribute("data-id", "k-tsk"); ${detail(id)}.appendChild(b); return b; })()` : `${detail(id)}.querySelector('[data-act="opschat"]')`;
 const sheetOpen = `!document.getElementById('sheet').hidden`;
 const input = () => ev(`document.getElementById('chat-input').value`);
 const typeIn = v => ev(`(() => { const el = document.getElementById('chat-input'); el.focus(); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);

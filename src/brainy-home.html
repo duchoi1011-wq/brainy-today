@@ -3608,7 +3608,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     if (act === "chatkeep") { keepChat(+t.getAttribute("data-i")); return; }
     if (act === "taskopen") { location.hash = "#work/pw/t/" + encodeURIComponent(String(t.getAttribute("data-title") || "").replace(/^T-/, "")); return; }   // 태스크 작업실은 프로젝트 작업실(2026-12-09 「새 앱으로 옮김」) → 2026-12-24 홈 프로젝트 탭 안 「🛠 작업실」로 합침
     if (act === "taskback") { S.taskOpen = null; render(); window.scrollTo(0, 0); return; }
-    if (act === "chattask") { openTaskChat(t.getAttribute("data-title")); return; }   /* 태스크 화면 「이 태스크 묻기」도 같은 길 — 답 받는 중 · 쓰던 글을 지킨다 */
+    if (act === "chattask") { var cr = roomOf(taskByKey(t.getAttribute("data-title"))); if (cr) { location.hash = cr; return; } openTaskChat(t.getAttribute("data-title")); return; }   /* 태스크 화면 「이 태스크 묻기」도 같은 길 — 답 받는 중 · 쓰던 글을 지킨다 */
     if (act === "wview") { S.wView = t.getAttribute("data-v"); render(); return; }
     if (act === "vdom") { S.vDom = t.getAttribute("data-v"); S.vCat = "all"; S.vIdx = 0; S.vFlip = false; if (S.speaking === "v" && canSpeak) { window.speechSynthesis.cancel(); S.speaking = null; } render(); return; }
     if (act === "vcat") { S.vCat = t.getAttribute("data-v"); S.vIdx = 0; S.vFlip = false; if (S.speaking === "v" && canSpeak) { window.speechSynthesis.cancel(); S.speaking = null; } render(); return; }

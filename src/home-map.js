@@ -490,6 +490,8 @@
      맥락은 보낼 때마다 이 화면과 같은 자료(taskChatCtx)로 새로 만든다 — 대화 사이에 체크 · 다음 걸음이 바뀌어도 지금 값. 다른 대화 · 쓰던 글은 brainy-home.html 쪽이 지킨다 */
   function taskByKey(k) { k = tkey(k); return k ? tasksAll().filter(function (x) { return x.key === k; })[0] || null : null; }
   function taskChatBtn(t) {
+    var room = roomOf(t);   /* 방이 있으면 방으로(home-pwdock.js) — 아래 홈 대화창은 방이 없는 일만 */
+    if (room) return '<div class="tk-chat"><a class="btn primary tk-chatb" href="' + esc(room) + '" aria-label="' + esc(t.title) + ' — 톡방에서 바로 진행">💬 톡방에서 바로 진행 →</a></div>';
     var on = !!(S.chat && S.chat.task && tkey(S.chat.task) === t.key);
     return '<div class="tk-chat"><button type="button" class="btn tk-chatb" data-act="taskchat" data-k="' + esc(t.key) + '" aria-haspopup="dialog" aria-label="' + esc(t.title) + ' — 이 일 AI와 대화">💬 이 일 AI와 대화' + (on ? ' <span class="small">· 이어서</span>' : "") + "</button></div>";
   }
@@ -711,7 +713,7 @@
   }
   function goBtn(ta, t, cls, tail) {
     if (appWait(t)) return '<button type="button" class="btn' + cls + '" disabled aria-busy="true">열 곳 확인 중…</button>';
-    return '<a class="btn' + cls + '" href="' + esc(appHref(ta.app, t)) + '">' + esc(appLabel(ta.app, t)) + tail + "</a>";
+    return '<a class="btn' + cls + '" href="' + esc(appHref(ta.app, t)) + '">' + (roomDup(ta, t) ? "💬 톡방" : esc(appLabel(ta.app, t))) + tail + "</a>";
   }
 
   /* ---------- 지금 할 한 가지 (규칙은 next-one.js NX 한 곳) — 오늘 탭 「지금 한 걸음」이 오늘 계획 · 올린 아침 계획 다음에 쓴다.
@@ -750,7 +752,7 @@
     var h = '<section class="card brief stepnow" aria-label="지금 한 걸음"><p class="small muted">☀️ 지금 한 걸음 · ' + esc(s.from) + '</p><p class="stept">' + esc(noT(t.title)) + "</p>";
     if (r.it.next) h += '<p class="small stepd"><b>▶ 다음</b> ' + esc(noT(r.it.next)) + "</p>";
     if (r.facts.length) h += '<p class="small muted">' + esc(r.facts.join(" · ")) + (p && p.deliverable ? " — " + esc(p.deliverable) : "") + "</p>";
-    return h + '<div class="row">' + goBtn(ta, t, " primary", "에서 이어서 →") + "</div></section>";
+    return h + '<div class="row">' + goBtn(ta, t, " primary", "에서 이어서 →") + roomSide(ta, t) + "</div></section>";
   }
 
   /* ---------- A~D · 앱 저장 ---------- */
@@ -830,8 +832,8 @@
     var brief = taskBrief(t, ta, { chat: true });   /* 한눈에 안 진척 아래 — 이 일 AI와 대화 */
     var acts = "";
     if (st !== "done") {
-      var hw = howOf(t), appA = goBtn(ta, t, hw.how === "app" ? " primary" : "", "에서 진행 →"),
-        t3B = '<button type="button" class="btn' + (hw.how === "t3" ? " primary" : "") + '" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">🧵 T3 Code와 함께하기</button>';
+      var hw = howOf(t), appA = roomDup(ta, t) ? "" : goBtn(ta, t, hw.how === "app" && !roomOf(t) ? " primary" : "", "에서 진행 →"),   /* 방이 있는 일의 첫 단추는 톡방 하나 · 위 「💬 톡방에서 바로 진행」과 같은 곳이면 한 번만 */
+        t3B = '<button type="button" class="btn' + (hw.how === "t3" && !roomOf(t) ? " primary" : "") + '" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">🧵 T3 Code와 함께하기</button>';
       acts += dayTkBtn(t, { big: true });
       acts += '<div class="tk-acts">' + prioBtns(t, w) + '<span class="tk-go">' + (hw.how === "t3" ? t3B + appA : appA + t3B) + '<button type="button" class="btn quiet" data-act="tkappopen" data-k="' + esc(t.key) + '" aria-expanded="' + open + '">방법 · 앱 ⚙</button></span></div>';
       acts += '<p class="small muted tk-why">' + (hw.set ? "직접 정한 방법: " : "추천: ") + (hw.how === "t3" ? "🧵 T3 Code" : appWait(t) ? "열 곳 확인 중…" : esc(appLabel(ta.app, t))) + (hw.set || (hw.how !== "t3" && appWait(t)) ? "" : " — " + esc(hw.why)) + " " + t3Sent(t.key) + "</p>";

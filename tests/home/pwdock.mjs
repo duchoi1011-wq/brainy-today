@@ -13,7 +13,7 @@
      #work/pw 로 바로 와서 작업실 안 이동 뒤 「뒤로」가 작업실 오늘로(#work 아님) · 쓰던 초안 그대로 · 틀은 기록을 따로 쌓지 않음(기록은 홈 한 곳)
      (2026-12-25 부모 검수 — 3 은 history.back/forward 만 써서 홈 「앞으로」가 aria-disabled 로 먹통인 것을 놓쳤다) */
 import http from "node:http";
-import { readFileSync, existsSync, statSync } from "node:fs";
+import { writeFileSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch, openPage, sleep } from "../px/cdp.mjs";
@@ -34,6 +34,11 @@ const SEED = Object.assign({}, BASE_SEED, {
     { key: "k4", name: "하위 일 하나", project: PJ, status: "진행", crit: [{ box: 1, t: "꾸민 기준", done: false }], log: [], why: "꾸민 이유 둘" }
   ] },
   "pw.data/media": { works: {} },
+  /* 톡방(9 · 10) — 업무 판의 짝 태스크 하나 · 방 없는 결정 하나 · 홈 대화창에서 나눈 옛 말 */
+  "ops.board/main": { version: 1, updatedAt: Date.now() - 30000, paused: false, acks: {}, caps: [], items: [
+    { id: "r-task", title: N, project: "", kind: "task", state: "blocked", step: "꾸민 단계", reason: "꾸민 막힘 이유", next: "꾸민 다음 행동", href: "/brainy-today/pw/#t/" + encodeURIComponent(N), rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 },
+    { id: "r-none", title: "방 없는 꾸민 일", project: "", kind: "task", state: "blocked", step: "꾸민 단계", reason: "꾸민 이유", href: "", rev: "r1", summary: "", text: "", updatedAt: Date.now() - 60000 } ] },
+  "chat/s90": { at: iso(-7200e3), updatedAt: iso(-7000e3), project: null, task: null, ops: "r-task", title: "옛 말", turns: [{ role: "user", content: "홈에서 물은 꾸민 말" }, { role: "assistant", content: "홈에서 답한 꾸민 말" }] },
   "pw.talk/k3": { at: iso(-3600e3), title: "", turns: [], past: [] }
 });
 const encN = encodeURIComponent(N);
@@ -90,6 +95,7 @@ async function home(hash, w = 1280) { await size(w); await fresh(); logs = []; a
 const dockOn = `(() => { const d = document.getElementById("pw-dock"); return !!(d && !d.hidden && d.getClientRects().length && document.body.classList.contains("pwdock")); })()`;
 const frameHash = () => F(`location.hash`);
 const taskOpen = `document.readyState === "complete" && !!document.querySelector("#wt #wt-msgs") && !document.getElementById("view-t").hidden`;
+async function snap(n) { const r = await P.send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(process.env.SHOTS, n + ".png"), Buffer.from(r.data, "base64")); }
 const results = [];
 const ok = (c, m) => { if (!c) throw new Error(m); };
 async function test(no, name, fn) {
@@ -372,6 +378,49 @@ await test(8, "홈 위 ← → 단추로 왕복 — 첫 진입 · 앞으로 살�
   await frameOneEntry("코드 이동 뒤");
   await pressNav("back"); await waitFor(`location.hash === "#work/pw/p"`, 5000, "코드 이동 뒤 홈 뒤로");
   noErrors("홈 위 단추 왕복");
+});
+
+
+/* 9 · 10 톡방 — 홈 어디서든 그 일의 방 하나로 (2026-12-27 동욱 「그냥 브레이니홈에서 바로진행하게 통합 제대로해 … 자체 톡방에서 진행되고」) */
+await test(9, "업무 카드 · 자세히 → 그 일의 톡방(대화 칸) · 새로 불러오지 않음 · 뒤로 오면 업무 그 자리 · 방 없는 일은 홈 대화창 · 폰 넘침 없음", async () => {
+  for (const w of [390, 320, 1280]) {
+    await home("#today/ops", w); await ev(`window.__stay = 1`);
+    const card = `document.querySelector('#ops-i-r-task .ops-rgo')`;
+    await waitFor(card, 8000, "카드의 진행 단추");
+    const c = await ev(`(() => { const r = ${card}.getBoundingClientRect(); return { h: r.height, right: r.right, href: ${card}.getAttribute("href"), doc: document.documentElement.scrollWidth, W: innerWidth }; })()`);
+    ok(c.href === "#work/pw/t/" + encN && c.h >= 44 && c.right <= c.W && c.doc <= c.W, w + " 카드 단추: " + JSON.stringify(c));
+    ok(!(await ev(`!!document.querySelector('#ops-i-r-none .ops-rgo')`)), "방 없는 일에 진행 단추");
+    if (process.env.SHOTS) { await ev(`${card}.scrollIntoView({ block: "center" }), 1`); await sleep(200); await snap("room-card-" + w); }
+    await ev(`${card}.click(), 1`);
+    await waitFor(dockOn, 6000, "방"); await waitF(taskOpen, 12000, "방 안 대화 칸");
+    ok((await frameHash()) === "#t/" + encN && (await ev(`window.__stay`)) === 1, "다른 태스크 · 홈을 다시 불러옴");
+    await waitF(`document.querySelector("#wt-msgs .pw-home")`, 8000, "앞서 홈에서 나눈 대화");
+    if (process.env.SHOTS) await snap("room-in-" + w);
+    await ev(`history.back(), 1`); await waitFor(`location.hash === "#today/ops"`, 5000, "뒤로 → 업무");
+  }
+  await ev(`location.hash = "#today/ops/r-task", 1`); await waitFor(`document.querySelector("#ops-d-r-task .ops-go .ops-room")`, 5000, "자세히 톡방 단추");
+  const d = await ev(`({ n: document.querySelectorAll('#ops-d-r-task a[href*="/pw/"]').length, first: document.querySelector("#ops-d-r-task .ops-go").firstElementChild.className, chat: !!document.querySelector('#ops-d-r-task [data-act="opschat"]') })`);
+  ok(d.n === 1 && /ops-room/.test(d.first) && !d.chat, "같은 곳 단추가 겹침: " + JSON.stringify(d));
+  await ev(`location.hash = "#today/ops/r-none", 1`); await waitFor(`document.querySelector('#ops-d-r-none [data-act="opschat"]')`, 5000, "방 없는 일 — 홈 대화창 단추");
+  noErrors("업무 → 톡방");
+});
+
+await test(10, "톡방 — 홈에서 나눈 말이 맨 위 · 보낼 말에 업무 판 값 · 앞 대화가 같이 · 열기만으로 안 보냄 · 프로젝트 탭 줄도 같은 방", async () => {
+  await home("#work/pw/t/" + encN); await waitFor(dockOn, 6000); await waitF(taskOpen, 12000, "방");
+  await waitF(`document.querySelector("#wt-msgs .pw-home")`, 8000, "앞 대화");
+  const tx = await F(`document.querySelector("#wt-msgs").firstElementChild.textContent`);
+  ok(/앞서 홈에서 나눈 대화 · 2마디/.test(tx) && tx.indexOf("홈에서 물은 꾸민 말") < tx.indexOf("홈에서 답한 꾸민 말"), "앞 대화: " + tx);
+  const reqs = `Object.entries(JSON.parse(localStorage.getItem("__fakedb") || "{}")).filter(([p, r]) => /^ai\\//.test(p) && r.data && Array.isArray(r.data.input)).map(([p, r]) => r.data)`;
+  ok((await ev(reqs)).length === 0, "열기만 했는데 보냄");
+  await F(`const ta = document.getElementById("wt-in"); ta.focus(); ta.value = "이어서 해 줘"; ta.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("wt-go").click(); 1`);
+  await waitFor(`${reqs}.length === 1`, 8000, "요청 하나");
+  const q = JSON.stringify((await ev(reqs))[0].input);
+  ok(/꾸민 막힘 이유/.test(q) && /홈에서 물은 꾸민 말/.test(q) && !/업무로 넘기기/.test(q), "보낸 맥락: " + q.slice(-900));
+  await home("#work/tasks"); await waitFor(`document.querySelector('.tk-h[data-k="${N}"]')`, 6000);
+  await ev(`document.querySelector('.tk-h[data-k="${N}"]').click(), 1`);
+  await waitFor(`document.querySelector('.tk.open .tk-chatb[href="#work/pw/t/${encN}"]')`, 6000, "프로젝트 탭 줄 톡방 단추");
+  ok((await ev(`document.querySelectorAll('.tk.open a[href="#work/pw/t/${encN}"]').length`)) === 1, "프로젝트 탭 줄에 같은 방 단추가 둘");
+  noErrors("톡방 안");
 });
 
 const bad = results.filter(r => r[1] !== "통과");
