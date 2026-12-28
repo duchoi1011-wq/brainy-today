@@ -10,6 +10,7 @@
    13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장
    19~24 3판 · 25 종합시험 공통 채점표 · 시험 중 도움 없음 · 26 점수 범위 · 근거 · 27 음성 잠금 · 이중 합산 · 번호 막기 · 28 음성 맥락 · 개인정보 · 새 탭 · 29 교과서 ### · 30 주간 근거
    74 7판 좋은 답 ★ (br.fav/g_<키> · main 안 덮음 · 해설 별 · 시험 잠금)
+   89 시즌별 훈련 · 시즌 1 상황 실습(#<v>/mock 시즌·모의 한 화면 · #<v>/st10 📍 지금 상황 · #<v>/st10/go/<상황>/<차례>/<날>): 바로 상황 하나 · 답 전엔 예시 없음 · 💡 최적의 답(쓰던 글 그대로) · 비교 · 다시 · 상대 반응 갈래 · 다음 차례 · 다음 상황 · 13상황 · 옛 교재 · 기록 안 섞임 · 320/390
    87 낯선 사람 스몰토크 10일(#<v>/st10 · 가이드 #<v>/st10/guide/<상황>): 교재는 서버 br.data/st10 만(꾸민 작은 교재 · BR_REAL_ST10=… 로 볼트 교재) · 미수신 안내 · 기록 · 쓰던 체크 보존 · 체크 하나 이상 · 같은 날 일차 유지 · 상황 가이드 링크 · 가이드 위 바로가기 · 지우기(확인 · 취소 · 되돌리기 · 실패 → 기기 줄) · 실패 → 기기 줄 · 320/390
    84 오늘 목표 개수(br.d10/main — 홈 오늘 루틴과 한 장): 진행 띠 − 숫자 ＋ · 진행 중 바꿔도 센 수 그대로 · 요약 goal · 날짜 바뀌면 10 · 실패면 되돌림 · 320/390
    82 반응 크기 맞추기(작은 어긋남은 넘기고 진짜 잘못은 사과) — 원칙 줄 · 웃음표 · 침묵 단정 금지 · 외모 · 친한 장난 자동 잘못 아님 · 질문 0개 만점 · 일상 피곤 줄 · 슬픔과 분리 · 채점 · 다른 답 · 코칭 · 마음 첨삭 요청 · 조립본 = 원본 · 공개 글에 비공개 사례 없음
@@ -2365,13 +2366,13 @@ await test(81, "8판 훈련 한 화면(2026-12-24 「합쳐보자」) — 능력
   const KT = "#a/lib/" + encodeURIComponent("카톡");
   await fresh6({ hash: "#a" }); await waitFor(`document.querySelector(".mode8") && document.querySelector(".tiles.toc7")`, 8000, "훈련 · 능력별");
   const tabs = await ev(`[...document.querySelectorAll("#tabbar a")].map(a => [...a.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim() + "=" + a.getAttribute("href")).join("|")`);
-  ok(tabs === "훈련=#a|모의고사=#a/mock|실전=#a/real|내 것=#a/fav|기록=#a/log", "A 아래 탭: " + tabs);
+  ok(tabs === "훈련=#a|시즌·모의=#a/mock|실전=#a/real|내 것=#a/fav|기록=#a/log", "A 아래 탭: " + tabs);
   const home = await ev(`(() => ({ libt: !!document.querySelector(".libt"), mock: !!document.querySelector('#view a[href^="#a/mock"]'), fav: !!document.querySelector('#view a[href="#a/fav"]'), real: !!document.querySelector('#view a[href="#a/real"]'), jumpBook: !!document.querySelector('.jump7 a[href="#a/book"]'),
     tools: ["#a/score", "#a/sum", "#a/book", "#a/wiki"].filter(h => document.querySelectorAll('#view a[href="' + h + '"]').length === 1).length, cur: document.querySelector(".mode8 a[aria-current]").textContent, n: document.querySelectorAll(".mode8 a[aria-current]").length, back: !!document.querySelector("#hd .back") }))()`);
   ok(!home.libt && !home.mock && !home.fav && !home.real && !home.jumpBook && home.tools === 4 && /능력별/.test(home.cur) && home.n === 1 && !home.back, "능력별 첫 화면(겹친 바로가기 · 공통 칸 하나씩): " + JSON.stringify(home));
   /* 아래 탭 — 하위 주소까지 정확히 하나만 켜짐 */
   const M = [["#a", "train"], ["#a/lib", "train"], [KT, "train"], ["#a/sit/h1", "train"], ["#a/sit/m1/bl-p", "train"], ["#a/dir/bl-p", "train"], ["#a/plan/ar-humor", "train"], ["#a/wiki", "train"], ["#a/wiki/hm-r", "train"], ["#a/book", "train"], ["#a/sum", "train"], ["#a/score", "train"], ["#a/mind", "train"], ["#a/act/ar-body", "train"],
-    ["#a/mock", "mock"], ["#a/real", "real"], ["#a/fav", "fav"], ["#a/log", "log"], ["#a/voice", "log"]];
+    ["#a/mock", "mock"], ["#a/st10", "mock"], ["#a/st10/guide", "mock"], ["#a/st10/go", "mock"], ["#a/real", "real"], ["#a/fav", "fav"], ["#a/log", "log"], ["#a/voice", "log"]];
   const bad = [];
   for (const [h, t] of M) { await ev(`location.hash = ${JSON.stringify(h)}; true`); await sleep(120);
     const g = await ev(`(() => { const on = [...document.querySelectorAll("#tabbar a.on")], cur = [...document.querySelectorAll('#tabbar a[aria-current="page"]')]; return on.map(a => a.dataset.t).join(",") + "/" + cur.length; })()`);
@@ -2673,11 +2674,15 @@ await test(87, "스몰토크 10일 — 교재(br.data/st10)만 읽음 · 미수�
   /* 모양이 틀린 교재는 안 받음 — 받아 둔 것 그대로 */
   await ev(`window.__fakeRemoteSet("br.data/st10", { sits: [] }); true`); await sleep(200);
   ok(await ev(`!!st10D() && st10D().sits.length === ${G.sits.length}`), "틀린 교재가 받아 둔 교재를 덮음");
-  /* 첫 화면 바로가기 — A · B */
+  /* 바로가기 — A 는 첫 화면 단독 카드 없이 아래 탭 「시즌·모의」(시즌별 훈련 + 모의고사) · B 는 첫 화면 카드 → 시즌 · 한 화면 (2026-12-28) */
   await fresh3({ hash: "#a", seed: SEED });
-  await waitFor(`document.querySelector('.st10-entry a[href="#a/st10"]') && document.querySelector('.st10-entry a[href="#a/st10/guide"]')`, 8000, "A 첫 화면 바로가기");
+  await waitFor(`document.querySelector(".train8") && LIVE.st10 && st10D()`, 8000, "A 첫 화면");
+  ok(await ev(`!document.querySelector("#view .st10-entry")`), "A 첫 화면에 단독 스몰토크 카드가 남음");
+  await click('#tabbar a[data-t="mock"]');
+  await waitFor(`location.hash === "#a/mock" && document.querySelector('.st10-season a[href="#a/st10"]') && document.querySelector('.st10-season a[href="#a/st10/guide"]') && document.querySelector(".s10-mk .trows")`, 6000, "시즌·모의 — 시즌별 훈련 · 모의고사 함께");
+  ok(await ev(`(() => { const a = document.querySelector(".s10-sea"), b = document.querySelector(".s10-mk"); return !!(a.compareDocumentPosition(b) & 4) && /시즌 1/.test(a.textContent) && document.querySelector(".s10-next").textContent.includes(st10Sit(st10D().days[0].sits[0]).title) && document.querySelector('#tabbar a.on').dataset.t === "mock" && !document.querySelector("#hd .back"); })()`), "시즌·모의 — 순서 · 다음 상황 · 탭 · ←");
   await ev(`location.hash = "#b"; true`);
-  await waitFor(`document.querySelector('.st10-entry a[href="#b/st10"]') && document.querySelector('.st10-entry a[href="#b/st10/guide"]')`, 6000, "B 첫 화면 바로가기");
+  await waitFor(`document.querySelector('.st10-entry a[href="#b/st10"]') && document.querySelector('.st10-entry a[href="#b/mock"]')`, 6000, "B 첫 화면 바로가기");
   await ev(`location.hash = "#b/st10"; true`);
   await waitFor(`document.querySelectorAll(".st10-day").length === 10`, 4000, "B 에서도 10일");
   /* 3판 자료 없이 바로 열림 · 10일 · 13상황 · 점수/횟수/목표 없음 */
@@ -2839,6 +2844,147 @@ if (process.env.BR_REAL_ST10) await test(88, "스몰토크 교재와 단계별 �
     const text = await ev('document.getElementById('+JSON.stringify("st10g-"+s.id)+').textContent');
     for (const fragment of [s.open[0],s.warm.react[0],s.warm.me[0],s.warm.more[0],s.short.back,s.none.back,s.close[0],s.avoid[0]]) ok(text.includes(fragment), "누락 "+s.id);
   }
+  noErrors();
+});
+/* ── 89 시즌별 훈련 · 시즌 1 상황 실습 (2026-12-28 「내 실습처럼 최적 답은 볼 수 있고 상황 건네주는 방식」) ──
+   시즌·모의 한 화면 → 시즌 1 → 처음부터 상황 하나 · 답 칸. 답 전엔 예시 글이 화면에 없음 · 「💡 최적의 답 보기」 한 번에(쓰던 글 그대로) ·
+   비교(내 답 · 최적의 답 · 이유) · 다시 쓰기 · 첫마디 뒤 상대 반응 갈래 · 다음 차례 · 다음 상황 · 13상황 모두 · 옛 교재(practice 없음)도 ·
+   실습 답은 이 기기(br.st10p)만 — 서버 기록(br.st10 · br.play · br.mock · br.d10) 안 생김. 교재는 꾸민 작은 교재 · BR_REAL_ST10=… 로 볼트 교재 */
+await test(89, "시즌별 훈련 — 시즌·모의 한 화면 · 상황 바로 받기 · 답 전엔 예시 없음 · 💡 최적의 답(쓰던 글 그대로) · 비교 · 다시 · 반응 갈래 · 다음 차례 · 다음 상황 · 날 · 가이드에서 실습 · 13상황 · 옛 교재 · 기록 안 섞임 · 320/390", async () => {
+  const G = ST10S, SEED = { "br.data/st10": G, "br.d10/main": { day: "2000-01-01", goal: 7 } }, KS = ["open", "react", "me", "more", "close", "short", "none"];
+  const OLD = JSON.parse(JSON.stringify(G)); delete OLD.practiceNote; delete OLD.season; OLD.sits.forEach(s => delete s.practice); OLD.ver = "st10-old";
+  const say = (t) => ev(`(() => { const a = document.getElementById("s10-say"); a.value = ${JSON.stringify(t)}; a.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  const cur = () => ev(`(() => { const p = document.querySelector(".s10-play"); return p ? { title: p.querySelector("h2").textContent, lb: p.querySelector(".s10-now b").textContent, tx: p.textContent } : null; })()`);
+  /* 답 전 — 지금 차례 · 다른 차례 · 다른 상황의 예시(best · also) 글이 화면에 없음, 펼친 답 칸도 없음 */
+  const leak = () => ev(`(() => { const p = document.querySelector(".s10-play"); if (!p) return ["화면 없음"]; const tx = p.textContent;
+    return st10D().sits.flatMap(s => s10Turns(s).flatMap(t => [t.best].concat(t.also))).filter(b => b && b.length >= 4 && tx.includes(b)).concat(p.querySelector(".peek7-in") ? ["펼친 답"] : []).slice(0, 3); })()`);
+  const noRec = () => ev(`(() => { const D = Object.keys(window.__fakeDocs()), Q = Object.keys(JSON.parse(localStorage.getItem("br.queue") || "{}"));
+    return D.concat(Q).filter(k => /^br[.](st10|play|mock|real|sess|fav|good)\\//.test(k)); })()`);
+  /* 교재 없이 — 실습 주소도 안내만 */
+  await fresh({ hash: "#a/st10/go" });
+  await waitFor(`LIVE.st10 && document.querySelector(".st10-wait")`, 8000, "교재 없음 — 실습 주소 안내");
+  ok(await ev(`!document.querySelector(".s10-play") && !document.getElementById("s10-say")`), "교재 없이 실습 화면이 열림");
+  /* 시즌·모의 한 화면(3판 자료 없이도 시즌 칸은 열림 · 모의 칸은 기다림) */
+  await fresh({ hash: "#a/mock", seed: SEED });
+  await waitFor(`st10D() && document.querySelector(".st10-season") && document.querySelector(".s10-mk")`, 8000, "시즌·모의 한 화면");
+  const mk = await ev(`(() => ({ tab: document.querySelector('#tabbar a.on').dataset.t, tabTx: document.querySelector('#tabbar a.on').textContent, back: !!document.querySelector("#hd .back"),
+    go: !!document.querySelector('.st10-season a.btn.pri[href="#a/st10"]'), guide: !!document.querySelector('.st10-season a[href="#a/st10/guide"]'), chk: !!document.querySelector('.st10-season a[href="#a/st10/new/1"]'), wait: /3판 훈련 내용/.test(document.querySelector(".s10-mk").textContent) }))()`);
+  ok(mk.tab === "mock" && /시즌·모의/.test(mk.tabTx) && !mk.back && mk.go && mk.guide && mk.chk && mk.wait, "시즌·모의: " + JSON.stringify(mk));
+  /* 시즌 1 — 들어가자마자 상황 하나 · 답 칸 */
+  await click('.st10-season a.btn.pri[href="#a/st10"]');
+  await waitFor(`location.hash === "#a/st10" && document.querySelector("#s10-now .s10-play") && document.getElementById("s10-say")`, 6000, "시즌 1 — 지금 상황");
+  const sid = await ev(`s10Pick().sid`), T = await ev(`s10Turns(st10Sit(${JSON.stringify(sid)}))`), S = G.sits.find(s => s.id === sid);
+  ok(sid === G.days[0].sits[0] && T.length === 7 && JSON.stringify(T.map(t => t.k)) === JSON.stringify(KS), "처음 건넨 상황 · 차례: " + sid + " " + T.map(t => t.k).join(","));
+  let c = await cur();
+  ok(c.title === S.title && c.lb === "첫마디" && c.tx.includes(T[0].ask) && await ev(`!!document.querySelector("#s10-now .s10-ctx") && !!document.querySelector('#s10-now [data-s10try]') && document.querySelectorAll('.st10-day[open]').length === 1`), "지금 상황 화면: " + JSON.stringify({ t: c.title, lb: c.lb }));
+  ok(!(await leak()).length, "답 전 예시가 보임: " + (await leak()).join(" | "));
+  /* 빈 답은 비교 안 함 */
+  await click("[data-s10try]"); await sleep(150);
+  ok(/먼저 내 말로/.test(await toastText()) && !(await ev(`!!document.getElementById("s10-cmp")`)), "빈 답으로 비교됨");
+  /* 쓰는 중 💡 최적의 답 — 한 번에 열림 · 쓰던 글 그대로 · 다시 그려도 그대로 */
+  await say("내가 쓴 첫마디");
+  ok(await click("#s10-now details.s10-peek > summary"), "💡 최적의 답 보기 단추");
+  await waitFor(`document.querySelector("details.s10-peek[open] .peek7-in")`, 3000, "최적의 답 펼침");
+  const pk = await ev(`document.querySelector("details.s10-peek .peek7-in").textContent`);
+  ok(pk.includes(T[0].best) && (!T[0].why || pk.includes(T[0].why)) && await ev(`document.getElementById("s10-say").value === "내가 쓴 첫마디"`), "펼친 답 · 이유 · 쓰던 글: " + pk.slice(0, 80));
+  await ev(`render(); true`); await sleep(100);
+  ok(await ev(`document.getElementById("s10-say").value === "내가 쓴 첫마디"`), "다시 그렸더니 쓰던 글이 사라짐");
+  /* 비교 — 내 답 옆에 최적의 답 · 이유 · 「예시 보고 씀」 · 글은 칸에 그대로 */
+  await click("[data-s10try]");
+  await waitFor(`document.getElementById("s10-cmp")`, 3000, "비교");
+  const cm = await ev(`(() => { const C = document.getElementById("s10-cmp"); return { mine: C.querySelector(".s10-mine .bub").textContent, best: C.querySelector(".s10-bestc").textContent, peekTag: /예시 보고 씀/.test(C.textContent), ta: document.getElementById("s10-say").value, peek: !!document.querySelector("details.s10-peek") }; })()`);
+  ok(cm.mine === "내가 쓴 첫마디" && cm.best.includes(T[0].best) && (!T[0].why || cm.best.includes(T[0].why)) && cm.peekTag && cm.ta === "내가 쓴 첫마디" && !cm.peek, "비교 칸: " + JSON.stringify(cm).slice(0, 200));
+  /* 다시 써 보기 — 칸으로 · 고친 답이 새 비교 · 앞서 쓴 답 */
+  await click("[data-s10again]");
+  ok(await ev(`document.activeElement && document.activeElement.id === "s10-say"`), "다시 써 보기가 칸으로 안 감");
+  await say("고친 첫마디"); await click("[data-s10try]"); await sleep(150);
+  ok(await ev(`document.querySelector("#s10-cmp .s10-mine .bub").textContent === "고친 첫마디" && /내가 쓴 첫마디/.test(document.querySelector(".s10-prev").textContent)`), "다시 쓴 답 비교 · 앞서 쓴 답");
+  /* 첫마디 뒤 — 상대 반응 갈래 셋 */
+  const br = await ev(`[...document.querySelectorAll(".s10-nav a")].map(a => a.textContent.trim() + "=" + a.getAttribute("href"))`);
+  const H = (i, d) => "#a/st10/go/" + encodeURIComponent(sid) + "/" + i + (d ? "/" + d : "");
+  ok(br.some(x => x.startsWith("잘 받아 주면") && x.endsWith("=" + H(2, 1))) && br.some(x => x.startsWith("짧게 답하면") && x.endsWith("=" + H(6, 1))) && br.some(x => x.startsWith("대답이 없으면") && x.endsWith("=" + H(7, 1))), "반응 갈래: " + br.join(" | "));
+  await click(`.s10-nav a.btn.pri[href="${H(2, 1)}"]`);
+  await waitFor(`location.hash === ${JSON.stringify(H(2, 1))} && document.querySelector(".s10-play") && document.querySelector(".s10-now b").textContent === "반응하기"`, 4000, "반응하기 차례");
+  c = await cur();
+  ok((!T[1].them || c.tx.includes(T[1].them)) && c.tx.includes(T[1].ask) && /1일차/.test(c.tx) && !(await leak()).length && await ev(`document.getElementById("s10-say").value === "" && /스몰토크/.test(document.querySelector("#hd .back").textContent) && document.querySelector('#tabbar a.on').dataset.t === "mock"`), "반응하기 — 상대 말 · 물음 · 빈 칸 · ← · 탭: " + (await leak()).join("|"));
+  /* 답하고 다음 차례로 — 잘 받아 준 흐름 */
+  await say("반응 답"); await click("[data-s10try]"); await waitFor(`document.getElementById("s10-cmp")`, 3000, "반응 비교");
+  ok(await click(`.s10-nav a.btn.pri[href="${H(3, 1)}"]`), "다음 차례 단추(내 얘기 한 조각)");
+  await waitFor(`location.hash === ${JSON.stringify(H(3, 1))} && document.querySelector(".s10-now b").textContent === "내 얘기 한 조각"`, 4000, "다음 차례");
+  /* 끝 차례(마무리) — 다음 상황 · 다른 반응도 */
+  await ev(`location.hash = ${JSON.stringify(H(5, 1))}; true`);
+  await waitFor(`document.querySelector(".s10-now b") && document.querySelector(".s10-now b").textContent === "마무리"`, 4000, "마무리 차례");
+  const ns = await ev(`s10NextSit(${JSON.stringify(sid)}, 1)`), nsT = G.sits.find(s => s.id === ns.sid), NH = "#a/st10/go/" + encodeURIComponent(ns.sid) + "/1" + (ns.day ? "/" + ns.day : "");
+  ok(ns.sid !== sid && await ev(`(() => { const n = document.querySelector(".s10-nav"); return !!n.querySelector('a[href="${H(6, 1)}"]') && !!n.querySelector('a[href="${H(7, 1)}"]') && !!n.querySelector('a.btn.pri[href="${NH}"]'); })()`), "마무리 뒤 다음 상황 · 다른 반응: " + JSON.stringify(ns));
+  await click(`.s10-nav a.btn.pri[href="${NH}"]`);
+  await waitFor(`document.querySelector(".s10-play h2") && document.querySelector(".s10-play h2").textContent === ${JSON.stringify(nsT.title)} && document.querySelector(".s10-now b").textContent === "첫마디"`, 4000, "다음 상황");
+  ok(!(await leak()).length, "다음 상황에 예시가 미리 보임");
+  /* 답하기 전에도 💡 한 번에 — 짧게 답하면(행동) */
+  await ev(`location.hash = ${JSON.stringify(H(6, 1))}; true`);
+  await waitFor(`document.querySelector(".s10-now b") && document.querySelector(".s10-now b").textContent === "짧게 답하면" && document.getElementById("s10-say").value === ""`, 4000, "짧게 답하면 차례");
+  await click("details.s10-peek > summary"); await waitFor(`document.querySelector("details.s10-peek[open] .peek7-in")`, 3000, "쓰기 전 최적의 답");
+  ok((await ev(`document.querySelector("details.s10-peek .peek7-in").textContent`)).includes(T[5].act || T[5].best), "짧게 답하면 — 그다음 행동이 없음");
+  /* 하던 자리 — 시즌 화면이 이어서 건넴 */
+  await ev(`location.hash = "#a/st10"; true`);
+  await waitFor(`document.querySelector("#s10-now .s10-play")`, 4000, "시즌 화면");
+  ok(await ev(`document.querySelector("#s10-now .s10-play h2").textContent === ${JSON.stringify(S.title)} && document.querySelector("#s10-now .s10-now b").textContent === "짧게 답하면"`), "하던 상황 · 차례로 안 이어짐");
+  /* 날 고르기 · 가이드 · 깊은 주소에서 실습 */
+  await ev(`location.hash = "#a/st10/day/3"; true`); await waitFor(`document.querySelector("#st10d-3[open]")`, 4000, "3일차");
+  const d3 = G.days[2].sits[0];
+  ok(await click(`#st10d-3 a.btn.pri[href="#a/st10/go/${encodeURIComponent(d3)}/1/3"]`), "3일차 상황 받기 단추");
+  await waitFor(`document.querySelector(".s10-play h2") && document.querySelector(".s10-play h2").textContent === ${JSON.stringify(G.sits.find(s => s.id === d3).title)} && /3일차/.test(document.querySelector(".s10-head").textContent)`, 4000, "3일차 상황");
+  const S1 = G.sits[G.sits.length - 1];
+  await ev(`location.hash = "#a/st10/guide/${encodeURIComponent(S1.id)}"; true`); await waitFor(`document.querySelector("#st10g-${S1.id}[open]")`, 4000, "가이드 그 상황");
+  ok(await click(`#st10g-${S1.id} a.btn.pri[href="#a/st10/go/${encodeURIComponent(S1.id)}/1"]`), "가이드 → 이 상황 실습");
+  await waitFor(`document.querySelector(".s10-play h2") && document.querySelector(".s10-play h2").textContent === ${JSON.stringify(S1.title)}`, 4000, "가이드에서 실습");
+  ok(await ev(`/가이드/.test(document.querySelector("#hd .back").textContent) && !!document.querySelector('.s10-more a[href="#a/st10/guide/${encodeURIComponent(S1.id)}"]') && !!document.querySelector('.s10-more a[href="#a/st10/new/0/${encodeURIComponent(S1.id)}"]')`), "← 가이드 · 가이드 · 실전 체크 링크");
+  /* 13상황 모두 — 차례 일곱 · 답 전 예시 없음 */
+  const all = await ev(`st10D().sits.map(s => { const T = s10Turns(s); return s.id + ":" + T.map(t => t.k).join(",") + ":" + T.every(t => t.ask && (t.best || t.act)); })`);
+  ok(all.length === 13 && all.every(x => x.endsWith(":" + KS.join(",") + ":true")), "상황별 차례: " + all.filter(x => !x.endsWith(":" + KS.join(",") + ":true")).join(" | "));
+  const lk = [];
+  for (const s of G.sits.filter(x => x.id !== sid)) { await ev(`location.hash = "#a/st10/go/${encodeURIComponent(s.id)}/1"; true`); await sleep(90);
+    const L = await leak(), t = await ev(`(document.querySelector(".s10-play h2") || {}).textContent`); if (L.length || t !== s.title) lk.push(s.id + ":" + t + ":" + L.join("|")); }
+  ok(!lk.length, "상황 화면 · 예시 미리 보임: " + lk.join(" ; "));
+  if (G.sits[0].practice) ok(await ev(`st10D().sits.every(s => { const T = s10Turns(s); return s.practice.turns.length === 7 && T[0].best === s10Unq(s.open[0]) && T[2].best === s10Unq(s.warm.me[0]) && T[4].best === s10Unq(s.close[0]) && T[6].act === s.none.back; })`), "교재 practice 가 예문과 어긋남");
+  /* 기록 안 섞임 — 서버 · 기기 줄에 실습 글 없음 · 오늘 목표 그대로 · 이 기기 br.st10p 만 */
+  ok(!(await noRec()).length && (await server_("br.d10/main")).goal === 7 && !/내가 쓴 첫마디|고친 첫마디|반응 답/.test(JSON.stringify(await ev(`window.__fakeDocs()`)) + JSON.stringify(await queue_())), "실습이 서버 기록에 섞임: " + (await noRec()).join(","));
+  ok(await ev(`(() => { const o = JSON.parse(localStorage.getItem("br.st10p") || "{}"); return (o.tries[${JSON.stringify("1|" + sid + "|open")}] || []).length === 2 && o.peek[${JSON.stringify("1|" + sid + "|open")}] === 1; })()`), "이 기기 실습 기록");
+  /* 다른 날 같은 장소에서 새로 시작하면 이전 답과 도움 표시가 보이지 않는다. */
+  await ev(`location.hash = ${JSON.stringify(H(1, 2))}; true`);
+  await waitFor(`document.querySelector('[data-s10try][data-s10day="2"]')`, 4000, "같은 상황 다른 날");
+  ok(await ev(`!document.getElementById("s10-say").value && !document.getElementById("s10-cmp") && !!document.querySelector(".s10-peek:not([open])")`) && !(await leak()).length, "이전 일차 답 노출");
+  await ev(`location.hash = ${JSON.stringify(H(1, 1))}; true`);
+  await waitFor(`document.querySelector("#s10-cmp .s10-mine .bub")?.textContent === "고친 첫마디"`, 4000, "기존 일차의 내 답 복원");
+  /* 옛 교재(practice 없음)도 — 예문으로 차례 · 가이드 · 체크 그대로 */
+  await ev(`window.__fakeRemoteSet("br.data/st10", ${JSON.stringify(OLD)}); true`);
+  await waitFor(`st10D().ver === "st10-old"`, 4000, "옛 교재");
+  const SO = G.sits.find(x => x.id !== sid && x.id !== ns.sid);   /* 답 안 한 상황 */
+  await ev(`location.hash = "#a/st10/go/${encodeURIComponent(SO.id)}/2"; true`); await sleep(200);
+  const ol = await ev(`(() => ({ n: s10Turns(st10Sit(${JSON.stringify(SO.id)})).length, lb: (document.querySelector(".s10-now b") || {}).textContent, ok13: st10D().sits.every(s => s10Turns(s).length === 7) }))()`);
+  ok(ol.n === 7 && ol.lb === "반응하기" && ol.ok13 && !(await leak()).length, "옛 교재 실습: " + JSON.stringify(ol));
+  await ev(`location.hash = "#a/st10/guide"; true`); await waitFor(`document.querySelectorAll(".st10-gs").length === 13`, 4000, "옛 교재 가이드");
+  await ev(`location.hash = "#a/st10/new/1"; true`); await waitFor(`document.getElementById("st10f")`, 4000, "옛 교재 체크");
+  await click("[data-st10cancel]");
+  await ev(`window.__fakeRemoteSet("br.data/st10", ${JSON.stringify(G)}); true`); await sleep(150);
+  /* B — 첫 화면 → 시즌 · 시즌·모의 */
+  await ev(`location.hash = "#b/st10"; true`);
+  await waitFor(`document.querySelector('#s10-now a[href^="#b/st10/go/"]') || document.querySelector('#s10-now [data-s10try]')`, 4000, "B 시즌 1");
+  await ev(`location.hash = "#b/mock"; true`); await waitFor(`document.querySelector('.st10-season a[href="#b/st10"]')`, 4000, "B 시즌·모의");
+  /* 폰 320 · 390 — 넘침 없음 · 누를 곳 44px · 글자 16 · 탭 이름 안 잘림 */
+  for (const w of [320, 390]) {
+    await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: 844, deviceScaleFactor: 1, mobile: true });
+    for (const h of ["#a/mock", "#a/st10", H(1, 1), H(2, 1)]) {
+      await ev(`location.hash = ${JSON.stringify(h)}; true`); await sleep(350);
+      if (h === H(2, 1)) { await say("넓이 시험 답"); await click("[data-s10try]"); await sleep(200); }
+      const m = await ev(`(() => { const V = document.querySelector("#view .s10-mock, #view .st10"), cw = document.documentElement.clientWidth; if (!V) return { none: 1 };
+        return { sw: document.documentElement.scrollWidth, cw, over: [...V.querySelectorAll("*")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > cw + 1).map(e => e.className || e.tagName).slice(0, 4),
+          small: [...V.querySelectorAll(".st10-season .btn, .st10 .btn, .st10 .chip, .st10 summary, .s10-play textarea")].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map(e => (e.className || e.tagName) + ":" + Math.round(e.getBoundingClientRect().height)).slice(0, 4),
+          font: [...V.querySelectorAll(".s10-play textarea, .s10-ask")].map(e => parseFloat(getComputedStyle(e).fontSize)).filter(f => f < 16),
+          tab: [...document.querySelectorAll("#tabbar a")].filter(a => { const t = [...a.childNodes].find(n => n.nodeType === 3), R = document.createRange(); if (!t) return true; R.selectNodeContents(t); return a.scrollWidth > a.clientWidth + 1 || R.getClientRects().length !== 1; }).map(a => a.textContent) }; })()`);
+      ok(!m.none && m.sw <= m.cw && !m.over.length && !m.small.length && !m.font.length && !m.tab.length, w + " " + h + ": " + JSON.stringify(m));
+    }
+  }
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   noErrors();
 });
 P.close(); chrome.close(); server.close();

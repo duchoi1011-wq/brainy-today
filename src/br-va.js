@@ -83,7 +83,7 @@ function aHome(){
   const jump = `<nav class="jump7 n4" aria-label="영역 바로 찾기">${A.map(a => `<button type="button" class="jp ${tone(a.id)}" data-vajump="${esc(a.id)}"><span class="jic">${areaIcon(a)}</span><span class="jn">${esc(a.short || a.name)}</span></button>`).join("")}</nav>`;
   const tiles = A.map(a => areaToc("a", a, WIDE.matches || a.id === openA)).join("");
   const voice = waitV ? `<a class="li" href="#a/voice/${esc(waitV.id)}"><span class="lic">${vaSvg("mic")}</span><div class="tx"><b>음성 결산 기다림 · ${esc(waitV.code)}</b><span>${esc(waitV.title)} · 결산 글을 가져오면 채점해요</span></div><span class="go" aria-hidden="true">›</span></a>` : "";
-  return `<div class="stack train8">${trainBar("skill")}<div class="two home7"><div class="stack">${today}${st10Entry("a")}${trainTools()}${jump}
+  return `<div class="stack train8">${trainBar("skill")}<div class="two home7"><div class="stack">${today}${trainTools()}${jump}
     <section class="stack tight"><h2 class="sec-t">네 영역</h2><div class="tiles toc7">${tiles}</div></section>
     ${voice ? `<section class="stack tight"><h2 class="sec-t">이어 가기</h2><div class="card list grp">${voice}</div></section>` : ""}
     </div><aside class="side stack">${aSide()}</aside></div></div>`;
