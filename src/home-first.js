@@ -47,7 +47,7 @@
     var by = {}; scripts(brands, sets).forEach(function (x) { (by[x.bid] = by[x.bid] || []).push(x); });
     return (brands || []).map(function (b) {
       var set = (sets || {})[b.id], L = by[b.id] || [], done = off(b, set) ? [] : (b.scr || []).filter(function (s) { return isPicked(s, set); }).map(function (s) { return { id: sid(b.id, s.key), kind: "script", bid: b.id, bname: b.name, key: s.key, title: s.title, concept: s.concept, week: s.week }; });
-      var p = set && set.pick, on = p && L.filter(function (x) { return x.key === p.key; })[0];
+      var p = set && set.scriptRec, on = p && L.filter(function (x) { return x.key === p.key; })[0];
       return { id: "c:" + b.id, kind: "chan", bid: b.id, bname: b.name, title: b.name + " — 이번에 찍을 대본 정하기", items: on ? [on].concat(L.filter(function (x) { return x !== on; })) : L, pick: on ? { key: on.key, why: str(p.why) } : null, done: done };
     }).filter(function (c) { return c.items.length || c.done.length; });
   }

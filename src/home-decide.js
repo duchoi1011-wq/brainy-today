@@ -76,7 +76,7 @@
       }).catch(function (e) { if (e && e.code === "conflict" && ++n < 3) return go(); throw e; });
     })();
   }
-  function dcSetDone(bid, d) { S.hfSets[bid] = { inactive: d.inactive === true, confirm: d.confirm || {}, gone: d.gone || {}, scArch: d.scArch || {}, pick: d.pick || null }; S.hfSetSt[bid] = "ok"; S.hfV = (S.hfV || 0) + 1; }
+  function dcSetDone(bid, d) { S.hfSets[bid] = { inactive: d.inactive === true, confirm: d.confirm || {}, gone: d.gone || {}, scArch: d.scArch || {}, scriptRec: d.scriptRec || null }; S.hfSetSt[bid] = "ok"; S.hfV = (S.hfV || 0) + 1; }
   function dcConfirm(x) {
     var it = dcFull(x), id = x.id, at = new Date().toISOString(); if (!it || S.dcBusy[id] || !dcCanScript()) return;
     S.dcBusy[id] = "ok"; S.dcMsg[id] = null; render();

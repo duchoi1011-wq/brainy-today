@@ -40,7 +40,7 @@ SEED["cw.data/main"] = { brands: [
   { id: "ga", name: "가상 채널 가", works: [], plan: { scripts: [sc("하나"), sc("둘"), sc("초안", { state: "초안" })] } },
   { id: "na", name: "가상 채널 나", works: [], plan: { scripts: [sc("셋")] } },
   { id: "da", name: "쉬는 채널", works: [], plan: { inactive: true, scripts: [sc("넷")] } } ] };
-SEED["ct.set/ga"] = { confirm: {}, pick: { key: "하나", why: "가상 추천 까닭" } }; SEED["ct.set/na"] = {};
+SEED["ct.set/ga"] = { confirm: {}, pick: { K1: 1 }, scriptRec: { key: "하나", why: "가상 추천 까닭" } }; SEED["ct.set/na"] = {};
 SEED["ct.data/ga.script"] = { items: [{ rec: "하나", summary: "- **한 줄:** 가상 한 줄 소개\n- **흐름**\n  1. 처음\n  2. 끝" }] };
 SEED["snapshot/main"].l3 = { period: "2026 가상", list: [{ key: "가상 목표", goal: "가상 결과" }], hubs: { "가 프로젝트 큰 방향": { l3: "가상 목표" } } };
 SEED["ops.board/main"] = { version: 1, updatedAt: Date.now(), paused: true, items: [{ id: "t-dir", rev: "a.1", kind: "task", title: "가상 방향 정하기", project: "", state: "review", step: "방향 정하기", text: "", updatedAt: Date.now(), flow: { kind: "direction", why: "가상 까닭", next: "가상 다음 일", needs: [] } }] };

@@ -12,7 +12,7 @@
       if (S.hfSetSt[b.id] !== "ok") S.hfSetSt[b.id] = "load";
       window.BRAINY.fetch("ct.set/" + b.id).then(function (d) {
         /* 설정 문서가 없으면 관제에 실린 값 그대로(관제 offLoad 와 같게) */
-        if (d && typeof d === "object") S.hfSets[b.id] = { inactive: d.inactive === true, confirm: d.confirm || {}, gone: d.gone || {}, scArch: d.scArch || {}, pick: d.pick || null }; else delete S.hfSets[b.id];
+        if (d && typeof d === "object") S.hfSets[b.id] = { inactive: d.inactive === true, confirm: d.confirm || {}, gone: d.gone || {}, scArch: d.scArch || {}, scriptRec: d.scriptRec || null }; else delete S.hfSets[b.id];
         S.hfSetSt[b.id] = "ok"; S.hfV = (S.hfV || 0) + 1; softRender();
       }, function () { S.hfSetSt[b.id] = "err"; S.hfV = (S.hfV || 0) + 1; softRender(); });
     });

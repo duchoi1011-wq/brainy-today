@@ -40,7 +40,7 @@ SEED["cw.data/main"] = { brands: [
   { id: "ga", name: "가상 채널 가", works: [], plan: { scripts: [sc("하나"), sc("둘"), sc("초안", { state: "초안" })] } },
   { id: "na", name: "가상 채널 나", works: [], plan: { scripts: [sc("셋")] } },
   { id: "da", name: "쉬는 채널", works: [], plan: { inactive: true, scripts: [sc("넷")] } } ] };
-SEED["ct.set/ga"] = { confirm: {}, pick: { key: "하나", why: "가상 추천 까닭" } }; SEED["ct.set/na"] = {};
+SEED["ct.set/ga"] = { confirm: {}, pick: { K1: 1 }, scriptRec: { key: "하나", why: "가상 추천 까닭" } }; SEED["ct.set/na"] = {};
 SEED["ct.data/ga.script"] = { items: [{ rec: "하나", updatedAt: "2026-12-28T00:00:00Z", script: "| 시간 | 화면 |\n|---|---|\n| 0:00 | 가상 첫 장면 |", todo: "- [ ] 가상 날짜", summary: "- **한 줄:** 가상 한 줄 소개\n- **흐름**\n  1. 처음\n  2. 끝" }, { rec: "둘", updatedAt: "2026-12-28T00:00:00Z", script: "가상 둘째 대본", summary: "- **한 줄:** 가상 둘째 소개" }] };
 SEED["snapshot/main"].l3 = { period: "2026 가상", list: [{ key: "가상 목표", goal: "가상 결과" }], hubs: { "가 프로젝트 큰 방향": { l3: "가상 목표" } } };
 const T1 = "강의 실습 마치기 Part 3"; SEED["proj/p1"].body = "# 허브\n\n## 미션\n### 가상 미션\n- [[T-강의 실습 마치기 Part 3]]\n- [[T-광고 세트 만들기]]\n";
@@ -163,13 +163,13 @@ await test(8, "출처 · 결과 — 적힌 것만 가려냄", async () => {
 });
 await test(9, "채널 하나에서 다른 후보로 — 대화 · 접힌 후보 · 확정하면 채널이 빠짐", async () => {
   for (const [w, m] of [[390, true], [1280, false]]) {
-    await size(w, 844, m); await home("#today"); await waitFor(`document.querySelector('#hf-n')`, 6000); await sleep(300); await click('[data-act="hfpick"][data-id="c:ga"]'); await waitFor(`document.querySelector('#hf-now .ch-top')`, 3000); const n = await N();
+    await size(w, 844, m); await home("#today"); await waitFor(`document.querySelector('#hf-n')`, 6000); await sleep(300); await click('[data-act="hfpick"][data-id="c:ga"]'); await waitFor(`/가상 한 줄 소개/.test(document.querySelector('#hf-now .ch-top')?.textContent || "")`, 5000, "후보를 읽음"); const n = await N();
     await click('#hf-now [data-act="ttsheet"][data-id="c:ga"]'); await waitFor(`document.querySelectorAll('#hf-now .tt-sh #sheet:not([hidden]) [data-act="chpick"]').length === 2`, 4000, "후보 단추");
     await type("#chat-input", "둘 중에 뭐가 쉬워?"); await click("#chat-send"); await waitFor(`/첫 장면을 짧게/.test(document.querySelector('#msgs').textContent)`, 9000, "답");
     const rq = JSON.stringify(await docs("/^ai\\//")); ok(/가상 한 줄 소개/.test(rq) && /둘 제목/.test(rq) && /가상 추천 까닭/.test(rq), "후보가 같이 감"); ok(Object.keys((await doc("ct.set/ga")).confirm).length === 0, "묻기만");
     await click('[data-act="chpick"][data-id="s:ga|둘"]'); await waitFor(`document.querySelector('#hf-now .ch-c .fold.open .dc-ask')`, 3000, "고른 후보가 펼쳐지고 확인 칸"); ok(/둘 제목/.test(await text(".dc-ask")) && Object.keys((await doc("ct.set/ga")).confirm).length === 0, "아직 저장 안 함");
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('#hf-now .ch-ht')].filter(e => e.offsetParent).every(e => e.offsetWidth > 150)`), w + " 넘침 · 찌그러짐"); await shot("dc-chan-" + w);
-    await click('[data-act="dcyes"]'); await waitFor(`Number(document.querySelector('#hf-n')?.textContent) === ${n - 1}`, 5000, "채널이 빠짐"); const s = await doc("ct.set/ga"); ok(Object.keys(s.confirm).join() === "둘" && s.pick.key === "하나", "고른 것만 확정: " + JSON.stringify(s)); await waitFor(`/둘 제목/.test(document.querySelector('.ch-ok')?.textContent || "")`, 3000, "아래에 정한 대본");
+    await click('[data-act="dcyes"]'); await waitFor(`Number(document.querySelector('#hf-n')?.textContent) === ${n - 1}`, 5000, "채널이 빠짐"); const s = await doc("ct.set/ga"); ok(Object.keys(s.confirm).join() === "둘" && s.scriptRec.key === "하나" && s.pick.K1 === 1, "고른 것만 확정: " + JSON.stringify(s)); await waitFor(`/둘 제목/.test(document.querySelector('.ch-ok')?.textContent || "")`, 3000, "아래에 정한 대본");
     await click('[data-act="dcundo"]'); await waitFor(`Number(document.querySelector('#hf-n')?.textContent) === ${n}`, 5000, "되돌리면 돌아옴");
   }
 });
