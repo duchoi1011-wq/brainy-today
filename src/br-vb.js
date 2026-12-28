@@ -14,7 +14,7 @@ function bHome(){
   const s = curStory(), T = storyT();
   if (!s) return `<div class="center stack"><section class="stage hero-b"><div class="stage-por">${portrait("smile")}</div><div class="stage-say"><small>시즌 1 · 같은 사람과 이어지는 이야기</small><p class="say">${T ? esc(T.title || "이어지는 이야기") : "이야기 틀을 아직 못 받았어요"}</p>
       <p class="tiny dim">만남 → 가까워짐 → 갈등 → 화해 — 앞 장의 대화가 다음 장에 그대로 이어지고, 마지막 장은 종합시험이에요.</p></div></section>
-    ${T ? `<button type="button" class="btn pri big" data-v3story>이야기 시작</button>` : ""}<a class="btn" href="#b/gym">훈련장 먼저</a></div>`;
+    ${T ? `<button type="button" class="btn pri big" data-v3story>이야기 시작</button>` : ""}<a class="btn" href="#b/gym">훈련장 먼저</a>${st10Entry("b")}</div>`;
   const done = s.chapters.filter(c => c.status === "done").length, nx = s.chapters.find(c => c.status === "open"), pa = s.partner || {};
   const used = new Set(); s.chapters.filter(c => c.status === "done").forEach(c => (c.skills || []).forEach(k => used.add(k)));
   const next = nx ? (() => { const N = chapterNeeds(nx), live = nx.pid && PLAYS[nx.pid] && PLAYS[nx.pid].state !== "done";
@@ -26,7 +26,7 @@ function bHome(){
   return `<div class="three">${bLeft(s)}<div class="stack bmain"><section class="stage hero-b"><div class="stage-por">${portrait("smile")}</div><div class="stage-say"><small>${esc(s.title || "시즌")} · 같은 사람과 이어지는 이야기</small><p class="say">${esc(pa.name || "")}${pa.name ? "과의 이야기" : ""}</p>
       <p class="tiny dim">${s.chapters.length}장 중 ${done}장 · 배운 기술 ${used.size}개가 이야기에 쓰였어요</p><span class="segs">${s.chapters.map(c => `<i class="${c.status === "done" ? "d" : c.status === "open" ? "n" : ""}"></i>`).join("")}</span></div></section>
     ${next}${WIDE.matches ? "" : `<section class="stack tight"><h3 class="sec-t">이야기 지도 <span class="tiny muted">장마다 행동 점수</span></h3>${pathHtml(s, "b")}</section>`}
-    <a class="card li" href="#b/real"><div class="tx"><b>이번 주 실전 · ${mineReal.length ? mineReal.length + "개 정함" : "정하기"}</b><span>${esc(weekRange())} · 이야기 밖에서 해 볼 것</span></div><span class="go">›</span></a></div>
+    ${st10Entry("b")}<a class="card li" href="#b/real"><div class="tx"><b>이번 주 실전 · ${mineReal.length ? mineReal.length + "개 정함" : "정하기"}</b><span>${esc(weekRange())} · 이야기 밖에서 해 볼 것</span></div><span class="go">›</span></a></div>
     <aside class="side">${WIDE.matches ? WT.slot("b-home", coachCfg()) : ""}</aside></div>`;
 }
 function bPrep(sid, n){

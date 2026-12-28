@@ -20,9 +20,9 @@ function v3Head(r){
   let left;
   const aTop = v === "a" && !p && (r.sub === "fav" || (r.sub === "mock" && !r.id7));   /* 8판 A — 아래 탭 화면(모의고사 · 내 것)은 ← 없이 */
   const aSub = v === "a" && !p && ((r.sub === "wiki" && !r.wid) || (r.sub === "book" && !r.uid) || r.sub === "sum");   /* 탭에서 빠진 위키 · 교과서 · 썸 시뮬은 훈련 안 화면 — ← 훈련 */
-  if (!aTop && (aSub || p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id) || r.sub === "mock" || r.sub === "score" || r.sub === "fav" || r.sub === "act" || r.sub === "mind")) {
-    const dd = r.sub === "dir" && dirOf(r.did), nb = !p && navBack7(v);   /* 7판 — 연습 화면은 6판대로 고른 기술로 · — 들어온 화면이 있으면 「← 그 화면」 = 뒤로(그 자리 · 쓰던 글 · 위치 그대로) */
-    const back = nb ? nb : aSub ? ["#a", "훈련"] : r.sub === "mind" ? (r.id7 ? ["#" + v + "/mind", "마음 읽기"] : ["#" + v, "훈련"]) : r.sub === "act" ? ["#" + v, "훈련"] : r.sub === "mock" ? (r.id7 ? ["#" + v + "/mock", "모의고사"] : ["#" + v, "훈련"]) : r.sub === "score" ? (r.id7 ? ["#" + v + "/score", "체득"] : ["#" + v, "훈련"]) : r.sub === "fav" ? ["#" + v, "훈련"] : p && p.sit && p.wsel ? ["#" + v + "/dir/" + encodeURIComponent(p.wsel), "기술"] : p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? (r.sw && dirOfWiki(wikiOf(r.sw)) ? ["#" + v + "/dir/" + encodeURIComponent(dirOfWiki(wikiOf(r.sw)).id), "기술"] : ["#" + v + "/lib", v === "a" ? "상황별" : "상황"]) : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
+  if (!aTop && (aSub || p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id) || r.sub === "mock" || r.sub === "score" || r.sub === "fav" || r.sub === "act" || r.sub === "mind" || r.sub === "st10")) {
+    const dd = r.sub === "dir" && dirOf(r.did), nb = !p && (r.sub === "st10" ? st10Nav(navBack7(v)) : navBack7(v));   /* 7판 — 연습 화면은 6판대로 고른 기술로 · — 들어온 화면이 있으면 「← 그 화면」 = 뒤로(그 자리 · 쓰던 글 · 위치 그대로) */
+    const back = nb ? nb : r.sub === "st10" ? (r.st && r.st !== "day" && r.st !== "log" ? ["#" + v + "/st10", "스몰토크"] : ["#" + v, "훈련"]) : aSub ? ["#a", "훈련"] : r.sub === "mind" ? (r.id7 ? ["#" + v + "/mind", "마음 읽기"] : ["#" + v, "훈련"]) : r.sub === "act" ? ["#" + v, "훈련"] : r.sub === "mock" ? (r.id7 ? ["#" + v + "/mock", "모의고사"] : ["#" + v, "훈련"]) : r.sub === "score" ? (r.id7 ? ["#" + v + "/score", "체득"] : ["#" + v, "훈련"]) : r.sub === "fav" ? ["#" + v, "훈련"] : p && p.sit && p.wsel ? ["#" + v + "/dir/" + encodeURIComponent(p.wsel), "기술"] : p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? (r.sw && dirOfWiki(wikiOf(r.sw)) ? ["#" + v + "/dir/" + encodeURIComponent(dirOfWiki(wikiOf(r.sw)).id), "기술"] : ["#" + v + "/lib", v === "a" ? "상황별" : "상황"]) : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
       : dd ? (v === "a" ? ["#a/plan/" + dd.area, (areaOf(dd.area) || {}).name || "영역"] : ["#b/gym", "훈련장"]) : r.sub === "plan" ? ["#a", "훈련"] : r.sub === "book" ? ["#" + v + "/book", "교과서"] : ["#b", "이야기"];
     left = `<a class="back" href="${esc(back[0])}"${nb ? " data-v7back" : ""} aria-label="${back[1]}로 돌아가기">← ${back[1]}</a><div class="brand"></div>`;
   } else left = `<div class="brand"><h1><span class="logo" aria-hidden="true">큰</span>큰바위 훈련기</h1></div>`;
@@ -431,12 +431,14 @@ function v3Route(a){
   else if (s === "prep") { r.sid = a[2] || ""; r.ch = +(a[3] || 0); }
   else if (s === "mock" || s === "score" || s === "fav") r.id7 = a[2] || "";
   else if (s === "d10") { r.sit = a[2] || ""; r.sw = a[3] || ""; }   /* 🗣 오늘 직접 훈련 — #<v>/d10 다음 문제 · #<v>/d10/<상황>/<기술> (br-d10.js) */
+  else if (s === "st10") { r.st = a[2] || ""; r.sa = a[3] || ""; r.sb = a[4] || ""; }   /* 🧭 낯선 사람 스몰토크 10일 — #<v>/st10[/guide|new|rec|day|log/…] (br-st10.js) */
   else if (s === "mind") { r.id7 = a[2] || ""; r.rec = a[3] || ""; }   /* 마음 읽기 — #<v>/mind/<문제>/<기록> */
   else if (s === "act") r.area = a[2] || "";   /* 상황별 행동 연습 — #<v>/act/<영역> */   /* 7판 — 모의고사 · 체득 점수 · ★ 내 것 */
   return r;
 }
 function v3View(r){
   const v = r.v; lsPut("br.variant", v);
+  if (r.sub === "st10") return st10View(v, r);   /* 3판 자료 없이도 열린다 — 글은 서버 br.data/st10(볼트 교재) */
   if (!V3D) return noV3(v);
   if (r.pid) return playView(v, PLAYS[r.pid]);
   if (r.sub === "d10") return d10View(v, r);

@@ -222,7 +222,7 @@ window.BRAINY_OWN_RESTORE = true; /* 큰바위는 history.state(brY · brOpen)�
    앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 쓴 도움 — 연습은 스스로 끝난다, 실전은 실전 탭에서 따로) · br.sim/<id> 상황극 · br.body/<id> 몸짓 관찰 · br.pref/ai 상황극 모델 · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
    피드백은 맥(본계정) Claude — shim sample.json, 같이 하기 칸과 같은 길. 점수 · 별 · 연속 일수는 만들지 않는다.
    나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · br-sim.js 썸 · 연애 상황극과 모델 고르기 · br-body.js 몸짓 연습 · bigrock-brainy.js 옆 Brainy 창(고치기). */
-let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false, mind: false, d10: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
+let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false, mind: false, d10: false, st10: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
 const nowIso = () => new Date().toISOString();
@@ -251,9 +251,13 @@ let QERR = "", FLUSHING = false;
 const INFLIGHT = {};
 function queue(){ return lsGet(Q_KEY, {}); }
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock", "br.mind": "mind", "br.d10": "d10" };
+const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock", "br.mind": "mind", "br.d10": "d10", "br.st10": "st10" };
 /* 좋은 답(br.fav/g_<키>)은 br.fav 모음을 서버에서 읽은 뒤에만 — br.fav/main 을 읽었다고 쓰지 않는다 */
 const isLive = path => { const k = path.indexOf("br.fav/g_") === 0 ? "good" : LIVE_OF[path.slice(0, path.indexOf("/"))]; return k ? LIVE[k] : true; };
+/* 지우기도 같은 줄로(2026-12-28 앱 규칙 35) — 줄에 지움 표시({__del:1})를 두고 서버가 지웠다고 답한 뒤에만 뺀다. 실패하면 줄에 남아 연결되면 다시 지운다.
+   보내는 중에 지우면 앞 저장이 끝난 뒤 이어서 지운다(INFLIGHT 그대로) — 서버엔 지운 기록의 글이 남지 않는다. 되돌리기는 같은 경로에 put. */
+const isDel = d => !!(d && d.__del === 1 && Object.keys(d).length === 1);
+const del = path => put(path, { __del: 1 });
 function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }
 function qDropIf(path, sent){ const q = queue(); if (path in q && sameJson(q[path], sent)) { delete q[path]; lsPut(Q_KEY, q); } }
 const pendingCount = () => Object.keys(queue()).length;
@@ -261,7 +265,7 @@ function sendOne(path){
   if (!db || INFLIGHT[path] || !isLive(path)) return Promise.resolve(false);
   const q = queue(); if (!(path in q)) return Promise.resolve(true);
   const data = q[path]; INFLIGHT[path] = true;
-  let p; try { p = db.doc(path).set(data); } catch (e) { p = Promise.reject(e); }
+  let p; try { p = isDel(data) ? db.doc(path).delete() : db.doc(path).set(data); } catch (e) { p = Promise.reject(e); }
   return Promise.resolve(p).then(() => {
       delete INFLIGHT[path]; qDropIf(path, data);
       if (path in queue()) return sendOne(path);   /* 그사이 더 새 값 — 이어서 */
@@ -702,7 +706,7 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => { const t = e.target; if (t.dataset && t.dataset.draft) { lsPut(t.dataset.draft, t.value); const s = document.querySelector(`[data-savefor="${t.id}"]`); if (s && !QERR) s.textContent = "✓ 이 기기에 저장됨 " + hm(nowIso()); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && SHEET) closeCoach(); });
 function exportAll(){
-  const data = JSON.stringify({ app: "큰바위 훈련기", at: nowIso(), content: D && D.version, sessions: sessList(), sims: simList(), body: bodyList(), real: realList() }, null, 2);
+  const data = JSON.stringify({ app: "큰바위 훈련기", at: nowIso(), content: D && D.version, sessions: sessList(), sims: simList(), body: bodyList(), real: realList(), smalltalk: st10List() }, null, 2);
   window.claude.use("downloads").then(d => d.save({ filename: "큰바위훈련기-기록-" + dayKey() + ".json", data, mimeType: "application/json" })).then(() => toast("내보냈어요 — 다운로드 폴더를 봐요"), () => toast("내보내지 못했어요"));
 }
 /* 지우기 — 안 올라간 기록(기기 줄)이나 하는 중인 일(피드백 기다림 · 보내는 중)이 있으면 막는다. 서버가 거절한 것은 숨기지 않고 남긴다:
@@ -745,6 +749,7 @@ function wipeAll(){
 /*@include br-mind.js*/
 /*@include br-daily.js*/
 /*@include br-d10.js*/
+/*@include br-st10.js*/
 
 window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, sims: () => SIMS, body: () => BODY, pref: () => PREF, route, skillOf, itemOf, render, openCoach };
 /* 7판 — 뒤로 오면 그 자리: 화면마다 떠날 때 스크롤 위치(brY)를 그 기록 칸(history.state)에, 새로 연 화면엔 들어온 주소(brPrev)를 적는다.
@@ -787,7 +792,7 @@ async function init(){
     const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.real/") === 0) m[p.slice(8)] = q[p]; });
     REAL = m; if (!snap.metadata.fromCache) { LIVE.real = true; flush(); } safeRender(); }, () => {});
   const coll = (name, set, live, after) => db.collection(name).onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
-    const q = queue(), pre = name + "/"; Object.keys(q).forEach(p => { if (p.indexOf(pre) === 0) m[p.slice(pre.length)] = q[p]; });
+    const q = queue(), pre = name + "/"; Object.keys(q).forEach(p => { if (p.indexOf(pre) !== 0) return; if (isDel(q[p])) delete m[p.slice(pre.length)]; else m[p.slice(pre.length)] = q[p]; });   /* 이 기기에만 있는 것(지움 표시 포함)이 앞선다 */
     set(m); if (!snap.metadata.fromCache) { LIVE[live] = true; flush(); } safeRender(); if (after) after(); }, () => {});
   coll("br.sim", m => { SIMS = m; }, "sim", () => { if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); });
   coll("br.body", m => { BODY = m; }, "body");
@@ -797,6 +802,8 @@ async function init(){
   coll("br.week", m => { WEEKS = m; }, "week", () => v3Resume("week"));
   coll("br.mock", m => { MOCKS = m; }, "mock");
   coll("br.mind", m => { MINDS = m; }, "mind", () => v3Resume("mind"));   /* 마음 읽기 기록 */   /* 7판 모의고사 */
+  coll("br.st10", m => { ST10 = m; }, "st10");   /* 🧭 낯선 사람 스몰토크 10일 — 해 본 단계 체크 기록(br-st10.js) */
+  db.doc("br.data/st10").onSnapshot(s => { st10Data(s.exists ? s.data() : null, !!(s.metadata && s.metadata.fromCache)); safeRender(); }, () => { st10Data(null, true); safeRender(); });   /* 교재 — 볼트 「스몰토크 10일.json」 → 맥이 br.data/st10 으로(앱엔 글 없음) · 안 오면 안내(br-st10.js) */
   db.doc("br.fav/main").onSnapshot(s => { const q = queue()["br.fav/main"]; FAV = q || (s.exists ? s.data() : null) || { ids: {} }; if (!s.metadata || !s.metadata.fromCache) { LIVE.fav = true; flush(); } safeRender(); }, () => {});
   db.collection("br.fav").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists && d.id.indexOf("g_") === 0) m[d.id.slice(2)] = d.data(); });   /* 7판 좋은 답 ★ — 답마다 br.fav/g_<키> (main 은 위에서 따로) */
     const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.fav/g_") === 0) m[p.slice(9)] = q[p]; });   /* 이 기기에만 있는 것이 앞선다 */

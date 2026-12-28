@@ -10,6 +10,7 @@
    13 연습은 실전 고르기 없이 끝남 · 14 예전 pick 단계 호환 · 15 상황극 한 장면(모델 고정 · 맥락 · 복기 · 실전 안 생김) · 16 상황극 모델 바꾸기 · 17 상황극 다시 붙기 · 18 몸짓 관찰 저장
    19~24 3판 · 25 종합시험 공통 채점표 · 시험 중 도움 없음 · 26 점수 범위 · 근거 · 27 음성 잠금 · 이중 합산 · 번호 막기 · 28 음성 맥락 · 개인정보 · 새 탭 · 29 교과서 ### · 30 주간 근거
    74 7판 좋은 답 ★ (br.fav/g_<키> · main 안 덮음 · 해설 별 · 시험 잠금)
+   87 낯선 사람 스몰토크 10일(#<v>/st10 · 가이드 #<v>/st10/guide/<상황>): 교재는 서버 br.data/st10 만(꾸민 작은 교재 · BR_REAL_ST10=… 로 볼트 교재) · 미수신 안내 · 기록 · 쓰던 체크 보존 · 체크 하나 이상 · 같은 날 일차 유지 · 상황 가이드 링크 · 가이드 위 바로가기 · 지우기(확인 · 취소 · 되돌리기 · 실패 → 기기 줄) · 실패 → 기기 줄 · 320/390
    84 오늘 목표 개수(br.d10/main — 홈 오늘 루틴과 한 장): 진행 띠 − 숫자 ＋ · 진행 중 바꿔도 센 수 그대로 · 요약 goal · 날짜 바뀌면 10 · 실패면 되돌림 · 320/390
    82 반응 크기 맞추기(작은 어긋남은 넘기고 진짜 잘못은 사과) — 원칙 줄 · 웃음표 · 침묵 단정 금지 · 외모 · 친한 장난 자동 잘못 아님 · 질문 0개 만점 · 일상 피곤 줄 · 슬픔과 분리 · 채점 · 다른 답 · 코칭 · 마음 첨삭 요청 · 조립본 = 원본 · 공개 글에 비공개 사례 없음
    75 세 분류(술자리 · 낯선 사람 · 안 친한 사이) 칩 · 개수 · 그림 · 거르기 · 상황 화면 · 대면 채점 · 기술 연습 · 회식 짐작
@@ -2627,6 +2628,219 @@ if (process.env.BR_REAL_V3 && process.env.BR_REAL_SIT && process.env.BR_REAL_BOO
  ok(!fail.length,'오연결 '+fail.join(','));noErrors();
 });
 
+/* ── 87 낯선 사람 스몰토크 10일 실전과 상황별 가이드 ──
+   교재 글은 앱에 없다(서버 br.data/st10 만 읽음). 시험은 꾸민 작은 교재(10일 · 13상황 · 글자 없는 틀만) — 볼트 교재로 돌리려면 BR_REAL_ST10=<「스몰토크 10일.json」 경로> node tests/br/run.mjs 87 */
+const ST10FX = (() => {
+  const AB = "abcdefghijklm".split(""), L = (t, n = 1) => Array.from({ length: n }, (_, i) => "시험 " + t + " " + "가나다"[i]);
+  return { ver: "st10-test",
+    steps: [["look", "살핌 단계"], ["open", "첫말 단계"], ["react", "받기 단계"], ["me", "나 단계"], ["more", "더 단계"], ["close", "닫기 단계"]].map(([k, name]) => ({ k, name, one: "시험 설명 " + name })),
+    back: { k: "back", name: "멈춤 단계", one: "시험 멈춤 설명" },
+    replies: [["warm", "시험 잘 받음"], ["short", "시험 짧은 답"], ["none", "시험 대답 없음"], ["watch", "시험 살피기만"]].map(([k, name]) => ({ k, name })),
+    rules: L("규칙", 2), go: L("이어가기"), stop: L("멈추기"), timingGood: L("좋은 때"), timingBad: L("피할 때"), avoid: L("피할 말"),
+    days: AB.slice(0, 10).map((c, i) => ({ n: i + 1, title: "시험 날 " + c.toUpperCase(), tip: "시험 팁 " + c, focus: ["look"], sits: ["s-" + c, "s-" + AB[i + 3]] })),
+    sits: AB.map(c => ({ id: "s-" + c, place: "곳 " + c, title: "시험 상황 " + c.toUpperCase(), when: L("때"), notNow: L("지금 말고"), open: L("첫마디"),
+      warm: { react: L("반응"), me: L("내 얘기"), more: L("더 묻기") }, short: { react: L("짧은 반응"), back: "시험 물러남" }, none: { back: "시험 끝" }, close: L("인사"), avoid: L("피할 것") })) };
+})();
+const ST10S = process.env.BR_REAL_ST10 ? JSON.parse(readFileSync(process.env.BR_REAL_ST10, "utf8")) : ST10FX;
+await test(87, "스몰토크 10일 — 교재(br.data/st10)만 읽음 · 미수신 안내 · 기록 · 쓰던 체크 보존 · A · B 바로가기 · 10일 · 13상황 · 점수/횟수/목표 없음 · 체크 하나 이상 · 같은 날 일차 유지 · 저장 → 서버 · 다시 그려도 그대로 · 고치기(같은 id) · 상황 고르면 가이드 링크 · 가이드 위 바로가기 · 지우기(확인 · 취소 · 되돌리기 · 실패 → 기기 줄 · 서버에 글 안 남음) · 실패 → 기기 줄 · 320/390", async () => {
+  const G = ST10S, S0 = G.sits[0], S1 = G.sits[G.sits.length - 1], nm = k => (k === "back" ? G.back : G.steps.find(s => s.k === k)).name;
+  const SEED = { "br.data/st10": G };
+  const stDocs = async () => Object.entries(await ev(`window.__fakeDocs()`)).filter(([k]) => k.indexOf("br.st10/") === 0).map(([k, d]) => [k, d.data]);
+  const setForm = (o) => ev(`(() => { const f = document.getElementById("st10f"), o = ${JSON.stringify(o)};
+    if ("sit" in o) { f.elements.sit.value = o.sit; f.elements.sit.dispatchEvent(new Event("change", { bubbles: true })); }
+    if ("place" in o) { f.elements.place.value = o.place; f.elements.place.dispatchEvent(new Event("input", { bubbles: true })); }
+    (o.check || []).forEach(k => { const i = f.querySelector('input[name="st10s"][value="' + k + '"]'); if (!i.checked) i.click(); });
+    (o.uncheck || []).forEach(k => { const i = f.querySelector('input[name="st10s"][value="' + k + '"]'); if (i.checked) i.click(); });
+    if ("reply" in o) f.querySelector('input[name="reply"][value="' + o.reply + '"]').click();
+    if ("memo" in o) { f.elements.memo.value = o.memo; f.elements.memo.dispatchEvent(new Event("input", { bubbles: true })); }
+    return true; })()`);
+  const checked = () => ev(`[...document.querySelectorAll('#st10f input[name="st10s"]:checked')].map(i => i.value)`);
+  /* 교재가 서버에 없음 — 안내만 · 예전 기록 그대로 보임 · 쓰던 체크 안 지움 · 교재가 오면 저절로 열림 */
+  const old = { id: "stold", day: "2026-12-01", n: 2, sit: S0.id, place: "", steps: ["look"], back: false, reply: "", memo: "예전 메모", createdAt: iso(-86400000 * 3), updatedAt: iso(-86400000 * 3), ver: "x" };
+  await fresh({ hash: "#a/st10", seed: { "br.st10/stold": old }, local: { "br.st10d": { key: "new:1:", rec: { steps: ["open"], memo: "쓰던 것" } } } });
+  await waitFor(`LIVE.st10 && document.querySelector(".st10-wait") && /서버에 없어요/.test(document.querySelector(".st10-wait").textContent)`, 8000, "교재 없음 안내");
+  ok(await ev(`!document.querySelector(".st10-day") && /예전 메모/.test(document.getElementById("st10-log").textContent)`), "교재 없을 때 기록이 안 보이거나 10일이 그려짐");
+  for (const h of ["#a/st10/new/1", "#a/st10/guide/" + S0.id, "#a/st10/rec/stold"]) {
+    await ev(`location.hash = ${JSON.stringify(h)}; true`); await sleep(200);
+    ok(await ev(`!!document.querySelector(".st10-wait") && !document.getElementById("st10f") && !document.querySelector(".st10-gs")`), h + " — 교재 없이 칸 · 가이드가 열림");
+  }
+  ok(/쓰던 것/.test(await ev(`localStorage.getItem("br.st10d") || ""`)), "교재 기다리다 쓰던 체크가 지워짐");
+  await ev(`window.__fakeRemoteSet("br.data/st10", ${JSON.stringify(G)}); true`);
+  await ev(`location.hash = "#a/st10/new/1"; true`);
+  await waitFor(`document.getElementById("st10f") && document.getElementById("st10f").elements.memo.value === "쓰던 것" && document.querySelector('#st10f input[value="open"]').checked`, 6000, "교재가 오니 쓰던 체크 그대로");
+  ok(await ev(`!!localStorage.getItem("br.cache.st10")`), "받은 교재를 이 기기에 안 둠");
+  await click("[data-st10cancel]");
+  /* 모양이 틀린 교재는 안 받음 — 받아 둔 것 그대로 */
+  await ev(`window.__fakeRemoteSet("br.data/st10", { sits: [] }); true`); await sleep(200);
+  ok(await ev(`!!st10D() && st10D().sits.length === ${G.sits.length}`), "틀린 교재가 받아 둔 교재를 덮음");
+  /* 첫 화면 바로가기 — A · B */
+  await fresh3({ hash: "#a", seed: SEED });
+  await waitFor(`document.querySelector('.st10-entry a[href="#a/st10"]') && document.querySelector('.st10-entry a[href="#a/st10/guide"]')`, 8000, "A 첫 화면 바로가기");
+  await ev(`location.hash = "#b"; true`);
+  await waitFor(`document.querySelector('.st10-entry a[href="#b/st10"]') && document.querySelector('.st10-entry a[href="#b/st10/guide"]')`, 6000, "B 첫 화면 바로가기");
+  await ev(`location.hash = "#b/st10"; true`);
+  await waitFor(`document.querySelectorAll(".st10-day").length === 10`, 4000, "B 에서도 10일");
+  /* 3판 자료 없이 바로 열림 · 10일 · 13상황 · 점수/횟수/목표 없음 */
+  await fresh({ hash: "#a/st10", seed: SEED });
+  await waitFor(`document.querySelectorAll(".st10-day").length === 10 && LIVE.st10 && /아직 기록이 없어요/.test(document.getElementById("st10-log").textContent)`, 8000, "10일 (3판 자료 없이)");
+  ok(await ev(`st10D().days.length === 10 && st10D().sits.length === 13`), "교재 10일 · 13상황이 아님");
+  ok(await ev(`!!document.querySelector('#st10d-1[open]') && document.querySelectorAll('.st10-day[open]').length === 1`), "처음엔 1일만 펼침");
+  const view0 = await ev(`document.getElementById("view").textContent`);
+  ok(!/\d+\s*\/\s*\d+|\d+\s*%|\d+\s*(번|회|개|분)|연속|성공률|목표\s*\d/.test(view0) && !(await ev(`!!document.querySelector("#view .ring, #view .d10, #view input[type=number]")`)), "점수 · 횟수 · 시간 · 목표처럼 보이는 것: " + (view0.match(/\d+\s*\/\s*\d+|\d+\s*%|\d+\s*(번|회|개|분)|연속|성공률|목표\s*\d/) || [""])[0]);
+  ok(/멈추는 것도 잘한/.test(view0), "멈춤 존중 글이 없음");
+  /* 체크 칸 — 단계 6 + 멈춤 1 · 반응 5 */
+  ok(await click('.st10-hero a.btn.pri[href="#a/st10/new/1"]'), "해 본 것 체크하기 단추(1일)");
+  await waitFor(`document.getElementById("st10f")`, 4000, "체크 칸");
+  ok(await ev(`document.querySelectorAll('#st10f input[name="st10s"]').length === ${G.steps.length + 1} && document.querySelectorAll('#st10f input[name="reply"]').length === ${G.replies.length + 1} && document.getElementById("st10f").elements.n.value === "1"`), "단계 · 반응 · 1일 미리 고름");
+  /* 빈 체크 · 반응 · 메모만 — 막음(단계 하나 이상, 멈춤 포함) */
+  await click("[data-st10save]"); await sleep(200);
+  ok(/하나 이상 체크/.test(await toastText()) && !(await stDocs()).length, "빈 체크가 저장됨");
+  await setForm({ reply: "watch", memo: "말은 못 걸었음" });
+  await click("[data-st10save]"); await sleep(200);
+  ok(/하나 이상 체크/.test(await toastText()) && !(await stDocs()).length, "체크 없이 반응 · 메모만으로 저장됨");
+  /* 상황을 고르면 그 상황 가이드 링크 — 안 고르거나 직접 쓰면 숨김 */
+  ok(await ev(`document.getElementById("st10-glink").hidden`), "상황 안 골랐는데 가이드 링크");
+  await setForm({ sit: S1.id });
+  ok(await ev(`!document.getElementById("st10-glink").hidden && document.getElementById("st10-glink").getAttribute("href") === "#a/st10/guide/" + ${JSON.stringify(encodeURIComponent(S1.id))} && document.getElementById("st10-glink").getBoundingClientRect().height > 0`), "고른 상황 가이드 링크가 안 바뀜");
+  await setForm({ sit: "_own" }); ok(await ev(`document.getElementById("st10-glink").hidden`), "직접 쓰기인데 가이드 링크");
+  await setForm({ sit: S0.id, check: ["look", "open", "react"], reply: "short", memo: "다음엔 마무리 인사까지" });
+  ok(await ev(`!document.getElementById("st10-soft").hidden`), "짧게 답함 — 멈춤 존중 글 안 보임");
+  /* 다시 그려도(서버 글이 와도) 쓰던 체크 그대로 */
+  await ev(`render(); true`);
+  ok(JSON.stringify(await checked()) === JSON.stringify(["look", "open", "react"]) && await ev(`document.getElementById("st10f").elements.sit.value === ${JSON.stringify(S0.id)} && document.querySelector('#st10f input[name="reply"]:checked').value === "short" && /마무리 인사/.test(document.getElementById("st10f").elements.memo.value) && !document.getElementById("st10-glink").hidden`), "다시 그렸더니 쓰던 체크가 사라짐: " + JSON.stringify(await checked()));
+  await click("[data-st10save]");
+  await waitFor(`Object.keys(window.__fakeDocs()).some(k => k.indexOf("br.st10/") === 0)`, 4000, "서버에 저장");
+  let D1 = await stDocs(); ok(D1.length === 1, "기록 수 " + D1.length);
+  const [p1, r1] = D1[0], dk = await ev(`dayKey()`);
+  ok(JSON.stringify(r1.steps) === '["look","open","react"]' && r1.reply === "short" && r1.n === 1 && r1.sit === S0.id && r1.day === dk && !r1.back && r1.memo === "다음엔 마무리 인사까지" && r1.createdAt && r1.updatedAt && r1.ver === G.ver, "저장 값: " + JSON.stringify(r1));
+  ok(!Object.keys(r1).some(k => /score|pts|point|count|goal|success|sec|min/i.test(k)), "점수 · 횟수류 칸: " + Object.keys(r1).join(","));
+  await waitFor(`location.hash === "#a/st10/day/1" && document.querySelector("#st10d-1[open] .st10-rec")`, 4000, "1일 펼침 · 기록 보임");
+  ok(await ev(`localStorage.getItem("br.st10d") === null`), "쓰던 체크가 안 지워짐");
+  /* 같은 날 또 체크해도 기본 일차는 1일 그대로 */
+  ok(await ev(`!!document.querySelector('.st10-hero a.btn.pri[href="#a/st10/new/1"]') && st10Next() === 1 && !!document.querySelector("#st10d-1[open] .st10-has")`), "같은 날 한 번 체크했더니 기본 일차가 넘어감");
+  const pills = await ev(`document.querySelector("#st10-log .st10-rh").textContent + document.querySelector("#st10-log .st10-pills").textContent`);
+  ok(pills.includes(S0.title) && pills.includes(nm("look")) && pills.includes(nm("react")) && !pills.includes(nm("close")) && !pills.includes(nm("me")) && !pills.includes(nm("more")) && pills.includes(G.replies.find(q => q.k === "short").name), "다시 보기 — 한 것만 · 안 한 단계는 안 보임: " + pills);
+  /* 고치기 — 같은 id · 만든 때 그대로 */
+  ok(await click(`#st10-log a[href="#a/st10/rec/${r1.id}"]`), "고치기 단추");
+  await waitFor(`document.getElementById("st10f") && document.querySelector('#st10f input[value="look"]').checked`, 4000, "고치기 칸에 저장 값");
+  await sleep(20);
+  await setForm({ check: ["close", "back"], uncheck: ["react"], memo: "인사로 닫음" });
+  await click("[data-st10save]");
+  await waitFor(`(((window.__fakeDocs()[${JSON.stringify(p1)}] || {}).data || {}).steps || []).includes("close")`, 4000, "고친 것 저장");
+  D1 = await stDocs(); const r1b = D1[0][1];
+  ok(D1.length === 1 && r1b.id === r1.id && r1b.createdAt === r1.createdAt && r1b.updatedAt >= r1.updatedAt && r1b.back === true && JSON.stringify(r1b.steps) === '["look","open","close"]' && r1b.memo === "인사로 닫음", "고친 값: " + JSON.stringify(r1b));
+  /* 하루 여러 상황 — 멈춤만 체크 · 직접 쓴 상황 · 날 안 정함 */
+  await ev(`location.hash = "#a/st10/new"; true`); await waitFor(`document.getElementById("st10f")`, 4000, "새 체크 칸");
+  await setForm({ sit: "_own", place: "동네 빵집 줄", check: ["back"], reply: "watch", memo: "지울 메모" });
+  ok(await ev(`!document.getElementById("st10-own").hidden`), "직접 쓰기 칸이 안 열림");
+  await ev(`render(); true`);
+  ok(await ev(`document.getElementById("st10f").elements.sit.value === "_own" && document.getElementById("st10f").elements.place.value === "동네 빵집 줄"`), "다시 그렸더니 직접 쓰기가 사라짐");
+  await click("[data-st10save]");
+  await waitFor(`Object.keys(window.__fakeDocs()).filter(k => k.indexOf("br.st10/") === 0).length === 2`, 4000, "두 번째 기록(멈춤만)");
+  const r2 = (await stDocs()).map(x => x[1]).find(x => x.id !== r1.id);
+  ok(r2.place === "동네 빵집 줄" && r2.sit === "" && r2.n === 0 && r2.back === true && !r2.steps.length && r2.reply === "watch" && r2.day === dk && !("own" in r2), "두 번째 값: " + JSON.stringify(r2));
+  await waitFor(`location.hash === "#a/st10/log" && document.querySelectorAll("#st10-log .st10-rec").length === 2`, 4000, "기록 둘");
+  ok(await ev(`!!document.querySelector('.st10-hero a.btn.pri[href="#a/st10/new/1"]')`), "날 안 정한 기록 뒤 기본 일차가 바뀜");
+  /* 지우기 — 확인에서 취소하면 그대로 */
+  const p2 = "br.st10/" + r2.id;
+  await ev(`location.hash = "#a/st10/rec/${r2.id}"; true`); await waitFor(`document.querySelector("[data-st10del]")`, 4000, "지우기 단추");
+  ok(await ev(`!!document.querySelector('#st10f [data-st10del]') && !document.querySelector('#st10f [data-st10del]').hidden`), "고치기 칸에 지우기 단추 없음");
+  await ev(`window.__cf = []; window.confirm = m => { window.__cf.push(m); return false; }; true`);
+  await click("[data-st10del]"); await sleep(200);
+  ok((await server_(p2)) && await ev(`!!ST10[${JSON.stringify(r2.id)}] && !!document.getElementById("st10f") && __cf.length === 1 && /지울까요/.test(__cf[0]) && /동네 빵집 줄/.test(__cf[0])`), "취소했는데 지워짐 · 확인 글 없음");
+  /* 확인 → 서버 문서째 지움(메모 · 직접 쓴 상황 글 안 남음) → 「되돌리기」로 같은 id · 같은 만든 때 */
+  await ev(`window.confirm = () => true; true`);
+  await click("[data-st10del]");
+  await waitFor(`!window.__fakeDocs()[${JSON.stringify(p2)}] && location.hash === "#a/st10/log" && document.querySelectorAll("#st10-log .st10-rec").length === 1 && document.querySelector("[data-st10undo]")`, 4000, "지움 · 되돌리기 줄");
+  const left = JSON.stringify(await ev(`window.__fakeDocs()`)) + JSON.stringify(await queue_());
+  ok(!/지울 메모|동네 빵집 줄/.test(left), "지운 기록 글이 서버 · 줄에 남음");
+  await click("[data-st10undo]");
+  await waitFor(`(window.__fakeDocs()[${JSON.stringify(p2)}] || {}).data && document.querySelectorAll("#st10-log .st10-rec").length === 2 && !document.querySelector("[data-st10undo]")`, 4000, "되돌림");
+  const r2u = await server_(p2); ok(r2u.id === r2.id && r2u.createdAt === r2.createdAt && r2u.memo === "지울 메모" && r2u.place === "동네 빵집 줄", "되돌린 값: " + JSON.stringify(r2u));
+  /* 지우기 실패 → 화면에선 빠지고 기기 줄에 지움 표시(글 없이) → 연결되면 다시 지움 */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ delete: "br.st10/" })); location.hash = "#a/st10/rec/${r2.id}"; true`);
+  await waitFor(`document.querySelector("[data-st10del]")`, 4000, "지우기 단추(실패)");
+  await click("[data-st10del]"); await sleep(500);
+  const qd = (await queue_())[p2];
+  ok(qd && qd.__del === 1 && Object.keys(qd).length === 1 && (await server_(p2)) && await ev(`!ST10[${JSON.stringify(r2.id)}] && document.querySelectorAll("#st10-log .st10-rec").length === 1 && !document.getElementById("qbar").hidden`), "지우기 실패 — 줄 · 화면 · 경고: " + JSON.stringify(qd));
+  await ev(`render(); true`); ok(await ev(`document.querySelectorAll("#st10-log .st10-rec").length === 1`), "다시 그렸더니 지운 기록이 돌아옴");
+  await ev(`localStorage.removeItem("__fail"); flush(); true`);
+  await waitFor(`!window.__fakeDocs()[${JSON.stringify(p2)}] && !(${JSON.stringify(p2)} in JSON.parse(localStorage.getItem("br.queue") || "{}"))`, 6000, "다시 지워짐");
+  /* 가이드 — 위에 상황 바로가기(13) · 깊은 주소로 그 상황을 펼쳐 그 자리로 · 대답별 대사 */
+  await ev(`location.hash = "#a/st10/guide"; true`); await waitFor(`document.querySelector(".st10-jump")`, 4000, "가이드 바로가기");
+  ok(await ev(`(() => { const j = document.querySelector(".st10-jump"), c = j.querySelectorAll("a.chip"), f = document.querySelector(".st10-gs"), r = [...document.querySelectorAll(".st10gd .sec-t")].find(h => /기본 리듬/.test(h.textContent));
+    return c.length === ${G.sits.length} && j.compareDocumentPosition(f) & 4 && j.compareDocumentPosition(r) & 4 && j.getBoundingClientRect().top < innerHeight; })()`), "가이드 맨 위에 상황 바로가기가 없음");
+  ok(await click(`.st10-jump a[href="#a/st10/guide/${encodeURIComponent(S1.id)}"]`), "바로가기 단추");
+  await waitFor(`document.querySelector(${JSON.stringify("#st10g-" + S1.id + "[open]")})`, 4000, "가이드 그 상황 펼침");
+  await sleep(250);
+  const g = await ev(`(() => { const d = document.getElementById(${JSON.stringify("st10g-" + S1.id)}), t = d.getBoundingClientRect().top; return { t, h: innerHeight, open: document.querySelectorAll(".st10-gs[open]").length, tx: d.textContent }; })()`);
+  ok(g.t >= 0 && g.t < g.h / 2 && g.open === 1, "그 자리로 안 감: " + JSON.stringify({ t: g.t, open: g.open }));
+  for (const w of ["말 걸기 좋은 때", "첫마디", "잘 받아 주면", "내 얘기 한 조각", "한 걸음 더", "짧게 답하면", "대답이 없거나", "마무리", "피할 말"]) ok(g.tx.includes(w), "가이드에 「" + w + "」 없음");
+  ok(await ev(`!!document.querySelector(${JSON.stringify("#st10g-" + S1.id + ' a[href="#a/st10/new/0/' + encodeURIComponent(S1.id) + '"]')})`), "이 상황으로 체크하기 단추");
+  /* 교재 빠짐 없음 — 상황마다 첫마디 · 대답별 · 마무리 · 피할 말, 날마다 고른 상황이 가이드에 있음 */
+  const bad = await ev(`(() => { const G = st10D(), B = [];
+    G.sits.forEach(s => { if (!(s.open || []).length || !(s.when || []).length || !(s.notNow || []).length || !(s.warm.react || []).length || !(s.warm.me || []).length || !(s.warm.more || []).length || !(s.short.react || []).length || !s.short.back || !s.none.back || !(s.close || []).length || !(s.avoid || []).length) B.push(s.id); });
+    G.days.forEach(d => (d.sits || []).forEach(k => { if (!st10Sit(k)) B.push("day" + d.n + ":" + k); }));
+    if (G.days.length !== 10 || G.sits.length !== 13 || new Set(G.sits.map(s => s.id)).size !== G.sits.length) B.push("개수");
+    return B; })()`);
+  ok(!bad.length, "교재 빈 칸: " + bad.join(","));
+  /* 가이드에서 → 그 상황으로 체크 → 상황이 미리 골라짐 · 가이드 링크도 그 상황 */
+  await click(`#st10g-${S1.id} a[href="#a/st10/new/0/${encodeURIComponent(S1.id)}"]`);
+  await waitFor(`document.getElementById("st10f") && document.getElementById("st10f").elements.sit.value === ${JSON.stringify(S1.id)} && !document.getElementById("st10-glink").hidden`, 4000, "상황 미리 고름");
+  /* 저장 실패 → 기기 줄에 남고 화면엔 보임 → 다시 붙으면 올라감 */
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "br.st10/" })); true`);
+  await setForm({ check: ["look"], reply: "none" });
+  await click("[data-st10save]"); await sleep(500);
+  const qk = Object.keys(await queue_()).filter(k => k.indexOf("br.st10/") === 0);
+  ok(qk.length === 1 && (await stDocs()).length === 1 && await ev(`document.querySelectorAll("#st10-log .st10-rec").length === 2`), "실패한 기록이 줄 · 화면에 없음: " + qk.join(","));
+  await ev(`localStorage.removeItem("__fail"); flush(); true`);
+  await waitFor(`Object.keys(window.__fakeDocs()).filter(k => k.indexOf("br.st10/") === 0).length === 2 && !Object.keys(JSON.parse(localStorage.getItem("br.queue") || "{}")).some(k => k.indexOf("br.st10/") === 0)`, 6000, "다시 올라감");
+  /* 폰 320 · 390 — 넘침 없음 · 누를 곳 44px (첫 화면 · 체크 칸 · 고치기 칸 · 가이드) */
+  for (const w of [320, 390]) {
+    await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: 844, deviceScaleFactor: 1, mobile: true });
+    for (const h of ["#a/st10", "#a/st10/new/2", "#a/st10/rec/" + r1.id, "#a/st10/guide/" + S0.id]) {
+      await ev(`location.hash = ${JSON.stringify(h)}; true`); await sleep(350);
+      const m = await ev(`(() => { const V = document.querySelector("#view .st10"), cw = document.documentElement.clientWidth; if (!V) return { none: 1 };
+        return { sw: document.documentElement.scrollWidth, cw, over: [...V.querySelectorAll("*")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > cw + 1).map(e => e.className || e.tagName).slice(0, 4),
+          small: [...V.querySelectorAll(".btn, .chip, .st10-chk, .st10-opt, summary, select, input[type=date], input[type=text]")].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map(e => (e.className || e.tagName) + ":" + Math.round(e.getBoundingClientRect().height)).slice(0, 4),
+          font: parseFloat(getComputedStyle(V).fontSize) }; })()`);
+      ok(!m.none && m.sw <= m.cw && !m.over.length && !m.small.length && m.font >= 16, w + " " + h + ": " + JSON.stringify(m));
+    }
+  }
+  await P.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  noErrors();
+});
+
+/* 88. 실제 교재는 저장소 밖에서만 읽고, 저장·재접속은 가상 서버로 검사한다. */
+if (process.env.BR_REAL_ST10) await test(88, "스몰토크 교재와 단계별 기록 — 깨끗한 기기에서 복원 · 일반 훈련 분리", async () => {
+  const guide = JSON.parse(readFileSync(process.env.BR_REAL_ST10, "utf8"));
+  const seed = { "br.data/st10": guide, "br.d10/main": { day: "2000-01-01", goal: 7 } };
+  await fresh3({seed, hash:"#a/st10/new/1/meetup"});
+  await waitFor('LIVE.st10 && document.querySelector("#st10f")',6000,"교재와 기록 준비");
+  const saveSteps = async keys => {
+    for (const key of keys) ok(await click('#st10f input[name="st10s"][value="'+key+'"]'), "체크 "+key);
+    ok(await click("[data-st10save]"), "저장");
+    await waitFor('location.hash.includes("/day/1") && !Object.keys(queue()).length',5000,"저장과 전송");
+  };
+  await saveSteps(["open","back"]);
+  await ev('location.hash="#a/st10/new/1/show";true');
+  await waitFor('document.querySelector("#st10f")');
+  await saveSteps(["open","react","me","close"]);
+  const records = await ev('Object.fromEntries(Object.entries(window.__fakeDocs()).filter(([k])=>k.startsWith("br.st10/")).map(([k,d])=>[k,d.data]))');
+  ok(Object.keys(records).length === 2, "같은 날 두 기록");
+  ok((await server_("br.d10/main")).goal===7 && await ev('!Object.keys(window.__fakeDocs()).some(k=>/^br[.](play|real|log|mock)\\//.test(k))'),"직접 훈련·채점과 분리");
+  await fresh3({seed:{...seed,...records},hash:"#b/st10/log"});
+  await waitFor('document.querySelectorAll("#st10-log .st10-rec").length === 2',5000,"재접속 후 각 기록");
+  const rows = await ev('st10List().map(r=>[r.sit,r.steps.join(","),r.back])');
+  ok(rows.some(([s,k,b])=>s==="meetup"&&k==="open"&&b) && rows.some(([s,k,b])=>s==="show"&&k==="open,react,me,close"&&!b),"중간 단계가 자동 체크됐거나 사라짐");
+  await ev('location.hash="#a/st10/guide";true');
+  await waitFor('document.querySelector(".st10-gs")');
+  for (const s of guide.sits) {
+    const text = await ev('document.getElementById('+JSON.stringify("st10g-"+s.id)+').textContent');
+    for (const fragment of [s.open[0],s.warm.react[0],s.warm.me[0],s.warm.more[0],s.short.back,s.none.back,s.close[0],s.avoid[0]]) ok(text.includes(fragment), "누락 "+s.id);
+  }
+  noErrors();
+});
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);

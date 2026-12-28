@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "7b4768ad13"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "br.d10", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "bigrock"}, "tb.req": {app: "pk", host: "bigrock"}, "tb.edit": {app: "pk", host: "bigrock"}, "px.edit": {app: "bigrock"}}};</script>
-<script src="../shim.js?v=7b4768ad13"></script>
+<script>window.BRAINY_VERSION = "0ca74ae7b7"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "br.d10", "br.st10", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "bigrock"}, "tb.req": {app: "pk", host: "bigrock"}, "tb.edit": {app: "pk", host: "bigrock"}, "px.edit": {app: "bigrock"}}};</script>
+<script src="../shim.js?v=0ca74ae7b7"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3429,7 +3429,7 @@ window.BRAINY_OWN_RESTORE = true; /* 큰바위는 history.state(brY · brOpen)�
    앱이 쓰는 것: br.sess/<id> 연습 한 번(첫 답 · 피드백 · 다시 · 쓴 도움 — 연습은 스스로 끝난다, 실전은 실전 탭에서 따로) · br.sim/<id> 상황극 · br.body/<id> 몸짓 관찰 · br.pref/ai 상황극 모델 · br.real/<id> 실전 행동과 복기 · br.log/<id> 끝난 기록 한 줄(맥이 볼트 「훈련 기록.md」에 넣음, 앱은 다시 안 고침) · br.talk 코치에게 묻기.
    피드백은 맥(본계정) Claude — shim sample.json, 같이 하기 칸과 같은 길. 점수 · 별 · 연속 일수는 만들지 않는다.
    나눠 둔 파일: br-practice.js 연습 화면과 코치 피드백 · br-sim.js 썸 · 연애 상황극과 모델 고르기 · br-body.js 몸짓 연습 · bigrock-brainy.js 옆 Brainy 창(고치기). */
-let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false, mind: false, d10: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
+let D = null, db = null, sampleApi = null, LIVE = { sess: false, real: false, sim: false, body: false, pref: false, play: false, story: false, voice: false, week: false, fav: false, good: false, mock: false, mind: false, d10: false, st10: false }, SESS = {}, REAL = {}, SIMS = {}, BODY = {};
 const pad = n => String(n).padStart(2, "0");
 const dayKey = (t = new Date()) => t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
 const nowIso = () => new Date().toISOString();
@@ -3458,9 +3458,13 @@ let QERR = "", FLUSHING = false;
 const INFLIGHT = {};
 function queue(){ return lsGet(Q_KEY, {}); }
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock", "br.mind": "mind", "br.d10": "d10" };
+const LIVE_OF = { "br.sess": "sess", "br.real": "real", "br.sim": "sim", "br.body": "body", "br.pref": "pref", "br.play": "play", "br.story": "story", "br.voice": "voice", "br.week": "week", "br.fav": "fav", "br.mock": "mock", "br.mind": "mind", "br.d10": "d10", "br.st10": "st10" };
 /* 좋은 답(br.fav/g_<키>)은 br.fav 모음을 서버에서 읽은 뒤에만 — br.fav/main 을 읽었다고 쓰지 않는다 */
 const isLive = path => { const k = path.indexOf("br.fav/g_") === 0 ? "good" : LIVE_OF[path.slice(0, path.indexOf("/"))]; return k ? LIVE[k] : true; };
+/* 지우기도 같은 줄로(2026-12-28 앱 규칙 35) — 줄에 지움 표시({__del:1})를 두고 서버가 지웠다고 답한 뒤에만 뺀다. 실패하면 줄에 남아 연결되면 다시 지운다.
+   보내는 중에 지우면 앞 저장이 끝난 뒤 이어서 지운다(INFLIGHT 그대로) — 서버엔 지운 기록의 글이 남지 않는다. 되돌리기는 같은 경로에 put. */
+const isDel = d => !!(d && d.__del === 1 && Object.keys(d).length === 1);
+const del = path => put(path, { __del: 1 });
 function qSet(path, data){ const q = queue(); q[path] = data; lsPut(Q_KEY, q); }
 function qDropIf(path, sent){ const q = queue(); if (path in q && sameJson(q[path], sent)) { delete q[path]; lsPut(Q_KEY, q); } }
 const pendingCount = () => Object.keys(queue()).length;
@@ -3468,7 +3472,7 @@ function sendOne(path){
   if (!db || INFLIGHT[path] || !isLive(path)) return Promise.resolve(false);
   const q = queue(); if (!(path in q)) return Promise.resolve(true);
   const data = q[path]; INFLIGHT[path] = true;
-  let p; try { p = db.doc(path).set(data); } catch (e) { p = Promise.reject(e); }
+  let p; try { p = isDel(data) ? db.doc(path).delete() : db.doc(path).set(data); } catch (e) { p = Promise.reject(e); }
   return Promise.resolve(p).then(() => {
       delete INFLIGHT[path]; qDropIf(path, data);
       if (path in queue()) return sendOne(path);   /* 그사이 더 새 값 — 이어서 */
@@ -3909,7 +3913,7 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => { const t = e.target; if (t.dataset && t.dataset.draft) { lsPut(t.dataset.draft, t.value); const s = document.querySelector(`[data-savefor="${t.id}"]`); if (s && !QERR) s.textContent = "✓ 이 기기에 저장됨 " + hm(nowIso()); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && SHEET) closeCoach(); });
 function exportAll(){
-  const data = JSON.stringify({ app: "큰바위 훈련기", at: nowIso(), content: D && D.version, sessions: sessList(), sims: simList(), body: bodyList(), real: realList() }, null, 2);
+  const data = JSON.stringify({ app: "큰바위 훈련기", at: nowIso(), content: D && D.version, sessions: sessList(), sims: simList(), body: bodyList(), real: realList(), smalltalk: st10List() }, null, 2);
   window.claude.use("downloads").then(d => d.save({ filename: "큰바위훈련기-기록-" + dayKey() + ".json", data, mimeType: "application/json" })).then(() => toast("내보냈어요 — 다운로드 폴더를 봐요"), () => toast("내보내지 못했어요"));
 }
 /* 지우기 — 안 올라간 기록(기기 줄)이나 하는 중인 일(피드백 기다림 · 보내는 중)이 있으면 막는다. 서버가 거절한 것은 숨기지 않고 남긴다:
@@ -5823,9 +5827,9 @@ function v3Head(r){
   let left;
   const aTop = v === "a" && !p && (r.sub === "fav" || (r.sub === "mock" && !r.id7));   /* 8판 A — 아래 탭 화면(모의고사 · 내 것)은 ← 없이 */
   const aSub = v === "a" && !p && ((r.sub === "wiki" && !r.wid) || (r.sub === "book" && !r.uid) || r.sub === "sum");   /* 탭에서 빠진 위키 · 교과서 · 썸 시뮬은 훈련 안 화면 — ← 훈련 */
-  if (!aTop && (aSub || p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id) || r.sub === "mock" || r.sub === "score" || r.sub === "fav" || r.sub === "act" || r.sub === "mind")) {
-    const dd = r.sub === "dir" && dirOf(r.did), nb = !p && navBack7(v);   /* 7판 — 연습 화면은 6판대로 고른 기술로 · — 들어온 화면이 있으면 「← 그 화면」 = 뒤로(그 자리 · 쓰던 글 · 위치 그대로) */
-    const back = nb ? nb : aSub ? ["#a", "훈련"] : r.sub === "mind" ? (r.id7 ? ["#" + v + "/mind", "마음 읽기"] : ["#" + v, "훈련"]) : r.sub === "act" ? ["#" + v, "훈련"] : r.sub === "mock" ? (r.id7 ? ["#" + v + "/mock", "모의고사"] : ["#" + v, "훈련"]) : r.sub === "score" ? (r.id7 ? ["#" + v + "/score", "체득"] : ["#" + v, "훈련"]) : r.sub === "fav" ? ["#" + v, "훈련"] : p && p.sit && p.wsel ? ["#" + v + "/dir/" + encodeURIComponent(p.wsel), "기술"] : p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? (r.sw && dirOfWiki(wikiOf(r.sw)) ? ["#" + v + "/dir/" + encodeURIComponent(dirOfWiki(wikiOf(r.sw)).id), "기술"] : ["#" + v + "/lib", v === "a" ? "상황별" : "상황"]) : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
+  if (!aTop && (aSub || p || r.wid || r.sub === "sit" || r.sub === "prep" || r.sub === "dir" || r.sub === "plan" || (r.sub === "book" && r.uid) || (r.sub === "voice" && r.id) || r.sub === "mock" || r.sub === "score" || r.sub === "fav" || r.sub === "act" || r.sub === "mind" || r.sub === "st10")) {
+    const dd = r.sub === "dir" && dirOf(r.did), nb = !p && (r.sub === "st10" ? st10Nav(navBack7(v)) : navBack7(v));   /* 7판 — 연습 화면은 6판대로 고른 기술로 · — 들어온 화면이 있으면 「← 그 화면」 = 뒤로(그 자리 · 쓰던 글 · 위치 그대로) */
+    const back = nb ? nb : r.sub === "st10" ? (r.st && r.st !== "day" && r.st !== "log" ? ["#" + v + "/st10", "스몰토크"] : ["#" + v, "훈련"]) : aSub ? ["#a", "훈련"] : r.sub === "mind" ? (r.id7 ? ["#" + v + "/mind", "마음 읽기"] : ["#" + v, "훈련"]) : r.sub === "act" ? ["#" + v, "훈련"] : r.sub === "mock" ? (r.id7 ? ["#" + v + "/mock", "모의고사"] : ["#" + v, "훈련"]) : r.sub === "score" ? (r.id7 ? ["#" + v + "/score", "체득"] : ["#" + v, "훈련"]) : r.sub === "fav" ? ["#" + v, "훈련"] : p && p.sit && p.wsel ? ["#" + v + "/dir/" + encodeURIComponent(p.wsel), "기술"] : p && p.sit ? ["#" + v + "/sit/" + encodeURIComponent(p.sit), "상황"] : r.sub === "sit" ? (r.sw && dirOfWiki(wikiOf(r.sw)) ? ["#" + v + "/dir/" + encodeURIComponent(dirOfWiki(wikiOf(r.sw)).id), "기술"] : ["#" + v + "/lib", v === "a" ? "상황별" : "상황"]) : p ? (p.story ? (v === "a" ? ["#a/sum", "썸 시뮬"] : ["#b", "이야기"]) : (v === "a" ? ["#a", "훈련"] : ["#b/gym", "훈련장"])) : r.wid ? ["#" + v + "/wiki", "위키"] : r.sub === "voice" ? ["#" + v + "/voice", "음성"]
       : dd ? (v === "a" ? ["#a/plan/" + dd.area, (areaOf(dd.area) || {}).name || "영역"] : ["#b/gym", "훈련장"]) : r.sub === "plan" ? ["#a", "훈련"] : r.sub === "book" ? ["#" + v + "/book", "교과서"] : ["#b", "이야기"];
     left = `<a class="back" href="${esc(back[0])}"${nb ? " data-v7back" : ""} aria-label="${back[1]}로 돌아가기">← ${back[1]}</a><div class="brand"></div>`;
   } else left = `<div class="brand"><h1><span class="logo" aria-hidden="true">큰</span>큰바위 훈련기</h1></div>`;
@@ -6234,12 +6238,14 @@ function v3Route(a){
   else if (s === "prep") { r.sid = a[2] || ""; r.ch = +(a[3] || 0); }
   else if (s === "mock" || s === "score" || s === "fav") r.id7 = a[2] || "";
   else if (s === "d10") { r.sit = a[2] || ""; r.sw = a[3] || ""; }   /* 🗣 오늘 직접 훈련 — #<v>/d10 다음 문제 · #<v>/d10/<상황>/<기술> (br-d10.js) */
+  else if (s === "st10") { r.st = a[2] || ""; r.sa = a[3] || ""; r.sb = a[4] || ""; }   /* 🧭 낯선 사람 스몰토크 10일 — #<v>/st10[/guide|new|rec|day|log/…] (br-st10.js) */
   else if (s === "mind") { r.id7 = a[2] || ""; r.rec = a[3] || ""; }   /* 마음 읽기 — #<v>/mind/<문제>/<기록> */
   else if (s === "act") r.area = a[2] || "";   /* 상황별 행동 연습 — #<v>/act/<영역> */   /* 7판 — 모의고사 · 체득 점수 · ★ 내 것 */
   return r;
 }
 function v3View(r){
   const v = r.v; lsPut("br.variant", v);
+  if (r.sub === "st10") return st10View(v, r);   /* 3판 자료 없이도 열린다 — 글은 서버 br.data/st10(볼트 교재) */
   if (!V3D) return noV3(v);
   if (r.pid) return playView(v, PLAYS[r.pid]);
   if (r.sub === "d10") return d10View(v, r);
@@ -6422,7 +6428,7 @@ function aHome(){
   const jump = `<nav class="jump7 n4" aria-label="영역 바로 찾기">${A.map(a => `<button type="button" class="jp ${tone(a.id)}" data-vajump="${esc(a.id)}"><span class="jic">${areaIcon(a)}</span><span class="jn">${esc(a.short || a.name)}</span></button>`).join("")}</nav>`;
   const tiles = A.map(a => areaToc("a", a, WIDE.matches || a.id === openA)).join("");
   const voice = waitV ? `<a class="li" href="#a/voice/${esc(waitV.id)}"><span class="lic">${vaSvg("mic")}</span><div class="tx"><b>음성 결산 기다림 · ${esc(waitV.code)}</b><span>${esc(waitV.title)} · 결산 글을 가져오면 채점해요</span></div><span class="go" aria-hidden="true">›</span></a>` : "";
-  return `<div class="stack train8">${trainBar("skill")}<div class="two home7"><div class="stack">${today}${trainTools()}${jump}
+  return `<div class="stack train8">${trainBar("skill")}<div class="two home7"><div class="stack">${today}${st10Entry("a")}${trainTools()}${jump}
     <section class="stack tight"><h2 class="sec-t">네 영역</h2><div class="tiles toc7">${tiles}</div></section>
     ${voice ? `<section class="stack tight"><h2 class="sec-t">이어 가기</h2><div class="card list grp">${voice}</div></section>` : ""}
     </div><aside class="side stack">${aSide()}</aside></div></div>`;
@@ -6510,7 +6516,7 @@ function bHome(){
   const s = curStory(), T = storyT();
   if (!s) return `<div class="center stack"><section class="stage hero-b"><div class="stage-por">${portrait("smile")}</div><div class="stage-say"><small>시즌 1 · 같은 사람과 이어지는 이야기</small><p class="say">${T ? esc(T.title || "이어지는 이야기") : "이야기 틀을 아직 못 받았어요"}</p>
       <p class="tiny dim">만남 → 가까워짐 → 갈등 → 화해 — 앞 장의 대화가 다음 장에 그대로 이어지고, 마지막 장은 종합시험이에요.</p></div></section>
-    ${T ? `<button type="button" class="btn pri big" data-v3story>이야기 시작</button>` : ""}<a class="btn" href="#b/gym">훈련장 먼저</a></div>`;
+    ${T ? `<button type="button" class="btn pri big" data-v3story>이야기 시작</button>` : ""}<a class="btn" href="#b/gym">훈련장 먼저</a>${st10Entry("b")}</div>`;
   const done = s.chapters.filter(c => c.status === "done").length, nx = s.chapters.find(c => c.status === "open"), pa = s.partner || {};
   const used = new Set(); s.chapters.filter(c => c.status === "done").forEach(c => (c.skills || []).forEach(k => used.add(k)));
   const next = nx ? (() => { const N = chapterNeeds(nx), live = nx.pid && PLAYS[nx.pid] && PLAYS[nx.pid].state !== "done";
@@ -6522,7 +6528,7 @@ function bHome(){
   return `<div class="three">${bLeft(s)}<div class="stack bmain"><section class="stage hero-b"><div class="stage-por">${portrait("smile")}</div><div class="stage-say"><small>${esc(s.title || "시즌")} · 같은 사람과 이어지는 이야기</small><p class="say">${esc(pa.name || "")}${pa.name ? "과의 이야기" : ""}</p>
       <p class="tiny dim">${s.chapters.length}장 중 ${done}장 · 배운 기술 ${used.size}개가 이야기에 쓰였어요</p><span class="segs">${s.chapters.map(c => `<i class="${c.status === "done" ? "d" : c.status === "open" ? "n" : ""}"></i>`).join("")}</span></div></section>
     ${next}${WIDE.matches ? "" : `<section class="stack tight"><h3 class="sec-t">이야기 지도 <span class="tiny muted">장마다 행동 점수</span></h3>${pathHtml(s, "b")}</section>`}
-    <a class="card li" href="#b/real"><div class="tx"><b>이번 주 실전 · ${mineReal.length ? mineReal.length + "개 정함" : "정하기"}</b><span>${esc(weekRange())} · 이야기 밖에서 해 볼 것</span></div><span class="go">›</span></a></div>
+    ${st10Entry("b")}<a class="card li" href="#b/real"><div class="tx"><b>이번 주 실전 · ${mineReal.length ? mineReal.length + "개 정함" : "정하기"}</b><span>${esc(weekRange())} · 이야기 밖에서 해 볼 것</span></div><span class="go">›</span></a></div>
     <aside class="side">${WIDE.matches ? WT.slot("b-home", coachCfg()) : ""}</aside></div>`;
 }
 function bPrep(sid, n){
@@ -8048,6 +8054,303 @@ function d10Sync(){
   }, 800);
 }
 
+/* 낯선 사람 스몰토크 10일 실전과 상황별 가이드. 교재는 맥에서 br.data/st10으로 올린 자료를 읽는다.
+   교재가 안 왔으면(불러오는 중 · 서버에 없음 · 모양 틀림) 안내만 보이고 기록 · 쓰던 체크는 그대로 둔다. 한 번 받은 교재는 이 기기(br.cache.st10)에 두어 다음엔 바로 연다.
+   주소(A · B 같은 틀, v = a | b):
+     #<v>/st10                 10일 실전 — 날마다 해 볼 만한 것 · 내 기록 다시 보기
+     #<v>/st10/day/<n>         그 날을 펼쳐 그 자리로        #<v>/st10/log   기록 자리로
+     #<v>/st10/new[/<날>[/<상황>]]  해 본 단계 체크(날 0 = 안 정함)      #<v>/st10/rec/<id>  그 기록 다시 보기 · 고치기
+     #<v>/st10/guide[/<상황>]  상황별 대화 가이드(그 상황을 펼쳐 그 자리로)
+   저장: br.st10/<id> = { id, day:"YYYY-MM-DD", n:0~10, sit, place, steps:[단계 키], back, reply, memo, createdAt, updatedAt, ver } — 앱의 put()(기기 줄 → 서버) 그대로.
+   지우기(앱 규칙 35): 고치기 칸 「이 기록 지우기」 → 확인 → del()(같은 기기 줄 · 실패하면 남아 다시) — 서버 문서째 지워 메모 · 직접 쓴 상황 글이 남지 않는다. 바로 「되돌리기」(직전 하나 · 같은 id).
+   저장은 단계를 하나 이상 체크했을 때만(신호 보고 멈춤도 체크) — 해 본 시도만 남는다.
+   점수 · 횟수 · 시간 · 성공 판정 · 하루 목표는 만들지 않는다. 체크 안 한 단계는 「못 한 것」으로 보이지 않게 기록엔 한 것만 적는다.
+   쓰던 체크는 이 기기(br.st10d)에 두었다가 저장하면 지운다 — 다시 그려도 · 서버 글이 와도 안 사라지게. */
+let ST10 = {}, ST10DS = null, ST10DS_ST = "", ST10_JUMP = "", ST10_UNDO = null;
+const ST10_DRAFT = "br.st10d", ST10_CACHE = "br.cache.st10";
+const st10Ok = v => !!(v && Array.isArray(v.steps) && v.steps.length && v.back && v.back.k && Array.isArray(v.replies) && Array.isArray(v.days) && v.days.length && Array.isArray(v.sits) && v.sits.length
+  && v.sits.every(s => s && s.id && s.title) && v.days.every(d => d && Number.isInteger(d.n) && d.n >= 1 && d.n <= 10));
+try { const c = JSON.parse(localStorage.getItem(ST10_CACHE) || "null"); if (st10Ok(c)) ST10DS = c; } catch (e) {}
+/* 서버 br.data/st10 이 올 때(bigrock.html init) — 맞는 모양만 받는다. 없거나 틀리면 상태만 적고 이 기기에 있던 교재는 그대로 쓴다 */
+function st10Data(v, fromCache){
+  if (st10Ok(v)) { ST10DS = v; ST10DS_ST = "ok"; try { localStorage.setItem(ST10_CACHE, JSON.stringify(v)); } catch (e) {} return; }
+  if (!v && fromCache) return;   /* 아직 서버 답 전 — 기다림 그대로 */
+  ST10DS_ST = v ? "bad" : "none";
+}
+const st10D = () => ST10DS;
+const st10Sit = id => (ST10DS && id && ST10DS.sits.find(s => s.id === id)) || null;
+const st10Step = k => !ST10DS ? null : k === "back" ? ST10DS.back : ST10DS.steps.find(s => s.k === k) || null;
+/* 교재가 아직 없을 때 — 무엇을 기다리는지 한 줄 · 기록은 그대로라는 말 */
+function st10Wait(){
+  const m = ST10DS_ST === "none" ? "스몰토크 교재가 아직 서버에 없어요 — 맥이 볼트 교재를 올리면 저절로 열려요."
+    : ST10DS_ST === "bad" ? "받은 교재 모양이 맞지 않아 열지 않았어요 — 맥에서 교재 파일을 확인해 주세요."
+    : "스몰토크 교재를 불러오는 중이에요 — 연결되면 저절로 열려요.";
+  return `<section class="card stack tight st10-wait" role="status"><p><b>📘 ${esc(m)}</b></p><p class="tiny muted">교재를 기다리는 동안에도 기록과 쓰던 체크는 지워지지 않아요.</p></section>`;
+}
+const st10List = () => Object.values(ST10).filter(x => x && x.id).sort((a, b) => String(b.day || "").localeCompare(String(a.day || "")) || String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+const st10Where = x => { const s = x && st10Sit(x.sit); return s ? s.title : x && x.place ? x.place : x && x.sit ? (ST10DS ? "교재에 없는 상황" : "상황 이름은 교재가 오면 보여요") : "상황 안 적음"; };
+const st10Md = d => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ""); return m ? (+m[2]) + "/" + (+m[3]) : ""; };
+/* 오늘의 제안 — 마지막으로 날을 정해 적은 기록의 다음 날(10 다음은 10). 오늘 날짜로 이미 적었으면 그 날 그대로 —
+   같은 날 여러 상황을 체크해도 기본 일차가 넘어가지 않게. 제안일 뿐 막지 않는다 */
+function st10Next(){
+  const L = st10List().filter(x => +x.n >= 1).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))), last = ST10DS ? ST10DS.days.length : 10;
+  if (!L.length) return 1;
+  const t = L.find(x => x.day === dayKey());
+  return Math.min(last, t ? +t.n : +L[0].n + 1);
+}
+
+/* 머리말 「← 」(br-v3-view.js v3Head) — 들어온 화면이 체크 칸(new · rec)이면 저장 · 취소로 이미 떠난 곳이라 쓰지 않고, 스몰토크 화면이면 이름을 붙인다 */
+function st10Nav(nb){
+  if (!nb) return null;
+  const m = /^#[ab]\/st10(?:\/([^/]*))?/.exec(nb[0]); if (!m) return nb;
+  if (m[1] === "new" || m[1] === "rec") return null;
+  return [nb[0], m[1] === "guide" ? "가이드" : "스몰토크"];
+}
+/* ── 첫 화면(A · B) 바로가기 칸 ── */
+function st10Entry(v){
+  const ic = typeof vaSvg === "function" ? vaSvg("stranger") : "🧭";
+  return `<section class="card st10-entry" aria-labelledby="st10-e-${v}"><div class="st10-erow"><span class="st10-ic" aria-hidden="true">${ic}</span><div class="st10-etx"><b id="st10-e-${v}">낯선 사람 스몰토크 · 10일 실전</b><span>상황별로 첫마디를 보고, 직접 해 본 단계만 체크해요.</span></div></div>
+    <div class="btns"><a class="btn pri" href="#${v}/st10">10일 실전 체크</a><a class="btn" href="#${v}/st10/guide">상황별 가이드</a></div></section>`;
+}
+
+/* ── 그리기 — v3View 가 부른다(3판 자료 V3D 없어도 열린다) ── */
+function st10View(v, r){
+  const st = r.st || "";
+  if (!ST10DS) {   /* 교재 대기 — 안내만. 쓰던 체크(br.st10d)는 지우지 않는다 */
+    if (st === "guide" || st === "new" || st === "rec") return `<div class="stack st10">${st10Wait()}<div class="btns"><a class="btn pri" href="#${v}/st10">10일 실전 · 내 기록</a></div></div>`;
+    st10Jump(st === "log" ? "st10-log" : ""); return st10Home(v, 0);
+  }
+  if (st === "guide") { st10Jump(r.sa ? "st10g-" + r.sa : ""); return st10Guide(v, r.sa); }
+  if (st === "new" || st === "rec") return st10Form(v, r);
+  st10Jump(st === "day" && r.sa ? "st10d-" + r.sa : st === "log" ? "st10-log" : "");
+  return st10Home(v, st === "day" ? +r.sa : 0);
+}
+/* 깊은 주소로 처음 열 때만 그 자리로(다시 그릴 때마다 끌어당기지 않게) */
+function st10Jump(id){
+  if (!id || ST10_JUMP === location.hash) return;
+  ST10_JUMP = location.hash;
+  setTimeout(() => { const el = document.getElementById(id); if (!el) return; if (el.tagName === "DETAILS") el.open = true;
+    const hd = document.getElementById("hd"), top = el.getBoundingClientRect().top + window.scrollY - ((hd ? hd.getBoundingClientRect().height : 56) + 12);
+    window.scrollTo(0, Math.max(0, top)); }, 40);
+}
+const st10Pills = x => {
+  if (!ST10DS) return `<span class="tiny muted">체크한 단계 이름은 교재가 오면 보여요</span>`;
+  const P = (x.steps || []).map(st10Step).filter(Boolean).map(s => `<span class="pill ok">✓ ${esc(s.name)}</span>`);
+  if (x.back) P.push(`<span class="pill st10-back">✋ ${esc(st10D().back.name)}</span>`);
+  const rp = st10D().replies.find(q => q.k === x.reply); if (rp) P.push(`<span class="pill dash">상대: ${esc(rp.name)}</span>`);
+  return P.length ? P.join(" ") : `<span class="tiny muted">체크한 단계 없음</span>`;
+};
+function st10Rec(v, x){
+  return `<article class="st10-rec"><div class="st10-rh"><b>${esc(st10Md(x.day))} · ${esc(st10Where(x))}</b>${+x.n ? `<span class="tiny muted">${+x.n}일차</span>` : ""}<span class="sp"></span><a class="btn sm" href="#${v}/st10/rec/${encodeURIComponent(x.id)}" aria-label="${esc(st10Md(x.day) + " " + st10Where(x))} 기록 다시 보기 · 고치기">고치기</a></div>
+    <div class="st10-pills">${st10Pills(x)}</div>${x.memo ? `<p class="st10-memo">${esc(x.memo)}</p>` : ""}</article>`;
+}
+function st10Home(v, openN){
+  const G = st10D(), L = st10List(), nx = st10Next(), on = openN || nx;
+  const days = !G ? "" : G.days.map(d => { const R = L.filter(x => +x.n === d.n);
+    return `<details class="card st10-day" id="st10d-${d.n}" data-keep="st10d:${d.n}"${d.n === on ? " open" : ""}><summary><span class="st10-dn">${d.n}일차</span><b>${esc(d.title)}</b>${R.length ? `<span class="pill ok st10-has">기록 있음</span>` : ""}${d.n === nx && !openN ? `<span class="pill me">오늘의 제안</span>` : ""}</summary>
+      <div class="stack tight"><p>${esc(d.tip)}</p>
+      <p class="tiny muted">오늘 연습할 단계 · ${(d.focus || []).map(st10Step).filter(Boolean).map(s => esc(s.name)).join(" · ")}</p>
+      <div class="st10-links" role="group" aria-label="${d.n}일 상황 가이드">${(d.sits || []).map(st10Sit).filter(Boolean).map(s => `<a class="chip" href="#${v}/st10/guide/${encodeURIComponent(s.id)}">📖 ${esc(s.title)}</a>`).join("")}</div>
+      <div class="btns"><a class="btn pri" href="#${v}/st10/new/${d.n}">${d.n}일차 체크하기</a></div>
+      ${R.length ? `<div class="stack tight">${R.map(x => st10Rec(v, x)).join("")}</div>` : ""}</div></details>`; }).join("");
+  const loading = db && !LIVE.st10;
+  return `<div class="stack st10">
+    <section class="card stack tight st10-hero"><h2 class="lead">🧭 낯선 사람 스몰토크 · 10일 실전</h2>
+      <p>상황을 고르고 내가 해 본 단계만 체크해요. 하루에 여러 상황을 남길 수 있어요.</p>
+      <p class="st10-note">상대가 짧게 답하거나 대답이 없으면 거기서 멈추는 것도 잘한 거예요. </p>
+      ${G ? `<div class="btns"><a class="btn pri" href="#${v}/st10/new/${nx}">＋ 해 본 것 체크하기</a><a class="btn" href="#${v}/st10/guide">📖 상황별 대화 가이드</a></div>` : ""}</section>
+    ${G ? `<details class="card st10-steps"><summary><b>체크하는 단계</b><span class="tiny muted">순서대로 안 해도 돼요</span></summary><ol class="st10-ol">${G.steps.map(s => `<li><b>${esc(s.name)}</b> — ${esc(s.one)}</li>`).join("")}</ol><p class="st10-note">✋ ${esc(G.back.name)} — ${esc(G.back.one)}</p></details>
+    <section class="stack tight"><h2 class="sec-t">10일 — 날마다 해 볼 만한 것 <span class="tiny muted">목표 아님 · 순서 자유</span></h2>${days}</section>` : st10Wait()}
+    <section class="stack tight" id="st10-log"><h2 class="sec-t">내 기록 다시 보기</h2>
+      ${ST10_UNDO ? `<div class="st10-undo" role="status"><span>「${esc(st10Md(ST10_UNDO.day))} · ${esc(st10Where(ST10_UNDO))}」 기록을 지웠어요</span><button type="button" class="btn sm" data-st10undo>되돌리기</button></div>` : ""}
+      ${L.length ? L.map(x => st10Rec(v, x)).join("") : `<div class="card"><p class="sub">${loading ? "기록을 불러오는 중이에요…" : "아직 기록이 없어요. 해 본 게 있으면 「해 본 것 체크하기」로 남겨요."}</p></div>`}</section>
+  </div>`;
+}
+
+/* ── 체크 · 고치기 ── */
+function st10Blank(r){
+  const n = Math.max(0, Math.min(10, Math.round(+r.sa || 0))), sit = r.sb && st10Sit(r.sb) ? r.sb : "";
+  return { id: "", day: dayKey(), n, sit, place: "", steps: [], back: false, reply: "", memo: "" };
+}
+function st10Draft(key, base){ const d = lsGet(ST10_DRAFT, null); return d && d.key === key && d.rec ? Object.assign({}, base, d.rec) : base; }
+function st10Form(v, r){
+  const G = st10D(), isRec = r.st === "rec", x0 = isRec ? ST10[r.sa] : null;
+  if (isRec && !x0) return `<div class="center card stack tight st10"><p class="lead">${db && !LIVE.st10 ? "기록을 불러오는 중이에요…" : "이 기록을 못 찾았어요"}</p><div class="btns"><a class="btn pri" href="#${v}/st10">10일 실전</a></div></div>`;
+  const key = isRec ? "rec:" + x0.id : "new:" + (r.sa || "") + ":" + (r.sb || ""), x = st10Draft(key, isRec ? Object.assign({ steps: [] }, x0) : st10Blank(r));
+  const own = !!x.own || (!x.sit && !!x.place), soft = x.reply === "short" || x.reply === "none" || x.reply === "watch";
+  const chk = (k, name, one, on) => `<label class="st10-chk"><input type="checkbox" name="st10s" value="${esc(k)}"${on ? " checked" : ""}><span><b>${esc(name)}</b><small>${esc(one)}</small></span></label>`;
+  return `<div class="stack st10"><form id="st10f" class="card stack st10-form" data-key="${esc(key)}" data-v="${v}" novalidate>
+    <h2 class="lead">${isRec ? "기록 다시 보기 · 고치기" : "해 본 것 체크하기"}</h2>
+    <p class="sub">직접 시도한 단계에만 표시해요.</p>
+    <div class="st10-two"><label class="st10-fld"><span>날짜</span><input type="date" name="day" value="${esc(x.day || dayKey())}" max="${dayKey()}"></label>
+      <label class="st10-fld"><span>훈련 일차</span><select name="n"><option value="0"${+x.n ? "" : " selected"}>일차 미지정</option>${G.days.map(d => `<option value="${+d.n}"${+x.n === d.n ? " selected" : ""}>${d.n}일차 · ${esc(d.title)}</option>`).join("")}</select></label></div>
+    <label class="st10-fld"><span>어떤 상황이었나요</span><select name="sit"><option value=""${!x.sit && !own ? " selected" : ""}>고르지 않음</option>${x.sit && !st10Sit(x.sit) ? `<option value="${esc(x.sit)}" selected>교재에 없는 상황 · 그대로 둠</option>` : ""}${G.sits.map(s => `<option value="${esc(s.id)}"${x.sit === s.id ? " selected" : ""}>${esc(s.title)}</option>`).join("")}<option value="_own"${own ? " selected" : ""}>직접 쓰기</option></select></label>
+    <label class="st10-fld" id="st10-own"${own ? "" : " hidden"}><span>직접 쓰기</span><input type="text" name="place" maxlength="60" value="${esc(x.place || "")}" placeholder="예: 동네 빵집 줄" autocomplete="off"></label>
+    <fieldset class="st10-set"><legend>어디까지 해 봤나요 <span class="tiny muted">하나 이상 · 순서대로 안 해도 돼요</span></legend>
+      <p class="tiny muted">말을 못 걸고 멈췄어도 「${esc(G.back.name)}」으로 남길 수 있어요.</p>
+      ${G.steps.map(s => chk(s.k, s.name, s.one, (x.steps || []).includes(s.k))).join("")}
+      ${chk("back", G.back.name, G.back.one, !!x.back)}</fieldset>
+    <fieldset class="st10-set"><legend>상대 반응 <span class="tiny muted">선택</span></legend><div class="st10-opts">
+      ${[{ k: "", name: "고르지 않음" }].concat(G.replies).map(q => `<label class="st10-opt"><input type="radio" name="reply" value="${esc(q.k)}"${(x.reply || "") === q.k ? " checked" : ""}><span>${esc(q.name)}</span></label>`).join("")}</div>
+      <p class="st10-note" id="st10-soft"${soft ? "" : " hidden"}>상대의 반응을 보고 멈췄다면 그 행동도 체크해요.</p></fieldset>
+    <label class="st10-fld"><span>한 줄 메모 <span class="tiny muted">느낀 점 · 다음에 해 볼 말 (선택)</span></span><textarea name="memo" rows="3" maxlength="400" placeholder="상대 이름 · 연락처 · 생김새는 적지 않아요">${esc(x.memo || "")}</textarea></label>
+    <div class="btns"><button type="button" class="btn pri" data-st10save>${isRec ? "고친 것 저장" : "저장"}</button><button type="button" class="btn" data-st10cancel>${isRec ? "그대로 두기" : "취소"}</button><a class="btn" id="st10-glink" href="#${v}/st10/guide/${encodeURIComponent(st10Sit(x.sit) && !own ? x.sit : "")}"${st10Sit(x.sit) && !own ? "" : " hidden"}>📖 이 상황 가이드</a></div>
+    ${isRec ? `<div class="btns st10-delrow"><button type="button" class="btn st10-del" data-st10del>이 기록 지우기</button></div>` : ""}
+    ${isRec ? `<p class="tiny muted">처음 적은 때 ${esc(st10Md((x0.createdAt || "").slice(0, 10)) || "—")}${x0.updatedAt && x0.updatedAt !== x0.createdAt ? ` · 마지막으로 고친 때 ${esc(md(x0.updatedAt))} ${esc(hm(x0.updatedAt))}` : ""}</p>` : ""}
+  </form></div>`;
+}
+function st10Read(f){
+  const g = n => f.elements[n], sit = g("sit").value;
+  return { day: /^\d{4}-\d\d-\d\d$/.test(g("day").value) ? g("day").value : dayKey(), n: Math.max(0, Math.min(10, +g("n").value || 0)),
+    sit: sit === "_own" ? "" : sit, place: sit === "_own" ? String(g("place").value || "").trim().slice(0, 60) : "",
+    steps: [...f.querySelectorAll('input[name="st10s"]:checked')].map(i => i.value).filter(k => k !== "back"),
+    back: !!f.querySelector('input[name="st10s"][value="back"]:checked'),
+    reply: (f.querySelector('input[name="reply"]:checked') || {}).value || "", memo: String(g("memo").value || "").trim().slice(0, 400) };
+}
+function st10Keep(f){
+  const rec = st10Read(f), own = f.elements.sit.value === "_own";
+  if (own) rec.place = String(f.elements.place.value || "").slice(0, 60);
+  lsPut(ST10_DRAFT, { key: f.dataset.key, rec: Object.assign(rec, { own }) });
+  const o = document.getElementById("st10-own"); if (o) o.hidden = !own;
+  const s = document.getElementById("st10-soft"); if (s) s.hidden = !(rec.reply === "short" || rec.reply === "none" || rec.reply === "watch");
+  const gl = document.getElementById("st10-glink"), gs = !own && st10Sit(f.elements.sit.value);   /* 상황을 고르면 그 상황 가이드로 */
+  if (gl) { gl.hidden = !gs; gl.setAttribute("href", "#" + (f.dataset.v || "a") + "/st10/guide/" + (gs ? encodeURIComponent(gs.id) : "")); }
+}
+document.addEventListener("submit", e => { if (e.target && e.target.id === "st10f") e.preventDefault(); });   /* 칸에서 Enter — 화면을 다시 불러오지 않게 */
+window.addEventListener("hashchange", () => { if (location.hash !== ST10_JUMP) ST10_JUMP = ""; });   /* 다른 화면에 갔다 같은 주소로 다시 오면 또 그 자리로 */
+["change", "input"].forEach(t => document.addEventListener(t, e => { const f = e.target && e.target.closest && e.target.closest("#st10f"); if (f) st10Keep(f); }));
+function st10Save(f){
+  const v = f.dataset.v || "a", key = f.dataset.key, rec = st10Read(f), old = key.indexOf("rec:") === 0 ? ST10[key.slice(4)] : null;
+  if (!st10D()) { toast("교재가 아직 안 와서 저장을 미뤘어요 — 쓰던 체크는 이 기기에 그대로 있어요"); return; }
+  if (old) { const known = new Set(st10D().steps.map(s => s.k)); rec.steps = rec.steps.concat((old.steps || []).filter(k => !known.has(k) && k !== "back" && !rec.steps.includes(k))); }   /* 교재에 없는 예전 단계는 그대로 */
+  if (f.elements.sit.value === "_own" && !rec.place) { toast("직접 쓰기 칸에 상황을 한 줄 적어 주세요"); return; }
+  if (!rec.steps.length && !rec.back) { toast("해 본 단계를 하나 이상 체크해 주세요 — 말을 못 걸고 멈췄다면 「" + st10D().back.name + "」도 돼요"); return; }
+  const now = nowIso(), x = Object.assign({}, old || {}, rec, { id: old ? old.id : "st" + uid(), createdAt: old ? old.createdAt || now : now, updatedAt: now, ver: st10D().ver || "" });
+  delete x.own; ST10[x.id] = x; ST10_JUMP = ""; ST10_UNDO = null; try { localStorage.removeItem(ST10_DRAFT); } catch (e) {}
+  put("br.st10/" + x.id, x);   /* 기기 줄에 먼저 · 서버가 받으면 줄에서 뺀다 — 실패해도 이 기기에 남아 다시 올린다 */
+  toast(old ? "고쳤어요" : "기록했어요 — 아래 「내 기록」에서 다시 보거나 고칠 수 있어요");
+  go("#" + v + "/st10" + (+x.n ? "/day/" + x.n : "/log"));
+}
+/* 지우기 — 확인(취소하면 그대로) → 화면 · 기기 줄에서 먼저 빼고 서버 문서째 지움. 실패하면 줄에 남아 연결되면 다시 지운다 */
+function st10Del(f){
+  const v = f.dataset.v || "a", key = f.dataset.key || "", id = key.indexOf("rec:") === 0 ? key.slice(4) : "", x = id && ST10[id];
+  if (!x) return;
+  if (!confirm(`「${st10Md(x.day)} · ${st10Where(x)}」 기록을 지울까요? 체크 · 메모 · 직접 쓴 상황이 서버에서도 지워져요. 바로 「되돌리기」로 되살릴 수 있어요.`)) return;
+  ST10_UNDO = Object.assign({}, x); delete ST10[id]; ST10_JUMP = ""; try { localStorage.removeItem(ST10_DRAFT); } catch (e) {}
+  del("br.st10/" + id);
+  toast("지웠어요 — 「되돌리기」로 되살릴 수 있어요");
+  go("#" + v + "/st10/log");
+}
+/* 직전에 지운 것 하나를 같은 id · 처음 적은 때 그대로 다시 저장 */
+function st10Undo(){
+  const x = ST10_UNDO; if (!x) return;
+  ST10_UNDO = null; ST10[x.id] = x; put("br.st10/" + x.id, x);
+  toast("되살렸어요"); render();
+}
+document.addEventListener("click", e => {
+  const t = e.target; if (!t || !t.closest) return;
+  if (t.closest("[data-st10undo]")) { e.preventDefault(); st10Undo(); return; }
+  const s = t.closest("[data-st10save]"), c = t.closest("[data-st10cancel]"), dl = t.closest("[data-st10del]"); if (!s && !c && !dl) return;
+  const f = t.closest("#st10f"); if (!f) return; e.preventDefault();
+  if (dl) { st10Del(f); return; }
+  if (s) { st10Save(f); return; }
+  try { localStorage.removeItem(ST10_DRAFT); } catch (e2) {}
+  go("#" + (f.dataset.v || "a") + "/st10");
+});
+
+/* ── 상황별 가이드 ── */
+function st10Guide(v, gid){
+  const G = st10D(), li = (a, cls) => `<ul class="st10-ul${cls ? " " + cls : ""}">${(a || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+  const sit = s => { const w = s.warm || {}, sh = s.short || {}, no = s.none || {};
+    return `<details class="card st10-gs" id="st10g-${esc(s.id)}" data-keep="st10g:${esc(s.id)}"${gid === s.id ? " open" : ""}><summary><b>${esc(s.title)}</b><span class="tiny muted">${esc(s.place || "")}</span></summary>
+      <div class="stack tight st10-g">
+        <h4>⏱ 말 걸기 좋은 때</h4>${li(s.when, "ok")}<h4>⏸ 지금은 말고</h4>${li(s.notNow, "no")}
+        <h4>💬 첫마디</h4>${li(s.open, "say")}
+        <div class="st10-ans st10-warm"><h4>상대가 잘 받아 주면</h4><p class="st10-k">① 반응</p>${li(w.react, "say")}<p class="st10-k">② 내 얘기 한 조각</p>${li(w.me, "say")}<p class="st10-k">③ 한 걸음 더</p>${li(w.more, "say")}</div>
+        <div class="st10-ans st10-short"><h4>짧게 답하면</h4>${li(sh.react, "say")}<p class="st10-k">그다음</p><p>${esc(sh.back || "")}</p><p class="tiny muted">추가 질문은 여기서 멈춰요.</p></div>
+        <div class="st10-ans st10-none"><h4>대답이 없거나 바빠 보이면</h4><p>${esc(no.back || "")}</p></div>
+        <h4>👋 마무리</h4>${li(s.close, "say")}
+        <h4>🚫 피할 말 · 행동</h4>${li(s.avoid, "no")}
+        <div class="btns"><a class="btn pri sm" href="#${v}/st10/new/0/${encodeURIComponent(s.id)}">이 상황으로 체크하기</a></div></div></details>`; };
+  return `<div class="stack st10 st10gd">
+    <section class="card stack tight st10-hero"><h2 class="lead">📖 낯선 사람 스몰토크 가이드</h2>
+      <p>상황마다 첫마디 → 상대 대답별 다음 말 → 마무리 · 피할 말이에요. 그대로 외우기보다 내 말투로 바꿔 써요.</p>
+      <div class="btns"><a class="btn pri" href="#${v}/st10/new">＋ 해 본 것 체크하기</a><a class="btn" href="#${v}/st10">10일 실전</a></div></section>
+    <nav class="card stack tight st10-jump" aria-label="상황 바로가기"><h3 class="sec-t">상황 바로가기 <span class="tiny muted">${G.sits.length}가지 · 누르면 그 상황이 펼쳐져요</span></h3>
+      <div class="st10-links">${G.sits.map(s => `<a class="chip" href="#${v}/st10/guide/${encodeURIComponent(s.id)}"${gid === s.id ? ' aria-current="true"' : ""}>${esc(s.title)}</a>`).join("")}</div></nav>
+    <section class="card stack tight"><h3 class="sec-t">기본 리듬</h3><ol class="st10-ol">${(G.rules || []).map(t => `<li>${esc(t)}</li>`).join("")}</ol></section>
+    <section class="card stack tight"><h3 class="sec-t">상대 신호 읽기</h3><div class="st10-cols"><div><h4>이어가도 돼요</h4>${li(G.go, "ok")}</div><div><h4>여기서 멈춰요</h4>${li(G.stop, "no")}</div></div></section>
+    <section class="card stack tight"><h3 class="sec-t">타이밍</h3><div class="st10-cols"><div><h4>말 걸기 좋은 때</h4>${li(G.timingGood, "ok")}</div><div><h4>피할 때</h4>${li(G.timingBad, "no")}</div></div></section>
+    <section class="card stack tight"><h3 class="sec-t">어디서든 피할 말 · 행동</h3>${li(G.avoid, "no")}</section>
+    <section class="stack tight"><h2 class="sec-t">상황별 <span class="tiny muted">누르면 펼쳐요</span></h2>
+      ${G.sits.map(sit).join("")}</section>
+  </div>`;
+}
+
+/* ── 모양 — 이 화면만(.st10) · 폰 글자 크게 · 누를 곳 44px ── */
+(() => { if (document.getElementById("st10-css")) return; const s = document.createElement("style"); s.id = "st10-css"; s.textContent = `
+.st10{font-size:16px;line-height:1.6}
+.st10 .lead{margin:0}
+.st10 p{margin:0}
+.st10 .btns{display:flex;flex-wrap:wrap;gap:8px}
+.st10 .btn{min-height:44px}
+.v3 .st10 .btn.sm{min-height:44px}
+.v3 .st10 .chip{min-height:44px;text-decoration:none}
+.st10-note{background:var(--accent-weak,#eef4ff);color:var(--accent-ink,inherit);border-radius:10px;padding:10px 12px;font-size:15px}
+.st10-entry{display:flex;flex-direction:column;gap:10px}
+.st10-erow{display:flex;gap:10px;align-items:center}
+.st10-ic{flex:none;display:inline-flex;width:40px;height:40px;align-items:center;justify-content:center;border-radius:12px;background:var(--fill,#f2f2f2)}
+.st10-ic .ico{width:24px;height:24px}
+.st10-etx{display:flex;flex-direction:column;min-width:0}
+.st10-etx span{font-size:14px;color:var(--muted,#666)}
+.st10-entry .btns{display:flex;flex-wrap:wrap;gap:8px}
+.st10-entry .btn{min-height:44px;flex:1 1 140px;justify-content:center;text-align:center}
+.st10 details>summary{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;cursor:pointer;list-style:none}
+.st10 details>summary::-webkit-details-marker{display:none}
+.st10 details>summary::after{content:"";width:8px;height:8px;flex:none;margin-left:auto;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.55}
+.st10 details[open]>summary::after{transform:rotate(-135deg)}
+.st10 details[open]>summary{margin-bottom:10px}
+.st10-dn{font-weight:700;color:var(--accent,inherit);min-width:2.6em}
+.st10-links{display:flex;flex-wrap:wrap;gap:8px}
+.st10-rec{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;background:var(--surface,#fff);display:flex;flex-direction:column;gap:6px}
+.st10-rh{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.st10-rh .sp{flex:1}
+.st10-pills{display:flex;flex-wrap:wrap;gap:6px}
+.st10-memo{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink-2,inherit)}
+.st10-ol,.st10-ul{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
+.st10-ul.say li{list-style:none;margin-left:-1.3em;padding:6px 10px;border-radius:10px;background:var(--fill,#f4f4f4)}
+.st10-ul.no li::marker{content:"✕  ";color:var(--muted,#888)}
+.st10-ul.ok li::marker{content:"✓  "}
+.st10-g h4,.st10gd h4{margin:6px 0 2px;font-size:15px}
+.st10-k{font-size:14px;font-weight:700;color:var(--muted,#666)}
+.st10-ans{border-left:3px solid var(--line,#ddd);padding-left:10px;display:flex;flex-direction:column;gap:4px}
+.st10-warm{border-color:var(--accent,#4a7)}
+.st10-cols{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:560px){.st10-cols{grid-template-columns:1fr 1fr}}
+.st10-two{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:480px){.st10-two{grid-template-columns:1fr 1fr}}
+.st10-fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.st10-fld>span{font-weight:700;font-size:15px}
+.st10-fld input,.st10-fld select,.st10-fld textarea{font:inherit;font-size:16px;min-height:44px;width:100%;box-sizing:border-box;border:1px solid var(--line,#ccc);border-radius:10px;padding:8px 10px;background:var(--surface,#fff);color:var(--ink,inherit)}
+.st10-set{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.st10-set legend{font-weight:700;font-size:15px;margin-bottom:6px;padding:0}
+.st10-chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--surface,#fff);cursor:pointer}
+.st10-chk input{width:22px;height:22px;flex:none;margin:2px 0 0}
+.st10-chk span{display:flex;flex-direction:column;min-width:0}
+.st10-chk small{font-size:14px;color:var(--muted,#666);line-height:1.45}
+.st10-chk:has(input:checked){border-color:var(--accent,#4a7);background:var(--accent-weak,#eef7f0)}
+.st10-opts{display:flex;flex-wrap:wrap;gap:8px}
+.st10-opt{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line,#ddd);border-radius:999px;background:var(--surface,#fff);cursor:pointer}
+.st10-opt input{width:18px;height:18px;margin:0}
+.st10-opt:has(input:checked){border-color:var(--ink,#222);font-weight:700}
+.st10-back{background:var(--accent-weak,#eef4ff)}
+.st10 [hidden]{display:none!important}
+.st10-undo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;border:1px solid var(--line,#ddd);border-radius:12px;padding:8px 12px;background:var(--accent-weak,#eef4ff)}
+.st10-delrow{justify-content:flex-end}
+.st10 .btn.st10-del{color:var(--bad,#b3261e);border-color:currentColor;background:transparent}
+.st10-jump .chip[aria-current]{font-weight:700;border-color:var(--ink,#222)}
+`; document.head.appendChild(s); })();
+
 
 window.BR_APP = { data: () => D, sess: () => SESS, real: () => REAL, sims: () => SIMS, body: () => BODY, pref: () => PREF, route, skillOf, itemOf, render, openCoach };
 /* 7판 — 뒤로 오면 그 자리: 화면마다 떠날 때 스크롤 위치(brY)를 그 기록 칸(history.state)에, 새로 연 화면엔 들어온 주소(brPrev)를 적는다.
@@ -8090,7 +8393,7 @@ async function init(){
     const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.real/") === 0) m[p.slice(8)] = q[p]; });
     REAL = m; if (!snap.metadata.fromCache) { LIVE.real = true; flush(); } safeRender(); }, () => {});
   const coll = (name, set, live, after) => db.collection(name).onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
-    const q = queue(), pre = name + "/"; Object.keys(q).forEach(p => { if (p.indexOf(pre) === 0) m[p.slice(pre.length)] = q[p]; });
+    const q = queue(), pre = name + "/"; Object.keys(q).forEach(p => { if (p.indexOf(pre) !== 0) return; if (isDel(q[p])) delete m[p.slice(pre.length)]; else m[p.slice(pre.length)] = q[p]; });   /* 이 기기에만 있는 것(지움 표시 포함)이 앞선다 */
     set(m); if (!snap.metadata.fromCache) { LIVE[live] = true; flush(); } safeRender(); if (after) after(); }, () => {});
   coll("br.sim", m => { SIMS = m; }, "sim", () => { if (window.BR_SIM_RESUME) window.BR_SIM_RESUME(); });
   coll("br.body", m => { BODY = m; }, "body");
@@ -8100,6 +8403,8 @@ async function init(){
   coll("br.week", m => { WEEKS = m; }, "week", () => v3Resume("week"));
   coll("br.mock", m => { MOCKS = m; }, "mock");
   coll("br.mind", m => { MINDS = m; }, "mind", () => v3Resume("mind"));   /* 마음 읽기 기록 */   /* 7판 모의고사 */
+  coll("br.st10", m => { ST10 = m; }, "st10");   /* 🧭 낯선 사람 스몰토크 10일 — 해 본 단계 체크 기록(br-st10.js) */
+  db.doc("br.data/st10").onSnapshot(s => { st10Data(s.exists ? s.data() : null, !!(s.metadata && s.metadata.fromCache)); safeRender(); }, () => { st10Data(null, true); safeRender(); });   /* 교재 — 볼트 「스몰토크 10일.json」 → 맥이 br.data/st10 으로(앱엔 글 없음) · 안 오면 안내(br-st10.js) */
   db.doc("br.fav/main").onSnapshot(s => { const q = queue()["br.fav/main"]; FAV = q || (s.exists ? s.data() : null) || { ids: {} }; if (!s.metadata || !s.metadata.fromCache) { LIVE.fav = true; flush(); } safeRender(); }, () => {});
   db.collection("br.fav").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists && d.id.indexOf("g_") === 0) m[d.id.slice(2)] = d.data(); });   /* 7판 좋은 답 ★ — 답마다 br.fav/g_<키> (main 은 위에서 따로) */
     const q = queue(); Object.keys(q).forEach(p => { if (p.indexOf("br.fav/g_") === 0) m[p.slice(9)] = q[p]; });   /* 이 기기에만 있는 것이 앞선다 */
