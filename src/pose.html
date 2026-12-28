@@ -1068,7 +1068,7 @@ function homeDay(mut){
 }
 function woQueue(fn){
   WO_BUSY++; safeRender();
-  const p = WO_Q.then(fn).finally(() => { WO_BUSY--; safeRender(); });
+  const p = WO_Q.then(fn).finally(() => { WO_BUSY--; safeRender(); goFree(); });
   WO_Q = p.catch(() => {}); return p;
 }
 /* 홈 계획 칸만 고친다 — fn 이 null 이면 그대로 · 운동이 없어지면 계획만 지운다(세트 기록은 그대로) */
