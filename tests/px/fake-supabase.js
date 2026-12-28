@@ -69,6 +69,8 @@
     if (localStorage.getItem("__snapStart")) { var out; try { out = me.exec(); } catch (e) { out = Promise.reject(e); } return new Promise(function (r) { setTimeout(r, ms); }).then(function () { return out; }).then(res, rej); }
     return new Promise(function (r) { setTimeout(r, ms); }).then(function () { return me.exec(); }).then(res, rej);
   };
+  /* "__jsonb" 가 있으면 읽은 문서의 칸 차례를 실서버(Postgres jsonb)처럼 바꾼다 — 짧은 이름 먼저, 같으면 글자 순 */
+  function jsonb(v) { if (Array.isArray(v)) return v.map(jsonb); if (!v || typeof v !== "object") return v; var o = {}; Object.keys(v).sort(function (a, b) { return a.length - b.length || (a < b ? -1 : 1); }).forEach(function (k) { o[k] = jsonb(v[k]); }); return o; }
   Q.prototype.exec = function () {
     if (this.t === "owners") {   /* "__owners" = 주인 계정 id 목록(기본 ["u1"]) — 아니면 빈 결과(주인 아님) */
       if (localStorage.getItem("__ownersDown")) return { data: null, error: { message: "fake network down" } };
@@ -80,7 +82,7 @@
     if (this.op === "select") {
       var pf = f.filter(function (x) { return x[0] === "path"; })[0]; if (pf) LOG.push(["get", pf[1]]);
       if (pf && fail("get", pf[1])) return { data: null, error: { message: "fake network down" } };   /* 문서 하나 읽기 실패 흉내 — __fail {"get": "pw.talk/"} */
-      var rows = Object.keys(DB).sort().filter(match).map(function (p) { return { path: p, data: DB[p].data, updated_at: DB[p].updated_at, id: p.slice(p.lastIndexOf("/") + 1) }; });
+      var rows = Object.keys(DB).sort().filter(match).map(function (p) { return { path: p, data: localStorage.getItem("__jsonb") ? jsonb(DB[p].data) : DB[p].data, updated_at: DB[p].updated_at, id: p.slice(p.lastIndexOf("/") + 1) }; });
       if (this.single) return { data: rows[0] || null, error: null };
       if (this.rng) rows = rows.slice(this.rng[0], this.rng[1] + 1);
       return { data: rows, error: null };

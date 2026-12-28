@@ -17,7 +17,7 @@
 const GO_KEY = WOGO.KEY, GO_REST = WOGO.REST;   /* 세션 계산 · 세트 넣기 · 빼기는 src/wo-go.js(WOGO) — Brainy 홈 「바로 세기」가 같은 세션(ps.go)을 같이 쓴다 (2026-12-27) */
 let G = goLoad(), GO_KEEP = null, GO_LISTS = null, GO_LERR = false, GO_BUSY = false;
 /* 첫 화면 상태 — 담기 탭(r 내 루틴 · p 부위별 · d 직접) · 찾기 글 · 부위 · ★/전체 · 루틴 이름 쓰던 글 · 새 루틴 ★ · 두 번 누름(덮어쓰기) */
-let GO_TAB = lsGet("ps.gotab", ""), GO_Q = "", GO_PART = "", GO_SUB = "", GO_FO = null, GO_NAMEV = "", GO_SFAV = true, GO_ASK = "";
+let GO_TAB = lsGet("ps.gotab", ""), GO_Q = "", GO_PART = "", GO_SUB = "", GO_FO = null, GO_NAMEV = "", GO_SFAV = true, GO_ASK = "", GO_SEEN = "";
 const GO_HKEY = "ps.wohist", GO_HDAYS = 28;
 let GO_H = goHLoad(), GO_HBUSY = false;
 function goLoad(){ return WOGO.norm(lsGet(GO_KEY, null), dayKey()); }
@@ -68,8 +68,13 @@ const goSetTxt = (kg, rep) => (kg ? WOLOG.kgStr(kg) + "kg × " : "맨몸 × ") +
 async function goLoadLists(){
   if (!db) return;
   const run = GO_WQ.then(async () => { const d = await freshDoc("marks/woplans"); GO_LISTS = WOPLAN.list(d, woN); GO_KEEP = WOPLAN.keep(d); GO_LERR = false; }).catch(() => { GO_LERR = true; });   // 쓰기와 한 줄 — 늦게 온 읽기가 방금 저장한 목록을 되돌리지 않게
-  GO_WQ = run; await run;
+  GO_WQ = run; await run; goAskOff();
   if (["go", "today"].includes(route().v)) safeRender();
+}
+/* 한 번 더 눌러 지우기 · 덮어쓰기 — 처음 누른 뒤 그 줄이 바뀌었으면 물음을 거둔다(새 줄을 보고 처음부터 다시) */
+function goAskOff(){
+  if (MR.ask && goRow(GO_LISTS, MR.ask) !== MR.seen) MR.ask = "";
+  if (GO_ASK === "over" && goRow(GO_LISTS, G.src) !== GO_SEEN) GO_ASK = "";
 }
 /* 불러올 곳 — 목표 횟수는 가져오지 않는다(2026-12-27 13:13 동욱 「중량만 처음에 지정 … 횟수는 나중에 카운팅」): 중량 · 세트만, 세기는 늘 0부터 */
 function goSources(){
@@ -107,7 +112,8 @@ function goListsEdit(fn){
     try { const r = await casDoc("marks/woplans", d => { const L = WOPLAN.list(d, woN); GO_KEEP = WOPLAN.keep(d); GO_LISTS = L; nx = fn(L); return nx ? WOPLAN.toDoc(nx, "", GO_KEEP) : null; }); if (!r.ok) return null; nx = GO_LISTS = WOPLAN.list(r.doc, woN); return { list: nx }; }   // 저장한 문서를 다시 읽은 모양으로 — 다음에 「그사이 바뀌었나」를 견줄 때 같은 모양이어야 한다
    
     catch (e) { toast("내 루틴을 저장하지 못했어요. 연결을 확인해 주세요 — 원래 그대로예요."); return null; }
-  }).finally(() => { if (!--GO_WN) GO_BUSY = false; safeRender(); });
+  }).finally(() => { if (!--GO_WN) GO_BUSY = false; safeRender();
+    if (!GO_BUSY && !WO_BUSY && typing()) document.querySelectorAll('.go-save button[data-go], #mr-ren button, #mr-save button').forEach(b => { b.disabled = false; }); });   // 다음 이름을 쓰는 중이라 다시 그리기를 미뤘으면 단추 잠금만 푼다
   GO_WQ = run; return run;
 }
 /* 되돌리기 — 내가 바꾼 그 줄이 그대로일 때만(그사이 다른 기기가 고쳤으면 그쪽을 남긴다). fn 은 goListsEdit 와 같고, 못 되돌리면 null */
@@ -138,9 +144,9 @@ async function goSaveList(){
 /* ✎ 불러온 루틴을 지금 목록으로 바꾸기 — 두 번 눌러 · 이름 · ★ · id 그대로 · 되돌리기 */
 async function goOver(){
   const cur = goSrc(); if (!cur || !goOverOk()) return;
-  if (GO_ASK !== "over") { GO_ASK = "over"; render(); toast(`한 번 더 누르면 「${cur.name}」 루틴을 지금 목록(${G.items.length}개)으로 바꿔요 — 되돌릴 수 있어요`); return; }
+  if (GO_ASK !== "over") { GO_ASK = "over"; GO_SEEN = goRow(GO_LISTS, cur.id); render(); toast(`한 번 더 누르면 「${cur.name}」 루틴을 지금 목록(${G.items.length}개)으로 바꿔요 — 되돌릴 수 있어요`); return; }
   GO_ASK = "";
-  let old = null, moved = false; const seen = goRow(GO_LISTS, cur.id), its = WOPLAN.ofSession(G.items), itOf = L => JSON.stringify(((L || []).find(x => x.id === cur.id) || {}).items || null);
+  let old = null, moved = false; const seen = GO_SEEN, its = WOPLAN.ofSession(G.items), itOf = L => JSON.stringify(((L || []).find(x => x.id === cur.id) || {}).items || null);
   const r = await goListsEdit(L => { old = L.find(x => x.id === cur.id) || null; moved = !!old && goRow(L, cur.id) !== seen; return moved ? null : WOPLAN.overwrite(L, cur.id, its); });
   if (!r) { safeRender(); if (moved) toast(GO_MOVED); return; }
   const mine = itOf(WOPLAN.list(WOPLAN.toDoc(r.list, "", null), woN));
