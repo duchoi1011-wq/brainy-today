@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Brainy 홈 업무 카드 → 톡방 하나로 통일 회귀 시험 (2026-12-27 동욱 「톡방에서 진행이 다른데? 들어가는 루트마다 달리되는데 통일성있게 해야지」).
+/* Brainy 홈 태스크 세부 안 대화 · 톡방 하나 회귀 시험 — 2026-12-28 동욱 「대화창은 그 태스크 세부 사항안에서 실습앱처럼 대화하게 바꿔줘」 · 「해당 앱화면을 새탭에서 열기」(8~10) (2026-12-27 동욱 「톡방에서 진행이 다른데? 들어가는 루트마다 달리되는데 통일성있게 해야지」).
    전엔 펼친 업무 카드 안에 접이식 「💬 이 일 대화」(대화만 되는 작은 칸)가 따로 있어, 「지금 할 일 · 💬 톡방에서 바로 진행 →」(프로젝트 탭 방 [대화 | 진행 | 노트])과 화면 · 진행 기능이 달랐다.
    이제 업무 진행 · 업무 상세 · 프로젝트 어디서 들어가도 같은 방(#work/pw/t/<태스크>) 하나로 간다. 대화 문서(pw.talk/<key> · ad.talk/<과>)는 그대로 이어진다.
    조립한 home/ · pw/ 를 머리 없는 Chrome 으로 연다. 서버(Supabase)는 가짜(tests/px/fake-supabase.js) · 바깥 연결 막음 · 꾸민 자료만 · 돈 드는 호출 없음.
@@ -132,17 +132,15 @@ async function openCard(id, w = 1280, pre = "") {
 /* 홈 안 프로젝트 탭 방이 열림 — 진행 탭이 있는 정식 방(작업실 그 태스크) */
 const roomReady = (talk, said) => waitF(`${taskOpen} && WT.cur() === ${JSON.stringify(talk)} && /${said}/.test(document.getElementById("wt-msgs").textContent)`, 12000, "방 " + talk);
 
-await test(1, "펼친 업무 카드 — 카드 안 접이식 대화 없음 · 톡방 단추 하나 · 접힌 줄과 같은 주소", async () => {
+await test(1, "펼친 업무 카드 — 앱 화면은 새 탭 하나 · 접힌 대화 칸 하나 · 접힌 줄과 같은 주소", async () => {
   /* 예전에 카드 안 대화를 펼쳐 둔 기억(brainy-ops-talk)이 남아 있어도 칸을 그리지 않는다 */
   await openCard("r-task", 1280, `localStorage.setItem("brainy-ops-talk", JSON.stringify("r-task")), 1`);
   await waitFor(`${roomBtns("r-task")}.length === 1`, 10000, "「💬 톡방에서 바로 진행 →」 단추");
-  const m = await ev(`(() => { const b = ${roomBtns("r-task")}[0]; return { href: b.getAttribute("href"), tx: b.textContent.trim(), talk: !!document.querySelector('[data-act="opstalk"], .ops-talk, #wt, #ops-talk-toast'), chat: !!document.querySelector('${card("r-task")} [data-act="opschat"]'), wt: typeof window.WT }; })()`);
+  const m = await ev(`(() => { const b = ${roomBtns("r-task")}[0]; return { href: b.getAttribute("href"), tx: b.textContent.trim(), tab: b.target, box: document.querySelectorAll('${card("r-task")} .tt').length, talk: !!document.querySelector('#wt'), chat: !!document.querySelector('${card("r-task")} [data-act="opschat"]') }; })()`);
   ok(m.href === ROOM, "톡방 주소가 프로젝트 탭 방이 아님: " + m.href);
-  ok(m.tx === "💬 톡방에서 바로 진행 →", "단추 글: " + m.tx);
-  ok(!m.talk, "카드 안 접이식 대화가 남아 있음");
-  ok(m.wt === "undefined", "홈에 쓰지 않는 대화 칸 코드(WT)가 남음");
+  ok(/작업실 전체 화면 새 탭에서 열기/.test(m.tx) && m.tab === "_blank", "단추 글 · 새 탭: " + m.tx + m.tab);
+  ok(m.box === 1 && !m.talk, "접힌 대화 칸이 하나가 아님 · 누르기 전에 펼쳐짐");
   ok(!m.chat, "방 있는 일에 홈 대화창 「이 업무 묻기」가 또 있음 — 길이 둘");
-  ok(!/이 일 대화/.test(await ev(`document.querySelector('${card("r-task")}').textContent`)), "카드에 「이 일 대화」 글이 남음");
   ok((await ev(opsReqs)).length === 0, "열기만 했는데 보냄");
   noErrors("업무 카드");
   /* 접힌 줄(업무 진행 목록 · 아무 줄도 안 펼침)의 「💬 진행」도 같은 방 */
@@ -156,7 +154,7 @@ await test(2, "톡방 단추 → 홈 안 정식 방(진행 탭) · 앞말 그대
   await openCard("r-task");
   await waitFor(`${roomBtns("r-task")}.length === 1`, 10000, "톡방 단추");
   const before = await ev(`JSON.stringify(${docOf("pw.talk/k3")})`);
-  await ev(`${roomBtns("r-task")}[0].click(), 1`);
+  await ev(`(() => { const b = ${roomBtns("r-task")}[0]; b.target = ""; b.click(); return 1; })()`);
   await waitFor(dockOn, 8000, "홈 안 작업실 틀");
   ok(await ev(`location.hash`) === ROOM, "홈 주소: " + (await ev(`location.hash`)));
   await roomReady("k3", "방에서 먼저 받은 꾸민 답");
@@ -186,9 +184,9 @@ await test(4, "광고 실습 과와 이어진 일 — 같은 톡방 길 · 대�
   await waitFor(`${roomBtns("r-ad")}.length === 1`, 10000, "광고 일 톡방 단추");
   const href = await ev(`${roomBtns("r-ad")}[0].getAttribute("href")`);
   ok(href === "#work/pw/t/" + encodeURIComponent(AD), "광고 일 톡방 주소: " + href);
-  ok(!(await ev(`!!document.querySelector('[data-act="opstalk"], .ops-talk, #wt')`)), "광고 카드 안에 접이식 대화가 남음");
+  ok(/광고 실습 C1과 같은 대화/.test(await ev(`document.querySelector('${card("r-ad")} .tt').textContent`)), "광고 실습과 같은 대화 안내 없음");
   const before = await ev(`JSON.stringify(${docOf("ad.talk/C1")})`);
-  await ev(`${roomBtns("r-ad")}[0].click(), 1`);
+  await ev(`(() => { const b = ${roomBtns("r-ad")}[0]; b.target = ""; b.click(); return 1; })()`);
   await waitFor(dockOn, 8000, "홈 안 작업실 틀");
   await roomReady("ad.talk/C1", "광고 실습에서 받은 꾸민 답");
   ok(await ev(`JSON.stringify(${docOf("ad.talk/C1")})`) === before, "광고 실습 과 대화가 바뀜");
@@ -200,7 +198,7 @@ await test(5, "방 없는 일 — 예전 「이 업무 묻기」 그대로 · �
   await openCard("r-none");
   await waitFor(`document.querySelector('${card("r-none")} [data-act="opschat"]')`, 10000, "방 없는 일의 「이 업무 묻기」");
   ok(await ev(`${roomBtns("r-none")}.length === 0`), "방 없는 일에 톡방 단추가 생김");
-  ok(!(await ev(`!!document.querySelector('[data-act="opstalk"], .ops-talk, #wt')`)), "방 없는 일에 접이식 대화가 생김");
+  ok(!(await ev(`!!document.querySelector('.tt, #wt')`)), "방 없는 일에 접이식 대화가 생김");
   /* ✎ 수정 지시 초안 — 쓰던 글은 화면을 다시 그려도 남는다(이번 정리로 지우지 않음) */
   const fx = `document.querySelector('${card("r-none")} [data-act="opsfix"]')`;
   if (await ev(`!!${fx}`)) await ev(`${fx}.click(), 1`);
@@ -223,6 +221,42 @@ await test(6, "폰 390 · 320 · PC 1280 — 넘침 없음 · 톡방 단추 44px
     if (process.env.SHOTS) await snap("ops-room-" + w);
     noErrors(w + " 화면");
   }
+});
+
+/* ---------- 2026-12-28 태스크 세부 안 대화(home-talk.js) ---------- */
+const reqN = async () => (await ev(opsReqs)).length;
+const typeIn = t => ev(`(() => { const a = document.getElementById("wt-in"); a.focus(); a.value = ${JSON.stringify(t)}; a.dispatchEvent(new Event("input", { bubbles: true })); return 1; })()`);
+await test(8, "태스크를 열면 그 안에 대화 · 앞말 그대로 · 열기만으론 안 보냄 · 다시 그려도 쓰던 글 그대로 · 보내면 같은 방에 저장", async () => {
+  await home("#work/tasks"); await waitFor(`document.querySelector('.tk-h[data-k="${N}"]')`, 8000, "줄");
+  await ev(`document.querySelector('.tk-h[data-k="${N}"]').click(), 1`);
+  await waitFor(`document.querySelector('.tk.open .tt.on #wt') && /방에서 먼저 받은 꾸민 답/.test(document.getElementById("wt-msgs").textContent)`, 8000, "태스크 안 대화");
+  ok(await ev(`WT.cur() === "pw.talk/k3" && !location.hash.includes("/pw/") && document.getElementById("sheet").hidden`), "그 자리 · 같은 방이 아님");
+  ok(/꾸민 기준 하나/.test(await ev(`document.querySelector("#wt-side").textContent`)), "진행 칸에 완료 기준 없음");
+  const before = await ev(`JSON.stringify(${docOf("pw.talk/k3")})`); ok((await reqN()) === 0, "열기만 했는데 보냄");
+  await typeIn("쓰던 꾸민 말"); await ev(`(document.activeElement.blur(), document.querySelector('.tk.open [data-act="tkinfo"]').click(), 1)`); await sleep(400);
+  ok(await ev(`document.querySelector('.tk.open .tt.on #wt-in').value === "쓰던 꾸민 말"`), "다시 그리니 쓰던 글이 사라짐");
+  const h = '.tk.open .tt-h'; await ev(`document.querySelector('${h}').click(), 1`); ok(await ev(`!document.getElementById("wt")`), "접히지 않음");
+  await ev(`document.querySelector('${h}').click(), 1`); ok(await ev(`document.getElementById("wt-in").value === "쓰던 꾸민 말"`), "접었다 펴니 사라짐"); ok(await ev(`JSON.stringify(${docOf("pw.talk/k3")})`) === before, "보내기 전에 문서가 바뀜");
+  await ev(`document.getElementById("wt-go").click(), 1`); await waitFor(`${opsReqs}.length === 1`, 8000, "요청 하나");
+  const q = JSON.stringify((await ev(opsReqs))[0].input); ok(/꾸민 막힘 이유/.test(q) && /홈에서 물은 꾸민 말/.test(q) && /```approve/.test(q) && !/섞이면 안 되는/.test(q), "보낸 맥락");
+  const d = await ev(docOf("pw.talk/k3")); ok(/방에서 먼저 한 꾸민 말/.test(d.turns[0].content) && d.turns.some(x => x.content === "쓰던 꾸민 말"), "앞말 뒤에 이어 저장 안 됨");
+  ok(await ev(`Object.keys(JSON.parse(localStorage.getItem("__fakedb"))).filter(k => /^ops\\.cmd\\//.test(k)).length === 0`), "대화만으로 업무가 확정 · 전송됨");
+  noErrors("태스크 안 대화");
+});
+await test(9, "광고 실습 과와 이어진 일 — 태스크 안 대화가 그 과 대화 · 앱 화면은 광고 실습 그 과(새 탭)", async () => {
+  await home("#work/tasks"); await waitFor(`document.querySelector('.tk-h[data-k="${AD}"]')`, 8000, "줄"); await ev(`document.querySelector('.tk-h[data-k="${AD}"]').click(), 1`);
+  await waitFor(`document.querySelector('.tk.open .tt.on #wt') && WT.cur() === "ad.talk/C1" && /광고 실습에서 받은 꾸민 답/.test(document.getElementById("wt-msgs").textContent)`, 8000, "광고 실습 대화");
+  const a = await ev(`(() => { const e = document.querySelector('.tk.open .tk-chat a'); return e.getAttribute("href") + "|" + e.target + "|" + e.textContent; })()`); ok(/\/ad\/#book\/C1\|_blank\|.*새 탭에서 열기/.test(a), "앱 화면 링크: " + a);
+  noErrors("광고 태스크");
+});
+await test(10, "폰 390 · 320 — 태스크 안 대화 넘침 없음 · 대화 | 진행 탭 · 44px · 한 번에 한 곳", async () => {
+  for (const w of [390, 320]) {
+    await home("#work/tasks", w); await waitFor(`document.querySelector('.tk-h[data-k="${N}"]')`, 8000, "줄"); await ev(`(() => { const b = document.querySelector('[data-act="tkfoldall"][data-v="open"]'); if (b) b.click(); return 1; })()`); await sleep(300); await ev(`document.querySelector('.tk-h[data-k="${N}"]').click(), 1`); await waitFor(`document.querySelector('.tk.open .tt.on #wt')`, 8000, "대화"); await ev(`document.getElementById("wt-go").scrollIntoView({ block: "center" }), 1`); await sleep(400);
+    const m = await ev(`(() => { const r = document.getElementById("wt-go").getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, h: r.height, right: r.right, W: innerWidth, tabs: document.querySelector("#wt .wt-tabs").getClientRects().length }; })()`); ok(m.over <= 1 && m.h >= 44 && m.right <= m.W && m.tabs, w + ": " + JSON.stringify(m));
+    await ev(`document.querySelector('.tk-h[data-k="${AD}"]').click(), 1`); await waitFor(`WT.cur() === "ad.talk/C1"`, 5000, "새로 연 일로 옮김"); ok(await ev(`document.querySelectorAll("#wt").length === 1 && document.querySelectorAll(".tt.on").length === 1`), "칸이 둘");
+    if (process.env.SHOTS) await snap("task-talk-" + w);
+  }
+  noErrors("폰");
 });
 
 await test(7, "🙋 직접 · 긴 설명 — 주황 타원 없이 글 그대로 · 좁은 폰 줄바꿈", async () => {

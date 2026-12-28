@@ -23,6 +23,8 @@
 /*@include home-pwdock.css*/
 /*@include home-first.css*/
 /*@include work.css*/
+/*@include explain-rich.css*/
+/*@include practice-talk.css*/
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
 :root {
   --bg: #eef0ec;
@@ -618,6 +620,11 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
 /*@include pose-vid.js*/
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
+/*@include work-talk.js*/
+/*@include task-talk-rules.js*/
+/*@include explain-rich.js*/
+/*@include practice-talk.js*/
+/*@include home-practice.js*/
 </script>
 <script>
 (function () {
@@ -1484,6 +1491,13 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   /*@include home-map.js*/
   /*@include home-first-view.js*/
   /*@include home-day.js*/
+  /*@include home-say.js*/
+  /*@include home-from.js*/
+  /*@include home-chan.js*/
+  /*@include home-decide.js*/
+  /*@include home-tabs.js*/
+/*@include home-talk.js*/
+  /*@include home-practice-view.js*/
   /*@include home-myapps.js*/
   /*@include home-vocab.js*/
   /*@include home-pwdock.js*/
@@ -2563,7 +2577,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   }
   function morningCard(canCmd, today) {
     var lv = liveOf();
-    if (lv && (lv.plan || []).length) return planCard() + (S.morning && S.morning.date === TODAY && S.morning.status !== "올림" ? '<section class="card fcard">' + foldHtml("moProp", "아침 제안 · Brainy와 주고받은 것", morningProposal(canCmd), { flat: true }) + "</section>" : "");
+    if (lv && (lv.plan || []).length) return planCard() + (S.morning && S.morning.date === TODAY ? '<section class="card fcard">' + foldHtml("moProp", "✍ 하고 싶은 말 적기 · 아침 제안 · 주고받은 것", morningProposal(canCmd), { flat: true, open: moSayN() > 0 }) + "</section>" : "");
     return morningProposal(canCmd, today);
   }
   /* 계획 줄 표 — 시간이 있는 줄만 시간 칸(44px), 하나도 없으면 시간 칸을 그리지 않는다 */
@@ -2605,6 +2619,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (today) return moToday(canCmd, mo, up, moPend);
     var fold = up && !moPend;
     var h = '<section class="card brief"><div class="progress-row"><h2>☀️ ' + (fold ? "오늘 계획" : "오늘 아침 제안") + '</h2><span class="pill' + (up ? " good" : " accent") + '">' + esc(up ? "올림 ✓" : (!mo.status || mo.status === "대기") ? "내 답 기다림" : mo.status) + "</span></div>";
+    h += sayHint("mo-input", "줄마다 고르고 하고 싶은 말도 적을 수 있어요");
     if (fold) { var fr = mo.final || mo.rows || []; if (fr.length) h += moPkList(fr); }   /* 줄마다 골라 오늘 진행에 담기 — home-day.js moPk* (2026-12-20) */
     var b = "";
     if (mo.coach) b += '<p class="line">' + esc(mo.coach) + "</p>";
@@ -2613,16 +2628,21 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (mo.skipped && mo.skipped.length) b += foldHtml("moskip", "오늘 안 들어간 것 " + mo.skipped.length, moPkSkip(mo.skipped));
     if (!fold) b += moPkFoot();   /* 고른 줄 담기 막대 — 「응 — 이대로 진행」(전체 승인)과 따로 */
     b += threadHtml(cmdsWhere(function (t) { return /^아침 계획/.test(t) || t.indexOf(MO_FOLLOW) === 0; }), function (t) { return t.replace(MO_FOLLOW, "").replace(/^아침 계획 고침:\s*/, "").replace(/^아침 계획 응$/, "응 — 이대로 진행"); }, "mo");
-    b += '<textarea id="mo-input" class="grow" data-mo="1" rows="2" placeholder="' + (up ? "✍ Brainy에게 이어서 쓰기 — 예: 운동도 넣어줘, 브랜드 정의는 내일로" : "✍ Brainy에게 바로 쓰기 — 예: EP3는 오후 2시로 옮기고, 운동은 푸시로") + '">' + esc(S.moDraft || "") + "</textarea>";
-    if (up) b += '<div class="row end"><button class="btn primary" data-act="mofollow"' + (canCmd && !S.moBusy ? "" : " disabled") + ">" + (S.moBusy ? "보내는 중…" : "로그") + '</button><button class="btn" data-act="ictalk" data-k="mo" data-src="mo-input">Brainy와 진행</button></div>' + icHtml("mo");
-    else b += '<div class="row end"><button class="btn" data-act="mosend"' + (canCmd && !S.moBusy ? "" : " disabled") + '>로그 (쓴 대로 고쳐 올리기)</button><button class="btn" data-act="ictalk" data-k="mo" data-src="mo-input">Brainy와 진행</button><button class="btn primary" data-act="moyes"' + (canCmd && !S.moBusy ? "" : " disabled") + ">" + (S.moBusy ? "보내는 중…" : "제안 전체 승인 · 응 — 이대로 진행" + (mo.calN ? " (데일리 노트 · 캘린더 " + mo.calN + ")" : " (데일리 노트에)")) + "</button></div>";
-    if (!up) b += icHtml("mo");
+    /* 전체에 적기 + 보내기 — 올린 뒤에도 접지 않고 늘 보인다. 줄마다 적은 말은 어느 단추로 보내도 함께 간다(moSayText) */
+    var dis = canCmd && !S.moBusy ? "" : " disabled", lab = function (a) { return S.moBusy ? "보내는 중…" : esc(moSayLab(a)); };
+    var w = '<div class="say-all"><label for="mo-input"><b>✍ ' + (up ? "계획" : "제안") + ' 전체에 하고 싶은 말</b></label><textarea id="mo-input" class="grow" data-mo="1" rows="2" placeholder="' + (up ? "예: 운동도 넣어줘, 브랜드 정의는 내일로" : "예: 오늘은 세 개만 하자. 영업 전화는 오후로") + '">' + esc(S.moDraft || "") + "</textarea>" +
+      '<p class="small muted">' + (up ? "보내면 맥의 Brainy가 오늘 계획을 그 말대로 고쳐요." : "줄마다 적은 말도 함께 가요. 보내면 맥의 Brainy가 그 말대로 제안을 고쳐 오늘 계획에 올려요.") + ' 답은 이 카드에 떠요.</p><div class="row end">';
+    if (up) w += '<button class="btn primary" data-act="mofollow"' + dis + ">" + lab("mofollow") + '</button><button class="btn" data-act="ictalk" data-k="mo" data-src="mo-input">Brainy와 진행</button>';
+    else w += '<button class="btn" data-act="mosend"' + dis + ">" + lab("mosend") + '</button><button class="btn" data-act="ictalk" data-k="mo" data-src="mo-input">Brainy와 진행</button><button class="btn primary" data-act="moyes"' + dis + ">" + lab("moyes") + "</button>";
+    w += "</div>" + icHtml("mo") + "</div>";
+    if (!fold) b += w;
     if (S.moMsg && S.moMsg.err) b += '<p class="small" style="color:var(--warn)">' + esc(S.moMsg.t) + "</p>";
-    return h + (fold ? foldHtml("moFull", "제안 · Brainy와 주고받은 것 · 이어서 쓰기", b, { flat: true }) + moPkFoot() : b) + "</section>";
+    return h + (fold ? moPkFoot() + w + foldHtml("moFull", "처음 제안 · Brainy와 주고받은 것", b, { flat: true }) : b) + "</section>";
   }
   function moSend(text) {
+    var L0 = moSayList(), a0 = S.moDraft;
     S.moBusy = true; S.moMsg = null; render();
-    sendCommand(text).then(function () { S.moBusy = false; S.moDraft = ""; S.moMsg = { t: "보냄 — 맥의 Brainy가 데일리 노트에 올리면 '올림 ✓'으로 바뀌어요" }; render(); }, function (e) { S.moBusy = false; S.moMsg = { t: e.message, err: true }; render(); });
+    sendCommand(text).then(function () { S.moBusy = false; moSayClear(L0, a0); S.moMsg = { t: "보냄 — 맥의 Brainy가 데일리 노트에 올리면 '올림 ✓'으로 바뀌어요" }; render(); }, function (e) { S.moBusy = false; S.moMsg = { t: e.message, err: true }; render(); });
   }
 
   /* ---------- 점검 결과 (예약이 올림) + Brainy에게 쓰기 ---------- */
@@ -2631,26 +2651,29 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   function ansPicked(scope) { var st = ansState(scope); return Object.keys(st.sel).filter(function (k) { return st.sel[k].v || String(st.sel[k].note || "").trim(); }); }
   function ansCanSend(scope) { var st = ansState(scope); return (ansPicked(scope).length || String(st.all || "").trim()) && !S.ansBusy[scope] && S.mcp && cmdTriggerId(); }
   function ansBox(scope, items, allPh) {
-    var st = ansState(scope), h = "";
+    var st = ansState(scope), h = (items || []).length > 1 ? sayHint("ansall-" + scope, "줄마다 고르고 하고 싶은 말도 적을 수 있어요") : "";
     (items || []).forEach(function (it) {
       var sel = st.sel[it.n] || {}, v = sel.v || "";
       h += '<div class="task"><div class="t"><b>' + esc(it.n) + ". " + esc(stepSplit(it.text).t) + "</b>" + (stepSplit(it.text).d ? '<span class="sd">' + esc(clip(stepSplit(it.text).d, 160)) + "</span>" : "") + "</div>" +
         '<div class="chips" style="flex-wrap:wrap">' + [["응", "그대로 해줘"], ["나중에", "나중에"], ["빼", "빼"]].map(function (o) { return '<button class="chip" data-act="anspick" data-scope="' + esc(scope) + '" data-n="' + esc(it.n) + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>" +
-        '<textarea class="grow" data-ans="' + esc(scope) + '" data-ansn="' + esc(it.n) + '" rows="2" placeholder="✍ Brainy에게 바로 쓰기 — 이 항목을 어떻게 할지">' + esc(sel.note || "") + "</textarea></div>";
+        '<textarea class="grow" data-ans="' + esc(scope) + '" data-ansn="' + esc(it.n) + '" rows="2" aria-label="' + esc(it.n) + '번에 하고 싶은 말" placeholder="✍ 이 줄에 하고 싶은 말">' + esc(sel.note || "") + "</textarea></div>";
     });
-    h += '<textarea id="ansall-' + esc(scope) + '" class="grow" data-ans="' + esc(scope) + '" data-ansn="__all" rows="2" placeholder="' + esc(allPh || "✍ 이 점검 전체에 Brainy에게 쓰기 — 예: 오늘은 캡처 정리부터 해줘") + '">' + esc(st.all || "") + "</textarea>";
-    var n = ansPicked(scope).length;
-    h += '<div class="row end"><button class="btn primary" data-act="anssend" data-scope="' + esc(scope) + '"' + (ansCanSend(scope) ? "" : " disabled") + ">" + (S.ansBusy[scope] ? "보내는 중…" : "로그" + (n ? " (" + n + ")" : "")) + '</button><button class="btn" data-act="ictalk" data-k="ans:' + esc(scope) + '" data-src="ansall-' + esc(scope) + '">Brainy와 진행</button></div>';
+    h += '<div class="say-all"><label for="ansall-' + esc(scope) + '"><b>✍ 전체에 하고 싶은 말</b></label><textarea id="ansall-' + esc(scope) + '" class="grow" data-ans="' + esc(scope) + '" data-ansn="__all" rows="2" placeholder="' + esc(allPh || "예: 오늘은 캡처 정리부터 해줘") + '">' + esc(st.all || "") + "</textarea>";
+    h += '<div class="row end"><button class="btn primary" data-act="anssend" data-scope="' + esc(scope) + '"' + (ansCanSend(scope) ? "" : " disabled") + ">" + (S.ansBusy[scope] ? "보내는 중…" : esc(ansLab(scope))) + '</button><button class="btn" data-act="ictalk" data-k="ans:' + esc(scope) + '" data-src="ansall-' + esc(scope) + '">Brainy와 진행</button></div></div>';
     h += icHtml("ans:" + scope);
     if (S.ansMsg[scope] && S.ansMsg[scope].err) h += '<p class="small" style="color:var(--warn)">' + esc(S.ansMsg[scope].t) + "</p>";
     return h;
   }
-  function ansSend(scope, header, items) {
+  function ansSayText(scope, items) {   /* 고른 것 · 줄마다 적은 말 · 전체 — 보내기와 「Brainy와 진행」이 같은 글 */
     var st = ansState(scope), lines = [];
+    if (!items) { var r0 = (S.reports || []).filter(function (x) { return "rp:" + x.id === scope; })[0]; items = r0 ? r0.items : []; }
     (items || []).forEach(function (it) { var x = st.sel[it.n]; if (!x) return; var note = String(x.note || "").trim(); if (!x.v && !note) return; lines.push(it.n + " " + (x.v || "지시") + " — 「" + clip(it.text, 70) + "」" + (note ? " — 추가: " + note : "")); });
     var all = String(st.all || "").trim();
-    if (!lines.length && !all) return;
-    var tx = header + (lines.length ? "\n" + lines.join("\n") : "") + (all ? "\n전체: " + all : "");
+    return lines.concat(all ? [lines.length ? "전체: " + all : all] : []).join("\n");
+  }
+  function ansSend(scope, header, items) {
+    var body = ansSayText(scope, items || []); if (!body) return;
+    var tx = header + "\n" + (ansPicked(scope).length ? "" : "전체: ") + body;
     S.ansBusy[scope] = true; render();
     sendCommand(tx).then(function (m) { S.ansBusy[scope] = false; S.ans[scope] = { sel: {}, all: "" }; S.ansMsg[scope] = { t: m }; render(); }, function (e) { S.ansBusy[scope] = false; S.ansMsg[scope] = { t: e.message, err: true }; render(); });
   }
@@ -2825,20 +2848,18 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     S.cmdText = m ? "🗳 " + (m[1] ? m[1] + ", " : "") + tok : (cur ? cur + "\n" : "") + "🗳 " + tok;
     render(); var el = document.getElementById("cmd-input"); if (el) el.focus();
   }
-  function lgCompose() {
-    var items = (S.ledger && S.ledger.items) || [], lines = [];
-    items.forEach(function (it) { var x = S.lgSel[it.n]; if (!x) return; var note = String(x.note || "").trim(); if (!x.v && !note) return; lines.push(it.n + " " + (x.v || "지시") + " — 「" + clip(it.text, 60) + "」" + (note ? " — 추가: " + note : "")); });
+  function lgCompose(list) {
     var all = String(S.lgAll || "").trim();
-    if (!lines.length && !all) return "";
-    return "🗳 결산 대기 답\n" + lines.join("\n") + (all ? (lines.length ? "\n" : "") + "전체: " + all : "");
+    return "🗳 결산 대기 답\n" + list.map(function (it) { var q = String(S.lgQ[it.n] || "").trim(), v = (S.lgSel[it.n] || {}).v; return it.n + " " + (v && (v !== "고쳐서" || q) ? v : "지시") + " — 「" + clip(it.text, 60) + "」" + (q ? " — 추가: " + q : ""); }).join("\n") + (all ? "\n전체: " + all : "");
   }
-  function lgSend() {
-    var tx = lgCompose(); if (!tx) return;
-    S.lgBusy = true; render();
-    var sentN = Object.keys(S.lgSel).filter(function (k) { var x = S.lgSel[k]; return x && (x.v || String(x.note || "").trim()); });
+  function lgSend() {   /* 적은 말 한 번에 — 줄마다 보낸 표시 · 처리 결과가 그 줄에 뜨게 명령 번호도 남긴다(ledgerAnswer 와 같게) */
+    var list = lgPlan().list; if (!list.length || S.lgBusy) return;
+    var tx = lgCompose(list); S.lgBusy = true; S.lgMsg = ""; render();
     sendCommand(tx).then(function (m) {
-      if (sentN.length && S.ledger) { var sn = Object.assign({}, S.ledger.sent || {}), at = new Date().toISOString(); sentN.forEach(function (k) { sn[k] = at; }); S.ledger.sent = sn; S.db.doc("ledger/main").update({ sent: sn }).catch(function () {}); }
-      S.lgBusy = false; S.lgSel = {}; S.lgAll = ""; S.lgMsg = m; S.lgErr = false; render(); }, function (e) { S.lgBusy = false; S.lgMsg = e.message; S.lgErr = true; render(); });
+      var sn = Object.assign({}, S.ledger.sent || {}), cm = Object.assign({}, S.ledger.cmds || {}), at = new Date().toISOString();
+      list.forEach(function (it) { sn[it.n] = at; cm[it.n] = S.lastCmdId; S.lgCmdLocal[String(it.n)] = S.lastCmdId; delete S.lgQ[it.n]; delete S.lgSel[it.n]; });
+      S.ledger.sent = sn; S.ledger.cmds = cm; S.db.doc("ledger/main").update({ sent: sn, cmds: cm }).catch(function () {});
+      S.lgBusy = false; S.lgAll = ""; S.lgMsg = m; S.lgErr = false; render(); }, function (e) { S.lgBusy = false; S.lgMsg = e.message; S.lgErr = true; render(); });
   }
   /* ---------- ⚡ 중간 결산: 앱에 쓴 것을 지금 볼트로 최신화 (2026-11-08 동욱) ---------- */
   var MID_CLOSE = "중간 결산";
@@ -2988,7 +3009,9 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     else if (!live.length) h += '<p class="muted small">고를 게 없어요. 결산이 새 후보를 찾으면 여기 떠요.</p>';
     else {
       h += '<p class="small muted">항목마다 바로 골라요 — 누르면 그 항목만 바로 맥의 Brainy에게 가고, Brainy의 답과 처리 결과가 그 칸에 떠요. 궁금하면 칸에 바로 물어보세요.</p>';
+      if (live.length > 1) h += sayHint("lg-all", "줄마다 적거나 전체에 한 번에 적을 수 있어요");
       h += live.map(ledgerItemHtml).join("");
+      if (ledgerOpen().length > 1 || S.lgMsg) h += lgAllBox();
     }
     if (lg && lg.closed && lg.closed.length) h += '<details class="fold"><summary>최근 닫은 것 ' + lg.closed.length + '</summary><div class="md"><ul>' + lg.closed.map(function (x) { return "<li>" + esc(x.n) + ". " + esc(x.text) + " " + esc(x.mark || "") + "</li>"; }).join("") + "</ul></div></details>";
     h += "</section>";
@@ -3195,6 +3218,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       "1. 아래 데이터" + (S.toolsOK ? "와 도구" : "") + "로 동욱의 모든 것(오늘 기록·약속·프로젝트·태스크·카드·건강·위키·메모)에 대해 답한다." + (S.toolsOK ? " 데이터에 없는 세부(프로젝트 허브·태스크 노트·카드·위키·다른 날 기록·메모)는 볼트 파일을 직접 읽어 확인한다." : "") + " 데이터에 없는 건 모른다고 말하고 지어내지 않는다.",
       S.chat.ops ? "2. 지금은 업무 하나를 같이 보는 대화다. 앱 · 볼트에 쓰지 않고(도구 없음), 맥에 명령을 보내지 않는다. 기록 · 체크 · 볼트 반영을 부탁받으면 그건 이 업무 대화 밖(홈 Brainy 대화 · 그 앱)에서 하라고 한 줄로 알린다." :
       S.toolsOK ? "2. 동욱이 기록·체크·메모를 부탁하거나 '했어/먹었어/샀어/썼어'처럼 사실을 알려 주면 도구(check_item, write_today, add_meal, add_spend, add_note)로 앱에 바로 적고, 무엇을 했는지 한 줄로 알린다. 부탁이나 사실 없이 추측으로 쓰지 않는다. 금액·양이 애매하면 적기 전에 한 번만 묻는다." : "2. 이 화면에서는 앱에 직접 적을 수 없다. 적어야 할 게 있으면 어느 칸에 적으면 되는지 알려 준다.",
+      dcIsSc(S.chat.ops) ? "3. 고칠 말은 짧게 묶어 주기만 한다. 고쳤다 · 확정했다고 말하지 않는다." :
       S.chat.ops ? "3. 동욱이 무언가를 정하면 정한 내용을 짧게 「정한 것:」 한두 줄로 묶어 준다. 그 결정을 업무에 넘기는 것은 동욱이 대화창 아래 「업무로 넘기기」를 눌러야만 일어난다 — 넘겼다 · 반영했다 · 확정했다고 말하지 않는다." :
       S.toolsOK ? "3. 동욱이 분명히 시키면 볼트에 바로 반영한다. 태스크 고치기(기한·상태·완료 기준)·노트에 넣기처럼 금방 끝나는 건 네가 직접 고치고 어디를 고쳤는지 한 줄로 알린다. 결산·🗳 결산 대기 답·아침 계획 응·/log처럼 오래 걸리거나 캘린더가 필요한 일은 run_command로 맥의 Brainy에게 보낸다(몇 분 뒤 기록 탭 '명령'에 결과). 🗳 결산 대기 목록은 데이터의 '결산 대기'에 있다." : "3. 옵시디언 볼트·Todoist·캘린더에는 여기서 직접 쓰지 않는다. 기록 탭의 '명령' 칸으로 보내면 된다고 안내한다.",
       S.toolsOK && !S.chat.ops ? BRAINY_PARTS.NOTE_RULE.replace(/^- /, "3-1. ") : "",
@@ -3269,6 +3293,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   }
   function chatCtxText() {
     var c = S.chat, ox = c.ops ? opsChatItem(c) : null;
+    if (c.ops && dcIsSc(c.ops)) return "대본: " + dcScOf(c.ops).title + " — 묻기만 해요. 고치기 · 확정은 「내가 정할 것」에서";
     if (c.ops) return "업무: " + (ox ? noT(opsTitle(ox)) + " · " + OPS.STATES[ox.state].label : "판에 없는 업무") + " — 막힌 이유 · 안건 · 다음 걸음을 같이 봐요 · 정한 답은 아래 「업무로 넘기기」로";
     if (c.task) return "이 일: " + noT(c.task) + (c.project ? " · 「" + c.project + "」" : "") + " — 프로젝트 목표 · 남은 기준 · 바로 할 일을 같이 봐요";
     return c.project ? "보고 있는 프로젝트: " + c.project + " · 볼트 전체도 함께 봐요" : "내 볼트 전체를 보고 답하고, 부탁하면 앱에 적고 체크해요";
@@ -3303,15 +3328,16 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       if (S.chat.busy) chatBusyNote(); else chatSwap({ turns: [], busy: false, ctl: null, project: project });
     }
     if (!S.chat.turns.length && !S.chat.task && !S.chat.ops && !q && !(chatInput.value || "").trim() && !S.chatPics.length) { var rec = (S.threads || []).filter(function (x) { return (x.project || null) === (S.chat.project || null) && !x.task && !x.ops && (x.turns || []).length; })[0]; if (rec) resumeChat(rec); }   /* 업무 대화(x.ops)는 일반 대화로 이어 열지 않는다 · 새 대화에 쓰던 글이 있으면 그대로 */   // 가장 최근 대화를 이어 연다 — 다른 곳(브라우저 · 앱 창 · 폰)에서 쓴 것도 (2026-12-09 앱 규칙 「만들 때」 22 · 예전엔 6시간 안 것만)
-    sheet.hidden = false; document.documentElement.classList.add("chat-dock"); fitSheet();
+    sheet.hidden = false; if (!S.ttSheet) document.documentElement.classList.add("chat-dock"); fitSheet();
     document.getElementById("chat-ctx").textContent = chatCtxText();
     renderChat();
     if (q) chatQuick(q); else setTimeout(function () { try { chatInput.focus(); } catch (e) {} }, 50);
   }
-  function closeChat() { sheet.hidden = true; document.documentElement.classList.remove("chat-dock"); sheet.style.height = ""; sheet.style.removeProperty("--kb"); sheet.classList.remove("kb"); render(); }
+  function closeChat() { sheet.hidden = true; S.ttSheet = ""; document.documentElement.classList.remove("chat-dock"); sheet.style.height = ""; sheet.style.removeProperty("--kb"); sheet.classList.remove("kb"); render(); }
   /* 아이폰 키보드: 키보드가 올라오면 대화창을 키보드 바로 위로 올리고 보이는 높이에 맞춘다 (그 밖엔 CSS 크기 그대로) */
   function fitSheet() {
     if (sheet.hidden) return;
+    if (S.ttSheet) { sheet.style.removeProperty("--kb"); sheet.style.height = ""; sheet.classList.remove("kb"); return; }   /* 카드 안에 있으면 화면과 같이 움직인다 */
     var vv = window.visualViewport, box = document.getElementById("msgs"), atEnd = box && box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     var kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0, phone = window.matchMedia("(max-width: 640px)").matches;
     sheet.classList.toggle("kb", phone && kb > 80);
@@ -3597,11 +3623,13 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var hfOn = S.tab === "today" && tdCur() === "today" && tdPane() === "first";   /* 첫 화면은 앱 모음도 「나머지」 안에 */
     var foot = pwOn ? "" : (hfOn ? "" : appsHtml()) + '<p class="foot">' + (S.main ? "옵시디언 " + md(S.main.date) + " " + S.main.generatedAt.slice(11, 16) + " 기준 · 쓴 건 몇 초 안에 볼트로 들어가요" : "Brainy 홈") + ' · <button class="more" data-brainy="out" style="display:inline">로그아웃</button></p>';
     var olRow = olRowSave(app);   /* 프로젝트 칸 줄의 옆 자리 — 다시 그려도 그대로(home-map.js) */
+    ttSheetHold();   /* 카드 안에 띄운 대화창은 잠깐 빼 두었다가 아래 ttMount 가 다시 놓는다(home-talk.js) */
     app.innerHTML = '<div class="anav-line" data-anav></div>' + v + foot + mealView();   /* 공통 뒤로 · 앞으로 · 홈 — 화면 맨 위 줄(오른쪽 위 알약과 안 겹치게 흐름 안에) */
     if (keepFolds) foldKeys(app).forEach(function (f) { if (keepFolds[f.key]) f.el.open = true; });
     if (window.ANAV) window.ANAV.mount();
     document.body.setAttribute("data-tab", S.tab); document.body.setAttribute("data-sub", hfOn ? "first" : "");
     pwDockSync();
+    ttMount();   /* 💬 태스크 세부 안 대화 칸을 자리로 (home-talk.js) */
     dayHashJump();
     tdHashJump();
     document.body.setAttribute("data-tdv", S.tab === "today" ? tdCur() : "");   /* 오늘 실행 보기만 컴퓨터에서 넓게 (home-day.css) */
@@ -3617,6 +3645,8 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var sc = secCur(); secTabs(sc); secRemember(sc);   /* 아래 탭 여섯 칸 표시 · 칸마다 마지막에 본 윗줄 칸(home-today.js · home-nav.js) */
     keepState();
     WPV.relayout();   /* 🎬 작은 창 — 다시 그린 화면의 세기 단추를 가리면 다른 구석으로(home-wopose.js) */
+    saySave();   /* 쓰던 말 · 고른 답 — 이 기기에 */
+    dcAfter();
     lastRenderSig = renderSig();   /* 위 replaceState 로 주소가 바뀐 뒤의 값 */
     if (S.flowJump && S.tab === "wiki") { var fl = document.getElementById("flow"); if (fl) { S.flowJump = false; fl.scrollIntoView({ block: "start" }); } }
     if (S.tab === "wiki") vqScrollCenter();
@@ -3655,6 +3685,9 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (cfAct(act, t, ev)) return;
     if (abilAct(act, t, ev)) return;   /* 🧩 스킬·에이전트 (home-abil-view.js) — 관리 기록만 · 실행 없음 */
     if (hfAct(act, t, ev)) return;
+    if (hprAct(act, t)) return;   /* 🎓 실습에서 지금 할 단계 (home-practice-view.js) */
+    if (ttAct(act, t)) return;   /* 💬 태스크 세부 안 대화 (home-talk.js) */
+    if (dcAct(act, t)) return;
     if (opsAct(act, t, ev)) return;
     if (blgAct(act)) return;
     if (dayAct(act, t)) return;
@@ -3745,7 +3778,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (act === "rpcx") { var rr = t.getAttribute("data-r") || ""; S.rpCx[rr] = { p: t.getAttribute("data-p") || "", m: t.getAttribute("data-m") || "" }; render(); return; }   /* 결산 주요 일 — 프로젝트 · 미션 고르기(보기만) */
     if (act === "anspick") { var asc = t.getAttribute("data-scope"), an = t.getAttribute("data-n"), av = t.getAttribute("data-v"), ast = ansState(asc); var c3 = ast.sel[an] || {}; ast.sel[an] = c3.v === av ? { note: c3.note } : { v: av, note: c3.note || "" }; delete S.ansMsg[asc]; render(); return; }
     if (act === "anssend") { var sc = t.getAttribute("data-scope"); var rid = sc.replace(/^rp:/, ""); var rr = (S.reports || []).filter(function (x) { return x.id === rid; })[0]; if (rr) ansSend(sc, "📋 점검 답 — " + (rr.title || rr.kind) + " (" + (rr.date || "") + ", reports/" + rr.id + ")", rr.items || []); return; }
-    if (act === "mosend") { var mt = String(S.moDraft || "").trim(); if (!mt) { var me = document.querySelector('textarea[data-mo]'); if (me) me.focus(); return; } moSend("아침 계획 고침: " + mt); return; }
+    if (act === "mosend") { var mt = moSayText(); if (!mt) { var me = document.querySelector('textarea[data-mo]'); if (me) me.focus(); return; } moSend("아침 계획 고침: " + mt); return; }
     if (act === "nrsend") { memoReply(t.getAttribute("data-id")); return; }
     if (act === "nrpush") { var nn = S.notes.filter(function (x) { return x.id === t.getAttribute("data-id"); })[0]; if (nn) memoSend(nn.id, nn.raw); return; }
     if (act === "igopen") { var io = t.getAttribute("data-id"); S.igOpen[io] = !S.igOpen[io]; render(); return; }
@@ -3759,13 +3792,14 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (act === "thtoggle") { var tk = t.getAttribute("data-k"); S.thOpen[tk] = !S.thOpen[tk]; if (tk === "past" || tk.indexOf("thr:") === 0) renderChat(true); else render(); return; }
     if (act === "bubx") { var bxk = t.getAttribute("data-k"); S.exp[bxk] = !S.exp[bxk]; if (!sheet.hidden) renderChat(true); else render(); return; }
     if (act === "chatresume") { var rid0 = t.getAttribute("data-id"), th0 = (S.threads || []).filter(function (x) { return x.id === rid0; })[0]; if (th0 && !S.chat.busy) { resumeChat(th0); renderChat(); } return; }
-    if (act === "mofollow") { var mf = String(S.moDraft || "").trim(); if (!mf) { var mfe = document.querySelector('textarea[data-mo]'); if (mfe) mfe.focus(); return; } moSend(MO_FOLLOW + mf); return; }
+    if (act === "mofollow") { var mf = moSayText(); if (!mf) { var mfe = document.querySelector('textarea[data-mo]'); if (mfe) mfe.focus(); return; } moSend(MO_FOLLOW + mf); return; }
     if (act === "cmdretry") { retryCmd(t.getAttribute("data-id")); return; }
     if (act === "plantoggle") { planToggle(t.getAttribute("data-i")); return; }
-    if (act === "moyes") { var mt2 = String(S.moDraft || "").trim(); moSend(mt2 ? "아침 계획 고침: " + mt2 : "아침 계획 응"); return; }
+    if (act === "moyes") { var mt2 = moSayText(); moSend(mt2 ? "아침 계획 고침: " + mt2 : "아침 계획 응"); return; }
     if (act === "lgclear") { S.lgSel = {}; S.lgAll = ""; render(); return; }
     if (act === "lgsend") { lgSend(); return; }
-    if (act === "ictalk") { var ik = t.getAttribute("data-k"), isrc = document.getElementById(t.getAttribute("data-src")), itx = isrc ? isrc.value : ""; if (!String(itx).trim()) { if (isrc) isrc.focus(); return; } if (ik.indexOf("q:") === 0) { var iq = ik.slice(2); saveDay(function (b) { b.answers[iq] = String(itx).trim(); }); S.drafts[iq] = String(itx).trim(); } icTalk(ik, itx); return; }
+    if (act === "saygo") { sayGo(t.getAttribute("data-to")); return; }
+    if (act === "ictalk") { var ik = t.getAttribute("data-k"), isrc = document.getElementById(t.getAttribute("data-src")), itx = isrc ? isrc.value : ""; if (ik === "mo") itx = moSayText(); else if (ik.indexOf("ans:") === 0) itx = ansSayText(ik.slice(4)); if (!String(itx).trim()) { if (isrc) isrc.focus(); return; } if (ik.indexOf("q:") === 0) { var iq = ik.slice(2); saveDay(function (b) { b.answers[iq] = String(itx).trim(); }); S.drafts[iq] = String(itx).trim(); } icTalk(ik, itx); return; }
     if (act === "lglog") { var lgn = t.getAttribute("data-n"), lgt = String(S.lgQ[lgn] || "").trim(); if (!lgt) { var lge = document.querySelector('[data-lgq="' + CSS.escape(lgn) + '"]'); if (lge) lge.focus(); return; } lgSendOne(lgn, "지시", lgt); return; }
     if (act === "fdlog") { var fk = t.getAttribute("data-key"); document.querySelectorAll('[data-fd][data-k="' + fk + '"]').forEach(function (fe) { S.fd[fe.id] = fe.value; }); saveDay(function (b) { b.notes[fk] = Object.assign({}, b.notes[fk] || {}); document.querySelectorAll('[data-fd][data-k="' + fk + '"]').forEach(function (fe) { if (fe.getAttribute("data-f")) b.notes[fk][fe.getAttribute("data-f")] = fe.value; }); }); var fl = document.getElementById("fdlog-" + fk); if (fl) fl.textContent = "남겼어요 ✓"; return; }
     if (act === "fdgo") { var gk = t.getAttribute("data-key"), parts = []; document.querySelectorAll('[data-fd][data-k="' + gk + '"]').forEach(function (fe) { if (String(fe.value || "").trim()) parts.push((fe.getAttribute("data-f") || "") + ": " + fe.value.trim()); }); icTalk("fd:" + gk, parts.length ? "이 칸에 쓴 것으로 같이 진행해 줘.\n" + parts.join("\n") : "이 칸, 같이 진행해 줘 — 무엇부터 쓰면 될까?"); return; }
@@ -3791,7 +3825,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var el = ev.target;
     if (el.getAttribute && el.getAttribute("data-rt")) { rtInput(el); return; }
     if (el.getAttribute && el.getAttribute("data-cfq")) { cfInput(el); return; }
-    if (el.getAttribute && (el.getAttribute("data-opsn") || el.getAttribute("data-opsq")) && opsInput(el)) return;
+    if (el.getAttribute && (el.getAttribute("data-opsn") || el.getAttribute("data-opsq")) && opsInput(el)) { if (el.getAttribute("data-opsn")) dcInput(el); return; }
     if (el.getAttribute && el.getAttribute("data-ab") && abilInput(el)) return;
     if (el.matches && el.matches("textarea[data-q]")) {
       S.drafts[el.getAttribute("data-q")] = el.value;
@@ -3812,22 +3846,24 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       var asc2 = el.getAttribute("data-ans"), ank = el.getAttribute("data-ansn"), ast2 = ansState(asc2);
       if (ank === "__all") ast2.all = el.value; else ast2.sel[ank] = Object.assign({}, ast2.sel[ank] || {}, { note: el.value });
       if (el.classList.contains("grow")) grow(el);
-      var ab = document.querySelector('[data-act="anssend"][data-scope="' + CSS.escape(asc2) + '"]'); if (ab) { ab.disabled = !ansCanSend(asc2); var an2 = ansPicked(asc2).length; ab.textContent = "Brainy에게 보내기" + (an2 ? " (" + an2 + ")" : ""); }
+      var ab = document.querySelector('[data-act="anssend"][data-scope="' + CSS.escape(asc2) + '"]'); if (ab) { ab.disabled = !ansCanSend(asc2); ab.textContent = ansLab(asc2); }
+      saySave();
     }
     if (el.getAttribute && el.getAttribute("data-nr")) { S.nrDraft[el.getAttribute("data-nr")] = el.value; if (el.classList.contains("grow")) grow(el); }
     if (el.getAttribute && el.getAttribute("data-igcap")) { S.igCap[el.getAttribute("data-igcap")] = el.value; if (el.classList.contains("grow")) grow(el); }
     if (el.getAttribute && el.getAttribute("data-igfix")) { S.igFix[el.getAttribute("data-igfix")] = el.value; if (el.classList.contains("grow")) grow(el); }
-    if (el.getAttribute && el.getAttribute("data-mo")) { S.moDraft = el.value; if (el.classList.contains("grow")) grow(el); }
+    if (el.getAttribute && el.getAttribute("data-mo")) { S.moDraft = el.value; sayInput(el); if (el.classList.contains("grow")) grow(el); }
+    if (el.getAttribute && el.getAttribute("data-say")) sayInput(el);
+    if (el.getAttribute && el.getAttribute("data-dc")) dcInput(el);
     if (el.getAttribute && el.getAttribute("data-day")) { S.dayDraft = el.value; if (el.classList.contains("grow")) grow(el); }
     if (el.getAttribute && el.getAttribute("data-dayed")) { S.dayEdDraft = el.value; }
     if (el.getAttribute && (el.getAttribute("data-lg") || el.getAttribute("data-lgall"))) {
       if (el.getAttribute("data-lgall")) S.lgAll = el.value; else { var lk = el.getAttribute("data-lg"); S.lgSel[lk] = Object.assign({}, S.lgSel[lk] || {}, { note: el.value }); }
       if (el.classList.contains("grow")) grow(el);
-      var sb = document.querySelector('[data-act="lgsend"]');
-      if (sb) { var pk = Object.keys(S.lgSel).filter(function (k) { return S.lgSel[k].v || String(S.lgSel[k].note || "").trim(); }); var bd = pk.filter(function (k) { return S.lgSel[k].v === "고쳐서" && !String(S.lgSel[k].note || "").trim(); }); sb.disabled = !((pk.length || String(S.lgAll || "").trim()) && !bd.length && !S.lgBusy && S.mcp && cmdTriggerId()); sb.textContent = "고른 대로 보내기" + (pk.length ? " (" + pk.length + ")" : ""); }
+      sayInput(el);
     }
     if (el.getAttribute && el.getAttribute("data-icq")) { S.icQ[el.getAttribute("data-icq")] = el.value; if (el.classList.contains("grow")) grow(el); }
-    if (el.getAttribute && el.getAttribute("data-lgq")) { S.lgQ[el.getAttribute("data-lgq")] = el.value; if (el.classList.contains("grow")) grow(el); }
+    if (el.getAttribute && el.getAttribute("data-lgq")) { S.lgQ[el.getAttribute("data-lgq")] = el.value; sayInput(el); if (el.classList.contains("grow")) grow(el); }
     if (el.getAttribute && el.getAttribute("data-tw")) { S.twDraft[el.getAttribute("data-tw")] = el.value; if (el.classList.contains("grow")) grow(el); }
     if (el.getAttribute && el.getAttribute("data-tl")) { S.tlDraft[el.getAttribute("data-tl")] = el.value; if (el.classList.contains("grow")) grow(el); var tt0 = el.getAttribute("data-tl"); if (S.tlMsg[tt0]) delete S.tlMsg[tt0]; }
     if (el.id === "cmd-input") { var hadC = !!S.cmdText.trim(); S.cmdText = el.value; S.cmdMsg = ""; if (hadC !== !!S.cmdText.trim()) { var cb = document.querySelector('[data-act="cmdgo"]'); if (cb) cb.disabled = !(S.db && !S.readOnly && S.mcp && cmdTriggerId() && S.cmdText.trim() && !S.cmdBusy); } }
@@ -3838,7 +3874,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   });
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
-  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$|^wt-in$/.test(a.id) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq") || a.getAttribute("data-wcsets") || a.getAttribute("data-wckg") || a.getAttribute("data-ime") || a.getAttribute("data-brdg") || a.id === "brd-q"))); }   /* 세트 수 · 큰바위 목표 · 상황 찾기 칸에 쓰는 중엔 다시 그리지 않음 */
+  function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$|^wt-in$/.test(a.id) || (a.id === "chat-input" && app.contains(a)) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || a.getAttribute("data-say") || a.getAttribute("data-dc") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq") || a.getAttribute("data-wcsets") || a.getAttribute("data-wckg") || a.getAttribute("data-ime") || a.getAttribute("data-brdg") || a.id === "brd-q"))); }   /* 세트 수 · 큰바위 목표 · 상황 찾기 칸에 쓰는 중엔 다시 그리지 않음 */
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
   document.addEventListener("change", function (ev) { if (ev.target && abilChange(ev.target)) return; if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });

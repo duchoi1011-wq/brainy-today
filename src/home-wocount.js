@@ -250,9 +250,9 @@
       (R.rows.length > 1 && add ? '<button class="btn" data-act="wcaddall">보이는 ' + Math.min(add, WOPLAN.MAX_ITEMS) + "개 모두 담기</button>" : "") + "</div>";
     h += '<ul class="wc-pl" id="wc-hits">' + R.rows.map(function (r) {
       var k = wcKey(r.ex, r.form), on = wcIn(k), fk = WOGO.fkey(r.ex, r.form), busy = P.favBusy === fk, lab = r.form ? r.form : r.ex;
-      return '<li class="wc-pr">' + (r.form ? '<button class="wo-pm wc-star' + (r.fav ? " on" : "") + '" data-act="wcff" data-ex="' + esc(r.ex) + '" data-form="' + esc(r.form) + '" aria-pressed="' + r.fav + '"' + (busy ? " disabled" : "") + ' aria-label="' + esc(lab + " · " + r.ex) + (r.fav ? " ★ 빼기" : " ★ 넣기") + '">' + (busy ? "…" : r.fav ? "★" : "☆") + "</button>" : '<span class="wc-star"></span>') +
+      return '<li class="wc-pr wc-pk">' + (r.form ? '<button class="wo-pm wc-star' + (r.fav ? " on" : "") + '" data-act="wcff" data-ex="' + esc(r.ex) + '" data-form="' + esc(r.form) + '" aria-pressed="' + r.fav + '"' + (busy ? " disabled" : "") + ' aria-label="' + esc(lab + " · " + r.ex) + (r.fav ? " ★ 빼기" : " ★ 넣기") + '">' + (busy ? "…" : r.fav ? "★" : "☆") + "</button>" : '<span class="wc-star"></span>') +
         '<span class="wc-pn"><b>' + esc(lab) + "</b>" + (r.form ? ' <small class="muted">' + esc(r.ex) + (r.part && !part ? " · " + esc(r.part) : "") + "</small>" : r.part && !part ? ' <small class="muted">' + esc(r.part) + "</small>" : "") + "</span>" +
-        '<button class="wo-b wc-pb' + (on ? " on" : "") + '" data-act="wcposeadd" data-ex="' + esc(r.ex) + '" data-form="' + esc(r.form) + '" aria-pressed="' + on + '">' + (on ? "✓ 담김" : "＋ 담기") + "</button></li>";
+        '<button class="wo-b wc-pb' + (on ? " on" : "") + '" data-act="wcposeadd" data-ex="' + esc(r.ex) + '" data-form="' + esc(r.form) + '" aria-pressed="' + on + '">' + (on ? "✓ 담김" : "＋ 담기") + "</button>" + (r.form ? wpvCard(k, { ex: r.ex, form: r.form, spot: "pick", sm: true }) : "") + "</li>";
     }).join("") + "</ul>" + (R.more ? '<p class="small muted">' + R.more + "개 더 있어요 — 부위를 고르거나 찾기로 좁혀요</p>" : "");
     return h;
   }
@@ -272,10 +272,16 @@
   }
   /* 찾기 칸 — 글을 쓸 때마다 결과 칸만. 처음 글을 쓰면 운동 목록을 읽는다(하루 한 번 이 기기에). 입력 칸은 다시 만들지 않는다 */
   function wcQInput(el) { S.wcQ = el.value; if (String(S.wcQ).trim() && S.wcPose.lst !== "ok" && S.wcPose.lst !== "load") wcPoseLoad(false, true); else wcPaintPick(); }
+  /* 이름으로만 저장된 운동 한 줄(내 루틴 · 홈에서 쓴 이름) — 자세 카드를 같이 보고 담는다(2026-12-28 동욱 「운동 자세에 있는 걸 가져온 게 아니라 그냥 글로 가져온 느낌」).
+     같은 이름의 자세가 없으면 카드가 후보 사진을 보여 고르게 한다 — 비슷한 이름을 저절로 잇지 않고, 루틴 · 기록의 이름도 바꾸지 않는다(home-wopose.js) */
+  function wcNameRow(name, act, at, sub, spot) {
+    var on = wcIn(woName(name));
+    return '<li class="wc-pr wc-pk"><span class="wc-pn"><b>' + esc(name) + "</b>" + (sub ? ' <small class="muted">' + esc(sub) + "</small>" : "") + '</span><button class="wo-b wc-pb' + (on ? " on" : "") + '" data-act="' + act + '"' + at + ' aria-pressed="' + on + '" aria-label="' + esc(name) + (on ? " 담김 — 다시 누르면 빼기" : " 담기") + '">' + (on ? "✓ 담김" : "＋ 담기") + "</button>" + wpvCard(name, { spot: spot, sm: true }) + "</li>";
+  }
   function wcAddHtml() {
-    var hist = woHist();
-    return '<div class="wc-panel"><p class="wo-lbl">홈에서 쓴 운동 이름</p><div class="wo-grid">' + hist.order.map(function (x) { var on = wcIn(x); return '<button class="wo-b" data-act="wcaddex" data-v="' + esc(x) + '" aria-pressed="' + on + '">' + (on ? "✓ " : "＋ ") + esc(x) + "</button>"; }).join("") + "</div>" +
-      '<label class="wo-lbl" for="f-wc-new">목록에 없는 운동 이름</label><div class="two" style="grid-template-columns:1fr auto"><input type="text" id="f-wc-new" data-fd="1" data-ime="1" placeholder="예: 벤치프레스" value="' + esc(fv("f-wc-new", "")) + '" autocomplete="off"><button class="btn" data-act="wcaddnew">넣기</button></div></div>';
+    var hist = woHist();   /* 쓰는 칸이 위 — 아래 카드에 사진이 와도 쓰던 자리가 밀리지 않게 */
+    return '<div class="wc-panel"><label class="wo-lbl" for="f-wc-new">목록에 없는 운동 이름</label><div class="two" style="grid-template-columns:1fr auto"><input type="text" id="f-wc-new" data-fd="1" data-ime="1" placeholder="예: 벤치프레스" value="' + esc(fv("f-wc-new", "")) + '" autocomplete="off"><button class="btn" data-act="wcaddnew">넣기</button></div>' +
+      '<p class="wo-lbl">홈에서 쓴 운동 이름</p><ul class="wc-pl">' + hist.order.map(function (x) { return wcNameRow(x, "wcaddex", ' data-v="' + esc(x) + '"', "", "hist"); }).join("") + "</ul></div>";
   }
   /* 📥 내 루틴 — 줄마다 ☆/★(바로 켜고 끄기) + 이름(누르면 오늘 목록으로). 그 밖에 오늘 계획 · 오늘 한 운동 · 최근 · 습관 */
   function wcRoutineHtml() {
@@ -287,8 +293,11 @@
     else if (!saved.length) h += '<p class="small muted">저장한 루틴이 없어요 — 「🏋 부위별 운동」에서 담고 아래 「루틴 이름」으로 저장하면 여기 떠요.</p>';
     if (saved.length) h += '<ul class="wc-rl" aria-label="저장한 루틴">' + sv.map(function (s) {
       var r = S.wplList.filter(function (x) { return "r:" + x.id === s.k; })[0] || {};
-      return '<li class="wc-rr"><button class="wo-pm wc-star' + (r.fav ? " on" : "") + '" data-act="wcrfav" data-v="' + esc(r.id) + '" aria-pressed="' + !!r.fav + '"' + lok + ' aria-label="' + esc(r.name) + (r.fav ? " 루틴 ★ 빼기" : " 루틴 ★ 넣기") + '">' + (r.fav ? "★" : "☆") + "</button>" +
-        '<button class="wc-ruse" data-act="wcuse" data-v="' + esc(s.k) + '"><b>' + esc(r.name) + '</b><small class="muted">' + esc(r.items.map(function (x) { return x.ex + " " + x.sets; }).join(" · ")) + "세트</small></button></li>";
+      var op = S.wcRtp === r.id;   /* 접힌 채 시작 — 자료(큰 문서)는 펼칠 때만 받고, 사진이 와도 아래 쓰던 칸이 밀리지 않게 */
+      return '<li class="wc-rr' + (op ? " on" : "") + '"><button class="wo-pm wc-star' + (r.fav ? " on" : "") + '" data-act="wcrfav" data-v="' + esc(r.id) + '" aria-pressed="' + !!r.fav + '"' + lok + ' aria-label="' + esc(r.name) + (r.fav ? " 루틴 ★ 빼기" : " 루틴 ★ 넣기") + '">' + (r.fav ? "★" : "☆") + "</button>" +
+        '<button class="wc-ruse" data-act="wcuse" data-v="' + esc(s.k) + '"><b>' + esc(r.name) + '</b><small class="muted">' + esc(r.items.map(function (x) { return x.ex + " " + x.sets; }).join(" · ")) + '세트</small><span class="wc-rall">＋ 통째로 담기</span></button>' +
+        '<button class="wc-rtp" data-act="wcrpose" data-v="' + esc(r.id) + '" aria-expanded="' + op + '">' + (op ? "자세 접기 ▴" : "자세 사진 보고 골라 담기 ▾") + "</button>" +
+        (op ? '<ul class="wc-pl wc-rps" aria-label="' + esc(r.name) + ' 운동 자세">' + r.items.map(function (x, i) { return wcNameRow(x.ex, "wcrone", ' data-v="' + esc(r.id) + '" data-n="' + i + '"', x.sets + "세트" + (x.kg ? " · " + wcKgTxt(x.kg) : ""), "rt" + r.id); }).join("") + "</ul>" : "") + "</li>";
     }).join("") + "</ul>" + (saved.length > SAV ? '<button class="chip" data-act="wcsrc" data-v="saved" aria-expanded="' + (S.wcSrc === "saved") + '">' + (S.wcSrc === "saved" ? "루틴 접기 ▴" : "루틴 " + (saved.length - SAV) + "개 더 ▾") + "</button>" : "");
     if (other.length || H.length) h += '<p class="wo-lbl">다른 데서 불러오기</p><div class="wc-chips" role="group" aria-label="불러올 목록">' + other.map(chip).join("") + H.map(hchip).join("") + "</div>";
     return h;
@@ -473,6 +482,13 @@
     else if (act === "wcback") { WC.view = ""; wcSave(); }
     else if (act === "wcrest") { WC.rest = Math.min(WOGO.REST[1], Math.max(WOGO.REST[0], WC.rest + +v)); if (r && r.phase === "rest") { r.restEnd += +v * 1000; r.rang = 0; } wcSave(); }
     else if (act === "wcuse") { wcUse(v); return; }
+    else if (act === "wcrpose") { S.wcRtp = S.wcRtp === v ? "" : v; }
+    else if (act === "wcrone") {   /* 루틴에서 하나만 — 그 루틴의 세트 · 무게로 담고, 다시 누르면 뺀다(끝낸 세트가 없을 때만). 루틴 원본은 그대로 */
+      var ro = S.wplList.filter(function (y) { return y.id === v; })[0], rx = ro && ro.items[+t.getAttribute("data-n")]; if (!rx) return;
+      var rk = woName(rx.ex), rh = WC.items.filter(function (y) { return y.key === rk; })[0];
+      if (!rh) wcAdd([wcMake(rx.ex, { sets: rx.sets, kg: rx.kg != null ? rx.kg : woKgOf(rx.ex) })]);
+      else if (!WOGO.doneOf(WC, rh.id).length && !(r && r.cur === rh.id)) { WC.items = WC.items.filter(function (y) { return y !== rh; }); wcSave(); }
+    }
     else if (act === "wcsrc") { S.wcSrc = S.wcSrc === v ? "" : v; }
     else if (act === "wcposeload") { wcPoseLoad(v === "1", true); return; }
     else if (act === "wctab") { S.wcTab = v; lsPut("home.wctab", v); if (v === "p") setTimeout(wcPoseAuto, 0); }

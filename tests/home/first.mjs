@@ -40,7 +40,7 @@ SEED["cw.data/main"] = { brands: [
   { id: "ga", name: "가상 채널 가", works: [], plan: { scripts: [sc("하나"), sc("둘"), sc("초안", { state: "초안" })] } },
   { id: "na", name: "가상 채널 나", works: [], plan: { scripts: [sc("셋")] } },
   { id: "da", name: "쉬는 채널", works: [], plan: { inactive: true, scripts: [sc("넷")] } } ] };
-SEED["ct.set/ga"] = { confirm: {} }; SEED["ct.set/na"] = {};
+SEED["ct.set/ga"] = { confirm: {}, pick: { key: "하나", why: "가상 추천 까닭" } }; SEED["ct.set/na"] = {};
 SEED["ct.data/ga.script"] = { items: [{ rec: "하나", summary: "- **한 줄:** 가상 한 줄 소개\n- **흐름**\n  1. 처음\n  2. 끝" }] };
 SEED["snapshot/main"].l3 = { period: "2026 가상", list: [{ key: "가상 목표", goal: "가상 결과" }], hubs: { "가 프로젝트 큰 방향": { l3: "가상 목표" } } };
 SEED["ops.board/main"] = { version: 1, updatedAt: Date.now(), paused: true, items: [{ id: "t-dir", rev: "a.1", kind: "task", title: "가상 방향 정하기", project: "", state: "review", step: "방향 정하기", text: "", updatedAt: Date.now(), flow: { kind: "direction", why: "가상 까닭", next: "가상 다음 일", needs: [] } }] };
@@ -91,25 +91,28 @@ const N = () => ev(`Number(document.querySelector('#hf-n')?.textContent)`);
 const openFirst = async () => { await home("#today"); await waitFor(`document.querySelector('#hf-n')`, 6000, "정할 것 수"); await sleep(300); };
 await test(1, "차례 · 수가 어디서나 같음", async () => {
   await openFirst();
-  ok(await ev(`[...document.querySelectorAll('#today-first > *')].map(e => e.id).join() === ",hf-pj,hf-rest" && [...document.querySelectorAll('.hf-main > *')].map(e => e.id).join() === "hf-now,hf-ops" && document.querySelector('#sec-bar .tj[aria-selected="true"]')?.id === "sb-first" && /멈춤 4/.test(document.querySelector('#sb-ops').textContent) && !document.querySelector('#hf-rest .fold.open')`), "차례 · 접힘");
-  ok(await N() === 4, "업무 1 + 대본 3 (초안 · 비활성 뺌): " + await N());
-  ok(/가상 방향 정하기/.test(await text("#hf-now .hf-t")) && /가상 까닭/.test(await text("#hf-now")) && /가상 다음 일/.test(await text("#hf-now")) && /멈춰 둔/.test(await text("#hf-now")), "업무 카드");
+  ok(await ev(`[...document.querySelectorAll('#today-first > *')].map(e => e.id).join() === ",hf-pj,hf-rest" && [...document.querySelectorAll('.hf-main > *')].map(e => e.id).join() === "hf-now,pr-card,hf-ops" && document.querySelector('#sec-bar .tj[aria-selected="true"]')?.id === "sb-first" && /멈춤 3/.test(document.querySelector('#sb-ops').textContent) && !document.querySelector('#hf-rest .fold.open')`), "차례 · 접힘");
+  ok(await N() === 3, "업무 1 + 채널 2 (비활성 뺌): " + await N());
+  ok(/가상 방향 정하기/.test(await text("#hf-now .hf-q")) && /가상 까닭/.test(await text("#hf-now")) && /가상 다음 일/.test(await text("#hf-now")) && /멈춰 둔/.test(await text("#hf-now")), "업무 카드");
   ok(/3개 중 0개 끝|개 중 \d+개 끝/.test(await text('#hf-pj [data-l3="가상 목표"]')) && /(지금|다음):/.test(await text('#hf-pj')), "프로젝트 줄: " + await text("#hf-pj"));
-  await ev(`location.hash = "#today/run", true`); await waitFor(`document.querySelector('#ops-strip')`, 4000); ok(/내 결정 4/.test(await text("#ops-strip")), "업무 한 줄: " + await text("#ops-strip"));
-  await ev(`location.hash = "#today/ops", true`); await waitFor(`document.querySelector('.ops-lc.l-decide')`, 4000); ok(await text(".ops-lc.l-decide .ops-lc-n") === "4" && /이 목록 1 · 영상 대본 3/.test(await text(".ops-lc.l-decide")), "네 칸: " + await text(".ops-lc.l-decide"));
-  ok(await ev(`document.querySelectorAll('#ops-decide .hf-it').length === 3 && /4/.test(document.querySelector('#ops-decide h3').textContent) && [...document.querySelectorAll('#ops-decide .hf-it')].every(e => /추천/.test(e.textContent) && /정하면/.test(e.textContent) && e.querySelector('a.primary'))`), "내가 정할 것 카드: " + await text("#ops-decide"));
-  await click('#hf-od-b'); await waitFor(`document.querySelectorAll('#ops-decide .hf-it').length === 4`, 3000, "나머지 펼침");
-  await click('#ops-decide .hf-it a.primary'); await waitFor(`!!document.querySelector('#ops-i-t-dir.open') || !!document.querySelector('#ops-side .ops-doc')`, 4000, "보고 정하기 → 그 일 자세히");
-  await ev(`location.hash = "#today", true`); await waitFor(`document.querySelector('#hf-ops')`, 4000); ok(/멈춤/.test(await text("#hf-ops")) && /내가 정할 것\s*4/.test(await text("#hf-ops")), "맡긴 업무 한 줄: " + await text("#hf-ops"));
+  await ev(`location.hash = "#today/run", true`); await waitFor(`document.querySelector('#ops-strip')`, 4000); ok(/내 결정 3/.test(await text("#ops-strip")), "업무 한 줄: " + await text("#ops-strip"));
+  await ev(`location.hash = "#today/ops", true`); await waitFor(`document.querySelector('.ops-lc.l-decide')`, 4000); ok(await text(".ops-lc.l-decide .ops-lc-n") === "3" && /이 목록 1 · 대본 고를 채널 2/.test(await text(".ops-lc.l-decide")), "네 칸: " + await text(".ops-lc.l-decide"));
+  ok(await ev(`document.querySelectorAll('#ops-decide .hf-it').length === 3 && /3/.test(document.querySelector('#ops-decide h3').textContent) && document.querySelectorAll('#ops-decide .ch-top').length === 1 && [...document.querySelectorAll('#ops-decide .hf-it')].filter(e => /이번에 찍을 대본 정하기/.test(e.textContent)).length === 2`), "내가 정할 것 카드: " + await text("#ops-decide"));
+  await click('#ops-decide .hf-it [data-act="dcopen"]'); await waitFor(`document.querySelector('#ops-decide .dc-p') && location.hash === "#today/ops"`, 4000, "여기서 보고 정하기 → 그 자리에 펼침");
+  ok(await ev(`(() => { const a = document.querySelector('#ops-decide a.btn[href^="#today/ops/"]'), t = a.target; a.target = ""; a.click(); return t; })()`) === "_blank", "업무 화면은 새 탭"); await waitFor(`!!document.querySelector('#ops-i-t-dir.open') || !!document.querySelector('#ops-side .ops-doc')`, 4000, "업무 화면에서 열기 → 그 일 자세히");
+  await ev(`location.hash = "#today", true`); await waitFor(`document.querySelector('#hf-ops')`, 4000); ok(/멈춤/.test(await text("#hf-ops")) && /내가 정할 것\s*3/.test(await text("#hf-ops")), "맡긴 업무 한 줄: " + await text("#hf-ops"));
   await click("#hf-ops"); await waitFor(`location.hash === "#today/ops" && document.querySelector('#ops-decide')`, 4000, "한 줄 → 맡긴 업무");
 });
 await test(2, "다음 · 줄거리 · 고르기 · 정하고 돌아오면 줄어듦", async () => {
   await openFirst(); await click("#hf-next"); await waitFor(`/가상 한 줄 소개/.test(document.querySelector('#hf-now').textContent)`, 4000, "대본 한 줄");
-  ok((await ev(`document.querySelector('#hf-go').getAttribute('href')`)) === "/content-plan/?b=ga&sc=" + encodeURIComponent("하나") + "#script", "대본 주소");
-  await click('[data-act="hfsum"]'); ok((await ev(`document.querySelectorAll('#hf-sum li').length`)) === 2, "줄거리");
-  await click('[data-act="hfpick"][data-id="s:na|셋"]'); ok(/셋 제목/.test(await text(".hf-t")) && /4번째/.test(await text(".hf-top")), "고르기");
+  const T = await text("#hf-now"); ok(/이번에 찍을 대본 정하기/.test(T) && /추천/.test(T) && /아직 정한 것은 아니에요/.test(T) && /가상 추천 까닭/.test(T) && /대본에 안 적혀 있어요/.test(T) && /다른 후보 1개/.test(T), "채널 카드: " + T);
+  ok(await ev(`!document.querySelector('#hf-now .ch-l').closest('.fold').classList.contains('open')`), "다른 후보는 접힘");
+  await click('#hf-now .ch-top [data-act="dcopen"]'); await waitFor(`document.querySelector('#hf-now .dc-p')`, 3000, "대본 펼침");
+  ok((await ev(`document.querySelector('#hf-now .ch-top .hf-acts a').getAttribute('href')`)) === "/content-plan/?b=ga&sc=" + encodeURIComponent("하나") + "#script", "대본 주소");
+  await click('[data-act="hfsum"]'); ok((await ev(`document.querySelectorAll('#hf-now ol.hf-sum li').length`)) === 2, "줄거리");
+  await click('[data-act="hfpick"][data-id="c:na"]'); ok(/가상 채널 나/.test(await text("#hf-now .hf-from")) && /셋 제목/.test(await text("#hf-now .ch-c")) && !/추천/.test(await text("#hf-now .hf-from")) && /3번째/.test(await text(".hf-top")), "고르기");
   await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb")); const r = Array.isArray(d) ? d.find(x => x.path === "ct.set/na") : d["ct.set/na"]; (r.data || r).confirm = { "셋": { at: "x" } }; localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
-  await P.send("Page.reload"); await waitFor(`document.querySelector('#hf-n')?.textContent === "3"`, 8000, "컨펌한 대본이 빠짐");
+  await P.send("Page.reload"); await waitFor(`document.querySelector('#hf-n')?.textContent === "2" && /정한 채널/.test(document.querySelector('.ch-ok')?.textContent || "") && /셋 제목/.test(document.querySelector('.ch-ok').textContent)`, 8000, "정한 채널이 빠지고 아래에 보임");
 });
 await test(3, "대본을 못 읽으면 수를 단정하지 않음", async () => {
   await home("#today"); await ev(`(() => { const f = window.BRAINY.fetch; window.__f = f; return true; })()`);
@@ -138,7 +141,7 @@ await test(6, "자동 진행 켜짐 · 꺼짐 표시", async () => {
   for (const [paused, on, w] of [[false, true, "켜짐"], [false, false, "꺼짐"], [true, true, "멈춤"]]) {
     await openFirst();
     await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb")); const r = Array.isArray(d) ? d.find(x => x.path === "ops.board/main") : d["ops.board/main"]; const b = r.data || r; b.paused = ${paused}; b.delegate = { id: "d1", on: ${on}, at: Date.now() }; localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
-    await P.send("Page.reload"); await waitFor(`new RegExp("${w} 4").test(document.querySelector('#sb-ops')?.textContent || "") && /자동 진행 ${w}/.test(document.querySelector('#hf-ops')?.textContent || "")`, 8000, w + " 표시");
+    await P.send("Page.reload"); await waitFor(`new RegExp("${w} 3").test(document.querySelector('#sb-ops')?.textContent || "") && /자동 진행 ${w}/.test(document.querySelector('#hf-ops')?.textContent || "")`, 8000, w + " 표시");
   }
 });
 

@@ -248,6 +248,13 @@ await test(4, "✏ 고치기 — 내가 올린 단어는 바로 · 강의 표 �
   await waitFor(`document.activeElement?.id === "vq-note"`, 3000, "고칠 점 칸");
   ok(/확인한 뒤에만/.test(await ev(`${q(".vq-form")}.textContent`)) && !(await ev(q('[data-act="vqsave"]'))), "넘김 안내 · 저장 단추 없음");
   await type("vq-note", "예시를 쉬운 말로");
+  /* 새 탭으로(2026-12-28) — 홈은 그대로, 적은 글은 새 탭으로만 따라간다. 새 탭 자리는 빈 쪽으로 바꿔 본다 */
+  await ev(`(() => { const ro = window.open; window.open = (u) => { window.__u = u; window.__w = ro.call(window, "/__blank", "_blank"); return window.__w; }; return true; })()`);
+  await P.send("Runtime.evaluate", { expression: `document.querySelector('[data-act="vqgo"]').click()`, userGesture: true });   /* 사람이 누른 것으로 — 아니면 브라우저가 새 탭을 막는다 */ await sleep(600);
+  ok(await ev(`location.pathname.startsWith("/home/") && /vocab/.test(window.__u || "") && !!window.__w`), "새 탭 · 홈 그대로");
+  ok(await ev(`/쉬운 말로/.test(window.__w.sessionStorage.getItem("vo-fix-note") || "") && sessionStorage.getItem("vo-fix-note") === null`), "글이 새 탭으로");
+  /* 새 탭이 막히면 예전처럼 이 화면에서 */
+  await ev(`(() => { window.__w.close(); window.open = () => null; return true; })()`);
   await click('[data-act="vqgo"]');
   await waitFor(`location.pathname.startsWith("/vocab/")`, 6000, "체화 단어장으로");
   await waitFor(`document.querySelector('[data-vf-in="wk-001"]')`, 12000, "그 단어 대화 칸");
@@ -287,6 +294,7 @@ await test(5, "🗑 삭제 — 한 번 더 묻기 · 취소 · 내가 올린 단
   await show("예시 강의 말 가");
   await click('[data-act="vqdel"]');
   ok(/확인을 누른 뒤에만 지워요/.test(await ev(`${q(".vq-confirm")}.textContent`)) && !(await ev(q('[data-act="vqdelok"]'))), "볼트 단어 안내");
+  await ev(`(() => { window.open = () => null; return true; })()`);
   await click('[data-act="vqgo"]');
   await waitFor(`location.pathname.startsWith("/vocab/")`, 6000, "체화 단어장으로");
   await waitFor(`document.querySelector('[data-vf-in="shoot-01"]')`, 12000, "그 단어 대화 칸");

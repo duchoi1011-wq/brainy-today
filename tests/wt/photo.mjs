@@ -117,7 +117,7 @@ const homeToast = `((document.getElementById("pw-toast") || {}).textContent || "
 const noPixels = p => `!/data:image|blob:/.test(JSON.stringify(${docOf(p)} || {}))`;
 
 await test(0, "WT 를 쓰는 앱 조립본에 📷 칸이 다 들어감", async () => {
-  ok(!readFileSync(join(ROOT, "home", "index.html"), "utf8").includes('id="wt-photo"'), "홈에 쓰지 않는 대화 칸(WT)이 남음 — 대화는 톡방(작업실 방) 한 곳");
+  ok(/id="wt-photo"/.test(readFileSync(join(ROOT, "home", "index.html"), "utf8")), "홈 태스크 세부 안 대화 칸(home-talk.js · 2026-12-28)에 📷 이 없음");
   for (const a of ["pw", "ad", "course", "bigrock", "pose", "vocal"]) {
     const h = readFileSync(join(ROOT, a, "index.html"), "utf8");
     ok(h.includes('id="wt-photo"') && h.includes('id="wt-file" accept="image/*" multiple') && h.includes("#wt .wt-photo{"), a + ": 📷 칸 · 스타일이 조립본에 없음");

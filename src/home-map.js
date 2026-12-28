@@ -448,7 +448,7 @@
   function critUl(t, cs, C) { return '<ul class="tb-cl">' + cs.map(function (c) { return '<li class="tb-ci' + (c.sub ? " sub" : "") + (c.done ? " done" : "") + '">' + ckBtn(t, c) + '<span class="tb-ct">' + (C ? critNo(C, c) : "") + richTx(c.t) + ckSt(c) + "</span></li>"; }).join("") + "</ul>"; }
   /* 기준을 다 채워도 끝내지 않는다 — 마무리 확인 뒤 작업실 그 태스크에서 상태를 바꾸게 */
   function finLine(t) {
-    if (roomOf(t)) return '<span class="tb-fin">모든 기준을 체크했어요. 결과와 보류 사유를 확인하고, 상태는 톡방 「진행」에서 바꿔요.</span>';   /* 바로 옆 톡방 단추와 같은 곳이라 링크는 한 번만 */
+    if (roomOf(t)) return '<span class="tb-fin">모든 기준을 체크했어요. 결과와 보류 사유를 확인하고, 상태는 작업실 화면 「진행」에서 바꿔요.</span>';   /* 바로 옆 톡방 단추와 같은 곳이라 링크는 한 번만 */
     return '<span class="tb-fin">모든 기준을 체크했어요. 결과와 보류 사유를 확인하세요. <a href="' + esc(pwHref(t)) + '">작업실에서 상태 바꾸기 →</a></span>';
   }
   function tbRow(k, v, cls) { return '<div class="tb-r' + (cls ? " " + cls : "") + '"><b class="tb-k small">' + k + '</b><div class="tb-v small">' + v + "</div></div>"; }
@@ -459,8 +459,9 @@
     var x = pwOf(t), w = twLive(t), st = stLive(t), C = critLive(t), cc = critCount(t), nx = st !== "done" ? nextOf(t) : null, pg = projGoal(t), pu = purposeOf(t);
     var wait = !x && (S.pwBusy || !S.pwAt) && !S.pwErr;
     var h = '<div class="tk-brief" role="group" aria-label="' + esc(t.title) + ' 한눈에">';
-    if (pg) h += tbRow("프로젝트 목표", "<b>「" + esc(pg.name) + "」</b> " + (pg.goal ? richTx(pg.goal, 160) : muted("목표(결과물)가 아직 안 적혔어요")), "tb-goal");
-    h += tbRow("이 일의 목적", pu ? richTx(pu, 220) : muted(wait ? "작업실 기록을 읽는 중…" : S.pwErr ? esc(S.pwErr) : "설명이 아직 없어요 — 태스크 노트에 「## 왜」를 쓰면 여기 보여요"), "tb-why");
+    var goals = "";
+    if (pg) goals += tbRow("프로젝트 목표", "<b>「" + esc(pg.name) + "」</b> " + (pg.goal ? richTx(pg.goal, 160) : muted("목표(결과물)가 아직 안 적혔어요")), "tb-goal");
+    goals += tbRow("이 일의 목표", pu ? richTx(pu, 220) : muted(wait ? "작업실 기록을 읽는 중…" : S.pwErr ? esc(S.pwErr) : "설명이 아직 없어요 — 태스크 노트에 「## 왜」를 쓰면 여기 보여요"), "tb-why");
     var nxC = nx && !nx.all && nx.tx ? critMatch(nx.tx, C) : null, msg = S.hcMsg[t.key] ? '<span class="tb-err small" role="status">' + esc(S.hcMsg[t.key]) + "</span>" : "";
     /* 바로 할 일이 남은 완료 기준 한 칸이면 여기서 바로 체크 — 그 칸은 아래 남은 목록에서 뺀다.
        체크 칸 옆 글은 그 기준 원문 전체 + 번호(무엇을 체크하는지 가리지 않게). 내용이 다르면 체크 칸 없이 글만 — 기준은 아래 「남은 기준」에서 */
@@ -468,7 +469,7 @@
     if (nx && nx.all) nxRow = finLine(t);
     else if (nx && nxC) nxRow = '<div class="tb-ci tb-nx">' + ckBtn(t, nxC) + '<span class="tb-ct">' + critNo(C, nxC) + richTx(nxC.t) + " " + muted("(" + esc(nx.src) + ")") + ckSt(nxC) + "</span></div>";
     else if (nx) nxRow = richTx(nx.tx, 260) + " " + muted("(" + esc(nx.src) + ")");
-    if (nx) h += tbRow("▶ 바로 할 일", nxRow, "tb-next");
+    h += dcTaskTop(t, nxRow);   /* 맨 위 세 칸 — AI가 한 일 · 지금 내가 할 일(예전 「바로 할 일」 줄 그대로) · 정할 것(home-decide.js) */
     /* 진척 — 상태 · 기준 수 · 막대 · 남은 수 한 줄, 그 아래 최근 진행 한 줄(앱 반영 대기 › 작업실 로그). 로그 종류가 상태와 같은 말이면 되풀이하지 않는다 */
     var prog = '<b class="tb-st">' + esc(ST_KO[st]) + "</b>" + (w && w.st ? ' <span class="pill">' + esc((w.from[w.from.length - 1] || "앱") + "에서 바꿈 · 볼트 반영 대기") + "</span>" : "");
     if (cc.N) prog += ' · 완료 기준 <span class="num">' + cc.n + "/" + cc.N + '</span> <span class="meter tb-m" role="img" aria-label="완료 기준 ' + cc.N + "개 중 " + cc.n + '개"><i style="width:' + Math.round(cc.n / cc.N * 100) + '%"></i></span>' +
@@ -478,14 +479,13 @@
     var last = lg ? muted(esc(String(lg.at).slice(5, 10).replace("-", "/"))) + " " + richTx(lg.tx, 140) + (w && w.st ? "" : " " + muted("(반영 대기)"))
       : pl && pl.tx ? (pl.d ? muted(esc(md(pl.d))) + " " : "") + (kind ? "<b>" + esc(kind) + "</b> " : "") + richTx(pl.tx, 140) : "";
     var cwl = cwProg(t, ta);
-    h += tbRow("진척", prog + (last ? '<span class="tb-rest tb-last">' + last + "</span>" : "") + (cwl ? '<span class="tb-rest">' + cwl + "</span>" : "") + (cc.N ? "" : msg), "tb-prog");
-    if (typeof learnTaskHtml === "function") h += learnTaskHtml(t);   /* 📒 이 일 학습 — 업무 판의 같은 태스크에 붙은 학습 노트 · 낱말(home-ops-learn-view.js · 없으면 안 그림) */
-    if (o && o.chat) h += taskChatBtn(t);   /* 긴 기준 목록보다 위 — 목표 · 목적 · 바로 할 일 · 진척을 본 자리에서 바로 묻기 */
+    h += tbRow("진척", prog + (last ? '<span class="tb-rest tb-last">' + last + "</span>" : "") + (cwl ? '<span class="tb-rest">' + cwl + "</span>" : "") + (cc.N ? "" : msg), "tb-prog") + (o && o.chat ? taskChatBtn(t) : "") + foldHtml("tkg:" + t.key, "자세히 보기 — 목표와 까닭", goals, { flat: true, cls: "tb-goals" });   /* 목표 둘은 세 칸 · 진척 아래로(2026-12-28 동욱) */
+    var lh = typeof learnTaskHtml === "function" ? learnTaskHtml(t) : ""; if (lh) h += foldHtml("tkl:" + t.key, "자세히 보기 — 이 일에서 배운 노트 · 낱말", lh, { flat: true, cls: "tb-goals" });   /* 📒 이 일 학습 — 업무 판의 같은 태스크에 붙은 학습 노트 · 낱말(home-ops-learn-view.js · 없으면 안 그림) */
     if (cc.N) {
       /* 남은 칸은 원문 그대로 전부(바로 할 일에 올린 칸만 빼고) · 끝낸 칸은 접어 두되 펼쳐서 해제할 수 있게 */
       var rest = C.filter(function (c) { return !c.done && c !== nxC; }), dn = C.filter(function (c) { return c.done; }), fin = cc.left <= 0 && st !== "done";
       var body = (!C.length ? '<span class="tb-rest muted">' + (wait ? "작업실 기록을 읽는 중 — 읽으면 칸마다 체크할 수 있어요" : S.pwErr ? esc(S.pwErr) + " — 수는 밤 점검 기준" : "칸 목록이 작업실 기록에 아직 없어요 — 수는 밤 점검 기준. ") + (wait || S.pwErr ? "" : '<a href="' + esc(pwHref(t)) + '">작업실에서 보기 →</a>') + "</span>" : "") +
-        (rest.length ? critUl(t, rest, C) : C.length && !fin && nxC ? muted("위 「바로 할 일」 한 칸만 남았어요") : "") +
+        (rest.length ? critUl(t, rest, C) : C.length && !fin && nxC ? muted("위 「지금 내가 할 일」 한 칸만 남았어요") : "") +
         (fin && !(nx && nx.all) ? finLine(t) : "") +
         (dn.length ? foldHtml("tkc:" + t.key, "✓ 끝낸 칸 " + dn.length + "개", critUl(t, dn, C), { flat: true, cls: "tb-dn" }) : "") + msg;
       if (body) h += tbRow("남은 기준", body, "tb-crit");
@@ -502,11 +502,11 @@
     k = tkey(k); if (!k) return null; var A = tasksAll(), n = nfKey(k);
     return A.filter(function (x) { return x.key === k; })[0] || A.filter(function (x) { return nfKey(x.key) === n; })[0] || null;   /* 글자 조합(NFC · NFD)만 다른 이름도 같은 일 */
   }
-  function taskChatBtn(t) {
+  function taskChatBtn(t, pl) {
     var room = roomOf(t);   /* 방이 있으면 방으로(home-pwdock.js) — 아래 홈 대화창은 방이 없는 일만 */
-    if (room) return '<div class="tk-chat"><a class="btn primary tk-chatb" href="' + esc(room) + '" aria-label="' + esc(t.title) + ' — 톡방에서 바로 진행">💬 톡방에서 바로 진행 →</a></div>';
+    if (room) return '<div class="tk-chat">' + ttApps(t, "primary") + "</div>" + ttBox(t.key, pl || "t", !pl);   /* 전체는 그 앱 화면을 새 탭으로, 대화는 이 자리에서(home-talk.js · 2026-12-28 동욱) */
     var on = !!(S.chat && S.chat.task && tkey(S.chat.task) === t.key);
-    return '<div class="tk-chat"><button type="button" class="btn tk-chatb" data-act="taskchat" data-k="' + esc(t.key) + '" aria-haspopup="dialog" aria-label="' + esc(t.title) + ' — 이 일 AI와 대화">💬 이 일 AI와 대화' + (on ? ' <span class="small">· 이어서</span>' : "") + "</button></div>";
+    return '<div class="tk-chat"><button type="button" class="btn tk-chatb" data-act="taskchat" data-k="' + esc(t.key) + '" aria-haspopup="dialog" aria-label="' + esc(t.title) + ' — 이 일 AI와 대화">💬 이 일 AI와 대화' + (on ? ' <span class="small">· 이어서</span>' : "") + "</button>" + ttApps(t, "quiet") + "</div>";   /* 방이 없어도 이어진 앱이 있으면 새 탭 단추 — 없으면 아무것도 안 나온다 */
   }
   /* 맥락 한 덩이 — 대화창 chatRules() 가 「지금 같이 보는 일」로 붙인다. 화면에 보이는 것과 같은 값(목표 · 목적 · 바로 할 일 · 진척 · 남은 기준 · 열 곳) */
   function taskChatCtx(k) {
@@ -1045,8 +1045,8 @@
       var crs = i < ms.length ? ms[i].course || "" : "";   /* all 앞 ms.length 개 = 허브 미션 차례(G.groups) */
       if (!g.tasks.length) return crs ? '<div class="tkm-crs"><span class="tkm-n">🎯 ' + esc(g.name) + "</span>" + crsTag(crs) + '<span class="small muted">연결 태스크 없음</span>' + (typeof learnMisPill === "function" ? learnMisPill(name, g.name, false, []) : "") + crsLink(crs) + "</div>" + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(name, g.name, false, []) : "") : "";   /* 강의만 있는 미션 — 업무 판 강의의 학습 자료도 */   /* 빈 미션은 숨김 — 강의 미션은 강의 지도 길만 남긴다 */
       var o = bySt(g.tasks), n = g.tasks.length, def = wide || o.doing.length > 0 || (!hasDoing && i === firstOpen);
-      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + esc(g.name) : "🎯 " + esc(g.name)) + "</span>" + crsTag(crs) + '<span class="stc"><span class="pill">' + (n ? o.done.length + "/" + n + " 끝" : "0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + (typeof learnMisPill === "function" ? learnMisPill(name, g.none ? "" : g.name, g.am, g.tasks) : "") + "</span>";
-      var body = (crs ? '<p class="tkm-crsl">' + crsLink(crs) + "</p>" : "") + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(name, g.none ? "" : g.name, g.am, g.tasks) : "") + '<div class="tklist">' + misOrder(g.tasks).map(function (t) { return taskRow(t, ro); }).join("") + "</div>";
+      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + esc(g.name) : "🎯 " + esc(g.name)) + "</span>" + crsTag(crs) + '<span class="stc"><span class="pill">' + (n ? o.done.length + "/" + n + " 끝" : "0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + (typeof learnMisPill === "function" ? learnMisPill(name, g.none ? "" : g.name, g.am, g.tasks) : "") + "</span>" + (g.am ? "" : dcMisHead(g.tasks));
+      var body = (g.am ? "" : dcMisTop(g.tasks, name + ":" + (g.none ? "" : g.name))) + (crs ? '<p class="tkm-crsl">' + crsLink(crs) + "</p>" : "") + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(name, g.none ? "" : g.name, g.am, g.tasks) : "") + '<div class="tklist">' + misOrder(g.tasks).map(function (t) { return taskRow(t, ro); }).join("") + "</div>";
       return foldHtml("tkm:" + name + ":" + (g.none ? "__none" : g.am ? ARCH_M + g.name : g.name), head, body, { flat: true, open: def, cls: "tkm" + (g.none ? " tkm-none" : g.am ? " tkm-arch" : "") });
     }).join("") + "</div>";
   }
@@ -1405,8 +1405,9 @@
       var lbl = !real ? grpLabel(n) : q.none ? NO_MIS : q.am ? "보관한 미션 · " + q.name : q.name;
       var mc = real && !q.none && !q.am ? misCourse(n, q.name) : "";
       var head = '<span class="ol-hd">' + (real && !q.none ? '<span class="ol-lv">' + (q.am ? "보관한 미션" : "미션") + "</span>" : "") + '<b class="ol-name">' + nm + "</b>" + crsTag(mc) + '<span class="pill">' + ma.done.length + "/" + q.all.length + " 끝</span>" + stPills(mo) + (typeof learnMisPill === "function" ? learnMisPill(n, real && !q.none ? q.name : "", q.am, q.all) : "") + "</span>" +
-        (tag ? '<span class="ol-tags">' + tag + "</span>" : "") + olPick(flowOf(q.tasks));
+        (tag ? '<span class="ol-tags">' + tag + "</span>" : "") + (real && !q.am ? dcMisHead(q.all) : "") + olPick(flowOf(q.tasks));
       var body = olActs(sc, { label: lbl, sub: real ? "📁 " + n : solo ? SOLO_NOTE : "프로젝트 밖", go: "#work/p/" + encodeURIComponent(n), goTx: real ? "허브 자세히 →" : solo ? "단독 태스크 자세히 →" : "미분류 자세히 →", cand: olOpenable(q.all), noMy: q.am });
+      if (real && !q.am && !olPicking(sc)) body = dcMisTop(q.all, n + ":" + q.name) + body;
       if (mc) body += '<p class="small ol-note">' + crsLink(mc) + "</p>";
       if (typeof learnMisFoldFor === "function") body += learnMisFoldFor(n, real && !q.none ? q.name : "", q.am, q.all);   /* 📒 학습 자료 자세히(기본 접힘) */
       if (!olPicking(sc)) body += (real ? q.am ? '<p class="small muted ol-note">' + AMIS_NOTE + "</p>" : "" : '<p class="small muted ol-note">' + (solo ? SOLO_NOTE : MISC_NOTE) + "</p>") + olTasks(q.tasks);
@@ -1625,7 +1626,8 @@
       S.tkFoldMsg = "";
       document.querySelectorAll("#app .tk.tk-c").forEach(function (el) { if (el.getAttribute("data-k") !== rk) return; el.classList.toggle("open", ron); var hb = el.querySelector(".tk-h"); if (hb) { hb.setAttribute("aria-expanded", String(ron)); var fx = hb.querySelector(".fx"); if (fx) fx.textContent = ron ? "닫기 ▴" : "열기 ▾"; } });
       if (ron) { pwLoad(); var rt = tasksAll().filter(function (x) { return x.key === rk; })[0]; if (rt && cwCand(rt)) cwLoad(); }
-      keepState(); return true;
+      if (ron) S.ttKey = "t|" + rk; else if (S.ttKey === "t|" + rk) S.ttKey = null;
+      ttMount(); keepState(); return true;
     }
     if (act === "tkfoldall") {   /* 이 화면의 프로젝트 묶음 · 상태 칸 전부 (열면 줄은 한 줄 그대로, 닫으면 연 줄도 닫음) */
       var fon = t.getAttribute("data-v") === "open", changed = 0;

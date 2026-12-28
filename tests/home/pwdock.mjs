@@ -146,7 +146,7 @@ await test(2, "홈에서 태스크 고르면 그 태스크 작업실로 · 허�
   const adHref = await ev(`(() => { const a = [...document.querySelectorAll('#app a[href]')].find(a => /\\.\\.\\/ad\\/#book\\/C1/.test(a.getAttribute("href"))); return a ? a.getAttribute("href") : ""; })()`);
   ok(adHref === "../ad/#book/C1", "광고 과 태스크가 광고 실습 그 과가 아님: " + adHref);
   const h0 = await ev(`history.length`);
-  await ev(`[...document.querySelectorAll('#app a[href="#work/pw/t/${encN}"]')][0].click(), 1`);
+  await ev(`(() => { const a = document.querySelector('#app a[href="#work/pw/t/${encN}"]'); if (a.target !== "_blank") throw new Error("새 탭 아님"); a.target = ""; a.click(); return 1; })()`);
   await waitFor(dockOn, 6000, "작업실 틀");
   await waitF(taskOpen, 12000, "그 태스크 작업실");
   ok(await F(`document.querySelector("#wt .wt-head .wt-t").textContent.includes(${JSON.stringify(N)})`), "다른 태스크가 열림: " + (await F(`document.querySelector("#wt .wt-head .wt-t").textContent`)));
@@ -476,7 +476,7 @@ await test(13, "방의 「📤 정한 답 업무로 넘기기」 — 수정 지�
   for (const w of [390, 1280]) {
     await home("#today/ops/r-task", w); await waitFor(`document.getElementById("ops-n-r-task")`, 8000, "수정 지시 칸");
     await ev(`(() => { const t = document.getElementById("ops-n-r-task"); t.value = "먼저 쓰던 글"; t.dispatchEvent(new Event("input", { bubbles: true })); t.blur(); return 1; })()`);
-    await waitFor(`document.querySelector("#ops-d-r-task .ops-room")`, 6000); await ev(`document.querySelector("#ops-d-r-task .ops-room").click(), 1`);
+    await waitFor(`document.querySelector("#ops-d-r-task .ops-room")`, 6000); await ev(`(() => { const a = document.querySelector("#ops-d-r-task .ops-room"); if (a.target !== "_blank") throw new Error("새 탭 아님"); a.target = ""; a.click(); return 1; })()`);
     await waitF(`document.querySelector("[data-pw-hand]")`, 12000, "넘기기 단추");
     const b = await F(`(() => { const r = document.querySelector("[data-pw-hand]").getBoundingClientRect(); return { h: r.height, r: r.right, W: innerWidth }; })()`); ok(b.h >= 44 && b.r <= b.W, "단추 크기: " + JSON.stringify(b));
     if (process.env.SHOTS) await snap("room-hand-" + w);

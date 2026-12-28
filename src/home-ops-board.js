@@ -69,7 +69,7 @@
       var sub = l.id === "decide" && !flowSub ? (n ? "사업 방향 · 정책 · 지출 · 바깥 관문" : "지금 정할 것 없음") : subs.length ? subs.map(function (s) { return s.label + " " + s.n; }).join(" · ") : "없음";
       var tot = l.id === "decide" && typeof hfTotal === "function" && !S.opsF.q && S.opsF.proj === "*" && !S.opsF.mis ? hfTotal() : null;   /* 거르지 않았으면 첫 화면과 같은 수 — 대본은 콘텐츠 기획에서 정한다 */
       if (l.id === "decide" && tot == null && typeof hfState === "function" && hfState() === "err") sub += " · 영상 대본 수는 못 읽음";
-      if (tot != null && tot !== n) { sub = "이 목록 " + (tot - hfScripts()) + " · 영상 대본 " + hfScripts() + " (한눈에서)"; n = tot; }
+      if (tot != null && tot !== n) { sub = "이 목록 " + (tot - hfScripts()) + " · 대본 고를 채널 " + hfScripts() + " (한눈에서)"; n = tot; }
       return '<button type="button" class="ops-lc l-' + l.id + (n ? "" : " zero") + '" role="tab" data-act="opsst" data-v="' + (on ? "all" : l.id) + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(l.label + " " + n + "개 — " + sub + (on ? " · 다시 누르면 전체" : "")) + '">' +
         '<span class="ops-lc-h"><span aria-hidden="true">' + l.icon + "</span> " + esc(l.label) + '</span><span class="ops-lc-n num">' + n + '</span><span class="ops-lc-s">' + esc(sub) + "</span></button>";
     };

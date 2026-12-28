@@ -2478,7 +2478,7 @@ await test(44, "바로 세기 — 담기 탭 · ★ 루틴 불러오기(원본 �
   /* 처음 모양 — 바로 세기가 맨 위 · 담기 탭 셋(📥 내 루틴이 열림) · 저장한 루틴 줄마다 ☆/★ · 습관(목표 10)은 🔁 칩 · 연필 편집 없음 */
   const top = await ev(`({ order: !!(document.querySelector('#wo-count').compareDocumentPosition(document.querySelector('#wo-plan')) & 4),
     tabs: [...document.querySelectorAll('#wo-count [role="tab"]')].map(b => b.textContent + ":" + b.getAttribute('aria-selected')).join("|"),
-    rows: [...document.querySelectorAll('#wo-count [aria-label="저장한 루틴"] li')].map(li => li.querySelector('[data-act="wcrfav"]').textContent + li.querySelector('.wc-ruse b').textContent).join("|"),
+    rows: [...document.querySelectorAll('#wo-count [aria-label="저장한 루틴"] > li')].map(li => li.querySelector('[data-act="wcrfav"]').textContent + li.querySelector('.wc-ruse b').textContent).join("|"),
     hab: !!document.querySelector('#wo-count [data-act="wchabit"][data-v="h10"]'), pen: !!document.querySelector('#wo-count [data-act="wcopen"], #wo-count [data-act="wcsaveopen"]') })`);
   ok(top.order && top.tabs === "내 루틴:true|부위별 운동:false|직접 입력:false" && top.rows === "★하체 A|☆상체" && top.hab && !top.pen, "바로 세기 처음 모양: " + JSON.stringify(top));
   /* ★ 루틴 불러오기 — 목록만 바뀜(원본 · 오늘 기록 그대로) · 루틴의 목표 횟수(reps 12)는 안 가져옴 · 중량 40 은 가져옴 */

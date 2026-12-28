@@ -124,7 +124,7 @@
     catch (e) {
       if (note) { if (S.vEd) S.vEd.err = "적은 글을 단어장으로 넘기지 못했어요(이 브라우저가 임시 저장을 막음) — 글을 복사해 두고 칸을 비운 뒤 다시 누르면 글 없이 넘어가요. 넘어가서 대화 칸에 붙여 넣어 주세요"; render(); vqFocus("#vq-note"); return; }
     }
-    location.href = "../vocab/?dom=" + encodeURIComponent(t.dom || "학습 단어장") + "&fix=" + encodeURIComponent(id) + "&do=" + (how === "del" ? "del" : "edit") + (note ? "&n=1" : "") + "#list";
+    if (openTab("../vocab/?dom=" + encodeURIComponent(t.dom || "학습 단어장") + "&fix=" + encodeURIComponent(id) + "&do=" + (how === "del" ? "del" : "edit") + (note ? "&n=1" : "") + "#list")) { try { sessionStorage.removeItem(VQ_NOTE); } catch (e) {} }   /* 새 탭이 글을 받아 갔다 — 이 탭 것은 지운다 */
   }
   function vqDup(term, dom, exceptId) {
     var k = String(term).trim().toLowerCase();

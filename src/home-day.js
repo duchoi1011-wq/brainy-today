@@ -854,7 +854,7 @@
           '<div class="row dq-acts"><button type="button" class="btn primary" data-act="dayedsave" data-id="' + xi + '">저장</button><button type="button" class="btn quiet" data-act="dayedno">그만</button></div>';
       } else {
         var room = t && roomOf(t), now = x.id === curId;   /* 같은 방 단추는 한 줄에 하나 — 지금 할 일이면 바로 위 단추가 이미 그 방 · 그 앱 */
-        if (t) h += taskBrief(t, taskApp(t)) + (now && (room && g || roomGone(taskApp(t), t)) ? "" : taskChatBtn(t));
+        if (t) h += taskBrief(t, taskApp(t)) + (now && (room && g || roomGone(taskApp(t), t)) ? "" : taskChatBtn(t, "d"));
         if (x.raw && x.raw !== x.text) h += '<p class="small muted">말한 것: 「' + esc(x.raw) + "」</p>";
         h += '<div class="row dq-acts">' + (g && !now && g.href !== room ? '<a class="btn" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>" : "") +
           (t ? '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button>' : "") +
@@ -876,6 +876,7 @@
     h += '<div class="dq-rb"><button type="button" class="btn quiet" data-act="dayadd" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 오늘에 담기">오늘에 담기</button>' +
       '<button type="button" class="btn quiet" data-act="daypick" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 바로 시작">▶</button>' +
       (t ? '<button type="button" class="btn quiet" data-act="daymore" data-id="' + esc(r.key) + '" aria-expanded="' + on + '" aria-label="' + esc(r.text) + ' 더 보기">⋯</button>' : "") + "</div>";
+    h += '<div class="dq-say">' + sayBox(sayKey(t ? t.key : r.text), r.text, "✍ 하고 싶은 말 — 담으면 「오늘 할 부분」에 들어가요") + "</div>";
     if (on && t) h += '<div class="dq-more">' + taskBrief(t, ta, { chat: true }) + '<div class="row dq-acts">' + (roomDup(ta, t) || roomGone(ta, t) ? "" : goBtn(ta, t, "", "에서 진행 →")) + '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button></div></div>';
     return h + "</li>";
   }
@@ -1204,7 +1205,7 @@
       var R = S.main ? dayRecs() : { list: [], back: 0, skipped: [] };
       var recs = R.list, nTop = pend.length ? 3 : DAY_REC_N, top = recs.slice(0, nTop), rest = recs.slice(nTop), MO = dayMoRows(), moN = recs.filter(function (r) { return r.mo; }).length;
       h += '<div class="card dz dz-pick" id="today-pick" role="region" aria-labelledby="dzp-h"><div class="dz-h"><div class="progress-row"><h2 id="dzp-h"><span aria-hidden="true">☀️</span> 아침 추천 · 우선순위</h2>' + (recs.length ? '<span class="pill accent dz-n">' + recs.length + "</span>" : "") + "</div>" +
-        '<p class="small muted dz-src">' + (MO.mo ? "아침 제안 " + esc(MO.up ? "올림 ✓" : "내 답 기다림") + (moN ? " · 아직 안 담은 " + moN + "개 맨 위" : " · 더 담을 제안 없음") + " · " : "아침 제안 아직 없음 · ") + "중요도·진행 상태·기한을 반영했어요. " + '<a href="#today/morning">아침 제안 전체 →</a></p>' +
+        '<p class="small muted dz-src">' + (MO.mo ? "아침 제안 " + esc(MO.up ? "올림 ✓" : "내 답 기다림") + (moN ? " · 아직 안 담은 " + moN + "개 맨 위" : " · 더 담을 제안 없음") + " · " : "아침 제안 아직 없음 · ") + "중요도·진행 상태·기한을 반영했어요. " + '<a href="#today/morning">아침 제안 전체에 말 적기 →</a></p>' +
         (MO.mo && MO.mo.coach ? '<p class="small dz-coach">' + esc(MO.mo.coach) + "</p>" : "") + "</div>";
       h += dayMsgHtml(pane);
       if (recs.length) {
@@ -1269,7 +1270,7 @@
       if (r.t && next.items.some(function (x) { return x.task === r.t.key && x.state !== "done" && !Ha[x.id]; })) { S.dayMsg = { t: "이미 오늘에 있어요: " + r.text }; return false; }   /* 다른 기기에서 먼저 넣음 */
       var c = { text: r.text, time: r.time || "" };
       if (!r.t && r.proj && dayProjByName(r.proj)) { c.proj = r.proj; c.mission = r.mission || ""; }   /* 아침 · 결산 줄이 준 프로젝트 › 미션(활성일 때만) */
-      var x = dayActStamp(dayNew(c, r.t || null, "추천"), r);
+      var x = sayPart(dayActStamp(dayNew(c, r.t || null, "추천"), r), sayKey(r.t ? r.t.key : r.text));
       var pend = next.items.filter(dayPend);
       next.items.splice(start ? (pend.length ? next.items.indexOf(pend[0]) : next.items.length) : next.items.length, 0, x);
       if (start) dayStartIn(next, x);
@@ -1786,7 +1787,7 @@
   function moPkOne(r, src, inM, inT) {
     r = r || {};
     var tx = noT(String(r.what || "").trim()), tn = String(r.task || "").trim(), t = taskByName(tn || tx), tm = moPkTime(r.time);
-    var it = { key: "", src: src, text: tx || (t ? noT(t.title) : ""), t: t, time: tm.time, dur: tm.dur, tm: String(r.time || "").trim(), why: "", inX: null };
+    var it = { key: "", src: src, text: tx || (t ? noT(t.title) : ""), t: t, time: tm.time, dur: tm.dur, tm: String(r.time || "").trim(), why: "", inX: null, sk: sayKey(r.task || r.what) };
     var ex = dayMoEx(r, t);   /* 새 칸(선택) — 프로젝트 › 미션 · 행동 · 근거. 비면 그 태스크의 결산 근거 */
     it.proj = ex.project; it.mission = ex.mission; it.act = dayActOf(ex, t ? daySetOf(t) : null, t);
     var liveState = moPkLiveState(tn || tx);
@@ -1831,11 +1832,12 @@
     var body = '<span class="dpk-tx"><b>' + esc(it.text) + '</b><span class="dpk-m small">' + meta + "</span></span>";
     if (!it.key || it.why) {   /* 고를 수 없는 줄 — 눌리는 모양이 아님(앱 규칙 27) */
       return '<li class="mopk-r"><div class="dpk-i dpk-no mopk-i" data-mopk-no="' + esc(it.why || "글만") + '"><span class="dpk-ck" aria-hidden="true">' + (it.inX || it.why === "끝" ? "✓" : "–") + "</span>" + body + "</div>" +
-        (it.inX ? '<a class="btn quiet mopk-see" href="#today/run">진행 보기 →</a>' : "") + "</li>";
+        (it.inX ? '<a class="btn quiet mopk-see" href="#today/run">진행 보기 →</a>' : "") + moPkSay(it) + "</li>";
     }
     return '<li class="mopk-r"><button type="button" class="dpk-i mopk-i" data-act="daymo-sel" data-k="' + esc(it.key) + '" aria-pressed="' + on + '"' + (w && !K.busy ? "" : " disabled") + ' aria-label="' + esc(it.text) + (on ? " 고름 · 다시 누르면 풀림" : " 고르기") + '">' +
-      '<span class="dpk-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span>" + body + "</button></li>";
+      '<span class="dpk-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span>" + body + "</button>" + moPkSay(it) + "</li>";
   }
+  function moPkSay(it) { return it.sk ? sayBox(it.sk, it.text) : ""; }   /* 줄마다 하고 싶은 말 (home-say.js) */
   /* 아침 제안 줄 목록(brainy-home.html morningProposal 이 부름) — 예전 표(moRowsHtml) 자리 */
   function moPkList(rows) {
     var K = moPkSt(), inM = dayPkIn(), inT = moPkInText();
@@ -1872,10 +1874,10 @@
     Object.keys(K.sel).forEach(function (k) { var it = P.by[k]; if (!it || it.why) { bad++; return; } picks.push(it); });
     picks.sort(function (a, b) { return a.ord - b.ord; });   /* 제안 순서대로 */
     if (!picks.length) { K.sel = {}; K.err = "고른 일이 그사이 바뀌어 담을 게 없어요 — 다시 골라 주세요"; render(); return; }
-    var sel0 = JSON.parse(JSON.stringify(K.sel)), added = 0, dup = 0, h0 = location.hash, inserted = {};
+    var sel0 = JSON.parse(JSON.stringify(K.sel)), added = 0, dup = 0, said = 0, h0 = location.hash, inserted = {};
     K.busy = true; K.err = ""; S.moPkMsg = null;
     var ok = dayWrite(function (next) {
-      var Ha = dayHeldMap(); added = 0; dup = 0;
+      var Ha = dayHeldMap(); added = 0; dup = 0; said = 0;
       picks.forEach(function (it) {
         var nk = DAYP.norm(it.text);
         if (next.items.some(function (x) { return !Ha[x.id] && (it.t ? x.task === it.t.key : !x.task && DAYP.norm(x.text) === nk); })) { dup++; return; }   /* 다른 기기에서 먼저 · 두 번 누름 — 한 번만 */
@@ -1884,6 +1886,7 @@
         var x = dayNew(c, it.t || null, "아침");
         if (it.t && DAYP.norm(it.text) !== DAYP.norm(it.t.title)) x.part = clip(it.text, 200);   /* 제안 글은 「오늘 할 부분」으로 — 태스크 이름 · 관계는 그대로 */
         dayActStamp(x, it.act);   /* 준비 행동은 비어 있을 때만 「오늘 할 부분」 · 직접 행동 · 근거는 따로 칸 */
+        if (sayOf(it.sk)) { sayPart(x, it.sk); said++; }
         inserted[x.id] = JSON.parse(JSON.stringify(x));
         next.items.splice(dayInsertAt(next.items, x), 0, x); added++;
       });
@@ -1891,7 +1894,7 @@
     }, { undo: true, ok: function () {
       var skip = bad + dup;
       S.moPk = { sel: {}, busy: false, err: "" };
-      S.moPkMsg = { h: h0, inserted: inserted, t: "오늘 진행에 " + added + "개 담았어요" + (skip ? " · " + skip + "개는 이미 오늘에 있거나 바뀌어 뺐어요" : ""), undo: S.dayUndo };
+      S.moPkMsg = { h: h0, inserted: inserted, t: "오늘 진행에 " + added + "개 담았어요" + (skip ? " · " + skip + "개는 이미 오늘에 있거나 바뀌어 뺐어요" : "") + (said ? " · 적은 말은 「오늘 할 부분」에 넣었어요. 계획 글까지 고치려면 아래에서 보내 주세요" : ""), undo: S.dayUndo };
     }, fail: function () { if (S.moPk === K) { K.busy = false; K.sel = sel0; K.err = "저장하지 못해 아무것도 담지 않았어요 — 고른 것은 그대로예요. 다시 눌러 주세요"; } } });
     if (!ok) {
       K.busy = false; K.sel = sel0;

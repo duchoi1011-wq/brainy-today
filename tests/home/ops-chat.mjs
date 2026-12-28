@@ -65,7 +65,7 @@ await test(0, "원본 — 열기만 · 맥락은 데이터 앞 · 업무 대화�
   ok(/chatSwap\(/.test(fnSrc(HOME, "resumeChat")) && /chatDraftKey\(S\.chat\)/.test(fnSrc(HOME, "chatSwap")), "지난 대화로 바꿀 때 쓰던 글 · 첨부가 대화마다 따로가 아님");
   /* 맥락 — 판에 없으면 지어내지 않고 빠졌다고만 */
   const ctx = { S: { ops: { ok: true, items: [] } }, OPS: { itemOf: () => null } };
-  vm.createContext(ctx); vm.runInContext(fnSrc(CHAT, "opsChatCtx") + "\nthis.R = opsChatCtx('z-1');", ctx);
+  ctx.dcIsSc = () => false; vm.createContext(ctx); vm.runInContext(fnSrc(CHAT, "opsChatCtx") + "\nthis.R = opsChatCtx('z-1');", ctx);
   ok(/지금 업무 판에 없다/.test(ctx.R) && /업무로 넘길 수 없다/.test(ctx.R), "판에 없는 업무 맥락: " + ctx.R);
 });
 if (ONLY === "0") summary();

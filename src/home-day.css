@@ -275,3 +275,12 @@ ul.mopk-list { margin: 8px 0; }
 .dq-fin-m { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .dq-fin-b { gap: 6px; flex-wrap: wrap; }
 .dq-fin .btn { min-height: 44px; }
+
+/* ✍ 제안에 하고 싶은 말 (home-say.js) — 글자 16px: 아이폰이 칸을 누를 때 화면을 키우지 않게 */
+.say-n, .say-all textarea, #app textarea[data-ans], #app textarea[data-lgq] { font-size: 16px; }
+.say-n { min-height: 44px; resize: none; overflow: hidden; background: var(--surface); }
+.say-hint { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; }
+.say-hint .btn, .say-all .btn { min-height: 44px; }
+.say-all { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.say-all p { margin: 0; }
+.dq-say { grid-column: 1 / -1; min-width: 0; }

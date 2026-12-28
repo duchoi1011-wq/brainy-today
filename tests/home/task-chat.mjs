@@ -93,7 +93,7 @@ await test(0, "순수 함수 · 원본 — 같은 내용만 잇기 · 링크 이
   /* 한눈에 순서 · 대화 단추 자리(긴 기준 목록 위) */
   const tb = fnSrc(MAP, "taskBrief");
   const at = s => tb.indexOf(s);
-  ok(at('"프로젝트 목표"') < at('"이 일의 목적"') && at('"이 일의 목적"') < at('"▶ 바로 할 일"') && at('"▶ 바로 할 일"') < at('"진척"') && at('"진척"') < at("taskChatBtn(t)") && at("taskChatBtn(t)") < at('"남은 기준"'), "한눈에 순서");
+  ok(at("dcTaskTop(") > 0 && at("dcTaskTop(") < at("taskChatBtn(t)") && at('tbRow("프로젝트 목표"') < at('tbRow("이 일의 목표"') && at("taskChatBtn(t)") < at('foldHtml("tkg:"') && at("taskChatBtn(t)") < at('"남은 기준"'), "한눈에 순서");
   ok(/taskBrief\(t, ta, \{ chat: true \}\)/.test(fnSrc(MAP, "taskRow")), "업무 줄에 대화 단추");
   /* 열기만 — 이 일 대화 · 칩 넣기는 보내지 않는다 */
   ok(!/sendChat|chatQuick/.test(fnSrc(HOME, "openTaskChat")), "이 일 대화를 열면서 보냄");
@@ -182,14 +182,14 @@ await test(1, "폰 390 — 업무 순서 · 대화 단추는 긴 기준 위 · �
   const o = await ev(`(() => {
     const R = ${row(KEY_A)}, B = R.querySelector('.tk-brief'), ks = [...B.querySelectorAll(':scope > .tb-r > .tb-k')].map(x => x.textContent.trim());
     const kids = [...B.children], ci = kids.findIndex(x => x.classList.contains('tk-chat')), ri = kids.findIndex(x => x.classList.contains('tb-crit'));
-    const rows = kids.filter(x => x.matches('.tb-r, .tk-chat')).map(x => x.getBoundingClientRect());
+    const rows = kids.filter(x => x.matches('.tb-r, .tk-chat, .tt, .tb-goals')).map(x => x.getBoundingClientRect());
     const gaps = rows.slice(1).map((r, i) => Math.round(r.top - rows[i].bottom));
     const dn = R.querySelector('.tb-dn'), dh = dn.querySelector('.fhead').getBoundingClientRect(), db = dn.getBoundingClientRect();
     const crit = B.querySelector('.tb-crit .tb-cl').getBoundingClientRect(), after = R.querySelector('.tb-go') || B;
     const belowDn = Math.round((after === B ? B.getBoundingClientRect().bottom : after.getBoundingClientRect().top) - db.bottom);
     return { ks, ci, ri, gaps, dn: Math.round(db.height), dh: Math.round(dh.height), aboveDn: Math.round(dh.top - crit.bottom), belowDn, next: B.querySelector('.tb-next').textContent, prog: B.querySelector('.tb-prog').textContent, progHtml: B.querySelector('.tb-prog').innerHTML, doc: document.documentElement.scrollWidth };
   })()`);
-  ok(o.ks.join("|") === "프로젝트 목표|이 일의 목적|▶ 바로 할 일|진척|남은 기준", "순서: " + o.ks.join("|"));
+  ok(o.ks.join("|") === "🏁 끝나면|📍 어디서 왔나|🧭 단계|🖊 지금 정할 것|🙋 지금 내가 할 일|🤖 AI가 한 일|진척|남은 기준", "순서: " + o.ks.join("|"));
   ok(o.ci > 0 && o.ci < o.ri, "대화 단추가 남은 기준 위가 아님: " + o.ci + " / " + o.ri);
   ok(o.gaps.every(g => g < 40), "줄 사이 큰 빈칸: " + o.gaps.join(","));
   ok(o.dh >= 44 && o.dn - o.dh <= 2 && o.aboveDn < 16 && o.belowDn < 16, "접힌 끝낸 칸 둘레 빈칸: " + JSON.stringify(o));

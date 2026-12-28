@@ -721,8 +721,8 @@
     var goH = opsGoLinks(x);
     if (AM) h += opsAskCard(x, AM);
     else h += (x.state === "review" && typeof opsAskWhere === "function" ? opsAskWhere(x, "") + (x.ask && (x.ask.prev || x.ask.made) ? opsAskWhy(x) : "") : "") + '<div class="ops-doc-top"><p class="ops-doc-h">' + headH + "</p>" + (stH ? '<p class="small ops-doc-st">' + stH + "</p>" : "") + (goH ? '<div class="ops-go">' + goH + "</div>" : "") + "</div>";
-    /* 💬 이 일 대화는 카드 안에 따로 펼치지 않는다 — 맨 위 「💬 톡방에서 바로 진행 →」 한 곳(프로젝트 탭 그 태스크 방 [대화 | 진행 | 노트])으로만 간다.
-       (2026-12-27 동욱 「톡방에서 진행이 다른데? 들어가는 루트마다 달리되는데 통일성있게 해야지」 — 지금 할 일 · 업무 상세 · 프로젝트가 같은 방 · 같은 진행 화면. 대화 문서(pw.talk · ad.talk)는 그대로) */
+    /* 💬 이 일 대화 — 태스크 세부 · 정할 것 카드와 같은 칸(home-talk.js · 2026-12-28 동욱 「대화창은 그 태스크 세부 사항안에서 실습앱처럼」). 대화 문서는 작업실 방 하나 그대로 */
+    if (typeof ttBox === "function") h += ttBox(roomNameOfOps(x), "o");
     if (story.hot) main.push(story.need);   /* 경고 · 보안/방향 결정은 접지 않는다 */
     if (sp.head && sp.head !== nowT && (headIsMe || !story.used.step)) main.push(headIsMe ? ["직접 할 일", esc(sp.head), "me"] : [FP ? "단계" : "안건", esc(sp.head)]);   /* 요약 · 단계는 위 「그동안 한 일」 · 「지금 할 일」에 있으면 다시 쓰지 않는다 */
     if (x.summary) { if (!story.used.sum) main.push([esc(D.prep), tag() + esc(x.summary), "prep"]); }
@@ -836,7 +836,7 @@
     /* 💬 이 일의 톡방 — 맨 앞. 맥이 준 작업실 주소(…/pw/#…)는 같은 방이라 뺀다(그 주소는 홈을 통째로 다시 불러왔다) */
     var room = opsRoom(x), isPw = function (h) { return /\/pw\/(?:\?[^#]*)?(?:#|$)|#work\/pw(?:\/|$)/.test(String(h || "")); };
     if (room) {
-      out += '<a class="btn primary ops-btn ops-room" href="' + esc(room) + '">💬 톡방에서 바로 진행 →</a>';
+      out += '<a class="btn primary ops-btn ops-room" href="' + esc(room) + '"' + (typeof ttAttr === "function" ? ttAttr() : "") + ">작업실 전체 화면 새 탭에서 열기 ↗</a>";
       if (T && !isPw(T.href)) add(T.href, opsCtxGo(x));
       if (x.href && !isPw(x.href)) add(x.href, opsAppLink(x));
       return out;

@@ -67,3 +67,119 @@
   .hf { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
   #hf-rest { grid-column: 1 / -1; }
 }
+/* 🖊 그 자리에서 정하기 · 세 칸 (home-decide.js) */
+.dc-p { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
+.dc-p > *, .dc-ask p { margin: 0; }
+.dc-p .btn, .dc-done .btn, .dc-it .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.dc-tr { list-style: none; display: flex; padding: 0; }
+.dc-tr li { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 4px; font-size: 13px; line-height: 1.3; text-align: center; color: var(--muted); word-break: keep-all; position: relative; }
+.dc-tr li + li::before { content: ""; position: absolute; top: 10px; right: calc(50% + 13px); width: calc(100% - 26px); height: 2px; background: var(--line); }
+.dc-tr i { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--line); font: 700 12px/18px system-ui; font-style: normal; }
+.dc-tr .on i { border-color: var(--accent); color: var(--accent); }
+.dc-tr .now { color: var(--ink); font-weight: 700; }
+.dc-tr .now i { border-color: var(--accent); background: var(--accent); }
+.dc-doc { max-height: 58vh; overflow: auto; padding: 12px; border-radius: 12px; background: var(--sunk); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+.dc-doc table { width: 100%; table-layout: auto; border-collapse: collapse; font-size: 14px; }
+.dc-doc th, .dc-doc td { padding: 6px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; word-break: keep-all; }
+.dc-l { margin: 0; padding-left: 20px; line-height: 1.6; }
+.dc-n { width: 100%; font-size: 16px; }
+.dc-sent, .dc-ask, .dc-done { padding: 12px; border-radius: 12px; background: var(--sunk); }
+.dc-ask { display: grid; gap: 8px; border: 1px solid var(--accent); }
+.dc-ask .hf-acts { margin: 0; }
+.dc-done { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.dc-done > :first-child { flex: 1 1 200px; }
+.dc-sub { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-its { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.dc-it p { margin: 0 0 6px; }
+.dc-mh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 100%; width: 100%; }
+.dc-mh .meter { flex: 0 0 80px; width: 80px; }
+.dc-t.t-me { background: var(--accent); color: var(--accent-ink); }
+.dc-mt { margin-bottom: 10px; }
+.dc-cb { display: grid; gap: 6px; } .dc-cb p { margin: 0; } .dc-cb .chip { min-height: 44px; white-space: normal; }
+.fr-dl { font-size: 15.5px; gap: 8px 12px; }
+.fr-dl dt { white-space: nowrap; }
+.fr-n { display: block; margin-top: 2px; font-weight: 400; }
+.fr-w { white-space: normal; }
+.fr-w.fr-ai, .fr-w.fr-me { color: var(--ink); border-color: var(--accent); font-weight: 700; }
+.fr-more { margin: 0 0 8px; }
+.tb-goals .tb-r { display: block; }
+.fr-wh { display: block; margin-top: 4px; }
+.fr-u { font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.fr-more .fhead .ft, .tb-goals .fhead .ft { font-weight: 700; color: var(--accent); }
+/* 💬 태스크 세부 안 대화 (home-talk.js) — 실습 앱과 같은 칸 */
+.tt { margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; overflow: clip; }
+.tt.on { border-color: var(--accent); }
+.tt-h { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tt-h:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tt-h .fx { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+#wt.tt-wt { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: var(--surface); --wt-fit: min(64vh, 560px); --wt-top: 64px; }
+#wt.tt-wt .wt-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#wt.tt-wt .wt-chips .chip { flex: none; }
+#wt.tt-wt .wt-chips button, #wt.tt-wt .wt-go, #wt.tt-wt .wt-mic, #wt.tt-wt .wt-photo { min-height: 44px; }
+#wt.tt-wt .wt-side .tb-cl { margin: 0; padding: 0; list-style: none; }
+.tt-past { font-size: 13px; border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; }
+.tt-past summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+.tt-past p { margin: 6px 0; overflow-wrap: anywhere; }
+.tt-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tt-hand .btn { min-height: 44px; white-space: normal; }
+#wt .ad-ok { margin-top: 8px; border: 2px solid var(--warn); border-radius: 10px; background: color-mix(in srgb, var(--warn) 8%, var(--surface)); padding: 12px 14px; display: grid; gap: 8px; white-space: normal; }
+#wt .ad-ok .h { font-size: 14px; font-weight: 700; margin: 0; }
+#wt .ad-ok .r { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+#wt .ad-ok .r .ch b { color: var(--warn); }
+#wt .ad-ok .r .why, #wt .ad-ok .done { font-size: 12px; color: var(--muted); margin: 0; }
+#wt .ad-ok .b { display: flex; flex-wrap: wrap; gap: 8px; }
+#wt .ad-ok .b .btn { min-height: 44px; }
+#tt-toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; max-width: min(92vw, 420px); padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; line-height: 1.45; }
+.tk-chat { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 방이 없는 것 — 대화창을 카드 안에 */
+.tt-sh:empty { display: none; }
+.sheet.inl { position: static; width: auto; height: min(64vh, 560px); z-index: auto; box-shadow: none; border-radius: 14px; }
+.sheet.inl .bar { display: flex; flex-wrap: nowrap; padding: 6px 8px 6px 14px; }
+.sheet.inl .bar .ctxchip { display: none; }
+.sheet.inl .composer2 .in2 { grid-template-columns: auto 1fr auto auto; gap: 6px 8px; }
+.sheet.inl .composer2 #chat-input { grid-column: 1 / -1; grid-row: 1; max-height: 92px; }
+.sheet.inl .composer2 .attach { grid-column: 1; grid-row: 2; }
+.sheet.inl .composer2 #chat-mic, .sheet.inl .composer2 #chat-send { grid-row: 2; }
+.sheet.inl .composer2 .pics:not([hidden]) { grid-column: 1 / -1; grid-row: 3; }
+@container (max-width: 640px) { #wt.tt-wt .wt-side { padding-right: 14px; } }
+/* 🎓 실습에서 지금 할 단계 (home-practice-view.js) */
+.hpr h2 { margin: 0 0 4px; }
+.pr-it .ops-pill { margin-left: 4px; }
+.pr-nx { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pr-it .hf-dl a { display: inline-block; padding: 12px 0; margin: -12px 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+#wt.tt-wt .pr-rq { list-style: none; margin: 6px 0 12px; padding: 0; font-size: 14px; line-height: 1.5; }
+#wt.tt-wt .pr-rq li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+#wt.tt-wt .pr-rq .done { color: var(--muted); }
+#wt .pr-ask { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; }
+#wt .pr-ask .h { margin: 0 0 6px; font-weight: 700; }
+#wt .pr-ask p { margin: 4px 0; overflow-wrap: anywhere; }
+#wt .pr-ask .b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#wt .pr-ask .btn { min-height: 44px; }
+.pr-it .tt:not(.on) .tt-h { min-height: 44px; }
+.pr-it .tt:not(.on) .tt-h .small { display: none; }
+#wt.tt-wt .wt-side p + h3 { margin-top: 14px; }
+
+/* 🎓 같이 진행 — 내가 답할 것 · 하는 중 · 지금 시작 · 앞 단계가 끝나야 (2026-12-28) */
+.pr-v { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0 4px; padding-bottom: 2px; scrollbar-width: thin; }
+.pr-v .chip { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
+.pr-g { margin-top: 16px; } .pr-g > h3 { margin: 0 0 4px; font-size: 16px; }
+.pr-g > .hf-its { margin-top: 8px; }
+.pr-mine { padding: 12px; border: 1.5px solid var(--accent); border-radius: 14px; }
+.pr-all { width: 100%; min-height: 52px; font-size: 17px; margin-top: 6px; }
+.pr-now { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); font-weight: 600; }
+.pr-it { position: relative; } .pr-ck { position: absolute; right: 0; top: 4px; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.pr-ck input { width: 22px; height: 22px; accent-color: var(--accent); }
+.pr-s > .hf-from, .pr-s > .hf-iq { padding-right: 48px; } .pr-s .pr-nx { -webkit-line-clamp: 2; } .pr-s .hf-acts { margin-top: 4px; }
+.pr-pk { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .pr-pk .btn { min-height: 44px; } .pr-pk .small { flex: 1 1 100%; }
+.pr-w { list-style: none; margin: 8px 0 0; padding: 0; } .pr-w > li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .pr-w p { margin: 2px 0; } .pr-w ol { margin: 6px 0 0; padding-left: 22px; font-size: 14px; line-height: 1.6; }
+.pr-w ul { list-style: none; margin: 6px 0 0; padding: 0; } .pr-w ul li { padding: 2px 0 6px; } .pr-w ul a { display: flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; } .pr-w ul .small { display: block; }
+.pr-st { list-style: none; margin: 0; padding: 0; } .pr-st li { padding: 4px 0; overflow-wrap: anywhere; } .pr-st .now { font-weight: 700; } .pr-st .later, .pr-st .ok { color: var(--muted); }
+.pr-one { margin: 0 0 10px; } .pr-one .small { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-left: 6px; color: var(--muted); } .pr-one .btn { min-height: 44px; }
+/* 🎬 채널마다 하나 「이번에 찍을 대본 정하기」 (home-chan.js) */
+.ch-top { border: 1px solid var(--accent); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; }
+.ch-top > p { margin: 0 0 6px; } .ch-t { margin: 0 0 6px; font-weight: 700; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.ch-c + .ch-c { border-top: 1px solid var(--line); } .ch-c .btn, .ch-top .btn { min-height: 44px; }
+.ch-c .fhead { min-height: 48px; } .ch-c .fhead .ft { white-space: normal; word-break: keep-all; line-height: 1.45; }
+.ch-ht { display: block; padding: 6px 0; color: var(--ink); overflow-wrap: anywhere; } .ch-one { display: block; font-weight: 400; margin-top: 2px; } .ch-ok { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.ch-ok > p { margin: 0 0 6px; }
+#chat-ops .ch-pk { flex-wrap: nowrap; overflow-x: auto; } #chat-ops .ch-pk .chip { flex: none; max-width: 260px; text-align: left; }

@@ -36,6 +36,7 @@
   }
   /* 맥락 한 덩이 — chatRules 가 데이터 앞에 붙인다. 화면 결재서와 같은 값(맥이 올린 글을 다듬기만 · 지어내지 않음) */
   function opsChatCtx(id) {
+    if (dcIsSc(id)) return dcChatCtx(id);
     var x = S.ops && S.ops.ok ? OPS.itemOf(S.ops, id) : null, L = [];
     L.push("## 지금 같이 보는 업무 — 동욱이 홈 「업무」 자세히에서 「이 업무 묻기 · 정하기」로 열었다. 아래는 맥 업무 판의 지금 값이고, 질문은 다른 말이 없으면 이 업무에 대한 것이다.");
     if (!x) { L.push("- 이 업무(항목 " + id + ")는 지금 업무 판에 없다 — 끝났거나 판에서 빠졌다. 지난 대화만 보고 답하고, 업무로 넘길 수 없다고 알린다."); return L.join("\n"); }
@@ -57,6 +58,7 @@
   }
   /* 빈 대화일 때 보여 줄 「연결된 맥락」 — 막힌 이유 · 안건 · 정할 것 · 다음 걸음(보내기는 동욱) */
   function opsChatHello(id) {
+    if (dcIsSc(id)) return dcChatHello(id);
     var x = S.ops && S.ops.ok ? OPS.itemOf(S.ops, id) : null;
     if (!x) return '<p class="small muted">이 업무가 지금 업무 판에 없어요 — 끝났거나 판에서 빠졌어요. 묻기만 할 수 있어요.</p>';
     var E = OPS_EASY, sp = E.step(x.step), rs = E.reason(x.reason), nx = E.next(x.next), LN = OPSL.lane(x), F = x.flow, t = opsTaskOf(x);
@@ -76,6 +78,7 @@
     return h;
   }
   function opsChatStarters(x) {
+    if (dcIsSc(S.chat.ops)) return dcChatStarters();
     var st = x && x.state;
     return st === "blocked" || st === "error" ? ["왜 막혔고 내가 뭘 정하거나 하면 풀려?", "푸는 방법을 두세 개로 비교해 줘", "추천하는 방법 하나와 이유, 다음 걸음만 짧게"]
       : st === "review" ? ["이 자료에서 내가 꼭 봐야 할 것만 짚어 줘", "고칠 점이 있다면 무엇인지 짧게", "확정해도 되는지 판단 근거를 정리해 줘"]
@@ -87,6 +90,7 @@
     var c = S.chat, id = c && c.ops;
     if (!id || sh.hidden) { sh.classList.remove("ops-hand"); if (!box.hidden) { box.hidden = true; box.innerHTML = ""; } return; }
     var a = document.activeElement; if (a && box.contains(a) && a.tagName === "TEXTAREA") { S.pendingRender = true; return; }
+    if (dcIsSc(id)) { sh.classList.remove("ops-hand"); dcChatBar(box, id); return; }
     var x = opsChatItem(c), now = Date.now();
     box.hidden = false;
     if (!x) { sh.classList.remove("ops-hand"); box.innerHTML = '<p class="small muted ops-ch-none">이 대화의 업무가 지금 판에 없어 넘길 수 없어요 — 묻기만 돼요.</p>'; return; }
