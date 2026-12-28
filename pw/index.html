@@ -48,6 +48,8 @@
       /* 홈 대화창에서 이 태스크로 나눈 말 · 업무 판의 지금 값(home-pwdock.js BR_ROOM) — 읽기만, 못 읽으면 빈 값 */
       past: function (name) { try { return window.parent.BR_ROOM.past(name) || []; } catch (e) { return []; } },
       ctx: function (name) { try { return window.parent.BR_ROOM.ctx(name) || ""; } catch (e) { return ""; } },
+      /* 💬 업무 대화 맥락 띠(전문방 · 내 확인 · 검수 자리) — 홈 home-pwdock.js BR_ROOM.hub · 못 읽으면 null(작업실이 분류표로 대신) */
+      hub: function (name) { try { return window.parent.BR_ROOM.hub ? window.parent.BR_ROOM.hub(name) : null; } catch (e) { return null; } },
       /* 정한 답을 업무 「수정 지시」 칸으로 — 채우기만, 보내기는 홈에서 사람이 */
       canHand: function (name) { try { return !!window.parent.BR_ROOM.canHand(name); } catch (e) { return false; } },
       hand: function (name, say) { try { return !!window.parent.BR_ROOM.hand(name, say); } catch (e) { return false; } },
@@ -220,8 +222,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a6669658c6"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=a6669658c6"></script>
+<script>window.BRAINY_VERSION = "8014dc9cc0"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=8014dc9cc0"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1707,6 +1709,14 @@ body.work #tabbar { display: none; }
   body.work #wt .wt-head .wt-t { order: -1; flex-basis: 100%; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
   body.work #wt .wt-head .wt-k, body.work #wt .wt-head .wt-n, body.work #wt .wt-head .wt-due { display: inline; flex-basis: auto; font-size: 12px; color: var(--g-mut); }
   body.work #wt .wt-head .wt-due { color: var(--doing); font-weight: 600; }
+  /* 💬 업무 대화 맥락 띠 (pw-talk.js pwHub) — 전문방 · 내 확인 · 검수 자리(보기만) */
+  /* 대화 칸 높이를 지키려고 머리 줄 안에 이어 붙인다(새 줄을 만들지 않음) — 보이는 높이는 26px, 누를 곳은 ::after 로 44px(💡 쉽게 보기와 같은 방식) */
+  #wt .wt-head .pw-hub { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; font-size: 12px; min-width: 0; }
+  #wt .wt-head .pw-hub a { position: relative; display: inline-flex; align-items: center; min-height: 26px; overflow-wrap: anywhere; color: var(--g-mut); text-underline-offset: 3px; }
+  #wt .wt-head .pw-hub a::after { content: ""; position: absolute; inset: -9px -4px; }
+  #wt .wt-head .pw-hub .pw-hub-mine { color: var(--g-warn, #b45309); font-weight: 700; }
+  #wt .wt-head .pw-hub .pw-hub-rvn { color: var(--g-mut); }
+  @media (max-width: 699px) { #wt .wt-head .pw-hub .pw-hub-rvn { display: none; } }
   body.work #wt .wt-head a.wt-k { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; color: var(--g-mut); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
   body.work #wt .wt-tabs { gap: 8px; padding: 6px 10px 0; }
   body.work #wt .wt-msgs { padding: 10px 12px; gap: 12px; }
@@ -3215,16 +3225,25 @@ window.WT = (() => {
     db.doc(docPath(t.id)).set({ at, title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX), past: t.past.slice(0, 30) })   // 지난 대화 30개 — 예전 5개는 금방 지워졌다(앱 규칙 「만들 때」 22 「지우지 않는다」 · 모든 대화는 볼트 Brainy 대화에도 남는다)
       .catch(() => toast("대화를 저장하지 못했어요 — 인터넷을 봐 주세요. 이 화면에는 남아 있어요."));
   }
-  /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다 */
+  /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다.
+     append: 쓰던 글을 지우지 않고 뒤에 붙인다(같은 글이 이미 있으면 그대로 · 받는 이도 그대로) — 🧭 실습 → 일로(practice-work.js)의 /log 제안 */
   function fill(id, text, o){
     o = o || {};
-    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send, view: !!o.view, pics: !!o.pics };   // pics: 고른 사진도 같이 (다시 보내기만 — 앱 단추는 싣지 않는다)   // view: 말은 그대로 두고 그 칸 대화 끝으로만 (첫 화면 「승인 카드 보기」 · 「결과 보기」)
+    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send, view: !!o.view, pics: !!o.pics, append: !!o.append && !o.send };   // pics: 고른 사진도 같이 (다시 보내기만 — 앱 단추는 싣지 않는다)   // view: 말은 그대로 두고 그 칸 대화 끝으로만 (첫 화면 「승인 카드 보기」 · 「결과 보기」)
     if (T && T.id === id && E && E.isConnected) apply(f); else pending = f;
   }
   function apply(f){
     const e = el(), ta = e.querySelector("#wt-in");
     e.dataset.tab = "chat";   // 말을 넣을 땐 대화 쪽으로
     if (f.view) { paint(true); e.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+    if (f.append) {
+      const cur = ta.value, sq = x => String(x).replace(/\s+/g, " ").trim();
+      if (!sq(f.text) || (sq(cur) && sq(cur).includes(sq(f.text)))) { if (sq(f.text)) toast("같은 글이 이미 대화 칸에 있어요 — 한 번만 넣었어요."); paint(); return; }
+      ta.value = sq(cur) ? cur.replace(/\s+$/, "") + "\n\n" + f.text : f.text; ta.dispatchEvent(new Event("input"));
+      paint(); e.scrollIntoView({ block: "start", behavior: "smooth" });
+      try { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
+      return;
+    }
     if (T) T.to = f.to;
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
@@ -3671,6 +3690,561 @@ window.WT = (() => {
     }
     return { adId: adId, doc: doc, dirName: dirName, pwPath: pwPath, adPath: adPath, pw: pw, ad: ad, homeLines: homeLines, sayRun: sayRun, wait: wait, approve: approve, BTN: BTN, APV: APV };
   })();
+
+window.WORK_KINDS_DATA = {
+ "version": 1,
+ "basis": "2026-12-29",
+ "about": "업무 대화 분류표 — 프로젝트(브랜드) > 업무별 전문방 > 태스크 대화. 태스크 노트 하나 = 대화 하나. 전문방은 그 일의 종류(대본 · 편집 · 광고 …)이고, 같은 일이 두 방에 걸려도 대화는 그 태스크의 방 하나다. 이름이 비슷하다는 것만으로 두 태스크를 잇지 않는다(같은 열쇠 + 같은 프로젝트일 때만 같은 일). 홈 「💬 업무 대화」(src/talk-hub.js)와 듀엣 대화 분류가 이 표 한 곳을 같이 쓴다. 규칙 정본: 에이전트 볼트 부서/공통/AI 업무 이어받기.md 「같은 이름 업무를 넘길 때」 9. 고칠 때 여기만 고친다 — 프로젝트 · 브랜드 이름은 넣지 않는다(공개 저장소 · 자료에서 읽음).",
+ "match_order": "태스크 제목 → 다음 걸음 → 프로젝트 이름 순으로 본다. 같은 자리에서는 가장 길게 맞은 말의 종류가 주 전문방(같으면 order 차례). 광고 실습 과 · 강의 실습과 이어진 일(작업실의 광고 과 연결 · 강의 자료 tasks 의 같은 이름)은 부르는 쪽이 낱말보다 먼저 practice 로 정해 준다. 제목에서 함께 맞은 다른 종류는 「같은 일 · 다른 방」으로 보인다. 아무것도 안 맞으면 general.",
+ "order": [
+  "plan",
+  "script",
+  "shoot",
+  "subtitle",
+  "voice",
+  "publish",
+  "practice",
+  "ads",
+  "sales",
+  "dev",
+  "speak",
+  "body",
+  "money",
+  "general"
+ ],
+ "kinds": {
+  "plan": {
+   "label": "프로젝트 · 태스크 정리",
+   "icon": "🗂",
+   "match": [
+    "기록표",
+    "체계",
+    "양식",
+    "템플릿",
+    "점검표",
+    "체크리스트",
+    "업무 방식",
+    "분류",
+    "재정비",
+    "정리"
+   ],
+   "skills": [
+    "decision-meeting",
+    "work-log"
+   ],
+   "team": "부서/공통/업무 분산 운영.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트"
+   },
+   "gate": "표 · 양식 · 정리를 하는 일이다. 실제 문의 · 고객 건을 만들거나 보내지 않는다."
+  },
+  "script": {
+   "label": "대본 · 기획",
+   "icon": "✍️",
+   "match": [
+    "대본",
+    "원고",
+    "스크립트",
+    "기획안",
+    "주제 고르",
+    "후킹",
+    "훅",
+    "소재 찾"
+   ],
+   "skills": [
+    "content-source",
+    "content-production",
+    "content-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "content",
+    "label": "콘텐츠 기획 대본"
+   },
+   "gate": "대본 컨펌은 콘텐츠 기획에서 한다. 이 방에서 승인하지 않는다."
+  },
+  "shoot": {
+   "label": "촬영 · 편집",
+   "icon": "🎬",
+   "match": [
+    "촬영",
+    "찍기",
+    "촬영실",
+    "녹화",
+    "편집",
+    "컷",
+    "믹서",
+    "모션",
+    "썸네일",
+    "쇼츠",
+    "릴스",
+    "영상"
+   ],
+   "skills": [
+    "video-editing",
+    "mixer",
+    "content-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "cw",
+    "label": "콘텐츠 관제 그 편 · 촬영실"
+   },
+   "gate": "촬영은 사용자가 직접 한다. 확정한 컷은 건드리지 않는다. 게시는 관문 4에서 사용자 확인 뒤."
+  },
+  "subtitle": {
+   "label": "자막",
+   "icon": "🔤",
+   "match": [
+    "자막",
+    "캡션"
+   ],
+   "skills": [
+    "subtitle-review",
+    "content-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "cw",
+    "label": "콘텐츠 관제 그 편"
+   },
+   "gate": "말을 바꾸지 않고 들리는 대로. 확정한 컷은 건드리지 않는다."
+  },
+  "voice": {
+   "label": "음성 · 소리",
+   "icon": "🎙",
+   "match": [
+    "음성",
+    "내레이션",
+    "더빙",
+    "효과음",
+    "배경음",
+    "소리",
+    "목소리",
+    "TTS"
+   ],
+   "skills": [
+    "video-editing"
+   ],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "cw",
+    "label": "콘텐츠 관제 그 편"
+   },
+   "gate": "새 소리는 GPT Sound로만 만든다(AI 업무 이어받기 「소리는 GPT Sound」). 원본 · 지정한 소리는 바꾸지 않는다."
+  },
+  "publish": {
+   "label": "게시 · 채널",
+   "icon": "📣",
+   "match": [
+    "게시",
+    "업로드",
+    "발행",
+    "채널 점검",
+    "인스타",
+    "유튜브",
+    "틱톡",
+    "블로그",
+    "쓰레드"
+   ],
+   "skills": [
+    "publish-run",
+    "content-check",
+    "youtube-channel-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "cw",
+    "label": "콘텐츠 관제 채널"
+   },
+   "gate": "게시 · 발송은 사용자 확인 뒤에만."
+  },
+  "practice": {
+   "label": "광고 · 강의 실습",
+   "icon": "📘",
+   "match": [
+    "실습",
+    "강의",
+    "수강",
+    "교안",
+    "복습",
+    "Part",
+    "CH"
+   ],
+   "skills": [
+    "course-practice",
+    "learn-log"
+   ],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "course",
+    "label": "강의 실습 그 칸 · 광고 실습 그 과"
+   },
+   "gate": "실습은 사용자가 직접 한다. AI가 대신 끝냈다고 체크하지 않는다. 실습에서 나온 새 일은 /log 제안까지만."
+  },
+  "ads": {
+   "label": "광고 현황 · 운영",
+   "icon": "📊",
+   "match": [
+    "광고 현황",
+    "광고 지표",
+    "캠페인",
+    "검색광고",
+    "입찰",
+    "전환",
+    "ROAS",
+    "광고 소재",
+    "광고비",
+    "광고"
+   ],
+   "skills": [
+    "marketing-campaign",
+    "content-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "ads",
+    "label": "광고 한눈에"
+   },
+   "gate": "광고 계정은 노란 승인 카드에서 승인한 것만 바꾼다. 비용이 드는 일은 먼저 묻는다."
+  },
+  "sales": {
+   "label": "고객 응대 · 영업",
+   "icon": "🤝",
+   "match": [
+    "문의",
+    "견적",
+    "고객",
+    "상담",
+    "계약",
+    "제안서",
+    "거래처",
+    "영업",
+    "도매",
+    "납품"
+   ],
+   "skills": [
+    "email-ops",
+    "lead-intelligence",
+    "content-check"
+   ],
+   "team": "부서/영업팀/TEAM.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트"
+   },
+   "gate": "실제 문의가 없으면 가상 건을 만들지 않는다. 고객에게 나가는 글은 사용자 검수 뒤에만."
+  },
+  "dev": {
+   "label": "앱 · 자동화 개발",
+   "icon": "🛠",
+   "match": [
+    "앱",
+    "개발",
+    "코드",
+    "자동화",
+    "스크립트",
+    "배포",
+    "버그",
+    "대시보드",
+    "동기화",
+    "API",
+    "연동"
+   ],
+   "skills": [
+    "app-check",
+    "app-new",
+    "superpowers"
+   ],
+   "team": "부서/개발팀/앱 규칙.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트 · 검증 기록"
+   },
+   "gate": "공개 배포는 독립 검수 뒤에만. T3로 넘기면 같은 열쇠의 기존 대화를 먼저 찾는다."
+  },
+  "speak": {
+   "label": "말하기 훈련",
+   "icon": "🗣",
+   "match": [
+    "큰바위",
+    "말하기",
+    "자기소개",
+    "스피치",
+    "대화 연습"
+   ],
+   "skills": [],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "bigrock",
+    "label": "큰바위 훈련기"
+   },
+   "gate": "훈련 기록은 원문을 복제하지 않는다."
+  },
+  "body": {
+   "label": "운동 · 몸",
+   "icon": "🏋",
+   "match": [
+    "운동",
+    "자세",
+    "턱걸이",
+    "풀업",
+    "식단",
+    "체중"
+   ],
+   "skills": [
+    "health-log"
+   ],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "pose",
+    "label": "운동 자세"
+   },
+   "gate": "몸 기록은 사용자가 직접 한다."
+  },
+  "money": {
+   "label": "재정 · 운영",
+   "icon": "💰",
+   "match": [
+    "예산",
+    "재정",
+    "정산",
+    "세금",
+    "매출",
+    "비용",
+    "가계"
+   ],
+   "skills": [
+    "budget-update"
+   ],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트"
+   },
+   "gate": "지출 · 결제는 사용자 확인 뒤에만."
+  },
+  "general": {
+   "label": "그 밖의 일",
+   "icon": "📎",
+   "match": [],
+   "skills": [],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트"
+   },
+   "gate": ""
+  }
+ },
+ "duet": {
+  "basis": "2026-12-29",
+  "how": "듀엣 업무방에는 이 표와 같은 분류 지침을 손으로 적어 두었다 — 자동 연동이 아니다(대화 복제 · 동기화 · 업무 시작 없음). 듀엣 쪽 방 만들기 · 지침 넣기는 사용자가 끝냈다. 이 표를 고치면 듀엣 지침은 따로 손으로 맞춰야 한다.",
+  "rooms": [
+   { "room": "프로젝트 · 태스크 정리", "kind": "plan", "per": "하나" },
+   { "room": "모든 광고 확인", "kind": "ads", "per": "하나(모든 브랜드 광고)" },
+   { "room": "기획 · 대본", "kind": "script", "per": "콘텐츠 브랜드마다 하나(두 브랜드)" },
+   { "room": "촬영 · 편집", "kind": "shoot", "per": "콘텐츠 브랜드마다 하나(두 브랜드)" },
+   { "room": "자막", "kind": "subtitle", "per": "콘텐츠 브랜드마다 하나(두 브랜드)" },
+   { "room": "음성", "kind": "voice", "per": "콘텐츠 브랜드마다 하나(두 브랜드)" },
+   { "room": "고객 응대", "kind": "sales", "per": "고객 문의를 받는 브랜드 하나" },
+   { "room": "광고 실습", "kind": "practice", "per": "하나" },
+   { "room": "강의 실습", "kind": "practice", "per": "하나" },
+   { "room": "앱 개발 검수", "kind": "dev", "per": "하나" },
+   { "room": "스킬 자동화", "kind": "dev", "per": "하나" }
+  ],
+  "rest": "게시 · 말하기 · 몸 · 재정 · 그 밖은 듀엣에 방이 없다 — 생기면 같은 id 를 쓰고 이 줄에 더한다. 브랜드 이름 · 방 주소는 공개 저장소에 적지 않는다(에이전트 볼트 문서에)."
+ }
+}
+;
+/* 💬 업무 대화 계산 (2026-12-29 — 업무 대화를 프로젝트 › 전문방 › 태스크로 나누고 듀엣 대화 분류도 같은 표로 맞추기로 함)
+   프로젝트(브랜드) > 업무별 전문방 > 태스크 대화. 태스크마다 대화는 원래 방 하나(작업실 그 태스크 #work/pw/t/<이름> · 광고 실습 과는 ad.talk)이고,
+   여기는 그 방들을 찾고 · 거르고 · 같은 일을 묶어 보일 뿐 새 대화를 만들지 않는다. 분류표는 work-kinds.json 한 곳(듀엣 분류도 같은 표).
+   순수 계산 — 브라우저(window.TALKHUB)와 node 시험(require) 둘 다. 화면은 home-talkhub.js, 방 안 맥락 띠는 pw-talk.js.
+   지킬 것:
+     · 숨은 일 없음 — 들어온 줄은 끝 · 보류 · 보관 허브 · 프로젝트 밖 · 업무판에만 있는 일까지 모두 어느 칸에 한 번 들어간다(build().total = 들어온 수).
+     · 같은 일 = 같은 열쇠(NFC · 띄어쓰기 정리) + 같은 프로젝트. 제목이 비슷한 것만으로 잇지 않는다(같은 브랜드의 대본 · 기록표 · 실제 문의는 따로).
+     · 내 확인(내 결정) · 직접 할 일 · 진행 · 다음 · 보류 · 끝을 가른다. 열람(보기 링크)과 승인(업무 결재 한 장)은 다른 단추 — 여기는 승인을 보내지 않는다.
+     · 새 일은 기존 태스크에 잇거나 /log 제안 글까지만 — 태스크를 만들지 않는다. */
+(function (root) {
+  var KINDS_DATA = (typeof module === "object" && module.exports && typeof require === "function") ? require("./work-kinds.json") : root.WORK_KINDS_DATA;
+
+  function nfc(s) { s = String(s == null ? "" : s); return s.normalize ? s.normalize("NFC") : s; }
+  function key(s) { return nfc(String(s || "").replace(/^T-/, "").replace(/\s+/g, " ").trim()); }
+  function low(s) { return key(s).toLowerCase(); }
+  /* 같은 일인가 — 열쇠가 같고 프로젝트가 같을 때만(프로젝트를 둘 다 모르면 열쇠만). sameProj 는 부르는 쪽이 줄임 이름까지 맞추는 함수를 줄 수 있다 */
+  function sameWork(a, b, sameProj) {
+    if (!a || !b || key(a.title) !== key(b.title)) return false;
+    var pa = String(a.proj || "").trim(), pb = String(b.proj || "").trim();
+    if (!pa || !pb) return !pa && !pb;
+    return sameProj ? !!sameProj(pa, pb) : pa === pb;
+  }
+
+  /* ---------- 전문방 고르기 ---------- */
+  function table(T) { return T || KINDS_DATA || { order: ["general"], kinds: { general: { label: "그 밖의 일", icon: "📎", match: [] } } }; }
+  var reMemo = {};
+  function hit(word, text) {
+    if (!word) return false;
+    if (/^[\x20-\x7e]+$/.test(word)) {   /* 영문 낱말은 낱말 경계로(Part 가 Partner 에, CH 가 CHANNEL 에 걸리지 않게) */
+      var re = reMemo[word] || (reMemo[word] = new RegExp("(^|[^A-Za-z])" + word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z])"));
+      return re.test(text);
+    }
+    return text.indexOf(word) >= 0;
+  }
+  function kindsIn(text, T) {
+    T = table(T); text = nfc(text || "");
+    var got = [];
+    (T.order || []).forEach(function (id, i) {
+      var k = T.kinds[id], best = 0; if (!k) return;
+      (k.match || []).forEach(function (w) { w = nfc(w); if (w.length > best && hit(w, text)) best = w.length; });
+      if (best) got.push({ id: id, len: best, i: i });
+    });
+    /* 가장 길게 맞은 말이 먼저(「광고 소재」가 「소재」 · 「영상」보다 그 일을 잘 말한다), 같으면 표 차례 */
+    return got.sort(function (a, b) { return b.len - a.len || a.i - b.i; }).map(function (g) { return g.id; });
+  }
+  /* 태스크 → { id: 주 전문방, also: [제목에서 같이 맞은 다른 방], why: 어디서 맞았나 } */
+  function kindOf(t, T) {
+    T = table(T);
+    var byTitle = kindsIn(t.title, T);
+    if (t.kind && T.kinds[t.kind]) return { id: t.kind, also: byTitle.filter(function (k) { return k !== t.kind; }), why: "정해 둔 종류" };
+    if (byTitle.length) return { id: byTitle[0], also: byTitle.slice(1), why: "제목" };
+    var byNext = kindsIn(t.next, T);
+    if (byNext.length) return { id: byNext[0], also: [], why: "다음 걸음" };
+    var byProj = kindsIn(t.proj || t.group, T);
+    if (byProj.length) return { id: byProj[0], also: [], why: "프로젝트 이름" };
+    return { id: "general", also: [], why: "맞는 말 없음" };
+  }
+  function kindInfo(id, T) { T = table(T); var k = T.kinds[id] || T.kinds.general || {}; return { id: T.kinds[id] ? id : "general", label: k.label || id, icon: k.icon || "📎", skills: k.skills || [], team: k.team || "", review: k.review || null, gate: k.gate || "" }; }
+
+  /* ---------- 상태 — 한 줄에 하나(주 상태) + 겹치는 표시 ----------
+     st: doing | todo | hold | done (부르는 쪽의 지금 상태) · ops: [{ lane: decide|do|ai|ref, state }] · direct: 사람 몫(담당이 사람)
+     주 상태 차례: 내 확인(결정 대기) › 직접 할 일 › 진행 › 다음 › 보류 › 끝. 끝 · 보류는 업무판 값보다 앞선다(끝난 일을 다시 내 확인으로 올리지 않음) */
+  var STATE = { mine: "내 확인", direct: "직접 할 일", doing: "진행", todo: "다음", hold: "보류", done: "끝" };
+  var STATE_ORDER = ["mine", "direct", "doing", "todo", "hold", "done"];
+  /* base: 태스크 자체 상태(doing | todo | hold | done). 보류 · 끝인 일은 업무판에 결정 · 직접 칸이 남아 있어도 내 확인 · 직접에 다시 올리지 않는다(mine 0 · direct false) —
+     보류 · 끝을 여기서 다시 여는 것처럼 보이지 않게. 진행 중인 일에 직접 몫이 있으면 「진행」과 「직접 할 일」 두 거르기에서 모두 찾힌다 */
+  function stateOf(r) {
+    var ops = r.ops || [], mine = ops.filter(function (o) { return o.lane === "decide"; }).length, doOps = ops.filter(function (o) { return o.lane === "do"; }).length;
+    var base = r.st === "done" ? "done" : r.st === "hold" ? "hold" : r.st === "doing" ? "doing" : "todo", open = base !== "done" && base !== "hold";
+    var main = !open ? base : mine ? "mine" : (doOps || r.direct) ? "direct" : base;
+    return { main: main, base: base, label: STATE[main], mine: open ? mine : 0, direct: open && (!!r.direct || doOps > 0) };
+  }
+
+  /* ---------- 모으기 ----------
+     rows: [{ key, title, proj(프로젝트 — 없으면 ""), group(보이는 묶음 이름), arch(보관 허브), st, direct, next, kind?, ops: [{ id, lane, state, title }], src: task|ops }]
+     → { projects: [{ name, arch, n: {all, mine, …}, kinds: [{ id, label, icon, rows: [주 전문방 줄], also: [다른 방에서 온 같은 일] }] }], total, n } */
+  function build(rows, opt) {
+    opt = opt || {}; var T = table(opt.table);
+    var byP = {}, order = [], total = 0, N = { all: 0 };
+    STATE_ORDER.forEach(function (s) { N[s] = 0; });
+    (rows || []).forEach(function (r) {
+      if (!r || !key(r.title)) return;
+      total++;
+      var k = kindOf(r, T), s = stateOf(r), g = r.group || r.proj || "단독 태스크";
+      var row = Object.assign({}, r, { kindId: k.id, also: k.also, kindWhy: k.why, state: s });
+      var P = byP[g];
+      if (!P) { P = byP[g] = { name: g, proj: r.proj || "", arch: !!r.arch, solo: !r.proj, n: { all: 0 }, kinds: {} }; STATE_ORDER.forEach(function (x) { P.n[x] = 0; }); order.push(g); }
+      if (!r.arch) P.arch = false;
+      P.n.all++; P.n[s.main]++; N.all++; N[s.main]++;
+      (P.kinds[k.id] = P.kinds[k.id] || { rows: [], also: [] }).rows.push(row);
+      k.also.forEach(function (a) { (P.kinds[a] = P.kinds[a] || { rows: [], also: [] }).also.push(row); });
+    });
+    var projects = order.map(function (g) {
+      var P = byP[g];
+      var kinds = (T.order || []).filter(function (id) { return P.kinds[id]; }).concat(Object.keys(P.kinds).filter(function (id) { return (T.order || []).indexOf(id) < 0; })).map(function (id) {
+        var K = P.kinds[id], inf = kindInfo(id, T);
+        return Object.assign(inf, { rows: K.rows.sort(rowSort), also: K.also.sort(rowSort) });
+      });
+      return { name: P.name, proj: P.proj, arch: P.arch, solo: P.solo, n: P.n, kinds: kinds };
+    });
+    if (opt.projOrder) projects.sort(function (a, b) { return opt.projOrder(a) - opt.projOrder(b); });
+    else projects.sort(function (a, b) { return (a.arch - b.arch) || (a.solo - b.solo); });
+    return { projects: projects, total: total, n: N };
+  }
+  function rowSort(a, b) { return STATE_ORDER.indexOf(a.state.main) - STATE_ORDER.indexOf(b.state.main) || String(a.title).localeCompare(String(b.title), "ko"); }
+
+  /* 거르기 — f: all | mine | direct | doing | todo | hold | done. 내 확인 · 직접은 겹침 표시로도 센다(주 상태가 진행이어도 직접 몫이 있으면).
+     진행 · 다음 · 보류 · 끝은 태스크 자체 상태(base)로 — 직접 몫이 있는 진행 일도 「진행」에서 찾힌다. 보류 · 끝은 내 확인 · 직접에 안 나온다(stateOf) */
+  function pass(r, f) {
+    if (!f || f === "all") return true;
+    var s = r.state || stateOf(r);
+    if (f === "mine") return s.mine > 0;
+    if (f === "direct") return !!s.direct;
+    return (s.base || s.main) === f;
+  }
+  /* 찾기 — 낱말을 모두 품은 줄(제목 · 프로젝트 · 다음 걸음 · 전문방 이름 · 상태). 한글 조합 차이(NFC)와 대소문자는 가리지 않는다 */
+  function match(r, q, T) {
+    var ws = low(q).split(" ").filter(Boolean); if (!ws.length) return true;
+    var inf = kindInfo(r.kindId || kindOf(r, T).id, T);
+    var hay = low([r.title, r.group, r.proj, r.next, inf.label, (r.state || stateOf(r)).label].join(" "));
+    return ws.every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  /* 거르기 + 찾기를 거친 모양 — 칸이 빈 프로젝트 · 방은 뺀다. 개수는 거른 뒤 수 */
+  function view(B, f, q, T) {
+    var n = 0;
+    var projects = B.projects.map(function (P) {
+      var kinds = P.kinds.map(function (K) {
+        var rows = K.rows.filter(function (r) { return pass(r, f) && match(r, q, T); }), also = K.also.filter(function (r) { return pass(r, f) && match(r, q, T); });
+        n += rows.length;
+        return Object.assign({}, K, { rows: rows, also: also });
+      }).filter(function (K) { return K.rows.length || K.also.length; });
+      return Object.assign({}, P, { kinds: kinds, shown: kinds.reduce(function (s, K) { return s + K.rows.length; }, 0) });
+    }).filter(function (P) { return P.kinds.length; });
+    return { projects: projects, n: n };
+  }
+  /* 거르기 칩 수(찾기만 적용) */
+  function counts(B, q, T) {
+    var c = { all: 0 }; STATE_ORDER.forEach(function (s) { c[s] = 0; });
+    B.projects.forEach(function (P) { P.kinds.forEach(function (K) { K.rows.forEach(function (r) {
+      if (!match(r, q, T)) return;
+      STATE_ORDER.forEach(function (s) { if (pass(r, s)) c[s]++; }); c.all++;   /* 내 확인 · 직접은 거르기와 같은 셈(겹침 포함) — 칩 수 = 누르면 보이는 수 */
+    }); }); });
+    return c;
+  }
+
+  /* ---------- 대화 · T3 인계에 붙는 맥락 (읽기 전용 참고 — 노트가 정본) ----------
+     o: { title, proj, kindId, state, review: { label, href }, ops: [...], key } → 글 줄 배열 */
+  function ctxLines(o, T) {
+    var inf = kindInfo(o.kindId || kindOf(o, T).id, T), s = o.state || stateOf(o), L = [];
+    L.push("[업무 대화 분류 — 참고 · 태스크 노트가 정본]");
+    L.push("- 자리: " + (o.proj || "단독 태스크(어느 프로젝트에도 안 묶임)") + " > " + inf.label + " > " + key(o.title));
+    L.push("- 지금 상태: " + s.label + (s.mine && s.main !== "mine" ? " · 내 확인 " + s.mine : "") + (s.direct && s.main !== "direct" ? " · 직접 몫 있음" : ""));
+    if (inf.skills.length) L.push("- 이 일에 쓰는 스킬: " + inf.skills.join(", "));
+    if (inf.team) L.push("- 팀 지침: 에이전트 볼트 " + inf.team + " (읽기만)");
+    if (o.review && o.review.label) L.push("- 검수 · 시각자료 자리: " + o.review.label + (o.review.href ? " (" + o.review.href + ")" : "") + " — 보기는 승인이 아님");
+    if (inf.gate) L.push("- 지킬 선: " + inf.gate);
+    L.push("- 같은 일 번호: " + handKey(o) + " — 같은 번호의 대화 · 스레드가 이미 있으면 새로 시작하지 말고 그것을 이어 간다");
+    return L;
+  }
+  /* 같은 일 번호 — 프로젝트 + 태스크 열쇠의 짧은 지문(사람 이름 · 일 이름을 주소에 싣지 않아도 같은 일을 찾을 수 있게) */
+  function handKey(o) {
+    var s = key(o.proj || "") + "\u0001" + key(o.title), h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul ? Math.imul(h, 16777619) >>> 0 : (h * 16777619) >>> 0; }
+    return "wk-" + ("0000000" + h.toString(16)).slice(-8);
+  }
+
+  /* ---------- 새 일 — /log 제안 글(쓰지 않음). 기존 태스크에 잇는 것은 부르는 쪽이 그 방을 연다 ---------- */
+  function logDraft(o) {
+    o = o || {};
+    var L = ["/log", "아래는 제안이에요 — 확인 전에는 태스크를 만들거나 완료로 적지 말아 주세요."];
+    L.push("- " + (o.way ? "반복할 업무 방식 후보" : "새 태스크 후보") + ": " + String(o.text || "").trim());
+    if (o.proj) L.push("- 프로젝트: " + o.proj);
+    if (o.kindLabel) L.push("- 전문방: " + o.kindLabel);
+    if (o.from) L.push("- 근거: " + o.from);
+    if (o.link) L.push("- 이어질 기존 일 후보: " + o.link + " (같은 일인지 먼저 대조)");
+    if (o.plan && o.plan.length) { L.push("- " + (o.way ? "반복 설계(정하고 나서 실행)" : "할 일 정하기") + ":"); o.plan.forEach(function (x) { L.push("  · " + x); }); }
+    if (o.way) L.push("- 같은 일을 하는 기존 스킬 · 카드 · 지침이 있으면 새로 만들지 말고 거기에 붙여요.");
+    L.push("- 기존 기록 · 체크 · 복습은 그대로 둬요.");
+    return L.join("\n");
+  }
+
+  var api = { key: key, nfc: nfc, sameWork: sameWork, kindsIn: kindsIn, kindOf: kindOf, kindInfo: kindInfo, table: table,
+    STATE: STATE, STATE_ORDER: STATE_ORDER, stateOf: stateOf, build: build, pass: pass, match: match, view: view, counts: counts,
+    ctxLines: ctxLines, handKey: handKey, logDraft: logDraft };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.TALKHUB = api;
+})(typeof window !== "undefined" ? window : globalThis);
 
 /* ───────── 설명을 GPT 대화처럼 — 광고 실습 · 강의 실습 공통 (course.html · ad.html 이 끼움 · 2026-12-17 동욱
    「교과서 설명칸을 지피티대화의 이런 설명처럼 최적화 … 함께 하는 챗에도」 · 「지피티와의 이런대화 방식이 교과서와 함께하는 챗에도 그대로 적용되면 좋겠어」) ─────────
@@ -4803,7 +5377,19 @@ var TB = (function () {
   function pwRules(t) {
     var H = window.BRAINY_HOOK || {}, a = pwAdTalk(t);
     var L = a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: "Brainy 홈 프로젝트 탭의 태스크 「" + t.name + "」 방(광고 실습 " + a + " 과와 같은 대화) 대화 칸", rule: window.ER ? ER.RULE : "" }) : TTR.pw(t);
-    return L.concat([pwHomeRules(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
+    return L.concat([pwHomeRules(t), window.PW_EMBED ? "" : pwHubCtx(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");   /* 홈 틀 안이면 분류 맥락은 홈이 ctx 로 같이 준다 */
+  }
+  /* 💬 업무 대화 맥락 (2026-12-29 — 태스크 대화창을 프로젝트 › 전문방 › 태스크 구조로) — 방 머리 띠와 보낼 규칙.
+     홈 틀 안: 홈이 아는 것(업무 판 내 확인 · 앱 자리 · 같은 분류)을 PW_EMBED.hub 로. 혼자 연 작업실: 같은 분류표(talk-hub.js)로 전문방 · 검수 자리 이름만 */
+  function pwHubOwn(t) { return window.TALKHUB ? { title: t.name, next: t.next || "", proj: t.project || "", group: t.project || "", kind: TTR.adId(t.ad) ? "practice" : "", st: stateOf(t) === "완료" ? "done" : stateOf(t) === "보류" ? "hold" : stateOf(t) === "진행" ? "doing" : "todo" } : null; }
+  function pwHubCtx(t) { var o = pwHubOwn(t); if (!o) return ""; var k = TALKHUB.kindOf(o), inf = TALKHUB.kindInfo(k.id); return TALKHUB.ctxLines(Object.assign(o, { kindId: k.id, review: inf.review ? { label: inf.review.label } : null })).join("\n"); }
+  function pwHub(t) {
+    var E = window.PW_EMBED, h = E && E.hub ? E.hub(t.name) : null, o;
+    if (!h && (o = pwHubOwn(t))) { var k = TALKHUB.kindOf(o), inf = TALKHUB.kindInfo(k.id); h = { kind: inf, kindId: k.id, mine: 0, review: inf.review && inf.review.app !== "pw" ? { label: inf.review.label } : null, hubHref: "../home/#work/talk/" + enc(t.project || "단독 태스크") + "/" + k.id }; }
+    if (!h) return "";
+    return '<span class="pw-hub"><a class="pw-hub-k" href="' + esc(h.hubHref) + '" title="업무 대화 — 같은 프로젝트 · 같은 전문방의 다른 일">' + esc(h.kind.icon + " " + h.kind.label) + "</a>" +
+      (h.mine ? '<a class="pw-hub-mine" href="' + esc(h.ops) + '">✋ 내 확인 ' + h.mine + " · 결재 한 장 →</a>" : "") +
+      (h.review && h.review.href ? '<a class="pw-hub-rv" href="' + esc(h.review.href) + '" title="보기만 — 승인은 그 앱의 승인 칸이나 업무 결재에서">👀 ' + esc(h.review.label) + " 보기</a>" : h.review ? '<span class="pw-hub-rvn">검수 자리 · ' + esc(h.review.label) + "</span>" : "") + "</span>";
   }
   /* 이 태스크 대화 칸 id — 보통은 key(pw.talk/<key>). 광고 실습 과와 이어진 태스크는 홈 틀 안에서만 이 방에서 열고, 대화는 그 과 대화(ad.talk/<과>)를 그대로 쓴다
      (2026-12-27 동욱 「이런 태스크를 직접 진행하는 거는 브레인이홈 프로젝에서」 — 광고 실습 · 홈 카드 · 이 방이 한 대화). 혼자 연 작업실은 예전처럼 광고 실습으로 넘긴다 */
@@ -4839,7 +5425,7 @@ var TB = (function () {
       head: function () {
         var t = T(), c = crit(t), st = stateOf(t), dc = pwDueShort(t);
         return (t.project ? '<a class="wt-k" href="#p/' + enc(t.project) + '">' + esc(t.project) + "</a>" : '<span class="wt-k">프로젝트 없음</span>') + '<b class="wt-t">' + esc(t.name) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "") + pxBtn(t);   // 💡 쉽게 보기 — 왜 이 일? · 쉽게 설명 · 그림으로 보기 (pw-explain.js)
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "") + pxBtn(t) + pwHub(t);   // 💡 쉽게 보기 — 왜 이 일? · 쉽게 설명 · 그림으로 보기 (pw-explain.js)
       },
       deco: pwDeco, wait: pwWait, expect: function () { return pwExpect(T()); },
       prog: function () { return pwTodo(T()); },

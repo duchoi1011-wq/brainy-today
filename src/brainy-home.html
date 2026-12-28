@@ -21,6 +21,7 @@
 /*@include home-brief.css*/
 /*@include home-backlog.css*/
 /*@include home-pwdock.css*/
+/*@include home-talkhub.css*/
 /*@include home-first.css*/
 /*@include work.css*/
 /*@include explain-rich.css*/
@@ -607,6 +608,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-ops.js*/
 /*@include home-ops-learn.js*/
 /*@include home-ops-lane.js*/
+window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
+/*@include talk-hub.js*/
 /*@include home-ops-mission.js*/
 /*@include home-abil.js*/
 /*@include home-settle-ctx.js*/
@@ -1502,6 +1505,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   /*@include home-myapps.js*/
   /*@include home-vocab.js*/
   /*@include home-pwdock.js*/
+  /*@include home-talkhub.js*/
 
   // 한 카드가 데이터 모양 때문에 깨져도 몸 탭 전체가 비지 않게 카드마다 따로 그린다
   function safeCard(name, fn) {
@@ -3630,6 +3634,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (window.ANAV) window.ANAV.mount();
     document.body.setAttribute("data-tab", S.tab); document.body.setAttribute("data-sub", hfOn ? "first" : "");
     pwDockSync();
+    thAfter();   /* 💬 업무 대화 — 주소의 프로젝트 · 방으로 한 번 (home-talkhub.js) */
     ttMount();   /* 💬 태스크 세부 안 대화 칸을 자리로 (home-talk.js) */
     dayHashJump();
     tdHashJump();
@@ -3688,6 +3693,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (hfAct(act, t, ev)) return;
     if (hprAct(act, t)) return;   /* 🎓 실습에서 지금 할 단계 (home-practice-view.js) */
     if (ttAct(act, t)) return;   /* 💬 태스크 세부 안 대화 (home-talk.js) */
+    if (/^th/.test(act) && thAct(act, t)) return;   /* 💬 업무 대화 거르기 · /log 제안 복사 (home-talkhub.js) */
     if (dcAct(act, t)) return;
     if (opsAct(act, t, ev)) return;
     if (blgAct(act)) return;

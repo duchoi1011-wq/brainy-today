@@ -1,0 +1,187 @@
+/* 💬 업무 대화 계산 (2026-12-29 — 업무 대화를 프로젝트 › 전문방 › 태스크로 나누고 듀엣 대화 분류도 같은 표로 맞추기로 함)
+   프로젝트(브랜드) > 업무별 전문방 > 태스크 대화. 태스크마다 대화는 원래 방 하나(작업실 그 태스크 #work/pw/t/<이름> · 광고 실습 과는 ad.talk)이고,
+   여기는 그 방들을 찾고 · 거르고 · 같은 일을 묶어 보일 뿐 새 대화를 만들지 않는다. 분류표는 work-kinds.json 한 곳(듀엣 분류도 같은 표).
+   순수 계산 — 브라우저(window.TALKHUB)와 node 시험(require) 둘 다. 화면은 home-talkhub.js, 방 안 맥락 띠는 pw-talk.js.
+   지킬 것:
+     · 숨은 일 없음 — 들어온 줄은 끝 · 보류 · 보관 허브 · 프로젝트 밖 · 업무판에만 있는 일까지 모두 어느 칸에 한 번 들어간다(build().total = 들어온 수).
+     · 같은 일 = 같은 열쇠(NFC · 띄어쓰기 정리) + 같은 프로젝트. 제목이 비슷한 것만으로 잇지 않는다(같은 브랜드의 대본 · 기록표 · 실제 문의는 따로).
+     · 내 확인(내 결정) · 직접 할 일 · 진행 · 다음 · 보류 · 끝을 가른다. 열람(보기 링크)과 승인(업무 결재 한 장)은 다른 단추 — 여기는 승인을 보내지 않는다.
+     · 새 일은 기존 태스크에 잇거나 /log 제안 글까지만 — 태스크를 만들지 않는다. */
+(function (root) {
+  var KINDS_DATA = (typeof module === "object" && module.exports && typeof require === "function") ? require("./work-kinds.json") : root.WORK_KINDS_DATA;
+
+  function nfc(s) { s = String(s == null ? "" : s); return s.normalize ? s.normalize("NFC") : s; }
+  function key(s) { return nfc(String(s || "").replace(/^T-/, "").replace(/\s+/g, " ").trim()); }
+  function low(s) { return key(s).toLowerCase(); }
+  /* 같은 일인가 — 열쇠가 같고 프로젝트가 같을 때만(프로젝트를 둘 다 모르면 열쇠만). sameProj 는 부르는 쪽이 줄임 이름까지 맞추는 함수를 줄 수 있다 */
+  function sameWork(a, b, sameProj) {
+    if (!a || !b || key(a.title) !== key(b.title)) return false;
+    var pa = String(a.proj || "").trim(), pb = String(b.proj || "").trim();
+    if (!pa || !pb) return !pa && !pb;
+    return sameProj ? !!sameProj(pa, pb) : pa === pb;
+  }
+
+  /* ---------- 전문방 고르기 ---------- */
+  function table(T) { return T || KINDS_DATA || { order: ["general"], kinds: { general: { label: "그 밖의 일", icon: "📎", match: [] } } }; }
+  var reMemo = {};
+  function hit(word, text) {
+    if (!word) return false;
+    if (/^[\x20-\x7e]+$/.test(word)) {   /* 영문 낱말은 낱말 경계로(Part 가 Partner 에, CH 가 CHANNEL 에 걸리지 않게) */
+      var re = reMemo[word] || (reMemo[word] = new RegExp("(^|[^A-Za-z])" + word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z])"));
+      return re.test(text);
+    }
+    return text.indexOf(word) >= 0;
+  }
+  function kindsIn(text, T) {
+    T = table(T); text = nfc(text || "");
+    var got = [];
+    (T.order || []).forEach(function (id, i) {
+      var k = T.kinds[id], best = 0; if (!k) return;
+      (k.match || []).forEach(function (w) { w = nfc(w); if (w.length > best && hit(w, text)) best = w.length; });
+      if (best) got.push({ id: id, len: best, i: i });
+    });
+    /* 가장 길게 맞은 말이 먼저(「광고 소재」가 「소재」 · 「영상」보다 그 일을 잘 말한다), 같으면 표 차례 */
+    return got.sort(function (a, b) { return b.len - a.len || a.i - b.i; }).map(function (g) { return g.id; });
+  }
+  /* 태스크 → { id: 주 전문방, also: [제목에서 같이 맞은 다른 방], why: 어디서 맞았나 } */
+  function kindOf(t, T) {
+    T = table(T);
+    var byTitle = kindsIn(t.title, T);
+    if (t.kind && T.kinds[t.kind]) return { id: t.kind, also: byTitle.filter(function (k) { return k !== t.kind; }), why: "정해 둔 종류" };
+    if (byTitle.length) return { id: byTitle[0], also: byTitle.slice(1), why: "제목" };
+    var byNext = kindsIn(t.next, T);
+    if (byNext.length) return { id: byNext[0], also: [], why: "다음 걸음" };
+    var byProj = kindsIn(t.proj || t.group, T);
+    if (byProj.length) return { id: byProj[0], also: [], why: "프로젝트 이름" };
+    return { id: "general", also: [], why: "맞는 말 없음" };
+  }
+  function kindInfo(id, T) { T = table(T); var k = T.kinds[id] || T.kinds.general || {}; return { id: T.kinds[id] ? id : "general", label: k.label || id, icon: k.icon || "📎", skills: k.skills || [], team: k.team || "", review: k.review || null, gate: k.gate || "" }; }
+
+  /* ---------- 상태 — 한 줄에 하나(주 상태) + 겹치는 표시 ----------
+     st: doing | todo | hold | done (부르는 쪽의 지금 상태) · ops: [{ lane: decide|do|ai|ref, state }] · direct: 사람 몫(담당이 사람)
+     주 상태 차례: 내 확인(결정 대기) › 직접 할 일 › 진행 › 다음 › 보류 › 끝. 끝 · 보류는 업무판 값보다 앞선다(끝난 일을 다시 내 확인으로 올리지 않음) */
+  var STATE = { mine: "내 확인", direct: "직접 할 일", doing: "진행", todo: "다음", hold: "보류", done: "끝" };
+  var STATE_ORDER = ["mine", "direct", "doing", "todo", "hold", "done"];
+  /* base: 태스크 자체 상태(doing | todo | hold | done). 보류 · 끝인 일은 업무판에 결정 · 직접 칸이 남아 있어도 내 확인 · 직접에 다시 올리지 않는다(mine 0 · direct false) —
+     보류 · 끝을 여기서 다시 여는 것처럼 보이지 않게. 진행 중인 일에 직접 몫이 있으면 「진행」과 「직접 할 일」 두 거르기에서 모두 찾힌다 */
+  function stateOf(r) {
+    var ops = r.ops || [], mine = ops.filter(function (o) { return o.lane === "decide"; }).length, doOps = ops.filter(function (o) { return o.lane === "do"; }).length;
+    var base = r.st === "done" ? "done" : r.st === "hold" ? "hold" : r.st === "doing" ? "doing" : "todo", open = base !== "done" && base !== "hold";
+    var main = !open ? base : mine ? "mine" : (doOps || r.direct) ? "direct" : base;
+    return { main: main, base: base, label: STATE[main], mine: open ? mine : 0, direct: open && (!!r.direct || doOps > 0) };
+  }
+
+  /* ---------- 모으기 ----------
+     rows: [{ key, title, proj(프로젝트 — 없으면 ""), group(보이는 묶음 이름), arch(보관 허브), st, direct, next, kind?, ops: [{ id, lane, state, title }], src: task|ops }]
+     → { projects: [{ name, arch, n: {all, mine, …}, kinds: [{ id, label, icon, rows: [주 전문방 줄], also: [다른 방에서 온 같은 일] }] }], total, n } */
+  function build(rows, opt) {
+    opt = opt || {}; var T = table(opt.table);
+    var byP = {}, order = [], total = 0, N = { all: 0 };
+    STATE_ORDER.forEach(function (s) { N[s] = 0; });
+    (rows || []).forEach(function (r) {
+      if (!r || !key(r.title)) return;
+      total++;
+      var k = kindOf(r, T), s = stateOf(r), g = r.group || r.proj || "단독 태스크";
+      var row = Object.assign({}, r, { kindId: k.id, also: k.also, kindWhy: k.why, state: s });
+      var P = byP[g];
+      if (!P) { P = byP[g] = { name: g, proj: r.proj || "", arch: !!r.arch, solo: !r.proj, n: { all: 0 }, kinds: {} }; STATE_ORDER.forEach(function (x) { P.n[x] = 0; }); order.push(g); }
+      if (!r.arch) P.arch = false;
+      P.n.all++; P.n[s.main]++; N.all++; N[s.main]++;
+      (P.kinds[k.id] = P.kinds[k.id] || { rows: [], also: [] }).rows.push(row);
+      k.also.forEach(function (a) { (P.kinds[a] = P.kinds[a] || { rows: [], also: [] }).also.push(row); });
+    });
+    var projects = order.map(function (g) {
+      var P = byP[g];
+      var kinds = (T.order || []).filter(function (id) { return P.kinds[id]; }).concat(Object.keys(P.kinds).filter(function (id) { return (T.order || []).indexOf(id) < 0; })).map(function (id) {
+        var K = P.kinds[id], inf = kindInfo(id, T);
+        return Object.assign(inf, { rows: K.rows.sort(rowSort), also: K.also.sort(rowSort) });
+      });
+      return { name: P.name, proj: P.proj, arch: P.arch, solo: P.solo, n: P.n, kinds: kinds };
+    });
+    if (opt.projOrder) projects.sort(function (a, b) { return opt.projOrder(a) - opt.projOrder(b); });
+    else projects.sort(function (a, b) { return (a.arch - b.arch) || (a.solo - b.solo); });
+    return { projects: projects, total: total, n: N };
+  }
+  function rowSort(a, b) { return STATE_ORDER.indexOf(a.state.main) - STATE_ORDER.indexOf(b.state.main) || String(a.title).localeCompare(String(b.title), "ko"); }
+
+  /* 거르기 — f: all | mine | direct | doing | todo | hold | done. 내 확인 · 직접은 겹침 표시로도 센다(주 상태가 진행이어도 직접 몫이 있으면).
+     진행 · 다음 · 보류 · 끝은 태스크 자체 상태(base)로 — 직접 몫이 있는 진행 일도 「진행」에서 찾힌다. 보류 · 끝은 내 확인 · 직접에 안 나온다(stateOf) */
+  function pass(r, f) {
+    if (!f || f === "all") return true;
+    var s = r.state || stateOf(r);
+    if (f === "mine") return s.mine > 0;
+    if (f === "direct") return !!s.direct;
+    return (s.base || s.main) === f;
+  }
+  /* 찾기 — 낱말을 모두 품은 줄(제목 · 프로젝트 · 다음 걸음 · 전문방 이름 · 상태). 한글 조합 차이(NFC)와 대소문자는 가리지 않는다 */
+  function match(r, q, T) {
+    var ws = low(q).split(" ").filter(Boolean); if (!ws.length) return true;
+    var inf = kindInfo(r.kindId || kindOf(r, T).id, T);
+    var hay = low([r.title, r.group, r.proj, r.next, inf.label, (r.state || stateOf(r)).label].join(" "));
+    return ws.every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  /* 거르기 + 찾기를 거친 모양 — 칸이 빈 프로젝트 · 방은 뺀다. 개수는 거른 뒤 수 */
+  function view(B, f, q, T) {
+    var n = 0;
+    var projects = B.projects.map(function (P) {
+      var kinds = P.kinds.map(function (K) {
+        var rows = K.rows.filter(function (r) { return pass(r, f) && match(r, q, T); }), also = K.also.filter(function (r) { return pass(r, f) && match(r, q, T); });
+        n += rows.length;
+        return Object.assign({}, K, { rows: rows, also: also });
+      }).filter(function (K) { return K.rows.length || K.also.length; });
+      return Object.assign({}, P, { kinds: kinds, shown: kinds.reduce(function (s, K) { return s + K.rows.length; }, 0) });
+    }).filter(function (P) { return P.kinds.length; });
+    return { projects: projects, n: n };
+  }
+  /* 거르기 칩 수(찾기만 적용) */
+  function counts(B, q, T) {
+    var c = { all: 0 }; STATE_ORDER.forEach(function (s) { c[s] = 0; });
+    B.projects.forEach(function (P) { P.kinds.forEach(function (K) { K.rows.forEach(function (r) {
+      if (!match(r, q, T)) return;
+      STATE_ORDER.forEach(function (s) { if (pass(r, s)) c[s]++; }); c.all++;   /* 내 확인 · 직접은 거르기와 같은 셈(겹침 포함) — 칩 수 = 누르면 보이는 수 */
+    }); }); });
+    return c;
+  }
+
+  /* ---------- 대화 · T3 인계에 붙는 맥락 (읽기 전용 참고 — 노트가 정본) ----------
+     o: { title, proj, kindId, state, review: { label, href }, ops: [...], key } → 글 줄 배열 */
+  function ctxLines(o, T) {
+    var inf = kindInfo(o.kindId || kindOf(o, T).id, T), s = o.state || stateOf(o), L = [];
+    L.push("[업무 대화 분류 — 참고 · 태스크 노트가 정본]");
+    L.push("- 자리: " + (o.proj || "단독 태스크(어느 프로젝트에도 안 묶임)") + " > " + inf.label + " > " + key(o.title));
+    L.push("- 지금 상태: " + s.label + (s.mine && s.main !== "mine" ? " · 내 확인 " + s.mine : "") + (s.direct && s.main !== "direct" ? " · 직접 몫 있음" : ""));
+    if (inf.skills.length) L.push("- 이 일에 쓰는 스킬: " + inf.skills.join(", "));
+    if (inf.team) L.push("- 팀 지침: 에이전트 볼트 " + inf.team + " (읽기만)");
+    if (o.review && o.review.label) L.push("- 검수 · 시각자료 자리: " + o.review.label + (o.review.href ? " (" + o.review.href + ")" : "") + " — 보기는 승인이 아님");
+    if (inf.gate) L.push("- 지킬 선: " + inf.gate);
+    L.push("- 같은 일 번호: " + handKey(o) + " — 같은 번호의 대화 · 스레드가 이미 있으면 새로 시작하지 말고 그것을 이어 간다");
+    return L;
+  }
+  /* 같은 일 번호 — 프로젝트 + 태스크 열쇠의 짧은 지문(사람 이름 · 일 이름을 주소에 싣지 않아도 같은 일을 찾을 수 있게) */
+  function handKey(o) {
+    var s = key(o.proj || "") + "\u0001" + key(o.title), h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul ? Math.imul(h, 16777619) >>> 0 : (h * 16777619) >>> 0; }
+    return "wk-" + ("0000000" + h.toString(16)).slice(-8);
+  }
+
+  /* ---------- 새 일 — /log 제안 글(쓰지 않음). 기존 태스크에 잇는 것은 부르는 쪽이 그 방을 연다 ---------- */
+  function logDraft(o) {
+    o = o || {};
+    var L = ["/log", "아래는 제안이에요 — 확인 전에는 태스크를 만들거나 완료로 적지 말아 주세요."];
+    L.push("- " + (o.way ? "반복할 업무 방식 후보" : "새 태스크 후보") + ": " + String(o.text || "").trim());
+    if (o.proj) L.push("- 프로젝트: " + o.proj);
+    if (o.kindLabel) L.push("- 전문방: " + o.kindLabel);
+    if (o.from) L.push("- 근거: " + o.from);
+    if (o.link) L.push("- 이어질 기존 일 후보: " + o.link + " (같은 일인지 먼저 대조)");
+    if (o.plan && o.plan.length) { L.push("- " + (o.way ? "반복 설계(정하고 나서 실행)" : "할 일 정하기") + ":"); o.plan.forEach(function (x) { L.push("  · " + x); }); }
+    if (o.way) L.push("- 같은 일을 하는 기존 스킬 · 카드 · 지침이 있으면 새로 만들지 말고 거기에 붙여요.");
+    L.push("- 기존 기록 · 체크 · 복습은 그대로 둬요.");
+    return L.join("\n");
+  }
+
+  var api = { key: key, nfc: nfc, sameWork: sameWork, kindsIn: kindsIn, kindOf: kindOf, kindInfo: kindInfo, table: table,
+    STATE: STATE, STATE_ORDER: STATE_ORDER, stateOf: stateOf, build: build, pass: pass, match: match, view: view, counts: counts,
+    ctxLines: ctxLines, handKey: handKey, logDraft: logDraft };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.TALKHUB = api;
+})(typeof window !== "undefined" ? window : globalThis);

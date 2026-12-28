@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "7773ebcfdb"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=7773ebcfdb"></script>
+<script>window.BRAINY_VERSION = "d7f999769d"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=d7f999769d"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1916,6 +1916,40 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 @media (max-width:760px){.cf-hn,.cf-more,.cf-st .btn{min-height:44px}.cf-d{margin-left:8px}.cf-src>summary,.cf-loose>summary{min-height:44px}
   #wt .wt-tabs button,#wt .wt-sw button,#wt .wt-chips>.chip{min-height:44px}}
 @media (pointer:coarse){.cf-src>summary,.cf-loose>summary{min-height:44px}}
+
+/* 🧭 실습 → 일로 (practice-work.js) — 배우는 방 진행 칸 안. 앱 공통 .btn · .pill · --line · --surface · --ink · --warn 그대로 */
+.pwk { display: grid; gap: 10px; min-width: 0; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.pwk-h { margin: 0; font-size: 16px; }
+.pwk p { margin: 0; overflow-wrap: anywhere; }
+.pwk-sec { display: grid; gap: 6px; min-width: 0; }
+.pwk-sec h4 { margin: 0; font-size: 15px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pwk-learn { margin: 0; padding-left: 18px; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.pwk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pwk-c { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--surface); display: grid; gap: 6px; min-width: 0; }
+.pwk-ch { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pwk-st { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--line); white-space: nowrap; }
+.pwk-x { min-height: 44px; min-width: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.pwk-c textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); resize: vertical; }
+.pwk-ev { overflow-wrap: anywhere; }
+.pwk-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pwk .btn { min-height: 44px; white-space: normal; }
+.pwk-ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pwk-pick { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.pwk-pick input { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+.pwk-pl { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pwk-pl .btn { width: 100%; justify-content: flex-start; text-align: left; }
+.pwk-nudge { margin: 6px 0 0; }
+.pwk-nudge .btn { min-height: 44px; white-space: normal; text-align: left; }
+/* 설계 칸 · 직접 고르기 · 원래 자리로 (2026-12-29 보완) */
+.pwk-plan, .pwk-pin { border-top: 1px dashed var(--line); padding-top: 4px; min-width: 0; }
+.pwk-plan > summary, .pwk-pin > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
+.pwk-pf { display: grid; gap: 6px; margin: 4px 0 6px; }
+.pwk-pf label { display: grid; gap: 2px; min-width: 0; }
+.pwk-pf input, .pwk-pin input { width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+.pwk-sl { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.pwk-sl > li { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; display: grid; gap: 4px; min-width: 0; }
+.pwk-old { color: var(--warn, #b45309); }
+.pwk-back { margin: 0; }
 
 /* 📷 교과서 사진 자료 (tb-photo.js) — 고른 글 교과서 · 작업실 한 장 · 강의 · 광고 참고서 만들기와 ✏ 챗으로 고치기 칸. 앱 색 이름(--g-* · theme.css)을 받침으로 쓴다. */
 .tbph { display: grid; gap: 8px; padding: 10px 12px; border: 1px dashed var(--g-line, var(--line, #d8d8d4)); border-radius: 12px; min-width: 0; }
@@ -4498,16 +4532,25 @@ window.WT = (() => {
     db.doc(docPath(t.id)).set({ at, title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX), past: t.past.slice(0, 30) })   // 지난 대화 30개 — 예전 5개는 금방 지워졌다(앱 규칙 「만들 때」 22 「지우지 않는다」 · 모든 대화는 볼트 Brainy 대화에도 남는다)
       .catch(() => toast("대화를 저장하지 못했어요 — 인터넷을 봐 주세요. 이 화면에는 남아 있어요."));
   }
-  /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다 */
+  /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다.
+     append: 쓰던 글을 지우지 않고 뒤에 붙인다(같은 글이 이미 있으면 그대로 · 받는 이도 그대로) — 🧭 실습 → 일로(practice-work.js)의 /log 제안 */
   function fill(id, text, o){
     o = o || {};
-    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send, view: !!o.view, pics: !!o.pics };   // pics: 고른 사진도 같이 (다시 보내기만 — 앱 단추는 싣지 않는다)   // view: 말은 그대로 두고 그 칸 대화 끝으로만 (첫 화면 「승인 카드 보기」 · 「결과 보기」)
+    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send, view: !!o.view, pics: !!o.pics, append: !!o.append && !o.send };   // pics: 고른 사진도 같이 (다시 보내기만 — 앱 단추는 싣지 않는다)   // view: 말은 그대로 두고 그 칸 대화 끝으로만 (첫 화면 「승인 카드 보기」 · 「결과 보기」)
     if (T && T.id === id && E && E.isConnected) apply(f); else pending = f;
   }
   function apply(f){
     const e = el(), ta = e.querySelector("#wt-in");
     e.dataset.tab = "chat";   // 말을 넣을 땐 대화 쪽으로
     if (f.view) { paint(true); e.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+    if (f.append) {
+      const cur = ta.value, sq = x => String(x).replace(/\s+/g, " ").trim();
+      if (!sq(f.text) || (sq(cur) && sq(cur).includes(sq(f.text)))) { if (sq(f.text)) toast("같은 글이 이미 대화 칸에 있어요 — 한 번만 넣었어요."); paint(); return; }
+      ta.value = sq(cur) ? cur.replace(/\s+$/, "") + "\n\n" + f.text : f.text; ta.dispatchEvent(new Event("input"));
+      paint(); e.scrollIntoView({ block: "start", behavior: "smooth" });
+      try { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
+      return;
+    }
     if (T) T.to = f.to;
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
@@ -4872,6 +4915,888 @@ window.WT = (() => {
     return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
   return { setup, connect, slot, mount, fill, paint, hid, dirName, links, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX, unsent };
 })();
+
+window.WORK_KINDS_DATA = {
+ "version": 1,
+ "basis": "2026-12-29",
+ "about": "업무 대화 분류표 — 프로젝트(브랜드) > 업무별 전문방 > 태스크 대화. 태스크 노트 하나 = 대화 하나. 전문방은 그 일의 종류(대본 · 편집 · 광고 …)이고, 같은 일이 두 방에 걸려도 대화는 그 태스크의 방 하나다. 이름이 비슷하다는 것만으로 두 태스크를 잇지 않는다(같은 열쇠 + 같은 프로젝트일 때만 같은 일). 홈 「💬 업무 대화」(src/talk-hub.js)와 듀엣 대화 분류가 이 표 한 곳을 같이 쓴다. 규칙 정본: 에이전트 볼트 부서/공통/AI 업무 이어받기.md 「같은 이름 업무를 넘길 때」 9. 고칠 때 여기만 고친다 — 프로젝트 · 브랜드 이름은 넣지 않는다(공개 저장소 · 자료에서 읽음).",
+ "match_order": "태스크 제목 → 다음 걸음 → 프로젝트 이름 순으로 본다. 같은 자리에서는 가장 길게 맞은 말의 종류가 주 전문방(같으면 order 차례). 광고 실습 과 · 강의 실습과 이어진 일(작업실의 광고 과 연결 · 강의 자료 tasks 의 같은 이름)은 부르는 쪽이 낱말보다 먼저 practice 로 정해 준다. 제목에서 함께 맞은 다른 종류는 「같은 일 · 다른 방」으로 보인다. 아무것도 안 맞으면 general.",
+ "order": [
+  "plan",
+  "script",
+  "shoot",
+  "subtitle",
+  "voice",
+  "publish",
+  "practice",
+  "ads",
+  "sales",
+  "dev",
+  "speak",
+  "body",
+  "money",
+  "general"
+ ],
+ "kinds": {
+  "plan": {
+   "label": "프로젝트 · 태스크 정리",
+   "icon": "🗂",
+   "match": [
+    "기록표",
+    "체계",
+    "양식",
+    "템플릿",
+    "점검표",
+    "체크리스트",
+    "업무 방식",
+    "분류",
+    "재정비",
+    "정리"
+   ],
+   "skills": [
+    "decision-meeting",
+    "work-log"
+   ],
+   "team": "부서/공통/업무 분산 운영.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트"
+   },
+   "gate": "표 · 양식 · 정리를 하는 일이다. 실제 문의 · 고객 건을 만들거나 보내지 않는다."
+  },
+  "script": {
+   "label": "대본 · 기획",
+   "icon": "✍️",
+   "match": [
+    "대본",
+    "원고",
+    "스크립트",
+    "기획안",
+    "주제 고르",
+    "후킹",
+    "훅",
+    "소재 찾"
+   ],
+   "skills": [
+    "content-source",
+    "content-production",
+    "content-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "content",
+    "label": "콘텐츠 기획 대본"
+   },
+   "gate": "대본 컨펌은 콘텐츠 기획에서 한다. 이 방에서 승인하지 않는다."
+  },
+  "shoot": {
+   "label": "촬영 · 편집",
+   "icon": "🎬",
+   "match": [
+    "촬영",
+    "찍기",
+    "촬영실",
+    "녹화",
+    "편집",
+    "컷",
+    "믹서",
+    "모션",
+    "썸네일",
+    "쇼츠",
+    "릴스",
+    "영상"
+   ],
+   "skills": [
+    "video-editing",
+    "mixer",
+    "content-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "cw",
+    "label": "콘텐츠 관제 그 편 · 촬영실"
+   },
+   "gate": "촬영은 사용자가 직접 한다. 확정한 컷은 건드리지 않는다. 게시는 관문 4에서 사용자 확인 뒤."
+  },
+  "subtitle": {
+   "label": "자막",
+   "icon": "🔤",
+   "match": [
+    "자막",
+    "캡션"
+   ],
+   "skills": [
+    "subtitle-review",
+    "content-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "cw",
+    "label": "콘텐츠 관제 그 편"
+   },
+   "gate": "말을 바꾸지 않고 들리는 대로. 확정한 컷은 건드리지 않는다."
+  },
+  "voice": {
+   "label": "음성 · 소리",
+   "icon": "🎙",
+   "match": [
+    "음성",
+    "내레이션",
+    "더빙",
+    "효과음",
+    "배경음",
+    "소리",
+    "목소리",
+    "TTS"
+   ],
+   "skills": [
+    "video-editing"
+   ],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "cw",
+    "label": "콘텐츠 관제 그 편"
+   },
+   "gate": "새 소리는 GPT Sound로만 만든다(AI 업무 이어받기 「소리는 GPT Sound」). 원본 · 지정한 소리는 바꾸지 않는다."
+  },
+  "publish": {
+   "label": "게시 · 채널",
+   "icon": "📣",
+   "match": [
+    "게시",
+    "업로드",
+    "발행",
+    "채널 점검",
+    "인스타",
+    "유튜브",
+    "틱톡",
+    "블로그",
+    "쓰레드"
+   ],
+   "skills": [
+    "publish-run",
+    "content-check",
+    "youtube-channel-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "cw",
+    "label": "콘텐츠 관제 채널"
+   },
+   "gate": "게시 · 발송은 사용자 확인 뒤에만."
+  },
+  "practice": {
+   "label": "광고 · 강의 실습",
+   "icon": "📘",
+   "match": [
+    "실습",
+    "강의",
+    "수강",
+    "교안",
+    "복습",
+    "Part",
+    "CH"
+   ],
+   "skills": [
+    "course-practice",
+    "learn-log"
+   ],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "course",
+    "label": "강의 실습 그 칸 · 광고 실습 그 과"
+   },
+   "gate": "실습은 사용자가 직접 한다. AI가 대신 끝냈다고 체크하지 않는다. 실습에서 나온 새 일은 /log 제안까지만."
+  },
+  "ads": {
+   "label": "광고 현황 · 운영",
+   "icon": "📊",
+   "match": [
+    "광고 현황",
+    "광고 지표",
+    "캠페인",
+    "검색광고",
+    "입찰",
+    "전환",
+    "ROAS",
+    "광고 소재",
+    "광고비",
+    "광고"
+   ],
+   "skills": [
+    "marketing-campaign",
+    "content-check"
+   ],
+   "team": "부서/마케팅팀/TEAM.md",
+   "review": {
+    "app": "ads",
+    "label": "광고 한눈에"
+   },
+   "gate": "광고 계정은 노란 승인 카드에서 승인한 것만 바꾼다. 비용이 드는 일은 먼저 묻는다."
+  },
+  "sales": {
+   "label": "고객 응대 · 영업",
+   "icon": "🤝",
+   "match": [
+    "문의",
+    "견적",
+    "고객",
+    "상담",
+    "계약",
+    "제안서",
+    "거래처",
+    "영업",
+    "도매",
+    "납품"
+   ],
+   "skills": [
+    "email-ops",
+    "lead-intelligence",
+    "content-check"
+   ],
+   "team": "부서/영업팀/TEAM.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트"
+   },
+   "gate": "실제 문의가 없으면 가상 건을 만들지 않는다. 고객에게 나가는 글은 사용자 검수 뒤에만."
+  },
+  "dev": {
+   "label": "앱 · 자동화 개발",
+   "icon": "🛠",
+   "match": [
+    "앱",
+    "개발",
+    "코드",
+    "자동화",
+    "스크립트",
+    "배포",
+    "버그",
+    "대시보드",
+    "동기화",
+    "API",
+    "연동"
+   ],
+   "skills": [
+    "app-check",
+    "app-new",
+    "superpowers"
+   ],
+   "team": "부서/개발팀/앱 규칙.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트 · 검증 기록"
+   },
+   "gate": "공개 배포는 독립 검수 뒤에만. T3로 넘기면 같은 열쇠의 기존 대화를 먼저 찾는다."
+  },
+  "speak": {
+   "label": "말하기 훈련",
+   "icon": "🗣",
+   "match": [
+    "큰바위",
+    "말하기",
+    "자기소개",
+    "스피치",
+    "대화 연습"
+   ],
+   "skills": [],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "bigrock",
+    "label": "큰바위 훈련기"
+   },
+   "gate": "훈련 기록은 원문을 복제하지 않는다."
+  },
+  "body": {
+   "label": "운동 · 몸",
+   "icon": "🏋",
+   "match": [
+    "운동",
+    "자세",
+    "턱걸이",
+    "풀업",
+    "식단",
+    "체중"
+   ],
+   "skills": [
+    "health-log"
+   ],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "pose",
+    "label": "운동 자세"
+   },
+   "gate": "몸 기록은 사용자가 직접 한다."
+  },
+  "money": {
+   "label": "재정 · 운영",
+   "icon": "💰",
+   "match": [
+    "예산",
+    "재정",
+    "정산",
+    "세금",
+    "매출",
+    "비용",
+    "가계"
+   ],
+   "skills": [
+    "budget-update"
+   ],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트"
+   },
+   "gate": "지출 · 결제는 사용자 확인 뒤에만."
+  },
+  "general": {
+   "label": "그 밖의 일",
+   "icon": "📎",
+   "match": [],
+   "skills": [],
+   "team": "부서/공통/AI 업무 이어받기.md",
+   "review": {
+    "app": "pw",
+    "label": "작업실 그 태스크 노트"
+   },
+   "gate": ""
+  }
+ },
+ "duet": {
+  "basis": "2026-12-29",
+  "how": "듀엣 업무방에는 이 표와 같은 분류 지침을 손으로 적어 두었다 — 자동 연동이 아니다(대화 복제 · 동기화 · 업무 시작 없음). 듀엣 쪽 방 만들기 · 지침 넣기는 사용자가 끝냈다. 이 표를 고치면 듀엣 지침은 따로 손으로 맞춰야 한다.",
+  "rooms": [
+   { "room": "프로젝트 · 태스크 정리", "kind": "plan", "per": "하나" },
+   { "room": "모든 광고 확인", "kind": "ads", "per": "하나(모든 브랜드 광고)" },
+   { "room": "기획 · 대본", "kind": "script", "per": "콘텐츠 브랜드마다 하나(두 브랜드)" },
+   { "room": "촬영 · 편집", "kind": "shoot", "per": "콘텐츠 브랜드마다 하나(두 브랜드)" },
+   { "room": "자막", "kind": "subtitle", "per": "콘텐츠 브랜드마다 하나(두 브랜드)" },
+   { "room": "음성", "kind": "voice", "per": "콘텐츠 브랜드마다 하나(두 브랜드)" },
+   { "room": "고객 응대", "kind": "sales", "per": "고객 문의를 받는 브랜드 하나" },
+   { "room": "광고 실습", "kind": "practice", "per": "하나" },
+   { "room": "강의 실습", "kind": "practice", "per": "하나" },
+   { "room": "앱 개발 검수", "kind": "dev", "per": "하나" },
+   { "room": "스킬 자동화", "kind": "dev", "per": "하나" }
+  ],
+  "rest": "게시 · 말하기 · 몸 · 재정 · 그 밖은 듀엣에 방이 없다 — 생기면 같은 id 를 쓰고 이 줄에 더한다. 브랜드 이름 · 방 주소는 공개 저장소에 적지 않는다(에이전트 볼트 문서에)."
+ }
+}
+;
+/* 💬 업무 대화 계산 (2026-12-29 — 업무 대화를 프로젝트 › 전문방 › 태스크로 나누고 듀엣 대화 분류도 같은 표로 맞추기로 함)
+   프로젝트(브랜드) > 업무별 전문방 > 태스크 대화. 태스크마다 대화는 원래 방 하나(작업실 그 태스크 #work/pw/t/<이름> · 광고 실습 과는 ad.talk)이고,
+   여기는 그 방들을 찾고 · 거르고 · 같은 일을 묶어 보일 뿐 새 대화를 만들지 않는다. 분류표는 work-kinds.json 한 곳(듀엣 분류도 같은 표).
+   순수 계산 — 브라우저(window.TALKHUB)와 node 시험(require) 둘 다. 화면은 home-talkhub.js, 방 안 맥락 띠는 pw-talk.js.
+   지킬 것:
+     · 숨은 일 없음 — 들어온 줄은 끝 · 보류 · 보관 허브 · 프로젝트 밖 · 업무판에만 있는 일까지 모두 어느 칸에 한 번 들어간다(build().total = 들어온 수).
+     · 같은 일 = 같은 열쇠(NFC · 띄어쓰기 정리) + 같은 프로젝트. 제목이 비슷한 것만으로 잇지 않는다(같은 브랜드의 대본 · 기록표 · 실제 문의는 따로).
+     · 내 확인(내 결정) · 직접 할 일 · 진행 · 다음 · 보류 · 끝을 가른다. 열람(보기 링크)과 승인(업무 결재 한 장)은 다른 단추 — 여기는 승인을 보내지 않는다.
+     · 새 일은 기존 태스크에 잇거나 /log 제안 글까지만 — 태스크를 만들지 않는다. */
+(function (root) {
+  var KINDS_DATA = (typeof module === "object" && module.exports && typeof require === "function") ? require("./work-kinds.json") : root.WORK_KINDS_DATA;
+
+  function nfc(s) { s = String(s == null ? "" : s); return s.normalize ? s.normalize("NFC") : s; }
+  function key(s) { return nfc(String(s || "").replace(/^T-/, "").replace(/\s+/g, " ").trim()); }
+  function low(s) { return key(s).toLowerCase(); }
+  /* 같은 일인가 — 열쇠가 같고 프로젝트가 같을 때만(프로젝트를 둘 다 모르면 열쇠만). sameProj 는 부르는 쪽이 줄임 이름까지 맞추는 함수를 줄 수 있다 */
+  function sameWork(a, b, sameProj) {
+    if (!a || !b || key(a.title) !== key(b.title)) return false;
+    var pa = String(a.proj || "").trim(), pb = String(b.proj || "").trim();
+    if (!pa || !pb) return !pa && !pb;
+    return sameProj ? !!sameProj(pa, pb) : pa === pb;
+  }
+
+  /* ---------- 전문방 고르기 ---------- */
+  function table(T) { return T || KINDS_DATA || { order: ["general"], kinds: { general: { label: "그 밖의 일", icon: "📎", match: [] } } }; }
+  var reMemo = {};
+  function hit(word, text) {
+    if (!word) return false;
+    if (/^[\x20-\x7e]+$/.test(word)) {   /* 영문 낱말은 낱말 경계로(Part 가 Partner 에, CH 가 CHANNEL 에 걸리지 않게) */
+      var re = reMemo[word] || (reMemo[word] = new RegExp("(^|[^A-Za-z])" + word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z])"));
+      return re.test(text);
+    }
+    return text.indexOf(word) >= 0;
+  }
+  function kindsIn(text, T) {
+    T = table(T); text = nfc(text || "");
+    var got = [];
+    (T.order || []).forEach(function (id, i) {
+      var k = T.kinds[id], best = 0; if (!k) return;
+      (k.match || []).forEach(function (w) { w = nfc(w); if (w.length > best && hit(w, text)) best = w.length; });
+      if (best) got.push({ id: id, len: best, i: i });
+    });
+    /* 가장 길게 맞은 말이 먼저(「광고 소재」가 「소재」 · 「영상」보다 그 일을 잘 말한다), 같으면 표 차례 */
+    return got.sort(function (a, b) { return b.len - a.len || a.i - b.i; }).map(function (g) { return g.id; });
+  }
+  /* 태스크 → { id: 주 전문방, also: [제목에서 같이 맞은 다른 방], why: 어디서 맞았나 } */
+  function kindOf(t, T) {
+    T = table(T);
+    var byTitle = kindsIn(t.title, T);
+    if (t.kind && T.kinds[t.kind]) return { id: t.kind, also: byTitle.filter(function (k) { return k !== t.kind; }), why: "정해 둔 종류" };
+    if (byTitle.length) return { id: byTitle[0], also: byTitle.slice(1), why: "제목" };
+    var byNext = kindsIn(t.next, T);
+    if (byNext.length) return { id: byNext[0], also: [], why: "다음 걸음" };
+    var byProj = kindsIn(t.proj || t.group, T);
+    if (byProj.length) return { id: byProj[0], also: [], why: "프로젝트 이름" };
+    return { id: "general", also: [], why: "맞는 말 없음" };
+  }
+  function kindInfo(id, T) { T = table(T); var k = T.kinds[id] || T.kinds.general || {}; return { id: T.kinds[id] ? id : "general", label: k.label || id, icon: k.icon || "📎", skills: k.skills || [], team: k.team || "", review: k.review || null, gate: k.gate || "" }; }
+
+  /* ---------- 상태 — 한 줄에 하나(주 상태) + 겹치는 표시 ----------
+     st: doing | todo | hold | done (부르는 쪽의 지금 상태) · ops: [{ lane: decide|do|ai|ref, state }] · direct: 사람 몫(담당이 사람)
+     주 상태 차례: 내 확인(결정 대기) › 직접 할 일 › 진행 › 다음 › 보류 › 끝. 끝 · 보류는 업무판 값보다 앞선다(끝난 일을 다시 내 확인으로 올리지 않음) */
+  var STATE = { mine: "내 확인", direct: "직접 할 일", doing: "진행", todo: "다음", hold: "보류", done: "끝" };
+  var STATE_ORDER = ["mine", "direct", "doing", "todo", "hold", "done"];
+  /* base: 태스크 자체 상태(doing | todo | hold | done). 보류 · 끝인 일은 업무판에 결정 · 직접 칸이 남아 있어도 내 확인 · 직접에 다시 올리지 않는다(mine 0 · direct false) —
+     보류 · 끝을 여기서 다시 여는 것처럼 보이지 않게. 진행 중인 일에 직접 몫이 있으면 「진행」과 「직접 할 일」 두 거르기에서 모두 찾힌다 */
+  function stateOf(r) {
+    var ops = r.ops || [], mine = ops.filter(function (o) { return o.lane === "decide"; }).length, doOps = ops.filter(function (o) { return o.lane === "do"; }).length;
+    var base = r.st === "done" ? "done" : r.st === "hold" ? "hold" : r.st === "doing" ? "doing" : "todo", open = base !== "done" && base !== "hold";
+    var main = !open ? base : mine ? "mine" : (doOps || r.direct) ? "direct" : base;
+    return { main: main, base: base, label: STATE[main], mine: open ? mine : 0, direct: open && (!!r.direct || doOps > 0) };
+  }
+
+  /* ---------- 모으기 ----------
+     rows: [{ key, title, proj(프로젝트 — 없으면 ""), group(보이는 묶음 이름), arch(보관 허브), st, direct, next, kind?, ops: [{ id, lane, state, title }], src: task|ops }]
+     → { projects: [{ name, arch, n: {all, mine, …}, kinds: [{ id, label, icon, rows: [주 전문방 줄], also: [다른 방에서 온 같은 일] }] }], total, n } */
+  function build(rows, opt) {
+    opt = opt || {}; var T = table(opt.table);
+    var byP = {}, order = [], total = 0, N = { all: 0 };
+    STATE_ORDER.forEach(function (s) { N[s] = 0; });
+    (rows || []).forEach(function (r) {
+      if (!r || !key(r.title)) return;
+      total++;
+      var k = kindOf(r, T), s = stateOf(r), g = r.group || r.proj || "단독 태스크";
+      var row = Object.assign({}, r, { kindId: k.id, also: k.also, kindWhy: k.why, state: s });
+      var P = byP[g];
+      if (!P) { P = byP[g] = { name: g, proj: r.proj || "", arch: !!r.arch, solo: !r.proj, n: { all: 0 }, kinds: {} }; STATE_ORDER.forEach(function (x) { P.n[x] = 0; }); order.push(g); }
+      if (!r.arch) P.arch = false;
+      P.n.all++; P.n[s.main]++; N.all++; N[s.main]++;
+      (P.kinds[k.id] = P.kinds[k.id] || { rows: [], also: [] }).rows.push(row);
+      k.also.forEach(function (a) { (P.kinds[a] = P.kinds[a] || { rows: [], also: [] }).also.push(row); });
+    });
+    var projects = order.map(function (g) {
+      var P = byP[g];
+      var kinds = (T.order || []).filter(function (id) { return P.kinds[id]; }).concat(Object.keys(P.kinds).filter(function (id) { return (T.order || []).indexOf(id) < 0; })).map(function (id) {
+        var K = P.kinds[id], inf = kindInfo(id, T);
+        return Object.assign(inf, { rows: K.rows.sort(rowSort), also: K.also.sort(rowSort) });
+      });
+      return { name: P.name, proj: P.proj, arch: P.arch, solo: P.solo, n: P.n, kinds: kinds };
+    });
+    if (opt.projOrder) projects.sort(function (a, b) { return opt.projOrder(a) - opt.projOrder(b); });
+    else projects.sort(function (a, b) { return (a.arch - b.arch) || (a.solo - b.solo); });
+    return { projects: projects, total: total, n: N };
+  }
+  function rowSort(a, b) { return STATE_ORDER.indexOf(a.state.main) - STATE_ORDER.indexOf(b.state.main) || String(a.title).localeCompare(String(b.title), "ko"); }
+
+  /* 거르기 — f: all | mine | direct | doing | todo | hold | done. 내 확인 · 직접은 겹침 표시로도 센다(주 상태가 진행이어도 직접 몫이 있으면).
+     진행 · 다음 · 보류 · 끝은 태스크 자체 상태(base)로 — 직접 몫이 있는 진행 일도 「진행」에서 찾힌다. 보류 · 끝은 내 확인 · 직접에 안 나온다(stateOf) */
+  function pass(r, f) {
+    if (!f || f === "all") return true;
+    var s = r.state || stateOf(r);
+    if (f === "mine") return s.mine > 0;
+    if (f === "direct") return !!s.direct;
+    return (s.base || s.main) === f;
+  }
+  /* 찾기 — 낱말을 모두 품은 줄(제목 · 프로젝트 · 다음 걸음 · 전문방 이름 · 상태). 한글 조합 차이(NFC)와 대소문자는 가리지 않는다 */
+  function match(r, q, T) {
+    var ws = low(q).split(" ").filter(Boolean); if (!ws.length) return true;
+    var inf = kindInfo(r.kindId || kindOf(r, T).id, T);
+    var hay = low([r.title, r.group, r.proj, r.next, inf.label, (r.state || stateOf(r)).label].join(" "));
+    return ws.every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  /* 거르기 + 찾기를 거친 모양 — 칸이 빈 프로젝트 · 방은 뺀다. 개수는 거른 뒤 수 */
+  function view(B, f, q, T) {
+    var n = 0;
+    var projects = B.projects.map(function (P) {
+      var kinds = P.kinds.map(function (K) {
+        var rows = K.rows.filter(function (r) { return pass(r, f) && match(r, q, T); }), also = K.also.filter(function (r) { return pass(r, f) && match(r, q, T); });
+        n += rows.length;
+        return Object.assign({}, K, { rows: rows, also: also });
+      }).filter(function (K) { return K.rows.length || K.also.length; });
+      return Object.assign({}, P, { kinds: kinds, shown: kinds.reduce(function (s, K) { return s + K.rows.length; }, 0) });
+    }).filter(function (P) { return P.kinds.length; });
+    return { projects: projects, n: n };
+  }
+  /* 거르기 칩 수(찾기만 적용) */
+  function counts(B, q, T) {
+    var c = { all: 0 }; STATE_ORDER.forEach(function (s) { c[s] = 0; });
+    B.projects.forEach(function (P) { P.kinds.forEach(function (K) { K.rows.forEach(function (r) {
+      if (!match(r, q, T)) return;
+      STATE_ORDER.forEach(function (s) { if (pass(r, s)) c[s]++; }); c.all++;   /* 내 확인 · 직접은 거르기와 같은 셈(겹침 포함) — 칩 수 = 누르면 보이는 수 */
+    }); }); });
+    return c;
+  }
+
+  /* ---------- 대화 · T3 인계에 붙는 맥락 (읽기 전용 참고 — 노트가 정본) ----------
+     o: { title, proj, kindId, state, review: { label, href }, ops: [...], key } → 글 줄 배열 */
+  function ctxLines(o, T) {
+    var inf = kindInfo(o.kindId || kindOf(o, T).id, T), s = o.state || stateOf(o), L = [];
+    L.push("[업무 대화 분류 — 참고 · 태스크 노트가 정본]");
+    L.push("- 자리: " + (o.proj || "단독 태스크(어느 프로젝트에도 안 묶임)") + " > " + inf.label + " > " + key(o.title));
+    L.push("- 지금 상태: " + s.label + (s.mine && s.main !== "mine" ? " · 내 확인 " + s.mine : "") + (s.direct && s.main !== "direct" ? " · 직접 몫 있음" : ""));
+    if (inf.skills.length) L.push("- 이 일에 쓰는 스킬: " + inf.skills.join(", "));
+    if (inf.team) L.push("- 팀 지침: 에이전트 볼트 " + inf.team + " (읽기만)");
+    if (o.review && o.review.label) L.push("- 검수 · 시각자료 자리: " + o.review.label + (o.review.href ? " (" + o.review.href + ")" : "") + " — 보기는 승인이 아님");
+    if (inf.gate) L.push("- 지킬 선: " + inf.gate);
+    L.push("- 같은 일 번호: " + handKey(o) + " — 같은 번호의 대화 · 스레드가 이미 있으면 새로 시작하지 말고 그것을 이어 간다");
+    return L;
+  }
+  /* 같은 일 번호 — 프로젝트 + 태스크 열쇠의 짧은 지문(사람 이름 · 일 이름을 주소에 싣지 않아도 같은 일을 찾을 수 있게) */
+  function handKey(o) {
+    var s = key(o.proj || "") + "\u0001" + key(o.title), h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul ? Math.imul(h, 16777619) >>> 0 : (h * 16777619) >>> 0; }
+    return "wk-" + ("0000000" + h.toString(16)).slice(-8);
+  }
+
+  /* ---------- 새 일 — /log 제안 글(쓰지 않음). 기존 태스크에 잇는 것은 부르는 쪽이 그 방을 연다 ---------- */
+  function logDraft(o) {
+    o = o || {};
+    var L = ["/log", "아래는 제안이에요 — 확인 전에는 태스크를 만들거나 완료로 적지 말아 주세요."];
+    L.push("- " + (o.way ? "반복할 업무 방식 후보" : "새 태스크 후보") + ": " + String(o.text || "").trim());
+    if (o.proj) L.push("- 프로젝트: " + o.proj);
+    if (o.kindLabel) L.push("- 전문방: " + o.kindLabel);
+    if (o.from) L.push("- 근거: " + o.from);
+    if (o.link) L.push("- 이어질 기존 일 후보: " + o.link + " (같은 일인지 먼저 대조)");
+    if (o.plan && o.plan.length) { L.push("- " + (o.way ? "반복 설계(정하고 나서 실행)" : "할 일 정하기") + ":"); o.plan.forEach(function (x) { L.push("  · " + x); }); }
+    if (o.way) L.push("- 같은 일을 하는 기존 스킬 · 카드 · 지침이 있으면 새로 만들지 말고 거기에 붙여요.");
+    L.push("- 기존 기록 · 체크 · 복습은 그대로 둬요.");
+    return L.join("\n");
+  }
+
+  var api = { key: key, nfc: nfc, sameWork: sameWork, kindsIn: kindsIn, kindOf: kindOf, kindInfo: kindInfo, table: table,
+    STATE: STATE, STATE_ORDER: STATE_ORDER, stateOf: stateOf, build: build, pass: pass, match: match, view: view, counts: counts,
+    ctxLines: ctxLines, handKey: handKey, logDraft: logDraft };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.TALKHUB = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* 🧭 실습 → 일로 — 배우며 진행하는 대화(광고 실습 과 · 강의 실습 칸)에서 나온 것을 세 갈래로 가른다
+   (2026-12-29 — 실습 대화를 배우기에서 끝내지 않고 새 일 · 반복할 업무 방식을 만드는 대화로).
+     📘 지금 배우는 내용 — 이 과에서 배우는 것(교과서 · 완료 기준 · 대화의 핵심 줄). 읽기만.
+     ✅ 한 번 할 일 — 끝나면 끝나는 일. 결과물 · 완료 기준 · 언제 · 누가를 채운 뒤 기존 일과 잇거나(그 일의 원래 방으로) /log 제안을 대화 칸에 넣는다.
+     🔁 반복할 업무 방식 — 매번 같은 순서로 도는 일. 언제 시작(입력) · 순서 · 결과 · 사람 확인 · 검수 · 기존 스킬 대조를 채워 /log 제안(카드 · 지침 후보)까지만.
+   후보는 ① 대화 줄에서 자동으로(할 일: · 매번: · 머리 아래 목록 · 내 말의 「~할 때마다 ~하자」 「매주 ~해야겠다」 같은 보통 말투) ② 자동이 놓친 것은
+   「✍ 대화에서 직접 고르기」로 실제 문장을 골라 지정. 어느 쪽이든 근거(누가 · 언제 · 원문)를 같이 보인다(AI 를 부르지 않음).
+   지킬 것: 승인 전에는 「만듦 · 완료」로 적지 않는다 — 상태는 후보 · 고침 · 이을 일 고름 · /log 제안 넣음(확정 전)뿐.
+   고친 글 · 설계 칸 · 직접 고른 문장 · 뺀 후보 · 고른 일은 이 기기에만(localStorage) — 대화 · 체크 · 복습 · 승인 기록은 건드리지 않는다. 태스크를 만들거나 저장하지 않는다.
+   대화 칸에 넣을 때는 쓰던 글 뒤에 붙이고(덮지 않음) 같은 제안이 이미 있으면 다시 붙이지 않는다(work-talk.js fill append) · 빈 글 · 연타는 막는다.
+   기존 일과 잇기: 같은 일 두 줄(광고 과 = 작업실 태스크) · 자기 자신은 빼고, 보류 · 끝인 일은 고를 수 있어도 다시 열지 않는다. 같은 앱 다른 과로 가면 「↩ 원래 과로」가 뜬다.
+   순수 계산(extract · sentences · linkList)은 node 시험에서도(require). 화면(panel · nudge)은 앱이 cfg 로 부른다 — 광고 실습(ad-talk.js) · 강의 실습(course-talk.js). */
+(function (root) {
+  var TH = root.TALKHUB || ((typeof module === "object" && module.exports && typeof require === "function") ? require("./talk-hub.js") : null);
+  function nfc(s) { s = String(s == null ? "" : s); return s.normalize ? s.normalize("NFC") : s; }
+  function norm(s) { return nfc(s).replace(/\s+/g, " ").trim(); }
+  function hash(s) { var h = 5381; s = norm(s); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  var HEAD = /^(?:#{1,6}\s+(.+?)|\*\*([^*]+?)\*\*)\s*[:：]?\s*$/;   /* 「## 머리」 또는 줄 전체가 굵은 「**머리**」만 — 굵게 시작하는 보통 문장은 머리가 아님 */
+  var H_DO = /(실제\s*할\s*일|직접\s*할\s*(?:일|것)|해야\s*할\s*일|다음\s*할\s*일|할\s*일|실행할\s*것|해\s*볼\s*것)/;
+  var H_WAY = /(반복|업무\s*방식|일하는\s*방식|순서|체크리스트|루틴|매번|규칙|템플릿)/;
+  var H_LEARN = /(핵심|요점|배운\s*(?:것|점)|개념|정리|한\s*줄\s*요약|오늘\s*배운)/;
+  var L_DO = /^(?:\[\s\]\s*|(?:실제\s*할\s*일|직접\s*할\s*(?:일|것)|해야\s*할\s*일|다음\s*할\s*일|할\s*일|직접|TODO)\s*[:：]\s*)/i;
+  var L_WAY = /^(?:(?:매번|반복|업무\s*방식|순서|체크리스트|루틴|규칙)\s*[:：]\s*)/;
+  var L_WAY_IN = /(매번|할\s*때마다|매주|매일|반복해서|반복\s*업무|업무\s*방식으로|체크리스트로)/;
+  var L_LEARN = /^(?:(?:핵심|요점|배운\s*것|개념|한\s*줄\s*요약)\s*[:：]\s*)/;
+  /* 내 말의 보통 말투 — 「문의가 들어올 때마다 계약 결과를 남기자」(반복) · 「이거 매주 확인해야겠다」(반복) · 「광고 문구를 내일 바꿔야겠다」(할 일) */
+  var U_WAY = /(때마다|매번|매주|매일|매달|매월|주마다|달마다|날마다|정기적으로|반복해서|늘\s+\S+\s*(?:하자|해야))/;
+  var U_DO = /(야겠|야\s*(?:해|돼|되|지|함|할)|(?:자|자요|할게|할게요|볼게|볼게요|야지)\s*[.!~]*$)/;
+  var U_ASK = /[?？]\s*$|(?:까요|나요|ㄹ까|할까|인가요|뭐야|어때)\s*[.!]?\s*$/;   /* 묻는 말은 후보가 아님 */
+  var U_ACK = /^(?:좋아|좋습니다|넵|그래|알겠|오케이|그렇게\s|그럼\s+그렇게|(?:네|응|ok)(?=[\s.,!~]|$))/i;   /* 맞장구 · 대답은 후보가 아님 */
+  var SKIP_FENCE = /^```/;
+  function clean(line) { return norm(String(line).replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").replace(/\*\*/g, "").replace(/`/g, "")); }
+  /* 한 줄 → 문장들(마침표 · 느낌표 · 물음표 뒤 띄어쓰기에서) */
+  function splitSent(line) { return String(line).replace(/([.!?。！？])\s+/g, "$1\u0000").split("\u0000").map(function (x) { return x.trim(); }).filter(Boolean); }
+  /* 대화 → { learn, do, way } — 각 줄 { id, kind, text, quote, at, role, idx } · 최근 것부터 · 갈래마다 최대 max(기본 8) */
+  function extract(turns, opt) {
+    opt = opt || {}; var max = opt.max || 8, out = { learn: [], do: [], way: [] }, seen = {};
+    function put(kind, text, line, u, role, idx) {
+      text = clean(text).replace(/[.。]+$/, "");
+      if (text.length < 4 || text.length > 160) return;
+      var k = kind + ":" + norm(text).toLowerCase(); if (seen[k]) return; seen[k] = true;
+      out[kind].push({ id: kind[0] + hash(text), kind: kind, text: text, quote: clean(line).slice(0, 160), at: u.at || "", role: role, idx: idx });
+    }
+    (turns || []).forEach(function (u, idx) {
+      if (!u || !u.content || u.wait || u.err) return;
+      var role = u.role === "user" ? "user" : "assistant", sec = "", secN = 0, fence = false;
+      String(u.content).split(/\r?\n/).forEach(function (raw) {
+        var line = String(raw).trim();
+        if (SKIP_FENCE.test(line)) { fence = !fence; return; }   /* 승인 · 확인 문제 · 보고 블록 · 코드 안은 후보가 아니다 */
+        if (fence || !line) return;
+        var hm = HEAD.exec(line);
+        if (hm) { var h = hm[1] || hm[2]; sec = H_DO.test(h) ? "do" : H_WAY.test(h) ? "way" : H_LEARN.test(h) ? "learn" : ""; secN = 0; return; }
+        var bullet = /^\s*(?:[-*•]|\d+[.)])\s+/.test(raw) || /^\[\s\]/.test(line), body = line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ""), kind = "";
+        if (bullet) secN++; else if (secN) sec = "";   /* 목록이 시작된 뒤 나온 보통 문장은 그 갈래의 끝(머리 바로 아래 안내 문장은 괜찮음) */
+        if (/^\[\s\]/.test(body) || L_DO.test(body)) kind = "do";
+        else if (L_WAY.test(body)) kind = "way";
+        else if (L_LEARN.test(body)) kind = role === "assistant" ? "learn" : "";
+        else if (sec && bullet) kind = sec === "learn" && role !== "assistant" ? "" : sec;
+        else if (role === "assistant" && bullet && L_WAY_IN.test(body)) kind = "way";
+        if (kind) { put(kind, body.replace(/^\[\s\]\s*/, "").replace(L_DO, "").replace(L_WAY, "").replace(L_LEARN, ""), line, u, role, idx); return; }
+        if (role !== "user") return;
+        /* 내 말 — 문장마다 반복 말투가 먼저, 아니면 할 일 말투. 묻는 말은 빼고 */
+        splitSent(body).forEach(function (sx) {
+          if (U_ASK.test(sx) || U_ACK.test(sx)) return;
+          if (U_WAY.test(sx) && U_DO.test(sx)) put("way", sx, sx, u, role, idx);
+          else if (U_WAY.test(sx) && /(확인|남기|보|챙기|정리|올리|보내|기록|적|체크)/.test(sx)) put("way", sx, sx, u, role, idx);
+          else if (U_DO.test(sx)) put("do", sx, sx, u, role, idx);
+        });
+      });
+    });
+    ["learn", "do", "way"].forEach(function (k) { out[k] = out[k].reverse().slice(0, max); });
+    return out;
+  }
+  /* 대화 → 고를 수 있는 실제 문장(최근 것부터 · 코드 · 승인 · 문제 블록 밖) — 「✍ 대화에서 직접 고르기」 */
+  function sentences(turns, max) {
+    var out = [], seen = {};
+    (turns || []).forEach(function (u, idx) {
+      if (!u || !u.content || u.wait || u.err) return;
+      var role = u.role === "user" ? "user" : "assistant", fence = false;
+      String(u.content).split(/\r?\n/).forEach(function (raw) {
+        var line = String(raw).trim();
+        if (SKIP_FENCE.test(line)) { fence = !fence; return; }
+        if (fence || !line || HEAD.test(line) || /^\|/.test(line)) return;
+        splitSent(clean(line)).forEach(function (sx) {
+          sx = clean(sx); if (sx.length < 6 || sx.length > 160) return;
+          var k = norm(sx).toLowerCase(); if (seen[k]) return; seen[k] = 1;
+          out.push({ sid: "s" + hash(sx), text: sx, role: role, at: u.at || "", idx: idx });
+        });
+      });
+    });
+    return out.reverse().slice(0, max || 40);
+  }
+
+  /* ---------- 기존 일 목록 — 같은 일 두 줄 · 자기 자신 빼기 ----------
+     L: [{ name, proj, href, here, st, same?(같은 일을 가리키는 다른 열쇠 — 예: 작업실 태스크가 이어 둔 광고 과 id), self? }] → 같은 href · 같은 이름+프로젝트는 하나, self 는 뺌 */
+  function linkList(L, selfKeys) {
+    var self = {}, out = [], by = {};
+    (selfKeys || []).forEach(function (k) { if (k) self[norm(k).toLowerCase()] = 1; });
+    (L || []).forEach(function (x) {
+      if (!x || !x.name) return;
+      var keys = [x.href, x.same, x.name].filter(Boolean).map(function (k) { return norm(k).toLowerCase(); });
+      if (x.self || keys.some(function (k) { return self[k]; })) return;
+      var dk = [x.href ? "h:" + norm(x.href) : "", "n:" + norm(x.name).toLowerCase() + "\u0001" + norm(x.proj || "").toLowerCase(), x.same ? "s:" + norm(x.same).toLowerCase() : ""].filter(Boolean);
+      if (dk.some(function (k) { return by[k]; })) return;
+      dk.forEach(function (k) { by[k] = 1; }); out.push(x);
+    });
+    return out;
+  }
+  function stKind(st) { st = String(st || ""); return /완료|끝|done/i.test(st) ? "done" : /보류|넘김|hold/i.test(st) ? "hold" : ""; }
+
+  /* ---------- 이 기기 기억 — 고친 글 · 설계 칸 · 직접 고른 문장 · 뺀 후보 · 고른 일 · /log 넣음 (localStorage, 실패해도 화면은 그대로) ---------- */
+  function memGet(scope) { try { var v = JSON.parse(localStorage.getItem("pwk:" + scope) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
+  function memSet(scope, v) { try { localStorage.setItem("pwk:" + scope, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function when(at) { var t = Date.parse(at || ""); if (!t) return ""; var d = new Date(t + 9 * 3600000); return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
+
+  /* ---------- 설계 칸 — 한 번 할 일과 반복할 방식은 채울 것이 다르다 ---------- */
+  var PLAN = {
+    do: [["out", "결과물 · 완료 기준", "예: 문의 기록표 칸 5개를 정한 표 한 장"], ["when", "언제까지", "예: 이번 주 금요일"], ["who", "누가", "예: 내가 · Brainy 초안 → 내가 확인"]],
+    way: [["in", "언제 시작 · 입력", "예: 문의가 들어올 때 · 문의 글과 상담 메모"], ["steps", "순서", "예: 1 기록표에 적기 → 2 계약 여부 → 3 결과 칸"], ["out", "결과 · 남길 곳", "예: 기록표 한 줄"],
+      ["who", "사람 확인", "예: 고객에게 보내기 전에 내가 봄"], ["check", "검수", "예: 매주 월요일 빠진 칸 대조"], ["skill", "기존 스킬 대조", "같은 일을 하는 스킬이 있으면 새로 만들지 않고 그것에"]]
+  };
+  /* 💡 제안 — 실제 글 · 분류표에서만(지어내지 않음): 반복 말투의 시작 조건 · 주기, 전문방의 스킬 · 지킬 선 */
+  function suggest(kind, text) {
+    var f = {}, inf = TH ? TH.kindInfo(TH.kindOf({ title: text }).id) : null;
+    if (kind === "way") {
+      var m = /^(.*?(?:때마다|할\s*때))/.exec(text); if (m) f.in = m[1].replace(/\s*(?:이거|그거)\s*/g, " ").trim();
+      var p = /(매번|매주|매일|매달|매월|주마다|달마다|날마다)/.exec(text); if (p) f.in = (f.in ? f.in + " · " : "") + "주기 " + p[1];
+      if (inf && inf.skills.length) f.skill = inf.skills.join(" · ") + " (" + inf.label + " 방 스킬 — 같은 일을 하면 거기에)";
+      if (inf && inf.gate) f.who = inf.gate;
+    } else if (inf && inf.gate) f.who = inf.gate;
+    return f;
+  }
+  function planLines(kind, f) { return (PLAN[kind] || []).filter(function (p) { return String((f || {})[p[0]] || "").trim(); }).map(function (p) { return p[1] + ": " + String(f[p[0]]).trim(); }); }
+
+  /* ---------- 화면 ----------
+     cfg = { scope: "ad:C3", place: "광고 실습 C3 과 이름", proj, learnHead: html(지금 배우는 내용 머리 — 과 이름 · 완료 기준),
+             turns: () => 대화 줄, tasks: () => Promise<[{ name, proj, href, here, st, same }]>(이을 수 있는 기존 일), self: [자기 자신 열쇠(과 id · 이름 · 주소)],
+             back: 이 과 주소(#book/C3 — 다른 과로 갔다 돌아올 때), fill: text => 이 과 대화 칸 쓰던 글 뒤에 붙이기(보내지 않음), toast, repaint } */
+  var CFG = {}, PICK = {}, Q = {}, LOGAT = {};
+  function stateOf(m, c) { var L = (m.l || {})[c.id]; return L ? "이을 일 고름 · 저장 안 함" : (m.g || {})[c.id] ? "/log 제안 넣음 · 확정 전" : (m.e || {})[c.id] != null || (m.f || {})[c.id] ? "고침" : "후보"; }
+  function linkHref(h) { return /^(#book\/|#cell\/|\.\.\/home\/#work\/pw\/t\/)/.test(String(h || "")) ? String(h) : ""; }
+  function candHtml(scope, c, m) {
+    var tx = (m.e || {})[c.id] != null ? m.e[c.id] : c.text, L = (m.l || {})[c.id], pick = PICK[scope] === c.id, f = (m.f || {})[c.id] || {}, fn = planLines(c.kind, f).length;
+    var src = (c.pin ? "직접 고름 · " : "") + (c.role === "user" ? "내 말" : "Brainy 답") + (c.at ? " " + when(c.at) : "");
+    var lh = L && linkHref(L.h), ext = lh && lh.indexOf("../") === 0, sk = L && stKind(L.st);
+    return '<li class="pwk-c" data-pwk-c="' + esc(c.id) + '"><div class="pwk-ch"><span class="pwk-st">' + esc(stateOf(m, c)) + '</span><button type="button" class="pwk-x" data-pwk="drop" data-c="' + esc(c.id) + '" aria-label="이 후보 빼기">빼기</button></div>' +
+      '<textarea rows="2" data-pwk-edit="' + esc(c.id) + '" aria-label="후보 글 고치기">' + esc(tx) + "</textarea>" +
+      '<p class="small muted pwk-ev">근거 · ' + esc(src) + " 「" + esc(c.quote) + "」</p>" +
+      '<details class="pwk-plan"><summary>' + (c.kind === "way" ? "🔁 반복 설계 채우기" : "✅ 할 일 정하기") + (fn ? " · " + fn + "칸 채움" : "") + "</summary>" +
+        '<div class="pwk-pf">' + PLAN[c.kind].map(function (p) { return '<label class="small">' + esc(p[1]) + '<input type="text" data-pwk-f="' + esc(c.id) + '" data-k="' + p[0] + '" value="' + esc(f[p[0]] || "") + '" placeholder="' + esc(p[2]) + '" autocomplete="off"></label>'; }).join("") + "</div>" +
+        '<p class="small"><button type="button" class="btn quiet" data-pwk="hint" data-c="' + esc(c.id) + '">💡 빈 칸에 제안 넣기</button> <span class="muted">대화 글 · 분류표에서만 — 고쳐 써요</span></p></details>' +
+      (L ? '<p class="small pwk-ln">이을 일: <b>' + esc(L.n) + "</b>" + (L.st ? ' <span class="pill">' + esc(L.st) + "</span>" : "") +
+        (sk ? ' <span class="muted">' + (sk === "done" ? "끝난 일" : "보류 · 넘긴 일") + " — 여기서 다시 열지 않아요. 다시 시작은 그 일에서 직접 정해요</span>" : "") +
+        (lh ? ' <a class="btn" href="' + esc(lh) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-pwk-back="' + esc(scope) + '"') + ">그 일의 방으로 →" + (ext ? " (새 탭)" : "") + "</a>" : "") + '  <button type="button" class="btn quiet" data-pwk="unlink" data-c="' + esc(c.id) + '">고르기 풀기</button></p>' : "") +
+      '<div class="pwk-acts"><button type="button" class="btn" data-pwk="pick" data-c="' + esc(c.id) + '" aria-expanded="' + pick + '">🔗 기존 일과 잇기</button><button type="button" class="btn" data-pwk="log" data-c="' + esc(c.id) + '">📋 /log 제안 → 대화 칸</button></div>' +
+      (pick ? pickHtml(scope, c) : "") + "</li>";
+  }
+  function pickHtml(scope, c) {
+    var P = Q[scope] || {}, list = P.list, q = P.q || "";
+    var body = !list ? '<p class="small muted" role="status">' + (P.err ? esc(P.err) : "일 목록을 읽는 중…") + "</p>" : (function () {
+      var ws = norm(q).toLowerCase().split(" ").filter(Boolean), L = list.filter(function (x) { var h = norm(x.name + " " + (x.proj || "")).toLowerCase(); return ws.every(function (w) { return h.indexOf(w) >= 0; }); }).slice(0, 12);
+      return L.length ? '<ul class="pwk-pl">' + L.map(function (x) { var sk = stKind(x.st); return '<li><button type="button" class="btn quiet" data-pwk="choose" data-c="' + esc(c.id) + '" data-i="' + list.indexOf(x) + '">' + esc(x.name) + (x.proj ? ' <span class="small muted">· ' + esc(x.proj) + "</span>" : "") + (x.here ? ' <span class="small muted">· 이 앱</span>' : "") + (x.st ? ' <span class="small' + (sk ? " pwk-old" : " muted") + '">· ' + esc(x.st) + (sk ? " (다시 열지 않음)" : "") + "</span>" : "") + "</button></li>"; }).join("") + "</ul>"
+        : '<p class="small muted">맞는 일이 없어요 — 같은 일이 없으면 /log 제안으로 새 일을 물어요.</p>';
+    })();
+    return '<div class="pwk-pick"><input type="search" data-pwk-q="' + esc(c.id) + '" value="' + esc(q) + '" placeholder="기존 일 찾기" aria-label="이을 기존 일 찾기" autocomplete="off"><p class="small muted">이름이 비슷하다고 같은 일이 아니에요 — 프로젝트까지 보고 골라요. 이 과 자신과 같은 일을 가리키는 두 번째 줄은 뺐어요. 고르기만으론 아무것도 저장하지 않아요.</p><div class="pwk-pr">' + body + "</div></div>";
+  }
+  function secHtml(scope, kind, head, sub, L, m) {
+    var keep = L.filter(function (c) { return !(m.x || {})[c.id]; }), gone = L.length - keep.length;
+    return '<section class="pwk-sec pwk-' + kind + '"><h4>' + head + ' <span class="pill">' + keep.length + "</span></h4><p class=\"small muted\">" + sub + "</p>" +
+      (keep.length ? '<ul class="pwk-list">' + keep.map(function (c) { return candHtml(scope, c, m); }).join("") + "</ul>" : '<p class="small muted">이 대화에서 아직 없어요 — 아래 「✍ 대화에서 직접 고르기」로 문장을 고르거나, Brainy에게 「할 일 · 반복할 방식을 「할 일:」 「매번:」 줄로 정리해 줘」라고 물어보면 여기에 떠요.</p>') +
+      (gone ? '<p class="small"><button type="button" class="btn quiet" data-pwk="undrop" data-k="' + kind + '">뺀 후보 ' + gone + "개 되돌리기</button></p>" : "") + "</section>";
+  }
+  /* 자동 후보 + 직접 고른 문장(m.p) — 같은 글이면 하나 */
+  function cands(cfg, m) {
+    var X = extract(cfg.turns ? cfg.turns() : []);
+    Object.keys(m.p || {}).forEach(function (id) {
+      var p = m.p[id]; if (!p || !X[p.kind]) return;
+      if (X[p.kind].some(function (c) { return norm(c.text).toLowerCase() === norm(p.text).toLowerCase(); })) return;
+      X[p.kind].unshift({ id: id, kind: p.kind, text: p.text, quote: p.text, at: p.at || "", role: p.role || "user", pin: true });
+    });
+    return X;
+  }
+  function pinHtml(cfg, m) {
+    var S = sentences(cfg.turns ? cfg.turns() : [], 40), pq = norm((Q[cfg.scope] || {}).pq || "").toLowerCase(), picked = {};
+    Object.keys(m.p || {}).forEach(function (id) { var p = m.p[id]; if (p) picked[norm(p.text).toLowerCase()] = p.kind; });
+    var L = S.filter(function (x) { return !pq || norm(x.text).toLowerCase().indexOf(pq) >= 0; }).slice(0, 15);
+    return '<details class="pwk-pin"' + ((Q[cfg.scope] || {}).pinOpen ? " open" : "") + ' data-pwk-pin><summary>✍ 대화에서 직접 고르기 — 자동으로 못 찾은 문장을 할 일 · 반복 방식으로</summary>' +
+      '<input type="search" data-pwk-pq value="' + esc((Q[cfg.scope] || {}).pq || "") + '" placeholder="대화 문장 찾기" aria-label="대화 문장 찾기" autocomplete="off">' +
+      (L.length ? '<ul class="pwk-sl">' + L.map(function (x) { var k = picked[norm(x.text).toLowerCase()];
+        return '<li><p class="small">' + esc(x.text) + ' <span class="muted">· ' + (x.role === "user" ? "내 말" : "Brainy 답") + (x.at ? " " + esc(when(x.at)) : "") + "</span></p>" +
+          (k ? '<p class="small muted">' + (k === "do" ? "✅ 할 일" : "🔁 반복 방식") + " 후보로 고름</p>" : '<div class="pwk-acts"><button type="button" class="btn quiet" data-pwk="pin" data-k="do" data-s="' + esc(x.sid) + '">✅ 할 일로</button><button type="button" class="btn quiet" data-pwk="pin" data-k="way" data-s="' + esc(x.sid) + '">🔁 반복 방식으로</button></div>') + "</li>"; }).join("") + "</ul>"
+        : '<p class="small muted">' + (S.length ? "맞는 문장이 없어요" : "아직 대화가 없어요") + "</p>") + "</details>";
+  }
+  var LAST = {};
+  function typing(scope) { var a = typeof document !== "undefined" && document.activeElement; return !!(a && a.closest && (a.matches("textarea,input")) && a.closest('[data-pwk-scope="' + scope.replace(/"/g, "") + '"]')); }
+  function panel(cfg) {
+    CFG[cfg.scope] = cfg;
+    if (typing(cfg.scope) && LAST[cfg.scope]) return LAST[cfg.scope];   /* 고치거나 찾는 중엔 앞 그림 그대로 — 다시 그려도 글자 · 커서가 끊기지 않게(칸을 떠나면 다시 그림) */
+    return (LAST[cfg.scope] = panelHtml(cfg));
+  }
+  function backHtml(cfg) {
+    var b = null; try { b = JSON.parse(sessionStorage.getItem("pwk:back") || "null"); } catch (e) {}
+    return b && b.scope !== cfg.scope && b.href && linkHref(b.href) ? '<p class="small pwk-back"><a class="btn" href="' + esc(b.href) + '" data-pwk-home>↩ 원래 자리 「' + esc(b.label || b.href) + "」로 돌아가기</a></p>" : "";
+  }
+  function panelHtml(cfg) {
+    var m = memGet(cfg.scope), X = cands(cfg, m);
+    var learn = X.learn.length ? '<ul class="pwk-learn">' + X.learn.slice(0, 5).map(function (c) { return "<li>" + esc(c.text) + ' <span class="small muted">· ' + esc((c.at ? when(c.at) : "")) + "</span></li>"; }).join("") + "</ul>" : "";
+    return '<div class="pwk" data-pwk-scope="' + esc(cfg.scope) + '"><h3 class="pwk-h">🧭 실습 → 일로</h3>' + backHtml(cfg) +
+      '<p class="small muted">배우는 것 · 한 번 할 일 · 반복할 방식을 나눠요. 후보는 이 대화의 실제 문장에서만 나오고, 확정 전에는 만들거나 끝냈다고 적지 않아요. 고친 글 · 설계 칸은 이 기기에만 남아요 — 대화 · 체크 · 복습 · 승인 기록은 그대로예요.</p>' +
+      '<section class="pwk-sec pwk-now"><h4>📘 지금 배우는 내용</h4>' + (cfg.learnHead || "") + learn + '<button type="button" class="btn" data-wt-tab="chat" data-wt-end>↩ 실습 대화로 돌아가기</button></section>' +
+      secHtml(cfg.scope, "do", "✅ 한 번 할 일로 만들기", "끝나면 끝나는 일 — 결과물 · 완료 기준 · 언제 · 누가를 정한 뒤, 기존 일과 잇기(그 일의 원래 방) 또는 /log 제안(확정 전 · 대화 칸에 붙이기만)", X.do, m) +
+      secHtml(cfg.scope, "way", "🔁 반복할 업무 방식으로 남기기", "매번 같은 순서로 도는 일 — 언제 시작(입력) · 순서 · 결과 · 사람 확인 · 검수 · 기존 스킬 대조를 설계한 뒤, /log 제안으로 카드 · 지침 후보까지만(실행은 설계 확정 뒤)", X.way, m) +
+      pinHtml(cfg, m) + "</div>";
+  }
+  /* 대화 아래 한 줄 — 후보가 있거나 다른 과에서 넘어왔을 때만 · 폰에선 진행 칸으로 */
+  function nudge(cfg) {
+    CFG[cfg.scope] = cfg;
+    var m = memGet(cfg.scope), X = cands(cfg, m), n = function (L) { return L.filter(function (c) { return !(m.x || {})[c.id]; }).length; }, a = n(X.do), b = n(X.way), bk = backHtml(cfg);
+    return (a || b ? '<p class="pwk-nudge small"><button type="button" class="btn quiet" data-wt-tab="side" data-pwk-go>🧭 이 대화에서 할 일 후보 ' + a + " · 업무 방식 후보 " + b + " — 확인하기</button></p>" : "") + (bk ? '<div class="pwk-nudge">' + bk + "</div>" : "");
+  }
+  function find(scope, id) { var c = CFG[scope]; if (!c) return null; var X = cands(c, memGet(scope)); return X.do.concat(X.way).filter(function (x) { return x.id === id; })[0] || null; }
+  function repaint(cfg) { if (cfg && cfg.repaint) cfg.repaint(); }
+  function textOf(scope, c) { var m = memGet(scope); return (m.e || {})[c.id] != null ? m.e[c.id] : c.text; }
+  function onClick(e) {
+    var bk = e.target.closest && e.target.closest("[data-pwk-back]");
+    if (bk) { var sc = bk.getAttribute("data-pwk-back"), cf = CFG[sc]; try { if (cf && cf.back) sessionStorage.setItem("pwk:back", JSON.stringify({ scope: sc, href: cf.back, label: cf.place })); } catch (x) {} return; }
+    var hm = e.target.closest && e.target.closest("[data-pwk-home]");
+    if (hm) { try { sessionStorage.removeItem("pwk:back"); } catch (x) {} return; }
+    var b = e.target.closest && e.target.closest("[data-pwk]"); if (!b) return;
+    var box = b.closest("[data-pwk-scope]"); if (!box) return;
+    var scope = box.getAttribute("data-pwk-scope"), cfg = CFG[scope], act = b.getAttribute("data-pwk"), id = b.getAttribute("data-c"), m = memGet(scope);
+    if (!cfg) return;
+    var ae = document.activeElement; if (ae && ae !== b && box.contains(ae) && ae.matches("input,textarea")) ae.blur();   /* 단추를 눌렀으면 쓰던 칸은 끝 — 새 그림으로 */
+    if (act === "undrop") { var k = b.getAttribute("data-k"), X = cands(cfg, m); (X[k] || []).forEach(function (c) { if (m.x) delete m.x[c.id]; }); memSet(scope, m); repaint(cfg); return; }
+    if (act === "pin") {
+      var s = sentences(cfg.turns ? cfg.turns() : [], 200).filter(function (x) { return x.sid === b.getAttribute("data-s"); })[0], kd = b.getAttribute("data-k");
+      if (!s || !/^(do|way)$/.test(kd)) return;
+      var pid = "p" + kd[0] + hash(s.text); (m.p = m.p || {})[pid] = { kind: kd, text: s.text, at: s.at, role: s.role }; if (m.x) delete m.x[pid]; memSet(scope, m);
+      (Q[scope] = Q[scope] || {}).pinOpen = true;
+      if (cfg.toast) cfg.toast((kd === "do" ? "✅ 할 일" : "🔁 반복 방식") + " 후보로 골랐어요 — 이 기기에만, 대화는 그대로예요.");
+      repaint(cfg); return;
+    }
+    var c = find(scope, id); if (!c) return;
+    if (act === "drop") { (m.x = m.x || {})[id] = 1; memSet(scope, m); if (cfg.toast) cfg.toast("후보를 뺐어요 — 대화는 그대로예요. 「되돌리기」로 다시 볼 수 있어요."); repaint(cfg); return; }
+    if (act === "unlink") { if (m.l) delete m.l[id]; memSet(scope, m); repaint(cfg); return; }
+    if (act === "hint") {
+      var sg = suggest(c.kind, textOf(scope, c)), f = (m.f = m.f || {})[id] = Object.assign({}, (m.f || {})[id] || {}), n = 0;
+      Object.keys(sg).forEach(function (k) { if (!String(f[k] || "").trim() && sg[k]) { f[k] = sg[k]; n++; } });
+      memSet(scope, m); if (cfg.toast) cfg.toast(n ? "빈 칸 " + n + "개에 제안을 넣었어요 — 고쳐 써요" : "넣을 제안이 없어요 — 직접 채워요");
+      repaint(cfg); return;
+    }
+    if (act === "pick") {
+      PICK[scope] = PICK[scope] === id ? "" : id;
+      if (PICK[scope] && !(Q[scope] && Q[scope].list) && cfg.tasks) {
+        Q[scope] = Object.assign({}, Q[scope] || {}, { q: (Q[scope] || {}).q || "", err: "" });
+        Promise.resolve().then(cfg.tasks).then(function (L) { Q[scope].list = linkList(L || [], cfg.self || []); pickNow(scope); }, function () { Q[scope].err = "일 목록을 읽지 못했어요 — 인터넷을 보고 다시 눌러 주세요."; Q[scope].list = null; pickNow(scope); });
+      }
+      repaint(cfg); return;
+    }
+    if (act === "choose") {
+      var x = ((Q[scope] || {}).list || [])[+b.getAttribute("data-i")]; if (!x) return;
+      (m.l = m.l || {})[id] = { n: x.name, h: x.href, st: x.st || "", p: x.proj || "" }; memSet(scope, m); PICK[scope] = "";
+      if (cfg.toast) cfg.toast("「" + x.name + "」로 고름 — 저장한 것은 없어요" + (stKind(x.st) ? " · " + x.st + "인 일은 다시 열지 않아요" : "") + ".");
+      repaint(cfg); return;
+    }
+    if (act === "log") {
+      var tx = String(textOf(scope, c) || "").trim();
+      if (!tx) { if (cfg.toast) cfg.toast("후보 글이 비어 있어요 — 글을 쓰거나 「빼기」를 눌러요."); return; }
+      if (Date.now() - (LOGAT[scope + "|" + id] || 0) < 1500) return;   /* 연타 — 한 번만 */
+      LOGAT[scope + "|" + id] = Date.now();
+      var kd2 = TH ? TH.kindInfo(TH.kindOf({ title: tx }).id).label : "", ln = (m.l || {})[id] || {};
+      var d = TH ? TH.logDraft({ text: tx, way: c.kind === "way", proj: cfg.proj || "", kindLabel: kd2, from: cfg.place + " 대화 · " + (c.pin ? "직접 고름 · " : "") + (c.role === "user" ? "내 말" : "Brainy 답") + (c.at ? " " + when(c.at) : "") + " 「" + c.quote + "」",
+        link: ln.n ? ln.n + (ln.p ? " · " + ln.p : "") + (stKind(ln.st) ? " — " + ln.st + "인 일: 다시 열지 않음(재개는 확인 뒤)" : "") : "", plan: planLines(c.kind, (m.f || {})[id]) }) : "/log " + tx;
+      if (cfg.fill) cfg.fill(d);
+      (m.g = m.g || {})[id] = 1; memSet(scope, m);
+      if (cfg.toast) cfg.toast("/log 제안을 대화 칸 쓰던 글 뒤에 붙였어요 — 보내기 전에 고칠 수 있고, 보내도 확인 전에는 만들지 않아요.");
+      repaint(cfg); return;
+    }
+  }
+  /* 찾기 결과만 다시 — 찾기 칸에 쓰는 중이어도 목록이 도착하면 보이게 */
+  function pickNow(scope) {
+    var cfg = CFG[scope], id = PICK[scope]; if (!cfg) return;
+    if (!typing(scope)) { repaint(cfg); return; }
+    var box = document.querySelector('[data-pwk-scope="' + scope.replace(/"/g, "") + '"]'), c = id && find(scope, id), ob = box && box.querySelector(".pwk-pick .pwk-pr");
+    if (!c || !ob) return;
+    var tmp = document.createElement("div"); tmp.innerHTML = pickHtml(scope, c); var nb = tmp.querySelector(".pwk-pr"); if (nb) ob.replaceWith(nb);
+  }
+  function onInput(e) {
+    var el = e.target; if (!el || !el.closest) return;
+    var box = el.closest("[data-pwk-scope]"); if (!box) return;
+    var scope = box.getAttribute("data-pwk-scope"), m = memGet(scope);
+    if (el.hasAttribute("data-pwk-edit")) { (m.e = m.e || {})[el.getAttribute("data-pwk-edit")] = el.value; memSet(scope, m); return; }   /* 글만 저장 — 다시 그리지 않는다(쓰는 중) */
+    if (el.hasAttribute("data-pwk-f")) { var fid = el.getAttribute("data-pwk-f"); ((m.f = m.f || {})[fid] = m.f[fid] || {})[el.getAttribute("data-k")] = el.value; memSet(scope, m); return; }
+    if (el.hasAttribute("data-pwk-pq") && !e.isComposing) {
+      Q[scope] = Object.assign({}, Q[scope] || {}, { pq: el.value, pinOpen: true });
+      var cf = CFG[scope], det = el.closest(".pwk-pin"); if (!cf || !det) return;
+      var tmp0 = document.createElement("div"); tmp0.innerHTML = pinHtml(cf, m); var nl = tmp0.querySelector(".pwk-sl") || tmp0.querySelector(".pwk-pin > p"), ol = det.querySelector(".pwk-sl") || det.querySelector(".pwk-pin > p");
+      if (nl && ol) ol.replaceWith(nl);   /* 찾기 칸은 그대로 두고 목록만 */
+      return;
+    }
+    if (el.hasAttribute("data-pwk-q") && !e.isComposing) {
+      Q[scope] = Object.assign({}, Q[scope] || {}, { q: el.value });
+      var pr = el.closest(".pwk-pick"), c = find(scope, el.getAttribute("data-pwk-q"));
+      if (pr && c) { var tmp = document.createElement("div"); tmp.innerHTML = pickHtml(scope, c); var nb = tmp.querySelector(".pwk-pr"), ob = pr.querySelector(".pwk-pr"); if (nb && ob) ob.replaceWith(nb); }   /* 찾기 칸은 그대로 두고 결과만 */
+    }
+  }
+  if (typeof document !== "undefined") {
+    document.addEventListener("click", onClick);
+    document.addEventListener("input", onInput);
+    document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.hasAttribute && d.hasAttribute("data-pwk-pin")) { var box = d.closest("[data-pwk-scope]"); if (box) (Q[box.getAttribute("data-pwk-scope")] = Q[box.getAttribute("data-pwk-scope")] || {}).pinOpen = d.open; } }, true);
+    document.addEventListener("focusout", function (e) {
+      var el = e.target, box = el && el.closest && el.closest("[data-pwk-scope]"); if (!box) return;
+      var scope = box.getAttribute("data-pwk-scope");
+      setTimeout(function () { if (!typing(scope)) repaint(CFG[scope]); }, 0);
+    });
+    document.addEventListener("click", function (e) {   /* 대화 아래 「확인하기」 — 진행 칸으로 넘어간 뒤 이 칸까지 내려 준다 */
+      var g = e.target.closest && e.target.closest("[data-pwk-go]"); if (!g) return;
+      setTimeout(function () { var p = document.querySelector(".pwk"); if (p && p.scrollIntoView) p.scrollIntoView({ block: "start", behavior: "smooth" }); }, 80);
+    });
+    document.addEventListener("compositionend", function (e) { var el = e.target; if (el && el.hasAttribute && (el.hasAttribute("data-pwk-q") || el.hasAttribute("data-pwk-pq"))) onInput({ target: el, isComposing: false }); });
+  }
+  var api = { extract: extract, sentences: sentences, linkList: linkList, suggest: suggest, planLines: planLines, panel: panel, nudge: nudge, memGet: memGet };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.PWK = api;
+})(typeof window !== "undefined" ? window : globalThis);
 
 /* ───────── 체화 단어장으로 보내기 — 광고 실습·강의 실습 공통 (ad.html · course.html 이 끼움 · 2026-12-05 동욱
    「광고 실습하고 학습 실습은 내 학습 체화 칸에 바로 넣어서 … 내가 명령하면 학습 체화 칸에 내가 외울 수 있도록 넘어가는 거지」) ─────────
@@ -7067,7 +7992,8 @@ function crCellCfg(c, x){
   return { ...practiceTalk, cls: "card", title: x.title, who: crWho, sideName: "진행", steps: false /* 단계는 진행 지도(course-flow.js)가 그린다 — 공용 「단계」 칸과 겹치지 않게 */, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
     head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length;
       return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${crHeadPill(c, x, done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}</span>${crFlowHead(c, x)}`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
-    prog: () => crTodo(c, x),
+    prog: () => crTodo(c, x) + crPwk(c, x),   // 🧭 실습 → 일로 — 할 일 아래 (practice-work.js · 광고 실습과 같은 부품)
+    extra: () => window.PWK && !listen ? PWK.nudge(crPwkCfg(c, x)) : "",
     book: () => crBook(c, x),
     deco: (tx, last, cho) => crDeco(c, x, tx, last, cho),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
@@ -7078,6 +8004,26 @@ function crCellCfg(c, x){
     hello: crStart(c, x),
     foot: "이번 단계 · 근거 · 할 일 체크는 오른쪽 「진행」(폰은 진행 탭), 만든 파일도 그 아래에 계속 보여요 · 앱이 이상하면 맨 위 「✦ 고치기」" };
 }
+/* 🧭 실습 → 일로 (2026-12-29 · 광고 실습과 같은 공통 부품 practice-work.js) — 이 칸 대화에서 나온 할 일 · 반복 방식 후보 · 직접 고르기 · 설계 칸 · 기존 일과 잇기 · /log 제안(쓰던 글 뒤에 붙이기만).
+   이을 일 = 같은 강의의 다른 칸(#cell/<강의>/<칸>) + 작업실 태스크(pw.data/main 을 누를 때 한 번 BRAINY.fetch — colls 는 안 늘림). 이 칸 자신은 뺀다. 만들거나 끝냈다고 적지 않는다 · 체크 · 복습 · 대화는 그대로 */
+let CR_PWK_PW = null;
+function crPwkTasks(c, x){
+  const here = c.parts.flatMap(p => p.cells).concat(c.listen || []).filter(y => y && y.key !== x.key && y.st !== "merged")
+    .map(y => ({ name: y.title, proj: "강의 실습 · " + c.name, href: cellHref(c, y), here: true, st: y.st === "done" ? "완료" : y.st === "skip" ? "넘김" : "" }));
+  if (!CR_PWK_PW) CR_PWK_PW = (window.BRAINY && BRAINY.fetch ? BRAINY.fetch("pw.data/main").then(d => ((d || {}).tasks || []).filter(t => t && t.name).map(t => ({ name: String(t.name), proj: String(t.project || ""), href: "../home/#work/pw/t/" + encodeURIComponent(String(t.name)), st: String(t.status || "") }))) : Promise.resolve([]))
+    .then(null, e => { CR_PWK_PW = null; throw e; });
+  return CR_PWK_PW.then(L => here.concat(L));
+}
+function crPwkCfg(c, x){
+  const place = placeCell(c, x), n = crCount(c, x);
+  return { scope: "cr:" + c.id + ":" + WT.hid(x.key), place: "강의 실습 " + c.name + " · " + x.title, proj: "강의 실습 · " + c.name, back: cellHref(c, x), self: [cellHref(c, x)],
+    learnHead: `<p class="small"><b>${esc(x.title)}</b>${n.R ? ` · 교안 요구 ${n.r}/${n.R}` : ""}</p>`,
+    turns: () => (WT.cur() === place ? WT.turns() : ((TALKS[place] || {}).turns || [])),
+    tasks: () => crPwkTasks(c, x),
+    fill: text => WT.fill(place, text, { send: false, append: true }),
+    toast: m => toast(m), repaint: () => WT.paint() };
+}
+const crPwk = (c, x) => window.PWK && !isListen(x) ? PWK.panel(crPwkCfg(c, x)) : "";
 /* 오른쪽 「교과서」 — 대화를 보면서 그 칸의 쉬운 설명 · 그 장(Part)의 한눈에 · ★ 핵심 · 체화 단어장에 넣기 (2026-12-05 「학습앱도 이어서 부족한거」 — 광고 실습 UI·UX 2차의 [진행 | 교과서]와 같은 틀)
    정본은 볼트 위키 요약(cr.study) — 교과서 탭과 같은 글을 같은 함수로 그린다(course-book.js). */
 function crBook(c, x){

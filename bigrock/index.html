@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "0af6168c77"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "br.d10", "br.st10", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "bigrock"}, "tb.req": {app: "pk", host: "bigrock"}, "tb.edit": {app: "pk", host: "bigrock"}, "px.edit": {app: "bigrock"}}};</script>
-<script src="../shim.js?v=0af6168c77"></script>
+<script>window.BRAINY_VERSION = "cf556d3464"; window.BRAINY_APP = {key: "bigrock", name: "큰바위 훈련기", icon: "br-icon-192.png", sub: "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", colls: ["br.data", "br.sess", "br.real", "br.sim", "br.body", "br.pref", "br.play", "br.story", "br.voice", "br.week", "br.fav", "br.mock", "br.mind", "br.talk", "br.d10", "br.st10", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "bigrock"}, "tb.req": {app: "pk", host: "bigrock"}, "tb.edit": {app: "pk", host: "bigrock"}, "px.edit": {app: "bigrock"}}};</script>
+<script src="../shim.js?v=cf556d3464"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3048,16 +3048,25 @@ window.WT = (() => {
     db.doc(docPath(t.id)).set({ at, title: first ? String(first.content).slice(0, 40) : "", turns: t.turns.slice(-MAX), past: t.past.slice(0, 30) })   // 지난 대화 30개 — 예전 5개는 금방 지워졌다(앱 규칙 「만들 때」 22 「지우지 않는다」 · 모든 대화는 볼트 Brainy 대화에도 남는다)
       .catch(() => toast("대화를 저장하지 못했어요 — 인터넷을 봐 주세요. 이 화면에는 남아 있어요."));
   }
-  /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다 */
+  /* 말 채우기 — 그 칸이 지금 화면에 있으면 바로, 아니면 그 칸이 붙을 때(앱이 화면을 바꾼 뒤) 채운다. send 면 바로 보낸다.
+     append: 쓰던 글을 지우지 않고 뒤에 붙인다(같은 글이 이미 있으면 그대로 · 받는 이도 그대로) — 🧭 실습 → 일로(practice-work.js)의 /log 제안 */
   function fill(id, text, o){
     o = o || {};
-    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send, view: !!o.view, pics: !!o.pics };   // pics: 고른 사진도 같이 (다시 보내기만 — 앱 단추는 싣지 않는다)   // view: 말은 그대로 두고 그 칸 대화 끝으로만 (첫 화면 「승인 카드 보기」 · 「결과 보기」)
+    const f = { id, text: String(text || ""), to: o.to || "", send: !!o.send, view: !!o.view, pics: !!o.pics, append: !!o.append && !o.send };   // pics: 고른 사진도 같이 (다시 보내기만 — 앱 단추는 싣지 않는다)   // view: 말은 그대로 두고 그 칸 대화 끝으로만 (첫 화면 「승인 카드 보기」 · 「결과 보기」)
     if (T && T.id === id && E && E.isConnected) apply(f); else pending = f;
   }
   function apply(f){
     const e = el(), ta = e.querySelector("#wt-in");
     e.dataset.tab = "chat";   // 말을 넣을 땐 대화 쪽으로
     if (f.view) { paint(true); e.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+    if (f.append) {
+      const cur = ta.value, sq = x => String(x).replace(/\s+/g, " ").trim();
+      if (!sq(f.text) || (sq(cur) && sq(cur).includes(sq(f.text)))) { if (sq(f.text)) toast("같은 글이 이미 대화 칸에 있어요 — 한 번만 넣었어요."); paint(); return; }
+      ta.value = sq(cur) ? cur.replace(/\s+$/, "") + "\n\n" + f.text : f.text; ta.dispatchEvent(new Event("input"));
+      paint(); e.scrollIntoView({ block: "start", behavior: "smooth" });
+      try { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
+      return;
+    }
     if (T) T.to = f.to;
     if (f.send && T && T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); f.send = false; }
     ta.value = f.text; ta.dispatchEvent(new Event("input"));

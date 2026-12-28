@@ -1,0 +1,36 @@
+/* 💬 업무 대화 (home-talkhub.js) — 프로젝트 › 전문방 › 태스크 대화. 홈 공통 틀(.card · .fold · .pill · .chip · .btn)을 그대로 쓰고 이 칸만의 배치만 */
+.th-card { display: grid; gap: 10px; min-width: 0; }
+.th-search input { width: 100%; min-height: 44px; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
+.th-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.th-chips .chip { min-height: 44px; }
+.th-chips .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.th-f-mine .num { color: var(--warn); } .th-chips .th-f-mine[aria-pressed="true"] .num { color: inherit; }
+.th-sum { margin: 0; }
+.th-proj .th-p { font-weight: 700; overflow-wrap: anywhere; }
+.th-proj .stc { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
+.th-kinds { display: grid; gap: 6px; }
+.th-kind .th-k { font-weight: 600; }
+.th-km { margin: 0 0 6px; overflow-wrap: anywhere; }
+.th-rows { display: grid; gap: 8px; }
+.th-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); display: grid; gap: 6px; min-width: 0; }
+.th-row.th-also { border-style: dashed; }
+.th-row.th-done { opacity: .75; }
+.th-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; min-width: 0; }
+.th-t { overflow-wrap: anywhere; min-width: 0; }
+.th-st { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.th-st-mine { border-color: var(--warn); color: var(--warn); font-weight: 700; }
+.th-st-direct { border-color: var(--warn); color: var(--ink); }
+.th-st-doing { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.th-st-hold { border-style: dashed; }
+.th-st-done { background: var(--line); }
+.th-nx { margin: 0; overflow-wrap: anywhere; }
+.th-bits { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.th-bits .pill { overflow-wrap: anywhere; white-space: normal; }
+.th-bits a.pill { text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
+.th-bits .pill.warn { border-color: var(--warn); color: var(--warn); }
+.th-last { overflow-wrap: anywhere; }
+.th-go { flex-wrap: wrap; gap: 6px; justify-content: flex-start; }
+.th-go .btn { min-height: 44px; }
+.th-new summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.th-new textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.th-card .fold > .fhead { min-height: 44px; }   /* 접는 머리도 누를 곳 44 (홈 .fold.flat 은 31) */

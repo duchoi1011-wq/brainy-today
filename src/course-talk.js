@@ -52,7 +52,8 @@ function crCellCfg(c, x){
   return { ...practiceTalk, cls: "card", title: x.title, who: crWho, sideName: "진행", steps: false /* 단계는 진행 지도(course-flow.js)가 그린다 — 공용 「단계」 칸과 겹치지 않게 */, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
     head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length;
       return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${crHeadPill(c, x, done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}</span>${crFlowHead(c, x)}`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
-    prog: () => crTodo(c, x),
+    prog: () => crTodo(c, x) + crPwk(c, x),   // 🧭 실습 → 일로 — 할 일 아래 (practice-work.js · 광고 실습과 같은 부품)
+    extra: () => window.PWK && !listen ? PWK.nudge(crPwkCfg(c, x)) : "",
     book: () => crBook(c, x),
     deco: (tx, last, cho) => crDeco(c, x, tx, last, cho),
     folder: crPath(c, x) + "/", reportHint: "칸을 끝내면 여기 생겨요 — 「보고서 써 줘」",
@@ -63,6 +64,26 @@ function crCellCfg(c, x){
     hello: crStart(c, x),
     foot: "이번 단계 · 근거 · 할 일 체크는 오른쪽 「진행」(폰은 진행 탭), 만든 파일도 그 아래에 계속 보여요 · 앱이 이상하면 맨 위 「✦ 고치기」" };
 }
+/* 🧭 실습 → 일로 (2026-12-29 · 광고 실습과 같은 공통 부품 practice-work.js) — 이 칸 대화에서 나온 할 일 · 반복 방식 후보 · 직접 고르기 · 설계 칸 · 기존 일과 잇기 · /log 제안(쓰던 글 뒤에 붙이기만).
+   이을 일 = 같은 강의의 다른 칸(#cell/<강의>/<칸>) + 작업실 태스크(pw.data/main 을 누를 때 한 번 BRAINY.fetch — colls 는 안 늘림). 이 칸 자신은 뺀다. 만들거나 끝냈다고 적지 않는다 · 체크 · 복습 · 대화는 그대로 */
+let CR_PWK_PW = null;
+function crPwkTasks(c, x){
+  const here = c.parts.flatMap(p => p.cells).concat(c.listen || []).filter(y => y && y.key !== x.key && y.st !== "merged")
+    .map(y => ({ name: y.title, proj: "강의 실습 · " + c.name, href: cellHref(c, y), here: true, st: y.st === "done" ? "완료" : y.st === "skip" ? "넘김" : "" }));
+  if (!CR_PWK_PW) CR_PWK_PW = (window.BRAINY && BRAINY.fetch ? BRAINY.fetch("pw.data/main").then(d => ((d || {}).tasks || []).filter(t => t && t.name).map(t => ({ name: String(t.name), proj: String(t.project || ""), href: "../home/#work/pw/t/" + encodeURIComponent(String(t.name)), st: String(t.status || "") }))) : Promise.resolve([]))
+    .then(null, e => { CR_PWK_PW = null; throw e; });
+  return CR_PWK_PW.then(L => here.concat(L));
+}
+function crPwkCfg(c, x){
+  const place = placeCell(c, x), n = crCount(c, x);
+  return { scope: "cr:" + c.id + ":" + WT.hid(x.key), place: "강의 실습 " + c.name + " · " + x.title, proj: "강의 실습 · " + c.name, back: cellHref(c, x), self: [cellHref(c, x)],
+    learnHead: `<p class="small"><b>${esc(x.title)}</b>${n.R ? ` · 교안 요구 ${n.r}/${n.R}` : ""}</p>`,
+    turns: () => (WT.cur() === place ? WT.turns() : ((TALKS[place] || {}).turns || [])),
+    tasks: () => crPwkTasks(c, x),
+    fill: text => WT.fill(place, text, { send: false, append: true }),
+    toast: m => toast(m), repaint: () => WT.paint() };
+}
+const crPwk = (c, x) => window.PWK && !isListen(x) ? PWK.panel(crPwkCfg(c, x)) : "";
 /* 오른쪽 「교과서」 — 대화를 보면서 그 칸의 쉬운 설명 · 그 장(Part)의 한눈에 · ★ 핵심 · 체화 단어장에 넣기 (2026-12-05 「학습앱도 이어서 부족한거」 — 광고 실습 UI·UX 2차의 [진행 | 교과서]와 같은 틀)
    정본은 볼트 위키 요약(cr.study) — 교과서 탭과 같은 글을 같은 함수로 그린다(course-book.js). */
 function crBook(c, x){

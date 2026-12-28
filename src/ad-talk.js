@@ -37,7 +37,8 @@
       },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
-      prog: function () { return adSw("prog") + adMapButton(t, true) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adTodo(t); },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
+      prog: function () { return adSw("prog") + adMapButton(t, true) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adTodo(t) + adPwk(t); },   // 🧭 실습 → 일로 — 실습 흐름 아래에 (practice-work.js · 2026-12-29)
+      extra: function () { return window.PWK ? PWK.nudge(adPwkCfg(t)) : ""; },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
@@ -51,6 +52,27 @@
       hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 이어서 직접 하고(승인 · 로그인 · 내가 정할 것 · 확인 질문에서만 멈춰요), 완료 기준 체크·상태와 지금 단계는 오른쪽 「진행」(폰은 진행 탭), 교과서 내용은 오른쪽 「교과서」(폰은 교과서 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
       foot: "완료 기준 체크·상태는 오른쪽 「진행」, 한눈에·외울 것·확인 문제는 오른쪽 「교과서」에서 봐요(폰은 위 탭). 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
+  /* 🧭 실습 → 일로 (2026-12-29 — 같이 배우는 과 대화를 새 일 · 반복 업무 방식을 만드는 대화로)
+     이 과 대화에서 나온 줄을 📘 배우는 것 · ✅ 한 번 할 일 · 🔁 반복할 방식으로 — 고치기 · 설계 칸 · 직접 고르기 · 기존 일과 잇기 · /log 제안(대화 칸 쓰던 글 뒤에 붙이기만)은 practice-work.js(PWK).
+     이을 일 = 이 앱의 다른 과(#book/<과>) + 작업실 태스크(pw.data/main 을 누를 때 한 번 BRAINY.fetch — 앱이 늘 받는 칸(colls)은 늘리지 않음 · 원래 방 ../home/#work/pw/t/<이름>).
+     작업실 태스크가 광고 과와 이어져 있으면(x.ad) 그 과 줄과 같은 일 — 따로 세우지 않고(same), 이 과와 이어진 태스크는 자기 자신이라 뺀다(self). 상태(완료 · 보류)를 같이 보여 다시 열지 않게. 읽기만. */
+  var PWK_PW = null;
+  function adPwkTasks(t) {
+    var here = TASKS.filter(function (x) { return x.id !== t.id; }).map(function (x) { return { name: x.id + " " + name(x), proj: (PLAN && PLAN.title) || "광고 실습", href: "#book/" + x.id, here: true, st: stateOf(x.id), same: "ad:" + x.id }; });
+    if (!PWK_PW) PWK_PW = (window.BRAINY && BRAINY.fetch ? BRAINY.fetch("pw.data/main").then(function (d) { d = d || {}; return (d.tasks || []).filter(function (x) { return x && x.name; }).map(function (x) { var a = String(x.ad || ""); return { name: String(x.name), proj: String(x.project || ""), href: "../home/#work/pw/t/" + encodeURIComponent(String(x.name)), st: String(x.status || ""), same: a ? "ad:" + a : "" }; }); }) : Promise.resolve([]))
+      .then(null, function (e) { PWK_PW = null; throw e; });
+    return PWK_PW.then(function (L) { return here.concat(L); });
+  }
+  function adPwkCfg(t) {
+    var c = adCrit(t), nx = typeof firstOpenCrit === "function" ? firstOpenCrit(t) : null;
+    return { scope: "ad:" + t.id, place: "광고 실습 " + t.id + " " + name(t), proj: (PLAN && PLAN.title) || "광고 실습", back: "#book/" + t.id, self: ["ad:" + t.id, "#book/" + t.id],
+      learnHead: '<p class="small"><b>' + esc(t.id + " " + name(t)) + "</b>" + (c.N ? " · 완료 기준 " + c.n + "/" + c.N : "") + (nx ? '<br><span class="muted">다음 기준:</span> ' + esc(String(adCheckText(t, nx)).replace(/[*_`]/g, "")) : "") + "</p>",
+      turns: function () { var x = adTalk(t.id); return (x && x.turns) || []; },
+      tasks: function () { return adPwkTasks(t); },
+      fill: function (text) { WT.fill(t.id, text, { send: false, append: true }); },
+      toast: adToast, repaint: function () { WT.paint(); } };
+  }
+  function adPwk(t) { return window.PWK ? PWK.panel(adPwkCfg(t)) : ""; }
   /* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌). 체크·상태가 바뀌면 WT.paint 가 다시 그린다 */
   function adCrit(t) { var K = t.crit || []; return { n: K.filter(function (k) { return critDone(t.id, k); }).length, N: K.length }; }
   function adProg() { WT.paint(); }

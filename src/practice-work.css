@@ -1,0 +1,33 @@
+/* 🧭 실습 → 일로 (practice-work.js) — 배우는 방 진행 칸 안. 앱 공통 .btn · .pill · --line · --surface · --ink · --warn 그대로 */
+.pwk { display: grid; gap: 10px; min-width: 0; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.pwk-h { margin: 0; font-size: 16px; }
+.pwk p { margin: 0; overflow-wrap: anywhere; }
+.pwk-sec { display: grid; gap: 6px; min-width: 0; }
+.pwk-sec h4 { margin: 0; font-size: 15px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pwk-learn { margin: 0; padding-left: 18px; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.pwk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pwk-c { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--surface); display: grid; gap: 6px; min-width: 0; }
+.pwk-ch { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pwk-st { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--line); white-space: nowrap; }
+.pwk-x { min-height: 44px; min-width: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.pwk-c textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); resize: vertical; }
+.pwk-ev { overflow-wrap: anywhere; }
+.pwk-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pwk .btn { min-height: 44px; white-space: normal; }
+.pwk-ln { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pwk-pick { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.pwk-pick input { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+.pwk-pl { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pwk-pl .btn { width: 100%; justify-content: flex-start; text-align: left; }
+.pwk-nudge { margin: 6px 0 0; }
+.pwk-nudge .btn { min-height: 44px; white-space: normal; text-align: left; }
+/* 설계 칸 · 직접 고르기 · 원래 자리로 (2026-12-29 보완) */
+.pwk-plan, .pwk-pin { border-top: 1px dashed var(--line); padding-top: 4px; min-width: 0; }
+.pwk-plan > summary, .pwk-pin > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
+.pwk-pf { display: grid; gap: 6px; margin: 4px 0 6px; }
+.pwk-pf label { display: grid; gap: 2px; min-width: 0; }
+.pwk-pf input, .pwk-pin input { width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+.pwk-sl { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.pwk-sl > li { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; display: grid; gap: 4px; min-width: 0; }
+.pwk-old { color: var(--warn, #b45309); }
+.pwk-back { margin: 0; }

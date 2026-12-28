@@ -21,7 +21,19 @@
   function pwRules(t) {
     var H = window.BRAINY_HOOK || {}, a = pwAdTalk(t);
     var L = a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: "Brainy 홈 프로젝트 탭의 태스크 「" + t.name + "」 방(광고 실습 " + a + " 과와 같은 대화) 대화 칸", rule: window.ER ? ER.RULE : "" }) : TTR.pw(t);
-    return L.concat([pwHomeRules(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
+    return L.concat([pwHomeRules(t), window.PW_EMBED ? "" : pwHubCtx(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");   /* 홈 틀 안이면 분류 맥락은 홈이 ctx 로 같이 준다 */
+  }
+  /* 💬 업무 대화 맥락 (2026-12-29 — 태스크 대화창을 프로젝트 › 전문방 › 태스크 구조로) — 방 머리 띠와 보낼 규칙.
+     홈 틀 안: 홈이 아는 것(업무 판 내 확인 · 앱 자리 · 같은 분류)을 PW_EMBED.hub 로. 혼자 연 작업실: 같은 분류표(talk-hub.js)로 전문방 · 검수 자리 이름만 */
+  function pwHubOwn(t) { return window.TALKHUB ? { title: t.name, next: t.next || "", proj: t.project || "", group: t.project || "", kind: TTR.adId(t.ad) ? "practice" : "", st: stateOf(t) === "완료" ? "done" : stateOf(t) === "보류" ? "hold" : stateOf(t) === "진행" ? "doing" : "todo" } : null; }
+  function pwHubCtx(t) { var o = pwHubOwn(t); if (!o) return ""; var k = TALKHUB.kindOf(o), inf = TALKHUB.kindInfo(k.id); return TALKHUB.ctxLines(Object.assign(o, { kindId: k.id, review: inf.review ? { label: inf.review.label } : null })).join("\n"); }
+  function pwHub(t) {
+    var E = window.PW_EMBED, h = E && E.hub ? E.hub(t.name) : null, o;
+    if (!h && (o = pwHubOwn(t))) { var k = TALKHUB.kindOf(o), inf = TALKHUB.kindInfo(k.id); h = { kind: inf, kindId: k.id, mine: 0, review: inf.review && inf.review.app !== "pw" ? { label: inf.review.label } : null, hubHref: "../home/#work/talk/" + enc(t.project || "단독 태스크") + "/" + k.id }; }
+    if (!h) return "";
+    return '<span class="pw-hub"><a class="pw-hub-k" href="' + esc(h.hubHref) + '" title="업무 대화 — 같은 프로젝트 · 같은 전문방의 다른 일">' + esc(h.kind.icon + " " + h.kind.label) + "</a>" +
+      (h.mine ? '<a class="pw-hub-mine" href="' + esc(h.ops) + '">✋ 내 확인 ' + h.mine + " · 결재 한 장 →</a>" : "") +
+      (h.review && h.review.href ? '<a class="pw-hub-rv" href="' + esc(h.review.href) + '" title="보기만 — 승인은 그 앱의 승인 칸이나 업무 결재에서">👀 ' + esc(h.review.label) + " 보기</a>" : h.review ? '<span class="pw-hub-rvn">검수 자리 · ' + esc(h.review.label) + "</span>" : "") + "</span>";
   }
   /* 이 태스크 대화 칸 id — 보통은 key(pw.talk/<key>). 광고 실습 과와 이어진 태스크는 홈 틀 안에서만 이 방에서 열고, 대화는 그 과 대화(ad.talk/<과>)를 그대로 쓴다
      (2026-12-27 동욱 「이런 태스크를 직접 진행하는 거는 브레인이홈 프로젝에서」 — 광고 실습 · 홈 카드 · 이 방이 한 대화). 혼자 연 작업실은 예전처럼 광고 실습으로 넘긴다 */
@@ -57,7 +69,7 @@
       head: function () {
         var t = T(), c = crit(t), st = stateOf(t), dc = pwDueShort(t);
         return (t.project ? '<a class="wt-k" href="#p/' + enc(t.project) + '">' + esc(t.project) + "</a>" : '<span class="wt-k">프로젝트 없음</span>') + '<b class="wt-t">' + esc(t.name) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "") + pxBtn(t);   // 💡 쉽게 보기 — 왜 이 일? · 쉽게 설명 · 그림으로 보기 (pw-explain.js)
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "") + pxBtn(t) + pwHub(t);   // 💡 쉽게 보기 — 왜 이 일? · 쉽게 설명 · 그림으로 보기 (pw-explain.js)
       },
       deco: pwDeco, wait: pwWait, expect: function () { return pwExpect(T()); },
       prog: function () { return pwTodo(T()); },

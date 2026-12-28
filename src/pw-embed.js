@@ -44,6 +44,8 @@
       /* 홈 대화창에서 이 태스크로 나눈 말 · 업무 판의 지금 값(home-pwdock.js BR_ROOM) — 읽기만, 못 읽으면 빈 값 */
       past: function (name) { try { return window.parent.BR_ROOM.past(name) || []; } catch (e) { return []; } },
       ctx: function (name) { try { return window.parent.BR_ROOM.ctx(name) || ""; } catch (e) { return ""; } },
+      /* 💬 업무 대화 맥락 띠(전문방 · 내 확인 · 검수 자리) — 홈 home-pwdock.js BR_ROOM.hub · 못 읽으면 null(작업실이 분류표로 대신) */
+      hub: function (name) { try { return window.parent.BR_ROOM.hub ? window.parent.BR_ROOM.hub(name) : null; } catch (e) { return null; } },
       /* 정한 답을 업무 「수정 지시」 칸으로 — 채우기만, 보내기는 홈에서 사람이 */
       canHand: function (name) { try { return !!window.parent.BR_ROOM.canHand(name); } catch (e) { return false; } },
       hand: function (name, say) { try { return !!window.parent.BR_ROOM.hand(name, say); } catch (e) { return false; } },

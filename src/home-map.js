@@ -1094,6 +1094,7 @@
     var p = String(location.hash || "").replace(/^#/, "").split("/"), dec = function (x) { try { return decodeURIComponent(x || ""); } catch (e) { return null; } };
     if (p[0] !== "work") return { v: "outline" };
     if (p[1] === "pw") return { v: "pw" };   /* #work/pw/<작업실 주소> = 탭 안 작업실(home-pwdock.js) */
+    if (p[1] === "talk") return { v: "talk" };   /* #work/talk(/<프로젝트>(/<전문방>)) = 💬 업무 대화(home-talkhub.js) */
     if (p[1] === "tasks") { var fk = ""; if (p[2]) { try { fk = decodeURIComponent(p.slice(2).join("/")); } catch (e) { fk = ""; } } return { v: "tasks", focus: fk }; }   /* #work/tasks/<태스크 이름> = 그 태스크 하나를 바로(작업실에서 오는 길) */
     if (p[1] === "tree") return { v: "outline", tree: true };
     if (p[1] === "l3" && p[2]) { var lk = dec(p.slice(2).join("/")); return lk ? { v: "outline", at: { l3: lk } } : { v: "outline" }; }
@@ -1102,7 +1103,7 @@
     return { v: "outline" };
   }
   function workSeg(v) {
-    return '<div class="seg wseg" role="tablist" aria-label="프로젝트 보기"><button type="button" data-act="wgo" data-v="#work" aria-pressed="' + (v === "outline") + '">🧭 단계별 보기</button><button type="button" data-act="wgo" data-v="#work/tasks" aria-pressed="' + (v === "tasks") + '">☰ 모든 태스크</button><button type="button" data-act="wgo" data-v="#work/pw" aria-pressed="' + (v === "pw") + '">🛠 작업실</button></div>';
+    return '<div class="seg wseg" role="tablist" aria-label="프로젝트 보기"><button type="button" data-act="wgo" data-v="#work" aria-pressed="' + (v === "outline") + '">🧭 단계별 보기</button><button type="button" data-act="wgo" data-v="#work/tasks" aria-pressed="' + (v === "tasks") + '">☰ 모든 태스크</button><button type="button" data-act="wgo" data-v="#work/pw" aria-pressed="' + (v === "pw") + '">🛠 작업실</button><button type="button" data-act="wgo" data-v="#work/talk" aria-pressed="' + (v === "talk") + '">💬 업무 대화</button></div>';
   }
   /* 모든 태스크 맨 위 흐름 — 다음(할 일) → 진행 → 끝 (+ 보류). 누르면 그 상태만 */
   function statusFlow(list) {
@@ -1735,6 +1736,7 @@
     S.projOpen = r.v === "proj" ? r.name : null;   /* Brainy 대화창이 이 프로젝트를 보고 답한다 */
     if (r.v === "pw") return pwDockHead();   /* 탭 안 작업실 — 본문은 #app 뒤 틀(home-pwdock.js) */
     if (m && S.taskOpen) return viewTask(S.taskOpen);
+    if (r.v === "talk") { if (!m) return headView("업무 대화", "") + emptyMain(); pwLoad(); return viewTalkHub() + viewT3(); }   /* 💬 업무 대화 — 프로젝트·제안 안 보기 줄(workSeg)의 한 칸. 아래 탭 윗줄 칸 수는 그대로(업무진행 다섯 · 2026-12-27 고정) */
     var h = headView("프로젝트·제안", "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크를 한 줄로 펼쳐 보고, 오늘이나 내 앱에 바로 담아요. 일은 태스크마다 정한 앱에서 해요") + statusNotice() + secBar({ sec: "work", sub: "proj" });   /* 윗줄 — 프로젝트 · 아침 · 저녁 · 주간 · 월간 · 확인 · 훅·예약 (2026-12-27 · home-nav.js) */
     if (!m) return h + emptyMain();
     pwLoad();

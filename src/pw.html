@@ -280,6 +280,14 @@ body.work #tabbar { display: none; }
   body.work #wt .wt-head .wt-t { order: -1; flex-basis: 100%; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
   body.work #wt .wt-head .wt-k, body.work #wt .wt-head .wt-n, body.work #wt .wt-head .wt-due { display: inline; flex-basis: auto; font-size: 12px; color: var(--g-mut); }
   body.work #wt .wt-head .wt-due { color: var(--doing); font-weight: 600; }
+  /* 💬 업무 대화 맥락 띠 (pw-talk.js pwHub) — 전문방 · 내 확인 · 검수 자리(보기만) */
+  /* 대화 칸 높이를 지키려고 머리 줄 안에 이어 붙인다(새 줄을 만들지 않음) — 보이는 높이는 26px, 누를 곳은 ::after 로 44px(💡 쉽게 보기와 같은 방식) */
+  #wt .wt-head .pw-hub { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; font-size: 12px; min-width: 0; }
+  #wt .wt-head .pw-hub a { position: relative; display: inline-flex; align-items: center; min-height: 26px; overflow-wrap: anywhere; color: var(--g-mut); text-underline-offset: 3px; }
+  #wt .wt-head .pw-hub a::after { content: ""; position: absolute; inset: -9px -4px; }
+  #wt .wt-head .pw-hub .pw-hub-mine { color: var(--g-warn, #b45309); font-weight: 700; }
+  #wt .wt-head .pw-hub .pw-hub-rvn { color: var(--g-mut); }
+  @media (max-width: 699px) { #wt .wt-head .pw-hub .pw-hub-rvn { display: none; } }
   body.work #wt .wt-head a.wt-k { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; color: var(--g-mut); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
   body.work #wt .wt-tabs { gap: 8px; padding: 6px 10px 0; }
   body.work #wt .wt-msgs { padding: 10px 12px; gap: 12px; }
@@ -455,6 +463,8 @@ html.embed body { padding-bottom: 0; }
 /*@include work-media.js*/
 /*@include work-talk.js*/
 /*@include task-talk-rules.js*/
+window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
+/*@include talk-hub.js*/
 /*@include explain-rich.js*/
 /*@include tb-photo.js*/
 /*@include textbook.js*/

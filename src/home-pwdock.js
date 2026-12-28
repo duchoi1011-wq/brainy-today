@@ -149,8 +149,16 @@
     },
     /* 업무 판의 지금 값(막힌 이유 · 정할 것 · 다음 걸음) — 홈 대화창 맥락에서 머리말과 「넘기기」 안내만 뺀 것 */
     ctx: function (name) {
-      var L = roomItems(name); if (!L.length) return "";
-      return ["[홈 업무 판의 지금 값 — 참고 자료. 태스크 노트와 다르면 노트가 맞다]"].concat(L.map(function (x) { return opsChatCtx(x.id).split("\n").slice(1).filter(function (l) { return l.indexOf("- 지킬 것:") !== 0; }).join("\n"); })).join("\n");
+      var L = roomItems(name), hub = typeof thCtx === "function" ? thCtx(name) : "";   /* 💬 업무 대화 분류 — 전문방 · 스킬 · 팀 지침 · 검수 자리 · 같은 일 번호(home-talkhub.js) */
+      var ops = L.length ? ["[홈 업무 판의 지금 값 — 참고 자료. 태스크 노트와 다르면 노트가 맞다]"].concat(L.map(function (x) { return opsChatCtx(x.id).split("\n").slice(1).filter(function (l) { return l.indexOf("- 지킬 것:") !== 0; }).join("\n"); })).join("\n") : "";
+      return [ops, hub].filter(Boolean).join("\n");
+    },
+    /* 방 머리 맥락 띠 — 전문방 · 내 확인(결재 한 장으로) · 검수 · 시각자료 자리(보기만). 틀 안 주소라 홈 주소는 ../home/#… 로 */
+    hub: function (name) {
+      var r = typeof thRowOf === "function" ? thRowOf(name) : null; if (!r) return null;
+      var inf = TALKHUB.kindInfo(r.kindId), home = function (h) { return h && h.charAt(0) === "#" ? "../home/" + h : h; }, mine = (r.ops || []).filter(function (o) { return o.lane === "decide"; });
+      var t = taskByKey(r.key), rv = r.review && t && r.review.href !== pwHref(t) ? { label: r.review.label, href: home(r.review.href) } : null;
+      return { kind: { label: inf.label, icon: inf.icon }, kindId: inf.id, state: r.state.label, mine: r.state.mine, ops: mine.length ? home(opsHref(mine[0].id)) : "", review: rv, hubHref: home(thHref(r.group, inf.id)) };
     },
     /* 📤 정한 답 업무로 넘기기 — 방의 답을 그 업무 「✎ 수정 지시」 칸에 채우고 그 칸으로 간다. 보내기는 사람이 누른다(홈 대화창 넘기기와 같은 칸 · 같은 확인) */
     canHand: function (name) { return !!roomHand(name); },
