@@ -420,15 +420,8 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 #psplay.in{position:absolute;z-index:3;background:#000;overflow:hidden}
 #psplay.in .pp-frame{position:absolute;inset:0;aspect-ratio:auto}
 #psplay.in .pp-mini{display:flex;position:absolute;top:6px;right:6px;z-index:1;gap:6px}
-#psplay.in .vf-out,#psplay.in .vf-toggle,#psplay.in .pp-grip,#psplay.in .pp-mt,#psplay.in .pp-home{display:none}
-/* 작은 창 — 유튜브 앱 작은 창처럼 영상 위 한 줄: ⠿ ↩ ▶/Ⅱ ▣·YT↗ ⤢ ✕ (44px 여섯 개). 제목은 빼고 아래 얇은 진행 막대(video-float.css) */
-#psplay.mini{position:fixed;z-index:35;width:min(300px,calc(100vw - 16px));display:flex;flex-direction:column;background:#000;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-#psplay.mini .pp-mini{display:flex;align-items:center;justify-content:space-evenly;gap:0;padding:2px;background:#16181c;color:#fff;order:-1}
-#psplay.mini .pp-mb{background:none;width:44px;padding:0}
-#psplay.mini .pp-mt{display:none}
-#psplay.mini .pp-mb[hidden]{display:none}
-#psplay.mini .pp-grip{cursor:grab;touch-action:none}
-#psplay.drag{opacity:.92}#psplay.drag .pp-grip,#psplay.drag .pp-mt{cursor:grabbing}
+/* 작은 창 — 메뉴 줄 없이 영상만(누르면 ✕ · 원래 화면 · ±10초 · 재생/멈춤 원형 단추 · 두 번 누르면 크기) · 어디든 끌기 · 옆으로 숨기. 모양은 공통 video-float.css, 여기선 층만 */
+#psplay.mini{z-index:35}
 #psplay.big{position:fixed;z-index:61;inset:0;margin:auto;width:min(960px,calc(100vw - 16px));height:fit-content;max-height:calc(100dvh - 16px);border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #psplay.big .pp-head,#psplay.full .pp-head{display:flex}
 #psplay.big .pp-marks:not(:empty){display:flex}

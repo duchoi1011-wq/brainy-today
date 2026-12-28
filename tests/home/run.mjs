@@ -3162,18 +3162,39 @@ await test(48, "🎬 자세 카드 — 펼친 뒤에만 자료 · 한글 조합 
     }
     if (SHOTS) await shot("48-count-mini-" + w + "-" + h);
   }
-  /* ⠿ 끌기 — 놓은 자리를 이 기기에 기억 · 화면 안 · 누르면(키보드) 다른 구석 */
-  const g0 = await ev(`(() => { const r = document.querySelector('#wpvp .wpvp-grip').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-  await ev(`(() => { const g = document.querySelector('#wpvp .wpvp-grip'), p = document.getElementById('wpvp'), o = { pointerId: 7, bubbles: true, button: 0, isPrimary: true };
-    g.dispatchEvent(new PointerEvent("pointerdown", Object.assign({ clientX: ${g0[0]}, clientY: ${g0[1]} }, o)));
-    p.dispatchEvent(new PointerEvent("pointermove", Object.assign({ clientX: ${g0[0]} - 40, clientY: ${g0[1]} - 60 }, o)));
-    p.dispatchEvent(new PointerEvent("pointermove", Object.assign({ clientX: 30, clientY: 150 }, o)));
-    p.dispatchEvent(new PointerEvent("pointerup", Object.assign({ clientX: 30, clientY: 150 }, o))); g.click(); return true; })()`);
-  const dr = await ev(`(() => { const r = document.getElementById('wpvp').getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), in: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5, ls: localStorage.getItem("home.wpvmini") }; })()`);
-  ok(dr.l <= 20 && dr.t < 200 && dr.in && dr.ls && (await pm()) === "mini", "끌어 옮김(끈 뒤 click 은 구석 바꾸기 아님): " + JSON.stringify(dr));
-  await ev(`(document.querySelector('#wpvp .wpvp-grip').focus(), document.querySelector('#wpvp .wpvp-grip').click(), true)`); await sleep(100);
-  const cr = await ev(`(() => { const r = document.getElementById('wpvp').getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), in: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5 }; })()`);
-  ok((cr.l !== dr.l || cr.t !== dr.t) && cr.in, "⠿ 누르기 → 다른 구석: " + JSON.stringify([dr, cr]));
+  /* 작은 창 (2026-12-28 사진 두 장) — 영상만(바깥 도구 줄 없음) · 영상 위 어디를(단추 위도) 잡아도 끌기 · 놓은 자리는 이 기기에 · 끈 뒤 누름은 버림
+     · 한 번 누르면 원형 단추 · 두 번 누르면 창 크기(화면 폭 - 20) · 옆으로 밀면 숨고 탭만 · 탭 누르면 다시 */
+  await ev(`(window.__pd = (el, t, x, y) => el.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true, button: 0, isPrimary: true, clientX: x, clientY: y })), true)`);
+  const box = `(() => { const p = document.getElementById('wpvp'), r = p.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), x: r.left + r.width / 2, y: r.top + r.height / 2, in: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5, vw: innerWidth, cls: p.className, ls: localStorage.getItem("home.wpvmini") }; })()`;
+  const mn = await ev(`(() => { const p = document.getElementById('wpvp'), r = p.getBoundingClientRect(), f = p.querySelector('.wpvp-f').getBoundingClientRect(), cs = s => getComputedStyle(p.querySelector(s));
+    return { h: Math.round(r.height), fh: Math.round(f.height), bar: cs('.wpvp-bar').display, foot: cs('.wpvp-foot').display, ov: cs('.vf-mini').opacity, pe: cs('.vf-pp').pointerEvents, drag: cs('.vf-drag').display, tab: cs('.vf-tab').display }; })()`);
+  ok(mn.bar === "none" && mn.foot === "none" && Math.abs(mn.h - mn.fh) <= 1 && mn.ov === "0" && mn.pe === "none" && mn.drag === "block" && mn.tab === "none", "작은 창 = 영상만(단추는 평소 안 보이고 안 눌림): " + JSON.stringify(mn));
+  const b0 = await ev(box);
+  const dragged = await ev(`(() => { const p = document.getElementById('wpvp'), pp = p.querySelector('.vf-pp'), r = pp.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    __pd(pp, "pointerdown", x, y); __pd(p, "pointermove", x - 40, y - 60); __pd(p, "pointermove", p.offsetWidth / 2 + 12, 150); __pd(p, "pointerup", p.offsetWidth / 2 + 12, 150);
+    const c = new MouseEvent("click", { bubbles: true, cancelable: true }); pp.dispatchEvent(c); return c.defaultPrevented; })()`);
+  const dr = await ev(box);
+  ok(dr.l <= 20 && dr.t < 200 && dr.in && dr.ls && dragged && (await pm()) === "mini", "재생 단추 위에서 잡아 끌어 옮김(끈 뒤 누름은 버림): " + JSON.stringify([b0, dr, dragged]));
+  await sleep(500);
+  const tap = `(() => { const d = document.querySelector('#wpvp .vf-drag'), r = d.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 3; __pd(d, "pointerdown", x, y); __pd(d, "pointerup", x, y); return true; })()`;
+  await ev(tap); await sleep(400);
+  const sh = await ev(`(() => { const p = document.getElementById('wpvp'), cs = s => getComputedStyle(p.querySelector(s)); return { show: p.classList.contains('vf-show'), live: p.classList.contains('vf-live'), ov: cs('.vf-mini').opacity, pe: cs('.vf-pp').pointerEvents, x: p.querySelector('.vf-x').getBoundingClientRect().left - p.getBoundingClientRect().left, h: p.querySelector('.vf-home').getBoundingClientRect().right - p.getBoundingClientRect().right }; })()`);
+  ok(sh.show && sh.live && sh.ov === "1" && sh.pe === "auto" && sh.x < 12 && sh.h > -12, "한 번 누르면 원형 단추(✕ 왼쪽 위 · 원래 화면 오른쪽 위): " + JSON.stringify(sh));
+  await sleep(400); await ev(tap); await sleep(80); await ev(tap); await sleep(350);
+  const bg = await ev(box);
+  ok(/vf-big/.test(bg.cls) && Math.abs(bg.w - Math.min(bg.vw - 20, 560)) <= 1 && bg.in && (await pm()) === "mini", "두 번 누르면 창이 화면 폭 - 20(최대 560)으로: " + JSON.stringify(bg));
+  await sleep(400); await ev(tap); await sleep(80); await ev(tap); await sleep(350);
+  const sm = await ev(box);
+  ok(!/vf-big/.test(sm.cls) && sm.w < bg.w && sm.in, "또 두 번 = 다시 작게: " + JSON.stringify(sm));
+  await sleep(500);
+  await ev(`(() => { const p = document.getElementById('wpvp'), d = p.querySelector('.vf-drag'), r = p.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    window.__ifr2 = p.querySelector('iframe'); __pd(d, "pointerdown", x, y); __pd(p, "pointermove", x + 30, y); __pd(p, "pointermove", innerWidth + 400, y); __pd(p, "pointerup", innerWidth + 400, y); return true; })()`); await sleep(350);
+  const tk = await ev(`(() => { const p = document.getElementById('wpvp'), r = p.getBoundingClientRect(), t = p.querySelector('.vf-tab'), tr = t.getBoundingClientRect(), e = document.elementFromPoint(innerWidth - 8, tr.top + tr.height / 2);
+    return { cls: p.className, l: Math.round(r.left), vw: innerWidth, tab: getComputedStyle(t).display, tl: Math.round(tr.left), tw: Math.round(tr.width), hit: !!(e && t.contains(e)), same: !!window.__ifr2 && window.__ifr2 === p.querySelector('iframe') }; })()`);
+  ok(/vf-tucked/.test(tk.cls) && tk.tab !== "none" && tk.tl === tk.vw - 26 && tk.tw === 26 && tk.hit && tk.same && (await pm()) === "mini", "오른쪽 밖으로 밀면 숨고 가장자리에 탭만(같은 영상 계속): " + JSON.stringify(tk));
+  await sleep(500); await ev(`(document.querySelector('#wpvp .vf-tab').click(), true)`); await sleep(350);
+  const ut = await ev(box);
+  ok(!/vf-tucked/.test(ut.cls) && ut.in && Math.abs(ut.l + ut.w - ut.vw + 4) <= 1 && (await pm()) === "mini", "탭 누르면 다시 나옴(오른쪽 가장자리): " + JSON.stringify(ut));
   await ev(`localStorage.removeItem("home.wpvmini"), true`);
 
   /* ⑥ 쉬는 중 — 다음 운동 카드 ▶ 는 그 자리에서 · 쉬는 시간 계속 · 기록 1세트 */

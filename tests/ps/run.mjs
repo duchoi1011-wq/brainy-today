@@ -1139,7 +1139,7 @@ await test(18, "사진 자리 재생 · 세 크기 · 작은 창 — 사진 본�
     const me = on ? R(d) : null;
     return { open: on, mode: on ? d.dataset.mode : "", fr: F.length, src: f ? f.src : "", same: !!f && f === window.__ppf, me, live: R(live), liveK: live ? live.dataset.ppk : "",
       modal: on && d.getAttribute('aria-modal') === 'true', inert: !!document.querySelector('body > [inert]'), st: !!(history.state && history.state.psplay), hl: history.length,
-      tb: R(tb), tbHit: ov(me, R(tb)), ctaHit: ov(me, R(cta)), home: on && !d.querySelector('.pp-home').hidden, sz: on && !d.querySelector('.pp-sz').hidden,
+      tb: R(tb), tbHit: ov(me, R(tb)), ctaHit: ov(me, R(cta)), home: on && !!d.querySelector('.vf-home'), bar: on ? getComputedStyle(d.querySelector('.pp-head')).display + '/' + getComputedStyle(d.querySelector('.pp-mini')).display : '', sz: on && !d.querySelector('.pp-sz').hidden,
       act: document.activeElement ? (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent || "").trim() : "", inSt: !!(d && d.contains(document.activeElement)),
       iw: innerWidth, ih: innerHeight, sw: document.documentElement.scrollWidth, hash: decodeURIComponent(location.hash) }; })()`);
   const pin = () => ev(`(window.__ppf = [...document.querySelectorAll('iframe')].find(f => /youtube/.test(f.src)) || null, true)`);
@@ -1188,37 +1188,45 @@ await test(18, "사진 자리 재생 · 세 크기 · 작은 창 — 사진 본�
   s = await pst(); ok(s.mode === "inline" && s.same && s.hash === decodeURIComponent(BK("런지", "백 런지")), "중간에서 뒤로 → 사진 자리 " + JSON.stringify(s));
   /* 2) 화면 밖으로 스크롤 → 작은 창(같은 iframe · 하단 탭 · 아래 고정 단추 안 가림) → ↩ 사진 자리(사진이 보이게 스크롤) */
   await ev(`window.scrollTo(0, document.documentElement.scrollHeight), true`); await sleep(700);
-  s = await pst(); ok(s.mode === "mini" && s.same && s.home, "화면 밖 스크롤 → 작은 창 " + JSON.stringify(s));
+  s = await pst(); ok(s.mode === "mini" && s.same && s.home && s.bar === "none/none", "화면 밖 스크롤 → 작은 창(영상만 · 위 메뉴 줄 · 아이콘 줄 없음) " + JSON.stringify(s));
   ok(s.tbHit === 0 && s.ctaHit === 0 && s.me.l >= 0 && s.me.r <= s.iw && s.me.t >= 0, "작은 창이 하단 탭 · 아래 고정 단추를 가림 " + JSON.stringify([s.me, s.tb, s.tbHit, s.ctaHit]));
-  await ev(`document.querySelector('#psplay .pp-home').click(), true`); await sleep(400);
-  s = await pst(); ok(s.mode === "inline" && s.same && near(s.me, s.live) && s.live.t >= 0 && s.live.b <= s.ih, "↩ 사진 자리(보이게 스크롤) " + JSON.stringify(s));
-  /* 3) 다른 화면 → 작은 창으로 이어서(같은 iframe) · ↩ 없음(그 화면에 칸 없음) · 끌어 옮기기 · 화살표 · 누르면 귀퉁이 · 하단 탭 위로만 */
+  await ev(`document.querySelector('#psplay .vf-home').click(), true`); await sleep(400);
+  s = await pst(); ok(s.mode === "inline" && s.same && near(s.me, s.live) && s.live.t >= 0 && s.live.b <= s.ih, "작은 창 원래 화면 단추 → 사진 자리(보이게 스크롤) " + JSON.stringify(s));
+  /* 3) 다른 화면 → 작은 창으로 이어서(같은 iframe) · 영상 위 어디를 잡아도 끌어 옮기기 · 화면 안 · 화살표 · 한 번 누르면 원형 단추 · 두 번 누르면 창 크기 */
   await ev(`location.hash = "#today", true`); await sleep(500);
-  s = await pst(); ok(s.mode === "mini" && s.same && !s.home && s.tbHit === 0 && !s.inert, "다른 화면 → 작은 창 " + JSON.stringify(s));
+  s = await pst(); ok(s.mode === "mini" && s.same && s.tbHit === 0 && !s.inert, "다른 화면 → 작은 창 " + JSON.stringify(s));
   ok(await ev(`document.querySelector('#tabbar a.on').dataset.v`) === "today", "오늘 화면");
-  r = await ev(`(() => { const d = document.getElementById('psplay'), g = d.querySelector('.pp-grip'), r0 = d.getBoundingClientRect(), gr = g.getBoundingClientRect(), x0 = gr.left + 5, y0 = gr.top + 5;
-    const DX = innerWidth / 2 - (r0.left + r0.width / 2), DY = innerHeight / 2 - (r0.top + r0.height / 2), P = (t, x, y, el) => (el || d).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, button: 0, clientX: x, clientY: y }));
+  r = await ev(`(() => { const d = document.getElementById('psplay'), g = d.querySelector('.vf-drag'), r0 = d.getBoundingClientRect(), x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2;
+    const DX = innerWidth / 2 - x0, DY = innerHeight / 2 - y0, P = (t, x, y, el) => (el || d).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, button: 0, clientX: x, clientY: y }));
     P('pointerdown', x0, y0, g); P('pointermove', x0 + DX / 2, y0 + DY / 2); P('pointermove', x0 + DX, y0 + DY); P('pointerup', x0 + DX, y0 + DY);
     const r1 = d.getBoundingClientRect();
-    P('pointerdown', x0 + DX, y0 + DY, d.querySelector('.pp-grip')); P('pointermove', x0 + DX, y0 + DY + 2000); P('pointerup', x0 + DX, y0 + DY + 2000);
-    const r2 = d.getBoundingClientRect(), tb = document.getElementById('tabbar').getBoundingClientRect();
-    return { c: [r1.left + r1.width / 2, r1.top + r1.height / 2], mid: [innerWidth / 2, innerHeight / 2], b2: r2.bottom, tbTop: tb.top, r2: [r2.left, r2.right], mode: d.dataset.mode }; })()`);
-  ok(Math.abs(r.c[0] - r.mid[0]) < 3 && Math.abs(r.c[1] - r.mid[1]) < 3 && r.mode === "mini", "끌어 옮기기 " + JSON.stringify(r));
-  ok(r.b2 <= r.tbTop + 0.5 && r.r2[0] >= 0 && r.r2[1] <= (await ev(`innerWidth`)), "끌어도 하단 탭 · 화면 밖으로 안 나감 " + JSON.stringify(r));
-  r = await ev(`(() => { const d = document.getElementById('psplay'), g = d.querySelector('.pp-grip'), t0 = d.getBoundingClientRect().top; g.focus(); g.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    P('pointerdown', x0 + DX, y0 + DY, g); P('pointermove', x0 + DX, y0 + DY + 2000); P('pointerup', x0 + DX, y0 + DY + 2000);
+    const r2 = d.getBoundingClientRect();
+    return { c: [r1.left + r1.width / 2, r1.top + r1.height / 2], mid: [innerWidth / 2, innerHeight / 2], b2: r2.bottom, ih: innerHeight, r2: [r2.left, r2.right], mode: d.dataset.mode }; })()`);
+  ok(Math.abs(r.c[0] - r.mid[0]) < 3 && Math.abs(r.c[1] - r.mid[1]) < 3 && r.mode === "mini", "영상 한가운데를 잡아 화면 가운데로 끌어 옮기기 " + JSON.stringify(r));
+  ok(r.b2 <= r.ih - 4 + 0.5 && r.r2[0] >= 0 && r.r2[1] <= (await ev(`innerWidth`)), "아래로 끌어도 화면 밖으로 안 나감(4px 안) " + JSON.stringify(r));
+  r = await ev(`(() => { const d = document.getElementById('psplay'), g = d.querySelector('.vf-home'), t0 = d.getBoundingClientRect().top; g.focus(); g.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     return { dy: d.getBoundingClientRect().top - t0 }; })()`);
-  ok(Math.abs(r.dy + 16) < 1, "화살표 키로 옮기기 " + JSON.stringify(r));
-  r = await ev(`(() => { const d = document.getElementById('psplay'), g = d.querySelector('.pp-grip'), gr = g.getBoundingClientRect(), P = t => g.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 8, button: 0, clientX: gr.left + 5, clientY: gr.top + 5 }));
-    P('pointerdown'); P('pointerup'); const x = d.getBoundingClientRect(); return { l: x.left, r: x.right, iw: innerWidth }; })()`);
-  ok(Math.abs(r.l - 8) < 1.5 || Math.abs(r.iw - 8 - r.r) < 1.5, "손잡이 누르기 = 귀퉁이로 " + JSON.stringify(r));
+  ok(Math.abs(r.dy + 16) < 1, "화살표 키로 옮기기(작은 창 단추에 초점) " + JSON.stringify(r));
+  await ev(`document.activeElement.blur(), true`); await sleep(3300);   // 키보드 이동 때 보인 단추가 사라진 뒤 한 번 누르기
+  const tapPs = `(() => { const d = document.getElementById('psplay'), g = d.querySelector('.vf-drag'), x = d.getBoundingClientRect(), P = t => g.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 8, button: 0, clientX: x.left + x.width / 2, clientY: x.top + x.height / 3 })); P('pointerdown'); P('pointerup'); return true; })()`;
+  await ev(tapPs); await sleep(400);
+  r = await ev(`(() => { const d = document.getElementById('psplay'); return { show: d.classList.contains('vf-show') && d.classList.contains('vf-live'), op: getComputedStyle(d.querySelector('.vf-mini')).opacity }; })()`);
+  ok(r.show && r.op === "1", "한 번 누르면 원형 단추가 보임 " + JSON.stringify(r));
+  await sleep(400); await ev(tapPs); await sleep(80); await ev(tapPs); await sleep(350);
+  r = await ev(`(() => { const d = document.getElementById('psplay'), x = d.getBoundingClientRect(); return { big: d.classList.contains('vf-big'), w: Math.round(x.width), iw: innerWidth, in: x.left >= 0 && x.right <= innerWidth + 0.5 && x.top >= 0 && x.bottom <= innerHeight + 0.5 }; })()`);
+  ok(r.big && Math.abs(r.w - Math.min(r.iw - 20, 560)) <= 1 && r.in, "두 번 누르면 창이 화면 폭 - 20 " + JSON.stringify(r));
+  await sleep(400); await ev(tapPs); await sleep(80); await ev(tapPs); await sleep(350);
+  r = await ev(`(() => { const d = document.getElementById('psplay'); return { big: d.classList.contains('vf-big'), mode: d.dataset.mode }; })()`);
+  ok(!r.big && r.mode === "mini", "또 두 번 = 다시 작게 " + JSON.stringify(r));
   s = await pst(); ok(s.same && s.mode === "mini", "옮기는 동안 iframe 이 바뀜");
-  /* 작은 창 ⤢ → 중간 → Esc = 작은 창으로(끄지 않음) → ✕ 만 멈춤 */
-  await ev(`document.querySelector('#psplay .pp-up').click(), true`); await sleep(250);
-  s = await pst(); ok(s.mode === "big" && s.same && s.modal && !s.sz, "작은 창 ⤢ → 중간(돌아갈 사진 칸 없으면 ↩ 없음) " + JSON.stringify(s));
+  /* 작은 창 원래 화면 → (이 화면엔 사진 칸이 없으니) 중간 → Esc = 작은 창으로(끄지 않음) → ✕ 만 멈춤 */
+  await ev(`document.querySelector('#psplay .vf-home').click(), true`); await sleep(250);
+  s = await pst(); ok(s.mode === "big" && s.same && s.modal && !s.sz, "작은 창 원래 화면 → 사진 칸이 없으면 중간(다른 메뉴는 거기) " + JSON.stringify(s));
   await key("Escape"); await sleep(350);
   s = await pst(); ok(s.mode === "mini" && s.same && !s.st && !s.inert, "중간 Esc → 작은 창 " + JSON.stringify(s));
-  await ev(`document.querySelector('#psplay .pp-mx').click(), true`); await sleep(300);
-  s = await pst(); ok(!s.open && s.fr === 0 && !(await ev(`!!document.querySelector('.pp-rowslot')`)), "✕ 로 멈춤 " + JSON.stringify(s));
+  await ev(`document.querySelector('#psplay .vf-x').click(), true`); await sleep(300);
+  s = await pst(); ok(!s.open && s.fr === 0 && !(await ev(`!!document.querySelector('.pp-rowslot')`)), "작은 창 ✕ 로 멈춤 " + JSON.stringify(s));
   await ev(`PSPLAY.resetMini(), localStorage.removeItem("ps.ppmini"), true`);
 
   /* 4) 작은 줄 — 오늘 ★ 내 자세 · 운동 목록: 썸네일 · 이름은 그대로 그 화면으로 · ▶ = 그 줄 바로 아래 넉넉한 칸 · 다시 그려도 그 칸 · ⤢ = 크게 */

@@ -13,7 +13,8 @@
    분류: 콘셉트(브랜드 콘셉트 · 대본 concept, 없으면 「기타」) × 종류(추천 = 채널 레퍼런스 · 고른 근거 / 비교 / 뺀 것 / 적힘). 「🔭 시야 넓히기」 = 지금 콘셉트 밖의 실제 영상(뺀 것 · 바깥 링크 제외).
    고르는 법(recommend, 대본별): 콘셉트의 레퍼런스인가 + 대본 근거에 쓴 영상인가 + 대본 글과 겹치는 말(글자 두 개씩 · 드문 말일수록 무겁게). 모자라면 「근거 약함」 — 억지로 채우지 않는다.
    화면: 고른 한 편 자세히(재생 · 시각 · 자료 · 쓴 대본) + 짧은 고르기 목록(쪽 넘김). 영상 · 자료 보기는 읽기만 — ct.set · cmd 에 쓰지 않는다. 「YouTube 로그인 사용」은 이 기기(localStorage ct.ytLogin)만 — 👤 내 계정 칸(재생기 바로 아래 · 크게 창 아래, 2026-12-25)에서 켜기 · 끄기 · 공식 로그인 · 계정 전환 · 로그아웃 방법 · 원본에서 보기.
-   재생기(#wt-dock) 하나 — #view 밖(body)이라 다시 그려도 · 칸을 옮겨도 iframe 이 그대로(보던 시점 그대로). 크기: 그 자리(고른 영상 썸네일 자리) · 크게 · 전체 화면 · 작게(구석 고정창 — 끌어 옮기기 · 키우기 · 닫기).
+   재생기(#wt-dock) 하나 — #view 밖(body)이라 다시 그려도 · 칸을 옮겨도 iframe 이 그대로(보던 시점 그대로). 크기: 그 자리(고른 영상 썸네일 자리) · 크게 · 전체 화면 · 작게(떠 있는 창 — 영상만: 누르면 ✕ · 원래 화면 · 10초 뒤로 · 재생/멈춤 · 10초 앞으로, 두 번 누르면 크기, 옆으로 밀면 숨김.
+     어디를 잡아도 끌려 옮긴 자리를 이 기기에 기억(ct.wtPos) · 공통 video-float.js mini(). 닫기 · 계정 · 그 자리로 · ▣ · YouTube 열기는 크게 보기에서).
      그 자리를 스크롤로 벗어나거나 다른 칸으로 가면 작은 창으로 내려간다. 닫을 때만 멈춘다. Brainy 대화창(#bc)과 겹치지 않게 비켜 선다. 앱 밖(다른 앱 위)은 브라우저가 주는 화면 속 화면(PiP)을 안내만 한다 — iframe 을 옮기면 재생이 처음부터라 옮기지 않는다(문서 PiP 안 씀).
    썸네일은 i.ytimg.com — 유료 API 를 부르지 않는다. */
 var WATCH = (function(){
@@ -504,7 +505,6 @@ function wtSizeBtns(p, inDetail, mode){
   var b = function(v, label, aria){ return "<button class=\"btn sm\" data-act=\"watchsize\" data-v=\"" + v + "\"" + (aria ? " aria-label=\"" + aria + "\"" : "") + ">" + label + "</button>" };
   var x = "<button class=\"btn sm wt-x\" data-act=\"watchclose\" aria-label=\"영상 닫기\">" + (inDetail ? "■ 끄기" : "✕") + "</button>";
   if(inDetail) return b("big", "⤢ 크게") + b("full", "⛶ 전체 화면") + b("mini", "▭ 작게") + x;
-  if(mode === "mini") return b("grow", "⤢", "영상 키우기") + x;
   if(mode === "full") return b("restore", "↙ 원래 크기로") + x;
   return (wtSlot(p) ? b("in", "↙ 그 자리로") : "") + b("mini", "▭ 작게") + b("full", "⛶ 전체") + x;
 }
@@ -512,7 +512,14 @@ function watchDock(){
   var d = document.getElementById("wt-dock"), p = ui.wPlay;
   if(!p){ if(d){ VideoFloat.clear(); wtExitFs(); d.remove() } var hs = document.documentElement; hs.classList.remove("wt-open"); hs.style.removeProperty("--wtd"); return }
   if(!d){ d = document.createElement("div"); d.id = "wt-dock"; d.className = "wt-dock"; d.setAttribute("role", "region");
-    d.innerHTML = "<div class=\"wt-dh\"></div><div class=\"wt-df\"></div><div class=\"wt-dc\"></div>"; document.body.appendChild(d); wtDragInit(d) }
+    d.innerHTML = "<div class=\"wt-dh\"></div><div class=\"wt-df\"></div><div class=\"wt-dc\"></div>"; document.body.appendChild(d);
+    VideoFloat.mini(d, {   /* 작은 창 = 영상만 — 누르면 ✕ · 원래 화면 · ±10초 · 재생/멈춤, 두 번 누르면 크기, 어디를 잡아도 끌기 · 옆으로 숨기 */
+      on: function(){ return d.getAttribute("data-mode") === "mini" },
+      back: function(){ var q = ui.wPlay; if(!q) return; q.fs = false; q.size = wtSlot(q) ? "in" : "big"; render();   /* 원래 재생 화면 = 그 자리(없으면 크게) */
+        var s = q.size === "in" && wtSlot(q); if(s){ s.scrollIntoView({ block: "center", behavior: "instant" }); wtPlace(false) } },
+      close: function(){ wtExitFs(); ui.wPlay = null; render() },
+      moved: function(x, y, end){ WT_POS = { x: x, y: y }; if(end) save("ct.wtPos", WT_POS) }
+    }) }
   var src = (p.host || wtHost()) + encodeURIComponent(p.id) + "?start=" + (p.t | 0) + "&autoplay=1&playsinline=1&rel=0";
   var f = d.querySelector(".wt-df");
   if(f.getAttribute("data-src") !== src){ f.setAttribute("data-src", src);
@@ -541,13 +548,12 @@ function wtPlace(force){
   if(force || d.getAttribute("data-sig") !== sig){
     d.setAttribute("data-sig", sig); d.setAttribute("data-mode", mode);
     d.setAttribute("aria-label", mode === "mini" ? "작은 창 영상 — 끌어서 옮길 수 있어요" : "앱 안 영상 재생");
-    d.querySelector(".wt-dh").innerHTML = mode === "in" ? "" : mode === "mini"
-      ? "<button class=\"wt-grip\" aria-label=\"작은 창 옮기기 — 끌거나 화살표 키\" title=\"끌어서 옮기기\"><span aria-hidden=\"true\">⠿</span> " + esc(p.name) + "</button>" + wtSizeBtns(p, false, mode)
+    d.querySelector(".wt-dh").innerHTML = mode === "in" || mode === "mini" ? ""   /* 작은 창은 메뉴 줄 없이 영상만(VideoFloat.mini) */
       : "<b>▶ " + esc(p.name) + "</b> <span class=\"num\">" + esc(WATCH.clock(p.t)) + "부터</span>" + wtOrig(p.id, p.t, "YouTube에서 열기 ↗") + wtSizeBtns(p, false, mode);
-    VideoFloat.tools(d.querySelector(".wt-dh [data-act=watchsize]"), mode === "mini");   /* 작은 창 = ▶/Ⅱ · ▣ 또는 YT ↗ · 그 밖 = 지원할 때 ▣ */
+    VideoFloat.tools(d.querySelector(".wt-dh [data-act=watchsize]"));   /* 크게 · 전체 = 지원할 때 ▣ */
     VideoFloat.follow(d.querySelector(".wt-dh a:not(.vf-out)"));   /* 「YouTube에서 열기」도 지금 시점으로 */
     d.querySelector(".wt-dc").innerHTML = mode === "in" || mode === "mini" ? "" : ((p.marks || []).length > 1 ? wtMarks(p.id, p.marks, p.name) : "") + wtAcct(p.id, p.t, true) +
-      "<p class=\"wt-none\">다른 칸에서도 계속 재생돼요. " + (VideoFloat.supported() ? "▣ 로 다른 앱 위에 같은 시점부터 띄울 수 있어요." : "앱 밖에서는 작은 창의 YT ↗ 로 YouTube에서 같은 시점부터 이어 보세요 — 기기 · 영상에 따라 YouTube가 작은 창을 줘요.") + "</p>";
+      "<p class=\"wt-none\">다른 칸에서도 계속 재생돼요. " + (VideoFloat.supported() ? "▣ 로 다른 앱 위에 같은 시점부터 띄울 수 있어요." : "앱 밖에서는 위 「YouTube에서 열기 ↗」로 같은 시점부터 이어 보세요 — 기기 · 영상에 따라 YouTube가 작은 창을 줘요.") + "</p>";
   }
   var s = d.style, nb = document.querySelector("#view .nbar"), nbh = nb && tab !== "watch" ? nb.offsetHeight + 12 : 0;
   s.left = s.top = s.right = s.bottom = s.width = s.height = "";
@@ -564,26 +570,8 @@ function wtPlace(force){
   hs.style.setProperty("--wtd", dh + "px");
   if(mode === "big" || (mode === "mini" && !WT_POS)) hs.style.setProperty("--nbh", (mode === "mini" ? dh + 12 + nbh + av.bottom : wide ? 0 : dh + 12) + "px");   /* 알림 · 되돌리기가 재생 창 위로 */
 }
-function wtMoveTo(d, x, y){ var w = d.offsetWidth, h = d.offsetHeight, s = d.style;
-  x = Math.max(4, Math.min(window.innerWidth - w - 4, x)); y = Math.max(4, Math.min(window.innerHeight - h - 4, y));
-  s.left = x + "px"; s.top = y + "px"; s.right = "auto"; s.bottom = "auto"; return { x: x, y: y } }
-function wtDragInit(d){   /* 작은 창 끌어 옮기기 — 손잡이(⠿ 이름 줄)를 끌거나 화살표 키. 자리는 이 기기에 남김(ct.wtPos) */
-  d.addEventListener("pointerdown", function(e){
-    var g = e.target.closest && e.target.closest(".wt-grip"); if(!g || d.getAttribute("data-mode") !== "mini") return;
-    var r = d.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, moved = false;
-    d.classList.add("drag"); try{ g.setPointerCapture(e.pointerId) }catch(x){}
-    var mv = function(ev){ if(Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 4) moved = true; if(moved) wtMoveTo(d, r.left + ev.clientX - sx, r.top + ev.clientY - sy) };
-    var up = function(){ g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.removeEventListener("pointercancel", up); d.classList.remove("drag");
-      if(moved){ var b = d.getBoundingClientRect(); WT_POS = { x: b.left, y: b.top }; save("ct.wtPos", WT_POS) } };
-    g.addEventListener("pointermove", mv); g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up);
-    e.preventDefault();
-  });
-  d.addEventListener("keydown", function(e){
-    if(!e.target.closest || !e.target.closest(".wt-grip")) return;
-    var k = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key]; if(!k) return;
-    var b = d.getBoundingClientRect(); WT_POS = wtMoveTo(d, b.left + k[0], b.top + k[1]); save("ct.wtPos", WT_POS); e.preventDefault();
-  });
-}
+function wtMoveTo(d, x, y){ var p = VideoFloat.clamp(d, x, y), s = d.style;   /* 사용자가 놓은 자리 — 화면 안이면 그대로(자석 · 구석 되돌리기 없음) */
+  s.left = p.x + "px"; s.top = p.y + "px"; s.right = "auto"; s.bottom = "auto"; return p }
 function wtExitFs(){ var fe = document.fullscreenElement || document.webkitFullscreenElement; if(fe && fe.id === "wt-dock"){ try{ (document.exitFullscreen || document.webkitExitFullscreen).call(document) }catch(e){} } }
 function wtFsGone(){ var p = ui.wPlay; if(!(document.fullscreenElement || document.webkitFullscreenElement) && p && p.size === "full" && p.fs){ p.fs = false; p.size = p.prev && p.prev !== "full" ? p.prev : "in"; render() } }
 document.addEventListener("fullscreenchange", wtFsGone); document.addEventListener("webkitfullscreenchange", wtFsGone);
@@ -628,7 +616,6 @@ function watchAct(name, el){
     render(); return true }
   if(name === "watchsize"){ if(!p) return true;
     var v = d.v, slot = wtSlot(p);
-    if(v === "grow") v = slot ? "in" : "big";
     if(v === "restore"){ wtExitFs(); p.fs = false; v = p.prev && p.prev !== "full" ? p.prev : "in" }
     if(v === "full"){ if(p.size !== "full") p.prev = p.size; p.size = "full"; render();
       var dk = document.getElementById("wt-dock"), rq = dk && (dk.requestFullscreen || dk.webkitRequestFullscreen);   /* 직접 누를 때만 — 안 되면(아이폰 등) 화면 가득 채우기로 */

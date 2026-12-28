@@ -239,13 +239,14 @@ await test("390 2 재생기 — 그 자리 · 다시 그리기 · 스크롤 · �
   await ev(`window.scrollTo(0, document.documentElement.scrollHeight); true`);
   await waitFor(`document.getElementById("wt-dock").dataset.mode === "mini"`, 3000, "스크롤 → 작은 창");
   d = await ev(dock); ok(d.b <= d.H && d.r <= d.W && d.x >= 0, "작은 창 화면 안 " + JSON.stringify(d));
-  await click(`document.querySelector('#wt-dock [data-v="grow"]')`);
-  await waitFor(`document.getElementById("wt-dock").dataset.mode === "in" && window.__frame === document.querySelector("#wt-dock iframe")`, 3000, "돌아오면 그 자리");
+  ok(await ev(`(() => { const k = document.getElementById("wt-dock"), cs = s => getComputedStyle(k.querySelector(s)); return cs(".wt-dh").display === "none" && cs(".wt-dc").display === "none" && cs(".vf-mini").opacity === "0" && k.querySelectorAll(".vf-mini .vf-mb").length === 5; })()`), "작은 창 = 영상만(위 메뉴 · 아래 칸 없음 · 단추는 누를 때만)");
+  await click(`document.querySelector('#wt-dock .vf-home')`);
+  await waitFor(`document.getElementById("wt-dock").dataset.mode === "in" && window.__frame === document.querySelector("#wt-dock iframe")`, 3000, "작은 창 원래 화면 → 그 자리");
   await click(`document.querySelector('nav [data-tab="script"], .subnav [data-tab="script"]')`);
   await waitFor(`location.hash === "#script" && document.getElementById("wt-dock") && document.getElementById("wt-dock").dataset.mode === "mini"`, 5000, "다른 칸 → 작은 창");
   ok(await ev(`document.querySelector("#wt-dock iframe") === window.__frame`), "칸을 옮기면 영상이 끊김");
-  // 끌어 옮기기
-  const g = await ev(`(r => ({ x: r.left + 20, y: r.top + r.height / 2 }))(document.querySelector("#wt-dock .wt-grip").getBoundingClientRect())`);
+  // 끌어 옮기기 — 영상 한가운데를 잡고(진짜 마우스)
+  const g = await ev(`(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(document.getElementById("wt-dock").getBoundingClientRect())`);
   await P.send("Input.dispatchMouseEvent", { type: "mousePressed", x: g.x, y: g.y, button: "left", clickCount: 1 });
   for (const k of [1, 2, 3, 4]) await P.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: g.x - 30 * k, y: g.y - 60 * k, button: "left", buttons: 1 });
   await P.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: g.x - 120, y: g.y - 240, button: "left", clickCount: 1 });
@@ -255,9 +256,26 @@ await test("390 2 재생기 — 그 자리 · 다시 그리기 · 스크롤 · �
   ok(pos && Math.abs(pos.x - d2.x) < 2, "자리 남김 " + JSON.stringify(pos));
   ok(await ev(`document.querySelector("#wt-dock iframe") === window.__frame`), "끌면 영상이 끊김");
   await ev(`render(); true`); const d3 = await ev(dock); ok(Math.abs(d3.x - d2.x) < 2 && Math.abs(d3.y - d2.y) < 2, "다시 그려도 옮긴 자리 " + JSON.stringify([d2, d3]));
-  // 키우기 → 크게 (그 자리가 없는 칸)
-  await click(`document.querySelector('#wt-dock [data-act="watchsize"][data-v="grow"]')`);
-  await waitFor(`document.getElementById("wt-dock").dataset.mode === "big"`, 3000, "키우기 → 크게");
+  // 두 번 누르기(진짜 마우스) → 창 자체가 커짐 · 또 두 번 → 작게
+  const mid = async () => ev(`(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 3 }))(document.getElementById("wt-dock").getBoundingClientRect())`);
+  const dbl = async () => { const m = await mid(); for (const n of [1, 2]) { await P.send("Input.dispatchMouseEvent", { type: "mousePressed", x: m.x, y: m.y, button: "left", clickCount: n }); await P.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: m.x, y: m.y, button: "left", clickCount: n }); } await sleep(400); };
+  await sleep(500); await dbl();
+  const dg = await ev(`(() => { const k = document.getElementById("wt-dock"), r = k.getBoundingClientRect(); return { big: k.classList.contains("vf-big"), w: Math.round(r.width), iw: innerWidth, mode: k.dataset.mode }; })()`);
+  ok(dg.big && Math.abs(dg.w - Math.min(dg.iw - 20, 560)) <= 1 && dg.mode === "mini", "두 번 누르면 창이 화면 폭 - 20(최대 560) " + JSON.stringify(dg));
+  await sleep(500); await dbl();
+  ok(!(await ev(`document.getElementById("wt-dock").classList.contains("vf-big")`)), "또 두 번 = 다시 작게");
+  // 왼쪽 밖으로 밀면 숨고 탭만 · 탭 누르면 다시
+  await sleep(500); const m0 = await mid();
+  await P.send("Input.dispatchMouseEvent", { type: "mousePressed", x: m0.x, y: m0.y, button: "left", clickCount: 1 });
+  for (const k of [1, 2, 3, 4, 5, 6]) await P.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.max(0, m0.x - 80 * k), y: m0.y, button: "left", buttons: 1 });
+  await P.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 0, y: m0.y, button: "left", clickCount: 1 }); await sleep(400);
+  const tk = await ev(`(() => { const k = document.getElementById("wt-dock"), t = k.querySelector(".vf-tab"), r = t.getBoundingClientRect(); return { tucked: k.classList.contains("vf-tucked"), tl: Math.round(r.left), tw: Math.round(r.width), shown: getComputedStyle(t).display !== "none", same: window.__frame === k.querySelector("iframe") }; })()`);
+  ok(tk.tucked && tk.tl === 0 && tk.tw === 26 && tk.shown && tk.same, "왼쪽 밖으로 밀면 숨고 가장자리에 탭만(같은 영상) " + JSON.stringify(tk));
+  await sleep(500); await click(`document.querySelector('#wt-dock .vf-tab')`); await sleep(400);
+  const ut = await ev(dock); ok(!(await ev(`document.getElementById("wt-dock").classList.contains("vf-tucked")`)) && ut.x >= 0 && ut.x < 10, "탭 누르면 다시 나옴(왼쪽 가장자리) " + JSON.stringify(ut));
+  // 작은 창 원래 화면 → 크게 (그 자리가 없는 칸)
+  await click(`document.querySelector('#wt-dock .vf-home')`);
+  await waitFor(`document.getElementById("wt-dock").dataset.mode === "big"`, 3000, "작은 창 원래 화면 → (그 자리가 없으니) 크게");
   d = await ev(dock); ok(d.w >= 360 && d.b <= d.H + 1, "크게 " + JSON.stringify(d));
   await click(`document.querySelector('#wt-dock [data-act="watchsize"][data-v="full"]')`);
   await waitFor(`document.getElementById("wt-dock").dataset.mode === "full"`, 3000, "전체 화면");

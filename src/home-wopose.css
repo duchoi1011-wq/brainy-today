@@ -90,11 +90,6 @@ html.wpv-on { overflow: hidden; }   /* 뒤 화면은 움직이지 않게 — 스
 .wpvp { position: fixed; z-index: 63; display: flex; flex-direction: column; background: #000; color: #fff; border-radius: 12px; overflow: hidden; }
 .wpvp[hidden] { display: none; }
 .wpvp[data-mode="slot"][data-where="home"] { z-index: 4; }   /* 홈 카드 위 — 아래 탭(5) · 위 알약 · 옆 창 아래 층이라 탭을 덮지 않는다 */
-.wpvp-grip { display: none; flex: 0 0 auto; min-width: 40px; min-height: 40px; padding: 0; border: 1px solid rgba(255, 255, 255, .35); border-radius: 10px; background: rgba(255, 255, 255, .12); color: #fff; font: inherit; font-size: 18px; cursor: grab; touch-action: none; }
-.wpvp[data-mode="mini"] .wpvp-grip { display: inline-block; }
-.wpvp[data-mode="mini"] .wpvp-bar { touch-action: none; cursor: grab; padding-left: 4px; }
-.wpvp-grip:focus-visible { outline: 2px solid #9fe3cf; outline-offset: 1px; }
-@media (pointer: coarse) { .wpvp-grip { min-width: 44px; min-height: 44px; } }
 .wpvp-f { position: relative; flex: 1 1 auto; min-height: 0; background: #000; }
 .wpvp-f iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .wpvp-bar { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; background: rgba(0, 0, 0, .78); font-size: 13px; }
@@ -115,37 +110,10 @@ html.wpv-on { overflow: hidden; }   /* 뒤 화면은 움직이지 않게 — 스
 .wpvp[data-mode="big"].tall .wpvp-f { aspect-ratio: 9 / 16; max-height: 74vh; max-height: 74dvh; }
 .wpvp[data-mode="full"] { inset: 0; border-radius: 0; }
 .wpvp[data-mode="full"] .wpvp-foot { display: none; }
-.wpvp[data-mode="mini"] { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: min(300px, calc(100vw - 16px)); box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
-.wpvp[data-mode="mini"] .wpvp-f { flex: 0 0 auto; aspect-ratio: 16 / 9; }
-/* 세로 영상(쇼츠) 작은 창 — 단추는 왼쪽 세로 줄(⠿ ↩ ⤢ ✕), 영상 120 폭. 150 폭 한 줄에선 단추가 잘렸고 키가 커 작은 폰에서 세기 단추를 가렸다 */
-.wpvp[data-mode="mini"].tall { flex-direction: row; width: auto; }
-.wpvp[data-mode="mini"].tall .wpvp-bar { flex-direction: column; align-items: center; padding: 4px; }
-.wpvp[data-mode="mini"].tall .wpvp-tools { flex-direction: column; margin-left: 0; }
-.wpvp[data-mode="mini"].tall .wpvp-f { flex: 0 0 auto; width: 120px; aspect-ratio: 9 / 16; }
-.wpvp[data-mode="mini"].tall .wpvp-lab { display: none; }
-.wpvp[data-mode="mini"] .wpvp-t, .wpvp[data-mode="mini"] .wpvp-foot { display: none; }
-.wpvp[data-mode="mini"] .wpvp-tools { margin-left: auto; }
+.wpvp[data-mode="mini"] { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+/* 작은 창의 모양(영상만 · 원형 단추 · 세로 영상 칸)은 공통 video-float.css — 여기선 처음 놓일 구석만 */
 
 #wpvp[data-mode="slot"] .vf-out { display:none }
-#wpvp[data-mode="mini"] { border-radius:18px }
-#wpvp[data-mode="mini"] .wpvp-lab { display:none }
-#wpvp[data-mode="mini"] .wpvp-tools { gap:1px }
-#wpvp[data-mode="mini"] .wpvp-bar { gap:1px; padding:2px; justify-content:space-between; background:#15171c }
-#wpvp[data-mode="mini"] .wpvp-bar button { border:0; min-height:44px; width:44px; background:transparent; padding:0; border-radius:50% }
-#wpvp[data-mode="mini"] .wpvp-tools { flex:1; justify-content:space-evenly }
-#wpvp[data-mode="mini"].tall .wpvp-f { width:148px }
 #wpvp[data-mode="big"] { max-height:96dvh; overflow:auto }
 #wpvp[data-mode="big"] .wpvp-bar, #wpvp[data-mode="full"] .wpvp-bar { flex-wrap:wrap }
 #wpvp[data-mode="big"] .wpvp-tools, #wpvp[data-mode="full"] .wpvp-tools { flex-wrap:wrap; flex-shrink:1 }
-/* 높이가 작은 폰에서 작은 창의 긴 도구 줄이 목표 세트나 이동 단추를 덮지 않도록 옆에 2×2로 둔다. */
-@media (max-height: 720px) {
-  #wpvp[data-mode="mini"] .wpvp-tools { display:contents }
-  #wpvp[data-mode="mini"].tall .wpvp-f { width:min(88px,10.5vh) }
-  .wpvp[data-mode="mini"] { flex-direction: row; width: auto; align-items: center; }
-  .wpvp[data-mode="mini"] .wpvp-bar { display: grid; grid-template-columns: 44px 44px; gap: 2px; padding: 3px; }
-  .wpvp[data-mode="mini"] .wpvp-tools { display: contents; }
-  .wpvp[data-mode="mini"] .wpvp-lab { display: none; }
-  .wpvp[data-mode="mini"] .wpvp-bar button { width: 44px; height: 44px; padding: 0; }
-  .wpvp[data-mode="mini"] .wpvp-f { width: min(196px, calc(100vw - 116px)); }
-  .wpvp[data-mode="mini"].tall .wpvp-f { width: min(88px, 10.5vh); }
-}

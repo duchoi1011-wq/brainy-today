@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "6e760ac250"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "pose"}, "tb.req": {app: "pk", host: "pose"}, "tb.edit": {app: "pk", host: "pose"}, "px.edit": {app: "pose"}}};</script>
-<script src="../shim.js?v=6e760ac250"></script>
+<script>window.BRAINY_VERSION = "a62a894d61"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "pose"}, "tb.req": {app: "pk", host: "pose"}, "tb.edit": {app: "pk", host: "pose"}, "px.edit": {app: "pose"}}};</script>
+<script src="../shim.js?v=a62a894d61"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1638,14 +1638,14 @@ button{font:inherit}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 @media (pointer:coarse){.chip,.seg button{min-height:44px}}
 
-/* 앱 안 YouTube 작은 창 도구(video-float.js) — 재생기 도구 줄 안의 ▶/Ⅱ · ▣/YT ↗, 영상 칸 아래 진행 막대. 편집 믹서 app.css 에 같은 규칙 사본 */
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) :is(.vf-out,.vf-toggle){
+/* 앱 안 영상 작은 창 도구(video-float.js) — 크게 · 원래 화면 도구 줄의 ▣, 영상 칸 아래 진행 막대, 작은 창(영상만 · 누르면 원형 단추 · 두 번 누르면 크기 · 어디든 끌기 · 옆으로 숨기). 편집 믹서 app.css 에 같은 규칙 사본 */
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-out{
  display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;flex:none;
  min-width:44px;height:44px;padding:0 5px;border:0;border-radius:50%;background:transparent;
  font:700 16px/1 system-ui;color:inherit;cursor:pointer;text-decoration:none;white-space:nowrap
 }
-/* 숨김은 앱마다 단추 규칙(.wpvp-tools button · .pp-mb 등)보다 늘 이긴다 */
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) :is(.vf-out,.vf-toggle)[hidden]{display:none!important}
+/* 숨김은 앱마다 단추 규칙(.wpvp-tools button · .btn 등)보다 늘 이긴다 */
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-out[hidden]{display:none!important}
 :is(#wpvp,#psplay,#wt-dock,#tpk-dock) a.vf-out{font-size:12px;letter-spacing:-.35px}
 :is(#wpvp,#psplay,#wt-dock,#tpk-dock) button.vf-out{font-size:0}
 :is(#wpvp,#psplay,#wt-dock,#tpk-dock) button.vf-out::before{
@@ -1653,14 +1653,82 @@ button{font:inherit}
  background:linear-gradient(currentColor,currentColor) right 2px bottom 2px/10px 7px no-repeat
 }
 :is(#wpvp,#psplay,#wt-dock,#tpk-dock) button.vf-out[aria-pressed="true"]{background:#fff3}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) :is(.vf-out,.vf-toggle):is(:hover,:focus-visible){background:#8884;outline:2px solid currentColor;outline-offset:-3px}
-/* 작은 창의 진행 막대는 영상 아래 3px에 따로 둔다. */
-:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) iframe:has(~ .vf-prog){height:calc(100% - 3px)}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-prog{display:none;position:absolute;left:0;right:0;bottom:0;height:3px;background:#fff4;pointer-events:none;z-index:1}
-:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-prog{display:block}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-prog i{display:block;height:100%;background:#f03;transform-origin:left;transform:scaleX(0)}
-/* 화면 속 화면으로 나가 있는 동안 영상 칸 가운데 */
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-out:is(:hover,:focus-visible){background:#8884;outline:2px solid currentColor;outline-offset:-3px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-prog{display:none;position:absolute;left:6%;right:6%;bottom:8%;height:4px;border-radius:4px;overflow:hidden;background:#fff5;pointer-events:none;z-index:1}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]).vf-show .vf-prog{display:block}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-prog i{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+/* 화면 속 화면으로 나가 있는 동안 영상 칸 가운데 — 작은 창의 끌기 판(.vf-drag)보다 위 */
 :is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-back{position:absolute;inset:0;z-index:2;margin:auto;height:44px;width:150px;max-width:90%;border:0;border-radius:24px;color:#fff;background:#34373b;font:600 14px/1 system-ui;cursor:pointer}
+
+/* ── 작은 창 (2026-12-28) — 네 앱 공통 모양.
+   둥근 영상만 — 위 메뉴 줄 · 제목 · 아래 칸은 숨기고(원래 화면 · 크게 보기에 그대로) 바깥 도구 줄도 없다.
+   영상을 누르면 반투명 원형 흰 단추가 잠깐: 왼쪽 위 ✕ · 오른쪽 위 원래 화면 · 가운데 10초 뒤로 · 재생/멈춤 · 10초 앞으로. 아래 얇은 진행 막대.
+   너비 220 ~ 300px(화면 폭 62%) · 두 번 누르면 화면 폭 - 20(최대 560). 세로 영상은 180 × 화면 높이 34%(최대 220) · 크게는 폭 - 20(최대 340) × 높이 70%.
+   끌기 판은 영상(iframe)을 덮어 어디를 잡아도 창이 끌리게 — 단추 층은 그 위, 숨김 탭은 맨 위 ── */
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]){
+ position:fixed;display:flex;flex-direction:column;box-sizing:border-box;width:clamp(220px,62vw,300px);min-width:0;height:auto;max-height:none;padding:0;
+ background:#000;color:#fff;border:0;border-radius:16px;overflow:hidden;transform:none;box-shadow:0 10px 30px rgba(0,0,0,.45);
+ touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock)[hidden]{display:none!important}   /* 닫힌 재생기는 작은 창 규칙보다 셈 */
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]).vf-big{width:min(calc(100vw - 20px),560px)}
+@media(max-height:330px){:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]).vf-big{max-width:calc((100dvh - 12px)*16/9)}}
+:is(#wpvp[data-mode="mini"].tall,#psplay.mini.tall,#tpk-dock[data-mode="mini"].vert){width:180px}
+:is(#wpvp[data-mode="mini"].tall,#psplay.mini.tall,#tpk-dock[data-mode="mini"].vert).vf-big{width:min(calc(100vw - 20px),340px)}
+:is(#wpvp[data-mode="mini"] :is(.wpvp-bar,.wpvp-foot),#psplay.mini :is(.pp-head,.pp-mini,.pp-marks,.pp-foot),#wt-dock[data-mode="mini"] :is(.wt-dh,.wt-dc),#tpk-dock[data-mode="mini"] :is(.tpk-bar,.tpk-note,.tpk-acct)){display:none!important}
+:is(#wpvp[data-mode="mini"] .wpvp-f,#psplay.mini .pp-frame,#wt-dock[data-mode="mini"] .wt-df,#tpk-dock[data-mode="mini"] .tpk-frame){
+ position:relative;flex:none;box-sizing:border-box;width:100%;height:auto;max-height:none;min-height:0;margin:0;border-radius:0;aspect-ratio:16/9;background:#000
+}
+:is(#wpvp[data-mode="mini"].tall .wpvp-f,#psplay.mini.tall .pp-frame,#tpk-dock[data-mode="mini"].vert .tpk-frame){aspect-ratio:auto;height:clamp(132px,34vh,220px)}
+:is(#wpvp[data-mode="mini"].tall,#psplay.mini.tall,#tpk-dock[data-mode="mini"].vert).vf-big :is(.wpvp-f,.pp-frame,.tpk-frame){height:min(70vh,600px)}
+.vf-drag,.vf-mini,.vf-tab{display:none}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-drag{display:block;position:absolute;inset:0;z-index:1;cursor:grab;touch-action:none;background:transparent}
+/* 단추 층 — 평소엔 안 보이고 눌리지도 않음(누르면 끌기 판이 받아 단추를 띄움). 떠 있는 동안만 단추가 눌림(.vf-live = 뜬 지 0.32초 뒤) */
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-mini{
+ display:block;position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .18s ease;background:rgba(0,0,0,.28)
+}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]).vf-show .vf-mini{opacity:1}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]).vf-live .vf-mini .vf-mb{pointer-events:auto}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-mid{position:absolute;left:0;right:0;top:max(72px,50%);transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:clamp(8px,6%,28px)}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini .vf-mb{
+ display:inline-grid;place-items:center;box-sizing:border-box;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;
+ border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+ color:#fff;font:inherit;line-height:0;cursor:pointer;touch-action:none;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)
+}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini .vf-pp{width:54px;height:54px;min-width:54px;min-height:54px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini :is(.vf-x,.vf-home){position:absolute;top:6px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini .vf-x{left:6px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini .vf-home{right:6px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini .vf-mb svg{width:24px;height:24px;display:block;pointer-events:none}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini .vf-pp svg{width:26px;height:26px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini .vf-mb:hover{background:rgba(255,255,255,.32)}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini .vf-mb:focus-visible{outline:2px solid #fff;outline-offset:2px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini .vf-mb[aria-disabled="true"]{opacity:.4;cursor:default;background:rgba(255,255,255,.2)}
+/* 확대했을 때는 화면 가운데 세 단추를 넓게 배치한다. */
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-mini :is(.vf-rw,.vf-ff) svg{width:29px;height:29px}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]).vf-big{border-radius:clamp(20px,7vw,32px)}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock).vf-big .vf-mid{gap:clamp(20px,10%,58px)}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock).vf-big .vf-mini :is(.vf-rw,.vf-ff){width:48px;height:48px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock).vf-big .vf-mini .vf-pp{width:64px;height:64px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock).vf-big .vf-mini .vf-mid svg{width:34px;height:34px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock).vf-big .vf-mini .vf-x{top:9px;left:9px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock).vf-big .vf-mini .vf-home{top:9px;right:9px}
+/* 옆으로 숨김 — 창은 가장자리 밖(탭 너비만 남김), 남은 띠를 진회색 화살표 탭이 덮는다. 영상 · 소리는 그대로 */
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]).vf-tucked{box-shadow:none}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]).vf-tucked :is(.vf-mini,.vf-prog){display:none}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-tab{
+ display:grid;place-items:center;position:absolute;top:0;bottom:0;z-index:4;width:26px;padding:0;margin:0;border:0;background:#3a3c42;color:#fff;cursor:pointer;touch-action:none
+}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-tab[hidden]{display:none}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"])[data-vf-tuck="l"] .vf-tab{right:0}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"])[data-vf-tuck="r"] .vf-tab{left:0}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-tab svg{width:20px;height:20px;pointer-events:none}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-tab:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.vf-glide{transition:left .24s ease,top .24s ease,width .24s ease}
+@media (prefers-reduced-motion:reduce){.vf-glide{transition:none}:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-mini{transition:none}}
+.vf-dragging,.vf-dragging .vf-drag,.vf-dragging .vf-mb,.vf-dragging .vf-tab{cursor:grabbing!important}
+.vf-dragging{opacity:.94}
+.vf-dragging iframe{pointer-events:none}
 
 dialog.word-help { width:min(560px,calc(100vw - 24px)); max-height:90dvh; box-sizing:border-box; padding:20px; border:1px solid var(--g-line,#ddd); border-radius:18px; background:var(--g-card,#fff); color:var(--g-fg,#222); text-align:left; overflow:auto; overscroll-behavior:contain; font-size:16px; line-height:1.55; }
 .word-help::backdrop { background:#101f2a80; }
@@ -2151,15 +2219,8 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 #psplay.in{position:absolute;z-index:3;background:#000;overflow:hidden}
 #psplay.in .pp-frame{position:absolute;inset:0;aspect-ratio:auto}
 #psplay.in .pp-mini{display:flex;position:absolute;top:6px;right:6px;z-index:1;gap:6px}
-#psplay.in .vf-out,#psplay.in .vf-toggle,#psplay.in .pp-grip,#psplay.in .pp-mt,#psplay.in .pp-home{display:none}
-/* 작은 창 — 유튜브 앱 작은 창처럼 영상 위 한 줄: ⠿ ↩ ▶/Ⅱ ▣·YT↗ ⤢ ✕ (44px 여섯 개). 제목은 빼고 아래 얇은 진행 막대(video-float.css) */
-#psplay.mini{position:fixed;z-index:35;width:min(300px,calc(100vw - 16px));display:flex;flex-direction:column;background:#000;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-#psplay.mini .pp-mini{display:flex;align-items:center;justify-content:space-evenly;gap:0;padding:2px;background:#16181c;color:#fff;order:-1}
-#psplay.mini .pp-mb{background:none;width:44px;padding:0}
-#psplay.mini .pp-mt{display:none}
-#psplay.mini .pp-mb[hidden]{display:none}
-#psplay.mini .pp-grip{cursor:grab;touch-action:none}
-#psplay.drag{opacity:.92}#psplay.drag .pp-grip,#psplay.drag .pp-mt{cursor:grabbing}
+/* 작은 창 — 메뉴 줄 없이 영상만(누르면 ✕ · 원래 화면 · ±10초 · 재생/멈춤 원형 단추 · 두 번 누르면 크기) · 어디든 끌기 · 옆으로 숨기. 모양은 공통 video-float.css, 여기선 층만 */
+#psplay.mini{z-index:35}
 #psplay.big{position:fixed;z-index:61;inset:0;margin:auto;width:min(960px,calc(100vw - 16px));height:fit-content;max-height:calc(100dvh - 16px);border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #psplay.big .pp-head,#psplay.full .pp-head{display:flex}
 #psplay.big .pp-marks:not(:empty){display:flex}
@@ -3400,22 +3461,30 @@ var WOGO = (function () {
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WOGO;
 
-/* 앱 안 YouTube 작은 창 도우미 (2026-12-28 동욱 「앱들에서 안에서 자연스럽게 영상을 보게 해줘 … 유튜브 프리미엄처럼」)
+/* 앱 안 YouTube · 파일 영상 작은 창 도우미 (2026-12-28)
    Brainy 홈 · 운동 자세 · 콘텐츠 기획이 함께 쓰고, 편집 믹서는 같은 코드의 사본(app/js/video-float.js · 끝에 export 한 줄만 다름)을 쓴다.
-   - 영상 하나(지금 재생기 iframe)에만 연결한다. 앱 안에서는 iframe 을 옮기지 않아 시점이 그대로다.
-   - 작은 창: ▶/Ⅱ(재생 · 정지) · 아래 얇은 진행 막대 · 앱 밖 단추 하나.
-   - 앱 밖은 사람이 직접 눌렀을 때만. 지원(데스크톱 크롬 · 엣지) = ▣ Document Picture-in-Picture 창에 같은 영상 같은 시점, 앱 쪽은 멈춤.
+   - 영상 하나(지금 재생기 iframe 또는 받아 둔 파일 video)에만 연결한다. 앱 안에서는 영상 칸을 옮기지 않아 시점이 그대로다.
+   - 작은 창(mini)의 조작과 크기 전환
+     둥근 영상만. 바깥 도구 줄 없음. 영상을 누르면 반투명 원형 흰 단추가 잠깐(3초) 떴다 사라진다 — 왼쪽 위 ✕ 닫기, 오른쪽 위 겹친 화면 = 원래 재생 화면으로
+     (다른 메뉴는 거기), 가운데 10초 뒤로 · 재생/멈춤 · 10초 앞으로, 아래 얇은 진행 막대. 두 번 누르면 창 자체가 커졌다(폰은 화면 폭 - 20) 작아졌다.
+     어디를 잡아도(단추 위도) 끌린다 — 영상 위 투명한 끌기 판(.vf-drag)이 iframe 대신 누름을 받고, 6px 넘게 움직이면 포인터를 잡아(setPointerCapture)
+     창 밖으로 나가도 따라온다. 끈 뒤 따라오는 누름(click)은 버려 단추가 눌리지 않는다. 위아래는 화면 안, 좌우는 밖으로 30% 넘게 밀고 놓으면 옆으로 숨어
+     가장자리에 진회색 화살표 탭만 남고(영상 · 소리는 그대로) 탭을 누르거나 끌어내면 다시 나온다. 평소에는 놓은 자리 그대로(앱이 기억 · 자석 없음).
+     ±10초: YouTube는 재생기가 알려 준 시점에서 seekTo, 파일은 video.currentTime — 처음 · 끝에서 멈춘다. 재생기 답이 오기 전 · 막힌 영상 · 다른 창 재생 중에는
+     누를 수 없다고 표시만 하고(거짓 조작 없음) ✕ · 원래 화면은 늘 된다. 계정 · 화면 속 화면 · YouTube 링크는 원래 화면 · 크게 보기에서.
+   - 앱 밖은 사람이 직접 눌렀을 때만(크게 보기 · 원래 화면의 ▣). 지원(데스크톱 크롬 · 엣지) = Document Picture-in-Picture 창에 같은 영상 같은 시점, 앱 쪽은 멈춤.
      그 창은 주소가 없는 빈 문서(about:blank)라 YouTube가 오류 153(주소 없음)으로 막는다 → 같은 출처의 빈 정적 페이지 video-host.html
      (스크립트 없음)을 먼저 열고 그 안에 YouTube iframe 을 넣는다. 그 iframe 의 답은 말을 보낸 이 앱 창으로 온다(그래서 여기서 듣는다).
      창이 안 열리거나 · 받침 페이지가 안 뜨거나 · 그 창 영상이 오류면 앱 재생기를 되살리고 YT ↗ 로 바꾼다.
-     미지원(아이폰 · 사파리 · 맥 앱 창) 또는 막힌 영상 = 「YT ↗」 YouTube에서 같은 시점부터, 앱 쪽은 멈춤(소리 겹침 없음).
+     미지원(아이폰 · 사파리 · 맥 앱 창) 또는 막힌 영상 = 앱의 「YouTube에서 열기」 링크(follow 로 같은 시점) — 누르면 앱 쪽은 멈춤(소리 겹침 없음).
    - 유튜브 스크립트를 앱 문서에 불러오지 않는다. iframe 과 postMessage 만 — 받을 때는 출처와 보낸 창을 함께 확인한다.
-     시점 알림이 아직 없으면 처음 장면 시점으로 연다. 권한 · 유튜브 제한을 돌아가지 않는다. */
+     시점 알림이 아직 없으면 처음 장면 시점으로 연다. 권한 · 유튜브 제한을 돌아가지 않는다. 시청 시점은 어디에도 저장하지 않는다. */
 var VideoFloat = (() => {
   const HOSTS = ["https://www.youtube.com", "https://www.youtube-nocookie.com"];
   const BLOCKED = [2, 5, 100, 101, 150, 153];   // 앱 안에서 못 트는 영상(퍼가기 막힘 · 없음 등) — YouTube에서 보기로
   const ALLOW = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-  let main = null, pop = null, pending = null, refused = false, hostRel = "video-host.html";
+  const SKIP = 10, MOVE = 6;   // ±초 · 이만큼(px) 움직여야 끌기(그 아래는 누름)
+  let main = null, pop = null, pending = null, refused = false, hostRel = "video-host.html", ui = null;
   const seen = new WeakSet();
   const supported = () => !refused && !!globalThis.documentPictureInPicture?.requestWindow;
   const playing = s => s.state === 1 || s.state === 3;
@@ -3429,11 +3498,14 @@ var VideoFloat = (() => {
   }
   /* iframe 하나와 말 주고받기 — 보낼 때는 그 출처로만, 받을 때는 그 출처 + 그 iframe 창에서 온 것만 */
   function channel(frame, url, win, update) {
-    const s = { frame, url, id: url.pathname.slice(7), time: Number(url.searchParams.get("start")) || 0, state: -1, dur: 0, heard: false, links: new Set() };
+    const s = { kind: "yt", frame, url, id: url.pathname.slice(7), time: Number(url.searchParams.get("start")) || 0, state: -1, dur: 0, heard: false, links: new Set() };
     function send(data) {
       try { frame.contentWindow?.postMessage(JSON.stringify({ ...data, id: 1, channel: "widget" }), url.origin); } catch { /* 닫히는 중 */ }
     }
     s.command = (func, ...args) => send({ event: "command", func, args });
+    s.play = () => s.command("playVideo");
+    s.pause = () => s.command("pauseVideo");
+    s.seek = t => s.command("seekTo", t, true);
     let timer = 0, tries = 0;
     function knock() {   // 재생기가 늦게 준비돼도 듣기 시작하도록 0.25초마다(최대 10초) — 답이 오면 멈춤
       clearInterval(timer); tries = 0;
@@ -3475,19 +3547,31 @@ var VideoFloat = (() => {
     };
     return s;
   }
+  /* 받아 둔 파일(video) — 같은 모양의 상태로. 재생 · 시점은 video 그대로(자체 조절 막대는 크게 보기에서) */
+  function fileChannel(v) {
+    const s = { kind: "file", frame: v, time: 0, state: -1, dur: 0, heard: false, links: new Set() };
+    const EV = ["loadedmetadata", "durationchange", "play", "playing", "pause", "ended", "timeupdate", "seeked", "error", "emptied"];
+    function sync() {
+      if (v.error) s.error = s.err = -1;
+      s.heard = s.ready = !v.error && v.readyState >= 1;
+      const d = Number(v.duration);
+      s.dur = Number.isFinite(d) && d > 0 ? d : 0;
+      s.time = Math.max(0, Number(v.currentTime) || 0);
+      s.state = v.ended ? 0 : v.paused ? 2 : 1;
+      refresh(s);
+    }
+    for (const e of EV) v.addEventListener(e, sync);
+    s.play = () => { try { v.play()?.catch?.(() => {}); } catch { /* 기기가 막음 — 단추 이름이 알려 줌 */ } };
+    s.pause = () => { try { v.pause(); } catch { /* 이미 멈춤 */ } };
+    s.seek = t => { try { v.currentTime = t; } catch { /* 아직 못 감 */ } };
+    s.command = f => f === "pauseVideo" ? s.pause() : f === "playVideo" ? s.play() : undefined;
+    s.stop = () => { for (const e of EV) v.removeEventListener(e, sync); };
+    s.sync = sync;
+    return s;
+  }
   function refresh(s) {
     if (main !== s) return;
     if (pop && playing(s)) s.command("pauseVideo");   // 다른 창에서 도는 동안 앱 쪽 소리 겹침 없게
-    const b = s.toggle;
-    if (b) {
-      b.hidden = !s.heard || !!s.error || !!pop;
-      const on = playing(s);
-      if (s.on !== on) {
-        s.on = on;
-        b.textContent = on ? "Ⅱ" : "▶";
-        label(b, on ? "영상 일시정지" : "영상 재생");
-      }
-    }
     const o = s.out;
     if (o?.isConnected && o.tagName === "BUTTON") {
       if (s.error) o.replaceWith(outButton(s));   // 막힌 영상 — 다른 창도 못 트니 YouTube에서 보기로
@@ -3496,7 +3580,7 @@ var VideoFloat = (() => {
         label(o, pop ? "화면 속 화면 닫고 여기서 이어 보기" : "화면 속 화면 — 다른 앱 위에 같은 시점부터 띄우기");
       }
     }
-    if (s.ready) {
+    if (s.ready && s.kind === "yt") {
       const href = watchUrl(s);
       for (const a of s.links) {   // 한 번 화면에 붙었다가 빠진 링크는 버림(아직 안 붙은 새 링크는 미리 맞춰 둠)
         if (a.isConnected) seen.add(a);
@@ -3516,15 +3600,23 @@ var VideoFloat = (() => {
       }
       s.bar.style.transform = "scaleX(" + Math.min(1, Math.max(0, s.time / s.dur)).toFixed(4) + ")";
     }
+    paint();
   }
   function clear() {
     if (pop) finish(false);
     main?.stop();
     main = pending = null;
+    if (ui) { ui.tuck = ""; ui.last = null; ui.hint = ""; ui.hide(); }   // 이전 영상을 옆으로 숨겼어도 새 영상은 보이게
+    paint();
   }
-  /* 새 iframe 을 넣기 전에 부른다 — 신뢰하는 YouTube embed 주소만 연결(그 밖은 그대로 두고 연결 안 함) */
+  /* 새 영상 칸을 넣기 전에 부른다 — YouTube 는 신뢰하는 embed 주소만 연결(그 밖은 그대로 두고 연결 안 함), video 는 파일로 */
   function connect(frame) {
     clear();
+    if (frame?.tagName === "VIDEO") {
+      main = fileChannel(frame);
+      main.sync();
+      return;
+    }
     let url;
     try { url = new URL(frame.src); } catch { return; }
     if (!HOSTS.includes(url.origin) || !/^\/embed\/[\w-]{11}$/.test(url.pathname)) return;
@@ -3532,6 +3624,7 @@ var VideoFloat = (() => {
     if (/^https?:/.test(globalThis.location?.origin || "")) url.searchParams.set("origin", location.origin);
     frame.src = url.href;
     main = channel(frame, url, globalThis, refresh);
+    paint();
   }
   function finish(restore) {
     const p = pop;
@@ -3551,6 +3644,7 @@ var VideoFloat = (() => {
       s.command((v?.ready && !v.err ? playing(v) : p.was) ? "playVideo" : "pauseVideo");   // 그 창 시점을 모르면 열기 전 상태대로
       refresh(s);
     }
+    paint();
   }
   /* 다른 창으로는 안 됨 — 다시 묻지 않고 YT ↗(같은 시점 YouTube)로 */
   function toLink(s, why) {
@@ -3639,39 +3733,24 @@ var VideoFloat = (() => {
     s.out = b;
     return b;
   }
-  /* 작은 창(mini)이면 [▶/Ⅱ, 앱 밖 단추], 그 밖은 지원할 때만 [▣] — 미지원 크게 보기에는 원래 「YouTube에서 열기」 링크가 있다(follow 로 시점을 따라감) */
-  function controls(mini) {
+  /* 크게 보기 · 원래 화면의 도구 줄용 — YouTube 이고 지원할 때만 [▣]. 미지원 · 막힌 영상은 앱의 원래 「YouTube에서 열기」 링크(follow)가 맡는다 */
+  function controls() {
     const s = main;
-    if (!s) return [];
-    s.toggle = null;
-    const out = [];
-    if (mini) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "vf-toggle";
-      b.hidden = true;
-      b.addEventListener("click", () => {
-        const want = !playing(s);
-        s.command(want ? "playVideo" : "pauseVideo");
-        if (want) setTimeout(() => { if (main === s && s.toggle === b && !playing(s)) label(b, "재생이 안 되면 영상 화면을 한 번 직접 눌러 주세요"); }, 1500);
-      });
-      s.toggle = b; s.on = null;
-      out.push(b);
-    }
-    if (mini || (supported() && !s.error)) out.push(outButton(s));
+    if (!s || s.kind !== "yt" || !supported() || s.error) return [];
+    const b = outButton(s);
     refresh(s);
-    return out;
+    return [b];
   }
   /* 재생기 도구 줄에 넣기 — before(그 앞에) 줄의 옛 단추는 지우고 새로 */
-  function tools(before, mini) {
+  function tools(before) {
     const bar = before?.parentElement;
     if (!bar) return;
-    for (const old of bar.querySelectorAll(".vf-out,.vf-toggle")) old.remove();
-    for (const b of controls(mini)) before.before(b);
+    for (const old of bar.querySelectorAll(".vf-out")) old.remove();
+    for (const b of controls()) before.before(b);
   }
   /* 원래 있던 「YouTube에서 열기」 링크도 지금 시점을 따라가게 */
   function follow(a) {
-    if (!a || !main) return;
+    if (!a || !main || main.kind !== "yt") return;
     const s = main;
     if (!s.links.has(a)) a.addEventListener("click", () => {
       if (s !== main) return;
@@ -3681,9 +3760,256 @@ var VideoFloat = (() => {
     s.links.add(a);
     refresh(s);
   }
+
+  /* ── 작은 창 — 유튜브 · 아이폰 화면 속 화면처럼 영상만. 영상을 누르면 잠깐 원형 단추, 두 번 누르면 창 크기, 옆으로 밀면 숨기 ── */
+  const SVG = (d, fill) => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="' + (fill ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
+  const TEN = '<text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">10</text>';
+  const ICON = {
+    rw: SVG('<path d="M12 5.5A7.5 7.5 0 1 0 15.75 6.5"/><path d="M14.5 3 12 5.5 14.5 8"/>' + TEN),
+    ff: SVG('<path d="M12 5.5A7.5 7.5 0 1 1 8.25 6.5"/><path d="M9.5 3 12 5.5 9.5 8"/>' + TEN),
+    play: SVG('<path d="M8 5v14l11-7z"/>', true),
+    pause: SVG('<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>', true),
+    x: SVG('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+    home: SVG('<rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12.5" y="12" width="6" height="4.5" rx="1" fill="currentColor" stroke="none"/><path d="M6.5 8.5l3.5 3M6.5 8.5h3M6.5 8.5v3"/>'),
+    l: SVG('<path d="M14.5 6l-6 6 6 6"/>'),
+    r: SVG('<path d="M9.5 6l6 6-6 6"/>'),
+  };
+  const SHOW = 3000, DBL = 320, TAB = 26;   // 단추가 떠 있는 시간 · 두 번 누름 간격 · 숨었을 때 화면에 남는 탭 너비(px)
+  /* 지금 누를 수 없는 이유 — "" 면 된다. seek = 시점이 필요한 ±10초 */
+  function why(s, seek) {
+    if (!s) return "재생할 영상이 없어요";
+    if (s.error) return s.kind === "file" ? "이 파일을 열지 못했어요 — 오른쪽 위 「원래 화면」에서 다른 방법을 골라 주세요" : "앱 안에서 못 트는 영상이에요 — 오른쪽 위 「원래 화면」에서 YouTube로 열어 주세요";
+    if (pop) return "다른 창(화면 속 화면)에서 재생 중이에요 — 영상 칸의 「여기서 이어 보기」로 돌아와요";
+    if (!s.heard || (seek && !s.ready)) return "영상이 준비되면 쓸 수 있어요";
+    return "";
+  }
+  function set(b, off, name) {
+    const v = String(!!off);
+    if (b.getAttribute("aria-disabled") !== v) b.setAttribute("aria-disabled", v);
+    const t = off ? name + " — " + off : name;
+    if (b.title !== t) label(b, t);
+  }
+  /* 창 모양(크게 · 숨김)을 클래스에 맞춤 — 앱이 다시 그려 클래스를 지워도 되살린다. 작은 창이 아니게 되면 숨김은 풀림 */
+  function shape(u) {
+    if (u.tuck && !u.o.on()) u.tuck = "";
+    const C = u.win.classList;
+    if (!C) return;
+    if (C.contains("vf-big") !== (!!u.big && !u.tuck)) C.toggle("vf-big", !!u.big && !u.tuck);
+    if (C.contains("vf-tucked") !== !!u.tuck) C.toggle("vf-tucked", !!u.tuck);
+    if (u.tuck && u.win.dataset.vfTuck !== u.tuck) u.win.dataset.vfTuck = u.tuck;
+    u.tab.hidden = !u.tuck;
+    if (u.tuck && u.tab.dataset.side !== u.tuck) { u.tab.dataset.side = u.tuck; u.tab.innerHTML = u.tuck === "l" ? ICON.r : ICON.l; }
+  }
+  function paint() {
+    const u = ui;
+    if (!u) return;
+    shape(u);
+    const s = main, w = why(s), ws = why(s, true), on = !w && playing(s);
+    if (u.on !== on) { u.on = on; u.pp.innerHTML = on ? ICON.pause : ICON.play; if (on) u.hint = ""; }
+    set(u.pp, w, on ? "일시정지" : u.hint || "재생");
+    set(u.rw, ws || (s.time < 0.5 ? "처음이에요" : ""), SKIP + "초 뒤로");
+    set(u.ff, ws || (s.dur > 0 && s.time >= s.dur - 1 ? "끝이에요" : ""), SKIP + "초 앞으로");
+  }
+  function toggle() {
+    const s = main;
+    if (!s || why(s)) return;
+    const want = !playing(s);
+    if (want) s.play(); else s.pause();
+    if (want) setTimeout(() => { if (main === s && ui && !playing(s)) { ui.hint = "재생 — 안 되면 오른쪽 위 「원래 화면」에서 영상을 한 번 직접 눌러 주세요"; paint(); } }, 1500);
+  }
+  function seekBy(d) {
+    const s = main;
+    if (!s || why(s, true)) return;
+    const end = s.dur > 0 ? Math.max(0, s.dur - 1) : Infinity;
+    const t = Math.max(0, Math.min(end, s.time + d));
+    if (d > 0 ? t <= s.time : t >= s.time) return;   // 처음 · 끝 — 거꾸로 가지 않음
+    s.time = t;
+    s.seek(t);
+    refresh(s);
+  }
+  const VW = () => document.documentElement?.clientWidth || globalThis.innerWidth;
+  /* 화면 안(가장자리 4px) — 창이 화면보다 크면 왼쪽 위에 붙인다. 옆으로 숨어 있으면 그 가장자리에 탭만 남긴 자리 */
+  function clamp(win, x, y) {
+    const m = 4, vw = VW(), vh = globalThis.innerHeight, w = win.offsetWidth, h = win.offsetHeight, u = win.vfMini;
+    const Y = Math.round(Math.max(m, Math.min(vh - h - m, y)));
+    if (u?.tuck && u.o.on()) return { x: u.tuck === "l" ? TAB - w : vw - TAB, y: Y };
+    return { x: Math.round(Math.max(m, Math.min(vw - w - m, x))), y: Y };
+  }
+  function put(win, p) {
+    const S = win.style;
+    S.left = p.x + "px"; S.top = p.y + "px"; S.right = "auto"; S.bottom = "auto";
+  }
+  /* 작은 창 꾸미기 — 재생기 상자(win)마다 한 번. o = { on(): 지금 작은 창인가, back(): 원래 재생 화면으로(그곳에 다른 메뉴),
+     close(): 영상 닫기, moved(x, y, end): 놓은 자리(앱이 기억 · end 일 때 저장) }.
+     끌기 판 · 단추 층 · 숨김 탭은 win 끝에 붙고, 앱의 작은 창 CSS(video-float.css)가 작은 창일 때만 보인다 */
+  function mini(win, o) {
+    if (win.vfMini) { win.vfMini.o = o; ui = win.vfMini; paint(); return ui.bar; }
+    const u = { o, win, on: null, hint: "", big: false, tuck: "", last: null };
+    win.vfMini = u;
+    const layer = document.createElement("div");
+    layer.className = "vf-drag";
+    layer.setAttribute("aria-hidden", "true");
+    const bar = document.createElement("div");
+    bar.className = "vf-mini";
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "작은 창 — 영상을 누르면 단추, 두 번 누르면 창 크기, 끌어서 옮기고 옆으로 밀면 숨겨요(화살표 키로도 옮김)");
+    const mk = (cls, icon, fn, into) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "vf-mb " + cls;
+      if (icon) b.innerHTML = icon;
+      b.addEventListener("click", () => { if (b.getAttribute("aria-disabled") === "true") return; fn(); if (ui === u && !u.tuck && into && u.o.on()) show(); });   // 가운데 단추는 누르면 다시 3초
+      (into || bar).append(b);
+      return b;
+    };
+    u.x = mk("vf-x", ICON.x, () => { calm(); u.o.close?.(); });
+    u.home = mk("vf-home", ICON.home, () => { calm(); u.o.back?.(); });
+    label(u.x, "영상 닫기");
+    label(u.home, "원래 재생 화면으로 — 영상은 이어서(다른 메뉴는 거기에)");
+    const mid = document.createElement("div");
+    mid.className = "vf-mid";
+    bar.append(mid);
+    u.rw = mk("vf-rw", ICON.rw, () => seekBy(-SKIP), mid);
+    u.pp = mk("vf-pp", "", toggle, mid);
+    u.ff = mk("vf-ff", ICON.ff, () => seekBy(SKIP), mid);
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "vf-tab";
+    tab.hidden = true;
+    label(tab, "숨긴 작은 창 다시 보기 — 소리는 계속 나와요");
+    tab.addEventListener("click", () => untuck(true));
+    u.tab = tab;
+    u.bar = bar;
+    win.append(layer, bar, tab);
+    const C = win.classList;
+    /* 단추 보이기 — 바로 보이되 누름은 DBL 뒤부터(두 번 누름의 두 번째가 막 뜬 단추를 누르지 않게) · SHOW 뒤 저절로 사라짐 */
+    function show() {
+      clearTimeout(u.ht); clearTimeout(u.pend);
+      if (!C?.contains("vf-show")) { C?.add("vf-show"); clearTimeout(u.lt); u.lt = setTimeout(() => C?.add("vf-live"), DBL); }
+      u.ht = setTimeout(hide, SHOW);
+    }
+    function hide() {
+      clearTimeout(u.ht); clearTimeout(u.pend); clearTimeout(u.lt);
+      if (document.activeElement?.matches?.(":focus-visible") && win.contains?.(document.activeElement)) { u.ht = setTimeout(hide, SHOW); return; }   // 키보드로 단추를 고르는 중엔 그대로
+      C?.remove("vf-show", "vf-live");
+    }
+    function calm() { u.tuck = ""; u.last = null; hide(); }
+    u.show = show; u.hide = hide;
+    function glide() {   // 숨기 · 다시 나오기 · 크기 바꾸기는 부드럽게(움직임 줄이기 설정이면 CSS 가 끔)
+      C?.add("vf-glide");
+      clearTimeout(u.gt); u.gt = setTimeout(() => C?.remove("vf-glide"), 260);
+    }
+    /* 두 번 누름 — 창 자체가 커졌다(폰은 화면 폭 - 20) 작아졌다. 가운데를 그대로 두고 화면 안으로 */
+    function grow() {
+      const r = win.getBoundingClientRect();
+      // 전환 도중 offsetWidth는 아직 이전 폭이다. 목표 크기를 먼저 재고 현재 크기에서 출발한다.
+      C?.remove("vf-glide");
+      u.big = !u.big;
+      shape(u);
+      const p = clamp(win, r.left + r.width / 2 - win.offsetWidth / 2, r.top + r.height / 2 - win.offsetHeight / 2);
+      C?.toggle("vf-big", !u.big);
+      void win.offsetWidth;
+      glide(); shape(u);
+      put(win, p);
+      u.o.moved?.(p.x, p.y, true);
+    }
+    /* 옆으로 숨기 — 창은 그 가장자리 밖으로(탭 너비만 남김) 나가고 영상 · 소리는 그대로 */
+    function tuck(side, y) {
+      u.tuck = side; u.big = false; u.last = null; hide();   // 숨으면 작은 크기로(다시 나와도 작게)
+      shape(u); glide();
+      put(win, clamp(win, 0, y));
+      const w = win.offsetWidth, back = { x: side === "l" ? 4 : VW() - w - 4, y: parseFloat(win.style.top) || 0 };
+      u.o.moved?.(back.x, back.y, true);   // 앱이 기억하는 자리는 다시 나올 가장자리(숨김은 이 화면 동안만)
+    }
+    function untuck(focus) {
+      if (!u.tuck) return;
+      const side = u.tuck, y = parseFloat(win.style.top) || 0;
+      u.tuck = "";
+      shape(u); glide();
+      const p = clamp(win, side === "l" ? 0 : Infinity, y);
+      put(win, p);
+      u.o.moved?.(p.x, p.y, true);
+      if (focus) u.home.focus?.({ preventScroll: true });
+    }
+    let g = null, quiet = 0;
+    const off = () => {
+      globalThis.removeEventListener("pointermove", mv, true);
+      globalThis.removeEventListener("pointerup", up, true);
+      globalThis.removeEventListener("pointercancel", up, true);
+    };
+    function mv(ev) {
+      if (!g || ev.pointerId !== g.id) return;
+      if (!g.moved) {
+        if (Math.abs(ev.clientX - g.x0) + Math.abs(ev.clientY - g.y0) < MOVE) return;
+        g.moved = true; u.last = null;
+        C?.add("vf-dragging");
+        try { win.setPointerCapture(ev.pointerId); } catch { /* 옛 브라우저 — 창 밖 움직임도 window 로 받는다 */ }
+      }
+      ev.preventDefault?.();
+      const w = win.offsetWidth, vw = VW(), q = clamp(win, 0, ev.clientY - g.dy);   // 위아래는 화면 안, 좌우는 탭 너비만 남기고 밖까지(옆으로 숨기)
+      const x = Math.round(Math.max(TAB - w, Math.min(vw - TAB, ev.clientX - g.dx)));
+      if (u.tuck) { u.tuck = ""; shape(u); }
+      put(win, { x, y: q.y });
+      if (x >= 4 && x <= vw - w - 4) u.o.moved?.(x, q.y, false);
+    }
+    function up(ev) {
+      if (!g || ev.pointerId !== g.id) return;
+      const was = g;
+      g = null; off();
+      C?.remove("vf-dragging");
+      try { win.releasePointerCapture?.(ev.pointerId); } catch { /* 이미 놓음 */ }
+      if (ev.type === "pointercancel" && !was.moved) return;
+      if (was.moved) {
+        quiet = Date.now() + 400;   // 끈 뒤 따라오는 누름은 단추 · 영상 누름이 아님
+        const r = win.getBoundingClientRect(), vw = VW(), cut = r.width * 0.3;
+        if (r.left < -cut) tuck("l", r.top);
+        else if (r.left + r.width > vw + cut) tuck("r", r.top);
+        else { const p = clamp(win, r.left, r.top); if (p.x !== Math.round(r.left)) glide(); put(win, p); u.o.moved?.(p.x, p.y, true); }
+        return;
+      }
+      if (u.tuck || was.t?.closest?.(".vf-mb, .vf-back, .vf-tab")) return;   // 단추 누름은 그 단추가(click) 맡는다
+      const now = ev.timeStamp || Date.now(), L = u.last;
+      if (L && now - L.t < DBL && Math.abs(ev.clientX - L.x) + Math.abs(ev.clientY - L.y) < 40) { u.last = null; grow(); show(); return; }
+      u.last = { t: now, x: ev.clientX, y: ev.clientY };
+      if (!C?.contains("vf-live")) show();
+      else { clearTimeout(u.pend); u.pend = setTimeout(hide, DBL); }   // 떠 있을 때 빈 곳 한 번 = 감춤(두 번이면 크기)
+    }
+    win.addEventListener("pointerdown", ev => {
+      if (g || !u.o.on() || ev.button > 0 || ev.target?.closest?.(".vf-back")) return;
+      const r = win.getBoundingClientRect();
+      g = { id: ev.pointerId, t: ev.target, x0: ev.clientX, y0: ev.clientY, dx: ev.clientX - r.left, dy: ev.clientY - r.top, moved: false };
+      globalThis.addEventListener("pointermove", mv, true);
+      globalThis.addEventListener("pointerup", up, true);
+      globalThis.addEventListener("pointercancel", up, true);
+    });
+    win.addEventListener("click", ev => {
+      if (Date.now() >= quiet) return;
+      quiet = 0;
+      ev.preventDefault?.(); ev.stopPropagation?.(); ev.stopImmediatePropagation?.();
+    }, true);
+    win.addEventListener("focusin", ev => { if (u.o.on() && !u.tuck && ev.target?.closest?.(".vf-mini") && ev.target.matches?.(":focus-visible")) show(); });
+    win.addEventListener("keydown", ev => {
+      const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || !u.o.on() || !ev.target?.closest?.(".vf-mini")) return;
+      show();
+      if (ev.key === "+" || ev.key === "=" || ev.key === "-") {
+        ev.preventDefault?.();
+        if (!ev.repeat && (ev.key !== "-") !== u.big) grow();
+        return;
+      }
+      if (!D) return;
+      ev.preventDefault?.();
+      const r = win.getBoundingClientRect(), n = ev.shiftKey ? 64 : 16, p = clamp(win, r.left + D[0] * n, r.top + D[1] * n);
+      put(win, p);
+      u.o.moved?.(p.x, p.y, true);
+    });
+    ui = u;
+    paint();
+    return bar;
+  }
   /* video-host.html 이 이 문서에서 어디에 있나 — 기본은 같은 폴더(콘텐츠 기획 · 편집 믹서), Brainy 홈 · 운동 자세는 "../video-host.html" */
   function host(rel) { hostRel = rel; }
-  return { connect, tools, controls, follow, clear, supported, host };
+  return { connect, tools, controls, follow, clear, supported, host, mini, clamp };
 })();
 
 VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ · pose/) — 받침은 저장소 맨 위 */
@@ -6510,13 +6836,16 @@ function ppRow(where, e, f){
 
 /* ── 재생기 하나(#psplay) · 네 모양 (2026-12-24 동욱 「섬네일 바로 보기 - 중간 크기 - 전면화면으로 유튜브처럼 … 다른 거 진행하더라도 그 영상은 안 꺼지게」 · 앱 기본값 §2 영상 보기)
    inline = 사진 자리(사진 칸 위에 겹쳐 따라감) · big = 중간(화면 가운데 창 · 뒤는 inert · 뒤로 기록 한 칸) · full = 전체 화면(앱 화면 꽉 · 되면 기기 전체 화면) ·
-   mini = 작은 고정창(다른 화면 · 칸 바꾸기 · 다시 그리기에도 계속 — 끌어 옮기기 · 화살표 키 · 하단 탭 · 아래 고정 단추 · 카메라 화면은 비켜 선다).
+   mini = 작은 고정창(다른 화면 · 칸 바꾸기 · 다시 그리기에도 계속 — 메뉴 줄 없이 영상만 — 누르면 ✕ · 원래 화면 · 10초 뒤로 · 재생/멈춤 · 10초 앞으로, 두 번 누르면 크기, 옆으로 밀면 숨김, 공통 video-float.js mini() ·
+          어디를 잡아도 끌기 · 화살표 키 · 처음엔 하단 탭 · 아래 고정 단추 · 카메라 화면을 비켜 서고, 옮긴 뒤엔 그 자리(이 기기 ps.ppmini) 그대로).
    모양만 바꾼다(CSS) — iframe 은 처음 한 번 만들고 옮기지 않아 재생 시각이 그대로다. 닫기(✕)만 멈춘다(그리고 앱을 떠날 때 pagehide).
    앱 밖에서는 video-float.js의 화면 속 화면 또는 YouTube 이어 보기를 쓴다 — 권한 · 유튜브 제한을 돌아가지 않는다 ── */
 const PSPLAY = (() => {
   let st = null, bg = null, cur = null, opener = null, pushed = false, skipPop = false, raf = 0, slot = null, clipA = [], lostAt = 0, outAt = 0, inerted = [], tick = 0, fsOn = false;
-  let miniAt = null, corner = 0, drag = null;   // 작은 창 자리 — 끌어 놓은 곳(화면 좌표) · 없으면 네 귀퉁이 중 가리는 것이 가장 적은 곳(corner = 사용자가 고른 귀퉁이부터)
-  try { const v = JSON.parse(localStorage.getItem("ps.ppmini") || "null"); if (v && typeof v.c === "number") corner = v.c % 4; } catch (e) {}
+  let miniAt = null, corner = 0;   // 작은 창 자리 — 끌어 놓은 곳(화면 좌표 · 이 기기엔 화면 비율로) · 없으면 네 귀퉁이 중 가리는 것이 가장 적은 곳(corner = 예전에 고른 귀퉁이부터)
+  try { const v = JSON.parse(localStorage.getItem("ps.ppmini") || "null");
+    if (v && typeof v.c === "number") corner = v.c % 4;
+    if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) miniAt = { x: v.x * innerWidth, y: v.y * innerHeight }; } catch (e) {}
   const $q = s => st.querySelector(s);
   const MODAL = m => m === "big" || m === "full";
   function el(){
@@ -6526,8 +6855,7 @@ const PSPLAY = (() => {
       <div class="pp-head"><div class="pp-t"><h2 id="psplay-h"></h2><p class="pp-sub small"></p></div><div class="pp-tools">
         <button type="button" class="btn sm pp-full" data-ppto="full">⛶ 전체 화면</button><button type="button" class="btn sm pp-tomini" data-ppto="mini" aria-label="작은 창으로 — 다른 화면을 보면서 계속">⧉ 작은 창</button>
         <button type="button" class="btn sm pp-sz" data-ppto="inline" aria-label="사진 자리로 줄이기 — 영상은 이어서">↩ 사진 자리</button><button type="button" class="btn sm pp-x" data-ppclose aria-label="영상 닫기">✕ 닫기</button></div></div>
-      <div class="pp-mini" role="group" aria-label="영상 조절"><button type="button" class="pp-mb pp-grip" data-ppgrip aria-label="작은 창 옮기기 — 끌거나 화살표 키 · 누르면 다른 귀퉁이로"><span aria-hidden="true">⠿</span></button><span class="pp-mt"></span>
-        <button type="button" class="pp-mb pp-home" data-ppto="inline" aria-label="사진 자리로 — 영상은 이어서"><span aria-hidden="true">↩</span></button><button type="button" class="pp-mb pp-up" data-ppto="big"><span aria-hidden="true">⤢</span></button><button type="button" class="pp-mb pp-acb" data-ppacct aria-label="YouTube 내 계정 — 내 계정으로 재생 · 로그인 · 로그아웃 방법 (크게 열어 재생기 아래에서)"><span aria-hidden="true">👤</span></button><button type="button" class="pp-mb pp-mx" data-ppclose aria-label="영상 닫기"><span aria-hidden="true">✕</span></button></div>
+      <div class="pp-mini" role="group" aria-label="영상 조절"><button type="button" class="pp-mb pp-up" data-ppto="big"><span aria-hidden="true">⤢</span></button><button type="button" class="pp-mb pp-acb" data-ppacct aria-label="YouTube 내 계정 — 내 계정으로 재생 · 로그인 · 로그아웃 방법 (크게 열어 재생기 아래에서)"><span aria-hidden="true">👤</span></button><button type="button" class="pp-mb pp-mx" data-ppclose aria-label="영상 닫기"><span aria-hidden="true">✕</span></button></div>
       <div class="pp-frame"></div><div class="pp-marks" role="group" aria-label="장면으로 건너뛰기"></div><div class="pp-foot small"></div>
       <span class="pp-trap" tabindex="0" data-pptrap="1"></span>`;
     bg = document.createElement("div"); bg.id = "psplay-bg"; bg.className = "pp-bg"; bg.hidden = true;
@@ -6541,7 +6869,6 @@ const PSPLAY = (() => {
         const b = $q("[data-ppyt]"); if (b) b.focus(); return; }   // 지금 영상은 그대로(다시 받으면 그 시점부터라) — 켤 때는 다음 재생부터
       if (ev.target.closest("[data-ppre]")) { paint(true); const b = $q("[data-ppyt]"); if (b) b.focus(); toast(ytLogin() ? "내 계정 재생으로 다시 틀어요 — 로그인이 붙는지는 YouTube가 정해요" : "다시 틀어요"); return; }
       if (ev.target.closest("[data-ppacct]")) { go("big", { focus: true }); const a = $q(".pp-acct"); if (a) { try { a.scrollIntoView({ block: "nearest" }); } catch (e) {} const b = $q("[data-ppyt]"); if (b) b.focus(); } return; }
-      if (ev.target.closest("[data-ppgrip]")) { if (!ev.detail) { miniAt = null; corner = (corner + 1) % 4; placeMini(true); } return; }   // 키보드로 누르면 다음 귀퉁이(끌기는 pointer 쪽)
       const to = ev.target.closest("[data-ppto]");
       if (to) { const m = to.dataset.ppto; go(m === "full" && cur && cur.mode === "full" ? "big" : m, { focus: true }); return; }
       const m = ev.target.closest("[data-ppat]");
@@ -6553,27 +6880,15 @@ const PSPLAY = (() => {
     st.addEventListener("focusin", ev => { const t = ev.target.dataset && ev.target.dataset.pptrap; if (t) trap(+t); });
     st.addEventListener("keydown", ev => {
       if (!cur) return;
-      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); if (cur.mode === "full") go("big", { focus: true }); else if (cur.mode === "big") back(); else close(); return; }
-      const g = ev.target.closest && ev.target.closest("[data-ppgrip]"), D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
-      if (g && D && cur.mode === "mini") { ev.preventDefault(); const r = st.getBoundingClientRect(), n = ev.shiftKey ? 64 : 16; miniAt = { x: r.left + D[0] * n, y: r.top + D[1] * n }; placeMini(true); }
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); if (cur.mode === "full") go("big", { focus: true }); else if (cur.mode === "big") back(); else close(); }
     });
-    /* 작은 창 끌어 옮기기 — 손잡이(⠿)나 제목 줄을 끌면. 4px 안 움직이고 놓으면(누르기) 다음 귀퉁이로 */
-    st.addEventListener("pointerdown", ev => {
-      if (!cur || cur.mode !== "mini" || ev.button) return;
-      const h = ev.target.closest(".pp-grip,.pp-mt"); if (!h) return;
-      const r = st.getBoundingClientRect(); drag = { id: ev.pointerId, dx: ev.clientX - r.left, dy: ev.clientY - r.top, x0: ev.clientX, y0: ev.clientY, moved: false, grip: !!ev.target.closest(".pp-grip") };
-      try { st.setPointerCapture(ev.pointerId); } catch (e) {}
-      st.classList.add("drag"); ev.preventDefault();
+    /* 작은 창 = 영상만(공통 video-float.js) — 누르면 ✕ · 원래 화면 · ±10초 · 재생/멈춤, 두 번 누르면 크기, 어디를 잡아도 끌기 · 옆으로 숨기 · 놓은 자리는 이 기기에(화면 비율) */
+    VideoFloat.mini(st, {
+      on: () => !!cur && cur.mode === "mini",
+      back: () => { if (!cur) return; go("inline", { focus: true }); if (cur && cur.mode === "mini") go("big", { focus: true }); },   // 원래 재생 화면 = 사진 자리(칸이 없으면 크게 — 다른 메뉴는 거기)
+      close: () => close(),
+      moved: (x, y, end) => { miniAt = { x, y }; if (end) try { localStorage.setItem("ps.ppmini", JSON.stringify({ c: corner, x: x / innerWidth, y: y / innerHeight })); } catch (e) {} }
     });
-    st.addEventListener("pointermove", ev => {
-      if (!drag || ev.pointerId !== drag.id) return;
-      if (!drag.moved && Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) < 4) return;
-      drag.moved = true; miniAt = { x: ev.clientX - drag.dx, y: ev.clientY - drag.dy }; placeMini(true);
-    });
-    const endDrag = ev => { if (!drag || (ev && ev.pointerId !== drag.id)) return; const d = drag; drag = null; st.classList.remove("drag");
-      if (d.moved) { try { localStorage.setItem("ps.ppmini", JSON.stringify({ c: corner })); } catch (e) {} return; }
-      if (d.grip) { miniAt = null; corner = (corner + 1) % 4; try { localStorage.setItem("ps.ppmini", JSON.stringify({ c: corner })); } catch (e) {} placeMini(true); } };
-    st.addEventListener("pointerup", endDrag); st.addEventListener("pointercancel", endDrag);
     document.body.appendChild(bg); document.body.appendChild(st);
     return st;
   }
@@ -6592,8 +6907,7 @@ const PSPLAY = (() => {
     const d = el(), p = cur, s0 = ytStart(p);
     d.querySelector("#psplay-h").textContent = "▶ " + p.title;
     d.querySelector(".pp-sub").textContent = [p.sub, fromWord(p.t)].filter(Boolean).join(" · ");
-    d.querySelector(".pp-mt").textContent = p.title;
-    const F = d.querySelector(".pp-frame"); F.classList.toggle("tall", !!p.short);
+    const F = d.querySelector(".pp-frame"); F.classList.toggle("tall", !!p.short); d.classList.toggle("tall", !!p.short);   // 작은 창도 세로 칸(video-float.css)
     const src = ytEmbed(p.id, s0);   // 그때의 이 기기 선택(계정 · 계정 없이)으로 — 바꾼 선택은 다시 틀 때부터
     if (frame || F.dataset.src !== src) {   // 새 iframe 으로 바꾼다 — 있던 iframe 의 src 만 바꾸면 브라우저 뒤로 기록이 늘어난다
       F.dataset.src = src; F.dataset.host = new URL(src).host;
@@ -6605,7 +6919,7 @@ const PSPLAY = (() => {
     d.querySelector(".pp-marks").innerHTML = (p.marks || []).map((m, i) => { const on = m.id === p.id && m.t === p.t;
       return `<button type="button" class="btn sm${on ? " on" : ""}" data-ppat="${i}" aria-pressed="${on}" aria-label="${esc(m.lab)} ${fromWord(m.t)}">${esc(m.lab)} <span class="num">${m.t != null ? ytClock(m.t) : "처음"}</span></button>`; }).join("");
     d.querySelector(".pp-foot").innerHTML = foot();
-    VideoFloat.tools(d.querySelector(".pp-up"), true);   // 작은 창 줄에만 보임(CSS) — ▶/Ⅱ · ▣ 또는 YT ↗
+    VideoFloat.tools(d.querySelector(".pp-x"));   // 중간 · 전체 크기 도구 줄 — 지원할 때 ▣(화면 속 화면). 미지원은 아래 「유튜브에서 이어 보기 ↗」
     VideoFloat.follow(d.querySelector(".pp-ln a"));   // 「유튜브에서 열기」도 지금 시점으로
     marks();
   }
@@ -6615,7 +6929,7 @@ const PSPLAY = (() => {
   function foot(){
     const p = cur;
     return `<p class="pp-ln">${navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 "}<a href="${esc(ytWatch(p.id, ytStart(p)))}" target="_blank" rel="noopener">유튜브에서 이어 보기 ↗</a>`
-      + `<br><span class="pp-out">작은 창에서 ${VideoFloat.supported() ? "▣ 를 누르면 다른 앱 위에 같은 시점부터 떠요." : "YT ↗ 로 YouTube에서 같은 시점부터 이어 보세요 — 재생 중 홈으로 나가면 기기 · 영상에 따라 YouTube가 작은 창을 줘요."}</span></p>`
+      + `<br><span class="pp-out">${VideoFloat.supported() ? "위 ▣ 를 누르면 다른 앱 위에 같은 시점부터 떠요." : "앱 밖에서는 이 「유튜브에서 이어 보기 ↗」로 같은 시점부터 이어 보세요 — 재생 중 홈으로 나가면 기기 · 영상에 따라 YouTube가 작은 창을 줘요."}</span></p>`
       + acct();
   }
   /* 👤 내 계정 칸 — 상태는 「이 기기 선택」과 「지금 영상이 어느 쪽으로 도는지」만 말한다(로그인됨 · 프리미엄 여부는 추측하지 않음) */
@@ -6641,7 +6955,7 @@ const PSPLAY = (() => {
     st.dataset.mode = m; ["in", "big", "full", "mini"].forEach(c => st.classList.toggle(c, (c === "in" ? "inline" : c) === m));
     if (modal) { st.setAttribute("role", "dialog"); st.setAttribute("aria-modal", "true"); st.setAttribute("aria-labelledby", "psplay-h"); st.removeAttribute("aria-label"); }
     else { st.setAttribute("role", "region"); st.removeAttribute("aria-modal"); st.removeAttribute("aria-labelledby"); st.setAttribute("aria-label", `${cur.title} — ${m === "mini" ? "작은 창에서" : "사진 자리에서"} 재생 중`); }
-    $q(".pp-sz").hidden = !home; $q(".pp-home").hidden = !(home && m === "mini");
+    $q(".pp-sz").hidden = !home;
     st.querySelectorAll(".pp-trap").forEach(x => { x.tabIndex = m === "mini" ? -1 : 0; });   // 작은 창은 Tab 이 그냥 지나가게(가두지 않음)
     const fb = $q(".pp-full"); fb.textContent = m === "full" ? "⤡ 중간 크기" : "⛶ 전체 화면"; fb.setAttribute("aria-label", m === "full" ? "중간 크기로 — 영상은 이어서" : "전체 화면으로 — 영상은 이어서");
     $q(".pp-up").setAttribute("aria-label", `${cur.title} 크게(중간 크기) — 영상은 이어서`);
@@ -6686,12 +7000,13 @@ const PSPLAY = (() => {
   /* 작은 창 자리 — 위는 머리말 아래, 아래는 하단 탭 위. 끌어 놓은 곳이 없으면 네 귀퉁이 중 아래 고정 단추(세트 완료 · 이 자세로 운동) · 카메라 칸 · 세트 체크를 가장 덜 가리는 곳 */
   const KEEP = "#tabbar,.bk-cta,.go-cta,.cam,#camctl,[data-wocheck],.wo-go,[data-gostep],.go-done";
   function placeMini(force){
-    const S = st.style, r = st.getBoundingClientRect(), w = r.width || 240, h = r.height || 175, m = 8;
+    if (st.classList.contains("vf-dragging") || st.classList.contains("vf-glide")) return;
+    const S = st.style, r = st.getBoundingClientRect(), w = r.width || 192, h = r.height || 152, m = 8;
     const hd = document.querySelector("header"), tb = document.getElementById("tabbar");
     const top = Math.max(m, hd ? Math.min(hd.getBoundingClientRect().bottom, innerHeight / 3) + m : m), bot = (tb && tb.getClientRects().length ? Math.min(innerHeight, tb.getBoundingClientRect().top) : innerHeight) - m;
     const clamp = (x, y) => ({ x: Math.max(m, Math.min(innerWidth - w - m, x)), y: Math.max(top, Math.min(bot - h, y)) });
     let p;
-    if (miniAt) p = clamp(miniAt.x, miniAt.y);
+    if (miniAt) p = VideoFloat.clamp(st, miniAt.x, miniAt.y);   // 사용자가 놓은 자리 — 화면 안이면 어디든 그대로(자석 · 귀퉁이 되돌리기 없음)
     else if (force || !(tick % 15)) {
       const K = [...document.querySelectorAll(KEEP)].filter(x => x.getClientRects().length && !st.contains(x)).map(x => x.getBoundingClientRect());
       const C = [0, 1, 2, 3].map(i => (corner + i) % 4).map(c => clamp(c % 2 ? m : innerWidth - w - m, c < 2 ? bot - h : top));   // 0 오른쪽 아래 · 1 왼쪽 아래 · 2 오른쪽 위 · 3 왼쪽 위
@@ -6704,7 +7019,7 @@ const PSPLAY = (() => {
     raf = 0; if (!cur || (cur.mode !== "inline" && cur.mode !== "mini")) return;
     tick++;
     if (cur.mode === "inline") placeIn();
-    else { placeMini(false); if (!(tick % 20)) { const h = homeOk(); if ($q(".pp-home").hidden === h) marks(); } }   // 돌아갈 사진 칸이 생기거나 없어지면 ↩ 단추
+    else placeMini(false);
     if (cur && (cur.mode === "inline" || cur.mode === "mini")) loop();
   }
   const loop = () => { if (!raf) raf = requestAnimationFrame(place); };
@@ -6736,7 +7051,7 @@ const PSPLAY = (() => {
     if (m !== "inline") dropRowSlots(m === "mini" ? "" : cur.key);
     st.hidden = false; marks();
     if (m === "inline" || m === "mini") { if (m === "mini") placeMini(true); place(); }
-    if (o.focus) { const t = m === "inline" ? $q(".pp-up") : m === "mini" ? $q(".pp-up") : [...st.querySelectorAll(".pp-tools .btn")].find(b => !b.hidden); if (t) t.focus({ preventScroll: true }); }
+    if (o.focus) { const t = m === "inline" ? $q(".pp-up") : m === "mini" ? $q(".vf-home") : [...st.querySelectorAll(".pp-tools .btn")].find(b => !b.hidden); if (t) t.focus({ preventScroll: true }); }
   }
   /* Esc · 바깥 · 뒤로(중간 · 전체) — 사진 자리 · 작은 창에서 키운 것이면 그 모양으로, 처음부터 크게 연 것이면 닫기 */
   const back = viaBack => { if (!cur) return; if (cur.ret) go(cur.ret, { viaBack, focus: true }); else close(viaBack ? "back" : undefined); };
@@ -6778,7 +7093,7 @@ const PSPLAY = (() => {
   /* 닫기 — ✕ 만(그리고 앱을 떠날 때). why: "back" = 뒤로로 이미 기록이 빠짐 · "leave" = 앱을 떠남 · 없음 = 사용자가 닫음(넣은 기록 한 칸 되돌림) */
   function close(why){
     if (!st || !cur) return;
-    cur = null; if (raf) { cancelAnimationFrame(raf); raf = 0; } drag = null; st.classList.remove("drag");
+    cur = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (fsOn) { fsOn = false; if (document.fullscreenElement === st && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
     VideoFloat.clear();
     const F = st.querySelector(".pp-frame"); F.replaceChildren(); delete F.dataset.src;   // iframe 을 지워야 소리까지 멈춘다

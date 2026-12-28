@@ -11,7 +11,8 @@
        그 밖(여러 곳 · 없음 · 직접 쓴 이름)은 카드에 후보 썸네일을 보여 고르게 한다 — 비슷한 이름을 저절로 잇지 않는다. 고른 연결은 이 기기에만(home.wpvpick) · 기록 · 설정 · 서버엔 쓰지 않는다.
      · 아래 칸(#wpv · #app 밖이라 홈이 다시 그려도 그대로) — 닫으면(✕ · 바깥 · Esc · 뒤로) 연 단추로 돌아온다. 홈 화면 · 쓰던 칸 · 세는 숫자 · 쉬는 시간은 건드리지 않는다.
      · 영상: 누르기 전엔 iframe 이 없다. 재생기는 body 에 하나(#wpvp) — 사진 자리(카드 · 아래 칸 사진 위에 겹쳐 따라감) · ⤢ 크게 · ⛶ 전체 · ⧉ 작은 창, 모양만 바꿔 처음으로 돌아가지 않는다.
-       작은 창은 세기 단추 · 쉬는 시간 · 아래 탭을 피해 구석에 놓고(가려지면 다른 구석), ⠿ 로 끌어 옮기거나 눌러 구석을 바꾼다(이 기기 home.wpvmini).
+       작은 창은 세기 단추 · 쉬는 시간 · 아래 탭을 피해 구석에 놓는다(가려지면 다른 구석). 작은 창은 메뉴 줄 없이 영상만(누르면 ✕ · 원래 화면 · 10초 뒤로 · 재생/멈춤 · 10초 앞으로 · 두 번 누르면 크기 · 옆으로 밀면 숨김) —
+       어디를 잡아도 끌려 옮긴 자리를 이 기기에 기억한다(home.wpvmini · 그 뒤엔 저절로 옮기지 않음). 공통 video-float.js mini().
        칸을 닫아도 영상은 작은 창으로 계속(앱 규칙 37) — 멈춤은 ✕ 만. 안 나오면 늘 보이는 「유튜브에서 열기 ↗」 · 「운동 자세 앱에서 자세히 ↗」. */
   function wpvBtn(name, o) {
     o = o || {}; name = String(name == null ? "" : name); if (!name.trim()) return "";
@@ -23,7 +24,7 @@
     var PK = "home.wpvpick", MK = "home.wpvmini", FRESH = 600000, SLOW = 5000;
     var D = null, Dat = 0, PREF = null, load = null, dload = null, err = "", loadAt = 0, cardT = 0, io = null, mo = null, moQ = 0;
     var st = null, bg = null, cur = null, opener = null, pushed = 0, skip = 0, inerted = [], slowT = 0;
-    var pl = null, P = null, raf = 0, plBack = 0, plH = "", fsOn = false, plInert = [], mcorner = 0, mpos = null, drag = null, dragged = 0;
+    var pl = null, P = null, raf = 0, plBack = 0, plH = "", fsOn = false, plInert = [], mpos = null;
     /* 작은 창이 가리지 않을 곳 — 세는 숫자 · −1/＋1 · 목표 세트 · 세트 완료 · 쉬는 시간 · 다음 세트 · 오른쪽 위 단추들(묶음 #hm-top 자체는 폭이 넓어 안 씀) */
     var AVOID = "#wo-count .wc-big, #wo-count #wc-done, #wo-count .wc-pm, #wo-count .wc-tg, #wo-count .wc-rest, #wo-count .wc-start, #hm-top > *, .anav-line [data-anav-go]";
     function $(s) { return st.querySelector(s); }
@@ -313,41 +314,26 @@
     function pel() {
       if (pl) return pl;
       pl = document.createElement("div"); pl.id = "wpvp"; pl.className = "wpvp"; pl.hidden = true;
-      pl.innerHTML = '<div class="wpvp-bar"><button type="button" class="wpvp-grip" aria-label="작은 창 옮기기 — 끌어서 옮기거나, 누르면 다른 구석으로">⠿</button><span class="wpvp-t"></span><span class="wpvp-tools">' +
+      pl.innerHTML = '<div class="wpvp-bar"><span class="wpvp-t"></span><span class="wpvp-tools">' +
         '<button type="button" data-wpvto="slot" class="wpvp-slot" aria-label="자세 사진 자리로 — 영상은 이어서">↩<span class="wpvp-lab"> 자세</span></button><button type="button" data-wpvto="big" class="wpvp-big" aria-label="크게 — 영상은 이어서">⤢</button>' +
         '<button type="button" data-wpvto="full" class="wpvp-full" aria-label="전체 화면 — 영상은 이어서">⛶</button><button type="button" data-wpvto="mini" class="wpvp-mini" aria-label="작은 창으로 — 기록 · 세기를 보면서 계속">⧉</button>' +
         '<button type="button" data-wpvpx class="wpvp-x" aria-label="영상 닫기 (멈춤)">✕</button></span></div><div class="wpvp-f"></div>' +
         '<p class="wpvp-foot small"></p>';
       pl.addEventListener("click", function (ev) {
         var b = ev.target.closest && ev.target.closest("button"); if (!b || !P) return;
-        if (b.classList.contains("wpvp-grip")) { if (dragged) { dragged = 0; return; } corner(); return; }
         if (b.hasAttribute("data-wpvpx")) { stop(); return; }
         var to = b.getAttribute("data-wpvto"); if (!to) return;
         if (to === "slot" && !slotEl()) { reopen(); return; }   /* 카드가 보이면 카드 자리로, 아니면 자세 칸을 다시 열어 */
         go(to === "full" && P.mode === "full" ? "big" : to, true);
       });
       pl.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && P && (P.mode === "big" || P.mode === "full")) { ev.preventDefault(); ev.stopPropagation(); back(); } });
-      /* 작은 창 끌기 — ⠿ 나 막대 빈 곳을 눌러 끌면 따라오고, 놓은 자리를 이 기기에 기억(화면 비율). 6px 안 움직이면 누름(구석 바꾸기) */
-      pl.addEventListener("pointerdown", function (ev) {
-        if (!P || P.mode !== "mini" || ev.button > 0) return;
-        var g = ev.target.closest && ev.target.closest(".wpvp-grip, .wpvp-bar"); if (!g || (ev.target.closest("button,a") && !ev.target.closest(".wpvp-grip"))) return;
-        var r = pl.getBoundingClientRect(); drag = { id: ev.pointerId, dx: ev.clientX - r.left, dy: ev.clientY - r.top, x0: ev.clientX, y0: ev.clientY, moved: false };
-        try { pl.setPointerCapture(ev.pointerId); } catch (e) {}
+      /* 작은 창 = 영상만(공통 video-float.js) — 누르면 ✕ · 원래 화면 · ±10초 · 재생/멈춤, 두 번 누르면 크기, 어디를 잡아도 끌기 · 옆으로 숨기 · 놓은 자리는 이 기기에(화면 비율) */
+      VideoFloat.mini(pl, {
+        on: function () { return !!P && P.mode === "mini"; },
+        back: function () { if (!P) return; if (slotEl()) go("slot", true); else if (P.ctx) reopen(); else go("big", true); },   /* 원래 재생 화면 = 자세 사진 자리(없으면 자세 칸을 다시 열고, 그것도 없으면 크게) */
+        close: function () { stop(); },
+        moved: function (x, y, end) { var vw = document.documentElement.clientWidth || innerWidth; mpos = { x: x / vw, y: y / innerHeight }; if (end) lsPut(MK, mpos); }
       });
-      pl.addEventListener("pointermove", function (ev) {
-        if (!drag || ev.pointerId !== drag.id) return;
-        if (!drag.moved && Math.abs(ev.clientX - drag.x0) + Math.abs(ev.clientY - drag.y0) < 6) return;
-        drag.moved = true; ev.preventDefault(); var b = bounds(); pl.style.left = clamp(ev.clientX - drag.dx, b.l, b.r) + "px"; pl.style.top = clamp(ev.clientY - drag.dy, b.t, b.b) + "px";
-      });
-      var up = function (ev) {
-        if (!drag || ev.pointerId !== drag.id) return;
-        var mv = drag.moved; drag = null; try { pl.releasePointerCapture(ev.pointerId); } catch (e) {}
-        if (!mv) return;
-        dragged = 1; setTimeout(function () { dragged = 0; }, 400);   /* 끈 뒤 따라오는 click 은 구석 바꾸기가 아님 */
-        var vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight, r = pl.getBoundingClientRect();
-        mpos = { x: r.left / vw, y: r.top / vh }; lsPut(MK, mpos);
-      };
-      pl.addEventListener("pointerup", up); pl.addEventListener("pointercancel", up);
       document.body.appendChild(pl);
       return pl;
     }
@@ -365,7 +351,7 @@
       pl.querySelector(".wpvp-foot").innerHTML = (navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 ") + '<a href="' + esc(PSV.ytWatch(p.id, P.start)) + '" target="_blank" rel="noopener">유튜브에서 이어 보기 ↗</a>';
       VideoFloat.follow(pl.querySelector(".wpvp-foot a"));   /* 「유튜브에서 열기」도 지금 시점으로 */
       go(want || (was === "big" || was === "full" ? was : "slot"), false);
-      var b = pl.querySelector(P.mode === "slot" ? ".wpvp-big" : ".wpvp-x"); if (b) b.focus({ preventScroll: true });
+      var b = pl.querySelector(P.mode === "slot" ? ".wpvp-big" : P.mode === "mini" ? ".vf-home" : ".wpvp-x"); if (b) b.focus({ preventScroll: true });
     }
     function go(m, focus) {
       if (!P) return;
@@ -390,9 +376,9 @@
       P.where = "";
       if (m === "slot") { P.slotAt = Date.now(); var s = slotEl(); if (s) { s.classList.add("live"); var c = s.closest(".wpv-c"); if (c) c.classList.add("live"); P.where = st && st.contains(s) ? "sheet" : "home"; } place(); if (!P || P.mode !== "slot") return; }   /* place 가 작은 창으로 넘겼으면 그쪽 설정이 끝 */   /* 바로 자리 잡고(한 틀 늦게 엉뚱한 곳에 안 뜨게) 그다음부터 따라감 */
       pl.dataset.where = P.where;
-      VideoFloat.tools(pl.querySelector(".wpvp-big"), m === "mini");
+      VideoFloat.tools(pl.querySelector(".wpvp-big"));   /* 크게 · 전체 = 지원할 때 ▣ (작은 창은 메뉴 줄이 숨고 영상만) */
       if (m === "mini") miniPlace(true);
-      if (focus) { var b = pl.querySelector(m === "mini" ? ".wpvp-big" : m === "slot" ? ".wpvp-big" : ".wpvp-x"); if (b && !b.hidden) b.focus({ preventScroll: true }); }
+      if (focus) { var b = pl.querySelector(m === "mini" ? ".vf-home" : m === "slot" ? ".wpvp-big" : ".wpvp-x"); if (b && !b.hidden) b.focus({ preventScroll: true }); }
       if (was !== m && m !== "slot" && raf) { cancelAnimationFrame(raf); raf = 0; }
     }
     function plUnpush() { plBack = 0; if ((history.state && history.state.wpvp) || location.hash === plH) { skip = 1; history.back(); } }
@@ -437,7 +423,7 @@
       if (!P || P.mode !== "mini" || !pl) return;
       var b = bounds(), x, y;
       if (mpos === null) { var v = lsGet(MK, null); mpos = v && typeof v === "object" && isFinite(v.x) && isFinite(v.y) ? v : false; }
-      if (mpos) { var vw = document.documentElement.clientWidth || innerWidth; x = clamp(mpos.x * vw, b.l, b.r); y = clamp(mpos.y * innerHeight, b.t, b.b); }
+      if (mpos) { var vw = document.documentElement.clientWidth || innerWidth, q = VideoFloat.clamp(pl, mpos.x * vw, mpos.y * innerHeight); x = q.x; y = q.y; }   /* 사용자가 놓은 자리 — 화면 안이면 어디든(탭 위도) 그대로 */
       else {
         var w = pl.offsetWidth, h = pl.offsetHeight, AE = [].slice.call(document.querySelectorAll(AVOID)).filter(vis), A = AE.map(function (z) { return z.getBoundingClientRect(); });
         /* 누를 곳의 가운데 — 빈 곳이 없을 때(320×568 등) 단추 끝을 조금 덮는 건 괜찮아도 가운데를 덮으면 못 누른다 → 가운데 하나 덮을 때마다 아주 크게 셈 (2026-12-27) */
@@ -454,14 +440,6 @@
         }
       }
       pl.style.left = x + "px"; pl.style.top = y + "px"; pl.style.right = "auto"; pl.style.bottom = "auto";
-    }
-    /* ⠿ 를 누르면(키보드 · 끌지 않은 누름) 다음 구석 — 고른 구석은 옮긴 자리처럼 기억 */
-    function corner() {
-      if (!P || P.mode !== "mini") return;
-      var b = bounds(), C = [[b.r, b.b], [b.l, b.b], [b.r, b.t], [b.l, b.t]], r = pl.getBoundingClientRect(), i = 0, d = 1e9;
-      C.forEach(function (c, j) { var dd = Math.abs(c[0] - r.left) + Math.abs(c[1] - r.top); if (dd < d) { d = dd; i = j; } });
-      mcorner = (i + 1) % 4; var vw = document.documentElement.clientWidth || innerWidth;
-      mpos = { x: C[mcorner][0] / vw, y: C[mcorner][1] / innerHeight }; lsPut(MK, mpos); miniPlace(false);
     }
     function back() { if (!P) return; go(slotEl() ? "slot" : "mini", true); }
     function stop() {
