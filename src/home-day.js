@@ -778,6 +778,7 @@
     var t = dayTask(x); if (t) {
       var same = noT(t.title) === noT(x.text), where = dayWhere(t);
       if (!same || where) b.push('<span class="small muted">' + esc(same ? where : "태스크 · " + noT(t.title) + (where ? " · " + where : "")) + "</span>");
+      if (x.state !== "done" && stLive(t) === "done") b.push('<span class="pill good">태스크 끝 · 이 줄 처리함 대기</span>');   /* 🔄 이은 태스크는 끝났는데 오늘 줄이 남음 — ✓ 로 끝내요 */
     }
     else if (x.task) b.push('<span class="small muted">태스크 · 목록에 없음</span>');
     else if (x.proj) {
@@ -808,6 +809,9 @@
     var m = dayMeta(Object.assign({}, cur, { part: "" })), desc = '<p class="dq-meta">' + m + "</p>";
     if (cur.part) desc += '<p class="small stepd"><b>▶ 오늘 할 부분</b> ' + esc(cur.part) + "</p>";
     else if (n && n.tx && !n.all) desc += '<p class="small stepd"><b>▶ 다음</b> ' + esc(noT(n.tx)) + "</p>";
+    /* 🔄 처리함 — 이은 태스크가 끝났으면 이 줄을 끝내고, 아직 노트와 다르면(기준 다 체크 · 진행 중인데 할일) 태스크 쪽 처리함(home-map.js stBox) */
+    if (t && cur.state !== "done" && stLive(t) === "done") h += '<p class="small dq-st">✓ 이은 태스크가 끝으로 바뀌었어요 — 이 줄도 끝낼까요? <button type="button" class="btn small primary" data-act="daydone" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">✓ 처리함 — 이 줄 끝</button></p>";
+    else if (t) { var sb = stBox(t); if (sb) h += '<p class="small dq-st">' + sb + "</p>"; }
     h += '<div class="row dq-acts">';
     /* ▶ 시작 · ✓ 완료를 먼저 나란히 — 앱 링크 이름이 길어도 두 단추는 첫 줄 (2026-12-23 320×640 검수) */
     if (cur.state !== "doing") h += '<button type="button" class="btn primary" data-act="daystart" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">▶ 시작</button>";

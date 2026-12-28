@@ -212,6 +212,13 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tb-nx { margin-top: -6px; }
 .tb-nx .tb-ct { color: inherit; }
 .tb-fin { display: block; margin-top: 4px; line-height: 1.5; }
+/* 🔄 처리함 — 노트와 맞추기 (home-map.js stBox · stCard) */
+.tb-settle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; line-height: 1.5; }
+.tb-settle .btn { min-height: 44px; }
+.tb-settle.sv-stop .tb-stv, .tb-settle.sv-late .tb-stv, .tb-settle.sv-fail .tb-stv { color: var(--warn, #b45309); }
+.tb-settle.sv-ok .tb-stv, .tb-settle.sv-same .tb-stv { color: var(--good, #15803d); }
+.st-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.st-row { overflow-wrap: anywhere; }
 .tb-err { display: block; margin-top: 4px; color: var(--warn); line-height: 1.5; }
 .fold.tb-dn { margin-top: 2px; }
 .tk-cr.left { color: var(--ink); }
