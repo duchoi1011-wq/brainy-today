@@ -717,7 +717,7 @@ function turns(b){
       const me = (w.gates || []).find(r => r.s === "me"); if (me) return T.push({ k: "confirm", b, w, n: me.n });
       const fx = (w.gates || []).find(r => r.s === "fix"); if (fx) return T.push({ k: "fix", b, w, n: fx.n });
       if (["failed", "timeout"].includes(j.state)) return T.push({ k: "rerun", b, w, n: j.gate });
-      if ((w.gates || []).length && (w.gates || []).every(r => r.s === "done") && !postedN(w)) return T.push({ k: "post", b, w });
+      if ((w.gates || []).length && (w.gates || []).every(r => r.s === "done") && (!postedN(w) || ((w.shootNow || {}).date && (w.matrix || []).some(m => m.approved && !m.posted && !/막힘/.test(m.result || ""))))) return T.push({ k: "post", b, w });
     }
     if (isStale(w)) T.push({ k: "stalled", b, w });
   });
@@ -907,12 +907,12 @@ function brandLine(b){
 /* 채널마다 — 올릴 것 · 주소 · 게시 연결 · 마지막 게시 (옛 마케팅 현황 「채널」 탭을 합침 2026-12-18). 마지막 게시는 편마다 게시 줄(matrix)에서 주소가 남은 가장 늦은 것 */
 function chCard(b, o){   // o = { id, title } — 전체 팀 「채널과 게시」에서 여러 채널을 한 화면에 그릴 때 id 가 겹치지 않게
   const C = b.channels || []; if (!C.length) return ""; o = o || {};
-  const lastOf = c => { let L = null; if (c.key) (b.works || []).forEach(w => (w.matrix || []).forEach(m => { if (m.url && m.ch === c.key && (!L || String(m.at || "") > String(L.m.at || ""))) L = { m, w }; })); return L; };
+  const lastOf = c => { let L = null; if (c.key) (b.works || []).forEach(w => (w.matrix || []).forEach(m => { if (m.posted && m.ch === c.key && (!L || String(m.at || "") > String(L.m.at || ""))) L = { m, w }; })); return L; };
   return `<section class="card jmp" id="${esc(o.id || "b-ch")}"><h2>${o.title ? esc(o.title) : `채널마다 · ${C.length}`}</h2>${C.map(c => { const L = lastOf(c);
     return `<div class="chr"><div class="nm">${chIc(c.key || c.name)}<span>${esc(c.name)}</span>${c.connected ? `<span class="pill ok">게시 연결됨</span>` : ""}</div>
       ${c.what ? `<p class="small muted">올릴 것: ${esc(human(c.what))}</p>` : ""}
       ${c.ready ? `<a class="lk" href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.addr)} ↗</a>` : `<span class="small muted">주소 아직 없음 — 게시 준비 때 팀이 물어요</span>`}
-      ${L ? `<p class="small" style="margin-top:4px">마지막 게시 <span class="muted">· ${esc(clip1(human(String(L.m.result || "올림").replace(/\s*\(.*$/, "")), 40))} · ${esc(at(L.m.at))}</span></p><p class="small lsp"><a href="${esc(L.m.url)}" target="_blank" rel="noopener">「${esc(L.w.title)}」 ↗</a><a href="${wHash(b.id, L.w.key, STGN())}">편 열기 →</a></p>` : c.ready ? `<p class="small muted">아직 게시 기록 없음</p>` : ""}</div>`; }).join("")}
+      ${L ? `<p class="small" style="margin-top:4px">마지막 게시 <span class="muted">· ${esc(clip1(human(String(L.m.result || "올림").replace(/\s*\(.*$/, "")), 40))} · ${esc(at(L.m.at))}</span></p><p class="small lsp">${L.m.url ? `<a href="${esc(L.m.url)}" target="_blank" rel="noopener">「${esc(L.w.title)}」 ↗</a>` : `「${esc(L.w.title)}」`}<a href="${wHash(b.id, L.w.key, STGN())}">편 열기 →</a></p>` : c.ready ? `<p class="small muted">아직 게시 기록 없음</p>` : ""}</div>`; }).join("")}
     <p class="small muted" style="margin-top:8px">채널 주소를 바꾸려면 팀에게 말해 주세요.</p></section>`;
 }
 function renderBrand(id){

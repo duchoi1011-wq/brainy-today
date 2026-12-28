@@ -15,7 +15,7 @@ const YT = (posted, url) => [{ ch: "유튜브", approved: false, prep: "", poste
 const WK = (key, state, date, url) => ({ key, title: key, date: "2026-12-20", new: false, finished: !!date, legacy: [], gates: [], steps: [], files: [], log: [], waits: [], shoot: "p1", at: iso(-3600000),
   matrix: YT(!!date, url), shootNow: { piece: "p1", state, scenes: 12, date, url, at: iso(-3600000) } });
 const BR = { id: "t1", name: "시험 채널", team: { id: "t1", name: "시험", state: "쉼" }, channels: [{ name: "유튜브", key: "유튜브", ready: true, link: "https://www.youtube.com/@t", addr: "youtube.com/@t" }],
-  works: [WK("주소 있는 편", "업로드 완료", "2026-12-27", "https://youtu.be/abcdefghijk"), WK("주소 없는 편", "업로드 완료", "2026-12-27", ""), WK("찍는 편", "촬영 중", "", "")],
+  works: [{ ...WK("주소 있는 편", "업로드 완료", "2026-12-20", "https://youtu.be/abcdefghijk"), matrix: [{ ...YT(true, "https://youtu.be/abcdefghijk")[0], at: "2026-12-20" }] }, WK("주소 없는 편", "업로드 완료", "2026-12-27", ""), { ...WK("남은 편", "업로드 완료", "2026-12-20", ""), new: true, finished: false, gates: [1, 2, 3, 4].map(n => ({ n, s: "done" })), matrix: [{ ...YT(true, "")[0], at: "2026-12-20" }, { ch: "인스타", approved: true, posted: false, result: "", url: "", at: "", n: 0 }] }, WK("찍는 편", "촬영 중", "", "")],
   plan: { at: iso(-60000), scripts: [{ id: "s1", key: "s1", title: "꾸민 대본", status: "컨펌 대기", state: "컨펌 대기", conf: "2026-12-20T00:00:00Z", at: iso(-3600000), shoot: { piece: "p2", state: "촬영 중", scenes: 9, date: "", url: "" } }] } };
 const SEED = { "cw.data/main": { at: iso(-5000), plain: { post: "게시", cell: { done: "✓", part: "일부" }, stages: ["주제", "대본·글", "완성", "게시 준비"].map((name, i) => ({ n: i + 1, name, legacy: [] })) }, channels: ["유튜브"], brands: [BR], checks: [] }, "cw.data/alive": { at: iso(-5000) } };
 
@@ -81,8 +81,9 @@ for (const w of [1280, 390]) {
   await test(`${w} 3 찍는 중 — 게시로 안 셈`, async () => { const t = await goWork("찍는 편", w); ok(/촬영실: 촬영 중/.test(t) && !/✓ 올라감/.test(t) && !/게시까지 끝/.test(t), "상태"); noErrors(); });
   await test(`${w} 4 채널 화면 — 마지막 게시에 없는 시각이 안 붙음 · 대본 줄에 촬영실 · 옆으로 안 넘침`, async () => {
     await open("/brainy-today/cw/index.html#b/t1", w); await waitFor(`/마지막 게시/.test(document.body.innerText)`); await ev(`document.querySelectorAll("details").forEach(d => d.open = true)`);
-    const t = await txt(); ok(/업로드 완료 · 12\/27(?! \d)/.test(t), "날짜만"); ok(/촬영실: 촬영 중 · 장면 9개/.test(t), "대본 줄"); ok((await ev(`document.documentElement.scrollWidth - innerWidth`)) <= 0, "넘침"); noErrors();
+    const t = await txt(); ok(/업로드 완료 · 12\/27(?! \d)/.test(t), "날짜만"); ok(/마지막 게시[\s\S]{0,60}「주소 없는 편」/.test(t), "주소 없는 게시가 가장 늦음"); ok(/촬영실: 촬영 중 · 장면 9개/.test(t), "대본 줄"); ok((await ev(`document.documentElement.scrollWidth - innerWidth`)) <= 0, "넘침"); noErrors();
   });
+  await test(`${w} 5 올리기로 한 채널이 남으면 게시 맡기기가 내 차례`, async () => { const t = await goWork("남은 편", w); ok(/게시 맡기기/.test(t) && !/게시까지 끝/.test(t), "내 차례"); noErrors(); });
 }
 
 server.close(); chrome.close && chrome.close();
