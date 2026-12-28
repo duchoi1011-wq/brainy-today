@@ -564,8 +564,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "fb10f8379f"; window.BRAINY_APP = {key: "notes", name: "내 노트함", icon: "nb-icon-192.png", sub: "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", colls: ["nb.data", "nb.state", "nb.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "notes"}, "tb.req": {app: "pk", host: "notes"}, "tb.edit": {app: "pk", host: "notes"}, "px.edit": {app: "notes"}}};</script>
-<script src="../shim.js?v=fb10f8379f"></script>
+<script>window.BRAINY_VERSION = "e84c96071e"; window.BRAINY_APP = {key: "notes", name: "내 노트함", icon: "nb-icon-192.png", sub: "읽은 대화 · 들어온 글을 다시 읽고 필요한 곳으로 보내기", colls: ["nb.data", "nb.state", "nb.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "notes"}, "tb.req": {app: "pk", host: "notes"}, "tb.edit": {app: "pk", host: "notes"}, "px.edit": {app: "notes"}}};</script>
+<script src="../shim.js?v=e84c96071e"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -5095,7 +5095,11 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
   function mergePast(list) {   // 지난 대화를 합친다 — 이름표가 같거나 지운 것은 하나도 안 남김, 최근 순 20개
     var seen = {}, same = {}; past = list.sort(function (a, b) { return b.at - a.at; }).filter(function (p) { var k = pkey(p), c = sig(p.turns); if (seen[k] || same[c] || gone.indexOf(k) >= 0) return false; seen[k] = 1; same[c] = 1; return true; }).slice(0, 50);   // 이름표나 내용이 같으면 하나만
   }
-  function local() { try { localStorage.setItem(KEY, JSON.stringify(clean(turns))); localStorage.setItem(KEY + ".past", JSON.stringify(past)); localStorage.setItem(KEY + ".at", String(stamp)); localStorage.setItem(KEY + ".gone", JSON.stringify(gone)); localStorage.setItem(KEY + ".based", String(based)); } catch (e) {} }
+  /* 보낸 사진 미리보기 주소(blob:) — 지금 대화에서 그 말이 사라지면(새 대화 · 이어가기 · /compact · 다른 곳 대화로 바뀜) 놓아준다. 기록엔 장수만 남아 다시 보일 일이 없다.
+     보내기 전 고른 사진(pics)은 따로라 그대로 (2026-12-28 — 1MiB 사진 4번 보내고 /new 4번 뒤 4MiB 가 남던 것) */
+  var shotUrls = [];
+  function freeShots() { if (!shotUrls.length) return; var live = {}; turns.forEach(function (t) { (t.shots || []).forEach(function (u) { live[u] = 1; }); }); shotUrls = shotUrls.filter(function (u) { if (live[u]) return true; URL.revokeObjectURL(u); return false; }); }
+  function local() { freeShots(); try { localStorage.setItem(KEY, JSON.stringify(clean(turns))); localStorage.setItem(KEY + ".past", JSON.stringify(past)); localStorage.setItem(KEY + ".at", String(stamp)); localStorage.setItem(KEY + ".gone", JSON.stringify(gone)); localStorage.setItem(KEY + ".based", String(based)); } catch (e) {} }
   function head(long, short) { return long.length >= short.length && JSON.stringify(long.slice(0, short.length)) === JSON.stringify(short); }   // short 가 long 의 앞부분 = 같은 대화를 이어 쓴 것
   function shelve(list) { var c = clean(list); if (c.some(function (t) { return t.role === "user"; }) && !past.some(function (p) { var pt = clean(p.turns); return sig(pt) === sig(c) || head(pt, c); })) past.unshift({ at: Date.now(), title: titleOf(c), turns: c }); }   // 갈라진 대화를 지난 대화로 — 이미 있거나 그 앞부분이면 안 넣음
   /* 저장소의 지금 대화 — 새 모양 cur{at,turns} · 예전 모양(cur 배열 · 기기마다 devs)은 가장 최근 것 하나로 읽는다 */
@@ -5131,7 +5135,7 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
   /* 기다리는 동안 몇 초째인지 — 맥에서 답하면 볼트를 여러 개 열어 보느라 1~8분까지 걸린다 (2026-11-18 검증: 「몇십 초」라 했는데 7분 53초) */
   var t0 = 0;
   function waitText() { var s = Math.round((Date.now() - t0) / 1000); return "⏱ " + (s >= 60 ? Math.floor(s / 60) + "분 " : "") + (s % 60) + "초째" + (LOCAL ? "" : " · 맥이 볼트를 읽고 답하는 중 (보통 1~8분 · 시간 한도 없이 끝까지 — 멈추려면 ■)"); }
-  setInterval(function () { var el = document.getElementById("bc-time"); if (el && busy) el.textContent = waitText(); }, 1000);
+  setInterval(function () { var el = !document.hidden && document.getElementById("bc-time"); if (el && busy) el.textContent = waitText(); }, 1000);   // 안 보이는 창은 쉬고 돌아오면 바로(아래 visibilitychange)
   function day(at) { var d = new Date(at); return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
 
   /* 색은 앱의 --g-* 를 따른다 (없으면 기본값) */
@@ -5249,7 +5253,7 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
   function syncTwin() {
     var show = fab.classList.contains("bc-inline") && fabOff && !fab.hidden && getComputedStyle(fab).display !== "none";
     twin.hidden = !show; if (!show) return;
-    twin.innerHTML = fab.innerHTML;
+    if (twin.innerHTML !== fab.innerHTML) twin.innerHTML = fab.innerHTML;
     ["aria-label", "aria-expanded"].forEach(function (k) { var v = fab.getAttribute(k); if (v != null) twin.setAttribute(k, v); });
     placeTwin();
   }
@@ -5360,13 +5364,13 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
     if (bs && bs.parentNode && bs.parentNode !== document.body && bs.parentNode !== w) {
       if (fab.previousSibling !== bs) bs.parentNode.insertBefore(fab, bs.nextSibling);
       if (engineTop.firstChild && fab.nextSibling !== engineTop) fab.parentNode.insertBefore(engineTop, fab.nextSibling);
-      fab.classList.add("bc-inline"); if (w && !w.children.length) w.remove(); syncTwin(); return;
+      fab.classList.toggle("bc-inline", true); if (w && !w.children.length) w.remove(); syncTwin(); return;
     }
     if (!w) { w = document.createElement("div"); w.id = "bc-top"; document.body.appendChild(w); }
     if (bs && bs.parentNode !== w) w.insertBefore(bs, w.firstChild);
     if (fab.parentNode !== w) w.appendChild(fab);
     if (engineTop.firstChild && engineTop.parentNode !== w) w.appendChild(engineTop);
-    fab.classList.remove("bc-inline"); syncTwin();
+    fab.classList.toggle("bc-inline", false); syncTwin();   /* toggle — 값이 같으면 안 써서 감시를 깨우지 않는다(앱 규칙 「만들 때」 38) */
   }
   function ctxText() { try { return HOOK.ctx ? String(HOOK.ctx()).slice(0, 12000) : ""; } catch (e) { return ""; } }
   function rules() {
@@ -5394,7 +5398,7 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
     if (shot.length) paintPics();
     if (!LOCAL && !sample) { turns.push({ role: "user", content: q }, { role: "assistant", content: "⚠ 지금은 Brainy를 부를 수 없어요. 로그인을 확인해 주세요." }); keep(); render(); return; }
     var hist = turns.filter(function (t) { return t.content && !t.err; }).slice(-10).map(function (t) { return { role: t.role, content: t.imgs ? "(사진 " + t.imgs + "장을 같이 보냄) " + t.content : t.content }; });
-    var me = { role: "user", content: q }; if (shot.length) { me.imgs = shot.length; me.shots = shot.map(function (p) { return p.url; }); }
+    var me = { role: "user", content: q }; if (shot.length) { me.imgs = shot.length; me.shots = shot.map(function (p) { return p.url; }); shotUrls = shotUrls.concat(me.shots); }
     turns.push(me); var ai = { role: "assistant", content: "", steps: [] }; turns.push(ai); keep();   // 질문은 바로 한 곳에 — 다른 창에도 먼저 보인다
     busy = true; t0 = Date.now(); openOld = false; ctl = new AbortController(); text.value = ""; text.style.height = ""; render();
     function live(u) {
@@ -5441,18 +5445,34 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
       turns = before.concat([{ role: "user", content: ask }, { role: "assistant", err: 1, content: (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ 대화를 줄이지 못했어요 — 대화는 그대로예요.") }]);
     }).then(function () { busy = false; ctl = null; keep(); render(); });
   }
-  /* 아래 막대(탭 막대 등)를 가리지 않게 단추·창을 그만큼 올린다 · 폰 키보드가 올라오면 창을 키보드 위로 */
+  /* 아래 막대(탭 막대 등)를 가리지 않게 단추·창을 그만큼 올린다 · 폰 키보드가 올라오면 창을 키보드 위로. 값이 바뀔 때만 쓴다 */
+  var liftV = "", liftBar = null;
   function lift() {
     var bar = HOOK.avoid !== false && document.querySelector(HOOK.avoid || "#tabbar"), h = 0;
     if (bar) { var r = bar.getBoundingClientRect(); var cs = getComputedStyle(bar); if (r.height > 0 && cs.display !== "none" && Math.abs(r.bottom - window.innerHeight) <= 2 && r.top > window.innerHeight * 0.3 && !(document.documentElement.classList.contains("bc-push") && r.right < window.innerWidth - 300)) h = Math.round(r.height); }   // 앱이 비켜서서 막대가 창 밑에 없으면 안 올린다   // 화면 바닥에 딱 붙은 막대만 (화면 밖으로 이어지는 흐름 속 칸은 무시)
-    document.documentElement.style.setProperty("--bc-lift", h + "px"); topSync();
-    var vv = window.visualViewport, kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
-    box.style.setProperty("--bc-kb", (kb > 80 ? kb : 0) + "px"); box.classList.toggle("kb", kb > 80);
-    if (kb > 80 && vv) box.style.height = Math.min(Math.round(vv.height - 16), Math.round(window.innerHeight * 0.68)) + "px"; else box.style.height = "";
+    if (liftV !== h + "px") { liftV = h + "px"; document.documentElement.style.setProperty("--bc-lift", liftV); } topSync();
+    var vv = window.visualViewport, kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0, kv = (kb > 80 ? kb : 0) + "px";
+    if (box.style.getPropertyValue("--bc-kb") !== kv) box.style.setProperty("--bc-kb", kv); box.classList.toggle("kb", kb > 80);
+    var bh = kb > 80 && vv ? Math.min(Math.round(vv.height - 16), Math.round(window.innerHeight * 0.68)) + "px" : ""; if (box.style.height !== bh) box.style.height = bh;
   }
-  window.addEventListener("resize", lift);
+  /* 언제 다시 재나 — 예전엔 1.5초마다 늘 쟀다(안 보이는 창 · 가만히 둔 화면도). 이제 실제로 바뀔 때만 (2026-12-28 동욱 「1번 성능은 그대로 유지하면서 가능해?」 · 앱 규칙 「만들 때」 38):
+     창 크기 · 키보드(visualViewport) · 쪽 스크롤 · 막대 크기 · 숨김(ResizeObserver) · 막대의 style · class · hidden 바뀜(위치 옮김) · 막대가 늦게 생기거나 바뀜 · 동기화 표시 자리(쪽 안 요소 더하고 빼기 — 다음 그림 한 번으로 묶음) · 창 열고 닫기 · 화면 복귀.
+     안 보이는 동안은 재지 않고 돌아오면 바로 한 번 잰다. 쪽 요소가 바뀐 것만으론 막대가 바뀌었을 때만 재고(아니면 동기화 표시 자리만), 이 창 자신(단추 · 창 · 쌍둥이 ✦)의 바뀜은 안 듣는다 — 서로 불러 헛돌지 않게 */
+  var liftQ = 0, liftAll = false, liftRO = window.ResizeObserver ? new ResizeObserver(function () { liftSoon(); }) : null, liftMO = new MutationObserver(function () { liftSoon(); });
+  function liftSoon(all) { if (all !== false) liftAll = true; if (!liftQ) liftQ = requestAnimationFrame(liftNow); }
+  function liftNow() {
+    if (liftQ) { cancelAnimationFrame(liftQ); liftQ = 0; }
+    if (document.hidden) return;
+    var all = liftAll, bar = HOOK.avoid !== false && document.querySelector(HOOK.avoid || "#tabbar") || null; liftAll = false;
+    if (bar !== liftBar) { all = true; liftMO.disconnect(); if (liftRO) liftRO.disconnect(); liftBar = bar; if (bar) { liftMO.observe(bar, { attributes: true, attributeFilter: ["style", "class", "hidden"] }); if (liftRO) liftRO.observe(bar); } }
+    if (all) lift(); else topSync();
+  }
+  function own(n) { return box.contains(n) || fab.contains(n) || twin.contains(n) || engineTop.contains(n); }
+  new MutationObserver(function (rs) { for (var i = 0; i < rs.length; i++) if (!own(rs[i].target)) { liftSoon(false); return; } }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("resize", function () { liftSoon(); }); window.addEventListener("scroll", function () { if (liftBar) liftSoon(); }, { passive: true });   /* 막대가 없으면 스크롤로 바뀔 게 없다 */
   if (window.visualViewport) { visualViewport.addEventListener("resize", lift); visualViewport.addEventListener("scroll", lift); }
-  setInterval(lift, 1500);   // 앱이 탭 막대를 나중에 그려도 맞춘다
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return; liftAll = true; liftNow(); var el = document.getElementById("bc-time"); if (el && busy) el.textContent = waitText(); });
+  liftSoon();
   function open() { box.hidden = false; paintFab(); if (HOOK.push !== false) document.documentElement.classList.add("bc-push"); window.dispatchEvent(new Event("resize")); unread = false; lift(); render(); try { localStorage.setItem(KEY + ".open", "1"); } catch (e) {} if (window.matchMedia("(pointer: fine)").matches) setTimeout(function () { try { text.focus(); } catch (e) {} }, 50); }
   function close() { box.hidden = true; fab.hidden = false; document.documentElement.classList.remove("bc-push"); window.dispatchEvent(new Event("resize")); paintFab(); try { localStorage.removeItem(KEY + ".open"); } catch (e) {} }
   /* 앱 안 다른 단추에서 대화를 열 때 — ask 는 바로 보내고, fill 은 입력칸만 채워 둔다(동욱이 고쳐서 ↑ — 강의 실습 「Brainy와 이 칸 하기」) */
